@@ -91,13 +91,14 @@ if [ ! -s "$WORK/ids.json" ]; then
   mv "$WORK/ids.json.part" "$WORK/ids.json"
 fi
 
-# Whether the packs' index lists a copy (kinds, areas): built already.
-has() { [ -s "$WORK/themed/index.json" ] && node -e 'process.exit(require(process.argv[1])[process.argv[2]] ? 0 : 1)' "$(realpath "$WORK/themed/index.json")" "$1"; }
-if ! has kinds || ! has areas; then
+# Whether the packs' index lists a copy (kinds, areas): built already, and of this version
+# at least (the by-kind copy's 3: its kinds' names, #442).
+has() { [ -s "$WORK/themed/index.json" ] && node -e 'const c = require(process.argv[1])[process.argv[2]]; process.exit(c && (c.version || 0) >= +process.argv[3] ? 0 : 1)' "$(realpath "$WORK/themed/index.json")" "$1" "$2"; }
+if ! has kinds 3 || ! has areas 2; then
   # (Packs from before the copies, their tiles in tiles.bin already: the copies read the
   # index's tiles, so the packs are made again, the same, and their columns and tiles.bin.)
   if [ -s "$WORK/themed/index.json" ] && ! node -e 'process.exit(Array.isArray(require(process.argv[1]).tiles) ? 0 : 1)' "$(realpath "$WORK/themed/index.json")"; then
-    log "packs without the by-kind and named-areas copies: making them again"
+    log "packs without the by-kind and named-areas copies (or older ones): making them again"
     find "$WORK/themed" -depth -delete
   fi
   # (The sidecar again if it's gone: the same GOB and IDs give the same one.)
@@ -111,8 +112,8 @@ if ! has kinds || ! has areas; then
   fi
   # The by-kind copy (#333) and the named-areas copy (#383), from the sidecar, beside the
   # packs (and listed in their index): before tiles.bin, as they read the index's tiles.
-  has kinds || step kinds "$B" kinds "$WORK/sidecar" "$WORK/themed" > "$WORK/kinds.log"
-  has areas || step areacopy env COPY=areas "$B" kinds "$WORK/sidecar" "$WORK/themed" > "$WORK/areacopy.log"
+  has kinds 3 || step kinds "$B" kinds "$WORK/sidecar" "$WORK/themed" > "$WORK/kinds.log"
+  has areas 2 || step areacopy env COPY=areas "$B" kinds "$WORK/sidecar" "$WORK/themed" > "$WORK/areacopy.log"
   [ "${KEEP:-}" = 1 ] || find "$WORK/sidecar" -depth -delete
 fi
 

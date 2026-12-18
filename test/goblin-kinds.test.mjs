@@ -8,7 +8,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { openGoblin } from "../js/goblin/index.js";
-import { kindOf, inKinds } from "../js/goblin/kinds.js";
+import { kindsOf, kindsFor, inKinds } from "../js/goblin/kinds.js";
+import { matchRules } from "../js/core/rules.js";
+import { layerFilter } from "../js/core/filters.js";
 
 // Things spread over a few degrees (several of the copy's cells): places, peaks, a few
 // roads and buildings (left out of the copy), and a road that's a park (the tiles').
@@ -22,15 +24,35 @@ for (let i = 0; i < 1200; i++) {
 records.push({ t: "w", id: 5001, tags: { highway: "residential", name: "Main Street" }, g: { type: "LineString", coordinates: [[-80.5, 43.4], [-80.49, 43.41]] } });
 records.push({ t: "w", id: 5002, tags: { building: "yes" }, g: { type: "Polygon", coordinates: [[[-80.5, 43.4], [-80.4999, 43.4], [-80.4999, 43.4001], [-80.5, 43.4]]] } });
 records.push({ t: "w", id: 5003, tags: { highway: "pedestrian", leisure: "park", name: "Plaza Park" }, g: { type: "Polygon", coordinates: [[[-80.3, 43.3], [-80.29, 43.3], [-80.29, 43.31], [-80.3, 43.3]]] } });
+// Cafés that are parks too: filed under both kinds (#442).
+for (let i = 0; i < 5; i++) records.push({ t: "n", id: 6001 + i, tags: { amenity: "cafe", leisure: "park", type: "multipolygon", name: `Park Café ${i}` }, p: [-79 + i * 0.5, 44.5] });
 
 test("goblin kinds: what it holds, filed under which kind", () => {
-  assert.equal(kindOf({ tags: { amenity: "cafe", shop: "bakery" } }), "amenity=cafe");
-  assert.equal(kindOf({ tags: { natural: "peak" } }), "natural=peak");
-  assert.equal(kindOf({ tags: { foo: "bar" } }), "~");
+  assert.deepEqual(kindsOf({ tags: { amenity: "cafe", shop: "bakery" } }), ["amenity=cafe", "shop=bakery"]);
+  assert.deepEqual(kindsOf({ tags: { natural: "peak" } }), ["natural=peak"]);
+  assert.deepEqual(kindsOf({ tags: { foo: "bar" } }), ["~"]);
+  assert.deepEqual(kindsOf({ tags: { type: "multipolygon", leisure: "park" } }), ["leisure=park"], "not type");
+  assert.deepEqual(kindsOf({ tags: { type: "multipolygon" } }), ["~"]);
   assert.ok(inKinds({ t: "n", tags: { amenity: "cafe" } }));
   assert.ok(!inKinds({ t: "w", tags: { highway: "pedestrian", leisure: "park" } }), "a road that's a park: the tiles'");
   assert.ok(!inKinds({ t: "w", tags: { highway: "residential" } }));
   assert.ok(!inKinds({ t: "w", tags: { building: "yes" } }));
+});
+
+test("goblin kinds: the kinds a filter reads", () => {
+  const names = ["amenity=cafe", "amenity=hospital", "amenity=parking", "amenity=toilets", "leisure=park", "leisure=pitch", "natural=peak", "shop=mall", "~"];
+  const of = (f) => { const s = kindsFor(f, names); return s && [...s].map((i) => names[i]).sort(); };
+  assert.deepEqual(of(matchRules([{ leisure: "park" }])), ["leisure=park"]);
+  assert.deepEqual(of(matchRules([{ leisure: "park", amenity: "parking" }])), ["leisure=park"], "both: in each kind; one of them, the last");
+  assert.deepEqual(of(matchRules([{ natural: "peak", name: "*" }])), ["natural=peak"]);
+  assert.deepEqual(of(matchRules([{ amenity: "*" }])), ["amenity=cafe", "amenity=hospital", "amenity=parking", "amenity=toilets"]);
+  assert.deepEqual(of(matchRules([{ amenity: { not: ["parking"] } }])), null, "or none: in ~ too");
+  // Rules of different keys: each rule's kinds, not every kind of any key.
+  assert.deepEqual(of(matchRules([{ leisure: "pitch" }, { amenity: "toilets" }])), ["amenity=toilets", "leisure=pitch"]);
+  assert.deepEqual(of(matchRules([{ shop: "mall" }, { cuisine: "pizza" }])), null, "a rule of no kind's key: all");
+  assert.deepEqual(of(layerFilter({ tags: { leisure: "park" }, also: [{ shop: "mall" }] })), ["leisure=park", "shop=mall"]);
+  assert.deepEqual(of(layerFilter({ tags: { leisure: "park" }, not: [{ amenity: "parking" }] })), ["leisure=park"]);
+  assert.equal(of((t) => t.leisure === "park"), null, "a filter of no keys: all");
 });
 
 test("goblin kinds: the same features as the tiles alone", async () => {
@@ -46,7 +68,9 @@ test("goblin kinds: the same features as the tiles alone", async () => {
     // levels; and small cells, split again.)
     execFileSync("node", [join(root, "tools/goblin/kinds.mjs"), join(dir, "src"), out], { env: { ...process.env, BLOCK_KB: "2", DIR_KB: "0.3", ROOT: "2", TOP: "2", CAP: "1", CAP_BLOCK: "1", CELL_MAX: "2000" }, stdio: "ignore" });
     const k = JSON.parse(readFileSync(join(out, "kinds.json")));
-    assert.equal(k.version, 2);
+    assert.equal(k.version, 3);
+    assert.deepEqual(k.kinds, KINDS.map(([a, b]) => `${a}=${b}`).sort());
+    assert.deepEqual(JSON.parse(readFileSync(join(out, "index.json"))).kinds, { index: "kinds.json", version: 3 });
     assert.ok(k.refs.length <= 2, "the top of a tree over the kinds'");
     assert.ok(k.refs.some((r) => r[4] >= 3), "and of directories of directories");
     const fetch = async (url, opts) => {
@@ -101,6 +125,21 @@ test("goblin kinds: the same features as the tiles alone", async () => {
       assert.deepEqual(ids(b), ids(a));
       assert.ok(ids(a).length > 0);
     }
+    // A filter of rules (as the app's): its kinds alone read (#442), the cafés that are
+    // parks found under leisure=park.
+    for (const rules of [[{ leisure: "park" }], [{ natural: "peak" }, { amenity: "hospital" }]]) {
+      const f = matchRules(rules);
+      const g = await openGoblin("base", { fetch, kinds: 0, choose: false });
+      const byRules = await g.query({ bbox, filter: f });
+      const byFn = await (await openGoblin("base", { fetch, kinds: 0, choose: false })).query({ bbox, filter: (t) => f(t) });
+      [a] = await both({ bbox, filter: (t) => f(t) });
+      assert.deepEqual(ids(byRules), ids(a), JSON.stringify(rules));
+      // (Fewer bytes for parks: the café kind, whose summaries are capped (CAP 1), has
+      // parks in it, and isn't read. Peaks and hospitals: their summaries say enough.)
+      assert.ok(rules.length > 1 ? byRules.stats.bytes <= byFn.stats.bytes : byRules.stats.bytes < byFn.stats.bytes, `${JSON.stringify(rules)}: ${byRules.stats.bytes} < ${byFn.stats.bytes}`);
+    }
+    const cafes = ids(await (await openGoblin("base", { fetch, kinds: 0, choose: false })).query({ bbox, filter: matchRules([{ leisure: "park", name: "~x" }, { leisure: "park", amenity: "cafe" }]) }));
+    assert.deepEqual(cafes, ["node/6001", "node/6002", "node/6003", "node/6004", "node/6005"]);
     // Chosen: the copy or the tiles, whichever reads less of what isn't read yet.
     // (Named parks: a road among them, the tiles' theme, read either way: the tiles.)
     const cost = (x) => x.bytes + x.requests * 32768;

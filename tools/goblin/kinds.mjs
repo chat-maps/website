@@ -1,5 +1,5 @@
 // A by-kind copy of a goblin sidecar's poi, land and routes (#333, step 3), for queries
-// over big boxes: the records grouped by kind (kindOf), each kind's in spatial order, in
+// over big boxes: the records grouped by kind (kindsOf), each kind's in spatial order, in
 // blocks read by byte range, so "hospitals in Ontario" reads the hospitals, not every
 // tile's poi. Huge shapes aren't copied: a block points at the tile pack's. (The other
 // themes a query reads from the tiles, as ever: their heads or columns say which.)
@@ -13,10 +13,11 @@
 // kinds.tmp by default; about a tenth of the records' JSON), then cell by cell, in Morton
 // order, each kind's in order, in blocks. So it holds a cell's records at a time, not all.
 //
-// kinds.json: { version: 2, parts: [{ file, start }] (as written, the starts alone:
-// js/goblin/parts.js), refs }: the top of a tree over the
-// kinds' trees (TOP refs at most), in the kinds' order.
-// A ref: [bbox, at, length, summary, level, big(, base, dirBase)]. at: from base (a
+// kinds.json: { version: 3, parts: [{ file, start }] (as written, the starts alone:
+// js/goblin/parts.js), kinds: their names, in order, refs }: the top of a tree over the
+// kinds' trees (TOP refs at most), in the kinds' order. (COPY=areas: version 2, no kinds.)
+// A ref: [bbox, at, length, summary, level, big(, base, dirBase(, names))]. names, in
+// kinds.json's tree: the kinds under it, [first, last] (version 3, #442). at: from base (a
 // block's) or dirBase (a directory piece's), its own if it has them (a kind's top refs:
 // where its blocks and its directory start), else its list's (kinds.json's: 0). Level 0:
 // a block, gzipped records
@@ -38,7 +39,7 @@ import { Worker, isMainThread, workerData, parentPort } from "node:worker_thread
 import { encodeTile, decodeTile, stored, PACK_CODEC } from "../../js/goblin/codec.js";
 import { headOf } from "../../js/goblin/themes.js";
 import { kindWriter, morton, summaryOf, treeOf, written, OPTIONS } from "./kindtree.mjs";
-import { inKinds, kindOf } from "../../js/goblin/kinds.js";
+import { inKinds, kindsOf } from "../../js/goblin/kinds.js";
 import { queryKeys } from "./keys.mjs";
 import { onGrid } from "./grid.mjs";
 import { decodeRecords } from "./recbin.mjs";
@@ -61,6 +62,10 @@ const SPLIT_BITS = Number(process.env.SPLIT_BITS ?? 8);
 const JOBS = Math.max(1, +(process.env.JOBS || availableParallelism()));
 const PART_MAX = +(process.env.PART_MAX || DEFAULT_PART_MAX);
 const keys = process.env.KEYS === "all" ? null : queryKeys();
+// (The by-kind copy's directory pieces: 256 KB of JSON, about; the named areas', 1 MB.)
+const options = { ...OPTIONS, dir: (Number(process.env.DIR_KB) || (AREAS ? 1024 : 256)) * 1024 };
+// (The by-kind copy's kinds.json, version 3: its kinds' names (#442); the named areas', 2.)
+const VERSION = AREAS ? 2 : 3;
 const gz = (b) => gzipSync(b, { level: 9 });
 const index = readIndex(dir);
 const codec = PACK_CODEC[index.format]; // (the tiles' own version, as the app reads both with it)
@@ -126,7 +131,9 @@ async function split(k, packs, out) {
     const m = morton((box[0] + box[2]) / 2, (box[1] + box[3]) / 2);
     const c = cellOf(m);
     if (!out.has(c)) out.set(c, []);
-    out.get(c).push(`${JSON.stringify([AREAS ? sizeClass(box) : kindOf(r), m, k, n, box, huge])}\t${JSON.stringify(r)}\n`);
+    // (Filed under each of its kinds, #442.)
+    const json = JSON.stringify(r);
+    for (const kind of AREAS ? [sizeClass(box)] : kindsOf(r)) out.get(c).push(`${JSON.stringify([kind, m, k, n, box, huge])}\t${json}\n`);
   });
 }
 
@@ -255,7 +262,7 @@ if (!isMainThread) {
     for (const [[kind, m, , , box, big], json] of recs) {
       if (!kinds.has(kind)) {
         const blocks = writeTo(kind, "\tb");
-        kinds.set(kind, kindWriter({ block: (lines) => block(lines, blocks), write: writeTo(kind, "\td"), gz, stats }));
+        kinds.set(kind, kindWriter({ block: (lines) => block(lines, blocks), write: writeTo(kind, "\td"), gz, stats, options }));
       }
       await kinds.get(kind).add(json, m, box, big, json.length);
     }
@@ -295,19 +302,24 @@ if (!isMainThread) {
     await from.close();
     await rm(f.file);
   };
+  const names = [...roots.keys()];
+  let i = -1;
   for (const [k, refs] of roots) {
+    i++;
     const base = offset;
     if (kindFiles.has(k + "\tb")) await copy(kindFiles.get(k + "\tb"));
     const dirBase = offset;
     if (kindFiles.has(k + "\td")) await copy(kindFiles.get(k + "\td"));
-    for (const r of refs) all.push([...r.slice(0, 6), base, dirBase]);
+    for (const r of refs) all.push([...r.slice(0, 6), base, dirBase, ...(AREAS ? [] : [[i, i]])]);
   }
-  const top = await treeOf(all, { write: append, gz, stats, root: OPTIONS.top });
+  // (Version 3: a piece's ref its kinds, [first, last]: its refs are in the kinds' order.)
+  const extra = AREAS ? null : (list) => [0, 0, [list[0][8][0], list.at(-1)[8][1]]];
+  const top = await treeOf(all, { write: append, gz, stats, options, root: options.top, extra });
   await fh.close();
   await rm(TMP, { recursive: true, force: true });
-  const kindsJson = JSON.stringify({ version: 2, parts: writtenParts(parts, STEM), refs: top.map(written) });
+  const kindsJson = JSON.stringify({ version: VERSION, parts: writtenParts(parts, STEM), ...(!AREAS && { kinds: names }), refs: top.map(written) });
   await writeFile(`${dir}/${STEM}.json`, kindsJson);
-  index[STEM] = { index: `${STEM}.json`, version: 2 };
+  index[STEM] = { index: `${STEM}.json`, version: VERSION };
   writeIndex(dir, index);
   const mb = (n) => `${(n / 1e6).toFixed(2)} MB`;
   console.log(`${roots.size} kinds, ${stats.blocks} blocks, ${mb(stats.blockBytes)}; directories ${mb(stats.dirBytes || 0)}; ${STEM}.json ${mb(kindsJson.length)} (${mb(gz(kindsJson).length)} gzipped)`);

@@ -60,13 +60,14 @@ const written = ([box, at, length, summary, level, big, ...base]) => [box, at, l
  *  finish(), its top, at most `root` refs. A level's pieces of about options.dir of JSON
  *  each (two refs at least: each level has fewer), a gzipped list of refs a level down.
  *  (A piece is written once its level is sure to be grouped: past root refs.) */
-export function treeWriter({ write, gz, stats = {}, options = OPTIONS, root = options.root }) {
+/** (extra(list): more for a piece's ref, after its own, from the refs in it.) */
+export function treeWriter({ write, gz, stats = {}, options = OPTIONS, root = options.root, extra = null }) {
   const levels = []; // [{ refs, sizes, grouped }]
   const piece = async (n, list) => {
     const bytes = gz(JSON.stringify(list.map(written)));
     stats.dirBytes = (stats.dirBytes || 0) + bytes.length;
     const level = 1 + Math.max(...list.map((r) => r[4]));
-    await push(n + 1, [boxOf(list.map((r) => r[0])), await write(bytes), bytes.length, merged(list.map((r) => r[3]), options.cap), level, []]);
+    await push(n + 1, [boxOf(list.map((r) => r[0])), await write(bytes), bytes.length, merged(list.map((r) => r[3]), options.cap), level, [], ...(extra ? extra(list) : [])]);
   };
   // The first piece of a level's refs, if full: how many refs.
   const full = (lv) => {
@@ -106,7 +107,9 @@ export const OPTIONS = {
   block: (Number(process.env.BLOCK_KB) || 128) * 1024, // (a block's raw JSON, about)
   cellBits: Number(process.env.CELL_BITS ?? 8),
   // Few levels of big pieces: a directory is read once a session, and each level is a
-  // request (BC: 16 KB/4/64 took 189 requests for ski areas, these 127).
+  // request (BC: 16 KB/4/64 took 189 requests for ski areas, these 127). The by-kind
+  // copy's, smaller (#442: the planet's, 256 KB: Toronto's parks read 0.7 MB, not 16.6;
+  // tools/goblin/kinds.mjs), the named areas' these.
   dir: (Number(process.env.DIR_KB) || 1024) * 1024, // (a directory piece's JSON, about)
   root: Number(process.env.ROOT) || 64,
   top: Number(process.env.TOP) || 4096, // (kinds.json's refs, at most)

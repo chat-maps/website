@@ -20,5 +20,7 @@ export function matchRules(rules) {
   const compiled = rules.map((r) => Object.entries(r).map(([k, w]) => [k, test(w)]));
   const match = (tags) => compiled.some((r) => r.every(([k, t]) => t(tags[k])));
   match.keys = [...new Set(rules.flatMap((r) => Object.keys(r)))]; // (the keys it reads: js/goblin/columns.js)
+  // (Its rules, one by one: what it matches, one of them does. js/goblin/kinds.js kindsFor.)
+  if (rules.length > 1) match.anyOf = compiled.map((r, i) => Object.assign((tags) => r.every(([k, t]) => t(tags[k])), { keys: Object.keys(rules[i]) }));
   return match;
 }
