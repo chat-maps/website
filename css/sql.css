@@ -41,3 +41,9 @@ button.copy { background: white; color: #2563eb; margin-left: 6px; white-space: 
 .params:empty { display: none; }
 .params label { font: 12px ui-monospace, monospace; color: #4b5563; display: inline-flex; align-items: center; gap: 4px; }
 .params input { width: 12em; padding: 3px 6px; border: 1px solid #d1d5db; border-radius: 6px; font: 13px system-ui, sans-serif; }
+.chart { position: relative; margin: 4px 0 10px; max-width: 560px; }
+.chart-legend { display: flex; gap: 12px; font-size: 12px; color: #191919; margin-bottom: 2px; }
+.chart-legend span, .chart-tip div { display: inline-flex; align-items: center; gap: 5px; }
+.chart .key { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+.chart-tip { position: absolute; pointer-events: none; background: #fff; border: 1px solid #e5e7eb; border-radius: 6px; padding: 4px 8px; font-size: 12px; color: #191919; box-shadow: 0 2px 6px rgba(0,0,0,.08); white-space: nowrap; }
+.chart-tip div { display: flex; }

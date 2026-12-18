@@ -5,6 +5,7 @@
 // ?names=planet-names-YYYYMMDD: another build's name index (as js/core/data.js).
 import { toCSV, toGeoJSON, shapeColumn } from "./export.js";
 import { paramsOf, valueOf } from "./params.js";
+import { chartable, lineChart } from "./chart.js";
 const $ = (id) => document.getElementById(id);
 const BUDGET = 5; // (MB: the budget input's default, sql.html)
 const MAP_MAX = 5000; // (rows drawn on the map at most)
@@ -33,6 +34,7 @@ const EXAMPLES = [
   ["Kitchener's cafés, by cuisine", `select json_extract(tags, '$.cuisine') as cuisine, count(*) as n\nfrom pois\nwhere kind = 'amenity=cafe' and within(geom, 'Kitchener')\ngroup by cuisine order by n desc`],
   ["ski runs at Blue Mountain, by difficulty", `-- A run may be drawn as several ways: count its name once.\nselect json_extract(tags, '$.piste:difficulty') as difficulty,\n  count(distinct coalesce(name, osm)) as runs, count(*) as ways\nfrom pois\nwhere kind = 'piste:type=downhill' and within(geom, 'The Blue Mountains')\ngroup by difficulty order by runs desc`],
   ["Waterloo homes more than 800 m from a bus stop (8 MB)", `-- Homes from pois (addresses has no osm id): each links to it on openstreetmap.org.\n-- The stops around each are read once, then from memory.\nselect json_extract(h.tags, '$.addr:housenumber') || ' ' || json_extract(h.tags, '$.addr:street') as address,\n  h.osm, h.lon, h.lat\nfrom pois h\nwhere h.kind like 'addr:housenumber=%' and within(h.geom, 'Waterloo, Ontario')\n  and not exists (select 1 from pois s where s.kind = 'highway=bus_stop' and within(s.geom, around(h.geom, 800)))\norder by address`, 10],
+  ["how far Waterloo homes are from a bus stop, as a chart (8 MB)", `-- Each home's nearest stop (within 2 km), then the share of homes within each 50 m:\n-- a cumulative distribution. A result of numbers by numbers, in order, is charted.\nwith d as materialized (\n  select (select min(distance(s.geom, h.geom)) from pois s\n          where s.kind = 'highway=bus_stop' and within(s.geom, around(h.geom, 2000))) as m\n  from pois h\n  where h.kind like 'addr:housenumber=%' and within(h.geom, 'Waterloo, Ontario')\n),\nb as (select cast(m / 50 as int) * 50 + 50 as metres, count(*) as n from d where m is not null group by 1)\nselect metres, round(100.0 * sum(n) over (order by metres) / (select count(*) from d), 1) as "% of homes"\nfrom b order by metres`, 10],
   ["the whole planet (1.3 MB)", `select area, count(*) as n\nfrom names\nwhere name like 'tim hortons%'\ngroup by area order by n desc`],
 ];
 // The benchmark's queries: one of each shape (see bench()).
@@ -242,7 +244,9 @@ function start() {
     };
     down.append(save("CSV", "query.csv", "text/csv", () => toCSV(columns, rows)));
     if (shapeColumn(columns, rows) >= 0 || (columns.includes("lon") && columns.includes("lat"))) down.append(" · ", save("GeoJSON", "query.geojson", "application/geo+json", () => JSON.stringify(toGeoJSON(columns, rows))));
-    $("out").replaceChildren(...(rows.length ? [down] : []), t, ...(rows.length > 500 ? [el("p", "", `(the first 500 of ${rows.length})`)] : []));
+    // A chart, where the rows are its shape (chart.js: numbers by numbers, in order).
+    const shape = chartable(columns, rows);
+    $("out").replaceChildren(...(rows.length ? [down] : []), ...(shape ? [lineChart(columns, rows, shape)] : []), t, ...(rows.length > 500 ? [el("p", "", `(the first 500 of ${rows.length})`)] : []));
     // On the map: the first column of GeoJSON shapes (shape before geom: a feature's own
     // over its point), else lon and lat. Each its row's (row: its index), the first MAP_MAX.
     const geo = (v) => typeof v === "string" && v.startsWith('{"type":"');
