@@ -513,13 +513,14 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     return out;
   };
   // Whether what's under a ref of the copy might match: its summary, as head columns
-  // ([types, themes, { key: entries }, [[keys, entries]]]: keys of the same entries together).
-  const mightHave = ([types, themes, own, groups], filter) => {
+  // ([types, themes, { key: entries }, [[keys, entries]](, rest)]: keys of the same entries
+  // together; rest, where it's given, any other key's entries, else it has none of them).
+  const mightHave = ([types, themes, own, groups, rest = []], filter) => {
     const keys = new Set(Array.isArray(filter.keys) ? filter.keys.filter((k) => typeof k === "string") : []);
     const entriesOf = (k) => {
       if (Object.hasOwn(own, k)) return own[k];
       for (const [ks, entries] of groups) if (ks.includes(k)) return entries;
-      return [];
+      return rest;
     };
     for (;;) {
       const r = needFromColumns(filter, entriesOf, [types, themes], [...keys]);
