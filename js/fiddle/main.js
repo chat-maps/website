@@ -34,20 +34,21 @@ const map = new maplibregl.Map({ container: "map", style: BASEMAP, center: [-80.
 map.addControl(new maplibregl.NavigationControl(), "top-right");
 const ready = new Promise((r) => map.on("load", r));
 let shown = [];
+const LAYERS = ["fill", "line", "circle", "label"];
 function clearMap() {
-  for (const id of shown) for (const l of ["fill", "line", "circle"]) if (map.getLayer(`${id}-${l}`)) map.removeLayer(`${id}-${l}`);
+  for (const id of shown) for (const l of LAYERS) if (map.getLayer(`${id}-${l}`)) map.removeLayer(`${id}-${l}`);
   for (const id of shown) if (map.getSource(id)) map.removeSource(id);
   shown = [];
   $("#legend").replaceChildren();
 }
 // A sequential ramp for colorBy: light to dark, one hue.
 const RAMP = ["#e8f1fb", "#9cc3ee", "#4f95dd", "#1f62b0", "#0b3a73"];
-async function draw(fc, { name, color, colorBy } = {}) {
+async function draw(fc, { name, color, colorBy, label } = {}) {
   await ready;
   const id = `r${shown.length}`;
   shown.push(id);
   const c = color || COLORS[(shown.length - 1) % COLORS.length];
-  let paint = c;
+  let paint = c, range = "";
   if (colorBy) {
     const vals = fc.features.map((f) => +f.properties?.[colorBy]).filter(Number.isFinite);
     const lo = Math.min(...vals), hi = Math.max(...vals);
@@ -55,11 +56,14 @@ async function draw(fc, { name, color, colorBy } = {}) {
     const step = (v) => (hi > lo && Number.isFinite(v) ? RAMP[Math.round(((v - lo) / (hi - lo)) * (RAMP.length - 1))] : RAMP[2]);
     fc = { ...fc, features: fc.features.map((f) => ({ ...f, properties: { ...f.properties, _colour: step(+f.properties?.[colorBy]) } })) };
     paint = ["get", "_colour"];
+    if (vals.length) range = ` · ${lo}–${hi}`;
   }
+  if (label) fc = { ...fc, features: fc.features.map((f) => ({ ...f, properties: { ...f.properties, _text: String(f.properties?.[label] ?? "") } })) };
   map.addSource(id, { type: "geojson", data: fc });
   map.addLayer({ id: `${id}-fill`, type: "fill", source: id, filter: ["==", ["geometry-type"], "Polygon"], paint: { "fill-color": paint, "fill-opacity": colorBy ? 0.75 : 0.35 } });
-  map.addLayer({ id: `${id}-line`, type: "line", source: id, filter: ["!=", ["geometry-type"], "Point"], paint: { "line-color": colorBy ? "#fff" : c, "line-width": colorBy ? 1 : 2 } });
-  map.addLayer({ id: `${id}-circle`, type: "circle", source: id, filter: ["==", ["geometry-type"], "Point"], paint: { "circle-color": c, "circle-radius": 5, "circle-stroke-color": "#fff", "circle-stroke-width": 1.5 } });
+  map.addLayer({ id: `${id}-line`, type: "line", source: id, filter: ["!=", ["geometry-type"], "Point"], paint: { "line-color": colorBy ? "#fff" : c, "line-width": colorBy ? 0.5 : 2.5 } });
+  map.addLayer({ id: `${id}-circle`, type: "circle", source: id, filter: ["==", ["geometry-type"], "Point"], paint: { "circle-color": paint, "circle-radius": label ? 9 : 5, "circle-stroke-color": "#fff", "circle-stroke-width": 1.5 } });
+  if (label) map.addLayer({ id: `${id}-label`, type: "symbol", source: id, filter: ["==", ["geometry-type"], "Point"], layout: { "text-field": ["get", "_text"], "text-font": ["Noto Sans Bold"], "text-size": 11, "text-allow-overlap": true, "icon-allow-overlap": true }, paint: { "text-color": "#fff" } });
   for (const l of ["fill", "line", "circle"]) {
     map.on("click", `${id}-${l}`, (e) => {
       const p = e.features[0].properties;
@@ -67,7 +71,7 @@ async function draw(fc, { name, color, colorBy } = {}) {
       new maplibregl.Popup({ maxWidth: "320px" }).setLngLat(e.lngLat).setHTML(`<table class="pop">${rows}</table>`).addTo(map);
     });
   }
-  $("#legend").append(el("div", {}, el("span", { class: "swatch", style: `background:${colorBy ? RAMP[3] : c}` }), `${name || (colorBy ? `by ${colorBy}` : "result")} · ${fc.features.length}`));
+  $("#legend").append(el("div", {}, el("span", { class: "swatch", style: `background:${colorBy ? `linear-gradient(90deg, ${RAMP[0]}, ${RAMP[4]})` : c}` }), `${name || (colorBy ? `by ${colorBy}` : "result")} · ${fc.features.length}${range}`));
   return fc;
 }
 function fit(fcs) {

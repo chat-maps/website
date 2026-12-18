@@ -64,7 +64,7 @@ export async function makeEditor(textarea, { onRun }) {
     return plain;
   }
   const js = monaco.languages.typescript.javascriptDefaults;
-  js.setCompilerOptions({ target: monaco.languages.typescript.ScriptTarget.ES2022, allowNonTsExtensions: true, lib: ["es2022"] });
+  js.setCompilerOptions({ target: monaco.languages.typescript.ScriptTarget.ESNext, allowNonTsExtensions: true, lib: ["esnext"] });
   // The code is a function's body: a return, and an await, at the top are fine.
   js.setDiagnosticsOptions({ diagnosticCodesToIgnore: [1108, 1375, 1378] });
   js.addExtraLib(types, "ts:osm.d.ts");

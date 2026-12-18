@@ -2,7 +2,8 @@
 // What the fiddle's code can call (js/osm/index.js, js/osm/ops.js, js/fiddle/runner.js),
 // for the editor's completion and hover help only: nothing checks the library against it.
 
-type LngLat = [lng: number, lat: number];
+/** A point: [lng, lat]. */
+type LngLat = number[];
 type BBox = [west: number, south: number, east: number, north: number];
 type Props = { name?: string; "@type"?: "node" | "way" | "relation"; "@id"?: number; _metres?: number; _nearest?: string | null; _count?: number; _perKm2?: number; [key: string]: any };
 interface Feature { type: "Feature"; id?: string | number; properties: Props; geometry: { type: string; coordinates: any } }
@@ -101,7 +102,8 @@ declare const osm: Osm;
 /** Write to the log, below. */
 declare function log(...values: any[]): void;
 /**
- * Draw features on the map (and in the table). `colorBy`: a number property to shade by.
+ * Draw features on the map (and in the table). `colorBy`: a number property to shade by;
+ * `label`: a property to write on each point.
  * Return features (or a value) to show them as the result.
  */
-declare function show<T extends Features>(features: T, options?: { name?: string; color?: string; colorBy?: string }): T;
+declare function show<T extends Features>(features: T, options?: { name?: string; color?: string; colorBy?: string; label?: string }): T;
