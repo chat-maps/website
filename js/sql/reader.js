@@ -35,12 +35,30 @@ async function counted(fetchFn, url, init) {
   const mine = epoch, t0 = performance.now();
   const res = await fetchFn(url, init);
   const range = init?.headers?.Range || "";
-  const len = Number(res.headers.get("content-length")) || 0;
-  if (mine !== epoch) return res;
-  spent += len;
-  postMessage({ request: { url: String(url), range, bytes: len, ms: performance.now() - t0 } });
-  return res;
+  const note = (bytes) => {
+    if (mine !== epoch) return;
+    spent += bytes;
+    postMessage({ request: { url: String(url), range, bytes, ms: performance.now() - t0 } });
+  };
+  const len = res.headers.get("content-length");
+  if (len != null || !res.body) { note(Number(len) || 0); return res; }
+  // No length: a file the server compresses as it sends it (the map's data's kinds.json,
+  // 1.5 MB, had counted as nothing). Its size once read: as sent, the browser's timing
+  // says (files.furfle.com allows it), else as read.
+  let read = 0;
+  const body = res.body.pipeThrough(new TransformStream({
+    transform(c, ctl) { read += c.byteLength; ctl.enqueue(c); },
+    flush() {
+      let name = String(url);
+      try { name = new URL(name, self.location.href).href; } catch {}
+      const e = performance.getEntriesByName?.(name)?.at(-1);
+      note(e?.encodedBodySize || read);
+    },
+  }));
+  return new Response(body, { status: res.status, statusText: res.statusText, headers: res.headers });
 }
+// (Room for every read's timing, for counted.)
+performance.setResourceTimingBufferSize?.(20000);
 function chunk() {
   const n = Math.min(data.length, pending.length - sent);
   data.set(pending.subarray(sent, sent + n));
