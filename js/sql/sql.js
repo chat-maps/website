@@ -3,6 +3,7 @@
 // reader in another (reader.js); they share memory, which needs the page cross-origin
 // isolated: _headers (tools/build.mjs) says so for the page and its workers.
 // ?names=planet-names-YYYYMMDD: another build's name index (as js/core/data.js).
+import { toCSV, toGeoJSON, shapeColumn } from "./export.js";
 const $ = (id) => document.getElementById(id);
 const BUDGET = 5; // (MB: the budget input's default, sql.html)
 const MAP_MAX = 5000; // (rows drawn on the map at most)
@@ -191,12 +192,26 @@ function start() {
       tr.append(...row.map((v) => el("td", typeof v === "number" ? "n" : "", cell(v))));
       t.append(tr);
     }
-    $("out").replaceChildren(t, ...(rows.length > 500 ? [el("p", "", `(the first 500 of ${rows.length})`)] : []));
+    // Downloads: all its rows (not only the 500 shown), as CSV, and as GeoJSON if it has shapes.
+    const down = el("p", "downloads", "Download: ");
+    const save = (label, name, type, text) => {
+      const a = el("a", "", label);
+      a.href = "#";
+      a.addEventListener("click", (e) => {
+        e.preventDefault();
+        const u = URL.createObjectURL(new Blob([text()], { type }));
+        Object.assign(document.createElement("a"), { href: u, download: name }).click();
+        setTimeout(() => URL.revokeObjectURL(u), 1000);
+      });
+      return a;
+    };
+    down.append(save("CSV", "query.csv", "text/csv", () => toCSV(columns, rows)));
+    if (shapeColumn(columns, rows) >= 0 || (columns.includes("lon") && columns.includes("lat"))) down.append(" · ", save("GeoJSON", "query.geojson", "application/geo+json", () => JSON.stringify(toGeoJSON(columns, rows))));
+    $("out").replaceChildren(...(rows.length ? [down] : []), t, ...(rows.length > 500 ? [el("p", "", `(the first 500 of ${rows.length})`)] : []));
     // On the map: the first column of GeoJSON shapes (shape before geom: a feature's own
     // over its point), else lon and lat. Each its row's (row: its index), the first MAP_MAX.
     const geo = (v) => typeof v === "string" && v.startsWith('{"type":"');
-    const cols = columns.map((c, k) => k).filter((k) => rows.some((r) => geo(r[k])));
-    const drawn = cols.find((k) => columns[k] === "shape") ?? cols[0] ?? -1;
+    const drawn = shapeColumn(columns, rows);
     const [x, y] = [columns.indexOf("lon"), columns.indexOf("lat")];
     const features = [];
     rows.slice(0, MAP_MAX).forEach((r, i) => {
