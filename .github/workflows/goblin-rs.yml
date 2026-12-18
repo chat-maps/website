@@ -156,10 +156,10 @@ jobs:
           AS_JS=1 tools/goblin-rs/target/release/goblin-rs names out/themed-js out/names-rs > out/names-rs.log
           tail -4 out/names-js.log
           diff -r out/names-js out/names-rs
-      - name: The same in two areas, small stretches, parts and pages (several dictionaries, parts per stretch, lists of lists)
+      - name: The same in two areas, small parts and pages (parts per area, lists of lists)
         run: |
           echo '[{"box":[-180,-90,-80.5,90]},{"box":[-80.5,-90,180,90]}]' > out/areas.json
-          export AREAS=out/areas.json STRETCH_RAW=1e6 PART_MAX=200000 PAGE=8
+          export AREAS=out/areas.json PART_MAX=200000 PAGE=8
           node tools/goblin/names.mjs out/themed-js out/names-js2 > out/names-js2.log
           AS_JS=1 tools/goblin-rs/target/release/goblin-rs names out/themed-js out/names-rs2 > out/names-rs2.log
           tail -4 out/names-js2.log
@@ -169,7 +169,7 @@ jobs:
           rs=tools/goblin-rs/target/release/goblin-rs
           export QRANK=none
           AREAS=out/areas.json $rs names out/themed-js out/names-all > out/names-all.log
-          (export AREAS=out/areas.json STRETCH_RAW=1e6 PART_MAX=200000 PAGE=8; ADDR_ALL_CHUNK=1000 $rs names out/themed-js out/names-all2 > out/names-all2.log)
+          (export AREAS=out/areas.json PART_MAX=200000 PAGE=8; ADDR_ALL_CHUNK=1000 $rs names out/themed-js out/names-all2 > out/names-all2.log)
           $rs names out/themed-js out/names-cells > /dev/null
           grep -E '^(addrall|addrcell|addrst|towns|tiers):' out/names-all.log
           for d in names-all names-all2 names-cells; do node tools/goblin/sameaddr.mjs out/$d "35 k" "100 u" "1 "; done

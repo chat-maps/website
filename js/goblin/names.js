@@ -1,8 +1,8 @@
 // A sidecar's name index (tools/goblin/names.mjs, #334): sorted keys in zstd
 // blocks, read by byte range, so a name or an address is found by reading a block or
 // two, not the tiles. Every key starts with its area's ("0a~": a part of the planet,
-// tools/goblin/areas.mjs, #346), and a block's dictionary is its part's. What the build
-// and the reader share, and the reader.
+// tools/goblin/areas.mjs, #346), and a block is a zstd frame of its own (an older
+// build's: with its part's dictionary). What the build and the reader share, and the reader.
 import { norm } from "../core/filters.js";
 import { zstdDecoder } from "./zstd.js";
 
@@ -312,7 +312,7 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch, decod
     if (!r.ok) throw new Error(`names: ${ZSTD_WASM}: HTTP ${r.status}`);
     return r.arrayBuffer();
   }).then(zstdDecoder).catch((err) => { zstd = null; throw err; }));
-  // A block's dictionary, by its offset: its part's (names-4: its table's), once.
+  // A block's dictionary, by its offset: its part's in an older build (names-4: its table's), once; none now.
   const dicts = new Map(), dictBytes = new Map();
   // (Its bytes, unzipped, and their key: for a decoding worker, `decode`. null: none.)
   const dictBytesOf = (t, offset) => {

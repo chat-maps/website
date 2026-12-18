@@ -2,11 +2,11 @@
 // built from a small packed sidecar, read back by byte range.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, writeFileSync, readFileSync, readdirSync } from "node:fs";
+import { mkdtempSync, writeFileSync, readFileSync, readdirSync, cpSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { gzipSync, gunzipSync, zstdDecompressSync } from "node:zlib";
+import { gzipSync, gunzipSync, zstdDecompressSync, zstdCompressSync } from "node:zlib";
 import { execFileSync } from "node:child_process";
 import { encodeTile } from "../js/goblin/codec.js";
 import { cellOf, nameKeys } from "../js/goblin/names.js";
@@ -78,7 +78,7 @@ const RECORDS = [
   // Enough streets that the names span many blocks and pages.
   ...Array.from({ length: 30000 }, (_, i) => pt(100 + i, -80.5 + (i % 100) * 0.001, 43.42 + Math.floor(i / 100) * 0.0002, { highway: "residential", name: `Street ${i}` })),
 ];
-const out = sidecar(RECORDS, { PART_MAX: "100000", STRETCH_RAW: "1000000" }); // tables in parts and stretches, as a province's are
+const out = sidecar(RECORDS, { PART_MAX: "100000" }); // tables in parts, as a province's are
 const search = nameSearch("https://x.test/names", { fetch: fileFetch(out) });
 const bbox = [-80.6, 43.4, -80.4, 43.5], near = [-80.54, 43.47];
 
@@ -315,7 +315,7 @@ test("names: reads asked for together, near in a file, made as one; a block sear
   assert.notEqual((await one.search("names", a)).rows[0].name, "changed");
 });
 
-test("names: a read that fails is read again when next asked: a list's, a dictionary's, a block's", async () => {
+test("names: a read that fails is read again when next asked: a list's, a block's", async () => {
   let down = true; // every read of the index's files fails, then none does
   const flaky = async (url, opts) => (down && opts?.headers?.Range ? new Response("", { status: 503 }) : fileFetch(more)(url, opts));
   const s = nameSearch("https://x.test/names", { fetch: flaky });
@@ -335,11 +335,42 @@ test("zstd: a frame decoded with and without a dictionary; one that doesn't say 
   assert.throws(() => z.decode(unsized), /not a frame of known size/);
 });
 
-test("names: a table's stretches, each with its own dictionary at its part's start", async () => {
+test("names: no dictionaries: every block a zstd frame of its own", async () => {
   const { tables } = JSON.parse(readFileSync(join(out, "index.json"), "utf8"));
-  const dicts = new Set(tables.names.parts.map((p) => p.dict?.[0]).filter((d) => d !== undefined));
-  assert.ok(dicts.size > 1, JSON.stringify(tables.names.parts));
-  for (const p of tables.names.parts) if (dicts.has(p.start)) assert.equal(p.dict[0], p.start); // a stretch's first part starts with its dictionary
+  for (const t of Object.values(tables)) assert.ok(t.parts.every((p) => !p.dict), JSON.stringify(t.parts));
+  assert.ok(written(out, "names").includes("Street 12"));
+});
+
+// The names table written again as an older build wrote it: one part, its dictionary first.
+const withDictionary = (dir) => {
+  const copy = mkdtempSync(join(tmpdir(), "names-dict-"));
+  cpSync(dir, copy, { recursive: true });
+  const index = JSON.parse(readFileSync(join(dir, "index.json"), "utf8")), t = index.tables.names;
+  const blocks = blocksWritten(dir, "names"), dictionary = Buffer.from(blocks.slice(0, 20).map((b) => b[1]).join("\n"));
+  const bufs = [gzipSync(dictionary)];
+  let at = bufs[0].length;
+  const put = (buf) => { bufs.push(buf); at += buf.length; return [at - buf.length, buf.length]; };
+  let list = blocks.map(([first, text]) => [first, ...put(zstdCompressSync(Buffer.from(text), { dictionary }))]), levels = 0;
+  do {
+    const up = [];
+    for (let i = 0; i < list.length; i += 128) up.push([list[i][0], ...put(gzipSync(JSON.stringify(list.slice(i, i + 128))))]);
+    list = up, levels++;
+  } while (list.length > 128);
+  writeFileSync(join(copy, "names.bin"), Buffer.concat(bufs));
+  index.tables.names = { parts: [{ file: "names.bin", start: 0, dict: [0, bufs[0].length] }], rows: t.rows, levels, pages: list };
+  writeFileSync(join(copy, "index.json"), JSON.stringify(index));
+  return copy;
+};
+
+test("names: an older build's dictionaries, still read", async () => {
+  const old = nameSearch("https://x.test/names", { fetch: fileFetch(withDictionary(out)) });
+  const names = (fs) => fs.map((f) => f.properties.name);
+  for (const q of ["street 1", "street 12345", "tim hortons"]) {
+    const got = names(await old.named(q, { bbox: [-82, 43, -80, 45] }));
+    assert.ok(got.length, q);
+    assert.deepEqual(got, names(await search.named(q, { bbox: [-82, 43, -80, 45] })), q);
+  }
+  assert.deepEqual(names(await old.like("dana p", { bbox, near })), names(await search.like("dana p", { bbox, near })));
 });
 
 // Two areas, cut at -80.5 (Matter of Taste is on the line: in the east one), and the same

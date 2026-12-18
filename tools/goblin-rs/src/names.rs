@@ -3,7 +3,7 @@
 // byte (CI's "same" job checks it). See names.mjs for what's in it; its comments say why,
 // these say only where the Rust differs.
 //   goblin-rs names SIDECAR_DIR OUTDIR
-// The same environment: AREAS, AREAS_ONLY, BBOX, CROSSINGS, JOBS, PART_MAX, STRETCH_RAW, PAGE.
+// The same environment: AREAS, AREAS_ONLY, BBOX, CROSSINGS, JOBS, PART_MAX, PAGE.
 // Also, unlike names.mjs (AS_JS=1: none of these, the same files as names.mjs to the byte):
 // - With AREAS, an addrall table: every area's addresses as one, keys with no area's ("35
 //   dekay street"), so a search of the whole planet walks one table's pages, not each
@@ -41,8 +41,7 @@
 //   QRANK=none for none): a name row's flags also say how well known its place is (its own
 //   wikidata's QRank, in tenths of a power of ten: flags >> 2, 0 if none): bits 1 and 2 as
 //   before, so a reader that tests only those reads them as it did.
-// Needs the zstd command (each stretch's dictionary, trained as names.mjs trains it) and,
-// for names in Japanese or Chinese, node: their words as Intl.Segmenter finds them (ICU4X's
+// For names in Japanese or Chinese, node: their words as Intl.Segmenter finds them (ICU4X's
 // segmenter splits 7% of them otherwise), a node process per thread asked for each.
 
 use crate::jsmath;
@@ -90,9 +89,6 @@ const KEYS: char = '\u{1}';
 const NEAR: i64 = 200;
 const SPAN: i64 = 2000;
 const GRID: f64 = 0.002;
-const DICT: usize = 32768;
-const SAMPLES: usize = 2000;
-const SAMPLES_MIN: usize = 64;
 const LEVEL: i32 = 9;
 const KIND_MIN: usize = 20;
 const KIND_EVERY: usize = 20;
@@ -1395,30 +1391,26 @@ fn tier_merge(files: &[String], chunk: usize, mut add: impl FnMut(&[String])) {
 struct Table {
     name: &'static str,
     out: String,
-    parts: Vec<(String, u64, Option<(u64, u64)>)>,
+    parts: Vec<(String, u64)>,
     blocks: Vec<(String, u64, u64)>,
     file: Option<std::fs::File>,
     at: u64,
-    dict_at: Option<(u64, u64)>,
     rows: usize,
-    dicts: usize,
 }
 
 struct Cfg {
     part_max: u64,
-    stretch_raw: f64,
     page: usize,
-    jobs: usize,
 }
 
 impl Table {
     fn new(name: &'static str, out: &str) -> Self {
-        Table { name, out: out.to_string(), parts: Vec::new(), blocks: Vec::new(), file: None, at: 0, dict_at: None, rows: 0, dicts: 0 }
+        Table { name, out: out.to_string(), parts: Vec::new(), blocks: Vec::new(), file: None, at: 0, rows: 0 }
     }
     fn new_part(&mut self) {
         let file = if self.parts.is_empty() { format!("{}.bin", self.name) } else { format!("{}.{}.bin", self.name, self.parts.len()) };
         self.file = Some(std::fs::File::create(format!("{}/{file}", self.out)).unwrap_or_else(|e| fail(&format!("names: {}/{file}: {e}", self.out))));
-        self.parts.push((file, self.at, self.dict_at));
+        self.parts.push((file, self.at));
     }
     fn put(&mut self, buf: &[u8], cfg: &Cfg) -> (u64, u64) {
         let start = self.parts.last().map(|p| p.1).unwrap_or(0);
@@ -1430,51 +1422,18 @@ impl Table {
         self.at += buf.len() as u64;
         (o, buf.len() as u64)
     }
-    /// An area's rows, in stretches of blocks as alike in number as can be, each with its
-    /// dictionary (JOBS trained side by side), in a part of its own.
+    /// An area's rows, in parts of their own: its blocks compressed side by side, written in order. (No
+    /// dictionary: a part's, ~15 kB and a read of its own, saved ~450 bytes a block, and a
+    /// search reads a few of a part's blocks.)
     fn add(&mut self, pre: &str, rows: &[String], kinds: &Kinds, cfg: &Cfg) {
         self.rows += rows.len();
         let blocks = blocks_of(self.name, rows, pre, kinds);
         if blocks.is_empty() {
             return;
         }
-        let raw: usize = blocks.iter().map(|b| b.2).sum();
-        let count = blocks.len();
-        let per = count.div_ceil((jsmath::round(raw as f64 / cfg.stretch_raw) as usize).max(1));
-        let runs: Vec<&[(String, String, usize)]> = blocks.chunks(per).collect();
-        // (Every stretch's dictionary trained side by side, then its blocks compressed, all
-        // at once: written in order, the same bytes as one at a time.)
-        let dicts: Vec<Option<Vec<u8>>> = runs.par_iter().map(|run| train(run)).collect();
-        let done: Vec<Vec<Vec<u8>>> = runs
-            .par_iter()
-            .zip(dicts.par_iter())
-            .map(|(run, dict)| {
-                run.par_iter()
-                    .map_init(
-                        || match dict {
-                            Some(d) => zstd::bulk::Compressor::with_dictionary(LEVEL, d).unwrap(),
-                            None => zstd::bulk::Compressor::new(LEVEL).unwrap(),
-                        },
-                        |c, (_, text, _)| c.compress(text.as_bytes()).unwrap(),
-                    )
-                    .collect()
-            })
-            .collect();
-        for ((run, dict), bufs) in runs.iter().zip(dicts).zip(done) {
-            self.stretch(run, dict, bufs, cfg);
-        }
-    }
-    /// A stretch of blocks: a part of its own, its dictionary first.
-    fn stretch(&mut self, run: &[(String, String, usize)], dict: Option<Vec<u8>>, bufs: Vec<Vec<u8>>, cfg: &Cfg) {
-        self.dict_at = None;
-        self.new_part();
-        if let Some(d) = &dict {
-            let at = self.put(&crate::gzip::gzip(d, 9), cfg);
-            self.dict_at = Some(at);
-            self.parts.last_mut().unwrap().2 = Some(at);
-            self.dicts += 1;
-        }
-        for ((first, _, _), buf) in run.iter().zip(bufs) {
+        self.new_part(); // (an area's blocks in parts of their own)
+        let bufs: Vec<Vec<u8>> = blocks.par_iter().map_init(|| zstd::bulk::Compressor::new(LEVEL).unwrap(), |c, (_, text, _)| c.compress(text.as_bytes()).unwrap()).collect();
+        for ((first, _, _), buf) in blocks.iter().zip(bufs) {
             let (o, n) = self.put(&buf, cfg);
             self.blocks.push((first.clone(), o, n));
         }
@@ -1506,18 +1465,15 @@ impl Table {
                 break;
             }
         }
-        println!("{}: {} rows, {} blocks, {:.1} MB, {} dictionar{}", self.name, self.rows, n_blocks, self.at as f64 / 1e6, self.dicts, if self.dicts == 1 { "y" } else { "ies" });
+        println!("{}: {} rows, {} blocks, {:.1} MB", self.name, self.rows, n_blocks, self.at as f64 / 1e6);
         let mut j = String::from("{\"parts\":[");
-        for (i, (file, start, dict)) in self.parts.iter().enumerate() {
+        for (i, (file, start)) in self.parts.iter().enumerate() {
             if i > 0 {
                 j.push(',');
             }
             j.push_str("{\"file\":");
             json::string(&mut j, file);
             let _ = write!(j, ",\"start\":{start}");
-            if let Some((o, n)) = dict {
-                let _ = write!(j, ",\"dict\":[{o},{n}]");
-            }
             j.push('}');
         }
         let _ = write!(j, "],\"rows\":{},\"levels\":{levels},\"pages\":[", self.rows);
@@ -1691,36 +1647,6 @@ fn line_of(key: &str, prev: &str, full: &str) -> String {
     }
 }
 
-/// A stretch's dictionary: zstd trained on up to SAMPLES of its blocks, spread through it
-/// (with names.mjs's TRAIN: fastcover's k=50, d=8, not 5 sets tried).
-fn train(run: &[(String, String, usize)]) -> Option<Vec<u8>> {
-    let step = run.len().div_ceil(SAMPLES);
-    let samples: Vec<&str> = run.iter().step_by(step).map(|b| b.1.as_str()).collect();
-    if samples.len() < SAMPLES_MIN {
-        return None;
-    }
-    static SEQ: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-    let dir = std::env::temp_dir().join(format!("names-dict-{}-{}", std::process::id(), SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed)));
-    std::fs::create_dir_all(&dir).unwrap_or_else(|e| fail(&format!("names: {}: {e}", dir.display())));
-    let files: Vec<String> = samples
-        .iter()
-        .enumerate()
-        .map(|(i, t)| {
-            let p = dir.join(i.to_string());
-            std::fs::write(&p, t).unwrap_or_else(|e| fail(&format!("names: {}: {e}", p.display())));
-            p.to_string_lossy().into_owned()
-        })
-        .collect();
-    let dict = dir.join("dict");
-    let ok = std::process::Command::new("zstd").args(["--train-fastcover=k=50,d=8", "-q", &format!("--maxdict={DICT}"), "-o"]).arg(&dict).args(&files).status();
-    let got = match ok {
-        Ok(s) if s.success() => std::fs::read(&dict).ok(),
-        _ => None,
-    };
-    let _ = std::fs::remove_dir_all(&dir);
-    Some(got.unwrap_or_else(|| fail("names: zstd training failed")))
-}
-
 // ---------- the sidecar ----------
 
 struct TileAt {
@@ -1878,9 +1804,6 @@ fn env_usize(k: &str) -> Option<f64> {
 
 pub fn run(src: &str, out: &str) {
     let t0 = Instant::now();
-    if std::process::Command::new("zstd").arg("--version").output().is_err() {
-        fail("names: needs the zstd command, to train each stretch's dictionary (apt install zstd)");
-    }
     let index: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(format!("{src}/index.json")).unwrap_or_else(|e| fail(&format!("{src}/index.json: {e}")))).unwrap_or_else(|e| fail(&format!("{src}/index.json: {e}")));
     let format = index["format"].as_str().unwrap_or("").to_string();
     let codec = codec_of(&format).unwrap_or_else(|| fail(&format!("{src}: format {format} isn't a themed pack (goblin-6 to goblin-11)")));
@@ -1989,12 +1912,10 @@ pub fn run(src: &str, out: &str) {
     }
     let cfg = Cfg {
         part_max: env_usize("PART_MAX").unwrap_or(4e6) as u64,
-        stretch_raw: env_usize("STRETCH_RAW").unwrap_or(13e6),
         page: env_usize("PAGE").map(|v| v as usize).unwrap_or(PAGE_DEFAULT),
-        jobs,
     };
-    if cfg.part_max == 0 || !(cfg.stretch_raw > 0.0) || cfg.page == 0 {
-        fail("PART_MAX, STRETCH_RAW: want numbers of bytes");
+    if cfg.part_max == 0 || cfg.page == 0 {
+        fail("PART_MAX, PAGE: want numbers");
     }
     println!("{} tiles, {jobs} threads", tiles.len());
     let as_js = std::env::var("AS_JS").is_ok_and(|v| v == "1");
@@ -2118,7 +2039,7 @@ pub fn run(src: &str, out: &str) {
             t.add(&pre, &dedupe(rows), &no_kinds, &cfg);
             step("cross rows", &mut ts);
         }
-        // Each table written (its dictionaries trained, its blocks compressed) while the next
+        // Each table written (its blocks compressed) while the next
         // one's rows are worked out: four files, the same bytes as one after another.
         let (addr_t, local_t, top_t, names_t) = (&mut *addr_t, &mut *local_t, &mut *top_t, &mut *names_t);
         let addrcell_t = addrcell_t.as_mut();

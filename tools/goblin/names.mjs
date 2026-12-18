@@ -5,8 +5,8 @@
 // (Or tools/goblin-rs's: goblin-rs names SIDECAR_DIR OUTDIR, the same files to the byte, ~5x as
 // fast: CI's goblin-rs job checks they're the same. A change here is a change there.)
 // Four tables, each a file (or parts of one) of sorted keys in zstd blocks of about 8 KB (raw),
-// compressed with the table's own dictionary (trained on its blocks: needs the zstd command), and
-// pages listing the blocks, and above as many pages, lists of them (OUTDIR/index.json has the top list):
+// with no dictionary (a part's, ~15 kB and a read of its own, saved ~450 bytes a block, and a
+// search reads a few of a part's blocks), and pages listing the blocks, and above as many pages, lists of them (OUTDIR/index.json has the top list):
 //   names  each name from each of its words on ("egg fountain", "fountain"): a prefix
 //          of any word of a name finds it. Japanese and Chinese, written without spaces,
 //          split into words by Intl.Segmenter (only here: a query is a prefix).
@@ -23,9 +23,6 @@
 // Built area by area (AREAS: tools/goblin/areas.mjs's, #346; else one, the world): every
 // key starts with its area's id ("0a~": js/goblin/names.js areaKey), a row in the area its
 // point is in, an area's rows side by side, each with its own lone words and top places.
-// A table's blocks in stretches of about STRETCH_RAW characters, each in a part of its own
-// and compressed with its own dictionary (at the part's start, the next parts of the
-// stretch pointing back at it): an area's dictionaries are of its own names, its region's.
 // A row: its key, then tab-separated fields (js/goblin/names.js FIELDS); in a block,
 // a key is written as the characters it shares with the one before, then the rest, and the
 // fields as encodeRow writes them (fewer bytes, read back the same).
@@ -39,16 +36,13 @@
 // BBOX=west,south,east,north: only the tiles that touch this box (one province of a planet).
 // AREAS=areas.json: the areas (tools/goblin/areas.mjs), AREAS_ONLY=3,10: of them, only
 // these (by their place in the list), the others left out of the index.
-// STRETCH_RAW=characters: a dictionary's stretch of blocks (default 13e6, ~4 MB written).
 // CROSSINGS=crossings.tsv: goblin-rs crossings' file, for the cross table (none without it).
 // PAGE=n: entries a list holds (default js/goblin/names.js PAGE; fewer, to test lists of lists).
-import { readFileSync, openSync, readSync, writeFileSync, mkdirSync, closeSync, writeSync, mkdtempSync, rmSync } from "node:fs";
+import { readFileSync, openSync, readSync, writeFileSync, mkdirSync, closeSync, writeSync } from "node:fs";
 import { gzipSync, gunzipSync, zstdCompress, constants as zlibConstants } from "node:zlib";
 import { promisify } from "node:util";
-import { execFileSync, execFile } from "node:child_process";
-import { join } from "node:path";
 import { Worker, isMainThread, workerData, parentPort } from "node:worker_threads";
-import { cpus, tmpdir } from "node:os";
+import { cpus } from "node:os";
 import { decodeTile, PACK_CODEC } from "../../js/goblin/codec.js";
 import { makeFilter, norm } from "../../js/core/filters.js";
 import { placeScore, houseNumbers } from "../../js/core/pins.js";
@@ -238,26 +232,9 @@ function mergeLines(lines) {
   return out;
 }
 
-// A stretch's dictionary: trained (zstd --train) on up to SAMPLES of its blocks, spread
-// through it, of DICT bytes at most; none for a stretch of fewer than SAMPLES_MIN blocks.
 // Blocks at LEVEL: as fast to write as gzip's best, and 3-5% bigger than zstd's best
-// (19), which is six times slower. Trained with fastcover's k=50, d=8, not by trying 5 sets
-// (what --train does, which nearly always picks those): a third of the build's time saved,
-// and as small (in Canada and Japan).
-const TRAIN = "--train-fastcover=k=50,d=8";
-const DICT = 32768, SAMPLES = 2000, SAMPLES_MIN = 64, LEVEL = 9;
-const run = promisify(execFile);
-async function trainDict(samples) {
-  if (samples.length < SAMPLES_MIN) return null;
-  const dir = mkdtempSync(join(tmpdir(), "names-dict-"));
-  try {
-    const files = samples.map((text, i) => { const p = join(dir, `${i}`); writeFileSync(p, text); return p; });
-    await run("zstd", [TRAIN, "-q", `--maxdict=${DICT}`, "-o", join(dir, "dict"), ...files]);
-    return readFileSync(join(dir, "dict"));
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
-}
+// (19), which is six times slower.
+const LEVEL = 9;
 
 if (!isMainThread) {
   // A tile's rows, those whose point is in `box` (an area's: all, with none).
@@ -268,9 +245,6 @@ if (!isMainThread) {
     parentPort.postMessage([names.filter(inBox(8)), addrs.filter(inBox(4)), lines.filter(inBox(8))]);
   });
 } else {
-  try { execFileSync("zstd", ["--version"], { stdio: "ignore" }); } catch {
-    throw new Error("names: needs the zstd command, to train each stretch's dictionary (apt install zstd)");
-  }
   const JOBS = Number(process.env.JOBS) || cpus().length;
   // (Blocks compress on libuv's threads, as many as JOBS: set before it starts them.)
   process.env.UV_THREADPOOL_SIZE ||= String(JOBS);
@@ -441,8 +415,7 @@ if (!isMainThread) {
 
   mkdirSync(out, { recursive: true });
   const PART_MAX = +(process.env.PART_MAX || 4e6);
-  const STRETCH_RAW = +(process.env.STRETCH_RAW || 13e6);
-  if (!(PART_MAX > 0) || !(STRETCH_RAW > 0)) throw new Error("PART_MAX, STRETCH_RAW: want numbers of bytes");
+  if (!(PART_MAX > 0)) throw new Error("PART_MAX: want a number of bytes");
   // A row as written: its kind as its code; a local or top row's place from its cell's corner
   // (fewer digits); an address's number and street, unless its key says them (js/goblin/names.js rowsOf).
   const encodeRow = (table, r) => {
@@ -481,17 +454,16 @@ if (!isMainThread) {
     if (lines.length) yield [first, lines.join("\n")];
   }
   const compress = promisify(zstdCompress);
-  // A table: its areas' blocks in stretches, then pages of [first key, offset, length] per
+  // A table: its areas' blocks, then pages of [first key, offset, length] per
   // block, and while there are more than PAGE pages, lists of them the same way; the index
   // has the top list, and how many levels of lists are below it. Offsets run on across the
-  // parts: a part holds from its start to the next one's; its dict, the [offset, length]
-  // of its blocks' dictionary.
+  // parts: a part holds from its start to the next one's.
   function table(name) {
     const parts = [], blocks = [];
-    let fd = null, at = 0, dictAt = null, rows = 0, dicts = 0;
+    let fd = null, at = 0, rows = 0;
     const newPart = () => {
       if (fd !== null) closeSync(fd);
-      parts.push({ file: parts.length ? `${name}.${parts.length}.bin` : `${name}.bin`, start: at, ...(dictAt ? { dict: dictAt } : {}) });
+      parts.push({ file: parts.length ? `${name}.${parts.length}.bin` : `${name}.bin`, start: at });
       fd = openSync(`${out}/${parts.at(-1).file}`, "w");
     };
     // (A part ends before what would take it past PART_MAX: a block or page is never split.)
@@ -499,40 +471,24 @@ if (!isMainThread) {
       if (fd === null || (at > parts.at(-1).start && at + buf.length - parts.at(-1).start > PART_MAX)) newPart();
       writeSync(fd, buf); const o = at; at += buf.length; return [o, buf.length];
     };
-    // A stretch's dictionary (trained alongside others': see add).
-    const train = (list) => { const step = Math.ceil(list.length / SAMPLES); return trainDict(list.filter((_, i) => i % step === 0).map(([, text]) => text)); };
-    // A stretch of blocks: a part of its own, its dictionary first.
-    const stretch = async (list, dict) => {
-      dictAt = null;
-      newPart();
-      if (dict) { dictAt = parts.at(-1).dict = put(gzipSync(dict, { level: 9 })); dicts++; }
-      const zstd = { ...(dict ? { dictionary: dict } : {}), params: { [zlibConstants.ZSTD_c_compressionLevel]: LEVEL } };
-      // Blocks compressed a batch at a time, side by side (libuv's threads), written in order.
-      // (Its size given, so that the frame says it, as a whole one compressed at once would.)
-      for (let i = 0; i < list.length; i += 256) {
-        const batch = list.slice(i, i + 256);
-        const done = await Promise.all(batch.map(([, text]) => { const b = Buffer.from(text); return compress(b, { ...zstd, pledgedSrcSize: b.length }); }));
-        done.forEach((buf, j) => blocks.push([batch[j][0], ...put(buf)]));
-      }
-    };
+    const zstd = { params: { [zlibConstants.ZSTD_c_compressionLevel]: LEVEL } };
     return {
-      // An area's rows, in stretches of blocks as alike in number as can be.
+      // An area's rows, in parts of their own: its blocks compressed a batch at a time, side by side (libuv's
+      // threads), written in order. (Its size given, so that the frame says it, as a whole
+      // one compressed at once would.)
       async add(pre, list) {
         rows += list.length;
-        let count = 0, raw = 0;
-        for (const [, text] of blocksOf(name, list, pre)) count++, (raw += text.length);
-        if (!count) return;
-        const per = Math.ceil(count / Math.max(1, Math.round(raw / STRETCH_RAW)));
-        // (JOBS stretches at a time, their dictionaries trained side by side, then written in order.)
-        let run = [], ready = [];
+        let batch = [], first = true;
         const flush = async () => {
-          const dicts = await Promise.all(ready.map(train));
-          for (let i = 0; i < ready.length; i++) await stretch(ready[i], dicts[i]);
-          ready = [];
+          const done = await Promise.all(batch.map(([, text]) => { const b = Buffer.from(text); return compress(b, { ...zstd, pledgedSrcSize: b.length }); }));
+          done.forEach((buf, j) => blocks.push([batch[j][0], ...put(buf)]));
+          batch = [];
         };
-        for (const b of blocksOf(name, list, pre)) if (run.push(b) === per) { ready.push(run); run = []; if (ready.length === JOBS) await flush(); }
-        if (run.length) ready.push(run);
-        await flush();
+        for (const b of blocksOf(name, list, pre)) {
+          if (first) newPart(), (first = false); // (an area's blocks in parts of their own)
+          if (batch.push(b) === 256) await flush();
+        }
+        if (batch.length) await flush();
       },
       finish() {
         let list = blocks, levels = 0;
@@ -542,7 +498,7 @@ if (!isMainThread) {
           list = up; levels++;
         } while (list.length > PAGE);
         if (fd !== null) closeSync(fd);
-        console.log(`${name}: ${rows} rows, ${blocks.length} blocks, ${(at / 1e6).toFixed(1)} MB, ${dicts} dictionar${dicts === 1 ? "y" : "ies"}`);
+        console.log(`${name}: ${rows} rows, ${blocks.length} blocks, ${(at / 1e6).toFixed(1)} MB`);
         return { parts, rows, levels, pages: list };
       },
     };
