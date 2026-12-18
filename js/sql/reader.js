@@ -8,6 +8,14 @@ import { rangeFetch } from "../core/rangefetch.js";
 
 let names, port, ctrl, data, pending = null, sent = 0;
 // Every request, to the page's log.
+// A query's read budget (bytes from the network; a read answered from what's read
+// already is free): db.js says each query's ({ begin, budget }). A read is checked
+// against it between batches, so may end a batch past it.
+let spent = 0, budget = Infinity;
+const mb = (b) => (b < 1048576 ? `${Math.round(b / 1024)} kB` : `${(b / 1048576).toFixed(b < 10485760 ? 1 : 0)} MB`);
+function withinBudget() {
+  if (spent > budget) throw new Error(`over budget: this query has read ${mb(spent)}, over its ${mb(budget)} budget`);
+}
 const logged = (url, init) => counted(fetch, url, init);
 // (Places' files a range at its own address: js/core/rangefetch.js.)
 const loggedRanges = (url, init) => counted(rangeFetch, url, init);
@@ -16,6 +24,7 @@ async function counted(fetchFn, url, init) {
   const res = await fetchFn(url, init);
   const range = init?.headers?.Range || "";
   const len = Number(res.headers.get("content-length")) || 0;
+  spent += len;
   postMessage({ request: { url: String(url), range, bytes: len, ms: performance.now() - t0 } });
   return res;
 }
@@ -40,11 +49,13 @@ let lastScan = 0;
 async function search({ table, prefix, bbox }) {
   const all = names.index.areas || [{ id: "", box: [-180, -90, 180, 90] }];
   const ids = all.filter(({ box: [w, s, e, n] }) => !bbox || (w <= bbox[2] && e >= bbox[0] && s <= bbox[3] && n >= bbox[1])).map((a) => a.id);
-  const scan = { id: ++lastScan, table, prefix, ids, at: 0, skip: 0, group: 1 };
+  const scan = { id: ++lastScan, table, prefix, ids, at: 0, skip: 0, group: 1, from: spent };
   scans.set(scan.id, scan);
   for (const old of scans.keys()) if (scans.size > 64) scans.delete(old); // (the oldest, unfinished)
   if (!ids.length) return finish(scan, []);
+  withinBudget();
   const first = await names.search(table, prefix, { area: ids[0], maxBlocks: 2, partial: true });
+  withinBudget();
   scan.skip = first.rows.length;
   if (!first.more) { scan.at = 1; scan.skip = 0; }
   return finish(scan, first.rows.map((r) => ({ area: ids[0], ...r })));
@@ -52,8 +63,14 @@ async function search({ table, prefix, bbox }) {
 async function more({ scan: id }) {
   const scan = scans.get(id);
   if (!scan) throw new Error("the index: that read is over");
-  const group = scan.ids.slice(scan.at, scan.at + scan.group);
+  withinBudget();
+  // (No more areas side by side than, at what an area has cost so far, the budget left
+  // pays for: so a batch doesn't run far past it.)
+  const perArea = (spent - scan.from) / Math.max(1, scan.at + (scan.skip ? 0.5 : 0));
+  const affords = perArea > 0 && budget < Infinity ? Math.max(1, Math.floor((budget - spent) / perArea)) : Infinity;
+  const group = scan.ids.slice(scan.at, scan.at + Math.min(scan.group, affords));
   const found = await Promise.all(group.map(async (area, i) => (await names.search(scan.table, scan.prefix, { area, maxBlocks: Infinity })).rows.slice(i ? 0 : scan.skip).map((r) => ({ area, ...r }))));
+  withinBudget();
   scan.at += group.length;
   scan.skip = 0;
   scan.group *= 2;
@@ -85,6 +102,7 @@ onmessage = async ({ data: m }) => {
   port.onmessage = async ({ data: q }) => {
     if (q.next) return chunk();
     try {
+      if (q.begin) { spent = 0; budget = q.budget ?? Infinity; return answer({}); }
       answer(q.place != null ? await outline(q) : q.scan != null ? await more(q) : await search(q));
     } catch (e) {
       answer({ error: String(e?.message || e) });
