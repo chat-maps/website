@@ -52,18 +52,31 @@ function answer(msg) {
 // A batch of rows, as columns, only `fields` of them (the rest of the answer, `meta`,
 // as JSON): [header length (4 bytes)][header JSON][each field's column, at a multiple
 // of 4]: x and y as Int32Arrays, the rest as one UTF-8 string, its values joined by
-// U+0001. (db.js rowsOf reads it.) Much less to write and read than each row as JSON.
+// U+0001. (db.js rowsOf reads it.) From chunks as names.js searchColumns gives them
+// ({ n, cols, area }), each from `from` on (a scan's first rows, sent already, left out).
 const enc = new TextEncoder();
 const INTS = new Set(["x", "y"]);
-function answerRows(meta, rows, fields) {
+function answerRows(meta, chunks, fields) {
   const t0 = performance.now();
+  const live = chunks.filter((c) => c.n > c.from);
+  const n = live.reduce((k, c) => k + c.n - c.from, 0);
   const parts = fields.map((f) => {
-    if (INTS.has(f)) { const a = new Int32Array(rows.length); for (let i = 0; i < rows.length; i++) a[i] = +rows[i][f] || 0; return new Uint8Array(a.buffer); }
-    return enc.encode(rows.map((r) => r[f] ?? "").join("\u0001"));
+    if (INTS.has(f)) {
+      const a = new Int32Array(n);
+      let at = 0;
+      for (const c of live) { if (c.cols[f]) a.set(c.cols[f].subarray(c.from), at); at += c.n - c.from; }
+      return new Uint8Array(a.buffer);
+    }
+    // (A field the index hasn't, area: the chunk's area, each row.)
+    const bits = live.map((c) => (c.cols[f] ? c.cols[f].bytes.subarray(c.cols[f].starts[c.from]) : f === "area" ? enc.encode(Array(c.n - c.from).fill(c.area).join("\u0001")) : new Uint8Array(c.n - c.from - 1).fill(1)));
+    const out = new Uint8Array(bits.reduce((k, b) => k + b.length, 0) + Math.max(0, bits.length - 1));
+    let at = 0;
+    bits.forEach((b, i) => { if (i) out[at++] = 1; out.set(b, at); at += b.length; });
+    return out;
   });
-  const head = enc.encode(JSON.stringify({ ...meta, n: rows.length, fields: fields.map((f, i) => [f, INTS.has(f) ? "i32" : "str", parts[i].length]) }));
-  const pad = (n) => (n + 3) & ~3;
-  const out = new Uint8Array(pad(4 + head.length) + parts.reduce((n, p) => n + pad(p.length), 0));
+  const head = enc.encode(JSON.stringify({ ...meta, n, fields: fields.map((f, i) => [f, INTS.has(f) ? "i32" : "str", parts[i].length]) }));
+  const pad = (k) => (k + 3) & ~3;
+  const out = new Uint8Array(pad(4 + head.length) + parts.reduce((k, p) => k + pad(p.length), 0));
   new DataView(out.buffer).setUint32(0, head.length, true);
   out.set(head, 4);
   let at = pad(4 + head.length);
@@ -105,11 +118,12 @@ async function search(q) {
   if (!pieces.length) return finish(scan, []);
   withinBudget();
   const [p] = pieces;
-  const first = await names.search(scan.table, p.prefix, { area: p.area, maxBlocks: 2, partial: true, fields: scan.fields });
+  const first = await names.searchColumns(scan.table, p.prefix, { area: p.area, maxBlocks: 2, partial: true, fields: scan.fields });
   withinBudget();
-  scan.skip = first.rows.length;
+  const chunks = first.chunks.map((c) => ({ ...c, area: p.area, from: 0 }));
+  scan.skip = chunks.reduce((k, c) => k + c.n, 0);
   if (!first.more) { scan.at = 1; scan.skip = 0; }
-  return finish(scan, withArea(scan, first.rows, p.area));
+  return finish(scan, chunks);
 }
 async function more({ scan: id }) {
   const scan = scans.get(id);
@@ -120,24 +134,24 @@ async function more({ scan: id }) {
   const perPiece = (spent - scan.from) / Math.max(1, scan.at + (scan.skip ? 0.5 : 0));
   const affords = perPiece > 0 && budget < Infinity ? Math.max(1, Math.floor((budget - spent) / perPiece)) : Infinity;
   const group = scan.pieces.slice(scan.at, scan.at + Math.min(scan.group, affords));
-  const found = await Promise.all(group.map(async ({ area, prefix }, i) => withArea(scan, (await names.search(scan.table, prefix, { area, maxBlocks: Infinity, fields: scan.fields })).rows.slice(i ? 0 : scan.skip), area)));
+  const found = await Promise.all(group.map(async ({ area, prefix }, i) => skipped((await names.searchColumns(scan.table, prefix, { area, maxBlocks: Infinity, fields: scan.fields })).chunks.map((c) => ({ ...c, area, from: 0 })), i ? 0 : scan.skip)));
   withinBudget();
   scan.at += group.length;
   scan.skip = 0;
   scan.group *= 2;
   return finish(scan, found.flat());
 }
-// A row's area, if asked for and not a field of its own (a names row's area is its size).
-function withArea(scan, rows, area) {
-  if (scan.fields?.includes("area")) for (const r of rows) if (!("area" in r)) r.area = area;
-  return rows;
+// Chunks without their first `skip` rows (sent already).
+function skipped(chunks, skip) {
+  for (const c of chunks) { const k = Math.min(skip, c.n); c.from = k; skip -= k; }
+  return chunks;
 }
-function finish(scan, rows) {
+function finish(scan, chunks) {
   const done = scan.at >= scan.pieces.length;
   if (done) scans.delete(scan.id);
   // (How far, in the table's units: areas, or cells.)
   const read = done ? scan.units : Math.round((Math.min(scan.at + (scan.skip ? 1 : 0), scan.pieces.length) / scan.pieces.length) * scan.units);
-  return { scan: scan.id, rows, fields: scan.fields, done, areas: scan.units, read, unit: scan.unit };
+  return { scan: scan.id, chunks, fields: scan.fields, done, areas: scan.units, read, unit: scan.unit };
 }
 
 // A place's outline, for within(): by OSM id ("r2062153"), or the place a search for its
@@ -165,7 +179,7 @@ onmessage = async ({ data: m }) => {
       const t0 = performance.now();
       const res = q.place != null ? await outline(q) : q.scan != null ? await more(q) : await search(q);
       timing.searchMs += performance.now() - t0;
-      if (res.rows && res.fields) { const { rows, fields, ...meta } = res; answerRows(meta, rows, fields); } else answer(res);
+      if (res.chunks) { const { chunks, fields, ...meta } = res; answerRows(meta, chunks, fields); } else answer(res);
     } catch (e) {
       answer({ error: String(e?.message || e) });
     }
