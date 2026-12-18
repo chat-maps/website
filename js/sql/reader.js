@@ -2,6 +2,7 @@
 // table, which waits for it on shared memory: one answer at a time, as JSON, in chunks
 // the size of the shared buffer.
 import { openNames } from "../goblin/names.js";
+import { decodePool } from "../goblin/namesdecode.js";
 import { searchPlaces, describePlace } from "../core/places.js";
 import { boundaryOf } from "../core/boundaries.js";
 import { rangeFetch } from "../core/rangefetch.js";
@@ -218,7 +219,8 @@ onmessage = async ({ data: m }) => {
   ({ port, ctrl, data } = m);
   data = new Uint8Array(m.data);
   ctrl = new Int32Array(m.ctrl);
-  names = openNames(m.base, { fetch: logged });
+  // (Its blocks decoded on other cores: js/goblin/namesdecode.js.)
+  names = openNames(m.base, { fetch: logged, decode: decodePool() });
   goblinBase = m.goblin;
   port.onmessage = async ({ data: q }) => {
     if (q.next) return chunk();

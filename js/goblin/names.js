@@ -104,13 +104,70 @@ export function cellsOf(box, near, max = 9) {
   return boxCells(box, near, TOP_ZOOMS[0]).slice(0, max);
 }
 
+/** A block's text as rows (keys whole, the area's start and all): with `want` (some of
+ *  `fields`), only those and the key; a row's other fields aren't split out or worked
+ *  out. (As openNames' search reads them, and a decoding worker: js/goblin/namesdecode.js.) */
+export function blockRows(text, fields, table, pre, want, kinds) {
+  const has = (k) => !want || want.includes(k);
+  const at = fields.map((k, i) => [k, i + 1]).filter(([k]) => has(k));
+  const corner = (has("x") || has("y")) && (table === "addrcell" || table === "local" || table === "top");
+  const number = has("number"), street = has("street"), kind = has("kind");
+  const lines = text.split("\n"), out = new Array(lines.length);
+  let prev = "";
+  for (let n = 0; n < lines.length; n++) {
+    const line = lines[n];
+    const t1 = line.indexOf("\t");
+    const shared = +line.slice(0, t1);
+    let key, f = null;
+    if (at.length) { f = line.slice(t1 + 1).split("\t"); key = prev.slice(0, shared) + f[0]; }
+    else { const t2 = line.indexOf("\t", t1 + 1); key = prev.slice(0, shared) + line.slice(t1 + 1, t2 < 0 ? undefined : t2); }
+    prev = key;
+    const r = { key };
+    for (const [k, i] of at) r[k] = f[i];
+    out[n] = r;
+    if (table === "cross") {
+      if (has("a") || has("b")) {
+        const [a, b] = key.slice(pre.length).split("|");
+        if (has("a")) r.a ||= keyStreet(a);
+        if (has("b")) r.b ||= keyStreet(b);
+      }
+      continue;
+    }
+    if (table === "addrcell" || table === "addr" || table === "addrall") {
+      const bar = table === "addrcell" ? key.indexOf("|") : pre.length - 1, sp = key.indexOf(" ", bar);
+      if (number) r.number ||= key.slice(bar + 1, sp);
+      if (street) r.street ||= keyStreet(key.slice(sp + 1));
+    } else if (kind && r.kind && !r.kind.includes("=")) r.kind = kinds[parseInt(r.kind, 36)];
+    if (corner) {
+      const [cx, cy] = cellCorner(key.slice(pre.length, key.indexOf("|")));
+      if (has("x")) r.x = String(+r.x + cx);
+      if (has("y")) r.y = String(+r.y + cy);
+    }
+  }
+  return out;
+}
+
+/** Rows as columns, only `fields`: x and y Int32Arrays, the rest { bytes, starts }, their
+ *  values' UTF-8 joined by U+0001, value i from starts[i] to starts[i + 1] - 1. */
+export function toColumns(rows, fields) {
+  return Object.fromEntries(fields.map((f) => {
+    if (f === "x" || f === "y") { const a = new Int32Array(rows.length); for (let i = 0; i < rows.length; i++) a[i] = +rows[i][f] || 0; return [f, a]; }
+    const bytes = new TextEncoder().encode(rows.map((r) => r[f] ?? "").join("\u0001")), starts = new Int32Array(rows.length + 1);
+    for (let k = 0, i = 1; k < bytes.length; k++) if (bytes[k] === 1) starts[i++] = k + 1;
+    starts[rows.length] = bytes.length + 1;
+    return [f, { bytes, starts }];
+  }));
+}
+
 /**
  * The index at `base` (a folder with index.json): search(table, prefix, { area }) reads
  * the rows of an area (an id from areasFor) whose key starts with `prefix`, at most
  * `maxBlocks` blocks of them (`more`: there were more). `traffic` adds up what was read:
- * { bytes, requests }. (names-4, as built before areas: one area, the world.)
+ * { bytes, requests }. `decode`: where searchColumns decodes a block, if not here: a
+ * function of a job ({ bytes, dict, fields, table, pre, want, kinds, edge, whole }) to
+ * its { n, cols }, as js/goblin/namesdecode.js's pool. (names-4, as built before areas: one area, the world.)
  */
-export async function openNames(base, { fetch: fetchFn = globalThis.fetch } = {}) {
+export async function openNames(base, { fetch: fetchFn = globalThis.fetch, decode = null } = {}) {
   const res = await fetchFn(`${base}/index.json`);
   if (!res.ok) throw new Error(`names: ${base}/index.json: HTTP ${res.status}`);
   const index = await res.json();
@@ -186,13 +243,26 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch } = {}
     return r.arrayBuffer();
   }).then(zstdDecoder).catch((err) => { zstd = null; throw err; }));
   // A block's dictionary, by its offset: its part's (names-4: its table's), once.
-  const dicts = new Map();
+  const dicts = new Map(), dictBytes = new Map();
+  // (Its bytes, unzipped, and their key: for a decoding worker, `decode`. null: none.)
+  const dictBytesOf = (t, offset) => {
+    const dict = t.dict || t.parts.findLast((p) => p.start <= offset)?.dict;
+    if (!dict) return Promise.resolve(null);
+    const key = `${t.parts[0].file}|${dict[0]}`;
+    if (!dictBytes.has(key)) {
+      const p = read(t, dict[0], dict[1]).then(gunzipBytes).then((bytes) => ({ key, bytes }));
+      p.catch(() => dictBytes.delete(key));
+      dictBytes.set(key, p);
+    }
+    return dictBytes.get(key);
+  };
   const dictOf = (t, offset) => {
+    if (decode) return dictBytesOf(t, offset); // (read ahead: decoded in a worker)
     const dict = t.dict || t.parts.findLast((p) => p.start <= offset)?.dict;
     if (!dict) return Promise.resolve(0);
     const key = `${t.parts[0].file}|${dict[0]}`;
     if (!dicts.has(key)) {
-      const p = Promise.all([decoder(), read(t, dict[0], dict[1]).then(gunzipBytes)]).then(([z, bytes]) => z.dictionary(bytes));
+      const p = Promise.all([decoder(), dictBytesOf(t, offset)]).then(([z, { bytes }]) => z.dictionary(bytes));
       p.catch(() => dicts.delete(key));
       dicts.set(key, p);
     }
@@ -203,48 +273,7 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch } = {}
   // number in index.kinds (base 36), a local or top row's place from its cell's corner,
   // an address's number and street left out when its key says them.
   const kinds = index.kinds || [];
-  // (Keys whole, the area's start and all.) With `want` (some of `fields`), only those
-  // (and the key): a row's other fields aren't split out or worked out.
-  const rowsOf = async (t, block, fields, table, pre, want) => {
-    const text = await unzstd(t, block);
-    const has = (k) => !want || want.includes(k);
-    const at = fields.map((k, i) => [k, i + 1]).filter(([k]) => has(k));
-    const corner = (has("x") || has("y")) && (table === "addrcell" || table === "local" || table === "top");
-    const number = has("number"), street = has("street"), kind = has("kind");
-    const lines = text.split("\n"), out = new Array(lines.length);
-    let prev = "";
-    for (let n = 0; n < lines.length; n++) {
-      const line = lines[n];
-      const t1 = line.indexOf("\t");
-      const shared = +line.slice(0, t1);
-      let key, f = null;
-      if (at.length) { f = line.slice(t1 + 1).split("\t"); key = prev.slice(0, shared) + f[0]; }
-      else { const t2 = line.indexOf("\t", t1 + 1); key = prev.slice(0, shared) + line.slice(t1 + 1, t2 < 0 ? undefined : t2); }
-      prev = key;
-      const r = { key };
-      for (const [k, i] of at) r[k] = f[i];
-      out[n] = r;
-      if (table === "cross") {
-        if (has("a") || has("b")) {
-          const [a, b] = key.slice(pre.length).split("|");
-          if (has("a")) r.a ||= keyStreet(a);
-          if (has("b")) r.b ||= keyStreet(b);
-        }
-        continue;
-      }
-      if (table === "addrcell" || table === "addr" || table === "addrall") {
-        const bar = table === "addrcell" ? key.indexOf("|") : pre.length - 1, sp = key.indexOf(" ", bar);
-        if (number) r.number ||= key.slice(bar + 1, sp);
-        if (street) r.street ||= keyStreet(key.slice(sp + 1));
-      } else if (kind && r.kind && !r.kind.includes("=")) r.kind = kinds[parseInt(r.kind, 36)];
-      if (corner) {
-        const [cx, cy] = cellCorner(key.slice(pre.length, key.indexOf("|")));
-        if (has("x")) r.x = String(+r.x + cx);
-        if (has("y")) r.y = String(+r.y + cy);
-      }
-    }
-    return out;
-  };
+  const rowsOf = async (t, block, fields, table, pre, want) => blockRows(await unzstd(t, block), fields, table, pre, want, kinds);
   // The blocks that can hold keys starting with `prefix`: down the lists of a table (its
   // pages, and above as many pages, lists of them: index.json has the top one), at most
   // `maxLists` lists at a level (more: null).
@@ -296,13 +325,6 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch } = {}
   let columnBytes = 0;
   const colKey = (table, b, f) => `${table}|${b[1]}|${f}`;
   const sizeOf = (c) => (c instanceof Int32Array ? c.byteLength : c.bytes.length + c.starts.byteLength);
-  const toColumns = (rows, fields) => Object.fromEntries(fields.map((f) => {
-    if (f === "x" || f === "y") { const a = new Int32Array(rows.length); for (let i = 0; i < rows.length; i++) a[i] = +rows[i][f] || 0; return [f, a]; }
-    const bytes = new TextEncoder().encode(rows.map((r) => r[f] ?? "").join("\u0001")), starts = new Int32Array(rows.length + 1);
-    for (let k = 0, i = 1; k < bytes.length; k++) if (bytes[k] === 1) starts[i++] = k + 1;
-    starts[rows.length] = bytes.length + 1;
-    return [f, { bytes, starts }];
-  }));
   const cachedColumns = (table, b, want) => {
     if (!counts.has(`${table}|${b[1]}`)) return null;
     const cols = {};
@@ -312,11 +334,19 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch } = {}
   async function blockColumns(t, b, table, pre, want, edge, whole) {
     const hit = edge ? null : cachedColumns(table, b, want);
     if (hit) return hit;
-    let rows = await rowsOf(t, b, fieldsOfTable(table), table, pre, want);
-    if (edge) rows = rows.filter((r) => r.key.startsWith(whole));
-    const cols = toColumns(rows, want);
+    let n, cols;
+    if (decode) {
+      // (In a worker, `decode`: the block's bytes and its dictionary's, there.)
+      const [bytes, dict] = await Promise.all([read(t, b[1], b[2]), dictBytesOf(t, b[1])]);
+      ({ n, cols } = await decode({ bytes, dict, fields: fieldsOfTable(table), table, pre, want, kinds, edge, whole }));
+    } else {
+      let rows = await rowsOf(t, b, fieldsOfTable(table), table, pre, want);
+      if (edge) rows = rows.filter((r) => r.key.startsWith(whole));
+      n = rows.length;
+      cols = toColumns(rows, want);
+    }
     if (!edge) {
-      counts.set(`${table}|${b[1]}`, rows.length);
+      counts.set(`${table}|${b[1]}`, n);
       for (const f of want) {
         const k = colKey(table, b, f);
         if (columns.has(k)) continue;
@@ -325,7 +355,7 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch } = {}
       }
       for (const [k, c] of columns) { if (columnBytes <= COLUMNS_MAX) break; columns.delete(k); columnBytes -= sizeOf(c); }
     }
-    return { n: rows.length, cols };
+    return { n, cols };
   }
   /** search's rows as columns, only `fields` of them (those the table has): { chunks: [{ n,
    *  cols }], a block's each, more }. Decoded blocks are kept (COLUMNS_MAX), so a search

@@ -114,9 +114,10 @@ export async function buildSite({ root = ROOT, out = join(root, "dist") } = {}) 
   writeFileSync(join(out, "_headers"), [
     "# Made by tools/build.mjs: these names change whenever their contents do.",
     ...written.flatMap((f) => [`/${f}`, "  Cache-Control: public, max-age=31536000, immutable"]),
-    // The SQL page (sql.html) and its workers' scripts (js/sql/): cross-origin isolated,
-    // so its workers can share memory and one wait on another (js/sql/db.js).
-    ...["/sql", "/sql.html", "/js/sql/*"].flatMap((p) => [p, "  Cross-Origin-Opener-Policy: same-origin", "  Cross-Origin-Embedder-Policy: require-corp"]),
+    // The SQL page (sql.html) and its workers' scripts (js/sql/, and the name index's
+    // decoders): cross-origin isolated, so its workers can share memory and one wait on
+    // another (js/sql/db.js).
+    ...["/sql", "/sql.html", "/js/sql/*", "/js/goblin/namesdecoder.js"].flatMap((p) => [p, "  Cross-Origin-Opener-Policy: same-origin", "  Cross-Origin-Embedder-Policy: require-corp"]),
     "",
   ].join("\n"));
   return { main, worker, written };
