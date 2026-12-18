@@ -199,44 +199,47 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch } = {}
   // number in index.kinds (base 36), a local or top row's place from its cell's corner,
   // an address's number and street left out when its key says them.
   const kinds = index.kinds || [];
-  // (Keys whole, the area's start and all.)
-  const rowsOf = async (t, block, fields, table, pre) => {
+  // (Keys whole, the area's start and all.) With `want` (some of `fields`), only those
+  // (and the key): a row's other fields aren't split out or worked out.
+  const rowsOf = async (t, block, fields, table, pre, want) => {
     const text = await unzstd(t, block);
+    const has = (k) => !want || want.includes(k);
+    const at = fields.map((k, i) => [k, i + 1]).filter(([k]) => has(k));
+    const corner = (has("x") || has("y")) && (table === "addrcell" || table === "local" || table === "top");
+    const number = has("number"), street = has("street"), kind = has("kind");
+    const lines = text.split("\n"), out = new Array(lines.length);
     let prev = "";
-    return text.split("\n").map((line) => {
+    for (let n = 0; n < lines.length; n++) {
+      const line = lines[n];
       const t1 = line.indexOf("\t");
       const shared = +line.slice(0, t1);
-      const f = line.slice(t1 + 1).split("\t");
-      const key = prev.slice(0, shared) + f[0];
+      let key, f = null;
+      if (at.length) { f = line.slice(t1 + 1).split("\t"); key = prev.slice(0, shared) + f[0]; }
+      else { const t2 = line.indexOf("\t", t1 + 1); key = prev.slice(0, shared) + line.slice(t1 + 1, t2 < 0 ? undefined : t2); }
       prev = key;
-      const r = Object.fromEntries([["key", key], ...fields.map((k, i) => [k, f[i + 1]])]);
+      const r = { key };
+      for (const [k, i] of at) r[k] = f[i];
+      out[n] = r;
       if (table === "cross") {
-        const [a, b] = key.slice(pre.length).split("|");
-        r.a ||= keyStreet(a);
-        r.b ||= keyStreet(b);
-        return r;
+        if (has("a") || has("b")) {
+          const [a, b] = key.slice(pre.length).split("|");
+          if (has("a")) r.a ||= keyStreet(a);
+          if (has("b")) r.b ||= keyStreet(b);
+        }
+        continue;
       }
-      if (table === "addrcell") {
-        const bar = key.indexOf("|"), sp = key.indexOf(" ", bar);
-        r.number ||= key.slice(bar + 1, sp);
-        r.street ||= keyStreet(key.slice(sp + 1));
-        const [cx, cy] = cellCorner(key.slice(pre.length, bar));
-        r.x = String(+r.x + cx); r.y = String(+r.y + cy);
-        return r;
-      }
-      if (table === "addr" || table === "addrall") {
-        const sp = key.indexOf(" ");
-        r.number ||= key.slice(pre.length, sp);
-        r.street ||= keyStreet(key.slice(sp + 1));
-        return r;
-      }
-      if (r.kind && !r.kind.includes("=")) r.kind = kinds[parseInt(r.kind, 36)];
-      if (table === "local" || table === "top") {
+      if (table === "addrcell" || table === "addr" || table === "addrall") {
+        const bar = table === "addrcell" ? key.indexOf("|") : pre.length - 1, sp = key.indexOf(" ", bar);
+        if (number) r.number ||= key.slice(bar + 1, sp);
+        if (street) r.street ||= keyStreet(key.slice(sp + 1));
+      } else if (kind && r.kind && !r.kind.includes("=")) r.kind = kinds[parseInt(r.kind, 36)];
+      if (corner) {
         const [cx, cy] = cellCorner(key.slice(pre.length, key.indexOf("|")));
-        r.x = String(+r.x + cx); r.y = String(+r.y + cy);
+        if (has("x")) r.x = String(+r.x + cx);
+        if (has("y")) r.y = String(+r.y + cy);
       }
-      return r;
-    });
+    }
+    return out;
   };
   // The blocks that can hold keys starting with `prefix`: down the lists of a table (its
   // pages, and above as many pages, lists of them: index.json has the top one), at most
@@ -267,7 +270,8 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch } = {}
     return areas.filter(({ box: [w, s, e, n] }) => w <= bbox[2] && e >= bbox[0] && s <= bbox[3] && n >= bbox[1]).sort((a, b) => off(a.box) - off(b.box)).slice(0, AREA_MAX).map((a) => a.id);
   };
   // (With more than maxBlocks blocks to read: none of them, unless `partial`, the first maxBlocks.)
-  async function search(table, prefix, { area, maxBlocks = 64, partial = false } = {}) {
+  // (`fields`: only those of a row, and its key: less to work out.)
+  async function search(table, prefix, { area, maxBlocks = 64, partial = false, fields: want = null } = {}) {
     const t = index.tables[table];
     if (!t) return { rows: [], more: false };
     const fields = table === "addr" || table === "addrall" || table === "addrcell" ? ADDR_FIELDS : table === "cross" ? CROSS_FIELDS : NAME_FIELDS;
@@ -276,7 +280,7 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch } = {}
     const more = blocks.length > maxBlocks;
     if (more && !partial) return { rows: [], more };
     readRuns(t, blocks.slice(0, maxBlocks));
-    const rows = (await Promise.all(blocks.slice(0, maxBlocks).map((b) => rowsOf(t, b, fields, table, pre)))).flat().filter((r) => r.key.startsWith(whole));
+    const rows = (await Promise.all(blocks.slice(0, maxBlocks).map((b) => rowsOf(t, b, fields, table, pre, want)))).flat().filter((r) => r.key.startsWith(whole));
     for (const r of rows) r.key = r.key.slice(pre.length);
     return { rows, more };
   }

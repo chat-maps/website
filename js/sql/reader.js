@@ -105,11 +105,11 @@ async function search(q) {
   if (!pieces.length) return finish(scan, []);
   withinBudget();
   const [p] = pieces;
-  const first = await names.search(scan.table, p.prefix, { area: p.area, maxBlocks: 2, partial: true });
+  const first = await names.search(scan.table, p.prefix, { area: p.area, maxBlocks: 2, partial: true, fields: scan.fields });
   withinBudget();
   scan.skip = first.rows.length;
   if (!first.more) { scan.at = 1; scan.skip = 0; }
-  return finish(scan, first.rows.map((r) => ({ area: p.area, ...r })));
+  return finish(scan, withArea(scan, first.rows, p.area));
 }
 async function more({ scan: id }) {
   const scan = scans.get(id);
@@ -120,12 +120,17 @@ async function more({ scan: id }) {
   const perPiece = (spent - scan.from) / Math.max(1, scan.at + (scan.skip ? 0.5 : 0));
   const affords = perPiece > 0 && budget < Infinity ? Math.max(1, Math.floor((budget - spent) / perPiece)) : Infinity;
   const group = scan.pieces.slice(scan.at, scan.at + Math.min(scan.group, affords));
-  const found = await Promise.all(group.map(async ({ area, prefix }, i) => (await names.search(scan.table, prefix, { area, maxBlocks: Infinity })).rows.slice(i ? 0 : scan.skip).map((r) => ({ area, ...r }))));
+  const found = await Promise.all(group.map(async ({ area, prefix }, i) => withArea(scan, (await names.search(scan.table, prefix, { area, maxBlocks: Infinity, fields: scan.fields })).rows.slice(i ? 0 : scan.skip), area)));
   withinBudget();
   scan.at += group.length;
   scan.skip = 0;
   scan.group *= 2;
   return finish(scan, found.flat());
+}
+// A row's area, if asked for and not a field of its own (a names row's area is its size).
+function withArea(scan, rows, area) {
+  if (scan.fields?.includes("area")) for (const r of rows) if (!("area" in r)) r.area = area;
+  return rows;
 }
 function finish(scan, rows) {
   const done = scan.at >= scan.pieces.length;
