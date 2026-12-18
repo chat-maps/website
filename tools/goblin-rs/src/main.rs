@@ -22,6 +22,7 @@ mod bytes;
 mod codec;
 mod columns;
 mod crossings;
+mod graph;
 mod geometry;
 mod gzip;
 mod jsmath;
@@ -357,6 +358,10 @@ fn main() {
     }
     if args.len() == 4 && args[1] == "names" {
         names::run(&args[2], &args[3]);
+        return;
+    }
+    if args.len() == 4 && args[1] == "graph" {
+        graph::run(&args[2], &args[3]);
         return;
     }
     if args.len() == 4 && args[1] == "crossings" {
