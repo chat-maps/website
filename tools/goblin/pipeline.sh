@@ -4,7 +4,8 @@
 # REGION is one of tools/goblin/regions.json; NAME (default REGION-YYYYMMDD, the GOB's
 # date) is where it goes: files.furfle.com/site/goblin/NAME/. Steps: the GOB (sliced,
 # or the planet's whole), the basemap's IDs (predicted), the sidecar, its packs, their
-# head columns (goblin-rs columns, as tools/goblin/columns.mjs, #333), its street crossings
+# by-kind and named-areas copies (goblin-rs kinds, #333, #383), their head columns
+# (goblin-rs columns, as tools/goblin/columns.mjs, #333), its street crossings
 # (goblin-rs crossings, #350), the name index (goblin-rs names, by the areas of
 # tools/goblin/areas.mjs, with the crossings), upload. The name index goes
 # to NAME with "names-" after the region (planet-20261216: planet-names-20261216).
@@ -88,13 +89,28 @@ if [ ! -s "$WORK/ids.json" ]; then
   mv "$WORK/ids.json.part" "$WORK/ids.json"
 fi
 
-if [ ! -s "$WORK/themed/index.json" ]; then
+# Whether the packs' index lists a copy (kinds, areas): built already.
+has() { [ -s "$WORK/themed/index.json" ] && node -e 'process.exit(require(process.argv[1])[process.argv[2]] ? 0 : 1)' "$(realpath "$WORK/themed/index.json")" "$1"; }
+if ! has kinds || ! has areas; then
+  # (Packs from before the copies, their tiles in tiles.bin already: the copies read the
+  # index's tiles, so the packs are made again, the same, and their columns and tiles.bin.)
+  if [ -s "$WORK/themed/index.json" ] && ! node -e 'process.exit(Array.isArray(require(process.argv[1]).tiles) ? 0 : 1)' "$(realpath "$WORK/themed/index.json")"; then
+    log "packs without the by-kind and named-areas copies: making them again"
+    find "$WORK/themed" -depth -delete
+  fi
+  # (The sidecar again if it's gone: the same GOB and IDs give the same one.)
   if [ ! -s "$WORK/sidecar/index.json" ]; then
     find "$WORK/sidecar" -depth -delete 2>/dev/null || true
     step build "$B" "$GOB" "$WORK/ids.json" "$WORK/sidecar" > "$WORK/build.log"
   fi
-  find "$WORK/themed" -depth -delete 2>/dev/null || true
-  step themed "$B" themed "$WORK/sidecar" "$WORK/themed" > "$WORK/themed.log"
+  if [ ! -s "$WORK/themed/index.json" ]; then
+    find "$WORK/themed" -depth -delete 2>/dev/null || true
+    step themed "$B" themed "$WORK/sidecar" "$WORK/themed" > "$WORK/themed.log"
+  fi
+  # The by-kind copy (#333) and the named-areas copy (#383), from the sidecar, beside the
+  # packs (and listed in their index): before tiles.bin, as they read the index's tiles.
+  has kinds || step kinds "$B" kinds "$WORK/sidecar" "$WORK/themed" > "$WORK/kinds.log"
+  has areas || step areacopy env COPY=areas "$B" kinds "$WORK/sidecar" "$WORK/themed" > "$WORK/areacopy.log"
   [ "${KEEP:-}" = 1 ] || find "$WORK/sidecar" -depth -delete
 fi
 
