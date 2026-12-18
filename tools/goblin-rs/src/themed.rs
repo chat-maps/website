@@ -89,7 +89,7 @@ fn ggeom(g: &Geom, st: &mut GridStats, sq: &mut Sq) -> Geom {
         Geom::GeometryCollection(gs) => Geom::GeometryCollection(gs.iter().map(|x| ggeom(x, st, sq)).collect()),
     }
 }
-fn on_grid(r: &mut Rec, st: &mut GridStats) {
+pub fn on_grid(r: &mut Rec, st: &mut GridStats) {
     if let Some(p) = &r.p {
         r.p = Some(gpt(p));
     }
@@ -116,7 +116,7 @@ fn points(g: &Geom) -> (usize, usize) {
         }),
     }
 }
-fn is_big(g: &Geom) -> bool {
+pub fn is_big(g: &Geom) -> bool {
     let (n, lines) = points(g);
     if n * 23 + lines * 4 + 80 <= BIG {
         return false;
@@ -139,7 +139,7 @@ pub struct Converted {
     pub big: usize,
 }
 
-fn read_tile(src: &str, ext: &str, tip: &str) -> Vec<u8> {
+pub fn read_tile(src: &str, ext: &str, tip: &str) -> Vec<u8> {
     let path = format!("{src}/tiles/{tip}.{ext}");
     let file = std::fs::read(&path).unwrap_or_else(|e| panic!("{path}: {e}"));
     if ext.ends_with(".zst") {
