@@ -172,8 +172,7 @@ function finish(scan, chunks) {
 // kind: the tag's "key=value"; osm: "n123", "w45", "r6"; x and y: its point (a shape's,
 // its box's middle); tags, JSON; shape, its GeoJSON geometry.
 const MAX_AHEAD = 4 * 1048576; // (bytes)
-let poisSeen = { epoch: -1 };
-async function pois({ rules, bbox, boxes, fields }) {
+async function pois({ rules, bbox, boxes, fields, ahead = false }) {
   poisEpoch = epoch;
   // (A big cache: its 1024 pieces, oldest out first, and a query over Ontario pushed out
   // its own first reads: run again, it read 9.9 MB of its 13 again. Its memory: no more.)
@@ -184,20 +183,13 @@ async function pois({ rules, bbox, boxes, fields }) {
   // (Over budget, it stops reading its tiles, too: signal.)
   const stop = new AbortController();
   const filter = filterFor(["rules", rules]);
-  // A join's inner reads: the same tag, again and again, a box each row of the outer
-  // (libraries in each county). One by one, each waits on its own requests (83 of them:
-  // 3.5 s). So at the second, the tag over the whole of the outer's box at once, its
-  // tiles read side by side, and the rest from what's read. (If that's cheap: what it
-  // would read, at most a quarter of the budget left and MAX_AHEAD.)
-  const rkey = JSON.stringify(rules), mine = (poisSeen.epoch === epoch ? poisSeen : (poisSeen = { epoch, calls: new Map(), first: null }));
-  mine.calls.set(rkey, (mine.calls.get(rkey) || 0) + 1);
-  mine.first ||= { rkey, bbox, boxes };
-  const outer = mine.first;
-  if (mine.calls.get(rkey) === 2 && outer.rkey !== rkey) {
+  // ahead: a join's inner reads, the whole of them at once (tables.js holds them): only if
+  // that's cheap, what it would read at most a quarter of the budget left and MAX_AHEAD.
+  if (ahead) {
     try {
-      const plan = await g.query({ bbox: outer.bbox, ...(outer.boxes ? { boxes: outer.boxes } : {}), filter, plan: true, signal: stop.signal });
-      if (plan.bytes <= Math.min(MAX_AHEAD, (budget - spent) / 4)) await g.query({ bbox: outer.bbox, ...(outer.boxes ? { boxes: outer.boxes } : {}), filter, signal: stop.signal });
-    } catch (e) { if (poisEpoch !== epoch) throw e; }
+      const plan = await g.query({ bbox, filter, plan: true, signal: stop.signal });
+      if (plan.bytes > Math.min(MAX_AHEAD, (budget - spent) / 4)) { stop.abort(); poisEpoch = -1; return { declined: true }; }
+    } catch (e) { stop.abort(); poisEpoch = -1; if (/over budget/.test(e?.message)) throw e; return { declined: true }; }
   }
   let fc;
   // (The same filter for the same rules, filterFor's: the map's data keeps what a filter
