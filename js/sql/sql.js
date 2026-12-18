@@ -1,9 +1,10 @@
-// sql.html: a SQL box, its answer as a table (and on the map, with lon and lat), and a
+// sql.html: a SQL box, its answer as a table (and on the map: its shapes, or lon and lat), and a
 // log of every request the index's reader made. SQLite runs in one worker (db.js), the
 // reader in another (reader.js); they share memory, which needs the page cross-origin
 // isolated: _headers (tools/build.mjs) says so for the page and its workers.
 // ?names=planet-names-YYYYMMDD: another build's name index (as js/core/data.js).
 const $ = (id) => document.getElementById(id);
+const MAP_MAX = 5000; // (rows drawn on the map at most)
 const K = "lon between -80.65 and -80.4 and lat between 43.38 and 43.53"; // (Kitchener-Waterloo)
 const EXAMPLES = [
   ["an address", `select number, street, city, lon, lat\nfrom addresses\nwhere number = '327' and street like 'northlake%'\n  and within(geom, 'Waterloo, Ontario')`],
@@ -17,6 +18,7 @@ const EXAMPLES = [
   ["any five Tim Hortons", `select name, kind, lon, lat\nfrom names\nwhere name like 'tim hortons%'\nlimit 5`],
   ["every address numbered 1 (over budget)", `select count(*) as n\nfrom addresses\nwhere number = '1'`],
   ["35s within 300 m of Kitchener's Tim Hortons", `select n.addr as tims, a.number || ' ' || a.street as address, round(distance(n.geom, a.geom)) as metres\nfrom names n, addresses a\nwhere n.name = 'Tim Hortons' and within(n.geom, 'Kitchener')\n  and a.number = '35' and within(a.geom, around(n.geom, 300))\norder by metres`],
+  ["Blue Mountain's runs, on the map", `select name, json_extract(tags, '$.piste:difficulty') as difficulty, shape\nfrom pois\nwhere kind = 'piste:type=downhill' and within(geom, 'The Blue Mountains')`],
   ["Kitchener's cafés, by cuisine", `select json_extract(tags, '$.cuisine') as cuisine, count(*) as n\nfrom pois\nwhere kind = 'amenity=cafe' and within(geom, 'Kitchener')\ngroup by cuisine order by n desc`],
   ["ski runs at Blue Mountain, by difficulty", `-- A run may be drawn as several ways: count its name once.\nselect json_extract(tags, '$.piste:difficulty') as difficulty,\n  count(distinct coalesce(name, osm)) as runs, count(*) as ways\nfrom pois\nwhere kind = 'piste:type=downhill' and within(geom, 'The Blue Mountains')\ngroup by difficulty order by runs desc`],
   ["the whole planet (1.3 MB)", `select area, count(*) as n\nfrom names\nwhere name like 'tim hortons%'\ngroup by area order by n desc`],
@@ -43,8 +45,31 @@ function start() {
   map.addControl(new maplibregl.NavigationControl(), "top-right");
   map.on("load", () => {
     map.addSource("rows", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
-    map.addLayer({ id: "rows", type: "circle", source: "rows", paint: { "circle-radius": 6, "circle-color": "#2563eb", "circle-stroke-color": "#fff", "circle-stroke-width": 2 } });
+    // (Areas, then lines and areas' edges, then points: each shape as what it is.)
+    const area = ["==", ["geometry-type"], "Polygon"], line = ["==", ["geometry-type"], "LineString"], point = ["==", ["geometry-type"], "Point"];
+    map.addLayer({ id: "rows-fill", type: "fill", source: "rows", filter: area, paint: { "fill-color": "#2563eb", "fill-opacity": 0.15 } });
+    map.addLayer({ id: "rows-line", type: "line", source: "rows", filter: ["any", area, line], paint: { "line-color": "#2563eb", "line-width": 2 } });
+    map.addLayer({ id: "rows", type: "circle", source: "rows", filter: point, paint: { "circle-radius": 6, "circle-color": "#2563eb", "circle-stroke-color": "#fff", "circle-stroke-width": 2 } });
+    // A shape clicked: its row, in a popup and in the table.
+    for (const id of ["rows", "rows-line", "rows-fill"]) {
+      map.on("click", id, (e) => {
+        const i = e.features[0]?.properties.row;
+        if (i == null || !shown) return;
+        const { columns, rows, drawn } = shown;
+        const box = el("table", "pop");
+        columns.forEach((c, k) => { if (k === drawn) return; const tr = document.createElement("tr"); tr.append(el("th", "", c), el("td", "", cell(rows[i][k]))); box.append(tr); });
+        new maplibregl.Popup({ maxWidth: "320px" }).setLngLat(e.lngLat).setDOMContent(box).addTo(map);
+        const tr = $("out").querySelectorAll("tr")[i + 1];
+        $("out").querySelectorAll("tr.picked").forEach((t) => t.classList.remove("picked"));
+        if (tr) { tr.classList.add("picked"); tr.scrollIntoView({ block: "nearest" }); }
+        e.preventDefault();
+      });
+      map.on("mouseenter", id, () => (map.getCanvas().style.cursor = "pointer"));
+      map.on("mouseleave", id, () => (map.getCanvas().style.cursor = ""));
+    }
   });
+  let shown = null;
+  const cell = (v) => (typeof v === "number" && !Number.isInteger(v) ? +v.toFixed(5) : v ?? "");
 
   const ctrl = new SharedArrayBuffer(16), data = new SharedArrayBuffer(4 << 20);
   const { port1, port2 } = new MessageChannel();
@@ -151,16 +176,29 @@ function start() {
     t.append(head);
     for (const row of rows.slice(0, 500)) {
       const tr = document.createElement("tr");
-      tr.append(...row.map((v) => el("td", typeof v === "number" ? "n" : "", typeof v === "number" && !Number.isInteger(v) ? +v.toFixed(5) : v ?? "")));
+      tr.append(...row.map((v) => el("td", typeof v === "number" ? "n" : "", cell(v))));
       t.append(tr);
     }
     $("out").replaceChildren(t, ...(rows.length > 500 ? [el("p", "", `(the first 500 of ${rows.length})`)] : []));
+    // On the map: the first column of GeoJSON shapes (shape before geom: a feature's own
+    // over its point), else lon and lat. Each its row's (row: its index), the first MAP_MAX.
+    const geo = (v) => typeof v === "string" && v.startsWith('{"type":"');
+    const cols = columns.map((c, k) => k).filter((k) => rows.some((r) => geo(r[k])));
+    const drawn = cols.find((k) => columns[k] === "shape") ?? cols[0] ?? -1;
     const [x, y] = [columns.indexOf("lon"), columns.indexOf("lat")];
-    const features = x < 0 || y < 0 ? [] : rows.filter((r) => r[x] != null && r[y] != null).map((r) => ({ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: [r[x], r[y]] } }));
+    const features = [];
+    rows.slice(0, MAP_MAX).forEach((r, i) => {
+      let g = null;
+      if (drawn >= 0 && geo(r[drawn])) { try { g = JSON.parse(r[drawn]); } catch {} }
+      else if (drawn < 0 && x >= 0 && y >= 0 && r[x] != null && r[y] != null) g = { type: "Point", coordinates: [r[x], r[y]] };
+      if (g?.coordinates) features.push({ type: "Feature", properties: { row: i }, geometry: g });
+    });
+    shown = { columns, rows, drawn };
     map.getSource("rows")?.setData({ type: "FeatureCollection", features });
     if (features.length) {
       const b = new maplibregl.LngLatBounds();
-      for (const f of features) b.extend(f.geometry.coordinates);
+      const walk = (c) => (typeof c[0] === "number" ? b.extend(c) : c.forEach(walk));
+      for (const f of features) walk(f.geometry.coordinates);
       map.fitBounds(b, { padding: 60, maxZoom: 15, duration: 0 });
     }
   }
