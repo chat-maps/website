@@ -23,6 +23,7 @@ on:
       - "js/core/distance.js"
       - "js/plugins/within/index.js"
       - ".github/workflows/goblin-rs.yml"
+      - "!**/*.md"
   push:
     branches: [main]
     paths:
@@ -36,6 +37,7 @@ on:
       - "js/core/streets.js"
       - "js/core/distance.js"
       - "js/plugins/within/index.js"
+      - "!**/*.md"
 
 permissions:
   contents: read

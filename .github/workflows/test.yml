@@ -9,10 +9,14 @@
 
 name: Tests
 
+# Not for changes only to .md files (notes: nothing these test), but for the blog's: its
+# posts are .md, and a test checks their pages were made again (npm run blog).
 on:
   pull_request:
+    paths: ["**", "!**/*.md", "blog/**"]
   push:
     branches: [main]
+    paths: ["**", "!**/*.md", "blog/**"]
 
 permissions:
   contents: read
