@@ -2,7 +2,7 @@
 // features js/core/pins.js picks among, as from js/core/data.js's queries, but read
 // from a block or two of the index instead of every tile of the area. Each area of the
 // index the map's box touches (js/goblin/names.js areasFor) is searched, side by side.
-import { openNames, nameFeature, addressFeature, cellsOf, boxCells, plainStreet, LOCAL_ZOOM, LOCAL_MAX, NAMED_BLOCKS } from "../goblin/names.js";
+import { openNames, nameFeature, addressFeature, cellsOf, likeliest, tierKeys, boxCells, plainStreet, LOCAL_ZOOM, LOCAL_MAX, NAMED_BLOCKS } from "../goblin/names.js";
 import { norm } from "./filters.js";
 import { inArea } from "./area.js";
 
@@ -33,8 +33,10 @@ export function nameSearch(base, options) {
       const q = norm(typed).trim();
       const n = [...q].length;
       if (n < 2) return [];
+      let tiers = null;
       const rows = await inAreas(bbox, near, async (ix, id) => {
-        const top = async () => (await Promise.all(cellsOf(bbox, near).map((c) => ix.search("top", `${c}|${[...q].slice(0, 3).join("")}`, { area: id })))).flatMap((r) => r.rows).filter((x) => nameKeysStartingWith(x, q));
+        // (The tiers table's, every area's as one, read once for all of them.)
+        const top = async () => (ix.index.tables.tiers ? (tiers ||= likeliest(ix, cellsOf(bbox, near), q)) : likeliest(ix, cellsOf(bbox, near), q, { area: id })).then((rows) => rows.filter((x) => nameKeysStartingWith(x, q)));
         const cells = localCells(ix, bbox, near);
         if (cells) {
           const found = await Promise.all(cells.map((c) => ix.search("local", `${c}|${q}`, { area: id, maxBlocks: LOCAL_BLOCKS })));
@@ -45,7 +47,7 @@ export function nameSearch(base, options) {
         const [all, likely] = await Promise.all([ix.search("names", q, { area: id }), n === 3 ? top() : null]);
         return !all.more ? all.rows : n < 3 ? [] : likely || (await top());
       });
-      return rows.filter((r) => +r.flags & 2).map(nameFeature).filter((f) => within(f, bbox, area));
+      return [...new Set(rows)].filter((r) => +r.flags & 2).map(nameFeature).filter((f) => within(f, bbox, area));
     },
     /** Reads ahead what like() will want, while "pin <typed>" is short of 3 letters: the
      *  pages for it, and at two letters every place of the area's cells starting so (if not
@@ -56,7 +58,7 @@ export function nameSearch(base, options) {
       if (n >= 3) return;
       await inAreas(bbox, near, async (ix, area) => {
         const cells = localCells(ix, bbox, near);
-        if (!cells) return void (n && (await Promise.all([ix.warm("names", q, { area }), ...cellsOf(bbox, near).map((c) => ix.warm("top", `${c}|${q}`, { area, maxPages: 2 }))])));
+        if (!cells) return void (n && (await Promise.all([ix.warm("names", q, { area }), ...(ix.index.tables.tiers ? tierKeys(cellsOf(bbox, near), q).map((k) => ix.warm("tiers", k, { area: "", maxPages: 2 })) : cellsOf(bbox, near).map((c) => ix.warm("top", `${c}|${q}`, { area, maxPages: 2 })))])));
         if (n === 2) await Promise.all(cells.map((c) => ix.search("local", `${c}|${q}`, { area, maxBlocks: LOCAL_BLOCKS })));
         else await Promise.all(cells.map((c) => ix.warm("local", `${c}|${q}`, { area, maxPages: 64 })));
       });

@@ -109,6 +109,35 @@ export function boxCells([w, s, e, n], near, zoom) {
   return [...cells].sort((a, b) => a[1] - b[1]).map(([c]) => c);
 }
 
+// goblin-rs's tiers table (in place of the top table): for each map cell at TIER_ZOOMS and
+// the start of a name's key (tierLetters of it), the likeliest 8 places; keyed by the cell two
+// zooms up, the start, and the cell ("4/1/2|wien |6/4/9"), so a cell's siblings' rows for a
+// start are side by side. Every area's as one: no area's start to its keys.
+export const TIER_ZOOMS = [2, 4, 6, 8, 10, 12];
+export const tierLetters = (z) => (z <= 4 ? 5 : z <= 6 ? 4 : 3);
+// The most blocks a tiers search reads (a few rows of 16 cells for a start: a block or two).
+const TIER_BLOCKS = 8;
+/** The tiers table's keys for map cells ("z/x/y") and what's typed (normalized): each cell's
+ *  parent two zooms up, then as much of what's typed as starts a group at its zoom. */
+export function tierKeys(cells, q) {
+  const keys = new Set();
+  for (const c of cells) {
+    const [z, x, y] = c.split("/").map(Number);
+    keys.add(`${z - 2}/${x >> 2}/${y >> 2}|${[...q].slice(0, tierLetters(z)).join("")}`);
+  }
+  return [...keys];
+}
+/** The likeliest places of map cells (cellsOf's) whose keys start as `q` (normalized) does,
+ *  as far as their groups say (the caller tells the rest by their names): the tiers table's,
+ *  else the top table's (an area's, `area`). With `kin` (and a tiers table), those of the
+ *  cells' siblings too: round them, about four times as far. */
+export async function likeliest(ix, cells, q, { area, kin = false } = {}) {
+  if (!ix.index.tables.tiers) return (await Promise.all(cells.map((c) => ix.search("top", `${c}|${[...q].slice(0, 3).join("")}`, { area })))).flatMap((r) => r.rows);
+  const rows = (await Promise.all(tierKeys(cells, q).map((k) => ix.search("tiers", k, { area: "", maxBlocks: TIER_BLOCKS, partial: true })))).flatMap((r) => r.rows);
+  const want = new Set(cells);
+  return kin ? rows : rows.filter((r) => want.has(r.key.slice(r.key.lastIndexOf("|") + 1)));
+}
+
 /** The top table's cells for a box ([w, s, e, n]): at the finest of TOP_ZOOMS where at
  *  most `max` cover it, all of them ("z/x/y", those nearest `near` first); else the
  *  `max` nearest at the coarsest. */
@@ -126,7 +155,7 @@ export function cellsOf(box, near, max = 9) {
 export function blockRows(text, fields, table, pre, want, kinds) {
   const has = (k) => !want || want.includes(k);
   const at = fields.map((k, i) => [k, i + 1]).filter(([k]) => has(k));
-  const corner = (has("x") || has("y")) && (table === "addrcell" || table === "local" || table === "top");
+  const corner = (has("x") || has("y")) && (table === "addrcell" || table === "local" || table === "top" || table === "tiers");
   const number = has("number"), street = has("street"), kind = has("kind");
   const lines = text.split("\n"), out = new Array(lines.length);
   let prev = "";
@@ -155,7 +184,7 @@ export function blockRows(text, fields, table, pre, want, kinds) {
       if (street) r.street ||= keyStreet(key.slice(sp + 1));
     } else if (kind && r.kind && !r.kind.includes("=")) r.kind = kinds[parseInt(r.kind, 36)];
     if (corner) {
-      const [cx, cy] = cellCorner(key.slice(pre.length, key.indexOf("|")));
+      const [cx, cy] = cellCorner(table === "tiers" ? key.slice(key.lastIndexOf("|") + 1) : key.slice(pre.length, key.indexOf("|")));
       if (has("x")) r.x = String(+r.x + cx);
       if (has("y")) r.y = String(+r.y + cy);
     }
