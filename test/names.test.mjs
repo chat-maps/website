@@ -291,6 +291,30 @@ test("names: lists of lists of blocks, when there are more than a list holds", a
   assert.equal((await ix.search("names", "field 1", { maxBlocks: 1e6 })).rows.length, 1 + 10 + 100 + 1000 + 10000);
 });
 
+test("names: reads asked for together, near in a file, made as one; a block searched again isn't decoded again", async () => {
+  const { openNames } = await import("../js/goblin/names.js");
+  const open = () => openNames("https://x.test/names", { fetch: fileFetch(out) });
+  const [a, b] = ["street 12", "street 14"];
+  const one = await open();
+  await one.search("names", a, { maxBlocks: 1e6 });
+  await one.search("names", b, { maxBlocks: 1e6 });
+  const both = await open();
+  const [ra, rb] = await Promise.all([a, b].map((p) => both.search("names", p, { maxBlocks: 1e6 })));
+  assert.deepEqual([ra.rows.length, rb.rows.length], [1111, 1111]);
+  assert.ok(both.traffic.requests < one.traffic.requests, `${both.traffic.requests} requests together, ${one.traffic.requests} one after the other`);
+  // Typing on searches the same blocks again: kept as rows, not decoded each time.
+  const t0 = performance.now();
+  await one.search("names", "street 1", { maxBlocks: 1e6 });
+  const first = performance.now() - t0, t1 = performance.now();
+  for (let i = 0; i < 10; i++) await one.search("names", "street 1", { maxBlocks: 1e6 });
+  const again = (performance.now() - t1) / 10;
+  assert.ok(again < first / 2, `${again.toFixed(1)} ms a search again, ${first.toFixed(1)} ms the first`);
+  // (The rows a search gives are its own: changing them changes no other search's.)
+  const [r] = (await one.search("names", a)).rows;
+  r.name = "changed";
+  assert.notEqual((await one.search("names", a)).rows[0].name, "changed");
+});
+
 test("names: a read that fails is read again when next asked: a list's, a dictionary's, a block's", async () => {
   let down = true; // every read of the index's files fails, then none does
   const flaky = async (url, opts) => (down && opts?.headers?.Range ? new Response("", { status: 503 }) : fileFetch(more)(url, opts));

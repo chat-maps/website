@@ -35,6 +35,11 @@ export const AREA_MAX = 4;
 // The most a name index keeps of blocks' rows as columns (searchColumns), in bytes: the
 // most recently used.
 export const COLUMNS_MAX = 256 * 1048576;
+// Reads of a file asked for together this near are made as one, the bytes between read
+// too (16 kB: with data-geocoder's bench/typing.mjs, 10% fewer requests for 2% more bytes).
+export const GAP = 16384;
+// Blocks search keeps decoded, as rows (8 kB of them each, before compression: a few MB).
+const PARSED = 512;
 /** An area's id (its place in the list of areas, base 36) as its keys start: "0a~". */
 export const areaKey = (i) => `${i.toString(36).padStart(2, "0")}~`;
 // The tag that says what a place is (the first of these it has).
@@ -178,20 +183,44 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch, decod
   const cache = new Map();
   const gunzip = async (bytes) => new Response(new Response(bytes).body.pipeThrough(new DecompressionStream("gzip"))).text();
   const gunzipBytes = async (bytes) => new Uint8Array(await new Response(new Response(bytes).body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
-  // `length` bytes at `offset` of a table, from the part that holds them.
+  // `length` bytes at `offset` of a table, from the part that holds them. Reads asked for
+  // together (in one turn of the event loop: each cell's, each area's) are made together:
+  // those of a file less than GAP bytes apart in one request.
+  const queued = new Map(); // file -> [{ at, length, resolve, reject }]
+  const flush = () => {
+    const files = [...queued];
+    queued.clear();
+    for (const [file, reads] of files) {
+      reads.sort((a, b) => a.at - b.at);
+      const runs = [];
+      for (const r of reads) {
+        const run = runs.at(-1);
+        if (run && r.at <= run.end + GAP) run.reads.push(r), (run.end = Math.max(run.end, r.at + r.length));
+        else runs.push({ start: r.at, end: r.at + r.length, reads: [r] });
+      }
+      for (const run of runs) {
+        (async () => {
+          const r = await fetchFn(`${base}/${file}?r=${run.start}-${run.end - run.start}`, { headers: { Range: `bytes=${run.start}-${run.end - 1}` } });
+          if (r.status !== 206) throw new Error(`names: ${file}: HTTP ${r.status}`);
+          const bytes = new Uint8Array(await r.arrayBuffer());
+          traffic.bytes += bytes.length; traffic.requests++;
+          // (Each a copy: decompressing a view can detach its buffer.)
+          for (const x of run.reads) x.resolve(bytes.slice(x.at - run.start, x.at - run.start + x.length));
+        })().catch((err) => { for (const x of run.reads) x.reject(err); });
+      }
+    }
+  };
   const read = (t, offset, length) => {
     let part = t.parts[0];
     for (const p of t.parts) if (p.start <= offset) part = p;
     const file = part.file, at = offset - part.start;
     const key = `${file}|${at}|${length}`;
     if (!cache.has(key)) {
-      const p = (async () => {
-        const r = await fetchFn(`${base}/${file}?r=${at}-${length}`, { headers: { Range: `bytes=${at}-${at + length - 1}` } });
-        if (r.status !== 206) throw new Error(`names: ${file}: HTTP ${r.status}`);
-        const bytes = new Uint8Array(await r.arrayBuffer());
-        traffic.bytes += bytes.length; traffic.requests++;
-        return bytes;
-      })();
+      const p = new Promise((resolve, reject) => {
+        if (!queued.size) setTimeout(flush, 0);
+        if (!queued.has(file)) queued.set(file, []);
+        queued.get(file).push({ at, length, resolve, reject });
+      });
       p.catch(() => cache.delete(key));
       cache.set(key, p);
     }
@@ -274,6 +303,19 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch, decod
   // an address's number and street left out when its key says them.
   const kinds = index.kinds || [];
   const rowsOf = async (t, block, fields, table, pre, want) => blockRows(await unzstd(t, block), fields, table, pre, want, kinds);
+  // A block's rows, kept once read, for search: typing on reads the same blocks again, and
+  // decoding them again was most of a keystroke's time. (At most PARSED blocks: then afresh.)
+  const parsedRows = new Map();
+  const parsed = (t, block, fields, table, pre, want) => {
+    const key = `${table}|${block[1]}|${pre}|${want ?? ""}`;
+    if (!parsedRows.has(key)) {
+      if (parsedRows.size >= PARSED) parsedRows.clear();
+      const p = rowsOf(t, block, fields, table, pre, want);
+      p.catch(() => parsedRows.delete(key));
+      parsedRows.set(key, p);
+    }
+    return parsedRows.get(key);
+  };
   // The blocks that can hold keys starting with `prefix`: down the lists of a table (its
   // pages, and above as many pages, lists of them: index.json has the top one), at most
   // `maxLists` lists at a level (more: null).
@@ -313,9 +355,9 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch, decod
     const more = blocks.length > maxBlocks;
     if (more && !partial) return { rows: [], more };
     readRuns(t, blocks.slice(0, maxBlocks));
-    const rows = (await Promise.all(blocks.slice(0, maxBlocks).map((b) => rowsOf(t, b, fields, table, pre, want)))).flat().filter((r) => r.key.startsWith(whole));
-    for (const r of rows) r.key = r.key.slice(pre.length);
-    return { rows, more };
+    const rows = (await Promise.all(blocks.slice(0, maxBlocks).map((b) => parsed(t, b, fields, table, pre, want)))).flat().filter((r) => r.key.startsWith(whole));
+    // (Copies: the kept rows are the next search's too.)
+    return { rows: rows.map((r) => ({ ...r, key: r.key.slice(pre.length) })), more };
   }
   // Blocks' rows as columns (x and y: Int32Arrays; the rest: { bytes, starts }, their
   // values' UTF-8 joined by U+0001, value i from starts[i] to starts[i + 1] - 1), by table,
