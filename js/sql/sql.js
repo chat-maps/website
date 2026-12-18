@@ -6,12 +6,12 @@
 const $ = (id) => document.getElementById(id);
 const K = "lon between -80.65 and -80.4 and lat between 43.38 and 43.53"; // (Kitchener-Waterloo)
 const EXAMPLES = [
-  ["an address", `select number, street, city, lon, lat\nfrom addresses\nwhere number = '327' and street like 'northlake%'\n  and ${K}`],
-  ["a crossing", `select a, b, lon, lat\nfrom crossings\nwhere a like 'king%' and b like 'university%'\n  and ${K}`],
+  ["an address", `select number, street, city, lon, lat\nfrom addresses\nwhere number = '327' and street like 'northlake%'\n  and within(geom, 'Waterloo, Ontario')`],
+  ["a crossing", `select a, b, lon, lat\nfrom crossings\nwhere a like 'king%' and b like 'university%'\n  and within(geom, 'Waterloo, Ontario')`],
   ["the nearest 35s", `select number, street, lon, lat\nfrom addresses\nwhere number = '35' and ${K}\norder by (lon + 80.52) * (lon + 80.52) + (lat - 43.46) * (lat - 43.46)\nlimit 20`],
-  ["the commonest streets with a 35", `select street, count(*) as n\nfrom addresses\nwhere number = '35' and ${K}\ngroup by street order by n desc limit 20`],
-  ["a name", `select name, also, kind, lon, lat\nfrom names\nwhere also like 'egg fountain%' and ${K}`],
-  ["Tim Hortons, by kind", `select kind, count(*) as n\nfrom names\nwhere name like 'tim hortons%' and ${K}\ngroup by kind order by n desc`],
+  ["Kitchener's commonest streets with a 35", `select street, count(*) as n\nfrom addresses\nwhere number = '35' and within(geom, 'Kitchener')\ngroup by street order by n desc limit 20`],
+  ["a name", `select name, also, kind, lon, lat\nfrom names\nwhere also like 'egg fountain%' and within(geom, 'Waterloo, Ontario')`],
+  ["Tim Hortons in Ontario, by kind", `select kind, count(*) as n\nfrom names\nwhere name like 'tim hortons%' and within(geom, 'Ontario')\ngroup by kind order by n desc`],
   ["the whole planet (1.3 MB)", `select area, count(*) as n\nfrom names\nwhere name like 'tim hortons%'\ngroup by area order by n desc`],
 ];
 
@@ -55,7 +55,7 @@ function start() {
     if (m.ready) return go();
     if (m.id !== asked) return;
     $("run").disabled = false;
-    const read = (m.scans || []).map((x) => `${x.table} "${x.key}" in ${x.areas} area${x.areas === 1 ? "" : "s"}`);
+    const read = (m.scans || []).map((x) => `${x.table} "${x.key}" in ${x.areas} area${x.areas === 1 ? "" : "s"}${x.places?.length ? `, within ${x.places.join(" and ")}` : ""}`);
     const spent = `${Math.round(m.ms)} ms, ${reads.requests} requests, ${kb(reads.bytes)}${read.length ? `. Read ${[...new Set(read)].slice(0, 3).join("; ")}${new Set(read).size > 3 ? "; …" : ""}` : ""}`;
     if (m.error) { $("status").textContent = spent; $("out").replaceChildren(el("p", "err", m.error)); return; }
     $("status").textContent = `${m.rows.length} row${m.rows.length === 1 ? "" : "s"}, ${spent}`;

@@ -2,12 +2,18 @@
 // table, which waits for it on shared memory: one answer at a time, as JSON, in chunks
 // the size of the shared buffer.
 import { openNames } from "../goblin/names.js";
+import { searchPlaces, describePlace } from "../core/places.js";
+import { boundaryOf } from "../core/boundaries.js";
+import { rangeFetch } from "../core/rangefetch.js";
 
 let names, port, ctrl, data, pending = null, sent = 0;
 // Every request, to the page's log.
-async function logged(url, init) {
+const logged = (url, init) => counted(fetch, url, init);
+// (Places' files a range at its own address: js/core/rangefetch.js.)
+const loggedRanges = (url, init) => counted(rangeFetch, url, init);
+async function counted(fetchFn, url, init) {
   const t0 = performance.now();
-  const res = await fetch(url, init);
+  const res = await fetchFn(url, init);
   const range = init?.headers?.Range || "";
   const len = Number(res.headers.get("content-length")) || 0;
   postMessage({ request: { url: String(url), range, bytes: len, ms: performance.now() - t0 } });
@@ -33,6 +39,18 @@ async function search({ table, prefix, bbox }) {
   return { rows: found.flat(), areas: ids.length };
 }
 
+// A place's outline, for within(): by OSM id ("r2062153"), or the place a search for its
+// name finds first (js/core/places.js, as the map's own search: "Kitchener" is Ontario's).
+async function outline({ place }) {
+  const id = /^\s*([nwr]\d+)\s*$/i.exec(place)?.[1].toLowerCase();
+  const found = id ? null : (await searchPlaces(place, { limit: 1, fetch: loggedRanges }))[0];
+  if (!id && !found) throw new Error(`within: no place called "${place}"`);
+  const f = await boundaryOf(id || found.osm, { fetch: loggedRanges });
+  if (!f?.geometry) throw new Error(`within: no outline for "${place}"${found ? ` (${describePlace(found)})` : ""}`);
+  const label = found ? describePlace(found) : `${f.properties?.name ?? id}`;
+  return { outline: { osm: id || found.osm, label, geometry: f.geometry } };
+}
+
 onmessage = async ({ data: m }) => {
   ({ port, ctrl, data } = m);
   data = new Uint8Array(m.data);
@@ -41,7 +59,7 @@ onmessage = async ({ data: m }) => {
   port.onmessage = async ({ data: q }) => {
     if (q.next) return chunk();
     try {
-      answer(await search(q));
+      answer(q.place != null ? await outline(q) : await search(q));
     } catch (e) {
       answer({ error: String(e?.message || e) });
     }
