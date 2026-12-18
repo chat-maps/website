@@ -4,10 +4,11 @@
 // comments say what each step is for and why.
 //   goblin-rs kinds SIDECAR_JSON_DIR GOBLIN_DIR   [COPY=areas, JOBS, PART_MAX, KEYS=all,
 //   GRID=1, SPLIT_BITS, CELL_MAX, TMP_DIR; BLOCK_KB, CELL_BITS, DIR_KB, ROOT, TOP, CAP, CAP_BLOCK]
-// Two differences: blocks and directory pieces are gzipped as the pack is (libdeflate;
-// GZIP=node for Node's level 9, as CI compares), and a cell is split in four past
-// CELL_MAX (350e6, about the JS's 64e6 gzipped) bytes of its records' JSON as written here, not gzipped (as the JS's are, which
-// depends on how its workers' writes fell). The round trip of each block is left to CI.
+// Blocks and directory pieces are gzipped as the pack is (libdeflate; GZIP=node for Node's
+// level 9, as CI compares). A cell is split in four past CELL_MAX bytes (1e9) of its
+// records as written here, not gzipped as the JS's: it bounds memory only, as each kind's
+// records come in the same order either way. Cells are read and sorted ahead on all
+// cores; this thread only blocks them. The round trip of each block is left to CI.
 // GOBLIN_DIR's tiles must be listed in its index.json (goblin-rs themed's), not tiles.bin.
 
 use crate::codec::{encode, Rec, Ring};
@@ -20,6 +21,7 @@ use crate::records::Parser;
 use crate::simplify::simplified;
 use crate::themed::{is_big, js_json, on_grid, read_tile, GridStats};
 use crate::themes::{head_of, js_cmp, theme_of};
+use rustc_hash::FxHashMap;
 use serde_json::{Map, Value};
 use std::collections::{HashMap, HashSet};
 use std::fs::File;
@@ -58,8 +60,10 @@ fn options() -> Opts {
     }
 }
 
+/// A string's length in UTF-16 code units (a JS string's length): a unit for each
+/// character, two for each past U+FFFF (a four-byte one in UTF-8).
 fn utf16_len(s: &str) -> usize {
-    s.chars().map(char::len_utf16).sum()
+    s.bytes().map(|b| ((b & 0xC0) != 0x80) as usize + (b >= 0xF0) as usize).sum()
 }
 
 // ---------- js/goblin/kinds.js ----------
@@ -201,42 +205,81 @@ fn read_u32(r: &mut impl Read) -> Option<u32> {
 struct Line {
     kind: String,
     m: u64,
-    tile: u64,
-    n: u64,
+    tile: u32,
+    n: u32,
     bx: [f64; 4],
     big: Vec<Value>,
+    /// JSON.stringify(record).length: what a block's records are weighed by.
+    weight: u32,
     json: String,
 }
 impl Line {
     fn write(&self, out: &mut Vec<u8>) {
-        let mut meta = String::new();
-        json::string(&mut meta, &self.kind);
-        meta.push_str(&format!(",{},{},{}", self.m, self.tile, self.n));
-        for v in &self.bx {
-            meta.push(',');
-            meta.push_str(&format!("{:?}", v.to_bits()));
+        let mut big = String::new();
+        if !self.big.is_empty() {
+            js_json(&mut big, &Value::Array(self.big.clone()));
         }
-        meta.push(',');
-        js_json(&mut meta, &Value::Array(self.big.clone()));
-        out.extend_from_slice(&(meta.len() as u32).to_le_bytes());
-        out.extend_from_slice(meta.as_bytes());
-        out.extend_from_slice(&(self.json.len() as u32).to_le_bytes());
-        out.extend_from_slice(self.json.as_bytes());
+        for s in [&self.kind, &big, &self.json] {
+            out.extend_from_slice(&(s.len() as u32).to_le_bytes());
+        }
+        out.extend_from_slice(&self.m.to_le_bytes());
+        out.extend_from_slice(&self.tile.to_le_bytes());
+        out.extend_from_slice(&self.n.to_le_bytes());
+        out.extend_from_slice(&self.weight.to_le_bytes());
+        for v in &self.bx {
+            out.extend_from_slice(&v.to_le_bytes());
+        }
+        for s in [&self.kind, &big, &self.json] {
+            out.extend_from_slice(s.as_bytes());
+        }
     }
     fn read(r: &mut impl Read) -> Option<(Line, usize)> {
-        let n = read_u32(r)? as usize;
-        let mut meta = vec![0u8; n];
-        r.read_exact(&mut meta).unwrap();
-        let j = read_u32(r).unwrap() as usize;
-        let mut js = vec![0u8; j];
-        r.read_exact(&mut js).unwrap();
-        let v: Value = serde_json::from_slice(&format!("[{}]", std::str::from_utf8(&meta).unwrap()).into_bytes()).unwrap();
-        let a = v.as_array().unwrap();
-        let bits = |i: usize| f64::from_bits(a[i].as_u64().unwrap());
+        let k = read_u32(r)? as usize;
+        let mut head = [0u8; 8 + 8 + 4 + 4 + 4 + 32];
+        r.read_exact(&mut head).unwrap();
+        let u32_at = |i: usize| u32::from_le_bytes(head[i..i + 4].try_into().unwrap());
+        let (g, j) = (u32_at(0) as usize, u32_at(4) as usize);
+        let f64_at = |i: usize| f64::from_le_bytes(head[i..i + 8].try_into().unwrap());
+        let mut text = vec![0u8; k + g + j];
+        r.read_exact(&mut text).unwrap();
+        let json = String::from_utf8(text.split_off(k + g)).unwrap();
+        let big = if g > 0 { serde_json::from_slice::<Value>(&text[k..]).unwrap().as_array().unwrap().clone() } else { Vec::new() };
+        text.truncate(k);
         Some((
-            Line { kind: a[0].as_str().unwrap().into(), m: a[1].as_u64().unwrap(), tile: a[2].as_u64().unwrap(), n: a[3].as_u64().unwrap(), bx: [bits(4), bits(5), bits(6), bits(7)], big: a[8].as_array().unwrap().clone(), json: String::from_utf8(js).unwrap() },
-            8 + n + j,
+            Line {
+                kind: String::from_utf8(text).unwrap(),
+                m: u64::from_le_bytes(head[8..16].try_into().unwrap()),
+                tile: u32_at(16),
+                n: u32_at(20),
+                weight: u32_at(24),
+                bx: [f64_at(28), f64_at(36), f64_at(44), f64_at(52)],
+                big,
+                json,
+            },
+            4 + head.len() + k + g + j,
         ))
+    }
+}
+
+/// A cell's records by kind (in JS's string order), then where, then the tiles' order:
+/// the same copy each time. (The kinds ranked once, not compared each time.)
+fn sort_lines(recs: &mut [Line]) {
+    let mut kinds: Vec<&str> = recs.iter().map(|l| l.kind.as_str()).collect::<HashSet<_>>().into_iter().collect();
+    kinds.sort_by(|a, b| js_cmp(a, b));
+    let rank: FxHashMap<String, u32> = kinds.iter().enumerate().map(|(i, k)| (k.to_string(), i as u32)).collect();
+    let mut keyed: Vec<((u32, u64, u32, u32), usize)> = recs.iter().enumerate().map(|(i, l)| ((rank[&l.kind], l.m, l.tile, l.n), i)).collect();
+    keyed.sort_unstable_by_key(|x| x.0);
+    // (In place, by the order found: each record moved once.)
+    let mut to: Vec<usize> = vec![0; recs.len()];
+    for (j, (_, i)) in keyed.iter().enumerate() {
+        to[*i] = j;
+    }
+    for i in 0..recs.len() {
+        while to[i] != i {
+            let j = to[i];
+            recs.swap(i, j);
+            to.swap(i, j);
+        }
     }
 }
 
@@ -271,7 +314,7 @@ fn split(c: &Ctx, ext: &str, k: usize, out: &mut HashMap<u64, Vec<u8>>, sizes: &
     flate2::read::GzDecoder::new(&buf[..]).read_to_end(&mut head).unwrap();
     let head: Value = serde_json::from_slice(&head).unwrap();
     let end = offset + head_len as u64 + num(&t["wayNames"]) + t["chunks"].as_array().unwrap().iter().map(num).sum::<u64>();
-    let mut bigs: HashMap<String, Vec<Vec<Value>>> = HashMap::new();
+    let mut bigs: FxHashMap<String, Vec<Vec<Value>>> = FxHashMap::default();
     for b in head["big"].as_array().map(|a| a.as_slice()).unwrap_or(&[]) {
         let b = b.as_array().unwrap();
         let mut key = String::new();
@@ -314,12 +357,14 @@ fn split(c: &Ctx, ext: &str, k: usize, out: &mut HashMap<u64, Vec<u8>>, sizes: &
         let line = Line {
             kind: if c.areas { size_class(&bx) } else { kind_of(&r) },
             m,
-            tile: k as u64,
-            n: n as u64,
+            tile: k as u32,
+            n: n as u32,
             bx,
             big: huge.map_or(Vec::new(), |h| h.into_iter().map(Value::Array).collect()),
+            weight: 0,
             json: rec_json(&r),
         };
+        let line = Line { weight: utf16_len(&line.json) as u32, ..line };
         let o = out.entry(cell).or_default();
         let before = o.len();
         line.write(o);
@@ -773,10 +818,10 @@ pub fn run(src: &str, dir: &str) {
 
     // Pass 2: cell by cell, each kind's records in blocks, encoded by `jobs` threads,
     // written to blocks.tmp as they're done (their offsets kept).
-    let cell_max = env_or("CELL_MAX", 350e6) as usize;
-    let mut kinds: HashMap<String, Kind> = HashMap::new();
+    let cell_max = env_or("CELL_MAX", 1e9) as usize;
+    let mut kinds: FxHashMap<String, Kind> = FxHashMap::default();
     let mut names: Vec<String> = Vec::new(); // (kind ids -> names)
-    let mut kind_id: HashMap<String, usize> = HashMap::new();
+    let mut kind_id: FxHashMap<String, usize> = FxHashMap::default();
     let mut done: Vec<Vec<Option<Done>>> = Vec::new();
     let mut stats = Stats::default();
     let blocks_path = format!("{tmp}/blocks.tmp");
@@ -784,6 +829,22 @@ pub fn run(src: &str, dir: &str) {
         let (job_tx, job_rx) = std::sync::mpsc::sync_channel::<(usize, usize, Vec<String>)>(4 * jobs);
         let job_rx = Mutex::new(job_rx);
         let (res_tx, res_rx) = std::sync::mpsc::channel::<(usize, usize, Vec<u8>, Summary)>();
+        let mut by_cell: std::collections::BTreeMap<u64, Vec<String>> = std::collections::BTreeMap::new();
+        for f in &files {
+            by_cell.entry(f.split('.').next().unwrap().parse().unwrap()).or_default().push(format!("{tmp}/{f}"));
+        }
+        let cells: Vec<(Vec<String>, usize)> = by_cell.into_iter().map(|(c, list)| (list, cell_sizes[&c])).collect();
+        // Cells read and sorted ahead by `jobs` threads, at most AHEAD bytes of them
+        // waiting (and the one wanted next, whatever its size), so this thread only
+        // blocks them. (One past cell_max: here, in its quarters, as it comes.)
+        const AHEAD: usize = 1 << 30;
+        struct Ahead {
+            ready: std::collections::BTreeMap<usize, Option<Vec<Line>>>,
+            next: usize,
+            waiting: usize,
+        }
+        let ahead = (Mutex::new(Ahead { ready: std::collections::BTreeMap::new(), next: 0, waiting: 0 }), std::sync::Condvar::new());
+        let take = AtomicUsize::new(0);
         std::thread::scope(|scope| {
             for _ in 0..jobs {
                 let (job_rx, res_tx, keys) = (&job_rx, res_tx.clone(), &keys);
@@ -816,7 +877,7 @@ pub fn run(src: &str, dir: &str) {
                 got
             });
             let cell_of = |m: u64| m / 4u64.pow(16 - o.cell_bits);
-            let flush = |kinds: &mut HashMap<String, Kind>, name: &str, kind_id: &HashMap<String, usize>| {
+            let flush = |kinds: &mut FxHashMap<String, Kind>, name: &str, kind_id: &FxHashMap<String, usize>| {
                 let k = kinds.get_mut(name).unwrap();
                 if k.cur.is_empty() {
                     return;
@@ -826,7 +887,7 @@ pub fn run(src: &str, dir: &str) {
                 k.blocks.push((box_of(list.iter().map(|x| &x.bx)), list.iter().flat_map(|x| x.big.iter().cloned()).collect()));
                 job_tx.send((kind_id[name], k.blocks.len() - 1, list.into_iter().map(|x| x.json).collect())).unwrap();
             };
-            let add = |kinds: &mut HashMap<String, Kind>, names: &mut Vec<String>, kind_id: &mut HashMap<String, usize>, x: Line| {
+            let add = |kinds: &mut FxHashMap<String, Kind>, names: &mut Vec<String>, kind_id: &mut FxHashMap<String, usize>, x: Line| {
                 if !kinds.contains_key(&x.kind) {
                     kind_id.insert(x.kind.clone(), names.len());
                     names.push(x.kind.clone());
@@ -838,7 +899,7 @@ pub fn run(src: &str, dir: &str) {
                     flush(kinds, &name, kind_id);
                 }
                 let k = kinds.get_mut(&name).unwrap();
-                k.w += utf16_len(&x.json) as f64;
+                k.w += x.weight as f64;
                 k.cur.push(x);
                 if k.w >= o.block {
                     flush(kinds, &name, kind_id);
@@ -887,17 +948,60 @@ pub fn run(src: &str, dir: &str) {
                     lines_of(f, |l, _| recs.push(l));
                     std::fs::remove_file(f).unwrap();
                 }
-                recs.sort_by(|a, b| js_cmp(&a.kind, &b.kind).then(a.m.cmp(&b.m)).then(a.tile.cmp(&b.tile)).then(a.n.cmp(&b.n)));
+                sort_lines(&mut recs);
                 for r in recs {
                     each(r);
                 }
             }
-            let mut cells: Vec<u64> = files.iter().map(|f| f.split('.').next().unwrap().parse().unwrap()).collect();
-            cells.sort();
-            cells.dedup();
-            for c in cells {
-                let list: Vec<String> = files.iter().filter(|f| f.split('.').next() == Some(&c.to_string())).map(|f| format!("{tmp}/{f}")).collect();
-                cell(list, cell_sizes[&c], split_bits, cell_max, &tmp, &mut subs, &mut |l| add(&mut kinds, &mut names, &mut kind_id, l));
+            for _ in 0..jobs {
+                let (ahead, take, cells) = (&ahead, &take, &cells);
+                scope.spawn(move || loop {
+                    let i = take.fetch_add(1, Ordering::Relaxed);
+                    let Some((list, size)) = cells.get(i) else { break };
+                    if *size > cell_max {
+                        ahead.0.lock().unwrap().ready.insert(i, None);
+                        ahead.1.notify_all();
+                        continue;
+                    }
+                    {
+                        let mut a = ahead.0.lock().unwrap();
+                        while a.waiting + size > AHEAD && i != a.next {
+                            a = ahead.1.wait(a).unwrap();
+                        }
+                        a.waiting += size;
+                    }
+                    let mut recs: Vec<Line> = Vec::new();
+                    for f in list {
+                        lines_of(f, |l, _| recs.push(l));
+                        std::fs::remove_file(f).unwrap();
+                    }
+                    sort_lines(&mut recs);
+                    ahead.0.lock().unwrap().ready.insert(i, Some(recs));
+                    ahead.1.notify_all();
+                });
+            }
+            for (i, (list, size)) in cells.iter().enumerate() {
+                let got = {
+                    let mut a = ahead.0.lock().unwrap();
+                    a.next = i;
+                    ahead.1.notify_all();
+                    loop {
+                        if let Some(x) = a.ready.remove(&i) {
+                            break x;
+                        }
+                        a = ahead.1.wait(a).unwrap();
+                    }
+                };
+                match got {
+                    Some(recs) => {
+                        for r in recs {
+                            add(&mut kinds, &mut names, &mut kind_id, r);
+                        }
+                        ahead.0.lock().unwrap().waiting -= size;
+                        ahead.1.notify_all();
+                    }
+                    None => cell(list.clone(), *size, split_bits, cell_max, &tmp, &mut subs, &mut |l| add(&mut kinds, &mut names, &mut kind_id, l)),
+                }
             }
             if subs > 0 {
                 eprintln!("{} cells split again", subs / 4);
