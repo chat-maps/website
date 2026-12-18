@@ -29,6 +29,8 @@ Things I'm curious to build, to prove out the feasibility of the static file app
 - `SELECT * FROM osm WHERE ...` , likely powered by Datasette
 - “x-ray”: see all OSM objects on a map, be able to click to inspect
 
+`website` is sort of the wild west. I'll mess around and prototype stuff. If something seems promising, it'll get extracted to a reusable library, as [data-places](https://github.com/chat-maps/data-places) did. In a perfect pure world, I'd implement Chat Maps in terms of entirely extracted, stable things. We'll see.
+
 # Building the planet sidecar, name indexes
 
 ```
