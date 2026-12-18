@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // osmfiddle (#423, a prototype): code on the left, run against the planet (js/osm/index.js)
 // in a worker (./runner.js); what it shows and returns on the map on the right, and below
-// as a log and a table. The code is the page's link (#code=…, compressed): a shared one
+// as a log and a table. The code is the page's link (#code=…, compressed; or #js=…): a shared one
 // waits for Run, so code from a link never runs unread.
 
 import { EXAMPLES } from "./examples.js";
@@ -148,9 +148,12 @@ $("#stop").addEventListener("click", stop);
 $("#share").addEventListener("click", share);
 $("#builds").textContent = `${builds.sidecar}${builds.names ? ` · ${builds.names}` : ""}`;
 
-const linked = /^#code=(.+)$/.exec(location.hash);
+// #code=… is Share's (compressed); #js=… is the code as it is, URL-encoded, for links
+// another agent writes (fiddle-api.md).
+const linked = /^#(code|js)=(.+)$/.exec(location.hash);
 if (linked) {
-  editor.value = await unsqueeze(linked[1]).catch(() => "// couldn't read the code in this link");
+  const read = linked[1] === "js" ? async (s) => decodeURIComponent(s) : unsqueeze;
+  editor.value = await read(linked[2]).catch(() => "// couldn't read the code in this link");
   say("Code from a link: read it, then Run (Ctrl+Enter).", "muted");
 } else {
   editor.value = EXAMPLES[0].code;
