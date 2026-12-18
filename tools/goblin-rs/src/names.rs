@@ -64,7 +64,7 @@ const PI: f64 = std::f64::consts::PI;
 // js/goblin/names.js's.
 const NAMED_BLOCKS: usize = 256;
 const BLOCK: usize = 8000;
-const PAGE_DEFAULT: usize = 128;
+const PAGE_DEFAULT: usize = 1024;
 const TOP_ZOOMS: [u32; 3] = [8, 10, 12];
 // (The top rows' groups keep a cell's x and y in 14 bits each.)
 const _: () = assert!(TOP_ZOOMS[0] <= 14 && TOP_ZOOMS[1] <= 14 && TOP_ZOOMS[2] <= 14);
@@ -1438,7 +1438,7 @@ impl Table {
             self.blocks.push((first.clone(), o, n));
         }
     }
-    /// Pages of [first key, offset, length] per block, and lists of them while more than PAGE.
+    /// Pages of blocks (list_json), and lists of them while more than PAGE / 8: index.json has the top one.
     fn finish(mut self, cfg: &Cfg) -> String {
         let mut list = std::mem::take(&mut self.blocks);
         let n_blocks = list.len();
@@ -1446,48 +1446,49 @@ impl Table {
         loop {
             let mut up = Vec::new();
             for chunk in list.chunks(cfg.page) {
-                let mut j = String::from("[");
-                for (i, (k, o, n)) in chunk.iter().enumerate() {
-                    if i > 0 {
-                        j.push(',');
-                    }
-                    j.push('[');
-                    json::string(&mut j, k);
-                    let _ = write!(j, ",{o},{n}]");
-                }
-                j.push(']');
-                let (o, n) = self.put(&crate::gzip::gzip(j.as_bytes(), 9), cfg);
+                let (o, n) = self.put(&crate::gzip::gzip(list_json(chunk).as_bytes(), 9), cfg);
                 up.push((chunk[0].0.clone(), o, n));
             }
             list = up;
             levels += 1;
-            if list.len() <= cfg.page {
+            if list.len() <= (cfg.page / 8).max(1) {
                 break;
             }
         }
         println!("{}: {} rows, {} blocks, {:.1} MB", self.name, self.rows, n_blocks, self.at as f64 / 1e6);
-        let mut j = String::from("{\"parts\":[");
-        for (i, (file, start)) in self.parts.iter().enumerate() {
+        let mut j = String::from("{\"starts\":[");
+        let mut before = 0;
+        for (i, (_, start)) in self.parts.iter().enumerate() {
             if i > 0 {
                 j.push(',');
             }
-            j.push_str("{\"file\":");
-            json::string(&mut j, file);
-            let _ = write!(j, ",\"start\":{start}");
-            j.push('}');
+            let _ = write!(j, "{}", start - before);
+            before = *start;
         }
-        let _ = write!(j, "],\"rows\":{},\"levels\":{levels},\"pages\":[", self.rows);
-        for (i, (k, o, n)) in list.iter().enumerate() {
-            if i > 0 {
-                j.push(',');
-            }
-            j.push('[');
-            json::string(&mut j, k);
-            let _ = write!(j, ",{o},{n}]");
-        }
-        j.push_str("]}");
+        let _ = write!(j, "],\"rows\":{},\"levels\":{levels},\"pages\":{}}}", self.rows, list_json(&list));
         j
     }
+}
+
+/// A list (a page of blocks, or of pages): its first's offset, then each one's first key
+/// and length, side by side as written ([offset, [key, length], …]; [] for none).
+fn list_json(list: &[(String, u64, u64)]) -> String {
+    let mut j = String::from("[");
+    let mut at = list.first().map(|e| e.1).unwrap_or(0);
+    if !list.is_empty() {
+        let _ = write!(j, "{at}");
+    }
+    for (k, o, n) in list {
+        if *o != at {
+            fail("names: a list's entries not side by side");
+        }
+        j.push_str(",[");
+        json::string(&mut j, k);
+        let _ = write!(j, ",{n}]");
+        at += n;
+    }
+    j.push(']');
+    j
 }
 
 /// encodeRow: a row as written (its kind's code; a local or top row's place from its cell's
@@ -2223,7 +2224,7 @@ pub fn run(src: &str, out: &str) {
         println!("tiers: {} rows, from {} areas in {:.0} s", table.rows, files.len(), t.elapsed().as_secs_f64());
         table
     });
-    let mut j = String::from("{\"format\":\"names-5\",\"source\":");
+    let mut j = String::from("{\"format\":\"names-6\",\"source\":");
     j.push_str(&serde_json::to_string(if index["source"].is_null() { &serde_json::Value::Null } else { &index["source"] }).unwrap());
     j.push_str(",\"sidecar\":");
     json::string(&mut j, &format);

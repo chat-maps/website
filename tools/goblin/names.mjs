@@ -454,10 +454,18 @@ if (!isMainThread) {
     if (lines.length) yield [first, lines.join("\n")];
   }
   const compress = promisify(zstdCompress);
-  // A table: its areas' blocks, then pages of [first key, offset, length] per
-  // block, and while there are more than PAGE pages, lists of them the same way; the index
-  // has the top list, and how many levels of lists are below it. Offsets run on across the
-  // parts: a part holds from its start to the next one's.
+  // A table: its areas' blocks, then pages of PAGE blocks (listOf), and while there are
+  // more than PAGE / 8 pages, lists of them the same way; the index has the top list, and
+  // how many levels of lists are below it. Offsets run on across the parts: a part holds
+  // from its start to the next one's (the index's starts: each as the gap from the one
+  // before; its file, the table's name and its place: names.bin, names.1.bin, …).
+  // (A list: its first's offset, then each one's first key and length, side by side as
+  // written: [offset, [key, length], …], [] for none.)
+  const listOf = (list) => {
+    if (!list.length) return [];
+    let at = list[0][1];
+    return [at, ...list.map(([k, o, n]) => { if (o !== at) throw new Error("names: a list's entries not side by side"); at += n; return [k, n]; })];
+  };
   function table(name) {
     const parts = [], blocks = [];
     let fd = null, at = 0, rows = 0;
@@ -494,12 +502,12 @@ if (!isMainThread) {
         let list = blocks, levels = 0;
         do {
           const up = [];
-          for (let i = 0; i < list.length; i += PAGE) up.push([list[i][0], ...put(gzipSync(JSON.stringify(list.slice(i, i + PAGE)), { level: 9 }))]);
+          for (let i = 0; i < list.length; i += PAGE) up.push([list[i][0], ...put(gzipSync(JSON.stringify(listOf(list.slice(i, i + PAGE))), { level: 9 }))]);
           list = up; levels++;
-        } while (list.length > PAGE);
+        } while (list.length > Math.max(1, Math.floor(PAGE / 8)));
         if (fd !== null) closeSync(fd);
         console.log(`${name}: ${rows} rows, ${blocks.length} blocks, ${(at / 1e6).toFixed(1)} MB`);
-        return { parts, rows, levels, pages: list };
+        return { starts: parts.map((p, i) => p.start - (i ? parts[i - 1].start : 0)), rows, levels, pages: listOf(list) };
       },
     };
   }
@@ -512,5 +520,5 @@ if (!isMainThread) {
     console.log(`area ${area.id}: ${area.tiles.length} tiles, ${n} names rows`);
   }
   const done = Object.fromEntries(Object.entries(tables).map(([t, w]) => [t, w.finish()]));
-  writeFileSync(`${out}/index.json`, JSON.stringify({ format: "names-5", source: index.source || null, sidecar: index.format, kinds, areas: built, tables: done }));
+  writeFileSync(`${out}/index.json`, JSON.stringify({ format: "names-6", source: index.source || null, sidecar: index.format, kinds, areas: built, tables: done }));
 }

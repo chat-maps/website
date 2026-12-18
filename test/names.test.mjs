@@ -2,14 +2,14 @@
 // built from a small packed sidecar, read back by byte range.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, writeFileSync, readFileSync, readdirSync, cpSync } from "node:fs";
+import { mkdtempSync, writeFileSync, readFileSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync, gunzipSync, zstdDecompressSync, zstdCompressSync } from "node:zlib";
 import { execFileSync } from "node:child_process";
 import { encodeTile } from "../js/goblin/codec.js";
-import { cellOf, nameKeys } from "../js/goblin/names.js";
+import { cellOf, nameKeys, namesTables, entriesOf } from "../js/goblin/names.js";
 import { nameSearch } from "../js/core/namesearch.js";
 import { nameSuggestions, pinsForName, addressMatches, suggestionLines } from "../js/core/pins.js";
 
@@ -78,7 +78,7 @@ const RECORDS = [
   // Enough streets that the names span many blocks and pages.
   ...Array.from({ length: 30000 }, (_, i) => pt(100 + i, -80.5 + (i % 100) * 0.001, 43.42 + Math.floor(i / 100) * 0.0002, { highway: "residential", name: `Street ${i}` })),
 ];
-const out = sidecar(RECORDS, { PART_MAX: "100000" }); // tables in parts, as a province's are
+const out = sidecar(RECORDS, { PART_MAX: "100000", PAGE: "128" }); // tables in parts and pages, as a province's are
 const search = nameSearch("https://x.test/names", { fetch: fileFetch(out) });
 const bbox = [-80.6, 43.4, -80.4, 43.5], near = [-80.54, 43.47];
 
@@ -88,8 +88,8 @@ test("names: keys from each word on; a name written without spaces, from each wo
 });
 
 test("names: built in blocks and pages, every row found again", async () => {
-  const index = JSON.parse(readFileSync(join(out, "index.json"), "utf8"));
-  assert.equal(index.format, "names-5");
+  const index = indexOf(out);
+  assert.equal(index.format, "names-6");
   assert.ok(index.tables.names.pages.length > 1, "more than one page of blocks");
   // Every street called "Street 1…": 1, 10-19, 100-199, 1000-1999, 10000-19999.
   const fs = await search.named("street 1", { bbox });
@@ -146,7 +146,7 @@ test("names: addresses by number and the street's first letter", async () => {
 });
 
 test("names: a table in parts, no block split across two", () => {
-  const { tables } = JSON.parse(readFileSync(join(out, "index.json"), "utf8"));
+  const { tables } = indexOf(out);
   const parts = tables.names.parts;
   assert.ok(parts.length > 2, JSON.stringify(parts));
   parts.forEach((p, i) => i && assert.ok(readFileSync(join(out, parts[i - 1].file)).length === p.start - parts[i - 1].start && p.start - parts[i - 1].start <= 100000));
@@ -191,7 +191,7 @@ test("names: after two letters read ahead, typing on reads nothing more", async 
 });
 
 test("names: BBOX builds from only the tiles that touch it", () => {
-  const rows = (o) => JSON.parse(readFileSync(join(o, "index.json"), "utf8")).tables.names.rows;
+  const rows = (o) => indexOf(o).tables.names.rows;
   assert.equal(rows(sidecar(RECORDS.slice(0, 3), { BBOX: "-81,43,-80,44" })), rows(sidecar(RECORDS.slice(0, 3))));
   assert.throws(() => sidecar(RECORDS.slice(0, 3), { BBOX: "-79,43,-78,44" }), /no tiles in BBOX/);
   assert.throws(() => sidecar(RECORDS.slice(0, 3), { BBOX: "-81,43" }), /want west,south,east,north/);
@@ -215,6 +215,9 @@ test("names: of a line's pieces from two tiles, the same one stands for it which
   assert.equal(allOf(sidecar(a, {}, { tiles: [b] })), allOf(sidecar(b, {}, { tiles: [a] })));
 });
 
+// A build's index.json, its tables as names-5's (each part's file and start; its lists'
+// entries, [first key, offset, length]).
+const indexOf = (dir) => namesTables(JSON.parse(readFileSync(join(dir, "index.json"), "utf8")));
 // A table's bytes at an offset, from the part that holds them.
 const bytesAt = (dir, t, [, offset, length]) => {
   const part = t.parts.findLast((p) => p.start <= offset);
@@ -222,9 +225,9 @@ const bytesAt = (dir, t, [, offset, length]) => {
 };
 // A table's blocks as written: [first key, text, its part], down its lists, each with its part's dictionary.
 const blocksWritten = (dir, table) => {
-  const t = JSON.parse(readFileSync(join(dir, "index.json"), "utf8")).tables[table];
+  const t = indexOf(dir).tables[table];
   let list = t.pages;
-  for (let l = 0; l < t.levels; l++) list = list.flatMap((e) => JSON.parse(gunzipSync(bytesAt(dir, t, e))));
+  for (let l = 0; l < t.levels; l++) list = list.flatMap((e) => entriesOf(JSON.parse(gunzipSync(bytesAt(dir, t, e)))));
   return list.map((b) => {
     const part = t.parts.findLast((p) => p.start <= b[1]);
     const dictionary = part.dict ? gunzipSync(bytesAt(dir, t, [null, ...part.dict])) : undefined;
@@ -235,7 +238,7 @@ const blocksWritten = (dir, table) => {
 const written = (dir, table) => blocksWritten(dir, table).map((b) => b[1]).join("\n");
 
 test("names: rows written short, read back whole: kinds as numbers, places from their cell, addresses from their key", async () => {
-  const index = JSON.parse(readFileSync(join(out, "index.json"), "utf8"));
+  const index = indexOf(out);
   assert.ok(index.kinds.includes("amenity=cafe") && !index.kinds.includes("amenity=library"), "a common kind gets a number, a rare one doesn't");
   const names = written(out, "names"), local = written(out, "local"), addr = written(out, "addr");
   assert.ok(!names.includes("amenity=cafe") && names.includes("amenity=library"));
@@ -284,7 +287,7 @@ test("names: a later word on more names than a search reads isn't a key; a name 
 });
 
 test("names: lists of lists of blocks, when there are more than a list holds", async () => {
-  const { tables } = JSON.parse(readFileSync(join(more, "index.json"), "utf8"));
+  const { tables } = indexOf(more);
   assert.ok(tables.names.levels > 2 && tables.names.pages.length <= 4, JSON.stringify([tables.names.levels, tables.names.pages.length]));
   assert.equal((await moreSearch.named("field 35999 creek", {})).length, 1);
   const ix = await (await import("../js/goblin/names.js")).openNames("https://x.test/names", { fetch: fileFetch(more) });
@@ -336,34 +339,37 @@ test("zstd: a frame decoded with and without a dictionary; one that doesn't say 
 });
 
 test("names: no dictionaries: every block a zstd frame of its own", async () => {
-  const { tables } = JSON.parse(readFileSync(join(out, "index.json"), "utf8"));
+  const { tables } = indexOf(out);
   for (const t of Object.values(tables)) assert.ok(t.parts.every((p) => !p.dict), JSON.stringify(t.parts));
   assert.ok(written(out, "names").includes("Street 12"));
 });
 
-// The names table written again as an older build wrote it: one part, its dictionary first.
-const withDictionary = (dir) => {
-  const copy = mkdtempSync(join(tmpdir(), "names-dict-"));
-  cpSync(dir, copy, { recursive: true });
-  const index = JSON.parse(readFileSync(join(dir, "index.json"), "utf8")), t = index.tables.names;
-  const blocks = blocksWritten(dir, "names"), dictionary = Buffer.from(blocks.slice(0, 20).map((b) => b[1]).join("\n"));
-  const bufs = [gzipSync(dictionary)];
-  let at = bufs[0].length;
-  const put = (buf) => { bufs.push(buf); at += buf.length; return [at - buf.length, buf.length]; };
-  let list = blocks.map(([first, text]) => [first, ...put(zstdCompressSync(Buffer.from(text), { dictionary }))]), levels = 0;
-  do {
-    const up = [];
-    for (let i = 0; i < list.length; i += 128) up.push([list[i][0], ...put(gzipSync(JSON.stringify(list.slice(i, i + 128))))]);
-    list = up, levels++;
-  } while (list.length > 128);
-  writeFileSync(join(copy, "names.bin"), Buffer.concat(bufs));
-  index.tables.names = { parts: [{ file: "names.bin", start: 0, dict: [0, bufs[0].length] }], rows: t.rows, levels, pages: list };
-  writeFileSync(join(copy, "index.json"), JSON.stringify(index));
+// A build written again as an older one (names-5) wrote it: each table in one part, its
+// lists' entries [first key, offset, length], and the names table's blocks with a
+// dictionary, first in its part.
+const asOlder = (dir) => {
+  const copy = mkdtempSync(join(tmpdir(), "names-5-"));
+  const index = indexOf(dir);
+  for (const [name, t] of Object.entries(index.tables)) {
+    const blocks = blocksWritten(dir, name), dictionary = name === "names" ? Buffer.from(blocks.slice(0, 20).map((b) => b[1]).join("\n")) : null;
+    const bufs = dictionary ? [gzipSync(dictionary)] : [];
+    let at = dictionary ? bufs[0].length : 0;
+    const put = (buf) => { bufs.push(buf); at += buf.length; return [at - buf.length, buf.length]; };
+    let list = blocks.map(([first, text]) => [first, ...put(zstdCompressSync(Buffer.from(text), dictionary ? { dictionary } : {}))]), levels = 0;
+    do {
+      const up = [];
+      for (let i = 0; i < list.length; i += 128) up.push([list[i][0], ...put(gzipSync(JSON.stringify(list.slice(i, i + 128))))]);
+      list = up, levels++;
+    } while (list.length > 128);
+    writeFileSync(join(copy, `${name}.bin`), Buffer.concat(bufs));
+    index.tables[name] = { parts: [{ file: `${name}.bin`, start: 0, ...(dictionary ? { dict: [0, bufs[0].length] } : {}) }], rows: t.rows, levels, pages: list };
+  }
+  writeFileSync(join(copy, "index.json"), JSON.stringify({ ...index, format: "names-5" }));
   return copy;
 };
 
-test("names: an older build's dictionaries, still read", async () => {
-  const old = nameSearch("https://x.test/names", { fetch: fileFetch(withDictionary(out)) });
+test("names: an older build (names-5: parts named, lists with every offset, a dictionary), still read", async () => {
+  const old = nameSearch("https://x.test/names", { fetch: fileFetch(asOlder(out)) });
   const names = (fs) => fs.map((f) => f.properties.name);
   for (const q of ["street 1", "street 12345", "tim hortons"]) {
     const got = names(await old.named(q, { bbox: [-82, 43, -80, 45] }));
@@ -381,7 +387,7 @@ writeFileSync(areasFile, JSON.stringify([{ box: [-180, -90, -80.5, 90], features
 const oneArea = sidecar(AREA_RECORDS), twoAreas = sidecar(AREA_RECORDS, { AREAS: areasFile });
 
 test("names: built area by area, every key starting with its area's, a part's blocks all of one", async () => {
-  const index = JSON.parse(readFileSync(join(twoAreas, "index.json"), "utf8"));
+  const index = indexOf(twoAreas);
   assert.deepEqual(index.areas.map((a) => a.id), ["00", "01"]);
   for (const t of ["names", "local", "top", "addr"]) {
     const of = new Map();
@@ -392,7 +398,7 @@ test("names: built area by area, every key starting with its area's, a part's bl
     }
     for (const [file, ids] of of) assert.equal(ids.size, 1, `${t} ${file}: ${[...ids]}`);
   }
-  const one = JSON.parse(readFileSync(join(oneArea, "index.json"), "utf8"));
+  const one = indexOf(oneArea);
   for (const t of ["names", "addr", "local"]) assert.equal(index.tables[t].rows, one.tables[t].rows, t); // each row in one area
 });
 
@@ -412,7 +418,7 @@ test("names: a box across two areas finds what one area does; a box in one reads
 
 test("names: AREAS_ONLY builds just those areas; a bad AREAS fails the build", async () => {
   const east = sidecar(AREA_RECORDS, { AREAS: areasFile, AREAS_ONLY: "1" });
-  const index = JSON.parse(readFileSync(join(east, "index.json"), "utf8"));
+  const index = indexOf(east);
   assert.deepEqual(index.areas, [{ id: "01", box: [-80.5, -90, 180, 90] }]);
   const s = nameSearch("https://x.test/names", { fetch: fileFetch(east) });
   assert.deepEqual((await s.named("casa loma", { bbox })).map((f) => f.geometry.coordinates), [[-80.45, 43.41]]); // the castle, east of the cut
