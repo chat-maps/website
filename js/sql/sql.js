@@ -18,6 +18,15 @@ const EXAMPLES = [
   ["every address numbered 1 (over budget)", `select count(*) as n\nfrom addresses\nwhere number = '1'`],
   ["the whole planet (1.3 MB)", `select area, count(*) as n\nfrom names\nwhere name like 'tim hortons%'\ngroup by area order by n desc`],
 ];
+// The benchmark's queries: one of each shape (see bench()).
+const BENCH = [
+  ["one address", `select * from addresses where number = '327' and street like 'northlake%' and within(geom, 'Waterloo, Ontario')`],
+  ["Tim Hortons in Ontario, by kind", `select kind, count(*) from names where name like 'tim hortons%' and within(geom, 'Ontario') group by kind`],
+  ["every address in Waterloo", `select count(*), avg(lon), avg(lat) from addresses where within(geom, 'Waterloo, Ontario')`],
+  ["a join: 35s near Kitchener's Tim Hortons", `select count(*) from names n, addresses a where n.name like 'tim hortons%' and within(n.geom, 'Kitchener') and a.number = '35' and within(a.geom, 'Kitchener') and abs(a.lon - n.lon) < 0.01 and abs(a.lat - n.lat) < 0.01`],
+  ["the first 5 Tim Hortons", `select name, lon, lat from names where name like 'tim hortons%' limit 5`],
+  ["every address numbered 1, the planet over", `select count(*) from addresses where number = '1'`],
+];
 
 const NAMES = /^[a-z0-9-]+$/.test(new URLSearchParams(location.search).get("names") || "") ? new URLSearchParams(location.search).get("names") : "planet-names-20261218b";
 if (!crossOriginIsolated) $("status").textContent = "This page needs to share memory between its workers, and this browser won't let it (it needs the page cross-origin isolated).";
@@ -53,14 +62,33 @@ function start() {
   };
 
   let ready = 0, asked = 0;
-  const go = () => { if (++ready === 2) { $("run").disabled = false; $("run").textContent = "Run"; run(); } };
+  const go = () => { if (++ready === 2) { $("run").disabled = false; $("run").textContent = "Run"; location.hash === "#bench" ? bench() : run(); } };
   reader.addEventListener("message", ({ data: m }) => m.ready && go());
+  // Each query's answer, by id; one at a time (the page waits for each).
+  const waiting = new Map();
   db.onmessage = ({ data: m }) => {
     if (m.ready) return go();
-    if (m.id !== asked) return;
+    waiting.get(m.id)?.({ ...m, reads });
+    waiting.delete(m.id);
+  };
+  function query(sql, budget) {
+    reads = { requests: 0, bytes: 0 };
+    const id = ++asked;
+    db.postMessage({ id, sql, budget });
+    return new Promise((resolve) => waiting.set(id, resolve));
+  }
+  const ms = (t) => `${Math.round(t)} ms`;
+  const split = ({ indexMs, handoverMs, sqliteMs }) => `index ${ms(indexMs)}, handing over ${ms(handoverMs)}, SQLite ${ms(sqliteMs)}`;
+
+  async function run() {
+    $("run").disabled = true;
+    $("status").textContent = "Running…";
+    history.replaceState(null, "", "#sql=" + encodeURIComponent($("sql").value));
+    const mb = Number($("budget").value);
+    const m = await query($("sql").value, mb > 0 ? mb * 1048576 : undefined);
     $("run").disabled = false;
     const read = (m.scans || []).map((x) => `${x.table} "${x.key}"${x.via === "addrall" || x.via === "addrcell" ? ` (${x.via})` : ""} in ${x.read < x.areas ? `${x.read} of ` : ""}${x.areas} ${x.unit || "area"}${x.areas === 1 ? "" : "s"}${x.places?.length ? `, within ${x.places.join(" and ")}` : ""}`);
-    const spent = `${Math.round(m.ms)} ms, ${reads.requests} requests, ${kb(reads.bytes)}${read.length ? `. Read ${[...new Set(read)].slice(0, 3).join("; ")}${new Set(read).size > 3 ? "; …" : ""}` : ""}`;
+    const spent = `${ms(m.ms)} (${split(m.timing)}), ${m.reads.requests} requests, ${kb(m.reads.bytes)}${read.length ? `. Read ${[...new Set(read)].slice(0, 3).join("; ")}${new Set(read).size > 3 ? "; …" : ""}` : ""}`;
     if (m.error) {
       $("status").textContent = spent;
       const p = el("p", "err", m.error.replace(/^over budget: /, ""));
@@ -76,15 +104,38 @@ function start() {
     }
     $("status").textContent = `${m.rows.length} row${m.rows.length === 1 ? "" : "s"}, ${spent}`;
     show(m.columns, m.rows);
-  };
+  }
 
-  function run() {
-    reads = { requests: 0, bytes: 0 };
+  // The benchmark (#bench): queries of different shapes, each run twice (first: what
+  // this page hasn't read yet is read; again: all from what's read), with where the
+  // second run's time went. As a table, and as Markdown to paste (tools/sqlbench.mjs
+  // prints it). Its budget: 200 MB.
+  async function bench() {
     $("run").disabled = true;
-    $("status").textContent = "Running…";
-    history.replaceState(null, "", "#sql=" + encodeURIComponent($("sql").value));
-    const mb = Number($("budget").value);
-    db.postMessage({ id: ++asked, sql: $("sql").value, budget: mb > 0 ? mb * 1048576 : undefined });
+    const out = [];
+    const md = ["| Query | Rows | Read | First | Again | Again: index | handing over | SQLite |", "|---|---|---|---|---|---|---|---|"];
+    for (const [label, sql] of BENCH) {
+      $("status").textContent = `Benchmark: ${label}…`;
+      const first = await query(sql, 200 * 1048576);
+      const again = await query(sql, 200 * 1048576);
+      const t = again.timing;
+      const row = [label, first.error ? `error: ${first.error}` : String(first.rows.length), kb(first.reads.bytes), ms(first.ms), ms(again.ms), ms(t.indexMs), ms(t.handoverMs), ms(t.sqliteMs)];
+      out.push(row);
+      md.push(`| ${row.join(" | ")} |`);
+      table(["Query", "Rows", "Read", "First", "Again", "Again: index", "handing over", "SQLite"], out);
+    }
+    $("out").append(el("pre", "md", md.join("\n")));
+    $("status").textContent = `Benchmark done: ${navigator.userAgent.match(/(Firefox|Chrome|Safari)\/[\d.]+/)?.[0] ?? "this browser"}, ${navigator.hardwareConcurrency} cores.`;
+    $("run").disabled = false;
+    window.benchDone = md.join("\n");
+  }
+  function table(columns, rows) {
+    const t = document.createElement("table");
+    const head = document.createElement("tr");
+    head.append(...columns.map((c) => el("th", "", c)));
+    t.append(head);
+    for (const row of rows) { const tr = document.createElement("tr"); tr.append(...row.map((v, i) => el("td", i ? "n" : "", v))); t.append(tr); }
+    $("out").replaceChildren(t);
   }
 
   function show(columns, rows) {
@@ -114,7 +165,8 @@ function start() {
     $("examples").append(a);
   }
   $("run").addEventListener("click", run);
+  $("bench").addEventListener("click", (e) => { e.preventDefault(); history.replaceState(null, "", "#bench"); if (!$("run").disabled) bench(); });
   $("sql").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); if (!$("run").disabled) run(); } });
-  const fromHash = new URLSearchParams(location.hash.slice(1)).get("sql");
+  const fromHash = location.hash === "#bench" ? null : new URLSearchParams(location.hash.slice(1)).get("sql");
   $("sql").value = fromHash || EXAMPLES[0][1];
 }

@@ -37,7 +37,17 @@ function chunk() {
   Atomics.store(ctrl, 0, 1);
   Atomics.notify(ctrl, 0);
 }
-function answer(msg) { pending = new TextEncoder().encode(JSON.stringify(msg)); sent = 0; chunk(); }
+// Where a query's time went, here (db.js asks at its end: { timing }): reading and
+// decoding the index (searchMs: the reads' own time, network and all) and writing the
+// answers (encodeMs).
+let timing = { searchMs: 0, encodeMs: 0 };
+function answer(msg) {
+  const t0 = performance.now();
+  pending = new TextEncoder().encode(JSON.stringify(msg));
+  timing.encodeMs += performance.now() - t0;
+  sent = 0;
+  chunk();
+}
 
 // A table's rows whose key starts with `prefix`, in every area `bbox` ([w, s, e, n])
 // touches (every area, with none); addrall's, the planet's in one; addrcell's, in each of
@@ -119,8 +129,12 @@ onmessage = async ({ data: m }) => {
   port.onmessage = async ({ data: q }) => {
     if (q.next) return chunk();
     try {
-      if (q.begin) { spent = 0; budget = q.budget ?? Infinity; return answer({}); }
-      answer(q.place != null ? await outline(q) : q.scan != null ? await more(q) : await search(q));
+      if (q.begin) { spent = 0; budget = q.budget ?? Infinity; timing = { searchMs: 0, encodeMs: 0 }; return answer({}); }
+      if (q.timing) return answer({ timing });
+      const t0 = performance.now();
+      const res = q.place != null ? await outline(q) : q.scan != null ? await more(q) : await search(q);
+      timing.searchMs += performance.now() - t0;
+      answer(res);
     } catch (e) {
       answer({ error: String(e?.message || e) });
     }

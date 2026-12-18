@@ -7,8 +7,15 @@ import { installTables } from "./tables.js";
 const WAIT_MS = 120000;
 let port, ctrl, data, db;
 const scans = [];
+// Where a query's time went, here: waiting for answers (askMs, the reader's time and the
+// handing over), and decoding them (parseMs, part of it).
+let askMs = 0, parseMs = 0;
 
 function ask(q) {
+  const t0 = performance.now();
+  try { return asked(q); } finally { askMs += performance.now() - t0; }
+}
+function asked(q) {
   const parts = [];
   let msg = q;
   for (;;) {
@@ -21,7 +28,9 @@ function ask(q) {
   }
   const all = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
   parts.reduce((at, p) => (all.set(p, at), at + p.length), 0);
+  const t0 = performance.now();
   const res = JSON.parse(new TextDecoder().decode(all));
+  parseMs += performance.now() - t0;
   if (res.error) throw new Error(res.error);
   return res;
 }
@@ -36,14 +45,21 @@ onmessage = async ({ data: m }) => {
     installTables(sqlite3, db, ask, scans);
     return postMessage({ ready: sqlite3.version.libVersion });
   }
-  const t0 = performance.now();
   scans.length = 0;
+  ask({ begin: true, budget: m.budget });
+  askMs = parseMs = 0;
+  const t0 = performance.now();
+  let out;
   try {
-    ask({ begin: true, budget: m.budget });
     const columns = [];
     const rows = db.exec({ sql: m.sql, rowMode: "array", returnValue: "resultRows", columnNames: columns });
-    postMessage({ id: m.id, columns, rows, scans, ms: performance.now() - t0 });
+    out = { id: m.id, columns, rows, scans };
   } catch (e) {
-    postMessage({ id: m.id, error: String(e?.message || e).replace(/^SQLITE_ERROR: sqlite3 result code \d+: /, ""), scans, ms: performance.now() - t0 });
+    out = { id: m.id, error: String(e?.message || e).replace(/^SQLITE_ERROR: sqlite3 result code \d+: /, ""), scans };
   }
+  const ms = performance.now() - t0, ask1 = askMs;
+  // (Index: the reader's reads and decoding. Handing over: the rest of waiting for it,
+  // writing and reading the answers. SQLite: SQLite and the tables, all else.)
+  const { timing } = ask({ timing: true });
+  postMessage({ ...out, ms, timing: { indexMs: timing.searchMs, handoverMs: ask1 - timing.searchMs, sqliteMs: ms - ask1, parseMs, encodeMs: timing.encodeMs } });
 };
