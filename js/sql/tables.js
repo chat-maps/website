@@ -81,12 +81,13 @@ const TABLES = {
     pushed: ["name", "also"],
     needs: "a name: name = 'Tim Hortons', or name like 'tim hort%' (or the same on also)",
     // One of name or also: the keys under it; rows whose that name starts so.
-    // (A plan: the table and key to read, and each row read as it's given, if at all.)
+    // (A plan: the table and key to read, the fields its test needs, and its test of
+    // a batch's row i, if any.)
     plan(c) {
       const [col] = ["name", "also"].filter((k) => c[k]);
       if (!col) return null;
       const { prefix, check } = startOf(c[col], key);
-      return { table: "names", prefix, row: (r) => (!check || namesOf(r[col]).some((n) => key(n).startsWith(prefix)) ? { ...r, nearby: r.where } : null) };
+      return { table: "names", prefix, need: check ? [col] : [], test: check ? (b, i) => namesOf(b.cols[col][i]).some((n) => key(n).startsWith(prefix)) : null };
     },
   },
   addresses: {
@@ -97,12 +98,13 @@ const TABLES = {
       const eq = c.number?.find((x) => x.op === "eq");
       const n = eq ? key(eq.v) : null;
       const st = c.street ? startOf(c.street, plainStreet) : null;
-      const row = (r) => (!st?.check || plainStreet(r.street).startsWith(st.prefix) ? r : null);
+      const test = st?.check ? (b, i) => plainStreet(b.cols.street[i]).startsWith(st.prefix) : null;
+      const need = st?.check ? ["street"] : [];
       const rest = n == null ? "" : `${n} ${st ? st.prefix : ""}`;
       const cells = bbox ? cellsIn(bbox) : null;
-      if (cells && (cells.length <= CELL_MAX || (n == null && cells.length <= CELL_ALL))) return { table: "addrcell", prefix: n == null ? "" : rest, cells, row };
+      if (cells && (cells.length <= CELL_MAX || (n == null && cells.length <= CELL_ALL))) return { table: "addrcell", prefix: n == null ? "" : rest, cells, need, test };
       if (n == null) return cells ? { error: `addresses: that box is ${cells.length} cells; without a house number, at most ${CELL_ALL}` } : null;
-      return { table: bbox ? "addr" : "addrall", prefix: rest, row };
+      return { table: bbox ? "addr" : "addrall", prefix: rest, need, test };
     },
   },
   crossings: {
@@ -116,8 +118,9 @@ const TABLES = {
       const A = startOf(c.a, key), B = startOf(c.b, key);
       const [p1, q1] = [A.prefix.split(" ")[0], B.prefix.split(" ")[0]];
       const under = [...q1].length < 2 ? p1 : p1.startsWith(q1) ? q1 : q1.startsWith(p1) ? p1 : p1 < q1 ? p1 : q1;
+      // (Its rows: j = 2i, a crossing as read, and 2i + 1, the other way round.)
       const fits = (a, b) => key(a).startsWith(A.prefix) && key(b).startsWith(B.prefix);
-      return { table: "cross", prefix: under, row: (r) => [[r.a, r.b], [r.b, r.a]].filter(([a, b]) => fits(a, b)).map(([a, b]) => ({ ...r, a, b })) };
+      return { table: "cross", prefix: under, need: ["a", "b"], width: 2, test: (b, j) => (j & 1 ? fits(b.cols.b[j >> 1], b.cols.a[j >> 1]) : fits(b.cols.a[j >> 1], b.cols.b[j >> 1])) };
     },
   },
 };
@@ -133,6 +136,9 @@ function startOf(conds, keyOf) {
   return { prefix: keyOf(m[1]), check: true };
 }
 const namesOf = (v) => String(v ?? "").split(/;|\|/);
+// The index's field a column is read from (lon, lat and geom: from x and y).
+const FIELD = { nearby: "where", lon: "x", lat: "y", geom: "x" };
+const fieldsOf = (col) => (col === "lon" ? ["x"] : col === "lat" ? ["y"] : col === "geom" ? ["x", "y"] : [FIELD[col] || col]);
 
 export function installTables(sqlite3, db, ask, scans) {
   const { capi, vtab, wasm } = sqlite3;
@@ -150,14 +156,16 @@ export function installTables(sqlite3, db, ask, scans) {
   const withinPtr = wasm.installFunction("v(pip)", (pCtx, argc, argv) => { const [g, p] = capi.sqlite3_values_to_js(argc, argv); capi.sqlite3_result_js(pCtx, within(g, p)); });
   const WITHIN = capi.SQLITE_INDEX_CONSTRAINT_FUNCTION || 150;
   const OPS = { [capi.SQLITE_INDEX_CONSTRAINT_EQ]: "eq", [capi.SQLITE_INDEX_CONSTRAINT_LIKE]: "like", [capi.SQLITE_INDEX_CONSTRAINT_GE]: "ge", [capi.SQLITE_INDEX_CONSTRAINT_GT]: "ge", [capi.SQLITE_INDEX_CONSTRAINT_LE]: "le", [capi.SQLITE_INDEX_CONSTRAINT_LT]: "le" };
-  // The plans xBestIndex made, by idxNum: [[column, op], …] in xFilter's argument order.
+  // The plans xBestIndex made, by idxNum: { cons: [[column, op], …] in xFilter's argument
+  // order, used: the columns the query reads }.
   const plans = [];
   for (const [name, t] of Object.entries(TABLES)) {
-    const cols = Object.keys(t.cols);
+    const cols = Object.keys(t.cols), cols_ = cols;
     function filter(pCursor, idxNum, argc, argv) {
       const vals = capi.sqlite3_values_to_js(argc, argv);
       const c = {};
-      plans[idxNum].forEach(([col, op], i) => (c[col] ||= []).push({ op, v: vals[i] }));
+      const { cons, used } = plans[idxNum];
+      cons.forEach(([col, op], i) => (c[col] ||= []).push({ op, v: vals[i] }));
       const bound = (col, op, d) => c[col]?.filter((x) => x.op === op && x.v != null).map((x) => +x.v).reduce((a, b) => (op === "ge" ? Math.max(a, b) : Math.min(a, b)), d) ?? d;
       let bbox = c.lon || c.lat ? [bound("lon", "ge", -180), bound("lat", "ge", -90), bound("lon", "le", 180), bound("lat", "le", 90)] : null;
       const places = (c.geom || []).map((x) => outlineOf(x.v));
@@ -165,27 +173,36 @@ export function installTables(sqlite3, db, ask, scans) {
       const plan = t.plan(c, bbox);
       if (!plan) throw new Error(`${name} needs ${t.needs}`);
       if (plan.error) throw new Error(plan.error);
-      const keep = (r) => { if (!places.length) return true; const pt = [num(r.x), num(r.y)]; return places.every((p) => pt[0] >= p.box[0] && pt[0] <= p.box[2] && pt[1] >= p.box[1] && pt[1] <= p.box[3] && inside(pt, p.quick)); };
+      // The fields to read: what the query uses, and what the tests need.
+      const fields = [...new Set([...used.flatMap(fieldsOf), ...plan.need, ...(places.length ? ["x", "y"] : [])])];
+      const width = plan.width || 1;
+      const keep = (b, i) => { const x = b.cols.x[i] / 1e5, y = b.cols.y[i] / 1e5; return places.every((p) => x >= p.box[0] && x <= p.box[2] && y >= p.box[1] && y <= p.box[3] && inside([x, y], p.quick)); };
       const cur = vtab.xCursor.get(pCursor);
-      cur.rows = [];
-      cur.i = 0;
+      Object.assign(cur, { batch: null, list: [], i: 0, width, cols: used });
       cur.done = !!bbox && (bbox[0] > bbox[2] || bbox[1] > bbox[3]);
       if (cur.done) return;
       cur.log = { table: name, key: plan.prefix, areas: 0, read: 0, places: places.map((p) => p.label) };
       scans.push(cur.log);
+      // The next batch, and which of its rows (j: row i, or with width 2, j = 2i + way) pass.
       cur.next = (scan) => {
-        const got = ask(scan == null ? { table: plan.table, prefix: plan.prefix, bbox, cells: plan.cells } : { scan });
-        Object.assign(cur.log, { areas: got.areas, read: got.read, unit: got.unit, via: plan.table });
-        cur.scan = got.scan;
-        cur.done = got.done;
-        return got.rows.flatMap((r) => [].concat(plan.row(r) ?? [])).filter(keep);
+        const b = ask(scan == null ? { table: plan.table, prefix: plan.prefix, bbox, cells: plan.cells, fields } : { scan });
+        Object.assign(cur.log, { areas: b.areas, read: b.read, unit: b.unit, via: plan.table });
+        cur.scan = b.scan;
+        cur.done = b.done;
+        cur.batch = b;
+        const list = [];
+        for (let i = 0; i < b.n; i++) {
+          if (places.length && !keep(b, i)) continue;
+          for (let w = 0; w < width; w++) { const j = i * width + w; if (!plan.test || plan.test(b, j)) list.push(j); }
+        }
+        return list;
       };
-      cur.rows = cur.next(null);
+      cur.list = cur.next(null);
       fill(cur);
     }
     // Reads on till there's a row, or nothing more to read.
     function fill(cur) {
-      while (cur.i >= cur.rows.length && !cur.done) { cur.rows = cur.next(cur.scan); cur.i = 0; }
+      while (cur.i >= cur.list.length && !cur.done) { cur.list = cur.next(cur.scan); cur.i = 0; }
     }
     // (Its errors as the query's: in the table's zErrMsg, which SQLite reports.)
     function failed(pCursor, e) {
@@ -204,7 +221,7 @@ export function installTables(sqlite3, db, ask, scans) {
           return rc;
         },
         xDisconnect(pVtab) { vtab.xVtab.dispose(pVtab); },
-        xOpen(pVtab, ppCursor) { vtab.xCursor.create(ppCursor).rows = []; },
+        xOpen(pVtab, ppCursor) { Object.assign(vtab.xCursor.create(ppCursor), { list: [], i: 0, done: true }); },
         xClose(pCursor) { vtab.xCursor.dispose(pCursor); },
         xBestIndex(pVtab, pIdx) {
           const ii = vtab.xIndexInfo(pIdx);
@@ -226,7 +243,9 @@ export function installTables(sqlite3, db, ask, scans) {
           // what's missing), so SQLite takes any other first.
           const enough = name === "crossings" ? has.has("a") && has.has("b") : name === "addresses" ? plan.some(([c, o]) => (c === "number" && o === "eq") || BOX.includes(c) || c === "geom") : has.size > 0;
           ii.$estimatedCost = enough ? 100 / (1 + plan.length) : 1e12;
-          ii.$idxNum = plans.push(plan) - 1;
+          // (colUsed: a bit a column, the last for any past 63; ours are fewer.)
+          const usedBits = BigInt(ii.$colUsed);
+          ii.$idxNum = plans.push({ cons: plan, used: cols.filter((_, k) => (usedBits >> BigInt(k)) & 1n) }) - 1;
           ii.dispose();
           return 0;
         },
@@ -236,11 +255,11 @@ export function installTables(sqlite3, db, ask, scans) {
         xNext(pCursor) {
           try { const c = vtab.xCursor.get(pCursor); c.i++; fill(c); return 0; } catch (e) { return failed(pCursor, e); }
         },
-        xEof(pCursor) { const c = vtab.xCursor.get(pCursor); return +(c.i >= c.rows.length && c.done); },
+        xEof(pCursor) { const c = vtab.xCursor.get(pCursor); return +(c.i >= c.list.length && c.done); },
         xColumn(pCursor, pCtx, iCol) {
-          const c = vtab.xCursor.get(pCursor), r = c.rows[c.i];
-          const k = cols[iCol];
-          const v = k === "lon" ? num(r.x) : k === "lat" ? num(r.y) : k === "geom" ? (r.x == null ? null : `{"type":"Point","coordinates":[${num(r.x)},${num(r.y)}]}`) : r[k];
+          const c = vtab.xCursor.get(pCursor), j = c.list[c.i], i = c.width === 2 ? j >> 1 : j, cols = c.batch.cols;
+          const k = name === "crossings" && j & 1 && (cols_[iCol] === "a" || cols_[iCol] === "b") ? (cols_[iCol] === "a" ? "b" : "a") : cols_[iCol];
+          const v = k === "lon" ? (cols.x ? cols.x[i] / 1e5 : null) : k === "lat" ? (cols.y ? cols.y[i] / 1e5 : null) : k === "geom" ? (cols.x ? `{"type":"Point","coordinates":[${cols.x[i] / 1e5},${cols.y[i] / 1e5}]}` : null) : cols[FIELD[k] || k]?.[i];
           capi.sqlite3_result_js(pCtx, v === "" || v === undefined ? null : v);
         },
         xRowid(pCursor, ppRowid) { vtab.xRowid(ppRowid, vtab.xCursor.get(pCursor).i); },

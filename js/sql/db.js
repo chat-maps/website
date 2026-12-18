@@ -17,11 +17,12 @@ function ask(q) {
 }
 function asked(q) {
   const parts = [];
-  let msg = q;
+  let msg = q, rowsAnswer = false;
   for (;;) {
     Atomics.store(ctrl, 0, 0);
     port.postMessage(msg);
     if (Atomics.wait(ctrl, 0, 0, WAIT_MS) === "timed-out") throw new Error("the index took too long");
+    if (!parts.length) rowsAnswer = Atomics.load(ctrl, 3) === 1;
     parts.push(data.slice(0, Atomics.load(ctrl, 1)));
     if (!Atomics.load(ctrl, 2)) break;
     msg = { next: true };
@@ -29,10 +30,26 @@ function asked(q) {
   const all = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
   parts.reduce((at, p) => (all.set(p, at), at + p.length), 0);
   const t0 = performance.now();
-  const res = JSON.parse(new TextDecoder().decode(all));
+  const res = rowsAnswer ? rowsOf(all) : JSON.parse(new TextDecoder().decode(all));
   parseMs += performance.now() - t0;
   if (res.error) throw new Error(res.error);
   return res;
+}
+
+// A batch of rows as reader.js answerRows wrote it: { ...meta, n, cols: { field: column } }
+// (x and y Int32Arrays, the rest arrays of strings).
+const dec = new TextDecoder();
+function rowsOf(all) {
+  const len = new DataView(all.buffer).getUint32(0, true);
+  const { fields, ...meta } = JSON.parse(dec.decode(all.subarray(4, 4 + len)));
+  const pad = (n) => (n + 3) & ~3;
+  let at = pad(4 + len);
+  const cols = {};
+  for (const [f, type, bytes] of fields) {
+    cols[f] = type === "i32" ? new Int32Array(all.buffer, at, bytes / 4) : meta.n ? dec.decode(all.subarray(at, at + bytes)).split("\u0001") : [];
+    at += pad(bytes);
+  }
+  return { ...meta, cols };
 }
 
 onmessage = async ({ data: m }) => {
