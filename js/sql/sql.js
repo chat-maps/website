@@ -64,7 +64,7 @@ function start() {
         if (i == null || !shown) return;
         const { columns, rows, drawn } = shown;
         const box = el("table", "pop");
-        columns.forEach((c, k) => { if (k === drawn) return; const tr = document.createElement("tr"); tr.append(el("th", "", c), el("td", "", cell(rows[i][k]))); box.append(tr); });
+        columns.forEach((c, k) => { if (k === drawn) return; const tr = document.createElement("tr"); tr.append(el("th", "", c), td(c, rows[i][k])); box.append(tr); });
         new maplibregl.Popup({ maxWidth: "320px" }).setLngLat(e.lngLat).setDOMContent(box).addTo(map);
         const tr = $("out").querySelectorAll("tr")[i + 1];
         $("out").querySelectorAll("tr.picked").forEach((t) => t.classList.remove("picked"));
@@ -77,6 +77,13 @@ function start() {
   });
   let shown = null;
   const cell = (v) => (typeof v === "number" && !Number.isInteger(v) ? +v.toFixed(5) : v ?? "");
+  // A cell, as a td: an osm column's id (w45) a link to it on openstreetmap.org.
+  const OSM = { n: "node", w: "way", r: "relation" };
+  const td = (column, v, cls) => {
+    const d = el("td", cls, cell(v)), m = column === "osm" && typeof v === "string" && /^([nwr])(\d+)$/.exec(v);
+    if (m) d.replaceChildren(Object.assign(el("a", "", v), { href: `https://www.openstreetmap.org/${OSM[m[1]]}/${m[2]}`, target: "_blank", rel: "noopener" }));
+    return d;
+  };
 
   const ctrl = new SharedArrayBuffer(16), data = new SharedArrayBuffer(4 << 20);
   const { port1, port2 } = new MessageChannel();
@@ -189,7 +196,7 @@ function start() {
     t.append(head);
     for (const row of rows.slice(0, 500)) {
       const tr = document.createElement("tr");
-      tr.append(...row.map((v) => el("td", typeof v === "number" ? "n" : "", cell(v))));
+      tr.append(...row.map((v, k) => td(columns[k], v, typeof v === "number" ? "n" : "")));
       t.append(tr);
     }
     // Downloads: all its rows (not only the 500 shown), as CSV, and as GeoJSON if it has shapes.
