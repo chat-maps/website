@@ -7,7 +7,7 @@
 # by-kind and named-areas copies (goblin-rs kinds, #333, #383), their head columns
 # (goblin-rs columns, as tools/goblin/columns.mjs, #333), its street crossings
 # (goblin-rs crossings, #350), the name index (goblin-rs names, by the areas of
-# tools/goblin/areas.mjs, with the crossings, and ADDR_ALL, ADDR_CELLS: addresses planet-wide and by map cell), upload. The name index goes
+# tools/goblin/areas.mjs, with the crossings and Wikimedia's QRank, downloaded to WORK/qrank.csv.gz), upload. The name index goes
 # to NAME with "names-" after the region (planet-20261216: planet-names-20261216).
 # Last, the build's record (tools/goblin/baseline.sh: its steps' times and memory, logs,
 # indexes and sizes) in WORK/baseline, uploaded to NAME-baseline.
@@ -149,7 +149,11 @@ esac
 if [ ! -s "$WORK/names/index.json" ]; then
   [ -s "$WORK/areas.json" ] || step areas node "$REPO/tools/goblin/areas.mjs" "$WORK/themed" "$WORK/areas.json" > "$WORK/areas.log"
   find "$WORK/names" -depth -delete 2>/dev/null || true
-  step names env AREAS="$WORK/areas.json" ADDR_ALL=1 ADDR_CELLS=1 CROSSINGS="$WORK/crossings.tsv" "$B" names "$WORK/themed" "$WORK/names" > "$WORK/names.log"
+  if [ ! -s "$WORK/qrank.csv.gz" ]; then
+    curl -sSfL -o "$WORK/qrank.csv.gz.part" https://qrank.toolforge.org/download/qrank.csv.gz
+    mv "$WORK/qrank.csv.gz.part" "$WORK/qrank.csv.gz"
+  fi
+  step names env AREAS="$WORK/areas.json" CROSSINGS="$WORK/crossings.tsv" QRANK="$WORK/qrank.csv.gz" "$B" names "$WORK/themed" "$WORK/names" > "$WORK/names.log"
 fi
 
 log "$(du -sh "$WORK/themed" | cut -f1) of packs, for $NAME; $(du -sh "$WORK/names" | cut -f1) of name index, for $NAMES_NAME"

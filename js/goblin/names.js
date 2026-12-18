@@ -17,7 +17,18 @@ export const NAME_FIELDS = ["name", "also", "kind", "flags", "area", "addr", "wh
 export const ADDR_FIELDS = ["number", "street", "city", "x", "y"];
 // A cross row's (where two streets meet, keyed "a|b", in order): both as written, its point.
 export const CROSS_FIELDS = ["a", "b", "x", "y"];
-const fieldsOfTable = (table) => (table === "addr" || table === "addrall" || table === "addrcell" ? ADDR_FIELDS : table === "cross" ? CROSS_FIELDS : NAME_FIELDS);
+// goblin-rs's tables (tools/goblin-rs/src/names.rs): a town's (its id, base 36, as wide
+// as every other's), and a street's numbers in a cell ("35,120,-40 37,…": each with its
+// place from the cell's corner). With a towns table, every other table's row has its
+// town's id last ("": none).
+export const TOWN_FIELDS = ["name", "place", "x", "y"];
+export const STREET_FIELDS = ["street", "town", "numbers"];
+const fieldsOfTable = (table, towns) => {
+  if (table === "towns") return TOWN_FIELDS;
+  if (table === "addrst") return STREET_FIELDS;
+  const f = table === "addr" || table === "addrall" || table === "addrcell" ? ADDR_FIELDS : table === "cross" ? CROSS_FIELDS : NAME_FIELDS;
+  return towns ? [...f, "town"] : f;
+};
 export const BLOCK = 8000; // a block's rows, in characters before compression
 export const PAGE = 128; // blocks a page lists (and pages a list of pages, above as many pages)
 // Blocks a search for a name reads at most: a word on more names than that (a name's
@@ -179,6 +190,7 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch, decod
   if (index.format !== "names-4" && index.format !== "names-5") throw new Error(`names: ${base}: unknown format ${index.format}`);
   const areas = index.areas || [{ id: "", box: [-180, -90, 180, 90] }];
   const preOf = (id) => (id ? `${id}~` : "");
+  const fieldsOf = (table) => fieldsOfTable(table, !!index.tables.towns);
   const traffic = { bytes: 0, requests: 0 };
   const cache = new Map();
   const gunzip = async (bytes) => new Response(new Response(bytes).body.pipeThrough(new DecompressionStream("gzip"))).text();
@@ -349,7 +361,7 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch, decod
   async function search(table, prefix, { area, maxBlocks = 64, partial = false, fields: want = null } = {}) {
     const t = index.tables[table];
     if (!t) return { rows: [], more: false };
-    const fields = fieldsOfTable(table);
+    const fields = fieldsOf(table);
     const pre = preOf(areaOf(area)), whole = pre + prefix;
     const blocks = await blocksOf(t, whole);
     const more = blocks.length > maxBlocks;
@@ -380,9 +392,9 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch, decod
     if (decode) {
       // (In a worker, `decode`: the block's bytes and its dictionary's, there.)
       const [bytes, dict] = await Promise.all([read(t, b[1], b[2]), dictBytesOf(t, b[1])]);
-      ({ n, cols } = await decode({ bytes, dict, fields: fieldsOfTable(table), table, pre, want, kinds, edge, whole }));
+      ({ n, cols } = await decode({ bytes, dict, fields: fieldsOf(table), table, pre, want, kinds, edge, whole }));
     } else {
-      let rows = await rowsOf(t, b, fieldsOfTable(table), table, pre, want);
+      let rows = await rowsOf(t, b, fieldsOf(table), table, pre, want);
       if (edge) rows = rows.filter((r) => r.key.startsWith(whole));
       n = rows.length;
       cols = toColumns(rows, want);
@@ -405,7 +417,7 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch, decod
   async function searchColumns(table, prefix, { area, maxBlocks = 64, partial = false, fields = [] } = {}) {
     const t = index.tables[table];
     if (!t) return { chunks: [], more: false };
-    const want = fields.filter((f) => fieldsOfTable(table).includes(f));
+    const want = fields.filter((f) => fieldsOf(table).includes(f));
     const pre = preOf(areaOf(area)), whole = pre + prefix;
     const blocks = await blocksOf(t, whole);
     const more = blocks.length > maxBlocks;

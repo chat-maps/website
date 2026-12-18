@@ -150,10 +150,10 @@ jobs:
         run: diff -r out/themed-js out/themed-rs
       - name: The same things, converted as goblin-rs ships them (libdeflate)
         run: node tools/goblin/samepack.mjs out/themed-js out/themed-ld
-      - name: Its name index both ways, the same byte for byte
+      - name: Its name index both ways, the same byte for byte (goblin-rs with AS_JS=1, none of its own tables)
         run: |
           node tools/goblin/names.mjs out/themed-js out/names-js > out/names-js.log
-          tools/goblin-rs/target/release/goblin-rs names out/themed-js out/names-rs > out/names-rs.log
+          AS_JS=1 tools/goblin-rs/target/release/goblin-rs names out/themed-js out/names-rs > out/names-rs.log
           tail -4 out/names-js.log
           diff -r out/names-js out/names-rs
       - name: The same in two areas, small stretches, parts and pages (several dictionaries, parts per stretch, lists of lists)
@@ -161,20 +161,23 @@ jobs:
           echo '[{"box":[-180,-90,-80.5,90]},{"box":[-80.5,-90,180,90]}]' > out/areas.json
           export AREAS=out/areas.json STRETCH_RAW=1e6 PART_MAX=200000 PAGE=8
           node tools/goblin/names.mjs out/themed-js out/names-js2 > out/names-js2.log
-          tools/goblin-rs/target/release/goblin-rs names out/themed-js out/names-rs2 > out/names-rs2.log
+          AS_JS=1 tools/goblin-rs/target/release/goblin-rs names out/themed-js out/names-rs2 > out/names-rs2.log
           tail -4 out/names-js2.log
           diff -r out/names-js2 out/names-rs2
-      - name: Its extra address tables (ADDR_ALL, ADDR_CELLS, goblin-rs only), the same addresses as the addr table's; and the other tables unchanged by them
+      - name: Its own tables (goblin-rs only; addrall, addrcell, addrst, towns), the same addresses as the addr table's, the towns as said; and none without QRANK
         run: |
           rs=tools/goblin-rs/target/release/goblin-rs
-          AREAS=out/areas.json ADDR_ALL=1 ADDR_CELLS=1 $rs names out/themed-js out/names-all > out/names-all.log
-          (export AREAS=out/areas.json STRETCH_RAW=1e6 PART_MAX=200000 PAGE=8; ADDR_ALL=1 ADDR_CELLS=1 ADDR_ALL_CHUNK=1000 $rs names out/themed-js out/names-all2 > out/names-all2.log)
-          ADDR_CELLS=1 $rs names out/themed-js out/names-cells > /dev/null
-          grep -E '^addr(all|cell):' out/names-all.log
+          export QRANK=none
+          AREAS=out/areas.json $rs names out/themed-js out/names-all > out/names-all.log
+          (export AREAS=out/areas.json STRETCH_RAW=1e6 PART_MAX=200000 PAGE=8; ADDR_ALL_CHUNK=1000 $rs names out/themed-js out/names-all2 > out/names-all2.log)
+          $rs names out/themed-js out/names-cells > /dev/null
+          grep -E '^(addrall|addrcell|addrst|towns):' out/names-all.log
           for d in names-all names-all2 names-cells; do node tools/goblin/sameaddr.mjs out/$d "35 k" "100 u" "1 "; done
+          for d in names-all names-all2 names-cells; do TOWN="35 dekay street=Kitchener" node tools/goblin/sametowns.mjs out/$d; done
           test ! -e out/names-all/addrall.tmp
-          diff -r -x 'addrall*' -x 'addrcell*' -x index.json out/names-rs2 out/names-all2
-          diff -r -x 'addrcell*' -x index.json out/names-rs out/names-cells
+          test ! -e out/names-cells/addrall.bin
+          (unset QRANK; ! $rs names out/themed-js out/names-noq 2> out/names-noq.err)
+          grep -q QRANK out/names-noq.err
       - name: Its head columns both ways, the same byte for byte (also in small blocks and parts, and with PACKS)
         run: |
           node tools/goblin/columns.mjs out/themed-js out/columns-js
@@ -214,7 +217,7 @@ jobs:
           ls out/themed-parts | grep -c pack
           node tools/goblin/names.mjs out/themed-parts out/names-js3 > /dev/null
           # (A part for each tile, 23: opened all at once, they'd be past 25.)
-          (ulimit -n 25 && tools/goblin-rs/target/release/goblin-rs names out/themed-parts out/names-rs3 > /dev/null)
+          (ulimit -n 25 && AS_JS=1 tools/goblin-rs/target/release/goblin-rs names out/themed-parts out/names-rs3 > /dev/null)
           diff -r out/names-js3 out/names-rs3
           diff -r out/names-rs out/names-rs3
           # (The same copy as from the pack in one part: its refs are offsets across the parts.)
