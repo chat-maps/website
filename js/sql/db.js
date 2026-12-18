@@ -78,7 +78,7 @@ onmessage = async ({ data: m }) => {
   let out;
   try {
     const columns = [];
-    const rows = db.exec({ sql: m.sql, rowMode: "array", returnValue: "resultRows", columnNames: columns });
+    const rows = db.exec({ sql: m.sql, ...(m.bind ? { bind: m.bind } : {}), rowMode: "array", returnValue: "resultRows", columnNames: columns });
     out = { id: m.id, columns, rows, scans };
   } catch (e) {
     out = { id: m.id, error: String(e?.message || e).replace(/^SQLITE_ERROR: sqlite3 result code \d+: /, ""), scans };

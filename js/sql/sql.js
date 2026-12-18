@@ -4,6 +4,7 @@
 // isolated: _headers (tools/build.mjs) says so for the page and its workers.
 // ?names=planet-names-YYYYMMDD: another build's name index (as js/core/data.js).
 import { toCSV, toGeoJSON, shapeColumn } from "./export.js";
+import { paramsOf, valueOf } from "./params.js";
 const $ = (id) => document.getElementById(id);
 const BUDGET = 5; // (MB: the budget input's default, sql.html)
 const MAP_MAX = 5000; // (rows drawn on the map at most)
@@ -22,8 +23,9 @@ const EXAMPLES = [
   ["35s within 300 m of Kitchener's Tim Hortons", `select n.addr as tims, a.number || ' ' || a.street as address, round(distance(n.geom, a.geom)) as metres\nfrom names n, addresses a\nwhere n.name = 'Tim Hortons' and within(n.geom, 'Kitchener')\n  and a.number = '35' and within(a.geom, around(n.geom, 300))\norder by metres`],
   ["Blue Mountain's runs, on the map", `select name, json_extract(tags, '$.piste:difficulty') as difficulty, shape\nfrom pois\nwhere kind = 'piste:type=downhill' and within(geom, 'The Blue Mountains')`],
   ["Kitchener's neighbourhoods with the most cafés", `select n.name, count(*) as cafes\nfrom pois n, pois c\nwhere n.kind = 'boundary=administrative' and has_tag(n.tags, 'admin_level=10')\n  and within(n.geom, 'Kitchener')\n  and c.kind = 'amenity=cafe' and within(c.geom, n.shape)\ngroup by n.name order by cafes desc limit 10`],
-  // (A third item: its budget, in MB, where it reads more than BUDGET.)
-  ["libraries in each Ontario county (7 MB)", `-- A left join: a county with no library has 0.\nselect c.name, count(l.osm) as libraries\nfrom pois c\nleft join pois l on l.kind = 'amenity=library' and within(l.geom, c.shape)\nwhere c.kind = 'boundary=administrative' and has_tag(c.tags, 'admin_level=6')\n  and within(c.geom, 'Ontario')\ngroup by c.name order by libraries desc`, 10],
+  // (A third item: its budget, in MB, where it reads more than BUDGET; a fourth, its
+  // parameters' values.)
+  ["libraries in each county of a province (7 MB)", `-- :province and :level: the boxes under the query.\n-- A left join: a county with no library has 0.\nselect c.name, count(l.osm) as libraries\nfrom pois c\nleft join pois l on l.kind = 'amenity=library' and within(l.geom, c.shape)\nwhere c.kind = 'boundary=administrative' and within(c.geom, :province)\n  and has_tag(c.tags, 'admin_level=' || :level)\ngroup by c.name order by libraries desc`, 10, { ":province": "Ontario", ":level": "6" }],
   ["Waterloo's longest streets", `-- road_length: a divided road's two carriageways counted once. (Two streets of one\n-- name would be one here, and a way that leaves Waterloo counts whole.)\nselect name, round(road_length(collect(shape))) as metres, collect(shape) as shape\nfrom pois\nwhere kind like 'highway=%' and name is not null and within(geom, 'Waterloo, Ontario')\n  and json_extract(tags, '$.highway') in ('primary', 'secondary', 'tertiary', 'residential', 'unclassified', 'trunk')\ngroup by name order by metres desc limit 10`],
   ["Waterloo's biggest parks", `select name, round(area(shape)) as m2, centroid(shape) as centre, shape\nfrom pois\nwhere kind = 'leisure=park' and within(geom, 'Waterloo, Ontario')\norder by m2 desc limit 10`],
   ["Kitchener's cafés, by cuisine", `select json_extract(tags, '$.cuisine') as cuisine, count(*) as n\nfrom pois\nwhere kind = 'amenity=cafe' and within(geom, 'Kitchener')\ngroup by cuisine order by n desc`],
@@ -118,19 +120,40 @@ function start() {
     waiting.get(m.id)?.({ ...m, reads });
     waiting.delete(m.id);
   };
-  function query(sql, budget) {
+  function query(sql, budget, bind) {
     reads = { requests: 0, bytes: 0 };
     const id = ++asked;
-    db.postMessage({ id, sql, budget });
+    db.postMessage({ id, sql, budget, bind });
     return new Promise((resolve) => waiting.set(id, resolve));
   }
   const ms = (t) => `${Math.round(t)} ms`;
   const split = ({ indexMs, handoverMs, sqliteMs }) => `index ${ms(indexMs)}, handing over ${ms(handoverMs)}, SQLite ${ms(sqliteMs)}`;
 
-  // A link's hash: the query, and its budget if not the default ("#sql=…&budget=50").
+  // Its named parameters (:place): a box each, under the query; what's typed, kept by
+  // name while the query changes (and in a link). Enter in one runs it.
+  const values = new Map();
+  let shownParams = "";
+  function showParams() {
+    const names = paramsOf($("sql").value);
+    if (names.join() === shownParams) return;
+    shownParams = names.join();
+    $("params").replaceChildren(...names.map((n) => {
+      const l = el("label", "", n), i = el("input");
+      i.value = values.get(n) ?? "";
+      i.setAttribute("aria-label", `parameter ${n}`);
+      i.addEventListener("input", () => values.set(n, i.value));
+      i.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); if (!$("run").disabled) run(); } });
+      l.append(i);
+      return l;
+    }));
+  }
+  const bindings = () => { const names = paramsOf($("sql").value); return names.length ? Object.fromEntries(names.map((n) => [n, valueOf(values.get(n))])) : undefined; };
+  // A link's hash: the query, its parameters' values, and its budget if not the default
+  // ("#sql=…&:place=Ontario&budget=50").
   function linkHash() {
     const mb = Number($("budget").value);
-    return "#" + new URLSearchParams({ sql: $("sql").value, ...(mb > 0 && mb !== BUDGET ? { budget: String(mb) } : {}) }).toString().replace(/\+/g, "%20");
+    const ps = paramsOf($("sql").value).filter((n) => values.get(n)).map((n) => [n, values.get(n)]);
+    return "#" + new URLSearchParams([["sql", $("sql").value], ...ps, ...(mb > 0 && mb !== BUDGET ? [["budget", String(mb)]] : [])]).toString().replace(/\+/g, "%20");
   }
   async function run() {
     $("run").disabled = true;
@@ -138,7 +161,7 @@ function start() {
     const mb = Number($("budget").value);
     // (The query in the address: a link to it.)
     history.replaceState(null, "", linkHash());
-    const m = await query($("sql").value, mb > 0 ? mb * 1048576 : undefined);
+    const m = await query($("sql").value, mb > 0 ? mb * 1048576 : undefined, bindings());
     $("run").disabled = false;
     const read = (m.scans || []).map((x) => `${x.table} "${x.key}"${x.via === "addrall" || x.via === "addrcell" ? ` (${x.via})` : ""} in ${x.read < x.areas ? `${x.read} of ` : ""}${x.areas} ${x.unit || "area"}${x.areas === 1 ? "" : x.unit === "box" ? "es" : "s"}${x.places?.length ? `, within ${x.places.join(" and ")}` : ""}${x.times > 1 ? `, ${x.times} times` : ""}`);
     const spent = `${ms(m.ms)} (${split(m.timing)}), ${m.reads.requests} requests, ${kb(m.reads.bytes)}${read.length ? `. Read ${[...new Set(read)].slice(0, 3).join("; ")}${new Set(read).size > 3 ? "; …" : ""}` : ""}`;
@@ -240,19 +263,21 @@ function start() {
   }
 
   // The example whose text the box holds, highlighted (edit it and it isn't).
-  const pills = EXAMPLES.map(([label, sql, mb = BUDGET]) => {
+  const pills = EXAMPLES.map(([label, sql, mb = BUDGET, ps = {}]) => {
     const a = el("a", "", label);
-    a.addEventListener("click", () => { $("sql").value = sql; $("budget").value = mb; markPill(); if (!$("run").disabled) run(); });
+    a.addEventListener("click", () => { $("sql").value = sql; $("budget").value = mb; for (const [k, v] of Object.entries(ps)) values.set(k, v); shownParams = null; showParams(); markPill(); if (!$("run").disabled) run(); });
     $("examples").append(a);
     return [a, sql];
   });
   const markPill = () => { const v = $("sql").value.trim(); for (const [a, sql] of pills) a.classList.toggle("current", sql.trim() === v); };
-  $("sql").addEventListener("input", markPill);
+  $("sql").addEventListener("input", () => { markPill(); showParams(); });
   $("run").addEventListener("click", run);
   $("bench").addEventListener("click", (e) => { e.preventDefault(); history.replaceState(null, "", "#bench"); if (!$("run").disabled) bench(); });
   $("sql").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); if (!$("run").disabled) run(); } });
   const hash = location.hash === "#bench" ? new URLSearchParams() : new URLSearchParams(location.hash.slice(1));
   $("sql").value = hash.get("sql") || EXAMPLES[0][1];
+  for (const [k, v] of hash) if (/^[:@$]/.test(k)) values.set(k, v);
+  showParams();
   markPill();
   if (Number(hash.get("budget")) > 0) $("budget").value = hash.get("budget");
   // Copy link: this query's (run or not), with its budget.
