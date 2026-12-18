@@ -4,6 +4,11 @@
 // these say only where the Rust differs.
 //   goblin-rs names SIDECAR_DIR OUTDIR
 // The same environment: AREAS, AREAS_ONLY, BBOX, CROSSINGS, JOBS, PART_MAX, STRETCH_RAW, PAGE.
+// ADDR_ALL=1 (Rust only), with AREAS: an addrall table too, every area's addresses as one,
+// keys with no area's ("35 dekay street"), so a search of the whole planet walks one
+// table's pages, not each area's (54 areas': ~1 MB for a house number). Each area's rows
+// kept in a file of OUTDIR/addrall.tmp till all are read, then merged; ADDR_ALL_CHUNK rows
+// (default 2e6) added at a time.
 // Needs the zstd command (each stretch's dictionary, trained as names.mjs trains it) and,
 // for names in Japanese or Chinese, node: their words as Intl.Segmenter finds them (ICU4X's
 // segmenter splits 7% of them otherwise), a node process per thread asked for each.
@@ -731,6 +736,71 @@ fn dedupe(rows: Vec<String>) -> Vec<String> {
     rows.into_iter().zip(keep).filter(|(_, k)| *k).map(|(r, _)| r).collect()
 }
 
+/// An area's sorted address rows, a line each, zstd-compressed: for addrall, later.
+fn spill_rows(path: &str, rows: &[String]) {
+    let file = std::fs::File::create(path).unwrap_or_else(|e| fail(&format!("names: {path}: {e}")));
+    let mut z = zstd::stream::write::Encoder::new(std::io::BufWriter::new(file), 3).unwrap();
+    for r in rows {
+        debug_assert!(!r.contains('\n'));
+        z.write_all(r.as_bytes()).and_then(|_| z.write_all(b"\n")).unwrap_or_else(|e| fail(&format!("names: {path}: {e}")));
+    }
+    z.finish().and_then(|mut w| w.flush()).unwrap_or_else(|e| fail(&format!("names: {path}: {e}")));
+}
+
+/// The spilled areas' rows as one sorted list (as sort16 would sort them all), `chunk`
+/// rows at a time to `add`.
+fn merge_spilled(files: &[String], chunk: usize, mut add: impl FnMut(&[String])) {
+    struct Head(String, usize);
+    impl PartialEq for Head {
+        fn eq(&self, o: &Self) -> bool {
+            self.cmp(o) == Ordering::Equal
+        }
+    }
+    impl Eq for Head {}
+    impl PartialOrd for Head {
+        fn partial_cmp(&self, o: &Self) -> Option<Ordering> {
+            Some(self.cmp(o))
+        }
+    }
+    // (Reversed: BinaryHeap pops the greatest, and the least is wanted first.)
+    impl Ord for Head {
+        fn cmp(&self, o: &Self) -> Ordering {
+            cmp16(&o.0, &self.0).then(o.1.cmp(&self.1))
+        }
+    }
+    let mut readers: Vec<_> = files
+        .iter()
+        .map(|p| {
+            let f = std::fs::File::open(p).unwrap_or_else(|e| fail(&format!("names: {p}: {e}")));
+            BufReader::new(zstd::stream::read::Decoder::new(f).unwrap()).lines()
+        })
+        .collect();
+    let next = |readers: &mut Vec<_>, i: usize| -> Option<Head> {
+        let r: &mut std::io::Lines<_> = &mut readers[i];
+        r.next().map(|l: std::io::Result<String>| Head(l.unwrap_or_else(|e| fail(&format!("names: {}: {e}", files[i]))), i))
+    };
+    let mut heap = std::collections::BinaryHeap::new();
+    for i in 0..readers.len() {
+        if let Some(h) = next(&mut readers, i) {
+            heap.push(h);
+        }
+    }
+    let mut rows = Vec::with_capacity(chunk.min(1 << 20));
+    while let Some(Head(row, i)) = heap.pop() {
+        rows.push(row);
+        if rows.len() == chunk {
+            add(&rows);
+            rows.clear();
+        }
+        if let Some(h) = next(&mut readers, i) {
+            heap.push(h);
+        }
+    }
+    if !rows.is_empty() {
+        add(&rows);
+    }
+}
+
 /// names.mjs mergeLines: a line's pieces near each other as one row per SPAN square.
 fn merge_lines(lines: &[String]) -> Vec<String> {
     struct Piece<'a> {
@@ -1018,7 +1088,7 @@ fn encode_row(table: &str, r: &str, kinds: &Kinds) -> String {
         }
         return f.join("\t");
     }
-    if table == "addr" {
+    if table == "addr" || table == "addrall" {
         let sp = f[0].find(' ').unwrap();
         if f[1] == f[0][..sp] {
             f[1] = "".into();
@@ -1455,6 +1525,14 @@ pub fn run(src: &str, out: &str) {
     let crossings = std::env::var("CROSSINGS").ok().filter(|v| !v.is_empty()).map(|p| read_crossings(&p, bbox));
     std::fs::create_dir_all(out).unwrap_or_else(|e| fail(&format!("names: {out}: {e}")));
     let mut cross_t = crossings.as_ref().map(|_| Table::new("cross", out));
+    let addr_all = std::env::var("ADDR_ALL").is_ok_and(|v| v == "1");
+    if addr_all && !multi {
+        fail("names: ADDR_ALL=1 wants AREAS: with one area, the addr table is the planet's already");
+    }
+    let spill_dir = format!("{out}/addrall.tmp");
+    if addr_all {
+        std::fs::create_dir_all(&spill_dir).unwrap_or_else(|e| fail(&format!("names: {spill_dir}: {e}")));
+    }
     let mut tables = [Table::new("names", out), Table::new("local", out), Table::new("top", out), Table::new("addr", out)];
     let (names_t, rest) = tables.split_at_mut(1);
     let (local_t, rest) = rest.split_at_mut(1);
@@ -1523,7 +1601,14 @@ pub fn run(src: &str, out: &str) {
         let addrs = dedupe(addrs);
         step("addr rows", &mut ts);
         // (An address's row has no kind: no kinds needed, nor yet worked out with no AREAS.)
-        scope.spawn(move || addr_t.add(pre, &addrs, no_kinds, cfg));
+        // With ADDR_ALL, the area's rows kept for addrall too, once written.
+        let spill = addr_all.then(|| format!("{spill_dir}/{}.zst", area.id));
+        scope.spawn(move || {
+            addr_t.add(pre, &addrs, no_kinds, cfg);
+            if let Some(path) = spill {
+                spill_rows(&path, &addrs);
+            }
+        });
         sort16(&mut lines);
         for r in merge_lines(&lines) {
             let t = r.find('\t').unwrap();
@@ -1651,6 +1736,16 @@ pub fn run(src: &str, out: &str) {
         built.push((area.id.clone(), area.bx));
         println!("area {}: {} tiles, {n} names rows, {:.0} s", area.id, area.tiles.len(), t1.elapsed().as_secs_f64());
     }
+    let addrall_t = addr_all.then(|| {
+        let t = Instant::now();
+        let mut table = Table::new("addrall", out);
+        let chunk = env_usize("ADDR_ALL_CHUNK").map(|v| v as usize).unwrap_or(2_000_000).max(1);
+        let files: Vec<String> = built.iter().map(|(id, _)| format!("{spill_dir}/{id}.zst")).collect();
+        merge_spilled(&files, chunk, |rows| table.add("", rows, &no_kinds, &cfg));
+        std::fs::remove_dir_all(&spill_dir).unwrap_or_else(|e| fail(&format!("names: {spill_dir}: {e}")));
+        println!("addrall: merged {} areas in {:.0} s", files.len(), t.elapsed().as_secs_f64());
+        table
+    });
     let mut j = String::from("{\"format\":\"names-5\",\"source\":");
     j.push_str(&serde_json::to_string(if index["source"].is_null() { &serde_json::Value::Null } else { &index["source"] }).unwrap());
     j.push_str(",\"sidecar\":");
@@ -1687,7 +1782,7 @@ pub fn run(src: &str, out: &str) {
     }
     j.push_str("],\"tables\":{");
     let [names_t, local_t, top_t, addr_t] = tables;
-    for (i, t) in [names_t, local_t, top_t, addr_t].into_iter().chain(cross_t).enumerate() {
+    for (i, t) in [names_t, local_t, top_t, addr_t].into_iter().chain(cross_t).chain(addrall_t).enumerate() {
         if i > 0 {
             j.push(',');
         }

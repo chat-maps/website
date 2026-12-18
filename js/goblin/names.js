@@ -216,7 +216,7 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch } = {}
         r.b ||= keyStreet(b);
         return r;
       }
-      if (table === "addr") {
+      if (table === "addr" || table === "addrall") {
         const sp = key.indexOf(" ");
         r.number ||= key.slice(pre.length, sp);
         r.street ||= keyStreet(key.slice(sp + 1));
@@ -262,7 +262,7 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch } = {}
   async function search(table, prefix, { area, maxBlocks = 64, partial = false } = {}) {
     const t = index.tables[table];
     if (!t) return { rows: [], more: false };
-    const fields = table === "addr" ? ADDR_FIELDS : table === "cross" ? CROSS_FIELDS : NAME_FIELDS;
+    const fields = table === "addr" || table === "addrall" ? ADDR_FIELDS : table === "cross" ? CROSS_FIELDS : NAME_FIELDS;
     const pre = preOf(areaOf(area)), whole = pre + prefix;
     const blocks = await blocksOf(t, whole);
     const more = blocks.length > maxBlocks;
