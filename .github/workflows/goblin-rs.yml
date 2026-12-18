@@ -164,17 +164,19 @@ jobs:
           AS_JS=1 tools/goblin-rs/target/release/goblin-rs names out/themed-js out/names-rs2 > out/names-rs2.log
           tail -4 out/names-js2.log
           diff -r out/names-js2 out/names-rs2
-      - name: Its own tables (goblin-rs only; addrall, addrcell, addrst, towns), the same addresses as the addr table's, the towns as said; and none without QRANK
+      - name: Its own tables (goblin-rs only; addrall, addrcell, addrst, towns, tiers), the same addresses as the addr table's, the towns as said, the tiers' groups as worked out again; and none without QRANK
         run: |
           rs=tools/goblin-rs/target/release/goblin-rs
           export QRANK=none
           AREAS=out/areas.json $rs names out/themed-js out/names-all > out/names-all.log
           (export AREAS=out/areas.json STRETCH_RAW=1e6 PART_MAX=200000 PAGE=8; ADDR_ALL_CHUNK=1000 $rs names out/themed-js out/names-all2 > out/names-all2.log)
           $rs names out/themed-js out/names-cells > /dev/null
-          grep -E '^(addrall|addrcell|addrst|towns):' out/names-all.log
+          grep -E '^(addrall|addrcell|addrst|towns|tiers):' out/names-all.log
           for d in names-all names-all2 names-cells; do node tools/goblin/sameaddr.mjs out/$d "35 k" "100 u" "1 "; done
           for d in names-all names-all2 names-cells; do TOWN="35 dekay street=Kitchener" node tools/goblin/sametowns.mjs out/$d; done
+          for d in names-all names-all2 names-cells; do node tools/goblin/sametiers.mjs out/$d; done
           test ! -e out/names-all/addrall.tmp
+          test ! -e out/names-all/tiers.tmp
           test ! -e out/names-cells/addrall.bin
           (unset QRANK; ! $rs names out/themed-js out/names-noq 2> out/names-noq.err)
           grep -q QRANK out/names-noq.err

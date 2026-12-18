@@ -27,6 +27,16 @@
 //   hamlet's 1.5 km), else the nearest. Ids in the order of their z12 cells' Morton codes:
 //   a town's neighbours' rows are near its own. What a suggestion says of it (in, near, how
 //   far) is the reader's to work out.
+// - A tiers table in place of the top table: for each map cell at TIER_ZOOMS (z2, a
+//   quarter of the planet, to z12, a town) and the start of a name's key (TIER_LETTERS of
+//   it: more for a bigger cell, "wien " at z2), the likeliest 8 places, at most 3 of a name,
+//   by how well known (place_score and QRank); in a big cell, only those known well enough
+//   (tier_rank). Keyed by the cell two zooms up, then the
+//   start, then the cell ("4/1/2|wien |6/4/9|wien hauptbahnhof"... as "parent|start|cell",
+//   the row's own key after a tab as ever), so that a cell's 16 children's rows for a start
+//   are side by side: one read for a place's neighbours, and at z2 (under "0/0/0") the
+//   planet's. Every area's as one table, its keys with no area's (as addrall's): each
+//   area's 8 kept in a file of OUTDIR/tiers.tmp, then the planet's 8 of theirs.
 // - QRANK=qrank.csv.gz (Wikimedia's, qrank.toolforge.org/download/qrank.csv.gz; needed:
 //   QRANK=none for none): a name row's flags also say how well known its place is (its own
 //   wikidata's QRank, in tenths of a power of ten: flags >> 2, 0 if none): bits 1 and 2 as
@@ -60,6 +70,20 @@ const TOP_ZOOMS: [u32; 3] = [8, 10, 12];
 // (The top rows' groups keep a cell's x and y in 14 bits each.)
 const _: () = assert!(TOP_ZOOMS[0] <= 14 && TOP_ZOOMS[1] <= 14 && TOP_ZOOMS[2] <= 14);
 const LOCAL_ZOOM: u32 = 10;
+// The tiers table's zooms; how much of a key starts a group at each (more for a bigger cell,
+// so that one of the planet's best few for "wien " is Vienna's main station); and how well
+// known a place must be to be in a group at each (its QRank, flags >> 2: 45, about 30,000
+// views a year, at z2; CN Tower's 58, Parliament Hill's 49, Elora's 48; none from z8 on),
+// so that a big cell's groups aren't every rare name's that nothing else starts so.
+const TIER_ZOOMS: [u32; 6] = [2, 4, 6, 8, 10, 12];
+const fn tier_letters(z: u32) -> usize {
+    if z <= 4 { 5 } else if z <= 6 { 4 } else { 3 }
+}
+const fn tier_rank(z: u32) -> u32 {
+    match z { 2 => 45, 4 => 40, 6 => 35, _ => 0 }
+}
+const TIER_KEEP: usize = 8;
+const TIER_SAME_NAME: usize = 3;
 const KIND_KEYS: [&str; 21] = ["amenity", "shop", "tourism", "leisure", "historic", "boundary", "railway", "aeroway", "natural", "water", "waterway", "landuse", "office", "craft", "healthcare", "place", "public_transport", "highway", "man_made", "building", "route"];
 const NAMES: [&str; 7] = ["name", "alt_name", "loc_name", "short_name", "official_name", "old_name", "brand"];
 const KEYS: char = '\u{1}';
@@ -1251,6 +1275,121 @@ fn street_rows(addrs: &[String]) -> Vec<String> {
     rows
 }
 
+/// The tiers table's rows of an area's name rows (sorted), each with its score after its
+/// key ("key\tscore\trow…"): each group's TIER_KEEP likeliest (tier_pick).
+fn tier_rows(all: &[String]) -> Vec<String> {
+    let flags_of = |f: &[&str]| f[4].parse::<u32>().unwrap_or(0);
+    // (A group by its zoom's place in TIER_ZOOMS, its cell, and its start: the row's key up
+    // to its TIER_LETTERS, by where it is in that row. 32 bytes an entry.)
+    let mut entries: Vec<(u64, u32, f64, u32)> = all.par_iter().enumerate().flat_map_iter(|(i, r)| {
+        let f: Vec<&str> = r.split('\t').collect();
+        let mut v = Vec::new();
+        if flags_of(&f) & 2 == 0 || f[0].contains('|') || f[0].chars().count() < 3 {
+            return v;
+        }
+        let (x, y) = (int(f[8]), int(f[9]));
+        let score = tier_score(flags_of(&f), f[3], int(f[5]), x, y);
+        for (zi, z) in TIER_ZOOMS.iter().enumerate() {
+            if flags_of(&f) >> 2 < tier_rank(*z) {
+                continue;
+            }
+            let (cx, cy) = cell_xy(x as f64 / 1e5, y as f64 / 1e5, *z);
+            let len: usize = f[0].chars().take(tier_letters(*z)).map(char::len_utf8).sum();
+            v.push(((zi as u64) << 60 | (cx as u64) << 30 | cy as u64, len as u32, score, i as u32));
+        }
+        v
+    }).collect();
+    // (Rows are sorted, so a start's are side by side: a group is its cell and the key, as
+    // far as its length, of its first row.)
+    entries.par_sort_unstable_by(|a, b| a.0.cmp(&b.0).then_with(|| all[a.3 as usize][..a.1 as usize].cmp(&all[b.3 as usize][..b.1 as usize])).then(a.3.cmp(&b.3)));
+    let start = |e: &(u64, u32, f64, u32)| &all[e.3 as usize][..e.1 as usize];
+    let mut rows: Vec<String> = entries.par_chunk_by(|a, b| a.0 == b.0 && start(a) == start(b)).flat_map_iter(|group| {
+        let c = group[0].0;
+        let z = TIER_ZOOMS[(c >> 60) as usize];
+        let (cx, cy) = (((c >> 30) & 0x3fff_ffff) as i64, (c & 0x3fff_ffff) as i64);
+        let g = format!("{}/{}/{}|{}|{z}/{cx}/{cy}", z - 2, cx >> 2, cy >> 2, start(&group[0]));
+        let list: Vec<(f64, &str)> = group.iter().map(|e| (e.2, all[e.3 as usize].as_str())).collect();
+        tier_pick(list).into_iter().map(|(score, r)| format!("{g}\t{score}{}", &r[r.find('\t').unwrap()..])).collect::<Vec<_>>()
+    }).collect();
+    sort16(&mut rows);
+    rows
+}
+
+/// How likely a place is the one meant, for the tiers: placeScore, and its QRank (flags >> 2:
+/// tenths of a power of ten of its views; 40, 10,000 views a year, as much as it's known).
+fn tier_score(flags: u32, kind: &str, area: i64, x: i64, y: i64) -> f64 {
+    place_score(flags, kind, area, x, y) + (flags >> 2) as f64 / 10.0
+}
+
+/// A group's likeliest (score, row: its key, a tab, the rest): TIER_KEEP at most, and
+/// TIER_SAME_NAME of a name (its also, else its name), the likeliest first, then the
+/// shortest name, then by name.
+fn tier_pick(mut list: Vec<(f64, &str)>) -> Vec<(f64, &str)> {
+    let name = |r: &str| -> String {
+        let f: Vec<&str> = r.splitn(4, '\t').collect();
+        (if f[2].is_empty() { f[1] } else { f[2] }).to_string()
+    };
+    let mut named: Vec<(f64, String, &str)> = list.drain(..).map(|(s, r)| (s, name(r), r)).collect();
+    named.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(Ordering::Equal).then_with(|| utf16_len(&a.1).cmp(&utf16_len(&b.1))).then_with(|| js_cmp(&a.1, &b.1)).then_with(|| cmp16(a.2, b.2)));
+    let mut seen: FxHashMap<String, usize> = FxHashMap::default();
+    let mut kept = Vec::new();
+    for (s, n, r) in named {
+        let k = seen.entry(n).or_default();
+        if *k == TIER_SAME_NAME {
+            continue;
+        }
+        *k += 1;
+        kept.push((s, r));
+        if kept.len() == TIER_KEEP {
+            break;
+        }
+    }
+    kept
+}
+
+/// The tiers table's rows, from every area's (spilled by tier_rows, sorted): each group's
+/// TIER_KEEP likeliest of all, without their scores, in order, `chunk` rows at a time to `add`.
+fn tier_merge(files: &[String], chunk: usize, mut add: impl FnMut(&[String])) {
+    let mut out: Vec<String> = Vec::new();
+    let mut group: Vec<String> = Vec::new();
+    let key = |r: &str| r[..r.find('\t').unwrap()].to_string();
+    let flush = |group: &mut Vec<String>, out: &mut Vec<String>| {
+        if group.is_empty() {
+            return;
+        }
+        // (A row as "key\tscore\trest": as tier_pick takes it, its score cut out.)
+        let rows: Vec<String> = group.iter().map(|r| {
+            let t = r.find('\t').unwrap();
+            let t2 = r[t + 1..].find('\t').unwrap() + t + 1;
+            format!("{}{}", &r[..t], &r[t2..])
+        }).collect();
+        let scores: Vec<f64> = group.iter().map(|r| {
+            let t = r.find('\t').unwrap();
+            r[t + 1..].split('\t').next().unwrap().parse().unwrap()
+        }).collect();
+        let mut kept: Vec<String> = tier_pick(scores.into_iter().zip(rows.iter().map(|r| r.as_str())).collect()).into_iter().map(|(_, r)| r.to_string()).collect();
+        sort16(&mut kept);
+        out.extend(kept);
+        group.clear();
+    };
+    merge_spilled(files, 1 << 16, |rows| {
+        for r in rows {
+            if group.first().is_some_and(|g| key(g) != key(r)) {
+                flush(&mut group, &mut out);
+                if out.len() >= chunk {
+                    add(&out);
+                    out.clear();
+                }
+            }
+            group.push(r.clone());
+        }
+    });
+    flush(&mut group, &mut out);
+    if !out.is_empty() {
+        add(&out);
+    }
+}
+
 // ---------- writing ----------
 
 struct Table {
@@ -1453,6 +1592,11 @@ fn encode_fields(table: &str, r: &str, kinds: &Kinds) -> String {
         if let Some(c) = kinds.code.get(f[3].as_ref()) {
             f[3] = c.clone().into();
         }
+    }
+    if table == "tiers" {
+        let (cx, cy) = cell_corner(&f[0][f[0].rfind('|').unwrap() + 1..]);
+        f[8] = (int(&f[8]) - cx).to_string().into();
+        f[9] = (int(&f[9]) - cy).to_string().into();
     }
     if table == "local" || table == "top" {
         let (cx, cy) = cell_corner(&f[0][..f[0].find('|').unwrap()]);
@@ -1909,6 +2053,12 @@ pub fn run(src: &str, out: &str) {
     if addr_all {
         std::fs::create_dir_all(&spill_dir).unwrap_or_else(|e| fail(&format!("names: {spill_dir}: {e}")));
     }
+    // (The tiers table in place of the top table, but for names.mjs's files.)
+    let tiers = !as_js;
+    let tier_dir = format!("{out}/tiers.tmp");
+    if tiers {
+        std::fs::create_dir_all(&tier_dir).unwrap_or_else(|e| fail(&format!("names: {tier_dir}: {e}")));
+    }
     let mut tables = [Table::new("names", out), Table::new("local", out), Table::new("top", out), Table::new("addr", out)];
     let (names_t, rest) = tables.split_at_mut(1);
     let (local_t, rest) = rest.split_at_mut(1);
@@ -2051,9 +2201,14 @@ pub fn run(src: &str, out: &str) {
         step("local rows", &mut ts);
         let kinds = &kinds;
         scope.spawn(move || local_t.add(pre, &local, kinds, cfg));
+        if tiers {
+            spill_rows(&format!("{tier_dir}/{}.zst", area.id), &tier_rows(&all));
+            step("tier rows", &mut ts);
+        }
         // top: per cell and first 3 letters, the 8 likeliest, at most 3 of a name.
         // (Each row's groups on every core, a group by its zoom, cell and 3 letters as
         // numbers, 32 bytes an entry.)
+        if !tiers {
         let zi = |z: u32| TOP_ZOOMS.iter().position(|&t| t == z).unwrap() as u32;
         let mut entries: Vec<(u32, u64, f64, u32)> = all.par_iter().enumerate().flat_map_iter(|(i, r)| {
             let f: Vec<&str> = r.split('\t').collect();
@@ -2104,6 +2259,7 @@ pub fn run(src: &str, out: &str) {
         sort16(&mut top);
         step("top rows", &mut ts);
         scope.spawn(move || top_t.add(pre, &top, kinds, cfg));
+        }
         let later = |r: &str| {
             let f: Vec<&str> = r.split('\t').collect();
             let v = if f[2].is_empty() { f[1] } else { f[2] };
@@ -2134,6 +2290,16 @@ pub fn run(src: &str, out: &str) {
         merge_spilled(&files, chunk, |rows| table.add("", rows, &no_kinds, &cfg));
         std::fs::remove_dir_all(&spill_dir).unwrap_or_else(|e| fail(&format!("names: {spill_dir}: {e}")));
         println!("addrall: merged {} areas in {:.0} s", files.len(), t.elapsed().as_secs_f64());
+        table
+    });
+    let tiers_t = tiers.then(|| {
+        let t = Instant::now();
+        let mut table = Table::new("tiers", out);
+        let files: Vec<String> = built.iter().map(|(id, _)| format!("{tier_dir}/{id}.zst")).collect();
+        let chunk = env_usize("ADDR_ALL_CHUNK").map(|v| v as usize).unwrap_or(2_000_000).max(1);
+        tier_merge(&files, chunk, |rows| table.add("", rows, &kinds, &cfg));
+        std::fs::remove_dir_all(&tier_dir).unwrap_or_else(|e| fail(&format!("names: {tier_dir}: {e}")));
+        println!("tiers: {} rows, from {} areas in {:.0} s", table.rows, files.len(), t.elapsed().as_secs_f64());
         table
     });
     let mut j = String::from("{\"format\":\"names-5\",\"source\":");
@@ -2177,7 +2343,8 @@ pub fn run(src: &str, out: &str) {
         t
     });
     let [names_t, local_t, top_t, addr_t] = tables;
-    for (i, t) in [names_t, local_t, top_t, addr_t].into_iter().chain(cross_t).chain(addrall_t).chain(addrcell_t).chain(addrst_t).chain(towns_t).enumerate() {
+    let top_t = (!tiers).then_some(top_t);
+    for (i, t) in [names_t, local_t].into_iter().chain(top_t).chain([addr_t]).chain(tiers_t).chain(cross_t).chain(addrall_t).chain(addrcell_t).chain(addrst_t).chain(towns_t).enumerate() {
         if i > 0 {
             j.push(',');
         }
@@ -2254,6 +2421,79 @@ mod tests {
         assert_eq!(f[1], ""); // (as the key says it)
         let nums: Vec<String> = [(9, -8050020, 4345020), (35, -8050000, 4345000), (37, -8050010, 4345010)].iter().map(|(n, x, y)| format!("{n},{},{}", x - cx, y - cy)).collect();
         assert_eq!(f[3], nums.join(" "));
+    }
+
+    // A name row as tier_rows takes it: key, name, also, kind, flags, area, addr, where, x, y.
+    fn name_row(key: &str, name: &str, kind: &str, rank: u32, x: i64, y: i64) -> String {
+        format!("{key}\t{name}\t\t{kind}\t{}\t0\t\t\t{x}\t{y}", 2 | rank << 2)
+    }
+
+    #[test]
+    fn tiers_keep_a_cell_s_likeliest_8_of_a_start_3_of_a_name() {
+        // Twelve cafes called Tim Hortons and one well known tower, in one z12 cell.
+        let mut rows: Vec<String> = (0..12).map(|i| name_row("tim hortons", "Tim Hortons", "amenity=cafe", 0, -8050000 + i, 4345000)).collect();
+        rows.push(name_row("tim tower", "Tim Tower", "tourism=attraction", 50, -8050000, 4345000));
+        rows.push(name_row("hortons", "Tim Hortons", "amenity=cafe", 0, -8050000, 4345000));
+        sort16(&mut rows);
+        let out = tier_rows(&rows);
+        let (x, y) = cell_xy(-80.5, 43.45, 12);
+        let g = format!("10/{}/{}|tim|12/{x}/{y}", x >> 2, y >> 2);
+        let kept: Vec<&String> = out.iter().filter(|r| r.starts_with(&format!("{g}\t"))).collect();
+        // (The tower, then 3 of the cafes: 3 of a name.)
+        assert_eq!(kept.len(), 4);
+        assert!(kept.iter().filter(|r| r.contains("\tTim Tower\t")).count() == 1);
+        // A start of a name's later word too ("hortons": under "hor").
+        assert!(out.iter().any(|r| r.starts_with(&format!("10/{}/{}|hor|12/{x}/{y}\t", x >> 2, y >> 2))));
+        // At z2, only the well known (the tower's QRank, 50); its start there five letters.
+        let (x2, y2) = cell_xy(-80.5, 43.45, 2);
+        let z2: Vec<&String> = out.iter().filter(|r| r.starts_with("0/0/0|")).collect();
+        assert_eq!(z2.len(), 1);
+        assert!(z2[0].starts_with(&format!("0/0/0|tim t|2/{x2}/{y2}\t")));
+        // Each row with its score after its key, then the row as it was.
+        let f: Vec<&str> = z2[0].split('\t').collect();
+        assert!(f[1].parse::<f64>().unwrap() > 5.0);
+        assert_eq!(f[2], "Tim Tower");
+        // Past 8, the likeliest: eleven more towers, each its own name.
+        let mut more = rows.clone();
+        for i in 0..11 {
+            more.push(name_row(&format!("tim t{i}"), &format!("Tim T{i}"), "tourism=attraction", 10 + i, -8050000, 4345000));
+        }
+        sort16(&mut more);
+        let kept: Vec<String> = tier_rows(&more).into_iter().filter(|r| r.starts_with(&format!("{g}\t"))).collect();
+        assert_eq!(kept.len(), 8);
+        assert!(!kept.iter().any(|r| r.contains("\tTim Hortons\t") || r.contains("\tTim T0\t")));
+    }
+
+    #[test]
+    fn tiers_of_two_areas_are_the_likeliest_of_both() {
+        let dir = std::env::temp_dir().join(format!("tiers-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        // Five places called the same in each of two areas, all in one z2 cell: the planet's
+        // 8 of them, by their QRank, 3 of a name.
+        let area = |names: &[(&str, u32)]| {
+            let mut rows: Vec<String> = names.iter().map(|(n, r)| name_row(&n.to_lowercase(), n, "tourism=attraction", *r, -8050000, 4345000)).collect();
+            sort16(&mut rows);
+            tier_rows(&rows)
+        };
+        let a = area(&[("Union A", 60), ("Union B", 59), ("Union C", 50), ("Union D", 49), ("Union E", 48)]);
+        let b = area(&[("Union F", 58), ("Union G", 57), ("Union H", 47), ("Union I", 46), ("Union J", 45)]);
+        let files: Vec<String> = ["a", "b"].iter().map(|n| dir.join(format!("{n}.zst")).to_str().unwrap().to_string()).collect();
+        spill_rows(&files[0], &a);
+        spill_rows(&files[1], &b);
+        let mut out = Vec::new();
+        tier_merge(&files, 3, |rows| out.extend(rows.iter().cloned()));
+        std::fs::remove_dir_all(&dir).unwrap();
+        let z2: Vec<&String> = out.iter().filter(|r| r.starts_with("0/0/0|union|")).collect();
+        let names: Vec<&str> = z2.iter().map(|r| r.split('\t').nth(1).unwrap()).collect();
+        assert_eq!(names.len(), 8);
+        for gone in ["Union I", "Union J"] {
+            assert!(!names.contains(&gone), "{gone} kept");
+        }
+        // (Scores taken out; in order.)
+        assert!(z2.iter().all(|r| r.split('\t').nth(1).unwrap().starts_with("Union")));
+        let mut sorted = out.clone();
+        sort16(&mut sorted);
+        assert_eq!(out, sorted);
     }
 
     #[test]
