@@ -66,7 +66,16 @@ function boxOf(g) {
   walk(g.coordinates);
   return b;
 }
-const pointOf = (geom) => { try { const g = JSON.parse(geom); return g?.type === "Point" ? g.coordinates : null; } catch { return null; } };
+// A point's GeoJSON as [lon, lat]. (The tables' own, '{"type":"Point","coordinates":[x,y]}',
+// read without JSON.parse: distance(s.geom, h.geom) a million times, 9.7 s -> ….)
+const POINT = '{"type":"Point","coordinates":[';
+const pointOf = (geom) => {
+  if (typeof geom === "string" && geom.startsWith(POINT) && geom.endsWith("]}")) {
+    const c = geom.indexOf(",", POINT.length), x = +geom.slice(POINT.length, c), y = +geom.slice(c + 1, -2);
+    if (Number.isFinite(x) && Number.isFinite(y)) return [x, y];
+  }
+  try { const g = JSON.parse(geom); return g?.type === "Point" ? g.coordinates : null; } catch { return null; }
+};
 const BOX = ["lon", "lat"];
 // Metres between two points ([lon, lat]: haversine, on a sphere of the earth's mean radius).
 const R = 6371008.8, rad = Math.PI / 180;
@@ -237,7 +246,47 @@ export function installTables(sqlite3, db, ask, scans) {
   // table reads only its box). distance(a, b): metres between two points; dwithin(a, b, m):
   // whether they're at most m apart (SQLite checks it, row by row: around() reads less).
   db.createFunction("around", (ctx, geom, m) => { const pt = pointOf(geom); return pt && m != null ? JSON.stringify({ type: "Around", coordinates: pt, metres: +m }) : null; }, { arity: 2, deterministic: true });
-  db.createFunction("distance", (ctx, a, b) => { const p = pointOf(a), q = pointOf(b); return p && q ? metresBetween(p, q) : null; }, { arity: 2, deterministic: true });
+  // distance(a, b) and dwithin(a, b, m) read their points from SQLite's memory, not as
+  // strings made from it (a million calls: 4.4 s -> …): the tables' own GeoJSON by hand.
+  const PT = new TextEncoder().encode(POINT);
+  const num = (h, i, end) => {
+    let neg = false, v = 0, scale = 0;
+    if (h[i] === 45) { neg = true; i++; }
+    const from = i;
+    for (; i < end; i++) {
+      const c = h[i];
+      if (c >= 48 && c <= 57) { v = v * 10 + (c - 48); if (scale) scale *= 10; }
+      else if (c === 46 && !scale) scale = 1;
+      else return null;
+    }
+    if (i === from) return null;
+    return (neg ? -v : v) / (scale || 1);
+  };
+  const pointAt = (pVal) => {
+    const t = X.sqlite3_value_type(pVal);
+    if (t !== capi.SQLITE_TEXT) return t === capi.SQLITE_NULL ? null : pointOf(capi.sqlite3_value_to_js(pVal));
+    const p = X.sqlite3_value_text(pVal), n = X.sqlite3_value_bytes(pVal), h = wasm.heap8u();
+    let ok = n > PT.length + 4 && h[p + n - 1] === 125 && h[p + n - 2] === 93;
+    for (let k = 0; ok && k < PT.length; k++) ok = h[p + k] === PT[k];
+    if (ok) {
+      let c = p + PT.length;
+      while (c < p + n && h[c] !== 44) c++;
+      const x = num(h, p + PT.length, c), y = num(h, c + 1, p + n - 2);
+      if (x != null && y != null) return [x, y];
+    }
+    return pointOf(wasm.cstrToJs(p));
+  };
+  const PTR = wasm.ptr?.size ?? wasm.ptrSizeof ?? 4;
+  const argAt = (argv, k) => wasm.peekPtr(argv + k * PTR);
+  const raw = (name, arity, fn) => {
+    const ptr = wasm.installFunction("v(pip)", (pCtx, argc, argv) => {
+      try { const v = fn(argv); if (v == null) X.sqlite3_result_null(pCtx); else X.sqlite3_result_double(pCtx, v); }
+      catch (e) { capi.sqlite3_result_error(pCtx, String(e?.message || e), -1); }
+    });
+    const rc = capi.sqlite3_create_function_v2(db.pointer, name, arity, capi.SQLITE_UTF8 | capi.SQLITE_DETERMINISTIC, 0, ptr, 0, 0, 0);
+    if (rc) throw new Error(`${name}: sqlite3_create_function_v2: ${rc}`);
+  };
+  raw("distance", 2, (argv) => { const p = pointAt(argAt(argv, 0)), q = pointAt(argAt(argv, 1)); return p && q ? metresBetween(p, q) : null; });
   // Geometry (js/sql/geometry.js): length(shape) m, area(shape) m², centroid(shape) a
   // point, intersects(a, b), and the aggregate collect(shape), a group's shapes as one.
   db.createFunction("length", (ctx, g) => { const x = geo.parse(g); return x ? geo.length(x) : null; }, { arity: 1, deterministic: true });
@@ -251,7 +300,11 @@ export function installTables(sqlite3, db, ask, scans) {
     xStep: (ctx, g) => { const k = capi.sqlite3_js_aggregate_context(ctx, 4); if (!groups.has(k)) groups.set(k, []); if (g != null) groups.get(k).push(g); },
     xFinal: (ctx) => { const k = capi.sqlite3_js_aggregate_context(ctx, 0); const gs = groups.get(k) || []; groups.delete(k); const c = geo.collect(gs); return c ? JSON.stringify(c) : null; },
   });
-  db.createFunction("dwithin", (ctx, a, b, m) => { const p = pointOf(a), q = pointOf(b); return p && q && m != null ? +(metresBetween(p, q) <= +m) : null; }, { arity: 3, deterministic: true });
+  raw("dwithin", 3, (argv) => {
+    const p = pointAt(argAt(argv, 0)), q = pointAt(argAt(argv, 1)), mv = argAt(argv, 2);
+    if (!p || !q || X.sqlite3_value_type(mv) === capi.SQLITE_NULL) return null;
+    return +(metresBetween(p, q) <= X.sqlite3_value_double(mv));
+  });
   const withinPtr = wasm.installFunction("v(pip)", (pCtx, argc, argv) => { const [g, p] = capi.sqlite3_values_to_js(argc, argv); capi.sqlite3_result_js(pCtx, within(g, p)); });
   const WITHIN = capi.SQLITE_INDEX_CONSTRAINT_FUNCTION || 150, HAS_TAG = WITHIN + 1;
   db.createFunction("has_tag", (ctx, tags, t) => hasTag(tags, t), { arity: 2, deterministic: true });
@@ -260,6 +313,14 @@ export function installTables(sqlite3, db, ask, scans) {
   // The plans xBestIndex made, by idxNum: { cons: [[column, op], …] in xFilter's argument
   // order, used: the columns the query reads }.
   const plans = [];
+  // (geom's scratch buffer, for xColumn: 64 bytes, a point's GeoJSON fits.)
+  const enc = new TextEncoder();
+  let scratchAt = 0, scratchView = null;
+  const scratch = () => {
+    if (!scratchAt) scratchAt = wasm.alloc(64);
+    if (!scratchView || scratchView.buffer !== wasm.heap8u().buffer) scratchView = wasm.heap8u().subarray(scratchAt, scratchAt + 64);
+    return scratchView;
+  };
   // A join's inner pois reads, held: the same tag (and fields) read again and again, a box
   // each row of the outer (bus stops within 800 m of each of 14,000 addresses: 1.6 ms
   // each, 23 s). At the second, the tag over the outer's area (its scans' boxes, wider by
@@ -466,7 +527,14 @@ export function installTables(sqlite3, db, ask, scans) {
             if (a) X.sqlite3_result_double(pCtx, a[i] / 1e5); else X.sqlite3_result_null(pCtx);
             return;
           }
-          if (k === "geom") { capi.sqlite3_result_js(pCtx, cols.x ? `{"type":"Point","coordinates":[${cols.x[i] / 1e5},${cols.y[i] / 1e5}]}` : null); return; }
+          // (A point's GeoJSON, written into a scratch buffer SQLite copies from: not a
+          // string made and handed over a row at a time, 2.5 µs each.)
+          if (k === "geom") {
+            if (!cols.x) { X.sqlite3_result_null(pCtx); return; }
+            const n = enc.encodeInto(`{"type":"Point","coordinates":[${cols.x[i] / 1e5},${cols.y[i] / 1e5}]}`, scratch()).written;
+            X.sqlite3_result_text(pCtx, scratchAt, n, -1);
+            return;
+          }
           // A text value, from where toWasm put it ('': NULL). (SQLite copies it: TRANSIENT.)
           const t = c.text[FIELD[k] || k];
           const at = t ? t.starts[i] : 0, n = t ? t.starts[i + 1] - 1 - at : 0;
