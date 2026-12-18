@@ -145,13 +145,17 @@ jobs:
         run: |
           rs=tools/goblin-rs/target/release/goblin-rs
           for copy in kinds areas; do
-            for w in js rs ld js2 rs2; do cp -r out/themed-js out/$copy-$w; done
+            for w in js rs ld js2 rs2 cells; do cp -r out/themed-js out/$copy-$w; done
             export COPY=$copy
             node tools/goblin/kinds.mjs out/js out/$copy-js
             GZIP=node $rs kinds out/js out/$copy-rs
             $rs kinds out/js out/$copy-ld
             diff -r out/$copy-js out/$copy-rs
             node tools/goblin/samekinds.mjs out/$copy-js out/$copy-ld $copy
+            # (Its cells, coarse or fine, and split again past CELL_MAX: the same copy.)
+            SPLIT_BITS=4 CELL_MAX=1e5 $rs kinds out/js out/$copy-cells 2> out/$copy-cells.err
+            grep 'split again' out/$copy-cells.err
+            diff -r out/$copy-ld out/$copy-cells
             (
               export BLOCK_KB=2 DIR_KB=0.3 ROOT=2 TOP=2 CAP=1 CAP_BLOCK=1 PART_MAX=20000
               node tools/goblin/kinds.mjs out/js out/$copy-js2
