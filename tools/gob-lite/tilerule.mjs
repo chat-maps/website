@@ -5,14 +5,15 @@
 //   node tools/gob-lite/tilerule.mjs LOCAL.gob IDS.json
 // Buildings are always point + bbox: the tiles draw every building, merged into blobs at z14.
 import { deflateRawSync } from 'node:zlib';
-import { open, readFile, stat } from 'node:fs/promises';
+import { open, stat } from 'node:fs/promises';
 import { openGob } from '../../js/gob/index.js';
 import { allTiles } from '../../js/gob/archive.js';
+import { readIds } from '../goblin/idsfile.mjs';
 
 const [gobPath, idsPath] = process.argv.slice(2);
 const fh = await open(gobPath);
 const gob = await openGob({ read: async (o, n) => { const b = Buffer.alloc(n); await fh.read(b, 0, n, o); return new Uint8Array(b.buffer, b.byteOffset, n); } });
-const ids = JSON.parse(await readFile(idsPath, 'utf8'));
+const ids = await readIds(idsPath);
 const inTiles = [new Set(ids.node), new Set(ids.way), new Set(ids.relation)];
 const codes = new Map(gob.meta.strings.map((s, i) => [s, i]));
 const tips = [...allTiles(gob.meta.tileIndex, gob.meta.zoomLevels).keys()].filter(t => gob.catalog.tiles.get(t)?.size);

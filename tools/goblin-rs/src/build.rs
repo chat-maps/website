@@ -109,7 +109,7 @@ fn has(a: &IdSet, x: u64) -> bool {
 #[derive(Default)]
 pub struct IdSet {
     highs: Vec<u64>,
-    /// highs[i]'s lows are lows[starts[i]..starts[i + 1]], sorted.
+    /// highs[i]'s lows are lows[starts[i]..starts[i + 1]] (the last's, to the end), sorted.
     starts: Vec<usize>,
     lows: Vec<u16>,
 }
@@ -118,20 +118,28 @@ impl IdSet {
     pub fn from_sorted(ids: &[u64]) -> IdSet {
         let mut s = IdSet { lows: Vec::with_capacity(ids.len()), ..Default::default() };
         for &id in ids {
-            if s.highs.last() != Some(&(id >> 16)) {
-                s.highs.push(id >> 16);
-                s.starts.push(s.lows.len());
-            }
-            s.lows.push(id as u16);
+            s.push(id);
         }
-        s.starts.push(s.lows.len());
-        s.highs.shrink_to_fit();
-        s.starts.shrink_to_fit();
+        s.shrink();
         s
+    }
+    /// The next ID, above the last.
+    pub fn push(&mut self, id: u64) {
+        if self.highs.last() != Some(&(id >> 16)) {
+            self.highs.push(id >> 16);
+            self.starts.push(self.lows.len());
+        }
+        self.lows.push(id as u16);
+    }
+    /// Its spare room let go, when its IDs are all in.
+    pub fn shrink(&mut self) {
+        self.highs.shrink_to_fit();
+        self.starts.shrink_to_fit();
+        self.lows.shrink_to_fit();
     }
     pub fn contains(&self, id: u64) -> bool {
         match self.highs.binary_search(&(id >> 16)) {
-            Ok(i) => self.lows[self.starts[i]..self.starts[i + 1]].binary_search(&(id as u16)).is_ok(),
+            Ok(i) => self.lows[self.starts[i]..self.starts.get(i + 1).copied().unwrap_or(self.lows.len())].binary_search(&(id as u16)).is_ok(),
             Err(_) => false,
         }
     }

@@ -24,6 +24,7 @@ mod columns;
 mod crossings;
 mod geometry;
 mod gzip;
+mod idsbin;
 mod jsmath;
 mod json;
 mod kinds;
@@ -152,13 +153,61 @@ fn hilbert_order(gob: &Archive, tips: &[u32]) -> Vec<usize> {
     order.into_iter().map(|(_, i)| i).collect()
 }
 
-/// The IDs in the basemap's tiles (predict-ids' or tileids.mjs's files, comma-separated),
-/// sorted: their zoom, and nodes, ways and relations; and their waterFrom, lakes' zooms
-/// by type, sorted by ID (the higher, if two files differ). Read as a stream, straight into
-/// the arrays: for the planet the files are GBs, and a JSON tree of them many times that.
-fn load_ids(paths: &str) -> (u64, [Vec<u64>; 3], build::Water) {
+/// IDS.json (or several, together) as IDS.bin (idsbin.rs).
+fn ids_bin(paths: &str, out: &str) {
+    let (zoom, build_text, sets, water) = load_id_lists(paths);
+    let f = std::fs::File::create(out).unwrap_or_else(|e| panic!("{out}: {e}"));
+    write_ids_bin(std::io::BufWriter::new(f), zoom, &build_text, &sets, &water).unwrap_or_else(|e| panic!("{out}: {e}"));
+    println!("{} nodes, {} ways, {} relations; lakes: {} ways, {} relations", sets[0].len(), sets[1].len(), sets[2].len(), water[1].len(), water[2].len());
+}
+
+fn write_ids_bin<W: std::io::Write>(w: W, zoom: u64, build_text: &str, sets: &[Vec<u64>; 3], water: &build::Water) -> std::io::Result<W> {
+    let mut o = idsbin::Out::new(w, zoom, build_text)?;
+    for s in sets {
+        o.list(s.len() as u64)?;
+        for &id in s {
+            o.id(id)?;
+        }
+    }
+    for v in water {
+        o.list(v.len() as u64)?;
+        for &(id, z) in v {
+            o.id(id)?;
+            o.zoom(z)?;
+        }
+    }
+    o.finish()
+}
+
+/// The IDs in the basemap's tiles, as the build's sets (load_id_lists'). One IDS.bin goes
+/// straight into them, with no list of 8-byte IDs first (the planet's: 2 GB and more).
+fn load_ids(paths: &str) -> (u64, [build::IdSet; 3], build::Water) {
+    if !paths.contains(',') && idsbin::is_bin(paths) {
+        let mut sets: [build::IdSet; 3] = Default::default();
+        let mut water = build::Water::default();
+        let (zoom, _) = idsbin::read(paths, |t, id| sets[t].push(id), &mut water);
+        for s in sets.iter_mut() {
+            s.shrink();
+        }
+        return (zoom, sets, water);
+    }
+    let (zoom, _, lists, water) = load_id_lists(paths);
+    (zoom, lists.map(|v| build::IdSet::from_sorted(&v)), water)
+}
+
+/// The IDs in the basemap's tiles (predict-ids' or tileids.mjs's files, IDS.json or IDS.bin,
+/// comma-separated), sorted: their zoom and build, and nodes, ways and relations; and their
+/// waterFrom, lakes' zooms by type, sorted by ID (the higher, if two files differ). JSON is
+/// read as a stream, straight into the arrays: for the planet the files are GBs, and a JSON
+/// tree of them many times that.
+fn load_id_lists(paths: &str) -> (u64, String, [Vec<u64>; 3], build::Water) {
     let mut ids = Ids::default();
     for p in paths.split(',') {
+        if idsbin::is_bin(p) {
+            let sets = &mut ids.sets;
+            (ids.zoom, ids.build) = idsbin::read(p, |t, id| sets[t].push(id), &mut ids.water);
+            continue;
+        }
         let f = std::fs::File::open(p).unwrap_or_else(|e| panic!("{p}: {e}"));
         let mut de = serde_json::Deserializer::from_reader(std::io::BufReader::with_capacity(1 << 20, f));
         serde::Deserializer::deserialize_map(&mut de, &mut ids).unwrap_or_else(|e| panic!("{p}: {e}"));
@@ -175,12 +224,13 @@ fn load_ids(paths: &str) -> (u64, [Vec<u64>; 3], build::Water) {
         w.dedup_by_key(|e| e.0);
         w.reverse();
     }
-    (ids.zoom, ids.sets, ids.water)
+    (ids.zoom, ids.build, ids.sets, ids.water)
 }
 
 #[derive(Default)]
 struct Ids {
     zoom: u64,
+    build: String,
     sets: [Vec<u64>; 3],
     water: build::Water,
 }
@@ -194,6 +244,7 @@ impl<'de> serde::de::Visitor<'de> for &mut Ids {
         while let Some(k) = map.next_key::<String>()? {
             match k.as_str() {
                 "zoom" => self.zoom = map.next_value()?,
+                "build" => self.build = map.next_value()?,
                 "node" => map.next_value_seed(Append(&mut self.sets[0]))?,
                 "way" => map.next_value_seed(Append(&mut self.sets[1]))?,
                 "relation" => map.next_value_seed(Append(&mut self.sets[2]))?,
@@ -363,12 +414,16 @@ fn main() {
         crossings::run(&args[2], &args[3]);
         return;
     }
+    if args.len() == 4 && args[1] == "ids-bin" {
+        ids_bin(&args[2], &args[3]);
+        return;
+    }
     if args.len() == 3 && args[1] == "points" {
         check_points(&args[2]);
         return;
     }
     if args.len() != 4 {
-        eprintln!("usage: goblin-rs GOB IDS.json[,IDS2.json…] OUTDIR  (or: goblin-rs themed SIDECAR_DIR OUTDIR, or: goblin-rs columns SIDECAR_DIR OUT [PACKS], or: goblin-rs names SIDECAR_DIR OUTDIR, or: goblin-rs kinds SIDECAR_DIR GOBLIN_DIR, or: goblin-rs crossings GOB OUT.tsv, or: goblin-rs points GOB, or: goblin-rs predict-ids GOB OUT.json [w,s,e,n…])");
+        eprintln!("usage: goblin-rs GOB IDS.json[,IDS2.json…] OUTDIR  (or: goblin-rs themed SIDECAR_DIR OUTDIR, or: goblin-rs columns SIDECAR_DIR OUT [PACKS], or: goblin-rs names SIDECAR_DIR OUTDIR, or: goblin-rs kinds SIDECAR_DIR GOBLIN_DIR, or: goblin-rs crossings GOB OUT.tsv, or: goblin-rs points GOB, or: goblin-rs predict-ids GOB OUT.json|OUT.bin [w,s,e,n…], or: goblin-rs ids-bin IDS.json[,IDS2.json…] OUT.bin)");
         std::process::exit(2);
     }
     if std::env::var("ONLY").is_ok() {
@@ -394,7 +449,6 @@ fn main() {
         println!("{jobs} threads");
     }
     let (ids_zoom, in_tiles, water) = load_ids(ids_path);
-    let in_tiles = in_tiles.map(|v| build::IdSet::from_sorted(&v));
     malloc::trim();
     let point_mb = env_num("POINT_CACHE_MB", 1024.0);
     let points = points::PointCache::new((point_mb.max(0.0) * 1e6) as u64);
@@ -735,7 +789,7 @@ fn incomplete_json(worst: &[build::Incomplete]) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{build, clean, hilbert, load_ids, tagged};
+    use super::{build, clean, hilbert, load_id_lists, load_ids, tagged, write_ids_bin};
     use crate::tile::Str;
 
     // Files of IDs, read together: sorted, without repeats, other keys skipped.
@@ -747,18 +801,60 @@ mod tests {
         let b = dir.join("b.json");
         std::fs::write(&a, r#"{"zoom":14,"build":"predicted: \"x\"","node":[5,3,9007199254740993],"way":[],"relation":[7],"extra":{"k":[1,2]},"waterFrom":{"way":[[4,9],[2,12]],"relation":[[7,6]],"x":[1]}}"#).unwrap();
         std::fs::write(&b, r#"{"node":[3,1],"way":[2],"relation":[7],"zoom":14,"waterFrom":{"relation":[[7,8]],"way":[[2,11]]}}"#).unwrap();
-        let (zoom, sets, water) = load_ids(&format!("{},{}", a.display(), b.display()));
+        let (zoom, build_text, sets, water) = load_id_lists(&format!("{},{}", a.display(), b.display()));
         std::fs::remove_dir_all(&dir).unwrap();
         assert_eq!(zoom, 14);
+        assert_eq!(build_text, "predicted: \"x\"");
         assert_eq!(sets, [vec![1, 3, 5, 9007199254740993], vec![2], vec![7]]);
         // Lakes' zooms by ID, the higher of two.
         assert_eq!(water, [vec![], vec![(2, 12), (4, 9)], vec![(7, 8)]]);
         // None: none.
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(&a, r#"{"zoom":14,"node":[],"way":[2],"relation":[]}"#).unwrap();
-        let (_, _, water) = load_ids(&a.display().to_string());
+        let (_, _, _, water) = load_id_lists(&a.display().to_string());
         std::fs::remove_dir_all(&dir).unwrap();
         assert_eq!(water, build::Water::default());
+    }
+
+    // IDS.bin: the same IDs, lakes and zoom as the IDS.json it's from, alone or with others,
+    // and as the build's sets; what isn't IDS.bin (cut short, out of order) refused.
+    #[test]
+    fn ids_bin_as_json() {
+        let dir = std::env::temp_dir().join(format!("goblin-idsbin-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let (a, b, c) = (dir.join("a.json"), dir.join("b.json"), dir.join("a.bin"));
+        std::fs::write(&a, r#"{"zoom":13,"build":"predicted: x","node":[5,3,127,128,16383,16384,9007199254740993,18446744073709551615],"way":[0,1],"relation":[],"waterFrom":{"way":[[1,9],[0,12]],"relation":[[7,6]]}}"#).unwrap();
+        std::fs::write(&b, r#"{"node":[3,4],"way":[2],"relation":[7],"zoom":13,"waterFrom":{"way":[[1,11]]}}"#).unwrap();
+        let json = load_id_lists(&a.display().to_string());
+        let f = std::fs::File::create(&c).unwrap();
+        write_ids_bin(f, json.0, &json.1, &json.2, &json.3).unwrap();
+        assert_eq!(&std::fs::read(&c).unwrap()[..8], b"goblids1");
+        assert_eq!(load_id_lists(&c.display().to_string()), json);
+        // With another, as with the JSON.
+        assert_eq!(load_id_lists(&format!("{},{}", c.display(), b.display())).2, load_id_lists(&format!("{},{}", a.display(), b.display())).2);
+        assert_eq!(load_id_lists(&format!("{},{}", c.display(), b.display())).3, load_id_lists(&format!("{},{}", a.display(), b.display())).3);
+        // Straight into the sets.
+        let (zoom, sets, water) = load_ids(&c.display().to_string());
+        assert_eq!((zoom, &water), (13, &json.3));
+        for (t, ids) in json.2.iter().enumerate() {
+            for x in [0, 1, 2, 3, 4, 5, 6, 127, 128, 129, 16383, 16384, 9007199254740993, 9007199254740992, u64::MAX, u64::MAX - 1] {
+                assert_eq!(sets[t].contains(x), ids.contains(&x), "{t} {x}");
+            }
+        }
+        let whole = std::fs::read(&c).unwrap();
+        let cut = dir.join("cut.bin");
+        std::fs::write(&cut, &whole[..whole.len() - 1]).unwrap();
+        let cut = cut.display().to_string();
+        let longer = dir.join("longer.bin");
+        std::fs::write(&longer, [&whole[..], &[0]].concat()).unwrap();
+        let longer = longer.display().to_string();
+        let r1 = std::panic::catch_unwind(|| load_ids(&cut));
+        let r2 = std::panic::catch_unwind(|| load_ids(&longer));
+        let r3 = std::panic::catch_unwind(|| write_ids_bin(Vec::new(), 1, "", &[vec![2, 1], vec![], vec![]], &Default::default()));
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert!(r1.is_err(), "cut short");
+        assert!(r2.is_err(), "longer");
+        assert!(r3.is_err(), "out of order");
     }
 
     // A set of IDs, 2 bytes each: the same answers as a sorted list's.
