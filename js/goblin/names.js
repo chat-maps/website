@@ -96,6 +96,40 @@ export function cellOf([lng, lat], zoom = 8) {
   return `${x}/${y}`;
 }
 
+// goblin-rs's local cells (index.json's tables.local.cells, by area): a quadtree of map
+// cells from z0, each split while it holds more places than a few blocks' worth, so a
+// downtown's are small and the country round it big. In preorder: "1" split (then its
+// four: x, y; x + 1, y; x, y + 1; x + 1, y + 1), "0" a cell, "-" one with none.
+const treeCache = new Map();
+/** A local tree's cells with places in them ("z/x/y"), each with its box ([w, s, e, n]). */
+export function treeCells(tree) {
+  if (!treeCache.has(tree)) {
+    const out = [];
+    let at = 0;
+    const walk = (z, x, y) => {
+      const c = tree[at++];
+      if (c === "1") for (let d = 0; d < 4; d++) walk(z + 1, 2 * x + (d & 1), 2 * y + (d >> 1));
+      else if (c === "0") out.push({ cell: `${z}/${x}/${y}`, box: tileBox(z, x, y) });
+    };
+    walk(0, 0, 0);
+    treeCache.set(tree, out);
+  }
+  return treeCache.get(tree);
+}
+const tileBox = (z, x, y) => {
+  const k = 2 ** z, lat = (v) => (Math.atan(Math.sinh(Math.PI * (1 - (2 * v) / k))) * 180) / Math.PI;
+  return [(x / k) * 360 - 180, lat(y + 1), ((x + 1) / k) * 360 - 180, lat(y)];
+};
+/** The cells of a local tree a box ([w, s, e, n]) meets, those nearest `near` first; at
+ *  most `max` (partial: true on the list, if there were more). */
+export function treeCellsIn(tree, [w, s, e, n], near, max) {
+  const off = ([a, b, c, d]) => Math.hypot(Math.max(a - near[0], 0, near[0] - c) * Math.cos((near[1] * Math.PI) / 180), Math.max(b - near[1], 0, near[1] - d));
+  const meet = treeCells(tree).filter(({ box: [a, b, c, d] }) => a <= e && c >= w && b <= n && d >= s).sort((p, q) => off(p.box) - off(q.box));
+  const cells = meet.slice(0, max).map((c) => c.cell);
+  if (meet.length > max) cells.partial = true;
+  return cells;
+}
+
 /** The cells ("z/x/y") at `zoom` a box ([w, s, e, n]) covers, those nearest `near` first. */
 export function boxCells([w, s, e, n], near, zoom) {
   const cells = new Map();

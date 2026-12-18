@@ -2,7 +2,7 @@
 // features js/core/pins.js picks among, as from js/core/data.js's queries, but read
 // from a block or two of the index instead of every tile of the area. Each area of the
 // index the map's box touches (js/goblin/names.js areasFor) is searched, side by side.
-import { openNames, nameFeature, addressFeature, cellsOf, likeliest, tierKeys, boxCells, plainStreet, LOCAL_ZOOM, LOCAL_MAX, NAMED_BLOCKS } from "../goblin/names.js";
+import { openNames, nameFeature, addressFeature, cellsOf, likeliest, tierKeys, boxCells, treeCellsIn, plainStreet, LOCAL_ZOOM, LOCAL_MAX, NAMED_BLOCKS } from "../goblin/names.js";
 import { norm } from "./filters.js";
 import { inArea } from "./area.js";
 
@@ -37,11 +37,11 @@ export function nameSearch(base, options) {
       const rows = await inAreas(bbox, near, async (ix, id) => {
         // (The tiers table's, every area's as one, read once for all of them.)
         const top = async () => (ix.index.tables.tiers ? (tiers ||= likeliest(ix, cellsOf(bbox, near), q)) : likeliest(ix, cellsOf(bbox, near), q, { area: id })).then((rows) => rows.filter((x) => nameKeysStartingWith(x, q)));
-        const cells = localCells(ix, bbox, near);
+        const cells = localCells(ix, bbox, near, id);
         if (cells) {
           const found = await Promise.all(cells.map((c) => ix.search("local", `${c}|${q}`, { area: id, maxBlocks: LOCAL_BLOCKS })));
           const more = found.some((r) => r.more);
-          return more && n < 3 ? [] : more ? [...found.flatMap((r) => r.rows), ...(await top())] : found.flatMap((r) => r.rows);
+          return more && n < 3 ? [] : more || cells.partial ? [...found.flatMap((r) => r.rows), ...(await top())] : found.flatMap((r) => r.rows);
         }
         // Every place so called, if they're few enough to read; else the likeliest.
         const [all, likely] = await Promise.all([ix.search("names", q, { area: id }), n === 3 ? top() : null]);
@@ -57,7 +57,7 @@ export function nameSearch(base, options) {
       const n = [...q].length;
       if (n >= 3) return;
       await inAreas(bbox, near, async (ix, area) => {
-        const cells = localCells(ix, bbox, near);
+        const cells = localCells(ix, bbox, near, area);
         if (!cells) return void (n && (await Promise.all([ix.warm("names", q, { area }), ...(ix.index.tables.tiers ? tierKeys(cellsOf(bbox, near), q).map((k) => ix.warm("tiers", k, { area: "", maxPages: 2 })) : cellsOf(bbox, near).map((c) => ix.warm("top", `${c}|${q}`, { area, maxPages: 2 })))])));
         if (n === 2) await Promise.all(cells.map((c) => ix.search("local", `${c}|${q}`, { area, maxBlocks: LOCAL_BLOCKS })));
         else await Promise.all(cells.map((c) => ix.warm("local", `${c}|${q}`, { area, maxPages: 64 })));
@@ -66,7 +66,7 @@ export function nameSearch(base, options) {
     /** Reads ahead, for an area just picked, the index and the pages of its cells. */
     async prepare({ bbox, near }) {
       await inAreas(bbox, near, async (ix, area) => {
-        const cells = localCells(ix, bbox, near);
+        const cells = localCells(ix, bbox, near, area);
         if (cells) await Promise.all(cells.map((c) => ix.warm("local", `${c}|`, { area, maxPages: 64 })));
       });
     },
@@ -124,9 +124,14 @@ export function nameSearch(base, options) {
   };
 }
 
-// An area's cells in the local table, if it has one and the area isn't too big for it.
-const localCells = (ix, bbox, near) => {
+// An area's cells in the local table, if it has one and the area isn't too big for it. With
+// goblin-rs's tree of cells (treeCellsIn), those the box meets, the nearest first, at most
+// LOCAL_MAX: `partial` when there were more (a city's: the likeliest of the rest from the
+// top table's).
+const localCells = (ix, bbox, near, area) => {
   if (!ix.index.tables.local) return null;
+  const tree = ix.index.tables.local.cells?.[area];
+  if (tree !== undefined) return treeCellsIn(tree, bbox, near || [(bbox[0] + bbox[2]) / 2, (bbox[1] + bbox[3]) / 2], LOCAL_MAX);
   const cells = boxCells(bbox, near, LOCAL_ZOOM);
   return cells.length && cells.length <= LOCAL_MAX ? cells : null;
 };

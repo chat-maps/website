@@ -242,6 +242,46 @@ fn cell_corner(cell: &str) -> (i64, i64) {
     (cx as i64, cy as i64)
 }
 
+/// The local table's cells (but AS_JS): a quadtree of the map's cells from z0, a cell split
+/// in its four while it holds more of an area's places than CELL_ROWS, to CELL_ZOOM_MAX; so
+/// a town's are smaller than the country round it, and each about as many to read. The tree
+/// in preorder, a cell "1" if split (then its four: x, y; x + 1, y; x, y + 1; x + 1, y + 1),
+/// else "0", or "-" with none (not worth a read); and each place's cell ("z/x/y"), of its
+/// CELL_ZOOM_MAX cell (x, y).
+const CELL_ROWS: usize = 50000;
+const CELL_ZOOM_MAX: u32 = 16;
+fn local_cells(pts: &[(i64, i64)]) -> (String, Vec<String>) {
+    // (Each point by its quadkey, as a number: its cells' x and y bits interleaved, y's above.)
+    let key = |&(x, y): &(i64, i64)| (0..CELL_ZOOM_MAX).fold(0u64, |k, b| k | (((x as u64 >> b) & 1) << (2 * b)) | (((y as u64 >> b) & 1) << (2 * b + 1)));
+    let mut order: Vec<(u64, usize)> = pts.iter().enumerate().map(|(i, p)| (key(p), i)).collect();
+    order.sort_unstable();
+    let mut tree = String::new();
+    let mut cells = vec![String::new(); pts.len()];
+    // (A cell: its zoom, x, y and its points, order[lo..hi].)
+    fn walk(z: u32, x: i64, y: i64, lo: usize, hi: usize, order: &[(u64, usize)], tree: &mut String, cells: &mut [String]) {
+        if hi - lo > CELL_ROWS && z < CELL_ZOOM_MAX {
+            tree.push('1');
+            let shift = 2 * (CELL_ZOOM_MAX - z - 1);
+            let mut at = lo;
+            for d in 0..4u64 {
+                let end = at + order[at..hi].partition_point(|&(k, _)| (k >> shift) & 3 <= d);
+                walk(z + 1, 2 * x + (d & 1) as i64, 2 * y + (d >> 1) as i64, at, end, order, tree, cells);
+                at = end;
+            }
+        } else if hi == lo {
+            tree.push('-');
+        } else {
+            tree.push('0');
+            let cell = format!("{z}/{x}/{y}");
+            for &(_, i) in &order[lo..hi] {
+                cells[i] = cell.clone();
+            }
+        }
+    }
+    walk(0, 0, 0, 0, order.len(), &order, &mut tree, &mut cells);
+    (tree, cells)
+}
+
 /// cellOf([lng, lat], zoom): "x/y".
 fn cell_of(lng: f64, lat: f64, zoom: u32) -> String {
     let (x, y) = cell_xy(lng, lat, zoom);
@@ -1396,6 +1436,8 @@ struct Table {
     file: Option<std::fs::File>,
     at: u64,
     rows: usize,
+    // (The local table's: each area's cells, local_cells' tree, by the area's id.)
+    cells: Vec<(String, String)>,
 }
 
 struct Cfg {
@@ -1405,7 +1447,7 @@ struct Cfg {
 
 impl Table {
     fn new(name: &'static str, out: &str) -> Self {
-        Table { name, out: out.to_string(), parts: Vec::new(), blocks: Vec::new(), file: None, at: 0, rows: 0 }
+        Table { name, out: out.to_string(), parts: Vec::new(), blocks: Vec::new(), file: None, at: 0, rows: 0, cells: Vec::new() }
     }
     fn new_part(&mut self) {
         let file = if self.parts.is_empty() { format!("{}.bin", self.name) } else { format!("{}.{}.bin", self.name, self.parts.len()) };
@@ -1465,7 +1507,20 @@ impl Table {
             let _ = write!(j, "{}", start - before);
             before = *start;
         }
-        let _ = write!(j, "],\"rows\":{},\"levels\":{levels},\"pages\":{}}}", self.rows, list_json(&list));
+        let _ = write!(j, "],\"rows\":{},\"levels\":{levels},\"pages\":{}", self.rows, list_json(&list));
+        if !self.cells.is_empty() {
+            j.push_str(",\"cells\":{");
+            for (i, (id, tree)) in self.cells.iter().enumerate() {
+                if i > 0 {
+                    j.push(',');
+                }
+                json::string(&mut j, id);
+                j.push(':');
+                json::string(&mut j, tree);
+            }
+            j.push('}');
+        }
+        j.push('}');
         j
     }
 }
@@ -2111,13 +2166,22 @@ pub fn run(src: &str, out: &str) {
         unread.sort_by_key(|k| first_at[k]);
         let unread_set: FxHashSet<&str> = unread.iter().copied().collect();
         let flags_of = |f: &[&str]| f[4].parse::<u32>().unwrap_or(0);
-        let mut local: Vec<String> = all.par_iter().filter_map(|r| {
+        // (Each under its z10 cell; or, but AS_JS, its cell of the area's tree: local_cells.)
+        let pinned: Vec<(&String, f64, f64)> = all.par_iter().filter_map(|r| {
             let f: Vec<&str> = r.split('\t').collect();
             if flags_of(&f) & 2 == 0 {
                 return None;
             }
-            let (x, y) = (int(f[f.len() - 2]) as f64 / 1e5, int(f[f.len() - 1]) as f64 / 1e5);
-            Some(format!("{LOCAL_ZOOM}/{}|{r}", cell_of(x, y, LOCAL_ZOOM)))
+            Some((r, int(f[f.len() - 2]) as f64 / 1e5, int(f[f.len() - 1]) as f64 / 1e5))
+        }).collect();
+        let cells: Option<Vec<String>> = (!as_js).then(|| {
+            let (tree, cells) = local_cells(&pinned.iter().map(|&(_, x, y)| cell_xy(x, y, CELL_ZOOM_MAX)).collect::<Vec<_>>());
+            local_t.cells.push((area.id.clone(), tree));
+            cells
+        });
+        let mut local: Vec<String> = pinned.par_iter().enumerate().map(|(i, &(r, x, y))| match &cells {
+            Some(c) => format!("{}|{r}", c[i]),
+            None => format!("{LOCAL_ZOOM}/{}|{r}", cell_of(x, y, LOCAL_ZOOM)),
         }).collect();
         sort16(&mut local);
         step("local rows", &mut ts);
