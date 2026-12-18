@@ -260,6 +260,41 @@ export function installTables(sqlite3, db, ask, scans) {
   // The plans xBestIndex made, by idxNum: { cons: [[column, op], …] in xFilter's argument
   // order, used: the columns the query reads }.
   const plans = [];
+  // A join's inner pois reads, held: the same tag (and fields) read again and again, a box
+  // each row of the outer (bus stops within 800 m of each of 14,000 addresses: 1.6 ms
+  // each, 23 s). At the second, the tag over the outer's area (its scans' boxes, wider by
+  // half this box) at once, if the reader finds that cheap; then each from memory: the
+  // rows whose point is in its box (what's read is tested by its point after, so it's
+  // the same rows). Held for later queries too, the last HELD.
+  const HELD = 4, HOLD_ROWS = 200000;
+  const held = new Map(); // key -> { region, b, text, grid, cell }
+  let seen = { scans: null, boxes: [], counts: new Map() }; // (this query's)
+  const meets = (a, b) => a[0] <= b[2] && a[2] >= b[0] && a[1] <= b[3] && a[3] >= b[1];
+  const holds = (outer, b) => b[0] >= outer[0] && b[2] <= outer[2] && b[1] >= outer[1] && b[3] <= outer[3];
+  function hold(key, region, b) {
+    const size = Object.values(b.text).reduce((n, t) => n + t.bytes.length, 0);
+    const h = { region, b, text: {}, mem: size ? wasm.alloc(size) : 0, grid: new Map() };
+    let at = h.mem;
+    const heap = wasm.heap8u();
+    for (const [f, t] of Object.entries(b.text)) { heap.set(t.bytes, at); h.text[f] = { at, starts: t.starts }; at += t.bytes.length; }
+    // (A grid of cells 1/64 of the region's larger side.)
+    h.cell = Math.max(region[2] - region[0], region[3] - region[1]) / 64 || 1;
+    for (let i = 0; i < b.n; i++) {
+      const k = `${Math.floor(b.cols.x[i] / 1e5 / h.cell)},${Math.floor(b.cols.y[i] / 1e5 / h.cell)}`;
+      (h.grid.get(k) || h.grid.set(k, []).get(k)).push(i);
+    }
+    held.delete(key);
+    held.set(key, h);
+    for (const [k, old] of held) { if (held.size <= HELD) break; if (old.mem) wasm.dealloc(old.mem); held.delete(k); }
+    return h;
+  }
+  // The held rows whose point is in box.
+  function heldIn(h, box) {
+    const out = [], c = h.cell, { x, y } = h.b.cols;
+    for (let i = Math.floor(box[0] / c); i <= Math.floor(box[2] / c); i++) for (let j = Math.floor(box[1] / c); j <= Math.floor(box[3] / c); j++)
+      for (const r of h.grid.get(`${i},${j}`) || []) { const px = x[r] / 1e5, py = y[r] / 1e5; if (px >= box[0] && px <= box[2] && py >= box[1] && py <= box[3]) out.push(r); }
+    return out.sort((a, b) => a - b);
+  }
   for (const [name, t] of Object.entries(TABLES)) {
     const cols = Object.keys(t.cols), cols_ = cols;
     function filter(pCursor, idxNum, argc, argv) {
@@ -294,12 +329,39 @@ export function installTables(sqlite3, db, ask, scans) {
       const cur = vtab.xCursor.get(pCursor);
       freeText(cur);
       Object.assign(cur, { batch: null, list: [], i: 0, width, cols: used });
+      // (A new query: what this one has read, afresh.)
+      if (!scans.length || seen.scans !== scans[0]) seen = { scans: scans[0] ?? null, boxes: [], counts: new Map() };
+      const hkey = plan.rules ? JSON.stringify([plan.rules, fields]) : null;
       cur.done = (!!bbox && (bbox[0] > bbox[2] || bbox[1] > bbox[3])) || eqs.some(([, v]) => v == null || v === "") || places.some((p) => p.empty) || !!plan.none;
       if (cur.done) return;
       // (A cursor read again, for each row of a join, say: its log once, how many times.)
       const log = { table: name, key: plan.prefix ?? Object.entries(plan.rules[0])[0].join("="), areas: 0, read: 0, places: places.map((p) => p.label), times: 1 };
       if (cur.log && scans.includes(cur.log) && cur.log.key === log.key && cur.log.places.join() === log.places.join()) cur.log.times++;
       else { cur.log = log; scans.push(log); }
+      if (!seen.scans) seen.scans = scans[0];
+      // A join's inner read, held (above)?
+      let h = hkey && bbox ? held.get(hkey) : null;
+      if (h && !holds(h.region, bbox)) h = null;
+      if (hkey && bbox && !h) {
+        const n = (seen.counts.get(hkey) || 0) + 1;
+        seen.counts.set(hkey, n);
+        const others = seen.boxes.filter((x) => x.key !== hkey).map((x) => x.box);
+        if (n === 2 && others.length) {
+          const hw = (bbox[2] - bbox[0]) / 2, hh = (bbox[3] - bbox[1]) / 2;
+          const region = [Math.min(...others.map((b) => b[0])) - hw, Math.min(...others.map((b) => b[1])) - hh, Math.max(...others.map((b) => b[2])) + hw, Math.max(...others.map((b) => b[3])) + hh];
+          if (holds(region, bbox)) {
+            const all = ask({ rules: plan.rules, bbox: region, fields: [...new Set([...fields, "x", "y"])], ahead: true });
+            if (!all.declined && all.n <= HOLD_ROWS) h = hold(hkey, region, all);
+          }
+        }
+      }
+      if (bbox && !h) seen.boxes.push({ key: hkey ?? log.key, box: bbox });
+      if (h) {
+        Object.assign(cur.log, { areas: 1, read: 1, unit: "box", held: true });
+        Object.assign(cur, { batch: h.b, text: h.text, mem: 0, done: true, scan: null });
+        cur.list = heldIn(h, bbox).filter((i) => (!places.length || keep(h.b, i)) && (!test || test(h.b, i)));
+        return;
+      }
       // The next batch, and which of its rows (j: row i, or with width 2, j = 2i + way) pass.
       cur.next = (scan) => {
         const b = ask(scan == null ? (plan.rules ? { rules: plan.rules, bbox, boxes, fields } : { table: plan.table, prefix: plan.prefix, bbox, cells: plan.cells, fields }) : { scan });
