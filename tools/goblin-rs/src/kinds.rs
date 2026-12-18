@@ -50,11 +50,12 @@ struct Opts {
     cap: usize,
     cap_block: usize,
 }
-fn options() -> Opts {
+fn options(areas: bool) -> Opts {
     Opts {
         block: env_or("BLOCK_KB", 128.0) * 1024.0,
         cell_bits: env_num("CELL_BITS").map_or(8, |v| v as u32),
-        dir: env_or("DIR_KB", 1024.0) * 1024.0,
+        // (The by-kind copy's pieces: 256 KB; the named areas', 1 MB: kinds.mjs.)
+        dir: env_or("DIR_KB", if areas { 1024.0 } else { 256.0 }) * 1024.0,
         root: env_or("ROOT", 64.0) as usize,
         top: env_or("TOP", 4096.0) as usize,
         cap: env_or("CAP", 32.0) as usize,
@@ -70,14 +71,11 @@ fn utf16_len(s: &str) -> usize {
 
 // ---------- js/goblin/kinds.js ----------
 
-const KIND_KEYS: [&str; 25] = ["amenity", "shop", "tourism", "leisure", "office", "craft", "healthcare", "club", "historic", "sport", "emergency", "public_transport", "man_made", "military", "landuse", "natural", "waterway", "boundary", "route", "type", "aeroway", "piste:type", "golf", "power", "barrier"];
-fn kind_of(r: &Rec) -> String {
-    for k in KIND_KEYS {
-        if let Some(v) = r.tag(k) {
-            return format!("{k}={v}");
-        }
-    }
-    "~".into()
+const KIND_KEYS: [&str; 24] = ["amenity", "shop", "tourism", "leisure", "office", "craft", "healthcare", "club", "historic", "sport", "emergency", "public_transport", "man_made", "military", "landuse", "natural", "waterway", "boundary", "route", "aeroway", "piste:type", "golf", "power", "barrier"];
+/// A record's kinds: each of KIND_KEYS it has (#442), "~" if none.
+fn kinds_of(r: &Rec) -> Vec<String> {
+    let out: Vec<String> = KIND_KEYS.iter().filter_map(|k| r.tag(k).map(|v| format!("{k}={v}"))).collect();
+    if out.is_empty() { vec!["~".into()] } else { out }
 }
 fn in_kinds(r: &Rec) -> bool {
     matches!(theme_of(r), 0 | 4 | 6)
@@ -357,21 +355,17 @@ fn split(c: &Ctx, ext: &str, k: usize, out: &mut HashMap<u64, Vec<u8>>, sizes: &
         let Some(bx) = bx else { continue };
         let m = morton((bx[0] + bx[2]) / 2.0, (bx[1] + bx[3]) / 2.0);
         let cell = m / 4u64.pow(16 - c.split_bits);
-        let line = Line {
-            kind: if c.areas { size_class(&bx) } else { kind_of(&r) },
-            m,
-            tile: k as u32,
-            n: n as u32,
-            bx,
-            big: huge.map_or(Vec::new(), |h| h.into_iter().map(Value::Array).collect()),
-            weight: 0,
-            json: rec_json(&r),
-        };
-        let line = Line { weight: utf16_len(&line.json) as u32, ..line };
-        let o = out.entry(cell).or_default();
-        let before = o.len();
-        line.write(o);
-        *sizes.entry(cell).or_default() += o.len() - before;
+        let json = rec_json(&r);
+        let weight = utf16_len(&json) as u32;
+        let big: Vec<Value> = huge.map_or(Vec::new(), |h| h.into_iter().map(Value::Array).collect());
+        // (Filed under each of its kinds, #442.)
+        for kind in if c.areas { vec![size_class(&bx)] } else { kinds_of(&r) } {
+            let line = Line { kind, m, tile: k as u32, n: n as u32, bx, big: big.clone(), weight, json: json.clone() };
+            let o = out.entry(cell).or_default();
+            let before = o.len();
+            line.write(o);
+            *sizes.entry(cell).or_default() += o.len() - before;
+        }
     }
 }
 
@@ -561,7 +555,7 @@ fn merged(list: &[&Summary], cap: usize) -> Summary {
     Summary(types, themes, cols)
 }
 
-/// A ref: [bbox, at, length, summary, level, big(, base, dirBase)].
+/// A ref: [bbox, at, length, summary, level, big(, base, dirBase(, names))].
 #[derive(Clone)]
 struct Ref {
     bx: [f64; 4],
@@ -571,6 +565,8 @@ struct Ref {
     level: u32,
     big: Vec<Value>,
     base: Option<(u64, u64)>,
+    /// (kinds.json's tree, version 3: its kinds, [first, last].)
+    names: Option<(u32, u32)>,
 }
 fn ref_json(out: &mut String, r: &Ref, written: bool) {
     out.push_str("[[");
@@ -590,6 +586,9 @@ fn ref_json(out: &mut String, r: &Ref, written: bool) {
     js_json(out, &Value::Array(r.big.clone()));
     if let Some((a, b)) = r.base {
         out.push_str(&format!(",{a},{b}"));
+    }
+    if let Some((a, b)) = r.names {
+        out.push_str(&format!(",[{a},{b}]"));
     }
     out.push(']');
 }
@@ -631,7 +630,12 @@ impl<W: FnMut(&[u8]) -> u64> Tree<'_, W> {
         let level = 1 + list.iter().map(|r| r.level).max().unwrap();
         let at = (self.write)(&bytes);
         let sum = merged(&list.iter().map(|r| &r.sum).collect::<Vec<_>>(), self.o.cap);
-        self.push(n + 1, Ref { bx: box_of(list.iter().map(|r| &r.bx)), at, len: bytes.len() as u64, sum, level, big: Vec::new(), base: None }, stats);
+        // (A piece of refs with names: its own, from 0, and theirs, first to last.)
+        let (base, names) = match (list[0].names, list.last().unwrap().names) {
+            (Some((a, _)), Some((_, b))) => (Some((0, 0)), Some((a, b))),
+            _ => (None, None),
+        };
+        self.push(n + 1, Ref { bx: box_of(list.iter().map(|r| &r.bx)), at, len: bytes.len() as u64, sum, level, big: Vec::new(), base, names }, stats);
     }
     fn full(&self, n: usize) -> usize {
         let lv = &self.levels[n];
@@ -748,7 +752,7 @@ pub fn run(src: &str, dir: &str) {
     let part_max = env_or("PART_MAX", 4e6) as u64;
     let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
     let keys = if std::env::var("KEYS").is_ok_and(|v| v == "all") { None } else { Some(query_keys(std::path::Path::new(root))) };
-    let o = options();
+    let o = options(areas);
     let read_index = |d: &str| -> Value { serde_json::from_str(&std::fs::read_to_string(format!("{d}/index.json")).unwrap_or_else(|e| panic!("{d}/index.json: {e}"))).unwrap() };
     let mut index = read_index(dir);
     if index["format"].as_str() != Some("goblin-11") {
@@ -1029,7 +1033,7 @@ pub fn run(src: &str, dir: &str) {
     let mut order: Vec<usize> = (0..names.len()).collect();
     order.sort_by(|&a, &b| js_cmp(&names[a], &names[b]));
     let mut all: Vec<Ref> = Vec::new();
-    for &k in &order {
+    for (i, &k) in order.iter().enumerate() {
         let kind = &kinds[&names[k]];
         let mut refs = Vec::new();
         let mut at = 0u64;
@@ -1037,7 +1041,7 @@ pub fn run(src: &str, dir: &str) {
             let d = done[k][seq].as_ref().unwrap();
             stats.blocks += 1;
             stats.block_bytes += d.len;
-            refs.push(Ref { bx: *bx, at, len: d.len, sum: merged(&[&d.sum], o.cap_block), level: 0, big: big.clone(), base: None });
+            refs.push(Ref { bx: *bx, at, len: d.len, sum: merged(&[&d.sum], o.cap_block), level: 0, big: big.clone(), base: None, names: None });
             at += d.len;
         }
         let mut dirs: Vec<Vec<u8>> = Vec::new();
@@ -1056,6 +1060,9 @@ pub fn run(src: &str, dir: &str) {
         }
         for mut r in top {
             r.base = Some((base, dir_base));
+            if !areas {
+                r.names = Some((i as u32, i as u32));
+            }
             all.push(r);
         }
     }
@@ -1063,7 +1070,16 @@ pub fn run(src: &str, dir: &str) {
     pack.fh.flush().unwrap();
     let parts = pack.parts;
     std::fs::remove_dir_all(&tmp).unwrap();
-    let mut kj = format!("{{\"version\":2,\"parts\":[{}],\"refs\":[", parts.iter().map(|p| p.1.to_string()).collect::<Vec<_>>().join(","));
+    // (Version 3: its kinds' names, #442; the named areas', 2.)
+    let version = if areas { 2 } else { 3 };
+    let mut kj = format!("{{\"version\":{version},\"parts\":[{}],", parts.iter().map(|p| p.1.to_string()).collect::<Vec<_>>().join(","));
+    if !areas {
+        js_json(&mut kj, &Value::String("kinds".into()));
+        kj.push(':');
+        js_json(&mut kj, &Value::Array(order.iter().map(|&k| Value::String(names[k].clone())).collect()));
+        kj.push(',');
+    }
+    kj.push_str("\"refs\":[");
     for (i, r) in top.iter().enumerate() {
         if i > 0 {
             kj.push(',');
@@ -1082,7 +1098,7 @@ pub fn run(src: &str, dir: &str) {
     }
     let mut entry = Map::new();
     entry.insert("index".into(), format!("{stem}.json").into());
-    entry.insert("version".into(), 2.into());
+    entry.insert("version".into(), version.into());
     ix.insert(stem.into(), Value::Object(entry));
     let mut s = String::new();
     js_json(&mut s, &index);

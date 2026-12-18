@@ -41,7 +41,10 @@ export function layerFilter(layer, virtual = []) {
   const any = others.length ? (tags, type, fid) => tagged(tags, type, fid) || others.some((m) => m(tags, type, fid)) : tagged;
   // The keys it reads (js/goblin/columns.js reads their columns at once).
   const keys = [...new Set([...Object.keys(plain), ...tests.map(([k]) => k), ...(layer.not || []).flatMap(Object.keys), ...(layer.also || []).flatMap(Object.keys)])];
-  const withKeys = (f) => Object.assign(f, { keys });
+  // (And where it has others: what it matches, its tags or one of them do, the tests and
+  // `not` aside. js/goblin/kinds.js kindsFor.)
+  const anyOf = others.length ? [Object.assign((...a) => tagged(...a), { keys: Object.keys(plain) }), ...others.map((m, i) => Object.assign((...a) => m(...a), { keys: Object.keys(layer.also[i]) }))] : undefined;
+  const withKeys = (f) => Object.assign(f, { keys }, anyOf && { anyOf });
   const match = not.length ? (tags, type, fid) => any(tags, type, fid) && !leftOut(tags) : any;
   if (!tests.length) return withKeys(match === tagged ? (...a) => tagged(...a) : match);
   const cmp = { "<=": (a, b) => a <= b, ">=": (a, b) => a >= b, "<": (a, b) => a < b, ">": (a, b) => a > b };

@@ -11,7 +11,7 @@
 import { decodeTile, codeArea } from "./codec.js";
 import { THEMES, DESCRIPTIVE, PIECE, pieceBits, themesFor, themesNamed, readWayNames, themesWithWays } from "./themes.js";
 import { needFromColumns, BIG } from "./columns.js";
-import { KINDS_IN, KINDS_BITS } from "./kinds.js";
+import { KINDS_IN, KINDS_BITS, kindsFor } from "./kinds.js";
 import { decodeTiles } from "./tilesbin.js";
 import { partsOf, partAt } from "./parts.js";
 import { edgeMetres } from "./edge.js";
@@ -464,18 +464,21 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     return { records: r.records, need, big };
   };
   // ---------- the by-kind copy (tools/goblin/kinds.mjs) ----------
-  // (Its format: version 2's, a tree of refs per kind. An older one isn't read.)
+  // (Its format: version 2's, a tree of refs per kind; or 3's, the same with the kinds'
+  // names, each ref of kinds.json's tree the range of the kinds under it (#442). An older
+  // one isn't read.)
   // The named-areas copy (#383, tools/goblin/kinds.mjs COPY=areas) is the same format:
   // one kind, every theme's named areas, for query's `areas` ("what's this in?").
-  const hasKinds = index.kinds?.version === 2 && format.packed;
-  const hasAreas = useAreas && index.areas?.version === 2 && format.packed;
+  const COPY_VERSIONS = [2, 3];
+  const hasKinds = COPY_VERSIONS.includes(index.kinds?.version) && format.packed;
+  const hasAreas = useAreas && COPY_VERSIONS.includes(index.areas?.version) && format.packed;
   // A copy: { stem, pre (its pieces' cache keys': "k", "a"), dir (its index, once read) }.
   const KINDS = { stem: "kinds", pre: "k", dir: null }, AREAS = { stem: "areas", pre: "a", dir: null };
   const copyIndex = (c) => (c.dir ||= (async () => {
     const r = await fetchFn(`${base}/${index[c.stem].index}${bustQ()}`);
     if (!r.ok) throw new Error(`goblin: ${index[c.stem].index}: HTTP ${r.status}`);
-    const { parts, refs } = await r.json();
-    return { files: partsOf(parts, c.stem), refs };
+    const { parts, refs, kinds = null } = await r.json();
+    return { files: partsOf(parts, c.stem), refs, kinds };
   })().catch((err) => { c.dir = null; throw err; }));
   const kindRange = (files, what, start, length) => {
     const f = partAt(files, start);
@@ -531,14 +534,29 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   // (plan: the bytes of its blocks it would read, not read.)
   // (A ref's at is from a base, a block's or a directory piece's: its own, if it has
   // them, else its list's. Here, from 0, and its bases the ones for the refs under it.)
-  const from = (list, [base, dirBase]) => list.map(([box, at, length, summary, level, big, b = base, d = dirBase]) => [box, (level ? d : b) + at, length, summary, level, big, [b, d]]);
+  // (names: a ref's kinds, [first, last] of the copy's names, where it says.)
+  const from = (list, [base, dirBase]) => list.map(([box, at, length, summary, level, big, b = base, d = dirBase, names]) => [box, (level ? d : b) + at, length, summary, level, big, [b, d], names]);
+  // Whether a ref may have the kinds a query reads (js/goblin/kinds.js kindsFor: in
+  // order, or null: any): one of them in its range of names, if it has one.
+  const kindsOfQuery = (kinds, filter) => {
+    const set = kinds ? kindsFor(filter, kinds) : null;
+    return set && [...set].sort((a, b) => a - b);
+  };
+  const named = (r, want) => {
+    if (!want || !r[7]) return true;
+    const [lo, hi] = r[7];
+    let a = 0, b = want.length;
+    while (a < b) { const m = (a + b) >> 1; if (want[m] < lo) a = m + 1; else b = m; }
+    return a < want.length && want[a] <= hi;
+  };
   const fromKinds = async (within, filter, reads, progress, plan = false, c = KINDS) => {
-    const { files, refs } = await copyIndex(c);
+    const { files, refs, kinds } = await copyIndex(c);
+    const want = kindsOfQuery(kinds, filter);
     let done = 0, total = 0, planned = 0;
     // refs -> [promise of [{ records, big }]], in their order, however their reads finish
     // (the same query, the same answer).
     const visit = (refs) => {
-      refs = refs.filter(([box, , , summary]) => within(box) && mightHave(summary, filter));
+      refs = refs.filter((r) => named(r, want) && within(r[0]) && mightHave(r[3], filter));
       const out = [];
       const blocks = refs.filter((r) => r[4] === 0);
       if (plan) for (const r of blocks) planned += r[2];
@@ -574,12 +592,13 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   // directory as far as it's read already; below a piece that isn't, nothing more is
   // counted (it's at least what's said). (Blocks read together as kindReads does.)
   const copyCost = async (c, within, filter) => {
-    const { refs } = await copyIndex(c);
+    const { refs, kinds } = await copyIndex(c);
+    const want = kindsOfQuery(kinds, filter);
     let bytes = 0, requests = 0;
     const blocks = [];
     const walk = async (list) => {
       for (const r of list) {
-        if (!within(r[0]) || !mightHave(r[3], filter)) continue;
+        if (!named(r, want) || !within(r[0]) || !mightHave(r[3], filter)) continue;
         const key = `${c.pre}${r[4] ? "d" : "b"}${r[1]}`;
         if (!r[4]) { if (!cache.has(key)) blocks.push(r); continue; }
         if (cache.has(key)) { const got = await cache.get(key).catch(() => null); if (got) { await walk(from(got, r[6])); continue; } }
