@@ -667,11 +667,12 @@ export async function fetchLayer(layer, bbox, { onProgress, signal, heightAt, ar
   // One box, or several (js/core/near.js boxesAround): the goblin sidecar reads
   // only theirs; the GOB, the box round them all.
   // (areas: only named areas are wanted: the sidecar's named-areas copy has them, #383.)
-  const osm = async (b, rules, { areas = false } = {}) => {
+  // (coarse: points whether each is in an area is all that's wanted: js/goblin/index.js.)
+  const osm = async (b, rules, { areas = false, coarse = null } = {}) => {
     const boxes = Array.isArray(b[0]) ? b : null;
     if (boxes && !boxes.length) return [];
     const bbox = boxes ? [Math.min(...boxes.map((x) => x[0])), Math.min(...boxes.map((x) => x[1])), Math.max(...boxes.map((x) => x[2])), Math.max(...boxes.map((x) => x[3]))] : b;
-    return (await query({ bbox, ...(boxes ? { boxes } : {}), ...(areas ? { areas } : {}), filter: ["rules", rules], signal, maxExtraTiles: 0 })).features;
+    return (await query({ bbox, ...(boxes ? { boxes } : {}), ...(areas ? { areas } : {}), ...(coarse ? { coarse } : {}), filter: ["rules", rules], signal, maxExtraTiles: 0 })).features;
   };
   // Features with any of these house numbers, to place rows by address (js/plugins/sheet).
   const addresses = async (b, numbers) => (await query({ bbox: b, filter: ["address", numbers], signal, maxExtraTiles: 0 })).features;

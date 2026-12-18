@@ -39,6 +39,7 @@ import { inKinds, kindOf } from "../../js/goblin/kinds.js";
 import { queryKeys } from "./keys.mjs";
 import { onGrid } from "./grid.mjs";
 import { isBig } from "./big.mjs";
+import { simplified } from "./simplify.mjs";
 import { sameRecords } from "./same.mjs";
 import { readIndex, writeIndex } from "./indexfile.mjs";
 import { PART_MAX as DEFAULT_PART_MAX, writtenParts } from "../../js/goblin/parts.js";
@@ -47,6 +48,8 @@ const [src, dir] = isMainThread ? process.argv.slice(2) : workerData.args;
 // COPY=areas: the named-areas copy instead (#383): every theme's named areas, one kind,
 // in spatial order, so "what's this in?" round scattered points reads a few blocks, not
 // a block of each kind of area at each (areas.N.pack, areas.json, index.json's "areas").
+// A huge one has its outline simplified beside it, and that's error after its huge
+// shapes' entries (tools/goblin/simplify.mjs): query's coarse reads it only near its edge.
 const AREAS = process.env.COPY === "areas";
 const STEM = AREAS ? "areas" : "kinds";
 const TMP = process.env.TMP_DIR || `${dir}/${STEM}.tmp`;
@@ -105,13 +108,22 @@ async function split(k, packs, out) {
       if (kind === "g") delete r.sq;
     }
     if (AREAS ? !namedArea(r0, bigs.has(r0.t + r0.id)) : !inKinds(r)) return;
+    // (COPY=areas: a huge outline simplified beside it, and its error, in metres, after
+    // its huge shapes' entries: "what's it in?" reads the outline only near its edge.)
+    let huge = bigs.get(r.t + r.id) || null;
+    if (AREAS && huge && !r.o) {
+      const kinds = huge.map((b) => b[2]);
+      const full = kinds.includes("o") ? r0.o : POLYGONS.has(r0.g?.type) && kinds.includes("g") ? r0.g : null;
+      const s = full && simplified(full);
+      if (s) { r = { ...r, o: s.g }; huge = huge.map((b) => [...b, s.tol]); }
+    }
     // (Its box as the tiles keep it: stored's, from its shape, else its point.)
     const box = stored(r).b || (r.p && [r.p[0], r.p[1], r.p[0], r.p[1]]);
     if (!box) return; // (an empty shape: never found)
     const m = morton((box[0] + box[2]) / 2, (box[1] + box[3]) / 2);
     const c = cellOf(m);
     if (!out.has(c)) out.set(c, []);
-    out.get(c).push(`${JSON.stringify([AREAS ? sizeClass(box) : kindOf(r), m, k, n, box, bigs.get(r.t + r.id) || null])}\t${JSON.stringify(r)}\n`);
+    out.get(c).push(`${JSON.stringify([AREAS ? sizeClass(box) : kindOf(r), m, k, n, box, huge])}\t${JSON.stringify(r)}\n`);
   });
 }
 
