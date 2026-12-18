@@ -140,8 +140,14 @@ const namesOf = (v) => String(v ?? "").split(/;|\|/);
 const FIELD = { nearby: "where", lon: "x", lat: "y", geom: "x" };
 const fieldsOf = (col) => (col === "lon" ? ["x"] : col === "lat" ? ["y"] : col === "geom" ? ["x", "y"] : [FIELD[col] || col]);
 
+// Crossings' columns, the other way round.
+const SWAP = { a: "b", b: "a" };
+
 export function installTables(sqlite3, db, ask, scans) {
   const { capi, vtab, wasm } = sqlite3;
+  // SQLite's own functions, unwrapped (no conversion of their arguments): for xColumn,
+  // called a row at a time.
+  const X = wasm.exports;
   // Places' outlines, read once a page: by what within() was given.
   const outlines = new Map();
   const outlineOf = (place) => {
@@ -164,7 +170,7 @@ export function installTables(sqlite3, db, ask, scans) {
     function filter(pCursor, idxNum, argc, argv) {
       const vals = capi.sqlite3_values_to_js(argc, argv);
       const c = {};
-      const { cons, used } = plans[idxNum];
+      const { cons, ours, used } = plans[idxNum];
       cons.forEach(([col, op], i) => (c[col] ||= []).push({ op, v: vals[i] }));
       const bound = (col, op, d) => c[col]?.filter((x) => x.op === op && x.v != null).map((x) => +x.v).reduce((a, b) => (op === "ge" ? Math.max(a, b) : Math.min(a, b)), d) ?? d;
       let bbox = c.lon || c.lat ? [bound("lon", "ge", -180), bound("lat", "ge", -90), bound("lon", "le", 180), bound("lat", "le", 90)] : null;
@@ -174,12 +180,19 @@ export function installTables(sqlite3, db, ask, scans) {
       if (!plan) throw new Error(`${name} needs ${t.needs}`);
       if (plan.error) throw new Error(plan.error);
       // The fields to read: what the query uses, and what the tests need.
-      const fields = [...new Set([...used.flatMap(fieldsOf), ...plan.need, ...(places.length ? ["x", "y"] : [])])];
+      // The = conditions the table checks: a value as SQLite has it in a TEXT column
+      // (a number as text; NULL and '', which is NULL here, match nothing).
+      const eqs = ours.map((k) => [cons[k][0], vals[k] == null ? null : vals[k] instanceof Uint8Array ? new TextDecoder().decode(vals[k]) : String(vals[k])]);
+      const fields = [...new Set([...used.flatMap(fieldsOf), ...plan.need, ...eqs.map(([col]) => col), ...(places.length ? ["x", "y"] : [])])];
       const width = plan.width || 1;
+      // (A row's column: with width 2, j = 2i + way, a and b swapped the other way round.)
+      const valueOf = (b, j, col) => (width === 2 ? b.cols[j & 1 ? SWAP[col] || col : col][j >> 1] : b.cols[col][j]);
+      const test = !eqs.length ? plan.test : (b, j) => (!plan.test || plan.test(b, j)) && eqs.every(([col, v]) => valueOf(b, j, col) === v);
       const keep = (b, i) => { const x = b.cols.x[i] / 1e5, y = b.cols.y[i] / 1e5; return places.every((p) => x >= p.box[0] && x <= p.box[2] && y >= p.box[1] && y <= p.box[3] && inside([x, y], p.quick)); };
       const cur = vtab.xCursor.get(pCursor);
+      freeText(cur);
       Object.assign(cur, { batch: null, list: [], i: 0, width, cols: used });
-      cur.done = !!bbox && (bbox[0] > bbox[2] || bbox[1] > bbox[3]);
+      cur.done = (!!bbox && (bbox[0] > bbox[2] || bbox[1] > bbox[3])) || eqs.some(([, v]) => v == null || v === "");
       if (cur.done) return;
       cur.log = { table: name, key: plan.prefix, areas: 0, read: 0, places: places.map((p) => p.label) };
       scans.push(cur.log);
@@ -190,15 +203,34 @@ export function installTables(sqlite3, db, ask, scans) {
         cur.scan = b.scan;
         cur.done = b.done;
         cur.batch = b;
+        toWasm(cur, b);
         const list = [];
         for (let i = 0; i < b.n; i++) {
           if (places.length && !keep(b, i)) continue;
-          for (let w = 0; w < width; w++) { const j = i * width + w; if (!plan.test || plan.test(b, j)) list.push(j); }
+          for (let w = 0; w < width; w++) { const j = i * width + w; if (!test || test(b, j)) list.push(j); }
         }
         return list;
       };
       cur.list = cur.next(null);
       fill(cur);
+    }
+    // A batch's text columns, into SQLite's memory at once (one copy a batch), for
+    // xColumn to hand over a value by where it is, not encode it a row at a time.
+    function toWasm(cur, b) {
+      freeText(cur);
+      const fs = Object.keys(b.text);
+      const size = fs.reduce((n, f) => n + b.text[f].bytes.length, 0);
+      if (!size) return;
+      cur.mem = wasm.alloc(size);
+      const heap = wasm.heap8u();
+      let at = cur.mem;
+      cur.text = {};
+      for (const f of fs) { heap.set(b.text[f].bytes, at); cur.text[f] = { at, starts: b.text[f].starts }; at += b.text[f].bytes.length; }
+    }
+    function freeText(cur) {
+      if (cur.mem) wasm.dealloc(cur.mem);
+      cur.mem = 0;
+      cur.text = {};
     }
     // Reads on till there's a row, or nothing more to read.
     function fill(cur) {
@@ -222,10 +254,10 @@ export function installTables(sqlite3, db, ask, scans) {
         },
         xDisconnect(pVtab) { vtab.xVtab.dispose(pVtab); },
         xOpen(pVtab, ppCursor) { Object.assign(vtab.xCursor.create(ppCursor), { list: [], i: 0, done: true }); },
-        xClose(pCursor) { vtab.xCursor.dispose(pCursor); },
+        xClose(pCursor) { freeText(vtab.xCursor.get(pCursor)); vtab.xCursor.dispose(pCursor); },
         xBestIndex(pVtab, pIdx) {
           const ii = vtab.xIndexInfo(pIdx);
-          const plan = [];
+          const plan = [], ours = [];
           for (let i = 0; i < ii.$nConstraint; i++) {
             const c = ii.nthConstraint(i);
             const col = cols[c.$iColumn], op = c.$op === WITHIN ? "within" : OPS[c.$op];
@@ -236,7 +268,11 @@ export function installTables(sqlite3, db, ask, scans) {
             plan.push([col, op]);
             const u = ii.nthConstraintUsage(i);
             u.$argvIndex = plan.length;
-            u.$omit = op === "like" || op === "within" ? 1 : 0; // (our like: as the index matches)
+            // (Our like, as the index matches, and our =, exactly as SQLite's: so SQLite
+            // needn't read the column back a row at a time to check it.)
+            const eqOurs = pushed && op === "eq" && capi.sqlite3_vtab_collation(pIdx, i) === "BINARY";
+            u.$omit = op === "like" || op === "within" || eqOurs ? 1 : 0;
+            if (eqOurs) ours.push(plan.length - 1);
           }
           const has = new Set(plan.filter(([c]) => t.pushed.includes(c)).map(([c]) => c));
           // A plan with what the table needs, cheap; without, dear (xFilter then says
@@ -245,7 +281,7 @@ export function installTables(sqlite3, db, ask, scans) {
           ii.$estimatedCost = enough ? 100 / (1 + plan.length) : 1e12;
           // (colUsed: a bit a column, the last for any past 63; ours are fewer.)
           const usedBits = BigInt(ii.$colUsed);
-          ii.$idxNum = plans.push({ cons: plan, used: cols.filter((_, k) => (usedBits >> BigInt(k)) & 1n) }) - 1;
+          ii.$idxNum = plans.push({ cons: plan, ours, used: cols.filter((_, k) => (usedBits >> BigInt(k)) & 1n) }) - 1;
           ii.dispose();
           return 0;
         },
@@ -258,9 +294,17 @@ export function installTables(sqlite3, db, ask, scans) {
         xEof(pCursor) { const c = vtab.xCursor.get(pCursor); return +(c.i >= c.list.length && c.done); },
         xColumn(pCursor, pCtx, iCol) {
           const c = vtab.xCursor.get(pCursor), j = c.list[c.i], i = c.width === 2 ? j >> 1 : j, cols = c.batch.cols;
-          const k = name === "crossings" && j & 1 && (cols_[iCol] === "a" || cols_[iCol] === "b") ? (cols_[iCol] === "a" ? "b" : "a") : cols_[iCol];
-          const v = k === "lon" ? (cols.x ? cols.x[i] / 1e5 : null) : k === "lat" ? (cols.y ? cols.y[i] / 1e5 : null) : k === "geom" ? (cols.x ? `{"type":"Point","coordinates":[${cols.x[i] / 1e5},${cols.y[i] / 1e5}]}` : null) : cols[FIELD[k] || k]?.[i];
-          capi.sqlite3_result_js(pCtx, v === "" || v === undefined ? null : v);
+          const k = c.width === 2 && j & 1 ? SWAP[cols_[iCol]] || cols_[iCol] : cols_[iCol];
+          if (k === "lon" || k === "lat") {
+            const a = cols[k === "lon" ? "x" : "y"];
+            if (a) X.sqlite3_result_double(pCtx, a[i] / 1e5); else X.sqlite3_result_null(pCtx);
+            return;
+          }
+          if (k === "geom") { capi.sqlite3_result_js(pCtx, cols.x ? `{"type":"Point","coordinates":[${cols.x[i] / 1e5},${cols.y[i] / 1e5}]}` : null); return; }
+          // A text value, from where toWasm put it ('': NULL). (SQLite copies it: TRANSIENT.)
+          const t = c.text[FIELD[k] || k];
+          const at = t ? t.starts[i] : 0, n = t ? t.starts[i + 1] - 1 - at : 0;
+          if (n > 0) X.sqlite3_result_text(pCtx, t.at + at, n, -1); else X.sqlite3_result_null(pCtx);
         },
         xRowid(pCursor, ppRowid) { vtab.xRowid(ppRowid, vtab.xCursor.get(pCursor).i); },
         // within(geom, …) on this table's geom: ours, so xBestIndex sees it.
