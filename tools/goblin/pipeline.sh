@@ -92,6 +92,12 @@ fi
 # Whether the packs' index lists a copy (kinds, areas): built already.
 has() { [ -s "$WORK/themed/index.json" ] && node -e 'process.exit(require(process.argv[1])[process.argv[2]] ? 0 : 1)' "$(realpath "$WORK/themed/index.json")" "$1"; }
 if ! has kinds || ! has areas; then
+  # (Packs from before the copies, their tiles in tiles.bin already: the copies read the
+  # index's tiles, so the packs are made again, the same, and their columns and tiles.bin.)
+  if [ -s "$WORK/themed/index.json" ] && ! node -e 'process.exit(Array.isArray(require(process.argv[1]).tiles) ? 0 : 1)' "$(realpath "$WORK/themed/index.json")"; then
+    log "packs without the by-kind and named-areas copies: making them again"
+    find "$WORK/themed" -depth -delete
+  fi
   # (The sidecar again if it's gone: the same GOB and IDs give the same one.)
   if [ ! -s "$WORK/sidecar/index.json" ]; then
     find "$WORK/sidecar" -depth -delete 2>/dev/null || true
