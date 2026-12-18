@@ -18,7 +18,7 @@ const BIG: &str = "\u{0}big";
 
 /// A head's columns (js/goblin/columns.js columnsOf), each [key, its entries' JSON], in
 /// the order columnsOf's Map has them.
-fn columns_of(head: &Value) -> Vec<(String, String)> {
+pub fn columns_of(head: &Value) -> Vec<(String, String)> {
     // (A value's JSON names it: "a", true and null are three.)
     struct Col {
         values: Vec<(String, [i64; 4])>,

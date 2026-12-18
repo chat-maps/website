@@ -26,6 +26,7 @@ mod geometry;
 mod gzip;
 mod jsmath;
 mod json;
+mod kinds;
 mod keys;
 mod lossy;
 mod mercator;
@@ -35,6 +36,7 @@ mod planar;
 mod points;
 mod predict;
 mod records;
+mod simplify;
 mod square;
 mod themed;
 mod themes;
@@ -348,6 +350,10 @@ fn main() {
         columns::run(&args[2..]);
         return;
     }
+    if args.len() == 4 && args[1] == "kinds" {
+        kinds::run(&args[2], &args[3]);
+        return;
+    }
     if args.len() == 4 && args[1] == "names" {
         names::run(&args[2], &args[3]);
         return;
@@ -361,7 +367,7 @@ fn main() {
         return;
     }
     if args.len() != 4 {
-        eprintln!("usage: goblin-rs GOB IDS.json[,IDS2.json…] OUTDIR  (or: goblin-rs themed SIDECAR_DIR OUTDIR, or: goblin-rs columns SIDECAR_DIR OUT [PACKS], or: goblin-rs names SIDECAR_DIR OUTDIR, or: goblin-rs crossings GOB OUT.tsv, or: goblin-rs points GOB, or: goblin-rs predict-ids GOB OUT.json [w,s,e,n…])");
+        eprintln!("usage: goblin-rs GOB IDS.json[,IDS2.json…] OUTDIR  (or: goblin-rs themed SIDECAR_DIR OUTDIR, or: goblin-rs columns SIDECAR_DIR OUT [PACKS], or: goblin-rs names SIDECAR_DIR OUTDIR, or: goblin-rs kinds SIDECAR_JSON_DIR GOBLIN_DIR, or: goblin-rs crossings GOB OUT.tsv, or: goblin-rs points GOB, or: goblin-rs predict-ids GOB OUT.json [w,s,e,n…])");
         std::process::exit(2);
     }
     if std::env::var("ONLY").is_ok() {

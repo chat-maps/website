@@ -2,7 +2,8 @@
 # (tools/goblin-rs), on the same GOB: their sidecars must be the same, byte
 # for byte; and so must its conversion to goblin-11 (tools/goblin/themed.mjs and
 # goblin-rs themed, with GZIP=node: it ships libdeflate's, checked by what it decodes to), and so
-# must its name index (tools/goblin/names.mjs and goblin-rs names). Either one changing without the other fails here. The GOB (Waterloo,
+# must its name index (tools/goblin/names.mjs and goblin-rs names), and its by-kind and
+# named-areas copies (tools/goblin/kinds.mjs and goblin-rs kinds). Either one changing without the other fails here. The GOB (Waterloo,
 # 21 MB) and its basemap IDs (goblin-rs predict-ids', with lakes' zooms: waterFrom) are a
 # fixture in R2, goblin-fixture-waterloo-2.
 
@@ -135,6 +136,25 @@ jobs:
           tools/goblin-rs/target/release/goblin-rs columns out/themed-js out/columns-rs2 ../themed-js
           ls out/columns-rs2/columns.1.pack
           diff -r out/columns-js2 out/columns-rs2
+      - name: Its by-kind and named-areas copies both ways, the same byte for byte (also in small blocks, directories and parts)
+        run: |
+          rs=tools/goblin-rs/target/release/goblin-rs
+          for copy in kinds areas; do
+            for w in js rs ld js2 rs2; do cp -r out/themed-js out/$copy-$w; done
+            export COPY=$copy
+            node tools/goblin/kinds.mjs out/js out/$copy-js
+            GZIP=node $rs kinds out/js out/$copy-rs
+            $rs kinds out/js out/$copy-ld
+            diff -r out/$copy-js out/$copy-rs
+            node tools/goblin/samekinds.mjs out/$copy-js out/$copy-ld $copy
+            (
+              export BLOCK_KB=2 DIR_KB=0.3 ROOT=2 TOP=2 CAP=1 CAP_BLOCK=1 PART_MAX=20000
+              node tools/goblin/kinds.mjs out/js out/$copy-js2
+              GZIP=node $rs kinds out/js out/$copy-rs2
+            )
+            ls out/$copy-rs2/$copy.1.pack
+            diff -r out/$copy-js2 out/$copy-rs2
+          done
       - name: Its name index from a pack in many parts, with few files open at once (the planet's has thousands)
         run: |
           PART_MAX=20000 tools/goblin-rs/target/release/goblin-rs themed out/js out/themed-parts > /dev/null

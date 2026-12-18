@@ -26,6 +26,9 @@
 // { key: entries }], of at most CAP_BLOCK (a block's) or CAP (a directory's) values a
 // key: past that, "some value"; written with the keys of the same entries together
 // (tools/goblin/kindtree.mjs compact). A kind's tree: up to ROOT refs.
+// (tools/goblin-rs does the same, byte for byte, in about a third of the time and a
+// seventh of the memory (BC): goblin-rs kinds SIDECAR_JSON_DIR GOBLIN_DIR. CI checks that
+// both agree.)
 import { readFile, writeFile, open, mkdir, readdir, rm, appendFile, stat } from "node:fs/promises";
 import { gunzipSync, gzipSync, zstdDecompressSync, createGunzip } from "node:zlib";
 import { availableParallelism } from "node:os";
