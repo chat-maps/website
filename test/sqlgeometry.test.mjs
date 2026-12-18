@@ -1,0 +1,48 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { length, area, centroid, intersects, collect, parse } from "../js/sql/geometry.js";
+
+// A square 0.01° a side at the equator (~1.11 km), with a hole in its middle; a line
+// through it, one beside it, and points in, on and out.
+const sq = (x, y, d) => [[x, y], [x + d, y], [x + d, y + d], [x, y + d], [x, y]];
+const square = { type: "Polygon", coordinates: [sq(0, 0, 0.01)] };
+const holed = { type: "Polygon", coordinates: [sq(0, 0, 0.01), sq(0.004, 0.004, 0.002)] };
+const through = { type: "LineString", coordinates: [[-0.01, 0.005], [0.02, 0.005]] };
+const beside = { type: "LineString", coordinates: [[0.02, 0], [0.02, 0.01]] };
+const pt = (x, y) => ({ type: "Point", coordinates: [x, y] });
+
+test("length: a line's metres, a polygon's rings', a point's none", () => {
+  assert.ok(Math.abs(length({ type: "LineString", coordinates: [[0, 0], [0, 1]] }) - 111195) < 5);
+  assert.ok(Math.abs(length(square) - 4 * 1111.95) < 2);
+  assert.equal(length(pt(1, 2)), 0);
+});
+
+test("area: a polygon's, less its hole", () => {
+  assert.ok(Math.abs(area(square) - 1111.95 ** 2) / area(square) < 0.001);
+  assert.ok(Math.abs(area(holed) - area(square) * 0.96) / area(square) < 0.001);
+  assert.equal(area(through), 0);
+});
+
+test("centroid: a square's middle, a line's middle, points' mean", () => {
+  assert.deepEqual(centroid(square).coordinates, [0.005, 0.005]);
+  assert.deepEqual(centroid(through).coordinates, [0.005, 0.005]);
+  assert.deepEqual(centroid({ type: "MultiPoint", coordinates: [[0, 0], [2, 4]] }).coordinates, [1, 2]);
+});
+
+test("intersects: crossing, inside, touching, apart", () => {
+  assert.equal(intersects(square, through), true);
+  assert.equal(intersects(square, beside), false);
+  assert.equal(intersects(square, pt(0.002, 0.002)), true);
+  assert.equal(intersects(holed, pt(0.005, 0.005)), false); // (in the hole)
+  assert.equal(intersects(square, pt(0.01, 0.005)), true); // (on its edge)
+  assert.equal(intersects(pt(1, 1), pt(1, 1)), true);
+  assert.equal(intersects(square, { type: "Polygon", coordinates: [sq(0.002, 0.002, 0.001)] }), true); // (wholly inside)
+});
+
+test("collect: one kind as its Multi-, kinds mixed as a collection", () => {
+  assert.equal(collect([JSON.stringify(through), beside]).type, "MultiLineString");
+  assert.equal(collect([square, holed]).coordinates.length, 2);
+  assert.equal(collect([square, pt(0, 0)]).type, "GeometryCollection");
+  assert.equal(collect([null, "nope"]), null);
+  assert.equal(parse("not json"), null);
+});

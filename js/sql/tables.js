@@ -26,6 +26,7 @@
 // reader worker). Each read is logged to `scans`.
 import { norm } from "../core/filters.js";
 import { plainStreet, cellOf, LOCAL_ZOOM } from "../goblin/names.js";
+import * as geo from "./geometry.js";
 
 const key = (s) => norm(s).trim();
 const num = (s) => (s == null || s === "" ? null : +s / 1e5);
@@ -214,6 +215,18 @@ export function installTables(sqlite3, db, ask, scans) {
   // whether they're at most m apart (SQLite checks it, row by row: around() reads less).
   db.createFunction("around", (ctx, geom, m) => { const pt = pointOf(geom); return pt && m != null ? JSON.stringify({ type: "Around", coordinates: pt, metres: +m }) : null; }, { arity: 2, deterministic: true });
   db.createFunction("distance", (ctx, a, b) => { const p = pointOf(a), q = pointOf(b); return p && q ? metresBetween(p, q) : null; }, { arity: 2, deterministic: true });
+  // Geometry (js/sql/geometry.js): length(shape) m, area(shape) m², centroid(shape) a
+  // point, intersects(a, b), and the aggregate collect(shape), a group's shapes as one.
+  db.createFunction("length", (ctx, g) => { const x = geo.parse(g); return x ? geo.length(x) : null; }, { arity: 1, deterministic: true });
+  db.createFunction("area", (ctx, g) => { const x = geo.parse(g); return x ? geo.area(x) : null; }, { arity: 1, deterministic: true });
+  db.createFunction("centroid", (ctx, g) => { const c = geo.centroid(geo.parse(g)); return c ? JSON.stringify(c) : null; }, { arity: 1, deterministic: true });
+  db.createFunction("intersects", (ctx, a, b) => { const p = geo.parse(a), q = geo.parse(b); return p && q ? +geo.intersects(p, q) : null; }, { arity: 2, deterministic: true });
+  const groups = new Map(); // (collect's, by its aggregate context)
+  db.createFunction({
+    name: "collect", arity: 1,
+    xStep: (ctx, g) => { const k = capi.sqlite3_js_aggregate_context(ctx, 4); if (!groups.has(k)) groups.set(k, []); if (g != null) groups.get(k).push(g); },
+    xFinal: (ctx) => { const k = capi.sqlite3_js_aggregate_context(ctx, 0); const gs = groups.get(k) || []; groups.delete(k); const c = geo.collect(gs); return c ? JSON.stringify(c) : null; },
+  });
   db.createFunction("dwithin", (ctx, a, b, m) => { const p = pointOf(a), q = pointOf(b); return p && q && m != null ? +(metresBetween(p, q) <= +m) : null; }, { arity: 3, deterministic: true });
   const withinPtr = wasm.installFunction("v(pip)", (pCtx, argc, argv) => { const [g, p] = capi.sqlite3_values_to_js(argc, argv); capi.sqlite3_result_js(pCtx, within(g, p)); });
   const WITHIN = capi.SQLITE_INDEX_CONSTRAINT_FUNCTION || 150;
