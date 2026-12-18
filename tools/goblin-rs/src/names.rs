@@ -15,8 +15,11 @@
 // TOWNS=1 (Rust only): a towns table, the places called city, town, village or hamlet (a
 // node each), keyed by their ids (base 36, all as wide: in that order), with name, place
 // and point; and every other table's row, as written, a field more: its town's id (none,
-// "": no town within FAR_M). A row's town is the one it's nearest as a share of how far
-// that town's name reaches (reach: a city's 20 km, a hamlet's 1.5 km), else the nearest.
+// "": no town within FAR_M). A town's area: the smallest administrative boundary of its
+// name round it (no bigger than its place's CAP_KM2: not a province of the same name). A
+// row's town: the smallest town's area it's in; else (outside every one: a township's
+// farms) the town it's nearest as a share of how far that town's name reaches (reach: a
+// city's 20 km, a hamlet's 1.5 km), else the nearest.
 // Ids in the order of their z12 cells' Morton codes: a town's neighbours' rows are near
 // its own. What a suggestion says of it (in, near, how far) is the reader's to work out.
 // QRANK=qrank.csv.gz (Rust only): a name row's flags also say how well known its place is
@@ -973,6 +976,79 @@ struct Towns {
     list: Vec<Town>,
     grid: FxHashMap<(i32, i32), Vec<u32>>,
     width: usize,
+    shapes: Vec<Shape>,
+    shape_grid: FxHashMap<(i32, i32), Vec<u32>>,
+}
+/// An administrative boundary (TOWNS): its name (as norm makes it), its rings, its m².
+struct Bnd {
+    name: String,
+    rings: Vec<Vec<Pt>>,
+    bbox: [f64; 4],
+    m2: f64,
+}
+/// A town's area: its boundary's edges in bands of latitude, for a point's test to look
+/// at those of its band only.
+struct Shape {
+    town: u32,
+    bbox: [f64; 4],
+    m2: f64,
+    band: f64,
+    bands: Vec<Vec<(Pt, Pt)>>,
+}
+const BANDS: usize = 256;
+/// The biggest a town's area may be (km²), by its place.
+fn cap_km2(place: &str) -> f64 {
+    match place {
+        "city" => 15000.0,
+        "town" => 3000.0,
+        "village" => 1000.0,
+        _ => 300.0,
+    }
+}
+impl Shape {
+    fn new(town: u32, b: &Bnd) -> Self {
+        let band = ((b.bbox[3] - b.bbox[1]) / BANDS as f64).max(1e-9);
+        let mut bands: Vec<Vec<(Pt, Pt)>> = vec![Vec::new(); BANDS];
+        for ring in &b.rings {
+            for w in ring.windows(2) {
+                let (lo, hi) = (w[0][1].min(w[1][1]), w[0][1].max(w[1][1]));
+                let (i, j) = (((lo - b.bbox[1]) / band) as usize, (((hi - b.bbox[1]) / band) as usize).min(BANDS - 1));
+                for k in i.min(BANDS - 1)..=j {
+                    bands[k].push((w[0], w[1]));
+                }
+            }
+        }
+        Shape { town, bbox: b.bbox, m2: b.m2, band, bands }
+    }
+    /// Is (x, y) (degrees) inside: even-odd, of its band's edges.
+    fn contains(&self, x: f64, y: f64) -> bool {
+        if x < self.bbox[0] || x > self.bbox[2] || y < self.bbox[1] || y > self.bbox[3] {
+            return false;
+        }
+        let k = (((y - self.bbox[1]) / self.band) as usize).min(BANDS - 1);
+        let mut inside = false;
+        for (a, b) in &self.bands[k] {
+            if (a[1] > y) != (b[1] > y) && x < a[0] + (y - a[1]) * (b[0] - a[0]) / (b[1] - a[1]) {
+                inside = !inside;
+            }
+        }
+        inside
+    }
+}
+/// A boundary's name as a town's is compared with it: norm's, with no "city of".
+fn bnd_name(v: &str) -> String {
+    let n = norm(v);
+    for p in ["city of ", "town of ", "village of ", "municipality of ", "ville de ", "municipalite de ", "cite de "] {
+        if let Some(r) = n.strip_prefix(p) {
+            return r.to_string();
+        }
+    }
+    n
+}
+fn ring_m2(r: &[Pt]) -> f64 {
+    let lat = r.iter().map(|p| p[1]).sum::<f64>() / r.len().max(1) as f64;
+    let k = libm::cos(lat * PI / 180.0) * 111320.0 * 110540.0;
+    (r.windows(2).map(|w| w[0][0] * w[1][1] - w[1][0] * w[0][1]).sum::<f64>() / 2.0).abs() * k
 }
 static TOWNS: OnceLock<Towns> = OnceLock::new();
 static QRANK: OnceLock<Vec<u8>> = OnceLock::new();
@@ -986,7 +1062,7 @@ fn morton(x: i64, y: i64) -> u64 {
     spread(cy as u64) << 1 | spread(cx as u64)
 }
 impl Towns {
-    fn new(mut list: Vec<Town>) -> Self {
+    fn new(mut list: Vec<Town>, mut bnds: Vec<Bnd>) -> Self {
         list.par_sort_unstable_by(|a, b| morton(a.x, a.y).cmp(&morton(b.x, b.y)).then_with(|| a.name.cmp(&b.name)).then(a.place.cmp(b.place)).then(a.x.cmp(&b.x)).then(a.y.cmp(&b.y)));
         list.dedup_by(|a, b| a.name == b.name && a.place == b.place && a.x == b.x && a.y == b.y);
         let mut grid: FxHashMap<(i32, i32), Vec<u32>> = FxHashMap::default();
@@ -994,11 +1070,70 @@ impl Towns {
             grid.entry(town_cell(t.x, t.y)).or_default().push(i as u32);
         }
         let width = base36(list.len().saturating_sub(1)).len();
-        Towns { list, grid, width }
+        // Each town's area: of the boundaries of its name round it, the smallest (no bigger
+        // than its CAP_KM2); a boundary, the area of one town (the first, by place, then id).
+        bnds.par_sort_unstable_by(|a, b| a.name.cmp(&b.name).then(a.m2.total_cmp(&b.m2)).then_with(|| a.bbox.iter().zip(&b.bbox).fold(Ordering::Equal, |o, (p, q)| o.then(p.total_cmp(q)))));
+        bnds.dedup_by(|a, b| a.name == b.name && a.bbox == b.bbox);
+        let max_m2 = cap_km2("city") * 1e6;
+        let found: Vec<(u32, usize)> = bnds.par_iter().enumerate().filter(|(_, b)| b.m2 <= max_m2).flat_map_iter(|(bi, b)| {
+            let shape = Shape::new(0, b);
+            let (c0, c1) = (town_cell((b.bbox[0] * 1e5) as i64, (b.bbox[1] * 1e5) as i64), town_cell((b.bbox[2] * 1e5) as i64, (b.bbox[3] * 1e5) as i64));
+            let mut v = Vec::new();
+            for i in c0.0..=c1.0 {
+                for j in c0.1..=c1.1 {
+                    for &n in grid.get(&(i, j)).map(|v| v.as_slice()).unwrap_or(&[]) {
+                        let t = &list[n as usize];
+                        if b.m2 <= cap_km2(t.place) * 1e6 && bnd_name(&t.name) == b.name && shape.contains(t.x as f64 / 1e5, t.y as f64 / 1e5) {
+                            v.push((n, bi));
+                        }
+                    }
+                }
+            }
+            v
+        }).collect();
+        let rank = |p: &str| TOWN_PLACES.iter().position(|&q| q == p).unwrap();
+        let mut of_town: FxHashMap<u32, usize> = FxHashMap::default();
+        for &(n, bi) in &found {
+            let e = of_town.entry(n).or_insert(bi);
+            if bnds[bi].m2 < bnds[*e].m2 {
+                *e = bi;
+            }
+        }
+        let mut of_bnd: FxHashMap<usize, u32> = FxHashMap::default();
+        for (&n, &bi) in &of_town {
+            let e = of_bnd.entry(bi).or_insert(n);
+            let (a, b) = (&list[n as usize], &list[*e as usize]);
+            if (rank(a.place), n) < (rank(b.place), *e) {
+                *e = n;
+            }
+        }
+        let mut chosen: Vec<(usize, u32)> = of_bnd.into_iter().collect();
+        chosen.sort_unstable();
+        let shapes: Vec<Shape> = chosen.par_iter().map(|&(bi, n)| Shape::new(n, &bnds[bi])).collect();
+        let mut shape_grid: FxHashMap<(i32, i32), Vec<u32>> = FxHashMap::default();
+        for (si, s) in shapes.iter().enumerate() {
+            let (c0, c1) = (town_cell((s.bbox[0] * 1e5) as i64, (s.bbox[1] * 1e5) as i64), town_cell((s.bbox[2] * 1e5) as i64, (s.bbox[3] * 1e5) as i64));
+            for i in c0.0..=c1.0 {
+                for j in c0.1..=c1.1 {
+                    shape_grid.entry((i, j)).or_default().push(si as u32);
+                }
+            }
+        }
+        Towns { list, grid, width, shapes, shape_grid }
     }
     /// A point's town: of those whose name reaches it, the nearest as a share of its reach;
     /// else the nearest within FAR_M; else none.
     fn of(&self, x: i64, y: i64) -> Option<u32> {
+        let mut best: Option<&Shape> = None;
+        for &si in self.shape_grid.get(&town_cell(x, y)).map(|v| v.as_slice()).unwrap_or(&[]) {
+            let s = &self.shapes[si as usize];
+            if best.is_none_or(|b| s.m2 < b.m2) && s.contains(x as f64 / 1e5, y as f64 / 1e5) {
+                best = Some(s);
+            }
+        }
+        if let Some(s) = best {
+            return Some(s.town);
+        }
         let lat = y as f64 / 1e5;
         let k = libm::cos(lat * PI / 180.0).max(0.05);
         let (cx, cy) = town_cell(x, y);
@@ -1028,10 +1163,28 @@ impl Towns {
         self.list.iter().enumerate().map(|(i, t)| format!("{:0>w$}\t{}\t{}\t{}\t{}", base36(i), t.name, t.place, t.x, t.y, w = self.width)).collect()
     }
 }
-/// A tile's towns (TOWNS): its place nodes of TOWN_PLACES, named.
-fn towns_of(chunks: &[Tile]) -> Vec<Town> {
+/// A tile's towns (TOWNS): its place nodes of TOWN_PLACES, named; and its administrative
+/// boundaries (their whole shapes: the overview's, if it has one).
+fn towns_of(chunks: &[Tile]) -> (Vec<Town>, Vec<Bnd>) {
     let mut out = Vec::new();
+    let mut bnds = Vec::new();
     for (tile, r) in chunks.iter().flat_map(|t| t.recs.iter().map(move |r| (t, r))) {
+        if tile.get(r, "boundary").as_deref() == Some("administrative") {
+            let name = tile.get(r, "name").map(|v| bnd_name(&v)).unwrap_or_default();
+            let rings: Vec<Vec<Pt>> = match r.o.as_ref().filter(|g| g.is_polygon()).or(r.g.as_ref().filter(|g| g.is_polygon())) {
+                Some(Geom::Lines(_, rs)) => rs.clone(),
+                Some(Geom::Polygons(ps)) => ps.iter().flatten().cloned().collect(),
+                _ => Vec::new(),
+            };
+            if !name.is_empty() && !rings.is_empty() {
+                let mut bbox = [f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY];
+                for p in rings.iter().flatten() {
+                    bbox = [bbox[0].min(p[0]), bbox[1].min(p[1]), bbox[2].max(p[0]), bbox[3].max(p[1])];
+                }
+                let m2: f64 = rings.iter().map(|r| ring_m2(r)).sum::<f64>().max(0.0);
+                bnds.push(Bnd { name, rings, bbox, m2 });
+            }
+        }
         let (Some(p), 0) = (r.p, r.t) else { continue };
         let Some(place) = tile.get(r, "place").and_then(|v| TOWN_PLACES.iter().find(|&&t| t == v.as_ref()).copied()) else { continue };
         let name = clean(&tile.get(r, "name").map(|v| v.into_owned()).unwrap_or_default());
@@ -1040,7 +1193,7 @@ fn towns_of(chunks: &[Tile]) -> Vec<Town> {
         }
         out.push(Town { name, place, x: jsmath::round(p[0] * 1e5) as i64, y: jsmath::round(p[1] * 1e5) as i64 });
     }
-    out
+    (out, bnds)
 }
 /// QRANK's file (Wikimedia's qrank.csv.gz: "Entity,QRank", a line each): each Q's views
 /// as tenths of a power of ten, by its number.
@@ -1708,9 +1861,15 @@ pub fn run(src: &str, out: &str) {
     if towns_on {
         let t = Instant::now();
         let touches = |b: &[f64; 4], c: &[f64; 4]| b[0] <= c[2] && b[2] >= c[0] && b[1] <= c[3] && b[3] >= c[1];
-        let list: Vec<Town> = (0..tiles.len()).into_par_iter().filter(|&k| bbox.is_none_or(|b| touches(&tiles[k].bbox, &b))).flat_map_iter(|k| towns_of(&decode_tile(k))).collect();
-        let towns = Towns::new(list);
-        println!("towns: {} in {:.0} s", towns.list.len(), t.elapsed().as_secs_f64());
+        let got: Vec<(Vec<Town>, Vec<Bnd>)> = (0..tiles.len()).into_par_iter().filter(|&k| bbox.is_none_or(|b| touches(&tiles[k].bbox, &b))).map(|k| towns_of(&decode_tile(k))).collect();
+        let (mut list, mut bnds) = (Vec::new(), Vec::new());
+        for (a, b) in got {
+            list.extend(a);
+            bnds.extend(b);
+        }
+        let n_bnds = bnds.len();
+        let towns = Towns::new(list, bnds);
+        println!("towns: {}, {} with their areas (of {n_bnds} boundaries), in {:.0} s", towns.list.len(), towns.shapes.len(), t.elapsed().as_secs_f64());
         let _ = TOWNS.set(towns);
     }
 
