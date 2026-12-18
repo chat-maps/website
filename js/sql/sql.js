@@ -58,7 +58,7 @@ function start() {
     const read = (m.scans || []).map((x) => `${x.table} "${x.key}" in ${x.areas} area${x.areas === 1 ? "" : "s"}`);
     const spent = `${Math.round(m.ms)} ms, ${reads.requests} requests, ${kb(reads.bytes)}${read.length ? `. Read ${[...new Set(read)].slice(0, 3).join("; ")}${new Set(read).size > 3 ? "; …" : ""}` : ""}`;
     if (m.error) { $("status").textContent = spent; $("out").replaceChildren(el("p", "err", m.error)); return; }
-    $("status").textContent = `${m.rows.length} rows, ${spent}`;
+    $("status").textContent = `${m.rows.length} row${m.rows.length === 1 ? "" : "s"}, ${spent}`;
     show(m.columns, m.rows);
   };
 
