@@ -7,8 +7,11 @@
 //   crossings  a and b, each = or like 'x%': the pair, either way round (a row a crossing
 //              of King and Queen is twice: a King, b Queen; a Queen, b King)
 //
-// and, for any of them, lon and lat ranges (between, <, >=, …): only the areas that box
-// touches (every area without). Anything else is SQLite's to check, after the read.
+// and, for any of them, lon and lat ranges (between, <, >=, …) and within(geom, place):
+// only the areas that box, or the place's outline's, touches (every area without), and
+// within(), only the rows in the outline. A place is a name, as the map's search finds it
+// first ('Kitchener': Ontario's), or an OSM id ('r2062153'). Anything else is SQLite's
+// to check, after the read. (geom: a row's point, as GeoJSON.)
 // A query without what its table needs is an error that says what to add.
 // `like` here matches as the index does (lower case, no accents: 'café%' finds "Cafe
 // Pyrus"), so the tables check it themselves; `=` SQLite checks, exactly.
@@ -18,11 +21,30 @@ import { norm } from "../core/filters.js";
 import { plainStreet } from "../goblin/names.js";
 
 const key = (s) => norm(s).trim();
+const num = (s) => (s == null || s === "" ? null : +s / 1e5);
+
+// Whether [x, y] is in a GeoJSON Polygon or MultiPolygon (holes and all: even-odd).
+function inside([x, y], g) {
+  const polys = g.type === "Polygon" ? [g.coordinates] : g.type === "MultiPolygon" ? g.coordinates : [];
+  let n = 0;
+  for (const rings of polys) for (const ring of rings) for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i], [xj, yj] = ring[j];
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) n++;
+  }
+  return n % 2 === 1;
+}
+function boxOf(g) {
+  const b = [Infinity, Infinity, -Infinity, -Infinity];
+  const walk = (c) => (typeof c[0] === "number" ? ((b[0] = Math.min(b[0], c[0])), (b[1] = Math.min(b[1], c[1])), (b[2] = Math.max(b[2], c[0])), (b[3] = Math.max(b[3], c[1]))) : c.forEach(walk));
+  walk(g.coordinates);
+  return b;
+}
+const pointOf = (geom) => { try { const g = JSON.parse(geom); return g?.type === "Point" ? g.coordinates : null; } catch { return null; } };
 const BOX = ["lon", "lat"];
 
 const TABLES = {
   names: {
-    cols: { name: "TEXT", also: "TEXT", kind: "TEXT", addr: "TEXT", nearby: "TEXT", area: "TEXT", lon: "REAL", lat: "REAL" },
+    cols: { name: "TEXT", also: "TEXT", kind: "TEXT", addr: "TEXT", nearby: "TEXT", area: "TEXT", lon: "REAL", lat: "REAL", geom: "TEXT" },
     pushed: ["name", "also"],
     needs: "a name: name = 'Tim Hortons', or name like 'tim hort%' (or the same on also)",
     // One of name or also: the keys under it; rows whose that name starts so.
@@ -34,20 +56,20 @@ const TABLES = {
     },
   },
   addresses: {
-    cols: { number: "TEXT", street: "TEXT", city: "TEXT", area: "TEXT", lon: "REAL", lat: "REAL" },
+    cols: { number: "TEXT", street: "TEXT", city: "TEXT", area: "TEXT", lon: "REAL", lat: "REAL", geom: "TEXT" },
     pushed: ["number", "street"],
     needs: "a house number: number = '35' (and street = … or street like 'king%', to read less)",
     read(c, ask) {
-      const num = c.number?.find((x) => x.op === "eq");
-      if (!num) return null;
-      const n = key(num.v);
+      const eq = c.number?.find((x) => x.op === "eq");
+      if (!eq) return null;
+      const n = key(eq.v);
       if (!c.street) return ask("addr", `${n} `);
       const { prefix, check } = startOf(c.street, plainStreet);
       return ask("addr", `${n} ${prefix}`).filter((r) => !check || plainStreet(r.street).startsWith(prefix));
     },
   },
   crossings: {
-    cols: { a: "TEXT", b: "TEXT", area: "TEXT", lon: "REAL", lat: "REAL" },
+    cols: { a: "TEXT", b: "TEXT", area: "TEXT", lon: "REAL", lat: "REAL", geom: "TEXT" },
     pushed: ["a", "b"],
     needs: "both streets: a like 'king%' and b like 'university%'",
     // A pair is one row, under the first word of one of its names (js/core/namesearch.js
@@ -77,7 +99,20 @@ function startOf(conds, keyOf) {
 const namesOf = (v) => String(v ?? "").split(/;|\|/);
 
 export function installTables(sqlite3, db, ask, scans) {
-  const { capi, vtab } = sqlite3;
+  const { capi, vtab, wasm } = sqlite3;
+  // Places' outlines, read once a page: by what within() was given.
+  const outlines = new Map();
+  const outlineOf = (place) => {
+    const k = String(place).trim().toLowerCase();
+    if (!outlines.has(k)) { const { outline } = ask({ place: String(place) }); outlines.set(k, { ...outline, box: boxOf(outline.geometry) }); }
+    return outlines.get(k);
+  };
+  // within(geom, place) where the tables don't take it (in a select, or with a place
+  // from a row not read yet): the same test, row by row.
+  const within = (geom, place) => { const pt = pointOf(geom); if (!pt || place == null) return 0; const o = outlineOf(place); return +inside(pt, o.geometry); };
+  db.createFunction("within", (ctx, geom, place) => within(geom, place), { arity: 2, deterministic: true });
+  const withinPtr = wasm.installFunction("v(pip)", (pCtx, argc, argv) => { const [g, p] = capi.sqlite3_values_to_js(argc, argv); capi.sqlite3_result_js(pCtx, within(g, p)); });
+  const WITHIN = capi.SQLITE_INDEX_CONSTRAINT_FUNCTION || 150;
   const OPS = { [capi.SQLITE_INDEX_CONSTRAINT_EQ]: "eq", [capi.SQLITE_INDEX_CONSTRAINT_LIKE]: "like", [capi.SQLITE_INDEX_CONSTRAINT_GE]: "ge", [capi.SQLITE_INDEX_CONSTRAINT_GT]: "ge", [capi.SQLITE_INDEX_CONSTRAINT_LE]: "le", [capi.SQLITE_INDEX_CONSTRAINT_LT]: "le" };
   // The plans xBestIndex made, by idxNum: [[column, op], …] in xFilter's argument order.
   const plans = [];
@@ -88,9 +123,18 @@ export function installTables(sqlite3, db, ask, scans) {
       const c = {};
       plans[idxNum].forEach(([col, op], i) => (c[col] ||= []).push({ op, v: vals[i] }));
       const bound = (col, op, d) => c[col]?.filter((x) => x.op === op && x.v != null).map((x) => +x.v).reduce((a, b) => (op === "ge" ? Math.max(a, b) : Math.min(a, b)), d) ?? d;
-      const bbox = c.lon || c.lat ? [bound("lon", "ge", -180), bound("lat", "ge", -90), bound("lon", "le", 180), bound("lat", "le", 90)] : null;
-      const ask1 = (table, prefix) => { const { rows, areas } = ask({ table, prefix, bbox }); scans.push({ table: name, key: prefix, areas }); return rows; };
-      const rows = t.read(c, ask1);
+      let bbox = c.lon || c.lat ? [bound("lon", "ge", -180), bound("lat", "ge", -90), bound("lon", "le", 180), bound("lat", "le", 90)] : null;
+      const places = (c.geom || []).map((x) => outlineOf(x.v));
+      for (const { box } of places) bbox = bbox ? [Math.max(bbox[0], box[0]), Math.max(bbox[1], box[1]), Math.min(bbox[2], box[2]), Math.min(bbox[3], box[3])] : box;
+      const empty = bbox && (bbox[0] > bbox[2] || bbox[1] > bbox[3]);
+      const ask1 = (table, prefix) => {
+        if (empty) return [];
+        const { rows, areas } = ask({ table, prefix, bbox });
+        scans.push({ table: name, key: prefix, areas, places: places.map((p) => p.label) });
+        return rows;
+      };
+      let rows = t.read(c, ask1);
+      if (rows && places.length) rows = rows.filter((r) => { const pt = [num(r.x), num(r.y)]; return places.every((p) => pt[0] >= p.box[0] && pt[0] <= p.box[2] && pt[1] >= p.box[1] && pt[1] <= p.box[3] && inside(pt, p.geometry)); });
       if (!rows) throw new Error(`${name} needs ${t.needs}`);
       const cur = vtab.xCursor.get(pCursor);
       cur.rows = rows;
@@ -113,15 +157,15 @@ export function installTables(sqlite3, db, ask, scans) {
           const plan = [];
           for (let i = 0; i < ii.$nConstraint; i++) {
             const c = ii.nthConstraint(i);
-            const col = cols[c.$iColumn], op = OPS[c.$op];
+            const col = cols[c.$iColumn], op = c.$op === WITHIN ? "within" : OPS[c.$op];
             if (!c.$usable || !op) continue;
-            const box = BOX.includes(col) && (op === "ge" || op === "le");
+            const box = (BOX.includes(col) && (op === "ge" || op === "le")) || (col === "geom" && op === "within");
             const pushed = t.pushed.includes(col) && (op === "eq" || op === "like");
             if (!box && !pushed) continue;
             plan.push([col, op]);
             const u = ii.nthConstraintUsage(i);
             u.$argvIndex = plan.length;
-            u.$omit = op === "like" ? 1 : 0; // (our like: as the index matches)
+            u.$omit = op === "like" || op === "within" ? 1 : 0; // (our like: as the index matches)
           }
           const has = new Set(plan.filter(([c]) => t.pushed.includes(c)).map(([c]) => c));
           // A plan with what the table needs, cheap; without, dear (xFilter then says
@@ -149,14 +193,20 @@ export function installTables(sqlite3, db, ask, scans) {
         xColumn(pCursor, pCtx, iCol) {
           const c = vtab.xCursor.get(pCursor), r = c.rows[c.i];
           const k = cols[iCol];
-          const v = k === "lon" ? num(r.x) : k === "lat" ? num(r.y) : r[k];
+          const v = k === "lon" ? num(r.x) : k === "lat" ? num(r.y) : k === "geom" ? (r.x == null ? null : `{"type":"Point","coordinates":[${num(r.x)},${num(r.y)}]}`) : r[k];
           capi.sqlite3_result_js(pCtx, v === "" || v === undefined ? null : v);
         },
         xRowid(pCursor, ppRowid) { vtab.xRowid(ppRowid, vtab.xCursor.get(pCursor).i); },
+        // within(geom, …) on this table's geom: ours, so xBestIndex sees it.
+        xFindFunction(pVtab, nArg, zName, ppFunc, ppArg) {
+          if (nArg !== 2 || wasm.cstrToJs(zName).toLowerCase() !== "within") return 0;
+          wasm.poke(ppFunc, withinPtr, "*");
+          wasm.poke(ppArg, 0, "*");
+          return WITHIN;
+        },
       },
     });
     const rc = capi.sqlite3_create_module(db.pointer, name, mod, 0);
     if (rc) throw new Error(`${name}: sqlite3_create_module: ${rc}`);
   }
 }
-const num = (s) => (s == null || s === "" ? null : +s / 1e5);
