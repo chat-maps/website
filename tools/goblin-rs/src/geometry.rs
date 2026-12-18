@@ -255,7 +255,7 @@ mod tests {
     }
 
     // Every whole y GeoDesk has (2^32 of them: a minute on 4 cores, so not every run:
-    // cargo test --release -- --ignored lat7_every_y).
+    // cargo test --release -- --ignored lat7_every_y; CI: goblin-lat.yml, when it changes).
     #[test]
     #[ignore]
     fn lat7_every_y() {
