@@ -5,6 +5,7 @@
 // waits for Run, so code from a link never runs unread.
 
 import { EXAMPLES } from "./examples.js";
+import { makeEditor } from "./editor.js";
 import { DEFAULTS } from "../osm/index.js";
 
 const $ = (s) => document.querySelector(s);
@@ -15,7 +16,7 @@ const builds = { sidecar: name("goblin") || DEFAULTS.sidecar, names: params.get(
 const COLORS = ["#d1495b", "#2a7de1", "#edae49", "#00798c", "#7b4fa0", "#5c946e"];
 const BASEMAP = "https://tiles.openfreemap.org/styles/positron";
 
-const editor = $("#code"), out = $("#log"), table = $("#table"), status = $("#status");
+const out = $("#log"), table = $("#table"), status = $("#status");
 
 // ---------- the code in the link ----------
 const toB64 = (bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -134,16 +135,13 @@ async function run() {
 }
 
 // ---------- the page ----------
+const editor = await makeEditor($("#code"), { onRun: () => run() });
 const pick = $("#examples");
 pick.append(...EXAMPLES.map((x, i) => el("option", { value: String(i) }, x.name)));
 pick.addEventListener("change", () => { editor.value = EXAMPLES[+pick.value].code; history.replaceState(null, "", location.pathname + location.search); });
 $("#run").addEventListener("click", run);
 $("#stop").addEventListener("click", stop);
 $("#share").addEventListener("click", share);
-editor.addEventListener("keydown", (e) => {
-  if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); run(); }
-  if (e.key === "Tab") { e.preventDefault(); const at = editor.selectionStart; editor.setRangeText("  ", at, editor.selectionEnd, "end"); }
-});
 $("#builds").textContent = `${builds.sidecar}${builds.names ? ` · ${builds.names}` : ""}`;
 
 const linked = /^#code=(.+)$/.exec(location.hash);
