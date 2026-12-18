@@ -8,6 +8,8 @@
 //              z10 cell); in a box, number or street or neither: every address in it
 //   crossings  a and b, each = or like 'x%': the pair, either way round (a row a crossing
 //              of King and Queen is twice: a King, b Queen; a Queen, b King)
+//   pois       kind = 'key=value' (or like 'key=%'), in a box: the map's data, every
+//              feature with the tag (tags: all of them, as JSON; shape: its GeoJSON)
 //
 // and, for any of them, lon and lat ranges (between, <, >=, …) and within(geom, place):
 // only the areas that box, or the place's outline's, touches (every area without), and
@@ -123,6 +125,23 @@ const TABLES = {
       return { table: "cross", prefix: under, need: ["a", "b"], width: 2, test: (b, j) => (j & 1 ? fits(b.cols.b[j >> 1], b.cols.a[j >> 1]) : fits(b.cols.a[j >> 1], b.cols.b[j >> 1])) };
     },
   },
+  // The map's data: a tag's features in a box (kind = 'amenity=cafe', or like
+  // 'amenity=%' for every amenity, or 'amenity=ca%'), read whole (one batch).
+  pois: {
+    cols: { kind: "TEXT", name: "TEXT", osm: "TEXT", tags: "TEXT", lon: "REAL", lat: "REAL", geom: "TEXT", shape: "TEXT" },
+    pushed: ["kind"],
+    needs: "a tag and a box: kind = 'amenity=cafe' (or like 'amenity=%') and within(geom, 'Kitchener') or lon and lat ranges",
+    plan(c, bbox) {
+      if (!c.kind || !bbox) return null;
+      const eq = c.kind.find((x) => x.op === "eq");
+      const v = String(eq ? eq.v : c.kind.find((x) => x.op === "like").v);
+      const m = eq ? /^([^=]+)=(.+)$/.exec(v) : /^([^=%_]+)=([^%_]*)%$/.exec(v);
+      if (!m) return { error: eq ? `pois: kind = '${v}': a tag, 'key=value'` : `pois: kind like '${v}': a tag's key, then = and the start of its value, then % ('amenity=%', 'amenity=ca%')` };
+      const [, k, val] = m, low = val.toLowerCase();
+      // (Like: the value's start, any case, as SQLite's like.)
+      return { table: "pois", rules: [{ [k]: eq ? val : "*" }], need: eq || !low ? [] : ["kind"], test: eq || !low ? null : (b, i) => b.cols.kind[i].slice(k.length + 1).toLowerCase().startsWith(low) };
+    },
+  },
 };
 
 // The start of the key a column's conditions say: from = (SQLite checks it) or from
@@ -194,11 +213,11 @@ export function installTables(sqlite3, db, ask, scans) {
       Object.assign(cur, { batch: null, list: [], i: 0, width, cols: used });
       cur.done = (!!bbox && (bbox[0] > bbox[2] || bbox[1] > bbox[3])) || eqs.some(([, v]) => v == null || v === "");
       if (cur.done) return;
-      cur.log = { table: name, key: plan.prefix, areas: 0, read: 0, places: places.map((p) => p.label) };
+      cur.log = { table: name, key: plan.prefix ?? Object.entries(plan.rules[0])[0].join("="), areas: 0, read: 0, places: places.map((p) => p.label) };
       scans.push(cur.log);
       // The next batch, and which of its rows (j: row i, or with width 2, j = 2i + way) pass.
       cur.next = (scan) => {
-        const b = ask(scan == null ? { table: plan.table, prefix: plan.prefix, bbox, cells: plan.cells, fields } : { scan });
+        const b = ask(scan == null ? (plan.rules ? { rules: plan.rules, bbox, fields } : { table: plan.table, prefix: plan.prefix, bbox, cells: plan.cells, fields }) : { scan });
         Object.assign(cur.log, { areas: b.areas, read: b.read, unit: b.unit, via: plan.table });
         cur.scan = b.scan;
         cur.done = b.done;
@@ -277,7 +296,7 @@ export function installTables(sqlite3, db, ask, scans) {
           const has = new Set(plan.filter(([c]) => t.pushed.includes(c)).map(([c]) => c));
           // A plan with what the table needs, cheap; without, dear (xFilter then says
           // what's missing), so SQLite takes any other first.
-          const enough = name === "crossings" ? has.has("a") && has.has("b") : name === "addresses" ? plan.some(([c, o]) => (c === "number" && o === "eq") || BOX.includes(c) || c === "geom") : has.size > 0;
+          const enough = name === "pois" ? has.has("kind") && plan.some(([c]) => BOX.includes(c) || c === "geom") : name === "crossings" ? has.has("a") && has.has("b") : name === "addresses" ? plan.some(([c, o]) => (c === "number" && o === "eq") || BOX.includes(c) || c === "geom") : has.size > 0;
           ii.$estimatedCost = enough ? 100 / (1 + plan.length) : 1e12;
           // (colUsed: a bit a column, the last for any past 63; ours are fewer.)
           const usedBits = BigInt(ii.$colUsed);

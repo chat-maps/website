@@ -5,8 +5,10 @@ import { openNames } from "../goblin/names.js";
 import { searchPlaces, describePlace } from "../core/places.js";
 import { boundaryOf } from "../core/boundaries.js";
 import { rangeFetch } from "../core/rangefetch.js";
+import { openGoblin } from "../goblin/index.js";
+import { matchRules } from "../core/rules.js";
 
-let names, port, ctrl, data, pending = null, sent = 0;
+let names, port, ctrl, data, pending = null, sent = 0, goblinBase, goblin = null;
 // Every request, to the page's log.
 // A query's read budget (bytes from the network; a read answered from what's read
 // already is free): db.js says each query's ({ begin, budget }). A read is checked
@@ -19,11 +21,21 @@ function withinBudget() {
 const logged = (url, init) => counted(fetch, url, init);
 // (Places' files a range at its own address: js/core/rangefetch.js.)
 const loggedRanges = (url, init) => counted(rangeFetch, url, init);
+// The map's data's reads: pois' query is one big read, so stopped at its next fetch past
+// the budget; and a query's reads still going once it's over (it failed, say) none of
+// the next's, nor counted in its budget.
+let epoch = 0, poisEpoch = -1;
+const loggedMap = (url, init) => {
+  if (poisEpoch !== epoch) return Promise.reject(new Error("that query is over"));
+  withinBudget();
+  return counted(fetch, url, init);
+};
 async function counted(fetchFn, url, init) {
-  const t0 = performance.now();
+  const mine = epoch, t0 = performance.now();
   const res = await fetchFn(url, init);
   const range = init?.headers?.Range || "";
   const len = Number(res.headers.get("content-length")) || 0;
+  if (mine !== epoch) return res;
   spent += len;
   postMessage({ request: { url: String(url), range, bytes: len, ms: performance.now() - t0 } });
   return res;
@@ -154,6 +166,42 @@ function finish(scan, chunks) {
   return { scan: scan.id, chunks, fields: scan.fields, done, areas: scan.units, read, unit: scan.unit };
 }
 
+// pois: the map's data (a goblin sidecar, js/goblin/index.js) in a box, with a tag
+// (rules, js/core/rules.js: [{ amenity: "cafe" }]): every feature at once, one batch.
+// kind: the tag's "key=value"; osm: "n123", "w45", "r6"; x and y: its point (a shape's,
+// its box's middle); tags, JSON; shape, its GeoJSON geometry.
+async function pois({ rules, bbox, fields }) {
+  poisEpoch = epoch;
+  goblin ||= openGoblin(goblinBase, { fetch: loggedMap });
+  goblin.catch(() => (goblin = null));
+  const g = await goblin;
+  const [key] = Object.keys(rules[0]);
+  // (Over budget, it stops reading its tiles, too: signal.)
+  const stop = new AbortController();
+  let fc;
+  try { fc = await g.query({ bbox, filter: matchRules(rules), signal: stop.signal }); } finally { stop.abort(); poisEpoch = -1; }
+  withinBudget();
+  const rows = fc.features.map((f) => {
+    const p = f.properties, tags = {};
+    for (const k in p) if (k[0] !== "@") tags[k] = p[k];
+    const b = p["@bbox"], c = f.geometry?.type === "Point" ? f.geometry.coordinates : b ? [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2] : [0, 0];
+    return { kind: `${key}=${p[key]}`, name: p.name ?? "", osm: `${p["@type"][0]}${p["@id"]}`, x: Math.round(c[0] * 1e5), y: Math.round(c[1] * 1e5), tags: JSON.stringify(tags), shape: f.geometry ? JSON.stringify(f.geometry) : "" };
+  });
+  return { scan: 0, chunks: [chunkOf(rows, fields)], fields, done: true, areas: 1, read: 1, unit: "box" };
+}
+// Rows (objects) as a chunk, as names.js searchColumns gives them.
+function chunkOf(rows, fields) {
+  const cols = {};
+  for (const f of fields) {
+    if (INTS.has(f)) { cols[f] = Int32Array.from(rows, (r) => r[f] || 0); continue; }
+    const bytes = enc.encode(rows.map((r) => r[f] ?? "").join("\u0001")), starts = new Int32Array(rows.length + 1);
+    for (let k = 0, i = 1; k < bytes.length; k++) if (bytes[k] === 1) starts[i++] = k + 1;
+    starts[rows.length] = bytes.length + 1;
+    cols[f] = { bytes, starts };
+  }
+  return { n: rows.length, cols, from: 0 };
+}
+
 // A place's outline, for within(): by OSM id ("r2062153"), or the place a search for its
 // name finds first (js/core/places.js, as the map's own search: "Kitchener" is Ontario's).
 async function outline({ place }) {
@@ -171,13 +219,14 @@ onmessage = async ({ data: m }) => {
   data = new Uint8Array(m.data);
   ctrl = new Int32Array(m.ctrl);
   names = openNames(m.base, { fetch: logged });
+  goblinBase = m.goblin;
   port.onmessage = async ({ data: q }) => {
     if (q.next) return chunk();
     try {
-      if (q.begin) { spent = 0; budget = q.budget ?? Infinity; timing = { searchMs: 0, encodeMs: 0 }; return answer({}); }
+      if (q.begin) { epoch++; spent = 0; budget = q.budget ?? Infinity; timing = { searchMs: 0, encodeMs: 0 }; return answer({}); }
       if (q.timing) return answer({ timing });
       const t0 = performance.now();
-      const res = q.place != null ? await outline(q) : q.scan != null ? await more(q) : await search(q);
+      const res = q.place != null ? await outline(q) : q.rules ? await pois(q) : q.scan != null ? await more(q) : await search(q);
       timing.searchMs += performance.now() - t0;
       if (res.chunks) { const { chunks, fields, ...meta } = res; answerRows(meta, chunks, fields); } else answer(res);
     } catch (e) {
