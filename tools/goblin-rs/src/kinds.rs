@@ -884,8 +884,10 @@ pub fn run(src: &str, dir: &str) {
         let cells: Vec<(Vec<String>, usize)> = by_cell.into_iter().map(|(c, list)| (list, cell_sizes[&c])).collect();
         // Cells read and sorted ahead by `jobs` threads, at most AHEAD bytes of them
         // waiting (and the one wanted next, whatever its size), so this thread only
-        // blocks them. (One past cell_max: here, in its quarters, as it comes.)
-        const AHEAD: usize = 1 << 30;
+        // blocks them. (One past cell_max: here, in its quarters, as it comes.) Read,
+        // they take about twice that: Canada's peak was 3.5 GB at 1 GB ahead, 1.3 GB at
+        // 64 MB, as fast (the planet's at 1 GB: 14.9 GB, on a 15 GB machine).
+        const AHEAD: usize = 128 << 20;
         struct Ahead {
             ready: std::collections::BTreeMap<usize, Option<Vec<Line>>>,
             next: usize,
