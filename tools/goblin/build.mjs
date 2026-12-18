@@ -6,7 +6,7 @@
 // be drawn from the tiles' polygon under it (tools/goblin/tilepoint.mjs). A building's ring whose corners are all right
 // angles keeps them as such, its walls to 0.5 m (tools/goblin/square.mjs: its `sq`), and one
 // that isn't is only rounded (~1 m). Relations keep their members as IDs.
-//   [EXTENT=w,s,e,n] [ONLY=w,s,e,n] [EXTRA=n] node tools/goblin/build.mjs GOB IDS.json[,IDS2.json…] OUTDIR
+//   [EXTENT=w,s,e,n] [ONLY=w,s,e,n] [EXTRA=n] node tools/goblin/build.mjs GOB IDS.json|IDS.bin[,IDS2…] OUTDIR
 // GOB: a local file, or a URL (the planet's: then ONLY=w,s,e,n, the tiles over that box only,
 // and at most EXTRA more tiles read for relations' members). IDS files are taken together.
 // A lake in IDS.json's waterFrom (tools/goblin-rs predict-ids: the zoom the tiles' water
@@ -21,9 +21,10 @@
 // which caps the tiles read beyond the build's per thread).
 import { Worker, isMainThread, workerData, parentPort } from 'node:worker_threads';
 import { availableParallelism } from 'node:os';
-import { open, readFile, writeFile, mkdir } from 'node:fs/promises';
+import { open, writeFile, mkdir } from 'node:fs/promises';
 import { zstdCompressSync, constants } from 'node:zlib';
 import { encodeRecords } from './recbin.mjs';
+import { readIds } from './idsfile.mjs';
 import { openGob, relationGeometry } from '../../js/gob/index.js';
 import { allTiles } from '../../js/gob/archive.js';
 import { bboxFromBox } from '../../js/gob/mercator.js';
@@ -52,7 +53,7 @@ if (W) { ids = W.ids; inTiles = W.inTiles.map(sortedIn); water = W.water.map(([a
 else {
   const sets = [new Set(), new Set(), new Set()], wz = [new Map(), new Map(), new Map()];
   for (const f of idsPath.split(',')) {
-    ids = JSON.parse(await readFile(f, 'utf8'));
+    ids = await readIds(f);
     ids.node.forEach((x) => sets[0].add(x)); ids.way.forEach((x) => sets[1].add(x)); ids.relation.forEach((x) => sets[2].add(x));
     TYPES.forEach((k, t) => { for (const [id, z] of ids.waterFrom?.[k] || []) wz[t].set(id, Math.max(z, wz[t].get(id) || 0)); });
   }

@@ -86,9 +86,13 @@ if [ ! -s "$GOB" ]; then
   mv "$GOB.part" "$GOB"
 fi
 
-if [ ! -s "$WORK/ids.json" ]; then
-  step ids "$B" predict-ids "$GOB" "$WORK/ids.json.part" > "$WORK/ids.log"
-  mv "$WORK/ids.json.part" "$WORK/ids.json"
+# The basemap's IDs, as IDS.bin (an ids.json from before it is read as well: kept from an
+# earlier run, it's that run's).
+IDS=$WORK/ids.bin
+if [ ! -s "$IDS" ] && [ -s "$WORK/ids.json" ]; then IDS=$WORK/ids.json; fi
+if [ ! -s "$IDS" ]; then
+  step ids "$B" predict-ids "$GOB" "$WORK/ids.part.bin" > "$WORK/ids.log"
+  mv "$WORK/ids.part.bin" "$IDS"
 fi
 
 # Whether the packs' index lists a copy (kinds, areas): built already, and of this version
@@ -104,7 +108,7 @@ if ! has kinds 3 || ! has areas 2; then
   # (The sidecar again if it's gone: the same GOB and IDs give the same one.)
   if [ ! -s "$WORK/sidecar/index.json" ]; then
     find "$WORK/sidecar" -depth -delete 2>/dev/null || true
-    step build "$B" "$GOB" "$WORK/ids.json" "$WORK/sidecar" > "$WORK/build.log"
+    step build "$B" "$GOB" "$IDS" "$WORK/sidecar" > "$WORK/build.log"
   fi
   if [ ! -s "$WORK/themed/index.json" ]; then
     find "$WORK/themed" -depth -delete 2>/dev/null || true

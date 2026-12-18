@@ -81,6 +81,18 @@ jobs:
           tail -3 out/js.log
       - name: The same, byte for byte
         run: diff -r out/js out/rs
+      - name: The same from its IDs as IDS.bin (goblin-rs ids-bin), both ways, and as predict-ids writes it
+        run: |
+          tools/goblin-rs/target/release/goblin-rs ids-bin out/fixture/ids.json out/fixture/ids.bin
+          ls -l out/fixture/ids.json out/fixture/ids.bin
+          node tools/goblin/build.mjs out/fixture/waterloo.gob out/fixture/ids.bin out/js-bin > out/js-bin.log
+          tools/goblin-rs/target/release/goblin-rs out/fixture/waterloo.gob out/fixture/ids.bin out/rs-bin > out/rs-bin.log
+          diff -r out/js out/js-bin
+          diff -r out/js out/rs-bin
+          tools/goblin-rs/target/release/goblin-rs predict-ids out/fixture/waterloo.gob out/predicted.json > /dev/null
+          tools/goblin-rs/target/release/goblin-rs predict-ids out/fixture/waterloo.gob out/predicted.bin > /dev/null
+          tools/goblin-rs/target/release/goblin-rs ids-bin out/predicted.json out/predicted-from-json.bin
+          cmp out/predicted.bin out/predicted-from-json.bin
       - name: The same with a 4 MB point cache (a few tiles of points; evicting all the time)
         run: |
           POINT_CACHE_MB=4 tools/goblin-rs/target/release/goblin-rs out/fixture/waterloo.gob out/fixture/ids.json out/rs-tiny > out/rs-tiny.log 2> out/rs-tiny.err

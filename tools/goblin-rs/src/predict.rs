@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // goblin-rs predict-ids: which OSM ids OpenFreeMap's z14 tiles carry, worked
 // out from a GOB with the rules of the tileset it builds (omt.rs), not read
-// from its tiles. Writes the IDS.json the goblin build reads.
-//   [JOBS=n] [DETAIL=rows.tsv] [TILES=tiles.tsv] [ANY_TILE=1] goblin-rs predict-ids GOB OUT.json [w,s,e,n …]
+// from its tiles. Writes the IDS.json the goblin build reads, or (OUT.bin) its IDS.bin
+// (idsbin.rs): the same, in about a ninth of the room (Canada: 60 MB, not 554).
+//   [JOBS=n] [DETAIL=rows.tsv] [TILES=tiles.tsv] [ANY_TILE=1] goblin-rs predict-ids GOB OUT.json|OUT.bin [w,s,e,n …]
 // Boxes limit it to their z14 tiles (features elsewhere, and tiles outside,
 // don't count); none: the planet. EXTENT=w,s,e,n only limits the regions read
 // (as the build's EXTENT), keeping the planet's rules.
@@ -1027,24 +1028,6 @@ pub fn run(args: &[String]) {
         f.lock().unwrap().flush().unwrap();
     }
 
-    // IDS.json, as tools/goblin/ofmids.mjs writes it.
-    let h = &gob.header;
-    let mut w = std::io::BufWriter::new(std::fs::File::create(&args[1]).unwrap_or_else(|e| panic!("{}: {e}", args[1])));
-    write!(w, "{{\"zoom\":{Z},\"build\":\"predicted: GOB {} revision {}, OpenMapTiles 3.16.0 rules, {}\"", h.guid, h.revision, if any_rule { "any tile" } else { "every tile" }).unwrap();
-    let mut counts = [0u64; 3];
-    for (n, key) in ["node", "way", "relation"].iter().enumerate() {
-        write!(w, ",\"{key}\":[").unwrap();
-        let mut first = true;
-        ctx.out.ids[n].for_each(|id| {
-            if !first {
-                w.write_all(b",").unwrap();
-            }
-            first = false;
-            write!(w, "{id}").unwrap();
-            counts[n] += 1;
-        });
-        w.write_all(b"]").unwrap();
-    }
     // Lakes kept, from the zoom they're in the water layer: [id, zoom], by id.
     let mut water: [Vec<(u64, u8)>; 3] = Default::default();
     for shard in &ctx.out.water {
@@ -1057,24 +1040,62 @@ pub fn run(args: &[String]) {
     }
     // (0: not before z14, and not written.)
     let mut by_zoom = [0u64; 14];
-    write!(w, ",\"waterFrom\":{{").unwrap();
-    for (n, typ) in [WAY, RELATION].into_iter().enumerate() {
-        let v = &mut water[typ as usize];
+    for v in water.iter_mut() {
         v.sort_unstable();
-        write!(w, "{}\"{}\":[", if n > 0 { "," } else { "" }, ["node", "way", "relation"][typ as usize]).unwrap();
-        let mut first = true;
-        for &(id, wz) in v.iter() {
+        for &(_, wz) in v.iter() {
             by_zoom[wz as usize] += 1;
-            if wz == 0 {
-                continue;
-            }
-            write!(w, "{}[{id},{wz}]", if first { "" } else { "," }).unwrap();
-            first = false;
         }
-        w.write_all(b"]").unwrap();
+        v.retain(|&(_, wz)| wz != 0);
     }
-    w.write_all(b"}}").unwrap();
-    w.flush().unwrap();
+    let h = &gob.header;
+    let build = format!("predicted: GOB {} revision {}, OpenMapTiles 3.16.0 rules, {}", h.guid, h.revision, if any_rule { "any tile" } else { "every tile" });
+    let w = std::io::BufWriter::new(std::fs::File::create(&args[1]).unwrap_or_else(|e| panic!("{}: {e}", args[1])));
+    let mut counts = [0u64; 3];
+    for n in 0..3 {
+        ctx.out.ids[n].for_each(|_| counts[n] += 1);
+    }
+    if args[1].ends_with(".bin") {
+        // IDS.bin (idsbin.rs).
+        let mut o = crate::idsbin::Out::new(w, Z as u64, &build).unwrap();
+        for n in 0..3 {
+            o.list(counts[n]).unwrap();
+            ctx.out.ids[n].for_each(|id| o.id(id).unwrap());
+        }
+        for v in &water {
+            o.list(v.len() as u64).unwrap();
+            for &(id, wz) in v {
+                o.id(id).unwrap();
+                o.zoom(wz).unwrap();
+            }
+        }
+        o.finish().unwrap();
+    } else {
+        // IDS.json, as tools/goblin/ofmids.mjs writes it.
+        let mut w = w;
+        write!(w, "{{\"zoom\":{Z},\"build\":\"{build}\"").unwrap();
+        for (n, key) in ["node", "way", "relation"].iter().enumerate() {
+            write!(w, ",\"{key}\":[").unwrap();
+            let mut first = true;
+            ctx.out.ids[n].for_each(|id| {
+                if !first {
+                    w.write_all(b",").unwrap();
+                }
+                first = false;
+                write!(w, "{id}").unwrap();
+            });
+            w.write_all(b"]").unwrap();
+        }
+        write!(w, ",\"waterFrom\":{{").unwrap();
+        for (n, typ) in [WAY, RELATION].into_iter().enumerate() {
+            write!(w, "{}\"{}\":[", if n > 0 { "," } else { "" }, ["node", "way", "relation"][typ as usize]).unwrap();
+            for (i, &(id, wz)) in water[typ as usize].iter().enumerate() {
+                write!(w, "{}[{id},{wz}]", if i == 0 { "" } else { "," }).unwrap();
+            }
+            w.write_all(b"]").unwrap();
+        }
+        w.write_all(b"}}").unwrap();
+        w.flush().unwrap();
+    }
 
     let s = ctx.out.stats.lock().unwrap();
     println!("{} nodes, {} ways, {} relations ({} rule)", counts[0], counts[1], counts[2], if any_rule { "any-tile" } else { "every-tile" });
