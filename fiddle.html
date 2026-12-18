@@ -34,6 +34,18 @@
     #map { position: relative; }
     #legend { position: absolute; left: 10px; bottom: 28px; background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; font-size: 12px; z-index: 1; }
     #legend:empty { display: none; }
+    #inputs { position: absolute; left: 10px; top: 10px; z-index: 1; display: flex; flex-direction: column; gap: 6px; }
+    #inputs:empty { display: none; }
+    #inputs label { display: flex; align-items: center; gap: 8px; background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px 4px 10px; font-size: 12px; color: var(--muted); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+    #inputs input { font: 13px system-ui, sans-serif; color: var(--ink); border: 1px solid var(--line); border-radius: 4px; padding: 3px 6px; }
+    .chart { margin: 8px 0 10px; max-width: 560px; }
+    .chart figcaption { font-size: 12px; font-weight: 600; margin-bottom: 4px; }
+    .chart .bar { display: grid; grid-template-columns: minmax(80px, 34%) 1fr auto; gap: 8px; align-items: center; font-size: 12px; line-height: 20px; }
+    .chart .bar:hover { background: #f3f5f8; }
+    .chart .k { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .chart .t { height: 12px; }
+    .chart .f { display: block; height: 100%; background: var(--accent); border-radius: 0 4px 4px 0; min-width: 2px; }
+    .chart .v { color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; min-width: 3ch; }
     #legend .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
     #builds { font-size: 11px; color: var(--muted); }
     .pop th { text-align: left; padding-right: 8px; color: var(--muted); font-weight: 500; }
@@ -59,14 +71,15 @@
     <div id="below">
       <div id="help">
         <code>osm.area(name)</code> · <code>osm.features({ area | bbox, concept | tags })</code> · <code>osm.estimate(q)</code> · <code>osm.concept(words)</code> · <code>osm.areasIn(area)</code> ·
-        <code>osm.names.find/suggest/address/crossing</code> · <code>osm.ops.within/near/nearest/measure/countBy/points/where/distance</code> · <code>log(…)</code> · <code>show(features, { name, color, colorBy, label })</code> · <code>return</code> what to draw. Ctrl+Space for help as you type.
+        <code>osm.names.find/suggest/address/crossing</code> · <code>osm.ops.within/near/nearest/measure/countBy/points/where/distance</code> · <code>log(…)</code> · <code>input(label, value)</code> · <code>chart(rows, { title })</code> · <code>show(features, { name, color, colorBy, label })</code> · <code>return</code> what to draw. Ctrl+Space for help as you type.
         OpenStreetMap data © its contributors, ODbL.
       </div>
       <div id="log"></div>
+      <div id="charts"></div>
       <table id="table"></table>
     </div>
   </div>
-  <div id="map"><div id="legend"></div></div>
+  <div id="map"><div id="inputs"></div><div id="legend"></div></div>
   <script type="module" src="js/fiddle/main.js"></script>
 </body>
 </html>

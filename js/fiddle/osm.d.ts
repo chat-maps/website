@@ -107,3 +107,17 @@ declare function log(...values: any[]): void;
  * Return features (or a value) to show them as the result.
  */
 declare function show<T extends Features>(features: T, options?: { name?: string; color?: string; colorBy?: string; label?: string }): T;
+/**
+ * A box over the map, labelled `label`, holding `value` until something else is typed in
+ * it (Enter runs again). Gives back what's in it: a number if `value` is one.
+ * @example const town = input("Town", "Guelph");
+ */
+declare function input(label: string, value: number): number;
+declare function input(label: string, value?: string): string;
+/**
+ * Bars, below the code (the first 40): rows as [label, value] pairs (a Map too), or objects
+ * with `label` and `value` keys (or the keys named). `max`: the scale's end, to give several
+ * charts one scale.
+ * @example chart([["Main Street", 387], ["Elm Street", 234]], { title: "Streets" })
+ */
+declare function chart<R>(rows: R, options?: { title?: string; color?: string; label?: string; value?: string; max?: number }): R;

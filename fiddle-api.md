@@ -13,9 +13,13 @@ asked to write scripts.
 ## How a script runs
 
 - A script is the body of an async function: use `await` freely, and `return` at the top level.
-- It has three globals: `osm` (the library), `log(...)` (writes to the log under the code) and
-  `show(features, options)` (draws on the map). Nothing else is set up: no DOM, no imports.
-  It runs in a web worker, so `fetch` works but isn't needed.
+- It has five globals: `osm` (the library), `log(...)` (writes to the log under the code),
+  `show(features, options)` (draws on the map), `input(label, value)` (a box over the map for
+  the person running it to change: Enter runs again) and `chart(rows, options)` (bars under
+  the code). Nothing else is set up: no DOM, no imports. It runs in a web worker, so `fetch`
+  works but isn't needed.
+- Use `input` for what someone would want to change (the town, a distance), so the script
+  works for their own place too.
 - What it returns is shown as well: features are drawn and listed in a table; any other value
   is printed. Return the result of `show(...)` to draw it once, with its options.
 - Coordinates are `[longitude, latitude]`, distances are metres, as in GeoJSON.
@@ -47,7 +51,8 @@ Give them a link that opens it in the fiddle:
     <site>/fiddle#js=<the script, URL-encoded (encodeURIComponent)>
 
 `<site>` is the site this file is on. The script opens in the editor and waits for them to
-click Run.
+click Run. To fill in its inputs, add `&in=` and a URL-encoded JSON object of their values by
+label: `&in=` + `encodeURIComponent(JSON.stringify({ Town: "Guelph" }))`.
 
 ## The API
 
@@ -161,6 +166,20 @@ declare function log(...values: any[]): void;
  * Return features (or a value) to show them as the result.
  */
 declare function show<T extends Features>(features: T, options?: { name?: string; color?: string; colorBy?: string; label?: string }): T;
+/**
+ * A box over the map, labelled `label`, holding `value` until something else is typed in
+ * it (Enter runs again). Gives back what's in it: a number if `value` is one.
+ * @example const town = input("Town", "Guelph");
+ */
+declare function input(label: string, value: number): number;
+declare function input(label: string, value?: string): string;
+/**
+ * Bars, below the code (the first 40): rows as [label, value] pairs (a Map too), or objects
+ * with `label` and `value` keys (or the keys named). `max`: the scale's end, to give several
+ * charts one scale.
+ * @example chart([["Main Street", 387], ["Elm Street", 234]], { title: "Streets" })
+ */
+declare function chart<R>(rows: R, options?: { title?: string; color?: string; label?: string; value?: string; max?: number }): R;
 ```
 
 ## Examples
@@ -187,48 +206,56 @@ show(osm.ops.within(cells, city), { name: "km to an ER", colorBy: "km" });
 return show(er, { name: "emergency departments", color: "#b42318" });
 ```
 
-### A pub crawl, nearest first (Guelph)
+### Coffee territories (Toronto)
 
 ```js
-const town = await osm.area("Guelph");
-const pubs = await osm.features({ area: town, tags: { amenity: ["pub", "bar"] } });
-log(`${pubs.features.length} pubs and bars in Guelph`);
+// Coffee territories: every ~400 m square of a city, coloured by the coffee nearest it.
+const city = await osm.area(input("City", "Toronto"));
+const shops = await osm.features({ area: city, tags: { amenity: ["cafe", "fast_food"] } });
+const CHAINS = { "Tim Hortons": "#c8102e", "Starbucks": "#00704a", "Second Cup": "#e6a700", "Independent cafes": "#6a4fa3" };
+const whose = (f) => (f.properties.brand in CHAINS ? f.properties.brand : f.properties.amenity === "cafe" && !f.properties.brand ? "Independent cafes" : null);
+const coffee = shops.features.filter(whose).map((f) => ({ at: osm.ops.pointOf(f), who: whose(f) }));
+log(Object.keys(CHAINS).map((c) => `${c}: ${coffee.filter((s) => s.who === c).length}`).join(" · "));
 
-// Start at the one nearest Guelph City Hall; then, each time, walk to the nearest not yet visited.
-let here = [-80.2482, 43.5437], left = pubs.features.filter((f) => f.properties.name);
-const stops = [], route = [here];
-while (stops.length < 8 && left.length) {
-  const [next] = osm.ops.nearest(here, left, 1).features;
-  here = osm.ops.pointOf(next);
-  stops.push({ ...next, geometry: { type: "Point", coordinates: here }, properties: { stop: stops.length + 1, name: next.properties.name, walk_m: next.properties._metres } });
-  route.push(here);
-  left = left.filter((f) => f.properties["@id"] !== next.properties["@id"]);
+// The grid; each square's coffee is the nearest shop's (by its middle).
+const [w, s, e, n] = city.bbox, step = 0.004, cells = [];
+for (let x = w; x < e; x += step) for (let y = s; y < n; y += step * 0.72) {
+  const mid = [x + step / 2, y + step * 0.36];
+  let best = Infinity, who = null;
+  for (const c of coffee) { const d = osm.ops.distance(mid, c.at); if (d < best) (best = d), (who = c.who); }
+  cells.push({ type: "Feature", properties: { nearest: who, metres: Math.round(best) },
+    geometry: { type: "Polygon", coordinates: [[[x, y], [x + step, y], [x + step, y + step * 0.72], [x, y + step * 0.72], [x, y]]] } });
 }
-const km = stops.reduce((m, f) => m + f.properties.walk_m, 0) / 1000;
-log(`${stops.length} stops, ${km.toFixed(1)} km on foot (as the crow flies)`);
-show([{ type: "Feature", properties: { name: "the crawl" }, geometry: { type: "LineString", coordinates: route } }], { name: "route", color: "#c2410c" });
-return show(stops, { name: "stops", color: "#c2410c", label: "stop" });
+const mine = osm.ops.within(cells, city).features;
+for (const [chain, color] of Object.entries(CHAINS)) show(mine.filter((c) => c.properties.nearest === chain), { name: chain, color });
+chart(Object.keys(CHAINS).map((c) => [c, Math.round((100 * mine.filter((m) => m.properties.nearest === c).length) / mine.length)]), { title: `Share of ${city.name} (%) nearest to…` });
 ```
 
-### Streets named after trees (Kitchener-Waterloo)
+### The commonest street names, by state or province
 
 ```js
-// Streets named after trees, in Kitchener and Waterloo.
-const TREES = { Maple: "#c2410c", Oak: "#7c5a2a", Pine: "#2f7a4d", Birch: "#8a919c", Cedar: "#a05a1c", Willow: "#6a9a3a", Elm: "#2a5db0", Spruce: "#1f5f5f", Cherry: "#b42357", Ash: "#6a4fa3" };
-const q = { tags: { highway: ["residential", "living_street", "unclassified", "tertiary", "secondary", "primary"], name: "*" } };
-const streets = [];
-for (const town of ["Kitchener", "Waterloo, Ontario"]) streets.push(...(await osm.features({ ...q, area: await osm.area(town) })).features);
+// The commonest street names in a state or province (try "Vermont", "Nova Scotia", "Ontario").
+const where = input("State or province", "Ohio");
+const place = await osm.area(where);
+if (!place) throw new Error(`no place called "${where}"`);
+const streets = await osm.features({ area: place, tags: { highway: ["residential", "living_street", "unclassified", "tertiary", "secondary", "primary", "trunk"], name: "*" }, budget: { bytes: 150e6 } });
 
-const found = [];
-for (const [tree, color] of Object.entries(TREES)) {
-  const word = new RegExp(`\\b${tree}\\b`, "i");
-  const named = osm.ops.where(streets, (f) => word.test(f.properties.name));
-  const names = [...new Set(named.features.map((f) => f.properties.name))].sort();
-  if (!names.length) continue;
-  found.push({ tree, names });
-  show(named, { name: tree, color });
+// "East Main Street" is a Main Street. A street comes in pieces: count a name once per
+// ~10 km square, so a number is about how many towns have one.
+const plain = (n) => n.replace(/^(North|South|East|West|N|S|E|W)\.? (?=\S+ \S)/, "");
+const seen = new Set(), count = new Map();
+// Numbered roads ("Highway 17", "County Road 12") aren't names anyone chose: left out.
+const numbered = /\b(Highway|Route|Road|Hwy|Interstate|I|US|SR|CR)[ -]\d+/i;
+for (const f of streets.features) {
+  const [x, y] = osm.ops.pointOf(f), name = plain(f.properties.name);
+  if (numbered.test(name)) continue;
+  const key = `${name}|${Math.floor(x * 10)}|${Math.floor(y * 10)}`;
+  if (!seen.has(key)) seen.add(key), count.set(name, (count.get(name) || 0) + 1);
 }
-log(`${streets.length} street pieces; these are named for trees:`);
-found.sort((a, b) => b.names.length - a.names.length);
-for (const { tree, names } of found) log(`${tree} (${names.length}): ${names.join(", ")}`);
+const top = [...count].sort((a, b) => b[1] - a[1]).slice(0, 20);
+chart(top, { title: `Commonest street names in ${place.name}` });
+
+// On the map: the top three.
+const COLORS = ["#c2410c", "#2a5db0", "#2f7a4d"];
+top.slice(0, 3).forEach(([name], i) => show(osm.ops.where(streets, (f) => plain(f.properties.name) === name), { name, color: COLORS[i] }));
 ```

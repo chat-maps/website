@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // osmfiddle's runner (#423): a fiddle's code, run in this worker with the planet
 // (js/osm/index.js) as `osm`, so a slow query or a loop doesn't freeze the page, and
-// Stop is ending the worker. The page sends { code, builds }; this sends back
-//   { log: [text…] }  { show: { name, data, color?, colorBy? } }  { progress: text }
+// Stop is ending the worker. The page sends { code, builds, inputs }; this sends back
+//   { log: [text…] }  { show: { name, data, color?, colorBy?, label? } }  { progress: text }
+//   { input: { label, value } }  { chart: { title, rows: [[label, value]…] } }
 //   { done: { result, ms, traffic } }  { error: { message, stack } }
 // (A prototype: a worker of the site's, not yet a sandbox apart from it.)
 
@@ -49,8 +50,29 @@ self.onmessage = async ({ data: m }) => {
       post({ show: { name: o.name || null, color: o.color || null, colorBy: o.colorBy || null, label: o.label || null, data: r.features } });
       return fs;
     };
+    // A box on the page, with what's typed in it (or `value` until something is): a number
+    // if `value` is one.
+    const asked = new Set();
+    const input = (label, value = "") => {
+      label = String(label);
+      if (asked.has(label)) throw new Error(`input: "${label}" asked twice`);
+      asked.add(label);
+      const typed = m.inputs?.[label];
+      const v = typed === undefined || typed === "" ? value : typeof value === "number" && Number.isFinite(+typed) ? +typed : typed;
+      post({ input: { label, value: v } });
+      return v;
+    };
+    // Bars, below the code: rows as [label, value] pairs, or objects with `label` and `value`
+    // keys (or the ones named).
+    const chart = (rows, o = {}) => {
+      const lk = o.label || "label", vk = o.value || "value";
+      const pairs = [...(rows instanceof Map ? rows : rows || [])].map((r) => (Array.isArray(r) ? r : [r?.[lk], r?.[vk]])).map(([l, v]) => [String(l), +v]).filter(([, v]) => Number.isFinite(v));
+      if (!pairs.length) throw new Error("chart: give it rows: [[label, value], …] or [{ label, value }, …]");
+      post({ chart: { title: o.title || null, color: o.color || null, max: +o.max || null, rows: pairs.slice(0, 40) } });
+      return rows;
+    };
     const AsyncFunction = (async () => {}).constructor;
-    const result = await new AsyncFunction("osm", "log", "show", m.code)(osm, log, show);
+    const result = await new AsyncFunction("osm", "log", "show", "input", "chart", m.code)(osm, log, show, input, chart);
     const traffic = planet.builds.names ? await planet.names.traffic().catch(() => null) : null;
     post({ done: { result: asResult(result), shown: shown.has(result), ms: Math.round(performance.now() - t0), traffic } });
   } catch (err) {
