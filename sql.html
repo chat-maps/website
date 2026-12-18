@@ -15,6 +15,7 @@
     <p>SQLite in your browser, with tables read by range request from the planet's name index: <code>names</code>, <code>addresses</code> and <code>crossings</code>, and from the map's own data: <code>pois</code>. A prototype: see the <a href="https://github.com/chat-maps/website/tree/main/js/sql">source</a>.</p>
   </header>
   <textarea id="sql" spellcheck="false" aria-label="SQL"></textarea>
+  <div class="params" id="params"></div>
   <div class="bar"><button id="run" disabled>Starting…</button> <label class="budget">Budget <input id="budget" type="number" value="5" min="0.1" step="any" aria-label="Read budget in MB"> MB</label> <button id="copy" class="copy" type="button">Copy link</button> <span id="status"></span></div>
   <p class="bench"><a id="bench" href="#bench">Benchmark</a>: queries of different shapes, each run twice, with where the time went.</p>
   <p class="examples" id="examples">Try: </p>
@@ -28,6 +29,7 @@
       <li><code>pois(kind, name, osm, tags, lon, lat, shape)</code>: needs a tag, <code>kind = 'amenity=cafe'</code> or <code>like 'amenity=%'</code>, and a box. <code>tags</code> is all of a feature's tags, as JSON (<code>json_extract(tags, '$.cuisine')</code>); <code>shape</code> is its GeoJSON; <code>osm</code> is its id (<code>w45</code>), which <code>within()</code> takes too. <code>has_tag(tags, 'admin_level=6')</code> (or <code>'name'</code>, any value) reads only what has it, where <code>json_extract(tags, '$.admin_level') = '6'</code> reads them all.</li>
     </ul>
     <p>Each also has <code>geom</code>, its point as GeoJSON. <code>within(geom, 'Kitchener')</code> reads only the areas the place's outline touches, and keeps only the rows inside it; the place is the one the map's search finds first, or give its OSM id (<code>'r2062153'</code>), or a circle: <code>within(a.geom, around(n.geom, 300))</code>, within 300 m of each <code>n</code>, reads only the circle's box. A shape works too: <code>within(c.geom, n.shape)</code>, inside each <code>n</code>'s outline. <code>distance(a, b)</code> is metres between two points, and <code>dwithin(a, b, 300)</code> checks it row by row, reading no less. <code>length(shape)</code> is metres along it, <code>road_length(collect(shape))</code> the same but a divided road's two sides once, <code>area(shape)</code> square metres, <code>centroid(shape)</code> its middle as a point, <code>intersects(a, b)</code> whether two shapes touch, and <code>collect(shape)</code> joins a group's shapes into one. Ranges on <code>lon</code> and <code>lat</code> read only the areas that box touches. With neither, all 54 areas. <code>like</code> matches the way the index does: lower case, no accents, from the start of the name.</p>
+    <p>A named parameter, <code>:place</code> (or <code>@place</code>, <code>$place</code>), gets a box under the query: what's typed there is its value (a number if it reads as one), and a link keeps it.</p>
     <p>A query stops once it has read more than its budget from the network (what it has read already is free); raise the budget to go on.</p>
   </details>
   <div id="out"></div>
