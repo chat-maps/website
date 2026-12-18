@@ -4,6 +4,7 @@
 // isolated: _headers (tools/build.mjs) says so for the page and its workers.
 // ?names=planet-names-YYYYMMDD: another build's name index (as js/core/data.js).
 const $ = (id) => document.getElementById(id);
+const BUDGET = 5; // (MB: the budget input's default, sql.html)
 const MAP_MAX = 5000; // (rows drawn on the map at most)
 const K = "lon between -80.65 and -80.4 and lat between 43.38 and 43.53"; // (Kitchener-Waterloo)
 const EXAMPLES = [
@@ -111,11 +112,17 @@ function start() {
   const ms = (t) => `${Math.round(t)} ms`;
   const split = ({ indexMs, handoverMs, sqliteMs }) => `index ${ms(indexMs)}, handing over ${ms(handoverMs)}, SQLite ${ms(sqliteMs)}`;
 
+  // A link's hash: the query, and its budget if not the default ("#sql=…&budget=50").
+  function linkHash() {
+    const mb = Number($("budget").value);
+    return "#" + new URLSearchParams({ sql: $("sql").value, ...(mb > 0 && mb !== BUDGET ? { budget: String(mb) } : {}) }).toString().replace(/\+/g, "%20");
+  }
   async function run() {
     $("run").disabled = true;
     $("status").textContent = "Running…";
-    history.replaceState(null, "", "#sql=" + encodeURIComponent($("sql").value));
     const mb = Number($("budget").value);
+    // (The query in the address: a link to it.)
+    history.replaceState(null, "", linkHash());
     const m = await query($("sql").value, mb > 0 ? mb * 1048576 : undefined);
     $("run").disabled = false;
     const read = (m.scans || []).map((x) => `${x.table} "${x.key}"${x.via === "addrall" || x.via === "addrcell" ? ` (${x.via})` : ""} in ${x.read < x.areas ? `${x.read} of ` : ""}${x.areas} ${x.unit || "area"}${x.areas === 1 ? "" : "s"}${x.places?.length ? `, within ${x.places.join(" and ")}` : ""}${x.times > 1 ? `, ${x.times} times` : ""}`);
@@ -211,6 +218,13 @@ function start() {
   $("run").addEventListener("click", run);
   $("bench").addEventListener("click", (e) => { e.preventDefault(); history.replaceState(null, "", "#bench"); if (!$("run").disabled) bench(); });
   $("sql").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); if (!$("run").disabled) run(); } });
-  const fromHash = location.hash === "#bench" ? null : new URLSearchParams(location.hash.slice(1)).get("sql");
-  $("sql").value = fromHash || EXAMPLES[0][1];
+  const hash = location.hash === "#bench" ? new URLSearchParams() : new URLSearchParams(location.hash.slice(1));
+  $("sql").value = hash.get("sql") || EXAMPLES[0][1];
+  if (Number(hash.get("budget")) > 0) $("budget").value = hash.get("budget");
+  // Copy link: this query's (run or not), with its budget.
+  $("copy").addEventListener("click", async () => {
+    const url = `${location.origin}${location.pathname}${location.search}${linkHash()}`;
+    try { await navigator.clipboard.writeText(url); $("copy").textContent = "Copied"; } catch { prompt("The link:", url); }
+    setTimeout(() => ($("copy").textContent = "Copy link"), 1500);
+  });
 }

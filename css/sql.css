@@ -34,3 +34,4 @@ pre.md { font-size: 11px; background: #f9fafb; padding: 8px; overflow: auto; }
 table.pop { border-collapse: collapse; font-size: 12px; }
 table.pop th { text-align: left; padding: 1px 8px 1px 0; color: #555; font-weight: 500; vertical-align: top; }
 table.pop td { padding: 1px 0; word-break: break-word; }
+button.copy { background: white; color: #2563eb; margin-left: 6px; white-space: nowrap; flex-shrink: 0; }
