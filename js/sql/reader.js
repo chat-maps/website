@@ -46,6 +46,32 @@ function answer(msg) {
   pending = new TextEncoder().encode(JSON.stringify(msg));
   timing.encodeMs += performance.now() - t0;
   sent = 0;
+  Atomics.store(ctrl, 3, 0);
+  chunk();
+}
+// A batch of rows, as columns, only `fields` of them (the rest of the answer, `meta`,
+// as JSON): [header length (4 bytes)][header JSON][each field's column, at a multiple
+// of 4]: x and y as Int32Arrays, the rest as one UTF-8 string, its values joined by
+// U+0001. (db.js rowsOf reads it.) Much less to write and read than each row as JSON.
+const enc = new TextEncoder();
+const INTS = new Set(["x", "y"]);
+function answerRows(meta, rows, fields) {
+  const t0 = performance.now();
+  const parts = fields.map((f) => {
+    if (INTS.has(f)) { const a = new Int32Array(rows.length); for (let i = 0; i < rows.length; i++) a[i] = +rows[i][f] || 0; return new Uint8Array(a.buffer); }
+    return enc.encode(rows.map((r) => r[f] ?? "").join("\u0001"));
+  });
+  const head = enc.encode(JSON.stringify({ ...meta, n: rows.length, fields: fields.map((f, i) => [f, INTS.has(f) ? "i32" : "str", parts[i].length]) }));
+  const pad = (n) => (n + 3) & ~3;
+  const out = new Uint8Array(pad(4 + head.length) + parts.reduce((n, p) => n + pad(p.length), 0));
+  new DataView(out.buffer).setUint32(0, head.length, true);
+  out.set(head, 4);
+  let at = pad(4 + head.length);
+  for (const p of parts) { out.set(p, at); at += pad(p.length); }
+  pending = out;
+  timing.encodeMs += performance.now() - t0;
+  sent = 0;
+  Atomics.store(ctrl, 3, 1);
   chunk();
 }
 
@@ -73,7 +99,7 @@ function piecesOf({ table, prefix, bbox, cells }) {
 }
 async function search(q) {
   const pieces = piecesOf(q);
-  const scan = { id: ++lastScan, table: q.table, pieces, at: 0, skip: 0, group: 1, from: spent, unit: q.table === "addrcell" ? "cell" : "area", units: q.table === "addrcell" ? q.cells.length : pieces.length };
+  const scan = { id: ++lastScan, table: q.table, fields: q.fields, pieces, at: 0, skip: 0, group: 1, from: spent, unit: q.table === "addrcell" ? "cell" : "area", units: q.table === "addrcell" ? q.cells.length : pieces.length };
   scans.set(scan.id, scan);
   for (const old of scans.keys()) if (scans.size > 64) scans.delete(old); // (the oldest, unfinished)
   if (!pieces.length) return finish(scan, []);
@@ -106,7 +132,7 @@ function finish(scan, rows) {
   if (done) scans.delete(scan.id);
   // (How far, in the table's units: areas, or cells.)
   const read = done ? scan.units : Math.round((Math.min(scan.at + (scan.skip ? 1 : 0), scan.pieces.length) / scan.pieces.length) * scan.units);
-  return { scan: scan.id, rows, done, areas: scan.units, read, unit: scan.unit };
+  return { scan: scan.id, rows, fields: scan.fields, done, areas: scan.units, read, unit: scan.unit };
 }
 
 // A place's outline, for within(): by OSM id ("r2062153"), or the place a search for its
@@ -134,7 +160,7 @@ onmessage = async ({ data: m }) => {
       const t0 = performance.now();
       const res = q.place != null ? await outline(q) : q.scan != null ? await more(q) : await search(q);
       timing.searchMs += performance.now() - t0;
-      answer(res);
+      if (res.rows && res.fields) { const { rows, fields, ...meta } = res; answerRows(meta, rows, fields); } else answer(res);
     } catch (e) {
       answer({ error: String(e?.message || e) });
     }
