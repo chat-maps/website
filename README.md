@@ -1,4 +1,4 @@
-# Chat Maps
+# What is Chat Maps
 
 Chat Maps is a thematic map editor built for OSM. It prioritizes simplicity and makes many tradeoffs to achieve that goal.
 
@@ -10,7 +10,24 @@ Learn more at https://www.furfle.com/about
 
 Feedback is welcome, either as an issue in this repo or an email to cldellow@gmail.com.
 
-To work on the code, see [DEVELOPING.md](DEVELOPING.md).
+# I don't believe you
+
+Fair, it's *actually* a science experiment in what you can build without resorting to modern contrivances like, y'know, web servers.
+
+Chat Maps relies entirely on precomputed static files served on R2. The goal is to still enable some degree of exploratory analysis -- the sorts of queries you can do aren't known a priori.
+
+Sometimes this results in a brutal amount of data being transferred.
+
+Things I'm curious to build, to prove out the feasibility of the static file approach:
+
+- place autosuggest/geocoder
+  - cities, provinces, countries
+  - street addresses like “327 Northlake”
+  - intersections like “king and university”
+- router for walking/biking/driving
+- JavaScript API for querying OSM and doing spatial operations
+- `SELECT * FROM osm WHERE ...` , likely powered by Datasette
+- “x-ray”: see all OSM objects on a map, be able to click to inspect
 
 # Building the planet sidecar, name indexes
 
