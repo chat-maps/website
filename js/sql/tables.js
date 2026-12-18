@@ -167,11 +167,34 @@ const TABLES = {
       const m = eq ? /^([^=]+)=(.+)$/.exec(v) : /^([^=%_]+)=([^%_]*)%$/.exec(v);
       if (!m) return { error: eq ? `pois: kind = '${v}': a tag, 'key=value'` : `pois: kind like '${v}': a tag's key, then = and the start of its value, then % ('amenity=%', 'amenity=ca%')` };
       const [, k, val] = m, low = val.toLowerCase();
+      // has_tag(tags, 'admin_level=6') (or 'name': there, any value): in the rule, so the map's
+      // data makes only what has it (a boundary's outline is the dear part).
+      const rule = { [k]: eq ? val : "*" };
+      let none = false;
+      for (const { v: h } of c.tags || []) {
+        const [hk, hv] = tagOf(h);
+        if (rule[hk] === undefined || rule[hk] === "*") rule[hk] = hv;
+        else if (hv !== "*" && rule[hk] !== hv) none = true;
+      }
       // (Like: the value's start, any case, as SQLite's like.)
-      return { table: "pois", rules: [{ [k]: eq ? val : "*" }], need: eq || !low ? [] : ["kind"], test: eq || !low ? null : (b, i) => b.cols.kind[i].slice(k.length + 1).toLowerCase().startsWith(low) };
+      return { table: "pois", none, rules: [rule], need: eq || !low ? [] : ["kind"], test: eq || !low ? null : (b, i) => b.cols.kind[i].slice(k.length + 1).toLowerCase().startsWith(low) };
     },
   },
 };
+
+// has_tag's tag, 'key=value' or 'key' (any value): [key, value or "*"].
+function tagOf(t) {
+  const s = String(t ?? ""), i = s.indexOf("=");
+  return i < 0 ? [s, "*"] : [s.slice(0, i), s.slice(i + 1)];
+}
+// has_tag(tags, 'key=value') row by row (where pois doesn't take it): tags as JSON.
+function hasTag(tags, t) {
+  if (tags == null || t == null) return null;
+  let o;
+  try { o = JSON.parse(tags); } catch { return 0; }
+  const [k, v] = tagOf(t);
+  return +(o?.[k] !== undefined && (v === "*" || String(o[k]) === v));
+}
 
 // The start of the key a column's conditions say: from = (SQLite checks it) or from
 // like 'x%' (a like we check). One that names no start ('%x', 'x_y'): an error.
@@ -230,7 +253,9 @@ export function installTables(sqlite3, db, ask, scans) {
   });
   db.createFunction("dwithin", (ctx, a, b, m) => { const p = pointOf(a), q = pointOf(b); return p && q && m != null ? +(metresBetween(p, q) <= +m) : null; }, { arity: 3, deterministic: true });
   const withinPtr = wasm.installFunction("v(pip)", (pCtx, argc, argv) => { const [g, p] = capi.sqlite3_values_to_js(argc, argv); capi.sqlite3_result_js(pCtx, within(g, p)); });
-  const WITHIN = capi.SQLITE_INDEX_CONSTRAINT_FUNCTION || 150;
+  const WITHIN = capi.SQLITE_INDEX_CONSTRAINT_FUNCTION || 150, HAS_TAG = WITHIN + 1;
+  db.createFunction("has_tag", (ctx, tags, t) => hasTag(tags, t), { arity: 2, deterministic: true });
+  const hasTagPtr = wasm.installFunction("v(pip)", (pCtx, argc, argv) => { const [g, t] = capi.sqlite3_values_to_js(argc, argv); capi.sqlite3_result_js(pCtx, hasTag(g, t)); });
   const OPS = { [capi.SQLITE_INDEX_CONSTRAINT_EQ]: "eq", [capi.SQLITE_INDEX_CONSTRAINT_LIKE]: "like", [capi.SQLITE_INDEX_CONSTRAINT_GE]: "ge", [capi.SQLITE_INDEX_CONSTRAINT_GT]: "ge", [capi.SQLITE_INDEX_CONSTRAINT_LE]: "le", [capi.SQLITE_INDEX_CONSTRAINT_LT]: "le" };
   // The plans xBestIndex made, by idxNum: { cons: [[column, op], …] in xFilter's argument
   // order, used: the columns the query reads }.
@@ -269,7 +294,7 @@ export function installTables(sqlite3, db, ask, scans) {
       const cur = vtab.xCursor.get(pCursor);
       freeText(cur);
       Object.assign(cur, { batch: null, list: [], i: 0, width, cols: used });
-      cur.done = (!!bbox && (bbox[0] > bbox[2] || bbox[1] > bbox[3])) || eqs.some(([, v]) => v == null || v === "") || places.some((p) => p.empty);
+      cur.done = (!!bbox && (bbox[0] > bbox[2] || bbox[1] > bbox[3])) || eqs.some(([, v]) => v == null || v === "") || places.some((p) => p.empty) || !!plan.none;
       if (cur.done) return;
       // (A cursor read again, for each row of a join, say: its log once, how many times.)
       const log = { table: name, key: plan.prefix ?? Object.entries(plan.rules[0])[0].join("="), areas: 0, read: 0, places: places.map((p) => p.label), times: 1 };
@@ -339,10 +364,10 @@ export function installTables(sqlite3, db, ask, scans) {
           const plan = [], ours = [];
           for (let i = 0; i < ii.$nConstraint; i++) {
             const c = ii.nthConstraint(i);
-            const col = cols[c.$iColumn], op = c.$op === WITHIN ? "within" : OPS[c.$op];
+            const col = cols[c.$iColumn], op = c.$op === WITHIN ? "within" : c.$op === HAS_TAG ? "has_tag" : OPS[c.$op];
             if (!c.$usable || !op) continue;
             const box = (BOX.includes(col) && (op === "ge" || op === "le")) || (col === "geom" && op === "within");
-            const pushed = t.pushed.includes(col) && (op === "eq" || op === "like");
+            const pushed = (t.pushed.includes(col) && (op === "eq" || op === "like")) || (col === "tags" && op === "has_tag");
             if (!box && !pushed) continue;
             plan.push([col, op]);
             const u = ii.nthConstraintUsage(i);
@@ -350,7 +375,7 @@ export function installTables(sqlite3, db, ask, scans) {
             // (Our like, as the index matches, and our =, exactly as SQLite's: so SQLite
             // needn't read the column back a row at a time to check it.)
             const eqOurs = pushed && op === "eq" && capi.sqlite3_vtab_collation(pIdx, i) === "BINARY";
-            u.$omit = op === "like" || op === "within" || eqOurs ? 1 : 0;
+            u.$omit = op === "like" || op === "within" || op === "has_tag" || eqOurs ? 1 : 0;
             if (eqOurs) ours.push(plan.length - 1);
           }
           const has = new Set(plan.filter(([c]) => t.pushed.includes(c)).map(([c]) => c));
@@ -386,12 +411,14 @@ export function installTables(sqlite3, db, ask, scans) {
           if (n > 0) X.sqlite3_result_text(pCtx, t.at + at, n, -1); else X.sqlite3_result_null(pCtx);
         },
         xRowid(pCursor, ppRowid) { vtab.xRowid(ppRowid, vtab.xCursor.get(pCursor).i); },
-        // within(geom, …) on this table's geom: ours, so xBestIndex sees it.
+        // within(geom, …) on this table's geom, and pois' has_tag(tags, …): ours, so
+        // xBestIndex sees them.
         xFindFunction(pVtab, nArg, zName, ppFunc, ppArg) {
-          if (nArg !== 2 || wasm.cstrToJs(zName).toLowerCase() !== "within") return 0;
-          wasm.poke(ppFunc, withinPtr, "*");
+          const f = nArg === 2 ? wasm.cstrToJs(zName).toLowerCase() : "";
+          if (f !== "within" && !(f === "has_tag" && name === "pois")) return 0;
+          wasm.poke(ppFunc, f === "within" ? withinPtr : hasTagPtr, "*");
           wasm.poke(ppArg, 0, "*");
-          return WITHIN;
+          return f === "within" ? WITHIN : HAS_TAG;
         },
       },
     });
