@@ -138,7 +138,7 @@ function start() {
     history.replaceState(null, "", linkHash());
     const m = await query($("sql").value, mb > 0 ? mb * 1048576 : undefined);
     $("run").disabled = false;
-    const read = (m.scans || []).map((x) => `${x.table} "${x.key}"${x.via === "addrall" || x.via === "addrcell" ? ` (${x.via})` : ""} in ${x.read < x.areas ? `${x.read} of ` : ""}${x.areas} ${x.unit || "area"}${x.areas === 1 ? "" : "s"}${x.places?.length ? `, within ${x.places.join(" and ")}` : ""}${x.times > 1 ? `, ${x.times} times` : ""}`);
+    const read = (m.scans || []).map((x) => `${x.table} "${x.key}"${x.via === "addrall" || x.via === "addrcell" ? ` (${x.via})` : ""} in ${x.read < x.areas ? `${x.read} of ` : ""}${x.areas} ${x.unit || "area"}${x.areas === 1 ? "" : x.unit === "box" ? "es" : "s"}${x.places?.length ? `, within ${x.places.join(" and ")}` : ""}${x.times > 1 ? `, ${x.times} times` : ""}`);
     const spent = `${ms(m.ms)} (${split(m.timing)}), ${m.reads.requests} requests, ${kb(m.reads.bytes)}${read.length ? `. Read ${[...new Set(read)].slice(0, 3).join("; ")}${new Set(read).size > 3 ? "; …" : ""}` : ""}`;
     if (m.error) {
       $("status").textContent = spent;

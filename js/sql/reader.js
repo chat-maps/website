@@ -171,9 +171,11 @@ function finish(scan, chunks) {
 // (rules, js/core/rules.js: [{ amenity: "cafe" }]): every feature at once, one batch.
 // kind: the tag's "key=value"; osm: "n123", "w45", "r6"; x and y: its point (a shape's,
 // its box's middle); tags, JSON; shape, its GeoJSON geometry.
-async function pois({ rules, bbox, fields }) {
+async function pois({ rules, bbox, boxes, fields }) {
   poisEpoch = epoch;
-  goblin ||= openGoblin(goblinBase, { fetch: loggedMap });
+  // (A big cache: its 1024 pieces, oldest out first, and a query over Ontario pushed out
+  // its own first reads: run again, it read 9.9 MB of its 13 again. Its memory: no more.)
+  goblin ||= openGoblin(goblinBase, { fetch: loggedMap, cacheSize: 16384 });
   goblin.catch(() => (goblin = null));
   const g = await goblin;
   const [key] = Object.keys(rules[0]);
@@ -183,7 +185,7 @@ async function pois({ rules, bbox, fields }) {
   // (The same filter for the same rules, filterFor's: the map's data keeps what a filter
   // kept of each chunk it read, for the next query with it. A join's inner reads, one a
   // row: 13 ms each -> 1 ms.)
-  try { fc = await g.query({ bbox, filter: filterFor(["rules", rules]), signal: stop.signal }); } finally { stop.abort(); poisEpoch = -1; }
+  try { fc = await g.query({ bbox, ...(boxes ? { boxes } : {}), filter: filterFor(["rules", rules]), signal: stop.signal }); } finally { stop.abort(); poisEpoch = -1; }
   withinBudget();
   // (Only the fields asked for: a feature's tags and shape as JSON are the dear ones. A
   // shape's JSON kept, by its geometry, which the map's data hands out again for the
@@ -202,7 +204,8 @@ async function pois({ rules, bbox, fields }) {
     if (want.has("shape")) r.shape = f.geometry ? jsonOf(f.geometry) : "";
     return r;
   });
-  return { scan: 0, chunks: [chunkOf(rows, fields)], fields, done: true, areas: 1, read: 1, unit: "box" };
+  const n = boxes?.length || 1;
+  return { scan: 0, chunks: [chunkOf(rows, fields)], fields, done: true, areas: n, read: n, unit: "box" };
 }
 const shapeJson = new WeakMap();
 const jsonOf = (g) => { let j = shapeJson.get(g); if (j === undefined) shapeJson.set(g, (j = JSON.stringify(g))); return j; };

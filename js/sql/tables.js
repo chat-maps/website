@@ -84,7 +84,7 @@ function circleOf(place) {
   let c;
   try { c = JSON.parse(place); } catch { return null; }
   if (c?.type === "Polygon" || c?.type === "MultiPolygon") {
-    const quick = prepare(c), o = { label: "a shape", box: boxOf(c), has: (pt) => inside(pt, quick) };
+    const quick = prepare(c), o = { label: "a shape", box: boxOf(c), has: (pt) => inside(pt, quick), geometry: c };
     shapes.set(place, o);
     for (const k of shapes.keys()) { if (shapes.size <= 16) break; shapes.delete(k); }
     return o;
@@ -248,6 +248,13 @@ export function installTables(sqlite3, db, ask, scans) {
       for (const { box } of places) bbox = bbox ? [Math.max(bbox[0], box[0]), Math.max(bbox[1], box[1]), Math.min(bbox[2], box[2]), Math.min(bbox[3], box[3])] : box;
       const plan = t.plan(c, bbox);
       if (!plan) throw new Error(`${name} needs ${t.needs}`);
+      // pois, within a place's outline or a shape: only the parts of its box the outline
+      // meets (Ontario's box is much of Michigan and New York, too). (A row's point in the
+      // outline is in a cell that meets it: nothing is missed.)
+      const shaped = plan.rules && places.find((p) => p.geometry);
+      // (Only if that skips a good part of the box: more boxes, more to match.)
+      if (shaped) shaped.cover ||= geo.cover(shaped.geometry, shaped.box, shaped.has);
+      const boxes = shaped && shaped.cover.cells <= 0.7 * shaped.cover.of ? shaped.cover.boxes.filter((b) => b[0] <= bbox[2] && b[2] >= bbox[0] && b[1] <= bbox[3] && b[3] >= bbox[1]) : null;
       if (plan.error) throw new Error(plan.error);
       // The fields to read: what the query uses, and what the tests need.
       // The = conditions the table checks: a value as SQLite has it in a TEXT column
@@ -270,7 +277,7 @@ export function installTables(sqlite3, db, ask, scans) {
       else { cur.log = log; scans.push(log); }
       // The next batch, and which of its rows (j: row i, or with width 2, j = 2i + way) pass.
       cur.next = (scan) => {
-        const b = ask(scan == null ? (plan.rules ? { rules: plan.rules, bbox, fields } : { table: plan.table, prefix: plan.prefix, bbox, cells: plan.cells, fields }) : { scan });
+        const b = ask(scan == null ? (plan.rules ? { rules: plan.rules, bbox, boxes, fields } : { table: plan.table, prefix: plan.prefix, bbox, cells: plan.cells, fields }) : { scan });
         Object.assign(cur.log, { areas: b.areas, read: b.read, unit: b.unit, via: plan.table });
         cur.scan = b.scan;
         cur.done = b.done;
