@@ -7,7 +7,7 @@ import { searchPlaces, describePlace } from "../core/places.js";
 import { boundaryOf } from "../core/boundaries.js";
 import { rangeFetch } from "../core/rangefetch.js";
 import { openGoblin } from "../goblin/index.js";
-import { matchRules } from "../core/rules.js";
+import { filterFor } from "../core/filters.js";
 
 let names, port, ctrl, data, pending = null, sent = 0, goblinBase, goblin = null;
 // Every request, to the page's log.
@@ -180,7 +180,10 @@ async function pois({ rules, bbox, fields }) {
   // (Over budget, it stops reading its tiles, too: signal.)
   const stop = new AbortController();
   let fc;
-  try { fc = await g.query({ bbox, filter: matchRules(rules), signal: stop.signal }); } finally { stop.abort(); poisEpoch = -1; }
+  // (The same filter for the same rules, filterFor's: the map's data keeps what a filter
+  // kept of each chunk it read, for the next query with it. A join's inner reads, one a
+  // row: 13 ms each -> 1 ms.)
+  try { fc = await g.query({ bbox, filter: filterFor(["rules", rules]), signal: stop.signal }); } finally { stop.abort(); poisEpoch = -1; }
   withinBudget();
   const rows = fc.features.map((f) => {
     const p = f.properties, tags = {};

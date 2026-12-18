@@ -15,7 +15,7 @@
 // only the areas that box, or the place's outline's, touches (every area without), and
 // within(), only the rows in the outline. A place is a name, as the map's search finds it
 // first ('Kitchener': Ontario's), or an OSM id ('r2062153'), or a circle, around(geom,
-// metres). Anything else is SQLite's to check, after the read. (geom: a row's point, as
+// metres), or a GeoJSON polygon (a pois row's shape). Anything else is SQLite's to check, after the read. (geom: a row's point, as
 // GeoJSON.)
 // A query without what its table needs is an error that says what to add.
 // `like` here matches as the index does (lower case, no accents: 'café%' finds "Cafe
@@ -73,11 +73,23 @@ function metresBetween([x1, y1], [x2, y2]) {
   const a = Math.sin(((y2 - y1) * rad) / 2) ** 2 + Math.cos(y1 * rad) * Math.cos(y2 * rad) * Math.sin(((x2 - x1) * rad) / 2) ** 2;
   return 2 * R * Math.asin(Math.min(1, Math.sqrt(a)));
 }
-// around()'s circle, as within() takes a place: its box and its test; else null.
+// A place given as GeoJSON, as within() takes it: around()'s circle, or a shape (a
+// row's: pois' shape), its outline; its box and its test. Else null. (Shapes: the last
+// few kept, prepared, for within() asked again row by row.)
+const shapes = new Map();
 function circleOf(place) {
   if (typeof place !== "string" || place[0] !== "{") return null;
+  if (shapes.has(place)) return shapes.get(place);
   let c;
   try { c = JSON.parse(place); } catch { return null; }
+  if (c?.type === "Polygon" || c?.type === "MultiPolygon") {
+    const quick = prepare(c), o = { label: "a shape", box: boxOf(c), has: (pt) => inside(pt, quick) };
+    shapes.set(place, o);
+    for (const k of shapes.keys()) { if (shapes.size <= 16) break; shapes.delete(k); }
+    return o;
+  }
+  // (A point or a line has no inside: nothing is within it, a boundary's way, say.)
+  if (["Point", "MultiPoint", "LineString", "MultiLineString"].includes(c?.type)) return { label: "a shape", box: boxOf(c), has: () => false, empty: true };
   if (c?.type !== "Around") return null;
   const [x, y] = c.coordinates, m = c.metres, dy = m / (R * rad), dx = dy / Math.max(0.01, Math.cos(y * rad));
   return { label: `${m} m of a point`, box: [x - dx, y - dy, x + dx, y + dy], has: (pt) => metresBetween(pt, [x, y]) <= m };
@@ -236,7 +248,7 @@ export function installTables(sqlite3, db, ask, scans) {
       const cur = vtab.xCursor.get(pCursor);
       freeText(cur);
       Object.assign(cur, { batch: null, list: [], i: 0, width, cols: used });
-      cur.done = (!!bbox && (bbox[0] > bbox[2] || bbox[1] > bbox[3])) || eqs.some(([, v]) => v == null || v === "");
+      cur.done = (!!bbox && (bbox[0] > bbox[2] || bbox[1] > bbox[3])) || eqs.some(([, v]) => v == null || v === "") || places.some((p) => p.empty);
       if (cur.done) return;
       // (A cursor read again, for each row of a join, say: its log once, how many times.)
       const log = { table: name, key: plan.prefix ?? Object.entries(plan.rules[0])[0].join("="), areas: 0, read: 0, places: places.map((p) => p.label), times: 1 };
