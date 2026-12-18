@@ -65,8 +65,8 @@ label: `&in=` + `encodeURIComponent(JSON.stringify({ Town: "Guelph" }))`.
 type LngLat = number[];
 type BBox = [west: number, south: number, east: number, north: number];
 type Props = { name?: string; "@type"?: "node" | "way" | "relation"; "@id"?: number; _metres?: number; _nearest?: string | null; _count?: number; _perKm2?: number; [key: string]: any };
-interface Feature { type: "Feature"; id?: string | number; properties: Props; geometry: { type: string; coordinates: any } }
-interface FeatureCollection { type: "FeatureCollection"; features: Feature[]; stats?: { query: string; [key: string]: any } }
+interface Feature { type: "Feature" | string; id?: string | number; properties: Props; geometry: { type: string; coordinates: any } }
+interface FeatureCollection { type: "FeatureCollection" | string; features: Feature[]; stats?: { query: string; [key: string]: any } }
 type Features = FeatureCollection | Feature[];
 
 /** A place and its outline, from osm.area(). */
