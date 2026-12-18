@@ -30,7 +30,7 @@ const fieldsOfTable = (table, towns) => {
   return towns ? [...f, "town"] : f;
 };
 export const BLOCK = 8000; // a block's rows, in characters before compression
-export const PAGE = 128; // blocks a page lists (and pages a list of pages, above as many pages)
+export const PAGE = 1024; // blocks a page lists (and pages a list of pages, above PAGE / 8 pages)
 // Blocks a search for a name reads at most: a word on more names than that (a name's
 // later word: "road", "park") isn't a key of the names table (tools/goblin/names.mjs).
 export const NAMED_BLOCKS = 256;
@@ -204,6 +204,24 @@ export function toColumns(rows, fields) {
   }));
 }
 
+// A names-6 list ([offset, [first key, length], …]) as [first key, offset, length] each.
+export const entriesOf = (list) => {
+  let at = list[0];
+  return list.slice(1).map(([k, n]) => [k, (at += n) - n, n]);
+};
+/** A names-6 index's tables as names-5's: each part's file and start, and its top list's
+ *  entries [first key, offset, length] (once: the index, changed, given back). */
+export function namesTables(index) {
+  if (index.format !== "names-6") return index;
+  for (const [name, t] of Object.entries(index.tables)) {
+    if (t.parts) continue;
+    let start = 0;
+    t.parts = t.starts.map((d, i) => ({ file: i ? `${name}.${i}.bin` : `${name}.bin`, start: (start += d) }));
+    t.pages = entriesOf(t.pages);
+  }
+  return index;
+}
+
 /**
  * The index at `base` (a folder with index.json): search(table, prefix, { area }) reads
  * the rows of an area (an id from areasFor) whose key starts with `prefix`, at most
@@ -216,7 +234,11 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch, decod
   const res = await fetchFn(`${base}/index.json`);
   if (!res.ok) throw new Error(`names: ${base}/index.json: HTTP ${res.status}`);
   const index = await res.json();
-  if (index.format !== "names-4" && index.format !== "names-5") throw new Error(`names: ${base}: unknown format ${index.format}`);
+  if (!["names-4", "names-5", "names-6"].includes(index.format)) throw new Error(`names: ${base}: unknown format ${index.format}`);
+  // (names-6: a table's parts as their starts, each from the one before, and its lists as
+  // their first's offset then [first key, length] each: read as names-5's.)
+  const six = index.format === "names-6";
+  namesTables(index);
   const areas = index.areas || [{ id: "", box: [-180, -90, 180, 90] }];
   const preOf = (id) => (id ? `${id}~` : "");
   const fieldsOf = (table) => fieldsOfTable(table, !!index.tables.towns);
@@ -278,7 +300,7 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch, decod
   const pageOf = (t, [, offset, length]) => {
     const key = `${t.parts[0].file}|${offset}`;
     if (!pages.has(key)) {
-      const p = read(t, offset, length).then(async (b) => JSON.parse(await gunzip(b)));
+      const p = read(t, offset, length).then(async (b) => { const list = JSON.parse(await gunzip(b)); return six ? entriesOf(list) : list; });
       p.catch(() => pages.delete(key)); // (read again when next asked: a failed read isn't kept)
       pages.set(key, p);
     }
