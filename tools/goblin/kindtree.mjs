@@ -105,9 +105,11 @@ export { written };
 export const OPTIONS = {
   block: (Number(process.env.BLOCK_KB) || 128) * 1024, // (a block's raw JSON, about)
   cellBits: Number(process.env.CELL_BITS ?? 8),
-  dir: (Number(process.env.DIR_KB) || 16) * 1024, // (a directory piece's JSON, about)
-  root: Number(process.env.ROOT) || 4,
-  top: Number(process.env.TOP) || 64, // (kinds.json's refs, at most)
+  // Few levels of big pieces: a directory is read once a session, and each level is a
+  // request (BC: 16 KB/4/64 took 189 requests for ski areas, these 127).
+  dir: (Number(process.env.DIR_KB) || 1024) * 1024, // (a directory piece's JSON, about)
+  root: Number(process.env.ROOT) || 64,
+  top: Number(process.env.TOP) || 4096, // (kinds.json's refs, at most)
   cap: Number(process.env.CAP) || 32,
   capBlock: Number(process.env.CAP_BLOCK) || 256,
 };

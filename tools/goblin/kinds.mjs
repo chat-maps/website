@@ -53,8 +53,6 @@ const [src, dir] = isMainThread ? process.argv.slice(2) : workerData.args;
 const AREAS = process.env.COPY === "areas";
 const STEM = AREAS ? "areas" : "kinds";
 const TMP = process.env.TMP_DIR || `${dir}/${STEM}.tmp`;
-// (Its directory: one kind of few blocks, so big pieces, few levels: read once a session.)
-if (AREAS) Object.assign(OPTIONS, { ...(!process.env.DIR_KB && { dir: 1024 * 1024 }), ...(!process.env.ROOT && { root: 64 }), ...(!process.env.TOP && { top: 4096 }) });
 const SPLIT_BITS = Number(process.env.SPLIT_BITS ?? 6);
 const JOBS = Math.max(1, +(process.env.JOBS || availableParallelism()));
 const PART_MAX = +(process.env.PART_MAX || DEFAULT_PART_MAX);
