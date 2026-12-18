@@ -31,12 +31,38 @@ function chunk() {
 function answer(msg) { pending = new TextEncoder().encode(JSON.stringify(msg)); sent = 0; chunk(); }
 
 // A table's rows whose key starts with `prefix`, in every area `bbox` ([w, s, e, n])
-// touches (every area, with none), all of them (no block limit: a read budget is to come).
+// touches (every area, with none), a batch at a time, for a table to read only as far as
+// SQLite asks: first two blocks of the first area, then that area's rest and the next,
+// then twice as many areas at a time (read side by side). A first batch says the scan's
+// id, for the next: { scan }. (No block limit: a read budget is to come.)
+const scans = new Map();
+let lastScan = 0;
 async function search({ table, prefix, bbox }) {
   const all = names.index.areas || [{ id: "", box: [-180, -90, 180, 90] }];
   const ids = all.filter(({ box: [w, s, e, n] }) => !bbox || (w <= bbox[2] && e >= bbox[0] && s <= bbox[3] && n >= bbox[1])).map((a) => a.id);
-  const found = await Promise.all(ids.map(async (id) => (await names.search(table, prefix, { area: id, maxBlocks: Infinity })).rows.map((r) => ({ area: id, ...r }))));
-  return { rows: found.flat(), areas: ids.length };
+  const scan = { id: ++lastScan, table, prefix, ids, at: 0, skip: 0, group: 1 };
+  scans.set(scan.id, scan);
+  for (const old of scans.keys()) if (scans.size > 64) scans.delete(old); // (the oldest, unfinished)
+  if (!ids.length) return finish(scan, []);
+  const first = await names.search(table, prefix, { area: ids[0], maxBlocks: 2, partial: true });
+  scan.skip = first.rows.length;
+  if (!first.more) { scan.at = 1; scan.skip = 0; }
+  return finish(scan, first.rows.map((r) => ({ area: ids[0], ...r })));
+}
+async function more({ scan: id }) {
+  const scan = scans.get(id);
+  if (!scan) throw new Error("the index: that read is over");
+  const group = scan.ids.slice(scan.at, scan.at + scan.group);
+  const found = await Promise.all(group.map(async (area, i) => (await names.search(scan.table, scan.prefix, { area, maxBlocks: Infinity })).rows.slice(i ? 0 : scan.skip).map((r) => ({ area, ...r }))));
+  scan.at += group.length;
+  scan.skip = 0;
+  scan.group *= 2;
+  return finish(scan, found.flat());
+}
+function finish(scan, rows) {
+  const done = scan.at >= scan.ids.length;
+  if (done) scans.delete(scan.id);
+  return { scan: scan.id, rows, done, areas: scan.ids.length, read: Math.min(scan.at + (scan.skip ? 1 : 0), scan.ids.length) };
 }
 
 // A place's outline, for within(): by OSM id ("r2062153"), or the place a search for its
@@ -59,7 +85,7 @@ onmessage = async ({ data: m }) => {
   port.onmessage = async ({ data: q }) => {
     if (q.next) return chunk();
     try {
-      answer(q.place != null ? await outline(q) : await search(q));
+      answer(q.place != null ? await outline(q) : q.scan != null ? await more(q) : await search(q));
     } catch (e) {
       answer({ error: String(e?.message || e) });
     }

@@ -15,6 +15,8 @@
 // A query without what its table needs is an error that says what to add.
 // `like` here matches as the index does (lower case, no accents: 'café%' finds "Cafe
 // Pyrus"), so the tables check it themselves; `=` SQLite checks, exactly.
+// A table reads a batch at a time, the next only when SQLite asks for more rows: so a
+// query that stops early (limit, exists) reads only as far as it needs.
 // SQLite asks for rows synchronously; `ask` must answer at once (db.js: it waits on the
 // reader worker). Each read is logged to `scans`.
 import { norm } from "../core/filters.js";
@@ -48,24 +50,25 @@ const TABLES = {
     pushed: ["name", "also"],
     needs: "a name: name = 'Tim Hortons', or name like 'tim hort%' (or the same on also)",
     // One of name or also: the keys under it; rows whose that name starts so.
-    read(c, ask) {
+    // (A plan: the table and key to read, and each row read as it's given, if at all.)
+    plan(c) {
       const [col] = ["name", "also"].filter((k) => c[k]);
       if (!col) return null;
       const { prefix, check } = startOf(c[col], key);
-      return ask("names", prefix).map((r) => ({ ...r, nearby: r.where })).filter((r) => !check || namesOf(r[col]).some((n) => key(n).startsWith(prefix)));
+      return { table: "names", prefix, row: (r) => (!check || namesOf(r[col]).some((n) => key(n).startsWith(prefix)) ? { ...r, nearby: r.where } : null) };
     },
   },
   addresses: {
     cols: { number: "TEXT", street: "TEXT", city: "TEXT", area: "TEXT", lon: "REAL", lat: "REAL", geom: "TEXT" },
     pushed: ["number", "street"],
     needs: "a house number: number = '35' (and street = … or street like 'king%', to read less)",
-    read(c, ask) {
+    plan(c) {
       const eq = c.number?.find((x) => x.op === "eq");
       if (!eq) return null;
       const n = key(eq.v);
-      if (!c.street) return ask("addr", `${n} `);
+      if (!c.street) return { table: "addr", prefix: `${n} `, row: (r) => r };
       const { prefix, check } = startOf(c.street, plainStreet);
-      return ask("addr", `${n} ${prefix}`).filter((r) => !check || plainStreet(r.street).startsWith(prefix));
+      return { table: "addr", prefix: `${n} ${prefix}`, row: (r) => (!check || plainStreet(r.street).startsWith(prefix) ? r : null) };
     },
   },
   crossings: {
@@ -74,14 +77,13 @@ const TABLES = {
     needs: "both streets: a like 'king%' and b like 'university%'",
     // A pair is one row, under the first word of one of its names (js/core/namesearch.js
     // crossings): so both are needed to know which, and the row comes both ways round.
-    read(c, ask) {
+    plan(c) {
       if (!c.a || !c.b) return null;
       const A = startOf(c.a, key), B = startOf(c.b, key);
       const [p1, q1] = [A.prefix.split(" ")[0], B.prefix.split(" ")[0]];
       const under = [...q1].length < 2 ? p1 : p1.startsWith(q1) ? q1 : q1.startsWith(p1) ? p1 : p1 < q1 ? p1 : q1;
-      const out = [];
-      for (const r of ask("cross", under)) for (const [a, b] of [[r.a, r.b], [r.b, r.a]]) if (key(a).startsWith(A.prefix) && key(b).startsWith(B.prefix)) out.push({ ...r, a, b });
-      return out;
+      const fits = (a, b) => key(a).startsWith(A.prefix) && key(b).startsWith(B.prefix);
+      return { table: "cross", prefix: under, row: (r) => [[r.a, r.b], [r.b, r.a]].filter(([a, b]) => fits(a, b)).map(([a, b]) => ({ ...r, a, b })) };
     },
   },
 };
@@ -126,19 +128,36 @@ export function installTables(sqlite3, db, ask, scans) {
       let bbox = c.lon || c.lat ? [bound("lon", "ge", -180), bound("lat", "ge", -90), bound("lon", "le", 180), bound("lat", "le", 90)] : null;
       const places = (c.geom || []).map((x) => outlineOf(x.v));
       for (const { box } of places) bbox = bbox ? [Math.max(bbox[0], box[0]), Math.max(bbox[1], box[1]), Math.min(bbox[2], box[2]), Math.min(bbox[3], box[3])] : box;
-      const empty = bbox && (bbox[0] > bbox[2] || bbox[1] > bbox[3]);
-      const ask1 = (table, prefix) => {
-        if (empty) return [];
-        const { rows, areas } = ask({ table, prefix, bbox });
-        scans.push({ table: name, key: prefix, areas, places: places.map((p) => p.label) });
-        return rows;
-      };
-      let rows = t.read(c, ask1);
-      if (rows && places.length) rows = rows.filter((r) => { const pt = [num(r.x), num(r.y)]; return places.every((p) => pt[0] >= p.box[0] && pt[0] <= p.box[2] && pt[1] >= p.box[1] && pt[1] <= p.box[3] && inside(pt, p.geometry)); });
-      if (!rows) throw new Error(`${name} needs ${t.needs}`);
+      const plan = t.plan(c);
+      if (!plan) throw new Error(`${name} needs ${t.needs}`);
+      const keep = (r) => { if (!places.length) return true; const pt = [num(r.x), num(r.y)]; return places.every((p) => pt[0] >= p.box[0] && pt[0] <= p.box[2] && pt[1] >= p.box[1] && pt[1] <= p.box[3] && inside(pt, p.geometry)); };
       const cur = vtab.xCursor.get(pCursor);
-      cur.rows = rows;
+      cur.rows = [];
       cur.i = 0;
+      cur.done = !!bbox && (bbox[0] > bbox[2] || bbox[1] > bbox[3]);
+      if (cur.done) return;
+      cur.log = { table: name, key: plan.prefix, areas: 0, read: 0, places: places.map((p) => p.label) };
+      scans.push(cur.log);
+      cur.next = (scan) => {
+        const got = ask(scan == null ? { table: plan.table, prefix: plan.prefix, bbox } : { scan });
+        Object.assign(cur.log, { areas: got.areas, read: got.read });
+        cur.scan = got.scan;
+        cur.done = got.done;
+        return got.rows.flatMap((r) => [].concat(plan.row(r) ?? [])).filter(keep);
+      };
+      cur.rows = cur.next(null);
+      fill(cur);
+    }
+    // Reads on till there's a row, or nothing more to read.
+    function fill(cur) {
+      while (cur.i >= cur.rows.length && !cur.done) { cur.rows = cur.next(cur.scan); cur.i = 0; }
+    }
+    // (Its errors as the query's: in the table's zErrMsg, which SQLite reports.)
+    function failed(pCursor, e) {
+      const vt = vtab.xVtab.get(vtab.xCursor.get(pCursor).$pVtab);
+      if (vt.$zErrMsg) capi.sqlite3_free(vt.$zErrMsg);
+      vt.$zErrMsg = sqlite3.wasm.allocCString(String(e?.message || e));
+      return capi.SQLITE_ERROR;
     }
     const mod = vtab.setupModule({
       catchExceptions: true,
@@ -176,20 +195,13 @@ export function installTables(sqlite3, db, ask, scans) {
           ii.dispose();
           return 0;
         },
-        // (Its errors as the query's: in the table's zErrMsg, which SQLite reports.)
         xFilter(pCursor, idxNum, idxStr, argc, argv) {
-          try {
-            filter(pCursor, idxNum, argc, argv);
-            return 0;
-          } catch (e) {
-            const vt = vtab.xVtab.get(vtab.xCursor.get(pCursor).$pVtab);
-            if (vt.$zErrMsg) capi.sqlite3_free(vt.$zErrMsg);
-            vt.$zErrMsg = sqlite3.wasm.allocCString(String(e?.message || e));
-            return capi.SQLITE_ERROR;
-          }
+          try { filter(pCursor, idxNum, argc, argv); return 0; } catch (e) { return failed(pCursor, e); }
         },
-        xNext(pCursor) { vtab.xCursor.get(pCursor).i++; },
-        xEof(pCursor) { const c = vtab.xCursor.get(pCursor); return +(c.i >= c.rows.length); },
+        xNext(pCursor) {
+          try { const c = vtab.xCursor.get(pCursor); c.i++; fill(c); return 0; } catch (e) { return failed(pCursor, e); }
+        },
+        xEof(pCursor) { const c = vtab.xCursor.get(pCursor); return +(c.i >= c.rows.length && c.done); },
         xColumn(pCursor, pCtx, iCol) {
           const c = vtab.xCursor.get(pCursor), r = c.rows[c.i];
           const k = cols[iCol];

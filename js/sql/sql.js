@@ -12,6 +12,7 @@ const EXAMPLES = [
   ["Kitchener's commonest streets with a 35", `select street, count(*) as n\nfrom addresses\nwhere number = '35' and within(geom, 'Kitchener')\ngroup by street order by n desc limit 20`],
   ["a name", `select name, also, kind, lon, lat\nfrom names\nwhere also like 'egg fountain%' and within(geom, 'Waterloo, Ontario')`],
   ["Tim Hortons in Ontario, by kind", `select kind, count(*) as n\nfrom names\nwhere name like 'tim hortons%' and within(geom, 'Ontario')\ngroup by kind order by n desc`],
+  ["any five Tim Hortons", `select name, kind, lon, lat\nfrom names\nwhere name like 'tim hortons%'\nlimit 5`],
   ["the whole planet (1.3 MB)", `select area, count(*) as n\nfrom names\nwhere name like 'tim hortons%'\ngroup by area order by n desc`],
 ];
 
@@ -55,7 +56,7 @@ function start() {
     if (m.ready) return go();
     if (m.id !== asked) return;
     $("run").disabled = false;
-    const read = (m.scans || []).map((x) => `${x.table} "${x.key}" in ${x.areas} area${x.areas === 1 ? "" : "s"}${x.places?.length ? `, within ${x.places.join(" and ")}` : ""}`);
+    const read = (m.scans || []).map((x) => `${x.table} "${x.key}" in ${x.read < x.areas ? `${x.read} of ` : ""}${x.areas} area${x.areas === 1 ? "" : "s"}${x.places?.length ? `, within ${x.places.join(" and ")}` : ""}`);
     const spent = `${Math.round(m.ms)} ms, ${reads.requests} requests, ${kb(reads.bytes)}${read.length ? `. Read ${[...new Set(read)].slice(0, 3).join("; ")}${new Set(read).size > 3 ? "; …" : ""}` : ""}`;
     if (m.error) { $("status").textContent = spent; $("out").replaceChildren(el("p", "err", m.error)); return; }
     $("status").textContent = `${m.rows.length} row${m.rows.length === 1 ? "" : "s"}, ${spent}`;
