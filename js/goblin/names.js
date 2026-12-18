@@ -17,6 +17,7 @@ export const NAME_FIELDS = ["name", "also", "kind", "flags", "area", "addr", "wh
 export const ADDR_FIELDS = ["number", "street", "city", "x", "y"];
 // A cross row's (where two streets meet, keyed "a|b", in order): both as written, its point.
 export const CROSS_FIELDS = ["a", "b", "x", "y"];
+const fieldsOfTable = (table) => (table === "addr" || table === "addrall" || table === "addrcell" ? ADDR_FIELDS : table === "cross" ? CROSS_FIELDS : NAME_FIELDS);
 export const BLOCK = 8000; // a block's rows, in characters before compression
 export const PAGE = 128; // blocks a page lists (and pages a list of pages, above as many pages)
 // Blocks a search for a name reads at most: a word on more names than that (a name's
@@ -31,6 +32,9 @@ export const LOCAL_ZOOM = 10, LOCAL_MAX = 9;
 // one, rarely two; a country's view, in several (its suggestions are of the cells near
 // the middle anyway: cellsOf).
 export const AREA_MAX = 4;
+// The most a name index keeps of blocks' rows as columns (searchColumns), in bytes: the
+// most recently used.
+export const COLUMNS_MAX = 256 * 1048576;
 /** An area's id (its place in the list of areas, base 36) as its keys start: "0a~". */
 export const areaKey = (i) => `${i.toString(36).padStart(2, "0")}~`;
 // The tag that says what a place is (the first of these it has).
@@ -274,7 +278,7 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch } = {}
   async function search(table, prefix, { area, maxBlocks = 64, partial = false, fields: want = null } = {}) {
     const t = index.tables[table];
     if (!t) return { rows: [], more: false };
-    const fields = table === "addr" || table === "addrall" || table === "addrcell" ? ADDR_FIELDS : table === "cross" ? CROSS_FIELDS : NAME_FIELDS;
+    const fields = fieldsOfTable(table);
     const pre = preOf(areaOf(area)), whole = pre + prefix;
     const blocks = await blocksOf(t, whole);
     const more = blocks.length > maxBlocks;
@@ -284,12 +288,67 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch } = {}
     for (const r of rows) r.key = r.key.slice(pre.length);
     return { rows, more };
   }
+  // Blocks' rows as columns (x and y: Int32Arrays; the rest: { bytes, starts }, their
+  // values' UTF-8 joined by U+0001, value i from starts[i] to starts[i + 1] - 1), by table,
+  // block and field; and each block's count of rows. Only a whole block's: a search's
+  // first and last blocks may hold others' keys too, its middle ones only its own.
+  const columns = new Map(), counts = new Map();
+  let columnBytes = 0;
+  const colKey = (table, b, f) => `${table}|${b[1]}|${f}`;
+  const sizeOf = (c) => (c instanceof Int32Array ? c.byteLength : c.bytes.length + c.starts.byteLength);
+  const toColumns = (rows, fields) => Object.fromEntries(fields.map((f) => {
+    if (f === "x" || f === "y") { const a = new Int32Array(rows.length); for (let i = 0; i < rows.length; i++) a[i] = +rows[i][f] || 0; return [f, a]; }
+    const bytes = new TextEncoder().encode(rows.map((r) => r[f] ?? "").join("\u0001")), starts = new Int32Array(rows.length + 1);
+    for (let k = 0, i = 1; k < bytes.length; k++) if (bytes[k] === 1) starts[i++] = k + 1;
+    starts[rows.length] = bytes.length + 1;
+    return [f, { bytes, starts }];
+  }));
+  const cachedColumns = (table, b, want) => {
+    if (!counts.has(`${table}|${b[1]}`)) return null;
+    const cols = {};
+    for (const f of want) { const k = colKey(table, b, f), c = columns.get(k); if (!c) return null; columns.delete(k); columns.set(k, c); cols[f] = c; }
+    return { n: counts.get(`${table}|${b[1]}`), cols };
+  };
+  async function blockColumns(t, b, table, pre, want, edge, whole) {
+    const hit = edge ? null : cachedColumns(table, b, want);
+    if (hit) return hit;
+    let rows = await rowsOf(t, b, fieldsOfTable(table), table, pre, want);
+    if (edge) rows = rows.filter((r) => r.key.startsWith(whole));
+    const cols = toColumns(rows, want);
+    if (!edge) {
+      counts.set(`${table}|${b[1]}`, rows.length);
+      for (const f of want) {
+        const k = colKey(table, b, f);
+        if (columns.has(k)) continue;
+        columns.set(k, cols[f]);
+        columnBytes += sizeOf(cols[f]);
+      }
+      for (const [k, c] of columns) { if (columnBytes <= COLUMNS_MAX) break; columns.delete(k); columnBytes -= sizeOf(c); }
+    }
+    return { n: rows.length, cols };
+  }
+  /** search's rows as columns, only `fields` of them (those the table has): { chunks: [{ n,
+   *  cols }], a block's each, more }. Decoded blocks are kept (COLUMNS_MAX), so a search
+   *  again, or another of the same keys, needn't decode them again. */
+  async function searchColumns(table, prefix, { area, maxBlocks = 64, partial = false, fields = [] } = {}) {
+    const t = index.tables[table];
+    if (!t) return { chunks: [], more: false };
+    const want = fields.filter((f) => fieldsOfTable(table).includes(f));
+    const pre = preOf(areaOf(area)), whole = pre + prefix;
+    const blocks = await blocksOf(t, whole);
+    const more = blocks.length > maxBlocks;
+    if (more && !partial) return { chunks: [], more };
+    const pick = blocks.slice(0, maxBlocks), edge = (i) => i === 0 || i === blocks.length - 1;
+    readRuns(t, pick.filter((b, i) => edge(i) || !cachedColumns(table, b, want)));
+    const chunks = await Promise.all(pick.map((b, i) => blockColumns(t, b, table, pre, want, edge(i), whole)));
+    return { chunks, more };
+  }
   /** Reads ahead an area's pages for keys starting with `prefix`, if at most `maxPages` (a level). */
   async function warm(table, prefix, { area, maxPages = 8 } = {}) {
     const t = index.tables[table];
     if (t) await blocksOf(t, preOf(areaOf(area)) + prefix, maxPages);
   }
-  return { index, areasFor, search, warm, traffic };
+  return { index, areasFor, search, searchColumns, warm, traffic };
 }
 
 /** A names row as a feature for js/core/pins.js: its names, kind and address, at its
