@@ -117,3 +117,48 @@ export function collect(shapes) {
   return { type: "MultiPoint", coordinates: P.points };
 }
 
+
+// road_length: a road's length counted once where it's drawn as two (a divided road's
+// two one-way carriageways, side by side). Its lines are cut into pieces of about STEP
+// metres; a piece with a twin, a piece of another of its lines running alongside it
+// (near parallel, overlapping it along the road, and at most TWIN_MAX metres across, or on top
+// of it), counts as a share: half with one twin, a third with two. Tags aren't needed,
+// only the shapes. (The next piece along, end to end, doesn't overlap: not a twin.)
+const STEP = 10, TWIN_MAX = 40, TWIN_COS = Math.cos((30 * Math.PI) / 180); // (30°: a median's lens, at a crossing)
+
+/** Metres along a road's lines, a stretch drawn twice side by side counted once. */
+export function roadLength(g) {
+  const { lines, polys } = partsOf(g);
+  const all = [...lines, ...polys.flat()];
+  if (!all.length) return 0;
+  // Local metres about the first point (equirectangular: near enough for one road).
+  const [lon0, lat0] = all[0][0], kx = 111320 * Math.cos((lat0 * Math.PI) / 180), ky = 110540;
+  const pieces = []; // [x, y, ux, uy, metres, line, local length]
+  all.forEach((l, li) => {
+    for (let i = 1; i < l.length; i++) {
+      const x0 = (l[i - 1][0] - lon0) * kx, y0 = (l[i - 1][1] - lat0) * ky, x1 = (l[i][0] - lon0) * kx, y1 = (l[i][1] - lat0) * ky;
+      const d = Math.hypot(x1 - x0, y1 - y0);
+      if (!d) continue;
+      const n = Math.ceil(d / STEP), m = lineLength([l[i - 1], l[i]]) / n;
+      for (let k = 0; k < n; k++) {
+        const t = (k + 0.5) / n;
+        pieces.push([x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, (x1 - x0) / d, (y1 - y0) / d, m, li, d / n]);
+      }
+    }
+  });
+  const cell = (x, y) => `${Math.floor(x / TWIN_MAX)},${Math.floor(y / TWIN_MAX)}`;
+  const grid = new Map();
+  for (const p of pieces) { const c = cell(p[0], p[1]); (grid.get(c) || grid.set(c, []).get(c)).push(p); }
+  let total = 0;
+  for (const p of pieces) {
+    const [x, y, ux, uy, m, li, len] = p, cx = Math.floor(x / TWIN_MAX), cy = Math.floor(y / TWIN_MAX), twins = new Set();
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const q of grid.get(`${cx + i},${cy + j}`) || []) {
+      if (q[5] === li || twins.has(q[5])) continue;
+      if (Math.abs(ux * q[2] + uy * q[3]) < TWIN_COS) continue;
+      const dx = q[0] - x, dy = q[1] - y, along = Math.abs(dx * ux + dy * uy), across = Math.abs(dy * ux - dx * uy);
+      if (along < (len + q[6]) / 2 - 0.5 && across <= TWIN_MAX) twins.add(q[5]);
+    }
+    total += m / (1 + twins.size);
+  }
+  return total;
+}
