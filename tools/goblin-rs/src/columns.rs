@@ -160,43 +160,55 @@ pub fn run(args: &[String]) {
         buf
     };
 
-    // Each tile's lines ([key, tile, entries]), on all cores, in the tiles' order.
-    let per_tile: Vec<Vec<(String, String)>> = tiles
-        .par_iter()
-        .enumerate()
-        .map(|(i, t)| {
-            let gz = read_at(t["offset"].as_u64().unwrap(), t["head"].as_u64().unwrap() as usize);
-            let mut raw = String::new();
-            flate2::read::GzDecoder::new(&gz[..]).read_to_string(&mut raw).unwrap();
-            let head: Value = serde_json::from_str(&raw).unwrap();
-            let mut cols = columns_of(&head);
-            if head["big"].as_array().is_some_and(|a| !a.is_empty()) {
-                let mut s = String::new();
-                js_json(&mut s, &head["big"]);
-                match cols.iter_mut().find(|c| c.0 == BIG) {
-                    Some(c) => c.1 = s,
-                    None => cols.push((BIG.to_string(), s)),
-                }
+    // Each tile's lines ([key, tile, entries]), on all cores, in the tiles' order: a
+    // key's in one text, with each line's tile and length (8 bytes a line, not a String
+    // and its key's each: the planet's columns took 6.6 GB for 1.5 GB of text). Tiles a
+    // chunk at a time, so only a chunk's lines are apart at once.
+    struct KeyLines {
+        text: String,
+        lines: Vec<(u32, u32)>,
+    }
+    let line_of = |i: usize, t: &Value| -> Vec<(String, String)> {
+        let gz = read_at(t["offset"].as_u64().unwrap(), t["head"].as_u64().unwrap() as usize);
+        let mut raw = String::new();
+        flate2::read::GzDecoder::new(&gz[..]).read_to_string(&mut raw).unwrap();
+        let head: Value = serde_json::from_str(&raw).unwrap();
+        let mut cols = columns_of(&head);
+        if head["big"].as_array().is_some_and(|a| !a.is_empty()) {
+            let mut s = String::new();
+            js_json(&mut s, &head["big"]);
+            match cols.iter_mut().find(|c| c.0 == BIG) {
+                Some(c) => c.1 = s,
+                None => cols.push((BIG.to_string(), s)),
             }
-            cols.into_iter()
-                .map(|(k, entries)| {
-                    let mut line = String::from("[");
-                    json::string(&mut line, &k);
-                    line.push(',');
-                    line.push_str(&i.to_string());
-                    line.push(',');
-                    line.push_str(&entries);
-                    line.push(']');
-                    (k, line)
-                })
-                .collect()
-        })
-        .collect();
+        }
+        cols.into_iter()
+            .map(|(k, entries)| {
+                let mut line = String::from("[");
+                json::string(&mut line, &k);
+                line.push(',');
+                line.push_str(&i.to_string());
+                line.push(',');
+                line.push_str(&entries);
+                line.push(']');
+                (k, line)
+            })
+            .collect()
+    };
     let head_bytes: u64 = tiles.iter().map(|t| t["head"].as_u64().unwrap()).sum();
-    let mut by_key: FxHashMap<String, Vec<(usize, String)>> = FxHashMap::default();
-    for (i, lines) in per_tile.into_iter().enumerate() {
-        for (k, line) in lines {
-            by_key.entry(k).or_default().push((i, line));
+    let mut by_key: FxHashMap<String, KeyLines> = FxHashMap::default();
+    const CHUNK: usize = 1024;
+    for (c, chunk) in tiles.chunks(CHUNK).enumerate() {
+        let per_tile: Vec<Vec<(String, String)>> = chunk.par_iter().enumerate().map(|(j, t)| line_of(c * CHUNK + j, t)).collect();
+        for (j, lines) in per_tile.into_iter().enumerate() {
+            for (k, line) in lines {
+                let e = match by_key.get_mut(&k) {
+                    Some(e) => e,
+                    None => by_key.entry(k).or_insert(KeyLines { text: String::new(), lines: Vec::new() }),
+                };
+                e.text.push_str(&line);
+                e.lines.push(((c * CHUNK + j) as u32, u32::try_from(line.len()).unwrap()));
+            }
         }
     }
     let mut keys: Vec<String> = by_key.keys().cloned().collect();
@@ -206,14 +218,18 @@ pub fn run(args: &[String]) {
     let mut texts: Vec<(String, usize, String)> = Vec::new();
     let (mut raw, mut raw_len, mut first): (String, usize, Option<(String, usize)>) = (String::new(), 0, None);
     for k in &keys {
-        for (tile, line) in by_key.remove(k).unwrap() {
+        let kl = by_key.remove(k).unwrap();
+        let mut at = 0usize;
+        for &(tile, len) in &kl.lines {
+            let (tile, line) = (tile as usize, &kl.text[at..at + len as usize]);
+            at += len as usize;
             if first.is_none() {
                 first = Some((k.clone(), tile));
             } else {
                 raw.push('\n');
             }
             raw_len += line.encode_utf16().count() + 1;
-            raw.push_str(&line);
+            raw.push_str(line);
             if raw_len >= block {
                 let (fk, ft) = first.take().unwrap();
                 texts.push((fk, ft, std::mem::take(&mut raw)));
