@@ -22,6 +22,8 @@ const EXAMPLES = [
   ["35s within 300 m of Kitchener's Tim Hortons", `select n.addr as tims, a.number || ' ' || a.street as address, round(distance(n.geom, a.geom)) as metres\nfrom names n, addresses a\nwhere n.name = 'Tim Hortons' and within(n.geom, 'Kitchener')\n  and a.number = '35' and within(a.geom, around(n.geom, 300))\norder by metres`],
   ["Blue Mountain's runs, on the map", `select name, json_extract(tags, '$.piste:difficulty') as difficulty, shape\nfrom pois\nwhere kind = 'piste:type=downhill' and within(geom, 'The Blue Mountains')`],
   ["Kitchener's neighbourhoods with the most cafés", `select n.name, count(*) as cafes\nfrom pois n, pois c\nwhere n.kind = 'boundary=administrative' and has_tag(n.tags, 'admin_level=10')\n  and within(n.geom, 'Kitchener')\n  and c.kind = 'amenity=cafe' and within(c.geom, n.shape)\ngroup by n.name order by cafes desc limit 10`],
+  // (A third item: its budget, in MB, where it reads more than BUDGET.)
+  ["libraries in each Ontario county (7 MB)", `-- A left join: a county with no library has 0.\nselect c.name, count(l.osm) as libraries\nfrom pois c\nleft join pois l on l.kind = 'amenity=library' and within(l.geom, c.shape)\nwhere c.kind = 'boundary=administrative' and has_tag(c.tags, 'admin_level=6')\n  and within(c.geom, 'Ontario')\ngroup by c.name order by libraries desc`, 10],
   ["Waterloo's longest streets", `-- road_length: a divided road's two carriageways counted once. (Two streets of one\n-- name would be one here, and a way that leaves Waterloo counts whole.)\nselect name, round(road_length(collect(shape))) as metres, collect(shape) as shape\nfrom pois\nwhere kind like 'highway=%' and name is not null and within(geom, 'Waterloo, Ontario')\n  and json_extract(tags, '$.highway') in ('primary', 'secondary', 'tertiary', 'residential', 'unclassified', 'trunk')\ngroup by name order by metres desc limit 10`],
   ["Waterloo's biggest parks", `select name, round(area(shape)) as m2, centroid(shape) as centre, shape\nfrom pois\nwhere kind = 'leisure=park' and within(geom, 'Waterloo, Ontario')\norder by m2 desc limit 10`],
   ["Kitchener's cafés, by cuisine", `select json_extract(tags, '$.cuisine') as cuisine, count(*) as n\nfrom pois\nwhere kind = 'amenity=cafe' and within(geom, 'Kitchener')\ngroup by cuisine order by n desc`],
@@ -238,9 +240,9 @@ function start() {
   }
 
   // The example whose text the box holds, highlighted (edit it and it isn't).
-  const pills = EXAMPLES.map(([label, sql]) => {
+  const pills = EXAMPLES.map(([label, sql, mb = BUDGET]) => {
     const a = el("a", "", label);
-    a.addEventListener("click", () => { $("sql").value = sql; markPill(); if (!$("run").disabled) run(); });
+    a.addEventListener("click", () => { $("sql").value = sql; $("budget").value = mb; markPill(); if (!$("run").disabled) run(); });
     $("examples").append(a);
     return [a, sql];
   });
