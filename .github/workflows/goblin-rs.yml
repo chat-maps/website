@@ -68,6 +68,9 @@ jobs:
           key: goblin-rs-${{ hashFiles('tools/goblin-rs/Cargo.lock') }}
       - run: cargo build --release --locked
         working-directory: tools/goblin-rs
+      - name: Its unit tests, and lat7 for every y GeoDesk has (a minute)
+        run: cargo test --release --locked -- --include-ignored
+        working-directory: tools/goblin-rs
       - name: The fixture
         run: |
           mkdir -p out/fixture

@@ -57,8 +57,47 @@ pub fn r4(v: f64) -> f64 {
 }
 
 pub fn to_lon_lat(x: f64, y: f64) -> Pt {
-    [round7(lon_from_x(x)), round7(lat_from_y(y))]
+    [round7(lon_from_x(x)), lat7(y)]
 }
+
+/// round7(lat_from_y(y)), to the bit, without exp and atan for a whole y (as GeoDesk's
+/// are), which were an eighth of the build: from a table of lat_from_y every 2^16 units
+/// and its slope there (cubic Hermite, off by far less than ROOM), rounded as if ROOM lower
+/// and higher. The same both ways, it's lat_from_y's (between them; rounding never goes
+/// down as its number goes up), and else (0.2% of them) worked out. Every whole y in
+/// GeoDesk's range checked (lat7_every_y).
+pub fn lat7(y: f64) -> f64 {
+    const ROOM: f64 = 1e-10;
+    if !(y.abs() <= 2147483648.0 && y == y.trunc()) {
+        return round7(lat_from_y(y));
+    }
+    let table = LAT_TABLE.get_or_init(|| {
+        (0..=(1usize << (32 - LAT_STEP_BITS)))
+            .map(|k| {
+                let lat = lat_from_y(((k as i64) << LAT_STEP_BITS) as f64 - 2147483648.0);
+                // (d lat / d y: cos lat, degrees for radians, by Mercator's units.)
+                (lat, lat.to_radians().cos() * 360.0 / crate::mercator::MAP_WIDTH)
+            })
+            .collect()
+    });
+    let at = y + 2147483648.0;
+    let k = (at as u64 >> LAT_STEP_BITS) as usize;
+    let step = (1u64 << LAT_STEP_BITS) as f64;
+    let (f0, d0) = table[k];
+    let (f1, d1) = table[(k + 1).min(table.len() - 1)];
+    let t = (at - (k as f64) * step) / step;
+    let u = 1.0 - t;
+    let near = (1.0 + 2.0 * t) * u * u * f0 + t * t * (3.0 - 2.0 * t) * f1 + step * (t * u * u * d0 - t * t * u * d1);
+    let (lo, hi) = (round7(near - ROOM), round7(near + ROOM));
+    if lo == hi {
+        lo
+    } else {
+        round7(lat_from_y(y))
+    }
+}
+
+const LAT_STEP_BITS: u32 = 16;
+static LAT_TABLE: std::sync::OnceLock<Vec<(f64, f64)>> = std::sync::OnceLock::new();
 
 pub fn point_geometry(x: f64, y: f64) -> Geom {
     Geom::Point(to_lon_lat(x, y))
@@ -196,6 +235,46 @@ pub fn label_point(g: &Geom) -> Pt {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // lat7: round7(lat_from_y) to the bit, for whole ys across the range (every one of
+    // them: lat7_every_y), and others.
+    #[test]
+    fn lat7_as_lat_from_y() {
+        let same = |y: f64| {
+            let (got, want) = (lat7(y), round7(lat_from_y(y)));
+            assert!(got.to_bits() == want.to_bits() || (got.is_nan() && want.is_nan()), "{y}: {got} vs {want}");
+        };
+        for y in [0.0, -0.0, 1.0, -1.0, 65535.0, 65536.0, 2147483647.0, -2147483648.0, 2147483648.0, 2147483649.0, -2147483649.0, 0.5, -1e-300, 1e12, f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+            same(y);
+        }
+        let mut x: u64 = 1;
+        for _ in 0..2_000_000 {
+            x = x.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            same(((x >> 32) as i32) as f64);
+        }
+    }
+
+    // Every whole y GeoDesk has (2^32 of them: a minute on 4 cores, so not every run:
+    // cargo test --release -- --ignored lat7_every_y).
+    #[test]
+    #[ignore]
+    fn lat7_every_y() {
+        use rayon::prelude::*;
+        let bad: u64 = (0u64..1 << 16)
+            .into_par_iter()
+            .map(|hi| {
+                let mut bad = 0;
+                for lo in 0..1u64 << 16 {
+                    let y = ((hi << 16 | lo) as u32 as i32) as f64;
+                    if lat7(y).to_bits() != round7(lat_from_y(y)).to_bits() {
+                        bad += 1;
+                    }
+                }
+                bad
+            })
+            .sum();
+        assert_eq!(bad, 0);
+    }
 
     // js/core/measure.js geometryArea, to the bit (test/goblin-lakes.test.mjs: the same).
     #[test]
