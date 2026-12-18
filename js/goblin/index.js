@@ -72,6 +72,8 @@ const FORMATS = {
 // Pieces not asked for between two that are, at most this many bytes: read too, in the
 // same request (and kept), rather than two requests.
 const GAP = 16384;
+// A request, as bytes read, to say which of two ways reads less (query's choose).
+const REQUEST = 32768;
 
 // bust: a fresh query string on every tile read, so none comes from a cache (for measuring).
 // A feature's geometry: its kept shape, else its coarse outline (for below zoom 14, or
@@ -99,7 +101,8 @@ function setShape(f, g, o, p) {
 // on a phone, Utah's hospitals 3.0 s -> 2.6 s, cities a tie with less read); Infinity: never.
 // kinds: a box of at least this many tiles reads the by-kind copy (js/goblin/kinds.js,
 // #333), where the sidecar has one and the query can; Infinity: never.
-export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cacheSize = 1024, bust = false, columns = COLUMN_TILES, kinds: kindTiles = KIND_TILES, areas: useAreas = true } = {}) {
+// choose: and reading it is cheaper than the tiles (query's choose); false: whenever it can.
+export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cacheSize = 1024, bust = false, columns = COLUMN_TILES, kinds: kindTiles = KIND_TILES, areas: useAreas = true, choose: choosing = true } = {}) {
   const res = await fetchFn(`${base}/index.json`);
   if (!res.ok) throw new Error(`goblin: ${base}/index.json: HTTP ${res.status}`);
   const index = await res.json();
@@ -526,12 +529,12 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   // (as loadFor's). Its kinds' refs that might have them, down to their blocks: a level's
   // pieces read together, and what each request reads followed as soon as it's read.
   // (plan: the bytes of its blocks it would read, not read.)
+  // (A ref's at is from a base, a block's or a directory piece's: its own, if it has
+  // them, else its list's. Here, from 0, and its bases the ones for the refs under it.)
+  const from = (list, [base, dirBase]) => list.map(([box, at, length, summary, level, big, b = base, d = dirBase]) => [box, (level ? d : b) + at, length, summary, level, big, [b, d]]);
   const fromKinds = async (within, filter, reads, progress, plan = false, c = KINDS) => {
     const { files, refs } = await copyIndex(c);
     let done = 0, total = 0, planned = 0;
-    // (A ref's at is from a base, a block's or a directory piece's: its own, if it has
-    // them, else its list's. Here, from 0, and its bases the ones for the refs under it.)
-    const from = (list, [base, dirBase]) => list.map(([box, at, length, summary, level, big, b = base, d = dirBase]) => [box, (level ? d : b) + at, length, summary, level, big, [b, d]]);
     // refs -> [promise of [{ records, big }]], in their order, however their reads finish
     // (the same query, the same answer).
     const visit = (refs) => {
@@ -566,6 +569,61 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     };
     const got = (await Promise.all(visit(from(refs, [0, 0])))).flat();
     return plan ? planned : got;
+  };
+  // What a query would read of a copy that isn't read yet: { bytes, requests }. Its
+  // directory as far as it's read already; below a piece that isn't, nothing more is
+  // counted (it's at least what's said). (Blocks read together as kindReads does.)
+  const copyCost = async (c, within, filter) => {
+    const { refs } = await copyIndex(c);
+    let bytes = 0, requests = 0;
+    const blocks = [];
+    const walk = async (list) => {
+      for (const r of list) {
+        if (!within(r[0]) || !mightHave(r[3], filter)) continue;
+        const key = `${c.pre}${r[4] ? "d" : "b"}${r[1]}`;
+        if (!r[4]) { if (!cache.has(key)) blocks.push(r); continue; }
+        if (cache.has(key)) { const got = await cache.get(key).catch(() => null); if (got) { await walk(from(got, r[6])); continue; } }
+        bytes += r[2];
+        requests++;
+      }
+    };
+    await walk(from(refs, [0, 0]));
+    blocks.sort((a, b) => a[1] - b[1]);
+    for (let i = 0; i < blocks.length; i++) {
+      bytes += blocks[i][2];
+      if (!i || blocks[i][1] - (blocks[i - 1][1] + blocks[i - 1][2]) > GAP) requests++;
+    }
+    return { bytes, requests };
+  };
+  // What reading these themes of a tile takes, of what isn't read yet: { bytes, requests }.
+  const themeCost = (t, need) => {
+    let bytes = 0;
+    for (const [key, , m, bit] of unitsOf(t)) if (need & bit && !(t.pieces && bit === 1) && !cache.has(key)) bytes += m;
+    return { bytes, requests: bytes ? 1 : 0 };
+  };
+  // The copy or the tiles, by what each would read that isn't read yet (bytes, and
+  // requests as REQUEST bytes each): { copy: whether the copy, costs: [copy's, tiles'] }.
+  // A query by the copy still reads, from the tiles, the themes the copy leaves out
+  // (`inCopy`: its themes). What says what the tiles need (heads or columns) is read by
+  // either. (On the planet, Toronto's parks: 5 MB of the copy's directory before a block,
+  // its top a tree over many kinds, their summaries capped; the tiles 1.8 MB. Ontario's
+  // hospitals: the copy, 2.4 MB in 19 requests, not the tiles' 16 MB in 766.)
+  const choose = async (c, tiles, within, filter, skipOf, inCopy, quick, reads) => {
+    const [copy, needs] = await Promise.all([
+      copyCost(c, within, filter).catch(() => null),
+      (async () => {
+        const unread = format.packed ? tiles.filter((t) => !cache.has(`${t.tip}h`)) : [];
+        const fromColumns = index.columns && unread.length >= columns ? await needsFromColumns(unread, filter, reads, 0) : null;
+        return Promise.all(tiles.map(async (t) => (await loadFor(t.tip, filter, false, null, false, false, reads, null, skipOf(t), quick, fromColumns?.get(t.tip) ?? null, true)).need));
+      })(),
+    ]);
+    const cost = (x) => x.bytes + x.requests * REQUEST;
+    const sum = (rest) => tiles.reduce((a, t, i) => { const x = themeCost(byTip.get(t.tip), needs[i] & rest); return { bytes: a.bytes + x.bytes, requests: a.requests + x.requests }; }, { bytes: 0, requests: 0 });
+    const tilesAll = sum(~0);
+    if (!copy) return { copy: false, costs: [null, tilesAll] };
+    const besides = sum(~inCopy);
+    const byCopy = { bytes: copy.bytes + besides.bytes, requests: copy.requests + besides.requests };
+    return { copy: cost(byCopy) < cost(tilesAll), costs: [byCopy, tilesAll] };
   };
 
   // What the sidecar holds: its data's extent, else (older ones) its tiles'.
@@ -609,14 +667,22 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     // ("@coarse": that error, in metres), not the outline read whole.
     async query({ bbox, boxes = null, filter, everything = false, names = null, exact = false, ways = false, quick = false, plan = false, areas = false, coarse = null, onProgress, signal } = {}) {
       const within = boxes ? meetsAny(boxes) : (b) => intersects(b, bbox);
-      const onlyAreas = areas && hasAreas && !everything && !names;
-      const all = onlyAreas ? [] : boxes ? index.tiles.filter((t) => within(t.bbox)).map((t) => ({ tip: t.tip, zoom: t.zoom, bytes: t.bytes })) : tilesFor(bbox);
-      const deepest = Math.max(...all.map((t) => t.zoom));
+      const boxTiles = boxes ? index.tiles.filter((t) => within(t.bbox)).map((t) => ({ tip: t.tip, zoom: t.zoom, bytes: t.bytes })) : tilesFor(bbox);
+      const deepest = Math.max(...boxTiles.map((t) => t.zoom));
       // quick "deepest": the deepest tiles' alone, the quickest first answer (what's
       // small and near: the paths, shops and houses), before the tiles above them.
-      const tiles = quick === "deepest" ? all.filter((t) => t.zoom === deepest) : all;
+      const inBox = quick === "deepest" ? boxTiles.filter((t) => t.zoom === deepest) : boxTiles;
       const skipOf = (t) => (quick && t.zoom < deepest ? ROUTES : 0);
-      const stats = { themes: 0, tiles: tiles.length, extraTiles: 0, bytes: 0, downloaded: 0, requests: 0, reads: [], incompleteRelations: 0, outsideRelations: 0, fromTiles: 0 };
+      // A copy, where the sidecar has one the query can read (the named areas', or a big
+      // box's by-kind copy), if reading it is cheaper than the tiles (choose).
+      const areasCopy = areas && hasAreas && !everything && !names;
+      const kindsCopy = !areasCopy && hasKinds && !everything && !names && !quick && inBox.length >= kindTiles;
+      const chosen = []; // (what choosing read)
+      // (coarse: the copy's simplified outlines, where the tiles' are read whole: the copy.)
+      const chose = !(areasCopy || kindsCopy) ? null : !choosing || (areasCopy && coarse) ? { copy: true } : await choose(areasCopy ? AREAS : KINDS, inBox, within, filter, skipOf, areasCopy ? ~0 : KINDS_BITS, quick, chosen);
+      const onlyAreas = areasCopy && chose.copy;
+      const tiles = onlyAreas ? [] : inBox;
+      const stats = { themes: 0, tiles: tiles.length, extraTiles: 0, bytes: 0, downloaded: 0, requests: 0, reads: chosen, incompleteRelations: 0, outsideRelations: 0, fromTiles: 0 };
       // bytes, downloaded, requests: from reads (the part read here since the last count).
       let counted = 0;
       const tally = () => {
@@ -631,13 +697,14 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       progress();
       // A big box: the by-kind copy, where the sidecar has one, for its themes, and the
       // tiles for the others (a road that's a park, say: their heads or columns say where).
-      const byKind = !onlyAreas && hasKinds && !everything && !names && !quick && tiles.length >= kindTiles;
+      const byKind = kindsCopy && chose.copy;
       const skip = byKind ? KINDS_BITS : 0;
       let kindDone = 0, kindTotal = 0, tileDone = 0;
       const report = () => { tally(); done = kindDone + tileDone; progressTotal = kindTotal + tiles.length; progress(); };
       const copyProgress = (d, n) => { kindDone = d; kindTotal = n; report(); };
       const fromCopy = onlyAreas ? fromKinds(within, filter, stats.reads, copyProgress, plan, AREAS) : byKind ? fromKinds(within, filter, stats.reads, copyProgress, plan) : null;
       fromCopy?.catch(() => {});
+      if (chose) stats.chose = chose;
       if (byKind) stats.kinds = true;
       if (onlyAreas) stats.areas = true;
       // The tiles. A big box: the head columns, where the sidecar has them, say what each
