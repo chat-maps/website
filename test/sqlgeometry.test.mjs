@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { length, area, centroid, intersects, collect, parse, roadLength } from "../js/sql/geometry.js";
+import { length, area, centroid, intersects, collect, parse, roadLength, cover } from "../js/sql/geometry.js";
 
 // A square 0.01° a side at the equator (~1.11 km), with a hole in its middle; a line
 // through it, one beside it, and points in, on and out.
@@ -58,4 +58,13 @@ test("roadLength: a divided stretch counted once, a road's next way not", () => 
   assert.ok(near(roadLength(collect([line(0, 0, 1000), line(0, 1000, 0)])), km));
   // Two streets of a name a block (100 m) apart: both count.
   assert.ok(near(roadLength(collect([line(0, 0, 1000), line(100, 0, 1000)])), 2 * km));
+});
+
+test("cover: a triangle's half of its box, every point inside it covered", () => {
+  const tri = { type: "Polygon", coordinates: [[[0, 0], [16, 0], [0, 16], [0, 0]]] };
+  const has = ([x, y]) => x >= 0 && y >= 0 && x + y <= 16;
+  const c = cover(tri, [0, 0, 16, 16], has);
+  assert.ok(c.cells > 128 && c.cells < 160, String(c.cells));
+  for (let x = 0.25; x < 16; x += 0.5) for (let y = 0.25; x + y < 16; y += 0.5)
+    assert.ok(c.boxes.some((b) => x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3]), `${x},${y}`);
 });

@@ -162,3 +162,27 @@ export function roadLength(g) {
   }
   return total;
 }
+
+/** The parts of box a polygon meets, as boxes [w, s, e, n] to read in place of the whole
+ *  box (a place's outline, much of its box outside it): the cells of a k by k grid its
+ *  edges pass through or its inside holds (has: a point's test, the polygon's), each row's
+ *  next to each other as one box. */
+export function cover(g, [w, s, e, n], has, k = 16) {
+  const dx = (e - w) / k || 1e-9, dy = (n - s) / k || 1e-9, on = new Uint8Array(k * k);
+  const mark = (x, y) => { const i = Math.min(k - 1, Math.max(0, Math.floor((x - w) / dx))), j = Math.min(k - 1, Math.max(0, Math.floor((y - s) / dy))); on[j * k + i] = 1; };
+  const { polys } = partsOf(g);
+  for (const rings of polys) for (const r of rings) for (let a = 1; a < r.length; a++) {
+    const [x0, y0] = r[a - 1], [x1, y1] = r[a], steps = Math.ceil(Math.max(Math.abs(x1 - x0) / dx, Math.abs(y1 - y0) / dy) * 2) || 1;
+    for (let t = 0; t <= steps; t++) mark(x0 + ((x1 - x0) * t) / steps, y0 + ((y1 - y0) * t) / steps);
+  }
+  const out = [];
+  for (let j = 0; j < k; j++) {
+    let from = -1;
+    for (let i = 0; i <= k; i++) {
+      const c = i < k && (on[j * k + i] || has([w + (i + 0.5) * dx, s + (j + 0.5) * dy]));
+      if (c && from < 0) from = i;
+      if (!c && from >= 0) { out.push([w + from * dx, s + j * dy, w + i * dx, s + (j + 1) * dy]); from = -1; }
+    }
+  }
+  return { boxes: out, cells: out.reduce((m, b) => m + Math.round((b[2] - b[0]) / dx), 0), of: k * k };
+}
