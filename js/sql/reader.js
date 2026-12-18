@@ -24,10 +24,13 @@ function chunk() {
 }
 function answer(msg) { pending = new TextEncoder().encode(JSON.stringify(msg)); sent = 0; chunk(); }
 
-async function search({ table, prefix, area, near }) {
-  const ids = area != null ? [area] : near ? names.areasFor([near[0] - 0.18, near[1] - 0.18, near[0] + 0.18, near[1] + 0.18], near) : names.areasFor();
-  const found = await Promise.all(ids.map(async (id) => (await names.search(table, prefix, { area: id, partial: true })).rows.map((r) => ({ area: id, ...r }))));
-  return found.flat();
+// A table's rows whose key starts with `prefix`, in every area `bbox` ([w, s, e, n])
+// touches (every area, with none), all of them (no block limit: a read budget is to come).
+async function search({ table, prefix, bbox }) {
+  const all = names.index.areas || [{ id: "", box: [-180, -90, 180, 90] }];
+  const ids = all.filter(({ box: [w, s, e, n] }) => !bbox || (w <= bbox[2] && e >= bbox[0] && s <= bbox[3] && n >= bbox[1])).map((a) => a.id);
+  const found = await Promise.all(ids.map(async (id) => (await names.search(table, prefix, { area: id, maxBlocks: Infinity })).rows.map((r) => ({ area: id, ...r }))));
+  return { rows: found.flat(), areas: ids.length };
 }
 
 onmessage = async ({ data: m }) => {
@@ -38,7 +41,7 @@ onmessage = async ({ data: m }) => {
   port.onmessage = async ({ data: q }) => {
     if (q.next) return chunk();
     try {
-      answer({ rows: await search(q) });
+      answer(await search(q));
     } catch (e) {
       answer({ error: String(e?.message || e) });
     }
