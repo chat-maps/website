@@ -17,7 +17,7 @@ const EXAMPLES = [
   ["the whole planet (1.3 MB)", `select area, count(*) as n\nfrom names\nwhere name like 'tim hortons%'\ngroup by area order by n desc`],
 ];
 
-const NAMES = /^[a-z0-9-]+$/.test(new URLSearchParams(location.search).get("names") || "") ? new URLSearchParams(location.search).get("names") : "planet-names-20261218";
+const NAMES = /^[a-z0-9-]+$/.test(new URLSearchParams(location.search).get("names") || "") ? new URLSearchParams(location.search).get("names") : "planet-names-20261218b";
 if (!crossOriginIsolated) $("status").textContent = "This page needs to share memory between its workers, and this browser won't let it (it needs the page cross-origin isolated).";
 else start();
 
