@@ -14,8 +14,9 @@
 // and, for any of them, lon and lat ranges (between, <, >=, …) and within(geom, place):
 // only the areas that box, or the place's outline's, touches (every area without), and
 // within(), only the rows in the outline. A place is a name, as the map's search finds it
-// first ('Kitchener': Ontario's), or an OSM id ('r2062153'). Anything else is SQLite's
-// to check, after the read. (geom: a row's point, as GeoJSON.)
+// first ('Kitchener': Ontario's), or an OSM id ('r2062153'), or a circle, around(geom,
+// metres). Anything else is SQLite's to check, after the read. (geom: a row's point, as
+// GeoJSON.)
 // A query without what its table needs is an error that says what to add.
 // `like` here matches as the index does (lower case, no accents: 'café%' finds "Cafe
 // Pyrus"), so the tables check it themselves; `=` SQLite checks, exactly.
@@ -66,6 +67,21 @@ function boxOf(g) {
 }
 const pointOf = (geom) => { try { const g = JSON.parse(geom); return g?.type === "Point" ? g.coordinates : null; } catch { return null; } };
 const BOX = ["lon", "lat"];
+// Metres between two points ([lon, lat]: haversine, on a sphere of the earth's mean radius).
+const R = 6371008.8, rad = Math.PI / 180;
+function metresBetween([x1, y1], [x2, y2]) {
+  const a = Math.sin(((y2 - y1) * rad) / 2) ** 2 + Math.cos(y1 * rad) * Math.cos(y2 * rad) * Math.sin(((x2 - x1) * rad) / 2) ** 2;
+  return 2 * R * Math.asin(Math.min(1, Math.sqrt(a)));
+}
+// around()'s circle, as within() takes a place: its box and its test; else null.
+function circleOf(place) {
+  if (typeof place !== "string" || place[0] !== "{") return null;
+  let c;
+  try { c = JSON.parse(place); } catch { return null; }
+  if (c?.type !== "Around") return null;
+  const [x, y] = c.coordinates, m = c.metres, dy = m / (R * rad), dx = dy / Math.max(0.01, Math.cos(y * rad));
+  return { label: `${m} m of a point`, box: [x - dx, y - dy, x + dx, y + dy], has: (pt) => metresBetween(pt, [x, y]) <= m };
+}
 // The z10 cells ("10/x/y", ~25 km in Ontario) a box covers, every one.
 function cellsIn([w, s, e, n]) {
   const [x0, y0] = cellOf([w, n], LOCAL_ZOOM).split("/").map(Number), [x1, y1] = cellOf([e, s], LOCAL_ZOOM).split("/").map(Number);
@@ -169,15 +185,24 @@ export function installTables(sqlite3, db, ask, scans) {
   const X = wasm.exports;
   // Places' outlines, read once a page: by what within() was given.
   const outlines = new Map();
+  // (Or a circle, around()'s: no read, not kept.)
   const outlineOf = (place) => {
+    const c = circleOf(place);
+    if (c) return c;
     const k = String(place).trim().toLowerCase();
-    if (!outlines.has(k)) { const { outline } = ask({ place: String(place) }); outlines.set(k, { ...outline, box: boxOf(outline.geometry), quick: prepare(outline.geometry) }); }
+    if (!outlines.has(k)) { const { outline } = ask({ place: String(place) }); const quick = prepare(outline.geometry); outlines.set(k, { ...outline, box: boxOf(outline.geometry), has: (pt) => inside(pt, quick) }); }
     return outlines.get(k);
   };
   // within(geom, place) where the tables don't take it (in a select, or with a place
   // from a row not read yet): the same test, row by row.
-  const within = (geom, place) => { const pt = pointOf(geom); if (!pt || place == null) return 0; const o = outlineOf(place); return +inside(pt, o.quick); };
+  const within = (geom, place) => { const pt = pointOf(geom); if (!pt || place == null) return 0; const o = outlineOf(place); return +o.has(pt); };
   db.createFunction("within", (ctx, geom, place) => within(geom, place), { arity: 2, deterministic: true });
+  // around(geom, metres): a circle, for within() (within(a.geom, around(n.geom, 200)): a
+  // table reads only its box). distance(a, b): metres between two points; dwithin(a, b, m):
+  // whether they're at most m apart (SQLite checks it, row by row: around() reads less).
+  db.createFunction("around", (ctx, geom, m) => { const pt = pointOf(geom); return pt && m != null ? JSON.stringify({ type: "Around", coordinates: pt, metres: +m }) : null; }, { arity: 2, deterministic: true });
+  db.createFunction("distance", (ctx, a, b) => { const p = pointOf(a), q = pointOf(b); return p && q ? metresBetween(p, q) : null; }, { arity: 2, deterministic: true });
+  db.createFunction("dwithin", (ctx, a, b, m) => { const p = pointOf(a), q = pointOf(b); return p && q && m != null ? +(metresBetween(p, q) <= +m) : null; }, { arity: 3, deterministic: true });
   const withinPtr = wasm.installFunction("v(pip)", (pCtx, argc, argv) => { const [g, p] = capi.sqlite3_values_to_js(argc, argv); capi.sqlite3_result_js(pCtx, within(g, p)); });
   const WITHIN = capi.SQLITE_INDEX_CONSTRAINT_FUNCTION || 150;
   const OPS = { [capi.SQLITE_INDEX_CONSTRAINT_EQ]: "eq", [capi.SQLITE_INDEX_CONSTRAINT_LIKE]: "like", [capi.SQLITE_INDEX_CONSTRAINT_GE]: "ge", [capi.SQLITE_INDEX_CONSTRAINT_GT]: "ge", [capi.SQLITE_INDEX_CONSTRAINT_LE]: "le", [capi.SQLITE_INDEX_CONSTRAINT_LT]: "le" };
@@ -207,14 +232,16 @@ export function installTables(sqlite3, db, ask, scans) {
       // (A row's column: with width 2, j = 2i + way, a and b swapped the other way round.)
       const valueOf = (b, j, col) => (width === 2 ? b.cols[j & 1 ? SWAP[col] || col : col][j >> 1] : b.cols[col][j]);
       const test = !eqs.length ? plan.test : (b, j) => (!plan.test || plan.test(b, j)) && eqs.every(([col, v]) => valueOf(b, j, col) === v);
-      const keep = (b, i) => { const x = b.cols.x[i] / 1e5, y = b.cols.y[i] / 1e5; return places.every((p) => x >= p.box[0] && x <= p.box[2] && y >= p.box[1] && y <= p.box[3] && inside([x, y], p.quick)); };
+      const keep = (b, i) => { const x = b.cols.x[i] / 1e5, y = b.cols.y[i] / 1e5; return places.every((p) => x >= p.box[0] && x <= p.box[2] && y >= p.box[1] && y <= p.box[3] && p.has([x, y])); };
       const cur = vtab.xCursor.get(pCursor);
       freeText(cur);
       Object.assign(cur, { batch: null, list: [], i: 0, width, cols: used });
       cur.done = (!!bbox && (bbox[0] > bbox[2] || bbox[1] > bbox[3])) || eqs.some(([, v]) => v == null || v === "");
       if (cur.done) return;
-      cur.log = { table: name, key: plan.prefix ?? Object.entries(plan.rules[0])[0].join("="), areas: 0, read: 0, places: places.map((p) => p.label) };
-      scans.push(cur.log);
+      // (A cursor read again, for each row of a join, say: its log once, how many times.)
+      const log = { table: name, key: plan.prefix ?? Object.entries(plan.rules[0])[0].join("="), areas: 0, read: 0, places: places.map((p) => p.label), times: 1 };
+      if (cur.log && scans.includes(cur.log) && cur.log.key === log.key && cur.log.places.join() === log.places.join()) cur.log.times++;
+      else { cur.log = log; scans.push(log); }
       // The next batch, and which of its rows (j: row i, or with width 2, j = 2i + way) pass.
       cur.next = (scan) => {
         const b = ask(scan == null ? (plan.rules ? { rules: plan.rules, bbox, fields } : { table: plan.table, prefix: plan.prefix, bbox, cells: plan.cells, fields }) : { scan });
