@@ -9,6 +9,8 @@
 # (goblin-rs crossings, #350), the name index (goblin-rs names, by the areas of
 # tools/goblin/areas.mjs, with the crossings), upload. The name index goes
 # to NAME with "names-" after the region (planet-20261216: planet-names-20261216).
+# Last, the build's record (tools/goblin/baseline.sh: its steps' times and memory, logs,
+# indexes and sizes) in WORK/baseline, uploaded to NAME-baseline.
 # Any step that fails stops it, with a non-zero exit.
 #   WORK      where its files go (default goblin-work/REGION); a step whose output is
 #             there already isn't run again, so a failed run can carry on
@@ -147,6 +149,7 @@ fi
 
 log "$(du -sh "$WORK/themed" | cut -f1) of packs, for $NAME; $(du -sh "$WORK/names" | cut -f1) of name index, for $NAMES_NAME"
 if [ "${NO_UPLOAD:-}" = 1 ]; then
+  "$REPO/tools/goblin/baseline.sh" "$WORK" "$WORK/baseline" "$NAME"
   log "not uploaded (NO_UPLOAD=1)"
   exit 0
 fi
@@ -173,4 +176,8 @@ s3_up() {
 }
 step upload s3_up "$WORK/themed" "$NAME"
 step upload-names s3_up "$WORK/names" "$NAMES_NAME"
-log "done: https://files.furfle.com/site/goblin/$NAME/ and $NAMES_NAME/ (open them with ?goblin=$NAME&names=$NAMES_NAME)"
+# The build's record, with the uploads' times: beside the build, as NAME-baseline (one
+# there already, from a run before this one finished, is replaced).
+"$REPO/tools/goblin/baseline.sh" "$WORK" "$WORK/baseline" "$NAME"
+s3_up "$WORK/baseline" "$NAME-baseline"
+log "done: https://files.furfle.com/site/goblin/$NAME/ and $NAMES_NAME/ (open them with ?goblin=$NAME&names=$NAMES_NAME); its record: $NAME-baseline/"
