@@ -45,7 +45,8 @@ self.onmessage = async ({ data: m }) => {
     const shown = new Set(); // (returned as well as shown: drawn once)
     const show = (fs, o = {}) => {
       shown.add(fs);
-      const r = asResult(fs);
+      // (None is still features: "the Second Cups in Kitchener".)
+      const r = Array.isArray(fs) && !fs.length ? { features: { type: "FeatureCollection", features: [] } } : asResult(fs);
       if (!r.features) throw new Error("show: give it features (a FeatureCollection or a list of them)");
       post({ show: { name: o.name || null, color: o.color || null, colorBy: o.colorBy || null, label: o.label || null, data: r.features } });
       return fs;
