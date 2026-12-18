@@ -478,12 +478,20 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch, decod
     const chunks = await Promise.all(pick.map((b, i) => blockColumns(t, b, table, pre, want, edge(i), whole)));
     return { chunks, more };
   }
+  /** What searchColumns would read for keys starting with `prefix`, its lists read but
+   *  not its blocks: { blocks, bytes }. */
+  async function plan(table, prefix, { area } = {}) {
+    const t = index.tables[table];
+    if (!t) return { blocks: 0, bytes: 0 };
+    const blocks = await blocksOf(t, preOf(areaOf(area)) + prefix);
+    return { blocks: blocks.length, bytes: blocks.reduce((n, b) => n + b[2], 0) };
+  }
   /** Reads ahead an area's pages for keys starting with `prefix`, if at most `maxPages` (a level). */
   async function warm(table, prefix, { area, maxPages = 8 } = {}) {
     const t = index.tables[table];
     if (t) await blocksOf(t, preOf(areaOf(area)) + prefix, maxPages);
   }
-  return { index, areasFor, search, searchColumns, warm, traffic };
+  return { index, areasFor, search, searchColumns, plan, warm, traffic };
 }
 
 /** A names row as a feature for js/core/pins.js: its names, kind and address, at its

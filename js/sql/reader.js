@@ -160,11 +160,21 @@ async function more({ scan: id }) {
   const scan = scans.get(id);
   if (!scan) throw new Error("the index: that read is over");
   withinBudget();
-  // (No more pieces side by side than, at what a piece has cost so far, the budget left
-  // pays for: so a batch doesn't run far past it.)
-  const perPiece = (spent - scan.from) / Math.max(1, scan.at + (scan.skip ? 0.5 : 0));
-  const affords = perPiece > 0 && budget < Infinity ? Math.max(1, Math.floor((budget - spent) / perPiece)) : Infinity;
-  const group = scan.pieces.slice(scan.at, scan.at + Math.min(scan.group, affords));
+  // What each piece would read, its lists read but not its blocks (names.plan): this
+  // round's, and the next's read ahead, while this one's blocks are read. (Each round a
+  // piece's lists, then its blocks, one after the other: the planet's Tim Hortons, 54
+  // areas, 19 rounds of requests -> ….)
+  scan.plans ||= [];
+  const plan = (from, to) => { for (let i = from; i < Math.min(to, scan.pieces.length); i++) if (!scan.plans[i]) (scan.plans[i] = names.plan(scan.table, scan.pieces[i].prefix, { area: scan.pieces[i].area })).catch(() => {}); };
+  const want = Math.min(scan.group, scan.pieces.length - scan.at);
+  plan(scan.at, scan.at + want);
+  plan(scan.at + want, scan.at + 3 * want);
+  const plans = await Promise.all(scan.plans.slice(scan.at, scan.at + want));
+  withinBudget();
+  // (No more pieces side by side than the budget left pays for: at least one.)
+  let bytes = 0, n = 0;
+  while (n < want && (n === 0 || bytes + plans[n].bytes <= budget - spent)) bytes += plans[n++].bytes;
+  const group = scan.pieces.slice(scan.at, scan.at + n);
   const found = await Promise.all(group.map(async ({ area, prefix }, i) => skipped((await names.searchColumns(scan.table, prefix, { area, maxBlocks: Infinity, fields: scan.fields })).chunks.map((c) => ({ ...c, area, from: 0 })), i ? 0 : scan.skip)));
   withinBudget();
   scan.at += group.length;
