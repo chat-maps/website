@@ -8,6 +8,7 @@ use crate::archive::{Archive, TileInfo};
 use crate::area::{area_geometry, collection_geometry, AreaIndex};
 use crate::geometry::{all_points, bbox_of, geometry_area, label_point, point_geometry, r5, way_coords, way_geometry, Geom, Pt};
 use crate::json;
+use crate::recbin;
 use crate::codec::Ring;
 use crate::lossy::{lossy, lossy_geometry, overview, round, Overview};
 use crate::square::{fit_ring, LIMIT};
@@ -766,103 +767,54 @@ impl Rec {
     fn unset(&mut self, k: &'static str) {
         self.order.retain(|x| *x != k);
     }
-    fn write(&self, out: &mut String) {
-        out.push_str("{\"t\":\"");
-        out.push(self.t);
-        out.push_str("\",\"id\":");
-        json::int(out, self.id);
-        out.push_str(",\"tags\":");
-        let kv: Vec<(&str, &str)> = self.tags.iter().map(|(k, v)| (&**k, &**v)).collect();
-        json::object_of_strings(out, &kv);
-        for k in &self.order {
-            match *k {
-                "m" => {
-                    out.push_str(",\"m\":[");
-                    for (n, (t, id, role)) in self.m.as_ref().unwrap().iter().enumerate() {
-                        if n > 0 {
-                            out.push(',');
-                        }
-                        out.push_str("[\"");
-                        out.push(*t);
-                        out.push_str("\",");
-                        match id {
-                            Some(id) => json::int(out, *id),
-                            None => out.push_str("null"),
-                        }
-                        out.push(',');
-                        json::string(out, role);
-                        out.push(']');
-                    }
-                    out.push(']');
-                }
-                "b" => {
-                    out.push_str(",\"b\":[");
-                    let b = self.b.unwrap();
-                    for (n, v) in b.iter().enumerate() {
-                        if n > 0 {
-                            out.push(',');
-                        }
-                        json::num(out, *v);
-                    }
-                    out.push(']');
-                }
-                "p" => {
-                    out.push_str(",\"p\":");
-                    json::pt(out, &self.p.unwrap());
-                }
-                "tl" => {
-                    if self.tl {
-                        out.push_str(",\"tl\":true");
-                    }
-                }
-                "pt" => {
-                    out.push_str(",\"pt\":");
-                    out.push_str(&self.pt.unwrap().to_string());
-                }
-                "wz" => {
-                    out.push_str(",\"wz\":");
-                    out.push_str(&self.wz.unwrap().to_string());
-                }
-                "ca" => {
-                    out.push_str(",\"ca\":");
-                    out.push_str(&self.ca.unwrap().to_string());
-                }
-                "cl" => {
-                    out.push_str(",\"cl\":");
-                    out.push_str(&self.cl.unwrap().to_string());
-                }
-                "g" => {
-                    out.push_str(",\"g\":");
-                    json::geom(out, self.g.as_ref().unwrap());
-                }
-                "sq" => {
-                        out.push_str(",\"sq\":[");
-                        for (n, x) in self.sq.as_ref().unwrap().iter().enumerate() {
-                            if n > 0 {
-                                out.push(',');
-                            }
-                            match x {
-                                Ring::Plain => out.push('0'),
-                                Ring::Fine => out.push('1'),
-                                Ring::Square(v) => {
-                                    out.push('[');
-                                    out.push_str(&v.iter().map(|d| d.to_string()).collect::<Vec<_>>().join(","));
-                                    out.push(']');
-                                }
-                            }
-                        }
-                        out.push(']');
-                    }
-                "o" => {
-                    if let Some(o) = &self.o {
-                        out.push_str(",\"o\":");
-                        json::geom(out, o);
-                    }
-                }
-                _ => unreachable!(),
+    /// The record as tools/goblin/recbin.mjs writes it (recbin.rs): the fields set (and o
+    /// only if it has one, tl only if true), its tags in a JS object's order.
+    fn write_bin(&self, out: &mut Vec<u8>) {
+        let on = |k: &str| self.order.contains(&k) && match k {
+            "o" => self.o.is_some(),
+            "tl" => self.tl,
+            _ => true,
+        };
+        out.push(match self.t { 'n' => 0, 'w' => 1, _ => 2 });
+        recbin::uv(out, self.id);
+        let flags = recbin::FIELDS.iter().enumerate().filter(|(_, k)| on(k)).fold(0u64, |f, (i, _)| f | 1 << i);
+        recbin::uv(out, flags);
+        out.push(on("tl") as u8);
+        let keys = json::key_order(self.tags.iter().map(|(k, _)| &**k));
+        recbin::uv(out, keys.len() as u64);
+        for k in keys {
+            recbin::str(out, k);
+            recbin::str(out, get(&self.tags, k).unwrap());
+        }
+        if on("b") {
+            recbin::nums(out, &self.b.unwrap());
+        }
+        if on("p") {
+            recbin::nums(out, &self.p.unwrap());
+        }
+        for (k, v) in [("pt", self.pt), ("wz", self.wz.map(u32::from)), ("ca", self.ca), ("cl", self.cl)] {
+            if on(k) {
+                recbin::uv(out, v.unwrap() as u64);
             }
         }
-        out.push('}');
+        if on("g") {
+            recbin::geom(out, self.g.as_ref().unwrap());
+        }
+        if on("o") {
+            recbin::geom(out, self.o.as_ref().unwrap());
+        }
+        if on("m") {
+            let m = self.m.as_ref().unwrap();
+            recbin::uv(out, m.len() as u64);
+            for (t, id, role) in m {
+                out.push(match t { 'n' => 0, 'w' => 1, _ => 2 });
+                recbin::uv(out, id.map_or(0, |i| i + 1));
+                recbin::str(out, role);
+            }
+        }
+        if on("sq") {
+            recbin::rings(out, self.sq.as_ref().unwrap());
+        }
     }
 }
 
@@ -972,9 +924,9 @@ fn line_metres(g: &Geom) -> f64 {
 }
 
 /// One tile's records as JSON, and how many.
-pub fn tile_records(ctx: &Ctx, stats: &Stats, tip: u32, clean: &dyn Fn(&crate::tile::Tags) -> Option<Tags>) -> (String, usize) {
+pub fn tile_records(ctx: &Ctx, stats: &Stats, tip: u32, clean: &dyn Fn(&crate::tile::Tags) -> Option<Tags>) -> (Vec<u8>, usize) {
     let tile = ctx.load(tip).expect("a build tile");
-    let mut out = String::from("[");
+    let mut body: Vec<u8> = Vec::new();
     let mut count = 0;
     for i in 0..tile.count() {
         let Some(raw) = tile.tags(i, &ctx.strings) else { continue };
@@ -1131,13 +1083,12 @@ pub fn tile_records(ctx: &Ctx, stats: &Stats, tip: u32, clean: &dyn Fn(&crate::t
             stats.in_tiles.fetch_add(1, Ordering::Relaxed);
         }
         stats.features.fetch_add(1, Ordering::Relaxed);
-        if count > 0 {
-            out.push(',');
-        }
-        rec.write(&mut out);
+        rec.write_bin(&mut body);
         count += 1;
     }
-    out.push(']');
+    let mut out = recbin::MAGIC.to_vec();
+    recbin::uv(&mut out, count as u64);
+    out.extend_from_slice(&body);
     (out, count)
 }
 

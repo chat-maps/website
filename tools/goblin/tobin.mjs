@@ -1,10 +1,11 @@
-// Converts a JSON goblin sidecar (goblin-0) to the binary format (goblin-1, js/goblin/codec.js),
+// Converts a goblin sidecar (goblin-0) to the binary format (goblin-1, js/goblin/codec.js),
 // checking that every tile reads back the same.
 //   node tools/goblin/tobin.mjs IN_DIR OUT_DIR
 import { readFile, writeFile, readdir, mkdir } from "node:fs/promises";
 import { gunzipSync, gzipSync, zstdDecompressSync } from "node:zlib";
 import { isDeepStrictEqual } from "node:util";
 import { encodeTile, decodeTile } from "../../js/goblin/codec.js";
+import { decodeRecords } from "./recbin.mjs";
 
 const [inDir, outDir] = process.argv.slice(2);
 await mkdir(`${outDir}/tiles`, { recursive: true });
@@ -12,7 +13,8 @@ const index = JSON.parse(await readFile(`${inDir}/index.json`, "utf8"));
 let before = 0, after = 0;
 for (const t of index.tiles) {
   const ext = index.tileExt || "json.gz", file = await readFile(`${inDir}/tiles/${t.tip}.${ext}`);
-  const records = JSON.parse(ext.endsWith(".zst") ? zstdDecompressSync(file) : gunzipSync(file));
+  const bytes = ext.endsWith(".zst") ? zstdDecompressSync(file) : gunzipSync(file);
+  const records = ext.startsWith("rec.") ? decodeRecords(bytes) : JSON.parse(bytes);
   const bin = encodeTile(records);
   const back = decodeTile(bin);
   // (Tags come back as strings, as they went in.)

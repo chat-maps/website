@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// tools/goblin/themed.mjs, byte for byte: a sidecar's JSON tiles (the build's) as
+// tools/goblin/themed.mjs, byte for byte: a sidecar's tiles (the build's, rec.zst or JSON) as
 // "goblin-11", a pack of tiles read by byte range, in parts of at most PART_MAX bytes.
 // Its steps (and tools/goblin/grid.mjs's) in its order; its comments say why.
 //   goblin-rs themed SIDECAR_DIR OUTDIR   [JOBS, PART_MAX, GRID=1, KEYS=all, ROOT]
@@ -139,7 +139,16 @@ pub struct Converted {
     pub big: usize,
 }
 
-pub fn read_tile(src: &str, ext: &str, tip: &str) -> Vec<u8> {
+/// A sidecar tile's records: binary (tileExt rec.zst, the build's: recbin.rs), or JSON.
+pub fn tile_records(src: &str, ext: &str, tip: &str) -> Vec<Rec> {
+    let raw = read_tile(src, ext, tip);
+    if ext.starts_with("rec.") {
+        return crate::recbin::decode(&raw);
+    }
+    Parser::new(&raw).records().unwrap_or_else(|e| panic!("{src}/tiles/{tip}.{ext}: {e}"))
+}
+
+fn read_tile(src: &str, ext: &str, tip: &str) -> Vec<u8> {
     let path = format!("{src}/tiles/{tip}.{ext}");
     let file = std::fs::read(&path).unwrap_or_else(|e| panic!("{path}: {e}"));
     if ext.ends_with(".zst") {
@@ -151,10 +160,9 @@ pub fn read_tile(src: &str, ext: &str, tip: &str) -> Vec<u8> {
     }
 }
 
-fn convert(raw: &[u8], keys: Option<&HashSet<String>>, grid_on: bool) -> Converted {
+fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, grid_on: bool) -> Converted {
     let gz = pack_gzip;
     let mut grid = GridStats::default();
-    let mut records = Parser::new(raw).records().unwrap_or_else(|e| panic!("{e}"));
     if grid_on {
         for r in &mut records {
             on_grid(r, &mut grid);
@@ -340,7 +348,7 @@ pub fn run(src: &str, out: &str) {
                         w = written.1.wait(w).unwrap();
                     }
                 }
-                if tx.send((k, convert(&read_tile(src, ext, &tips[k]), keys.as_ref(), grid_on))).is_err() {
+                if tx.send((k, convert(tile_records(src, ext, &tips[k]), keys.as_ref(), grid_on))).is_err() {
                     break;
                 }
             });
