@@ -13,6 +13,7 @@ const EXAMPLES = [
   ["a name", `select name, also, kind, lon, lat\nfrom names\nwhere also like 'egg fountain%' and within(geom, 'Waterloo, Ontario')`],
   ["Tim Hortons in Ontario, by kind", `select kind, count(*) as n\nfrom names\nwhere name like 'tim hortons%' and within(geom, 'Ontario')\ngroup by kind order by n desc`],
   ["any five Tim Hortons", `select name, kind, lon, lat\nfrom names\nwhere name like 'tim hortons%'\nlimit 5`],
+  ["every address numbered 1 (over budget)", `select count(*) as n\nfrom addresses\nwhere number = '1'`],
   ["the whole planet (1.3 MB)", `select area, count(*) as n\nfrom names\nwhere name like 'tim hortons%'\ngroup by area order by n desc`],
 ];
 
@@ -58,7 +59,19 @@ function start() {
     $("run").disabled = false;
     const read = (m.scans || []).map((x) => `${x.table} "${x.key}" in ${x.read < x.areas ? `${x.read} of ` : ""}${x.areas} area${x.areas === 1 ? "" : "s"}${x.places?.length ? `, within ${x.places.join(" and ")}` : ""}`);
     const spent = `${Math.round(m.ms)} ms, ${reads.requests} requests, ${kb(reads.bytes)}${read.length ? `. Read ${[...new Set(read)].slice(0, 3).join("; ")}${new Set(read).size > 3 ? "; …" : ""}` : ""}`;
-    if (m.error) { $("status").textContent = spent; $("out").replaceChildren(el("p", "err", m.error)); return; }
+    if (m.error) {
+      $("status").textContent = spent;
+      const p = el("p", "err", m.error.replace(/^over budget: /, ""));
+      // Over budget: a button to run it again with ten times as much.
+      if (/^over budget/.test(m.error)) {
+        const more = +(Number($("budget").value) * 10).toPrecision(3);
+        const b = el("button", "", `Run with ${more} MB`);
+        b.addEventListener("click", () => { $("budget").value = more; run(); });
+        p.append(b);
+      }
+      $("out").replaceChildren(p);
+      return;
+    }
     $("status").textContent = `${m.rows.length} row${m.rows.length === 1 ? "" : "s"}, ${spent}`;
     show(m.columns, m.rows);
   };
@@ -68,7 +81,8 @@ function start() {
     $("run").disabled = true;
     $("status").textContent = "Running…";
     history.replaceState(null, "", "#sql=" + encodeURIComponent($("sql").value));
-    db.postMessage({ id: ++asked, sql: $("sql").value });
+    const mb = Number($("budget").value);
+    db.postMessage({ id: ++asked, sql: $("sql").value, budget: mb > 0 ? mb * 1048576 : undefined });
   }
 
   function show(columns, rows) {

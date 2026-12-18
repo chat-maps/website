@@ -39,6 +39,7 @@ onmessage = async ({ data: m }) => {
   const t0 = performance.now();
   scans.length = 0;
   try {
+    ask({ begin: true, budget: m.budget });
     const columns = [];
     const rows = db.exec({ sql: m.sql, rowMode: "array", returnValue: "resultRows", columnNames: columns });
     postMessage({ id: m.id, columns, rows, scans, ms: performance.now() - t0 });

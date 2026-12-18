@@ -15,7 +15,7 @@
     <p>SQLite in your browser, with tables read by range request from the planet's name index: <code>names</code>, <code>addresses</code> and <code>crossings</code>. A prototype: see the <a href="https://github.com/chat-maps/website/tree/main/js/sql">source</a>.</p>
   </header>
   <textarea id="sql" spellcheck="false" aria-label="SQL"></textarea>
-  <div class="bar"><button id="run" disabled>Starting…</button> <span id="status"></span></div>
+  <div class="bar"><button id="run" disabled>Starting…</button> <label class="budget">Budget <input id="budget" type="number" value="5" min="0.1" step="any" aria-label="Read budget in MB"> MB</label> <span id="status"></span></div>
   <p class="examples" id="examples">Try: </p>
   <details>
     <summary>The tables</summary>
@@ -26,6 +26,7 @@
       <li><code>crossings(a, b, area, lon, lat)</code>: needs both streets. Each crossing is there both ways round.</li>
     </ul>
     <p>Each also has <code>geom</code>, its point as GeoJSON. <code>within(geom, 'Kitchener')</code> reads only the areas the place's outline touches, and keeps only the rows inside it; the place is the one the map's search finds first, or give its OSM id (<code>'r2062153'</code>). Ranges on <code>lon</code> and <code>lat</code> read only the areas that box touches. With neither, all 54 areas. <code>like</code> matches the way the index does: lower case, no accents, from the start of the name.</p>
+    <p>A query stops once it has read more than its budget from the network (what it has read already is free); raise the budget to go on.</p>
   </details>
   <div id="out"></div>
 </aside>
