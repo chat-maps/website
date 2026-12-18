@@ -25,15 +25,34 @@ import { plainStreet } from "../goblin/names.js";
 const key = (s) => norm(s).trim();
 const num = (s) => (s == null || s === "" ? null : +s / 1e5);
 
-// Whether [x, y] is in a GeoJSON Polygon or MultiPolygon (holes and all: even-odd).
-function inside([x, y], g) {
+// An outline, made quick to test points against: its edges (every ring's, holes and all)
+// in horizontal bands, each edge in the bands it spans, so a point is tested against its
+// band's few edges, not all of them (Ontario's: 9,813).
+const BANDS = 512;
+function prepare(g) {
   const polys = g.type === "Polygon" ? [g.coordinates] : g.type === "MultiPolygon" ? g.coordinates : [];
-  let n = 0;
-  for (const rings of polys) for (const ring of rings) for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const [xi, yi] = ring[i], [xj, yj] = ring[j];
-    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) n++;
+  const edges = [];
+  for (const rings of polys) for (const ring of rings) for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) if (ring[i][1] !== ring[j][1]) edges.push(ring[i][0], ring[i][1], ring[j][0], ring[j][1]);
+  let s = Infinity, n = -Infinity;
+  for (let k = 1; k < edges.length; k += 2) { s = Math.min(s, edges[k]); n = Math.max(n, edges[k]); }
+  const h = (n - s) / BANDS || 1;
+  const bands = Array.from({ length: BANDS }, () => []);
+  for (let e = 0; e < edges.length; e += 4) {
+    const lo = Math.min(edges[e + 1], edges[e + 3]), hi = Math.max(edges[e + 1], edges[e + 3]);
+    for (let b = Math.max(0, Math.floor((lo - s) / h)); b <= Math.min(BANDS - 1, Math.floor((hi - s) / h)); b++) bands[b].push(e);
   }
-  return n % 2 === 1;
+  return { edges: Float64Array.from(edges), bands: bands.map((b) => Int32Array.from(b)), s, h };
+}
+// Whether [x, y] is in a prepared outline (even-odd, as GeoJSON's rings and holes).
+function inside([x, y], { edges, bands, s, h }) {
+  const b = Math.floor((y - s) / h);
+  if (b < 0 || b >= BANDS) return false;
+  let odd = false;
+  for (const e of bands[b]) {
+    const xi = edges[e], yi = edges[e + 1], xj = edges[e + 2], yj = edges[e + 3];
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) odd = !odd;
+  }
+  return odd;
 }
 function boxOf(g) {
   const b = [Infinity, Infinity, -Infinity, -Infinity];
@@ -106,12 +125,12 @@ export function installTables(sqlite3, db, ask, scans) {
   const outlines = new Map();
   const outlineOf = (place) => {
     const k = String(place).trim().toLowerCase();
-    if (!outlines.has(k)) { const { outline } = ask({ place: String(place) }); outlines.set(k, { ...outline, box: boxOf(outline.geometry) }); }
+    if (!outlines.has(k)) { const { outline } = ask({ place: String(place) }); outlines.set(k, { ...outline, box: boxOf(outline.geometry), quick: prepare(outline.geometry) }); }
     return outlines.get(k);
   };
   // within(geom, place) where the tables don't take it (in a select, or with a place
   // from a row not read yet): the same test, row by row.
-  const within = (geom, place) => { const pt = pointOf(geom); if (!pt || place == null) return 0; const o = outlineOf(place); return +inside(pt, o.geometry); };
+  const within = (geom, place) => { const pt = pointOf(geom); if (!pt || place == null) return 0; const o = outlineOf(place); return +inside(pt, o.quick); };
   db.createFunction("within", (ctx, geom, place) => within(geom, place), { arity: 2, deterministic: true });
   const withinPtr = wasm.installFunction("v(pip)", (pCtx, argc, argv) => { const [g, p] = capi.sqlite3_values_to_js(argc, argv); capi.sqlite3_result_js(pCtx, within(g, p)); });
   const WITHIN = capi.SQLITE_INDEX_CONSTRAINT_FUNCTION || 150;
@@ -130,7 +149,7 @@ export function installTables(sqlite3, db, ask, scans) {
       for (const { box } of places) bbox = bbox ? [Math.max(bbox[0], box[0]), Math.max(bbox[1], box[1]), Math.min(bbox[2], box[2]), Math.min(bbox[3], box[3])] : box;
       const plan = t.plan(c);
       if (!plan) throw new Error(`${name} needs ${t.needs}`);
-      const keep = (r) => { if (!places.length) return true; const pt = [num(r.x), num(r.y)]; return places.every((p) => pt[0] >= p.box[0] && pt[0] <= p.box[2] && pt[1] >= p.box[1] && pt[1] <= p.box[3] && inside(pt, p.geometry)); };
+      const keep = (r) => { if (!places.length) return true; const pt = [num(r.x), num(r.y)]; return places.every((p) => pt[0] >= p.box[0] && pt[0] <= p.box[2] && pt[1] >= p.box[1] && pt[1] <= p.box[3] && inside(pt, p.quick)); };
       const cur = vtab.xCursor.get(pCursor);
       cur.rows = [];
       cur.i = 0;
