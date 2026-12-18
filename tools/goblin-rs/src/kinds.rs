@@ -2,7 +2,7 @@
 // tools/goblin/kinds.mjs (and kindtree.mjs), byte for byte with GZIP=node: a goblin
 // sidecar's by-kind copy (#333), or with COPY=areas its named-areas copy (#383). Their
 // comments say what each step is for and why.
-//   goblin-rs kinds SIDECAR_JSON_DIR GOBLIN_DIR   [COPY=areas, JOBS, PART_MAX, KEYS=all,
+//   goblin-rs kinds SIDECAR_DIR GOBLIN_DIR   [COPY=areas, JOBS, PART_MAX, KEYS=all,
 //   GRID=1, SPLIT_BITS, CELL_MAX, TMP_DIR; BLOCK_KB, CELL_BITS, DIR_KB, ROOT, TOP, CAP, CAP_BLOCK]
 // Blocks and directory pieces are gzipped as the pack is (libdeflate; GZIP=node for Node's
 // level 9, as CI compares). A cell is split in four past CELL_MAX bytes (1e9) of its
@@ -19,7 +19,7 @@ use crate::jsmath;
 use crate::keys::query_keys;
 use crate::records::Parser;
 use crate::simplify::simplified;
-use crate::themed::{is_big, js_json, on_grid, read_tile, GridStats};
+use crate::themed::{is_big, js_json, on_grid, tile_records, GridStats};
 use crate::themes::{head_of, js_cmp, theme_of};
 use rustc_hash::FxHashMap;
 use serde_json::{Map, Value};
@@ -295,8 +295,7 @@ struct Ctx {
 
 /// Pass 1: a tile's records, by cell.
 fn split(c: &Ctx, ext: &str, k: usize, out: &mut HashMap<u64, Vec<u8>>, sizes: &mut HashMap<u64, usize>) {
-    let raw = read_tile(&c.src, ext, &c.tips[k]);
-    let mut all = Parser::new(&raw).records().unwrap_or_else(|e| panic!("{e}"));
+    let mut all = tile_records(&c.src, ext, &c.tips[k]);
     if c.grid {
         let mut st = GridStats::default();
         for r in &mut all {

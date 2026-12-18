@@ -1,4 +1,4 @@
-// A goblin sidecar (tools/goblin/build.mjs's JSON tiles) as "goblin-11": one file of
+// A goblin sidecar (tools/goblin/build.mjs's tiles: binary records, recbin.mjs, or JSON) as "goblin-11": one file of
 // tiles read by byte range, each tile a head (js/goblin/themes.js), its way names
 // (wayNamesOf), its records theme by theme (poi in pieces, poiPieces: t.pieces their sizes),
 // then its huge shapes one by one, each part gzipped on its own (js/goblin/codec.js,
@@ -18,6 +18,7 @@ import { encodeTile, decodeTile, stored, CODEC, FORMAT } from "../../js/goblin/c
 import { THEMES, themeOf, headOf, wayNamesOf, poiPieces, PIECE } from "../../js/goblin/themes.js";
 import { queryKeys } from "./keys.mjs";
 import { onGrid } from "./grid.mjs";
+import { decodeRecords } from "./recbin.mjs";
 import { isBig } from "./big.mjs";
 import { sameRecords } from "./same.mjs";
 import { PART_MAX as DEFAULT_PART_MAX } from "../../js/goblin/parts.js";
@@ -33,7 +34,8 @@ async function convert(t) {
   const grid = { coarse: 0, fine: 0, square: 0 };
   const ext = index.tileExt || "json.gz";
   const file = await readFile(`${src}/tiles/${t.tip}.${ext}`);
-  const raw = JSON.parse((ext.endsWith(".zst") ? zstdDecompressSync(file) : gunzipSync(file)).toString());
+  const data = ext.endsWith(".zst") ? zstdDecompressSync(file) : gunzipSync(file);
+  const raw = ext.startsWith("rec.") ? decodeRecords(data) : JSON.parse(data.toString());
   const all = process.env.GRID === "1" ? raw : onGrid(raw, grid);
   // Huge shapes (a country, a long route) apart, after the themes: read only for a
   // feature that matched. The head says where each is, and the feature's tags and

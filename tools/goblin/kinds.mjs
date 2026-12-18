@@ -3,9 +3,9 @@
 // blocks read by byte range, so "hospitals in Ontario" reads the hospitals, not every
 // tile's poi. Huge shapes aren't copied: a block points at the tile pack's. (The other
 // themes a query reads from the tiles, as ever: their heads or columns say which.)
-//   node tools/goblin/kinds.mjs SIDECAR_JSON_DIR GOBLIN_DIR
-//   COPY=areas node tools/goblin/kinds.mjs SIDECAR_JSON_DIR GOBLIN_DIR (the named areas')
-// SIDECAR_JSON_DIR: the JSON tiles GOBLIN_DIR was made from (tools/goblin/themed.mjs),
+//   node tools/goblin/kinds.mjs SIDECAR_DIR GOBLIN_DIR
+//   COPY=areas node tools/goblin/kinds.mjs SIDECAR_DIR GOBLIN_DIR (the named areas')
+// SIDECAR_DIR: the tiles GOBLIN_DIR was made from (tools/goblin/themed.mjs),
 // read again here the same way, so a block's records are the tiles' own. Writes into
 // GOBLIN_DIR kinds.N.pack and kinds.json, and lists them in its index.json ("kinds").
 // In two passes, by JOBS worker threads (default: one per core): the tiles' records, split
@@ -27,7 +27,7 @@
 // key: past that, "some value"; written with the keys of the same entries together
 // (tools/goblin/kindtree.mjs compact). A kind's tree: up to ROOT refs.
 // (tools/goblin-rs does the same, byte for byte, in about a third of the time and a
-// seventh of the memory (BC): goblin-rs kinds SIDECAR_JSON_DIR GOBLIN_DIR. CI checks that
+// seventh of the memory (BC): goblin-rs kinds SIDECAR_DIR GOBLIN_DIR. CI checks that
 // both agree.)
 import { readFile, writeFile, open, mkdir, readdir, rm, appendFile, stat } from "node:fs/promises";
 import { gunzipSync, gzipSync, zstdDecompressSync, createGunzip } from "node:zlib";
@@ -41,6 +41,7 @@ import { kindWriter, morton, summaryOf, treeOf, written, OPTIONS } from "./kindt
 import { inKinds, kindOf } from "../../js/goblin/kinds.js";
 import { queryKeys } from "./keys.mjs";
 import { onGrid } from "./grid.mjs";
+import { decodeRecords } from "./recbin.mjs";
 import { isBig } from "./big.mjs";
 import { simplified } from "./simplify.mjs";
 import { sameRecords } from "./same.mjs";
@@ -86,7 +87,8 @@ async function split(k, packs, out) {
   const ext = srcIndex.tileExt || "json.gz";
   const t = index.tiles[k];
   const file = await readFile(`${src}/tiles/${t.tip}.${ext}`);
-  const raw = JSON.parse((ext.endsWith(".zst") ? zstdDecompressSync(file) : gunzipSync(file)).toString());
+  const bytes = ext.endsWith(".zst") ? zstdDecompressSync(file) : gunzipSync(file);
+  const raw = ext.startsWith("rec.") ? decodeRecords(bytes) : JSON.parse(bytes.toString());
   const all = process.env.GRID === "1" ? raw : onGrid(raw, { coarse: 0, fine: 0, square: 0 });
   // The tile's huge shapes, where the pack has them: type + id -> [[type, id, kind, start, bytes]].
   let part = packs[0];

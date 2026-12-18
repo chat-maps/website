@@ -14,7 +14,7 @@
 #   NO_UPLOAD=1  stop before uploading (the sidecar and its name index both built)
 # Uploads with the AWS CLI to R2, UPLOAD_JOBS at once (default 32): its keys
 # (AWS_ACCESS_KEY_ID, or aws configure) are checked before anything is built.
-#   KEEP=1    keep the sidecar's JSON tiles (by default deleted once packed)
+#   KEEP=1    keep the sidecar's tiles (by default deleted once packed)
 #   STREAMS   the planet's download streams, with rclone (default 32; openplanetdata.com
 #             suggests 16-32 for 1 Gbit/s, 64 from 8); without rclone, or with GOB_URL, curl
 set -euo pipefail

@@ -35,6 +35,7 @@ mod omt;
 mod planar;
 mod points;
 mod predict;
+mod recbin;
 mod records;
 mod simplify;
 mod square;
@@ -367,7 +368,7 @@ fn main() {
         return;
     }
     if args.len() != 4 {
-        eprintln!("usage: goblin-rs GOB IDS.json[,IDS2.json…] OUTDIR  (or: goblin-rs themed SIDECAR_DIR OUTDIR, or: goblin-rs columns SIDECAR_DIR OUT [PACKS], or: goblin-rs names SIDECAR_DIR OUTDIR, or: goblin-rs kinds SIDECAR_JSON_DIR GOBLIN_DIR, or: goblin-rs crossings GOB OUT.tsv, or: goblin-rs points GOB, or: goblin-rs predict-ids GOB OUT.json [w,s,e,n…])");
+        eprintln!("usage: goblin-rs GOB IDS.json[,IDS2.json…] OUTDIR  (or: goblin-rs themed SIDECAR_DIR OUTDIR, or: goblin-rs columns SIDECAR_DIR OUT [PACKS], or: goblin-rs names SIDECAR_DIR OUTDIR, or: goblin-rs kinds SIDECAR_DIR GOBLIN_DIR, or: goblin-rs crossings GOB OUT.tsv, or: goblin-rs points GOB, or: goblin-rs predict-ids GOB OUT.json [w,s,e,n…])");
         std::process::exit(2);
     }
     if std::env::var("ONLY").is_ok() {
@@ -423,9 +424,9 @@ fn main() {
     let build_one = |tip: u32| -> String {
         let t_tile = Instant::now();
         {
-            let (json, count) = build::tile_records(&ctx, &stats, tip, &clean);
-            let gz = zstd_as_node(json.as_bytes(), zstd_level);
-            std::fs::write(format!("{out_dir}/tiles/{tip}.json.zst"), &gz).unwrap();
+            let (bytes, count) = build::tile_records(&ctx, &stats, tip, &clean);
+            let gz = zstd_as_node(&bytes, zstd_level);
+            std::fs::write(format!("{out_dir}/tiles/{tip}.rec.zst"), &gz).unwrap();
             stats.bytes.fetch_add(gz.len() as u64, Ordering::Relaxed);
             let info = gob.info[&tip];
             let mut e = String::from("{\"tip\":");
@@ -491,7 +492,7 @@ fn main() {
     }
 
     let h = &gob.header;
-    let mut idx = String::from("{\"format\":\"goblin-0\",\"tileExt\":\"json.zst\",\"source\":{\"guid\":");
+    let mut idx = String::from("{\"format\":\"goblin-0\",\"tileExt\":\"rec.zst\",\"source\":{\"guid\":");
     json::string(&mut idx, &h.guid);
     idx.push_str(",\"revision\":");
     json::int(&mut idx, h.revision as u64);
