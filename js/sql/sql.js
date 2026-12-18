@@ -4,14 +4,15 @@
 // isolated: _headers (tools/build.mjs) says so for the page and its workers.
 // ?names=planet-names-YYYYMMDD: another build's name index (as js/core/data.js).
 const $ = (id) => document.getElementById(id);
-const K = "near_lon = -80.52 and near_lat = 43.46"; // (Kitchener-Waterloo)
+const K = "lon between -80.65 and -80.4 and lat between 43.38 and 43.53"; // (Kitchener-Waterloo)
 const EXAMPLES = [
-  ["an address", `select number, street, lon, lat\nfrom osm('addr', '327 northlake')\nwhere ${K}`],
-  ["a crossing", `select a, b, lon, lat\nfrom osm('cross', 'king')\nwhere ${K}\n  and b like 'university%'`],
-  ["the nearest 35s", `select number, street, lon, lat\nfrom osm('addr', '35 ')\nwhere ${K}\norder by (lon + 80.52) * (lon + 80.52) + (lat - 43.46) * (lat - 43.46)\nlimit 20`],
-  ["the commonest streets with a 35", `select street, count(*) as n\nfrom osm('addr', '35 ')\nwhere ${K}\ngroup by street order by n desc limit 20`],
-  ["a name", `select name, also, kind, lon, lat\nfrom osm('names', 'egg fountain')\nwhere ${K}`],
-  ["the whole planet (1.3 MB)", `select area, count(*) as n\nfrom osm('names', 'tim hortons')\ngroup by area order by n desc`],
+  ["an address", `select number, street, city, lon, lat\nfrom addresses\nwhere number = '327' and street like 'northlake%'\n  and ${K}`],
+  ["a crossing", `select a, b, lon, lat\nfrom crossings\nwhere a like 'king%' and b like 'university%'\n  and ${K}`],
+  ["the nearest 35s", `select number, street, lon, lat\nfrom addresses\nwhere number = '35' and ${K}\norder by (lon + 80.52) * (lon + 80.52) + (lat - 43.46) * (lat - 43.46)\nlimit 20`],
+  ["the commonest streets with a 35", `select street, count(*) as n\nfrom addresses\nwhere number = '35' and ${K}\ngroup by street order by n desc limit 20`],
+  ["a name", `select name, also, kind, lon, lat\nfrom names\nwhere also like 'egg fountain%' and ${K}`],
+  ["Tim Hortons, by kind", `select kind, count(*) as n\nfrom names\nwhere name like 'tim hortons%' and ${K}\ngroup by kind order by n desc`],
+  ["the whole planet (1.3 MB)", `select area, count(*) as n\nfrom names\nwhere name like 'tim hortons%'\ngroup by area order by n desc`],
 ];
 
 const NAMES = /^[a-z0-9-]+$/.test(new URLSearchParams(location.search).get("names") || "") ? new URLSearchParams(location.search).get("names") : "planet-names-20261218";
@@ -54,7 +55,8 @@ function start() {
     if (m.ready) return go();
     if (m.id !== asked) return;
     $("run").disabled = false;
-    const spent = `${Math.round(m.ms)} ms, ${reads.requests} requests, ${kb(reads.bytes)}`;
+    const read = (m.scans || []).map((x) => `${x.table} "${x.key}" in ${x.areas} area${x.areas === 1 ? "" : "s"}`);
+    const spent = `${Math.round(m.ms)} ms, ${reads.requests} requests, ${kb(reads.bytes)}${read.length ? `. Read ${[...new Set(read)].slice(0, 3).join("; ")}${new Set(read).size > 3 ? "; …" : ""}` : ""}`;
     if (m.error) { $("status").textContent = spent; $("out").replaceChildren(el("p", "err", m.error)); return; }
     $("status").textContent = `${m.rows.length} rows, ${spent}`;
     show(m.columns, m.rows);

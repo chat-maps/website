@@ -12,16 +12,20 @@
 <aside id="side">
   <header>
     <h1>SQL over the name index</h1>
-    <p>SQLite in your browser, with a table, <code>osm(tbl, prefix)</code>, read by range request from the planet's name index. A prototype: see the <a href="https://github.com/chat-maps/website/tree/main/js/sql">source</a>.</p>
+    <p>SQLite in your browser, with tables read by range request from the planet's name index: <code>names</code>, <code>addresses</code> and <code>crossings</code>. A prototype: see the <a href="https://github.com/chat-maps/website/tree/main/js/sql">source</a>.</p>
   </header>
   <textarea id="sql" spellcheck="false" aria-label="SQL"></textarea>
   <div class="bar"><button id="run" disabled>Starting…</button> <span id="status"></span></div>
   <p class="examples" id="examples">Try: </p>
   <details>
-    <summary>The table</summary>
-    <p><code>osm(tbl, prefix)</code>: the rows of <code>tbl</code> (<code>names</code>, <code>addr</code> or <code>cross</code>) whose key starts with <code>prefix</code>. Add <code>near_lon = … and near_lat = …</code> for the areas round a point, or <code>want_area = '…'</code> for one; with neither, it reads all 54 areas.</p>
-    <p>Columns: <code>area, key, name, also, kind, addr, where_, number, street, city, a, b, lon, lat</code>. Keys are lower case, without accents. An address's is <code>"35 king street"</code>; a crossing's is under the first word of one of its streets (<code>"king"</code>).</p>
-    <p>Only those say what is read: any other condition is checked after.</p>
+    <summary>The tables</summary>
+    <p>What a query says about these columns decides what is read. Anything else is checked after.</p>
+    <ul>
+      <li><code>names(name, also, kind, addr, nearby, area, lon, lat)</code>: needs <code>name</code> or <code>also</code>, <code>= 'Tim Hortons'</code> or <code>like 'tim hort%'</code>.</li>
+      <li><code>addresses(number, street, city, area, lon, lat)</code>: needs <code>number = '35'</code>; a <code>street</code> too reads less.</li>
+      <li><code>crossings(a, b, area, lon, lat)</code>: needs both streets. Each crossing is there both ways round.</li>
+    </ul>
+    <p>Ranges on <code>lon</code> and <code>lat</code> read only the areas that box touches; without them, all 54. <code>like</code> matches the way the index does: lower case, no accents, from the start of the name.</p>
   </details>
   <div id="out"></div>
 </aside>
