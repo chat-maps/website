@@ -3,7 +3,9 @@
 // (js/goblin/names.js). The conditions a query puts on their columns say what to read:
 //
 //   names      name or also = 'x' / like 'x%': the names keyed so (lower case, no accents)
-//   addresses  number = 'n', and street = 'x' / like 'x%' if said: "n x…"
+//   addresses  number = 'n', and street = 'x' / like 'x%' if said: "n x…", the planet's
+//              (addrall) or, in a box of at most CELL_MAX cells, theirs (addrcell, by
+//              z10 cell); in a box, number or street or neither: every address in it
 //   crossings  a and b, each = or like 'x%': the pair, either way round (a row a crossing
 //              of King and Queen is twice: a King, b Queen; a Queen, b King)
 //
@@ -20,7 +22,7 @@
 // SQLite asks for rows synchronously; `ask` must answer at once (db.js: it waits on the
 // reader worker). Each read is logged to `scans`.
 import { norm } from "../core/filters.js";
-import { plainStreet } from "../goblin/names.js";
+import { plainStreet, cellOf, LOCAL_ZOOM } from "../goblin/names.js";
 
 const key = (s) => norm(s).trim();
 const num = (s) => (s == null || s === "" ? null : +s / 1e5);
@@ -62,6 +64,16 @@ function boxOf(g) {
 }
 const pointOf = (geom) => { try { const g = JSON.parse(geom); return g?.type === "Point" ? g.coordinates : null; } catch { return null; } };
 const BOX = ["lon", "lat"];
+// The z10 cells ("10/x/y", ~25 km in Ontario) a box covers, every one.
+function cellsIn([w, s, e, n]) {
+  const [x0, y0] = cellOf([w, n], LOCAL_ZOOM).split("/").map(Number), [x1, y1] = cellOf([e, s], LOCAL_ZOOM).split("/").map(Number);
+  const out = [];
+  for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) out.push(`${LOCAL_ZOOM}/${x}/${y}`);
+  return out;
+}
+// A box of more cells reads a number's addresses by area (addr) instead; one with no
+// number, by cell all the same, if at most CELL_ALL (Ontario's box is ~3,500).
+const CELL_MAX = 64, CELL_ALL = 4096;
 
 const TABLES = {
   names: {
@@ -80,14 +92,17 @@ const TABLES = {
   addresses: {
     cols: { number: "TEXT", street: "TEXT", city: "TEXT", area: "TEXT", lon: "REAL", lat: "REAL", geom: "TEXT" },
     pushed: ["number", "street"],
-    needs: "a house number: number = '35' (and street = … or street like 'king%', to read less)",
-    plan(c) {
+    needs: "a house number (number = '35'), or a box: within(geom, 'Kitchener') or lon and lat ranges",
+    plan(c, bbox) {
       const eq = c.number?.find((x) => x.op === "eq");
-      if (!eq) return null;
-      const n = key(eq.v);
-      if (!c.street) return { table: "addr", prefix: `${n} `, row: (r) => r };
-      const { prefix, check } = startOf(c.street, plainStreet);
-      return { table: "addr", prefix: `${n} ${prefix}`, row: (r) => (!check || plainStreet(r.street).startsWith(prefix) ? r : null) };
+      const n = eq ? key(eq.v) : null;
+      const st = c.street ? startOf(c.street, plainStreet) : null;
+      const row = (r) => (!st?.check || plainStreet(r.street).startsWith(st.prefix) ? r : null);
+      const rest = n == null ? "" : `${n} ${st ? st.prefix : ""}`;
+      const cells = bbox ? cellsIn(bbox) : null;
+      if (cells && (cells.length <= CELL_MAX || (n == null && cells.length <= CELL_ALL))) return { table: "addrcell", prefix: n == null ? "" : rest, cells, row };
+      if (n == null) return cells ? { error: `addresses: that box is ${cells.length} cells; without a house number, at most ${CELL_ALL}` } : null;
+      return { table: bbox ? "addr" : "addrall", prefix: rest, row };
     },
   },
   crossings: {
@@ -147,8 +162,9 @@ export function installTables(sqlite3, db, ask, scans) {
       let bbox = c.lon || c.lat ? [bound("lon", "ge", -180), bound("lat", "ge", -90), bound("lon", "le", 180), bound("lat", "le", 90)] : null;
       const places = (c.geom || []).map((x) => outlineOf(x.v));
       for (const { box } of places) bbox = bbox ? [Math.max(bbox[0], box[0]), Math.max(bbox[1], box[1]), Math.min(bbox[2], box[2]), Math.min(bbox[3], box[3])] : box;
-      const plan = t.plan(c);
+      const plan = t.plan(c, bbox);
       if (!plan) throw new Error(`${name} needs ${t.needs}`);
+      if (plan.error) throw new Error(plan.error);
       const keep = (r) => { if (!places.length) return true; const pt = [num(r.x), num(r.y)]; return places.every((p) => pt[0] >= p.box[0] && pt[0] <= p.box[2] && pt[1] >= p.box[1] && pt[1] <= p.box[3] && inside(pt, p.quick)); };
       const cur = vtab.xCursor.get(pCursor);
       cur.rows = [];
@@ -158,8 +174,8 @@ export function installTables(sqlite3, db, ask, scans) {
       cur.log = { table: name, key: plan.prefix, areas: 0, read: 0, places: places.map((p) => p.label) };
       scans.push(cur.log);
       cur.next = (scan) => {
-        const got = ask(scan == null ? { table: plan.table, prefix: plan.prefix, bbox } : { scan });
-        Object.assign(cur.log, { areas: got.areas, read: got.read });
+        const got = ask(scan == null ? { table: plan.table, prefix: plan.prefix, bbox, cells: plan.cells } : { scan });
+        Object.assign(cur.log, { areas: got.areas, read: got.read, unit: got.unit, via: plan.table });
         cur.scan = got.scan;
         cur.done = got.done;
         return got.rows.flatMap((r) => [].concat(plan.row(r) ?? [])).filter(keep);
@@ -208,7 +224,7 @@ export function installTables(sqlite3, db, ask, scans) {
           const has = new Set(plan.filter(([c]) => t.pushed.includes(c)).map(([c]) => c));
           // A plan with what the table needs, cheap; without, dear (xFilter then says
           // what's missing), so SQLite takes any other first.
-          const enough = name === "crossings" ? has.has("a") && has.has("b") : name === "addresses" ? plan.some(([c, o]) => c === "number" && o === "eq") : has.size > 0;
+          const enough = name === "crossings" ? has.has("a") && has.has("b") : name === "addresses" ? plan.some(([c, o]) => (c === "number" && o === "eq") || BOX.includes(c) || c === "geom") : has.size > 0;
           ii.$estimatedCost = enough ? 100 / (1 + plan.length) : 1e12;
           ii.$idxNum = plans.push(plan) - 1;
           ii.dispose();

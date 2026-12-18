@@ -22,7 +22,7 @@
     <p>What a query says about these columns decides what is read. Anything else is checked after.</p>
     <ul>
       <li><code>names(name, also, kind, addr, nearby, area, lon, lat)</code>: needs <code>name</code> or <code>also</code>, <code>= 'Tim Hortons'</code> or <code>like 'tim hort%'</code>.</li>
-      <li><code>addresses(number, street, city, area, lon, lat)</code>: needs <code>number = '35'</code>; a <code>street</code> too reads less.</li>
+      <li><code>addresses(number, street, city, area, lon, lat)</code>: needs <code>number = '35'</code>, or a box (<code>within()</code>, or <code>lon</code> and <code>lat</code> ranges): then every address in it, by cell. A <code>street</code> too reads less.</li>
       <li><code>crossings(a, b, area, lon, lat)</code>: needs both streets. Each crossing is there both ways round.</li>
     </ul>
     <p>Each also has <code>geom</code>, its point as GeoJSON. <code>within(geom, 'Kitchener')</code> reads only the areas the place's outline touches, and keeps only the rows inside it; the place is the one the map's search finds first, or give its OSM id (<code>'r2062153'</code>). Ranges on <code>lon</code> and <code>lat</code> read only the areas that box touches. With neither, all 54 areas. <code>like</code> matches the way the index does: lower case, no accents, from the start of the name.</p>

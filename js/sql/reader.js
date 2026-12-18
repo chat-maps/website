@@ -40,36 +40,51 @@ function chunk() {
 function answer(msg) { pending = new TextEncoder().encode(JSON.stringify(msg)); sent = 0; chunk(); }
 
 // A table's rows whose key starts with `prefix`, in every area `bbox` ([w, s, e, n])
-// touches (every area, with none), a batch at a time, for a table to read only as far as
-// SQLite asks: first two blocks of the first area, then that area's rest and the next,
-// then twice as many areas at a time (read side by side). A first batch says the scan's
-// id, for the next: { scan }. (No block limit: a read budget is to come.)
+// touches (every area, with none); addrall's, the planet's in one; addrcell's, in each of
+// `cells` ("10/x/y", as tables.js picks them), `prefix` after the cell's ("10/x/y|35 "),
+// in each area the cell touches. Read a piece (an area's, or a cell's in an area) at a
+// time, for a table to read only as far as SQLite asks: first two blocks of the first
+// piece, then that piece's rest and the next, then twice as many pieces at a time (read
+// side by side). A first batch says the scan's id, for the next: { scan }.
 const scans = new Map();
 let lastScan = 0;
-async function search({ table, prefix, bbox }) {
+const meets = ([w, s, e, n], b) => !b || (w <= b[2] && e >= b[0] && s <= b[3] && n >= b[1]);
+function cellBox(cell) {
+  const [z, x, y] = cell.split("/").map(Number), k = 2 ** z;
+  const lat = (yy) => (Math.atan(Math.sinh(Math.PI * (1 - (2 * yy) / k))) * 180) / Math.PI;
+  return [(x / k) * 360 - 180, lat(y + 1), ((x + 1) / k) * 360 - 180, lat(y)];
+}
+function piecesOf({ table, prefix, bbox, cells }) {
+  if (!names.index.tables[table]) throw new Error(`this name index has no ${table} table (an older build?)`);
   const all = names.index.areas || [{ id: "", box: [-180, -90, 180, 90] }];
-  const ids = all.filter(({ box: [w, s, e, n] }) => !bbox || (w <= bbox[2] && e >= bbox[0] && s <= bbox[3] && n >= bbox[1])).map((a) => a.id);
-  const scan = { id: ++lastScan, table, prefix, ids, at: 0, skip: 0, group: 1, from: spent };
+  if (table === "addrall") return [{ area: "", prefix }];
+  if (table === "addrcell") return cells.flatMap((c) => all.filter((a) => meets(a.box, cellBox(c))).map((a) => ({ area: a.id, prefix: `${c}|${prefix}` })));
+  return all.filter((a) => meets(a.box, bbox)).map((a) => ({ area: a.id, prefix }));
+}
+async function search(q) {
+  const pieces = piecesOf(q);
+  const scan = { id: ++lastScan, table: q.table, pieces, at: 0, skip: 0, group: 1, from: spent, unit: q.table === "addrcell" ? "cell" : "area", units: q.table === "addrcell" ? q.cells.length : pieces.length };
   scans.set(scan.id, scan);
   for (const old of scans.keys()) if (scans.size > 64) scans.delete(old); // (the oldest, unfinished)
-  if (!ids.length) return finish(scan, []);
+  if (!pieces.length) return finish(scan, []);
   withinBudget();
-  const first = await names.search(table, prefix, { area: ids[0], maxBlocks: 2, partial: true });
+  const [p] = pieces;
+  const first = await names.search(scan.table, p.prefix, { area: p.area, maxBlocks: 2, partial: true });
   withinBudget();
   scan.skip = first.rows.length;
   if (!first.more) { scan.at = 1; scan.skip = 0; }
-  return finish(scan, first.rows.map((r) => ({ area: ids[0], ...r })));
+  return finish(scan, first.rows.map((r) => ({ area: p.area, ...r })));
 }
 async function more({ scan: id }) {
   const scan = scans.get(id);
   if (!scan) throw new Error("the index: that read is over");
   withinBudget();
-  // (No more areas side by side than, at what an area has cost so far, the budget left
+  // (No more pieces side by side than, at what a piece has cost so far, the budget left
   // pays for: so a batch doesn't run far past it.)
-  const perArea = (spent - scan.from) / Math.max(1, scan.at + (scan.skip ? 0.5 : 0));
-  const affords = perArea > 0 && budget < Infinity ? Math.max(1, Math.floor((budget - spent) / perArea)) : Infinity;
-  const group = scan.ids.slice(scan.at, scan.at + Math.min(scan.group, affords));
-  const found = await Promise.all(group.map(async (area, i) => (await names.search(scan.table, scan.prefix, { area, maxBlocks: Infinity })).rows.slice(i ? 0 : scan.skip).map((r) => ({ area, ...r }))));
+  const perPiece = (spent - scan.from) / Math.max(1, scan.at + (scan.skip ? 0.5 : 0));
+  const affords = perPiece > 0 && budget < Infinity ? Math.max(1, Math.floor((budget - spent) / perPiece)) : Infinity;
+  const group = scan.pieces.slice(scan.at, scan.at + Math.min(scan.group, affords));
+  const found = await Promise.all(group.map(async ({ area, prefix }, i) => (await names.search(scan.table, prefix, { area, maxBlocks: Infinity })).rows.slice(i ? 0 : scan.skip).map((r) => ({ area, ...r }))));
   withinBudget();
   scan.at += group.length;
   scan.skip = 0;
@@ -77,9 +92,11 @@ async function more({ scan: id }) {
   return finish(scan, found.flat());
 }
 function finish(scan, rows) {
-  const done = scan.at >= scan.ids.length;
+  const done = scan.at >= scan.pieces.length;
   if (done) scans.delete(scan.id);
-  return { scan: scan.id, rows, done, areas: scan.ids.length, read: Math.min(scan.at + (scan.skip ? 1 : 0), scan.ids.length) };
+  // (How far, in the table's units: areas, or cells.)
+  const read = done ? scan.units : Math.round((Math.min(scan.at + (scan.skip ? 1 : 0), scan.pieces.length) / scan.pieces.length) * scan.units);
+  return { scan: scan.id, rows, done, areas: scan.units, read, unit: scan.unit };
 }
 
 // A place's outline, for within(): by OSM id ("r2062153"), or the place a search for its
