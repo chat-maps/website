@@ -356,6 +356,23 @@ export function installTables(sqlite3, db, ask, scans) {
       for (const r of h.grid.get(`${i},${j}`) || []) { const px = x[r] / 1e5, py = y[r] / 1e5; if (px >= box[0] && px <= box[2] && py >= box[1] && py <= box[3]) out.push(r); }
     return out.sort((a, b) => a - b);
   }
+  // The held rows for this read (its key, its box), if any: at the second read of a key in
+  // a query, the tag over the other reads' area, wider by half the box (pad), at once, if
+  // the reader finds that cheap.
+  function holdFor(hkey, bbox, rules, fields, pad = bbox) {
+    let h = held.get(hkey);
+    if (h && !holds(h.region, bbox)) h = null;
+    if (h) return h;
+    const n = (seen.counts.get(hkey) || 0) + 1;
+    seen.counts.set(hkey, n);
+    const others = seen.boxes.filter((x) => x.key !== hkey).map((x) => x.box);
+    if (n !== 2 || !others.length) return null;
+    const hw = (pad[2] - pad[0]) / 2, hh = (pad[3] - pad[1]) / 2;
+    const region = [Math.min(...others.map((b) => b[0])) - hw, Math.min(...others.map((b) => b[1])) - hh, Math.max(...others.map((b) => b[2])) + hw, Math.max(...others.map((b) => b[3])) + hh];
+    if (!holds(region, bbox)) return null;
+    const all = ask({ rules, bbox: region, fields: [...new Set([...fields, "x", "y"])], ahead: true });
+    return !all.declined && all.n <= HOLD_ROWS ? hold(hkey, region, all) : null;
+  }
   for (const [name, t] of Object.entries(TABLES)) {
     const cols = Object.keys(t.cols), cols_ = cols;
     function filter(pCursor, idxNum, argc, argv) {
@@ -401,21 +418,7 @@ export function installTables(sqlite3, db, ask, scans) {
       else { cur.log = log; scans.push(log); }
       if (!seen.scans) seen.scans = scans[0];
       // A join's inner read, held (above)?
-      let h = hkey && bbox ? held.get(hkey) : null;
-      if (h && !holds(h.region, bbox)) h = null;
-      if (hkey && bbox && !h) {
-        const n = (seen.counts.get(hkey) || 0) + 1;
-        seen.counts.set(hkey, n);
-        const others = seen.boxes.filter((x) => x.key !== hkey).map((x) => x.box);
-        if (n === 2 && others.length) {
-          const hw = (bbox[2] - bbox[0]) / 2, hh = (bbox[3] - bbox[1]) / 2;
-          const region = [Math.min(...others.map((b) => b[0])) - hw, Math.min(...others.map((b) => b[1])) - hh, Math.max(...others.map((b) => b[2])) + hw, Math.max(...others.map((b) => b[3])) + hh];
-          if (holds(region, bbox)) {
-            const all = ask({ rules: plan.rules, bbox: region, fields: [...new Set([...fields, "x", "y"])], ahead: true });
-            if (!all.declined && all.n <= HOLD_ROWS) h = hold(hkey, region, all);
-          }
-        }
-      }
+      const h = hkey && bbox ? holdFor(hkey, bbox, plan.rules, fields) : null;
       if (bbox && !h) seen.boxes.push({ key: hkey ?? log.key, box: bbox });
       if (h) {
         Object.assign(cur.log, { areas: 1, read: 1, unit: "box", held: true });
@@ -555,4 +558,109 @@ export function installTables(sqlite3, db, ask, scans) {
     const rc = capi.sqlite3_create_module(db.pointer, name, mod, 0);
     if (rc) throw new Error(`${name}: sqlite3_create_module: ${rc}`);
   }
+
+  // nearest(kind, point [, k [, metres]]): a table-valued function, the k features of a
+  // tag nearest a point (pois' columns, and distance), nearest first, none further than
+  // metres (2 km). Looks within 250 m, then twice as far and twice again, till it has k
+  // within the circle (then no other is nearer): most points stop at the first or second.
+  // A join's, for each row of the outer: held as pois' are (above), once, over all of it.
+  const NCOLS = { ...TABLES.pois.cols, distance: "REAL" }, ncols = Object.keys(NCOLS);
+  const ARGS = ["what", "near", "k", "metres"], nall = [...ncols, ...ARGS];
+  const nplans = [];
+  const boxAround = ([x, y], m) => { const dy = m / (R * rad), dx = dy / Math.max(0.01, Math.cos(y * rad)); return [x - dx, y - dy, x + dx, y + dy]; };
+  function nearest(cur, idxNum, argc, argv) {
+    const vals = capi.sqlite3_values_to_js(argc, argv), { cons, used } = nplans[idxNum];
+    const a = {};
+    cons.forEach((col, i) => (a[col] = vals[i]));
+    Object.assign(cur, { rows: [], i: 0, args: a });
+    if (a.what == null || a.near == null) throw new Error("nearest needs a tag and a point: nearest('highway=bus_stop', h.geom)");
+    const what = String(a.what), pt = pointOf(a.near);
+    const k = a.k == null ? 1 : Math.floor(+a.k), max = a.metres == null ? 2000 : +a.metres;
+    if (!(k >= 0) || !(max >= 0)) throw new Error("nearest: k and metres, numbers, at least 0");
+    const plan = TABLES.pois.plan({ kind: [{ op: what.includes("%") ? "like" : "eq", v: what }] }, [0, 0, 0, 0]);
+    if (plan.error) throw new Error(plan.error.replace(/^pois: kind (= |like )/, "nearest: "));
+    if (!pt || !k || plan.none) return;
+    const fields = [...new Set([...used.filter((c) => c !== "distance").flatMap(fieldsOf), ...plan.need, "x", "y"])];
+    const hkey = JSON.stringify([plan.rules, fields]);
+    if (!scans.length || seen.scans !== scans[0]) seen = { scans: scans[0] ?? null, boxes: [], counts: new Map() };
+    const log = { table: "nearest", key: Object.entries(plan.rules[0])[0].join("="), areas: 1, read: 1, unit: "circle", places: [`${max} m of a point`], times: 1 };
+    if (cur.log && scans.includes(cur.log) && cur.log.key === log.key && cur.log.places.join() === log.places.join()) cur.log.times++;
+    else { cur.log = log; scans.push(log); }
+    if (!seen.scans) seen.scans = scans[0];
+    const far = boxAround(pt, max), h = holdFor(hkey, far, plan.rules, fields, far);
+    if (!h) seen.boxes.push({ key: hkey, box: far });
+    const read = (r) => {
+      const box = boxAround(pt, r);
+      if (h) { cur.log.held = true; return heldIn(h, box).filter((i) => !plan.test || plan.test(h.b, i)).map((i) => ({ b: h.b, i, p: [h.b.cols.x[i] / 1e5, h.b.cols.y[i] / 1e5] })); }
+      const b = ask({ rules: plan.rules, bbox: box, fields });
+      const out = [];
+      for (let i = 0; i < b.n; i++) if (!plan.test || plan.test(b, i)) out.push({ b, i, p: [b.cols.x[i] / 1e5, b.cols.y[i] / 1e5] });
+      return out;
+    };
+    cur.rows = geo.nearest(pt, k, max, read, metresBetween).rows;
+  }
+  function nfailed(pCursor, e) {
+    const vt = vtab.xVtab.get(vtab.xCursor.get(pCursor).$pVtab);
+    if (vt.$zErrMsg) capi.sqlite3_free(vt.$zErrMsg);
+    vt.$zErrMsg = sqlite3.wasm.allocCString(String(e?.message || e));
+    return capi.SQLITE_ERROR;
+  }
+  const nmod = vtab.setupModule({
+    catchExceptions: true,
+    methods: {
+      xCreate: 0,
+      xConnect(pDb, pAux, argc, argv, ppVtab) {
+        const rc = capi.sqlite3_declare_vtab(pDb, `CREATE TABLE x(${ncols.map((c) => `${c} ${NCOLS[c]}`).join(",")},${ARGS.map((c) => `${c} HIDDEN`).join(",")})`);
+        if (!rc) vtab.xVtab.create(ppVtab);
+        return rc;
+      },
+      xDisconnect(pVtab) { vtab.xVtab.dispose(pVtab); },
+      xOpen(pVtab, ppCursor) { Object.assign(vtab.xCursor.create(ppCursor), { rows: [], i: 0 }); },
+      xClose(pCursor) { vtab.xCursor.dispose(pCursor); },
+      xBestIndex(pVtab, pIdx) {
+        const ii = vtab.xIndexInfo(pIdx);
+        const cons = [];
+        let usable = true;
+        for (let i = 0; i < ii.$nConstraint; i++) {
+          const c = ii.nthConstraint(i), col = nall[c.$iColumn];
+          if (!ARGS.includes(col) || c.$op !== capi.SQLITE_INDEX_CONSTRAINT_EQ) continue;
+          // (An argument from a table not read yet: this plan can't be, SQLite tries another order.)
+          if (!c.$usable) { usable = false; continue; }
+          cons.push(col);
+          const u = ii.nthConstraintUsage(i);
+          u.$argvIndex = cons.length;
+          u.$omit = 1;
+        }
+        // (Nearest first: order by distance, already.)
+        if (ii.$nOrderBy === 1) { const o = ii.nthOrderBy(0); if (nall[o.$iColumn] === "distance" && !o.$desc) ii.$orderByConsumed = 1; }
+        ii.$estimatedCost = usable && cons.includes("what") && cons.includes("near") ? 10 : 1e12;
+        if (!usable) ii.$estimatedRows = 1e9;
+        const usedBits = BigInt(ii.$colUsed);
+        ii.$idxNum = nplans.push({ cons, used: ncols.filter((_, k) => (usedBits >> BigInt(k)) & 1n) }) - 1;
+        ii.dispose();
+        return 0;
+      },
+      xFilter(pCursor, idxNum, idxStr, argc, argv) {
+        try { nearest(vtab.xCursor.get(pCursor), idxNum, argc, argv); return 0; } catch (e) { return nfailed(pCursor, e); }
+      },
+      xNext(pCursor) { vtab.xCursor.get(pCursor).i++; return 0; },
+      xEof(pCursor) { const c = vtab.xCursor.get(pCursor); return +(c.i >= c.rows.length); },
+      xColumn(pCursor, pCtx, iCol) {
+        const c = vtab.xCursor.get(pCursor), { b, i, d } = c.rows[c.i], k = nall[iCol];
+        if (k === "distance") { X.sqlite3_result_double(pCtx, d); return; }
+        if (ARGS.includes(k)) { capi.sqlite3_result_js(pCtx, c.args[k] ?? null); return; }
+        if (k === "lon" || k === "lat") { X.sqlite3_result_double(pCtx, b.cols[k === "lon" ? "x" : "y"][i] / 1e5); return; }
+        if (k === "geom") {
+          const n = enc.encodeInto(`{"type":"Point","coordinates":[${b.cols.x[i] / 1e5},${b.cols.y[i] / 1e5}]}`, scratch()).written;
+          X.sqlite3_result_text(pCtx, scratchAt, n, -1);
+          return;
+        }
+        const v = b.cols[k]?.[i];
+        capi.sqlite3_result_js(pCtx, v == null || v === "" ? null : v);
+      },
+      xRowid(pCursor, ppRowid) { vtab.xRowid(ppRowid, vtab.xCursor.get(pCursor).i); },
+    },
+  });
+  const nrc = capi.sqlite3_create_module(db.pointer, "nearest", nmod, 0);
+  if (nrc) throw new Error(`nearest: sqlite3_create_module: ${nrc}`);
 }
