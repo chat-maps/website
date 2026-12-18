@@ -30,7 +30,7 @@ What a planet build with `tools/goblin/pipeline.sh planet` costs, step by step, 
 | upload-names | 5 min 29 s | | the name index |
 
 ```mermaid
-xychart-beta
+xychart-beta horizontal
   title "Time by step (minutes)"
   x-axis [gob, ids, build, themed, kinds, areacopy, columns, crossings, tilesbin, areas, names, upload, "upload-names"]
   y-axis "minutes" 0 --> 40
@@ -38,7 +38,7 @@ xychart-beta
 ```
 
 ```mermaid
-xychart-beta
+xychart-beta horizontal
   title "Peak memory by step (GB); the line is the machine's 15 GB"
   x-axis [gob, ids, build, themed, kinds, areacopy, columns, crossings, tilesbin, areas, names]
   y-axis "GB" 0 --> 16
