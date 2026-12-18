@@ -21,6 +21,7 @@ const EXAMPLES = [
   ["35s within 300 m of Kitchener's Tim Hortons", `select n.addr as tims, a.number || ' ' || a.street as address, round(distance(n.geom, a.geom)) as metres\nfrom names n, addresses a\nwhere n.name = 'Tim Hortons' and within(n.geom, 'Kitchener')\n  and a.number = '35' and within(a.geom, around(n.geom, 300))\norder by metres`],
   ["Blue Mountain's runs, on the map", `select name, json_extract(tags, '$.piste:difficulty') as difficulty, shape\nfrom pois\nwhere kind = 'piste:type=downhill' and within(geom, 'The Blue Mountains')`],
   ["Kitchener's neighbourhoods with the most cafés", `select n.name, count(*) as cafes\nfrom pois n, pois c\nwhere n.kind = 'boundary=administrative' and json_extract(n.tags, '$.admin_level') = '10'\n  and within(n.geom, 'Kitchener')\n  and c.kind = 'amenity=cafe' and within(c.geom, n.shape)\ngroup by n.name order by cafes desc limit 10`],
+  ["Waterloo's biggest parks", `select name, round(area(shape)) as m2, centroid(shape) as centre, shape\nfrom pois\nwhere kind = 'leisure=park' and within(geom, 'Waterloo, Ontario')\norder by m2 desc limit 10`],
   ["Kitchener's cafés, by cuisine", `select json_extract(tags, '$.cuisine') as cuisine, count(*) as n\nfrom pois\nwhere kind = 'amenity=cafe' and within(geom, 'Kitchener')\ngroup by cuisine order by n desc`],
   ["ski runs at Blue Mountain, by difficulty", `-- A run may be drawn as several ways: count its name once.\nselect json_extract(tags, '$.piste:difficulty') as difficulty,\n  count(distinct coalesce(name, osm)) as runs, count(*) as ways\nfrom pois\nwhere kind = 'piste:type=downhill' and within(geom, 'The Blue Mountains')\ngroup by difficulty order by runs desc`],
   ["the whole planet (1.3 MB)", `select area, count(*) as n\nfrom names\nwhere name like 'tim hortons%'\ngroup by area order by n desc`],
@@ -48,7 +49,9 @@ function start() {
   map.on("load", () => {
     map.addSource("rows", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
     // (Areas, then lines and areas' edges, then points: each shape as what it is.)
-    const area = ["==", ["geometry-type"], "Polygon"], line = ["==", ["geometry-type"], "LineString"], point = ["==", ["geometry-type"], "Point"];
+    // (Multi- too: collect()'s.)
+    const is = (...t) => ["in", ["geometry-type"], ["literal", t]];
+    const area = is("Polygon", "MultiPolygon"), line = is("LineString", "MultiLineString"), point = is("Point", "MultiPoint");
     map.addLayer({ id: "rows-fill", type: "fill", source: "rows", filter: area, paint: { "fill-color": "#2563eb", "fill-opacity": 0.15 } });
     map.addLayer({ id: "rows-line", type: "line", source: "rows", filter: ["any", area, line], paint: { "line-color": "#2563eb", "line-width": 2 } });
     map.addLayer({ id: "rows", type: "circle", source: "rows", filter: point, paint: { "circle-radius": 6, "circle-color": "#2563eb", "circle-stroke-color": "#fff", "circle-stroke-width": 2 } });
