@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { length, area, centroid, intersects, collect, parse } from "../js/sql/geometry.js";
+import { length, area, centroid, intersects, collect, parse, roadLength } from "../js/sql/geometry.js";
 
 // A square 0.01° a side at the equator (~1.11 km), with a hole in its middle; a line
 // through it, one beside it, and points in, on and out.
@@ -45,4 +45,17 @@ test("collect: one kind as its Multi-, kinds mixed as a collection", () => {
   assert.equal(collect([square, pt(0, 0)]).type, "GeometryCollection");
   assert.equal(collect([null, "nope"]), null);
   assert.equal(parse("not json"), null);
+});
+
+test("roadLength: a divided stretch counted once, a road's next way not", () => {
+  // 1 km east, as two ways end to end; then a 1 km divided stretch, carriageways ~20 m apart.
+  const m = 1 / 111320, line = (y, x0, x1) => ({ type: "LineString", coordinates: [[x0 * m, y * m], [x1 * m, y * m]] });
+  const km = length(line(0, 0, 1000)), near = (a, b) => Math.abs(a - b) < 2;
+  assert.ok(near(roadLength(collect([line(0, 0, 500), line(0, 500, 1000)])), km));
+  assert.ok(near(roadLength(collect([line(0, 1000, 2000), line(20, 2000, 1000)])), km));
+  assert.ok(near(roadLength(collect([line(0, 0, 1000), line(0, 1000, 2000), line(20, 2000, 1000)])), 2 * km));
+  // Two one-way ways drawn on one line, opposite ways: once.
+  assert.ok(near(roadLength(collect([line(0, 0, 1000), line(0, 1000, 0)])), km));
+  // Two streets of a name a block (100 m) apart: both count.
+  assert.ok(near(roadLength(collect([line(0, 0, 1000), line(100, 0, 1000)])), 2 * km));
 });
