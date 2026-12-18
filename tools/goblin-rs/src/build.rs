@@ -42,7 +42,7 @@ fn key(v: f64) -> u64 {
 pub struct Ctx<'a> {
     pub gob: &'a Archive,
     pub strings: Vec<Str>,
-    pub in_tiles: [Vec<u64>; 3],
+    pub in_tiles: [IdSet; 3],
     pub water: Water,
     /// Each tile's tagged points, for is_container.
     pub points: PointCache,
@@ -100,12 +100,45 @@ impl Stats {
     }
 }
 
-fn has(a: &[u64], x: u64) -> bool {
-    a.binary_search(&x).is_ok()
+fn has(a: &IdSet, x: u64) -> bool {
+    a.contains(x)
+}
+
+/// A set of IDs, in about 2 bytes each, not 8 (the planet's 243M: 0.5 GB, not 2 GB and
+/// its Vec's spare room): their low 16 bits, by their high bits' run.
+#[derive(Default)]
+pub struct IdSet {
+    highs: Vec<u64>,
+    /// highs[i]'s lows are lows[starts[i]..starts[i + 1]], sorted.
+    starts: Vec<usize>,
+    lows: Vec<u16>,
+}
+impl IdSet {
+    /// From IDs sorted, without repeats.
+    pub fn from_sorted(ids: &[u64]) -> IdSet {
+        let mut s = IdSet { lows: Vec::with_capacity(ids.len()), ..Default::default() };
+        for &id in ids {
+            if s.highs.last() != Some(&(id >> 16)) {
+                s.highs.push(id >> 16);
+                s.starts.push(s.lows.len());
+            }
+            s.lows.push(id as u16);
+        }
+        s.starts.push(s.lows.len());
+        s.highs.shrink_to_fit();
+        s.starts.shrink_to_fit();
+        s
+    }
+    pub fn contains(&self, id: u64) -> bool {
+        match self.highs.binary_search(&(id >> 16)) {
+            Ok(i) => self.lows[self.starts[i]..self.starts[i + 1]].binary_search(&(id as u16)).is_ok(),
+            Err(_) => false,
+        }
+    }
 }
 
 impl<'a> Ctx<'a> {
-    pub fn new(gob: &'a Archive, in_tiles: [Vec<u64>; 3], water: Water, points: PointCache, tagged: fn(&crate::tile::Tags) -> bool, ov: Overview, all_containers: bool, tips: &[u32], extra_max: usize, tiles: TileCache, rels: RelCache) -> Ctx<'a> {
+    pub fn new(gob: &'a Archive, in_tiles: [IdSet; 3], water: Water, points: PointCache, tagged: fn(&crate::tile::Tags) -> bool, ov: Overview, all_containers: bool, tips: &[u32], extra_max: usize, tiles: TileCache, rels: RelCache) -> Ctx<'a> {
         Ctx {
             gob,
             strings: gob.meta.strings.iter().map(|s| Str::from(s.as_str())).collect(),

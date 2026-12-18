@@ -394,6 +394,7 @@ fn main() {
         println!("{jobs} threads");
     }
     let (ids_zoom, in_tiles, water) = load_ids(ids_path);
+    let in_tiles = in_tiles.map(|v| build::IdSet::from_sorted(&v));
     malloc::trim();
     let point_mb = env_num("POINT_CACHE_MB", 1024.0);
     let points = points::PointCache::new((point_mb.max(0.0) * 1e6) as u64);
@@ -758,6 +759,17 @@ mod tests {
         let (_, _, water) = load_ids(&a.display().to_string());
         std::fs::remove_dir_all(&dir).unwrap();
         assert_eq!(water, build::Water::default());
+    }
+
+    // A set of IDs, 2 bytes each: the same answers as a sorted list's.
+    #[test]
+    fn id_set_as_a_list() {
+        let ids: Vec<u64> = vec![0, 1, 65535, 65536, 65537, 131072, 13_000_000_000, 9007199254740993];
+        let set = build::IdSet::from_sorted(&ids);
+        for x in [0, 1, 2, 65534, 65535, 65536, 65537, 65538, 131071, 131072, 131073, 13_000_000_000, 12_999_999_999, 9007199254740993, 9007199254740992, u64::MAX] {
+            assert_eq!(set.contains(x), ids.binary_search(&x).is_ok(), "{x}");
+        }
+        assert!(!build::IdSet::from_sorted(&[]).contains(0));
     }
 
     // GeoDesk's marks on untagged nodes are no feature's tags, nor something inside an area.
