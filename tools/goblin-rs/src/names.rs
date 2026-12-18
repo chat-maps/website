@@ -12,6 +12,20 @@
 // ADDR_CELLS=1 (Rust only): an addrcell table too, each address under its z10 cell first, as
 // the local table's names ("10/284/373|35 dekay street"), so the addresses numbered 35 round
 // a place are those of a few cells, not every 35 of its area (~160 kB round Kitchener).
+// TOWNS=1 (Rust only): a towns table, the places called city, town, village or hamlet (a
+// node each), keyed by their ids (base 36, all as wide: in that order), with name, place
+// and point; and every other table's row, as written, a field more: its town's id (none,
+// "": no town within FAR_M). A row's town is the one it's nearest as a share of how far
+// that town's name reaches (reach: a city's 20 km, a hamlet's 1.5 km), else the nearest.
+// Ids in the order of their z12 cells' Morton codes: a town's neighbours' rows are near
+// its own. What a suggestion says of it (in, near, how far) is the reader's to work out.
+// QRANK=qrank.csv.gz (Rust only): a name row's flags also say how well known its place is
+// (its own wikidata's QRank, in tenths of a power of ten: flags >> 2, 0 if none): bits 1
+// and 2 as before, so a reader that tests only those reads them as it did.
+// STREET_FIRST=1 (Rust only): an addrst table too, a row per street per z10 cell, keyed
+// street first ("10/284/373|dekay street"): the street as written (if not as the key says
+// it), its town (with TOWNS), and its numbers, each with its place from the cell's corner
+// ("35,120,-40 37,…"), for an address typed street first ("dekay street 35").
 // Needs the zstd command (each stretch's dictionary, trained as names.mjs trains it) and,
 // for names in Japanese or Chinese, node: their words as Intl.Segmenter finds them (ICU4X's
 // segmenter splits 7% of them otherwise), a node process per thread asked for each.
@@ -27,7 +41,7 @@ use std::cmp::Ordering;
 use std::fmt::Write as _;
 use std::io::{BufRead, BufReader, Write};
 use std::os::unix::fs::FileExt;
-use std::sync::LazyLock;
+use std::sync::{LazyLock, OnceLock};
 use std::time::Instant;
 
 type Pt = [f64; 2];
@@ -645,6 +659,7 @@ fn rows_of(chunks: &[Tile]) -> Rows {
             let primary = clean(&truthy("name").or_else(|| truthy("brand")).map(|v| v.into_owned()).unwrap_or_else(|| values[0].clone()));
             let kind = KIND_KEYS.iter().find_map(|k| get(k).map(|v| format!("{k}={}", clean(&v)))).unwrap_or_default();
             let known = (truthy("wikidata").is_some() || truthy("wikipedia").is_some() || truthy("brand:wikidata").is_some()) as u32;
+            let rank = QRANK.get().map_or(0, |q| truthy("wikidata").map_or(0, |w| qrank_of(q, &w)));
             let ok = suggestable(tile, r);
             let area = if m2 > 1.0 { jsmath::round(libm::log2(m2)) as i64 } else { 0 };
             let addr = match (truthy("addr:housenumber"), truthy("addr:street")) {
@@ -662,7 +677,7 @@ fn rows_of(chunks: &[Tile]) -> Rows {
                 let also = if *v == primary { "" } else { v.as_str() };
                 let keys = name_keys(v);
                 for &(px, py) in &at {
-                    let row = format!("{primary}\t{also}\t{kind}\t{}\t{area}\t{addr}\t{where_}\t{px}\t{py}", known | if ok { 2 } else { 0 });
+                    let row = format!("{primary}\t{also}\t{kind}\t{}\t{area}\t{addr}\t{where_}\t{px}\t{py}", known | (if ok { 2 } else { 0 }) | (rank << 2));
                     if let Some(b) = lbox {
                         if !keys.is_empty() {
                             let ks: Vec<&str> = keys.iter().map(|k| k.as_str()).collect();
@@ -932,6 +947,155 @@ fn set_kinds(kinds: &mut Kinds, count: FxHashMap<String, usize>, min: usize) {
     kinds.list = Some(list.into_iter().map(|(k, _)| k).collect());
 }
 
+// ---------- TOWNS and QRANK (Rust only) ----------
+
+/// A place node a row may be said to be in (TOWNS).
+struct Town {
+    name: String,
+    place: &'static str,
+    x: i64,
+    y: i64,
+}
+const TOWN_PLACES: [&str; 4] = ["city", "town", "village", "hamlet"];
+/// How far (m) a town's name reaches.
+fn reach(place: &str) -> f64 {
+    match place {
+        "city" => 20000.0,
+        "town" => 8000.0,
+        "village" => 3000.0,
+        _ => 1500.0,
+    }
+}
+/// No town further than this (m).
+const FAR_M: f64 = 30000.0;
+const TOWN_GRID: f64 = 0.1; // degrees
+struct Towns {
+    list: Vec<Town>,
+    grid: FxHashMap<(i32, i32), Vec<u32>>,
+    width: usize,
+}
+static TOWNS: OnceLock<Towns> = OnceLock::new();
+static QRANK: OnceLock<Vec<u8>> = OnceLock::new();
+fn town_cell(x: i64, y: i64) -> (i32, i32) {
+    (libm::floor(x as f64 / 1e5 / TOWN_GRID) as i32, libm::floor(y as f64 / 1e5 / TOWN_GRID) as i32)
+}
+/// A point's z12 cell's Morton code (its x's and y's bits interleaved).
+fn morton(x: i64, y: i64) -> u64 {
+    let (cx, cy) = cell_xy(x as f64 / 1e5, y as f64 / 1e5, 12);
+    let spread = |v: u64| (0..12).fold(0u64, |a, i| a | ((v >> i) & 1) << (2 * i));
+    spread(cy as u64) << 1 | spread(cx as u64)
+}
+impl Towns {
+    fn new(mut list: Vec<Town>) -> Self {
+        list.par_sort_unstable_by(|a, b| morton(a.x, a.y).cmp(&morton(b.x, b.y)).then_with(|| a.name.cmp(&b.name)).then(a.place.cmp(b.place)).then(a.x.cmp(&b.x)).then(a.y.cmp(&b.y)));
+        list.dedup_by(|a, b| a.name == b.name && a.place == b.place && a.x == b.x && a.y == b.y);
+        let mut grid: FxHashMap<(i32, i32), Vec<u32>> = FxHashMap::default();
+        for (i, t) in list.iter().enumerate() {
+            grid.entry(town_cell(t.x, t.y)).or_default().push(i as u32);
+        }
+        let width = base36(list.len().saturating_sub(1)).len();
+        Towns { list, grid, width }
+    }
+    /// A point's town: of those whose name reaches it, the nearest as a share of its reach;
+    /// else the nearest within FAR_M; else none.
+    fn of(&self, x: i64, y: i64) -> Option<u32> {
+        let lat = y as f64 / 1e5;
+        let k = libm::cos(lat * PI / 180.0).max(0.05);
+        let (cx, cy) = town_cell(x, y);
+        let look = |m: f64| -> (i32, i32) { (((m / (111320.0 * k)) / TOWN_GRID).ceil().min(60.0) as i32, ((m / 110540.0) / TOWN_GRID).ceil() as i32) };
+        let dist = |t: &Town| ((t.x - x) as f64 / 1e5 * 111320.0 * k).hypot((t.y - y) as f64 / 1e5 * 110540.0);
+        let best = |m: f64, share: bool| -> Option<u32> {
+            let (dx, dy) = look(m);
+            let mut best: Option<(f64, u32)> = None;
+            for i in -dx..=dx {
+                for j in -dy..=dy {
+                    for &n in self.grid.get(&(cx + i, cy + j)).map(|v| v.as_slice()).unwrap_or(&[]) {
+                        let t = &self.list[n as usize];
+                        let d = dist(t);
+                        let v = if share { d / reach(t.place) } else { d / m };
+                        if v < 1.0 && best.is_none_or(|(b, bn)| v < b || (v == b && n < bn)) {
+                            best = Some((v, n));
+                        }
+                    }
+                }
+            }
+            best.map(|b| b.1)
+        };
+        best(reach("city"), true).or_else(|| best(FAR_M, false))
+    }
+    /// The towns table's rows: id (base 36, `width` wide), name, place, point (1e-5°).
+    fn rows(&self) -> Vec<String> {
+        self.list.iter().enumerate().map(|(i, t)| format!("{:0>w$}\t{}\t{}\t{}\t{}", base36(i), t.name, t.place, t.x, t.y, w = self.width)).collect()
+    }
+}
+/// A tile's towns (TOWNS): its place nodes of TOWN_PLACES, named.
+fn towns_of(chunks: &[Tile]) -> Vec<Town> {
+    let mut out = Vec::new();
+    for (tile, r) in chunks.iter().flat_map(|t| t.recs.iter().map(move |r| (t, r))) {
+        let (Some(p), 0) = (r.p, r.t) else { continue };
+        let Some(place) = tile.get(r, "place").and_then(|v| TOWN_PLACES.iter().find(|&&t| t == v.as_ref()).copied()) else { continue };
+        let name = clean(&tile.get(r, "name").map(|v| v.into_owned()).unwrap_or_default());
+        if name.is_empty() {
+            continue;
+        }
+        out.push(Town { name, place, x: jsmath::round(p[0] * 1e5) as i64, y: jsmath::round(p[1] * 1e5) as i64 });
+    }
+    out
+}
+/// QRANK's file (Wikimedia's qrank.csv.gz: "Entity,QRank", a line each): each Q's views
+/// as tenths of a power of ten, by its number.
+fn read_qrank(path: &str) -> Vec<u8> {
+    let f = std::fs::File::open(path).unwrap_or_else(|e| fail(&format!("QRANK={path}: {e}")));
+    let mut q: Vec<u8> = Vec::new();
+    for (i, line) in BufReader::new(flate2::read::GzDecoder::new(f)).lines().enumerate() {
+        let line = line.unwrap_or_else(|e| fail(&format!("QRANK={path}: {e}")));
+        let Some((id, n)) = line.split_once(',') else { continue };
+        let (Some(id), Ok(n)) = (id.strip_prefix('Q').and_then(|v| v.parse::<usize>().ok()), n.parse::<f64>()) else {
+            if i == 0 { continue } // (the header)
+            fail(&format!("QRANK={path}: line {}: {line:?}", i + 1));
+        };
+        if id >= q.len() {
+            q.resize(id + 1, 0);
+        }
+        q[id] = jsmath::round(10.0 * libm::log10(n.max(1.0))).clamp(0.0, 255.0) as u8;
+    }
+    q
+}
+fn qrank_of(q: &[u8], wikidata: &str) -> u32 {
+    wikidata.trim().strip_prefix('Q').and_then(|v| v.parse::<usize>().ok()).and_then(|i| q.get(i)).map_or(0, |&v| v as u32)
+}
+
+/// STREET_FIRST's rows of an area's (sorted, deduped) address rows: a row per street per
+/// z10 cell, its numbers each with its place from the cell's corner.
+fn street_rows(addrs: &[String]) -> Vec<String> {
+    let mut groups: FxHashMap<String, (String, Vec<(String, i64, i64)>)> = FxHashMap::default();
+    for r in addrs {
+        let tab = r.find('\t').unwrap();
+        let key = &r[..tab];
+        let sp = key.find(' ').unwrap();
+        let (num, plain) = (&key[..sp], &key[sp + 1..]);
+        let f: Vec<&str> = r[tab + 1..].split('\t').collect();
+        let (x, y) = (int(f[f.len() - 2]), int(f[f.len() - 1]));
+        let k = format!("{LOCAL_ZOOM}/{}|{plain}", cell_of(x as f64 / 1e5, y as f64 / 1e5, LOCAL_ZOOM));
+        let g = groups.entry(k).or_insert_with(|| (f[1].to_string(), Vec::new()));
+        g.1.push((num.to_string(), x, y));
+    }
+    let mut rows: Vec<String> = groups.into_par_iter().map(|(k, (street, mut nums))| {
+        let lead = |n: &str| n[..n.find(|c: char| !c.is_ascii_digit()).unwrap_or(n.len())].parse::<u64>().unwrap_or(u64::MAX);
+        nums.sort_by(|a, b| lead(&a.0).cmp(&lead(&b.0)).then_with(|| a.0.cmp(&b.0)).then(a.1.cmp(&b.1)).then(a.2.cmp(&b.2)));
+        nums.dedup();
+        let bar = k.find('|').unwrap();
+        let (cx, cy) = cell_corner(&k[..bar]);
+        let street = if street == key_street(&k[bar + 1..]) { String::new() } else { street };
+        let mid = &nums[nums.len() / 2];
+        let town = TOWNS.get().and_then(|t| t.of(mid.1, mid.2)).map(|i| base36(i as usize)).unwrap_or_default();
+        let list: Vec<String> = nums.iter().map(|(n, x, y)| format!("{n},{},{}", x - cx, y - cy)).collect();
+        format!("{k}\t{street}\t{town}\t{}", list.join(" "))
+    }).collect();
+    sort16(&mut rows);
+    rows
+}
+
 // ---------- writing ----------
 
 struct Table {
@@ -1079,6 +1243,21 @@ impl Table {
 /// encodeRow: a row as written (its kind's code; a local or top row's place from its cell's
 /// corner; an address's number and street, unless its key says them).
 fn encode_row(table: &str, r: &str, kinds: &Kinds) -> String {
+    if table == "towns" || table == "addrst" {
+        return r.to_string(); // (as made: no kind, no town to add)
+    }
+    let row = encode_fields(table, r, kinds);
+    match TOWNS.get() {
+        // (Its town from its own point, before the cell's corner is taken from it.)
+        Some(t) => {
+            let (x, y) = last_two_tabs(r);
+            let id = t.of(int(&r[x + 1..y]), int(&r[y + 1..])).map(|i| base36(i as usize)).unwrap_or_default();
+            format!("{row}\t{id}")
+        }
+        None => row,
+    }
+}
+fn encode_fields(table: &str, r: &str, kinds: &Kinds) -> String {
     let mut f: Vec<std::borrow::Cow<str>> = r.split('\t').map(std::borrow::Cow::Borrowed).collect();
     if table == "cross" {
         let (a, b) = f[0].split_once('|').unwrap();
@@ -1519,6 +1698,21 @@ pub fn run(src: &str, out: &str) {
         fail("PART_MAX, STRETCH_RAW: want numbers of bytes");
     }
     println!("{} tiles, {jobs} threads", tiles.len());
+    if let Some(p) = std::env::var("QRANK").ok().filter(|v| !v.is_empty()) {
+        let t = Instant::now();
+        let q = read_qrank(&p);
+        println!("qrank: {} ids in {:.0} s", q.iter().filter(|&&v| v > 0).count(), t.elapsed().as_secs_f64());
+        let _ = QRANK.set(q);
+    }
+    let towns_on = std::env::var("TOWNS").is_ok_and(|v| v == "1");
+    if towns_on {
+        let t = Instant::now();
+        let touches = |b: &[f64; 4], c: &[f64; 4]| b[0] <= c[2] && b[2] >= c[0] && b[1] <= c[3] && b[3] >= c[1];
+        let list: Vec<Town> = (0..tiles.len()).into_par_iter().filter(|&k| bbox.is_none_or(|b| touches(&tiles[k].bbox, &b))).flat_map_iter(|k| towns_of(&decode_tile(k))).collect();
+        let towns = Towns::new(list);
+        println!("towns: {} in {:.0} s", towns.list.len(), t.elapsed().as_secs_f64());
+        let _ = TOWNS.set(towns);
+    }
 
     let mut kinds = Kinds { list: None, code: FxHashMap::default() };
     if multi {
@@ -1547,6 +1741,7 @@ pub fn run(src: &str, out: &str) {
         fail("names: ADDR_ALL=1 wants AREAS: with one area, the addr table is the planet's already");
     }
     let mut addrcell_t = std::env::var("ADDR_CELLS").is_ok_and(|v| v == "1").then(|| Table::new("addrcell", out));
+    let mut addrst_t = std::env::var("STREET_FIRST").is_ok_and(|v| v == "1").then(|| Table::new("addrst", out));
     let spill_dir = format!("{out}/addrall.tmp");
     if addr_all {
         std::fs::create_dir_all(&spill_dir).unwrap_or_else(|e| fail(&format!("names: {spill_dir}: {e}")));
@@ -1614,6 +1809,7 @@ pub fn run(src: &str, out: &str) {
         // one's rows are worked out: four files, the same bytes as one after another.
         let (addr_t, local_t, top_t, names_t) = (&mut *addr_t, &mut *local_t, &mut *top_t, &mut *names_t);
         let addrcell_t = addrcell_t.as_mut();
+        let addrst_t = addrst_t.as_mut();
         let n = std::thread::scope(|scope| {
         let (pre, cfg, no_kinds) = (&pre, &cfg, &no_kinds);
         sort16(&mut addrs);
@@ -1635,6 +1831,9 @@ pub fn run(src: &str, out: &str) {
                 }).collect();
                 sort16(&mut rows);
                 t.add(pre, &rows, no_kinds, cfg);
+            }
+            if let Some(t) = addrst_t {
+                t.add(pre, &street_rows(&addrs), no_kinds, cfg);
             }
         });
         sort16(&mut lines);
@@ -1809,8 +2008,13 @@ pub fn run(src: &str, out: &str) {
         j.push_str("]}");
     }
     j.push_str("],\"tables\":{");
+    let towns_t = TOWNS.get().map(|towns| {
+        let mut t = Table::new("towns", out);
+        t.add("", &towns.rows(), &no_kinds, &cfg);
+        t
+    });
     let [names_t, local_t, top_t, addr_t] = tables;
-    for (i, t) in [names_t, local_t, top_t, addr_t].into_iter().chain(cross_t).chain(addrall_t).chain(addrcell_t).enumerate() {
+    for (i, t) in [names_t, local_t, top_t, addr_t].into_iter().chain(cross_t).chain(addrall_t).chain(addrcell_t).chain(addrst_t).chain(towns_t).enumerate() {
         if i > 0 {
             j.push(',');
         }
