@@ -9,10 +9,13 @@
 
 name: Tests
 
+# (Not for changes only to .md files: a blog post's change is its page's too, npm run blog.)
 on:
   pull_request:
+    paths-ignore: ["**/*.md"]
   push:
     branches: [main]
+    paths-ignore: ["**/*.md"]
 
 permissions:
   contents: read
