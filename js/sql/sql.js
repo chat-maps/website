@@ -17,7 +17,7 @@ const EXAMPLES = [
   ["any five Tim Hortons", `select name, kind, lon, lat\nfrom names\nwhere name like 'tim hortons%'\nlimit 5`],
   ["every address numbered 1 (over budget)", `select count(*) as n\nfrom addresses\nwhere number = '1'`],
   ["Kitchener's cafés, by cuisine", `select json_extract(tags, '$.cuisine') as cuisine, count(*) as n\nfrom pois\nwhere kind = 'amenity=cafe' and within(geom, 'Kitchener')\ngroup by cuisine order by n desc`],
-  ["ski runs at Blue Mountain, by difficulty", `select json_extract(tags, '$.piste:difficulty') as difficulty, count(*) as n\nfrom pois\nwhere kind like 'piste:type=%' and within(geom, 'The Blue Mountains')\ngroup by difficulty order by n desc`],
+  ["ski runs at Blue Mountain, by difficulty", `-- A run may be drawn as several ways: count its name once.\nselect json_extract(tags, '$.piste:difficulty') as difficulty,\n  count(distinct coalesce(name, osm)) as runs, count(*) as ways\nfrom pois\nwhere kind = 'piste:type=downhill' and within(geom, 'The Blue Mountains')\ngroup by difficulty order by runs desc`],
   ["the whole planet (1.3 MB)", `select area, count(*) as n\nfrom names\nwhere name like 'tim hortons%'\ngroup by area order by n desc`],
 ];
 // The benchmark's queries: one of each shape (see bench()).
