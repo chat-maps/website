@@ -214,16 +214,21 @@ function start() {
     }
   }
 
-  for (const [label, sql] of EXAMPLES) {
+  // The example whose text the box holds, highlighted (edit it and it isn't).
+  const pills = EXAMPLES.map(([label, sql]) => {
     const a = el("a", "", label);
-    a.addEventListener("click", () => { $("sql").value = sql; if (!$("run").disabled) run(); });
+    a.addEventListener("click", () => { $("sql").value = sql; markPill(); if (!$("run").disabled) run(); });
     $("examples").append(a);
-  }
+    return [a, sql];
+  });
+  const markPill = () => { const v = $("sql").value.trim(); for (const [a, sql] of pills) a.classList.toggle("current", sql.trim() === v); };
+  $("sql").addEventListener("input", markPill);
   $("run").addEventListener("click", run);
   $("bench").addEventListener("click", (e) => { e.preventDefault(); history.replaceState(null, "", "#bench"); if (!$("run").disabled) bench(); });
   $("sql").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); if (!$("run").disabled) run(); } });
   const hash = location.hash === "#bench" ? new URLSearchParams() : new URLSearchParams(location.hash.slice(1));
   $("sql").value = hash.get("sql") || EXAMPLES[0][1];
+  markPill();
   if (Number(hash.get("budget")) > 0) $("budget").value = hash.get("budget");
   // Copy link: this query's (run or not), with its budget.
   $("copy").addEventListener("click", async () => {
