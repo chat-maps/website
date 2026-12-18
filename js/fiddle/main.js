@@ -128,6 +128,8 @@ function addChart({ title, color, max: scale, rows }) {
 }
 
 // ---------- running ----------
+// One worker for run after run, so the tiles it has read and unpacked stay read (a rerun
+// with a new input is quick); Stop ends it, and the next run starts another.
 let worker = null, running = false;
 function stop() {
   worker?.terminate();
@@ -137,13 +139,13 @@ function stop() {
 }
 const setRunning = (on) => { running = on; $("#run").disabled = on; $("#stop").disabled = !on; status.textContent = on ? "Running…" : ""; };
 async function run() {
-  stop();
+  if (running) stop();
   clearMap();
   out.replaceChildren();
   table.replaceChildren();
   charts.replaceChildren();
   inputs.replaceChildren();
-  worker = new Worker(new URL("./runner.js", import.meta.url), { type: "module" });
+  worker ||= new Worker(new URL("./runner.js", import.meta.url), { type: "module" });
   const drawn = [];
   setRunning(true);
   worker.onmessage = async ({ data: m }) => {
@@ -164,7 +166,7 @@ async function run() {
       setRunning(false);
     }
   };
-  worker.onerror = (e) => { say(`runner: ${e.message || "failed"}`, "error"); setRunning(false); };
+  worker.onerror = (e) => { say(`runner: ${e.message || "failed"}`, "error"); worker?.terminate(); worker = null; setRunning(false); };
   worker.postMessage({ code: editor.value, builds, inputs: Object.fromEntries(typed) });
 }
 
