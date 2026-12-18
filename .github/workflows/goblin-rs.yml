@@ -103,6 +103,11 @@ jobs:
         run: |
           tools/goblin-rs/target/release/goblin-rs crossings out/fixture/waterloo.gob out/crossings.tsv
           grep -P '\tKing Street North\t.*University Avenue' out/crossings.tsv
+      - name: Its street crossings from a compact GOB (tools/goblin/slice.mjs's, as the pipeline's regions are; its tiles outside the box have size 0)
+        run: |
+          GOB_URL=https://files.furfle.com/site/goblin/goblin-fixture-waterloo-2/waterloo.gob node tools/goblin/slice.mjs out/slice.gob -80.53,43.46,-80.51,43.48
+          tools/goblin-rs/target/release/goblin-rs crossings out/slice.gob out/slice-crossings.tsv
+          grep -P '\tKing Street North\t.*University Avenue' out/slice-crossings.tsv
       - name: Convert it both ways
         run: |
           node tools/goblin/themed.mjs out/js out/themed-js

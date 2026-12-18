@@ -38,6 +38,10 @@ fn field(s: &str) -> String {
 // A tile's named streets: each one's name and points.
 fn streets(gob: &Archive, strings: &[Str], keys: &[u64; 2], tip: u32) -> Vec<(String, Vec<(i32, i32)>)> {
     let info = &gob.info[&tip];
+    // (A compact GOB's tiles outside its boxes have size 0: tools/goblin/slice.mjs.)
+    if gob.tiles[&tip].size == 0 {
+        return Vec::new();
+    }
     let raw = gob.tile_bytes(tip).unwrap_or_else(|e| panic!("{e}"));
     let t = decode_tile(raw, &info.bounds).unwrap_or_else(|e| panic!("tile {tip}: {e}"));
     let mut out = Vec::new();
