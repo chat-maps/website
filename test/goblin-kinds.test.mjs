@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { openGoblin } from "../js/goblin/index.js";
-import { kindsOf, kindsFor, inKinds } from "../js/goblin/kinds.js";
+import { kindsOf, kindsFor, inKinds, KEYS } from "../js/goblin/kinds.js";
 import { matchRules } from "../js/core/rules.js";
 import { layerFilter } from "../js/core/filters.js";
 
@@ -71,6 +71,12 @@ test("goblin kinds: the same features as the tiles alone", async () => {
     assert.equal(k.version, 3);
     assert.deepEqual(k.kinds, KINDS.map(([a, b]) => `${a}=${b}`).sort());
     assert.deepEqual(JSON.parse(readFileSync(join(out, "index.json"))).kinds, { index: "kinds.json", version: 3 });
+    // (Its refs' summaries list the keys with values, and the kinds', alone: the rest, after, #442.)
+    for (const r of k.refs) {
+      const [, , own, groups, rest] = r[3];
+      assert.ok(Array.isArray(rest), "the rest's entries");
+      for (const [k, entries] of [...Object.entries(own), ...groups.flatMap(([ks, e]) => ks.map((x) => [x, e]))]) assert.ok(KEYS.includes(k) || entries.some((e) => typeof e[0] === "string"), k);
+    }
     assert.ok(k.refs.length <= 2, "the top of a tree over the kinds'");
     assert.ok(k.refs.some((r) => r[4] >= 3), "and of directories of directories");
     const fetch = async (url, opts) => {
@@ -137,6 +143,13 @@ test("goblin kinds: the same features as the tiles alone", async () => {
       // (Fewer bytes for parks: the café kind, whose summaries are capped (CAP 1), has
       // parks in it, and isn't read. Peaks and hospitals: their summaries say enough.)
       assert.ok(rules.length > 1 ? byRules.stats.bytes <= byFn.stats.bytes : byRules.stats.bytes < byFn.stats.bytes, `${JSON.stringify(rules)}: ${byRules.stats.bytes} < ${byFn.stats.bytes}`);
+    }
+    // (Keys of the rest: names; and of none: cuisine.)
+    for (const rules of [[{ amenity: "cafe", name: "*" }], [{ cuisine: "pizza" }], [{ leisure: "park", name: "*" }, { natural: "peak" }]]) {
+      [a] = await both({ bbox, filter: (t) => matchRules(rules)(t) });
+      const byRules = await (await openGoblin("base", { fetch, kinds: 0, choose: false })).query({ bbox, filter: matchRules(rules) });
+      assert.ok(byRules.stats.kinds);
+      assert.deepEqual(ids(byRules), ids(a), JSON.stringify(rules));
     }
     const cafes = ids(await (await openGoblin("base", { fetch, kinds: 0, choose: false })).query({ bbox, filter: matchRules([{ leisure: "park", name: "~x" }, { leisure: "park", amenity: "cafe" }]) }));
     assert.deepEqual(cafes, ["node/6001", "node/6002", "node/6003", "node/6004", "node/6005"]);

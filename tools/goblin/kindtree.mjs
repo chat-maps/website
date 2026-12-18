@@ -3,6 +3,7 @@
 // as head columns (js/goblin/columns.js).
 import { headOf } from "../../js/goblin/themes.js";
 import { columnsOf } from "../../js/goblin/columns.js";
+import { KEYS } from "../../js/goblin/kinds.js";
 
 /** Morton code of a point, 16 bits a side: a kind's records in this order. */
 export const morton = (x, y) => {
@@ -46,15 +47,35 @@ export const merged = (list, cap) => {
 };
 
 /** A summary as written: keys of the same entries (some value, or none: names, addresses)
- *  together, [types, themes, { key: entries }, [[keys, entries]]]. */
-export const compact = ([types, themes, cols]) => {
+ *  together, [types, themes, { key: entries }, [[keys, entries]]]. rest (kinds.json's,
+ *  #442): the keys of no value but "some value" not written (but the kinds' keys,
+ *  js/goblin/kinds.js KEYS, written even where it has none: a ref without one is passed
+ *  over), and after, [..., rest
+ *  entries], for every key it doesn't list: "some value" of all of theirs' bits, and none
+ *  of any type. (A planet's kinds.json's refs list thousands of keys each, mostly rare
+ *  ones of no value kept: most of its 9.5 MB.) */
+export const compact = ([types, themes, cols0], rest = false) => {
+  const cols = rest ? { ...cols0, ...Object.fromEntries(KEYS.filter((k) => !Object.hasOwn(cols0, k)).map((k) => [k, [[null, types, themes]]])) } : cols0;
   const same = new Map();
-  for (const k in cols) { const s = JSON.stringify(cols[k]); if (!same.has(s)) same.set(s, []); same.get(s).push(k); }
+  const some = [true, 0, 0, 0, 0];
+  let unlisted = false;
+  for (const k in cols) {
+    if (rest && !KEYS.includes(k) && cols[k].every((e) => typeof e[0] !== "string")) {
+      unlisted = true;
+      for (const [v, ty, th, nty = ty, nth = th] of cols[k]) if (v === true) { some[1] |= ty; some[2] |= th; some[3] |= nty; some[4] |= nth; }
+      continue;
+    }
+    const s = JSON.stringify(cols[k]);
+    if (!same.has(s)) same.set(s, []);
+    same.get(s).push(k);
+  }
   const own = {}, groups = [];
   for (const [s, keys] of same) if (keys.length > 1) groups.push([keys, JSON.parse(s)]); else own[keys[0]] = cols[keys[0]];
-  return [types, themes, own, groups];
+  if (!unlisted) return [types, themes, own, groups];
+  const somes = some[1] ? [some[3] === some[1] && some[4] === some[2] ? some.slice(0, 3) : some] : [];
+  return [types, themes, own, groups, [...somes, [null, types, themes]]];
 };
-const written = ([box, at, length, summary, level, big, ...base]) => [box, at, length, compact(summary), level, big, ...base];
+const written = ([box, at, length, summary, level, big, ...base], rest = false) => [box, at, length, compact(summary, rest), level, big, ...base];
 
 /** A tree over refs given in order (push(ref)), its pieces written as they fill: then
  *  finish(), its top, at most `root` refs. A level's pieces of about options.dir of JSON
@@ -64,7 +85,7 @@ const written = ([box, at, length, summary, level, big, ...base]) => [box, at, l
 export function treeWriter({ write, gz, stats = {}, options = OPTIONS, root = options.root, extra = null }) {
   const levels = []; // [{ refs, sizes, grouped }]
   const piece = async (n, list) => {
-    const bytes = gz(JSON.stringify(list.map(written)));
+    const bytes = gz(JSON.stringify(list.map((r) => written(r))));
     stats.dirBytes = (stats.dirBytes || 0) + bytes.length;
     const level = 1 + Math.max(...list.map((r) => r[4]));
     await push(n + 1, [boxOf(list.map((r) => r[0])), await write(bytes), bytes.length, merged(list.map((r) => r[3]), options.cap), level, [], ...(extra ? extra(list) : [])]);

@@ -416,34 +416,65 @@ fn summary_json(out: &mut String, s: &Summary) {
     }
     out.push_str("}]");
 }
-/// compact's: [types, themes, own, [[keys, entries]]].
-fn compact_json(out: &mut String, s: &Summary) {
+/// compact's: [types, themes, own, [[keys, entries]](, rest)].
+fn compact_json(out: &mut String, s: &Summary, rest: bool) {
+    // (rest: the kinds' keys it has none of, written so.)
+    let mut with;
+    let s = if rest {
+        with = s.clone();
+        for k in KIND_KEYS {
+            if !s.2.iter().any(|(x, _)| x == k) {
+                with.2.push((k.to_string(), vec![E(V::N, [s.0, s.1, s.0, s.1])]));
+            }
+        }
+        &with
+    } else {
+        s
+    };
+    // (rest: the keys of no value but "some value", not written: their bits, after.)
+    // (But the kinds' keys, KIND_KEYS: a ref without one is passed over.)
+    let unlisted = |k: &str, es: &[E]| rest && !KIND_KEYS.contains(&k) && es.iter().all(|e| !matches!(e.0, V::S(_)));
+    let mut some = [0i64; 4];
+    let mut any = false;
     let mut same: Vec<(String, Vec<&str>)> = Vec::new();
     let mut at: HashMap<String, usize> = HashMap::new();
+    let mut js: Vec<Option<String>> = Vec::new();
     for (k, es) in &s.2 {
+        if unlisted(k, es) {
+            any = true;
+            for E(v, a) in es {
+                if *v == V::T {
+                    for i in 0..4 {
+                        some[i] |= a[i];
+                    }
+                }
+            }
+            js.push(None);
+            continue;
+        }
         let mut j = String::new();
         entries_json(&mut j, es);
         match at.get(&j) {
             Some(&i) => same[i].1.push(k),
             None => {
                 at.insert(j.clone(), same.len());
-                same.push((j, vec![k]));
+                same.push((j.clone(), vec![k]));
             }
         }
+        js.push(Some(j));
     }
     out.push_str(&format!("[{},{},{{", s.0, s.1));
     let mut first = true;
-    for (k, es) in &s.2 {
-        let mut j = String::new();
-        entries_json(&mut j, es);
-        if same[at[&j]].1.len() == 1 {
+    for ((k, _), j) in s.2.iter().zip(&js) {
+        let Some(j) = j else { continue };
+        if same[at[j]].1.len() == 1 {
             if !first {
                 out.push(',');
             }
             first = false;
             json::string(out, k);
             out.push(':');
-            out.push_str(&j);
+            out.push_str(j);
         }
     }
     out.push_str("},[");
@@ -466,7 +497,17 @@ fn compact_json(out: &mut String, s: &Summary) {
             out.push(']');
         }
     }
-    out.push_str("]]");
+    out.push(']');
+    if any {
+        let mut es = Vec::new();
+        if some[0] != 0 {
+            es.push(E(V::T, some));
+        }
+        es.push(E(V::N, [s.0, s.1, s.0, s.1]));
+        out.push(',');
+        entries_json(out, &es);
+    }
+    out.push(']');
 }
 
 /// summaryOf(headOf(records).probes).
@@ -568,7 +609,7 @@ struct Ref {
     /// (kinds.json's tree, version 3: its kinds, [first, last].)
     names: Option<(u32, u32)>,
 }
-fn ref_json(out: &mut String, r: &Ref, written: bool) {
+fn ref_json(out: &mut String, r: &Ref, written: bool, rest: bool) {
     out.push_str("[[");
     for (i, v) in r.bx.iter().enumerate() {
         if i > 0 {
@@ -578,7 +619,7 @@ fn ref_json(out: &mut String, r: &Ref, written: bool) {
     }
     out.push_str(&format!("],{},{},", r.at, r.len));
     if written {
-        compact_json(out, &r.sum);
+        compact_json(out, &r.sum, rest);
     } else {
         summary_json(out, &r.sum);
     }
@@ -622,7 +663,7 @@ impl<W: FnMut(&[u8]) -> u64> Tree<'_, W> {
             if i > 0 {
                 s.push(',');
             }
-            ref_json(&mut s, r, true);
+            ref_json(&mut s, r, true, false);
         }
         s.push(']');
         let bytes = pack_gzip(s.as_bytes());
@@ -658,7 +699,7 @@ impl<W: FnMut(&[u8]) -> u64> Tree<'_, W> {
             self.levels.push(Level { refs: Vec::new(), sizes: Vec::new(), grouped: false });
         }
         let mut s = String::new();
-        ref_json(&mut s, &r, false);
+        ref_json(&mut s, &r, false, false);
         let lv = &mut self.levels[n];
         lv.refs.push(r);
         lv.sizes.push(utf16_len(&s));
@@ -1084,7 +1125,7 @@ pub fn run(src: &str, dir: &str) {
         if i > 0 {
             kj.push(',');
         }
-        ref_json(&mut kj, r, true);
+        ref_json(&mut kj, r, true, !areas);
     }
     kj.push_str("]}");
     std::fs::write(format!("{dir}/{stem}.json"), &kj).unwrap();

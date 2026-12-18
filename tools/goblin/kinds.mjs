@@ -317,7 +317,7 @@ if (!isMainThread) {
   const top = await treeOf(all, { write: append, gz, stats, options, root: options.top, extra });
   await fh.close();
   await rm(TMP, { recursive: true, force: true });
-  const kindsJson = JSON.stringify({ version: VERSION, parts: writtenParts(parts, STEM), ...(!AREAS && { kinds: names }), refs: top.map(written) });
+  const kindsJson = JSON.stringify({ version: VERSION, parts: writtenParts(parts, STEM), ...(!AREAS && { kinds: names }), refs: top.map((r) => written(r, !AREAS)) });
   await writeFile(`${dir}/${STEM}.json`, kindsJson);
   index[STEM] = { index: `${STEM}.json`, version: VERSION };
   writeIndex(dir, index);
