@@ -1,0 +1,46 @@
+# goblin-rs's lat7 (geometry.rs: latitudes from a table) against lat_from_y, to the bit, for
+# every whole y GeoDesk has: a minute, so only when what it rests on changes (its code,
+# lat_from_y's, jsmath's, or the libm crate's, by Cargo.lock).
+name: Goblin latitudes, every y
+
+on:
+  pull_request:
+    paths:
+      - "tools/goblin-rs/src/geometry.rs"
+      - "tools/goblin-rs/src/mercator.rs"
+      - "tools/goblin-rs/src/jsmath.rs"
+      - "tools/goblin-rs/Cargo.lock"
+      - ".github/workflows/goblin-lat.yml"
+  push:
+    branches: [main]
+    paths:
+      - "tools/goblin-rs/src/geometry.rs"
+      - "tools/goblin-rs/src/mercator.rs"
+      - "tools/goblin-rs/src/jsmath.rs"
+      - "tools/goblin-rs/Cargo.lock"
+      - ".github/workflows/goblin-lat.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: goblin-lat-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  every-y:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            tools/goblin-rs/target
+          key: goblin-rs-unit-${{ hashFiles('tools/goblin-rs/Cargo.lock') }}
+          restore-keys: goblin-rs-
+      - name: lat7 for every y GeoDesk has
+        run: cargo test --release --locked -- --ignored lat7_every_y
+        working-directory: tools/goblin-rs

@@ -47,7 +47,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # goblin-rs's unit tests, beside the builds below (lat7_every_y alone is a minute).
+  # goblin-rs's unit tests, beside the builds below (lat7_every_y, a minute, is
+  # goblin-lat.yml's: only when what it checks changes).
   unit:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -61,8 +62,8 @@ jobs:
             tools/goblin-rs/target
           key: goblin-rs-unit-${{ hashFiles('tools/goblin-rs/Cargo.lock') }}
           restore-keys: goblin-rs-
-      - name: Its unit tests, and lat7 for every y GeoDesk has
-        run: cargo test --release --locked -- --include-ignored
+      - name: Its unit tests
+        run: cargo test --release --locked
         working-directory: tools/goblin-rs
 
   same:
