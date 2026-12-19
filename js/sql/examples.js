@@ -11,6 +11,8 @@ export const EXAMPLES = [
   ["Kitchener's commonest streets with a 35", `select street, count(*) as n\nfrom addresses\nwhere number = '35' and within(geom, 'Kitchener')\ngroup by street order by n desc limit 20`],
   ["a name", `select name, alias, kind, lon, lat\nfrom names\nwhere alias like 'egg fountain%' and within(geom, 'Waterloo, Ontario')`],
   ["Tim Hortons in Ontario, by kind", `select kind, count(*) as n\nfrom names\nwhere name like 'tim hortons%' and within(geom, 'Ontario')\ngroup by kind order by n desc`],
+  ["Kitchener's Tim Hortons, the slow way (2.3 MB)", `-- town is checked after: every Tim Hortons on the planet is read, to keep Kitchener's.\nselect name, addr, town\nfrom names\nwhere name like 'tim hortons%' and town = 'Kitchener'`],
+  ["Kitchener's Tim Hortons, the quick way", `-- within() decides what's read: only the Tim Hortons near Kitchener. The same rows.\nselect name, addr, town\nfrom names\nwhere name like 'tim hortons%' and within(geom, 'Kitchener')`],
   ["any five Tim Hortons", `select name, kind, lon, lat\nfrom names\nwhere name like 'tim hortons%'\nlimit 5`],
   ["public libraries in the Region of Waterloo", `select name, addr, town\nfrom names\nwhere name like '%public library%' and within(geom, 'Region of Waterloo')`],
   ["the best-known Waterloos", `select name, kind, popularity, size_m2, lon, lat\nfrom names\nwhere name = 'Waterloo'\norder by popularity desc limit 10`],

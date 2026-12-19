@@ -23,7 +23,7 @@ export const TABLES = {
       ["size_m2", "The size of its bounding box, in square metres, roughly. 0 for a point."],
       ["lon, lat, geom", "Its point; <code>geom</code> as GeoJSON.", "box"],
     ],
-    examples: ["a name", "Tim Hortons in Ontario, by kind", "any five Tim Hortons", "public libraries in the Region of Waterloo", "the best-known Waterloos", "the whole planet, by town (2.5 MB)"],
+    examples: ["a name", "Tim Hortons in Ontario, by kind", "Kitchener's Tim Hortons, the slow way (2.3 MB)", "Kitchener's Tim Hortons, the quick way", "any five Tim Hortons", "public libraries in the Region of Waterloo", "the best-known Waterloos", "the whole planet, by town (2.5 MB)"],
   },
   addresses: {
     blurb: "Every house number, with its street and city.",
@@ -124,7 +124,9 @@ function colour(sql) {
 // (= / like / in, a literal or a parameter), within(…), has_tag(…), lon/lat between. Only
 // for a query on that table alone (no join, no subquery): else none.
 export function readSpans(sql, pushed) {
-  if ((sql.match(/\bfrom\b/gi) || []).length !== 1 || /\bjoin\b|\bfrom\s+\w+(\s+\w+)?\s*,/i.test(sql)) return [];
+  // (Which tables: by the query, not its comments, which may say "from".)
+  const code = sql.replace(/--[^\n]*/g, "");
+  if ((code.match(/\bfrom\b/gi) || []).length !== 1 || /\bjoin\b|\bfrom\s+\w+(\s+\w+)?\s*,/i.test(code)) return [];
   const spans = [], comment = (i) => sql.slice(sql.lastIndexOf("\n", i) + 1, i).includes("--");
   const lit = String.raw`(?:'(?:[^']|'')*'|[:@$]\w+)`;
   const cond = new RegExp(String.raw`\b(?:\w+\.)?(?:${pushed.join("|")})\s*(?:=|like|in)\s*(?:${lit}|\((?:\s*${lit}\s*,?)+\))`, "gi");
@@ -204,7 +206,7 @@ export function openHelp({ examples, onTry, onBench, page = "start" }) {
     return c;
   };
   const examplesOf = (id, pushed) => (PAGE_EXAMPLES[id] || []).map((l) => byLabel.get(l)).filter(Boolean).map((e) => card(e, pushed));
-  const legend = () => el("p", "help-legend", `<span class="read">Green</span>: what decides what's read. The rest SQLite checks after.`);
+  const legend = () => el("p", "help-legend", `<span class="read">Green</span>: what decides what's read.`);
 
   function render(id) {
     const parts = [];

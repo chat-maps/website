@@ -26,6 +26,7 @@ test("readSpans: a table's pushed columns, within(), has_tag() and lon/lat range
   assert.deepEqual(marked(`select * from pois where has_tag(tags, 'brand=X') and kind = 'a=b'`, ["kind"]), ["has_tag(tags, 'brand=X')", "kind = 'a=b'"]);
   // (Not in a comment; not for a join, nor a subquery: which table is whose isn't said.)
   assert.deepEqual(marked(`-- within(geom, 'x')\nselect * from pois where kind = 'a=b'`, ["kind"]), ["kind = 'a=b'"]);
+  assert.deepEqual(marked(`-- counts from the map's data\nselect * from tag_counts where key = 'amenity'`, ["key"]), ["key = 'amenity'"]);
   assert.deepEqual(marked(`select * from pois n, pois c where n.kind = 'a=b'`, ["kind"]), []);
   assert.deepEqual(marked(`select * from (select * from pois where kind = 'a=b')`, ["kind"]), []);
 });
