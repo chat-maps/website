@@ -164,7 +164,7 @@ pub fn js_cmp(a: &str, b: &str) -> std::cmp::Ordering {
 
 /// headOf(records, { keys, bits }) as JSON.stringify writes it, without the closing brace (the
 /// caller adds the big list): `{"probes":[…]`, no names' Bloom filters (#406). bits: each record's theme bits,
-/// if not its theme's alone.
+/// if not its theme's alone. A probe: [kept, stripped, types, themes, its records' count] (#523).
 pub fn head_of(records: &[Rec], keys: Option<&HashSet<String>>, bits: Option<&[u32]>) -> String {
     let themes: Vec<usize> = records.iter().map(theme_of).collect();
     // (Counted by JS's own key, `${k}=${v}`, one buffer reused to look it up.)
@@ -188,8 +188,8 @@ pub fn head_of(records: &[Rec], keys: Option<&HashSet<String>>, bits: Option<&[u
         }
     }
     let mut keyable: FxHashMap<&str, bool> = FxHashMap::default();
-    // Probes in first-made order: [kept as JSON, stripped keys (first-seen order), types, themes].
-    let mut probes: Vec<(String, Vec<&str>, HashSet<&str>, u8, u32)> = Vec::new();
+    // Probes in first-made order: [kept as JSON, stripped keys (first-seen order), types, themes, records].
+    let mut probes: Vec<(String, Vec<&str>, HashSet<&str>, u8, u32, u32)> = Vec::new();
     let mut probe_at: FxHashMap<String, usize> = FxHashMap::default();
     for (i, r) in records.iter().enumerate() {
         let mut ks: Vec<&(String, String)> = r.tags.iter().collect();
@@ -214,7 +214,7 @@ pub fn head_of(records: &[Rec], keys: Option<&HashSet<String>>, bits: Option<&[u
             Some(&at) => at,
             None => {
                 probe_at.insert(key, probes.len());
-                probes.push((kj, Vec::new(), HashSet::new(), 0, 0));
+                probes.push((kj, Vec::new(), HashSet::new(), 0, 0, 0));
                 probes.len() - 1
             }
         };
@@ -226,9 +226,10 @@ pub fn head_of(records: &[Rec], keys: Option<&HashSet<String>>, bits: Option<&[u
         }
         p.3 |= 1 << r.t;
         p.4 |= bits.map_or(1 << themes[i], |b| b[i]);
+        p.5 += 1;
     }
     let mut out = String::from("{\"probes\":[");
-    for (n, (kj, mut stripped, _, types, th)) in probes.into_iter().enumerate() {
+    for (n, (kj, mut stripped, _, types, th, count)) in probes.into_iter().enumerate() {
         if n > 0 {
             out.push(',');
         }
@@ -242,7 +243,7 @@ pub fn head_of(records: &[Rec], keys: Option<&HashSet<String>>, bits: Option<&[u
             }
             json::string(&mut out, k);
         }
-        out.push_str(&format!("],{types},{th}]"));
+        out.push_str(&format!("],{types},{th},{count}]"));
     }
     out.push(']');
     out

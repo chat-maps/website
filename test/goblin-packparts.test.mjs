@@ -6,10 +6,11 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { gzipSync } from "node:zlib";
+import { gzipSync, gunzipSync } from "node:zlib";
 import { partsOf, writtenParts, partAt } from "../js/goblin/parts.js";
 import { boxOf } from "../js/goblin/tilesbin.js";
 import { openGoblin } from "../js/goblin/index.js";
+import { BIG } from "../js/goblin/columns.js";
 import { goblin } from "./goblin.helper.mjs";
 
 test("pack parts: written as their starts, read back", () => {
@@ -59,6 +60,19 @@ test("pack parts: a sidecar in small parts reads as one in a single pack", async
     const columns = JSON.parse(readFileSync(join(small, "columns.json")));
     assert.ok(columns.parts.every((p) => typeof p === "number"));
     assert.equal(JSON.parse(readFileSync(join(one, "index.json"))).pack, "tiles.pack");
+    // Each key's entries' counts (#523), apart: a line a key's line, a count an entry; a
+    // tile's amenity counts: 100 each of cafés, hospitals and buildings (none).
+    const linesOf = (pack) => gunzipSync(readFileSync(join(one, pack))).toString().split("\n").map((l) => JSON.parse(l));
+    const lines = linesOf("columns.0.pack"), countLines = linesOf("counts.0.pack");
+    assert.equal(JSON.parse(readFileSync(join(one, "index.json"))).columns.counts, "counts.json");
+    assert.equal(JSON.parse(readFileSync(join(one, "counts.json"))).blocks[0][0], countLines[0][0]);
+    const countOf = new Map(countLines.map((l) => [`${l[0]}|${l[1]}`, l[2]]));
+    const plain = lines.filter((l) => l[0] !== BIG);
+    assert.equal(countLines.length, plain.length);
+    for (const [k, tile, entries] of plain) assert.equal(countOf.get(`${k}|${tile}`)?.length, entries.length, k);
+    const amenity = lines.find((l) => l[0] === "amenity");
+    const counts = countOf.get(`amenity|${amenity[1]}`);
+    assert.deepEqual(Object.fromEntries(amenity[2].map((e, i) => [e[0], counts[i]])), { cafe: 100, hospital: 100, null: 100 });
     const fetchIn = (out) => async (url, opts) => {
       const all = readFileSync(join(out, url.slice("base".length).split("?")[0]));
       const m = /^bytes=(\d+)-(\d+)$/.exec(opts?.headers?.Range || "");

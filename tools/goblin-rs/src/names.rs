@@ -2521,6 +2521,42 @@ pub fn probe() {
                 v.sort_by(|x, y| cmp16(x, y));
                 serde_json::json!(v)
             }
+            // (headOf's records: [type "n", "w" or "r", tags], as the browser's { t, tags }.)
+            "headOf" => {
+                let recs: Vec<crate::codec::Rec> = a[1]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|r| crate::codec::Rec {
+                        t: match r[0].as_str() {
+                            Some("n") => 0,
+                            Some("w") => 1,
+                            _ => 2,
+                        },
+                        id: 0,
+                        tags: r[1].as_object().unwrap().iter().map(|(k, v)| (k.clone(), v.as_str().unwrap().to_string())).collect(),
+                        p: None,
+                        b: None,
+                        tl: 0,
+                        pt: None,
+                        wz: None,
+                        ca: None,
+                        cl: None,
+                        g: None,
+                        o: None,
+                        m: None,
+                        sq: None,
+                    })
+                    .collect();
+                serde_json::from_str(&(crate::themes::head_of(&recs, None, None) + "}")).unwrap()
+            }
+            // (As columnsAndCounts' Map: [key, entries, counts] each.)
+            "columnsOf" => serde_json::Value::Array(
+                crate::columns::columns_of(&a[1])
+                    .into_iter()
+                    .map(|(k, e, c)| serde_json::json!([k, serde_json::from_str::<serde_json::Value>(&e).unwrap(), c.map(|c| serde_json::from_str::<serde_json::Value>(&c).unwrap())]))
+                    .collect(),
+            ),
             f => fail(&format!("probe: no function {f}")),
         };
         writeln!(out, "{r}").unwrap();

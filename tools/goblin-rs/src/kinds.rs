@@ -540,7 +540,7 @@ fn summary_of(head: &Value) -> Summary {
     }
     let cols = crate::columns::columns_of(head)
         .into_iter()
-        .map(|(k, j)| {
+        .map(|(k, j, _)| {
             let v: Value = serde_json::from_str(&j).unwrap();
             let es = v
                 .as_array()
