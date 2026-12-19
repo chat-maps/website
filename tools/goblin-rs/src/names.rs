@@ -46,7 +46,8 @@
 //   typed street first ("dekay street 35").
 // - A towns table: the places called city, town, village or hamlet (a node each), keyed by
 //   their ids (base 36, all as wide: in that order), with name, place and point; and every
-//   other table's row, as written, a field more: its town's id ("": none within FAR_M). A
+//   other table's row, as written, a field more: its town's id ("": none within FAR_M),
+//   without the key's leading zeros ("2gq7" for the key "02gq7": a reader pads it). A
 //   town's area: the smallest administrative boundary of its name round it (no bigger than
 //   its place's CAP_KM2: not a province of the same name). A row's town: the smallest
 //   town's area it's in; else (outside every one: a township's farms) the town it's
