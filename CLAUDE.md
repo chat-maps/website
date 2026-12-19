@@ -22,6 +22,10 @@ Colin reads only your final message, not text written between tool calls. Anythi
 
 You must not use overpass-api.de, geofabrik.de, openstreetmap.fr, bbbike.org or their subdomains. For any other resource, check for an llms.txt at the root that might guide your usage. If you need help to make progress, ask Colin to provide a resource accessible from his own servers.
 
+# Languages and formats
+
+Where possible, bias to Rust and binary formats for efficiency and speed: write new tools and pipeline steps in Rust rather than Node or Python, and store data in binary formats rather than JSON or CSV.
+
 # Experiments
 
 Try to learn quickly when experimenting: use all cores, a smaller extract or a random sample, and reuse intermediate results instead of rebuilding them. Don't time things while other heavy work is running. When reporting a result from a sample, say what must hold for it to carry over to the real target, and whether you think it needs confirming there (and roughly what that would cost). Ask before running the confirmation.
