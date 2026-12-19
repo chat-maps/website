@@ -22,10 +22,13 @@ import { decodeRecords } from "./recbin.mjs";
 import { isBig } from "./big.mjs";
 import { sameRecords } from "./same.mjs";
 import { PART_MAX as DEFAULT_PART_MAX } from "../../js/goblin/parts.js";
+import { inTileOrder } from "../../js/goblin/tilesbin.js";
 
 const W = isMainThread ? null : workerData;
 const [src, out] = W ? W.args : process.argv.slice(2);
 const index = JSON.parse(await readFile(`${src}/index.json`, "utf8"));
+// (In the quadtree's order, not the GOB's: #432, js/goblin/tilesbin.js inTileOrder.)
+index.tiles = inTileOrder(index.tiles);
 const gz = (b) => gzipSync(b, { level: 9 });
 // The keys a query can test: only theirs keep values in a head. (KEYS=all: every key.)
 const keys = process.env.KEYS === "all" ? null : queryKeys();

@@ -23,3 +23,28 @@ export function partAt(parts, at) {
 // Each part at most this many bytes, by default (tools/goblin/themed.mjs, kinds.mjs,
 // columns.mjs; goblin-rs's PART_MAX).
 export const PART_MAX = 4e6;
+
+/** Where a pack in the quadtree's order is cut (tools/goblin/cellparts.mjs, #432): its tiles'
+ *  sizes and quadkeys (js/goblin/tilesbin.js) -> each part's [from, to) of them: a cell's
+ *  tiles together if they fit in `max` (or are one tile), else its own tile, then each of
+ *  its four cells' the same way. */
+export function cellCuts(sizes, keys, max) {
+  const cuts = [];
+  const sum = [0];
+  for (const n of sizes) sum.push(sum.at(-1) + n);
+  const walk = (a, b, k) => {
+    if (a === b) return;
+    if (sum[b] - sum[a] <= max || b - a === 1) return void cuts.push([a, b]);
+    let i = a;
+    if (keys[i] === k) cuts.push([i, ++i]); // (the cell's own tile)
+    for (const d of "0123") {
+      let j = i;
+      while (j < b && keys[j].startsWith(k + d)) j++;
+      walk(i, j, k + d);
+      i = j;
+    }
+    if (i !== b) throw new Error(`cellparts: the tiles of cell "${k}" aren't all in it`);
+  };
+  walk(0, sizes.length, "");
+  return cuts;
+}
