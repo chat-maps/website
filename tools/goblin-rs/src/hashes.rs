@@ -116,6 +116,11 @@ fn hash_ranges(dir: &Path, parts: &[(String, u64)], ranges: &[(u64, u64)]) -> Ve
                 .map(|&i| {
                     let (at, n) = ranges[i];
                     let a = (at - start) as usize;
+                    // (One that runs on past its part: a tile cut across parts, #534.)
+                    if p + 1 < parts.len() && at + n > parts[p + 1].1 {
+                        let pack = crate::packparts::PackParts { list: parts.iter().map(|(f, s)| (dir.join(f).to_string_lossy().into_owned(), *s)).collect() };
+                        return (i, h8(&pack.read(at, n)));
+                    }
                     if a + n as usize > bytes.len() {
                         panic!("hashes: {file}: shorter than its index says");
                     }
