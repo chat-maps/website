@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { openGoblin } from "../js/goblin/index.js";
 import { poiPieces, MAX_PIECES } from "../js/goblin/themes.js";
+import { goblin } from "./goblin.helper.mjs";
 
 const KINDS = [["amenity", "cafe"], ["amenity", "school"], ["amenity", "bank"], ["amenity", "hospital"], ["shop", "bakery"], ["shop", "books"], ["tourism", "hotel"], ["leisure", "park"], ["craft", "brewery"]];
 // 900 places in a tile, of each kind in turn: several pieces' worth.
@@ -35,8 +36,8 @@ test("goblin pieces: a query reads the pieces its kind is in, and finds what the
     writeFileSync(join(dir, "src/tiles/1.json.gz"), gzipSync(JSON.stringify(records)));
     writeFileSync(join(dir, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles: [{ tip: 1, zoom: 12, bbox: [-80.6, 43.3, -80.4, 43.5], features: records.length }] }));
     const root = new URL("..", import.meta.url).pathname;
-    execFileSync("node", [join(root, "tools/goblin/themed.mjs"), join(dir, "src"), join(dir, "out")], { env: { ...process.env, JOBS: "1" } });
-    execFileSync("node", [join(root, "tools/goblin/columns.mjs"), join(dir, "out"), join(dir, "out")], { stdio: "ignore" });
+    goblin(["themed", join(dir, "src"), join(dir, "out")], { env: { ...process.env, JOBS: "1" } });
+    goblin(["columns", join(dir, "out"), join(dir, "out")], { stdio: "ignore" });
     const index = JSON.parse(readFileSync(join(dir, "out/index.json")));
     assert.equal(index.format, "goblin-11");
     assert.ok(index.tiles[0].pieces.length > 2);

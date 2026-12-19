@@ -9,6 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { openGoblin } from "../js/goblin/index.js";
+import { goblin } from "./goblin.helper.mjs";
 
 const square = (x, y, d) => ({ type: "Polygon", coordinates: [[[x, y], [x + d, y], [x + d, y + d], [x, y + d], [x, y]]] });
 // Parks of a few sizes over a few degrees, named or not; named points and lines; a
@@ -36,8 +37,8 @@ test("goblin areas: the named areas the tiles have, from the copy alone", async 
     writeFileSync(join(dir, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles: [{ tip: 1, zoom: 6, bbox: [-82, 42, -76, 47], features: records.length }] }));
     const root = new URL("..", import.meta.url).pathname;
     const out = join(dir, "out");
-    execFileSync("node", [join(root, "tools/goblin/themed.mjs"), join(dir, "src"), out], { env: { ...process.env, JOBS: "1" } });
-    execFileSync("node", [join(root, "tools/goblin/kinds.mjs"), join(dir, "src"), out], { env: { ...process.env, COPY: "areas", BLOCK_KB: "2", DIR_KB: "0.3", ROOT: "2", TOP: "2" }, stdio: "ignore" });
+    goblin(["themed", join(dir, "src"), out], { env: { ...process.env, JOBS: "1" } });
+    goblin(["kinds", join(dir, "src"), out], { env: { ...process.env, COPY: "areas", BLOCK_KB: "2", DIR_KB: "0.3", ROOT: "2", TOP: "2" }, stdio: "ignore" });
     const index = JSON.parse(readFileSync(join(out, "index.json")));
     assert.deepEqual(index.areas, { index: "areas.json", version: 2 });
     assert.ok(!index.kinds, "not the by-kind copy");

@@ -12,6 +12,7 @@ import { encodeTile } from "../js/goblin/codec.js";
 import { cellOf, nameKeys, namesTables, entriesOf } from "../js/goblin/names.js";
 import { nameSearch } from "../js/core/namesearch.js";
 import { nameSuggestions, pinsForName, addressMatches, suggestionLines } from "../js/core/pins.js";
+import { goblin } from "./goblin.helper.mjs";
 
 // A sidecar of one tile round Waterloo, its records in one theme. (opts.pieces: as goblin-10,
 // the poi in that many pieces, each gzipped apart; opts.tiles: more tiles' records, in order.)
@@ -28,7 +29,7 @@ function sidecar(records, env = {}, { pieces = 0, tiles = [] } = {}) {
   writeFileSync(join(dir, "tiles.pack"), Buffer.concat(bufs));
   writeFileSync(join(dir, "index.json"), JSON.stringify({ format: pieces ? "goblin-10" : "goblin-9", tiles: ts, parts: [{ file: "tiles.pack", start: 0 }] }));
   const out = mkdtempSync(join(tmpdir(), "names-out-"));
-  execFileSync(process.execPath, ["tools/goblin/names.mjs", dir, out], { stdio: "pipe", env: { ...process.env, JOBS: "1", ...env } });
+  goblin(["names", dir, out], { stdio: "pipe", env: { ...process.env, JOBS: "1", ...env } });
   return out;
 }
 // Every file a build wrote, as one string to compare (but which sidecar format it was from).
@@ -246,7 +247,8 @@ test("names: rows written short, read back whole: kinds as numbers, places from 
   assert.deepEqual([lib.properties.amenity, lib.geometry.coordinates], ["library", [-80.542, 43.4699]]);
   assert.ok(!local.includes("-8054200") && names.includes("-8054200"), "a local row's place is from its cell's corner");
   const ix = await (await import("../js/goblin/names.js")).openNames("https://x.test/names", { fetch: fileFetch(out) });
-  const row = (await ix.search("top", `12/${cellOf([-80.542, 43.4699], 12)}|dan`)).rows.find((r) => r.name === "Dana Porter Library");
+  const { likeliest } = await import("../js/goblin/names.js");
+  const row = (await likeliest(ix, [`12/${cellOf([-80.542, 43.4699], 12)}`], "dan")).find((r) => r.name === "Dana Porter Library"); // (the tiers table's)
   assert.deepEqual([row.x, row.y, row.kind], ["-8054200", "4346990", "amenity=library"]);
   const dekay = (await ix.search("addr", "35 dekay")).rows[0], queen = (await ix.search("addr", "55 queen")).rows[0];
   assert.deepEqual([dekay.number, dekay.street, dekay.city], ["35", "Dekay Street", "Kitchener"]);
@@ -389,7 +391,7 @@ const oneArea = sidecar(AREA_RECORDS), twoAreas = sidecar(AREA_RECORDS, { AREAS:
 test("names: built area by area, every key starting with its area's, a part's blocks all of one", async () => {
   const index = indexOf(twoAreas);
   assert.deepEqual(index.areas.map((a) => a.id), ["00", "01"]);
-  for (const t of ["names", "local", "top", "addr"]) {
+  for (const t of ["names", "local", "addr"]) { // (the tiers table's for all areas: area "")
     const of = new Map();
     for (const [first, text, part] of blocksWritten(twoAreas, t)) {
       assert.match(first, /^0[01]~/);

@@ -6,6 +6,8 @@
 # site/places/latest.json names, about 40 MB, downloaded from R2 into out/places/
 # the first time. It's cached by that pointer, so it's downloaded again only
 # when a new index is published.
+#
+# The goblin tests build their fixtures with goblin-rs: built first (and cached).
 
 name: Tests
 
@@ -44,6 +46,17 @@ jobs:
         with:
           path: out/places
           key: ${{ steps.places.outputs.file }}
+      # The goblin tests build their fixtures with goblin-rs (test/goblin.helper.mjs, #491).
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            tools/goblin-rs/target
+          key: goblin-rs-test-${{ hashFiles('tools/goblin-rs/Cargo.lock') }}
+          restore-keys: goblin-rs-
+      - run: cargo build --release --locked
+        working-directory: tools/goblin-rs
       - name: npm test
         run: |
           set -o pipefail

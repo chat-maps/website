@@ -11,6 +11,7 @@ import { gzipSync } from "node:zlib";
 import { quadkey, inTileOrder, boxOf } from "../js/goblin/tilesbin.js";
 import { cellCuts } from "../js/goblin/parts.js";
 import { openGoblin } from "../js/goblin/index.js";
+import { goblin } from "./goblin.helper.mjs";
 
 const tile = (zoom, col, row, tip) => ({ tip, zoom, bbox: boxOf(zoom, col, row) });
 
@@ -54,7 +55,7 @@ test("pack parts: themed's in the quadtree's order, cut at its cells, read the s
     writeFileSync(join(dir, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles }));
     const root = new URL("..", import.meta.url).pathname;
     const whole = join(dir, "whole"), cut = join(dir, "cut");
-    for (const out of [whole, cut]) execFileSync("node", [join(root, "tools/goblin/themed.mjs"), join(dir, "src"), out], { env: { ...process.env, JOBS: "1", PART_MAX: "1e9" } });
+    for (const out of [whole, cut]) goblin(["themed", join(dir, "src"), out], { env: { ...process.env, JOBS: "1", PART_MAX: "1e9" } });
     const index = JSON.parse(readFileSync(join(cut, "index.json")));
     assert.deepEqual(index.tiles.map((t) => t.tip), [2, 3, 4, 1], "in the quadtree's order");
     // Parts of a tile each, at most: each cell its own.
