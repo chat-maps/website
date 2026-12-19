@@ -135,7 +135,7 @@ if ! has kinds 3 || ! has areas 2; then
   fi
   # Its parts cut at the quadtree's cells, not by size (#432): before what reads them.
   if ! node -e 'process.exit(require(process.argv[1]).cut === "cells" ? 0 : 1)' "$(realpath "$WORK/themed/index.json")"; then
-    step cellparts node "$REPO/tools/goblin/cellparts.mjs" "$WORK/themed" > "$WORK/cellparts.log" 2>&1
+    step cellparts "$B" cellparts "$WORK/themed" > "$WORK/cellparts.log" 2>&1
   fi
   # The by-kind copy (#333) and the named-areas copy (#383), from the sidecar, beside the
   # packs (and listed in their index): before tiles.bin, as they read the index's tiles.
