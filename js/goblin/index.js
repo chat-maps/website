@@ -73,7 +73,7 @@ const FORMATS = {
 };
 // Pieces not asked for between two that are, at most this many bytes: read too, in the
 // same request (and kept), rather than two requests.
-const GAP = 16384;
+const GAP = 32768; // (what a request costs, as REQUEST says)
 // A request, as bytes read, to say which of two ways reads less (query's choose).
 const REQUEST = 32768;
 
@@ -404,7 +404,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     }
     return lo;
   };
-  // Blocks, read in runs of neighbours: block -> Map key -> Map tile -> entries.
+  // Blocks, read in runs of neighbours (at most GAP apart): block -> Map key -> Map tile -> entries.
   const loadBlocks = async (wanted, reads, which = COLUMNS) => {
     const { blocks, parts: files } = await colIndex(which);
     const pre = which.pre;
@@ -416,7 +416,8 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       const isCached = (i) => cache.has(`${pre}${list[i]}`);
       if (isCached(a)) { reads.push([`${base}|${pre}${list[a]}`, blocks[list[a]][3], false]); out.set(list[a], cache.get(`${pre}${list[a]}`)); continue; }
       const file = fileOf(list[a]);
-      while (b + 1 < list.length && list[b + 1] === list[b] + 1 && !isCached(b + 1) && fileOf(list[b + 1]) === file) b++;
+      // (Neighbours at most GAP apart: the blocks between read too, not kept.)
+      while (b + 1 < list.length && !isCached(b + 1) && fileOf(list[b + 1]) === file && blocks[list[b + 1]][2] - (blocks[list[b]][2] + blocks[list[b]][3]) <= GAP) b++;
       const start = blocks[list[a]][2], end = blocks[list[b]][2] + blocks[list[b]][3];
       const got = rangeOf(which.stem, file.file, start - file.start, end - start);
       const run = [];
