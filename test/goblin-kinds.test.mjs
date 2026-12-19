@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { openGoblin } from "../js/goblin/index.js";
-import { kindsOf, kindsFor, inKinds, KEYS } from "../js/goblin/kinds.js";
+import { kindsOf, kindsFor, kindKeysFor, spansKeys, inKinds, KEYS } from "../js/goblin/kinds.js";
 import { matchRules } from "../js/core/rules.js";
 import { layerFilter } from "../js/core/filters.js";
 
@@ -53,6 +53,16 @@ test("goblin kinds: the kinds a filter reads", () => {
   assert.deepEqual(of(layerFilter({ tags: { leisure: "park" }, also: [{ shop: "mall" }] })), ["leisure=park", "shop=mall"]);
   assert.deepEqual(of(layerFilter({ tags: { leisure: "park" }, not: [{ amenity: "parking" }] })), ["leisure=park"]);
   assert.equal(of((t) => t.leisure === "park"), null, "a filter of no keys: all");
+  // (#506) Their keys, for a copy's pieces: where it says kinds, of those keys alone.
+  const keysOf = (f) => { const s = kindKeysFor(f); return s && [...s].sort(); };
+  assert.deepEqual(keysOf(matchRules([{ leisure: "park", amenity: "parking" }])), ["amenity", "leisure"]);
+  assert.deepEqual(keysOf(matchRules([{ leisure: "pitch" }, { amenity: "toilets" }])), ["amenity", "leisure"]);
+  assert.equal(keysOf(matchRules([{ amenity: { not: ["parking"] } }])), null);
+  assert.equal(keysOf(matchRules([{ shop: "mall" }, { cuisine: "pizza" }])), null);
+  assert.equal(keysOf((t) => t.leisure === "park"), null);
+  assert.ok(spansKeys(["aeroway=x", "amenity=cafe"], new Set(["amenity"])));
+  assert.ok(!spansKeys(["amenity=cafe", "barrier=gate"], new Set(["aeroway"])));
+  assert.ok(!spansKeys(["leisure=park", "shop=mall"], new Set(["amenity", "~"].slice(0, 1))));
 });
 
 test("goblin kinds: the same features as the tiles alone", async () => {
@@ -164,6 +174,54 @@ test("goblin kinds: the same features as the tiles alone", async () => {
       assert.equal(cost(byCopy) < cost(byTiles), copy);
       [a] = await both(q);
       assert.deepEqual(ids(r), ids(a));
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("goblin kinds: its directory in pieces, read as a query needs them (#506)", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "kindpieces-"));
+  try {
+    mkdirSync(join(dir, "src/tiles"), { recursive: true });
+    writeFileSync(join(dir, "src/tiles/1.json.gz"), gzipSync(JSON.stringify(records)));
+    writeFileSync(join(dir, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles: [{ tip: 1, zoom: 6, bbox: [-82, 42, -76, 46], features: records.length }] }));
+    const root = new URL("..", import.meta.url).pathname;
+    const out = join(dir, "out");
+    execFileSync("node", [join(root, "tools/goblin/themed.mjs"), join(dir, "src"), out], { env: { ...process.env, JOBS: "1" } });
+    // (A top ref a kind or so: pieces of a key or two.)
+    execFileSync("node", [join(root, "tools/goblin/kinds.mjs"), join(dir, "src"), out], { env: { ...process.env, BLOCK_KB: "2", DIR_KB: "0.3", ROOT: "8", TOP: "8", CAP: "1", CAP_BLOCK: "1", CELL_MAX: "2000" }, stdio: "ignore" });
+    execFileSync("node", [join(root, "tools/goblin/kindspieces.mjs"), out], { stdio: "ignore" });
+    const index = JSON.parse(readFileSync(join(out, "index.json")));
+    assert.deepEqual(index.kinds, { index: "kinds.json", version: 3, root: "kinds.root.json" });
+    const whole = JSON.parse(readFileSync(join(out, "kinds.json")));
+    const r = JSON.parse(readFileSync(join(out, "kinds.root.json")));
+    assert.ok(r.refs.length >= 4, `${r.refs.length} top refs`);
+    assert.deepEqual(r.refs, whole.refs.map((x) => [...x.slice(0, 3), null, ...x.slice(4)]));
+    const asked = [];
+    const fetch = async (url, opts) => {
+      const file = url.slice("base/".length).split("?")[0];
+      const all = readFileSync(join(out, file));
+      const m = /^bytes=(\d+)-(\d+)$/.exec(opts?.headers?.Range || "");
+      asked.push(file);
+      return m ? new Response(all.subarray(+m[1], +m[2] + 1), { status: 206 }) : new Response(all);
+    };
+    const ids = (fc) => fc.features.map((f) => f.id).sort();
+    const bbox = [-82, 42, -76, 46];
+    const filters = [...KINDS.map(([k, v]) => matchRules([{ [k]: v }])), matchRules([{ natural: "peak" }, { amenity: "hospital" }]), matchRules([{ amenity: "*" }]), matchRules([{ amenity: { not: ["cafe"] } }]), (t) => t.leisure === "park"];
+    for (const filter of filters) {
+      const a = await (await openGoblin("base", { fetch, kinds: 0, choose: false, tilePieces: false })).query({ bbox, filter });
+      asked.length = 0;
+      const b = await (await openGoblin("base", { fetch, kinds: 0, choose: false })).query({ bbox, filter });
+      assert.ok(a.stats.kinds && b.stats.kinds);
+      assert.deepEqual(ids(b), ids(a), filter.keys?.join() ?? "a function");
+      assert.ok(ids(a).length > 0);
+      assert.ok(!asked.includes("kinds.json"));
+      // (The copy's pieces: a kind's, its key's alone; a filter of no keys, all of them.)
+      const read = b.stats.reads.filter(([k]) => k.startsWith("base|kroot ")).reduce((n, [, m]) => n + m, 0);
+      const all = r.lengths.reduce((n, m) => n + m, 0);
+      if (filter.keys?.length === 1 && filter.keys[0] !== "amenity") assert.ok(read > 0 && read < all / 2, `${filter.keys}: ${read} of ${all}`);
+      if (!filter.keys) assert.equal(read, all);
     }
   } finally {
     rmSync(dir, { recursive: true, force: true });

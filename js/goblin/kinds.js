@@ -75,3 +75,24 @@ export function kindsFor(filter, names) {
   byNames.set(names, out);
   return out;
 }
+
+/** Of KEYS, the ones whose kinds a query with this filter may read, as kindsFor would
+ *  say (a kind of another key, it says, isn't read): a Set, or null where it can't say
+ *  (it reads them all). For a copy's root (#506): which of its pieces' kinds to read. */
+export function kindKeysFor(filter) {
+  if (!Array.isArray(filter?.keys)) return null;
+  if (Array.isArray(filter.anyOf)) {
+    const out = new Set();
+    for (const part of filter.anyOf) {
+      const got = kindKeysFor(part);
+      if (!got) return null;
+      for (const k of got) out.add(k);
+    }
+    return out;
+  }
+  const S = KEYS.filter((k) => filter.keys.includes(k));
+  return S.length && !mayMatch(filter, Object.fromEntries(S.map((k) => [k, []]))) ? new Set(S) : null;
+}
+
+/** Whether a sorted run of kinds' names, first to last, may have one of these keys'. */
+export const spansKeys = ([first, last], keys) => [...keys].some((k) => first < `${k}>` && last >= `${k}=`);

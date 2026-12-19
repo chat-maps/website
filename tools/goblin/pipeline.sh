@@ -136,6 +136,10 @@ fi
 if node -e 'const t = require(process.argv[1]).tiles; process.exit(Array.isArray(t) || !t?.pieces ? 0 : 1)' "$(realpath "$WORK/themed/index.json")"; then
   step tilesbin node "$REPO/tools/goblin/tilesbin.mjs" "$WORK/themed" > "$WORK/tilesbin.log" 2>&1
 fi
+# The by-kind copy's directory in pieces too (#506).
+if node -e 'const k = require(process.argv[1]).kinds; process.exit(k?.version === 3 && !k.root ? 0 : 1)' "$(realpath "$WORK/themed/index.json")"; then
+  step kindspieces node "$REPO/tools/goblin/kindspieces.mjs" "$WORK/themed" > "$WORK/kindspieces.log" 2>&1
+fi
 
 # The packs' source (the GOB's date) names them.
 DATE=$(node -e 'console.log(require(process.argv[1]).source.timestamp.slice(0, 10).replaceAll("-", ""))' "$(realpath "$WORK/themed/index.json")")
