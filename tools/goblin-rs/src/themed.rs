@@ -301,7 +301,7 @@ pub fn js_json(out: &mut String, v: &Value) {
 
 /// A tile's quadkey (js/goblin/tilesbin.js quadkey): a digit a zoom, its cell's at each
 /// (column bit, then twice the row bit), from its box's middle.
-fn quadkey(t: &Value) -> String {
+pub(crate) fn quadkey(t: &Value) -> String {
     let zoom = t["zoom"].as_u64().unwrap() as u32;
     if zoom == 0 {
         return String::new();
