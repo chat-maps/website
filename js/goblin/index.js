@@ -324,17 +324,50 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       return decodeTile(await gunzipBytes(bytes), format.codec)[0].g;
     });
   };
+  // Huge shapes, several at once: those not read yet, neighbours (at most GAP apart)
+  // in one request (#537), each then kept as loadBig would. Read `atOnce` requests at
+  // a time (Infinity: all now); it's done when they're read.
+  const loadBigs = async (list, reads, atOnce = Infinity) => {
+    const runs = [];
+    const unread = [...new Map(list.filter((b) => !cache.has(`b${b.start}`)).map((b) => [b.start, b])).values()].sort((a, b) => a.start - b.start);
+    for (let a = 0; a < unread.length; a++) {
+      let b = a;
+      while (b + 1 < unread.length && unread[b + 1].start - (unread[b].start + unread[b].length) <= GAP) b++;
+      if (a === b) { const one = unread[a]; runs.push(() => loadBig(one, reads)); continue; }
+      runs.push(bigRun(unread.slice(a, b + 1), reads));
+      a = b;
+    }
+    let k = 0;
+    await Promise.all(Array.from({ length: Math.min(atOnce, runs.length) }, async () => {
+      while (k < runs.length) await runs[k++]().catch(() => {});
+    }));
+  };
+  // (Neighbouring huge shapes, `list`, in one request: when called.)
+  const bigRun = (list, reads) => () => {
+    const start = list[0].start, length = list.at(-1).start + list.at(-1).length - start;
+    const read = range(`shapes at ${start}`, start, length), run = [];
+    read.then(({ fromCache }) => { if (fromCache) for (const r of run) r[2] = false; }, () => {});
+    for (const s of list) {
+      const from = s.start - start, r = [`${base}|b${s.start}`, s.length, true, run.length ? 0 : 1]; // (one request for the run)
+      run.push(r);
+      if (!reads.some((x) => x[0] === r[0])) reads.push(r);
+      cached(`b${s.start}`, async () => decodeTile(await gunzipBytes((await read).bytes.subarray(from, from + s.length)), format.codec)[0].g).catch(() => {});
+    }
+    return read;
+  };
   // reads: [piece, bytes, downloaded?, requests], for js/core/data.js to add up.
   // The huge shapes of the features in the head that will match: read now, with the
   // themes, not once those are read and decoded. (Heads of older sidecars have no tags.)
   const bigsEarly = (bigs, filter, bbox, reads) => {
+    const wanted = [];
     for (const parts of bigs.values()) {
       const { type, id, tags, bbox: b } = parts[0];
       if (!tags || (b && bbox && !intersects(b, bbox))) continue;
-      let wanted = false;
-      try { wanted = filter(tags, TYPES[type], id); } catch {}
-      if (wanted) for (const part of parts) loadBig(part, reads).catch(() => {});
+      let keep = false;
+      try { keep = filter(tags, TYPES[type], id); } catch {}
+      if (keep) wanted.push(...parts);
     }
+    loadBigs(wanted, reads);
   };
   const bigHeads = new Map(); // tip -> { big }, its huge shapes from the columns (as a head's)
   const bigPending = new Map(); // tip -> the read of its huge shapes, under way
@@ -900,6 +933,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
         }
       }
       // Huge shapes, for the features that matched.
+      await loadBigs(shapes.flatMap(([, , huge]) => huge), stats.reads, 6);
       let k = 0;
       await Promise.all(Array.from({ length: Math.min(6, shapes.length) }, async () => {
         while (k < shapes.length) {
