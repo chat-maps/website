@@ -58,3 +58,31 @@ test("hashes: every file's, and each tile's pieces, so builds compare piece by p
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("names: a place renamed changes its block and the next or so, not every block after it", () => {
+  const dir = mkdtempSync(join(tmpdir(), "nameblocks-"));
+  try {
+    // One zoom-6 tile of 6000 places; in b, a place near the start renamed.
+    const sets = {};
+    for (const edit of [false, true]) {
+      const d = join(dir, edit ? "b" : "a");
+      mkdirSync(join(d, "src/tiles"), { recursive: true });
+      const bbox = boxOf(6, 16, 22), rs = [];
+      for (let j = 0; j < 6000; j++) rs.push({ t: "n", id: j + 1, tags: { amenity: "cafe", name: `${edit && j === 40 ? "Zebra" : "Place"} ${String(j).padStart(5, "0")} ${"abcdefghij"[j % 10].repeat(1 + (j % 23))}` }, p: [bbox[0] + ((j % 80) + 0.5) * (bbox[2] - bbox[0]) / 80, bbox[1] + (Math.floor(j / 80) + 0.5) * (bbox[3] - bbox[1]) / 80] });
+      writeFileSync(join(d, "src/tiles/1.json.gz"), gzipSync(JSON.stringify(rs)));
+      writeFileSync(join(d, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles: [{ tip: 1, zoom: 6, bbox, features: rs.length }] }));
+      execFileSync("node", [join(root, "tools/goblin/themed.mjs"), join(d, "src"), join(d, "themed")], { env: { ...process.env, JOBS: "1" } });
+      execFileSync("node", [join(root, "tools/goblin/names.mjs"), join(d, "themed"), join(d, "names")], { stdio: "ignore" });
+      execFileSync("node", [join(root, "tools/goblin/hashes.mjs"), join(d, "themed"), join(d, "names"), join(d, "hashes")], { stdio: "ignore" });
+      const x = readFileSync(join(d, "hashes/names/names.bin"));
+      sets[edit] = Array.from({ length: x.length / 8 }, (_, i) => x.subarray(i * 8, i * 8 + 8).toString("hex"));
+    }
+    const [a, b] = [sets[false], sets[true]];
+    assert.ok(a.length > 30, `${a.length} blocks`);
+    // (Its old place's block, its new one's, and a neighbour or two of each.)
+    const gone = a.filter((h) => !b.includes(h)).length;
+    assert.ok(gone >= 1 && gone <= 6, `${gone} of ${a.length} blocks changed`);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
