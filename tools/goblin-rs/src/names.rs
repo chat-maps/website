@@ -1567,11 +1567,16 @@ fn encode_fields(table: &str, r: &str, kinds: &Kinds) -> String {
 /// key as the characters it shares with the one before (in UTF-16 units, as JS counts:
 /// a split pair's low half is written as U+FFFD, as Buffer.from writes it), then the rest.
 /// js/goblin/names.js BLOCK_MIN, BLOCK_MAX and blockEnds: whether a block may end after a
-/// row, by its text as written (FNV-1a of its UTF-16 code units, mixed by MurmurHash3's
-/// finalizer, under its length's share).
+/// row, by its text as written.
 const BLOCK_MIN: usize = 6000;
 const BLOCK_MAX: usize = 16000;
 fn block_ends(text: &str) -> bool {
+    ends_after(text, (BLOCK - BLOCK_MIN) as u64)
+}
+/// js/goblin/names.js endsAfter: whether a block may end after this text, one in about
+/// `every` UTF-16 units' worth (FNV-1a of its UTF-16 code units, mixed by MurmurHash3's
+/// finalizer). The kinds copy's blocks' too.
+pub fn ends_after(text: &str, every: u64) -> bool {
     let (mut h, mut n) = (0x811c9dc5u32, 0u64);
     for u in text.encode_utf16() {
         h = (h ^ u as u32).wrapping_mul(0x01000193);
@@ -1580,7 +1585,7 @@ fn block_ends(text: &str) -> bool {
     h = (h ^ (h >> 16)).wrapping_mul(0x85ebca6b);
     h = (h ^ (h >> 13)).wrapping_mul(0xc2b2ae35);
     h ^= h >> 16;
-    (h as u64) * ((BLOCK - BLOCK_MIN) as u64) < n << 32
+    (h as u64) * every < n << 32
 }
 
 fn blocks_of(name: &str, rows: &[String], pre: &str, kinds: &Kinds) -> Vec<(String, String, usize)> {

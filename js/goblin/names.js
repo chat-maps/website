@@ -36,16 +36,19 @@ export const BLOCK = 8000; // a block's rows, in characters before compression
 // its block, and the next one or two, not every block after it. (About BLOCK on average.)
 export const BLOCK_MIN = 6000, BLOCK_MAX = 16000;
 /** Whether a block may end after this row (its text as written, a key's prefix and all:
- *  `pre` and encodeRow's): FNV-1a of its UTF-16 code units, mixed by MurmurHash3's
- *  finalizer (rows alike but for their last characters, FNV-1a's high bits alike too),
- *  under its share. */
-export function blockEnds(text) {
+ *  `pre` and encodeRow's). */
+export const blockEnds = (text) => endsAfter(text, BLOCK - BLOCK_MIN);
+/** Whether a block may end after this text, one in about `every` characters' worth: by
+ *  FNV-1a of its UTF-16 code units, mixed by MurmurHash3's finalizer (texts alike but for
+ *  their last characters, FNV-1a's high bits alike too). Also the kinds copy's blocks'
+ *  (tools/goblin/kindtree.mjs); goblin-rs's ends_after, the same. */
+export function endsAfter(text, every) {
   let h = 0x811c9dc5;
   for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
   h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
   h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
   h = (h ^ (h >>> 16)) >>> 0;
-  return h * (BLOCK - BLOCK_MIN) < text.length * 4294967296;
+  return h * every < text.length * 4294967296;
 }
 export const PAGE = 1024; // blocks a page lists (and pages a list of pages, above PAGE / 8 pages)
 // Blocks a search for a name reads at most: a word on more names than that (a name's
