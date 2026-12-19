@@ -68,7 +68,10 @@
 //   the row's own key after a tab as ever), so that a cell's 16 children's rows for a start
 //   are side by side: one read for a place's neighbours, and at z2 (under "0/0/0") the
 //   planet's. Every area's as one table, its keys with no area's (as addrall's): each
-//   area's 8 kept in a file of OUTDIR/tiers.tmp, then the planet's 8 of theirs.
+//   area's 8 kept in a file of OUTDIR/tiers.tmp, then the planet's 8 of theirs. Of a z10 or
+//   z12 cell, only the groups of a start the local table has too many of in its z10 cell to
+//   read (local_overflow): the reader reads those zooms' only then (js/core/namesearch.js
+//   like), so the rest were 70% of the table and never read.
 // - A namesall table: every area's pins as one, keys with no area's (as addrall's), each
 //   under its name from its first word only (not its later words' keys), then its street
 //   if it has an address ("starbucks pike place", "marymoor park"): what's called something
@@ -120,6 +123,18 @@ const fn tier_rank(z: u32) -> u32 {
     match z { 2 => 45, 4 => 40, 6 => 35, _ => 0 }
 }
 const TIER_KEEP: usize = 8;
+// js/core/namesearch.js's LOCAL_BLOCKS: the most blocks the reader reads of a local cell for
+// what's typed, before it turns to the tiers. A start of a cell with more of the local table's
+// rows than this (characters of them as written out: as many as their blocks hold, or more) may
+// be one: a few blocks short (a search's first and last are part ones, and a part's last can
+// be short too), halved again to be safe.
+const LOCAL_BLOCKS: usize = 24;
+const TIER_LOCAL_CHARS: usize = (LOCAL_BLOCKS - 4) * BLOCK_MIN / 2;
+// (The zooms whose groups that leaves out: the local table's and the finest, two up, whose
+// cells' parent is a local cell; their groups' starts as long as local_overflow's.)
+const LOCAL_START: usize = 3;
+const _: () = assert!(TIER_ZOOMS[4] == LOCAL_ZOOM && TIER_ZOOMS[5] == LOCAL_ZOOM + 2);
+const _: () = assert!(tier_letters(LOCAL_ZOOM) == LOCAL_START && tier_letters(LOCAL_ZOOM + 2) == LOCAL_START);
 const TIER_SAME_NAME: usize = 3;
 const KIND_KEYS: [&str; 21] = ["amenity", "shop", "tourism", "leisure", "historic", "boundary", "railway", "aeroway", "natural", "water", "waterway", "landuse", "office", "craft", "healthcare", "place", "public_transport", "highway", "man_made", "building", "route"];
 const NAMES: [&str; 7] = ["name", "alt_name", "loc_name", "short_name", "official_name", "old_name", "brand"];
@@ -1535,6 +1550,49 @@ fn tier_rows(all: &[String]) -> Vec<String> {
     rows
 }
 
+/// The starts ("10/284/373|kin") of the local table's rows (an area's, sorted) whose
+/// rows in their cell are more than TIER_LOCAL_CHARS: those the reader may find too many of
+/// to read in the local table, and look for in the tiers.
+fn local_overflow(local: &[String]) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut cur: Option<(&str, usize)> = None;
+    for r in local {
+        let bar = r.find('|').unwrap();
+        let tab = bar + r[bar..].find('\t').unwrap();
+        let key = &r[bar + 1..tab];
+        let Some(len) = key.char_indices().nth(LOCAL_START - 1).map(|(i, c)| i + c.len_utf8()) else { continue };
+        let g = &r[..bar + 1 + len];
+        // (A start's rows are side by side: they're sorted.)
+        match &mut cur {
+            Some((k, n)) if *k == g => *n += r.len() + 1,
+            _ => {
+                if let Some((k, n)) = cur.take() {
+                    if n > TIER_LOCAL_CHARS {
+                        out.push(k.to_string());
+                    }
+                }
+                cur = Some((g, r.len() + 1));
+            }
+        }
+    }
+    if let Some((k, n)) = cur {
+        if n > TIER_LOCAL_CHARS {
+            out.push(k.to_string());
+        }
+    }
+    out
+}
+
+/// Whether the tiers table keeps a group ("parent|start|cell"): every one but a z10 or z12
+/// cell's, and those only if their local cell's start is one of `full` (local_overflow's).
+fn tier_kept(group: &str, full: &FxHashSet<String>) -> bool {
+    let mut p = group.split('|');
+    let (parent, start, cell) = (p.next().unwrap(), p.next().unwrap(), p.next().unwrap());
+    let z: u32 = cell[..cell.find('/').unwrap()].parse().unwrap();
+    let local = if z == LOCAL_ZOOM { cell } else if z == LOCAL_ZOOM + 2 { parent } else { return true };
+    full.contains(&format!("{local}|{start}"))
+}
+
 /// How likely a place is the one meant, for the tiers: placeScore, and its QRank (flags >> 2:
 /// tenths of a power of ten of its views; 40, 10,000 views a year, as much as it's known).
 fn tier_score(flags: u32, kind: &str, area: i64, x: i64, y: i64) -> f64 {
@@ -1569,12 +1627,16 @@ fn tier_pick(mut list: Vec<(f64, &str)>) -> Vec<(f64, &str)> {
 
 /// The tiers table's rows, from every area's (spilled by tier_rows, sorted): each group's
 /// TIER_KEEP likeliest of all, without their scores, in order, `chunk` rows at a time to `add`.
-fn tier_merge(files: &[String], chunk: usize, mut add: impl FnMut(&[String])) {
+fn tier_merge(files: &[String], full: &FxHashSet<String>, chunk: usize, mut add: impl FnMut(&[String])) {
     let mut out: Vec<String> = Vec::new();
     let mut group: Vec<String> = Vec::new();
     let key = |r: &str| r[..r.find('\t').unwrap()].to_string();
     let flush = |group: &mut Vec<String>, out: &mut Vec<String>| {
         if group.is_empty() {
+            return;
+        }
+        if !tier_kept(&key(&group[0]), full) {
+            group.clear();
             return;
         }
         // (A row as "key\tscore\trest": as tier_pick takes it, its score cut out.)
@@ -2325,6 +2387,8 @@ pub fn run(src: &str, out: &str) {
     let (local_t, addr_t) = rest.split_at_mut(1);
     let (names_t, local_t, addr_t) = (&mut names_t[0], &mut local_t[0], &mut addr_t[0]);
     let mut built: Vec<(String, [f64; 4])> = Vec::new();
+    // (Every area's starts of local cells with too many rows to read: the tiers' groups kept.)
+    let mut local_full: FxHashSet<String> = FxHashSet::default();
     let no_kinds = Kinds { list: None, code: FxHashMap::default() };
     for (ai, area) in areas.iter().enumerate() {
         if area.tiles.is_empty() {
@@ -2474,6 +2538,7 @@ pub fn run(src: &str, out: &str) {
             Some(format!("{LOCAL_ZOOM}/{}|{r}", cell_of(x, y, LOCAL_ZOOM)))
         }).collect();
         sort16(&mut local);
+        local_full.extend(local_overflow(&local));
         step("local rows", &mut ts);
         let kinds = &kinds;
         scope.spawn(move || local_t.add(pre, &local, kinds, cfg));
@@ -2524,7 +2589,7 @@ pub fn run(src: &str, out: &str) {
         let mut table = Table::new("tiers", out);
         let files: Vec<String> = built.iter().map(|(id, _)| format!("{tier_dir}/{id}.zst")).collect();
         let chunk = env_usize("ADDR_ALL_CHUNK").map(|v| v as usize).unwrap_or(2_000_000).max(1);
-        tier_merge(&files, chunk, |rows| table.add("", rows, &kinds, &cfg));
+        tier_merge(&files, &local_full, chunk, |rows| table.add("", rows, &kinds, &cfg));
         std::fs::remove_dir_all(&tier_dir).unwrap_or_else(|e| fail(&format!("names: {tier_dir}: {e}")));
         println!("tiers: {} rows, from {} areas in {:.0} s", table.rows, files.len(), t.elapsed().as_secs_f64());
         table
@@ -2768,6 +2833,26 @@ mod tests {
     }
 
     #[test]
+    fn tiers_keep_z10_and_z12_cells_only_where_local_has_too_many_to_read() {
+        // (A local cell's rows, sorted: "kin" more than TIER_LOCAL_CHARS of them, "que" few.)
+        let row = |k: &str, i: usize| format!("10/284/373|{k}\tPlace {i}\t\t2\t2\t0\t\t\t100\t200");
+        let mut local: Vec<String> = (0..TIER_LOCAL_CHARS / 30).map(|i| row(&format!("king {i:05}"), i)).collect();
+        local.extend((0..5).map(|i| row(&format!("queen {i}"), i)));
+        local.push(row("q", 0));
+        sort16(&mut local);
+        let full: FxHashSet<String> = local_overflow(&local).into_iter().collect();
+        assert_eq!(full, ["10/284/373|kin".to_string()].into_iter().collect());
+        // A z12 cell of it (its parent), the z10 cell itself; another start; a coarser zoom.
+        assert!(tier_kept("10/284/373|kin|12/1137/1493", &full));
+        assert!(tier_kept("8/71/93|kin|10/284/373", &full));
+        assert!(!tier_kept("10/284/373|que|12/1137/1493", &full));
+        assert!(!tier_kept("8/71/93|que|10/284/373", &full));
+        assert!(!tier_kept("10/285/373|kin|12/1141/1493", &full));
+        assert!(tier_kept("6/17/23|que|8/71/93", &full));
+        assert!(tier_kept("0/0/0|queen|2/1/1", &full));
+    }
+
+    #[test]
     fn tiers_of_two_areas_are_the_likeliest_of_both() {
         let dir = std::env::temp_dir().join(format!("tiers-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
@@ -2784,7 +2869,7 @@ mod tests {
         spill_rows(&files[0], &a);
         spill_rows(&files[1], &b);
         let mut out = Vec::new();
-        tier_merge(&files, 3, |rows| out.extend(rows.iter().cloned()));
+        tier_merge(&files, &FxHashSet::default(), 3, |rows| out.extend(rows.iter().cloned()));
         std::fs::remove_dir_all(&dir).unwrap();
         let z2: Vec<&String> = out.iter().filter(|r| r.starts_with("0/0/0|union|")).collect();
         let names: Vec<&str> = z2.iter().map(|r| r.split('\t').nth(1).unwrap()).collect();

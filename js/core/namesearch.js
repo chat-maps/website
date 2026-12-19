@@ -131,7 +131,8 @@ const localCells = (ix, bbox, near) => {
   return cells.length && cells.length <= LOCAL_MAX ? cells : null;
 };
 // The most blocks read of a cell for what's typed (~2.5 kB each): more, and it's top's best instead.
-const LOCAL_BLOCKS = 24;
+// (goblin-rs names builds the tiers' z10 and z12 cells only for those: names.rs LOCAL_BLOCKS.)
+export const LOCAL_BLOCKS = 24;
 
 // Whether a name's words start as those said do, each ("king st n": "king street north"): how
 // many of them are the word whole (-1: they don't start so).
