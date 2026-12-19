@@ -1035,16 +1035,23 @@ struct Bnd {
     bbox: [f64; 4],
     m2: f64,
 }
-/// A town's area: its boundary's edges in bands of latitude, for a point's test to look
-/// at those of its band only.
+/// A town's area: its boundary's edges, and for each band of latitude the edges that reach
+/// into it (by number), for a point's test to look at those of its band only. (Each edge
+/// once, its numbers in each band it crosses: a planet's areas, their edges copied into
+/// every band they crossed, were most of a 16 GB box.)
 struct Shape {
     town: u32,
     bbox: [f64; 4],
     m2: f64,
     band: f64,
-    bands: Vec<Vec<(Pt, Pt)>>,
+    edges: Vec<(Pt, Pt)>,
+    /// Band k's edges: of[at[k]..at[k + 1]].
+    at: Vec<u32>,
+    of: Vec<u32>,
 }
+/// The most bands a shape's cut into; fewer for a small one (about EDGES_PER_BAND each).
 const BANDS: usize = 256;
+const EDGES_PER_BAND: usize = 8;
 /// The biggest a town's area may be (km²), by its place.
 fn cap_km2(place: &str) -> f64 {
     match place {
@@ -1056,27 +1063,43 @@ fn cap_km2(place: &str) -> f64 {
 }
 impl Shape {
     fn new(town: u32, b: &Bnd) -> Self {
-        let band = ((b.bbox[3] - b.bbox[1]) / BANDS as f64).max(1e-9);
-        let mut bands: Vec<Vec<(Pt, Pt)>> = vec![Vec::new(); BANDS];
-        for ring in &b.rings {
-            for w in ring.windows(2) {
-                let (lo, hi) = (w[0][1].min(w[1][1]), w[0][1].max(w[1][1]));
-                let (i, j) = (((lo - b.bbox[1]) / band) as usize, (((hi - b.bbox[1]) / band) as usize).min(BANDS - 1));
-                for k in i.min(BANDS - 1)..=j {
-                    bands[k].push((w[0], w[1]));
-                }
+        let edges: Vec<(Pt, Pt)> = b.rings.iter().flat_map(|r| r.windows(2).map(|w| (w[0], w[1]))).collect();
+        let n = (edges.len() / EDGES_PER_BAND).clamp(1, BANDS);
+        let band = ((b.bbox[3] - b.bbox[1]) / n as f64).max(1e-9);
+        let span = |e: &(Pt, Pt)| {
+            let (lo, hi) = (e.0[1].min(e.1[1]), e.0[1].max(e.1[1]));
+            let (i, j) = (((lo - b.bbox[1]) / band) as usize, (((hi - b.bbox[1]) / band) as usize).min(n - 1));
+            i.min(n - 1)..=j
+        };
+        let mut at = vec![0u32; n + 1];
+        for e in &edges {
+            for k in span(e) {
+                at[k + 1] += 1;
             }
         }
-        Shape { town, bbox: b.bbox, m2: b.m2, band, bands }
+        for k in 0..n {
+            at[k + 1] += at[k];
+        }
+        let mut fill = at.clone();
+        let mut of = vec![0u32; at[n] as usize];
+        for (ei, e) in edges.iter().enumerate() {
+            for k in span(e) {
+                of[fill[k] as usize] = ei as u32;
+                fill[k] += 1;
+            }
+        }
+        Shape { town, bbox: b.bbox, m2: b.m2, band, edges, at, of }
     }
     /// Is (x, y) (degrees) inside: even-odd, of its band's edges.
     fn contains(&self, x: f64, y: f64) -> bool {
         if x < self.bbox[0] || x > self.bbox[2] || y < self.bbox[1] || y > self.bbox[3] {
             return false;
         }
-        let k = (((y - self.bbox[1]) / self.band) as usize).min(BANDS - 1);
+        let n = self.at.len() - 1;
+        let k = (((y - self.bbox[1]) / self.band) as usize).min(n - 1);
         let mut inside = false;
-        for (a, b) in &self.bands[k] {
+        for &ei in &self.of[self.at[k] as usize..self.at[k + 1] as usize] {
+            let (a, b) = &self.edges[ei as usize];
             if (a[1] > y) != (b[1] > y) && x < a[0] + (y - a[1]) * (b[0] - a[0]) / (b[1] - a[1]) {
                 inside = !inside;
             }
@@ -1213,24 +1236,34 @@ impl Towns {
     }
 }
 /// A tile's towns: its place nodes of TOWN_PLACES, named; and its administrative
-/// boundaries (their whole shapes: the overview's, if it has one).
-fn towns_of(chunks: &[Tile]) -> (Vec<Town>, Vec<Bnd>) {
+/// boundaries (their whole shapes: the overview's, if it has one), those not already in
+/// `seen` (a boundary's whole shape is in each of its tiles: kept once).
+fn towns_of(chunks: &[Tile], seen: &std::sync::Mutex<FxHashSet<(String, [u64; 4], u64, usize)>>) -> (Vec<Town>, Vec<Bnd>) {
     let mut out = Vec::new();
     let mut bnds = Vec::new();
     for (tile, r) in chunks.iter().flat_map(|t| t.recs.iter().map(move |r| (t, r))) {
         if tile.get(r, "boundary").as_deref() == Some("administrative") {
             let name = tile.get(r, "name").map(|v| bnd_name(&v)).unwrap_or_default();
-            let rings: Vec<Vec<Pt>> = match r.o.as_ref().filter(|g| g.is_polygon()).or(r.g.as_ref().filter(|g| g.is_polygon())) {
-                Some(Geom::Lines(_, rs)) => rs.clone(),
-                Some(Geom::Polygons(ps)) => ps.iter().flatten().cloned().collect(),
+            let geom = r.o.as_ref().filter(|g| g.is_polygon()).or(r.g.as_ref().filter(|g| g.is_polygon()));
+            let refs: Vec<&Vec<Pt>> = match geom {
+                Some(Geom::Lines(_, rs)) => rs.iter().collect(),
+                Some(Geom::Polygons(ps)) => ps.iter().flatten().collect(),
                 _ => Vec::new(),
             };
-            if !name.is_empty() && !rings.is_empty() {
+            // (Only those no bigger than a city's area may be a town's: Towns::new keeps no
+            // other. Left here, not copied: a planet's countries, states and provinces, their
+            // whole shapes in each of their tiles, were most of 15 GB.)
+            let m2: f64 = refs.iter().map(|r| ring_m2(r)).sum::<f64>().max(0.0);
+            if !name.is_empty() && !refs.is_empty() && m2 <= cap_km2("city") * 1e6 {
                 let mut bbox = [f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY];
-                for p in rings.iter().flatten() {
+                for p in refs.iter().copied().flatten() {
                     bbox = [bbox[0].min(p[0]), bbox[1].min(p[1]), bbox[2].max(p[0]), bbox[3].max(p[1])];
                 }
-                let m2: f64 = rings.iter().map(|r| ring_m2(r)).sum::<f64>().max(0.0);
+                let points = refs.iter().map(|r| r.len()).sum::<usize>();
+                if !seen.lock().unwrap().insert((name.clone(), bbox.map(f64::to_bits), m2.to_bits(), points)) {
+                    continue;
+                }
+                let rings: Vec<Vec<Pt>> = refs.into_iter().cloned().collect();
                 bnds.push(Bnd { name, rings, bbox, m2 });
             }
         }
@@ -1978,7 +2011,8 @@ pub fn run(src: &str, out: &str) {
     {
         let t = Instant::now();
         let touches = |b: &[f64; 4], c: &[f64; 4]| b[0] <= c[2] && b[2] >= c[0] && b[1] <= c[3] && b[3] >= c[1];
-        let got: Vec<(Vec<Town>, Vec<Bnd>)> = (0..tiles.len()).into_par_iter().filter(|&k| bbox.is_none_or(|b| touches(&tiles[k].bbox, &b))).map(|k| towns_of(&decode_tile(k))).collect();
+        let seen = std::sync::Mutex::new(FxHashSet::default());
+        let got: Vec<(Vec<Town>, Vec<Bnd>)> = (0..tiles.len()).into_par_iter().filter(|&k| bbox.is_none_or(|b| touches(&tiles[k].bbox, &b))).map(|k| towns_of(&decode_tile(k), &seen)).collect();
         let (mut list, mut bnds) = (Vec::new(), Vec::new());
         for (a, b) in got {
             list.extend(a);
@@ -2275,6 +2309,42 @@ mod tests {
         let rings = vec![vec![[w, s], [e, s], [e, n], [w, n], [w, s]]];
         let m2 = ring_m2(&rings[0]);
         Bnd { name: bnd_name(name), rings, bbox: [w, s, e, n], m2 }
+    }
+    #[test]
+    fn shape_contains_as_even_odd_over_all_its_edges() {
+        // (A star of long edges, each across many bands, and a hole: its bands' edges must
+        // answer as all its edges do.)
+        let star: Vec<Pt> = (0..=40).map(|i| {
+            let a = i as f64 * std::f64::consts::PI / 20.0;
+            let r = if i % 2 == 0 { 1.0 } else { 0.35 };
+            [r * libm::cos(a), r * libm::sin(a)]
+        }).collect();
+        let hole = vec![[-0.1, -0.1], [0.1, -0.1], [0.1, 0.1], [-0.1, 0.1], [-0.1, -0.1]];
+        let rings = vec![star, hole];
+        let b = Bnd { name: "x".into(), rings: rings.clone(), bbox: [-1.0, -1.0, 1.0, 1.0], m2: 1.0 };
+        let shape = Shape::new(0, &b);
+        let all = |x: f64, y: f64| {
+            let mut inside = false;
+            for w in rings.iter().flat_map(|r| r.windows(2)) {
+                let (a, b) = (w[0], w[1]);
+                if (a[1] > y) != (b[1] > y) && x < a[0] + (y - a[1]) * (b[0] - a[0]) / (b[1] - a[1]) {
+                    inside = !inside;
+                }
+            }
+            inside
+        };
+        let (mut n, mut ins) = (0, 0);
+        for i in 0..200 {
+            for j in 0..200 {
+                let (x, y) = (-1.0 + i as f64 / 100.0 + 0.0013, -1.0 + j as f64 / 100.0 + 0.0007);
+                assert_eq!(shape.contains(x, y), all(x, y), "({x}, {y})");
+                n += 1;
+                ins += all(x, y) as usize;
+            }
+        }
+        assert!(ins > n / 10 && ins < n / 2, "{ins} of {n}");
+        // (Each edge once.)
+        assert_eq!(shape.edges.len(), 44);
     }
     fn town(name: &str, place: &'static str, x: f64, y: f64) -> Town {
         Town { name: name.into(), place, x: (x * 1e5) as i64, y: (y * 1e5) as i64 }
