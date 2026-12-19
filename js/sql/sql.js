@@ -58,9 +58,9 @@ const BENCH = [
 ];
 
 const named = (k, d) => (/^[a-z0-9-]+$/.test(new URLSearchParams(location.search).get(k) || "") ? new URLSearchParams(location.search).get(k) : d);
-const NAMES = named("names", "planet-names-20261218b");
+const NAMES = named("names", "planet-names-20261218c");
 // The map's data (a goblin sidecar), for pois: the map's own (js/core/data.js GOBLIN_URL).
-const GOBLIN = named("goblin", "planet-20261218b");
+const GOBLIN = named("goblin", "planet-20261218c");
 if (!crossOriginIsolated) $("status").textContent = "This page needs to share memory between its workers, and this browser won't let it (it needs the page cross-origin isolated).";
 else start();
 
