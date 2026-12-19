@@ -195,8 +195,8 @@ test("goblin: a box's bytes are its tiles' heads, way names and themes, not thei
   };
   const fetch = async () => new Response(JSON.stringify(index));
   const g = await openGoblin("base", { fetch });
-  assert.equal(g.tileBytes([-80.7, 43.2, -80.4, 43.5]), 25 + 60);
-  assert.equal(g.tileBytes([-80.7, 43.2, -80.4, 43.5]) < g.tilesFor([-80.7, 43.2, -80.4, 43.5]).reduce((n, t) => n + t.bytes, 0), true);
+  assert.equal(await g.tileBytes([-80.7, 43.2, -80.4, 43.5]), 25 + 60);
+  assert.equal((await g.tileBytes([-80.7, 43.2, -80.4, 43.5])) < (await g.tilesFor([-80.7, 43.2, -80.4, 43.5])).reduce((n, t) => n + t.bytes, 0), true);
 });
 
 test("goblin: several small boxes read only their tiles, each once, and keep only what's in them (#277)", async () => {

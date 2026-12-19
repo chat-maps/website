@@ -32,8 +32,8 @@ self.onmessage = async ({ data: m }) => {
     const goblin = await goblinPromise;
     let result;
     if (m.op === "open") result = { info: goblin.info, extent: goblin.extent };
-    else if (m.op === "tileCount") result = goblin.tilesFor(m.bbox).length;
-    else if (m.op === "tileBytes") result = goblin.tileBytes(m.bbox);
+    else if (m.op === "tileCount") result = (await goblin.tilesFor(m.bbox)).length;
+    else if (m.op === "tileBytes") result = await goblin.tileBytes(m.bbox);
     else if (m.op === "queryBytes") result = await planned(goblin, m.bbox, m.filter);
     else if (m.op === "queryPlan") result = await plannedBy(goblin, m.bbox, m.filter);
     else if (m.op === "size") result = await sized(goblin, m.bbox, m.filters, m.over);

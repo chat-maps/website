@@ -12,7 +12,7 @@ import { decodeTile, codeArea } from "./codec.js";
 import { THEMES, DESCRIPTIVE, PIECE, pieceBits, themesFor, themesNamed, readWayNames, themesWithWays } from "./themes.js";
 import { needFromColumns, BIG } from "./columns.js";
 import { KINDS_IN, KINDS_BITS, kindsFor } from "./kinds.js";
-import { decodeTiles } from "./tilesbin.js";
+import { decodeTiles, decodePiece, pieceBox } from "./tilesbin.js";
 import { partsOf, partAt } from "./parts.js";
 import { edgeMetres } from "./edge.js";
 
@@ -102,19 +102,25 @@ function setShape(f, g, o, p) {
 // kinds: a box of at least this many tiles reads the by-kind copy (js/goblin/kinds.js,
 // #333), where the sidecar has one and the query can; Infinity: never.
 // choose: and reading it is cheaper than the tiles (query's choose); false: whenever it can.
-export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cacheSize = 1024, bust = false, columns = COLUMN_TILES, kinds: kindTiles = KIND_TILES, areas: useAreas = true, choose: choosing = true } = {}) {
+export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cacheSize = 1024, bust = false, columns = COLUMN_TILES, kinds: kindTiles = KIND_TILES, areas: useAreas = true, choose: choosing = true, tilePieces = true } = {}) {
   const res = await fetchFn(`${base}/index.json`);
   if (!res.ok) throw new Error(`goblin: ${base}/index.json: HTTP ${res.status}`);
   const index = await res.json();
-  // (Its tiles in a file of their own, tiles.bin, where it's small: #329, js/goblin/tilesbin.js.)
-  if (index.tiles && !Array.isArray(index.tiles)) {
+  // (Its tiles in a file of their own, tiles.bin, where it's small: #329, js/goblin/tilesbin.js;
+  // or, where it has them, in pieces, each read when a box first needs it: #506, tileList.)
+  const pieced = tilePieces && index.tiles?.pieces ? index.tiles.pieces : null;
+  if (index.tiles && !Array.isArray(index.tiles) && !pieced) {
     const r = await fetchFn(`${base}/${index.tiles.file}`);
     if (!r.ok) throw new Error(`goblin: ${base}/${index.tiles.file}: HTTP ${r.status}`);
     index.tiles = decodeTiles(new Uint8Array(await gunzip(r).arrayBuffer()));
   }
   const format = FORMATS[index.format || "goblin-0"];
   if (!format) throw new Error(`goblin: ${base}: unknown format ${index.format}`);
-  const byTip = new Map(index.tiles.map((t) => [t.tip, t]));
+  // The tiles known (all of them, but for the pieces not read yet), and each one's place
+  // in the list (the head columns', below).
+  const byTip = new Map(), tileAt = new Map();
+  const know = (list) => { for (const t of list) { byTip.set(t.tip, t); tileAt.set(t.tip, t.at); } };
+  if (!pieced) know(index.tiles.map((t, i) => Object.assign(t, { at: i })));
   const cache = new Map(); // key -> promise
   const cached = (key, make) => {
     let p = cache.get(key);
@@ -199,7 +205,9 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   const prefetched = new Map();
   const prefetch = (bbox) => {
     if (!format.packed) return;
-    const box = tilesFor(bbox);
+    tilesFor(bbox).then((box) => prefetchTiles(box), () => {});
+  };
+  const prefetchTiles = (box) => {
     // (A box that reads the head columns: their directory, not its heads.)
     if (index.columns && box.length >= columns) { colIndex().catch(() => {}); return; }
     for (const { tip } of box) {
@@ -318,7 +326,6 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   const bigHeads = new Map(); // tip -> { big }, its huge shapes from the columns (as a head's)
   const bigPending = new Map(); // tip -> the read of its huge shapes, under way
   // ---------- head columns (js/goblin/columns.js, tools/goblin/columns.mjs) ----------
-  const tileAt = new Map(index.tiles.map((t, i) => [t.tip, i]));
   const allOf = (t) => [7, t.chunks.reduce((m, c, i) => (c ? m | (1 << i) : m), 0) | pieceBits(t.pieces)];
   // (Kept apart from the cache: it's every column's directory, ~0.7 MB.)
   let colDir = null;
@@ -646,15 +653,50 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     return { copy: cost(byCopy) < cost(tilesAll), costs: [byCopy, tilesAll] };
   };
 
+  // The pieces' list (pieced): each one's box, where it starts, its length, and (once
+  // read) the promise of its tiles.
+  let at = 0;
+  const pieces = (pieced?.list || []).map((e) => {
+    const p = { box: pieceBox(pieced.zoom, e.length === 3 ? e.slice(0, 2) : null), at, length: e.at(-1), tiles: null };
+    at += p.length;
+    return p;
+  });
+  // The tiles `within` takes, in the list's order: with pieces, those of the pieces it
+  // meets (read now if they aren't: neighbours, at most GAP apart, in one request,
+  // added to `reads`).
+  const tileList = async (within, reads = []) => {
+    if (!pieced) return index.tiles.filter((t) => within(t.bbox));
+    const want = pieces.filter((p) => within(p.box));
+    const unread = want.filter((p) => !p.tiles);
+    for (let a = 0; a < unread.length; a++) {
+      let b = a;
+      while (b + 1 < unread.length && unread[b + 1].at - (unread[b].at + unread[b].length) <= GAP) b++;
+      const start = unread[a].at, length = unread[b].at + unread[b].length - start;
+      const read = [`${base}|tiles ${start}`, length, true];
+      reads.push(read);
+      const got = rangeOf("tile pieces", pieced.file, start, length).then((r) => { if (r.fromCache) read[2] = false; return r.bytes; });
+      for (let i = a; i <= b; i++) {
+        const p = unread[i];
+        p.tiles = got.then(async (bytes) => {
+          const list = decodePiece(await gunzipBytes(bytes.subarray(p.at - start, p.at - start + p.length)));
+          know(list);
+          return list;
+        });
+        p.tiles.catch(() => { p.tiles = null; });
+      }
+      a = b;
+    }
+    return (await Promise.all(want.map((p) => p.tiles))).flat().filter((t) => within(t.bbox)).sort((x, y) => x.at - y.at);
+  };
   // What the sidecar holds: its data's extent, else (older ones) its tiles'.
-  const extent = index.extent || index.tiles.reduce((a, t) => [Math.min(a[0], t.bbox[0]), Math.min(a[1], t.bbox[1]), Math.max(a[2], t.bbox[2]), Math.max(a[3], t.bbox[3])], [180, 90, -180, -90]);
-  const tilesFor = (bbox) => index.tiles.filter((t) => intersects(t.bbox, bbox)).map((t) => ({ tip: t.tip, zoom: t.zoom, bytes: t.bytes }));
+  const extent = index.extent || pieced?.extent || index.tiles.reduce((a, t) => [Math.min(a[0], t.bbox[0]), Math.min(a[1], t.bbox[1]), Math.max(a[2], t.bbox[2]), Math.max(a[3], t.bbox[3])], [180, 90, -180, -90]);
+  const tilesFor = async (bbox, reads) => (await tileList((b) => intersects(b, bbox), reads)).map((t) => ({ tip: t.tip, zoom: t.zoom, bytes: t.bytes }));
   // What reading every theme of a box's tiles takes: their heads, way names and
   // themes, not their huge shapes (read only for the features a query keeps).
   // The world's z0 tile alone has 35 MB of them, in every place's box.
   // (What a query reads is less, and with the by-kind copy much less: query's plan says.)
-  const tileBytes = (bbox) => {
-    const ts = index.tiles.filter((t) => intersects(t.bbox, bbox));
+  const tileBytes = async (bbox) => {
+    const ts = await tileList((b) => intersects(b, bbox));
     return ts.reduce((n, t) => n + (t.chunks ? t.head + (t.wayNames || 0) + t.chunks.reduce((m, c) => m + c, 0) : t.bytes), 0);
   };
 
@@ -663,7 +705,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   if (hasKinds && kindTiles < Infinity) copyIndex(KINDS).catch(() => {});
 
   return {
-    info: { ...index.source, goblin: base, tileCount: index.tiles.length, size: index.tiles.reduce((n, t) => n + t.bytes, 0) },
+    info: { ...index.source, goblin: base, tileCount: pieced ? index.tiles.count : index.tiles.length, size: pieced ? pieced.bytes : index.tiles.reduce((n, t) => n + t.bytes, 0) },
     extent,
     tilesFor,
     tileBytes,
@@ -687,7 +729,8 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     // ("@coarse": that error, in metres), not the outline read whole.
     async query({ bbox, boxes = null, filter, everything = false, names = null, exact = false, ways = false, quick = false, plan = false, areas = false, coarse = null, onProgress, signal } = {}) {
       const within = boxes ? meetsAny(boxes) : (b) => intersects(b, bbox);
-      const boxTiles = boxes ? index.tiles.filter((t) => within(t.bbox)).map((t) => ({ tip: t.tip, zoom: t.zoom, bytes: t.bytes })) : tilesFor(bbox);
+      const pieceReads = []; // (the tiles' pieces it read, if any)
+      const boxTiles = boxes ? (await tileList(within, pieceReads)).map((t) => ({ tip: t.tip, zoom: t.zoom, bytes: t.bytes })) : await tilesFor(bbox, pieceReads);
       const deepest = Math.max(...boxTiles.map((t) => t.zoom));
       // quick "deepest": the deepest tiles' alone, the quickest first answer (what's
       // small and near: the paths, shops and houses), before the tiles above them.
@@ -697,7 +740,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       // box's by-kind copy), if reading it is cheaper than the tiles (choose).
       const areasCopy = areas && hasAreas && !everything && !names;
       const kindsCopy = !areasCopy && hasKinds && !everything && !names && !quick && inBox.length >= kindTiles;
-      const chosen = []; // (what choosing read)
+      const chosen = [...pieceReads]; // (what choosing read, and the pieces)
       // (coarse: the copy's simplified outlines, where the tiles' are read whole: the copy.)
       const chose = !(areasCopy || kindsCopy) ? null : !choosing || (areasCopy && coarse) ? { copy: true } : await choose(areasCopy ? AREAS : KINDS, inBox, within, filter, skipOf, areasCopy ? ~0 : KINDS_BITS, quick, chosen);
       const onlyAreas = areasCopy && chose.copy;

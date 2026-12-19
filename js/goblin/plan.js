@@ -21,7 +21,7 @@ export async function plannedBy(goblin, bbox, filter) {
 /** A box's size, at once: { tiles, bytes, plans }, plans (plannedBy's, one per filter)
  *  only where the box is big: more tiles than `over.tiles`, or `over.bytes` or more. */
 export async function sized(goblin, bbox, filters = [], over = {}) {
-  const tiles = goblin.tilesFor(bbox).length, bytes = goblin.tileBytes(bbox);
+  const [tiles, bytes] = await Promise.all([goblin.tilesFor(bbox).then((t) => t.length), goblin.tileBytes(bbox)]);
   const big = tiles > (over.tiles ?? Infinity) || bytes >= (over.bytes ?? Infinity);
   return { tiles, bytes, plans: big ? await Promise.all(filters.map((f) => plannedBy(goblin, bbox, f))) : undefined };
 }

@@ -94,3 +94,74 @@ export function decodeTiles(bytes) {
   if (at !== bytes.length) throw new Error("tiles.bin: bytes left over");
   return tiles;
 }
+
+// ---------- pieces (#506) ----------
+// tiles.bin is read whole (the planet's, 1.9 MB), even for one city's tiles. Its pieces:
+// each zoom-PIECE_ZOOM cell's tiles (side by side in the list: the build's order), and a
+// first piece of the tiles above that zoom (every box's), each gzipped on its own, side by
+// side in tiles.pieces.bin; index.json's `tiles.pieces` says where (piecesRoot). A piece:
+// its tiles' places in the list (runs of neighbours: how many before, how many), each
+// run's offset in the pack, then the tiles as encodeTiles has them.
+export const PIECE_ZOOM = 6;
+const varints = () => {
+  const out = [];
+  const put = (n) => {
+    if (!Number.isSafeInteger(n) || n < 0) throw new Error(`tiles.bin: not a size: ${n}`);
+    for (; n >= 128; n = Math.floor(n / 128)) out.push((n % 128) | 128);
+    out.push(n);
+  };
+  return { out, put };
+};
+
+/** index.json's tiles -> its pieces, in their order: [{ cell: [col, row] (null: the tiles
+ *  above PIECE_ZOOM), at: [their places in the list] }]. */
+export function piecesOf(tiles, zoom = PIECE_ZOOM) {
+  const low = { cell: null, at: [] }, cells = new Map(), list = [];
+  tiles.forEach((t, i) => {
+    if (t.zoom < zoom) return void low.at.push(i);
+    const x = xFromLon((t.bbox[0] + t.bbox[2]) / 2), y = yFromLat((t.bbox[1] + t.bbox[3]) / 2);
+    const cell = [columnFromX(x, zoom), rowFromY(y, zoom)], key = cell.join("/");
+    let p = cells.get(key);
+    if (!p) cells.set(key, (p = { cell, at: [] })) && list.push(p);
+    else if (p.at.at(-1) !== i - 1) throw new Error(`tiles.bin: cell ${key}'s tiles aren't side by side`);
+    p.at.push(i);
+  });
+  return [low, ...list];
+}
+
+/** A piece's tiles (index.json's, at their places `at` in the list) -> its bytes, before gzip. */
+export function encodePiece(tiles, at, themes) {
+  const { out, put } = varints();
+  const runs = [];
+  at.forEach((i, k) => (k && at[k - 1] === i - 1 ? runs.at(-1).n++ : runs.push({ i, n: 1 })));
+  put(runs.length);
+  let end = 0;
+  for (const r of runs) { put(r.i - end); put(r.n); put(tiles[r.i].offset); end = r.i + r.n; }
+  let offset = 0;
+  const own = at.map((i) => { const t = { ...tiles[i], offset }; offset += t.bytes; return t; });
+  return Uint8Array.from([...out, ...encodeTiles(own, themes)]);
+}
+
+/** A piece's bytes (gunzipped) -> its tiles, each with `at`, its place in the list. */
+export function decodePiece(bytes) {
+  let p = 0;
+  const get = () => {
+    let n = 0, m = 1, b;
+    do { b = bytes[p++]; n += (b & 127) * m; m *= 128; } while (b & 128);
+    return n;
+  };
+  const runs = [];
+  let end = 0;
+  for (let k = get(); k > 0; k--) { const i = end + get(), n = get(); runs.push({ i, n, offset: get() }); end = i + n; }
+  const tiles = decodeTiles(bytes.subarray(p));
+  let k = 0;
+  for (const r of runs) {
+    let offset = r.offset;
+    for (let j = 0; j < r.n; j++, k++) { tiles[k].at = r.i + j; tiles[k].offset = offset; offset += tiles[k].bytes; }
+  }
+  if (k !== tiles.length) throw new Error("tiles.bin: a piece's runs aren't its tiles");
+  return tiles;
+}
+
+/** A piece's box: its cell's, or (the tiles above the pieces' zoom) the world's. */
+export const pieceBox = (zoom, cell) => (cell ? boxOf(zoom, cell[0], cell[1]) : boxOf(0, 0, 0));

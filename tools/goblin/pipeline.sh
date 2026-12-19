@@ -132,8 +132,8 @@ if [ ! -s "$WORK/crossings.tsv" ]; then
   mv "$WORK/crossings.tsv.part" "$WORK/crossings.tsv"
 fi
 
-# The index's tiles in tiles.bin, last (#329): small to download.
-if node -e 'process.exit(Array.isArray(require(process.argv[1]).tiles) ? 0 : 1)' "$(realpath "$WORK/themed/index.json")"; then
+# The index's tiles in tiles.bin, last (#329): small to download; and in pieces (#506).
+if node -e 'const t = require(process.argv[1]).tiles; process.exit(Array.isArray(t) || !t?.pieces ? 0 : 1)' "$(realpath "$WORK/themed/index.json")"; then
   step tilesbin node "$REPO/tools/goblin/tilesbin.mjs" "$WORK/themed" > "$WORK/tilesbin.log" 2>&1
 fi
 
