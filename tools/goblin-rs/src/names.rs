@@ -88,7 +88,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use std::borrow::Cow;
 use std::cmp::Ordering;
 use std::fmt::Write as _;
-use std::io::{BufRead, BufReader, Write};
+use std::io::{BufRead, BufReader, Read, Write};
 use std::sync::{LazyLock, OnceLock};
 use std::time::Instant;
 
@@ -1871,25 +1871,59 @@ struct Crossings {
     pairs: Vec<(i64, i64, u32, u32)>,
 }
 
-fn read_crossings(path: &str, bbox: Option<[f64; 4]>) -> Crossings {
+/// A crossings file's lines (zstd-compressed if it ends .zst).
+fn crossing_lines(path: &str) -> impl Iterator<Item = String> + '_ {
     let file = std::fs::File::open(path).unwrap_or_else(|e| fail(&format!("CROSSINGS={path}: {e}")));
-    let mut c = Crossings { names: Vec::new(), pairs: Vec::new() };
-    let mut ids: FxHashMap<String, u32> = FxHashMap::default();
-    let mut at: Vec<u32> = Vec::new();
-    for line in BufReader::with_capacity(1 << 20, file).lines() {
-        let line = line.unwrap_or_else(|e| fail(&format!("CROSSINGS={path}: {e}")));
+    let r: Box<dyn Read> = if path.ends_with(".zst") { Box::new(zstd::stream::read::Decoder::new(file).unwrap()) } else { Box::new(file) };
+    BufReader::with_capacity(1 << 20, r).lines().map(move |l| l.unwrap_or_else(|e| fail(&format!("CROSSINGS={path}: {e}"))))
+}
+/// A crossing's line's point (1e-5°), and its names; None for one outside bbox.
+fn crossing_at<'a>(path: &str, line: &'a str, bbox: Option<[f64; 4]>) -> Option<(i64, i64, std::str::Split<'a, char>)> {
+    let mut f = line.split('\t');
+    let num = |v: Option<&str>| v.and_then(|v| v.parse::<f64>().ok()).unwrap_or_else(|| fail(&format!("CROSSINGS={path}: not a crossings file")));
+    let (gx, gy) = (num(f.next()), num(f.next()));
+    let x = jsmath::round(crate::mercator::lon_from_x(gx) * 1e5) as i64;
+    let y = jsmath::round(crate::mercator::lat_from_y(gy) * 1e5) as i64;
+    let (lng, lat) = (x as f64 / 1e5, y as f64 / 1e5);
+    if bbox.is_some_and(|b| !(lng >= b[0] && lng <= b[2] && lat >= b[1] && lat <= b[3])) {
+        return None;
+    }
+    Some((x, y, f))
+}
+/// The crossings file's lines, each in the files of the areas it's in (in_box), zstd-
+/// compressed: an area's crossings read then, not the planet's held through every area
+/// (#461). The files' names, an area's each.
+fn split_crossings(path: &str, bbox: Option<[f64; 4]>, areas: &[Area], dir: &str) -> Vec<String> {
+    std::fs::create_dir_all(dir).unwrap_or_else(|e| fail(&format!("names: {dir}: {e}")));
+    let files: Vec<String> = areas.iter().map(|a| format!("{dir}/{}.zst", a.id)).collect();
+    let mut ws: Vec<_> = files.iter().map(|f| zstd::stream::write::Encoder::new(std::io::BufWriter::new(std::fs::File::create(f).unwrap_or_else(|e| fail(&format!("names: {f}: {e}")))), 1).unwrap()).collect();
+    for line in crossing_lines(path) {
         if line.is_empty() {
             continue;
         }
-        let mut f = line.split('\t');
-        let num = |v: Option<&str>| v.and_then(|v| v.parse::<f64>().ok()).unwrap_or_else(|| fail(&format!("CROSSINGS={path}: not a crossings file")));
-        let (gx, gy) = (num(f.next()), num(f.next()));
-        let x = jsmath::round(crate::mercator::lon_from_x(gx) * 1e5) as i64;
-        let y = jsmath::round(crate::mercator::lat_from_y(gy) * 1e5) as i64;
+        let Some((x, y, _)) = crossing_at(path, &line, bbox) else { continue };
         let (lng, lat) = (x as f64 / 1e5, y as f64 / 1e5);
-        if bbox.is_some_and(|b| !(lng >= b[0] && lng <= b[2] && lat >= b[1] && lat <= b[3])) {
+        for (a, w) in areas.iter().zip(ws.iter_mut()) {
+            if in_box(&a.bx, lng, lat) {
+                w.write_all(line.as_bytes()).and_then(|_| w.write_all(b"\n")).unwrap_or_else(|e| fail(&format!("names: {dir}: {e}")));
+            }
+        }
+    }
+    for w in ws {
+        w.finish().and_then(|mut w| w.flush()).unwrap_or_else(|e| fail(&format!("names: {dir}: {e}")));
+    }
+    files
+}
+
+fn read_crossings(path: &str, bbox: Option<[f64; 4]>) -> Crossings {
+    let mut c = Crossings { names: Vec::new(), pairs: Vec::new() };
+    let mut ids: FxHashMap<String, u32> = FxHashMap::default();
+    let mut at: Vec<u32> = Vec::new();
+    for line in crossing_lines(path) {
+        if line.is_empty() {
             continue;
         }
+        let Some((x, y, f)) = crossing_at(path, &line, bbox) else { continue };
         at.clear();
         for v in f {
             let id = match ids.get(v) {
@@ -2074,9 +2108,12 @@ pub fn run(src: &str, out: &str) {
         set_kinds(&mut kinds, count, 1);
     }
 
-    let crossings = std::env::var("CROSSINGS").ok().filter(|v| !v.is_empty()).map(|p| read_crossings(&p, bbox));
+    let cross_path = std::env::var("CROSSINGS").ok().filter(|v| !v.is_empty());
     std::fs::create_dir_all(out).unwrap_or_else(|e| fail(&format!("names: {out}: {e}")));
-    let mut cross_t = crossings.as_ref().map(|_| Table::new("cross", out));
+    // (With areas, each one's crossings in a file of its own: #461.)
+    let cross_dir = format!("{out}/cross.tmp");
+    let cross_files = cross_path.as_ref().filter(|_| multi).map(|p| split_crossings(p, bbox, &areas, &cross_dir));
+    let mut cross_t = cross_path.as_ref().map(|_| Table::new("cross", out));
     // (With one area, the addr table is the planet's already: no addrall.)
     let addr_all = multi;
     let mut addrcell_t = Some(Table::new("addrcell", out));
@@ -2095,7 +2132,7 @@ pub fn run(src: &str, out: &str) {
     let (names_t, local_t, addr_t) = (&mut names_t[0], &mut local_t[0], &mut addr_t[0]);
     let mut built: Vec<(String, [f64; 4])> = Vec::new();
     let no_kinds = Kinds { list: None, code: FxHashMap::default() };
-    for area in &areas {
+    for (ai, area) in areas.iter().enumerate() {
         if area.tiles.is_empty() {
             println!("area {}: no tiles", area.id);
             continue;
@@ -2133,6 +2170,10 @@ pub fn run(src: &str, out: &str) {
         println!("area {}: read {} tiles in {:.0} s", area.id, area.tiles.len(), t1.elapsed().as_secs_f64());
         let step = |what: &str, t: &mut Instant| { println!("  {what}: {:.1} s", t.elapsed().as_secs_f64()); *t = Instant::now(); };
         let mut ts = Instant::now();
+        let crossings = cross_path.as_ref().map(|p| match &cross_files {
+            Some(files) => read_crossings(&files[ai], None),
+            None => read_crossings(p, bbox),
+        });
         if let (Some(c), Some(t)) = (&crossings, cross_t.as_mut()) {
             let mut rows: Vec<String> = c
                 .pairs
@@ -2147,6 +2188,7 @@ pub fn run(src: &str, out: &str) {
             t.add(&pre, &dedupe(rows), &no_kinds, &cfg);
             step("cross rows", &mut ts);
         }
+        drop(crossings);
         // Each table written (its blocks compressed) while the next
         // one's rows are worked out: four files, the same bytes as one after another.
         let (addr_t, local_t, names_t) = (&mut *addr_t, &mut *local_t, &mut *names_t);
@@ -2269,6 +2311,9 @@ pub fn run(src: &str, out: &str) {
         step("written", &mut ts);
         built.push((area.id.clone(), area.bx));
         println!("area {}: {} tiles, {n} names rows, {:.0} s", area.id, area.tiles.len(), t1.elapsed().as_secs_f64());
+    }
+    if cross_files.is_some() {
+        std::fs::remove_dir_all(&cross_dir).unwrap_or_else(|e| fail(&format!("names: {cross_dir}: {e}")));
     }
     let addrall_t = addr_all.then(|| {
         let t = Instant::now();
