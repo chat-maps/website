@@ -122,6 +122,7 @@ export const TABLES = {
   names: {
     cols: { name: "TEXT", alias: "TEXT", kind: "TEXT", addr: "TEXT", town: "TEXT", popularity: "INTEGER", size_m2: "REAL", lon: "REAL", lat: "REAL", geom: "TEXT" },
     pushed: ["name", "alias"],
+    id: ["name", "also", "kind", "x", "y"],
     needs: "a name: name = 'Tim Hortons', or name like 'tim hort%' (or the same on alias)",
     // alias's keys (every row) or else name's (its main rows: the index's also empty);
     // rows whose names start so (each like: SQLite leaves them to us). (A plan: the table
@@ -147,6 +148,7 @@ export const TABLES = {
   addresses: {
     cols: { number: "TEXT", street: "TEXT", city: "TEXT", town: "TEXT", lon: "REAL", lat: "REAL", geom: "TEXT" },
     pushed: ["number", "street"],
+    id: ["number", "street", "x", "y"],
     needs: "a house number (number = '35'), or a box: within(geom, 'Kitchener') or lon and lat ranges",
     plan(c, bbox) {
       const eq = c.number?.find((x) => x.op === "eq");
@@ -164,6 +166,7 @@ export const TABLES = {
   crossings: {
     cols: { a: "TEXT", b: "TEXT", town: "TEXT", lon: "REAL", lat: "REAL", geom: "TEXT" },
     pushed: ["a", "b"],
+    id: ["a", "b", "x", "y"],
     needs: "both streets: a like 'king%' and b like 'university%'",
     // A pair is one row, under the first word of one of its names (js/core/namesearch.js
     // crossings): so both are needed to know which, and the row comes both ways round.
@@ -182,6 +185,7 @@ export const TABLES = {
   pois: {
     cols: { kind: "TEXT", name: "TEXT", osm: "TEXT", tags: "TEXT", lon: "REAL", lat: "REAL", geom: "TEXT", shape: "TEXT" },
     pushed: ["kind"],
+    id: ["osm", "kind"],
     needs: "a tag and a box: kind = 'amenity=cafe' (or like 'amenity=%') and within(geom, 'Kitchener') or lon and lat ranges",
     plan(c, bbox) {
       if (!c.kind || !bbox) return null;
@@ -209,6 +213,7 @@ export const TABLES = {
   tag_counts: {
     cols: { key: "TEXT", value: "TEXT", count: "INTEGER", least: "INTEGER", most: "INTEGER", lon: "REAL", lat: "REAL", geom: "TEXT" },
     pushed: ["key"],
+    id: ["key", "value"],
     needs: "a key and a box: key = 'amenity' and within(geom, 'Kitchener') or lon and lat ranges",
     plan(c, bbox) {
       const eq = c.key?.find((x) => x.op === "eq");
@@ -257,6 +262,17 @@ const intAt = (t, i) => {
   return any ? v : null;
 };
 const fieldsOf = (col) => (col === "lon" ? ["x"] : col === "lat" ? ["y"] : col === "geom" ? ["x", "y"] : col === "alias" ? ["also", "name"] : [FIELD[col] || col]);
+
+// A row's rowid: a hash of what it is (its table's id fields; crossings', which way round
+// too), not where it is in its batch: SQLite takes an or's terms one read at a time, and
+// drops a row whose rowid it has seen (two rows 0 of two reads: one, wrongly). (cyrb53.)
+function rowIdOf(s) {
+  let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+  for (let i = 0; i < s.length; i++) { const ch = s.charCodeAt(i); h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677); }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return 4294967296 * (2097151 & h2) + (h1 >>> 0);
+}
 
 // Crossings' columns, the other way round.
 const SWAP = { a: "b", b: "a" };
@@ -440,7 +456,7 @@ export function installTables(sqlite3, db, ask, scans) {
       // The = conditions the table checks: a value as SQLite has it in a TEXT column
       // (a number as text; NULL and '', which is NULL here, match nothing).
       const eqs = ours.map((k) => [cons[k][0], vals[k] == null ? null : vals[k] instanceof Uint8Array ? new TextDecoder().decode(vals[k]) : String(vals[k])]);
-      const fields = [...new Set([...used.flatMap(fieldsOf), ...plan.need, ...eqs.map(([col]) => col), ...(places.length && plan.counts == null ? ["x", "y"] : [])])];
+      const fields = [...new Set([...used.flatMap(fieldsOf), ...plan.need, ...(plan.counts == null ? t.id : []), ...eqs.map(([col]) => col), ...(places.length && plan.counts == null ? ["x", "y"] : [])])];
       const width = plan.width || 1;
       // (A row's column: with width 2, j = 2i + way, a and b swapped the other way round.)
       const valueOf = (b, j, col) => (width === 2 ? b.cols[j & 1 ? SWAP[col] || col : col][j >> 1] : b.cols[col][j]);
@@ -624,7 +640,10 @@ export function installTables(sqlite3, db, ask, scans) {
           const at = t ? t.starts[i] : 0, n = t ? t.starts[i + 1] - 1 - at : 0;
           if (n > 0) X.sqlite3_result_text(pCtx, t.at + at, n, -1); else X.sqlite3_result_null(pCtx);
         },
-        xRowid(pCursor, ppRowid) { vtab.xRowid(ppRowid, vtab.xCursor.get(pCursor).i); },
+        xRowid(pCursor, ppRowid) {
+          const c = vtab.xCursor.get(pCursor), j = c.list[c.i], i = c.width === 2 ? j >> 1 : j;
+          vtab.xRowid(ppRowid, rowIdOf(t.id.map((f) => c.batch.cols[f]?.[i] ?? "").join("\t") + (c.width === 2 ? `\t${j & 1}` : "")));
+        },
         // within(geom, …) on this table's geom, and pois' has_tag(tags, …): ours, so
         // xBestIndex sees them.
         xFindFunction(pVtab, nArg, zName, ppFunc, ppArg) {
