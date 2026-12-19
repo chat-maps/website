@@ -119,8 +119,8 @@ const FUNCTIONS = [
 // nearest(), a table: [call, what it does], its arguments, a join of it.
 const NEAREST = {
   row: ["nearest(kind, geom, k, metres)", "A table: the <code>k</code> features of <code>kind</code> nearest each point, none further than <code>metres</code> (1 and 2,000 if left out), with their <code>distance</code>. <code>left join</code> it to keep the rows with none.", true],
-  args: "<code>kind</code>, a <code>pois</code> tag (<code>'highway=bus_stop'</code>); <code>geom</code>, the point; then <code>k</code> (default 1) and <code>metres</code> (default 2,000), if wanted.",
-  cols: "<code>pois</code>' columns (<code>kind</code>, <code>name</code>, <code>osm</code>, <code>tags</code>, <code>lon</code>, <code>lat</code>, <code>geom</code>, <code>shape</code>), and <code>distance</code>, in metres.",
+  args: "<code>kind</code>, a <a href=\"#\" data-go=\"pois\"><code>pois</code></a> tag (<code>'highway=bus_stop'</code>); <code>geom</code>, the point; then <code>k</code> (default 1) and <code>metres</code> (default 2,000), if wanted.",
+  cols: "<a href=\"#\" data-go=\"pois\"><code>pois</code></a>' columns (<code>kind</code>, <code>name</code>, <code>osm</code>, <code>tags</code>, <code>lon</code>, <code>lat</code>, <code>geom</code>, <code>shape</code>), and <code>distance</code>, in metres.",
   join: "select h.osm, n.name, n.distance\nfrom pois h left join nearest('highway=bus_stop', h.geom) n\nwhere h.kind = 'amenity=cafe' and within(h.geom, 'Kitchener')",
 };
 
@@ -181,8 +181,7 @@ const PAGES = [
 // Each page's examples, by label (examples.js's: test/sqlhelp.test.mjs).
 export const PAGE_EXAMPLES = {
   ...Object.fromEntries(Object.entries(TABLES).map(([t, d]) => [t, d.examples])),
-  functions: ["35s within 300 m of Kitchener's Tim Hortons", "Kitchener's neighbourhoods with the most cafés", "Kitchener's neighbourhoods with no playground", "Waterloo homes more than 800 m from a bus stop (9 MB)"],
-  nearest: ["how far Waterloo homes are from a bus stop, as a chart (9 MB)"],
+  functions: ["35s within 300 m of Kitchener's Tim Hortons", "Kitchener's neighbourhoods with the most cafés", "Kitchener's neighbourhoods with no playground", "Waterloo homes more than 800 m from a bus stop (9 MB)", "how far Waterloo homes are from a bus stop, as a chart (9 MB)"],
   params: ["libraries in each county of a province (9 MB)"],
   budget: ["every address numbered 1 (over budget)"],
 };
@@ -282,14 +281,10 @@ export function openHelp({ examples, onTry, onBench, page = "start" }) {
       }
       const [nf, nwhat, nless] = NEAREST.row;
       parts.push(el("h4", "help-group", "Table-valued"));
-      const nt = el("table", "help-cols", "<thead><tr><th>Table</th><th>What it is</th><th></th></tr></thead>");
-      const ntb = el("tbody");
-      ntb.append(el("tr", "", `<td>${esc(nf)}</td><td>${nwhat}</td><td>${tag(nless)}</td>`));
-      ntb.append(el("tr", "", `<td>arguments</td><td>${NEAREST.args}</td><td></td>`));
-      ntb.append(el("tr", "", `<td>columns</td><td>${NEAREST.cols}</td><td></td>`));
-      nt.append(ntb);
-      parts.push(nt, el("pre", "help-snippet", highlight(NEAREST.join)), ...examplesOf("nearest"));
-      parts.push(el("h5", "", "Joins"), ...examplesOf(id));
+      const fn = el("div", "help-fn", `<div class="help-fn-h"><code>${esc(nf)}</code>${tag(nless)}</div><p>${nwhat}</p><dl><dt>Arguments</dt><dd>${NEAREST.args}</dd><dt>Columns</dt><dd>${NEAREST.cols}</dd></dl>`);
+      fn.append(el("pre", "help-snippet", highlight(NEAREST.join)));
+      parts.push(fn);
+      parts.push(el("h4", "help-group help-ex-all", "Examples"), ...examplesOf(id));
     } else if (id === "params") {
       parts.push(el("h3", "", "Parameters"));
       parts.push(el("p", "help-lede", "A named parameter, <code>:place</code> (or <code>@place</code>, <code>$place</code>), gets a box under the query. What's typed there is its value (a number, if it reads as one), and Copy link keeps it."));

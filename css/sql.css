@@ -99,6 +99,14 @@ table.help-cols td:last-child { width: 1%; white-space: nowrap; }
 .help-est .sw.in { background: #bbf7d0; } .help-est .sw.edge { background: #fef3c7; margin-left: 8px; }
 @media (max-width: 800px) { .help-est { grid-template-columns: 1fr; } }
 .help-body h4.help-group { font-size: 15px; margin: 20px 0 6px; color: #111827; }
+.help-fn { border: 1px solid #e5e7eb; border-radius: 10px; padding: 12px 16px; margin: 0 0 12px; }
+.help-fn-h { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.help-fn-h code { font-weight: 600; background: none; padding: 0; }
+.help-fn p { margin: 6px 0 10px; }
+.help-fn dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0 0 10px; }
+.help-fn dt { font-weight: 600; color: #374151; } .help-fn dd { margin: 0; }
+.help-fn .help-snippet { margin-bottom: 0; }
+.help-body h4.help-ex-all { margin-top: 28px; padding-top: 16px; border-top: 1px solid #e5e7eb; }
 .help-snippet { margin: 8px 0 12px; padding: 10px 14px; background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 10px; font: 12.5px/1.55 ui-monospace, monospace; white-space: pre-wrap; }
 .help-tag { font-size: 11px; border-radius: 999px; padding: 1px 8px; }
 .help-tag.k { background: #dcfce7; color: #166534; }
