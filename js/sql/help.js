@@ -31,7 +31,7 @@ export const TABLES = {
     cols: [
       ["number", "The house number, as text: <code>'35'</code>, <code>'12A'</code>.", "read"],
       ["street", "Its street: <code>= 'Northlake Drive'</code> or <code>like 'northlake%'</code>.", "read"],
-      ["city", "Its city, where the address says one."],
+      ["city", "Its <code>addr:city</code>, when present."],
       ["town", "The city, town, village or hamlet it's in, or nearest to."],
       ["region", "Its town's region (OSM <code>admin_level</code> 4), in English where OSM has it."],
       ["country", "Its town's country (OSM <code>admin_level</code> 2), in English where OSM has it."],
