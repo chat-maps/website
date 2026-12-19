@@ -120,7 +120,7 @@ const CELL_MAX = 64, CELL_ALL = 4096;
 
 export const TABLES = {
   names: {
-    cols: { name: "TEXT", alias: "TEXT", kind: "TEXT", addr: "TEXT", town: "TEXT", popularity: "INTEGER", size_m2: "REAL", lon: "REAL", lat: "REAL", geom: "TEXT" },
+    cols: { name: "TEXT", alias: "TEXT", kind: "TEXT", addr: "TEXT", town: "TEXT", region: "TEXT", country: "TEXT", popularity: "INTEGER", size_m2: "REAL", lon: "REAL", lat: "REAL", geom: "TEXT" },
     pushed: ["name", "alias"],
     id: ["name", "also", "kind", "x", "y"],
     needs: "a name: name = 'Tim Hortons', or name like 'tim hort%' (or the same on alias)",
@@ -147,7 +147,7 @@ export const TABLES = {
     },
   },
   addresses: {
-    cols: { number: "TEXT", street: "TEXT", city: "TEXT", town: "TEXT", lon: "REAL", lat: "REAL", geom: "TEXT" },
+    cols: { number: "TEXT", street: "TEXT", city: "TEXT", town: "TEXT", region: "TEXT", country: "TEXT", lon: "REAL", lat: "REAL", geom: "TEXT" },
     pushed: ["number", "street"],
     id: ["number", "street", "x", "y"],
     needs: "a house number (number = '35'), or a box: within(geom, 'Kitchener') or lon and lat ranges",
@@ -165,7 +165,7 @@ export const TABLES = {
     },
   },
   crossings: {
-    cols: { a: "TEXT", b: "TEXT", town: "TEXT", lon: "REAL", lat: "REAL", geom: "TEXT" },
+    cols: { a: "TEXT", b: "TEXT", town: "TEXT", region: "TEXT", country: "TEXT", lon: "REAL", lat: "REAL", geom: "TEXT" },
     pushed: ["a", "b"],
     id: ["a", "b", "x", "y"],
     needs: "both streets: a like 'king%' and b like 'university%'",
@@ -257,11 +257,12 @@ function startOf(conds, keyOf, words = false) {
 const starts = (k, s) => k.startsWith(s.prefix) || (s.words && k.includes(` ${s.prefix}`));
 // A names row's alias: the index's also, or on its main row (also empty), its name.
 const aliasOf = (b, i) => b.cols.also[i] || b.cols.name[i];
-// The index's field a column is read from (lon, lat and geom: from x and y). town: the
-// reader's, from the row's town id (reader.js townsOf). popularity: flags' QRank (flags >> 2;
-// its lower bits, Wikidata's and pins', not ours to show); size_m2: area's (log2 of its
-// box's m², 0 a point).
-const FIELD = { lon: "x", lat: "y", geom: "x", popularity: "flags", size_m2: "area" };
+// The index's field a column is read from (lon, lat and geom: from x and y). town, region
+// and country: the reader's, from the row's town id (reader.js townsOf; #561). popularity:
+// flags' QRank (flags >> 2; its lower bits, Wikidata's and pins', not ours to show);
+// size_m2: area's (log2 of its box's m², 0 a point).
+const FIELD = { lon: "x", lat: "y", geom: "x", popularity: "flags", size_m2: "area", region: "town", country: "town" };
+const TOWN_PART = { town: 0, region: 1, country: 2 };
 // A text column's value i as a whole number, from its bytes (no string made): null if none.
 const intAt = (t, i) => {
   if (!t) return null;
@@ -376,7 +377,7 @@ export function installTables(sqlite3, db, ask, scans) {
   // The plans xBestIndex made, by idxNum: { cons: [[column, op], …] in xFilter's argument
   // order, used: the columns the query reads }.
   const plans = [];
-  // Towns' names by id (the reader's): for the town column, kept a page.
+  // Towns' [name, region, country] by id (the reader's): for the town columns, kept a page.
   const townNames = new Map();
   // (geom's scratch buffer, for xColumn: 64 bytes, a point's GeoJSON fits.)
   const enc = new TextEncoder();
@@ -607,10 +608,10 @@ export function installTables(sqlite3, db, ask, scans) {
             return;
           }
           if (cols[k] instanceof Int32Array) { X.sqlite3_result_int(pCtx, cols[k][i]); return; }
-          // A town: its name, for the row's town id, the reader's: asked for the kept rows'
-          // ids from this one on, 64 rows' at first, then twice as many each time (a limit's
-          // few rows ask for few), and kept a page.
-          if (k === "town") {
+          // A town: its name (or region, or country, #561), for the row's town id, the
+          // reader's: asked for the kept rows' ids from this one on, 64 rows' at first, then
+          // twice as many each time (a limit's few rows ask for few), and kept a page.
+          if (k in TOWN_PART) {
             const ids = cols.town;
             if (!ids) { X.sqlite3_result_null(pCtx); return; }
             if (c.townsFor !== c.batch) Object.assign(c, { townsFor: c.batch, townsTo: 0, townsRun: 64 });
@@ -622,7 +623,7 @@ export function installTables(sqlite3, db, ask, scans) {
               catch (e) { capi.sqlite3_result_error(pCtx, String(e?.message || e), -1); return capi.SQLITE_ERROR; }
               Object.assign(c, { townsTo: to, townsRun: c.townsRun * 2 });
             }
-            const n = townNames.get(ids[i]);
+            const n = townNames.get(ids[i])?.[TOWN_PART[k]];
             if (n) capi.sqlite3_result_js(pCtx, n); else X.sqlite3_result_null(pCtx);
             return;
           }
