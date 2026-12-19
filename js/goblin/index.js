@@ -828,7 +828,9 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     // huge one's shape: its simplified outline, where it has one (the named-areas copy's,
     // tools/goblin/simplify.mjs), unless one of them is within its error of its edge
     // ("@coarse": that error, in metres), not the outline read whole.
-    async query({ bbox, boxes = null, filter, everything = false, names = null, exact = false, ways = false, quick = false, plan = false, areas = false, coarse = null, onProgress, signal } = {}) {
+    // shapes: false, a feature's huge shape isn't wanted (the SQL page, a query without
+    // pois' shape): not read, its simplified outline or its point in its place (#537).
+    async query({ bbox, boxes = null, filter, everything = false, names = null, exact = false, ways = false, quick = false, plan = false, areas = false, coarse = null, shapes: wantShapes = true, onProgress, signal } = {}) {
       const within = boxes ? meetsAny(boxes) : (b) => intersects(b, bbox);
       const pieceReads = []; // (the tiles' pieces it read, if any)
       const boxTiles = boxes ? (await tileList(within, pieceReads)).map((t) => ({ tip: t.tip, zoom: t.zoom, bytes: t.bytes })) : await tilesFor(bbox, pieceReads);
@@ -890,7 +892,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
           const at = next++;
           const t = tiles[at];
           signal?.throwIfAborted();
-          const { records, need = ~0, big = null, bytes = 0 } = await loadFor(t.tip, filter, everything, names, exact, ways, stats.reads, bbox, skipOf(t) | skip, quick, fromColumns?.get(t.tip) ?? null, plan);
+          const { records, need = ~0, big = null, bytes = 0 } = await loadFor(t.tip, filter, everything, names, exact, ways, stats.reads, bbox, skipOf(t) | skip, quick || !wantShapes, fromColumns?.get(t.tip) ?? null, plan);
           planned += bytes;
           if (plan && format.packed && need) {
             const u = byTip.get(t.tip);
@@ -937,7 +939,8 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
           const f = { type: "Feature", id: `${type}/${r.id}`, properties, geometry: null };
           const huge = big?.get(key);
           if (huge && quick) { seen.delete(key); continue; } // (for the full answer)
-          if (huge && coarse && r.o && huge.every((b) => b.tol !== undefined) && !nearEdge(r.o, r.b || box, Math.max(...huge.map((b) => b.tol)), coarse)) {
+          if (huge && !wantShapes) setShape(f, null, r.o, r.p);
+          else if (huge && coarse && r.o && huge.every((b) => b.tol !== undefined) && !nearEdge(r.o, r.b || box, Math.max(...huge.map((b) => b.tol)), coarse)) {
             setShape(f, null, r.o, r.p);
             f.properties["@coarse"] = Math.max(...huge.map((b) => b.tol));
             stats.coarse = (stats.coarse || 0) + 1;

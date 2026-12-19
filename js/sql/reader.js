@@ -223,7 +223,8 @@ async function pois({ rules, bbox, boxes, fields, ahead = false }) {
   // (The same filter for the same rules, filterFor's: the map's data keeps what a filter
   // kept of each chunk it read, for the next query with it. A join's inner reads, one a
   // row: 13 ms each -> 1 ms.)
-  try { fc = await g.query({ bbox, ...(boxes ? { boxes } : {}), filter, signal: stop.signal }); } finally { stop.abort(); poisEpoch = -1; }
+  // (Its huge shapes only for the shape column: a point's enough for the rest.)
+  try { fc = await g.query({ bbox, ...(boxes ? { boxes } : {}), filter, shapes: fields.includes("shape"), signal: stop.signal }); } finally { stop.abort(); poisEpoch = -1; }
   withinBudget();
   // (Only the fields asked for: a feature's tags and shape as JSON are the dear ones. A
   // shape's JSON kept, by its geometry, which the map's data hands out again for the
