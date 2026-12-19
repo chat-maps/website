@@ -10,7 +10,7 @@
 export const TABLES = {
   names: {
     blurb: "Anything with a name: shops, parks, schools, streets, places.",
-    needs: "<b>Needs a name.</b> Must filter on <code>name</code> or <code>alias</code>. e.g. <code>name = 'Tim Hortons'</code> or <code>name like 'tim hort%'</code>, or <code>name like '%public library%'</code>.",
+    needs: "<b>Needs a name.</b> Must filter on <code>name</code> or <code>alias</code>. e.g. <code>name = 'Tim Hortons'</code> or <code>alias like 'tim hort%'</code>, or <code>name like '%public library%'</code>.",
     cols: [
       ["name", "Its name.", "read"],
       ["alias", "Any of its names: its name, or an old, short, official or brand name. A thing has a row for each of its names; <code>name</code> searches only the main one.", "read"],
