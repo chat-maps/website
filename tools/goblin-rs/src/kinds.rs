@@ -12,7 +12,7 @@
 // (GOBLIN_DIR/kinds.tmp by default), then cell by cell, in Hilbert order (#529), each kind's in
 // order, in blocks (where one ends: past 3/4 of BLOCK_KB, where a record's hash says, #432).
 // kinds.json: { version: 3, parts: [{ file, start }] (as written, the starts alone:
-// js/goblin/parts.js), kinds: their names, in order, refs }: the top of a tree over the
+// js/goblin/parts.js), kinds: their names, in order, keys: KIND_KEYS, refs }: the top of a tree over the
 // kinds' trees (TOP refs at most), in the kinds' order. (COPY=areas: version 2, no kinds.)
 // A ref: [bbox, at, length, summary, level, big(, base, dirBase(, names))]. names, in
 // kinds.json's tree: the kinds under it, [first, last] (version 3, #442). at: from base (a
@@ -92,7 +92,9 @@ fn utf16_len(s: &str) -> usize {
 
 // ---------- js/goblin/kinds.js ----------
 
-const KIND_KEYS: [&str; 24] = ["amenity", "shop", "tourism", "leisure", "office", "craft", "healthcare", "club", "historic", "sport", "emergency", "public_transport", "man_made", "military", "landuse", "natural", "waterway", "boundary", "route", "aeroway", "piste:type", "golf", "power", "barrier"];
+/// js/goblin/kinds.js KEYS: OSM's primary-feature keys and a few more (#383), written in
+/// kinds.json for the reader.
+const KIND_KEYS: [&str; 33] = ["amenity", "shop", "tourism", "leisure", "office", "craft", "healthcare", "club", "historic", "sport", "emergency", "public_transport", "man_made", "military", "landuse", "natural", "waterway", "boundary", "route", "aeroway", "piste:type", "golf", "power", "barrier", "aerialway", "building", "geological", "highway", "place", "railway", "telecom", "water", "site"];
 /// A record's kinds: each of KIND_KEYS it has (#442), "~" if none.
 fn kinds_of(r: &Rec) -> Vec<String> {
     let out: Vec<String> = KIND_KEYS.iter().filter_map(|k| r.tag(k).map(|v| format!("{k}={v}"))).collect();
@@ -1264,6 +1266,10 @@ pub fn run(src: &str, dir: &str) {
         js_json(&mut kj, &Value::String("kinds".into()));
         kj.push(':');
         js_json(&mut kj, &Value::Array(order.iter().map(|&k| Value::String(names[k].clone())).collect()));
+        kj.push(',');
+        // (And the keys they're of, KIND_KEYS: the reader's, js/goblin/kinds.js, from here.)
+        kj.push_str("\"keys\":");
+        js_json(&mut kj, &Value::Array(KIND_KEYS.iter().map(|k| Value::String(k.to_string())).collect()));
         kj.push(',');
     }
     kj.push_str("\"refs\":[");

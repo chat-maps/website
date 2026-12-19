@@ -30,6 +30,7 @@ writeFileSync(`${dir}/${file}`, Buffer.concat(bufs));
 const rootJson = {
   version: whole.version,
   parts: whole.parts,
+  ...(whole.keys && { keys: whole.keys }),
   file,
   count: kinds.length,
   refs: refs.map((r) => [...r.slice(0, 3), null, ...r.slice(4)]),
