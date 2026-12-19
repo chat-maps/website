@@ -3,7 +3,7 @@
 // users get.
 
 import { applyActions } from "./spec.js";
-import { findPlaces, spotPlaces, normalize } from "./places.js";
+import { findPlaces, spotPlaces, normalize, DESTINATIONS } from "./places.js";
 import { search, tokenize, GENERIC, spotThings } from "./catalog.js";
 import { parseRequest } from "./parse.js";
 import { resolveColor } from "./colors.js";
@@ -110,7 +110,14 @@ export async function interpret(opts) {
   // to pin, whatever else their words could be.
   const address = given || dots ? null : parseAddress(text);
   const pinWanted = given || dots ? null : pinNameIn(text);
-  let parsed = given || address?.explicit || pinWanted ? null : parseRequest(catalog, spec, text, spotted);
+  // A park, university, ski area or protected area is a thing to show, like any other
+  // named one ("show mclennan park"), not the area: unless said as a place ("parks in
+  // mclennan park", "ski runs at chicopee"; "go to …" is below). Whether it was
+  // spotted at all was luck: "victoria park" isn't, the top Victoria Parks being far away.
+  const cued = (p) => new RegExp(`\\b(?:in|at|near|around)\\s+(?:the\\s+)?${(p.said || normalize(p.name)).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`).test(normalize(text));
+  const asThings = lookup ? spotted.filter((p) => DESTINATIONS.has(p.kind) && !cued(p)) : [];
+  const toParse = spotted.filter((p) => !asThings.includes(p));
+  let parsed = given || address?.explicit || pinWanted ? null : parseRequest(catalog, spec, text, toParse);
   // "downtown calgary": the place's downtown, picked by the app (js/core/downtown.js).
   const downtown = !!parsed?.downtown;
   // A dots layer on the map already: it shows these instead, unless "also"/"add" is said.
@@ -170,8 +177,18 @@ export async function interpret(opts) {
     // Words the parser doesn't know, in the plural ("walmarts"): the places
     // are named in the singular. (Not for known things tried as a name,
     // "grocery stores", which would find "… Grocery Store".)
-    const found = (await findName(name, parsed.area, { like })) || (/[a-z]s$/i.test(name) ? await lookup(name.replace(/['’]?s$/i, ""), spec, { like }) : null);
+    const near = (await findName(name, parsed.area, { like })) || (/[a-z]s$/i.test(name) ? await lookup(name.replace(/['’]?s$/i, ""), spec, { like }) : null);
+    // A park (say) the message names, found in the area by that name exactly (not
+    // "Wilfrid Laurier University - Faculty of Social Work" for the university)? Else
+    // the area it'd have been (there, or with it added: "add …"), and it shown there.
+    const exactly = (f) => asThings.some((p) => normalize(f?.tags?.name || "") === normalize(p.name));
+    const found = near && (!asThings.length || exactly(near)) ? near : null;
+    const before = !found && asThings.length ? parseRequest(catalog, spec, text, spotted) : null;
+    const there = before?.area?.length ? await findName(name, before.area, { like }) : null;
     if (found) parsed = { area: parsed.area, actions: [{ op: "add", what: name, found: forLayer(found), color }] };
+    else if (there) parsed = { area: before.area, actions: [{ op: "add", what: name, found: forLayer(there), color }] };
+    else if (before?.area?.length) parsed = (({ lookup: _, ...rest }) => rest)(before);
+    else if (near) parsed = { area: parsed.area, actions: [{ op: "add", what: name, found: forLayer(near), color }] };
     // Nothing called that, but it reads as an address ("35 dekay, kitchener,
     // on"): the address, below, with the area as it was.
     else if (address && findAddress) {

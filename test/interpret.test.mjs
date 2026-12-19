@@ -356,3 +356,39 @@ test("'cafes open now' after 'parks' adds cafes open now, not a filter on the pa
   await say(parks, "parks open now");
   assert.deepEqual(parks.layers.map((l) => [l.label, l.where || []]), [["parks", open]]);
 });
+
+test("a park, university or ski area after 'show' or 'add' is shown, not made the area, unless said as a place", async () => {
+  const KITCHENER = [-80.48, 43.43];
+  const MCLENNAN = { tags: { leisure: "park", name: "McLennan Park" }, types: "nwr", count: 1 };
+  // In the area: shown there, the area as it was.
+  for (const text of ["show mclennan park", "add McLennan Park"]) {
+    const spec = emptySpec();
+    await interpret({ catalog, spec, text, fetch: places, near: KITCHENER, lookup: async (n) => (/mclennan park/i.test(n) ? MCLENNAN : null) });
+    assert.deepEqual(spec.layers.map((l) => l.label), ["McLennan Park"], text);
+    assert.deepEqual(spec.places, [], text);
+  }
+  // Said as a place, or gone to: the area.
+  for (const text of ["parks in mclennan park", "go to mclennan park"]) {
+    const spec = emptySpec();
+    await interpret({ catalog, spec, text, fetch: places, near: KITCHENER, lookup: async (n) => (/mclennan park/i.test(n) ? MCLENNAN : null) });
+    assert.deepEqual(spec.places.map((p) => p.name), ["McLennan Park"], text);
+  }
+  // Not in the area (a map elsewhere): the area moves there, and it's shown.
+  const spec = emptySpec();
+  const lookup = async (n, s) => (/mclennan park/i.test(n) && s.places.some((p) => p.name === "McLennan Park") ? MCLENNAN : null);
+  await interpret({ catalog, spec, text: "show mclennan park", fetch: places, near: KITCHENER, lookup });
+  assert.deepEqual(spec.places.map((p) => p.name), ["McLennan Park"]);
+  assert.deepEqual(spec.layers.map((l) => l.label), ["McLennan Park"]);
+  // Found in the area only by the start of its name (a faculty's building, for the
+  // university): the place, as before, and it shown there.
+  const uni = emptySpec();
+  const FACULTY = { tags: { amenity: "university", name: "Wilfrid Laurier University - Faculty of Social Work" }, types: "nwr", count: 1 };
+  const LAURIER = { tags: { amenity: "university", name: "Wilfrid Laurier University" }, types: "nwr", count: 1 };
+  await interpret({ catalog, spec: uni, text: "show wilfrid laurier university", fetch: places, near: KITCHENER, lookup: async (n, s) => (s.places.some((p) => p.name === "Wilfrid Laurier University") ? LAURIER : FACULTY) });
+  assert.deepEqual(uni.places.map((p) => p.name), ["Wilfrid Laurier University"]);
+  assert.deepEqual(uni.layers.map((l) => l.label), ["Wilfrid Laurier University"]);
+  // With no lookup at all (no map data): the area, as before.
+  const bare = emptySpec();
+  await interpret({ catalog, spec: bare, text: "show mclennan park", fetch: places, near: KITCHENER });
+  assert.deepEqual(bare.places.map((p) => p.name), ["McLennan Park"]);
+});
