@@ -322,6 +322,7 @@ export function installTables(sqlite3, db, ask, scans) {
   const WITHIN = capi.SQLITE_INDEX_CONSTRAINT_FUNCTION || 150, HAS_TAG = WITHIN + 1;
   db.createFunction("has_tag", (ctx, tags, t) => hasTag(tags, t), { arity: 2, deterministic: true });
   const hasTagPtr = wasm.installFunction("v(pip)", (pCtx, argc, argv) => { const [g, t] = capi.sqlite3_values_to_js(argc, argv); capi.sqlite3_result_js(pCtx, hasTag(g, t)); });
+  const LIMIT = capi.SQLITE_INDEX_CONSTRAINT_LIMIT ?? 73, OFFSET = capi.SQLITE_INDEX_CONSTRAINT_OFFSET ?? 74;
   const OPS = { [capi.SQLITE_INDEX_CONSTRAINT_EQ]: "eq", [capi.SQLITE_INDEX_CONSTRAINT_LIKE]: "like", [capi.SQLITE_INDEX_CONSTRAINT_GE]: "ge", [capi.SQLITE_INDEX_CONSTRAINT_GT]: "ge", [capi.SQLITE_INDEX_CONSTRAINT_LE]: "le", [capi.SQLITE_INDEX_CONSTRAINT_LT]: "le" };
   // The plans xBestIndex made, by idxNum: { cons: [[column, op], …] in xFilter's argument
   // order, used: the columns the query reads }.
@@ -442,7 +443,8 @@ export function installTables(sqlite3, db, ask, scans) {
       }
       // The next batch, and which of its rows (j: row i, or with width 2, j = 2i + way) pass.
       cur.next = (scan) => {
-        const b = ask(scan == null ? (plan.rules ? { rules: plan.rules, bbox, boxes, fields } : plan.counts != null ? { counts: plan.counts, bbox, boxes, fields } : { table: plan.table, prefix: plan.prefix, bbox, cells: plan.cells, fields }) : { scan });
+        const limit = c.limit?.[0]?.v != null ? +c.limit[0].v + (+c.offset?.[0]?.v || 0) : null;
+        const b = ask(scan == null ? (plan.rules ? { rules: plan.rules, bbox, boxes, fields, ...(limit > 0 ? { limit } : {}) } : plan.counts != null ? { counts: plan.counts, bbox, boxes, fields } : { table: plan.table, prefix: plan.prefix, bbox, cells: plan.cells, fields }) : { scan });
         Object.assign(cur.log, { areas: b.areas, read: b.read, unit: b.unit, via: plan.table });
         cur.scan = b.scan;
         cur.done = b.done;
@@ -504,6 +506,15 @@ export function installTables(sqlite3, db, ask, scans) {
           const plan = [], ours = [];
           for (let i = 0; i < ii.$nConstraint; i++) {
             const c = ii.nthConstraint(i);
+            // (SQLite's limit and offset, where it says them (one table, its conditions
+            // all ours): pois reads first what's likeliest to be enough, reader.js.)
+            const lim = c.$op === LIMIT ? "limit" : c.$op === OFFSET ? "offset" : null;
+            if (lim) {
+              if (!c.$usable || name !== "pois") continue;
+              plan.push([lim, lim]);
+              ii.nthConstraintUsage(i).$argvIndex = plan.length;
+              continue;
+            }
             const col = cols[c.$iColumn], op = c.$op === WITHIN ? "within" : c.$op === HAS_TAG ? "has_tag" : OPS[c.$op];
             if (!c.$usable || !op) continue;
             const box = (BOX.includes(col) && (op === "ge" || op === "le")) || (col === "geom" && op === "within");

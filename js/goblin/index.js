@@ -830,19 +830,21 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     // ("@coarse": that error, in metres), not the outline read whole.
     // shapes: false, a feature's huge shape isn't wanted (the SQL page, a query without
     // pois' shape): not read, its simplified outline or its point in its place (#537).
-    async query({ bbox, boxes = null, filter, everything = false, names = null, exact = false, ways = false, quick = false, plan = false, areas = false, coarse = null, shapes: wantShapes = true, onProgress, signal } = {}) {
+    // tips: only these tiles (a Set of tips), from the tiles alone, not a copy (the SQL
+    // page's first batch for a query with a limit: the tiles with the most matches).
+    async query({ bbox, boxes = null, filter, everything = false, names = null, exact = false, ways = false, quick = false, plan = false, areas = false, coarse = null, shapes: wantShapes = true, tips = null, onProgress, signal } = {}) {
       const within = boxes ? meetsAny(boxes) : (b) => intersects(b, bbox);
       const pieceReads = []; // (the tiles' pieces it read, if any)
       const boxTiles = boxes ? (await tileList(within, pieceReads)).map((t) => ({ tip: t.tip, zoom: t.zoom, bytes: t.bytes })) : await tilesFor(bbox, pieceReads);
       const deepest = Math.max(...boxTiles.map((t) => t.zoom));
       // quick "deepest": the deepest tiles' alone, the quickest first answer (what's
       // small and near: the paths, shops and houses), before the tiles above them.
-      const inBox = quick === "deepest" ? boxTiles.filter((t) => t.zoom === deepest) : boxTiles;
+      const inBox = (quick === "deepest" ? boxTiles.filter((t) => t.zoom === deepest) : boxTiles).filter((t) => !tips || tips.has(t.tip));
       const skipOf = (t) => (quick && t.zoom < deepest ? ROUTES : 0);
       // A copy, where the sidecar has one the query can read (the named areas', or a big
       // box's by-kind copy), if reading it is cheaper than the tiles (choose).
-      const areasCopy = areas && hasAreas && !everything && !names;
-      const kindsCopy = !areasCopy && hasKinds && !everything && !names && !quick && inBox.length >= kindTiles;
+      const areasCopy = areas && hasAreas && !everything && !names && !tips;
+      const kindsCopy = !areasCopy && hasKinds && !everything && !names && !quick && !tips && inBox.length >= kindTiles;
       const chosen = [...pieceReads]; // (what choosing read, and the pieces)
       // (coarse: the copy's simplified outlines, where the tiles' are read whole: the copy.)
       const chose = !(areasCopy || kindsCopy) ? null : !choosing || (areasCopy && coarse) ? { copy: true } : await choose(areasCopy ? AREAS : KINDS, inBox, within, filter, skipOf, areasCopy ? ~0 : KINDS_BITS, quick, chosen);

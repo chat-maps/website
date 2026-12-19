@@ -159,6 +159,7 @@ async function search(q) {
 async function more({ scan: id }) {
   const scan = scans.get(id);
   if (!scan) throw new Error("the index: that read is over");
+  if (scan.pois) return morePois(scan);
   withinBudget();
   // What each piece would read, its lists read but not its blocks (names.plan): this
   // round's, and the next's read ahead, while this one's blocks are read. (Each round a
@@ -199,38 +200,76 @@ function finish(scan, chunks) {
 // (rules, js/core/rules.js: [{ amenity: "cafe" }]): every feature at once, one batch.
 // kind: the tag's "key=value"; osm: "n123", "w45", "r6"; x and y: its point (a shape's,
 // its box's middle); tags, JSON; shape, its GeoJSON geometry.
+// With a limit (SQLite's, tables.js: rows it wants at most), two batches: first the
+// tiles the counts say have the most matches in the box, enough for the limit twice
+// over; then, only if SQLite asks for more, every feature as above but those.
 const MAX_AHEAD = 4 * 1048576; // (bytes)
-async function pois({ rules, bbox, boxes, fields, ahead = false }) {
+async function pois({ rules, bbox, boxes, fields, ahead = false, limit = null }) {
+  const filter = filterFor(["rules", rules]);
+  // ahead: a join's inner reads, the whole of them at once (tables.js holds them): only if
+  // that's cheap, what it would read at most a quarter of the budget left and MAX_AHEAD.
+  if (ahead) {
+    const plan = await readMap(async (g, signal) => g.query({ bbox, filter, plan: true, signal })).catch((e) => { if (/over budget/.test(e?.message)) throw e; return null; });
+    if (!plan || plan.bytes > Math.min(MAX_AHEAD, (budget - spent) / 4)) return { declined: true };
+  }
+  const q = { rules, bbox, boxes, fields, filter };
+  const tips = limit && !ahead ? await densest(q, limit).catch((e) => { if (/over budget/.test(e?.message)) throw e; return null; }) : null;
+  const fc = await readMap((g, signal) => g.query({ bbox, ...(boxes ? { boxes } : {}), filter, shapes: fields.includes("shape"), ...(tips ? { tips } : {}), signal }));
+  const n = boxes?.length || 1;
+  if (!tips) return { scan: 0, chunks: [chunkOf(poiRows(fc.features, q), fields)], fields, done: true, areas: n, read: n, unit: "box" };
+  // (The rest, if SQLite asks: more() reads it.)
+  const scan = { id: ++lastScan, pois: q, seen: new Set(fc.features.map((f) => f.id)), areas: n };
+  scans.set(scan.id, scan);
+  for (const old of scans.keys()) if (scans.size > 64) scans.delete(old);
+  return { scan: scan.id, chunks: [chunkOf(poiRows(fc.features, q), fields)], fields, done: false, areas: n, read: 0, unit: "box" };
+}
+// The rest of a pois read with a limit: every feature but those of its first batch.
+async function morePois(scan) {
+  scans.delete(scan.id);
+  const { bbox, boxes, fields, filter } = scan.pois;
+  const fc = await readMap((g, signal) => g.query({ bbox, ...(boxes ? { boxes } : {}), filter, shapes: fields.includes("shape"), signal }));
+  const rest = fc.features.filter((f) => !scan.seen.has(f.id));
+  return { scan: scan.id, chunks: [chunkOf(poiRows(rest, scan.pois), fields)], fields, done: true, areas: scan.areas, read: scan.areas, unit: "box" };
+}
+// The map's data, read for this query (its reads counted, and stopped once it's over
+// budget: signal).
+async function readMap(read) {
   poisEpoch = epoch;
   // (A big cache: its 1024 pieces, oldest out first, and a query over Ontario pushed out
   // its own first reads: run again, it read 9.9 MB of its 13 again. Its memory: no more.)
   goblin ||= openGoblin(goblinBase, { fetch: loggedMap, cacheSize: 16384 });
   goblin.catch(() => (goblin = null));
-  const g = await goblin;
-  const [key] = Object.keys(rules[0]);
-  // (Over budget, it stops reading its tiles, too: signal.)
   const stop = new AbortController();
-  const filter = filterFor(["rules", rules]);
-  // ahead: a join's inner reads, the whole of them at once (tables.js holds them): only if
-  // that's cheap, what it would read at most a quarter of the budget left and MAX_AHEAD.
-  if (ahead) {
-    try {
-      const plan = await g.query({ bbox, filter, plan: true, signal: stop.signal });
-      if (plan.bytes > Math.min(MAX_AHEAD, (budget - spent) / 4)) { stop.abort(); poisEpoch = -1; return { declined: true }; }
-    } catch (e) { stop.abort(); poisEpoch = -1; if (/over budget/.test(e?.message)) throw e; return { declined: true }; }
-  }
-  let fc;
-  // (The same filter for the same rules, filterFor's: the map's data keeps what a filter
-  // kept of each chunk it read, for the next query with it. A join's inner reads, one a
-  // row: 13 ms each -> 1 ms.)
-  // (Its huge shapes only for the shape column: a point's enough for the rest.)
-  try { fc = await g.query({ bbox, ...(boxes ? { boxes } : {}), filter, shapes: fields.includes("shape"), signal: stop.signal }); } finally { stop.abort(); poisEpoch = -1; }
-  withinBudget();
-  // (Only the fields asked for: a feature's tags and shape as JSON are the dear ones. A
-  // shape's JSON kept, by its geometry, which the map's data hands out again for the
-  // same feature.)
+  try { return await read(await goblin, stop.signal); } finally { stop.abort(); poisEpoch = -1; withinBudget(); }
+}
+// The tiles to read first for `limit` rows: by the counts (#523), the most matches in the
+// box first (a tile's count times the share of it in the box), till they're twice the
+// limit. Null if that's every tile with any, or the map's data has no counts.
+// (The counts are a guess: a has_tag(), a like, within() keep fewer. The second batch
+// reads whatever the first lacked.)
+async function densest({ rules, bbox, boxes }, limit) {
+  const [key] = Object.keys(rules[0]), value = rules[0][key];
+  const tiles = await readMap((g) => g.counts({ key, bbox, boxes }));
+  if (!tiles) return null;
+  const areaOf = (b) => Math.max(0, b[2] - b[0]) * Math.max(0, b[3] - b[1]);
+  const meet = (a, b) => [Math.max(a[0], b[0]), Math.max(a[1], b[1]), Math.min(a[2], b[2]), Math.min(a[3], b[3])];
+  const ranked = tiles.map((t) => {
+    const share = Math.min(1, (boxes || [bbox]).reduce((n, b) => n + areaOf(meet(t.bbox, meet(b, bbox))), 0) / (areaOf(t.bbox) || 1));
+    const n = (t.counts || []).reduce((m, c, i) => { const v = t.entries[i][0]; return m + (typeof v === "string" && (value === "*" || v === value) ? c : 0); }, 0);
+    return { tip: t.tip, n: n * share };
+  }).filter((t) => t.n > 0).sort((a, b) => b.n - a.n);
+  const tips = new Set();
+  let sum = 0;
+  for (const t of ranked) { if (sum >= 2 * limit) break; tips.add(t.tip); sum += t.n; }
+  return tips.size && tips.size < ranked.length ? tips : null;
+}
+// Features as pois' rows: only the fields asked for (a feature's tags and shape as JSON
+// are the dear ones). A shape's JSON kept, by its geometry, which the map's data hands
+// out again for the same feature.
+function poiRows(features, { rules, fields }) {
+  const [key] = Object.keys(rules[0]);
   const want = new Set(fields);
-  const rows = fc.features.map((f) => {
+  return features.map((f) => {
     const p = f.properties, r = {};
     if (want.has("kind")) r.kind = `${key}=${p[key]}`;
     if (want.has("name")) r.name = p.name ?? "";
@@ -243,8 +282,6 @@ async function pois({ rules, bbox, boxes, fields, ahead = false }) {
     if (want.has("shape")) r.shape = f.geometry ? jsonOf(f.geometry) : "";
     return r;
   });
-  const n = boxes?.length || 1;
-  return { scan: 0, chunks: [chunkOf(rows, fields)], fields, done: true, areas: n, read: n, unit: "box" };
 }
 // tag_counts: a key's values' counts (#523) in a box (or its boxes: an outline's), from
 // the map's data's tiles: of each tile, its counts, times the share of it in the box (an
@@ -253,13 +290,8 @@ async function pois({ rules, bbox, boxes, fields, ahead = false }) {
 // (Thai, middle-eastern), whose count would be only an upper bound, and a loose one
 // (every record of its probe, those without the key too).
 async function tagCounts({ counts: key, bbox, boxes }) {
-  poisEpoch = epoch; // (its reads this query's: loggedMap)
-  goblin ||= openGoblin(goblinBase, { fetch: loggedMap, cacheSize: 16384 });
-  goblin.catch(() => (goblin = null));
-  let tiles;
-  try { tiles = await (await goblin).counts({ key, bbox, boxes }); } finally { poisEpoch = -1; }
+  const tiles = await readMap((g) => g.counts({ key, bbox, boxes }));
   if (!tiles) throw new Error("tag_counts: this map's data has no counts");
-  withinBudget();
   const areaOf = (b) => Math.max(0, b[2] - b[0]) * Math.max(0, b[3] - b[1]);
   const meet = (a, b) => [Math.max(a[0], b[0]), Math.max(a[1], b[1]), Math.min(a[2], b[2]), Math.min(a[3], b[3])];
   const by = new Map(); // value -> [count, least, most]
