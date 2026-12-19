@@ -41,7 +41,7 @@ export const TABLES = {
   },
   crossings: {
     blurb: "Where two streets meet. Each crossing exists in both orders: <code>a</code> King, <code>b</code> Queen, and <code>a</code> Queen, <code>b</code> King.",
-    needs: "<b>Needs both streets.</b> <code>a like 'king%' and b like 'university%'</code> (or <code>=</code>).",
+    needs: "<b>Needs at least one street.</b> <code>a like 'king%' and b like 'university%'</code> (or <code>=</code>).",
     cols: [
       ["a", "One street.", "read"],
       ["b", "The other.", "read"],
@@ -50,7 +50,7 @@ export const TABLES = {
       ["country", "Its town's country (OSM <code>admin_level</code> 2), in English where OSM has it."],
       ["lon, lat, geom", "Where they cross; <code>geom</code> as GeoJSON.", "box"],
     ],
-    examples: ["where King meets Weber (three times)"],
+    examples: ["where King meets Weber (three times)", "every street that crosses Weber"],
   },
   pois: {
     blurb: "Every feature in the map's data with a given tag: cafés, parks, bus stops, ski runs, boundaries. Each row carries all its OSM tags and its shape.",
@@ -82,7 +82,7 @@ export const TABLES = {
 };
 
 const CARD = { names: "places by name", addresses: "house numbers", crossings: "intersections", pois: "map features", tag_counts: "tallies" };
-const NEEDS = { names: "needs a name", addresses: "needs a number or a box", crossings: "needs both streets", pois: "needs a tag and a box", tag_counts: "needs a key and a box" };
+const NEEDS = { names: "needs a name", addresses: "needs a number or a box", crossings: "needs at least one street", pois: "needs a tag and a box", tag_counts: "needs a key and a box" };
 const TAG = { read: ["k", "limits network data"], box: ["k", "limits network data"], has_tag: ["k", "limits network data"] };
 
 // The functions: [call, what it does, whether it reads less].
