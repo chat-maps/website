@@ -1,4 +1,0 @@
-Node.js v22.23.5's deps/zlib (Chromium's zlib, 1.3.1 at 51b7f2abdade71cd9bb0e7a373ef2610ec6f9daf),
-from https://nodejs.org/dist/v22.23.5/node-v22.23.5.tar.gz: only what deflate needs, unchanged.
-Its deflate's hash differs from canonical zlib's, so its output does too; goblin-rs
-builds it so that its gzip is byte for byte Node's zlib.gzipSync.

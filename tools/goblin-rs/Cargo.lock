@@ -127,7 +127,6 @@ dependencies = [
 name = "goblin-rs"
 version = "0.1.0"
 dependencies = [
- "cc",
  "crc32c",
  "flate2",
  "libdeflater",

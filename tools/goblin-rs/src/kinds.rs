@@ -26,8 +26,8 @@
 // entries together. A kind's tree: up to ROOT refs.
 //   goblin-rs kinds SIDECAR_DIR GOBLIN_DIR   [COPY=areas, JOBS, PART_MAX, KEYS=all,
 //   GRID=1, SPLIT_BITS, CELL_MAX, TMP_DIR; BLOCK_KB, CELL_BITS, DIR_KB, ROOT, TOP, CAP, CAP_BLOCK]
-// Blocks and directory pieces are gzipped as the pack is (libdeflate; GZIP=node for Node's
-// level 9). A cell is split in four past CELL_MAX bytes (1e9) of its records as written
+// Blocks and directory pieces are gzipped as the pack is (libdeflate level 9). A cell is
+// split in four past CELL_MAX bytes (1e9) of its records as written
 // here: it bounds memory only, as each kind's records come in the same order either way. Cells are read and sorted ahead on all
 // cores; this thread only blocks them. (A cell past CELL_MAX is split here, on this
 // thread alone: so SPLIT_BITS is 8 by default, the planet's cells under it, its biggest
@@ -36,7 +36,7 @@
 
 use crate::codec::{encode, Rec, Ring};
 use crate::geometry::{all_points, Geom};
-use crate::gzip::pack_gzip;
+use crate::gzip::gzip;
 use crate::json;
 use crate::jsmath;
 use crate::keys::query_keys;
@@ -687,7 +687,7 @@ impl<W: FnMut(&[u8]) -> u64> Tree<'_, W> {
             ref_json(&mut s, r, true, false);
         }
         s.push(']');
-        let bytes = pack_gzip(s.as_bytes());
+        let bytes = gzip(s.as_bytes());
         stats.dir_bytes += bytes.len() as u64;
         let level = 1 + list.iter().map(|r| r.level).max().unwrap();
         let at = (self.write)(&bytes);
@@ -991,7 +991,7 @@ pub fn run(src: &str, dir: &str) {
                     let recs = Parser::new(format!("[{}]", lines.join(",")).as_bytes()).records().unwrap_or_else(|e| panic!("{e}"));
                     let refs: Vec<&Rec> = recs.iter().collect();
                     let both = encode(&refs, true);
-                    let (a, b) = (pack_gzip(&both.plain), pack_gzip(&both.keysets));
+                    let (a, b) = (gzip(&both.plain), gzip(&both.keysets));
                     let bytes = if b.len() < a.len() { b } else { a };
                     let mut head = head_of(&recs, keys.as_ref(), None);
                     head.push('}');
@@ -1247,5 +1247,5 @@ pub fn run(src: &str, dir: &str) {
     js_json(&mut s, &index);
     std::fs::write(format!("{dir}/index.json"), s).unwrap();
     let mb = |n: f64| format!("{:.2} MB", n / 1e6);
-    println!("{} kinds, {} blocks, {}; directories {}; {stem}.json {} ({} gzipped)", names.len(), stats.blocks, mb(stats.block_bytes as f64), mb(stats.dir_bytes as f64), mb(utf16_len(&kj) as f64), mb(pack_gzip(kj.as_bytes()).len() as f64));
+    println!("{} kinds, {} blocks, {}; directories {}; {stem}.json {} ({} gzipped)", names.len(), stats.blocks, mb(stats.block_bytes as f64), mb(stats.dir_bytes as f64), mb(utf16_len(&kj) as f64), mb(gzip(kj.as_bytes()).len() as f64));
 }
