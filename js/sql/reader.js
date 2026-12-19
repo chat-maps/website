@@ -244,7 +244,8 @@ async function readMap(read) {
 }
 // The tiles to read first for `limit` rows: by the counts (#523), the most matches in the
 // box first (a tile's count times the share of it in the box, or in boxes: a place's
-// outline's, so the densest of its box isn't a neighbour's), till they're twice the
+// outline's, finely (tables.js: 64 by 64), so the densest of its box isn't a neighbour's:
+// the Netherlands' box, the Caribbean to Germany), till they're twice the
 // limit. Null if that's every tile with any, or the map's data has no counts.
 // (The counts are a guess: a has_tag(), a like, within() keep fewer. The second batch
 // reads whatever the first lacked.)
