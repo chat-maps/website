@@ -1,4 +1,4 @@
-// Uploads a goblin sidecar (tools/goblin/build.mjs) through the site's upload proxy
+// Uploads a goblin sidecar (goblin-rs) through the site's upload proxy
 // (worker/index.js), to files.furfle.com/site/goblin/<name>/.
 //   node tools/goblin/upload.mjs OUTDIR NAME
 // The token: CLOUDFLARE_API_TOKEN, or added by a proxy, as for tools/media.mjs.

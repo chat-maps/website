@@ -20,8 +20,7 @@ export function partAt(parts, at) {
   return parts[lo];
 }
 
-// Each part at most this many bytes, by default (tools/goblin/themed.mjs, kinds.mjs,
-// columns.mjs; goblin-rs's PART_MAX).
+// Each part at most this many bytes, by default (goblin-rs themed, kinds and columns: PART_MAX).
 export const PART_MAX = 4e6;
 
 /** Where a pack in the quadtree's order is cut (tools/goblin/cellparts.mjs, #432): its tiles'

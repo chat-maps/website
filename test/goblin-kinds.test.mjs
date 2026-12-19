@@ -1,4 +1,4 @@
-// The by-kind copy (#333, step 3): built by tools/goblin/kinds.mjs beside a goblin-10
+// The by-kind copy (#333, step 3): built by goblin-rs kinds beside a goblin-10
 // sidecar, and read by js/goblin/index.js for queries it can answer.
 import { test } from "node:test";
 import assert from "node:assert/strict";

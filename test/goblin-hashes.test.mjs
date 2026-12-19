@@ -91,9 +91,3 @@ test("names, kinds: a place renamed changes its block and the next or so, not ev
     rmSync(dir, { recursive: true, force: true });
   }
 });
-
-test("names: blocks cut by xxHash32, as published (and as goblin-rs's xxhash-rust)", async () => {
-  const { xxh32 } = await import("../js/goblin/names.js");
-  const e = new TextEncoder();
-  for (const [s, h] of [["", 0x02cc5d05], ["a", 0x550d7456], ["abc", 0x32d153ff], ["Nobody inspects the spammish repetition", 0xe2293b2f]]) assert.equal(xxh32(e.encode(s)), h, s);
-});

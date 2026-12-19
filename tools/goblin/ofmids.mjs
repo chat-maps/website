@@ -1,4 +1,4 @@
-// The OSM IDs in OpenFreeMap's live z14 tiles over a box, for tools/goblin/build.mjs:
+// The OSM IDs in OpenFreeMap's live z14 tiles over a box, for goblin-rs:
 // what the basemap the app draws will be able to draw by ID. {zoom, build, node[], way[], relation[]}.
 // The tiles' IDs are osm id * 10 + 1 (node), 2 (way), 3 (relation) or 0 (ways merged: left
 // out, as the feature is many ways, a tile's buildings say, under one of their IDs).

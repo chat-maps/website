@@ -1,4 +1,4 @@
-// The name index (tools/goblin/names.mjs, js/goblin/names.js, js/core/namesearch.js, #334):
+// The name index (goblin-rs names, js/goblin/names.js, js/core/namesearch.js, #334):
 // built from a small packed sidecar, read back by byte range.
 import { test } from "node:test";
 import assert from "node:assert/strict";

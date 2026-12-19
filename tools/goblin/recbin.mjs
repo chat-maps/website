@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// A sidecar tile's records in binary (tileExt "rec.zst", zstd'd): what tools/goblin/build.mjs
+// A sidecar tile's records in binary (tileExt "rec.zst", zstd'd): what goblin-rs
 // and goblin-rs write, for themed and kinds to read, instead of JSON, a fifth of whose time
 // went to reading it (BC). Decoded, the same records as JSON.parse gave (their fields' order
 // aside). goblin-rs's recbin.rs is the same, byte for byte (CI compares the two builds).

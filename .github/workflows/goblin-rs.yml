@@ -1,13 +1,12 @@
-# The goblin build twice, in JS (tools/goblin/build.mjs) and in Rust
-# (tools/goblin-rs), on the same GOB: their sidecars must be the same, byte
-# for byte; and so must its conversion to goblin-11 (tools/goblin/themed.mjs and
-# goblin-rs themed, with GZIP=node: it ships libdeflate's, checked by what it decodes to), and so
-# must its name index (tools/goblin/names.mjs and goblin-rs names), and its by-kind and
-# named-areas copies (tools/goblin/kinds.mjs and goblin-rs kinds). Either one changing without the other fails here. The GOB (Waterloo,
-# 21 MB) and its basemap IDs (goblin-rs predict-ids', with lakes' zooms: waterFrom) are a
-# fixture in R2, goblin-fixture-waterloo-2.
+# The goblin build (tools/goblin-rs) on a GOB (Waterloo, 21 MB) and its basemap IDs
+# (goblin-rs predict-ids', with lakes' zooms: waterFrom), a fixture in R2,
+# goblin-fixture-waterloo-2: its sidecar, its packs (goblin-11, read back with the browser's
+# decoder: tools/goblin/roundtrip.mjs), its name index, head columns, and by-kind and
+# named-areas copies, each built again in other ways that must give the same files (small
+# caches, IDS.bin, cells split, a pack in many parts). Its copies of the browser's
+# functions are held to the browser's by test/goblin-probe.test.mjs (tests.yml), #491.
 
-name: Goblin build and conversion, JS and Rust
+name: Goblin build (goblin-rs)
 
 on:
   pull_request:
@@ -70,6 +69,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       CROSSINGS: out/crossings.tsv
+      QRANK: none
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -93,21 +93,16 @@ jobs:
           base=https://files.furfle.com/site/goblin/goblin-fixture-waterloo-2
           curl -sSf -o out/fixture/waterloo.gob $base/waterloo.gob
           curl -sSf -o out/fixture/ids.json $base/ids.json
-      - name: Build it both ways
+      - name: Build it
         run: |
-          node tools/goblin/build.mjs out/fixture/waterloo.gob out/fixture/ids.json out/js > out/js.log
-          tools/goblin-rs/target/release/goblin-rs out/fixture/waterloo.gob out/fixture/ids.json out/rs > out/rs.log
-          tail -3 out/js.log
-      - name: The same, byte for byte
-        run: diff -r out/js out/rs
-      - name: The same from its IDs as IDS.bin (goblin-rs ids-bin), both ways, and as predict-ids writes it
+          tools/goblin-rs/target/release/goblin-rs out/fixture/waterloo.gob out/fixture/ids.json out/sc > out/sc.log
+          tail -3 out/sc.log
+      - name: The same from its IDs as IDS.bin (goblin-rs ids-bin), and as predict-ids writes it
         run: |
           tools/goblin-rs/target/release/goblin-rs ids-bin out/fixture/ids.json out/fixture/ids.bin
           ls -l out/fixture/ids.json out/fixture/ids.bin
-          node tools/goblin/build.mjs out/fixture/waterloo.gob out/fixture/ids.bin out/js-bin > out/js-bin.log
-          tools/goblin-rs/target/release/goblin-rs out/fixture/waterloo.gob out/fixture/ids.bin out/rs-bin > out/rs-bin.log
-          diff -r out/js out/js-bin
-          diff -r out/js out/rs-bin
+          tools/goblin-rs/target/release/goblin-rs out/fixture/waterloo.gob out/fixture/ids.bin out/sc-bin > out/sc-bin.log
+          diff -r out/sc out/sc-bin
           tools/goblin-rs/target/release/goblin-rs predict-ids out/fixture/waterloo.gob out/predicted.json > /dev/null
           tools/goblin-rs/target/release/goblin-rs predict-ids out/fixture/waterloo.gob out/predicted.bin > /dev/null
           tools/goblin-rs/target/release/goblin-rs ids-bin out/predicted.json out/predicted-from-json.bin
@@ -117,22 +112,22 @@ jobs:
           POINT_CACHE_MB=4 tools/goblin-rs/target/release/goblin-rs out/fixture/waterloo.gob out/fixture/ids.json out/rs-tiny > out/rs-tiny.log 2> out/rs-tiny.err
           grep 'point cache' out/rs-tiny.err
           grep 'point cache' out/rs-tiny.err | grep -q ' [1-9][0-9]* evicted'
-          diff -r out/js out/rs-tiny
+          diff -r out/sc out/rs-tiny
       - name: The same with a 50 MB tile cache (a few of its decoded tiles; evicting all the time)
         run: |
           TILE_CACHE_MB=50 EXPORT_CACHE_MB=0.05 MEMBER_CACHE_MB=0.05 tools/goblin-rs/target/release/goblin-rs out/fixture/waterloo.gob out/fixture/ids.json out/rs-tiles > out/rs-tiles.log 2> out/rs-tiles.err
           grep -E '^(tile|member) cache' out/rs-tiles.err
           grep 'tile cache' out/rs-tiles.err | grep -q ' [1-9][0-9]* evicted'
           grep 'member cache' out/rs-tiles.err | grep -q ' [1-9][0-9]* evicted'
-          diff -r out/js out/rs-tiles
+          diff -r out/sc out/rs-tiles
       - name: The same with a 50 kB relation cache (a few relations' shapes; evicting all the time)
         run: |
           REL_CACHE_MB=0.05 tools/goblin-rs/target/release/goblin-rs out/fixture/waterloo.gob out/fixture/ids.json out/rs-rels > out/rs-rels.log 2> out/rs-rels.err
           grep 'relation cache' out/rs-rels.err
           grep 'relation cache' out/rs-rels.err | grep -q ' [1-9][0-9]* evicted'
-          diff -r out/js out/rs-rels
-          diff <(grep relKept out/rs.log) <(grep relKept out/rs-rels.log)
-      - name: Its street crossings (#350, goblin-rs only), King St N & University Ave among them (the name index's cross table, below)
+          diff -r out/sc out/rs-rels
+          diff <(grep relKept out/sc.log) <(grep relKept out/rs-rels.log)
+      - name: Its street crossings (#350), King St N & University Ave among them (the name index's cross table, below)
         run: |
           tools/goblin-rs/target/release/goblin-rs crossings out/fixture/waterloo.gob out/crossings.tsv
           grep -P '\tKing Street North\t.*University Avenue' out/crossings.tsv
@@ -141,92 +136,59 @@ jobs:
           GOB_URL=https://files.furfle.com/site/goblin/goblin-fixture-waterloo-2/waterloo.gob node tools/goblin/slice.mjs out/slice.gob -80.53,43.46,-80.51,43.48
           tools/goblin-rs/target/release/goblin-rs crossings out/slice.gob out/slice-crossings.tsv
           grep -P '\tKing Street North\t.*University Avenue' out/slice-crossings.tsv
-      - name: Convert it both ways
+      - name: Convert it, and read it back as the browser does (its records the sidecar's; exactly, off the grid)
         run: |
-          node tools/goblin/themed.mjs out/js out/themed-js
-          GZIP=node tools/goblin-rs/target/release/goblin-rs themed out/js out/themed-rs
-          tools/goblin-rs/target/release/goblin-rs themed out/js out/themed-ld
-      - name: The same, byte for byte, converted (goblin-rs with Node's gzip)
-        run: diff -r out/themed-js out/themed-rs
-      - name: The same things, converted as goblin-rs ships them (libdeflate)
-        run: node tools/goblin/samepack.mjs out/themed-js out/themed-ld
-      - name: Its name index both ways, the same byte for byte (goblin-rs with AS_JS=1, none of its own tables)
-        run: |
-          node tools/goblin/names.mjs out/themed-js out/names-js > out/names-js.log
-          AS_JS=1 tools/goblin-rs/target/release/goblin-rs names out/themed-js out/names-rs > out/names-rs.log
-          tail -4 out/names-js.log
-          diff -r out/names-js out/names-rs
-      - name: The same in two areas, small parts and pages (parts per area, lists of lists)
-        run: |
-          echo '[{"box":[-180,-90,-80.5,90]},{"box":[-80.5,-90,180,90]}]' > out/areas.json
-          export AREAS=out/areas.json PART_MAX=200000 PAGE=8
-          node tools/goblin/names.mjs out/themed-js out/names-js2 > out/names-js2.log
-          AS_JS=1 tools/goblin-rs/target/release/goblin-rs names out/themed-js out/names-rs2 > out/names-rs2.log
-          tail -4 out/names-js2.log
-          diff -r out/names-js2 out/names-rs2
-      - name: Its own tables (goblin-rs only; addrall, addrcell, addrst, towns, tiers), the same addresses as the addr table's, the towns as said, the tiers' groups as worked out again; and none without QRANK
+          tools/goblin-rs/target/release/goblin-rs themed out/sc out/themed
+          GRID=1 tools/goblin-rs/target/release/goblin-rs themed out/sc out/themed-grid1
+          node tools/goblin/roundtrip.mjs out/sc out/themed
+          node tools/goblin/roundtrip.mjs out/sc out/themed-grid1 exact
+      - name: Its name index, and its tables (addrall, addrcell, addrst, towns, tiers) the same addresses as the addr table's, the towns as said, the tiers' groups as worked out again; in one area and two, small parts and pages; and none without QRANK
         run: |
           rs=tools/goblin-rs/target/release/goblin-rs
-          export QRANK=none
-          AREAS=out/areas.json $rs names out/themed-js out/names-all > out/names-all.log
-          (export AREAS=out/areas.json PART_MAX=200000 PAGE=8; ADDR_ALL_CHUNK=1000 $rs names out/themed-js out/names-all2 > out/names-all2.log)
-          $rs names out/themed-js out/names-cells > /dev/null
+          echo '[{"box":[-180,-90,-80.5,90]},{"box":[-80.5,-90,180,90]}]' > out/areas.json
+          $rs names out/themed out/names > out/names.log
+          AREAS=out/areas.json $rs names out/themed out/names-all > out/names-all.log
+          (export AREAS=out/areas.json PART_MAX=200000 PAGE=8; ADDR_ALL_CHUNK=1000 $rs names out/themed out/names-all2 > out/names-all2.log)
+          tail -12 out/names.log
           grep -E '^(addrall|addrcell|addrst|towns|tiers):' out/names-all.log
-          for d in names-all names-all2 names-cells; do node tools/goblin/sameaddr.mjs out/$d "35 k" "100 u" "1 "; done
-          for d in names-all names-all2 names-cells; do TOWN="35 dekay street=Kitchener" node tools/goblin/sametowns.mjs out/$d; done
-          for d in names-all names-all2 names-cells; do node tools/goblin/sametiers.mjs out/$d; done
+          for d in names names-all names-all2; do node tools/goblin/sameaddr.mjs out/$d "35 k" "100 u" "1 "; done
+          for d in names names-all names-all2; do TOWN="35 dekay street=Kitchener" node tools/goblin/sametowns.mjs out/$d; done
+          for d in names names-all names-all2; do node tools/goblin/sametiers.mjs out/$d; done
           test ! -e out/names-all/addrall.tmp
           test ! -e out/names-all/tiers.tmp
-          test ! -e out/names-cells/addrall.bin
-          (unset QRANK; ! $rs names out/themed-js out/names-noq 2> out/names-noq.err)
+          test ! -e out/names/addrall.bin
+          (unset QRANK; ! $rs names out/themed out/names-noq 2> out/names-noq.err)
           grep -q QRANK out/names-noq.err
-      - name: Its head columns both ways, the same byte for byte (also in small blocks and parts, and with PACKS)
+      - name: Its head columns (also in small blocks and parts, and with PACKS)
         run: |
-          node tools/goblin/columns.mjs out/themed-js out/columns-js
-          tools/goblin-rs/target/release/goblin-rs columns out/themed-js out/columns-rs
-          diff -r out/columns-js out/columns-rs
-          export BLOCK_KB=4 PART_MAX=20000
-          node tools/goblin/columns.mjs out/themed-js out/columns-js2 ../themed-js
-          tools/goblin-rs/target/release/goblin-rs columns out/themed-js out/columns-rs2 ../themed-js
-          ls out/columns-rs2/columns.1.pack
-          diff -r out/columns-js2 out/columns-rs2
-      - name: Its by-kind and named-areas copies both ways, the same byte for byte (also in small blocks, directories and parts)
+          tools/goblin-rs/target/release/goblin-rs columns out/themed out/columns
+          ls out/columns/columns.json
+          BLOCK_KB=4 PART_MAX=20000 tools/goblin-rs/target/release/goblin-rs columns out/themed out/columns2 ../themed
+          ls out/columns2/columns.1.pack
+      - name: Its by-kind and named-areas copies (also with cells split, in small blocks, directories and parts)
         run: |
           rs=tools/goblin-rs/target/release/goblin-rs
           for copy in kinds areas; do
-            for w in js rs ld js2 rs2 cells; do cp -r out/themed-js out/$copy-$w; done
+            for w in one cells small; do cp -r out/themed out/$copy-$w; done
             export COPY=$copy
-            node tools/goblin/kinds.mjs out/js out/$copy-js
-            GZIP=node $rs kinds out/js out/$copy-rs
-            $rs kinds out/js out/$copy-ld
-            diff -r out/$copy-js out/$copy-rs
-            node tools/goblin/samekinds.mjs out/$copy-js out/$copy-ld $copy
+            $rs kinds out/sc out/$copy-one
             # (Its cells, coarse or fine, and split again past CELL_MAX: the same copy.)
-            SPLIT_BITS=4 CELL_MAX=1e5 $rs kinds out/js out/$copy-cells 2> out/$copy-cells.err
+            SPLIT_BITS=4 CELL_MAX=1e5 $rs kinds out/sc out/$copy-cells 2> out/$copy-cells.err
             grep 'split again' out/$copy-cells.err
-            diff -r out/$copy-ld out/$copy-cells
-            (
-              export BLOCK_KB=2 DIR_KB=0.3 ROOT=2 TOP=2 CAP=1 CAP_BLOCK=1 PART_MAX=20000
-              node tools/goblin/kinds.mjs out/js out/$copy-js2
-              GZIP=node $rs kinds out/js out/$copy-rs2
-            )
-            ls out/$copy-rs2/$copy.1.pack
-            diff -r out/$copy-js2 out/$copy-rs2
+            diff -r out/$copy-one out/$copy-cells
+            BLOCK_KB=2 DIR_KB=0.3 ROOT=2 TOP=2 CAP=1 CAP_BLOCK=1 PART_MAX=20000 $rs kinds out/sc out/$copy-small
+            ls out/$copy-small/$copy.1.pack
           done
       - name: Its name index and by-kind copy from a pack in many parts, with few files open at once (the planet's has thousands)
         run: |
-          PART_MAX=20000 tools/goblin-rs/target/release/goblin-rs themed out/js out/themed-parts > /dev/null
+          PART_MAX=20000 tools/goblin-rs/target/release/goblin-rs themed out/sc out/themed-parts > /dev/null
           ls out/themed-parts | grep -c pack
-          node tools/goblin/names.mjs out/themed-parts out/names-js3 > /dev/null
           # (A part for each tile, 23: opened all at once, they'd be past 25.)
-          (ulimit -n 25 && AS_JS=1 tools/goblin-rs/target/release/goblin-rs names out/themed-parts out/names-rs3 > /dev/null)
-          diff -r out/names-js3 out/names-rs3
-          diff -r out/names-rs out/names-rs3
+          (ulimit -n 25 && tools/goblin-rs/target/release/goblin-rs names out/themed-parts out/names-parts > /dev/null)
+          diff -r out/names out/names-parts
           # (The same copy as from the pack in one part: its refs are offsets across the parts.)
-          cp -r out/themed-ld out/kinds-one
-          tools/goblin-rs/target/release/goblin-rs kinds out/js out/kinds-one > /dev/null
           cp -r out/themed-parts out/kinds-parts
-          (ulimit -n 25 && tools/goblin-rs/target/release/goblin-rs kinds out/js out/kinds-parts > /dev/null)
+          (ulimit -n 25 && COPY=kinds tools/goblin-rs/target/release/goblin-rs kinds out/sc out/kinds-parts > /dev/null)
           for f in out/kinds-one/kinds.*; do cmp "$f" "out/kinds-parts/${f##*/}"; done
       - name: A full disk stops the build at once
         run: |

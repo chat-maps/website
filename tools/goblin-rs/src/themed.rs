@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// tools/goblin/themed.mjs, byte for byte: a sidecar's tiles (the build's, rec.zst or JSON) as
-// "goblin-11", a pack of tiles read by byte range, in parts of at most PART_MAX bytes.
-// Its steps (and tools/goblin/grid.mjs's) in its order; its comments say why.
+// A goblin sidecar (goblin-rs's tiles: binary records, recbin.rs, or JSON) as "goblin-11": a
+// pack of tiles read by byte range, in parts of at most PART_MAX bytes, each tile a head
+// (js/goblin/themes.js), its way names, its records theme by theme (poi in pieces,
+// poi_pieces: t.pieces their sizes), then its huge shapes one by one, each part gzipped on
+// its own (js/goblin/codec.js, version 9). Its square rings (a building's, r.sq) are kept as
+// such; the rest are written as they are. Coordinates go on a ~2 m grid first (GRID=1: left
+// at ~1 m). Tiles in quadtree order (#432, js/goblin/tilesbin.js inTileOrder).
 //   goblin-rs themed SIDECAR_DIR OUTDIR   [JOBS, PART_MAX, GRID=1, KEYS=all, ROOT]
-// (The JS checks each theme's round trip through decodeTile; this leaves that to CI,
-// which checks that both write the same bytes.)
+// (CI reads the packs back with the browser's decoder, tools/goblin/roundtrip.mjs, #491.)
 
 use crate::codec::{encode, Rec, Ring};
 use crate::geometry::{Geom, Pt};

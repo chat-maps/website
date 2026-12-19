@@ -1,12 +1,21 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// The goblin sidecar build (tools/goblin/build.mjs), in Rust: the same files,
-// to the byte, from a local GOB.
+// The goblin sidecar build, from a local GOB: one file of records per GOB tile (binary,
+// recbin.rs; zstd), for goblin-rs themed, plus index.json. A tagged feature that the
+// basemap's vector tiles carry (by OSM ID, IDS: predict-ids') keeps only a label point and
+// bbox, to be highlighted from the tiles by ID; anything else keeps its geometry, rounded to
+// ~1 m and simplified to ~5 m. So do buildings, but a plain one: that keeps a point inside
+// it, to be drawn from the tiles' polygon under it (tilepoint.rs). A building's ring whose
+// corners are all right angles keeps them as such, its walls to 0.5 m (square.rs: its `sq`).
+// Relations keep their members as IDs. A lake in IDS.json's waterFrom keeps that zoom (wz);
+// a wood, wetland or stream the tiles have by ID keeps no coarse outline (#234), but its area
+// (ca) or a stream its length (cl). Relations whose shapes lack members are listed, biggest
+// first, in OUTDIR/incomplete.json. Other goblin-rs commands: themed, kinds, columns,
+// names, crossings, ids-bin, probe (below).
 //   [EXTENT=w,s,e,n] [EXTRA=n] [JOBS=n] goblin-rs GOB IDS.json[,IDS2.json…] OUTDIR
 //   goblin-rs points GOB   (the containment check's points: any outside every tile of theirs?)
 //   goblin-rs predict-ids GOB OUT.json [w,s,e,n…]   (IDS.json from the GOB: predict.rs)
-// Options as build.mjs's: CONTAINERS=all, OVERVIEW=0, TOL_O, MIN_O, LIMIT; its own:
-// TILE_CACHE_MB (decoded tiles kept, shared by the threads, in MB; default 2048; for
-// build.mjs's TILE_CACHE, a count of tiles), POINT_CACHE_MB (tiles' tagged points kept
+// Options: CONTAINERS=all, OVERVIEW=0, TOL_O, MIN_O, LIMIT;
+// TILE_CACHE_MB (decoded tiles kept, shared by the threads, in MB; default 2048), POINT_CACHE_MB (tiles' tagged points kept
 // for the containment check, in MB; default 1024), REL_CACHE_MB (relations' shapes kept,
 // for the tiles they're in, in MB; default 512), EXPORT_CACHE_MB (tiles' export tables, for
 // relations' members' IDs without decoding their tiles again, in MB; default 512),
@@ -460,7 +469,7 @@ fn main() {
     let ov = build_overview();
     let extra_max = if extra_set { env_num("EXTRA", f64::INFINITY) as usize } else { usize::MAX };
     if std::env::var("TILE_CACHE").is_ok_and(|v| !v.is_empty()) {
-        eprintln!("goblin-rs: TILE_CACHE (a count of tiles) is build.mjs's; here it is TILE_CACHE_MB");
+        eprintln!("goblin-rs: TILE_CACHE (a count of tiles) was the JS build's; here it is TILE_CACHE_MB");
     }
     let tile_mb = env_num("TILE_CACHE_MB", 2048.0);
     let tiles = build::TileCache::new((tile_mb.max(0.0) * 1e6) as u64);

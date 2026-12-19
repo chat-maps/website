@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // The reading half of js/goblin/codec.js (decodeColumns), for versions 5 to 9 (goblin-6 to
-// goblin-11), as tools/goblin/names.mjs reads tiles: each record's type, tags and shape, as
+// goblin-11), as the name index reads tiles: each record's type, tags and shape, as
 // floats computed in the same steps as the JS. keep(tags): a record not kept has its shape
 // read past (its coordinates still summed: the next ones are from them), nothing made, as
 // decodeTile(bytes, version, keep) does.

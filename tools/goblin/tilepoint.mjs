@@ -53,7 +53,7 @@ function wall([x, y], ring) {
   return Math.sqrt(best);
 }
 
-// label: the building's label point (tools/goblin/build.mjs labelPoint); ring: its outline.
+// label: the building's label point (goblin-rs labelPoint); ring: its outline.
 export function tilePoint(ring, label) {
   if (ring.length < 4) return null;
   let w = Infinity, s = Infinity, e = -Infinity, n = -Infinity;

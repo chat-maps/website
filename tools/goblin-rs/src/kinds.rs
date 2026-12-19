@@ -1,16 +1,37 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// tools/goblin/kinds.mjs (and kindtree.mjs), byte for byte with GZIP=node: a goblin
-// sidecar's by-kind copy (#333), or with COPY=areas its named-areas copy (#383). Their
-// comments say what each step is for and why.
+// A by-kind copy of a goblin sidecar's poi, land and routes (#333), for queries over big
+// boxes: the records grouped by kind (kindsOf), each kind's in spatial order, in blocks
+// read by byte range, so "hospitals in Ontario" reads the hospitals, not every tile's poi.
+// Huge shapes aren't copied: a block points at the tile pack's. (The other themes a query
+// reads from the tiles, as ever: their heads or columns say which.) With COPY=areas, the
+// named-areas copy (#383).
+// SIDECAR_DIR: the tiles GOBLIN_DIR was made from (goblin-rs themed), read again here the
+// same way, so a block's records are the tiles' own. Writes into GOBLIN_DIR kinds.N.pack
+// and kinds.json, and lists them in its index.json ("kinds"). In two passes: the tiles'
+// records, split by where they are (a cell of SPLIT_BITS a side) into TMP_DIR
+// (GOBLIN_DIR/kinds.tmp by default), then cell by cell, in Morton order, each kind's in
+// order, in blocks (where one ends: past 3/4 of BLOCK_KB, where a record's hash says, #432).
+// kinds.json: { version: 3, parts: [{ file, start }] (as written, the starts alone:
+// js/goblin/parts.js), kinds: their names, in order, refs }: the top of a tree over the
+// kinds' trees (TOP refs at most), in the kinds' order. (COPY=areas: version 2, no kinds.)
+// A ref: [bbox, at, length, summary, level, big(, base, dirBase(, names))]. names, in
+// kinds.json's tree: the kinds under it, [first, last] (version 3, #442). at: from base (a
+// block's) or dirBase (a directory piece's), its own if it has them (a kind's top refs:
+// where its blocks and its directory start), else its list's (kinds.json's: 0). Level 0:
+// a block, gzipped records (big: their huge shapes, [type, id, "g"|"o", start in the tile
+// pack, bytes]); else a piece of a directory, a gzipped JSON list of neighbouring refs a
+// level down. summary: of the records under it, as head columns (js/goblin/columns.js),
+// [types, themes, { key: entries }], of at most CAP_BLOCK (a block's) or CAP (a
+// directory's) values a key: past that, "some value"; written with the keys of the same
+// entries together. A kind's tree: up to ROOT refs.
 //   goblin-rs kinds SIDECAR_DIR GOBLIN_DIR   [COPY=areas, JOBS, PART_MAX, KEYS=all,
 //   GRID=1, SPLIT_BITS, CELL_MAX, TMP_DIR; BLOCK_KB, CELL_BITS, DIR_KB, ROOT, TOP, CAP, CAP_BLOCK]
 // Blocks and directory pieces are gzipped as the pack is (libdeflate; GZIP=node for Node's
-// level 9, as CI compares). A cell is split in four past CELL_MAX bytes (1e9) of its
-// records as written here, not gzipped as the JS's: it bounds memory only, as each kind's
-// records come in the same order either way. Cells are read and sorted ahead on all
+// level 9). A cell is split in four past CELL_MAX bytes (1e9) of its records as written
+// here: it bounds memory only, as each kind's records come in the same order either way. Cells are read and sorted ahead on all
 // cores; this thread only blocks them. (A cell past CELL_MAX is split here, on this
 // thread alone: so SPLIT_BITS is 8 by default, the planet's cells under it, its biggest
-// 4.3 GB at 6.) The round trip of each block is left to CI.
+// 4.3 GB at 6.)
 // GOBLIN_DIR's tiles must be listed in its index.json (goblin-rs themed's), not tiles.bin.
 
 use crate::codec::{encode, Rec, Ring};
@@ -1025,7 +1046,8 @@ pub fn run(src: &str, dir: &str) {
                 }
                 let k = kinds.get_mut(&name).unwrap();
                 k.w += x.weight as f64;
-                // (Where the records say, past 3/4 of a block, at 2 at most: kindtree.mjs.)
+                // (Where the records say, past 3/4 of a block, at 2 at most: a record added
+                // changes its block and the next, not every one after it in the cell, #432.)
                 let ends = k.w >= 0.75 * o.block && crate::names::ends_after(&x.json, (o.block / 4.0) as u64);
                 k.cur.push(x);
                 if k.w >= 2.0 * o.block || ends {

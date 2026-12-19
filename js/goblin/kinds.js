@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// The by-kind copy of a goblin sidecar (#333, step 3: tools/goblin/kinds.mjs): which
+// The by-kind copy of a goblin sidecar (#333, step 3: goblin-rs kinds): which
 // records it holds, and the kind each is filed under.
 import { THEMES, PIECE, MAX_PIECES, themeOf } from "./themes.js";
 import { needFromColumns } from "./columns.js";
