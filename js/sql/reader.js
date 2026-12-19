@@ -187,11 +187,13 @@ function skipped(chunks, skip) {
   for (const c of chunks) { const k = Math.min(skip, c.n); c.from = k; skip -= k; }
   return chunks;
 }
-// Towns' names, for tables.js's town column: { towns: ids } -> { towns: { id: name } }, from
+// Towns' names, regions and countries (#561), for tables.js's town, region and country
+// columns: { towns: ids } -> { towns: { id: [name, region, country] } } ("": none; builds
+// before #561 have no region or country), from
 // the index's towns table (keyed by id: base 36, every key as wide; a row's town id has no
 // leading zeros). Each looked up once a page, side by side (a town's neighbours' ids are
 // near its own, in one block); asked only for the rows a query keeps.
-const townName = new Map(); // id -> name ("": none)
+const townName = new Map(); // id -> [name, region, country]
 async function townsOf({ towns: ids }) {
   const want = [...new Set(ids)].filter((id) => id && !townName.has(id));
   if (want.length) {
@@ -200,10 +202,11 @@ async function townsOf({ towns: ids }) {
     withinBudget();
     await Promise.all(want.sort().map(async (id) => {
       const key = id.padStart(width, "0"), r = await names.search("towns", key, { area: "", maxBlocks: 1 });
-      townName.set(id, r.rows.find((x) => x.key === key)?.name ?? "");
+      const t = r.rows.find((x) => x.key === key);
+      townName.set(id, [t?.name ?? "", t?.region ?? "", t?.country ?? ""]);
     }));
   }
-  return { towns: Object.fromEntries(ids.map((id) => [id, townName.get(id) ?? ""])) };
+  return { towns: Object.fromEntries(ids.map((id) => [id, townName.get(id) ?? ["", "", ""]])) };
 }
 function finish(scan, chunks) {
   const done = scan.at >= scan.pieces.length;
