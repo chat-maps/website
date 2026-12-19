@@ -251,10 +251,11 @@ async function pois({ rules, bbox, boxes, fields, ahead = false }) {
 // every tile it meets (most). A value of NULL: the key's records whose value the tiles
 // don't keep (as name's), all of them.
 async function tagCounts({ counts: key, bbox, boxes }) {
+  poisEpoch = epoch; // (its reads this query's: loggedMap)
   goblin ||= openGoblin(goblinBase, { fetch: loggedMap, cacheSize: 16384 });
   goblin.catch(() => (goblin = null));
-  const g = await goblin;
-  const tiles = await g.counts({ key, bbox, boxes });
+  let tiles;
+  try { tiles = await (await goblin).counts({ key, bbox, boxes }); } finally { poisEpoch = -1; }
   if (!tiles) throw new Error("tag_counts: this map's data has no counts");
   withinBudget();
   const areaOf = (b) => Math.max(0, b[2] - b[0]) * Math.max(0, b[3] - b[1]);
