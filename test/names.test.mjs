@@ -442,7 +442,7 @@ test("names: a route is found in a box it crosses, far from its middle (#406)", 
   assert.deepEqual(await s.named("long express", { bbox: [-80.45, 43.5, -80.42, 43.6] }), []); // (not a box it misses)
 });
 
-test("names: CROSSINGS's points, a pair of streets a row, in order, found by either's start (#350)", async () => {
+test("names: CROSSINGS's points, a pair of streets a row each way round, found by either's start (#350, #575)", async () => {
   const { xFromLon, yFromLat } = await import("../js/gob/mercator.js");
   const { openNames } = await import("../js/goblin/names.js");
   const at = (lng, lat, ...names) => [xFromLon(lng), yFromLat(lat), ...names].join("\t");
@@ -465,9 +465,16 @@ test("names: CROSSINGS's points, a pair of streets a row, in order, found by eit
     "king street north|university avenue east",
     "king street north|university avenue west",
     "king street north|university avenue west",
+    "queen street|king st n",
+    "university avenue east|king street north",
     "university avenue east|university avenue west",
+    "university avenue west|king street north",
+    "university avenue west|king street north",
+    "university avenue west|university avenue east",
   ]);
   assert.equal((await n.search("cross", "king st n|")).rows[0].a, "King St N");
+  assert.deepEqual((await n.search("cross", "queen street|")).rows.map((r) => [r.a, r.b]), [["Queen Street", "King St N"]]);
+  assert.equal(n.index.tables.cross.both, true);
   // (No CROSSINGS: no cross table.)
   assert.equal(JSON.parse(readFileSync(join(sidecar(RECORDS), "index.json"), "utf8")).tables.cross, undefined);
 });
@@ -497,6 +504,9 @@ test("names: where two streets meet, by the words said, either way round; the mo
   // The second short of two letters: those whose row has the first's first ("pin king and").
   assert.deepEqual(await names("king", ""), ["King Street East & Kingsway Drive", "King Street East & Queen Street North", "King Street North & University Avenue East", "Kingston Crescent & Queenston Drive"]);
   assert.deepEqual(await names("king", "q"), ["King Street East & Queen Street North", "Kingston Crescent & Queenston Drive"]);
+  // Built both ways round (#575): the second short, every crossing of the first's, even
+  // those it's second in ("pin queen and": Queen Street North & King Street East).
+  assert.deepEqual(await names("queen", ""), ["Queen Street North & King Street East", "Queenston Drive & Kingston Crescent"]);
   assert.deepEqual(await names("king", "university", { bbox: [-80.5, 43.4, -80.4, 43.5] }), []);
 });
 

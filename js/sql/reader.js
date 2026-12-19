@@ -229,6 +229,16 @@ function skipped(chunks, skip) {
 // the index's towns table (keyed by id: base 36, every key as wide; a row's town id has no
 // leading zeros). Each looked up once a page, side by side (a town's neighbours' ids are
 // near its own, in one block); asked only for the rows a query keeps.
+// crossings' (tables.js): whether this index's cross table is both ways round (#575), and
+// if so, which of the prefixes said has less to read in the areas `bbox` touches (the
+// first's, with only one said). ({ crossUnder: [a, b], bbox } -> { both, pick: 0 or 1 }.)
+async function crossUnder({ crossUnder: prefixes, bbox }) {
+  const both = !!names.index.tables.cross?.both;
+  if (!both || prefixes.length < 2) return { both, pick: 0 };
+  const areas = piecesOf({ table: "cross", prefix: "", bbox }).map((p) => p.area);
+  const bytes = await Promise.all(prefixes.map(async (p) => (await Promise.all(areas.map((area) => names.plan("cross", p, { area })))).reduce((n, x) => n + x.bytes, 0)));
+  return { both, pick: bytes[1] < bytes[0] ? 1 : 0 };
+}
 const townName = new Map(); // id -> [name, region, country]
 async function townsOf({ towns: ids }) {
   const want = [...new Set(ids)].filter((id) => id && !townName.has(id));
@@ -409,7 +419,7 @@ onmessage = async ({ data: m }) => {
       if (q.begin) { epoch++; spent = 0; budget = q.budget ?? Infinity; timing = { searchMs: 0, encodeMs: 0 }; return answer({}); }
       if (q.timing) return answer({ timing });
       const t0 = performance.now();
-      const res = q.towns ? await townsOf(q) : q.place != null ? await outline(q) : q.rules ? await pois(q) : q.counts != null ? await tagCounts(q) : q.scan != null ? await more(q) : await search(q);
+      const res = q.towns ? await townsOf(q) : q.crossUnder ? await crossUnder(q) : q.place != null ? await outline(q) : q.rules ? await pois(q) : q.counts != null ? await tagCounts(q) : q.scan != null ? await more(q) : await search(q);
       timing.searchMs += performance.now() - t0;
       if (res.chunks) { const { chunks, fields, ...meta } = res; answerRows(meta, chunks, fields); } else answer(res);
     } catch (e) {

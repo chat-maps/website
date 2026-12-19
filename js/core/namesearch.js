@@ -87,18 +87,29 @@ export function nameSearch(base, options) {
      *  as `b`'s, a feature a point, called "A & B" in the order said. `best`: only those with
      *  the most words said whole ("king and queen": King Street & Queen Street, not
      *  Kingsway Crescent & Queensway Drive, if there's one). With `b` short of two letters
-     *  ("pin king and", "king and q"), only those whose row has `a`'s first: not all of
-     *  them, but read without reading every street of a letter. */
+     *  ("pin king and", "king and q"), those of `a`'s: with an index built both ways round
+     *  (#575), all of them; before, only those whose row has `a`'s first, but read without
+     *  reading every street of a letter. */
     async crossings(a, b, { bbox, area = null, best = false }) {
       const p = norm(a).trim(), q = norm(b).trim();
       if (!p) return [];
-      // A pair is one row, its names in order (js/goblin/names.js CROSS_FIELDS): under the
-      // first word of the one said first in order, so the other is the row's second; unless
-      // one's first word starts the other's, when either can be first: under the shorter.
+      // A pair is a row, its names in order (js/goblin/names.js CROSS_FIELDS), keyed by the
+      // first's. Built both ways round (index.json's cross both, #575): under either's first
+      // word, so the one with less to read (or with the second short, the first's: every
+      // crossing it has). Before: once, under the first word of the one first in order, so
+      // the other is the row's second; unless one's first word starts the other's, when
+      // either can be first: under the shorter (and with the second short, only those whose
+      // row has the first's first).
       const [p1, q1] = [p.split(" ")[0], q.split(" ")[0]];
       const short = [...q1].length < 2;
-      const under = short ? p1 : p1.startsWith(q1) ? q1 : q1.startsWith(p1) ? p1 : p1 < q1 ? p1 : q1;
-      const rows = await inAreas(bbox, null, async (ix, id) => (await ix.search("cross", under, { area: id, maxBlocks: NAMED_BLOCKS, partial: true })).rows);
+      const once = short ? p1 : p1.startsWith(q1) ? q1 : q1.startsWith(p1) ? p1 : p1 < q1 ? p1 : q1;
+      const underFor = async (ix, id) => {
+        if (!ix.index.tables.cross?.both) return once;
+        if (short) return p1;
+        const [bp, bq] = await Promise.all([p1, q1].map((w) => ix.plan("cross", w, { area: id })));
+        return bq.bytes < bp.bytes ? q1 : p1;
+      };
+      const rows = await inAreas(bbox, null, async (ix, id) => (await ix.search("cross", await underFor(ix, id), { area: id, maxBlocks: NAMED_BLOCKS, partial: true })).rows);
       const byPoint = new Map();
       for (const r of rows) {
         const [ka, kb] = r.key.split("|");

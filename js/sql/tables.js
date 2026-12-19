@@ -168,12 +168,24 @@ export const TABLES = {
     cols: { a: "TEXT", b: "TEXT", town: "TEXT", region: "TEXT", country: "TEXT", lon: "REAL", lat: "REAL", geom: "TEXT" },
     pushed: ["a", "b"],
     id: ["a", "b", "x", "y"],
-    needs: "both streets: a like 'king%' and b like 'university%'",
-    // A pair is one row, under the first word of one of its names (js/core/namesearch.js
+    needs: "a street: a like 'king%' (and b like 'weber%', if you know it)",
+    // An index built both ways round (#575: index.json's cross both, the reader says): a
+    // pair under each of its names, so one street is enough; with both, read under the one
+    // with less to read (the reader says which). (Its rows: j = 2i, a crossing as read, and
+    // 2i + 1, the other way round: as read under a's, the other way round under b's.)
+    // Before: a pair one row, under the first word of one of its names (js/core/namesearch.js
     // crossings): so both are needed to know which, and the row comes both ways round.
-    plan(c) {
-      if (!c.a || !c.b) return null;
-      const A = startOf(c.a, key), B = startOf(c.b, key);
+    plan(c, bbox, ask) {
+      if (!c.a && !c.b) return null;
+      const A = c.a && startOf(c.a, key), B = c.b && startOf(c.b, key);
+      const { both, pick } = ask({ crossUnder: [A, B].filter(Boolean).map((s) => s.prefix), bbox });
+      if (both) {
+        const fits = (a, b) => (!A || key(a).startsWith(A.prefix)) && (!B || key(b).startsWith(B.prefix));
+        const underB = !A || pick === 1;
+        const test = underB ? (b, j) => !!(j & 1) && fits(b.cols.b[j >> 1], b.cols.a[j >> 1]) : (b, j) => !(j & 1) && fits(b.cols.a[j >> 1], b.cols.b[j >> 1]);
+        return { table: "cross", prefix: underB ? B.prefix : A.prefix, need: ["a", "b"], width: 2, test };
+      }
+      if (!A || !B) return { error: "crossings: this name index (built before #575) needs both streets: a like 'king%' and b like 'weber%'" };
       const [p1, q1] = [A.prefix.split(" ")[0], B.prefix.split(" ")[0]];
       const under = [...q1].length < 2 ? p1 : p1.startsWith(q1) ? q1 : q1.startsWith(p1) ? p1 : p1 < q1 ? p1 : q1;
       // (Its rows: j = 2i, a crossing as read, and 2i + 1, the other way round.)
@@ -450,7 +462,7 @@ export function installTables(sqlite3, db, ask, scans) {
       let bbox = c.lon || c.lat ? [bound("lon", "ge", -180), bound("lat", "ge", -90), bound("lon", "le", 180), bound("lat", "le", 90)] : null;
       const places = (c.geom || []).map((x) => outlineOf(x.v));
       for (const { box } of places) bbox = bbox ? [Math.max(bbox[0], box[0]), Math.max(bbox[1], box[1]), Math.min(bbox[2], box[2]), Math.min(bbox[3], box[3])] : box;
-      const plan = t.plan(c, bbox);
+      const plan = t.plan(c, bbox, ask);
       if (!plan) throw new Error(`${name} needs ${t.needs}`);
       // pois, within a place's outline or a shape: only the parts of its box the outline
       // meets (Ontario's box is much of Michigan and New York, too). (A row's point in the
@@ -584,7 +596,7 @@ export function installTables(sqlite3, db, ask, scans) {
           const has = new Set(plan.filter(([c]) => t.pushed.includes(c)).map(([c]) => c));
           // A plan with what the table needs, cheap; without, dear (xFilter then says
           // what's missing), so SQLite takes any other first.
-          const enough = name === "tag_counts" ? has.has("key") && plan.some(([c]) => BOX.includes(c) || c === "geom") : name === "pois" ? has.has("kind") && plan.some(([c]) => BOX.includes(c) || c === "geom") : name === "crossings" ? has.has("a") && has.has("b") : name === "addresses" ? plan.some(([c, o]) => (c === "number" && o === "eq") || BOX.includes(c) || c === "geom") : has.size > 0;
+          const enough = name === "tag_counts" ? has.has("key") && plan.some(([c]) => BOX.includes(c) || c === "geom") : name === "pois" ? has.has("kind") && plan.some(([c]) => BOX.includes(c) || c === "geom") : name === "crossings" ? has.has("a") || has.has("b") : name === "addresses" ? plan.some(([c, o]) => (c === "number" && o === "eq") || BOX.includes(c) || c === "geom") : has.size > 0;
           ii.$estimatedCost = enough ? 100 / (1 + plan.length) : 1e12;
           // (colUsed: a bit a column, the last for any past 63; ours are fewer.)
           const usedBits = BigInt(ii.$colUsed);
