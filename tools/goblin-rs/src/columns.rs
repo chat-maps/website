@@ -246,7 +246,7 @@ pub fn run(args: &[String]) {
     if let Some((fk, ft)) = first.take() {
         texts.push((fk, ft, raw));
     }
-    let members: Vec<Vec<u8>> = texts.par_iter().map(|(_, _, t)| gzip(t.as_bytes(), 9)).collect();
+    let members: Vec<Vec<u8>> = texts.par_iter().map(|(_, _, t)| gzip(t.as_bytes())).collect();
 
     // In parts of at most PART_MAX bytes: columns.N.pack.
     std::fs::create_dir_all(out).unwrap();

@@ -1473,7 +1473,7 @@ impl Table {
         loop {
             let mut up = Vec::new();
             for chunk in list.chunks(cfg.page) {
-                let (o, n) = self.put(&crate::gzip::gzip(list_json(chunk).as_bytes(), 9), cfg);
+                let (o, n) = self.put(&crate::gzip::gzip(list_json(chunk).as_bytes()), cfg);
                 up.push((chunk[0].0.clone(), o, n));
             }
             list = up;
@@ -2410,7 +2410,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("qrank-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("q.csv.gz");
-        std::fs::write(&path, crate::gzip::gzip(b"Entity,QRank\nQ64,1000000\nQ3,10\n", 9)).unwrap();
+        std::fs::write(&path, crate::gzip::gzip(b"Entity,QRank\nQ64,1000000\nQ3,10\n")).unwrap();
         let q = read_qrank(path.to_str().unwrap());
         std::fs::remove_dir_all(&dir).unwrap();
         assert_eq!((qrank_of(&q, "Q64"), qrank_of(&q, "Q3"), qrank_of(&q, "Q5"), qrank_of(&q, "Q999"), qrank_of(&q, "x")), (60, 10, 0, 0, 0));
