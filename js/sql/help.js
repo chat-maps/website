@@ -1,0 +1,268 @@
+// The SQL page's help (sql.html): a modal, a page at a time, chosen in its sidebar: what
+// a query reads, each table (its columns, what it needs, its examples), and the functions,
+// parameters and budget. Its examples are the page's own (examples.js), by label; Try it
+// hands one to `onTry` (sql.js: loads it and runs it).
+// On a table's page, an example on that table alone shows in green what decides what's read:
+// conditions on the table's pushed columns (tables.js), within(), has_tag(), lon/lat ranges.
+
+// Each table: its columns, [name, what it is, whether it decides what's read], and what a
+// query on it needs. (test/sqlhelp.test.mjs: the same columns as tables.js, and pushed ones.)
+export const TABLES = {
+  names: {
+    blurb: "Anything with a name: shops, parks, schools, streets, places.",
+    needs: "<b>Needs a name.</b> <code>name = 'Tim Hortons'</code> or <code>name like 'tim hort%'</code>, or the same on <code>alias</code>. <code>like</code> matches the way the index does: lower case, no accents, from the start of the name.",
+    cols: [
+      ["name", "Its name.", "read"],
+      ["alias", "Any of its names: its name, or an old, short, official or brand name. A thing has a row for each of its names; <code>name</code> searches only the main one.", "read"],
+      ["kind", "What it is: <code>amenity=cafe</code>, <code>highway=residential</code>… When a thing has multiple kinds, only one is shown.  TODO: join against the pois table to find all of its kinds."],
+      ["addr", "Its address, where it has one."],
+      ["town", "The city, town, village or hamlet it's in, or nearest to. Just its name: no region or country."],
+      ["popularity", "How well known it is based on <a href=\"https://qrank.wmcloud.org/\" target=\"_blank\" rel=\"noopener\">QRank</a>. Bigger numbers are more popular."],
+      ["size_m2", "The size of its bounding box, in square metres, roughly. 0 for a point."],
+      ["lon, lat, geom", "Its point; <code>geom</code> as GeoJSON.", "box"],
+    ],
+    examples: ["a name", "Tim Hortons in Ontario, by kind", "any five Tim Hortons", "Kitchener's libraries, and where they are", "the best-known Waterloos", "the whole planet, by town (2.5 MB)"],
+  },
+  addresses: {
+    blurb: "Every house number, with its street and city.",
+    needs: "<b>Needs a house number or a box.</b> <code>number = '35'</code>, or <code>within(geom, …)</code> or <code>lon</code>/<code>lat</code> ranges: then every address in it, by cell. A <code>street</code> too reads less.",
+    cols: [
+      ["number", "The house number, as text: <code>'35'</code>, <code>'12A'</code>.", "read"],
+      ["street", "Its street: <code>= 'Northlake Drive'</code> or <code>like 'northlake%'</code>.", "read"],
+      ["city", "Its city, where the address says one."],
+      ["town", "The city, town, village or hamlet it's in, or nearest to. Just its name: no region or country."],
+      ["lon, lat, geom", "Its point; <code>geom</code> as GeoJSON.", "box"],
+    ],
+    examples: ["an address", "every address on a street", "the nearest 35s", "35 King Street, the planet over", "Kitchener's commonest streets with a 35"],
+  },
+  crossings: {
+    blurb: "Where two streets meet. Each crossing is there both ways round: <code>a</code> King, <code>b</code> Queen, and <code>a</code> Queen, <code>b</code> King.",
+    needs: "<b>Needs both streets.</b> <code>a like 'king%' and b like 'university%'</code> (or <code>=</code>).",
+    cols: [
+      ["a", "One street.", "read"],
+      ["b", "The other.", "read"],
+      ["town", "The city, town, village or hamlet it's in, or nearest to. Just its name: no region or country."],
+      ["lon, lat, geom", "Where they cross; <code>geom</code> as GeoJSON.", "box"],
+    ],
+    examples: ["a crossing"],
+  },
+  pois: {
+    blurb: "Every feature in the map's data with a given tag: cafés, parks, bus stops, ski runs, boundaries. Each row carries all its OSM tags and its shape.",
+    needs: "<b>Needs a tag and a box.</b> <code>kind = 'amenity=cafe'</code> (or <code>like 'amenity=%'</code>), and <code>within(geom, …)</code> or <code>lon</code>/<code>lat</code> ranges.",
+    cols: [
+      ["kind", "One tag, <code>key=value</code>. A feature with several tags is under each.", "read"],
+      ["name", "Its <code>name</code> tag, if any."],
+      ["osm", "Its OSM id, <code>w45</code>: links to openstreetmap.org, and <code>within()</code> takes it."],
+      ["tags", "All its tags, as JSON: <code>json_extract(tags, '$.cuisine')</code>. <code>has_tag(tags, 'admin_level=6')</code> (or <code>'name'</code>, any value) reads only what has it; <code>json_extract</code> reads them all.", "has_tag"],
+      ["lon, lat, geom", "Its point; <code>geom</code> as GeoJSON.", "box"],
+      ["shape", "Its GeoJSON: point, line or outline. For <code>length()</code>, <code>area()</code>, <code>within(x.geom, n.shape)</code>…"],
+    ],
+    examples: ["Waterloo's biggest parks", "Kitchener's cafés, by cuisine", "Blue Mountain's runs, on the map", "ski runs at Blue Mountain, by difficulty", "Waterloo's longest streets", "Ontario's Tim Hortons with no opening hours (6 MB)"],
+  },
+  tag_counts: {
+    blurb: "How many of each value of a tag in an area, from the map's data's counts, a tile at a time. Quick: it reads counts, not features.",
+    needs: "<b>Needs a key and a box.</b> <code>key = 'amenity'</code>, and <code>within(geom, …)</code> or <code>lon</code>/<code>lat</code> ranges. Only values the map's data keeps are counted: not names, nor rare free-text values (<code>cuisine=Thai</code>).",
+    cols: [
+      ["key", "The tag's key: <code>amenity</code>.", "read"],
+      ["value", "One of its values: <code>cafe</code>."],
+      ["count", "How many: an estimate (a tile partly in the box counts its part)."],
+      ["least", "Counting only the tiles wholly inside."],
+      ["most", "Counting every tile it touches."],
+      ["lon, lat, geom", "For the box.", "box"],
+    ],
+    examples: ["Kitchener's commonest amenities", "Toronto's cuisines"],
+  },
+};
+
+const CARD = { names: "places by name", addresses: "house numbers", crossings: "intersections", pois: "map features", tag_counts: "tallies" };
+const NEEDS = { names: "needs a name", addresses: "needs a number or a box", crossings: "needs both streets", pois: "needs a tag and a box", tag_counts: "needs a key and a box" };
+const TAG = { read: ["k", "decides what's read"], box: ["k", "ranges decide what's read"], has_tag: ["k", "has_tag() reads less"] };
+
+// The functions: [call, what it does, whether it reads less].
+const FUNCTIONS = [
+  ["within(geom, place)", "Keeps the rows inside a place, and reads only the areas its outline touches. A place is a name, as the map's search finds it first (<code>'Kitchener'</code>), an OSM id (<code>'r2062153'</code>), a circle (<code>around()</code>) or a shape (<code>n.shape</code>).", true],
+  ["around(geom, metres)", "A circle, for <code>within()</code>: <code>within(a.geom, around(n.geom, 300))</code>, within 300 m of each <code>n</code>. Reads only the circle's box.", true],
+  ["nearest(kind, geom, k, metres)", "A table: the <code>k</code> features of <code>kind</code> nearest each point, none further than <code>metres</code> (1 and 2,000 if left out), with their <code>distance</code>. <code>left join</code> it to keep the rows with none.", true],
+  ["has_tag(tags, 'key=value')", "<code>pois</code> only: whether a feature has the tag (or <code>'key'</code>, any value). Reads only what has it.", true],
+  ["distance(a, b)", "Metres between two points."],
+  ["dwithin(a, b, metres)", "Whether two points are that close, row by row: reads no less."],
+  ["length(shape)", "Metres along a line."],
+  ["road_length(collect(shape))", "The same, but a divided road's two sides once."],
+  ["area(shape)", "Square metres."],
+  ["centroid(shape)", "Its middle, as a point."],
+  ["intersects(a, b)", "Whether two shapes touch."],
+  ["collect(shape)", "Joins a group's shapes into one (an aggregate)."],
+];
+
+// The example on "How a query reads": each condition numbered, as the notes beside it.
+const READS = ["Kitchener's cafés with outdoor seating", `select name, lon, lat\nfrom pois\nwhere kind = 'amenity=cafe'\n  and within(geom, 'Kitchener')\n  and json_extract(tags, '$.outdoor_seating') = 'yes'`];
+
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+// SQL as HTML: keywords, strings, functions and comments coloured.
+const KW = new Set("select from where and or not as order by group having limit desc asc left join on in is null like between with materialized union all distinct exists cast int over sum count case when then else end nulls last".split(" "));
+function colour(sql) {
+  return sql.replace(/(--[^\n]*)|('(?:[^']|'')*')|([A-Za-z_][\w]*)(\s*\()?|([^A-Za-z_'-]+|-)/g, (m, cm, st, id, paren, rest) => {
+    if (cm) return `<span class="cm">${esc(cm)}</span>`;
+    if (st) return `<span class="st">${esc(st)}</span>`;
+    if (id) {
+      if (paren) return `<span class="fn">${esc(id)}</span>${esc(paren)}`;
+      return KW.has(id.toLowerCase()) ? `<span class="kw">${esc(id)}</span>` : esc(id);
+    }
+    return esc(m);
+  });
+}
+
+// The spans of `sql` that decide what a table reads, as [start, end]: on its pushed columns
+// (= / like / in, a literal or a parameter), within(…), has_tag(…), lon/lat between. Only
+// for a query on that table alone (no join, no subquery): else none.
+export function readSpans(sql, pushed) {
+  if ((sql.match(/\bfrom\b/gi) || []).length !== 1 || /\bjoin\b|\bfrom\s+\w+(\s+\w+)?\s*,/i.test(sql)) return [];
+  const spans = [], comment = (i) => sql.slice(sql.lastIndexOf("\n", i) + 1, i).includes("--");
+  const lit = String.raw`(?:'(?:[^']|'')*'|[:@$]\w+)`;
+  const cond = new RegExp(String.raw`\b(?:\w+\.)?(?:${pushed.join("|")})\s*(?:=|like|in)\s*(?:${lit}|\((?:\s*${lit}\s*,?)+\))`, "gi");
+  for (const m of sql.matchAll(cond)) spans.push([m.index, m.index + m[0].length]);
+  for (const m of sql.matchAll(/\b(?:\w+\.)?(?:lon|lat)\s+between\s+[-\d.]+\s+and\s+[-\d.]+/gi)) spans.push([m.index, m.index + m[0].length]);
+  for (const m of sql.matchAll(/\b(within|has_tag)\(/g)) {
+    let depth = 0, i = m.index + m[1].length;
+    for (; i < sql.length; i++) { if (sql[i] === "(") depth++; else if (sql[i] === ")" && --depth === 0) break; }
+    spans.push([m.index, i + 1]);
+  }
+  // (Sorted, and none inside another: has_tag()'s literal inside within()'s, say.)
+  const kept = [];
+  for (const sp of spans.filter(([a]) => !comment(a)).sort((x, y) => x[0] - y[0] || y[1] - x[1])) if (!kept.length || sp[0] >= kept.at(-1)[1]) kept.push(sp);
+  return kept;
+}
+function highlight(sql, pushed) {
+  const spans = pushed ? readSpans(sql, pushed) : [];
+  let out = "", at = 0;
+  for (const [a, b] of spans) { out += colour(sql.slice(at, a)) + `<span class="read">${colour(sql.slice(a, b))}</span>`; at = b; }
+  return out + colour(sql.slice(at));
+}
+
+// The pages, in the sidebar's order: [id, its label, its section].
+const PAGES = [
+  ["start", "Start here"], ["reads", "How a query reads"],
+  ...Object.keys(TABLES).map((t) => [t, t, "Tables"]),
+  ["functions", "Places & geometry", "Reference"], ["params", "Parameters", "Reference"], ["budget", "The read budget", "Reference"],
+];
+// Each page's examples, by label (examples.js's: test/sqlhelp.test.mjs).
+export const PAGE_EXAMPLES = {
+  ...Object.fromEntries(Object.entries(TABLES).map(([t, d]) => [t, d.examples])),
+  functions: ["35s within 300 m of Kitchener's Tim Hortons", "Kitchener's neighbourhoods with the most cafés", "Kitchener's neighbourhoods with no playground", "Waterloo homes more than 800 m from a bus stop (9 MB)", "how far Waterloo homes are from a bus stop, as a chart (9 MB)"],
+  params: ["libraries in each county of a province (9 MB)"],
+  budget: ["every address numbered 1 (over budget)"],
+};
+
+const el = (tag, cls, html) => Object.assign(document.createElement(tag), { className: cls || "" }, html != null ? { innerHTML: html } : {});
+
+// Open the help, at a page (its id: "start", a table's name…). `examples`: the page's
+// (examples.js); `onTry(example)`, an example chosen; `onBench()`, the benchmark.
+let open = null;
+export function openHelp({ examples, onTry, onBench, page = "start" }) {
+  if (open) return open.go(page);
+  const byLabel = new Map(examples.map((e) => [e[0], e]));
+  const back = el("div", "help-back"), box = el("div", "help");
+  box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-labelledby", "help-title");
+  const top = el("div", "help-top", `<h2 id="help-title">SQL help</h2><span class="hint">Esc to close · <kbd>?</kbd> to reopen</span>`);
+  const x = el("button", "help-x"); x.type = "button"; x.textContent = "×"; x.setAttribute("aria-label", "Close");
+  top.append(x);
+  const nav = el("nav", "help-nav"), body = el("div", "help-body");
+  box.append(top, nav, body); back.append(box);
+  let section;
+  for (const [id, label, sec] of PAGES) {
+    if (sec && sec !== section) nav.append(el("h4", "", esc((section = sec))));
+    const a = el("a", "", sec === "Tables" ? `<code>${esc(label)}</code><small>${esc(CARD[id])}</small>` : esc(label));
+    a.href = "#"; a.dataset.page = id;
+    a.addEventListener("click", (e) => { e.preventDefault(); go(id); });
+    nav.append(a);
+  }
+  const before = document.activeElement;
+  const close = () => { back.remove(); document.removeEventListener("keydown", key); open = null; before?.focus?.(); };
+  const key = (e) => { if (e.key === "Escape") { e.preventDefault(); close(); } };
+  document.addEventListener("keydown", key);
+  x.addEventListener("click", close);
+  back.addEventListener("mousedown", (e) => { if (e.target === back) close(); });
+
+  // An example, as a card: its label, its SQL (green: what decides what's read, on a
+  // table's own page), and Try it.
+  const card = (ex, pushed) => {
+    const [label, sql, mb] = ex;
+    const c = el("div", "help-ex");
+    const h = el("div", "help-ex-h", `<span>${esc(label.replace(/ \((\d+(\.\d+)? MB|over budget)\)$/, ""))}${mb ? `<em>reads up to ${mb} MB</em>` : /over budget/.test(label) ? "<em>stops over its budget</em>" : ""}</span>`);
+    const b = el("button", "help-try"); b.type = "button"; b.textContent = "Try it";
+    b.addEventListener("click", () => { close(); onTry(ex); });
+    h.append(b);
+    c.append(h, el("pre", "", highlight(sql, pushed)));
+    return c;
+  };
+  const examplesOf = (id, pushed) => (PAGE_EXAMPLES[id] || []).map((l) => byLabel.get(l)).filter(Boolean).map((e) => card(e, pushed));
+  const legend = () => el("p", "help-legend", `<span class="read">Green</span>: what decides what's read. The rest SQLite checks after.`);
+
+  function render(id) {
+    const parts = [];
+    if (id === "start") {
+      parts.push(el("h3", "", "SQLite, over the whole planet, in your browser"));
+      parts.push(el("p", "help-lede", `We expose five <a href="https://www.sqlite.org/vtab.html" target="_blank" rel="noopener">virtual tables</a>. Queries against them read only as much as needed to satisfy the WHERE and LIMIT clauses -- it's important to specify them!`));
+      const cards = el("div", "help-cards");
+      for (const [t, d] of Object.entries(TABLES)) {
+        const a = el("a", "help-card", `<div class="help-card-h"><b>${t}</b><span class="help-needs">${NEEDS[t]}</span></div><p>${d.blurb.split(". ")[0].replace(/\.$/, "")}.</p><span class="help-more">Learn more →</span>`);
+        a.href = "#"; a.addEventListener("click", (e) => { e.preventDefault(); go(t); });
+        cards.append(a);
+      }
+      parts.push(cards);
+    } else if (id === "reads") {
+      parts.push(el("h3", "", "Every query says what or where"));
+      parts.push(el("p", "help-lede", "Only the data necessary for your query is fetched. Conditions in the query's <code>where</code> inform which slices of the planet are read."));
+      const pre = el("pre", "", highlight(READS[1], TABLES.pois.cols.filter((c) => c[2] === "read").map((c) => c[0])).replace(/(&#39;|')amenity=cafe'<\/span><\/span>/, "$&<sup class=\"n\">2</sup>").replace(/Kitchener'<\/span>\)<\/span>/, "$&<sup class=\"n\">3</sup>").replace(/'yes'<\/span>/, "$&<sup class=\"n\">4</sup>").replace('<span class="kw">from</span> pois', '<span class="kw">from</span> <span class="read">pois</span><sup class="n">1</sup>'));
+      const ex = card(READS); ex.querySelector("pre").replaceWith(pre);
+      const grid = el("div", "help-split");
+      grid.append(el("ol", "help-anno",
+        "<li><b>Which table:</b> <code>pois</code> decides what can be read at all: the map's features by tag. Each table has its own columns and needs its own conditions.</li>" +
+        "<li><b>What:</b> <code>kind</code> picks which features are read: only cafés.</li>" +
+        "<li><b>Where:</b> <code>within()</code> limits results to only those inside of Kitchener's administrative boundary. <code>lon</code> and <code>lat</code> ranges can do the same for a box.</li>" +
+        "<li><b>Checked after:</b> everything else, like this <code>json_extract</code>. You'll always get correct results, but the extra conditions don't help to limit the amount of data read to answer your query.</li>"), ex);
+      parts.push(grid, el("p", "help-lede", "If you forget to add a filter to constrain the size of your request, the query will stop and ask you to add one."));
+      parts.push(el("p", "help-lede", "Results are streamed until the query is complete or the data read limit (in MB) is reached. You can increase the limit if desired."));
+    } else if (TABLES[id]) {
+      const d = TABLES[id], pushed = d.cols.filter((c) => c[2] === "read").map((c) => c[0]);
+      parts.push(el("h3", "", `<code>${id}</code> ${esc(CARD[id])}`), el("p", "help-lede", d.blurb), el("div", "help-need", d.needs));
+      const t = el("table", "help-cols", "<thead><tr><th>Column</th><th>What it is</th><th></th></tr></thead>");
+      const tb = el("tbody");
+      for (const [c, what, tag] of d.cols) tb.append(el("tr", "", `<td>${esc(c)}</td><td>${what}</td><td>${tag ? `<span class="help-tag k">${TAG[tag][1]}</span>` : `<span class="help-tag f">checked after</span>`}</td>`));
+      t.append(tb);
+      parts.push(t, el("h5", "", "Examples"), legend(), ...examplesOf(id, pushed));
+    } else if (id === "functions") {
+      parts.push(el("h3", "", "Places & geometry"));
+      parts.push(el("p", "help-lede", "Every table has <code>geom</code>, its row's point as GeoJSON, and <code>pois</code> has <code>shape</code>, its outline or line. These take them."));
+      const t = el("table", "help-cols", "<thead><tr><th>Function</th><th>What it does</th><th></th></tr></thead>");
+      const tb = el("tbody");
+      for (const [f, what, less] of FUNCTIONS) tb.append(el("tr", "", `<td>${esc(f)}</td><td>${what}</td><td>${less ? `<span class="help-tag k">reads less</span>` : `<span class="help-tag f">checked after</span>`}</td>`));
+      t.append(tb);
+      parts.push(t, el("h5", "", "Joins"), ...examplesOf(id));
+    } else if (id === "params") {
+      parts.push(el("h3", "", "Parameters"));
+      parts.push(el("p", "help-lede", "A named parameter, <code>:place</code> (or <code>@place</code>, <code>$place</code>), gets a box under the query. What's typed there is its value (a number, if it reads as one), and Copy link keeps it."));
+      parts.push(el("h5", "", "Example"), ...examplesOf(id));
+    } else if (id === "budget") {
+      parts.push(el("h3", "", "The read budget"));
+      parts.push(el("p", "help-lede", "A query stops once it has read more than its budget from the network, in MB, beside Run. What it has read already is free: raise the budget and run it again to go on. Each example sets the budget it needs."));
+      const p = el("p", "help-lede", "The ");
+      const a = el("a", "", "benchmark"); a.href = "#bench";
+      a.addEventListener("click", (e) => { e.preventDefault(); close(); onBench?.(); });
+      p.append(a, " runs queries of different shapes, each twice, and shows where the time went.");
+      parts.push(p, el("h5", "", "Example"), ...examplesOf(id));
+    }
+    body.replaceChildren(...parts);
+    body.scrollTop = 0;
+  }
+  function go(id) {
+    if (!PAGES.some(([p]) => p === id)) id = "start";
+    for (const a of nav.querySelectorAll("a")) a.classList.toggle("on", a.dataset.page === id);
+    render(id);
+  }
+  document.body.append(back);
+  go(page);
+  x.focus();
+  open = { go, close };
+}

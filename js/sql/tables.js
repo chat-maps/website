@@ -2,7 +2,10 @@
 // tables for SQLite's own WASM build (@sqlite.org/sqlite-wasm) over the planet name index
 // (js/goblin/names.js). The conditions a query puts on their columns say what to read:
 //
-//   names      name or also = 'x' / like 'x%': the names keyed so (lower case, no accents)
+//   names      name or alias = 'x' / like 'x%': the names keyed so (lower case, no accents).
+//              A row a name a thing has: name, its main one, alias, the row's (the main
+//              row's: its name). name reads only main rows; alias, all of them (a thing
+//              once, though two of its names match)
 //   addresses  number = 'n', and street = 'x' / like 'x%' if said: "n x…", the planet's
 //              (addrall) or, in a box of at most CELL_MAX cells, theirs (addrcell, by
 //              z10 cell); in a box, number or street or neither: every address in it
@@ -115,24 +118,37 @@ function cellsIn([w, s, e, n]) {
 // number, by cell all the same, if at most CELL_ALL (Ontario's box is ~3,500).
 const CELL_MAX = 64, CELL_ALL = 4096;
 
-const TABLES = {
+export const TABLES = {
   names: {
-    cols: { name: "TEXT", also: "TEXT", kind: "TEXT", addr: "TEXT", nearby: "TEXT", area: "TEXT", lon: "REAL", lat: "REAL", geom: "TEXT" },
-    pushed: ["name", "also"],
-    needs: "a name: name = 'Tim Hortons', or name like 'tim hort%' (or the same on also)",
-    // One of name or also: the keys under it; rows whose that name starts so.
-    // (A plan: the table and key to read, the fields its test needs, and its test of
-    // a batch's row i, if any.)
+    cols: { name: "TEXT", alias: "TEXT", kind: "TEXT", addr: "TEXT", town: "TEXT", popularity: "INTEGER", size_m2: "REAL", lon: "REAL", lat: "REAL", geom: "TEXT" },
+    pushed: ["name", "alias"],
+    id: ["name", "also", "kind", "x", "y"],
+    needs: "a name: name = 'Tim Hortons', or name like 'tim hort%' (or the same on alias)",
+    // alias's keys (every row) or else name's (its main rows: the index's also empty);
+    // rows whose names start so (each like: SQLite leaves them to us). (A plan: the table
+    // and key to read, the fields its test needs, and its test of a batch's row i, if any.)
+    // alias, a thing once: two of its names may both match (Tim Hortons Express, and its
+    // brand Tim Hortons): the first, by its name, kind and point.
     plan(c) {
-      const [col] = ["name", "also"].filter((k) => c[k]);
+      const col = c.alias ? "alias" : c.name ? "name" : null;
       if (!col) return null;
-      const { prefix, check } = startOf(c[col], key);
-      return { table: "names", prefix, need: check ? [col] : [], test: check ? (b, i) => namesOf(b.cols[col][i]).some((n) => key(n).startsWith(prefix)) : null };
+      const { prefix } = startOf(c[col], key);
+      const likes = ["name", "alias"].filter((k) => c[k]).map((k) => [k, startOf(c[k], key)]).filter(([, s]) => s.check);
+      const seen = col === "alias" ? new Set() : null;
+      const test = (b, i) => {
+        if (col === "name" && b.cols.also[i] !== "") return false;
+        if (!likes.every(([k, s]) => key(k === "alias" ? aliasOf(b, i) : b.cols.name[i]).startsWith(s.prefix))) return false;
+        if (!seen) return true;
+        const id = `${b.cols.name[i]}\t${b.cols.kind[i]}\t${b.cols.x[i]}\t${b.cols.y[i]}`;
+        return !seen.has(id) && !!seen.add(id);
+      };
+      return { table: "names", prefix, need: ["name", "also", ...(seen ? ["kind", "x", "y"] : [])], test };
     },
   },
   addresses: {
-    cols: { number: "TEXT", street: "TEXT", city: "TEXT", area: "TEXT", lon: "REAL", lat: "REAL", geom: "TEXT" },
+    cols: { number: "TEXT", street: "TEXT", city: "TEXT", town: "TEXT", lon: "REAL", lat: "REAL", geom: "TEXT" },
     pushed: ["number", "street"],
+    id: ["number", "street", "x", "y"],
     needs: "a house number (number = '35'), or a box: within(geom, 'Kitchener') or lon and lat ranges",
     plan(c, bbox) {
       const eq = c.number?.find((x) => x.op === "eq");
@@ -148,8 +164,9 @@ const TABLES = {
     },
   },
   crossings: {
-    cols: { a: "TEXT", b: "TEXT", area: "TEXT", lon: "REAL", lat: "REAL", geom: "TEXT" },
+    cols: { a: "TEXT", b: "TEXT", town: "TEXT", lon: "REAL", lat: "REAL", geom: "TEXT" },
     pushed: ["a", "b"],
+    id: ["a", "b", "x", "y"],
     needs: "both streets: a like 'king%' and b like 'university%'",
     // A pair is one row, under the first word of one of its names (js/core/namesearch.js
     // crossings): so both are needed to know which, and the row comes both ways round.
@@ -168,6 +185,7 @@ const TABLES = {
   pois: {
     cols: { kind: "TEXT", name: "TEXT", osm: "TEXT", tags: "TEXT", lon: "REAL", lat: "REAL", geom: "TEXT", shape: "TEXT" },
     pushed: ["kind"],
+    id: ["osm", "kind"],
     needs: "a tag and a box: kind = 'amenity=cafe' (or like 'amenity=%') and within(geom, 'Kitchener') or lon and lat ranges",
     plan(c, bbox) {
       if (!c.kind || !bbox) return null;
@@ -195,6 +213,7 @@ const TABLES = {
   tag_counts: {
     cols: { key: "TEXT", value: "TEXT", count: "INTEGER", least: "INTEGER", most: "INTEGER", lon: "REAL", lat: "REAL", geom: "TEXT" },
     pushed: ["key"],
+    id: ["key", "value"],
     needs: "a key and a box: key = 'amenity' and within(geom, 'Kitchener') or lon and lat ranges",
     plan(c, bbox) {
       const eq = c.key?.find((x) => x.op === "eq");
@@ -228,10 +247,32 @@ function startOf(conds, keyOf) {
   if (!m) throw new Error(`like '${like}': only the start of a name, then %, can be looked up ('king%')`);
   return { prefix: keyOf(m[1]), check: true };
 }
-const namesOf = (v) => String(v ?? "").split(/;|\|/);
-// The index's field a column is read from (lon, lat and geom: from x and y).
-const FIELD = { nearby: "where", lon: "x", lat: "y", geom: "x" };
-const fieldsOf = (col) => (col === "lon" ? ["x"] : col === "lat" ? ["y"] : col === "geom" ? ["x", "y"] : [FIELD[col] || col]);
+// A names row's alias: the index's also, or on its main row (also empty), its name.
+const aliasOf = (b, i) => b.cols.also[i] || b.cols.name[i];
+// The index's field a column is read from (lon, lat and geom: from x and y). town: the
+// reader's, from the row's town id (reader.js townsOf). popularity: flags' QRank (flags >> 2;
+// its lower bits, Wikidata's and pins', not ours to show); size_m2: area's (log2 of its
+// box's m², 0 a point).
+const FIELD = { lon: "x", lat: "y", geom: "x", popularity: "flags", size_m2: "area" };
+// A text column's value i as a whole number, from its bytes (no string made): null if none.
+const intAt = (t, i) => {
+  if (!t) return null;
+  let v = 0, any = false;
+  for (let k = t.starts[i], end = t.starts[i + 1] - 1; k < end; k++) { const d = t.bytes[k] - 48; if (d < 0 || d > 9) return null; v = v * 10 + d; any = true; }
+  return any ? v : null;
+};
+const fieldsOf = (col) => (col === "lon" ? ["x"] : col === "lat" ? ["y"] : col === "geom" ? ["x", "y"] : col === "alias" ? ["also", "name"] : [FIELD[col] || col]);
+
+// A row's rowid: a hash of what it is (its table's id fields; crossings', which way round
+// too), not where it is in its batch: SQLite takes an or's terms one read at a time, and
+// drops a row whose rowid it has seen (two rows 0 of two reads: one, wrongly). (cyrb53.)
+function rowIdOf(s) {
+  let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+  for (let i = 0; i < s.length; i++) { const ch = s.charCodeAt(i); h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677); }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return 4294967296 * (2097151 & h2) + (h1 >>> 0);
+}
 
 // Crossings' columns, the other way round.
 const SWAP = { a: "b", b: "a" };
@@ -327,6 +368,8 @@ export function installTables(sqlite3, db, ask, scans) {
   // The plans xBestIndex made, by idxNum: { cons: [[column, op], …] in xFilter's argument
   // order, used: the columns the query reads }.
   const plans = [];
+  // Towns' names by id (the reader's): for the town column, kept a page.
+  const townNames = new Map();
   // (geom's scratch buffer, for xColumn: 64 bytes, a point's GeoJSON fits.)
   const enc = new TextEncoder();
   let scratchAt = 0, scratchView = null;
@@ -413,7 +456,7 @@ export function installTables(sqlite3, db, ask, scans) {
       // The = conditions the table checks: a value as SQLite has it in a TEXT column
       // (a number as text; NULL and '', which is NULL here, match nothing).
       const eqs = ours.map((k) => [cons[k][0], vals[k] == null ? null : vals[k] instanceof Uint8Array ? new TextDecoder().decode(vals[k]) : String(vals[k])]);
-      const fields = [...new Set([...used.flatMap(fieldsOf), ...plan.need, ...eqs.map(([col]) => col), ...(places.length && plan.counts == null ? ["x", "y"] : [])])];
+      const fields = [...new Set([...used.flatMap(fieldsOf), ...plan.need, ...(plan.counts == null ? t.id : []), ...eqs.map(([col]) => col), ...(places.length && plan.counts == null ? ["x", "y"] : [])])];
       const width = plan.width || 1;
       // (A row's column: with width 2, j = 2i + way, a and b swapped the other way round.)
       const valueOf = (b, j, col) => (width === 2 ? b.cols[j & 1 ? SWAP[col] || col : col][j >> 1] : b.cols[col][j]);
@@ -525,7 +568,7 @@ export function installTables(sqlite3, db, ask, scans) {
             u.$argvIndex = plan.length;
             // (Our like, as the index matches, and our =, exactly as SQLite's: so SQLite
             // needn't read the column back a row at a time to check it.)
-            const eqOurs = pushed && op === "eq" && capi.sqlite3_vtab_collation(pIdx, i) === "BINARY";
+            const eqOurs = pushed && op === "eq" && col !== "alias" && capi.sqlite3_vtab_collation(pIdx, i) === "BINARY";
             u.$omit = op === "like" || op === "within" || op === "has_tag" || eqOurs ? 1 : 0;
             if (eqOurs) ours.push(plan.length - 1);
           }
@@ -556,6 +599,32 @@ export function installTables(sqlite3, db, ask, scans) {
             return;
           }
           if (cols[k] instanceof Int32Array) { X.sqlite3_result_int(pCtx, cols[k][i]); return; }
+          // A town: its name, for the row's town id, the reader's: asked for the kept rows'
+          // ids from this one on, 64 rows' at first, then twice as many each time (a limit's
+          // few rows ask for few), and kept a page.
+          if (k === "town") {
+            const ids = cols.town;
+            if (!ids) { X.sqlite3_result_null(pCtx); return; }
+            if (c.townsFor !== c.batch) Object.assign(c, { townsFor: c.batch, townsTo: 0, townsRun: 64 });
+            if (c.i >= c.townsTo) {
+              const to = Math.min(c.list.length, c.i + c.townsRun);
+              const want = [...new Set(c.list.slice(c.i, to).map((j) => ids[c.width === 2 ? j >> 1 : j]))].filter((id) => id && !townNames.has(id));
+              // (Over budget, say: the query's error, its message.)
+              try { if (want.length) for (const [id, n] of Object.entries(ask({ towns: want }).towns)) townNames.set(id, n); }
+              catch (e) { capi.sqlite3_result_error(pCtx, String(e?.message || e), -1); return capi.SQLITE_ERROR; }
+              Object.assign(c, { townsTo: to, townsRun: c.townsRun * 2 });
+            }
+            const n = townNames.get(ids[i]);
+            if (n) capi.sqlite3_result_js(pCtx, n); else X.sqlite3_result_null(pCtx);
+            return;
+          }
+          if (k === "popularity" || k === "size_m2") {
+            const v = intAt(c.batch.text?.[FIELD[k]], i);
+            if (v == null) X.sqlite3_result_null(pCtx);
+            else if (k === "popularity") X.sqlite3_result_int(pCtx, v >> 2);
+            else X.sqlite3_result_double(pCtx, v ? Math.round(2 ** v) : 0);
+            return;
+          }
           // (A point's GeoJSON, written into a scratch buffer SQLite copies from: not a
           // string made and handed over a row at a time, 2.5 µs each.)
           if (k === "geom") {
@@ -565,11 +634,16 @@ export function installTables(sqlite3, db, ask, scans) {
             return;
           }
           // A text value, from where toWasm put it ('': NULL). (SQLite copies it: TRANSIENT.)
-          const t = c.text[FIELD[k] || k];
+          // (alias: the index's also, or where that's empty, the name.)
+          let t = c.text[k === "alias" ? "also" : FIELD[k] || k];
+          if (k === "alias" && !(t && t.starts[i + 1] - 1 - t.starts[i] > 0)) t = c.text.name;
           const at = t ? t.starts[i] : 0, n = t ? t.starts[i + 1] - 1 - at : 0;
           if (n > 0) X.sqlite3_result_text(pCtx, t.at + at, n, -1); else X.sqlite3_result_null(pCtx);
         },
-        xRowid(pCursor, ppRowid) { vtab.xRowid(ppRowid, vtab.xCursor.get(pCursor).i); },
+        xRowid(pCursor, ppRowid) {
+          const c = vtab.xCursor.get(pCursor), j = c.list[c.i], i = c.width === 2 ? j >> 1 : j;
+          vtab.xRowid(ppRowid, rowIdOf(t.id.map((f) => c.batch.cols[f]?.[i] ?? "").join("\t") + (c.width === 2 ? `\t${j & 1}` : "")));
+        },
         // within(geom, …) on this table's geom, and pois' has_tag(tags, …): ours, so
         // xBestIndex sees them.
         xFindFunction(pVtab, nArg, zName, ppFunc, ppArg) {
