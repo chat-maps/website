@@ -128,16 +128,17 @@ export const TABLES = {
     // rows whose names start so (each like: SQLite leaves them to us). (A plan: the table
     // and key to read, the fields its test needs, and its test of a batch's row i, if any.)
     // alias, a thing once: two of its names may both match (Tim Hortons Express, and its
-    // brand Tim Hortons): the first, by its name, kind and point.
+    // brand Tim Hortons): the first, by its name, kind and point. So, too, a name by two of
+    // its words ('%library%': Library Hotel Library Bar).
     plan(c) {
       const col = c.alias ? "alias" : c.name ? "name" : null;
       if (!col) return null;
-      const { prefix } = startOf(c[col], key);
-      const likes = ["name", "alias"].filter((k) => c[k]).map((k) => [k, startOf(c[k], key)]).filter(([, s]) => s.check);
-      const seen = col === "alias" ? new Set() : null;
+      const { prefix } = startOf(c[col], key, true);
+      const likes = ["name", "alias"].filter((k) => c[k]).map((k) => [k, startOf(c[k], key, true)]).filter(([, s]) => s.check);
+      const seen = col === "alias" || likes.some(([, s]) => s.words) ? new Set() : null;
       const test = (b, i) => {
         if (col === "name" && b.cols.also[i] !== "") return false;
-        if (!likes.every(([k, s]) => key(k === "alias" ? aliasOf(b, i) : b.cols.name[i]).startsWith(s.prefix))) return false;
+        if (!likes.every(([k, s]) => starts(key(k === "alias" ? aliasOf(b, i) : b.cols.name[i]), s))) return false;
         if (!seen) return true;
         const id = `${b.cols.name[i]}\t${b.cols.kind[i]}\t${b.cols.x[i]}\t${b.cols.y[i]}`;
         return !seen.has(id) && !!seen.add(id);
@@ -239,14 +240,21 @@ function hasTag(tags, t) {
 
 // The start of the key a column's conditions say: from = (SQLite checks it) or from
 // like 'x%' (a like we check). One that names no start ('%x', 'x_y'): an error.
-function startOf(conds, keyOf) {
+// (words: names', whose index keys each name under each of its words too: like
+// '%public library%', a name with a word that starts so. Not SQLite's like, which would
+// match within a word too: "Xpublic Library".)
+function startOf(conds, keyOf, words = false) {
   const eq = conds.find((x) => x.op === "eq");
   if (eq) return { prefix: keyOf(eq.v), check: false };
   const like = String(conds.find((x) => x.op === "like").v);
+  const w = words ? /^%([^%_]+)%$/.exec(like) : null;
+  if (w && keyOf(w[1])) return { prefix: keyOf(w[1]), check: true, words: true };
   const m = /^([^%_]*)%?$/.exec(like);
-  if (!m) throw new Error(`like '${like}': only the start of a name, then %, can be looked up ('king%')`);
+  if (!m) throw new Error(`like '${like}': only the start of a name, then %, can be looked up ('king%')${words ? ", or a word in it, between %s ('%public library%')" : ""}`);
   return { prefix: keyOf(m[1]), check: true };
 }
+// Whether a name's key matches a startOf: from its start, or (words) from a word's.
+const starts = (k, s) => k.startsWith(s.prefix) || (s.words && k.includes(` ${s.prefix}`));
 // A names row's alias: the index's also, or on its main row (also empty), its name.
 const aliasOf = (b, i) => b.cols.also[i] || b.cols.name[i];
 // The index's field a column is read from (lon, lat and geom: from x and y). town: the
