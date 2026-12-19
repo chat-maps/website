@@ -105,9 +105,8 @@ table.help-cols td:last-child { width: 1%; white-space: nowrap; }
 .help-fn p { margin: 6px 0 10px; }
 .help-fn dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0 0 10px; }
 .help-fn dt { font-weight: 600; color: #374151; } .help-fn dd { margin: 0; }
-.help-fn .help-snippet { margin-bottom: 0; }
+.help-fn .help-ex { margin: 0; }
 .help-body h4.help-ex-all { margin-top: 28px; padding-top: 16px; border-top: 1px solid #e5e7eb; }
-.help-snippet { margin: 8px 0 12px; padding: 10px 14px; background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 10px; font: 12.5px/1.55 ui-monospace, monospace; white-space: pre-wrap; }
 .help-tag { font-size: 11px; border-radius: 999px; padding: 1px 8px; }
 .help-tag.k { background: #dcfce7; color: #166534; }
 .help-tag.f { background: #f3f4f6; color: #6b7280; }

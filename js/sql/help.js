@@ -116,12 +116,12 @@ const FUNCTIONS = [
     ["collect(shape)", "Joins a group's shapes into one (an aggregate)."],
   ]],
 ];
-// nearest(), a table: [call, what it does], its arguments, a join of it.
-const NEAREST = {
+// nearest(), a table: [call, what it does], its arguments, its columns, an example of it (a label).
+export const NEAREST = {
   row: ["nearest(kind, geom, k, metres)", "A table: the <code>k</code> features of <code>kind</code> nearest each point, none further than <code>metres</code> (1 and 2,000 if left out), with their <code>distance</code>. <code>left join</code> it to keep the rows with none.", true],
   args: "<code>kind</code>, a <a href=\"#\" data-go=\"pois\"><code>pois</code></a> tag (<code>'highway=bus_stop'</code>); <code>geom</code>, the point; then <code>k</code> (default 1) and <code>metres</code> (default 2,000), if wanted.",
   cols: "<a href=\"#\" data-go=\"pois\"><code>pois</code></a>' columns (<code>kind</code>, <code>name</code>, <code>osm</code>, <code>tags</code>, <code>lon</code>, <code>lat</code>, <code>geom</code>, <code>shape</code>), and <code>distance</code>, in metres.",
-  join: "select h.osm, n.name, n.distance\nfrom pois h left join nearest('highway=bus_stop', h.geom) n\nwhere h.kind = 'amenity=cafe' and within(h.geom, 'Kitchener')",
+  example: "Kitchener's cafés, each with its nearest bus stop",
 };
 
 // The example on "How a query reads": each condition numbered, as the notes beside it.
@@ -282,7 +282,8 @@ export function openHelp({ examples, onTry, onBench, page = "start" }) {
       const [nf, nwhat, nless] = NEAREST.row;
       parts.push(el("h4", "help-group", "Table-valued"));
       const fn = el("div", "help-fn", `<div class="help-fn-h"><code>${esc(nf)}</code>${tag(nless)}</div><p>${nwhat}</p><dl><dt>Arguments</dt><dd>${NEAREST.args}</dd><dt>Columns</dt><dd>${NEAREST.cols}</dd></dl>`);
-      fn.append(el("pre", "help-snippet", highlight(NEAREST.join)));
+      const nex = byLabel.get(NEAREST.example);
+      if (nex) fn.append(card(nex));
       parts.push(fn);
       parts.push(el("h4", "help-group help-ex-all", "Examples"), ...examplesOf(id));
     } else if (id === "params") {
