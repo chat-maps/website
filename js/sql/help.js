@@ -100,7 +100,7 @@ const TAG = { read: ["k", "limits network data"], box: ["k", "limits network dat
 
 // The functions: [call, what it does, whether it reads less].
 const FUNCTIONS = [
-  ["within(geom, place)", "Keeps the rows inside a place, and reads only the areas its outline touches. A place is a name, as the map's search finds it first (<code>'Kitchener'</code>), an OSM id (<code>'r2062153'</code>), a circle (<code>around()</code>) or a shape (<code>n.shape</code>).", true],
+  ["within(geom, place)", "Keeps the rows inside a place, and reads only the areas its outline touches. A place is a name (<code>'Kitchener'</code>), an OSM id (<code>'r2062153'</code>), a circle (<code>around()</code>) or a shape (<code>n.shape</code>).<br>TIP: <code>Waterloo, Ontario</code> is safer than <code>Waterloo</code> !", true],
   ["around(geom, metres)", "A circle, for <code>within()</code>: <code>within(a.geom, around(n.geom, 300))</code>, within 300 m of each <code>n</code>. Reads only the circle's box.", true],
   ["nearest(kind, geom, k, metres)", "A table: the <code>k</code> features of <code>kind</code> nearest each point, none further than <code>metres</code> (1 and 2,000 if left out), with their <code>distance</code>. <code>left join</code> it to keep the rows with none.", true],
   ["has_tag(tags, 'key=value')", "<code>pois</code> only: whether a feature has the tag (or <code>'key'</code>, any value). Reads only what has it.", true],
