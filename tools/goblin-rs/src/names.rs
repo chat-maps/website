@@ -2109,7 +2109,11 @@ pub fn run(src: &str, out: &str) {
         // (Theirs only: rows of a key are side by side, sorted, so where its first is.)
         let first_at: FxHashMap<&str, usize> = unread.iter().map(|&k| (k, all.partition_point(|r| cmp16(&r[..r.find('\t').unwrap()], k) == Ordering::Less))).collect();
         unread.sort_by_key(|k| first_at[k]);
-        let unread_set: FxHashSet<&str> = unread.iter().copied().collect();
+        // (Its own, so that `all` can be taken apart for the names table's rows.)
+        let unread: Vec<String> = unread.into_iter().map(String::from).collect();
+        drop(first_at);
+        drop(lone);
+        let unread_set: FxHashSet<&str> = unread.iter().map(String::as_str).collect();
         let flags_of = |f: &[&str]| f[4].parse::<u32>().unwrap_or(0);
         let mut local: Vec<String> = all.par_iter().filter_map(|r| {
             let f: Vec<&str> = r.split('\t').collect();
@@ -2188,14 +2192,14 @@ pub fn run(src: &str, out: &str) {
             name_keys(v).first().map(|k| k.as_str()) != Some(f[0])
         };
         // (On every core: each with a segmenter of its own, for later words in CJK.)
-        let name_rows: Vec<String> = all.par_iter().filter(|r| !unread_set.contains(&r[..r.find('\t').unwrap()]) || !later(r)).cloned().collect();
+        // (`all` itself, not a copy: the area's biggest rows held once, #461.)
+        let all_n = all.len();
+        let name_rows: Vec<String> = all.into_par_iter().filter(|r| !unread_set.contains(&r[..r.find('\t').unwrap()]) || !later(r)).collect();
         if !unread.is_empty() {
-            println!("names {}: {} rows of later words left out: {}", area.id, all.len() - name_rows.len(), unread.iter().take(30).copied().collect::<Vec<_>>().join(", "));
+            println!("names {}: {} rows of later words left out: {}", area.id, all_n - name_rows.len(), unread.iter().take(30).map(String::as_str).collect::<Vec<_>>().join(", "));
         }
         let n = name_rows.len();
-        drop(first_at);
         drop(unread_set);
-        drop(lone);
         step("names rows", &mut ts);
         names_t.add(pre, &name_rows, kinds, cfg);
         n
