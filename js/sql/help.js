@@ -83,7 +83,7 @@ export const TABLES = {
 
 const CARD = { names: "places by name", addresses: "house numbers", crossings: "intersections", pois: "map features", tag_counts: "tallies" };
 const NEEDS = { names: "needs a name", addresses: "needs a number or a box", crossings: "needs both streets", pois: "needs a tag and a box", tag_counts: "needs a key and a box" };
-const TAG = { read: ["k", "decides what's read"], box: ["k", "ranges decide what's read"], has_tag: ["k", "has_tag() reads less"] };
+const TAG = { read: ["k", "limits network data"], box: ["k", "limits network data"], has_tag: ["k", "limits network data"] };
 
 // The functions: [call, what it does, whether it reads less].
 const FUNCTIONS = [
