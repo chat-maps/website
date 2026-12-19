@@ -145,7 +145,7 @@ const PAGES = [
   ...Object.keys(TABLES).map((t) => [t, t, "Tables"]),
   ["functions", "Places & geometry", "Reference"], ["params", "Parameters", "Reference"], ["budget", "The read budget", "Reference"],
 ];
-// Each page's examples, by label: every example is on one (test/sqlhelp.test.mjs).
+// Each page's examples, by label (examples.js's: test/sqlhelp.test.mjs).
 export const PAGE_EXAMPLES = {
   start: ["Kitchener's commonest amenities", "Kitchener's neighbourhoods with the most cafés"],
   ...Object.fromEntries(Object.entries(TABLES).map(([t, d]) => [t, d.examples])),

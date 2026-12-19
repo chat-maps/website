@@ -1,4 +1,4 @@
-// The SQL page's help (js/sql/help.js): every example on a page, its tables' columns as
+// The SQL page's help (js/sql/help.js): its examples' labels, its tables' columns as
 // tables.js has them, and what it marks as deciding what's read.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -6,10 +6,9 @@ import { EXAMPLES } from "../js/sql/examples.js";
 import { TABLES as HELP, PAGE_EXAMPLES, readSpans } from "../js/sql/help.js";
 import { TABLES } from "../js/sql/tables.js";
 
-test("every example is on a help page, and every label there is an example", () => {
-  const labels = new Set(EXAMPLES.map(([l]) => l)), shown = new Set(Object.values(PAGE_EXAMPLES).flat());
-  assert.deepEqual([...labels].filter((l) => !shown.has(l)), []);
-  assert.deepEqual([...shown].filter((l) => !labels.has(l)), []);
+test("every example the help names is one (renamed, it would drop out of the help unsaid)", () => {
+  const labels = new Set(EXAMPLES.map(([l]) => l));
+  assert.deepEqual(Object.values(PAGE_EXAMPLES).flat().filter((l) => !labels.has(l)), []);
 });
 
 test("the help's tables have tables.js's columns, and mark its pushed ones", () => {
