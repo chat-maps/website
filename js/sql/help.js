@@ -98,21 +98,31 @@ const CARD = { names: "places by name", addresses: "house numbers", crossings: "
 const NEEDS = { names: "needs a name", addresses: "needs a number or a box", crossings: "needs at least one street", pois: "needs a tag and a box", tag_counts: "needs a key and a box" };
 const TAG = { read: ["k", "limits network data"], box: ["k", "limits network data"], has_tag: ["k", "limits network data"] };
 
-// The functions: [call, what it does, whether it reads less].
+// The functions, in groups: [heading, [call, what it does, whether it limits network data]].
 const FUNCTIONS = [
-  ["within(geom, place)", "Keeps the rows inside a place, and reads only the areas its outline touches. A place is a name (<code>'Kitchener'</code>), an OSM id (<code>'r2062153'</code>), a circle (<code>around()</code>) or a shape (<code>n.shape</code>).<br>TIP: <code>Waterloo, Ontario</code> is safer than <code>Waterloo</code> !", true],
-  ["around(geom, metres)", "A circle, for <code>within()</code>: <code>within(a.geom, around(n.geom, 300))</code>, within 300 m of each <code>n</code>. Reads only the circle's box.", true],
-  ["nearest(kind, geom, k, metres)", "A table: the <code>k</code> features of <code>kind</code> nearest each point, none further than <code>metres</code> (1 and 2,000 if left out), with their <code>distance</code>. <code>left join</code> it to keep the rows with none.", true],
-  ["has_tag(tags, 'key=value')", "<code>pois</code> only: whether a feature has the tag (or <code>'key'</code>, any value). Reads only what has it.", true],
-  ["distance(a, b)", "Metres between two points."],
-  ["dwithin(a, b, metres)", "Whether two points are within <code>metres</code> of each other. For speed, prefer <code>within(a.geom, around(b.geom, metres))</code>."],
-  ["length(shape)", "Metres along a line."],
-  ["road_length(collect(shape))", "The same, but a divided road's two sides once."],
-  ["area(shape)", "Square metres."],
-  ["centroid(shape)", "Its middle, as a point."],
-  ["intersects(a, b)", "Whether two shapes touch."],
-  ["collect(shape)", "Joins a group's shapes into one (an aggregate)."],
+  ["Choosing what's read", [
+    ["within(geom, place)", "Keeps the rows inside a place, and reads only the areas its outline touches. A place is a name (<code>'Kitchener'</code>), an OSM id (<code>'r2062153'</code>), a circle (<code>around()</code>) or a shape (<code>n.shape</code>).<br>TIP: <code>Waterloo, Ontario</code> is safer than <code>Waterloo</code> !", true],
+    ["around(geom, metres)", "A circle, for <code>within()</code>: <code>within(a.geom, around(n.geom, 300))</code>, within 300 m of each <code>n</code>. Reads only the circle's box.", true],
+    ["has_tag(tags, 'key=value')", "<code>pois</code> only: whether a feature has the tag (or <code>'key'</code>, any value). Reads only what has it.", true],
+  ]],
+  ["Measuring", [
+    ["distance(a, b)", "Metres between two points."],
+    ["dwithin(a, b, metres)", "Whether two points are within <code>metres</code> of each other. For speed, prefer <code>within(a.geom, around(b.geom, metres))</code>."],
+    ["length(shape)", "Metres along a line."],
+    ["road_length(collect(shape))", "The same, but a divided road's two sides once."],
+    ["area(shape)", "Square metres."],
+    ["centroid(shape)", "Its middle, as a point."],
+    ["intersects(a, b)", "Whether two shapes touch."],
+    ["collect(shape)", "Joins a group's shapes into one (an aggregate)."],
+  ]],
 ];
+// nearest(), a table: [call, what it does], its arguments, a join of it.
+const NEAREST = {
+  row: ["nearest(kind, geom, k, metres)", "A table: the <code>k</code> features of <code>kind</code> nearest each point, none further than <code>metres</code> (1 and 2,000 if left out), with their <code>distance</code>. <code>left join</code> it to keep the rows with none.", true],
+  args: "<code>kind</code>, a <code>pois</code> tag (<code>'highway=bus_stop'</code>); <code>geom</code>, the point; then <code>k</code> (default 1) and <code>metres</code> (default 2,000), if wanted.",
+  cols: "<code>pois</code>' columns (<code>kind</code>, <code>name</code>, <code>osm</code>, <code>tags</code>, <code>lon</code>, <code>lat</code>, <code>geom</code>, <code>shape</code>), and <code>distance</code>, in metres.",
+  join: "select h.osm, n.name, n.distance\nfrom pois h left join nearest('highway=bus_stop', h.geom) n\nwhere h.kind = 'amenity=cafe' and within(h.geom, 'Kitchener')",
+};
 
 // The example on "How a query reads": each condition numbered, as the notes beside it.
 const READS = ["Kitchener's cafés with outdoor seating", `select name, lon, lat\nfrom pois\nwhere kind = 'amenity=cafe'\n  and within(geom, 'Kitchener')\n  and json_extract(tags, '$.outdoor_seating') = 'yes'`];
@@ -171,7 +181,8 @@ const PAGES = [
 // Each page's examples, by label (examples.js's: test/sqlhelp.test.mjs).
 export const PAGE_EXAMPLES = {
   ...Object.fromEntries(Object.entries(TABLES).map(([t, d]) => [t, d.examples])),
-  functions: ["35s within 300 m of Kitchener's Tim Hortons", "Kitchener's neighbourhoods with the most cafés", "Kitchener's neighbourhoods with no playground", "Waterloo homes more than 800 m from a bus stop (9 MB)", "how far Waterloo homes are from a bus stop, as a chart (9 MB)"],
+  functions: ["35s within 300 m of Kitchener's Tim Hortons", "Kitchener's neighbourhoods with the most cafés", "Kitchener's neighbourhoods with no playground", "Waterloo homes more than 800 m from a bus stop (9 MB)"],
+  nearest: ["how far Waterloo homes are from a bus stop, as a chart (9 MB)"],
   params: ["libraries in each county of a province (9 MB)"],
   budget: ["every address numbered 1 (over budget)"],
 };
@@ -261,11 +272,24 @@ export function openHelp({ examples, onTry, onBench, page = "start" }) {
     } else if (id === "functions") {
       parts.push(el("h3", "", "Places & geometry"));
       parts.push(el("p", "help-lede", "Every table has <code>geom</code>, its row's point as GeoJSON, and <code>pois</code> has <code>shape</code>, its outline or line. So what can you do with them?"));
-      const t = el("table", "help-cols", "<thead><tr><th>Function</th><th>What it does</th><th></th></tr></thead>");
-      const tb = el("tbody");
-      for (const [f, what, less] of FUNCTIONS) tb.append(el("tr", "", `<td>${esc(f)}</td><td>${what}</td><td>${less ? `<span class="help-tag k">limits network data</span>` : `<span class="help-tag f">checked after</span>`}</td>`));
-      t.append(tb);
-      parts.push(t, el("h5", "", "Joins"), ...examplesOf(id));
+      const tag = (less) => less ? `<span class="help-tag k">limits network data</span>` : `<span class="help-tag f">checked after</span>`;
+      for (const [heading, fns] of FUNCTIONS) {
+        const t = el("table", "help-cols", "<thead><tr><th>Function</th><th>What it does</th><th></th></tr></thead>");
+        const tb = el("tbody");
+        for (const [f, what, less] of fns) tb.append(el("tr", "", `<td>${esc(f)}</td><td>${what}</td><td>${tag(less)}</td>`));
+        t.append(tb);
+        parts.push(el("h4", "help-group", esc(heading)), t);
+      }
+      const [nf, nwhat, nless] = NEAREST.row;
+      parts.push(el("h4", "help-group", "Table-valued"));
+      const nt = el("table", "help-cols", "<thead><tr><th>Table</th><th>What it is</th><th></th></tr></thead>");
+      const ntb = el("tbody");
+      ntb.append(el("tr", "", `<td>${esc(nf)}</td><td>${nwhat}</td><td>${tag(nless)}</td>`));
+      ntb.append(el("tr", "", `<td>arguments</td><td>${NEAREST.args}</td><td></td>`));
+      ntb.append(el("tr", "", `<td>columns</td><td>${NEAREST.cols}</td><td></td>`));
+      nt.append(ntb);
+      parts.push(nt, el("pre", "help-snippet", highlight(NEAREST.join)), ...examplesOf("nearest"));
+      parts.push(el("h5", "", "Joins"), ...examplesOf(id));
     } else if (id === "params") {
       parts.push(el("h3", "", "Parameters"));
       parts.push(el("p", "help-lede", "A named parameter, <code>:place</code> (or <code>@place</code>, <code>$place</code>), gets a box under the query. What's typed there is its value (a number, if it reads as one), and Copy link keeps it."));
