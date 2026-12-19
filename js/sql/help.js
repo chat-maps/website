@@ -105,7 +105,7 @@ const FUNCTIONS = [
   ["nearest(kind, geom, k, metres)", "A table: the <code>k</code> features of <code>kind</code> nearest each point, none further than <code>metres</code> (1 and 2,000 if left out), with their <code>distance</code>. <code>left join</code> it to keep the rows with none.", true],
   ["has_tag(tags, 'key=value')", "<code>pois</code> only: whether a feature has the tag (or <code>'key'</code>, any value). Reads only what has it.", true],
   ["distance(a, b)", "Metres between two points."],
-  ["dwithin(a, b, metres)", "Whether two points are that close, row by row: reads no less."],
+  ["dwithin(a, b, metres)", "Whether two points are within <code>metres</code> of each other. For speed, prefer <code>within(a.geom, around(b.geom, metres))</code>."],
   ["length(shape)", "Metres along a line."],
   ["road_length(collect(shape))", "The same, but a divided road's two sides once."],
   ["area(shape)", "Square metres."],
