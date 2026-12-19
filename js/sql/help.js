@@ -248,7 +248,7 @@ export function openHelp({ examples, onTry, onBench, page = "start" }) {
       parts.push(el("p", "help-lede", "Every table has <code>geom</code>, its row's point as GeoJSON, and <code>pois</code> has <code>shape</code>, its outline or line. These take them."));
       const t = el("table", "help-cols", "<thead><tr><th>Function</th><th>What it does</th><th></th></tr></thead>");
       const tb = el("tbody");
-      for (const [f, what, less] of FUNCTIONS) tb.append(el("tr", "", `<td>${esc(f)}</td><td>${what}</td><td>${less ? `<span class="help-tag k">reads less</span>` : `<span class="help-tag f">checked after</span>`}</td>`));
+      for (const [f, what, less] of FUNCTIONS) tb.append(el("tr", "", `<td>${esc(f)}</td><td>${what}</td><td>${less ? `<span class="help-tag k">limits network data</span>` : `<span class="help-tag f">checked after</span>`}</td>`));
       t.append(tb);
       parts.push(t, el("h5", "", "Joins"), ...examplesOf(id));
     } else if (id === "params") {
