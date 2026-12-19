@@ -4,6 +4,9 @@
 
 import { applyActions } from "./spec.js";
 import { findPlaces, spotPlaces, normalize, DESTINATIONS } from "./places.js";
+
+// Kinds of place that can share their name with a park in them.
+const NEIGHBOURHOODS = new Set(["district", "neighbourhood", "suburb", "quarter", "borough", "ward"]);
 import { search, tokenize, GENERIC, spotThings } from "./catalog.js";
 import { parseRequest } from "./parse.js";
 import { resolveColor } from "./colors.js";
@@ -112,10 +115,10 @@ export async function interpret(opts) {
   const pinWanted = given || dots ? null : pinNameIn(text);
   // A park, university, ski area or protected area is a thing to show, like any other
   // named one ("show mclennan park"), not the area: unless said as a place ("parks in
-  // mclennan park", "ski runs at chicopee"; "go to …" is below). Whether it was
-  // spotted at all was luck: "victoria park" isn't, the top Victoria Parks being far away.
+  // mclennan park", "ski runs at chicopee"; "go to …" is below). So is a neighbourhood
+  // when something there has its name: Kitchener's Victoria Park is both.
   const cued = (p) => new RegExp(`\\b(?:in|at|near|around)\\s+(?:the\\s+)?${(p.said || normalize(p.name)).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`).test(normalize(text));
-  const asThings = lookup ? spotted.filter((p) => DESTINATIONS.has(p.kind) && !cued(p)) : [];
+  const asThings = lookup ? spotted.filter((p) => (DESTINATIONS.has(p.kind) || NEIGHBOURHOODS.has(p.kind)) && !cued(p)) : [];
   const toParse = spotted.filter((p) => !asThings.includes(p));
   let parsed = given || address?.explicit || pinWanted ? null : parseRequest(catalog, spec, text, toParse);
   // "downtown calgary": the place's downtown, picked by the app (js/core/downtown.js).

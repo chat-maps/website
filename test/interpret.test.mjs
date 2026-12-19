@@ -391,4 +391,14 @@ test("a park, university or ski area after 'show' or 'add' is shown, not made th
   const bare = emptySpec();
   await interpret({ catalog, spec: bare, text: "show mclennan park", fetch: places, near: KITCHENER });
   assert.deepEqual(bare.places.map((p) => p.name), ["McLennan Park"]);
+  // A neighbourhood with a park of its name (Kitchener's Victoria Park): the park
+  // shown; gone to, the neighbourhood.
+  const VICTORIA = { tags: { leisure: "park", name: "Victoria Park" }, types: "nwr", count: 1 };
+  const vic = emptySpec();
+  await interpret({ catalog, spec: vic, text: "show victoria park", fetch: places, near: KITCHENER, lookup: async (n) => (/victoria park/i.test(n) ? VICTORIA : null) });
+  assert.deepEqual(vic.layers.map((l) => l.label), ["Victoria Park"]);
+  assert.deepEqual(vic.places, []);
+  const gone = emptySpec();
+  await interpret({ catalog, spec: gone, text: "go to victoria park", fetch: places, near: KITCHENER, lookup: async (n) => (/victoria park/i.test(n) ? VICTORIA : null) });
+  assert.deepEqual(gone.places.map((p) => p.context), ["Kitchener, Ontario, Canada"]);
 });
