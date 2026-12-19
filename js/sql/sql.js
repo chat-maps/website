@@ -22,9 +22,9 @@ const BENCH = [
 ];
 
 const named = (k, d) => (/^[a-z0-9-]+$/.test(new URLSearchParams(location.search).get(k) || "") ? new URLSearchParams(location.search).get(k) : d);
-const NAMES = named("names", "planet-names-20261218c");
+const NAMES = named("names", "planet-names-20261219");
 // The map's data (a goblin sidecar), for pois: the map's own (js/core/data.js GOBLIN_URL).
-const GOBLIN = named("goblin", "planet-20261218d");
+const GOBLIN = named("goblin", "planet-20261219");
 // The help (help.js): its button, or "?" outside the query's box. Try it: an example loaded
 // and run, once start() has said how (else: only loaded).
 let tryIt = ([, sql]) => { $("sql").value = sql; }, bench0 = () => {};
