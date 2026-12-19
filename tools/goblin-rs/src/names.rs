@@ -45,7 +45,11 @@
 //   numbers, each with its place from the cell's corner ("35,120,-40 37,…"), for an address
 //   typed street first ("dekay street 35").
 // - A towns table: the places called city, town, village or hamlet (a node each), keyed by
-//   their ids (base 36, all as wide: in that order), with name, place and point; and every
+//   their ids (base 36, all as wide: in that order), with name, place, point, region and
+//   country (#561: the administrative boundaries of admin_level 4 and 2 its point is in, the
+//   smallest of each; else the nearest within ADMIN_NEAR_M, for a town on a coast or an
+//   island the outline, simplified to ADMIN_TOL_M, misses; "": none), each by its name:en, else
+//   its name; and every
 //   other table's row, as written, a field more: its town's id ("": none within FAR_M),
 //   without the key's leading zeros ("2gq7" for the key "02gq7": a reader pads it). A
 //   town's area: the smallest administrative boundary of its name round it (no bigger than
@@ -1050,15 +1054,30 @@ fn reach(place: &str) -> f64 {
 }
 /// No town further than this (m).
 const FAR_M: f64 = 30000.0;
+/// The admin_levels of a town's region and country (#561), and their outlines' simplifying
+/// (m: plenty to place a town, and a planet's countries and provinces stay small); a town
+/// outside every outline of a level: the nearest within ADMIN_NEAR_M.
+const ADMIN_LEVELS: [&str; 2] = ["4", "2"];
+const ADMIN_TOL_M: f64 = 1000.0;
+const ADMIN_NEAR_M: f64 = 50000.0;
+const ADMIN_GRID: f64 = 1.0; // degrees
+/// A region or country (#561): its level (ADMIN_LEVELS' index), its outline, simplified.
+struct Admin {
+    level: usize,
+    bnd: Bnd,
+}
 const TOWN_GRID: f64 = 0.1; // degrees
 struct Towns {
     list: Vec<Town>,
+    /// Each town's region and country (#561): their names, "" none.
+    admins: Vec<[String; 2]>,
     grid: FxHashMap<(i32, i32), Vec<u32>>,
     width: usize,
     shapes: Vec<Shape>,
     shape_grid: FxHashMap<(i32, i32), Vec<u32>>,
 }
-/// An administrative boundary: its name (as norm makes it), its rings, its m².
+/// An administrative boundary: its name (as norm makes it; a region's or country's: as
+/// written), its rings, its m².
 struct Bnd {
     name: String,
     rings: Vec<Vec<Pt>>,
@@ -1197,7 +1216,7 @@ fn morton(x: i64, y: i64) -> u64 {
     spread(cy as u64) << 1 | spread(cx as u64)
 }
 impl Towns {
-    fn new(mut list: Vec<Town>, mut bnds: Vec<Bnd>) -> Self {
+    fn new(mut list: Vec<Town>, mut bnds: Vec<Bnd>, admins: Vec<Admin>) -> Self {
         list.par_sort_unstable_by(|a, b| morton(a.x, a.y).cmp(&morton(b.x, b.y)).then_with(|| a.name.cmp(&b.name)).then(a.place.cmp(b.place)).then(a.x.cmp(&b.x)).then(a.y.cmp(&b.y)));
         list.dedup_by(|a, b| a.name == b.name && a.place == b.place && a.x == b.x && a.y == b.y);
         let mut grid: FxHashMap<(i32, i32), Vec<u32>> = FxHashMap::default();
@@ -1254,7 +1273,8 @@ impl Towns {
                 }
             }
         }
-        Towns { list, grid, width, shapes, shape_grid }
+        let admins = admins_of(&list, &admins);
+        Towns { list, admins, grid, width, shapes, shape_grid }
     }
     /// A point's town: of those whose name reaches it, the nearest as a share of its reach;
     /// else the nearest within FAR_M; else none.
@@ -1293,17 +1313,79 @@ impl Towns {
         };
         best(reach("city"), true).or_else(|| best(FAR_M, false))
     }
-    /// The towns table's rows: id (base 36, `width` wide), name, place, point (1e-5°).
+    /// The towns table's rows: id (base 36, `width` wide), name, place, point (1e-5°), region,
+    /// country.
     fn rows(&self) -> Vec<String> {
-        self.list.iter().enumerate().map(|(i, t)| format!("{:0>w$}\t{}\t{}\t{}\t{}", base36(i), t.name, t.place, t.x, t.y, w = self.width)).collect()
+        self.list.iter().zip(&self.admins).enumerate().map(|(i, (t, [r, c]))| format!("{:0>w$}\t{}\t{}\t{}\t{}\t{r}\t{c}", base36(i), t.name, t.place, t.x, t.y, w = self.width)).collect()
     }
+}
+/// Each town's region and country (#561): of each level's outlines, the smallest its point
+/// is in; else the one whose edge is nearest, within ADMIN_NEAR_M; else "".
+fn admins_of(list: &[Town], admins: &[Admin]) -> Vec<[String; 2]> {
+    let shapes: Vec<Shape> = admins.par_iter().enumerate().map(|(i, a)| Shape::new(i as u32, &a.bnd)).collect();
+    let cell = |x: f64, y: f64| ((x / ADMIN_GRID).floor() as i32, (y / ADMIN_GRID).floor() as i32);
+    let mut grid: FxHashMap<(i32, i32), Vec<u32>> = FxHashMap::default();
+    for (i, a) in admins.iter().enumerate() {
+        let (c0, c1) = (cell(a.bnd.bbox[0], a.bnd.bbox[1]), cell(a.bnd.bbox[2], a.bnd.bbox[3]));
+        for x in c0.0..=c1.0 {
+            for y in c0.1..=c1.1 {
+                grid.entry((x, y)).or_default().push(i as u32);
+            }
+        }
+    }
+    list.par_iter().map(|t| {
+        let (x, y) = (t.x as f64 / 1e5, t.y as f64 / 1e5);
+        let (cx, cy) = cell(x, y);
+        let k = libm::cos(y * PI / 180.0).max(0.05);
+        let near = |n: u32| -> f64 {
+            let mut best = f64::INFINITY;
+            for r in &admins[n as usize].bnd.rings {
+                for w in r.windows(2) {
+                    let (ax, ay, bx, by) = ((w[0][0] - x) * k, w[0][1] - y, (w[1][0] - x) * k, w[1][1] - y);
+                    let (dx, dy) = (bx - ax, by - ay);
+                    let len = dx * dx + dy * dy;
+                    let s = if len > 0.0 { (-(ax * dx + ay * dy) / len).clamp(0.0, 1.0) } else { 0.0 };
+                    best = best.min((ax + s * dx).hypot(ay + s * dy) * 111320.0);
+                }
+            }
+            best
+        };
+        let mut out: [String; 2] = Default::default();
+        for (level, o) in out.iter_mut().enumerate() {
+            let here = |n: &u32| admins[*n as usize].level == level;
+            let own = grid.get(&(cx, cy)).map(|v| v.as_slice()).unwrap_or(&[]);
+            let inside = own.iter().filter(|n| here(n) && shapes[**n as usize].contains(x, y)).min_by(|a, b| admins[**a as usize].bnd.m2.total_cmp(&admins[**b as usize].bnd.m2).then(a.cmp(b)));
+            let found = inside.copied().or_else(|| {
+                let mut seen = FxHashSet::default();
+                let mut best: Option<(f64, u32)> = None;
+                for i in -1..=1 {
+                    for j in -1..=1 {
+                        for &n in grid.get(&(cx + i, cy + j)).map(|v| v.as_slice()).unwrap_or(&[]) {
+                            if here(&n) && seen.insert(n) {
+                                let d = near(n);
+                                if d <= ADMIN_NEAR_M && best.is_none_or(|(b, bn)| d < b || (d == b && n < bn)) {
+                                    best = Some((d, n));
+                                }
+                            }
+                        }
+                    }
+                }
+                best.map(|b| b.1)
+            });
+            if let Some(n) = found {
+                *o = admins[n as usize].bnd.name.clone();
+            }
+        }
+        out
+    }).collect()
 }
 /// A tile's towns: its place nodes of TOWN_PLACES, named; and its administrative
 /// boundaries (their whole shapes: the overview's, if it has one), those not already in
 /// `seen` (a boundary's whole shape is in each of its tiles: kept once).
-fn towns_of(chunks: &[Tile], seen: &std::sync::Mutex<FxHashSet<(String, [u64; 4], u64, usize)>>) -> (Vec<Town>, Vec<Bnd>) {
+fn towns_of(chunks: &[Tile], seen: &std::sync::Mutex<FxHashSet<(String, [u64; 4], u64, usize)>>) -> (Vec<Town>, Vec<Bnd>, Vec<Admin>) {
     let mut out = Vec::new();
     let mut bnds = Vec::new();
+    let mut admins = Vec::new();
     for (tile, r) in chunks.iter().flat_map(|t| t.recs.iter().map(move |r| (t, r))) {
         if tile.get(r, "boundary").as_deref() == Some("administrative") {
             let name = tile.get(r, "name").map(|v| bnd_name(&v)).unwrap_or_default();
@@ -1317,6 +1399,20 @@ fn towns_of(chunks: &[Tile], seen: &std::sync::Mutex<FxHashSet<(String, [u64; 4]
             // other. Left here, not copied: a planet's countries, states and provinces, their
             // whole shapes in each of their tiles, were most of 15 GB.)
             let m2: f64 = refs.iter().map(|r| ring_m2(r)).sum::<f64>().max(0.0);
+            // (A region or country, #561: its outline simplified, kept once.)
+            let level = tile.get(r, "admin_level").and_then(|v| ADMIN_LEVELS.iter().position(|&l| l == v.as_ref()));
+            let shown = tile.get(r, "name:en").or_else(|| tile.get(r, "name")).map(|v| v.trim().to_string()).unwrap_or_default();
+            if let (Some(level), false, false) = (level, shown.is_empty(), refs.is_empty()) {
+                let bbox = refs.iter().copied().flatten().fold([f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY], |b, p| [b[0].min(p[0]), b[1].min(p[1]), b[2].max(p[0]), b[3].max(p[1])]);
+                let points = refs.iter().map(|r| r.len()).sum::<usize>();
+                if seen.lock().unwrap().insert((format!("\u{0}{level}\u{0}{shown}"), bbox.map(f64::to_bits), m2.to_bits(), points)) {
+                    let rings: Vec<Vec<Pt>> = refs.iter().filter(|r| r.len() >= 4).map(|r| crate::simplify::ring(r, ADMIN_TOL_M).0).filter(|r| r.len() >= 4).collect();
+                    if !rings.is_empty() {
+                        let bbox = rings.iter().flatten().fold([f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY], |b, p| [b[0].min(p[0]), b[1].min(p[1]), b[2].max(p[0]), b[3].max(p[1])]);
+                        admins.push(Admin { level, bnd: Bnd { name: shown, rings, bbox, m2 } });
+                    }
+                }
+            }
             if !name.is_empty() && !refs.is_empty() && m2 <= cap_km2("city") * 1e6 {
                 let mut bbox = [f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY];
                 for p in refs.iter().copied().flatten() {
@@ -1338,7 +1434,7 @@ fn towns_of(chunks: &[Tile], seen: &std::sync::Mutex<FxHashSet<(String, [u64; 4]
         }
         out.push(Town { name, place, x: jsmath::round(p[0] * 1e5) as i64, y: jsmath::round(p[1] * 1e5) as i64 });
     }
-    (out, bnds)
+    (out, bnds, admins)
 }
 /// QRANK's file (Wikimedia's qrank.csv.gz: "Entity,QRank", a line each; gzipped or not, as
 /// tools/goblin/qrankcsv.mjs writes it): each Q's views as tenths of a power of ten, by its number.
@@ -1807,6 +1903,8 @@ struct TileAt {
     chunks: Vec<u64>,
     pieces: Option<Vec<u64>>,
     bbox: [f64; 4],
+    /// Its huge shapes' bytes (after its chunks; listed in its head's "big").
+    big: u64,
 }
 
 fn num_of(v: &serde_json::Value, what: &str) -> f64 {
@@ -1874,7 +1972,7 @@ fn tiles_bin(bytes: &[u8]) -> Vec<TileAt> {
         let b = crate::mercator::bbox_from_box(&crate::mercator::tile_bounds(zooms[i], cols[i], rows[i]));
         let (head, way_names, big) = (cols4[1][i], cols4[2][i], cols4[3][i]);
         let bytes = head + way_names + chunks[i].iter().sum::<u64>() + big;
-        out.push(TileAt { offset, head, way_names, chunks: std::mem::take(&mut chunks[i]), pieces: pieces[i].take(), bbox: b.map(crate::geometry::r5) });
+        out.push(TileAt { offset, head, way_names, chunks: std::mem::take(&mut chunks[i]), pieces: pieces[i].take(), bbox: b.map(crate::geometry::r5), big });
         offset += bytes;
     }
     out
@@ -2008,6 +2106,7 @@ pub fn run(src: &str, out: &str) {
             chunks: t["chunks"].as_array().unwrap().iter().map(|c| c.as_u64().unwrap()).collect(),
             pieces: t["pieces"].as_array().map(|p| p.iter().map(|c| c.as_u64().unwrap()).collect()),
             bbox: std::array::from_fn(|i| num_of(&t["bbox"][i], "a tile's bbox")),
+            big: t["big"].as_u64().unwrap_or(0),
         }).collect(),
         serde_json::Value::Object(e) => {
             let file = e["file"].as_str().unwrap();
@@ -2043,6 +2142,56 @@ pub fn run(src: &str, out: &str) {
                 let got = dec.gzip_decompress(&gz, &mut raw).unwrap_or_else(|e| fail(&format!("names: tile {k}: gunzip: {e:?}")));
                 raw.truncate(got);
                 out.push(tiledec::decode(&raw, codec, &keep_rec));
+            }
+        }
+        out
+    };
+
+    // A tile's regions and countries among its huge shapes (#561; read apart from its records,
+    // so decode_tile has none): those its head lists as admin_level 4 or 2, each read once
+    // (its overview if it has one), simplified.
+    let huge_seen: std::sync::Mutex<FxHashSet<(String, u64)>> = std::sync::Mutex::new(FxHashSet::default());
+    let huge_admins = |k: usize| -> Vec<Admin> {
+        let t = &tiles[k];
+        if t.big == 0 || t.head == 0 {
+            return Vec::new();
+        }
+        let gunzip = |gz: &[u8]| {
+            let mut raw = Vec::new();
+            flate2::read::MultiGzDecoder::new(gz).read_to_end(&mut raw).unwrap_or_else(|e| fail(&format!("names: tile {k}: gunzip: {e}")));
+            raw
+        };
+        let head: serde_json::Value = serde_json::from_slice(&gunzip(&read(t.offset, t.head))).unwrap_or_else(|e| fail(&format!("names: tile {k}'s head: {e}")));
+        let end = t.offset + t.head + t.way_names + t.chunks.iter().sum::<u64>();
+        // ((type, id) -> [kind, at, length, level, name], an overview over its whole shape.)
+        let mut want: FxHashMap<(String, u64), (String, u64, u64, usize, String)> = FxHashMap::default();
+        for b in head["big"].as_array().map(|v| v.as_slice()).unwrap_or(&[]) {
+            let tags = &b[5];
+            let level = tags["admin_level"].as_str().and_then(|v| ADMIN_LEVELS.iter().position(|&l| l == v));
+            let shown = tags["name:en"].as_str().or(tags["name"].as_str()).map(|v| v.trim().to_string()).unwrap_or_default();
+            let (Some(level), false, Some("administrative")) = (level, shown.is_empty(), tags["boundary"].as_str()) else { continue };
+            let (Some(ty), Some(id), Some(kind), Some(at), Some(len)) = (b[0].as_str(), b[1].as_u64(), b[2].as_str(), b[3].as_u64(), b[4].as_u64()) else { continue };
+            let e = want.entry((ty.to_string(), id)).or_insert_with(|| (kind.to_string(), at, len, level, shown.clone()));
+            if kind == "o" {
+                *e = (kind.to_string(), at, len, level, shown);
+            }
+        }
+        let mut out = Vec::new();
+        for (key, (_, at, len, level, name)) in want {
+            if !huge_seen.lock().unwrap().insert(key) {
+                continue;
+            }
+            let shape = tiledec::decode(&gunzip(&read(end + at, len)), codec, &|_, _| true);
+            let refs: Vec<&Vec<Pt>> = match shape.recs.first().and_then(|r| r.g.as_ref()) {
+                Some(Geom::Lines(_, rs)) => rs.iter().collect(),
+                Some(Geom::Polygons(ps)) => ps.iter().flatten().collect(),
+                _ => Vec::new(),
+            };
+            let m2: f64 = refs.iter().map(|r| ring_m2(r)).sum::<f64>().max(0.0);
+            let rings: Vec<Vec<Pt>> = refs.iter().filter(|r| r.len() >= 4).map(|r| crate::simplify::ring(r, ADMIN_TOL_M).0).filter(|r| r.len() >= 4).collect();
+            if !rings.is_empty() {
+                let bbox = rings.iter().flatten().fold([f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY], |b, p| [b[0].min(p[0]), b[1].min(p[1]), b[2].max(p[0]), b[3].max(p[1])]);
+                out.push(Admin { level, bnd: Bnd { name, rings, bbox, m2 } });
             }
         }
         out
@@ -2110,15 +2259,23 @@ pub fn run(src: &str, out: &str) {
         let t = Instant::now();
         let touches = |b: &[f64; 4], c: &[f64; 4]| b[0] <= c[2] && b[2] >= c[0] && b[1] <= c[3] && b[3] >= c[1];
         let seen = std::sync::Mutex::new(FxHashSet::default());
-        let got: Vec<(Vec<Town>, Vec<Bnd>)> = (0..tiles.len()).into_par_iter().filter(|&k| bbox.is_none_or(|b| touches(&tiles[k].bbox, &b))).map(|k| towns_of(&decode_tile(k), &seen)).collect();
-        let (mut list, mut bnds) = (Vec::new(), Vec::new());
-        for (a, b) in got {
+        let got: Vec<(Vec<Town>, Vec<Bnd>, Vec<Admin>)> = (0..tiles.len()).into_par_iter().filter(|&k| bbox.is_none_or(|b| touches(&tiles[k].bbox, &b))).map(|k| {
+            let (a, b, mut c) = towns_of(&decode_tile(k), &seen);
+            c.extend(huge_admins(k));
+            (a, b, c)
+        }).collect();
+        let (mut list, mut bnds, mut admins) = (Vec::new(), Vec::new(), Vec::new());
+        for (a, b, c) in got {
             list.extend(a);
             bnds.extend(b);
+            admins.extend(c);
         }
         let n_bnds = bnds.len();
-        let towns = Towns::new(list, bnds);
-        println!("towns: {}, {} with their areas (of {n_bnds} boundaries), in {:.0} s", towns.list.len(), towns.shapes.len(), t.elapsed().as_secs_f64());
+        let n_admins = [0, 1].map(|l| admins.iter().filter(|a| a.level == l).count());
+        let admin_points: usize = admins.iter().map(|a| a.bnd.rings.iter().map(|r| r.len()).sum::<usize>()).sum();
+        let towns = Towns::new(list, bnds, admins);
+        let with = [0, 1].map(|l| towns.admins.iter().filter(|a| !a[l].is_empty()).count());
+        println!("towns: {}, {} with their areas (of {n_bnds} boundaries), {} with a region (of {}), {} with a country (of {}; {admin_points} points), in {:.0} s", towns.list.len(), towns.shapes.len(), with[0], n_admins[0], with[1], n_admins[1], t.elapsed().as_secs_f64());
         let _ = TOWNS.set(towns);
     }
 
@@ -2499,6 +2656,7 @@ mod tests {
         let towns = Towns::new(
             vec![town("Bigcity", "city", 0.05, 0.05), town("Smallton", "town", 0.05, 0.27)],
             vec![bnd("City of Bigcity", 0.0, 0.0, 0.1, 0.25), bnd("Smallton", 0.0, 0.25, 0.1, 0.3)],
+            Vec::new(),
         );
         assert_eq!(towns.shapes.len(), 2);
         assert_eq!(name_of(&towns, 0.05, 0.24).as_deref(), Some("Bigcity"));
@@ -2509,9 +2667,39 @@ mod tests {
     }
 
     #[test]
+    fn a_town_s_region_and_country() {
+        // Two provinces of one country, a lake in one (a hole), and a town on an island the
+        // outline misses, near the coast; one far out at sea.
+        let admin = |level, name: &str, w, s, e, n| {
+            let mut b = bnd(name, w, s, e, n);
+            b.name = name.into();
+            Admin { level, bnd: b }
+        };
+        let mut west = admin(0, "Westland", 0.0, 0.0, 1.0, 1.0);
+        west.bnd.rings.push(vec![[0.4, 0.4], [0.6, 0.4], [0.6, 0.6], [0.4, 0.6], [0.4, 0.4]]);
+        let towns = Towns::new(
+            vec![town("A", "town", 0.2, 0.2), town("B", "town", 1.5, 0.5), town("C", "village", 0.5, 0.5), town("D", "hamlet", 2.1, 0.5), town("E", "hamlet", 5.0, 5.0)],
+            Vec::new(),
+            vec![west, admin(0, "Eastland", 1.0, 0.0, 2.0, 1.0), admin(1, "Bothland", 0.0, 0.0, 2.0, 1.0)],
+        );
+        let of = |name: &str| {
+            let i = towns.list.iter().position(|t| t.name == name).unwrap();
+            towns.admins[i].clone()
+        };
+        assert_eq!(of("A"), ["Westland".to_string(), "Bothland".into()]);
+        assert_eq!(of("B"), ["Eastland".to_string(), "Bothland".into()]);
+        // (In the lake: Westland's edge is nearest.)
+        assert_eq!(of("C"), ["Westland".to_string(), "Bothland".into()]);
+        // (About 11 km off the coast: the nearest; 450 km out: none.)
+        assert_eq!(of("D"), ["Eastland".to_string(), "Bothland".into()]);
+        assert_eq!(of("E"), [String::new(), String::new()]);
+        assert!(towns.rows().iter().any(|r| r.ends_with("\tA\ttown\t20000\t20000\tWestland\tBothland")));
+    }
+
+    #[test]
     fn a_boundary_too_big_for_its_town_is_not_its_area() {
         // A hamlet named as its province: the province isn't the hamlet's.
-        let towns = Towns::new(vec![town("Ontario", "hamlet", 1.0, 1.0)], vec![bnd("Ontario", 0.0, 0.0, 5.0, 5.0)]);
+        let towns = Towns::new(vec![town("Ontario", "hamlet", 1.0, 1.0)], vec![bnd("Ontario", 0.0, 0.0, 5.0, 5.0)], Vec::new());
         assert!(towns.shapes.is_empty());
         assert_eq!(name_of(&towns, 3.0, 3.0), None);
     }

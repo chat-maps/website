@@ -20,7 +20,7 @@ fn segment_metres(p: &Pt, a: &Pt, b: &Pt, k: f64) -> f64 {
 }
 
 /// A ring simplified to `tol` metres: (ring, its error in metres).
-fn ring(r: &[Pt], tol: f64) -> (Vec<Pt>, f64) {
+pub(crate) fn ring(r: &[Pt], tol: f64) -> (Vec<Pt>, f64) {
     let n = r.len();
     let k = jsmath::cos((r[0][1] * std::f64::consts::PI) / 180.0);
     let mut keep = vec![false; n];

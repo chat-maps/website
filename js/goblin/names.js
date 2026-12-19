@@ -18,10 +18,11 @@ export const ADDR_FIELDS = ["number", "street", "city", "x", "y"];
 // A cross row's (where two streets meet, keyed "a|b", in order): both as written, its point.
 export const CROSS_FIELDS = ["a", "b", "x", "y"];
 // goblin-rs's tables (tools/goblin-rs/src/names.rs): a town's (its id, base 36, as wide
-// as every other's), and a street's numbers in a cell ("35,120,-40 37,…": each with its
+// as every other's; its region and country, #561: "" none, undefined in builds before), and
+// a street's numbers in a cell ("35,120,-40 37,…": each with its
 // place from the cell's corner). With a towns table, every other table's row has its
 // town's id last ("": none).
-export const TOWN_FIELDS = ["name", "place", "x", "y"];
+export const TOWN_FIELDS = ["name", "place", "x", "y", "region", "country"];
 export const STREET_FIELDS = ["street", "town", "numbers"];
 const fieldsOfTable = (table, towns) => {
   if (table === "towns") return TOWN_FIELDS;
