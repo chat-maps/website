@@ -152,7 +152,7 @@ export const NEARBY_KM = 100;
 // to share a word ("parks in town": Town, Wales, under 1,000).
 const PLACE_WORDS = new Set(["in", "at", "near", "around"]);
 const SAID_Q = 40; // QRank 10,000
-const DESTINATIONS = new Set(["ski_area", "university", "park", "protected_area"]);
+export const DESTINATIONS = new Set(["ski_area", "university", "park", "protected_area"]);
 
 /**
  * Places a message seems to name, found by the app alone: runs of words that
