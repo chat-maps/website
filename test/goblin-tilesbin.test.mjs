@@ -34,7 +34,7 @@ test("tiles.bin: the tiles back as listed", () => {
 test("tiles.bin: a sidecar reads the same with it", async () => {
   const dir = mkdtempSync(join(tmpdir(), "tilesbin-"));
   try {
-    // Two zoom-6 tiles of places, built and themed (tools/goblin/themed.mjs).
+    // Two zoom-6 tiles of places, built and themed (goblin-rs themed).
     const records = [[], []];
     for (let i = 0; i < 400; i++) {
       const x = -80 + (i % 20) * 0.15, y = 43 + Math.floor(i / 20) * 0.1;

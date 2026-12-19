@@ -1,5 +1,5 @@
 // goblin-10: a tile's poi in pieces by kind (js/goblin/themes.js poiPieces), built by
-// tools/goblin/themed.mjs and read by js/goblin/index.js.
+// goblin-rs themed and read by js/goblin/index.js.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";

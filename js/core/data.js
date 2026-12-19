@@ -152,7 +152,7 @@ const params = typeof location !== "undefined" ? new URLSearchParams(location.se
 const GOBLIN = typeof location !== "undefined" && params.get("data") !== "gob";
 const GOBLIN_URL = `https://files.furfle.com/site/goblin/${/^[a-z0-9-]+$/.test(params.get("goblin") || "") ? params.get("goblin") : "planet-20261218b"}`;
 export const usingGoblin = () => GOBLIN;
-// A name index (tools/goblin/names.mjs, #334) for pins by name and address: the planet's,
+// A name index (goblin-rs names, #334) for pins by name and address: the planet's,
 // or ?names=<name> (files.furfle.com/site/goblin/<name>), or none with ?names=none; on a
 // local server, ?namesurl=<url> too. (Where there's no page, in tests, none.)
 const local = typeof location !== "undefined" && ["localhost", "127.0.0.1"].includes(location.hostname);

@@ -12,7 +12,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { readIndex, writeIndex } from "./indexfile.mjs";
 
-export const CAP = 40e6; // about Ontario's: built in memory in ~7 GB (tools/goblin/names.mjs)
+export const CAP = 40e6; // about Ontario's: built in memory in ~7 GB (goblin-rs names)
 const STEP = 0.05; // the lines tried, this far apart (degrees)
 const NEAR = 0.1; // a line's features: those of tiles whose middle is this near it (degrees)
 const MIN_ZOOM = 10;

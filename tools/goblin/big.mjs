@@ -1,4 +1,4 @@
-// Which shapes a goblin tile keeps apart, as huge shapes (tools/goblin/themed.mjs, kinds.mjs).
+// Which shapes a goblin tile keeps apart, as huge shapes (goblin-rs themed, kinds).
 // A shape bigger than this (as JSON) is read apart: about 1,500 points.
 export const BIG = 20000;
 // Without writing the JSON: a coordinate takes 6 ("[0,0],") to 23 ("[-180.12345,-85.12345],")

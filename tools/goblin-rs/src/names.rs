@@ -1,10 +1,37 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// tools/goblin/names.mjs in Rust: a themed sidecar's name index (#334), the same files to the
-// byte (CI's "same" job checks it). See names.mjs for what's in it; its comments say why,
-// these say only where the Rust differs.
+// A name index for a themed goblin sidecar (goblin-rs themed's packs), for pins
+// (js/goblin/names.js reads it, #334): what's called something, or numbered something,
+// and where, without reading any tile.
 //   goblin-rs names SIDECAR_DIR OUTDIR
-// The same environment: AREAS, AREAS_ONLY, BBOX, CROSSINGS, JOBS, PART_MAX, PAGE.
-// Also, unlike names.mjs (AS_JS=1: none of these, the same files as names.mjs to the byte):
+// Tables, each a file (or parts of one) of sorted keys in zstd blocks of about 8 KB (raw;
+// where a block ends: block_ends), with no dictionary, and pages listing the blocks, and
+// above as many pages, lists of them (OUTDIR/index.json has the top list):
+//   names  each name from each of its words on ("egg fountain", "fountain"): a prefix
+//          of any word of a name finds it. Japanese and Chinese, written without spaces,
+//          split into words by Intl.Segmenter (only here: a query is a prefix).
+//          A route (a relation's, "show the ixpress"), as a line: never a pin (#406).
+//          A line's pieces of one name (a street's ways), side by side: one row. A later
+//          word on so many names no search reads them all (NAMED_BLOCKS: "road",
+//          "park"): not a key of this table (the local table's, still).
+//   local  the names of places pins suggest, by z10 cell first: all of a town's.
+//   addr   each house number with its street ("35 dekay street").
+//   cross  with CROSSINGS (goblin-rs crossings' file, #350), where two streets meet: both
+//          names, in order ("king street north|university avenue east"), once.
+//   and those below (addrall, addrcell, addrst, towns, tiers).
+// Built area by area (AREAS: tools/goblin/areas.mjs's, #346; else one, the world): every
+// key starts with its area's id ("0a~": js/goblin/names.js areaKey), a row in the area its
+// point is in, an area's rows side by side, each with its own lone words.
+// A row: its key, then tab-separated fields (js/goblin/names.js FIELDS); in a block,
+// a key is written as the characters it shares with the one before, then the rest, and the
+// fields as encode_row writes them (fewer bytes, read back the same).
+// Its environment: AREAS=areas.json (tools/goblin/areas.mjs), AREAS_ONLY=3,10 (of them,
+// only these, by their place in the list), BBOX=west,south,east,north (only the tiles that
+// touch it), CROSSINGS=crossings.tsv, JOBS, PART_MAX=bytes (a table's file in parts of at
+// most this, default 4e6: Cloudflare's cache, missing a range, reads its file from the start
+// up to it, #339), PAGE=n (entries a list holds; fewer, to test lists of lists), QRANK.
+// The browser's functions it uses (norm, nameKeys, placeScore, ...) are copied here as
+// they are there, to the bit: test/goblin-probe.test.mjs holds them to the browser's (#491).
+// Besides those four:
 // - With AREAS, an addrall table: every area's addresses as one, keys with no area's ("35
 //   dekay street"), so a search of the whole planet walks one table's pages, not each
 //   area's (54 areas': ~1 MB for a house number). Each area's rows kept in a file of
@@ -1566,15 +1593,17 @@ fn encode_fields(table: &str, r: &str, kinds: &Kinds) -> String {
 /// A table's blocks of an area's rows: (first key, text, text's length in UTF-16) each. A
 /// key as the characters it shares with the one before (in UTF-16 units, as JS counts:
 /// a split pair's low half is written as U+FFFD, as Buffer.from writes it), then the rest.
-/// js/goblin/names.js BLOCK_MIN, BLOCK_MAX and blockEnds: whether a block may end after a
-/// row, by its text as written.
+/// Where a block ends (#432): after a row, once it has BLOCK_MIN characters, where the row's
+/// hash says (block_ends: a chance of its length in BLOCK - BLOCK_MIN), and at BLOCK_MAX at
+/// the latest. By the rows, not by where the block began: so a row added or changed changes
+/// its block, and the next one or two, not every block after it. (About BLOCK on average.)
 const BLOCK_MIN: usize = 6000;
 const BLOCK_MAX: usize = 16000;
 fn block_ends(text: &str) -> bool {
     ends_after(text, (BLOCK - BLOCK_MIN) as u64)
 }
-/// js/goblin/names.js endsAfter: whether a block may end after this text, one in about
-/// `every` UTF-16 units' worth (xxHash32, seed 0, of its UTF-8). The kinds copy's blocks' too.
+/// Whether a block may end after this text, one in about `every` UTF-16 units' worth
+/// (xxHash32, seed 0, of its UTF-8). The kinds copy's blocks' too.
 pub fn ends_after(text: &str, every: u64) -> bool {
     (xxhash_rust::xxh32::xxh32(text.as_bytes(), 0) as u64) * every < (utf16_len(text) as u64) << 32
 }
@@ -1934,9 +1963,8 @@ pub fn run(src: &str, out: &str) {
         fail("PART_MAX, PAGE: want numbers");
     }
     println!("{} tiles, {jobs} threads", tiles.len());
-    let as_js = std::env::var("AS_JS").is_ok_and(|v| v == "1");
-    let qrank = std::env::var("QRANK").ok().filter(|v| !v.is_empty() && !as_js);
-    if qrank.is_none() && !as_js {
+    let qrank = std::env::var("QRANK").ok().filter(|v| !v.is_empty());
+    if qrank.is_none() {
         fail("names: QRANK=qrank.csv.gz (qrank.toolforge.org/download/qrank.csv.gz: how well known each place is), or QRANK=none");
     }
     if let Some(p) = qrank.filter(|p| p != "none") {
@@ -1945,7 +1973,7 @@ pub fn run(src: &str, out: &str) {
         println!("qrank: {} ids in {:.0} s", q.iter().filter(|&&v| v > 0).count(), t.elapsed().as_secs_f64());
         let _ = QRANK.set(q);
     }
-    if !as_js {
+    {
         let t = Instant::now();
         let touches = |b: &[f64; 4], c: &[f64; 4]| b[0] <= c[2] && b[2] >= c[0] && b[1] <= c[3] && b[3] >= c[1];
         let got: Vec<(Vec<Town>, Vec<Bnd>)> = (0..tiles.len()).into_par_iter().filter(|&k| bbox.is_none_or(|b| touches(&tiles[k].bbox, &b))).map(|k| towns_of(&decode_tile(k))).collect();
@@ -1983,24 +2011,19 @@ pub fn run(src: &str, out: &str) {
     std::fs::create_dir_all(out).unwrap_or_else(|e| fail(&format!("names: {out}: {e}")));
     let mut cross_t = crossings.as_ref().map(|_| Table::new("cross", out));
     // (With one area, the addr table is the planet's already: no addrall.)
-    let addr_all = !as_js && multi;
-    let mut addrcell_t = (!as_js).then(|| Table::new("addrcell", out));
-    let mut addrst_t = (!as_js).then(|| Table::new("addrst", out));
+    let addr_all = multi;
+    let mut addrcell_t = Some(Table::new("addrcell", out));
+    let mut addrst_t = Some(Table::new("addrst", out));
     let spill_dir = format!("{out}/addrall.tmp");
     if addr_all {
         std::fs::create_dir_all(&spill_dir).unwrap_or_else(|e| fail(&format!("names: {spill_dir}: {e}")));
     }
-    // (The tiers table in place of the top table, but for names.mjs's files.)
-    let tiers = !as_js;
     let tier_dir = format!("{out}/tiers.tmp");
-    if tiers {
-        std::fs::create_dir_all(&tier_dir).unwrap_or_else(|e| fail(&format!("names: {tier_dir}: {e}")));
-    }
-    let mut tables = [Table::new("names", out), Table::new("local", out), Table::new("top", out), Table::new("addr", out)];
+    std::fs::create_dir_all(&tier_dir).unwrap_or_else(|e| fail(&format!("names: {tier_dir}: {e}")));
+    let mut tables = [Table::new("names", out), Table::new("local", out), Table::new("addr", out)];
     let (names_t, rest) = tables.split_at_mut(1);
-    let (local_t, rest) = rest.split_at_mut(1);
-    let (top_t, addr_t) = rest.split_at_mut(1);
-    let (names_t, local_t, top_t, addr_t) = (&mut names_t[0], &mut local_t[0], &mut top_t[0], &mut addr_t[0]);
+    let (local_t, addr_t) = rest.split_at_mut(1);
+    let (names_t, local_t, addr_t) = (&mut names_t[0], &mut local_t[0], &mut addr_t[0]);
     let mut built: Vec<(String, [f64; 4])> = Vec::new();
     let no_kinds = Kinds { list: None, code: FxHashMap::default() };
     for area in &areas {
@@ -2057,7 +2080,7 @@ pub fn run(src: &str, out: &str) {
         }
         // Each table written (its blocks compressed) while the next
         // one's rows are worked out: four files, the same bytes as one after another.
-        let (addr_t, local_t, top_t, names_t) = (&mut *addr_t, &mut *local_t, &mut *top_t, &mut *names_t);
+        let (addr_t, local_t, names_t) = (&mut *addr_t, &mut *local_t, &mut *names_t);
         let addrcell_t = addrcell_t.as_mut();
         let addrst_t = addrst_t.as_mut();
         let n = std::thread::scope(|scope| {
@@ -2142,65 +2165,11 @@ pub fn run(src: &str, out: &str) {
         step("local rows", &mut ts);
         let kinds = &kinds;
         scope.spawn(move || local_t.add(pre, &local, kinds, cfg));
-        if tiers {
+        {
             spill_rows(&format!("{tier_dir}/{}.zst", area.id), &tier_rows(&all));
             step("tier rows", &mut ts);
         }
         // top: per cell and first 3 letters, the 8 likeliest, at most 3 of a name.
-        // (Each row's groups on every core, a group by its zoom, cell and 3 letters as
-        // numbers, 32 bytes an entry.)
-        if !tiers {
-        let zi = |z: u32| TOP_ZOOMS.iter().position(|&t| t == z).unwrap() as u32;
-        let mut entries: Vec<(u32, u64, f64, u32)> = all.par_iter().enumerate().flat_map_iter(|(i, r)| {
-            let f: Vec<&str> = r.split('\t').collect();
-            let mut v = Vec::new();
-            if flags_of(&f) & 2 == 0 {
-                return v;
-            }
-            let pre3: Vec<char> = f[0].chars().take(3).collect();
-            if pre3.len() < 3 || pre3.contains(&' ') {
-                return v;
-            }
-            let p3 = (pre3[0] as u64) << 42 | (pre3[1] as u64) << 21 | pre3[2] as u64;
-            let (x, y) = (int(f[8]), int(f[9]));
-            let score = place_score(flags_of(&f), f[3], int(f[5]), x, y);
-            for z in TOP_ZOOMS {
-                let (cx, cy) = cell_xy(x as f64 / 1e5, y as f64 / 1e5, z);
-                v.push((zi(z) << 28 | (cx as u32) << 14 | cy as u32, p3, score, i as u32));
-            }
-            v
-        }).collect();
-        // (In place, rows in order within a group by their place in `all`: no copy made.)
-        entries.par_sort_unstable_by_key(|e| (e.0, e.1, e.3));
-        let mut top: Vec<String> = entries.par_chunk_by(|a, b| (a.0, a.1) == (b.0, b.1)).flat_map_iter(|group| {
-            let (c, p3) = (group[0].0, group[0].1);
-            let pre3: String = [p3 >> 42, (p3 >> 21) & 0x1f_ffff, p3 & 0x1f_ffff].iter().map(|&c| char::from_u32(c as u32).unwrap()).collect();
-            let g = format!("{}/{}/{}|{pre3}", TOP_ZOOMS[(c >> 28) as usize], (c >> 14) & 0x3fff, c & 0x3fff);
-            let mut list: Vec<(f64, &str, &str)> = group.iter().map(|e| {
-                let r = all[e.3 as usize].as_str();
-                let f: Vec<&str> = r.splitn(4, '\t').collect();
-                (e.2, if f[2].is_empty() { f[1] } else { f[2] }, r)
-            }).collect();
-            list.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(Ordering::Equal).then_with(|| utf16_len(a.1).cmp(&utf16_len(b.1))).then_with(|| js_cmp(a.1, b.1)));
-            let mut seen: FxHashMap<&str, usize> = FxHashMap::default();
-            let mut kept = Vec::new();
-            for (_, name, r) in list {
-                let n = seen.entry(name).or_default();
-                if *n == 3 {
-                    continue;
-                }
-                *n += 1;
-                kept.push(format!("{g}{}", &r[r.find('\t').unwrap()..]));
-                if kept.len() == 8 {
-                    break;
-                }
-            }
-            kept
-        }).collect();
-        sort16(&mut top);
-        step("top rows", &mut ts);
-        scope.spawn(move || top_t.add(pre, &top, kinds, cfg));
-        }
         let later = |r: &str| {
             let f: Vec<&str> = r.split('\t').collect();
             let v = if f[2].is_empty() { f[1] } else { f[2] };
@@ -2233,7 +2202,7 @@ pub fn run(src: &str, out: &str) {
         println!("addrall: merged {} areas in {:.0} s", files.len(), t.elapsed().as_secs_f64());
         table
     });
-    let tiers_t = tiers.then(|| {
+    let tiers_t = Some({
         let t = Instant::now();
         let mut table = Table::new("tiers", out);
         let files: Vec<String> = built.iter().map(|(id, _)| format!("{tier_dir}/{id}.zst")).collect();
@@ -2283,9 +2252,8 @@ pub fn run(src: &str, out: &str) {
         t.add("", &towns.rows(), &no_kinds, &cfg);
         t
     });
-    let [names_t, local_t, top_t, addr_t] = tables;
-    let top_t = (!tiers).then_some(top_t);
-    for (i, t) in [names_t, local_t].into_iter().chain(top_t).chain([addr_t]).chain(tiers_t).chain(cross_t).chain(addrall_t).chain(addrcell_t).chain(addrst_t).chain(towns_t).enumerate() {
+    let [names_t, local_t, addr_t] = tables;
+    for (i, t) in [names_t, local_t, addr_t].into_iter().chain(tiers_t).chain(cross_t).chain(addrall_t).chain(addrcell_t).chain(addrst_t).chain(towns_t).enumerate() {
         if i > 0 {
             j.push(',');
         }
@@ -2468,7 +2436,6 @@ pub fn probe() {
             "mallPhrase" => serde_json::json!(mall_phrase(&s(1))),
             "cellOf" => serde_json::json!(cell_of(n(1), n(2), n(3) as u32)),
             "placeScore" => serde_json::json!(place_score(n(1) as u32, &s(2), n(3) as i64, n(4) as i64, n(5) as i64)),
-            "endsAfter" => serde_json::json!(ends_after(&s(1), n(2) as u64)),
             "log10" => serde_json::json!(jsmath::log10(n(1))),
             "cos" => serde_json::json!(jsmath::cos(n(1))),
             "log" => serde_json::json!(jsmath::log(n(1))),

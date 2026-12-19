@@ -3,7 +3,7 @@ name = "goblin-rs"
 version = "0.1.0"
 edition = "2021"
 license = "AGPL-3.0-only"
-description = "The goblin sidecar build (tools/goblin/build.mjs) and its conversion (themed.mjs), in Rust"
+description = "The goblin sidecar build and its conversion"
 
 [dependencies]
 flate2 = { version = "1", default-features = false, features = ["rust_backend"] }

@@ -11,7 +11,7 @@ import { bboxFromBox, tileBounds, columnFromX, rowFromY, xFromLon, yFromLat } fr
 
 export const TILES_BIN = 1; // (its version)
 const r5 = (v) => Math.round(v * 1e5) / 1e5 + 0; // (+ 0: not -0)
-/** A tile's box, as index.json has it (tools/goblin/build.mjs). */
+/** A tile's box, as index.json has it (goblin-rs). */
 export const boxOf = (zoom, col, row) => bboxFromBox(tileBounds(zoom, col, row)).map(r5);
 
 const zig = (n) => (n < 0 ? -2 * n - 1 : 2 * n);
@@ -167,7 +167,7 @@ export function decodePiece(bytes) {
 export const pieceBox = (zoom, cell) => (cell ? boxOf(zoom, cell[0], cell[1]) : boxOf(0, 0, 0));
 
 // ---------- order (#432) ----------
-// A sidecar's tiles in the order of the quadtree (goblin-rs themed, tools/goblin/themed.mjs):
+// A sidecar's tiles in the order of the quadtree (goblin-rs themed):
 // each tile before the tiles in it, and a cell's four in the order of their quadkey's
 // digits (column bit, then twice the row bit), so any cell's tiles are side by side. Not
 // by their numbers (tips): those are reshuffled from one GOB to the next, their places not.

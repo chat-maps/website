@@ -5,7 +5,7 @@
 # date) is where it goes: files.furfle.com/site/goblin/NAME/. Steps: the GOB (sliced,
 # or the planet's whole), the basemap's IDs (predicted), the sidecar, its packs, their
 # by-kind and named-areas copies (goblin-rs kinds, #333, #383), their head columns
-# (goblin-rs columns, as tools/goblin/columns.mjs, #333), its street crossings
+# (goblin-rs columns, #333), its street crossings
 # (goblin-rs crossings, #350), the name index (goblin-rs names, by the areas of
 # tools/goblin/areas.mjs, with the crossings and Wikimedia's QRank, downloaded to WORK/qrank.csv.gz), upload. The name index goes
 # to NAME with "names-" after the region (planet-20261216: planet-names-20261216).

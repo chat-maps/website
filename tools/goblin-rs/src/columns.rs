@@ -1,8 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// tools/goblin/columns.mjs, byte for byte, on all cores: a packed sidecar's head columns
-// (#333, js/goblin/columns.js). Its comments say why.
+// Head columns (#333, js/goblin/columns.js) for a packed goblin sidecar, from its heads: no
+// rebuild. Writes columns.N.pack and columns.json into OUT and, there, an index.json that
+// lists them (the sidecar's own, with "columns" added; its packs stay where they are:
+// PACKS, the path from OUT to them, as the index's base sees it).
 //   goblin-rs columns SIDECAR_DIR OUT [PACKS]   [BLOCK_KB, PART_MAX]
-// (Its index's tiles listed, as themed writes them: columns.mjs reads tiles.bin and HEADS.)
+// The pack: lines [key, tile (its place in index.tiles), entries], sorted by key and then
+// tile, in gzip members of about BLOCK_KB (raw, default 64). columns.json: per member, its
+// first key and tile and its length, and the parts. The tiles' huge shapes (their heads'
+// "big") are a column too, BIG, read only for the tiles a query reads.
+// (Its index's tiles listed, as themed writes them.)
 
 use crate::gzip::gzip;
 use crate::json;
@@ -126,14 +132,14 @@ pub fn run(args: &[String]) {
     let (dir, out) = (&args[0], &args[1]);
     let packs = args.get(2).map(String::as_str).unwrap_or("");
     if std::env::var("HEADS").is_ok() {
-        eprintln!("goblin-rs columns: no HEADS (use tools/goblin/columns.mjs)");
+        eprintln!("goblin-rs columns: no HEADS (its heads are read from the packs)");
         std::process::exit(2);
     }
     let block = std::env::var("BLOCK_KB").ok().and_then(|v| v.parse::<f64>().ok()).filter(|&v| v != 0.0).unwrap_or(64.0) as usize * 1024;
     let part_max = std::env::var("PART_MAX").ok().and_then(|v| v.parse::<f64>().ok()).filter(|&v| v != 0.0).unwrap_or(4e6) as usize;
     let mut index: Value = serde_json::from_str(&std::fs::read_to_string(format!("{dir}/index.json")).unwrap()).unwrap();
     let Some(tiles) = index["tiles"].as_array() else {
-        eprintln!("goblin-rs columns: its tiles in tiles.bin (use tools/goblin/columns.mjs)");
+        eprintln!("goblin-rs columns: its tiles in tiles.bin: want them listed in index.json, as goblin-rs themed writes them");
         std::process::exit(2);
     };
     // (Its pack in parts, or one tiles.pack: [file, start].)

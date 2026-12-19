@@ -1,4 +1,4 @@
-// A sidecar's name index (tools/goblin/names.mjs, #334): sorted keys in zstd
+// A sidecar's name index (goblin-rs names, #334): sorted keys in zstd
 // blocks, read by byte range, so a name or an address is found by reading a block or
 // two, not the tiles. Every key starts with its area's ("0a~": a part of the planet,
 // tools/goblin/areas.mjs, #346), and a block is a zstd frame of its own (an older
@@ -29,45 +29,9 @@ const fieldsOfTable = (table, towns) => {
   const f = table === "addr" || table === "addrall" || table === "addrcell" ? ADDR_FIELDS : table === "cross" ? CROSS_FIELDS : NAME_FIELDS;
   return towns ? [...f, "town"] : f;
 };
-export const BLOCK = 8000; // a block's rows, in characters before compression
-// Where a block ends (#432): after a row, once it has BLOCK_MIN characters, where the row's
-// hash says (blockEnds: a chance of its length in BLOCK - BLOCK_MIN), and at BLOCK_MAX at
-// the latest. By the rows, not by where the block began: so a row added or changed changes
-// its block, and the next one or two, not every block after it. (About BLOCK on average.)
-export const BLOCK_MIN = 6000, BLOCK_MAX = 16000;
-/** Whether a block may end after this row (its text as written, a key's prefix and all:
- *  `pre` and encodeRow's). */
-export const blockEnds = (text) => endsAfter(text, BLOCK - BLOCK_MIN);
-/** Whether a block may end after this text, one in about `every` characters' worth: by
- *  xxHash32 (seed 0) of its UTF-8. Also the kinds copy's blocks' (tools/goblin/kindtree.mjs);
- *  goblin-rs's ends_after, the same. */
-export function endsAfter(text, every) {
-  return xxh32(utf8.encode(text)) * every < text.length * 4294967296;
-}
-const utf8 = new TextEncoder();
-const P1 = 0x9e3779b1, P2 = 0x85ebca77, P3 = 0xc2b2ae3d, P4 = 0x27d4eb2f, P5 = 0x165667b1;
-const rotl = (x, r) => (x << r) | (x >>> (32 - r));
-const u32 = (b, i) => b[i] | (b[i + 1] << 8) | (b[i + 2] << 16) | (b[i + 3] << 24);
-const round = (acc, v) => Math.imul(rotl((acc + Math.imul(v, P2)) | 0, 13), P1);
-/** xxHash32 of bytes (seed 0), unsigned. */
-export function xxh32(b) {
-  const n = b.length;
-  let i = 0, h;
-  if (n >= 16) {
-    let v1 = (P1 + P2) | 0, v2 = P2, v3 = 0, v4 = -P1 | 0;
-    for (; i + 16 <= n; i += 16) v1 = round(v1, u32(b, i)), v2 = round(v2, u32(b, i + 4)), v3 = round(v3, u32(b, i + 8)), v4 = round(v4, u32(b, i + 12));
-    h = (rotl(v1, 1) + rotl(v2, 7) + rotl(v3, 12) + rotl(v4, 18)) | 0;
-  } else h = P5;
-  h = (h + n) | 0;
-  for (; i + 4 <= n; i += 4) h = Math.imul(rotl((h + Math.imul(u32(b, i), P3)) | 0, 17), P4);
-  for (; i < n; i++) h = Math.imul(rotl((h + Math.imul(b[i], P5)) | 0, 11), P1);
-  h = Math.imul(h ^ (h >>> 15), P2);
-  h = Math.imul(h ^ (h >>> 13), P3);
-  return (h ^ (h >>> 16)) >>> 0;
-}
 export const PAGE = 1024; // blocks a page lists (and pages a list of pages, above PAGE / 8 pages)
 // Blocks a search for a name reads at most: a word on more names than that (a name's
-// later word: "road", "park") isn't a key of the names table (tools/goblin/names.mjs).
+// later word: "road", "park") isn't a key of the names table (goblin-rs names).
 export const NAMED_BLOCKS = 256;
 // The zooms of the top table's cells: a province's, a city's, a town's (z12 ~ 10 km).
 export const TOP_ZOOMS = [8, 10, 12];
@@ -396,7 +360,7 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch, decod
     return dicts.get(key);
   };
   const unzstd = async (t, block) => { const [z, d, bytes] = await Promise.all([decoder(), dictOf(t, block[1]), read(t, block[1], block[2])]); return new TextDecoder().decode(z.decode(bytes, d)); };
-  // A block's rows, as written (tools/goblin/names.mjs encodeRow): a common kind as its
+  // A block's rows, as written (goblin-rs names): a common kind as its
   // number in index.kinds (base 36), a local or top row's place from its cell's corner,
   // an address's number and street left out when its key says them.
   const kinds = index.kinds || [];

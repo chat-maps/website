@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // The goblin sidecar's binary tile format ("goblin-1"), gzipped on top. A tile is a
-// list of records, as tools/goblin/build.mjs makes them and js/goblin/index.js reads them:
+// list of records, as goblin-rs makes them and js/goblin/index.js reads them:
 //   { t: "n"|"w"|"r", id, tags, p: [lon, lat], b?: [w, s, e, n], tl?: true|"blob",
 //     g?: geometry, o?: coarse geometry, m?: [[t, id, role], …], pt?, wz?, ca?, cl? }
 // Encoded:
@@ -22,7 +22,7 @@
 // ends where it starts (every ring) leaves its last point out, with a bit in its
 // count to say so. And a chunk can keep, in place of whole tag sets, each distinct set
 // of keys once and every record's values (an address's number and street are seldom
-// another's): a first byte says which (KEYSETS), and tools/goblin/themed.mjs keeps
+// another's): a first byte says which (KEYSETS), and goblin-rs themed keeps
 // whichever is smaller once gzipped.
 //
 // Version 4 (goblin-5) is version 3, and a line whose points are all on the 2-unit
@@ -46,7 +46,7 @@
 // A record's box takes in its corners rounded to 1e-5° (as stored() works it out).
 // Metres to degrees: 111195 m a degree of latitude, times cos(latitude) of longitude,
 // at the first corner's latitude; Math.cos and Math.sin (tools/goblin-rs, the same).
-// (tools/goblin/build.mjs keeps a record's square rings' numbers in its `sq`: one per
+// (goblin-rs keeps a record's square rings' numbers in its `sq`: one per
 // line of its g, in the order they're written here: [angle, ...numbers], whose
 // coordinates are squareRing's, or else 0 or 1 (1: left off tools/goblin/grid.mjs's
 // grid), written as any line.)
@@ -83,7 +83,7 @@
 
 // A themed pack's tiles' version, by its format (js/goblin/index.js reads them).
 export const PACK_CODEC = { "goblin-2": 1, "goblin-3": 2, "goblin-4": 3, "goblin-5": 4, "goblin-6": 5, "goblin-7": 6, "goblin-8": 7, "goblin-9": 8, "goblin-10": 8, "goblin-11": 9 };
-export const CODEC = 9, FORMAT = "goblin-11"; // what tools/goblin/themed.mjs writes
+export const CODEC = 9, FORMAT = "goblin-11"; // what goblin-rs themed writes
 
 const TYPES = ["n", "w", "r"];
 const GEOMS = ["Point", "LineString", "Polygon", "MultiPoint", "MultiLineString", "MultiPolygon", "GeometryCollection"];

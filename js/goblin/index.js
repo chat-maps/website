@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// An experiment: read OSM features from a "goblin" sidecar (tools/goblin/build.mjs)
+// An experiment: read OSM features from a "goblin" sidecar (goblin-rs)
 // instead of the GOB. A sidecar keeps every tagged feature's tags and IDs, but a
 // feature the basemap's vector tiles draw keeps only a label point and a bbox: its
 // shape is drawn from the tiles, picked out by ID ("@tile", for js/main.js), and below
@@ -289,7 +289,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     }
     return { records: (await Promise.all(parts.map((p, i) => (p ? keptFrom(units[i][0], p) : [])))).flat(), bytes };
   };
-  // A tile's huge shapes, read apart (tools/goblin/themed.mjs): "w123" -> [{ kind, start, length }].
+  // A tile's huge shapes, read apart (goblin-rs themed): "w123" -> [{ kind, start, length }].
   const bigsOf = (t, head) => {
     if (!head.bigs) {
       head.bigs = new Map();
@@ -325,7 +325,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   };
   const bigHeads = new Map(); // tip -> { big }, its huge shapes from the columns (as a head's)
   const bigPending = new Map(); // tip -> the read of its huge shapes, under way
-  // ---------- head columns (js/goblin/columns.js, tools/goblin/columns.mjs) ----------
+  // ---------- head columns (js/goblin/columns.js, goblin-rs columns) ----------
   const allOf = (t) => [7, t.chunks.reduce((m, c, i) => (c ? m | (1 << i) : m), 0) | pieceBits(t.pieces)];
   // (Kept apart from the cache: it's every column's directory, ~0.7 MB.)
   let colDir = null;
@@ -334,7 +334,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     if (!r.ok) throw new Error(`goblin: ${index.columns.index}: HTTP ${r.status}`);
     const { parts: written, blocks } = await r.json();
     const parts = partsOf(written, "columns");
-    // ([key, tile, length], or [tile, length] for the key before's: tools/goblin/columns.mjs.)
+    // ([key, tile, length], or [tile, length] for the key before's: goblin-rs columns.)
     let key = null, offset = 0;
     return { parts, blocks: blocks.map((row) => {
       if (row.length === 3) key = row[0];
@@ -470,11 +470,11 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     const r = await loadThemes(t, need, reads, filter);
     return { records: r.records, need, big };
   };
-  // ---------- the by-kind copy (tools/goblin/kinds.mjs) ----------
+  // ---------- the by-kind copy (goblin-rs kinds) ----------
   // (Its format: version 2's, a tree of refs per kind; or 3's, the same with the kinds'
   // names, each ref of kinds.json's tree the range of the kinds under it (#442). An older
   // one isn't read.)
-  // The named-areas copy (#383, tools/goblin/kinds.mjs COPY=areas) is the same format:
+  // The named-areas copy (#383, goblin-rs kinds COPY=areas) is the same format:
   // one kind, every theme's named areas, for query's `areas` ("what's this in?").
   const COPY_VERSIONS = [2, 3];
   const hasKinds = COPY_VERSIONS.includes(index.kinds?.version) && format.packed;

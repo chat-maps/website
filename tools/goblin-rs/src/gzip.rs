@@ -34,8 +34,8 @@ const Z_STREAM_END: c_int = 1;
 
 /// The pack's gzip: libdeflate's level 9, a little smaller than Node's level 9. (Its most,
 /// 12, is 1.7% smaller than this on BC's pack, but took themed twice as long: 17.9 s, not
-/// 8.7.) GZIP=node: Node's gzipSync(b, { level: 9 }) instead, byte for byte as
-/// tools/goblin/themed.mjs writes it (CI's check that the two convert alike).
+/// 8.7.) GZIP=node: Node's gzipSync(b, { level: 9 }) instead, byte for byte (as the JS build
+/// tools, gone since #491, wrote it).
 pub fn pack_gzip(input: &[u8]) -> Vec<u8> {
     static NODE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     if *NODE.get_or_init(|| std::env::var("GZIP").is_ok_and(|v| v == "node")) {

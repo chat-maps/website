@@ -1,4 +1,4 @@
-// The named-areas copy (#383): tools/goblin/kinds.mjs COPY=areas beside a goblin-10
+// The named-areas copy (#383): goblin-rs kinds COPY=areas beside a goblin-10
 // sidecar, every theme's named areas in spatial order, read by js/goblin/index.js for a
 // query that wants only named areas (`areas`: the within plugin's "what's it in?").
 import { test } from "node:test";

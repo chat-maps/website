@@ -1,6 +1,6 @@
 // A sidecar's tiles in the quadtree's order, and its pack cut at its cells (#432): so two
 // builds' packs differ where their tiles do (js/goblin/tilesbin.js inTileOrder, goblin-rs
-// themed and tools/goblin/themed.mjs; js/goblin/parts.js cellCuts, tools/goblin/cellparts.mjs).
+// themed; js/goblin/parts.js cellCuts, tools/goblin/cellparts.mjs).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
