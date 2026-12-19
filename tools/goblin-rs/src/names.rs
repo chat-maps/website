@@ -124,6 +124,9 @@ const NEAR: i64 = 200;
 const SPAN: i64 = 2000;
 const GRID: f64 = 0.002;
 const LEVEL: i32 = 9;
+// (The addrst table's: its rows' numbers and places ("1,3279,1650 2,…") a sixth smaller
+// at 15, the other tables' 2-3%; as quick to read.)
+const ADDRST_LEVEL: i32 = 15;
 const KIND_MIN: usize = 20;
 const KIND_EVERY: usize = 20;
 
@@ -1561,7 +1564,8 @@ impl Table {
             return;
         }
         self.new_part(); // (an area's blocks in parts of their own)
-        let bufs: Vec<Vec<u8>> = blocks.par_iter().map_init(|| zstd::bulk::Compressor::new(LEVEL).unwrap(), |c, (_, text, _)| c.compress(text.as_bytes()).unwrap()).collect();
+        let level = if self.name == "addrst" { ADDRST_LEVEL } else { LEVEL };
+        let bufs: Vec<Vec<u8>> = blocks.par_iter().map_init(|| zstd::bulk::Compressor::new(level).unwrap(), |c, (_, text, _)| c.compress(text.as_bytes()).unwrap()).collect();
         for ((first, _, _), buf) in blocks.iter().zip(bufs) {
             let (o, n) = self.put(&buf, cfg);
             self.blocks.push((first.clone(), o, n));
