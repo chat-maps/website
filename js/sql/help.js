@@ -213,7 +213,7 @@ export function openHelp({ examples, onTry, onBench, page = "start" }) {
     } else if (id === "reads") {
       parts.push(el("h3", "", "Every query says what, or where"));
       parts.push(el("p", "help-lede", "Nothing is downloaded up front. Some conditions in a query's <code>where</code> tell its table which slices of the planet to read; the rest SQLite checks after, row by row."));
-      const pre = el("pre", "", highlight(READS[1], TABLES.pois.cols.filter((c) => c[2] === "read").map((c) => c[0])).replace(/(&#39;|')amenity=cafe'<\/span><\/span>/, "$&<sup class=\"n\">1</sup>").replace(/Kitchener'<\/span>\)<\/span>/, "$&<sup class=\"n\">2</sup>").replace(/'yes'<\/span>/, "$&<sup class=\"n\">3</sup>"));
+      const pre = el("pre", "", highlight(READS[1], TABLES.pois.cols.filter((c) => c[2] === "read").map((c) => c[0])).replace(/(&#39;|')amenity=cafe'<\/span><\/span>/, "$&<sup class=\"n\">1</sup>").replace(/Kitchener'<\/span>\)<\/span>/, "$&<sup class=\"n\">2</sup>").replace(/'yes'<\/span>/, "$&<sup class=\"n\">3</sup>").replace('<span class="kw">from</span> pois', '<span class="kw">from</span> <span class="read">pois</span>'));
       const ex = card(READS); ex.querySelector("pre").replaceWith(pre);
       const grid = el("div", "help-split");
       grid.append(el("ol", "help-anno",
