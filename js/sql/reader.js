@@ -86,7 +86,7 @@ function answer(msg) {
 // U+0001. (db.js rowsOf reads it.) From chunks as names.js searchColumns gives them
 // ({ n, cols, area }), each from `from` on (a scan's first rows, sent already, left out).
 const enc = new TextEncoder();
-const INTS = new Set(["x", "y"]);
+const INTS = new Set(["x", "y", "count", "least", "most"]);
 function answerRows(meta, chunks, fields) {
   const t0 = performance.now();
   const live = chunks.filter((c) => c.n > c.from);
@@ -245,6 +245,38 @@ async function pois({ rules, bbox, boxes, fields, ahead = false }) {
   const n = boxes?.length || 1;
   return { scan: 0, chunks: [chunkOf(rows, fields)], fields, done: true, areas: n, read: n, unit: "box" };
 }
+// tag_counts: a key's values' counts (#523) in a box (or its boxes: an outline's), from
+// the map's data's tiles: of each tile, its counts, times the share of it in the box (an
+// estimate: count); and, bounding that, those of the tiles wholly in it (least) and of
+// every tile it meets (most). A value of NULL: the key's records whose value the tiles
+// don't keep (as name's), all of them.
+async function tagCounts({ counts: key, bbox, boxes }) {
+  poisEpoch = epoch; // (its reads this query's: loggedMap)
+  goblin ||= openGoblin(goblinBase, { fetch: loggedMap, cacheSize: 16384 });
+  goblin.catch(() => (goblin = null));
+  let tiles;
+  try { tiles = await (await goblin).counts({ key, bbox, boxes }); } finally { poisEpoch = -1; }
+  if (!tiles) throw new Error("tag_counts: this map's data has no counts");
+  withinBudget();
+  const areaOf = (b) => Math.max(0, b[2] - b[0]) * Math.max(0, b[3] - b[1]);
+  const meet = (a, b) => [Math.max(a[0], b[0]), Math.max(a[1], b[1]), Math.min(a[2], b[2]), Math.min(a[3], b[3])];
+  const by = new Map(); // value -> [count, least, most]
+  for (const t of tiles) {
+    if (!t.counts) continue;
+    const share = Math.min(1, (boxes || [bbox]).reduce((n, b) => n + areaOf(meet(t.bbox, meet(b, bbox))), 0) / (areaOf(t.bbox) || 1));
+    t.entries.forEach(([v], i) => {
+      if (v === null) return;
+      const k = v === true ? null : v, n = t.counts[i];
+      if (!by.has(k)) by.set(k, [0, 0, 0]);
+      const c = by.get(k);
+      c[0] += n * share; c[2] += n;
+      if (share > 0.999) c[1] += n;
+    });
+  }
+  const rows = [...by].map(([v, [c, l, m]]) => ({ key, value: v ?? "", count: Math.round(c), least: l, most: m })).sort((a, b) => b.count - a.count);
+  const fields = ["key", "value", "count", "least", "most"];
+  return { scan: 0, chunks: [chunkOf(rows, fields)], fields, done: true, areas: tiles.length, read: tiles.length, unit: "tile" };
+}
 const shapeJson = new WeakMap();
 const jsonOf = (g) => { let j = shapeJson.get(g); if (j === undefined) shapeJson.set(g, (j = JSON.stringify(g))); return j; };
 // Rows (objects) as a chunk, as names.js searchColumns gives them.
@@ -285,7 +317,7 @@ onmessage = async ({ data: m }) => {
       if (q.begin) { epoch++; spent = 0; budget = q.budget ?? Infinity; timing = { searchMs: 0, encodeMs: 0 }; return answer({}); }
       if (q.timing) return answer({ timing });
       const t0 = performance.now();
-      const res = q.place != null ? await outline(q) : q.rules ? await pois(q) : q.scan != null ? await more(q) : await search(q);
+      const res = q.place != null ? await outline(q) : q.rules ? await pois(q) : q.counts != null ? await tagCounts(q) : q.scan != null ? await more(q) : await search(q);
       timing.searchMs += performance.now() - t0;
       if (res.chunks) { const { chunks, fields, ...meta } = res; answerRows(meta, chunks, fields); } else answer(res);
     } catch (e) {

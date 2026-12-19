@@ -189,6 +189,19 @@ const TABLES = {
       return { table: "pois", none, rules: [rule], need: eq || !low ? [] : ["kind"], test: eq || !low ? null : (b, i) => b.cols.kind[i].slice(k.length + 1).toLowerCase().startsWith(low) };
     },
   },
+  // A key's values, counted in a box (#523), from the map's data's tiles (reader.js
+  // tagCounts): count, an estimate (a tile part in the box counts its part); least and
+  // most, those of the tiles wholly in it and of every tile it meets.
+  tag_counts: {
+    cols: { key: "TEXT", value: "TEXT", count: "INTEGER", least: "INTEGER", most: "INTEGER", lon: "REAL", lat: "REAL", geom: "TEXT" },
+    pushed: ["key"],
+    needs: "a key and a box: key = 'amenity' and within(geom, 'Kitchener') or lon and lat ranges",
+    plan(c, bbox) {
+      const eq = c.key?.find((x) => x.op === "eq");
+      if (!eq || !bbox) return c.key && !eq ? { error: "tag_counts: key = 'amenity', a key exactly" } : null;
+      return { table: "tag_counts", counts: String(eq.v), need: [], test: null };
+    },
+  },
 };
 
 // has_tag's tag, 'key=value' or 'key' (any value): [key, value or "*"].
@@ -389,16 +402,17 @@ export function installTables(sqlite3, db, ask, scans) {
       // pois, within a place's outline or a shape: only the parts of its box the outline
       // meets (Ontario's box is much of Michigan and New York, too). (A row's point in the
       // outline is in a cell that meets it: nothing is missed.)
-      const shaped = plan.rules && places.find((p) => p.geometry);
-      // (Only if that skips a good part of the box: more boxes, more to match.)
+      const shaped = (plan.rules || plan.counts != null) && places.find((p) => p.geometry);
+      // (Only if that skips a good part of the box: more boxes, more to match. For counts,
+      // always: what share of a tile is in the outline.)
       if (shaped) shaped.cover ||= geo.cover(shaped.geometry, shaped.box, shaped.has);
-      const boxes = shaped && shaped.cover.cells <= 0.7 * shaped.cover.of ? shaped.cover.boxes.filter((b) => b[0] <= bbox[2] && b[2] >= bbox[0] && b[1] <= bbox[3] && b[3] >= bbox[1]) : null;
+      const boxes = shaped && (plan.counts != null || shaped.cover.cells <= 0.7 * shaped.cover.of) ? shaped.cover.boxes.filter((b) => b[0] <= bbox[2] && b[2] >= bbox[0] && b[1] <= bbox[3] && b[3] >= bbox[1]) : null;
       if (plan.error) throw new Error(plan.error);
       // The fields to read: what the query uses, and what the tests need.
       // The = conditions the table checks: a value as SQLite has it in a TEXT column
       // (a number as text; NULL and '', which is NULL here, match nothing).
       const eqs = ours.map((k) => [cons[k][0], vals[k] == null ? null : vals[k] instanceof Uint8Array ? new TextDecoder().decode(vals[k]) : String(vals[k])]);
-      const fields = [...new Set([...used.flatMap(fieldsOf), ...plan.need, ...eqs.map(([col]) => col), ...(places.length ? ["x", "y"] : [])])];
+      const fields = [...new Set([...used.flatMap(fieldsOf), ...plan.need, ...eqs.map(([col]) => col), ...(places.length && plan.counts == null ? ["x", "y"] : [])])];
       const width = plan.width || 1;
       // (A row's column: with width 2, j = 2i + way, a and b swapped the other way round.)
       const valueOf = (b, j, col) => (width === 2 ? b.cols[j & 1 ? SWAP[col] || col : col][j >> 1] : b.cols[col][j]);
@@ -413,7 +427,7 @@ export function installTables(sqlite3, db, ask, scans) {
       cur.done = (!!bbox && (bbox[0] > bbox[2] || bbox[1] > bbox[3])) || eqs.some(([, v]) => v == null || v === "") || places.some((p) => p.empty) || !!plan.none;
       if (cur.done) return;
       // (A cursor read again, for each row of a join, say: its log once, how many times.)
-      const log = { table: name, key: plan.prefix ?? Object.entries(plan.rules[0])[0].join("="), areas: 0, read: 0, places: places.map((p) => p.label), times: 1 };
+      const log = { table: name, key: plan.prefix ?? plan.counts ?? Object.entries(plan.rules[0])[0].join("="), areas: 0, read: 0, places: places.map((p) => p.label), times: 1 };
       if (cur.log && scans.includes(cur.log) && cur.log.key === log.key && cur.log.places.join() === log.places.join()) cur.log.times++;
       else { cur.log = log; scans.push(log); }
       if (!seen.scans) seen.scans = scans[0];
@@ -428,7 +442,7 @@ export function installTables(sqlite3, db, ask, scans) {
       }
       // The next batch, and which of its rows (j: row i, or with width 2, j = 2i + way) pass.
       cur.next = (scan) => {
-        const b = ask(scan == null ? (plan.rules ? { rules: plan.rules, bbox, boxes, fields } : { table: plan.table, prefix: plan.prefix, bbox, cells: plan.cells, fields }) : { scan });
+        const b = ask(scan == null ? (plan.rules ? { rules: plan.rules, bbox, boxes, fields } : plan.counts != null ? { counts: plan.counts, bbox, boxes, fields } : { table: plan.table, prefix: plan.prefix, bbox, cells: plan.cells, fields }) : { scan });
         Object.assign(cur.log, { areas: b.areas, read: b.read, unit: b.unit, via: plan.table });
         cur.scan = b.scan;
         cur.done = b.done;
@@ -436,7 +450,7 @@ export function installTables(sqlite3, db, ask, scans) {
         toWasm(cur, b);
         const list = [];
         for (let i = 0; i < b.n; i++) {
-          if (places.length && !keep(b, i)) continue;
+          if (places.length && plan.counts == null && !keep(b, i)) continue;
           for (let w = 0; w < width; w++) { const j = i * width + w; if (!test || test(b, j)) list.push(j); }
         }
         return list;
@@ -507,7 +521,7 @@ export function installTables(sqlite3, db, ask, scans) {
           const has = new Set(plan.filter(([c]) => t.pushed.includes(c)).map(([c]) => c));
           // A plan with what the table needs, cheap; without, dear (xFilter then says
           // what's missing), so SQLite takes any other first.
-          const enough = name === "pois" ? has.has("kind") && plan.some(([c]) => BOX.includes(c) || c === "geom") : name === "crossings" ? has.has("a") && has.has("b") : name === "addresses" ? plan.some(([c, o]) => (c === "number" && o === "eq") || BOX.includes(c) || c === "geom") : has.size > 0;
+          const enough = name === "tag_counts" ? has.has("key") && plan.some(([c]) => BOX.includes(c) || c === "geom") : name === "pois" ? has.has("kind") && plan.some(([c]) => BOX.includes(c) || c === "geom") : name === "crossings" ? has.has("a") && has.has("b") : name === "addresses" ? plan.some(([c, o]) => (c === "number" && o === "eq") || BOX.includes(c) || c === "geom") : has.size > 0;
           ii.$estimatedCost = enough ? 100 / (1 + plan.length) : 1e12;
           // (colUsed: a bit a column, the last for any past 63; ours are fewer.)
           const usedBits = BigInt(ii.$colUsed);
@@ -530,6 +544,7 @@ export function installTables(sqlite3, db, ask, scans) {
             if (a) X.sqlite3_result_double(pCtx, a[i] / 1e5); else X.sqlite3_result_null(pCtx);
             return;
           }
+          if (cols[k] instanceof Int32Array) { X.sqlite3_result_int(pCtx, cols[k][i]); return; }
           // (A point's GeoJSON, written into a scratch buffer SQLite copies from: not a
           // string made and handed over a row at a time, 2.5 µs each.)
           if (k === "geom") {
