@@ -206,7 +206,7 @@ export function openHelp({ examples, onTry, onBench, page = "start" }) {
     return c;
   };
   const examplesOf = (id, pushed) => (PAGE_EXAMPLES[id] || []).map((l) => byLabel.get(l)).filter(Boolean).map((e) => card(e, pushed));
-  const legend = () => el("p", "help-legend", `<span class="read">Green</span>: what decides what's read.`);
+  const legend = () => el("p", "help-legend", `<span class="read">Green</span>: what decides what's read. The more of your conditions are green, the less is downloaded.`);
 
   function render(id) {
     const parts = [];
