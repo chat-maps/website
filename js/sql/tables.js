@@ -117,7 +117,7 @@ const CELL_MAX = 64, CELL_ALL = 4096;
 
 export const TABLES = {
   names: {
-    cols: { name: "TEXT", also: "TEXT", kind: "TEXT", addr: "TEXT", nearby: "TEXT", town: "TEXT", popularity: "INTEGER", size_m2: "REAL", lon: "REAL", lat: "REAL", geom: "TEXT" },
+    cols: { name: "TEXT", also: "TEXT", kind: "TEXT", addr: "TEXT", town: "TEXT", popularity: "INTEGER", size_m2: "REAL", lon: "REAL", lat: "REAL", geom: "TEXT" },
     pushed: ["name", "also"],
     needs: "a name: name = 'Tim Hortons', or name like 'tim hort%' (or the same on also)",
     // One of name or also: the keys under it; rows whose that name starts so.
@@ -233,7 +233,7 @@ const namesOf = (v) => String(v ?? "").split(/;|\|/);
 // reader's, from the row's town id (reader.js townsOf). popularity: flags' QRank (flags >> 2;
 // its lower bits, Wikidata's and pins', not ours to show); size_m2: area's (log2 of its
 // box's m², 0 a point).
-const FIELD = { nearby: "where", lon: "x", lat: "y", geom: "x", popularity: "flags", size_m2: "area" };
+const FIELD = { lon: "x", lat: "y", geom: "x", popularity: "flags", size_m2: "area" };
 // A text column's value i as a whole number, from its bytes (no string made): null if none.
 const intAt = (t, i) => {
   if (!t) return null;
