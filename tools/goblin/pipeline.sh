@@ -39,16 +39,30 @@ if [ "${NO_UPLOAD:-}" != 1 ]; then
   fi
 fi
 
-# A step: its time and peak memory, into WORK/steps.log.
+# A step: its time and peak memory, into WORK/steps.log; and its memory as it runs (#432,
+# #461), every 5 s, into WORK/NAME.mem: seconds in, and the MB of it and what it started.
+mem_of() {
+  ps -eo pid=,ppid=,rss= | awk -v root="$1" '{ parent[$1] = $2; rss[$1] = $3 } END {
+    for (p in rss) { q = p; while (q != "" && q != root && q != 1 && q != 0) q = parent[q]; if (q == root) sum += rss[p] }
+    printf "%d", sum / 1024 }'
+}
 step() {
   local name=$1; shift
   log "$name"
   local t0=$SECONDS
   if [ -x /usr/bin/time ] && ! declare -F "$1" > /dev/null; then # (not a shell function's)
-    /usr/bin/time -f "%M" -o "$WORK/$name.rss" "$@"
+    /usr/bin/time -f "%M" -o "$WORK/$name.rss" "$@" &
   else
-    "$@"
+    "$@" &
   fi
+  local pid=$!
+  (while kill -0 "$pid" 2> /dev/null; do echo "$((SECONDS - t0)) $(mem_of "$pid")"; sleep 5; done) > "$WORK/$name.mem" 2> /dev/null &
+  local watch=$!
+  local status=0
+  wait "$pid" || status=$?
+  kill "$watch" 2> /dev/null || true
+  wait "$watch" 2> /dev/null || true
+  [ "$status" = 0 ] || { echo "$name: failed (exit $status)" >&2; return "$status"; }
   local rss=""
   [ -s "$WORK/$name.rss" ] && rss=$(awk 'END { printf "%.2f GB", $1 / 1e6 }' "$WORK/$name.rss")
   echo "$name: $((SECONDS - t0)) s ${rss}" | tee -a "$WORK/steps.log"

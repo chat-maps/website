@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # A build's record, for comparing builds (tools/goblin/timings.md): from a pipeline's WORK
 # folder, its steps' times and peak memory (steps.log), every step's log, the sidecar's and
-# the name index's index.json, areas.json, every output file's size (files.txt), and the
-# machine and commit (machine.txt); with an index.json listing them, as upload needs.
+# the name index's index.json, areas.json, every output file's size (files.txt) and hashes
+# (hashes/), each step's memory as it ran (*.mem), and the machine and commit (machine.txt);
+# with an index.json listing them, as upload needs.
 #   tools/goblin/baseline.sh WORK OUT [NAME]   (NAME: the build's, for its index.json)
 # tools/goblin/pipeline.sh runs it last, and uploads OUT as NAME-baseline.
 set -euo pipefail
@@ -15,6 +16,8 @@ REPO=$(cd "$(dirname "$0")/../.." && pwd)
 rm -rf "$OUT"
 mkdir -p "$OUT"
 cp "$WORK"/*.log "$OUT"/ 2>/dev/null || true
+# Each step's memory as it ran (pipeline.sh step).
+cp "$WORK"/*.mem "$OUT"/ 2>/dev/null || true
 [ -s "$WORK/areas.json" ] && cp "$WORK/areas.json" "$OUT"/
 for d in themed names; do
   if [ -s "$WORK/$d/index.json" ]; then
@@ -24,6 +27,11 @@ for d in themed names; do
 done
 # Every output file's size (not the files: GBs).
 (cd "$WORK" && find themed names -type f -printf '%s %p\n' 2>/dev/null | sort -k2) > "$OUT/files.txt"
+# Their hashes, file by file and piece by piece (tools/goblin/hashes.mjs, #432): what the
+# next build changes.
+if [ -s "$WORK/themed/index.json" ]; then
+  node "$REPO/tools/goblin/hashes.mjs" "$WORK/themed" "$WORK/names" "$OUT/hashes" > "$OUT/hashes.log"
+fi
 {
   echo "cores: $(nproc)"
   free -g
