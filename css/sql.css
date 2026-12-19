@@ -23,7 +23,8 @@ th { position: sticky; top: 0; background: white; font-weight: 600; }
 td.n { text-align: right; font-variant-numeric: tabular-nums; }
 .err { color: #b91c1c; white-space: pre-wrap; }
 #out { overflow: auto; }
-@media (max-width: 800px) { body { grid-template-columns: 1fr; grid-template-rows: auto 300px 160px; } #log { grid-column: 1; } }
+/* (A phone: one column, the side, then the map, then the log, and the page scrolls: not the side and the map in one cell.) */
+@media (max-width: 800px) { html, body { height: auto; } body { grid-template-columns: 1fr; grid-template-rows: auto 300px 160px; } #side { grid-row: 1; overflow: visible; border-right: 0; } #map { grid-row: 2; } #log { grid-row: 3; grid-column: 1; } }
 .budget { color: #4b5563; white-space: nowrap; }
 .budget input { width: 4.5em; padding: 3px 4px; border: 1px solid #d1d5db; border-radius: 6px; font: inherit; }
 .err button { margin-left: 8px; }
@@ -60,7 +61,6 @@ button.link { background: none; border: none; padding: 0; color: #2563eb; text-d
 @media (max-width: 600px) { .bar { flex-wrap: wrap; } #examples { flex-basis: 100%; max-width: none; } }
 
 /* The help (help.js): a modal, its pages chosen in a sidebar. */
-.help-open { margin: 2px 0 10px; color: #6b7280; }
 kbd { font: 11px ui-monospace, monospace; border: 1px solid #d1d5db; border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; color: #4b5563; background: #fff; }
 .help-back { position: fixed; inset: 0; z-index: 1000; background: rgba(17, 24, 39, .55); display: flex; align-items: center; justify-content: center; }
 .help { width: min(1180px, 94vw); height: 88vh; background: #fff; border-radius: 12px; box-shadow: 0 20px 60px rgba(0, 0, 0, .3); display: grid; grid-template-columns: 220px 1fr; grid-template-rows: auto 1fr; overflow: hidden; }

@@ -28,8 +28,20 @@ const GOBLIN = named("goblin", "planet-20261218d");
 // The help (help.js): its button, or "?" outside the query's box. Try it: an example loaded
 // and run, once start() has said how (else: only loaded).
 let tryIt = ([, sql]) => { $("sql").value = sql; }, bench0 = () => {};
-const help = () => openHelp({ examples: EXAMPLES, onTry: (ex) => tryIt(ex), onBench: () => bench0() });
-$("help").addEventListener("click", help);
+const help = (page) => openHelp({ examples: EXAMPLES, onTry: (ex) => tryIt(ex), onBench: () => bench0(), page });
+for (const id of ["help", "guide"]) $(id).addEventListener("click", () => help());
+// The help's page for a query's error, and what to call it: the table's (its needs, its
+// columns), the budget's, the functions'; else none.
+const TABLE_NAMES = ["names", "addresses", "crossings", "pois", "tag_counts"];
+function helpFor(error, sql) {
+  const table = new RegExp(String.raw`\bfrom\s+(${TABLE_NAMES.join("|")})\b`, "i").exec(sql)?.[1]?.toLowerCase();
+  if (/^over budget/.test(error)) return ["budget", "The read budget"];
+  if (/^(within|nearest|around)\b/.test(error)) return ["functions", "Places & geometry"];
+  const named = new RegExp(String.raw`^(${TABLE_NAMES.join("|")})\b`).exec(error)?.[1];
+  if (named) return [named, named];
+  if (/^like '|^no such column/.test(error) && table) return [table, table];
+  return null;
+}
 document.addEventListener("keydown", (e) => {
   if (e.key !== "?" || e.metaKey || e.ctrlKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable) return;
   e.preventDefault(); help();
@@ -213,6 +225,14 @@ function start() {
         const b = el("button", "", `Run with ${more} MB`);
         b.addEventListener("click", () => { $("budget").value = more; run(); });
         p.append(b);
+      }
+      // (And where the help says more.)
+      const page = helpFor(m.error, $("sql").value);
+      if (page) {
+        const b = el("button", "link help-link", `Help: ${page[1]} →`);
+        b.type = "button";
+        b.addEventListener("click", () => help(page[0]));
+        p.append(" ", b);
       }
       $("out").replaceChildren(p);
       return;
