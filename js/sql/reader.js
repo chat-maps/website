@@ -204,7 +204,7 @@ function finish(scan, chunks) {
 // tiles the counts say have the most matches in the box, enough for the limit twice
 // over; then, only if SQLite asks for more, every feature as above but those.
 const MAX_AHEAD = 4 * 1048576; // (bytes)
-async function pois({ rules, bbox, boxes, fields, ahead = false, limit = null }) {
+async function pois({ rules, bbox, boxes, fields, ahead = false, limit = null, rank = null }) {
   const filter = filterFor(["rules", rules]);
   // ahead: a join's inner reads, the whole of them at once (tables.js holds them): only if
   // that's cheap, what it would read at most a quarter of the budget left and MAX_AHEAD.
@@ -213,7 +213,7 @@ async function pois({ rules, bbox, boxes, fields, ahead = false, limit = null })
     if (!plan || plan.bytes > Math.min(MAX_AHEAD, (budget - spent) / 4)) return { declined: true };
   }
   const q = { rules, bbox, boxes, fields, filter };
-  const tips = limit && !ahead ? await densest(q, limit).catch((e) => { if (/over budget/.test(e?.message)) throw e; return null; }) : null;
+  const tips = limit && !ahead ? await densest({ ...q, boxes: rank || boxes }, limit).catch((e) => { if (/over budget/.test(e?.message)) throw e; return null; }) : null;
   const fc = await readMap((g, signal) => g.query({ bbox, ...(boxes ? { boxes } : {}), filter, shapes: fields.includes("shape"), ...(tips ? { tips } : {}), signal }));
   const n = boxes?.length || 1;
   if (!tips) return { scan: 0, chunks: [chunkOf(poiRows(fc.features, q), fields)], fields, done: true, areas: n, read: n, unit: "box" };
@@ -243,7 +243,8 @@ async function readMap(read) {
   try { return await read(await goblin, stop.signal); } finally { stop.abort(); poisEpoch = -1; withinBudget(); }
 }
 // The tiles to read first for `limit` rows: by the counts (#523), the most matches in the
-// box first (a tile's count times the share of it in the box), till they're twice the
+// box first (a tile's count times the share of it in the box, or in boxes: a place's
+// outline's, so the densest of its box isn't a neighbour's), till they're twice the
 // limit. Null if that's every tile with any, or the map's data has no counts.
 // (The counts are a guess: a has_tag(), a like, within() keep fewer. The second batch
 // reads whatever the first lacked.)
