@@ -299,8 +299,8 @@ pub fn js_json(out: &mut String, v: &Value) {
     }
 }
 
-/// A tile's quadkey (js/goblin/tilesbin.js quadkey): a digit a zoom, its cell's at each
-/// (column bit, then twice the row bit), from its box's middle.
+/// A tile's quadkey (js/goblin/tilesbin.js quadkey): a digit a zoom, its cell's place on a
+/// Hilbert curve in the cell above (#529), from its box's middle.
 pub(crate) fn quadkey(t: &Value) -> String {
     let zoom = t["zoom"].as_u64().unwrap() as u32;
     if zoom == 0 {
@@ -309,8 +309,49 @@ pub(crate) fn quadkey(t: &Value) -> String {
     let b: Vec<f64> = t["bbox"].as_array().unwrap().iter().map(|v| v.as_f64().unwrap()).collect();
     let x = crate::mercator::x_from_lon((b[0] + b[2]) / 2.0).round() as i64;
     let y = crate::mercator::y_from_lat((b[1] + b[3]) / 2.0).round() as i64;
-    let (col, row) = (crate::mercator::column_from_x(x, zoom), crate::mercator::row_from_y(y, zoom));
-    (0..zoom).rev().map(|i| char::from(b'0' + (((col >> i) & 1) + 2 * ((row >> i) & 1)) as u8)).collect()
+    hilbert_key(crate::mercator::column_from_x(x, zoom), crate::mercator::row_from_y(y, zoom), zoom)
+}
+
+/// A grid cell's (column, row at a zoom) digits on the Hilbert curve, a zoom at a time.
+pub(crate) fn hilbert_key(mut col: i64, mut row: i64, zoom: u32) -> String {
+    let mut k = String::new();
+    let mut s = 1i64 << zoom >> 1;
+    while s > 0 {
+        let (rx, ry) = (((col & s) > 0) as i64, ((row & s) > 0) as i64);
+        k.push(char::from(b'0' + ((3 * rx) ^ ry) as u8));
+        col &= s - 1;
+        row &= s - 1;
+        if ry == 0 {
+            if rx == 1 {
+                col = s - 1 - col;
+                row = s - 1 - row;
+            }
+            std::mem::swap(&mut col, &mut row);
+        }
+        s >>= 1;
+    }
+    k
+}
+
+#[cfg(test)]
+mod hilbert_tests {
+    use super::hilbert_key;
+    #[test]
+    fn neighbours_and_cells() {
+        // (As js/goblin/tilesbin.js quadkey, test/goblin-order.test.mjs.)
+        assert_eq!(hilbert_key(1, 0, 1), "3");
+        assert_eq!(hilbert_key(1, 2, 2), "13");
+        let z = 5;
+        let mut all: Vec<(String, i64, i64)> = (0..32).flat_map(|c| (0..32).map(move |r| (hilbert_key(c, r, z), c, r))).collect();
+        all.sort();
+        for w in all.windows(2) {
+            assert_eq!((w[0].1 - w[1].1).abs() + (w[0].2 - w[1].2).abs(), 1, "{:?} then {:?}", w[0], w[1]);
+        }
+        // A zoom-3 cell's tiles: its key's, side by side.
+        for (k, c, r) in &all {
+            assert_eq!(&k[..3], hilbert_key(c >> 2, r >> 2, 3));
+        }
+    }
 }
 
 fn env_or(k: &str, d: f64) -> f64 {

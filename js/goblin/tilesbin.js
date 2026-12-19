@@ -168,16 +168,24 @@ export const pieceBox = (zoom, cell) => (cell ? boxOf(zoom, cell[0], cell[1]) : 
 
 // ---------- order (#432) ----------
 // A sidecar's tiles in the order of the quadtree (goblin-rs themed):
-// each tile before the tiles in it, and a cell's four in the order of their quadkey's
-// digits (column bit, then twice the row bit), so any cell's tiles are side by side. Not
-// by their numbers (tips): those are reshuffled from one GOB to the next, their places not.
-/** A tile's quadkey: a digit a zoom, its cell's at each. */
+// each tile before the tiles in it, and a cell's four in the order of a Hilbert curve
+// (#529), so any cell's tiles are side by side, and the cells after one another are
+// neighbours on the ground. Not by their numbers (tips): those are reshuffled from one
+// GOB to the next, their places not.
+/** A tile's quadkey: a digit a zoom, its cell's place on the curve in the cell above. */
 export function quadkey(t) {
   if (!t.zoom) return "";
   const x = xFromLon((t.bbox[0] + t.bbox[2]) / 2), y = yFromLat((t.bbox[1] + t.bbox[3]) / 2);
-  const col = columnFromX(x, t.zoom), row = rowFromY(y, t.zoom);
-  let k = "";
-  for (let i = t.zoom - 1; i >= 0; i--) k += ((col >> i) & 1) + 2 * ((row >> i) & 1);
+  let col = columnFromX(x, t.zoom), row = rowFromY(y, t.zoom), k = "";
+  for (let s = 1 << (t.zoom - 1); s > 0; s >>= 1) {
+    const rx = col & s ? 1 : 0, ry = row & s ? 1 : 0;
+    k += (3 * rx) ^ ry;
+    col &= s - 1; row &= s - 1;
+    if (!ry) {
+      if (rx) { col = s - 1 - col; row = s - 1 - row; }
+      [col, row] = [row, col];
+    }
+  }
   return k;
 }
 /** Tiles (index.json's) in that order: a new list. */

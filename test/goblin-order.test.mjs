@@ -15,10 +15,14 @@ const tile = (zoom, col, row, tip) => ({ tip, zoom, bbox: boxOf(zoom, col, row) 
 
 test("tiles: in the quadtree's order, each before the tiles in it", () => {
   assert.equal(quadkey(tile(0, 0, 0)), "");
-  assert.equal(quadkey(tile(1, 1, 0)), "1");
-  assert.equal(quadkey(tile(2, 1, 2)), "21");
+  assert.equal(quadkey(tile(1, 1, 0)), "3");
+  assert.equal(quadkey(tile(2, 1, 2)), "13");
   const tiles = [tile(2, 3, 3, 1), tile(1, 0, 0, 2), tile(2, 0, 1, 3), tile(0, 0, 0, 4), tile(1, 1, 1, 5), tile(2, 1, 0, 6)];
   assert.deepEqual(inTileOrder(tiles).map((t) => t.tip), [4, 2, 6, 3, 5, 1]);
+  // On a Hilbert curve (#529): a zoom's tiles one after another are neighbours.
+  const grid = [];
+  for (let col = 0; col < 16; col++) for (let row = 0; row < 16; row++) grid.push({ ...tile(4, col, row), col, row });
+  inTileOrder(grid).forEach((t, i, l) => i && assert.equal(Math.abs(t.col - l[i - 1].col) + Math.abs(t.row - l[i - 1].row), 1));
 });
 
 test("pack parts: themed's in the quadtree's order, cut at its cells, read the same", async () => {
@@ -38,7 +42,7 @@ test("pack parts: themed's in the quadtree's order, cut at its cells, read the s
     const whole = join(dir, "whole"), cut = join(dir, "cut");
     for (const out of [whole, cut]) goblin(["themed", join(dir, "src"), out], { env: { ...process.env, JOBS: "1", PART_MAX: "1e9" } });
     const index = JSON.parse(readFileSync(join(cut, "index.json")));
-    assert.deepEqual(index.tiles.map((t) => t.tip), [2, 3, 4, 1], "in the quadtree's order");
+    assert.deepEqual(index.tiles.map((t) => t.tip), [2, 4, 1, 3], "in the quadtree's order");
     // Parts of a tile each, at most: each cell its own.
     const max = Math.max(...index.tiles.map((t) => t.bytes));
     goblin(["cellparts", cut], { env: { ...process.env, PART_MAX: String(max) }, stdio: "ignore" });

@@ -40,7 +40,7 @@ test("hashes: every file's, and each tile's pieces, so builds compare piece by p
     const rows = (d) => gunzipSync(readFileSync(join(d, "tiles.tsv.gz"))).toString().trim().split("\n").map((l) => l.split("\t"));
     const [ra, rb] = [rows(a), rows(b)];
     assert.equal(ra.length, 4);
-    assert.deepEqual(ra.map((r) => r[0]), ["030220", "030221", "030222", "030223"]);
+    assert.deepEqual(ra.map((r) => r[0]), ["020110", "020111", "020112", "020113"]);
     const changed = ra.map((r, i) => r.map((h, k) => (h !== rb[i][k] ? k : -1)).filter((k) => k >= 0));
     const tip3 = ra.findIndex((r) => r[2] === "3");
     changed.forEach((ks, i) => (i === tip3 ? assert.ok(ks.length > 0 && ks.length < ra[i].length - 3, `${ks}`) : assert.deepEqual(ks, [], `tile ${ra[i][2]}`)));
