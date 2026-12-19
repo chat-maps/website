@@ -7,6 +7,61 @@ What a planet build with `tools/goblin/pipeline.sh planet` costs, step by step, 
 
 Each build's record (`tools/goblin/baseline.sh`: its logs, index files, output sizes, machine and commit) is uploaded beside it, as `NAME-baseline`: https://files.furfle.com/site/goblin/planet-YYYYMMDD-baseline/.
 
+## 2026-12-18c: towns, tiers and street tables
+
+A newer planet GOB, built with the name index's towns (#490), its tiers table in place of the top table, and its street table (addrst). Parts are now cut at the quadtree's cells (cellparts, #432), and tiles.bin and the by-kind directory come in pieces (kindspieces, #506). The names step ran out of memory twice in its towns pass before #524 fixed it. The times below are from the run that finished.
+
+- **Machine:** the same: 8 cores (AMD EPYC Genoa), 15 GB of memory, no swap.
+- **Code:** commit `c3fccc7`.
+- **Input:** the planet GOB of 2026-12-19, 72.8 GB.
+- **Total:** 1 h 49 min to build, then 22 min to upload.
+- **Its files:** https://files.furfle.com/site/goblin/planet-20261218c-baseline/
+
+| Step | Time | Peak memory | 18b | What it made |
+|---|---:|---:|---:|---|
+| gob | 1 min 4 s | 0.1 GB | 2 min 42 s, 0.1 GB | the planet GOB, downloaded |
+| ids | 12 min 27 s | 7.5 GB | 12 min 33 s, 7.9 GB | the basemap's IDs |
+| build | 33 min 54 s | 8.6 GB | 36 min 26 s, 8.7 GB | the sidecar |
+| themed | 8 min 3 s | 4.9 GB | 7 min 40 s, 5.1 GB | packs: 59,173 tiles, 19.0 GB |
+| cellparts | 24 s | 0.2 GB | (new) | the packs' parts, cut at cells |
+| kinds | 14 min 53 s | 4.4 GB | 12 min 54 s, 4.5 GB | the by-kind copy: 8.8 GB |
+| areacopy | 5 min 5 s | 4.5 GB | 4 min 31 s, 4.3 GB | the named-areas copy: 2.2 GB |
+| columns | 27 s | 4.9 GB | 23 s, 5.2 GB | head columns: 189 MB |
+| crossings | 2 min 4 s | 2.8 GB | 1 min 50 s, 2.8 GB | 37.6M street crossings |
+| tilesbin | 2 s | 0.4 GB | 1 s, 0.3 GB | tiles.bin, in pieces |
+| kindspieces | 1 s | 0.3 GB | (new) | the by-kind directory, in pieces |
+| areas | 1 s | 0.1 GB | 1 s, 0.1 GB | 54 areas for the name index |
+| names | 30 min 38 s | **12.9 GB** | 18 min 38 s, 13.1 GB | the name index: 26.9 GB |
+| upload | 14 min 46 s | | 7 min 48 s | the sidecar, 30.2 GB |
+| upload-names | 7 min 14 s | | 6 min 43 s | the name index |
+
+```mermaid
+xychart-beta horizontal
+  title "Peak memory by step (GB); the line is the machine's 15 GB"
+  x-axis [gob, ids, build, themed, cellparts, kinds, areacopy, columns, crossings, tilesbin, kindspieces, areas, names]
+  y-axis "GB" 0 --> 16
+  bar [0.1, 7.5, 8.6, 4.9, 0.2, 4.4, 4.5, 4.9, 2.8, 0.4, 0.3, 0.1, 12.9]
+  line [15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15]
+```
+
+### What it made
+
+| | Files | Size |
+|---|---:|---:|
+| Sidecar | 15,444 | 30.2 GB |
+| … its packs | | 19.0 GB |
+| … the by-kind copy | | 8.8 GB |
+| … the named-areas copy | | 2.2 GB |
+| Name index | 6,985 | 26.9 GB |
+
+In the name index: names 6.1 GB, tiers 5.4 GB (in place of top's 3.5 GB), every address 3.8 GB, local 3.6 GB, addresses 3.5 GB, addresses by cell 2.6 GB, streets 1.1 GB (new), crossings 0.8 GB, towns 52 MB (new: 3.4M towns, 322K with their areas).
+
+### Worth watching
+
+- **The name index's size:** 26.9 GB, up from 19.5 GB. Each table that was there before grew by about a quarter. That's probably the town field every row now has, but it hasn't been checked.
+- **names' time:** 30 min, up from 19, with the towns pass and the tiers table.
+- **names' memory:** 12.9 GB, about the same as 18b's, even with the towns pass.
+
 ## 2026-12-18b: after the memory fixes
 
 The same GOB as the baseline below, built again with the memory fixes (#448, #449, #450, #451) and the by-kind copy's version 3 (#444, #447). The name index also has two new address tables, so its step does more work than the baseline's.
