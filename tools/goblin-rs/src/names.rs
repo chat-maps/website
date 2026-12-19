@@ -1069,15 +1069,40 @@ struct Bnd {
 /// into it (by number), for a point's test to look at those of its band only. (Each edge
 /// once, its numbers in each band it crosses: a planet's areas, their edges copied into
 /// every band they crossed, were most of a 16 GB box.)
+/// (Its rings' points one after another, each once: an edge is a point and the next, of
+/// the same ring, numbered by its first. On the tiles' 1e-5° grid as whole numbers where
+/// all of them are, the same f64s again when read: a quarter of the bytes of edges as f64
+/// pairs, #461.)
 struct Shape {
     town: u32,
     bbox: [f64; 4],
     m2: f64,
     band: f64,
-    edges: Vec<(Pt, Pt)>,
+    pts: Pts,
     /// Band k's edges: of[at[k]..at[k + 1]].
     at: Vec<u32>,
     of: Vec<u32>,
+}
+enum Pts {
+    Grid(Vec<[i32; 2]>),
+    Exact(Vec<Pt>),
+}
+impl Pts {
+    fn of(rings: &[Vec<Pt>]) -> Self {
+        let q = |v: f64| (v * 1e5).round();
+        let on_grid = rings.iter().flatten().all(|p| p.iter().all(|&v| q(v).abs() < 2e9 && (q(v) as i32) as f64 / 1e5 == v));
+        if on_grid {
+            Pts::Grid(rings.iter().flatten().map(|p| [q(p[0]) as i32, q(p[1]) as i32]).collect())
+        } else {
+            Pts::Exact(rings.iter().flatten().copied().collect())
+        }
+    }
+    fn get(&self, i: usize) -> Pt {
+        match self {
+            Pts::Grid(v) => [v[i][0] as f64 / 1e5, v[i][1] as f64 / 1e5],
+            Pts::Exact(v) => v[i],
+        }
+    }
 }
 /// The most bands a shape's cut into; fewer for a small one (about EDGES_PER_BAND each).
 const BANDS: usize = 256;
@@ -1093,8 +1118,16 @@ fn cap_km2(place: &str) -> f64 {
 }
 impl Shape {
     fn new(town: u32, b: &Bnd) -> Self {
-        let edges: Vec<(Pt, Pt)> = b.rings.iter().flat_map(|r| r.windows(2).map(|w| (w[0], w[1]))).collect();
-        let n = (edges.len() / EDGES_PER_BAND).clamp(1, BANDS);
+        // (Each edge's number: its first point's.)
+        let mut starts = Vec::new();
+        let mut k = 0u32;
+        for r in &b.rings {
+            starts.extend(k..k + r.len().saturating_sub(1) as u32);
+            k += r.len() as u32;
+        }
+        let pts = Pts::of(&b.rings);
+        let edge = |k: u32| (pts.get(k as usize), pts.get(k as usize + 1));
+        let n = (starts.len() / EDGES_PER_BAND).clamp(1, BANDS);
         let band = ((b.bbox[3] - b.bbox[1]) / n as f64).max(1e-9);
         let span = |e: &(Pt, Pt)| {
             let (lo, hi) = (e.0[1].min(e.1[1]), e.0[1].max(e.1[1]));
@@ -1102,8 +1135,8 @@ impl Shape {
             i.min(n - 1)..=j
         };
         let mut at = vec![0u32; n + 1];
-        for e in &edges {
-            for k in span(e) {
+        for &e in &starts {
+            for k in span(&edge(e)) {
                 at[k + 1] += 1;
             }
         }
@@ -1112,13 +1145,13 @@ impl Shape {
         }
         let mut fill = at.clone();
         let mut of = vec![0u32; at[n] as usize];
-        for (ei, e) in edges.iter().enumerate() {
-            for k in span(e) {
-                of[fill[k] as usize] = ei as u32;
+        for &e in &starts {
+            for k in span(&edge(e)) {
+                of[fill[k] as usize] = e;
                 fill[k] += 1;
             }
         }
-        Shape { town, bbox: b.bbox, m2: b.m2, band, edges, at, of }
+        Shape { town, bbox: b.bbox, m2: b.m2, band, pts, at, of }
     }
     /// Is (x, y) (degrees) inside: even-odd, of its band's edges.
     fn contains(&self, x: f64, y: f64) -> bool {
@@ -1129,7 +1162,7 @@ impl Shape {
         let k = (((y - self.bbox[1]) / self.band) as usize).min(n - 1);
         let mut inside = false;
         for &ei in &self.of[self.at[k] as usize..self.at[k + 1] as usize] {
-            let (a, b) = &self.edges[ei as usize];
+            let (a, b) = (self.pts.get(ei as usize), self.pts.get(ei as usize + 1));
             if (a[1] > y) != (b[1] > y) && x < a[0] + (y - a[1]) * (b[0] - a[0]) / (b[1] - a[1]) {
                 inside = !inside;
             }
@@ -2441,7 +2474,7 @@ mod tests {
         }
         assert!(ins > n / 10 && ins < n / 2, "{ins} of {n}");
         // (Each edge once.)
-        assert_eq!(shape.edges.len(), 44);
+        assert_eq!(shape.of.iter().collect::<FxHashSet<_>>().len(), 44);
     }
     fn town(name: &str, place: &'static str, x: f64, y: f64) -> Town {
         Town { name: name.into(), place, x: (x * 1e5) as i64, y: (y * 1e5) as i64 }
