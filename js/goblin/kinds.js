@@ -17,10 +17,14 @@ export const KINDS_BITS = [...KINDS_IN].reduce((b, i) => b | (1 << i), 0) | (((1
 // each (#442): every park is in leisure=park, the parking lot that's a park too, so a
 // query for parks reads that kind alone (kindsFor), not each kind with a park or two in
 // it somewhere. (Not type: mostly type=multipolygon, big, and no kind anyone asks for.)
-export const KEYS = ["amenity", "shop", "tourism", "leisure", "office", "craft", "healthcare", "club", "historic", "sport", "emergency", "public_transport", "man_made", "military", "landuse", "natural", "waterway", "boundary", "route", "aeroway", "piste:type", "golf", "power", "barrier"];
-export function kindsOf(r) {
+// OSM's primary-feature keys (what a thing is, wiki Map features), and a few more people
+// ask for: a key not here, a query reads each kind that has it. A copy says its keys in
+// its kinds.json (`keys`); one without them was made with OLD_KEYS (#383).
+export const OLD_KEYS = ["amenity", "shop", "tourism", "leisure", "office", "craft", "healthcare", "club", "historic", "sport", "emergency", "public_transport", "man_made", "military", "landuse", "natural", "waterway", "boundary", "route", "aeroway", "piste:type", "golf", "power", "barrier"];
+export const KEYS = ["amenity", "shop", "tourism", "leisure", "office", "craft", "healthcare", "club", "historic", "sport", "emergency", "public_transport", "man_made", "military", "landuse", "natural", "waterway", "boundary", "route", "aeroway", "piste:type", "golf", "power", "barrier", "aerialway", "building", "geological", "highway", "place", "railway", "telecom", "water", "site"];
+export function kindsOf(r, keys = KEYS) {
   const out = [];
-  for (const k of KEYS) if (k in r.tags) out.push(`${k}=${r.tags[k]}`);
+  for (const k of keys) if (k in r.tags) out.push(`${k}=${r.tags[k]}`);
   return out.length ? out : ["~"];
 }
 
@@ -37,7 +41,7 @@ function mayMatch(filter, given) {
   }
   return true;
 }
-const kindsCache = new WeakMap(); // filter -> names -> answer
+const kindsCache = new WeakMap(); // filter -> names -> keys -> answer
 /** Of a copy's kinds (its names, "key=value" as kindsOf), the ones a query with this
  *  filter (js/core/filters.js makeFilter's: its keys) must read: a Set of their indices,
  *  or null where it can't say (it reads them all). Where whatever the filter matches has
@@ -45,19 +49,21 @@ const kindsCache = new WeakMap(); // filter -> names -> answer
  *  of the last of them it has, k=v: so only those kinds are read, and of them only the
  *  ones it may match in, k's value v, the keys of S after k without one, any other key
  *  anything. A filter of several (anyOf: rules, or a layer's tags and `also`): the kinds
- *  of each, together. */
-export function kindsFor(filter, names) {
+ *  of each, together. (keys: the copy's, its KEYS.) */
+export function kindsFor(filter, names, keys = KEYS) {
   if (!Array.isArray(filter?.keys)) return null;
   let byNames = kindsCache.get(filter);
   if (!byNames) kindsCache.set(filter, (byNames = new WeakMap()));
-  if (byNames.has(names)) return byNames.get(names);
-  const S = KEYS.filter((k) => filter.keys.includes(k));
+  let byKeys = byNames.get(names);
+  if (!byKeys) byNames.set(names, (byKeys = new WeakMap()));
+  if (byKeys.has(keys)) return byKeys.get(keys);
+  const S = keys.filter((k) => filter.keys.includes(k));
   let out = null;
   // (One of several that it matches: the kinds of each, together.)
   if (Array.isArray(filter.anyOf)) {
     out = new Set();
     for (const part of filter.anyOf) {
-      const got = kindsFor(part, names);
+      const got = kindsFor(part, names, keys);
       if (!got) { out = null; break; }
       for (const i of got) out.add(i);
     }
@@ -72,25 +78,25 @@ export function kindsFor(filter, names) {
       if (mayMatch(filter, given)) out.add(i);
     });
   }
-  byNames.set(names, out);
+  byKeys.set(keys, out);
   return out;
 }
 
 /** Of KEYS, the ones whose kinds a query with this filter may read, as kindsFor would
  *  say (a kind of another key, it says, isn't read): a Set, or null where it can't say
  *  (it reads them all). For a copy's root (#506): which of its pieces' kinds to read. */
-export function kindKeysFor(filter) {
+export function kindKeysFor(filter, keys = KEYS) {
   if (!Array.isArray(filter?.keys)) return null;
   if (Array.isArray(filter.anyOf)) {
     const out = new Set();
     for (const part of filter.anyOf) {
-      const got = kindKeysFor(part);
+      const got = kindKeysFor(part, keys);
       if (!got) return null;
       for (const k of got) out.add(k);
     }
     return out;
   }
-  const S = KEYS.filter((k) => filter.keys.includes(k));
+  const S = keys.filter((k) => filter.keys.includes(k));
   return S.length && !mayMatch(filter, Object.fromEntries(S.map((k) => [k, []]))) ? new Set(S) : null;
 }
 

@@ -11,7 +11,7 @@
 import { decodeTile, codeArea } from "./codec.js";
 import { THEMES, DESCRIPTIVE, PIECE, pieceBits, themesFor, readWayNames, themesWithWays } from "./themes.js";
 import { needFromColumns, BIG } from "./columns.js";
-import { KINDS_IN, KINDS_BITS, kindsFor, kindKeysFor, spansKeys } from "./kinds.js";
+import { KINDS_IN, KINDS_BITS, OLD_KEYS, kindsFor, kindKeysFor, spansKeys } from "./kinds.js";
 import { decodeTiles, decodePiece, pieceBox } from "./tilesbin.js";
 import { partsOf, partAt, partIndex } from "./parts.js";
 import { edgeMetres } from "./edge.js";
@@ -539,11 +539,12 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     const file = root || index[c.stem].index;
     const r = await fetchFn(`${base}/${file}${bustQ()}`);
     if (!r.ok) throw new Error(`goblin: ${file}: HTTP ${r.status}`);
-    const { parts, refs, kinds = null, file: piecesFile, ends, lengths } = await r.json();
-    if (!root) return { files: partsOf(parts, c.stem), refs, kinds };
+    // (keys: the ones its kinds are of, js/goblin/kinds.js KEYS; before they were said, OLD_KEYS.)
+    const { parts, refs, kinds = null, keys = OLD_KEYS, file: piecesFile, ends, lengths } = await r.json();
+    if (!root) return { files: partsOf(parts, c.stem), refs, kinds, keys };
     let at = 0;
     const pieces = lengths.map((length) => { const p = { at, length, got: null }; at += length; return p; });
-    return { files: partsOf(parts, c.stem), refs, piecesFile, ends, pieces };
+    return { files: partsOf(parts, c.stem), refs, keys, piecesFile, ends, pieces };
   })().catch((err) => { c.dir = null; throw err; }));
   // A query's top refs of a copy, and its kinds (kindsOfQuery's, in the copy's names):
   // { files, refs, want }. With a root, only the top refs in `within` whose kinds it may
@@ -551,8 +552,8 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   // apart, in one request, added to `reads`), and their summaries filled in.
   const copyRefs = async (c, within, filter, reads = []) => {
     const dir = await copyIndex(c);
-    if (!dir.pieces) return { files: dir.files, refs: dir.refs, want: kindsOfQuery(dir.kinds, filter) };
-    const keys = kindKeysFor(filter);
+    if (!dir.pieces) return { files: dir.files, refs: dir.refs, want: kindsOfQuery(dir.kinds, filter, dir.keys) };
+    const keys = kindKeysFor(filter, dir.keys);
     const pick = dir.refs.map((r, i) => i).filter((i) => within(dir.refs[i][0]) && (!keys || spansKeys(dir.ends[i], keys)));
     const unread = pick.filter((i) => !dir.pieces[i].got);
     for (let a = 0; a < unread.length; a++) {
@@ -576,7 +577,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     let want = null;
     if (keys) {
       want = new Set();
-      pick.forEach((i, k) => { const lo = dir.refs[i][8][0]; for (const j of kindsFor(filter, got[k][1]) || []) want.add(lo + j); });
+      pick.forEach((i, k) => { const lo = dir.refs[i][8][0]; for (const j of kindsFor(filter, got[k][1], dir.keys) || []) want.add(lo + j); });
       want = [...want].sort((x, y) => x - y);
     }
     return { files: dir.files, refs, want };
@@ -640,8 +641,8 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   const from = (list, [base, dirBase]) => list.map(([box, at, length, summary, level, big, b = base, d = dirBase, names]) => [box, (level ? d : b) + at, length, summary, level, big, [b, d], names]);
   // Whether a ref may have the kinds a query reads (js/goblin/kinds.js kindsFor: in
   // order, or null: any): one of them in its range of names, if it has one.
-  const kindsOfQuery = (kinds, filter) => {
-    const set = kinds ? kindsFor(filter, kinds) : null;
+  const kindsOfQuery = (kinds, filter, keys) => {
+    const set = kinds ? kindsFor(filter, kinds, keys) : null;
     return set && [...set].sort((a, b) => a - b);
   };
   const named = (r, want) => {

@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { openGoblin } from "../js/goblin/index.js";
-import { kindsOf, kindsFor, kindKeysFor, spansKeys, inKinds, KEYS } from "../js/goblin/kinds.js";
+import { kindsOf, kindsFor, kindKeysFor, spansKeys, inKinds, KEYS, OLD_KEYS } from "../js/goblin/kinds.js";
 import { matchRules } from "../js/core/rules.js";
 import { layerFilter } from "../js/core/filters.js";
 import { goblin } from "./goblin.helper.mjs";
@@ -34,6 +34,10 @@ test("goblin kinds: what it holds, filed under which kind", () => {
   assert.deepEqual(kindsOf({ tags: { foo: "bar" } }), ["~"]);
   assert.deepEqual(kindsOf({ tags: { type: "multipolygon", leisure: "park" } }), ["leisure=park"], "not type");
   assert.deepEqual(kindsOf({ tags: { type: "multipolygon" } }), ["~"]);
+  // (#383) OSM's primary-feature keys, site too: a ski area that's a site, a lift.
+  assert.deepEqual(kindsOf({ tags: { site: "piste", type: "site" } }), ["site=piste"]);
+  assert.deepEqual(kindsOf({ tags: { aerialway: "station", public_transport: "station" } }), ["public_transport=station", "aerialway=station"]);
+  assert.deepEqual(kindsOf({ tags: { aerialway: "station" } }, OLD_KEYS), ["~"], "a copy made before");
   assert.ok(inKinds({ t: "n", tags: { amenity: "cafe" } }));
   assert.ok(!inKinds({ t: "w", tags: { highway: "pedestrian", leisure: "park" } }), "a road that's a park: the tiles'");
   assert.ok(!inKinds({ t: "w", tags: { highway: "residential" } }));
@@ -54,6 +58,12 @@ test("goblin kinds: the kinds a filter reads", () => {
   assert.deepEqual(of(layerFilter({ tags: { leisure: "park" }, also: [{ shop: "mall" }] })), ["leisure=park", "shop=mall"]);
   assert.deepEqual(of(layerFilter({ tags: { leisure: "park" }, not: [{ amenity: "parking" }] })), ["leisure=park"]);
   assert.equal(of((t) => t.leisure === "park"), null, "a filter of no keys: all");
+  // A copy's own keys: of one made with OLD_KEYS, a lift's in no kind of its key, so all.
+  const lifts = matchRules([{ aerialway: "chair_lift" }]);
+  assert.deepEqual(of(lifts), []);
+  assert.equal(kindsFor(lifts, names, OLD_KEYS), null);
+  assert.deepEqual([...kindKeysFor(lifts)], ["aerialway"]);
+  assert.equal(kindKeysFor(lifts, OLD_KEYS), null);
   // (#506) Their keys, for a copy's pieces: where it says kinds, of those keys alone.
   const keysOf = (f) => { const s = kindKeysFor(f); return s && [...s].sort(); };
   assert.deepEqual(keysOf(matchRules([{ leisure: "park", amenity: "parking" }])), ["amenity", "leisure"]);
@@ -80,6 +90,7 @@ test("goblin kinds: the same features as the tiles alone", async () => {
     goblin(["kinds", join(dir, "src"), out], { env: { ...process.env, BLOCK_KB: "2", DIR_KB: "0.3", ROOT: "2", TOP: "2", CAP: "1", CAP_BLOCK: "1", CELL_MAX: "2000" }, stdio: "ignore" });
     const k = JSON.parse(readFileSync(join(out, "kinds.json")));
     assert.equal(k.version, 3);
+    assert.deepEqual(k.keys, KEYS, "the keys its kinds are of, for the reader");
     assert.deepEqual(k.kinds, KINDS.map(([a, b]) => `${a}=${b}`).sort());
     assert.deepEqual(JSON.parse(readFileSync(join(out, "index.json"))).kinds, { index: "kinds.json", version: 3 });
     // (Its refs' summaries list the keys with values, and the kinds', alone: the rest, after, #442.)
@@ -208,6 +219,7 @@ test("goblin kinds: its directory in pieces, read as a query needs them (#506)",
     const r = JSON.parse(readFileSync(join(out, "kinds.root.json")));
     assert.ok(r.refs.length >= 4, `${r.refs.length} top refs`);
     assert.deepEqual(r.refs, whole.refs.map((x) => [...x.slice(0, 3), null, ...x.slice(4)]));
+    assert.deepEqual(r.keys, KEYS);
     const asked = [];
     const fetch = async (url, opts) => {
       const file = url.slice("base/".length).split("?")[0];
