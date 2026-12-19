@@ -121,7 +121,7 @@ export const NEAREST = {
   row: ["nearest(kind, geom, k, metres)", "A table: the <code>k</code> features of <code>kind</code> nearest each point, none further than <code>metres</code> (1 and 2,000 if left out), with their <code>distance</code>. <code>left join</code> it to keep the rows with none.", true],
   args: "<code>kind</code>, a <a href=\"#\" data-go=\"pois\"><code>pois</code></a> tag (<code>'highway=bus_stop'</code>); <code>geom</code>, the point; then <code>k</code> (default 1) and <code>metres</code> (default 2,000), if wanted.",
   cols: "<a href=\"#\" data-go=\"pois\"><code>pois</code></a>' columns (<code>kind</code>, <code>name</code>, <code>osm</code>, <code>tags</code>, <code>lon</code>, <code>lat</code>, <code>geom</code>, <code>shape</code>), and <code>distance</code>, in metres.",
-  example: "Kitchener's cafés, each with its nearest bus stop",
+  example: "Kitchener's cafés, each with its nearest bus stop and its routes",
 };
 
 // The example on "How a query reads": each condition numbered, as the notes beside it.
