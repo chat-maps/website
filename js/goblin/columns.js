@@ -20,6 +20,53 @@
 // reads none: beside the entries, they'd make a key's reads, and the directory every
 // big box reads whole, a third again as big.)
 
+/** A block of a columns.N.pack or counts.N.pack, gunzipped: its lines, [key, tile, entries
+ *  (or counts, or the huge shapes')]. In binary (#551, index.json's columns.binary: goblin-rs
+ *  columns encode_block, which says how), else (before) JSON, a line each. */
+export function decodeBlock(bytes, binary) {
+  if (!binary) return new TextDecoder().decode(bytes).split("\n").map((l) => JSON.parse(l));
+  const dec = new TextDecoder();
+  let p = 0;
+  const uv = () => { let v = 0, m = 1, b; do { b = bytes[p++]; v += (b & 127) * m; m *= 128; } while (b >= 128); return v; };
+  const str = () => { const n = uv(); const s = dec.decode(bytes.subarray(p, p + n)); p += n; return s; };
+  const out = [];
+  while (p < bytes.length) {
+    const key = str();
+    const strings = new Array(uv());
+    for (let i = 0; i < strings.length; i++) strings[i] = str();
+    let tile = 0;
+    for (let n = uv(); n > 0; n--) {
+      const d = uv(), how = d % 4;
+      tile += (d - how) / 4;
+      let v;
+      if (how === 0) {
+        v = new Array(uv());
+        for (let i = 0; i < v.length; i++) {
+          const s = uv(), tn = uv(), th = uv();
+          const e = [s === 0 ? null : s === 1 ? true : strings[s - 2], Math.floor(tn / 2), th];
+          if (tn % 2) e.push(uv(), uv());
+          v[i] = e;
+        }
+      } else if (how === 1) {
+        v = new Array(uv());
+        for (let i = 0; i < v.length; i++) v[i] = uv();
+      } else if (how === 3) {
+        v = new Array(uv());
+        const sv = () => { const n = uv(); return n % 2 ? -(n + 1) / 2 : n / 2; };
+        for (let i = 0; i < v.length; i++) {
+          const type = "nwr"[uv()], id = uv(), kind = uv();
+          const e = [type, id, strings[kind >> 1], uv(), uv(), {}];
+          for (let n = uv(); n > 0; n--) { const k = strings[uv()]; e[5][k] = strings[uv()]; }
+          e.push(kind & 1 ? [sv() / 1e5, sv() / 1e5, sv() / 1e5, sv() / 1e5] : null);
+          v[i] = e;
+        }
+      } else v = JSON.parse(str());
+      out.push([key, tile, v]);
+    }
+  }
+  return out;
+}
+
 // The column of the tiles' huge shapes (a head's "big"): no OSM key.
 export const BIG = "\u0000big";
 

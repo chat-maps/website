@@ -10,7 +10,7 @@ import { gzipSync, gunzipSync } from "node:zlib";
 import { partsOf, writtenParts, partAt } from "../js/goblin/parts.js";
 import { boxOf } from "../js/goblin/tilesbin.js";
 import { openGoblin } from "../js/goblin/index.js";
-import { BIG } from "../js/goblin/columns.js";
+import { BIG, decodeBlock } from "../js/goblin/columns.js";
 import { goblin } from "./goblin.helper.mjs";
 
 const fetchIn = (out) => async (url, opts) => {
@@ -73,7 +73,9 @@ test("pack parts: a sidecar in small parts reads as one in a single pack", async
     assert.equal(JSON.parse(readFileSync(join(one, "index.json"))).pack, "tiles.pack");
     // Each key's entries' counts (#523), apart: a line a key's line, a count an entry; a
     // tile's amenity counts: 100 each of cafés, hospitals and buildings (none).
-    const linesOf = (pack) => gunzipSync(readFileSync(join(one, pack))).toString().split("\n").map((l) => JSON.parse(l));
+    // (In binary, #551; a block a gzip member, so a pack's whole is one block after another.)
+    assert.equal(JSON.parse(readFileSync(join(one, "index.json"))).columns.binary, 1);
+    const linesOf = (pack) => decodeBlock(gunzipSync(readFileSync(join(one, pack))), true);
     const lines = linesOf("columns.0.pack"), countLines = linesOf("counts.0.pack");
     assert.equal(JSON.parse(readFileSync(join(one, "index.json"))).columns.counts, "counts.json");
     assert.equal(JSON.parse(readFileSync(join(one, "counts.json"))).blocks[0][0], countLines[0][0]);

@@ -5,7 +5,8 @@
 // PACKS, the path from OUT to them, as the index's base sees it).
 //   goblin-rs columns SIDECAR_DIR OUT [PACKS]   [BLOCK_KB, PART_MAX]
 // The pack: lines [key, tile (its place in index.tiles), entries], sorted by key and then
-// tile, in gzip members of about BLOCK_KB (raw, default 64). columns.json: per member, its
+// tile, in gzip members of about BLOCK_KB (of the lines as JSON, default 64), each in binary
+// (#551, encode_block; js/goblin/columns.js decodeBlock; index.json's columns.binary: 1). columns.json: per member, its
 // first key and tile and its length, and the parts. The tiles' huge shapes (their heads'
 // "big") are a column too, BIG, read only for the tiles a query reads. The entries' counts
 // (#523, js/goblin/columns.js), apart, the same way: counts.N.pack and counts.json (index.json's
@@ -137,6 +138,139 @@ pub fn columns_of(head: &Value) -> Vec<(String, String, Option<String>)> {
 }
 
 /// A key's lines in one text, with each line's tile and length.
+/// A block's lines (JSON, a line each, as written before #551), in binary: runs of a key's
+/// lines, each run str(key), its values' strings (uv count, str each), uv lines, and its
+/// lines. A line: uv(tile delta * 4 + how), then by how: 0, entries: uv count, each uv(value:
+/// 0 null, 1 true, 2 + its string), uv(types * 2 + named), uv(themes), and if named
+/// uv(named types), uv(named themes); 1, counts: uv count, uv each; 2, as JSON: str; 3, huge
+/// shapes (BIG's: [type, id, kind, at, length, tags, bbox]): uv count, each uv("nwr" index),
+/// uv(id), uv(kind's string * 2 + has a bbox), uv(at), uv(length), uv(tags), each uv(key's
+/// string), uv(value's), and its bbox's four sv(x * 1e5), if it has one (else null). str: uv bytes, UTF-8. uv: unsigned LEB128; sv: zigzag.
+pub fn encode_block(text: &str) -> Vec<u8> {
+    fn uv(o: &mut Vec<u8>, mut n: u64) {
+        while n >= 128 {
+            o.push((n as u8 & 127) | 128);
+            n >>= 7;
+        }
+        o.push(n as u8);
+    }
+    fn st(o: &mut Vec<u8>, s: &str) {
+        uv(o, s.len() as u64);
+        o.extend_from_slice(s.as_bytes());
+    }
+    let int = |v: &Value| v.as_u64();
+    // (Entries: [value, types, themes(, named types, named themes)], value a string, true or null.)
+    let entries = |p: &Value| -> bool {
+        p.as_array().is_some_and(|es| es.iter().all(|e| e.as_array().is_some_and(|e| (e.len() == 3 || e.len() == 5) && (e[0].is_string() || e[0].is_null() || e[0] == Value::Bool(true)) && e[1..].iter().all(|x| int(x).is_some()))))
+    };
+    // (Huge shapes: [type, id, kind, at, length, tags, bbox], tags' values strings, the
+    // bbox's of at most 5 decimals.)
+    let five = |x: &Value| x.as_f64().is_some_and(|f| (f * 1e5).round() / 1e5 == f && (f * 1e5).abs() < 9e15);
+    let bigs = |p: &Value| -> bool {
+        p.as_array().is_some_and(|es| !es.is_empty() && es.iter().all(|e| e.as_array().is_some_and(|e| e.len() == 7 && e[0].as_str().is_some_and(|t| matches!(t, "n" | "w" | "r")) && int(&e[1]).is_some() && e[2].is_string() && int(&e[3]).is_some() && int(&e[4]).is_some() && e[5].as_object().is_some_and(|o| o.values().all(Value::is_string)) && (e[6].is_null() || e[6].as_array().is_some_and(|b| b.len() == 4 && b.iter().all(five))))))
+    };
+    let lines: Vec<Value> = text.split('\n').map(|l| serde_json::from_str(l).unwrap()).collect();
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < lines.len() {
+        let key = lines[i][0].as_str().unwrap();
+        let mut j = i;
+        while j < lines.len() && lines[j][0].as_str() == Some(key) {
+            j += 1;
+        }
+        let run = &lines[i..j];
+        let mut strings: Vec<&str> = Vec::new();
+        let mut at: FxHashMap<&str, u64> = FxHashMap::default();
+        fn add<'a>(at: &mut FxHashMap<&'a str, u64>, strings: &mut Vec<&'a str>, v: &'a str) {
+            at.entry(v).or_insert_with(|| {
+                strings.push(v);
+                strings.len() as u64 - 1
+            });
+        }
+        for l in run {
+            if entries(&l[2]) {
+                for e in l[2].as_array().unwrap() {
+                    if let Some(v) = e[0].as_str() {
+                        add(&mut at, &mut strings, v);
+                    }
+                }
+            } else if bigs(&l[2]) {
+                for e in l[2].as_array().unwrap() {
+                    add(&mut at, &mut strings, e[2].as_str().unwrap());
+                    for (k, v) in e[5].as_object().unwrap() {
+                        add(&mut at, &mut strings, k);
+                        add(&mut at, &mut strings, v.as_str().unwrap());
+                    }
+                }
+            }
+        }
+        st(&mut out, key);
+        uv(&mut out, strings.len() as u64);
+        for v in &strings {
+            st(&mut out, v);
+        }
+        uv(&mut out, run.len() as u64);
+        let mut last = 0;
+        for l in run {
+            let tile = int(&l[1]).unwrap();
+            let d = tile - last;
+            last = tile;
+            let p = &l[2];
+            if entries(p) {
+                uv(&mut out, d * 4);
+                let es = p.as_array().unwrap();
+                uv(&mut out, es.len() as u64);
+                for e in es {
+                    let e = e.as_array().unwrap();
+                    uv(&mut out, match &e[0] { Value::Null => 0, Value::Bool(_) => 1, v => 2 + at[v.as_str().unwrap()] });
+                    let named = e.len() == 5;
+                    uv(&mut out, int(&e[1]).unwrap() * 2 + named as u64);
+                    uv(&mut out, int(&e[2]).unwrap());
+                    if named {
+                        uv(&mut out, int(&e[3]).unwrap());
+                        uv(&mut out, int(&e[4]).unwrap());
+                    }
+                }
+            } else if let Some(ns) = p.as_array().filter(|a| a.iter().all(|x| int(x).is_some())) {
+                uv(&mut out, d * 4 + 1);
+                uv(&mut out, ns.len() as u64);
+                for n in ns {
+                    uv(&mut out, int(n).unwrap());
+                }
+            } else if bigs(p) {
+                uv(&mut out, d * 4 + 3);
+                let es = p.as_array().unwrap();
+                uv(&mut out, es.len() as u64);
+                for e in es {
+                    let e = e.as_array().unwrap();
+                    uv(&mut out, "nwr".find(e[0].as_str().unwrap()).unwrap() as u64);
+                    uv(&mut out, int(&e[1]).unwrap());
+                    uv(&mut out, at[e[2].as_str().unwrap()] * 2 + e[6].is_array() as u64);
+                    uv(&mut out, int(&e[3]).unwrap());
+                    uv(&mut out, int(&e[4]).unwrap());
+                    let tags = e[5].as_object().unwrap();
+                    uv(&mut out, tags.len() as u64);
+                    for (k, v) in tags {
+                        uv(&mut out, at[k.as_str()]);
+                        uv(&mut out, at[v.as_str().unwrap()]);
+                    }
+                    for x in e[6].as_array().map_or(&[][..], |b| &b[..]) {
+                        let n = (x.as_f64().unwrap() * 1e5).round() as i64;
+                        uv(&mut out, if n < 0 { (-2 * n - 1) as u64 } else { 2 * n as u64 });
+                    }
+                }
+            } else {
+                uv(&mut out, d * 4 + 2);
+                let mut s = String::new();
+                js_json(&mut s, p);
+                st(&mut out, &s);
+            }
+        }
+        i = j;
+    }
+    out
+}
+
 struct KeyLines {
     text: String,
     lines: Vec<(u32, u32)>,
@@ -173,7 +307,7 @@ fn write_blocks(by_key: &mut FxHashMap<String, KeyLines>, keys: &[String], out: 
     if let Some((fk, ft)) = first.take() {
         texts.push((fk, ft, raw));
     }
-    let members: Vec<Vec<u8>> = texts.par_iter().map(|(_, _, t)| gzip(t.as_bytes())).collect();
+    let members: Vec<Vec<u8>> = texts.par_iter().map(|(_, _, t)| gzip(&encode_block(t))).collect();
 
     // In parts of at most PART_MAX bytes: NAME.N.pack.
     let mut starts: Vec<usize> = Vec::new();
@@ -344,6 +478,8 @@ pub fn run(args: &[String]) {
     }
     let mut c = Map::new();
     c.insert("index".into(), "columns.json".into());
+    // (Its blocks in binary, #551: encode_block.)
+    c.insert("binary".into(), 1.into());
     if counts.is_some() {
         c.insert("counts".into(), "counts.json".into());
     }
