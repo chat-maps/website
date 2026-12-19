@@ -26,7 +26,8 @@ for d in themed names; do
   fi
 done
 # Every output file's size (not the files: GBs).
-(cd "$WORK" && find themed names -type f -printf '%s %p\n' 2>/dev/null | sort -k2) > "$OUT/files.txt"
+# (No names with PACKS_ONLY=1.)
+(cd "$WORK" && for d in themed names; do [ ! -d "$d" ] || find "$d" -type f -printf '%s %p\n'; done | sort -k2) > "$OUT/files.txt"
 # Their hashes, file by file and piece by piece (tools/goblin/hashes.mjs, #432): what the
 # next build changes.
 if [ -s "$WORK/themed/index.json" ]; then

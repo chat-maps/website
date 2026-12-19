@@ -15,6 +15,9 @@
 #   WORK      where its files go (default goblin-work/REGION); a step whose output is
 #             there already isn't run again, so a failed run can carry on
 #   NO_UPLOAD=1  stop before uploading (the sidecar and its name index both built)
+#   PACKS_ONLY=1 the packs alone: no crossings or name index, and only the packs (and the
+#             record) uploaded. The page pairs them with an earlier name index by its query
+#             (?goblin=NAME&names=planet-names-20261218c): the index reads no tile.
 # Uploads with the AWS CLI to R2, UPLOAD_JOBS at once (default 32): its keys
 # (AWS_ACCESS_KEY_ID, or aws configure) are checked before anything is built.
 #   KEEP=1    keep the sidecar's tiles (by default deleted once packed)
@@ -145,7 +148,7 @@ if ! node -e 'process.exit(require(process.argv[1]).columns ? 0 : 1)' "$(realpat
 fi
 
 # Where streets meet, from the GOB (#350): for the name index's cross table.
-if [ ! -s "$WORK/crossings.tsv" ]; then
+if [ "${PACKS_ONLY:-}" != 1 ] && [ ! -s "$WORK/crossings.tsv" ]; then
   step crossings "$B" crossings "$GOB" "$WORK/crossings.tsv.part" > "$WORK/crossings.log"
   mv "$WORK/crossings.tsv.part" "$WORK/crossings.tsv"
 fi
@@ -168,7 +171,7 @@ case "$NAME" in
 esac
 
 # The name index: its areas, then the index.
-if [ ! -s "$WORK/names/index.json" ]; then
+if [ "${PACKS_ONLY:-}" != 1 ] && [ ! -s "$WORK/names/index.json" ]; then
   [ -s "$WORK/areas.json" ] || step areas node "$REPO/tools/goblin/areas.mjs" "$WORK/themed" "$WORK/areas.json" > "$WORK/areas.log"
   find "$WORK/names" -depth -delete 2>/dev/null || true
   # (QRank from hikeratlas/qrank's SQLite copy on GitHub: much faster to download than
@@ -186,7 +189,13 @@ if [ ! -s "$WORK/names/index.json" ]; then
   step names env AREAS="$WORK/areas.json" CROSSINGS="$WORK/crossings.tsv" QRANK="$qrank" "$B" names "$WORK/themed" "$WORK/names" > "$WORK/names.log"
 fi
 
-log "$(du -sh "$WORK/themed" | cut -f1) of packs, for $NAME; $(du -sh "$WORK/names" | cut -f1) of name index, for $NAMES_NAME"
+if [ "${PACKS_ONLY:-}" = 1 ]; then
+  log "$(du -sh "$WORK/themed" | cut -f1) of packs, for $NAME (PACKS_ONLY=1: no name index)"
+  NAMES=()
+else
+  log "$(du -sh "$WORK/themed" | cut -f1) of packs, for $NAME; $(du -sh "$WORK/names" | cut -f1) of name index, for $NAMES_NAME"
+  NAMES=("$NAMES_NAME")
+fi
 if [ "${NO_UPLOAD:-}" = 1 ]; then
   "$REPO/tools/goblin/baseline.sh" "$WORK" "$WORK/baseline" "$NAME"
   log "not uploaded (NO_UPLOAD=1)"
@@ -196,7 +205,7 @@ fi
 # Never over one already there: files.furfle.com caches what it served, and a "not found"
 # for a year (asked with ?probe= so that this ask isn't the one cached).
 uploaded() { [ "$(curl -s -o /dev/null -w "%{http_code}" "https://files.furfle.com/site/goblin/$1/index.json?probe=$(date +%s%N)")" = 200 ]; }
-for n in "$NAME" "$NAMES_NAME"; do
+for n in "$NAME" "${NAMES[@]}"; do
   if uploaded "$n" && [ -z "${OVERWRITE:-}" ]; then echo "goblin/$n is already uploaded: use a new NAME" >&2; exit 1; fi
 done
 
@@ -214,9 +223,13 @@ s3_up() {
   env "${env[@]}" aws s3 cp "$dir/index.json" "$dest/index.json" --endpoint-url "$e" --only-show-errors --content-type application/json
 }
 step upload s3_up "$WORK/themed" "$NAME"
-step upload-names s3_up "$WORK/names" "$NAMES_NAME"
+[ "${PACKS_ONLY:-}" = 1 ] || step upload-names s3_up "$WORK/names" "$NAMES_NAME"
 # The build's record, with the uploads' times: beside the build, as NAME-baseline (one
 # there already, from a run before this one finished, is replaced).
 "$REPO/tools/goblin/baseline.sh" "$WORK" "$WORK/baseline" "$NAME"
 s3_up "$WORK/baseline" "$NAME-baseline"
-log "done: https://files.furfle.com/site/goblin/$NAME/ and $NAMES_NAME/ (open them with ?goblin=$NAME&names=$NAMES_NAME); its record: $NAME-baseline/"
+if [ "${PACKS_ONLY:-}" = 1 ]; then
+  log "done: https://files.furfle.com/site/goblin/$NAME/ (open it with ?goblin=$NAME&names= an earlier name index); its record: $NAME-baseline/"
+else
+  log "done: https://files.furfle.com/site/goblin/$NAME/ and $NAMES_NAME/ (open them with ?goblin=$NAME&names=$NAMES_NAME); its record: $NAME-baseline/"
+fi
