@@ -10,10 +10,10 @@
 export const TABLES = {
   names: {
     blurb: "Anything with a name: shops, parks, schools, streets, places.",
-    needs: "<b>Needs a name.</b> <code>name = 'Tim Hortons'</code> or <code>name like 'tim hort%'</code>, or the same on <code>also</code>. <code>like</code> matches the way the index does: lower case, no accents, from the start of the name.",
+    needs: "<b>Needs a name.</b> <code>name = 'Tim Hortons'</code> or <code>name like 'tim hort%'</code>, or the same on <code>alias</code>. <code>like</code> matches the way the index does: lower case, no accents, from the start of the name.",
     cols: [
       ["name", "Its name.", "read"],
-      ["also", "Its other names (old, short, official…), and its name.", "read"],
+      ["alias", "Any of its names: its name, or an old, short, official or brand name. A thing has a row for each of its names; <code>name</code> searches only the main one.", "read"],
       ["kind", "What it is: <code>amenity=cafe</code>, <code>highway=residential</code>…"],
       ["addr", "Its address, where it has one."],
       ["town", "The city, town, village or hamlet it's in, or nearest to. Just its name: no region or country."],
