@@ -378,11 +378,11 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   // (Kept apart from the cache: it's every column's directory, ~0.7 MB. And the counts'
   // (#523), the same, of counts.N.pack: read only for counts.)
   const dirs = new Map();
-  // (In pieces, where index.json says them, #552: their root alone, the pieces read as
+  // (columns.json, as builds before #552 wrote it. In pieces, where index.json says them: their root alone, the pieces read as
   // asked for, piecesFor. blocks then has only the pieces' read.)
   const colIndex = (which = COLUMNS) => dirs.get(which) || dirs.set(which, (async () => {
     const pieced = index.columns.pieces?.[which.stem];
-    if (pieced && tilePieces) {
+    if (pieced) {
       let at = 0;
       const root = pieced.root.map(([key, tile, first, offset, length]) => { const r = { key, tile, first, offset, at, length, rows: null }; at += length; return r; });
       return { parts: partsOf(pieced.parts, which.stem), blocks: [], root, file: pieced.file };
@@ -862,7 +862,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     // bbox, entries ([value, types, themes]: js/goblin/columns.js), counts (each entry's) },
     // only tiles with the key. Null where the sidecar has no counts.
     async counts({ key, bbox, boxes = null, reads = [] }) {
-      if (!index.columns?.counts || !format.packed) return null;
+      if (!(index.columns?.counts || index.columns?.pieces?.counts) || !format.packed) return null;
       const ts = await tileList(boxes ? meetsAny(boxes) : (b) => intersects(b, bbox), reads);
       const [entries, counts] = await Promise.all([loadColumn(key, ts, reads), loadColumn(key, ts, reads, COUNTS)]);
       return ts.filter((t) => entries.get(t.tip).length).map((t) => ({ tip: t.tip, zoom: t.zoom, bbox: t.bbox, entries: entries.get(t.tip), counts: counts.get(t.tip) }));

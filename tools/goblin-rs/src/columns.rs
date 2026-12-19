@@ -1,18 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Head columns (#333, js/goblin/columns.js) for a packed goblin sidecar, from its heads: no
-// rebuild. Writes columns.N.pack and columns.json into OUT and, there, an index.json that
+// rebuild. Writes columns.N.pack and columns.pieces.bin into OUT and, there, an index.json that
 // lists them (the sidecar's own, with "columns" added; its packs stay where they are:
 // PACKS, the path from OUT to them, as the index's base sees it).
 //   goblin-rs columns SIDECAR_DIR OUT [PACKS]   [BLOCK_KB, PART_MAX, DIR_PIECE]
 // The pack: lines [key, tile (its place in index.tiles), entries], sorted by key and then
 // tile, in gzip members of about BLOCK_KB (of the lines as JSON, default 64), each in binary
-// (#551, encode_block; js/goblin/columns.js decodeBlock; index.json's columns.binary: 1). columns.json: per member, its
-// first key and tile and its length, and the parts. The tiles' huge shapes (their heads'
+// (#551, encode_block; js/goblin/columns.js decodeBlock; index.json's columns.binary: 1). Its directory: per member, its
+// first key and tile and its length, and the parts, in pieces (below). The tiles' huge shapes (their heads'
 // "big") are a column too, BIG, read only for the tiles a query reads. The entries' counts
-// (#523, js/goblin/columns.js), apart, the same way: counts.N.pack and counts.json (index.json's
-// columns.counts), where the heads have them.
+// (#523, js/goblin/columns.js), apart, the same way: counts.N.pack and counts.pieces.bin (index.json's
+// columns.pieces.counts), where the heads have them.
 // The directories, also in pieces (#552, write_pieces): NAME.pieces.bin, said in index.json's
-// columns.pieces. (NAME.json stays, for older readers.)
+// columns.pieces. (No NAME.json: older readers can't read binary blocks anyway.)
 // (Its index's tiles listed, as themed writes them.)
 
 use crate::gzip::gzip;
@@ -279,7 +279,7 @@ struct KeyLines {
 }
 
 /// A set of columns' lines in gzip blocks of about BLOCK_KB, in parts of at most PART_MAX
-/// (NAME.N.pack), and their directory (NAME.json; its keys without SUFFIX): its blocks'
+/// (NAME.N.pack), and their directory (in pieces, write_pieces; its keys without SUFFIX): its blocks'
 /// gzip and the bytes written.
 #[allow(clippy::too_many_arguments)]
 fn write_blocks(by_key: &mut FxHashMap<String, KeyLines>, keys: &[String], out: &str, name: &str, block: usize, part_max: usize, suffix: &str) -> (Vec<Vec<u8>>, usize, Value) {
@@ -330,30 +330,7 @@ fn write_blocks(by_key: &mut FxHashMap<String, KeyLines>, keys: &[String], out: 
         std::fs::write(format!("{out}/{name}.{}.pack", starts.len()), &part).unwrap();
         starts.push(part_start);
     }
-    let mut cj = String::from("{\"parts\":[");
-    for (i, s) in starts.iter().enumerate() {
-        if i > 0 {
-            cj.push(',');
-        }
-        cj.push_str(&s.to_string());
-    }
-    cj.push_str("],\"blocks\":[");
-    let mut last: Option<&str> = None;
-    for (i, ((k, tile, _), m)) in texts.iter().zip(&members).enumerate() {
-        if i > 0 {
-            cj.push(',');
-        }
-        cj.push('[');
-        if last != Some(k.as_str()) {
-            json::string(&mut cj, k.strip_suffix(suffix).unwrap_or(k));
-            cj.push(',');
-        }
-        cj.push_str(&format!("{tile},{}]", m.len()));
-        last = Some(k);
-    }
-    cj.push_str("]}");
-    std::fs::write(format!("{out}/{name}.json"), cj).unwrap();
-    // And in pieces (#552): a query reads its keys' alone, not all of NAME.json.
+    // Its directory in pieces (#552): a query reads its keys' alone.
     let rows: Vec<(&str, usize, usize)> = texts.iter().zip(&members).map(|((k, tile, _), m)| (k.strip_suffix(suffix).unwrap_or(k), *tile, m.len())).collect();
     let pieces = write_pieces(&rows, &starts, out, name);
     (members, offset, pieces)
@@ -531,12 +508,8 @@ pub fn run(args: &[String]) {
         o.insert("parts".into(), packed.iter().map(|(_, s)| Value::from(*s)).collect());
     }
     let mut c = Map::new();
-    c.insert("index".into(), "columns.json".into());
     // (Its blocks in binary, #551: encode_block.)
     c.insert("binary".into(), 1.into());
-    if counts.is_some() {
-        c.insert("counts".into(), "counts.json".into());
-    }
     // (Their directories in pieces, #552: write_pieces.)
     let mut p = Map::new();
     p.insert("columns".into(), pieces);

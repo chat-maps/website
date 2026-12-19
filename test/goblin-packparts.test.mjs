@@ -68,8 +68,7 @@ test("pack parts: a sidecar in small parts reads as one in a single pack", async
     assert.ok(index.parts.length >= 4 && index.parts.every((p) => typeof p === "number"), JSON.stringify(index.parts));
     const kinds = JSON.parse(readFileSync(join(small, "kinds.json")));
     assert.ok(kinds.parts.length > 1 && kinds.parts.every((p) => typeof p === "number"));
-    const columns = JSON.parse(readFileSync(join(small, "columns.json")));
-    assert.ok(columns.parts.every((p) => typeof p === "number"));
+    assert.ok(index.columns.pieces.columns.parts.every((p) => typeof p === "number"));
     assert.equal(JSON.parse(readFileSync(join(one, "index.json"))).pack, "tiles.pack");
     // Each key's entries' counts (#523), apart: a line a key's line, a count an entry; a
     // tile's amenity counts: 100 each of cafés, hospitals and buildings (none).
@@ -77,8 +76,7 @@ test("pack parts: a sidecar in small parts reads as one in a single pack", async
     assert.equal(JSON.parse(readFileSync(join(one, "index.json"))).columns.binary, 1);
     const linesOf = (pack) => decodeBlock(gunzipSync(readFileSync(join(one, pack))), true);
     const lines = linesOf("columns.0.pack"), countLines = linesOf("counts.0.pack");
-    assert.equal(JSON.parse(readFileSync(join(one, "index.json"))).columns.counts, "counts.json");
-    assert.equal(JSON.parse(readFileSync(join(one, "counts.json"))).blocks[0][0], countLines[0][0]);
+    assert.equal(JSON.parse(readFileSync(join(one, "index.json"))).columns.pieces.counts.root[0][0], countLines[0][0]);
     const countOf = new Map(countLines.map((l) => [`${l[0]}|${l[1]}`, l[2]]));
     const plain = lines.filter((l) => l[0] !== BIG);
     assert.equal(countLines.length, plain.length);

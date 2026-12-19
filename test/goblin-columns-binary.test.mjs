@@ -2,7 +2,7 @@
 // were (js/goblin/columns.js decodeBlock), the huge shapes' too.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gzipSync, gunzipSync } from "node:zlib";
@@ -61,6 +61,7 @@ test("goblin columns: in binary, the huge shapes' with their tags and boxes", as
     goblin(["themed", join(dir, "src"), small], { env: { ...process.env, JOBS: "1" } });
     goblin(["columns", small, small], { env: { ...process.env, BLOCK_KB: "0.001", DIR_PIECE: "16" }, stdio: "ignore" });
     const pieces = JSON.parse(readFileSync(join(small, "index.json"))).columns.pieces.columns;
+    assert.ok(!existsSync(join(small, "columns.json")) && !existsSync(join(small, "counts.json")));
     assert.ok(pieces.root.length >= 4, `${pieces.root.length} pieces`);
     const asked = [];
     const fetchSmall = async (url, opts) => {
@@ -73,12 +74,12 @@ test("goblin columns: in binary, the huge shapes' with their tags and boxes", as
     for (const [k, v] of [["natural", "water"], ["amenity", "cafe"], ["leisure", "park"]]) {
       const filter = Object.assign((t) => t[k] === v, { keys: [k] });
       const q = { bbox: [-82, 42, -79, 45], filter };
-      const whole = await (await openGoblin("base", { fetch: fetchSmall, columns: 0, kinds: Infinity, tilePieces: false })).query(q);
+      const whole = await (await openGoblin("base", { fetch: fetchSmall, columns: Infinity, kinds: Infinity })).query(q);
       asked.length = 0;
       const got = await (await openGoblin("base", { fetch: fetchSmall, columns: 0, kinds: Infinity })).query(q);
       assert.ok(got.features.length > 0);
       assert.deepEqual(got.features.map((f) => f.id).sort(), whole.features.map((f) => f.id).sort(), k);
-      assert.ok(!asked.includes("columns.json") && asked.includes("columns.pieces.bin"), asked.join());
+      assert.ok(asked.includes("columns.pieces.bin"), asked.join());
       const read = got.stats.reads.filter(([key]) => key.startsWith("base|cdir ")).reduce((n, [, m]) => n + m, 0);
       const all = pieces.root.reduce((n, r) => n + r[4], 0);
       assert.ok(read > 0 && read < all, `${k}: ${read} of ${all}`);
