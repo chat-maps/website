@@ -115,7 +115,7 @@ function cellsIn([w, s, e, n]) {
 // number, by cell all the same, if at most CELL_ALL (Ontario's box is ~3,500).
 const CELL_MAX = 64, CELL_ALL = 4096;
 
-const TABLES = {
+export const TABLES = {
   names: {
     cols: { name: "TEXT", also: "TEXT", kind: "TEXT", addr: "TEXT", nearby: "TEXT", area: "TEXT", lon: "REAL", lat: "REAL", geom: "TEXT" },
     pushed: ["name", "also"],
