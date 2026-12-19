@@ -10,7 +10,7 @@
 
 import { decodeTile, codeArea } from "./codec.js";
 import { THEMES, DESCRIPTIVE, PIECE, pieceBits, themesFor, readWayNames, themesWithWays } from "./themes.js";
-import { needFromColumns, BIG } from "./columns.js";
+import { needFromColumns, BIG, decodeBlock } from "./columns.js";
 import { KINDS_IN, KINDS_BITS, OLD_KEYS, kindsFor, kindKeysFor, spansKeys } from "./kinds.js";
 import { decodeTiles, decodePiece, pieceBox } from "./tilesbin.js";
 import { partsOf, partAt, partIndex } from "./parts.js";
@@ -431,8 +431,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
         out.set(list[i], cached(`${pre}${list[i]}`, async () => {
           const bytes = (await r).subarray(at - start, at - start + length);
           const m = new Map();
-          for (const line of new TextDecoder().decode(await gunzipBytes(bytes)).split("\n")) {
-            const [k, tile, entries] = JSON.parse(line);
+          for (const [k, tile, entries] of decodeBlock(await gunzipBytes(bytes), index.columns.binary)) {
             if (!m.has(k)) m.set(k, new Map());
             m.get(k).set(tile, entries);
           }
