@@ -27,7 +27,7 @@ export const TABLES = {
   },
   addresses: {
     blurb: "Every house number, with its street and city.",
-    needs: "<b>Needs a house number or a box.</b> <code>number = '35'</code>, or <code>within(geom, …)</code> or <code>lon</code>/<code>lat</code> ranges: then every address in it, by cell.",
+    needs: "<b>Needs a house number or a box.</b> <code>number = '35'</code>, or <code>within(geom, …)</code> or <code>lon</code>/<code>lat</code> ranges.",
     cols: [
       ["number", "The house number, as text: <code>'35'</code>, <code>'12A'</code>.", "read"],
       ["street", "Its street: <code>= 'Northlake Drive'</code> or <code>like 'northlake%'</code>.", "read"],
