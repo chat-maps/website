@@ -114,6 +114,10 @@ if ! has kinds 3 || ! has areas 2; then
     find "$WORK/themed" -depth -delete 2>/dev/null || true
     step themed "$B" themed "$WORK/sidecar" "$WORK/themed" > "$WORK/themed.log"
   fi
+  # Its parts cut at the quadtree's cells, not by size (#432): before what reads them.
+  if ! node -e 'process.exit(require(process.argv[1]).cut === "cells" ? 0 : 1)' "$(realpath "$WORK/themed/index.json")"; then
+    step cellparts node "$REPO/tools/goblin/cellparts.mjs" "$WORK/themed" > "$WORK/cellparts.log" 2>&1
+  fi
   # The by-kind copy (#333) and the named-areas copy (#383), from the sidecar, beside the
   # packs (and listed in their index): before tiles.bin, as they read the index's tiles.
   has kinds 3 || step kinds "$B" kinds "$WORK/sidecar" "$WORK/themed" > "$WORK/kinds.log"

@@ -296,6 +296,20 @@ pub fn js_json(out: &mut String, v: &Value) {
     }
 }
 
+/// A tile's quadkey (js/goblin/tilesbin.js quadkey): a digit a zoom, its cell's at each
+/// (column bit, then twice the row bit), from its box's middle.
+fn quadkey(t: &Value) -> String {
+    let zoom = t["zoom"].as_u64().unwrap() as u32;
+    if zoom == 0 {
+        return String::new();
+    }
+    let b: Vec<f64> = t["bbox"].as_array().unwrap().iter().map(|v| v.as_f64().unwrap()).collect();
+    let x = crate::mercator::x_from_lon((b[0] + b[2]) / 2.0).round() as i64;
+    let y = crate::mercator::y_from_lat((b[1] + b[3]) / 2.0).round() as i64;
+    let (col, row) = (crate::mercator::column_from_x(x, zoom), crate::mercator::row_from_y(y, zoom));
+    (0..zoom).rev().map(|i| char::from(b'0' + (((col >> i) & 1) + 2 * ((row >> i) & 1)) as u8)).collect()
+}
+
 fn env_or(k: &str, d: f64) -> f64 {
     std::env::var(k).ok().filter(|v| !v.is_empty()).map(|v| v.parse().unwrap_or_else(|_| panic!("{k}={v}"))).unwrap_or(d)
 }
@@ -310,6 +324,10 @@ pub fn run(src: &str, out: &str) {
     let part_max = env_or("PART_MAX", 4e6) as usize;
     let jobs = (env_or("JOBS", std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1) as f64) as usize).max(1);
     std::fs::create_dir_all(out).unwrap();
+    // (In the quadtree's order, not the GOB's: #432, js/goblin/tilesbin.js inTileOrder.)
+    let mut keyed: Vec<(String, Value)> = std::mem::take(index["tiles"].as_array_mut().unwrap()).into_iter().map(|t| (quadkey(&t), t)).collect();
+    keyed.sort_by(|a, b| a.0.cmp(&b.0));
+    *index["tiles"].as_array_mut().unwrap() = keyed.into_iter().map(|(_, t)| t).collect();
     let tips: Vec<String> = index["tiles"]
         .as_array()
         .unwrap()
