@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>osmfiddle (prototype) · Chat Maps</title>
+  <meta name="robots" content="noindex" />
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.css" />
+  <script src="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.js"></script>
+  <style>
+    :root { --ink: #1d2433; --muted: #6b7280; --line: #e3e6eb; --bg: #fafaf8; --accent: #2a5db0; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; font: 14px/1.4 system-ui, sans-serif; color: var(--ink); background: var(--bg); }
+    body { display: grid; grid-template-columns: minmax(380px, 42%) 1fr; height: 100vh; }
+    #left { display: grid; grid-template-rows: auto 1fr auto minmax(120px, 34%); border-right: 1px solid var(--line); min-height: 0; }
+    header { display: flex; gap: 8px; align-items: center; padding: 8px 10px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+    header h1 { font-size: 15px; margin: 0 6px 0 0; }
+    header .tag { font-size: 11px; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; }
+    select, button { font: inherit; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+    button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    button:disabled { opacity: 0.5; }
+    #code { width: 100%; height: 100%; border: 0; padding: 10px 12px; font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; resize: none; outline: none; background: #fff; tab-size: 2; }
+    #code.editor { width: 100%; height: 100%; min-height: 0; overflow: hidden; }
+    #bar { display: flex; gap: 8px; align-items: center; padding: 6px 10px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+    #status { color: var(--muted); font-size: 12px; margin-left: auto; }
+    #below { overflow: auto; min-height: 0; padding: 6px 10px; }
+    #log .line { font: 12px/1.5 ui-monospace, Menlo, monospace; white-space: pre-wrap; }
+    #log .error { color: #b42318; }
+    #log .muted { color: var(--muted); }
+    #log .value { color: var(--accent); }
+    #table { border-collapse: collapse; margin-top: 6px; font-size: 12px; }
+    #table th, #table td { border-bottom: 1px solid var(--line); padding: 2px 8px 2px 0; text-align: left; white-space: nowrap; max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+    #table caption { caption-side: bottom; color: var(--muted); text-align: left; padding-top: 4px; }
+    #map { position: relative; }
+    #legend { position: absolute; left: 10px; bottom: 28px; background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; font-size: 12px; z-index: 1; }
+    #legend:empty { display: none; }
+    #inputs { position: absolute; left: 10px; top: 10px; z-index: 1; display: flex; flex-direction: column; gap: 6px; }
+    #inputs:empty { display: none; }
+    #inputs label { display: flex; align-items: center; gap: 8px; background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px 4px 10px; font-size: 12px; color: var(--muted); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+    #inputs input { font: 13px system-ui, sans-serif; color: var(--ink); border: 1px solid var(--line); border-radius: 4px; padding: 3px 6px; }
+    .chart { margin: 8px 0 10px; max-width: 560px; }
+    .chart figcaption { font-size: 12px; font-weight: 600; margin-bottom: 4px; }
+    .chart .bar { display: grid; grid-template-columns: minmax(80px, 34%) 1fr auto; gap: 8px; align-items: center; font-size: 12px; line-height: 20px; }
+    .chart .bar:hover { background: #f3f5f8; }
+    .chart .k { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .chart .t { height: 12px; }
+    .chart .f { display: block; height: 100%; background: var(--accent); border-radius: 0 4px 4px 0; min-width: 2px; }
+    .chart .v { color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; min-width: 3ch; }
+    #legend .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+    #builds { font-size: 11px; color: var(--muted); }
+    .pop th { text-align: left; padding-right: 8px; color: var(--muted); font-weight: 500; }
+    .pop { font-size: 12px; }
+    #help { font-size: 12px; color: var(--muted); }
+    #help code { color: var(--ink); }
+  </style>
+</head>
+<body>
+  <div id="left">
+    <header>
+      <h1>osmfiddle</h1><span class="tag">prototype · #423</span>
+      <select id="examples" aria-label="Examples"></select>
+      <span id="builds"></span>
+    </header>
+    <textarea id="code" spellcheck="false" aria-label="Code"></textarea>
+    <div id="bar">
+      <button id="run" class="primary" title="Ctrl+Enter">Run</button>
+      <button id="stop" disabled>Stop</button>
+      <button id="share">Share</button>
+      <span id="status"></span>
+    </div>
+    <div id="below">
+      <div id="help">
+        <code>osm.area(name)</code> · <code>osm.features({ area | bbox, concept | tags })</code> · <code>osm.estimate(q)</code> · <code>osm.concept(words)</code> · <code>osm.areasIn(area)</code> ·
+        <code>osm.names.find/suggest/address/crossing</code> · <code>osm.ops.within/near/nearest/measure/countBy/points/where/distance</code> · <code>log(…)</code> · <code>input(label, value)</code> · <code>chart(rows, { title })</code> · <code>show(features, { name, color, colorBy, label })</code> · <code>return</code> what to draw. Ctrl+Space for help as you type.
+        OpenStreetMap data © its contributors, ODbL.
+      </div>
+      <div id="log"></div>
+      <div id="charts"></div>
+      <table id="table"></table>
+    </div>
+  </div>
+  <div id="map"><div id="inputs"></div><div id="legend"></div></div>
+  <script type="module" src="js/fiddle/main.js"></script>
+</body>
+</html>
