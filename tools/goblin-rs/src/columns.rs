@@ -19,7 +19,6 @@ use rayon::prelude::*;
 use rustc_hash::FxHashMap;
 use serde_json::{Map, Value};
 use std::io::Read;
-use std::os::unix::fs::FileExt;
 
 /// js/goblin/columns.js's BIG: the tiles' huge shapes, as a column.
 const BIG: &str = "\u{0}big";
@@ -256,13 +255,9 @@ pub fn run(args: &[String]) {
     };
     // (A part opened for each head read, not all at once: the planet's are thousands,
     // past a shell's usual limit of open files.)
-    let read_at = |start: u64, len: usize| {
-        let (f, s) = &packed[packed.iter().rposition(|p| p.1 <= start).unwrap_or(0)];
-        let file = std::fs::File::open(format!("{dir}/{f}")).unwrap_or_else(|e| panic!("{dir}/{f}: {e}"));
-        let mut buf = vec![0u8; len];
-        file.read_exact_at(&mut buf, start - s).unwrap();
-        buf
-    };
+    // (A read may span parts: a tile too big for one is cut across several, #534.)
+    let pack = crate::packparts::PackParts { list: packed.iter().map(|(f, s)| (format!("{dir}/{f}"), *s)).collect() };
+    let read_at = |start: u64, len: usize| pack.read(start, len as u64);
 
     // Each tile's lines ([key, tile, entries]), on all cores, in the tiles' order: a
     // key's in one text, with each line's tile and length (8 bytes a line, not a String

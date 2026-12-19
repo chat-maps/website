@@ -13,7 +13,7 @@ import { THEMES, DESCRIPTIVE, PIECE, pieceBits, themesFor, readWayNames, themesW
 import { needFromColumns, BIG } from "./columns.js";
 import { KINDS_IN, KINDS_BITS, kindsFor, kindKeysFor, spansKeys } from "./kinds.js";
 import { decodeTiles, decodePiece, pieceBox } from "./tilesbin.js";
-import { partsOf, partAt } from "./parts.js";
+import { partsOf, partAt, partIndex } from "./parts.js";
 import { edgeMetres } from "./edge.js";
 
 const TYPES = { n: "node", w: "way", r: "relation" };
@@ -146,12 +146,25 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   // which the bucket ignores), so the browser's resource timing for it says whether
   // its HTTP cache answered (files.furfle.com sends Timing-Allow-Origin).
   // A big pack comes in parts (index.parts: { file, start }, start its first byte's offset
-  // in the whole), each small enough to upload; no tile spans two.
+  // in the whole), each small enough to upload and to read quickly cold (#339). A tile too
+  // big for one is cut across several (#534), so a range may span two or more: a request
+  // to each, side by side.
   // (As written, maybe just their starts: js/goblin/parts.js.)
   const parts = index.parts ? partsOf(index.parts, "tiles") : index.pack ? [{ file: index.pack, start: 0 }] : [];
   const range = async (what, start, length) => {
-    const part = partAt(parts, start);
-    return rangeOf(what, part.file, start - part.start, length);
+    const end = start + length, reads = [];
+    for (let at = start; at < end;) {
+      const i = partIndex(parts, at), part = parts[i];
+      const stop = Math.min(end, i + 1 < parts.length ? parts[i + 1].start : Infinity);
+      reads.push(rangeOf(what, part.file, at - part.start, stop - at));
+      at = stop;
+    }
+    if (reads.length === 1) return reads[0];
+    const got = await Promise.all(reads);
+    const bytes = new Uint8Array(length);
+    let at = 0;
+    for (const g of got) { bytes.set(g.bytes, at); at += g.bytes.length; }
+    return { bytes, fromCache: got.every((g) => g.fromCache) };
   };
   // A range of one file: { bytes, fromCache }.
   const rangeOf = async (what, file, at, length) => {

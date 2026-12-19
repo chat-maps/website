@@ -43,6 +43,7 @@ mod lossy;
 mod mercator;
 mod names;
 mod omt;
+mod packparts;
 mod planar;
 mod points;
 mod predict;

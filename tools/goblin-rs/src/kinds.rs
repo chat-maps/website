@@ -312,7 +312,7 @@ struct Ctx {
     tips: Vec<String>,
     tiles: Vec<Value>,
     /// (Opened for each read: the planet's pack has thousands, past the open files allowed.)
-    parts: Vec<(String, u64)>,
+    parts: crate::packparts::PackParts,
 }
 
 /// Pass 1: a tile's records, by cell.
@@ -328,10 +328,8 @@ fn split(c: &Ctx, ext: &str, k: usize, out: &mut HashMap<u64, Vec<u8>>, sizes: &
     let num = |v: &Value| v.as_f64().unwrap_or(0.0) as u64;
     let offset = num(&t["offset"]);
     let head_len = num(&t["head"]) as usize;
-    let (path, start) = c.parts.iter().filter(|p| p.1 <= offset).last().unwrap_or(&c.parts[0]);
-    let fd = File::open(path).unwrap_or_else(|e| panic!("{path}: {e}"));
-    let mut buf = vec![0u8; head_len];
-    fd.read_exact_at(&mut buf, offset - start).unwrap();
+    // (A read may span parts: a tile too big for one is cut across several, #534.)
+    let buf = c.parts.read(offset, head_len as u64);
     let mut head = Vec::new();
     flate2::read::GzDecoder::new(&buf[..]).read_to_end(&mut head).unwrap();
     let head: Value = serde_json::from_slice(&head).unwrap();
@@ -907,7 +905,7 @@ pub fn run(src: &str, dir: &str) {
         split_bits,
         tips: tiles.iter().map(|t| { let mut s = String::new(); js_json(&mut s, &t["tip"]); s }).collect(),
         tiles,
-        parts: parts.iter().map(|(f, s)| (format!("{dir}/{f}"), *s)).collect(),
+        parts: crate::packparts::PackParts { list: parts.iter().map(|(f, s)| (format!("{dir}/{f}"), *s)).collect() },
     };
 
     // Pass 1: each worker's records by cell, in its own files (zstd frames, appended).

@@ -82,7 +82,6 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use std::cmp::Ordering;
 use std::fmt::Write as _;
 use std::io::{BufRead, BufReader, Write};
-use std::os::unix::fs::FileExt;
 use std::sync::{LazyLock, OnceLock};
 use std::time::Instant;
 
@@ -1915,16 +1914,9 @@ pub fn run(src: &str, out: &str) {
         _ => fail(&format!("{src}: no tiles")),
     };
     // (A part opened for each read: the planet's pack has thousands, past the open files allowed.)
-    let read = |off: u64, n: u64| -> Vec<u8> {
-        let mut i = parts.len() - 1;
-        while parts[i].1 > off {
-            i -= 1;
-        }
-        let mut b = vec![0u8; n as usize];
-        let f = std::fs::File::open(format!("{src}/{}", parts[i].0)).unwrap_or_else(|e| fail(&format!("{src}/{}: {e}", parts[i].0)));
-        f.read_exact_at(&mut b, off - parts[i].1).unwrap_or_else(|e| fail(&format!("names: reading {}: {e}", parts[i].0)));
-        b
-    };
+    // (A read may span parts: a tile too big for one is cut across several, #534.)
+    let pack = crate::packparts::PackParts { list: parts.iter().map(|(f, s)| (format!("{src}/{f}"), *s)).collect() };
+    let read = |off: u64, n: u64| -> Vec<u8> { pack.read(off, n) };
     // A tile's records, of every chunk (poi's in pieces: each apart), those with a name or a
     // house number (none other is read for anything).
     let decode_tile = |k: usize| -> Vec<Tile> {
