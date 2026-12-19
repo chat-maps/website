@@ -211,18 +211,18 @@ export function openHelp({ examples, onTry, onBench, page = "start" }) {
       }
       parts.push(cards);
     } else if (id === "reads") {
-      parts.push(el("h3", "", "Every query says what, or where"));
-      parts.push(el("p", "help-lede", "Nothing is downloaded up front. Some conditions in a query's <code>where</code> tell its table which slices of the planet to read; the rest SQLite checks after, row by row."));
+      parts.push(el("h3", "", "Every query says what or where"));
+      parts.push(el("p", "help-lede", "Only the data necessary for your query is fetched. Conditions in the query's <code>where</code> inform which slices of the planet are read."));
       const pre = el("pre", "", highlight(READS[1], TABLES.pois.cols.filter((c) => c[2] === "read").map((c) => c[0])).replace(/(&#39;|')amenity=cafe'<\/span><\/span>/, "$&<sup class=\"n\">2</sup>").replace(/Kitchener'<\/span>\)<\/span>/, "$&<sup class=\"n\">3</sup>").replace(/'yes'<\/span>/, "$&<sup class=\"n\">4</sup>").replace('<span class="kw">from</span> pois', '<span class="kw">from</span> <span class="read">pois</span><sup class="n">1</sup>'));
       const ex = card(READS); ex.querySelector("pre").replaceWith(pre);
       const grid = el("div", "help-split");
       grid.append(el("ol", "help-anno",
-        "<li><b>Which table:</b> <code>pois</code> decides what can be read at all: the map's features, one tag at a time. Each table reads in its own way, and needs its own conditions.</li>" +
+        "<li><b>Which table:</b> <code>pois</code> decides what can be read at all: the map's features by tag. Each table has its own columns and needs its own conditions.</li>" +
         "<li><b>What:</b> <code>kind</code> picks which features are read: only cafés.</li>" +
-        "<li><b>Where:</b> <code>within()</code> reads only the areas Kitchener's outline touches, and keeps the rows inside it. <code>lon</code> and <code>lat</code> ranges do the same for a box. With neither, a table reads all 54 of the index's areas.</li>" +
-        "<li><b>Checked after:</b> anything else, like this <code>json_extract</code>. It's right, but it doesn't make the read smaller.</li>"), ex);
-      parts.push(grid, el("p", "help-lede", "Leave out what a table needs and the query stops, saying what to add. Each table's page says what it needs, and marks the columns that decide what's read."));
-      parts.push(el("p", "help-lede", "A table reads a batch at a time, the next only when SQLite asks for more rows: so a query that stops early (<code>limit</code>, <code>exists</code>) reads only as far as it needs. Every request is in the log under the map."));
+        "<li><b>Where:</b> <code>within()</code> limits results to only those inside of Kitchener's administrative boundary. <code>lon</code> and <code>lat</code> ranges can do the same for a box.</li>" +
+        "<li><b>Checked after:</b> everything else, like this <code>json_extract</code>. You'll always get correct results, but the extra conditions don't help to limit the amount of data read to answer your query.</li>"), ex);
+      parts.push(grid, el("p", "help-lede", "If you forget to add a filter to constrain the size of your request, the query will stop and ask you to add one."));
+      parts.push(el("p", "help-lede", "Results are streamed until the query is complete or the data read limit (in MB) is reached. You can increase the limit if desired."));
     } else if (TABLES[id]) {
       const d = TABLES[id], pushed = d.cols.filter((c) => c[2] === "read").map((c) => c[0]);
       parts.push(el("h3", "", `<code>${id}</code> ${esc(CARD[id])}`), el("p", "help-lede", d.blurb), el("div", "help-need", d.needs));
