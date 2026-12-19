@@ -788,6 +788,61 @@ fn rows_of(chunks: &[Tile]) -> Rows {
 
 // ---------- an area's rows ----------
 
+// An area's rows carry their town's id (as encode_row writes it), worked out once: after this, at
+// their end ("…\ty\x1f2gq7"), so that every table made of them, and the planet's merges of their
+// spilled copies, read it instead of finding it again (most of the merges' time).
+const TOWN_MARK: char = '\x1f';
+/// A row without its town's id, and the id if it has one.
+fn split_town(r: &str) -> (&str, Option<&str>) {
+    match r.rfind(TOWN_MARK) {
+        Some(i) => (&r[..i], Some(&r[i + 1..])),
+        None => (r, None),
+    }
+}
+fn body(r: &str) -> &str {
+    split_town(r).0
+}
+/// A row's town's id, as encode_row writes it ("": none), from its point.
+fn town_id(r: &str) -> String {
+    let t = TOWNS.get().unwrap();
+    let r = body(r);
+    let (x, y) = last_two_tabs(r);
+    t.of(int(&r[x + 1..y]), int(&r[y + 1..])).map(|i| base36(i as usize)).unwrap_or_default()
+}
+/// Rows with their towns' ids put on (with a towns table), each found for itself: for rows
+/// at points of their own (addresses), with nothing more held.
+fn with_towns_each(mut rows: Vec<String>) -> Vec<String> {
+    if TOWNS.get().is_some() {
+        rows.par_iter_mut().for_each(|r| {
+            let id = town_id(r);
+            r.reserve_exact(TOWN_MARK.len_utf8() + id.len());
+            r.push(TOWN_MARK);
+            r.push_str(&id);
+        });
+    }
+    rows
+}
+/// Rows with their towns' ids put on (with a towns table): each point's found once (a
+/// place's rows, one for each word of its name, are at one).
+fn with_towns(mut rows: Vec<String>) -> Vec<String> {
+    let Some(t) = TOWNS.get() else { return rows };
+    let point = |r: &str| {
+        let (x, y) = last_two_tabs(r);
+        (int(&r[x + 1..y]), int(&r[y + 1..]))
+    };
+    let mut points: Vec<(i64, i64)> = rows.par_iter().map(|r| point(r)).collect();
+    points.par_sort_unstable();
+    points.dedup();
+    let ids: Vec<String> = points.par_iter().map(|&(x, y)| t.of(x, y).map(|i| base36(i as usize)).unwrap_or_default()).collect();
+    rows.par_iter_mut().for_each(|r| {
+        let id = &ids[points.binary_search(&point(r)).unwrap()];
+        r.reserve_exact(TOWN_MARK.len_utf8() + id.len());
+        r.push(TOWN_MARK);
+        r.push_str(id);
+    });
+    rows
+}
+
 /// The last two tab-separated fields' starts: (x's tab, y's tab).
 fn last_two_tabs(r: &str) -> (usize, usize) {
     let y = r.rfind('\t').unwrap();
@@ -795,6 +850,7 @@ fn last_two_tabs(r: &str) -> (usize, usize) {
     (x, y)
 }
 fn int(s: &str) -> i64 {
+    let s = body(s);
     s.parse::<i64>().unwrap_or_else(|_| panic!("names: not a whole number: {s:?}"))
 }
 
@@ -871,8 +927,18 @@ fn spill_rows(path: &str, rows: &[String]) {
 }
 
 /// The spilled areas' rows as one sorted list (as sort16 would sort them all), `chunk`
-/// rows at a time to `add`.
+/// rows at a time to `add`: the next chunk merged on a thread of its own while `add` has
+/// this one (merging is one thread's work; add's blocks are compressed on every core).
 fn merge_spilled(files: &[String], chunk: usize, mut add: impl FnMut(&[String])) {
+    std::thread::scope(|s| {
+        let (tx, rx) = std::sync::mpsc::sync_channel::<Vec<String>>(1);
+        s.spawn(move || merge_spilled_into(files, chunk, |rows| tx.send(rows).unwrap()));
+        for rows in rx {
+            add(&rows);
+        }
+    });
+}
+fn merge_spilled_into(files: &[String], chunk: usize, mut send: impl FnMut(Vec<String>)) {
     struct Head(String, usize);
     impl PartialEq for Head {
         fn eq(&self, o: &Self) -> bool {
@@ -912,15 +978,14 @@ fn merge_spilled(files: &[String], chunk: usize, mut add: impl FnMut(&[String]))
     while let Some(Head(row, i)) = heap.pop() {
         rows.push(row);
         if rows.len() == chunk {
-            add(&rows);
-            rows.clear();
+            send(std::mem::replace(&mut rows, Vec::with_capacity(chunk.min(1 << 20))));
         }
         if let Some(h) = next(&mut readers, i) {
             heap.push(h);
         }
     }
     if !rows.is_empty() {
-        add(&rows);
+        send(rows);
     }
 }
 
@@ -1565,14 +1630,14 @@ fn local_overflow(local: &[String]) -> Vec<String> {
         let g = &r[..bar + 1 + len];
         // (A start's rows are side by side: they're sorted.)
         match &mut cur {
-            Some((k, n)) if *k == g => *n += r.len() + 1,
+            Some((k, n)) if *k == g => *n += body(r).len() + 1,
             _ => {
                 if let Some((k, n)) = cur.take() {
                     if n > TIER_LOCAL_CHARS {
                         out.push(k.to_string());
                     }
                 }
-                cur = Some((g, r.len() + 1));
+                cur = Some((g, body(r).len() + 1));
             }
         }
     }
@@ -1790,15 +1855,13 @@ fn encode_row(table: &str, r: &str, kinds: &Kinds) -> String {
     if table == "towns" || table == "addrst" {
         return r.to_string(); // (as made: no kind, no town to add)
     }
+    let (r, known) = split_town(r);
     let row = encode_fields(table, r, kinds);
-    match TOWNS.get() {
+    match (TOWNS.get(), known) {
+        (Some(_), Some(id)) => format!("{row}\t{id}"),
         // (Its town from its own point, before the cell's corner is taken from it.)
-        Some(t) => {
-            let (x, y) = last_two_tabs(r);
-            let id = t.of(int(&r[x + 1..y]), int(&r[y + 1..])).map(|i| base36(i as usize)).unwrap_or_default();
-            format!("{row}\t{id}")
-        }
-        None => row,
+        (Some(_), None) => format!("{row}\t{}", town_id(r)),
+        (None, _) => row,
     }
 }
 fn encode_fields(table: &str, r: &str, kinds: &Kinds) -> String {
@@ -2465,6 +2528,8 @@ pub fn run(src: &str, out: &str) {
         // (The area's rows kept for addrall too, once written.)
         let spill = addr_all.then(|| format!("{spill_dir}/{}.zst", area.id));
         scope.spawn(move || {
+            // (Their towns found here, beside the names' work, as add did.)
+            let addrs = with_towns_each(addrs);
             addr_t.add(pre, &addrs, no_kinds, cfg);
             if let Some(path) = spill {
                 spill_rows(&path, &addrs);
@@ -2500,7 +2565,7 @@ pub fn run(src: &str, out: &str) {
         drop(lines);
         step("lines merged", &mut ts);
         sort16(&mut names);
-        let all = dedupe(names);
+        let all = with_towns(dedupe(names));
         step("names sorted", &mut ts);
         if kinds.list.is_none() {
             let mut count = FxHashMap::default();
@@ -2512,7 +2577,7 @@ pub fn run(src: &str, out: &str) {
             .fold(FxHashMap::default, |mut m: FxHashMap<&str, usize>, r| {
                 let k = &r[..r.find('\t').unwrap()];
                 if !k.contains(' ') {
-                    *m.entry(k).or_default() += utf16_len(r) + 1;
+                    *m.entry(k).or_default() += utf16_len(body(r)) + 1;
                 }
                 m
             })
@@ -2578,35 +2643,41 @@ pub fn run(src: &str, out: &str) {
     if cross_files.is_some() {
         std::fs::remove_dir_all(&cross_dir).unwrap_or_else(|e| fail(&format!("names: {cross_dir}: {e}")));
     }
-    let addrall_t = addr_all.then(|| {
+    // The three planet-wide tables merged side by side: each merge is mostly one thread's.
+    let (addrall_t, tiers_t, namesall_t) = std::thread::scope(|s| {
+    let (no_kinds, kinds, cfg, built, local_full) = (&no_kinds, &kinds, &cfg, &built, &local_full);
+    let (spill_dir, tier_dir, all_dir) = (&spill_dir, &tier_dir, &all_dir);
+    let addrall_t = s.spawn(move || addr_all.then(|| {
         let t = Instant::now();
         let mut table = Table::new("addrall", out);
         let chunk = env_usize("ADDR_ALL_CHUNK").map(|v| v as usize).unwrap_or(2_000_000).max(1);
         let files: Vec<String> = built.iter().map(|(id, _)| format!("{spill_dir}/{id}.zst")).collect();
-        merge_spilled(&files, chunk, |rows| table.add("", rows, &no_kinds, &cfg));
-        std::fs::remove_dir_all(&spill_dir).unwrap_or_else(|e| fail(&format!("names: {spill_dir}: {e}")));
+        merge_spilled(&files, chunk, |rows| table.add("", rows, no_kinds, cfg));
+        std::fs::remove_dir_all(spill_dir).unwrap_or_else(|e| fail(&format!("names: {spill_dir}: {e}")));
         println!("addrall: merged {} areas in {:.0} s", files.len(), t.elapsed().as_secs_f64());
         table
-    });
-    let tiers_t = Some({
+    }));
+    let tiers_t = s.spawn(move || Some({
         let t = Instant::now();
         let mut table = Table::new("tiers", out);
         let files: Vec<String> = built.iter().map(|(id, _)| format!("{tier_dir}/{id}.zst")).collect();
         let chunk = env_usize("ADDR_ALL_CHUNK").map(|v| v as usize).unwrap_or(2_000_000).max(1);
-        tier_merge(&files, &local_full, chunk, |rows| table.add("", rows, &kinds, &cfg));
-        std::fs::remove_dir_all(&tier_dir).unwrap_or_else(|e| fail(&format!("names: {tier_dir}: {e}")));
+        tier_merge(&files, local_full, chunk, |rows| table.add("", rows, kinds, cfg));
+        std::fs::remove_dir_all(tier_dir).unwrap_or_else(|e| fail(&format!("names: {tier_dir}: {e}")));
         println!("tiers: {} rows, from {} areas in {:.0} s", table.rows, files.len(), t.elapsed().as_secs_f64());
         table
-    });
-    let namesall_t = Some({
+    }));
+    let namesall_t = s.spawn(move || Some({
         let t = Instant::now();
         let mut table = Table::new("namesall", out);
         let chunk = env_usize("ADDR_ALL_CHUNK").map(|v| v as usize).unwrap_or(2_000_000).max(1);
         let files: Vec<String> = built.iter().map(|(id, _)| format!("{all_dir}/{id}.zst")).collect();
-        merge_spilled(&files, chunk, |rows| table.add("", rows, &kinds, &cfg));
-        std::fs::remove_dir_all(&all_dir).unwrap_or_else(|e| fail(&format!("names: {all_dir}: {e}")));
+        merge_spilled(&files, chunk, |rows| table.add("", rows, kinds, cfg));
+        std::fs::remove_dir_all(all_dir).unwrap_or_else(|e| fail(&format!("names: {all_dir}: {e}")));
         println!("namesall: {} rows, from {} areas in {:.0} s", table.rows, files.len(), t.elapsed().as_secs_f64());
         table
+    }));
+    (addrall_t.join().unwrap(), tiers_t.join().unwrap(), namesall_t.join().unwrap())
     });
     let mut j = String::from("{\"format\":\"names-6\",\"source\":");
     j.push_str(&serde_json::to_string(if index["source"].is_null() { &serde_json::Value::Null } else { &index["source"] }).unwrap());
