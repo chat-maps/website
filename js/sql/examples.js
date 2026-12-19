@@ -33,15 +33,3 @@ export const EXAMPLES = [
   ["Toronto's cuisines", `select value as cuisine, count\nfrom tag_counts\nwhere key = 'cuisine' and within(geom, 'Toronto')\norder by count desc limit 20`],
   ["the whole planet, by town (2.5 MB)", `select town, count(*) as n\nfrom names\nwhere name like 'tim hortons%'\ngroup by town order by n desc limit 20`],
 ];
-// The examples menu's groups, by label (anything not named: "Map features").
-export const GROUPS = ["Addresses", "Names", "Map features", "Tag counts", "Joins", "Charts"];
-export const GROUP = {
-  "an address": "Addresses", "a crossing": "Addresses", "the nearest 35s": "Addresses", "every address on a street": "Addresses",
-  "35 King Street, the planet over": "Addresses", "Kitchener's commonest streets with a 35": "Addresses", "every address numbered 1 (over budget)": "Addresses",
-  "a name": "Names", "Tim Hortons in Ontario, by kind": "Names", "any five Tim Hortons": "Names", "the whole planet, by town (2.5 MB)": "Names",
-  "public libraries in the Region of Waterloo": "Names", "the best-known Waterloos": "Names",
-  "35s within 300 m of Kitchener's Tim Hortons": "Joins", "Kitchener's neighbourhoods with the most cafés": "Joins", "libraries in each county of a province (9 MB)": "Joins",
-  "Kitchener's neighbourhoods with no playground": "Joins", "Waterloo homes more than 800 m from a bus stop (9 MB)": "Joins",
-  "how far Waterloo homes are from a bus stop, as a chart (9 MB)": "Charts",
-  "Kitchener's commonest amenities": "Tag counts", "Toronto's cuisines": "Tag counts",
-};

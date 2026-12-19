@@ -6,7 +6,7 @@
 import { toCSV, toGeoJSON, shapeColumn } from "./export.js";
 import { paramsOf, valueOf } from "./params.js";
 import { chartable, lineChart } from "./chart.js";
-import { EXAMPLES, GROUPS, GROUP } from "./examples.js";
+import { EXAMPLES } from "./examples.js";
 import { openHelp } from "./help.js";
 const $ = (id) => document.getElementById(id);
 const BUDGET = 5; // (MB: the budget input's default, sql.html)
@@ -28,8 +28,20 @@ const GOBLIN = named("goblin", "planet-20261218d");
 // The help (help.js): its button, or "?" outside the query's box. Try it: an example loaded
 // and run, once start() has said how (else: only loaded).
 let tryIt = ([, sql]) => { $("sql").value = sql; }, bench0 = () => {};
-const help = () => openHelp({ examples: EXAMPLES, onTry: (ex) => tryIt(ex), onBench: () => bench0() });
-$("help").addEventListener("click", help);
+const help = (page) => openHelp({ examples: EXAMPLES, onTry: (ex) => tryIt(ex), onBench: () => bench0(), page });
+for (const id of ["help", "guide"]) $(id).addEventListener("click", () => help());
+// The help's page for a query's error, and what to call it: the table's (its needs, its
+// columns), the budget's, the functions'; else none.
+const TABLE_NAMES = ["names", "addresses", "crossings", "pois", "tag_counts"];
+function helpFor(error, sql) {
+  const table = new RegExp(String.raw`\bfrom\s+(${TABLE_NAMES.join("|")})\b`, "i").exec(sql)?.[1]?.toLowerCase();
+  if (/^over budget/.test(error)) return ["budget", "The read budget"];
+  if (/^(within|nearest|around)\b/.test(error)) return ["functions", "Places & geometry"];
+  const named = new RegExp(String.raw`^(${TABLE_NAMES.join("|")})\b`).exec(error)?.[1];
+  if (named) return [named, named];
+  if (/^like '|^no such column/.test(error) && table) return [table, table];
+  return null;
+}
 document.addEventListener("keydown", (e) => {
   if (e.key !== "?" || e.metaKey || e.ctrlKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable) return;
   e.preventDefault(); help();
@@ -214,6 +226,14 @@ function start() {
         b.addEventListener("click", () => { $("budget").value = more; run(); });
         p.append(b);
       }
+      // (And where the help says more.)
+      const page = helpFor(m.error, $("sql").value);
+      if (page) {
+        const b = el("button", "link help-link", `Help: ${page[1]} →`);
+        b.type = "button";
+        b.addEventListener("click", () => help(page[0]));
+        p.append(" ", b);
+      }
       $("out").replaceChildren(p);
       return;
     }
@@ -302,34 +322,23 @@ function start() {
     }
   }
 
-  // The examples, a menu by group; the one whose text the box holds, chosen in it (edit
-  // the query and it's "Examples…" again).
-  const groups = new Map(GROUPS.map((g) => [g, Object.assign(document.createElement("optgroup"), { label: g })]));
-  EXAMPLES.forEach(([label], i) => groups.get(GROUP[label] || "Map features").append(Object.assign(document.createElement("option"), { value: String(i), textContent: label })));
-  $("examples").append(...groups.values());
-  $("examples").addEventListener("change", () => {
-    const ex = EXAMPLES[Number($("examples").value)];
-    if ($("examples").value && ex) load(ex);
-  });
   // An example, in the box with its budget and parameters, and run (or, still starting,
   // run once started: go() runs the box's query).
   function load([, sql, mb = BUDGET, ps = {}]) {
     $("sql").value = sql; $("budget").value = mb;
     for (const [k, v] of Object.entries(ps)) values.set(k, v);
-    shownParams = null; showParams(); markPill();
+    shownParams = null; showParams();
     if (!$("run").disabled) run();
   }
   tryIt = load;
   bench0 = () => { history.replaceState(null, "", "#bench"); if (!$("run").disabled) bench(); };
-  const markPill = () => { const v = $("sql").value.trim(), i = EXAMPLES.findIndex(([, sql]) => sql.trim() === v); $("examples").value = i < 0 ? "" : String(i); };
-  $("sql").addEventListener("input", () => { markPill(); showParams(); });
+  $("sql").addEventListener("input", () => showParams());
   $("run").addEventListener("click", run);
   $("sql").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); if (!$("run").disabled) run(); } });
   const hash = location.hash === "#bench" ? new URLSearchParams() : new URLSearchParams(location.hash.slice(1));
   $("sql").value = hash.get("sql") || EXAMPLES[0][1];
   for (const [k, v] of hash) if (/^[:@$]/.test(k)) values.set(k, v);
   showParams();
-  markPill();
   if (Number(hash.get("budget")) > 0) $("budget").value = hash.get("budget");
   // Copy link: this query's (run or not), with its budget.
   $("copy").addEventListener("click", async () => {
