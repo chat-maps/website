@@ -56,7 +56,7 @@ export const TABLES = {
     blurb: "Every feature in the map's data with a given tag: cafés, parks, bus stops, ski runs, boundaries. Each row carries all its OSM tags and its shape.",
     needs: "<b>Needs a tag and a box.</b> <code>kind = 'amenity=cafe'</code> (or <code>like 'amenity=%'</code>), and <code>within(geom, …)</code> or <code>lon</code>/<code>lat</code> ranges.",
     cols: [
-      ["kind", "One tag, <code>key=value</code>. A feature with several tags is under each.", "read"],
+      ["kind", "One tag, <code>key=value</code>. A feature with several tags will appear as multiple rows, once per tag.", "read"],
       ["name", "Its <code>name</code> tag, if any."],
       ["osm", "Its OSM id, <code>w45</code>: links to openstreetmap.org, and <code>within()</code> takes it."],
       ["tags", "All its tags, as JSON: <code>json_extract(tags, '$.cuisine')</code>. <code>has_tag(tags, 'admin_level=6')</code> (or <code>'name'</code>, any value) reads only what has it; <code>json_extract</code> reads them all.", "has_tag"],
