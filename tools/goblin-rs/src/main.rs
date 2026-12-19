@@ -406,6 +406,10 @@ fn main() {
         kinds::run(&args[2], &args[3]);
         return;
     }
+    if args.len() == 2 && args[1] == "probe" {
+        names::probe();
+        return;
+    }
     if args.len() == 4 && args[1] == "names" {
         names::run(&args[2], &args[3]);
         return;

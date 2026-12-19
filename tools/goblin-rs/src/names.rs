@@ -251,7 +251,7 @@ fn cell_xy(lng: f64, lat: f64, zoom: u32) -> (i64, i64) {
     let n = 2f64.powi(zoom as i32);
     let r = (lat.min(85.0).max(-85.0) * PI) / 180.0;
     let x = (((lng + 180.0) / 360.0) * n).floor().max(0.0).min(n - 1.0);
-    let y = (((1.0 - libm::log(libm::tan(r) + 1.0 / jsmath::cos(r)) / PI) / 2.0) * n).floor().max(0.0).min(n - 1.0);
+    let y = (((1.0 - jsmath::log(libm::tan(r) + 1.0 / jsmath::cos(r)) / PI) / 2.0) * n).floor().max(0.0).min(n - 1.0);
     (x as i64, y as i64)
 }
 
@@ -271,7 +271,7 @@ fn place_score(flags: u32, kind: &str, area: i64, x: i64, y: i64) -> f64 {
         let (s, n) = (ys.iter().cloned().fold(f64::INFINITY, f64::min), ys.iter().cloned().fold(f64::NEG_INFINITY, f64::max));
         m2 = (e - w) * 111320.0 * jsmath::cos((((s + n) / 2.0) * PI) / 180.0) * (n - s) * 110540.0;
     }
-    let size = (libm::log10(m2.max(1.0)) - 2.0).max(0.0) * 0.75;
+    let size = (jsmath::log10(m2.max(1.0)) - 2.0).max(0.0) * 0.75;
     known + kind_weight(k, v) + size
 }
 
@@ -1232,7 +1232,7 @@ fn read_qrank(path: &str) -> Vec<u8> {
         if id >= q.len() {
             q.resize(id + 1, 0);
         }
-        q[id] = jsmath::round(10.0 * libm::log10(n.max(1.0))).clamp(0.0, 255.0) as u8;
+        q[id] = jsmath::round(10.0 * jsmath::log10(n.max(1.0))).clamp(0.0, 255.0) as u8;
     }
     q
 }
@@ -2446,5 +2446,39 @@ mod tests {
         let q = read_qrank(path.to_str().unwrap());
         std::fs::remove_dir_all(&dir).unwrap();
         assert_eq!((qrank_of(&q, "Q64"), qrank_of(&q, "Q3"), qrank_of(&q, "Q5"), qrank_of(&q, "Q999"), qrank_of(&q, "x")), (60, 10, 0, 0, 0));
+    }
+}
+
+/// `goblin-rs probe`: this file's copies of the browser's functions, on what's asked, so
+/// test/goblin-probe.test.mjs can hold them to the browser's own (#491). A JSON array a line
+/// in (the function's name, its arguments), its result as JSON a line out.
+pub fn probe() {
+    let stdin = std::io::stdin();
+    let mut out = std::io::BufWriter::new(std::io::stdout());
+    for line in stdin.lock().lines() {
+        let line = line.unwrap();
+        let a: Vec<serde_json::Value> = serde_json::from_str(&line).unwrap_or_else(|e| fail(&format!("probe: {e}: {line}")));
+        let s = |i: usize| a[i].as_str().unwrap_or_else(|| fail(&format!("probe: want a string at {i}: {line}"))).to_string();
+        let n = |i: usize| a[i].as_f64().unwrap_or_else(|| fail(&format!("probe: want a number at {i}: {line}")));
+        let r = match a[0].as_str().unwrap_or("") {
+            "norm" => serde_json::json!(norm(&s(1))),
+            "nameKeys" => serde_json::json!(name_keys(&s(1))),
+            "keyStreet" => serde_json::json!(key_street(&s(1))),
+            "houseNumbers" => serde_json::json!(house_numbers(&s(1))),
+            "mallPhrase" => serde_json::json!(mall_phrase(&s(1))),
+            "cellOf" => serde_json::json!(cell_of(n(1), n(2), n(3) as u32)),
+            "placeScore" => serde_json::json!(place_score(n(1) as u32, &s(2), n(3) as i64, n(4) as i64, n(5) as i64)),
+            "endsAfter" => serde_json::json!(ends_after(&s(1), n(2) as u64)),
+            "log10" => serde_json::json!(jsmath::log10(n(1))),
+            "cos" => serde_json::json!(jsmath::cos(n(1))),
+            "log" => serde_json::json!(jsmath::log(n(1))),
+            "sort" => {
+                let mut v: Vec<String> = a[1].as_array().unwrap().iter().map(|x| x.as_str().unwrap().to_string()).collect();
+                v.sort_by(|x, y| cmp16(x, y));
+                serde_json::json!(v)
+            }
+            f => fail(&format!("probe: no function {f}")),
+        };
+        writeln!(out, "{r}").unwrap();
     }
 }

@@ -134,3 +134,76 @@ pub fn hypot(a: f64, b: f64) -> f64 {
     }
     sum.sqrt() * max
 }
+
+/// Math.log10: V8's (ieee754.cc, fdlibm's e_log10.c: log, then scaled by log10(2)'s two
+/// halves), not the libm crate's (musl's, by log1p's kernel: now and then a bit off, #491).
+/// For x > 0 and finite, as the build asks; anything else, as libm's.
+pub fn log10(x: f64) -> f64 {
+    const IVLN10: f64 = 4.34294481903251816668e-01;
+    const LOG10_2HI: f64 = 3.01029995663611771306e-01;
+    const LOG10_2LO: f64 = 3.69423907715893078616e-13;
+    let bits = x.to_bits();
+    let (mut hx, lx) = ((bits >> 32) as i32, bits as u32);
+    if hx < 0x00100000 || hx >= 0x7ff00000 {
+        return libm::log10(x); // (0, negative, subnormal, infinite, NaN)
+    }
+    if hx == 0x3ff00000 && lx == 0 {
+        return 0.0;
+    }
+    let k = (hx >> 20) - 1023;
+    let i = ((k as u32 & 0x80000000) >> 31) as i32;
+    hx = (hx & 0x000fffff) | ((0x3ff - i) << 20);
+    let y = (k + i) as f64;
+    let x = f64::from_bits(((hx as u32 as u64) << 32) | lx as u64);
+    let z = y * LOG10_2LO + IVLN10 * log(x);
+    z + y * LOG10_2HI
+}
+
+/// Math.log: V8's (ieee754.cc, fdlibm's e_log.c), not the libm crate's (musl's newer,
+/// table-driven one: 0.2% of logs a bit off, #491). For x > 0 and finite, normal; anything
+/// else, as libm's.
+pub fn log(x: f64) -> f64 {
+    const LN2_HI: f64 = 6.93147180369123816490e-01;
+    const LN2_LO: f64 = 1.90821492927058770002e-10;
+    const LG1: f64 = 6.666666666666735130e-01;
+    const LG2: f64 = 3.999999999940941908e-01;
+    const LG3: f64 = 2.857142874366239149e-01;
+    const LG4: f64 = 2.222219843214978396e-01;
+    const LG5: f64 = 1.818357216161805012e-01;
+    const LG6: f64 = 1.531383769920937332e-01;
+    const LG7: f64 = 1.479819860511658591e-01;
+    let bits = x.to_bits();
+    let (mut hx, lx) = ((bits >> 32) as i32, bits as u32);
+    if hx < 0x00100000 || hx >= 0x7ff00000 {
+        return libm::log(x);
+    }
+    let mut k = (hx >> 20) - 1023;
+    hx &= 0x000fffff;
+    let i = (hx + 0x95f64) & 0x100000;
+    let x = f64::from_bits((((hx | (i ^ 0x3ff00000)) as u32 as u64) << 32) | lx as u64); // x or x/2
+    k += i >> 20;
+    let f = x - 1.0;
+    let dk = k as f64;
+    if (0x000fffff & (2 + hx)) < 3 {
+        // (|f| < 2**-20)
+        if f == 0.0 {
+            return if k == 0 { 0.0 } else { dk * LN2_HI + dk * LN2_LO };
+        }
+        let r = f * f * (0.5 - 0.33333333333333333 * f);
+        return if k == 0 { f - r } else { dk * LN2_HI - ((r - dk * LN2_LO) - f) };
+    }
+    let s = f / (2.0 + f);
+    let z = s * s;
+    let w = z * z;
+    let t1 = w * (LG2 + w * (LG4 + w * LG6));
+    let t2 = z * (LG1 + w * (LG3 + w * (LG5 + w * LG7)));
+    let r = t2 + t1;
+    if ((hx - 0x6147a) | (0x6b851 - hx)) > 0 {
+        let hfsq = 0.5 * f * f;
+        if k == 0 { f - (hfsq - s * (hfsq + r)) } else { dk * LN2_HI - ((hfsq - (s * (hfsq + r) + dk * LN2_LO)) - f) }
+    } else if k == 0 {
+        f - s * (f - r)
+    } else {
+        dk * LN2_HI - ((s * (f - r) - dk * LN2_LO) - f)
+    }
+}
