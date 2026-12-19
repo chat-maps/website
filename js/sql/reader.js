@@ -248,8 +248,9 @@ async function pois({ rules, bbox, boxes, fields, ahead = false }) {
 // tag_counts: a key's values' counts (#523) in a box (or its boxes: an outline's), from
 // the map's data's tiles: of each tile, its counts, times the share of it in the box (an
 // estimate: count); and, bounding that, those of the tiles wholly in it (least) and of
-// every tile it meets (most). A value of NULL: the key's records whose value the tiles
-// don't keep (as name's), all of them.
+// every tile it meets (most). Only the values the tiles keep: not a rare free-text one
+// (Thai, middle-eastern), whose count would be only an upper bound, and a loose one
+// (every record of its probe, those without the key too).
 async function tagCounts({ counts: key, bbox, boxes }) {
   poisEpoch = epoch; // (its reads this query's: loggedMap)
   goblin ||= openGoblin(goblinBase, { fetch: loggedMap, cacheSize: 16384 });
@@ -265,15 +266,15 @@ async function tagCounts({ counts: key, bbox, boxes }) {
     if (!t.counts) continue;
     const share = Math.min(1, (boxes || [bbox]).reduce((n, b) => n + areaOf(meet(t.bbox, meet(b, bbox))), 0) / (areaOf(t.bbox) || 1));
     t.entries.forEach(([v], i) => {
-      if (v === null) return;
-      const k = v === true ? null : v, n = t.counts[i];
+      if (v === null || v === true) return;
+      const k = v, n = t.counts[i];
       if (!by.has(k)) by.set(k, [0, 0, 0]);
       const c = by.get(k);
       c[0] += n * share; c[2] += n;
       if (share > 0.999) c[1] += n;
     });
   }
-  const rows = [...by].map(([v, [c, l, m]]) => ({ key, value: v ?? "", count: Math.round(c), least: l, most: m })).sort((a, b) => b.count - a.count);
+  const rows = [...by].map(([v, [c, l, m]]) => ({ key, value: v, count: Math.round(c), least: l, most: m })).sort((a, b) => b.count - a.count);
   const fields = ["key", "value", "count", "least", "most"];
   return { scan: 0, chunks: [chunkOf(rows, fields)], fields, done: true, areas: tiles.length, read: tiles.length, unit: "tile" };
 }
