@@ -7,7 +7,9 @@
 // The pack: lines [key, tile (its place in index.tiles), entries], sorted by key and then
 // tile, in gzip members of about BLOCK_KB (raw, default 64). columns.json: per member, its
 // first key and tile and its length, and the parts. The tiles' huge shapes (their heads'
-// "big") are a column too, BIG, read only for the tiles a query reads.
+// "big") are a column too, BIG, read only for the tiles a query reads. The entries' counts
+// (#523, js/goblin/columns.js), apart, the same way: counts.N.pack and counts.json (index.json's
+// columns.counts), where the heads have them.
 // (Its index's tiles listed, as themed writes them.)
 
 use crate::gzip::gzip;
@@ -21,22 +23,25 @@ use std::os::unix::fs::FileExt;
 
 /// js/goblin/columns.js's BIG: the tiles' huge shapes, as a column.
 const BIG: &str = "\u{0}big";
+/// After a key, here, its entries' counts' lines (#523): written apart, to counts.N.pack.
+const COUNTS: &str = "\u{0}n";
 
-/// A head's columns (js/goblin/columns.js columnsOf), each [key, its entries' JSON], in
-/// the order columnsOf's Map has them.
-pub fn columns_of(head: &Value) -> Vec<(String, String)> {
+/// A head's columns (js/goblin/columns.js columnsAndCounts), each [key, its entries' JSON,
+/// their counts' JSON (None: the head's probes haven't counts, #523)], in the order
+/// columnsOf's Map has them.
+pub fn columns_of(head: &Value) -> Vec<(String, String, Option<String>)> {
     // (A value's JSON names it: "a", true and null are three.)
     struct Col {
-        values: Vec<(String, [i64; 4])>,
+        values: Vec<(String, [i64; 4], u64)>,
         at: FxHashMap<String, usize>,
-        groups_in: FxHashMap<usize, usize>,
+        groups_in: FxHashMap<usize, (usize, u64)>,
     }
-    fn add(c: &mut Col, v: String, types: i64, themes: i64, named: bool) {
+    fn add(c: &mut Col, v: String, types: i64, themes: i64, named: bool, count: u64) {
         let n = match c.at.get(&v) {
             Some(&n) => n,
             None => {
                 c.at.insert(v.clone(), c.values.len());
-                c.values.push((v, [0; 4]));
+                c.values.push((v, [0; 4], 0));
                 c.values.len() - 1
             }
         };
@@ -47,12 +52,15 @@ pub fn columns_of(head: &Value) -> Vec<(String, String)> {
             e[2] |= types;
             e[3] |= themes;
         }
+        c.values[n].2 += count;
     }
-    let mut groups: Vec<(i64, i64, bool, usize)> = Vec::new();
+    let probes = head["probes"].as_array().map(|a| a.as_slice()).unwrap_or(&[]);
+    let counted = probes.iter().all(|p| p.get(4).is_some_and(Value::is_number));
+    let mut groups: Vec<(i64, i64, bool, usize, u64)> = Vec::new();
     let mut group_at: FxHashMap<(i64, i64, bool), usize> = FxHashMap::default();
     let mut cols: Vec<(String, Col)> = Vec::new();
     let mut col_at: FxHashMap<String, usize> = FxHashMap::default();
-    let mut col = |cols: &mut Vec<(String, Col)>, k: &str, g: usize| -> usize {
+    let mut col = |cols: &mut Vec<(String, Col)>, k: &str, g: usize, count: u64| -> usize {
         let n = match col_at.get(k) {
             Some(&n) => n,
             None => {
@@ -61,25 +69,29 @@ pub fn columns_of(head: &Value) -> Vec<(String, String)> {
                 cols.len() - 1
             }
         };
-        *cols[n].1.groups_in.entry(g).or_insert(0) += 1;
+        let e = cols[n].1.groups_in.entry(g).or_insert((0, 0));
+        e.0 += 1;
+        e.1 += count;
         n
     };
     let bits = |v: &Value| v.as_f64().map_or(0, |f| f as i64);
-    for probe in head["probes"].as_array().map(|a| a.as_slice()).unwrap_or(&[]) {
+    for probe in probes {
         let (kept, stripped) = (probe[0].as_object(), probe[1].as_array());
         let (types, themes) = (bits(&probe[2]), bits(&probe[3]));
+        let count = probe.get(4).and_then(Value::as_u64).unwrap_or(0);
         let named = kept.is_some_and(|o| o.contains_key("name")) || stripped.is_some_and(|a| a.iter().any(|s| s.as_str() == Some("name")));
         let g = *group_at.entry((types, themes, named)).or_insert_with(|| {
-            groups.push((types, themes, named, 0));
+            groups.push((types, themes, named, 0, 0));
             groups.len() - 1
         });
         groups[g].3 += 1;
+        groups[g].4 += count;
         if let Some(o) = kept {
             for k in json::key_order(o.keys().map(String::as_str)) {
-                let n = col(&mut cols, k, g);
+                let n = col(&mut cols, k, g, count);
                 let mut v = String::new();
                 js_json(&mut v, &o[k]);
-                add(&mut cols[n].1, v, types, themes, named);
+                add(&mut cols[n].1, v, types, themes, named, count);
             }
         }
         for k in stripped.map(|a| a.as_slice()).unwrap_or(&[]) {
@@ -91,20 +103,21 @@ pub fn columns_of(head: &Value) -> Vec<(String, String)> {
                     ks.as_str()
                 }
             };
-            let n = col(&mut cols, k, g);
-            add(&mut cols[n].1, "true".into(), types, themes, named);
-            add(&mut cols[n].1, "null".into(), types, themes, named);
+            let n = col(&mut cols, k, g, count);
+            add(&mut cols[n].1, "true".into(), types, themes, named, count);
+            add(&mut cols[n].1, "null".into(), types, themes, named, count);
         }
     }
     cols.into_iter()
         .map(|(k, mut c)| {
-            for (g, &(types, themes, named, n)) in groups.iter().enumerate() {
-                if c.groups_in.get(&g).copied().unwrap_or(0) < n {
-                    add(&mut c, "null".into(), types, themes, named);
+            for (g, &(types, themes, named, probes, records)) in groups.iter().enumerate() {
+                let (p, r) = c.groups_in.get(&g).copied().unwrap_or((0, 0));
+                if p < probes {
+                    add(&mut c, "null".into(), types, themes, named, records - r);
                 }
             }
             let mut s = String::from("[");
-            for (i, (v, e)) in c.values.iter().enumerate() {
+            for (i, (v, e, _)) in c.values.iter().enumerate() {
                 if i > 0 {
                     s.push(',');
                 }
@@ -118,9 +131,94 @@ pub fn columns_of(head: &Value) -> Vec<(String, String)> {
                 s.push(']');
             }
             s.push(']');
-            (k, s)
+            let counts = counted.then(|| format!("[{}]", c.values.iter().map(|v| v.2.to_string()).collect::<Vec<_>>().join(",")));
+            (k, s, counts)
         })
         .collect()
+}
+
+/// A key's lines in one text, with each line's tile and length.
+struct KeyLines {
+    text: String,
+    lines: Vec<(u32, u32)>,
+}
+
+/// A set of columns' lines in gzip blocks of about BLOCK_KB, in parts of at most PART_MAX
+/// (NAME.N.pack), and their directory (NAME.json; its keys without SUFFIX): its blocks'
+/// gzip and the bytes written.
+#[allow(clippy::too_many_arguments)]
+fn write_blocks(by_key: &mut FxHashMap<String, KeyLines>, keys: &[String], out: &str, name: &str, block: usize, part_max: usize, suffix: &str) -> (Vec<Vec<u8>>, usize) {
+    // The blocks' text ([first key, its tile, lines]), then their gzip, on all cores.
+    let mut texts: Vec<(String, usize, String)> = Vec::new();
+    let (mut raw, mut raw_len, mut first): (String, usize, Option<(String, usize)>) = (String::new(), 0, None);
+    for k in keys {
+        let kl = by_key.remove(k).unwrap();
+        let mut at = 0usize;
+        for &(tile, len) in &kl.lines {
+            let (tile, line) = (tile as usize, &kl.text[at..at + len as usize]);
+            at += len as usize;
+            if first.is_none() {
+                first = Some((k.clone(), tile));
+            } else {
+                raw.push('\n');
+            }
+            raw_len += line.encode_utf16().count() + 1;
+            raw.push_str(line);
+            if raw_len >= block {
+                let (fk, ft) = first.take().unwrap();
+                texts.push((fk, ft, std::mem::take(&mut raw)));
+                raw_len = 0;
+            }
+        }
+    }
+    if let Some((fk, ft)) = first.take() {
+        texts.push((fk, ft, raw));
+    }
+    let members: Vec<Vec<u8>> = texts.par_iter().map(|(_, _, t)| gzip(t.as_bytes())).collect();
+
+    // In parts of at most PART_MAX bytes: NAME.N.pack.
+    let mut starts: Vec<usize> = Vec::new();
+    let (mut offset, mut part_start, mut part): (usize, usize, Vec<u8>) = (0, 0, Vec::new());
+    for m in &members {
+        if !part.is_empty() && part.len() + m.len() > part_max {
+            std::fs::write(format!("{out}/{name}.{}.pack", starts.len()), &part).unwrap();
+            starts.push(part_start);
+            part.clear();
+        }
+        if part.is_empty() {
+            part_start = offset;
+        }
+        part.extend_from_slice(m);
+        offset += m.len();
+    }
+    if !part.is_empty() {
+        std::fs::write(format!("{out}/{name}.{}.pack", starts.len()), &part).unwrap();
+        starts.push(part_start);
+    }
+    let mut cj = String::from("{\"parts\":[");
+    for (i, s) in starts.iter().enumerate() {
+        if i > 0 {
+            cj.push(',');
+        }
+        cj.push_str(&s.to_string());
+    }
+    cj.push_str("],\"blocks\":[");
+    let mut last: Option<&str> = None;
+    for (i, ((k, tile, _), m)) in texts.iter().zip(&members).enumerate() {
+        if i > 0 {
+            cj.push(',');
+        }
+        cj.push('[');
+        if last != Some(k.as_str()) {
+            json::string(&mut cj, k.strip_suffix(suffix).unwrap_or(k));
+            cj.push(',');
+        }
+        cj.push_str(&format!("{tile},{}]", m.len()));
+        last = Some(k);
+    }
+    cj.push_str("]}");
+    std::fs::write(format!("{out}/{name}.json"), cj).unwrap();
+    (members, offset)
 }
 
 /// JS's string order (UTF-16 code units), as columns.mjs's sort.
@@ -170,10 +268,6 @@ pub fn run(args: &[String]) {
     // key's in one text, with each line's tile and length (8 bytes a line, not a String
     // and its key's each: the planet's columns took 6.6 GB for 1.5 GB of text). Tiles a
     // chunk at a time, so only a chunk's lines are apart at once.
-    struct KeyLines {
-        text: String,
-        lines: Vec<(u32, u32)>,
-    }
     let line_of = |i: usize, t: &Value| -> Vec<(String, String)> {
         let gz = read_at(t["offset"].as_u64().unwrap(), t["head"].as_u64().unwrap() as usize);
         let mut raw = String::new();
@@ -184,20 +278,26 @@ pub fn run(args: &[String]) {
             let mut s = String::new();
             js_json(&mut s, &head["big"]);
             match cols.iter_mut().find(|c| c.0 == BIG) {
-                Some(c) => c.1 = s,
-                None => cols.push((BIG.to_string(), s)),
+                Some(c) => (c.1, c.2) = (s, None),
+                None => cols.push((BIG.to_string(), s, None)),
             }
         }
+        // ([key, tile, entries], and its counts' [key, tile, counts], kept here as key +
+        // COUNTS's, to be written apart.)
+        let line = |k: String, v: &str| {
+            let mut line = String::from("[");
+            json::string(&mut line, k.strip_suffix(COUNTS).unwrap_or(&k));
+            line.push(',');
+            line.push_str(&i.to_string());
+            line.push(',');
+            line.push_str(v);
+            line.push(']');
+            (k, line)
+        };
         cols.into_iter()
-            .map(|(k, entries)| {
-                let mut line = String::from("[");
-                json::string(&mut line, &k);
-                line.push(',');
-                line.push_str(&i.to_string());
-                line.push(',');
-                line.push_str(&entries);
-                line.push(']');
-                (k, line)
+            .flat_map(|(k, entries, counts)| {
+                let c = counts.map(|c| line(format!("{k}{COUNTS}"), &c));
+                std::iter::once(line(k, &entries)).chain(c)
             })
             .collect()
     };
@@ -219,78 +319,13 @@ pub fn run(args: &[String]) {
     }
     let mut keys: Vec<String> = by_key.keys().cloned().collect();
     keys.sort_by(|a, b| js_cmp(a, b));
-
-    // The blocks' text ([first key, its tile, lines]), then their gzip, on all cores.
-    let mut texts: Vec<(String, usize, String)> = Vec::new();
-    let (mut raw, mut raw_len, mut first): (String, usize, Option<(String, usize)>) = (String::new(), 0, None);
-    for k in &keys {
-        let kl = by_key.remove(k).unwrap();
-        let mut at = 0usize;
-        for &(tile, len) in &kl.lines {
-            let (tile, line) = (tile as usize, &kl.text[at..at + len as usize]);
-            at += len as usize;
-            if first.is_none() {
-                first = Some((k.clone(), tile));
-            } else {
-                raw.push('\n');
-            }
-            raw_len += line.encode_utf16().count() + 1;
-            raw.push_str(line);
-            if raw_len >= block {
-                let (fk, ft) = first.take().unwrap();
-                texts.push((fk, ft, std::mem::take(&mut raw)));
-                raw_len = 0;
-            }
-        }
-    }
-    if let Some((fk, ft)) = first.take() {
-        texts.push((fk, ft, raw));
-    }
-    let members: Vec<Vec<u8>> = texts.par_iter().map(|(_, _, t)| gzip(t.as_bytes())).collect();
-
-    // In parts of at most PART_MAX bytes: columns.N.pack.
     std::fs::create_dir_all(out).unwrap();
-    let mut starts: Vec<usize> = Vec::new();
-    let (mut offset, mut part_start, mut part): (usize, usize, Vec<u8>) = (0, 0, Vec::new());
-    for m in &members {
-        if !part.is_empty() && part.len() + m.len() > part_max {
-            std::fs::write(format!("{out}/columns.{}.pack", starts.len()), &part).unwrap();
-            starts.push(part_start);
-            part.clear();
-        }
-        if part.is_empty() {
-            part_start = offset;
-        }
-        part.extend_from_slice(m);
-        offset += m.len();
-    }
-    if !part.is_empty() {
-        std::fs::write(format!("{out}/columns.{}.pack", starts.len()), &part).unwrap();
-        starts.push(part_start);
-    }
-    let mut cj = String::from("{\"parts\":[");
-    for (i, s) in starts.iter().enumerate() {
-        if i > 0 {
-            cj.push(',');
-        }
-        cj.push_str(&s.to_string());
-    }
-    cj.push_str("],\"blocks\":[");
-    let mut last: Option<&str> = None;
-    for (i, ((k, tile, _), m)) in texts.iter().zip(&members).enumerate() {
-        if i > 0 {
-            cj.push(',');
-        }
-        cj.push('[');
-        if last != Some(k.as_str()) {
-            json::string(&mut cj, k);
-            cj.push(',');
-        }
-        cj.push_str(&format!("{tile},{}]", m.len()));
-        last = Some(k);
-    }
-    cj.push_str("]}");
-    std::fs::write(format!("{out}/columns.json"), cj).unwrap();
+    // The columns, and apart, their counts (#523: in the columns' blocks, they'd make a
+    // query's reads and the directory it reads whole a third again as big).
+    let (counted, keys): (Vec<String>, Vec<String>) = keys.into_iter().partition(|k| k.ends_with(COUNTS));
+    let (members, offset) = write_blocks(&mut by_key, &keys, out, "columns", block, part_max, "");
+    let counts = (!counted.is_empty()).then(|| write_blocks(&mut by_key, &counted, out, "counts", block, part_max, COUNTS));
+
 
     // The index, as indexfile.mjs's writeIndex: its parts' starts alone where they're
     // tiles.N.pack, and the packs' path from OUT (PACKS).
@@ -314,9 +349,15 @@ pub fn run(args: &[String]) {
     }
     let mut c = Map::new();
     c.insert("index".into(), "columns.json".into());
+    if counts.is_some() {
+        c.insert("counts".into(), "counts.json".into());
+    }
     o.insert("columns".into(), Value::Object(c));
     let mut s = String::new();
     js_json(&mut s, &index);
     std::fs::write(format!("{out}/index.json"), s).unwrap();
     println!("{} keys, {} blocks, {:.1} MB (heads {:.1} MB)", keys.len(), members.len(), offset as f64 / 1e6, head_bytes as f64 / 1e6);
+    if let Some((m, o)) = counts {
+        println!("counts: {} keys, {} blocks, {:.1} MB", counted.len(), m.len(), o as f64 / 1e6);
+    }
 }

@@ -62,3 +62,14 @@ test("probe: Math's log, log10 and cos, to the bit (goblin-rs's jsmath)", () => 
   const angles = Array.from({ length: 20000 }, () => (rnd() * 2 - 1) * (3 * Math.PI) / 4); // (jsmath's cos: |x| < 3π/4)
   same("cos", angles.map((x) => ["cos", x]), Math.cos);
 });
+
+test("probe: heads and their columns, with counts (#523), as the browser makes them", async () => {
+  const { headOf } = await import("../js/goblin/themes.js");
+  const { columnsAndCounts } = await import("../js/goblin/columns.js");
+  const { sampleRecords } = await import("./columns.helper.mjs");
+  const tiles = [sampleRecords(400), sampleRecords(60, 3), sampleRecords(5, 11)];
+  same("headOf", tiles.map((rs) => ["headOf", rs.map((r) => [r.t, r.tags])]), (rs) => headOf(rs.map(([t, tags]) => ({ t, tags }))));
+  const heads = tiles.map((rs) => headOf(rs));
+  heads.push({ probes: heads[0].probes.map((p) => p.slice(0, 4)) }); // (an older head's)
+  same("columnsOf", heads.map((h) => ["columnsOf", h]), (h) => [...columnsAndCounts(h)].map(([k, [e, c]]) => [k, e, c]));
+});

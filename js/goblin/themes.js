@@ -87,7 +87,8 @@ export function hintsOf([name, ...args]) {
   return {};
 }
 
-/** A tile's head: { probes: [[tags kept, keys stripped, type bits (n 1, w 2, r 4), theme bits], …] }.
+/** A tile's head: { probes: [[tags kept, keys stripped, type bits (n 1, w 2, r 4), theme bits, records], …] }:
+ *  records, how many of the tile's records the probe is (#523; older heads haven't it).
  *  (Older heads also had names: per theme, a Bloom filter of its names, unread since #406.) */
 const TYPE_BIT = { n: 1, w: 2, r: 4 };
 // bits: each record's theme bits, if not its theme's alone (goblin-10: a poi record's
@@ -111,12 +112,13 @@ export function headOf(records, { keys = null, bits = null } = {}) {
     // records' (a key stripped from any of them reads as "maybe" for all).
     const key = themes[i] + JSON.stringify(kept);
     let p = probes.get(key);
-    if (!p) probes.set(key, (p = [kept, new Set(), 0, 0]));
+    if (!p) probes.set(key, (p = [kept, new Set(), 0, 0, 0]));
     for (const k of stripped) p[1].add(k);
     p[2] |= TYPE_BIT[r.t];
     p[3] |= bits ? bits[i] : 1 << themes[i];
+    p[4]++;
   });
-  const head = { probes: [...probes.values()].map(([kept, stripped, types, themes]) => [kept, [...stripped].sort(), types, themes]) };
+  const head = { probes: [...probes.values()].map(([kept, stripped, types, themes, n]) => [kept, [...stripped].sort(), types, themes, n]) };
   return head;
 }
 

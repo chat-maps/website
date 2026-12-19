@@ -72,3 +72,36 @@ test("columns: a named thing of a kind, as exactly as the head", () => {
   const named = [...records, { t: "w", id: 3, tags: { landuse: "residential", name: "Huron Village" } }];
   assert.equal(fromColumns(headOf(named), f, allOf(named)), 1 << themeOf(named[2]));
 });
+
+test("columns: each value's count is its records', and true and null count those that may be", async () => {
+  const { columnsAndCounts } = await import("../js/goblin/columns.js");
+  const { sampleRecords } = await import("./columns.helper.mjs");
+  const records = sampleRecords(400);
+  const head = headOf(records);
+  assert.equal(head.probes.reduce((n, p) => n + p[4], 0), records.length);
+  const counted = columnsAndCounts(head);
+  assert.ok(counted.size > 5);
+  for (const [k, [entries, counts]] of counted) {
+    assert.equal(counts.length, entries.length, k);
+    const exact = (v) => records.filter((r) => r.tags[k] === v).length;
+    const kept = entries.map((e, i) => [e[0], counts[i]]).filter(([v]) => typeof v === "string");
+    for (const [v, n] of kept) assert.equal(n, exact(v), `${k}=${v}`);
+    // (true: of a value not kept; null: without the key; each at least as many as there are.)
+    const at = (v) => counts[entries.findIndex((e) => e[0] === v)] ?? 0;
+    const keptValues = new Set(kept.map(([v]) => v));
+    assert.ok(at(true) >= records.filter((r) => k in r.tags && !keptValues.has(r.tags[k])).length, `${k}: true`);
+    assert.ok(at(null) >= records.filter((r) => !(k in r.tags)).length, `${k}: null`);
+    assert.ok(counts.reduce((a, b) => a + b, 0) >= records.length, k);
+  }
+  // (sport: "Ice Hockey" kept, used often enough; each "Ice Hockey N" stripped.)
+  const [sp, spCounts] = counted.get("sport");
+  assert.deepEqual(sp.map((e) => e[0]).sort(), ["Ice Hockey", null, true].sort());
+  assert.equal(spCounts[sp.findIndex((e) => e[0] === "Ice Hockey")], records.filter((r) => r.tags.sport === "Ice Hockey").length);
+  assert.ok(spCounts[sp.findIndex((e) => e[0] === true)] >= records.filter((r) => /\d/.test(r.tags.sport || "")).length);
+  // An older head's probes haven't counts: no counts, the same entries.
+  const old = { probes: head.probes.map((p) => p.slice(0, 4)) };
+  for (const [k, [entries, counts]] of columnsAndCounts(old)) {
+    assert.equal(counts, null);
+    assert.deepEqual(entries, counted.get(k)[0]);
+  }
+});
