@@ -208,7 +208,7 @@ async function goblinHere() {
   return {
     info: g.info,
     extent: g.extent,
-    tileCount: async (bbox) => g.tilesFor(bbox).length,
+    tileCount: async (bbox) => (await g.tilesFor(bbox)).length,
     tileBytes: async (bbox) => g.tileBytes(bbox),
     queryBytes: async (bbox, filter) => planned(g, bbox, filter),
     queryPlan: async (bbox, filter) => plannedBy(g, bbox, filter),
