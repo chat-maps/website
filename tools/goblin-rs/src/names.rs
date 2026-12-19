@@ -64,7 +64,7 @@
 //   are side by side: one read for a place's neighbours, and at z2 (under "0/0/0") the
 //   planet's. Every area's as one table, its keys with no area's (as addrall's): each
 //   area's 8 kept in a file of OUTDIR/tiers.tmp, then the planet's 8 of theirs.
-// - QRANK=qrank.csv.gz (Wikimedia's, qrank.toolforge.org/download/qrank.csv.gz; needed:
+// - QRANK=qrank.csv (Wikimedia's "Entity,QRank", gzipped or not: tools/goblin/qrankcsv.mjs; needed:
 //   QRANK=none for none): a name row's flags also say how well known its place is (its own
 //   wikidata's QRank, in tenths of a power of ten: flags >> 2, 0 if none): bits 1 and 2 as
 //   before, so a reader that tests only those reads them as it did.
@@ -1244,12 +1244,14 @@ fn towns_of(chunks: &[Tile]) -> (Vec<Town>, Vec<Bnd>) {
     }
     (out, bnds)
 }
-/// QRANK's file (Wikimedia's qrank.csv.gz: "Entity,QRank", a line each): each Q's views
-/// as tenths of a power of ten, by its number.
+/// QRANK's file (Wikimedia's qrank.csv.gz: "Entity,QRank", a line each; gzipped or not, as
+/// tools/goblin/qrankcsv.mjs writes it): each Q's views as tenths of a power of ten, by its number.
 fn read_qrank(path: &str) -> Vec<u8> {
-    let f = std::fs::File::open(path).unwrap_or_else(|e| fail(&format!("QRANK={path}: {e}")));
+    let mut f = BufReader::new(std::fs::File::open(path).unwrap_or_else(|e| fail(&format!("QRANK={path}: {e}"))));
+    let gz = f.fill_buf().map(|b| b.starts_with(&[0x1f, 0x8b])).unwrap_or(false);
+    let r: Box<dyn std::io::BufRead> = if gz { Box::new(BufReader::new(flate2::read::GzDecoder::new(f))) } else { Box::new(f) };
     let mut q: Vec<u8> = Vec::new();
-    for (i, line) in BufReader::new(flate2::read::GzDecoder::new(f)).lines().enumerate() {
+    for (i, line) in r.lines().enumerate() {
         let line = line.unwrap_or_else(|e| fail(&format!("QRANK={path}: {e}")));
         let Some((id, n)) = line.split_once(',') else { continue };
         let (Some(id), Ok(n)) = (id.strip_prefix('Q').and_then(|v| v.parse::<usize>().ok()), n.parse::<f64>()) else {
@@ -2410,8 +2412,13 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("qrank-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("q.csv.gz");
-        std::fs::write(&path, crate::gzip::gzip(b"Entity,QRank\nQ64,1000000\nQ3,10\n")).unwrap();
+        let csv = b"Entity,QRank\nQ64,1000000\nQ3,10\n";
+        std::fs::write(&path, crate::gzip::gzip(csv)).unwrap();
         let q = read_qrank(path.to_str().unwrap());
+        // (Or not gzipped, as tools/goblin/qrankcsv.mjs writes it: the same.)
+        let plain = dir.join("q.csv");
+        std::fs::write(&plain, csv).unwrap();
+        assert_eq!(read_qrank(plain.to_str().unwrap()), q);
         std::fs::remove_dir_all(&dir).unwrap();
         assert_eq!((qrank_of(&q, "Q64"), qrank_of(&q, "Q3"), qrank_of(&q, "Q5"), qrank_of(&q, "Q999"), qrank_of(&q, "x")), (60, 10, 0, 0, 0));
     }
