@@ -22,7 +22,7 @@ export const TABLES = {
       ["size_m2", "The size of its bounding box, in square metres, roughly. 0 for a point."],
       ["lon, lat, geom", "Its point; <code>geom</code> as GeoJSON.", "box"],
     ],
-    examples: ["a name", "Tim Hortons in Ontario, by kind", "any five Tim Hortons", "the whole planet, by town (2.5 MB)"],
+    examples: ["a name", "Tim Hortons in Ontario, by kind", "any five Tim Hortons", "Kitchener's libraries, and where they are", "Tim Hortons in Ontario's malls", "the best-known Waterloos", "the whole planet, by town (2.5 MB)"],
   },
   addresses: {
     blurb: "Every house number, with its street and city.",
