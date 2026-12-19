@@ -16,7 +16,8 @@
 //   local  the names of places pins suggest, by z10 cell first: all of a town's.
 //   addr   each house number with its street ("35 dekay street").
 //   cross  with CROSSINGS (goblin-rs crossings' file, #350), where two streets meet: both
-//          names, in order ("king street north|university avenue east"), once.
+//          names, each way round ("king street north|university avenue east", and
+//          "university avenue east|king street north": #575, index.json's cross both).
 //   and those below (addrall, addrcell, addrst, towns, tiers).
 // Built area by area (AREAS: tools/goblin/areas.mjs's, #346; else one, the world): every
 // key starts with its area's id ("0a~": js/goblin/names.js areaKey), a row in the area its
@@ -1756,7 +1757,8 @@ impl Table {
             let _ = write!(j, "{}", start - before);
             before = *start;
         }
-        let _ = write!(j, "],\"rows\":{},\"levels\":{levels},\"pages\":{}}}", self.rows, list_json(&list));
+        let both = if self.name == "cross" { ",\"both\":true" } else { "" };
+        let _ = write!(j, "],\"rows\":{},\"levels\":{levels}{both},\"pages\":{}}}", self.rows, list_json(&list));
         j
     }
 }
@@ -2437,9 +2439,11 @@ pub fn run(src: &str, out: &str) {
                 .pairs
                 .par_iter()
                 .filter(|p| !multi || in_box(&area.bx, p.0 as f64 / 1e5, p.1 as f64 / 1e5))
-                .map(|&(x, y, a, b)| {
+                // (Both ways round, #575: a pair under each street's first word, so one street
+                // finds every crossing it has; index.json's cross says so, both.)
+                .flat_map_iter(|&(x, y, a, b)| {
                     let ((ka, da), (kb, db)) = (&c.names[a as usize], &c.names[b as usize]);
-                    format!("{ka}|{kb}\t{da}\t{db}\t{x}\t{y}")
+                    [format!("{ka}|{kb}\t{da}\t{db}\t{x}\t{y}"), format!("{kb}|{ka}\t{db}\t{da}\t{x}\t{y}")]
                 })
                 .collect();
             sort16(&mut rows);
