@@ -50,7 +50,7 @@ import { nearStreets } from "../../js/core/streets.js";
 import { inArea } from "../../js/core/area.js";
 import { mallPhrase } from "../../js/plugins/within/index.js";
 import { areaOf } from "./areas.mjs";
-import { KIND_KEYS, NAME_FIELDS, ADDR_FIELDS, BLOCK, PAGE as PAGE_DEFAULT, TOP_ZOOMS, LOCAL_ZOOM, NAMED_BLOCKS, nameKeys, cellOf, plainStreet, keyStreet, cellCorner, nameFeature, areaKey } from "../../js/goblin/names.js";
+import { KIND_KEYS, NAME_FIELDS, ADDR_FIELDS, BLOCK, BLOCK_MIN, BLOCK_MAX, blockEnds, PAGE as PAGE_DEFAULT, TOP_ZOOMS, LOCAL_ZOOM, NAMED_BLOCKS, nameKeys, cellOf, plainStreet, keyStreet, cellCorner, nameFeature, areaKey } from "../../js/goblin/names.js";
 import { readIndex, writeIndex } from "./indexfile.mjs";
 import { lonFromX, latFromY } from "../../js/gob/mercator.js";
 const PAGE = +(process.env.PAGE || PAGE_DEFAULT);
@@ -447,9 +447,11 @@ if (!isMainThread) {
       if (first === null) first = key;
       let n = 0;
       while (n < prev.length && n < key.length && prev[n] === key[n]) n++;
-      const line = `${n}\t${(pre + encodeRow(name, r)).slice(n)}`;
+      const full = pre + encodeRow(name, r);
+      const line = `${n}\t${full.slice(n)}`;
       lines.push(line); raw += line.length + 1; prev = key;
-      if (raw >= BLOCK) { yield [first, lines.join("\n")]; lines = []; raw = 0; prev = ""; first = null; }
+      // (Where the rows say, not every BLOCK: js/goblin/names.js blockEnds, #432.)
+      if (raw >= BLOCK_MAX || (raw >= BLOCK_MIN && blockEnds(full))) { yield [first, lines.join("\n")]; lines = []; raw = 0; prev = ""; first = null; }
     }
     if (lines.length) yield [first, lines.join("\n")];
   }

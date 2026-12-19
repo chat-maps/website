@@ -4,6 +4,7 @@
 import { headOf } from "../../js/goblin/themes.js";
 import { columnsOf } from "../../js/goblin/columns.js";
 import { KEYS } from "../../js/goblin/kinds.js";
+import { endsAfter } from "../../js/goblin/names.js";
 
 /** Morton code of a point, 16 bits a side: a kind's records in this order. */
 export const morton = (x, y) => {
@@ -169,7 +170,9 @@ export function kindWriter({ block, write, gz, stats = {}, options = OPTIONS }) 
       if (cur.length && cellOf(m) !== cellOf(cur[0].m)) await flush();
       cur.push({ r, m, box, big });
       w += weight;
-      if (w >= options.block) await flush();
+      // (Ends where the records say, past 3/4 of a block, at 2 at most: so a record added
+      // changes its block and the next, not every one after it in the cell, #432.)
+      if (w >= 2 * options.block || (w >= 0.75 * options.block && endsAfter(r, options.block / 4))) await flush();
     },
     // Its directory, up to at most root refs.
     async finish() {

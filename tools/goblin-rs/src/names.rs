@@ -1566,20 +1566,44 @@ fn encode_fields(table: &str, r: &str, kinds: &Kinds) -> String {
 /// A table's blocks of an area's rows: (first key, text, text's length in UTF-16) each. A
 /// key as the characters it shares with the one before (in UTF-16 units, as JS counts:
 /// a split pair's low half is written as U+FFFD, as Buffer.from writes it), then the rest.
+/// js/goblin/names.js BLOCK_MIN, BLOCK_MAX and blockEnds: whether a block may end after a
+/// row, by its text as written.
+const BLOCK_MIN: usize = 6000;
+const BLOCK_MAX: usize = 16000;
+fn block_ends(text: &str) -> bool {
+    ends_after(text, (BLOCK - BLOCK_MIN) as u64)
+}
+/// js/goblin/names.js endsAfter: whether a block may end after this text, one in about
+/// `every` UTF-16 units' worth (FNV-1a of its UTF-16 code units, mixed by MurmurHash3's
+/// finalizer). The kinds copy's blocks' too.
+pub fn ends_after(text: &str, every: u64) -> bool {
+    let (mut h, mut n) = (0x811c9dc5u32, 0u64);
+    for u in text.encode_utf16() {
+        h = (h ^ u as u32).wrapping_mul(0x01000193);
+        n += 1;
+    }
+    h = (h ^ (h >> 16)).wrapping_mul(0x85ebca6b);
+    h = (h ^ (h >> 13)).wrapping_mul(0xc2b2ae35);
+    h ^= h >> 16;
+    (h as u64) * every < n << 32
+}
+
 fn blocks_of(name: &str, rows: &[String], pre: &str, kinds: &Kinds) -> Vec<(String, String, usize)> {
     let key = |i: usize| format!("{pre}{}", &rows[i][..rows[i].find('\t').unwrap()]);
     let full = |i: usize| format!("{pre}{}", encode_row(name, &rows[i], kinds));
     // Each row's line as it follows the one before (worked out on every core), and its
     // length; a block's first follows nothing: worked out again where blocks are cut, in
     // order, by lengths alone.
-    let lines: Vec<(String, usize)> = (0..rows.len())
+    // Whether a block may end after it, too: where the rows say, not every BLOCK (#432).
+    let (lines, ends): (Vec<(String, usize)>, Vec<bool>) = (0..rows.len())
         .into_par_iter()
         .map(|i| {
-            let l = line_of(&key(i), &if i == 0 { String::new() } else { key(i - 1) }, &full(i));
+            let f = full(i);
+            let l = line_of(&key(i), &if i == 0 { String::new() } else { key(i - 1) }, &f);
             let n = utf16_len(&l);
-            (l, n)
+            ((l, n), block_ends(&f))
         })
-        .collect();
+        .unzip();
     let mut cuts: Vec<(usize, usize, String)> = Vec::new(); // [from, to), the first's line
     let (mut raw, mut from) = (0usize, 0usize);
     let mut first = String::new();
@@ -1592,7 +1616,7 @@ fn blocks_of(name: &str, rows: &[String], pre: &str, kinds: &Kinds) -> Vec<(Stri
             *len
         };
         raw += len + 1;
-        if raw >= BLOCK {
+        if raw >= BLOCK_MAX || (raw >= BLOCK_MIN && ends[i]) {
             cuts.push((from, i + 1, std::mem::take(&mut first)));
             raw = 0;
         }

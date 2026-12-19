@@ -297,7 +297,7 @@ test("names: lists of lists of blocks, when there are more than a list holds", a
 test("names: reads asked for together, near in a file, made as one; a block searched again isn't decoded again", async () => {
   const { openNames } = await import("../js/goblin/names.js");
   const open = () => openNames("https://x.test/names", { fetch: fileFetch(out) });
-  const [a, b] = ["street 12", "street 14"];
+  const [a, b] = ["street 15", "street 17"]; // their blocks in one file
   const one = await open();
   await one.search("names", a, { maxBlocks: 1e6 });
   await one.search("names", b, { maxBlocks: 1e6 });

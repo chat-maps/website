@@ -58,3 +58,35 @@ test("hashes: every file's, and each tile's pieces, so builds compare piece by p
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("names, kinds: a place renamed changes its block and the next or so, not every block after it", () => {
+  const dir = mkdtempSync(join(tmpdir(), "nameblocks-"));
+  try {
+    // One zoom-6 tile of 6000 places; in b, a place in the middle renamed.
+    const sets = {};
+    for (const edit of [false, true]) {
+      const d = join(dir, edit ? "b" : "a");
+      mkdirSync(join(d, "src/tiles"), { recursive: true });
+      const bbox = boxOf(6, 16, 22), rs = [];
+      for (let j = 0; j < 6000; j++) rs.push({ t: "n", id: j + 1, tags: { amenity: "cafe", name: `${edit && j === 3000 ? "Zebra Crossing" : "Place"} ${String(j).padStart(5, "0")} ${"abcdefghij"[j % 10].repeat(1 + (j % 23))}` }, p: [bbox[0] + ((j % 80) + 0.5) * (bbox[2] - bbox[0]) / 80, bbox[1] + (Math.floor(j / 80) + 0.5) * (bbox[3] - bbox[1]) / 80] });
+      writeFileSync(join(d, "src/tiles/1.json.gz"), gzipSync(JSON.stringify(rs)));
+      writeFileSync(join(d, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles: [{ tip: 1, zoom: 6, bbox, features: rs.length }] }));
+      execFileSync("node", [join(root, "tools/goblin/themed.mjs"), join(d, "src"), join(d, "themed")], { env: { ...process.env, JOBS: "1" } });
+      execFileSync("node", [join(root, "tools/goblin/kinds.mjs"), join(d, "src"), join(d, "themed")], { env: { ...process.env, BLOCK_KB: "2", CELL_BITS: "6" }, stdio: "ignore" }); // (the tile one cell)
+      execFileSync("node", [join(root, "tools/goblin/names.mjs"), join(d, "themed"), join(d, "names")], { stdio: "ignore" });
+      execFileSync("node", [join(root, "tools/goblin/hashes.mjs"), join(d, "themed"), join(d, "names"), join(d, "hashes")], { stdio: "ignore" });
+      const hashes = (f) => { const x = readFileSync(join(d, "hashes", f)); return Array.from({ length: x.length / 8 }, (_, i) => x.subarray(i * 8, i * 8 + 8).toString("hex")); };
+      sets[edit] = { names: hashes("names/names.bin"), kinds: hashes("kinds.bin") };
+    }
+    // (Its old place's block, its new one's, and a neighbour or two of each; the kinds
+    // copy's, its block and the next, and its directory's few pieces, by their offsets.)
+    for (const [t, most] of [["names", 6], ["kinds", 8]]) {
+      const [a, b] = [sets[false][t], sets[true][t]];
+      assert.ok(a.length > 30, `${t}: ${a.length} blocks`);
+      const gone = a.filter((h) => !b.includes(h)).length;
+      assert.ok(gone >= 1 && gone <= most, `${t}: ${gone} of ${a.length} blocks changed`);
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

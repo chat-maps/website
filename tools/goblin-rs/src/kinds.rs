@@ -1025,8 +1025,10 @@ pub fn run(src: &str, dir: &str) {
                 }
                 let k = kinds.get_mut(&name).unwrap();
                 k.w += x.weight as f64;
+                // (Where the records say, past 3/4 of a block, at 2 at most: kindtree.mjs.)
+                let ends = k.w >= 0.75 * o.block && crate::names::ends_after(&x.json, (o.block / 4.0) as u64);
                 k.cur.push(x);
-                if k.w >= o.block {
+                if k.w >= 2.0 * o.block || ends {
                     flush(kinds, &name, kind_id);
                 }
             };
