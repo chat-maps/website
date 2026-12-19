@@ -59,7 +59,7 @@ export const TABLES = {
       ["kind", "One tag, <code>key=value</code>. A feature with several tags will appear as multiple rows, once per tag.", "read"],
       ["name", "Its <code>name</code> tag, if any."],
       ["osm", "Its OSM id, <code>w45</code>: links to openstreetmap.org, and <code>within()</code> takes it."],
-      ["tags", "All its tags, as JSON: <code>json_extract(tags, '$.cuisine')</code>. <code>has_tag(tags, 'admin_level=6')</code> (or <code>'name'</code>, any value) reads only what has it; <code>json_extract</code> reads them all.", "has_tag"],
+      ["tags", "All its tags, as JSON. To filter by a tag, use <a href=\"#\" data-go=\"functions\"><code>has_tag(tags, 'brand=Tim Hortons')</code></a>: it limits network data, and <code>json_extract</code> doesn't.", "has_tag"],
       ["lon, lat, geom", "Its point; <code>geom</code> as GeoJSON.", "box"],
       ["shape", "Its GeoJSON: point, line or outline. For <code>length()</code>, <code>area()</code>, <code>within(x.geom, n.shape)</code>…"],
       ["members", "A relation's members, as JSON: <code>[{\"osm\": \"n123\", \"role\": \"platform\"}, …]</code>. Empty for nodes and ways. Use <code>json_each(members)</code> to join them."],
@@ -192,6 +192,8 @@ export function openHelp({ examples, onTry, onBench, page = "start" }) {
   document.addEventListener("keydown", key);
   x.addEventListener("click", close);
   back.addEventListener("mousedown", (e) => { if (e.target === back) close(); });
+  // A link in the help's text to another of its pages: <a data-go="functions">.
+  body.addEventListener("click", (e) => { const a = e.target.closest("a[data-go]"); if (a) { e.preventDefault(); go(a.dataset.go); } });
 
   // An example, as a card: its label, its SQL (green: what decides what's read, on a
   // table's own page), and Try it.
