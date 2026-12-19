@@ -62,8 +62,9 @@ export const TABLES = {
       ["tags", "All its tags, as JSON: <code>json_extract(tags, '$.cuisine')</code>. <code>has_tag(tags, 'admin_level=6')</code> (or <code>'name'</code>, any value) reads only what has it; <code>json_extract</code> reads them all.", "has_tag"],
       ["lon, lat, geom", "Its point; <code>geom</code> as GeoJSON.", "box"],
       ["shape", "Its GeoJSON: point, line or outline. For <code>length()</code>, <code>area()</code>, <code>within(x.geom, n.shape)</code>…"],
+      ["members", "A relation's members, as JSON: <code>[{\"osm\": \"n123\", \"role\": \"platform\"}, …]</code>. Empty for nodes and ways. Use <code>json_each(members)</code> to join them."],
     ],
-    examples: ["Waterloo's biggest parks", "Kitchener's cafés, by cuisine", "Blue Mountain's runs, on the map", "ski runs at Blue Mountain, by difficulty", "Waterloo's longest streets", "Ontario's Tim Hortons with no opening hours (6 MB)"],
+    examples: ["Waterloo's biggest parks", "Kitchener's cafés, by cuisine", "Blue Mountain's runs, on the map", "ski runs at Blue Mountain, by difficulty", "Waterloo's longest streets", "Ontario's Tim Hortons with no opening hours (6 MB)", "the bus routes that stop at Kitchener's Central Station"],
   },
   tag_counts: {
     blurb: "How many of each value of a tag in an area, from the map's data's counts, a tile at a time. Quick: it reads counts, not features.",

@@ -12,7 +12,8 @@
 //   crossings  a and b, each = or like 'x%': the pair, either way round (a row a crossing
 //              of King and Queen is twice: a King, b Queen; a Queen, b King)
 //   pois       kind = 'key=value' (or like 'key=%'), in a box: the map's data, every
-//              feature with the tag (tags: all of them, as JSON; shape: its GeoJSON)
+//              feature with the tag (tags: all of them, as JSON; shape: its GeoJSON;
+//              members: a relation's, as JSON, #588)
 //
 // and, for any of them, lon and lat ranges (between, <, >=, …) and within(geom, place):
 // only the areas that box, or the place's outline's, touches (every area without), and
@@ -198,7 +199,7 @@ export const TABLES = {
   // The map's data: a tag's features in a box (kind = 'amenity=cafe', or like
   // 'amenity=%' for every amenity, or 'amenity=ca%'), read whole (one batch).
   pois: {
-    cols: { kind: "TEXT", name: "TEXT", osm: "TEXT", tags: "TEXT", lon: "REAL", lat: "REAL", geom: "TEXT", shape: "TEXT" },
+    cols: { kind: "TEXT", name: "TEXT", osm: "TEXT", tags: "TEXT", lon: "REAL", lat: "REAL", geom: "TEXT", shape: "TEXT", members: "TEXT" },
     pushed: ["kind"],
     id: ["osm", "kind"],
     needs: "a tag and a box: kind = 'amenity=cafe' (or like 'amenity=%') and within(geom, 'Kitchener') or lon and lat ranges",

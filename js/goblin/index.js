@@ -889,7 +889,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     // pois' shape): not read, its simplified outline or its point in its place (#537).
     // tips: only these tiles (a Set of tips), from the tiles alone, not a copy (the SQL
     // page's first batch for a query with a limit: the tiles with the most matches).
-    async query({ bbox, boxes = null, filter, everything = false, names = null, exact = false, ways = false, quick = false, plan = false, areas = false, coarse = null, shapes: wantShapes = true, tips = null, onProgress, signal } = {}) {
+    async query({ bbox, boxes = null, filter, everything = false, names = null, exact = false, ways = false, quick = false, plan = false, areas = false, coarse = null, shapes: wantShapes = true, members: wantMembers = false, tips = null, onProgress, signal } = {}) {
       const within = boxes ? meetsAny(boxes) : (b) => intersects(b, bbox);
       const pieceReads = []; // (the tiles' pieces it read, if any)
       const boxTiles = boxes ? (await tileList(within, pieceReads)).map((t) => ({ tip: t.tip, zoom: t.zoom, bytes: t.bytes })) : await tilesFor(bbox, pieceReads);
@@ -997,6 +997,8 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
           seen.add(key);
           const properties = { ...r.tags, "@type": type, "@id": r.id };
           if (r.b) properties["@bbox"] = r.b;
+          // A relation's members, [type, id, role] each, if asked for (the SQL page's pois.members).
+          if (wantMembers && r.m) properties["@members"] = r.m;
           // A plain building: its outline is the tiles' polygon under its point (js/core/outlines.js).
           if (r.pt !== undefined) properties["@pt"] = r.pt;
           // A lake: the zoom the tiles have it from (js/main.js draws it from them from then

@@ -27,7 +27,11 @@ test("goblin: tags, kept geometry, and the tiles' IDs for the rest", async () =>
   assert.equal(byId["way/8"].geometry.type, "LineString");
   assert.equal(byId["way/8"].properties["@tile"], undefined);
   assert.deepEqual(byId["relation/9"].properties["@tile"], [93, 112]); // (its member way 11, not merged ways; not its hole, 12)
-  assert.equal(byId["relation/9"].properties["@members"], undefined); // (nothing reads them; a route has thousands)
+  assert.equal(byId["relation/9"].properties["@members"], undefined); // (unless asked for: a route has thousands)
+  const asked = await g.query({ bbox: [-80.7, 43.2, -80.4, 43.5], filter: () => true, members: true });
+  const askedBy = Object.fromEntries(asked.features.map((f) => [f.id, f]));
+  assert.deepEqual(askedBy["relation/9"].properties["@members"], [["w", 11, "outer"], ["w", 12, "inner"]]); // (the SQL page's pois.members, #588)
+  assert.equal(askedBy["way/8"].properties["@members"], undefined);
   const cafes = await g.query({ bbox: [-80.7, 43.2, -80.4, 43.5], filter: (t) => t.amenity === "cafe" });
   assert.equal(cafes.features.length, 1);
   const away = await g.query({ bbox: [-80.45, 43.2, -80.4, 43.25], filter: () => true });

@@ -265,7 +265,8 @@ function finish(scan, chunks) {
 // pois: the map's data (a goblin sidecar, js/goblin/index.js) in a box, with a tag
 // (rules, js/core/rules.js: [{ amenity: "cafe" }]): every feature at once, one batch.
 // kind: the tag's "key=value"; osm: "n123", "w45", "r6"; x and y: its point (a shape's,
-// its box's middle); tags, JSON; shape, its GeoJSON geometry.
+// its box's middle); tags, JSON; shape, its GeoJSON geometry; members, a relation's as JSON
+// ([{ osm: "n123", role: "platform" }, …]; [] for a node or a way).
 // With a limit (SQLite's, tables.js: rows it wants at most), two batches: first the
 // tiles the counts say have the most matches in the box, enough for the limit twice
 // over; then, only if SQLite asks for more, every feature as above but those.
@@ -280,7 +281,7 @@ async function pois({ rules, bbox, boxes, fields, ahead = false, limit = null, r
   }
   const q = { rules, bbox, boxes, fields, filter };
   const tips = limit && !ahead ? await densest({ ...q, boxes: rank || boxes }, limit).catch((e) => { if (/over budget/.test(e?.message)) throw e; return null; }) : null;
-  const fc = await readMap((g, signal) => g.query({ bbox, ...(boxes ? { boxes } : {}), filter, shapes: fields.includes("shape"), ...(tips ? { tips } : {}), signal }));
+  const fc = await readMap((g, signal) => g.query({ bbox, ...(boxes ? { boxes } : {}), filter, shapes: fields.includes("shape"), members: fields.includes("members"), ...(tips ? { tips } : {}), signal }));
   const n = boxes?.length || 1;
   if (!tips) return { scan: 0, chunks: [chunkOf(poiRows(fc.features, q), fields)], fields, done: true, areas: n, read: n, unit: "box" };
   // (The rest, if SQLite asks: more() reads it.)
@@ -293,7 +294,7 @@ async function pois({ rules, bbox, boxes, fields, ahead = false, limit = null, r
 async function morePois(scan) {
   scans.delete(scan.id);
   const { bbox, boxes, fields, filter } = scan.pois;
-  const fc = await readMap((g, signal) => g.query({ bbox, ...(boxes ? { boxes } : {}), filter, shapes: fields.includes("shape"), signal }));
+  const fc = await readMap((g, signal) => g.query({ bbox, ...(boxes ? { boxes } : {}), filter, shapes: fields.includes("shape"), members: fields.includes("members"), signal }));
   const rest = fc.features.filter((f) => !scan.seen.has(f.id));
   return { scan: scan.id, chunks: [chunkOf(poiRows(rest, scan.pois), fields)], fields, done: true, areas: scan.areas, read: scan.areas, unit: "box" };
 }
@@ -347,6 +348,7 @@ function poiRows(features, { rules, fields }) {
       r.x = Math.round(c[0] * 1e5); r.y = Math.round(c[1] * 1e5);
     }
     if (want.has("tags")) { const tags = {}; for (const k in p) if (k[0] !== "@") tags[k] = p[k]; r.tags = JSON.stringify(tags); }
+    if (want.has("members")) r.members = JSON.stringify((p["@members"] || []).map(([t, id, role]) => ({ osm: `${t[0]}${id}`, role: role || "" })));
     if (want.has("shape")) r.shape = f.geometry ? jsonOf(f.geometry) : "";
     return r;
   });
