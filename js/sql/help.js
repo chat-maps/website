@@ -203,7 +203,7 @@ export function openHelp({ examples, onTry, onBench, page = "start" }) {
     const parts = [];
     if (id === "start") {
       parts.push(el("h3", "", "SQLite, over the whole planet, in your browser"));
-      parts.push(el("p", "help-lede", "These five tables aren't downloaded. Each query reads only the slices of the planet's index it needs, by range request: so every query says <b>what</b> it wants, or <b>where</b>, and the table reads from that."));
+      parts.push(el("p", "help-lede", `We expose five <a href="https://www.sqlite.org/vtab.html" target="_blank" rel="noopener">virtual tables</a>. Queries against them read only as much as needed to satisfy the WHERE and LIMIT clauses -- it's important to specify them!`));
       const cards = el("div", "help-cards");
       for (const [t, d] of Object.entries(TABLES)) {
         const a = el("a", "help-card", `<b>${t}</b><p>${d.blurb.split(". ")[0].replace(/\.$/, "")}.</p><span class="help-needs">${NEEDS[t]}</span>`);
