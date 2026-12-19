@@ -88,13 +88,40 @@ function start() {
   let reads = { requests: 0, bytes: 0 };
   const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls || "", textContent: text ?? "" });
   const kb = (b) => (b < 10240 ? `${(b / 1024).toFixed(1)} kB` : `${Math.round(b / 1024)} kB`);
+  // The requests, as the reader says them: started, then their headers (bytes: the log,
+  // and the query's count), then settled (live, from the network, or cached, the
+  // browser's cache's). The stats under the status: the last query's, live as it runs
+  // (its requests in flight, its time so far), and the page's total. (A request of the
+  // last query's that settles after it ends still counts: so the stats may move on a bit.)
+  const sums = () => ({ n: 0, b: 0, cn: 0, cb: 0 });
+  const total = sums();
+  let last = { ...sums(), flying: 0, t0: 0, ms: null };
+  const logRows = new Map();
+  const mbOf = (b) => (b < 1048576 ? kb(b) : `${(b / 1048576).toFixed(1)} MB`);
+  function showStats() {
+    const line = (what, ms, s, flying) => [what, ms, `${s.n} live`, mbOf(s.b), `${s.cn} cached`, mbOf(s.cb), flying ? `${flying} in flight` : ""].map((t, i) => el("span", i && i < 6 ? "num" : "", t));
+    const ms = last.ms ?? (last.t0 ? performance.now() - last.t0 : null);
+    $("stats").replaceChildren(...line("last", ms == null ? "" : `${(ms / 1000).toFixed(1)} s`, last, last.flying), ...line("total", "", total, 0));
+  }
   reader.onmessage = ({ data: m }) => {
     if (m.error) $("status").textContent = `The index: ${m.error}`;
+    if (m.started) { last.flying++; showStats(); }
+    if (m.settled) {
+      const s = m.settled;
+      last.flying = Math.max(0, last.flying - 1);
+      if (!s.failed) for (const x of [last, total]) { if (s.cached) { x.cn++; x.cb += s.bytes; } else { x.n++; x.b += s.bytes; } }
+      const td = logRows.get(s.id);
+      if (td && s.cached) td.textContent += " (cached)";
+      logRows.delete(s.id);
+      showStats();
+    }
     if (!m.request) return;
     const r = m.request;
     reads.requests++; reads.bytes += r.bytes;
-    const tr = document.createElement("tr");
-    tr.append(el("td", "", r.url.replace(/^.*\/([^/]+\/[^/?]+)(\?.*)?$/, "$1")), el("td", "", r.range.replace("bytes=", "")), el("td", "n", kb(r.bytes)), el("td", "n", `${Math.round(r.ms)} ms`));
+    const tr = document.createElement("tr"), read = el("td", "n", kb(r.bytes));
+    tr.append(el("td", "", r.url.replace(/^.*\/([^/]+\/[^/?]+)(\?.*)?$/, "$1")), el("td", "", r.range.replace("bytes=", "")), read, el("td", "n", `${Math.round(r.ms)} ms`));
+    logRows.set(r.id, read);
+    for (const id of logRows.keys()) if (logRows.size > 500) logRows.delete(id); else break;
     $("reqs").prepend(tr);
   };
 
@@ -110,9 +137,17 @@ function start() {
   };
   function query(sql, budget, bind) {
     reads = { requests: 0, bytes: 0 };
+    last = { ...sums(), flying: 0, t0: performance.now(), ms: null };
+    const tick = setInterval(showStats, 200);
+    showStats();
     const id = ++asked;
     db.postMessage({ id, sql, budget, bind });
-    return new Promise((resolve) => waiting.set(id, resolve));
+    return new Promise((resolve) => waiting.set(id, resolve)).then((m) => {
+      clearInterval(tick);
+      last.ms = m.ms;
+      showStats();
+      return m;
+    });
   }
   const ms = (t) => `${Math.round(t)} ms`;
   const split = ({ indexMs, handoverMs, sqliteMs }) => `index ${ms(indexMs)}, handing over ${ms(handoverMs)}, SQLite ${ms(sqliteMs)}`;
