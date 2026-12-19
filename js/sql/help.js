@@ -40,7 +40,7 @@ export const TABLES = {
     examples: ["an address", "every address on a street", "the nearest 35s", "35 King Street, the planet over", "Kitchener's commonest streets with a 35"],
   },
   crossings: {
-    blurb: "Where two streets meet. Each crossing is there both ways round: <code>a</code> King, <code>b</code> Queen, and <code>a</code> Queen, <code>b</code> King.",
+    blurb: "Where two streets meet. Each crossing exists in both orders: <code>a</code> King, <code>b</code> Queen, and <code>a</code> Queen, <code>b</code> King.",
     needs: "<b>Needs both streets.</b> <code>a like 'king%' and b like 'university%'</code> (or <code>=</code>).",
     cols: [
       ["a", "One street.", "read"],
