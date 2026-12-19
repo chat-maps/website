@@ -53,7 +53,7 @@ export const TABLES = {
     examples: ["where King meets Weber (three times)", "every street that crosses Weber"],
   },
   pois: {
-    blurb: "Every feature in the map's data with a given tag: cafés, parks, bus stops, ski runs, boundaries. Each row carries all its OSM tags and its shape.",
+    blurb: "Every feature in the map's data, indexed by each of its tags. Cafés, parks, bus stops, ski runs, boundaries: anything OSM maps.",
     needs: "<b>Needs a tag and a box.</b> <code>kind = 'amenity=cafe'</code> (or <code>like 'amenity=%'</code>), and <code>within(geom, …)</code> or <code>lon</code>/<code>lat</code> ranges.",
     cols: [
       ["kind", "One tag, <code>key=value</code>. A feature with several tags will appear as multiple rows, once per tag.", "read"],
