@@ -20,7 +20,9 @@
 #             (?goblin=NAME&names=planet-names-20261218c): the index reads no tile.
 # Uploads with the AWS CLI to R2, UPLOAD_JOBS at once (default 32): its keys
 # (AWS_ACCESS_KEY_ID, or aws configure) are checked before anything is built.
-#   KEEP=1    keep the sidecar's tiles (by default deleted once packed)
+#   DROP_SIDECAR=1  delete the sidecar's tiles once packed (by default kept: ~45 GB for
+#             the planet, and a rebuild of the packs from them skips the build step, its
+#             36 minutes)
 #   STREAMS   the planet's download streams, with rclone (default 32; openplanetdata.com
 #             suggests 16-32 for 1 Gbit/s, 64 from 8); without rclone, or with GOB_URL, curl
 set -euo pipefail
@@ -139,7 +141,7 @@ if ! has kinds 3 || ! has areas 2; then
   # packs (and listed in their index): before tiles.bin, as they read the index's tiles.
   has kinds 3 || step kinds "$B" kinds "$WORK/sidecar" "$WORK/themed" > "$WORK/kinds.log"
   has areas 2 || step areacopy env COPY=areas "$B" kinds "$WORK/sidecar" "$WORK/themed" > "$WORK/areacopy.log"
-  [ "${KEEP:-}" = 1 ] || find "$WORK/sidecar" -depth -delete
+  [ "${DROP_SIDECAR:-}" != 1 ] || find "$WORK/sidecar" -depth -delete
 fi
 
 # The head columns, from the packs' heads, beside them (and listed in their index).
