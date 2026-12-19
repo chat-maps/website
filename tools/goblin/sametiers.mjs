@@ -4,10 +4,13 @@
 // many places and as likely (js/core/pins.js placeScore and the QRank in its flags) as the
 // table's, at most 8 and 3 of a name; no group is missing or more; the table has no top table
 // beside it; and names.js likeliest finds a sample of groups' rows, by their cells and starts.
+// A z10 or z12 cell's group is there only if the local table has too many of its start in its z10
+// cell for js/core/namesearch.js to read (LOCAL_BLOCKS): one left out mustn't be such a one.
 //   node tools/goblin/sametiers.mjs NAMES_DIR
 import { readFileSync } from "node:fs";
 import { openNames, nameFeature, cellOf, likeliest, TIER_ZOOMS, tierLetters } from "../../js/goblin/names.js";
 import { placeScore } from "../../js/core/pins.js";
+import { LOCAL_BLOCKS } from "../../js/core/namesearch.js";
 
 const [dir] = process.argv.slice(2);
 if (!dir) throw new Error("usage: sametiers.mjs NAMES_DIR");
@@ -87,8 +90,22 @@ for (const [g, rs] of [...got].filter((_, i) => i % 97 === 0)) {
   asked++;
 }
 const missing = [...want.keys()].filter((g) => !got.has(g));
-if (missing.length) fail(`${missing.length} groups not in the tiers table (${missing[0]})`);
-console.log(`tiers: ${got.size} groups, ${rows} rows, as worked out again; ${asked} found by likeliest`);
+// (Left out of a z10 or z12 cell: fine if like() never reads it, its local cell's start found whole.)
+const local = new Map();
+for (const g of missing) {
+  const [parent, start, cell] = g.split("|");
+  const z = +cell.split("/")[0];
+  if (z !== 10 && z !== 12) { fail(`tiers ${g}: not in the tiers table`); continue; }
+  local.set(`${z === 10 ? cell : parent}|${start}`, g);
+}
+let unread = 0;
+for (const [k, g] of local) {
+  for (const { id: area } of ix.index.areas) {
+    if ((await ix.search("local", k, { area, maxBlocks: LOCAL_BLOCKS })).more) fail(`tiers ${g}: left out, but local ${k} has too many to read`);
+  }
+  unread++;
+}
+console.log(`tiers: ${got.size} groups, ${rows} rows, as worked out again; ${asked} found by likeliest; ${missing.length} z10 and z12 groups left out, their ${unread} local cells' starts read whole`);
 if (bad) {
   console.log(`${bad} wrong`);
   process.exit(1);

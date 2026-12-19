@@ -248,7 +248,7 @@ test("names: rows written short, read back whole: kinds as numbers, places from 
   assert.ok(!local.includes("-8054200") && names.includes("-8054200"), "a local row's place is from its cell's corner");
   const ix = await (await import("../js/goblin/names.js")).openNames("https://x.test/names", { fetch: fileFetch(out) });
   const { likeliest } = await import("../js/goblin/names.js");
-  const row = (await likeliest(ix, [`12/${cellOf([-80.542, 43.4699], 12)}`], "dan")).find((r) => r.name === "Dana Porter Library"); // (the tiers table's)
+  const row = (await likeliest(ix, [`8/${cellOf([-80.542, 43.4699], 8)}`], "dan")).find((r) => r.name === "Dana Porter Library"); // (the tiers table's)
   assert.deepEqual([row.x, row.y, row.kind], ["-8054200", "4346990", "amenity=library"]);
   const dekay = (await ix.search("addr", "35 dekay")).rows[0], queen = (await ix.search("addr", "55 queen")).rows[0];
   assert.deepEqual([dekay.number, dekay.street, dekay.city], ["35", "Dekay Street", "Kitchener"]);
@@ -498,4 +498,21 @@ test("names: where two streets meet, by the words said, either way round; the mo
   assert.deepEqual(await names("king", ""), ["King Street East & Kingsway Drive", "King Street East & Queen Street North", "King Street North & University Avenue East", "Kingston Crescent & Queenston Drive"]);
   assert.deepEqual(await names("king", "q"), ["King Street East & Queen Street North", "Kingston Crescent & Queenston Drive"]);
   assert.deepEqual(await names("king", "university", { bbox: [-80.5, 43.4, -80.4, 43.5] }), []);
+});
+
+// The tiers' z10 and z12 cells are built only where like() reads them (names.rs
+// local_overflow): after the local table's search of a cell reads LOCAL_BLOCKS blocks and
+// isn't done. So like() must read those zooms of the tiers only then, as names.rs counts.
+test("names: the tiers' z10 and z12 cells, as names.rs builds them for like()", async () => {
+  const rs = readFileSync(new URL("../tools/goblin-rs/src/names.rs", import.meta.url), "utf8");
+  const { LOCAL_BLOCKS } = await import("../js/core/namesearch.js");
+  const { LOCAL_ZOOM, LOCAL_MAX, TOP_ZOOMS, cellsOf, boxCells } = await import("../js/goblin/names.js");
+  assert.equal(+/const LOCAL_BLOCKS: usize = (\d+);/.exec(rs)[1], LOCAL_BLOCKS);
+  assert.equal(+/const LOCAL_ZOOM: u32 = (\d+);/.exec(rs)[1], LOCAL_ZOOM);
+  // (like()'s top cells finer than z8 are of no more than LOCAL_MAX local cells: read first.)
+  assert.deepEqual(TOP_ZOOMS.slice(1), [LOCAL_ZOOM, LOCAL_ZOOM + 2]);
+  for (const box of [[-80.6, 43.4, -80.4, 43.5], [-80.9, 43.2, -80.1, 43.7], [-81.5, 43, -79.5, 44], [-79.42, 43.63, -79.35, 43.68]]) {
+    const near = [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2];
+    if (+cellsOf(box, near)[0].split("/")[0] > TOP_ZOOMS[0]) assert.ok(boxCells(box, near, LOCAL_ZOOM).length <= LOCAL_MAX, `${box}: read from the local table first`);
+  }
 });
