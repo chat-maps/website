@@ -213,10 +213,11 @@ export function openHelp({ examples, onTry, onBench, page = "start" }) {
     } else if (id === "reads") {
       parts.push(el("h3", "", "Every query says what, or where"));
       parts.push(el("p", "help-lede", "Nothing is downloaded up front. Some conditions in a query's <code>where</code> tell its table which slices of the planet to read; the rest SQLite checks after, row by row."));
-      const pre = el("pre", "", highlight(READS[1], TABLES.pois.cols.filter((c) => c[2] === "read").map((c) => c[0])).replace(/(&#39;|')amenity=cafe'<\/span><\/span>/, "$&<sup class=\"n\">1</sup>").replace(/Kitchener'<\/span>\)<\/span>/, "$&<sup class=\"n\">2</sup>").replace(/'yes'<\/span>/, "$&<sup class=\"n\">3</sup>").replace('<span class="kw">from</span> pois', '<span class="kw">from</span> <span class="read">pois</span>'));
+      const pre = el("pre", "", highlight(READS[1], TABLES.pois.cols.filter((c) => c[2] === "read").map((c) => c[0])).replace(/(&#39;|')amenity=cafe'<\/span><\/span>/, "$&<sup class=\"n\">2</sup>").replace(/Kitchener'<\/span>\)<\/span>/, "$&<sup class=\"n\">3</sup>").replace(/'yes'<\/span>/, "$&<sup class=\"n\">4</sup>").replace('<span class="kw">from</span> pois', '<span class="kw">from</span> <span class="read">pois</span><sup class="n">1</sup>'));
       const ex = card(READS); ex.querySelector("pre").replaceWith(pre);
       const grid = el("div", "help-split");
       grid.append(el("ol", "help-anno",
+        "<li><b>Which table:</b> <code>pois</code> decides what can be read at all: the map's features, one tag at a time. Each table reads in its own way, and needs its own conditions.</li>" +
         "<li><b>What:</b> <code>kind</code> picks which features are read: only cafés.</li>" +
         "<li><b>Where:</b> <code>within()</code> reads only the areas Kitchener's outline touches, and keeps the rows inside it. <code>lon</code> and <code>lat</code> ranges do the same for a box. With neither, a table reads all 54 of the index's areas.</li>" +
         "<li><b>Checked after:</b> anything else, like this <code>json_extract</code>. It's right, but it doesn't make the read smaller.</li>"), ex);
