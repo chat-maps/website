@@ -4,7 +4,7 @@
 const K = "lon between -80.65 and -80.4 and lat between 43.38 and 43.53"; // (Kitchener-Waterloo)
 export const EXAMPLES = [
   ["an address", `select number, street, city, lon, lat\nfrom addresses\nwhere number = '327' and street like 'northlake%'\n  and within(geom, 'Waterloo, Ontario')`],
-  ["a crossing", `select a, b, lon, lat\nfrom crossings\nwhere a like 'king%' and b like 'university%'\n  and within(geom, 'Waterloo, Ontario')`],
+  ["where King meets Weber (three times)", `select a, b, lon, lat\nfrom crossings\nwhere a like 'king%' and b like 'weber%'\n  and within(geom, 'Region of Waterloo')`],
   ["the nearest 35s", `select number, street, lon, lat\nfrom addresses\nwhere number = '35' and ${K}\norder by (lon + 80.52) * (lon + 80.52) + (lat - 43.46) * (lat - 43.46)\nlimit 20`],
   ["every address on a street", `select number, street, city, lon, lat\nfrom addresses\nwhere street = 'Northlake Drive' and within(geom, 'Waterloo, Ontario')\norder by cast(number as int)`],
   ["35 King Street, the planet over", `select number, street, city, lon, lat\nfrom addresses\nwhere number = '35' and street like 'king street%'`],

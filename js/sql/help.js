@@ -50,7 +50,7 @@ export const TABLES = {
       ["country", "Its town's country (OSM <code>admin_level</code> 2), in English where OSM has it."],
       ["lon, lat, geom", "Where they cross; <code>geom</code> as GeoJSON.", "box"],
     ],
-    examples: ["a crossing"],
+    examples: ["where King meets Weber (three times)"],
   },
   pois: {
     blurb: "Every feature in the map's data with a given tag: cafés, parks, bus stops, ski runs, boundaries. Each row carries all its OSM tags and its shape.",
