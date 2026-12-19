@@ -1574,18 +1574,9 @@ fn block_ends(text: &str) -> bool {
     ends_after(text, (BLOCK - BLOCK_MIN) as u64)
 }
 /// js/goblin/names.js endsAfter: whether a block may end after this text, one in about
-/// `every` UTF-16 units' worth (FNV-1a of its UTF-16 code units, mixed by MurmurHash3's
-/// finalizer). The kinds copy's blocks' too.
+/// `every` UTF-16 units' worth (xxHash32, seed 0, of its UTF-8). The kinds copy's blocks' too.
 pub fn ends_after(text: &str, every: u64) -> bool {
-    let (mut h, mut n) = (0x811c9dc5u32, 0u64);
-    for u in text.encode_utf16() {
-        h = (h ^ u as u32).wrapping_mul(0x01000193);
-        n += 1;
-    }
-    h = (h ^ (h >> 16)).wrapping_mul(0x85ebca6b);
-    h = (h ^ (h >> 13)).wrapping_mul(0xc2b2ae35);
-    h ^= h >> 16;
-    (h as u64) * every < n << 32
+    (xxhash_rust::xxh32::xxh32(text.as_bytes(), 0) as u64) * every < (utf16_len(text) as u64) << 32
 }
 
 fn blocks_of(name: &str, rows: &[String], pre: &str, kinds: &Kinds) -> Vec<(String, String, usize)> {

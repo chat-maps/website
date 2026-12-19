@@ -140,6 +140,7 @@ dependencies = [
  "serde",
  "serde_json",
  "unicode-normalization",
+ "xxhash-rust",
  "zstd",
  "zstd-sys",
 ]
@@ -433,6 +434,12 @@ checksum = "75cd3fb03d5288b3ba9a1ee103ac7e9cbb59f0b03d64f8ddfcc04dd42758a85d"
 dependencies = [
  "tinyvec",
 ]
+
+[[package]]
+name = "xxhash-rust"
+version = "0.8.21"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "40de123dbb523ebcc00d61ec01840ad192578afc378d859f3429caa38308fad5"
 
 [[package]]
 name = "zmij"
