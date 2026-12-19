@@ -117,7 +117,7 @@ const CELL_MAX = 64, CELL_ALL = 4096;
 
 export const TABLES = {
   names: {
-    cols: { name: "TEXT", also: "TEXT", kind: "TEXT", addr: "TEXT", nearby: "TEXT", area: "TEXT", lon: "REAL", lat: "REAL", geom: "TEXT" },
+    cols: { name: "TEXT", also: "TEXT", kind: "TEXT", addr: "TEXT", nearby: "TEXT", town: "TEXT", popularity: "INTEGER", size_m2: "REAL", lon: "REAL", lat: "REAL", geom: "TEXT" },
     pushed: ["name", "also"],
     needs: "a name: name = 'Tim Hortons', or name like 'tim hort%' (or the same on also)",
     // One of name or also: the keys under it; rows whose that name starts so.
@@ -131,7 +131,7 @@ export const TABLES = {
     },
   },
   addresses: {
-    cols: { number: "TEXT", street: "TEXT", city: "TEXT", area: "TEXT", lon: "REAL", lat: "REAL", geom: "TEXT" },
+    cols: { number: "TEXT", street: "TEXT", city: "TEXT", town: "TEXT", lon: "REAL", lat: "REAL", geom: "TEXT" },
     pushed: ["number", "street"],
     needs: "a house number (number = '35'), or a box: within(geom, 'Kitchener') or lon and lat ranges",
     plan(c, bbox) {
@@ -148,7 +148,7 @@ export const TABLES = {
     },
   },
   crossings: {
-    cols: { a: "TEXT", b: "TEXT", area: "TEXT", lon: "REAL", lat: "REAL", geom: "TEXT" },
+    cols: { a: "TEXT", b: "TEXT", town: "TEXT", lon: "REAL", lat: "REAL", geom: "TEXT" },
     pushed: ["a", "b"],
     needs: "both streets: a like 'king%' and b like 'university%'",
     // A pair is one row, under the first word of one of its names (js/core/namesearch.js
@@ -229,8 +229,18 @@ function startOf(conds, keyOf) {
   return { prefix: keyOf(m[1]), check: true };
 }
 const namesOf = (v) => String(v ?? "").split(/;|\|/);
-// The index's field a column is read from (lon, lat and geom: from x and y).
-const FIELD = { nearby: "where", lon: "x", lat: "y", geom: "x" };
+// The index's field a column is read from (lon, lat and geom: from x and y). town: the
+// reader's, from the row's town id (reader.js townsOf). popularity: flags' QRank (flags >> 2;
+// its lower bits, Wikidata's and pins', not ours to show); size_m2: area's (log2 of its
+// box's m², 0 a point).
+const FIELD = { nearby: "where", lon: "x", lat: "y", geom: "x", popularity: "flags", size_m2: "area" };
+// A text column's value i as a whole number, from its bytes (no string made): null if none.
+const intAt = (t, i) => {
+  if (!t) return null;
+  let v = 0, any = false;
+  for (let k = t.starts[i], end = t.starts[i + 1] - 1; k < end; k++) { const d = t.bytes[k] - 48; if (d < 0 || d > 9) return null; v = v * 10 + d; any = true; }
+  return any ? v : null;
+};
 const fieldsOf = (col) => (col === "lon" ? ["x"] : col === "lat" ? ["y"] : col === "geom" ? ["x", "y"] : [FIELD[col] || col]);
 
 // Crossings' columns, the other way round.
@@ -327,6 +337,8 @@ export function installTables(sqlite3, db, ask, scans) {
   // The plans xBestIndex made, by idxNum: { cons: [[column, op], …] in xFilter's argument
   // order, used: the columns the query reads }.
   const plans = [];
+  // Towns' names by id (the reader's): for the town column, kept a page.
+  const townNames = new Map();
   // (geom's scratch buffer, for xColumn: 64 bytes, a point's GeoJSON fits.)
   const enc = new TextEncoder();
   let scratchAt = 0, scratchView = null;
@@ -556,6 +568,32 @@ export function installTables(sqlite3, db, ask, scans) {
             return;
           }
           if (cols[k] instanceof Int32Array) { X.sqlite3_result_int(pCtx, cols[k][i]); return; }
+          // A town: its name, for the row's town id, the reader's: asked for the kept rows'
+          // ids from this one on, 64 rows' at first, then twice as many each time (a limit's
+          // few rows ask for few), and kept a page.
+          if (k === "town") {
+            const ids = cols.town;
+            if (!ids) { X.sqlite3_result_null(pCtx); return; }
+            if (c.townsFor !== c.batch) Object.assign(c, { townsFor: c.batch, townsTo: 0, townsRun: 64 });
+            if (c.i >= c.townsTo) {
+              const to = Math.min(c.list.length, c.i + c.townsRun);
+              const want = [...new Set(c.list.slice(c.i, to).map((j) => ids[c.width === 2 ? j >> 1 : j]))].filter((id) => id && !townNames.has(id));
+              // (Over budget, say: the query's error, its message.)
+              try { if (want.length) for (const [id, n] of Object.entries(ask({ towns: want }).towns)) townNames.set(id, n); }
+              catch (e) { capi.sqlite3_result_error(pCtx, String(e?.message || e), -1); return capi.SQLITE_ERROR; }
+              Object.assign(c, { townsTo: to, townsRun: c.townsRun * 2 });
+            }
+            const n = townNames.get(ids[i]);
+            if (n) capi.sqlite3_result_js(pCtx, n); else X.sqlite3_result_null(pCtx);
+            return;
+          }
+          if (k === "popularity" || k === "size_m2") {
+            const v = intAt(c.batch.text?.[FIELD[k]], i);
+            if (v == null) X.sqlite3_result_null(pCtx);
+            else if (k === "popularity") X.sqlite3_result_int(pCtx, v >> 2);
+            else X.sqlite3_result_double(pCtx, v ? Math.round(2 ** v) : 0);
+            return;
+          }
           // (A point's GeoJSON, written into a scratch buffer SQLite copies from: not a
           // string made and handed over a row at a time, 2.5 µs each.)
           if (k === "geom") {

@@ -98,8 +98,7 @@ function answerRows(meta, chunks, fields) {
       for (const c of live) { if (c.cols[f]) a.set(c.cols[f].subarray(c.from), at); at += c.n - c.from; }
       return new Uint8Array(a.buffer);
     }
-    // (A field the index hasn't, area: the chunk's area, each row.)
-    const bits = live.map((c) => (c.cols[f] ? c.cols[f].bytes.subarray(c.cols[f].starts[c.from]) : f === "area" ? enc.encode(Array(c.n - c.from).fill(c.area).join("\u0001")) : new Uint8Array(c.n - c.from - 1).fill(1)));
+    const bits = live.map((c) => (c.cols[f] ? c.cols[f].bytes.subarray(c.cols[f].starts[c.from]) : new Uint8Array(c.n - c.from - 1).fill(1)));
     const out = new Uint8Array(bits.reduce((k, b) => k + b.length, 0) + Math.max(0, bits.length - 1));
     let at = 0;
     bits.forEach((b, i) => { if (i) out[at++] = 1; out.set(b, at); at += b.length; });
@@ -187,6 +186,24 @@ async function more({ scan: id }) {
 function skipped(chunks, skip) {
   for (const c of chunks) { const k = Math.min(skip, c.n); c.from = k; skip -= k; }
   return chunks;
+}
+// Towns' names, for tables.js's town column: { towns: ids } -> { towns: { id: name } }, from
+// the index's towns table (keyed by id: base 36, every key as wide; a row's town id has no
+// leading zeros). Each looked up once a page, side by side (a town's neighbours' ids are
+// near its own, in one block); asked only for the rows a query keeps.
+const townName = new Map(); // id -> name ("": none)
+async function townsOf({ towns: ids }) {
+  const want = [...new Set(ids)].filter((id) => id && !townName.has(id));
+  if (want.length) {
+    // (The ids' width: the table's first key's, as its list of pages says: ["00000", size].)
+    const width = names.index.tables.towns?.pages?.find((p) => Array.isArray(p))?.[0].length ?? 0;
+    withinBudget();
+    await Promise.all(want.sort().map(async (id) => {
+      const key = id.padStart(width, "0"), r = await names.search("towns", key, { area: "", maxBlocks: 1 });
+      townName.set(id, r.rows.find((x) => x.key === key)?.name ?? "");
+    }));
+  }
+  return { towns: Object.fromEntries(ids.map((id) => [id, townName.get(id) ?? ""])) };
 }
 function finish(scan, chunks) {
   const done = scan.at >= scan.pieces.length;
@@ -353,7 +370,7 @@ onmessage = async ({ data: m }) => {
       if (q.begin) { epoch++; spent = 0; budget = q.budget ?? Infinity; timing = { searchMs: 0, encodeMs: 0 }; return answer({}); }
       if (q.timing) return answer({ timing });
       const t0 = performance.now();
-      const res = q.place != null ? await outline(q) : q.rules ? await pois(q) : q.counts != null ? await tagCounts(q) : q.scan != null ? await more(q) : await search(q);
+      const res = q.towns ? await townsOf(q) : q.place != null ? await outline(q) : q.rules ? await pois(q) : q.counts != null ? await tagCounts(q) : q.scan != null ? await more(q) : await search(q);
       timing.searchMs += performance.now() - t0;
       if (res.chunks) { const { chunks, fields, ...meta } = res; answerRows(meta, chunks, fields); } else answer(res);
     } catch (e) {

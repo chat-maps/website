@@ -29,7 +29,7 @@ export const EXAMPLES = [
   ["how far Waterloo homes are from a bus stop, as a chart (9 MB)", `-- Each home's nearest stop (nearest(): within 2 km, else none), then the share of homes\n-- within each 50 m: a cumulative distribution. A result of numbers by numbers, in order, is charted.\nwith d as materialized (\n  select n.distance as m\n  from pois h left join nearest('highway=bus_stop', h.geom) n\n  where h.kind like 'addr:housenumber=%' and within(h.geom, 'Waterloo, Ontario')\n),\nb as (select cast(m / 50 as int) * 50 + 50 as metres, count(*) as n from d where m is not null group by 1)\nselect metres, round(100.0 * sum(n) over (order by metres) / (select count(*) from d), 1) as "% of homes"\nfrom b order by metres`, 20],
   ["Kitchener's commonest amenities", `-- From the map's data's counts, a tile at a time: count an estimate (a tile partly in\n-- Kitchener counts its part), between least and most.\nselect value, count, least, most\nfrom tag_counts\nwhere key = 'amenity' and within(geom, 'Kitchener')\norder by count desc limit 20`],
   ["Toronto's cuisines", `select value as cuisine, count\nfrom tag_counts\nwhere key = 'cuisine' and within(geom, 'Toronto')\norder by count desc limit 20`],
-  ["the whole planet (1.3 MB)", `select area, count(*) as n\nfrom names\nwhere name like 'tim hortons%'\ngroup by area order by n desc`],
+  ["the whole planet, by town (2.5 MB)", `select town, count(*) as n\nfrom names\nwhere name like 'tim hortons%'\ngroup by town order by n desc limit 20`],
 ];
 // The examples menu's groups, by label (anything not named: "Map features").
 export const GROUPS = ["Addresses", "Names", "Map features", "Tag counts", "Joins", "Charts"];
