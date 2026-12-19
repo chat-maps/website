@@ -33,6 +33,7 @@ mod columns;
 mod crossings;
 mod geometry;
 mod gzip;
+mod hashes;
 mod idsbin;
 mod jsmath;
 mod json;
@@ -423,6 +424,10 @@ fn main() {
         names::run(&args[2], &args[3]);
         return;
     }
+    if args.len() == 5 && args[1] == "hashes" {
+        hashes::run(&args[2], &args[3], &args[4]);
+        return;
+    }
     if args.len() == 4 && args[1] == "crossings" {
         crossings::run(&args[2], &args[3]);
         return;
@@ -436,7 +441,7 @@ fn main() {
         return;
     }
     if args.len() != 4 {
-        eprintln!("usage: goblin-rs GOB IDS.json[,IDS2.json…] OUTDIR  (or: goblin-rs themed SIDECAR_DIR OUTDIR, or: goblin-rs columns SIDECAR_DIR OUT [PACKS], or: goblin-rs names SIDECAR_DIR OUTDIR, or: goblin-rs kinds SIDECAR_DIR GOBLIN_DIR, or: goblin-rs crossings GOB OUT.tsv, or: goblin-rs points GOB, or: goblin-rs predict-ids GOB OUT.json|OUT.bin [w,s,e,n…], or: goblin-rs ids-bin IDS.json[,IDS2.json…] OUT.bin)");
+        eprintln!("usage: goblin-rs GOB IDS.json[,IDS2.json…] OUTDIR  (or: goblin-rs themed SIDECAR_DIR OUTDIR, or: goblin-rs columns SIDECAR_DIR OUT [PACKS], or: goblin-rs names SIDECAR_DIR OUTDIR, or: goblin-rs kinds SIDECAR_DIR GOBLIN_DIR, or: goblin-rs crossings GOB OUT.tsv, or: goblin-rs hashes PACKS_DIR NAMES_DIR OUT, or: goblin-rs points GOB, or: goblin-rs predict-ids GOB OUT.json|OUT.bin [w,s,e,n…], or: goblin-rs ids-bin IDS.json[,IDS2.json…] OUT.bin)");
         std::process::exit(2);
     }
     if std::env::var("ONLY").is_ok() {
