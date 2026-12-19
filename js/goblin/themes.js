@@ -10,8 +10,6 @@
 // value, or lists the keys, can't be answered from the probe: the probe's themes are
 // read ("maybe"). So a theme left out never holds a match.
 
-import { NAME_KEYS, norm } from "../core/filters.js";
-
 export const THEMES = ["poi", "buildings", "addresses", "points", "land", "roads", "routes"];
 
 const POINTY = new Set(["tree", "shrub", "crossing", "street_lamp", "traffic_signals", "stop", "give_way", "bus_stop", "pole", "tower", "gate", "bollard", "kerb", "turning_circle", "milestone", "rock"]);
@@ -40,63 +38,9 @@ export const MIN_USES = 10;
 // only when common.
 export const WORD = /^[a-z][a-z_]{0,39}(;[a-z][a-z_]{0,39})*$/;
 
-// ---------- names ----------
-// A head can't keep names, so a name search would read every theme. Instead it has,
-// per theme, a Bloom filter of the words in its names (NAME_KEYS and brand, as
-// js/core/filters.js's name and names filters read them): a theme where some word of
-// the name is missing can't hold it. (A Bloom filter can say yes wrongly, never no.)
-const BITS_PER_WORD = 12, HASHES = 6;
-// In it: each word, each pair of words side by side, and each whole name ("=…").
-const words = (v) => norm(v).trim().split(" ").filter(Boolean);
-const pairs = (ws) => ws.slice(1).map((w, i) => `${ws[i]} ${w}`);
-const entries = (v) => { const ws = words(v); return [...ws, ...pairs(ws), `=${ws.join(" ")}`]; };
-// Which hash (index.json's nameHash): 1, before (its b signed, as `(b >>> 0) | 1` gives
-// it, so for about 4 in 10 words some bits (a + i * b) % m came out negative and went
-// unused, #331); 2, b unsigned, every bit used (#329).
-export const NAME_HASH = 2;
-function hashes(word, nameHash) {
-  let a = 2166136261, b = 5381;
-  for (let i = 0; i < word.length; i++) {
-    const c = word.charCodeAt(i);
-    a = Math.imul(a ^ c, 16777619);
-    b = Math.imul(b, 33) ^ c;
-  }
-  return [a >>> 0, nameHash >= 2 ? (b | 1) >>> 0 : (b >>> 0) | 1];
-}
-const bitsOf = (word, m, nameHash = NAME_HASH) => { const [a, b] = hashes(word, nameHash); return Array.from({ length: HASHES }, (_, i) => (a + i * b) % m); };
-function bloom(set, nameHash) {
-  const m = Math.max(64, Math.ceil((set.size * BITS_PER_WORD) / 8) * 8);
-  const bytes = new Uint8Array(m / 8);
-  for (const w of set) for (const bit of bitsOf(w, m, nameHash)) bytes[bit >> 3] |= 1 << (bit & 7);
-  return bytes;
-}
-// (Hash 1's negative bits: bloom set none of those, so they say nothing here either;
-// read as unset, they had the word missing wherever it was, #331.)
-const has = (bytes, word, nameHash) => bitsOf(word, bytes.length * 8, nameHash).every((bit) => bit < 0 || (bytes[bit >> 3] >> (bit & 7)) & 1);
-function toBase64(bytes) {
-  let s = "";
-  for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
-  return btoa(s);
-}
-const fromBase64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
-
-/** The theme bits whose names could hold one of `names`: as a whole name (exact), or
- *  as words in a row in a name (every word and pair of words there). A head with no
- *  names' filters (#406): any theme may. */
-export function themesNamed(head, names, exact = false, nameHash = 1) {
-  if (!head.names) return ~0;
-  head.blooms ||= head.names.map((s) => (s ? fromBase64(s) : null));
-  const tests = names.map((n) => { const ws = words(n); return exact ? [`=${ws.join(" ")}`] : [...ws, ...pairs(ws)]; });
-  let need = 0;
-  head.blooms.forEach((b, i) => {
-    if (b && tests.some((es) => es.every((e) => has(b, e, nameHash)))) need |= 1 << i;
-  });
-  return need;
-}
-
 // ---------- way names ----------
 // The names filter (js/core/filters.js, for js/core/gaps.js) looks for ways by their
-// whole name, often hundreds of names at once: so many that the Bloom filters say yes
+// whole name, often hundreds of names at once: so many that per-theme Bloom filters (heads had them before #406) said yes
 // in nearly every theme. A tile also holds, apart from its head and read only for
 // that filter, each theme's way names as sorted 32-bit hashes: [count per theme,
 // then the hashes, theme by theme], little-endian. (A name wrongly found there
@@ -144,12 +88,11 @@ export function hintsOf([name, ...args]) {
 }
 
 /** A tile's head: { probes: [[tags kept, keys stripped, type bits (n 1, w 2, r 4), theme bits], …] }.
- *  With `blooms` (only to test reading older heads, #406), also names: per theme, its
- *  names' Bloom filter (base64), or null. */
+ *  (Older heads also had names: per theme, a Bloom filter of its names, unread since #406.) */
 const TYPE_BIT = { n: 1, w: 2, r: 4 };
 // bits: each record's theme bits, if not its theme's alone (goblin-10: a poi record's
-// piece too, poiPieces). nameHash: the names' (NAME_HASH; 1 as before, for tests).
-export function headOf(records, { keys = null, bits = null, blooms = false, nameHash = NAME_HASH } = {}) {
+// piece too, poiPieces).
+export function headOf(records, { keys = null, bits = null } = {}) {
   const themes = records.map(themeOf);
   const uses = new Map();
   for (const r of records) for (const k in r.tags) { const kv = `${k}=${r.tags[k]}`; uses.set(kv, (uses.get(kv) || 0) + 1); }
@@ -174,13 +117,7 @@ export function headOf(records, { keys = null, bits = null, blooms = false, name
     p[3] |= bits ? bits[i] : 1 << themes[i];
   });
   const head = { probes: [...probes.values()].map(([kept, stripped, types, themes]) => [kept, [...stripped].sort(), types, themes]) };
-  if (!blooms) return head;
-  const named = THEMES.map(() => new Set());
-  for (const [i, r] of records.entries()) {
-    const set = named[themes[i]];
-    for (const k of [...NAME_KEYS, "brand"]) if (typeof r.tags[k] === "string") for (const e of entries(r.tags[k])) set.add(e);
-  }
-  return { ...head, names: named.map((set) => (set.size ? toBase64(bloom(set, nameHash)) : null)) };
+  return head;
 }
 
 // ---------- poi pieces (goblin-10) ----------
