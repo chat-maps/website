@@ -85,6 +85,7 @@ use crate::tiledec::{self, Geom, Rec, Tile};
 use rayon::prelude::*;
 use regex::Regex;
 use rustc_hash::{FxHashMap, FxHashSet};
+use std::borrow::Cow;
 use std::cmp::Ordering;
 use std::fmt::Write as _;
 use std::io::{BufRead, BufReader, Write};
@@ -1517,8 +1518,12 @@ impl Table {
     /// dictionary: a part's, ~15 kB and a read of its own, saved ~450 bytes a block, and a
     /// search reads a few of a part's blocks.)
     fn add(&mut self, pre: &str, rows: &[String], kinds: &Kinds, cfg: &Cfg) {
-        self.rows += rows.len();
-        let blocks = blocks_of(self.name, rows, pre, kinds);
+        self.add_with(pre, rows.len(), |i| Cow::Borrowed(rows[i].as_str()), kinds, cfg);
+    }
+    /// As add, of n rows made when asked (not all held at once).
+    fn add_with<'a>(&mut self, pre: &str, n: usize, rows: impl Fn(usize) -> Cow<'a, str> + Sync, kinds: &Kinds, cfg: &Cfg) {
+        self.rows += n;
+        let blocks = blocks_of(self.name, n, rows, pre, kinds);
         if blocks.is_empty() {
             return;
         }
@@ -1672,14 +1677,18 @@ pub fn ends_after(text: &str, every: u64) -> bool {
     (xxhash_rust::xxh32::xxh32(text.as_bytes(), 0) as u64) * every < (utf16_len(text) as u64) << 32
 }
 
-fn blocks_of(name: &str, rows: &[String], pre: &str, kinds: &Kinds) -> Vec<(String, String, usize)> {
-    let key = |i: usize| format!("{pre}{}", &rows[i][..rows[i].find('\t').unwrap()]);
-    let full = |i: usize| format!("{pre}{}", encode_row(name, &rows[i], kinds));
+/// (rows: the i-th of n, borrowed or made when asked: #461.)
+fn blocks_of<'a>(name: &str, n: usize, rows: impl Fn(usize) -> Cow<'a, str> + Sync, pre: &str, kinds: &Kinds) -> Vec<(String, String, usize)> {
+    let key = |i: usize| {
+        let r = rows(i);
+        format!("{pre}{}", &r[..r.find('\t').unwrap()])
+    };
+    let full = |i: usize| format!("{pre}{}", encode_row(name, &rows(i), kinds));
     // Each row's line as it follows the one before (worked out on every core), and its
     // length; a block's first follows nothing: worked out again where blocks are cut, in
     // order, by lengths alone.
     // Whether a block may end after it, too: where the rows say, not every BLOCK (#432).
-    let (lines, ends): (Vec<(String, usize)>, Vec<bool>) = (0..rows.len())
+    let (lines, ends): (Vec<(String, usize)>, Vec<bool>) = (0..n)
         .into_par_iter()
         .map(|i| {
             let f = full(i);
@@ -2156,14 +2165,21 @@ pub fn run(src: &str, out: &str) {
             if let Some(path) = spill {
                 spill_rows(&path, &addrs);
             }
-            // (The same rows under their cells: addrcell.)
+            // (The same rows under their cells: addrcell. Not a copy of them, each with its
+            // cell, but their order, made as the blocks are: #461. A row's cell and the row,
+            // sorted, are its cell's "zoom/x/y|" sorted, then the row: as addrs are.)
             if let Some(t) = addrcell_t {
-                let mut rows: Vec<String> = addrs.par_iter().map(|r| {
+                let cells: Vec<(i64, i64)> = addrs.par_iter().map(|r| {
                     let (x, y) = last_two_tabs(r);
-                    format!("{LOCAL_ZOOM}/{}|{r}", cell_of(int(&r[x + 1..y]) as f64 / 1e5, int(&r[y + 1..]) as f64 / 1e5, LOCAL_ZOOM))
+                    cell_xy(int(&r[x + 1..y]) as f64 / 1e5, int(&r[y + 1..]) as f64 / 1e5, LOCAL_ZOOM)
                 }).collect();
-                sort16(&mut rows);
-                t.add(pre, &rows, no_kinds, cfg);
+                let mut heads: Vec<String> = cells.iter().copied().collect::<FxHashSet<_>>().into_iter().map(|(x, y)| format!("{LOCAL_ZOOM}/{x}/{y}|")).collect();
+                sort16(&mut heads);
+                let rank: FxHashMap<&str, u32> = heads.iter().enumerate().map(|(i, h)| (h.as_str(), i as u32)).collect();
+                let mut order: Vec<(u32, u32)> = cells.par_iter().enumerate().map(|(i, &(x, y))| (rank[format!("{LOCAL_ZOOM}/{x}/{y}|").as_str()], i as u32)).collect();
+                drop(cells);
+                order.par_sort_unstable();
+                t.add_with(pre, order.len(), |i| Cow::Owned(format!("{}{}", heads[order[i].0 as usize], addrs[order[i].1 as usize])), no_kinds, cfg);
             }
             if let Some(t) = addrst_t {
                 t.add(pre, &street_rows(&addrs), no_kinds, cfg);
