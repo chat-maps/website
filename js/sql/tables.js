@@ -122,7 +122,9 @@ export const TABLES = {
   names: {
     cols: { name: "TEXT", alias: "TEXT", kind: "TEXT", addr: "TEXT", town: "TEXT", region: "TEXT", country: "TEXT", popularity: "INTEGER", size_m2: "REAL", lon: "REAL", lat: "REAL", geom: "TEXT" },
     pushed: ["name", "alias"],
-    id: ["name", "also", "kind", "x", "y"],
+    // (Not its kind: a query would read it just for this, a quarter of a big one's time, #567. Two
+    // places of a name at one point are one, but only to an or.)
+    id: ["name", "x", "y"],
     needs: "a name: name = 'Tim Hortons', or name like 'tim hort%' (or the same on alias)",
     // alias's keys (every row) or else name's (its main rows: the index's also empty);
     // rows whose names start so (each like: SQLite leaves them to us). (A plan: the table
