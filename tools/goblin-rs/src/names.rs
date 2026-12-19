@@ -1072,7 +1072,7 @@ struct Bnd {
 /// (Its rings' points one after another, each once: an edge is a point and the next, of
 /// the same ring, numbered by its first. On the tiles' 1e-5° grid as whole numbers where
 /// all of them are, the same f64s again when read: a quarter of the bytes of edges as f64
-/// pairs, a planet's ~5 GB, #461.)
+/// pairs, #461.)
 struct Shape {
     town: u32,
     bbox: [f64; 4],
