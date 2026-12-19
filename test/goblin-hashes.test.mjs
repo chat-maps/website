@@ -8,6 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gzipSync, gunzipSync } from "node:zlib";
 import { boxOf } from "../js/goblin/tilesbin.js";
+import { goblin } from "./goblin.helper.mjs";
 
 const root = new URL("..", import.meta.url).pathname;
 // Four zoom-6 tiles of places; `edit`: one place's name in tile 3 changed.
@@ -22,9 +23,9 @@ function build(dir, edit) {
   });
   writeFileSync(join(dir, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles }));
   const packs = join(dir, "themed"), names = join(dir, "names");
-  execFileSync("node", [join(root, "tools/goblin/themed.mjs"), join(dir, "src"), packs], { env: { ...process.env, JOBS: "1" } });
-  execFileSync("node", [join(root, "tools/goblin/kinds.mjs"), join(dir, "src"), packs], { env: { ...process.env, BLOCK_KB: "2", DIR_KB: "0.3", ROOT: "2", TOP: "2" }, stdio: "ignore" });
-  execFileSync("node", [join(root, "tools/goblin/names.mjs"), packs, names], { stdio: "ignore" });
+  goblin(["themed", join(dir, "src"), packs], { env: { ...process.env, JOBS: "1" } });
+  goblin(["kinds", join(dir, "src"), packs], { env: { ...process.env, BLOCK_KB: "2", DIR_KB: "0.3", ROOT: "2", TOP: "2" }, stdio: "ignore" });
+  goblin(["names", packs, names], { stdio: "ignore" });
   execFileSync("node", [join(root, "tools/goblin/hashes.mjs"), packs, names, join(dir, "hashes")], { stdio: "ignore" });
   return join(dir, "hashes");
 }
@@ -71,9 +72,9 @@ test("names, kinds: a place renamed changes its block and the next or so, not ev
       for (let j = 0; j < 6000; j++) rs.push({ t: "n", id: j + 1, tags: { amenity: "cafe", name: `${edit && j === 3000 ? "Zebra Crossing" : "Place"} ${String(j).padStart(5, "0")} ${"abcdefghij"[j % 10].repeat(1 + (j % 23))}` }, p: [bbox[0] + ((j % 80) + 0.5) * (bbox[2] - bbox[0]) / 80, bbox[1] + (Math.floor(j / 80) + 0.5) * (bbox[3] - bbox[1]) / 80] });
       writeFileSync(join(d, "src/tiles/1.json.gz"), gzipSync(JSON.stringify(rs)));
       writeFileSync(join(d, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles: [{ tip: 1, zoom: 6, bbox, features: rs.length }] }));
-      execFileSync("node", [join(root, "tools/goblin/themed.mjs"), join(d, "src"), join(d, "themed")], { env: { ...process.env, JOBS: "1" } });
-      execFileSync("node", [join(root, "tools/goblin/kinds.mjs"), join(d, "src"), join(d, "themed")], { env: { ...process.env, BLOCK_KB: "2", CELL_BITS: "6" }, stdio: "ignore" }); // (the tile one cell)
-      execFileSync("node", [join(root, "tools/goblin/names.mjs"), join(d, "themed"), join(d, "names")], { stdio: "ignore" });
+      goblin(["themed", join(d, "src"), join(d, "themed")], { env: { ...process.env, JOBS: "1" } });
+      goblin(["kinds", join(d, "src"), join(d, "themed")], { env: { ...process.env, BLOCK_KB: "2", CELL_BITS: "6" }, stdio: "ignore" }); // (the tile one cell)
+      goblin(["names", join(d, "themed"), join(d, "names")], { stdio: "ignore" });
       execFileSync("node", [join(root, "tools/goblin/hashes.mjs"), join(d, "themed"), join(d, "names"), join(d, "hashes")], { stdio: "ignore" });
       const hashes = (f) => { const x = readFileSync(join(d, "hashes", f)); return Array.from({ length: x.length / 8 }, (_, i) => x.subarray(i * 8, i * 8 + 8).toString("hex")); };
       sets[edit] = { names: hashes("names/names.bin"), kinds: hashes("kinds.bin") };

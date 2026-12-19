@@ -11,6 +11,7 @@ import { openGoblin } from "../js/goblin/index.js";
 import { kindsOf, kindsFor, kindKeysFor, spansKeys, inKinds, KEYS } from "../js/goblin/kinds.js";
 import { matchRules } from "../js/core/rules.js";
 import { layerFilter } from "../js/core/filters.js";
+import { goblin } from "./goblin.helper.mjs";
 
 // Things spread over a few degrees (several of the copy's cells): places, peaks, a few
 // roads and buildings (left out of the copy), and a road that's a park (the tiles').
@@ -73,10 +74,10 @@ test("goblin kinds: the same features as the tiles alone", async () => {
     writeFileSync(join(dir, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles: [{ tip: 1, zoom: 6, bbox: [-82, 42, -76, 46], features: records.length }] }));
     const root = new URL("..", import.meta.url).pathname;
     const out = join(dir, "out");
-    execFileSync("node", [join(root, "tools/goblin/themed.mjs"), join(dir, "src"), out], { env: { ...process.env, JOBS: "1" } });
+    goblin(["themed", join(dir, "src"), out], { env: { ...process.env, JOBS: "1" } });
     // (Small blocks and directory pieces, and few refs at the top, to have a tree of a few
     // levels; and small cells, split again.)
-    execFileSync("node", [join(root, "tools/goblin/kinds.mjs"), join(dir, "src"), out], { env: { ...process.env, BLOCK_KB: "2", DIR_KB: "0.3", ROOT: "2", TOP: "2", CAP: "1", CAP_BLOCK: "1", CELL_MAX: "2000" }, stdio: "ignore" });
+    goblin(["kinds", join(dir, "src"), out], { env: { ...process.env, BLOCK_KB: "2", DIR_KB: "0.3", ROOT: "2", TOP: "2", CAP: "1", CAP_BLOCK: "1", CELL_MAX: "2000" }, stdio: "ignore" });
     const k = JSON.parse(readFileSync(join(out, "kinds.json")));
     assert.equal(k.version, 3);
     assert.deepEqual(k.kinds, KINDS.map(([a, b]) => `${a}=${b}`).sort());
@@ -188,9 +189,9 @@ test("goblin kinds: its directory in pieces, read as a query needs them (#506)",
     writeFileSync(join(dir, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles: [{ tip: 1, zoom: 6, bbox: [-82, 42, -76, 46], features: records.length }] }));
     const root = new URL("..", import.meta.url).pathname;
     const out = join(dir, "out");
-    execFileSync("node", [join(root, "tools/goblin/themed.mjs"), join(dir, "src"), out], { env: { ...process.env, JOBS: "1" } });
+    goblin(["themed", join(dir, "src"), out], { env: { ...process.env, JOBS: "1" } });
     // (A top ref a kind or so: pieces of a key or two.)
-    execFileSync("node", [join(root, "tools/goblin/kinds.mjs"), join(dir, "src"), out], { env: { ...process.env, BLOCK_KB: "2", DIR_KB: "0.3", ROOT: "8", TOP: "8", CAP: "1", CAP_BLOCK: "1", CELL_MAX: "2000" }, stdio: "ignore" });
+    goblin(["kinds", join(dir, "src"), out], { env: { ...process.env, BLOCK_KB: "2", DIR_KB: "0.3", ROOT: "8", TOP: "8", CAP: "1", CAP_BLOCK: "1", CELL_MAX: "2000" }, stdio: "ignore" });
     execFileSync("node", [join(root, "tools/goblin/kindspieces.mjs"), out], { stdio: "ignore" });
     const index = JSON.parse(readFileSync(join(out, "index.json")));
     assert.deepEqual(index.kinds, { index: "kinds.json", version: 3, root: "kinds.root.json" });

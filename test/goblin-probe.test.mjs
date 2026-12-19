@@ -1,17 +1,16 @@
 // goblin-rs's copies of the browser's functions, held to the browser's own (#491): what
 // the name index is built with is what the browser searches it with. On real names
 // (test/fixtures/probe-corpus.json: a sample of Canada's OpenStreetMap tags) and odd ones.
-// Needs goblin-rs built: GOBLIN_RS, its path (CI's goblin-rs.yml); skipped without it.
+// (goblin-rs built first: test/goblin.helper.mjs.)
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { norm } from "../js/core/filters.js";
 import { houseNumbers, placeScore } from "../js/core/pins.js";
 import { mallPhrase } from "../js/plugins/within/index.js";
 import { nameKeys, keyStreet, cellOf, endsAfter, nameFeature } from "../js/goblin/names.js";
+import { goblin } from "./goblin.helper.mjs";
 
-const rs = process.env.GOBLIN_RS;
 const corpus = JSON.parse(readFileSync(new URL("fixtures/probe-corpus.json", import.meta.url)));
 // (Odd ones: CJK, which the build segments with Intl.Segmenter; outside the BMP; combining
 // marks; case that changes length; ligatures and full-width; spaces of other kinds.)
@@ -20,7 +19,7 @@ const names = [...corpus.names, ...odd], streets = [...corpus.streets, ...odd], 
 
 // Each call both ways: the browser's result, and goblin-rs's (as JSON, through `probe`).
 function both(calls) {
-  const out = execFileSync(rs, ["probe"], { input: calls.map(([f, ...a]) => JSON.stringify([f, ...a])).join("\n") + "\n", maxBuffer: 1 << 28 }).toString().trim().split("\n");
+  const out = goblin(["probe"], { input: calls.map(([f, ...a]) => JSON.stringify([f, ...a])).join("\n") + "\n", maxBuffer: 1 << 28 }).toString().trim().split("\n");
   assert.equal(out.length, calls.length);
   return out.map((l) => JSON.parse(l));
 }
@@ -30,7 +29,7 @@ function same(name, calls, js) {
   assert.deepEqual(wrong.slice(0, 5).map(([c, a, b]) => ({ call: c, browser: a, rust: b })), [], `${name}: ${wrong.length} of ${calls.length} differ`);
 }
 
-test("probe: names as the browser keys and finds them", { skip: !rs && "GOBLIN_RS unset" }, () => {
+test("probe: names as the browser keys and finds them", () => {
   same("norm", names.map((v) => ["norm", v]), (v) => norm(v).trim()); // (goblin-rs's, trimmed)
   same("nameKeys", names.map((v) => ["nameKeys", v]), nameKeys);
   same("keyStreet", streets.map((v) => ["keyStreet", norm(v).trim()]), keyStreet);
@@ -40,7 +39,7 @@ test("probe: names as the browser keys and finds them", { skip: !rs && "GOBLIN_R
   same("sort", [["sort", names]], (v) => [...v].sort());
 });
 
-test("probe: cells, scores and block ends as the browser works them out", { skip: !rs && "GOBLIN_RS unset" }, () => {
+test("probe: cells, scores and block ends as the browser works them out", () => {
   let seed = 1;
   const rnd = () => ((seed = (Math.imul(seed, 1103515245) + 12345) >>> 0) / 4294967296);
   const points = Array.from({ length: 2000 }, () => [Math.round((rnd() * 360 - 180) * 1e5) / 1e5, Math.round((rnd() * 170 - 85) * 1e5) / 1e5]);
@@ -54,7 +53,7 @@ test("probe: cells, scores and block ends as the browser works them out", { skip
   same("endsAfter", names.flatMap((v) => [["endsAfter", v, 2], ["endsAfter", v, 2000]]), endsAfter);
 });
 
-test("probe: Math's log, log10 and cos, to the bit (goblin-rs's jsmath)", { skip: !rs && "GOBLIN_RS unset" }, () => {
+test("probe: Math's log, log10 and cos, to the bit (goblin-rs's jsmath)", () => {
   let seed = 3;
   const rnd = () => ((seed = (Math.imul(seed, 1103515245) + 12345) >>> 0) / 4294967296);
   const xs = Array.from({ length: 20000 }, () => 10 ** (rnd() * 30 - 5) * (1 + rnd()));

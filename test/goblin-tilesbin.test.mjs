@@ -11,6 +11,7 @@ import { encodeTiles, decodeTiles, boxOf, piecesOf, encodePiece, decodePiece } f
 import { columnFromX, rowFromY, xFromLon, yFromLat } from "../js/gob/mercator.js";
 import { openGoblin } from "../js/goblin/index.js";
 import { readIndex, writeIndex } from "../tools/goblin/indexfile.mjs";
+import { goblin } from "./goblin.helper.mjs";
 
 const at = (zoom, lon, lat) => (zoom ? boxOf(zoom, columnFromX(xFromLon(lon), zoom), rowFromY(yFromLat(lat), zoom)) : boxOf(0, 0, 0));
 
@@ -47,7 +48,7 @@ test("tiles.bin: a sidecar reads the same with it", async () => {
     writeFileSync(join(dir, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles }));
     const root = new URL("..", import.meta.url).pathname;
     const json = join(dir, "json"), bin = join(dir, "bin");
-    execFileSync("node", [join(root, "tools/goblin/themed.mjs"), join(dir, "src"), json], { env: { ...process.env, JOBS: "1" } });
+    goblin(["themed", join(dir, "src"), json], { env: { ...process.env, JOBS: "1" } });
     cpSync(json, bin, { recursive: true });
     execFileSync("node", [join(root, "tools/goblin/tilesbin.mjs"), bin], { stdio: "ignore" });
     const index = JSON.parse(readFileSync(join(bin, "index.json")));

@@ -10,6 +10,7 @@ import { gzipSync } from "node:zlib";
 import { partsOf, writtenParts, partAt } from "../js/goblin/parts.js";
 import { boxOf } from "../js/goblin/tilesbin.js";
 import { openGoblin } from "../js/goblin/index.js";
+import { goblin } from "./goblin.helper.mjs";
 
 test("pack parts: written as their starts, read back", () => {
   const parts = [0, 10, 25, 26].map((start, i) => ({ file: `kinds.${i}.pack`, start }));
@@ -43,9 +44,9 @@ test("pack parts: a sidecar in small parts reads as one in a single pack", async
     const root = new URL("..", import.meta.url).pathname;
     const build = (out, partMax) => {
       const env = { ...process.env, JOBS: "1", PART_MAX: String(partMax) };
-      execFileSync("node", [join(root, "tools/goblin/themed.mjs"), join(dir, "src"), out], { env });
-      execFileSync("node", [join(root, "tools/goblin/columns.mjs"), out, out], { env, stdio: "ignore" });
-      execFileSync("node", [join(root, "tools/goblin/kinds.mjs"), join(dir, "src"), out], { env: { ...env, BLOCK_KB: "2", CELL_MAX: "2000" }, stdio: "ignore" });
+      goblin(["themed", join(dir, "src"), out], { env });
+      goblin(["columns", out, out], { env, stdio: "ignore" });
+      goblin(["kinds", join(dir, "src"), out], { env: { ...env, BLOCK_KB: "2", CELL_MAX: "2000" }, stdio: "ignore" });
       execFileSync("node", [join(root, "tools/goblin/tilesbin.mjs"), out], { stdio: "ignore" });
     };
     const small = join(dir, "small"), one = join(dir, "one");
