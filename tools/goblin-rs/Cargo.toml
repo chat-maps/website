@@ -23,6 +23,7 @@ rustc-hash = "2"
 libdeflater = "1.27.1"
 mimalloc = { version = "0.1", default-features = false }
 xxhash-rust = { version = "0.8.21", features = ["xxh32"] }
+sha2 = "0.10"
 
 
 [profile.release]

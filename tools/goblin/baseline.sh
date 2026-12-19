@@ -28,10 +28,11 @@ done
 # Every output file's size (not the files: GBs).
 # (No names with PACKS_ONLY=1.)
 (cd "$WORK" && for d in themed names; do [ ! -d "$d" ] || find "$d" -type f -printf '%s %p\n'; done | sort -k2) > "$OUT/files.txt"
-# Their hashes, file by file and piece by piece (tools/goblin/hashes.mjs, #432): what the
+# Their hashes, file by file and piece by piece (goblin-rs hashes, #432): what the
 # next build changes.
 if [ -s "$WORK/themed/index.json" ]; then
-  node "$REPO/tools/goblin/hashes.mjs" "$WORK/themed" "$WORK/names" "$OUT/hashes" > "$OUT/hashes.log"
+  cargo build --release --locked --quiet --manifest-path "$REPO/tools/goblin-rs/Cargo.toml"
+  "$REPO/tools/goblin-rs/target/release/goblin-rs" hashes "$WORK/themed" "$WORK/names" "$OUT/hashes" > "$OUT/hashes.log"
 fi
 {
   echo "cores: $(nproc)"
