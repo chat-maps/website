@@ -30,7 +30,7 @@ export const TABLES = {
     needs: "<b>Needs a house number or a box.</b> <code>number = '35'</code>, or <code>within(geom, …)</code> or <code>lon</code>/<code>lat</code> ranges.",
     cols: [
       ["number", "The house number, as text: <code>'35'</code>, <code>'12A'</code>.", "read"],
-      ["street", "Its street: <code>= 'Northlake Drive'</code> or <code>like 'northlake%'</code>.", "read"],
+      ["street", "Its <code>addr:street</code>: <code>= 'Northlake Drive'</code> or <code>like 'northlake%'</code>.", "read"],
       ["city", "Its <code>addr:city</code>, when present."],
       ["town", "The city, town, village or hamlet it's in, or nearest to."],
       ["region", "Its town's region (OSM <code>admin_level</code> 4), in English where OSM has it."],
