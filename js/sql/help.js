@@ -14,7 +14,7 @@ export const TABLES = {
     cols: [
       ["name", "Its name.", "read"],
       ["alias", "Any of its names: its name, or an old, short, official or brand name. A thing has a row for each of its names; <code>name</code> searches only the main one.", "read"],
-      ["kind", "What it is: <code>amenity=cafe</code>, <code>highway=residential</code>…"],
+      ["kind", "What it is: <code>amenity=cafe</code>, <code>highway=residential</code>… When a thing has multiple kinds, only one is shown.  TODO: join against the pois table to find all of its kinds."],
       ["addr", "Its address, where it has one."],
       ["town", "The city, town, village or hamlet it's in, or nearest to. Just its name: no region or country."],
       ["popularity", "How well known it is based on <a href=\"https://qrank.wmcloud.org/\" target=\"_blank\" rel=\"noopener\">QRank</a>. Bigger numbers are more popular."],
