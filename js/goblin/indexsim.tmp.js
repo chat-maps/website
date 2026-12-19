@@ -9,7 +9,7 @@
 // openGoblin(base) answers like js/gob's archive: info, tilesFor(bbox), query({bbox, filter}).
 
 import { decodeTile, codeArea } from "./codec.js";
-import { THEMES, DESCRIPTIVE, PIECE, pieceBits, themesFor, themesNamed, readWayNames, themesWithWays } from "./themes.js";
+import { THEMES, DESCRIPTIVE, PIECE, pieceBits, themesFor, readWayNames, themesWithWays } from "./themes.js";
 import { needFromColumns, BIG } from "./columns.js";
 import { KINDS_IN, KINDS_BITS } from "./kinds.js";
 import { decodeTiles } from "./tilesbin.js";
@@ -454,7 +454,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     }
     const useWays = ways && !everything && t.wayNames > 0;
     const h = await loadHead(t, reads);
-    let need = everything ? ~0 : themesFor(h.head, filter) & (names ? widen(t, themesNamed(h.head, names, exact, index.nameHash || 1)) : ~0);
+    let need = everything ? ~0 : themesFor(h.head, filter);
     if (useWays && need) need &= widen(t, themesWithWays(await loadWayNames(t, reads), names));
     need &= ~skip;
     if (plan) return { records: [], need, bytes: themeBytes(t, need) };
