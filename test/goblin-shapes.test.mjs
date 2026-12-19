@@ -40,6 +40,12 @@ test("goblin: a tile's huge shapes are read together, not one request each", asy
     for (const f of fc.features) assert.ok(f.geometry.coordinates.length > 1000, `${f.id}: its shape`);
     // Its head, its themes, its shapes: not a request a shape.
     assert.ok(asked <= 3, `${asked} requests`);
+    // Not wanted (shapes: false): not read, each its point.
+    asked = 0;
+    const none = await (await openGoblin("base", { fetch })).query({ bbox: [w, s, e, n], filter: (t) => t.railway === "rail", shapes: false });
+    assert.deepEqual(none.features.map((f) => f.id).sort(), fc.features.map((f) => f.id).sort());
+    for (const f of none.features) assert.equal(f.geometry.type, "Point", f.id);
+    assert.ok(asked <= 2, `${asked} requests`);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
