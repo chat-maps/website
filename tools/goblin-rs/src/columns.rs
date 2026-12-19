@@ -3,7 +3,7 @@
 // rebuild. Writes columns.N.pack and columns.json into OUT and, there, an index.json that
 // lists them (the sidecar's own, with "columns" added; its packs stay where they are:
 // PACKS, the path from OUT to them, as the index's base sees it).
-//   goblin-rs columns SIDECAR_DIR OUT [PACKS]   [BLOCK_KB, PART_MAX]
+//   goblin-rs columns SIDECAR_DIR OUT [PACKS]   [BLOCK_KB, PART_MAX, DIR_PIECE]
 // The pack: lines [key, tile (its place in index.tiles), entries], sorted by key and then
 // tile, in gzip members of about BLOCK_KB (of the lines as JSON, default 64), each in binary
 // (#551, encode_block; js/goblin/columns.js decodeBlock; index.json's columns.binary: 1). columns.json: per member, its
@@ -11,6 +11,8 @@
 // "big") are a column too, BIG, read only for the tiles a query reads. The entries' counts
 // (#523, js/goblin/columns.js), apart, the same way: counts.N.pack and counts.json (index.json's
 // columns.counts), where the heads have them.
+// The directories, also in pieces (#552, write_pieces): NAME.pieces.bin, said in index.json's
+// columns.pieces. (NAME.json stays, for older readers.)
 // (Its index's tiles listed, as themed writes them.)
 
 use crate::gzip::gzip;
@@ -280,7 +282,7 @@ struct KeyLines {
 /// (NAME.N.pack), and their directory (NAME.json; its keys without SUFFIX): its blocks'
 /// gzip and the bytes written.
 #[allow(clippy::too_many_arguments)]
-fn write_blocks(by_key: &mut FxHashMap<String, KeyLines>, keys: &[String], out: &str, name: &str, block: usize, part_max: usize, suffix: &str) -> (Vec<Vec<u8>>, usize) {
+fn write_blocks(by_key: &mut FxHashMap<String, KeyLines>, keys: &[String], out: &str, name: &str, block: usize, part_max: usize, suffix: &str) -> (Vec<Vec<u8>>, usize, Value) {
     // The blocks' text ([first key, its tile, lines]), then their gzip, on all cores.
     let mut texts: Vec<(String, usize, String)> = Vec::new();
     let (mut raw, mut raw_len, mut first): (String, usize, Option<(String, usize)>) = (String::new(), 0, None);
@@ -351,7 +353,59 @@ fn write_blocks(by_key: &mut FxHashMap<String, KeyLines>, keys: &[String], out: 
     }
     cj.push_str("]}");
     std::fs::write(format!("{out}/{name}.json"), cj).unwrap();
-    (members, offset)
+    // And in pieces (#552): a query reads its keys' alone, not all of NAME.json.
+    let rows: Vec<(&str, usize, usize)> = texts.iter().zip(&members).map(|((k, tile, _), m)| (k.strip_suffix(suffix).unwrap_or(k), *tile, m.len())).collect();
+    let pieces = write_pieces(&rows, &starts, out, name);
+    (members, offset, pieces)
+}
+
+/// The directory's rows ([key, tile, length], a block each, in order) in pieces of about
+/// 2 kB (DIR_PIECE), gzipped, side by side in NAME.pieces.bin, and what says where they are
+/// (index.json's columns.pieces.NAME): { file, parts (the pack's, its parts' starts), root:
+/// per piece [its first row's key, tile, index (of the rows), offset (of its block, in the
+/// pack), its gzip's length] }. A piece, in binary: runs of a key's rows, each str(key),
+/// uv(rows), and per row uv(tile delta, the first's from 0), uv(length). (As encode_block's
+/// str and uv.)
+fn write_pieces(rows: &[(&str, usize, usize)], starts: &[usize], out: &str, name: &str) -> Value {
+    // (DIR_PIECE: bytes, for tests.)
+    let piece = std::env::var("DIR_PIECE").ok().and_then(|v| v.parse::<usize>().ok()).unwrap_or(2048);
+    fn uv(o: &mut Vec<u8>, mut n: u64) {
+        while n >= 128 {
+            o.push((n as u8 & 127) | 128);
+            n >>= 7;
+        }
+        o.push(n as u8);
+    }
+    let (mut file, mut root) = (Vec::new(), Vec::new());
+    let (mut i, mut offset) = (0usize, 0usize);
+    while i < rows.len() {
+        let (first, first_offset) = (i, offset);
+        let mut raw = Vec::new();
+        while i < rows.len() && raw.len() < piece {
+            let key = rows[i].0;
+            let mut j = i;
+            while j < rows.len() && rows[j].0 == key && (j == i || raw.len() + (j - i) * 4 < piece) {
+                j += 1;
+            }
+            uv(&mut raw, key.len() as u64);
+            raw.extend_from_slice(key.as_bytes());
+            uv(&mut raw, (j - i) as u64);
+            let mut last = 0;
+            for &(_, tile, len) in &rows[i..j] {
+                uv(&mut raw, (tile - last) as u64);
+                uv(&mut raw, len as u64);
+                last = tile;
+                offset += len;
+            }
+            i = j;
+        }
+        let gz = gzip(&raw);
+        root.push(serde_json::json!([rows[first].0, rows[first].1, first, first_offset, gz.len()]));
+        file.extend_from_slice(&gz);
+    }
+    let f = format!("{name}.pieces.bin");
+    std::fs::write(format!("{out}/{f}"), &file).unwrap();
+    serde_json::json!({ "file": f, "parts": starts, "root": root })
 }
 
 /// JS's string order (UTF-16 code units), as columns.mjs's sort.
@@ -452,7 +506,7 @@ pub fn run(args: &[String]) {
     // The columns, and apart, their counts (#523: in the columns' blocks, they'd make a
     // query's reads and the directory it reads whole a third again as big).
     let (counted, keys): (Vec<String>, Vec<String>) = keys.into_iter().partition(|k| k.ends_with(COUNTS));
-    let (members, offset) = write_blocks(&mut by_key, &keys, out, "columns", block, part_max, "");
+    let (members, offset, pieces) = write_blocks(&mut by_key, &keys, out, "columns", block, part_max, "");
     let counts = (!counted.is_empty()).then(|| write_blocks(&mut by_key, &counted, out, "counts", block, part_max, COUNTS));
 
 
@@ -483,12 +537,19 @@ pub fn run(args: &[String]) {
     if counts.is_some() {
         c.insert("counts".into(), "counts.json".into());
     }
+    // (Their directories in pieces, #552: write_pieces.)
+    let mut p = Map::new();
+    p.insert("columns".into(), pieces);
+    if let Some((_, _, cp)) = &counts {
+        p.insert("counts".into(), cp.clone());
+    }
+    c.insert("pieces".into(), Value::Object(p));
     o.insert("columns".into(), Value::Object(c));
     let mut s = String::new();
     js_json(&mut s, &index);
     std::fs::write(format!("{out}/index.json"), s).unwrap();
     println!("{} keys, {} blocks, {:.1} MB (heads {:.1} MB)", keys.len(), members.len(), offset as f64 / 1e6, head_bytes as f64 / 1e6);
-    if let Some((m, o)) = counts {
+    if let Some((m, o, _)) = counts {
         println!("counts: {} keys, {} blocks, {:.1} MB", counted.len(), m.len(), o as f64 / 1e6);
     }
 }

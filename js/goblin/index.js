@@ -378,7 +378,15 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   // (Kept apart from the cache: it's every column's directory, ~0.7 MB. And the counts'
   // (#523), the same, of counts.N.pack: read only for counts.)
   const dirs = new Map();
+  // (In pieces, where index.json says them, #552: their root alone, the pieces read as
+  // asked for, piecesFor. blocks then has only the pieces' read.)
   const colIndex = (which = COLUMNS) => dirs.get(which) || dirs.set(which, (async () => {
+    const pieced = index.columns.pieces?.[which.stem];
+    if (pieced && tilePieces) {
+      let at = 0;
+      const root = pieced.root.map(([key, tile, first, offset, length]) => { const r = { key, tile, first, offset, at, length, rows: null }; at += length; return r; });
+      return { parts: partsOf(pieced.parts, which.stem), blocks: [], root, file: pieced.file };
+    }
     const file = which === COUNTS ? index.columns.counts : index.columns.index;
     const r = await fetchFn(`${base}/${file}${bustQ()}`);
     if (!r.ok) throw new Error(`goblin: ${file}: HTTP ${r.status}`);
@@ -396,13 +404,60 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   })().catch((err) => { dirs.delete(which); throw err; })).get(which);
   // The block that has a key's line for a tile, if any: the last that starts before it.
   const before = (a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] - b[1]);
-  const blockOf = (blocks, key, at) => {
-    let lo = 0, hi = blocks.length - 1;
+  const lastBefore = (list, at, key, tile) => {
+    let lo = 0, hi = list.length - 1;
     while (lo < hi) {
       const mid = (lo + hi + 1) >> 1;
-      if (before(blocks[mid], [key, at]) <= 0) lo = mid; else hi = mid - 1;
+      if (before(at(list[mid]), [key, tile]) <= 0) lo = mid; else hi = mid - 1;
     }
     return lo;
+  };
+  const blockOf = (dir, key, at) => {
+    if (!dir.root) return lastBefore(dir.blocks, (b) => b, key, at);
+    const p = dir.root[lastBefore(dir.root, (r) => [r.key, r.tile], key, at)];
+    return p.rows[lastBefore(p.rows, (i) => dir.blocks[i], key, at)];
+  };
+  // A pieced directory's pieces for these [key, tile]s, read if they aren't (neighbours, at
+  // most GAP apart, in one request, added to reads): their blocks, in dir.blocks. (A piece:
+  // goblin-rs columns write_pieces.)
+  const piecesFor = async (dir, wanted, reads, which) => {
+    if (!dir.root) return;
+    const want = [...new Set(wanted.map(([key, at]) => lastBefore(dir.root, (r) => [r.key, r.tile], key, at)))].sort((a, b) => a - b);
+    const unread = want.filter((i) => !dir.root[i].got);
+    for (let a = 0; a < unread.length; a++) {
+      let b = a;
+      const p = (k) => dir.root[unread[k]];
+      while (b + 1 < unread.length && p(b + 1).at - (p(b).at + p(b).length) <= GAP) b++;
+      const start = p(a).at, length = p(b).at + p(b).length - start;
+      const read = [`${base}|${which.pre}dir ${start}`, length, true];
+      reads.push(read);
+      const got = rangeOf(`${which.stem} pieces`, dir.file, start, length).then((x) => { if (x.fromCache) read[2] = false; return x.bytes; });
+      for (let k = a; k <= b; k++) {
+        const piece = p(k);
+        piece.got = got.then(async (bytes) => {
+          const raw = await gunzipBytes(bytes.subarray(piece.at - start, piece.at - start + piece.length));
+          let q = 0, i = piece.first, offset = piece.offset;
+          const uv = () => { let v = 0, m = 1, c; do { c = raw[q++]; v += (c & 127) * m; m *= 128; } while (c >= 128); return v; };
+          const rows = [];
+          while (q < raw.length) {
+            const n = uv(), key = new TextDecoder().decode(raw.subarray(q, q + n));
+            q += n;
+            let tile = 0;
+            for (let r = uv(); r > 0; r--) {
+              tile += uv();
+              const len = uv();
+              dir.blocks[i] = [key, tile, offset, len];
+              rows.push(i++);
+              offset += len;
+            }
+          }
+          piece.rows = rows;
+        });
+        piece.got.catch(() => { piece.got = null; });
+      }
+      a = b;
+    }
+    await Promise.all(want.map((i) => dir.root[i].got));
   };
   // Blocks, read in runs of neighbours (at most GAP apart): block -> Map key -> Map tile -> entries.
   const loadBlocks = async (wanted, reads, which = COLUMNS) => {
@@ -445,11 +500,12 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   };
   // A key's entries for the tiles, read: tile -> entries ([] for none of the key).
   const loadColumn = async (key, tiles, reads, which = COLUMNS) => {
-    const { blocks } = await colIndex(which);
+    const dir = await colIndex(which);
     const at = tiles.map((t) => tileAt.get(t.tip));
-    const got = await loadBlocks(at.map((i) => blockOf(blocks, key, i)), reads, which);
+    await piecesFor(dir, at.map((i) => [key, i]), reads, which);
+    const got = await loadBlocks(at.map((i) => blockOf(dir, key, i)), reads, which);
     return new Map(tiles.map((t, n) => {
-      const m = got.get(blockOf(blocks, key, at[n]))?.get(key);
+      const m = got.get(blockOf(dir, key, at[n]))?.get(key);
       return [t.tip, m?.get(at[n]) || []];
     }));
   };
