@@ -65,6 +65,12 @@
 //   are side by side: one read for a place's neighbours, and at z2 (under "0/0/0") the
 //   planet's. Every area's as one table, its keys with no area's (as addrall's): each
 //   area's 8 kept in a file of OUTDIR/tiers.tmp, then the planet's 8 of theirs.
+// - A namesall table: every area's pins as one, keys with no area's (as addrall's), each
+//   under its name from its first word only (not its later words' keys), then its street
+//   if it has an address ("starbucks pike place", "marymoor park"): what's called something
+//   anywhere on the planet, by as much of its name as is typed, and of its street after
+//   (#32 in chat-maps/data-geocoder). Each area's rows kept in a file of OUTDIR/namesall.tmp,
+//   then merged.
 // - QRANK=qrank.csv (Wikimedia's "Entity,QRank", gzipped or not: tools/goblin/qrankcsv.mjs; needed:
 //   QRANK=none for none): a name row's flags also say how well known its place is (its own
 //   wikidata's QRank, in tenths of a power of ten: flags >> 2, 0 if none): bits 1 and 2 as
@@ -804,6 +810,29 @@ fn dedupe(rows: Vec<String>) -> Vec<String> {
         })
         .collect();
     rows.into_iter().zip(keep).filter(|(_, k)| *k).map(|(r, _)| r).collect()
+}
+
+/// The namesall table's rows of an area's (sorted) names rows: its pins' rows keyed from
+/// the start of a name, that key then its street (an address's, its number left off), sorted.
+fn all_rows(all: &[String]) -> Vec<String> {
+    let mut out: Vec<String> = all
+        .par_iter()
+        .filter_map(|r| {
+            let f: Vec<&str> = r.split('\t').collect();
+            if f[4].parse::<u32>().unwrap_or(0) & 2 == 0 {
+                return None;
+            }
+            let v = if f[2].is_empty() { f[1] } else { f[2] };
+            if name_keys(v).first().map(|k| k.as_str()) != Some(f[0]) {
+                return None;
+            }
+            let street = f[6].split_once(' ').map(|(_, s)| norm(s).trim().to_string()).unwrap_or_default();
+            let tab = r.find('\t').unwrap();
+            Some(if street.is_empty() { r.clone() } else { format!("{} {street}{}", f[0], &r[tab..]) })
+        })
+        .collect();
+    sort16(&mut out);
+    out
 }
 
 /// An area's sorted address rows, a line each, zstd-compressed: for addrall, later.
@@ -2049,6 +2078,8 @@ pub fn run(src: &str, out: &str) {
     }
     let tier_dir = format!("{out}/tiers.tmp");
     std::fs::create_dir_all(&tier_dir).unwrap_or_else(|e| fail(&format!("names: {tier_dir}: {e}")));
+    let all_dir = format!("{out}/namesall.tmp");
+    std::fs::create_dir_all(&all_dir).unwrap_or_else(|e| fail(&format!("names: {all_dir}: {e}")));
     let mut tables = [Table::new("names", out), Table::new("local", out), Table::new("addr", out)];
     let (names_t, rest) = tables.split_at_mut(1);
     let (local_t, addr_t) = rest.split_at_mut(1);
@@ -2197,6 +2228,8 @@ pub fn run(src: &str, out: &str) {
         {
             spill_rows(&format!("{tier_dir}/{}.zst", area.id), &tier_rows(&all));
             step("tier rows", &mut ts);
+            spill_rows(&format!("{all_dir}/{}.zst", area.id), &all_rows(&all));
+            step("namesall rows", &mut ts);
         }
         // top: per cell and first 3 letters, the 8 likeliest, at most 3 of a name.
         let later = |r: &str| {
@@ -2241,6 +2274,16 @@ pub fn run(src: &str, out: &str) {
         println!("tiers: {} rows, from {} areas in {:.0} s", table.rows, files.len(), t.elapsed().as_secs_f64());
         table
     });
+    let namesall_t = Some({
+        let t = Instant::now();
+        let mut table = Table::new("namesall", out);
+        let chunk = env_usize("ADDR_ALL_CHUNK").map(|v| v as usize).unwrap_or(2_000_000).max(1);
+        let files: Vec<String> = built.iter().map(|(id, _)| format!("{all_dir}/{id}.zst")).collect();
+        merge_spilled(&files, chunk, |rows| table.add("", rows, &kinds, &cfg));
+        std::fs::remove_dir_all(&all_dir).unwrap_or_else(|e| fail(&format!("names: {all_dir}: {e}")));
+        println!("namesall: {} rows, from {} areas in {:.0} s", table.rows, files.len(), t.elapsed().as_secs_f64());
+        table
+    });
     let mut j = String::from("{\"format\":\"names-6\",\"source\":");
     j.push_str(&serde_json::to_string(if index["source"].is_null() { &serde_json::Value::Null } else { &index["source"] }).unwrap());
     j.push_str(",\"sidecar\":");
@@ -2282,7 +2325,7 @@ pub fn run(src: &str, out: &str) {
         t
     });
     let [names_t, local_t, addr_t] = tables;
-    for (i, t) in [names_t, local_t, addr_t].into_iter().chain(tiers_t).chain(cross_t).chain(addrall_t).chain(addrcell_t).chain(addrst_t).chain(towns_t).enumerate() {
+    for (i, t) in [names_t, local_t, addr_t].into_iter().chain(tiers_t).chain(cross_t).chain(addrall_t).chain(addrcell_t).chain(addrst_t).chain(towns_t).chain(namesall_t).enumerate() {
         if i > 0 {
             j.push(',');
         }
@@ -2468,6 +2511,22 @@ mod tests {
         let mut sorted = out.clone();
         sort16(&mut sorted);
         assert_eq!(out, sorted);
+    }
+
+    #[test]
+    fn namesall_keys_a_pin_by_its_name_then_its_street() {
+        // A pin with an address, one without, a later word's row, and a line (not a pin).
+        let mut cafe = name_row("starbucks", "Starbucks", "amenity=cafe", 0, -12234200, 4760970);
+        cafe = cafe.replacen("\t0\t\t\t", "\t0\t1912 Pike Place\t\t", 1);
+        let later = name_row("park", "Marymoor Park", "leisure=park", 30, -12211000, 4766000);
+        let park = name_row("marymoor park", "Marymoor Park", "leisure=park", 30, -12211000, 4766000);
+        let line = name_row("pike place", "Pike Place", "highway=residential", 0, -12234000, 4761000).replacen("\t2\t", "\t0\t", 1);
+        let mut rows = vec![cafe, later, park, line];
+        sort16(&mut rows);
+        let out = all_rows(&rows);
+        let keys: Vec<&str> = out.iter().map(|r| &r[..r.find('\t').unwrap()]).collect();
+        assert_eq!(keys, ["marymoor park", "starbucks pike place"]);
+        assert!(out[1].contains("\tStarbucks\t") && out[1].contains("\t1912 Pike Place\t"));
     }
 
     #[test]
