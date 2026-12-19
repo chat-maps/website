@@ -147,7 +147,6 @@ const PAGES = [
 ];
 // Each page's examples, by label (examples.js's: test/sqlhelp.test.mjs).
 export const PAGE_EXAMPLES = {
-  start: ["Kitchener's commonest amenities", "Kitchener's neighbourhoods with the most cafés"],
   ...Object.fromEntries(Object.entries(TABLES).map(([t, d]) => [t, d.examples])),
   functions: ["35s within 300 m of Kitchener's Tim Hortons", "Kitchener's neighbourhoods with the most cafés", "Kitchener's neighbourhoods with no playground", "Waterloo homes more than 800 m from a bus stop (9 MB)", "how far Waterloo homes are from a bus stop, as a chart (9 MB)"],
   params: ["libraries in each county of a province (9 MB)"],
@@ -206,11 +205,11 @@ export function openHelp({ examples, onTry, onBench, page = "start" }) {
       parts.push(el("p", "help-lede", `We expose five <a href="https://www.sqlite.org/vtab.html" target="_blank" rel="noopener">virtual tables</a>. Queries against them read only as much as needed to satisfy the WHERE and LIMIT clauses -- it's important to specify them!`));
       const cards = el("div", "help-cards");
       for (const [t, d] of Object.entries(TABLES)) {
-        const a = el("a", "help-card", `<b>${t}</b><p>${d.blurb.split(". ")[0].replace(/\.$/, "")}.</p><span class="help-needs">${NEEDS[t]}</span>`);
+        const a = el("a", "help-card", `<div class="help-card-h"><b>${t}</b><span class="help-needs">${NEEDS[t]}</span></div><p>${d.blurb.split(". ")[0].replace(/\.$/, "")}.</p><span class="help-more">Learn more →</span>`);
         a.href = "#"; a.addEventListener("click", (e) => { e.preventDefault(); go(t); });
         cards.append(a);
       }
-      parts.push(cards, el("h5", "", "Try one"), ...examplesOf(id));
+      parts.push(cards);
     } else if (id === "reads") {
       parts.push(el("h3", "", "Every query says what, or where"));
       parts.push(el("p", "help-lede", "Nothing is downloaded up front. Some conditions in a query's <code>where</code> tell its table which slices of the planet to read; the rest SQLite checks after, row by row."));

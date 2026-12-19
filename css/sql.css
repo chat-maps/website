@@ -78,11 +78,14 @@ button.help-x { background: none; border: 0; color: #6b7280; font-size: 22px; li
 .help-body h3 code { font-size: 20px; padding: 1px 6px; }
 .help-body h5 { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: #6b7280; margin: 20px 0 8px; }
 .help-lede { color: #4b5563; margin: 0 0 14px; max-width: 75ch; }
-.help-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; margin: 10px 0 8px; }
-.help-card { display: block; border: 1px solid #e5e7eb; border-radius: 10px; padding: 12px 14px; color: inherit; text-decoration: none; }
+.help-cards { display: grid; grid-template-columns: 1fr; gap: 12px; margin: 18px 0 8px; max-width: 760px; }
+.help-card { display: block; border: 1px solid #e5e7eb; border-radius: 12px; padding: 16px 20px; color: inherit; text-decoration: none; }
 .help-card:hover { border-color: #93c5fd; background: #f8fbff; }
-.help-card b { font: 600 14px ui-monospace, monospace; }
-.help-card p { margin: 4px 0 8px; color: #4b5563; font-size: 13px; }
+.help-card-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.help-card b { font: 600 17px ui-monospace, monospace; }
+.help-card p { margin: 6px 0 8px; color: #4b5563; font-size: 15px; }
+.help-more { color: #2563eb; font-size: 14px; font-weight: 500; }
+.help-card:hover .help-more { text-decoration: underline; }
 .help-needs { font-size: 12px; color: #92400e; background: #fef3c7; border-radius: 6px; padding: 2px 8px; display: inline-block; }
 .help-need { background: #fffbeb; border: 1px solid #fde68a; border-radius: 10px; padding: 10px 14px; margin: 0 0 16px; }
 table.help-cols { margin: 6px 0 10px; font-size: 13px; }
