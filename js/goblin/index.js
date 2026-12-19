@@ -845,7 +845,14 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       const kindsCopy = !areasCopy && hasKinds && !everything && !names && !quick && inBox.length >= kindTiles;
       const chosen = [...pieceReads]; // (what choosing read, and the pieces)
       // (coarse: the copy's simplified outlines, where the tiles' are read whole: the copy.)
-      const chose = !(areasCopy || kindsCopy) ? null : !choosing || (areasCopy && coarse) ? { copy: true } : await choose(areasCopy ? AREAS : KINDS, inBox, within, filter, skipOf, areasCopy ? ~0 : KINDS_BITS, quick, chosen);
+      // (A filter of alternatives, filter.anyOf: each by the copy or the tiles, whichever
+      // reads less for it, not all by one. Ski areas in BC: winter_sports by the copy,
+      // 44 kB not the tiles' 9.8 MB; site=piste, not a kind of the copy's, by the tiles,
+      // 0.6 MB not the copy's 8 MB. #383.)
+      const parts = kindsCopy && choosing && filter.anyOf?.length > 1 ? filter.anyOf : null;
+      const each = parts ? await Promise.all(parts.map((p) => choose(KINDS, inBox, within, p, skipOf, KINDS_BITS, quick, chosen))) : null;
+      const chose = each ? { copy: each.some((c) => c.copy), parts: each.map((c) => c.copy), costs: each.map((c) => c.costs) }
+        : !(areasCopy || kindsCopy) ? null : !choosing || (areasCopy && coarse) ? { copy: true } : await choose(areasCopy ? AREAS : KINDS, inBox, within, filter, skipOf, areasCopy ? ~0 : KINDS_BITS, quick, chosen);
       const onlyAreas = areasCopy && chose.copy;
       const tiles = onlyAreas ? [] : inBox;
       const stats = { themes: 0, tiles: tiles.length, extraTiles: 0, bytes: 0, downloaded: 0, requests: 0, reads: chosen, incompleteRelations: 0, outsideRelations: 0, fromTiles: 0 };
@@ -864,11 +871,17 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       // A big box: the by-kind copy, where the sidecar has one, for its themes, and the
       // tiles for the others (a road that's a park, say: their heads or columns say where).
       const byKind = kindsCopy && chose.copy;
-      const skip = byKind ? KINDS_BITS : 0;
+      // What the copy reads, and the tiles: the parts each was chosen for (else the whole
+      // filter, by one). The tiles read, for the copy's, only the themes it leaves out.
+      const anyOf = (fs) => (fs.length === 1 ? fs[0] : Object.assign((...a) => fs.some((f) => f(...a)), { keys: [...new Set(fs.flatMap((f) => f.keys || []))], anyOf: fs }));
+      const mixed = each && each.some((c) => c.copy) && each.some((c) => !c.copy);
+      const copyF = mixed ? anyOf(parts.filter((_, i) => each[i].copy)) : byKind ? filter : null;
+      const tileF = mixed ? anyOf(parts.filter((_, i) => !each[i].copy)) : byKind ? null : filter;
+      const passes = [...(copyF ? [[copyF, KINDS_BITS]] : []), ...(tileF ? [[tileF, 0]] : [])];
       let kindDone = 0, kindTotal = 0, tileDone = 0;
       const report = () => { tally(); done = kindDone + tileDone; progressTotal = kindTotal + tiles.length; progress(); };
       const copyProgress = (d, n) => { kindDone = d; kindTotal = n; report(); };
-      const fromCopy = onlyAreas ? fromKinds(within, filter, stats.reads, copyProgress, plan, AREAS) : byKind ? fromKinds(within, filter, stats.reads, copyProgress, plan) : null;
+      const fromCopy = onlyAreas ? fromKinds(within, filter, stats.reads, copyProgress, plan, AREAS) : byKind ? fromKinds(within, copyF, stats.reads, copyProgress, plan) : null;
       fromCopy?.catch(() => {});
       if (chose) stats.chose = chose;
       if (byKind) stats.kinds = true;
@@ -878,7 +891,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       // read, answers every query, a column only its key's.)
       const unread = format.packed ? tiles.filter((t) => !cache.has(`${t.tip}h`)) : [];
       const fromColumns = index.columns && !everything && !names && unread.length >= columns
-        ? await needsFromColumns(unread, filter, stats.reads, skip) : null;
+        ? await Promise.all(passes.map(([f, skip]) => needsFromColumns(unread, f, stats.reads, skip))) : null;
       report();
       // In the tiles' order, not the order their reads finish: the same query, the
       // same answer (a layer's first 500 loose ends, js/core/data.js, #277).
@@ -892,7 +905,11 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
           const at = next++;
           const t = tiles[at];
           signal?.throwIfAborted();
-          const { records, need = ~0, big = null, bytes = 0 } = await loadFor(t.tip, filter, everything, names, exact, ways, stats.reads, bbox, skipOf(t) | skip, quick || !wantShapes, fromColumns?.get(t.tip) ?? null, plan);
+          const got = await Promise.all(passes.map(([f, skip], i) => loadFor(t.tip, f, everything, names, exact, ways, stats.reads, bbox, skipOf(t) | skip, quick || !wantShapes, fromColumns?.[i].get(t.tip) ?? null, plan)));
+          const records = got.length === 1 ? got[0].records : got.flatMap((g) => g.records);
+          const need = got.reduce((n, g) => n | (g.need ?? ~0), 0), bytes = got.reduce((n, g) => n + (g.bytes || 0), 0);
+          const bigs = got.map((g) => g.big).filter(Boolean);
+          const big = bigs.length < 2 ? bigs[0] || null : new Map(bigs.flatMap((m) => [...m]));
           planned += bytes;
           if (plan && format.packed && need) {
             const u = byTip.get(t.tip);
