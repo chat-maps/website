@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // A goblin pack's parts cut at the quadtree's cells, not every PART_MAX bytes (#432): a
-// cell's tiles (side by side: themed writes them in the quadtree's order) are a part of
+// cell's tiles (side by side: themed writes them in the quadtree's order, on a Hilbert curve) are a part of
 // their own if they fit in PART_MAX, else its own tile is one, and each of its four cells
 // is cut the same way. So a tile that grows changes its own part, not every part after it,
 // and two builds' parts can be compared, uploaded, by what's in them.

@@ -2,7 +2,7 @@
 // A build's hashes, for comparing two builds exactly (#432): what changed from one to the
 // next, file by file and piece by piece, without decoding them. Into OUT:
 //   files.sha256        every file of the packs and the name index: sha256sum's lines
-//   tiles.tsv.gz        each tile: quadkey, zoom, tip, bytes, then a hash of each of its
+//   tiles.tsv.gz        each tile: quadkey (on the Hilbert curve, #529), zoom, tip, bytes, then a hash of each of its
 //                       pieces in the order they're stored (head, way names, each theme,
 //                       poi's pieces in its place, huge shapes): js/goblin/tilesbin.js quadkey
 //   names/TABLE.bin     each block of the name index's table, in order: 8 bytes of its hash
@@ -245,7 +245,7 @@ fn listed_tiles(list: &[Value]) -> Vec<Tile> {
 }
 
 fn quadkey(t: &Tile) -> String {
-    (0..t.zoom).rev().map(|i| char::from(b'0' + (((t.col >> i) & 1) + 2 * ((t.row >> i) & 1)) as u8)).collect()
+    crate::themed::hilbert_key(t.col, t.row, t.zoom as u32)
 }
 
 /// A list of a names-6 index's (js/goblin/names.js entriesOf): its first offset, then
