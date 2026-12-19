@@ -176,6 +176,15 @@ test("goblin kinds: the same features as the tiles alone", async () => {
       [a] = await both(q);
       assert.deepEqual(ids(r), ids(a));
     }
+    // A filter of alternatives (anyOf), each by whichever reads less for it (#383): the
+    // peaks by the copy, the named parks by the tiles; the same as either alone would find.
+    const mixed = matchRules([{ natural: "peak" }, { leisure: "park", name: "*" }]);
+    const r = await (await openGoblin("base", { fetch, kinds: 0 })).query({ bbox, filter: mixed });
+    assert.deepEqual(r.stats.chose.parts, [true, false], JSON.stringify(r.stats.chose));
+    assert.ok(r.stats.kinds);
+    [a] = await both({ bbox, filter: (t) => mixed(t) });
+    assert.deepEqual(ids(r), ids(a));
+    assert.ok(ids(r).some((id) => id.startsWith("node/")) && ids(r).length > 10);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
