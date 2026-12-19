@@ -18,7 +18,7 @@ export const TABLES = {
       ["addr", "Its address, where it has one."],
       ["nearby", "A place it's in or near."],
       ["town", "The city, town, village or hamlet it's in, or nearest to. Just its name: no region or country."],
-      ["popularity", "How well known it is: its Wikipedia page views a year, as a power of ten in tenths (34: about 2,500). 0 for most things."],
+      ["popularity", "How well known it is based on <a href=\"https://qrank.wmcloud.org/\" target=\"_blank\" rel=\"noopener\">QRank</a>. Bigger numbers are more popular."],
       ["size_m2", "The size of its bounding box, in square metres, roughly. 0 for a point."],
       ["lon, lat, geom", "Its point; <code>geom</code> as GeoJSON.", "box"],
     ],
