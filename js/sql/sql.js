@@ -6,7 +6,7 @@
 import { toCSV, toGeoJSON, shapeColumn } from "./export.js";
 import { paramsOf, valueOf } from "./params.js";
 import { chartable, lineChart } from "./chart.js";
-import { EXAMPLES, GROUPS, GROUP } from "./examples.js";
+import { EXAMPLES } from "./examples.js";
 import { openHelp } from "./help.js";
 const $ = (id) => document.getElementById(id);
 const BUDGET = 5; // (MB: the budget input's default, sql.html)
@@ -322,34 +322,23 @@ function start() {
     }
   }
 
-  // The examples, a menu by group; the one whose text the box holds, chosen in it (edit
-  // the query and it's "Examples…" again).
-  const groups = new Map(GROUPS.map((g) => [g, Object.assign(document.createElement("optgroup"), { label: g })]));
-  EXAMPLES.forEach(([label], i) => groups.get(GROUP[label] || "Map features").append(Object.assign(document.createElement("option"), { value: String(i), textContent: label })));
-  $("examples").append(...groups.values());
-  $("examples").addEventListener("change", () => {
-    const ex = EXAMPLES[Number($("examples").value)];
-    if ($("examples").value && ex) load(ex);
-  });
   // An example, in the box with its budget and parameters, and run (or, still starting,
   // run once started: go() runs the box's query).
   function load([, sql, mb = BUDGET, ps = {}]) {
     $("sql").value = sql; $("budget").value = mb;
     for (const [k, v] of Object.entries(ps)) values.set(k, v);
-    shownParams = null; showParams(); markPill();
+    shownParams = null; showParams();
     if (!$("run").disabled) run();
   }
   tryIt = load;
   bench0 = () => { history.replaceState(null, "", "#bench"); if (!$("run").disabled) bench(); };
-  const markPill = () => { const v = $("sql").value.trim(), i = EXAMPLES.findIndex(([, sql]) => sql.trim() === v); $("examples").value = i < 0 ? "" : String(i); };
-  $("sql").addEventListener("input", () => { markPill(); showParams(); });
+  $("sql").addEventListener("input", () => showParams());
   $("run").addEventListener("click", run);
   $("sql").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); if (!$("run").disabled) run(); } });
   const hash = location.hash === "#bench" ? new URLSearchParams() : new URLSearchParams(location.hash.slice(1));
   $("sql").value = hash.get("sql") || EXAMPLES[0][1];
   for (const [k, v] of hash) if (/^[:@$]/.test(k)) values.set(k, v);
   showParams();
-  markPill();
   if (Number(hash.get("budget")) > 0) $("budget").value = hash.get("budget");
   // Copy link: this query's (run or not), with its budget.
   $("copy").addEventListener("click", async () => {
