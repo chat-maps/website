@@ -21,6 +21,8 @@ const TILES_AT_ONCE = 32;
 const COLUMN_TILES = 0;
 const KIND_TILES = 0;
 const ROUTES = 1 << THEMES.indexOf("routes");
+// The head columns' blocks, and their counts' (#523): their parts' stem, their cache keys'.
+const COLUMNS = { stem: "columns", pre: "c" }, COUNTS = { stem: "counts", pre: "q" };
 // openmaptiles: osm id * 10 + suffix. (Not 0, ways merged: a tile's buildings, or its
 // landuse, as one feature with one member's ID, which would draw them all.)
 const SUFFIX = { node: [1], way: [2], relation: [3] };
@@ -373,13 +375,15 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   const bigPending = new Map(); // tip -> the read of its huge shapes, under way
   // ---------- head columns (js/goblin/columns.js, goblin-rs columns) ----------
   const allOf = (t) => [7, t.chunks.reduce((m, c, i) => (c ? m | (1 << i) : m), 0) | pieceBits(t.pieces)];
-  // (Kept apart from the cache: it's every column's directory, ~0.7 MB.)
-  let colDir = null;
-  const colIndex = () => (colDir ||= (async () => {
-    const r = await fetchFn(`${base}/${index.columns.index}${bustQ()}`);
-    if (!r.ok) throw new Error(`goblin: ${index.columns.index}: HTTP ${r.status}`);
+  // (Kept apart from the cache: it's every column's directory, ~0.7 MB. And the counts'
+  // (#523), the same, of counts.N.pack: read only for counts.)
+  const dirs = new Map();
+  const colIndex = (which = COLUMNS) => dirs.get(which) || dirs.set(which, (async () => {
+    const file = which === COUNTS ? index.columns.counts : index.columns.index;
+    const r = await fetchFn(`${base}/${file}${bustQ()}`);
+    if (!r.ok) throw new Error(`goblin: ${file}: HTTP ${r.status}`);
     const { parts: written, blocks } = await r.json();
-    const parts = partsOf(written, "columns");
+    const parts = partsOf(written, which.stem);
     // ([key, tile, length], or [tile, length] for the key before's: goblin-rs columns.)
     let key = null, offset = 0;
     return { parts, blocks: blocks.map((row) => {
@@ -389,7 +393,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       offset += length;
       return b;
     }) };
-  })().catch((err) => { colDir = null; throw err; }));
+  })().catch((err) => { dirs.delete(which); throw err; })).get(which);
   // The block that has a key's line for a tile, if any: the last that starts before it.
   const before = (a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] - b[1]);
   const blockOf = (blocks, key, at) => {
@@ -401,28 +405,29 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     return lo;
   };
   // Blocks, read in runs of neighbours: block -> Map key -> Map tile -> entries.
-  const loadBlocks = async (wanted, reads) => {
-    const { blocks, parts: files } = await colIndex();
+  const loadBlocks = async (wanted, reads, which = COLUMNS) => {
+    const { blocks, parts: files } = await colIndex(which);
+    const pre = which.pre;
     const fileOf = (i) => partAt(files, blocks[i][2]);
     const list = [...new Set(wanted)].sort((a, b) => a - b);
     const out = new Map();
     for (let a = 0; a < list.length; a++) {
       let b = a;
-      const isCached = (i) => cache.has(`c${list[i]}`);
-      if (isCached(a)) { reads.push([`${base}|c${list[a]}`, blocks[list[a]][3], false]); out.set(list[a], cache.get(`c${list[a]}`)); continue; }
+      const isCached = (i) => cache.has(`${pre}${list[i]}`);
+      if (isCached(a)) { reads.push([`${base}|${pre}${list[a]}`, blocks[list[a]][3], false]); out.set(list[a], cache.get(`${pre}${list[a]}`)); continue; }
       const file = fileOf(list[a]);
       while (b + 1 < list.length && list[b + 1] === list[b] + 1 && !isCached(b + 1) && fileOf(list[b + 1]) === file) b++;
       const start = blocks[list[a]][2], end = blocks[list[b]][2] + blocks[list[b]][3];
-      const got = rangeOf("columns", file.file, start - file.start, end - start);
+      const got = rangeOf(which.stem, file.file, start - file.start, end - start);
       const run = [];
       got.then(({ fromCache }) => { if (fromCache) for (const x of run) x[2] = false; }, () => {});
       const r = got.then(({ bytes }) => bytes);
       for (let i = a; i <= b; i++) {
         const [, , at, length] = blocks[list[i]];
-        const read = [`${base}|c${list[i]}`, length, true, i === a ? 1 : 0];
+        const read = [`${base}|${pre}${list[i]}`, length, true, i === a ? 1 : 0];
         run.push(read);
         reads.push(read);
-        out.set(list[i], cached(`c${list[i]}`, async () => {
+        out.set(list[i], cached(`${pre}${list[i]}`, async () => {
           const bytes = (await r).subarray(at - start, at - start + length);
           const m = new Map();
           for (const line of new TextDecoder().decode(await gunzipBytes(bytes)).split("\n")) {
@@ -439,10 +444,10 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     return out;
   };
   // A key's entries for the tiles, read: tile -> entries ([] for none of the key).
-  const loadColumn = async (key, tiles, reads) => {
-    const { blocks } = await colIndex();
+  const loadColumn = async (key, tiles, reads, which = COLUMNS) => {
+    const { blocks } = await colIndex(which);
     const at = tiles.map((t) => tileAt.get(t.tip));
-    const got = await loadBlocks(at.map((i) => blockOf(blocks, key, i)), reads);
+    const got = await loadBlocks(at.map((i) => blockOf(blocks, key, i)), reads, which);
     return new Map(tiles.map((t, n) => {
       const m = got.get(blockOf(blocks, key, at[n]))?.get(key);
       return [t.tip, m?.get(at[n]) || []];
@@ -796,6 +801,15 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     extent,
     tilesFor,
     tileBytes,
+    // A key's counts (#523) in the tiles `bbox` (or `boxes`) meets: per tile, { tip, zoom,
+    // bbox, entries ([value, types, themes]: js/goblin/columns.js), counts (each entry's) },
+    // only tiles with the key. Null where the sidecar has no counts.
+    async counts({ key, bbox, boxes = null, reads = [] }) {
+      if (!index.columns?.counts || !format.packed) return null;
+      const ts = await tileList(boxes ? meetsAny(boxes) : (b) => intersects(b, bbox), reads);
+      const [entries, counts] = await Promise.all([loadColumn(key, ts, reads), loadColumn(key, ts, reads, COUNTS)]);
+      return ts.filter((t) => entries.get(t.tip).length).map((t) => ({ tip: t.tip, zoom: t.zoom, bbox: t.bbox, entries: entries.get(t.tip), counts: counts.get(t.tip) }));
+    },
     // Reads the heads of the tiles `bbox` needs, for a query that's about to come
     // (while the place's outline is read, say).
     prefetch,
