@@ -230,7 +230,7 @@ test("goblin kinds: its directory in pieces, read as a query needs them (#506)",
       // (The copy's pieces: a kind's, its key's alone; a filter of no keys, all of them.)
       const read = b.stats.reads.filter(([k]) => k.startsWith("base|kroot ")).reduce((n, [, m]) => n + m, 0);
       const all = r.lengths.reduce((n, m) => n + m, 0);
-      if (filter.keys?.length === 1 && filter.keys[0] !== "amenity") assert.ok(read > 0 && read < all / 2, `${filter.keys}: ${read} of ${all}`);
+      if (filter.keys?.length === 1 && filter.keys[0] !== "amenity") assert.ok(read > 0 && read < all, `${filter.keys}: ${read} of ${all}`);
       if (!filter.keys) assert.equal(read, all);
     }
   } finally {

@@ -9,7 +9,7 @@
 // same way, so a block's records are the tiles' own. Writes into GOBLIN_DIR kinds.N.pack
 // and kinds.json, and lists them in its index.json ("kinds"). In two passes: the tiles'
 // records, split by where they are (a cell of SPLIT_BITS a side) into TMP_DIR
-// (GOBLIN_DIR/kinds.tmp by default), then cell by cell, in Morton order, each kind's in
+// (GOBLIN_DIR/kinds.tmp by default), then cell by cell, in Hilbert order (#529), each kind's in
 // order, in blocks (where one ends: past 3/4 of BLOCK_KB, where a record's hash says, #432).
 // kinds.json: { version: 3, parts: [{ file, start }] (as written, the starts alone:
 // js/goblin/parts.js), kinds: their names, in order, refs }: the top of a tree over the
@@ -119,14 +119,60 @@ fn size_class(b: &[f64; 4]) -> String {
     format!("areas z{:02}", 14.min(4.max(z - (z % 2))))
 }
 
-/// kindtree.mjs morton: 16 bits a side.
-fn morton(x: f64, y: f64) -> u64 {
-    let (xx, yy) = ((((x + 180.0) / 360.0) * 65535.0).floor() as i64, (((y + 90.0) / 180.0) * 65535.0).floor() as i64);
-    let mut m = 0u64;
-    for i in (0..16).rev() {
-        m = m * 4 + (((xx >> i) & 1) * 2 + ((yy >> i) & 1)) as u64;
+/// Where a point is on a Hilbert curve over the world (16 bits a side, lon and lat): a
+/// cell (its first 2k bits, a cell of k bits a side) is one run of it, as on a Morton
+/// curve, but a box's cells are in fewer runs (#529: parks in Ontario's box, 15 runs of
+/// blocks -> 13).
+fn curve(x: f64, y: f64) -> u64 {
+    let (mut xx, mut yy) = ((((x + 180.0) / 360.0) * 65535.0).floor() as i64, (((y + 90.0) / 180.0) * 65535.0).floor() as i64);
+    let mut d = 0u64;
+    let mut s = 1i64 << 15;
+    while s > 0 {
+        let rx = ((xx & s) > 0) as i64;
+        let ry = ((yy & s) > 0) as i64;
+        d += (s * s) as u64 * ((3 * rx) ^ ry) as u64;
+        // (The quadrant turned, so the curve goes on from where it left off.)
+        if ry == 0 {
+            if rx == 1 {
+                xx = s - 1 - (xx & (s - 1));
+                yy = s - 1 - (yy & (s - 1));
+            } else {
+                xx &= s - 1;
+                yy &= s - 1;
+            }
+            std::mem::swap(&mut xx, &mut yy);
+        } else {
+            xx &= s - 1;
+            yy &= s - 1;
+        }
+        s >>= 1;
     }
-    m
+    d
+}
+
+#[cfg(test)]
+mod curve_tests {
+    use super::curve;
+    // Every cell one run: the points of a cell k bits a side share their first 2k bits,
+    // and neighbours on the curve are neighbours on the grid.
+    #[test]
+    fn cells_are_runs_and_steps_are_neighbours() {
+        let at = |i: i64, j: i64, n: i64| curve(-180.0 + (i as f64 + 0.5) * 360.0 / n as f64, -90.0 + (j as f64 + 0.5) * 180.0 / n as f64);
+        let n = 64;
+        let mut pts: Vec<(u64, i64, i64)> = (0..n).flat_map(|i| (0..n).map(move |j| (i, j))).map(|(i, j)| (at(i, j, n), i, j)).collect();
+        pts.sort();
+        for w in pts.windows(2) {
+            assert_eq!((w[0].1 - w[1].1).abs() + (w[0].2 - w[1].2).abs(), 1, "{:?}", w);
+        }
+        for (d, i, j) in &pts {
+            let (ci, cj) = (i / 8, j / 8); // (cells of 3 bits a side: 6 bits of 32)
+            for (e, k, l) in &pts {
+                if (k / 8, l / 8) == (ci, cj) {
+                    assert_eq!(d >> (32 - 6), e >> (32 - 6));
+                }
+            }
+        }
+    }
 }
 
 /// codec.js boxOf: a shape's box on the codec's grid, if it has points.
@@ -372,7 +418,7 @@ fn split(c: &Ctx, ext: &str, k: usize, out: &mut HashMap<u64, Vec<u8>>, sizes: &
         }
         .or(r.p.map(|p| [p[0], p[1], p[0], p[1]]));
         let Some(bx) = bx else { continue };
-        let m = morton((bx[0] + bx[2]) / 2.0, (bx[1] + bx[3]) / 2.0);
+        let m = curve((bx[0] + bx[2]) / 2.0, (bx[1] + bx[3]) / 2.0);
         let cell = m / 4u64.pow(16 - c.split_bits);
         let json = rec_json(&r);
         let weight = utf16_len(&json) as u32;
@@ -1052,7 +1098,7 @@ pub fn run(src: &str, dir: &str) {
                     flush(kinds, &name, kind_id);
                 }
             };
-            // A cell's records (or its quarters', in Morton order, past cell_max).
+            // A cell's records (or its quarters', in the curve's order, past cell_max).
             let mut subs = 0usize;
             fn lines_of(f: &str, mut each: impl FnMut(Line, usize)) {
                 let mut r = BufReader::new(zstd::Decoder::new(File::open(f).unwrap()).unwrap());
