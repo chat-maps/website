@@ -59,6 +59,16 @@ test("index: of two places about as well known, the one small enough to map, unl
   assert.equal((await top("ontario")).context, "Canada");
 });
 
+test("index: of places with the name searched for, a nearby one before a better-known far one, unless that's famous", async () => {
+  const KITCHENER = [-80.48, 43.43];
+  const at = async (q) => { const p = await top(q, KITCHENER); return `${p.name}, ${p.context}`; };
+  assert.equal(await at("victoria park"), "Victoria Park, Kitchener, Ontario, Canada");
+  assert.equal(await at("elmira"), "Elmira, Ontario, Canada");
+  assert.equal(await at("paris"), "Paris, Ile-de-France, France");
+  assert.equal(await at("victoria"), "Victoria, British Columbia, Canada");
+  assert.equal((await top("victoria park")).context.includes("Kitchener"), false);
+});
+
 test("index: a place with its region abbreviated (Victoria, BC)", async () => {
   for (const q of ["victoria bc", "Victoria, BC", "Victoria, BC, Canada"]) {
     assert.equal((await findPlaces([q], { fetch: real })).found[0]?.osm, "r2221062", q);
@@ -105,7 +115,7 @@ test("spotPlaces reads a place's region or country after its name, abbreviated",
 });
 
 test("spotPlaces ignores ordinary words, colours, and streets or parks named after places", async () => {
-  for (const text of ["show the parks", "bus routes and bus stops", "make the parks green", "golf courses", "show the bars on king street", "victoria park", "thanks!"]) {
+  for (const text of ["show the parks", "bus routes and bus stops", "make the parks green", "golf courses", "show the bars on king street", "thanks!"]) {
     assert.deepEqual(await spot(text), [], text);
   }
 });

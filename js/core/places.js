@@ -55,6 +55,16 @@ function mappable(p, { exact }) {
   return big(p) && exact.some((o) => !big(o) && o.q >= p.q - 3) ? -TOO_BIG : 0;
 }
 
+// Of places with the name searched for, one near the map (Victoria Park, a
+// Kitchener neighbourhood) before a better-known one far away (Victoria Park
+// in London, England), unless the far one is famous (Paris, France).
+const NEAR_FIRST = 200;
+const nearFirst = (near) => (p, ctx) => {
+  const close = (o) => distanceKm(near, o.bbox) < NEARBY_KM;
+  const first = near && ctx.exact.includes(p) && (close(p) || (p.q >= MAJOR_Q && ctx.exact.some(close)));
+  return mappable(p, ctx) + (first ? NEAR_FIRST : 0);
+};
+
 /**
  * Search places by name, as you type: data-places' searchPlaces, ranked for
  * what the app can map, and places that would look the same in a list
@@ -65,12 +75,13 @@ function mappable(p, { exact }) {
  */
 export async function searchPlaces(query, { limit = 8, index = PLACES, ...opts } = {}) {
   // More than asked for, as some may be merged.
-  const found = await search(query, { ...opts, index, limit: limit * 2, adjust: mappable });
+  const adjust = nearFirst(opts.near);
+  const found = await search(query, { ...opts, index, limit: limit * 2, adjust });
   // A region's code alone ("bc", "ny"): the region first, not a place called
   // that (Boston College is "BC"), in the list as you type too.
   const code = regionOfCode(query);
   if (code) {
-    const [r] = await search(code, { ...opts, index, limit: 1, adjust: mappable });
+    const [r] = await search(code, { ...opts, index, limit: 1, adjust });
     if (r && isNamed(r, normalize(code))) found.unshift(r);
   }
   return mergeLookalikes(found).slice(0, limit);
