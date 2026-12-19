@@ -11,7 +11,7 @@
 import { decodeTile, codeArea } from "./codec.js";
 import { THEMES, DESCRIPTIVE, PIECE, pieceBits, themesFor, themesNamed, readWayNames, themesWithWays } from "./themes.js";
 import { needFromColumns, BIG } from "./columns.js";
-import { KINDS_IN, KINDS_BITS, kindsFor } from "./kinds.js";
+import { KINDS_IN, KINDS_BITS, kindsFor, kindKeysFor, spansKeys } from "./kinds.js";
 import { decodeTiles, decodePiece, pieceBox } from "./tilesbin.js";
 import { partsOf, partAt } from "./parts.js";
 import { edgeMetres } from "./edge.js";
@@ -481,12 +481,55 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   const hasAreas = useAreas && COPY_VERSIONS.includes(index.areas?.version) && format.packed;
   // A copy: { stem, pre (its pieces' cache keys': "k", "a"), dir (its index, once read) }.
   const KINDS = { stem: "kinds", pre: "k", dir: null }, AREAS = { stem: "areas", pre: "a", dir: null };
+  // (Its root, where it has one and tilePieces: its top refs' summaries and kind names
+  // in pieces, read as a query needs them, copyRefs; #506, tools/goblin/kindspieces.mjs.)
   const copyIndex = (c) => (c.dir ||= (async () => {
-    const r = await fetchFn(`${base}/${index[c.stem].index}${bustQ()}`);
-    if (!r.ok) throw new Error(`goblin: ${index[c.stem].index}: HTTP ${r.status}`);
-    const { parts, refs, kinds = null } = await r.json();
-    return { files: partsOf(parts, c.stem), refs, kinds };
+    const root = tilePieces ? index[c.stem].root : null;
+    const file = root || index[c.stem].index;
+    const r = await fetchFn(`${base}/${file}${bustQ()}`);
+    if (!r.ok) throw new Error(`goblin: ${file}: HTTP ${r.status}`);
+    const { parts, refs, kinds = null, file: piecesFile, ends, lengths } = await r.json();
+    if (!root) return { files: partsOf(parts, c.stem), refs, kinds };
+    let at = 0;
+    const pieces = lengths.map((length) => { const p = { at, length, got: null }; at += length; return p; });
+    return { files: partsOf(parts, c.stem), refs, piecesFile, ends, pieces };
   })().catch((err) => { c.dir = null; throw err; }));
+  // A query's top refs of a copy, and its kinds (kindsOfQuery's, in the copy's names):
+  // { files, refs, want }. With a root, only the top refs in `within` whose kinds it may
+  // read (kindKeysFor), their pieces read now if they aren't (neighbours, at most GAP
+  // apart, in one request, added to `reads`), and their summaries filled in.
+  const copyRefs = async (c, within, filter, reads = []) => {
+    const dir = await copyIndex(c);
+    if (!dir.pieces) return { files: dir.files, refs: dir.refs, want: kindsOfQuery(dir.kinds, filter) };
+    const keys = kindKeysFor(filter);
+    const pick = dir.refs.map((r, i) => i).filter((i) => within(dir.refs[i][0]) && (!keys || spansKeys(dir.ends[i], keys)));
+    const unread = pick.filter((i) => !dir.pieces[i].got);
+    for (let a = 0; a < unread.length; a++) {
+      let b = a;
+      const p = (k) => dir.pieces[unread[k]];
+      while (b + 1 < unread.length && p(b + 1).at - (p(b).at + p(b).length) <= GAP) b++;
+      const start = p(a).at, length = p(b).at + p(b).length - start;
+      const read = [`${base}|${c.pre}root ${start}`, length, true];
+      reads.push(read);
+      const got = rangeOf(`${c.stem} pieces`, dir.piecesFile, start, length).then((x) => { if (x.fromCache) read[2] = false; return x.bytes; });
+      for (let k = a; k <= b; k++) {
+        const piece = p(k);
+        piece.got = got.then(async (bytes) => JSON.parse(new TextDecoder().decode(await gunzipBytes(bytes.subarray(piece.at - start, piece.at - start + piece.length)))));
+        piece.got.catch(() => { piece.got = null; });
+      }
+      a = b;
+    }
+    const got = await Promise.all(pick.map((i) => dir.pieces[i].got));
+    const refs = pick.map((i, k) => { const r = [...dir.refs[i]]; r[3] = got[k][0]; return r; });
+    // (Each piece's kinds, from the first of its names: the copy's.)
+    let want = null;
+    if (keys) {
+      want = new Set();
+      pick.forEach((i, k) => { const lo = dir.refs[i][8][0]; for (const j of kindsFor(filter, got[k][1]) || []) want.add(lo + j); });
+      want = [...want].sort((x, y) => x - y);
+    }
+    return { files: dir.files, refs, want };
+  };
   const kindRange = (files, what, start, length) => {
     const f = partAt(files, start);
     return rangeOf(what, f.file, start - f.start, length);
@@ -558,8 +601,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     return a < want.length && want[a] <= hi;
   };
   const fromKinds = async (within, filter, reads, progress, plan = false, c = KINDS) => {
-    const { files, refs, kinds } = await copyIndex(c);
-    const want = kindsOfQuery(kinds, filter);
+    const { files, refs, want } = await copyRefs(c, within, filter, reads);
     let done = 0, total = 0, planned = 0;
     // refs -> [promise of [{ records, big }]], in their order, however their reads finish
     // (the same query, the same answer).
@@ -599,9 +641,8 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   // What a query would read of a copy that isn't read yet: { bytes, requests }. Its
   // directory as far as it's read already; below a piece that isn't, nothing more is
   // counted (it's at least what's said). (Blocks read together as kindReads does.)
-  const copyCost = async (c, within, filter) => {
-    const { refs, kinds } = await copyIndex(c);
-    const want = kindsOfQuery(kinds, filter);
+  const copyCost = async (c, within, filter, reads) => {
+    const { refs, want } = await copyRefs(c, within, filter, reads);
     let bytes = 0, requests = 0;
     const blocks = [];
     const walk = async (list) => {
@@ -637,7 +678,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   // hospitals: the copy, 2.4 MB in 19 requests, not the tiles' 16 MB in 766.)
   const choose = async (c, tiles, within, filter, skipOf, inCopy, quick, reads) => {
     const [copy, needs] = await Promise.all([
-      copyCost(c, within, filter).catch(() => null),
+      copyCost(c, within, filter, reads).catch(() => null),
       (async () => {
         const unread = format.packed ? tiles.filter((t) => !cache.has(`${t.tip}h`)) : [];
         const fromColumns = index.columns && unread.length >= columns ? await needsFromColumns(unread, filter, reads, 0) : null;
