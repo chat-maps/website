@@ -31,31 +31,67 @@ const loggedMap = (url, init) => {
   withinBudget();
   return counted(fetch, url, init);
 };
+// To the page: each request as it starts ({ started }), once its headers say its bytes
+// ({ request }, for the log and the query's count), and once its body is read
+// ({ settled }: its bytes, and whether the browser's cache answered it, its resource
+// timing saying none was sent: transferSize 0; files.furfle.com lets it say, with
+// Timing-Allow-Origin), for the page's live and cached counts as a query runs. (Not a
+// query's that's over: the page has moved on.) The budget counts a request's bytes once
+// its headers say them, cached or not.
+let rid = 0;
 async function counted(fetchFn, url, init) {
-  const mine = epoch, t0 = performance.now();
-  const res = await fetchFn(url, init);
-  const range = init?.headers?.Range || "";
-  const note = (bytes) => {
-    if (mine !== epoch) return;
-    spent += bytes;
-    postMessage({ request: { url: String(url), range, bytes, ms: performance.now() - t0 } });
-  };
+  const mine = epoch, t0 = performance.now(), range = init?.headers?.Range || "", id = ++rid;
+  const say = (m) => { if (mine === epoch) postMessage(m); };
+  say({ started: { id } });
+  let res;
+  try { res = await fetchFn(url, init); }
+  catch (e) { say({ settled: { id, bytes: 0, failed: true } }); throw e; }
   const len = res.headers.get("content-length");
-  if (len != null || !res.body) { note(Number(len) || 0); return res; }
-  // No length: a file the server compresses as it sends it (the map's data's kinds.json,
+  const note = (bytes) => { if (mine === epoch) spent += bytes; say({ request: { id, url: String(url), range, bytes, ms: performance.now() - t0 } }); };
+  const settle = async (bytes, read) => {
+    const t = await timingOf(res.url || String(url), read);
+    say({ settled: { id, bytes, cached: !!t && t.transferSize === 0 && t.decodedBodySize > 0 } });
+  };
+  if (len != null) note(Number(len) || 0);
+  if (!res.body) { if (len == null) note(0); settle(Number(len) || 0, 0); return res; }
+  // (No length: a file the server compresses as it sends it (the map's data's kinds.json,
   // 1.5 MB, had counted as nothing). Its size once read: as sent, the browser's timing
-  // says (files.furfle.com allows it), else as read.
+  // says, else as read.)
   let read = 0;
   const body = res.body.pipeThrough(new TransformStream({
     transform(c, ctl) { read += c.byteLength; ctl.enqueue(c); },
     flush() {
-      let name = String(url);
+      if (len != null) return void settle(Number(len) || 0, read);
+      let name = res.url || String(url);
       try { name = new URL(name, self.location.href).href; } catch {}
-      const e = performance.getEntriesByName?.(name)?.at(-1);
-      note(e?.encodedBodySize || read);
+      const bytes = performance.getEntriesByName?.(name)?.at(-1)?.encodedBodySize || read;
+      note(bytes);
+      settle(bytes, read);
     },
   }));
   return new Response(body, { status: res.status, statusText: res.statusText, headers: res.headers });
+}
+// A request's resource timing, once the browser has it (soon after its body is read; none
+// in a second: null; by the address read, res.url, rangeFetch's ?r=… too): one not yet taken, of its
+// URL, its body's size if one has (a range of a file read a range at a time, many at once).
+const taken = new WeakSet(), waiters = [];
+new PerformanceObserver(() => { for (const w of waiters.splice(0)) w(); }).observe({ type: "resource" });
+function timingOf(url, read) {
+  let name = url;
+  try { name = new URL(url, self.location.href).href; } catch {}
+  const find = () => {
+    const es = performance.getEntriesByName?.(name) || [];
+    const e = es.find((x) => !taken.has(x) && x.decodedBodySize === read) || es.find((x) => !taken.has(x));
+    if (e) taken.add(e);
+    return e || null;
+  };
+  const e = find();
+  if (e) return Promise.resolve(e);
+  return new Promise((resolve) => {
+    const w = () => { const e = find(); if (e) { clearTimeout(stop); resolve(e); } else waiters.push(w); };
+    const stop = setTimeout(() => { const i = waiters.indexOf(w); if (i >= 0) waiters.splice(i, 1); resolve(find()); }, 1000);
+    waiters.push(w);
+  });
 }
 // (Room for every read's timing, for counted.)
 performance.setResourceTimingBufferSize?.(20000);
