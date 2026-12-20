@@ -318,7 +318,7 @@ export function openHelp({ examples, onTry, page = "start" }) {
       parts.push(el("h4", "help-group help-ex-all", "Examples"), legend(), ...examplesOf(id));
     } else if (id === "styling") {
       parts.push(el("h3", "", "Map styling"));
-      parts.push(el("p", "help-lede", "Rows with a shape are drawn on the map: the <code>shape</code> column, else the first column of GeoJSON, else <code>lon</code> and <code>lat</code>. A few more columns, by their names, say how."));
+      parts.push(el("p", "help-lede", "Rows with a shape are drawn on the map: the <code>shape</code> column, else the first column of GeoJSON, else <code>lon</code> and <code>lat</code>. You can control the precise presentation with some specially named columns."));
       const t = el("table", "help-cols help-two", "<thead><tr><th>Column</th><th>What it does</th></tr></thead>");
       const tb = el("tbody");
       for (const [c, what] of STYLING) tb.append(el("tr", "", `<td>${esc(c)}</td><td>${what}</td>`));
