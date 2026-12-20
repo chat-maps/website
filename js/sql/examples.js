@@ -362,4 +362,17 @@ where n.kind = 'boundary=administrative' and has_tag(n.tags, 'admin_level=10')
   and within(n.geom, 'Kitchener') and json_extract(n.shape, '$.type') in ('Polygon', 'MultiPolygon')
 group by n.osm order by cafes desc`,
   },
+  {
+    label: "Toronto's cafés, counted in 1 km hexagons",
+    caption: "`hexbin(geom, 1000)` gives each café the hexagon it's in; `group by` it counts each one's (by the call, not `shape`, which is each café's own), and a `case` picks its `color`. Every cell the same size, so their counts compare.",
+    shows: "map",
+    sql: `select count(*) as cafes, hexbin(geom, 1000) as shape,
+  case when count(*) >= 30 then '#7c2d12' when count(*) >= 15 then '#c2410c'
+    when count(*) >= 6 then '#f97316' when count(*) >= 2 then '#fdba74' else '#fed7aa' end as color,
+  0.75 as opacity, 1 as size,
+  case when count(*) >= 15 then count(*) end as label
+from pois
+where kind = 'amenity=cafe' and within(geom, 'Toronto')
+group by hexbin(geom, 1000) order by cafes desc`,
+  },
 ];

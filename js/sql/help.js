@@ -116,6 +116,7 @@ const FUNCTIONS = [
     ["road_length(collect(shape))", "The same, but a divided road's two sides once."],
     ["area(shape)", "Square metres."],
     ["centroid(shape)", "Its middle, as a point."],
+    ["hexbin(geom, metres)", "The hexagon, about <code>metres</code> across, that a point is in, as a shape. <code>group by</code> it to count things per hexagon: <code>select hexbin(geom, 500) as cell, count(*) … group by cell</code>."],
     ["intersects(a, b)", "Whether two shapes touch."],
     ["collect(shape)", "Joins a group's shapes into one (an aggregate)."],
   ]],
@@ -206,7 +207,7 @@ const PAGES = [
 export const PAGE_EXAMPLES = {
   ...Object.fromEntries(Object.entries(TABLES).map(([t, d]) => [t, d.examples])),
   start: ["Kitchener's parks, on the map"],
-  functions: ["35s within 300 m of Kitchener's Tim Hortons", "Kitchener's neighbourhoods with the most cafés", "Kitchener's neighbourhoods with no playground", "Waterloo homes more than 800 m from a bus stop", "how far Waterloo homes are from a bus stop, as a chart"],
+  functions: ["35s within 300 m of Kitchener's Tim Hortons", "Kitchener's neighbourhoods with the most cafés", "Kitchener's neighbourhoods with no playground", "Waterloo homes more than 800 m from a bus stop", "how far Waterloo homes are from a bus stop, as a chart", "Toronto's cafés, counted in 1 km hexagons"],
   styling: ["Kitchener's parks and bus stops, in its boundary", "Kitchener's neighbourhoods, coloured by their playgrounds"],
   advanced: ["Waterloo's parks, their nearest bus stops, and the routes that stop there", "cafés in each of Kitchener's neighbourhoods, as bubbles", "Kitchener's neighbourhoods, coloured by their playgrounds", "Waterloo homes more than 800 m from a bus stop", "how far Waterloo homes are from a bus stop, as a chart"],
   params: ["libraries in each county of a province"],

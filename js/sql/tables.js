@@ -398,6 +398,8 @@ export function installTables(sqlite3, db, ask, scans) {
   db.createFunction("line_length", (ctx, g) => { const x = geo.parse(g); return x ? geo.length(x) : null; }, { arity: 1, deterministic: true });
   db.createFunction("road_length", (ctx, g) => { const x = geo.parse(g); return x ? geo.roadLength(x) : null; }, { arity: 1, deterministic: true });
   db.createFunction("area", (ctx, g) => { const x = geo.parse(g); return x ? geo.area(x) : null; }, { arity: 1, deterministic: true });
+  // hexbin(geom, metres): the hexagon a point's in (geometry.js), to group by (#632).
+  db.createFunction("hexbin", (ctx, g, m) => { const pt = pointOf(g); const h = pt && geo.hexbin(pt, +m); return h ? JSON.stringify(h) : null; }, { arity: 2, deterministic: true });
   db.createFunction("centroid", (ctx, g) => { const c = geo.centroid(geo.parse(g)); return c ? JSON.stringify(c) : null; }, { arity: 1, deterministic: true });
   db.createFunction("intersects", (ctx, a, b) => { const p = geo.parse(a), q = geo.parse(b); return p && q ? +geo.intersects(p, q) : null; }, { arity: 2, deterministic: true });
   const groups = new Map(); // (collect's, by its aggregate context)

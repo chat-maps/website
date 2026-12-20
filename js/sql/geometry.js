@@ -202,3 +202,25 @@ export function nearest(pt, k, max, read, dist) {
   }
   return { rows: found.sort((a, b) => a.d - b.d).slice(0, k), reads };
 }
+
+// hexbin(geom, metres) (#632): the hexagon, about `metres` across, that a point is in, as
+// GeoJSON: the same text for every point in it, to group by and draw. Pointy-topped, on a
+// flat grid of true metres for the point's whole degree of latitude (so cells are even in
+// size; a city across a whole degree, say 43° to 44°, has a seam there).
+const M_LAT = 110574, M_LON = 111320;
+export function hexbin([lon, lat], metres) {
+  if (!(metres > 0) || !Number.isFinite(lon) || !Number.isFinite(lat)) return null;
+  const k = Math.cos(Math.round(lat) * Math.PI / 180) * M_LON, s = metres / Math.sqrt(3);
+  const x = lon * k, y = lat * M_LAT;
+  // (Axial coordinates, rounded as cube coordinates: the nearest centre.)
+  const fq = (Math.sqrt(3) / 3 * x - y / 3) / s, fr = (2 / 3 * y) / s, fs = -fq - fr;
+  let q = Math.round(fq), r = Math.round(fr);
+  const rs = Math.round(fs), dq = Math.abs(q - fq), dr = Math.abs(r - fr), ds = Math.abs(rs - fs);
+  if (dq > dr && dq > ds) q = -r - rs; else if (dr > ds) r = -q - rs;
+  const cx = s * Math.sqrt(3) * (q + r / 2), cy = s * 1.5 * r;
+  const ring = [0, 1, 2, 3, 4, 5, 0].map((i) => {
+    const a = (Math.PI / 180) * (60 * i - 30);
+    return [+((cx + s * Math.cos(a)) / k).toFixed(6), +((cy + s * Math.sin(a)) / M_LAT).toFixed(6)];
+  });
+  return { type: "Polygon", coordinates: [ring] };
+}
