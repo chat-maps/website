@@ -1,7 +1,7 @@
 // The SQL page's strip of examples (sql.js, sql.html #strip): a picture of each one's
 // result (examples.js thumbOf's) and a short name, at the top of the side, for good. The first is the query a
-// visit with none of its own runs. Shrunk (its ×), a row of small pictures, as the page
-// remembers (localStorage, SHRUNK).
+// visit with none of its own runs. Shrunk (its ×, or once the visitor types a query or opens
+// the help), a row of small pictures, as the page remembers (localStorage, SHRUNK).
 export const STRIP = [
   { label: "Kitchener's neighbourhoods, coloured by their playgrounds", name: "Playgrounds by area" },
   { label: "Waterloo's parks, their nearest bus stops, and the routes that stop there", name: "Parks → stops → routes" },
