@@ -153,6 +153,17 @@ test("names: a table in parts, no block split across two", () => {
   parts.forEach((p, i) => i && assert.ok(readFileSync(join(out, parts[i - 1].file)).length === p.start - parts[i - 1].start && p.start - parts[i - 1].start <= 100000));
 });
 
+test("names: a search's plan says what it would read, and none of what's read already (the SQL page's budget, #579)", async () => {
+  const ix = await (await import("../js/goblin/names.js")).openNames("https://x.test/names", { fetch: fileFetch(out) });
+  const before = await ix.plan("names", "street 1");
+  assert.ok(before.blocks > 2 && before.bytes > 0);
+  assert.equal(before.fresh, before.bytes);
+  await ix.searchColumns("names", "street 1", { maxBlocks: Infinity, fields: ["name"] });
+  const after = await ix.plan("names", "street 1");
+  assert.equal(after.bytes, before.bytes);
+  assert.equal(after.fresh, 0);
+});
+
 test("names: a name in many blocks: every place of it", async () => {
   assert.equal((await search.named("tim hortons", {})).length, 3000);
 });

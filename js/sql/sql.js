@@ -223,9 +223,12 @@ function start() {
     status(head, lines);
     if (m.error) {
       const p = el("p", "err", m.error.replace(/^over budget: /, ""));
-      // Over budget: a button to run it again with ten times as much.
+      // Over budget: a button to run it again with ten times as much, or, where the reader
+      // said what it needs (#579), at least that and a half again (rounded up).
       if (/^over budget/.test(m.error)) {
-        const more = +(Number($("budget").value) * 10).toPrecision(3);
+        const need = /needs at least ([\d.]+) (kB|MB)/.exec(m.error);
+        const needMB = need ? Math.ceil(1.5 * Number(need[1]) / (need[2] === "kB" ? 1024 : 1)) : 0;
+        const more = Math.max(+(Number($("budget").value) * 10).toPrecision(3), needMB);
         const b = el("button", "", `Run with ${more} MB`);
         b.addEventListener("click", () => { $("budget").value = more; run(); });
         p.append(b);
