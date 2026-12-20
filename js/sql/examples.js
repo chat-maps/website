@@ -408,6 +408,7 @@ select name, 'libraries', geom from lib`,
     label: "Waterloo homes, coloured by how far they are from a bus stop",
     caption: "Each home's `layer` is its band of distance to its `nearest()` stop, and `color` gives each band its colour. The farthest are drawn last, on top. A home with no stop found nearby has no distance: it's in the last band.",
     shows: "map",
+    budget: 20,
     sql: `select json_extract(h.tags, '$.addr:housenumber') || ' ' || json_extract(h.tags, '$.addr:street') as address,
   round(n.distance) as metres, h.geom as shape,
   case when n.distance < 200 then 'under 200 m' when n.distance < 400 then '200–400 m'
