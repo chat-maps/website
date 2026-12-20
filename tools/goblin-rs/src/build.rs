@@ -162,7 +162,7 @@ impl<'a> Ctx<'a> {
             tiles,
             rels,
             exports: TileCache::new((std::env::var("EXPORT_CACHE_MB").ok().and_then(|v| v.parse::<f64>().ok()).unwrap_or(512.0).max(0.0) * 1e6) as u64),
-            members: TileCache::new((std::env::var("MEMBER_CACHE_MB").ok().and_then(|v| v.parse::<f64>().ok()).unwrap_or(512.0).max(0.0) * 1e6) as u64),
+            members: TileCache::new((std::env::var("MEMBER_CACHE_MB").ok().and_then(|v| v.parse::<f64>().ok()).unwrap_or(1024.0).max(0.0) * 1e6) as u64),
             incomplete: Mutex::new(HashMap::new()),
         }
     }
