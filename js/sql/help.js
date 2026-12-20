@@ -4,6 +4,7 @@
 // hands one to `onTry` (sql.js: loads it and runs it).
 // Each example shows in green what decides what's read (readSpans): conditions on a table's
 // pushed columns (tables.js), within(), has_tag(), nearest(), lon/lat ranges.
+import { thumbOf } from "./examples.js";
 
 // Each table: its columns, [name, what it is, whether it decides what's read], and what a
 // query on it needs. (test/sqlhelp.test.mjs: the same columns as tables.js, and pushed ones.)
@@ -221,7 +222,7 @@ export function openHelp({ examples, onTry, page = "start" }) {
   body.addEventListener("click", (e) => { const a = e.target.closest("a[data-go]"); if (a) { e.preventDefault(); go(a.dataset.go); } });
 
   // An example, as a card: its label, what its result shows besides a table (a badge), its
-  // budget, Try it; its caption; its SQL (green: what decides what's read).
+  // budget, Try it; its picture; its caption; its SQL (green: what decides what's read).
   const card = (ex) => {
     const c = el("div", "help-ex");
     const shows = ex.shows ? `<b class="help-shows ${ex.shows}">${ex.shows}</b>` : "";
@@ -231,6 +232,10 @@ export function openHelp({ examples, onTry, page = "start" }) {
     b.addEventListener("click", () => { close(); onTry(ex); });
     h.append(b);
     c.append(h);
+    // (Its picture, a map's or a chart's: tools/sqlthumbs.mjs makes them. Read only when
+    // its page is shown.)
+    const pic = thumbOf(ex);
+    if (pic) c.append(Object.assign(document.createElement("img"), { className: "help-ex-pic", src: pic, alt: "", width: 240, height: 140, loading: "lazy" }));
     if (ex.caption) c.append(el("p", "help-ex-cap", esc(ex.caption).replace(/`([^`]+)`/g, "<code>$1</code>")));
     c.append(el("pre", "", highlight(ex.sql)));
     return c;

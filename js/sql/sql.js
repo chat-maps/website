@@ -7,7 +7,7 @@ import { toCSV, toGeoJSON, shapeColumn } from "./export.js";
 import { paramsOf, valueOf } from "./params.js";
 import { chartable, lineChart } from "./chart.js";
 import { layerColors, rowKnobs, DEFAULT, MAP_MAX, mapCut } from "./layers.js";
-import { EXAMPLES } from "./examples.js";
+import { EXAMPLES, thumbOf } from "./examples.js";
 import { openHelp } from "./help.js";
 import { STRIP, SHRUNK, stripIndex } from "./strip.js";
 const $ = (id) => document.getElementById(id);
@@ -355,7 +355,7 @@ function start() {
     const b = el("button", "strip-card", "");
     b.type = "button"; b.title = x.label;
     const img = document.createElement("img");
-    img.src = x.img; img.alt = ""; img.width = 120; img.height = 70;
+    img.src = thumbOf(ex); img.alt = ""; img.width = 120; img.height = 70;
     b.append(img, el("span", "strip-name", x.name));
     b.addEventListener("click", () => { load(ex); mark(); });
     return b;

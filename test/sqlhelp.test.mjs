@@ -73,3 +73,12 @@ test("the styling page names each column the map reads (js/sql/layers.js)", asyn
   const { KNOBS } = await import("../js/sql/layers.js");
   assert.deepEqual(STYLING.map(([c]) => c).sort(), ["layer", "color", ...Object.keys(KNOBS), "label"].sort());
 });
+
+test("every example that shows a map or chart has its picture (tools/sqlthumbs.mjs), each its own", async () => {
+  const { existsSync } = await import("node:fs");
+  const { thumbOf } = await import("../js/sql/examples.js");
+  const pics = EXAMPLES.filter((e) => e.shows).map(thumbOf);
+  assert.equal(new Set(pics).size, pics.length);
+  assert.deepEqual(pics.filter((p) => !existsSync(new URL(".." + p, import.meta.url))), []);
+  assert.equal(thumbOf({ label: "a table", sql: "select 1" }), null);
+});

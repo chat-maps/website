@@ -1,14 +1,15 @@
 // The SQL page's strip of examples (js/sql/strip.js).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { STRIP, stripIndex } from "../js/sql/strip.js";
-import { EXAMPLES } from "../js/sql/examples.js";
+import { EXAMPLES, thumbOf } from "../js/sql/examples.js";
 
 test("every card is an example, with a picture that exists", () => {
   for (const x of STRIP) {
-    assert.ok(EXAMPLES.some((e) => e.label === x.label), x.label);
-    assert.ok(existsSync(new URL(".." + x.img, import.meta.url)), x.img);
+    const ex = EXAMPLES.find((e) => e.label === x.label);
+    assert.ok(ex, x.label);
+    assert.ok(thumbOf(ex), x.label); // (its picture: the example's own)
     assert.ok(x.name);
   }
 });

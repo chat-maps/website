@@ -115,6 +115,7 @@ table.help-cols.help-two td:last-child { width: auto; white-space: normal; }
 .help-ex-h em { font-style: normal; color: #6b7280; font-size: 12px; margin-left: 8px; font-weight: 400; }
 .help-shows { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; border-radius: 999px; padding: 1px 8px; margin-left: 8px; vertical-align: 1px; }
 .help-shows.map { background: #dbeafe; color: #1e40af; } .help-shows.chart { background: #ede9fe; color: #5b21b6; }
+.help-ex-pic { float: right; width: 180px; height: auto; aspect-ratio: 12 / 7; margin: 10px 12px 6px 14px; border: 1px solid #e5e7eb; border-radius: 6px; background: #f3f4f6; }
 .help-ex-cap { margin: 0; padding: 8px 14px 0; font-size: 13.5px; line-height: 1.5; color: #374151; }
 .help-ex-cap code { font-size: 12.5px; }
 button.help-try { padding: 3px 12px; font-size: 13px; flex-shrink: 0; }
