@@ -8,12 +8,15 @@
 
 import { BOUNDARIES, boundaryOf as boundaryOfFile, parentsOf as parentsOfFile, neighboursOf as neighboursOfFile } from "../lib/data-places.js";
 import { withRangeFetch } from "./rangefetch.js";
+import { CUT } from "./cut.js";
 
 export { BOUNDARIES };
-// (Each read at its own address, so they come at once: js/core/rangefetch.js.)
-export const boundaryOf = (osm, opts) => boundaryOfFile(osm, withRangeFetch(opts));
-export const parentsOf = (osm, opts) => parentsOfFile(osm, withRangeFetch(opts));
-const neighboursOf = (osm, opts) => neighboursOfFile(osm, withRangeFetch(opts));
+// (Each read at its own address, so they come at once: js/core/rangefetch.js. From a
+// region's cut, js/core/cut.js, its boundaries.)
+const using = (opts = {}) => withRangeFetch(CUT && !opts.base ? { ...opts, base: `${CUT}/boundaries/` } : opts);
+export const boundaryOf = (osm, opts) => boundaryOfFile(osm, using(opts));
+export const parentsOf = (osm, opts) => parentsOfFile(osm, using(opts));
+const neighboursOf = (osm, opts) => neighboursOfFile(osm, using(opts));
 
 // A (Multi)Polygon's box.
 function boxOf(g) {

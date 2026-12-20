@@ -1,0 +1,165 @@
+// A region's cut of a build (#592): what the map needs to answer anything in a box,
+// copied to a folder of the files' own layout, read as they are.
+//   node tools/goblin/region.mjs BUILD w,s,e,n OUT
+// BUILD: a build's URL (https://files.furfle.com/site/goblin/planet-20261219) or its name.
+// Then: node tools/serve.mjs 8000 --goblins DIR (OUT's folder), and /map?cut=/goblins/<name>.
+//
+// How: the reader (js/goblin/index.js cut) reads what any query in the box would: every
+// theme of every tile the box meets, and the huge shapes of what may be in it. Each range
+// it reads is written where it is in the build's file. The files are sparse: what isn't
+// read is a hole, no disk. region.json says which ranges each file has.
+// The cut's index.json is the build's, without the head columns and the by-kind and
+// named-areas copies (a query reads the tiles, which say the same), and with `region`:
+// the reader then cuts a query's box to it.
+// With them (js/core/cut.js): the place index (places/: data-places', whole, as it's
+// small), and of the boundary file (boundaries/) the outlines the box meets (its own
+// spatial index says, read as the browser reads it) and the id index's pages for them.
+import { mkdir, open, writeFile, readFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
+import { openGoblin } from "../../js/goblin/index.js";
+import { boundaryOf, BOUNDARIES } from "../../js/lib/data-places.js";
+import { PLACES } from "../../js/core/places.js";
+
+const BUILDS = "https://files.furfle.com/site/goblin";
+
+const rangeOf = (init) => {
+  const h = init?.headers;
+  const v = h instanceof Headers ? h.get("range") : h?.Range ?? h?.range;
+  return /^bytes=(\d+)-(\d+)$/.exec(v || "");
+};
+
+/** Cuts `bbox` out of the build at `base` into the folder `out`, with the place index and
+ *  boundaries (null for none): { files, bytes, tiles, outlines }. */
+export async function cutRegion(base, bbox, out, { fetch: fetchFn = globalThis.fetch, places = PLACES, boundaries = BOUNDARIES, onProgress } = {}) {
+  const r = await fetchFn(`${base}/index.json`);
+  if (!r.ok) throw new Error(`region: ${base}/index.json: HTTP ${r.status}`);
+  const index = await r.json();
+  if (index.region) throw new Error(`region: ${base} is a region's cut already`);
+  await mkdir(out, { recursive: true });
+  const kept = new Map(); // file -> [[start, length]]
+  const handles = new Map();
+  const handle = async (file) => {
+    if (!handles.has(file)) handles.set(file, (async () => { const p = join(out, file); await mkdir(dirname(p), { recursive: true }); await writeFile(p, "", { flag: "a" }); return open(p, "r+"); })());
+    return handles.get(file);
+  };
+  const keep = async (file, start, bytes) => {
+    await (await handle(file)).write(bytes, 0, bytes.length, start);
+    if (!kept.has(file)) kept.set(file, []);
+    kept.get(file).push([start, bytes.length]);
+  };
+  // Where each file read goes in the cut: the build's at its top, the boundaries' in theirs.
+  const mounts = [[`${base}/`, ""], ...(boundaries ? [[boundaries, "boundaries/"]] : [])];
+  const recording = async (url, init) => {
+    const res = await fetchFn(url, init);
+    const range = rangeOf(init);
+    const mount = mounts.find(([m]) => String(url).startsWith(m));
+    if (!res.ok || !range || !mount) return res;
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    const start = Number(range[1]), length = Number(range[2]) - start + 1;
+    if (res.status !== 206 || bytes.length !== length) throw new Error(`region: ${url}: ${bytes.length} bytes, not ${length}`);
+    await keep(mount[1] + String(url).slice(mount[0].length).split("?")[0], start, bytes);
+    return new Response(bytes, { status: 206, headers: res.headers });
+  };
+  // The tiles alone: no head columns, no copies (they'd be read too, and aren't kept).
+  const g = await openGoblin(base, { fetch: recording, columns: Infinity, kinds: Infinity, areas: false });
+  const { tiles } = await g.cut(bbox, onProgress);
+  if (places) {
+    const pointer = await (await fetchFn(places)).json();
+    const name = pointer.url.split("?")[0].split("/").pop();
+    const res = await fetchFn(pointer.url);
+    if (!res.ok) throw new Error(`region: ${pointer.url}: HTTP ${res.status}`);
+    await keep(`places/${name}`, 0, new Uint8Array(await res.arrayBuffer()));
+    await mkdir(join(out, "places"), { recursive: true });
+    // (Its file named from where the pointer is: js/core/places.js.)
+    await writeFile(join(out, "places/latest.json"), JSON.stringify({ ...pointer, url: name }, null, 1) + "\n");
+    onProgress?.({ phase: "places", done: 1, total: 1 });
+  }
+  let outlines = 0;
+  if (boundaries) {
+    const res = await fetchFn(`${boundaries}boundaries.json`);
+    if (!res.ok) throw new Error(`region: ${boundaries}boundaries.json: HTTP ${res.status}`);
+    const pointer = await res.json();
+    await mkdir(join(out, "boundaries"), { recursive: true });
+    await writeFile(join(out, "boundaries/boundaries.json"), JSON.stringify(pointer));
+    // The outlines the box meets, by the file's spatial index (flatgeobuf's reader, as the
+    // census plugin's: it reads with the global fetch).
+    await import("../../js/lib/flatgeobuf-geojson.min.js");
+    const ids = [];
+    const real = globalThis.fetch;
+    globalThis.fetch = recording;
+    try {
+      const rect = { minX: bbox[0], minY: bbox[1], maxX: bbox[2], maxY: bbox[3] };
+      for await (const f of globalThis.flatgeobuf.deserialize(`${boundaries}${pointer.fgb}`, { rect })) ids.push(f.properties.osm);
+    } finally { globalThis.fetch = real; }
+    // Each as the app looks it up: its line of the id index, then its bytes.
+    let k = 0;
+    await Promise.all(Array.from({ length: 8 }, async () => {
+      while (k < ids.length) {
+        const id = ids[k++];
+        await boundaryOf(id, { fetch: recording, base: boundaries });
+        onProgress?.({ phase: "outlines", done: ++outlines, total: ids.length });
+      }
+    }));
+  }
+  for (const h of handles.values()) await (await h).close();
+  const files = {};
+  let bytes = 0;
+  for (const [file, list] of [...kept].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
+    files[file] = merge(list);
+    bytes += files[file].reduce((n, [, l]) => n + l, 0);
+  }
+  const { columns, kinds, areas, ...rest } = index;
+  const made = { ...rest, region: { bbox, of: base, made: new Date().toISOString() } };
+  await writeFile(join(out, "index.json"), JSON.stringify(made));
+  await writeFile(join(out, "region.json"), JSON.stringify({ of: base, bbox, source: index.source, ...(places && { places }), ...(boundaries && { boundaries }), bytes, files }, null, 1) + "\n");
+  return { files: Object.keys(files).length, bytes, tiles, outlines };
+}
+
+/** Ranges, [start, length], sorted, with those that overlap or touch made one. */
+export function merge(list) {
+  const out = [];
+  for (const [s, l] of [...list].sort((a, b) => a[0] - b[0])) {
+    const last = out.at(-1);
+    if (last && s <= last[0] + last[1]) last[1] = Math.max(last[1], s + l - last[0]);
+    else out.push([s, l]);
+  }
+  return out;
+}
+
+/** A fetch that reads a cut (or any build) from its folder, as the reader asks:
+ *  `${base}/file`, whole or by its Range header. A range a cut doesn't have is an error,
+ *  not the zeros of its file's holes. */
+export async function folderFetch(dir, base = "region") {
+  let have = null;
+  try { have = JSON.parse(await readFile(join(dir, "region.json"), "utf8")).files; } catch {}
+  return async (url, init) => {
+    const file = String(url).slice(base.length + 1).split("?")[0];
+    const m = rangeOf(init);
+    if (!m) {
+      try { return new Response(await readFile(join(dir, file))); } catch { return new Response("not found", { status: 404 }); }
+    }
+    const start = Number(m[1]), length = Number(m[2]) - start + 1;
+    if (have && !(have[file] || []).some(([s, l]) => s <= start && start + length <= s + l)) return new Response(`not in the region: ${file} ${start}+${length}`, { status: 416 });
+    const h = await open(join(dir, file)).catch(() => null);
+    if (!h) return new Response("not found", { status: 404 });
+    try {
+      const bytes = new Uint8Array(length);
+      await h.read(bytes, 0, length, start);
+      return new Response(bytes, { status: 206 });
+    } finally { await h.close(); }
+  };
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const [build, box, out] = process.argv.slice(2);
+  const bbox = box?.split(",").map(Number);
+  if (!build || !out || bbox?.length !== 4 || bbox.some((n) => !Number.isFinite(n))) {
+    console.error("usage: node tools/goblin/region.mjs BUILD w,s,e,n OUT");
+    process.exit(2);
+  }
+  const base = /^https?:/.test(build) ? build.replace(/\/$/, "") : `${BUILDS}/${build}`;
+  const t = Date.now();
+  const r = await cutRegion(base, bbox, out, { onProgress: ({ phase, done, total }) => process.stderr.write(`\r${phase}: ${done}/${total}   `) });
+  process.stderr.write("\n");
+  console.log(`${out}: ${r.tiles} tiles, ${r.outlines} outlines, ${(r.bytes / 1e6).toFixed(1)} MB in ${r.files} files, ${((Date.now() - t) / 1e3).toFixed(0)} s`);
+}

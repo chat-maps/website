@@ -813,7 +813,13 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   // The tiles `within` takes, in the list's order: with pieces, those of the pieces it
   // meets (read now if they aren't: neighbours, at most GAP apart, in one request,
   // added to `reads`).
-  const tileList = async (within, reads = []) => {
+  // A region's cut of a build (#592, tools/goblin/region.mjs): only what its box needs
+  // was kept, so only tiles that meet it are read, and a query's box is cut to it.
+  const region = index.region?.bbox || null;
+  const toRegion = (b) => [Math.max(b[0], region[0]), Math.max(b[1], region[1]), Math.min(b[2], region[2]), Math.min(b[3], region[3])];
+  const empty = (b) => b[0] > b[2] || b[1] > b[3];
+  const tileList = async (wanted, reads = []) => {
+    const within = region ? (b) => intersects(b, region) && wanted(b) : wanted;
     if (!pieced) return index.tiles.filter((t) => within(t.bbox));
     const want = pieces.filter((p) => within(p.box));
     const unread = want.filter((p) => !p.tiles);
@@ -838,7 +844,8 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     return (await Promise.all(want.map((p) => p.tiles))).flat().filter((t) => within(t.bbox)).sort((x, y) => x.at - y.at);
   };
   // What the sidecar holds: its data's extent, else (older ones) its tiles'.
-  const extent = index.extent || pieced?.extent || index.tiles.reduce((a, t) => [Math.min(a[0], t.bbox[0]), Math.min(a[1], t.bbox[1]), Math.max(a[2], t.bbox[2]), Math.max(a[3], t.bbox[3])], [180, 90, -180, -90]);
+  const whole = index.extent || pieced?.extent || index.tiles.reduce((a, t) => [Math.min(a[0], t.bbox[0]), Math.min(a[1], t.bbox[1]), Math.max(a[2], t.bbox[2]), Math.max(a[3], t.bbox[3])], [180, 90, -180, -90]);
+  const extent = region ? toRegion(whole) : whole;
   const tilesFor = async (bbox, reads) => (await tileList((b) => intersects(b, bbox), reads)).map((t) => ({ tip: t.tip, zoom: t.zoom, bytes: t.bytes }));
   // What reading every theme of a box's tiles takes: their heads, way names and
   // themes, not their huge shapes (read only for the features a query keeps).
@@ -849,15 +856,58 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     return ts.reduce((n, t) => n + (t.chunks ? t.head + (t.wayNames || 0) + t.chunks.reduce((m, c) => m + c, 0) : t.bytes), 0);
   };
 
+  // What any query in `bbox` reads of the tiles (a region's cut, #592, tools/goblin/region.mjs),
+  // read and not kept: every tile's head, way names and themes, and the huge shapes of what
+  // may be in the box (their first part's box meets it, or has none). Not decoded but the
+  // heads. Ranges at most GAP apart are read as one, and what's between them with them:
+  // a query reads neighbours so (loadThemes, loadBigs).
+  const cut = async (bbox, onProgress) => {
+    if (!format.packed) throw new Error("goblin: a cut needs packed tiles");
+    const ts = await tileList((b) => intersects(b, bbox));
+    const ranges = [];
+    let next = 0, done = 0;
+    await Promise.all(Array.from({ length: Math.min(TILES_AT_ONCE, ts.length) }, async () => {
+      while (next < ts.length) {
+        const t = ts[next++];
+        const { head } = await loadHead(t, []);
+        cache.delete(`${t.tip}h`); cache.delete(`${t.tip}n`);
+        const body = t.offset + t.head + (t.wayNames || 0);
+        ranges.push([body, t.chunks.reduce((n, c) => n + c, 0)]);
+        for (const parts of bigsOf(t, head).values()) {
+          const b = parts[0].bbox;
+          if (!b || intersects(b, bbox)) for (const p of parts) ranges.push([p.start, p.length]);
+        }
+        onProgress?.({ phase: "heads", done: ++done, total: ts.length });
+      }
+    }));
+    const runs = [];
+    for (const [s, l] of ranges.filter(([, l]) => l > 0).sort((a, b) => a[0] - b[0])) {
+      const last = runs.at(-1);
+      if (last && s - (last[0] + last[1]) <= GAP) last[1] = Math.max(last[1], s + l - last[0]);
+      else runs.push([s, l]);
+    }
+    let k = 0, read = 0;
+    await Promise.all(Array.from({ length: Math.min(TILES_AT_ONCE, runs.length) }, async () => {
+      while (k < runs.length) {
+        const [s, l] = runs[k++];
+        await range("a cut", s, l);
+        read += l;
+        onProgress?.({ phase: "tiles", done: k, total: runs.length, bytes: read });
+      }
+    }));
+    return { tiles: ts.length, bytes: read };
+  };
+
   // The columns' directory, read now: a query over a big box needs it first.
   if (index.columns && format.packed) colIndex().catch(() => {});
   if (hasKinds && kindTiles < Infinity) copyIndex(KINDS).catch(() => {});
 
   return {
-    info: { ...index.source, goblin: base, tileCount: pieced ? index.tiles.count : index.tiles.length, size: pieced ? pieced.bytes : index.tiles.reduce((n, t) => n + t.bytes, 0) },
+    info: { ...index.source, goblin: base, tileCount: pieced ? index.tiles.count : index.tiles.length, size: pieced ? pieced.bytes : index.tiles.reduce((n, t) => n + t.bytes, 0), ...(region && { region: index.region }) },
     extent,
     tilesFor,
     tileBytes,
+    cut,
     // A key's counts (#523) in the tiles `bbox` (or `boxes`) meets: per tile, { tip, zoom,
     // bbox, entries ([value, types, themes]: js/goblin/columns.js), counts (each entry's) },
     // only tiles with the key. Null where the sidecar has no counts.
@@ -890,6 +940,14 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     // tips: only these tiles (a Set of tips), from the tiles alone, not a copy (the SQL
     // page's first batch for a query with a limit: the tiles with the most matches).
     async query({ bbox, boxes = null, filter, everything = false, names = null, exact = false, ways = false, quick = false, plan = false, areas = false, coarse = null, shapes: wantShapes = true, members: wantMembers = false, tips = null, onProgress, signal } = {}) {
+      if (region) {
+        bbox = toRegion(bbox);
+        if (boxes) boxes = boxes.map(toRegion).filter((b) => !empty(b));
+        if (empty(bbox) || boxes?.length === 0) {
+          const stats = { themes: 0, tiles: 0, extraTiles: 0, bytes: 0, downloaded: 0, requests: 0, reads: [], incompleteRelations: 0, outsideRelations: 0, fromTiles: 0, outsideRegion: true };
+          return plan ? { bytes: 0, themes: {}, stats: { ...stats, copyBytes: 0 } } : { type: "FeatureCollection", features: [], stats };
+        }
+      }
       const within = boxes ? meetsAny(boxes) : (b) => intersects(b, bbox);
       const pieceReads = []; // (the tiles' pieces it read, if any)
       const boxTiles = boxes ? (await tileList(within, pieceReads)).map((t) => ({ tip: t.tip, zoom: t.zoom, bytes: t.bytes })) : await tilesFor(bbox, pieceReads);

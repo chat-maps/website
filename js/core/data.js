@@ -21,6 +21,7 @@ import { boxesAround, unionOf } from "./near.js";
 import { buildingOutlines } from "./buildingrels.js";
 import { WALK_RULES } from "./routing.js";
 import { boundaryOf, parentsOf } from "./boundaries.js";
+import { CUT } from "./cut.js";
 import { mainBox } from "./mainbox.js";
 import { countryOf } from "./brands.js";
 
@@ -146,16 +147,20 @@ export function takeTraffic() {
 
 // The goblin sidecar (js/goblin), the planet's: queries inside its extent read
 // from it, the rest from the GOB. ?data=gob reads everything from the GOB.
-// ?goblin=<name> picks another sidecar (files.furfle.com/site/goblin/<name>).
-// (Where there's no page, in tests, the GOB.)
+// ?goblin=<name> picks another sidecar (files.furfle.com/site/goblin/<name>); on a local
+// server, ?goblinurl=<url> too (a build served by tools/serve.mjs --goblins:
+// /goblins/<name>), or ?cut=<url> (js/core/cut.js). (Where there's no page, in tests, the GOB.)
 const params = typeof location !== "undefined" ? new URLSearchParams(location.search) : new URLSearchParams();
+const local = typeof location !== "undefined" && ["localhost", "127.0.0.1"].includes(location.hostname);
 const GOBLIN = typeof location !== "undefined" && params.get("data") !== "gob";
-const GOBLIN_URL = `https://files.furfle.com/site/goblin/${/^[a-z0-9-]+$/.test(params.get("goblin") || "") ? params.get("goblin") : "planet-20261219"}`;
+// (As a whole URL: the worker's own is another, js/goblin/worker.js.)
+const GOBLIN_URL = CUT || (local && params.get("goblinurl") && !params.has("goblin")
+  ? new URL(params.get("goblinurl"), location.href).href.replace(/\/+$/, "")
+  : `https://files.furfle.com/site/goblin/${/^[a-z0-9-]+$/.test(params.get("goblin") || "") ? params.get("goblin") : "planet-20261219"}`);
 export const usingGoblin = () => GOBLIN;
 // A name index (goblin-rs names, #334) for pins by name and address: the planet's,
 // or ?names=<name> (files.furfle.com/site/goblin/<name>), or none with ?names=none; on a
 // local server, ?namesurl=<url> too. (Where there's no page, in tests, none.)
-const local = typeof location !== "undefined" && ["localhost", "127.0.0.1"].includes(location.hostname);
 const NAMES = params.get("names") === "none" ? null : /^[a-z0-9-]+$/.test(params.get("names") || "") ? params.get("names") : typeof location !== "undefined" ? "planet-names-20261219" : null;
 export const NAMES_URL = local && params.get("namesurl") && !params.has("names") ? params.get("namesurl") : NAMES && `https://files.furfle.com/site/goblin/${NAMES}`;
 
@@ -167,7 +172,9 @@ async function openWithGoblin() {
   let gobPromise = null;
   const gob = () => (gobPromise ||= (typeof Worker === "undefined" ? openHere() : openWorker()).catch((err) => { gobPromise = null; throw err; }));
   const e = goblin.extent;
-  const inside = (b) => b[0] >= e[0] && b[1] >= e[1] && b[2] <= e[2] && b[3] <= e[3];
+  // (A region's cut, tools/goblin/region.mjs: every query, cut to its region, not the GOB's:
+  // it's what's been taken to use here.)
+  const inside = goblin.info?.region ? () => true : (b) => b[0] >= e[0] && b[1] >= e[1] && b[2] <= e[2] && b[3] <= e[3];
   return {
     info: { goblin: goblin.info },
     tileCount: async (bbox) => (inside(bbox) ? goblin.tileCount(bbox) : (await gob()).tileCount(bbox)),
