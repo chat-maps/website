@@ -1,0 +1,29 @@
+// The SQL page's addresses by street, no number (#574): read from the name index's street
+// table (addrst), a row a street in a cell, spread into a row an address.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { TABLES } from "../js/sql/tables.js";
+import { blockRows, cellCorner } from "../js/goblin/names.js";
+
+const box = [-80.53, 43.46, -80.51, 43.48];
+
+test("addresses: a street and no number reads addrst; with a number, or city, addrcell", () => {
+  const street = [{ op: "eq", v: "Northlake Drive" }];
+  assert.equal(TABLES.addresses.plan({ street }, box, null, ["number", "street"]).table, "addrst");
+  assert.equal(TABLES.addresses.plan({ street }, box, null, ["number", "street"]).prefix, "northlake drive");
+  assert.equal(TABLES.addresses.plan({ street }, box, null, ["number", "city"]).table, "addrcell");
+  assert.equal(TABLES.addresses.plan({ street, number: [{ op: "eq", v: "35" }] }, box, null, []).table, "addrcell");
+  assert.equal(TABLES.addresses.plan({}, box, null, []).table, "addrcell");
+});
+
+test("addrst's rows, spread: a row an address, its number, street and point", () => {
+  const cell = "10/284/373", [cx, cy] = cellCorner(cell);
+  // (A block's text: a row's shared start, its key's rest, then street (as written, if not
+  // as its key says), town and numbers.)
+  const text = [`0\t${cell}|dekay street\t\t1a\t35,10,20 37,30,40`, `${cell.length + 1}\tnorthlake drive\tNorthLake Drive\t1b\t2,0,0`].join("\n");
+  const fields = ["street", "town", "numbers"];
+  const rows = blockRows(text, fields, "addrst", "", ["number", "street", "town", "x", "y"], []);
+  assert.deepEqual(rows.map((r) => [r.number, r.street, r.town, +r.x - cx, +r.y - cy]), [["35", "Dekay Street", "1a", 10, 20], ["37", "Dekay Street", "1a", 30, 40], ["2", "NorthLake Drive", "1b", 0, 0]]);
+  // (Without its numbers wanted, as before: a row a street.)
+  assert.equal(blockRows(text, fields, "addrst", "", null, []).length, 2);
+});
