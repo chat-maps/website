@@ -621,7 +621,9 @@ export function installTables(sqlite3, db, ask, scans) {
             // (Our like, as the index matches, and our =, exactly as SQLite's: so SQLite
             // needn't read the column back a row at a time to check it.)
             const eqOurs = pushed && op === "eq" && col !== "alias" && capi.sqlite3_vtab_collation(pIdx, i) === "BINARY";
-            u.$omit = op === "like" || op === "within" || op === "has_tag" || eqOurs ? 1 : 0;
+            // (tag_counts' rows have no point: its box is ours alone, or SQLite, checking a
+            // row's lon and lat, NULL, drops every one, #636.)
+            u.$omit = op === "like" || op === "within" || op === "has_tag" || eqOurs || (box && name === "tag_counts") ? 1 : 0;
             if (eqOurs) ours.push(plan.length - 1);
           }
           const has = new Set(plan.filter(([c]) => t.pushed.includes(c)).map(([c]) => c));
