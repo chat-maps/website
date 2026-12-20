@@ -11,7 +11,6 @@ use crate::json;
 use crate::recbin;
 use crate::codec::Ring;
 use crate::lossy::{lossy, lossy_geometry, overview, round, Overview};
-use crate::square::{fit_ring, LIMIT};
 use crate::tilepoint::tile_point;
 use crate::mercator::bbox_from_box;
 use crate::points::{gob_box, points_of, tiles_over, Grid, PointCache, PAD};
@@ -602,26 +601,24 @@ pub struct Kept {
     pub n: [u64; 3],
 }
 
-/// A building's shape (build.mjs buildingGeometry): each ring square where it fits, else
-/// only rounded; a relation's (whole: per ring) only where one way makes it, the rest as
-/// any other's.
+/// A building's shape: its rings as mapped, on the grid (#646: before, each square where it
+/// fit, within 1 m).
 fn building_geometry(g: &Geom, whole: Option<&[bool]>) -> Kept {
     square_geometry(g, whole, true)
 }
 
-/// Areas' rings kept square (square_area; build.mjs stats.areaSquare).
+/// Areas' rings kept square (none since #646: stats.areaSquare).
 /// Ways given @route (route_of; build.mjs stats.routed).
 pub static ROUTED: AtomicU64 = AtomicU64::new(0);
 pub static AREA_SQUARE: AtomicU64 = AtomicU64::new(0);
 
-/// Any other area's shape (build.mjs areaGeometry, issue #271): each ring square where it
-/// fits, else as any other's (simplified, on the grid), so a ring that isn't square is as it was.
+/// Any other area's shape: as any other's (#646; issue #271's square rings, before).
 fn square_area(g: &Geom, whole: Option<&[bool]>) -> Kept {
     square_geometry(g, whole, false)
 }
 
-/// building_geometry and square_area: a ring that's not square is only rounded (fine)
-/// or as any other's.
+/// building_geometry and square_area: every ring as mapped, on the grid, none squared
+/// (#646: exact corners). (The packs still read square rings: tiledec.rs.)
 fn square_geometry(g: &Geom, whole: Option<&[bool]>, fine: bool) -> Kept {
     let mut sq: Vec<Ring> = Vec::new();
     let mut n = [0u64; 3];
@@ -634,21 +631,9 @@ fn square_geometry(g: &Geom, whole: Option<&[bool]>, fine: bool) -> Kept {
             sq.push(Ring::Plain);
             return lossy(r, true);
         }
-        match fit_ring(r, LIMIT) {
-            Some(f) => {
-                sq.push(Ring::Square(f.sq));
-                n[0] += 1;
-                f.ring
-            }
-            None if fine => {
-                sq.push(Ring::Fine);
-                round(r)
-            }
-            None => {
-                sq.push(Ring::Plain);
-                lossy(r, true)
-            }
-        }
+        let _ = fine;
+        sq.push(Ring::Plain);
+        round(r)
     };
     let out = match g {
         Geom::Polygon(rs) => Geom::Polygon(rs.iter().map(&mut ring).collect()),
@@ -1148,11 +1133,13 @@ mod tests {
     }
 
     #[test]
-    fn an_area_square_where_it_fits_else_as_before() {
-        let k = square_area(&Geom::Polygon(vec![egg()]), None);
-        assert!(matches!(k.sq.as_deref(), Some([Ring::Square(_)])), "the fountain is square");
-        assert_eq!(k.n[0], 1);
-        // A ring that isn't square: as lossy_geometry has it, with no sq.
+    fn areas_and_buildings_as_mapped_none_squared() {
+        // (#646: the fountain was square, within 1 m; now its corners as mapped.)
+        for k in [square_area(&Geom::Polygon(vec![egg()]), None), building_geometry(&Geom::Polygon(vec![egg()]), None)] {
+            assert!(k.sq.is_none());
+            assert_eq!(k.n[0], 0);
+            assert_eq!(format!("{:?}", k.g), format!("{:?}", Geom::Polygon(vec![round(&egg())])));
+        }
         let blob = vec![[-80.5, 43.4], [-80.4993, 43.4004], [-80.4985, 43.4001], [-80.4989, 43.3994], [-80.4997, 43.3993], [-80.5, 43.4]];
         let g = Geom::Polygon(vec![blob]);
         let k = square_area(&g, None);
