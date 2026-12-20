@@ -62,8 +62,14 @@ export const NAME_KEYS = ["name", "alt_name", "loc_name", "short_name", "officia
 // from Latin, Greek and Cyrillic letters ("Café" is "cafe"); in other scripts the
 // marks are the letters' own, and stay: バス (bus) isn't ハス (lotus), and Hindi's and
 // Thai's vowels are marks (issue #335). (tools/goblin-rs/src/themes.rs: the same.)
+// Left decomposed (no NFC), and Korean's final consonants as the initial ones they are
+// when the next syllable starts (a double one as two), so each step typed is the start
+// of the whole: 서, 성, 서우, 서울 (#580). In the middle of a syllable the keyboard shows a
+// final consonant that the next vowel makes the next syllable's first.
 const ACCENTED = /([\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}])\p{M}+/gu;
-export const norm = (s) => ` ${String(s).normalize("NFKD").replace(ACCENTED, "$1").normalize("NFC").toLowerCase().replace(/['’`]/g, "").replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").trim()} `;
+export const HANGUL_FINALS = ["ᄀ", "ᄁ", "ᄀᄉ", "ᄂ", "ᄂᄌ", "ᄂᄒ", "ᄃ", "ᄅ", "ᄅᄀ", "ᄅᄆ", "ᄅᄇ", "ᄅᄉ", "ᄅᄐ", "ᄅᄑ", "ᄅᄒ", "ᄆ", "ᄇ", "ᄇᄉ", "ᄉ", "ᄊ", "ᄋ", "ᄌ", "ᄎ", "ᄏ", "ᄐ", "ᄑ", "ᄒ"]; // U+11A8 to U+11C2
+const finals = (s) => s.replace(/[\u11A8-\u11C2]/g, (c) => HANGUL_FINALS[c.charCodeAt(0) - 0x11a8]);
+export const norm = (s) => ` ${finals(String(s).normalize("NFKD").replace(ACCENTED, "$1")).toLowerCase().replace(/['’`]/g, "").replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").trim()} `;
 
 // Relations that group others (all a line's routes, a lake's parts): their
 // members say it better. And ones that aren't a thing on the ground (a
