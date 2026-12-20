@@ -143,7 +143,8 @@ const KEYS: char = '\u{1}';
 const NEAR: i64 = 200;
 const SPAN: i64 = 2000;
 const GRID: f64 = 0.002;
-const LEVEL: i32 = 9;
+// (6: on its ~8 KB blocks, as small as 9, within 0.1%, and twice as quick to write.)
+const LEVEL: i32 = 6;
 // (The addrst table's: its rows' numbers and places ("1,3279,1650 2,…") a sixth smaller
 // at 15, the other tables' 2-3%; as quick to read.)
 const ADDRST_LEVEL: i32 = 15;
