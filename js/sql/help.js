@@ -189,9 +189,9 @@ export const PAGE_EXAMPLES = {
 const el = (tag, cls, html) => Object.assign(document.createElement(tag), { className: cls || "" }, html != null ? { innerHTML: html } : {});
 
 // Open the help, at a page (its id: "start", a table's name…). `examples`: the page's
-// (examples.js); `onTry(example)`, an example chosen; `onBench()`, the benchmark.
+// (examples.js); `onTry(example)`, an example chosen.
 let open = null;
-export function openHelp({ examples, onTry, onBench, page = "start" }) {
+export function openHelp({ examples, onTry, page = "start" }) {
   if (open) return open.go(page);
   const byLabel = new Map(examples.map((e) => [e[0], e]));
   const back = el("div", "help-back"), box = el("div", "help");
@@ -293,11 +293,7 @@ export function openHelp({ examples, onTry, onBench, page = "start" }) {
     } else if (id === "budget") {
       parts.push(el("h3", "", "The read budget"));
       parts.push(el("p", "help-lede", "A query stops once it exceeds its read budget. You can adjust the budget to be higher. Re-running the same query may succeed even without adjusting the budget -- the previously fetched data will be re-used and not count against the budget on the re-run."));
-      const p = el("p", "help-lede", "The ");
-      const a = el("a", "", "benchmark"); a.href = "#bench";
-      a.addEventListener("click", (e) => { e.preventDefault(); close(); onBench?.(); });
-      p.append(a, " runs queries of different shapes, each twice, and shows where the time went.");
-      parts.push(p, el("h5", "", "Example"), ...examplesOf(id));
+      parts.push(el("h5", "", "Example"), ...examplesOf(id));
     }
     body.replaceChildren(...parts);
     body.scrollTop = 0;

@@ -27,8 +27,8 @@ const NAMES = named("names", "planet-names-20261219");
 const GOBLIN = named("goblin", "planet-20261219");
 // The help (help.js): its button, or "?" outside the query's box. Try it: an example loaded
 // and run, once start() has said how (else: only loaded).
-let tryIt = ([, sql]) => { $("sql").value = sql; }, bench0 = () => {};
-const help = (page) => openHelp({ examples: EXAMPLES, onTry: (ex) => tryIt(ex), onBench: () => bench0(), page });
+let tryIt = ([, sql]) => { $("sql").value = sql; };
+const help = (page) => openHelp({ examples: EXAMPLES, onTry: (ex) => tryIt(ex), page });
 for (const id of ["help", "guide"]) $(id).addEventListener("click", () => help());
 // The help's page for a query's error, and what to call it: the table's (its needs, its
 // columns), the budget's, the functions'; else none.
@@ -331,7 +331,6 @@ function start() {
     if (!$("run").disabled) run();
   }
   tryIt = load;
-  bench0 = () => { history.replaceState(null, "", "#bench"); if (!$("run").disabled) bench(); };
   $("sql").addEventListener("input", () => showParams());
   $("run").addEventListener("click", run);
   $("sql").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); if (!$("run").disabled) run(); } });
