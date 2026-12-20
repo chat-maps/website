@@ -13,8 +13,9 @@ test("the requests' drawer starts shut, and the page remembers it opened", () =>
   assert.match(js, /localStorage\.setItem\(LOG_OPEN, "1"\)/);
 });
 
-test("the downloads sit on the status line; the stats under Details", () => {
+test("the downloads sit on the status line; Details, a line for each table read", () => {
   assert.match(html, /<div class="status">[^\n]*id="downloads"/);
-  assert.match(html, /<p id="stats" class="stats" hidden>/);
-  assert.match(js, /\$\("stats"\)\.hidden = !open;/);
+  assert.doesNotMatch(html, /id="stats"/);
+  assert.match(html, /<ul id="details" class="details" hidden>/);
+  assert.match(js, /\$\("details"\)\.replaceChildren\(\.\.\.lines\.map\(\(l\) => el\("li", "", l\)\)\)/);
 });
