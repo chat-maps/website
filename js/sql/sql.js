@@ -5,7 +5,7 @@
 // ?names=planet-names-YYYYMMDD: another build's name index (as js/core/data.js).
 import { toCSV, toGeoJSON, shapeColumn } from "./export.js";
 import { paramsOf, valueOf } from "./params.js";
-import { chartable, lineChart } from "./chart.js";
+import { chartOf, lineChart, barChart, BARS_MAX } from "./chart.js";
 import { layerColors, rowKnobs, DEFAULT } from "./layers.js";
 import { EXAMPLES } from "./examples.js";
 import { openHelp } from "./help.js";
@@ -303,9 +303,12 @@ function start() {
     };
     down.append(save("CSV", "query.csv", "text/csv", () => toCSV(columns, rows)));
     if (shapeColumn(columns, rows) >= 0 || (columns.includes("lon") && columns.includes("lat"))) down.append(" · ", save("GeoJSON", "query.geojson", "application/geo+json", () => JSON.stringify(toGeoJSON(columns, rows))));
-    // A chart, where the rows are its shape (chart.js: numbers by numbers, in order).
-    const shape = chartable(columns, rows);
-    $("out").replaceChildren(...(rows.length ? [down] : []), ...(shape ? [lineChart(columns, rows, shape)] : []), t, ...(rows.length > 500 ? [el("p", "", `(the first 500 of ${rows.length})`)] : []));
+    // A chart, where the rows are its shape (chart.js chartOf: lines, or bars).
+    // (A bar chart of more rows than it draws: said, on the status line.)
+    const shape = chartOf(columns, rows);
+    const chart = shape && (shape.kind === "bar" ? barChart(columns, rows, shape) : lineChart(columns, rows, shape));
+    if (shape?.kind === "bar" && rows.length > BARS_MAX) $("status").textContent += ` · chart: the first ${BARS_MAX}`;
+    $("out").replaceChildren(...(rows.length ? [down] : []), ...(chart ? [chart] : []), t, ...(rows.length > 500 ? [el("p", "", `(the first 500 of ${rows.length})`)] : []));
     // On the map: the first column of GeoJSON shapes (shape before geom: a feature's own
     // over its point), else lon and lat. Each its row's (row: its index), the first MAP_MAX.
     const geo = (v) => typeof v === "string" && v.startsWith('{"type":"');

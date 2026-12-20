@@ -275,8 +275,8 @@ from b order by metres`,
   },
   {
     label: "Kitchener's commonest amenities",
-    caption: "From the map's data's counts, a tile at a time: count an estimate (a tile partly in Kitchener counts its part), between least and most.",
-    sql: `select value, count, least, most
+    caption: "From the map's data's counts, a tile at a time: count an estimate (a tile partly in Kitchener counts its part), between least and most. `'none' as chart` leaves out the bar chart: three bars a row would crowd it.",
+    sql: `select value, count, least, most, 'none' as chart
 from tag_counts
 where key = 'amenity' and within(geom, 'Kitchener')
 order by count desc limit 20`,
@@ -361,5 +361,18 @@ join pois c on c.kind = 'amenity=cafe' and within(c.geom, n.shape)
 where n.kind = 'boundary=administrative' and has_tag(n.tags, 'admin_level=10')
   and within(n.geom, 'Kitchener') and json_extract(n.shape, '$.type') in ('Polygon', 'MultiPolygon')
 group by n.osm order by cafes desc`,
+  },
+  {
+    label: "Blue Mountain's runs by difficulty, as coloured bars",
+    caption: "A text column and a number column draw as bars; each bar takes its row's `color`, here the trail-map colour of its difficulty.",
+    shows: "chart",
+    sql: `select coalesce(json_extract(tags, '$.piste:difficulty'), '(none)') as difficulty,
+  count(distinct coalesce(name, osm)) as runs,
+  case json_extract(tags, '$.piste:difficulty') when 'novice' then '#16a34a' when 'easy' then '#16a34a'
+    when 'intermediate' then '#2563eb' when 'advanced' then '#111827' when 'expert' then '#111827'
+    else '#9ca3af' end as color
+from pois
+where kind = 'piste:type=downhill' and within(geom, 'The Blue Mountains')
+group by difficulty order by runs desc`,
   },
 ];
