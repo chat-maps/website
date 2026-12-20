@@ -65,7 +65,14 @@ function start() {
     const op = (d) => ["coalesce", ["get", "_op"], d], size = (d) => ["coalesce", ["get", "_size"], d];
     map.addLayer({ id: "rows-fill", type: "fill", source: "rows", filter: area, paint: { "fill-color": color, "fill-opacity": op(0.15) } });
     map.addLayer({ id: "rows-line", type: "line", source: "rows", filter: ["any", area, line], paint: { "line-color": color, "line-width": size(2), "line-opacity": ["case", area, 1, op(1)] } });
-    map.addLayer({ id: "rows", type: "circle", source: "rows", filter: point, paint: { "circle-radius": size(6), "circle-color": color, "circle-opacity": op(1), "circle-stroke-color": "#fff", "circle-stroke-width": 2, "circle-stroke-opacity": op(1) } });
+    // A row whose style is 'heat': its point in a heatmap (#631), not a dot. Its size, the
+    // radius it spreads over (14 px unless set). One hue, light to dark, by how many overlap.
+    const heat = ["has", "_heat"];
+    map.addLayer({ id: "rows-heat", type: "heatmap", source: "rows", filter: ["all", point, heat], paint: {
+      "heatmap-radius": size(14), "heatmap-intensity": ["interpolate", ["linear"], ["zoom"], 4, 0.08, 10, 0.25, 15, 1],
+      "heatmap-color": ["interpolate", ["linear"], ["heatmap-density"], 0, "rgba(255,237,213,0)", 0.15, "#fed7aa", 0.35, "#fdba74", 0.55, "#f97316", 0.8, "#c2410c", 1, "#7c2d12"],
+      "heatmap-opacity": 0.85 } });
+    map.addLayer({ id: "rows", type: "circle", source: "rows", filter: ["all", point, ["!", heat]], paint: { "circle-radius": size(6), "circle-color": color, "circle-opacity": op(1), "circle-stroke-color": "#fff", "circle-stroke-width": 2, "circle-stroke-opacity": op(1) } });
     map.addLayer({ id: "rows-label", type: "symbol", source: "rows", filter: ["has", "_text"], layout: { "text-field": ["get", "_text"], "text-font": ["Noto Sans Regular"], "text-size": 12, "text-offset": ["case", point, ["literal", [0, 1.2]], ["literal", [0, 0]]], "text-anchor": ["case", point, "top", "center"], "text-max-width": 10 }, paint: { "text-color": "#111827", "text-halo-color": "#fff", "text-halo-width": 1.5 } });
     // A shape clicked: its row, in a popup and in the table.
     for (const id of ["rows", "rows-line", "rows-fill"]) {
@@ -321,7 +328,7 @@ function start() {
       let g = null;
       if (drawn >= 0 && geo(r[drawn])) { try { g = JSON.parse(r[drawn]); } catch {} }
       else if (drawn < 0 && x >= 0 && y >= 0 && r[x] != null && r[y] != null) g = { type: "Point", coordinates: [r[x], r[y]] };
-      if (g?.coordinates) features.push({ type: "Feature", properties: { row: i, _colour: colors[i], ...(knobs.opacity[i] != null && { _op: knobs.opacity[i] }), ...(knobs.size[i] != null && { _size: knobs.size[i] }), ...(knobs.label[i] != null && { _text: knobs.label[i] }) }, geometry: g });
+      if (g?.coordinates) features.push({ type: "Feature", properties: { row: i, _colour: colors[i], ...(knobs.opacity[i] != null && { _op: knobs.opacity[i] }), ...(knobs.size[i] != null && { _size: knobs.size[i] }), ...(knobs.label[i] != null && { _text: knobs.label[i] }), ...(knobs.heat[i] && { _heat: 1 }) }, geometry: g });
     });
     // The legend: each layer's colour and name, where the rows have a layer column and shapes.
     const key = $("legend");

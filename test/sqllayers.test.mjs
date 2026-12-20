@@ -43,5 +43,9 @@ test("opacity, size and label: a row's own; outside the bounds, the nearest; not
   assert.deepEqual(k.opacity, [0.6, 1, null, null]);
   assert.deepEqual(k.size, [12, 0, null, 8]);
   assert.deepEqual(k.label, ["Alpine", null, "7", null]);
-  assert.deepEqual(rowKnobs(["shape"], [["{}"]]), { opacity: [null], size: [null], label: [null] });
+  assert.deepEqual(rowKnobs(["shape"], [["{}"]]), { opacity: [null], size: [null], label: [null], heat: [false] });
+});
+
+test("style 'heat': a row's point in the heatmap (#631)", () => {
+  assert.deepEqual(rowKnobs(["style"], [["heat"], ["HEAT"], ["dots"], [null]]).heat, [true, true, false, false]);
 });

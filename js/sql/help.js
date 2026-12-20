@@ -127,6 +127,7 @@ export const STYLING = [
   ["opacity", "0 to 1: how solid an area's fill, a line or a point is. Areas are 0.15 unless set."],
   ["size", "In pixels: a point's radius (6 unless set), or a line's or an outline's width (2)."],
   ["label", "Text drawn by the shape."],
+  ["style", "<code>'heat'</code>: a point is drawn into a heatmap, not as a dot, darker where more of them are. Its <code>size</code> is how far it spreads, in pixels (14 unless set)."],
 ];
 // nearest(), a table: [call, what it does], its arguments, its columns, an example of it (a label).
 export const NEAREST = {
@@ -207,7 +208,7 @@ export const PAGE_EXAMPLES = {
   ...Object.fromEntries(Object.entries(TABLES).map(([t, d]) => [t, d.examples])),
   start: ["Kitchener's parks, on the map"],
   functions: ["35s within 300 m of Kitchener's Tim Hortons", "Kitchener's neighbourhoods with the most cafés", "Kitchener's neighbourhoods with no playground", "Waterloo homes more than 800 m from a bus stop", "how far Waterloo homes are from a bus stop, as a chart"],
-  styling: ["Kitchener's parks and bus stops, in its boundary", "Kitchener's neighbourhoods, coloured by their playgrounds"],
+  styling: ["Kitchener's parks and bus stops, in its boundary", "Kitchener's neighbourhoods, coloured by their playgrounds", "Toronto's cafés, as a heatmap"],
   advanced: ["Waterloo's parks, their nearest bus stops, and the routes that stop there", "cafés in each of Kitchener's neighbourhoods, as bubbles", "Kitchener's neighbourhoods, coloured by their playgrounds", "Waterloo homes more than 800 m from a bus stop", "how far Waterloo homes are from a bus stop, as a chart"],
   params: ["libraries in each county of a province"],
   budget: ["every address numbered 1"],

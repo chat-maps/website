@@ -362,4 +362,12 @@ where n.kind = 'boundary=administrative' and has_tag(n.tags, 'admin_level=10')
   and within(n.geom, 'Kitchener') and json_extract(n.shape, '$.type') in ('Polygon', 'MultiPolygon')
 group by n.osm order by cafes desc`,
   },
+  {
+    label: "Toronto's cafés, as a heatmap",
+    caption: "`'heat' as style` draws each point into a heatmap instead of a dot: where 1,650 dots pile up, it shows how many. Main streets come out as lines.",
+    shows: "map",
+    sql: `select name, geom as shape, 'heat' as style
+from pois
+where kind = 'amenity=cafe' and within(geom, 'Toronto')`,
+  },
 ];

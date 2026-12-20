@@ -33,7 +33,7 @@ export function layerColors(columns, rows) {
 export const KNOBS = { opacity: [0, 1], size: [0, 40] };
 
 /** Each row's opacity, size and label: { opacity: [n|null], size: [n|null], label: [s|null] }
- *  (null: none, the map's default). */
+ *  (null: none, the map's default), and whether its style is 'heat': heat: [bool]. */
 export function rowKnobs(columns, rows) {
   const out = {};
   for (const [k, [lo, hi]] of Object.entries(KNOBS)) {
@@ -42,5 +42,8 @@ export function rowKnobs(columns, rows) {
   }
   const l = columns.indexOf("label");
   out.label = rows.map((r) => (l >= 0 && r[l] != null && String(r[l]).trim() ? String(r[l]) : null));
+  // (style: 'heat', a point in a heatmap, #631.)
+  const st = columns.indexOf("style");
+  out.heat = rows.map((r) => st >= 0 && String(r[st] ?? "").toLowerCase() === "heat");
   return out;
 }
