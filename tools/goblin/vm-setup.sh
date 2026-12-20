@@ -2,9 +2,9 @@
 # Sets up a fresh Ubuntu or Debian VM (x86-64 or ARM) to run tools/goblin/pipeline.sh:
 #   curl -fsSL https://raw.githubusercontent.com/chat-maps/website/main/tools/goblin/vm-setup.sh | sudo bash
 # or, from a checkout: sudo tools/goblin/vm-setup.sh
-# It installs what the build needs (build tools, zstd, rclone, Node 22, Rust, the AWS CLI),
+# It installs what the build needs (build tools, zstd, iftop, rclone, Node 22, Rust, the AWS CLI),
 # clones the repo and builds goblin-rs. Run again, it skips what's there. It asks for no keys: for uploads, run
-# `aws configure` yourself afterwards.
+# `aws configure` yourself afterwards (rclone reads its keys too).
 #   REPO_DIR  where the repo goes (default: the home of the user running sudo, /website)
 set -euo pipefail
 
@@ -25,10 +25,10 @@ trap 'rm -rf "$TMP"' EXIT
 log "packages"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
-apt-get install -y -qq build-essential pkg-config git curl ca-certificates unzip xz-utils zstd time tmux > /dev/null
+apt-get install -y -qq build-essential pkg-config git curl ca-certificates unzip xz-utils zstd time tmux iftop > /dev/null
 
 if ! command -v rclone > /dev/null; then
-  log "rclone (the planet's download: many streams at once)"
+  log "rclone (the planet's download and the uploads to R2: many streams at once)"
   curl -fsSL -o "$TMP/rclone.deb" "https://downloads.rclone.org/rclone-current-linux-$DEB_ARCH.deb"
   dpkg -i "$TMP/rclone.deb" > /dev/null
 fi
@@ -44,7 +44,7 @@ if ! command -v node > /dev/null || [ "$(node -p 'process.versions.node.split(".
 fi
 
 if ! command -v aws > /dev/null; then
-  log "AWS CLI (uploads to R2)"
+  log "AWS CLI (aws configure, for R2's keys; uploads with UPLOADER=aws)"
   curl -fsSL -o "$TMP/awscli.zip" "https://awscli.amazonaws.com/awscli-exe-linux-$AWS_ARCH.zip"
   unzip -q "$TMP/awscli.zip" -d "$TMP"
   "$TMP/aws/install" > /dev/null
@@ -66,6 +66,6 @@ fi
 log "goblin-rs"
 as_user "cd '$REPO_DIR' && cargo build --release --locked --quiet --manifest-path tools/goblin-rs/Cargo.toml"
 
-log "done. Next: aws configure (R2's keys, for uploads), then:"
+log "done. Next: aws configure (R2's keys, for uploads: rclone reads them too), then:"
 echo "  . ~/.profile; cd $REPO_DIR && tmux new -s goblin"
 echo "  tools/goblin/pipeline.sh planet"
