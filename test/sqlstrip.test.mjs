@@ -1,0 +1,29 @@
+// The SQL page's strip of examples (js/sql/strip.js).
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
+import { STRIP, stripIndex } from "../js/sql/strip.js";
+import { EXAMPLES } from "../js/sql/examples.js";
+
+test("every card is an example, with a picture that exists", () => {
+  for (const x of STRIP) {
+    assert.ok(EXAMPLES.some((e) => e.label === x.label), x.label);
+    assert.ok(existsSync(new URL(".." + x.img, import.meta.url)), x.img);
+    assert.ok(x.name);
+  }
+});
+
+test("a query is its card's while it is the example's SQL", () => {
+  const ex = EXAMPLES.find((e) => e.label === STRIP[2].label);
+  assert.equal(stripIndex(ex.sql, EXAMPLES), 2);
+  assert.equal(stripIndex(`  ${ex.sql}\n`, EXAMPLES), 2);
+  assert.equal(stripIndex(ex.sql + " limit 1", EXAMPLES), -1);
+});
+
+test("a visit with no query runs the strip's first, the choropleth", () => {
+  assert.match(STRIP[0].label, /coloured by their playgrounds/);
+  const js = readFileSync(new URL("../js/sql/sql.js", import.meta.url), "utf8");
+  assert.match(js, /else load\(EXAMPLES\.find\(\(e\) => e\.label === STRIP\[0\]\.label\)\)/);
+  const html = readFileSync(new URL("../sql.html", import.meta.url), "utf8");
+  for (const id of ["strip", "strip-cards", "strip-x", "strip-open", "strip-all"]) assert.match(html, new RegExp(`id="${id}"`));
+});

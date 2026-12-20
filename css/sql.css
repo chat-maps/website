@@ -150,3 +150,19 @@ sup.n { background: #2563eb; color: #fff; border-radius: 50%; font: 600 9px syst
 .legend { position: absolute; z-index: 2; left: 10px; top: 10px; margin: 0; padding: 6px 10px; list-style: none; background: rgba(255, 255, 255, .94); border: 1px solid #e5e7eb; border-radius: 8px; box-shadow: 0 1px 6px rgba(0, 0, 0, .08); font-size: 12px; max-width: 45%; max-height: 60%; overflow: auto; }
 .legend li { display: flex; align-items: center; gap: 6px; line-height: 1.6; }
 .legend .swatch { flex: none; width: 10px; height: 10px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, .15); }
+/* The strip of examples (strip.js): cards of pictures; shrunk, a row of small ones. */
+.strip { margin: 0 0 10px; }
+.strip-head { display: flex; gap: 10px; align-items: baseline; margin: 0 0 4px; }
+.strip-open { font-weight: 600; color: #1f2937; }
+.strip-open::after { content: " ▾"; color: #6b7280; }
+.strip.shrunk .strip-open::after { content: " ▸"; }
+.strip-x { margin-left: auto; padding: 0 6px; border: none; background: none; color: #6b7280; font-size: 16px; line-height: 1; }
+.strip.shrunk .strip-x, .strip.shrunk #strip-all { display: none; }
+.strip-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.strip-card { display: flex; flex-direction: column; padding: 0; overflow: hidden; border: 1px solid #e5e7eb; border-radius: 6px; background: white; color: #1f2937; text-align: left; }
+.strip-card:hover { border-color: #93c5fd; }
+.strip-card[aria-current] { border-color: #2563eb; box-shadow: 0 0 0 1px #2563eb; }
+.strip-card img { display: block; width: 100%; height: auto; aspect-ratio: 12 / 7; object-fit: cover; }
+.strip-name { padding: 3px 6px; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.strip.shrunk .strip-cards { grid-template-columns: repeat(6, 44px); gap: 4px; }
+.strip.shrunk .strip-name { display: none; }
