@@ -369,9 +369,9 @@ export function installTables(sqlite3, db, ask, scans) {
     if (rc) throw new Error(`${name}: sqlite3_create_function_v2: ${rc}`);
   };
   raw("distance", 2, (argv) => { const p = pointAt(argAt(argv, 0)), q = pointAt(argAt(argv, 1)); return p && q ? metresBetween(p, q) : null; });
-  // Geometry (js/sql/geometry.js): length(shape) m, area(shape) m², centroid(shape) a
+  // Geometry (js/sql/geometry.js): line_length(shape) m (not length: SQLite's, #591), area(shape) m², centroid(shape) a
   // point, intersects(a, b), and the aggregate collect(shape), a group's shapes as one.
-  db.createFunction("length", (ctx, g) => { const x = geo.parse(g); return x ? geo.length(x) : null; }, { arity: 1, deterministic: true });
+  db.createFunction("line_length", (ctx, g) => { const x = geo.parse(g); return x ? geo.length(x) : null; }, { arity: 1, deterministic: true });
   db.createFunction("road_length", (ctx, g) => { const x = geo.parse(g); return x ? geo.roadLength(x) : null; }, { arity: 1, deterministic: true });
   db.createFunction("area", (ctx, g) => { const x = geo.parse(g); return x ? geo.area(x) : null; }, { arity: 1, deterministic: true });
   db.createFunction("centroid", (ctx, g) => { const c = geo.centroid(geo.parse(g)); return c ? JSON.stringify(c) : null; }, { arity: 1, deterministic: true });
