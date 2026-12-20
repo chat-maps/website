@@ -3165,6 +3165,32 @@ pub fn probe() {
             "cellOf" => serde_json::json!(cell_of(n(1), n(2), n(3) as u32)),
             "placeScore" => serde_json::json!(place_score(n(1) as u32, &s(2), n(3) as i64, n(4) as i64, n(5) as i64)),
             "log10" => serde_json::json!(jsmath::log10(n(1))),
+            // (A GeoJSON geometry's, #582: js/core/measure.js labelPoint.)
+            "labelPoint" => {
+                use crate::geometry::Geom as G;
+                fn pt(v: &serde_json::Value) -> [f64; 2] {
+                    [v[0].as_f64().unwrap(), v[1].as_f64().unwrap()]
+                }
+                fn line(v: &serde_json::Value) -> Vec<[f64; 2]> {
+                    v.as_array().unwrap().iter().map(pt).collect()
+                }
+                fn lines(v: &serde_json::Value) -> Vec<Vec<[f64; 2]>> {
+                    v.as_array().unwrap().iter().map(line).collect()
+                }
+                fn geom(g: &serde_json::Value) -> G {
+                    let c = &g["coordinates"];
+                    match g["type"].as_str().unwrap() {
+                        "Point" => G::Point(pt(c)),
+                        "MultiPoint" => G::MultiPoint(line(c)),
+                        "LineString" => G::LineString(line(c)),
+                        "MultiLineString" => G::MultiLineString(lines(c)),
+                        "Polygon" => G::Polygon(lines(c)),
+                        "MultiPolygon" => G::MultiPolygon(c.as_array().unwrap().iter().map(lines).collect()),
+                        _ => G::GeometryCollection(g["geometries"].as_array().unwrap().iter().map(geom).collect()),
+                    }
+                }
+                serde_json::json!(crate::geometry::label_point(&geom(&a[1])))
+            }
             "cos" => serde_json::json!(jsmath::cos(n(1))),
             "log" => serde_json::json!(jsmath::log(n(1))),
             "sort" => {

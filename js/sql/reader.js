@@ -8,6 +8,7 @@ import { boundaryOf } from "../core/boundaries.js";
 import { rangeFetch } from "../core/rangefetch.js";
 import { openGoblin } from "../goblin/index.js";
 import { filterFor } from "../core/filters.js";
+import { labelPoint } from "../core/measure.js";
 
 let names, port, ctrl, data, pending = null, sent = 0, goblinBase, goblin = null;
 // Every request, to the page's log.
@@ -346,7 +347,9 @@ export function poiRows(features, { rules, fields }) {
     if (want.has("name")) r.name = p.name ?? "";
     if (want.has("osm")) r.osm = `${p["@type"][0]}${p["@id"]}`;
     if (want.has("x") || want.has("y")) {
-      const b = p["@bbox"], c = f.geometry?.type === "Point" ? f.geometry.coordinates : b ? [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2] : [0, 0];
+      // (A shape's label point, as the build's for a feature that keeps no shape, #582: once
+      // its box's middle, outside an L-shaped park or a ring.)
+      const b = p["@bbox"], c = f.geometry?.type === "Point" ? f.geometry.coordinates : (f.geometry && labelPoint(f.geometry)) || (b ? [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2] : [0, 0]);
       r.x = Math.round(c[0] * 1e5); r.y = Math.round(c[1] * 1e5);
     }
     if (want.has("tags")) { const tags = {}; for (const k in p) if (k[0] !== "@") tags[k] = p[k]; r.tags = JSON.stringify(tags); }
