@@ -256,6 +256,20 @@ test("names: rows written short, read back whole: kinds as numbers, places from 
   assert.ok(!addr.includes("Dekay Street") && addr.includes("54-56"));
 });
 
+test("names: a names row says which tag its name is from, and its thing's id; the other tables, neither (#564)", async () => {
+  const { openNames, osmOf, NAME_TAGS } = await import("../js/goblin/names.js");
+  const ix = await openNames("https://x.test/names", { fetch: fileFetch(out) });
+  assert.equal(ix.index.tables.names.ids, true);
+  const td = (await ix.search("names", "td")).rows.filter((r) => r.name === "TD");
+  const by = Object.fromEntries(td.map((r) => [r.also || r.name, [NAME_TAGS[+r.tag], osmOf(r.osm)]]));
+  assert.deepEqual(by, { TD: ["name", "n90003"], "TD Canada Trust": ["alt_name", "n90003"] });
+  // (Written in base 36; pins' tables as they were.)
+  const id = (90003).toString(36);
+  assert.ok(written(out, "names").includes(`\t1\tn${id}`));
+  for (const t of ["local", "tiers", "namesall"]) assert.ok(!written(out, t).includes(`n${id}`), t);
+  assert.equal(ix.index.tables.local.ids, undefined);
+});
+
 // Lines, and a word on very many names, in lists of lists (PAGE=4).
 const line = (id, name, tags, coords) => ({ t: "w", id, tags: { name, ...tags }, g: { type: "LineString", coordinates: coords } });
 const MORE = [

@@ -57,6 +57,7 @@ pub enum Val {
 
 pub struct Rec {
     pub t: u8, // 0 node, 1 way, 2 relation
+    pub id: i64,
     pub tags: Vec<(u32, Val)>,
     pub p: Option<Pt>,
     pub g: Option<Geom>,
@@ -205,7 +206,7 @@ pub fn decode(bytes: &[u8], version: u32, keep: &dyn Fn(&[String], &[(u32, Val)]
         }
         let skipping = !keep(&strings, &tags);
         let mut c = Coords { coords: &mut coords, shape: &mut shape, cx: &mut cx, cy: &mut cy, px: &mut px, py: &mut py, first: false, skipping, v9 };
-        let mut rec = Rec { t: t as u8, tags: Vec::new(), p: None, g: None, o: None };
+        let mut rec = Rec { t: t as u8, id: last_id[t], tags: Vec::new(), p: None, g: None, o: None };
         if f & 32 != 0 {
             c.first = true;
             rec.g = c.geom();
