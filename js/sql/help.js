@@ -306,7 +306,7 @@ export function openHelp({ examples, onTry, page = "start" }) {
       parts.push(el("h5", "", "Examples"), legend(), ...examplesOf(id));
     } else if (id === "advanced") {
       parts.push(el("h3", "", "Advanced examples"));
-      parts.push(el("p", "help-lede", "Longer queries, built up a step at a time with <code>with</code>: each step a small query, the next one reading it."));
+      parts.push(el("p", "help-lede", 'You can use <a href="https://www.sqlite.org/lang_with.html" target="_blank" rel="noopener">CTEs</a> to build up more complex queries. Here are some examples.'));
       parts.push(legend(), ...examplesOf(id));
     } else if (id === "params") {
       parts.push(el("h3", "", "Parameters"));
