@@ -727,12 +727,14 @@ fn rows_of(chunks: &[Tile]) -> Rows {
         };
         let (x, y) = (jsmath::round(p[0] * 1e5) as i64, jsmath::round(p[1] * 1e5) as i64);
         let mut values: Vec<String> = Vec::new();
-        for k in NAMES {
+        let mut tags_of: Vec<usize> = Vec::new(); // (each value's tag: its place in NAMES)
+        for (ti, k) in NAMES.iter().enumerate() {
             if let Some(v) = get(k) {
                 for s in v.split(';') {
                     let s = clean(s);
                     if !s.is_empty() && !values.contains(&s) {
                         values.push(s);
+                        tags_of.push(ti);
                     }
                 }
             }
@@ -755,11 +757,12 @@ fn rows_of(chunks: &[Tile]) -> Rows {
                 Some(g) if lbox.is_some() && r.t == 2 && get("type").as_deref() == Some("route") => along_of(g),
                 _ => vec![(x, y)],
             };
-            for v in &values {
+            let osm = format!("{}{}", ["n", "w", "r"][r.t as usize], base36(r.id as usize));
+            for (vi, v) in values.iter().enumerate() {
                 let also = if *v == primary { "" } else { v.as_str() };
                 let keys = name_keys(v);
                 for &(px, py) in &at {
-                    let row = format!("{primary}\t{also}\t{kind}\t{}\t{area}\t{addr}\t{where_}\t{px}\t{py}", known | (if ok { 2 } else { 0 }) | (rank << 2));
+                    let row = format!("{primary}\t{also}\t{kind}\t{}\t{area}\t{addr}\t{where_}\t{px}\t{py}{ID_MARK}{}{osm}", known | (if ok { 2 } else { 0 }) | (rank << 2), tags_of[vi]);
                     if let Some(b) = lbox {
                         if !keys.is_empty() {
                             let ks: Vec<&str> = keys.iter().map(|k| k.as_str()).collect();
@@ -792,6 +795,11 @@ fn rows_of(chunks: &[Tile]) -> Rows {
 // their end ("…\ty\x1f2gq7"), so that every table made of them, and the planet's merges of their
 // spilled copies, read it instead of finding it again (most of the merges' time).
 const TOWN_MARK: char = '\x1f';
+// A name row's tag and thing (#564), after its y and before its town's id, carried with it
+// till written: "…\ty\x1e5w1a2b" (old_name, way 1a2b in base 36). Only the names table
+// writes them (encode_row): its last two fields, tag and osm, index.json's names ids says.
+// (The SQL page's names table reads that table alone; pins' tables are as they were.)
+const ID_MARK: char = '\x1e';
 /// A row without its town's id, and the id if it has one.
 fn split_town(r: &str) -> (&str, Option<&str>) {
     match r.rfind(TOWN_MARK) {
@@ -800,7 +808,17 @@ fn split_town(r: &str) -> (&str, Option<&str>) {
     }
 }
 fn body(r: &str) -> &str {
-    split_town(r).0
+    match r.find([TOWN_MARK, ID_MARK]) {
+        Some(i) => &r[..i],
+        None => r,
+    }
+}
+/// A row without its tag and thing (as rows_of marks them), and them if it has them.
+fn split_ids(r: &str) -> (&str, Option<&str>) {
+    match r.rfind(ID_MARK) {
+        Some(i) => (&r[..i], Some(&r[i + 1..])),
+        None => (r, None),
+    }
 }
 /// A row's town's id, as encode_row writes it ("": none), from its point.
 fn town_id(r: &str) -> String {
@@ -1840,7 +1858,7 @@ impl Table {
             let _ = write!(j, "{}", start - before);
             before = *start;
         }
-        let both = if self.name == "cross" { ",\"both\":true" } else { "" };
+        let both = if self.name == "cross" { ",\"both\":true" } else if self.name == "names" { ",\"ids\":true" } else { "" };
         let _ = write!(j, "],\"rows\":{},\"levels\":{levels}{both},\"pages\":{}}}", self.rows, list_json(&list));
         j
     }
@@ -1874,12 +1892,17 @@ fn encode_row(table: &str, r: &str, kinds: &Kinds) -> String {
         return r.to_string(); // (as made: no kind, no town to add)
     }
     let (r, known) = split_town(r);
+    let (r, ids) = split_ids(r);
     let row = encode_fields(table, r, kinds);
-    match (TOWNS.get(), known) {
+    let row = match (TOWNS.get(), known) {
         (Some(_), Some(id)) => format!("{row}\t{id}"),
         // (Its town from its own point, before the cell's corner is taken from it.)
         (Some(_), None) => format!("{row}\t{}", town_id(r)),
         (None, _) => row,
+    };
+    match ids {
+        Some(ids) if table == "names" => format!("{row}\t{}\t{}", &ids[..1], &ids[1..]),
+        _ => row,
     }
 }
 fn encode_fields(table: &str, r: &str, kinds: &Kinds) -> String {

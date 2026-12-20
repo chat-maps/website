@@ -23,12 +23,20 @@ export const CROSS_FIELDS = ["a", "b", "x", "y"];
 // place from the cell's corner). With a towns table, every other table's row has its
 // town's id last ("": none).
 export const TOWN_FIELDS = ["name", "place", "x", "y", "region", "country"];
+// A names table's row's last two fields, where index.json's names ids says (#564): which of
+// NAME_TAGS its name is from (its place in the list), and its thing ("w" and its OSM id in
+// base 36: osmOf). Only the names table's: pins' tables haven't them.
+export const ID_FIELDS = ["tag", "osm"];
+export const NAME_TAGS = ["name", "alt_name", "loc_name", "short_name", "official_name", "old_name", "brand"];
+/** A names row's osm field as pois writes an id ("w1a2b" to "w2034991"); null for none. */
+export const osmOf = (v) => (v ? `${v[0]}${parseInt(v.slice(1), 36)}` : null);
 export const STREET_FIELDS = ["street", "town", "numbers"];
-const fieldsOfTable = (table, towns) => {
+const fieldsOfTable = (table, towns, ids) => {
   if (table === "towns") return TOWN_FIELDS;
   if (table === "addrst") return STREET_FIELDS;
   const f = table === "addr" || table === "addrall" || table === "addrcell" ? ADDR_FIELDS : table === "cross" ? CROSS_FIELDS : NAME_FIELDS;
-  return towns ? [...f, "town"] : f;
+  const withTown = towns ? [...f, "town"] : f;
+  return ids && table === "names" ? [...withTown, ...ID_FIELDS] : withTown;
 };
 export const PAGE = 1024; // blocks a page lists (and pages a list of pages, above PAGE / 8 pages)
 // Blocks a search for a name reads at most: a word on more names than that (a name's
@@ -241,7 +249,7 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch, decod
   namesTables(index);
   const areas = index.areas || [{ id: "", box: [-180, -90, 180, 90] }];
   const preOf = (id) => (id ? `${id}~` : "");
-  const fieldsOf = (table) => fieldsOfTable(table, !!index.tables.towns);
+  const fieldsOf = (table) => fieldsOfTable(table, !!index.tables.towns, !!index.tables.names?.ids);
   const traffic = { bytes: 0, requests: 0 };
   const cache = new Map();
   const gunzip = async (bytes) => new Response(new Response(bytes).body.pipeThrough(new DecompressionStream("gzip"))).text();
