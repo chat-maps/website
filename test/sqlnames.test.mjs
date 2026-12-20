@@ -33,3 +33,11 @@ test("names has alias_tag and osm columns", () => {
   assert.equal(TABLES.names.cols.alias_tag, "TEXT");
   assert.equal(TABLES.names.cols.osm, "TEXT");
 });
+
+test("osm: names' from base 36, pois' as OSM has it", async () => {
+  const { textOf } = await import("../js/sql/tables.js");
+  assert.equal(textOf("names", "osm", "r1871t"), `r${parseInt("1871t", 36)}`);
+  assert.equal(textOf("pois", "osm", "r2062153"), "r2062153");
+  assert.equal(textOf("pois", "osm", ""), null);
+  assert.equal(textOf("names", "alias_tag", "5"), "old_name");
+});
