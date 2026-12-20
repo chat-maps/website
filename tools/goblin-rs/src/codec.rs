@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// The writing half of js/goblin/codec.js, version 9 (goblin-11) only: encodeTile(records,
+// The writing half of js/goblin/codec.js, version 10 (goblin-12) only: encodeTile(records,
 // 9) and encodeTile(records, 9, { both: true }), byte for byte. Its comments say what
 // the format is; this follows its steps in its order.
 
@@ -28,6 +28,10 @@ pub struct Rec {
     pub m: Option<Vec<(u8, i64, String)>>,
     /// Its rings marked (by line of g), if any is.
     pub sq: Option<Vec<Ring>>,
+    /// Its parent relations' IDs, sorted (#646).
+    pub pa: Option<Vec<u64>>,
+    /// A network way's junctions (#646): (its point's index in g's line or first ring, node ID).
+    pub j: Option<Vec<(u32, u64)>>,
 }
 
 /// A building's ring as the build kept it (its record's sq: 0, 1 or [angle, numbers…]).
@@ -50,6 +54,8 @@ impl Rec {
 const KEYSETS: u8 = 1;
 const EVEN_POINTS: u8 = 2;
 const WATER: u8 = 4;
+/// Version 10: parents and junctions (#646), in a tenth stream.
+const LINKS: u8 = 8;
 
 /// A value kept as a number (codec.js NUMBER: 0, or 1 to 15 digits without a leading 0).
 fn number(v: &str) -> Option<u64> {
@@ -386,6 +392,9 @@ pub struct Both {
 pub fn encode(records: &[&Rec], both: bool) -> Both {
     let even_points = records.iter().all(|r| r.g.is_some() || r.p.is_some_and(|p| even(q(p[0])) && even(q(p[1]))));
     let water = records.iter().any(|r| r.wz.is_some());
+    let links = records.iter().any(|r| r.pa.is_some() || r.j.is_some());
+    let mut lw = Writer::default();
+    let (mut last_pa, mut last_node) = (0i64, 0i64);
     let dict = Dict::new(records);
     let mut st = State { s: Default::default(), px: 0, py: 0, cx: 0, cy: 0, first: false, sq: None, li: 0 };
     let mut key_sets = Writer::default();
@@ -452,6 +461,25 @@ pub fn encode(records: &[&Rec], both: bool) -> Both {
         if let Some(o) = &r.o {
             st.geom(o);
         }
+        if links {
+            let pa = r.pa.as_deref().unwrap_or(&[]);
+            lw.uv(pa.len() as u64);
+            for &id in pa {
+                lw.sv(id as i64 - last_pa);
+                last_pa = id as i64;
+            }
+            if r.t == 1 {
+                let j = r.j.as_deref().unwrap_or(&[]);
+                lw.uv(j.len() as u64);
+                let mut li = 0u32;
+                for &(k, id) in j {
+                    lw.uv((k - li) as u64);
+                    lw.sv(id as i64 - last_node);
+                    li = k;
+                    last_node = id as i64;
+                }
+            }
+        }
         if let Some(m) = &r.m {
             st.s[MEMBERS].uv(m.len() as u64);
             let mut last = 0i64;
@@ -464,10 +492,13 @@ pub fn encode(records: &[&Rec], both: bool) -> Both {
     }
     let tile = |keys: bool, sets: &[u8]| {
         let mut w = Writer::default();
-        w.u8(if keys { KEYSETS } else { 0 } | if even_points { EVEN_POINTS } else { 0 } | if water { WATER } else { 0 });
+        w.u8(if keys { KEYSETS } else { 0 } | if even_points { EVEN_POINTS } else { 0 } | if water { WATER } else { 0 } | if links { LINKS } else { 0 });
         dict.write(&mut w, keys);
         w.uv(records.len() as u64);
-        let ps: Vec<&[u8]> = (0..9).map(|i| if i == SETS { sets } else if i == VALS && !keys { &nums.0[..] } else { &st.s[i].0[..] }).collect();
+        let mut ps: Vec<&[u8]> = (0..9).map(|i| if i == SETS { sets } else if i == VALS && !keys { &nums.0[..] } else { &st.s[i].0[..] }).collect();
+        if links {
+            ps.push(&lw.0);
+        }
         for p in &ps {
             w.uv(p.len() as u64);
         }
@@ -501,7 +532,7 @@ mod tests {
     #[test]
     fn lakes_as_the_js() {
         let tags = |k: &str, v: &str| vec![(k.to_string(), v.to_string())];
-        let rec = |t: u8, id: i64, tags: Vec<(String, String)>, p: Pt, b: Option<[f64; 4]>, wz: Option<u8>, ca: Option<u32>, o: Option<Geom>| Rec { t, id, tags, p: Some(p), b, tl: 1, pt: None, wz, ca, cl: None, g: None, o, m: None, sq: None };
+        let rec = |t: u8, id: i64, tags: Vec<(String, String)>, p: Pt, b: Option<[f64; 4]>, wz: Option<u8>, ca: Option<u32>, o: Option<Geom>| Rec { t, id, tags, p: Some(p), b, tl: 1, pt: None, wz, ca, cl: None, g: None, o, m: None, sq: None, pa: None, j: None };
         let ring = vec![[-80.5276, 43.488], [-80.5239, 43.488], [-80.5239, 43.4903], [-80.5276, 43.4903], [-80.5276, 43.488]];
         let rs = [
             rec(1, 39945896, tags("natural", "water"), [-80.52521, 43.48916], Some([-80.52758, 43.48802, -80.52394, 43.49029]), Some(9), Some(290), None),
@@ -518,11 +549,26 @@ mod tests {
         assert_eq!(hex(&bare), "0004076e61747572616c05776174657207616d656e69747904636166650201000201020403030903001010030d000d4d08d09a8c26fd998c2606000001d1fcd607e8ef9204b227f8109f1fbf3eda03e401fe01e201c801c801c801c8010201238f2bdf12f2020000e601f10200");
     }
 
+    // Parents and junctions (version 10, #646), byte for byte as encodeTile(records, 10)
+    // (test/goblin-links.test.mjs: the same records and bytes).
+    #[test]
+    fn links_as_the_js() {
+        let tags = |k: &str, v: &str| vec![(k.to_string(), v.to_string())];
+        let line = Geom::LineString(vec![[-80.52, 43.47], [-80.51, 43.47], [-80.5, 43.48]]);
+        let rs = [
+            Rec { t: 1, id: 8112706, tags: tags("highway", "tertiary"), p: None, b: None, tl: 0, pt: None, wz: None, ca: None, cl: None, g: Some(line.clone()), o: None, m: None, sq: None, pa: Some(vec![6910483, 13657767]), j: Some(vec![(0, 3734406049), (2, 12304932212)]) },
+            Rec { t: 1, id: 8112707, tags: tags("highway", "service"), p: None, b: None, tl: 0, pt: None, wz: None, ca: None, cl: None, g: Some(line), o: None, m: None, sq: None, pa: None, j: Some(vec![(0, 12304932212), (1, 1129336642)]) },
+            Rec { t: 0, id: 9407970235, tags: tags("highway", "bus_stop"), p: Some([-80.52, 43.47]), b: None, tl: 0, pt: None, wz: None, ca: None, cl: None, g: None, o: None, m: None, sq: None, pa: Some(vec![6910483]), j: None },
+        ];
+        let hex = encode(&rs.iter().collect::<Vec<_>>(), false).plain.iter().map(|b| format!("{b:02x}")).collect::<String>();
+        assert_eq!(hex, "0a0407686967687761790874657274696172790773657276696365086275735f73746f700301000201000301000403030a03000200041a002521210084a9de0702f6ee918c460001020000011a011abff4d607f0d19204e80700e807e8079f1fcf0fe80700e807e80702a6c8cb06a8d2b7060200c28eb4e91b02a6e7beed3f0002000001e3b8f0a15301a7d2b706");
+    }
+
     // Whole numbers kept as numbers (version 8), byte for byte as encodeTile(records, 8, {
     // both: true }) (test/goblin.test.mjs: the same records and bytes).
     #[test]
     fn numbers_as_the_js() {
-        let rec = |id: i64, tags: &[(&str, &str)], p: Pt| Rec { t: if id > 2 { 0 } else { 1 }, id, tags: tags.iter().map(|&(k, v)| (k.to_string(), v.to_string())).collect(), p: Some(p), b: None, tl: 0, pt: None, wz: None, ca: None, cl: None, g: None, o: None, m: None, sq: None };
+        let rec = |id: i64, tags: &[(&str, &str)], p: Pt| Rec { t: if id > 2 { 0 } else { 1 }, id, tags: tags.iter().map(|&(k, v)| (k.to_string(), v.to_string())).collect(), p: Some(p), b: None, tl: 0, pt: None, wz: None, ca: None, cl: None, g: None, o: None, m: None, sq: None, pa: None, j: None };
         let rs = [
             rec(1, &[("building", "yes"), ("building:levels", "3")], [-80.5, 43.4]),
             rec(2, &[("building", "yes"), ("building:levels", "4")], [-80.5, 43.41]),

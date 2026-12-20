@@ -8,7 +8,7 @@ use crate::geometry::{Geom, Pt};
 use crate::jsmath;
 
 pub const MAGIC: &[u8; 4] = b"GR1\n";
-pub const FIELDS: [&str; 10] = ["b", "p", "pt", "wz", "ca", "cl", "g", "o", "m", "sq"];
+pub const FIELDS: [&str; 12] = ["b", "p", "pt", "wz", "ca", "cl", "g", "o", "m", "sq", "pa", "j"];
 const SCALES: [f64; 2] = [1e5, 1e7];
 
 pub fn uv(out: &mut Vec<u8>, mut v: u64) {
@@ -118,6 +118,27 @@ pub fn geom(out: &mut Vec<u8>, g: &Geom) {
     }
 }
 
+/// Parent relations' IDs (sorted): a count, then each one's from the one before.
+pub fn parents(out: &mut Vec<u8>, pa: &[u64]) {
+    uv(out, pa.len() as u64);
+    let mut last = 0;
+    for &id in pa {
+        uv(out, id - last);
+        last = id;
+    }
+}
+/// Junctions (by index): a count, then each one's index from the one before, and its
+/// node's ID from the one before (zigzag).
+pub fn junctions(out: &mut Vec<u8>, j: &[(u32, u64)]) {
+    uv(out, j.len() as u64);
+    let (mut li, mut lid) = (0u32, 0i64);
+    for &(i, id) in j {
+        uv(out, (i - li) as u64);
+        sv(out, id as i64 - lid);
+        li = i;
+        lid = id as i64;
+    }
+}
 pub fn rings(out: &mut Vec<u8>, sq: &[Ring]) {
     uv(out, sq.len() as u64);
     for x in sq {
@@ -240,7 +261,7 @@ pub fn decode(b: &[u8]) -> Vec<Rec> {
         let tl = r.byte();
         let k = r.uv();
         let tags = (0..k).map(|_| (r.str(), r.str())).collect();
-        let mut rec = Rec { t, id, tags, p: None, b: None, tl, pt: None, wz: None, ca: None, cl: None, g: None, o: None, m: None, sq: None };
+        let mut rec = Rec { t, id, tags, p: None, b: None, tl, pt: None, wz: None, ca: None, cl: None, g: None, o: None, m: None, sq: None, pa: None, j: None };
         if has("b") {
             rec.b = Some(r.nums::<4>());
         }
@@ -284,6 +305,14 @@ pub fn decode(b: &[u8]) -> Vec<Rec> {
                     })
                     .collect(),
             );
+        }
+        if has("pa") {
+            let mut last = 0u64;
+            rec.pa = Some((0..r.uv()).map(|_| { last += r.uv(); last }).collect());
+        }
+        if has("j") {
+            let (mut li, mut lid) = (0u32, 0i64);
+            rec.j = Some((0..r.uv()).map(|_| { li += r.uv() as u32; lid += r.sv(); (li, lid as u64) }).collect());
         }
         out.push(rec);
     }

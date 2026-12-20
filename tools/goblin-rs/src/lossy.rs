@@ -1,11 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Kept geometry, rounded to ~1 m and simplified to ~5 m, and the coarse
-// low-zoom outline (tools/goblin/build.mjs simplify, lossyGeometry, overview).
+// Kept geometry, as mapped on the ~1 m grid (#646: simplified to ~5 m before; buildings still squared where they fit), and the
+// coarse low-zoom outline (simplified: overview).
 
 use crate::geometry::{bbox_of, r4, r5, Geom, Pt};
 use crate::jsmath::hypot;
-
-pub const TOL: f64 = 4.5e-5;
 
 pub struct Overview {
     pub on: bool,
@@ -57,9 +55,9 @@ pub fn round(pts: &[Pt]) -> Vec<Pt> {
     out
 }
 
-pub fn lossy(pts: &[Pt], ring: bool) -> Vec<Pt> {
-    let s = round(&simplify(pts, TOL));
-    if ring && s.len() < 4 { round(pts) } else { s }
+/// A line or ring as kept: every point on the grid, none simplified away (#646).
+pub fn lossy(pts: &[Pt], _ring: bool) -> Vec<Pt> {
+    round(pts)
 }
 
 pub fn lossy_geometry(g: &Geom) -> Geom {

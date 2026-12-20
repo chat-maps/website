@@ -39,7 +39,7 @@ test("goblin pieces: a query reads the pieces its kind is in, and finds what the
     goblin(["themed", join(dir, "src"), join(dir, "out")], { env: { ...process.env, JOBS: "1" } });
     goblin(["columns", join(dir, "out"), join(dir, "out")], { stdio: "ignore" });
     const index = JSON.parse(readFileSync(join(dir, "out/index.json")));
-    assert.equal(index.format, "goblin-11");
+    assert.equal(index.format, "goblin-12");
     assert.ok(index.tiles[0].pieces.length > 2);
     const fetch = async (url, opts) => {
       const all = readFileSync(join(dir, "out", url.slice("base".length).split("?")[0]));

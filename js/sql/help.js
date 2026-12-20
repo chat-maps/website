@@ -68,6 +68,8 @@ export const TABLES = {
       ["lon, lat, geom", "Its point for nodes, or a point in/on the shape for ways/relations. <code>geom</code> is the same point as GeoJSON", "box"],
       ["shape", "Its GeoJSON: point, line or outline. For <code>line_length()</code>, <code>area()</code>, <code>within(x.geom, n.shape)</code>, etc. For speed, prefer <code>geom</code> if you don't need the full shape."],
       ["members", "A relation's members, as JSON: <code>[{\"osm\": \"n123\", \"role\": \"platform\"}, …]</code>. Empty for nodes and ways. Use <code>json_each(members)</code> to join them."],
+      ["parents", "The relations it's a member of, as JSON: <code>[\"r123\", …]</code>."],
+      ["junctions", "A road's, rail's or transit way's ends and the points it shares with another, as JSON: <code>[{\"osm\": \"n123\", \"index\": 3}, …]</code>. <code>index</code> is the point in its shape."],
     ],
     examples: ["what tags Kitchener's cafés have", "Kitchener's cafés, by cuisine", "Waterloo's biggest parks", "Blue Mountain's runs, on the map", "ski runs at Blue Mountain, by difficulty", "Waterloo's longest streets", "Ontario's Tim Hortons with no opening hours", "Paris cafés with outdoor seating", "the bus routes that stop at Kitchener's Central Station", "Kitchener's commonest amenities", "…then list one of them: Kitchener's places of worship"],
   },

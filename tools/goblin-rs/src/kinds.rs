@@ -25,7 +25,7 @@
 // directory's) values a key: past that, "some value"; written with the keys of the same
 // entries together. A kind's tree: up to ROOT refs.
 //   goblin-rs kinds SIDECAR_DIR GOBLIN_DIR   [COPY=areas, JOBS, PART_MAX, KEYS=all,
-//   GRID=1, SPLIT_BITS, CELL_MAX, AHEAD_MB, TMP_DIR; BLOCK_KB, CELL_BITS, DIR_KB, ROOT, TOP, CAP, CAP_BLOCK]
+//   GRID=2, SPLIT_BITS, CELL_MAX, AHEAD_MB, TMP_DIR; BLOCK_KB, CELL_BITS, DIR_KB, ROOT, TOP, CAP, CAP_BLOCK]
 // Blocks and directory pieces are gzipped as the pack is (libdeflate level 9). A cell is
 // split in four past CELL_MAX bytes (1e9) of its records as written
 // here: it bounds memory only, as each kind's records come in the same order either way. Cells
@@ -1054,8 +1054,8 @@ pub fn run(src: &str, dir: &str) {
     let o = options(areas);
     let read_index = |d: &str| -> Value { serde_json::from_str(&std::fs::read_to_string(format!("{d}/index.json")).unwrap_or_else(|e| panic!("{d}/index.json: {e}"))).unwrap() };
     let mut index = read_index(dir);
-    if index["format"].as_str() != Some("goblin-11") {
-        panic!("kinds: {dir}: format {}: goblin-11 only (as goblin-rs encodes)", index["format"]);
+    if index["format"].as_str() != Some("goblin-12") {
+        panic!("kinds: {dir}: format {}: goblin-12 only (as goblin-rs encodes)", index["format"]);
     }
     let Some(tiles) = index["tiles"].as_array().cloned() else { panic!("kinds: {dir}: its tiles in tiles.bin: list them in index.json") };
     let src_index = read_index(src);
@@ -1074,7 +1074,7 @@ pub fn run(src: &str, dir: &str) {
     let ctx = Ctx {
         src: src.into(),
         areas,
-        grid: std::env::var("GRID").map_or(true, |v| v != "1"),
+        grid: std::env::var("GRID").is_ok_and(|v| v == "2"), // (#646: ~1 m unless GRID=2)
         split_bits,
         tips: tiles.iter().map(|t| { let mut s = String::new(); js_json(&mut s, &t["tip"]); s }).collect(),
         tiles,

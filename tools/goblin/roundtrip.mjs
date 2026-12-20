@@ -1,8 +1,8 @@
 // A themed pack (goblin-rs themed) read back as the browser reads it, against the sidecar
 // it was built from: each tile's records, decoded by js/goblin/codec.js decodeTile (each
 // theme's chunk, each poi piece, each huge shape as js/goblin/index.js loadBig puts it
-// back), the same as the sidecar's records stored (codec.js stored), #491. With GRID=1
-// packs (no snapping to the grid) every record the same; else the same records, by type,
+// back), the same as the sidecar's records stored (codec.js stored), #491. With packs
+// left at ~1 m (the default; #646) every record the same; with GRID=2's, the same records, by type,
 // id and tags (their shapes snapped).
 //   node tools/goblin/roundtrip.mjs SIDECAR PACKS [exact]
 import { readFileSync, openSync, readSync } from "node:fs";

@@ -158,6 +158,7 @@ fn codec_of(format: &str) -> Option<u32> {
         "goblin-8" => 7,
         "goblin-9" | "goblin-10" => 8,
         "goblin-11" => 9,
+        "goblin-12" => 10,
         _ => return None,
     })
 }
@@ -2366,7 +2367,7 @@ pub fn run(src: &str, out: &str) {
     let t0 = Instant::now();
     let index: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(format!("{src}/index.json")).unwrap_or_else(|e| fail(&format!("{src}/index.json: {e}")))).unwrap_or_else(|e| fail(&format!("{src}/index.json: {e}")));
     let format = index["format"].as_str().unwrap_or("").to_string();
-    let codec = codec_of(&format).unwrap_or_else(|| fail(&format!("{src}: format {format} isn't a themed pack (goblin-6 to goblin-11)")));
+    let codec = codec_of(&format).unwrap_or_else(|| fail(&format!("{src}: format {format} isn't a themed pack (goblin-6 to goblin-12)")));
     let parts: Vec<(String, u64)> = match (&crate::packparts::parts_value(src, &index), &index["pack"]) {
         (serde_json::Value::Array(ps), _) => ps.iter().enumerate().map(|(i, p)| match p {
             serde_json::Value::Number(n) => (format!("tiles.{i}.pack"), n.as_u64().unwrap()),
@@ -3241,6 +3242,8 @@ pub fn probe() {
                         o: None,
                         m: None,
                         sq: None,
+                        pa: None,
+                        j: None,
                     })
                     .collect();
                 let (h, t, strips) = crate::themes::head_and_tallies(&recs, None, None);

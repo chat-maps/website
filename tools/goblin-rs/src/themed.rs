@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// A goblin sidecar (goblin-rs's tiles: binary records, recbin.rs, or JSON) as "goblin-11": a
+// A goblin sidecar (goblin-rs's tiles: binary records, recbin.rs, or JSON) as "goblin-12": a
 // pack of tiles read by byte range, in parts of at most PART_MAX bytes, each tile a head
 // (js/goblin/themes.js), its way names, its records theme by theme (poi in pieces,
 // poi_pieces: t.pieces their sizes), then its huge shapes one by one, each part gzipped on
-// its own (js/goblin/codec.js, version 9). Its square rings (a building's, r.sq) are kept as
-// such; the rest are written as they are. Coordinates go on a ~2 m grid first (GRID=1: left
-// at ~1 m). Tiles in quadtree order (#432, js/goblin/tilesbin.js inTileOrder).
-//   goblin-rs themed SIDECAR_DIR OUTDIR   [JOBS, PART_MAX, GRID=1, KEYS=all, ROOT]
+// its own (js/goblin/codec.js, version 10). Its square rings (a building's, r.sq) are kept as
+// such; the rest are written as they are. Coordinates are left at ~1 m (#646; GRID=2: on a ~2 m
+// grid first, as before). Tiles in quadtree order (#432, js/goblin/tilesbin.js inTileOrder).
+//   goblin-rs themed SIDECAR_DIR OUTDIR   [JOBS, PART_MAX, GRID=2, KEYS=all, ROOT]
 // (CI reads the packs back with the browser's decoder, tools/goblin/roundtrip.mjs, #491.)
 
 use crate::codec::{encode, Rec, Ring};
@@ -181,7 +181,7 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, grid_on: bool)
             let g = if kind == "g" { &r.g } else { &r.o };
             let Some(g) = g.as_ref().filter(|g| is_big(g)) else { continue };
             let sq = if kind == "g" { r.sq.clone() } else { None };
-            let one = Rec { t: r.t, id: r.id, tags: Vec::new(), p: r.p, b: None, tl: 0, pt: None, wz: None, ca: None, cl: None, g: Some(g.clone()), o: None, m: None, sq };
+            let one = Rec { t: r.t, id: r.id, tags: Vec::new(), p: r.p, b: None, tl: 0, pt: None, wz: None, ca: None, cl: None, g: Some(g.clone()), o: None, m: None, sq, pa: None, j: None };
             let b = gz(&encode(&[&one], false).plain);
             if bigs.len() > 0 {
                 big.push(',');
@@ -366,7 +366,8 @@ pub fn run(src: &str, out: &str) {
     let ext = index.get("tileExt").and_then(|e| e.as_str()).unwrap_or("json.gz").to_string();
     let root = std::env::var("ROOT").unwrap_or_else(|_| concat!(env!("CARGO_MANIFEST_DIR"), "/../..").to_string());
     let keys = if std::env::var("KEYS").is_ok_and(|v| v == "all") { None } else { Some(query_keys(std::path::Path::new(&root))) };
-    let grid_on = std::env::var("GRID").map_or(true, |v| v != "1");
+    // (#646: ~1 m by default; GRID=2, the ~2 m grid as before.)
+    let grid_on = std::env::var("GRID").is_ok_and(|v| v == "2");
     // (4 MB: a cold read anywhere in a part is quick, #339; js/goblin/parts.js PART_MAX.)
     let part_max = env_or("PART_MAX", 4e6) as usize;
     let jobs = (env_or("JOBS", std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1) as f64) as usize).max(1);
@@ -470,7 +471,7 @@ pub fn run(src: &str, out: &str) {
         w.finish();
     }
     let o = index.as_object_mut().unwrap();
-    o.insert("format".into(), "goblin-11".into());
+    o.insert("format".into(), "goblin-12".into());
     if parts.len() == 1 {
         std::fs::rename(format!("{out}/tiles.0.pack"), format!("{out}/tiles.pack")).unwrap();
         o.insert("pack".into(), "tiles.pack".into());
