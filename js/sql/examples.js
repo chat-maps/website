@@ -362,4 +362,47 @@ where n.kind = 'boundary=administrative' and has_tag(n.tags, 'admin_level=10')
   and within(n.geom, 'Kitchener') and json_extract(n.shape, '$.type') in ('Polygon', 'MultiPolygon')
 group by n.osm order by cafes desc`,
   },
+  {
+    label: "Kitchener's bus routes, in their own colours",
+    caption: "Each route's `color` is its OSM `colour` tag; `size` draws the light rail thicker.",
+    shows: "map",
+    sql: `select json_extract(tags, '$.name') as name, json_extract(tags, '$.colour') as color,
+  case when kind = 'route=light_rail' then 5 else 2 end as size, shape
+from pois
+where kind in ('route=bus', 'route=light_rail') and within(geom, 'Kitchener')
+order by size`,
+  },
+  {
+    label: "Kitchener's neighbourhoods, by cafés per square kilometre",
+    caption: "A choropleth of a rate: each area's cafés over its `area()` in km². Big areas with a few cafés fall back.",
+    shows: "map",
+    sql: `with n as (
+  select n.osm, n.name, count(c.osm) as cafes, area(n.shape) / 1e6 as km2, n.shape
+  from pois n
+  left join pois c on c.kind = 'amenity=cafe' and within(c.geom, n.shape)
+  where n.kind = 'boundary=administrative' and has_tag(n.tags, 'admin_level=10')
+    and within(n.geom, 'Kitchener') and json_extract(n.shape, '$.type') in ('Polygon', 'MultiPolygon')
+  group by n.osm
+)
+select name, cafes, round(km2, 1) as km2, round(cafes / km2, 1) as per_km2, shape,
+  case when cafes = 0 then '#f3f4f6' when cafes / km2 < 1 then '#fcd34d'
+    when cafes / km2 < 3 then '#f59e0b' else '#b45309' end as color,
+  0.7 as opacity, case when cafes > 0 then round(cafes / km2, 1) end as label
+from n order by per_km2 desc`,
+  },
+  {
+    label: "Kitchener's libraries, 1 km around each, and the schools inside",
+    caption: "`outline(around(geom, 1000))` draws the circle that `within()` reads.",
+    shows: "map",
+    sql: `with lib as (
+  select name, geom from pois where kind = 'amenity=library' and within(geom, 'Kitchener')
+)
+select name, '1 km around' as layer, outline(around(geom, 1000)) as shape from lib
+union all
+select distinct s.name, 'schools within 1 km', s.geom
+from lib l, pois s
+where s.kind = 'amenity=school' and within(s.geom, around(l.geom, 1000))
+union all
+select name, 'libraries', geom from lib`,
+  },
 ];
