@@ -7,6 +7,64 @@ What a planet build with `tools/goblin/pipeline.sh planet` costs, step by step, 
 
 Each build's record (`tools/goblin/baseline.sh`: its logs, index files, output sizes, machine and commit) is uploaded beside it, as `NAME-baseline`: https://files.furfle.com/site/goblin/planet-YYYYMMDD-baseline/.
 
+## 2026-12-20: every shape its own, and uploads during the build
+
+The first planet with every shape its own (IDS none, #608, PR 615): buildings, woods and streams keep their own outlines in place of borrowing the basemap's, so there's no `ids` step, and the packs are a quarter bigger. The name index files each crossing under both streets (#575), and its rows carry their OSM ids (#564). It also writes `qrank.bin` (#596), skips border lines for towns' countries (#583), and places ways at their label points (#582). The head columns' counts are exact (#585, `tallies.bin`). The packs upload with rclone while the name index builds (PR 622).
+
+Compared with planet-20261219, which isn't written up here; its record is at https://files.furfle.com/site/goblin/planet-20261219-baseline/.
+
+- **Machine:** the same: 8 cores (AMD EPYC Genoa), 15 GB of memory, no swap. Its disk: 242 GB of 301 GB used after the build.
+- **Code:** commit `c87e282`.
+- **Input:** the planet GOB of 2026-12-20, 72.8 GB.
+- **Total:** 1 h 28 min to build, then 1 min 24 s of upload after it (the packs' 3 min 56 s ran beside the names step). planet-20261219: 1 h 58 min, then 21 min.
+- **Its files:** https://files.furfle.com/site/goblin/planet-20261220-baseline/
+
+| Step | Time | Peak memory | planet-20261219 | What it made |
+|---|---:|---:|---:|---|
+| gob | 1 min 35 s | 0.1 GB | 1 min 14 s, 0.1 GB | the planet GOB, downloaded |
+| ids | (none) | | 13 min 17 s, 7.8 GB | (none since #608) |
+| build | 28 min 36 s | 8.7 GB | 34 min 46 s, 8.5 GB | the sidecar |
+| themed | 9 min 7 s | 4.9 GB | 8 min 42 s, 4.7 GB | packs: 59,183 tiles, 25.2 GB |
+| cellparts | 38 s | 0.5 GB | 29 s, 0.5 GB | the packs' parts, cut at cells |
+| kinds | 16 min 57 s | 4.2 GB | 17 min 1 s, 4.4 GB | the by-kind copy: 11.6 GB |
+| areacopy | 4 min 47 s | 4.2 GB | 5 min 24 s, 4.3 GB | the named-areas copy: 1.8 GB |
+| columns | 32 s | 4.9 GB | 37 s, 5.0 GB | head columns: 133 MB, counts 90 MB |
+| crossings | 1 min 59 s | 2.8 GB | 2 min 11 s, 2.8 GB | 37.6M street crossings |
+| tilesbin | 2 s | 0.4 GB | 2 s, 0.4 GB | tiles.bin, in pieces |
+| kindspieces | 2 s | 0.3 GB | 2 s, 0.3 GB | the by-kind directory, in pieces |
+| areas | 2 s | 0.2 GB | 2 s, 0.1 GB | 54 areas for the name index |
+| qrank | 16 s | 0.0 GB | (not timed) | QRank's SQLite copy, downloaded |
+| names | 23 min 24 s | 9.8 GB | 34 min 33 s, 9.6 GB | the name index: 26.5 GB |
+| upload | 3 min 56 s | | 14 min 26 s | the packs, 38.8 GB, with rclone, beside names |
+| upload-names | 1 min 24 s | | 6 min 23 s | the name index, with rclone |
+
+```mermaid
+xychart-beta horizontal
+  title "Peak memory by step (GB); the line is the machine's 15 GB"
+  x-axis [gob, build, themed, cellparts, kinds, areacopy, columns, crossings, tilesbin, kindspieces, areas, qrank, names]
+  y-axis "GB" 0 --> 16
+  bar [0.1, 8.7, 4.9, 0.5, 4.2, 4.2, 4.9, 2.8, 0.4, 0.3, 0.2, 0.0, 9.8]
+  line [15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15]
+```
+
+### What it made
+
+| | Files | Size | planet-20261219 |
+|---|---:|---:|---:|
+| Sidecar | 20,112 | 38.8 GB | 15,823, 31.0 GB |
+| … its packs | | 25.2 GB | 19.1 GB |
+| … the by-kind copy | | 11.6 GB | 9.5 GB |
+| … the named-areas copy | | 1.8 GB | 2.2 GB |
+| Name index | 6,852 | 26.5 GB | 6,242, 24.0 GB |
+
+In the packs, buildings are 6.6 GB (3.0 GB before) and land 6.0 GB (4.1 GB), from #608. In the name index: names 7.5 GB (6.1 GB, with fewer rows: the OSM ids, #564), every address 3.8 GB, local 3.8 GB, addresses 3.5 GB, addresses by cell 2.6 GB, all names 1.7 GB, crossings 1.5 GB (0.8 GB: each under both streets, #575), tiers 1.2 GB, streets 1.0 GB, towns 51 MB, qrank.bin 8.6 MB (2.6M ranks).
+
+### Worth watching
+
+- **The disk:** 47 GB free of 301 GB after this build. The next sidecar and packs at this size, beside this one's, won't fit: delete the old WORK first.
+- **names' time:** 23 min, down from 35. It ran beside the packs' upload, so it isn't a clean time, and why it's faster hasn't been checked.
+- **The uploads:** 5 min 20 s for 65 GB with rclone, down from 21 min for 55 GB with the AWS CLI.
+
 ## 2026-12-18c: towns, tiers and street tables
 
 A newer planet GOB, built with the name index's towns (#490), its tiers table in place of the top table, and its street table (addrst). Parts are now cut at the quadtree's cells (cellparts, #432), and tiles.bin and the by-kind directory come in pieces (kindspieces, #506). The names step ran out of memory twice in its towns pass before #524 fixed it. The times below are from the run that finished.
