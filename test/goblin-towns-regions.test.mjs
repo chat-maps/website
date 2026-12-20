@@ -1,5 +1,5 @@
 // Towns' regions and countries (#561): goblin-rs names gives each town the admin_level 4
-// and 2 boundaries it's in (a huge shape, read from its tile's huge shapes, or a record's),
+// and 2 boundaries it's in (their shapes the sidecar's, SIDECAR, #646),
 // else the nearest within 50 km, else none; read back as the browser reads the towns table.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -33,8 +33,9 @@ test("goblin names: a town's region and country", async () => {
     writeFileSync(join(dir, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles: [{ tip: 1, zoom: 6, bbox: [-82, 42, -79, 45], features: rs.length }] }));
     const out = join(dir, "out"), names = join(dir, "names");
     goblin(["themed", join(dir, "src"), out], { env: { ...process.env, JOBS: "1" } });
-    assert.ok(JSON.parse(readFileSync(join(out, "index.json"))).tiles[0].big > 0, "the province a huge shape");
-    goblin(["names", out, names], { stdio: "ignore" });
+    // (#646: the packs keep no relation's shape: the boundaries' are the sidecar's.)
+    assert.equal(JSON.parse(readFileSync(join(out, "index.json"))).tiles[0].big, 0, "no relation's huge shape in the packs");
+    goblin(["names", out, names], { stdio: "ignore", env: { ...process.env, SIDECAR: join(dir, "src") } });
     const fetch = async (url, init) => {
       const u = String(url);
       if (u.startsWith("file:")) return new Response(readFileSync(new URL(u)));

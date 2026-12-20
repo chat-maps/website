@@ -26,7 +26,7 @@
 # AWS_SECRET_ACCESS_KEY, or aws configure's: rclone reads them too) are checked before
 # anything is built. The packs' files go up while the name index builds; each folder's
 # index.json last, once both are built (what makes a build count as uploaded).
-#   DROP_SIDECAR=1  delete the sidecar's tiles once packed (by default kept: ~45 GB for
+#   DROP_SIDECAR=1  delete the sidecar's tiles once packed and indexed (by default kept: ~45 GB for
 #             the planet, and a rebuild of the packs from them skips the build step, its
 #             36 minutes)
 #   STREAMS   the planet's download streams, with rclone (default 32; openplanetdata.com
@@ -165,7 +165,6 @@ if ! has kinds 3 || ! has areas 2; then
   # packs (and listed in their index): before tiles.bin, as they read the index's tiles.
   has kinds 3 || step kinds "$B" kinds "$WORK/sidecar" "$WORK/themed" > "$WORK/kinds.log"
   has areas 2 || step areacopy env COPY=areas "$B" kinds "$WORK/sidecar" "$WORK/themed" > "$WORK/areacopy.log"
-  [ "${DROP_SIDECAR:-}" != 1 ] || find "$WORK/sidecar" -depth -delete
 fi
 
 # The head columns, from the packs' heads, beside them (and listed in their index).
@@ -264,8 +263,11 @@ if [ "${PACKS_ONLY:-}" != 1 ] && [ ! -s "$WORK/names/index.json" ]; then
     step qrank curl -sSfL -o "$WORK/qrank.db.part" https://github.com/hikeratlas/qrank/releases/download/latest/qrank.db > "$WORK/qrank.log" 2>&1
     mv "$WORK/qrank.db.part" "$qrank"
   fi
-  step names env AREAS="$WORK/areas.json" CROSSINGS="$WORK/crossings.tsv" QRANK="$qrank" "$B" names "$WORK/themed" "$WORK/names" > "$WORK/names.log"
+  # (SIDECAR: the boundaries' shapes, which the packs don't keep, #646.)
+  step names env AREAS="$WORK/areas.json" CROSSINGS="$WORK/crossings.tsv" QRANK="$qrank" SIDECAR="$WORK/sidecar" "$B" names "$WORK/themed" "$WORK/names" > "$WORK/names.log"
 fi
+# (After the name index, which reads the boundaries' shapes from it, #646.)
+[ "${DROP_SIDECAR:-}" != 1 ] || find "$WORK/sidecar" -depth -delete
 
 if [ "${PACKS_ONLY:-}" = 1 ]; then
   log "$(du -sh "$WORK/themed" | cut -f1) of packs, for $NAME (PACKS_ONLY=1: no name index)"

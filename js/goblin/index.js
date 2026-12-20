@@ -16,6 +16,7 @@ import { KINDS_IN, KINDS_BITS, OLD_KEYS, kindsFor, kindKeysFor, spansKeys } from
 import { decodeTiles, decodePiece, pieceBox } from "./tilesbin.js";
 import { partsOf, partAt, partIndex } from "./parts.js";
 import { edgeMetres } from "./edge.js";
+import { relationShape, memberThemes } from "./assemble.js";
 
 const TYPES = { n: "node", w: "way", r: "relation" };
 const TILES_AT_ONCE = 32;
@@ -1068,6 +1069,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       const loaded = [...(fromCopy ? await fromCopy : []), ...fromTiles];
       tally();
       const seen = new Set();
+      const rels = []; // (#646: [feature, record] of relations whose shapes their members make)
       const out = [];
       const shapes = []; // [feature, the record, its huge shapes] to read
       for (const { records, big } of loaded) {
@@ -1111,6 +1113,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
             stats.coarse = (stats.coarse || 0) + 1;
           } else if (huge) shapes.push([f, r, huge]);
           else setShape(f, r.g, r.o, r.p);
+          if (r.t === "r" && r.m && !r.g && !r.o && !huge && wantShapes && !quick) rels.push([f, r]);
           out.push(f);
         }
       }
@@ -1127,6 +1130,49 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
           setShape(f, got.g, got.o, r.p);
         }
       }));
+      // Relations' shapes (#646), from their members in the tiles read: their ways' shapes,
+      // nodes' points, and member relations' members (a route_master's routes'), three levels.
+      if (rels.length && tiles.length) {
+        const got = new Map(); // "w123": a shape, "n1": a point, "r5": a relation's record
+        let ask = new Set(), themes = 0;
+        const want = (r) => { themes |= memberThemes(r.tags); for (const [t, id] of r.m || []) if (!got.has(t + id)) ask.add(t + id); };
+        for (const [, r] of rels) want(r);
+        for (let level = 0; level < 3 && ask.size; level++) {
+          const keys = ask;
+          ask = new Set();
+          const filter = (tags, type, id) => keys.has(type[0] + id);
+          const huge = [];
+          let k = 0;
+          await Promise.all(Array.from({ length: Math.min(TILES_AT_ONCE, tiles.length) }, async () => {
+            while (k < tiles.length) {
+              const t = tiles[k++];
+              signal?.throwIfAborted();
+              // (Only the themes its members are likely in: #646.)
+              const tt = byTip.get(t.tip);
+              const { records } = format.packed ? await loadThemes(tt, themes, stats.reads, filter) : await loadFor(t.tip, filter, true, null, false, false, stats.reads, null, 0, true);
+              const big = format.packed && tt.big ? bigsOf(tt, (await loadHead(tt, stats.reads)).head) : null;
+              for (const m of records) {
+                const key = m.t + m.id;
+                if (got.has(key)) continue;
+                if (m.t === "r") { got.set(key, m); want(m); }
+                else if (m.t === "n") got.set(key, m.p || m.g?.coordinates || null);
+                else {
+                  const b = !m.g && big?.get(key)?.find((x) => x.kind === "g");
+                  if (b) huge.push([key, b]); else got.set(key, m.g || null);
+                }
+              }
+            }
+          }));
+          for (const [key, b] of huge) if (!got.get(key)) got.set(key, await loadBig(b, stats.reads));
+        }
+        for (const [f, r] of rels) {
+          const { geometry, missing } = relationShape(r, (t, id) => got.get(t + id) || null);
+          if (geometry) f.geometry = geometry;
+          if (missing) f.properties["@missing"] = missing;
+        }
+        stats.assembled = rels.length;
+        tally();
+      }
       return { type: "FeatureCollection", features: out, stats };
     },
   };
