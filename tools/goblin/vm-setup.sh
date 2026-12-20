@@ -5,7 +5,10 @@
 # It installs what the build needs (build tools, zstd, iftop, rclone, Node 22, Rust, the AWS CLI),
 # clones the repo and builds goblin-rs. Run again, it skips what's there. It asks for no keys: for uploads, run
 # `aws configure` yourself afterwards (rclone reads its keys too).
+# It starts the planet's download (into REPO_DIR/goblin-work/planet, where pipeline.sh planet
+# looks for it, run from REPO_DIR) as soon as it has rclone, Node and the repo.
 #   REPO_DIR  where the repo goes (default: the home of the user running sudo, /website)
+#   NO_FETCH=1  don't start the planet's download
 set -euo pipefail
 
 if [ "$(id -u)" != 0 ]; then echo "run it as root (sudo)" >&2; exit 1; fi
@@ -43,6 +46,20 @@ if ! command -v node > /dev/null || [ "$(node -p 'process.versions.node.split(".
   tar -xJf "$TMP/$file" -C /usr/local --strip-components=1 --exclude CHANGELOG.md --exclude LICENSE --exclude README.md
 fi
 
+if [ ! -d "$REPO_DIR/.git" ]; then
+  log "the repo, to $REPO_DIR"
+  as_user "git clone -q https://github.com/chat-maps/website.git '$REPO_DIR'"
+else
+  log "the repo: $REPO_DIR is there already (not updated)"
+fi
+
+# The planet, downloading in the background while the rest installs and builds: pipeline.sh
+# planet waits for it (tools/goblin/fetch-planet.sh's lock) rather than downloading it again.
+if [ "${NO_FETCH:-}" != 1 ]; then
+  log "the planet GOB, downloading in the background (goblin-work/planet/fetch.log)"
+  as_user "cd '$REPO_DIR' && mkdir -p goblin-work/planet && setsid nohup tools/goblin/fetch-planet.sh goblin-work/planet/planet.gob > goblin-work/planet/fetch.log 2>&1 < /dev/null &"
+fi
+
 if ! command -v aws > /dev/null; then
   log "AWS CLI (aws configure, for R2's keys; uploads with UPLOADER=aws)"
   curl -fsSL -o "$TMP/awscli.zip" "https://awscli.amazonaws.com/awscli-exe-linux-$AWS_ARCH.zip"
@@ -56,16 +73,9 @@ if ! as_user 'command -v cargo' > /dev/null; then
   as_user 'grep -q cargo/env ~/.profile || echo ". \"\$HOME/.cargo/env\"" >> ~/.profile'
 fi
 
-if [ ! -d "$REPO_DIR/.git" ]; then
-  log "the repo, to $REPO_DIR"
-  as_user "git clone -q https://github.com/chat-maps/website.git '$REPO_DIR'"
-else
-  log "the repo: $REPO_DIR is there already (not updated)"
-fi
-
 log "goblin-rs"
 as_user "cd '$REPO_DIR' && cargo build --release --locked --quiet --manifest-path tools/goblin-rs/Cargo.toml"
 
 log "done. Next: aws configure (R2's keys, for uploads: rclone reads them too), then:"
 echo "  . ~/.profile; cd $REPO_DIR && tmux new -s goblin"
-echo "  tools/goblin/pipeline.sh planet"
+echo "  tools/goblin/pipeline.sh planet   (it waits for the planet's download, if it's still going)"
