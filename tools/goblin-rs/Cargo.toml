@@ -24,6 +24,8 @@ libdeflater = "1.27.1"
 mimalloc = { version = "0.1", default-features = false }
 xxhash-rust = { version = "0.8.21", features = ["xxh32"] }
 sha2 = "0.10"
+# (The names step reads QRank as hikeratlas/qrank publishes it: SQLite, built in.)
+rusqlite = { version = "0.37", features = ["bundled"] }
 
 
 [profile.release]
