@@ -149,7 +149,7 @@ impl<'a> Ctx<'a> {
     pub fn new(gob: &'a Archive, in_tiles: [IdSet; 3], water: Water, points: PointCache, tagged: fn(&crate::tile::Tags) -> bool, ov: Overview, all_containers: bool, tips: &[u32], extra_max: usize, tiles: TileCache, rels: RelCache) -> Ctx<'a> {
         Ctx {
             gob,
-            strings: gob.meta.strings.iter().map(|s| Str::from(s.as_str())).collect(),
+            strings: gob.meta.strings.iter().map(|s| Str::global(s)).collect(),
             in_tiles,
             water,
             points,
