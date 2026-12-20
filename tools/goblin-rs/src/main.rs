@@ -15,7 +15,7 @@
 //   [EXTENT=w,s,e,n] [EXTRA=n] [JOBS=n] goblin-rs GOB IDS.json[,IDS2.json…]|none OUTDIR
 //   goblin-rs points GOB   (the containment check's points: any outside every tile of theirs?)
 //   goblin-rs predict-ids GOB OUT.json [w,s,e,n…]   (IDS.json from the GOB: predict.rs)
-// Options: CONTAINERS=all, OVERVIEW=0, TOL_O, MIN_O, LIMIT;
+// Options: CONTAINERS=all, OVERVIEW=0, TOL_O, MIN_O, LIMIT, TIPS, JUNCTIONS=0;
 // TILE_CACHE_MB (decoded tiles kept, shared by the threads, in MB; default 2048), POINT_CACHE_MB (tiles' tagged points kept
 // for the containment check, in MB; default 1024), REL_CACHE_MB (relations' shapes kept,
 // for the tiles they're in, in MB; default 512), EXPORT_CACHE_MB (tiles' export tables, for
@@ -57,6 +57,7 @@ mod square;
 mod themed;
 mod themes;
 mod tile;
+mod junctions;
 mod tiledec;
 mod tilepoint;
 
@@ -114,6 +115,11 @@ fn env_num(k: &str, default: f64) -> f64 {
 fn build_tips(gob: &Archive) -> Vec<u32> {
     let limit = env_num("LIMIT", f64::INFINITY);
     let mut tips: Vec<u32> = gob.all_tips().into_iter().filter(|t| gob.tiles.get(t).is_some_and(|e| e.size > 0)).collect();
+    // (TIPS=a,b,…: only those, to try a build on a few tiles of a sparse copy of a GOB.)
+    if let Ok(only) = std::env::var("TIPS") {
+        let only: std::collections::HashSet<u32> = only.split(',').filter_map(|t| t.trim().parse().ok()).collect();
+        tips.retain(|t| only.contains(t));
+    }
     if limit.is_finite() {
         tips.truncate(limit as usize);
     }
@@ -493,6 +499,12 @@ fn main() {
     let rels = build::RelCache::new((rel_mb.max(0.0) * 1e6) as u64);
     let mut ctx = Ctx::new(&gob, in_tiles, water, points, tagged, ov, std::env::var("CONTAINERS").is_ok_and(|v| v == "all"), &tips, extra_max, tiles, rels);
     ctx.basemap = ids_path != "none";
+    let tj = Instant::now();
+    ctx.junctions = junctions::Junctions::find(&gob, &tips, &ctx.strings);
+    if ctx.junctions.is_some() {
+        println!("junctions found in {:.1} s", tj.elapsed().as_secs_f64());
+    }
+    malloc::trim();
     let stats = Stats::default();
     let zstd_level = 1; // (as build.mjs: faster than 3, and on these tiles smaller too)
     let n_tips = tips.len();
@@ -614,7 +626,7 @@ fn main() {
     let rel_square = ctx.rel_square();
     let extra = ctx.extra.lock().unwrap().len();
     println!(
-        "{{\"containers\":{},\"features\":{},\"inTiles\":{},\"buildings\":{},\"kept\":{},\"points\":{},\"bytes\":{},\"relKept\":{},\"square\":{},\"squareTried\":{},\"relSquare\":{},\"relSquareTried\":{},\"relJoined\":{},\"waterOnly\":{},\"waterLate\":{},\"dots\":{},\"areaSquare\":{},\"routed\":{},\"extraTiles\":{},\"relIncomplete\":{},\"relNoShape\":{}}}",
+        "{{\"containers\":{},\"features\":{},\"inTiles\":{},\"buildings\":{},\"kept\":{},\"points\":{},\"bytes\":{},\"relKept\":{},\"square\":{},\"squareTried\":{},\"relSquare\":{},\"relSquareTried\":{},\"relJoined\":{},\"waterOnly\":{},\"waterLate\":{},\"dots\":{},\"areaSquare\":{},\"routed\":{},\"extraTiles\":{},\"relIncomplete\":{},\"relNoShape\":{},\"junctions\":{},\"junctionsLost\":{}}}",
         stats.containers.load(Ordering::Relaxed),
         stats.features.load(Ordering::Relaxed),
         stats.in_tiles.load(Ordering::Relaxed),
@@ -635,7 +647,9 @@ fn main() {
         build::ROUTED.load(Ordering::Relaxed),
         extra,
         worst.len(),
-        no_shape
+        no_shape,
+        build::JUNCTIONS.load(Ordering::Relaxed),
+        build::JUNCTIONS_LOST.load(Ordering::Relaxed)
     );
     if !worst.is_empty() {
         let reached = if extra_set && extra >= extra_max { format!(" (EXTRA={extra_max} tiles reached)") } else { String::new() };

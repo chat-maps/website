@@ -71,6 +71,7 @@ const FORMATS = {
   "goblin-9": { packed: true, codec: 8 }, // and with version 8: woods, wetlands and streams as dots until 14, and whole numbers kept as numbers
   "goblin-10": { packed: true, codec: 8 }, // and with poi in pieces (t.pieces, js/goblin/themes.js poiPieces)
   "goblin-11": { packed: true, codec: 9 }, // and with version 9: square rings' first corners to 1e-6° (#330)
+  "goblin-12": { packed: true, codec: 10 }, // and with version 10: parents and junctions (#646)
 };
 // Pieces not asked for between two that are, at most this many bytes: read too, in the
 // same request (and kept), rather than two requests.
@@ -1082,6 +1083,9 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
           if (r.b) properties["@bbox"] = r.b;
           // A relation's members, [type, id, role] each, if asked for (the SQL page's pois.members).
           if (wantMembers && r.m) properties["@members"] = r.m;
+          // Its parent relations' IDs, and a network way's junctions ([index, node ID] each, #646).
+          if (r.pa) properties["@parents"] = r.pa;
+          if (r.j) properties["@junctions"] = r.j;
           // A plain building: its outline is the tiles' polygon under its point (js/core/outlines.js).
           if (r.pt !== undefined) properties["@pt"] = r.pt;
           // A lake: the zoom the tiles have it from (js/main.js draws it from them from then

@@ -143,6 +143,9 @@ pub struct Tile {
     area: Vec<bool>,
     relations: std::collections::HashMap<u32, Relation>,
     parents: Vec<(u32, u32)>, // (offset, GOL size) of each feature's parent-relation table
+    /// A way's node IDs, where they are in `bytes` (0: none; the planet's GOB has them, a
+    /// region's not): as many zigzag varints as its points, each from the one before (#646).
+    nids: Vec<u32>,
     pub node_count: u32,
     pub way_count: u32,
     pub exports: Vec<i32>,
@@ -358,6 +361,7 @@ pub fn decode_tile(bytes: Vec<u8>, bounds: &Box) -> Result<Tile, String> {
     let mut area = vec![false; count];
     let mut relations = std::collections::HashMap::new();
     let mut parents = vec![(0u32, 0u32); count];
+    let mut nids = vec![0u32; count];
     let mut prev_x = bounds.min_x;
     let mut prev_y = bounds.min_y;
     for i in 0..count {
@@ -404,6 +408,7 @@ pub fn decode_tile(bytes: Vec<u8>, bounds: &Box) -> Result<Tile, String> {
                     r.skip_varints(2 * n - 2);
                 }
                 if flags & NODE_IDS_CHANGED != 0 {
+                    nids[i] = r.p as u32;
                     r.skip_varints(n);
                 }
             }
@@ -465,10 +470,11 @@ pub fn decode_tile(bytes: Vec<u8>, bounds: &Box) -> Result<Tile, String> {
         + has_pos.capacity()
         + area.capacity()
         + 8 * parents.capacity()
+        + 4 * nids.capacity()
         + std::mem::size_of::<Str>() * local.capacity()
         + relations.capacity() * (std::mem::size_of::<(u32, Relation)>() + 1)
         + 10 * MALLOC;
-    Ok(Tile { bytes, ids, tags, xs, ys, geom, has_pos, area, relations, parents, node_count: node_count as u32, way_count: (way_end - node_count) as u32, exports, local, kept: std::sync::OnceLock::new(), heap })
+    Ok(Tile { bytes, ids, tags, xs, ys, geom, has_pos, area, relations, parents, nids, node_count: node_count as u32, way_count: (way_end - node_count) as u32, exports, local, kept: std::sync::OnceLock::new(), heap })
 }
 
 impl Tile {
@@ -574,6 +580,17 @@ impl Tile {
         let n = r.varint();
         r.skip_varints(2 * n);
         Some((self.xs[i], self.ys[i], self.bytes[at..r.p].to_vec().into_boxed_slice()))
+    }
+    /// A way's node IDs, one per point of way_coords (None: the GOB hasn't them).
+    pub fn way_node_ids(&self, i: usize) -> Option<Vec<u64>> {
+        if self.nids[i] == 0 || self.geom[i] == 0 {
+            return None;
+        }
+        let mut r = ByteReader::new(&self.bytes, self.geom[i] as usize);
+        let n = r.varint();
+        let mut r = ByteReader::new(&self.bytes, self.nids[i] as usize);
+        let mut id = 0i64;
+        Some((0..n).map(|_| { id += r.svarint(); id as u64 }).collect())
     }
     pub fn relation(&self, i: usize) -> Option<&Relation> {
         self.relations.get(&(i as u32))

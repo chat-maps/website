@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// The reading half of js/goblin/codec.js (decodeColumns), for versions 5 to 9 (goblin-6 to
-// goblin-11), as the name index reads tiles: each record's type, tags and shape, as
+// The reading half of js/goblin/codec.js (decodeColumns), for versions 5 to 10 (goblin-6 to
+// goblin-12; version 10's parents and junctions are not read), as the name index reads tiles: each record's type, tags and shape, as
 // floats computed in the same steps as the JS. keep(tags): a record not kept has its shape
 // read past (its coordinates still summed: the next ones are from them), nothing made, as
 // decodeTile(bytes, version, keep) does.
@@ -12,6 +12,7 @@ const Q: f64 = 1e5;
 const KEYSETS: u8 = 1;
 const EVEN_POINTS: u8 = 2;
 const WATER: u8 = 4;
+const LINKS: u8 = 8;
 
 /// A shape, as GeoJSON's types: Point, LineString or MultiPoint (one line), Polygon or
 /// MultiLineString (lines), MultiPolygon, GeometryCollection.
@@ -113,7 +114,7 @@ const STREAMS: usize = 9; // flags, ids, sets, vals, pts, boxes, shape, coords, 
 
 /// decodeTile(bytes, version, keep): keep(tile's strings, a record's tags), or every record.
 pub fn decode(bytes: &[u8], version: u32, keep: &dyn Fn(&[String], &[(u32, Val)]) -> bool) -> Tile {
-    assert!((5..=9).contains(&version), "names: tile codec version {version}: only 5 to 9 (goblin-6 to goblin-11)");
+    assert!((5..=10).contains(&version), "names: tile codec version {version}: only 5 to 10 (goblin-6 to goblin-12)");
     let (v8, v9) = (version >= 8, version >= 9);
     let mut h = Rd { b: bytes, p: 0 };
     let head = h.u8();
@@ -150,6 +151,9 @@ pub fn decode(bytes: &[u8], version: u32, keep: &dyn Fn(&[String], &[(u32, Val)]
     let mut lengths = [0usize; STREAMS];
     for l in lengths.iter_mut() {
         *l = h.uv() as usize;
+    }
+    if head & LINKS != 0 {
+        h.uv(); // (the links stream's length: it comes last, and isn't read)
     }
     let mut st: Vec<Rd> = Vec::with_capacity(STREAMS);
     let mut start = h.p;

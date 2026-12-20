@@ -80,10 +80,18 @@
 // 1e-6° from there (-5 to 5). The next coordinate is a delta
 // from the 1e-5° one still. (Before version 9 a square ring's first corner must be on the
 // 1e-5° grid.)
+//
+// Version 10 (goblin-12) is version 9, and a record can keep its parent relations' IDs
+// (r.pa, sorted) and a network way its junctions (r.j: [index of its point in g's line or
+// first ring, OSM node ID] each, issue #646). A chunk with any says so (LINKS, in the first
+// byte), and has a tenth stream, after the members: each record's count of parents, then
+// each one's ID from the last parent's in the chunk (zigzag); and a way's then its count of
+// junctions, each one's index from its last junction's (or 0), and its node's ID from the
+// last junction's node's in the chunk (zigzag).
 
 // A themed pack's tiles' version, by its format (js/goblin/index.js reads them).
-export const PACK_CODEC = { "goblin-2": 1, "goblin-3": 2, "goblin-4": 3, "goblin-5": 4, "goblin-6": 5, "goblin-7": 6, "goblin-8": 7, "goblin-9": 8, "goblin-10": 8, "goblin-11": 9 };
-export const CODEC = 9, FORMAT = "goblin-11"; // what goblin-rs themed writes
+export const PACK_CODEC = { "goblin-2": 1, "goblin-3": 2, "goblin-4": 3, "goblin-5": 4, "goblin-6": 5, "goblin-7": 6, "goblin-8": 7, "goblin-9": 8, "goblin-10": 8, "goblin-11": 9, "goblin-12": 10 };
+export const CODEC = 10, FORMAT = "goblin-12"; // what goblin-rs themed writes
 
 const TYPES = ["n", "w", "r"];
 const GEOMS = ["Point", "LineString", "Polygon", "MultiPoint", "MultiLineString", "MultiPolygon", "GeometryCollection"];
@@ -136,7 +144,7 @@ class Writer {
 
 const STREAMS = ["flags", "ids", "sets", "pts", "boxes", "shape", "coords", "members"];
 const STREAMS3 = ["flags", "ids", "sets", "vals", "pts", "boxes", "shape", "coords", "members"];
-const KEYSETS = 1, EVEN_POINTS = 2, WATER = 4;
+const KEYSETS = 1, EVEN_POINTS = 2, WATER = 4, LINKS = 8;
 const even = (v) => v % 2 === 0;
 const down = (v) => 2 * Math.floor(v / 2); // the grid point a label point's delta is from (version 4)
 
@@ -217,6 +225,10 @@ function encodeColumns(records, version, { keysets = false, both = false } = {})
   const water = records.some((r) => r.wz !== undefined);
   if (water && !v7) throw new Error("goblin: a lake's zoom (wz) needs version 7");
   if (!v8 && records.some((r) => r.wz === 14 || r.cl !== undefined)) throw new Error("goblin: a dot until zoom 14 (wz 14, cl) needs version 8");
+  const links = records.some((r) => r.pa !== undefined || r.j !== undefined);
+  if (links && version < 10) throw new Error("goblin: parents and junctions (pa, j) need version 10");
+  const L = new Writer();
+  let lastPa = 0, lastNode = 0;
   const dict = dictionary(records, v8);
   const { sid, isNum, setId, setKey, keysId, keysKey } = dict;
   const S = Object.fromEntries(streams.map((k) => [k, new Writer()]));
@@ -299,15 +311,28 @@ function encodeColumns(records, version, { keysets = false, both = false } = {})
       let last = 0;
       for (const [mt, mid, role] of r.m) { S.members.uv(TYPES.indexOf(mt) + 3 * sid.get(role || "")); S.members.sv(mid - last); last = mid; }
     }
+    if (links) {
+      const pa = r.pa || [];
+      L.uv(pa.length);
+      for (const id of pa) { L.sv(id - lastPa); lastPa = id; }
+      if (t === 1) {
+        const j = r.j || [];
+        L.uv(j.length);
+        let li = 0;
+        for (const [k, id] of j) { L.uv(k - li); L.sv(id - lastNode); li = k; lastNode = id; }
+      }
+    }
   }
   const parts = Object.fromEntries(streams.map((k) => [k, S[k].done()]));
+  const linksDone = L.done();
   const tile = (keys, sets) => {
     const w = new Writer();
-    if (v3) w.u8((keys ? KEYSETS : 0) | (evenPoints ? EVEN_POINTS : 0) | (water ? WATER : 0));
+    if (v3) w.u8((keys ? KEYSETS : 0) | (evenPoints ? EVEN_POINTS : 0) | (water ? WATER : 0) | (links ? LINKS : 0));
     writeDictionary(w, dict, keys);
     w.uv(records.length);
     // (Without key sets the values stream has only version 8's numbers.)
     const ps = streams.map((k) => (k === "sets" ? sets : k === "vals" && !keys ? nums.done() : parts[k]));
+    if (links) ps.push(linksDone);
     for (const p of ps) w.uv(p.length);
     for (const p of ps) w.bytes(p);
     return w.done();
@@ -380,7 +405,7 @@ function decodeColumns(bytes, version, keep) {
     return r;
   };
   const h = reader(0);
-  const head = v3 ? h.u8() : 0, keys = head & KEYSETS, evenPoints = head & EVEN_POINTS, water = head & WATER;
+  const head = v3 ? h.u8() : 0, keys = head & KEYSETS, evenPoints = head & EVEN_POINTS, water = head & WATER, links = head & LINKS;
   const dec = new TextDecoder();
   const strings = new Array(h.uv());
   for (let i = 0; i < strings.length; i++) { const k = h.uv(); strings[i] = dec.decode(bytes.subarray(h.p, h.p + k)); h.p += k; }
@@ -402,9 +427,12 @@ function decodeColumns(bytes, version, keep) {
   }
   const count = h.uv();
   const lengths = streams.map(() => h.uv());
+  if (links) h.uv(); // (the links stream's length: it comes last)
   const S = {};
   let start = h.p;
   streams.forEach((k, i) => { S[k] = reader(start); start += lengths[i]; });
+  const L = links ? reader(start) : null;
+  let lastPa = 0, lastNode = 0;
   const vals = S.vals;
   const { flags, ids, pts, boxes, shape, coords, members } = S;
   const out = keep ? [] : new Array(count);
@@ -501,6 +529,14 @@ function decodeColumns(bytes, version, keep) {
         let last = 0;
         for (let j = 0; j < k; j++) { const tr = members.uv(); last += members.sv(); m[j] = [TYPES[tr % 3], last, strings[Math.floor(tr / 3)]]; }
         r.m = m;
+      }
+    }
+    if (links) {
+      const np = L.uv();
+      if (np) { const pa = new Array(np); for (let j = 0; j < np; j++) pa[j] = (lastPa += L.sv()); if (!skipping) r.pa = pa; }
+      if (t === 1) {
+        const nj = L.uv();
+        if (nj) { const jn = new Array(nj); let li = 0; for (let j = 0; j < nj; j++) { li += L.uv(); jn[j] = [li, (lastNode += L.sv())]; } if (!skipping) r.j = jn; }
       }
     }
     if (keep) { if (!skipping) out.push(r); } else out[i] = r;

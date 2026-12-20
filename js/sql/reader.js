@@ -370,6 +370,8 @@ export function poiRows(features, { rules, fields, ranks = null }) {
     }
     if (want.has("tags")) { const tags = {}; for (const k in p) if (k[0] !== "@") tags[k] = p[k]; r.tags = JSON.stringify(tags); }
     if (want.has("members")) r.members = JSON.stringify((p["@members"] || []).map(([t, id, role]) => ({ osm: `${t[0]}${id}`, role: role || "" })));
+    if (want.has("parents")) r.parents = JSON.stringify((p["@parents"] || []).map((id) => `r${id}`));
+    if (want.has("junctions")) r.junctions = JSON.stringify((p["@junctions"] || []).map(([index, id]) => ({ osm: `n${id}`, index })));
     if (want.has("shape")) r.shape = f.geometry && (f.geometry.type !== "Point" || p["@type"] === "node") ? jsonOf(f.geometry) : "";
     if (want.has("area")) r.area = String(Math.round(sizeOf(f)));
     return r;

@@ -1054,8 +1054,8 @@ pub fn run(src: &str, dir: &str) {
     let o = options(areas);
     let read_index = |d: &str| -> Value { serde_json::from_str(&std::fs::read_to_string(format!("{d}/index.json")).unwrap_or_else(|e| panic!("{d}/index.json: {e}"))).unwrap() };
     let mut index = read_index(dir);
-    if index["format"].as_str() != Some("goblin-11") {
-        panic!("kinds: {dir}: format {}: goblin-11 only (as goblin-rs encodes)", index["format"]);
+    if index["format"].as_str() != Some("goblin-12") {
+        panic!("kinds: {dir}: format {}: goblin-12 only (as goblin-rs encodes)", index["format"]);
     }
     let Some(tiles) = index["tiles"].as_array().cloned() else { panic!("kinds: {dir}: its tiles in tiles.bin: list them in index.json") };
     let src_index = read_index(src);

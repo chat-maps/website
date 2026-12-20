@@ -5,7 +5,7 @@
 // aside). goblin-rs's recbin.rs is the same, byte for byte (CI compares the two builds).
 //
 // "GR1\n", then the records: a count, then each
-//   t (0 n, 1 w, 2 r), id, flags (which of b, p, pt, wz, ca, cl, g, o, m, sq it has), tl
+//   t (0 n, 1 w, 2 r), id, flags (which of b, p, pt, wz, ca, cl, g, o, m, sq, pa, j it has), tl
 //   (0 none, 1 true, 2 "blob"), its tags (a count, then key, value: in a JS object's order),
 //   then those it has, in that order.
 // Numbers are varints (zigzag where signed); strings, a varint of their UTF-8 bytes, then
@@ -14,12 +14,15 @@
 // byte says which (0: 1e5, 1: 1e7, 2: doubles). A shape: its type, then for a collection
 // its shapes, else its scale and its points, each list a count first.
 // m: a count, then each member's type, id + 1 (0: none), role. sq: a count, then each
-// ring's 0, 1, or 2 then its numbers (a count, then zigzag).
+// ring's 0, 1, or 2 then its numbers (a count, then zigzag). pa (#646: its parent
+// relations' IDs, sorted): a count, then each one's from the one before. j (#646: a network
+// way's junctions, [index of its point, node ID] each): a count, then each one's index from
+// the one before, and its ID from the one before (zigzag).
 
 const MAGIC = [0x47, 0x52, 0x31, 0x0a]; // "GR1\n"
 const TYPES = ["n", "w", "r"];
 const GEOMS = ["Point", "MultiPoint", "LineString", "MultiLineString", "Polygon", "MultiPolygon", "GeometryCollection"];
-const FIELDS = ["b", "p", "pt", "wz", "ca", "cl", "g", "o", "m", "sq"];
+const FIELDS = ["b", "p", "pt", "wz", "ca", "cl", "g", "o", "m", "sq", "pa", "j"];
 const SCALES = [1e5, 1e7];
 
 class Writer {
@@ -103,6 +106,8 @@ export function encodeRecords(records) {
         if (Array.isArray(x)) { w.byte(2); w.uv(x.length); for (const v of x) w.sv(v); } else w.byte(x);
       }
     }
+    if (r.pa !== undefined) { w.uv(r.pa.length); let last = 0; for (const id of r.pa) { w.uv(id - last); last = id; } }
+    if (r.j !== undefined) { w.uv(r.j.length); let li = 0, lid = 0; for (const [k, id] of r.j) { w.uv(k - li); w.sv(id - lid); li = k; lid = id; } }
   }
   return w.buf.subarray(0, w.n);
 }
@@ -157,6 +162,8 @@ export function decodeRecords(bytes) {
     if (has("o")) r.o = geom();
     if (has("m")) { const m = []; for (let k = uv(); k > 0; k--) { const mt = TYPES[b[i++]], mid = uv(); m.push([mt, mid ? mid - 1 : null, str()]); } r.m = m; }
     if (has("sq")) { const sq = []; for (let k = uv(); k > 0; k--) { const x = b[i++]; if (x === 2) { const v = []; for (let j = uv(); j > 0; j--) v.push(sv()); sq.push(v); } else sq.push(x); } r.sq = sq; }
+    if (has("pa")) { const pa = []; let last = 0; for (let k = uv(); k > 0; k--) pa.push((last += uv())); r.pa = pa; }
+    if (has("j")) { const j = []; let li = 0, lid = 0; for (let k = uv(); k > 0; k--) { li += uv(); lid += sv(); j.push([li, lid]); } r.j = j; }
     records[n] = r;
   }
   if (i !== b.length) throw new Error("recbin: more after the records");

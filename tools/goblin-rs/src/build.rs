@@ -65,6 +65,8 @@ pub struct Ctx<'a> {
     /// Whether the map draws shapes from the basemap (IDS given): plain buildings then keep
     /// a point for their outline there. Without (IDS "none", #608), every shape is ours.
     pub basemap: bool,
+    /// Network ways' junctions (#646), if the GOB has way node IDs.
+    pub junctions: Option<crate::junctions::Junctions>,
 }
 
 #[derive(Clone)]
@@ -167,6 +169,7 @@ impl<'a> Ctx<'a> {
             members: TileCache::new((std::env::var("MEMBER_CACHE_MB").ok().and_then(|v| v.parse::<f64>().ok()).unwrap_or(1024.0).max(0.0) * 1e6) as u64),
             incomplete: Mutex::new(HashMap::new()),
             basemap: true,
+            junctions: None,
         }
     }
 
@@ -774,11 +777,15 @@ struct Rec {
     g: Option<Arc<Geom>>,
     sq: Option<Vec<Ring>>,
     o: Option<Geom>,
+    /// Its parent relations' IDs, in order (#646).
+    pa: Option<Vec<u64>>,
+    /// A network way's junctions (#646): (its point's index in g's line or outer ring, node ID).
+    j: Option<Vec<(u32, u64)>>,
 }
 
 impl Rec {
     fn new(t: char, id: u64, tags: Tags) -> Rec {
-        Rec { t, id, tags, m: None, b: None, p: None, order: Vec::new(), tl: false, pt: None, wz: None, ca: None, cl: None, g: None, sq: None, o: None }
+        Rec { t, id, tags, m: None, b: None, p: None, order: Vec::new(), tl: false, pt: None, wz: None, ca: None, cl: None, g: None, sq: None, o: None, pa: None, j: None }
     }
     /// A kept shape (build.mjs keepBuilding): g, and sq if any ring is square.
     fn keep(&mut self, k: &Kept) {
@@ -845,7 +852,94 @@ impl Rec {
         if on("sq") {
             recbin::rings(out, self.sq.as_ref().unwrap());
         }
+        if on("pa") {
+            recbin::parents(out, self.pa.as_ref().unwrap());
+        }
+        if on("j") {
+            recbin::junctions(out, self.j.as_ref().unwrap());
+        }
     }
+}
+
+/// A feature's parent relations' IDs (#646): local ones by index, foreign ones through
+/// their tile's exports; sorted, each once.
+fn parents_of(ctx: &Ctx, tile: &Tile, i: usize) -> Vec<u64> {
+    let mut out: Vec<u64> = Vec::new();
+    for p in tile.parent_relations(i) {
+        let id = match p {
+            MemberRef::Local(l) => {
+                let l = l as usize;
+                if l >= tile.count() || tile.type_of(l) != RELATION { continue }
+                tile.ids[l]
+            }
+            MemberRef::Foreign { tip, tex } => match ctx.member(tip, tex) {
+                Some((RELATION, Some(id))) => id,
+                _ => continue,
+            },
+        };
+        out.push(id);
+    }
+    out.sort_unstable();
+    out.dedup();
+    out
+}
+
+pub static JUNCTIONS: AtomicU64 = AtomicU64::new(0);
+pub static JUNCTIONS_LOST: AtomicU64 = AtomicU64::new(0);
+
+/// A network way's junctions as indexes of its kept shape's points (g: a line, or a
+/// polygon's outer ring): its points as the GOB has them (x, y pairs, one per node ID),
+/// rounded and without repeats as kept, perhaps turned round (an area's ring). None: the
+/// kept shape isn't those points (counted: JUNCTIONS_LOST).
+fn junctions_of(jn: &crate::junctions::Junctions, ids: &[u64], c: &[f64], g: &Geom) -> Option<Vec<(u32, u64)>> {
+    let line: &[Pt] = match g {
+        Geom::LineString(l) => l,
+        Geom::Polygon(rs) if !rs.is_empty() => &rs[0],
+        _ => return None,
+    };
+    let n = ids.len();
+    if n * 2 > c.len() || n == 0 {
+        return None;
+    }
+    // Each node's point in the deduplicated, rounded list.
+    let (mut at, mut pts): (Vec<usize>, Vec<Pt>) = (Vec::with_capacity(n), Vec::with_capacity(n));
+    for k in 0..n {
+        let p = crate::geometry::to_lon_lat(c[2 * k], c[2 * k + 1]);
+        let p = [r5(p[0]), r5(p[1])];
+        if pts.last().is_none_or(|l: &Pt| l[0] != p[0] || l[1] != p[1]) {
+            pts.push(p);
+        }
+        at.push(pts.len() - 1);
+    }
+    // (An area's ring the GOB leaves open is closed in the kept shape.)
+    if line.len() == pts.len() + 1 && line[0] == line[line.len() - 1] && pts[0] != pts[pts.len() - 1] {
+        pts.push(pts[0]);
+    }
+    let m = line.len();
+    let closed = m > 1 && line[0] == line[m - 1];
+    let reversed = if line == pts.as_slice() {
+        false
+    } else if line.iter().rev().eq(pts.iter()) {
+        true
+    } else {
+        JUNCTIONS_LOST.fetch_add(1, Ordering::Relaxed);
+        return None;
+    };
+    let mut out: Vec<(u32, u64)> = jn
+        .of(ids)
+        .into_iter()
+        .map(|(k, id)| {
+            let mut x = if reversed { m - 1 - at[k] } else { at[k] };
+            if closed && x == m - 1 {
+                x = 0;
+            }
+            (x as u32, id)
+        })
+        .collect();
+    out.sort_unstable();
+    out.dedup_by_key(|e| e.0);
+    JUNCTIONS.fetch_add(out.len() as u64, Ordering::Relaxed);
+    Some(out)
 }
 
 /// build.mjs routeOf: a named way in route relations of its own name keeps their IDs
@@ -976,6 +1070,8 @@ pub fn tile_records(ctx: &Ctx, stats: &Stats, tip: u32, clean: &dyn Fn(&crate::t
             if c.len() < 2 {
                 continue;
             }
+            let network = ctx.junctions.is_some() && crate::junctions::is_network(&raw);
+            let c0 = if network { Some(c.clone()) } else { None };
             let g = way_geometry(c, tile.is_area(i));
             rec.b = Some(bbox_of(&g));
             rec.set("b");
@@ -1030,6 +1126,16 @@ pub fn tile_records(ctx: &Ctx, stats: &Stats, tip: u32, clean: &dyn Fn(&crate::t
                 stats.kept.fetch_add(1, Ordering::Relaxed);
             }
             route_of(ctx, &mut rec, &tile, i);
+            if let (Some(jn), Some(c0), Some(g)) = (&ctx.junctions, &c0, &rec.g) {
+                if let Some(ids) = tile.way_node_ids(i) {
+                    if let Some(j) = junctions_of(jn, &ids, c0, g) {
+                        if !j.is_empty() {
+                            rec.j = Some(j);
+                            rec.set("j");
+                        }
+                    }
+                }
+            }
         } else {
             debug_assert_eq!(ty, RELATION);
             // Members as IDs: local ones by index, foreign ones through their tile's exports.
@@ -1108,6 +1214,11 @@ pub fn tile_records(ctx: &Ctx, stats: &Stats, tip: u32, clean: &dyn Fn(&crate::t
                     rec.set("p");
                 }
             }
+        }
+        let pa = parents_of(ctx, &tile, i);
+        if !pa.is_empty() {
+            rec.pa = Some(pa);
+            rec.set("pa");
         }
         if rec.tl {
             stats.in_tiles.fetch_add(1, Ordering::Relaxed);
