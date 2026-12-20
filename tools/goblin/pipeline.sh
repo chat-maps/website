@@ -51,19 +51,20 @@ if [ "${NO_UPLOAD:-}" != 1 ]; then
   fi
 fi
 
-# A step: its time and peak memory, into WORK/steps.log; and its memory as it runs (#432,
-# #461), every 5 s, into WORK/NAME.mem: seconds in, and the MB of it and what it started.
+# A step: its time, peak memory and cores busy on average, into WORK/steps.log; and as it
+# runs (#432, #461), every 5 s, into WORK/NAME.mem: seconds in, then of it and what it
+# started the MB, the CPU seconds so far, and the threads waiting on the disk (D state).
 mem_of() {
-  ps -eo pid=,ppid=,rss= | awk -v root="$1" '{ parent[$1] = $2; rss[$1] = $3 } END {
-    for (p in rss) { q = p; while (q != "" && q != root && q != 1 && q != 0) q = parent[q]; if (q == root) sum += rss[p] }
-    printf "%d", sum / 1024 }'
+  ps -eLo pid=,ppid=,lwp=,stat=,rss=,times= | awk -v root="$1" '{ parent[$1] = $2; if ($1 == $3) rss[$1] = $5; cpu[$1] += $6; if ($4 ~ /^D/) d[$1]++ } END {
+    for (p in rss) { q = p; while (q != "" && q != root && q != 1 && q != 0) q = parent[q]; if (q == root) { sum += rss[p]; secs += cpu[p]; waits += d[p] } }
+    printf "%d %d %d", sum / 1024, secs, waits }'
 }
 step() {
   local name=$1; shift
   log "$name"
   local t0=$SECONDS
   if [ -x /usr/bin/time ] && ! declare -F "$1" > /dev/null; then # (not a shell function's)
-    /usr/bin/time -f "%M" -o "$WORK/$name.rss" "$@" &
+    /usr/bin/time -f "%M %U %S" -o "$WORK/$name.rss" "$@" &
   else
     "$@" &
   fi
@@ -76,7 +77,7 @@ step() {
   wait "$watch" 2> /dev/null || true
   [ "$status" = 0 ] || { echo "$name: failed (exit $status)" >&2; return "$status"; }
   local rss=""
-  [ -s "$WORK/$name.rss" ] && rss=$(awk 'END { printf "%.2f GB", $1 / 1e6 }' "$WORK/$name.rss")
+  [ -s "$WORK/$name.rss" ] && rss=$(awk -v s="$((SECONDS - t0))" 'END { printf "%.2f GB %.1f cores", $1 / 1e6, s ? ($2 + $3) / s : 0 }' "$WORK/$name.rss")
   echo "$name: $((SECONDS - t0)) s ${rss}" | tee -a "$WORK/steps.log"
 }
 
