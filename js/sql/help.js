@@ -63,6 +63,7 @@ export const TABLES = {
       ["osm", "Its OSM id, <code>w45</code>: links to openstreetmap.org, and <code>within()</code> takes it."],
       ["tags", "All its tags, as JSON. To filter by a tag, use <a href=\"#\" data-go=\"functions\"><code>has_tag(tags, 'brand=Tim Hortons')</code></a>: it limits network data, and <code>json_extract</code> doesn't.", "has_tag"],
       ["popularity", "How well known it is based on <a href=\"https://qrank.wmcloud.org/\" target=\"_blank\" rel=\"noopener\">QRank</a>. Bigger numbers are more popular."],
+      ["size_m2", "Its area in square metres, the best the map's data has: its outline's, else the area kept for it (a wood or a lake drawn without its outline), else its bounding box's. 0 for a point."],
       ["lon, lat, geom", "Its point for nodes, or a point in/on the shape for ways/relations. <code>geom</code> is the same point as GeoJSON", "box"],
       ["shape", "Its GeoJSON: point, line or outline. For <code>line_length()</code>, <code>area()</code>, <code>within(x.geom, n.shape)</code>, etc. For speed, prefer <code>geom</code> if you don't need the full shape."],
       ["members", "A relation's members, as JSON: <code>[{\"osm\": \"n123\", \"role\": \"platform\"}, …]</code>. Empty for nodes and ways. Use <code>json_each(members)</code> to join them."],
@@ -206,9 +207,9 @@ const PAGES = [
 export const PAGE_EXAMPLES = {
   ...Object.fromEntries(Object.entries(TABLES).map(([t, d]) => [t, d.examples])),
   start: ["Kitchener's parks, on the map"],
-  functions: ["35s within 300 m of Kitchener's Tim Hortons", "Kitchener's neighbourhoods with the most cafés", "Kitchener's neighbourhoods with no playground", "Waterloo homes more than 800 m from a bus stop", "Waterloo homes, coloured by how far they are from a bus stop", "how far Waterloo homes are from a bus stop, as a chart"],
+  functions: ["35s within 300 m of Kitchener's Tim Hortons", "Kitchener's neighbourhoods with the most cafés", "Kitchener's neighbourhoods with no playground", "Waterloo homes more than 800 m from a bus stop", "Waterloo homes, coloured by how far they are from a bus stop"],
   styling: ["Kitchener's parks and bus stops, in its boundary", "Kitchener's neighbourhoods, coloured by their playgrounds", "Kitchener's bus routes, in their own colours", "Kitchener's libraries, 1 km around each, and the schools inside"],
-  advanced: ["Waterloo's parks, their nearest bus stops, and the routes that stop there", "cafés in each of Kitchener's neighbourhoods, as bubbles", "Kitchener's neighbourhoods, coloured by their playgrounds", "Kitchener's neighbourhoods, by cafés per square kilometre", "Waterloo homes more than 800 m from a bus stop", "Waterloo homes, coloured by how far they are from a bus stop", "how far Waterloo homes are from a bus stop, as a chart"],
+  advanced: ["Waterloo's parks, their nearest bus stops, and the routes that stop there", "cafés in each of Kitchener's neighbourhoods, as bubbles", "Kitchener's neighbourhoods, by cafés per square kilometre", "how far Waterloo homes are from a bus stop, as a chart"],
   params: ["libraries in each county of a province"],
   budget: ["every address numbered 1"],
 };

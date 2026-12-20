@@ -6,6 +6,13 @@ import { EXAMPLES } from "../js/sql/examples.js";
 import { TABLES as HELP, PAGE_EXAMPLES, NEAREST, readSpans } from "../js/sql/help.js";
 import { TABLES } from "../js/sql/tables.js";
 
+test("every example is on exactly one of the help's pages", () => {
+  const pages = [...Object.values(PAGE_EXAMPLES).flat(), NEAREST.example];
+  const twice = pages.filter((l, i) => pages.indexOf(l) !== i);
+  assert.deepEqual([...new Set(twice)], []);
+  assert.deepEqual(EXAMPLES.map((e) => e.label).filter((l) => !pages.includes(l)), []);
+});
+
 test("every example the help names is one (renamed, it would drop out of the help unsaid)", () => {
   const labels = new Set(EXAMPLES.map((e) => e.label));
   assert.deepEqual([...Object.values(PAGE_EXAMPLES).flat(), NEAREST.example].filter((l) => !labels.has(l)), []);

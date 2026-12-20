@@ -212,7 +212,7 @@ export const TABLES = {
   // The map's data: a tag's features in a box (kind = 'amenity=cafe', or like
   // 'amenity=%' for every amenity, or 'amenity=ca%'), read whole (one batch).
   pois: {
-    cols: { kind: "TEXT", name: "TEXT", osm: "TEXT", tags: "TEXT", popularity: "INTEGER", lon: "REAL", lat: "REAL", geom: "TEXT", shape: "TEXT", members: "TEXT" },
+    cols: { kind: "TEXT", name: "TEXT", osm: "TEXT", tags: "TEXT", popularity: "INTEGER", size_m2: "REAL", lon: "REAL", lat: "REAL", geom: "TEXT", shape: "TEXT", members: "TEXT" },
     pushed: ["kind"],
     id: ["osm", "kind"],
     needs: "a tag and a box: kind = 'amenity=cafe' (or like 'amenity=%') and within(geom, 'Kitchener') or lon and lat ranges",
@@ -683,7 +683,8 @@ export function installTables(sqlite3, db, ask, scans) {
             const v = intAt(c.batch.text?.[FIELD[k]], i);
             if (v == null) X.sqlite3_result_null(pCtx);
             else if (k === "popularity") X.sqlite3_result_int(pCtx, v >> 2);
-            else X.sqlite3_result_double(pCtx, v ? Math.round(2 ** v) : 0);
+            // (names': log2 of its box's m²; pois': m², the reader's, reader.js sizeOf.)
+            else X.sqlite3_result_double(pCtx, name === "pois" ? v : v ? Math.round(2 ** v) : 0);
             return;
           }
           // (A point's GeoJSON, written into a scratch buffer SQLite copies from: not a
@@ -810,6 +811,7 @@ export function installTables(sqlite3, db, ask, scans) {
         const c = vtab.xCursor.get(pCursor), { b, i, d } = c.rows[c.i], k = nall[iCol];
         if (k === "distance") { X.sqlite3_result_double(pCtx, d); return; }
         // (popularity: pois' flags, as names': QRank's, flags >> 2, #596.)
+        if (k === "size_m2") { const v = b.cols.area?.[i]; if (v == null || v === "") X.sqlite3_result_null(pCtx); else X.sqlite3_result_double(pCtx, +v); return; }
         if (k === "popularity") { const f = b.cols.flags?.[i]; if (f == null || f === "") X.sqlite3_result_null(pCtx); else X.sqlite3_result_int(pCtx, +f >> 2); return; }
         if (ARGS.includes(k)) { capi.sqlite3_result_js(pCtx, c.args[k] ?? null); return; }
         if (k === "lon" || k === "lat") { X.sqlite3_result_double(pCtx, b.cols[k === "lon" ? "x" : "y"][i] / 1e5); return; }

@@ -35,3 +35,15 @@ test("pois.popularity (#596): its wikidata's rank from the name index's qrank.bi
   assert.deepEqual(poiRows([m("Q486358"), m("Q1"), m(null)], { ...q, ranks }).map((r) => r.flags), [String(67 << 2), "0", "0"]);
   assert.deepEqual(poiRows([m("Q486358")], q).map((r) => r.flags), [""]);
 });
+
+test("pois.size_m2: an outline's area; else the area kept for it; else its box's; a node's 0", async () => {
+  const { sizeOf } = await import("../js/sql/reader.js");
+  const sq = { type: "Polygon", coordinates: [[[0, 0], [0.01, 0], [0.01, 0.01], [0, 0.01], [0, 0]]] }; // (~1.11 km a side)
+  const box = sizeOf({ geometry: pt, properties: { "@bbox": [0, 0, 0.01, 0.01] } });
+  assert.ok(Math.abs(sizeOf({ geometry: sq, properties: {} }) - 1.236e6) < 0.01e6);
+  assert.equal(sizeOf({ geometry: pt, properties: { "@area": 5000, "@bbox": [0, 0, 1, 1] } }), 5000);
+  assert.ok(Math.abs(box - 1.236e6) < 0.01e6);
+  assert.equal(sizeOf({ geometry: pt, properties: {} }), 0);
+  const [r] = poiRows([f("way", sq)], { ...q, fields: ["area"] });
+  assert.equal(r.area, String(Math.round(sizeOf({ geometry: sq, properties: {} }))));
+});
