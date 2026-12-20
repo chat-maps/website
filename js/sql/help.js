@@ -126,7 +126,7 @@ export const STYLING = [
   ["color", "A row's own colour: <code>'green'</code>, <code>'#16a34a'</code>, any CSS colour. A layer takes the first one its rows give."],
   ["opacity", "0 to 1: how solid an area's fill, a line or a point is. Areas are 0.15 unless set."],
   ["size", "In pixels: a point's radius (6 unless set), or a line's or an outline's width (2)."],
-  ["label", "Text drawn by the shape. Labels that would overlap are left out."],
+  ["label", "Text drawn by the shape."],
 ];
 // nearest(), a table: [call, what it does], its arguments, its columns, an example of it (a label).
 export const NEAREST = {

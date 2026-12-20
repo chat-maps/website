@@ -299,14 +299,14 @@ order by count desc limit 20`,
   },
   {
     label: "Kitchener's parks and bus stops, in its boundary",
-    caption: "Three queries joined with `union all`, one per layer. Each part needs the same number of columns: `null` fills the gaps. An `opacity` of 0 draws the boundary as an outline only.",
+    caption: "Three queries joined with `union all`, one per layer. Each part needs the same number of columns: `null` fills the gaps. An `opacity` of 0 draws the boundary as an outline only, and a `size` of 3 draws the stops smaller.",
     shows: "map",
-    sql: `select 'Kitchener' as name, 'boundary' as layer, '#6b7280' as color, 0 as opacity, outline('Kitchener') as shape
+    sql: `select 'Kitchener' as name, 'boundary' as layer, '#6b7280' as color, 0 as opacity, null as size, outline('Kitchener') as shape
 union all
-select name, 'parks', 'green', null, shape
+select name, 'parks', 'green', null, null, shape
 from pois where kind = 'leisure=park' and within(geom, 'Kitchener')
 union all
-select name, 'bus stops', 'blue', null, geom
+select name, 'bus stops', 'blue', null, 3, geom
 from pois where kind = 'highway=bus_stop' and within(geom, 'Kitchener')`,
   },
   {
