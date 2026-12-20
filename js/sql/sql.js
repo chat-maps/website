@@ -25,6 +25,8 @@ const BENCH = [
 const named = (k, d) => (/^[a-z0-9-]+$/.test(new URLSearchParams(location.search).get(k) || "") ? new URLSearchParams(location.search).get(k) : d);
 const NAMES = named("names", "planet-names-20261220");
 // The map's data (a goblin sidecar), for pois: the map's own (js/core/data.js GOBLIN_URL).
+// The requests' drawer, opened (localStorage): shut unless so.
+const LOG_OPEN = "sql-log-open";
 const GOBLIN = named("goblin", "planet-20261220");
 // The help (help.js): its button, or "?" outside the query's box. Try it: an example loaded
 // and run, once start() has said how (else: only loaded).
@@ -122,7 +124,16 @@ function start() {
     const line = (what, ms, s, flying) => [what, ms, `${s.n} live`, mbOf(s.b), `${s.cn} cached`, mbOf(s.cb), flying ? `${flying} in flight` : ""].map((t, i) => el("span", i && i < 6 ? "num" : "", t));
     const ms = last.ms ?? (last.t0 ? performance.now() - last.t0 : null);
     $("stats").replaceChildren(...line("last", ms == null ? "" : `${(ms / 1000).toFixed(1)} s`, last, last.flying), ...line("total", "", total, 0));
+    $("log-sum").textContent = `· ${total.n + total.cn} · ${mbOf(total.b + total.cb)}`;
   }
+  // The requests' drawer: shut unless opened (and so on the next visit, as LOG_OPEN says).
+  const logOpen = (on) => {
+    $("log").classList.toggle("open", on); $("log-body").hidden = !on; $("log-open").setAttribute("aria-expanded", String(on));
+    try { on ? localStorage.setItem(LOG_OPEN, "1") : localStorage.removeItem(LOG_OPEN); } catch {}
+  };
+  let wasOpen = false; try { wasOpen = localStorage.getItem(LOG_OPEN) === "1"; } catch {}
+  logOpen(wasOpen);
+  $("log-open").addEventListener("click", () => logOpen(!$("log").classList.contains("open")));
   reader.onmessage = ({ data: m }) => {
     if (m.error) $("status").textContent = `The index: ${m.error}`;
     if (m.started) { last.flying++; showStats(); }
@@ -205,12 +216,15 @@ function start() {
     $("details").textContent = details;
     $("more").hidden = !details;
     $("details").hidden = !details || $("more").getAttribute("aria-expanded") !== "true";
+    $("stats").hidden = $("details").hidden;
+    $("downloads").replaceChildren();
   }
   $("more").addEventListener("click", () => {
     const open = $("more").getAttribute("aria-expanded") !== "true";
     $("more").setAttribute("aria-expanded", String(open));
     $("more").textContent = open ? "Hide details" : "Details";
     $("details").hidden = !open;
+    $("stats").hidden = !open;
   });
   async function run() {
     $("run").disabled = true;
@@ -291,7 +305,8 @@ function start() {
       t.append(tr);
     }
     // Downloads: all its rows (not only the 500 shown), as CSV, and as GeoJSON if it has shapes.
-    const down = el("p", "downloads", "Download: ");
+    const down = $("downloads");
+    down.replaceChildren("· ");
     const save = (label, name, type, text) => {
       const a = el("a", "", label);
       a.href = "#";
@@ -307,7 +322,8 @@ function start() {
     if (shapeColumn(columns, rows) >= 0 || (columns.includes("lon") && columns.includes("lat"))) down.append(" · ", save("GeoJSON", "query.geojson", "application/geo+json", () => JSON.stringify(toGeoJSON(columns, rows))));
     // A chart, where the rows are its shape (chart.js: numbers by numbers, in order).
     const shape = chartable(columns, rows);
-    $("out").replaceChildren(...(rows.length ? [down] : []), ...(shape ? [lineChart(columns, rows, shape)] : []), t, ...(rows.length > 500 ? [el("p", "", `(the first 500 of ${rows.length})`)] : []));
+    if (!rows.length) down.replaceChildren();
+    $("out").replaceChildren(...(shape ? [lineChart(columns, rows, shape)] : []), t, ...(rows.length > 500 ? [el("p", "", `(the first 500 of ${rows.length})`)] : []));
     // On the map: the first column of GeoJSON shapes (shape before geom: a feature's own
     // over its point), else lon and lat. Each its row's (row: its index), the first MAP_MAX.
     const geo = (v) => typeof v === "string" && v.startsWith('{"type":"');

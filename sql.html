@@ -11,8 +11,7 @@
 <body>
 <aside id="side">
   <header>
-    <h1>SQL over the planet</h1>
-    <p>Run SQL against OpenStreetMap. <button id="guide" class="link" type="button">Read the guide</button>.</p>
+    <h1>SQL over the planet</h1> <button id="guide" class="link" type="button">Read the guide</button>
   </header>
   <section id="strip" class="strip" aria-label="Examples">
     <div class="strip-head"><button id="strip-open" class="link strip-open" type="button" aria-expanded="true">Examples</button> <button id="strip-all" class="link" type="button">All examples →</button> <button id="strip-x" class="strip-x" type="button" title="Shrink the examples" aria-label="Shrink the examples">×</button></div>
@@ -21,17 +20,20 @@
   <textarea id="sql" spellcheck="false" aria-label="SQL"></textarea>
   <div class="params" id="params"></div>
   <div class="bar"><button id="run" disabled>Starting…</button> <button id="help" class="copy" type="button" title="The guide: tables, functions and examples (?)">Help <kbd>?</kbd></button> <label class="budget">Budget <input id="budget" type="number" value="5" min="0.1" step="any" aria-label="Read budget in MB"> MB</label> <button id="copy" class="copy" type="button">Copy link</button></div>
-  <div class="status"><span id="status"></span> <button id="more" class="link" type="button" aria-expanded="false" aria-controls="details" hidden>Details</button></div>
-  <p id="stats" class="stats"></p>
+  <div class="status"><span id="status"></span> <button id="more" class="link" type="button" aria-expanded="false" aria-controls="details" hidden>Details</button> <span id="downloads" class="downloads"></span></div>
   <p id="details" class="details" hidden></p>
+  <p id="stats" class="stats" hidden></p>
   <div id="out"></div>
 </aside>
 <main id="map"><ul id="legend" class="legend" hidden></ul></main>
 <footer id="log">
+  <button id="log-open" class="log-head" type="button" aria-expanded="false" aria-controls="log-body">Requests <span id="log-sum"></span></button>
+  <div id="log-body" class="log-body" hidden>
   <table>
     <thead><tr><th>File</th><th>Range</th><th>Read</th><th>Took</th></tr></thead>
     <tbody id="reqs"></tbody>
   </table>
+  </div>
 </footer>
 <script src="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.js"></script>
 <script type="module" src="/js/sql/sql.js"></script>
