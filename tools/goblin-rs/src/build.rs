@@ -63,6 +63,9 @@ pub struct Ctx<'a> {
     /// way's coordinates, a node's position, a route's name. Much smaller than the tiles.
     pub members: TileCache<Members>,
     pub incomplete: Mutex<HashMap<u64, Incomplete>>,
+    /// Whether the map draws shapes from the basemap (IDS given): plain buildings then keep
+    /// a point for their outline there. Without (IDS "none", #608), every shape is ours.
+    pub basemap: bool,
 }
 
 #[derive(Clone)]
@@ -164,6 +167,7 @@ impl<'a> Ctx<'a> {
             exports: TileCache::new((std::env::var("EXPORT_CACHE_MB").ok().and_then(|v| v.parse::<f64>().ok()).unwrap_or(512.0).max(0.0) * 1e6) as u64),
             members: TileCache::new((std::env::var("MEMBER_CACHE_MB").ok().and_then(|v| v.parse::<f64>().ok()).unwrap_or(1024.0).max(0.0) * 1e6) as u64),
             incomplete: Mutex::new(HashMap::new()),
+            basemap: true,
         }
     }
 
@@ -1007,7 +1011,7 @@ pub fn tile_records(ctx: &Ctx, stats: &Stats, tip: u32, clean: &dyn Fn(&crate::t
                 // (build.mjs: a plain building, a point inside it for its outline in the tiles.)
                 stats.buildings.fetch_add(1, Ordering::Relaxed);
                 let tp = match &g {
-                    Geom::Polygon(rings) if plain_building(&rec.tags) => tile_point(&rings[0], rec.p.unwrap()),
+                    Geom::Polygon(rings) if ctx.basemap && plain_building(&rec.tags) => tile_point(&rings[0], rec.p.unwrap()),
                     _ => None,
                 };
                 if let Some((p, size)) = tp {
