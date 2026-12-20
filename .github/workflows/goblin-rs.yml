@@ -169,6 +169,7 @@ jobs:
       - name: Its name index, and its tables (addrall, addrcell, addrst, towns, tiers) the same addresses as the addr table's, the towns as said, the tiers' groups as worked out again; in one area and two, small parts and pages; and none without QRANK
         run: |
           rs=tools/goblin-rs/target/release/goblin-rs
+          export SIDECAR=out/sc # (the boundaries' shapes, #646)
           echo '[{"box":[-180,-90,-80.5,90]},{"box":[-80.5,-90,180,90]}]' > out/areas.json
           $rs names out/themed out/names > out/names.log
           AREAS=out/areas.json $rs names out/themed out/names-all > out/names-all.log
@@ -208,7 +209,7 @@ jobs:
           PART_MAX=20000 tools/goblin-rs/target/release/goblin-rs themed out/sc out/themed-parts > /dev/null
           ls out/themed-parts | grep -c pack
           # (A part for each tile, 23: opened all at once, they'd be past 25.)
-          (ulimit -n 25 && tools/goblin-rs/target/release/goblin-rs names out/themed-parts out/names-parts > /dev/null)
+          (ulimit -n 25 && SIDECAR=out/sc tools/goblin-rs/target/release/goblin-rs names out/themed-parts out/names-parts > /dev/null)
           diff -r out/names out/names-parts
           # (The same copy as from the pack in one part: its refs are offsets across the parts.)
           cp -r out/themed-parts out/kinds-parts

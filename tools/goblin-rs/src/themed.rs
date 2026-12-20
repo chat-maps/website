@@ -165,8 +165,41 @@ fn read_tile(src: &str, ext: &str, tip: &str) -> Vec<u8> {
     }
 }
 
+/// #646: relations keep no shape in the packs (their members' make it: js/goblin/index.js
+/// puts it together), only their point, box and members. A way kept for its shape alone (no
+/// tags: a relation's member) goes in its relations' themes, poi's as land's; with none of
+/// them in the tile, it's left out. Each record's themes, as bits (0: none, left out).
+pub fn without_relation_shapes(records: &mut [Rec]) -> Vec<u32> {
+    let mut of: FxHashMap<i64, u32> = FxHashMap::default();
+    for r in records.iter_mut() {
+        if r.t == 2 {
+            r.g = None;
+            r.o = None;
+            r.sq = None;
+            of.insert(r.id, 1 << theme_of(r));
+        }
+    }
+    records
+        .iter()
+        .map(|r| {
+            if !shape_only(r) {
+                return 1 << theme_of(r);
+            }
+            let bits = r.pa.as_deref().unwrap_or(&[]).iter().fold(0u32, |b, id| b | of.get(&(*id as i64)).copied().unwrap_or(0));
+            if bits & 1 != 0 { (bits & !1) | 1 << 4 } else { bits }
+        })
+        .collect()
+}
+
+/// A record kept for its shape alone (#646): an untagged way.
+pub fn shape_only(r: &Rec) -> bool {
+    r.t == 1 && r.tags.is_empty()
+}
+
 fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, grid_on: bool) -> Converted {
     let gz = gzip;
+    let themes_of = without_relation_shapes(&mut records);
+    let (mut records, themes_of): (Vec<Rec>, Vec<u32>) = records.into_iter().zip(themes_of).filter(|(_, b)| *b != 0).unzip();
     let mut grid = GridStats::default();
     if grid_on {
         for r in &mut records {
@@ -220,8 +253,12 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, grid_on: bool)
     }
     big.push(']');
     let mut parts: Vec<Vec<&Rec>> = THEMES.iter().map(|_| Vec::new()).collect();
-    for r in &records {
-        parts[theme_of(r)].push(r);
+    for (r, &b) in records.iter().zip(&themes_of) {
+        for (t, part) in parts.iter_mut().enumerate() {
+            if b & 1 << t != 0 {
+                part.push(r);
+            }
+        }
     }
     // The poi in pieces (themes.rs poi_pieces), and each record's theme bits, its piece's with poi's.
     let pieces: Vec<Vec<&Rec>> = if parts[0].is_empty() { Vec::new() } else { poi_pieces(&parts[0]).iter().map(|p| p.iter().map(|&i| parts[0][i]).collect()).collect() };
@@ -232,7 +269,7 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, grid_on: bool)
         }
     }
     parts[0] = pieces.iter().flatten().copied().collect();
-    let bits: Vec<u32> = records.iter().map(|r| piece_of.get(&(r as *const Rec)).map_or(1 << theme_of(r), |&j| 1 | (1 << (PIECE + j)))).collect();
+    let bits: Vec<u32> = records.iter().zip(&themes_of).map(|(r, &b)| piece_of.get(&(r as *const Rec)).map_or(b, |&j| 1 | (1 << (PIECE + j)))).collect();
     let (mut head_json, tallies, strips) = head_and_tallies(&records, keys, Some(&bits));
     let tallies = crate::columns::encode_tallies(&tallies, |i| strips[i]);
     head_json.push_str(",\"big\":");

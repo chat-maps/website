@@ -23,11 +23,12 @@ for (let i = 0; i < 600; i++) {
 records.push({ t: "w", id: 5001, tags: { highway: "residential", name: "Main Street" }, g: { type: "LineString", coordinates: [[-80.5, 43.4], [-80.49, 43.41]] } });
 records.push({ t: "w", id: 5002, tags: { building: "school", amenity: "school", name: "King School" }, g: square(-80.5, 43.4, 0.002) });
 records.push({ t: "w", id: 5003, tags: { highway: "pedestrian", leisure: "park", name: "Plaza Park" }, g: square(-80.3, 43.3, 0.01) });
-// A park huge to keep in a block: a round one of 3000 points, its middle (-79, 44.5).
+// A park huge to keep in a block: a round one of 3000 points, its middle (-79, 44.5). (A
+// way: a relation keeps no shape in the packs since #646.)
 const circle = [];
 for (let i = 0; i < 3000; i++) { const a = (2 * Math.PI * i) / 3000; circle.push([Math.round((-79 + 0.2 * Math.cos(a)) * 1e5) / 1e5, Math.round((44.5 + 0.14 * Math.sin(a)) * 1e5) / 1e5]); }
 circle.push(circle[0]);
-records.push({ t: "r", id: 6001, tags: { type: "multipolygon", leisure: "park", name: "Round Park" }, p: [-79, 44.5], b: [-79.2, 44.36, -78.8, 44.64], g: { type: "Polygon", coordinates: [circle] } });
+records.push({ t: "w", id: 6001, tags: { leisure: "park", name: "Round Park" }, p: [-79, 44.5], b: [-79.2, 44.36, -78.8, 44.64], g: { type: "Polygon", coordinates: [circle] } });
 
 test("goblin areas: the named areas the tiles have, from the copy alone", async () => {
   const dir = mkdtempSync(join(tmpdir(), "areas-"));
@@ -71,7 +72,7 @@ test("goblin areas: the named areas the tiles have, from the copy alone", async 
     assert.ok(!all.includes("way/5001") && !all.some((id) => id.startsWith("node/")), "not lines or points");
     // A huge one, for whether points are in it (coarse): its simplified outline, unless one's
     // near its edge; else (and without coarse) its outline, read whole.
-    const round = (fc) => fc.features.find((f) => f.id === "relation/6001");
+    const round = (fc) => fc.features.find((f) => f.id === "way/6001");
     const ring = (f) => f.geometry.coordinates[0].length;
     const q = { bbox: [-79.3, 44.3, -78.7, 44.7], filter: (t) => t.name === "Round Park", areas: true };
     const whole = round(await g.query(q));

@@ -1542,49 +1542,77 @@ fn admins_of(list: &[Town], admins: &[Admin]) -> Vec<[String; 2]> {
 /// A tile's towns: its place nodes of TOWN_PLACES, named; and its administrative
 /// boundaries (their whole shapes: the overview's, if it has one), those not already in
 /// `seen` (a boundary's whole shape is in each of its tiles: kept once).
+/// An administrative boundary (towns_of's, or the sidecar's, #646): a region's or country's
+/// outline (#561), and a town's area if it's no bigger than a city's. get: its tags.
+fn boundary_of(get: &dyn Fn(&str) -> Option<String>, refs: Vec<&Vec<Pt>>, seen: &std::sync::Mutex<FxHashSet<(String, [u64; 4], u64, usize)>>, bnds: &mut Vec<Bnd>, admins: &mut Vec<Admin>) {
+    let name = get("name").map(|v| bnd_name(&v)).unwrap_or_default();
+    // (Only those no bigger than a city's area may be a town's: Towns::new keeps no
+    // other. Left here, not copied: a planet's countries, states and provinces, their
+    // whole shapes in each of their tiles, were most of 15 GB.)
+    let m2: f64 = refs.iter().map(|r| ring_m2(r)).sum::<f64>().max(0.0);
+    // (A region or country, #561: its outline simplified, kept once.)
+    let level = get("admin_level").and_then(|v| ADMIN_LEVELS.iter().position(|&l| l == v.as_str()));
+    let shown = get("name:en").or_else(|| get("name")).map(|v| v.trim().to_string()).unwrap_or_default();
+    if let (Some(level), false, false) = (level, shown.is_empty(), refs.is_empty()) {
+        let bbox = refs.iter().copied().flatten().fold([f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY], |b, p| [b[0].min(p[0]), b[1].min(p[1]), b[2].max(p[0]), b[3].max(p[1])]);
+        let points = refs.iter().map(|r| r.len()).sum::<usize>();
+        if seen.lock().unwrap().insert((format!("\u{0}{level}\u{0}{shown}"), bbox.map(f64::to_bits), m2.to_bits(), points)) {
+            let rings: Vec<Vec<Pt>> = refs.iter().filter(|r| r.len() >= 4).map(|r| crate::simplify::ring(r, ADMIN_TOL_M).0).filter(|r| r.len() >= 4).collect();
+            if !rings.is_empty() {
+                let bbox = rings.iter().flatten().fold([f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY], |b, p| [b[0].min(p[0]), b[1].min(p[1]), b[2].max(p[0]), b[3].max(p[1])]);
+                admins.push(Admin { level, bnd: Bnd { name: shown, rings, bbox, m2 } });
+            }
+        }
+    }
+    if !name.is_empty() && !refs.is_empty() && m2 <= cap_km2("city") * 1e6 {
+        let mut bbox = [f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY];
+        for p in refs.iter().copied().flatten() {
+            bbox = [bbox[0].min(p[0]), bbox[1].min(p[1]), bbox[2].max(p[0]), bbox[3].max(p[1])];
+        }
+        let points = refs.iter().map(|r| r.len()).sum::<usize>();
+        if !seen.lock().unwrap().insert((name.clone(), bbox.map(f64::to_bits), m2.to_bits(), points)) {
+            return;
+        }
+        let rings: Vec<Vec<Pt>> = refs.into_iter().cloned().collect();
+        bnds.push(Bnd { name, rings, bbox, m2 });
+    }
+}
+
+/// The administrative boundaries of a sidecar tile's records (#646: the packs keep no
+/// relation's shape), as towns_of finds them in the packs'.
+fn sidecar_boundaries(recs: &[crate::codec::Rec], seen: &std::sync::Mutex<FxHashSet<(String, [u64; 4], u64, usize)>>) -> (Vec<Bnd>, Vec<Admin>) {
+    use crate::geometry::Geom as G;
+    let (mut bnds, mut admins) = (Vec::new(), Vec::new());
+    for r in recs {
+        if r.tag("boundary") != Some("administrative") || !an_area(r.tag("type")) {
+            continue;
+        }
+        let polygon = |g: &&G| matches!(g, G::Polygon(_) | G::MultiPolygon(_));
+        let refs: Vec<&Vec<Pt>> = match r.o.as_ref().filter(polygon).or(r.g.as_ref().filter(polygon)) {
+            Some(G::Polygon(rs)) => rs.iter().collect(),
+            Some(G::MultiPolygon(ps)) => ps.iter().flatten().collect(),
+            _ => Vec::new(),
+        };
+        let get = |k: &str| r.tag(k).map(str::to_string);
+        boundary_of(&get, refs, seen, &mut bnds, &mut admins);
+    }
+    (bnds, admins)
+}
+
 fn towns_of(chunks: &[Tile], seen: &std::sync::Mutex<FxHashSet<(String, [u64; 4], u64, usize)>>) -> (Vec<Town>, Vec<Bnd>, Vec<Admin>) {
     let mut out = Vec::new();
     let mut bnds = Vec::new();
     let mut admins = Vec::new();
     for (tile, r) in chunks.iter().flat_map(|t| t.recs.iter().map(move |r| (t, r))) {
         if tile.get(r, "boundary").as_deref() == Some("administrative") && an_area(tile.get(r, "type").as_deref()) {
-            let name = tile.get(r, "name").map(|v| bnd_name(&v)).unwrap_or_default();
             let geom = r.o.as_ref().filter(|g| g.is_polygon()).or(r.g.as_ref().filter(|g| g.is_polygon()));
             let refs: Vec<&Vec<Pt>> = match geom {
                 Some(Geom::Lines(_, rs)) => rs.iter().collect(),
                 Some(Geom::Polygons(ps)) => ps.iter().flatten().collect(),
                 _ => Vec::new(),
             };
-            // (Only those no bigger than a city's area may be a town's: Towns::new keeps no
-            // other. Left here, not copied: a planet's countries, states and provinces, their
-            // whole shapes in each of their tiles, were most of 15 GB.)
-            let m2: f64 = refs.iter().map(|r| ring_m2(r)).sum::<f64>().max(0.0);
-            // (A region or country, #561: its outline simplified, kept once.)
-            let level = tile.get(r, "admin_level").and_then(|v| ADMIN_LEVELS.iter().position(|&l| l == v.as_ref()));
-            let shown = tile.get(r, "name:en").or_else(|| tile.get(r, "name")).map(|v| v.trim().to_string()).unwrap_or_default();
-            if let (Some(level), false, false) = (level, shown.is_empty(), refs.is_empty()) {
-                let bbox = refs.iter().copied().flatten().fold([f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY], |b, p| [b[0].min(p[0]), b[1].min(p[1]), b[2].max(p[0]), b[3].max(p[1])]);
-                let points = refs.iter().map(|r| r.len()).sum::<usize>();
-                if seen.lock().unwrap().insert((format!("\u{0}{level}\u{0}{shown}"), bbox.map(f64::to_bits), m2.to_bits(), points)) {
-                    let rings: Vec<Vec<Pt>> = refs.iter().filter(|r| r.len() >= 4).map(|r| crate::simplify::ring(r, ADMIN_TOL_M).0).filter(|r| r.len() >= 4).collect();
-                    if !rings.is_empty() {
-                        let bbox = rings.iter().flatten().fold([f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY], |b, p| [b[0].min(p[0]), b[1].min(p[1]), b[2].max(p[0]), b[3].max(p[1])]);
-                        admins.push(Admin { level, bnd: Bnd { name: shown, rings, bbox, m2 } });
-                    }
-                }
-            }
-            if !name.is_empty() && !refs.is_empty() && m2 <= cap_km2("city") * 1e6 {
-                let mut bbox = [f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY];
-                for p in refs.iter().copied().flatten() {
-                    bbox = [bbox[0].min(p[0]), bbox[1].min(p[1]), bbox[2].max(p[0]), bbox[3].max(p[1])];
-                }
-                let points = refs.iter().map(|r| r.len()).sum::<usize>();
-                if !seen.lock().unwrap().insert((name.clone(), bbox.map(f64::to_bits), m2.to_bits(), points)) {
-                    continue;
-                }
-                let rings: Vec<Vec<Pt>> = refs.into_iter().cloned().collect();
-                bnds.push(Bnd { name, rings, bbox, m2 });
-            }
+            let get = |k: &str| tile.get(r, k).map(|v| v.into_owned());
+            boundary_of(&get, refs, seen, &mut bnds, &mut admins);
         }
         let (Some(p), 0) = (r.p, r.t) else { continue };
         let Some(place) = tile.get(r, "place").and_then(|v| TOWN_PLACES.iter().find(|&&t| t == v.as_ref()).copied()) else { continue };
@@ -2548,6 +2576,17 @@ pub fn run(src: &str, out: &str) {
             c.extend(huge_admins(k));
             (a, b, c)
         }).collect();
+        // (#646: the boundaries' shapes from the sidecar, SIDECAR=dir, the packs keeping none.)
+        let side: Vec<(Vec<Bnd>, Vec<Admin>)> = match std::env::var("SIDECAR").ok().filter(|v| !v.is_empty()) {
+            None => Vec::new(),
+            Some(dir) => {
+                let si: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(format!("{dir}/index.json")).unwrap_or_else(|e| fail(&format!("SIDECAR={dir}: {e}")))).unwrap_or_else(|e| fail(&format!("SIDECAR={dir}: {e}")));
+                let ext = si["tileExt"].as_str().unwrap_or("json.gz").to_string();
+                let list: Vec<(String, [f64; 4])> = si["tiles"].as_array().map(|ts| ts.iter().map(|t| (t["tip"].to_string(), std::array::from_fn(|i| num_of(&t["bbox"][i], "a sidecar tile's bbox")))).collect()).unwrap_or_default();
+                list.into_par_iter().filter(|(_, b)| bbox.is_none_or(|o| touches(b, &o))).map(|(tip, _)| sidecar_boundaries(&crate::themed::tile_records(&dir, &ext, &tip), &seen)).collect()
+            }
+        };
+        let got: Vec<(Vec<Town>, Vec<Bnd>, Vec<Admin>)> = got.into_iter().chain(side.into_iter().map(|(b, a)| (Vec::new(), b, a))).collect();
         let (mut list, mut bnds, mut admins) = (Vec::new(), Vec::new(), Vec::new());
         for (a, b, c) in got {
             list.extend(a);

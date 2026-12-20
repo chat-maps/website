@@ -97,6 +97,24 @@ fn utf16_len(s: &str) -> usize {
 /// kinds.json for the reader.
 const KIND_KEYS: [&str; 33] = ["amenity", "shop", "tourism", "leisure", "office", "craft", "healthcare", "club", "historic", "sport", "emergency", "public_transport", "man_made", "military", "landuse", "natural", "waterway", "boundary", "route", "aeroway", "piste:type", "golf", "power", "barrier", "aerialway", "building", "geological", "highway", "place", "railway", "telecom", "water", "site"];
 /// A record's kinds: each of KIND_KEYS it has (#442), "~" if none.
+/// A route's (lines') shape simplified till it isn't huge (#646), from ~10 m, doubling.
+fn lines_simplified(g: &Geom) -> Option<Geom> {
+    let mut tol = 1e-4;
+    while tol < 10.0 {
+        let one = |l: &Vec<crate::geometry::Pt>| crate::lossy::simplify(l, tol);
+        let out = match g {
+            Geom::LineString(l) => Geom::LineString(one(l)),
+            Geom::MultiLineString(ls) => Geom::MultiLineString(ls.iter().map(one).collect()),
+            _ => return None,
+        };
+        if !is_big(&out) {
+            return Some(out);
+        }
+        tol *= 2.0;
+    }
+    None
+}
+
 fn kinds_of(r: &Rec) -> Vec<String> {
     let out: Vec<String> = KIND_KEYS.iter().filter_map(|k| r.tag(k).map(|v| format!("{k}={v}"))).collect();
     if out.is_empty() { vec!["~".into()] } else { out }
@@ -406,6 +424,13 @@ fn split(c: &Ctx, ext: &str, k: usize, out: &mut HashMap<u64, Vec<u8>>, sizes: &
         };
         let big_o = if r.o.as_ref().is_some_and(is_big) { r.o.take() } else { None };
         let mut huge: Option<Vec<Vec<Value>>> = bigs.get(&key).cloned();
+        // (#646: a relation's huge shape isn't in the tiles' pack, which keeps none of a
+        // relation's: here, a simplified outline in its place, for a big box's query.)
+        if r.t == 2 && huge.is_none() && r.o.is_none() {
+            if let Some(g) = big_o.as_ref().or(big_g.as_ref()).and_then(|g| simplified(g).map(|(g, _)| g).or_else(|| lines_simplified(g))) {
+                r.o = Some(g);
+            }
+        }
         if c.areas && r.o.is_none() {
             if let Some(h) = &huge {
                 let has = |k: &str| h.iter().any(|b| b[2].as_str() == Some(k));
