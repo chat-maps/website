@@ -11,6 +11,7 @@
 import { decodeTile, codeArea } from "./codec.js";
 import { THEMES, DESCRIPTIVE, PIECE, pieceBits, themesFor, readWayNames, themesWithWays } from "./themes.js";
 import { needFromColumns, BIG, decodeBlock } from "./columns.js";
+import { decodeRoot } from "./kindsroot.js";
 import { KINDS_IN, KINDS_BITS, OLD_KEYS, kindsFor, kindKeysFor, spansKeys } from "./kinds.js";
 import { decodeTiles, decodePiece, pieceBox } from "./tilesbin.js";
 import { partsOf, partAt, partIndex } from "./parts.js";
@@ -616,7 +617,8 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     const r = await fetchFn(`${base}/${file}${bustQ()}`);
     if (!r.ok) throw new Error(`goblin: ${file}: HTTP ${r.status}`);
     // (keys: the ones its kinds are of, js/goblin/kinds.js KEYS; before they were said, OLD_KEYS.)
-    const { parts, refs, kinds = null, keys = OLD_KEYS, file: piecesFile, ends, lengths } = await r.json();
+    // (A root in binary, kinds.root.bin: js/goblin/kindsroot.js.)
+    const { parts, refs, kinds = null, keys = OLD_KEYS, file: piecesFile, ends, lengths } = root?.endsWith(".bin") ? decodeRoot(new Uint8Array(await gunzip(r).arrayBuffer())) : await r.json();
     if (!root) return { files: partsOf(parts, c.stem), refs, kinds, keys };
     let at = 0;
     const pieces = lengths.map((length) => { const p = { at, length, got: null }; at += length; return p; });
