@@ -679,6 +679,9 @@ struct Rows {
     names: Vec<String>,
     addrs: Vec<String>,
     lines: Vec<String>,
+    /// Each named thing's wikidata with a QRank: (its z10 cell's key, its Q, its rank), for
+    /// qrank.bin (#596).
+    qranks: Vec<(u32, u32, u8)>,
 }
 
 fn keep_rec(strings: &[String], tags: &[(u32, tiledec::Val)]) -> bool {
@@ -745,6 +748,12 @@ fn rows_of(chunks: &[Tile]) -> Rows {
             let kind = KIND_KEYS.iter().find_map(|k| get(k).map(|v| format!("{k}={}", clean(&v)))).unwrap_or_default();
             let known = (truthy("wikidata").is_some() || truthy("wikipedia").is_some() || truthy("brand:wikidata").is_some()) as u32;
             let rank = QRANK.get().map_or(0, |q| truthy("wikidata").map_or(0, |w| qrank_of(q, &w)));
+            if rank > 0 {
+                if let Some(q) = truthy("wikidata").and_then(|w| w.trim().strip_prefix('Q').and_then(|v| v.parse::<u32>().ok())) {
+                    let (cx, cy) = cell_xy(p[0], p[1], QRANK_ZOOM);
+                    out.qranks.push(((cx as u32) << QRANK_ZOOM | cy as u32, q, rank as u8));
+                }
+            }
             let ok = suggestable(tile, r);
             let area = if m2 > 1.0 { jsmath::round(libm::log2(m2)) as i64 } else { 0 };
             let addr = match (truthy("addr:housenumber"), truthy("addr:street")) {
@@ -1539,6 +1548,54 @@ fn towns_of(chunks: &[Tile], seen: &std::sync::Mutex<FxHashSet<(String, [u64; 4]
     }
     (out, bnds, admins)
 }
+// ---------- qrank.bin (#596) ----------
+
+// The ranks this build gave its named things' wikidata (flags >> 2: QRank as tenths of a
+// power of ten), by where they are, so that a region's cut (tools/goblin/region.mjs) reads
+// its own few kB instead of QRank's 350 MB, and ranks as the build did. Entries (cell, Q,
+// rank), the cell a z10 one (its x << 10 | y), sorted by cell then Q, one per cell and Q,
+// in blocks of QRANK_BLOCK, each gzipped on its own: in each, unsigned LEB128 varints, per
+// entry its cell from the one before (the first from 0), its Q from the one before in the
+// same cell (else from 0), then its rank, a byte. index.json's qrank: { file, zoom,
+// entries, blocks: [[first cell, last cell, offset, bytes, entries], …] }.
+const QRANK_ZOOM: u32 = 10;
+const QRANK_BLOCK: usize = 16384;
+fn write_qrank_cells(out: &str, mut list: Vec<(u32, u32, u8)>) -> String {
+    list.par_sort_unstable();
+    list.dedup_by(|a, b| a.0 == b.0 && a.1 == b.1);
+    let put = |b: &mut Vec<u8>, mut v: u32| {
+        while v >= 0x80 {
+            b.push((v as u8 & 0x7f) | 0x80);
+            v >>= 7;
+        }
+        b.push(v as u8);
+    };
+    let blocks: Vec<(u32, u32, Vec<u8>, usize)> = list.par_chunks(QRANK_BLOCK).map(|c| {
+        let mut b = Vec::with_capacity(c.len() * 5);
+        let (mut cell, mut q) = (0u32, 0u32);
+        for &(k, id, rank) in c {
+            if k != cell {
+                q = 0;
+            }
+            put(&mut b, k - cell);
+            put(&mut b, id - q);
+            b.push(rank);
+            (cell, q) = (k, id);
+        }
+        (c[0].0, c[c.len() - 1].0, crate::gzip::gzip(&b), c.len())
+    }).collect();
+    let mut file = Vec::new();
+    let mut j = format!("{{\"file\":\"qrank.bin\",\"zoom\":{QRANK_ZOOM},\"entries\":{},\"blocks\":[", list.len());
+    for (i, (first, last, gz, n)) in blocks.iter().enumerate() {
+        let _ = write!(j, "{}[{first},{last},{},{},{n}]", if i > 0 { "," } else { "" }, file.len(), gz.len());
+        file.extend_from_slice(gz);
+    }
+    j.push_str("]}");
+    std::fs::write(format!("{out}/qrank.bin"), &file).unwrap_or_else(|e| fail(&format!("names: {out}/qrank.bin: {e}")));
+    println!("qrank.bin: {} entries in {} blocks, {:.1} MB", list.len(), blocks.len(), file.len() as f64 / 1e6);
+    j
+}
+
 /// QRANK's file: hikeratlas/qrank's SQLite copy (a table qrank(id, qrank): Q<id>'s QRank), or
 /// Wikimedia's qrank.csv.gz ("Entity,QRank", a line each; gzipped or not): each Q's views as
 /// tenths of a power of ten, by its number.
@@ -2500,6 +2557,7 @@ pub fn run(src: &str, out: &str) {
     let (local_t, addr_t) = rest.split_at_mut(1);
     let (names_t, local_t, addr_t) = (&mut names_t[0], &mut local_t[0], &mut addr_t[0]);
     let mut built: Vec<(String, [f64; 4])> = Vec::new();
+    let mut qranks: Vec<(u32, u32, u8)> = Vec::new();
     // (Every area's starts of local cells with too many rows to read: the tiers' groups kept.)
     let mut local_full: FxHashSet<String> = FxHashSet::default();
     let no_kinds = Kinds { list: None, code: FxHashMap::default() };
@@ -2537,6 +2595,7 @@ pub fn run(src: &str, out: &str) {
             names.extend(r.names);
             addrs.extend(r.addrs);
             lines.extend(r.lines);
+            qranks.extend(r.qranks);
         }
         println!("area {}: read {} tiles in {:.0} s", area.id, area.tiles.len(), t1.elapsed().as_secs_f64());
         let step = |what: &str, t: &mut Instant| { println!("  {what}: {:.1} s", t.elapsed().as_secs_f64()); *t = Instant::now(); };
@@ -2761,7 +2820,13 @@ pub fn run(src: &str, out: &str) {
         }
         j.push_str("]}");
     }
-    j.push_str("],\"tables\":{");
+    j.push(']');
+    // (Where QRank was read: each wikidata's rank, by cell, for a region's cut: #596.)
+    if QRANK.get().is_some() {
+        j.push_str(",\"qrank\":");
+        j.push_str(&write_qrank_cells(out, qranks));
+    }
+    j.push_str(",\"tables\":{");
     let towns_t = TOWNS.get().map(|towns| {
         let mut t = Table::new("towns", out);
         t.add("", &towns.rows(), &no_kinds, &cfg);

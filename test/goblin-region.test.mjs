@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { deflateRawSync, gzipSync } from "node:zlib";
 import { openGoblin } from "../js/goblin/index.js";
 import { openNames } from "../js/goblin/names.js";
-import { cutRegion, cutNames, folderFetch, merge } from "../tools/goblin/region.mjs";
+import { cutRegion, cutNames, cutQrank, namesOf, folderFetch, merge } from "../tools/goblin/region.mjs";
 import { searchPlaces } from "../js/lib/data-places.js";
 import { goblin, goblinRs } from "./goblin.helper.mjs";
 
@@ -137,4 +137,53 @@ test("region: a cut's own name index, its towns in the provinces the box meets (
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test("region: a cut ranks as the build did, from its name index's qrank.bin (#596), reading only the box's blocks", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "region-qrank-"));
+  try {
+    mkdirSync(join(dir, "src/tiles"), { recursive: true });
+    // Two well-known parks, one in the region and one far off, and QRank for both.
+    const rs = [
+      { t: "n", id: 1, tags: { leisure: "park", name: "Near Park", wikidata: "Q100" }, p: [-80.5, 43.5] },
+      { t: "n", id: 2, tags: { leisure: "park", name: "Far Park", wikidata: "Q200" }, p: [-72.5, 43.5] },
+      { t: "n", id: 3, tags: { leisure: "park", name: "Plain Park" }, p: [-80.55, 43.45] },
+    ];
+    writeFileSync(join(dir, "src/tiles/1.json.gz"), gzipSync(JSON.stringify(rs)));
+    writeFileSync(join(dir, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles: [{ tip: 1, zoom: 6, bbox: [-82, 42, -71, 45], features: rs.length }] }));
+    goblin(["themed", join(dir, "src"), join(dir, "out")], { env: { ...process.env, JOBS: "1" }, stdio: "ignore" });
+    writeFileSync(join(dir, "qrank.csv"), "Entity,QRank\nQ100,250000\nQ200,31000000\n");
+    goblin(["names", join(dir, "out"), join(dir, "planet-names")], { env: { ...process.env, QRANK: join(dir, "qrank.csv"), AREAS: "", CROSSINGS: "" }, stdio: "ignore" });
+    const planet = JSON.parse(readFileSync(join(dir, "planet-names/index.json"), "utf8")).qrank;
+    assert.equal(planet.entries, 2);
+    // (Only the region's: Q100, as the build ranked it, round(10 × log10(250000)) = 54.)
+    const asked = [];
+    const names = await folderFetch(join(dir, "planet-names"), "names://p");
+    const file = join(dir, "cut-qrank.csv");
+    const n = await cutQrank("names://p", [-80.7, 43.4, -80.4, 43.6], file, { fetch: (u, init) => (asked.push(init?.headers?.Range || "whole"), names(u, init)) });
+    assert.equal(n, 1);
+    assert.equal(readFileSync(file, "utf8").split("\n")[1].split(",")[0], "Q100");
+    assert.deepEqual(asked, ["whole", `bytes=0-${planet.blocks[0][3] - 1}`]);
+    // A cut's name index with it: Near Park ranked as in the planet's.
+    const region = [-80.7, 43.4, -80.4, 43.6], cut = join(dir, "cut");
+    await cutRegion("base", region, cut, { fetch: await folderFetch(join(dir, "out"), "base"), places: null, boundaries: null });
+    cutNames(cut, region, { bin: goblinRs(), qrank: file });
+    const rank = async (folder, base) => {
+      const f = await folderFetch(folder, base);
+      const ix = await openNames(base, { fetch: async (u, init) => (String(u).startsWith("file:") ? new Response(readFileSync(new URL(u))) : f(u, init)) });
+      return (await ix.search("names", "near park", { maxBlocks: 1e9 })).rows.map((r) => +r.flags >> 2);
+    };
+    assert.deepEqual(await rank(join(cut, "names"), "names://c"), [54]);
+    assert.deepEqual(await rank(join(dir, "planet-names"), "names://p"), [54]);
+    // (A cut's own index has its ranks too; one built without QRank, none.)
+    assert.equal(await cutQrank("names://c", region, join(dir, "x.csv"), { fetch: await folderFetch(join(cut, "names"), "names://c") }), 1);
+    goblin(["names", join(dir, "out"), join(dir, "no-qrank")], { env: { ...process.env, QRANK: "none", AREAS: "", CROSSINGS: "" }, stdio: "ignore" });
+    assert.equal(await cutQrank("names://n", region, join(dir, "y.csv"), { fetch: await folderFetch(join(dir, "no-qrank"), "names://n") }), null);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("region: a build's name index is its -names- one", () => {
+  assert.equal(namesOf("https://files.furfle.com/site/goblin/planet-20261219"), "https://files.furfle.com/site/goblin/planet-names-20261219");
 });
