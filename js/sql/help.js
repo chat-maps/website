@@ -120,6 +120,14 @@ const FUNCTIONS = [
     ["collect(shape)", "Joins a group's shapes into one (an aggregate)."],
   ]],
 ];
+// The map's styling columns (js/sql/layers.js): [column, what it does].
+export const STYLING = [
+  ["layer", "Groups rows: each value gets its own colour and a line in the legend. To draw several things at once, join one query per layer with <code>union all</code>."],
+  ["color", "A row's own colour: <code>'green'</code>, <code>'#16a34a'</code>, any CSS colour. A layer takes the first one its rows give."],
+  ["opacity", "0 to 1: how solid an area's fill, a line or a point is. Areas are 0.15 unless set."],
+  ["size", "In pixels: a point's radius (6 unless set), or a line's or an outline's width (2)."],
+  ["label", "Text drawn by the shape."],
+];
 // nearest(), a table: [call, what it does], its arguments, its columns, an example of it (a label).
 export const NEAREST = {
   row: ["nearest(kind, geom, k, metres)", "A table: the <code>k</code> features of <code>kind</code> nearest each point, none further than <code>metres</code> (1 and 2,000 if left out), with their <code>distance</code>. <code>left join</code> it to keep the rows with none.", true],
@@ -190,15 +198,17 @@ function highlight(sql) {
 
 // The pages, in the sidebar's order: [id, its label, its section].
 const PAGES = [
-  ["start", "Start here"], ["reads", "How a query reads"],
+  ["start", "Start here"], ["reads", "How a query reads"], ["advanced", "Advanced examples"],
   ...Object.keys(TABLES).map((t) => [t, t, "Tables"]),
-  ["functions", "Places & geometry", "Reference"], ["params", "Parameters", "Reference"], ["budget", "The read budget", "Reference"],
+  ["functions", "Places & geometry", "Reference"], ["styling", "Map styling", "Reference"], ["params", "Parameters", "Reference"], ["budget", "The read budget", "Reference"],
 ];
 // Each page's examples, by label (examples.js's: test/sqlhelp.test.mjs).
 export const PAGE_EXAMPLES = {
   ...Object.fromEntries(Object.entries(TABLES).map(([t, d]) => [t, d.examples])),
   start: ["Kitchener's parks, on the map"],
   functions: ["35s within 300 m of Kitchener's Tim Hortons", "Kitchener's neighbourhoods with the most cafés", "Kitchener's neighbourhoods with no playground", "Waterloo homes more than 800 m from a bus stop", "how far Waterloo homes are from a bus stop, as a chart"],
+  styling: ["Kitchener's parks and bus stops, in its boundary", "Kitchener's neighbourhoods, coloured by their playgrounds"],
+  advanced: ["Waterloo's parks, their nearest bus stops, and the routes that stop there", "cafés in each of Kitchener's neighbourhoods, as bubbles", "Kitchener's neighbourhoods, coloured by their playgrounds", "Waterloo homes more than 800 m from a bus stop", "how far Waterloo homes are from a bus stop, as a chart"],
   params: ["libraries in each county of a province"],
   budget: ["every address numbered 1"],
 };
@@ -306,6 +316,19 @@ export function openHelp({ examples, onTry, page = "start" }) {
       if (nex) fn.append(card(nex));
       parts.push(fn);
       parts.push(el("h4", "help-group help-ex-all", "Examples"), legend(), ...examplesOf(id));
+    } else if (id === "styling") {
+      parts.push(el("h3", "", "Map styling"));
+      parts.push(el("p", "help-lede", "Rows with a shape are drawn on the map: the <code>shape</code> column, else the first column of GeoJSON, else <code>lon</code> and <code>lat</code>. You can control the precise presentation with some specially named columns."));
+      const t = el("table", "help-cols help-two", "<thead><tr><th>Column</th><th>What it does</th></tr></thead>");
+      const tb = el("tbody");
+      for (const [c, what] of STYLING) tb.append(el("tr", "", `<td>${esc(c)}</td><td>${what}</td>`));
+      t.append(tb);
+      parts.push(t, el("p", "help-lede", "To draw a place's boundary, select <a href=\"#\" data-go=\"functions\"><code>outline('Kitchener')</code></a> as a row's shape."));
+      parts.push(el("h5", "", "Examples"), legend(), ...examplesOf(id));
+    } else if (id === "advanced") {
+      parts.push(el("h3", "", "Advanced examples"));
+      parts.push(el("p", "help-lede", "Longer queries, built up a step at a time with <code>with</code>: each step a small query, the next one reading it."));
+      parts.push(legend(), ...examplesOf(id));
     } else if (id === "params") {
       parts.push(el("h3", "", "Parameters"));
       parts.push(el("p", "help-lede", "A named parameter, <code>:place</code> (or <code>@place</code>, <code>$place</code>), gets an input box under the query. The value entered in the box will be substituted for the placeholder when the query runs."));

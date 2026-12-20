@@ -61,3 +61,9 @@ test("examples: a label each, once; shows is map or chart; a map one selects a s
     if (e.shows === "map") assert.match(e.sql.replace(/--[^\n]*/g, ""), /\bshape\b|\blon\b[^]*\blat\b/, e.label);
   }
 });
+
+test("the styling page names each column the map reads (js/sql/layers.js)", async () => {
+  const { STYLING } = await import("../js/sql/help.js");
+  const { KNOBS } = await import("../js/sql/layers.js");
+  assert.deepEqual(STYLING.map(([c]) => c).sort(), ["layer", "color", ...Object.keys(KNOBS), "label"].sort());
+});

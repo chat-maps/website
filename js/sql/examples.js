@@ -297,4 +297,69 @@ from tag_counts
 where key = 'cuisine' and within(geom, 'Toronto')
 order by count desc limit 20`,
   },
+  {
+    label: "Kitchener's parks and bus stops, in its boundary",
+    caption: "Three queries joined with `union all`, one per layer. Each part needs the same number of columns: `null` fills the gaps. An `opacity` of 0 draws the boundary as an outline only, and a `size` of 3 draws the stops smaller.",
+    shows: "map",
+    sql: `select 'Kitchener' as name, 'boundary' as layer, '#6b7280' as color, 0 as opacity, null as size, outline('Kitchener') as shape
+union all
+select name, 'parks', 'green', null, null, shape
+from pois where kind = 'leisure=park' and within(geom, 'Kitchener')
+union all
+select name, 'bus stops', 'blue', null, 3, geom
+from pois where kind = 'highway=bus_stop' and within(geom, 'Kitchener')`,
+  },
+  {
+    label: "Kitchener's neighbourhoods, coloured by their playgrounds",
+    caption: "A choropleth: a `case` picks each area's `color`, and `label` writes its count on it. Only areas count as neighbourhoods: the boundary's own ways are lines.",
+    shows: "map",
+    sql: `with n as (
+  select n.osm, n.name, count(p.osm) as playgrounds, n.shape
+  from pois n
+  left join pois p on p.kind = 'leisure=playground' and within(p.geom, n.shape)
+  where n.kind = 'boundary=administrative' and has_tag(n.tags, 'admin_level=10')
+    and within(n.geom, 'Kitchener') and json_extract(n.shape, '$.type') in ('Polygon', 'MultiPolygon')
+  group by n.osm
+)
+select name, playgrounds, shape,
+  case when playgrounds = 0 then '#dc2626' when playgrounds < 4 then '#86efac' else '#15803d' end as color,
+  0.6 as opacity, playgrounds as label
+from n order by name`,
+  },
+  {
+    label: "Waterloo's parks, their nearest bus stops, and the routes that stop there",
+    caption: "Each step a `with`: the parks, each one's nearest stop, then the routes those stops are on. A line from each park to its stop is made with `json_object`: any GeoJSON a query makes can be drawn.",
+    shows: "map",
+    sql: `with park as (
+  select osm, name, lon, lat, geom, shape from pois
+  where kind = 'leisure=park' and name is not null and within(geom, 'Waterloo, Ontario')
+), stop as (
+  select p.name as park, p.lon as plon, p.lat as plat, s.osm, s.name, s.lon, s.lat, s.geom
+  from park p, nearest('highway=bus_stop', p.geom) s
+), route as (
+  select distinct r.osm, json_extract(r.tags, '$.ref') as ref, r.shape
+  from (select distinct osm from stop) s, pois r, json_each(r.members) m
+  where r.kind = 'route=bus' and within(r.geom, 'Region of Waterloo') and m.value ->> 'osm' = s.osm
+)
+select name, 'parks' as layer, shape from park
+union all
+select distinct name, 'nearest stops', geom from stop
+union all
+select park || ' to ' || name, 'park to stop',
+  json_object('type', 'LineString', 'coordinates', json_array(json_array(plon, plat), json_array(lon, lat))) from stop
+union all
+select 'Route ' || ref, 'bus routes', shape from route`,
+  },
+  {
+    label: "cafés in each of Kitchener's neighbourhoods, as bubbles",
+    caption: "Each neighbourhood a dot at its `centroid()`, its `size` by how many cafés: the square root, so a dot's area grows with the count.",
+    shows: "map",
+    sql: `select n.name, count(c.osm) as cafes, centroid(n.shape) as shape,
+  4 + 3 * sqrt(count(c.osm)) as size, count(c.osm) as label
+from pois n
+join pois c on c.kind = 'amenity=cafe' and within(c.geom, n.shape)
+where n.kind = 'boundary=administrative' and has_tag(n.tags, 'admin_level=10')
+  and within(n.geom, 'Kitchener') and json_extract(n.shape, '$.type') in ('Polygon', 'MultiPolygon')
+group by n.osm order by cafes desc`,
+  },
 ];

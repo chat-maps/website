@@ -92,6 +92,7 @@ table.help-cols th { background: #f9fafb; color: #6b7280; font-size: 12px; paddi
 table.help-cols td { padding: 7px 10px; white-space: normal; vertical-align: top; }
 table.help-cols td:first-child { font: 600 13px ui-monospace, monospace; white-space: nowrap; }
 table.help-cols td:last-child { width: 1%; white-space: nowrap; }
+table.help-cols.help-two td:last-child { width: auto; white-space: normal; }
 .help-note { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 10px; padding: 10px 14px; margin: 0 0 16px; }
 .help-note b { display: block; margin-bottom: 4px; }
 .help-note ul { margin: 0; padding-left: 20px; } .help-note li { margin: 2px 0; }
