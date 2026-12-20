@@ -479,6 +479,28 @@ fn box_of_geom(g: &Geom) -> [f64; 4] {
     [w, s, e, n]
 }
 
+/// A shape's label point, as the build gives a record that keeps no shape (#582,
+/// geometry::label_point: inside an area, on a line), for one that keeps its shape and so
+/// no point. None: no points.
+fn label_of(g: &Geom) -> Option<Pt> {
+    use crate::geometry::Geom as G;
+    fn of(g: &Geom) -> Option<G> {
+        Some(match g {
+            Geom::Point(p) => G::Point(*p),
+            Geom::Line(_, l) if !l.is_empty() => G::LineString(l.clone()),
+            Geom::Lines(tiledec::POLYGON, rs) if rs.first().is_some_and(|r| !r.is_empty()) => G::Polygon(rs.clone()),
+            Geom::Lines(_, ls) if ls.iter().any(|l| !l.is_empty()) => G::MultiLineString(ls.clone()),
+            Geom::Polygons(ps) if !ps.is_empty() && ps.iter().all(|p| p.first().is_some_and(|r| !r.is_empty())) => G::MultiPolygon(ps.clone()),
+            Geom::Collection(gs) => G::GeometryCollection(gs.iter().filter_map(of).collect()),
+            _ => return None,
+        })
+    }
+    let g = of(g)?;
+    let mut pts = Vec::new();
+    crate::geometry::all_points(&g, &mut pts);
+    (!pts.is_empty()).then(|| crate::geometry::label_point(&g))
+}
+
 /// names.mjs alongOf: a line's places (1e-5°) along it, every SPAN/2 at most, the first in each SPAN square.
 fn along_of(g: &Geom) -> Vec<(i64, i64)> {
     let mut seen: Vec<((i64, i64), (i64, i64))> = Vec::new();
@@ -716,7 +738,9 @@ fn rows_of(chunks: &[Tile]) -> Rows {
         if get("type").as_deref() == Some("route_master") {
             continue;
         }
-        // placeOf: its own point, else its shape's box's middle; that box's m² (a polygon's).
+        // placeOf: its own point, else its shape's label point (#582: inside an area, on a
+        // line, as the build's; once its box's middle, outside an L or a ring); its box's m²
+        // (a polygon's).
         let g = r.g.as_ref().or(r.o.as_ref());
         let (p, m2) = match g {
             None => match r.p {
@@ -726,7 +750,7 @@ fn rows_of(chunks: &[Tile]) -> Rows {
             Some(g) => {
                 let [w, s, e, n] = box_of_geom(g);
                 let m2 = if g.is_polygon() { (e - w) * 111320.0 * jsmath::cos((((s + n) / 2.0) * PI) / 180.0) * (n - s) * 110540.0 } else { 0.0 };
-                (r.p.unwrap_or([(w + e) / 2.0, (s + n) / 2.0]), m2)
+                (r.p.or_else(|| label_of(g)).unwrap_or([(w + e) / 2.0, (s + n) / 2.0]), m2)
             }
         };
         let (x, y) = (jsmath::round(p[0] * 1e5) as i64, jsmath::round(p[1] * 1e5) as i64);
