@@ -15,14 +15,14 @@ test("goblin names: a town's region and country", async () => {
   try {
     mkdirSync(join(dir, "src/tiles"), { recursive: true });
     // A province of 4000 points (a huge shape: its tile's, apart), named in English too; a
-    // small country (a record's); and towns in both, near the province only, and in neither.
+    // small country (a record's, border_type and all, as half the planet's are); and towns in both, near the province only, and in neither.
     const ring = [];
     for (let i = 0; i < 4000; i++) { const a = (i / 4000) * 2 * Math.PI; ring.push([-80.5 + 0.6 * Math.cos(a), 43.5 + 0.4 * Math.sin(a)]); }
     ring.push(ring[0]);
     const admin = (level, tags) => ({ boundary: "administrative", admin_level: level, ...tags });
     const rs = [
       { t: "r", id: 1, tags: admin("4", { name: "Grande Province", "name:en": "Big Province" }), p: [-80.5, 43.5], b: [-81.1, 43.1, -79.9, 43.9], g: { type: "Polygon", coordinates: [ring] } },
-      { t: "r", id: 2, tags: admin("2", { name: "Smallland" }), p: [-81, 43.5], g: { type: "Polygon", coordinates: [[[-82, 42], [-80.5, 42], [-80.5, 45], [-82, 45], [-82, 42]]] } },
+      { t: "r", id: 2, tags: admin("2", { name: "Smallland", type: "boundary", border_type: "nation" }), p: [-81, 43.5], g: { type: "Polygon", coordinates: [[[-82, 42], [-80.5, 42], [-80.5, 45], [-82, 45], [-82, 42]]] } },
       // A border line (#583: France–Germany's), smaller than the country, around Midton: not an area.
       { t: "r", id: 3, tags: admin("2", { name: "Smallland - Otherland", type: "multilinestring", border_type: "nation" }), p: [-80.6, 43.5], g: { type: "Polygon", coordinates: [[[-80.7, 43.4], [-80.5, 43.4], [-80.5, 43.6], [-80.7, 43.6], [-80.7, 43.4]]] } },
       { t: "n", id: 10, tags: { place: "town", name: "Midton" }, p: [-80.6, 43.5] },

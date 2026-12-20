@@ -1171,10 +1171,11 @@ fn set_kinds(kinds: &mut Kinds, count: FxHashMap<String, usize>, min: usize) {
 
 // ---------- towns and QRank (Rust only) ----------
 
-/// Whether a boundary's tags are an area's (#583): not a border line (border_type, or a
-/// relation of a type but boundary's or multipolygon's: France–Germany's multilinestring).
-fn an_area(border_type: Option<&str>, ty: Option<&str>) -> bool {
-    border_type.is_none() && ty.is_none_or(|t| t == "boundary" || t == "multipolygon")
+/// Whether a boundary's tags are an area's (#583): not a border line, a relation of a type
+/// but boundary's or multipolygon's (France–Germany's multilinestring). (Not border_type:
+/// about half the planet's countries' own relations carry border_type=nation.)
+fn an_area(ty: Option<&str>) -> bool {
+    ty.is_none_or(|t| t == "boundary" || t == "multipolygon")
 }
 
 /// A place node a row may be said to be in.
@@ -1529,7 +1530,7 @@ fn towns_of(chunks: &[Tile], seen: &std::sync::Mutex<FxHashSet<(String, [u64; 4]
     let mut bnds = Vec::new();
     let mut admins = Vec::new();
     for (tile, r) in chunks.iter().flat_map(|t| t.recs.iter().map(move |r| (t, r))) {
-        if tile.get(r, "boundary").as_deref() == Some("administrative") && an_area(tile.get(r, "border_type").as_deref(), tile.get(r, "type").as_deref()) {
+        if tile.get(r, "boundary").as_deref() == Some("administrative") && an_area(tile.get(r, "type").as_deref()) {
             let name = tile.get(r, "name").map(|v| bnd_name(&v)).unwrap_or_default();
             let geom = r.o.as_ref().filter(|g| g.is_polygon()).or(r.g.as_ref().filter(|g| g.is_polygon()));
             let refs: Vec<&Vec<Pt>> = match geom {
@@ -2436,7 +2437,7 @@ pub fn run(src: &str, out: &str) {
             let tags = &b[5];
             let level = tags["admin_level"].as_str().and_then(|v| ADMIN_LEVELS.iter().position(|&l| l == v));
             let shown = tags["name:en"].as_str().or(tags["name"].as_str()).map(|v| v.trim().to_string()).unwrap_or_default();
-            let (Some(level), false, Some("administrative"), true) = (level, shown.is_empty(), tags["boundary"].as_str(), an_area(tags["border_type"].as_str(), tags["type"].as_str())) else { continue };
+            let (Some(level), false, Some("administrative"), true) = (level, shown.is_empty(), tags["boundary"].as_str(), an_area(tags["type"].as_str())) else { continue };
             // (With BBOX, not one that misses it: no town in the box is in it, and a region's
             // cut, tools/goblin/region.mjs, hasn't its shape.)
             let meets = |o: &[f64; 4]| b[6].as_array().map(|v| v.iter().filter_map(|x| x.as_f64()).collect::<Vec<_>>()).filter(|v| v.len() == 4).is_none_or(|v| v[0] <= o[2] && v[2] >= o[0] && v[1] <= o[3] && v[3] >= o[1]);
