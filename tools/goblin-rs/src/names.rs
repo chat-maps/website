@@ -2296,6 +2296,13 @@ pub fn run(src: &str, out: &str) {
         out
     };
 
+    let bbox: Option<[f64; 4]> = std::env::var("BBOX").ok().filter(|v| !v.is_empty()).map(|v| {
+        let b: Vec<f64> = v.split(',').map(|x| x.trim().parse::<f64>().unwrap_or(f64::NAN)).collect();
+        if b.len() != 4 || b.iter().any(|x| !x.is_finite()) {
+            fail(&format!("BBOX={v}: want west,south,east,north"));
+        }
+        [b[0], b[1], b[2], b[3]]
+    });
     // A tile's regions and countries among its huge shapes (#561; read apart from its records,
     // so decode_tile has none): those its head lists as admin_level 4 or 2, each read once
     // (its overview if it has one), simplified.
@@ -2319,6 +2326,12 @@ pub fn run(src: &str, out: &str) {
             let level = tags["admin_level"].as_str().and_then(|v| ADMIN_LEVELS.iter().position(|&l| l == v));
             let shown = tags["name:en"].as_str().or(tags["name"].as_str()).map(|v| v.trim().to_string()).unwrap_or_default();
             let (Some(level), false, Some("administrative")) = (level, shown.is_empty(), tags["boundary"].as_str()) else { continue };
+            // (With BBOX, not one that misses it: no town in the box is in it, and a region's
+            // cut, tools/goblin/region.mjs, hasn't its shape.)
+            let meets = |o: &[f64; 4]| b[6].as_array().map(|v| v.iter().filter_map(|x| x.as_f64()).collect::<Vec<_>>()).filter(|v| v.len() == 4).is_none_or(|v| v[0] <= o[2] && v[2] >= o[0] && v[1] <= o[3] && v[3] >= o[1]);
+            if bbox.as_ref().is_some_and(|o| !meets(o)) {
+                continue;
+            }
             let (Some(ty), Some(id), Some(kind), Some(at), Some(len)) = (b[0].as_str(), b[1].as_u64(), b[2].as_str(), b[3].as_u64(), b[4].as_u64()) else { continue };
             let e = want.entry((ty.to_string(), id)).or_insert_with(|| (kind.to_string(), at, len, level, shown.clone()));
             if kind == "o" {
@@ -2348,13 +2361,6 @@ pub fn run(src: &str, out: &str) {
 
     let jobs = env_usize("JOBS").map(|v| v as usize).filter(|&v| v > 0).unwrap_or_else(|| std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1));
     rayon::ThreadPoolBuilder::new().num_threads(jobs).build_global().unwrap();
-    let bbox: Option<[f64; 4]> = std::env::var("BBOX").ok().filter(|v| !v.is_empty()).map(|v| {
-        let b: Vec<f64> = v.split(',').map(|x| x.trim().parse::<f64>().unwrap_or(f64::NAN)).collect();
-        if b.len() != 4 || b.iter().any(|x| !x.is_finite()) {
-            fail(&format!("BBOX={v}: want west,south,east,north"));
-        }
-        [b[0], b[1], b[2], b[3]]
-    });
     let areas_env = std::env::var("AREAS").ok().filter(|v| !v.is_empty());
     let multi = areas_env.is_some();
     let mut areas: Vec<Area> = match &areas_env {

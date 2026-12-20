@@ -5,8 +5,8 @@
 //
 // --goblins DIR: the builds in DIR (a region's cut, tools/goblin/region.mjs, or a whole
 // build) at /goblins/<name>/, by range as files.furfle.com serves them: open one with
-// /map?goblinurl=/goblins/<name>. A range a cut hasn't (its region.json) is refused,
-// not its file's holes.
+// /map?goblinurl=/goblins/<name>. A range a cut hasn't (of a file it has in part: its
+// region.json's ranges) is refused, not its file's holes; a file it has whole, as any.
 
 import { createServer } from "node:http";
 import { readFile, stat, open } from "node:fs/promises";
@@ -57,7 +57,7 @@ createServer(async (req, res) => {
       const [name, ...rest] = path.slice("/goblins/".length).split("/");
       if (f.startsWith(goblins) && name && rest.length && (await isFile(f))) {
         const have = await rangesOf(join(goblins, name));
-        return await send(req, res, f, TYPES[extname(f)] || "application/octet-stream", have && rest.join("/") !== "index.json" && rest.join("/") !== "region.json" ? have[rest.join("/")] || [] : null);
+        return await send(req, res, f, TYPES[extname(f)] || "application/octet-stream", have?.[rest.join("/")] ?? null);
       }
       return res.writeHead(404, { "content-type": "text/plain" }).end("not found");
     }

@@ -7,8 +7,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { openGoblin } from "../js/goblin/index.js";
-import { cutRegion, folderFetch, merge } from "../tools/goblin/region.mjs";
-import { goblin } from "./goblin.helper.mjs";
+import { openNames } from "../js/goblin/names.js";
+import { cutRegion, cutNames, folderFetch, merge } from "../tools/goblin/region.mjs";
+import { goblin, goblinRs } from "./goblin.helper.mjs";
 
 // Parks in two tiles: one in the region, one far from it.
 const parks = (id, lon, lat) => Array.from({ length: 200 }, (_, i) => {
@@ -63,6 +64,40 @@ test("region: a cut answers as the build in its box, reads nothing outside it, a
     assert.equal((await whole.query({ bbox: [10, 50, 10.2, 50.2], ...park })).features.length, far.length);
     assert.equal((await cut.query({ bbox: [10, 50, 10.2, 50.2], ...park })).features.length, 0);
     assert.deepEqual(ids(await cut.query({ boxes: [inside, [10, 50, 10.2, 50.2]], bbox: [-90, 40, 20, 60], ...park })), ids(await whole.query({ boxes: [inside], bbox: inside, ...park })));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("region: a cut's own name index, its towns in the provinces the box meets (not those it misses, which the cut hasn't)", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "region-names-"));
+  try {
+    mkdirSync(join(dir, "src/tiles"), { recursive: true });
+    // A low tile with two provinces (huge shapes): one round the region, one far from it.
+    const province = (id, lon, name) => {
+      const ring = [];
+      for (let i = 0; i < 4000; i++) { const a = (i / 4000) * 2 * Math.PI; ring.push([lon + 0.6 * Math.cos(a), 43.5 + 0.4 * Math.sin(a)]); }
+      ring.push(ring[0]);
+      return { t: "r", id, tags: { boundary: "administrative", admin_level: "4", name }, p: [lon, 43.5], b: [lon - 0.6, 43.1, lon + 0.6, 43.9], g: { type: "Polygon", coordinates: [ring] } };
+    };
+    const rs = [province(1, -80.5, "Near Province"), province(2, -72.5, "Far Province"),
+      { t: "n", id: 10, tags: { place: "town", name: "Midton" }, p: [-80.6, 43.5] },
+      { t: "n", id: 11, tags: { place: "town", name: "Distantville" }, p: [-72.5, 43.5] },
+      ...parks(100, -80.55, 43.45).slice(0, 20)];
+    writeFileSync(join(dir, "src/tiles/1.json.gz"), gzipSync(JSON.stringify(rs)));
+    writeFileSync(join(dir, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles: [{ tip: 1, zoom: 6, bbox: [-82, 42, -71, 45], features: rs.length }] }));
+    goblin(["themed", join(dir, "src"), join(dir, "out")], { env: { ...process.env, JOBS: "1" }, stdio: "ignore" });
+    const region = [-80.7, 43.4, -80.4, 43.6];
+    const cut = join(dir, "cut");
+    await cutRegion("base", region, cut, { fetch: await folderFetch(join(dir, "out"), "base"), places: null, boundaries: null });
+    cutNames(cut, region, { bin: goblinRs() });
+    const names = await folderFetch(join(cut, "names"), "names://x");
+    const ix = await openNames("names://x", { fetch: async (u, init) => (String(u).startsWith("file:") ? new Response(readFileSync(new URL(u))) : names(u, init)) });
+    const towns = (await ix.search("towns", "", { area: "", maxBlocks: 1e9 })).rows;
+    // (Distantville, outside the box in a tile it meets, is kept, but not in a province the box misses.)
+    assert.deepEqual(towns.map((t) => [t.name, t.region]), [["Midton", "Near Province"], ["Distantville", ""]]);
+    const parksFound = (await ix.search("names", "park 10", { maxBlocks: 1e9 })).rows.map((r) => r.name);
+    assert.ok(parksFound.includes("Park 100"), parksFound.join(", "));
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
