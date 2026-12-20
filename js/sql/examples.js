@@ -30,8 +30,7 @@ where a like 'king%' and b like 'weber%'
   {
     label: "every street that crosses Weber",
     shows: "map",
-    sql: `-- TODO: errors until the name index is rebuilt with crossings both ways (#575).
-select b, lon, lat
+    sql: `select b, lon, lat
 from crossings
 where a like 'weber%'
   and within(geom, 'Region of Waterloo')
@@ -361,5 +360,73 @@ join pois c on c.kind = 'amenity=cafe' and within(c.geom, n.shape)
 where n.kind = 'boundary=administrative' and has_tag(n.tags, 'admin_level=10')
   and within(n.geom, 'Kitchener') and json_extract(n.shape, '$.type') in ('Polygon', 'MultiPolygon')
 group by n.osm order by cafes desc`,
+  },
+  {
+    label: "Kitchener's bus routes, in their own colours",
+    caption: "Each route's `color` is its OSM `colour` tag; `size` draws the light rail thicker.",
+    shows: "map",
+    sql: `select json_extract(tags, '$.name') as name, json_extract(tags, '$.colour') as color,
+  case when kind = 'route=light_rail' then 5 else 2 end as size, shape
+from pois
+where kind in ('route=bus', 'route=light_rail') and within(geom, 'Kitchener')
+order by size`,
+  },
+  {
+    label: "Kitchener's neighbourhoods, by cafés per square kilometre",
+    caption: "A choropleth of a rate: each area's cafés over its `area()` in km². Big areas with a few cafés fall back.",
+    shows: "map",
+    sql: `with n as (
+  select n.osm, n.name, count(c.osm) as cafes, area(n.shape) / 1e6 as km2, n.shape
+  from pois n
+  left join pois c on c.kind = 'amenity=cafe' and within(c.geom, n.shape)
+  where n.kind = 'boundary=administrative' and has_tag(n.tags, 'admin_level=10')
+    and within(n.geom, 'Kitchener') and json_extract(n.shape, '$.type') in ('Polygon', 'MultiPolygon')
+  group by n.osm
+)
+select name, cafes, round(km2, 1) as km2, round(cafes / km2, 1) as per_km2, shape,
+  case when cafes = 0 then '#f3f4f6' when cafes / km2 < 1 then '#fcd34d'
+    when cafes / km2 < 3 then '#f59e0b' else '#b45309' end as color,
+  0.7 as opacity, case when cafes > 0 then round(cafes / km2, 1) end as label
+from n order by per_km2 desc`,
+  },
+  {
+    label: "Kitchener's libraries, 1 km around each, and the schools inside",
+    caption: "`outline(around(geom, 1000))` draws the circle that `within()` reads.",
+    shows: "map",
+    sql: `with lib as (
+  select name, geom from pois where kind = 'amenity=library' and within(geom, 'Kitchener')
+)
+select name, '1 km around' as layer, outline(around(geom, 1000)) as shape from lib
+union all
+select distinct s.name, 'schools within 1 km', s.geom
+from lib l, pois s
+where s.kind = 'amenity=school' and within(s.geom, around(l.geom, 1000))
+union all
+select name, 'libraries', geom from lib`,
+  },
+  {
+    label: "Waterloo homes, coloured by how far they are from a bus stop",
+    caption: "Each home's `layer` is its band of distance to its `nearest()` stop, and `color` gives each band its colour. The farthest are drawn last, on top. A home with no stop found nearby has no distance: it's in the last band.",
+    shows: "map",
+    budget: 20,
+    sql: `select json_extract(h.tags, '$.addr:housenumber') || ' ' || json_extract(h.tags, '$.addr:street') as address,
+  round(n.distance) as metres, h.geom as shape,
+  case when n.distance < 200 then 'under 200 m' when n.distance < 400 then '200–400 m'
+    when n.distance < 800 then '400–800 m' else '800 m or more' end as layer,
+  case when n.distance < 200 then '#1d4ed8' when n.distance < 400 then '#60a5fa'
+    when n.distance < 800 then '#fbbf24' else '#dc2626' end as color,
+  3 as size
+from pois h left join nearest('highway=bus_stop', h.geom) n
+where h.kind like 'addr:housenumber=%' and within(h.geom, 'Waterloo, Ontario')
+order by n.distance is null, n.distance`,
+  },
+  {
+    label: "every tag of each thing named Kitchener City Hall",
+    caption: "A name's row has one `kind`; its `osm` id finds it in `pois`, whose `tags` has the rest (City Hall is `building=public` too). `json_each()` lists them a row each.",
+    sql: `select distinct n.osm, n.kind, t.key || '=' || t.value as tag
+from names n
+join pois p on p.kind = n.kind and within(p.geom, around(n.geom, 10)) and p.osm = n.osm,
+  json_each(p.tags) t
+where n.name = 'Kitchener City Hall' and within(n.geom, 'Kitchener')`,
   },
 ];

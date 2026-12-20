@@ -6,12 +6,12 @@
 import { toCSV, toGeoJSON, shapeColumn } from "./export.js";
 import { paramsOf, valueOf } from "./params.js";
 import { chartable, lineChart } from "./chart.js";
-import { layerColors, rowKnobs, DEFAULT } from "./layers.js";
+import { layerColors, rowKnobs, DEFAULT, MAP_MAX, mapCut } from "./layers.js";
 import { EXAMPLES } from "./examples.js";
 import { openHelp } from "./help.js";
+import { STRIP, SHRUNK, stripIndex } from "./strip.js";
 const $ = (id) => document.getElementById(id);
 const BUDGET = 5; // (MB: the budget input's default, sql.html)
-const MAP_MAX = 5000; // (rows drawn on the map at most)
 // The benchmark's queries: one of each shape (see bench()).
 const BENCH = [
   ["one address", `select * from addresses where number = '327' and street like 'northlake%' and within(geom, 'Waterloo, Ontario')`],
@@ -328,6 +328,8 @@ function start() {
     key.replaceChildren(...(features.length ? legend : []).map(({ name, color: c }) => { const li = el("li", "", name); const dot = el("span", "swatch"); dot.style.background = c; li.prepend(dot); return li; }));
     key.hidden = !key.children.length;
     shown = { columns, rows, drawn };
+    // (Rows the map left out: said, on the status line.)
+    if (features.length && mapCut(rows.length)) $("status").textContent += ` · ${mapCut(rows.length)}`;
     map.getSource("rows")?.setData({ type: "FeatureCollection", features });
     if (features.length) {
       const b = new maplibregl.LngLatBounds();
@@ -346,14 +348,41 @@ function start() {
     if (!$("run").disabled) run();
   }
   tryIt = load;
-  $("sql").addEventListener("input", () => showParams());
+  // The strip (strip.js): a card per example, which loads and runs it; the box's, while
+  // it is one, marked. × shrinks it to small pictures; "Examples" grows it again.
+  const cards = STRIP.map((x) => {
+    const ex = EXAMPLES.find((e) => e.label === x.label);
+    const b = el("button", "strip-card", "");
+    b.type = "button"; b.title = x.label;
+    const img = document.createElement("img");
+    img.src = x.img; img.alt = ""; img.width = 120; img.height = 70;
+    b.append(img, el("span", "strip-name", x.name));
+    b.addEventListener("click", () => { load(ex); mark(); });
+    return b;
+  });
+  $("strip-cards").replaceChildren(...cards);
+  const mark = () => { const i = stripIndex($("sql").value, EXAMPLES); cards.forEach((c, j) => (j === i ? c.setAttribute("aria-current", "true") : c.removeAttribute("aria-current"))); };
+  const shrink = (on) => {
+    $("strip").classList.toggle("shrunk", on); $("strip-open").setAttribute("aria-expanded", String(!on));
+    try { on ? localStorage.setItem(SHRUNK, "1") : localStorage.removeItem(SHRUNK); } catch {}
+  };
+  let shrunk = false; try { shrunk = localStorage.getItem(SHRUNK) === "1"; } catch {}
+  shrink(shrunk);
+  $("strip-x").addEventListener("click", () => shrink(true));
+  $("strip-open").addEventListener("click", () => shrink(!$("strip").classList.contains("shrunk")));
+  $("strip-all").addEventListener("click", () => help("advanced"));
+  $("sql").addEventListener("input", () => { showParams(); mark(); });
   $("run").addEventListener("click", run);
   $("sql").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); if (!$("run").disabled) run(); } });
   const hash = location.hash === "#bench" ? new URLSearchParams() : new URLSearchParams(location.hash.slice(1));
-  $("sql").value = hash.get("sql") || EXAMPLES.find((e) => e.label === "an address").sql;
-  for (const [k, v] of hash) if (/^[:@$]/.test(k)) values.set(k, v);
-  showParams();
-  if (Number(hash.get("budget")) > 0) $("budget").value = hash.get("budget");
+  // A visit with no query of its own: the strip's first, as load() has it (run once started).
+  if (hash.get("sql")) {
+    $("sql").value = hash.get("sql");
+    for (const [k, v] of hash) if (/^[:@$]/.test(k)) values.set(k, v);
+    showParams();
+    if (Number(hash.get("budget")) > 0) $("budget").value = hash.get("budget");
+  } else load(EXAMPLES.find((e) => e.label === STRIP[0].label));
+  mark();
   // Copy link: this query's (run or not), with its budget.
   $("copy").addEventListener("click", async () => {
     const url = `${location.origin}${location.pathname}${location.search}${linkHash()}`;

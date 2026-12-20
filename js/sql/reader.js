@@ -8,7 +8,7 @@ import { boundaryOf } from "../core/boundaries.js";
 import { rangeFetch } from "../core/rangefetch.js";
 import { openGoblin } from "../goblin/index.js";
 import { filterFor } from "../core/filters.js";
-import { labelPoint } from "../core/measure.js";
+import { labelPoint, geometryArea } from "../core/measure.js";
 import { qrankIn } from "../goblin/qrank.js";
 
 let names, port, ctrl, data, pending = null, sent = 0, goblinBase, goblin = null, namesBase;
@@ -371,8 +371,19 @@ export function poiRows(features, { rules, fields, ranks = null }) {
     if (want.has("tags")) { const tags = {}; for (const k in p) if (k[0] !== "@") tags[k] = p[k]; r.tags = JSON.stringify(tags); }
     if (want.has("members")) r.members = JSON.stringify((p["@members"] || []).map(([t, id, role]) => ({ osm: `${t[0]}${id}`, role: role || "" })));
     if (want.has("shape")) r.shape = f.geometry && (f.geometry.type !== "Point" || p["@type"] === "node") ? jsonOf(f.geometry) : "";
+    if (want.has("area")) r.area = String(Math.round(sizeOf(f)));
     return r;
   });
+}
+// pois' size_m2: the best the map's data has, in m². An area's outline's own; else the area
+// the build kept for one it keeps no outline of (a wood, a lake: "@area"); else its box's
+// (a line's, a plain building's); a node's, 0.
+export function sizeOf(f) {
+  const g = f.geometry, p = f.properties;
+  if (g && /Polygon$/.test(g.type)) return geometryArea(g);
+  if (p["@area"] != null) return p["@area"];
+  const b = p["@bbox"];
+  return b ? geometryArea({ type: "Polygon", coordinates: [[[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]], [b[0], b[1]]]] }) : 0;
 }
 // tag_counts: a key's values' counts (#523) in a box (or its boxes: an outline's), from
 // the map's data's tiles: of each tile, its counts, times the share of it in the box (an

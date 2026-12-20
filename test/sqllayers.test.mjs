@@ -1,7 +1,7 @@
 // The SQL page's map colours (js/sql/layers.js) and outline() (js/sql/tables.js): #624.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { layerColors, rowKnobs, PALETTE, DEFAULT, REST } from "../js/sql/layers.js";
+import { layerColors, rowKnobs, PALETTE, DEFAULT, REST, MAP_MAX, mapCut } from "../js/sql/layers.js";
 import { circleOf, outlineShape } from "../js/sql/tables.js";
 
 test("layers: each layer a palette colour, in the order first seen; a row's color over its layer's", () => {
@@ -44,4 +44,10 @@ test("opacity, size and label: a row's own; outside the bounds, the nearest; not
   assert.deepEqual(k.size, [12, 0, null, 8]);
   assert.deepEqual(k.label, ["Alpine", null, "7", null]);
   assert.deepEqual(rowKnobs(["shape"], [["{}"]]), { opacity: [null], size: [null], label: [null] });
+});
+
+test("past what the map draws, the status says so", () => {
+  assert.equal(mapCut(MAP_MAX), null);
+  assert.equal(mapCut(MAP_MAX + 1), "map: the first 20,000");
+  assert.ok(MAP_MAX >= 15000); // (Waterloo's every home, its example's)
 });

@@ -14,6 +14,10 @@
     <h1>SQL over the planet</h1>
     <p>Run SQL against OpenStreetMap. <button id="guide" class="link" type="button">Read the guide</button>.</p>
   </header>
+  <section id="strip" class="strip" aria-label="Examples">
+    <div class="strip-head"><button id="strip-open" class="link strip-open" type="button" aria-expanded="true">Examples</button> <button id="strip-all" class="link" type="button">All examples →</button> <button id="strip-x" class="strip-x" type="button" title="Shrink the examples" aria-label="Shrink the examples">×</button></div>
+    <div id="strip-cards" class="strip-cards"></div>
+  </section>
   <textarea id="sql" spellcheck="false" aria-label="SQL"></textarea>
   <div class="params" id="params"></div>
   <div class="bar"><button id="run" disabled>Starting…</button> <button id="help" class="copy" type="button" title="The guide: tables, functions and examples (?)">Help <kbd>?</kbd></button> <label class="budget">Budget <input id="budget" type="number" value="5" min="0.1" step="any" aria-label="Read budget in MB"> MB</label> <button id="copy" class="copy" type="button">Copy link</button></div>

@@ -44,3 +44,8 @@ export function rowKnobs(columns, rows) {
   out.label = rows.map((r) => (l >= 0 && r[l] != null && String(r[l]).trim() ? String(r[l]) : null));
   return out;
 }
+
+// The map draws a result's first MAP_MAX rows; past that, the status says so (sql.js).
+export const MAP_MAX = 20000;
+/** What the status adds for a result of n rows: null, or that the map has only some. */
+export const mapCut = (n) => (n > MAP_MAX ? `map: the first ${MAP_MAX.toLocaleString("en")}` : null);
