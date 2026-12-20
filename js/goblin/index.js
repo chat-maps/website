@@ -856,6 +856,48 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     return ts.reduce((n, t) => n + (t.chunks ? t.head + (t.wayNames || 0) + t.chunks.reduce((m, c) => m + c, 0) : t.bytes), 0);
   };
 
+  // What any query in `bbox` reads of the tiles (a region's cut, #592, tools/goblin/region.mjs),
+  // read and not kept: every tile's head, way names and themes, and the huge shapes of what
+  // may be in the box (their first part's box meets it, or has none). Not decoded but the
+  // heads. Ranges at most GAP apart are read as one, and what's between them with them:
+  // a query reads neighbours so (loadThemes, loadBigs).
+  const cut = async (bbox, onProgress) => {
+    if (!format.packed) throw new Error("goblin: a cut needs packed tiles");
+    const ts = await tileList((b) => intersects(b, bbox));
+    const ranges = [];
+    let next = 0, done = 0;
+    await Promise.all(Array.from({ length: Math.min(TILES_AT_ONCE, ts.length) }, async () => {
+      while (next < ts.length) {
+        const t = ts[next++];
+        const { head } = await loadHead(t, []);
+        cache.delete(`${t.tip}h`); cache.delete(`${t.tip}n`);
+        const body = t.offset + t.head + (t.wayNames || 0);
+        ranges.push([body, t.chunks.reduce((n, c) => n + c, 0)]);
+        for (const parts of bigsOf(t, head).values()) {
+          const b = parts[0].bbox;
+          if (!b || intersects(b, bbox)) for (const p of parts) ranges.push([p.start, p.length]);
+        }
+        onProgress?.({ phase: "heads", done: ++done, total: ts.length });
+      }
+    }));
+    const runs = [];
+    for (const [s, l] of ranges.filter(([, l]) => l > 0).sort((a, b) => a[0] - b[0])) {
+      const last = runs.at(-1);
+      if (last && s - (last[0] + last[1]) <= GAP) last[1] = Math.max(last[1], s + l - last[0]);
+      else runs.push([s, l]);
+    }
+    let k = 0, read = 0;
+    await Promise.all(Array.from({ length: Math.min(TILES_AT_ONCE, runs.length) }, async () => {
+      while (k < runs.length) {
+        const [s, l] = runs[k++];
+        await range("a cut", s, l);
+        read += l;
+        onProgress?.({ phase: "tiles", done: k, total: runs.length, bytes: read });
+      }
+    }));
+    return { tiles: ts.length, bytes: read };
+  };
+
   // The columns' directory, read now: a query over a big box needs it first.
   if (index.columns && format.packed) colIndex().catch(() => {});
   if (hasKinds && kindTiles < Infinity) copyIndex(KINDS).catch(() => {});
@@ -865,6 +907,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     extent,
     tilesFor,
     tileBytes,
+    cut,
     // A key's counts (#523) in the tiles `bbox` (or `boxes`) meets: per tile, { tip, zoom,
     // bbox, entries ([value, types, themes]: js/goblin/columns.js), counts (each entry's) },
     // only tiles with the key. Null where the sidecar has no counts.
