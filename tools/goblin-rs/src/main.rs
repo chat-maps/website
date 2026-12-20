@@ -10,8 +10,9 @@
 // a wood, wetland or stream the tiles have by ID keeps no coarse outline (#234), but its area
 // (ca) or a stream its length (cl). Relations whose shapes lack members are listed, biggest
 // first, in OUTDIR/incomplete.json. Other goblin-rs commands: themed, kinds, columns,
-// names, crossings, ids-bin, probe (below).
-//   [EXTENT=w,s,e,n] [EXTRA=n] [JOBS=n] goblin-rs GOB IDS.json[,IDS2.json…] OUTDIR
+// names, crossings, ids-bin, probe (below). IDS "none": nothing is drawn from the basemap,
+// so every feature keeps its shape, plain buildings too (#608).
+//   [EXTENT=w,s,e,n] [EXTRA=n] [JOBS=n] goblin-rs GOB IDS.json[,IDS2.json…]|none OUTDIR
 //   goblin-rs points GOB   (the containment check's points: any outside every tile of theirs?)
 //   goblin-rs predict-ids GOB OUT.json [w,s,e,n…]   (IDS.json from the GOB: predict.rs)
 // Options: CONTAINERS=all, OVERVIEW=0, TOL_O, MIN_O, LIMIT;
@@ -195,6 +196,9 @@ fn write_ids_bin<W: std::io::Write>(w: W, zoom: u64, build_text: &str, sets: &[V
 /// The IDs in the basemap's tiles, as the build's sets (load_id_lists'). One IDS.bin goes
 /// straight into them, with no list of 8-byte IDs first (the planet's: 2 GB and more).
 fn load_ids(paths: &str) -> (u64, [build::IdSet; 3], build::Water) {
+    if paths == "none" {
+        return (0, Default::default(), build::Water::default());
+    }
     if !paths.contains(',') && idsbin::is_bin(paths) {
         let mut sets: [build::IdSet; 3] = Default::default();
         let mut water = build::Water::default();
@@ -448,7 +452,7 @@ fn main() {
         return;
     }
     if args.len() != 4 {
-        eprintln!("usage: goblin-rs GOB IDS.json[,IDS2.json…] OUTDIR  (or: goblin-rs themed SIDECAR_DIR OUTDIR, or: goblin-rs columns SIDECAR_DIR OUT [PACKS], or: goblin-rs names SIDECAR_DIR OUTDIR, or: goblin-rs kinds SIDECAR_DIR GOBLIN_DIR, or: goblin-rs crossings GOB OUT.tsv, or: goblin-rs hashes PACKS_DIR NAMES_DIR OUT, or: goblin-rs cellparts GOBLIN_DIR, or: goblin-rs points GOB, or: goblin-rs predict-ids GOB OUT.json|OUT.bin [w,s,e,n…], or: goblin-rs ids-bin IDS.json[,IDS2.json…] OUT.bin)");
+        eprintln!("usage: goblin-rs GOB IDS.json[,IDS2.json…]|none OUTDIR  (or: goblin-rs themed SIDECAR_DIR OUTDIR, or: goblin-rs columns SIDECAR_DIR OUT [PACKS], or: goblin-rs names SIDECAR_DIR OUTDIR, or: goblin-rs kinds SIDECAR_DIR GOBLIN_DIR, or: goblin-rs crossings GOB OUT.tsv, or: goblin-rs hashes PACKS_DIR NAMES_DIR OUT, or: goblin-rs cellparts GOBLIN_DIR, or: goblin-rs points GOB, or: goblin-rs predict-ids GOB OUT.json|OUT.bin [w,s,e,n…], or: goblin-rs ids-bin IDS.json[,IDS2.json…] OUT.bin)");
         std::process::exit(2);
     }
     if std::env::var("ONLY").is_ok() {
@@ -487,7 +491,8 @@ fn main() {
     let tiles = build::TileCache::new((tile_mb.max(0.0) * 1e6) as u64);
     let rel_mb = env_num("REL_CACHE_MB", 512.0);
     let rels = build::RelCache::new((rel_mb.max(0.0) * 1e6) as u64);
-    let ctx = Ctx::new(&gob, in_tiles, water, points, tagged, ov, std::env::var("CONTAINERS").is_ok_and(|v| v == "all"), &tips, extra_max, tiles, rels);
+    let mut ctx = Ctx::new(&gob, in_tiles, water, points, tagged, ov, std::env::var("CONTAINERS").is_ok_and(|v| v == "all"), &tips, extra_max, tiles, rels);
+    ctx.basemap = ids_path != "none";
     let stats = Stats::default();
     let zstd_level = 1; // (as build.mjs: faster than 3, and on these tiles smaller too)
     let n_tips = tips.len();
@@ -578,9 +583,13 @@ fn main() {
     json::int(&mut idx, h.revision as u64);
     idx.push_str(",\"timestamp\":");
     json::string(&mut idx, &iso(h.timestamp));
-    idx.push_str("},\"tileIds\":{\"zoom\":");
-    json::int(&mut idx, ids_zoom);
-    idx.push_str(",\"scheme\":\"openmaptiles: osm id * 10 + (1 node, 2 way, 3 relation, 0 merged way)\"}");
+    idx.push('}');
+    // (IDS "none": no tile IDs, nothing drawn from the basemap.)
+    if ids_path != "none" {
+        idx.push_str(",\"tileIds\":{\"zoom\":");
+        json::int(&mut idx, ids_zoom);
+        idx.push_str(",\"scheme\":\"openmaptiles: osm id * 10 + (1 node, 2 way, 3 relation, 0 merged way)\"}");
+    }
     if let Ok(ext) = std::env::var("EXTENT") {
         if !ext.is_empty() {
             idx.push_str(",\"extent\":[");
