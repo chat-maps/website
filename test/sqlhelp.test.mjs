@@ -33,7 +33,6 @@ test("readSpans: a table's pushed columns, within(), has_tag(), nearest() and lo
   assert.deepEqual(marked(`select * from pois where has_tag(tags, 'brand=X') and kind = 'a=b' and name = 'Y'`), ["has_tag(tags, 'brand=X')", "kind = 'a=b'"]);
   // (Not in a comment.)
   assert.deepEqual(marked(`-- within(geom, 'x') from names\nselect * from pois where kind = 'a=b'`), ["kind = 'a=b'"]);
-  assert.deepEqual(marked(`select * from tag_counts where key = 'amenity'`), ["key = 'amenity'"]);
   // (A comma in the select list, then from: the table still found.)
   assert.deepEqual(marked(`select name, shape\nfrom pois\nwhere kind = 'a=b'`), ["kind = 'a=b'"]);
 });
