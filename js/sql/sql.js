@@ -6,13 +6,12 @@
 import { toCSV, toGeoJSON, shapeColumn } from "./export.js";
 import { paramsOf, valueOf } from "./params.js";
 import { chartable, lineChart } from "./chart.js";
-import { layerColors, rowKnobs, DEFAULT } from "./layers.js";
+import { layerColors, rowKnobs, DEFAULT, MAP_MAX, mapCut } from "./layers.js";
 import { EXAMPLES } from "./examples.js";
 import { openHelp } from "./help.js";
 import { STRIP, SHRUNK, stripIndex } from "./strip.js";
 const $ = (id) => document.getElementById(id);
 const BUDGET = 5; // (MB: the budget input's default, sql.html)
-const MAP_MAX = 5000; // (rows drawn on the map at most)
 // The benchmark's queries: one of each shape (see bench()).
 const BENCH = [
   ["one address", `select * from addresses where number = '327' and street like 'northlake%' and within(geom, 'Waterloo, Ontario')`],
@@ -329,6 +328,8 @@ function start() {
     key.replaceChildren(...(features.length ? legend : []).map(({ name, color: c }) => { const li = el("li", "", name); const dot = el("span", "swatch"); dot.style.background = c; li.prepend(dot); return li; }));
     key.hidden = !key.children.length;
     shown = { columns, rows, drawn };
+    // (Rows the map left out: said, on the status line.)
+    if (features.length && mapCut(rows.length)) $("status").textContent += ` · ${mapCut(rows.length)}`;
     map.getSource("rows")?.setData({ type: "FeatureCollection", features });
     if (features.length) {
       const b = new maplibregl.LngLatBounds();

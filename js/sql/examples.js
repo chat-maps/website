@@ -405,4 +405,19 @@ where s.kind = 'amenity=school' and within(s.geom, around(l.geom, 1000))
 union all
 select name, 'libraries', geom from lib`,
   },
+  {
+    label: "Waterloo homes, coloured by how far they are from a bus stop",
+    caption: "Each home's `layer` is its band of distance to its `nearest()` stop, and `color` gives each band its colour. The farthest are drawn last, on top. A home with no stop found nearby has no distance: it's in the last band.",
+    shows: "map",
+    sql: `select json_extract(h.tags, '$.addr:housenumber') || ' ' || json_extract(h.tags, '$.addr:street') as address,
+  round(n.distance) as metres, h.geom as shape,
+  case when n.distance < 200 then 'under 200 m' when n.distance < 400 then '200–400 m'
+    when n.distance < 800 then '400–800 m' else '800 m or more' end as layer,
+  case when n.distance < 200 then '#1d4ed8' when n.distance < 400 then '#60a5fa'
+    when n.distance < 800 then '#fbbf24' else '#dc2626' end as color,
+  3 as size
+from pois h left join nearest('highway=bus_stop', h.geom) n
+where h.kind like 'addr:housenumber=%' and within(h.geom, 'Waterloo, Ontario')
+order by n.distance is null, n.distance`,
+  },
 ];
