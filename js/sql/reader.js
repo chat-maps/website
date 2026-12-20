@@ -212,9 +212,12 @@ async function more({ scan: id }) {
   plan(scan.at + want, scan.at + 3 * want);
   const plans = await Promise.all(scan.plans.slice(scan.at, scan.at + want));
   withinBudget();
-  // (No more pieces side by side than the budget left pays for: at least one.)
+  // (No more pieces side by side than the budget left pays for; and none, if the next
+  // alone is more: stopped before it's read, not after, #579.)
+  const fresh = (p) => p.fresh ?? p.bytes;
+  if (spent + fresh(plans[0]) > budget) throw new Error(`over budget: this query needs at least ${mb(spent + fresh(plans[0]))}, over its ${mb(budget)} budget`);
   let bytes = 0, n = 0;
-  while (n < want && (n === 0 || bytes + plans[n].bytes <= budget - spent)) bytes += plans[n++].bytes;
+  while (n < want && (n === 0 || bytes + fresh(plans[n]) <= budget - spent)) bytes += fresh(plans[n++]);
   const group = scan.pieces.slice(scan.at, scan.at + n);
   const found = await Promise.all(group.map(async ({ area, prefix }, i) => skipped((await names.searchColumns(scan.table, prefix, { area, maxBlocks: Infinity, fields: scan.fields })).chunks.map((c) => ({ ...c, area, from: 0 })), i ? 0 : scan.skip)));
   withinBudget();

@@ -502,12 +502,13 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch, decod
     return { chunks, more };
   }
   /** What searchColumns would read for keys starting with `prefix`, its lists read but
-   *  not its blocks: { blocks, bytes }. */
+   *  not its blocks: { blocks, bytes, fresh } (fresh: the bytes of those not read yet). */
   async function plan(table, prefix, { area } = {}) {
     const t = index.tables[table];
-    if (!t) return { blocks: 0, bytes: 0 };
+    if (!t) return { blocks: 0, bytes: 0, fresh: 0 };
     const blocks = await blocksOf(t, preOf(areaOf(area)) + prefix);
-    return { blocks: blocks.length, bytes: blocks.reduce((n, b) => n + b[2], 0) };
+    const held = (b) => { let part = t.parts[0]; for (const p of t.parts) if (p.start <= b[1]) part = p; return cache.has(`${part.file}|${b[1] - part.start}|${b[2]}`); };
+    return { blocks: blocks.length, bytes: blocks.reduce((n, b) => n + b[2], 0), fresh: blocks.reduce((n, b) => n + (held(b) ? 0 : b[2]), 0) };
   }
   /** Reads ahead an area's pages for keys starting with `prefix`, if at most `maxPages` (a level). */
   async function warm(table, prefix, { area, maxPages = 8 } = {}) {
