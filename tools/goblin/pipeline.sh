@@ -20,8 +20,12 @@
 #   PACKS_ONLY=1 the packs alone: no crossings or name index, and only the packs (and the
 #             record) uploaded. The page pairs them with an earlier name index by its query
 #             (?goblin=NAME&names=planet-names-20261218c): the index reads no tile.
-# Uploads with the AWS CLI to R2, UPLOAD_JOBS at once (default 32): its keys
-# (AWS_ACCESS_KEY_ID, or aws configure) are checked before anything is built.
+# Uploads to R2 with rclone, if it's there (UPLOAD_JOBS files at once, default 64: the AWS
+# CLI tops out far below a fast link), else the AWS CLI (UPLOAD_JOBS default 32);
+# UPLOADER=aws for the AWS CLI anyway. Its keys (AWS_ACCESS_KEY_ID and
+# AWS_SECRET_ACCESS_KEY, or aws configure's: rclone reads them too) are checked before
+# anything is built. The packs' files go up while the name index builds; each folder's
+# index.json last, once both are built (what makes a build count as uploaded).
 #   DROP_SIDECAR=1  delete the sidecar's tiles once packed (by default kept: ~45 GB for
 #             the planet, and a rebuild of the packs from them skips the build step, its
 #             36 minutes)
@@ -39,9 +43,10 @@ BOXES=$(node -e '
 ' "$REPO/tools/goblin/regions.json" "$REGION")
 mkdir -p "$WORK"
 log() { echo "[$(date -u +%H:%M:%S)] $*"; }
+UPLOADER=${UPLOADER:-$(command -v rclone > /dev/null && echo rclone || echo aws)}
 if [ "${NO_UPLOAD:-}" != 1 ]; then
-  if ! command -v aws > /dev/null || ! { [ -n "${AWS_ACCESS_KEY_ID:-}" ] || aws configure get aws_access_key_id > /dev/null 2>&1; }; then
-    echo "uploads need the AWS CLI with R2 keys (aws configure, or AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY); or NO_UPLOAD=1" >&2
+  if ! command -v "$UPLOADER" > /dev/null || ! { [ -n "${AWS_ACCESS_KEY_ID:-}" ] || [ -s "${AWS_SHARED_CREDENTIALS_FILE:-$HOME/.aws/credentials}" ] || { command -v aws > /dev/null && aws configure get aws_access_key_id > /dev/null 2>&1; }; }; then
+    echo "uploads need rclone or the AWS CLI, with R2 keys (aws configure, or AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY); or NO_UPLOAD=1" >&2
     exit 1
   fi
 fi
@@ -190,6 +195,61 @@ case "$NAME" in
   *) NAMES_NAME=$NAME-names ;;
 esac
 
+# A folder to R2 (rclone's many transfers, else the AWS CLI): up_files its files, then
+# its other JSON; up_index its index.json, last (what makes it count as uploaded). R2
+# refuses the checksums new AWS CLIs send by default.
+R2=https://8bff8eb260187c73b1cbd37122c44312.r2.cloudflarestorage.com
+BUCKET=${UPLOAD_BUCKET:-chat-maps/site/goblin}
+aws_env() {
+  local conf=$WORK/aws.config
+  printf '[default]\nregion = auto\ns3 =\n  max_concurrent_requests = %s\n' "${UPLOAD_JOBS:-32}" > "$conf"
+  local env=(AWS_REQUEST_CHECKSUM_CALCULATION=when_required AWS_RESPONSE_CHECKSUM_VALIDATION=when_required AWS_DEFAULT_REGION=auto)
+  [ -n "${AWS_PROFILE:-}" ] || env+=(AWS_CONFIG_FILE="$conf")
+  env "${env[@]}" "$@"
+}
+# (rclone's S3 as R2, its keys as the AWS CLI's: env_auth.)
+rclone_r2() {
+  RCLONE_S3_PROVIDER=Cloudflare RCLONE_S3_ENV_AUTH=true RCLONE_S3_ENDPOINT=${UPLOAD_ENDPOINT:-$R2} RCLONE_S3_NO_CHECK_BUCKET=true \
+    rclone "$@" --transfers "${UPLOAD_JOBS:-64}" --checkers "${UPLOAD_JOBS:-64}" --s3-upload-concurrency 4 --s3-chunk-size 16M --retries 5 --low-level-retries 20 --stats 60s --stats-one-line --stats-log-level NOTICE
+}
+up_files() {
+  local dir=$1 dest=$BUCKET/$2
+  if [ "$UPLOADER" = rclone ]; then
+    rclone_r2 copy "$dir" ":s3:$dest" --exclude "*.json" --exclude ".uploaded-*" --header-upload "Content-Type: application/octet-stream"
+    rclone_r2 copy "$dir" ":s3:$dest" --filter "- /index.json" --filter "+ *.json" --filter "- *" --header-upload "Content-Type: application/json"
+  else
+    aws_env aws s3 sync "$dir" "s3://$dest" --endpoint-url "${UPLOAD_ENDPOINT:-$R2}" --only-show-errors --exclude "*.json" --exclude ".uploaded-*" --content-type application/octet-stream
+    aws_env aws s3 cp "$dir" "s3://$dest" --recursive --endpoint-url "${UPLOAD_ENDPOINT:-$R2}" --only-show-errors --exclude "*" --include "*.json" --exclude "index.json" --content-type application/json
+  fi
+}
+up_index() {
+  local dir=$1 dest=$BUCKET/$2
+  if [ "$UPLOADER" = rclone ]; then
+    rclone_r2 copyto "$dir/index.json" ":s3:$dest/index.json" --header-upload "Content-Type: application/json"
+  else
+    aws_env aws s3 cp "$dir/index.json" "s3://$dest/index.json" --endpoint-url "${UPLOAD_ENDPOINT:-$R2}" --only-show-errors --content-type application/json
+  fi
+}
+s3_up() { up_files "$@" && up_index "$@"; }
+
+if [ "${PACKS_ONLY:-}" = 1 ]; then NAMES=(); else NAMES=("$NAMES_NAME"); fi
+# The packs' files, up while the name index builds (in WORK/upload.log; index.json once
+# both are built). Stopped, with all it started, if the run stops first.
+UP=
+tree_kill() { local c; for c in $(pgrep -P "$1" 2> /dev/null); do tree_kill "$c"; done; kill "$1" 2> /dev/null || true; }
+if [ "${NO_UPLOAD:-}" != 1 ]; then
+  # Never over one already there: files.furfle.com caches what it served, and a "not found"
+  # for a year (asked with ?probe= so that this ask isn't the one cached).
+  uploaded() { [ "$(curl -s -o /dev/null -w "%{http_code}" "https://files.furfle.com/site/goblin/$1/index.json?probe=$(date +%s%N)")" = 200 ]; }
+  for n in "$NAME" "${NAMES[@]}"; do
+    if uploaded "$n" && [ -z "${OVERWRITE:-}" ]; then echo "goblin/$n is already uploaded: use a new NAME" >&2; exit 1; fi
+  done
+  log "upload: the packs' files, with $UPLOADER, while the rest builds (WORK/upload.log)"
+  step upload up_files "$WORK/themed" "$NAME" > "$WORK/upload.log" 2>&1 &
+  UP=$!
+  trap '[ -z "$UP" ] || tree_kill "$UP"' EXIT
+fi
+
 # The name index: its areas, then the index.
 if [ "${PACKS_ONLY:-}" != 1 ] && [ ! -s "$WORK/names/index.json" ]; then
   [ -s "$WORK/areas.json" ] || step areas node "$REPO/tools/goblin/areas.mjs" "$WORK/themed" "$WORK/areas.json" > "$WORK/areas.log"
@@ -208,10 +268,8 @@ fi
 
 if [ "${PACKS_ONLY:-}" = 1 ]; then
   log "$(du -sh "$WORK/themed" | cut -f1) of packs, for $NAME (PACKS_ONLY=1: no name index)"
-  NAMES=()
 else
   log "$(du -sh "$WORK/themed" | cut -f1) of packs, for $NAME; $(du -sh "$WORK/names" | cut -f1) of name index, for $NAMES_NAME"
-  NAMES=("$NAMES_NAME")
 fi
 if [ "${NO_UPLOAD:-}" = 1 ]; then
   "$REPO/tools/goblin/baseline.sh" "$WORK" "$WORK/baseline" "$NAME"
@@ -219,28 +277,14 @@ if [ "${NO_UPLOAD:-}" = 1 ]; then
   exit 0
 fi
 
-# Never over one already there: files.furfle.com caches what it served, and a "not found"
-# for a year (asked with ?probe= so that this ask isn't the one cached).
-uploaded() { [ "$(curl -s -o /dev/null -w "%{http_code}" "https://files.furfle.com/site/goblin/$1/index.json?probe=$(date +%s%N)")" = 200 ]; }
-for n in "$NAME" "${NAMES[@]}"; do
-  if uploaded "$n" && [ -z "${OVERWRITE:-}" ]; then echo "goblin/$n is already uploaded: use a new NAME" >&2; exit 1; fi
-done
-
-# A folder to R2 by the AWS CLI: its files, then its other JSON, then index.json last (what
-# makes it count as uploaded). R2 refuses the checksums new AWS CLIs send by default.
-s3_up() {
-  local dir=$1 dest=s3://chat-maps/site/goblin/$2
-  local e=https://8bff8eb260187c73b1cbd37122c44312.r2.cloudflarestorage.com
-  local conf=$WORK/aws.config
-  printf '[default]\nregion = auto\ns3 =\n  max_concurrent_requests = %s\n' "${UPLOAD_JOBS:-32}" > "$conf"
-  local env=(AWS_REQUEST_CHECKSUM_CALCULATION=when_required AWS_RESPONSE_CHECKSUM_VALIDATION=when_required AWS_DEFAULT_REGION=auto)
-  [ -n "${AWS_PROFILE:-}" ] || env+=(AWS_CONFIG_FILE="$conf")
-  env "${env[@]}" aws s3 sync "$dir" "$dest" --endpoint-url "$e" --only-show-errors --exclude "*.json" --exclude ".uploaded-*" --content-type application/octet-stream
-  env "${env[@]}" aws s3 cp "$dir" "$dest" --recursive --endpoint-url "$e" --only-show-errors --exclude "*" --include "*.json" --exclude "index.json" --content-type application/json
-  env "${env[@]}" aws s3 cp "$dir/index.json" "$dest/index.json" --endpoint-url "$e" --only-show-errors --content-type application/json
-}
-step upload s3_up "$WORK/themed" "$NAME"
-[ "${PACKS_ONLY:-}" = 1 ] || step upload-names s3_up "$WORK/names" "$NAMES_NAME"
+[ "${PACKS_ONLY:-}" = 1 ] || step upload-names up_files "$WORK/names" "$NAMES_NAME"
+# (The packs' files: done, or waited for.)
+wait "$UP" || { echo "upload: failed (WORK/upload.log)" >&2; exit 1; }
+UP=
+grep -E "^upload: [0-9]+ s" "$WORK/upload.log" || true
+# Their index.json last: the packs', then the name index's.
+up_index "$WORK/themed" "$NAME"
+[ "${PACKS_ONLY:-}" = 1 ] || up_index "$WORK/names" "$NAMES_NAME"
 # The build's record, with the uploads' times: beside the build, as NAME-baseline (one
 # there already, from a run before this one finished, is replaced).
 "$REPO/tools/goblin/baseline.sh" "$WORK" "$WORK/baseline" "$NAME"
