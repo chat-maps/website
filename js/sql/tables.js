@@ -203,7 +203,7 @@ export const TABLES = {
   // The map's data: a tag's features in a box (kind = 'amenity=cafe', or like
   // 'amenity=%' for every amenity, or 'amenity=ca%'), read whole (one batch).
   pois: {
-    cols: { kind: "TEXT", name: "TEXT", osm: "TEXT", tags: "TEXT", lon: "REAL", lat: "REAL", geom: "TEXT", shape: "TEXT", members: "TEXT" },
+    cols: { kind: "TEXT", name: "TEXT", osm: "TEXT", tags: "TEXT", popularity: "INTEGER", lon: "REAL", lat: "REAL", geom: "TEXT", shape: "TEXT", members: "TEXT" },
     pushed: ["kind"],
     id: ["osm", "kind"],
     needs: "a tag and a box: kind = 'amenity=cafe' (or like 'amenity=%') and within(geom, 'Kitchener') or lon and lat ranges",
@@ -278,7 +278,8 @@ const starts = (k, s) => k.startsWith(s.prefix) || (s.words && k.includes(` ${s.
 const aliasOf = (b, i) => b.cols.also[i] || b.cols.name[i];
 // The index's field a column is read from (lon, lat and geom: from x and y). town, region
 // and country: the reader's, from the row's town id (reader.js townsOf; #561). popularity:
-// flags' QRank (flags >> 2; its lower bits, Wikidata's and pins', not ours to show);
+// flags' QRank (flags >> 2; its lower bits, Wikidata's and pins', not ours to show; pois'
+// flags: the reader's, from the name index's qrank.bin, reader.js poiRows);
 // size_m2: area's (log2 of its box's m², 0 a point).
 const FIELD = { lon: "x", lat: "y", geom: "x", popularity: "flags", size_m2: "area", region: "town", country: "town", alias_tag: "tag" };
 const TOWN_PART = { town: 0, region: 1, country: 2 };
@@ -783,6 +784,8 @@ export function installTables(sqlite3, db, ask, scans) {
       xColumn(pCursor, pCtx, iCol) {
         const c = vtab.xCursor.get(pCursor), { b, i, d } = c.rows[c.i], k = nall[iCol];
         if (k === "distance") { X.sqlite3_result_double(pCtx, d); return; }
+        // (popularity: pois' flags, as names': QRank's, flags >> 2, #596.)
+        if (k === "popularity") { const f = b.cols.flags?.[i]; if (f == null || f === "") X.sqlite3_result_null(pCtx); else X.sqlite3_result_int(pCtx, +f >> 2); return; }
         if (ARGS.includes(k)) { capi.sqlite3_result_js(pCtx, c.args[k] ?? null); return; }
         if (k === "lon" || k === "lat") { X.sqlite3_result_double(pCtx, b.cols[k === "lon" ? "x" : "y"][i] / 1e5); return; }
         if (k === "geom") {

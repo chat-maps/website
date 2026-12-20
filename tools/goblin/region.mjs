@@ -20,7 +20,6 @@
 // crossings (no "king and university"). Its ranks the build's, from its name index's
 // qrank.bin (#596: cutQrank), where it has one; else QRANK's file, or none.
 import { mkdir, open, writeFile, readFile } from "node:fs/promises";
-import { gunzipSync } from "node:zlib";
 import { existsSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { dirname, join } from "node:path";
@@ -29,7 +28,7 @@ import { openGoblin } from "../../js/goblin/index.js";
 import { boundaryOf, BOUNDARIES } from "../../js/lib/data-places.js";
 import { regionIndex } from "@cldellow/places/region";
 import { PLACES } from "../../js/core/places.js";
-import { cellOf } from "../../js/goblin/names.js";
+import { qrankIn } from "../../js/goblin/qrank.js";
 
 const BUILDS = "https://files.furfle.com/site/goblin";
 
@@ -156,29 +155,7 @@ export async function cutQrank(namesBase, bbox, file, { fetch: fetchFn = globalT
   if (!r.ok) throw new Error(`region: ${namesBase}/index.json: HTTP ${r.status}`);
   const q = (await r.json()).qrank;
   if (!q) return null;
-  const z = q.zoom, xy = (p) => cellOf(p, z).split("/").map(Number);
-  const [x0, y1] = xy([bbox[0], bbox[1]]), [x1, y0] = xy([bbox[2], bbox[3]]);
-  const key = (x, y) => x * 2 ** z + y;
-  const ranks = new Map();
-  for (const [first, last, offset, bytes] of q.blocks) {
-    let meets = false;
-    for (let x = Math.max(x0, Math.floor(first / 2 ** z)); x <= Math.min(x1, Math.floor(last / 2 ** z)) && !meets; x++) meets = key(x, y0) <= last && key(x, y1) >= first;
-    if (!meets) continue;
-    const res = await fetchFn(`${namesBase}/${q.file}`, { headers: { Range: `bytes=${offset}-${offset + bytes - 1}` } });
-    if (!res.ok) throw new Error(`region: ${namesBase}/${q.file}: HTTP ${res.status}`);
-    const b = gunzipSync(new Uint8Array(await res.arrayBuffer()));
-    let at = 0;
-    const get = () => { let n = 0, m = 1, c; do { c = b[at++]; n += (c & 127) * m; m *= 128; } while (c & 128); return n; };
-    let cell = 0, id = 0;
-    while (at < b.length) {
-      const dc = get();
-      if (dc) id = 0;
-      cell += dc; id += get();
-      const rank = b[at++];
-      const x = Math.floor(cell / 2 ** z), y = cell % 2 ** z;
-      if (x >= x0 && x <= x1 && y >= y0 && y <= y1) ranks.set(id, rank);
-    }
-  }
+  const ranks = await qrankIn(namesBase, q, bbox, { fetch: fetchFn });
   await writeFile(file, "Entity,QRank\n" + [...ranks].map(([id, rank]) => `Q${id},${10 ** (rank / 10)}\n`).join(""));
   return ranks.size;
 }

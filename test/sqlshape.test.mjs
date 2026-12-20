@@ -27,3 +27,11 @@ test("pois: a way's point is in its shape (#582): an L-shaped park's, not its bo
   const road = { type: "Feature", geometry: { type: "LineString", coordinates: [[0, 0], [1, 1], [2, 0]] }, properties: { "@type": "way", "@id": 2, leisure: "park", "@bbox": [0, 0, 2, 1] } };
   assert.deepEqual(Object.values(poiRows([road], q)[0]), [100000, 100000]);
 });
+
+test("pois.popularity (#596): its wikidata's rank from the name index's qrank.bin, 0 none; empty with no ranks", () => {
+  const q = { rules: [{ tourism: "museum" }], fields: ["flags"] };
+  const m = (wikidata) => ({ type: "Feature", geometry: { type: "Point", coordinates: [0, 0] }, properties: { "@type": "node", "@id": 1, tourism: "museum", ...(wikidata ? { wikidata } : {}) } });
+  const ranks = new Map([[486358, 67]]);
+  assert.deepEqual(poiRows([m("Q486358"), m("Q1"), m(null)], { ...q, ranks }).map((r) => r.flags), [String(67 << 2), "0", "0"]);
+  assert.deepEqual(poiRows([m("Q486358")], q).map((r) => r.flags), [""]);
+});
