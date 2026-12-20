@@ -111,46 +111,57 @@ enum Expr {
     Or(Vec<Expr>),
     Not(Box<Expr>),
     Type(GType),
-    Field(String),
+    Field(usize),
     False,
     /// Key, values, whether "" (missing) matches, and %substring% patterns.
-    Any(String, HashSet<String>, bool, Vec<String>),
+    Any(usize, rustc_hash::FxHashSet<String>, bool, Vec<String>),
 }
 
-fn parse_expr(v: &serde_json::Value) -> Expr {
+/// The keys the expressions name: an expression's key is its place here (key_at).
+const MAX_KEYS: usize = 64;
+fn key_at(keys: &mut Vec<String>, k: String) -> usize {
+    keys.iter().position(|x| *x == k).unwrap_or_else(|| {
+        keys.push(k);
+        assert!(keys.len() <= MAX_KEYS, "omt_tables.json: more than {MAX_KEYS} keys");
+        keys.len() - 1
+    })
+}
+
+fn parse_expr(v: &serde_json::Value, keys: &mut Vec<String>) -> Expr {
     let a = v.as_array().expect("an expression");
     let op = a[0].as_str().unwrap();
     let s = |i: usize| a[i].as_str().unwrap().to_string();
     match op {
-        "and" => Expr::And(a[1..].iter().map(parse_expr).collect()),
-        "or" => Expr::Or(a[1..].iter().map(parse_expr).collect()),
-        "not" => Expr::Not(Box::new(parse_expr(&a[1]))),
+        "and" => Expr::And(a[1..].iter().map(|x| parse_expr(x, keys)).collect()),
+        "or" => Expr::Or(a[1..].iter().map(|x| parse_expr(x, keys)).collect()),
+        "not" => Expr::Not(Box::new(parse_expr(&a[1], keys))),
         "type" => Expr::Type(match a[1].as_str().unwrap() {
             "point" => GType::Point,
             "linestring" => GType::Line,
             _ => GType::Polygon,
         }),
-        "field" => Expr::Field(s(1)),
+        "field" => Expr::Field(key_at(keys, s(1))),
         "false" => Expr::False,
         "any" => {
             let vals: Vec<String> = a[2].as_array().unwrap().iter().map(|x| x.as_str().unwrap().to_string()).collect();
             let pats = vals.iter().filter(|w| w.len() >= 2 && w.starts_with('%') && w.ends_with('%')).map(|w| w[1..w.len() - 1].to_string()).collect();
             let empty = vals.iter().any(|w| w.is_empty());
-            Expr::Any(s(1), vals.into_iter().collect(), empty, pats)
+            Expr::Any(key_at(keys, s(1)), vals.into_iter().collect(), empty, pats)
         }
         _ => panic!("omt_tables.json: unknown op {op}"),
     }
 }
 
-fn eval(e: &Expr, t: Tags, g: GType) -> bool {
+/// t: each key's value (get's: its first tag's), by its place in Tables' keys.
+fn eval(e: &Expr, t: &[Option<&str>; MAX_KEYS], g: GType) -> bool {
     match e {
         Expr::And(xs) => xs.iter().all(|x| eval(x, t, g)),
         Expr::Or(xs) => xs.iter().any(|x| eval(x, t, g)),
         Expr::Not(x) => !eval(x, t, g),
         Expr::Type(want) => *want == g,
-        Expr::Field(k) => nz(t, k).is_some(),
+        Expr::Field(k) => t[*k].is_some_and(|v| !v.is_empty()),
         Expr::False => false,
-        Expr::Any(k, vals, empty, pats) => match get(t, k) {
+        Expr::Any(k, vals, empty, pats) => match t[*k] {
             None | Some("") if *empty => true,
             None => false,
             Some(v) => vals.contains(v) || pats.iter().any(|p| v.contains(p.as_str())),
@@ -229,6 +240,8 @@ fn table_of(name: &str) -> Option<Table> {
 
 struct Tables {
     by_type: [Vec<(Table, Expr)>; 3],
+    /// The keys the expressions name, and their places.
+    keys: rustc_hash::FxHashMap<String, usize>,
     langs: HashSet<String>,
 }
 
@@ -237,18 +250,20 @@ fn tables() -> &'static Tables {
     T.get_or_init(|| {
         let m: serde_json::Value = serde_json::from_str(include_str!("omt_tables.json")).unwrap();
         let mut by_type: [Vec<(Table, Expr)>; 3] = [Vec::new(), Vec::new(), Vec::new()];
+        let mut keys = Vec::new();
         for (name, e) in m.as_object().unwrap() {
             let tb = table_of(name).unwrap_or_else(|| panic!("omt_tables.json: unknown table {name}"));
             // (A table is tried for each geometry type its expression names.)
             let text = e.to_string();
             for (n, g) in ["\"point\"", "\"linestring\"", "\"polygon\""].iter().enumerate() {
                 if text.contains(g) {
-                    by_type[n].push((tb, parse_expr(e)));
+                    by_type[n].push((tb, parse_expr(e, &mut keys)));
                 }
             }
         }
         let langs: Vec<String> = serde_json::from_str(include_str!("omt_langs.json")).unwrap();
-        Tables { by_type, langs: langs.into_iter().collect() }
+        let keys = keys.into_iter().enumerate().map(|(i, k)| (k, i)).collect();
+        Tables { by_type, keys, langs: langs.into_iter().collect() }
     })
 }
 
@@ -259,7 +274,14 @@ pub fn tables_for(t: Tags, g: GType) -> Vec<Table> {
         GType::Line => 1,
         GType::Polygon => 2,
     };
-    tables().by_type[n].iter().filter(|(_, e)| eval(e, t, g)).map(|(tb, _)| *tb).collect()
+    let tb = tables();
+    let mut vals: [Option<&str>; MAX_KEYS] = [None; MAX_KEYS];
+    for (k, v) in t {
+        if let Some(&i) = tb.keys.get(&**k) {
+            vals[i].get_or_insert(&**v);
+        }
+    }
+    tb.by_type[n].iter().filter(|(_, e)| eval(e, &vals, g)).map(|(tb, _)| *tb).collect()
 }
 
 // ---- Planetiler's parsing ----
