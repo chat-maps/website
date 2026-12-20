@@ -288,7 +288,7 @@ export function openHelp({ examples, onTry, onBench, page = "start" }) {
       parts.push(el("h4", "help-group help-ex-all", "Examples"), ...examplesOf(id));
     } else if (id === "params") {
       parts.push(el("h3", "", "Parameters"));
-      parts.push(el("p", "help-lede", "A named parameter, <code>:place</code> (or <code>@place</code>, <code>$place</code>), gets a box under the query. What's typed there is its value (a number, if it reads as one), and Copy link keeps it."));
+      parts.push(el("p", "help-lede", "A named parameter, <code>:place</code> (or <code>@place</code>, <code>$place</code>), gets an input box under the query. What's typed there flows into the query, making templatable queries possible."));
       parts.push(el("h5", "", "Example"), ...examplesOf(id));
     } else if (id === "budget") {
       parts.push(el("h3", "", "The read budget"));
