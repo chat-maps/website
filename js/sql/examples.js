@@ -274,27 +274,19 @@ from b order by metres`,
   },
   {
     label: "Kitchener's commonest amenities",
-    caption: "From the map's data's counts, a tile at a time: count an estimate (a tile partly in Kitchener counts its part), between least and most.",
-    sql: `select value, count, least, most
-from tag_counts
-where key = 'amenity' and within(geom, 'Kitchener')
-order by count desc limit 20`,
+    sql: `select substr(kind, 9) as amenity, count(*) as n
+from pois
+where kind like 'amenity=%' and within(geom, 'Kitchener')
+group by kind
+order by n desc limit 20`,
   },
   {
     label: "…then list one of them: Kitchener's places of worship",
-    caption: "`tag_counts` says how many; `pois` lists them, with their tags.",
     shows: "map",
     sql: `select name, json_extract(tags, '$.religion') as religion, lon, lat
 from pois
 where kind = 'amenity=place_of_worship' and within(geom, 'Kitchener')
 order by religion nulls last`,
-  },
-  {
-    label: "Toronto's cuisines",
-    sql: `select value as cuisine, count
-from tag_counts
-where key = 'cuisine' and within(geom, 'Toronto')
-order by count desc limit 20`,
   },
   {
     label: "Kitchener's parks and bus stops, in its boundary",

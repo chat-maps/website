@@ -68,38 +68,12 @@ export const TABLES = {
       ["shape", "Its GeoJSON: point, line or outline. For <code>line_length()</code>, <code>area()</code>, <code>within(x.geom, n.shape)</code>, etc. For speed, prefer <code>geom</code> if you don't need the full shape."],
       ["members", "A relation's members, as JSON: <code>[{\"osm\": \"n123\", \"role\": \"platform\"}, …]</code>. Empty for nodes and ways. Use <code>json_each(members)</code> to join them."],
     ],
-    examples: ["what tags Kitchener's cafés have", "Kitchener's cafés, by cuisine", "Waterloo's biggest parks", "Blue Mountain's runs, on the map", "ski runs at Blue Mountain, by difficulty", "Waterloo's longest streets", "Ontario's Tim Hortons with no opening hours", "Paris cafés with outdoor seating", "the bus routes that stop at Kitchener's Central Station"],
-  },
-  tag_counts: {
-    blurb: "Quick tallies of a tag's values over an area, like Kitchener's commonest amenities, without downloading any features.",
-    needs: "<b>Needs a key and a box.</b> <code>key = 'amenity'</code>, and <code>within(geom, …)</code> or <code>lon</code>/<code>lat</code> ranges.",
-    note: "<b>What it can't count</b><ul><li>Descriptive keys: names, addresses, <code>brand</code>, <code>operator</code>, <code>website</code>, <code>opening_hours</code>…</li><li>Rare free-text values: <code>cuisine=Thai</code> is dropped, <code>cuisine=thai</code> is counted.</li><li>For those, use <a href=\"#\" data-go=\"pois\"><code>pois</code></a> with <code>has_tag()</code>.</li></ul>",
-    estimate: "<p><b>Why it's an estimate.</b> Counts are kept per tile. A tile wholly inside your box counts in full; a tile on its edge counts in proportion to how much of it is inside.</p><p><span class=\"sw in\"></span><code>least</code>: only the tiles wholly inside. <span class=\"sw edge\"></span><code>most</code>: every tile it touches, edge and inside.</p>",
-    cols: [
-      ["key", "The tag's key: <code>amenity</code>.", "read"],
-      ["value", "One of its values: <code>cafe</code>."],
-      ["count", "The estimate."],
-      ["least, most", "The bounds around it."],
-      ["lon, lat, geom", "The area to count over (not a feature's point).", "box"],
-    ],
-    examples: ["Kitchener's commonest amenities", "…then list one of them: Kitchener's places of worship", "Toronto's cuisines"],
+    examples: ["what tags Kitchener's cafés have", "Kitchener's cafés, by cuisine", "Waterloo's biggest parks", "Blue Mountain's runs, on the map", "ski runs at Blue Mountain, by difficulty", "Waterloo's longest streets", "Ontario's Tim Hortons with no opening hours", "Paris cafés with outdoor seating", "the bus routes that stop at Kitchener's Central Station", "Kitchener's commonest amenities", "…then list one of them: Kitchener's places of worship"],
   },
 };
 
-// tag_counts' estimate, drawn: a box (blue) over a grid of tiles, the one wholly inside
-// (least's) and those it only touches (most's too).
-const TILES_SVG = (() => {
-  const inside = new Set(["1,1"]), touched = new Set(["1,0", "2,0", "0,1", "2,1", "0,2", "1,2", "2,2"]);
-  let r = "";
-  for (let y = 0; y < 3; y++) for (let x = 0; x < 4; x++) {
-    const k = `${x},${y}`, f = inside.has(k) ? "#bbf7d0" : touched.has(k) ? "#fef3c7" : "#fff";
-    r += `<rect x="${x * 50}" y="${y * 50}" width="50" height="50" fill="${f}"/>`;
-  }
-  return `<svg viewBox="0 0 200 150" width="200" height="150" aria-hidden="true"><g stroke="#d1d5db">${r}</g><rect x="30" y="30" width="105" height="95" fill="none" stroke="#2563eb" stroke-width="2.5"/></svg>`;
-})();
-
-const CARD = { names: "places by name", addresses: "house numbers", crossings: "intersections", pois: "map features", tag_counts: "tallies" };
-const NEEDS = { names: "needs a name", addresses: "needs a number or a box", crossings: "needs at least one street", pois: "needs a tag and a box", tag_counts: "needs a key and a box" };
+const CARD = { names: "places by name", addresses: "house numbers", crossings: "intersections", pois: "map features" };
+const NEEDS = { names: "needs a name", addresses: "needs a number or a box", crossings: "needs at least one street", pois: "needs a tag and a box" };
 const TAG = { read: ["k", "limits network data"], box: ["k", "limits network data"], has_tag: ["k", "limits network data"] };
 
 // The functions, in groups: [heading, [call, what it does, whether it limits network data]].
@@ -268,7 +242,7 @@ export function openHelp({ examples, onTry, page = "start" }) {
     const parts = [];
     if (id === "start") {
       parts.push(el("h3", "", "SQLite, over the whole planet, in your browser"));
-      parts.push(el("p", "help-lede", `We expose five <a href="https://www.sqlite.org/vtab.html" target="_blank" rel="noopener">virtual tables</a>. Queries against them read only as much as needed to satisfy the WHERE and LIMIT clauses -- it's important to specify them!`));
+      parts.push(el("p", "help-lede", `We expose four <a href="https://www.sqlite.org/vtab.html" target="_blank" rel="noopener">virtual tables</a>. Queries against them read only as much as needed to satisfy the WHERE and LIMIT clauses -- it's important to specify them!`));
       const cards = el("div", "help-cards");
       for (const [t, d] of Object.entries(TABLES)) {
         const a = el("a", "help-card", `<div class="help-card-h"><b>${t}</b><span class="help-needs">${NEEDS[t]}</span></div><p>${d.blurb.split(". ")[0].replace(/\.$/, "")}.</p><span class="help-more">Learn more →</span>`);
@@ -293,7 +267,6 @@ export function openHelp({ examples, onTry, page = "start" }) {
       const d = TABLES[id];
       parts.push(el("h3", "", `<code>${id}</code> ${esc(CARD[id])}`), el("p", "help-lede", d.blurb), el("div", "help-need", d.needs));
       if (d.note) parts.push(el("div", "help-note", d.note));
-      if (d.estimate) parts.push(el("div", "help-est", TILES_SVG + `<div>${d.estimate}</div>`));
       const t = el("table", "help-cols", "<thead><tr><th>Column</th><th>What it is</th><th></th></tr></thead>");
       const tb = el("tbody");
       for (const [c, what, tag] of d.cols) tb.append(el("tr", "", `<td>${esc(c)}</td><td>${what}</td><td>${tag ? `<span class="help-tag k">${TAG[tag][1]}</span>` : `<span class="help-tag f">checked after</span>`}</td>`));
