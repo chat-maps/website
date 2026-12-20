@@ -25,7 +25,7 @@ export const TABLES = {
       ["size_m2", "The size of its bounding box, in square metres, roughly. 0 for a point."],
       ["lon, lat, geom", "Its point for nodes, or a point in/on the shape for ways/relations. <code>geom</code> is the same point as GeoJSON", "box"],
     ],
-    examples: ["a name", "Tim Hortons in Ontario, by kind", "Kitchener's Tim Hortons, the slow way", "Kitchener's Tim Hortons, the quick way", "any five Tim Hortons", "public libraries in the Region of Waterloo", "the best-known Waterloos"],
+    examples: ["a name", "every tag of each thing named Kitchener City Hall", "Tim Hortons in Ontario, by kind", "Kitchener's Tim Hortons, the slow way", "Kitchener's Tim Hortons, the quick way", "any five Tim Hortons", "public libraries in the Region of Waterloo", "the best-known Waterloos"],
   },
   addresses: {
     blurb: "Every house number, with its street and city.",

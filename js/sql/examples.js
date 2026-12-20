@@ -419,4 +419,13 @@ from pois h left join nearest('highway=bus_stop', h.geom) n
 where h.kind like 'addr:housenumber=%' and within(h.geom, 'Waterloo, Ontario')
 order by n.distance is null, n.distance`,
   },
+  {
+    label: "every tag of each thing named Kitchener City Hall",
+    caption: "A name's row has one `kind`; its `osm` id finds it in `pois`, whose `tags` has the rest (City Hall is `building=public` too). `json_each()` lists them a row each.",
+    sql: `select distinct n.osm, n.kind, t.key || '=' || t.value as tag
+from names n
+join pois p on p.kind = n.kind and within(p.geom, around(n.geom, 10)) and p.osm = n.osm,
+  json_each(p.tags) t
+where n.name = 'Kitchener City Hall' and within(n.geom, 'Kitchener')`,
+  },
 ];
