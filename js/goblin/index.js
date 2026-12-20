@@ -151,13 +151,33 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   // in the whole), each small enough to upload and to read quickly cold (#339). A tile too
   // big for one is cut across several (#534), so a range may span two or more: a request
   // to each, side by side.
-  // (As written, maybe just their starts: js/goblin/parts.js.)
-  const parts = index.parts ? partsOf(index.parts, "tiles") : index.pack ? [{ file: index.pack, start: 0 }] : [];
+  // (As written, maybe just their starts: js/goblin/parts.js. Or, #584, in a file of their
+  // own, tiles.parts.json, for the tools; and in the tiles' pieces, read with them: a
+  // visit knows only its tiles' parts, `known`, each with its number.)
+  const ownParts = index.parts && !Array.isArray(index.parts) ? index.parts : null;
+  const partsCount = ownParts ? ownParts.count : index.parts ? index.parts.length : index.pack ? 1 : 0;
+  const fromPieces = !!(ownParts && pieced?.parts);
+  let parts = [];
+  if (ownParts && !fromPieces) {
+    const r = await fetchFn(`${base}/${ownParts.file}`);
+    if (!r.ok) throw new Error(`goblin: ${base}/${ownParts.file}: HTTP ${r.status}`);
+    parts = partsOf(await r.json(), "tiles");
+  } else if (index.parts && !ownParts) parts = partsOf(index.parts, "tiles");
+  else if (index.pack) parts = [{ file: index.pack, start: 0 }];
+  parts.forEach((p, i) => { p.i = i; });
+  const known = new Map(parts.map((p) => [p.i, p]));
+  const learnParts = (list) => {
+    let added = false;
+    for (const [i, start] of list) if (!known.has(i)) { known.set(i, { file: `tiles.${i}.pack`, start, i }); added = true; }
+    if (added) parts = [...known.values()].sort((a, b) => a.start - b.start);
+  };
   const range = async (what, start, length) => {
     const end = start + length, reads = [];
     for (let at = start; at < end;) {
-      const i = partIndex(parts, at), part = parts[i];
-      const stop = Math.min(end, i + 1 < parts.length ? parts[i + 1].start : Infinity);
+      const part = parts[partIndex(parts, at)];
+      const next = known.get(part.i + 1);
+      if (!next && part.i + 1 < partsCount) throw new Error(`goblin: ${what}: part ${part.i + 1}'s start isn't known`);
+      const stop = Math.min(end, next ? next.start : Infinity);
       reads.push(rangeOf(what, part.file, at - part.start, stop - at));
       at = stop;
     }
@@ -186,7 +206,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   // goblin-0/1: a tile's records, whole: { records, bytes }.
   const loadTile = (tip) => cached(tip, async () => {
     const t = byTip.get(tip);
-    const r = parts.length ? new Response((await range(`tile ${tip}`, t.offset, t.bytes)).bytes) : await fetchFn(`${base}/tiles/${tip}.${format.ext}${bustQ()}`);
+    const r = partsCount ? new Response((await range(`tile ${tip}`, t.offset, t.bytes)).bytes) : await fetchFn(`${base}/tiles/${tip}.${format.ext}${bustQ()}`);
     if (!r.ok) throw new Error(`goblin: tile ${tip}: HTTP ${r.status}`);
     return { records: await format.read(r), bytes: t.bytes };
   });
@@ -833,7 +853,9 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       for (let i = a; i <= b; i++) {
         const p = unread[i];
         p.tiles = got.then(async (bytes) => {
-          const list = decodePiece(await gunzipBytes(bytes.subarray(p.at - start, p.at - start + p.length)));
+          const got = decodePiece(await gunzipBytes(bytes.subarray(p.at - start, p.at - start + p.length)), !!pieced.parts);
+          const list = pieced.parts ? got.tiles : got;
+          if (pieced.parts && fromPieces) learnParts(got.parts);
           know(list);
           return list;
         });

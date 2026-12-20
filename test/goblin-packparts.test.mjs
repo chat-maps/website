@@ -65,7 +65,11 @@ test("pack parts: a sidecar in small parts reads as one in a single pack", async
     build(small, 3000);
     build(one, 1e9);
     const index = JSON.parse(readFileSync(join(small, "index.json")));
-    assert.ok(index.parts.length >= 4 && index.parts.every((p) => typeof p === "number"), JSON.stringify(index.parts));
+    // (Their starts in a file of their own, and in the tiles' pieces: #584.)
+    const starts = JSON.parse(readFileSync(join(small, index.parts.file)));
+    assert.ok(starts.length >= 4 && starts.every((p) => typeof p === "number"), JSON.stringify(starts));
+    assert.deepEqual(index.parts, { file: "tiles.parts.json", count: starts.length });
+    assert.equal(index.tiles.pieces.parts, starts.length);
     const kinds = JSON.parse(readFileSync(join(small, "kinds.json")));
     assert.ok(kinds.parts.length > 1 && kinds.parts.every((p) => typeof p === "number"));
     assert.ok(index.columns.pieces.columns.parts.every((p) => typeof p === "number"));
@@ -137,13 +141,23 @@ test("pack parts: a tile cut across parts (#534) reads as it would whole, in the
     assert.equal(gunzipSync(readFileSync(join(cut, "hashes/tiles.tsv.gz"))).toString(), gunzipSync(readFileSync(join(one, "hashes/tiles.tsv.gz"))).toString());
     // The page: the same features, by the tiles, the head columns and the by-kind copy.
     for (const out of [one, cut]) execFileSync("node", [join(root, "tools/goblin/tilesbin.mjs"), out], { stdio: "ignore" });
+    // (#584: the parts' starts then in tiles.parts.json and the tiles' pieces, not index.json:
+    // goblin-rs reads them there, to the same name index and hashes.)
+    assert.deepEqual(JSON.parse(readFileSync(join(cut, "index.json"))).parts, { file: "tiles.parts.json", count: starts.length });
+    goblin(["names", cut, join(cut, "names-bin")], { stdio: "ignore" });
+    goblin(["hashes", cut, join(cut, "names-bin"), join(cut, "hashes-bin")], { stdio: "ignore" });
+    for (const f of ["index.json", "names.bin"]) assert.ok(readFileSync(join(cut, "names", f)).equals(readFileSync(join(cut, "names-bin", f))), f);
+    assert.equal(gunzipSync(readFileSync(join(cut, "hashes-bin/tiles.tsv.gz"))).toString(), gunzipSync(readFileSync(join(one, "hashes/tiles.tsv.gz"))).toString());
     const ids = (fc) => fc.features.map((f) => f.id).sort();
     const bbox = boxOf(5, 8, 11).map((v, i) => v + (i < 2 ? -1 : 1));
-    for (const [opts, filter] of [[{ kinds: 0 }, (t) => t.amenity === "hospital"], [{ columns: 0, kinds: Infinity }, (t) => t.amenity === "cafe"], [{ columns: Infinity, kinds: Infinity }, (t) => t.building === "yes"]]) {
+    for (const [opts, filter] of [[{ kinds: 0 }, (t) => t.amenity === "hospital"], [{ columns: 0, kinds: Infinity }, (t) => t.amenity === "cafe"], [{ columns: Infinity, kinds: Infinity }, (t) => t.building === "yes"], [{ tilePieces: false, kinds: Infinity }, (t) => t.building === "yes"]]) {
       const a = await (await openGoblin("base", { fetch: fetchIn(one), ...opts })).query({ bbox, filter });
-      const b = await (await openGoblin("base", { fetch: fetchIn(cut), ...opts })).query({ bbox, filter });
+      const asked = [], fetch = (url, o) => (asked.push(url), fetchIn(cut)(url, o));
+      const b = await (await openGoblin("base", { fetch, ...opts })).query({ bbox, filter });
       assert.ok(ids(a).length > 0);
       assert.deepEqual(ids(b), ids(a));
+      // (A visit by the pieces reads its parts' starts there: not tiles.parts.json.)
+      assert.equal(asked.filter((u) => u.includes("tiles.parts.json")).length, opts.tilePieces === false ? 1 : 0);
     }
   } finally {
     rmSync(dir, { recursive: true, force: true });

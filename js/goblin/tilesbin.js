@@ -102,6 +102,11 @@ export function decodeTiles(bytes) {
 // side in tiles.pieces.bin; index.json's `tiles.pieces` says where (piecesRoot). A piece:
 // its tiles' places in the list (runs of neighbours: how many before, how many), each
 // run's offset in the pack, then the tiles as encodeTiles has them.
+// With the pack's parts (#584: `tiles.pieces.parts`, how many there are), after the runs, each
+// run's parts: from the one its first byte is in to the one after its last byte's (where
+// that one ends), as the first's number, how many, how far the run starts into it, and
+// each start after from the one before. A visit then reads only its tiles' parts' starts,
+// not the planet's 12,829 in index.json.
 export const PIECE_ZOOM = 6;
 const varints = () => {
   const out = [];
@@ -129,21 +134,38 @@ export function piecesOf(tiles, zoom = PIECE_ZOOM) {
   return [low, ...list];
 }
 
-/** A piece's tiles (index.json's, at their places `at` in the list) -> its bytes, before gzip. */
-export function encodePiece(tiles, at, themes) {
+// The part (its number) a pack's byte `at` is in: the last of `starts` at or before it.
+const partOf = (starts, at) => {
+  let lo = 0, hi = starts.length - 1;
+  while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (starts[mid] <= at) lo = mid; else hi = mid - 1; }
+  return lo;
+};
+
+/** A piece's tiles (index.json's, at their places `at` in the list) -> its bytes, before gzip.
+ *  starts: the pack's parts' (#584), to put theirs in it; null, none. */
+export function encodePiece(tiles, at, themes, starts = null) {
   const { out, put } = varints();
   const runs = [];
   at.forEach((i, k) => (k && at[k - 1] === i - 1 ? runs.at(-1).n++ : runs.push({ i, n: 1 })));
   put(runs.length);
   let end = 0;
   for (const r of runs) { put(r.i - end); put(r.n); put(tiles[r.i].offset); end = r.i + r.n; }
+  if (starts) {
+    for (const r of runs) {
+      const from = tiles[r.i].offset, last = tiles[r.i + r.n - 1], to = last.offset + last.bytes;
+      const a = partOf(starts, from), b = Math.min(Math.max(a, partOf(starts, to - 1)) + 1, starts.length - 1);
+      put(a); put(b - a + 1); put(from - starts[a]);
+      for (let j = a + 1; j <= b; j++) put(starts[j] - starts[j - 1]);
+    }
+  }
   let offset = 0;
   const own = at.map((i) => { const t = { ...tiles[i], offset }; offset += t.bytes; return t; });
   return Uint8Array.from([...out, ...encodeTiles(own, themes)]);
 }
 
-/** A piece's bytes (gunzipped) -> its tiles, each with `at`, its place in the list. */
-export function decodePiece(bytes) {
+/** A piece's bytes (gunzipped) -> its tiles, each with `at`, its place in the list. With
+ *  parts (#584): { tiles, parts: [[its number, its start], …] }. */
+export function decodePiece(bytes, parts = false) {
   let p = 0;
   const get = () => {
     let n = 0, m = 1, b;
@@ -153,6 +175,14 @@ export function decodePiece(bytes) {
   const runs = [];
   let end = 0;
   for (let k = get(); k > 0; k--) { const i = end + get(), n = get(); runs.push({ i, n, offset: get() }); end = i + n; }
+  const starts = [];
+  if (parts) {
+    for (const r of runs) {
+      const a = get(), n = get();
+      let start = r.offset - get();
+      for (let j = 0; j < n; j++) { if (j) start += get(); starts.push([a + j, start]); }
+    }
+  }
   const tiles = decodeTiles(bytes.subarray(p));
   let k = 0;
   for (const r of runs) {
@@ -160,7 +190,7 @@ export function decodePiece(bytes) {
     for (let j = 0; j < r.n; j++, k++) { tiles[k].at = r.i + j; tiles[k].offset = offset; offset += tiles[k].bytes; }
   }
   if (k !== tiles.length) throw new Error("tiles.bin: a piece's runs aren't its tiles");
-  return tiles;
+  return parts ? { tiles, parts: starts } : tiles;
 }
 
 /** A piece's box: its cell's, or (the tiles above the pieces' zoom) the world's. */

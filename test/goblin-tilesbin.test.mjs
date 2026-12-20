@@ -104,6 +104,28 @@ test("tiles.bin: its pieces, a cell's tiles each, and the tiles above the cells'
   assert.throws(() => piecesOf([tiles[1], tiles[4], tiles[2]]), /aren't side by side/);
 });
 
+test("tiles.bin: a piece has its tiles' pack parts' starts, and the next one's (#584)", () => {
+  const tiles = piecesTiles(), end = tiles.at(-1).offset + tiles.at(-1).bytes;
+  // (Parts every 150 bytes, whatever is there: tiles cut across them.)
+  const starts = [];
+  for (let at = 0; at < end; at += 150) starts.push(at);
+  for (const p of piecesOf(tiles)) {
+    const { tiles: back, parts } = decodePiece(encodePiece(tiles, p.at, 7, starts), true);
+    assert.deepEqual(back, p.at.map((i) => ({ ...tiles[i], at: i })));
+    for (const [i, start] of parts) assert.equal(start, starts[i]);
+    const have = new Set(parts.map(([i]) => i));
+    for (const i of p.at) {
+      const t = tiles[i];
+      for (let j = 0; j < starts.length; j++) {
+        const meets = starts[j] < t.offset + t.bytes && (j + 1 === starts.length || starts[j + 1] > t.offset);
+        if (meets) assert.ok(have.has(j) && (j + 1 === starts.length || have.has(j + 1)), `tile ${i}, part ${j}`);
+      }
+    }
+  }
+  // (Without them: as before.)
+  assert.deepEqual(decodePiece(encodePiece(tiles, [1, 2], 7)), [1, 2].map((i) => ({ ...tiles[i], at: i })));
+});
+
 test("tiles.bin: a box reads only its pieces, the same tiles", async () => {
   const dir = mkdtempSync(join(tmpdir(), "tilepieces-"));
   try {

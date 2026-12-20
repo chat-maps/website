@@ -81,6 +81,13 @@ export async function cutRegion(base, bbox, out, { fetch: fetchFn = globalThis.f
     if (!res.ok) throw new Error(`region: ${base}/${index.tiles.file}: HTTP ${res.status}`);
     await keep(index.tiles.file, 0, new Uint8Array(await res.arrayBuffer()));
   }
+  // And the pack's parts' starts, where they're a file of their own (#584: tiles.parts.json):
+  // the reader has its tiles' from their pieces, goblin-rs names reads them all.
+  if (index.parts?.file) {
+    const res = await fetchFn(`${base}/${index.parts.file}`);
+    if (!res.ok) throw new Error(`region: ${base}/${index.parts.file}: HTTP ${res.status}`);
+    await keep(index.parts.file, 0, new Uint8Array(await res.arrayBuffer()));
+  }
   if (places) {
     // (Not the whole index, 37 MB: the region's places alone, a few kB for a city.)
     const { bytes, name, pointer } = await regionIndex(bbox, { index: places, fetch: fetchFn });
