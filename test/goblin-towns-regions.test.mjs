@@ -23,6 +23,8 @@ test("goblin names: a town's region and country", async () => {
     const rs = [
       { t: "r", id: 1, tags: admin("4", { name: "Grande Province", "name:en": "Big Province" }), p: [-80.5, 43.5], b: [-81.1, 43.1, -79.9, 43.9], g: { type: "Polygon", coordinates: [ring] } },
       { t: "r", id: 2, tags: admin("2", { name: "Smallland" }), p: [-81, 43.5], g: { type: "Polygon", coordinates: [[[-82, 42], [-80.5, 42], [-80.5, 45], [-82, 45], [-82, 42]]] } },
+      // A border line (#583: France–Germany's), smaller than the country, around Midton: not an area.
+      { t: "r", id: 3, tags: admin("2", { name: "Smallland - Otherland", type: "multilinestring", border_type: "nation" }), p: [-80.6, 43.5], g: { type: "Polygon", coordinates: [[[-80.7, 43.4], [-80.5, 43.4], [-80.5, 43.6], [-80.7, 43.6], [-80.7, 43.4]]] } },
       { t: "n", id: 10, tags: { place: "town", name: "Midton" }, p: [-80.6, 43.5] },
       { t: "n", id: 11, tags: { place: "hamlet", name: "Edgeham" }, p: [-79.75, 43.5] },
       { t: "n", id: 12, tags: { place: "village", name: "Farville" }, p: [-79.05, 43.5] },
