@@ -1,7 +1,7 @@
 // The SQL page's map colours (js/sql/layers.js) and outline() (js/sql/tables.js): #624.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { layerColors, PALETTE, DEFAULT, REST } from "../js/sql/layers.js";
+import { layerColors, rowKnobs, PALETTE, DEFAULT, REST } from "../js/sql/layers.js";
 import { circleOf, outlineShape } from "../js/sql/tables.js";
 
 test("layers: each layer a palette colour, in the order first seen; a row's color over its layer's", () => {
@@ -36,4 +36,12 @@ test("outline: a name's shape; a circle's, 64 sides around its point; a line's, 
   }
   const line = JSON.stringify({ type: "LineString", coordinates: [[0, 0], [1, 1]] });
   assert.equal(outlineShape(circleOf(line), line), null);
+});
+
+test("opacity, size and label: a row's own; outside the bounds, the nearest; not a number, none", () => {
+  const k = rowKnobs(["opacity", "size", "label"], [[0.6, 12, "Alpine"], [3, -1, ""], ["x", null, 7], [null, "8", null]]);
+  assert.deepEqual(k.opacity, [0.6, 1, null, null]);
+  assert.deepEqual(k.size, [12, 0, null, 8]);
+  assert.deepEqual(k.label, ["Alpine", null, "7", null]);
+  assert.deepEqual(rowKnobs(["shape"], [["{}"]]), { opacity: [null], size: [null], label: [null] });
 });

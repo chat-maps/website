@@ -1,6 +1,8 @@
 // The SQL page's map colours (sql.js, #624): a result's `layer` column, each of its values
 // a colour of PALETTE (in the order they're first seen) and a line of the legend; its
 // `color` column, a row's own colour (any CSS colour), over its layer's. Neither: DEFAULT.
+// And a row's own `opacity` (0 to 1: an area's fill, a line, a point), `size` (pixels: a
+// point's radius, a line's or an outline's width) and `label` (text by it on the map).
 
 export const DEFAULT = "#2563eb";
 // (The first DEFAULT: one layer looks as no layer does.)
@@ -25,4 +27,20 @@ export function layerColors(columns, rows) {
   for (const [name, color] of given) layers.set(name, color);
   const colors = rows.map((r) => own(r) || (nameOf(r) != null ? layers.get(nameOf(r)) : DEFAULT));
   return { colors, legend: [...layers].map(([name, color]) => ({ name, color })) };
+}
+
+// (opacity's and size's bounds: a number outside them is the nearest; not a number, none.)
+export const KNOBS = { opacity: [0, 1], size: [0, 40] };
+
+/** Each row's opacity, size and label: { opacity: [n|null], size: [n|null], label: [s|null] }
+ *  (null: none, the map's default). */
+export function rowKnobs(columns, rows) {
+  const out = {};
+  for (const [k, [lo, hi]] of Object.entries(KNOBS)) {
+    const c = columns.indexOf(k);
+    out[k] = rows.map((r) => { const v = c >= 0 && r[c] != null && r[c] !== "" ? Number(r[c]) : NaN; return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : null; });
+  }
+  const l = columns.indexOf("label");
+  out.label = rows.map((r) => (l >= 0 && r[l] != null && String(r[l]).trim() ? String(r[l]) : null));
+  return out;
 }
