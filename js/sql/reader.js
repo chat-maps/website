@@ -334,8 +334,10 @@ async function densest({ rules, bbox, boxes }, limit) {
 }
 // Features as pois' rows: only the fields asked for (a feature's tags and shape as JSON
 // are the dear ones). A shape's JSON kept, by its geometry, which the map's data hands
-// out again for the same feature.
-function poiRows(features, { rules, fields }) {
+// out again for the same feature. A way's or relation's shape that's a point is none: the
+// map's data has only its point, its shape being the basemap's (a plain building, a
+// wood), so null, not a point that isn't its shape (#608).
+export function poiRows(features, { rules, fields }) {
   const [key] = Object.keys(rules[0]);
   const want = new Set(fields);
   return features.map((f) => {
@@ -349,7 +351,7 @@ function poiRows(features, { rules, fields }) {
     }
     if (want.has("tags")) { const tags = {}; for (const k in p) if (k[0] !== "@") tags[k] = p[k]; r.tags = JSON.stringify(tags); }
     if (want.has("members")) r.members = JSON.stringify((p["@members"] || []).map(([t, id, role]) => ({ osm: `${t[0]}${id}`, role: role || "" })));
-    if (want.has("shape")) r.shape = f.geometry ? jsonOf(f.geometry) : "";
+    if (want.has("shape")) r.shape = f.geometry && (f.geometry.type !== "Point" || p["@type"] === "node") ? jsonOf(f.geometry) : "";
     return r;
   });
 }
