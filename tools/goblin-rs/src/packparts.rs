@@ -10,11 +10,25 @@ pub struct PackParts {
     pub list: Vec<(String, u64)>,
 }
 
+/// A sidecar's index.json `parts`, as written in it, or (#584: { file, count }, its tiles in
+/// tiles.bin) as its file, tiles.parts.json, has them: their starts. Null if neither.
+pub fn parts_value(dir: &str, index: &serde_json::Value) -> serde_json::Value {
+    match index.get("parts") {
+        Some(p) if p.get("file").is_some() => {
+            let f = format!("{dir}/{}", p["file"].as_str().unwrap());
+            serde_json::from_str(&std::fs::read_to_string(&f).unwrap_or_else(|e| panic!("{f}: {e}"))).unwrap_or_else(|e| panic!("{f}: {e}"))
+        }
+        Some(p) => p.clone(),
+        None => serde_json::Value::Null,
+    }
+}
+
 impl PackParts {
     /// From a sidecar's index.json: `parts` (their starts, as written, or { file, start }s),
     /// or one `pack`. None if neither.
     pub fn of_index(dir: &str, index: &serde_json::Value) -> Option<PackParts> {
-        let list = match (index.get("parts").and_then(|p| p.as_array()), index.get("pack").and_then(|p| p.as_str())) {
+        let parts = parts_value(dir, index);
+        let list = match (parts.as_array(), index.get("pack").and_then(|p| p.as_str())) {
             (Some(ps), _) => ps
                 .iter()
                 .enumerate()

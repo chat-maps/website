@@ -277,8 +277,8 @@ pub fn run(packs: &str, names: &str, out: &str) {
         Value::Array(list) => listed_tiles(list),
         t => decode_tiles(&gunzip(&std::fs::read(packs.join(t["file"].as_str().unwrap())).unwrap())),
     };
-    let tile_parts = match index.get("parts") {
-        Some(p) if !p.is_null() => parts_of(p, "tiles"),
+    let tile_parts = match crate::packparts::parts_value(&packs.to_string_lossy(), &index) {
+        p if !p.is_null() => parts_of(&p, "tiles"),
         _ => vec![(index["pack"].as_str().unwrap().to_string(), 0)],
     };
     let mut ranges = Vec::new();
