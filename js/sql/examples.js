@@ -273,6 +273,36 @@ select metres,
 from b order by metres`,
   },
   {
+    label: "Kitchener in a grid: how far each spot is from a supermarket",
+    caption: "`with recursive` makes rows that aren't in the data: here, a point every 300 m across Kitchener's box (from its outline), kept if it's inside Kitchener. Each then finds its nearest supermarket. Change the place or the metres in `p`.",
+    shows: "map",
+    sql: `with recursive
+  -- The place, and the grid's cell in metres.
+  p(place, metres) as (select 'Kitchener', 300),
+  -- The place's box, from its outline's corners, and the cell in degrees there.
+  box as (
+    select min(value ->> '$[0]') as w, min(value ->> '$[1]') as s, max(value ->> '$[0]') as e, max(value ->> '$[1]') as n,
+      metres / 111320.0 as dy, metres / 111320.0 / cos(radians(avg(value ->> '$[1]'))) as dx, place
+    from p, json_tree(outline(p.place))
+    where type = 'array' and json_type(value, '$[0]') in ('real', 'integer')
+  ),
+  xs(x) as (select w from box union all select x + dx from xs, box where x < e),
+  ys(y) as (select s from box union all select y + dy from ys, box where y < n),
+  grid as (
+    select x, y, dx, dy, json_object('type', 'Point', 'coordinates', json_array(x, y)) as geom
+    from xs, ys, box
+    where within(json_object('type', 'Point', 'coordinates', json_array(x, y)), place)
+  )
+select round(m.distance) as metres,
+  json_object('type', 'Polygon', 'coordinates', json_array(json_array(
+    json_array(x - dx / 2, y - dy / 2), json_array(x + dx / 2, y - dy / 2), json_array(x + dx / 2, y + dy / 2),
+    json_array(x - dx / 2, y + dy / 2), json_array(x - dx / 2, y - dy / 2)))) as shape,
+  case when m.distance < 1000 then 'under 1 km' when m.distance < 2000 then '1–2 km' else '2 km or more' end as layer,
+  case when m.distance < 1000 then '#16a34a' when m.distance < 2000 then '#fbbf24' else '#dc2626' end as color,
+  0.5 as opacity
+from grid left join nearest('shop=supermarket', grid.geom) m`,
+  },
+  {
     label: "Kitchener's commonest amenities",
     sql: `select substr(kind, 9) as amenity, count(*) as n
 from pois
