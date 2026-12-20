@@ -31,6 +31,7 @@
 #             36 minutes)
 #   STREAMS   the planet's download streams, with rclone (default 32; openplanetdata.com
 #             suggests 16-32 for 1 Gbit/s, 64 from 8); without rclone, or with GOB_URL, curl
+#             (tools/goblin/fetch-planet.sh)
 set -euo pipefail
 
 REPO=$(cd "$(dirname "$0")/../.." && pwd)
@@ -87,30 +88,14 @@ B=$REPO/tools/goblin-rs/target/release/goblin-rs
 
 GOB=$WORK/$REGION.gob
 if [ ! -s "$GOB" ]; then
-  if [ "$BOXES" = planet ] && [ -z "${GOB_URL:-}" ] && command -v rclone > /dev/null; then
-    # Many streams at once, as openplanetdata.com advises: a fast link's speed, which one
-    # curl doesn't reach. Then checked against its file index's SHA-256 (planet-latest is
-    # replaced daily: a download across that is caught here).
-    SUM=$(curl -fsS "https://download.openplanetdata.com/files?subcategory=planet&limit=200" | node -e '
-      let s = ""; process.stdin.on("data", (d) => (s += d)).on("end", () => {
-        const f = JSON.parse(s).files.find((x) => x.entity === "planet-gob");
-        if (!f) { console.error("no planet-gob in the file index"); process.exit(1); }
-        console.log(f.checksum_sha256);
-      });')
-    step gob rclone copyto --http-url https://download.openplanetdata.com :http:osm/planet/gob/v1/planet-latest.osm.gob "$GOB.part" \
-      --buffer-size 0 --disable-http2 --multi-thread-cutoff 0 --multi-thread-streams "${STREAMS:-32}" --multi-thread-chunk-size 32M --transfers 1 --stats 30s --stats-one-line
-    log "checking its SHA-256"
-    if ! echo "$SUM  $GOB.part" | sha256sum -c --quiet; then
-      echo "the planet's SHA-256 isn't the file index's: replaced while it downloaded? Delete $GOB.part and run again" >&2
-      exit 1
-    fi
-  elif [ "$BOXES" = planet ]; then
-    step gob curl -fsS -C - --retry 5 -o "$GOB.part" "${GOB_URL:-https://download.openplanetdata.com/osm/planet/gob/v1/planet-latest.osm.gob}"
+  if [ "$BOXES" = planet ]; then
+    # (vm-setup.sh starts this as it sets up: then it waits for that download.)
+    step gob "$REPO/tools/goblin/fetch-planet.sh" "$GOB"
   else
     # shellcheck disable=SC2086
     step gob node "$REPO/tools/goblin/slice.mjs" "$GOB.part" $BOXES
+    mv "$GOB.part" "$GOB"
   fi
-  mv "$GOB.part" "$GOB"
 fi
 
 # The basemap's IDs: none (#608), every shape the sidecar's own. With BASEMAP_IDS=1,
