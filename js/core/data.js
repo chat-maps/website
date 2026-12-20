@@ -162,7 +162,8 @@ export const usingGoblin = () => GOBLIN;
 // or ?names=<name> (files.furfle.com/site/goblin/<name>), or none with ?names=none; on a
 // local server, ?namesurl=<url> too. (Where there's no page, in tests, none.)
 const NAMES = params.get("names") === "none" ? null : /^[a-z0-9-]+$/.test(params.get("names") || "") ? params.get("names") : typeof location !== "undefined" ? "planet-names-20261219" : null;
-export const NAMES_URL = local && params.get("namesurl") && !params.has("names") ? params.get("namesurl") : NAMES && `https://files.furfle.com/site/goblin/${NAMES}`;
+// (A region's cut, js/core/cut.js: its own, tools/goblin/region.mjs.)
+export const NAMES_URL = CUT && !params.has("names") && !params.has("namesurl") ? `${CUT}/names` : local && params.get("namesurl") && !params.has("names") ? params.get("namesurl") : NAMES && `https://files.furfle.com/site/goblin/${NAMES}`;
 
 async function openWithGoblin() {
   // In a worker (js/goblin/worker.js), as the GOB is; on the page where there are none (tests).
