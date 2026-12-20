@@ -25,13 +25,13 @@
 // directory's) values a key: past that, "some value"; written with the keys of the same
 // entries together. A kind's tree: up to ROOT refs.
 //   goblin-rs kinds SIDECAR_DIR GOBLIN_DIR   [COPY=areas, JOBS, PART_MAX, KEYS=all,
-//   GRID=1, SPLIT_BITS, CELL_MAX, TMP_DIR; BLOCK_KB, CELL_BITS, DIR_KB, ROOT, TOP, CAP, CAP_BLOCK]
+//   GRID=1, SPLIT_BITS, CELL_MAX, AHEAD_MB, TMP_DIR; BLOCK_KB, CELL_BITS, DIR_KB, ROOT, TOP, CAP, CAP_BLOCK]
 // Blocks and directory pieces are gzipped as the pack is (libdeflate level 9). A cell is
 // split in four past CELL_MAX bytes (1e9) of its records as written
-// here: it bounds memory only, as each kind's records come in the same order either way. Cells are read and sorted ahead on all
-// cores; this thread only blocks them. (A cell past CELL_MAX is split here, on this
-// thread alone: so SPLIT_BITS is 8 by default, the planet's cells under it, its biggest
-// 4.3 GB at 6.)
+// here: it bounds memory only, as each kind's records come in the same order either way. Cells
+// are blocked a few at once, on all cores (AHEAD_MB of their records), each one's blocks
+// encoded on all cores. (So SPLIT_BITS is 8 by default: the planet's cells under CELL_MAX,
+// its biggest 4.3 GB at 6.)
 // GOBLIN_DIR's tiles must be listed in its index.json (goblin-rs themed's), not tiles.bin.
 
 use crate::codec::{encode, Rec, Ring};
@@ -44,6 +44,7 @@ use crate::records::Parser;
 use crate::simplify::simplified;
 use crate::themed::{is_big, js_json, on_grid, tile_records, GridStats};
 use crate::themes::{head_of, js_cmp, theme_of};
+use rayon::prelude::*;
 use rustc_hash::FxHashMap;
 use serde_json::{Map, Value};
 use std::collections::{HashMap, HashSet};
@@ -815,9 +816,7 @@ fn tree_of<W: FnMut(&[u8]) -> u64>(refs: Vec<Ref>, o: &Opts, root: usize, write:
 
 /// A kind's blocks as they're made: the records of the one being filled.
 struct Kind {
-    cur: Vec<Line>,
-    w: f64,
-    /// Its blocks given out: (box, big), and once encoded, (offset in blocks.tmp, length, summary).
+    /// Its blocks: (box, big), in order (done: where each is in blocks.tmp, and its summary).
     blocks: Vec<([f64; 4], Vec<Value>)>,
 }
 /// (Its summary, capped as its ref has it, in sums.tmp: every block's, held till the end,
@@ -917,6 +916,130 @@ impl Pack {
     }
 }
 
+/// A block made: its kind, box and huge shapes, its records encoded, its summary (enc_summary).
+struct Made {
+    kind: String,
+    bx: [f64; 4],
+    big: Vec<Value>,
+    bytes: Vec<u8>,
+    sum: Vec<u8>,
+}
+/// One unit's records (pass 2), in order, into each kind's blocks, encoded as they're made.
+struct Blocker<'a> {
+    o: &'a Opts,
+    keys: Option<&'a HashSet<String>>,
+    cur: FxHashMap<String, (Vec<Line>, f64)>,
+    lists: Vec<Vec<Line>>,
+}
+impl Blocker<'_> {
+    fn add(&mut self, x: Line) {
+        let (block, bits) = (self.o.block, self.o.cell_bits);
+        let cell_of = |m: u64| m / 4u64.pow(16 - bits);
+        let k = match self.cur.get_mut(&x.kind) {
+            Some(k) => k,
+            None => self.cur.entry(x.kind.clone()).or_default(),
+        };
+        if !k.0.is_empty() && cell_of(x.m) != cell_of(k.0[0].m) {
+            let list = std::mem::take(&mut k.0);
+            k.1 = 0.0;
+            self.lists.push(list);
+            return self.add(x);
+        }
+        k.1 += x.weight as f64;
+        // (Where the records say, past 3/4 of a block, at 2 at most: a record added
+        // changes its block and the next, not every one after it in the cell, #432.)
+        let ends = k.1 >= 0.75 * block && crate::names::ends_after(&x.json, (block / 4.0) as u64);
+        k.0.push(x);
+        if k.1 >= 2.0 * block || ends {
+            let list = std::mem::take(&mut k.0);
+            k.1 = 0.0;
+            self.lists.push(list);
+        }
+    }
+    /// Its blocks, encoded on all cores (a big cell's too).
+    fn finish(mut self) -> Vec<Made> {
+        self.lists.extend(self.cur.drain().map(|(_, (list, _))| list).filter(|l| !l.is_empty()));
+        let (keys, cap) = (self.keys, self.o.cap_block);
+        self.lists.into_par_iter().map(|list| made(list, keys, cap)).collect()
+    }
+}
+/// A block's records, encoded (plain or by key sets, the smaller gzipped), and its summary.
+fn made(list: Vec<Line>, keys: Option<&HashSet<String>>, cap_block: usize) -> Made {
+    let bx = box_of(list.iter().map(|x| &x.bx));
+    let big: Vec<Value> = list.iter().flat_map(|x| x.big.iter().cloned()).collect();
+    let kind = list[0].kind.clone();
+    let mut text = String::from("[");
+    for (i, x) in list.iter().enumerate() {
+        if i > 0 {
+            text.push(',');
+        }
+        text.push_str(&x.json);
+    }
+    text.push(']');
+    drop(list);
+    let recs = Parser::new(text.as_bytes()).records().unwrap_or_else(|e| panic!("{e}"));
+    let refs: Vec<&Rec> = recs.iter().collect();
+    let both = encode(&refs, true);
+    let (a, b) = (gzip(&both.plain), gzip(&both.keysets));
+    let bytes = if b.len() < a.len() { b } else { a };
+    let mut head = head_of(&recs, keys, None);
+    head.push('}');
+    let mut sum = Vec::new();
+    enc_summary(&mut sum, &merged(&[&summary_of(&serde_json::from_str(&head).unwrap())], cap_block));
+    Made { kind, bx, big, bytes, sum }
+}
+
+/// A file's records, as pass 1 wrote them.
+fn lines_of(f: &str, mut each: impl FnMut(Line, usize)) {
+    let mut r = BufReader::new(zstd::Decoder::new(File::open(f).unwrap()).unwrap());
+    while let Some((l, n)) = Line::read(&mut r) {
+        each(l, n);
+    }
+}
+/// A cell's records (its files'), sorted: or past cell_max, its quarters', in the curve's
+/// order, each split again as it needs (their files named from `q`).
+fn cell(list: Vec<String>, size: usize, bits: u32, cell_max: usize, q: &str, subs: &AtomicUsize, each: &mut dyn FnMut(Line)) {
+    if bits < 16 && size > cell_max {
+        let mut quarters: Vec<(String, zstd::Encoder<'static, BufWriter<File>>, usize)> = (0..4)
+            .map(|i| {
+                let f = format!("{q}.{i}");
+                subs.fetch_add(1, Ordering::Relaxed);
+                let e = zstd::Encoder::new(BufWriter::new(File::create(&f).unwrap()), 1).unwrap();
+                (f, e, 0)
+            })
+            .collect();
+        for f in &list {
+            lines_of(f, |l, n| {
+                let q = &mut quarters[((l.m / 4u64.pow(16 - bits - 1)) % 4) as usize];
+                let mut b = Vec::new();
+                l.write(&mut b);
+                q.1.write_all(&b).unwrap();
+                q.2 += n;
+            });
+            std::fs::remove_file(f).unwrap();
+        }
+        for (f, e, n) in quarters {
+            e.finish().unwrap().flush().unwrap();
+            if n > 0 {
+                let sub = f.clone();
+                cell(vec![f], n, bits + 1, cell_max, &sub, subs, each);
+            } else {
+                std::fs::remove_file(f).unwrap();
+            }
+        }
+        return;
+    }
+    let mut recs: Vec<Line> = Vec::new();
+    for f in &list {
+        lines_of(f, |l, _| recs.push(l));
+        std::fs::remove_file(f).unwrap();
+    }
+    sort_lines(&mut recs);
+    for r in recs {
+        each(r);
+    }
+}
+
 pub fn run(src: &str, dir: &str) {
     let areas = std::env::var("COPY").is_ok_and(|v| v == "areas");
     let stem = if areas { "areas" } else { "kinds" };
@@ -997,223 +1120,103 @@ pub fn run(src: &str, dir: &str) {
     files.sort();
     eprintln!("split: {:.0} MB in {} cells, the most {:.0} MB", cell_sizes.values().sum::<usize>() as f64 / 1e6, cell_sizes.len(), cell_sizes.values().max().copied().unwrap_or(0) as f64 / 1e6);
 
-    // Pass 2: cell by cell, each kind's records in blocks, encoded by `jobs` threads,
-    // written to blocks.tmp as they're done (their offsets kept).
+    // Pass 2: each kind's records in blocks, cell by cell, in Hilbert order (#529): the
+    // cells on `jobs` threads at once, each one's blocks made and encoded by its thread
+    // (a block is one cell's records, CELL_BITS a side: of one or more SPLIT_BITS cells),
+    // written to blocks.tmp as they're done (their offsets kept), then numbered in the
+    // cells' order. At most AHEAD_MB of cells' records read at once (and one, whatever its
+    // size): France's peak, at 512 MB, was 1.9 GB (1.75 blocked on one thread; 3.7 at 1.5 GB).
     let cell_max = env_or("CELL_MAX", 1e9) as usize;
+    let ahead_max = (env_or("AHEAD_MB", 512.0) * (1u64 << 20) as f64) as usize;
     let mut kinds: FxHashMap<String, Kind> = FxHashMap::default();
     let mut names: Vec<String> = Vec::new(); // (kind ids -> names)
-    let mut kind_id: FxHashMap<String, usize> = FxHashMap::default();
-    let mut done: Vec<Vec<Option<Done>>> = Vec::new();
+    let mut done: Vec<Vec<Done>> = Vec::new();
     let mut stats = Stats::default();
-    let blocks_path = format!("{tmp}/blocks.tmp");
     {
-        let (job_tx, job_rx) = std::sync::mpsc::sync_channel::<(usize, usize, Vec<String>)>(4 * jobs);
-        let job_rx = Mutex::new(job_rx);
-        let (res_tx, res_rx) = std::sync::mpsc::channel::<(usize, usize, Vec<u8>, Summary)>();
         let mut by_cell: std::collections::BTreeMap<u64, Vec<String>> = std::collections::BTreeMap::new();
         for f in &files {
             by_cell.entry(f.split('.').next().unwrap().parse().unwrap()).or_default().push(format!("{tmp}/{f}"));
         }
-        let cells: Vec<(Vec<String>, usize)> = by_cell.into_iter().map(|(c, list)| (list, cell_sizes[&c])).collect();
-        // Cells read and sorted ahead by `jobs` threads, at most AHEAD bytes of them
-        // waiting (and the one wanted next, whatever its size), so this thread only
-        // blocks them. (One past cell_max: here, in its quarters, as it comes.) Read,
-        // they take about twice that: Canada's peak was 3.5 GB at 1 GB ahead, 1.3 GB at
-        // 64 MB, as fast (the planet's at 1 GB: 14.9 GB, on a 15 GB machine).
-        const AHEAD: usize = 128 << 20;
-        struct Ahead {
-            ready: std::collections::BTreeMap<usize, Option<Vec<Line>>>,
-            next: usize,
-            waiting: usize,
+        // (A unit: the SPLIT_BITS cells of one CELL_BITS cell, or one of them if finer.)
+        let up = 2 * split_bits.saturating_sub(o.cell_bits);
+        let mut units: Vec<Vec<(Vec<String>, usize)>> = Vec::new();
+        let mut last = None;
+        for (c, list) in by_cell {
+            if last != Some(c >> up) {
+                units.push(Vec::new());
+                last = Some(c >> up);
+            }
+            units.last_mut().unwrap().push((list, cell_sizes[&c]));
         }
-        let ahead = (Mutex::new(Ahead { ready: std::collections::BTreeMap::new(), next: 0, waiting: 0 }), std::sync::Condvar::new());
-        let take = AtomicUsize::new(0);
+        let next = AtomicUsize::new(0);
+        let subs = AtomicUsize::new(0);
+        let reading = (Mutex::new(0usize), std::sync::Condvar::new());
+        let (tx, rx) = std::sync::mpsc::channel::<(usize, Vec<Made>)>();
+        let mut made: Vec<Option<Vec<(String, [f64; 4], Vec<Value>, Done)>>> = (0..units.len()).map(|_| None).collect();
         std::thread::scope(|scope| {
             for _ in 0..jobs {
-                let (job_rx, res_tx, keys) = (&job_rx, res_tx.clone(), &keys);
+                let (units, next, subs, reading, tx, keys, o, tmp) = (&units, &next, &subs, &reading, tx.clone(), &keys, &o, &tmp);
                 scope.spawn(move || loop {
-                    let job = job_rx.lock().unwrap().recv();
-                    let Ok((kind, seq, lines)) = job else { break };
-                    let recs = Parser::new(format!("[{}]", lines.join(",")).as_bytes()).records().unwrap_or_else(|e| panic!("{e}"));
-                    let refs: Vec<&Rec> = recs.iter().collect();
-                    let both = encode(&refs, true);
-                    let (a, b) = (gzip(&both.plain), gzip(&both.keysets));
-                    let bytes = if b.len() < a.len() { b } else { a };
-                    let mut head = head_of(&recs, keys.as_ref(), None);
-                    head.push('}');
-                    let sum = summary_of(&serde_json::from_str(&head).unwrap());
-                    res_tx.send((kind, seq, bytes, sum)).unwrap();
-                });
-            }
-            drop(res_tx);
-            // The writer: blocks.tmp in the order they're done, and their summaries,
-            // capped as their refs have them, in sums.tmp.
-            let (cap_block, sums_path) = (o.cap_block, format!("{tmp}/sums.tmp"));
-            let writer = scope.spawn(move || {
-                let mut f = BufWriter::new(File::create(&blocks_path).unwrap());
-                let mut sf = BufWriter::new(File::create(&sums_path).unwrap());
-                let (mut at, mut sum_at) = (0u64, 0u64);
-                let mut got: Vec<(usize, usize, Done)> = Vec::new();
-                let mut buf = Vec::new();
-                for (kind, seq, bytes, sum) in res_rx {
-                    f.write_all(&bytes).unwrap();
-                    buf.clear();
-                    enc_summary(&mut buf, &merged(&[&sum], cap_block));
-                    sf.write_all(&buf).unwrap();
-                    got.push((kind, seq, Done { at, len: bytes.len() as u64, sum_at, sum_len: buf.len() as u32 }));
-                    at += bytes.len() as u64;
-                    sum_at += buf.len() as u64;
-                }
-                f.flush().unwrap();
-                sf.flush().unwrap();
-                got
-            });
-            let cell_of = |m: u64| m / 4u64.pow(16 - o.cell_bits);
-            let flush = |kinds: &mut FxHashMap<String, Kind>, name: &str, kind_id: &FxHashMap<String, usize>| {
-                let k = kinds.get_mut(name).unwrap();
-                if k.cur.is_empty() {
-                    return;
-                }
-                let list = std::mem::take(&mut k.cur);
-                k.w = 0.0;
-                k.blocks.push((box_of(list.iter().map(|x| &x.bx)), list.iter().flat_map(|x| x.big.iter().cloned()).collect()));
-                job_tx.send((kind_id[name], k.blocks.len() - 1, list.into_iter().map(|x| x.json).collect())).unwrap();
-            };
-            let add = |kinds: &mut FxHashMap<String, Kind>, names: &mut Vec<String>, kind_id: &mut FxHashMap<String, usize>, x: Line| {
-                if !kinds.contains_key(&x.kind) {
-                    kind_id.insert(x.kind.clone(), names.len());
-                    names.push(x.kind.clone());
-                    kinds.insert(x.kind.clone(), Kind { cur: Vec::new(), w: 0.0, blocks: Vec::new() });
-                }
-                let name = x.kind.clone();
-                let k = &kinds[&name];
-                if !k.cur.is_empty() && cell_of(x.m) != cell_of(k.cur[0].m) {
-                    flush(kinds, &name, kind_id);
-                }
-                let k = kinds.get_mut(&name).unwrap();
-                k.w += x.weight as f64;
-                // (Where the records say, past 3/4 of a block, at 2 at most: a record added
-                // changes its block and the next, not every one after it in the cell, #432.)
-                let ends = k.w >= 0.75 * o.block && crate::names::ends_after(&x.json, (o.block / 4.0) as u64);
-                k.cur.push(x);
-                if k.w >= 2.0 * o.block || ends {
-                    flush(kinds, &name, kind_id);
-                }
-            };
-            // A cell's records (or its quarters', in the curve's order, past cell_max).
-            let mut subs = 0usize;
-            fn lines_of(f: &str, mut each: impl FnMut(Line, usize)) {
-                let mut r = BufReader::new(zstd::Decoder::new(File::open(f).unwrap()).unwrap());
-                while let Some((l, n)) = Line::read(&mut r) {
-                    each(l, n);
-                }
-            }
-            fn cell(list: Vec<String>, size: usize, bits: u32, cell_max: usize, tmp: &str, subs: &mut usize, each: &mut dyn FnMut(Line)) {
-                if bits < 16 && size > cell_max {
-                    let mut quarters: Vec<(String, zstd::Encoder<'static, BufWriter<File>>, usize)> = (0..4)
-                        .map(|_| {
-                            let f = format!("{tmp}/q{subs}");
-                            *subs += 1;
-                            let e = zstd::Encoder::new(BufWriter::new(File::create(&f).unwrap()), 1).unwrap();
-                            (f, e, 0)
-                        })
-                        .collect();
-                    for f in &list {
-                        lines_of(f, |l, n| {
-                            let q = &mut quarters[((l.m / 4u64.pow(16 - bits - 1)) % 4) as usize];
-                            let mut b = Vec::new();
-                            l.write(&mut b);
-                            q.1.write_all(&b).unwrap();
-                            q.2 += n;
-                        });
-                        std::fs::remove_file(f).unwrap();
-                    }
-                    for (f, e, n) in quarters {
-                        e.finish().unwrap().flush().unwrap();
-                        if n > 0 {
-                            cell(vec![f], n, bits + 1, cell_max, tmp, subs, each);
-                        } else {
-                            std::fs::remove_file(f).unwrap();
-                        }
-                    }
-                    return;
-                }
-                let mut recs: Vec<Line> = Vec::new();
-                for f in &list {
-                    lines_of(f, |l, _| recs.push(l));
-                    std::fs::remove_file(f).unwrap();
-                }
-                sort_lines(&mut recs);
-                for r in recs {
-                    each(r);
-                }
-            }
-            for _ in 0..jobs {
-                let (ahead, take, cells) = (&ahead, &take, &cells);
-                scope.spawn(move || loop {
-                    let i = take.fetch_add(1, Ordering::Relaxed);
-                    let Some((list, size)) = cells.get(i) else { break };
-                    if *size > cell_max {
-                        ahead.0.lock().unwrap().ready.insert(i, None);
-                        ahead.1.notify_all();
-                        continue;
-                    }
+                    let u = next.fetch_add(1, Ordering::Relaxed);
+                    let Some(unit) = units.get(u) else { break };
+                    let size: usize = unit.iter().map(|(_, n)| (*n).min(cell_max)).sum();
                     {
-                        let mut a = ahead.0.lock().unwrap();
-                        while a.waiting + size > AHEAD && i != a.next {
-                            a = ahead.1.wait(a).unwrap();
+                        let mut r = reading.0.lock().unwrap();
+                        while *r > 0 && *r + size > ahead_max {
+                            r = reading.1.wait(r).unwrap();
                         }
-                        a.waiting += size;
+                        *r += size;
                     }
-                    let mut recs: Vec<Line> = Vec::new();
-                    for f in list {
-                        lines_of(f, |l, _| recs.push(l));
-                        std::fs::remove_file(f).unwrap();
+                    let mut b = Blocker { o, keys: keys.as_ref(), cur: FxHashMap::default(), lists: Vec::new() };
+                    for (i, (list, n)) in unit.iter().enumerate() {
+                        let mut each = |l: Line| b.add(l);
+                        cell(list.clone(), *n, split_bits, cell_max, &format!("{tmp}/q{u}.{i}"), &subs, &mut each);
                     }
-                    sort_lines(&mut recs);
-                    ahead.0.lock().unwrap().ready.insert(i, Some(recs));
-                    ahead.1.notify_all();
+                    let out = b.finish();
+                    *reading.0.lock().unwrap() -= size;
+                    reading.1.notify_all();
+                    tx.send((u, out)).unwrap();
                 });
             }
-            for (i, (list, size)) in cells.iter().enumerate() {
-                let got = {
-                    let mut a = ahead.0.lock().unwrap();
-                    a.next = i;
-                    ahead.1.notify_all();
-                    loop {
-                        if let Some(x) = a.ready.remove(&i) {
-                            break x;
-                        }
-                        a = ahead.1.wait(a).unwrap();
-                    }
-                };
-                match got {
-                    Some(recs) => {
-                        for r in recs {
-                            add(&mut kinds, &mut names, &mut kind_id, r);
-                        }
-                        ahead.0.lock().unwrap().waiting -= size;
-                        ahead.1.notify_all();
-                    }
-                    None => cell(list.clone(), *size, split_bits, cell_max, &tmp, &mut subs, &mut |l| add(&mut kinds, &mut names, &mut kind_id, l)),
-                }
+            drop(tx);
+            // This thread writes them, as they come: blocks.tmp and their summaries, capped
+            // as their refs have them, in sums.tmp.
+            let mut f = BufWriter::new(File::create(format!("{tmp}/blocks.tmp")).unwrap());
+            let mut sf = BufWriter::new(File::create(format!("{tmp}/sums.tmp")).unwrap());
+            let (mut at, mut sum_at) = (0u64, 0u64);
+            for (u, list) in rx {
+                made[u] = Some(
+                    list.into_iter()
+                        .map(|m| {
+                            f.write_all(&m.bytes).unwrap();
+                            sf.write_all(&m.sum).unwrap();
+                            let d = Done { at, len: m.bytes.len() as u64, sum_at, sum_len: m.sum.len() as u32 };
+                            at += m.bytes.len() as u64;
+                            sum_at += m.sum.len() as u64;
+                            (m.kind, m.bx, m.big, d)
+                        })
+                        .collect(),
+                );
             }
-            if subs > 0 {
-                eprintln!("{} cells split again", subs / 4);
-            }
-            let mut sorted: Vec<String> = names.clone();
-            sorted.sort_by(|a, b| js_cmp(a, b));
-            for k in &sorted {
-                flush(&mut kinds, k, &kind_id);
-            }
-            drop(job_tx);
-            done = names.iter().map(|n| (0..kinds[n].blocks.len()).map(|_| None).collect()).collect();
-            for (k, seq, d) in writer.join().unwrap() {
-                done[k][seq] = Some(d);
-            }
+            f.flush().unwrap();
+            sf.flush().unwrap();
         });
+        let subs = subs.into_inner();
+        if subs > 0 {
+            eprintln!("{} cells split again", subs / 4);
+        }
+        // Each kind's blocks, numbered in the cells' order.
+        let mut kind_id: FxHashMap<String, usize> = FxHashMap::default();
+        for (kind, bx, big, d) in made.into_iter().flat_map(|m| m.unwrap()) {
+            let k = *kind_id.entry(kind.clone()).or_insert_with(|| {
+                names.push(kind.clone());
+                done.push(Vec::new());
+                names.len() - 1
+            });
+            kinds.entry(kind).or_insert_with(|| Kind { blocks: Vec::new() }).blocks.push((bx, big));
+            done[k].push(d);
+        }
     }
-
     // The pack: each kind's blocks, then its directory, in parts of at most part_max
     // (split between pieces); then the tree over them all.
     let mut pack = Pack { dir: dir.into(), stem: stem.into(), part_max, parts: vec![(format!("{stem}.0.pack"), 0)], fh: BufWriter::new(File::create(format!("{dir}/{stem}.0.pack")).unwrap()), offset: 0 };
@@ -1227,7 +1230,7 @@ pub fn run(src: &str, dir: &str) {
         let mut refs = Vec::new();
         let mut at = 0u64;
         for (seq, (bx, big)) in kind.blocks.iter().enumerate() {
-            let d = done[k][seq].as_ref().unwrap();
+            let d = &done[k][seq];
             stats.blocks += 1;
             stats.block_bytes += d.len;
             refs.push(Ref { bx: *bx, at, len: d.len, sum: { let mut b = vec![0u8; d.sum_len as usize]; sums.read_exact_at(&mut b, d.sum_at).unwrap(); dec_summary(&b) }, level: 0, big: big.clone(), base: None, names: None });
@@ -1238,7 +1241,7 @@ pub fn run(src: &str, dir: &str) {
         let top = tree_of(refs, &o, o.root, |b: &[u8]| { dirs.push(b.to_vec()); let a = dir_at; dir_at += b.len() as u64; a }, &mut stats);
         let base = pack.offset;
         for seq in 0..kind.blocks.len() {
-            let d = done[k][seq].as_ref().unwrap();
+            let d = &done[k][seq];
             let mut buf = vec![0u8; d.len as usize];
             blocks.read_exact_at(&mut buf, d.at).unwrap();
             pack.append(&buf);
