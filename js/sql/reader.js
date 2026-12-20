@@ -370,13 +370,17 @@ async function tagCounts({ counts: key, bbox, boxes }) {
   for (const t of tiles) {
     if (!t.counts) continue;
     const share = Math.min(1, (boxes || [bbox]).reduce((n, b) => n + areaOf(meet(t.bbox, meet(b, bbox))), 0) / (areaOf(t.bbox) || 1));
+    // (Where true's and null's counts are exact (#585), every record with the key, of all
+    // its values, kept or too rare to keep (true's), is one more row: "(any)".)
     t.entries.forEach(([v], i) => {
-      if (v === null || v === true) return;
-      const k = v, n = t.counts[i];
-      if (!by.has(k)) by.set(k, [0, 0, 0]);
-      const c = by.get(k);
-      c[0] += n * share; c[2] += n;
-      if (share > 0.999) c[1] += n;
+      if (v === null || (v === true && !t.exact)) return;
+      const n = t.counts[i];
+      for (const k of v === true ? ["(any)"] : t.exact ? [v, "(any)"] : [v]) {
+        if (!by.has(k)) by.set(k, [0, 0, 0]);
+        const c = by.get(k);
+        c[0] += n * share; c[2] += n;
+        if (share > 0.999) c[1] += n;
+      }
     });
   }
   const rows = [...by].map(([v, [c, l, m]]) => ({ key, value: v, count: Math.round(c), least: l, most: m })).sort((a, b) => b.count - a.count);

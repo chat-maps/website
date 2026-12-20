@@ -80,8 +80,9 @@ export function columnsOf(head) {
 }
 
 /** As columnsOf, with the entries' counts: key -> [entries, counts], counts null where
- *  the head's probes haven't any (older heads). */
-export function columnsAndCounts(head) {
+ *  the head's probes haven't any (older heads). tallies (#585): its probes', as
+ *  headAndTallies gives them (js/goblin/themes.js): then true's and null's are exact. */
+export function columnsAndCounts(head, tallies = null) {
   const counted = head.probes.every((p) => typeof p[4] === "number");
   const groups = new Map(); // "types,themes,named" -> [types, themes, named, probes, records]
   const cols = new Map(); // key -> { values: Map value -> entry, in: Map group -> [probes, records] with the key }
@@ -92,7 +93,8 @@ export function columnsAndCounts(head) {
     if (named) { e[3] |= types; e[4] |= themes; }
     e[5] += n;
   };
-  for (const [kept, stripped, types, themes, n = 0] of head.probes) {
+  head.probes.forEach(([kept, stripped, types, themes, n = 0], i) => {
+    const has = tallies?.[i];
     const named = "name" in kept || stripped.includes("name");
     const g = `${types},${themes},${named}`;
     let group = groups.get(g);
@@ -107,9 +109,13 @@ export function columnsAndCounts(head) {
       return c;
     };
     for (const k in kept) add(col(k), kept[k], types, themes, named, n);
-    // (Stripped from some of the probe's records: maybe a value, maybe none.)
-    for (const k of stripped) { const c = col(k); add(c, true, types, themes, named, n); add(c, null, types, themes, named, n); }
-  }
+    // (Stripped from some of the probe's records: maybe a value, maybe none. Each counts all
+    // the probe's records; with its tallies (#585), exactly.)
+    stripped.forEach((k, j) => {
+      const c = col(k), t = has ? has[j] : n;
+      add(c, true, types, themes, named, t); add(c, null, types, themes, named, tallies ? n - t : n);
+    });
+  });
   const out = new Map();
   for (const [k, c] of cols) {
     for (const [g, [types, themes, named, probes, records]] of groups) {

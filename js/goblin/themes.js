@@ -93,7 +93,15 @@ export function hintsOf([name, ...args]) {
 const TYPE_BIT = { n: 1, w: 2, r: 4 };
 // bits: each record's theme bits, if not its theme's alone (goblin-10: a poi record's
 // piece too, poiPieces).
-export function headOf(records, { keys = null, bits = null } = {}) {
+export function headOf(records, options) {
+  return headAndTallies(records, options).head;
+}
+
+/** headOf, and its probes' tallies (#585, goblin-rs themes::head_and_tallies): of each probe,
+ *  how many of its records have each key it strips, in its stripped keys' order; null where
+ *  every one has each (or it strips none). Not in the head (a sixth of its bytes): for the
+ *  columns' counts (columnsAndCounts). */
+export function headAndTallies(records, { keys = null, bits = null } = {}) {
   const themes = records.map(themeOf);
   const uses = new Map();
   for (const r of records) for (const k in r.tags) { const kv = `${k}=${r.tags[k]}`; uses.set(kv, (uses.get(kv) || 0) + 1); }
@@ -112,14 +120,15 @@ export function headOf(records, { keys = null, bits = null } = {}) {
     // records' (a key stripped from any of them reads as "maybe" for all).
     const key = themes[i] + JSON.stringify(kept);
     let p = probes.get(key);
-    if (!p) probes.set(key, (p = [kept, new Set(), 0, 0, 0]));
-    for (const k of stripped) p[1].add(k);
+    if (!p) probes.set(key, (p = [kept, new Map(), 0, 0, 0]));
+    for (const k of stripped) p[1].set(k, (p[1].get(k) || 0) + 1);
     p[2] |= TYPE_BIT[r.t];
     p[3] |= bits ? bits[i] : 1 << themes[i];
     p[4]++;
   });
-  const head = { probes: [...probes.values()].map(([kept, stripped, types, themes, n]) => [kept, [...stripped].sort(), types, themes, n]) };
-  return head;
+  const ps = [...probes.values()].map(([kept, has, types, themes, n]) => [kept, [...has.keys()].sort(), types, themes, n, has]);
+  const tallies = ps.map(([, stripped, , , n, has]) => (stripped.some((k) => has.get(k) < n) ? stripped.map((k) => has.get(k)) : null));
+  return { head: { probes: ps.map((p) => p.slice(0, 5)) }, tallies };
 }
 
 // ---------- poi pieces (goblin-10) ----------

@@ -131,7 +131,8 @@ if ! has kinds 3 || ! has areas 2; then
   fi
   if [ ! -s "$WORK/themed/index.json" ]; then
     find "$WORK/themed" -depth -delete 2>/dev/null || true
-    step themed "$B" themed "$WORK/sidecar" "$WORK/themed" > "$WORK/themed.log"
+    # (Its heads' tallies, #585: beside the packs, not uploaded, for the columns' exact counts.)
+    step themed env TALLIES="$WORK/tallies.bin" "$B" themed "$WORK/sidecar" "$WORK/themed" > "$WORK/themed.log"
   fi
   # Its parts cut at the quadtree's cells, not by size (#432): before what reads them.
   if ! node -e 'process.exit(require(process.argv[1]).cut === "cells" ? 0 : 1)' "$(realpath "$WORK/themed/index.json")"; then
@@ -146,7 +147,7 @@ fi
 
 # The head columns, from the packs' heads, beside them (and listed in their index).
 if ! node -e 'process.exit(require(process.argv[1]).columns ? 0 : 1)' "$(realpath "$WORK/themed/index.json")"; then
-  step columns "$B" columns "$WORK/themed" "$WORK/themed" > "$WORK/columns.log" 2>&1
+  step columns env TALLIES="$WORK/tallies.bin" "$B" columns "$WORK/themed" "$WORK/themed" > "$WORK/columns.log" 2>&1
 fi
 
 # Where streets meet, from the GOB (#350): for the name index's cross table.

@@ -910,12 +910,13 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     cut,
     // A key's counts (#523) in the tiles `bbox` (or `boxes`) meets: per tile, { tip, zoom,
     // bbox, entries ([value, types, themes]: js/goblin/columns.js), counts (each entry's) },
-    // only tiles with the key. Null where the sidecar has no counts.
+    // only tiles with the key, and exact: whether true's and null's are exact (#585: older
+    // builds' count all the records that may have the key). Null where the sidecar has no counts.
     async counts({ key, bbox, boxes = null, reads = [] }) {
       if (!(index.columns?.counts || index.columns?.pieces?.counts) || !format.packed) return null;
       const ts = await tileList(boxes ? meetsAny(boxes) : (b) => intersects(b, bbox), reads);
       const [entries, counts] = await Promise.all([loadColumn(key, ts, reads), loadColumn(key, ts, reads, COUNTS)]);
-      return ts.filter((t) => entries.get(t.tip).length).map((t) => ({ tip: t.tip, zoom: t.zoom, bbox: t.bbox, entries: entries.get(t.tip), counts: counts.get(t.tip) }));
+      return ts.filter((t) => entries.get(t.tip).length).map((t) => ({ tip: t.tip, zoom: t.zoom, bbox: t.bbox, entries: entries.get(t.tip), counts: counts.get(t.tip), exact: index.columns.exact === 1 }));
     },
     // Reads the heads of the tiles `bbox` needs, for a query that's about to come
     // (while the place's outline is read, say).

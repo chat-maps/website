@@ -55,7 +55,7 @@ test("pack parts: a sidecar in small parts reads as one in a single pack", async
     fixture(dir);
     const root = new URL("..", import.meta.url).pathname;
     const build = (out, partMax) => {
-      const env = { ...process.env, JOBS: "1", PART_MAX: String(partMax) };
+      const env = { ...process.env, JOBS: "1", PART_MAX: String(partMax), TALLIES: `${out}.tallies.bin` };
       goblin(["themed", join(dir, "src"), out], { env });
       goblin(["columns", out, out], { env, stdio: "ignore" });
       goblin(["kinds", join(dir, "src"), out], { env: { ...env, BLOCK_KB: "2", CELL_MAX: "2000" }, stdio: "ignore" });
@@ -74,6 +74,8 @@ test("pack parts: a sidecar in small parts reads as one in a single pack", async
     // tile's amenity counts: 100 each of cafés, hospitals and buildings (none).
     // (In binary, #551; a block a gzip member, so a pack's whole is one block after another.)
     assert.equal(JSON.parse(readFileSync(join(one, "index.json"))).columns.binary, 1);
+    // (With its heads' tallies, TALLIES, #585: true's and null's counts are exact.)
+    assert.equal(JSON.parse(readFileSync(join(one, "index.json"))).columns.exact, 1);
     const linesOf = (pack) => decodeBlock(gunzipSync(readFileSync(join(one, pack))), true);
     const lines = linesOf("columns.0.pack"), countLines = linesOf("counts.0.pack");
     assert.equal(JSON.parse(readFileSync(join(one, "index.json"))).columns.pieces.counts.root[0][0], countLines[0][0]);
@@ -90,6 +92,7 @@ test("pack parts: a sidecar in small parts reads as one in a single pack", async
     for (const out of [one, small]) {
       const tiles = await (await openGoblin("base", { fetch: fetchIn(out) })).counts({ key: "amenity", bbox });
       assert.equal(tiles.length, 4);
+      assert.ok(tiles.every((t) => t.exact));
       for (const t of tiles) assert.deepEqual(Object.fromEntries(t.entries.map((e, i) => [e[0], t.counts[i]])), { cafe: 100, hospital: 100, null: 100 });
     }
     for (const [opts, filter] of [[{ kinds: 0 }, (t) => t.amenity === "hospital"], [{ columns: 0, kinds: Infinity }, (t) => t.amenity === "cafe"], [{ columns: Infinity, kinds: Infinity }, (t) => t.building === "yes"]]) {
@@ -126,6 +129,8 @@ test("pack parts: a tile cut across parts (#534) reads as it would whole, in the
       goblin(["names", out, join(out, "names")], { stdio: "ignore" });
       goblin(["hashes", out, join(out, "names"), join(out, "hashes")], { stdio: "ignore" });
     }
+    // (No TALLIES, #585: its counts as before, not exact.)
+    assert.equal(JSON.parse(readFileSync(join(one, "index.json"))).columns.exact, undefined);
     // goblin-rs: the same head columns, by-kind copy, name index and pieces' hashes.
     const same = (f) => assert.ok(readFileSync(join(one, f)).equals(readFileSync(join(cut, f))), f);
     for (const f of ["columns.0.pack", "counts.0.pack", "kinds.0.pack", "kinds.json", "names/index.json", "names/names.bin", "hashes/kinds.bin", "hashes/names/names.bin"]) same(f);
