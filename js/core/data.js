@@ -21,6 +21,7 @@ import { boxesAround, unionOf } from "./near.js";
 import { buildingOutlines } from "./buildingrels.js";
 import { WALK_RULES } from "./routing.js";
 import { boundaryOf, parentsOf } from "./boundaries.js";
+import { CUT } from "./cut.js";
 import { mainBox } from "./mainbox.js";
 import { countryOf } from "./brands.js";
 
@@ -147,15 +148,15 @@ export function takeTraffic() {
 // The goblin sidecar (js/goblin), the planet's: queries inside its extent read
 // from it, the rest from the GOB. ?data=gob reads everything from the GOB.
 // ?goblin=<name> picks another sidecar (files.furfle.com/site/goblin/<name>); on a local
-// server, ?goblinurl=<url> too (a region's cut, tools/goblin/region.mjs, served by
-// tools/serve.mjs --goblins: /goblins/<name>). (Where there's no page, in tests, the GOB.)
+// server, ?goblinurl=<url> too (a build served by tools/serve.mjs --goblins:
+// /goblins/<name>), or ?cut=<url> (js/core/cut.js). (Where there's no page, in tests, the GOB.)
 const params = typeof location !== "undefined" ? new URLSearchParams(location.search) : new URLSearchParams();
 const local = typeof location !== "undefined" && ["localhost", "127.0.0.1"].includes(location.hostname);
 const GOBLIN = typeof location !== "undefined" && params.get("data") !== "gob";
 // (As a whole URL: the worker's own is another, js/goblin/worker.js.)
-const GOBLIN_URL = local && params.get("goblinurl") && !params.has("goblin")
+const GOBLIN_URL = CUT || (local && params.get("goblinurl") && !params.has("goblin")
   ? new URL(params.get("goblinurl"), location.href).href.replace(/\/+$/, "")
-  : `https://files.furfle.com/site/goblin/${/^[a-z0-9-]+$/.test(params.get("goblin") || "") ? params.get("goblin") : "planet-20261219"}`;
+  : `https://files.furfle.com/site/goblin/${/^[a-z0-9-]+$/.test(params.get("goblin") || "") ? params.get("goblin") : "planet-20261219"}`);
 export const usingGoblin = () => GOBLIN;
 // A name index (goblin-rs names, #334) for pins by name and address: the planet's,
 // or ?names=<name> (files.furfle.com/site/goblin/<name>), or none with ?names=none; on a

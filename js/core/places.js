@@ -6,16 +6,24 @@
 // data-places': how a query and a name are compared.
 
 import { normalize, searchPlaces as searchIndex, REGION_ABBR } from "../lib/data-places.js";
-import { withRangeFetch } from "./rangefetch.js";
+import { withRangeFetch, rangeFetch } from "./rangefetch.js";
+import { CUT } from "./cut.js";
 
 // (Each read at its own address, so they come at once: js/core/rangefetch.js.)
-const search = (query, opts) => searchIndex(query, withRangeFetch(opts));
+// From a region's cut (js/core/cut.js), its index: its pointer names its file from where
+// the pointer is.
+// (One fetch, as data-places keeps an opened index by it.)
+const cutFetch = (u, init) => rangeFetch(new URL(u, CUT_PLACES).href, init);
+const search = (query, { index = CUT_PLACES || PLACES, ...opts } = {}) => searchIndex(query, CUT && index === CUT_PLACES && !opts.fetch
+  ? { ...opts, index, fetch: cutFetch }
+  : withRangeFetch({ ...opts, index }));
 
 export { normalize };
 
 /** The pointer to the current index, in this site's bucket. (data-places' own
  *  PLACES names the address the bucket had when that library was built.) */
 export const PLACES = "https://files.furfle.com/site/places/latest.json";
+const CUT_PLACES = CUT && `${CUT}/places/latest.json`;
 
 const KIND_LABEL = { localadmin: "municipality", locality: "place", megacity: "city", ski_area: "ski area", protected_area: "protected area" };
 
@@ -73,7 +81,7 @@ const nearFirst = (near) => (p, ctx) => {
  * @param {object} [opts]  as for data-places' searchPlaces: limit (8), near, within, fetch, index
  * @returns {Promise<object[]>} best first: { osm ("r123" boundary relation, or "n456" point only), name, kind, context, bbox [w,s,e,n], matched? }
  */
-export async function searchPlaces(query, { limit = 8, index = PLACES, ...opts } = {}) {
+export async function searchPlaces(query, { limit = 8, index = CUT_PLACES || PLACES, ...opts } = {}) {
   // More than asked for, as some may be merged.
   const adjust = nearFirst(opts.near);
   const found = await search(query, { ...opts, index, limit: limit * 2, adjust });

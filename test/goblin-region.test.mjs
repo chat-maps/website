@@ -35,12 +35,19 @@ test("region: a cut answers as the build in its box, reads nothing outside it, a
     goblin(["themed", join(dir, "src"), join(dir, "out")], { env: { ...process.env, JOBS: "1" }, stdio: "ignore" });
     const build = await folderFetch(join(dir, "out"), "base");
     const region = [-80.6, 43.3, -80.4, 43.5];
-    const r = await cutRegion("base", region, join(dir, "cut"), { fetch: build });
+    // A place index: its pointer, and its file, copied whole.
+    mkdirSync(join(dir, "out/places"));
+    writeFileSync(join(dir, "out/places/latest.json"), JSON.stringify({ url: "base/places/places-1.bin", source: "osm" }));
+    writeFileSync(join(dir, "out/places/places-1.bin"), "the place index");
+    const r = await cutRegion("base", region, join(dir, "cut"), { fetch: build, places: "base/places/latest.json", boundaries: null });
+    assert.deepEqual(JSON.parse(readFileSync(join(dir, "cut/places/latest.json"))), { url: "places-1.bin", source: "osm" });
+    assert.equal(readFileSync(join(dir, "cut/places/places-1.bin"), "utf8"), "the place index");
     assert.equal(r.tiles, 1);
     const kept = JSON.parse(readFileSync(join(dir, "cut/region.json")));
     assert.deepEqual(kept.bbox, region);
-    const full = Object.keys(kept.files).reduce((n, f) => n + statSync(join(dir, "out", f)).size, 0);
-    assert.ok(r.bytes < full * 0.75, `${r.bytes} of ${full} bytes kept`);
+    assert.deepEqual(kept.files["places/places-1.bin"], [[0, 15]]);
+    const full = Object.keys(kept.files).filter((f) => !f.startsWith("places/")).reduce((n, f) => n + statSync(join(dir, "out", f)).size, 0);
+    assert.ok(r.bytes - 15 < full * 0.75, `${r.bytes} of ${full} bytes kept`);
 
     const whole = await openGoblin("base", { fetch: build });
     // (folderFetch answers a range the cut hasn't with an error, not its holes' zeros.)
