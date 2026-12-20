@@ -9,8 +9,9 @@ import { rangeFetch } from "../core/rangefetch.js";
 import { openGoblin } from "../goblin/index.js";
 import { filterFor } from "../core/filters.js";
 import { labelPoint } from "../core/measure.js";
+import { qrankIn } from "../goblin/qrank.js";
 
-let names, port, ctrl, data, pending = null, sent = 0, goblinBase, goblin = null;
+let names, port, ctrl, data, pending = null, sent = 0, goblinBase, goblin = null, namesBase;
 // Every request, to the page's log.
 // A query's read budget (bytes from the network; a read answered from what's read
 // already is free): db.js says each query's ({ begin, budget }). A read is checked
@@ -280,7 +281,7 @@ async function pois({ rules, bbox, boxes, fields, ahead = false, limit = null, r
     const plan = await readMap(async (g, signal) => g.query({ bbox, filter, plan: true, signal })).catch((e) => { if (/over budget/.test(e?.message)) throw e; return null; });
     if (!plan || plan.bytes > Math.min(MAX_AHEAD, (budget - spent) / 4)) return { declined: true };
   }
-  const q = { rules, bbox, boxes, fields, filter };
+  const q = { rules, bbox, boxes, fields, filter, ranks: fields.includes("flags") ? await ranksIn(bbox) : null };
   const tips = limit && !ahead ? await densest({ ...q, boxes: rank || boxes }, limit).catch((e) => { if (/over budget/.test(e?.message)) throw e; return null; }) : null;
   const fc = await readMap((g, signal) => g.query({ bbox, ...(boxes ? { boxes } : {}), filter, shapes: fields.includes("shape"), members: fields.includes("members"), ...(tips ? { tips } : {}), signal }));
   const n = boxes?.length || 1;
@@ -290,6 +291,16 @@ async function pois({ rules, bbox, boxes, fields, ahead = false, limit = null, r
   scans.set(scan.id, scan);
   for (const old of scans.keys()) if (scans.size > 64) scans.delete(old);
   return { scan: scan.id, chunks: [chunkOf(poiRows(fc.features, q), fields)], fields, done: false, areas: n, read: 0, unit: "box" };
+}
+// pois' popularity (#596): the name index's QRank by cell (qrank.bin), over the box and a
+// cell round it (a feature's cell there is its name row's point's: near the box's edge,
+// maybe the next). Its blocks kept, for the next query. Null: an index without one.
+const qrankBlocks = new Map();
+async function ranksIn(bbox) {
+  const n = await names, qr = n.index.qrank;
+  if (!qr) return null;
+  const d = 360 / 2 ** qr.zoom, clamp = (v, a) => Math.max(-a, Math.min(a, v));
+  return qrankIn(namesBase, qr, [clamp(bbox[0] - d, 180), clamp(bbox[1] - d, 85), clamp(bbox[2] + d, 180), clamp(bbox[3] + d, 85)], { fetch: logged, blocks: qrankBlocks });
 }
 // The rest of a pois read with a limit: every feature but those of its first batch.
 async function morePois(scan) {
@@ -338,7 +349,7 @@ async function densest({ rules, bbox, boxes }, limit) {
 // out again for the same feature. A way's or relation's shape that's a point is none: the
 // map's data has only its point, its shape being the basemap's (a plain building, a
 // wood), so null, not a point that isn't its shape (#608).
-export function poiRows(features, { rules, fields }) {
+export function poiRows(features, { rules, fields, ranks = null }) {
   const [key] = Object.keys(rules[0]);
   const want = new Set(fields);
   return features.map((f) => {
@@ -346,6 +357,8 @@ export function poiRows(features, { rules, fields }) {
     if (want.has("kind")) r.kind = `${key}=${p[key]}`;
     if (want.has("name")) r.name = p.name ?? "";
     if (want.has("osm")) r.osm = `${p["@type"][0]}${p["@id"]}`;
+    // (popularity, as names' flags: its QRank << 2, 0 none; empty, no ranks to read.)
+    if (want.has("flags")) { const w = /^\s*Q(\d+)\s*$/.exec(p.wikidata || ""); r.flags = ranks ? String((w ? ranks.get(+w[1]) || 0 : 0) << 2) : ""; }
     if (want.has("x") || want.has("y")) {
       // (A shape's label point, as the build's for a feature that keeps no shape, #582: once
       // its box's middle, outside an L-shaped park or a ring.)
@@ -422,6 +435,7 @@ onmessage = async ({ data: m }) => {
   data = new Uint8Array(m.data);
   ctrl = new Int32Array(m.ctrl);
   // (Its blocks decoded on other cores: js/goblin/namesdecode.js.)
+  namesBase = m.base;
   names = openNames(m.base, { fetch: logged, decode: decodePool() });
   goblinBase = m.goblin;
   port.onmessage = async ({ data: q }) => {
