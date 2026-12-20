@@ -969,13 +969,25 @@ fn all_rows(all: &[String]) -> Vec<String> {
 
 /// An area's sorted address rows, a line each, zstd-compressed: for addrall, later.
 fn spill_rows(path: &str, rows: &[String]) {
-    let file = std::fs::File::create(path).unwrap_or_else(|e| fail(&format!("names: {path}: {e}")));
-    let mut z = zstd::stream::write::Encoder::new(std::io::BufWriter::new(file), 3).unwrap();
-    for r in rows {
-        debug_assert!(!r.contains('\n'));
-        z.write_all(r.as_bytes()).and_then(|_| z.write_all(b"\n")).unwrap_or_else(|e| fail(&format!("names: {path}: {e}")));
+    // (A frame of 64Ki rows at a time, compressed on every core: one zstd stream reads them
+    // all as one.)
+    const FRAME: usize = 1 << 16;
+    let frame = |rows: &[String]| -> Vec<u8> {
+        let mut text = Vec::with_capacity(rows.iter().map(|r| r.len() + 1).sum());
+        for r in rows {
+            debug_assert!(!r.contains('\n'));
+            text.extend_from_slice(r.as_bytes());
+            text.push(b'\n');
+        }
+        zstd::bulk::compress(&text, 3).unwrap()
+    };
+    let mut w = std::io::BufWriter::new(std::fs::File::create(path).unwrap_or_else(|e| fail(&format!("names: {path}: {e}"))));
+    for some in rows.chunks(FRAME * 32) {
+        for f in some.par_chunks(FRAME).map(frame).collect::<Vec<_>>() {
+            w.write_all(&f).unwrap_or_else(|e| fail(&format!("names: {path}: {e}")));
+        }
     }
-    z.finish().and_then(|mut w| w.flush()).unwrap_or_else(|e| fail(&format!("names: {path}: {e}")));
+    w.flush().unwrap_or_else(|e| fail(&format!("names: {path}: {e}")));
 }
 
 /// The spilled areas' rows as one sorted list (as sort16 would sort them all), `chunk`
