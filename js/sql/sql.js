@@ -25,6 +25,8 @@ const BENCH = [
 const named = (k, d) => (/^[a-z0-9-]+$/.test(new URLSearchParams(location.search).get(k) || "") ? new URLSearchParams(location.search).get(k) : d);
 const NAMES = named("names", "planet-names-20261220");
 // The map's data (a goblin sidecar), for pois: the map's own (js/core/data.js GOBLIN_URL).
+// The requests' drawer, opened (localStorage): shut unless so.
+const LOG_OPEN = "sql-log-open";
 const GOBLIN = named("goblin", "planet-20261220");
 // The help (help.js): its button, or "?" outside the query's box. Try it: an example loaded
 // and run, once start() has said how (else: only loaded).
@@ -110,26 +112,24 @@ function start() {
   const kb = (b) => (b < 10240 ? `${(b / 1024).toFixed(1)} kB` : `${Math.round(b / 1024)} kB`);
   // The requests, as the reader says them: started, then their headers (bytes: the log,
   // and the query's count), then settled (live, from the network, or cached, the
-  // browser's cache's). The stats under the status: the last query's, live as it runs
-  // (its requests in flight, its time so far), and the page's total. (A request of the
-  // last query's that settles after it ends still counts: so the stats may move on a bit.)
-  const sums = () => ({ n: 0, b: 0, cn: 0, cb: 0 });
-  const total = sums();
-  let last = { ...sums(), flying: 0, t0: 0, ms: null };
+  // browser's cache's). The page's total, on the drawer's bar.
+  const total = { n: 0, b: 0 };
   const logRows = new Map();
   const mbOf = (b) => (b < 1048576 ? kb(b) : `${(b / 1048576).toFixed(1)} MB`);
-  function showStats() {
-    const line = (what, ms, s, flying) => [what, ms, `${s.n} live`, mbOf(s.b), `${s.cn} cached`, mbOf(s.cb), flying ? `${flying} in flight` : ""].map((t, i) => el("span", i && i < 6 ? "num" : "", t));
-    const ms = last.ms ?? (last.t0 ? performance.now() - last.t0 : null);
-    $("stats").replaceChildren(...line("last", ms == null ? "" : `${(ms / 1000).toFixed(1)} s`, last, last.flying), ...line("total", "", total, 0));
-  }
+  const showStats = () => { $("log-sum").textContent = `· ${total.n} · ${mbOf(total.b)}`; };
+  // The requests' drawer: shut unless opened (and so on the next visit, as LOG_OPEN says).
+  const logOpen = (on) => {
+    $("log").classList.toggle("open", on); $("log-body").hidden = !on; $("log-open").setAttribute("aria-expanded", String(on));
+    try { on ? localStorage.setItem(LOG_OPEN, "1") : localStorage.removeItem(LOG_OPEN); } catch {}
+  };
+  let wasOpen = false; try { wasOpen = localStorage.getItem(LOG_OPEN) === "1"; } catch {}
+  logOpen(wasOpen);
+  $("log-open").addEventListener("click", () => logOpen(!$("log").classList.contains("open")));
   reader.onmessage = ({ data: m }) => {
     if (m.error) $("status").textContent = `The index: ${m.error}`;
-    if (m.started) { last.flying++; showStats(); }
     if (m.settled) {
       const s = m.settled;
-      last.flying = Math.max(0, last.flying - 1);
-      if (!s.failed) for (const x of [last, total]) { if (s.cached) { x.cn++; x.cb += s.bytes; } else { x.n++; x.b += s.bytes; } }
+      if (!s.failed) { total.n++; total.b += s.bytes; }
       const td = logRows.get(s.id);
       if (td && s.cached) td.textContent += " (cached)";
       logRows.delete(s.id);
@@ -157,17 +157,9 @@ function start() {
   };
   function query(sql, budget, bind) {
     reads = { requests: 0, bytes: 0 };
-    last = { ...sums(), flying: 0, t0: performance.now(), ms: null };
-    const tick = setInterval(showStats, 200);
-    showStats();
     const id = ++asked;
     db.postMessage({ id, sql, budget, bind });
-    return new Promise((resolve) => waiting.set(id, resolve)).then((m) => {
-      clearInterval(tick);
-      last.ms = m.ms;
-      showStats();
-      return m;
-    });
+    return new Promise((resolve) => waiting.set(id, resolve));
   }
   const ms = (t) => `${Math.round(t)} ms`;
   const split = ({ indexMs, handoverMs, sqliteMs }) => `index ${ms(indexMs)}, handing over ${ms(handoverMs)}, SQLite ${ms(sqliteMs)}`;
@@ -198,13 +190,16 @@ function start() {
     const ps = paramsOf($("sql").value).filter((n) => values.get(n)).map((n) => [n, values.get(n)]);
     return "#" + new URLSearchParams([["sql", $("sql").value], ...ps, ...(mb > 0 && mb !== BUDGET ? [["budget", String(mb)]] : [])]).toString().replace(/\+/g, "%20");
   }
-  // The status line, and its details (shown or not as the reader chose: Details).
-  function status(head, details = "") {
+  // The status line, and its details, a line each (shown or not as the reader chose: Details).
+  let detailLines = [];
+  function status(head, lines = []) {
     $("status").textContent = head;
     $("status").title = head;
-    $("details").textContent = details;
-    $("more").hidden = !details;
-    $("details").hidden = !details || $("more").getAttribute("aria-expanded") !== "true";
+    detailLines = lines;
+    $("details").replaceChildren(...lines.map((l) => el("li", "", l)));
+    $("more").hidden = !lines.length;
+    $("details").hidden = !lines.length || $("more").getAttribute("aria-expanded") !== "true";
+    $("downloads").replaceChildren();
   }
   $("more").addEventListener("click", () => {
     const open = $("more").getAttribute("aria-expanded") !== "true";
@@ -214,17 +209,18 @@ function start() {
   });
   async function run() {
     $("run").disabled = true;
-    status("Running…", $("details").textContent);
+    status("Running…", detailLines);
     const mb = Number($("budget").value);
     // (The query in the address: a link to it.)
     history.replaceState(null, "", linkHash());
     const m = await query($("sql").value, mb > 0 ? mb * 1048576 : undefined, bindings());
     $("run").disabled = false;
-    const read = (m.scans || []).map((x) => `${x.table} "${x.key}"${x.via === "addrall" || x.via === "addrcell" || x.via === "addrst" ? ` (${x.via})` : ""} in ${x.read < x.areas ? `${x.read} of ` : ""}${x.areas} ${x.unit || "area"}${x.areas === 1 ? "" : x.unit === "box" ? "es" : "s"}${x.places?.length ? `, within ${x.places.join(" and ")}` : ""}${x.times > 1 ? `, ${x.times} times` : ""}${x.held ? " (from memory)" : ""}`);
-    const spent = `${ms(m.ms)} (${split(m.timing)}), ${m.reads.requests} requests, ${kb(m.reads.bytes)}${read.length ? `. Read ${[...new Set(read)].slice(0, 3).join("; ")}${new Set(read).size > 3 ? "; …" : ""}` : ""}`;
+    // Details: what each table read, a line each (where, and the place within() took), then the time's split.
+    const read = (m.scans || []).map((x) => `${x.table} ${x.key}${x.via === "addrall" || x.via === "addrcell" || x.via === "addrst" ? ` (${x.via})` : ""}: ${x.read < x.areas ? `${x.read} of ` : ""}${x.areas} ${x.unit || "area"}${x.areas === 1 ? "" : x.unit === "box" ? "es" : "s"}${x.places?.length ? `, in ${x.places.join(" and ")}` : ""}${x.times > 1 ? `, ${x.times} times` : ""}${x.held ? " (from memory)" : ""}`);
+    const lines = [...new Set(read), `${ms(m.ms)}: ${split(m.timing)}`];
     // The status: one line (rows, time, bytes); the rest under Details.
     const head = `${m.error ? (/^over budget/.test(m.error) ? "Over budget" : "Error") : `${m.rows.length} row${m.rows.length === 1 ? "" : "s"}`} · ${(m.ms / 1000).toFixed(1)} s · ${m.reads.bytes < 1048576 ? kb(m.reads.bytes) : `${(m.reads.bytes / 1048576).toFixed(1)} MB`} read`;
-    status(head, `${m.error ? "" : `${m.rows.length} row${m.rows.length === 1 ? "" : "s"}, `}${spent}`);
+    status(head, lines);
     if (m.error) {
       const p = el("p", "err", m.error.replace(/^over budget: /, ""));
       // Over budget: a button to run it again with ten times as much.
@@ -291,7 +287,8 @@ function start() {
       t.append(tr);
     }
     // Downloads: all its rows (not only the 500 shown), as CSV, and as GeoJSON if it has shapes.
-    const down = el("p", "downloads", "Download: ");
+    const down = $("downloads");
+    down.replaceChildren("· ");
     const save = (label, name, type, text) => {
       const a = el("a", "", label);
       a.href = "#";
@@ -307,7 +304,8 @@ function start() {
     if (shapeColumn(columns, rows) >= 0 || (columns.includes("lon") && columns.includes("lat"))) down.append(" · ", save("GeoJSON", "query.geojson", "application/geo+json", () => JSON.stringify(toGeoJSON(columns, rows))));
     // A chart, where the rows are its shape (chart.js: numbers by numbers, in order).
     const shape = chartable(columns, rows);
-    $("out").replaceChildren(...(rows.length ? [down] : []), ...(shape ? [lineChart(columns, rows, shape)] : []), t, ...(rows.length > 500 ? [el("p", "", `(the first 500 of ${rows.length})`)] : []));
+    if (!rows.length) down.replaceChildren();
+    $("out").replaceChildren(...(shape ? [lineChart(columns, rows, shape)] : []), t, ...(rows.length > 500 ? [el("p", "", `(the first 500 of ${rows.length})`)] : []));
     // On the map: the first column of GeoJSON shapes (shape before geom: a feature's own
     // over its point), else lon and lat. Each its row's (row: its index), the first MAP_MAX.
     const geo = (v) => typeof v === "string" && v.startsWith('{"type":"');
