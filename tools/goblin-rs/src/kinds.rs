@@ -1225,8 +1225,11 @@ pub fn run(src: &str, dir: &str) {
     let mut order: Vec<usize> = (0..names.len()).collect();
     order.sort_by(|&a, &b| js_cmp(&names[a], &names[b]));
     let mut all: Vec<Ref> = Vec::new();
-    for (i, &k) in order.iter().enumerate() {
+    // (Each kind's tree on all cores, 256 kinds at a time: their directories held till
+    // they're written.)
+    let tree = |k: usize| {
         let kind = &kinds[&names[k]];
+        let mut stats = Stats::default();
         let mut refs = Vec::new();
         let mut at = 0u64;
         for (seq, (bx, big)) in kind.blocks.iter().enumerate() {
@@ -1239,23 +1242,33 @@ pub fn run(src: &str, dir: &str) {
         let mut dirs: Vec<Vec<u8>> = Vec::new();
         let mut dir_at = 0u64;
         let top = tree_of(refs, &o, o.root, |b: &[u8]| { dirs.push(b.to_vec()); let a = dir_at; dir_at += b.len() as u64; a }, &mut stats);
-        let base = pack.offset;
-        for seq in 0..kind.blocks.len() {
-            let d = &done[k][seq];
-            let mut buf = vec![0u8; d.len as usize];
-            blocks.read_exact_at(&mut buf, d.at).unwrap();
-            pack.append(&buf);
-        }
-        let dir_base = pack.offset;
-        for b in &dirs {
-            pack.append(b);
-        }
-        for mut r in top {
-            r.base = Some((base, dir_base));
-            if !areas {
-                r.names = Some((i as u32, i as u32));
+        (top, dirs, stats)
+    };
+    for (c, chunk) in order.chunks(256).enumerate() {
+        let trees: Vec<_> = chunk.par_iter().map(|&k| tree(k)).collect();
+        for (j, (&k, (top, dirs, st))) in chunk.iter().zip(trees).enumerate() {
+            let (i, kind) = (c * 256 + j, &kinds[&names[k]]);
+            stats.blocks += st.blocks;
+            stats.block_bytes += st.block_bytes;
+            stats.dir_bytes += st.dir_bytes;
+            let base = pack.offset;
+            for seq in 0..kind.blocks.len() {
+                let d = &done[k][seq];
+                let mut buf = vec![0u8; d.len as usize];
+                blocks.read_exact_at(&mut buf, d.at).unwrap();
+                pack.append(&buf);
             }
-            all.push(r);
+            let dir_base = pack.offset;
+            for b in &dirs {
+                pack.append(b);
+            }
+            for mut r in top {
+                r.base = Some((base, dir_base));
+                if !areas {
+                    r.names = Some((i as u32, i as u32));
+                }
+                all.push(r);
+            }
         }
     }
     let top = tree_of(all, &o, o.top, |b: &[u8]| pack.append(b), &mut stats);
