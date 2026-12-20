@@ -391,24 +391,26 @@ fn split(c: &Ctx, ext: &str, k: usize, out: &mut HashMap<u64, Vec<u8>>, sizes: &
         js_json(&mut key, &b[1]);
         bigs.entry(key).or_default().push(vec![b[0].clone(), b[1].clone(), b[2].clone(), Value::from(end + num(&b[3])), b[4].clone()]);
     }
-    for (n, r0) in all.iter().enumerate() {
-        let mut r = r0.clone();
-        if r.g.as_ref().is_some_and(is_big) {
-            r.g = None;
-            r.sq = None;
-        }
-        if r.o.as_ref().is_some_and(is_big) {
-            r.o = None;
-        }
-        let key = format!("\"{}\"{}", ["n", "w", "r"][r0.t as usize], r0.id);
-        if if c.areas { !named_area(r0, bigs.contains_key(&key)) } else { !in_kinds(&r) } {
+    for (n, mut r) in all.into_iter().enumerate() {
+        let key = format!("\"{}\"{}", ["n", "w", "r"][r.t as usize], r.id);
+        // (Whether it's kept, by its tags and its shapes as they came: before it's changed.)
+        if if c.areas { !named_area(&r, bigs.contains_key(&key)) } else { !in_kinds(&r) } {
             continue;
         }
+        // (Its huge shapes taken off, kept for the areas' outline.)
+        let big_g = if r.g.as_ref().is_some_and(is_big) {
+            r.sq = None;
+            r.g.take()
+        } else {
+            None
+        };
+        let big_o = if r.o.as_ref().is_some_and(is_big) { r.o.take() } else { None };
         let mut huge: Option<Vec<Vec<Value>>> = bigs.get(&key).cloned();
         if c.areas && r.o.is_none() {
             if let Some(h) = &huge {
                 let has = |k: &str| h.iter().any(|b| b[2].as_str() == Some(k));
-                let full = if has("o") { r0.o.as_ref() } else if polygon(&r0.g) && has("g") { r0.g.as_ref() } else { None };
+                let g0 = big_g.as_ref().or(r.g.as_ref());
+                let full = if has("o") { big_o.as_ref() } else if matches!(g0, Some(Geom::Polygon(_) | Geom::MultiPolygon(_))) && has("g") { g0 } else { None };
                 if let Some((g, tol)) = full.and_then(simplified) {
                     r.o = Some(g);
                     huge = Some(h.iter().map(|b| b.iter().cloned().chain([Value::from(tol)]).collect()).collect());
