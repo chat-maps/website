@@ -30,8 +30,7 @@ where a like 'king%' and b like 'weber%'
   {
     label: "every street that crosses Weber",
     shows: "map",
-    sql: `-- TODO: errors until the name index is rebuilt with crossings both ways (#575).
-select b, lon, lat
+    sql: `select b, lon, lat
 from crossings
 where a like 'weber%'
   and within(geom, 'Region of Waterloo')
