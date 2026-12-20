@@ -168,7 +168,9 @@ fn read_tile(src: &str, ext: &str, tip: &str) -> Vec<u8> {
 /// #646: relations keep no shape in the packs (their members' make it: js/goblin/index.js
 /// puts it together), only their point, box and members. A way kept for its shape alone (no
 /// tags: a relation's member) goes in its relations' themes, poi's as land's; with none of
-/// them in the tile, it's left out. Each record's themes, as bits (0: none, left out).
+/// them in the tile (a relation is in one tile, its members in many), in land's, where the
+/// browser looks for any relation's members (js/goblin/assemble.js memberThemes). Each
+/// record's themes, as bits.
 pub fn without_relation_shapes(records: &mut [Rec]) -> Vec<u32> {
     let mut of: FxHashMap<i64, u32> = FxHashMap::default();
     for r in records.iter_mut() {
@@ -186,7 +188,7 @@ pub fn without_relation_shapes(records: &mut [Rec]) -> Vec<u32> {
                 return 1 << theme_of(r);
             }
             let bits = r.pa.as_deref().unwrap_or(&[]).iter().fold(0u32, |b, id| b | of.get(&(*id as i64)).copied().unwrap_or(0));
-            if bits & 1 != 0 { (bits & !1) | 1 << 4 } else { bits }
+            if bits == 0 { 1 << 4 } else if bits & 1 != 0 { (bits & !1) | 1 << 4 } else { bits }
         })
         .collect()
 }
@@ -534,4 +536,23 @@ pub fn run(src: &str, out: &str) {
     }
     let themes: Vec<String> = THEMES.iter().zip(per_theme).map(|(n, b)| format!("{n} {}", mb(b))).collect();
     println!("{} tiles, {}: heads {}, way names {}, huge shapes {}; {}", tips.len(), mb(offset), mb(heads), mb(way_name_bytes), mb(big_bytes), themes.join(", "));
+}
+
+#[cfg(test)]
+mod relation_shape_tests {
+    use super::*;
+    fn rec(t: u8, id: i64, tags: &[(&str, &str)], pa: Option<Vec<u64>>) -> Rec {
+        let tags = tags.iter().map(|&(k, v)| (k.to_string(), v.to_string())).collect();
+        Rec { t, id, tags, p: Some([-80.5, 43.4]), b: None, tl: 0, pt: None, wz: None, ca: None, cl: None, g: None, o: None, m: None, sq: None, pa: pa.map(|v| v.into_iter().map(|x| x as _).collect()), j: None }
+    }
+    #[test]
+    fn a_relations_members_are_kept_in_any_tile() {
+        // A bus route here, and two untagged member ways: one of the route's, one of a
+        // relation in another tile (a relation is in one tile, its members in many).
+        let mut records = vec![rec(2, 1, &[("type", "route"), ("route", "bus")], None), rec(1, 10, &[], Some(vec![1])), rec(1, 11, &[], Some(vec![2]))];
+        let bits = without_relation_shapes(&mut records);
+        assert_eq!(bits[1], 1 << theme_of(&records[0]), "in its route's theme");
+        // (Before: none, so left out of the pack, and the other tile's relation without it.)
+        assert_eq!(bits[2], 1 << 4, "in land's, where the browser looks for any relation's members");
+    }
 }
