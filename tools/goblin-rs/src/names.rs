@@ -3113,6 +3113,11 @@ mod tests {
 /// `goblin-rs probe`: this file's copies of the browser's functions, on what's asked, so
 /// test/goblin-probe.test.mjs can hold them to the browser's own (#491). A JSON array a line
 /// in (the function's name, its arguments), its result as JSON a line out.
+/// A probe's tallies (#585): [null or [n, …], …], one a probe; absent or null, none.
+fn tallies_of(v: Option<&serde_json::Value>) -> Option<Vec<Option<Vec<u32>>>> {
+    v?.as_array().map(|a| a.iter().map(|t| t.as_array().map(|t| t.iter().map(|n| n.as_u64().unwrap() as u32).collect())).collect())
+}
+
 pub fn probe() {
     let stdin = std::io::stdin();
     let mut out = std::io::BufWriter::new(std::io::stdout());
@@ -3137,7 +3142,8 @@ pub fn probe() {
                 v.sort_by(|x, y| cmp16(x, y));
                 serde_json::json!(v)
             }
-            // (headOf's records: [type "n", "w" or "r", tags], as the browser's { t, tags }.)
+            // (headOf's records: [type "n", "w" or "r", tags], as the browser's { t, tags }. As
+            // headAndTallies: [head, its tallies, through tallies.bin's encoding], #585.)
             "headOf" => {
                 let recs: Vec<crate::codec::Rec> = a[1]
                     .as_array()
@@ -3164,11 +3170,14 @@ pub fn probe() {
                         sq: None,
                     })
                     .collect();
-                serde_json::from_str(&(crate::themes::head_of(&recs, None, None) + "}")).unwrap()
+                let (h, t, strips) = crate::themes::head_and_tallies(&recs, None, None);
+                let head: serde_json::Value = serde_json::from_str(&(h + "}")).unwrap();
+                let t = crate::columns::decode_tallies(&crate::columns::encode_tallies(&t, |i| strips[i]), &head).unwrap();
+                serde_json::json!([head, t])
             }
             // (As columnsAndCounts' Map: [key, entries, counts] each.)
             "columnsOf" => serde_json::Value::Array(
-                crate::columns::columns_of(&a[1])
+                crate::columns::columns_of(&a[1], tallies_of(a.get(2)).as_deref())
                     .into_iter()
                     .map(|(k, e, c)| serde_json::json!([k, serde_json::from_str::<serde_json::Value>(&e).unwrap(), c.map(|c| serde_json::from_str::<serde_json::Value>(&c).unwrap())]))
                     .collect(),

@@ -228,6 +228,15 @@ pub fn js_cmp(a: &str, b: &str) -> std::cmp::Ordering {
 /// caller adds the big list): `{"probes":[…]`, no names' Bloom filters (#406). bits: each record's theme bits,
 /// if not its theme's alone. A probe: [kept, stripped, types, themes, its records' count] (#523).
 pub fn head_of(records: &[Rec], keys: Option<&HashSet<String>>, bits: Option<&[u32]>) -> String {
+    head_and_tallies(records, keys, bits).0
+}
+
+/// head_of, and its probes' tallies (#585, js/goblin/themes.js headAndTallies): of each probe,
+/// in the head's order, how many of its records have each key it strips, in its stripped keys'
+/// order; None where every one has each (or it strips none). Not in the head (a sixth of its
+/// bytes): tallies.bin (themed's TALLIES), for goblin-rs columns' counts. And how many keys
+/// each strips (for columns::encode_tallies).
+pub fn head_and_tallies(records: &[Rec], keys: Option<&HashSet<String>>, bits: Option<&[u32]>) -> (String, Vec<Option<Vec<u32>>>, Vec<usize>) {
     let themes: Vec<usize> = records.iter().map(theme_of).collect();
     // (Counted by JS's own key, `${k}=${v}`, one buffer reused to look it up.)
     let mut uses: FxHashMap<String, u32> = FxHashMap::default();
@@ -251,7 +260,7 @@ pub fn head_of(records: &[Rec], keys: Option<&HashSet<String>>, bits: Option<&[u
     }
     let mut keyable: FxHashMap<&str, bool> = FxHashMap::default();
     // Probes in first-made order: [kept as JSON, stripped keys (first-seen order), types, themes, records].
-    let mut probes: Vec<(String, Vec<&str>, HashSet<&str>, u8, u32, u32)> = Vec::new();
+    let mut probes: Vec<(String, Vec<&str>, FxHashMap<&str, u32>, u8, u32, u32)> = Vec::new();
     let mut probe_at: FxHashMap<String, usize> = FxHashMap::default();
     for (i, r) in records.iter().enumerate() {
         let mut ks: Vec<&(String, String)> = r.tags.iter().collect();
@@ -276,14 +285,18 @@ pub fn head_of(records: &[Rec], keys: Option<&HashSet<String>>, bits: Option<&[u
             Some(&at) => at,
             None => {
                 probe_at.insert(key, probes.len());
-                probes.push((kj, Vec::new(), HashSet::new(), 0, 0, 0));
+                probes.push((kj, Vec::new(), FxHashMap::default(), 0, 0, 0));
                 probes.len() - 1
             }
         };
         let p = &mut probes[at];
         for k in stripped {
-            if p.2.insert(k) {
-                p.1.push(k);
+            match p.2.get_mut(k) {
+                Some(n) => *n += 1,
+                None => {
+                    p.2.insert(k, 1);
+                    p.1.push(k);
+                }
             }
         }
         p.3 |= 1 << r.t;
@@ -291,7 +304,8 @@ pub fn head_of(records: &[Rec], keys: Option<&HashSet<String>>, bits: Option<&[u
         p.5 += 1;
     }
     let mut out = String::from("{\"probes\":[");
-    for (n, (kj, mut stripped, _, types, th, count)) in probes.into_iter().enumerate() {
+    let (mut tallies, mut strips) = (Vec::with_capacity(probes.len()), Vec::with_capacity(probes.len()));
+    for (n, (kj, mut stripped, has, types, th, count)) in probes.into_iter().enumerate() {
         if n > 0 {
             out.push(',');
         }
@@ -306,9 +320,11 @@ pub fn head_of(records: &[Rec], keys: Option<&HashSet<String>>, bits: Option<&[u
             json::string(&mut out, k);
         }
         out.push_str(&format!("],{types},{th},{count}]"));
+        tallies.push(stripped.iter().any(|k| has[k] < count).then(|| stripped.iter().map(|k| has[k]).collect()));
+        strips.push(stripped.len());
     }
     out.push(']');
-    out
+    (out, tallies, strips)
 }
 
 #[cfg(test)]

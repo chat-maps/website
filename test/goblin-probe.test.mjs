@@ -64,12 +64,15 @@ test("probe: Math's log, log10 and cos, to the bit (goblin-rs's jsmath)", () => 
 });
 
 test("probe: heads and their columns, with counts (#523), as the browser makes them", async () => {
-  const { headOf } = await import("../js/goblin/themes.js");
+  const { headOf, headAndTallies } = await import("../js/goblin/themes.js");
   const { columnsAndCounts } = await import("../js/goblin/columns.js");
   const { sampleRecords } = await import("./columns.helper.mjs");
   const tiles = [sampleRecords(400), sampleRecords(60, 3), sampleRecords(5, 11)];
-  same("headOf", tiles.map((rs) => ["headOf", rs.map((r) => [r.t, r.tags])]), (rs) => headOf(rs.map(([t, tags]) => ({ t, tags }))));
-  const heads = tiles.map((rs) => headOf(rs));
-  heads.push({ probes: heads[0].probes.map((p) => p.slice(0, 4)) }); // (an older head's)
-  same("columnsOf", heads.map((h) => ["columnsOf", h]), (h) => [...columnsAndCounts(h)].map(([k, [e, c]]) => [k, e, c]));
+  // (Rust's tallies through tallies.bin's encoding, #585.)
+  same("headOf", tiles.map((rs) => ["headOf", rs.map((r) => [r.t, r.tags])]), (rs) => { const { head, tallies } = headAndTallies(rs.map(([t, tags]) => ({ t, tags }))); return [head, tallies]; });
+  const heads = tiles.map((rs) => [headOf(rs)]);
+  heads.push([{ probes: heads[0][0].probes.map((p) => p.slice(0, 4)) }]); // (an older head's)
+  heads.push(...tiles.map((rs) => { const { head, tallies } = headAndTallies(rs); return [head, tallies]; }));
+  assert.ok(heads.some(([, t]) => t?.some((x) => x))); // (some tallied)
+  same("columnsOf", heads.map((h) => ["columnsOf", ...h]), (h, t) => [...columnsAndCounts(h, t)].map(([k, [e, c]]) => [k, e, c]));
 });

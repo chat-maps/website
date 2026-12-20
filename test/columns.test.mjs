@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { headOf, themeOf, themesFor } from "../js/goblin/themes.js";
+import { headAndTallies, headOf, themeOf, themesFor } from "../js/goblin/themes.js";
 import { columnsOf, needFromColumns } from "../js/goblin/columns.js";
 import { layerFilter } from "../js/core/filters.js";
 
@@ -73,31 +73,39 @@ test("columns: a named thing of a kind, as exactly as the head", () => {
   assert.equal(fromColumns(headOf(named), f, allOf(named)), 1 << themeOf(named[2]));
 });
 
-test("columns: each value's count is its records', and true and null count those that may be", async () => {
+test("columns: each value's count is its records', and true and null theirs too (#585)", async () => {
   const { columnsAndCounts } = await import("../js/goblin/columns.js");
   const { sampleRecords } = await import("./columns.helper.mjs");
   const records = sampleRecords(400);
-  const head = headOf(records);
+  const { head, tallies } = headAndTallies(records);
+  assert.deepEqual(head, headOf(records));
   assert.equal(head.probes.reduce((n, p) => n + p[4], 0), records.length);
-  const counted = columnsAndCounts(head);
+  const counted = columnsAndCounts(head, tallies);
   assert.ok(counted.size > 5);
   for (const [k, [entries, counts]] of counted) {
     assert.equal(counts.length, entries.length, k);
     const exact = (v) => records.filter((r) => r.tags[k] === v).length;
     const kept = entries.map((e, i) => [e[0], counts[i]]).filter(([v]) => typeof v === "string");
     for (const [v, n] of kept) assert.equal(n, exact(v), `${k}=${v}`);
-    // (true: of a value not kept; null: without the key; each at least as many as there are.)
+    // (true: of a value not kept; null: without the key; exactly, #585.)
     const at = (v) => counts[entries.findIndex((e) => e[0] === v)] ?? 0;
     const keptValues = new Set(kept.map(([v]) => v));
-    assert.ok(at(true) >= records.filter((r) => k in r.tags && !keptValues.has(r.tags[k])).length, `${k}: true`);
-    assert.ok(at(null) >= records.filter((r) => !(k in r.tags)).length, `${k}: null`);
-    assert.ok(counts.reduce((a, b) => a + b, 0) >= records.length, k);
+    assert.equal(at(true), records.filter((r) => k in r.tags && !keptValues.has(r.tags[k])).length, `${k}: true`);
+    assert.equal(at(null), records.filter((r) => !(k in r.tags)).length, `${k}: null`);
+    assert.equal(counts.reduce((a, b) => a + b, 0), records.length, k);
   }
   // (sport: "Ice Hockey" kept, used often enough; each "Ice Hockey N" stripped.)
   const [sp, spCounts] = counted.get("sport");
   assert.deepEqual(sp.map((e) => e[0]).sort(), ["Ice Hockey", null, true].sort());
   assert.equal(spCounts[sp.findIndex((e) => e[0] === "Ice Hockey")], records.filter((r) => r.tags.sport === "Ice Hockey").length);
-  assert.ok(spCounts[sp.findIndex((e) => e[0] === true)] >= records.filter((r) => /\d/.test(r.tags.sport || "")).length);
+  assert.equal(spCounts[sp.findIndex((e) => e[0] === true)], records.filter((r) => /\d/.test(r.tags.sport || "")).length);
+  // Without its tallies (#585): true and null each count all the probe's records, as before.
+  const loose = columnsAndCounts(head);
+  for (const [k, [entries, counts]] of loose) {
+    assert.deepEqual(entries, counted.get(k)[0], k);
+    assert.ok(counts.reduce((a, b) => a + b, 0) >= records.length, k);
+  }
+  assert.ok(tallies.some((t) => t), "some probe's stripped keys aren't all its records'");
   // An older head's probes haven't counts: no counts, the same entries.
   const old = { probes: head.probes.map((p) => p.slice(0, 4)) };
   for (const [k, [entries, counts]] of columnsAndCounts(old)) {

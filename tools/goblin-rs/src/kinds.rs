@@ -587,7 +587,7 @@ fn summary_of(head: &Value) -> Summary {
         types |= p[2].as_i64().unwrap();
         themes |= p[3].as_i64().unwrap();
     }
-    let cols = crate::columns::columns_of(head)
+    let cols = crate::columns::columns_of(head, None)
         .into_iter()
         .map(|(k, j, _)| {
             let v: Value = serde_json::from_str(&j).unwrap();

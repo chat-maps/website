@@ -31,7 +31,10 @@ const COUNTS: &str = "\u{0}n";
 /// A head's columns (js/goblin/columns.js columnsAndCounts), each [key, its entries' JSON,
 /// their counts' JSON (None: the head's probes haven't counts, #523)], in the order
 /// columnsOf's Map has them.
-pub fn columns_of(head: &Value) -> Vec<(String, String, Option<String>)> {
+///
+/// tallies (#585): its probes', as themes::head_and_tallies made them, then true's and null's
+/// counts are exact; without, each counts all the records of a probe that strips the key.
+pub fn columns_of(head: &Value, tallies: Option<&[Option<Vec<u32>>]>) -> Vec<(String, String, Option<String>)> {
     // (A value's JSON names it: "a", true and null are three.)
     struct Col {
         values: Vec<(String, [i64; 4], u64)>,
@@ -77,8 +80,9 @@ pub fn columns_of(head: &Value) -> Vec<(String, String, Option<String>)> {
         n
     };
     let bits = |v: &Value| v.as_f64().map_or(0, |f| f as i64);
-    for probe in probes {
+    for (i, probe) in probes.iter().enumerate() {
         let (kept, stripped) = (probe[0].as_object(), probe[1].as_array());
+        let has = tallies.and_then(|t| t[i].as_deref());
         let (types, themes) = (bits(&probe[2]), bits(&probe[3]));
         let count = probe.get(4).and_then(Value::as_u64).unwrap_or(0);
         let named = kept.is_some_and(|o| o.contains_key("name")) || stripped.is_some_and(|a| a.iter().any(|s| s.as_str() == Some("name")));
@@ -96,7 +100,7 @@ pub fn columns_of(head: &Value) -> Vec<(String, String, Option<String>)> {
                 add(&mut cols[n].1, v, types, themes, named, count);
             }
         }
-        for k in stripped.map(|a| a.as_slice()).unwrap_or(&[]) {
+        for (j, k) in stripped.map(|a| a.as_slice()).unwrap_or(&[]).iter().enumerate() {
             let mut ks = String::new();
             let k = match k.as_str() {
                 Some(s) => s,
@@ -106,8 +110,9 @@ pub fn columns_of(head: &Value) -> Vec<(String, String, Option<String>)> {
                 }
             };
             let n = col(&mut cols, k, g, count);
-            add(&mut cols[n].1, "true".into(), types, themes, named, count);
-            add(&mut cols[n].1, "null".into(), types, themes, named, count);
+            let t = has.map_or(count, |h| h[j] as u64);
+            add(&mut cols[n].1, "true".into(), types, themes, named, t);
+            add(&mut cols[n].1, "null".into(), types, themes, named, if tallies.is_some() { count - t } else { count });
         }
     }
     cols.into_iter()
@@ -385,6 +390,113 @@ fn write_pieces(rows: &[(&str, usize, usize)], starts: &[usize], out: &str, name
     serde_json::json!({ "file": f, "parts": starts, "root": root })
 }
 
+/// A tile's tallies (themes::head_and_tallies, #585) as tallies.bin keeps them, gzipped: per
+/// probe that strips a key, uv 0 (each of its records has each), or a uv each (all ≥ 1).
+pub fn encode_tallies(tallies: &[Option<Vec<u32>>], stripped: impl Fn(usize) -> usize) -> Vec<u8> {
+    let mut o = Vec::new();
+    for (i, t) in tallies.iter().enumerate() {
+        match t {
+            Some(t) => t.iter().for_each(|&n| crate::recbin::uv(&mut o, n as u64)),
+            None if stripped(i) > 0 => o.push(0),
+            None => {}
+        }
+    }
+    gzip(&o)
+}
+
+/// encode_tallies' undone, by its head's probes (how many keys each strips). None: they
+/// don't fit (not this head's).
+pub fn decode_tallies(gz: &[u8], head: &Value) -> Option<Vec<Option<Vec<u32>>>> {
+    let mut raw = Vec::new();
+    flate2::read::GzDecoder::new(gz).read_to_end(&mut raw).ok()?;
+    let mut p = 0;
+    let mut uv = || -> Option<u64> {
+        let (mut v, mut shift) = (0u64, 0);
+        loop {
+            let b = *raw.get(p)?;
+            p += 1;
+            v |= ((b & 0x7f) as u64) << shift;
+            if b < 0x80 {
+                return Some(v);
+            }
+            shift += 7;
+        }
+    };
+    let mut out = Vec::new();
+    for probe in head["probes"].as_array()? {
+        let n = probe[1].as_array().map_or(0, Vec::len);
+        if n == 0 {
+            out.push(None);
+            continue;
+        }
+        let first = uv()?;
+        if first == 0 {
+            out.push(None);
+            continue;
+        }
+        let mut t = vec![first as u32];
+        for _ in 1..n {
+            t.push(uv()? as u32);
+        }
+        out.push(Some(t));
+    }
+    (uv().is_none()).then_some(out)
+}
+
+/// tallies.bin (themed's TALLIES, #585): each tile's encode_tallies, in the index's order, then
+/// their starts (u64 LE each, and the end's), then how many tiles (u64 LE).
+pub struct TalliesFile {
+    file: std::fs::File,
+    starts: Vec<u64>,
+}
+impl TalliesFile {
+    pub fn open(path: &str) -> Option<Self> {
+        use std::os::unix::fs::FileExt;
+        let file = std::fs::File::open(path).ok()?;
+        let len = file.metadata().ok()?.len();
+        let mut b = [0u8; 8];
+        file.read_exact_at(&mut b, len.checked_sub(8)?).ok()?;
+        let n = u64::from_le_bytes(b);
+        let table = len.checked_sub(8 + 8 * (n + 1))?;
+        let mut raw = vec![0u8; 8 * (n as usize + 1)];
+        file.read_exact_at(&mut raw, table).ok()?;
+        let starts = raw.chunks(8).map(|c| u64::from_le_bytes(c.try_into().unwrap())).collect();
+        Some(TalliesFile { file, starts })
+    }
+    pub fn tiles(&self) -> usize {
+        self.starts.len() - 1
+    }
+    pub fn tile(&self, i: usize) -> Vec<u8> {
+        use std::os::unix::fs::FileExt;
+        let mut b = vec![0u8; (self.starts[i + 1] - self.starts[i]) as usize];
+        self.file.read_exact_at(&mut b, self.starts[i]).unwrap();
+        b
+    }
+    /// Its writer: each tile's, in order, then finish.
+    pub fn write(path: &str) -> TalliesWriter {
+        TalliesWriter { out: std::io::BufWriter::new(std::fs::File::create(path).unwrap()), starts: vec![0] }
+    }
+}
+pub struct TalliesWriter {
+    out: std::io::BufWriter<std::fs::File>,
+    starts: Vec<u64>,
+}
+impl TalliesWriter {
+    pub fn tile(&mut self, gz: &[u8]) {
+        use std::io::Write;
+        self.out.write_all(gz).unwrap();
+        self.starts.push(self.starts.last().unwrap() + gz.len() as u64);
+    }
+    pub fn finish(mut self) {
+        use std::io::Write;
+        for s in &self.starts {
+            self.out.write_all(&s.to_le_bytes()).unwrap();
+        }
+        self.out.write_all(&(self.starts.len() as u64 - 1).to_le_bytes()).unwrap();
+        self.out.flush().unwrap();
+    }
+}
+
 /// JS's string order (UTF-16 code units), as columns.mjs's sort.
 fn js_cmp(a: &str, b: &str) -> std::cmp::Ordering {
     a.encode_utf16().cmp(b.encode_utf16())
@@ -428,12 +540,34 @@ pub fn run(args: &[String]) {
     // key's in one text, with each line's tile and length (8 bytes a line, not a String
     // and its key's each: the planet's columns took 6.6 GB for 1.5 GB of text). Tiles a
     // chunk at a time, so only a chunk's lines are apart at once.
+    // Its heads' tallies (#585: TALLIES, themed's), for exact counts: index.json's
+    // columns.exact, if every tile's fit its head.
+    let tallies = std::env::var("TALLIES").ok().filter(|p| !p.is_empty()).and_then(|p| {
+        let t = TalliesFile::open(&p);
+        match &t {
+            Some(t) if t.tiles() == tiles.len() => {}
+            Some(t) => {
+                eprintln!("goblin-rs columns: {p} has {} tiles, not {}: no exact counts", t.tiles(), tiles.len());
+                return None;
+            }
+            None => eprintln!("goblin-rs columns: no {p}: no exact counts"),
+        }
+        t
+    });
+    let loose = std::sync::atomic::AtomicBool::new(tallies.is_none());
     let line_of = |i: usize, t: &Value| -> Vec<(String, String)> {
         let gz = read_at(t["offset"].as_u64().unwrap(), t["head"].as_u64().unwrap() as usize);
         let mut raw = String::new();
         flate2::read::GzDecoder::new(&gz[..]).read_to_string(&mut raw).unwrap();
         let head: Value = serde_json::from_str(&raw).unwrap();
-        let mut cols = columns_of(&head);
+        let tally = tallies.as_ref().and_then(|t| {
+            let d = decode_tallies(&t.tile(i), &head);
+            if d.is_none() {
+                loose.store(true, std::sync::atomic::Ordering::Relaxed);
+            }
+            d
+        });
+        let mut cols = columns_of(&head, tally.as_deref());
         if head["big"].as_array().is_some_and(|a| !a.is_empty()) {
             let mut s = String::new();
             js_json(&mut s, &head["big"]);
@@ -517,6 +651,12 @@ pub fn run(args: &[String]) {
         p.insert("counts".into(), cp.clone());
     }
     c.insert("pieces".into(), Value::Object(p));
+    let exact = counts.is_some() && !loose.load(std::sync::atomic::Ordering::Relaxed);
+    if exact {
+        c.insert("exact".into(), 1.into());
+    } else if tallies.is_some() {
+        eprintln!("goblin-rs columns: a tile's tallies don't fit its head: no exact counts");
+    }
     o.insert("columns".into(), Value::Object(c));
     let mut s = String::new();
     js_json(&mut s, &index);

@@ -16,7 +16,7 @@ use crate::json;
 use crate::jsmath;
 use crate::keys::query_keys;
 use crate::records::Parser;
-use crate::themes::{head_of, poi_pieces, theme_of, way_names_of, PIECE, THEMES};
+use crate::themes::{head_and_tallies, poi_pieces, theme_of, way_names_of, PIECE, THEMES};
 use rustc_hash::FxHashMap;
 use serde_json::{Map, Value};
 use std::collections::{BTreeMap, HashSet};
@@ -140,6 +140,8 @@ pub struct Converted {
     pub chunks: [usize; 7],
     pub pieces: Vec<usize>,
     pub big: usize,
+    /// Its head's tallies (#585), as tallies.bin keeps them: columns::encode_tallies.
+    pub tallies: Vec<u8>,
 }
 
 /// A sidecar tile's records: binary (tileExt rec.zst, the build's: recbin.rs), or JSON.
@@ -231,7 +233,8 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, grid_on: bool)
     }
     parts[0] = pieces.iter().flatten().copied().collect();
     let bits: Vec<u32> = records.iter().map(|r| piece_of.get(&(r as *const Rec)).map_or(1 << theme_of(r), |&j| 1 | (1 << (PIECE + j)))).collect();
-    let mut head_json = head_of(&records, keys, Some(&bits));
+    let (mut head_json, tallies, strips) = head_and_tallies(&records, keys, Some(&bits));
+    let tallies = crate::columns::encode_tallies(&tallies, |i| strips[i]);
     head_json.push_str(",\"big\":");
     head_json.push_str(&big);
     head_json.push('}');
@@ -260,7 +263,7 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, grid_on: bool)
     for (i, c) in chunks.iter().enumerate() {
         sizes[i] = c.len();
     }
-    Converted { bytes, grid, head: head.len(), way_names: names.len(), chunks: sizes, pieces: piece_bytes.iter().map(|p| p.len()).collect(), big: at }
+    Converted { bytes, grid, head: head.len(), way_names: names.len(), chunks: sizes, pieces: piece_bytes.iter().map(|p| p.len()).collect(), big: at, tallies }
 }
 
 /// A JSON value as JSON.stringify writes what JSON.parse made of it.
@@ -387,6 +390,9 @@ pub fn run(src: &str, out: &str) {
     let (mut offset, mut heads, mut big_bytes, mut way_name_bytes) = (0usize, 0usize, 0usize, 0usize);
     let mut per_theme = [0usize; 7];
     let mut grid = GridStats::default();
+    // (Its heads' tallies, #585: TALLIES, for goblin-rs columns' exact counts. Beside the
+    // packs' folder, not in it: not uploaded.)
+    let mut tally_out = std::env::var("TALLIES").ok().filter(|p| !p.is_empty()).map(|p| crate::columns::TalliesFile::write(&p));
     let tiles = index["tiles"].as_array_mut().unwrap();
     // Tiles converted by `jobs` threads, each taking the next as soon as it's free,
     // and written in the index's order. (In batches, each waited for its biggest tile:
@@ -429,6 +435,9 @@ pub fn run(src: &str, out: &str) {
                     parts.push((file, offset));
                 }
                 fh.write_all(&c.bytes).unwrap();
+                if let Some(w) = tally_out.as_mut() {
+                    w.tile(&c.tallies);
+                }
                 let t: &mut Map<String, Value> = tiles[k].as_object_mut().unwrap();
                 t.insert("offset".into(), offset.into());
                 t.insert("head".into(), c.head.into());
@@ -457,6 +466,9 @@ pub fn run(src: &str, out: &str) {
     });
     fh.flush().unwrap();
     drop(fh);
+    if let Some(w) = tally_out {
+        w.finish();
+    }
     let o = index.as_object_mut().unwrap();
     o.insert("format".into(), "goblin-11".into());
     if parts.len() == 1 {
