@@ -17,8 +17,10 @@
 // spatial index says, read as the browser reads it) and the id index's pages for them.
 // And a name index of its own (names/: goblin-rs names on the cut, with BBOX; js/core/cut.js
 // reads it for pins): the planet's is 24 GB, sorted by name. Without the build's street
-// crossings (no "king and university") and, unless QRANK names one, QRank (#596).
+// crossings (no "king and university"). Its ranks the build's, from its name index's
+// qrank.bin (#596: cutQrank), where it has one; else QRANK's file, or none.
 import { mkdir, open, writeFile, readFile } from "node:fs/promises";
+import { gunzipSync } from "node:zlib";
 import { existsSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { dirname, join } from "node:path";
@@ -27,6 +29,7 @@ import { openGoblin } from "../../js/goblin/index.js";
 import { boundaryOf, BOUNDARIES } from "../../js/lib/data-places.js";
 import { regionIndex } from "@cldellow/places/region";
 import { PLACES } from "../../js/core/places.js";
+import { cellOf } from "../../js/goblin/names.js";
 
 const BUILDS = "https://files.furfle.com/site/goblin";
 
@@ -136,6 +139,47 @@ export function cutNames(out, bbox, { qrank = "none", bin = process.env.GOBLIN_R
   execFileSync(bin, ["names", out, join(out, "names")], { stdio, env: { ...process.env, BBOX: bbox.join(","), QRANK: qrank, AREAS: "", CROSSINGS: "" } });
 }
 
+/** The ranks a build's name index (at `namesBase`) gave the wikidata in `bbox`, from its
+ *  qrank.bin (goblin-rs names write_qrank_cells, #596): only the blocks of the box's cells
+ *  are read. Written to `file` as a QRANK file for goblin-rs names ("Entity,QRank", each
+ *  rank as the least QRank it is, which goblin-rs reads back as that rank): how many Qs, or
+ *  null where the index has none (built without QRank, or before #596). */
+export async function cutQrank(namesBase, bbox, file, { fetch: fetchFn = globalThis.fetch } = {}) {
+  const r = await fetchFn(`${namesBase}/index.json`);
+  if (!r.ok) throw new Error(`region: ${namesBase}/index.json: HTTP ${r.status}`);
+  const q = (await r.json()).qrank;
+  if (!q) return null;
+  const z = q.zoom, xy = (p) => cellOf(p, z).split("/").map(Number);
+  const [x0, y1] = xy([bbox[0], bbox[1]]), [x1, y0] = xy([bbox[2], bbox[3]]);
+  const key = (x, y) => x * 2 ** z + y;
+  const ranks = new Map();
+  for (const [first, last, offset, bytes] of q.blocks) {
+    let meets = false;
+    for (let x = Math.max(x0, Math.floor(first / 2 ** z)); x <= Math.min(x1, Math.floor(last / 2 ** z)) && !meets; x++) meets = key(x, y0) <= last && key(x, y1) >= first;
+    if (!meets) continue;
+    const res = await fetchFn(`${namesBase}/${q.file}`, { headers: { Range: `bytes=${offset}-${offset + bytes - 1}` } });
+    if (!res.ok) throw new Error(`region: ${namesBase}/${q.file}: HTTP ${res.status}`);
+    const b = gunzipSync(new Uint8Array(await res.arrayBuffer()));
+    let at = 0;
+    const get = () => { let n = 0, m = 1, c; do { c = b[at++]; n += (c & 127) * m; m *= 128; } while (c & 128); return n; };
+    let cell = 0, id = 0;
+    while (at < b.length) {
+      const dc = get();
+      if (dc) id = 0;
+      cell += dc; id += get();
+      const rank = b[at++];
+      const x = Math.floor(cell / 2 ** z), y = cell % 2 ** z;
+      if (x >= x0 && x <= x1 && y >= y0 && y <= y1) ranks.set(id, rank);
+    }
+  }
+  await writeFile(file, "Entity,QRank\n" + [...ranks].map(([id, rank]) => `Q${id},${10 ** (rank / 10)}\n`).join(""));
+  return ranks.size;
+}
+
+/** A build's name index's name (pipeline.sh NAMES_NAME): planet-20261219's is
+ *  planet-names-20261219. */
+export const namesOf = (base) => base.replace(/\/([a-z]+)-([^/]+)$/, "/$1-names-$2");
+
 /** Ranges, [start, length], sorted, with those that overlap or touch made one. */
 export function merge(list) {
   const out = [];
@@ -177,13 +221,21 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const [build, box, out] = args.filter((a) => a !== "--no-names");
   const bbox = box?.split(",").map(Number);
   if (!build || !out || bbox?.length !== 4 || bbox.some((n) => !Number.isFinite(n))) {
-    console.error("usage: node tools/goblin/region.mjs BUILD w,s,e,n OUT [--no-names]   (QRANK=file: QRank's, for the name index)");
+    console.error("usage: node tools/goblin/region.mjs BUILD w,s,e,n OUT [--no-names]   (QRANK=file: QRank's, for the name index, if not the build's; NAMES=url: the build's name index, if not BUILD's -names-)");
     process.exit(2);
   }
   const base = /^https?:/.test(build) ? build.replace(/\/$/, "") : `${BUILDS}/${build}`;
   const t = Date.now();
   const r = await cutRegion(base, bbox, out, { onProgress: ({ phase, done, total }) => process.stderr.write(`\r${phase}: ${done}/${total}   `) });
   process.stderr.write("\n");
-  if (!noNames) cutNames(out, bbox, { qrank: process.env.QRANK || "none" });
+  let qrank = process.env.QRANK || "none";
+  if (!noNames && !process.env.QRANK) {
+    // (The build's own ranks, from its name index: #596.)
+    const names = process.env.NAMES || namesOf(base), file = join(out, "qrank.csv");
+    const n = await cutQrank(names, bbox, file);
+    if (n != null) qrank = file;
+    console.log(n == null ? `${names}: no qrank.bin, so no QRank (QRANK=file for one)` : `QRank: ${n} wikidata ranks from ${names}`);
+  }
+  if (!noNames) cutNames(out, bbox, { qrank });
   console.log(`${out}: ${r.tiles} tiles, ${r.outlines} outlines, ${(r.bytes / 1e6).toFixed(1)} MB in ${r.files} files${noNames ? "" : ", and a name index"}, ${((Date.now() - t) / 1e3).toFixed(0)} s`);
 }
