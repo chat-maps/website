@@ -115,9 +115,13 @@ table.help-cols td:last-child { width: 1%; white-space: nowrap; }
 .help-ex-h { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 7px 12px; background: #f9fafb; border-bottom: 1px solid #e5e7eb; }
 .help-ex-h span { font-weight: 600; }
 .help-ex-h em { font-style: normal; color: #6b7280; font-size: 12px; margin-left: 8px; font-weight: 400; }
+.help-shows { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; border-radius: 999px; padding: 1px 8px; margin-left: 8px; vertical-align: 1px; }
+.help-shows.map { background: #dbeafe; color: #1e40af; } .help-shows.chart { background: #ede9fe; color: #5b21b6; }
+.help-ex-cap { margin: 0; padding: 8px 14px 0; font-size: 13.5px; line-height: 1.5; color: #374151; }
+.help-ex-cap code { font-size: 12.5px; }
 button.help-try { padding: 3px 12px; font-size: 13px; flex-shrink: 0; }
 .help-ex pre { margin: 0; padding: 10px 14px; font: 12.5px/1.55 ui-monospace, monospace; white-space: pre-wrap; }
-.help .kw { color: #7c3aed; } .help .st { color: #047857; } .help .fn { color: #1d4ed8; } .help .cm { color: #9ca3af; }
+.help .kw { color: #7c3aed; } .help .st { color: #047857; } .help .fn { color: #1d4ed8; } .help .cm { color: #6b7280; }
 .help .read { background: #dcfce7; border-radius: 3px; padding: 0 2px; box-shadow: 0 0 0 1px #86efac; }
 .help-split { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; margin: 6px 0 14px; }
 .help-anno { margin: 0; padding-left: 22px; color: #374151; }
