@@ -292,7 +292,7 @@ export function openHelp({ examples, onTry, onBench, page = "start" }) {
       parts.push(el("h5", "", "Example"), ...examplesOf(id));
     } else if (id === "budget") {
       parts.push(el("h3", "", "The read budget"));
-      parts.push(el("p", "help-lede", "A query stops once it has read more than its budget from the network, in MB, beside Run. What it has read already is free: raise the budget and run it again to go on. Each example sets the budget it needs."));
+      parts.push(el("p", "help-lede", "A query stops once it exceeds its read budget. You can adjust the budget to be higher. Re-running the same query may succeed even without adjusting the budget -- the previously fetched data will be re-used and not count against the budget on the re-run."));
       const p = el("p", "help-lede", "The ");
       const a = el("a", "", "benchmark"); a.href = "#bench";
       a.addEventListener("click", (e) => { e.preventDefault(); close(); onBench?.(); });
