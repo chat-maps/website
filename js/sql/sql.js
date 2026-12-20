@@ -27,8 +27,8 @@ const NAMES = named("names", "planet-names-20261219");
 const GOBLIN = named("goblin", "planet-20261219");
 // The help (help.js): its button, or "?" outside the query's box. Try it: an example loaded
 // and run, once start() has said how (else: only loaded).
-let tryIt = ([, sql]) => { $("sql").value = sql; }, bench0 = () => {};
-const help = (page) => openHelp({ examples: EXAMPLES, onTry: (ex) => tryIt(ex), onBench: () => bench0(), page });
+let tryIt = ({ sql }) => { $("sql").value = sql; };
+const help = (page) => openHelp({ examples: EXAMPLES, onTry: (ex) => tryIt(ex), page });
 for (const id of ["help", "guide"]) $(id).addEventListener("click", () => help());
 // The help's page for a query's error, and what to call it: the table's (its needs, its
 // columns), the budget's, the functions'; else none.
@@ -324,19 +324,18 @@ function start() {
 
   // An example, in the box with its budget and parameters, and run (or, still starting,
   // run once started: go() runs the box's query).
-  function load([, sql, mb = BUDGET, ps = {}]) {
+  function load({ sql, budget: mb = BUDGET, params: ps = {} }) {
     $("sql").value = sql; $("budget").value = mb;
     for (const [k, v] of Object.entries(ps)) values.set(k, v);
     shownParams = null; showParams();
     if (!$("run").disabled) run();
   }
   tryIt = load;
-  bench0 = () => { history.replaceState(null, "", "#bench"); if (!$("run").disabled) bench(); };
   $("sql").addEventListener("input", () => showParams());
   $("run").addEventListener("click", run);
   $("sql").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); if (!$("run").disabled) run(); } });
   const hash = location.hash === "#bench" ? new URLSearchParams() : new URLSearchParams(location.hash.slice(1));
-  $("sql").value = hash.get("sql") || EXAMPLES[0][1];
+  $("sql").value = hash.get("sql") || EXAMPLES.find((e) => e.label === "an address").sql;
   for (const [k, v] of hash) if (/^[:@$]/.test(k)) values.set(k, v);
   showParams();
   if (Number(hash.get("budget")) > 0) $("budget").value = hash.get("budget");

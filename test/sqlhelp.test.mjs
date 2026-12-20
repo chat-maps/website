@@ -3,12 +3,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { EXAMPLES } from "../js/sql/examples.js";
-import { TABLES as HELP, PAGE_EXAMPLES, readSpans } from "../js/sql/help.js";
+import { TABLES as HELP, PAGE_EXAMPLES, NEAREST, readSpans } from "../js/sql/help.js";
 import { TABLES } from "../js/sql/tables.js";
 
 test("every example the help names is one (renamed, it would drop out of the help unsaid)", () => {
-  const labels = new Set(EXAMPLES.map(([l]) => l));
-  assert.deepEqual(Object.values(PAGE_EXAMPLES).flat().filter((l) => !labels.has(l)), []);
+  const labels = new Set(EXAMPLES.map((e) => e.label));
+  assert.deepEqual([...Object.values(PAGE_EXAMPLES).flat(), NEAREST.example].filter((l) => !labels.has(l)), []);
 });
 
 test("the help's tables have tables.js's columns, and mark its pushed ones", () => {
@@ -19,13 +19,45 @@ test("the help's tables have tables.js's columns, and mark its pushed ones", () 
   }
 });
 
-const marked = (sql, pushed) => readSpans(sql, pushed).map(([a, b]) => sql.slice(a, b));
-test("readSpans: a table's pushed columns, within(), has_tag() and lon/lat ranges", () => {
-  assert.deepEqual(marked(`select * from pois where kind = 'amenity=cafe' and within(geom, around(x, 3)) and json_extract(tags, '$.a') = 'b'`, ["kind"]), ["kind = 'amenity=cafe'", "within(geom, around(x, 3))"]);
-  assert.deepEqual(marked(`select * from addresses where number = :n and street like 'king%' and lon between -80.6 and -80.4`, ["number", "street"]), ["number = :n", "street like 'king%'", "lon between -80.6 and -80.4"]);
-  assert.deepEqual(marked(`select * from pois where has_tag(tags, 'brand=X') and kind = 'a=b'`, ["kind"]), ["has_tag(tags, 'brand=X')", "kind = 'a=b'"]);
-  // (Not in a comment; not for a join, nor a subquery: which table is whose isn't said.)
-  assert.deepEqual(marked(`-- within(geom, 'x')\nselect * from pois where kind = 'a=b'`, ["kind"]), ["kind = 'a=b'"]);
-  assert.deepEqual(marked(`select * from pois n, pois c where n.kind = 'a=b'`, ["kind"]), []);
-  assert.deepEqual(marked(`select * from (select * from pois where kind = 'a=b')`, ["kind"]), []);
+const marked = (sql) => readSpans(sql).map(([a, b]) => sql.slice(a, b));
+test("readSpans: a table's pushed columns, within(), has_tag(), nearest() and lon/lat ranges", () => {
+  assert.deepEqual(marked(`select * from pois where kind = 'amenity=cafe' and within(geom, around(x, 3)) and json_extract(tags, '$.a') = 'b'`), ["kind = 'amenity=cafe'", "within(geom, around(x, 3))"]);
+  assert.deepEqual(marked(`select * from addresses where number = :n and street like 'king%' and city = 'X' and lon between -80.6 and -80.4`), ["number = :n", "street like 'king%'", "lon between -80.6 and -80.4"]);
+  assert.deepEqual(marked(`select * from pois where has_tag(tags, 'brand=X') and kind = 'a=b' and name = 'Y'`), ["has_tag(tags, 'brand=X')", "kind = 'a=b'"]);
+  // (Not in a comment.)
+  assert.deepEqual(marked(`-- within(geom, 'x') from names\nselect * from pois where kind = 'a=b'`), ["kind = 'a=b'"]);
+  assert.deepEqual(marked(`select * from tag_counts where key = 'amenity'`), ["key = 'amenity'"]);
+  // (A comma in the select list, then from: the table still found.)
+  assert.deepEqual(marked(`select name, shape\nfrom pois\nwhere kind = 'a=b'`), ["kind = 'a=b'"]);
+});
+test("readSpans: in a join, each column by its table's alias", () => {
+  assert.deepEqual(marked(`select * from names n, addresses a where n.name = 'X' and within(n.geom, 'K') and a.number = '35' and a.street = 'Y' and n.kind = 'z'`),
+    ["n.name = 'X'", "within(n.geom, 'K')", "a.number = '35'", "a.street = 'Y'"]);
+  assert.deepEqual(marked(`select * from pois n left join pois p on p.kind = 'leisure=playground' and within(p.geom, n.shape) where n.kind = 'a=b'`),
+    ["p.kind = 'leisure=playground'", "within(p.geom, n.shape)", "n.kind = 'a=b'"]);
+  // (json_each's alias and nearest()'s are no table's: m.value isn't marked; nearest() is.)
+  assert.deepEqual(marked(`select * from pois h left join nearest('highway=bus_stop', h.geom) n, json_each(h.members) m where h.kind = 'a=b' and m.value = 'x' and n.name = 'y'`),
+    ["nearest('highway=bus_stop', h.geom)", "h.kind = 'a=b'"]);
+  // (Unqualified, with two tables: whose isn't said.)
+  assert.deepEqual(marked(`select * from names, addresses where name = 'X' and number = '1'`), []);
+});
+test("readSpans: in a subquery or a union, the one table's", () => {
+  assert.deepEqual(marked(`select * from (select * from pois where kind = 'a=b' union all select * from pois where kind = 'c=d')`), ["kind = 'a=b'", "kind = 'c=d'"]);
+  assert.deepEqual(marked(`select 1 from pois h where h.kind = 'a=b' and not exists (select 1 from pois s where s.kind = 'c=d' and within(s.geom, around(h.geom, 8)))`),
+    ["h.kind = 'a=b'", "s.kind = 'c=d'", "within(s.geom, around(h.geom, 8))"]);
+});
+
+test("every example is on a help page (else no one sees it)", () => {
+  const shown = new Set([...Object.values(PAGE_EXAMPLES).flat(), NEAREST.example]);
+  assert.deepEqual(EXAMPLES.map((e) => e.label).filter((l) => !shown.has(l)), []);
+});
+
+test("examples: a label each, once; shows is map or chart; a map one selects a shape or lon and lat", () => {
+  const labels = EXAMPLES.map((e) => e.label);
+  assert.equal(new Set(labels).size, labels.length);
+  for (const e of EXAMPLES) {
+    assert.ok(e.label && e.sql, e.label);
+    if (e.shows) assert.ok(["map", "chart"].includes(e.shows), e.label);
+    if (e.shows === "map") assert.match(e.sql.replace(/--[^\n]*/g, ""), /\bshape\b|\blon\b[^]*\blat\b/, e.label);
+  }
 });
