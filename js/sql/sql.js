@@ -6,6 +6,7 @@
 import { toCSV, toGeoJSON, shapeColumn } from "./export.js";
 import { paramsOf, valueOf } from "./params.js";
 import { chartable, lineChart } from "./chart.js";
+import { layerColors, rowKnobs, DEFAULT } from "./layers.js";
 import { EXAMPLES } from "./examples.js";
 import { openHelp } from "./help.js";
 const $ = (id) => document.getElementById(id);
@@ -36,7 +37,7 @@ const TABLE_NAMES = ["names", "addresses", "crossings", "pois", "tag_counts"];
 function helpFor(error, sql) {
   const table = new RegExp(String.raw`\bfrom\s+(${TABLE_NAMES.join("|")})\b`, "i").exec(sql)?.[1]?.toLowerCase();
   if (/^over budget/.test(error)) return ["budget", "The read budget"];
-  if (/^(within|nearest|around)\b/.test(error)) return ["functions", "Places & geometry"];
+  if (/^(within|nearest|around|outline)\b/.test(error)) return ["functions", "Places & geometry"];
   const named = new RegExp(String.raw`^(${TABLE_NAMES.join("|")})\b`).exec(error)?.[1];
   if (named) return [named, named];
   if (/^like '|^no such column/.test(error) && table) return [table, table];
@@ -58,9 +59,14 @@ function start() {
     // (Multi- too: collect()'s.)
     const is = (...t) => ["in", ["geometry-type"], ["literal", t]];
     const area = is("Polygon", "MultiPolygon"), line = is("LineString", "MultiLineString"), point = is("Point", "MultiPoint");
-    map.addLayer({ id: "rows-fill", type: "fill", source: "rows", filter: area, paint: { "fill-color": "#2563eb", "fill-opacity": 0.15 } });
-    map.addLayer({ id: "rows-line", type: "line", source: "rows", filter: ["any", area, line], paint: { "line-color": "#2563eb", "line-width": 2 } });
-    map.addLayer({ id: "rows", type: "circle", source: "rows", filter: point, paint: { "circle-radius": 6, "circle-color": "#2563eb", "circle-stroke-color": "#fff", "circle-stroke-width": 2 } });
+    // (Each row's colour: its layer's or its own, layers.js; one MapLibre can't read, the default.)
+    const color = ["to-color", ["get", "_colour"], DEFAULT];
+    // (And its opacity, size and label, where it has them: layers.js rowKnobs.)
+    const op = (d) => ["coalesce", ["get", "_op"], d], size = (d) => ["coalesce", ["get", "_size"], d];
+    map.addLayer({ id: "rows-fill", type: "fill", source: "rows", filter: area, paint: { "fill-color": color, "fill-opacity": op(0.15) } });
+    map.addLayer({ id: "rows-line", type: "line", source: "rows", filter: ["any", area, line], paint: { "line-color": color, "line-width": size(2), "line-opacity": ["case", area, 1, op(1)] } });
+    map.addLayer({ id: "rows", type: "circle", source: "rows", filter: point, paint: { "circle-radius": size(6), "circle-color": color, "circle-opacity": op(1), "circle-stroke-color": "#fff", "circle-stroke-width": 2, "circle-stroke-opacity": op(1) } });
+    map.addLayer({ id: "rows-label", type: "symbol", source: "rows", filter: ["has", "_text"], layout: { "text-field": ["get", "_text"], "text-font": ["Noto Sans Regular"], "text-size": 12, "text-offset": ["case", point, ["literal", [0, 1.2]], ["literal", [0, 0]]], "text-anchor": ["case", point, "top", "center"], "text-max-width": 10 }, paint: { "text-color": "#111827", "text-halo-color": "#fff", "text-halo-width": 1.5 } });
     // A shape clicked: its row, in a popup and in the table.
     for (const id of ["rows", "rows-line", "rows-fill"]) {
       map.on("click", id, (e) => {
@@ -306,12 +312,21 @@ function start() {
     const drawn = shapeColumn(columns, rows);
     const [x, y] = [columns.indexOf("lon"), columns.indexOf("lat")];
     const features = [];
+    // (A colour the browser can't read: the default, on the map and in the legend alike.)
+    const css = (c) => (CSS.supports("color", c) ? c : DEFAULT);
+    const { colors: given, legend: named } = layerColors(columns, rows);
+    const colors = given.map(css), legend = named.map((l) => ({ ...l, color: css(l.color) }));
+    const knobs = rowKnobs(columns, rows);
     rows.slice(0, MAP_MAX).forEach((r, i) => {
       let g = null;
       if (drawn >= 0 && geo(r[drawn])) { try { g = JSON.parse(r[drawn]); } catch {} }
       else if (drawn < 0 && x >= 0 && y >= 0 && r[x] != null && r[y] != null) g = { type: "Point", coordinates: [r[x], r[y]] };
-      if (g?.coordinates) features.push({ type: "Feature", properties: { row: i }, geometry: g });
+      if (g?.coordinates) features.push({ type: "Feature", properties: { row: i, _colour: colors[i], ...(knobs.opacity[i] != null && { _op: knobs.opacity[i] }), ...(knobs.size[i] != null && { _size: knobs.size[i] }), ...(knobs.label[i] != null && { _text: knobs.label[i] }) }, geometry: g });
     });
+    // The legend: each layer's colour and name, where the rows have a layer column and shapes.
+    const key = $("legend");
+    key.replaceChildren(...(features.length ? legend : []).map(({ name, color: c }) => { const li = el("li", "", name); const dot = el("span", "swatch"); dot.style.background = c; li.prepend(dot); return li; }));
+    key.hidden = !key.children.length;
     shown = { columns, rows, drawn };
     map.getSource("rows")?.setData({ type: "FeatureCollection", features });
     if (features.length) {

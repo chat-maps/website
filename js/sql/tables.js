@@ -93,7 +93,7 @@ function metresBetween([x1, y1], [x2, y2]) {
 // row's: pois' shape), its outline; its box and its test. Else null. (Shapes: the last
 // few kept, prepared, for within() asked again row by row.)
 const shapes = new Map();
-function circleOf(place) {
+export function circleOf(place) {
   if (typeof place !== "string" || place[0] !== "{") return null;
   if (shapes.has(place)) return shapes.get(place);
   let c;
@@ -109,6 +109,15 @@ function circleOf(place) {
   if (c?.type !== "Around") return null;
   const [x, y] = c.coordinates, m = c.metres, dy = m / (R * rad), dx = dy / Math.max(0.01, Math.cos(y * rad));
   return { label: `${m} m of a point`, box: [x - dx, y - dy, x + dx, y + dy], has: (pt) => metresBetween(pt, [x, y]) <= m };
+}
+// A place's outline (circleOf's, or a name's) as GeoJSON, for outline() (#624): its shape;
+// a circle's, a polygon of 64 sides; a point's or a line's, null.
+export function outlineShape(o, place) {
+  if (o.geometry) return JSON.stringify(o.geometry);
+  if (o.empty) return null;
+  const c = JSON.parse(place), [x, y] = c.coordinates, dy = c.metres / (R * rad), dx = dy / Math.max(0.01, Math.cos(y * rad));
+  const ring = Array.from({ length: 65 }, (_, i) => { const t = ((i % 64) / 64) * 2 * Math.PI; return [x + dx * Math.cos(t), y + dy * Math.sin(t)].map((v) => Math.round(v * 1e6) / 1e6); });
+  return JSON.stringify({ type: "Polygon", coordinates: [ring] });
 }
 // The z10 cells ("10/x/y", ~25 km in Ontario) a box covers, every one.
 function cellsIn([w, s, e, n]) {
@@ -329,6 +338,16 @@ export function installTables(sqlite3, db, ask, scans) {
   // from a row not read yet): the same test, row by row.
   const within = (geom, place) => { const pt = pointOf(geom); if (!pt || place == null) return 0; const o = outlineOf(place); return +o.has(pt); };
   db.createFunction("within", (ctx, geom, place) => within(geom, place), { arity: 2, deterministic: true });
+  // outline(place): the outline within() tests a place by, as GeoJSON, to draw it (#624):
+  // a name's, a shape's own (a point or a line: null, nothing is within it), around()'s
+  // circle as a polygon of 64 sides.
+  const outlineJson = (place) => {
+    if (place == null) return null;
+    let o;
+    try { o = outlineOf(place); } catch (e) { throw new Error(String(e?.message || e).replace(/^within:/, "outline:")); }
+    return outlineShape(o, place);
+  };
+  db.createFunction("outline", (ctx, place) => outlineJson(place), { arity: 1, deterministic: true });
   // around(geom, metres): a circle, for within() (within(a.geom, around(n.geom, 200)): a
   // table reads only its box). distance(a, b): metres between two points; dwithin(a, b, m):
   // whether they're at most m apart (SQLite checks it, row by row: around() reads less).

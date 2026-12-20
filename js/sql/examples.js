@@ -130,9 +130,9 @@ where kind = 'piste:type=downhill' and within(geom, 'The Blue Mountains')`,
     sql: `select n.name, count(*) as cafes
 from pois n, pois c
 where n.kind = 'boundary=administrative' and has_tag(n.tags, 'admin_level=10')
-  and within(n.geom, 'Kitchener')
+  and within(n.geom, 'Kitchener') and json_extract(n.shape, '$.type') in ('Polygon', 'MultiPolygon')
   and c.kind = 'amenity=cafe' and within(c.geom, n.shape)
-group by n.name order by cafes desc limit 10`,
+group by n.osm order by cafes desc limit 10`,
   },
   {
     label: "libraries in each county of a province",
@@ -143,8 +143,8 @@ group by n.name order by cafes desc limit 10`,
 from pois c
 left join pois l on l.kind = 'amenity=library' and within(l.geom, c.shape)
 where c.kind = 'boundary=administrative' and within(c.geom, :province)
-  and has_tag(c.tags, 'admin_level=' || :level)
-group by c.name order by libraries desc`,
+  and has_tag(c.tags, 'admin_level=' || :level) and json_extract(c.shape, '$.type') in ('Polygon', 'MultiPolygon')
+group by c.osm order by libraries desc`,
   },
   {
     label: "Kitchener's neighbourhoods with no playground",
@@ -153,8 +153,8 @@ group by c.name order by libraries desc`,
 from pois n
 left join pois p on p.kind = 'leisure=playground' and within(p.geom, n.shape)
 where n.kind = 'boundary=administrative' and has_tag(n.tags, 'admin_level=10')
-  and within(n.geom, 'Kitchener')
-group by n.name having playgrounds = 0 order by n.name`,
+  and within(n.geom, 'Kitchener') and json_extract(n.shape, '$.type') in ('Polygon', 'MultiPolygon')
+group by n.osm having playgrounds = 0 order by n.name`,
   },
   {
     label: "the bus routes that stop at Kitchener's Central Station",
