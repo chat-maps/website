@@ -289,6 +289,10 @@ const intAt = (t, i) => {
   for (let k = t.starts[i], end = t.starts[i + 1] - 1; k < end; k++) { const d = t.bytes[k] - 48; if (d < 0 || d > 9) return null; v = v * 10 + d; any = true; }
   return any ? v : null;
 };
+// A row's alias_tag or osm, from the batch's text: names' alias_tag, its place in
+// NAME_TAGS; names' osm, its id in base 36 (js/goblin/names.js osmOf); pois' osm, as OSM
+// has it ("r2062153"), as it is. (Empty: null.)
+export const textOf = (table, k, v) => (!v ? null : k === "alias_tag" ? NAME_TAGS[+v] : table === "names" ? osmOf(v) : v);
 const fieldsOf = (col) => (col === "lon" ? ["x"] : col === "lat" ? ["y"] : col === "geom" ? ["x", "y"] : col === "alias" ? ["also", "name"] : [FIELD[col] || col]);
 
 // A row's rowid: a hash of what it is (its table's id fields; crossings', which way round
@@ -646,10 +650,10 @@ export function installTables(sqlite3, db, ask, scans) {
             if (n) capi.sqlite3_result_js(pCtx, n); else X.sqlite3_result_null(pCtx);
             return;
           }
-          // (alias_tag: its place in NAME_TAGS; osm: base 36, as the index has it.)
+          // (alias_tag and osm: textOf's.)
           if (k === "alias_tag" || k === "osm") {
             const t = c.batch.text?.[FIELD[k] || k], v = t && t.starts[i + 1] - 1 > t.starts[i] ? String.fromCharCode(...t.bytes.subarray(t.starts[i], t.starts[i + 1] - 1)) : "";
-            const out = !v ? null : k === "osm" ? osmOf(v) : NAME_TAGS[+v];
+            const out = textOf(name, k, v);
             if (out) capi.sqlite3_result_js(pCtx, out); else X.sqlite3_result_null(pCtx);
             return;
           }
