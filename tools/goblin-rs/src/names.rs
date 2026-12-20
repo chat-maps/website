@@ -982,6 +982,10 @@ fn spill_rows(path: &str, rows: &[String]) {
         zstd::bulk::compress(&text, 3).unwrap()
     };
     let mut w = std::io::BufWriter::new(std::fs::File::create(path).unwrap_or_else(|e| fail(&format!("names: {path}: {e}"))));
+    // (No rows: a frame all the same, an empty file being no zstd stream.)
+    if rows.is_empty() {
+        w.write_all(&frame(&[])).unwrap_or_else(|e| fail(&format!("names: {path}: {e}")));
+    }
     for some in rows.chunks(FRAME * 32) {
         for f in some.par_chunks(FRAME).map(frame).collect::<Vec<_>>() {
             w.write_all(&f).unwrap_or_else(|e| fail(&format!("names: {path}: {e}")));
