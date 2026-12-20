@@ -15,3 +15,15 @@ test("pois.shape: a way's point stand-in is none; a node's point and a way's out
   assert.deepEqual(rows.map((r) => r.shape), ["", "", JSON.stringify(pt), JSON.stringify(ring)]);
   assert.deepEqual([rows[0].x, rows[0].y], [-8050000, 4340000]); // (its point, still: geom)
 });
+
+test("pois: a way's point is in its shape (#582): an L-shaped park's, not its box's middle", () => {
+  const L = [[-80.6, 43.4], [-80.4, 43.4], [-80.4, 43.44], [-80.56, 43.44], [-80.56, 43.6], [-80.6, 43.6], [-80.6, 43.4]];
+  const q = { rules: [{ leisure: "park" }], fields: ["x", "y"] };
+  const park = { type: "Feature", geometry: { type: "Polygon", coordinates: [L] }, properties: { "@type": "way", "@id": 1, leisure: "park", "@bbox": [-80.6, 43.4, -80.4, 43.6] } };
+  const [r] = poiRows([park], q);
+  // (The widest span of the scanline through its middle, 43.5: the L's arm.)
+  assert.deepEqual([r.x, r.y], [-8058000, 4350000]);
+  // A line's: its middle point, on it.
+  const road = { type: "Feature", geometry: { type: "LineString", coordinates: [[0, 0], [1, 1], [2, 0]] }, properties: { "@type": "way", "@id": 2, leisure: "park", "@bbox": [0, 0, 2, 1] } };
+  assert.deepEqual(Object.values(poiRows([road], q)[0]), [100000, 100000]);
+});

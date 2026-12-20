@@ -63,6 +63,26 @@ test("probe: Math's log, log10 and cos, to the bit (goblin-rs's jsmath)", () => 
   same("cos", angles.map((x) => ["cos", x]), Math.cos);
 });
 
+test("probe: a shape's label point (#582), to the bit", async () => {
+  const { labelPoint } = await import("../js/core/measure.js");
+  let seed = 5;
+  const rnd = () => ((seed = (Math.imul(seed, 1103515245) + 12345) >>> 0) / 4294967296);
+  // (Random stars, rings with holes, Ls, lines, and several at once.)
+  const ring = (cx, cy, r, n) => { const pts = Array.from({ length: n }, (_, i) => { const a = (i / n) * 2 * Math.PI, d = r * (0.3 + rnd()); return [cx + d * Math.cos(a), cy + d * Math.sin(a)]; }); return [...pts, pts[0]]; };
+  const shapes = [
+    { type: "Polygon", coordinates: [[[-80.6, 43.4], [-80.4, 43.4], [-80.4, 43.44], [-80.56, 43.44], [-80.56, 43.6], [-80.6, 43.6], [-80.6, 43.4]]] },
+    { type: "Point", coordinates: [-80.123456789, 43.987654321] },
+  ];
+  for (let i = 0; i < 300; i++) {
+    const cx = rnd() * 360 - 180, cy = rnd() * 160 - 80, r = 10 ** (rnd() * 3 - 4);
+    shapes.push({ type: "Polygon", coordinates: [ring(cx, cy, r, 3 + Math.floor(rnd() * 40)), ring(cx, cy, r / 4, 5)] });
+    shapes.push({ type: "MultiPolygon", coordinates: [[ring(cx, cy, r, 8)], [ring(cx + 3 * r, cy, r, 12)]] });
+    shapes.push({ type: "LineString", coordinates: ring(cx, cy, r, 2 + Math.floor(rnd() * 9)).slice(0, -1) });
+    shapes.push({ type: "MultiLineString", coordinates: [ring(cx, cy, r, 4), ring(cx, cy, r, 3)] });
+  }
+  same("labelPoint", shapes.map((g) => ["labelPoint", g]), labelPoint);
+});
+
 test("probe: heads and their columns, with counts (#523), as the browser makes them", async () => {
   const { headOf, headAndTallies } = await import("../js/goblin/themes.js");
   const { columnsAndCounts } = await import("../js/goblin/columns.js");
