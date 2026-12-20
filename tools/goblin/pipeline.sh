@@ -182,7 +182,7 @@ if [ "${PACKS_ONLY:-}" != 1 ] && [ ! -s "$WORK/names/index.json" ]; then
   qrank=$WORK/qrank.db
   for f in qrank.csv qrank.csv.gz; do [ -s "$qrank" ] || [ ! -s "$WORK/$f" ] || qrank=$WORK/$f; done
   if [ ! -s "$qrank" ]; then
-    curl -sSfL -o "$WORK/qrank.db.part" https://github.com/hikeratlas/qrank/releases/download/latest/qrank.db
+    step qrank curl -sSfL -o "$WORK/qrank.db.part" https://github.com/hikeratlas/qrank/releases/download/latest/qrank.db > "$WORK/qrank.log" 2>&1
     mv "$WORK/qrank.db.part" "$qrank"
   fi
   step names env AREAS="$WORK/areas.json" CROSSINGS="$WORK/crossings.tsv" QRANK="$qrank" "$B" names "$WORK/themed" "$WORK/names" > "$WORK/names.log"
