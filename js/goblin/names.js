@@ -162,6 +162,8 @@ export function cellsOf(box, near, max = 9) {
  *  out. (As openNames' search reads them, and a decoding worker: js/goblin/namesdecode.js.) */
 export function blockRows(text, fields, table, pre, want, kinds) {
   const has = (k) => !want || want.includes(k);
+  // (addrst, its numbers wanted: a row an address, as addrcell's, #574.)
+  const spread = table === "addrst" && !!want?.includes("number"), numbersAt = fields.indexOf("numbers") + 1, spreadOut = [];
   const at = fields.map((k, i) => [k, i + 1]).filter(([k]) => has(k));
   const corner = (has("x") || has("y")) && (table === "addrcell" || table === "local" || table === "top" || table === "tiers");
   const number = has("number"), street = has("street"), kind = has("kind");
@@ -172,7 +174,7 @@ export function blockRows(text, fields, table, pre, want, kinds) {
     const t1 = line.indexOf("\t");
     const shared = +line.slice(0, t1);
     let key, f = null;
-    if (at.length) { f = line.slice(t1 + 1).split("\t"); key = prev.slice(0, shared) + f[0]; }
+    if (at.length || spread) { f = line.slice(t1 + 1).split("\t"); key = prev.slice(0, shared) + f[0]; }
     else { const t2 = line.indexOf("\t", t1 + 1); key = prev.slice(0, shared) + line.slice(t1 + 1, t2 < 0 ? undefined : t2); }
     prev = key;
     const r = { key };
@@ -183,6 +185,18 @@ export function blockRows(text, fields, table, pre, want, kinds) {
         const [a, b] = key.slice(pre.length).split("|");
         if (has("a")) r.a ||= keyStreet(a);
         if (has("b")) r.b ||= keyStreet(b);
+      }
+      continue;
+    }
+    if (table === "addrst") {
+      const bar = key.indexOf("|");
+      if (street) r.street ||= keyStreet(key.slice(bar + 1));
+      if (spread && f[numbersAt]) {
+        const [cx, cy] = cellCorner(key.slice(pre.length, bar));
+        for (const e of f[numbersAt].split(" ")) {
+          const [num, dx, dy] = e.split(",");
+          spreadOut.push({ ...r, number: num, x: String(+dx + cx), y: String(+dy + cy) });
+        }
       }
       continue;
     }
@@ -197,7 +211,7 @@ export function blockRows(text, fields, table, pre, want, kinds) {
       if (has("y")) r.y = String(+r.y + cy);
     }
   }
-  return out;
+  return spread ? spreadOut : out;
 }
 
 /** Rows as columns, only `fields`: x and y Int32Arrays, the rest { bytes, starts }, their
@@ -476,7 +490,8 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch, decod
   async function searchColumns(table, prefix, { area, maxBlocks = 64, partial = false, fields = [] } = {}) {
     const t = index.tables[table];
     if (!t) return { chunks: [], more: false };
-    const want = fields.filter((f) => fieldsOf(table).includes(f));
+    // (addrst: always a row an address, its number and point too: blockRows.)
+    const want = table === "addrst" ? [...new Set(["number", ...fields.filter((f) => [...fieldsOf(table), "x", "y"].includes(f))])] : fields.filter((f) => fieldsOf(table).includes(f));
     const pre = preOf(areaOf(area)), whole = pre + prefix;
     const blocks = await blocksOf(t, whole);
     const more = blocks.length > maxBlocks;

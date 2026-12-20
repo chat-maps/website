@@ -167,7 +167,7 @@ export const TABLES = {
     pushed: ["number", "street"],
     id: ["number", "street", "x", "y"],
     needs: "a house number (number = '35'), or a box: within(geom, 'Kitchener') or lon and lat ranges",
-    plan(c, bbox) {
+    plan(c, bbox, ask, used = []) {
       const eq = c.number?.find((x) => x.op === "eq");
       const n = eq ? key(eq.v) : null;
       const st = c.street ? startOf(c.street, plainStreet) : null;
@@ -175,6 +175,9 @@ export const TABLES = {
       const need = st?.check ? ["street"] : [];
       const rest = n == null ? "" : `${n} ${st ? st.prefix : ""}`;
       const cells = bbox ? cellsIn(bbox) : null;
+      // (A street and no number: the street table's rows, a street's in a cell, not every
+      // address in the cells, #574. It has no city: with city, addrcell's.)
+      if (cells && n == null && st?.prefix && !used.includes("city") && cells.length <= CELL_ALL) return { table: "addrst", prefix: st.prefix, cells, need, test };
       if (cells && (cells.length <= CELL_MAX || (n == null && cells.length <= CELL_ALL))) return { table: "addrcell", prefix: n == null ? "" : rest, cells, need, test };
       if (n == null) return cells ? { error: `addresses: that box is ${cells.length} cells; without a house number, at most ${CELL_ALL}` } : null;
       return { table: bbox ? "addr" : "addrall", prefix: rest, need, test };
@@ -493,7 +496,7 @@ export function installTables(sqlite3, db, ask, scans) {
       let bbox = c.lon || c.lat ? [bound("lon", "ge", -180), bound("lat", "ge", -90), bound("lon", "le", 180), bound("lat", "le", 90)] : null;
       const places = (c.geom || []).map((x) => outlineOf(x.v));
       for (const { box } of places) bbox = bbox ? [Math.max(bbox[0], box[0]), Math.max(bbox[1], box[1]), Math.min(bbox[2], box[2]), Math.min(bbox[3], box[3])] : box;
-      const plan = t.plan(c, bbox, ask);
+      const plan = t.plan(c, bbox, ask, used);
       if (!plan) throw new Error(`${name} needs ${t.needs}`);
       // pois, within a place's outline or a shape: only the parts of its box the outline
       // meets (Ontario's box is much of Michigan and New York, too). (A row's point in the

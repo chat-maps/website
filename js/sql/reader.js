@@ -175,12 +175,15 @@ function piecesOf({ table, prefix, bbox, cells }) {
   if (!names.index.tables[table]) throw new Error(`this name index has no ${table} table (an older build?)`);
   const all = names.index.areas || [{ id: "", box: [-180, -90, 180, 90] }];
   if (table === "addrall") return [{ area: "", prefix }];
-  if (table === "addrcell") return cells.flatMap((c) => all.filter((a) => meets(a.box, cellBox(c))).map((a) => ({ area: a.id, prefix: `${c}|${prefix}` })));
+  if (table === "addrcell" || table === "addrst") return cells.flatMap((c) => all.filter((a) => meets(a.box, cellBox(c))).map((a) => ({ area: a.id, prefix: `${c}|${prefix}` })));
   return all.filter((a) => meets(a.box, bbox)).map((a) => ({ area: a.id, prefix }));
 }
 async function search(q) {
+  // (An index without addrst, built before it: the cells' addresses, tables.js's test
+  // keeping the street's.)
+  if (q.table === "addrst" && !names.index.tables.addrst) q = { ...q, table: "addrcell", prefix: "" };
   const pieces = piecesOf(q);
-  const scan = { id: ++lastScan, table: q.table, fields: q.fields, pieces, at: 0, skip: 0, group: 1, from: spent, unit: q.table === "addrcell" ? "cell" : "area", units: q.table === "addrcell" ? q.cells.length : pieces.length };
+  const scan = { id: ++lastScan, table: q.table, fields: q.fields, pieces, at: 0, skip: 0, group: 1, from: spent, unit: q.cells ? "cell" : "area", units: q.cells ? q.cells.length : pieces.length };
   scans.set(scan.id, scan);
   for (const old of scans.keys()) if (scans.size > 64) scans.delete(old); // (the oldest, unfinished)
   if (!pieces.length) return finish(scan, []);
