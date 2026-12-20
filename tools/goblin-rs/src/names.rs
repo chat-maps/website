@@ -79,8 +79,8 @@
 //   anywhere on the planet, by as much of its name as is typed, and of its street after
 //   (#32 in chat-maps/data-geocoder). Each area's rows kept in a file of OUTDIR/namesall.tmp,
 //   then merged.
-// - QRANK=qrank.csv (Wikimedia's "Entity,QRank", gzipped or not: tools/goblin/qrankcsv.mjs; needed:
-//   QRANK=none for none): a name row's flags also say how well known its place is (its own
+// - QRANK=qrank.db (hikeratlas/qrank's SQLite copy: a table qrank(id, qrank)), or Wikimedia's
+//   "Entity,QRank" CSV, gzipped or not (needed: QRANK=none for none): a name row's flags also say how well known its place is (its own
 //   wikidata's QRank, in tenths of a power of ten: flags >> 2, 0 if none): bits 1 and 2 as
 //   before, so a reader that tests only those reads them as it did.
 // For names in Japanese or Chinese, node: their words as Intl.Segmenter finds them (ICU4X's
@@ -1520,13 +1520,31 @@ fn towns_of(chunks: &[Tile], seen: &std::sync::Mutex<FxHashSet<(String, [u64; 4]
     }
     (out, bnds, admins)
 }
-/// QRANK's file (Wikimedia's qrank.csv.gz: "Entity,QRank", a line each; gzipped or not, as
-/// tools/goblin/qrankcsv.mjs writes it): each Q's views as tenths of a power of ten, by its number.
+/// QRANK's file: hikeratlas/qrank's SQLite copy (a table qrank(id, qrank): Q<id>'s QRank), or
+/// Wikimedia's qrank.csv.gz ("Entity,QRank", a line each; gzipped or not): each Q's views as
+/// tenths of a power of ten, by its number.
 fn read_qrank(path: &str) -> Vec<u8> {
+    let level = |n: f64| jsmath::round(10.0 * jsmath::log10(n.max(1.0))).clamp(0.0, 255.0) as u8;
     let mut f = BufReader::new(std::fs::File::open(path).unwrap_or_else(|e| fail(&format!("QRANK={path}: {e}"))));
-    let gz = f.fill_buf().map(|b| b.starts_with(&[0x1f, 0x8b])).unwrap_or(false);
-    let r: Box<dyn std::io::BufRead> = if gz { Box::new(BufReader::new(flate2::read::GzDecoder::new(f))) } else { Box::new(f) };
+    let head = f.fill_buf().map(|b| b.to_vec()).unwrap_or_default();
     let mut q: Vec<u8> = Vec::new();
+    if head.starts_with(b"SQLite format 3\0") {
+        // (Immutable: no locks, nor checks that it changed.)
+        let uri = format!("file:{}?immutable=1", path.replace('%', "%25").replace('?', "%3f").replace('#', "%23"));
+        let db = rusqlite::Connection::open_with_flags(uri, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY | rusqlite::OpenFlags::SQLITE_OPEN_URI).unwrap_or_else(|e| fail(&format!("QRANK={path}: {e}")));
+        let err = |e: rusqlite::Error| -> ! { fail(&format!("QRANK={path}: {e}")) };
+        let max: i64 = db.query_row("SELECT coalesce(max(id), 0) FROM qrank", [], |r| r.get(0)).unwrap_or_else(|e| err(e));
+        q.resize(max as usize + 1, 0);
+        let mut st = db.prepare("SELECT id, qrank FROM qrank").unwrap_or_else(|e| err(e));
+        let mut rows = st.query([]).unwrap_or_else(|e| err(e));
+        while let Some(r) = rows.next().unwrap_or_else(|e| err(e)) {
+            let (id, n): (i64, f64) = (r.get(0).unwrap_or_else(|e| err(e)), r.get(1).unwrap_or_else(|e| err(e)));
+            q[id as usize] = level(n);
+        }
+        return q;
+    }
+    let gz = head.starts_with(&[0x1f, 0x8b]);
+    let r: Box<dyn std::io::BufRead> = if gz { Box::new(BufReader::new(flate2::read::GzDecoder::new(f))) } else { Box::new(f) };
     for (i, line) in r.lines().enumerate() {
         let line = line.unwrap_or_else(|e| fail(&format!("QRANK={path}: {e}")));
         let Some((id, n)) = line.split_once(',') else { continue };
@@ -1537,7 +1555,7 @@ fn read_qrank(path: &str) -> Vec<u8> {
         if id >= q.len() {
             q.resize(id + 1, 0);
         }
-        q[id] = jsmath::round(10.0 * jsmath::log10(n.max(1.0))).clamp(0.0, 255.0) as u8;
+        q[id] = level(n);
     }
     q
 }
@@ -2378,7 +2396,7 @@ pub fn run(src: &str, out: &str) {
     println!("{} tiles, {jobs} threads", tiles.len());
     let qrank = std::env::var("QRANK").ok().filter(|v| !v.is_empty());
     if qrank.is_none() {
-        fail("names: QRANK=qrank.csv.gz (qrank.toolforge.org/download/qrank.csv.gz: how well known each place is), or QRANK=none");
+        fail("names: QRANK=qrank.db (github.com/hikeratlas/qrank/releases/download/latest/qrank.db: how well known each place is), or QRANK=none");
     }
     if let Some(p) = qrank.filter(|p| p != "none") {
         let t = Instant::now();
@@ -2983,10 +3001,15 @@ mod tests {
         let csv = b"Entity,QRank\nQ64,1000000\nQ3,10\n";
         std::fs::write(&path, crate::gzip::gzip(csv)).unwrap();
         let q = read_qrank(path.to_str().unwrap());
-        // (Or not gzipped, as tools/goblin/qrankcsv.mjs writes it: the same.)
+        // (Or not gzipped: the same; or hikeratlas/qrank's SQLite copy.)
         let plain = dir.join("q.csv");
         std::fs::write(&plain, csv).unwrap();
         assert_eq!(read_qrank(plain.to_str().unwrap()), q);
+        let db = dir.join("q.db");
+        let c = rusqlite::Connection::open(&db).unwrap();
+        c.execute_batch("CREATE TABLE qrank(id integer not null primary key, qrank integer not null); INSERT INTO qrank VALUES (64, 1000000), (3, 10);").unwrap();
+        drop(c);
+        assert_eq!(read_qrank(db.to_str().unwrap()), q);
         std::fs::remove_dir_all(&dir).unwrap();
         assert_eq!((qrank_of(&q, "Q64"), qrank_of(&q, "Q3"), qrank_of(&q, "Q5"), qrank_of(&q, "Q999"), qrank_of(&q, "x")), (60, 10, 0, 0, 0));
     }
