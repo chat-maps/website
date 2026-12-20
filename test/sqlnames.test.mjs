@@ -1,5 +1,5 @@
-// The SQL page's names table's plan (js/sql/tables.js): a thing once, by its id where the
-// index has them (#564), else by its name, kind and point.
+// The SQL page's names table's plan (js/sql/tables.js): a row for each name that matches,
+// each once (#564).
 import test from "node:test";
 import assert from "node:assert/strict";
 import { TABLES } from "../js/sql/tables.js";
@@ -13,19 +13,20 @@ const kept = (plan, rows) => {
 };
 const at = { kind: "amenity=cafe", x: "-8050000", y: "4345000" };
 
-test("names by alias: a thing once, by its id; two things alike at one point, both", () => {
+test("names by alias: a row for each of a thing's names that match, not one per thing", () => {
   const p = TABLES.names.plan({ alias: like("tim%") });
-  assert.ok(p.need.includes("osm"));
   assert.deepEqual(kept(p, [
     { name: "Tim Hortons", ...at, osm: "n1" },
-    { name: "Tim Hortons", also: "Tim Hortons Express", ...at, osm: "n1" }, // its other name: once
-    { name: "Tim Hortons", ...at, osm: "n2" }, // another, at the same point
-  ]), ["Tim Hortons", "Tim Hortons"]);
+    { name: "Tim Hortons", also: "Tim Hortons Express", ...at, osm: "n1" },
+    { name: "Tim Hortons", ...at, osm: "n2" },
+  ]), ["Tim Hortons", "Tim Hortons Express", "Tim Hortons"]);
 });
 
-test("names by alias, an index without ids: a thing once by its name, kind and point", () => {
-  const p = TABLES.names.plan({ alias: like("tim%") });
-  assert.deepEqual(kept(p, [{ name: "Tim Hortons", ...at }, { name: "Tim Hortons", also: "Tim Hortons Express", ...at }, { name: "Tim Hortons", ...at, x: "-8040000" }]), ["Tim Hortons", "Tim Hortons"]);
+test("names by '%word%': a row read under two of its words, once; two things alike, both", () => {
+  const p = TABLES.names.plan({ alias: like("%library%") });
+  const bar = { name: "Library Hotel Library Bar", ...at };
+  assert.deepEqual(kept(p, [{ ...bar, osm: "n1" }, { ...bar, osm: "n1" }, { ...bar, osm: "n2" }]), [bar.name, bar.name]);
+  assert.deepEqual(kept(p, [bar, bar, { ...bar, x: "-8040000" }]), [bar.name, bar.name]); // (no ids)
 });
 
 test("names has alias_tag and osm columns", () => {

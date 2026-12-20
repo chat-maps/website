@@ -4,8 +4,8 @@
 //
 //   names      name or alias = 'x' / like 'x%': the names keyed so (lower case, no accents).
 //              A row a name a thing has: name, its main one, alias, the row's (the main
-//              row's: its name). name reads only main rows; alias, all of them (a thing
-//              once, though two of its names match). alias_tag: the tag its alias is
+//              row's: its name). name reads only main rows; alias, all of them (a row
+//              for each name that matches). alias_tag: the tag its alias is
 //              from ('old_name'); osm: its thing's id, as pois has it ('w45'), to join
 //              to pois or group a thing's names (#564; null from a build before them)
 //   addresses  number = 'n', and street = 'x' / like 'x%' if said: "n x…", the planet's
@@ -132,20 +132,22 @@ export const TABLES = {
     // alias's keys (every row) or else name's (its main rows: the index's also empty);
     // rows whose names start so (each like: SQLite leaves them to us). (A plan: the table
     // and key to read, the fields its test needs, and its test of a batch's row i, if any.)
-    // alias, a thing once: two of its names may both match (Tim Hortons Express, and its
-    // brand Tim Hortons): the first, by its id (a build before ids: its name, kind and
-    // point). So, too, a name by two of its words ('%library%': Library Hotel Library Bar).
+    // A row once: a '%word%' like reads a name under each of its words that match
+    // ('%library%': Library Hotel Library Bar, twice). (alias: a row for each of a thing's
+    // names that match, Tim Hortons Express and its brand Tim Hortons both; alias_tag says
+    // which. #564.) A row is its thing (its id; a build before ids: its name, kind and
+    // point) and its alias.
     plan(c) {
       const col = c.alias ? "alias" : c.name ? "name" : null;
       if (!col) return null;
       const { prefix } = startOf(c[col], key, true);
       const likes = ["name", "alias"].filter((k) => c[k]).map((k) => [k, startOf(c[k], key, true)]).filter(([, s]) => s.check);
-      const seen = col === "alias" || likes.some(([, s]) => s.words) ? new Set() : null;
+      const seen = likes.some(([, s]) => s.words) ? new Set() : null;
       const test = (b, i) => {
         if (col === "name" && b.cols.also[i] !== "") return false;
         if (!likes.every(([k, s]) => starts(key(k === "alias" ? aliasOf(b, i) : b.cols.name[i]), s))) return false;
         if (!seen) return true;
-        const id = b.cols.osm?.[i] || `${b.cols.name[i]}\t${b.cols.kind[i]}\t${b.cols.x[i]}\t${b.cols.y[i]}`;
+        const id = `${b.cols.osm?.[i] || `${b.cols.name[i]}\t${b.cols.kind[i]}\t${b.cols.x[i]}\t${b.cols.y[i]}`}\t${b.cols.also[i]}`;
         return !seen.has(id) && !!seen.add(id);
       };
       return { table: "names", prefix, need: ["name", "also", ...(seen ? ["kind", "x", "y", "osm"] : [])], test };
