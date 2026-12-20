@@ -59,11 +59,58 @@ static NOT_WORD: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[^\p{L}\p{M}\p{
 
 /// js/core/filters.js's norm, but for its padding spaces (words trims them anyway).
 pub fn norm(s: &str) -> String {
+    quick_norm(s).unwrap_or_else(|| slow_norm(s))
+}
+fn slow_norm(s: &str) -> String {
     let d: String = s.nfkd().collect();
     let d: String = ACCENTED.replace_all(&d, "$1").nfc().collect();
     let d = d.to_lowercase();
     let d = APOS.replace_all(&d, "");
     NOT_WORD.replace_all(&d, " ").trim().to_string()
+}
+
+/// Below U+0530 (Latin, Greek, Cyrillic), each character's norm, alone, but for its non-word
+/// characters left as a space each: what it adds to its text's, where that has no character
+/// norm keeps a mark of (U+0300–U+036F, ´, İ, …) and no Σ, even decomposed (ς at a word's end). (None: not so.)
+static QUICK: LazyLock<Vec<Option<Box<str>>>> = LazyLock::new(|| {
+    (0..0x530u32)
+        .map(|n| {
+            let c = char::from_u32(n)?;
+            let d: String = c.to_string().nfkd().collect();
+            if d.contains('Σ') {
+                return None;
+            }
+            let d: String = ACCENTED.replace_all(&d, "$1").nfc().collect();
+            let d = APOS.replace_all(&d.to_lowercase(), "").into_owned();
+            let d = NOT_WORD.replace_all(&d, " ").into_owned();
+            d.chars().all(|c| (c as u32) < 0x530 && !MARK.is_match(c.encode_utf8(&mut [0; 4]))).then(|| d.into())
+        })
+        .collect()
+});
+static MARK: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^\p{M}$").unwrap());
+
+/// norm, character by character (QUICK), for text of those characters only.
+fn quick_norm(s: &str) -> Option<String> {
+    let mut out = String::with_capacity(s.len());
+    let mut space = true; // (none at the start)
+    for c in s.chars() {
+        let q = QUICK.get(c as usize)?.as_deref()?;
+        for d in q.chars() {
+            if d == ' ' {
+                if !space {
+                    out.push(' ');
+                }
+                space = true;
+            } else {
+                out.push(d);
+                space = false;
+            }
+        }
+    }
+    if out.ends_with(' ') {
+        out.pop();
+    }
+    Some(out)
 }
 
 pub fn name_hash(s: &str) -> u32 {
@@ -258,5 +305,32 @@ mod norm_tests {
         for (a, b) in [("Café", "cafe"), ("Hà Nội", "ha noi"), ("McDonald's", "mcdonalds"), ("バス", "バス"), ("ﾊﾞｽ", "バス"), ("ぶどう", "ぶどう"), ("दिल्ली", "दिल्ली"), ("กรุงเทพ", "กรุงเทพ"), ("Ελληνικά", "ελληνικα")] {
             assert_eq!(norm(a), b, "{a}");
         }
+    }
+    /// quick_norm is norm wherever it answers: on text of random characters, most of them
+    /// below U+0530, with some marks, Σ, İ, apostrophes and spaces among them.
+    #[test]
+    fn quick_norm_as_norm() {
+        let mut seed = 7u64;
+        let mut next = |n: u32| {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            ((seed >> 33) % n as u64) as u32
+        };
+        let odd = ['\u{301}', '\u{308}', 'Σ', 'Ϲ', 'İ', '´', '\'', '’', ' ', ' ', '-', 'ﬁ', '½', '\u{1100}', '가'];
+        let mut answered = 0;
+        for _ in 0..300_000 {
+            let len = 1 + next(12);
+            let s: String = (0..len)
+                .map(|_| match next(10) {
+                    0 => odd[next(odd.len() as u32) as usize],
+                    1..=3 => char::from_u32(0x20 + next(0x60)).unwrap(),
+                    _ => char::from_u32(next(0x530)).filter(|c| !c.is_control()).unwrap_or('a'),
+                })
+                .collect();
+            if let Some(q) = super::quick_norm(&s) {
+                answered += 1;
+                assert_eq!(q, super::slow_norm(&s), "{s:?}");
+            }
+        }
+        assert!(answered > 100_000, "{answered}");
     }
 }
