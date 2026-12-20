@@ -4,6 +4,7 @@
 // hands one to `onTry` (sql.js: loads it and runs it).
 // Each example shows in green what decides what's read (readSpans): conditions on a table's
 // pushed columns (tables.js), within(), has_tag(), nearest(), lon/lat ranges.
+import { thumbOf } from "./examples.js";
 
 // Each table: its columns, [name, what it is, whether it decides what's read], and what a
 // query on it needs. (test/sqlhelp.test.mjs: the same columns as tables.js, and pushed ones.)
@@ -183,7 +184,7 @@ export const PAGE_EXAMPLES = {
   start: ["Kitchener's parks, on the map"],
   functions: ["35s within 300 m of Kitchener's Tim Hortons", "Kitchener's neighbourhoods with the most cafés", "Kitchener's neighbourhoods with no playground", "Waterloo homes more than 800 m from a bus stop", "Waterloo homes, coloured by how far they are from a bus stop"],
   styling: ["Kitchener's parks and bus stops, in its boundary", "Kitchener's neighbourhoods, coloured by their playgrounds", "Kitchener's bus routes, in their own colours", "Kitchener's libraries, 1 km around each, and the schools inside"],
-  advanced: ["Waterloo's parks, their nearest bus stops, and the routes that stop there", "cafés in each of Kitchener's neighbourhoods, as bubbles", "Kitchener's neighbourhoods, by cafés per square kilometre", "how far Waterloo homes are from a bus stop, as a chart"],
+  advanced: ["Waterloo's parks, their nearest bus stops, and the routes that stop there", "cafés in each of Kitchener's neighbourhoods, as bubbles", "Kitchener's neighbourhoods, by cafés per square kilometre", "how far Waterloo homes are from a bus stop, as a chart", "Kitchener in a grid: how far each spot is from a supermarket", "a brewery crawl across the Region of Waterloo, the nearest one next"],
   params: ["libraries in each county of a province"],
   budget: ["every address numbered 1"],
 };
@@ -221,7 +222,7 @@ export function openHelp({ examples, onTry, page = "start" }) {
   body.addEventListener("click", (e) => { const a = e.target.closest("a[data-go]"); if (a) { e.preventDefault(); go(a.dataset.go); } });
 
   // An example, as a card: its label, what its result shows besides a table (a badge), its
-  // budget, Try it; its caption; its SQL (green: what decides what's read).
+  // budget, Try it; its picture; its caption; its SQL (green: what decides what's read).
   const card = (ex) => {
     const c = el("div", "help-ex");
     const shows = ex.shows ? `<b class="help-shows ${ex.shows}">${ex.shows}</b>` : "";
@@ -231,6 +232,10 @@ export function openHelp({ examples, onTry, page = "start" }) {
     b.addEventListener("click", () => { close(); onTry(ex); });
     h.append(b);
     c.append(h);
+    // (Its picture, a map's or a chart's: tools/sqlthumbs.mjs makes them. Read only when
+    // its page is shown.)
+    const pic = thumbOf(ex);
+    if (pic) c.append(Object.assign(document.createElement("img"), { className: "help-ex-pic", src: pic, alt: "", width: 240, height: 140, loading: "lazy" }));
     if (ex.caption) c.append(el("p", "help-ex-cap", esc(ex.caption).replace(/`([^`]+)`/g, "<code>$1</code>")));
     c.append(el("pre", "", highlight(ex.sql)));
     return c;
@@ -301,7 +306,7 @@ export function openHelp({ examples, onTry, page = "start" }) {
       parts.push(el("h5", "", "Examples"), legend(), ...examplesOf(id));
     } else if (id === "advanced") {
       parts.push(el("h3", "", "Advanced examples"));
-      parts.push(el("p", "help-lede", "Longer queries, built up a step at a time with <code>with</code>: each step a small query, the next one reading it."));
+      parts.push(el("p", "help-lede", 'You can use <a href="https://www.sqlite.org/lang_with.html" target="_blank" rel="noopener">CTEs</a> to build up more complex queries. Here are some examples.'));
       parts.push(legend(), ...examplesOf(id));
     } else if (id === "params") {
       parts.push(el("h3", "", "Parameters"));

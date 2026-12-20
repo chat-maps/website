@@ -273,6 +273,63 @@ select metres,
 from b order by metres`,
   },
   {
+    label: "Kitchener in a grid: how far each spot is from a supermarket",
+    caption: "`with recursive` makes rows that aren't in the data: here, a point every 300 m across Kitchener's box (from its outline), kept if it's inside Kitchener. Each then finds its nearest supermarket. Change the place or the metres in `p`.",
+    shows: "map",
+    sql: `with recursive
+  -- The place, and the grid's cell in metres.
+  p(place, metres) as (select 'Kitchener', 300),
+  -- The place's box, from its outline's corners, and the cell in degrees there.
+  box as (
+    select min(value ->> '$[0]') as w, min(value ->> '$[1]') as s, max(value ->> '$[0]') as e, max(value ->> '$[1]') as n,
+      metres / 111320.0 as dy, metres / 111320.0 / cos(radians(avg(value ->> '$[1]'))) as dx, place
+    from p, json_tree(outline(p.place))
+    where type = 'array' and json_type(value, '$[0]') in ('real', 'integer')
+  ),
+  xs(x) as (select w from box union all select x + dx from xs, box where x < e),
+  ys(y) as (select s from box union all select y + dy from ys, box where y < n),
+  grid as (
+    select x, y, dx, dy, json_object('type', 'Point', 'coordinates', json_array(x, y)) as geom
+    from xs, ys, box
+    where within(json_object('type', 'Point', 'coordinates', json_array(x, y)), place)
+  )
+select round(m.distance) as metres,
+  json_object('type', 'Polygon', 'coordinates', json_array(json_array(
+    json_array(x - dx / 2, y - dy / 2), json_array(x + dx / 2, y - dy / 2), json_array(x + dx / 2, y + dy / 2),
+    json_array(x - dx / 2, y + dy / 2), json_array(x - dx / 2, y - dy / 2)))) as shape,
+  case when m.distance < 1000 then 'under 1 km' when m.distance < 2000 then '1–2 km' else '2 km or more' end as layer,
+  case when m.distance < 1000 then '#16a34a' when m.distance < 2000 then '#fbbf24' else '#dc2626' end as color,
+  0.5 as opacity
+from grid left join nearest('shop=supermarket', grid.geom) m`,
+  },
+  {
+    label: "a brewery crawl across the Region of Waterloo, the nearest one next",
+    caption: "`with recursive` as a loop: start at one brewery, then each step goes to the nearest not yet visited (`seen`). Nearest-next isn't the shortest tour: see its last legs.",
+    shows: "map",
+    sql: `with recursive
+  -- The breweries, read once.
+  b as materialized (
+    select osm, name, geom, lon, lat from pois
+    where kind in ('craft=brewery', 'microbrewery=yes') and within(geom, 'Region of Waterloo')
+  ),
+  -- From the first, each step the nearest one not yet visited.
+  crawl(step, osm, name, geom, lon, lat, seen, metres) as (
+    select 1, osm, name, geom, lon, lat, ',' || osm || ',', 0 from b where name = 'Block Three Brewing Company'
+    union all
+    select c.step + 1, n.osm, n.name, n.geom, n.lon, n.lat, c.seen || n.osm || ',', c.metres + distance(c.geom, n.geom)
+    from crawl c, b n
+    where n.osm = (select osm from b where instr(c.seen, ',' || osm || ',') = 0 order by distance(c.geom, b.geom) limit 1)
+  )
+select step || '. ' || name as label, round(metres / 1000, 1) as km, geom as shape, 'breweries' as layer, '#b45309' as color
+from crawl
+union all
+select null, round(max(metres) / 1000, 1),
+  json_object('type', 'LineString', 'coordinates', json_group_array(json_array(lon, lat))),
+  'the crawl', '#2563eb'
+from (select * from crawl order by step)
+`,
+  },
+  {
     label: "Kitchener's commonest amenities",
     sql: `select substr(kind, 9) as amenity, count(*) as n
 from pois
@@ -422,3 +479,8 @@ join pois p on p.kind = n.kind and within(p.geom, around(n.geom, 10)) and p.osm 
 where n.name = 'Kitchener City Hall' and within(n.geom, 'Kitchener')`,
   },
 ];
+
+// An example's picture (tools/sqlthumbs.mjs makes them): one that shows a map or a chart
+// has one, by its label's slug ("Kitchener's parks, on the map": kitcheners-parks-on-the-map).
+export const slugOf = (label) => label.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/['’]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 70).replace(/-$/, "");
+export const thumbOf = (e) => (e.shows ? `/img/sql/ex/${slugOf(e.label)}.jpg` : null);

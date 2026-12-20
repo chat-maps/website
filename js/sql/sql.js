@@ -7,7 +7,7 @@ import { toCSV, toGeoJSON, shapeColumn } from "./export.js";
 import { paramsOf, valueOf } from "./params.js";
 import { chartable, lineChart } from "./chart.js";
 import { layerColors, rowKnobs, DEFAULT, MAP_MAX, mapCut } from "./layers.js";
-import { EXAMPLES } from "./examples.js";
+import { EXAMPLES, thumbOf } from "./examples.js";
 import { openHelp } from "./help.js";
 import { STRIP, SHRUNK, stripIndex } from "./strip.js";
 const $ = (id) => document.getElementById(id);
@@ -29,7 +29,9 @@ const GOBLIN = named("goblin", "planet-20261220");
 // The help (help.js): its button, or "?" outside the query's box. Try it: an example loaded
 // and run, once start() has said how (else: only loaded).
 let tryIt = ({ sql }) => { $("sql").value = sql; };
-const help = (page) => openHelp({ examples: EXAMPLES, onTry: (ex) => tryIt(ex), page });
+// (Opening it, but from the strip's "All examples": done with the strip, which shrinks.)
+let leftStrip = () => {};
+const help = (page, fromStrip = false) => { if (!fromStrip) leftStrip(); return openHelp({ examples: EXAMPLES, onTry: (ex) => tryIt(ex), page }); };
 for (const id of ["help", "guide"]) $(id).addEventListener("click", () => help());
 // The help's page for a query's error, and what to call it: the table's (its needs, its
 // columns), the budget's, the functions'; else none.
@@ -349,13 +351,15 @@ function start() {
   }
   tryIt = load;
   // The strip (strip.js): a card per example, which loads and runs it; the box's, while
-  // it is one, marked. × shrinks it to small pictures; "Examples" grows it again.
+  // it is one, marked. × shrinks it to small pictures; "Examples" grows it again. Typing a
+  // query of one's own, or opening the help, shrinks it too (a card's click, or panning the
+  // map, doesn't): and it stays so, as ×'s.
   const cards = STRIP.map((x) => {
     const ex = EXAMPLES.find((e) => e.label === x.label);
     const b = el("button", "strip-card", "");
     b.type = "button"; b.title = x.label;
     const img = document.createElement("img");
-    img.src = x.img; img.alt = ""; img.width = 120; img.height = 70;
+    img.src = thumbOf(ex); img.alt = ""; img.width = 120; img.height = 70;
     b.append(img, el("span", "strip-name", x.name));
     b.addEventListener("click", () => { load(ex); mark(); });
     return b;
@@ -368,10 +372,11 @@ function start() {
   };
   let shrunk = false; try { shrunk = localStorage.getItem(SHRUNK) === "1"; } catch {}
   shrink(shrunk);
+  leftStrip = () => { if (!$("strip").classList.contains("shrunk")) shrink(true); };
   $("strip-x").addEventListener("click", () => shrink(true));
   $("strip-open").addEventListener("click", () => shrink(!$("strip").classList.contains("shrunk")));
-  $("strip-all").addEventListener("click", () => help("advanced"));
-  $("sql").addEventListener("input", () => { showParams(); mark(); });
+  $("strip-all").addEventListener("click", () => help("advanced", true));
+  $("sql").addEventListener("input", () => { showParams(); mark(); leftStrip(); });
   $("run").addEventListener("click", run);
   $("sql").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); if (!$("run").disabled) run(); } });
   const hash = location.hash === "#bench" ? new URLSearchParams() : new URLSearchParams(location.hash.slice(1));
