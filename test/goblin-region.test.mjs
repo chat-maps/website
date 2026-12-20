@@ -5,10 +5,11 @@ import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { gzipSync } from "node:zlib";
+import { deflateRawSync, gzipSync } from "node:zlib";
 import { openGoblin } from "../js/goblin/index.js";
 import { openNames } from "../js/goblin/names.js";
 import { cutRegion, cutNames, folderFetch, merge } from "../tools/goblin/region.mjs";
+import { searchPlaces } from "../js/lib/data-places.js";
 import { goblin, goblinRs } from "./goblin.helper.mjs";
 
 // Parks in two tiles: one in the region, one far from it.
@@ -17,6 +18,34 @@ const parks = (id, lon, lat) => Array.from({ length: 200 }, (_, i) => {
   return { t: "w", id: id + i, tags: { leisure: "park", name: `Park ${id + i}` }, p: [x + 0.001, y + 0.001], b: [x, y, x + 0.002, y + 0.002], g: { type: "Polygon", coordinates: [[[x, y], [x + 0.002, y], [x + 0.002, y + 0.002], [x, y + 0.002], [x, y]]] } };
 });
 const ids = (fc) => fc.features.map((f) => f.id).sort();
+
+// A data-places cell file (its src/cells.js) of these place lines, all in the one cell of
+// zoom 0, as data-places' build writes it.
+function cellFile(lines) {
+  const uints = (...vs) => vs.flatMap((v) => { const b = []; for (; v >= 0x80; v = Math.floor(v / 0x80)) b.push((v % 0x80) | 0x80); b.push(v); return b; });
+  const rows = lines.map((l) => l.split("\t"));
+  const columns = [rows.length, ...rows.map((r) => r.length)];
+  for (let i = 0; i < Math.max(...rows.map((r) => r.length)); i++) for (const r of rows) if (i < r.length) columns.push(r[i]);
+  const blob = deflateRawSync(columns.join("\n"));
+  const meta = Buffer.from(JSON.stringify({ format: "place-cells-1", maxZoom: 0, index: { format: "places-1", source: "osm", timestamp: "t" } }));
+  const dir = deflateRawSync(Buffer.from(uints(1, 0, blob.length)));
+  const head = Buffer.alloc(16);
+  head.write("PCEL");
+  head.writeUInt32LE(1, 4);
+  head.writeUInt32LE(meta.length, 8);
+  head.writeUInt32LE(dir.length, 12);
+  return Buffer.concat([head, meta, dir, blob]);
+}
+
+// Files by URL, by range too, as the bucket serves them.
+const host = (files, other) => async (url, init) => {
+  const body = files[url];
+  if (!body) return other(url, init);
+  const m = /^bytes=(\d+)-(\d+)$/.exec(init?.headers?.Range ?? "");
+  if (!m) return new Response(body);
+  const a = Number(m[1]), part = body.subarray(a, Math.min(Number(m[2]) + 1, body.length));
+  return new Response(part, { status: 206, headers: { "content-range": `bytes ${a}-${a + part.length - 1}/${body.length}` } });
+};
 
 test("region: merge makes ranges that overlap or touch one", () => {
   assert.deepEqual(merge([[10, 5], [0, 4], [4, 2], [12, 10], [30, 1]]), [[0, 6], [10, 12], [30, 1]]);
@@ -36,19 +65,26 @@ test("region: a cut answers as the build in its box, reads nothing outside it, a
     goblin(["themed", join(dir, "src"), join(dir, "out")], { env: { ...process.env, JOBS: "1" }, stdio: "ignore" });
     const build = await folderFetch(join(dir, "out"), "base");
     const region = [-80.6, 43.3, -80.4, 43.5];
-    // A place index: its pointer, and its file, copied whole.
-    mkdirSync(join(dir, "out/places"));
-    writeFileSync(join(dir, "out/places/latest.json"), JSON.stringify({ url: "base/places/places-1.bin", source: "osm" }));
-    writeFileSync(join(dir, "out/places/places-1.bin"), "the place index");
-    const r = await cutRegion("base", region, join(dir, "cut"), { fetch: build, places: "base/places/latest.json", boundaries: null });
-    assert.deepEqual(JSON.parse(readFileSync(join(dir, "cut/places/latest.json"))), { url: "places-1.bin", source: "osm" });
-    assert.equal(readFileSync(join(dir, "cut/places/places-1.bin"), "utf8"), "the place index");
+    // The place index's pointer, naming its cell file: the cut's index has the places in
+    // its box alone.
+    const places = host({
+      "https://h/places/latest.json": Buffer.from(JSON.stringify({ url: "https://h/places/places-1.bin", cells: "cells-1.bin", source: "osm", timestamp: "t" })),
+      "https://h/places/cells-1.bin": cellFile(["r1\tKitchener\t8\tOntario, Canada\t-80.56,43.37,0.16,0.11\t40\t50", "r2\tBerlin\t8\tGermany\t13.09,52.34,0.67,0.34\t60\t65"]),
+    }, build);
+    const r = await cutRegion("base", region, join(dir, "cut"), { fetch: places, places: "https://h/places/latest.json", boundaries: null });
+    const pointer = JSON.parse(readFileSync(join(dir, "cut/places/latest.json")));
+    assert.match(pointer.url, /^places-[0-9a-f]{12}\.bin$/);
+    assert.deepEqual(pointer, { url: pointer.url, source: "osm", timestamp: "t", region });
+    const index = readFileSync(join(dir, "cut/places", pointer.url));
+    const inCut = host({ "cut/latest.json": Buffer.from(JSON.stringify({ url: "cut/index.bin" })), "cut/index.bin": index }, () => new Response("", { status: 404 }));
+    assert.deepEqual((await searchPlaces("kitchener", { fetch: inCut, index: "cut/latest.json" })).map((p) => p.osm), ["r1"]);
+    assert.deepEqual(await searchPlaces("berlin", { fetch: inCut, index: "cut/latest.json" }), []);
     assert.equal(r.tiles, 1);
     const kept = JSON.parse(readFileSync(join(dir, "cut/region.json")));
     assert.deepEqual(kept.bbox, region);
-    assert.deepEqual(kept.files["places/places-1.bin"], [[0, 15]]);
+    assert.deepEqual(kept.files[`places/${pointer.url}`], [[0, index.length]]);
     const full = Object.keys(kept.files).filter((f) => !f.startsWith("places/")).reduce((n, f) => n + statSync(join(dir, "out", f)).size, 0);
-    assert.ok(r.bytes - 15 < full * 0.75, `${r.bytes} of ${full} bytes kept`);
+    assert.ok(r.bytes - index.length < full * 0.75, `${r.bytes} of ${full} bytes kept`);
 
     const whole = await openGoblin("base", { fetch: build });
     // (folderFetch answers a range the cut hasn't with an error, not its holes' zeros.)

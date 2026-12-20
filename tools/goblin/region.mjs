@@ -11,8 +11,9 @@
 // The cut's index.json is the build's, without the head columns and the by-kind and
 // named-areas copies (a query reads the tiles, which say the same), and with `region`:
 // the reader then cuts a query's box to it.
-// With them (js/core/cut.js): the place index (places/: data-places', whole, as it's
-// small), and of the boundary file (boundaries/) the outlines the box meets (its own
+// With them (js/core/cut.js): a place index of the places whose box meets the box (places/:
+// data-places' regionIndex builds it from the published cell file, read by range), and of
+// the boundary file (boundaries/) the outlines the box meets (its own
 // spatial index says, read as the browser reads it) and the id index's pages for them.
 // And a name index of its own (names/: goblin-rs names on the cut, with BBOX; js/core/cut.js
 // reads it for pins): the planet's is 24 GB, sorted by name. Without the build's street
@@ -24,6 +25,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { openGoblin } from "../../js/goblin/index.js";
 import { boundaryOf, BOUNDARIES } from "../../js/lib/data-places.js";
+import { regionIndex } from "@cldellow/places/region";
 import { PLACES } from "../../js/core/places.js";
 
 const BUILDS = "https://files.furfle.com/site/goblin";
@@ -77,14 +79,11 @@ export async function cutRegion(base, bbox, out, { fetch: fetchFn = globalThis.f
     await keep(index.tiles.file, 0, new Uint8Array(await res.arrayBuffer()));
   }
   if (places) {
-    const pointer = await (await fetchFn(places)).json();
-    const name = pointer.url.split("?")[0].split("/").pop();
-    const res = await fetchFn(pointer.url);
-    if (!res.ok) throw new Error(`region: ${pointer.url}: HTTP ${res.status}`);
-    await keep(`places/${name}`, 0, new Uint8Array(await res.arrayBuffer()));
-    await mkdir(join(out, "places"), { recursive: true });
+    // (Not the whole index, 37 MB: the region's places alone, a few kB for a city.)
+    const { bytes, name, pointer } = await regionIndex(bbox, { index: places, fetch: fetchFn });
+    await keep(`places/${name}`, 0, bytes);
     // (Its file named from where the pointer is: js/core/places.js.)
-    await writeFile(join(out, "places/latest.json"), JSON.stringify({ ...pointer, url: name }, null, 1) + "\n");
+    await writeFile(join(out, "places/latest.json"), JSON.stringify(pointer, null, 1) + "\n");
     onProgress?.({ phase: "places", done: 1, total: 1 });
   }
   let outlines = 0;
