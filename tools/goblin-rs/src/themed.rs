@@ -4,9 +4,9 @@
 // (js/goblin/themes.js), its way names, its records theme by theme (poi in pieces,
 // poi_pieces: t.pieces their sizes), then its huge shapes one by one, each part gzipped on
 // its own (js/goblin/codec.js, version 10). Its square rings (a building's, r.sq) are kept as
-// such; the rest are written as they are. Coordinates go on a ~2 m grid first (GRID=1: left
-// at ~1 m). Tiles in quadtree order (#432, js/goblin/tilesbin.js inTileOrder).
-//   goblin-rs themed SIDECAR_DIR OUTDIR   [JOBS, PART_MAX, GRID=1, KEYS=all, ROOT]
+// such; the rest are written as they are. Coordinates are left at ~1 m (#646; GRID=2: on a ~2 m
+// grid first, as before). Tiles in quadtree order (#432, js/goblin/tilesbin.js inTileOrder).
+//   goblin-rs themed SIDECAR_DIR OUTDIR   [JOBS, PART_MAX, GRID=2, KEYS=all, ROOT]
 // (CI reads the packs back with the browser's decoder, tools/goblin/roundtrip.mjs, #491.)
 
 use crate::codec::{encode, Rec, Ring};
@@ -366,7 +366,8 @@ pub fn run(src: &str, out: &str) {
     let ext = index.get("tileExt").and_then(|e| e.as_str()).unwrap_or("json.gz").to_string();
     let root = std::env::var("ROOT").unwrap_or_else(|_| concat!(env!("CARGO_MANIFEST_DIR"), "/../..").to_string());
     let keys = if std::env::var("KEYS").is_ok_and(|v| v == "all") { None } else { Some(query_keys(std::path::Path::new(&root))) };
-    let grid_on = std::env::var("GRID").map_or(true, |v| v != "1");
+    // (#646: ~1 m by default; GRID=2, the ~2 m grid as before.)
+    let grid_on = std::env::var("GRID").is_ok_and(|v| v == "2");
     // (4 MB: a cold read anywhere in a part is quick, #339; js/goblin/parts.js PART_MAX.)
     let part_max = env_or("PART_MAX", 4e6) as usize;
     let jobs = (env_or("JOBS", std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1) as f64) as usize).max(1);

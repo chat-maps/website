@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Kept geometry, as mapped on the ~1 m grid (#646: simplified to ~5 m before), and the
+// Kept geometry, as mapped on the ~1 m grid (#646: simplified to ~5 m before; buildings still squared where they fit), and the
 // coarse low-zoom outline (simplified: overview).
 
 use crate::geometry::{bbox_of, r4, r5, Geom, Pt};

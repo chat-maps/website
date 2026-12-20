@@ -12,6 +12,9 @@ pub fn atan(x: f64) -> f64 {
     libm::atan(x)
 }
 
+pub fn atan2(y: f64, x: f64) -> f64 {
+    libm::atan2(y, x)
+}
 
 fn high(x: f64) -> i32 {
     (x.to_bits() >> 32) as i32
