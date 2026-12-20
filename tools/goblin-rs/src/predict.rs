@@ -983,7 +983,7 @@ pub fn run(args: &[String]) {
     let ctx = Ctx {
         cache: Cache {
             gob: &gob,
-            strings: gob.meta.strings.iter().map(|s| Str::from(s.as_str())).collect(),
+            strings: gob.meta.strings.iter().map(|s| Str::global(s)).collect(),
             tiles: crate::build::TileCache::new((env_f("TILE_CACHE_MB", 2048.0) * 1e6) as u64),
             loads: AtomicU64::new(0),
             load_bytes: AtomicU64::new(0),

@@ -706,7 +706,7 @@ fn main() {
 fn check_points(path: &str) {
     let gob = Archive::open(path).unwrap_or_else(|e| panic!("{e}"));
     let tips = build_tips(&gob);
-    let strings: Vec<Str> = gob.meta.strings.iter().map(|s| Str::from(s.as_str())).collect();
+    let strings: Vec<Str> = gob.meta.strings.iter().map(|s| Str::global(s)).collect();
     // How far (in degrees, the most of either axis) each of a tile's points is outside it.
     let scan = |tip: u32| -> Vec<(f64, f64, f64, f64)> {
         let info = gob.info[&tip];

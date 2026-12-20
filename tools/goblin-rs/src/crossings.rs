@@ -64,7 +64,7 @@ pub fn run(gob_path: &str, out_path: &str) {
     rayon::ThreadPoolBuilder::new().num_threads(jobs).build_global().unwrap();
     let t0 = Instant::now();
     let gob = Archive::open(gob_path).unwrap_or_else(|e| panic!("{e}"));
-    let strings: Vec<Str> = gob.meta.strings.iter().map(|s| Str::from(s.as_str())).collect();
+    let strings: Vec<Str> = gob.meta.strings.iter().map(|s| Str::global(s)).collect();
     // (Keys the GOB's string table has, as any GOB of streets would: else no streets.)
     let key = |k: &str| gob.meta.strings.iter().position(|s| s == k).map_or(u64::MAX, |i| i as u64);
     let keys = [key("highway"), key("name")];

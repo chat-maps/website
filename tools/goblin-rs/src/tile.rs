@@ -29,7 +29,80 @@ const WAYNODES_TEX_BITS: u32 = 12;
 const TIP_DELTA_BITS: u32 = 15;
 const MIN_NUMBER: i64 = -256;
 
-pub type Str = Arc<str>;
+/// A tag's key or value: one of the GOB's own strings (Str::global: made 'static once, so
+/// copying one counts nothing: the threads don't contend for the counts of "name" and
+/// "highway"), or a tile's, or a number's (counted).
+#[derive(Clone)]
+pub enum Str {
+    G(&'static str),
+    A(Arc<str>),
+}
+impl Str {
+    /// One of the GOB's strings, kept till the process ends.
+    pub fn global(s: &str) -> Str {
+        Str::G(String::from(s).leak())
+    }
+}
+impl std::ops::Deref for Str {
+    type Target = str;
+    fn deref(&self) -> &str {
+        match self {
+            Str::G(s) => s,
+            Str::A(s) => s,
+        }
+    }
+}
+impl AsRef<str> for Str {
+    fn as_ref(&self) -> &str {
+        self
+    }
+}
+impl std::borrow::Borrow<str> for Str {
+    fn borrow(&self) -> &str {
+        self
+    }
+}
+impl From<&str> for Str {
+    fn from(s: &str) -> Str {
+        Str::A(Arc::from(s))
+    }
+}
+impl From<String> for Str {
+    fn from(s: String) -> Str {
+        Str::A(Arc::from(s))
+    }
+}
+impl PartialEq for Str {
+    fn eq(&self, o: &Str) -> bool {
+        **self == **o
+    }
+}
+impl Eq for Str {}
+impl PartialOrd for Str {
+    fn partial_cmp(&self, o: &Str) -> Option<std::cmp::Ordering> {
+        Some(self.cmp(o))
+    }
+}
+impl Ord for Str {
+    fn cmp(&self, o: &Str) -> std::cmp::Ordering {
+        (**self).cmp(&**o)
+    }
+}
+impl std::hash::Hash for Str {
+    fn hash<H: std::hash::Hasher>(&self, h: &mut H) {
+        (**self).hash(h)
+    }
+}
+impl std::fmt::Debug for Str {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        (**self).fmt(f)
+    }
+}
+impl std::fmt::Display for Str {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        (**self).fmt(f)
+    }
+}
 /// Tags in a JS object's insertion order (a repeated key keeps its first place).
 pub type Tags = Arc<Vec<(Str, Str)>>;
 
