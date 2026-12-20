@@ -6,8 +6,9 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { gzipSync } from "node:zlib";
+import { gzipSync, gunzipSync } from "node:zlib";
 import { openGoblin } from "../js/goblin/index.js";
+import { binaryRoot, encodeRoot, decodeRoot } from "../js/goblin/kindsroot.js";
 import { kindsOf, kindsFor, kindKeysFor, spansKeys, inKinds, KEYS, OLD_KEYS } from "../js/goblin/kinds.js";
 import { matchRules } from "../js/core/rules.js";
 import { layerFilter } from "../js/core/filters.js";
@@ -214,9 +215,9 @@ test("goblin kinds: its directory in pieces, read as a query needs them (#506)",
     goblin(["kinds", join(dir, "src"), out], { env: { ...process.env, BLOCK_KB: "2", DIR_KB: "0.3", ROOT: "8", TOP: "8", CAP: "1", CAP_BLOCK: "1", CELL_MAX: "2000" }, stdio: "ignore" });
     execFileSync("node", [join(root, "tools/goblin/kindspieces.mjs"), out], { stdio: "ignore" });
     const index = JSON.parse(readFileSync(join(out, "index.json")));
-    assert.deepEqual(index.kinds, { index: "kinds.json", version: 3, root: "kinds.root.json" });
+    assert.deepEqual(index.kinds, { index: "kinds.json", version: 3, root: "kinds.root.bin" });
     const whole = JSON.parse(readFileSync(join(out, "kinds.json")));
-    const r = JSON.parse(readFileSync(join(out, "kinds.root.json")));
+    const r = decodeRoot(gunzipSync(readFileSync(join(out, "kinds.root.bin"))));
     assert.ok(r.refs.length >= 4, `${r.refs.length} top refs`);
     assert.deepEqual(r.refs, whole.refs.map((x) => [...x.slice(0, 3), null, ...x.slice(4)]));
     assert.deepEqual(r.keys, KEYS);
@@ -248,4 +249,24 @@ test("goblin kinds: its directory in pieces, read as a query needs them (#506)",
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test("goblin kinds: its root in binary, as kinds.root.json says it (#584)", () => {
+  const ref = (box, at, length, level, base, dirBase, names) => [box, at, length, null, level, [], base, dirBase, names];
+  const root = {
+    version: 3, keys: KEYS, file: "kinds.pieces.bin", count: 9,
+    parts: [0, 300123, 600001, 899999],
+    refs: [ref([-82.12345, 42, -76.5, 46.00001], 0, 1500, 2, 12, 40, [0, 3]), ref([-180, -90, 180, 90], 1500, 70000, 3, 0, 0, [3, 3]), ref([-79.1, 43.2, -79, 43.3], 900000, 12, 1, 5, 7, [4, 8])],
+    ends: [["amenity=cafe", "amenity=pub"], ["natural=peak", "natural=peak"], ["shop=*", "tourism=zoo"]],
+    lengths: [101, 7, 4000],
+  };
+  assert.ok(binaryRoot(root));
+  assert.deepEqual(decodeRoot(encodeRoot(root)), root);
+  // (A top ref with big refs: kept.)
+  const big = { ...root, refs: root.refs.map((r, i) => (i === 1 ? [...r.slice(0, 5), [["r", 313289, "g", 6267165, 2270]], ...r.slice(6)] : r)) };
+  assert.deepEqual(decodeRoot(encodeRoot(big)), big);
+  // (One it can't say: a top ref with a summary, or a box finer than 1e-5°.)
+  assert.ok(!binaryRoot({ ...root, refs: [ref([-82.123456, 42, -76, 46], 0, 1, 1, 0, 0, [0, 0])] }));
+  assert.ok(!binaryRoot({ ...root, refs: [[...root.refs[0].slice(0, 3), {}, ...root.refs[0].slice(4)]] }));
+  assert.throws(() => decodeRoot(new Uint8Array([...encodeRoot(root), 0])), /left over/);
 });
