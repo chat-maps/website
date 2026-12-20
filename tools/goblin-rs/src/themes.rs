@@ -57,13 +57,28 @@ static ACCENTED: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"([\p{Latin}\p{G
 static APOS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"['’`]").unwrap());
 static NOT_WORD: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[^\p{L}\p{M}\p{N}]+").unwrap());
 
+/// Korean's final consonants (U+11A8 to U+11C2) as the initial ones they are when the next
+/// syllable starts, a double one as two (js/core/filters.js HANGUL_FINALS): left decomposed,
+/// each step typed is then the start of the whole (서, 성, 서우, 서울: #580).
+const HANGUL_FINALS: [&str; 27] = ["ᄀ", "ᄁ", "ᄀᄉ", "ᄂ", "ᄂᄌ", "ᄂᄒ", "ᄃ", "ᄅ", "ᄅᄀ", "ᄅᄆ", "ᄅᄇ", "ᄅᄉ", "ᄅᄐ", "ᄅᄑ", "ᄅᄒ", "ᄆ", "ᄇ", "ᄇᄉ", "ᄉ", "ᄊ", "ᄋ", "ᄌ", "ᄎ", "ᄏ", "ᄐ", "ᄑ", "ᄒ"];
+fn hangul_finals(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    for c in s.chars() {
+        match c as u32 {
+            n @ 0x11A8..=0x11C2 => out.push_str(HANGUL_FINALS[(n - 0x11A8) as usize]),
+            _ => out.push(c),
+        }
+    }
+    out
+}
+
 /// js/core/filters.js's norm, but for its padding spaces (words trims them anyway).
 pub fn norm(s: &str) -> String {
     quick_norm(s).unwrap_or_else(|| slow_norm(s))
 }
 fn slow_norm(s: &str) -> String {
     let d: String = s.nfkd().collect();
-    let d: String = ACCENTED.replace_all(&d, "$1").nfc().collect();
+    let d = hangul_finals(&ACCENTED.replace_all(&d, "$1"));
     let d = d.to_lowercase();
     let d = APOS.replace_all(&d, "");
     NOT_WORD.replace_all(&d, " ").trim().to_string()
@@ -80,7 +95,7 @@ static QUICK: LazyLock<Vec<Option<Box<str>>>> = LazyLock::new(|| {
             if d.contains('Σ') {
                 return None;
             }
-            let d: String = ACCENTED.replace_all(&d, "$1").nfc().collect();
+            let d = ACCENTED.replace_all(&d, "$1").into_owned();
             let d = APOS.replace_all(&d.to_lowercase(), "").into_owned();
             let d = NOT_WORD.replace_all(&d, " ").into_owned();
             d.chars().all(|c| (c as u32) < 0x530 && !MARK.is_match(c.encode_utf8(&mut [0; 4]))).then(|| d.into())
@@ -299,11 +314,27 @@ pub fn head_of(records: &[Rec], keys: Option<&HashSet<String>>, bits: Option<&[u
 #[cfg(test)]
 mod norm_tests {
     use super::norm;
+    use unicode_normalization::UnicodeNormalization;
     // test/norm.test.mjs has the same.
     #[test]
     fn marks_kept_but_accents() {
         for (a, b) in [("Café", "cafe"), ("Hà Nội", "ha noi"), ("McDonald's", "mcdonalds"), ("バス", "バス"), ("ﾊﾞｽ", "バス"), ("ぶどう", "ぶどう"), ("दिल्ली", "दिल्ली"), ("กรุงเทพ", "กรุงเทพ"), ("Ελληνικά", "ελληνικα")] {
-            assert_eq!(norm(a), b, "{a}");
+            assert_eq!(norm(a), b.nfd().collect::<String>(), "{a}");
+        }
+    }
+    /// Korean typed partway is the start of the whole (#580; test/norm.test.mjs the same).
+    #[test]
+    fn korean_typed_partway() {
+        for (whole, steps) in [("서울", &["ㅅ", "서", "성", "서우", "서울"][..]), ("부산", &["ㅂ", "부", "붓", "부사", "부산"][..]), ("닭갈비", &["다", "달", "닭", "닭가", "닭갈", "닭갈ㅂ", "닭갈비"][..])] {
+            for t in steps {
+                assert!(norm(whole).starts_with(&norm(t)), "{t} -> {whole}");
+            }
+        }
+        assert_ne!(norm("성"), norm("서"));
+        assert_ne!(norm("서울"), norm("설"));
+        for c in 0x11A8..=0x11C2u32 {
+            let s: String = ['\u{1100}', '\u{1161}', char::from_u32(c).unwrap()].iter().collect();
+            assert!(!norm(&s).chars().any(|c| (0x11A8..=0x11C2).contains(&(c as u32))), "{s}");
         }
     }
     /// quick_norm is norm wherever it answers: on text of random characters, most of them
