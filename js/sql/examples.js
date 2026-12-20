@@ -273,6 +273,34 @@ select metres,
 from b order by metres`,
   },
   {
+    label: "Kitchener in a grid: how far each spot is from a supermarket",
+    caption: "`with recursive` makes rows that aren't in the data: here, a point every 300 m or so across Kitchener's box, kept if it's inside Kitchener. Each then finds its nearest supermarket.",
+    shows: "map",
+    sql: `with recursive
+  -- The place's box, from its outline's corners.
+  box as (
+    select min(value ->> '$[0]') as w, min(value ->> '$[1]') as s, max(value ->> '$[0]') as e, max(value ->> '$[1]') as n
+    from json_tree(outline('Kitchener'))
+    where type = 'array' and json_type(value, '$[0]') in ('real', 'integer')
+  ),
+  -- A point every 0.004° east (about 320 m here) and 0.003° north (330 m).
+  xs(x) as (select w from box union all select x + 0.004 from xs, box where x < e),
+  ys(y) as (select s from box union all select y + 0.003 from ys, box where y < n),
+  grid as (
+    select x, y, json_object('type', 'Point', 'coordinates', json_array(x, y)) as geom
+    from xs, ys
+    where within(json_object('type', 'Point', 'coordinates', json_array(x, y)), 'Kitchener')
+  )
+select round(m.distance) as metres,
+  json_object('type', 'Polygon', 'coordinates', json_array(json_array(
+    json_array(x - 0.002, y - 0.0015), json_array(x + 0.002, y - 0.0015), json_array(x + 0.002, y + 0.0015),
+    json_array(x - 0.002, y + 0.0015), json_array(x - 0.002, y - 0.0015)))) as shape,
+  case when m.distance < 1000 then 'under 1 km' when m.distance < 2000 then '1–2 km' else '2 km or more' end as layer,
+  case when m.distance < 1000 then '#16a34a' when m.distance < 2000 then '#fbbf24' else '#dc2626' end as color,
+  0.5 as opacity
+from grid left join nearest('shop=supermarket', grid.geom) m`,
+  },
+  {
     label: "Kitchener's commonest amenities",
     sql: `select substr(kind, 9) as amenity, count(*) as n
 from pois
