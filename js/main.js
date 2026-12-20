@@ -2934,6 +2934,12 @@ async function onSend() {
         namesRead(`“${name}”: ${fs.length} features of that name`);
         if (fs.length) return namedLayer(name, fs, { like });
       }
+      // (Not, for a maybe, where the area is too big to read whole: "ski areas in British
+      // Columbia" once BC is kept whole. Not a name, then; the message reads as a layer.)
+      if (maybe && (await sizeOf(state.spec.bbox)).tooBig) {
+        logEvent("app", `"${name}": not looked for as a name in the map's tiles (the area is too big to read whole)`);
+        return null;
+      }
       return findNamed(name, state.spec.bbox, { area, mostly: maybe, like });
     };
     // A place to pin by name, from the name index (#334): else as "show …" looks.
