@@ -19,8 +19,10 @@ th { position: sticky; top: 0; background: white; font-weight: 600; }
 td.n { text-align: right; font-variant-numeric: tabular-nums; }
 .err { color: #b91c1c; white-space: pre-wrap; }
 #out { overflow: auto; }
-/* (A phone: one column, the side, then the map, then the log, and the page scrolls: not the side and the map in one cell.) */
-@media (max-width: 800px) { html, body { height: auto; } body { grid-template-columns: 1fr; grid-template-rows: auto 300px 160px; } #side { grid-row: 1; overflow: visible; border-right: 0; } #map { grid-row: 2; } #log { grid-row: 3; grid-column: 1; } }
+/* (A phone: one column, the side, then the map, then the log, and the page scrolls: not the side and the map in one cell.
+   minmax(0, …): the column as wide as the screen, not its widest content: a row's GeoJSON
+   widened it to thousands of pixels, and the map with it, off the screen; #out scrolls instead.) */
+@media (max-width: 800px) { html, body { height: auto; } body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 300px 160px; } #side { grid-row: 1; overflow: visible; border-right: 0; } #map { grid-row: 2; } #log { grid-row: 3; grid-column: 1; } }
 .budget { color: #4b5563; white-space: nowrap; }
 .budget input { width: 4.5em; padding: 3px 4px; border: 1px solid #d1d5db; border-radius: 6px; font: inherit; }
 .err button { margin-left: 8px; }
