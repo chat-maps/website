@@ -19,6 +19,10 @@
 //              JSON ["r123", …]; junctions: a road's, rail's or transit way's ends and
 //              the points it shares with another, [{osm: "n123", index}, …], index
 //              its shape's point, #646; both from a build since #646)
+//   junctions  kind as pois', in a box: a row for each arm of a way of the tag at each of
+//              its junctions (armsOf): node, its point (lon, lat, geom), the way (way,
+//              kind, name, tags), is_end, forward, bearing. Every way whose box meets the
+//              box is read, so a junction has all its ways' rows (installTables, below)
 //
 // and, for any of them, lon and lat ranges (between, <, >=, …) and within(geom, place):
 // only the areas that box, or the place's outline's, touches (every area without), and
@@ -321,6 +325,45 @@ function rowIdOf(s) {
   h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
   h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
   return 4294967296 * (2097151 & h2) + (h1 >>> 0);
+}
+
+// junctions' rows for a way (pois' junctions and shape): one for each arm it has at each
+// of its junctions: at an end, one; at a point along it, two, back (forward 0) and ahead
+// (forward 1). A closed way has no ends: its first point is a point along it. bearing: the
+// arm's direction, from the junction to the next point along it that isn't the same
+// point, degrees clockwise from north. (Its lon and lat: its shape's point, as pois'.)
+export function armsOf(junctions, shape) {
+  let js, g;
+  try { js = JSON.parse(junctions || "[]"); g = JSON.parse(shape || "null"); } catch { return []; }
+  const c = g?.type === "LineString" ? g.coordinates : g?.type === "Polygon" ? g.coordinates[0] : null;
+  if (!Array.isArray(js) || !c || c.length < 2) return [];
+  const n = c.length, closed = c[0][0] === c[n - 1][0] && c[0][1] === c[n - 1][1];
+  const same = (a, b) => a[0] === b[0] && a[1] === b[1];
+  // (The next point along from k that isn't k's, going d: past the end of a closed way, round.)
+  const step = (k, d) => {
+    for (let q = k + d, left = n; left-- > 0; q += d) {
+      if (q < 0 || q >= n) { if (!closed) return null; q = q < 0 ? n - 1 : 0; }
+      if (q === k) return null;
+      if (!same(c[q], c[k])) return q;
+    }
+    return null;
+  };
+  const out = [], seen = new Set();
+  for (const { osm, index } of js) {
+    const k = closed && index === n - 1 ? 0 : index;
+    if (!(k >= 0 && k < n) || seen.has(`${osm}\t${k}`)) continue;
+    seen.add(`${osm}\t${k}`);
+    const [x, y] = c[k], lon = Math.round(x * 1e5) / 1e5, lat = Math.round(y * 1e5) / 1e5;
+    const end = !closed && (k === 0 || k === n - 1);
+    for (const d of [-1, 1]) {
+      const q = step(k, d);
+      if (q == null) continue;
+      const dx = (c[q][0] - x) * Math.cos(y * rad), dy = c[q][1] - y;
+      const bearing = Math.round(((Math.atan2(dx, dy) / rad + 360) % 360) * 10) / 10;
+      out.push({ node: osm, lon, lat, is_end: +end, forward: +(d > 0), bearing });
+    }
+  }
+  return out;
 }
 
 // Crossings' columns, the other way round.
@@ -842,4 +885,106 @@ export function installTables(sqlite3, db, ask, scans) {
   });
   const nrc = capi.sqlite3_create_module(db.pointer, "nearest", nmod, 0);
   if (nrc) throw new Error(`nearest: sqlite3_create_module: ${nrc}`);
+
+  // junctions: a row for each arm of a way at each of its junctions (armsOf), from the ways
+  // of a tag pois reads (kind = or like, as pois'): every one whose box meets the box or
+  // the place's, so a junction's other ways are read too, wherever their point is. The
+  // box (lon and lat ranges) and within(geom, place): the junction's point.
+  const JCOLS = { node: "TEXT", lon: "REAL", lat: "REAL", geom: "TEXT", way: "TEXT", kind: "TEXT", name: "TEXT", tags: "TEXT", is_end: "INTEGER", forward: "INTEGER", bearing: "REAL" }, jcols = Object.keys(JCOLS);
+  const jplans = [];
+  function junctions(cur, idxNum, argc, argv) {
+    const vals = capi.sqlite3_values_to_js(argc, argv), { cons, used } = jplans[idxNum];
+    const c = {};
+    cons.forEach(([col, op], i) => (c[col] ||= []).push({ op, v: vals[i] }));
+    Object.assign(cur, { rows: [], i: 0 });
+    const bound = (col, op, d) => c[col]?.filter((x) => x.op === op && x.v != null).map((x) => +x.v).reduce((a, b) => (op === "ge" ? Math.max(a, b) : Math.min(a, b)), d) ?? d;
+    let bbox = c.lon || c.lat ? [bound("lon", "ge", -180), bound("lat", "ge", -90), bound("lon", "le", 180), bound("lat", "le", 90)] : null;
+    const places = (c.geom || []).map((x) => outlineOf(x.v));
+    for (const { box } of places) bbox = bbox ? [Math.max(bbox[0], box[0]), Math.max(bbox[1], box[1]), Math.min(bbox[2], box[2]), Math.min(bbox[3], box[3])] : box;
+    const plan = c.kind && bbox ? TABLES.pois.plan({ kind: c.kind }, bbox) : null;
+    if (!plan) throw new Error("junctions needs a tag and a box: kind = 'highway=residential' (or like 'highway=%') and within(geom, 'Kitchener') or lon and lat ranges");
+    if (plan.error) throw new Error(plan.error.replace(/^pois:/, "junctions:"));
+    if (plan.none || bbox[0] > bbox[2] || bbox[1] > bbox[3] || places.some((p) => p.empty)) return;
+    const shaped = places.find((p) => p.geometry);
+    if (shaped) shaped.cover ||= geo.cover(shaped.geometry, shaped.box, shaped.has);
+    const boxes = shaped && shaped.cover.cells <= 0.7 * shaped.cover.of ? shaped.cover.boxes.filter((b) => meets(b, bbox)) : null;
+    const want = { way: "osm", kind: "kind", name: "name", tags: "tags" };
+    const fields = [...new Set(["junctions", "shape", "osm", ...plan.need, ...used.filter((k) => want[k]).map((k) => want[k])])];
+    const log = { table: "junctions", key: Object.entries(plan.rules[0])[0].join("="), areas: 0, read: 0, places: places.map((p) => p.label), times: 1 };
+    if (cur.log && scans.includes(cur.log) && cur.log.key === log.key && cur.log.places.join() === log.places.join()) cur.log.times++;
+    else { cur.log = log; scans.push(log); }
+    const keep = ({ lon, lat }) => lon >= bbox[0] && lon <= bbox[2] && lat >= bbox[1] && lat <= bbox[3] && places.every((p) => p.has([lon, lat]));
+    for (let b = ask({ rules: plan.rules, bbox, boxes, fields }), first = true; ; first = false) {
+      if (first) Object.assign(cur.log, { areas: b.areas, read: b.read, unit: b.unit });
+      for (let i = 0; i < b.n; i++) {
+        if (plan.test && !plan.test(b, i)) continue;
+        for (const a of armsOf(b.cols.junctions[i], b.cols.shape[i])) if (keep(a)) cur.rows.push({ b, i, a });
+      }
+      if (b.done) break;
+      b = ask({ scan: b.scan });
+    }
+  }
+  const jmod = vtab.setupModule({
+    catchExceptions: true,
+    methods: {
+      xCreate: 0,
+      xConnect(pDb, pAux, argc, argv, ppVtab) {
+        const rc = capi.sqlite3_declare_vtab(pDb, `CREATE TABLE x(${jcols.map((c) => `${c} ${JCOLS[c]}`).join(",")})`);
+        if (!rc) vtab.xVtab.create(ppVtab);
+        return rc;
+      },
+      xDisconnect(pVtab) { vtab.xVtab.dispose(pVtab); },
+      xOpen(pVtab, ppCursor) { Object.assign(vtab.xCursor.create(ppCursor), { rows: [], i: 0 }); },
+      xClose(pCursor) { vtab.xCursor.dispose(pCursor); },
+      xBestIndex(pVtab, pIdx) {
+        const ii = vtab.xIndexInfo(pIdx);
+        const cons = [];
+        for (let i = 0; i < ii.$nConstraint; i++) {
+          const c = ii.nthConstraint(i), col = jcols[c.$iColumn], op = c.$op === WITHIN ? "within" : OPS[c.$op];
+          if (!c.$usable || !op) continue;
+          const box = (BOX.includes(col) && (op === "ge" || op === "le")) || (col === "geom" && op === "within");
+          if (!box && !(col === "kind" && (op === "eq" || op === "like"))) continue;
+          cons.push([col, op]);
+          const u = ii.nthConstraintUsage(i);
+          u.$argvIndex = cons.length;
+          // (like and within: ours, checked here; = and the ranges, SQLite's too.)
+          u.$omit = op === "like" || op === "within" ? 1 : 0;
+        }
+        const enough = cons.some(([c]) => c === "kind") && cons.some(([c]) => BOX.includes(c) || c === "geom");
+        ii.$estimatedCost = enough ? 100 / (1 + cons.length) : 1e12;
+        const usedBits = BigInt(ii.$colUsed);
+        ii.$idxNum = jplans.push({ cons, used: jcols.filter((_, k) => (usedBits >> BigInt(k)) & 1n) }) - 1;
+        ii.dispose();
+        return 0;
+      },
+      xFilter(pCursor, idxNum, idxStr, argc, argv) {
+        try { junctions(vtab.xCursor.get(pCursor), idxNum, argc, argv); return 0; } catch (e) { return nfailed(pCursor, e); }
+      },
+      xNext(pCursor) { vtab.xCursor.get(pCursor).i++; return 0; },
+      xEof(pCursor) { const c = vtab.xCursor.get(pCursor); return +(c.i >= c.rows.length); },
+      xColumn(pCursor, pCtx, iCol) {
+        const c = vtab.xCursor.get(pCursor), { b, i, a } = c.rows[c.i], k = jcols[iCol];
+        if (k === "lon" || k === "lat" || k === "bearing") { X.sqlite3_result_double(pCtx, a[k]); return; }
+        if (k === "is_end" || k === "forward") { X.sqlite3_result_int(pCtx, a[k]); return; }
+        if (k === "node") { capi.sqlite3_result_js(pCtx, a.node); return; }
+        if (k === "geom") {
+          const n = enc.encodeInto(`{"type":"Point","coordinates":[${a.lon},${a.lat}]}`, scratch()).written;
+          X.sqlite3_result_text(pCtx, scratchAt, n, -1);
+          return;
+        }
+        const v = b.cols[k === "way" ? "osm" : k]?.[i];
+        capi.sqlite3_result_js(pCtx, v == null || v === "" ? null : v);
+      },
+      xRowid(pCursor, ppRowid) { vtab.xRowid(ppRowid, vtab.xCursor.get(pCursor).i); },
+      // within(geom, …): ours, so xBestIndex sees it.
+      xFindFunction(pVtab, nArg, zName, ppFunc, ppArg) {
+        if (nArg !== 2 || wasm.cstrToJs(zName).toLowerCase() !== "within") return 0;
+        wasm.poke(ppFunc, withinPtr, "*");
+        wasm.poke(ppArg, 0, "*");
+        return WITHIN;
+      },
+    },
+  });
+  const jrc = capi.sqlite3_create_module(db.pointer, "junctions", jmod, 0);
+  if (jrc) throw new Error(`junctions: sqlite3_create_module: ${jrc}`);
 }
