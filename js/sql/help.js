@@ -376,7 +376,7 @@ export function openHelp({ examples, onTry, page, current = () => null }) {
       parts.push(legend(), ...examplesOf(id));
     } else if (id === "osm") {
       parts.push(el("h3", "", "Finding things in OSM"));
-      parts.push(el("p", "help-lede", 'Not sure what OpenStreetMap calls something? Count what a place has, then list one kind, then look at a few of its tags. The <a href="https://wiki.openstreetmap.org/wiki/Map_features" target="_blank" rel="noopener">map features</a> page explains them.'));
+      parts.push(el("p", "help-lede", 'Not sure what OpenStreetMap calls something? Wiki\'s <a href="https://wiki.openstreetmap.org/wiki/Map_features" target="_blank" rel="noopener">map features</a> page is a good starting point.'));
       parts.push(legend(), ...examplesOf(id));
     } else if (id === "params") {
       parts.push(el("h3", "", "Parameters"));
