@@ -142,6 +142,7 @@ fi
 SUMCHECK=
 if [ -s "$GOB.sha256" ]; then
   log "checking the GOB's SHA-256, while it builds (WORK/sha256.log)"
+  # (The sum read now: once the check passes, the file is moved to GOB.sha256.ok.)
   (
     cd "$(dirname "$GOB")"
     f=$(basename "$GOB")
@@ -149,7 +150,8 @@ if [ -s "$GOB.sha256" ]; then
     got=$(sha256sum "$f" | cut -d' ' -f1)
     echo "its file index's: $want"
     echo "the GOB's:        $got"
-    if [ "$got" = "$want" ]; then mv "$f.sha256" "$f.sha256.ok"; exit 0; fi
+    # (Another run's check, left from a run stopped mid-build, may have moved it already.)
+    if [ "$got" = "$want" ]; then mv "$f.sha256" "$f.sha256.ok" 2> /dev/null || true; exit 0; fi
     echo "the GOB's SHA-256 isn't its file index's (WORK/sha256.log): stopping. Delete $GOB and run again" >&3
     kill -TERM $$
     exit 1
