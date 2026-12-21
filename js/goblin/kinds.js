@@ -32,6 +32,14 @@ export function kindsOf(r, keys = KEYS) {
 // js/goblin/columns.js needFromColumns): any other key, with some value or none.
 const SOME = [[true, 7, 1], [null, 7, 1]];
 function mayMatch(filter, given) {
+  // (A key it requires (matchTags'), given none of its values: no. Asked first: below, a
+  // key it reads before that one, of some value, leaves the walk unsure, so it says yes:
+  // "type" before "route" in type=route route=bus, which read every kind's piece.)
+  if (filter.requires) for (const [k, values] of Object.entries(filter.requires)) {
+    if (!Object.hasOwn(given, k)) continue;
+    const e = given[k];
+    if (!e.some(([v]) => v === true || (v !== null && (!values || values.includes(v))))) return false;
+  }
   const keys = new Set([...filter.keys.filter((k) => typeof k === "string"), ...Object.keys(given)]);
   for (let i = 0; i < 64; i++) {
     const r = needFromColumns(filter, (k) => (Object.hasOwn(given, k) ? given[k] : SOME), [7, 1], [...keys]);

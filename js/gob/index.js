@@ -549,5 +549,7 @@ export function matchTags(spec, { types } = {}) {
     return true;
   };
   match.keys = Object.keys(spec); // (the keys it reads: js/goblin/columns.js)
+  // (What a match must have: each key, with one of its values (null: any).)
+  match.requires = Object.fromEntries(entries.map(([k, values]) => [k, values && [...values]]));
   return match;
 }
