@@ -92,7 +92,10 @@ export const TABLES = {
   },
 };
 
-const CARD = { names: "places by name", addresses: "house numbers", crossings: "intersections", pois: "map features", junctions: "where ways meet" };
+// The tables in two groups: those looked up by a name (or a number) in the name index, and
+// those read from the map's data by a tag in a place. (The sidebar's sections, and Start here's.)
+const GROUP = { names: "By name…", addresses: "By name…", crossings: "By name…", pois: "By tag/place…", junctions: "By tag/place…" };
+const CARD = { names: "places by name", addresses: "house numbers", crossings: "street intersections", pois: "map features", junctions: "where ways meet" };
 const NEEDS = { names: "needs a name", addresses: "needs a number or a box", crossings: "needs at least one street", pois: "needs a tag and a box", junctions: "needs a tag and a box" };
 const TAG = { read: ["k", "limits network data"], box: ["k", "limits network data"], has_tag: ["k", "limits network data"] };
 
@@ -211,7 +214,7 @@ function highlight(sql) {
 // The pages, in the sidebar's order: [id, its label, its section].
 const PAGES = [
   ["start", "Start here"], ["reads", "How a query reads"], ["advanced", "Advanced examples"],
-  ...Object.keys(TABLES).map((t) => [t, t, "Tables"]),
+  ...Object.keys(TABLES).map((t) => [t, t, GROUP[t]]),
   ["osm", "Finding things in OSM", "Reference"], ["functions", "Places & geometry", "Reference"], ["styling", "Map styling", "Reference"], ["params", "Parameters", "Reference"], ["budget", "The read budget", "Reference"],
 ];
 // Each page's examples, by label (examples.js's: test/sqlhelp.test.mjs).
@@ -248,7 +251,7 @@ export function openHelp({ examples, onTry, page, current = () => null }) {
   let section;
   for (const [id, label, sec] of PAGES) {
     if (sec && sec !== section) nav.append(el("h4", "", esc((section = sec))));
-    const a = el("a", "", sec === "Tables" ? `<code>${esc(label)}</code><small>${esc(CARD[id])}</small>` : esc(label));
+    const a = el("a", "", TABLES[id] ? `<code>${esc(label)}</code><small>${esc(CARD[id])}</small>` : esc(label));
     a.href = "#"; a.dataset.page = id;
     a.addEventListener("click", (e) => { e.preventDefault(); go(id); });
     nav.append(a);
@@ -291,13 +294,14 @@ export function openHelp({ examples, onTry, page, current = () => null }) {
     if (id === "start") {
       parts.push(el("h3", "", "SQLite, over the whole planet, in your browser"));
       parts.push(el("p", "help-lede", `We expose five <a href="https://www.sqlite.org/vtab.html" target="_blank" rel="noopener">virtual tables</a>. Queries against them read only as much as needed to satisfy the WHERE and LIMIT clauses -- it's important to specify them!`));
-      const cards = el("div", "help-cards");
+      let cards, group;
       for (const [t, d] of Object.entries(TABLES)) {
+        if (GROUP[t] !== group) parts.push(el("h4", "help-group", esc((group = GROUP[t]))), (cards = el("div", "help-cards")));
         const a = el("a", "help-card", `<div class="help-card-h"><b>${t}</b><span class="help-needs">${NEEDS[t]}</span></div><p>${d.blurb.split(". ")[0].replace(/\.$/, "")}.</p><span class="help-more">Learn more →</span>`);
         a.href = "#"; a.addEventListener("click", (e) => { e.preventDefault(); go(t); });
         cards.append(a);
       }
-      parts.push(cards, el("h5", "", "Example"), legend(), ...examplesOf(id));
+      parts.push(el("h5", "", "Example"), legend(), ...examplesOf(id));
     } else if (id === "reads") {
       parts.push(el("h3", "", "Every query says what or where"));
       parts.push(el("p", "help-lede", "Only the data necessary for your query is fetched. Conditions in the query's <code>where</code> inform which slices of the planet are read."));
