@@ -238,7 +238,7 @@ having count(*) = 1 and kind in ('highway=residential', 'highway=tertiary', 'hig
   },
   {
     label: "five-way intersections in the Region of Waterloo",
-    caption: "Counts the directions out of each junction. `bearing` is measured 25 m along each way, and the two one-way sides of a divided road, one in and one out, count as one direction.",
+    caption: "Counts the directions out of each junction. The two one-way sides of a divided road (one in and one out) count as only one direction.",
     shows: "map",
     budget: 10,
     sql: `with arms as materialized (
