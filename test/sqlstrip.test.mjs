@@ -26,13 +26,12 @@ test("a visit with no query runs the strip's first, the choropleth", () => {
   const js = readFileSync(new URL("../js/sql/sql.js", import.meta.url), "utf8");
   assert.match(js, /else load\(EXAMPLES\.find\(\(e\) => e\.label === STRIP\[0\]\.label\)\)/);
   const html = readFileSync(new URL("../sql.html", import.meta.url), "utf8");
-  for (const id of ["strip", "strip-cards", "strip-x", "strip-open", "strip-all"]) assert.match(html, new RegExp(`id="${id}"`));
+  for (const id of ["strip", "strip-cards", "strip-x", "strip-open"]) assert.match(html, new RegExp(`id="${id}"`));
 });
 
-test("typing a query, or opening the help but from the strip, shrinks the strip", () => {
+test("typing a query, or opening the help, shrinks the strip", () => {
   const js = readFileSync(new URL("../js/sql/sql.js", import.meta.url), "utf8");
   assert.match(js, /addEventListener\("input", \(\) => \{[^}]*leftStrip\(\);/);
-  assert.match(js, /const help = \(page, fromStrip = false\) => \{ if \(!fromStrip\) leftStrip\(\);/);
-  assert.match(js, /\$\("strip-all"\)\.addEventListener\("click", \(\) => help\("advanced", true\)\)/);
+  assert.match(js, /const help = \(page\) => \{ leftStrip\(\);/);
   assert.match(js, /leftStrip = \(\) => \{ if \(!\$\("strip"\)\.classList\.contains\("shrunk"\)\) shrink\(true\); \};/);
 });
