@@ -46,7 +46,7 @@ pub fn uncode(c: u64) -> (u32, i64, i64) {
 /// any order, a relation maybe in several tiles. And how many relations.
 pub fn raw(mut rels: Vec<(i64, u64)>, block: usize) -> (Vec<u8>, Vec<Vec<u8>>, usize) {
     // (By id, its deepest tile first, else its first: stable.)
-    rels.sort_by(|a, b| a.0.cmp(&b.0).then((b.1 / 8 % 16).cmp(&(a.1 / 8 % 16))));
+    { use rayon::prelude::*; rels.par_sort_by(|a, b| a.0.cmp(&b.0).then((b.1 / 8 % 16).cmp(&(a.1 / 8 % 16)))); }
     rels.dedup_by_key(|r| r.0);
     let mut blocks: Vec<Vec<u8>> = Vec::new();
     let mut root = Vec::new();
@@ -70,7 +70,7 @@ pub fn raw(mut rels: Vec<(i64, u64)>, block: usize) -> (Vec<u8>, Vec<Vec<u8>>, u
 /// The file's bytes, and what index.json says of it (raw's rels).
 pub fn encode(rels: Vec<(i64, u64)>, block: usize) -> (Vec<u8>, Map<String, Value>) {
     let (first_gaps, raw_blocks, count) = raw(rels, block);
-    let blocks: Vec<Vec<u8>> = raw_blocks.iter().map(|b| gzip(b)).collect();
+    let blocks: Vec<Vec<u8>> = { use rayon::prelude::*; raw_blocks.par_iter().map(|b| gzip(b)).collect() };
     // (The root: the count, then each block's first id's gap and its length, gzipped.)
     let gaps = varints(&first_gaps);
     let mut root = Vec::new();
