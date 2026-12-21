@@ -224,10 +224,18 @@ export const TABLES = {
   // 'amenity=%' for every amenity, or 'amenity=ca%'), read whole (one batch).
   pois: {
     cols: { kind: "TEXT", name: "TEXT", osm: "TEXT", tags: "TEXT", popularity: "INTEGER", size_m2: "REAL", lon: "REAL", lat: "REAL", geom: "TEXT", shape: "TEXT", members: "TEXT", parents: "TEXT", junctions: "TEXT" },
-    pushed: ["kind"],
+    // (osm: = only, a relation by its id, anywhere: plan.)
+    pushed: ["kind", "osm"],
     id: ["osm", "kind"],
-    needs: "a tag and a box: kind = 'amenity=cafe' (or like 'amenity=%') and within(geom, 'Kitchener') or lon and lat ranges; or, without a tag, a box at most 1 km across: within(geom, around(:point, 200))",
+    needs: "a tag and a box: kind = 'amenity=cafe' (or like 'amenity=%') and within(geom, 'Kitchener') or lon and lat ranges; or, without a tag, a box at most 1 km across: within(geom, around(:point, 200)); or a relation's id, anywhere: osm = 'r9940'",
     plan(c, bbox) {
+      // A relation by its id, anywhere (#685): no box needed. (With a box: the box's, as
+      // any other; a kind or has_tag: as they'd say, of it.)
+      const rel = !bbox && c.osm?.find((x) => x.op === "eq" && /^r\d+$/.test(String(x.v)));
+      if (rel) {
+        const p = this.plan(c, [0, 0, 0, 0]);
+        return p && !p.error ? { ...p, relation: +String(rel.v).slice(1) } : p;
+      }
       if (!bbox) return null;
       // Without a tag: every kind, in a small box (what's here), a row for each kind a
       // feature has (js/goblin/kinds.js kindsOf, as the kinds copy has them; none, kind
@@ -559,7 +567,7 @@ export function installTables(sqlite3, db, ask, scans) {
       // The next batch, and which of its rows (j: row i, or with width 2, j = 2i + way) pass.
       cur.next = (scan) => {
         const limit = c.limit?.[0]?.v != null ? +c.limit[0].v + (+c.offset?.[0]?.v || 0) : null;
-        const b = ask(scan == null ? (plan.rules ? { rules: plan.rules, ...(plan.any ? { anyKind: true } : {}), bbox, boxes, fields, ...(limit > 0 ? { limit, rank: shaped ? (shaped.fine ||= geo.cover(shaped.geometry, shaped.box, shaped.has, 64)).boxes : null } : {}) } : { table: plan.table, prefix: plan.prefix, bbox, cells: plan.cells, fields }) : { scan });
+        const b = ask(scan == null ? (plan.rules ? { rules: plan.rules, ...(plan.any ? { anyKind: true } : {}), ...(plan.relation != null ? { relation: plan.relation } : {}), bbox, boxes, fields, ...(limit > 0 ? { limit, rank: shaped ? (shaped.fine ||= geo.cover(shaped.geometry, shaped.box, shaped.has, 64)).boxes : null } : {}) } : { table: plan.table, prefix: plan.prefix, bbox, cells: plan.cells, fields }) : { scan });
         Object.assign(cur.log, { areas: b.areas, read: b.read, unit: b.unit, via: plan.table });
         cur.scan = b.scan;
         cur.done = b.done;
@@ -633,7 +641,7 @@ export function installTables(sqlite3, db, ask, scans) {
             const col = cols[c.$iColumn], op = c.$op === WITHIN ? "within" : c.$op === HAS_TAG ? "has_tag" : OPS[c.$op];
             if (!c.$usable || !op) continue;
             const box = (BOX.includes(col) && (op === "ge" || op === "le")) || (col === "geom" && op === "within");
-            const pushed = (t.pushed.includes(col) && (op === "eq" || op === "like")) || (col === "tags" && op === "has_tag");
+            const pushed = (t.pushed.includes(col) && (op === "eq" || (op === "like" && !(name === "pois" && col === "osm")))) || (col === "tags" && op === "has_tag");
             if (!box && !pushed) continue;
             plan.push([col, op]);
             const u = ii.nthConstraintUsage(i);
@@ -647,7 +655,7 @@ export function installTables(sqlite3, db, ask, scans) {
           const has = new Set(plan.filter(([c]) => t.pushed.includes(c)).map(([c]) => c));
           // A plan with what the table needs, cheap; without, dear (xFilter then says
           // what's missing), so SQLite takes any other first.
-          const enough = name === "pois" ? plan.some(([c]) => BOX.includes(c) || c === "geom") : name === "crossings" ? has.has("a") || has.has("b") : name === "addresses" ? plan.some(([c, o]) => (c === "number" && o === "eq") || BOX.includes(c) || c === "geom") : has.size > 0;
+          const enough = name === "pois" ? plan.some(([c, o]) => BOX.includes(c) || c === "geom" || (c === "osm" && o === "eq")) : name === "crossings" ? has.has("a") || has.has("b") : name === "addresses" ? plan.some(([c, o]) => (c === "number" && o === "eq") || BOX.includes(c) || c === "geom") : has.size > 0;
           // (pois with a box but no tag: every kind, if the box is small: dearer than with
           // one, so a join reads a tag's when it can.)
           const anyKind = name === "pois" && !has.has("kind");
