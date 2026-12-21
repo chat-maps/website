@@ -225,7 +225,7 @@ export const PAGE_EXAMPLES = {
   functions: ["how many homes are within 500 m of each ION station", "Kitchener's neighbourhoods with the most cafés", "Kitchener's neighbourhoods with no playground", "Waterloo homes, coloured by how far they are from a bus stop"],
   styling: ["Kitchener's parks and bus stops, in its boundary", "Kitchener's neighbourhoods, coloured by their playgrounds", "Kitchener's bus routes, in their own colours", "Kitchener's libraries, 1 km around each, and the schools inside"],
   advanced: ["Waterloo's parks, their nearest bus stops, and the routes that stop there", "cafés in each of Kitchener's neighbourhoods, as bubbles", "Kitchener's neighbourhoods, by cafés per square kilometre", "how far Waterloo homes are from a bus stop, as a chart", "Kitchener in a grid: how far each spot is from a supermarket", "Kitchener in a grid: which spots have a supermarket, a pharmacy and a school within 800 m", "Kitchener's busiest bus corridors", "a brewery crawl across the Region of Waterloo, the nearest one next"],
-  relations: ["a TGV line by its OSM id, with no box", "…then its members: the TGV line's two routes", "ION's stops, in order", "the bus routes that stop at Kitchener's Central Station", "the routes that serve Kitchener's Central Station, by its parents", "France, from its boundary"],
+  relations: ["a TGV line by its OSM id, with no box", "…then its members: the TGV line's two routes", "ION's stops, in order", "the bus routes that stop at Kitchener's Central Station", "the routes that serve Kitchener's Central Station, by its parents", "Switzerland, from its boundary"],
   params: ["homes in a place more than a walk from a bus stop"],
   budget: ["every address numbered 1"],
 };

@@ -197,11 +197,11 @@ where s.kind = 'highway=bus_stop' and s.name = 'Central Station' and within(s.ge
 order by cast(route as int)`,
   },
   {
-    label: "France, from its boundary",
+    label: "Switzerland, from its boundary",
     caption: "A boundary is a relation too: its shape is put together from its members.",
     sql: `select name, osm, round(area(shape) / 1e6) as km2, json_array_length(members) as members
 from pois
-where osm = 'r2202162'`,
+where osm = 'r51701'`,
   },
   {
     label: "pharmacies in the Region of Waterloo with no opening hours",
