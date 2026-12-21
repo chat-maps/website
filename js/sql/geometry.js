@@ -202,3 +202,25 @@ export function nearest(pt, k, max, read, dist) {
   }
   return { rows: found.sort((a, b) => a.d - b.d).slice(0, k), reads };
 }
+
+// What read(box) finds, by cells of size degrees: each cell read once (get(cellBox), rows
+// with p, [lon, lat], at least those whose point is in it), kept in cells (a Map) while
+// it holds at most max rows; then the rows whose point is in box. A row is its point's
+// cell's alone (one on an edge, the next cell's).
+export function byCells(get, size, cells = new Map(), max = Infinity) {
+  let kept = 0;
+  return (box) => {
+    const out = [];
+    for (let cx = Math.floor(box[0] / size); cx <= Math.floor(box[2] / size); cx++)
+      for (let cy = Math.floor(box[1] / size); cy <= Math.floor(box[3] / size); cy++) {
+        const k = `${cx},${cy}`;
+        let rows = cells.get(k);
+        if (!rows) {
+          rows = get([cx * size, cy * size, (cx + 1) * size, (cy + 1) * size]).filter((r) => Math.floor(r.p[0] / size) === cx && Math.floor(r.p[1] / size) === cy);
+          if (kept + rows.length <= max) { cells.set(k, rows); kept += rows.length; }
+        }
+        for (const r of rows) if (r.p[0] >= box[0] && r.p[0] <= box[2] && r.p[1] >= box[1] && r.p[1] <= box[3]) out.push(r);
+      }
+    return out;
+  };
+}

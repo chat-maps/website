@@ -87,3 +87,29 @@ test("nearest: the k nearest, as a search of everything finds them, none past ma
   // (Near one: the first circle, one read.)
   assert.equal(nearest([0, 0], 1, 2000, () => [{ p: [0.001, 0] }], dist).reads, 1);
 });
+
+test("byCells: what a box's read finds, each cell read once, the same rows", async () => {
+  const { byCells } = await import("../js/sql/geometry.js");
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  // (Some on the cells' edges, which are one cell's alone.)
+  const all = Array.from({ length: 2000 }, (_, id) => ({ id, p: id % 50 ? [-80.6 + rnd() * 0.2, 43.4 + rnd() * 0.1] : [-80.5, 43.45] }));
+  const inBox = (b) => all.filter((r) => r.p[0] >= b[0] && r.p[0] <= b[2] && r.p[1] >= b[1] && r.p[1] <= b[3]);
+  let gets = 0;
+  const read = byCells((b) => { gets++; return inBox(b); }, 0.01);
+  for (let n = 0; n < 500; n++) {
+    const x = -80.6 + rnd() * 0.2, y = 43.4 + rnd() * 0.1, r = rnd() * 0.03;
+    const box = [x - r, y - r, x + r, y + r];
+    assert.deepEqual(read(box).map((r) => r.id).sort((a, b) => a - b), inBox(box).map((r) => r.id));
+  }
+  // (500 reads, a cell each at most once: the area's 21 × 11 cells and its edges'.)
+  assert.ok(gets <= 26 * 16, `${gets} reads`);
+  // Past max rows kept, cells are read again, the same rows.
+  let again = 0;
+  const few = byCells((b) => { again++; return inBox(b); }, 0.01, new Map(), 10);
+  const box = [-80.6, 43.4, -80.4, 43.5];
+  assert.deepEqual(few(box).map((r) => r.id).sort((a, b) => a - b), inBox(box).map((r) => r.id));
+  const first = again;
+  few(box);
+  assert.ok(again > first);
+});
