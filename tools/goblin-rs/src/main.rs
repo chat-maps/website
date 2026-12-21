@@ -651,6 +651,7 @@ fn main() {
         build::JUNCTIONS.load(Ordering::Relaxed),
         build::JUNCTIONS_LOST.load(Ordering::Relaxed)
     );
+    println!("junctions on other ways: {} kept, {} lost", build::JUNCTIONS_OTHER.load(Ordering::Relaxed), build::JUNCTIONS_OTHER_LOST.load(Ordering::Relaxed));
     if !worst.is_empty() {
         let reached = if extra_set && extra >= extra_max { format!(" (EXTRA={extra_max} tiles reached)") } else { String::new() };
         println!("{} relations lack members{reached}; the biggest (all in {out_dir}/incomplete.json):", worst.len());
