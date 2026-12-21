@@ -391,17 +391,19 @@ from grid left join nearest('shop=supermarket', grid.geom) m`,
   },
   {
     label: "a brewery crawl across the Region of Waterloo, the nearest one next",
-    caption: "`with recursive` as a loop: start at one brewery, then each step goes to the nearest not yet visited (`seen`). Nearest-next isn't the shortest tour: see its last legs.",
+    caption: "Fill in your own `:place`. `with recursive` as a loop: start at the westernmost brewery, then each step goes to the nearest not yet visited (`seen`). Nearest-next isn't the shortest tour: see its last legs.",
     shows: "map",
+    params: {":place":"Region of Waterloo"},
     sql: `with recursive
-  -- The breweries, read once.
+  -- The breweries, read once (each once: a brewery may have both tags).
   b as materialized (
     select osm, name, geom, lon, lat from pois
-    where kind in ('craft=brewery', 'microbrewery=yes') and within(geom, 'Region of Waterloo')
+    where kind in ('craft=brewery', 'microbrewery=yes') and within(geom, :place)
+    group by osm
   ),
-  -- From the first, each step the nearest one not yet visited.
+  -- From the westernmost, each step the nearest one not yet visited.
   crawl(step, osm, name, geom, lon, lat, seen, metres) as (
-    select 1, osm, name, geom, lon, lat, ',' || osm || ',', 0 from b where name = 'Block Three Brewing Company'
+    select 1, osm, name, geom, lon, lat, ',' || osm || ',', 0 from (select * from b order by lon limit 1)
     union all
     select c.step + 1, n.osm, n.name, n.geom, n.lon, n.lat, c.seen || n.osm || ',', c.metres + distance(c.geom, n.geom)
     from crawl c, b n
