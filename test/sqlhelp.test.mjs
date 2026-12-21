@@ -45,6 +45,9 @@ test("readSpans: in a join, each column by its table's alias", () => {
   assert.deepEqual(marked(`select * from pois h left join nearest('highway=bus_stop', h.geom) n, json_each(h.members) m where h.kind = 'a=b' and m.value = 'x' and n.name = 'y'`),
     ["nearest('highway=bus_stop', h.geom)", "h.kind = 'a=b'"]);
   assert.deepEqual(marked(`select * from junctions j where j.kind = 'a=b' and within(j.geom, 'K') and j.name = 'X'`), ["j.kind = 'a=b'", "within(j.geom, 'K')"]);
+  // (Not in a having clause: checked after the read. Its subquery's where, after it, is.)
+  assert.deepEqual(marked(`select node from junctions where kind like 'a=%' group by node having count(*) = 1 and kind in ('a=b') order by node`), ["kind like 'a=%'"]);
+  assert.deepEqual(marked(`select * from pois p where p.kind = 'a=b' and p.osm in (select j.way from junctions j where j.kind = 'c=d' group by j.way having j.kind = 'e=f') and p.kind = 'g=h'`), ["p.kind = 'a=b'", "j.kind = 'c=d'", "p.kind = 'g=h'"]);
   // (Unqualified, with two tables: whose isn't said.)
   assert.deepEqual(marked(`select * from names, addresses where name = 'X' and number = '1'`), []);
 });

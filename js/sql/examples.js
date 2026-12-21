@@ -199,6 +199,63 @@ group by node
 having count(*) = 1 and kind in ('highway=residential', 'highway=tertiary', 'highway=unclassified')`,
   },
   {
+    label: "five-way intersections in the Region of Waterloo",
+    caption: "Counts the directions out of each junction. `bearing` is measured 25 m along each way, and the two one-way sides of a divided road, one in and one out, count as one direction.",
+    shows: "map",
+    budget: 10,
+    sql: `with arms as materialized (
+  select node, lon, lat, name, bearing,
+    json_extract(tags, '$.oneway') = 'yes' and forward = 1 as leaving,
+    json_extract(tags, '$.oneway') = 'yes' and forward = 0 as arriving
+  from junctions
+  where kind in ('highway=trunk', 'highway=primary', 'highway=secondary', 'highway=tertiary', 'highway=unclassified', 'highway=residential')
+    and within(geom, 'Region of Waterloo')
+), pairs as (
+  select a.node, count(*) as n
+  from arms a join arms b on b.node = a.node and b.name = a.name and a.leaving and b.arriving
+  where min(abs(a.bearing - b.bearing), 360 - abs(a.bearing - b.bearing)) < 60
+  group by a.node
+)
+select node, lon, lat, count(*) - coalesce(max(p.n), 0) as directions, group_concat(distinct name) as streets
+from arms left join pairs p using (node)
+group by node
+having directions >= 5`,
+  },
+  {
+    label: "where roads cross railways in Kitchener",
+    caption: "A road and a railway that share a point. Many are tagged railway=level_crossing in OSM, but not all of them.",
+    shows: "map",
+    sql: `with roads as materialized (
+  select node, lon, lat, name from junctions
+  where kind in ('highway=trunk', 'highway=primary', 'highway=secondary', 'highway=tertiary', 'highway=unclassified', 'highway=residential', 'highway=service')
+    and within(geom, 'Kitchener')
+), rails as materialized (
+  select node, name, kind from junctions
+  where kind in ('railway=rail', 'railway=light_rail') and within(geom, 'Kitchener')
+)
+select r.node, r.lon, r.lat, group_concat(distinct r.name) as road, group_concat(distinct t.name) as railway
+from roads r join rails t using (node)
+group by r.node`,
+  },
+  {
+    label: "near misses on the University of Waterloo campus",
+    caption: "Two paths or roads that end within 3 m of each other, on the same level, without being joined. In OSM, that usually means a missing connection.",
+    shows: "map",
+    budget: 10,
+    sql: `with ends as materialized (
+  select node, way, kind, lon, lat, geom,
+    coalesce(json_extract(tags, '$.level'), '0') as level, coalesce(json_extract(tags, '$.layer'), '0') as layer
+  from junctions
+  where kind like 'highway=%' and within(geom, 'University of Waterloo')
+  group by node
+  having count(*) = 1
+)
+select a.way, b.way as other, a.kind, b.kind as other_kind, a.lon, a.lat, round(distance(a.geom, b.geom), 1) as metres
+from ends a join ends b on a.node < b.node and a.way != b.way and a.level = b.level and a.layer = b.layer
+where abs(a.lon - b.lon) < 0.0001 and abs(a.lat - b.lat) < 0.0001 and distance(a.geom, b.geom) < 3
+order by metres`,
+  },
+  {
     label: "Waterloo's biggest parks",
     shows: "map",
     sql: `select name, round(area(shape)) as m2, centroid(shape) as centre, shape

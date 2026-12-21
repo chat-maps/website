@@ -67,5 +67,8 @@ test("junctions: a row for each arm, one at an end, two along a way, none to a r
   // (A loop: its first point and its last, one junction, two arms.)
   const loop = JSON.stringify({ type: "LineString", coordinates: [[0, 0], [0, 1], [1, 1], [0, 0]] });
   assert.deepEqual(armsOf(at([["n1", 0], ["n1", 3]]), loop).map((a) => [a.is_end, a.forward, a.bearing]), [[0, 0, 45], [0, 1, 0]]);
+  // (Its bearing: to its point 25 m or more along, not to the next, 5 m east.)
+  const bend = JSON.stringify({ type: "LineString", coordinates: [[0, 0], [0.00005, 0], [0.00005, 0.001]] });
+  assert.deepEqual(armsOf(at([["n1", 0]]), bend).map((a) => a.bearing), [2.9]);
   assert.deepEqual(armsOf(at([["n1", 0]]), null), []);
 });

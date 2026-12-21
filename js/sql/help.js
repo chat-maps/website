@@ -88,7 +88,7 @@ export const TABLES = {
       ["forward", "1 if this row leaves along the way's own direction (the way it's drawn, and a one-way street's), 0 if against it."],
       ["bearing", "The direction it leaves in, in degrees clockwise from north."],
     ],
-    examples: ["dead ends in Waterloo"],
+    examples: ["dead ends in Waterloo", "five-way intersections in the Region of Waterloo", "where roads cross railways in Kitchener", "near misses on the University of Waterloo campus"],
   },
 };
 
@@ -158,7 +158,7 @@ function colour(sql) {
 const PUSHED = Object.fromEntries(Object.entries(TABLES).map(([t, d]) => [t, d.cols.filter((c) => c[2] === "read").map((c) => c[0])]));
 const NOT_ALIAS = String.raw`(?:where|from|select|join|left|right|full|outer|inner|cross|natural|on|using|group|order|limit|having|union|except|intersect|as)\b`;
 export function readSpans(sql) {
-  const code = sql.replace(/--[^\n]*/g, (c) => " ".repeat(c.length));
+  const code = notHaving(sql.replace(/--[^\n]*/g, (c) => " ".repeat(c.length)));
   const tables = new Map(); // alias (or a table's own name) -> table
   for (const m of code.matchAll(new RegExp(String.raw`(?:\bfrom|\bjoin|,)\s+(?!${NOT_ALIAS})(\w+)(?:\s+(?:as\s+)?(?!${NOT_ALIAS})(\w+))?`, "gi"))) {
     const t = m[1].toLowerCase();
@@ -183,6 +183,23 @@ export function readSpans(sql) {
   const kept = [];
   for (const sp of spans.sort((x, y) => x[0] - y[0] || y[1] - x[1])) if (!kept.length || sp[0] >= kept.at(-1)[1]) kept.push(sp);
   return kept;
+}
+// sql with its having clauses blanked: they're checked after the read, whatever they
+// test. (A clause: from having to the next order by, limit, window, union, except or
+// intersect at its depth, or the ) that closes its subquery.)
+function notHaving(sql) {
+  const out = sql.split("");
+  for (const m of sql.matchAll(/\bhaving\b/gi)) {
+    let depth = 0, i = m.index;
+    for (; i < sql.length; i++) {
+      if (sql[i] === "'") { i = sql.indexOf("'", i + 1); if (i < 0) i = sql.length; continue; }
+      if (sql[i] === "(") depth++;
+      else if (sql[i] === ")" && --depth < 0) break;
+      else if (!depth && /^(?:order\s+by|limit|window|union|except|intersect)\b/i.test(sql.slice(i)) && /\W/.test(sql[i - 1])) break;
+    }
+    for (let k = m.index; k < i; k++) if (out[k] !== "\n") out[k] = " ";
+  }
+  return out.join("");
 }
 function highlight(sql) {
   const spans = readSpans(sql);
@@ -273,7 +290,7 @@ export function openHelp({ examples, onTry, page, current = () => null }) {
     const parts = [];
     if (id === "start") {
       parts.push(el("h3", "", "SQLite, over the whole planet, in your browser"));
-      parts.push(el("p", "help-lede", `We expose four <a href="https://www.sqlite.org/vtab.html" target="_blank" rel="noopener">virtual tables</a>. Queries against them read only as much as needed to satisfy the WHERE and LIMIT clauses -- it's important to specify them!`));
+      parts.push(el("p", "help-lede", `We expose five <a href="https://www.sqlite.org/vtab.html" target="_blank" rel="noopener">virtual tables</a>. Queries against them read only as much as needed to satisfy the WHERE and LIMIT clauses -- it's important to specify them!`));
       const cards = el("div", "help-cards");
       for (const [t, d] of Object.entries(TABLES)) {
         const a = el("a", "help-card", `<div class="help-card-h"><b>${t}</b><span class="help-needs">${NEEDS[t]}</span></div><p>${d.blurb.split(". ")[0].replace(/\.$/, "")}.</p><span class="help-more">Learn more →</span>`);
