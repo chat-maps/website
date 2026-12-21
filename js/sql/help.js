@@ -213,9 +213,16 @@ function highlight(sql) {
 
 // The pages, in the sidebar's order: [id, its label, its section].
 const PAGES = [
-  ["start", "Start here"], ["reads", "How a query reads"], ["advanced", "Advanced examples"], ["relations", "Relations"],
+  ["start", "Start here"], ["reads", "How a query reads"],
   ...Object.keys(TABLES).map((t) => [t, t, GROUP[t]]),
-  ["osm", "Finding things in OSM", "Reference"], ["functions", "Places & geometry", "Reference"], ["styling", "Map styling", "Reference"], ["params", "Parameters", "Reference"], ["budget", "The read budget", "Reference"],
+  ["relations", "Relations", "Going further"], ["functions", "Places & geometry", "Going further"], ["styling", "Map styling", "Going further"], ["advanced", "Advanced examples", "Going further"],
+  ["osm", "Finding things in OSM", "Reference"], ["params", "Parameters", "Reference"], ["budget", "The read budget", "Reference"],
+];
+// Start here's roadmap: its steps after the tables, each its pages, with a line each.
+// (Claude's rough draft of the headings and lines, for Colin to rewrite.)
+const ROADMAP = [
+  ["Go further", [["relations", "Routes, boundaries and what they're made of."], ["functions", "Lengths, areas, distances, and what's inside what."], ["styling", "Colours, labels and widths on the map."], ["advanced", "Bigger queries, built up a step at a time."]]],
+  ["When you're stuck", [["osm", "What OSM calls the thing you're after."], ["params", "Inputs for a query: :place."], ["budget", "Why a query stopped, and how to let it read more."]]],
 ];
 // Each page's examples, by label (examples.js's: test/sqlhelp.test.mjs).
 export const PAGE_EXAMPLES = {
@@ -295,13 +302,26 @@ export function openHelp({ examples, onTry, page, current = () => null }) {
     if (id === "start") {
       parts.push(el("h3", "", "Query OSM using SQL"));
       parts.push(el("p", "help-lede", `We expose five <a href="https://www.sqlite.org/vtab.html" target="_blank" rel="noopener">virtual tables</a>. Queries against them read only as much as needed to satisfy the WHERE and LIMIT clauses -- it's important to specify them!`));
+      // A roadmap: how a query reads, then a table, then the rest. (Its step headings and
+      // lines: Claude's rough draft, for Colin to rewrite.)
+      const label = (p) => PAGES.find(([q]) => q === p)[1];
+      const link = (p, line) => { const a = el("a", "help-card help-mini", `<b>${esc(label(p))}</b><p>${esc(line)}</p>`); a.href = "#"; a.addEventListener("click", (e) => { e.preventDefault(); go(p); }); return a; };
+      const first = el("div", "help-cards help-grid");
+      first.append(link("reads", "Every query says what it wants or where: that decides what's downloaded."));
+      parts.push(el("h4", "help-step", "1. How a query reads"), first);
+      parts.push(el("h4", "help-step", "2. Pick a table"));
       let cards, group;
       for (const [t, d] of Object.entries(TABLES)) {
-        if (GROUP[t] !== group) parts.push(el("h4", "help-group", esc((group = GROUP[t]))), (cards = el("div", "help-cards")));
+        if (GROUP[t] !== group) parts.push(el("h4", "help-group", esc((group = GROUP[t]))), (cards = el("div", "help-cards help-grid")));
         const a = el("a", "help-card", `<div class="help-card-h"><b>${t}</b><span class="help-needs">${NEEDS[t]}</span></div><p>${d.blurb.split(". ")[0].replace(/\.$/, "")}.</p><span class="help-more">Learn more →</span>`);
         a.href = "#"; a.addEventListener("click", (e) => { e.preventDefault(); go(t); });
         cards.append(a);
       }
+      ROADMAP.forEach(([h, pages], i) => {
+        const g = el("div", "help-cards help-grid");
+        for (const [p, line] of pages) g.append(link(p, line));
+        parts.push(el("h4", "help-step", `${i + 3}. ${esc(h)}`), g);
+      });
       parts.push(el("h5", "", "Example"), legend(), ...examplesOf(id));
     } else if (id === "reads") {
       parts.push(el("h3", "", "Every query says what or where"));
