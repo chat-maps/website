@@ -107,12 +107,12 @@ function start() {
     }
   };
   const cell = (v) => (typeof v === "number" && !Number.isInteger(v) ? +v.toFixed(5) : v ?? "");
-  // A cell, as a td: an osm column's id (w45; or a column's ending in _osm) a link to it
+  // A cell, as a td: an OSM id (w45, in any column) a link to it
   // on openstreetmap.org.
   const td = (column, v, cls) => {
     // (A GeoJSON value: cut short, all of it on hover; the downloads have it whole.)
     const geo = typeof v === "string" && v.startsWith('{"type":"');
-    const d = el("td", geo ? "geo" : cls, cell(v)), url = osmUrl(column, v);
+    const d = el("td", geo ? "geo" : cls, cell(v)), url = osmUrl(v);
     if (geo) d.title = v.length > 2000 ? `${v.slice(0, 2000)}…` : v;
     if (url) d.replaceChildren(Object.assign(el("a", "", v), { href: url, target: "_blank", rel: "noopener" }));
     return d;
