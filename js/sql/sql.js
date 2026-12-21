@@ -65,6 +65,8 @@ function start() {
   let linkView = null;
   map.on("movestart", (e) => { if (e.originalEvent) linkView = null; });
   const viewNow = () => linkView || viewportBox(map.getBounds().toArray().flat());
+  // (A link's or an example's :viewport, "w,s,e,n": the map there, and that box used.)
+  const viewTo = (text) => { const box = viewportOf(text); if (box) { linkView = box; map.fitBounds([box.slice(0, 2), box.slice(2)], { duration: 0 }); } return !!box; };
   map.on("load", () => {
     map.addSource("rows", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
     // (Areas, then lines and areas' edges, then points: each shape as what it is.)
@@ -393,7 +395,7 @@ function start() {
   // run once started: go() runs the box's query).
   function load({ sql, budget: mb = BUDGET, params: ps = {} }) {
     $("sql").value = sql; $("budget").value = mb;
-    for (const [k, v] of Object.entries(ps)) values.set(k, v);
+    for (const [k, v] of Object.entries(ps)) if (!(isViewport(k) && viewTo(v))) values.set(k, v);
     shownParams = null; showParams();
     if (!$("run").disabled) run();
   }
@@ -430,11 +432,7 @@ function start() {
   // A visit with no query of its own: the strip's first, as load() has it (run once started).
   if (hash.get("sql")) {
     $("sql").value = hash.get("sql");
-    for (const [k, v] of hash) {
-      const box = isViewport(k) && viewportOf(v);
-      if (box) { linkView = box; map.fitBounds([box.slice(0, 2), box.slice(2)], { duration: 0 }); }
-      else if (/^[:@$]/.test(k)) values.set(k, v);
-    }
+    for (const [k, v] of hash) if (!(isViewport(k) && viewTo(v)) && /^[:@$]/.test(k)) values.set(k, v);
     showParams();
     if (Number(hash.get("budget")) > 0) $("budget").value = hash.get("budget");
   } else load(EXAMPLES.find((e) => e.label === STRIP[0].label));
