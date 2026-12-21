@@ -39,6 +39,10 @@ test("goblin kinds: what it holds, filed under which kind", () => {
   assert.deepEqual(kindsOf({ tags: { site: "piste", type: "site" } }), ["site=piste"]);
   assert.deepEqual(kindsOf({ tags: { aerialway: "station", public_transport: "station" } }), ["public_transport=station", "aerialway=station"]);
   assert.deepEqual(kindsOf({ tags: { aerialway: "station" } }, OLD_KEYS), ["~"], "a copy made before");
+  // The catalog's layers' own keys too: a swing's, a speed hump's, not filed under ~.
+  assert.deepEqual(kindsOf({ tags: { playground: "swing" } }), ["playground=swing"]);
+  assert.deepEqual(kindsOf({ tags: { leisure: "playground", playground: "structure" } }), ["leisure=playground", "playground=structure"]);
+  assert.deepEqual(kindsOf({ tags: { traffic_calming: "bump" } }), ["traffic_calming=bump"]);
   assert.ok(inKinds({ t: "n", tags: { amenity: "cafe" } }));
   assert.ok(!inKinds({ t: "w", tags: { highway: "pedestrian", leisure: "park" } }), "a road that's a park: the tiles'");
   assert.ok(!inKinds({ t: "w", tags: { highway: "residential" } }));
@@ -65,6 +69,16 @@ test("goblin kinds: the kinds a filter reads", () => {
   assert.equal(kindsFor(lifts, names, OLD_KEYS), null);
   assert.deepEqual([...kindKeysFor(lifts)], ["aerialway"]);
   assert.equal(kindKeysFor(lifts, OLD_KEYS), null);
+  // Every catalog layer with a key of its own value has kinds to read, not all (a value "*",
+  // a numeric test or a plugin's own key aside), so no query reads every piece of a copy's
+  // directory for want of its key.
+  const catalog = JSON.parse(readFileSync(new URL("../data/catalog.json", import.meta.url), "utf8"));
+  const all = catalog.filter((c) => c.tags && Object.entries(c.tags).some(([k, v]) => typeof v === "string" && !/^[<>*@]/.test(v) && !k.startsWith("@") && k !== "type") && kindKeysFor(layerFilter({ tags: c.tags, types: c.types, also: c.also, not: c.not })) === null);
+  // (But these: ways and points of the road network, which the copy hasn't (the tiles'),
+  // and a few keys too rare to file by.)
+  const ROADS = ["x/cycleways", "x/sharrows", "embankment", "highway/footway/sidewalk", "highway/path/crossing", "noexit/yes", "type/enforcement/maxspeed"];
+  const RARE = ["bridge/support/pier", "internet_access/wlan", "leisure/marina_no_facilities", "network/type/node_network-DE-NL-BE-LU", "piste/take_off"];
+  assert.deepEqual(all.map((c) => c.id).filter((id) => !ROADS.includes(id) && !RARE.includes(id)), []);
   // (#506) Their keys, for a copy's pieces: where it says kinds, of those keys alone.
   const keysOf = (f) => { const s = kindKeysFor(f); return s && [...s].sort(); };
   assert.deepEqual(keysOf(matchRules([{ leisure: "park", amenity: "parking" }])), ["amenity", "leisure"]);

@@ -22,8 +22,8 @@ test("several values, a numeric test, a not: still only their kinds", () => {
 });
 
 test("a layer with also: what also matches is read too", () => {
-  // (cycleway=lane is no key the copy files by: every kind.)
-  assert.equal(kindKeysFor(layer({ tags: { highway: "cycleway" }, also: [{ cycleway: "lane" }] })), null);
+  // (cuisine is no key the copy files by: every kind.)
+  assert.equal(kindKeysFor(layer({ tags: { amenity: "cafe" }, also: [{ cuisine: "coffee_shop" }] })), null);
   const f = layer({ tags: { type: "route", route: "bus" }, also: [{ route: "tram" }] });
   assert.deepEqual(kinds(f), ["route=bus", "route=tram"]);
 });
