@@ -190,18 +190,21 @@ group by name order by metres desc limit 10`,
   },
   {
     label: "dead ends in Waterloo",
-    budget: 20,
-    caption: "A road's `junctions` are its ends and the points it shares with another road, path or railway. An end no other way shares is a dead end: here, a street's. (Ends at the area's edge can look like dead ends: their neighbours are outside it.)",
+    caption: "A road's `junctions` are its ends and the points it shares with another road, path or railway. A street's end that no other way shares is a dead end. The roads are read across the region, so a street at Waterloo's edge still meets its neighbours.",
     shows: "map",
+    budget: 20,
     sql: `with j as (
   select p.name, p.kind, json_extract(j.value, '$.osm') as node,
-    json_extract(j.value, '$.lon') as lon, json_extract(j.value, '$.lat') as lat
+    json_extract(j.value, '$.lon') as lon, json_extract(j.value, '$.lat') as lat,
+    json_extract(j.value, '$.index') in (0, json_array_length(p.shape, '$.coordinates') - 1)
+      and json_extract(p.shape, '$.coordinates[0]') != json_extract(p.shape, '$.coordinates[#-1]') as is_end
   from pois p, json_each(p.junctions) j
-  where p.kind like 'highway=%' and within(p.geom, 'Waterloo, Ontario')
+  where p.kind like 'highway=%' and within(p.geom, 'Region of Waterloo')
 )
 select name, lon, lat from j
-where kind in ('highway=residential', 'highway=tertiary', 'highway=unclassified')
-  and node in (select node from j group by node having count(*) = 1)`,
+where is_end and kind in ('highway=residential', 'highway=tertiary', 'highway=unclassified')
+  and node in (select node from j group by node having count(*) = 1)
+  and within(json_object('type', 'Point', 'coordinates', json_array(lon, lat)), 'Waterloo, Ontario')`,
   },
   {
     label: "Waterloo's biggest parks",
