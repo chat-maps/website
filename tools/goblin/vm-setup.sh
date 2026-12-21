@@ -2,7 +2,7 @@
 # Sets up a fresh Ubuntu or Debian VM (x86-64 or ARM) to run tools/goblin/pipeline.sh:
 #   curl -fsSL https://raw.githubusercontent.com/chat-maps/website/main/tools/goblin/vm-setup.sh | sudo bash
 # or, from a checkout: sudo tools/goblin/vm-setup.sh
-# It installs what the build needs (build tools, zstd, iftop, rclone, Node 22, Rust, the AWS CLI),
+# It installs what the build needs (build tools, zstd, iftop, perf, rclone, Node 22, Rust, the AWS CLI),
 # clones the repo and fetches goblin-rs prebuilt (else installs Rust and builds it). Run again, it skips what's there. It asks for no keys: for uploads, run
 # `aws configure` yourself afterwards (rclone reads its keys too).
 # It starts the planet's download (into REPO_DIR/goblin-work/planet, where pipeline.sh planet
@@ -29,6 +29,12 @@ log "packages"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
 apt-get install -y -qq build-essential pkg-config git curl ca-certificates unzip xz-utils zstd time tmux iftop > /dev/null
+# perf, for pipeline.sh's PROFILE=1: the running kernel's own (linux-tools-generic's
+# alone may be for another kernel), checked to run.
+apt-get install -y -qq "linux-tools-$(uname -r)" linux-tools-common > /dev/null 2>&1 \
+  || apt-get install -y -qq linux-tools-generic linux-tools-common > /dev/null
+ls /usr/lib/linux-tools/*/perf > /dev/null 2>&1 && "$(ls /usr/lib/linux-tools/*/perf | tail -1)" --version > /dev/null \
+  || { echo "vm-setup: perf didn't install (linux-tools-$(uname -r))" >&2; exit 1; }
 
 if ! command -v rclone > /dev/null; then
   log "rclone (the planet's download and the uploads to R2: many streams at once)"
