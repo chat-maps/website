@@ -57,6 +57,7 @@ export const TABLES = {
   },
   pois: {
     blurb: "Every feature in the map's data, indexed by each of its tags. Cafés, parks, bus stops, ski runs, boundaries: anything OSM maps.",
+    // TODO(Colin): pois without a tag (PR 676): in a box at most 1 km across, every kind, a row for each kind a feature has (kind '' if none of ours). Say so here.
     needs: "<b>Needs a tag and a box.</b> <code>kind = 'amenity=cafe'</code> (or <code>like 'amenity=%'</code>), and <code>within(geom, …)</code> or <code>lon</code>/<code>lat</code> ranges.",
     cols: [
       ["kind", "One tag, <code>key=value</code>. A feature with several tags will appear as multiple rows, once per tag.", "read"],
