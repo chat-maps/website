@@ -33,9 +33,9 @@ const GOBLIN = named("goblin", "planet-20261220");
 // The help (help.js): its button, or "?" outside the query's box. Try it: an example loaded
 // and run, once start() has said how (else: only loaded).
 let tryIt = ({ sql }) => { $("sql").value = sql; };
-// (Opening it, but from the strip's "All examples": done with the strip, which shrinks.)
+// (Opening it: done with the strip, which shrinks.)
 let leftStrip = () => {};
-const help = (page, fromStrip = false) => { if (!fromStrip) leftStrip(); return openHelp({ examples: EXAMPLES, onTry: (ex) => tryIt(ex), page, current: () => EXAMPLES.find((e) => e.sql.trim() === $("sql").value.trim())?.label }); };
+const help = (page) => { leftStrip(); return openHelp({ examples: EXAMPLES, onTry: (ex) => tryIt(ex), page, current: () => EXAMPLES.find((e) => e.sql.trim() === $("sql").value.trim())?.label }); };
 for (const id of ["help", "guide"]) $(id).addEventListener("click", () => help());
 // The help's page for a query's error, and what to call it: the table's (its needs, its
 // columns), the budget's, the functions'; else none.
@@ -397,7 +397,6 @@ function start() {
   leftStrip = () => { if (!$("strip").classList.contains("shrunk")) shrink(true); };
   $("strip-x").addEventListener("click", () => shrink(true));
   $("strip-open").addEventListener("click", () => shrink(!$("strip").classList.contains("shrunk")));
-  $("strip-all").addEventListener("click", () => help("advanced", true));
   $("sql").addEventListener("input", () => { showParams(); mark(); leftStrip(); });
   $("run").addEventListener("click", run);
   $("sql").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); if (!$("run").disabled) run(); } });
