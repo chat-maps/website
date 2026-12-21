@@ -951,8 +951,9 @@ fn junctions_of(jn: &crate::junctions::Junctions, ids: &[u64], c: &[f64], g: &Ge
             (x as u32, id)
         })
         .collect();
+    // (Two nodes on one point, under a metre apart: both, at its index.)
     out.sort_unstable();
-    out.dedup_by_key(|e| e.0);
+    out.dedup();
     JUNCTIONS.fetch_add(out.len() as u64, Ordering::Relaxed);
     Some(out)
 }
@@ -1252,6 +1253,17 @@ pub fn tile_records(ctx: &Ctx, stats: &Stats, tip: u32, clean: &dyn Fn(&crate::t
 mod tests {
     use super::*;
     use crate::mercator::Box;
+
+    #[test]
+    fn two_junctions_on_one_point_are_both_kept() {
+        // Nodes 1 and 2 under a metre apart (here, on one spot): one point of the kept shape,
+        // and both its junctions (a roundabout's node a street ends at, beside another).
+        let c = [1.0e8, 5.0e8, 1.0e8, 5.0e8, 1.001e8, 5.001e8];
+        let pt = |k: usize| { let p = crate::geometry::to_lon_lat(c[2 * k], c[2 * k + 1]); [r5(p[0]), r5(p[1])] };
+        let g = Geom::LineString(vec![pt(0), pt(2)]);
+        let jn = crate::junctions::Junctions::of_shared(&[2]);
+        assert_eq!(junctions_of(&jn, &[1, 2, 3], &c, &g), Some(vec![(0, 1), (0, 2), (1, 3)]));
+    }
 
     /// The Egg Fountain (way 182450369, issue #271): a 3.1 by 3.5 m rectangle, turned.
     fn egg() -> Vec<Pt> {
