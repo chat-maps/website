@@ -105,7 +105,7 @@ test("region: a cut answers as the build in its box, reads nothing outside it, a
   }
 });
 
-test("region: a cut's own name index, its towns (no provinces since #646: the packs keep no relation's shape)", async () => {
+test("region: a cut's own name index, its towns in the provinces the box meets (not those it misses, which the cut hasn't)", async () => {
   const dir = mkdtempSync(join(tmpdir(), "region-names-"));
   try {
     mkdirSync(join(dir, "src/tiles"), { recursive: true });
@@ -130,10 +130,8 @@ test("region: a cut's own name index, its towns (no provinces since #646: the pa
     const names = await folderFetch(join(cut, "names"), "names://x");
     const ix = await openNames("names://x", { fetch: async (u, init) => (String(u).startsWith("file:") ? new Response(readFileSync(new URL(u))) : names(u, init)) });
     const towns = (await ix.search("towns", "", { area: "", maxBlocks: 1e9 })).rows;
-    // (Distantville, outside the box in a tile it meets, is kept. Neither has a province: a
-    // cut has no sidecar, and since #646 the packs keep no relation's shape, so a cut's towns
-    // have no region or country. Before: Midton's, Near Province.)
-    assert.deepEqual(towns.map((t) => [t.name, t.region]), [["Midton", ""], ["Distantville", ""]]);
+    // (Distantville, outside the box in a tile it meets, is kept, but not in a province the box misses.)
+    assert.deepEqual(towns.map((t) => [t.name, t.region]), [["Midton", "Near Province"], ["Distantville", ""]]);
     const parksFound = (await ix.search("names", "park 10", { maxBlocks: 1e9 })).rows.map((r) => r.name);
     assert.ok(parksFound.includes("Park 100"), parksFound.join(", "));
   } finally {

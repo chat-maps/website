@@ -33,8 +33,8 @@ test("goblin names: a town's region and country", async () => {
     writeFileSync(join(dir, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles: [{ tip: 1, zoom: 6, bbox: [-82, 42, -79, 45], features: rs.length }] }));
     const out = join(dir, "out"), names = join(dir, "names");
     goblin(["themed", join(dir, "src"), out], { env: { ...process.env, JOBS: "1" } });
-    // (#646: the packs keep no relation's shape: the boundaries' are the sidecar's.)
-    assert.equal(JSON.parse(readFileSync(join(out, "index.json"))).tiles[0].big, 0, "no relation's huge shape in the packs");
+    assert.ok(JSON.parse(readFileSync(join(out, "index.json"))).tiles[0].big > 0, "the province a huge shape");
+    // (The boundaries' shapes are the sidecar's, #646, not the packs'.)
     goblin(["names", out, names], { stdio: "ignore", env: { ...process.env, SIDECAR: join(dir, "src") } });
     const fetch = async (url, init) => {
       const u = String(url);

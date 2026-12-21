@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// A relation's shape from its members' (#646: the packs keep none of a relation's own).
+// A relation's shape from its members' (#646), for packs built from #654 till its undo, whose
+// relations kept none of their own (planet-20261220a): the packs since keep them again.
 // An area (type=multipolygon or boundary): its outer and inner ways joined end to end
 // into rings, each inner in the outer it's in. Else (a route, a route_master, …): its
 // ways' lines, and its member relations' (as far as `depth`), as one MultiLineString;

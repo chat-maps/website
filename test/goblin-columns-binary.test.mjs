@@ -20,8 +20,8 @@ test("goblin columns: in binary, the huge shapes' with their tags and boxes", as
     ring.push(ring[0]);
     const lakeTags = { natural: "water", water: "lake", name: "Lake Ü", "name:fr": "Lac Ü" };
     const rs = [{ t: "w", id: 9, tags: lakeTags, p: [-80.5, 43.5], g: { type: "Polygon", coordinates: [ring] } }];
-    // (And one with a box. A relation's has one, but keeps no shape in the packs since #646.)
-    rs.push({ t: "w", id: 11, tags: { natural: "water" }, p: [-79.5, 44.5], b: [-79.70001, 44.4, -79.3, 44.60002], g: { type: "Polygon", coordinates: [ring.map(([x, y]) => [x + 1, y + 1])] } });
+    // (And one with a box, as a relation's has.)
+    rs.push({ t: "r", id: 11, tags: { natural: "water" }, p: [-79.5, 44.5], b: [-79.70001, 44.4, -79.3, 44.60002], g: { type: "Polygon", coordinates: [ring.map(([x, y]) => [x + 1, y + 1])] } });
     for (let i = 0; i < 60; i++) rs.push({ t: "n", id: 100 + i, tags: i % 2 ? { amenity: "cafe" } : { leisure: "park", name: `Park ${i}` }, p: [-81 + i * 0.02, 43 + (i % 7) * 0.1] });
     writeFileSync(join(dir, "src/tiles/1.json.gz"), gzipSync(JSON.stringify(rs)));
     writeFileSync(join(dir, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles: [{ tip: 1, zoom: 6, bbox: [-82, 42, -79, 45], features: rs.length }] }));
@@ -32,19 +32,19 @@ test("goblin columns: in binary, the huge shapes' with their tags and boxes", as
     const lines = decodeBlock(gunzipSync(readFileSync(join(out, "columns.0.pack"))), true);
     const big = lines.find((l) => l[0] === BIG);
     assert.ok(big, "the huge shapes' line");
-    const [type, id, kind, at, length, tags, bbox] = big[2].find((e) => e[0] === "w" && e[1] === 9);
+    const [type, id, kind, at, length, tags, bbox] = big[2].find((e) => e[0] === "w");
     assert.deepEqual([type, id, typeof kind, typeof at, length > 0], ["w", 9, "string", "number", true]);
     assert.deepEqual(tags, lakeTags);
     assert.equal(bbox, null, "without a box");
-    const boxed = big[2].find((e) => e[0] === "w" && e[1] === 11);
+    const boxed = big[2].find((e) => e[0] === "r");
     assert.ok(boxed, JSON.stringify(big[2].map((e) => e.slice(0, 5))));
     for (const [i, x] of boxed[6].entries()) assert.equal(x, [-79.70001, 44.4, -79.3, 44.60002][i], `${boxed[6]}`);
     // Each value, named or not, and without the key, as written.
     const leisure = lines.find((l) => l[0] === "leisure")[2];
     assert.deepEqual(leisure.map((e) => e[0]).sort((a, b) => String(a).localeCompare(String(b))), [null, "park"]);
     assert.ok(lines.find((l) => l[0] === "name")[2].some((e) => e[0] === true), "a key a probe strips: some value");
-    // (Its types and themes: ways', land's; its named ones the same, so not said again.)
-    assert.deepEqual(lines.find((l) => l[0] === "natural")[2].find((e) => e[0] === "water"), ["water", 2, 16]);
+    // (A value whose named things are fewer: its named types and themes too, the lake's.)
+    assert.deepEqual(lines.find((l) => l[0] === "natural")[2].find((e) => e[0] === "water"), ["water", 6, 16, 2, 16]);
     // Read by the columns: the lake, whole.
     const fetch = async (url, opts) => {
       const all = readFileSync(join(out, url.slice("base".length).split("?")[0]));
@@ -53,7 +53,7 @@ test("goblin columns: in binary, the huge shapes' with their tags and boxes", as
     };
     const g = await openGoblin("base", { fetch, columns: 0, kinds: Infinity });
     const r = await g.query({ bbox: [-82, 42, -79, 45], filter: Object.assign((t) => t.natural === "water", { keys: ["natural"] }) });
-    assert.deepEqual(r.features.map((f) => f.id).sort(), ["way/11", "way/9"]);
+    assert.deepEqual(r.features.map((f) => f.id).sort(), ["relation/11", "way/9"]);
     assert.equal(r.features.find((f) => f.id === "way/9").geometry.coordinates[0].length, 4001);
     // Its directory in pieces (#552): a query reads its keys' pieces, not the whole; the
     // same features. (A block a line, and small pieces: several.)

@@ -167,43 +167,16 @@ fn read_tile(src: &str, ext: &str, tip: &str) -> Vec<u8> {
     }
 }
 
-/// #646: relations keep no shape in the packs (their members' make it: js/goblin/index.js
-/// puts it together), only their point, box and members. A way kept for its shape alone (no
-/// tags: a relation's member) goes in its relations' themes, poi's as land's; with none of
-/// them in the tile (a relation is in one tile, its members in many), in land's, where the
-/// browser looks for any relation's members (js/goblin/assemble.js memberThemes). Each
-/// record's themes, as bits.
-pub fn without_relation_shapes(records: &mut [Rec]) -> Vec<u32> {
-    let mut of: FxHashMap<i64, u32> = FxHashMap::default();
-    for r in records.iter_mut() {
-        if r.t == 2 {
-            r.g = None;
-            r.o = None;
-            r.sq = None;
-            of.insert(r.id, 1 << theme_of(r));
-        }
-    }
-    records
-        .iter()
-        .map(|r| {
-            if !shape_only(r) {
-                return 1 << theme_of(r);
-            }
-            let bits = r.pa.as_deref().unwrap_or(&[]).iter().fold(0u32, |b, id| b | of.get(&(*id as i64)).copied().unwrap_or(0));
-            if bits == 0 { 1 << 4 } else if bits & 1 != 0 { (bits & !1) | 1 << 4 } else { bits }
-        })
-        .collect()
-}
-
-/// A record kept for its shape alone (#646): an untagged way.
+/// A record kept for its shape alone: an untagged way. Sidecars built between #654 and its
+/// undo have them, for the browser to put relations' shapes together from; the packs, whose
+/// relations keep their own shapes again, leave them out.
 pub fn shape_only(r: &Rec) -> bool {
     r.t == 1 && r.tags.is_empty()
 }
 
 fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, grid_on: bool) -> Converted {
     let gz = gzip;
-    let themes_of = without_relation_shapes(&mut records);
-    let (mut records, themes_of): (Vec<Rec>, Vec<u32>) = records.into_iter().zip(themes_of).filter(|(_, b)| *b != 0).unzip();
+    records.retain(|r| !shape_only(r));
     let mut grid = GridStats::default();
     if grid_on {
         for r in &mut records {
@@ -257,12 +230,8 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, grid_on: bool)
     }
     big.push(']');
     let mut parts: Vec<Vec<&Rec>> = THEMES.iter().map(|_| Vec::new()).collect();
-    for (r, &b) in records.iter().zip(&themes_of) {
-        for (t, part) in parts.iter_mut().enumerate() {
-            if b & 1 << t != 0 {
-                part.push(r);
-            }
-        }
+    for r in &records {
+        parts[theme_of(r)].push(r);
     }
     // The poi in pieces (themes.rs poi_pieces), and each record's theme bits, its piece's with poi's.
     let pieces: Vec<Vec<&Rec>> = if parts[0].is_empty() { Vec::new() } else { poi_pieces(&parts[0]).iter().map(|p| p.iter().map(|&i| parts[0][i]).collect()).collect() };
@@ -273,7 +242,7 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, grid_on: bool)
         }
     }
     parts[0] = pieces.iter().flatten().copied().collect();
-    let bits: Vec<u32> = records.iter().zip(&themes_of).map(|(r, &b)| piece_of.get(&(r as *const Rec)).map_or(b, |&j| 1 | (1 << (PIECE + j)))).collect();
+    let bits: Vec<u32> = records.iter().map(|r| piece_of.get(&(r as *const Rec)).map_or(1 << theme_of(r), |&j| 1 | (1 << (PIECE + j)))).collect();
     let (mut head_json, tallies, strips) = head_and_tallies(&records, keys, Some(&bits));
     let tallies = crate::columns::encode_tallies(&tallies, |i| strips[i]);
     head_json.push_str(",\"big\":");
@@ -571,18 +540,20 @@ pub fn run(src: &str, out: &str) {
 #[cfg(test)]
 mod relation_shape_tests {
     use super::*;
-    fn rec(t: u8, id: i64, tags: &[(&str, &str)], pa: Option<Vec<u64>>) -> Rec {
+    fn rec(t: u8, id: i64, tags: &[(&str, &str)], g: Option<Geom>) -> Rec {
         let tags = tags.iter().map(|&(k, v)| (k.to_string(), v.to_string())).collect();
-        Rec { t, id, tags, p: Some([-80.5, 43.4]), b: None, tl: 0, pt: None, wz: None, ca: None, cl: None, g: None, o: None, m: None, sq: None, pa: pa.map(|v| v.into_iter().map(|x| x as _).collect()), j: None }
+        Rec { t, id, tags, p: Some([-80.5, 43.4]), b: None, tl: 0, pt: None, wz: None, ca: None, cl: None, g, o: None, m: None, sq: None, pa: None, j: None }
     }
     #[test]
-    fn a_relations_members_are_kept_in_any_tile() {
-        // A bus route here, and two untagged member ways: one of the route's, one of a
-        // relation in another tile (a relation is in one tile, its members in many).
-        let mut records = vec![rec(2, 1, &[("type", "route"), ("route", "bus")], None), rec(1, 10, &[], Some(vec![1])), rec(1, 11, &[], Some(vec![2]))];
-        let bits = without_relation_shapes(&mut records);
-        assert_eq!(bits[1], 1 << theme_of(&records[0]), "in its route's theme");
-        // (Before: none, so left out of the pack, and the other tile's relation without it.)
-        assert_eq!(bits[2], 1 << 4, "in land's, where the browser looks for any relation's members");
+    fn a_relation_keeps_its_shape_and_an_untagged_member_is_left_out() {
+        // A bus route, with its line or without, and an untagged member way (as a sidecar
+        // built since #654 has).
+        let line = || Geom::LineString((0..50).map(|i| [-80.5 + i as f64 * 1e-3, 43.4 + (i % 3) as f64 * 1e-3]).collect());
+        let route = |g| rec(2, 1, &[("type", "route"), ("route", "bus")], g);
+        let with = convert(vec![route(Some(line())), rec(1, 10, &[], Some(line()))], None, false);
+        let without = convert(vec![route(None)], None, false);
+        assert!(with.chunks[6] > without.chunks[6], "the route keeps its shape: {} vs {}", with.chunks[6], without.chunks[6]);
+        // (An untagged way's theme would be addresses', none of which are here.)
+        assert_eq!(with.chunks.iter().enumerate().filter(|&(t, &n)| t != 6 && n > 0).count(), 0, "nothing but the route: {:?}", with.chunks);
     }
 }

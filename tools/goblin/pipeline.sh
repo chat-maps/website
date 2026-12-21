@@ -253,7 +253,7 @@ if [ "${PACKS_ONLY:-}" != 1 ] && [ ! -s "$WORK/names/index.json" ]; then
     step qrank curl -sSfL -o "$WORK/qrank.db.part" https://github.com/hikeratlas/qrank/releases/download/latest/qrank.db > "$WORK/qrank.log" 2>&1
     mv "$WORK/qrank.db.part" "$qrank"
   fi
-  # (The boundaries' shapes, which the packs don't keep, #646: themed's BOUNDARIES file, or
+  # (The boundaries' shapes, #646: themed's BOUNDARIES file, or
   # the whole sidecar for packs made before it.)
   bounds=(SIDECAR="$WORK/sidecar")
   [ -s "$WORK/boundaries.bin" ] && bounds=(BOUNDARIES="$WORK/boundaries.bin")
