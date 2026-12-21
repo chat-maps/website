@@ -59,10 +59,10 @@ test("goblin codec version 2: every record back, a shaped one without its point 
     { t: "r", id: 14, tags: { route: "bus" }, b: [-81, 42, -79, 44], p: [-80, 43], m: [["n", 3, "stop"], ["w", 2, ""]], g: { type: "GeometryCollection", geometries: [{ type: "Point", coordinates: [-80.01, 43.02] }, { type: "LineString", coordinates: [[-80.03, 43.04], [-80.05, 43.06]] }] } },
     { t: "n", id: 15, tags: {}, p: [-80.00001, 43.00001] },
   ];
-  assert.deepEqual(decodeTile(encodeTile(more, 2), 2), more.map(stored));
-  assert.deepEqual(stored(more[2]), { t: "w", id: 8, tags: { highway: "footway" }, b: [-80.6, 43.3, -80.59, 43.31], g: more[2].g });
-  assert.deepEqual(stored(more[6]).b, [-80.05, 43.02, -80.01, 43.06]);
-  assert.equal(stored(more[5]), more[5]); // (an outline alone: its point and box kept)
+  assert.deepEqual(decodeTile(encodeTile(more, 2), 2), more.map((r) => stored(r, 2)));
+  assert.deepEqual(stored(more[2], 2), { t: "w", id: 8, tags: { highway: "footway" }, b: [-80.6, 43.3, -80.59, 43.31], g: more[2].g });
+  assert.deepEqual(stored(more[6], 2).b, [-80.05, 43.02, -80.01, 43.06]);
+  assert.equal(stored(more[5], 2), more[5]); // (an outline alone: its point and box kept)
   assert.ok(encodeTile(more, 2).length < encodeTile(more).length);
 });
 
@@ -78,7 +78,7 @@ test("goblin codec version 3: closed lines without their last point, and key set
   for (const keysets of [false, true]) {
     const bytes = encodeTile(more, 3, { keysets });
     const back = decodeTile(bytes, 3);
-    assert.deepEqual(back, more.map(stored));
+    assert.deepEqual(back, more.map((r) => stored(r, 3)));
     assert.deepEqual(back.map((r) => Object.keys(r.tags)), more.map((r) => Object.keys(r.tags))); // (in their order)
   }
   assert.ok(encodeTile(more, 3).length < encodeTile(more, 2).length);
@@ -93,10 +93,10 @@ test("goblin codec version 4: lines and points on the 2-unit grid in half steps,
     { t: "w", id: 5, tags: { landuse: "grass" }, g: { type: "Polygon", coordinates: [[[-80.46, 43.4], [-80.45, 43.4], [-80.45, 43.41], [-80.46, 43.4]]] } },
     { t: "w", id: 6, tags: { building: "yes" }, b: [-80.44001, 43.4, -80.43, 43.41], p: [-80.43501, 43.40501], tl: true },
   ];
-  for (const keysets of [false, true]) assert.deepEqual(decodeTile(encodeTile(recs, 4, { keysets }), 4), recs.map(stored));
+  for (const keysets of [false, true]) assert.deepEqual(decodeTile(encodeTile(recs, 4, { keysets }), 4), recs.map((r) => stored(r, 4)));
   // (record 6's point is off the grid: every point then as it is)
   const even = recs.slice(0, 5);
-  assert.deepEqual(decodeTile(encodeTile(even, 4), 4), even.map(stored));
+  assert.deepEqual(decodeTile(encodeTile(even, 4), 4), even.map((r) => stored(r, 4)));
   assert.ok(encodeTile(even, 4).length <= encodeTile(even, 3).length);
   // Both ways from one pass: the same bytes as each on its own.
   const both = encodeTile(recs, 4, { both: true });

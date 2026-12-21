@@ -2,6 +2,8 @@
 // them), for the popup: a line's length, a whole run's (js/core/joined.js), an
 // area's size.
 
+import { toCell, fromCell } from "../goblin/codec.js";
+
 const R = 6371008.8; // mean Earth radius, m
 const rad = (d) => (d * Math.PI) / 180;
 
@@ -102,7 +104,6 @@ export function formatArea(m2) {
   return `${(m2 / 1e6).toFixed(m2 < 1e7 ? 1 : 0)} km²`;
 }
 
-const r5 = (v) => Math.round(v * 1e5) / 1e5;
 const pointsOf = (g, out = []) => {
   if (g.type === "Point") out.push(g.coordinates);
   else if (g.type === "MultiPoint" || g.type === "LineString") out.push(...g.coordinates);
@@ -111,11 +112,14 @@ const pointsOf = (g, out = []) => {
   else if (g.type === "GeometryCollection") for (const x of g.geometries) pointsOf(x, out);
   return out;
 };
+// A point on the tile grid (js/goblin/codec.js toCell), as the build puts label points.
+const grid = (p) => fromCell(...toCell(p));
 /** A shape's label point (#582, goblin-rs geometry.rs label_point, to the bit): inside an
  *  area (the middle of the widest span of the scanline through its middle), on a line (its
- *  middle point), as the build gives a feature that keeps no shape. Null: no points. */
+ *  middle point), on the tile grid, as the build gives a feature that keeps no shape. Null:
+ *  no points. */
 export function labelPoint(g) {
-  if (g.type === "Point") return [r5(g.coordinates[0]), r5(g.coordinates[1])];
+  if (g.type === "Point") return grid(g.coordinates);
   const polys = g.type === "Polygon" ? [g.coordinates] : g.type === "MultiPolygon" ? g.coordinates : null;
   if (polys?.length && polys.every((p) => p[0]?.length)) {
     // (The first of the longest outer rings.)
@@ -123,7 +127,7 @@ export function labelPoint(g) {
     for (const p of polys.slice(1)) if (p[0].length > outer[0].length) outer = p;
     let s = Infinity, n = -Infinity;
     for (const r of outer) for (const [, y] of r) { if (y < s) s = y; if (y > n) n = y; }
-    const y = (r5(s) + r5(n)) / 2;
+    const y = (grid([0, s])[1] + grid([0, n])[1]) / 2;
     const xs = [];
     for (const ring of outer) for (let i = 1; i < ring.length; i++) {
       const [x1, y1] = ring[i - 1], [x2, y2] = ring[i];
@@ -132,10 +136,9 @@ export function labelPoint(g) {
     xs.sort((a, b) => a - b);
     let best = null;
     for (let i = 0; i + 1 < xs.length; i += 2) if (!best || xs[i + 1] - xs[i] > best[1] - best[0]) best = [xs[i], xs[i + 1]];
-    if (best) return [r5((best[0] + best[1]) / 2), r5(y)];
+    if (best) return grid([(best[0] + best[1]) / 2, y]);
   }
   const pts = pointsOf(g);
   if (!pts.length) return null;
-  const p = pts[Math.floor(pts.length / 2)];
-  return [r5(p[0]), r5(p[1])];
+  return grid(pts[Math.floor(pts.length / 2)]);
 }

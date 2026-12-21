@@ -90,7 +90,7 @@ test("goblin codec version 5: square rings read back as their corners, the rest 
   ];
   for (const keysets of [false, true]) {
     const back = decodeTile(encodeTile(recs, 5, { keysets }), 5);
-    assert.deepEqual(back, recs.map(stored));
+    assert.deepEqual(back, recs.map((r) => stored(r, 5)));
     assert.equal(back[0].sq, undefined);
   }
   // A square ring costs its count, angle, first corner and k - 2 numbers.
@@ -125,7 +125,7 @@ test("goblin codec version 9: a square ring's first corner to 1e-6°, read back 
     { t: "r", id: 3, tags: { building: "yes" }, g: { type: "MultiPolygon", coordinates: [[l.ring], [f.ring]] }, sq: [l.sq, f.sq], m: [["w", 9, "outer"]] },
   ];
   assert.ok([f, l].every((x) => x.ring[0].some((v) => Math.round(v * 1e5) / 1e5 !== v)), "corners off the 1e-5° grid");
-  for (const keysets of [false, true]) assert.deepEqual(decodeTile(encodeTile(recs, 9, { keysets }), 9), recs.map(stored));
+  for (const keysets of [false, true]) assert.deepEqual(decodeTile(encodeTile(recs, 9, { keysets }), 9), recs.map((r) => stored(r, 9)));
   // Two numbers more a ring than version 8, which can't have such a corner.
   assert.throws(() => encodeTile(recs, 8), /needs version 9/);
   const ok = coarse(fitRing(house(30))), one = (v) => encodeTile([{ ...recs[0], g: { type: "Polygon", coordinates: [ok.ring] }, sq: [ok.sq] }], v).length;
@@ -148,7 +148,7 @@ test("goblin codec: older versions' bytes are as they were", () => {
   for (const v of [2, 3, 4]) {
     const bytes = Uint8Array.from(Buffer.from(before[v], "hex"));
     assert.deepEqual(encodeTile(recs, v), bytes);
-    assert.deepEqual(decodeTile(bytes, v), recs.map(stored));
+    assert.deepEqual(decodeTile(bytes, v), recs.map((r) => stored(r, v)));
   }
 });
 
@@ -170,7 +170,7 @@ test("goblin grid and codec: a building ring kept at ~1 m as not square (sq 1) s
   assert.deepEqual(stats, { coarse: 0, fine: 1, square: 0 });
   // Written as any line.
   assert.deepEqual(encodeTile([r], 5), encodeTile([{ ...r, sq: undefined }], 5));
-  assert.deepEqual(decodeTile(encodeTile([r], 5), 5), [stored(r)]);
+  assert.deepEqual(decodeTile(encodeTile([r], 5), 5), [stored(r, 5)]);
 });
 
 test("areaGeometry: which rings are one closed way (a building relation's, to square)", () => {

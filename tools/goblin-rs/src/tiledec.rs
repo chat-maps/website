@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// The reading half of js/goblin/codec.js (decodeColumns), for versions 5 to 10 (goblin-6 to
-// goblin-12; version 10's parents and junctions are not read), as the name index reads tiles: each record's type, tags and shape, as
+// The reading half of js/goblin/codec.js (decodeColumns), for versions 5 to 11 (goblin-6 to
+// goblin-13; parents and junctions, from version 10, are not read), as the name index reads tiles: each record's type, tags and shape, as
 // floats computed in the same steps as the JS. keep(tags): a record not kept has its shape
 // read past (its coordinates still summed: the next ones are from them), nothing made, as
 // decodeTile(bytes, version, keep) does.
 
-use crate::geometry::Pt;
-use crate::square::{square_ring, FINE};
+use crate::geometry::{from_cell, Pt};
+use crate::square::{from_eighth, mostly_corners, square_corners, square_ring, EIGHTH, FINE, STEP};
 
 const Q: f64 = 1e5;
 const KEYSETS: u8 = 1;
@@ -114,8 +114,8 @@ const STREAMS: usize = 9; // flags, ids, sets, vals, pts, boxes, shape, coords, 
 
 /// decodeTile(bytes, version, keep): keep(tile's strings, a record's tags), or every record.
 pub fn decode(bytes: &[u8], version: u32, keep: &dyn Fn(&[String], &[(u32, Val)]) -> bool) -> Tile {
-    assert!((5..=10).contains(&version), "names: tile codec version {version}: only 5 to 10 (goblin-6 to goblin-12)");
-    let (v8, v9) = (version >= 8, version >= 9);
+    assert!((5..=11).contains(&version), "names: tile codec version {version}: only 5 to 11 (goblin-6 to goblin-13)");
+    let (v8, v9, v11) = (version >= 8, version >= 9, version >= 11);
     let mut h = Rd { b: bytes, p: 0 };
     let head = h.u8();
     let (keys, even, water) = (head & KEYSETS != 0, head & EVEN_POINTS != 0, head & WATER != 0);
@@ -209,7 +209,7 @@ pub fn decode(bytes: &[u8], version: u32, keep: &dyn Fn(&[String], &[(u32, Val)]
             }
         }
         let skipping = !keep(&strings, &tags);
-        let mut c = Coords { coords: &mut coords, shape: &mut shape, cx: &mut cx, cy: &mut cy, px: &mut px, py: &mut py, first: false, skipping, v9 };
+        let mut c = Coords { coords: &mut coords, shape: &mut shape, cx: &mut cx, cy: &mut cy, px: &mut px, py: &mut py, first: false, skipping, v9, v11 };
         let mut rec = Rec { t: t as u8, id: last_id[t], tags: Vec::new(), p: None, g: None, o: None };
         if f & 32 != 0 {
             c.first = true;
@@ -224,7 +224,7 @@ pub fn decode(bytes: &[u8], version: u32, keep: &dyn Fn(&[String], &[(u32, Val)]
             }
             cx = px;
             cy = py;
-            rec.p = Some([px as f64 / Q, py as f64 / Q]);
+            rec.p = Some(if v11 { from_cell(px, py) } else { [px as f64 / Q, py as f64 / Q] });
             if f & 4 != 0 {
                 for _ in 0..4 {
                     boxes.sv();
@@ -239,7 +239,7 @@ pub fn decode(bytes: &[u8], version: u32, keep: &dyn Fn(&[String], &[(u32, Val)]
             boxes.uv();
         }
         if f & 64 != 0 {
-            let mut c = Coords { coords: &mut coords, shape: &mut shape, cx: &mut cx, cy: &mut cy, px: &mut px, py: &mut py, first: false, skipping, v9 };
+            let mut c = Coords { coords: &mut coords, shape: &mut shape, cx: &mut cx, cy: &mut cy, px: &mut px, py: &mut py, first: false, skipping, v9, v11 };
             rec.o = c.geom();
         }
         if f & 128 != 0 {
@@ -271,6 +271,7 @@ struct Coords<'a, 'b> {
     first: bool,
     skipping: bool,
     v9: bool,
+    v11: bool,
 }
 
 impl Coords<'_, '_> {
@@ -282,11 +283,35 @@ impl Coords<'_, '_> {
             *self.px = *self.cx;
             *self.py = *self.cy;
         }
-        [*self.cx as f64 / Q, *self.cy as f64 / Q]
+        if self.v11 { from_cell(*self.cx, *self.cy) } else { [*self.cx as f64 / Q, *self.cy as f64 / Q] }
     }
     fn line(&mut self) -> Vec<Pt> {
         let u = self.shape.uv();
         let (closed, coarse, k) = (u & 1 != 0, u & 2 != 0, (u / 8) as usize);
+        if self.v11 && u & 4 != 0 {
+            // (Square; mostly square with the coarse bit: its head, then its numbers.)
+            let angle = self.shape.uv() as i64;
+            let mut head = Vec::new();
+            if coarse {
+                head.push(self.shape.uv() as i64);
+                for _ in 0..head[0] / 2 {
+                    head.push(self.shape.uv() as i64);
+                }
+            }
+            self.coord(1);
+            let (rx, ry) = (self.coords.sv(), self.coords.sv());
+            let m = if coarse { k - 1 + (head[0] / 2) as usize } else { k.saturating_sub(2) };
+            let d: Vec<i64> = (0..m).map(|_| self.coords.sv()).collect();
+            if self.skipping {
+                return Vec::new();
+            }
+            let f = from_eighth(*self.cx * EIGHTH as i64 + rx, *self.cy * EIGHTH as i64 + ry);
+            return if coarse {
+                mostly_corners(f, angle, k, &head, &d).expect("goblin: a mostly-square ring's numbers don't add up")
+            } else {
+                square_corners(f, angle, &d, STEP)
+            };
+        }
         if u & 4 != 0 {
             let angle = self.shape.uv() as i64;
             self.coord(1);
@@ -330,5 +355,39 @@ impl Coords<'_, '_> {
             _ => panic!("goblin: geometry type {ty}"),
         };
         if self.skipping { None } else { Some(g) }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::geometry::grid;
+
+    fn bytes(h: &str) -> Vec<u8> {
+        (0..h.len()).step_by(2).map(|i| u8::from_str_radix(&h[i..i + 2], 16).unwrap()).collect()
+    }
+
+    // Version 11 (goblin-13), test/goblin-grid.test.mjs's bytes: points from cells, a square
+    // ring and a mostly-square one from their first corner's eighths.
+    #[test]
+    fn version_11_as_js_reads_it() {
+        let links = bytes("080407686967687761790874657274696172790773657276696365086275735f73746f700301000201000301000403030a03000200041a002521210084a9de0702f6ee918c46000102000001180118bfa3a80ec6c4cc08901d00901d92289f3a9128901d00901d922802a6c8cb06a8d2b7060200c28eb4e91b02a6e7beed3f0002000001e3b8f0a15301a7d2b706");
+        let t = decode(&links, 11, &|_, _| true);
+        assert_eq!(t.recs[2].p, Some(grid([-80.52, 43.47])));
+        match &t.recs[0].g {
+            Some(Geom::Line(_, l)) => assert_eq!(l, &[grid([-80.52, 43.47]), grid([-80.51, 43.47]), grid([-80.5, 43.48])]),
+            _ => panic!("a line"),
+        }
+        let houses = bytes("0002086275696c64696e670379657301010002020202020000000a17002121020200000201251e02012f1e0202ff86a70efef4dd07000078c701000000007850c7013c28");
+        let first = from_eighth(-120000000, 64875000);
+        let ring = |r: &Rec| match &r.g { Some(Geom::Lines(_, rs)) => rs[0].clone(), _ => panic!("a polygon") };
+        let t = decode(&houses, 11, &|_, _| true);
+        assert_eq!(ring(&t.recs[0]), square_corners(first, 30, &[60, -100], STEP));
+        assert_eq!(ring(&t.recs[1]), mostly_corners(first, 30, 5, &[2, 2], &[60, 40, -100, 30, 20]).unwrap());
+        // (The first read past: the second still right.)
+        let seen = std::cell::Cell::new(0);
+        let t = decode(&houses, 11, &|_, _| { seen.set(seen.get() + 1); seen.get() > 1 });
+        assert_eq!(t.recs.len(), 1);
+        assert_eq!(ring(&t.recs[0]), mostly_corners(first, 30, 5, &[2, 2], &[60, 40, -100, 30, 20]).unwrap());
     }
 }

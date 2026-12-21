@@ -1,9 +1,9 @@
 // A themed pack (goblin-rs themed) read back as the browser reads it, against the sidecar
 // it was built from: each tile's records, decoded by js/goblin/codec.js decodeTile (each
 // theme's chunk, each poi piece, each huge shape as js/goblin/index.js loadBig puts it
-// back), the same as the sidecar's records stored (codec.js stored), #491. With packs
-// left at ~1 m (the default; #646) every record the same; with GRID=2's, the same records, by type,
-// id and tags (their shapes snapped).
+// back), the same as the sidecar's records stored (codec.js stored), #491. With exact, every
+// record the same (goblin-13's are on the tile grid, as the sidecar's); without, the same
+// records by type, id and tags (as goblin-12's GRID=2 packs, their shapes snapped).
 //   node tools/goblin/roundtrip.mjs SIDECAR PACKS [exact]
 import { readFileSync, openSync, readSync } from "node:fs";
 import { gunzipSync, zstdDecompressSync } from "node:zlib";
@@ -32,7 +32,7 @@ const unz = (b) => (b.length ? gunzipSync(b) : Buffer.alloc(0));
 const ownBox = new Map();
 const asPacked = (r) => {
   if (r.t === "r" && r.b) ownBox.set(`r/${r.id}`, r.b);
-  return stored(r);
+  return stored(r, codec);
 };
 const sourceOf = (tip) => {
   const ext = sidecar.tileExt || "json.gz";

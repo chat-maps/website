@@ -9,15 +9,18 @@
 //   (0 none, 1 true, 2 "blob"), its tags (a count, then key, value: in a JS object's order),
 //   then those it has, in that order.
 // Numbers are varints (zigzag where signed); strings, a varint of their UTF-8 bytes, then
-// them. Coordinates (p, b, a shape's) are in whole 1e-5 or 1e-7 degrees where that gives
-// them back exactly (a shape's as deltas, one after another), else as doubles: a scale
-// byte says which (0: 1e5, 1: 1e7, 2: doubles). A shape: its type, then for a collection
+// them. Coordinates (p, b, a shape's) are in whole cells of the tile grid (lon, lat pairs:
+// js/goblin/codec.js toCell), or whole 1e-5 or 1e-7 degrees, where that gives them back
+// exactly (a shape's as deltas, one after another), else as doubles: a scale byte says which
+// (0: 1e5, 1: 1e7, 2: doubles, 3: cells). A shape: its type, then for a collection
 // its shapes, else its scale and its points, each list a count first.
 // m: a count, then each member's type, id + 1 (0: none), role. sq: a count, then each
 // ring's 0, 1, or 2 then its numbers (a count, then zigzag). pa (#646: its parent
 // relations' IDs, sorted): a count, then each one's from the one before. j (#646: a network
 // way's junctions, [index of its point, node ID] each): a count, then each one's index from
 // the one before, and its ID from the one before (zigzag).
+
+import { toCell, fromCell } from "../../js/goblin/codec.js";
 
 const MAGIC = [0x47, 0x52, 0x31, 0x0a]; // "GR1\n"
 const TYPES = ["n", "w", "r"];
@@ -40,8 +43,15 @@ class Writer {
   f64(v) { this.room(8); new DataView(this.buf.buffer).setFloat64(this.n, v + 0, true); this.n += 8; }
 }
 
-// Which scale gives back every value exactly: 0 (1e5), 1 (1e7), or 2 (none: doubles).
+// Which scale gives back every value exactly: 0 (1e5), 1 (1e7), 3 (lon, lat pairs on the
+// tile grid, as whole cells: js/goblin/codec.js toCell), or 2 (none: doubles).
+const onGrid = (values) => {
+  if (!values.length || values.length % 2) return false;
+  for (let k = 0; k < values.length; k += 2) { const [x, y] = toCell([values[k], values[k + 1]]), [a, b] = fromCell(x, y); if (a !== values[k] || b !== values[k + 1]) return false; }
+  return true;
+};
 const scaleOf = (values) => {
+  if (onGrid(values)) return 3;
   for (let s = 0; s < SCALES.length; s++) if (values.every((v) => Math.abs(v) < 1e8 && Math.round(v * SCALES[s]) / SCALES[s] === v)) return s;
   return 2;
 };
@@ -59,7 +69,7 @@ function writeGeom(w, g) {
     w.uv(l.length);
     for (const [x, y] of l) {
       if (s === 2) { w.f64(x); w.f64(y); continue; }
-      const X = Math.round(x * SCALES[s]), Y = Math.round(y * SCALES[s]);
+      const [X, Y] = s === 3 ? toCell([x, y]) : [Math.round(x * SCALES[s]), Math.round(y * SCALES[s])];
       w.sv(X - px); w.sv(Y - py); px = X; py = Y;
     }
   };
@@ -73,6 +83,7 @@ function writeGeom(w, g) {
 function writeNums(w, values) {
   const s = scaleOf(values);
   w.byte(s);
+  if (s === 3) { for (let k = 0; k < values.length; k += 2) { const [x, y] = toCell([values[k], values[k + 1]]); w.sv(x); w.sv(y); } return; }
   for (const v of values) if (s === 2) w.f64(v); else w.sv(Math.round(v * SCALES[s]));
 }
 
@@ -123,7 +134,12 @@ export function decodeRecords(bytes) {
   const sv = () => { const v = uv(); return v % 2 ? -(v + 1) / 2 : v / 2; };
   const str = () => { const n = uv(); const s = text.decode(b.subarray(i, i + n)); i += n; return s; };
   const f64 = () => { const v = dv.getFloat64(i, true); i += 8; return v; };
-  const nums = (n) => { const s = b[i++]; const out = []; for (let k = 0; k < n; k++) out.push(s === 2 ? f64() : sv() / SCALES[s]); return out; };
+  const nums = (n) => {
+    const s = b[i++], out = [];
+    if (s === 3) { for (let k = 0; k < n; k += 2) { const x = sv(), y = sv(); out.push(...fromCell(x, y)); } return out; }
+    for (let k = 0; k < n; k++) out.push(s === 2 ? f64() : sv() / SCALES[s]);
+    return out;
+  };
   const geom = () => {
     const type = GEOMS[b[i++]];
     if (type === "GeometryCollection") { const n = uv(), geometries = []; for (let k = 0; k < n; k++) geometries.push(geom()); return { type, geometries }; }
@@ -133,7 +149,7 @@ export function decodeRecords(bytes) {
       const n = uv(), out = [];
       for (let k = 0; k < n; k++) {
         if (s === 2) { out.push([f64(), f64()]); continue; }
-        px += sv(); py += sv(); out.push([px / SCALES[s], py / SCALES[s]]);
+        px += sv(); py += sv(); out.push(s === 3 ? fromCell(px, py) : [px / SCALES[s], py / SCALES[s]]);
       }
       return out;
     };

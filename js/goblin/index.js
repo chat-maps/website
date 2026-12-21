@@ -74,6 +74,7 @@ const FORMATS = {
   "goblin-10": { packed: true, codec: 8 }, // and with poi in pieces (t.pieces, js/goblin/themes.js poiPieces)
   "goblin-11": { packed: true, codec: 9 }, // and with version 9: square rings' first corners to 1e-6° (#330)
   "goblin-12": { packed: true, codec: 10 }, // and with version 10: parents and junctions (#646)
+  "goblin-13": { packed: true, codec: 11 }, // and with version 11: on the tile grid, mostly-square rings
 };
 // Pieces not asked for between two that are, at most this many bytes: read too, in the
 // same request (and kept), rather than two requests.

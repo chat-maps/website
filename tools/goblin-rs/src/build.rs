@@ -6,7 +6,7 @@
 
 use crate::archive::{Archive, TileInfo};
 use crate::area::{area_geometry, collection_geometry, AreaIndex};
-use crate::geometry::{all_points, bbox_of, geometry_area, label_point, point_geometry, r5, way_coords, way_geometry, Geom, Pt};
+use crate::geometry::{all_points, bbox_of, geometry_area, grid, label_point, point_geometry, way_coords, way_geometry, Geom, Pt};
 use crate::json;
 use crate::recbin;
 use crate::codec::Ring;
@@ -256,7 +256,7 @@ impl<'a> Ctx<'a> {
         let [w, s, e, n] = bb;
         let mut pts = Vec::new();
         all_points(g, &mut pts);
-        let corners: HashSet<(u64, u64)> = pts.iter().map(|p| (key(r5(p[0])), key(r5(p[1])))).collect();
+        let corners: HashSet<(u64, u64)> = pts.iter().map(|&p| { let [x, y] = grid(p); (key(x), key(y)) }).collect();
         let mut index: Option<AreaIndex> = None;
         let mut inside = |x: f64, y: f64, k: f64| {
             !(k == me || x < w || x > e || y < s || y > n || corners.contains(&(key(x), key(y)))) && index.get_or_insert_with(|| AreaIndex::new(g)).contains(x, y)
@@ -936,7 +936,7 @@ fn junctions_of(js: Vec<(usize, u64)>, ids: &[u64], c: &[f64], g: &Geom, loose: 
     let (mut at, mut pts): (Vec<usize>, Vec<Pt>) = (Vec::with_capacity(n), Vec::with_capacity(n));
     for k in 0..n {
         let p = crate::geometry::to_lon_lat(c[2 * k], c[2 * k + 1]);
-        let p = [r5(p[0]), r5(p[1])];
+        let p = grid(p);
         if pts.last().is_none_or(|l: &Pt| l[0] != p[0] || l[1] != p[1]) {
             pts.push(p);
         }
@@ -1109,7 +1109,7 @@ pub fn tile_records(ctx: &Ctx, stats: &Stats, tip: u32, clean: &dyn Fn(&crate::t
         if ty == NODE {
             let Some((x, y)) = tile.node_xy(i) else { continue };
             let Geom::Point(p) = point_geometry(x as f64, y as f64) else { unreachable!() };
-            rec.p = Some([r5(p[0]), r5(p[1])]);
+            rec.p = Some(grid(p));
             rec.set("p");
             rec.tl = has(&ctx.in_tiles[0], id);
             rec.set("tl");
@@ -1209,12 +1209,13 @@ pub fn tile_records(ctx: &Ctx, stats: &Stats, tip: u32, clean: &dyn Fn(&crate::t
             rec.set("m");
             let bounds = tile.relation(i).and_then(|r| r.bounds).expect("a relation's box");
             let bb = bbox_from_box(&bounds);
-            rec.b = Some(bb.map(r5));
+            let ([w, s], [e, n]) = (grid([bb[0], bb[1]]), grid([bb[2], bb[3]]));
+            rec.b = Some([w, s, e, n]);
             rec.set("b");
             if has(&ctx.in_tiles[2], id) {
                 rec.tl = true;
                 rec.set("tl");
-                rec.p = Some([r5((bb[0] + bb[2]) / 2.0), r5((bb[1] + bb[3]) / 2.0)]);
+                rec.p = Some(grid([(bb[0] + bb[2]) / 2.0, (bb[1] + bb[3]) / 2.0]));
                 rec.set("p");
                 let area = tile.relation(i).is_some_and(|r| r.area);
                 let mut shape: Option<RelGeom> = None;
@@ -1263,7 +1264,7 @@ pub fn tile_records(ctx: &Ctx, stats: &Stats, tip: u32, clean: &dyn Fn(&crate::t
                     rec.keep(&k);
                     rec.set("p");
                 } else {
-                    rec.p = Some([r5((bb[0] + bb[2]) / 2.0), r5((bb[1] + bb[3]) / 2.0)]);
+                    rec.p = Some(grid([(bb[0] + bb[2]) / 2.0, (bb[1] + bb[3]) / 2.0]));
                     rec.set("p");
                 }
             }
@@ -1298,9 +1299,9 @@ mod tests {
         let mid = [-80.00004, 43.0];
         let ring = vec![[-80.0, 43.0], mid, [-80.00009, 43.0], [-80.00009, 43.00007], [-80.0, 43.00007], [-80.0, 43.0]];
         let g = Geom::Polygon(vec![ring]);
-        let r5p = [r5(mid[0]), r5(mid[1])];
+        let on_grid = grid(mid);
         let ring_of = |k: &Kept| match &*k.g { Geom::Polygon(rs) => rs[0].clone(), _ => panic!() };
-        assert!(ring_of(&unsquared(&g, true)).contains(&r5p));
+        assert!(ring_of(&unsquared(&g, true)).contains(&on_grid));
         assert_eq!(ring_of(&unsquared(&g, true)).len(), 6);
     }
 
@@ -1318,7 +1319,7 @@ mod tests {
         // Nodes 1 and 2 under a metre apart (here, on one spot): one point of the kept shape,
         // and both its junctions (a roundabout's node a street ends at, beside another).
         let c = [1.0e8, 5.0e8, 1.0e8, 5.0e8, 1.001e8, 5.001e8];
-        let pt = |k: usize| { let p = crate::geometry::to_lon_lat(c[2 * k], c[2 * k + 1]); [r5(p[0]), r5(p[1])] };
+        let pt = |k: usize| { grid(crate::geometry::to_lon_lat(c[2 * k], c[2 * k + 1])) };
         let g = Geom::LineString(vec![pt(0), pt(2)]);
         let jn = crate::junctions::Junctions::of_shared(&[2]);
         assert_eq!(junctions_of(jn.of(&[1, 2, 3]), &[1, 2, 3], &c, &g, false), Some(vec![(0, 1), (0, 2), (1, 3)]));

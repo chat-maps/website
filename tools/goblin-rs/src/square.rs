@@ -1,38 +1,117 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// A building's ring as a "square" one (tools/goblin/square.mjs, to the bit; its
-// comments say why), and its corners from its numbers (js/goblin/codec.js squareRing).
+// A building's ring as a "square" one (tools/goblin/square.mjs's way, its comments say why,
+// in version 11's steps: square.mjs is version 9's), or a mostly-square one (some walls
+// free), and its corners from its numbers (js/goblin/codec.js squareCorners, mostlyRing).
 
 use crate::geometry::Pt;
 use crate::jsmath;
 use std::f64::consts::PI;
 
 pub const METRES: f64 = 111195.0;
-pub const STEP: f64 = 0.5;
-pub const LIMIT: f64 = 1.0;
+/// Version 11's (goblin-13): walls in 0.1 m steps, kept only if within 0.3 m of the ring as
+/// mapped; before, 0.5 m and 1 m (OLD_STEP).
+pub const STEP: f64 = 0.1;
+pub const LIMIT: f64 = 0.3;
+pub const OLD_STEP: f64 = 0.5;
 const SAMPLE: f64 = 0.1;
 /// Version 9's square rings' first corners: 1e-6° (before, 1e-5°).
 pub const FINE: f64 = 1e6;
+/// Version 11's: to an eighth of a cell (geometry.rs CELL), 8 GeoDesk units.
+pub const EIGHTH: f64 = 8.0;
+/// A mostly-square ring's walls that aren't square, at most (version 11).
+pub const MOST_FREE: usize = 4;
 
-/// A square ring's corners, closed: from its first corner (in 1/unit degrees), its angle and its walls' numbers.
+/// A point to the nearest eighth of a cell, in eighths.
+pub fn eighth(p: &Pt) -> (i64, i64) {
+    (jsmath::round(crate::mercator::x_from_lon(p[0]) / EIGHTH) as i64, jsmath::round(crate::mercator::y_from_lat(p[1]) / EIGHTH) as i64)
+}
+pub fn from_eighth(x: i64, y: i64) -> Pt {
+    [crate::mercator::lon_from_x(x as f64 * EIGHTH), crate::mercator::lat_from_y(y as f64 * EIGHTH)]
+}
+
+/// A square ring's corners, closed (before version 11): from its first corner (in 1/unit
+/// degrees), its angle and its walls' numbers, in OLD_STEP.
 pub fn square_ring(x0: i64, y0: i64, angle: i64, d: &[i64], unit: f64) -> Vec<Pt> {
+    square_corners([x0 as f64 / unit, y0 as f64 / unit], angle, d, OLD_STEP)
+}
+
+/// Metres along and across a ring's angle from its first corner, as a point: the same sums
+/// as js/goblin/codec.js's.
+struct Frame {
+    lon: f64,
+    lat: f64,
+    c: f64,
+    s: f64,
+    kx: f64,
+}
+impl Frame {
+    fn new([lon, lat]: Pt, angle: i64) -> Frame {
+        let t = (angle as f64 * PI) / 180.0;
+        Frame { lon, lat, c: jsmath::cos(t), s: jsmath::sin(t), kx: METRES * jsmath::cos(lat * PI / 180.0) }
+    }
+    fn at(&self, x: f64, y: f64) -> Pt {
+        [self.lon + (x * self.c - y * self.s) / self.kx, self.lat + (x * self.s + y * self.c) / METRES]
+    }
+}
+
+/// A square ring's corners, closed: from its first corner, its angle and its walls' numbers
+/// (in `step` metres).
+pub fn square_corners(first: Pt, angle: i64, d: &[i64], step: f64) -> Vec<Pt> {
     let (mut h, mut v) = (vec![0i64], vec![0i64]);
     for (i, &x) in d.iter().enumerate() {
         let a = if i % 2 == 1 { &mut v } else { &mut h };
         a.push(a[a.len() - 1] + x);
     }
     let m = h.len();
-    let t = (angle as f64 * PI) / 180.0;
-    let (c, s) = (jsmath::cos(t), jsmath::sin(t));
-    let kx = METRES * jsmath::cos(y0 as f64 / unit * PI / 180.0);
-    let (lon, lat) = (x0 as f64 / unit, y0 as f64 / unit);
+    let f = Frame::new(first, angle);
     let mut out: Vec<Pt> = Vec::with_capacity(2 * m + 1);
-    let mut corner = |x: f64, y: f64| out.push([lon + (x * c - y * s) / kx, lat + (x * s + y * c) / METRES]);
     for j in 0..m {
-        corner(v[j] as f64 * STEP, h[j] as f64 * STEP);
-        corner(v[j] as f64 * STEP, h[(j + 1) % m] as f64 * STEP);
+        out.push(f.at(v[j] as f64 * step, h[j] as f64 * step));
+        out.push(f.at(v[j] as f64 * step, h[(j + 1) % m] as f64 * step));
     }
     out.push(out[0]);
     out
+}
+
+/// A mostly-square ring's corners (version 11), closed: k of them, from its first corner, its
+/// angle, its head ([free walls * 2 + the first square wall's way, then for each free wall
+/// but the last: walls since the last free one * 2 + the next square wall's way]) and its
+/// numbers (each wall's but the last, which goes back to the first corner and is free: a
+/// square one's one number, along (way 1) or across (0) the angle, a free one's two), in
+/// STEP. Some(ring) if they add up.
+pub fn mostly_corners(first: Pt, angle: i64, k: usize, head: &[i64], nums: &[i64]) -> Option<Vec<Pt>> {
+    let (mut free, mut way) = (Vec::new(), head.first().copied()? & 1);
+    let mut last: i64 = -1;
+    let mut ways = Vec::new();
+    for &h in head.get(1..)? {
+        last += 1 + (h >> 1);
+        free.push(last as usize);
+        ways.push(h & 1);
+    }
+    if free.len() as i64 != head[0] >> 1 {
+        return None;
+    }
+    let f = Frame::new(first, angle);
+    let (mut x, mut y, mut n, mut fi) = (0i64, 0i64, 0usize, 0usize);
+    let mut out = vec![f.at(0.0, 0.0)];
+    let mut num = || { let v = nums.get(n).copied(); n += 1; v };
+    for e in 0..k.checked_sub(1)? {
+        if fi < free.len() && free[fi] == e {
+            x += num()?;
+            y += num()?;
+            way = ways[fi];
+            fi += 1;
+        } else {
+            if way == 1 { x += num()?; } else { y += num()?; }
+            way ^= 1;
+        }
+        out.push(f.at(x as f64 * STEP, y as f64 * STEP));
+    }
+    if n != nums.len() || fi != free.len() {
+        return None;
+    }
+    out.push(out[0]);
+    Some(out)
 }
 
 /// The Hausdorff distance between two closed rings' outlines, in metres; past `limit`, infinity.
@@ -129,7 +208,7 @@ fn covered(a: &[Pt], b: &[Pt], limit: f64) -> bool {
 }
 
 pub struct Fit {
-    /// [angle, numbers…]
+    /// [angle, numbers…]; a mostly-square ring's, [-(angle + 1), head…, numbers…]
     pub sq: Vec<i64>,
     pub ring: Vec<Pt>,
 }
@@ -140,27 +219,70 @@ struct Run {
     sum: f64,
 }
 
-/// A closed ring ([lon, lat], first point again last) as a square one, or None.
-pub fn fit_ring(ring: &[Pt], limit: f64) -> Option<Fit> {
-    let n = ring.len().checked_sub(1)?;
-    if n < 4 {
-        return None;
+/// A ring in metres from its first point, and the turn of its walls (whole degrees).
+struct Local {
+    lon0: f64,
+    lat0: f64,
+    kx: f64,
+    m: Vec<Pt>,
+}
+impl Local {
+    fn new(ring: &[Pt]) -> Local {
+        let [lon0, lat0] = ring[0];
+        let kx = METRES * jsmath::cos(lat0 * PI / 180.0);
+        Local { lon0, lat0, kx, m: ring.iter().map(|p| [(p[0] - lon0) * kx, (p[1] - lat0) * METRES]).collect() }
     }
-    let [lon0, lat0] = ring[0];
-    let kx = METRES * jsmath::cos(lat0 * PI / 180.0);
-    let m: Vec<Pt> = ring.iter().map(|p| [(p[0] - lon0) * kx, (p[1] - lat0) * METRES]).collect();
+    fn to_m(&self, p: &Pt) -> Pt {
+        [(p[0] - self.lon0) * self.kx, (p[1] - self.lat0) * METRES]
+    }
+    /// A point turned by `angle` back, to the nearest eighth of a cell.
+    fn first(&self, x: f64, y: f64, c: f64, s: f64) -> Pt {
+        let p = [self.lon0 + (x * c - y * s) / self.kx, self.lat0 + (x * s + y * c) / METRES];
+        let (ex, ey) = eighth(&p);
+        from_eighth(ex, ey)
+    }
+    /// Whether `out` is within `limit` of the ring, both ways.
+    fn near(&self, out: &[Pt], limit: f64) -> bool {
+        let om: Vec<Pt> = out.iter().map(|p| self.to_m(p)).collect();
+        covered(&self.m, &om, limit) && covered(&om, &self.m, limit)
+    }
+}
+
+/// The turn of a ring's walls, from those `keep` says (radians, -π/4 to π/4).
+fn turn(m: &[Pt], keep: &dyn Fn(usize) -> bool) -> f64 {
     let (mut sx, mut sy) = (0.0f64, 0.0f64);
-    for i in 0..n {
+    for i in 0..m.len() - 1 {
         let (dx, dy) = (m[i + 1][0] - m[i][0], m[i + 1][1] - m[i][1]);
         let l2 = dx * dx + dy * dy;
-        if l2 == 0.0 {
+        if l2 == 0.0 || !keep(i) {
             continue;
         }
         let (c2, s2, l3) = (dx * dx - dy * dy, 2.0 * dx * dy, l2 * l2.sqrt());
         sx += (c2 * c2 - s2 * s2) / l3;
         sy += (2.0 * c2 * s2) / l3;
     }
-    let angle = (jsmath::round(jsmath::atan2(sy, sx) / 4.0 * 180.0 / PI) as i64).rem_euclid(90);
+    jsmath::atan2(sy, sx) / 4.0
+}
+fn whole(t: f64) -> i64 {
+    (jsmath::round(t * 180.0 / PI) as i64).rem_euclid(90)
+}
+
+/// A closed ring as a square one, if within `limit` (metres) of it; else, as a mostly-square
+/// one (fit_mostly), if so.
+pub fn fit_ring(ring: &[Pt], limit: f64) -> Option<Fit> {
+    fit_square(ring, limit).or_else(|| fit_mostly(ring, limit))
+}
+
+/// Every wall square: along the angle and across it by turns. A wall under half a step
+/// joins those either side of it.
+pub fn fit_square(ring: &[Pt], limit: f64) -> Option<Fit> {
+    let n = ring.len().checked_sub(1)?;
+    if n < 4 {
+        return None;
+    }
+    let l = Local::new(ring);
+    let m = &l.m;
+    let angle = whole(turn(m, &|_| true));
     let t = (angle as f64 * PI) / 180.0;
     let (c, s) = (jsmath::cos(t), jsmath::sin(t));
     let r: Vec<Pt> = m.iter().map(|&[x, y]| [x * c + y * s, y * c - x * s]).collect();
@@ -188,13 +310,29 @@ pub fn fit_ring(ring: &[Pt], limit: f64) -> Option<Fit> {
         run.w += l;
         run.sum += l * if h { (a[1] + b[1]) / 2.0 } else { (a[0] + b[0]) / 2.0 };
     }
-    let k = runs.len();
-    if k < 4 || k % 2 == 1 {
+    if runs.len() < 4 || runs.len() % 2 == 1 {
         return None;
     }
     if !runs[0].h {
         runs.rotate_left(1);
     }
+    // (A wall under half a step: the two either side of it, one.)
+    while runs.len() >= 6 {
+        let k = runs.len();
+        let pos: Vec<f64> = runs.iter().map(|run| run.sum / run.w).collect();
+        let st = |j: usize| jsmath::round((pos[j] - pos[j % 2]) / STEP) as i64;
+        let Some(j) = (0..k).find(|&j| st(j) == st((j + k - 2) % k)) else { break };
+        let (a, mid) = ((j + k - 2) % k, (j + k - 1) % k);
+        let (w, sum) = (runs[j].w, runs[j].sum);
+        runs[a].w += w;
+        runs[a].sum += sum;
+        let mut i = 0;
+        runs.retain(|_| { i += 1; i - 1 != j && i - 1 != mid });
+        if !runs[0].h {
+            runs.rotate_left(1);
+        }
+    }
+    let k = runs.len();
     let pos: Vec<f64> = runs.iter().map(|run| run.sum / run.w).collect();
     let steps: Vec<i64> = (0..k).map(|j| jsmath::round((pos[j] - pos[j % 2]) / STEP) as i64).collect();
     let mut sq = vec![angle];
@@ -208,13 +346,161 @@ pub fn fit_ring(ring: &[Pt], limit: f64) -> Option<Fit> {
     if steps[k - 2] == 0 || steps[k - 1] == 0 {
         return None;
     }
-    let (x, y) = (pos[1], pos[0]);
-    let x0 = jsmath::round((lon0 + (x * c - y * s) / kx) * FINE) as i64;
-    let y0 = jsmath::round((lat0 + (x * s + y * c) / METRES) * FINE) as i64;
-    let out = square_ring(x0, y0, angle, &sq[1..], FINE);
-    let om: Vec<Pt> = out.iter().map(|p| [(p[0] - lon0) * kx, (p[1] - lat0) * METRES]).collect();
-    // (hausdorff(m, om, limit) <= limit, the JS's test, answered sooner.)
-    if covered(&m, &om, limit) && covered(&om, &m, limit) { Some(Fit { sq, ring: out }) } else { None }
+    let first = l.first(pos[1], pos[0], c, s);
+    let out = square_corners(first, angle, &sq[1..], STEP);
+    if l.near(&out, limit) { Some(Fit { sq, ring: out }) } else { None }
+}
+
+/// Square but for up to MOST_FREE walls (those that stray over `limit` across the angle): each
+/// a straight line from the end of the square wall before it to the start of the one after,
+/// its ends on their lines, all in STEP. Its first corner is the end of a free wall.
+pub fn fit_mostly(ring: &[Pt], limit: f64) -> Option<Fit> {
+    let n = ring.len().checked_sub(1)?;
+    if n < 4 {
+        return None;
+    }
+    let l = Local::new(ring);
+    let m = &l.m;
+    let edges: Vec<usize> = (0..n).filter(|&i| m[i + 1] != m[i]).collect();
+    if edges.len() < 4 {
+        return None;
+    }
+    // (how far a wall strays across the grid at angle t, in metres: a free wall's over `limit`)
+    let drift = |i: usize, t: f64| {
+        let (dx, dy) = (m[i + 1][0] - m[i][0], m[i + 1][1] - m[i][1]);
+        let (u, v) = (dx * jsmath::cos(t) + dy * jsmath::sin(t), dy * jsmath::cos(t) - dx * jsmath::sin(t));
+        u.abs().min(v.abs())
+    };
+    let mut t = turn(m, &|_| true);
+    for _ in 0..3 {
+        let t0 = t;
+        t = turn(m, &|i| drift(i, t0) <= limit);
+    }
+    let angle = whole(t);
+    let t = (angle as f64 * PI) / 180.0;
+    let (c, s) = (jsmath::cos(t), jsmath::sin(t));
+    let r: Vec<Pt> = m.iter().map(|&[x, y]| [x * c + y * s, y * c - x * s]).collect();
+    let free: Vec<bool> = edges.iter().map(|&i| drift(i, t) > limit).collect();
+    let nf = free.iter().filter(|&&f| f).count();
+    if nf == 0 || nf > MOST_FREE {
+        return None;
+    }
+    // Walls (along or across, their length and length × where) and free ones (from, to).
+    enum El {
+        Run { h: bool, w: f64, sum: f64 },
+        Free(usize, usize),
+    }
+    let ne = edges.len();
+    let start = (0..ne).find(|&j| free[(j + ne - 1) % ne])?;
+    let mut els: Vec<El> = Vec::new();
+    for k in 0..ne {
+        let j = (start + k) % ne;
+        let i = edges[j];
+        if free[j] {
+            els.push(El::Free(i, i + 1));
+            continue;
+        }
+        let (a, b) = (r[i], r[i + 1]);
+        let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
+        let h = dx.abs() >= dy.abs();
+        let w = (dx * dx + dy * dy).sqrt();
+        let p = w * if h { (a[1] + b[1]) / 2.0 } else { (a[0] + b[0]) / 2.0 };
+        match els.last_mut() {
+            Some(El::Run { h: h0, w: w0, sum }) if *h0 == h => {
+                *w0 += w;
+                *sum += p;
+            }
+            _ => els.push(El::Run { h, w, sum: p }),
+        }
+    }
+    // Corners, in steps along and across: each wall's ends, each free wall's on its neighbours.
+    let q = |v: f64| jsmath::round(v / STEP) as i64;
+    let at = |e: &El| match e { El::Run { w, sum, .. } => q(sum / w), El::Free(..) => 0 };
+    let ne = els.len();
+    let mut v: Vec<(i64, i64)> = Vec::new();
+    for j in 0..ne {
+        let (prev, next) = (&els[(j + ne - 1) % ne], &els[(j + 1) % ne]);
+        match &els[j] {
+            El::Run { h, .. } => {
+                let p = at(&els[j]);
+                let on = |pt: Pt| if *h { (q(pt[0]), p) } else { (p, q(pt[1])) };
+                if let El::Free(_, b) = prev {
+                    v.push(on(r[*b]));
+                }
+                match next {
+                    El::Run { .. } => {
+                        let o = at(next);
+                        v.push(if *h { (o, p) } else { (p, o) });
+                    }
+                    El::Free(a, _) => v.push(on(r[*a])),
+                }
+            }
+            El::Free(a, _) => {
+                if let El::Free(..) = prev {
+                    v.push((q(r[*a][0]), q(r[*a][1])));
+                }
+            }
+        }
+    }
+    // (No wall of no length, nor two square ones in a line.)
+    loop {
+        let k = v.len();
+        if k < 3 {
+            return None;
+        }
+        let same = (0..k).find(|&i| v[i] == v[(i + 1) % k]);
+        let line = (0..k).find(|&i| {
+            let (a, b, c) = (v[(i + k - 1) % k], v[i], v[(i + 1) % k]);
+            (a.0 == b.0 && b.0 == c.0) || (a.1 == b.1 && b.1 == c.1)
+        });
+        match same.or(line) {
+            Some(i) => {
+                v.remove(i);
+            }
+            None => break,
+        }
+    }
+    // From the end of a free wall: its numbers.
+    let k = v.len();
+    let kind_of = |v: &[(i64, i64)], i: usize| {
+        let (a, b) = (v[i], v[(i + 1) % k]);
+        if a.1 == b.1 { 1 } else if a.0 == b.0 { 0 } else { 2 }
+    };
+    let s0 = (0..k).find(|&i| kind_of(&v, (i + k - 1) % k) == 2)?;
+    v.rotate_left(s0);
+    let kind = |i: usize| kind_of(&v, i);
+    let frees: Vec<usize> = (0..k - 1).filter(|&i| kind(i) == 2).collect();
+    if frees.len() + 1 > MOST_FREE {
+        return None;
+    }
+    let way_after = |e: usize| (e..k - 1).map(kind).find(|&w| w != 2).unwrap_or(0) as i64;
+    let mut head = vec![frees.len() as i64 * 2 + way_after(0)];
+    let mut last: i64 = -1;
+    for &f in &frees {
+        head.push((f as i64 - last - 1) * 2 + way_after(f + 1));
+        last = f as i64;
+    }
+    let mut nums = Vec::new();
+    for i in 0..k - 1 {
+        let (a, b) = (v[i], v[i + 1]);
+        match kind(i) {
+            1 => nums.push(b.0 - a.0),
+            0 => nums.push(b.1 - a.1),
+            _ => {
+                nums.push(b.0 - a.0);
+                nums.push(b.1 - a.1);
+            }
+        }
+    }
+    let first = l.first(v[0].0 as f64 * STEP, v[0].1 as f64 * STEP, c, s);
+    let out = mostly_corners(first, angle, k, &head, &nums)?;
+    if !l.near(&out, limit) {
+        return None;
+    }
+    let mut sq = vec![-(angle + 1)];
+    sq.extend(head);
+    sq.extend(nums);
+    Some(Fit { sq, ring: out })
 }
 
 #[cfg(test)]
@@ -233,15 +519,15 @@ mod tests {
     #[test]
     fn fits_a_turned_house() {
         let f = fit_ring(&house(), LIMIT).expect("square");
-        assert_eq!(f.sq, vec![30, 12, -20]);
+        assert_eq!(f.sq, vec![30, 60, -100]); // (6 and 10 m, in 0.1 m steps)
         assert_eq!(f.ring.len(), 5);
         let kx = METRES * jsmath::cos(43.47 * PI / 180.0);
         let to_m = |r: &[Pt]| r.iter().map(|p| [(p[0] - house()[0][0]) * kx, (p[1] - house()[0][1]) * METRES]).collect::<Vec<Pt>>();
         let err = hausdorff(&to_m(&house()), &to_m(&f.ring), LIMIT);
-        assert!(err < 0.7, "{err}"); // (its first corner moved to the 1e-6° grid)
-        let x0 = jsmath::round(f.ring[0][0] * FINE) as i64;
-        let y0 = jsmath::round(f.ring[0][1] * FINE) as i64;
-        let back = square_ring(x0, y0, 30, &f.sq[1..], FINE);
+        assert!(err <= LIMIT, "{err}");
+        // As the reader makes it: from its first corner's eighth of a cell.
+        let (ex, ey) = eighth(&f.ring[0]);
+        let back = square_corners(from_eighth(ex, ey), 30, &f.sq[1..], STEP);
         assert_eq!(back.iter().map(|p| (p[0].to_bits(), p[1].to_bits())).collect::<Vec<_>>(), f.ring.iter().map(|p| (p[0].to_bits(), p[1].to_bits())).collect::<Vec<_>>());
     }
 
@@ -249,10 +535,22 @@ mod tests {
     fn not_a_triangle_nor_far() {
         let tri: Vec<Pt> = vec![[0.0, 0.0], [0.0001, 0.0], [0.0, 0.0001], [0.0, 0.0]];
         assert!(fit_ring(&tri, LIMIT).is_none());
-        // An L whose bend is cut off by 3 m: square, but over 1 m from it.
+        // A house with a corner cut off by 3 m: not square, but mostly (one free wall).
         let mut h = house();
         h[3] = [(h[2][0] + h[3][0]) / 2.0, (h[2][1] + h[3][1]) / 2.0];
-        assert!(fit_ring(&h, LIMIT).is_none());
+        assert!(fit_square(&h, LIMIT).is_none());
+        let f = fit_ring(&h, LIMIT).expect("mostly square");
+        assert_eq!(f.sq, vec![-31, 0, -60, 100, 30]);
+        assert_eq!(f.ring.len(), 5);
+        let (ex, ey) = eighth(&f.ring[0]);
+        let back = mostly_corners(from_eighth(ex, ey), 30, 4, &f.sq[1..2], &f.sq[2..]).expect("adds up");
+        assert_eq!(back.iter().map(|p| (p[0].to_bits(), p[1].to_bits())).collect::<Vec<_>>(), f.ring.iter().map(|p| (p[0].to_bits(), p[1].to_bits())).collect::<Vec<_>>());
+        // Round, 12 walls (8 of them free): neither.
+        let (lon0, lat0) = (-80.52, 43.47);
+        let kx = METRES * jsmath::cos(lat0 * PI / 180.0);
+        let mut round: Vec<Pt> = (0..12).map(|i| { let t = i as f64 * PI / 6.0; [lon0 + 10.0 * t.cos() / kx, lat0 + 10.0 * t.sin() / METRES] }).collect();
+        round.push(round[0]);
+        assert!(fit_ring(&round, LIMIT).is_none());
     }
 
     #[test]
@@ -263,17 +561,21 @@ mod tests {
         assert_eq!(hausdorff(&a, &b, 1.0), f64::INFINITY);
     }
 
-    // w1450023731, 0.6 m off square: every edge tried for the nearest (test/goblin-square.test.mjs).
+    // w1450023731, 0.6 m off square: every edge tried for the nearest (test/goblin-square.test.mjs),
+    // within 1 m; within LIMIT, mostly square (two free walls).
     #[test]
     fn every_edge_tried_for_the_nearest() {
         let ring: Vec<Pt> = vec![[-80.54107, 43.69623], [-80.54095, 43.69614], [-80.54083, 43.69622], [-80.54099, 43.69633], [-80.5411, 43.69625], [-80.54107, 43.69623]];
-        assert_eq!(fit_ring(&ring, LIMIT).expect("square").sq, vec![45, 35, -25]);
+        assert_eq!(fit_square(&ring, 1.0).expect("square").sq, vec![45, 175, -127]);
+        assert!(fit_square(&ring, LIMIT).is_none());
+        assert_eq!(fit_ring(&ring, LIMIT).expect("mostly square").sq, vec![-46, 3, 1, -5, 177, -125, -172]);
     }
 
     // covered's answer is hausdorff's, near the limit too: rings and the same
-    // rings moved by up to 1 m each way, at random.
+    // rings moved by up to 1 m each way, at random (against a 1 m limit).
     #[test]
     fn covered_as_hausdorff() {
+        const LIMIT: f64 = 1.0;
         let mut seed = 12345u64;
         let mut rnd = || {
             seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
@@ -328,13 +630,20 @@ mod codec_tests {
         assert_eq!(bits, ["c0542147ae147ae1", "4045bc28f5c28f5c", "c05421484a017cec", "4045bc2a7dc2aa58", "c054214a0c1ff6e7", "4045bc29048ece95", "c05421497032f4dc", "4045bc277c8eb399", "c0542147ae147ae1", "4045bc28f5c28f5c"]);
     }
 
+    // A square ring and a mostly-square one (version 11), from a first corner in eighths of
+    // a cell: corners and bytes as test/goblin-grid.test.mjs has them.
     #[test]
-    fn a_square_ring_written_as_js() {
-        let ring = square_ring(-8052000, 4347000, 30, &[12, -20], 1e5);
-        let shed = vec![[-80.52, 43.47], [-80.51998, 43.47], [-80.51998, 43.47002], [-80.52, 43.47]];
-        let r = Rec { t: 1, id: 1, tags: vec![("building".into(), "yes".into())], p: None, b: None, tl: 0, pt: None, wz: None, ca: None, cl: None, g: Some(Geom::Polygon(vec![ring, shed])), o: None, m: None, sq: Some(vec![Ring::Square(vec![30, 12, -20]), Ring::Plain]), pa: None, j: None };
-        let hex: String = encode(&[&r], false).plain.iter().map(|b| format!("{b:02x}")).collect();
-        assert_eq!(hex, "0202086275696c64696e670379657301010002010101010000000512002102000202251e1bbff4d607f0d1920400001827000002000002");
+    fn square_rings_written_as_js() {
+        let first = from_eighth(-120000000, 64875000);
+        let square = square_corners(first, 30, &[60, -100], STEP);
+        let mostly = mostly_corners(first, 30, 5, &[2, 2], &[60, 40, -100, 30, 20]).expect("adds up");
+        assert_eq!(mostly, vec![[-80.46627046551423, 39.839382171806875], [-80.46630560240757, 39.83942890189746], [-80.46620646832899, 39.8393690048334], [-80.46622403677567, 39.839392369878695], [-80.46620375048083, 39.839401363088825], [-80.46627046551423, 39.839382171806875]]);
+        // (Numbers that don't add up: none.)
+        assert!(mostly_corners(first, 30, 5, &[2, 2], &[60, 40, -100, 30]).is_none());
+        let rec = |id, g: Vec<Pt>, sq| Rec { t: 1, id, tags: vec![("building".into(), "yes".into())], p: None, b: None, tl: 0, pt: None, wz: None, ca: None, cl: None, g: Some(Geom::Polygon(vec![g])), o: None, m: None, sq: Some(vec![Ring::Square(sq)]), pa: None, j: None };
+        let (a, b) = (rec(1, square, vec![30, 60, -100]), rec(2, mostly, vec![-31, 2, 2, 60, 40, -100, 30, 20]));
+        let hex: String = encode(&[&a, &b], false).plain.iter().map(|b| format!("{b:02x}")).collect();
+        assert_eq!(hex, "0002086275696c64696e670379657301010002020202020000000a17002121020200000201251e02012f1e0202ff86a70efef4dd07000078c701000000007850c7013c28");
     }
 
     #[test]
@@ -344,3 +653,4 @@ mod codec_tests {
         assert_eq!(encode(&[&rec(Some(vec![Ring::Fine]))], false).plain, encode(&[&rec(None)], false).plain);
     }
 }
+

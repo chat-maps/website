@@ -7,7 +7,8 @@
 // so kept, they're ~0.5 m from their outline where simplified (~5 m) and on the ~2 m
 // grid they were ~1.5 m.
 //   fitRing(ring, limit = 1 m) -> { sq: [angle, ...numbers], ring (squareRing's), err (m) } | null
-// (tools/goblin-rs/src/square.rs does the same, to the bit.)
+// (tools/goblin-rs/src/square.rs did the same, to the bit, until version 11: it now fits
+// in 0.1 m steps, to 0.3 m, and mostly-square rings too. This is version 9's, for tests.)
 
 import { squareRing, METRES, STEP, FINE } from "../../js/goblin/codec.js";
 
