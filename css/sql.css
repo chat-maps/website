@@ -21,6 +21,8 @@ table { border-collapse: collapse; width: 100%; }
 th, td { text-align: left; padding: 3px 8px; border-bottom: 1px solid #f3f4f6; white-space: nowrap; }
 th { position: sticky; top: 0; background: white; font-weight: 600; }
 td.n { text-align: right; font-variant-numeric: tabular-nums; }
+/* A GeoJSON value (sql.js td): no wider than this, cut short with an ellipsis. */
+td.geo { max-width: 16em; overflow: hidden; text-overflow: ellipsis; color: #6b7280; }
 .err { color: #b91c1c; white-space: pre-wrap; }
 #out { overflow: auto; }
 /* (A phone: one column, the side, then the map, then the log, and the page scrolls: not the side and the map in one cell.
