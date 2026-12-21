@@ -319,6 +319,13 @@ from runs
 group by area order by runs desc`,
   },
   {
+    label: "fast food in the map's view",
+    shows: "map",
+    params: { ":viewport": "8.34,48.97,8.46,49.03" },
+    sql: `select name, lon, lat from pois
+where kind = 'amenity=fast_food' and within(geom, :viewport)`,
+  },
+  {
     label: "homes in a place more than a walk from a bus stop",
     caption: "Fill in your own `:place` and `:metres` in the boxes under the query. Homes from `pois` (`addresses` has no `osm` id): each links to it on openstreetmap.org.",
     shows: "map",

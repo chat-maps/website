@@ -1,9 +1,15 @@
-// The SQL page's named parameters (sql.js): :place, @place or $place in a query, each a
-// box under it, its value bound when the query runs (a link keeps the values).
+// The SQL page's named parameters (sql.js): :place in a query, each a box under it, its
+// value bound when the query runs (a link keeps the values). SQLite's @place and $place
+// aren't taken: a query with one is turned away (strayParamsOf), not run with it NULL.
 
 /** A query's parameters' names, as written (":place"), in order, each once: not in a
  *  string, a quoted name or a comment. */
-export function paramsOf(sql) {
+export const paramsOf = (sql) => namesOf(sql).filter((n) => n[0] === ":");
+
+/** Its @place and $place names: not taken. */
+export const strayParamsOf = (sql) => namesOf(sql).filter((n) => n[0] !== ":");
+
+function namesOf(sql) {
   const out = [];
   for (let i = 0; i < sql.length; i++) {
     const ch = sql[i];
@@ -30,4 +36,31 @@ export function valueOf(text) {
   const t = String(text ?? "");
   if (t === "") return null;
   return /^-?(\d+\.?\d*|\.\d+)$/.test(t.trim()) ? Number(t) : t;
+}
+
+// :viewport (#717): not typed, but the map's view when the query runs, as a box
+// [west, south, east, north] bound as a GeoJSON polygon, for within(geom, :viewport).
+
+/** Whether a parameter's name (":viewport") is the map's view. */
+export const isViewport = (name) => name === ":viewport";
+
+/** A view's bounds as a box to bind: on the planet (a view of more than one world, all of
+ *  it), to 5 decimals (about a metre). */
+export function viewportBox([w, s, e, n]) {
+  const r = (v) => Math.round(v * 1e5) / 1e5;
+  const lat = (v) => r(Math.max(-85.05113, Math.min(85.05113, v)));
+  if (e - w >= 360) [w, e] = [-180, 180];
+  return [r(Math.max(-180, w)), lat(s), r(Math.min(180, e)), lat(n)];
+}
+
+/** A box as a link has it ("w,s,e,n"), and back: null if it isn't one. */
+export const viewportText = (box) => box.join(",");
+export function viewportOf(text) {
+  const box = String(text ?? "").split(",").map(Number);
+  return box.length === 4 && box.every(Number.isFinite) && box[0] < box[2] && box[1] < box[3] ? box : null;
+}
+
+/** A box as the value bound: a GeoJSON polygon, as within() takes a shape. */
+export function viewportShape([w, s, e, n]) {
+  return JSON.stringify({ type: "Polygon", coordinates: [[[w, s], [e, s], [e, n], [w, n], [w, s]]] });
 }
