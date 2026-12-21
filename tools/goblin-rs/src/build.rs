@@ -625,6 +625,12 @@ fn square_area(g: &Geom, whole: Option<&[bool]>) -> Kept {
 
 /// Option A: a way with junctions on another's (the network's) points, not squared: its
 /// points, every one, as a junction's index needs (a squared wall keeps only corners).
+/// Whether a way keeps every point (unsquared), for its junctions: a network way with one, or
+/// another way with a point on the network.
+fn keeps_points(jn: &crate::junctions::Junctions, ids: &[u64], network: bool) -> bool {
+    if network { !jn.of(ids).is_empty() } else { jn.touches(ids) }
+}
+
 fn unsquared(g: &Geom, building: bool) -> Kept {
     square_geometry(g, None, building, false)
 }
@@ -1116,6 +1122,8 @@ pub fn tile_records(ctx: &Ctx, stats: &Stats, tip: u32, clean: &dyn Fn(&crate::t
             // (Option A: another way with a point on the network, its junctions there too.)
             let other = !network && ctx.junctions.as_ref().is_some_and(|jn| tile.way_node_ids(i).is_some_and(|ids| jn.touches(&ids)));
             let c0 = if network || other { Some(c.clone()) } else { None };
+            // (Neither it nor a network area with a junction, a pedestrian square or a station, is squared.)
+            let plain = ctx.junctions.as_ref().is_some_and(|jn| tile.way_node_ids(i).is_some_and(|ids| keeps_points(jn, &ids, network)));
             let g = way_geometry(c, tile.is_area(i));
             rec.b = Some(bbox_of(&g));
             rec.set("b");
@@ -1123,11 +1131,11 @@ pub fn tile_records(ctx: &Ctx, stats: &Stats, tip: u32, clean: &dyn Fn(&crate::t
             rec.set("p");
             if may_contain(&rec.tags, ctx.all_containers) && ctx.is_container(&g, 1e15 + id as f64, tip) {
                 if is_building(&rec.tags) {
-                    let k = if other { unsquared(&g, true) } else { building_geometry(&g, None) };
+                    let k = if plain { unsquared(&g, true) } else { building_geometry(&g, None) };
                     stats.count_way(&k);
                     rec.keep(&k);
                 } else {
-                    let k = if other { unsquared(&g, false) } else { square_area(&g, None) };
+                    let k = if plain { unsquared(&g, false) } else { square_area(&g, None) };
                     AREA_SQUARE.fetch_add(k.n[0], Ordering::Relaxed);
                     rec.keep(&k);
                 }
@@ -1147,7 +1155,7 @@ pub fn tile_records(ctx: &Ctx, stats: &Stats, tip: u32, clean: &dyn Fn(&crate::t
                     rec.set("pt");
                     stats.points.fetch_add(1, Ordering::Relaxed);
                 } else {
-                    let k = if other { unsquared(&g, true) } else { building_geometry(&g, None) };
+                    let k = if plain { unsquared(&g, true) } else { building_geometry(&g, None) };
                     stats.count_way(&k);
                     rec.keep(&k);
                     stats.kept.fetch_add(1, Ordering::Relaxed);
@@ -1162,7 +1170,7 @@ pub fn tile_records(ctx: &Ctx, stats: &Stats, tip: u32, clean: &dyn Fn(&crate::t
                 from_water(ctx, stats, &mut rec, WAY, Some(&g));
                 as_dot(stats, &mut rec, Some(&g));
             } else {
-                let k = if other { unsquared(&g, false) } else { square_area(&g, None) };
+                let k = if plain { unsquared(&g, false) } else { square_area(&g, None) };
                 if k.n[0] > 0 {
                     AREA_SQUARE.fetch_add(k.n[0], Ordering::Relaxed);
                 }
@@ -1294,6 +1302,15 @@ mod tests {
         let ring_of = |k: &Kept| match &*k.g { Geom::Polygon(rs) => rs[0].clone(), _ => panic!() };
         assert!(ring_of(&unsquared(&g, true)).contains(&r5p));
         assert_eq!(ring_of(&unsquared(&g, true)).len(), 6);
+    }
+
+    #[test]
+    fn a_network_area_with_a_junction_keeps_its_points() {
+        // A pedestrian square a footway meets at node 2: not squared, or its junction goes.
+        let ring = [1, 2, 3, 4, 1];
+        assert!(keeps_points(&crate::junctions::Junctions::of_shared(&[2]), &ring, true));
+        // One no other way meets is squared as before.
+        assert!(!keeps_points(&crate::junctions::Junctions::of_shared(&[]), &ring, true));
     }
 
     #[test]
