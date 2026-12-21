@@ -424,6 +424,11 @@ pub fn run(src: &str, out: &str) {
     // whole sidecar for them. Beside the packs too.)
     let bounds_path = std::env::var("BOUNDARIES").ok().filter(|p| !p.is_empty());
     let mut bounds: Vec<Vec<u8>> = vec![Vec::new(); if bounds_path.is_some() { tips.len() } else { 0 }];
+    // (Progress, every 50 tiles written, as the build's: of the sidecar's bytes, and the time.)
+    let started = std::time::Instant::now();
+    let src_bytes: Vec<u64> = index["tiles"].as_array().unwrap().iter().map(|t| t["bytes"].as_u64().unwrap_or(0)).collect();
+    let src_total = src_bytes.iter().sum::<u64>().max(1);
+    let mut src_done = 0u64;
     // (Each tile's code, for relations.bin: relindex.rs.)
     let codes: Vec<u64> = index["tiles"].as_array().unwrap().iter().map(tile_code).collect();
     let mut rels: Vec<(i64, u64)> = Vec::new();
@@ -500,7 +505,11 @@ pub fn run(src: &str, out: &str) {
                 grid.coarse += c.grid.coarse;
                 grid.fine += c.grid.fine;
                 grid.square += c.grid.square;
+                src_done += src_bytes[k];
                 k += 1;
+                if k % 50 == 0 {
+                    println!("{k}/{} tiles, {:.1}% of the sidecar, {:.0} MB written; {}", tips.len(), 100.0 * src_done as f64 / src_total as f64, offset as f64 / 1e6, crate::clock(started.elapsed().as_secs_f64()));
+                }
                 *written.0.lock().unwrap() = k;
                 written.1.notify_all();
             }

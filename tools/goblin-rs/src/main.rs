@@ -149,7 +149,7 @@ fn hilbert(mut x: u32, mut y: u32) -> u64 {
 }
 
 /// Seconds as h:mm:ss.
-fn clock(secs: f64) -> String {
+pub(crate) fn clock(secs: f64) -> String {
     let s = secs as u64;
     format!("{}:{:02}:{:02}", s / 3600, s / 60 % 60, s % 60)
 }
