@@ -879,8 +879,9 @@ export function installTables(sqlite3, db, ask, scans) {
     let bbox = c.lon || c.lat ? [bound("lon", "ge", -180), bound("lat", "ge", -90), bound("lon", "le", 180), bound("lat", "le", 90)] : null;
     const places = (c.geom || []).map((x) => outlineOf(x.v));
     for (const { box } of places) bbox = bbox ? [Math.max(bbox[0], box[0]), Math.max(bbox[1], box[1]), Math.min(bbox[2], box[2]), Math.min(bbox[3], box[3])] : box;
-    const plan = c.kind && bbox ? TABLES.pois.plan({ kind: c.kind }, bbox) : null;
-    if (!plan) throw new Error("junctions needs a tag and a box: kind = 'highway=residential' (or like 'highway=%') and within(geom, 'Kitchener') or lon and lat ranges");
+    // (Without a tag, as pois: a small box's every way, kind NULL.)
+    const plan = bbox ? TABLES.pois.plan(c.kind ? { kind: c.kind } : {}, bbox) : null;
+    if (!plan) throw new Error("junctions needs a tag and a box: kind = 'highway=residential' (or like 'highway=%') and within(geom, 'Kitchener') or lon and lat ranges; or, without a tag, a box at most 1 km across: within(geom, around(:point, 200))");
     if (plan.error) throw new Error(plan.error.replace(/^pois:/, "junctions:"));
     if (plan.none || bbox[0] > bbox[2] || bbox[1] > bbox[3] || places.some((p) => p.empty)) return;
     const shaped = places.find((p) => p.geometry);
@@ -888,7 +889,7 @@ export function installTables(sqlite3, db, ask, scans) {
     const boxes = shaped && shaped.cover.cells <= 0.7 * shaped.cover.of ? shaped.cover.boxes.filter((b) => meets(b, bbox)) : null;
     const want = { way: "osm", kind: "kind", name: "name", tags: "tags" };
     const fields = [...new Set(["arms", ...plan.need, ...used.filter((k) => want[k]).map((k) => want[k])])];
-    const log = { table: "junctions", key: Object.entries(plan.rules[0])[0].join("="), areas: 0, read: 0, places: places.map((p) => p.label), times: 1 };
+    const log = { table: "junctions", key: plan.any ? "every kind" : Object.entries(plan.rules[0])[0].join("="), areas: 0, read: 0, places: places.map((p) => p.label), times: 1 };
     if (cur.log && scans.includes(cur.log) && cur.log.key === log.key && cur.log.places.join() === log.places.join()) cur.log.times++;
     else { cur.log = log; scans.push(log); }
     // (Read before, the same: its rows again. A join's inner junctions, re-read for each of
@@ -909,7 +910,7 @@ export function installTables(sqlite3, db, ask, scans) {
     // forward, bearing], ROW wide; the batches' text and the nodes', in SQLite's memory.)
     const out = [], batches = [], nodes = [];
     let nodeLen = 0;
-    for (let b = ask({ rules: plan.rules, bbox, boxes, fields }), first = true; ; first = false) {
+    for (let b = ask({ rules: plan.rules, ...(plan.any ? { anyKind: true } : {}), bbox, boxes, fields }), first = true; ; first = false) {
       if (first) Object.assign(cur.log, { areas: b.areas, read: b.read, unit: b.unit });
       const k = batches.push({ b }) - 1;
       for (let i = 0; i < b.n; i++) {
@@ -991,9 +992,11 @@ export function installTables(sqlite3, db, ask, scans) {
           // (like and within: ours, checked here; = and the ranges, SQLite's too.)
           u.$omit = op === "like" || op === "within" ? 1 : 0;
         }
-        const enough = cons.some(([c]) => c === "kind") && cons.some(([c]) => BOX.includes(c) || c === "geom");
+        // (A tag, or without one a small box, which only the plan can tell: dearer then.)
+        const tagged = cons.some(([c]) => c === "kind");
+        const enough = cons.some(([c]) => BOX.includes(c) || c === "geom");
         const one = cons.some(([c]) => c === "node");
-        ii.$estimatedCost = enough ? (one ? 1 : 100) / (1 + cons.length) : 1e12;
+        ii.$estimatedCost = !enough ? 1e12 : (one ? 1 : tagged ? 100 : 1e6) / (1 + cons.length);
         if (enough && one) ii.$estimatedRows = 4;
         const usedBits = BigInt(ii.$colUsed);
         ii.$idxNum = jplans.push({ cons, used: jcols.filter((_, k) => (usedBits >> BigInt(k)) & 1n) }) - 1;
