@@ -574,6 +574,28 @@ export async function findNamed(name, bbox, { area = null, signal, mostly = fals
 }
 
 /**
+ * Features named `name` from the name index (`search`: its named(), for the area), as
+ * findNamed's answer: { found, layer, scanTiles }. found: how many it has (for a maybe,
+ * those `name` is most of the name of: mostlyNamed); layer: namedLayer's, if any; scanTiles:
+ * whether to look in the area's tiles instead. Yes if the index failed, or has none of a
+ * name that surely is one ("show the ixpress": an index built before routes were, #406);
+ * not for a maybe ("bus routes"), which the tiles nearly never have either: reading every
+ * theme of Kitchener's tiles to find none was ~7 MB of "bus routes in kitchener"'s 13 MB.
+ */
+export async function fromNameIndex(name, search, { maybe = false, like = null, onError = () => {} } = {}) {
+  let fs;
+  try {
+    fs = await search();
+  } catch (err) {
+    onError(err);
+    return { found: 0, layer: null, scanTiles: true };
+  }
+  if (maybe) fs = fs.filter((f) => mostlyNamed(name, f.properties));
+  if (fs.length) return { found: fs.length, layer: namedLayer(name, fs, { like }), scanTiles: false };
+  return { found: 0, layer: null, scanTiles: !maybe };
+}
+
+/**
  * findNamed's answer from the features named `name`: the tags for a layer of
  * the commonest kind among them (of the kinds `like`, if any), and every match.
  */
