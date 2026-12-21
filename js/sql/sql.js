@@ -109,7 +109,10 @@ function start() {
   // A cell, as a td: an osm column's id (w45) a link to it on openstreetmap.org.
   const OSM = { n: "node", w: "way", r: "relation" };
   const td = (column, v, cls) => {
-    const d = el("td", cls, cell(v)), m = column === "osm" && typeof v === "string" && /^([nwr])(\d+)$/.exec(v);
+    // (A GeoJSON value: cut short, all of it on hover; the downloads have it whole.)
+    const geo = typeof v === "string" && v.startsWith('{"type":"');
+    const d = el("td", geo ? "geo" : cls, cell(v)), m = column === "osm" && typeof v === "string" && /^([nwr])(\d+)$/.exec(v);
+    if (geo) d.title = v.length > 2000 ? `${v.slice(0, 2000)}…` : v;
     if (m) d.replaceChildren(Object.assign(el("a", "", v), { href: `https://www.openstreetmap.org/${OSM[m[1]]}/${m[2]}`, target: "_blank", rel: "noopener" }));
     return d;
   };
