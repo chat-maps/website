@@ -1,9 +1,15 @@
-// The SQL page's named parameters (sql.js): :place, @place or $place in a query, each a
-// box under it, its value bound when the query runs (a link keeps the values).
+// The SQL page's named parameters (sql.js): :place in a query, each a box under it, its
+// value bound when the query runs (a link keeps the values). SQLite's @place and $place
+// aren't taken: a query with one is turned away (strayParamsOf), not run with it NULL.
 
 /** A query's parameters' names, as written (":place"), in order, each once: not in a
  *  string, a quoted name or a comment. */
-export function paramsOf(sql) {
+export const paramsOf = (sql) => namesOf(sql).filter((n) => n[0] === ":");
+
+/** Its @place and $place names: not taken. */
+export const strayParamsOf = (sql) => namesOf(sql).filter((n) => n[0] !== ":");
+
+function namesOf(sql) {
   const out = [];
   for (let i = 0; i < sql.length; i++) {
     const ch = sql[i];
@@ -34,10 +40,9 @@ export function valueOf(text) {
 
 // :viewport (#717): not typed, but the map's view when the query runs, as a box
 // [west, south, east, north] bound as a GeoJSON polygon, for within(geom, :viewport).
-// (@viewport and $viewport too.)
 
 /** Whether a parameter's name (":viewport") is the map's view. */
-export const isViewport = (name) => /^[:@$]viewport$/i.test(name);
+export const isViewport = (name) => name === ":viewport";
 
 /** A view's bounds as a box to bind: on the planet (a view of more than one world, all of
  *  it), to 5 decimals (about a metre). */

@@ -384,7 +384,7 @@ export function openHelp({ examples, onTry, page, current = () => null }) {
       const one = (label) => [byLabel.get(label)].filter(Boolean).map(card);
       parts.push(el("p", "help-lede", "<b>:viewport</b>. <code>:viewport</code> is a special parameter that is a GeoJSON shape representing the current viewport of the map. Use with <code>within(...)</code> to search an area by map."));
       parts.push(el("h5", "", "Example"), legend(), ...one("fast food in the map's view"));
-      parts.push(el("p", "help-lede", "Any other named parameter, <code>:place</code> (or <code>@place</code>, <code>$place</code>), gets an input box under the query. The value entered in the box will be substituted for the placeholder when the query runs."));
+      parts.push(el("p", "help-lede", "Any other named parameter, <code>:place</code>, gets an input box under the query. The value entered in the box will be substituted for the placeholder when the query runs."));
       parts.push(el("h5", "", "Example"), ...one("homes in a place more than a walk from a bus stop"));
     } else if (id === "budget") {
       parts.push(el("h3", "", "The read budget"));

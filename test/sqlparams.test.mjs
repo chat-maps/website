@@ -1,9 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { paramsOf, valueOf, isViewport, viewportBox, viewportText, viewportOf, viewportShape } from "../js/sql/params.js";
+import { paramsOf, strayParamsOf, valueOf, isViewport, viewportBox, viewportText, viewportOf, viewportShape } from "../js/sql/params.js";
 
-test("paramsOf: each name once, in order; not in strings or comments", () => {
-  assert.deepEqual(paramsOf("select * from t where a = :place and b = @n and c = :place -- :not\n and d = ':no' and e = $x /* :nor */"), [":place", "@n", "$x"]);
+test("paramsOf: each name once, in order; not in strings or comments; :place only, @place and $place stray", () => {
+  const sql = "select * from t where a = :place and b = @n and c = :place -- :not\n and d = ':no' and e = $x /* :nor */ and f = :m";
+  assert.deepEqual(paramsOf(sql), [":place", ":m"]);
+  assert.deepEqual(strayParamsOf(sql), ["@n", "$x"]);
+  assert.deepEqual(strayParamsOf("select '@no', \"$no\" -- @no"), []);
   assert.deepEqual(paramsOf("select '12:30', x::text"), []);
 });
 
@@ -16,8 +19,8 @@ test("valueOf: numbers, text, empty as NULL", () => {
 });
 
 test(":viewport (#717): the map's view, as a box on the planet and a polygon for within()", () => {
-  assert.ok(isViewport(":viewport") && isViewport("@viewport") && isViewport("$Viewport"));
-  assert.ok(!isViewport(":place") && !isViewport(":viewports"));
+  assert.ok(isViewport(":viewport"));
+  assert.ok(!isViewport("@viewport") && !isViewport("$viewport") && !isViewport(":place") && !isViewport(":viewports"));
   assert.deepEqual(viewportBox([-80.5512345, 43.4, -80.4, 43.5]), [-80.55123, 43.4, -80.4, 43.5]);
   // (Zoomed out past one world: all of it; past the poles: the map's edge.)
   assert.deepEqual(viewportBox([-400, -89, 300, 89]), [-180, -85.05113, 180, 85.05113]);

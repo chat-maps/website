@@ -4,7 +4,7 @@
 // isolated: _headers (tools/build.mjs) says so for the page and its workers.
 // ?names=planet-names-YYYYMMDD: another build's name index (as js/core/data.js).
 import { toCSV, toGeoJSON, shapeColumn } from "./export.js";
-import { paramsOf, valueOf, isViewport, viewportBox, viewportText, viewportOf, viewportShape } from "./params.js";
+import { paramsOf, strayParamsOf, valueOf, isViewport, viewportBox, viewportText, viewportOf, viewportShape } from "./params.js";
 import { chartable, lineChart } from "./chart.js";
 import { layerColors, rowKnobs, DEFAULT, MAP_MAX, mapCut } from "./layers.js";
 import { EXAMPLES, thumbOf } from "./examples.js";
@@ -252,6 +252,13 @@ function start() {
   // keeps its room when hidden: the button doesn't change size.)
   function busy(on) { $("run").disabled = on; $("run").classList.toggle("busy", on); }
   async function run() {
+    // (@place and $place: not taken, so said rather than run with them NULL.)
+    const stray = strayParamsOf($("sql").value);
+    if (stray.length) {
+      status("Error");
+      $("out").replaceChildren(el("p", "err", `${stray.join(", ")}: parameters are written with a colon, as :place.`));
+      return;
+    }
     busy(true);
     status("Running…", detailLines);
     const mb = Number($("budget").value);
@@ -432,7 +439,7 @@ function start() {
   // A visit with no query of its own: the strip's first, as load() has it (run once started).
   if (hash.get("sql")) {
     $("sql").value = hash.get("sql");
-    for (const [k, v] of hash) if (!(isViewport(k) && viewTo(v)) && /^[:@$]/.test(k)) values.set(k, v);
+    for (const [k, v] of hash) if (!(isViewport(k) && viewTo(v)) && /^:/.test(k)) values.set(k, v);
     showParams();
     if (Number(hash.get("budget")) > 0) $("budget").value = hash.get("budget");
   } else load(EXAMPLES.find((e) => e.label === STRIP[0].label));
