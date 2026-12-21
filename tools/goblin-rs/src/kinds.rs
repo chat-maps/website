@@ -933,29 +933,88 @@ impl Pack {
     fn append_block(&mut self, at: u64, len: u64) -> u64 {
         self.place(len, Src::Blocks(at, len))
     }
-    /// Its parts, on all cores, from blocks.tmp and what's held.
-    fn write(self, blocks: &File) -> Vec<(String, u64)> {
-        let mut by_part: Vec<Vec<&Src>> = (0..self.parts.len()).map(|_| Vec::new()).collect();
-        for (p, src) in &self.writes {
-            by_part[*p].push(src);
-        }
-        by_part.par_iter().enumerate().for_each(|(p, srcs)| {
-            let mut fh = BufWriter::new(File::create(format!("{}/{}", self.dir, self.parts[p].0)).unwrap());
-            let mut buf = Vec::new();
-            for src in srcs {
-                match src {
-                    Src::Blocks(at, len) => {
-                        buf.resize(*len as usize, 0);
-                        blocks.read_exact_at(&mut buf, *at).unwrap();
-                        fh.write_all(&buf).unwrap();
-                    }
-                    Src::Mem(i) => fh.write_all(&self.mem[*i]).unwrap(),
-                }
+    /// Its parts, from blocks.tmp and what's held. blocks.tmp is in the cells' order, the pack
+    /// in the kinds': read where the pack has them, its small blocks are reads all over a file
+    /// bigger than memory (the planet's, all threads waiting on the disk). So it's read through
+    /// once, in order, each block to the bucket (BUCKET_MB of parts, in order) its part is in,
+    /// and what's read is let go (the disk's space too); then a bucket at a time, held, its
+    /// parts written on all cores.
+    fn write(self, blocks: &File, tmp: &str) -> Vec<(String, u64)> {
+        let bucket_max = (env_or("BUCKET_MB", 512.0) * (1u64 << 20) as f64) as u64;
+        let mut part_bucket = vec![0usize; self.parts.len()];
+        let (mut b, mut start) = (0, 0u64);
+        for (p, (_, at)) in self.parts.iter().enumerate() {
+            if *at - start >= bucket_max {
+                b += 1;
+                start = *at;
             }
-            fh.flush().unwrap();
-        });
+            part_bucket[p] = b;
+        }
+        let nb = b + 1;
+        let mut moves: Vec<(u64, u64, usize, usize)> = self
+            .writes
+            .iter()
+            .enumerate()
+            .filter_map(|(i, (p, src))| match src {
+                Src::Blocks(at, len) => Some((*at, *len, part_bucket[*p], i)),
+                Src::Mem(_) => None,
+            })
+            .collect();
+        moves.sort_unstable_by_key(|m| m.0);
+        let mut outs: Vec<BufWriter<File>> = (0..nb).map(|b| BufWriter::with_capacity(1 << 20, File::create(format!("{tmp}/bucket.{b}")).unwrap())).collect();
+        let mut filled = vec![0u64; nb];
+        let mut in_bucket = vec![0u64; self.writes.len()];
+        let mut r = std::io::BufReader::with_capacity(8 << 20, blocks);
+        let (mut pos, mut freed) = (0u64, 0u64);
+        let mut buf = Vec::new();
+        for (at, len, b, i) in moves {
+            assert!(at >= pos, "kinds: a block twice in blocks.tmp's pieces");
+            std::io::copy(&mut (&mut r).take(at - pos), &mut std::io::sink()).unwrap();
+            buf.resize(len as usize, 0);
+            r.read_exact(&mut buf).unwrap();
+            outs[b].write_all(&buf).unwrap();
+            in_bucket[i] = filled[b];
+            filled[b] += len;
+            pos = at + len;
+            if pos - freed >= 1 << 30 {
+                punch(blocks, freed, pos - freed);
+                freed = pos;
+            }
+        }
+        for o in outs {
+            o.into_inner().unwrap().sync_data().ok();
+        }
+        let mut by_part: Vec<Vec<usize>> = (0..self.parts.len()).map(|_| Vec::new()).collect();
+        for (i, (p, _)) in self.writes.iter().enumerate() {
+            by_part[*p].push(i);
+        }
+        for b in 0..nb {
+            let path = format!("{tmp}/bucket.{b}");
+            let data = std::fs::read(&path).unwrap();
+            std::fs::remove_file(&path).unwrap();
+            let ps: Vec<usize> = (0..self.parts.len()).filter(|&p| part_bucket[p] == b).collect();
+            ps.par_iter().for_each(|&p| {
+                let mut fh = BufWriter::new(File::create(format!("{}/{}", self.dir, self.parts[p].0)).unwrap());
+                for &i in &by_part[p] {
+                    match &self.writes[i].1 {
+                        Src::Blocks(_, len) => fh.write_all(&data[in_bucket[i] as usize..(in_bucket[i] + len) as usize]).unwrap(),
+                        Src::Mem(m) => fh.write_all(&self.mem[*m]).unwrap(),
+                    }
+                }
+                fh.flush().unwrap();
+            });
+        }
         self.parts
     }
+}
+/// The disk's space under a file's bytes given back (they read as zeros after), if it can.
+fn punch(f: &File, at: u64, len: u64) {
+    extern "C" {
+        fn fallocate(fd: i32, mode: i32, offset: i64, len: i64) -> i32;
+    }
+    use std::os::fd::AsRawFd;
+    // (FALLOC_FL_KEEP_SIZE | FALLOC_FL_PUNCH_HOLE)
+    unsafe { fallocate(f.as_raw_fd(), 0x01 | 0x02, at as i64, len as i64) };
 }
 
 /// A block made: its kind, box and huge shapes, its records encoded, its summary (enc_summary).
@@ -1269,7 +1328,7 @@ pub fn run(src: &str, dir: &str) {
     // The pack: each kind's blocks, then its directory, in parts of at most part_max
     // (split between pieces); then the tree over them all.
     let mut pack = Pack::new(dir, stem, part_max);
-    let blocks = File::open(format!("{tmp}/blocks.tmp")).unwrap();
+    let blocks = std::fs::OpenOptions::new().read(true).write(true).open(format!("{tmp}/blocks.tmp")).unwrap(); // (written to: its space given back as it is read)
     let sums = File::open(format!("{tmp}/sums.tmp")).unwrap();
     let mut order: Vec<usize> = (0..names.len()).collect();
     order.sort_by(|&a, &b| js_cmp(&names[a], &names[b]));
@@ -1319,7 +1378,7 @@ pub fn run(src: &str, dir: &str) {
         }
     }
     let top = tree_of(all, &o, o.top, |b: &[u8]| pack.append(b.to_vec()), &mut stats);
-    let parts = pack.write(&blocks);
+    let parts = pack.write(&blocks, &tmp);
     std::fs::remove_dir_all(&tmp).unwrap();
     // (Version 3: its kinds' names, #442; the named areas', 2.)
     let version = if areas { 2 } else { 3 };
