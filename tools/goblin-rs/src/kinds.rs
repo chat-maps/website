@@ -1167,9 +1167,10 @@ pub fn run(src: &str, dir: &str) {
     // (a block is one cell's records, CELL_BITS a side: of one or more SPLIT_BITS cells),
     // written to blocks.tmp as they're done (their offsets kept), then numbered in the
     // cells' order. At most AHEAD_MB of cells' records read at once (and one, whatever its
-    // size): France's peak, at 512 MB, was 1.9 GB (1.75 blocked on one thread; 3.7 at 1.5 GB).
+    // size): France's peak, at 1.5 GB, is 3.9 GB, in 212 s (at 512 MB: 2.2 GB, but 236 s,
+    // its 727 MB cell read alone while the other threads wait).
     let cell_max = env_or("CELL_MAX", 1e9) as usize;
-    let ahead_max = (env_or("AHEAD_MB", 512.0) * (1u64 << 20) as f64) as usize;
+    let ahead_max = (env_or("AHEAD_MB", 1536.0) * (1u64 << 20) as f64) as usize;
     let mut kinds: FxHashMap<String, Kind> = FxHashMap::default();
     let mut names: Vec<String> = Vec::new(); // (kind ids -> names)
     let mut done: Vec<Vec<Done>> = Vec::new();
