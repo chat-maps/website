@@ -2638,20 +2638,47 @@ pub fn run(src: &str, out: &str) {
         let bounds_file = std::env::var("BOUNDARIES").ok().filter(|v| !v.is_empty());
         let side: Vec<(Vec<Bnd>, Vec<Admin>)> = match (bounds_file, std::env::var("SIDECAR").ok().filter(|v| !v.is_empty())) {
             (Some(path), _) => {
-                let raw = std::fs::read(&path).unwrap_or_else(|e| fail(&format!("BOUNDARIES={path}: {e}")));
-                let b = zstd::decode_all(&raw[..]).unwrap_or_else(|e| fail(&format!("BOUNDARIES={path}: {e}")));
-                if !b.starts_with(BOUNDARIES_MAGIC) {
+                // (Read as it's decompressed, ~256 MB of tiles' groups at a time, on all
+                // cores: the planet's, whole, was more than the memory it had.)
+                use std::io::Read;
+                let bad = |e: std::io::Error| -> ! { fail(&format!("BOUNDARIES={path}: {e}")) };
+                let f = std::fs::File::open(&path).unwrap_or_else(|e| bad(e));
+                let mut z = zstd::Decoder::new(f).unwrap_or_else(|e| bad(e));
+                let mut magic = [0u8; 4];
+                z.read_exact(&mut magic).unwrap_or_else(|e| bad(e));
+                if &magic != BOUNDARIES_MAGIC {
                     fail(&format!("BOUNDARIES={path}: not goblin-rs themed's boundaries"));
                 }
                 // (Each tile's: its bbox, its length, then its bytes.)
-                let (mut at, mut groups) = (4usize, Vec::new());
-                while at < b.len() {
-                    let tb: [f64; 4] = std::array::from_fn(|i| f64::from_le_bytes(b[at + 8 * i..at + 8 * i + 8].try_into().unwrap()));
-                    let n = u64::from_le_bytes(b[at + 32..at + 40].try_into().unwrap()) as usize;
-                    groups.push((tb, &b[at + 40..at + 40 + n]));
-                    at += 40 + n;
+                let mut out = Vec::new();
+                let mut batch: Vec<Vec<u8>> = Vec::new();
+                let mut held = 0usize;
+                loop {
+                    let mut head = [0u8; 40];
+                    let end = match z.read_exact(&mut head) {
+                        Ok(()) => false,
+                        Err(e) if e.kind() == std::io::ErrorKind::UnexpectedEof => true,
+                        Err(e) => bad(e),
+                    };
+                    if !end {
+                        let tb: [f64; 4] = std::array::from_fn(|i| f64::from_le_bytes(head[8 * i..8 * i + 8].try_into().unwrap()));
+                        let n = u64::from_le_bytes(head[32..40].try_into().unwrap()) as usize;
+                        let mut g = vec![0u8; n];
+                        z.read_exact(&mut g).unwrap_or_else(|e| bad(e));
+                        if bbox.is_none_or(|o| touches(&tb, &o)) {
+                            held += n;
+                            batch.push(g);
+                        }
+                    }
+                    if end || held >= 256 << 20 {
+                        out.extend(std::mem::take(&mut batch).par_iter().map(|g| boundaries_of(g, &seen)).collect::<Vec<_>>());
+                        held = 0;
+                    }
+                    if end {
+                        break;
+                    }
                 }
-                groups.into_par_iter().filter(|(tb, _)| bbox.is_none_or(|o| touches(tb, &o))).map(|(_, g)| boundaries_of(g, &seen)).collect()
+                out
             }
             (None, None) => Vec::new(),
             (None, Some(dir)) => {
