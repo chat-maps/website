@@ -224,7 +224,9 @@ pub fn decode(bytes: &[u8], version: u32, keep: &dyn Fn(&[String], &[(u32, Val)]
             }
             cx = px;
             cy = py;
-            rec.p = Some(if v11 { from_cell(px, py) } else { [px as f64 / Q, py as f64 / Q] });
+            if !skipping {
+                rec.p = Some(if v11 { from_cell(px, py) } else { [px as f64 / Q, py as f64 / Q] });
+            }
             if f & 4 != 0 {
                 for _ in 0..4 {
                     boxes.sv();
@@ -282,6 +284,10 @@ impl Coords<'_, '_> {
             self.first = false;
             *self.px = *self.cx;
             *self.py = *self.cy;
+        }
+        // (A record passed over: its points aren't kept, so not made, exp and atan each.)
+        if self.skipping {
+            return [0.0, 0.0];
         }
         if self.v11 { from_cell(*self.cx, *self.cy) } else { [*self.cx as f64 / Q, *self.cy as f64 / Q] }
     }
