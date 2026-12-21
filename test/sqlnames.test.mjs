@@ -29,8 +29,8 @@ test("names by '%word%': a row read under two of its words, once; two things ali
   assert.deepEqual(kept(p, [bar, bar, { ...bar, x: "-8040000" }]), [bar.name, bar.name]); // (no ids)
 });
 
-test("names has alias_tag and osm columns", () => {
-  assert.equal(TABLES.names.cols.alias_tag, "TEXT");
+test("names has alias_key and osm columns", () => {
+  assert.equal(TABLES.names.cols.alias_key, "TEXT");
   assert.equal(TABLES.names.cols.osm, "TEXT");
 });
 
@@ -39,5 +39,5 @@ test("osm: names' from base 36, pois' as OSM has it", async () => {
   assert.equal(textOf("names", "osm", "r1871t"), `r${parseInt("1871t", 36)}`);
   assert.equal(textOf("pois", "osm", "r2062153"), "r2062153");
   assert.equal(textOf("pois", "osm", ""), null);
-  assert.equal(textOf("names", "alias_tag", "5"), "old_name");
+  assert.equal(textOf("names", "alias_key", "5"), "old_name");
 });

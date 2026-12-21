@@ -98,6 +98,11 @@ button.help-x { background: none; border: 0; color: #6b7280; font-size: 22px; li
 .help-body h5 { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: #6b7280; margin: 20px 0 8px; }
 .help-lede { color: #4b5563; margin: 0 0 14px; max-width: 75ch; }
 .help-cards { display: grid; grid-template-columns: 1fr; gap: 12px; margin: 18px 0 8px; max-width: 760px; }
+.help-cards.help-grid { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); margin: 8px 0 8px; }
+.help-body h4.help-step { font-size: 17px; margin: 26px 0 4px; color: #111827; }
+.help-card.help-mini { padding: 12px 16px; }
+.help-card.help-mini b { font: 600 15px system-ui, sans-serif; color: #2563eb; }
+.help-card.help-mini p { margin: 4px 0 0; font-size: 14px; }
 .help-card { display: block; border: 1px solid #e5e7eb; border-radius: 12px; padding: 16px 20px; color: inherit; text-decoration: none; }
 .help-card:hover { border-color: #93c5fd; background: #f8fbff; }
 .help-card-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }

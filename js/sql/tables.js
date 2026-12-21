@@ -5,7 +5,7 @@
 //   names      name or alias = 'x' / like 'x%': the names keyed so (lower case, no accents).
 //              A row a name a thing has: name, its main one, alias, the row's (the main
 //              row's: its name). name reads only main rows; alias, all of them (a row
-//              for each name that matches). alias_tag: the tag its alias is
+//              for each name that matches). alias_key: the key its alias is
 //              from ('old_name'); osm: its thing's id, as pois has it ('w45'), to join
 //              to pois or group a thing's names (#564; null from a build before them)
 //   addresses  number = 'n', and street = 'x' / like 'x%' if said: "n x…", the planet's
@@ -140,7 +140,7 @@ const CELL_MAX = 64, CELL_ALL = 4096;
 
 export const TABLES = {
   names: {
-    cols: { name: "TEXT", alias: "TEXT", alias_tag: "TEXT", osm: "TEXT", kind: "TEXT", addr: "TEXT", town: "TEXT", region: "TEXT", country: "TEXT", popularity: "INTEGER", size_m2: "REAL", lon: "REAL", lat: "REAL", geom: "TEXT" },
+    cols: { name: "TEXT", alias: "TEXT", alias_key: "TEXT", osm: "TEXT", kind: "TEXT", addr: "TEXT", town: "TEXT", region: "TEXT", country: "TEXT", popularity: "INTEGER", size_m2: "REAL", lon: "REAL", lat: "REAL", geom: "TEXT" },
     pushed: ["name", "alias"],
     // (Not its kind: a query would read it just for this, a quarter of a big one's time, #567. Two
     // places of a name at one point are one, but only to an or.)
@@ -151,7 +151,7 @@ export const TABLES = {
     // and key to read, the fields its test needs, and its test of a batch's row i, if any.)
     // A row once: a '%word%' like reads a name under each of its words that match
     // ('%library%': Library Hotel Library Bar, twice). (alias: a row for each of a thing's
-    // names that match, Tim Hortons Express and its brand Tim Hortons both; alias_tag says
+    // names that match, Tim Hortons Express and its brand Tim Hortons both; alias_key says
     // which. #564.) A row is its thing (its id; a build before ids: its name, kind and
     // point) and its alias.
     plan(c) {
@@ -312,7 +312,7 @@ const aliasOf = (b, i) => b.cols.also[i] || b.cols.name[i];
 // flags' QRank (flags >> 2; its lower bits, Wikidata's and pins', not ours to show; pois'
 // flags: the reader's, from the name index's qrank.bin, reader.js poiRows);
 // size_m2: area's (log2 of its box's m², 0 a point).
-const FIELD = { lon: "x", lat: "y", geom: "x", popularity: "flags", size_m2: "area", region: "town", country: "town", alias_tag: "tag" };
+const FIELD = { lon: "x", lat: "y", geom: "x", popularity: "flags", size_m2: "area", region: "town", country: "town", alias_key: "tag" };
 const TOWN_PART = { town: 0, region: 1, country: 2 };
 // A text column's value i as a whole number, from its bytes (no string made): null if none.
 const intAt = (t, i) => {
@@ -321,10 +321,10 @@ const intAt = (t, i) => {
   for (let k = t.starts[i], end = t.starts[i + 1] - 1; k < end; k++) { const d = t.bytes[k] - 48; if (d < 0 || d > 9) return null; v = v * 10 + d; any = true; }
   return any ? v : null;
 };
-// A row's alias_tag or osm, from the batch's text: names' alias_tag, its place in
+// A row's alias_key or osm, from the batch's text: names' alias_key, its place in
 // NAME_TAGS; names' osm, its id in base 36 (js/goblin/names.js osmOf); pois' osm, as OSM
 // has it ("r2062153"), as it is. (Empty: null.)
-export const textOf = (table, k, v) => (!v ? null : k === "alias_tag" ? NAME_TAGS[+v] : table === "names" ? osmOf(v) : v);
+export const textOf = (table, k, v) => (!v ? null : k === "alias_key" ? NAME_TAGS[+v] : table === "names" ? osmOf(v) : v);
 const fieldsOf = (col) => (col === "lon" ? ["x"] : col === "lat" ? ["y"] : col === "geom" ? ["x", "y"] : col === "alias" ? ["also", "name"] : [FIELD[col] || col]);
 
 // A row's rowid: a hash of what it is (its table's id fields; crossings', which way round
@@ -701,8 +701,8 @@ export function installTables(sqlite3, db, ask, scans) {
             if (n) capi.sqlite3_result_js(pCtx, n); else X.sqlite3_result_null(pCtx);
             return;
           }
-          // (alias_tag and osm: textOf's.)
-          if (k === "alias_tag" || k === "osm") {
+          // (alias_key and osm: textOf's.)
+          if (k === "alias_key" || k === "osm") {
             const t = c.batch.text?.[FIELD[k] || k], v = t && t.starts[i + 1] - 1 > t.starts[i] ? String.fromCharCode(...t.bytes.subarray(t.starts[i], t.starts[i + 1] - 1)) : "";
             const out = textOf(name, k, v);
             if (out) capi.sqlite3_result_js(pCtx, out); else X.sqlite3_result_null(pCtx);

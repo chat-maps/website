@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { EXAMPLES } from "../js/sql/examples.js";
-import { TABLES as HELP, PAGE_EXAMPLES, NEAREST, readSpans } from "../js/sql/help.js";
+import { TABLES as HELP, PAGE_EXAMPLES, NEAREST, READS, readSpans } from "../js/sql/help.js";
 import { TABLES, JUNCTIONS } from "../js/sql/tables.js";
 
 test("every example is on exactly one of the help's pages", () => {
@@ -81,7 +81,7 @@ test("the styling page names each column the map reads (js/sql/layers.js)", asyn
 test("every example that shows a map or chart has its picture (tools/sqlthumbs.mjs), each its own", async () => {
   const { existsSync } = await import("node:fs");
   const { thumbOf } = await import("../js/sql/examples.js");
-  const pics = EXAMPLES.filter((e) => e.shows).map(thumbOf);
+  const pics = [...EXAMPLES, READS].filter((e) => e.shows).map(thumbOf);
   assert.equal(new Set(pics).size, pics.length);
   assert.deepEqual(pics.filter((p) => !existsSync(new URL(".." + p, import.meta.url))), []);
   assert.equal(thumbOf({ label: "a table", sql: "select 1" }), null);

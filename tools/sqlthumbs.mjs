@@ -15,6 +15,7 @@ import { join, extname, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 import { EXAMPLES, thumbOf } from "../js/sql/examples.js";
+import { READS } from "../js/sql/help.js";
 
 const repo = fileURLToPath(new URL("..", import.meta.url));
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".wasm": "application/wasm" };
@@ -31,7 +32,7 @@ await new Promise((ok) => server.listen(0, ok));
 const base = `http://localhost:${server.address().port}`;
 
 const want = process.argv.slice(2);
-const todo = EXAMPLES.filter((e) => thumbOf(e) && (!want.length || want.includes(e.label)));
+const todo = [...EXAMPLES, READS].filter((e) => thumbOf(e) && (!want.length || want.includes(e.label)));
 const { chromium } = createRequire(import.meta.url)("playwright");
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });

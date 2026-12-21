@@ -123,9 +123,13 @@ where s.kind = 'railway=station' and has_tag(s.tags, 'station=light_rail')
 group by s.osm order by homes desc`,
   },
   {
-    label: "Blue Mountain's runs, on the map",
+    label: "ski runs in The Blue Mountains, on the map",
+    caption: "Each run in its difficulty's colour, as the hill's signs have them.",
     shows: "map",
-    sql: `select name, json_extract(tags, '$.piste:difficulty') as difficulty, shape
+    sql: `select name, json_extract(tags, '$.piste:difficulty') as difficulty, shape,
+  case json_extract(tags, '$.piste:difficulty')
+    when 'novice' then 'green' when 'easy' then 'green' when 'intermediate' then 'blue'
+    else 'black' end as color
 from pois
 where kind = 'piste:type=downhill' and within(geom, 'The Blue Mountains')`,
   },
@@ -158,26 +162,54 @@ where s.kind = 'highway=bus_stop' and s.name = 'Central Station' and within(s.ge
   and m.value ->> 'osm' = s.osm
 order by cast(route as int)`,
   },
+  // (The relations page's: Claude's rough drafts of the labels and captions, for Colin to rewrite.)
   {
-    label: "Kitchener by its OSM id, with no box",
+    label: "a TGV line by its OSM id, with no box",
     caption: "`osm = 'r…'` finds a relation anywhere, with no tag or box.",
-    sql: `select name, osm, round(area(shape) / 1e6, 1) as km2, json_array_length(members) as members
+    shows: "map",
+    sql: `select name, osm, round(line_length(shape) / 1000) as km, json_array_length(members) as members, shape
 from pois
-where osm = 'r2062153'`,
+where osm = 'r5936749'`,
   },
   {
-    label: "pharmacies in the Region of Waterloo with no opening hours",
-    caption: "A to-do list for mappers: each `osm` id links to it on openstreetmap.org, to add its hours.",
+    label: "…then its members: the TGV line's two routes",
+    caption: "`json_each(members)` lists a relation's members; joining on `osm` reads each, here a relation of its own.",
     shows: "map",
-    sql: `select name, osm, json_extract(tags, '$.addr:city') as city, lon, lat
+    sql: `select route.name, route.osm, round(line_length(route.shape) / 1000) as km,
+  json_array_length(route.members) as members, route.shape
+from pois line, json_each(line.members) m, pois route
+where line.osm = 'r5936749' and route.osm = m.value ->> 'osm'`,
+  },
+  {
+    label: "ION's stops, in order",
+    caption: "Members keep their order and their role. A member that isn't a relation needs its kind and a box, as any other.",
+    shows: "map",
+    sql: `select row_number() over (order by m.key) as n, stop.name, stop.lon, stop.lat
+from pois ion, json_each(ion.members) m, pois stop
+where ion.osm = 'r6885375' and m.value ->> 'role' = 'stop'
+  and stop.kind = 'public_transport=stop_position' and within(stop.geom, 'Region of Waterloo')
+  and stop.osm = m.value ->> 'osm'
+order by m.key`,
+  },
+  {
+    label: "the routes that serve Kitchener's Central Station, by its parents",
+    caption: "`parents` goes the other way: the relations a feature is in. Each is found by its id, with no box.",
+    sql: `select distinct json_extract(r.tags, '$.ref') as route, r.name
+from pois s, json_each(s.parents) p, pois r
+where s.kind = 'highway=bus_stop' and s.name = 'Central Station' and within(s.geom, 'Kitchener')
+  and r.osm = p.value
+order by cast(route as int)`,
+  },
+  {
+    label: "Switzerland, from its boundary",
+    caption: "A boundary is a relation too: its shape is put together from its members.",
+    shows: "map",
+    sql: `select name, osm, round(area(shape) / 1e6) as km2, json_array_length(members) as members, shape
 from pois
-where kind = 'amenity=pharmacy' and within(geom, 'Region of Waterloo')
-  and json_extract(tags, '$.opening_hours') is null
-order by city nulls last, name`,
+where osm = 'r51701'`,
   },
   {
     label: "Paris cafés with outdoor seating",
-    caption: "`'Paris, France'`, not just `'Paris'`: there's a Paris in Ontario too.",
     shows: "map",
     sql: `select name, lon, lat
 from pois
@@ -197,7 +229,7 @@ group by name order by metres desc limit 10`,
   },
   {
     label: "dead ends in Waterloo",
-    caption: "`junctions` has a row for each way out of a junction: one where a way ends, two where it passes through. A street's end with no other row is a dead end. Ways that reach into Waterloo are read too, so a street at its edge still meets its neighbours.",
+    caption: "`junctions` has a row for each way out of a junction. If there's only way out, it's a dead end with only one row.",
     shows: "map",
     budget: 20,
     sql: `select name, lon, lat from junctions
@@ -207,7 +239,7 @@ having count(*) = 1 and kind in ('highway=residential', 'highway=tertiary', 'hig
   },
   {
     label: "five-way intersections in the Region of Waterloo",
-    caption: "Counts the directions out of each junction. `bearing` is measured 25 m along each way, and the two one-way sides of a divided road, one in and one out, count as one direction.",
+    caption: "Counts the directions out of each junction. The two one-way sides of a divided road (one in and one out) count as only one direction.",
     shows: "map",
     budget: 10,
     sql: `with arms as materialized (
@@ -230,7 +262,7 @@ having directions >= 5`,
   },
   {
     label: "where roads cross railways in Kitchener",
-    caption: "A road and a railway that share a point. Many are tagged railway=level_crossing in OSM, but not all of them.",
+    caption: "A road and a railway that share a point. Many are tagged [`railway=level_crossing`](https://wiki.openstreetmap.org/wiki/Tag:railway%3Dlevel_crossing) in OSM, but not all of them.",
     shows: "map",
     sql: `with roads as materialized (
   select node, lon, lat, name from junctions
@@ -244,56 +276,8 @@ select r.node, r.lon, r.lat, group_concat(distinct r.name) as road, group_concat
 from roads r join rails t using (node)
 group by r.node`,
   },
-  {
-    label: "near misses on the University of Waterloo campus",
-    caption: "Two paths or roads that end within 3 m of each other, on the same level, without being joined. In OSM, that usually means a missing connection.",
-    shows: "map",
-    budget: 10,
-    sql: `with ends as materialized (
-  select node, way, kind, lon, lat, geom,
-    coalesce(json_extract(tags, '$.level'), '0') as level, coalesce(json_extract(tags, '$.layer'), '0') as layer
-  from junctions
-  where kind like 'highway=%' and within(geom, 'University of Waterloo')
-  group by node
-  having count(*) = 1
-)
-select a.way, b.way as other, a.kind, b.kind as other_kind, a.lon, a.lat, round(distance(a.geom, b.geom), 1) as metres
-from ends a join ends b on a.node < b.node and a.way != b.way and a.level = b.level and a.layer = b.layer
-where abs(a.lon - b.lon) < 0.0001 and abs(a.lat - b.lat) < 0.0001 and distance(a.geom, b.geom) < 3
-order by metres`,
-  },
-  {
-    label: "one-way traps in the Region of Waterloo",
-    caption: "Points a car can drive into but not out of, or out of but not into, going by each way's `oneway` tag and `forward`. Motorways and roundabouts are one-way without the tag. A one-way ramp that ends at a parking garage's outline is fine, so those are left out.",
-    shows: "map",
-    budget: 10,
-    sql: `with arms as materialized (
-  select node, lon, lat, geom, name, forward,
-    case
-      when json_extract(tags, '$.oneway') in ('yes', '1', 'true') then 1
-      when json_extract(tags, '$.oneway') = '-1' then -1
-      when json_extract(tags, '$.oneway') is null and (kind = 'highway=motorway' or json_extract(tags, '$.junction') = 'roundabout') then 1
-      else 0
-    end as oneway
-  from junctions
-  where kind in ('highway=motorway', 'highway=motorway_link', 'highway=trunk', 'highway=trunk_link', 'highway=primary', 'highway=primary_link',
-    'highway=secondary', 'highway=secondary_link', 'highway=tertiary', 'highway=tertiary_link', 'highway=unclassified', 'highway=residential',
-    'highway=living_street', 'highway=service')
-    and within(geom, 'Region of Waterloo')
-), traps as (
-  select node, lon, lat, geom, group_concat(distinct name) as streets, count(*) as arms,
-    sum(oneway = 0 or oneway * (2 * forward - 1) > 0) as ways_out,
-    sum(oneway = 0 or oneway * (2 * forward - 1) < 0) as ways_in
-  from arms
-  group by node
-  having ways_out = 0 or ways_in = 0
-)
-select node, lon, lat, streets, case when ways_out = 0 then 'no way out' else 'no way in' end as trap from traps t
-where not exists (
-  select 1 from pois p
-  where p.kind = 'amenity=parking' and within(p.geom, around(t.geom, 300)) and intersects(outline(around(t.geom, 3)), p.shape)
-)`,
-  },
+
+
   {
     label: "Waterloo's biggest parks",
     shows: "map",
@@ -318,13 +302,21 @@ where kind = 'amenity=cafe' and within(geom, 'Kitchener')
 group by cuisine order by n desc`,
   },
   {
-    label: "ski runs at Blue Mountain, by difficulty",
-    caption: "A run may be drawn as several ways: count its name once.",
-    sql: `select json_extract(tags, '$.piste:difficulty') as difficulty,
-  count(distinct coalesce(name, osm)) as runs, count(*) as ways
-from pois
-where kind = 'piste:type=downhill' and within(geom, 'The Blue Mountains')
-group by difficulty order by runs desc`,
+    label: "ski runs in The Blue Mountains, by ski area and difficulty",
+    caption: "Named runs, each in the ski area whose outline it's in. A run may be drawn as several ways, graded differently along it: each counts once, at its hardest grade.",
+    sql: `with runs as (
+  select a.osm as area, a.name as ski_area, r.name as run,
+    max(case r.tags ->> 'piste:difficulty' when 'novice' then 1 when 'easy' then 1
+      when 'intermediate' then 2 when 'advanced' then 3 when 'expert' then 3 end) as level
+  from pois a, pois r
+  where a.kind = 'landuse=winter_sports' and within(a.geom, 'The Blue Mountains')
+    and r.kind = 'piste:type=downhill' and within(r.geom, a.shape) and r.name is not null
+  group by area, run
+)
+select ski_area, count(*) as runs, sum(level = 1) as green, sum(level = 2) as blue,
+  sum(level = 3) as black, sum(level is null) as unrated
+from runs
+group by area order by runs desc`,
   },
   {
     label: "homes in a place more than a walk from a bus stop",
@@ -399,17 +391,19 @@ from grid left join nearest('shop=supermarket', grid.geom) m`,
   },
   {
     label: "a brewery crawl across the Region of Waterloo, the nearest one next",
-    caption: "`with recursive` as a loop: start at one brewery, then each step goes to the nearest not yet visited (`seen`). Nearest-next isn't the shortest tour: see its last legs.",
+    caption: "Fill in your own `:place`. `with recursive` as a loop: start at the westernmost brewery, then each step goes to the nearest not yet visited (`seen`). Nearest-next isn't the shortest tour: see its last legs.",
     shows: "map",
+    params: {":place":"Region of Waterloo"},
     sql: `with recursive
-  -- The breweries, read once.
+  -- The breweries, read once (each once: a brewery may have both tags).
   b as materialized (
     select osm, name, geom, lon, lat from pois
-    where kind in ('craft=brewery', 'microbrewery=yes') and within(geom, 'Region of Waterloo')
+    where kind in ('craft=brewery', 'microbrewery=yes') and within(geom, :place)
+    group by osm
   ),
-  -- From the first, each step the nearest one not yet visited.
+  -- From the westernmost, each step the nearest one not yet visited.
   crawl(step, osm, name, geom, lon, lat, seen, metres) as (
-    select 1, osm, name, geom, lon, lat, ',' || osm || ',', 0 from b where name = 'Block Three Brewing Company'
+    select 1, osm, name, geom, lon, lat, ',' || osm || ',', 0 from (select * from b order by lon limit 1)
     union all
     select c.step + 1, n.osm, n.name, n.geom, n.lon, n.lat, c.seen || n.osm || ',', c.metres + distance(c.geom, n.geom)
     from crawl c, b n
