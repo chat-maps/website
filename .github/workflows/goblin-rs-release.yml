@@ -1,0 +1,73 @@
+# Prebuilt goblin-rs binaries for tools/goblin/fetch-goblin-rs.sh (vm-setup.sh, pipeline.sh),
+# so a new VM needn't install Rust and build it. Each is named for the git tree of
+# tools/goblin-rs it was built from (git rev-parse HEAD:tools/goblin-rs): a checkout whose
+# goblin-rs is the same finds it, whatever else changed. On the release goblin-rs-bin, as
+# goblin-rs-TREE-ARCH.zst and its .sha256; the last 20 trees' kept.
+
+name: goblin-rs binaries
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "tools/goblin-rs/**"
+      - ".github/workflows/goblin-rs-release.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: goblin-rs-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: The release, if it's not there
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view goblin-rs-bin --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1 ||
+            gh release create goblin-rs-bin --repo "$GITHUB_REPOSITORY" --prerelease --target "$GITHUB_SHA" \
+              --title "goblin-rs binaries" --notes "Built by .github/workflows/goblin-rs-release.yml, for tools/goblin/fetch-goblin-rs.sh."
+
+  build:
+    needs: release
+    strategy:
+      matrix:
+        include:
+          - runner: ubuntu-22.04
+            arch: x86_64
+          - runner: ubuntu-22.04-arm
+            arch: aarch64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust
+        run: command -v cargo || { curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal; echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"; }
+      - name: Build
+        run: cargo build --release --locked --manifest-path tools/goblin-rs/Cargo.toml
+      - name: Upload
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tree=$(git rev-parse HEAD:tools/goblin-rs)
+          name=goblin-rs-$tree-${{ matrix.arch }}.zst
+          command -v zstd > /dev/null || sudo apt-get install -y -qq zstd
+          zstd -q -19 -T0 tools/goblin-rs/target/release/goblin-rs -o "$name"
+          sha256sum "$name" > "$name.sha256"
+          gh release upload goblin-rs-bin "$name" "$name.sha256" --repo "$GITHUB_REPOSITORY" --clobber
+
+  prune:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Keep the last 20 trees'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases/tags/goblin-rs-bin" --jq '.assets[] | [.created_at, .id, .name] | @tsv' |
+            sort -r | awk -F'\t' '{ split($3, p, "-"); if (!(p[3] in seen)) { seen[p[3]] = 1; n++ } if (n > 20) print $2 }' |
+            while read -r id; do gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$id"; done

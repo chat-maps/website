@@ -3,7 +3,7 @@
 #   curl -fsSL https://raw.githubusercontent.com/chat-maps/website/main/tools/goblin/vm-setup.sh | sudo bash
 # or, from a checkout: sudo tools/goblin/vm-setup.sh
 # It installs what the build needs (build tools, zstd, iftop, rclone, Node 22, Rust, the AWS CLI),
-# clones the repo and builds goblin-rs. Run again, it skips what's there. It asks for no keys: for uploads, run
+# clones the repo and fetches goblin-rs prebuilt (else installs Rust and builds it). Run again, it skips what's there. It asks for no keys: for uploads, run
 # `aws configure` yourself afterwards (rclone reads its keys too).
 # It starts the planet's download (into REPO_DIR/goblin-work/planet, where pipeline.sh planet
 # looks for it, run from REPO_DIR) as soon as it has rclone, Node and the repo.
@@ -67,14 +67,21 @@ if ! command -v aws > /dev/null; then
   "$TMP/aws/install" > /dev/null
 fi
 
-if ! as_user 'command -v cargo' > /dev/null; then
+# goblin-rs: prebuilt, from the repo's goblin-rs-bin release, if there's one for this
+# checkout (then no Rust: pipeline.sh installs it if it ever needs to build), else built.
+PREBUILT=0
+if as_user "cd '$REPO_DIR' && NO_BUILD=1 tools/goblin/fetch-goblin-rs.sh"; then PREBUILT=1; fi
+
+if [ "$PREBUILT" = 0 ] && ! as_user 'command -v cargo' > /dev/null; then
   log "Rust"
   as_user 'curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal --no-modify-path > /dev/null'
   as_user 'grep -q cargo/env ~/.profile || echo ". \"\$HOME/.cargo/env\"" >> ~/.profile'
 fi
 
-log "goblin-rs"
-as_user "cd '$REPO_DIR' && cargo build --release --locked --quiet --manifest-path tools/goblin-rs/Cargo.toml"
+if [ "$PREBUILT" = 0 ]; then
+  log "goblin-rs"
+  as_user "cd '$REPO_DIR' && cargo build --release --locked --quiet --manifest-path tools/goblin-rs/Cargo.toml"
+fi
 
 log "done. Next: aws configure (R2's keys, for uploads: rclone reads them too), then:"
 echo "  . ~/.profile; cd $REPO_DIR && tmux new -s goblin"
