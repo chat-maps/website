@@ -19,10 +19,15 @@
 // relations' IDs, sorted): a count, then each one's from the one before. j (#646: a network
 // way's junctions, [index of its point, node ID] each): a count, then each one's index from
 // the one before, and its ID from the one before (zigzag).
+// "GR2\n" (#689): g's squared rings (sq's numbers) as their first corner alone, where the
+// numbers give its points back exactly (as the tiles' codec makes them): a list's count 0,
+// then 1 (a square ring) or 2 (a mostly-square one; 0: an empty list), its first corner in
+// eighths of a cell (from 8 × the last point's cell, in scale 3; else as they are), and a
+// mostly-square one's corners. ("GR1\n" still read.)
 
-import { toCell, fromCell } from "../../js/goblin/codec.js";
+import { toCell, fromCell, toEighth, fromEighth, squareCorners, mostlyRing, STEP11 } from "../../js/goblin/codec.js";
 
-const MAGIC = [0x47, 0x52, 0x31, 0x0a]; // "GR1\n"
+const MAGIC = [0x47, 0x52, 0x32, 0x0a], MAGIC_1 = [0x47, 0x52, 0x31, 0x0a]; // "GR2\n", "GR1\n"
 const TYPES = ["n", "w", "r"];
 const GEOMS = ["Point", "MultiPoint", "LineString", "MultiLineString", "Polygon", "MultiPolygon", "GeometryCollection"];
 const FIELDS = ["b", "p", "pt", "wz", "ca", "cl", "g", "o", "m", "sq", "pa", "j"];
@@ -57,16 +62,43 @@ const scaleOf = (values) => {
 };
 const lists = (g) => (g.type === "Point" ? [[g.coordinates]] : g.type === "MultiPoint" || g.type === "LineString" ? [g.coordinates] : g.type === "MultiPolygon" ? g.coordinates.flat() : g.coordinates);
 
-function writeGeom(w, g) {
-  w.byte(GEOMS.indexOf(g.type));
+// A squared ring's points (#689), closed, from its first corner, its sq numbers ([angle,
+// walls…], or [-(angle + 1), head…, numbers…]) and a mostly-square one's corners.
+export function squarePoints(first, v, k) {
+  if (v[0] >= 0) return squareCorners(first, v[0], v.slice(1), STEP11);
+  const nh = 1 + Math.floor(v[1] / 2);
+  return mostlyRing(first, -v[0] - 1, k, v.slice(1, nh + 1), v.slice(nh + 1));
+}
+const same = (a, b) => a.length === b.length && a.every((p, i) => p[0] === b[i][0] && p[1] === b[i][1]);
+
+function writeGeom(w, g, sq = null) {
+  const ty = GEOMS.indexOf(g.type);
+  w.byte(ty);
   if (g.type === "GeometryCollection") { w.uv(g.geometries.length); for (const x of g.geometries) writeGeom(w, x); return; }
+  const ls = lists(g);
+  const squares = ls.map((l, i) => {
+    const v = sq?.[i];
+    if (!Array.isArray(v) || ty < 2 || l.length < 2) return null;
+    const [ex, ey] = toEighth(l[0]), k = l.length - 1;
+    let got;
+    try { got = squarePoints(fromEighth(ex, ey), v, k); } catch { return null; }
+    return same(got, l) ? [ex, ey, k, v[0] < 0] : null;
+  });
   const values = [];
-  for (const l of lists(g)) for (const [x, y] of l) values.push(x, y);
+  ls.forEach((l, i) => { if (!squares[i]) for (const [x, y] of l) values.push(x, y); });
   const s = scaleOf(values);
   w.byte(s);
-  let px = 0, py = 0;
+  let px = 0, py = 0, li = 0;
   const pts = (l) => {
+    const square = squares[li++];
+    if (square) {
+      const [ex, ey, k, mostly] = square, [bx, by] = s === 3 ? [8 * px, 8 * py] : [0, 0];
+      w.uv(0); w.byte(mostly ? 2 : 1); w.sv(ex - bx); w.sv(ey - by);
+      if (mostly) w.uv(k);
+      return;
+    }
     w.uv(l.length);
+    if (!l.length && ty >= 2) w.byte(0);
     for (const [x, y] of l) {
       if (s === 2) { w.f64(x); w.f64(y); continue; }
       const [X, Y] = s === 3 ? toCell([x, y]) : [Math.round(x * SCALES[s]), Math.round(y * SCALES[s])];
@@ -105,7 +137,7 @@ export function encodeRecords(records) {
     if (r.b !== undefined) writeNums(w, r.b);
     if (r.p !== undefined) writeNums(w, r.p);
     for (const k of ["pt", "wz", "ca", "cl"]) if (r[k] !== undefined) w.uv(r[k]);
-    if (r.g !== undefined) writeGeom(w, r.g);
+    if (r.g !== undefined) writeGeom(w, r.g, r.sq);
     if (r.o !== undefined) writeGeom(w, r.o);
     if (r.m !== undefined) {
       w.uv(r.m.length);
@@ -128,7 +160,9 @@ export function decodeRecords(bytes) {
   const b = bytes, dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
   const text = new TextDecoder();
   let i = 0;
-  if (MAGIC.some((m, j) => b[j] !== m)) throw new Error("recbin: not a records file");
+  const v2 = MAGIC.every((m, j) => b[j] === m);
+  if (!v2 && MAGIC_1.some((m, j) => b[j] !== m)) throw new Error("recbin: not a records file");
+  let squares = [];
   i = MAGIC.length;
   const uv = () => { let v = 0, mul = 1, c; do { c = b[i++]; v += (c & 127) * mul; mul *= 128; } while (c >= 128); return v; };
   const sv = () => { const v = uv(); return v % 2 ? -(v + 1) / 2 : v / 2; };
@@ -143,10 +177,16 @@ export function decodeRecords(bytes) {
   const geom = () => {
     const type = GEOMS[b[i++]];
     if (type === "GeometryCollection") { const n = uv(), geometries = []; for (let k = 0; k < n; k++) geometries.push(geom()); return { type, geometries }; }
-    const s = b[i++];
-    let px = 0, py = 0;
+    const s = b[i++], lines = GEOMS.indexOf(type) >= 2;
+    let px = 0, py = 0, li = 0;
     const pts = () => {
       const n = uv(), out = [];
+      li++;
+      if (!n && v2 && lines) {
+        const kind = b[i++];
+        if (kind) { const [bx, by] = s === 3 ? [8 * px, 8 * py] : [0, 0]; const ex = bx + sv(), ey = by + sv(); squares.push([out, li - 1, ex, ey, kind === 2 ? uv() : 0]); }
+        return out;
+      }
       for (let k = 0; k < n; k++) {
         if (s === 2) { out.push([f64(), f64()]); continue; }
         px += sv(); py += sv(); out.push(s === 3 ? fromCell(px, py) : [px / SCALES[s], py / SCALES[s]]);
@@ -174,10 +214,18 @@ export function decodeRecords(bytes) {
     if (has("p")) r.p = nums(2);
     if (tl) r.tl = tl === 1 ? true : "blob";
     for (const k of ["pt", "wz", "ca", "cl"]) if (has(k)) r[k] = uv();
+    squares = [];
     if (has("g")) r.g = geom();
-    if (has("o")) r.o = geom();
+    const sqs = squares;
+    if (has("o")) { squares = []; r.o = geom(); if (squares.length) throw new Error("recbin: a squared ring in o"); }
     if (has("m")) { const m = []; for (let k = uv(); k > 0; k--) { const mt = TYPES[b[i++]], mid = uv(); m.push([mt, mid ? mid - 1 : null, str()]); } r.m = m; }
     if (has("sq")) { const sq = []; for (let k = uv(); k > 0; k--) { const x = b[i++]; if (x === 2) { const v = []; for (let j = uv(); j > 0; j--) v.push(sv()); sq.push(v); } else sq.push(x); } r.sq = sq; }
+    // (g's squared rings, by sq's numbers: #689.)
+    for (const [out, li, ex, ey, k] of sqs) {
+      const v = r.sq?.[li];
+      if (!Array.isArray(v)) throw new Error(`recbin: ring ${li} squared, its sq not`);
+      out.push(...squarePoints(fromEighth(ex, ey), v, k));
+    }
     if (has("pa")) { const pa = []; let last = 0; for (let k = uv(); k > 0; k--) pa.push((last += uv())); r.pa = pa; }
     if (has("j")) { const j = []; let li = 0, lid = 0; for (let k = uv(); k > 0; k--) { li += uv(); lid += sv(); j.push([li, lid]); } r.j = j; }
     records[n] = r;

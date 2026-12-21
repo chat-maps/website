@@ -35,3 +35,33 @@ test("recbin: none, and what isn't one", () => {
   const bytes = encodeRecords(records);
   assert.throws(() => decodeRecords(new Uint8Array([...bytes, 0])), /more after/);
 });
+
+// #689: a squared ring (sq's numbers) as its first corner alone. The same building as
+// goblin-rs recbin.rs's test: a square ring, a mostly-square one, a plain one on the grid.
+import { squarePoints } from "../tools/goblin/recbin.mjs";
+import { toEighth, fromEighth, toCell, fromCell } from "../js/goblin/codec.js";
+const sq = [30, 60, -100], mo = [-31, 2, 2, 60, 40, -100, 30, 20];
+const building = () => ({ t: "w", id: 7, tags: {}, g: { type: "Polygon", coordinates: [
+  squarePoints(fromEighth(...toEighth([-80.52, 43.47])), sq, 0),
+  squarePoints(fromEighth(...toEighth([-80.5195, 43.4702])), mo, 5),
+  [[-80.519, 43.4705], [-80.5189, 43.4705], [-80.5189, 43.4706], [-80.519, 43.4705]].map((p) => fromCell(...toCell(p))),
+] }, sq: [sq, mo, 0] });
+
+test("recbin GR2: a squared ring as its first corner, back exactly; goblin-rs's bytes", () => {
+  const r = building(), bytes = encodeRecords([r]);
+  assert.equal(Buffer.from(bytes).toString("hex"), "4752320a010107c00400000403030001fd9bc272aea4e4440002ab90c272e4aae4440504c9a0a80ec6c6cc082400003423330302033c78c70102083d04047850c7013c2800");
+  assert.deepEqual(decodeRecords(bytes), [r]);
+});
+
+test("recbin GR2: a ring its numbers don't give back keeps its points; an empty one; GR1 still read", () => {
+  const r = building(), ring = r.g.coordinates[0];
+  ring[1][0] += 1e-9;
+  ring[2] = [...ring[1]];
+  r.g.coordinates.push([]);
+  r.sq.push(0);
+  assert.deepEqual(decodeRecords(encodeRecords([r])), [r]);
+  // (GR1: the same records written as before #689, every ring's points: none squared here.)
+  const old = encodeRecords(records);
+  old[2] = 0x31;
+  assert.deepEqual(decodeRecords(old), JSON.parse(JSON.stringify(records)));
+});

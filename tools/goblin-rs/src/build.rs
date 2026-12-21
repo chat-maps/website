@@ -961,7 +961,7 @@ impl Rec {
             }
         }
         if on("g") {
-            recbin::geom(out, self.g.as_ref().unwrap());
+            recbin::geom_sq(out, self.g.as_ref().unwrap(), self.sq.as_deref());
         }
         if on("o") {
             recbin::geom(out, self.o.as_ref().unwrap());

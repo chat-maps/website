@@ -128,8 +128,8 @@ const gx = (lon) => (lon * MAP_WIDTH) / 360;
 const gy = (lat) => (Math.log(Math.tan(((lat + 90) * Math.PI) / 360)) * MAP_WIDTH) / (Math.PI * 2);
 export const toCell = ([lon, lat]) => [Math.round(gx(lon) / CELL), Math.round(gy(lat) / CELL)];
 export const fromCell = (x, y) => [lonFromX(x * CELL), latFromY(y * CELL)];
-const toEighth = ([lon, lat]) => [Math.round(gx(lon) / EIGHTH), Math.round(gy(lat) / EIGHTH)];
-const fromEighth = (x, y) => [lonFromX(x * EIGHTH), latFromY(y * EIGHTH)];
+export const toEighth = ([lon, lat]) => [Math.round(gx(lon) / EIGHTH), Math.round(gy(lat) / EIGHTH)];
+export const fromEighth = (x, y) => [lonFromX(x * EIGHTH), latFromY(y * EIGHTH)];
 
 // A square ring's corners (version 5), closed: from its first corner (x0, y0, in 1/unit
 // degrees: 1e-5°, or version 9's 1e-6°), its angle (whole degrees) and its walls' numbers
