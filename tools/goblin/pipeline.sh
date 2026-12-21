@@ -136,17 +136,31 @@ if [ ! -s "$GOB" ]; then
   fi
 fi
 # The planet's SHA-256 (fetch-planet.sh's GOB.sha256, its file index's): checked while it
-# builds, not before (a minute or more, on one core); nothing is published (an index.json)
-# till it checks out.
+# builds, not before (a minute or more, on one core). A mismatch stops the build as soon as
+# it's found (its step's processes too: step's trap), not at the end; nothing is published
+# (an index.json) till it checks out. WORK/sha256.log has both sums.
 SUMCHECK=
 if [ -s "$GOB.sha256" ]; then
   log "checking the GOB's SHA-256, while it builds (WORK/sha256.log)"
-  (cd "$(dirname "$GOB")" && sha256sum -c --quiet "$(basename "$GOB").sha256" && mv "$(basename "$GOB").sha256" "$(basename "$GOB").sha256.ok") > "$WORK/sha256.log" 2>&1 &
+  # (The sum read now: once the check passes, the file is moved to GOB.sha256.ok.)
+  (
+    cd "$(dirname "$GOB")"
+    f=$(basename "$GOB")
+    want=$(cut -d' ' -f1 "$f.sha256")
+    got=$(sha256sum "$f" | cut -d' ' -f1)
+    echo "its file index's: $want"
+    echo "the GOB's:        $got"
+    # (Another run's check, left from a run stopped mid-build, may have moved it already.)
+    if [ "$got" = "$want" ]; then mv "$f.sha256" "$f.sha256.ok" 2> /dev/null || true; exit 0; fi
+    echo "the GOB's SHA-256 isn't its file index's (WORK/sha256.log): stopping. Delete $GOB and run again" >&3
+    kill -TERM $$
+    exit 1
+  ) 3>&2 > "$WORK/sha256.log" 2>&1 &
   SUMCHECK=$!
 fi
 gob_checked() {
   [ -n "$SUMCHECK" ] || return 0
-  wait "$SUMCHECK" || { echo "the GOB's SHA-256 isn't its file index's (WORK/sha256.log): replaced while it downloaded? Delete $GOB and run again" >&2; exit 1; }
+  wait "$SUMCHECK" || { echo "the GOB's SHA-256 isn't its file index's (WORK/sha256.log). Delete $GOB and run again" >&2; exit 1; }
   SUMCHECK=
   log "the GOB's SHA-256: checked"
 }
