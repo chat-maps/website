@@ -86,8 +86,17 @@ function start() {
         if (i == null || !shown) return;
         const { columns, rows, drawn } = shown;
         const box = el("table", "pop");
-        columns.forEach((c, k) => { if (k === drawn) return; const tr = document.createElement("tr"); tr.append(el("th", "", c), td(c, rows[i][k])); box.append(tr); });
-        new maplibregl.Popup({ maxWidth: "320px" }).setLngLat(e.lngLat).setDOMContent(box).addTo(map);
+        const row = (th, d, cls) => { const tr = el("tr", cls); tr.append(th, d); box.append(tr); };
+        columns.forEach((c, k) => {
+          if (k === drawn) return;
+          // (A JSON object, as tags are, not GeoJSON: a row for each of its keys, under the column's name.)
+          const o = jsonObject(rows[i][k]);
+          if (!o) return row(el("th", "", c), td(c, rows[i][k]));
+          const keys = Object.keys(o).sort();
+          row(el("th", "", c), el("td", "pop-n", keys.length ? `${keys.length} key${keys.length === 1 ? "" : "s"}` : "none"));
+          for (const key of keys) row(el("th", "pop-key", key), td(key, typeof o[key] === "string" ? o[key] : JSON.stringify(o[key])), "pop-sub");
+        });
+        new maplibregl.Popup({ maxWidth: "360px", focusAfterOpen: false }).setLngLat(e.lngLat).setDOMContent(box).addTo(map);
         const tr = $("out").querySelectorAll("tr")[i + 1];
         $("out").querySelectorAll("tr.picked").forEach((t) => t.classList.remove("picked"));
         if (tr) { tr.classList.add("picked"); tr.scrollIntoView({ block: "nearest" }); }
@@ -109,6 +118,11 @@ function start() {
   const cell = (v) => (typeof v === "number" && !Number.isInteger(v) ? +v.toFixed(5) : v ?? "");
   // A cell, as a td: an OSM id (w45, in any column) a link to it
   // on openstreetmap.org.
+  // A value that's a JSON object (a row's tags, say), not GeoJSON: it, else null.
+  const jsonObject = (v) => {
+    if (typeof v !== "string" || v[0] !== "{" || v.startsWith('{"type":"')) return null;
+    try { const o = JSON.parse(v); return o && typeof o === "object" && !Array.isArray(o) ? o : null; } catch { return null; }
+  };
   const td = (column, v, cls) => {
     // (A GeoJSON value: cut short, all of it on hover; the downloads have it whole.)
     const geo = typeof v === "string" && v.startsWith('{"type":"');

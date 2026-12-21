@@ -38,8 +38,11 @@ pre.md { font-size: 11px; background: #f9fafb; padding: 8px; overflow: auto; }
 /* A row picked on the map, in the table; and its popup's. */
 #out tr.picked td { background: #dbeafe; }
 table.pop { border-collapse: collapse; font-size: 12px; }
-table.pop th { text-align: left; padding: 1px 8px 1px 0; color: #555; font-weight: 500; vertical-align: top; }
+table.pop th { position: static; background: none; text-align: left; padding: 1px 8px 1px 0; color: #555; font-weight: 500; vertical-align: top; }
 table.pop td { padding: 1px 0; word-break: break-word; }
+.maplibregl-popup-content:has(table.pop) { max-height: 320px; overflow: auto; }
+table.pop th.pop-key { padding-left: 10px; font-weight: 400; color: #6b7280; }
+table.pop td.pop-n { color: #9ca3af; }
 button.copy { background: white; color: #2563eb; margin-left: 6px; white-space: nowrap; flex-shrink: 0; }
 /* Under the pointer: a solid button darker (Run, Try it, an error's), an outlined one
    (Help, Copy link) filled light; and a ring on the one the keyboard is on. */
