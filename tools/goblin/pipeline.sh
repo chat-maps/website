@@ -26,7 +26,7 @@
 # AWS_SECRET_ACCESS_KEY, or aws configure's: rclone reads them too) are checked before
 # anything is built. The packs' files go up while the name index builds; each folder's
 # index.json last, once both are built (what makes a build count as uploaded).
-#   DROP_SIDECAR=1  delete the sidecar's tiles once packed and indexed (by default kept: ~45 GB for
+#   DROP_SIDECAR=1  delete the sidecar's tiles once packed, before the name index (by default kept: ~45 GB for
 #             the planet, and a rebuild of the packs from them skips the build step, its
 #             36 minutes)
 #   STREAMS   the planet's download streams, with rclone (default 32; openplanetdata.com
@@ -157,6 +157,9 @@ if ! has kinds 3 || ! has areas 2; then
   has kinds 3 || step kinds "$B" kinds "$WORK/sidecar" "$WORK/themed" > "$WORK/kinds.log"
   has areas 2 || step areacopy env COPY=areas "$B" kinds "$WORK/sidecar" "$WORK/themed" > "$WORK/areacopy.log"
 fi
+# (DROP_SIDECAR=1: the copies were its last readers, the name index reading the boundaries
+# from themed's file, #666. Without that file, it's dropped after the name index, below.)
+[ "${DROP_SIDECAR:-}" != 1 ] || [ ! -s "$WORK/boundaries.bin" ] || find "$WORK/sidecar" -depth -delete 2>/dev/null || true
 
 # The head columns, from the packs' heads, beside them (and listed in their index).
 if ! node -e 'process.exit(require(process.argv[1]).columns ? 0 : 1)' "$(realpath "$WORK/themed/index.json")"; then
@@ -259,8 +262,8 @@ if [ "${PACKS_ONLY:-}" != 1 ] && [ ! -s "$WORK/names/index.json" ]; then
   [ -s "$WORK/boundaries.bin" ] && bounds=(BOUNDARIES="$WORK/boundaries.bin")
   step names env AREAS="$WORK/areas.json" CROSSINGS="$WORK/crossings.tsv" QRANK="$qrank" "${bounds[@]}" "$B" names "$WORK/themed" "$WORK/names" > "$WORK/names.log"
 fi
-# (After the name index, which reads the boundaries' shapes from it, #646.)
-[ "${DROP_SIDECAR:-}" != 1 ] || find "$WORK/sidecar" -depth -delete
+# (Else after the name index, which then reads the boundaries' shapes from it, #646.)
+[ "${DROP_SIDECAR:-}" != 1 ] || find "$WORK/sidecar" -depth -delete 2>/dev/null || true
 
 if [ "${PACKS_ONLY:-}" = 1 ]; then
   log "$(du -sh "$WORK/themed" | cut -f1) of packs, for $NAME (PACKS_ONLY=1: no name index)"
