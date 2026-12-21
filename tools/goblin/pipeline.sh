@@ -60,6 +60,8 @@ mem_of() {
     for (p in rss) { q = p; while (q != "" && q != root && q != 1 && q != 0) q = parent[q]; if (q == root) { sum += rss[p]; secs += cpu[p]; waits += d[p] } }
     printf "%d %d %d", sum / 1024, secs, waits }'
 }
+# A process and all it started, stopped.
+tree_kill() { local c; for c in $(pgrep -P "$1" 2> /dev/null); do tree_kill "$c"; done; kill "$1" 2> /dev/null || true; }
 step() {
   local name=$1; shift
   log "$name"
@@ -70,10 +72,14 @@ step() {
     "$@" &
   fi
   local pid=$!
+  # (Stopped, it stops too: a script's background commands ignore Ctrl-C, and a planet
+  # build left running, with the next one, ran the box out of memory.)
+  trap "tree_kill $pid; exit 130" INT TERM
   (while kill -0 "$pid" 2> /dev/null; do echo "$((SECONDS - t0)) $(mem_of "$pid")"; sleep 5; done) > "$WORK/$name.mem" 2> /dev/null &
   local watch=$!
   local status=0
   wait "$pid" || status=$?
+  trap - INT TERM
   kill "$watch" 2> /dev/null || true
   wait "$watch" 2> /dev/null || true
   [ "$status" = 0 ] || { echo "$name: failed (exit $status)" >&2; return "$status"; }
@@ -221,7 +227,6 @@ if [ "${PACKS_ONLY:-}" = 1 ]; then NAMES=(); else NAMES=("$NAMES_NAME"); fi
 # The packs' files, up while the name index builds (in WORK/upload.log; index.json once
 # both are built). Stopped, with all it started, if the run stops first.
 UP=
-tree_kill() { local c; for c in $(pgrep -P "$1" 2> /dev/null); do tree_kill "$c"; done; kill "$1" 2> /dev/null || true; }
 if [ "${NO_UPLOAD:-}" != 1 ]; then
   # Never over one already there: files.furfle.com caches what it served, and a "not found"
   # for a year (asked with ?probe= so that this ask isn't the one cached).
