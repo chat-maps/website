@@ -162,9 +162,10 @@ order by cast(route as int)`,
     label: "a TGV line by its OSM id, with no box",
     caption: "`osm = 'r…'` finds a relation anywhere, with no tag or box.",
     shows: "map",
-    sql: `select name, osm, round(line_length(shape) / 1000) as km, json_array_length(members) as members, shape
-from pois
-where osm = 'r5936749'`,
+    sql: `select route.name, route.osm, round(line_length(route.shape) / 1000) as km,
+  json_array_length(route.members) as members, route.shape
+from pois line, json_each(line.members) m, pois route
+where line.osm = 'r5936749' and route.osm = m.value ->> 'osm'`,
   },
   {
     label: "pharmacies in the Region of Waterloo with no opening hours",
