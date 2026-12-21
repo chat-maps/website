@@ -29,12 +29,15 @@ log "packages"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
 apt-get install -y -qq build-essential pkg-config git curl ca-certificates unzip xz-utils zstd time tmux iftop > /dev/null
-# perf, for pipeline.sh's PROFILE=1: the running kernel's own (linux-tools-generic's
-# alone may be for another kernel), checked to run.
+# perf, for pipeline.sh's PROFILE=1 only: the running kernel's own (linux-tools-generic's
+# alone may be for another kernel), checked to run. Without it, a warning: the build
+# doesn't need it, and PROFILE=1 then records its threads' states alone.
 apt-get install -y -qq "linux-tools-$(uname -r)" linux-tools-common > /dev/null 2>&1 \
-  || apt-get install -y -qq linux-tools-generic linux-tools-common > /dev/null
-ls /usr/lib/linux-tools/*/perf > /dev/null 2>&1 && "$(ls /usr/lib/linux-tools/*/perf | tail -1)" --version > /dev/null \
-  || { echo "vm-setup: perf didn't install (linux-tools-$(uname -r))" >&2; exit 1; }
+  || apt-get install -y -qq linux-tools-generic linux-tools-common > /dev/null 2>&1 || true
+perf_bin=$(ls /usr/lib/linux-tools/*/perf /usr/lib/linux-tools-*/perf 2> /dev/null | tail -1 || true)
+if [ -z "$perf_bin" ] || ! "$perf_bin" --version > /dev/null 2>&1; then
+  echo "vm-setup: perf didn't install (linux-tools-$(uname -r)): carrying on without it (PROFILE=1 has no CPU profile)" >&2
+fi
 
 if ! command -v rclone > /dev/null; then
   log "rclone (the planet's download and the uploads to R2: many streams at once)"
