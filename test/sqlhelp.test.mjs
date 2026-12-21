@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { EXAMPLES } from "../js/sql/examples.js";
 import { TABLES as HELP, PAGE_EXAMPLES, NEAREST, readSpans } from "../js/sql/help.js";
-import { TABLES } from "../js/sql/tables.js";
+import { TABLES, JUNCTIONS } from "../js/sql/tables.js";
 
 test("every example is on exactly one of the help's pages", () => {
   const pages = [...Object.values(PAGE_EXAMPLES).flat(), NEAREST.example];
@@ -19,7 +19,7 @@ test("every example the help names is one (renamed, it would drop out of the hel
 });
 
 test("the help's tables have tables.js's columns, and mark its pushed ones", () => {
-  for (const [t, d] of Object.entries(TABLES)) {
+  for (const [t, d] of Object.entries({ ...TABLES, junctions: JUNCTIONS })) {
     const cols = HELP[t].cols.flatMap(([c]) => c.split(/,\s*/));
     assert.deepEqual(cols.sort(), Object.keys(d.cols).sort(), t);
     assert.deepEqual(HELP[t].cols.filter((c) => c[2] === "read").map((c) => c[0]).sort(), [...d.pushed].sort(), t);
@@ -44,6 +44,7 @@ test("readSpans: in a join, each column by its table's alias", () => {
   // (json_each's alias and nearest()'s are no table's: m.value isn't marked; nearest() is.)
   assert.deepEqual(marked(`select * from pois h left join nearest('highway=bus_stop', h.geom) n, json_each(h.members) m where h.kind = 'a=b' and m.value = 'x' and n.name = 'y'`),
     ["nearest('highway=bus_stop', h.geom)", "h.kind = 'a=b'"]);
+  assert.deepEqual(marked(`select * from junctions j where j.kind = 'a=b' and within(j.geom, 'K') and j.name = 'X'`), ["j.kind = 'a=b'", "within(j.geom, 'K')"]);
   // (Unqualified, with two tables: whose isn't said.)
   assert.deepEqual(marked(`select * from names, addresses where name = 'X' and number = '1'`), []);
 });

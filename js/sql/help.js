@@ -71,12 +71,29 @@ export const TABLES = {
       ["parents", "The relations it's a member of, as JSON: <code>[\"r123\", …]</code>."],
       ["junctions", "A road's, rail's or transit way's ends and the points it shares with another, as JSON: <code>[{\"osm\": \"n123\", \"index\": 3}, …]</code>. <code>index</code> is the point in its shape."],
     ],
-    examples: ["Waterloo's biggest parks", "Blue Mountain's runs, on the map", "ski runs at Blue Mountain, by difficulty", "Waterloo's longest streets", "dead ends in Waterloo", "pharmacies in the Region of Waterloo with no opening hours", "Paris cafés with outdoor seating", "the bus routes that stop at Kitchener's Central Station"],
+    examples: ["Waterloo's biggest parks", "Blue Mountain's runs, on the map", "ski runs at Blue Mountain, by difficulty", "Waterloo's longest streets", "pharmacies in the Region of Waterloo with no opening hours", "Paris cafés with outdoor seating", "the bus routes that stop at Kitchener's Central Station"],
+  },
+  // (junctions: Claude's rough draft, for Colin to rewrite.)
+  junctions: {
+    blurb: "Where roads, paths and railways meet or end. A row for each way leaving a junction: one where a way ends, two where it passes through.",
+    needs: "<b>Needs a tag and a box.</b> Like <code>pois</code>: <code>kind = 'highway=residential'</code> (or <code>like 'highway=%'</code>), and <code>within(geom, …)</code> or <code>lon</code>/<code>lat</code> ranges. Ways that reach into the box are read too, so a junction at its edge still has all its rows.",
+    cols: [
+      ["node", "The junction's OSM node, <code>n123</code>. Its rows share it: <code>group by node</code> to count the ways out of it."],
+      ["lon, lat, geom", "The junction's point. <code>geom</code> is the same point as GeoJSON.", "box"],
+      ["way", "The way's OSM id, <code>w45</code>, as in <code>pois.osm</code>."],
+      ["kind", "The way's tag, <code>key=value</code>, as in <code>pois</code>.", "read"],
+      ["name", "The way's <code>name</code> tag, if any."],
+      ["tags", "All the way's tags, as JSON."],
+      ["is_end", "1 where the way ends here, else 0. A closed way (a loop) has no ends."],
+      ["forward", "1 if this row leaves along the way's own direction (the way it's drawn, and a one-way street's), 0 if against it."],
+      ["bearing", "The direction it leaves in, in degrees clockwise from north."],
+    ],
+    examples: ["dead ends in Waterloo"],
   },
 };
 
-const CARD = { names: "places by name", addresses: "house numbers", crossings: "intersections", pois: "map features" };
-const NEEDS = { names: "needs a name", addresses: "needs a number or a box", crossings: "needs at least one street", pois: "needs a tag and a box" };
+const CARD = { names: "places by name", addresses: "house numbers", crossings: "intersections", pois: "map features", junctions: "where ways meet" };
+const NEEDS = { names: "needs a name", addresses: "needs a number or a box", crossings: "needs at least one street", pois: "needs a tag and a box", junctions: "needs a tag and a box" };
 const TAG = { read: ["k", "limits network data"], box: ["k", "limits network data"], has_tag: ["k", "limits network data"] };
 
 // The functions, in groups: [heading, [call, what it does, whether it limits network data]].

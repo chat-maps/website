@@ -366,6 +366,12 @@ export function armsOf(junctions, shape) {
   return out;
 }
 
+// junctions' columns, and the one that decides what's read with the box (installTables).
+export const JUNCTIONS = {
+  cols: { node: "TEXT", lon: "REAL", lat: "REAL", geom: "TEXT", way: "TEXT", kind: "TEXT", name: "TEXT", tags: "TEXT", is_end: "INTEGER", forward: "INTEGER", bearing: "REAL" },
+  pushed: ["kind"],
+};
+
 // Crossings' columns, the other way round.
 const SWAP = { a: "b", b: "a" };
 
@@ -890,7 +896,7 @@ export function installTables(sqlite3, db, ask, scans) {
   // of a tag pois reads (kind = or like, as pois'): every one whose box meets the box or
   // the place's, so a junction's other ways are read too, wherever their point is. The
   // box (lon and lat ranges) and within(geom, place): the junction's point.
-  const JCOLS = { node: "TEXT", lon: "REAL", lat: "REAL", geom: "TEXT", way: "TEXT", kind: "TEXT", name: "TEXT", tags: "TEXT", is_end: "INTEGER", forward: "INTEGER", bearing: "REAL" }, jcols = Object.keys(JCOLS);
+  const JCOLS = JUNCTIONS.cols, jcols = Object.keys(JCOLS);
   const jplans = [];
   function junctions(cur, idxNum, argc, argv) {
     const vals = capi.sqlite3_values_to_js(argc, argv), { cons, used } = jplans[idxNum];
