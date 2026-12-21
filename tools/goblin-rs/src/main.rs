@@ -51,6 +51,7 @@ mod planar;
 mod points;
 mod predict;
 mod recbin;
+mod relindex;
 mod records;
 mod simplify;
 mod square;

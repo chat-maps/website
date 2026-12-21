@@ -160,10 +160,11 @@ jobs:
           GOB_URL=https://files.furfle.com/site/goblin/goblin-fixture-waterloo-2/waterloo.gob node tools/goblin/slice.mjs out/slice.gob -80.53,43.46,-80.51,43.48
           tools/goblin-rs/target/release/goblin-rs crossings out/slice.gob out/slice-crossings.tsv
           grep -P '\tKing Street North\t.*University Avenue' out/slice-crossings.tsv
-      - name: Convert it, and read it back as the browser does (its records the sidecar's, exactly; and no GRID=2 on the tile grid)
+      - name: Convert it, and read it back as the browser does (its records the sidecar's, exactly; each relation by its id; and no GRID=2 on the tile grid)
         run: |
           BOUNDARIES=out/boundaries.bin tools/goblin-rs/target/release/goblin-rs themed out/sc out/themed
           node tools/goblin/roundtrip.mjs out/sc out/themed exact
+          node tools/goblin/relations.mjs out/sc out/themed
           (! GRID=2 tools/goblin-rs/target/release/goblin-rs themed out/sc out/themed-grid2 2> out/grid2.err)
           grep -q GRID=2 out/grid2.err
       - name: Its name index, and its tables (addrall, addrcell, addrst, towns, tiers) the same addresses as the addr table's, the towns as said, the tiers' groups as worked out again; in one area and two, small parts and pages; and none without QRANK
