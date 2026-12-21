@@ -71,13 +71,13 @@ use std::time::Instant;
 use tile::{decode_tile, Str};
 
 /// build.mjs NOISE: tags that say nothing about a feature (geodesk:*: GeoDesk's, on untagged nodes).
-/// As the regex ^(source|source:.*|.*:source|note|note:.*|fixme|FIXME|created_by|tiger:.*|
-/// check_date.*|attribution|import_uuid|nhd:.*|gnis:.*|canvec:.*|geobase:.*|lacounty:.*|yh:.*|
-/// osak:.*|ref:bag.*|massgis:.*|geodesk:.*)$, without one (it was ~2% of a build): its `.`
-/// is any character but a newline.
+/// As the regex ^(source|source:.*|.*:source|created_by|tiger:.*|attribution|import_uuid|nhd:.*|
+/// gnis:.*|canvec:.*|geobase:.*|lacounty:.*|yh:.*|osak:.*|ref:bag.*|massgis:.*|geodesk:.*)$,
+/// without one (it was ~2% of a build): its `.` is any character but a newline. (check_date*,
+/// fixme, FIXME, note and note:* are kept, for QA queries: +0.4% on Belgium's packs, #679.)
 fn is_noise(k: &str) -> bool {
-    const EXACT: [&str; 7] = ["source", "note", "fixme", "FIXME", "created_by", "attribution", "import_uuid"];
-    const PREFIX: [&str; 14] = ["source:", "note:", "tiger:", "check_date", "nhd:", "gnis:", "canvec:", "geobase:", "lacounty:", "yh:", "osak:", "ref:bag", "massgis:", "geodesk:"];
+    const EXACT: [&str; 4] = ["source", "created_by", "attribution", "import_uuid"];
+    const PREFIX: [&str; 12] = ["source:", "tiger:", "nhd:", "gnis:", "canvec:", "geobase:", "lacounty:", "yh:", "osak:", "ref:bag", "massgis:", "geodesk:"];
     if EXACT.contains(&k) {
         return true;
     }
@@ -90,7 +90,7 @@ fn is_noise(k: &str) -> bool {
 #[cfg(test)]
 fn noise() -> &'static regex::Regex {
     static R: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
-    R.get_or_init(|| regex::Regex::new(r"^(source|source:.*|.*:source|note|note:.*|fixme|FIXME|created_by|tiger:.*|check_date.*|attribution|import_uuid|nhd:.*|gnis:.*|canvec:.*|geobase:.*|lacounty:.*|yh:.*|osak:.*|ref:bag.*|massgis:.*|geodesk:.*)$").unwrap())
+    R.get_or_init(|| regex::Regex::new(r"^(source|source:.*|.*:source|created_by|tiger:.*|attribution|import_uuid|nhd:.*|gnis:.*|canvec:.*|geobase:.*|lacounty:.*|yh:.*|osak:.*|ref:bag.*|massgis:.*|geodesk:.*)$").unwrap())
 }
 
 /// build.mjs clean: the tags without noise, or None when none are left.
@@ -927,6 +927,10 @@ mod tests {
         }
         for k in &keys {
             assert_eq!(is_noise(k), noise().is_match(k), "{k:?}");
+        }
+        // QA's tags are kept (#679).
+        for k in ["check_date", "check_date:opening_hours", "fixme", "FIXME", "note", "note:en"] {
+            assert!(!is_noise(k), "{k}");
         }
     }
 
