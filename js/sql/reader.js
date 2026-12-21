@@ -10,7 +10,6 @@ import { openGoblin } from "../goblin/index.js";
 import { filterFor } from "../core/filters.js";
 import { labelPoint, geometryArea } from "../core/measure.js";
 import { qrankIn } from "../goblin/qrank.js";
-import { kindsOf } from "../goblin/kinds.js";
 
 let names, port, ctrl, data, pending = null, sent = 0, goblinBase, goblin = null, namesBase;
 // Every request, to the page's log.
@@ -360,12 +359,10 @@ async function densest({ rules, bbox, boxes }, limit) {
 export function poiRows(features, { rules, anyKind = false, fields, ranks = null }) {
   const [key] = Object.keys(rules[0]);
   const want = new Set(fields);
-  // (Every kind, anyKind: a row for each kind a feature has, as the kinds copy has them;
-  // one with none, kind null. Else the rule's key's.)
-  const kindsOfRow = (p) => (anyKind ? kindsOf({ tags: p }).map((k) => (k === "~" ? "" : k)) : [`${key}=${p[key]}`]);
-  return features.flatMap((f) => (want.has("kind") || anyKind ? kindsOfRow(f.properties) : [null]).map((kind) => {
+  return features.map((f) => {
     const p = f.properties, r = {};
-    if (want.has("kind")) r.kind = kind;
+    // (Without a tag, anyKind: no kind asked for, none to say: NULL. tags has them.)
+    if (want.has("kind")) r.kind = anyKind ? null : `${key}=${p[key]}`;
     if (want.has("name")) r.name = p.name ?? "";
     if (want.has("osm")) r.osm = `${p["@type"][0]}${p["@id"]}`;
     // (popularity, as names' flags: its QRank << 2, 0 none; empty, no ranks to read.)
@@ -383,7 +380,7 @@ export function poiRows(features, { rules, anyKind = false, fields, ranks = null
     if (want.has("shape")) r.shape = f.geometry && (f.geometry.type !== "Point" || p["@type"] === "node") ? jsonOf(f.geometry) : "";
     if (want.has("area")) r.area = String(Math.round(sizeOf(f)));
     return r;
-  }));
+  });
 }
 // pois' size_m2: the best the map's data has, in m². An area's outline's own; else the area
 // the build kept for one it keeps no outline of (a wood, a lake: "@area"); else its box's
