@@ -49,6 +49,8 @@ pub fn is_network(tags: &[(Str, Str)]) -> bool {
 
 pub struct Junctions {
     shared: Bits,
+    /// Every network way's nodes (option A: another way's points on the network).
+    seen: Bits,
 }
 
 impl Junctions {
@@ -93,7 +95,7 @@ impl Junctions {
             return None;
         }
         println!("junctions: {} network ways; {:.0} MB of bits", ways.load(Ordering::Relaxed), (seen.bytes() + shared.bytes() + ways_seen.bytes()) as f64 / 1e6);
-        Some(Junctions { shared })
+        Some(Junctions { shared, seen })
     }
 
     /// A network way's junctions: (its point's index, the node's ID), its ends and the
@@ -106,9 +108,22 @@ impl Junctions {
         (0..last).filter(|&k| (!closed && (k == 0 || k == n - 1)) || self.shared.has(ids[k])).map(|k| (k, ids[k])).collect()
     }
 
+    /// Another way's junctions: the points it shares with a network way (a garage's
+    /// corner a driveway ends at, a fence's gate on a path), in order. Not its ends.
+    pub fn of_other(&self, ids: &[u64]) -> Vec<(usize, u64)> {
+        let n = ids.len();
+        let last = if n > 1 && ids[0] == ids[n - 1] { n - 1 } else { n };
+        (0..last).filter(|&k| self.seen.has(ids[k])).map(|k| (k, ids[k])).collect()
+    }
+
+    /// Whether any of a way's nodes is on a network way.
+    pub fn touches(&self, ids: &[u64]) -> bool {
+        ids.iter().any(|&id| self.seen.has(id))
+    }
+
     #[cfg(test)]
     pub fn of_shared(ids: &[u64]) -> Junctions {
-        let j = Junctions { shared: Bits::new(1 << 20) };
+        let j = Junctions { shared: Bits::new(1 << 20), seen: Bits::new(1 << 20) };
         for &id in ids {
             j.shared.set(id);
         }
@@ -133,11 +148,23 @@ mod tests {
 
     #[test]
     fn ends_and_shared() {
-        let j = Junctions { shared: Bits::new(1 << 20) };
+        let j = Junctions { shared: Bits::new(1 << 20), seen: Bits::new(1 << 20) };
         j.shared.set(30);
         assert_eq!(j.of(&[10, 20, 30, 40]), vec![(0, 10), (2, 30), (3, 40)]);
         // A closed way (a loop, a roundabout): no ends; its first point only if shared, once.
         assert_eq!(j.of(&[10, 20, 30, 10]), vec![(2, 30)]);
         assert_eq!(j.of(&[30, 20, 40, 30]), vec![(0, 30)]);
+    }
+
+    #[test]
+    fn another_ways_points_on_the_network() {
+        // (Option A: a garage's ring with a corner a driveway ends at; a fence across a
+        // path. Their own ends are no junctions, only the network's points.)
+        let j = Junctions { shared: Bits::new(1 << 20), seen: Bits::new(1 << 20) };
+        j.seen.set(30);
+        j.seen.set(10);
+        assert_eq!(j.of_other(&[10, 20, 30, 40, 10]), vec![(0, 10), (2, 30)]);
+        assert_eq!(j.of_other(&[50, 30, 60]), vec![(1, 30)]);
+        assert!(j.touches(&[50, 30, 60]) && !j.touches(&[50, 60]));
     }
 }

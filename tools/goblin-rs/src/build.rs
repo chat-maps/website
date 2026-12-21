@@ -609,7 +609,7 @@ pub struct Kept {
 /// only rounded; a relation's (whole: per ring) only where one way makes it, the rest as
 /// any other's.
 fn building_geometry(g: &Geom, whole: Option<&[bool]>) -> Kept {
-    square_geometry(g, whole, true)
+    square_geometry(g, whole, true, true)
 }
 
 /// Areas' rings kept square (square_area; build.mjs stats.areaSquare).
@@ -620,12 +620,18 @@ pub static AREA_SQUARE: AtomicU64 = AtomicU64::new(0);
 /// Any other area's shape (build.mjs areaGeometry, issue #271): each ring square where it
 /// fits, else as any other's (simplified, on the grid), so a ring that isn't square is as it was.
 fn square_area(g: &Geom, whole: Option<&[bool]>) -> Kept {
-    square_geometry(g, whole, false)
+    square_geometry(g, whole, false, true)
+}
+
+/// Option A: a way with junctions on another's (the network's) points, not squared: its
+/// points, every one, as a junction's index needs (a squared wall keeps only corners).
+fn unsquared(g: &Geom, building: bool) -> Kept {
+    square_geometry(g, None, building, false)
 }
 
 /// building_geometry and square_area: a ring that's not square is only rounded (fine)
 /// or as any other's.
-fn square_geometry(g: &Geom, whole: Option<&[bool]>, fine: bool) -> Kept {
+fn square_geometry(g: &Geom, whole: Option<&[bool]>, fine: bool, fit: bool) -> Kept {
     let mut sq: Vec<Ring> = Vec::new();
     let mut n = [0u64; 3];
     let mut i = 0;
@@ -637,7 +643,7 @@ fn square_geometry(g: &Geom, whole: Option<&[bool]>, fine: bool) -> Kept {
             sq.push(Ring::Plain);
             return lossy(r, true);
         }
-        match fit_ring(r, LIMIT) {
+        match if fit { fit_ring(r, LIMIT) } else { None } {
             Some(f) => {
                 sq.push(Ring::Square(f.sq));
                 n[0] += 1;
@@ -901,12 +907,16 @@ fn parents_of(ctx: &Ctx, tile: &Tile, i: usize) -> Vec<u64> {
 
 pub static JUNCTIONS: AtomicU64 = AtomicU64::new(0);
 pub static JUNCTIONS_LOST: AtomicU64 = AtomicU64::new(0);
+/// Option A: another way's junctions kept, and lost (not a point of its kept shape: a
+/// squared building's wall, say, keeps only its corners).
+pub static JUNCTIONS_OTHER: AtomicU64 = AtomicU64::new(0);
+pub static JUNCTIONS_OTHER_LOST: AtomicU64 = AtomicU64::new(0);
 
 /// A network way's junctions as indexes of its kept shape's points (g: a line, or a
 /// polygon's outer ring): its points as the GOB has them (x, y pairs, one per node ID),
 /// rounded and without repeats as kept, perhaps turned round (an area's ring). None: the
 /// kept shape isn't those points (counted: JUNCTIONS_LOST).
-fn junctions_of(jn: &crate::junctions::Junctions, ids: &[u64], c: &[f64], g: &Geom) -> Option<Vec<(u32, u64)>> {
+fn junctions_of(js: Vec<(usize, u64)>, ids: &[u64], c: &[f64], g: &Geom, loose: bool) -> Option<Vec<(u32, u64)>> {
     let line: &[Pt] = match g {
         Geom::LineString(l) => l,
         Geom::Polygon(rs) if !rs.is_empty() => &rs[0],
@@ -936,12 +946,28 @@ fn junctions_of(jn: &crate::junctions::Junctions, ids: &[u64], c: &[f64], g: &Ge
         false
     } else if line.iter().rev().eq(pts.iter()) {
         true
+    } else if loose {
+        // (Another way's kept shape, not its points: each junction at the kept point it's
+        // on, if any.)
+        let mut out: Vec<(u32, u64)> = Vec::new();
+        for (k, id) in js {
+            let p = pts[at[k]];
+            match line.iter().position(|q| *q == p) {
+                Some(x) => out.push((if closed && x == m - 1 { 0 } else { x } as u32, id)),
+                None => {
+                    JUNCTIONS_OTHER_LOST.fetch_add(1, Ordering::Relaxed);
+                }
+            }
+        }
+        out.sort_unstable();
+        out.dedup();
+        JUNCTIONS_OTHER.fetch_add(out.len() as u64, Ordering::Relaxed);
+        return Some(out);
     } else {
         JUNCTIONS_LOST.fetch_add(1, Ordering::Relaxed);
         return None;
     };
-    let mut out: Vec<(u32, u64)> = jn
-        .of(ids)
+    let mut out: Vec<(u32, u64)> = js
         .into_iter()
         .map(|(k, id)| {
             let mut x = if reversed { m - 1 - at[k] } else { at[k] };
@@ -954,7 +980,7 @@ fn junctions_of(jn: &crate::junctions::Junctions, ids: &[u64], c: &[f64], g: &Ge
     // (Two nodes on one point, under a metre apart: both, at its index.)
     out.sort_unstable();
     out.dedup();
-    JUNCTIONS.fetch_add(out.len() as u64, Ordering::Relaxed);
+    if loose { JUNCTIONS_OTHER.fetch_add(out.len() as u64, Ordering::Relaxed) } else { JUNCTIONS.fetch_add(out.len() as u64, Ordering::Relaxed) };
     Some(out)
 }
 
@@ -1087,7 +1113,9 @@ pub fn tile_records(ctx: &Ctx, stats: &Stats, tip: u32, clean: &dyn Fn(&crate::t
                 continue;
             }
             let network = ctx.junctions.is_some() && crate::junctions::is_network(&raw);
-            let c0 = if network { Some(c.clone()) } else { None };
+            // (Option A: another way with a point on the network, its junctions there too.)
+            let other = !network && ctx.junctions.as_ref().is_some_and(|jn| tile.way_node_ids(i).is_some_and(|ids| jn.touches(&ids)));
+            let c0 = if network || other { Some(c.clone()) } else { None };
             let g = way_geometry(c, tile.is_area(i));
             rec.b = Some(bbox_of(&g));
             rec.set("b");
@@ -1095,11 +1123,11 @@ pub fn tile_records(ctx: &Ctx, stats: &Stats, tip: u32, clean: &dyn Fn(&crate::t
             rec.set("p");
             if may_contain(&rec.tags, ctx.all_containers) && ctx.is_container(&g, 1e15 + id as f64, tip) {
                 if is_building(&rec.tags) {
-                    let k = building_geometry(&g, None);
+                    let k = if other { unsquared(&g, true) } else { building_geometry(&g, None) };
                     stats.count_way(&k);
                     rec.keep(&k);
                 } else {
-                    let k = square_area(&g, None);
+                    let k = if other { unsquared(&g, false) } else { square_area(&g, None) };
                     AREA_SQUARE.fetch_add(k.n[0], Ordering::Relaxed);
                     rec.keep(&k);
                 }
@@ -1119,7 +1147,7 @@ pub fn tile_records(ctx: &Ctx, stats: &Stats, tip: u32, clean: &dyn Fn(&crate::t
                     rec.set("pt");
                     stats.points.fetch_add(1, Ordering::Relaxed);
                 } else {
-                    let k = building_geometry(&g, None);
+                    let k = if other { unsquared(&g, true) } else { building_geometry(&g, None) };
                     stats.count_way(&k);
                     rec.keep(&k);
                     stats.kept.fetch_add(1, Ordering::Relaxed);
@@ -1134,7 +1162,7 @@ pub fn tile_records(ctx: &Ctx, stats: &Stats, tip: u32, clean: &dyn Fn(&crate::t
                 from_water(ctx, stats, &mut rec, WAY, Some(&g));
                 as_dot(stats, &mut rec, Some(&g));
             } else {
-                let k = square_area(&g, None);
+                let k = if other { unsquared(&g, false) } else { square_area(&g, None) };
                 if k.n[0] > 0 {
                     AREA_SQUARE.fetch_add(k.n[0], Ordering::Relaxed);
                 }
@@ -1144,7 +1172,8 @@ pub fn tile_records(ctx: &Ctx, stats: &Stats, tip: u32, clean: &dyn Fn(&crate::t
             route_of(ctx, &mut rec, &tile, i);
             if let (Some(jn), Some(c0), Some(g)) = (&ctx.junctions, &c0, &rec.g) {
                 if let Some(ids) = tile.way_node_ids(i) {
-                    if let Some(j) = junctions_of(jn, &ids, c0, g) {
+                    let js = if network { jn.of(&ids) } else { jn.of_other(&ids) };
+                    if let Some(j) = junctions_of(js, &ids, c0, g, !network) {
                         if !j.is_empty() {
                             rec.j = Some(j);
                             rec.set("j");
@@ -1255,6 +1284,19 @@ mod tests {
     use crate::mercator::Box;
 
     #[test]
+    fn a_way_on_the_network_keeps_its_points_unsquared() {
+        // (Option A: a squared garage keeps only corners; one a driveway meets, every point,
+        // so a junction mid-wall has its own.)
+        let mid = [-80.00004, 43.0];
+        let ring = vec![[-80.0, 43.0], mid, [-80.00009, 43.0], [-80.00009, 43.00007], [-80.0, 43.00007], [-80.0, 43.0]];
+        let g = Geom::Polygon(vec![ring]);
+        let r5p = [r5(mid[0]), r5(mid[1])];
+        let ring_of = |k: &Kept| match &*k.g { Geom::Polygon(rs) => rs[0].clone(), _ => panic!() };
+        assert!(ring_of(&unsquared(&g, true)).contains(&r5p));
+        assert_eq!(ring_of(&unsquared(&g, true)).len(), 6);
+    }
+
+    #[test]
     fn two_junctions_on_one_point_are_both_kept() {
         // Nodes 1 and 2 under a metre apart (here, on one spot): one point of the kept shape,
         // and both its junctions (a roundabout's node a street ends at, beside another).
@@ -1262,7 +1304,7 @@ mod tests {
         let pt = |k: usize| { let p = crate::geometry::to_lon_lat(c[2 * k], c[2 * k + 1]); [r5(p[0]), r5(p[1])] };
         let g = Geom::LineString(vec![pt(0), pt(2)]);
         let jn = crate::junctions::Junctions::of_shared(&[2]);
-        assert_eq!(junctions_of(&jn, &[1, 2, 3], &c, &g), Some(vec![(0, 1), (0, 2), (1, 3)]));
+        assert_eq!(junctions_of(jn.of(&[1, 2, 3]), &[1, 2, 3], &c, &g, false), Some(vec![(0, 1), (0, 2), (1, 3)]));
     }
 
     /// The Egg Fountain (way 182450369, issue #271): a 3.1 by 3.5 m rectangle, turned.
