@@ -15,7 +15,7 @@ export const TABLES = {
     cols: [
       ["name", "Its <code>name</code>, else its <code>brand</code>, else the first of its other names (see <code>alias</code>).", "read"],
       ["alias", "Any of its names: its <code>name</code>, <code>alt_name</code>, <code>loc_name</code>, <code>short_name</code>, <code>official_name</code>, <code>old_name</code> or <code>brand</code>, each of a <code>;</code>-separated list. A thing has a row for each of its names; <code>name</code> searches only the main one.", "read"],
-      ["alias_tag", "Which key the alias comes from: <code>name</code>, <code>alt_name</code>, <code>loc_name</code>, <code>short_name</code>, <code>official_name</code>, <code>old_name</code> or <code>brand</code>."],
+      ["alias_key", "Which key the alias comes from: <code>name</code>, <code>alt_name</code>, <code>loc_name</code>, <code>short_name</code>, <code>official_name</code>, <code>old_name</code> or <code>brand</code>."],
       ["osm", "Its OpenStreetMap id: n, w or r and a number, like r2062153."],
       ["kind", "What it is: <code>amenity=cafe</code>, <code>highway=residential</code>… When a thing has multiple kinds, only one is shown.  TODO: join against the pois table to find all of its kinds."],
       ["addr", "Its address, where it has one."],
