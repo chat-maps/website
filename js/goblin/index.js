@@ -1074,12 +1074,13 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       const shapes = []; // [feature, the record, its huge shapes] to read
       for (const { records, big } of loaded) {
         for (const r of records) {
+          // (Its box first: a small box's tiles hold many more than it.)
+          const box = r.b || (r.p && [r.p[0], r.p[1], r.p[0], r.p[1]]); // (none: an empty shape)
+          if (!box || !within(box)) continue;
           const type = TYPES[r.t];
           const key = r.t + r.id;
           if (seen.has(key)) continue;
           if (!filter(r.tags, type, r.id)) continue;
-          const box = r.b || (r.p && [r.p[0], r.p[1], r.p[0], r.p[1]]); // (none: an empty shape)
-          if (!box || !within(box)) continue;
           seen.add(key);
           const properties = { ...r.tags, "@type": type, "@id": r.id };
           if (r.b) properties["@bbox"] = r.b;
