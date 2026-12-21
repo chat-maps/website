@@ -92,7 +92,7 @@ function start() {
           // (A JSON object, as tags are, not GeoJSON: a row for each of its keys, under the column's name.)
           const o = jsonObject(rows[i][k]);
           if (!o) return row(el("th", "", c), td(c, rows[i][k]));
-          const keys = Object.keys(o);
+          const keys = Object.keys(o).sort();
           row(el("th", "", c), el("td", "pop-n", keys.length ? `${keys.length} key${keys.length === 1 ? "" : "s"}` : "none"));
           for (const key of keys) row(el("th", "pop-key", key), td(key, typeof o[key] === "string" ? o[key] : JSON.stringify(o[key])), "pop-sub");
         });
