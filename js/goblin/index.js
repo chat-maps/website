@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // An experiment: read OSM features from a "goblin" sidecar (goblin-rs)
-// instead of the GOB. A sidecar keeps every tagged feature's tags and IDs, but a
-// feature the basemap's vector tiles draw keeps only a label point and a bbox: its
-// shape is drawn from the tiles, picked out by ID ("@tile", for js/main.js), and below
-// zoom 14, where the tiles leave out small things, from a coarse outline. Whatever
-// the tiles lack keeps its geometry (rounded to ~1 m, simplified to ~5 m).
+// instead of the GOB. A sidecar keeps every tagged feature's tags, IDs and its own
+// shape (#608): as mapped, on a ~1 m grid (#646; simplified to ~5 m before), buildings
+// squared where they fit, and below zoom 14 a big one's coarse outline too. (A sidecar
+// built with BASEMAP_IDS=1, as before #608, keeps only a label point and a bbox for what
+// the basemap's vector tiles draw, a plain building: its shape is drawn from the tiles,
+// picked out by ID, "@tile", for js/main.js.)
 //
 // openGoblin(base) answers like js/gob's archive: info, tilesFor(bbox), query({bbox, filter}).
 
