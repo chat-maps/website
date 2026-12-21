@@ -256,6 +256,38 @@ where abs(a.lon - b.lon) < 0.0001 and abs(a.lat - b.lat) < 0.0001 and distance(a
 order by metres`,
   },
   {
+    label: "one-way traps in the Region of Waterloo",
+    caption: "Points a car can drive into but not out of, or out of but not into, going by each way's `oneway` tag and `forward`. Motorways and roundabouts are one-way without the tag. A one-way ramp that ends at a parking garage's outline is fine, so those are left out.",
+    shows: "map",
+    budget: 10,
+    sql: `with arms as materialized (
+  select node, lon, lat, geom, name, forward,
+    case
+      when json_extract(tags, '$.oneway') in ('yes', '1', 'true') then 1
+      when json_extract(tags, '$.oneway') = '-1' then -1
+      when json_extract(tags, '$.oneway') is null and (kind = 'highway=motorway' or json_extract(tags, '$.junction') = 'roundabout') then 1
+      else 0
+    end as oneway
+  from junctions
+  where kind in ('highway=motorway', 'highway=motorway_link', 'highway=trunk', 'highway=trunk_link', 'highway=primary', 'highway=primary_link',
+    'highway=secondary', 'highway=secondary_link', 'highway=tertiary', 'highway=tertiary_link', 'highway=unclassified', 'highway=residential',
+    'highway=living_street', 'highway=service')
+    and within(geom, 'Region of Waterloo')
+), traps as (
+  select node, lon, lat, geom, group_concat(distinct name) as streets, count(*) as arms,
+    sum(oneway = 0 or oneway * (2 * forward - 1) > 0) as ways_out,
+    sum(oneway = 0 or oneway * (2 * forward - 1) < 0) as ways_in
+  from arms
+  group by node
+  having ways_out = 0 or ways_in = 0
+)
+select node, lon, lat, streets, case when ways_out = 0 then 'no way out' else 'no way in' end as trap from traps t
+where not exists (
+  select 1 from pois p
+  where p.kind = 'amenity=parking' and within(p.geom, around(t.geom, 300)) and intersects(outline(around(t.geom, 3)), p.shape)
+)`,
+  },
+  {
     label: "Waterloo's biggest parks",
     shows: "map",
     sql: `select name, round(area(shape)) as m2, centroid(shape) as centre, shape

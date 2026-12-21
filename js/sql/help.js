@@ -88,7 +88,7 @@ export const TABLES = {
       ["forward", "1 if this row leaves along the way's own direction (the way it's drawn, and a one-way street's), 0 if against it."],
       ["bearing", "The direction it leaves in, in degrees clockwise from north."],
     ],
-    examples: ["dead ends in Waterloo", "five-way intersections in the Region of Waterloo", "where roads cross railways in Kitchener", "near misses on the University of Waterloo campus"],
+    examples: ["dead ends in Waterloo", "five-way intersections in the Region of Waterloo", "where roads cross railways in Kitchener", "near misses on the University of Waterloo campus", "one-way traps in the Region of Waterloo"],
   },
 };
 
