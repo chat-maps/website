@@ -293,7 +293,7 @@ export function openHelp({ examples, onTry, page, current = () => null }) {
   function render(id) {
     const parts = [];
     if (id === "start") {
-      parts.push(el("h3", "", "SQLite, over the whole planet, in your browser"));
+      parts.push(el("h3", "", "Query OSM using SQL"));
       parts.push(el("p", "help-lede", `We expose five <a href="https://www.sqlite.org/vtab.html" target="_blank" rel="noopener">virtual tables</a>. Queries against them read only as much as needed to satisfy the WHERE and LIMIT clauses -- it's important to specify them!`));
       let cards, group;
       for (const [t, d] of Object.entries(TABLES)) {
