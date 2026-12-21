@@ -3,7 +3,7 @@ import { outlineBuildings, waiting, waitingIn } from "./core/outlines.js";
 import { neighbourCandidates } from "./core/boundaries.js";
 import { placement } from "./core/adjoin.js";
 import { namesBrands, withBrands, loadBrandLists } from "./core/brands.js";
-import { warmUp as warmData, warmLayer, NAMES_URL, usingGoblin, takeTraffic, takeReadTime, sessionDownloads, fetchLayer, mapCountries, fetchOutline, describeQuery, progressDetail, layersDetail, findNamed, namedLayer, mostlyNamed, thingsIn, boundariesIn, findAddress, namedFeatures, containersAt, mallAt, adminLevelOf, bytesFor, isLight, primeSize, sizeOf } from "./core/data.js";
+import { warmUp as warmData, warmLayer, NAMES_URL, usingGoblin, takeTraffic, takeReadTime, sessionDownloads, fetchLayer, mapCountries, fetchOutline, describeQuery, progressDetail, layersDetail, findNamed, fromNameIndex, thingsIn, boundariesIn, findAddress, namedFeatures, containersAt, mallAt, adminLevelOf, bytesFor, isLight, primeSize, sizeOf } from "./core/data.js";
 import { PIN_COLOR, pinsGeoJSON, pinAt, pinName, pinTextIn, addressPrefix, addressMatches, pinNameIn, nameSuggestions, suggestionLines, withAreaPlaces, crossingIn, crossingPins } from "./core/pins.js";
 import { summarize, summaryHTML, hitTest, inRing } from "./core/featureinfo.js";
 import { snapLine, tileClass } from "./core/snap.js";
@@ -2926,13 +2926,16 @@ async function onSend() {
       setBusy(true, `Looking for “${name}” in the area`);
       const area = areaGeometry();
       // From the name index, if it has the name: a block or two, not every tile of the
-      // area. Else the tiles: an index built before routes were (#406) hasn't the ixpress. (Things that may be a
-      // name only if that's most of a name: mostlyNamed.)
+      // area. Else the tiles, for a name that surely is one: an index built before routes
+      // were (#406) hasn't the ixpress. Not for a maybe the index has none of (fromNameIndex).
       if (names) {
-        let fs = await names.named(name, { bbox: state.spec.bbox, area }).catch((err) => (logEvent("error", `name index: ${err.message}`), []));
-        if (maybe) fs = fs.filter((f) => mostlyNamed(name, f.properties));
-        namesRead(`“${name}”: ${fs.length} features of that name`);
-        if (fs.length) return namedLayer(name, fs, { like });
+        const got = await fromNameIndex(name, () => names.named(name, { bbox: state.spec.bbox, area }), { maybe, like, onError: (err) => logEvent("error", `name index: ${err.message}`) });
+        namesRead(`“${name}”: ${got.found} features of that name`);
+        if (got.layer) return got.layer;
+        if (!got.scanTiles) {
+          logEvent("app", `"${name}": not looked for in the map's tiles (the name index has none of that name)`);
+          return null;
+        }
       }
       // (Not, for a maybe, where the area is too big to read whole: "ski areas in British
       // Columbia" once BC is kept whole. Not a name, then; the message reads as a layer.)
