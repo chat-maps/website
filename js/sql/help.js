@@ -232,7 +232,7 @@ export const PAGE_EXAMPLES = {
   styling: ["Kitchener's parks, on the map", "ski runs in The Blue Mountains, on the map", "Kitchener's parks and bus stops, in its boundary", "Kitchener's neighbourhoods, coloured by their playgrounds", "Kitchener's bus routes, in their own colours", "Kitchener's libraries, 1 km around each, and the schools inside"],
   advanced: ["Waterloo's parks, their nearest bus stops, and the routes that stop there", "cafés in each of Kitchener's neighbourhoods, as bubbles", "Kitchener's neighbourhoods, by cafés per square kilometre", "how far Waterloo homes are from a bus stop, as a chart", "Kitchener in a grid: how far each spot is from a supermarket", "Kitchener in a grid: which spots have a supermarket, a pharmacy and a school within 800 m", "Kitchener's busiest bus corridors", "a brewery crawl across the Region of Waterloo, the nearest one next"],
   relations: ["a TGV line by its OSM id, with no box", "…then its members: the TGV line's two routes", "ION's stops, in order", "the bus routes that stop at Kitchener's Central Station", "the routes that serve Kitchener's Central Station, by its parents", "Switzerland, from its boundary"],
-  params: ["homes in a place more than a walk from a bus stop", "fast food in the map's view"],
+  params: ["fast food in the map's view", "homes in a place more than a walk from a bus stop"],
   budget: ["every address numbered 1"],
 };
 
@@ -380,9 +380,12 @@ export function openHelp({ examples, onTry, page, current = () => null }) {
       parts.push(legend(), ...examplesOf(id));
     } else if (id === "params") {
       parts.push(el("h3", "", "Parameters"));
-      parts.push(el("p", "help-lede", "A named parameter, <code>:place</code> (or <code>@place</code>, <code>$place</code>), gets an input box under the query. The value entered in the box will be substituted for the placeholder when the query runs."));
+      // (Each parameter's text, then its example.)
+      const one = (label) => [byLabel.get(label)].filter(Boolean).map(card);
       parts.push(el("p", "help-lede", "<b>:viewport</b>. <code>:viewport</code> is a special parameter that is a GeoJSON shape representing the current viewport of the map. Use with <code>within(...)</code> to search an area by map."));
-      parts.push(el("h5", "", "Examples"), legend(), ...examplesOf(id));
+      parts.push(el("h5", "", "Example"), legend(), ...one("fast food in the map's view"));
+      parts.push(el("p", "help-lede", "Any other named parameter, <code>:place</code> (or <code>@place</code>, <code>$place</code>), gets an input box under the query. The value entered in the box will be substituted for the placeholder when the query runs."));
+      parts.push(el("h5", "", "Example"), ...one("homes in a place more than a walk from a bus stop"));
     } else if (id === "budget") {
       parts.push(el("h3", "", "The read budget"));
       parts.push(el("p", "help-lede", "A query stops once it exceeds its read budget. You can adjust the budget to be higher. Re-running the same query may succeed even without adjusting the budget -- the previously fetched data will be re-used and not count against the budget on the re-run."));
