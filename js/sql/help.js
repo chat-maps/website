@@ -381,8 +381,8 @@ export function openHelp({ examples, onTry, page, current = () => null }) {
     } else if (id === "params") {
       parts.push(el("h3", "", "Parameters"));
       parts.push(el("p", "help-lede", "A named parameter, <code>:place</code> (or <code>@place</code>, <code>$place</code>), gets an input box under the query. The value entered in the box will be substituted for the placeholder when the query runs."));
-      parts.push(el("p", "help-lede", "<em>:viewport</em>. <code>:viewport</code> is a special parameter that is a GeoJSON shape representing the current viewport of the map. Use with <code>within(...)</code> to search an area by map."));
-      parts.push(el("h5", "", "Example"), legend(), ...examplesOf(id));
+      parts.push(el("p", "help-lede", "<b>:viewport</b>. <code>:viewport</code> is a special parameter that is a GeoJSON shape representing the current viewport of the map. Use with <code>within(...)</code> to search an area by map."));
+      parts.push(el("h5", "", "Examples"), legend(), ...examplesOf(id));
     } else if (id === "budget") {
       parts.push(el("h3", "", "The read budget"));
       parts.push(el("p", "help-lede", "A query stops once it exceeds its read budget. You can adjust the budget to be higher. Re-running the same query may succeed even without adjusting the budget -- the previously fetched data will be re-used and not count against the budget on the re-run."));
