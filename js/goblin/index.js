@@ -178,11 +178,24 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     for (const [i, start] of list) if (!known.has(i)) { known.set(i, { file: `tiles.${i}.pack`, start, i }); added = true; }
     if (added) parts = [...known.values()].sort((a, b) => a.start - b.start);
   };
+  // (A range past the parts the visit's tiles told it of, a huge shape's of somewhere else:
+  // all their starts, from the parts' own file, once.)
+  let allParts = null;
+  const learnAll = () => (allParts ??= (async () => {
+    const r = await fetchFn(`${base}/${ownParts.file}`);
+    if (!r.ok) throw new Error(`goblin: ${base}/${ownParts.file}: HTTP ${r.status}`);
+    learnParts(partsOf(await r.json(), "tiles").map((p, i) => [i, p.start]));
+  })());
   const range = async (what, start, length) => {
     const end = start + length, reads = [];
     for (let at = start; at < end;) {
-      const part = parts[partIndex(parts, at)];
-      const next = known.get(part.i + 1);
+      let part = parts[partIndex(parts, at)];
+      let next = known.get(part.i + 1);
+      if (!next && part.i + 1 < partsCount && fromPieces) {
+        await learnAll();
+        part = parts[partIndex(parts, at)];
+        next = known.get(part.i + 1);
+      }
       if (!next && part.i + 1 < partsCount) throw new Error(`goblin: ${what}: part ${part.i + 1}'s start isn't known`);
       const stop = Math.min(end, next ? next.start : Infinity);
       reads.push(rangeOf(what, part.file, at - part.start, stop - at));
