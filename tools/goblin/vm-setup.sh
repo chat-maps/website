@@ -9,6 +9,7 @@
 # looks for it, run from REPO_DIR) as soon as it has rclone, Node and the repo.
 #   REPO_DIR  where the repo goes (default: the home of the user running sudo, /website)
 #   NO_FETCH=1  don't start the planet's download
+#   NO_PERF=1   carry on if perf won't install (pipeline.sh's PROFILE=1 then has no CPU profile)
 set -euo pipefail
 
 if [ "$(id -u)" != 0 ]; then echo "run it as root (sudo)" >&2; exit 1; fi
@@ -29,14 +30,21 @@ log "packages"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
 apt-get install -y -qq build-essential pkg-config git curl ca-certificates unzip xz-utils zstd time tmux iftop > /dev/null
-# perf, for pipeline.sh's PROFILE=1 only: the running kernel's own (linux-tools-generic's
-# alone may be for another kernel), checked to run. Without it, a warning: the build
-# doesn't need it, and PROFILE=1 then records its threads' states alone.
-apt-get install -y -qq "linux-tools-$(uname -r)" linux-tools-common > /dev/null 2>&1 \
-  || apt-get install -y -qq linux-tools-generic linux-tools-common > /dev/null 2>&1 || true
-perf_bin=$(ls /usr/lib/linux-tools/*/perf /usr/lib/linux-tools-*/perf 2> /dev/null | tail -1 || true)
-if [ -z "$perf_bin" ] || ! "$perf_bin" --version > /dev/null 2>&1; then
-  echo "vm-setup: perf didn't install (linux-tools-$(uname -r)): carrying on without it (PROFILE=1 has no CPU profile)" >&2
+# perf, for pipeline.sh's PROFILE=1: the running kernel's own (linux-tools-generic's
+# alone may be for another kernel), else linux-perf (Ubuntu 25.10 on, Debian), else
+# linux-tools-generic's; checked to run. None: stop (NO_PERF=1: carry on without it).
+perf_bin() { { ls /usr/lib/linux-tools/*/perf /usr/lib/linux-tools-*/perf /usr/bin/perf_* 2> /dev/null | tail -1; command -v perf; } | while read -r b; do "$b" --version > /dev/null 2>&1 && { echo "$b"; break; }; done; }
+for pkg in "linux-tools-$(uname -r)" linux-perf linux-tools-generic; do
+  [ -n "$(perf_bin)" ] && break
+  apt-get install -y -qq "$pkg" linux-tools-common > /dev/null 2>&1 || apt-get install -y -qq "$pkg" > /dev/null 2>&1 || true
+done
+if [ -n "$(perf_bin)" ]; then
+  log "perf: $(perf_bin) ($("$(perf_bin)" --version))"
+elif [ "${NO_PERF:-}" = 1 ]; then
+  echo "vm-setup: no perf (tried linux-tools-$(uname -r), linux-perf, linux-tools-generic): carrying on (NO_PERF=1)" >&2
+else
+  echo "vm-setup: no perf (tried linux-tools-$(uname -r), linux-perf, linux-tools-generic). NO_PERF=1 to carry on without it" >&2
+  exit 1
 fi
 
 if ! command -v rclone > /dev/null; then

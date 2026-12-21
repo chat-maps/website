@@ -73,7 +73,7 @@ profile() {
   for _ in 1 2 3 4 5 6 7 8 9 10; do p=$(pgrep -P "$pid" | head -1) && [ -n "$p" ] && break; sleep 0.2; done
   [ -n "$p" ] || p=$pid
   # (linux-tools' own first: /usr/bin/perf is a wrapper that refuses a kernel it wasn't built for.)
-  local bin; bin=$(ls /usr/lib/linux-tools/*/perf /usr/lib/linux-tools-*/perf 2> /dev/null | tail -1)
+  local bin; bin=$(ls /usr/lib/linux-tools/*/perf /usr/lib/linux-tools-*/perf /usr/bin/perf_* 2> /dev/null | tail -1)
   [ -n "$bin" ] || bin=$(command -v perf || true)
   if [ -n "$bin" ] && "$bin" --version > /dev/null 2>&1; then
     "$bin" record -q -F 49 -p "$p" -o "$WORK/$name.perf" > /dev/null 2>&1 & perf=$!
