@@ -146,7 +146,7 @@ if ! has kinds 3 || ! has areas 2; then
   if [ ! -s "$WORK/themed/index.json" ]; then
     find "$WORK/themed" -depth -delete 2>/dev/null || true
     # (Its heads' tallies, #585: beside the packs, not uploaded, for the columns' exact counts.)
-    step themed env TALLIES="$WORK/tallies.bin" "$B" themed "$WORK/sidecar" "$WORK/themed" > "$WORK/themed.log"
+    step themed env TALLIES="$WORK/tallies.bin" BOUNDARIES="$WORK/boundaries.bin" "$B" themed "$WORK/sidecar" "$WORK/themed" > "$WORK/themed.log"
   fi
   # Its parts cut at the quadtree's cells, not by size (#432): before what reads them.
   if ! node -e 'process.exit(require(process.argv[1]).cut === "cells" ? 0 : 1)' "$(realpath "$WORK/themed/index.json")"; then
@@ -253,8 +253,11 @@ if [ "${PACKS_ONLY:-}" != 1 ] && [ ! -s "$WORK/names/index.json" ]; then
     step qrank curl -sSfL -o "$WORK/qrank.db.part" https://github.com/hikeratlas/qrank/releases/download/latest/qrank.db > "$WORK/qrank.log" 2>&1
     mv "$WORK/qrank.db.part" "$qrank"
   fi
-  # (SIDECAR: the boundaries' shapes, which the packs don't keep, #646.)
-  step names env AREAS="$WORK/areas.json" CROSSINGS="$WORK/crossings.tsv" QRANK="$qrank" SIDECAR="$WORK/sidecar" "$B" names "$WORK/themed" "$WORK/names" > "$WORK/names.log"
+  # (The boundaries' shapes, which the packs don't keep, #646: themed's BOUNDARIES file, or
+  # the whole sidecar for packs made before it.)
+  bounds=(SIDECAR="$WORK/sidecar")
+  [ -s "$WORK/boundaries.bin" ] && bounds=(BOUNDARIES="$WORK/boundaries.bin")
+  step names env AREAS="$WORK/areas.json" CROSSINGS="$WORK/crossings.tsv" QRANK="$qrank" "${bounds[@]}" "$B" names "$WORK/themed" "$WORK/names" > "$WORK/names.log"
 fi
 # (After the name index, which reads the boundaries' shapes from it, #646.)
 [ "${DROP_SIDECAR:-}" != 1 ] || find "$WORK/sidecar" -depth -delete

@@ -162,7 +162,7 @@ jobs:
           grep -P '\tKing Street North\t.*University Avenue' out/slice-crossings.tsv
       - name: Convert it, and read it back as the browser does (its records the sidecar's; exactly, off the grid)
         run: |
-          tools/goblin-rs/target/release/goblin-rs themed out/sc out/themed
+          BOUNDARIES=out/boundaries.bin tools/goblin-rs/target/release/goblin-rs themed out/sc out/themed
           GRID=2 tools/goblin-rs/target/release/goblin-rs themed out/sc out/themed-grid2
           node tools/goblin/roundtrip.mjs out/sc out/themed exact
           node tools/goblin/roundtrip.mjs out/sc out/themed-grid2
@@ -184,6 +184,9 @@ jobs:
           test ! -e out/names/addrall.bin
           (unset QRANK; ! $rs names out/themed out/names-noq 2> out/names-noq.err)
           grep -q QRANK out/names-noq.err
+          # (The boundaries' shapes from themed's file, not the sidecar: the same index.)
+          (unset SIDECAR; BOUNDARIES=out/boundaries.bin $rs names out/themed out/names-bounds > /dev/null)
+          diff -r out/names out/names-bounds
       - name: Its head columns (also in small blocks and parts, and with PACKS)
         run: |
           tools/goblin-rs/target/release/goblin-rs columns out/themed out/columns

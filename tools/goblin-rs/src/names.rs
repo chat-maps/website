@@ -1580,24 +1580,80 @@ fn boundary_of(get: &dyn Fn(&str) -> Option<String>, refs: Vec<&Vec<Pt>>, seen: 
 
 /// The administrative boundaries of a sidecar tile's records (#646: the packs keep no
 /// relation's shape), as towns_of finds them in the packs'.
-fn sidecar_boundaries(recs: &[crate::codec::Rec], seen: &std::sync::Mutex<FxHashSet<(String, [u64; 4], u64, usize)>>) -> (Vec<Bnd>, Vec<Admin>) {
+/// A sidecar tile's admin boundaries, as names reads them (#646: the packs keep no
+/// relation's shape): each one's tags and rings (its o, or g, if a polygon), in order.
+/// goblin-rs themed writes a planet's in one file (BOUNDARIES), so names needn't read the
+/// whole sidecar. Its bytes: the count, then each one's tags (k, v) and rings (points as
+/// little-endian f64 pairs).
+pub fn boundaries_bin(recs: &[crate::codec::Rec]) -> Vec<u8> {
     use crate::geometry::Geom as G;
-    let (mut bnds, mut admins) = (Vec::new(), Vec::new());
-    for r in recs {
-        if r.tag("boundary") != Some("administrative") || !an_area(r.tag("type")) {
-            continue;
+    use crate::recbin::{str, uv};
+    let polygon = |g: &&G| matches!(g, G::Polygon(_) | G::MultiPolygon(_));
+    let list: Vec<&crate::codec::Rec> = recs.iter().filter(|r| r.tag("boundary") == Some("administrative") && an_area(r.tag("type"))).collect();
+    let mut out = Vec::new();
+    uv(&mut out, list.len() as u64);
+    for r in list {
+        uv(&mut out, r.tags.len() as u64);
+        for (k, v) in &r.tags {
+            str(&mut out, k);
+            str(&mut out, v);
         }
-        let polygon = |g: &&G| matches!(g, G::Polygon(_) | G::MultiPolygon(_));
-        let refs: Vec<&Vec<Pt>> = match r.o.as_ref().filter(polygon).or(r.g.as_ref().filter(polygon)) {
+        let rings: Vec<&Vec<Pt>> = match r.o.as_ref().filter(polygon).or(r.g.as_ref().filter(polygon)) {
             Some(G::Polygon(rs)) => rs.iter().collect(),
             Some(G::MultiPolygon(ps)) => ps.iter().flatten().collect(),
             _ => Vec::new(),
         };
-        let get = |k: &str| r.tag(k).map(str::to_string);
-        boundary_of(&get, refs, seen, &mut bnds, &mut admins);
+        uv(&mut out, rings.len() as u64);
+        for ring in rings {
+            uv(&mut out, ring.len() as u64);
+            for p in ring {
+                out.extend_from_slice(&p[0].to_le_bytes());
+                out.extend_from_slice(&p[1].to_le_bytes());
+            }
+        }
+    }
+    out
+}
+
+/// boundaries_bin's, read back: their towns' areas and regions' and countries' shapes.
+fn boundaries_of(b: &[u8], seen: &std::sync::Mutex<FxHashSet<(String, [u64; 4], u64, usize)>>) -> (Vec<Bnd>, Vec<Admin>) {
+    let mut at = 0usize;
+    let uv = |at: &mut usize| -> u64 {
+        let (mut v, mut m) = (0u64, 1u64);
+        loop {
+            let c = b[*at];
+            *at += 1;
+            v += (c as u64 & 127) * m;
+            if c < 128 {
+                return v;
+            }
+            m *= 128;
+        }
+    };
+    let text = |at: &mut usize| -> String {
+        let n = uv(at) as usize;
+        let s = std::str::from_utf8(&b[*at..*at + n]).unwrap().to_string();
+        *at += n;
+        s
+    };
+    let f = |at: &mut usize| -> f64 {
+        let v = f64::from_le_bytes(b[*at..*at + 8].try_into().unwrap());
+        *at += 8;
+        v
+    };
+    let (mut bnds, mut admins) = (Vec::new(), Vec::new());
+    for _ in 0..uv(&mut at) {
+        let tags: Vec<(String, String)> = (0..uv(&mut at)).map(|_| (text(&mut at), text(&mut at))).collect();
+        let rings: Vec<Vec<Pt>> = (0..uv(&mut at)).map(|_| (0..uv(&mut at)).map(|_| [f(&mut at), f(&mut at)]).collect()).collect();
+        let get = |k: &str| tags.iter().find(|(key, _)| key == k).map(|(_, v)| v.clone());
+        boundary_of(&get, rings.iter().collect(), seen, &mut bnds, &mut admins);
     }
     (bnds, admins)
 }
+
+/// boundaries_bin's file (goblin-rs themed BOUNDARIES), zstd: this, then each sidecar tile's
+/// bbox (4 f64), length (u64) and boundaries_bin, in the sidecar index's order.
+pub const BOUNDARIES_MAGIC: &[u8; 4] = b"GB1\n";
 
 fn towns_of(chunks: &[Tile], seen: &std::sync::Mutex<FxHashSet<(String, [u64; 4], u64, usize)>>) -> (Vec<Town>, Vec<Bnd>, Vec<Admin>) {
     let mut out = Vec::new();
@@ -2576,14 +2632,32 @@ pub fn run(src: &str, out: &str) {
             c.extend(huge_admins(k));
             (a, b, c)
         }).collect();
-        // (#646: the boundaries' shapes from the sidecar, SIDECAR=dir, the packs keeping none.)
-        let side: Vec<(Vec<Bnd>, Vec<Admin>)> = match std::env::var("SIDECAR").ok().filter(|v| !v.is_empty()) {
-            None => Vec::new(),
-            Some(dir) => {
+        // (#646: the boundaries' shapes, the packs keeping none: from goblin-rs themed's
+        // BOUNDARIES file, or from the sidecar itself, SIDECAR=dir.)
+        let bounds_file = std::env::var("BOUNDARIES").ok().filter(|v| !v.is_empty());
+        let side: Vec<(Vec<Bnd>, Vec<Admin>)> = match (bounds_file, std::env::var("SIDECAR").ok().filter(|v| !v.is_empty())) {
+            (Some(path), _) => {
+                let raw = std::fs::read(&path).unwrap_or_else(|e| fail(&format!("BOUNDARIES={path}: {e}")));
+                let b = zstd::decode_all(&raw[..]).unwrap_or_else(|e| fail(&format!("BOUNDARIES={path}: {e}")));
+                if !b.starts_with(BOUNDARIES_MAGIC) {
+                    fail(&format!("BOUNDARIES={path}: not goblin-rs themed's boundaries"));
+                }
+                // (Each tile's: its bbox, its length, then its bytes.)
+                let (mut at, mut groups) = (4usize, Vec::new());
+                while at < b.len() {
+                    let tb: [f64; 4] = std::array::from_fn(|i| f64::from_le_bytes(b[at + 8 * i..at + 8 * i + 8].try_into().unwrap()));
+                    let n = u64::from_le_bytes(b[at + 32..at + 40].try_into().unwrap()) as usize;
+                    groups.push((tb, &b[at + 40..at + 40 + n]));
+                    at += 40 + n;
+                }
+                groups.into_par_iter().filter(|(tb, _)| bbox.is_none_or(|o| touches(tb, &o))).map(|(_, g)| boundaries_of(g, &seen)).collect()
+            }
+            (None, None) => Vec::new(),
+            (None, Some(dir)) => {
                 let si: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(format!("{dir}/index.json")).unwrap_or_else(|e| fail(&format!("SIDECAR={dir}: {e}")))).unwrap_or_else(|e| fail(&format!("SIDECAR={dir}: {e}")));
                 let ext = si["tileExt"].as_str().unwrap_or("json.gz").to_string();
                 let list: Vec<(String, [f64; 4])> = si["tiles"].as_array().map(|ts| ts.iter().map(|t| (t["tip"].to_string(), std::array::from_fn(|i| num_of(&t["bbox"][i], "a sidecar tile's bbox")))).collect()).unwrap_or_default();
-                list.into_par_iter().filter(|(_, b)| bbox.is_none_or(|o| touches(b, &o))).map(|(tip, _)| sidecar_boundaries(&crate::themed::tile_records(&dir, &ext, &tip), &seen)).collect()
+                list.into_par_iter().filter(|(_, b)| bbox.is_none_or(|o| touches(b, &o))).map(|(tip, _)| boundaries_of(&boundaries_bin(&crate::themed::tile_records(&dir, &ext, &tip)), &seen)).collect()
             }
         };
         let got: Vec<(Vec<Town>, Vec<Bnd>, Vec<Admin>)> = got.into_iter().chain(side.into_iter().map(|(b, a)| (Vec::new(), b, a))).collect();
