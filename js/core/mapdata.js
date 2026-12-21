@@ -11,7 +11,7 @@
 export const MAP_KEYS = new Set([
   "@id", "@type", "@pt", "@wz",
   "_c", "_colour", "_op", "_size", "_dir", "_hidden", "_joined", "_kind", "_lcolor", "_lv", "_n", "_outside", "_ov", "_rank", "_ref", "_slot", "_standin", "_text", "_w", "_widen",
-  "colour", "label", "n", "name", "picked",
+  "colour", "label", "n", "name", "picked", "row",
 ]);
 
 // Which feature, in a layer's data, one drawn stands for.
