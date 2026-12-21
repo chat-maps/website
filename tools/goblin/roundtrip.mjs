@@ -27,11 +27,18 @@ const read = (start, n) => {
   return buf;
 };
 const unz = (b) => (b.length ? gunzipSync(b) : Buffer.alloc(0));
+// A relation's own box (its members', stops and all, wider than its shape's): a pack keeps it
+// with a huge shape, else gives its shape's, as stored does.
+const ownBox = new Map();
+const asPacked = (r) => {
+  if (r.t === "r" && r.b) ownBox.set(`r/${r.id}`, r.b);
+  return stored(r);
+};
 const sourceOf = (tip) => {
   const ext = sidecar.tileExt || "json.gz";
   const data = readFileSync(`${src}/tiles/${tip}.${ext}`);
   const raw = ext.endsWith(".zst") ? zstdDecompressSync(data) : gunzipSync(data);
-  return (ext.startsWith("rec.") ? decodeRecords(raw) : JSON.parse(raw.toString())).filter((r) => !(r.t === "w" && !Object.keys(r.tags || {}).length)).map(stored); // (not ways kept for their shape alone: themed.rs shape_only)
+  return (ext.startsWith("rec.") ? decodeRecords(raw) : JSON.parse(raw.toString())).filter((r) => !(r.t === "w" && !Object.keys(r.tags || {}).length)).map(asPacked); // (not ways kept for their shape alone: themed.rs shape_only)
 };
 const key = (r) => `${r.t}/${r.id}`;
 const fail = (what) => { console.error(`differ: ${what}`); process.exit(1); };
@@ -57,6 +64,7 @@ for (const t of index.tiles) {
     const g = byKey.get(key(w));
     if (!g) fail(`tile ${t.tip}: ${key(w)} missing`);
     if (!("p" in w) && (head.big || []).some(([ty, id]) => `${ty}/${id}` === key(w))) delete g.p; // (a huge shape's point, in its chunk)
+    if (g.b && isDeepStrictEqual(g.b, ownBox.get(key(w)))) g.b = w.b;
     // (A huge shape's box, in its chunk, to 1e-5°.)
     if (g.b && w.b && g.b.length === w.b.length && g.b.every((v, i) => Math.abs(v - w.b[i]) <= 1.01e-5)) g.b = w.b;
     if (exact ? !isDeepStrictEqual(JSON.parse(JSON.stringify(g)), JSON.parse(JSON.stringify(w))) : !isDeepStrictEqual(g.tags, w.tags)) fail(`tile ${t.tip}: ${key(w)}\n  pack:    ${JSON.stringify(g).slice(0, 300)}\n  sidecar: ${JSON.stringify(w).slice(0, 300)}\n  keys differing: ${[...new Set([...Object.keys(g), ...Object.keys(w)])].filter((k) => JSON.stringify(g[k]) !== JSON.stringify(w[k])).map((k) => `${k}: ${JSON.stringify(g[k])} vs ${JSON.stringify(w[k])}`).join(", ")}`);
