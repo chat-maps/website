@@ -221,9 +221,18 @@ export const TABLES = {
     cols: { kind: "TEXT", name: "TEXT", osm: "TEXT", tags: "TEXT", popularity: "INTEGER", size_m2: "REAL", lon: "REAL", lat: "REAL", geom: "TEXT", shape: "TEXT", members: "TEXT", parents: "TEXT", junctions: "TEXT" },
     pushed: ["kind"],
     id: ["osm", "kind"],
-    needs: "a tag and a box: kind = 'amenity=cafe' (or like 'amenity=%') and within(geom, 'Kitchener') or lon and lat ranges",
+    needs: "a tag and a box: kind = 'amenity=cafe' (or like 'amenity=%') and within(geom, 'Kitchener') or lon and lat ranges; or, without a tag, a box at most 1 km across: within(geom, around(:point, 200))",
     plan(c, bbox) {
-      if (!c.kind || !bbox) return null;
+      if (!bbox) return null;
+      // Without a tag: every kind, in a small box (what's here), a row for each kind a
+      // feature has (js/goblin/kinds.js kindsOf, as the kinds copy has them; none, kind
+      // null). has_tag() still in its rule.
+      if (!c.kind) {
+        if (!smallBox(bbox)) return null;
+        const rule = {};
+        for (const { v: h } of c.tags || []) { const [hk, hv] = tagOf(h); if (rule[hk] === undefined || rule[hk] === "*") rule[hk] = hv; }
+        return { table: "pois", none: false, rules: [rule], any: true, need: [], test: null };
+      }
       const eq = c.kind.find((x) => x.op === "eq");
       const v = String(eq ? eq.v : c.kind.find((x) => x.op === "like").v);
       const m = eq ? /^([^=]+)=(.+)$/.exec(v) : /^([^=%_]+)=([^%_]*)%$/.exec(v);
@@ -244,6 +253,12 @@ export const TABLES = {
   },
 };
 
+// A box at most ANY_M metres across each way: small enough to read every kind in.
+const ANY_M = 1000;
+function smallBox([w, s, e, n]) {
+  const k = 111195;
+  return (n - s) * k <= ANY_M && (e - w) * k * Math.cos((((s + n) / 2) * Math.PI) / 180) <= ANY_M;
+}
 // has_tag's tag, 'key=value' or 'key' (any value): [key, value or "*"].
 function tagOf(t) {
   const s = String(t ?? ""), i = s.indexOf("=");
@@ -460,7 +475,7 @@ export function installTables(sqlite3, db, ask, scans) {
   // The held rows for this read (its key, its box), if any: at the second read of a key in
   // a query, the tag over the other reads' area, wider by half the box (pad), at once, if
   // the reader finds that cheap.
-  function holdFor(hkey, bbox, rules, fields, pad = bbox) {
+  function holdFor(hkey, bbox, rules, fields, pad = bbox, any = false) {
     let h = held.get(hkey);
     if (h && !holds(h.region, bbox)) h = null;
     if (h) return h;
@@ -472,7 +487,7 @@ export function installTables(sqlite3, db, ask, scans) {
     const hw = (pad[2] - pad[0]) / 2, hh = (pad[3] - pad[1]) / 2;
     const region = [Math.min(...others.map((b) => b[0])) - hw, Math.min(...others.map((b) => b[1])) - hh, Math.max(...others.map((b) => b[2])) + hw, Math.max(...others.map((b) => b[3])) + hh];
     if (!holds(region, bbox)) return null;
-    const all = ask({ rules, bbox: region, fields: [...new Set([...fields, "x", "y"])], ahead: true });
+    const all = ask({ rules, ...(any ? { anyKind: true } : {}), bbox: region, fields: [...new Set([...fields, "x", "y"])], ahead: true });
     return !all.declined && all.n <= HOLD_ROWS ? hold(hkey, region, all) : null;
   }
   for (const [name, t] of Object.entries(TABLES)) {
@@ -515,12 +530,12 @@ export function installTables(sqlite3, db, ask, scans) {
       cur.done = (!!bbox && (bbox[0] > bbox[2] || bbox[1] > bbox[3])) || eqs.some(([, v]) => v == null || v === "") || places.some((p) => p.empty) || !!plan.none;
       if (cur.done) return;
       // (A cursor read again, for each row of a join, say: its log once, how many times.)
-      const log = { table: name, key: plan.prefix ?? Object.entries(plan.rules[0])[0].join("="), areas: 0, read: 0, places: places.map((p) => p.label), times: 1 };
+      const log = { table: name, key: plan.prefix ?? (plan.any ? "every kind" : Object.entries(plan.rules[0])[0].join("=")), areas: 0, read: 0, places: places.map((p) => p.label), times: 1 };
       if (cur.log && scans.includes(cur.log) && cur.log.key === log.key && cur.log.places.join() === log.places.join()) cur.log.times++;
       else { cur.log = log; scans.push(log); }
       if (!seen.scans) seen.scans = scans[0];
       // A join's inner read, held (above)?
-      const h = hkey && bbox ? holdFor(hkey, bbox, plan.rules, fields) : null;
+      const h = hkey && bbox ? holdFor(hkey, bbox, plan.rules, fields, bbox, plan.any) : null;
       if (bbox && !h) seen.boxes.push({ key: hkey ?? log.key, box: bbox });
       if (h) {
         Object.assign(cur.log, { areas: 1, read: 1, unit: "box", held: true });
@@ -531,7 +546,7 @@ export function installTables(sqlite3, db, ask, scans) {
       // The next batch, and which of its rows (j: row i, or with width 2, j = 2i + way) pass.
       cur.next = (scan) => {
         const limit = c.limit?.[0]?.v != null ? +c.limit[0].v + (+c.offset?.[0]?.v || 0) : null;
-        const b = ask(scan == null ? (plan.rules ? { rules: plan.rules, bbox, boxes, fields, ...(limit > 0 ? { limit, rank: shaped ? (shaped.fine ||= geo.cover(shaped.geometry, shaped.box, shaped.has, 64)).boxes : null } : {}) } : { table: plan.table, prefix: plan.prefix, bbox, cells: plan.cells, fields }) : { scan });
+        const b = ask(scan == null ? (plan.rules ? { rules: plan.rules, ...(plan.any ? { anyKind: true } : {}), bbox, boxes, fields, ...(limit > 0 ? { limit, rank: shaped ? (shaped.fine ||= geo.cover(shaped.geometry, shaped.box, shaped.has, 64)).boxes : null } : {}) } : { table: plan.table, prefix: plan.prefix, bbox, cells: plan.cells, fields }) : { scan });
         Object.assign(cur.log, { areas: b.areas, read: b.read, unit: b.unit, via: plan.table });
         cur.scan = b.scan;
         cur.done = b.done;
@@ -619,8 +634,11 @@ export function installTables(sqlite3, db, ask, scans) {
           const has = new Set(plan.filter(([c]) => t.pushed.includes(c)).map(([c]) => c));
           // A plan with what the table needs, cheap; without, dear (xFilter then says
           // what's missing), so SQLite takes any other first.
-          const enough = name === "pois" ? has.has("kind") && plan.some(([c]) => BOX.includes(c) || c === "geom") : name === "crossings" ? has.has("a") || has.has("b") : name === "addresses" ? plan.some(([c, o]) => (c === "number" && o === "eq") || BOX.includes(c) || c === "geom") : has.size > 0;
-          ii.$estimatedCost = enough ? 100 / (1 + plan.length) : 1e12;
+          const enough = name === "pois" ? plan.some(([c]) => BOX.includes(c) || c === "geom") : name === "crossings" ? has.has("a") || has.has("b") : name === "addresses" ? plan.some(([c, o]) => (c === "number" && o === "eq") || BOX.includes(c) || c === "geom") : has.size > 0;
+          // (pois with a box but no tag: every kind, if the box is small: dearer than with
+          // one, so a join reads a tag's when it can.)
+          const anyKind = name === "pois" && !has.has("kind");
+          ii.$estimatedCost = !enough ? 1e12 : anyKind ? 1e6 / (1 + plan.length) : 100 / (1 + plan.length);
           // (colUsed: a bit a column, the last for any past 63; ours are fewer.)
           const usedBits = BigInt(ii.$colUsed);
           ii.$idxNum = plans.push({ cons: plan, ours, used: cols.filter((_, k) => (usedBits >> BigInt(k)) & 1n) }) - 1;

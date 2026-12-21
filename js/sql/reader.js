@@ -10,6 +10,7 @@ import { openGoblin } from "../goblin/index.js";
 import { filterFor } from "../core/filters.js";
 import { labelPoint, geometryArea } from "../core/measure.js";
 import { qrankIn } from "../goblin/qrank.js";
+import { kindsOf } from "../goblin/kinds.js";
 
 let names, port, ctrl, data, pending = null, sent = 0, goblinBase, goblin = null, namesBase;
 // Every request, to the page's log.
@@ -279,7 +280,7 @@ function finish(scan, chunks) {
 // tiles the counts say have the most matches in the box, enough for the limit twice
 // over; then, only if SQLite asks for more, every feature as above but those.
 const MAX_AHEAD = 4 * 1048576; // (bytes)
-async function pois({ rules, bbox, boxes, fields, ahead = false, limit = null, rank = null }) {
+async function pois({ rules, anyKind = false, bbox, boxes, fields, ahead = false, limit = null, rank = null }) {
   const filter = filterFor(["rules", rules]);
   // ahead: a join's inner reads, the whole of them at once (tables.js holds them): only if
   // that's cheap, what it would read at most a quarter of the budget left and MAX_AHEAD.
@@ -287,8 +288,9 @@ async function pois({ rules, bbox, boxes, fields, ahead = false, limit = null, r
     const plan = await readMap(async (g, signal) => g.query({ bbox, filter, plan: true, signal })).catch((e) => { if (/over budget/.test(e?.message)) throw e; return null; });
     if (!plan || plan.bytes > Math.min(MAX_AHEAD, (budget - spent) / 4)) return { declined: true };
   }
-  const q = { rules, bbox, boxes, fields, filter, ranks: fields.includes("flags") ? await ranksIn(bbox) : null };
-  const tips = limit && !ahead ? await densest({ ...q, boxes: rank || boxes }, limit).catch((e) => { if (/over budget/.test(e?.message)) throw e; return null; }) : null;
+  const q = { rules, anyKind, bbox, boxes, fields, filter, ranks: fields.includes("flags") ? await ranksIn(bbox) : null };
+  // (Every kind: no key's counts to rank its tiles by; a small box, read whole.)
+  const tips = limit && !ahead && !anyKind ? await densest({ ...q, boxes: rank || boxes }, limit).catch((e) => { if (/over budget/.test(e?.message)) throw e; return null; }) : null;
   const fc = await readMap((g, signal) => g.query({ bbox, ...(boxes ? { boxes } : {}), filter, shapes: fields.includes("shape"), members: fields.includes("members"), ...(tips ? { tips } : {}), signal }));
   const n = boxes?.length || 1;
   if (!tips) return { scan: 0, chunks: [chunkOf(poiRows(fc.features, q), fields)], fields, done: true, areas: n, read: n, unit: "box" };
@@ -355,12 +357,15 @@ async function densest({ rules, bbox, boxes }, limit) {
 // out again for the same feature. A way's or relation's shape that's a point is none: the
 // map's data has only its point, its shape being the basemap's (a plain building, a
 // wood), so null, not a point that isn't its shape (#608).
-export function poiRows(features, { rules, fields, ranks = null }) {
+export function poiRows(features, { rules, anyKind = false, fields, ranks = null }) {
   const [key] = Object.keys(rules[0]);
   const want = new Set(fields);
-  return features.map((f) => {
+  // (Every kind, anyKind: a row for each kind a feature has, as the kinds copy has them;
+  // one with none, kind null. Else the rule's key's.)
+  const kindsOfRow = (p) => (anyKind ? kindsOf({ tags: p }).map((k) => (k === "~" ? "" : k)) : [`${key}=${p[key]}`]);
+  return features.flatMap((f) => (want.has("kind") || anyKind ? kindsOfRow(f.properties) : [null]).map((kind) => {
     const p = f.properties, r = {};
-    if (want.has("kind")) r.kind = `${key}=${p[key]}`;
+    if (want.has("kind")) r.kind = kind;
     if (want.has("name")) r.name = p.name ?? "";
     if (want.has("osm")) r.osm = `${p["@type"][0]}${p["@id"]}`;
     // (popularity, as names' flags: its QRank << 2, 0 none; empty, no ranks to read.)
@@ -378,7 +383,7 @@ export function poiRows(features, { rules, fields, ranks = null }) {
     if (want.has("shape")) r.shape = f.geometry && (f.geometry.type !== "Point" || p["@type"] === "node") ? jsonOf(f.geometry) : "";
     if (want.has("area")) r.area = String(Math.round(sizeOf(f)));
     return r;
-  });
+  }));
 }
 // pois' size_m2: the best the map's data has, in m². An area's outline's own; else the area
 // the build kept for one it keeps no outline of (a wood, a lake: "@area"); else its box's
