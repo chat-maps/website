@@ -137,7 +137,7 @@ const LOCAL_START: usize = 3;
 const _: () = assert!(TIER_ZOOMS[4] == LOCAL_ZOOM && TIER_ZOOMS[5] == LOCAL_ZOOM + 2);
 const _: () = assert!(tier_letters(LOCAL_ZOOM) == LOCAL_START && tier_letters(LOCAL_ZOOM + 2) == LOCAL_START);
 const TIER_SAME_NAME: usize = 3;
-const KIND_KEYS: [&str; 21] = ["amenity", "shop", "tourism", "leisure", "historic", "boundary", "railway", "aeroway", "natural", "water", "waterway", "landuse", "office", "craft", "healthcare", "place", "public_transport", "highway", "man_made", "building", "route"];
+const KIND_KEYS: [&str; 22] = ["amenity", "shop", "tourism", "leisure", "historic", "boundary", "railway", "aeroway", "natural", "water", "waterway", "landuse", "office", "craft", "healthcare", "place", "public_transport", "highway", "man_made", "building", "route", "route_master"];
 const NAMES: [&str; 7] = ["name", "alt_name", "loc_name", "short_name", "official_name", "old_name", "brand"];
 const KEYS: char = '\u{1}';
 const NEAR: i64 = 200;
@@ -737,9 +737,6 @@ fn rows_of(chunks: &[Tile]) -> Rows {
     for (tile, r) in chunks.iter().flat_map(|t| t.recs.iter().map(move |r| (t, r))) {
         let get = |k: &str| tile.get(r, k);
         let truthy = |k: &str| get(k).filter(|v| !v.is_empty());
-        if get("type").as_deref() == Some("route_master") {
-            continue;
-        }
         // placeOf: its own point, else its shape's label point (#582: inside an area, on a
         // line, as the build's; once its box's middle, outside an L or a ring); its box's m²
         // (a polygon's).

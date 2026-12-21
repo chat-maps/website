@@ -65,7 +65,7 @@ const PARSED = 512;
 export const areaKey = (i) => `${i.toString(36).padStart(2, "0")}~`;
 // The tag that says what a place is (the first of these it has).
 // (A route relation's, its route=: for "show the ixpress", never a pin's.)
-export const KIND_KEYS = ["amenity", "shop", "tourism", "leisure", "historic", "boundary", "railway", "aeroway", "natural", "water", "waterway", "landuse", "office", "craft", "healthcare", "place", "public_transport", "highway", "man_made", "building", "route"];
+export const KIND_KEYS = ["amenity", "shop", "tourism", "leisure", "historic", "boundary", "railway", "aeroway", "natural", "water", "waterway", "landuse", "office", "craft", "healthcare", "place", "public_transport", "highway", "man_made", "building", "route", "route_master"];
 const CJK = /[぀-ヿ㐀-鿿豈-﫿가-힯]/;
 let segmenter = null;
 
