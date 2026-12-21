@@ -377,8 +377,8 @@ export function installTables(sqlite3, db, ask, scans) {
   };
   db.createFunction("outline", (ctx, place) => outlineJson(place), { arity: 1, deterministic: true });
   // around(geom, metres): a circle, for within() (within(a.geom, around(n.geom, 200)): a
-  // table reads only its box). distance(a, b): metres between two points; dwithin(a, b, m):
-  // whether they're at most m apart (SQLite checks it, row by row: around() reads less).
+  // table reads only its box). distance(a, b): metres between two points (or shapes, at their
+  // nearest: #721); dwithin(a, b, m): whether they're at most m apart (SQLite checks it, row by row: around() reads less).
   db.createFunction("around", (ctx, geom, m) => { const pt = pointOf(geom); return pt && m != null ? JSON.stringify({ type: "Around", coordinates: pt, metres: +m }) : null; }, { arity: 2, deterministic: true });
   // distance(a, b) and dwithin(a, b, m) read their points from SQLite's memory, not as
   // strings made from it (a million calls: 4.4 s -> …): the tables' own GeoJSON by hand.
@@ -420,7 +420,14 @@ export function installTables(sqlite3, db, ask, scans) {
     const rc = capi.sqlite3_create_function_v2(db.pointer, name, arity, capi.SQLITE_UTF8 | capi.SQLITE_DETERMINISTIC, 0, ptr, 0, 0, 0);
     if (rc) throw new Error(`${name}: sqlite3_create_function_v2: ${rc}`);
   };
-  raw("distance", 2, (argv) => { const p = pointAt(argAt(argv, 0)), q = pointAt(argAt(argv, 1)); return p && q ? metresBetween(p, q) : null; });
+  // (Either a line or an area, #721: to its nearest edge, geometry.js's.)
+  const shapeAt = (v) => geo.parse(capi.sqlite3_value_to_js(v));
+  raw("distance", 2, (argv) => {
+    const p = pointAt(argAt(argv, 0)), q = pointAt(argAt(argv, 1));
+    if (p && q) return metresBetween(p, q);
+    const a = shapeAt(argAt(argv, 0)), b = shapeAt(argAt(argv, 1));
+    return a && b ? geo.distance(a, b) : null;
+  });
   // Geometry (js/sql/geometry.js): line_length(shape) m (not length: SQLite's, #591), area(shape) m², centroid(shape) a
   // point, intersects(a, b), and the aggregate collect(shape), a group's shapes as one.
   db.createFunction("line_length", (ctx, g) => { const x = geo.parse(g); return x ? geo.length(x) : null; }, { arity: 1, deterministic: true });
@@ -436,8 +443,11 @@ export function installTables(sqlite3, db, ask, scans) {
   });
   raw("dwithin", 3, (argv) => {
     const p = pointAt(argAt(argv, 0)), q = pointAt(argAt(argv, 1)), mv = argAt(argv, 2);
-    if (!p || !q || X.sqlite3_value_type(mv) === capi.SQLITE_NULL) return null;
-    return +(metresBetween(p, q) <= X.sqlite3_value_double(mv));
+    if (X.sqlite3_value_type(mv) === capi.SQLITE_NULL) return null;
+    if (p && q) return +(metresBetween(p, q) <= X.sqlite3_value_double(mv));
+    const a = shapeAt(argAt(argv, 0)), b = shapeAt(argAt(argv, 1));
+    const w = a && b ? geo.dwithin(a, b, X.sqlite3_value_double(mv)) : null;
+    return w == null ? null : +w;
   });
   const withinPtr = wasm.installFunction("v(pip)", (pCtx, argc, argv) => { const [g, p] = capi.sqlite3_values_to_js(argc, argv); capi.sqlite3_result_js(pCtx, within(g, p)); });
   const WITHIN = capi.SQLITE_INDEX_CONSTRAINT_FUNCTION || 150, HAS_TAG = WITHIN + 1;
