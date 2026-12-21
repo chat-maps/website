@@ -97,13 +97,22 @@ impl Junctions {
     }
 
     /// A network way's junctions: (its point's index, the node's ID), its ends and the
-    /// points it shares with another network way, in order. (A closed way's end is its
-    /// first point.)
+    /// points it shares with another network way, in order. (A closed way has no ends: its
+    /// first point only if it's shared.)
     pub fn of(&self, ids: &[u64]) -> Vec<(usize, u64)> {
         let n = ids.len();
         let closed = n > 1 && ids[0] == ids[n - 1];
         let last = if closed { n - 1 } else { n };
-        (0..last).filter(|&k| k == 0 || k == n - 1 || self.shared.has(ids[k])).map(|k| (k, ids[k])).collect()
+        (0..last).filter(|&k| (!closed && (k == 0 || k == n - 1)) || self.shared.has(ids[k])).map(|k| (k, ids[k])).collect()
+    }
+
+    #[cfg(test)]
+    pub fn of_shared(ids: &[u64]) -> Junctions {
+        let j = Junctions { shared: Bits::new(1 << 20) };
+        for &id in ids {
+            j.shared.set(id);
+        }
+        j
     }
 }
 
@@ -127,7 +136,8 @@ mod tests {
         let j = Junctions { shared: Bits::new(1 << 20) };
         j.shared.set(30);
         assert_eq!(j.of(&[10, 20, 30, 40]), vec![(0, 10), (2, 30), (3, 40)]);
-        // A closed way: its first point, once.
-        assert_eq!(j.of(&[10, 20, 30, 10]), vec![(0, 10), (2, 30)]);
+        // A closed way (a loop, a roundabout): no ends; its first point only if shared, once.
+        assert_eq!(j.of(&[10, 20, 30, 10]), vec![(2, 30)]);
+        assert_eq!(j.of(&[30, 20, 40, 30]), vec![(0, 30)]);
     }
 }
