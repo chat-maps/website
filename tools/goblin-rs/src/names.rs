@@ -1656,6 +1656,55 @@ fn boundaries_of(b: &[u8], seen: &std::sync::Mutex<FxHashSet<(String, [u64; 4], 
 /// bbox (4 f64), length (u64) and boundaries_bin, in the sidecar index's order.
 pub const BOUNDARIES_MAGIC: &[u8; 4] = b"GB1\n";
 
+/// A file of zstd frames, one after another: each one's place and length, from its header
+/// and its blocks' (RFC 8878 3.1.1), read past, not decompressed.
+fn zstd_frames(f: &std::fs::File, size: u64) -> std::io::Result<Vec<(u64, u64)>> {
+    use std::os::unix::fs::FileExt;
+    let bad = |m: &str| std::io::Error::new(std::io::ErrorKind::InvalidData, m.to_string());
+    let mut out = Vec::new();
+    let mut at = 0u64;
+    while at < size {
+        let mut h = [0u8; 5];
+        f.read_exact_at(&mut h, at)?;
+        let magic = u32::from_le_bytes(h[..4].try_into().unwrap());
+        if magic & 0xFFFF_FFF0 == 0x184D_2A50 {
+            // (A skippable frame: its length after.)
+            let mut n = [0u8; 4];
+            f.read_exact_at(&mut n, at + 4)?;
+            at += 8 + u32::from_le_bytes(n) as u64;
+            continue;
+        }
+        if magic != 0xFD2F_B528 {
+            return Err(bad("not zstd frames"));
+        }
+        let fhd = h[4];
+        let single = fhd & 0x20 != 0;
+        let fcs = [if single { 1 } else { 0 }, 2, 4, 8][(fhd >> 6) as usize];
+        let did = [0, 1, 2, 4][(fhd & 3) as usize];
+        let mut p = at + 5 + if single { 0 } else { 1 } + did + fcs;
+        loop {
+            let mut b = [0u8; 3];
+            f.read_exact_at(&mut b, p)?;
+            let v = b[0] as u32 | (b[1] as u32) << 8 | (b[2] as u32) << 16;
+            let (last, kind, n) = (v & 1 == 1, (v >> 1) & 3, (v >> 3) as u64);
+            p += 3 + match kind {
+                1 => 1,
+                3 => return Err(bad("a reserved zstd block")),
+                _ => n,
+            };
+            if last {
+                break;
+            }
+        }
+        if fhd & 4 != 0 {
+            p += 4;
+        }
+        out.push((at, p - at));
+        at = p;
+    }
+    Ok(out)
+}
+
 fn towns_of(chunks: &[Tile], seen: &std::sync::Mutex<FxHashSet<(String, [u64; 4], u64, usize)>>) -> (Vec<Town>, Vec<Bnd>, Vec<Admin>) {
     let mut out = Vec::new();
     let mut bnds = Vec::new();
@@ -2638,47 +2687,43 @@ pub fn run(src: &str, out: &str) {
         let bounds_file = std::env::var("BOUNDARIES").ok().filter(|v| !v.is_empty());
         let side: Vec<(Vec<Bnd>, Vec<Admin>)> = match (bounds_file, std::env::var("SIDECAR").ok().filter(|v| !v.is_empty())) {
             (Some(path), _) => {
-                // (Read as it's decompressed, ~256 MB of tiles' groups at a time, on all
-                // cores: the planet's, whole, was more than the memory it had.)
-                use std::io::Read;
+                // (Its zstd frames, ~16 MB of tiles' groups each, whole groups: found by their
+                // blocks' headers, then each read, decompressed and its groups' boundaries
+                // made on all cores at once: the planet's, whole, was more than the memory
+                // it had, and one thread decompressing it kept the others waiting.)
+                use std::os::unix::fs::FileExt;
                 let bad = |e: std::io::Error| -> ! { fail(&format!("BOUNDARIES={path}: {e}")) };
                 let f = std::fs::File::open(&path).unwrap_or_else(|e| bad(e));
-                let mut z = zstd::Decoder::new(f).unwrap_or_else(|e| bad(e));
-                let mut magic = [0u8; 4];
-                z.read_exact(&mut magic).unwrap_or_else(|e| bad(e));
-                if &magic != BOUNDARIES_MAGIC {
-                    fail(&format!("BOUNDARIES={path}: not goblin-rs themed's boundaries"));
-                }
-                // (Each tile's: its bbox, its length, then its bytes.)
-                let mut out = Vec::new();
-                let mut batch: Vec<Vec<u8>> = Vec::new();
-                let mut held = 0usize;
-                loop {
-                    let mut head = [0u8; 40];
-                    let end = match z.read_exact(&mut head) {
-                        Ok(()) => false,
-                        Err(e) if e.kind() == std::io::ErrorKind::UnexpectedEof => true,
-                        Err(e) => bad(e),
-                    };
-                    if !end {
-                        let tb: [f64; 4] = std::array::from_fn(|i| f64::from_le_bytes(head[8 * i..8 * i + 8].try_into().unwrap()));
-                        let n = u64::from_le_bytes(head[32..40].try_into().unwrap()) as usize;
-                        let mut g = vec![0u8; n];
-                        z.read_exact(&mut g).unwrap_or_else(|e| bad(e));
-                        if bbox.is_none_or(|o| touches(&tb, &o)) {
-                            held += n;
-                            batch.push(g);
+                let size = f.metadata().unwrap_or_else(|e| bad(e)).len();
+                let frames = zstd_frames(&f, size).unwrap_or_else(|e| bad(e));
+                let per: Vec<Vec<(Vec<Bnd>, Vec<Admin>)>> = frames
+                    .par_iter()
+                    .enumerate()
+                    .map(|(i, &(at, len))| {
+                        let mut z = vec![0u8; len as usize];
+                        f.read_exact_at(&mut z, at).unwrap_or_else(|e| bad(e));
+                        let b = zstd::decode_all(&z[..]).unwrap_or_else(|e| bad(e));
+                        let mut at = 0usize;
+                        if i == 0 {
+                            if !b.starts_with(BOUNDARIES_MAGIC) {
+                                fail(&format!("BOUNDARIES={path}: not goblin-rs themed's boundaries"));
+                            }
+                            at = 4;
                         }
-                    }
-                    if end || held >= 256 << 20 {
-                        out.extend(std::mem::take(&mut batch).par_iter().map(|g| boundaries_of(g, &seen)).collect::<Vec<_>>());
-                        held = 0;
-                    }
-                    if end {
-                        break;
-                    }
-                }
-                out
+                        // (Each tile's: its bbox, its length, then its bytes.)
+                        let mut out = Vec::new();
+                        while at < b.len() {
+                            let tb: [f64; 4] = std::array::from_fn(|i| f64::from_le_bytes(b[at + 8 * i..at + 8 * i + 8].try_into().unwrap()));
+                            let n = u64::from_le_bytes(b[at + 32..at + 40].try_into().unwrap()) as usize;
+                            if bbox.is_none_or(|o| touches(&tb, &o)) {
+                                out.push(boundaries_of(&b[at + 40..at + 40 + n], &seen));
+                            }
+                            at += 40 + n;
+                        }
+                        out
+                    })
+                    .collect();
+                per.into_iter().flatten().collect()
             }
             (None, None) => Vec::new(),
             (None, Some(dir)) => {
