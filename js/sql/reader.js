@@ -10,6 +10,7 @@ import { openGoblin } from "../goblin/index.js";
 import { filterFor } from "../core/filters.js";
 import { labelPoint, geometryArea } from "../core/measure.js";
 import { qrankIn } from "../goblin/qrank.js";
+import { armsOf } from "./junctions.js";
 
 let names, port, ctrl, data, pending = null, sent = 0, goblinBase, goblin = null, namesBase;
 // Every request, to the page's log.
@@ -290,7 +291,7 @@ async function pois({ rules, anyKind = false, bbox, boxes, fields, ahead = false
   const q = { rules, anyKind, bbox, boxes, fields, filter, ranks: fields.includes("flags") ? await ranksIn(bbox) : null };
   // (Every kind: no key's counts to rank its tiles by; a small box, read whole.)
   const tips = limit && !ahead && !anyKind ? await densest({ ...q, boxes: rank || boxes }, limit).catch((e) => { if (/over budget/.test(e?.message)) throw e; return null; }) : null;
-  const fc = await readMap((g, signal) => g.query({ bbox, ...(boxes ? { boxes } : {}), filter, shapes: fields.includes("shape") || fields.includes("junctions"), members: fields.includes("members"), ...(tips ? { tips } : {}), signal }));
+  const fc = await readMap((g, signal) => g.query({ bbox, ...(boxes ? { boxes } : {}), filter, shapes: fields.includes("shape") || fields.includes("junctions") || fields.includes("arms"), members: fields.includes("members"), ...(tips ? { tips } : {}), signal }));
   const n = boxes?.length || 1;
   if (!tips) return { scan: 0, chunks: [chunkOf(poiRows(fc.features, q), fields)], fields, done: true, areas: n, read: n, unit: "box" };
   // (The rest, if SQLite asks: more() reads it.)
@@ -313,7 +314,7 @@ async function ranksIn(bbox) {
 async function morePois(scan) {
   scans.delete(scan.id);
   const { bbox, boxes, fields, filter } = scan.pois;
-  const fc = await readMap((g, signal) => g.query({ bbox, ...(boxes ? { boxes } : {}), filter, shapes: fields.includes("shape") || fields.includes("junctions"), members: fields.includes("members"), signal }));
+  const fc = await readMap((g, signal) => g.query({ bbox, ...(boxes ? { boxes } : {}), filter, shapes: fields.includes("shape") || fields.includes("junctions") || fields.includes("arms"), members: fields.includes("members"), signal }));
   const rest = fc.features.filter((f) => !scan.seen.has(f.id));
   return { scan: scan.id, chunks: [chunkOf(poiRows(rest, scan.pois), fields)], fields, done: true, areas: scan.areas, read: scan.areas, unit: "box" };
 }
@@ -384,6 +385,8 @@ export function poiRows(features, { rules, anyKind = false, fields, ranks = null
     if (want.has("members")) r.members = JSON.stringify((p["@members"] || []).map(([t, id, role]) => ({ osm: `${t[0]}${id}`, role: role || "" })));
     if (want.has("parents")) r.parents = JSON.stringify((p["@parents"] || []).map((id) => `r${id}`));
     if (want.has("junctions")) r.junctions = JSON.stringify((p["@junctions"] || []).map(([index, id]) => ({ osm: `n${id}`, index, ...pointOf(f.geometry, index) })));
+    // (junctions' rows, junctions.js: [node id, lon, lat, is_end, forward, bearing] each.)
+    if (want.has("arms")) r.arms = JSON.stringify(armsOf(p["@junctions"] || [], f.geometry).map((a) => [+a.node.slice(1), a.lon, a.lat, a.is_end, a.forward, a.bearing]));
     if (want.has("shape")) r.shape = f.geometry && (f.geometry.type !== "Point" || p["@type"] === "node") ? jsonOf(f.geometry) : "";
     if (want.has("area")) r.area = String(Math.round(sizeOf(f)));
     return r;

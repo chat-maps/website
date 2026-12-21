@@ -55,9 +55,9 @@ test("pois: a way's junctions with their lon and lat, from its shape", () => {
 });
 
 test("junctions: a row for each arm, one at an end, two along a way, none to a repeated point; a closed way has no ends", async () => {
-  const { armsOf } = await import("../js/sql/tables.js");
-  const at = (js) => JSON.stringify(js.map(([osm, index]) => ({ osm, index })));
-  const line = JSON.stringify({ type: "LineString", coordinates: [[0, 0], [0, 1], [0, 1], [1, 1]] });
+  const { armsOf } = await import("../js/sql/junctions.js");
+  const at = (js) => js.map(([osm, index]) => [index, +osm.slice(1)]);
+  const line = ({ type: "LineString", coordinates: [[0, 0], [0, 1], [0, 1], [1, 1]] });
   assert.deepEqual(armsOf(at([["n1", 0], ["n2", 1], ["n3", 3]]), line), [
     { node: "n1", lon: 0, lat: 0, is_end: 1, forward: 1, bearing: 0 },
     { node: "n2", lon: 0, lat: 1, is_end: 0, forward: 0, bearing: 180 },
@@ -65,10 +65,14 @@ test("junctions: a row for each arm, one at an end, two along a way, none to a r
     { node: "n3", lon: 1, lat: 1, is_end: 1, forward: 0, bearing: 270 },
   ]);
   // (A loop: its first point and its last, one junction, two arms.)
-  const loop = JSON.stringify({ type: "LineString", coordinates: [[0, 0], [0, 1], [1, 1], [0, 0]] });
+  const loop = ({ type: "LineString", coordinates: [[0, 0], [0, 1], [1, 1], [0, 0]] });
   assert.deepEqual(armsOf(at([["n1", 0], ["n1", 3]]), loop).map((a) => [a.is_end, a.forward, a.bearing]), [[0, 0, 45], [0, 1, 0]]);
   // (Its bearing: to its point 25 m or more along, not to the next, 5 m east.)
-  const bend = JSON.stringify({ type: "LineString", coordinates: [[0, 0], [0.00005, 0], [0.00005, 0.001]] });
+  const bend = ({ type: "LineString", coordinates: [[0, 0], [0.00005, 0], [0.00005, 0.001]] });
   assert.deepEqual(armsOf(at([["n1", 0]]), bend).map((a) => a.bearing), [2.9]);
   assert.deepEqual(armsOf(at([["n1", 0]]), null), []);
+  // (As pois reads them for junctions: arms, [node id, lon, lat, is_end, forward, bearing] each.)
+  const road = { type: "Feature", properties: { "@type": "way", "@id": 5, highway: "residential", "@junctions": [[0, 11]] }, geometry: { type: "LineString", coordinates: [[0, 0], [0, 1]] } };
+  const [r] = poiRows([road], { rules: [{ highway: "*" }], fields: ["arms"] });
+  assert.deepEqual(JSON.parse(r.arms), [[11, 0, 0, 1, 1, 0]]);
 });
