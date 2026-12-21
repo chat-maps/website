@@ -104,7 +104,8 @@ const ROWS = [
   ["operator", (p, t) => p.operator && p.operator !== t && esc(p.operator)],
   ["brand", (p, t) => p.brand && p.brand !== t && esc(p.brand)],
   ["address", (p) => {
-    const street = [p["addr:housenumber"], p["addr:street"]].filter(Boolean).join(" ");
+    // (Or the whole of it: OSM's addr:full, or a name index's, in its country's order, #713.)
+    const street = [p["addr:housenumber"], p["addr:street"]].filter(Boolean).join(" ") || p["addr:full"];
     const parts = [p["addr:unit"] ? `Unit ${p["addr:unit"]}` : null, street, p["addr:city"]].filter(Boolean);
     return street ? esc(parts.join(", ")) : null;
   }],

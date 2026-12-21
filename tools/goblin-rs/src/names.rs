@@ -782,8 +782,10 @@ fn rows_of(chunks: &[Tile]) -> Rows {
             }
             let ok = suggestable(tile, r);
             let area = if m2 > 1.0 { jsmath::round(libm::log2(m2)) as i64 } else { 0 };
-            let addr = match (truthy("addr:housenumber"), truthy("addr:street")) {
-                (Some(h), Some(s)) => format!("{} {}", clean(&h).replace(' ', ""), clean(&s)),
+            // (Its street, or for want of one its place: a village's, with no street names. In
+            // its country's order, #713: its town's.)
+            let addr = match (truthy("addr:housenumber"), truthy("addr:street").or_else(|| truthy("addr:place"))) {
+                (Some(h), Some(s)) => address_of(&h, &s, TOWNS.get().and_then(|t| t.of(x, y).map(|i| t.street_first[i as usize])).unwrap_or(false)),
                 _ => String::new(),
             };
             let where_ = if ok && addr.is_empty() { clean(&wh.of(p[0], p[1])) } else { String::new() };
@@ -1226,12 +1228,34 @@ const ADMIN_GRID: f64 = 1.0; // degrees
 struct Admin {
     level: usize,
     bnd: Bnd,
+    /// A country's ISO 3166-1 code (its ISO3166-1:alpha2 or ISO3166-1 tag), "" none (#713).
+    code: String,
+}
+/// A boundary's ISO 3166-1 code, from its tags: two letters, else "".
+fn iso_code(get: &dyn Fn(&str) -> Option<String>) -> String {
+    let v = get("ISO3166-1:alpha2").or_else(|| get("ISO3166-1")).unwrap_or_default();
+    let v = v.trim().to_ascii_uppercase();
+    if v.len() == 2 && v.bytes().all(|b| b.is_ascii_uppercase()) { v } else { String::new() }
+}
+/// The countries whose addresses put the street before the house number ("Marzahner
+/// Chaussee 189", #713), by ISO 3166-1 code: those whose template in OpenCage's
+/// address-formatting (conf/countries/worldwide.yaml) has {{{road}}} before
+/// {{{house_number}}}. That list: MIT License, Copyright (c) 2020 OpenCage GmbH.
+/// Any other country, or none: the number first.
+const STREET_FIRST: [&str; 121] = ["AF", "AI", "AL", "AO", "AR", "AT", "AW", "AX", "BA", "BE", "BG", "BI", "BO", "BQ", "BR", "BS", "BT", "BV", "BW", "BY", "CF", "CH", "CL", "CM", "CN", "CO", "CR", "CU", "CV", "CW", "CY", "CZ", "DE", "DK", "DO", "EC", "EE", "EH", "ER", "ES", "ET", "FI", "FO", "GD", "GE", "GL", "GQ", "GR", "GT", "GW", "HN", "HR", "HT", "HU", "ID", "IL", "IS", "IT", "JO", "KG", "KI", "KM", "KP", "KR", "KZ", "LC", "LI", "LR", "LT", "LV", "LY", "MD", "ME", "MK", "ML", "MO", "MX", "MZ", "NI", "NL", "NO", "NP", "PA", "PE", "PL", "PS", "PT", "PW", "PY", "QA", "RO", "RS", "RU", "SB", "SD", "SE", "SI", "SJ", "SK", "SM", "SO", "SR", "SS", "ST", "SV", "SX", "SY", "SZ", "TD", "TJ", "TL", "TR", "TW", "UA", "UY", "UZ", "VA", "VC", "VE", "VU", "WS"];
+/// A row's address (NAME_FIELDS' addr): its house number (spaces taken out) and its street,
+/// in its country's order.
+fn address_of(number: &str, street: &str, street_first: bool) -> String {
+    let (n, st) = (clean(number).replace(' ', ""), clean(street));
+    if street_first { format!("{st} {n}") } else { format!("{n} {st}") }
 }
 const TOWN_GRID: f64 = 0.1; // degrees
 struct Towns {
     list: Vec<Town>,
     /// Each town's region and country (#561): their names, "" none.
     admins: Vec<[String; 2]>,
+    /// Whether each town's country puts the street first in an address (#713).
+    street_first: Vec<bool>,
     grid: FxHashMap<(i32, i32), Vec<u32>>,
     width: usize,
     shapes: Vec<Shape>,
@@ -1434,8 +1458,8 @@ impl Towns {
                 }
             }
         }
-        let admins = admins_of(&list, &admins);
-        Towns { list, admins, grid, width, shapes, shape_grid }
+        let (admins, street_first) = admins_of(&list, &admins).into_iter().unzip();
+        Towns { list, admins, street_first, grid, width, shapes, shape_grid }
     }
     /// A point's town: of those whose name reaches it, the nearest as a share of its reach;
     /// else the nearest within FAR_M; else none.
@@ -1481,8 +1505,11 @@ impl Towns {
     }
 }
 /// Each town's region and country (#561): of each level's outlines, the smallest its point
-/// is in; else the one whose edge is nearest, within ADMIN_NEAR_M; else "".
-fn admins_of(list: &[Town], admins: &[Admin]) -> Vec<[String; 2]> {
+/// is in; else the one whose edge is nearest, within ADMIN_NEAR_M; else "". And whether its
+/// country puts the street first (#713: STREET_FIRST, by the country's code; its name's,
+/// where this outline of it hasn't one).
+fn admins_of(list: &[Town], admins: &[Admin]) -> Vec<([String; 2], bool)> {
+    let codes: FxHashMap<&str, &str> = admins.iter().filter(|a| a.level == 1 && !a.code.is_empty()).map(|a| (a.bnd.name.as_str(), a.code.as_str())).collect();
     let shapes: Vec<Shape> = admins.par_iter().enumerate().map(|(i, a)| Shape::new(i as u32, &a.bnd)).collect();
     let cell = |x: f64, y: f64| ((x / ADMIN_GRID).floor() as i32, (y / ADMIN_GRID).floor() as i32);
     let mut grid: FxHashMap<(i32, i32), Vec<u32>> = FxHashMap::default();
@@ -1512,6 +1539,7 @@ fn admins_of(list: &[Town], admins: &[Admin]) -> Vec<[String; 2]> {
             best
         };
         let mut out: [String; 2] = Default::default();
+        let mut street_first = false;
         for (level, o) in out.iter_mut().enumerate() {
             let here = |n: &u32| admins[*n as usize].level == level;
             let own = grid.get(&(cx, cy)).map(|v| v.as_slice()).unwrap_or(&[]);
@@ -1534,10 +1562,15 @@ fn admins_of(list: &[Town], admins: &[Admin]) -> Vec<[String; 2]> {
                 best.map(|b| b.1)
             });
             if let Some(n) = found {
-                *o = admins[n as usize].bnd.name.clone();
+                let a = &admins[n as usize];
+                *o = a.bnd.name.clone();
+                if level == 1 {
+                    let code = if a.code.is_empty() { codes.get(a.bnd.name.as_str()).copied().unwrap_or("") } else { a.code.as_str() };
+                    street_first = STREET_FIRST.contains(&code);
+                }
             }
         }
-        out
+        (out, street_first)
     }).collect()
 }
 /// A tile's towns: its place nodes of TOWN_PLACES, named; and its administrative
@@ -1561,7 +1594,7 @@ fn boundary_of(get: &dyn Fn(&str) -> Option<String>, refs: Vec<&Vec<Pt>>, seen: 
             let rings: Vec<Vec<Pt>> = refs.iter().filter(|r| r.len() >= 4).map(|r| crate::simplify::ring(r, ADMIN_TOL_M).0).filter(|r| r.len() >= 4).collect();
             if !rings.is_empty() {
                 let bbox = rings.iter().flatten().fold([f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY], |b, p| [b[0].min(p[0]), b[1].min(p[1]), b[2].max(p[0]), b[3].max(p[1])]);
-                admins.push(Admin { level, bnd: Bnd { name: shown, rings, bbox, m2 } });
+                admins.push(Admin { level, bnd: Bnd { name: shown, rings, bbox, m2 }, code: iso_code(get) });
             }
         }
     }
@@ -2584,7 +2617,7 @@ pub fn run(src: &str, out: &str) {
         let head: serde_json::Value = serde_json::from_slice(&gunzip(&read(t.offset, t.head))).unwrap_or_else(|e| fail(&format!("names: tile {k}'s head: {e}")));
         let end = t.offset + t.head + t.way_names + t.chunks.iter().sum::<u64>();
         // ((type, id) -> [kind, at, length, level, name], an overview over its whole shape.)
-        let mut want: FxHashMap<(String, u64), (String, u64, u64, usize, String)> = FxHashMap::default();
+        let mut want: FxHashMap<(String, u64), (String, u64, u64, usize, String, String)> = FxHashMap::default();
         for b in head["big"].as_array().map(|v| v.as_slice()).unwrap_or(&[]) {
             let tags = &b[5];
             let level = tags["admin_level"].as_str().and_then(|v| ADMIN_LEVELS.iter().position(|&l| l == v));
@@ -2597,13 +2630,14 @@ pub fn run(src: &str, out: &str) {
                 continue;
             }
             let (Some(ty), Some(id), Some(kind), Some(at), Some(len)) = (b[0].as_str(), b[1].as_u64(), b[2].as_str(), b[3].as_u64(), b[4].as_u64()) else { continue };
-            let e = want.entry((ty.to_string(), id)).or_insert_with(|| (kind.to_string(), at, len, level, shown.clone()));
+            let code = iso_code(&|k: &str| tags[k].as_str().map(str::to_string));
+            let e = want.entry((ty.to_string(), id)).or_insert_with(|| (kind.to_string(), at, len, level, shown.clone(), code.clone()));
             if kind == "o" {
-                *e = (kind.to_string(), at, len, level, shown);
+                *e = (kind.to_string(), at, len, level, shown, code);
             }
         }
         let mut out = Vec::new();
-        for (key, (_, at, len, level, name)) in want {
+        for (key, (_, at, len, level, name, code)) in want {
             if !huge_seen.lock().unwrap().insert(key) {
                 continue;
             }
@@ -2617,7 +2651,7 @@ pub fn run(src: &str, out: &str) {
             let rings: Vec<Vec<Pt>> = refs.iter().filter(|r| r.len() >= 4).map(|r| crate::simplify::ring(r, ADMIN_TOL_M).0).filter(|r| r.len() >= 4).collect();
             if !rings.is_empty() {
                 let bbox = rings.iter().flatten().fold([f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY], |b, p| [b[0].min(p[0]), b[1].min(p[1]), b[2].max(p[0]), b[3].max(p[1])]);
-                out.push(Admin { level, bnd: Bnd { name, rings, bbox, m2 } });
+                out.push(Admin { level, bnd: Bnd { name, rings, bbox, m2 }, code });
             }
         }
         out
@@ -3165,7 +3199,7 @@ mod tests {
         let admin = |level, name: &str, w, s, e, n| {
             let mut b = bnd(name, w, s, e, n);
             b.name = name.into();
-            Admin { level, bnd: b }
+            Admin { level, bnd: b, code: String::new() }
         };
         let mut west = admin(0, "Westland", 0.0, 0.0, 1.0, 1.0);
         west.bnd.rings.push(vec![[0.4, 0.4], [0.6, 0.4], [0.6, 0.6], [0.4, 0.6], [0.4, 0.4]]);
@@ -3186,6 +3220,27 @@ mod tests {
         assert_eq!(of("D"), ["Eastland".to_string(), "Bothland".into()]);
         assert_eq!(of("E"), [String::new(), String::new()]);
         assert!(towns.rows().iter().any(|r| r.ends_with("\tA\ttown\t20000\t20000\tWestland\tBothland")));
+    }
+
+    #[test]
+    fn a_town_s_country_says_its_address_order() {
+        // (#713) Germany's ISO code says street first; Canada's, number first. A second
+        // outline of Germany without a code takes the code of the one with it.
+        let admin = |name: &str, code: &str, w, s, e, n| {
+            let mut b = bnd(name, w, s, e, n);
+            b.name = name.into();
+            Admin { level: 1, bnd: b, code: code.into() }
+        };
+        let towns = Towns::new(
+            vec![town("Berlin", "city", 0.5, 0.5), town("Rügen", "town", 2.5, 0.5), town("Ottawa", "city", 4.5, 0.5), town("Nowhere", "hamlet", 9.0, 9.0)],
+            Vec::new(),
+            vec![admin("Deutschland", "DE", 0.0, 0.0, 1.0, 1.0), admin("Deutschland", "", 2.0, 0.0, 3.0, 1.0), admin("Canada", "CA", 4.0, 0.0, 5.0, 1.0)],
+        );
+        let first = |name: &str| towns.street_first[towns.list.iter().position(|t| t.name == name).unwrap()];
+        assert!(first("Berlin") && first("Rügen"));
+        assert!(!first("Ottawa") && !first("Nowhere"));
+        assert_eq!(address_of("189", "Marzahner Chaussee", true), "Marzahner Chaussee 189");
+        assert_eq!(address_of("12 A", "King Street", false), "12A King Street");
     }
 
     #[test]

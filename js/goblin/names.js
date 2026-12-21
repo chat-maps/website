@@ -12,7 +12,9 @@ const ZSTD_WASM = new URL("../goblin/zstddec.wasm", import.meta.url);
 
 // What a row holds after its key, in order.
 // flags: 1 known to Wikidata, 2 a place pins suggest; area: log2 of its box's m² (0: a point);
-// addr: its house number and street ("1 Austin Terrace"), which tells places of a name apart.
+// addr: its house number and street ("1 Austin Terrace"; "Marzahner Chaussee 189" where its
+// country puts the street first, #713; or its addr:place for want of a street), which tells
+// places of a name apart.
 export const NAME_FIELDS = ["name", "also", "kind", "flags", "area", "addr", "where", "x", "y"];
 export const ADDR_FIELDS = ["number", "street", "city", "x", "y"];
 // A cross row's (where two streets meet, keyed "a|b", in order): both as written, its point.
@@ -523,8 +525,9 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch, decod
  *  building, and takes a neighbourhood's outline and its point for one place). */
 export function nameFeature(r) {
   const [k, v] = r.kind ? [r.kind.slice(0, r.kind.indexOf("=")), r.kind.slice(r.kind.indexOf("=") + 1)] : [];
-  const sp = r.addr ? r.addr.indexOf(" ") : -1;
-  const address = sp > 0 ? { "addr:housenumber": r.addr.slice(0, sp), "addr:street": r.addr.slice(sp + 1) } : {};
+  // (Its address whole, as the index has it: in its country's order since #713, "Marzahner
+  // Chaussee 189", so not split into its number and street.)
+  const address = r.addr ? { "addr:full": r.addr } : {};
   const properties = { name: r.name, ...(r.also ? { alt_name: r.also } : {}), ...(k === "route" ? { type: "route" } : {}), ...(k ? { [k]: v } : {}), ...(+r.flags & 1 ? { wikidata: "Q" } : {}), ...address };
   // (Where it is, for a place with no address: "near King Street", worked out when built.)
   const where = r.where ? { where: r.where } : {};
