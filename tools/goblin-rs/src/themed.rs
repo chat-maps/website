@@ -525,8 +525,16 @@ pub fn run(src: &str, out: &str) {
     });
     fh.flush().unwrap();
     drop(fh);
+    // (The steps after the tiles, timed: #461's "towards the end".)
+    let mut t_end = std::time::Instant::now();
+    let mut lap = |what: &str| {
+        println!("{what}: {:.1} s", t_end.elapsed().as_secs_f64());
+        t_end = std::time::Instant::now();
+    };
+    lap("tiles written");
     if let Some(w) = tally_out {
         w.finish();
+        lap("tallies");
     }
     if let Some(p) = &bounds_path {
         // (In the sidecar index's order, each tile's bbox, length and boundaries.)
@@ -534,32 +542,56 @@ pub fn run(src: &str, out: &str) {
         order.sort_by_key(|&k| was[k]);
         let (w, tmp, _) = bounds_tmp.take().unwrap();
         drop(w.into_inner().unwrap());
-        let mut src = std::fs::File::open(&tmp).unwrap();
-        let mut z = zstd::Encoder::new(std::io::BufWriter::new(std::fs::File::create(p).unwrap()), 3).unwrap();
-        let mut raw_len = 0u64;
-        let mut put = |z: &mut zstd::Encoder<_>, b: &[u8]| { z.write_all(b).unwrap(); raw_len += b.len() as u64; };
-        put(&mut z, crate::names::BOUNDARIES_MAGIC);
-        let mut buf = Vec::new();
+        let src = std::fs::File::open(&tmp).unwrap();
+        // In groups of ~16 MB, each its own zstd frame, compressed on every core (names'
+        // zstd::decode_all reads the frames one after another, as one stream). The groups
+        // are by bytes alone, so the file is the same on any number of cores.
+        let mut groups: Vec<Vec<usize>> = vec![Vec::new()];
+        let mut in_group = 0u64;
         for k in order {
-            for i in 0..4 {
-                put(&mut z, &index["tiles"][k]["bbox"][i].as_f64().unwrap().to_le_bytes());
+            in_group += 40 + bounds_at[was[k]].1;
+            groups.last_mut().unwrap().push(k);
+            if in_group >= 16 << 20 {
+                groups.push(Vec::new());
+                in_group = 0;
             }
-            let (at, len) = bounds_at[was[k]];
-            put(&mut z, &len.to_le_bytes());
-            buf.resize(len as usize, 0);
-            std::io::Seek::seek(&mut src, std::io::SeekFrom::Start(at)).unwrap();
-            std::io::Read::read_exact(&mut src, &mut buf).unwrap();
-            put(&mut z, &buf);
         }
-        z.finish().unwrap().flush().unwrap();
+        let frame = |gi: usize, group: &[usize]| -> (u64, Vec<u8>) {
+            let mut raw: Vec<u8> = if gi == 0 { crate::names::BOUNDARIES_MAGIC.to_vec() } else { Vec::new() };
+            for &k in group {
+                for i in 0..4 {
+                    raw.extend_from_slice(&index["tiles"][k]["bbox"][i].as_f64().unwrap().to_le_bytes());
+                }
+                let (at, len) = bounds_at[was[k]];
+                raw.extend_from_slice(&len.to_le_bytes());
+                let from = raw.len();
+                raw.resize(from + len as usize, 0);
+                std::os::unix::fs::FileExt::read_exact_at(&src, &mut raw[from..], at).unwrap();
+            }
+            (raw.len() as u64, zstd::encode_all(&raw[..], 3).unwrap())
+        };
+        let mut out = std::io::BufWriter::new(std::fs::File::create(p).unwrap());
+        let mut raw_len = 0u64;
+        // (jobs groups at a time: ~16 MB each of them held, raw and compressed.)
+        for batch in groups.iter().enumerate().collect::<Vec<_>>().chunks(jobs) {
+            let done: Vec<(u64, Vec<u8>)> = { use rayon::prelude::*; batch.par_iter().map(|&(gi, g)| frame(gi, g)).collect() };
+            for (n, z) in done {
+                raw_len += n;
+                out.write_all(&z).unwrap();
+            }
+        }
+        out.flush().unwrap();
+        drop(out);
         drop(src);
         std::fs::remove_file(&tmp).unwrap();
         println!("boundaries: {:.2} MB, {:.2} MB zstd", raw_len as f64 / 1e6, std::fs::metadata(p).unwrap().len() as f64 / 1e6);
+        lap("boundaries written");
     }
     let in_tiles = rels.len();
     let (rel_bytes, rel_index) = crate::relindex::encode(rels, crate::relindex::BLOCK);
     std::fs::write(format!("{out}/relations.bin"), &rel_bytes).unwrap();
     println!("relations: {} ({} in tiles), {:.2} MB in {} blocks", rel_index["count"], in_tiles, rel_bytes.len() as f64 / 1e6, rel_index["blocks"]);
+    lap("relations written");
     let o = index.as_object_mut().unwrap();
     o.insert("format".into(), "goblin-13".into());
     o.insert("relations".into(), Value::Object(rel_index));
@@ -582,6 +614,7 @@ pub fn run(src: &str, out: &str) {
     let mut s = String::new();
     js_json(&mut s, &index);
     std::fs::write(format!("{out}/index.json"), s).unwrap();
+    lap("index.json written");
     let mb = |n: usize| format!("{:.2} MB", n as f64 / 1e6);
     if grid.coarse + grid.fine > 0 {
         println!("grid: {} lines at ~2 m, {} kept at ~1 m, {} square", grid.coarse, grid.fine, grid.square);

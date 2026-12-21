@@ -145,23 +145,55 @@ pub fn run(dir: &str) {
         }
     }
     // The bytes, into the new parts (as .new till all are written), the old parts deleted
-    // once read past.
-    let mut gone = 0usize;
-    for (i, &s) in starts.iter().enumerate() {
-        let end = starts.get(i + 1).copied().unwrap_or(total);
-        let mut out = std::io::BufWriter::new(std::fs::File::create(format!("{dir}/tiles.{i}.pack.new")).unwrap());
-        let mut pos = s;
-        while pos < end {
-            let n = (end - pos).min(1 << 22);
-            out.write_all(&old.read(pos, n)).unwrap();
-            pos += n;
+    // once read past. Several at once (JOBS, default every core: one copy is far slower than
+    // the disk), each taking the next part, at most WINDOW ahead of the first not yet
+    // written, so that the old parts read past still go as it runs: the disk it needs is
+    // about WINDOW parts'.
+    let jobs = std::env::var("JOBS").ok().and_then(|v| v.parse::<usize>().ok()).unwrap_or_else(|| std::thread::available_parallelism().map_or(1, |n| n.get())).max(1);
+    let window = jobs * 4;
+    let ends: Vec<u64> = (0..starts.len()).map(|i| starts.get(i + 1).copied().unwrap_or(total)).collect();
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    // (Which are written; the first not yet; the old parts deleted so far.)
+    let state = std::sync::Mutex::new((vec![false; starts.len()], 0usize, 0usize));
+    let moved = std::sync::Condvar::new();
+    std::thread::scope(|scope| {
+        for _ in 0..jobs {
+            scope.spawn(|| loop {
+                let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                if i >= starts.len() {
+                    break;
+                }
+                {
+                    let mut st = state.lock().unwrap();
+                    while i >= st.1 + window {
+                        st = moved.wait(st).unwrap();
+                    }
+                }
+                let mut out = std::io::BufWriter::new(std::fs::File::create(format!("{dir}/tiles.{i}.pack.new")).unwrap());
+                let mut pos = starts[i];
+                while pos < ends[i] {
+                    let n = (ends[i] - pos).min(1 << 22);
+                    out.write_all(&old.read(pos, n)).unwrap();
+                    pos += n;
+                }
+                out.flush().unwrap();
+                drop(out);
+                let mut st = state.lock().unwrap();
+                st.0[i] = true;
+                while st.1 < starts.len() && st.0[st.1] {
+                    st.1 += 1;
+                }
+                // (Every byte before the first part not yet written is copied.)
+                let copied = if st.1 < starts.len() { starts[st.1] } else { total };
+                while st.2 < old.list.len() && old.end_of(st.2) <= copied {
+                    std::fs::remove_file(&old.list[st.2].0).unwrap();
+                    st.2 += 1;
+                }
+                moved.notify_all();
+            });
         }
-        out.flush().unwrap();
-        while gone < old.list.len() && old.end_of(gone) <= end {
-            std::fs::remove_file(&old.list[gone].0).unwrap();
-            gone += 1;
-        }
-    }
+    });
+    let gone = state.into_inner().unwrap().2;
     for p in &old.list[gone..] {
         let _ = std::fs::remove_file(&p.0);
     }
