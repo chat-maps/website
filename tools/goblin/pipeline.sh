@@ -29,6 +29,10 @@
 #   DROP_SIDECAR=1  delete the sidecar's tiles once packed, before the name index (by default kept: ~45 GB for
 #             the planet, and a rebuild of the packs from them skips the build step, its
 #             36 minutes)
+#   PROFILE=1  each step's where-the-time-goes too, for the record: WORK/NAME.waits.txt, its
+#             threads' states every 2 s (running, or what they wait on: the disk, a lock),
+#             and with perf (linux-tools), WORK/NAME.prof.txt, its CPU's hottest functions
+#             (sampled 49 times a second). A few percent slower.
 #   STREAMS   the planet's download streams, with rclone (default 32; openplanetdata.com
 #             suggests 16-32 for 1 Gbit/s, 64 from 8); without rclone, or with GOB_URL, curl
 #             (tools/goblin/fetch-planet.sh)
@@ -60,6 +64,31 @@ mem_of() {
     for (p in rss) { q = p; while (q != "" && q != root && q != 1 && q != 0) q = parent[q]; if (q == root) { sum += rss[p]; secs += cpu[p]; waits += d[p] } }
     printf "%d %d %d", sum / 1024, secs, waits }'
 }
+# PROFILE=1: a step's threads' states every 2 s, in WORK/NAME.waits.txt (each state and
+# what it waits on, by how often: "R" running, "D" the disk, "S futex…" a lock or a queue),
+# and its CPU's hottest functions, with perf if it's there, in WORK/NAME.prof.txt. Of the
+# step's own process (under /usr/bin/time, its child).
+profile() {
+  local name=$1 pid=$2 p="" perf=""
+  for _ in 1 2 3 4 5 6 7 8 9 10; do p=$(pgrep -P "$pid" | head -1) && [ -n "$p" ] && break; sleep 0.2; done
+  [ -n "$p" ] || p=$pid
+  # (linux-tools' own first: /usr/bin/perf is a wrapper that refuses a kernel it wasn't built for.)
+  local bin; bin=$(ls /usr/lib/linux-tools/*/perf 2> /dev/null | tail -1)
+  [ -n "$bin" ] || bin=$(command -v perf || true)
+  if [ -n "$bin" ] && "$bin" --version > /dev/null 2>&1; then
+    "$bin" record -q -F 49 -p "$p" -o "$WORK/$name.perf" > /dev/null 2>&1 & perf=$!
+  fi
+  while kill -0 "$p" 2> /dev/null; do
+    for t in /proc/"$p"/task/*; do echo "$(cut -d' ' -f3 "$t/stat" 2> /dev/null) $(cat "$t/wchan" 2> /dev/null)"; done
+    sleep 2
+  done 2> /dev/null | awk '{ n[$0]++; all++ } END { for (k in n) printf "%5.1f%%  %s\n", 100 * n[k] / all, k }' | sort -rn > "$WORK/$name.waits.txt"
+  if [ -n "$perf" ]; then
+    wait "$perf" 2> /dev/null || true
+    "$bin" report -i "$WORK/$name.perf" --no-children --sort sym --stdio 2> /dev/null | grep -v '^#' | grep -v '^$' | head -60 > "$WORK/$name.prof.txt" || true
+    rm -f "$WORK/$name.perf"
+  fi
+}
+
 # A process and all it started, stopped.
 tree_kill() { local c; for c in $(pgrep -P "$1" 2> /dev/null); do tree_kill "$c"; done; kill "$1" 2> /dev/null || true; }
 step() {
@@ -77,11 +106,14 @@ step() {
   trap "tree_kill $pid; exit 130" INT TERM
   (while kill -0 "$pid" 2> /dev/null; do echo "$((SECONDS - t0)) $(mem_of "$pid")"; sleep 5; done) > "$WORK/$name.mem" 2> /dev/null &
   local watch=$!
+  local prof=""
+  [ "${PROFILE:-}" = 1 ] && { profile "$name" "$pid" & prof=$!; }
   local status=0
   wait "$pid" || status=$?
   trap - INT TERM
   kill "$watch" 2> /dev/null || true
   wait "$watch" 2> /dev/null || true
+  [ -z "$prof" ] || wait "$prof" 2> /dev/null || true
   [ "$status" = 0 ] || { echo "$name: failed (exit $status)" >&2; return "$status"; }
   local rss=""
   [ -s "$WORK/$name.rss" ] && rss=$(awk -v s="$((SECONDS - t0))" 'END { printf "%.2f GB %.1f cores", $1 / 1e6, s ? ($2 + $3) / s : 0 }' "$WORK/$name.rss")

@@ -18,6 +18,8 @@ mkdir -p "$OUT"
 cp "$WORK"/*.log "$OUT"/ 2>/dev/null || true
 # Each step's memory as it ran (pipeline.sh step).
 cp "$WORK"/*.mem "$OUT"/ 2>/dev/null || true
+# (PROFILE=1: where each step's time went.)
+cp "$WORK"/*.waits.txt "$WORK"/*.prof.txt "$OUT"/ 2>/dev/null || true
 [ -s "$WORK/areas.json" ] && cp "$WORK/areas.json" "$OUT"/
 for d in themed names; do
   if [ -s "$WORK/$d/index.json" ]; then
