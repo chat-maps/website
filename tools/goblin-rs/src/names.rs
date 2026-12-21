@@ -1787,9 +1787,10 @@ fn read_qrank(path: &str) -> Vec<u8> {
     let head = f.fill_buf().map(|b| b.to_vec()).unwrap_or_default();
     let mut q: Vec<u8> = Vec::new();
     if head.starts_with(b"SQLite format 3\0") {
-        // (Immutable: no locks, nor checks that it changed.)
+        // (Immutable: no locks, nor checks that it changed; and one thread: no mutex
+        // around each value read, which was a third of its time.)
         let uri = format!("file:{}?immutable=1", path.replace('%', "%25").replace('?', "%3f").replace('#', "%23"));
-        let db = rusqlite::Connection::open_with_flags(uri, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY | rusqlite::OpenFlags::SQLITE_OPEN_URI).unwrap_or_else(|e| fail(&format!("QRANK={path}: {e}")));
+        let db = rusqlite::Connection::open_with_flags(uri, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY | rusqlite::OpenFlags::SQLITE_OPEN_URI | rusqlite::OpenFlags::SQLITE_OPEN_NO_MUTEX).unwrap_or_else(|e| fail(&format!("QRANK={path}: {e}")));
         let err = |e: rusqlite::Error| -> ! { fail(&format!("QRANK={path}: {e}")) };
         let max: i64 = db.query_row("SELECT coalesce(max(id), 0) FROM qrank", [], |r| r.get(0)).unwrap_or_else(|e| err(e));
         q.resize(max as usize + 1, 0);
