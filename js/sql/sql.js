@@ -35,7 +35,7 @@ const GOBLIN = named("goblin", "planet-20261220");
 let tryIt = ({ sql }) => { $("sql").value = sql; };
 // (Opening it, but from the strip's "All examples": done with the strip, which shrinks.)
 let leftStrip = () => {};
-const help = (page, fromStrip = false) => { if (!fromStrip) leftStrip(); return openHelp({ examples: EXAMPLES, onTry: (ex) => tryIt(ex), page, current: () => EXAMPLES[stripIndex($("sql").value, EXAMPLES)]?.label }); };
+const help = (page, fromStrip = false) => { if (!fromStrip) leftStrip(); return openHelp({ examples: EXAMPLES, onTry: (ex) => tryIt(ex), page, current: () => EXAMPLES.find((e) => e.sql.trim() === $("sql").value.trim())?.label }); };
 for (const id of ["help", "guide"]) $(id).addEventListener("click", () => help());
 // The help's page for a query's error, and what to call it: the table's (its needs, its
 // columns), the budget's, the functions'; else none.
