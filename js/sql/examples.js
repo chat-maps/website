@@ -228,7 +228,7 @@ group by name order by metres desc limit 10`,
   },
   {
     label: "dead ends in Waterloo",
-    caption: "`junctions` has a row for each way out of a junction: one where a way ends, two where it passes through. A street's end with no other row is a dead end. Ways that reach into Waterloo are read too, so a street at its edge still meets its neighbours.",
+    caption: "`junctions` has a row for each way out of a junction. If there's only way out, it's a dead end with only one row.",
     shows: "map",
     budget: 20,
     sql: `select name, lon, lat from junctions
