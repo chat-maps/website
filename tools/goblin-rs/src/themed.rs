@@ -142,6 +142,8 @@ pub struct Converted {
     pub big: usize,
     /// Its head's tallies (#585), as tallies.bin keeps them: columns::encode_tallies.
     pub tallies: Vec<u8>,
+    /// Its admin boundaries' shapes, for names (BOUNDARIES: names.rs boundaries_bin).
+    pub bounds: Vec<u8>,
 }
 
 /// A sidecar tile's records: binary (tileExt rec.zst, the build's: recbin.rs), or JSON.
@@ -302,7 +304,7 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, grid_on: bool)
     for (i, c) in chunks.iter().enumerate() {
         sizes[i] = c.len();
     }
-    Converted { bytes, grid, head: head.len(), way_names: names.len(), chunks: sizes, pieces: piece_bytes.iter().map(|p| p.len()).collect(), big: at, tallies }
+    Converted { bytes, grid, head: head.len(), way_names: names.len(), chunks: sizes, pieces: piece_bytes.iter().map(|p| p.len()).collect(), big: at, tallies , bounds: Vec::new() }
 }
 
 /// A JSON value as JSON.stringify writes what JSON.parse made of it.
@@ -412,9 +414,11 @@ pub fn run(src: &str, out: &str) {
     let jobs = (env_or("JOBS", std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1) as f64) as usize).max(1);
     std::fs::create_dir_all(out).unwrap();
     // (In the quadtree's order, not the GOB's: #432, js/goblin/tilesbin.js inTileOrder.)
-    let mut keyed: Vec<(String, Value)> = std::mem::take(index["tiles"].as_array_mut().unwrap()).into_iter().map(|t| (quadkey(&t), t)).collect();
+    let mut keyed: Vec<(String, usize, Value)> = std::mem::take(index["tiles"].as_array_mut().unwrap()).into_iter().enumerate().map(|(i, t)| (quadkey(&t), i, t)).collect();
     keyed.sort_by(|a, b| a.0.cmp(&b.0));
-    *index["tiles"].as_array_mut().unwrap() = keyed.into_iter().map(|(_, t)| t).collect();
+    // (Each tile's place in the sidecar's index, for BOUNDARIES.)
+    let was: Vec<usize> = keyed.iter().map(|k| k.1).collect();
+    *index["tiles"].as_array_mut().unwrap() = keyed.into_iter().map(|(_, _, t)| t).collect();
     let tips: Vec<String> = index["tiles"]
         .as_array()
         .unwrap()
@@ -433,6 +437,10 @@ pub fn run(src: &str, out: &str) {
     // (Its heads' tallies, #585: TALLIES, for goblin-rs columns' exact counts. Beside the
     // packs' folder, not in it: not uploaded.)
     let mut tally_out = std::env::var("TALLIES").ok().filter(|p| !p.is_empty()).map(|p| crate::columns::TalliesFile::write(&p));
+    // (Its admin boundaries' shapes, BOUNDARIES (#646), for names: so it needn't read the
+    // whole sidecar for them. Beside the packs too.)
+    let bounds_path = std::env::var("BOUNDARIES").ok().filter(|p| !p.is_empty());
+    let mut bounds: Vec<Vec<u8>> = vec![Vec::new(); if bounds_path.is_some() { tips.len() } else { 0 }];
     let tiles = index["tiles"].as_array_mut().unwrap();
     // Tiles converted by `jobs` threads, each taking the next as soon as it's free,
     // and written in the index's order. (In batches, each waited for its biggest tile:
@@ -444,7 +452,7 @@ pub fn run(src: &str, out: &str) {
     let (tx, rx) = std::sync::mpsc::channel::<(usize, Converted)>();
     std::thread::scope(|scope| {
         for _ in 0..jobs {
-            let (tx, next, written, tips, ext, keys) = (tx.clone(), &next, &written, &tips, &ext, &keys);
+            let (tx, next, written, tips, ext, keys, want_bounds) = (tx.clone(), &next, &written, &tips, &ext, &keys, bounds_path.is_some());
             scope.spawn(move || loop {
                 let k = next.fetch_add(1, Ordering::Relaxed);
                 if k >= tips.len() {
@@ -456,7 +464,11 @@ pub fn run(src: &str, out: &str) {
                         w = written.1.wait(w).unwrap();
                     }
                 }
-                if tx.send((k, convert(tile_records(src, ext, &tips[k]), keys.as_ref(), grid_on))).is_err() {
+                let recs = tile_records(src, ext, &tips[k]);
+                let b = if want_bounds { crate::names::boundaries_bin(&recs) } else { Vec::new() };
+                let mut c = convert(recs, keys.as_ref(), grid_on);
+                c.bounds = b;
+                if tx.send((k, c)).is_err() {
                     break;
                 }
             });
@@ -477,6 +489,9 @@ pub fn run(src: &str, out: &str) {
                 fh.write_all(&c.bytes).unwrap();
                 if let Some(w) = tally_out.as_mut() {
                     w.tile(&c.tallies);
+                }
+                if !bounds.is_empty() {
+                    bounds[was[k]] = c.bounds;
                 }
                 let t: &mut Map<String, Value> = tiles[k].as_object_mut().unwrap();
                 t.insert("offset".into(), offset.into());
@@ -508,6 +523,21 @@ pub fn run(src: &str, out: &str) {
     drop(fh);
     if let Some(w) = tally_out {
         w.finish();
+    }
+    if let Some(p) = &bounds_path {
+        // (In the sidecar index's order, each tile's bbox, length and boundaries.)
+        let mut order: Vec<usize> = (0..tips.len()).collect();
+        order.sort_by_key(|&k| was[k]);
+        let mut raw: Vec<u8> = crate::names::BOUNDARIES_MAGIC.to_vec();
+        for k in order {
+            for i in 0..4 {
+                raw.extend_from_slice(&index["tiles"][k]["bbox"][i].as_f64().unwrap().to_le_bytes());
+            }
+            raw.extend_from_slice(&(bounds[was[k]].len() as u64).to_le_bytes());
+            raw.extend_from_slice(&bounds[was[k]]);
+        }
+        std::fs::write(p, zstd::encode_all(&raw[..], 3).unwrap()).unwrap();
+        println!("boundaries: {:.2} MB, {:.2} MB zstd", raw.len() as f64 / 1e6, std::fs::metadata(p).unwrap().len() as f64 / 1e6);
     }
     let o = index.as_object_mut().unwrap();
     o.insert("format".into(), "goblin-12".into());
