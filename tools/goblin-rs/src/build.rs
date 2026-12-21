@@ -899,32 +899,6 @@ fn parents_of(ctx: &Ctx, tile: &Tile, i: usize) -> Vec<u64> {
     out
 }
 
-pub static SHAPE_ONLY: AtomicU64 = AtomicU64::new(0);
-
-/// An untagged way's record, its shape alone, if it's in a relation (#646): no tags, its
-/// shape (as any other line's or ring's), its point and box, its parents.
-fn shape_only(ctx: &Ctx, tile: &Tile, i: usize) -> Option<Rec> {
-    let pa = parents_of(ctx, tile, i);
-    if pa.is_empty() {
-        return None;
-    }
-    let c = tile.way_coords(i)?;
-    if c.len() < 4 {
-        return None;
-    }
-    let g = lossy_geometry(&way_geometry(c, tile.is_area(i)));
-    let mut rec = Rec::new('w', tile.ids[i], Tags::new());
-    rec.b = Some(bbox_of(&g));
-    rec.set("b");
-    rec.p = Some(label_point(&g));
-    rec.set("p");
-    rec.g = Some(Arc::new(g));
-    rec.set("g");
-    rec.pa = Some(pa);
-    rec.set("pa");
-    Some(rec)
-}
-
 pub static JUNCTIONS: AtomicU64 = AtomicU64::new(0);
 pub static JUNCTIONS_LOST: AtomicU64 = AtomicU64::new(0);
 
@@ -1095,19 +1069,7 @@ pub fn tile_records(ctx: &Ctx, stats: &Stats, tip: u32, clean: &dyn Fn(&crate::t
     let mut count = 0;
     for i in 0..tile.count() {
         let Some(raw) = tile.tags(i, &ctx.strings) else { continue };
-        let Some(tags) = clean(&raw) else {
-            // (#646: a way with no tags of its own but in a relation: its shape alone, as the
-            // relation's, which keeps none in the packs, is put together from its members'.)
-            if tile.type_of(i) == WAY {
-                if let Some(rec) = shape_only(ctx, &tile, i) {
-                    stats.features.fetch_add(1, Ordering::Relaxed);
-                    SHAPE_ONLY.fetch_add(1, Ordering::Relaxed);
-                    rec.write_bin(&mut body);
-                    count += 1;
-                }
-            }
-            continue;
-        };
+        let Some(tags) = clean(&raw) else { continue };
         let ty = tile.type_of(i);
         let id = tile.ids[i];
         let mut rec = Rec::new(TYPES[ty as usize], id, tags);

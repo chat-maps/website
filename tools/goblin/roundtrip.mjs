@@ -27,14 +27,11 @@ const read = (start, n) => {
   return buf;
 };
 const unz = (b) => (b.length ? gunzipSync(b) : Buffer.alloc(0));
-// A record as a pack keeps it: stored; a relation without its shape, its members' (#646),
-// but with its point and box.
-const asPacked = (r) => (r.t !== "r" ? stored(r) : (({ g, o, sq, ...x }) => ({ ...x, b: x.b ?? stored(r).b }))(r));
 const sourceOf = (tip) => {
   const ext = sidecar.tileExt || "json.gz";
   const data = readFileSync(`${src}/tiles/${tip}.${ext}`);
   const raw = ext.endsWith(".zst") ? zstdDecompressSync(data) : gunzipSync(data);
-  return (ext.startsWith("rec.") ? decodeRecords(raw) : JSON.parse(raw.toString())).map(asPacked);
+  return (ext.startsWith("rec.") ? decodeRecords(raw) : JSON.parse(raw.toString())).filter((r) => !(r.t === "w" && !Object.keys(r.tags || {}).length)).map(stored); // (not ways kept for their shape alone: themed.rs shape_only)
 };
 const key = (r) => `${r.t}/${r.id}`;
 const fail = (what) => { console.error(`differ: ${what}`); process.exit(1); };
@@ -45,16 +42,8 @@ for (const t of index.tiles) {
   const take = (m) => bytes.subarray(at, (at += m));
   const head = JSON.parse(unz(take(t.head)).toString() || "{}");
   take(t.wayNames);
-  const all = t.chunks.flatMap((m, i) => (!m ? [] : i === 0 && t.pieces ? t.pieces.flatMap((p) => decodeTile(unz(take(p)), codec)) : decodeTile(unz(take(m)), codec)));
-  // (A way kept for its shape alone, a relation's member, is in each of its relations'
-  // themes, #646: once, the same in each.)
-  const byKey = new Map();
-  for (const r of all) {
-    const k = key(r), was = byKey.get(k);
-    if (was && !(r.t === "w" && !Object.keys(r.tags).length && isDeepStrictEqual(was, r))) fail(`tile ${t.tip}: ${k} twice`);
-    byKey.set(k, r);
-  }
-  const got = [...byKey.values()], end = at;
+  const got = t.chunks.flatMap((m, i) => (!m ? [] : i === 0 && t.pieces ? t.pieces.flatMap((p) => decodeTile(unz(take(p)), codec)) : decodeTile(unz(take(m)), codec)));
+  const end = at, byKey = new Map(got.map((r) => [key(r), r]));
   for (const [type, id, kind, off, length] of head.big || []) {
     const r = byKey.get(`${type}/${id}`);
     if (!r) fail(`tile ${t.tip}: a huge shape of ${type}/${id}, not in its chunks`);

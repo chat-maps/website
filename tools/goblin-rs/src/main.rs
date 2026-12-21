@@ -626,7 +626,7 @@ fn main() {
     let rel_square = ctx.rel_square();
     let extra = ctx.extra.lock().unwrap().len();
     println!(
-        "{{\"containers\":{},\"features\":{},\"inTiles\":{},\"buildings\":{},\"kept\":{},\"points\":{},\"bytes\":{},\"relKept\":{},\"square\":{},\"squareTried\":{},\"relSquare\":{},\"relSquareTried\":{},\"relJoined\":{},\"waterOnly\":{},\"waterLate\":{},\"dots\":{},\"areaSquare\":{},\"routed\":{},\"extraTiles\":{},\"relIncomplete\":{},\"relNoShape\":{},\"junctions\":{},\"junctionsLost\":{},\"shapeOnly\":{}}}",
+        "{{\"containers\":{},\"features\":{},\"inTiles\":{},\"buildings\":{},\"kept\":{},\"points\":{},\"bytes\":{},\"relKept\":{},\"square\":{},\"squareTried\":{},\"relSquare\":{},\"relSquareTried\":{},\"relJoined\":{},\"waterOnly\":{},\"waterLate\":{},\"dots\":{},\"areaSquare\":{},\"routed\":{},\"extraTiles\":{},\"relIncomplete\":{},\"relNoShape\":{},\"junctions\":{},\"junctionsLost\":{}}}",
         stats.containers.load(Ordering::Relaxed),
         stats.features.load(Ordering::Relaxed),
         stats.in_tiles.load(Ordering::Relaxed),
@@ -649,8 +649,7 @@ fn main() {
         worst.len(),
         no_shape,
         build::JUNCTIONS.load(Ordering::Relaxed),
-        build::JUNCTIONS_LOST.load(Ordering::Relaxed),
-        build::SHAPE_ONLY.load(Ordering::Relaxed)
+        build::JUNCTIONS_LOST.load(Ordering::Relaxed)
     );
     if !worst.is_empty() {
         let reached = if extra_set && extra >= extra_max { format!(" (EXTRA={extra_max} tiles reached)") } else { String::new() };
