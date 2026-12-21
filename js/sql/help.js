@@ -135,7 +135,7 @@ export const NEAREST = {
 };
 
 // The example on "How a query reads": each condition numbered, as the notes beside it.
-const READS = { label: "Kitchener's cafés with outdoor seating", shows: "map", sql: `select name, lon, lat\nfrom pois\nwhere kind = 'amenity=cafe'\n  and within(geom, 'Kitchener')\n  and json_extract(tags, '$.outdoor_seating') = 'yes'` };
+export const READS = { label: "Kitchener's cafés with outdoor seating", shows: "map", sql: `select name, lon, lat\nfrom pois\nwhere kind = 'amenity=cafe'\n  and within(geom, 'Kitchener')\n  and json_extract(tags, '$.outdoor_seating') = 'yes'` };
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
