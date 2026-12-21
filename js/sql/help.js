@@ -194,12 +194,13 @@ export const PAGE_EXAMPLES = {
 const el = (tag, cls, html) => Object.assign(document.createElement(tag), { className: cls || "" }, html != null ? { innerHTML: html } : {});
 
 // Open the help, at a page (its id: "start", a table's name…). `examples`: the page's
-// (examples.js); `onTry(example)`, an example chosen.
+// (examples.js); `onTry(example)`, an example chosen; `current()`, the label of the one in
+// the query's box, if it is one.
 let open = null;
 // Where the help was when last shut: its page and how far down (opened again with no page
 // of its own: there again).
 let last = null;
-export function openHelp({ examples, onTry, page }) {
+export function openHelp({ examples, onTry, page, current = () => null }) {
   if (open) return open.go(page ?? "start");
   const byLabel = new Map(examples.map((e) => [e.label, e]));
   const back = el("div", "help-back"), box = el("div", "help");
@@ -230,6 +231,8 @@ export function openHelp({ examples, onTry, page }) {
   // budget, Try it; its picture; its caption; its SQL (green: what decides what's read).
   const card = (ex) => {
     const c = el("div", "help-ex");
+    // (The one in the query's box, picked out: where the reader came from.)
+    if (ex.label === current()) c.setAttribute("aria-current", "true");
     const shows = ex.shows ? `<b class="help-shows ${ex.shows}">${ex.shows}</b>` : "";
     const mb = ex.budget ? `<em>reads up to ${ex.budget} MB</em>` : ex.over ? "<em>stops over its budget</em>" : "";
     const h = el("div", "help-ex-h", `<span>${esc(ex.label)}${shows}${mb}</span>`);
