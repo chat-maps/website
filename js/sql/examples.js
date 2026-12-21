@@ -194,7 +194,7 @@ order by m.key`,
   {
     label: "the routes that serve Kitchener's Central Station, by its parents",
     caption: "`parents` goes the other way: the relations a feature is in. Each is found by its id, with no box.",
-    sql: `select distinct json_extract(r.tags, '$.ref') as route, r.name, r.osm
+    sql: `select distinct json_extract(r.tags, '$.ref') as route, r.name
 from pois s, json_each(s.parents) p, pois r
 where s.kind = 'highway=bus_stop' and s.name = 'Central Station' and within(s.geom, 'Kitchener')
   and r.osm = p.value
