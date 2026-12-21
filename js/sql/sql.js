@@ -165,7 +165,7 @@ function start() {
   };
 
   let ready = 0, asked = 0;
-  const go = () => { if (++ready === 2) { $("run").disabled = false; $("run").textContent = "Run"; location.hash === "#bench" ? bench() : run(); } };
+  const go = () => { if (++ready === 2) { busy(false); $("run-label").textContent = "Run"; location.hash === "#bench" ? bench() : run(); } };
   reader.addEventListener("message", ({ data: m }) => m.ready && go());
   // Each query's answer, by id; one at a time (the page waits for each).
   const waiting = new Map();
@@ -226,14 +226,17 @@ function start() {
     $("more").textContent = open ? "Hide details" : "Details";
     $("details").hidden = !open;
   });
+  // Run, while a query runs (or the page starts): off, its spinner turning. (The spinner
+  // keeps its room when hidden: the button doesn't change size.)
+  function busy(on) { $("run").disabled = on; $("run").classList.toggle("busy", on); }
   async function run() {
-    $("run").disabled = true;
+    busy(true);
     status("Running…", detailLines);
     const mb = Number($("budget").value);
     // (The query in the address: a link to it.)
     history.replaceState(null, "", linkHash());
     const m = await query($("sql").value, mb > 0 ? mb * 1048576 : undefined, bindings());
-    $("run").disabled = false;
+    busy(false);
     // Details: what each table read, a line each (where, and the place within() took), then the time's split.
     const read = (m.scans || []).map((x) => `${x.table} ${x.key}${x.via === "addrall" || x.via === "addrcell" || x.via === "addrst" ? ` (${x.via})` : ""}: ${x.read < x.areas ? `${x.read} of ` : ""}${x.areas} ${x.unit || "area"}${x.areas === 1 ? "" : x.unit === "box" ? "es" : "s"}${x.places?.length ? `, in ${x.places.join(" and ")}` : ""}${x.times > 1 ? `, ${x.times} times` : ""}${x.held ? " (from memory)" : ""}`);
     const lines = [...new Set(read), `${ms(m.ms)}: ${split(m.timing)}`];
@@ -271,7 +274,7 @@ function start() {
   // second run's time went. As a table, and as Markdown to paste (tools/sqlbench.mjs
   // prints it). Its budget: 200 MB.
   async function bench() {
-    $("run").disabled = true;
+    busy(true);
     const out = [];
     const md = ["| Query | Rows | Read | First | Again | Again: index | handing over | SQLite |", "|---|---|---|---|---|---|---|---|"];
     for (const [label, sql] of BENCH) {
@@ -286,7 +289,7 @@ function start() {
     }
     $("out").append(el("pre", "md", md.join("\n")));
     $("status").textContent = `Benchmark done: ${navigator.userAgent.match(/(Firefox|Chrome|Safari)\/[\d.]+/)?.[0] ?? "this browser"}, ${navigator.hardwareConcurrency} cores.`;
-    $("run").disabled = false;
+    busy(false);
     window.benchDone = md.join("\n");
   }
   function table(columns, rows) {
