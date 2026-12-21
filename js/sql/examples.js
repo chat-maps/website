@@ -288,7 +288,7 @@ order by m2 desc limit 10`,
   },
   {
     label: "what tags Kitchener's cafés have",
-    caption: "Not sure what OSM calls something? `json_each` lists every tag, so you can see what's there to filter on.",
+    caption: "Use `json_each` to unroll an object's tags for further analysis.",
     sql: `select j.key, count(*) as n
 from pois, json_each(pois.tags) j
 where kind = 'amenity=cafe' and within(geom, 'Kitchener')
@@ -567,7 +567,7 @@ order by n.distance is null, n.distance`,
   },
   {
     label: "every tag of each thing named Kitchener City Hall",
-    caption: "A name's row has one `kind`; its `osm` id finds it in `pois`, whose `tags` has the rest (City Hall is `building=public` too). `json_each()` lists them a row each.",
+    caption: "Each row in `names` has one kind. To get the full list for that object, join to the `pois` table on its OSM id.",
     sql: `select distinct n.osm, n.kind, t.key || '=' || t.value as tag
 from names n
 join pois p on p.kind = n.kind and within(p.geom, around(n.geom, 10)) and p.osm = n.osm,
