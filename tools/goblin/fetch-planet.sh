@@ -27,11 +27,9 @@ if [ -z "${GOB_URL:-}" ] && command -v rclone > /dev/null; then
     });')
   rclone copyto --http-url https://download.openplanetdata.com :http:osm/planet/gob/v1/planet-latest.osm.gob "$GOB.part" \
     --buffer-size 0 --disable-http2 --multi-thread-cutoff 0 --multi-thread-streams "${STREAMS:-32}" --multi-thread-chunk-size 32M --transfers 1 --stats 30s --stats-one-line
-  echo "[$(date -u +%H:%M:%S)] checking its SHA-256"
-  if ! echo "$SUM  $GOB.part" | sha256sum -c --quiet; then
-    echo "the planet's SHA-256 isn't the file index's: replaced while it downloaded? Delete $GOB.part and run again" >&2
-    exit 1
-  fi
+  # (Its SHA-256 is checked by pipeline.sh, alongside the build rather than before it: a
+  # minute or more on one core. Till then GOB.sha256 is there; once checked, GOB.sha256.ok.)
+  echo "$SUM  $(basename "$GOB")" > "$GOB.sha256"
 else
   curl -fsS -C - --retry 5 -o "$GOB.part" "${GOB_URL:-https://download.openplanetdata.com/osm/planet/gob/v1/planet-latest.osm.gob}"
 fi

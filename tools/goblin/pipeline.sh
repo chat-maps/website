@@ -88,8 +88,8 @@ step() {
   echo "$name: $((SECONDS - t0)) s ${rss}" | tee -a "$WORK/steps.log"
 }
 
-log "building goblin-rs"
-cargo build --release --locked --quiet --manifest-path "$REPO/tools/goblin-rs/Cargo.toml"
+# (Prebuilt, if there is one for this tools/goblin-rs: else built. tools/goblin/fetch-goblin-rs.sh.)
+"$REPO/tools/goblin/fetch-goblin-rs.sh"
 B=$REPO/tools/goblin-rs/target/release/goblin-rs
 
 GOB=$WORK/$REGION.gob
@@ -103,6 +103,21 @@ if [ ! -s "$GOB" ]; then
     mv "$GOB.part" "$GOB"
   fi
 fi
+# The planet's SHA-256 (fetch-planet.sh's GOB.sha256, its file index's): checked while it
+# builds, not before (a minute or more, on one core); nothing is published (an index.json)
+# till it checks out.
+SUMCHECK=
+if [ -s "$GOB.sha256" ]; then
+  log "checking the GOB's SHA-256, while it builds (WORK/sha256.log)"
+  (cd "$(dirname "$GOB")" && sha256sum -c --quiet "$(basename "$GOB").sha256" && mv "$(basename "$GOB").sha256" "$(basename "$GOB").sha256.ok") > "$WORK/sha256.log" 2>&1 &
+  SUMCHECK=$!
+fi
+gob_checked() {
+  [ -n "$SUMCHECK" ] || return 0
+  wait "$SUMCHECK" || { echo "the GOB's SHA-256 isn't its file index's (WORK/sha256.log): replaced while it downloaded? Delete $GOB and run again" >&2; exit 1; }
+  SUMCHECK=
+  log "the GOB's SHA-256: checked"
+}
 
 # The basemap's IDs: none (#608), every shape the sidecar's own. With BASEMAP_IDS=1,
 # predicted, as IDS.bin (an ids.json from before it is read as well: kept from an earlier
@@ -270,6 +285,7 @@ if [ "${PACKS_ONLY:-}" = 1 ]; then
 else
   log "$(du -sh "$WORK/themed" | cut -f1) of packs, for $NAME; $(du -sh "$WORK/names" | cut -f1) of name index, for $NAMES_NAME"
 fi
+gob_checked
 if [ "${NO_UPLOAD:-}" = 1 ]; then
   "$REPO/tools/goblin/baseline.sh" "$WORK" "$WORK/baseline" "$NAME"
   log "not uploaded (NO_UPLOAD=1)"
