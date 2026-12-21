@@ -385,8 +385,8 @@ fn env_or(k: &str, d: f64) -> f64 {
 pub fn run(src: &str, out: &str) {
     let mut index: Value = serde_json::from_str(&std::fs::read_to_string(format!("{src}/index.json")).unwrap()).unwrap();
     let ext = index.get("tileExt").and_then(|e| e.as_str()).unwrap_or("json.gz").to_string();
-    let root = std::env::var("ROOT").unwrap_or_else(|_| concat!(env!("CARGO_MANIFEST_DIR"), "/../..").to_string());
-    let keys = if std::env::var("KEYS").is_ok_and(|v| v == "all") { None } else { Some(query_keys(std::path::Path::new(&root))) };
+    let root = std::env::var("ROOT").map(std::path::PathBuf::from).unwrap_or_else(|_| crate::keys::checkout());
+    let keys = if std::env::var("KEYS").is_ok_and(|v| v == "all") { None } else { Some(query_keys(&root)) };
     // (Before goblin-13, GRID=2 put shapes on a ~2 m grid: on the tile grid, there's none.)
     if std::env::var("GRID").is_ok_and(|v| v == "2") {
         panic!("themed: GRID=2: goblin-13's shapes are on the tile grid, and there's no other");

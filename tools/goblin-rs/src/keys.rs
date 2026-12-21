@@ -7,6 +7,17 @@ use serde_json::Value;
 use std::collections::HashSet;
 use std::path::Path;
 
+/// The checkout: where this binary was built, or, prebuilt (tools/goblin/fetch-goblin-rs.sh:
+/// built elsewhere, on CI), the one it's in, as tools/goblin-rs/target/release/goblin-rs.
+pub fn checkout() -> std::path::PathBuf {
+    let built = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."));
+    let here = std::env::current_exe().ok().and_then(|e| e.ancestors().nth(5).map(Path::to_path_buf));
+    match here {
+        Some(h) if !built.join("data/catalog.json").exists() && h.join("data/catalog.json").exists() => h,
+        _ => built.to_path_buf(),
+    }
+}
+
 pub fn query_keys(root: &Path) -> HashSet<String> {
     let key = Regex::new(r"^[a-z][a-z0-9_:]*$").unwrap();
     let mut keys = HashSet::new();
@@ -40,7 +51,7 @@ pub fn query_keys(root: &Path) -> HashSet<String> {
         }
     }
     let catalog = root.join("data/catalog.json");
-    let text = std::fs::read_to_string(&catalog).unwrap_or_else(|e| panic!("{}: {e} (set ROOT to the checkout, or KEYS=all)", catalog.display()));
+    let text = std::fs::read_to_string(&catalog).unwrap_or_else(|e| panic!("{}: {e} (goblin-rs looks where it was built, then 4 folders up from itself; or KEYS=all)", catalog.display()));
     walk(&serde_json::from_str(&text).unwrap(), &key, &mut keys);
     let mut files = Vec::new();
     fn add(p: &Path, files: &mut Vec<std::path::PathBuf>) {

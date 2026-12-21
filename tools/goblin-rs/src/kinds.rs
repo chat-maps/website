@@ -1091,8 +1091,7 @@ pub fn run(src: &str, dir: &str) {
     let split_bits = env_num("SPLIT_BITS").map_or(8, |v| v as u32);
     let jobs = (env_or("JOBS", std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1) as f64) as usize).max(1);
     let part_max = env_or("PART_MAX", 4e6) as u64;
-    let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
-    let keys = if std::env::var("KEYS").is_ok_and(|v| v == "all") { None } else { Some(query_keys(std::path::Path::new(root))) };
+    let keys = if std::env::var("KEYS").is_ok_and(|v| v == "all") { None } else { Some(query_keys(&crate::keys::checkout())) };
     let o = options(areas);
     let read_index = |d: &str| -> Value { serde_json::from_str(&std::fs::read_to_string(format!("{d}/index.json")).unwrap_or_else(|e| panic!("{d}/index.json: {e}"))).unwrap() };
     let mut index = read_index(dir);
