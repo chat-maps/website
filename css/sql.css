@@ -47,7 +47,7 @@ button.copy { background: white; color: #2563eb; margin-left: 6px; white-space: 
 button.copy:hover { background: #eff6ff; }
 #run { display: inline-flex; align-items: center; gap: 6px; }
 /* (As wide as the spinner, on the label's other side: "Run" stays centred.) */
-#run::after { content: ""; width: 15px; }
+#run::after { content: ""; width: 11px; }
 #run .spin { width: 11px; height: 11px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; visibility: hidden; }
 #run.busy .spin { visibility: visible; animation: run-spin .8s linear infinite; }
 @keyframes run-spin { to { transform: rotate(360deg); } }
