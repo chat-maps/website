@@ -1084,6 +1084,8 @@ fn cell(list: Vec<String>, size: usize, bits: u32, cell_max: usize, q: &str, sub
 
 pub fn run(src: &str, dir: &str) {
     let areas = std::env::var("COPY").is_ok_and(|v| v == "areas");
+    // (Progress in its log, as the build's: each pass's share done, and the time.)
+    let started = std::time::Instant::now();
     let stem = if areas { "areas" } else { "kinds" };
     let tmp = std::env::var("TMP_DIR").unwrap_or_else(|_| format!("{dir}/{stem}.tmp"));
     let split_bits = env_num("SPLIT_BITS").map_or(8, |v| v as u32);
@@ -1146,7 +1148,7 @@ pub fn run(src: &str, dir: &str) {
                         flush(&mut out);
                     }
                     if k % 100 == 99 {
-                        eprintln!("{}/{} tiles", k + 1, ctx.tips.len());
+                        println!("split: {}/{} tiles; {}", k + 1, ctx.tips.len(), crate::clock(started.elapsed().as_secs_f64()));
                     }
                 }
                 flush(&mut out);
@@ -1227,7 +1229,12 @@ pub fn run(src: &str, dir: &str) {
             let mut f = BufWriter::new(File::create(format!("{tmp}/blocks.tmp")).unwrap());
             let mut sf = BufWriter::new(File::create(format!("{tmp}/sums.tmp")).unwrap());
             let (mut at, mut sum_at) = (0u64, 0u64);
+            let (mut got, every) = (0usize, (units.len() / 50).max(1));
             for (u, list) in rx {
+                got += 1;
+                if got % every == 0 {
+                    println!("blocks: {got}/{} cells, {:.0} MB written; {}", units.len(), at as f64 / 1e6, crate::clock(started.elapsed().as_secs_f64()));
+                }
                 made[u] = Some(
                     list.into_iter()
                         .map(|m| {
