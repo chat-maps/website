@@ -196,8 +196,11 @@ const el = (tag, cls, html) => Object.assign(document.createElement(tag), { clas
 // Open the help, at a page (its id: "start", a table's name…). `examples`: the page's
 // (examples.js); `onTry(example)`, an example chosen.
 let open = null;
-export function openHelp({ examples, onTry, page = "start" }) {
-  if (open) return open.go(page);
+// Where the help was when last shut: its page and how far down (opened again with no page
+// of its own: there again).
+let last = null;
+export function openHelp({ examples, onTry, page }) {
+  if (open) return open.go(page ?? "start");
   const byLabel = new Map(examples.map((e) => [e.label, e]));
   const back = el("div", "help-back"), box = el("div", "help");
   box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-labelledby", "help-title");
@@ -215,7 +218,7 @@ export function openHelp({ examples, onTry, page = "start" }) {
     nav.append(a);
   }
   const before = document.activeElement;
-  const close = () => { back.remove(); document.removeEventListener("keydown", key); open = null; before?.focus?.(); };
+  const close = () => { last = { page: shown, scroll: body.scrollTop }; back.remove(); document.removeEventListener("keydown", key); open = null; before?.focus?.(); };
   const key = (e) => { if (e.key === "Escape") { e.preventDefault(); close(); } };
   document.addEventListener("keydown", key);
   x.addEventListener("click", close);
@@ -322,13 +325,16 @@ export function openHelp({ examples, onTry, page = "start" }) {
     body.replaceChildren(...parts);
     body.scrollTop = 0;
   }
+  let shown;
   function go(id) {
     if (!PAGES.some(([p]) => p === id)) id = "start";
+    shown = id;
     for (const a of nav.querySelectorAll("a")) a.classList.toggle("on", a.dataset.page === id);
     render(id);
   }
   document.body.append(back);
-  go(page);
+  go(page ?? last?.page ?? "start");
+  if (page == null && last) body.scrollTop = last.scroll;
   x.focus();
   open = { go, close };
 }
