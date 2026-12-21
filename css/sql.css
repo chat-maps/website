@@ -41,6 +41,11 @@ table.pop { border-collapse: collapse; font-size: 12px; }
 table.pop th { text-align: left; padding: 1px 8px 1px 0; color: #555; font-weight: 500; vertical-align: top; }
 table.pop td { padding: 1px 0; word-break: break-word; }
 button.copy { background: white; color: #2563eb; margin-left: 6px; white-space: nowrap; flex-shrink: 0; }
+/* Under the pointer: a solid button darker (Run, Try it, an error's), an outlined one
+   (Help, Copy link) filled light; and a ring on the one the keyboard is on. */
+#run:not(:disabled):hover, button.help-try:hover, .err button:hover { background: #1d4ed8; border-color: #1d4ed8; }
+button.copy:hover { background: #eff6ff; }
+#run:focus-visible, button.help-try:focus-visible, .err button:focus-visible, button.copy:focus-visible { outline: 2px solid #93c5fd; outline-offset: 2px; }
 .downloads { flex-shrink: 0; color: #4b5563; }
 .params { display: flex; flex-wrap: wrap; gap: 6px 12px; margin: 6px 0 0; }
 .params:empty { display: none; }
