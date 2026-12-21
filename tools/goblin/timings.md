@@ -7,6 +7,59 @@ What a planet build with `tools/goblin/pipeline.sh planet` costs, step by step, 
 
 Each build's record (`tools/goblin/baseline.sh`: its logs, index files, output sizes, machine and commit) is uploaded beside it, as `NAME-baseline`: https://files.furfle.com/site/goblin/planet-YYYYMMDD-baseline/.
 
+## 2026-12-21b: addresses in local order, route_masters by name
+
+A new planet GOB, of 2026-12-21, built with the name index's changes since 2026-12-21a: addresses in their country's order, with `addr:place` (PR 715), route_masters by name (PR 716), and QRank read without a lock around each value (PR 712). Built with PROFILE=1, the first build to have where each step's time went (PR 710, PR 727): a few percent slower.
+
+Compared with 2026-12-21a, below.
+
+- **Machine:** the same CPX42 (8 shared vCPUs, AMD EPYC Genoa), 15 GB of memory, no swap. Its disk: 241 GB of 301 GB used after the build.
+- **Code:** main after PR 716 for the steps; the record's own run was at commit `36bcb7f`.
+- **Input:** the planet GOB of 2026-12-21, downloaded by vm-setup.sh: the gob step only checked its SHA-256.
+- **Total:** 2 h 9 min of steps (2026-12-21a: 1 h 49 min), then 1 min 26 s of upload after them (the packs' 6 min 23 s ran beside names). The run stopped at the end on a false SHA-256 failure, fixed by PR 732, and its record on goblin-rs's missing cargo, fixed by PR 733; both re-run steps are left out.
+- **Its files:** https://files.furfle.com/site/goblin/planet-20261221b-baseline/
+
+| Step | Time | Peak memory | 2026-12-21a | What it made |
+|---|---:|---:|---:|---|
+| gob | 48 s | 0.0 GB | 1 min 12 s, 0.0 GB | the planet GOB's SHA-256, checked |
+| build | 53 min 57 s | **12.9 GB** | 42 min 38 s, 12.7 GB | the sidecar |
+| themed | 15 min 53 s | 5.0 GB | 14 min 27 s, 5.1 GB | packs: 59,199 tiles, 45.5 GB |
+| cellparts | 33 s | 0.6 GB | 59 s, 0.5 GB | the packs' parts, cut at cells |
+| kinds | 19 min 3 s | 6.0 GB | 18 min 26 s, 5.7 GB | the by-kind copy: 18.1 GB |
+| areacopy | 6 min 55 s | 4.1 GB | 6 min 17 s, 4.1 GB | the named-areas copy: 2.6 GB |
+| columns | 39 s | 6.2 GB | 34 s, 5.8 GB | head columns |
+| crossings | 2 min 19 s | 2.7 GB | not run | crossings.tsv |
+| tilesbin | 3 s | 0.4 GB | 1 s, 0.4 GB | tiles.bin, in pieces |
+| kindspieces | 4 s | 0.4 GB | 1 s, 0.3 GB | the by-kind directory, in pieces |
+| areas | 4 s | 0.2 GB | 2 s, 0.2 GB | areas for the name index |
+| qrank | 7 s | 0.0 GB | 8 s, 0.0 GB | QRank's SQLite copy, downloaded |
+| names | 28 min 32 s | **12.2 GB** | 22 min 49 s, 12.2 GB | the name index: 26.3 GB |
+| upload | 6 min 23 s | | 4 min 8 s | the packs, with rclone, beside names |
+| upload-names | 1 min 26 s | | 1 min 22 s | the name index, with rclone |
+
+### What it made
+
+| | Files | Size | 2026-12-21a |
+|---|---:|---:|---:|
+| Sidecar | 32,077 | 66.5 GB | 32,025, 66.3 GB |
+| … its packs | | 45.5 GB | 45.5 GB |
+| … the by-kind copy | | 18.1 GB | 17.9 GB |
+| … the named-areas copy | | 2.6 GB | 2.6 GB |
+| Name index | 6,832 | 26.3 GB | 6,824, 26.3 GB |
+
+### Where the time went (PROFILE=1)
+
+- **build:** 13% decompressing the GOB's blocks, 8% `square::covered`, 6% decoding tiles. Its threads wait on each other (a lock) 52% of the time.
+- **themed:** 44% zstd compressing the packs. Its threads are running 83% of the time.
+- **kinds:** 11% deflate compressing, about 6% parsing numbers from text (`dec2flt`, `from_str`).
+- **names:** spread out: zstd 7%, sorting 5%, `rows_of` 3%.
+- **cellparts:** waits on the disk 55% of the time.
+
+### Worth watching
+
+- **Speed:** build and names were slower than 2026-12-21a (11 and 6 minutes), more than PROFILE=1's few percent. The shared vCPUs may explain it, but that isn't confirmed.
+- **Memory:** the same as 2026-12-21a: 2.1 GB of headroom at the build's peak.
+
 ## 2026-12-21a: the tile grid, relations by id, and their own shapes back
 
 The same planet GOB as 2026-12-20a, built with goblin-13: every point on the z14 tile grid, with tighter and mostly-square buildings (PR 681). Relations keep their own shapes in the packs again (PR 670). themed writes `relations.bin`, to look a relation up by its id anywhere (PR 686). The sidecar stores squared rings compactly (GR2, PR 693). Also: themed's and kinds' logs show progress (PR 688), kinds writes its pack on every core (PR 665), as themed does its end and cellparts their parts (PR 692), and names reads the boundaries from themed's file (PR 666, PR 691).
