@@ -8,8 +8,8 @@
 // theme of every tile the box meets, and the huge shapes of what may be in it. Each range
 // it reads is written where it is in the build's file. The files are sparse: what isn't
 // read is a hole, no disk. region.json says which ranges each file has.
-// The cut's index.json is the build's, without the head columns and the by-kind and
-// named-areas copies (a query reads the tiles, which say the same), and with `region`:
+// The cut's index.json is the build's, without the head columns, the by-kind and
+// named-areas copies and the relation index (a query reads the tiles, which say the same), and with `region`:
 // the reader then cuts a query's box to it.
 // With them (js/core/cut.js): a place index of the places whose box meets the box (places/:
 // data-places' regionIndex builds it from the published cell file, read by range), and of
@@ -129,7 +129,8 @@ export async function cutRegion(base, bbox, out, { fetch: fetchFn = globalThis.f
     files[file] = merge(list);
     bytes += files[file].reduce((n, [, l]) => n + l, 0);
   }
-  const { columns, kinds, areas, ...rest } = index;
+  // (Nor relations.bin, #685: the box's relations are in its tiles, found by a tag and the box.)
+  const { columns, kinds, areas, relations, ...rest } = index;
   const made = { ...rest, region: { bbox, of: base, made: new Date().toISOString() } };
   await writeFile(join(out, "index.json"), JSON.stringify(made));
   await writeFile(join(out, "region.json"), JSON.stringify({ of: base, bbox, source: index.source, ...(places && { places }), ...(boundaries && { boundaries }), bytes, files }, null, 1) + "\n");

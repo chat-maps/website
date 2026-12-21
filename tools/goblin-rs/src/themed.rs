@@ -144,6 +144,8 @@ pub struct Converted {
     pub tallies: Vec<u8>,
     /// Its admin boundaries' shapes, for names (BOUNDARIES: names.rs boundaries_bin).
     pub bounds: Vec<u8>,
+    /// Its relations' ids and themes, for relations.bin (#685: relindex.rs).
+    pub rels: Vec<(i64, u8)>,
 }
 
 /// A sidecar tile's records: binary (tileExt rec.zst, the build's: recbin.rs), or JSON.
@@ -273,7 +275,7 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, grid_on: bool)
     for (i, c) in chunks.iter().enumerate() {
         sizes[i] = c.len();
     }
-    Converted { bytes, grid, head: head.len(), way_names: names.len(), chunks: sizes, pieces: piece_bytes.iter().map(|p| p.len()).collect(), big: at, tallies , bounds: Vec::new() }
+    Converted { bytes, grid, head: head.len(), way_names: names.len(), chunks: sizes, pieces: piece_bytes.iter().map(|p| p.len()).collect(), big: at, tallies, bounds: Vec::new(), rels: records.iter().filter(|r| r.t == 2).map(|r| (r.id, theme_of(r) as u8)).collect() }
 }
 
 /// A JSON value as JSON.stringify writes what JSON.parse made of it.
@@ -314,6 +316,15 @@ pub fn js_json(out: &mut String, v: &Value) {
 
 /// A tile's quadkey (js/goblin/tilesbin.js quadkey): a digit a zoom, its cell's place on a
 /// Hilbert curve in the cell above (#529), from its box's middle.
+/// A tile's zoom, column and row, from its bbox's middle (relindex.rs code).
+fn tile_code(t: &Value) -> u64 {
+    let zoom = t["zoom"].as_u64().unwrap() as u32;
+    let b: Vec<f64> = t["bbox"].as_array().unwrap().iter().map(|v| v.as_f64().unwrap()).collect();
+    let x = crate::mercator::x_from_lon((b[0] + b[2]) / 2.0).round() as i64;
+    let y = crate::mercator::y_from_lat((b[1] + b[3]) / 2.0).round() as i64;
+    crate::relindex::code(zoom, crate::mercator::column_from_x(x, zoom), crate::mercator::row_from_y(y, zoom))
+}
+
 pub(crate) fn quadkey(t: &Value) -> String {
     let zoom = t["zoom"].as_u64().unwrap() as u32;
     if zoom == 0 {
@@ -413,6 +424,9 @@ pub fn run(src: &str, out: &str) {
     // whole sidecar for them. Beside the packs too.)
     let bounds_path = std::env::var("BOUNDARIES").ok().filter(|p| !p.is_empty());
     let mut bounds: Vec<Vec<u8>> = vec![Vec::new(); if bounds_path.is_some() { tips.len() } else { 0 }];
+    // (Each tile's code, for relations.bin: relindex.rs.)
+    let codes: Vec<u64> = index["tiles"].as_array().unwrap().iter().map(tile_code).collect();
+    let mut rels: Vec<(i64, u64)> = Vec::new();
     let tiles = index["tiles"].as_array_mut().unwrap();
     // Tiles converted by `jobs` threads, each taking the next as soon as it's free,
     // and written in the index's order. (In batches, each waited for its biggest tile:
@@ -465,6 +479,7 @@ pub fn run(src: &str, out: &str) {
                 if !bounds.is_empty() {
                     bounds[was[k]] = c.bounds;
                 }
+                rels.extend(c.rels.iter().map(|&(id, theme)| (id, codes[k] * 8 + theme as u64)));
                 let t: &mut Map<String, Value> = tiles[k].as_object_mut().unwrap();
                 t.insert("offset".into(), offset.into());
                 t.insert("head".into(), c.head.into());
@@ -511,8 +526,13 @@ pub fn run(src: &str, out: &str) {
         std::fs::write(p, zstd::encode_all(&raw[..], 3).unwrap()).unwrap();
         println!("boundaries: {:.2} MB, {:.2} MB zstd", raw.len() as f64 / 1e6, std::fs::metadata(p).unwrap().len() as f64 / 1e6);
     }
+    let in_tiles = rels.len();
+    let (rel_bytes, rel_index) = crate::relindex::encode(rels, crate::relindex::BLOCK);
+    std::fs::write(format!("{out}/relations.bin"), &rel_bytes).unwrap();
+    println!("relations: {} ({} in tiles), {:.2} MB in {} blocks", rel_index["count"], in_tiles, rel_bytes.len() as f64 / 1e6, rel_index["blocks"]);
     let o = index.as_object_mut().unwrap();
     o.insert("format".into(), "goblin-13".into());
+    o.insert("relations".into(), Value::Object(rel_index));
     if parts.len() == 1 {
         std::fs::rename(format!("{out}/tiles.0.pack"), format!("{out}/tiles.pack")).unwrap();
         o.insert("pack".into(), "tiles.pack".into());
