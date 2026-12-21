@@ -423,7 +423,13 @@ pub fn run(src: &str, out: &str) {
     // (Its admin boundaries' shapes, BOUNDARIES (#646), for names: so it needn't read the
     // whole sidecar for them. Beside the packs too.)
     let bounds_path = std::env::var("BOUNDARIES").ok().filter(|p| !p.is_empty());
-    let mut bounds: Vec<Vec<u8>> = vec![Vec::new(); if bounds_path.is_some() { tips.len() } else { 0 }];
+    // (Each tile's boundaries, as converted: to a scratch file beside BOUNDARIES, not held,
+    // ~6 GB on the planet; where each is in it, by its place in the sidecar's index.)
+    let mut bounds_tmp = bounds_path.as_ref().map(|p| {
+        let path = format!("{p}.part");
+        (std::io::BufWriter::new(std::fs::File::create(&path).unwrap()), path, 0u64)
+    });
+    let mut bounds_at: Vec<(u64, u64)> = vec![(0, 0); if bounds_path.is_some() { tips.len() } else { 0 }];
     // (Progress, every 50 tiles written, as the build's: of the sidecar's bytes, and the time.)
     let started = std::time::Instant::now();
     let src_bytes: Vec<u64> = index["tiles"].as_array().unwrap().iter().map(|t| t["bytes"].as_u64().unwrap_or(0)).collect();
@@ -481,8 +487,10 @@ pub fn run(src: &str, out: &str) {
                 if let Some(w) = tally_out.as_mut() {
                     w.tile(&c.tallies);
                 }
-                if !bounds.is_empty() {
-                    bounds[was[k]] = c.bounds;
+                if let Some((w, _, at)) = bounds_tmp.as_mut() {
+                    w.write_all(&c.bounds).unwrap();
+                    bounds_at[was[k]] = (*at, c.bounds.len() as u64);
+                    *at += c.bounds.len() as u64;
                 }
                 rels.extend(c.rels.iter().map(|&(id, theme)| (id, codes[k] * 8 + theme as u64)));
                 let t: &mut Map<String, Value> = tiles[k].as_object_mut().unwrap();
@@ -524,16 +532,29 @@ pub fn run(src: &str, out: &str) {
         // (In the sidecar index's order, each tile's bbox, length and boundaries.)
         let mut order: Vec<usize> = (0..tips.len()).collect();
         order.sort_by_key(|&k| was[k]);
-        let mut raw: Vec<u8> = crate::names::BOUNDARIES_MAGIC.to_vec();
+        let (w, tmp, _) = bounds_tmp.take().unwrap();
+        drop(w.into_inner().unwrap());
+        let mut src = std::fs::File::open(&tmp).unwrap();
+        let mut z = zstd::Encoder::new(std::io::BufWriter::new(std::fs::File::create(p).unwrap()), 3).unwrap();
+        let mut raw_len = 0u64;
+        let mut put = |z: &mut zstd::Encoder<_>, b: &[u8]| { z.write_all(b).unwrap(); raw_len += b.len() as u64; };
+        put(&mut z, crate::names::BOUNDARIES_MAGIC);
+        let mut buf = Vec::new();
         for k in order {
             for i in 0..4 {
-                raw.extend_from_slice(&index["tiles"][k]["bbox"][i].as_f64().unwrap().to_le_bytes());
+                put(&mut z, &index["tiles"][k]["bbox"][i].as_f64().unwrap().to_le_bytes());
             }
-            raw.extend_from_slice(&(bounds[was[k]].len() as u64).to_le_bytes());
-            raw.extend_from_slice(&bounds[was[k]]);
+            let (at, len) = bounds_at[was[k]];
+            put(&mut z, &len.to_le_bytes());
+            buf.resize(len as usize, 0);
+            std::io::Seek::seek(&mut src, std::io::SeekFrom::Start(at)).unwrap();
+            std::io::Read::read_exact(&mut src, &mut buf).unwrap();
+            put(&mut z, &buf);
         }
-        std::fs::write(p, zstd::encode_all(&raw[..], 3).unwrap()).unwrap();
-        println!("boundaries: {:.2} MB, {:.2} MB zstd", raw.len() as f64 / 1e6, std::fs::metadata(p).unwrap().len() as f64 / 1e6);
+        z.finish().unwrap().flush().unwrap();
+        drop(src);
+        std::fs::remove_file(&tmp).unwrap();
+        println!("boundaries: {:.2} MB, {:.2} MB zstd", raw_len as f64 / 1e6, std::fs::metadata(p).unwrap().len() as f64 / 1e6);
     }
     let in_tiles = rels.len();
     let (rel_bytes, rel_index) = crate::relindex::encode(rels, crate::relindex::BLOCK);
