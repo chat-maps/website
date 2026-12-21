@@ -203,7 +203,8 @@ order by cast(route as int)`,
   {
     label: "Switzerland, from its boundary",
     caption: "A boundary is a relation too: its shape is put together from its members.",
-    sql: `select name, osm, round(area(shape) / 1e6) as km2, json_array_length(members) as members
+    shows: "map",
+    sql: `select name, osm, round(area(shape) / 1e6) as km2, json_array_length(members) as members, shape
 from pois
 where osm = 'r51701'`,
   },
