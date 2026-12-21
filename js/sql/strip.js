@@ -4,11 +4,11 @@
 // the help), a row of small pictures, as the page remembers (localStorage, SHRUNK).
 export const STRIP = [
   { label: "Kitchener's neighbourhoods, coloured by their playgrounds", name: "Playgrounds by area" },
+  { label: "Kitchener in a grid: which spots have a supermarket, a pharmacy and a school within 800 m", name: "15-minute neighbourhoods" },
+  { label: "Kitchener's bus routes, in their own colours", name: "Bus routes, in colour" },
   { label: "Waterloo's parks, their nearest bus stops, and the routes that stop there", name: "Parks → stops → routes" },
-  { label: "cafés in each of Kitchener's neighbourhoods, as bubbles", name: "Cafés as bubbles" },
   { label: "how far Waterloo homes are from a bus stop, as a chart", name: "Walk to a stop (chart)" },
   { label: "Blue Mountain's runs, on the map", name: "Ski runs" },
-  { label: "Kitchener's parks and bus stops, in its boundary", name: "Parks and stops, in layers" },
 ];
 export const SHRUNK = "sql-strip-shrunk";
 

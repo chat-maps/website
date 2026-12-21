@@ -59,10 +59,11 @@ from names
 where alias like 'egg fountain%' and within(geom, 'Waterloo, Ontario')`,
   },
   {
-    label: "Tim Hortons in Ontario, by kind",
+    label: "Canadian Tire in Ontario, by kind",
+    caption: "One name, many kinds: the stores, their gas bars, their garages.",
     sql: `select kind, count(*) as n
 from names
-where name like 'tim hortons%' and within(geom, 'Ontario')
+where name like 'canadian tire%' and within(geom, 'Ontario')
 group by kind order by n desc`,
   },
   {
@@ -109,13 +110,17 @@ from addresses
 where number = '1'`,
   },
   {
-    label: "35s within 300 m of Kitchener's Tim Hortons",
-    sql: `select n.addr as tims, a.number || ' ' || a.street as address,
-  round(distance(n.geom, a.geom)) as metres
-from names n, addresses a
-where n.name = 'Tim Hortons' and within(n.geom, 'Kitchener')
-  and a.number = '35' and within(a.geom, around(n.geom, 300))
-order by metres`,
+    label: "how many homes are within 500 m of each ION station",
+    caption: "`around()` takes a point and a distance: each station's homes are those `within()` its 500 m, and `outline()` draws the circle. The kind of count a city plans new housing by.",
+    shows: "map",
+    budget: 20,
+    sql: `select s.name, count(h.osm) as homes, outline(around(s.geom, 500)) as shape,
+  count(h.osm) as label, 0.3 as opacity
+from pois s
+join pois h on h.kind like 'addr:housenumber=%' and within(h.geom, around(s.geom, 500))
+where s.kind = 'railway=station' and has_tag(s.tags, 'station=light_rail')
+  and within(s.geom, 'Region of Waterloo')
+group by s.osm order by homes desc`,
   },
   {
     label: "Blue Mountain's runs, on the map",
@@ -132,18 +137,6 @@ where n.kind = 'boundary=administrative' and has_tag(n.tags, 'admin_level=10')
   and within(n.geom, 'Kitchener') and json_extract(n.shape, '$.type') in ('Polygon', 'MultiPolygon')
   and c.kind = 'amenity=cafe' and within(c.geom, n.shape)
 group by n.osm order by cafes desc limit 10`,
-  },
-  {
-    label: "libraries in each county of a province",
-    caption: "Fill in `:province` and `:level` in the boxes under the query. A left join, so a county with no library has 0.",
-    budget: 10,
-    params: {":province":"Ontario",":level":"6"},
-    sql: `select c.name, count(l.osm) as libraries
-from pois c
-left join pois l on l.kind = 'amenity=library' and within(l.geom, c.shape)
-where c.kind = 'boundary=administrative' and within(c.geom, :province)
-  and has_tag(c.tags, 'admin_level=' || :level) and json_extract(c.shape, '$.type') in ('Polygon', 'MultiPolygon')
-group by c.osm order by libraries desc`,
   },
   {
     label: "Kitchener's neighbourhoods with no playground",
@@ -166,19 +159,14 @@ where s.kind = 'highway=bus_stop' and s.name = 'Central Station' and within(s.ge
 order by cast(route as int)`,
   },
   {
-    label: "Ontario's Tim Hortons with no opening hours",
-    caption: "Tim Hortons is mapped as a café or as fast food: both. Its `osm` id links to it on openstreetmap.org, to add the hours.",
+    label: "pharmacies in the Region of Waterloo with no opening hours",
+    caption: "A to-do list for mappers: each `osm` id links to it on openstreetmap.org, to add its hours.",
     shows: "map",
-    budget: 10,
-    sql: `select name, osm, json_extract(tags, '$.addr:city') as city, lon, lat from (
-  select * from pois where kind = 'amenity=cafe'
-    and has_tag(tags, 'brand=Tim Hortons') and within(geom, 'Ontario')
-  union all
-  select * from pois where kind = 'amenity=fast_food'
-    and has_tag(tags, 'brand=Tim Hortons') and within(geom, 'Ontario')
-)
-where json_extract(tags, '$.opening_hours') is null
-order by city nulls last`,
+    sql: `select name, osm, json_extract(tags, '$.addr:city') as city, lon, lat
+from pois
+where kind = 'amenity=pharmacy' and within(geom, 'Region of Waterloo')
+  and json_extract(tags, '$.opening_hours') is null
+order by city nulls last, name`,
   },
   {
     label: "Paris cafés with outdoor seating",
@@ -233,17 +221,18 @@ where kind = 'piste:type=downhill' and within(geom, 'The Blue Mountains')
 group by difficulty order by runs desc`,
   },
   {
-    label: "Waterloo homes more than 800 m from a bus stop",
-    caption: "Homes from `pois` (`addresses` has no `osm` id): each links to it on openstreetmap.org. The stops around each are read once, then from memory.",
+    label: "homes in a place more than a walk from a bus stop",
+    caption: "Fill in your own `:place` and `:metres` in the boxes under the query. Homes from `pois` (`addresses` has no `osm` id): each links to it on openstreetmap.org.",
     shows: "map",
     budget: 20,
+    params: {":place":"Waterloo, Ontario",":metres":"800"},
     sql: `select json_extract(h.tags, '$.addr:housenumber') || ' '
     || json_extract(h.tags, '$.addr:street') as address,
   h.osm, h.lon, h.lat
 from pois h
-where h.kind like 'addr:housenumber=%' and within(h.geom, 'Waterloo, Ontario')
+where h.kind like 'addr:housenumber=%' and within(h.geom, :place)
   and not exists (select 1 from pois s
-    where s.kind = 'highway=bus_stop' and within(s.geom, around(h.geom, 800)))
+    where s.kind = 'highway=bus_stop' and within(s.geom, around(h.geom, :metres)))
 order by address`,
   },
   {
@@ -477,6 +466,61 @@ from names n
 join pois p on p.kind = n.kind and within(p.geom, around(n.geom, 10)) and p.osm = n.osm,
   json_each(p.tags) t
 where n.name = 'Kitchener City Hall' and within(n.geom, 'Kitchener')`,
+  },
+  {
+    label: "Kitchener in a grid: which spots have a supermarket, a pharmacy and a school within 800 m",
+    caption: "A 15-minute neighbourhood map: a 400 m grid (`with recursive`), and each cell's `nearest()` of each kind. Green has all three within a walk; red, none. It takes ten seconds or so.",
+    shows: "map",
+    budget: 20,
+    sql: `with recursive
+  -- The place, the grid's cell and the walk, in metres.
+  p(place, metres, walk) as (select 'Kitchener', 400, 800),
+  box as (
+    select min(value ->> '$[0]') as w, min(value ->> '$[1]') as s, max(value ->> '$[0]') as e, max(value ->> '$[1]') as n,
+      metres / 111320.0 as dy, metres / 111320.0 / cos(radians(avg(value ->> '$[1]'))) as dx, place, walk
+    from p, json_tree(outline(p.place))
+    where type = 'array' and json_type(value, '$[0]') in ('real', 'integer')
+  ),
+  xs(x) as (select w from box union all select x + dx from xs, box where x < e),
+  ys(y) as (select s from box union all select y + dy from ys, box where y < n),
+  grid as materialized (
+    select x, y, dx, dy, walk, json_object('type', 'Point', 'coordinates', json_array(x, y)) as geom
+    from xs, ys, box
+    where within(json_object('type', 'Point', 'coordinates', json_array(x, y)), place)
+  ),
+  near as (
+    select x, y, dx, dy,
+      coalesce(a.distance < walk, 0) + coalesce(b.distance < walk, 0) + coalesce(c.distance < walk, 0) as has
+    from grid g
+    left join nearest('shop=supermarket', g.geom) a
+    left join nearest('amenity=pharmacy', g.geom) b
+    left join nearest('amenity=school', g.geom) c
+  )
+select has as of_3,
+  json_object('type', 'Polygon', 'coordinates', json_array(json_array(
+    json_array(x - dx / 2, y - dy / 2), json_array(x + dx / 2, y - dy / 2), json_array(x + dx / 2, y + dy / 2),
+    json_array(x - dx / 2, y + dy / 2), json_array(x - dx / 2, y - dy / 2)))) as shape,
+  case has when 3 then 'all three' when 2 then 'two' when 1 then 'one' else 'none' end as layer,
+  case has when 3 then '#15803d' when 2 then '#86efac' when 1 then '#fbbf24' else '#dc2626' end as color,
+  0.5 as opacity
+from near`,
+  },
+  {
+    label: "Kitchener's busiest bus corridors",
+    caption: "Each street drawn by how many bus routes run along it. `as materialized` reads each side once: a plain join of `pois` to `pois` here reads the streets again for every route's every member, and takes minutes.",
+    shows: "map",
+    sql: `with top as materialized (
+  select m.value ->> 'osm' as osm, count(distinct r.osm) as routes
+  from pois r, json_each(r.members) m
+  where r.kind = 'route=bus' and within(r.geom, 'Kitchener') and m.value ->> 'osm' like 'w%'
+  group by 1),
+streets as materialized (
+  select osm, name, shape from pois
+  where kind like 'highway=%' and within(geom, 'Kitchener'))
+select s.name, t.routes, s.shape, 1 + t.routes / 2.0 as size,
+  case when t.routes >= 8 then '#b91c1c' when t.routes >= 4 then '#f97316' else '#fbbf24' end as color
+from top t join streets s using (osm)
+order by t.routes`,
   },
 ];
 
