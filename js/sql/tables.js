@@ -19,6 +19,11 @@
 //              JSON ["r123", …]; junctions: a road's, rail's or transit way's ends and
 //              the points it shares with another, [{osm: "n123", index}, …], index
 //              its shape's point, #646; both from a build since #646)
+//   junctions  kind as pois', in a box: a row for each arm of a way of the tag at each of
+//              its junctions (junctions.js armsOf): node, its point (lon, lat, geom), the
+//              way (way, kind, name, tags), is_end, forward, bearing. Every way
+//              whose box meets the box is read, so a junction has all its ways' rows
+//              (installTables, below)
 //
 // and, for any of them, lon and lat ranges (between, <, >=, …) and within(geom, place):
 // only the areas that box, or the place's outline's, touches (every area without), and
@@ -322,6 +327,12 @@ function rowIdOf(s) {
   h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
   return 4294967296 * (2097151 & h2) + (h1 >>> 0);
 }
+
+// junctions' columns, and the one that decides what's read with the box (installTables).
+export const JUNCTIONS = {
+  cols: { node: "TEXT", lon: "REAL", lat: "REAL", geom: "TEXT", way: "TEXT", kind: "TEXT", name: "TEXT", tags: "TEXT", is_end: "INTEGER", forward: "INTEGER", bearing: "REAL" },
+  pushed: ["kind"],
+};
 
 // Crossings' columns, the other way round.
 const SWAP = { a: "b", b: "a" };
@@ -842,4 +853,186 @@ export function installTables(sqlite3, db, ask, scans) {
   });
   const nrc = capi.sqlite3_create_module(db.pointer, "nearest", nmod, 0);
   if (nrc) throw new Error(`nearest: sqlite3_create_module: ${nrc}`);
+
+  // junctions: a row for each arm of a way at each of its junctions (armsOf), from the ways
+  // of a tag pois reads (kind = or like, as pois'): every one whose box meets the box or
+  // the place's, so a junction's other ways are read too, wherever their point is. The
+  // box (lon and lat ranges) and within(geom, place): the junction's point.
+  const JCOLS = JUNCTIONS.cols, jcols = Object.keys(JCOLS);
+  const jplans = [], jheld = new Map(), jsig = new Map(), ROW = 9, EMPTY = new Float64Array(0);
+  function junctions(cur, idxNum, argc, argv) {
+    const vals = capi.sqlite3_values_to_js(argc, argv), { cons, used } = jplans[idxNum];
+    const c = {};
+    cons.forEach(([col, op], i) => (c[col] ||= []).push({ op, v: vals[i] }));
+    Object.assign(cur, { rows: EMPTY, i: 0, sel: null });
+    // (The same read again but for node =, a join's for each of its outer's rows: what's
+    // held, at once, not planned afresh: 7,000 times for level crossings in Kitchener.)
+    const sig = JSON.stringify([idxNum, vals.map((v, i) => (cons[i][0] === "node" ? null : v))]);
+    const again = jsig.get(sig), had = again && jheld.get(again);
+    if (had && cur.log && scans.includes(cur.log)) {
+      cur.log.times++;
+      cur.rows = had;
+      pick(cur, c.node);
+      return;
+    }
+    const bound = (col, op, d) => c[col]?.filter((x) => x.op === op && x.v != null).map((x) => +x.v).reduce((a, b) => (op === "ge" ? Math.max(a, b) : Math.min(a, b)), d) ?? d;
+    let bbox = c.lon || c.lat ? [bound("lon", "ge", -180), bound("lat", "ge", -90), bound("lon", "le", 180), bound("lat", "le", 90)] : null;
+    const places = (c.geom || []).map((x) => outlineOf(x.v));
+    for (const { box } of places) bbox = bbox ? [Math.max(bbox[0], box[0]), Math.max(bbox[1], box[1]), Math.min(bbox[2], box[2]), Math.min(bbox[3], box[3])] : box;
+    // (Without a tag, as pois: a small box's every way, kind NULL.)
+    const plan = bbox ? TABLES.pois.plan(c.kind ? { kind: c.kind } : {}, bbox) : null;
+    if (!plan) throw new Error("junctions needs a tag and a box: kind = 'highway=residential' (or like 'highway=%') and within(geom, 'Kitchener') or lon and lat ranges; or, without a tag, a box at most 1 km across: within(geom, around(:point, 200))");
+    if (plan.error) throw new Error(plan.error.replace(/^pois:/, "junctions:"));
+    if (plan.none || bbox[0] > bbox[2] || bbox[1] > bbox[3] || places.some((p) => p.empty)) return;
+    const shaped = places.find((p) => p.geometry);
+    if (shaped) shaped.cover ||= geo.cover(shaped.geometry, shaped.box, shaped.has);
+    const boxes = shaped && shaped.cover.cells <= 0.7 * shaped.cover.of ? shaped.cover.boxes.filter((b) => meets(b, bbox)) : null;
+    const want = { way: "osm", kind: "kind", name: "name", tags: "tags" };
+    const fields = [...new Set(["arms", ...plan.need, ...used.filter((k) => want[k]).map((k) => want[k])])];
+    const log = { table: "junctions", key: plan.any ? "every kind" : Object.entries(plan.rules[0])[0].join("="), areas: 0, read: 0, places: places.map((p) => p.label), times: 1 };
+    if (cur.log && scans.includes(cur.log) && cur.log.key === log.key && cur.log.places.join() === log.places.join()) cur.log.times++;
+    else { cur.log = log; scans.push(log); }
+    // (Read before, the same: its rows again. A join's inner junctions, re-read for each of
+    // its outer's rows, unless materialized: 2 minutes for level crossings in Kitchener.)
+    const jkey = JSON.stringify([plan.rules, bbox, boxes, places.map((p) => p.label), fields]);
+    jsig.set(sig, jkey);
+    for (const k2 of jsig.keys()) { if (jsig.size <= 64) break; jsig.delete(k2); }
+    const was = jheld.get(jkey);
+    if (was) {
+      jheld.delete(jkey); jheld.set(jkey, was);
+      Object.assign(cur.log, { areas: 1, read: 1, unit: "box", held: true });
+      cur.rows = was;
+      pick(cur, c.node);
+      return;
+    }
+    const keep = (lon, lat) => lon >= bbox[0] && lon <= bbox[2] && lat >= bbox[1] && lat <= bbox[3] && places.every((p) => p.has([lon, lat]));
+    // (Rows: a typed array of [batch, way, node's text at, its length, lon, lat, is_end,
+    // forward, bearing], ROW wide; the batches' text and the nodes', in SQLite's memory.)
+    const out = [], batches = [], nodes = [];
+    let nodeLen = 0;
+    for (let b = ask({ rules: plan.rules, ...(plan.any ? { anyKind: true } : {}), bbox, boxes, fields }), first = true; ; first = false) {
+      if (first) Object.assign(cur.log, { areas: b.areas, read: b.read, unit: b.unit });
+      const k = batches.push({ b }) - 1;
+      for (let i = 0; i < b.n; i++) {
+        if (plan.test && !plan.test(b, i)) continue;
+        for (const [id, lon, lat, end, fwd, bearing] of JSON.parse(b.cols.arms[i] || "[]")) {
+          if (!keep(lon, lat)) continue;
+          const t = `n${id}`;
+          out.push(k, i, nodeLen, t.length, lon, lat, end, fwd, bearing);
+          nodes.push(t);
+          nodeLen += t.length;
+        }
+      }
+      if (b.done) break;
+      b = ask({ scan: b.scan });
+    }
+    const rows = Float64Array.from(out);
+    rows.batches = batches;
+    rows.nodes = nodes;
+    const heap = () => wasm.heap8u();
+    const bytes = enc.encode(nodes.join(""));
+    rows.nodeAt = bytes.length ? wasm.alloc(bytes.length) : 0;
+    if (bytes.length) heap().set(bytes, rows.nodeAt);
+    for (const bt of batches) {
+      bt.text = {};
+      for (const f of Object.keys(bt.b.text || {})) {
+        if (f === "arms") continue;
+        const t = bt.b.text[f], at = t.bytes.length ? wasm.alloc(t.bytes.length) : 0;
+        if (at) heap().set(t.bytes, at);
+        bt.text[f] = { at, starts: t.starts };
+      }
+      bt.b = null;
+    }
+    jheld.set(jkey, rows);
+    for (const [k2, old] of jheld) {
+      if (jheld.size <= HELD) break;
+      if (old.nodeAt) wasm.dealloc(old.nodeAt);
+      for (const bt of old.batches) for (const t of Object.values(bt.text)) if (t.at) wasm.dealloc(t.at);
+      jheld.delete(k2);
+    }
+    cur.rows = rows;
+    pick(cur, c.node);
+  }
+  // (node = 'n123': only its rows, by the read's nodes, indexed at the first.)
+  function pick(cur, node) {
+    cur.sel = null;
+    if (!node) return;
+    const r = cur.rows;
+    if (!r.byNode) {
+      r.byNode = new Map();
+      r.nodes.forEach((k, j) => (r.byNode.get(k) || r.byNode.set(k, []).get(k)).push(j));
+    }
+    const want = node.map((x) => (x.v == null ? null : String(x.v)));
+    cur.sel = want.every((v) => v === want[0]) && want[0] != null ? r.byNode.get(want[0]) || [] : [];
+  }
+  const jmod = vtab.setupModule({
+    catchExceptions: true,
+    methods: {
+      xCreate: 0,
+      xConnect(pDb, pAux, argc, argv, ppVtab) {
+        const rc = capi.sqlite3_declare_vtab(pDb, `CREATE TABLE x(${jcols.map((c) => `${c} ${JCOLS[c]}`).join(",")})`);
+        if (!rc) vtab.xVtab.create(ppVtab);
+        return rc;
+      },
+      xDisconnect(pVtab) { vtab.xVtab.dispose(pVtab); },
+      xOpen(pVtab, ppCursor) { Object.assign(vtab.xCursor.create(ppCursor), { rows: EMPTY, i: 0 }); },
+      xClose(pCursor) { vtab.xCursor.dispose(pCursor); },
+      xBestIndex(pVtab, pIdx) {
+        const ii = vtab.xIndexInfo(pIdx);
+        const cons = [];
+        for (let i = 0; i < ii.$nConstraint; i++) {
+          const c = ii.nthConstraint(i), col = jcols[c.$iColumn], op = c.$op === WITHIN ? "within" : OPS[c.$op];
+          if (!c.$usable || !op) continue;
+          const box = (BOX.includes(col) && (op === "ge" || op === "le")) || (col === "geom" && op === "within");
+          // (node =: a join's, on a junction: its rows alone, of what's read or held.)
+          if (!box && !(col === "kind" && (op === "eq" || op === "like")) && !(col === "node" && op === "eq")) continue;
+          cons.push([col, op]);
+          const u = ii.nthConstraintUsage(i);
+          u.$argvIndex = cons.length;
+          // (like and within: ours, checked here; = and the ranges, SQLite's too.)
+          u.$omit = op === "like" || op === "within" ? 1 : 0;
+        }
+        // (A tag, or without one a small box, which only the plan can tell: dearer then.)
+        const tagged = cons.some(([c]) => c === "kind");
+        const enough = cons.some(([c]) => BOX.includes(c) || c === "geom");
+        const one = cons.some(([c]) => c === "node");
+        ii.$estimatedCost = !enough ? 1e12 : (one ? 1 : tagged ? 100 : 1e6) / (1 + cons.length);
+        if (enough && one) ii.$estimatedRows = 4;
+        const usedBits = BigInt(ii.$colUsed);
+        ii.$idxNum = jplans.push({ cons, used: jcols.filter((_, k) => (usedBits >> BigInt(k)) & 1n) }) - 1;
+        ii.dispose();
+        return 0;
+      },
+      xFilter(pCursor, idxNum, idxStr, argc, argv) {
+        try { junctions(vtab.xCursor.get(pCursor), idxNum, argc, argv); return 0; } catch (e) { return nfailed(pCursor, e); }
+      },
+      xNext(pCursor) { vtab.xCursor.get(pCursor).i++; return 0; },
+      xEof(pCursor) { const c = vtab.xCursor.get(pCursor); return +(c.sel ? c.i >= c.sel.length : c.i * ROW >= c.rows.length); },
+      xColumn(pCursor, pCtx, iCol) {
+        const c = vtab.xCursor.get(pCursor), r = c.rows, o = (c.sel ? c.sel[c.i] : c.i) * ROW, k = jcols[iCol];
+        if (k === "lon" || k === "lat" || k === "bearing") { X.sqlite3_result_double(pCtx, r[o + (k === "lon" ? 4 : k === "lat" ? 5 : 8)]); return; }
+        if (k === "is_end" || k === "forward") { X.sqlite3_result_int(pCtx, r[o + (k === "is_end" ? 6 : 7)]); return; }
+        if (k === "node") { X.sqlite3_result_text(pCtx, r.nodeAt + r[o + 2], r[o + 3], -1); return; }
+        if (k === "geom") {
+          const n = enc.encodeInto(`{"type":"Point","coordinates":[${r[o + 4]},${r[o + 5]}]}`, scratch()).written;
+          X.sqlite3_result_text(pCtx, scratchAt, n, -1);
+          return;
+        }
+        // (The way's text, from where its read put it in SQLite's memory: '', NULL.)
+        const t = r.batches[r[o]].text[k === "way" ? "osm" : k], i = r[o + 1];
+        const at = t ? t.starts[i] : 0, n = t ? t.starts[i + 1] - 1 - at : 0;
+        if (n > 0) X.sqlite3_result_text(pCtx, t.at + at, n, -1); else X.sqlite3_result_null(pCtx);
+      },
+      xRowid(pCursor, ppRowid) { vtab.xRowid(ppRowid, vtab.xCursor.get(pCursor).i); },
+      // within(geom, …): ours, so xBestIndex sees it.
+      xFindFunction(pVtab, nArg, zName, ppFunc, ppArg) {
+        if (nArg !== 2 || wasm.cstrToJs(zName).toLowerCase() !== "within") return 0;
+        wasm.poke(ppFunc, withinPtr, "*");
+        wasm.poke(ppArg, 0, "*");
+        return WITHIN;
+      },
+    },
+  });
+  const jrc = capi.sqlite3_create_module(db.pointer, "junctions", jmod, 0);
+  if (jrc) throw new Error(`junctions: sqlite3_create_module: ${jrc}`);
 }

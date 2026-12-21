@@ -73,10 +73,30 @@ export const TABLES = {
     ],
     examples: ["Waterloo's biggest parks", "Blue Mountain's runs, on the map", "ski runs at Blue Mountain, by difficulty", "Waterloo's longest streets", "pharmacies in the Region of Waterloo with no opening hours", "Paris cafés with outdoor seating", "the bus routes that stop at Kitchener's Central Station"],
   },
+  // (junctions: Claude's rough draft, for Colin to rewrite.)
+  junctions: {
+    blurb: "Where roads, paths and railways meet or end. A row for each way leaving a junction: one where a way ends, two where it passes through.",
+    needs: "<b>Needs a tag and a box.</b> Like <code>pois</code>: <code>kind = 'highway=residential'</code> (or <code>like 'highway=%'</code>), and <code>within(geom, …)</code> or <code>lon</code>/<code>lat</code> ranges. Ways that reach into the box are read too, so a junction at its edge still has all its rows. Without a tag, a box at most 1 km across reads every way: <code>within(geom, around(:point, 200))</code>.",
+    cols: [
+      ["node", "The junction's OSM node, <code>n123</code>. Its rows share it: <code>group by node</code> to count the ways out of it."],
+      ["lon, lat, geom", "The junction's point. <code>geom</code> is the same point as GeoJSON.", "box"],
+      ["way", "The way's OSM id, <code>w45</code>, as in <code>pois.osm</code>."],
+      ["kind", "The way's tag, <code>key=value</code>, as in <code>pois</code>. NULL when the query names no tag.", "read"],
+      ["name", "The way's <code>name</code> tag, if any."],
+      ["tags", "All the way's tags, as JSON."],
+      ["is_end", "1 where the way ends here, else 0. A closed way (a loop) has no ends."],
+      ["forward", "1 if this row leaves along the way's own direction (the way it's drawn, and a one-way street's), 0 if against it."],
+      ["bearing", "The direction it leaves in, in degrees clockwise from north."],
+    ],
+    examples: ["dead ends in Waterloo", "five-way intersections in the Region of Waterloo", "where roads cross railways in Kitchener", "near misses on the University of Waterloo campus", "one-way traps in the Region of Waterloo"],
+  },
 };
 
-const CARD = { names: "places by name", addresses: "house numbers", crossings: "intersections", pois: "map features" };
-const NEEDS = { names: "needs a name", addresses: "needs a number or a box", crossings: "needs at least one street", pois: "needs a tag and a box" };
+// The tables in two groups: those looked up by a name (or a number) in the name index, and
+// those read from the map's data by a tag in a place. (The sidebar's sections, and Start here's.)
+const GROUP = { names: "By name…", addresses: "By name…", crossings: "By name…", pois: "By tag/place…", junctions: "By tag/place…" };
+const CARD = { names: "places by name", addresses: "house numbers", crossings: "street intersections", pois: "map features", junctions: "where ways meet" };
+const NEEDS = { names: "needs a name", addresses: "needs a number or a box", crossings: "needs at least one street", pois: "needs a tag and a box", junctions: "needs a tag and a box" };
 const TAG = { read: ["k", "limits network data"], box: ["k", "limits network data"], has_tag: ["k", "limits network data"] };
 
 // The functions, in groups: [heading, [call, what it does, whether it limits network data]].
@@ -141,7 +161,7 @@ function colour(sql) {
 const PUSHED = Object.fromEntries(Object.entries(TABLES).map(([t, d]) => [t, d.cols.filter((c) => c[2] === "read").map((c) => c[0])]));
 const NOT_ALIAS = String.raw`(?:where|from|select|join|left|right|full|outer|inner|cross|natural|on|using|group|order|limit|having|union|except|intersect|as)\b`;
 export function readSpans(sql) {
-  const code = sql.replace(/--[^\n]*/g, (c) => " ".repeat(c.length));
+  const code = notHaving(sql.replace(/--[^\n]*/g, (c) => " ".repeat(c.length)));
   const tables = new Map(); // alias (or a table's own name) -> table
   for (const m of code.matchAll(new RegExp(String.raw`(?:\bfrom|\bjoin|,)\s+(?!${NOT_ALIAS})(\w+)(?:\s+(?:as\s+)?(?!${NOT_ALIAS})(\w+))?`, "gi"))) {
     const t = m[1].toLowerCase();
@@ -167,6 +187,23 @@ export function readSpans(sql) {
   for (const sp of spans.sort((x, y) => x[0] - y[0] || y[1] - x[1])) if (!kept.length || sp[0] >= kept.at(-1)[1]) kept.push(sp);
   return kept;
 }
+// sql with its having clauses blanked: they're checked after the read, whatever they
+// test. (A clause: from having to the next order by, limit, window, union, except or
+// intersect at its depth, or the ) that closes its subquery.)
+function notHaving(sql) {
+  const out = sql.split("");
+  for (const m of sql.matchAll(/\bhaving\b/gi)) {
+    let depth = 0, i = m.index;
+    for (; i < sql.length; i++) {
+      if (sql[i] === "'") { i = sql.indexOf("'", i + 1); if (i < 0) i = sql.length; continue; }
+      if (sql[i] === "(") depth++;
+      else if (sql[i] === ")" && --depth < 0) break;
+      else if (!depth && /^(?:order\s+by|limit|window|union|except|intersect)\b/i.test(sql.slice(i)) && /\W/.test(sql[i - 1])) break;
+    }
+    for (let k = m.index; k < i; k++) if (out[k] !== "\n") out[k] = " ";
+  }
+  return out.join("");
+}
 function highlight(sql) {
   const spans = readSpans(sql);
   let out = "", at = 0;
@@ -177,7 +214,7 @@ function highlight(sql) {
 // The pages, in the sidebar's order: [id, its label, its section].
 const PAGES = [
   ["start", "Start here"], ["reads", "How a query reads"], ["advanced", "Advanced examples"],
-  ...Object.keys(TABLES).map((t) => [t, t, "Tables"]),
+  ...Object.keys(TABLES).map((t) => [t, t, GROUP[t]]),
   ["osm", "Finding things in OSM", "Reference"], ["functions", "Places & geometry", "Reference"], ["styling", "Map styling", "Reference"], ["params", "Parameters", "Reference"], ["budget", "The read budget", "Reference"],
 ];
 // Each page's examples, by label (examples.js's: test/sqlhelp.test.mjs).
@@ -214,7 +251,7 @@ export function openHelp({ examples, onTry, page, current = () => null }) {
   let section;
   for (const [id, label, sec] of PAGES) {
     if (sec && sec !== section) nav.append(el("h4", "", esc((section = sec))));
-    const a = el("a", "", sec === "Tables" ? `<code>${esc(label)}</code><small>${esc(CARD[id])}</small>` : esc(label));
+    const a = el("a", "", TABLES[id] ? `<code>${esc(label)}</code><small>${esc(CARD[id])}</small>` : esc(label));
     a.href = "#"; a.dataset.page = id;
     a.addEventListener("click", (e) => { e.preventDefault(); go(id); });
     nav.append(a);
@@ -256,14 +293,15 @@ export function openHelp({ examples, onTry, page, current = () => null }) {
     const parts = [];
     if (id === "start") {
       parts.push(el("h3", "", "SQLite, over the whole planet, in your browser"));
-      parts.push(el("p", "help-lede", `We expose four <a href="https://www.sqlite.org/vtab.html" target="_blank" rel="noopener">virtual tables</a>. Queries against them read only as much as needed to satisfy the WHERE and LIMIT clauses -- it's important to specify them!`));
-      const cards = el("div", "help-cards");
+      parts.push(el("p", "help-lede", `We expose five <a href="https://www.sqlite.org/vtab.html" target="_blank" rel="noopener">virtual tables</a>. Queries against them read only as much as needed to satisfy the WHERE and LIMIT clauses -- it's important to specify them!`));
+      let cards, group;
       for (const [t, d] of Object.entries(TABLES)) {
+        if (GROUP[t] !== group) parts.push(el("h4", "help-group", esc((group = GROUP[t]))), (cards = el("div", "help-cards")));
         const a = el("a", "help-card", `<div class="help-card-h"><b>${t}</b><span class="help-needs">${NEEDS[t]}</span></div><p>${d.blurb.split(". ")[0].replace(/\.$/, "")}.</p><span class="help-more">Learn more →</span>`);
         a.href = "#"; a.addEventListener("click", (e) => { e.preventDefault(); go(t); });
         cards.append(a);
       }
-      parts.push(cards, el("h5", "", "Example"), legend(), ...examplesOf(id));
+      parts.push(el("h5", "", "Example"), legend(), ...examplesOf(id));
     } else if (id === "reads") {
       parts.push(el("h3", "", "Every query says what or where"));
       parts.push(el("p", "help-lede", "Only the data necessary for your query is fetched. Conditions in the query's <code>where</code> inform which slices of the planet are read."));

@@ -9,6 +9,7 @@ import { chartable, lineChart } from "./chart.js";
 import { layerColors, rowKnobs, DEFAULT, MAP_MAX, mapCut } from "./layers.js";
 import { EXAMPLES, thumbOf } from "./examples.js";
 import { openHelp } from "./help.js";
+import { osmUrl } from "./cells.js";
 import { STRIP, SHRUNK, stripIndex } from "./strip.js";
 const $ = (id) => document.getElementById(id);
 const BUDGET = 5; // (MB: the budget input's default, sql.html)
@@ -106,14 +107,14 @@ function start() {
     }
   };
   const cell = (v) => (typeof v === "number" && !Number.isInteger(v) ? +v.toFixed(5) : v ?? "");
-  // A cell, as a td: an osm column's id (w45) a link to it on openstreetmap.org.
-  const OSM = { n: "node", w: "way", r: "relation" };
+  // A cell, as a td: an OSM id (w45, in any column) a link to it
+  // on openstreetmap.org.
   const td = (column, v, cls) => {
     // (A GeoJSON value: cut short, all of it on hover; the downloads have it whole.)
     const geo = typeof v === "string" && v.startsWith('{"type":"');
-    const d = el("td", geo ? "geo" : cls, cell(v)), m = column === "osm" && typeof v === "string" && /^([nwr])(\d+)$/.exec(v);
+    const d = el("td", geo ? "geo" : cls, cell(v)), url = osmUrl(v);
     if (geo) d.title = v.length > 2000 ? `${v.slice(0, 2000)}…` : v;
-    if (m) d.replaceChildren(Object.assign(el("a", "", v), { href: `https://www.openstreetmap.org/${OSM[m[1]]}/${m[2]}`, target: "_blank", rel: "noopener" }));
+    if (url) d.replaceChildren(Object.assign(el("a", "", v), { href: url, target: "_blank", rel: "noopener" }));
     return d;
   };
 
