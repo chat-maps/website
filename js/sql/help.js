@@ -213,7 +213,7 @@ function highlight(sql) {
 
 // The pages, in the sidebar's order: [id, its label, its section].
 const PAGES = [
-  ["start", "Start here"], ["reads", "How a query reads"],
+  ["start", "Start here"],
   ...Object.keys(TABLES).map((t) => [t, t, GROUP[t]]),
   ["relations", "Relations", "Going further"], ["functions", "Places & geometry", "Going further"], ["styling", "Map styling", "Going further"], ["advanced", "Advanced examples", "Going further"],
   ["osm", "Finding things in OSM", "Reference"], ["params", "Parameters", "Reference"], ["budget", "The read budget", "Reference"],
@@ -227,10 +227,9 @@ const ROADMAP = [
 // Each page's examples, by label (examples.js's: test/sqlhelp.test.mjs).
 export const PAGE_EXAMPLES = {
   ...Object.fromEntries(Object.entries(TABLES).map(([t, d]) => [t, d.examples])),
-  start: ["Kitchener's parks, on the map"],
   osm: ["Kitchener's commonest amenities", "…then list one of them: Kitchener's places of worship", "what tags Kitchener's cafés have", "Kitchener's cafés, by cuisine", "every tag of each thing named Kitchener City Hall"],
   functions: ["how many homes are within 500 m of each ION station", "Kitchener's neighbourhoods with the most cafés", "Kitchener's neighbourhoods with no playground", "Waterloo homes, coloured by how far they are from a bus stop"],
-  styling: ["Kitchener's parks and bus stops, in its boundary", "Kitchener's neighbourhoods, coloured by their playgrounds", "Kitchener's bus routes, in their own colours", "Kitchener's libraries, 1 km around each, and the schools inside"],
+  styling: ["Kitchener's parks, on the map", "Kitchener's parks and bus stops, in its boundary", "Kitchener's neighbourhoods, coloured by their playgrounds", "Kitchener's bus routes, in their own colours", "Kitchener's libraries, 1 km around each, and the schools inside"],
   advanced: ["Waterloo's parks, their nearest bus stops, and the routes that stop there", "cafés in each of Kitchener's neighbourhoods, as bubbles", "Kitchener's neighbourhoods, by cafés per square kilometre", "how far Waterloo homes are from a bus stop, as a chart", "Kitchener in a grid: how far each spot is from a supermarket", "Kitchener in a grid: which spots have a supermarket, a pharmacy and a school within 800 m", "Kitchener's busiest bus corridors", "a brewery crawl across the Region of Waterloo, the nearest one next"],
   relations: ["a TGV line by its OSM id, with no box", "…then its members: the TGV line's two routes", "ION's stops, in order", "the bus routes that stop at Kitchener's Central Station", "the routes that serve Kitchener's Central Station, by its parents", "Switzerland, from its boundary"],
   params: ["homes in a place more than a walk from a bus stop"],
@@ -306,25 +305,7 @@ export function openHelp({ examples, onTry, page, current = () => null }) {
       // lines: Claude's rough draft, for Colin to rewrite.)
       const label = (p) => PAGES.find(([q]) => q === p)[1];
       const link = (p, line) => { const a = el("a", "help-card help-mini", `<b>${esc(label(p))}</b><p>${esc(line)}</p>`); a.href = "#"; a.addEventListener("click", (e) => { e.preventDefault(); go(p); }); return a; };
-      const first = el("div", "help-cards help-grid");
-      first.append(link("reads", "Every query says what it wants or where: that decides what's downloaded."));
-      parts.push(el("h4", "help-step", "1. How a query reads"), first);
-      parts.push(el("h4", "help-step", "2. Pick a table"));
-      let cards, group;
-      for (const [t, d] of Object.entries(TABLES)) {
-        if (GROUP[t] !== group) parts.push(el("h4", "help-group", esc((group = GROUP[t]))), (cards = el("div", "help-cards help-grid")));
-        const a = el("a", "help-card", `<div class="help-card-h"><b>${t}</b><span class="help-needs">${NEEDS[t]}</span></div><p>${d.blurb.split(". ")[0].replace(/\.$/, "")}.</p><span class="help-more">Learn more →</span>`);
-        a.href = "#"; a.addEventListener("click", (e) => { e.preventDefault(); go(t); });
-        cards.append(a);
-      }
-      ROADMAP.forEach(([h, pages], i) => {
-        const g = el("div", "help-cards help-grid");
-        for (const [p, line] of pages) g.append(link(p, line));
-        parts.push(el("h4", "help-step", `${i + 3}. ${esc(h)}`), g);
-      });
-      parts.push(el("h5", "", "Example"), legend(), ...examplesOf(id));
-    } else if (id === "reads") {
-      parts.push(el("h3", "", "Every query says what or where"));
+      parts.push(el("h4", "help-step", "Every query says what or where"));
       parts.push(el("p", "help-lede", "Only the data necessary for your query is fetched. Conditions in the query's <code>where</code> inform which slices of the planet are read."));
       const pre = el("pre", "", highlight(READS.sql).replace(/(&#39;|')amenity=cafe'<\/span><\/span>/, "$&<sup class=\"n\">2</sup>").replace(/Kitchener'<\/span>\)<\/span>/, "$&<sup class=\"n\">3</sup>").replace(/'yes'<\/span>/, "$&<sup class=\"n\">4</sup>").replace('<span class="kw">from</span> pois', '<span class="kw">from</span> <span class="read">pois</span><sup class="n">1</sup>'));
       const ex = card(READS); ex.querySelector("pre").replaceWith(pre);
@@ -336,6 +317,19 @@ export function openHelp({ examples, onTry, page, current = () => null }) {
         "<li><b>Checked after:</b> everything else, like this <code>json_extract</code>. You'll always get correct results, but the extra conditions don't help to limit the amount of data read to answer your query.</li>"), ex);
       parts.push(grid, el("p", "help-lede", "If you forget to add a filter to constrain the size of your request, the query will stop and ask you to add one."));
       parts.push(el("p", "help-lede", "Results are streamed until the query is complete or the data read limit (in MB) is reached. You can increase the limit if desired."));
+      parts.push(el("h4", "help-step", "Pick a table"));
+      let cards, group;
+      for (const [t, d] of Object.entries(TABLES)) {
+        if (GROUP[t] !== group) parts.push(el("h4", "help-group", esc((group = GROUP[t]))), (cards = el("div", "help-cards help-grid")));
+        const a = el("a", "help-card", `<div class="help-card-h"><b>${t}</b><span class="help-needs">${NEEDS[t]}</span></div><p>${d.blurb.split(". ")[0].replace(/\.$/, "")}.</p><span class="help-more">Learn more →</span>`);
+        a.href = "#"; a.addEventListener("click", (e) => { e.preventDefault(); go(t); });
+        cards.append(a);
+      }
+      ROADMAP.forEach(([h, pages]) => {
+        const g = el("div", "help-cards help-grid");
+        for (const [p, line] of pages) g.append(link(p, line));
+        parts.push(el("h4", "help-step", esc(h)), g);
+      });
     } else if (TABLES[id]) {
       const d = TABLES[id];
       parts.push(el("h3", "", `<code>${id}</code> ${esc(CARD[id])}`), el("p", "help-lede", d.blurb), el("div", "help-need", d.needs));
