@@ -95,7 +95,7 @@ fn utf16_len(s: &str) -> usize {
 
 /// js/goblin/kinds.js KEYS: OSM's primary-feature keys and a few more (#383), written in
 /// kinds.json for the reader.
-const KIND_KEYS: [&str; 33] = ["amenity", "shop", "tourism", "leisure", "office", "craft", "healthcare", "club", "historic", "sport", "emergency", "public_transport", "man_made", "military", "landuse", "natural", "waterway", "boundary", "route", "aeroway", "piste:type", "golf", "power", "barrier", "aerialway", "building", "geological", "highway", "place", "railway", "telecom", "water", "site"];
+const KIND_KEYS: [&str; 65] = ["amenity", "shop", "tourism", "leisure", "office", "craft", "healthcare", "club", "historic", "sport", "emergency", "public_transport", "man_made", "military", "landuse", "natural", "waterway", "boundary", "route", "aeroway", "piste:type", "golf", "power", "barrier", "aerialway", "building", "geological", "highway", "place", "railway", "telecom", "water", "site", "playground", "attraction", "traffic_calming", "education", "restriction", "indoor", "seamark:type", "advertising", "manhole", "climbing", "entrance", "industrial", "cycleway", "disc_golf", "roller_coaster", "traffic_sign", "area:highway", "cemetery", "residential", "ceremonial_gate", "pipeline", "allotments", "community_centre", "animal", "memorial", "elevator", "junction", "marker", "utility", "police", "crossing", "ford"];
 /// A record's kinds: each of KIND_KEYS it has (#442), "~" if none.
 fn kinds_of(r: &Rec) -> Vec<String> {
     let out: Vec<String> = KIND_KEYS.iter().filter_map(|k| r.tag(k).map(|v| format!("{k}={v}"))).collect();
