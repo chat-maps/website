@@ -48,6 +48,13 @@ button.copy { background: white; color: #2563eb; margin-left: 6px; white-space: 
    (Help, Copy link) filled light; and a ring on the one the keyboard is on. */
 #run:not(:disabled):hover, button.help-try:hover, .err button:hover { background: #1d4ed8; border-color: #1d4ed8; }
 button.copy:hover { background: #eff6ff; }
+#run { display: inline-flex; align-items: center; gap: 6px; }
+/* (As wide as the spinner, on the label's other side: "Run" stays centred.) */
+#run::after { content: ""; width: 11px; }
+#run .spin { width: 11px; height: 11px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; visibility: hidden; }
+#run.busy .spin { visibility: visible; animation: run-spin .8s linear infinite; }
+@keyframes run-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { #run.busy .spin { animation-duration: 2.4s; } }
 #run:focus-visible, button.help-try:focus-visible, .err button:focus-visible, button.copy:focus-visible { outline: 2px solid #93c5fd; outline-offset: 2px; }
 .downloads { flex-shrink: 0; color: #4b5563; }
 .params { display: flex; flex-wrap: wrap; gap: 6px 12px; margin: 6px 0 0; }
