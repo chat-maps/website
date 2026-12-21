@@ -250,7 +250,7 @@ group by r.node`,
   group by node
   having count(*) = 1
 )
-select a.way as way_osm, b.way as other_osm, a.kind, b.kind as other_kind, a.lon, a.lat, round(distance(a.geom, b.geom), 1) as metres
+select a.way, b.way as other, a.kind, b.kind as other_kind, a.lon, a.lat, round(distance(a.geom, b.geom), 1) as metres
 from ends a join ends b on a.node < b.node and a.way != b.way and a.level = b.level and a.layer = b.layer
 where abs(a.lon - b.lon) < 0.0001 and abs(a.lat - b.lat) < 0.0001 and distance(a.geom, b.geom) < 3
 order by metres`,
