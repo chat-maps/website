@@ -361,14 +361,14 @@ group by cuisine order by n desc`,
   },
   {
     label: "ski runs in The Blue Mountains, by ski area and difficulty",
-    caption: "A run may be drawn as several ways, graded differently along it: each counts once, at its hardest grade, in the ski area whose outline it's in.",
+    caption: "Named runs, each in the ski area whose outline it's in. A run may be drawn as several ways, graded differently along it: each counts once, at its hardest grade.",
     sql: `with runs as (
-  select a.osm as area, a.name as ski_area, coalesce(r.name, r.osm) as run,
+  select a.osm as area, a.name as ski_area, r.name as run,
     max(case r.tags ->> 'piste:difficulty' when 'novice' then 1 when 'easy' then 1
       when 'intermediate' then 2 when 'advanced' then 3 when 'expert' then 3 end) as level
   from pois a, pois r
   where a.kind = 'landuse=winter_sports' and within(a.geom, 'The Blue Mountains')
-    and r.kind = 'piste:type=downhill' and within(r.geom, a.shape)
+    and r.kind = 'piste:type=downhill' and within(r.geom, a.shape) and r.name is not null
   group by area, run
 )
 select ski_area, count(*) as runs, sum(level = 1) as green, sum(level = 2) as blue,
