@@ -8,7 +8,7 @@ export const STRIP = [
   { label: "Kitchener's bus routes, in their own colours", name: "Bus routes, in colour" },
   { label: "Waterloo's parks, their nearest bus stops, and the routes that stop there", name: "Parks → stops → routes" },
   { label: "how far Waterloo homes are from a bus stop, as a chart", name: "Walk to a stop (chart)" },
-  { label: "Blue Mountain's runs, on the map", name: "Ski runs" },
+  { label: "ski runs in The Blue Mountains, on the map", name: "Ski runs" },
 ];
 export const SHRUNK = "sql-strip-shrunk";
 

@@ -123,9 +123,13 @@ where s.kind = 'railway=station' and has_tag(s.tags, 'station=light_rail')
 group by s.osm order by homes desc`,
   },
   {
-    label: "Blue Mountain's runs, on the map",
+    label: "ski runs in The Blue Mountains, on the map",
+    caption: "Each run in its difficulty's colour, as the hill's signs have them.",
     shows: "map",
-    sql: `select name, json_extract(tags, '$.piste:difficulty') as difficulty, shape
+    sql: `select name, json_extract(tags, '$.piste:difficulty') as difficulty, shape,
+  case json_extract(tags, '$.piste:difficulty')
+    when 'novice' then 'green' when 'easy' then 'green' when 'intermediate' then 'blue'
+    else 'black' end as color
 from pois
 where kind = 'piste:type=downhill' and within(geom, 'The Blue Mountains')`,
   },
@@ -356,13 +360,16 @@ where kind = 'amenity=cafe' and within(geom, 'Kitchener')
 group by cuisine order by n desc`,
   },
   {
-    label: "ski runs at Blue Mountain, by difficulty",
-    caption: "A run may be drawn as several ways: count its name once.",
-    sql: `select json_extract(tags, '$.piste:difficulty') as difficulty,
-  count(distinct coalesce(name, osm)) as runs, count(*) as ways
-from pois
-where kind = 'piste:type=downhill' and within(geom, 'The Blue Mountains')
-group by difficulty order by runs desc`,
+    label: "ski runs in The Blue Mountains, by ski area and difficulty",
+    caption: "Each run, in the ski area whose outline it's in. A run may be drawn as several ways: count its name once.",
+    sql: `select a.name as ski_area, count(distinct coalesce(r.name, r.osm)) as runs,
+  count(distinct case when r.tags ->> 'piste:difficulty' in ('novice', 'easy') then coalesce(r.name, r.osm) end) as green,
+  count(distinct case when r.tags ->> 'piste:difficulty' = 'intermediate' then coalesce(r.name, r.osm) end) as blue,
+  count(distinct case when r.tags ->> 'piste:difficulty' in ('advanced', 'expert') then coalesce(r.name, r.osm) end) as black
+from pois a, pois r
+where a.kind = 'landuse=winter_sports' and within(a.geom, 'The Blue Mountains')
+  and r.kind = 'piste:type=downhill' and within(r.geom, a.shape)
+group by a.osm order by runs desc`,
   },
   {
     label: "homes in a place more than a walk from a bus stop",
