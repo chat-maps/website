@@ -71,7 +71,7 @@ export const TABLES = {
       ["parents", "The relations it's a member of, as JSON: <code>[\"r123\", …]</code>."],
       ["junctions", "A road's, rail's or transit way's ends and the points it shares with another, as JSON: <code>[{\"osm\": \"n123\", \"index\": 3}, …]</code>. <code>index</code> is the point in its shape."],
     ],
-    examples: ["Waterloo's biggest parks", "Blue Mountain's runs, on the map", "ski runs at Blue Mountain, by difficulty", "Waterloo's longest streets", "pharmacies in the Region of Waterloo with no opening hours", "Paris cafés with outdoor seating", "the bus routes that stop at Kitchener's Central Station", "a TGV line by its OSM id, with no box"],
+    examples: ["Waterloo's biggest parks", "Blue Mountain's runs, on the map", "ski runs at Blue Mountain, by difficulty", "Waterloo's longest streets", "pharmacies in the Region of Waterloo with no opening hours", "Paris cafés with outdoor seating"],
   },
   // (junctions: Claude's rough draft, for Colin to rewrite.)
   junctions: {
@@ -213,7 +213,7 @@ function highlight(sql) {
 
 // The pages, in the sidebar's order: [id, its label, its section].
 const PAGES = [
-  ["start", "Start here"], ["reads", "How a query reads"], ["advanced", "Advanced examples"],
+  ["start", "Start here"], ["reads", "How a query reads"], ["advanced", "Advanced examples"], ["relations", "Relations"],
   ...Object.keys(TABLES).map((t) => [t, t, GROUP[t]]),
   ["osm", "Finding things in OSM", "Reference"], ["functions", "Places & geometry", "Reference"], ["styling", "Map styling", "Reference"], ["params", "Parameters", "Reference"], ["budget", "The read budget", "Reference"],
 ];
@@ -225,6 +225,7 @@ export const PAGE_EXAMPLES = {
   functions: ["how many homes are within 500 m of each ION station", "Kitchener's neighbourhoods with the most cafés", "Kitchener's neighbourhoods with no playground", "Waterloo homes, coloured by how far they are from a bus stop"],
   styling: ["Kitchener's parks and bus stops, in its boundary", "Kitchener's neighbourhoods, coloured by their playgrounds", "Kitchener's bus routes, in their own colours", "Kitchener's libraries, 1 km around each, and the schools inside"],
   advanced: ["Waterloo's parks, their nearest bus stops, and the routes that stop there", "cafés in each of Kitchener's neighbourhoods, as bubbles", "Kitchener's neighbourhoods, by cafés per square kilometre", "how far Waterloo homes are from a bus stop, as a chart", "Kitchener in a grid: how far each spot is from a supermarket", "Kitchener in a grid: which spots have a supermarket, a pharmacy and a school within 800 m", "Kitchener's busiest bus corridors", "a brewery crawl across the Region of Waterloo, the nearest one next"],
+  relations: ["a TGV line by its OSM id, with no box", "…then its members: the TGV line's two routes", "ION's stops, in order", "the bus routes that stop at Kitchener's Central Station", "the routes that serve Kitchener's Central Station, by its parents", "France, from its boundary"],
   params: ["homes in a place more than a walk from a bus stop"],
   budget: ["every address numbered 1"],
 };
@@ -354,6 +355,11 @@ export function openHelp({ examples, onTry, page, current = () => null }) {
     } else if (id === "advanced") {
       parts.push(el("h3", "", "Advanced examples"));
       parts.push(el("p", "help-lede", 'You can use <a href="https://www.sqlite.org/lang_with.html" target="_blank" rel="noopener">CTEs</a> to build up more complex queries. Here are some examples.'));
+      parts.push(legend(), ...examplesOf(id));
+    } else if (id === "relations") {
+      // (Claude's rough draft, for Colin to rewrite.)
+      parts.push(el("h3", "", "Relations"));
+      parts.push(el("p", "help-lede", 'Routes, boundaries and multipolygons are <a href="https://wiki.openstreetmap.org/wiki/Relation" target="_blank" rel="noopener">relations</a>: OSM\'s way of grouping other features. In <a href="#" data-go="pois"><code>pois</code></a>, a relation\'s <code>members</code> lists what\'s in it, and every feature\'s <code>parents</code> lists the relations it\'s in. A relation can be found by its id anywhere, with no box: <code>osm = \'r5936749\'</code>.'));
       parts.push(legend(), ...examplesOf(id));
     } else if (id === "osm") {
       parts.push(el("h3", "", "Finding things in OSM"));

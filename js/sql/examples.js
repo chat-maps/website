@@ -158,14 +158,50 @@ where s.kind = 'highway=bus_stop' and s.name = 'Central Station' and within(s.ge
   and m.value ->> 'osm' = s.osm
 order by cast(route as int)`,
   },
+  // (The relations page's: Claude's rough drafts of the labels and captions, for Colin to rewrite.)
   {
     label: "a TGV line by its OSM id, with no box",
     caption: "`osm = 'r…'` finds a relation anywhere, with no tag or box.",
+    shows: "map",
+    sql: `select name, osm, round(line_length(shape) / 1000) as km, json_array_length(members) as members, shape
+from pois
+where osm = 'r5936749'`,
+  },
+  {
+    label: "…then its members: the TGV line's two routes",
+    caption: "`json_each(members)` lists a relation's members; joining on `osm` reads each, here a relation of its own.",
     shows: "map",
     sql: `select route.name, route.osm, round(line_length(route.shape) / 1000) as km,
   json_array_length(route.members) as members, route.shape
 from pois line, json_each(line.members) m, pois route
 where line.osm = 'r5936749' and route.osm = m.value ->> 'osm'`,
+  },
+  {
+    label: "ION's stops, in order",
+    caption: "Members keep their order and their role. A member that isn't a relation needs its kind and a box, as any other.",
+    shows: "map",
+    sql: `select row_number() over (order by m.key) as n, stop.name, stop.lon, stop.lat
+from pois ion, json_each(ion.members) m, pois stop
+where ion.osm = 'r6885375' and m.value ->> 'role' = 'stop'
+  and stop.kind = 'public_transport=stop_position' and within(stop.geom, 'Region of Waterloo')
+  and stop.osm = m.value ->> 'osm'
+order by m.key`,
+  },
+  {
+    label: "the routes that serve Kitchener's Central Station, by its parents",
+    caption: "`parents` goes the other way: the relations a feature is in. Each is found by its id, with no box.",
+    sql: `select distinct json_extract(r.tags, '$.ref') as route, r.name, r.osm
+from pois s, json_each(s.parents) p, pois r
+where s.kind = 'highway=bus_stop' and s.name = 'Central Station' and within(s.geom, 'Kitchener')
+  and r.osm = p.value
+order by cast(route as int)`,
+  },
+  {
+    label: "France, from its boundary",
+    caption: "A boundary is a relation too: its shape is put together from its members.",
+    sql: `select name, osm, round(area(shape) / 1e6) as km2, json_array_length(members) as members
+from pois
+where osm = 'r2202162'`,
   },
   {
     label: "pharmacies in the Region of Waterloo with no opening hours",
