@@ -47,3 +47,9 @@ test("pois.size_m2: an outline's area; else the area kept for it; else its box's
   const [r] = poiRows([f("way", sq)], { ...q, fields: ["area"] });
   assert.equal(r.area, String(Math.round(sizeOf({ geometry: sq, properties: {} }))));
 });
+
+test("pois: a way's junctions with their lon and lat, from its shape", () => {
+  const road = { type: "Feature", properties: { "@type": "way", "@id": 5, highway: "residential", "@junctions": [[0, 11], [2, 12]] }, geometry: { type: "LineString", coordinates: [[-80.5, 43.4], [-80.49, 43.41], [-80.48000000000001, 43.42]] } };
+  const [r] = poiRows([road], { rules: [{ highway: "*" }], fields: ["junctions"] });
+  assert.deepEqual(JSON.parse(r.junctions), [{ osm: "n11", index: 0, lon: -80.5, lat: 43.4 }, { osm: "n12", index: 2, lon: -80.48, lat: 43.42 }]);
+});

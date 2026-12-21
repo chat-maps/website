@@ -290,7 +290,7 @@ async function pois({ rules, anyKind = false, bbox, boxes, fields, ahead = false
   const q = { rules, anyKind, bbox, boxes, fields, filter, ranks: fields.includes("flags") ? await ranksIn(bbox) : null };
   // (Every kind: no key's counts to rank its tiles by; a small box, read whole.)
   const tips = limit && !ahead && !anyKind ? await densest({ ...q, boxes: rank || boxes }, limit).catch((e) => { if (/over budget/.test(e?.message)) throw e; return null; }) : null;
-  const fc = await readMap((g, signal) => g.query({ bbox, ...(boxes ? { boxes } : {}), filter, shapes: fields.includes("shape"), members: fields.includes("members"), ...(tips ? { tips } : {}), signal }));
+  const fc = await readMap((g, signal) => g.query({ bbox, ...(boxes ? { boxes } : {}), filter, shapes: fields.includes("shape") || fields.includes("junctions"), members: fields.includes("members"), ...(tips ? { tips } : {}), signal }));
   const n = boxes?.length || 1;
   if (!tips) return { scan: 0, chunks: [chunkOf(poiRows(fc.features, q), fields)], fields, done: true, areas: n, read: n, unit: "box" };
   // (The rest, if SQLite asks: more() reads it.)
@@ -313,7 +313,7 @@ async function ranksIn(bbox) {
 async function morePois(scan) {
   scans.delete(scan.id);
   const { bbox, boxes, fields, filter } = scan.pois;
-  const fc = await readMap((g, signal) => g.query({ bbox, ...(boxes ? { boxes } : {}), filter, shapes: fields.includes("shape"), members: fields.includes("members"), signal }));
+  const fc = await readMap((g, signal) => g.query({ bbox, ...(boxes ? { boxes } : {}), filter, shapes: fields.includes("shape") || fields.includes("junctions"), members: fields.includes("members"), signal }));
   const rest = fc.features.filter((f) => !scan.seen.has(f.id));
   return { scan: scan.id, chunks: [chunkOf(poiRows(rest, scan.pois), fields)], fields, done: true, areas: scan.areas, read: scan.areas, unit: "box" };
 }
@@ -356,6 +356,13 @@ async function densest({ rules, bbox, boxes }, limit) {
 // out again for the same feature. A way's or relation's shape that's a point is none: the
 // map's data has only its point, its shape being the basemap's (a plain building, a
 // wood), so null, not a point that isn't its shape (#608).
+// A way's point by its index in its shape (a junction's), as lon and lat; none if its shape
+// isn't there.
+function pointOf(g, i) {
+  const c = g?.type === "LineString" ? g.coordinates : g?.type === "Polygon" ? g.coordinates[0] : null;
+  const pt = c?.[i];
+  return pt ? { lon: Math.round(pt[0] * 1e5) / 1e5, lat: Math.round(pt[1] * 1e5) / 1e5 } : {};
+}
 export function poiRows(features, { rules, anyKind = false, fields, ranks = null }) {
   const [key] = Object.keys(rules[0]);
   const want = new Set(fields);
@@ -376,7 +383,7 @@ export function poiRows(features, { rules, anyKind = false, fields, ranks = null
     if (want.has("tags")) { const tags = {}; for (const k in p) if (k[0] !== "@") tags[k] = p[k]; r.tags = JSON.stringify(tags); }
     if (want.has("members")) r.members = JSON.stringify((p["@members"] || []).map(([t, id, role]) => ({ osm: `${t[0]}${id}`, role: role || "" })));
     if (want.has("parents")) r.parents = JSON.stringify((p["@parents"] || []).map((id) => `r${id}`));
-    if (want.has("junctions")) r.junctions = JSON.stringify((p["@junctions"] || []).map(([index, id]) => ({ osm: `n${id}`, index })));
+    if (want.has("junctions")) r.junctions = JSON.stringify((p["@junctions"] || []).map(([index, id]) => ({ osm: `n${id}`, index, ...pointOf(f.geometry, index) })));
     if (want.has("shape")) r.shape = f.geometry && (f.geometry.type !== "Point" || p["@type"] === "node") ? jsonOf(f.geometry) : "";
     if (want.has("area")) r.area = String(Math.round(sizeOf(f)));
     return r;
