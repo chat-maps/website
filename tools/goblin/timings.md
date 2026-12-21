@@ -7,6 +7,64 @@ What a planet build with `tools/goblin/pipeline.sh planet` costs, step by step, 
 
 Each build's record (`tools/goblin/baseline.sh`: its logs, index files, output sizes, machine and commit) is uploaded beside it, as `NAME-baseline`: https://files.furfle.com/site/goblin/planet-YYYYMMDD-baseline/.
 
+## 2026-12-21a: the tile grid, relations by id, and their own shapes back
+
+The same planet GOB as 2026-12-20a, built with goblin-13: every point on the z14 tile grid, with tighter and mostly-square buildings (PR 681). Relations keep their own shapes in the packs again (PR 670). themed writes `relations.bin`, to look a relation up by its id anywhere (PR 686). The sidecar stores squared rings compactly (GR2, PR 693). Also: themed's and kinds' logs show progress (PR 688), kinds writes its pack on every core (PR 665), as themed does its end and cellparts their parts (PR 692), and names reads the boundaries from themed's file (PR 666, PR 691).
+
+Compared with 2026-12-20a, below.
+
+- **Machine:** the same CPX42 (8 shared vCPUs, AMD EPYC Genoa), 15 GB of memory, no swap. Its disk: 227 GB of 301 GB used after the build.
+- **Code:** commit `8a35df5`: main at PR 694, plus the names change that became PR 697.
+- **Input:** the planet GOB of 2026-12-20, already on disk: the gob step only checked its SHA-256.
+- **Total:** 1 h 49 min of steps, then 1 min 22 s of upload after them (the packs' 4 min 8 s ran beside names). From start to end it took 2 h 49 min: themed was restarted, and the steps had about 38 min of gaps between them. 2026-12-20a: 2 h 53 min.
+- **Its files:** https://files.furfle.com/site/goblin/planet-20261221a-baseline/
+
+| Step | Time | Peak memory | 2026-12-20a | What it made |
+|---|---:|---:|---:|---|
+| gob | 1 min 12 s | 0.0 GB | 1 min 43 s, 0.1 GB | the planet GOB's SHA-256, checked |
+| build | 42 min 38 s | **12.7 GB** | 59 min 29 s, 10.8 GB | the sidecar |
+| themed | 14 min 27 s | 5.1 GB | 17 min 53 s, 5.1 GB | packs: 59,199 tiles, 45.5 GB; relations.bin |
+| cellparts | 59 s | 0.5 GB | 1 min 12 s, 0.5 GB | the packs' parts, cut at cells |
+| kinds | 18 min 26 s | 5.7 GB | 38 min 25 s, 4.1 GB | the by-kind copy: 17.9 GB |
+| areacopy | 6 min 17 s | 4.1 GB | 8 min 56 s, 3.9 GB | the named-areas copy: 2.6 GB |
+| columns | 34 s | 5.8 GB | 54 s, 4.9 GB | head columns, counts 91 MB |
+| crossings | not run | | 3 min 18 s, 3.1 GB | 2026-12-20a's crossings.tsv was still in WORK |
+| tilesbin | 1 s | 0.4 GB | 2 s, 0.4 GB | tiles.bin, in pieces |
+| kindspieces | 1 s | 0.3 GB | 3 s, 0.3 GB | the by-kind directory, in pieces |
+| areas | 2 s | 0.2 GB | 4 s, 0.1 GB | areas for the name index |
+| qrank | 8 s | 0.0 GB | 5 s, 0.0 GB | QRank's SQLite copy, downloaded |
+| names | 22 min 49 s | **12.2 GB** | 41 min 9 s, 10.7 GB | the name index: 26.3 GB |
+| upload | 4 min 8 s | | 5 min 28 s | the packs, with rclone, beside names |
+| upload-names | 1 min 22 s | | 1 min 24 s | the name index, with rclone |
+
+```mermaid
+xychart-beta horizontal
+  title "Peak memory by step (GB); the line is the machine's 15 GB"
+  x-axis [gob, build, themed, cellparts, kinds, areacopy, columns, tilesbin, kindspieces, areas, qrank, names]
+  y-axis "GB" 0 --> 16
+  bar [0.0, 12.7, 5.1, 0.5, 5.7, 4.1, 5.8, 0.4, 0.3, 0.2, 0.0, 12.2]
+  line [15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15]
+```
+
+### What it made
+
+| | Files | Size | 2026-12-20a |
+|---|---:|---:|---:|
+| Sidecar | 32,025 | 66.3 GB | 26,536, 51.7 GB |
+| … its packs | | 45.5 GB | 32.8 GB |
+| … the by-kind copy | | 17.9 GB | 16.6 GB |
+| … the named-areas copy | | 2.6 GB | 2.1 GB |
+| Name index | 6,824 | 26.3 GB | 6,771, 26.1 GB |
+
+In the packs: roads 11.4 GB (10.3 GB before), land 10.9 GB (9.7), buildings 8.1 GB (6.6), huge shapes 8.0 GB (0.7 GB before: relations' own shapes, PR 670), poi 3.5 GB (3.0), routes 1.6 GB (0.7). `relations.bin` holds 16.0M relations (17.2M copies in tiles) in 23.8 MB.
+
+### Worth watching
+
+- **Speed:** most steps were faster than 2026-12-20a, kinds and names about twice as fast. That fits the guess there that the shared vCPUs slowed that build, but it isn't confirmed.
+- **Memory:** the build's peak rose to 12.7 GB (10.8 GB before) and names' to 12.2 GB (10.7 GB). The junctions' bits are the same 3.8 GB, so the cause isn't known. That leaves 2.3 GB of headroom.
+- **The packs:** 39% bigger, mostly relations' own shapes. Buildings grew by 23% too, which hasn't been looked into.
+- **Reads in the browser:** "bus routes in kitchener" on the map reads 13.1 MB (10.9 MB on 2026-12-20a). About 7 MB of that is the map scanning the area's tiles for something named "bus routes" after the name index found nothing.
+
 ## 2026-12-20a: shapes as mapped, parents and junctions
 
 The same planet GOB as 2026-12-20, built with #646: shapes kept as mapped on a ~1 m grid, each feature's parent relations and each road's junctions (PR 652), and relations without their own shapes in the packs, the browser putting them together from their members (PR 654, with PR 657's fix for members in other tiles). The build step finds the junctions first, in a pass over the whole GOB. names reads the boundaries' shapes from the whole sidecar (fixed since by PR 666).
