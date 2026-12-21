@@ -3,7 +3,7 @@
 // label points and boxes (tools/goblin/build.mjs). Float steps in the JS's order.
 
 use crate::jsmath;
-use crate::mercator::{lat_from_y, lon_from_x};
+use crate::mercator::{lat_from_y, lon_from_x, x_from_lon, y_from_lat};
 
 pub type Pt = [f64; 2];
 
@@ -49,11 +49,24 @@ pub fn geometry_area(g: &Geom) -> f64 {
 pub fn round7(v: f64) -> f64 {
     jsmath::round(v * 1e7) / 1e7
 }
+/// The tile grid's cell, in GeoDesk units: a z14 tile is 4096 of them a side, the basemap's
+/// own (~0.6 m × cos(latitude)). Every point the tiles keep is on it (but a square ring's).
+pub const CELL: f64 = 64.0;
+/// A point's cell, in whole cells.
+pub fn cell(p: &Pt) -> (i64, i64) {
+    (jsmath::round(x_from_lon(p[0]) / CELL) as i64, jsmath::round(y_from_lat(p[1]) / CELL) as i64)
+}
+/// A cell's point (js/goblin/codec.js fromCell, to the bit).
+pub fn from_cell(x: i64, y: i64) -> Pt {
+    [lon_from_x(x as f64 * CELL), lat_from_y(y as f64 * CELL)]
+}
+/// A point on the tile grid.
+pub fn grid(p: Pt) -> Pt {
+    let (x, y) = cell(&p);
+    from_cell(x, y)
+}
 pub fn r5(v: f64) -> f64 {
     jsmath::round(v * 1e5) / 1e5
-}
-pub fn r4(v: f64) -> f64 {
-    jsmath::round(v * 1e4) / 1e4
 }
 
 pub fn to_lon_lat(x: f64, y: f64) -> Pt {
@@ -138,8 +151,7 @@ pub fn way_label_point(coords: Vec<f64>, area: bool) -> Pt {
         return label_point(&Geom::Polygon(vec![orient(line_coords(&c), true)]));
     }
     let m = (c.len() / 2) / 2;
-    let p = to_lon_lat(c[2 * m], c[2 * m + 1]);
-    [r5(p[0]), r5(p[1])]
+    grid(to_lon_lat(c[2 * m], c[2 * m + 1]))
 }
 
 /// RFC 7946: exterior rings counterclockwise, holes clockwise.
@@ -173,7 +185,8 @@ fn bbox_of_points(pts: &[Pt]) -> [f64; 4] {
         if y < s { s = y; }
         if y > n { n = y; }
     }
-    [r5(w), r5(s), r5(e), r5(n)]
+    let ([w, s], [e, n]) = (grid([w, s]), grid([e, n]));
+    [w, s, e, n]
 }
 
 pub fn bbox_of(g: &Geom) -> [f64; 4] {
@@ -186,7 +199,7 @@ pub fn bbox_of(g: &Geom) -> [f64; 4] {
 /// scanline through its middle), on a line.
 pub fn label_point(g: &Geom) -> Pt {
     if let Geom::Point(p) = g {
-        return [r5(p[0]), r5(p[1])];
+        return grid(*p);
     }
     let polys: Option<Vec<&Vec<Vec<Pt>>>> = match g {
         Geom::Polygon(rings) => Some(vec![rings]),
@@ -223,13 +236,12 @@ pub fn label_point(g: &Geom) -> Pt {
             i += 2;
         }
         if let Some((a, b)) = best {
-            return [r5((a + b) / 2.0), r5(y)];
+            return grid([(a + b) / 2.0, y]);
         }
     }
     let mut pts = Vec::new();
     all_points(g, &mut pts);
-    let p = pts[pts.len() / 2];
-    [r5(p[0]), r5(p[1])]
+    grid(pts[pts.len() / 2])
 }
 
 #[cfg(test)]

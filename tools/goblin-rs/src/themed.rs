@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// A goblin sidecar (goblin-rs's tiles: binary records, recbin.rs, or JSON) as "goblin-12": a
+// A goblin sidecar (goblin-rs's tiles: binary records, recbin.rs, or JSON) as "goblin-13": a
 // pack of tiles read by byte range, in parts of at most PART_MAX bytes, each tile a head
 // (js/goblin/themes.js), its way names, its records theme by theme (poi in pieces,
 // poi_pieces: t.pieces their sizes), then its huge shapes one by one, each part gzipped on
-// its own (js/goblin/codec.js, version 10). Its square rings (a building's, r.sq) are kept as
-// such; the rest are written as they are. Coordinates are left at ~1 m (#646; GRID=2: on a ~2 m
-// grid first, as before). Tiles in quadtree order (#432, js/goblin/tilesbin.js inTileOrder).
-//   goblin-rs themed SIDECAR_DIR OUTDIR   [JOBS, PART_MAX, GRID=2, KEYS=all, ROOT]
+// its own (js/goblin/codec.js, version 11). Its square and mostly-square rings (a building's,
+// r.sq) are kept as such; the rest are written as they are, on the tile grid (the build put
+// them there). Tiles in quadtree order (#432, js/goblin/tilesbin.js inTileOrder).
+//   goblin-rs themed SIDECAR_DIR OUTDIR   [JOBS, PART_MAX, KEYS=all, ROOT]
 // (CI reads the packs back with the browser's decoder, tools/goblin/roundtrip.mjs, #491.)
 
 use crate::codec::{encode, Rec, Ring};
@@ -376,8 +376,11 @@ pub fn run(src: &str, out: &str) {
     let ext = index.get("tileExt").and_then(|e| e.as_str()).unwrap_or("json.gz").to_string();
     let root = std::env::var("ROOT").unwrap_or_else(|_| concat!(env!("CARGO_MANIFEST_DIR"), "/../..").to_string());
     let keys = if std::env::var("KEYS").is_ok_and(|v| v == "all") { None } else { Some(query_keys(std::path::Path::new(&root))) };
-    // (#646: ~1 m by default; GRID=2, the ~2 m grid as before.)
-    let grid_on = std::env::var("GRID").is_ok_and(|v| v == "2");
+    // (Before goblin-13, GRID=2 put shapes on a ~2 m grid: on the tile grid, there's none.)
+    if std::env::var("GRID").is_ok_and(|v| v == "2") {
+        panic!("themed: GRID=2: goblin-13's shapes are on the tile grid, and there's no other");
+    }
+    let grid_on = false;
     // (4 MB: a cold read anywhere in a part is quick, #339; js/goblin/parts.js PART_MAX.)
     let part_max = env_or("PART_MAX", 4e6) as usize;
     let jobs = (env_or("JOBS", std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1) as f64) as usize).max(1);
@@ -509,7 +512,7 @@ pub fn run(src: &str, out: &str) {
         println!("boundaries: {:.2} MB, {:.2} MB zstd", raw.len() as f64 / 1e6, std::fs::metadata(p).unwrap().len() as f64 / 1e6);
     }
     let o = index.as_object_mut().unwrap();
-    o.insert("format".into(), "goblin-12".into());
+    o.insert("format".into(), "goblin-13".into());
     if parts.len() == 1 {
         std::fs::rename(format!("{out}/tiles.0.pack"), format!("{out}/tiles.pack")).unwrap();
         o.insert("pack".into(), "tiles.pack".into());

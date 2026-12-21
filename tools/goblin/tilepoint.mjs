@@ -3,7 +3,8 @@
 // building's shape, but not its ID, so the sidecar keeps a point inside it instead,
 // and the map finds the tile's polygon under it (js/core/outlines.js).
 //   tilePoint(ring) -> { p: [lon, lat], size } or null (keep the shape)
-// The point is on tools/goblin/grid.mjs's 2-unit grid (so the grid leaves it be), inside
+// The point is on tools/goblin/grid.mjs's 2-unit grid (so the grid leaves it be; goblin-rs
+// tilepoint.rs, since goblin-13, picks it on the tile grid instead), inside
 // the ring and at least MIN_WALL from every wall: the label point's grid point, or the
 // nearest of those around it that is. The building has to be inside the z14 tile its
 // point is in (one across a tile edge is cut in two there). size: its bigger side

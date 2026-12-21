@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// The writing half of js/goblin/codec.js, version 10 (goblin-12) only: encodeTile(records,
-// 9) and encodeTile(records, 9, { both: true }), byte for byte. Its comments say what
+// The writing half of js/goblin/codec.js, version 11 (goblin-13) only: encodeTile(records,
+// 11) and encodeTile(records, 11, { both: true }), byte for byte. Its comments say what
 // the format is; this follows its steps in its order.
 
 use crate::geometry::{Geom, Pt};
-use crate::jsmath;
 use rustc_hash::FxHashMap;
 
 /// A sidecar record (tools/goblin/build.mjs): t 0 n, 1 w, 2 r; tl 0 none, 1 true, 2 "blob";
@@ -52,7 +51,6 @@ impl Rec {
 }
 
 const KEYSETS: u8 = 1;
-const EVEN_POINTS: u8 = 2;
 const WATER: u8 = 4;
 /// Version 10: parents and junctions (#646), in a tenth stream.
 const LINKS: u8 = 8;
@@ -85,19 +83,10 @@ pub fn area_code(m2: f64) -> u32 {
     }
     k
 }
-const Q: f64 = 1e5;
-
+/// A point in whole cells of the tile grid (version 11).
 #[inline]
-fn q(v: f64) -> i64 {
-    jsmath::round(v * Q) as i64
-}
-#[inline]
-fn even(v: i64) -> bool {
-    v % 2 == 0
-}
-#[inline]
-fn down(v: i64) -> i64 {
-    2 * v.div_euclid(2)
+fn q(p: &Pt) -> (i64, i64) {
+    crate::geometry::cell(p)
 }
 
 #[derive(Default)]
@@ -289,7 +278,7 @@ struct State {
 
 impl State {
     fn coord(&mut self, c: &Pt) {
-        let (x, y) = (q(c[0]), q(c[1]));
+        let (x, y) = q(c);
         self.s[COORDS].sv(x - self.cx);
         self.s[COORDS].sv(y - self.cy);
         self.cx = x;
@@ -307,37 +296,34 @@ impl State {
         };
         self.li += 1;
         if let Some(sq) = square {
-            self.s[SHAPE].uv(((sq.len() + 1) * 8 + 5) as u64);
-            self.s[SHAPE].uv(sq[0] as u64);
-            // (Its first corner to 1e-6°: rounded to 1e-5° as any, then what's left.)
+            // A mostly-square ring's [-(angle + 1), head…, numbers…], a square one's [angle, numbers…].
+            let (mostly, nh) = if sq[0] < 0 { (true, 1 + (sq[1] >> 1) as usize) } else { (false, 0) };
+            if mostly {
+                self.s[SHAPE].uv(((pts.len() - 1) * 8 + 7) as u64);
+                self.s[SHAPE].uv((-sq[0] - 1) as u64);
+                for &h in &sq[1..=nh] {
+                    self.s[SHAPE].uv(h as u64);
+                }
+            } else {
+                self.s[SHAPE].uv(((sq.len() + 1) * 8 + 5) as u64);
+                self.s[SHAPE].uv(sq[0] as u64);
+            }
+            // (Its first corner to an eighth of a cell: rounded to a cell as any, then what's left.)
             self.coord(&pts[0]);
-            let fine = |v: f64| jsmath::round(v * crate::square::FINE) as i64;
-            let (rx, ry) = (fine(pts[0][0]) - 10 * self.cx, fine(pts[0][1]) - 10 * self.cy);
-            self.s[COORDS].sv(rx);
-            self.s[COORDS].sv(ry);
-            for &d in &sq[1..] {
+            let (ex, ey) = crate::square::eighth(&pts[0]);
+            self.s[COORDS].sv(ex - 8 * self.cx);
+            self.s[COORDS].sv(ey - 8 * self.cy);
+            for &d in &sq[1 + nh..] {
                 self.s[COORDS].sv(d);
             }
             return;
         }
         let n = pts.len();
-        let closed = n > 1 && q(pts[0][0]) == q(pts[n - 1][0]) && q(pts[0][1]) == q(pts[n - 1][1]);
+        let closed = n > 1 && q(&pts[0]) == q(&pts[n - 1]);
         let k = if closed { n - 1 } else { n };
-        let coarse = k > 1 && pts[..k].iter().all(|p| even(q(p[0])) && even(q(p[1])));
-        self.s[SHAPE].uv((k * 8 + if coarse { 2 } else { 0 } + if closed { 1 } else { 0 }) as u64);
-        if !coarse {
-            for p in &pts[..k] {
-                self.coord(p);
-            }
-            return;
-        }
-        self.coord(&pts[0]);
-        for p in &pts[1..k] {
-            let (x, y) = (q(p[0]), q(p[1]));
-            self.s[COORDS].sv((x - self.cx) / 2);
-            self.s[COORDS].sv((y - self.cy) / 2);
-            self.cx = x;
-            self.cy = y;
+        self.s[SHAPE].uv((k * 8 + if closed { 1 } else { 0 }) as u64);
+        for p in &pts[..k] {
+            self.coord(p);
         }
     }
     fn geom(&mut self, g: &Geom) {
@@ -390,7 +376,6 @@ pub struct Both {
 /// encodeTile(records, 8) (both false: whole tag sets only, `plain`) or encodeTile(records,
 /// 8, { both: true }).
 pub fn encode(records: &[&Rec], both: bool) -> Both {
-    let even_points = records.iter().all(|r| r.g.is_some() || r.p.is_some_and(|p| even(q(p[0])) && even(q(p[1]))));
     let water = records.iter().any(|r| r.wz.is_some());
     let links = records.iter().any(|r| r.pa.is_some() || r.j.is_some());
     let mut lw = Writer::default();
@@ -422,24 +407,20 @@ pub fn encode(records: &[&Rec], both: bool) -> Both {
         match &r.g {
             None => {
                 let p = r.p.expect("goblin: a record with neither p nor g");
-                let (x, y) = (q(p[0]), q(p[1]));
-                if even_points {
-                    st.s[PTS].sv((x - down(st.px)) / 2);
-                    st.s[PTS].sv((y - down(st.py)) / 2);
-                } else {
-                    st.s[PTS].sv(x - st.px);
-                    st.s[PTS].sv(y - st.py);
-                }
+                let (x, y) = q(&p);
+                st.s[PTS].sv(x - st.px);
+                st.s[PTS].sv(y - st.py);
                 st.px = x;
                 st.cx = x;
                 st.py = y;
                 st.cy = y;
                 if has_b {
                     let b = r.b.unwrap();
-                    st.s[BOXES].sv(x - q(b[0]));
-                    st.s[BOXES].sv(y - q(b[1]));
-                    st.s[BOXES].sv(q(b[2]) - x);
-                    st.s[BOXES].sv(q(b[3]) - y);
+                    let ((bw, bs), (be, bn)) = (q(&[b[0], b[1]]), q(&[b[2], b[3]]));
+                    st.s[BOXES].sv(x - bw);
+                    st.s[BOXES].sv(y - bs);
+                    st.s[BOXES].sv(be - x);
+                    st.s[BOXES].sv(bn - y);
                 }
                 if let Some(size) = r.pt {
                     st.s[BOXES].uv(size as u64);
@@ -492,7 +473,7 @@ pub fn encode(records: &[&Rec], both: bool) -> Both {
     }
     let tile = |keys: bool, sets: &[u8]| {
         let mut w = Writer::default();
-        w.u8(if keys { KEYSETS } else { 0 } | if even_points { EVEN_POINTS } else { 0 } | if water { WATER } else { 0 } | if links { LINKS } else { 0 });
+        w.u8(if keys { KEYSETS } else { 0 } | if water { WATER } else { 0 } | if links { LINKS } else { 0 });
         dict.write(&mut w, keys);
         w.uv(records.len() as u64);
         let mut ps: Vec<&[u8]> = (0..9).map(|i| if i == SETS { sets } else if i == VALS && !keys { &nums.0[..] } else { &st.s[i].0[..] }).collect();
@@ -528,7 +509,7 @@ mod tests {
     }
 
     // Lakes' zooms and area codes, and woods' and streams' dots until 14 (issue #234),
-    // byte for byte as encodeTile(records, 8, { both: true }).plain.
+    // byte for byte as encodeTile(records, 11) (test/goblin-grid.test.mjs: the same).
     #[test]
     fn lakes_as_the_js() {
         let tags = |k: &str, v: &str| vec![(k.to_string(), v.to_string())];
@@ -542,15 +523,15 @@ mod tests {
             rec(0, 3, tags("amenity", "cafe"), [-80.52, 43.46], None, None, None, None),
         ];
         let hex = |rs: &[Rec]| encode(&rs.iter().collect::<Vec<_>>(), false).plain.iter().map(|b| format!("{b:02x}")).collect::<String>();
-        assert_eq!(hex(&rs), "0407076e61747572616c05776174657204776f6f640877617465727761790673747265616d07616d656e69747904636166650401000201000301030501050705050b05001e28030d000d4d0d0d08d09a8c26fd998c261202060000010203d1fcd607e8ef9204b227f810a09c019f9c01a09c019f9c01dfd70280fa01da03e401fe01e201f128c801c801c801c80107c801c801c801c801aa2ac801c801c801c801c319000201238f2bdf12f2020000e601f10200");
+        assert_eq!(hex(&rs), "0407076e61747572616c05776174657204776f6f640877617465727761790673747265616d07616d656e69747904636166650401000201000301030501050705050b05001e28030d000d4d0d0d08d09a8c26fd998c261202060000010203d5b2a80eba91cd08b649c42ba4a3029b9103a2a302c59003e58005988105f406ca04da03c404f128f4028204f602820407f6028204f4028204aa2af4028204f4028004c31900020121b1509730e40a00009e09e30a00");
         // Without them: no WATER, and nothing for them in the boxes.
         let three = [rs[0].clone(), rs[1].clone(), rs[4].clone()];
         let bare: Vec<Rec> = three.iter().map(|r| Rec { wz: None, ca: None, ..r.clone() }).collect();
-        assert_eq!(hex(&bare), "0004076e61747572616c05776174657207616d656e69747904636166650201000201020403030903001010030d000d4d08d09a8c26fd998c2606000001d1fcd607e8ef9204b227f8109f1fbf3eda03e401fe01e201c801c801c801c8010201238f2bdf12f2020000e601f10200");
+        assert_eq!(hex(&bare), "0004076e61747572616c05776174657207616d656e69747904636166650201000201020403030903001110030d000d4d08d09a8c26fd998c2606000001d5b2a80eba91cd08b649c42b9f3ac9a001f406ca04da03c404f4028204f6028204020121b1509730e40a00009e09e30a00");
     }
 
-    // Parents and junctions (version 10, #646), byte for byte as encodeTile(records, 10)
-    // (test/goblin-links.test.mjs: the same records and bytes).
+    // Parents and junctions (version 10, #646), byte for byte as encodeTile(records, 11)
+    // (test/goblin-grid.test.mjs: the same records and bytes).
     #[test]
     fn links_as_the_js() {
         let tags = |k: &str, v: &str| vec![(k.to_string(), v.to_string())];
@@ -561,11 +542,11 @@ mod tests {
             Rec { t: 0, id: 9407970235, tags: tags("highway", "bus_stop"), p: Some([-80.52, 43.47]), b: None, tl: 0, pt: None, wz: None, ca: None, cl: None, g: None, o: None, m: None, sq: None, pa: Some(vec![6910483]), j: None },
         ];
         let hex = encode(&rs.iter().collect::<Vec<_>>(), false).plain.iter().map(|b| format!("{b:02x}")).collect::<String>();
-        assert_eq!(hex, "0a0407686967687761790874657274696172790773657276696365086275735f73746f700301000201000301000403030a03000200041a002521210084a9de0702f6ee918c460001020000011a011abff4d607f0d19204e80700e807e8079f1fcf0fe80700e807e80702a6c8cb06a8d2b7060200c28eb4e91b02a6e7beed3f0002000001e3b8f0a15301a7d2b706");
+        assert_eq!(hex, "080407686967687761790874657274696172790773657276696365086275735f73746f700301000201000301000403030a03000200041a002521210084a9de0702f6ee918c46000102000001180118bfa3a80ec6c4cc08901d00901d92289f3a9128901d00901d922802a6c8cb06a8d2b7060200c28eb4e91b02a6e7beed3f0002000001e3b8f0a15301a7d2b706");
     }
 
-    // Whole numbers kept as numbers (version 8), byte for byte as encodeTile(records, 8, {
-    // both: true }) (test/goblin.test.mjs: the same records and bytes).
+    // Whole numbers kept as numbers (version 8), byte for byte as encodeTile(records, 11, {
+    // both: true }) (test/goblin-grid.test.mjs: the same records and bytes).
     #[test]
     fn numbers_as_the_js() {
         let rec = |id: i64, tags: &[(&str, &str)], p: Pt| Rec { t: if id > 2 { 0 } else { 1 }, id, tags: tags.iter().map(|&(k, v)| (k.to_string(), v.to_string())).collect(), p: Some(p), b: None, tl: 0, pt: None, wz: None, ca: None, cl: None, g: None, o: None, m: None, sq: None, pa: None, j: None };
@@ -577,8 +558,8 @@ mod tests {
         ];
         let both = encode(&rs.iter().collect::<Vec<_>>(), true);
         let hex = |b: &[u8]| b.iter().map(|b| format!("{b:02x}")).collect::<String>();
-        assert_eq!(hex(&both.plain), "0211086275696c64696e67037965730f6275696c64696e673a6c6576656c7310616464723a686f7573656e756d6265720b616464723a737472656574044b696e670330303703726566022d3303656c6503312e3504756e69740331324101780179017a103130303030303030303030303030303003020002020002030004060703070709090b0b0d0d000e000f11040404040c110000000001010000020206020000010203040c00ffff99a6eaafe301cfaaeb03a0f2880200e807e70700e70700");
-        assert_eq!(hex(&both.keysets), "0311086275696c64696e67037965730f6275696c64696e673a6c6576656c7310616464723a686f7573656e756d6265720b616464723a737472656574044b696e670330303703726566022d3303656c6503312e3504756e69740331324101780179017a103130303030303030303030303030303003020002020304070307090b0d0e0f0404040414110000000001010000020206020000010202070209190a0c10141801ffffb3ccd4dfc60320cfaaeb03a0f2880200e807e70700e70700");
+        assert_eq!(hex(&both.plain), "0011086275696c64696e67037965730f6275696c64696e673a6c6576656c7310616464723a686f7573656e756d6265720b616464723a737472656574044b696e670330303703726566022d3303656c6503312e3504756e69740331324101780179017a103130303030303030303030303030303003020002020002030004060703070709090b0b0d0d000e000f11040404040c110000000001010000020206020000010203040c00ffff99a6eaafe3019fe9a70ee2abca08008c288f1d008f1d00");
+        assert_eq!(hex(&both.keysets), "0111086275696c64696e67037965730f6275696c64696e673a6c6576656c7310616464723a686f7573656e756d6265720b616464723a737472656574044b696e670330303703726566022d3303656c6503312e3504756e69740331324101780179017a103130303030303030303030303030303003020002020304070307090b0d0e0f0404040414110000000001010000020206020000010202070209190a0c10141801ffffb3ccd4dfc603209fe9a70ee2abca08008c288f1d008f1d00");
         assert_eq!(hex(&encode(&rs.iter().collect::<Vec<_>>(), false).plain), hex(&both.plain));
         assert_eq!(["0", "7", "999999999999999", "", "007", "-3", "1.5", "12A", "1000000000000000", "+1", " 1"].map(number), [Some(0), Some(7), Some(999999999999999), None, None, None, None, None, None, None, None]);
     }

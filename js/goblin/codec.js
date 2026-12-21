@@ -88,28 +88,83 @@
 // each one's ID from the last parent's in the chunk (zigzag); and a way's then its count of
 // junctions, each one's index from its last junction's (or 0), and its node's ID from the
 // last junction's node's in the chunk (zigzag).
+//
+// Version 11 (goblin-13) is version 10 on the tile grid: every coordinate (shapes', label
+// points', boxes') is in whole cells of it, a cell 64 GeoDesk units (a z14 tile is 4096 of
+// them a side, the basemap's own: ~0.6 m × cos(latitude)): toCell, fromCell. No line is
+// coarse (bit 2 of its count) nor are label points (EVEN_POINTS). A square ring's first
+// corner (the coordinate, as ever, rounded to a cell) has after it two zigzag numbers, its
+// x and y in eighths of a cell from 8 × it (-4 to 4: fromEighth); its walls' numbers are in
+// 0.1 m steps (STEP11), not 0.5 m. And a ring can be "mostly square" (bits 2 and 4 of its
+// count both): square but for a few of its walls, the "free" ones, each a straight line
+// between the walls either side. Its k corners go round from the end of a free wall, so its
+// last wall, back to its first corner, is free, and left out. In the shapes: its angle (as a
+// square ring's), then free walls but the last * 2 + the way of its first square wall (1:
+// along the angle, 0: across), then for each free wall but the last, the walls since the
+// one before (or the start) * 2 + the way of the square wall after it. In the coordinates:
+// its first corner (as a square ring's, eighths and all), then each wall but the last: a
+// square one, one zigzag number, where it goes along its way; a free one, two, along the
+// angle and across it; all in 0.1 m steps, square walls taking turns along and across
+// between free ones (mostlyRing). A record's box takes in a square or mostly-square ring's
+// corners rounded to cells. (goblin-rs keeps a mostly-square ring's numbers in its sq as
+// [-(angle + 1), head…, numbers…].)
+
+import { lonFromX, latFromY } from "../gob/mercator.js";
 
 // A themed pack's tiles' version, by its format (js/goblin/index.js reads them).
-export const PACK_CODEC = { "goblin-2": 1, "goblin-3": 2, "goblin-4": 3, "goblin-5": 4, "goblin-6": 5, "goblin-7": 6, "goblin-8": 7, "goblin-9": 8, "goblin-10": 8, "goblin-11": 9, "goblin-12": 10 };
-export const CODEC = 10, FORMAT = "goblin-12"; // what goblin-rs themed writes
+export const PACK_CODEC = { "goblin-2": 1, "goblin-3": 2, "goblin-4": 3, "goblin-5": 4, "goblin-6": 5, "goblin-7": 6, "goblin-8": 7, "goblin-9": 8, "goblin-10": 8, "goblin-11": 9, "goblin-12": 10, "goblin-13": 11 };
+export const CODEC = 11, FORMAT = "goblin-13"; // what goblin-rs themed writes
 
 const TYPES = ["n", "w", "r"];
 const GEOMS = ["Point", "LineString", "Polygon", "MultiPoint", "MultiLineString", "MultiPolygon", "GeometryCollection"];
 const Q = 1e5;
 const q = (v) => Math.round(v * Q);
 
+// The tile grid (version 11): a point's cell, and a cell's point (tools/goblin-rs geometry.rs
+// cell and from_cell, to the bit); and to an eighth of one (a square ring's first corner).
+const MAP_WIDTH = 4294967294.9999;
+export const CELL = 64, EIGHTH = 8;
+const gx = (lon) => (lon * MAP_WIDTH) / 360;
+const gy = (lat) => (Math.log(Math.tan(((lat + 90) * Math.PI) / 360)) * MAP_WIDTH) / (Math.PI * 2);
+export const toCell = ([lon, lat]) => [Math.round(gx(lon) / CELL), Math.round(gy(lat) / CELL)];
+export const fromCell = (x, y) => [lonFromX(x * CELL), latFromY(y * CELL)];
+const toEighth = ([lon, lat]) => [Math.round(gx(lon) / EIGHTH), Math.round(gy(lat) / EIGHTH)];
+const fromEighth = (x, y) => [lonFromX(x * EIGHTH), latFromY(y * EIGHTH)];
+
 // A square ring's corners (version 5), closed: from its first corner (x0, y0, in 1/unit
 // degrees: 1e-5°, or version 9's 1e-6°), its angle (whole degrees) and its walls' numbers
 // (above).
-export const METRES = 111195, STEP = 0.5, FINE = 1e6;
+export const METRES = 111195, STEP = 0.5, FINE = 1e6, STEP11 = 0.1;
 export function squareRing(x0, y0, angle, d, unit = Q) {
+  return squareCorners([x0 / unit, y0 / unit], angle, d, STEP);
+}
+// Metres along and across a ring's angle from its first corner, as a point.
+const frame = ([lon, lat], angle) => {
+  const t = (angle * Math.PI) / 180, c = Math.cos(t), s = Math.sin(t), kx = METRES * Math.cos(lat * Math.PI / 180);
+  return (X, Y) => [lon + (X * c - Y * s) / kx, lat + (X * s + Y * c) / METRES];
+};
+// A square ring's corners from its first corner (a point), in steps of `step` metres.
+export function squareCorners(first, angle, d, step) {
   const h = [0], v = [0];
   for (let i = 0; i < d.length; i++) { const a = i % 2 ? v : h; a.push(a[a.length - 1] + d[i]); }
-  const m = h.length, t = (angle * Math.PI) / 180, c = Math.cos(t), s = Math.sin(t);
-  const kx = METRES * Math.cos(y0 / unit * Math.PI / 180), lon = x0 / unit, lat = y0 / unit;
-  const out = [];
-  const corner = (X, Y) => out.push([lon + (X * c - Y * s) / kx, lat + (X * s + Y * c) / METRES]);
-  for (let j = 0; j < m; j++) { corner(v[j] * STEP, h[j] * STEP); corner(v[j] * STEP, h[(j + 1) % m] * STEP); }
+  const m = h.length, at = frame(first, angle), out = [];
+  for (let j = 0; j < m; j++) { out.push(at(v[j] * step, h[j] * step)); out.push(at(v[j] * step, h[(j + 1) % m] * step)); }
+  out.push([out[0][0], out[0][1]]);
+  return out;
+}
+// A mostly-square ring's k corners, closed (version 11): from its first corner, its angle,
+// its head (as in the shapes) and its numbers (STEP11).
+export function mostlyRing(first, angle, k, head, nums) {
+  const free = [], ways = [];
+  let last = -1, way = head[0] & 1;
+  for (let i = 1; i < head.length; i++) { last += 1 + Math.floor(head[i] / 2); free.push(last); ways.push(head[i] & 1); }
+  const at = frame(first, angle), out = [at(0, 0)];
+  let x = 0, y = 0, n = 0, fi = 0;
+  for (let e = 0; e < k - 1; e++) {
+    if (fi < free.length && free[fi] === e) { x += nums[n++]; y += nums[n++]; way = ways[fi++]; }
+    else { if (way) x += nums[n++]; else y += nums[n++]; way ^= 1; }
+    out.push(at(x * STEP11, y * STEP11));
+  }
   out.push([out[0][0], out[0][1]]);
   return out;
 }
@@ -202,26 +257,29 @@ const eachCoord = (g, f) => {
   }
 };
 // A shape's box, in whole units, as decodeTile works it out.
-function boxOf(g) {
+function boxOf(g, version) {
+  const v11 = version >= 11;
   let w = Infinity, s = Infinity, e = -Infinity, n = -Infinity;
-  eachCoord(g, ([lon, lat]) => { const x = q(lon), y = q(lat); if (x < w) w = x; if (x > e) e = x; if (y < s) s = y; if (y > n) n = y; });
-  return w <= e ? [w / Q, s / Q, e / Q, n / Q] : undefined;
+  eachCoord(g, (c) => { const [x, y] = v11 ? toCell(c) : [q(c[0]), q(c[1])]; if (x < w) w = x; if (x > e) e = x; if (y < s) s = y; if (y > n) n = y; });
+  if (!(w <= e)) return undefined;
+  return v11 ? [...fromCell(w, s), ...fromCell(e, n)] : [w / Q, s / Q, e / Q, n / Q];
 }
 
-// A record as version 2 gives it back: with a shape, no point, and its shape's box.
-export function stored(r) {
+// A record as version 2 on give it back: with a shape, no point, and its shape's box.
+export function stored(r, version = CODEC) {
   if (!r.g) return r;
   const { p, b, sq, ...out } = r;
-  const box = boxOf(r.g);
+  const box = boxOf(r.g, version);
   return box ? { ...out, b: box } : out;
 }
 
 // both (version 3 on): the tile with whole tag sets and with key sets, from one pass: { plain, keysets }.
 function encodeColumns(records, version, { keysets = false, both = false } = {}) {
-  const v3 = version >= 3, v4 = version >= 4, v5 = version >= 5, v6 = version >= 6, v7 = version >= 7, v8 = version >= 8, v9 = version >= 9, keys = v3 && keysets;
+  const v3 = version >= 3, v4 = version >= 4, v5 = version >= 5, v6 = version >= 6, v7 = version >= 7, v8 = version >= 8, v9 = version >= 9, v11 = version >= 11, keys = v3 && keysets;
   if (both && !v3) throw new Error("goblin: both needs version 3 or later");
   const streams = v3 ? STREAMS3 : STREAMS;
-  const evenPoints = v4 && records.every((r) => r.g || (even(q(r.p[0])) && even(q(r.p[1]))));
+  const qq = v11 ? toCell : (c) => [q(c[0]), q(c[1])]; // a point in whole units
+  const evenPoints = v4 && !v11 && records.every((r) => r.g || (even(q(r.p[0])) && even(q(r.p[1]))));
   const water = records.some((r) => r.wz !== undefined);
   if (water && !v7) throw new Error("goblin: a lake's zoom (wz) needs version 7");
   if (!v8 && records.some((r) => r.wz === 14 || r.cl !== undefined)) throw new Error("goblin: a dot until zoom 14 (wz 14, cl) needs version 8");
@@ -245,11 +303,30 @@ function encodeColumns(records, version, { keysets = false, both = false } = {})
     S.coords.sv(X - cx); S.coords.sv(Y - cy); cx = X; cy = Y;
     if (first) { first = false; px = X; py = Y; }
   };
-  const coord = ([lon, lat]) => at(q(lon), q(lat));
+  const coord = (c) => { const [X, Y] = qq(c); at(X, Y); };
+  // (version 11) a square or mostly-square ring's first corner: its cell, then eighths
+  const firstCorner = (c) => { const [X, Y] = toCell(c), [ex, ey] = toEighth(c); at(X, Y); S.coords.sv(ex - EIGHTH * X); S.coords.sv(ey - EIGHTH * Y); };
   const line = (pts) => {
     const square = sq && Array.isArray(sq[li]) ? sq[li] : null;
     li++;
     if (!v3) { S.shape.uv(pts.length); pts.forEach(coord); return; }
+    if (v11 && square) {
+      if (square[0] < 0) {
+        // [-(angle + 1), head…, numbers…]: the head's first says how many follow it
+        const nh = 1 + Math.floor(square[1] / 2);
+        S.shape.uv((pts.length - 1) * 8 + 7);
+        S.shape.uv(-square[0] - 1);
+        for (let i = 1; i <= nh; i++) S.shape.uv(square[i]);
+        firstCorner(pts[0]);
+        for (let i = 1 + nh; i < square.length; i++) S.coords.sv(square[i]);
+      } else {
+        S.shape.uv((square.length + 1) * 8 + 5);
+        S.shape.uv(square[0]);
+        firstCorner(pts[0]);
+        for (let i = 1; i < square.length; i++) S.coords.sv(square[i]);
+      }
+      return;
+    }
     if (v5 && square) {
       S.shape.uv((square.length + 1) * 8 + 5);
       S.shape.uv(square[0]);
@@ -260,9 +337,9 @@ function encodeColumns(records, version, { keysets = false, both = false } = {})
       for (let i = 1; i < square.length; i++) S.coords.sv(square[i]);
       return;
     }
-    const n = pts.length, closed = n > 1 && q(pts[0][0]) === q(pts[n - 1][0]) && q(pts[0][1]) === q(pts[n - 1][1]);
+    const n = pts.length, a = n && qq(pts[0]), z = n && qq(pts[n - 1]), closed = n > 1 && a[0] === z[0] && a[1] === z[1];
     const k = closed ? n - 1 : n;
-    let coarse = v4 && k > 1;
+    let coarse = v4 && !v11 && k > 1;
     for (let i = 0; coarse && i < k; i++) if (!even(q(pts[i][0])) || !even(q(pts[i][1]))) coarse = false;
     S.shape.uv(v5 ? k * 8 + (coarse ? 2 : 0) + (closed ? 1 : 0) : v4 ? k * 4 + (coarse ? 2 : 0) + (closed ? 1 : 0) : k * 2 + (closed ? 1 : 0));
     if (!coarse) { for (let i = 0; i < k; i++) coord(pts[i]); return; }
@@ -294,10 +371,10 @@ function encodeColumns(records, version, { keysets = false, both = false } = {})
     if (both || keys) for (const k in r.tags) S.vals.uv(val(String(r.tags[k])));
     if (v8 && !keys) for (const k in r.tags) { const v = String(r.tags[k]); if (isNum(v)) nums.uv(+v); }
     if (!r.g) {
-      const X = q(r.p[0]), Y = q(r.p[1]);
+      const [X, Y] = qq(r.p);
       if (evenPoints) { S.pts.sv((X - down(px)) / 2); S.pts.sv((Y - down(py)) / 2); } else { S.pts.sv(X - px); S.pts.sv(Y - py); }
       px = cx = X; py = cy = Y;
-      if (hasB) { S.boxes.sv(X - q(r.b[0])); S.boxes.sv(Y - q(r.b[1])); S.boxes.sv(q(r.b[2]) - X); S.boxes.sv(q(r.b[3]) - Y); }
+      if (hasB) { const [bw, bs] = qq([r.b[0], r.b[1]]), [be, bn] = qq([r.b[2], r.b[3]]); S.boxes.sv(X - bw); S.boxes.sv(Y - bs); S.boxes.sv(be - X); S.boxes.sv(bn - Y); }
       if (tl === 3) S.boxes.uv(r.pt);
     } else {
       first = true; sq = r.sq || null; li = 0;
@@ -387,7 +464,9 @@ export function encodeTile(records, version = 1, options) {
 // ---------- reading ----------
 
 function decodeColumns(bytes, version, keep) {
-  const v3 = version >= 3, v4 = version >= 4, v5 = version >= 5, v8 = version >= 8, v9 = version >= 9, streams = v3 ? STREAMS3 : STREAMS;
+  const v3 = version >= 3, v4 = version >= 4, v5 = version >= 5, v8 = version >= 8, v9 = version >= 9, v11 = version >= 11, streams = v3 ? STREAMS3 : STREAMS;
+  const pt = v11 ? fromCell : (x, y) => [x / Q, y / Q]; // a point from whole units
+  const box = (w, s, e, n) => (v11 ? [...fromCell(w, s), ...fromCell(e, n)] : [w / Q, s / Q, e / Q, n / Q]);
   const reader = (start) => {
     const r = { p: start };
     // (Most are one or two bytes: those read with integer math, the rest as before.)
@@ -449,10 +528,23 @@ function decodeColumns(bytes, version, keep) {
     if (skipping) { if (first) { first = false; px = cx; py = cy; } return null; }
     if (cx < w) w = cx; if (cx > e) e = cx; if (cy < s) s = cy; if (cy > n) n = cy;
     if (first) { first = false; px = cx; py = cy; }
-    return [cx / Q, cy / Q];
+    return pt(cx, cy);
   };
+  const corners = (c) => { for (const p of c) { const [x, y] = v11 ? toCell(p) : [q(p[0]), q(p[1])]; if (x < w) w = x; if (x > e) e = x; if (y < s) s = y; if (y > n) n = y; } return c; };
   const line = () => {
     const u = shape.uv(), closed = v3 && u & 1, coarse = v4 && u & 2, k = v5 ? Math.floor(u / 8) : v4 ? Math.floor(u / 4) : v3 ? (u - closed) / 2 : u;
+    if (v11 && u & 4) {
+      const angle = shape.uv(), mostly = coarse;
+      const head = [];
+      if (mostly) { head.push(shape.uv()); for (let i = 0, nf = Math.floor(head[0] / 2); i < nf; i++) head.push(shape.uv()); }
+      coord();
+      const rx = coords.sv(), ry = coords.sv();
+      const m = mostly ? k - 1 + Math.floor(head[0] / 2) : k - 2, d = new Array(m);
+      for (let i = 0; i < m; i++) d[i] = coords.sv();
+      if (skipping) return null;
+      const f = fromEighth(cx * EIGHTH + rx, cy * EIGHTH + ry);
+      return corners(mostly ? mostlyRing(f, angle, k, head, d) : squareCorners(f, angle, d, STEP11));
+    }
     if (v5 && u & 4) {
       const angle = shape.uv();
       coord();
@@ -460,9 +552,7 @@ function decodeColumns(bytes, version, keep) {
       if (skipping) { for (let i = 0; i < k - 2; i++) coords.sv(); return null; }
       const d = new Array(k - 2);
       for (let i = 0; i < k - 2; i++) d[i] = coords.sv();
-      const c = v9 ? squareRing(cx * 10 + rx, cy * 10 + ry, angle, d, FINE) : squareRing(cx, cy, angle, d);
-      for (const [lon, lat] of c) { const x = q(lon), y = q(lat); if (x < w) w = x; if (x > e) e = x; if (y < s) s = y; if (y > n) n = y; }
-      return c;
+      return corners(v9 ? squareRing(cx * 10 + rx, cy * 10 + ry, angle, d, FINE) : squareRing(cx, cy, angle, d));
     }
     if (skipping) { for (let i = 0; i < k; i++) if (coarse && i) coord(2); else coord(); return null; }
     const c = new Array(closed ? k + 1 : k);
@@ -502,12 +592,12 @@ function decodeColumns(bytes, version, keep) {
       w = s = Infinity; e = n = -Infinity; first = true;
       r.g = geom();
       first = false;
-      if (w <= e) r.b = [w / Q, s / Q, e / Q, n / Q];
+      if (w <= e) r.b = box(w, s, e, n);
     } else {
       if (evenPoints) { px = down(px) + 2 * pts.sv(); py = down(py) + 2 * pts.sv(); } else { px += pts.sv(); py += pts.sv(); }
       cx = px; cy = py;
-      if (!skipping) r.p = [px / Q, py / Q];
-      if (f & 4) { const bw = boxes.sv(), bs = boxes.sv(), be = boxes.sv(), bn = boxes.sv(); if (!skipping) r.b = [(px - bw) / Q, (py - bs) / Q, (px + be) / Q, (py + bn) / Q]; }
+      if (!skipping) r.p = pt(px, py);
+      if (f & 4) { const bw = boxes.sv(), bs = boxes.sv(), be = boxes.sv(), bn = boxes.sv(); if (!skipping) r.b = box(px - bw, py - bs, px + be, py + bn); }
     }
     const tl = (f >> 3) & 3;
     if (tl === 3) r.pt = boxes.uv();

@@ -8,7 +8,7 @@
 // memory then no longer grows with the area built.
 
 use crate::archive::{walk_tile_index, Archive};
-use crate::geometry::{point_geometry, r5, way_label_point, Geom};
+use crate::geometry::{grid, point_geometry, way_label_point, Geom};
 use crate::mercator::{x_from_lon, y_from_lat, Box};
 use crate::tile::{Str, Tile, NODE, RELATION};
 use std::collections::{BTreeMap, HashMap};
@@ -31,7 +31,7 @@ pub fn points_of(tile: &Tile, strings: &[Str], tagged: &dyn Fn(&crate::tile::Tag
         let p = if t == NODE {
             let Some((x, y)) = tile.node_xy(i) else { continue };
             let Geom::Point(p) = point_geometry(x as f64, y as f64) else { unreachable!() };
-            [r5(p[0]), r5(p[1])]
+            grid(p)
         } else {
             let Some(c) = tile.way_coords(i) else { continue };
             if c.len() < 2 {
@@ -127,7 +127,7 @@ impl Grid {
     }
 }
 
-/// Past the r5 rounding of label points and boxes (0.5e-5°), and the box's
+/// Past the tile grid's rounding of label points and boxes (under 0.3e-5°), and the box's
 /// conversion to GeoDesk units: how far around an area's box to look for tiles.
 pub const PAD: f64 = 2e-5;
 

@@ -1,20 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // A plain building's point inside it, for the map to find its outline in the basemap's
-// z14 tiles (issue #227): tools/goblin/tilepoint.mjs, number for number. There's the why.
+// z14 tiles (issue #227): tools/goblin/tilepoint.mjs's way (there's the why), but on the
+// tile grid (goblin-13): the label point's cell, or the nearest of those 4 cells around it
+// (~2 m, as tilepoint.mjs's 2e-5°) that's inside and MIN_WALL from every wall.
 
-use crate::geometry::Pt;
+use crate::geometry::{cell, from_cell, Pt};
 use crate::jsmath;
 use std::f64::consts::PI;
 
-const Q: f64 = 1e5;
 const METRES: f64 = 111195.0;
 pub const MIN_WALL: f64 = 0.75;
 const K: f64 = 16384.0; // 2^14
-const AROUND: [(f64, f64); 9] = [(0.0, 0.0), (2.0, 0.0), (-2.0, 0.0), (0.0, 2.0), (0.0, -2.0), (2.0, 2.0), (-2.0, 2.0), (2.0, -2.0), (-2.0, -2.0)];
-
-fn snap(v: f64) -> f64 {
-    2.0 * jsmath::round(jsmath::round(v * Q) / 2.0)
-}
+const AROUND: [(i64, i64); 9] = [(0, 0), (4, 0), (-4, 0), (0, 4), (0, -4), (4, 4), (-4, 4), (4, -4), (-4, -4)];
 
 fn tile_x(lon: f64) -> f64 {
     (((lon + 180.0) / 360.0) * K).floor()
@@ -88,9 +85,9 @@ pub fn tile_point(ring: &[Pt], label: Pt) -> Option<(Pt, u32)> {
             n = y;
         }
     }
-    let (x0, y0) = (snap(label[0]), snap(label[1]));
+    let (x0, y0) = cell(&label);
     for (dx, dy) in AROUND {
-        let p = [(x0 + dx) / Q, (y0 + dy) / Q];
+        let p = from_cell(x0 + dx, y0 + dy);
         if !inside(p, ring) || wall(p, ring) < MIN_WALL {
             continue;
         }
@@ -113,20 +110,21 @@ pub fn tile_point(ring: &[Pt], label: Pt) -> Option<(Pt, u32)> {
 mod tests {
     use super::*;
 
-    // The same as test/goblin-tilepoint.test.mjs gets from tilepoint.mjs.
+    // test/goblin-tilepoint.test.mjs's cases (tilepoint.mjs's), on the tile grid.
     #[test]
     fn a_house_a_sliver_and_a_tile_edge() {
         let house = [[-80.54107, 43.69623], [-80.54095, 43.69614], [-80.54083, 43.69622], [-80.54099, 43.69633], [-80.5411, 43.69625], [-80.54107, 43.69623]];
-        assert_eq!(tile_point(&house, [-80.54097, 43.69623]), Some(([-80.54096, 43.69624], 5)));
+        assert_eq!(tile_point(&house, [-80.54097, 43.69623]), Some((crate::geometry::grid([-80.54097, 43.69623]), 5)));
         // 1.1 m wide: no point 0.75 m from both walls.
         let sliver = [[0.0, 0.0], [0.00001, 0.0], [0.00001, 0.001], [0.0, 0.001], [0.0, 0.0]];
         assert_eq!(tile_point(&sliver, [0.000005, 0.0005]), None);
         // Across x = 0, a z14 tile edge.
         let across = [[-0.0002, 0.0], [0.0002, 0.0], [0.0002, 0.0002], [-0.0002, 0.0002], [-0.0002, 0.0]];
         assert_eq!(tile_point(&across, [0.0, 0.0001]), None);
-        // An L whose label point is on its bottom wall: the grid point two units north.
+        // An L whose label point is on its bottom wall: the cell four north.
         let l = [[0.01, 0.01], [0.0103, 0.01], [0.0103, 0.0101], [0.0101, 0.0101], [0.0101, 0.0103], [0.01, 0.0103], [0.01, 0.01]];
-        assert_eq!(tile_point(&l, [0.01015, 0.010005]), Some(([0.01016, 0.01002], 6)));
+        let (x, y) = cell(&[0.01015, 0.010005]);
+        assert_eq!(tile_point(&l, [0.01015, 0.010005]), Some((from_cell(x, y + 4), 6)));
     }
 
     // Tile rows by their edges, as V8 has them (node: tilepoint.mjs tileY).

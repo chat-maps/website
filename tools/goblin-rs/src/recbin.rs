@@ -4,7 +4,7 @@
 // Its comments say what each byte is.
 
 use crate::codec::{Rec, Ring};
-use crate::geometry::{Geom, Pt};
+use crate::geometry::{cell, from_cell, Geom, Pt};
 use crate::jsmath;
 
 pub const MAGIC: &[u8; 4] = b"GR1\n";
@@ -29,8 +29,13 @@ fn f64(out: &mut Vec<u8>, v: f64) {
     out.extend_from_slice(&(v + 0.0).to_le_bytes());
 }
 
-/// Which scale gives back every value exactly: 0 (1e5), 1 (1e7), or 2 (none: doubles).
+/// Which scale gives back every value exactly: 0 (1e5), 1 (1e7), 3 (lon, lat pairs on the
+/// tile grid, as whole cells: geometry.rs CELL), or 2 (none: doubles).
 fn scale_of<'a>(values: impl Iterator<Item = &'a f64> + Clone) -> u8 {
+    let v: Vec<f64> = values.clone().copied().collect();
+    if !v.is_empty() && v.len() % 2 == 0 && v.chunks(2).all(|p| { let (x, y) = cell(&[p[0], p[1]]); from_cell(x, y) == [p[0], p[1]] }) {
+        return 3;
+    }
     for (s, k) in SCALES.iter().enumerate() {
         if values.clone().all(|&v| v.abs() < 1e8 && jsmath::round(v * k) / k == v) {
             return s as u8;
@@ -45,6 +50,14 @@ fn q(v: f64, s: u8) -> i64 {
 pub fn nums(out: &mut Vec<u8>, values: &[f64]) {
     let s = scale_of(values.iter());
     out.push(s);
+    if s == 3 {
+        for p in values.chunks(2) {
+            let (x, y) = cell(&[p[0], p[1]]);
+            sv(out, x);
+            sv(out, y);
+        }
+        return;
+    }
     for &v in values {
         if s == 2 { f64(out, v) } else { sv(out, q(v, s)) }
     }
@@ -90,7 +103,7 @@ pub fn geom(out: &mut Vec<u8>, g: &Geom) {
                 f64(out, p[1]);
                 continue;
             }
-            let (x, y) = (q(p[0], s), q(p[1], s));
+            let (x, y) = if s == 3 { cell(p) } else { (q(p[0], s), q(p[1], s)) };
             sv(out, x - px);
             sv(out, y - py);
             (px, py) = (x, y);
@@ -195,6 +208,13 @@ impl Reader<'_> {
     fn nums<const N: usize>(&mut self) -> [f64; N] {
         let s = self.byte();
         let mut out = [0.0; N];
+        if s == 3 {
+            for k in 0..N / 2 {
+                let (x, y) = (self.sv(), self.sv());
+                [out[2 * k], out[2 * k + 1]] = from_cell(x, y);
+            }
+            return out;
+        }
         for v in &mut out {
             *v = self.num(s);
         }
@@ -217,6 +237,9 @@ impl Reader<'_> {
                     }
                     px += r.sv();
                     py += r.sv();
+                    if s == 3 {
+                        return from_cell(px, py);
+                    }
                     let k = SCALES[s as usize];
                     [px as f64 / k, py as f64 / k]
                 })

@@ -1,14 +1,23 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Kept geometry, as mapped on the ~1 m grid (#646: simplified to ~5 m before; buildings still squared where they fit), and the
-// coarse low-zoom outline (simplified: overview).
+// Kept geometry, as mapped on the tile grid (geometry.rs CELL, ~0.6 m × cos(latitude); #646:
+// simplified to ~5 m before, then the ~1 m grid; buildings still squared where they fit), and
+// the coarse low-zoom outline (simplified: overview, its points but its ends on a grid 16
+// times coarser).
 
-use crate::geometry::{bbox_of, r4, r5, Geom, Pt};
+use crate::geometry::{bbox_of, cell, from_cell, grid, Geom, Pt};
 use crate::jsmath::hypot;
 
 pub struct Overview {
     pub on: bool,
     pub tol: f64,
     pub min: f64,
+}
+
+/// A point on the grid 16 cells a side (~10 m), for an overview's points but its ends.
+fn coarse(p: Pt) -> Pt {
+    let (x, y) = cell(&p);
+    let k = |v: i64| 16 * crate::jsmath::round(v as f64 / 16.0) as i64;
+    from_cell(k(x), k(y))
 }
 
 pub fn simplify(pts: &[Pt], tol: f64) -> Vec<Pt> {
@@ -47,7 +56,7 @@ pub fn simplify(pts: &[Pt], tol: f64) -> Vec<Pt> {
 pub fn round(pts: &[Pt]) -> Vec<Pt> {
     let mut out: Vec<Pt> = Vec::with_capacity(pts.len());
     for &[x, y] in pts {
-        let p = [r5(x), r5(y)];
+        let p = grid([x, y]);
         if out.last().map_or(true, |l| l[0] != p[0] || l[1] != p[1]) {
             out.push(p);
         }
@@ -62,8 +71,8 @@ pub fn lossy(pts: &[Pt], _ring: bool) -> Vec<Pt> {
 
 pub fn lossy_geometry(g: &Geom) -> Geom {
     match g {
-        Geom::Point(p) => Geom::Point([r5(p[0]), r5(p[1])]),
-        Geom::MultiPoint(ps) => Geom::MultiPoint(ps.iter().map(|p| [r5(p[0]), r5(p[1])]).collect()),
+        Geom::Point(p) => Geom::Point(grid(*p)),
+        Geom::MultiPoint(ps) => Geom::MultiPoint(ps.iter().map(|&p| grid(p)).collect()),
         Geom::LineString(ps) => Geom::LineString(lossy(ps, false)),
         Geom::MultiLineString(ls) => Geom::MultiLineString(ls.iter().map(|l| lossy(l, false)).collect()),
         Geom::Polygon(rs) => Geom::Polygon(rs.iter().map(|r| lossy(r, true)).collect()),
@@ -77,8 +86,7 @@ pub fn overview(g: &Geom, o: &Overview) -> Option<Geom> {
     let [w, s, e, n] = bbox_of(g);
     if e - w < o.min && n - s < o.min {
         let Geom::LineString(c) = g else { return None };
-        let a = [r5(c[0][0]), r5(c[0][1])];
-        let b = [r5(c[c.len() - 1][0]), r5(c[c.len() - 1][1])];
+        let (a, b) = (grid(c[0]), grid(c[c.len() - 1]));
         return if a[0] == b[0] && a[1] == b[1] { None } else { Some(Geom::LineString(vec![a, b])) };
     }
     let line = |pts: &[Pt], ring: bool| -> Option<Vec<Pt>> {
@@ -86,7 +94,7 @@ pub fn overview(g: &Geom, o: &Overview) -> Option<Geom> {
         let mut out: Vec<Pt> = Vec::new();
         for (i, &[x, y]) in sp.iter().enumerate() {
             let end = i == 0 || i == sp.len() - 1;
-            let p = if end { [r5(x), r5(y)] } else { [r4(x), r4(y)] };
+            let p = if end { grid([x, y]) } else { coarse([x, y]) };
             if out.last().map_or(true, |l| l[0] != p[0] || l[1] != p[1]) {
                 out.push(p);
             }
