@@ -361,15 +361,20 @@ group by cuisine order by n desc`,
   },
   {
     label: "ski runs in The Blue Mountains, by ski area and difficulty",
-    caption: "Each run, in the ski area whose outline it's in. A run may be drawn as several ways: count its name once.",
-    sql: `select a.name as ski_area, count(distinct coalesce(r.name, r.osm)) as runs,
-  count(distinct case when r.tags ->> 'piste:difficulty' in ('novice', 'easy') then coalesce(r.name, r.osm) end) as green,
-  count(distinct case when r.tags ->> 'piste:difficulty' = 'intermediate' then coalesce(r.name, r.osm) end) as blue,
-  count(distinct case when r.tags ->> 'piste:difficulty' in ('advanced', 'expert') then coalesce(r.name, r.osm) end) as black
-from pois a, pois r
-where a.kind = 'landuse=winter_sports' and within(a.geom, 'The Blue Mountains')
-  and r.kind = 'piste:type=downhill' and within(r.geom, a.shape)
-group by a.osm order by runs desc`,
+    caption: "A run may be drawn as several ways, graded differently along it: each counts once, at its hardest grade, in the ski area whose outline it's in.",
+    sql: `with runs as (
+  select a.osm as area, a.name as ski_area, coalesce(r.name, r.osm) as run,
+    max(case r.tags ->> 'piste:difficulty' when 'novice' then 1 when 'easy' then 1
+      when 'intermediate' then 2 when 'advanced' then 3 when 'expert' then 3 end) as level
+  from pois a, pois r
+  where a.kind = 'landuse=winter_sports' and within(a.geom, 'The Blue Mountains')
+    and r.kind = 'piste:type=downhill' and within(r.geom, a.shape)
+  group by area, run
+)
+select ski_area, count(*) as runs, sum(level = 1) as green, sum(level = 2) as blue,
+  sum(level = 3) as black, sum(level is null) as unrated
+from runs
+group by area order by runs desc`,
   },
   {
     label: "homes in a place more than a walk from a bus stop",
