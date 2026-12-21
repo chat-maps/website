@@ -208,18 +208,7 @@ from pois
 where osm = 'r51701'`,
   },
   {
-    label: "pharmacies in the Region of Waterloo with no opening hours",
-    caption: "A to-do list for mappers: each `osm` id links to it on openstreetmap.org, to add its hours.",
-    shows: "map",
-    sql: `select name, osm, json_extract(tags, '$.addr:city') as city, lon, lat
-from pois
-where kind = 'amenity=pharmacy' and within(geom, 'Region of Waterloo')
-  and json_extract(tags, '$.opening_hours') is null
-order by city nulls last, name`,
-  },
-  {
     label: "Paris cafés with outdoor seating",
-    caption: "`'Paris, France'`, not just `'Paris'`: there's a Paris in Ontario too.",
     shows: "map",
     sql: `select name, lon, lat
 from pois
