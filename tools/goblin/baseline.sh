@@ -33,7 +33,9 @@ done
 # Their hashes, file by file and piece by piece (goblin-rs hashes, #432): what the
 # next build changes.
 if [ -s "$WORK/themed/index.json" ]; then
-  cargo build --release --locked --quiet --manifest-path "$REPO/tools/goblin-rs/Cargo.toml"
+  # (goblin-rs as pipeline.sh has it: prebuilt for this tree, else built. A VM set up with
+  # the prebuilt one has no cargo.)
+  "$REPO/tools/goblin/fetch-goblin-rs.sh" > /dev/null
   "$REPO/tools/goblin-rs/target/release/goblin-rs" hashes "$WORK/themed" "$WORK/names" "$OUT/hashes" > "$OUT/hashes.log"
 fi
 {
