@@ -52,6 +52,7 @@ mod points;
 mod predict;
 mod recbin;
 mod relindex;
+mod tagindex;
 mod records;
 mod simplify;
 mod square;

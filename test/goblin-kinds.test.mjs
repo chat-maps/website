@@ -107,7 +107,8 @@ test("goblin kinds: the same features as the tiles alone", async () => {
     assert.equal(k.version, 3);
     assert.deepEqual(k.keys, KEYS, "the keys its kinds are of, for the reader");
     assert.deepEqual(k.kinds, KINDS.map(([a, b]) => `${a}=${b}`).sort());
-    assert.deepEqual(JSON.parse(readFileSync(join(out, "index.json"))).kinds, { index: "kinds.json", version: 3 });
+    const kindsEntry = JSON.parse(readFileSync(join(out, "index.json"))).kinds;
+    assert.deepEqual(kindsEntry, { index: "kinds.json", version: 3, tags: { file: "tags.bin", root: kindsEntry.tags.root, version: 1 } }, "and the tag index, #730");
     // (Its refs' summaries list the keys with values, and the kinds', alone: the rest, after, #442.)
     for (const r of k.refs) {
       const [, , own, groups, rest] = r[3];
@@ -229,7 +230,7 @@ test("goblin kinds: its directory in pieces, read as a query needs them (#506)",
     goblin(["kinds", join(dir, "src"), out], { env: { ...process.env, BLOCK_KB: "2", DIR_KB: "0.3", ROOT: "8", TOP: "8", CAP: "1", CAP_BLOCK: "1", CELL_MAX: "2000" }, stdio: "ignore" });
     execFileSync("node", [join(root, "tools/goblin/kindspieces.mjs"), out], { stdio: "ignore" });
     const index = JSON.parse(readFileSync(join(out, "index.json")));
-    assert.deepEqual(index.kinds, { index: "kinds.json", version: 3, root: "kinds.root.bin" });
+    assert.deepEqual(index.kinds, { index: "kinds.json", version: 3, root: "kinds.root.bin", tags: { file: "tags.bin", root: index.kinds.tags.root, version: 1 } });
     const whole = JSON.parse(readFileSync(join(out, "kinds.json")));
     const r = decodeRoot(gunzipSync(readFileSync(join(out, "kinds.root.bin"))));
     assert.ok(r.refs.length >= 4, `${r.refs.length} top refs`);

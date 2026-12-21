@@ -1024,11 +1024,15 @@ struct Made {
     big: Vec<Value>,
     bytes: Vec<u8>,
     sum: Vec<u8>,
+    /// Its records' tags, (key, value, records), of those whose first kind is its own (the
+    /// tag index's, #730: tagindex.rs); none for the named areas'.
+    tags: Vec<(String, String, u32)>,
 }
 /// One unit's records (pass 2), in order, into each kind's blocks, encoded as they're made.
 struct Blocker<'a> {
     o: &'a Opts,
     keys: Option<&'a HashSet<String>>,
+    tags: bool,
     cur: FxHashMap<String, (Vec<Line>, f64)>,
     lists: Vec<Vec<Line>>,
 }
@@ -1060,12 +1064,12 @@ impl Blocker<'_> {
     /// Its blocks, encoded on all cores (a big cell's too).
     fn finish(mut self) -> Vec<Made> {
         self.lists.extend(self.cur.drain().map(|(_, (list, _))| list).filter(|l| !l.is_empty()));
-        let (keys, cap) = (self.keys, self.o.cap_block);
-        self.lists.into_par_iter().map(|list| made(list, keys, cap)).collect()
+        let (keys, cap, tags) = (self.keys, self.o.cap_block, self.tags);
+        self.lists.into_par_iter().map(|list| made(list, keys, cap, tags)).collect()
     }
 }
 /// A block's records, encoded (plain or by key sets, the smaller gzipped), and its summary.
-fn made(list: Vec<Line>, keys: Option<&HashSet<String>>, cap_block: usize) -> Made {
+fn made(list: Vec<Line>, keys: Option<&HashSet<String>>, cap_block: usize, tags: bool) -> Made {
     let bx = box_of(list.iter().map(|x| &x.bx));
     let big: Vec<Value> = list.iter().flat_map(|x| x.big.iter().cloned()).collect();
     let kind = list[0].kind.clone();
@@ -1080,6 +1084,18 @@ fn made(list: Vec<Line>, keys: Option<&HashSet<String>>, cap_block: usize) -> Ma
     drop(list);
     let recs = Parser::new(text.as_bytes()).records().unwrap_or_else(|e| panic!("{e}"));
     let refs: Vec<&Rec> = recs.iter().collect();
+    // (Each record's tags in its first kind's block alone: kinds_of's, in the pack's order.)
+    let mut counted: FxHashMap<(&str, &str), u32> = FxHashMap::default();
+    if tags {
+        for r in &recs {
+            if kinds_of(r).iter().min_by(|a, b| js_cmp(a, b)) == Some(&kind) {
+                for (k, v) in &r.tags {
+                    *counted.entry((k.as_str(), v.as_str())).or_default() += 1;
+                }
+            }
+        }
+    }
+    let tags = counted.into_iter().map(|((k, v), n)| (k.to_string(), v.to_string(), n)).collect();
     let both = encode(&refs, true);
     let (a, b) = (gzip(&both.plain), gzip(&both.keysets));
     let bytes = if b.len() < a.len() { b } else { a };
@@ -1087,7 +1103,7 @@ fn made(list: Vec<Line>, keys: Option<&HashSet<String>>, cap_block: usize) -> Ma
     head.push('}');
     let mut sum = Vec::new();
     enc_summary(&mut sum, &merged(&[&summary_of(&serde_json::from_str(&head).unwrap())], cap_block));
-    Made { kind, bx, big, bytes, sum }
+    Made { kind, bx, big, bytes, sum, tags }
 }
 
 /// A file's records, as pass 1 wrote them.
@@ -1138,6 +1154,58 @@ fn cell(list: Vec<String>, size: usize, bits: u32, cell_max: usize, q: &str, sub
     sort_lines(&mut recs);
     for r in recs {
         each(r);
+    }
+}
+
+/// The tag index's tags, as blocks are made (#730): each key and key=value once, and
+/// (key=value, records, unit, its block there) for each block that has it.
+#[derive(Default)]
+struct Tags {
+    key_ids: FxHashMap<String, u32>,
+    key_names: Vec<String>,
+    kv_ids: FxHashMap<(u32, String), u32>,
+    kvs: Vec<(u32, String)>,
+    pairs: Vec<(u32, u32, u32, u32)>,
+}
+impl Tags {
+    fn add(&mut self, u: u32, j: u32, tags: Vec<(String, String, u32)>) {
+        for (k, v, n) in tags {
+            let key = match self.key_ids.get(&k) {
+                Some(&id) => id,
+                None => {
+                    let id = self.key_names.len() as u32;
+                    self.key_names.push(k.clone());
+                    self.key_ids.insert(k, id);
+                    id
+                }
+            };
+            let kv = match self.kv_ids.get(&(key, v.clone())) {
+                Some(&id) => id,
+                None => {
+                    let id = self.kvs.len() as u32;
+                    self.kvs.push((key, v.clone()));
+                    self.kv_ids.insert((key, v), id);
+                    id
+                }
+            };
+            self.pairs.push((kv, n, u, j));
+        }
+    }
+    /// Its keys, their blocks numbered: place[unit][its block] says the kind and its
+    /// block there, numbers[kind][its block] the number.
+    fn keys(&mut self, place: &[Vec<(u32, u32)>], numbers: &[Vec<u32>]) -> Vec<crate::tagindex::Key> {
+        self.kv_ids = FxHashMap::default();
+        let mut by_kv: Vec<Vec<(u32, u32)>> = vec![Vec::new(); self.kvs.len()];
+        for &(kv, n, u, j) in &self.pairs {
+            let (k, seq) = place[u as usize][j as usize];
+            by_kv[kv as usize].push((numbers[k as usize][seq as usize], n));
+        }
+        self.pairs = Vec::new();
+        let mut keys: Vec<crate::tagindex::Key> = self.key_names.iter().map(|k| crate::tagindex::Key { name: k.clone(), values: Vec::new() }).collect();
+        for ((key, v), list) in std::mem::take(&mut self.kvs).into_iter().zip(by_kv) {
+            keys[key as usize].values.push((v, list));
+        }
+        keys
     }
 }
 
@@ -1235,6 +1303,10 @@ pub fn run(src: &str, dir: &str) {
     let mut names: Vec<String> = Vec::new(); // (kind ids -> names)
     let mut done: Vec<Vec<Done>> = Vec::new();
     let mut stats = Stats::default();
+    // The tag index's (#730): its tags, and each block's place, (unit, its block there) ->
+    // (kind, its block there): numbered once the pack is written.
+    let mut tags = Tags::default();
+    let mut place: Vec<Vec<(u32, u32)>> = Vec::new();
     {
         let mut by_cell: std::collections::BTreeMap<u64, Vec<String>> = std::collections::BTreeMap::new();
         for f in &files {
@@ -1270,7 +1342,7 @@ pub fn run(src: &str, dir: &str) {
                         }
                         *r += size;
                     }
-                    let mut b = Blocker { o, keys: keys.as_ref(), cur: FxHashMap::default(), lists: Vec::new() };
+                    let mut b = Blocker { o, keys: keys.as_ref(), tags: !areas, cur: FxHashMap::default(), lists: Vec::new() };
                     for (i, (list, n)) in unit.iter().enumerate() {
                         let mut each = |l: Line| b.add(l);
                         cell(list.clone(), *n, split_bits, cell_max, &format!("{tmp}/q{u}.{i}"), &subs, &mut each);
@@ -1295,7 +1367,9 @@ pub fn run(src: &str, dir: &str) {
                 }
                 made[u] = Some(
                     list.into_iter()
-                        .map(|m| {
+                        .enumerate()
+                        .map(|(j, m)| {
+                            tags.add(u as u32, j as u32, m.tags);
                             f.write_all(&m.bytes).unwrap();
                             sf.write_all(&m.sum).unwrap();
                             let d = Done { at, len: m.bytes.len() as u64, sum_at, sum_len: m.sum.len() as u32 };
@@ -1315,14 +1389,19 @@ pub fn run(src: &str, dir: &str) {
         }
         // Each kind's blocks, numbered in the cells' order.
         let mut kind_id: FxHashMap<String, usize> = FxHashMap::default();
-        for (kind, bx, big, d) in made.into_iter().flat_map(|m| m.unwrap()) {
-            let k = *kind_id.entry(kind.clone()).or_insert_with(|| {
-                names.push(kind.clone());
-                done.push(Vec::new());
-                names.len() - 1
-            });
-            kinds.entry(kind).or_insert_with(|| Kind { blocks: Vec::new() }).blocks.push((bx, big));
-            done[k].push(d);
+        for m in made {
+            let mut row = Vec::new();
+            for (kind, bx, big, d) in m.unwrap() {
+                let k = *kind_id.entry(kind.clone()).or_insert_with(|| {
+                    names.push(kind.clone());
+                    done.push(Vec::new());
+                    names.len() - 1
+                });
+                kinds.entry(kind).or_insert_with(|| Kind { blocks: Vec::new() }).blocks.push((bx, big));
+                done[k].push(d);
+                row.push((k as u32, (done[k].len() - 1) as u32));
+            }
+            place.push(row);
         }
     }
     // The pack: each kind's blocks, then its directory, in parts of at most part_max
@@ -1333,6 +1412,9 @@ pub fn run(src: &str, dir: &str) {
     let mut order: Vec<usize> = (0..names.len()).collect();
     order.sort_by(|&a, &b| js_cmp(&names[a], &names[b]));
     let mut all: Vec<Ref> = Vec::new();
+    // (The tag index's blocks, in the pack's order, and each's number by kind: [kind][its block].)
+    let mut tag_blocks: Vec<crate::tagindex::Block> = Vec::new();
+    let mut numbers: Vec<Vec<u32>> = vec![Vec::new(); names.len()];
     // (Each kind's tree on all cores, 256 kinds at a time; their directories held till
     // the pack is written, ~2% of it.)
     let tree = |k: usize| {
@@ -1362,6 +1444,11 @@ pub fn run(src: &str, dir: &str) {
             let base = pack.offset;
             for seq in 0..kind.blocks.len() {
                 let d = &done[k][seq];
+                if !areas {
+                    numbers[k].push(tag_blocks.len() as u32);
+                    let big = &kind.blocks[seq].1;
+                    tag_blocks.push(crate::tagindex::Block { at: pack.offset, len: d.len, big: if big.is_empty() { String::new() } else { let mut s = String::new(); js_json(&mut s, &Value::Array(big.clone())); s } });
+                }
                 pack.append_block(d.at, d.len);
             }
             let dir_base = pack.offset;
@@ -1413,6 +1500,12 @@ pub fn run(src: &str, dir: &str) {
     let mut entry = Map::new();
     entry.insert("index".into(), format!("{stem}.json").into());
     entry.insert("version".into(), version.into());
+    if !areas {
+        let (bytes, m) = crate::tagindex::encode(&tag_blocks, tags.keys(&place, &numbers));
+        std::fs::write(format!("{dir}/tags.bin"), &bytes).unwrap();
+        println!("tags.bin: {} keys, {} blocks, {:.2} MB", tags.key_names.len(), tag_blocks.len(), bytes.len() as f64 / 1e6);
+        entry.insert("tags".into(), Value::Object(m));
+    }
     ix.insert(stem.into(), Value::Object(entry));
     let mut s = String::new();
     js_json(&mut s, &index);
