@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { length, area, centroid, intersects, collect, parse, roadLength, cover } from "../js/sql/geometry.js";
+import { length, area, centroid, intersects, collect, parse, roadLength, cover, distance, dwithin } from "../js/sql/geometry.js";
 
 // A square 0.01° a side at the equator (~1.11 km), with a hole in its middle; a line
 // through it, one beside it, and points in, on and out.
@@ -112,4 +112,22 @@ test("byCells: what a box's read finds, each cell read once, the same rows", asy
   const first = again;
   few(box);
   assert.ok(again > first);
+});
+
+test("distance: to a line's or an area's nearest edge (#721), 0 where they meet", () => {
+  // (0.001° at the equator: about 111 m.)
+  assert.ok(Math.abs(distance(pt(0.025, 0.005), beside) - 556.6) < 1); // (beside the line, level with its middle)
+  assert.ok(Math.abs(distance(pt(0.02, 0.012), beside) - 221.1) < 1); // (past its end: to the end)
+  assert.ok(Math.abs(distance(square, beside) - 1113.2) < 1); // (line to area)
+  assert.equal(distance(square, pt(0.005, 0.005)), 0); // (inside)
+  assert.ok(Math.abs(distance(holed, pt(0.005, 0.005)) - 110.5) < 1); // (in the hole: to its edge)
+  assert.equal(distance(square, through), 0);
+  assert.equal(distance(pt(0, 0), { type: "MultiPoint", coordinates: [] }), null);
+});
+
+test("dwithin: a shape within metres of another", () => {
+  assert.equal(dwithin(pt(0.025, 0.005), beside, 600), true);
+  assert.equal(dwithin(pt(0.025, 0.005), beside, 500), false);
+  assert.equal(dwithin(pt(1, 1), beside, 1000), false); // (far: by their boxes)
+  assert.equal(dwithin(square, through, 0), true);
 });

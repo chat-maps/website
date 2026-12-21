@@ -123,6 +123,22 @@ where s.kind = 'railway=station' and has_tag(s.tags, 'station=light_rail')
 group by s.osm order by homes desc`,
   },
   {
+    label: "playgrounds within 200 m of the Iron Horse Trail",
+    caption: "`dwithin()` measures to a line's nearest point, so a playground counts wherever it is along the trail, not only near its middle.",
+    shows: "map",
+    sql: `with trail as (
+  select shape from pois
+  where kind = 'route=bicycle' and name = 'Iron Horse Trail'
+    and within(geom, 'Kitchener')
+)
+select 'Iron Horse Trail' as layer, null as name, shape from trail
+union all
+select 'playgrounds', c.name, c.shape
+from pois c, trail t
+where c.kind = 'leisure=playground' and within(c.geom, 'Kitchener')
+  and dwithin(c.geom, t.shape, 200)`,
+  },
+  {
     label: "ski runs in The Blue Mountains, on the map",
     caption: "Each run in its difficulty's colour, as the hill's signs have them.",
     shows: "map",

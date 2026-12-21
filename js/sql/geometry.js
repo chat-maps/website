@@ -103,6 +103,41 @@ export function intersects(a, b) {
   return false;
 }
 
+/** Metres between two shapes, at their nearest (0: they meet): a point's, a line's or an
+ *  area's edge. In local metres about their middle (equirectangular: near enough for a
+ *  city or a route; two points apart are haversine's, distance()'s own). null: either empty. */
+export function distance(a, b) {
+  const A = partsOf(a), B = partsOf(b);
+  const segs = (P) => [...P.points.map((p) => [p, p]), ...[...P.lines, ...P.polys.flat()].flatMap((l) => (l.length === 1 ? [[l[0], l[0]]] : l.slice(1).map((p, i) => [l[i], p])))];
+  const sa = segs(A), sb = segs(B);
+  if (!sa.length || !sb.length) return null;
+  if (intersects(a, b)) return 0;
+  const ba = boxOf(A), bb = boxOf(B), lat0 = (Math.min(ba[1], bb[1]) + Math.max(ba[3], bb[3])) / 2;
+  const kx = 111320 * Math.cos((lat0 * Math.PI) / 180), ky = 110540;
+  const xy = ([x, y]) => [x * kx, y * ky];
+  const pa = sa.map(([p, q]) => [xy(p), xy(q)]), pb = sb.map(([p, q]) => [xy(p), xy(q)]);
+  // A point's to a segment's nearest.
+  const toSeg = ([x, y], [[x0, y0], [x1, y1]]) => {
+    const dx = x1 - x0, dy = y1 - y0, l = dx * dx + dy * dy;
+    const t = l ? Math.max(0, Math.min(1, ((x - x0) * dx + (y - y0) * dy) / l)) : 0;
+    return Math.hypot(x - x0 - t * dx, y - y0 - t * dy);
+  };
+  // (Segments that don't cross: nearest at one's end.)
+  let best = Infinity;
+  for (const s of pa) for (const t of pb) best = Math.min(best, toSeg(s[0], t), toSeg(s[1], t), toSeg(t[0], s), toSeg(t[1], s));
+  return best;
+}
+
+/** Whether two shapes are at most `metres` apart (distance's; their boxes first). */
+export function dwithin(a, b, metres) {
+  const A = partsOf(a), B = partsOf(b), ba = boxOf(A), bb = boxOf(B);
+  if (!Number.isFinite(ba[0]) || !Number.isFinite(bb[0])) return null;
+  const lat = Math.max(Math.abs(ba[1]), Math.abs(ba[3]), Math.abs(bb[1]), Math.abs(bb[3]));
+  const dy = metres / 110540, dx = metres / (111320 * Math.max(0.01, Math.cos((Math.min(89.9, lat) * Math.PI) / 180)));
+  if (ba[0] > bb[2] + dx || bb[0] > ba[2] + dx || ba[1] > bb[3] + dy || bb[1] > ba[3] + dy) return false;
+  return distance(a, b) <= metres;
+}
+
 /** Shapes as one: MultiPoint, MultiLineString or MultiPolygon if all of a kind, else a
  *  GeometryCollection; null: none. */
 export function collect(shapes) {
