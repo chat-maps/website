@@ -61,6 +61,7 @@ button.copy:hover { background: #eff6ff; }
 .params:empty { display: none; }
 .params label { font: 12px ui-monospace, monospace; color: #4b5563; display: inline-flex; align-items: center; gap: 4px; }
 .params input { width: 12em; padding: 3px 6px; border: 1px solid #d1d5db; border-radius: 6px; font: 13px system-ui, sans-serif; }
+.params .viewport { padding: 3px 6px; border: 1px dashed #d1d5db; border-radius: 6px; font: 13px system-ui, sans-serif; color: #6b7280; }
 .chart { position: relative; margin: 4px 0 10px; max-width: 560px; }
 .chart-legend { display: flex; gap: 12px; font-size: 12px; color: #191919; margin-bottom: 2px; }
 .chart-legend span, .chart-tip div { display: inline-flex; align-items: center; gap: 5px; }

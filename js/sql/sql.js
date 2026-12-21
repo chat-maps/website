@@ -4,7 +4,7 @@
 // isolated: _headers (tools/build.mjs) says so for the page and its workers.
 // ?names=planet-names-YYYYMMDD: another build's name index (as js/core/data.js).
 import { toCSV, toGeoJSON, shapeColumn } from "./export.js";
-import { paramsOf, valueOf } from "./params.js";
+import { paramsOf, valueOf, isViewport, viewportBox, viewportText, viewportOf, viewportShape } from "./params.js";
 import { chartable, lineChart } from "./chart.js";
 import { layerColors, rowKnobs, DEFAULT, MAP_MAX, mapCut } from "./layers.js";
 import { EXAMPLES, thumbOf } from "./examples.js";
@@ -60,6 +60,11 @@ else start();
 function start() {
   const map = new maplibregl.Map({ container: "map", style: "https://tiles.openfreemap.org/styles/positron", center: [-80.52, 43.46], zoom: 11 });
   map.addControl(new maplibregl.NavigationControl(), "top-right");
+  // :viewport (#717): the map's view when a query runs; a link's own box, exactly, until
+  // the map is moved by hand (fitting the map to it shows a little more).
+  let linkView = null;
+  map.on("movestart", (e) => { if (e.originalEvent) linkView = null; });
+  const viewNow = () => linkView || viewportBox(map.getBounds().toArray().flat());
   map.on("load", () => {
     map.addSource("rows", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
     // (Areas, then lines and areas' edges, then points: each shape as what it is.)
@@ -206,6 +211,7 @@ function start() {
     if (names.join() === shownParams) return;
     shownParams = names.join();
     $("params").replaceChildren(...names.map((n) => {
+      if (isViewport(n)) { const l = el("label", "", n); l.append(el("span", "viewport", "the map's view")); return l; }
       const l = el("label", "", n), i = el("input");
       i.value = values.get(n) ?? "";
       i.setAttribute("aria-label", `parameter ${n}`);
@@ -215,12 +221,12 @@ function start() {
       return l;
     }));
   }
-  const bindings = () => { const names = paramsOf($("sql").value); return names.length ? Object.fromEntries(names.map((n) => [n, valueOf(values.get(n))])) : undefined; };
+  const bindings = () => { const names = paramsOf($("sql").value); return names.length ? Object.fromEntries(names.map((n) => [n, isViewport(n) ? viewportShape(viewNow()) : valueOf(values.get(n))])) : undefined; };
   // A link's hash: the query, its parameters' values, and its budget if not the default
   // ("#sql=…&:place=Ontario&budget=50").
   function linkHash() {
     const mb = Number($("budget").value);
-    const ps = paramsOf($("sql").value).filter((n) => values.get(n)).map((n) => [n, values.get(n)]);
+    const ps = paramsOf($("sql").value).filter((n) => isViewport(n) || values.get(n)).map((n) => [n, isViewport(n) ? viewportText(viewNow()) : values.get(n)]);
     return "#" + new URLSearchParams([["sql", $("sql").value], ...ps, ...(mb > 0 && mb !== BUDGET ? [["budget", String(mb)]] : [])]).toString().replace(/\+/g, "%20");
   }
   // The status line, and its details, a line each (shown or not as the reader chose: Details).
@@ -249,7 +255,8 @@ function start() {
     const mb = Number($("budget").value);
     // (The query in the address: a link to it.)
     history.replaceState(null, "", linkHash());
-    const m = await query($("sql").value, mb > 0 ? mb * 1048576 : undefined, bindings());
+    const sql = $("sql").value;
+    const m = await query(sql, mb > 0 ? mb * 1048576 : undefined, bindings());
     busy(false);
     // Details: what each table read, a line each (where, and the place within() took), then the time's split.
     const read = (m.scans || []).map((x) => `${x.table} ${x.key}${x.via === "addrall" || x.via === "addrcell" || x.via === "addrst" ? ` (${x.via})` : ""}: ${x.read < x.areas ? `${x.read} of ` : ""}${x.areas} ${x.unit || "area"}${x.areas === 1 ? "" : x.unit === "box" ? "es" : "s"}${x.places?.length ? `, in ${x.places.join(" and ")}` : ""}${x.times > 1 ? `, ${x.times} times` : ""}${x.held ? " (from memory)" : ""}`);
@@ -280,7 +287,8 @@ function start() {
       $("out").replaceChildren(p);
       return;
     }
-    show(m.columns, m.rows);
+    // (A query of the map's view leaves the map where it is: the next run, the same view.)
+    show(m.columns, m.rows, { keepView: paramsOf(sql).some(isViewport) });
   }
 
   // The benchmark (#bench): queries of different shapes, each run twice (first: what
@@ -315,7 +323,7 @@ function start() {
     $("out").replaceChildren(t);
   }
 
-  function show(columns, rows) {
+  function show(columns, rows, { keepView = false } = {}) {
     const t = document.createElement("table");
     const head = document.createElement("tr");
     head.append(...columns.map((c) => el("th", "", c)));
@@ -373,7 +381,7 @@ function start() {
     // (Rows the map left out: said, on the status line.)
     if (features.length && mapCut(rows.length)) $("status").textContent += ` · ${mapCut(rows.length)}`;
     map.getSource("rows")?.setData({ type: "FeatureCollection", features });
-    if (features.length) {
+    if (features.length && !keepView) {
       const b = new maplibregl.LngLatBounds();
       const walk = (c) => (typeof c[0] === "number" ? b.extend(c) : c.forEach(walk));
       for (const f of features) walk(f.geometry.coordinates);
@@ -422,7 +430,11 @@ function start() {
   // A visit with no query of its own: the strip's first, as load() has it (run once started).
   if (hash.get("sql")) {
     $("sql").value = hash.get("sql");
-    for (const [k, v] of hash) if (/^[:@$]/.test(k)) values.set(k, v);
+    for (const [k, v] of hash) {
+      const box = isViewport(k) && viewportOf(v);
+      if (box) { linkView = box; map.fitBounds([box.slice(0, 2), box.slice(2)], { duration: 0 }); }
+      else if (/^[:@$]/.test(k)) values.set(k, v);
+    }
     showParams();
     if (Number(hash.get("budget")) > 0) $("budget").value = hash.get("budget");
   } else load(EXAMPLES.find((e) => e.label === STRIP[0].label));
