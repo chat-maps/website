@@ -71,7 +71,7 @@ export const TABLES = {
       ["parents", "The relations it's a member of, as JSON: <code>[\"r123\", …]</code>."],
       ["junctions", "A road's, rail's or transit way's ends and the points it shares with another, as JSON: <code>[{\"osm\": \"n123\", \"index\": 3}, …]</code>. <code>index</code> is the point in its shape."],
     ],
-    examples: ["Waterloo's biggest parks", "Blue Mountain's runs, on the map", "ski runs at Blue Mountain, by difficulty", "Waterloo's longest streets", "pharmacies in the Region of Waterloo with no opening hours", "Paris cafés with outdoor seating", "the bus routes that stop at Kitchener's Central Station"],
+    examples: ["Waterloo's biggest parks", "Blue Mountain's runs, on the map", "ski runs at Blue Mountain, by difficulty", "Waterloo's longest streets", "pharmacies in the Region of Waterloo with no opening hours", "Paris cafés with outdoor seating", "the bus routes that stop at Kitchener's Central Station", "Kitchener by its OSM id, with no box"],
   },
   // (junctions: Claude's rough draft, for Colin to rewrite.)
   junctions: {

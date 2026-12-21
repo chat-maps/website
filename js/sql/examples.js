@@ -159,6 +159,13 @@ where s.kind = 'highway=bus_stop' and s.name = 'Central Station' and within(s.ge
 order by cast(route as int)`,
   },
   {
+    label: "Kitchener by its OSM id, with no box",
+    caption: "`osm = 'r…'` finds a relation anywhere, with no tag or box.",
+    sql: `select name, osm, round(area(shape) / 1e6, 1) as km2, json_array_length(members) as members
+from pois
+where osm = 'r2062153'`,
+  },
+  {
     label: "pharmacies in the Region of Waterloo with no opening hours",
     caption: "A to-do list for mappers: each `osm` id links to it on openstreetmap.org, to add its hours.",
     shows: "map",
