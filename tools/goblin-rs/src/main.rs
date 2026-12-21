@@ -21,7 +21,7 @@
 // for the tiles they're in, in MB; default 512), EXPORT_CACHE_MB (tiles' export tables, for
 // relations' members' IDs without decoding their tiles again, in MB; default 512),
 // MEMBER_CACHE_MB (tiles' exported ways' coordinates, nodes' positions and routes' names,
-// for relations' shapes and @route without decoding their tiles again, in MB; default 1024:
+// and their exported relations' members, #317's last decodes, for relations' shapes and @route without decoding their tiles again, in MB; default 1024:
 // France's all fit, 811 MB, its build 10% faster than at 512).
 // The tiles are built in the order of where they are (hilbert_order), so the threads
 // work on neighbours and share the tiles they read; the files are the same in any order.
