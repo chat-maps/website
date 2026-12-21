@@ -12,6 +12,8 @@ import { openHelp } from "./help.js";
 import { STRIP, SHRUNK, stripIndex } from "./strip.js";
 const $ = (id) => document.getElementById(id);
 const BUDGET = 5; // (MB: the budget input's default, sql.html)
+// (The outline of the shape of the row under the pointer, sql.js light.)
+const LIT = "#f59e0b";
 // The benchmark's queries: one of each shape (see bench()).
 const BENCH = [
   ["one address", `select * from addresses where number = '327' and street like 'northlake%' and within(geom, 'Waterloo, Ontario')`],
@@ -71,6 +73,11 @@ function start() {
     map.addLayer({ id: "rows-line", type: "line", source: "rows", filter: ["any", area, line], paint: { "line-color": color, "line-width": size(2), "line-opacity": ["case", area, 1, op(1)] } });
     map.addLayer({ id: "rows", type: "circle", source: "rows", filter: point, paint: { "circle-radius": size(6), "circle-color": color, "circle-opacity": op(1), "circle-stroke-color": "#fff", "circle-stroke-width": 2, "circle-stroke-opacity": op(1) } });
     map.addLayer({ id: "rows-label", type: "symbol", source: "rows", filter: ["has", "_text"], layout: { "text-field": ["get", "_text"], "text-font": ["Noto Sans Regular"], "text-size": 12, "text-offset": ["case", point, ["literal", [0, 1.2]], ["literal", [0, 0]]], "text-anchor": ["case", point, "top", "center"], "text-max-width": 10 }, paint: { "text-color": "#111827", "text-halo-color": "#fff", "text-halo-width": 1.5 } });
+    // The row under the pointer in the table: its shape, picked out over the rest (none: -1).
+    const lit = ["==", ["get", "row"], -1];
+    map.addLayer({ id: "rows-lit-fill", type: "fill", source: "rows", filter: ["all", area, lit], paint: { "fill-color": color, "fill-opacity": 0.4 } });
+    map.addLayer({ id: "rows-lit-line", type: "line", source: "rows", filter: ["all", ["any", area, line], lit], paint: { "line-color": LIT, "line-width": ["+", size(2), 3] } });
+    map.addLayer({ id: "rows-lit", type: "circle", source: "rows", filter: ["all", point, lit], paint: { "circle-radius": ["+", size(6), 3], "circle-color": color, "circle-stroke-color": LIT, "circle-stroke-width": 3 } });
     // A shape clicked: its row, in a popup and in the table.
     for (const id of ["rows", "rows-line", "rows-fill"]) {
       map.on("click", id, (e) => {
@@ -90,6 +97,14 @@ function start() {
     }
   });
   let shown = null;
+  // (A row's shape, picked out on the map: its index, or -1 for none.)
+  const light = (i) => {
+    if (!map.getLayer("rows-lit")) return;
+    for (const id of ["rows-lit-fill", "rows-lit-line", "rows-lit"]) {
+      const f = map.getFilter(id);
+      map.setFilter(id, [...f.slice(0, -1), ["==", ["get", "row"], i]]);
+    }
+  };
   const cell = (v) => (typeof v === "number" && !Number.isInteger(v) ? +v.toFixed(5) : v ?? "");
   // A cell, as a td: an osm column's id (w45) a link to it on openstreetmap.org.
   const OSM = { n: "node", w: "way", r: "relation" };
@@ -284,6 +299,9 @@ function start() {
     const head = document.createElement("tr");
     head.append(...columns.map((c) => el("th", "", c)));
     t.append(head);
+    // (Hovering a row picks out its shape on the map.)
+    t.addEventListener("mouseover", (e) => { const tr = e.target.closest("tr"); light(tr && tr.rowIndex > 0 ? tr.rowIndex - 1 : -1); });
+    t.addEventListener("mouseleave", () => light(-1));
     for (const row of rows.slice(0, 500)) {
       const tr = document.createElement("tr");
       tr.append(...row.map((v, k) => td(columns[k], v, typeof v === "number" ? "n" : "")));
