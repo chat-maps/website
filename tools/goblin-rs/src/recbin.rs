@@ -7,7 +7,9 @@ use crate::codec::{Rec, Ring};
 use crate::geometry::{cell, from_cell, Geom, Pt};
 use crate::jsmath;
 
-pub const MAGIC: &[u8; 4] = b"GR1\n";
+pub const MAGIC: &[u8; 4] = b"GR2\n";
+/// Before #689: a squared ring's points written out, as any other's. Still read.
+pub const MAGIC_1: &[u8; 4] = b"GR1\n";
 pub const FIELDS: [&str; 12] = ["b", "p", "pt", "wz", "ca", "cl", "g", "o", "m", "sq", "pa", "j"];
 const SCALES: [f64; 2] = [1e5, 1e7];
 
@@ -73,7 +75,40 @@ fn lists(g: &Geom) -> Vec<&[Pt]> {
     }
 }
 
+/// A squared ring's points (#689), closed, from its first corner and its record's sq numbers
+/// ([angle, walls…], or a mostly-square one's [-(angle + 1), head…, numbers…]) and, for a
+/// mostly-square one, its corners: as the tiles' codec makes them (tiledec.rs).
+pub fn square_points(first: Pt, v: &[i64], k: usize) -> Option<Vec<Pt>> {
+    if v.is_empty() {
+        return None;
+    }
+    if v[0] < 0 {
+        let nh = 1 + (*v.get(1)? >> 1) as usize;
+        crate::square::mostly_corners(first, -v[0] - 1, k, v.get(1..=nh)?, v.get(1 + nh..)?)
+    } else {
+        Some(crate::square::square_corners(first, v[0], &v[1..], crate::square::STEP))
+    }
+}
+
 pub fn geom(out: &mut Vec<u8>, g: &Geom) {
+    geom_sq(out, g, None);
+}
+
+fn lists_mut(g: &mut Geom) -> Vec<&mut Vec<Pt>> {
+    match g {
+        Geom::MultiPoint(c) | Geom::LineString(c) => vec![c],
+        Geom::MultiLineString(ls) | Geom::Polygon(ls) => ls.iter_mut().collect(),
+        Geom::MultiPolygon(ps) => ps.iter_mut().flatten().collect(),
+        Geom::Point(_) | Geom::GeometryCollection(_) => Vec::new(),
+    }
+}
+
+/// A shape, its squared rings (sq: the record's) as their first corner alone, where its
+/// numbers give its points back exactly (#689): a list's count 0, then 1 (a square ring) or
+/// 2 (a mostly-square one; 0: an empty list), its first corner in eighths of a cell (from
+/// 8 × the last point's cell, in scale 3; else as they are), and a mostly-square one's
+/// corners.
+pub fn geom_sq(out: &mut Vec<u8>, g: &Geom, sq: Option<&[Ring]>) {
     let ty = match g {
         Geom::Point(_) => 0,
         Geom::MultiPoint(_) => 1,
@@ -92,11 +127,43 @@ pub fn geom(out: &mut Vec<u8>, g: &Geom) {
         return;
     }
     let ls = lists(g);
-    let s = scale_of(ls.iter().flat_map(|l| l.iter().flat_map(|p| p.iter())));
+    // (Each list's: its first corner in eighths and its corners, if it's squared.)
+    let squares: Vec<Option<(i64, i64, usize)>> = ls
+        .iter()
+        .enumerate()
+        .map(|(i, l)| {
+            let Some(Ring::Square(v)) = sq.and_then(|s| s.get(i)) else { return None };
+            if ty < 2 || l.len() < 2 {
+                return None;
+            }
+            let (ex, ey) = crate::square::eighth(&l[0]);
+            let k = l.len() - 1;
+            (square_points(crate::square::from_eighth(ex, ey), v, k).as_deref() == Some(l)).then_some((ex, ey, k))
+        })
+        .collect();
+    let s = scale_of(ls.iter().zip(&squares).filter(|(_, q)| q.is_none()).flat_map(|(l, _)| l.iter().flat_map(|p| p.iter())));
     out.push(s);
     let (mut px, mut py) = (0i64, 0i64);
+    let mut li = 0usize;
     let mut pts = |out: &mut Vec<u8>, l: &[Pt]| {
+        let square = squares[li];
+        li += 1;
+        if let Some((ex, ey, k)) = square {
+            let mostly = matches!(sq.and_then(|q| q.get(li - 1)), Some(Ring::Square(v)) if v[0] < 0);
+            uv(out, 0);
+            out.push(if mostly { 2 } else { 1 });
+            let (bx, by) = if s == 3 { (8 * px, 8 * py) } else { (0, 0) };
+            sv(out, ex - bx);
+            sv(out, ey - by);
+            if mostly {
+                uv(out, k as u64);
+            }
+            return;
+        }
         uv(out, l.len() as u64);
+        if l.is_empty() && ty >= 2 {
+            out.push(0);
+        }
         for p in l {
             if s == 2 {
                 f64(out, p[0]);
@@ -172,6 +239,10 @@ pub fn rings(out: &mut Vec<u8>, sq: &[Ring]) {
 struct Reader<'a> {
     b: &'a [u8],
     i: usize,
+    /// GR2's (#689): a squared ring may be its first corner alone.
+    v2: bool,
+    /// Those of the shape read last: (its list, first corner in eighths, corners), to make once sq is read.
+    squares: Vec<(usize, i64, i64, usize)>,
 }
 impl Reader<'_> {
     fn byte(&mut self) -> u8 {
@@ -228,8 +299,21 @@ impl Reader<'_> {
         }
         let s = self.byte();
         let (mut px, mut py) = (0i64, 0i64);
+        let mut li = 0usize;
+        let lines = ty >= 2;
         let mut pts = |r: &mut Self| -> Vec<Pt> {
             let n = r.uv();
+            li += 1;
+            if n == 0 && r.v2 && lines {
+                let kind = r.byte();
+                if kind > 0 {
+                    let (bx, by) = if s == 3 { (8 * px, 8 * py) } else { (0, 0) };
+                    let (ex, ey) = (bx + r.sv(), by + r.sv());
+                    let k = if kind == 2 { r.uv() as usize } else { 0 };
+                    r.squares.push((li - 1, ex, ey, k));
+                }
+                return Vec::new();
+            }
             (0..n)
                 .map(|_| {
                     if s == 2 {
@@ -272,8 +356,8 @@ impl Reader<'_> {
 
 /// Bytes (recbin.mjs encodeRecords's, or Rec::write_bin's) -> the records.
 pub fn decode(b: &[u8]) -> Vec<Rec> {
-    assert!(b.starts_with(MAGIC), "recbin: not a records file");
-    let mut r = Reader { b, i: MAGIC.len() };
+    assert!(b.starts_with(MAGIC) || b.starts_with(MAGIC_1), "recbin: not a records file");
+    let mut r = Reader { b, i: MAGIC.len(), v2: b.starts_with(MAGIC), squares: Vec::new() };
     let n = r.uv() as usize;
     let mut out = Vec::with_capacity(n);
     for _ in 0..n {
@@ -303,11 +387,14 @@ pub fn decode(b: &[u8]) -> Vec<Rec> {
         if has("cl") {
             rec.cl = Some(r.uv() as u32);
         }
+        r.squares.clear();
         if has("g") {
             rec.g = Some(r.geom());
         }
+        let squares = std::mem::take(&mut r.squares);
         if has("o") {
             rec.o = Some(r.geom());
+            assert!(r.squares.is_empty(), "recbin: a squared ring in o");
         }
         if has("m") {
             let n = r.uv();
@@ -329,6 +416,15 @@ pub fn decode(b: &[u8]) -> Vec<Rec> {
                     .collect(),
             );
         }
+        // (g's squared rings, by sq's numbers: #689.)
+        if !squares.is_empty() {
+            let sq = rec.sq.as_ref().expect("recbin: a squared ring without sq");
+            let mut ls = lists_mut(rec.g.as_mut().unwrap());
+            for (li, ex, ey, k) in squares {
+                let Some(Ring::Square(v)) = sq.get(li) else { panic!("recbin: ring {li} squared, its sq not") };
+                *ls[li] = square_points(crate::square::from_eighth(ex, ey), v, if k > 0 { k } else { 0 }).expect("recbin: a squared ring's numbers don't add up");
+            }
+        }
         if has("pa") {
             let mut last = 0u64;
             rec.pa = Some((0..r.uv()).map(|_| { last += r.uv(); last }).collect());
@@ -341,4 +437,78 @@ pub fn decode(b: &[u8]) -> Vec<Rec> {
     }
     assert_eq!(r.i, b.len(), "recbin: more after the records");
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::square::{eighth, from_eighth};
+
+    /// A building with a square ring, a mostly-square one and a plain one on the grid (and,
+    /// by itself, an empty ring): test/goblin-recbin.test.mjs writes the same bytes.
+    fn sample() -> (Geom, Vec<Ring>) {
+        let (ex, ey) = eighth(&[-80.52, 43.47]);
+        let (fx, fy) = eighth(&[-80.5195, 43.4702]);
+        let sq = vec![30, 60, -100];
+        let mo = vec![-31, 2, 2, 60, 40, -100, 30, 20];
+        let a = square_points(from_eighth(ex, ey), &sq, 0).unwrap();
+        let b = square_points(from_eighth(fx, fy), &mo, 5).unwrap();
+        let c: Vec<Pt> = [[-80.519, 43.4705], [-80.5189, 43.4705], [-80.5189, 43.4706], [-80.519, 43.4705]].iter().map(|p| { let (x, y) = cell(p); from_cell(x, y) }).collect();
+        (Geom::Polygon(vec![a, b, c]), vec![Ring::Square(sq), Ring::Square(mo), Ring::Plain])
+    }
+    // (The same points, exactly: a shape's bytes, written out, say each one's exactly.)
+    fn same(a: &Geom, b: &Geom) -> bool {
+        let (mut x, mut y) = (Vec::new(), Vec::new());
+        geom(&mut x, a);
+        geom(&mut y, b);
+        x == y
+    }
+    fn record(g: &Geom, sq: &[Ring], magic: &[u8]) -> Vec<u8> {
+        let mut out = magic.to_vec();
+        uv(&mut out, 1);
+        out.push(1);
+        uv(&mut out, 7);
+        uv(&mut out, (1 << 6) + (1 << 9)); // (g and sq)
+        out.push(0);
+        uv(&mut out, 0);
+        geom_sq(&mut out, g, Some(sq));
+        rings(&mut out, sq);
+        out
+    }
+
+    #[test]
+    fn squared_rings_their_first_corner_alone_and_back_exactly() {
+        let (g, sq) = sample();
+        let bytes = record(&g, &sq, MAGIC);
+        let back = decode(&bytes);
+        assert!(same(back[0].g.as_ref().unwrap(), &g));
+        let hex: String = bytes.iter().map(|x| format!("{x:02x}")).collect();
+        assert_eq!(hex, "4752320a010107c00400000403030001fd9bc272aea4e4440002ab90c272e4aae4440504c9a0a80ec6c6cc082400003423330302033c78c70102083d04047850c7013c2800");
+        // (Points written out: the same shape, many more bytes.)
+        let mut plain = Vec::new();
+        geom(&mut plain, &g);
+        assert!(plain.len() > 3 * (bytes.len() - 20), "{} vs {}", plain.len(), bytes.len());
+    }
+
+    #[test]
+    fn a_ring_its_numbers_dont_give_back_keeps_its_points_and_gr1_still_reads() {
+        let (mut g, sq) = sample();
+        if let Geom::Polygon(ls) = &mut g {
+            ls[0][1][0] += 1e-9; // (not the square's)
+            ls[0][2] = ls[0][1];
+            ls.push(Vec::new());
+        }
+        let back = decode(&record(&g, &[sq.clone(), vec![Ring::Plain]].concat(), MAGIC));
+        assert!(same(back[0].g.as_ref().unwrap(), &g));
+        // GR1: every ring's points, as written before #689.
+        let mut old = MAGIC_1.to_vec();
+        uv(&mut old, 1);
+        old.push(1);
+        uv(&mut old, 7);
+        uv(&mut old, 1 << 6);
+        old.push(0);
+        uv(&mut old, 0);
+        geom(&mut old, &sample().0);
+        assert!(same(decode(&old)[0].g.as_ref().unwrap(), &sample().0));
+    }
 }
