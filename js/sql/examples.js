@@ -261,7 +261,7 @@ having directions >= 5`,
   },
   {
     label: "where roads cross railways in Kitchener",
-    caption: "A road and a railway that share a point. Many are tagged railway=level_crossing in OSM, but not all of them.",
+    caption: "A road and a railway that share a point. Many are tagged [`railway=level_crossing`](https://wiki.openstreetmap.org/wiki/Tag:railway%3Dlevel_crossing) in OSM, but not all of them.",
     shows: "map",
     sql: `with roads as materialized (
   select node, lon, lat, name from junctions
@@ -275,56 +275,8 @@ select r.node, r.lon, r.lat, group_concat(distinct r.name) as road, group_concat
 from roads r join rails t using (node)
 group by r.node`,
   },
-  {
-    label: "near misses on the University of Waterloo campus",
-    caption: "Two paths or roads that end within 3 m of each other, on the same level, without being joined. In OSM, that usually means a missing connection.",
-    shows: "map",
-    budget: 10,
-    sql: `with ends as materialized (
-  select node, way, kind, lon, lat, geom,
-    coalesce(json_extract(tags, '$.level'), '0') as level, coalesce(json_extract(tags, '$.layer'), '0') as layer
-  from junctions
-  where kind like 'highway=%' and within(geom, 'University of Waterloo')
-  group by node
-  having count(*) = 1
-)
-select a.way, b.way as other, a.kind, b.kind as other_kind, a.lon, a.lat, round(distance(a.geom, b.geom), 1) as metres
-from ends a join ends b on a.node < b.node and a.way != b.way and a.level = b.level and a.layer = b.layer
-where abs(a.lon - b.lon) < 0.0001 and abs(a.lat - b.lat) < 0.0001 and distance(a.geom, b.geom) < 3
-order by metres`,
-  },
-  {
-    label: "one-way traps in the Region of Waterloo",
-    caption: "Points a car can drive into but not out of, or out of but not into, going by each way's `oneway` tag and `forward`. Motorways and roundabouts are one-way without the tag. A one-way ramp that ends at a parking garage's outline is fine, so those are left out.",
-    shows: "map",
-    budget: 10,
-    sql: `with arms as materialized (
-  select node, lon, lat, geom, name, forward,
-    case
-      when json_extract(tags, '$.oneway') in ('yes', '1', 'true') then 1
-      when json_extract(tags, '$.oneway') = '-1' then -1
-      when json_extract(tags, '$.oneway') is null and (kind = 'highway=motorway' or json_extract(tags, '$.junction') = 'roundabout') then 1
-      else 0
-    end as oneway
-  from junctions
-  where kind in ('highway=motorway', 'highway=motorway_link', 'highway=trunk', 'highway=trunk_link', 'highway=primary', 'highway=primary_link',
-    'highway=secondary', 'highway=secondary_link', 'highway=tertiary', 'highway=tertiary_link', 'highway=unclassified', 'highway=residential',
-    'highway=living_street', 'highway=service')
-    and within(geom, 'Region of Waterloo')
-), traps as (
-  select node, lon, lat, geom, group_concat(distinct name) as streets, count(*) as arms,
-    sum(oneway = 0 or oneway * (2 * forward - 1) > 0) as ways_out,
-    sum(oneway = 0 or oneway * (2 * forward - 1) < 0) as ways_in
-  from arms
-  group by node
-  having ways_out = 0 or ways_in = 0
-)
-select node, lon, lat, streets, case when ways_out = 0 then 'no way out' else 'no way in' end as trap from traps t
-where not exists (
-  select 1 from pois p
-  where p.kind = 'amenity=parking' and within(p.geom, around(t.geom, 300)) and intersects(outline(around(t.geom, 3)), p.shape)
-)`,
-  },
+
+
   {
     label: "Waterloo's biggest parks",
     shows: "map",

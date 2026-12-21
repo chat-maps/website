@@ -88,7 +88,7 @@ export const TABLES = {
       ["forward", "1 if this row leaves along the way's own direction (the way it's drawn, and a one-way street's), 0 if against it."],
       ["bearing", "The direction it leaves in, in degrees clockwise from north."],
     ],
-    examples: ["dead ends in Waterloo", "five-way intersections in the Region of Waterloo", "where roads cross railways in Kitchener", "near misses on the University of Waterloo campus", "one-way traps in the Region of Waterloo"],
+    examples: ["dead ends in Waterloo", "five-way intersections in the Region of Waterloo", "where roads cross railways in Kitchener"],
   },
 };
 
@@ -289,7 +289,8 @@ export function openHelp({ examples, onTry, page, current = () => null }) {
     // its page is shown.)
     const pic = thumbOf(ex);
     if (pic) c.append(Object.assign(document.createElement("img"), { className: "help-ex-pic", src: pic, alt: "", width: 240, height: 140, loading: "lazy" }));
-    if (ex.caption) c.append(el("p", "help-ex-cap", esc(ex.caption).replace(/`([^`]+)`/g, "<code>$1</code>")));
+    // (A caption's `code`, and [links](https://…).)
+    if (ex.caption) c.append(el("p", "help-ex-cap", esc(ex.caption).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\[([^\]]+)\]\((https:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')));
     c.append(el("pre", "", highlight(ex.sql)));
     return c;
   };
