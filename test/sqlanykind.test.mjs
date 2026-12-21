@@ -30,3 +30,16 @@ test("pois.plan: kind like takes a key or value with _ in it, as itself (#679)",
   assert.equal(p.test({ cols: { kind: ["check_date=2026-12-20", "check_date=2026-11-30"] } }, 1), false);
   assert.deepEqual(TABLES.pois.plan({ kind: [{ op: "like", v: "public_transport=%" }] }, box, null, ["osm"]).rules, [{ public_transport: "*" }]);
 });
+
+test("pois.plan: osm = 'r123' with no box, a relation by its id (#685); a kind or has_tag still ask of it", () => {
+  const p = TABLES.pois.plan({ osm: [{ op: "eq", v: "r9940" }] }, null, null, ["osm"]);
+  assert.equal(p.relation, 9940);
+  assert.equal(p.any, true);
+  assert.deepEqual(p.rules, [{}]);
+  const k = TABLES.pois.plan({ osm: [{ op: "eq", v: "r9940" }], kind: [{ op: "eq", v: "route=bus" }] }, null, null, ["osm"]);
+  assert.equal(k.relation, 9940);
+  assert.deepEqual(k.rules, [{ route: "bus" }]);
+  // (Not a relation's, or with a box: as before.)
+  assert.equal(TABLES.pois.plan({ osm: [{ op: "eq", v: "w45" }] }, null, null, ["osm"]), null);
+  assert.equal(TABLES.pois.plan({ osm: [{ op: "eq", v: "r9940" }], kind: [{ op: "eq", v: "amenity=cafe" }] }, [-80.5, 43.4, -80.4, 43.5], null, ["osm"]).relation, undefined);
+});

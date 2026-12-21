@@ -280,8 +280,17 @@ function finish(scan, chunks) {
 // tiles the counts say have the most matches in the box, enough for the limit twice
 // over; then, only if SQLite asks for more, every feature as above but those.
 const MAX_AHEAD = 4 * 1048576; // (bytes)
-async function pois({ rules, anyKind = false, bbox, boxes, fields, ahead = false, limit = null, rank = null }) {
+async function pois({ rules, anyKind = false, relation = null, bbox, boxes, fields, ahead = false, limit = null, rank = null }) {
   const filter = filterFor(["rules", rules]);
+  // A relation by its id, anywhere (#685: js/goblin/index.js relation), if its tags pass.
+  if (relation != null && !bbox) {
+    const fc = await readMap((g, signal) => g.relation(relation, { shapes: fields.includes("shape") || fields.includes("junctions") || fields.includes("arms"), members: fields.includes("members"), signal }));
+    const tagsOf = (p) => Object.fromEntries(Object.entries(p).filter(([k]) => k[0] !== "@"));
+    const kept = fc.features.filter((f) => filter(tagsOf(f.properties), "relation", relation));
+    const b = kept[0]?.properties["@bbox"];
+    const ranks = fields.includes("flags") && b ? await ranksIn(b) : null;
+    return { scan: 0, chunks: [chunkOf(poiRows(kept, { rules, anyKind, fields, ranks }), fields)], fields, done: true, areas: 1, read: 1, unit: "relation" };
+  }
   // ahead: a join's inner reads, the whole of them at once (tables.js holds them): only if
   // that's cheap, what it would read at most a quarter of the budget left and MAX_AHEAD.
   if (ahead) {
