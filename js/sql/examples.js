@@ -126,11 +126,7 @@ group by s.osm order by homes desc`,
     label: "playgrounds within 200 m of the Iron Horse Trail",
     caption: "`dwithin()` measures to a line's nearest point, so a playground counts wherever it is along the trail, not only near its middle.",
     shows: "map",
-    sql: `with trail as (
-  select shape from pois
-  where kind = 'route=bicycle' and name = 'Iron Horse Trail'
-    and within(geom, 'Kitchener')
-)
+    sql: `with trail as (select shape from pois where osm = 'r9483390')
 select 'Iron Horse Trail' as layer, null as name, shape from trail
 union all
 select 'playgrounds', c.name, c.shape
