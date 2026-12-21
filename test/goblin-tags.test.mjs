@@ -1,0 +1,114 @@
+// The tag index (#730): tags.bin, written by goblin-rs kinds (tagindex.rs), read by
+// js/goblin/tags.js and js/goblin/index.js query's tagged; the SQL page's has_tag()
+// without a kind (js/sql/tables.js pois).
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { gzipSync } from "node:zlib";
+import { openGoblin } from "../js/goblin/index.js";
+import { murmur3, hashOf } from "../js/goblin/tags.js";
+import { matchRules } from "../js/core/rules.js";
+import { TABLES } from "../js/sql/tables.js";
+import { goblin } from "./goblin.helper.mjs";
+
+test("tags.bin's hash: murmur3, as goblin-rs's (tagindex.rs's test: the same numbers)", () => {
+  const b = (s) => new TextEncoder().encode(s);
+  assert.equal(murmur3(b(""), 0), 0);
+  assert.equal(murmur3(b(""), 1), 0x514e28b7);
+  assert.equal(murmur3(b("hello"), 0), 0x248bfa47);
+  assert.equal(murmur3(b("The quick brown fox jumps over the lazy dog"), 0), 0x2e4ff723);
+  // (Every length's tail, and UTF-8: tagindex.rs's test has these too.)
+  assert.deepEqual(["a", "ab", "abc", "abcd", "Café", "東京"].map((s) => murmur3(b(s), 0)), [0x3c2569b2, 0x9bbfd75f, 0xb3dd93fa, 0x43ed676a, 0x14391320, 0x96bf1142]);
+  assert.equal(hashOf("hello", 8), 0x24);
+  assert.equal(hashOf("hello", 32), 0x248bfa47);
+});
+
+// Spread over a few degrees: cafés (some with outdoor seating, some bakeries too, so in
+// two kinds), toilets (a few with menstrual products), things of no kind of the copy's
+// (a key the copy's kinds aren't of: "~"), and many refs (a key of many values: its
+// hashes in chunks).
+const records = [];
+const at = (i) => [-81 + (i % 40) * 0.1, 43 + Math.floor(i / 40) * 0.1];
+for (let i = 0; i < 1200; i++) {
+  const tags = i % 3 === 0 ? { amenity: "cafe", ...(i % 2 ? { outdoor_seating: "yes" } : {}), ...(i % 5 === 0 ? { shop: "bakery" } : {}) }
+    : i % 3 === 1 ? { amenity: "toilets", ...(i % 50 === 1 ? { "toilets:menstrual_products": "yes" } : {}) }
+    : { survey_point: "yes", ref: `SP-${i}` };
+  records.push({ t: "n", id: i + 1, tags, p: at(i) });
+}
+// (A road and a building: not in the copy, so not in the index.)
+records.push({ t: "w", id: 5001, tags: { highway: "residential", ref: "SP-2" }, g: { type: "LineString", coordinates: [[-80.5, 43.4], [-80.49, 43.41]] } });
+records.push({ t: "w", id: 5002, tags: { building: "yes", "toilets:menstrual_products": "yes" }, g: { type: "Polygon", coordinates: [[[-80.5, 43.4], [-80.4999, 43.4], [-80.4999, 43.4001], [-80.5, 43.4]]] } });
+
+test("tags.bin: a tag's features, anywhere, from the copy's blocks that have it", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "tags-"));
+  try {
+    mkdirSync(join(dir, "src/tiles"), { recursive: true });
+    writeFileSync(join(dir, "src/tiles/1.json.gz"), gzipSync(JSON.stringify(records)));
+    writeFileSync(join(dir, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles: [{ tip: 1, zoom: 6, bbox: [-82, 42, -76, 46], features: records.length }] }));
+    const out = join(dir, "out");
+    goblin(["themed", join(dir, "src"), out], { env: { ...process.env, JOBS: "1" }, stdio: "ignore" });
+    // (Small blocks: many, so a tag's are some of them.)
+    goblin(["kinds", join(dir, "src"), out], { env: { ...process.env, BLOCK_KB: "2", CELL_MAX: "2000" }, stdio: "ignore" });
+    const kinds = JSON.parse(readFileSync(join(out, "index.json"))).kinds;
+    assert.deepEqual(kinds.tags, { file: "tags.bin", root: kinds.tags.root, version: 1 });
+    const fetch = async (url, opts) => {
+      const all = readFileSync(join(out, url.slice("base".length).split("?")[0]));
+      const m = /^bytes=(\d+)-(\d+)$/.exec(opts?.headers?.Range || "");
+      return m ? new Response(all.subarray(+m[1], +m[2] + 1), { status: 206 }) : new Response(all);
+    };
+    const g = await openGoblin("base", { fetch });
+    const tiles = await openGoblin("base", { fetch, kinds: Infinity });
+    assert.equal(g.hasTags, true);
+    const world = [-180, -90, 180, 90], bbox = [-82, 42, -76, 46];
+    const ids = (fc) => fc.features.map((f) => f.id).sort();
+    const copyOf = (t) => [0, 4, 6].includes(t);
+    for (const [k, v] of [["outdoor_seating", "yes"], ["toilets:menstrual_products", "yes"], ["toilets:menstrual_products", "*"], ["shop", "bakery"], ["survey_point", "yes"], ["ref", "SP-2"], ["ref", "SP-1199"], ["amenity", "cafe"]]) {
+      const filter = matchRules([{ [k]: v }]);
+      const a = await g.query({ tagged: [k, v], bbox: world, filter });
+      // (The tiles' answer, but for what the copy leaves out: roads and buildings.)
+      const b = await tiles.query({ bbox, filter });
+      const want = ids(b).filter((id) => !["way/5001", "way/5002"].includes(id));
+      assert.ok(want.length > 0, `${k}=${v}`);
+      assert.deepEqual(ids(a), want, `${k}=${v}`);
+      assert.equal(a.stats.tiles, 0, "no tile read");
+      // Counted once each, a café that's a bakery too in its first kind's block alone.
+      const c = await g.tagCount(k, v);
+      assert.equal(c.records, want.length, `${k}=${v}: counted`);
+      assert.ok(c.blocks > 0 && c.blocks <= c.records && c.bytes > 0);
+    }
+    // A tag reads only its blocks: menstrual products, much less than cafés.
+    const few = await g.tagCount("toilets:menstrual_products", "yes"), many = await g.tagCount("amenity", "toilets");
+    assert.ok(few.blocks < many.blocks && few.bytes < many.bytes / 2, `${few.blocks} of ${many.blocks}`);
+    // A value no record has, a key no record has: none (a value with another's hash is
+    // read, but its rows tested after).
+    assert.deepEqual(ids(await g.query({ tagged: ["ref", "SP-1"], bbox: world, filter: matchRules([{ ref: "SP-1" }]) })), []);
+    assert.deepEqual(await g.tagCount("nope", "*"), { records: 0, blocks: 0, bytes: 0 });
+    // In a box: only what's in it.
+    const small = [-81.05, 42.95, -80.45, 43.05];
+    const inBox = await g.query({ tagged: ["amenity", "toilets"], bbox: small, filter: matchRules([{ amenity: "toilets" }]) });
+    assert.deepEqual(ids(inBox), ids(await tiles.query({ bbox: small, filter: matchRules([{ amenity: "toilets" }]) })));
+    // plan: its blocks' bytes, as tagCount says.
+    const p = await g.query({ tagged: ["outdoor_seating", "yes"], bbox: world, filter: matchRules([{ outdoor_seating: "yes" }]), plan: true });
+    assert.equal(p.bytes, (await g.tagCount("outdoor_seating", "yes")).bytes);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("SQL pois: has_tag() without a kind, by the tag index, anywhere or in a big box", () => {
+  const plan = (c, bbox = null) => TABLES.pois.plan(c, bbox);
+  const tag = (v) => ({ op: "has_tag", v });
+  assert.deepEqual(plan({ tags: [tag("website=https://mcdonalds.com/")] }).tagged, ["website", "https://mcdonalds.com/"]);
+  assert.deepEqual(plan({ tags: [tag("toilets:menstrual_products")] }).tagged, ["toilets:menstrual_products", "*"]);
+  // (Of several, the first with a value; all of them in the rule.)
+  const p = plan({ tags: [tag("changing_table"), tag("amenity=toilets")] }, [-80, 43, -79, 44]);
+  assert.deepEqual([p.tagged, p.rules, p.any], [["amenity", "toilets"], [{ changing_table: "*", amenity: "toilets" }], true]);
+  assert.equal(plan({ tags: [tag("a=1"), tag("a=2")] }).none, true);
+  // A small box: every kind, as before; a kind: the kind's, as before.
+  assert.equal(plan({ tags: [tag("amenity=toilets")] }, [-80.5, 43.45, -80.499, 43.451]).tagged, undefined);
+  assert.equal(plan({ kind: [{ op: "eq", v: "amenity=toilets" }], tags: [tag("changing_table")] }, [-80, 43, -79, 44]).tagged, undefined);
+  // No tag and no box: still needs one.
+  assert.equal(plan({}), null);
+});

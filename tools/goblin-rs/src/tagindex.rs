@@ -1,0 +1,250 @@
+//! tags.bin (#730): every key and value of the by-kind copy's records, and the blocks of
+//! the copy that have them, so `has_tag(tags, 'k=v')` reads only those blocks, anywhere,
+//! with neither a kind nor a box: js/goblin/tags.js reads it. kinds writes it.
+//!
+//! A record is counted in one block only: the one of its first kind (kinds' order, as the
+//! pack has them), so no record is in two of a lookup's blocks for the index's sake.
+//! A block is its number in the pack: kinds in the pack's order, each's blocks in order.
+//!
+//! A value is a hash: murmur3's 32 bits (x86, seed 0) of its UTF-8, cut to its key's
+//! length, bits: log2 of the key's values, rounded up, + F, from 8 to 32. Values with the
+//! same hash share one list: a value that isn't in the data matches one of a key's in
+//! about 2^-F, which reads blocks for nothing (the rows are tested after, as ever).
+//!
+//! The file: its root, then the blocks' pages, then each key's section, each piece gzipped.
+//!   root: version, hash (1: murmur3, seed 0), F, the count of blocks, PAGE, then each
+//!   page's length; the count of keys, then each key's: its name (its UTF-8's length, then
+//!   it), its records, its values, its bits, and its pieces' lengths: blocks, table (0: one
+//!   chunk, none), values (the table and the chunks). Its section: after the one before.
+//!   page: PAGE blocks (the last, the rest), each: where it starts in the pack (its gap
+//!   from the end of the one before; the first's from 0), its length, then its huge shapes
+//!   (kinds.json's ref's list, as JSON): the JSON's length (0: none), then it.
+//!   a key's blocks: their count, then each's gap from the one before (the first's from
+//!   0) and the key's records in it.
+//!   table: the count of chunks, then each's first hash (its gap from the one before's)
+//!   and its length.
+//!   chunk: its hashes, in order, each: its gap from the one before (the first's from 0),
+//!   then its blocks as a key's are.
+//! Every number a varint (7 bits a byte, low first; the top bit: more).
+//! index.json's kinds says where: "tags": { file, root (its length), version }.
+use crate::gzip::gzip;
+use crate::relindex::put;
+use rayon::prelude::*;
+use serde_json::{Map, Value};
+use std::collections::BTreeMap;
+
+pub const VERSION: u64 = 1;
+pub const PAGE: usize = 1024;
+/// A value chunk's numbers, before gzip, at about this many bytes: a lookup reads one.
+pub const CHUNK: usize = 16 * 1024;
+pub const F: u32 = 8;
+
+/// murmur3's x86 32-bit hash.
+pub fn murmur3(data: &[u8], seed: u32) -> u32 {
+    let (c1, c2) = (0xcc9e2d51u32, 0x1b873593u32);
+    let mut h = seed;
+    let mut chunks = data.chunks_exact(4);
+    for c in &mut chunks {
+        let mut k = u32::from_le_bytes([c[0], c[1], c[2], c[3]]);
+        k = k.wrapping_mul(c1).rotate_left(15).wrapping_mul(c2);
+        h ^= k;
+        h = h.rotate_left(13).wrapping_mul(5).wrapping_add(0xe6546b64);
+    }
+    let rest = chunks.remainder();
+    let mut k = 0u32;
+    for (i, &b) in rest.iter().enumerate() {
+        k |= (b as u32) << (8 * i);
+    }
+    if !rest.is_empty() {
+        k = k.wrapping_mul(c1).rotate_left(15).wrapping_mul(c2);
+        h ^= k;
+    }
+    h ^= data.len() as u32;
+    h ^= h >> 16;
+    h = h.wrapping_mul(0x85ebca6b);
+    h ^= h >> 13;
+    h = h.wrapping_mul(0xc2b2ae35);
+    h ^ (h >> 16)
+}
+
+/// A key's hashes' length, for this many values.
+pub fn bits_for(values: usize) -> u32 {
+    let log = u64::BITS - (values.max(1) as u64 - 1).leading_zeros();
+    (log + F).clamp(8, 32)
+}
+
+/// A value's hash, at a key's length.
+pub fn hash_of(value: &str, bits: u32) -> u32 {
+    murmur3(value.as_bytes(), 0) >> (32 - bits)
+}
+
+/// A block of the pack: where it starts, its length, and its huge shapes (as JSON, "" none).
+pub struct Block {
+    pub at: u64,
+    pub len: u64,
+    pub big: String,
+}
+
+/// A key: its name, and its values, each with (block, records) in any order.
+pub struct Key {
+    pub name: String,
+    pub values: Vec<(String, Vec<(u32, u32)>)>,
+}
+
+fn list(out: &mut Vec<u8>, l: &[(u32, u32)]) {
+    put(out, l.len() as u64);
+    let mut prev = 0;
+    for &(b, n) in l {
+        put(out, (b - prev) as u64);
+        put(out, n as u64);
+        prev = b;
+    }
+}
+
+/// (block, records) pairs merged: by block, records summed.
+fn merged(pairs: impl Iterator<Item = (u32, u32)>) -> Vec<(u32, u32)> {
+    let mut m: BTreeMap<u32, u32> = BTreeMap::new();
+    for (b, n) in pairs {
+        *m.entry(b).or_default() += n;
+    }
+    m.into_iter().collect()
+}
+
+/// A key's pieces, gzipped: (blocks, table, chunks), and its records.
+fn section(k: &Key) -> (Vec<u8>, Vec<u8>, Vec<Vec<u8>>, u64, u32) {
+    let all = merged(k.values.iter().flat_map(|(_, l)| l.iter().copied()));
+    let records: u64 = all.iter().map(|x| x.1 as u64).sum();
+    let mut raw = Vec::new();
+    list(&mut raw, &all);
+    let blocks = gzip(&raw);
+    let bits = bits_for(k.values.len());
+    let mut by_hash: BTreeMap<u32, Vec<(u32, u32)>> = BTreeMap::new();
+    for (v, l) in &k.values {
+        by_hash.entry(hash_of(v, bits)).or_default().extend_from_slice(l);
+    }
+    let mut chunks: Vec<(u32, Vec<u8>)> = Vec::new();
+    let (mut cur, mut first, mut prev) = (Vec::new(), 0u32, 0u32);
+    for (h, l) in by_hash {
+        if cur.is_empty() {
+            first = h;
+            prev = 0;
+        }
+        put(&mut cur, (h - prev) as u64);
+        prev = h;
+        list(&mut cur, &merged(l.into_iter()));
+        if cur.len() >= CHUNK {
+            chunks.push((first, std::mem::take(&mut cur)));
+        }
+    }
+    if !cur.is_empty() {
+        chunks.push((first, cur));
+    }
+    let chunks: Vec<(u32, Vec<u8>)> = chunks.into_iter().map(|(f, c)| (f, gzip(&c))).collect();
+    let table = if chunks.len() > 1 {
+        let mut t = Vec::new();
+        put(&mut t, chunks.len() as u64);
+        let mut last = 0;
+        for (f, c) in &chunks {
+            put(&mut t, (f - last) as u64);
+            put(&mut t, c.len() as u64);
+            last = *f;
+        }
+        gzip(&t)
+    } else {
+        Vec::new()
+    };
+    (blocks, table, chunks.into_iter().map(|c| c.1).collect(), records, bits)
+}
+
+/// The file's bytes, and what index.json says of it.
+pub fn encode(blocks: &[Block], mut keys: Vec<Key>) -> (Vec<u8>, Map<String, Value>) {
+    keys.sort_by(|a, b| a.name.cmp(&b.name));
+    let pages: Vec<Vec<u8>> = blocks
+        .par_chunks(PAGE)
+        .map(|page| {
+            let mut raw = Vec::new();
+            let mut end = 0;
+            for b in page {
+                put(&mut raw, b.at - end);
+                put(&mut raw, b.len);
+                put(&mut raw, b.big.len() as u64);
+                raw.extend_from_slice(b.big.as_bytes());
+                end = b.at + b.len;
+            }
+            gzip(&raw)
+        })
+        .collect();
+    let sections: Vec<_> = keys.par_iter().map(section).collect();
+    let mut root = Vec::new();
+    for n in [VERSION, 1, F as u64, blocks.len() as u64, PAGE as u64] {
+        put(&mut root, n);
+    }
+    for p in &pages {
+        put(&mut root, p.len() as u64);
+    }
+    put(&mut root, keys.len() as u64);
+    for (k, (b, t, c, records, bits)) in keys.iter().zip(&sections) {
+        put(&mut root, k.name.len() as u64);
+        root.extend_from_slice(k.name.as_bytes());
+        put(&mut root, *records);
+        put(&mut root, k.values.len() as u64);
+        put(&mut root, *bits as u64);
+        put(&mut root, b.len() as u64);
+        put(&mut root, t.len() as u64);
+        put(&mut root, (t.len() + c.iter().map(|x| x.len()).sum::<usize>()) as u64);
+    }
+    let root = gzip(&root);
+    let mut bytes = root.clone();
+    for p in &pages {
+        bytes.extend_from_slice(p);
+    }
+    for (b, t, c, _, _) in &sections {
+        bytes.extend_from_slice(b);
+        bytes.extend_from_slice(t);
+        for x in c {
+            bytes.extend_from_slice(x);
+        }
+    }
+    let mut m = Map::new();
+    m.insert("file".into(), "tags.bin".into());
+    m.insert("root".into(), root.len().into());
+    m.insert("version".into(), VERSION.into());
+    (bytes, m)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn murmur3_is_murmur3() {
+        // (Its reference's, and js/goblin/tags.js's: test/goblin-tags.test.mjs has them too.)
+        assert_eq!(murmur3(b"", 0), 0);
+        assert_eq!(murmur3(b"", 1), 0x514e28b7);
+        assert_eq!(murmur3(b"hello", 0), 0x248bfa47);
+        assert_eq!(murmur3(b"The quick brown fox jumps over the lazy dog", 0), 0x2e4ff723);
+        // (Every length's tail, and UTF-8.)
+        let got: Vec<u32> = ["a", "ab", "abc", "abcd", "Café", "東京"].iter().map(|s| murmur3(s.as_bytes(), 0)).collect();
+        assert_eq!(got, [0x3c2569b2, 0x9bbfd75f, 0xb3dd93fa, 0x43ed676a, 0x14391320, 0x96bf1142]);
+    }
+
+    #[test]
+    fn a_key_s_bits_are_its_values_log_plus_f() {
+        assert_eq!(bits_for(0), 8);
+        assert_eq!(bits_for(1), 8);
+        assert_eq!(bits_for(2), 9);
+        assert_eq!(bits_for(1000), 18);
+        assert_eq!(bits_for(1 << 30), 32);
+    }
+
+    #[test]
+    fn values_with_one_hash_share_a_list() {
+        // (A key of many values: some share a hash at its length, and their lists merge.)
+        let values: Vec<(String, Vec<(u32, u32)>)> = (0..5000).map(|i| (format!("v{i}"), vec![(i % 7, 1)])).collect();
+        let k = Key { name: "k".into(), values };
+        let (_, table, chunks, records, bits) = section(&k);
+        assert_eq!(records, 5000);
+        assert_eq!(bits, 21);
+        assert!(chunks.len() > 1 && !table.is_empty());
+    }
+}

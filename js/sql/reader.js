@@ -280,7 +280,7 @@ function finish(scan, chunks) {
 // tiles the counts say have the most matches in the box, enough for the limit twice
 // over; then, only if SQLite asks for more, every feature as above but those.
 const MAX_AHEAD = 4 * 1048576; // (bytes)
-async function pois({ rules, anyKind = false, relation = null, bbox, boxes, fields, ahead = false, limit = null, rank = null }) {
+async function pois({ rules, anyKind = false, relation = null, tagged = null, bbox, boxes, fields, ahead = false, limit = null, rank = null }) {
   const filter = filterFor(["rules", rules]);
   // A relation by its id, anywhere (#685: js/goblin/index.js relation), if its tags pass.
   if (relation != null && !bbox) {
@@ -290,6 +290,17 @@ async function pois({ rules, anyKind = false, relation = null, bbox, boxes, fiel
     const b = kept[0]?.properties["@bbox"];
     const ranks = fields.includes("flags") && b ? await ranksIn(b) : null;
     return { scan: 0, chunks: [chunkOf(poiRows(kept, { rules, anyKind, fields, ranks }), fields)], fields, done: true, areas: 1, read: 1, unit: "relation" };
+  }
+  // A tag without a kind (#730: js/goblin/index.js query's tagged): the by-kind copy's
+  // blocks the tag index says have it, anywhere (no box: the world's) or in the box.
+  if (tagged) {
+    const fc = await readMap(async (g, signal) => {
+      if (!g.hasTags) throw new Error("pois: this map's data has no tag index (built before #730): has_tag() needs a kind and a box");
+      return g.query({ tagged, bbox: bbox || [-180, -90, 180, 90], ...(boxes ? { boxes } : {}), filter, shapes: fields.includes("shape") || fields.includes("junctions") || fields.includes("arms"), members: fields.includes("members"), signal });
+    });
+    // (popularity: the box's ranks; anywhere, none to read: empty.)
+    const ranks = fields.includes("flags") && bbox ? await ranksIn(bbox) : null;
+    return { scan: 0, chunks: [chunkOf(poiRows(fc.features, { rules, anyKind, fields, ranks }), fields)], fields, done: true, areas: 1, read: 1, unit: "box" };
   }
   // ahead: a join's inner reads, the whole of them at once (tables.js holds them): only if
   // that's cheap, what it would read at most a quarter of the budget left and MAX_AHEAD.
