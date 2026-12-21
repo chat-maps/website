@@ -21,3 +21,12 @@ test("poiRows anyKind: a row a feature, its kind NULL (none asked for)", () => {
   const rows = poiRows([f({ amenity: "parking", building: "yes" }), f({ note: "x" })], q);
   assert.deepEqual(rows.map((r) => r.kind), [null, null]);
 });
+
+test("pois.plan: kind like takes a key or value with _ in it, as itself (#679)", () => {
+  const box = [-3.45245, 55.98906, -3.33658, 56.03119];
+  const p = TABLES.pois.plan({ kind: [{ op: "like", v: "check_date=2026-12%" }] }, box, null, ["osm"]);
+  assert.deepEqual(p.rules, [{ check_date: "*" }]);
+  assert.equal(p.test({ cols: { kind: ["check_date=2026-12-20", "check_date=2026-11-30"] } }, 0), true);
+  assert.equal(p.test({ cols: { kind: ["check_date=2026-12-20", "check_date=2026-11-30"] } }, 1), false);
+  assert.deepEqual(TABLES.pois.plan({ kind: [{ op: "like", v: "public_transport=%" }] }, box, null, ["osm"]).rules, [{ public_transport: "*" }]);
+});

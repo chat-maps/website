@@ -240,7 +240,9 @@ export const TABLES = {
       }
       const eq = c.kind.find((x) => x.op === "eq");
       const v = String(eq ? eq.v : c.kind.find((x) => x.op === "like").v);
-      const m = eq ? /^([^=]+)=(.+)$/.exec(v) : /^([^=%_]+)=([^%_]*)%$/.exec(v);
+      // (In like, _ is read as itself, not any one character: public_transport=%, check_date=2026-12%.
+      // SQLite's like runs on the rows after, so a _ meant as a wildcard only finds fewer.)
+      const m = eq ? /^([^=]+)=(.+)$/.exec(v) : /^([^=%]+)=([^%]*)%$/.exec(v);
       if (!m) return { error: eq ? `pois: kind = '${v}': a tag, 'key=value'` : `pois: kind like '${v}': a tag's key, then = and the start of its value, then % ('amenity=%', 'amenity=ca%')` };
       const [, k, val] = m, low = val.toLowerCase();
       // has_tag(tags, 'admin_level=6') (or 'name': there, any value): in the rule, so the map's
