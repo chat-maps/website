@@ -919,27 +919,67 @@ fn dec_summary(b: &[u8]) -> Summary {
 }
 
 /// The pack being written, in parts of at most part_max (split between pieces).
+/// The pack, laid out as it's appended to (its parts of at most part_max, split between
+/// pieces), then written: each part by a thread of its own (write), the same bytes.
 struct Pack {
     dir: String,
     stem: String,
     part_max: u64,
     parts: Vec<(String, u64)>,
-    fh: BufWriter<File>,
     offset: u64,
+    /// What goes in, in order: each piece's part, and where its bytes are.
+    writes: Vec<(usize, Src)>,
+    mem: Vec<Vec<u8>>,
+}
+/// A piece's bytes: in blocks.tmp (at, len), or held (an index in mem).
+enum Src {
+    Blocks(u64, u64),
+    Mem(usize),
 }
 impl Pack {
-    fn append(&mut self, bytes: &[u8]) -> u64 {
+    fn new(dir: &str, stem: &str, part_max: u64) -> Pack {
+        Pack { dir: dir.into(), stem: stem.into(), part_max, parts: vec![(format!("{stem}.0.pack"), 0)], offset: 0, writes: Vec::new(), mem: Vec::new() }
+    }
+    fn place(&mut self, len: u64, src: Src) -> u64 {
         let last = self.parts.last().unwrap().1;
-        if self.offset > last && self.offset + bytes.len() as u64 - last > self.part_max {
-            self.fh.flush().unwrap();
-            let file = format!("{}.{}.pack", self.stem, self.parts.len());
-            self.fh = BufWriter::new(File::create(format!("{}/{file}", self.dir)).unwrap());
-            self.parts.push((file, self.offset));
+        if self.offset > last && self.offset + len - last > self.part_max {
+            self.parts.push((format!("{}.{}.pack", self.stem, self.parts.len()), self.offset));
         }
-        self.fh.write_all(bytes).unwrap();
+        self.writes.push((self.parts.len() - 1, src));
         let at = self.offset;
-        self.offset += bytes.len() as u64;
+        self.offset += len;
         at
+    }
+    fn append(&mut self, bytes: Vec<u8>) -> u64 {
+        self.mem.push(bytes);
+        let n = self.mem.len() - 1;
+        self.place(self.mem[n].len() as u64, Src::Mem(n))
+    }
+    fn append_block(&mut self, at: u64, len: u64) -> u64 {
+        self.place(len, Src::Blocks(at, len))
+    }
+    /// Its parts, on all cores, from blocks.tmp and what's held.
+    fn write(self, blocks: &File) -> Vec<(String, u64)> {
+        let mut by_part: Vec<Vec<&Src>> = (0..self.parts.len()).map(|_| Vec::new()).collect();
+        for (p, src) in &self.writes {
+            by_part[*p].push(src);
+        }
+        by_part.par_iter().enumerate().for_each(|(p, srcs)| {
+            let mut fh = BufWriter::new(File::create(format!("{}/{}", self.dir, self.parts[p].0)).unwrap());
+            let mut buf = Vec::new();
+            for src in srcs {
+                match src {
+                    Src::Blocks(at, len) => {
+                        buf.resize(*len as usize, 0);
+                        blocks.read_exact_at(&mut buf, *at).unwrap();
+                        fh.write_all(&buf).unwrap();
+                    }
+                    Src::Mem(i) => fh.write_all(&self.mem[*i]).unwrap(),
+                }
+            }
+            fh.flush().unwrap();
+        });
+        self.parts
     }
 }
 
@@ -1246,14 +1286,14 @@ pub fn run(src: &str, dir: &str) {
     }
     // The pack: each kind's blocks, then its directory, in parts of at most part_max
     // (split between pieces); then the tree over them all.
-    let mut pack = Pack { dir: dir.into(), stem: stem.into(), part_max, parts: vec![(format!("{stem}.0.pack"), 0)], fh: BufWriter::new(File::create(format!("{dir}/{stem}.0.pack")).unwrap()), offset: 0 };
+    let mut pack = Pack::new(dir, stem, part_max);
     let blocks = File::open(format!("{tmp}/blocks.tmp")).unwrap();
     let sums = File::open(format!("{tmp}/sums.tmp")).unwrap();
     let mut order: Vec<usize> = (0..names.len()).collect();
     order.sort_by(|&a, &b| js_cmp(&names[a], &names[b]));
     let mut all: Vec<Ref> = Vec::new();
-    // (Each kind's tree on all cores, 256 kinds at a time: their directories held till
-    // they're written.)
+    // (Each kind's tree on all cores, 256 kinds at a time; their directories held till
+    // the pack is written, ~2% of it.)
     let tree = |k: usize| {
         let kind = &kinds[&names[k]];
         let mut stats = Stats::default();
@@ -1281,12 +1321,10 @@ pub fn run(src: &str, dir: &str) {
             let base = pack.offset;
             for seq in 0..kind.blocks.len() {
                 let d = &done[k][seq];
-                let mut buf = vec![0u8; d.len as usize];
-                blocks.read_exact_at(&mut buf, d.at).unwrap();
-                pack.append(&buf);
+                pack.append_block(d.at, d.len);
             }
             let dir_base = pack.offset;
-            for b in &dirs {
+            for b in dirs {
                 pack.append(b);
             }
             for mut r in top {
@@ -1298,9 +1336,8 @@ pub fn run(src: &str, dir: &str) {
             }
         }
     }
-    let top = tree_of(all, &o, o.top, |b: &[u8]| pack.append(b), &mut stats);
-    pack.fh.flush().unwrap();
-    let parts = pack.parts;
+    let top = tree_of(all, &o, o.top, |b: &[u8]| pack.append(b.to_vec()), &mut stats);
+    let parts = pack.write(&blocks);
     std::fs::remove_dir_all(&tmp).unwrap();
     // (Version 3: its kinds' names, #442; the named areas', 2.)
     let version = if areas { 2 } else { 3 };
