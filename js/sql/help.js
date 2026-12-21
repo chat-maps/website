@@ -309,10 +309,10 @@ export function openHelp({ examples, onTry, page, current = () => null }) {
       const ex = card(READS); ex.querySelector("pre").replaceWith(pre);
       const grid = el("div", "help-split");
       grid.append(el("ol", "help-anno",
-        "<li><b>Which table:</b> <code>pois</code> decides what can be read at all: the map's features by tag. Each table has its own columns and needs its own conditions.</li>" +
+        "<li><b>Which table:</b> we expose 5 tables covering different use cases</li>" +
         "<li><b>What:</b> <code>kind</code> picks which features are read: only cafés.</li>" +
-        "<li><b>Where:</b> <code>within()</code> limits results to only those inside of Kitchener's administrative boundary. <code>lon</code> and <code>lat</code> ranges can do the same for a box.</li>" +
-        "<li><b>Checked after:</b> everything else, like this <code>json_extract</code>. You'll always get correct results, but the extra conditions don't help to limit the amount of data read to answer your query.</li>"), ex);
+        "<li><b>Where:</b> <code>within()</code> limits results to only those inside of a named administrative boundary. <code>lon</code> and <code>lat</code> ranges can do the same for a box.</li>" +
+        "<li><b>Checked after:</b> other WHERE clauses are evaluated after the data is fetched, they don't help to limit network reads.</li>"), ex);
       parts.push(grid, el("p", "help-lede", "If you forget to add a filter to constrain the size of your request, the query will stop and ask you to add one."));
       parts.push(el("p", "help-lede", "Results are streamed until the query is complete or the data read limit (in MB) is reached. You can increase the limit if desired."));
       parts.push(el("h4", "help-step", "Pick a table"));
