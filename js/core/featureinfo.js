@@ -209,8 +209,9 @@ export function summaryHTML(s, { head = "", openTags = false } = {}) {
 
 // ---- what's under a click ----
 
-// Tags that say nothing about what a feature is.
-const DULL = /^(source|note|fixme|FIXME|created_by|attribution|type|area|layer|check_date|survey:date)(:|$)/;
+// Tags that say nothing about what a feature is. (Not QA's: a node with just a fixme or
+// a note is worth a click, #679.)
+const DULL = /^(source|created_by|attribution|type|area|layer|survey:date)(:|$)/;
 /** Features worth listing under a click: ones that say what they are. */
 export const interesting = (tags) => Object.keys(tags).some((k) => !DULL.test(k));
 
