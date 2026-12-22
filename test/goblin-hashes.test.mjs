@@ -28,12 +28,12 @@ function build(dir, edit) {
   });
   writeFileSync(join(dir, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles }));
   const packs = join(dir, "themed"), names = join(dir, "names");
-  // (Small blocks of themes, #746: tiles.bin's version 2, as the pipeline writes it.)
+  // (Small blocks of themes, #746, and of poi's pieces: tiles.bin's version 3, as the pipeline writes it.)
   goblin(["themed", join(dir, "src"), packs], { env: { ...process.env, JOBS: "1", BLOCK: "100" } });
   goblin(["kinds", join(dir, "src"), packs], { env: { ...process.env, BLOCK_KB: "2", DIR_KB: "0.3", ROOT: "2", TOP: "2" }, stdio: "ignore" });
   goblin(["names", packs, names], { stdio: "ignore" });
   execFileSync("node", [fileURLToPath(new URL("../tools/goblin/tilesbin.mjs", import.meta.url)), packs], { stdio: "ignore" });
-  assert.equal(gunzipSync(readFileSync(join(packs, "tiles.bin")))[0], 2, "tiles.bin with blocks");
+  assert.equal(gunzipSync(readFileSync(join(packs, "tiles.bin")))[0], 3, "tiles.bin with blocks, poi's too");
   goblin(["hashes", packs, names, join(dir, "hashes")], { stdio: "ignore" });
   return join(dir, "hashes");
 }

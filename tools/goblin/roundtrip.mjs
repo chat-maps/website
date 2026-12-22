@@ -50,7 +50,8 @@ for (const t of index.tiles) {
   const head = JSON.parse(unz(take(t.head)).toString() || "{}");
   take(t.wayNames);
   // (poi in pieces, another theme in blocks, #724: each gzipped on its own.)
-  const sizes = (m, i) => (i === 0 && t.pieces ? t.pieces : i && t.blocks?.[i]?.length ? t.blocks[i].map((b) => b[0]) : [m]);
+  // (poi's pieces in blocks too, where it has them.)
+  const sizes = (m, i) => (t.blocks?.[i]?.length ? t.blocks[i].map((b) => b[0]) : i === 0 && t.pieces ? t.pieces : [m]);
   const got = t.chunks.flatMap((m, i) => (!m ? [] : sizes(m, i).flatMap((p) => decodeTile(unz(take(p)), codec))));
   const end = at, byKey = new Map(got.map((r) => [key(r), r]));
   for (const [type, id, kind, off, length] of head.big || []) {

@@ -6,9 +6,9 @@
 // its own (js/goblin/codec.js, version 11). Its square and mostly-square rings (a building's,
 // r.sq) are kept as such; the rest are written as they are, on the tile grid (the build put
 // them there). Tiles in quadtree order (#432, js/goblin/tilesbin.js inTileOrder). goblin-14:
-// with BLOCK (bytes, 32 kB unless set; 0, none; #724), a theme of more than two blocks' bytes in blocks along a Hilbert curve, each
+// with BLOCK (bytes, 32 kB unless set; 0, none; #724), a theme (or a poi piece) of more than two blocks' bytes in blocks along a Hilbert curve, each
 // gzipped on its own, t.blocks their sizes and boxes: a small box reads the blocks it meets.
-//   goblin-rs themed SIDECAR_DIR OUTDIR   [JOBS, PART_MAX, KEYS=all, ROOT, BLOCK]
+//   goblin-rs themed SIDECAR_DIR OUTDIR   [JOBS, PART_MAX, KEYS=all, ROOT, BLOCK, POI_BLOCK]
 // (CI reads the packs back with the browser's decoder, tools/goblin/roundtrip.mjs, #491.)
 
 use crate::codec::{encode, Rec, Ring};
@@ -142,7 +142,8 @@ pub struct Converted {
     pub chunks: [usize; 7],
     pub pieces: Vec<usize>,
     /// Each theme's blocks (#724, BLOCK): [size, box] each, the box on blocks_box's scale;
-    /// empty: the theme in one (poi's: its pieces, never blocks).
+    /// empty: the theme in one. poi's: its pieces', piece by piece (a piece not cut, in one),
+    /// where any is cut; else none.
     pub blocks: [Vec<(usize, [u8; 4])>; 7],
     pub big: usize,
     /// Its head's tallies (#585), as tallies.bin keeps them: columns::encode_tallies.
@@ -253,7 +254,17 @@ pub fn blocks_box(tile: [f64; 4], b: [f64; 4]) -> [u8; 4] {
     [q(b[0], tile[0], tile[2], false), q(b[1], tile[1], tile[3], false), q(b[2], tile[0], tile[2], true), q(b[3], tile[1], tile[3], true)]
 }
 
-fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, grid_on: bool, tile: [f64; 4], block: usize) -> Converted {
+/// The box of records' boxes (none: empty, as blocks_box takes it).
+fn records_box(rs: &[&Rec]) -> [f64; 4] {
+    let mut bb = [f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY];
+    for r in rs {
+        if let Some(b) = box_of(r) {
+            bb = [bb[0].min(b[0]), bb[1].min(b[1]), bb[2].max(b[2]), bb[3].max(b[3])];
+        }
+    }
+    bb
+}
+fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, grid_on: bool, tile: [f64; 4], (block, poi_block): (usize, usize)) -> Converted {
     let gz = gzip;
     records.retain(|r| !shape_only(r));
     let mut grid = GridStats::default();
@@ -315,7 +326,7 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, grid_on: bool,
         parts[theme_of(r)].push(r);
     }
     // The poi in pieces (themes.rs poi_pieces), and each record's theme bits, its piece's with poi's.
-    let pieces: Vec<Vec<&Rec>> = if parts[0].is_empty() { Vec::new() } else { poi_pieces(&parts[0]).iter().map(|p| p.iter().map(|&i| parts[0][i]).collect()).collect() };
+    let mut pieces: Vec<Vec<&Rec>> = if parts[0].is_empty() { Vec::new() } else { poi_pieces(&parts[0]).iter().map(|p| p.iter().map(|&i| parts[0][i]).collect()).collect() };
     let mut piece_of: FxHashMap<*const Rec, usize> = FxHashMap::default();
     for (j, p) in pieces.iter().enumerate() {
         for r in p {
@@ -338,54 +349,73 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, grid_on: bool,
         let (a, b) = (gz(&both.plain), gz(&both.keysets));
         if b.len() < a.len() { b } else { a }
     };
-    let piece_bytes: Vec<Vec<u8>> = pieces.iter().map(|p| encode_rs(p)).collect();
-    let mut chunks: Vec<Vec<u8>> = parts.iter().enumerate().map(|(i, rs)| if i == 0 { piece_bytes.concat() } else { encode_rs(rs) }).collect();
     // A theme of more than two blocks' bytes in blocks (#724, BLOCK): its records along a
     // Hilbert curve over the tile, by their boxes' middles, cut by weight into as many as its
     // bytes are blocks; each gzipped on its own (the smaller encoding by its size before gzip,
     // not gzipped twice), with the box of its records' boxes. A small box reads those it meets.
+    // poi's pieces each so too (#724: a city's poi, 3 MB in a few pieces of kinds, read whole
+    // by a small box with no tag): its blocks, piece by piece, a piece not cut in one.
+    let cut = |rs: &[&'_ Rec], n_bytes: usize, block: usize| -> Option<(Vec<Vec<usize>>, Vec<u8>, Vec<(usize, [u8; 4])>)> {
+        if block == 0 || n_bytes <= 2 * block {
+            return None;
+        }
+        let key = |r: &Rec| {
+            let b = box_of(r).unwrap_or([tile[0], tile[1], tile[0], tile[1]]);
+            let f = |v: f64, lo: f64, hi: f64| (((v - lo) / (hi - lo)).clamp(0.0, 1.0) * 65535.0) as u32;
+            crate::hilbert(f((b[0] + b[2]) / 2.0, tile[0], tile[2]), f((b[1] + b[3]) / 2.0, tile[1], tile[3]))
+        };
+        let mut order: Vec<usize> = (0..rs.len()).collect();
+        order.sort_by_cached_key(|&i| key(rs[i]));
+        let n = n_bytes.div_ceil(block);
+        let total: usize = rs.iter().map(|r| crate::themes::weight_of(r)).sum();
+        let (mut out, mut cur, mut w, mut done) = (Vec::new(), Vec::new(), 0usize, 0usize);
+        for i in order {
+            cur.push(i);
+            w += crate::themes::weight_of(rs[i]);
+            if w * n >= total * (done + 1) && done + 1 < n {
+                out.push(std::mem::take(&mut cur));
+                done += 1;
+            }
+        }
+        if !cur.is_empty() {
+            out.push(cur);
+        }
+        let mut bytes = Vec::new();
+        let mut list = Vec::new();
+        for is in &out {
+            let these: Vec<&Rec> = is.iter().map(|&i| rs[i]).collect();
+            let both = encode(&these, true);
+            let gz_of = gz(if both.keysets.len() < both.plain.len() { &both.keysets } else { &both.plain });
+            list.push((gz_of.len(), blocks_box(tile, records_box(&these))));
+            bytes.extend_from_slice(&gz_of);
+        }
+        Some((out, bytes, list))
+    };
     let mut blocks: [Vec<(usize, [u8; 4])>; 7] = Default::default();
-    if block > 0 {
-        for i in 1..parts.len() {
-            if chunks[i].len() <= 2 * block {
-                continue;
+    let mut piece_bytes: Vec<Vec<u8>> = pieces.iter().map(|p| encode_rs(p)).collect();
+    let mut poi_cut = false;
+    let mut poi_blocks = Vec::new();
+    for (j, p) in pieces.iter_mut().enumerate() {
+        match cut(p, piece_bytes[j].len(), poi_block) {
+            Some((out, bytes, list)) => {
+                *p = out.iter().flatten().map(|&i| p[i]).collect();
+                piece_bytes[j] = bytes;
+                poi_blocks.extend(list);
+                poi_cut = true;
             }
-            let mut rs = parts[i].clone();
-            let key = |r: &Rec| {
-                let b = box_of(r).unwrap_or([tile[0], tile[1], tile[0], tile[1]]);
-                let f = |v: f64, lo: f64, hi: f64| (((v - lo) / (hi - lo)).clamp(0.0, 1.0) * 65535.0) as u32;
-                crate::hilbert(f((b[0] + b[2]) / 2.0, tile[0], tile[2]), f((b[1] + b[3]) / 2.0, tile[1], tile[3]))
-            };
-            rs.sort_by_cached_key(|r| key(r));
-            let n = chunks[i].len().div_ceil(block);
-            let total: usize = rs.iter().map(|r| crate::themes::weight_of(r)).sum();
-            let (mut out, mut cur, mut w, mut done) = (Vec::new(), Vec::new(), 0usize, 0usize);
-            for r in rs {
-                cur.push(r);
-                w += crate::themes::weight_of(r);
-                if w * n >= total * (done + 1) && done + 1 < n {
-                    out.push(std::mem::take(&mut cur));
-                    done += 1;
-                }
-            }
-            if !cur.is_empty() {
-                out.push(cur);
-            }
-            let mut bytes = Vec::new();
-            for rs in &out {
-                let both = encode(rs, true);
-                let gz_of = gz(if both.keysets.len() < both.plain.len() { &both.keysets } else { &both.plain });
-                let mut bb = [f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY];
-                for r in rs {
-                    if let Some(b) = box_of(r) {
-                        bb = [bb[0].min(b[0]), bb[1].min(b[1]), bb[2].max(b[2]), bb[3].max(b[3])];
-                    }
-                }
-                blocks[i].push((gz_of.len(), blocks_box(tile, bb)));
-                bytes.extend_from_slice(&gz_of);
-            }
-            parts[i] = out.concat();
+            None => poi_blocks.push((piece_bytes[j].len(), blocks_box(tile, records_box(p)))),
+        }
+    }
+    if poi_cut {
+        blocks[0] = poi_blocks;
+        parts[0] = pieces.iter().flatten().copied().collect();
+    }
+    let mut chunks: Vec<Vec<u8>> = parts.iter().enumerate().map(|(i, rs)| if i == 0 { piece_bytes.concat() } else { encode_rs(rs) }).collect();
+    for i in 1..parts.len() {
+        if let Some((out, bytes, list)) = cut(&parts[i], chunks[i].len(), block) {
+            parts[i] = out.iter().flatten().map(|&k| parts[i][k]).collect();
             chunks[i] = bytes;
+            blocks[i] = list;
         }
     }
     let names = gz(&way_names_of(&parts));
@@ -570,6 +600,8 @@ pub fn run(src: &str, out: &str) {
     // about 40% less on Waterloo, for a build 8% bigger; 0, none.)
     let tile_boxes: Vec<[f64; 4]> = index["tiles"].as_array().unwrap().iter().map(|t| std::array::from_fn(|i| t["bbox"][i].as_f64().unwrap())).collect();
     let block = env_or("BLOCK", 32768.0) as usize;
+    // (poi's pieces', POI_BLOCK: BLOCK's unless set.)
+    let poi_block = std::env::var("POI_BLOCK").ok().and_then(|v| v.trim().parse::<f64>().ok()).map_or(block, |v| v as usize);
     let tiles = index["tiles"].as_array_mut().unwrap();
     // Tiles converted by `jobs` threads, each taking the next as soon as it's free,
     // and written in the index's order. (In batches, each waited for its biggest tile:
@@ -595,7 +627,7 @@ pub fn run(src: &str, out: &str) {
                 }
                 let recs = tile_records(src, ext, &tips[k]);
                 let b = if want_bounds { crate::names::boundaries_bin(&recs) } else { Vec::new() };
-                let mut c = convert(recs, keys.as_ref(), grid_on, tile_boxes[k], block);
+                let mut c = convert(recs, keys.as_ref(), grid_on, tile_boxes[k], (block, poi_block));
                 c.bounds = b;
                 if tx.send((k, c)).is_err() {
                     break;
@@ -787,8 +819,8 @@ mod relation_shape_tests {
         // built since #654 has).
         let line = || Geom::LineString((0..50).map(|i| [-80.5 + i as f64 * 1e-3, 43.4 + (i % 3) as f64 * 1e-3]).collect());
         let route = |g| rec(2, 1, &[("type", "route"), ("route", "bus")], g);
-        let with = convert(vec![route(Some(line())), rec(1, 10, &[], Some(line()))], None, false, [0.0, 0.0, 1.0, 1.0], 0);
-        let without = convert(vec![route(None)], None, false, [0.0, 0.0, 1.0, 1.0], 0);
+        let with = convert(vec![route(Some(line())), rec(1, 10, &[], Some(line()))], None, false, [0.0, 0.0, 1.0, 1.0], (0, 0));
+        let without = convert(vec![route(None)], None, false, [0.0, 0.0, 1.0, 1.0], (0, 0));
         assert!(with.chunks[6] > without.chunks[6], "the route keeps its shape: {} vs {}", with.chunks[6], without.chunks[6]);
         // (An untagged way's theme would be addresses', none of which are here.)
         assert_eq!(with.chunks.iter().enumerate().filter(|&(t, &n)| t != 6 && n > 0).count(), 0, "nothing but the route: {:?}", with.chunks);

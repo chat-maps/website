@@ -314,7 +314,13 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     const out = [];
     let at = t.offset + t.head + (t.wayNames || 0);
     t.chunks.forEach((n, i) => {
-      if (i === 0 && t.pieces) for (const [j, m] of t.pieces.entries()) { out.push([`${t.tip}:0.${j}`, at, m, 1 << (PIECE + j)]); at += m; }
+      // (poi's pieces in blocks, #724: each piece's, in turn, as many as add up to it.)
+      if (i === 0 && t.pieces && t.blocks?.[0]?.length) {
+        let k = 0;
+        for (const [j, m] of t.pieces.entries()) {
+          for (let left = m; left > 0; k++) { const [b, ...q] = t.blocks[0][k]; out.push([`${t.tip}:0.${j}b${k}`, at, b, 1 << (PIECE + j), blockBox(t.bbox, q)]); at += b; left -= b; }
+        }
+      } else if (i === 0 && t.pieces) for (const [j, m] of t.pieces.entries()) { out.push([`${t.tip}:0.${j}`, at, m, 1 << (PIECE + j)]); at += m; }
       // (A theme in blocks, #724: each its own unit, with its box, read if it meets the query's.)
       else if (i && t.blocks?.[i]?.length) for (const [j, [m, ...q]] of t.blocks[i].entries()) { out.push([`${t.tip}:${i}b${j}`, at, m, 1 << i, blockBox(t.bbox, q)]); at += m; }
       else { out.push([`${t.tip}:${i}`, at, n, 1 << i]); at += n; }
@@ -342,7 +348,8 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     const isPiece = (i) => units[i][3] >= 1 << PIECE;
     const fetch = units.map(([key], i) => want[i] && !parts[i]);
     const rest = t.pieces && fetch.some((f, i) => f && isPiece(i)) && units.some(([key], i) => isPiece(i) && cache.has(key));
-    if (rest) units.forEach(([key], i) => { if (isPiece(i) && !cache.has(key)) fetch[i] = true; });
+    // (poi in blocks: the rest of those in its box alone, #724.)
+    if (rest) units.forEach(([key], i) => { if (isPiece(i) && !cache.has(key) && inUnit(units[i], inBox)) fetch[i] = true; });
     let bytes = 0;
     for (let a = 0; a < units.length; a++) {
       if (!fetch[a]) continue;
