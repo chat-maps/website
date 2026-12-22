@@ -31,6 +31,14 @@
 // first ('Kitchener': Ontario's), or an OSM id ('r2062153'), or a circle, around(geom,
 // metres), or a GeoJSON polygon (a pois row's shape). Anything else is SQLite's to check, after the read. (geom: a row's point, as
 // GeoJSON.)
+// pois also takes intersects(shape, place) (#719): the rows whose shape meets the place,
+// not only those whose point is in it (a bus route through Seattle from Kent); its box's
+// tiles and the ring of tiles round them read (js/goblin/index.js query's ring). A place
+// as within() takes it (intersects(shape, 'Seattle, WA'), or outline()'s, or a row's
+// shape, a line's too). A row with no shape (the basemap's: a plain building, a wood) by
+// its point, as within(). (Only with shape first: SQLite hands a table a function's
+// condition by its first argument, so intersects(outline(…), shape) is SQLite's, after
+// the read, and needs a box of its own.)
 // A query without what its table needs is an error that says what to add.
 // `like` here matches as the index does (lower case, no accents: 'café%' finds "Cafe
 // Pyrus"), so the tables check it themselves; `=` SQLite checks, exactly.
@@ -113,6 +121,16 @@ export function circleOf(place) {
     for (const k of shapes.keys()) { if (shapes.size <= 16) break; shapes.delete(k); }
     return o;
   }
+  // (A collection, collect()'s: its parts' boxes; a point in one of its areas. lines: it
+  // has more than areas, so its areas' cover isn't all it meets.)
+  if (c?.type === "GeometryCollection") {
+    const parts = (c.geometries || []).filter((x) => x?.coordinates);
+    if (!parts.length) return { label: "a shape", box: [Infinity, Infinity, -Infinity, -Infinity], has: () => false, empty: true };
+    const bs = parts.map(boxOf), polys = parts.filter((x) => x.type === "Polygon" || x.type === "MultiPolygon").map(prepare);
+    const o = { label: "a shape", box: [Math.min(...bs.map((x) => x[0])), Math.min(...bs.map((x) => x[1])), Math.max(...bs.map((x) => x[2])), Math.max(...bs.map((x) => x[3]))], has: (pt) => polys.some((q) => inside(pt, q)), geometry: c, ...(polys.length < parts.length ? { lines: true } : {}) };
+    shapes.set(place, o);
+    return o;
+  }
   // (A point or a line has no inside: nothing is within it, a boundary's way, say.)
   if (["Point", "MultiPoint", "LineString", "MultiLineString"].includes(c?.type)) return { label: "a shape", box: boxOf(c), has: () => false, empty: true };
   if (c?.type !== "Around") return null;
@@ -128,6 +146,27 @@ export function outlineShape(o, place) {
   const ring = Array.from({ length: 65 }, (_, i) => { const t = ((i % 64) / 64) * 2 * Math.PI; return [x + dx * Math.cos(t), y + dy * Math.sin(t)].map((v) => Math.round(v * 1e6) / 1e6); });
   return JSON.stringify({ type: "Polygon", coordinates: [ring] });
 }
+// What intersects() tests a shape against, given a place (#719): a place's outline
+// (circleOf's, or a name's), or a point's or a line's own shape; kept on it.
+function placeShape(o, place) {
+  if (!o.shape) o.shape = o.geometry || geo.parse(o.empty ? place : outlineShape(o, place));
+  return o.shape;
+}
+// Whether a shape (GeoJSON) meets a place (outlineOf's): its box first, then any of its
+// points in the outline (the quick test within() has), then edges that cross, or the
+// place inside it (geometry.js intersects).
+export function meetsPlace(g, o, place) {
+  if (!g.coordinates) { const x = placeShape(o, place); return !!x && geo.intersects(g, x); } // (a GeometryCollection, collect()'s)
+  const b = boxOf(g);
+  if (b[0] > o.box[2] || b[2] < o.box[0] || b[1] > o.box[3] || b[3] < o.box[1]) return false;
+  let hit = false;
+  const walk = (c) => { if (hit) return; if (typeof c[0] === "number") { if (o.has(c)) hit = true; } else c.forEach(walk); };
+  walk(g.coordinates);
+  if (hit) return true;
+  const x = placeShape(o, place);
+  return !!x && geo.intersects(g, x);
+}
+
 // The z10 cells ("10/x/y", ~25 km in Ontario) a box covers, every one.
 function cellsIn([w, s, e, n]) {
   const [x0, y0] = cellOf([w, n], LOCAL_ZOOM).split("/").map(Number), [x1, y1] = cellOf([e, s], LOCAL_ZOOM).split("/").map(Number);
@@ -228,7 +267,7 @@ export const TABLES = {
     // (osm: = only, a relation by its id, anywhere: plan.)
     pushed: ["kind", "osm"],
     id: ["osm", "kind"],
-    needs: "a tag and a box: kind = 'amenity=cafe' (or like 'amenity=%') and within(geom, 'Kitchener') or lon and lat ranges; or, without a tag, a box at most 1 km across: within(geom, around(:point, 200)); or a relation's id, anywhere: osm = 'r9940'; or has_tag(tags, 'key=value') alone, anywhere",
+    needs: "a tag and a box: kind = 'amenity=cafe' (or like 'amenity=%') and within(geom, 'Kitchener') or lon and lat ranges; or, without a tag, a box at most 1 km across: within(geom, around(:point, 200)); or a relation's id, anywhere: osm = 'r9940'; or has_tag(tags, 'key=value') alone, anywhere. (intersects(shape, 'Seattle, WA') boxes it as within() does)",
     plan(c, bbox) {
       // A relation by its id, anywhere (#685): no box needed. (With a box: the box's, as
       // any other; a kind or has_tag: as they'd say, of it.)
@@ -466,7 +505,19 @@ export function installTables(sqlite3, db, ask, scans) {
   db.createFunction("road_length", (ctx, g) => { const x = geo.parse(g); return x ? geo.roadLength(x) : null; }, { arity: 1, deterministic: true });
   db.createFunction("area", (ctx, g) => { const x = geo.parse(g); return x ? geo.area(x) : null; }, { arity: 1, deterministic: true });
   db.createFunction("centroid", (ctx, g) => { const c = geo.centroid(geo.parse(g)); return c ? JSON.stringify(c) : null; }, { arity: 1, deterministic: true });
-  db.createFunction("intersects", (ctx, a, b) => { const p = geo.parse(a), q = geo.parse(b); return p && q ? +geo.intersects(p, q) : null; }, { arity: 2, deterministic: true });
+  // (intersects: b a shape, or a place as within() takes it, #719: a name, around()'s
+  // circle. As pois reads it, row by row where pois doesn't take it.)
+  const isShape = (g) => !!g && g.type !== "Around" && !!(g.coordinates || g.geometries);
+  const intersects = (a, b) => {
+    const p = geo.parse(a);
+    if (!isShape(p) || b == null) return null;
+    const q = geo.parse(b);
+    if (isShape(q)) return +geo.intersects(p, q);
+    let o;
+    try { o = outlineOf(b); } catch (e) { throw new Error(String(e?.message || e).replace(/^within:/, "intersects:")); }
+    return +meetsPlace(p, o, b);
+  };
+  db.createFunction("intersects", (ctx, a, b) => intersects(a, b), { arity: 2, deterministic: true });
   const groups = new Map(); // (collect's, by its aggregate context)
   db.createFunction({
     name: "collect", arity: 1,
@@ -482,7 +533,11 @@ export function installTables(sqlite3, db, ask, scans) {
     return w == null ? null : +w;
   });
   const withinPtr = wasm.installFunction("v(pip)", (pCtx, argc, argv) => { const [g, p] = capi.sqlite3_values_to_js(argc, argv); capi.sqlite3_result_js(pCtx, within(g, p)); });
-  const WITHIN = capi.SQLITE_INDEX_CONSTRAINT_FUNCTION || 150, HAS_TAG = WITHIN + 1;
+  const intersectsPtr = wasm.installFunction("v(pip)", (pCtx, argc, argv) => {
+    try { const [a, b] = capi.sqlite3_values_to_js(argc, argv); capi.sqlite3_result_js(pCtx, intersects(a, b)); }
+    catch (e) { capi.sqlite3_result_error(pCtx, String(e?.message || e), -1); }
+  });
+  const WITHIN = capi.SQLITE_INDEX_CONSTRAINT_FUNCTION || 150, HAS_TAG = WITHIN + 1, INTERSECTS = WITHIN + 2;
   db.createFunction("has_tag", (ctx, tags, t) => hasTag(tags, t), { arity: 2, deterministic: true });
   const hasTagPtr = wasm.installFunction("v(pip)", (pCtx, argc, argv) => { const [g, t] = capi.sqlite3_values_to_js(argc, argv); capi.sqlite3_result_js(pCtx, hasTag(g, t)); });
   db.createFunction("tag_is", (ctx, tags, t) => tagIs(tags, t), { arity: 2, deterministic: true });
@@ -565,13 +620,19 @@ export function installTables(sqlite3, db, ask, scans) {
       const bound = (col, op, d) => c[col]?.filter((x) => x.op === op && x.v != null).map((x) => +x.v).reduce((a, b) => (op === "ge" ? Math.max(a, b) : Math.min(a, b)), d) ?? d;
       let bbox = c.lon || c.lat ? [bound("lon", "ge", -180), bound("lat", "ge", -90), bound("lon", "le", 180), bound("lat", "le", 90)] : null;
       const places = (c.geom || []).map((x) => outlineOf(x.v));
-      for (const { box } of places) bbox = bbox ? [Math.max(bbox[0], box[0]), Math.max(bbox[1], box[1]), Math.min(bbox[2], box[2]), Math.min(bbox[3], box[3])] : box;
+      // (intersects(shape, place), #719: [its outline, the place as given]. A NULL place:
+      // nothing meets it.)
+      const crossesNull = (c.shape || []).some((x) => x.op === "intersects" && x.v == null);
+      let crossing;
+      try { crossing = (c.shape || []).filter((x) => x.op === "intersects" && x.v != null).map((x) => [outlineOf(x.v), x.v]); }
+      catch (e) { throw new Error(String(e?.message || e).replace(/^within:/, "intersects:")); }
+      for (const { box } of [...places, ...crossing.map(([o]) => o)]) bbox = bbox ? [Math.max(bbox[0], box[0]), Math.max(bbox[1], box[1]), Math.min(bbox[2], box[2]), Math.min(bbox[3], box[3])] : box;
       const plan = t.plan(c, bbox, ask, used);
       if (!plan) throw new Error(`${name} needs ${t.needs}`);
       // pois, within a place's outline or a shape: only the parts of its box the outline
       // meets (Ontario's box is much of Michigan and New York, too). (A row's point in the
       // outline is in a cell that meets it: nothing is missed.)
-      const shaped = plan.rules && places.find((p) => p.geometry);
+      const shaped = plan.rules && [...places, ...crossing.map(([o]) => o)].find((p) => p.geometry && !p.lines);
       // (Only if that skips a good part of the box: more boxes, more to match.)
       if (shaped) shaped.cover ||= geo.cover(shaped.geometry, shaped.box, shaped.has);
       const boxes = shaped && shaped.cover.cells <= 0.7 * shaped.cover.of ? shaped.cover.boxes.filter((b) => b[0] <= bbox[2] && b[2] >= bbox[0] && b[1] <= bbox[3] && b[3] >= bbox[1]) : null;
@@ -580,27 +641,34 @@ export function installTables(sqlite3, db, ask, scans) {
       // The = conditions the table checks: a value as SQLite has it in a TEXT column
       // (a number as text; NULL and '', which is NULL here, match nothing).
       const eqs = ours.map((k) => [cons[k][0], vals[k] == null ? null : vals[k] instanceof Uint8Array ? new TextDecoder().decode(vals[k]) : String(vals[k])]);
-      const fields = [...new Set([...used.flatMap(fieldsOf), ...plan.need, ...t.id, ...eqs.map(([col]) => col), ...(places.length ? ["x", "y"] : [])])];
+      const fields = [...new Set([...used.flatMap(fieldsOf), ...plan.need, ...t.id, ...eqs.map(([col]) => col), ...(places.length || crossing.length ? ["x", "y"] : []), ...(crossing.length ? ["shape"] : [])])];
       const width = plan.width || 1;
       // (A row's column: with width 2, j = 2i + way, a and b swapped the other way round.)
       const valueOf = (b, j, col) => (width === 2 ? b.cols[j & 1 ? SWAP[col] || col : col][j >> 1] : b.cols[col][j]);
       const test = !eqs.length ? plan.test : (b, j) => (!plan.test || plan.test(b, j)) && eqs.every(([col, v]) => valueOf(b, j, col) === v);
-      const keep = (b, i) => { const x = b.cols.x[i] / 1e5, y = b.cols.y[i] / 1e5; return places.every((p) => x >= p.box[0] && x <= p.box[2] && y >= p.box[1] && y <= p.box[3] && p.has([x, y])); };
+      const keep = (b, i) => { const x = b.cols.x[i] / 1e5, y = b.cols.y[i] / 1e5; return places.every((p) => x >= p.box[0] && x <= p.box[2] && y >= p.box[1] && y <= p.box[3] && p.has([x, y])) && (!crossing.length || crossingKept(b, i, x, y)); };
+      // (intersects(): its shape; none, its point.)
+      const crossingKept = (b, i, x, y) => {
+        const g = geo.parse(b.cols.shape?.[i] || null);
+        return crossing.every(([o, v]) => (g?.coordinates || g?.geometries ? meetsPlace(g, o, v) : x >= o.box[0] && x <= o.box[2] && y >= o.box[1] && y <= o.box[3] && o.has([x, y])));
+      };
       const cur = vtab.xCursor.get(pCursor);
       freeText(cur);
       Object.assign(cur, { batch: null, list: [], i: 0, width, cols: used });
       // (A new query: what this one has read, afresh.)
       if (!scans.length || seen.scans !== scans[0]) seen = { scans: scans[0] ?? null, boxes: [], counts: new Map(), cells: new Map() };
       const hkey = plan.rules ? JSON.stringify([plan.rules, fields]) : null;
-      cur.done = (!!bbox && (bbox[0] > bbox[2] || bbox[1] > bbox[3])) || eqs.some(([, v]) => v == null || v === "") || places.some((p) => p.empty) || !!plan.none;
+      cur.done = (!!bbox && (bbox[0] > bbox[2] || bbox[1] > bbox[3])) || eqs.some(([, v]) => v == null || v === "") || places.some((p) => p.empty) || crossesNull || !!plan.none;
+      const ring = crossing.length > 0;
       if (cur.done) return;
       // (A cursor read again, for each row of a join, say: its log once, how many times.)
-      const log = { table: name, key: plan.prefix ?? (plan.tagged ? plan.tagged.join("=").replace(/=\*$/, "") : plan.any ? "every kind" : Object.entries(plan.rules[0])[0].join("=")), areas: 0, read: 0, places: places.map((p) => p.label), times: 1 };
-      if (cur.log && scans.includes(cur.log) && cur.log.key === log.key && cur.log.places.join() === log.places.join()) cur.log.times++;
+      const log = { table: name, key: plan.prefix ?? (plan.tagged ? plan.tagged.join("=").replace(/=\*$/, "") : plan.any ? "every kind" : Object.entries(plan.rules[0])[0].join("=")), areas: 0, read: 0, places: places.map((p) => p.label), ...(crossing.length ? { crossing: crossing.map(([o]) => o.label) } : {}), times: 1 };
+      if (cur.log && scans.includes(cur.log) && cur.log.key === log.key && cur.log.places.join() === log.places.join() && String(cur.log.crossing) === String(log.crossing)) cur.log.times++;
       else { cur.log = log; scans.push(log); }
       if (!seen.scans) seen.scans = scans[0];
       // A join's inner read, held (above)?
-      const h = hkey && bbox && !plan.tagged ? holdFor(hkey, bbox, plan.rules, fields, bbox, plan.any) : null;
+      // (Not intersects(): held rows are found by their point.)
+      const h = hkey && bbox && !plan.tagged && !ring ? holdFor(hkey, bbox, plan.rules, fields, bbox, plan.any) : null;
       if (bbox && !h) seen.boxes.push({ key: hkey ?? log.key, box: bbox });
       if (h) {
         Object.assign(cur.log, { areas: 1, read: 1, unit: "box", held: true });
@@ -611,7 +679,7 @@ export function installTables(sqlite3, db, ask, scans) {
       // The next batch, and which of its rows (j: row i, or with width 2, j = 2i + way) pass.
       cur.next = (scan) => {
         const limit = c.limit?.[0]?.v != null ? +c.limit[0].v + (+c.offset?.[0]?.v || 0) : null;
-        const b = ask(scan == null ? (plan.rules ? { rules: plan.rules, ...(plan.any ? { anyKind: true } : {}), ...(plan.relation != null ? { relation: plan.relation } : {}), ...(plan.tagged ? { tagged: plan.tagged } : {}), bbox, boxes, fields, ...(limit > 0 ? { limit, rank: shaped ? (shaped.fine ||= geo.cover(shaped.geometry, shaped.box, shaped.has, 64)).boxes : null } : {}) } : { table: plan.table, prefix: plan.prefix, bbox, cells: plan.cells, fields }) : { scan });
+        const b = ask(scan == null ? (plan.rules ? { rules: plan.rules, ...(plan.any ? { anyKind: true } : {}), ...(ring ? { ring: true } : {}), ...(plan.relation != null ? { relation: plan.relation } : {}), ...(plan.tagged ? { tagged: plan.tagged } : {}), bbox, boxes, fields, ...(limit > 0 ? { limit, rank: shaped ? (shaped.fine ||= geo.cover(shaped.geometry, shaped.box, shaped.has, 64)).boxes : null } : {}) } : { table: plan.table, prefix: plan.prefix, bbox, cells: plan.cells, fields }) : { scan });
         Object.assign(cur.log, { areas: b.areas, read: b.read, unit: b.unit, via: plan.table });
         cur.scan = b.scan;
         cur.done = b.done;
@@ -619,7 +687,7 @@ export function installTables(sqlite3, db, ask, scans) {
         toWasm(cur, b);
         const list = [];
         for (let i = 0; i < b.n; i++) {
-          if (places.length && !keep(b, i)) continue;
+          if ((places.length || ring) && !keep(b, i)) continue;
           for (let w = 0; w < width; w++) { const j = i * width + w; if (!test || test(b, j)) list.push(j); }
         }
         return list;
@@ -682,9 +750,9 @@ export function installTables(sqlite3, db, ask, scans) {
               ii.nthConstraintUsage(i).$argvIndex = plan.length;
               continue;
             }
-            const col = cols[c.$iColumn], op = c.$op === WITHIN ? "within" : c.$op === HAS_TAG ? "has_tag" : OPS[c.$op];
+            const col = cols[c.$iColumn], op = c.$op === WITHIN ? "within" : c.$op === HAS_TAG ? "has_tag" : c.$op === INTERSECTS ? "intersects" : OPS[c.$op];
             if (!c.$usable || !op) continue;
-            const box = (BOX.includes(col) && (op === "ge" || op === "le")) || (col === "geom" && op === "within");
+            const box = (BOX.includes(col) && (op === "ge" || op === "le")) || (col === "geom" && op === "within") || (col === "shape" && op === "intersects");
             const pushed = (t.pushed.includes(col) && (op === "eq" || (op === "like" && !(name === "pois" && col === "osm")))) || (col === "tags" && op === "has_tag");
             if (!box && !pushed) continue;
             plan.push([col, op]);
@@ -693,13 +761,13 @@ export function installTables(sqlite3, db, ask, scans) {
             // (Our like, as the index matches, and our =, exactly as SQLite's: so SQLite
             // needn't read the column back a row at a time to check it.)
             const eqOurs = pushed && op === "eq" && col !== "alias" && capi.sqlite3_vtab_collation(pIdx, i) === "BINARY";
-            u.$omit = op === "like" || op === "within" || op === "has_tag" || eqOurs ? 1 : 0;
+            u.$omit = op === "like" || op === "within" || op === "has_tag" || op === "intersects" || eqOurs ? 1 : 0;
             if (eqOurs) ours.push(plan.length - 1);
           }
           const has = new Set(plan.filter(([c]) => t.pushed.includes(c)).map(([c]) => c));
           // A plan with what the table needs, cheap; without, dear (xFilter then says
           // what's missing), so SQLite takes any other first.
-          const enough = name === "pois" ? plan.some(([c, o]) => BOX.includes(c) || c === "geom" || (c === "osm" && o === "eq") || (c === "tags" && o === "has_tag")) : name === "crossings" ? has.has("a") || has.has("b") : name === "addresses" ? plan.some(([c, o]) => (c === "number" && o === "eq") || BOX.includes(c) || c === "geom") : has.size > 0;
+          const enough = name === "pois" ? plan.some(([c, o]) => BOX.includes(c) || c === "geom" || c === "shape" || (c === "osm" && o === "eq") || (c === "tags" && o === "has_tag")) : name === "crossings" ? has.has("a") || has.has("b") : name === "addresses" ? plan.some(([c, o]) => (c === "number" && o === "eq") || BOX.includes(c) || c === "geom") : has.size > 0;
           // (pois with a box but no tag: every kind, if the box is small: dearer than with
           // one, so a join reads a tag's when it can.)
           const anyKind = name === "pois" && !has.has("kind");
@@ -780,14 +848,15 @@ export function installTables(sqlite3, db, ask, scans) {
           vtab.xRowid(ppRowid, rowIdOf(t.id.map((f) => c.batch.cols[f]?.[i] ?? "").join("\t") + (c.width === 2 ? `\t${j & 1}` : "")));
         },
         // within(geom, …) on this table's geom, and pois' has_tag(tags, …) (and tag_is,
-        // tags ->> 'k' = 'v', tageq.js: as has_tag, where it's a condition): ours, so
-        // xBestIndex sees them.
+        // tags ->> 'k' = 'v', tageq.js: as has_tag, where it's a condition) and
+        // intersects(shape, …): ours, so xBestIndex sees them. (intersects() of another
+        // column: ours too, as SQLite's would be, row by row.)
         xFindFunction(pVtab, nArg, zName, ppFunc, ppArg) {
           const f = nArg === 2 ? wasm.cstrToJs(zName).toLowerCase() : "";
-          if (f !== "within" && !((f === "has_tag" || f === "tag_is") && name === "pois")) return 0;
-          wasm.poke(ppFunc, f === "within" ? withinPtr : f === "tag_is" ? tagIsPtr : hasTagPtr, "*");
+          if (f !== "within" && !((f === "has_tag" || f === "tag_is" || f === "intersects") && name === "pois")) return 0;
+          wasm.poke(ppFunc, f === "within" ? withinPtr : f === "tag_is" ? tagIsPtr : f === "intersects" ? intersectsPtr : hasTagPtr, "*");
           wasm.poke(ppArg, 0, "*");
-          return f === "within" ? WITHIN : HAS_TAG;
+          return f === "within" ? WITHIN : f === "intersects" ? INTERSECTS : HAS_TAG;
         },
       },
     });

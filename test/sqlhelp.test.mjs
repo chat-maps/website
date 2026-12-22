@@ -36,6 +36,13 @@ test("readSpans: a table's pushed columns, within(), has_tag(), nearest() and lo
   // (A comma in the select list, then from: the table still found.)
   assert.deepEqual(marked(`select name, shape\nfrom pois\nwhere kind = 'a=b'`), ["kind = 'a=b'"]);
 });
+test("readSpans: intersects() with pois' shape first (#719); the other way round, or another column, not", () => {
+  assert.deepEqual(marked(`select * from pois where kind = 'a=b' and intersects(shape, 'Seattle, WA')`), ["kind = 'a=b'", "intersects(shape, 'Seattle, WA')"]);
+  assert.deepEqual(marked(`select * from pois r, pois n where r.kind = 'a=b' and intersects(r.shape, outline(n.osm))`), ["r.kind = 'a=b'", "intersects(r.shape, outline(n.osm))"]);
+  assert.deepEqual(marked(`select * from pois where kind = 'a=b' and intersects(outline('K'), shape)`), ["kind = 'a=b'"]);
+  assert.deepEqual(marked(`select * from pois where kind = 'a=b' and intersects(geom, 'K')`), ["kind = 'a=b'"]);
+  assert.deepEqual(marked(`select * from junctions where kind = 'a=b' and intersects(shape, 'K')`), ["kind = 'a=b'"]);
+});
 test("readSpans: in a join, each column by its table's alias", () => {
   assert.deepEqual(marked(`select * from names n, addresses a where n.name = 'X' and within(n.geom, 'K') and a.number = '35' and a.street = 'Y' and n.kind = 'z'`),
     ["n.name = 'X'", "within(n.geom, 'K')", "a.number = '35'", "a.street = 'Y'"]);

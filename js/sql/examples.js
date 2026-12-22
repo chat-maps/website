@@ -525,7 +525,8 @@ group by n.osm order by cafes desc`,
     sql: `select json_extract(tags, '$.name') as name, json_extract(tags, '$.colour') as color,
   case when kind = 'route=light_rail' then 5 else 2 end as size, shape
 from pois
-where kind in ('route=bus', 'route=light_rail') and within(geom, 'Kitchener')
+where kind in ('route=bus', 'route=light_rail') and intersects(shape, 'Kitchener')
+  and tags ->> 'network' in ('Grand River Transit', 'Ion')
 order by size`,
   },
   {

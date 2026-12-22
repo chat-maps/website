@@ -1160,7 +1160,12 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     // tagged: [key, value] (value "*": any): the features with the tag, from the by-kind
     // copy's blocks the tag index says have it (#730: hasTags), not the tiles, in any box:
     // only the copy's themes (poi, land, routes), and a relation's shape only its own.
-    async query({ tagged = null, bbox, boxes = null, filter, everything = false, names = null, exact = false, ways = false, quick = false, plan = false, areas = false, coarse = null, shapes: wantShapes = true, members: wantMembers = false, tips = null, themes: onlyThemes = null, onProgress, signal } = {}) {
+    // ring: every feature whose shape meets the box, not only those in its box's tiles
+    // (#719): a tile holds what's there by its point, and a shape sticks out of its tile
+    // by less than the tile's own size (France's 13.96M: at most 0.9986 of its width), so
+    // the tiles that meet the box, and each zoom's ring of tiles round them. (The copy's
+    // blocks and the tiles' themes' blocks have their records' whole boxes: no ring.)
+    async query({ tagged = null, bbox, boxes = null, filter, ring = false, everything = false, names = null, exact = false, ways = false, quick = false, plan = false, areas = false, coarse = null, shapes: wantShapes = true, members: wantMembers = false, tips = null, themes: onlyThemes = null, onProgress, signal } = {}) {
       if (region) {
         bbox = toRegion(bbox);
         if (boxes) boxes = boxes.map(toRegion).filter((b) => !empty(b));
@@ -1172,7 +1177,10 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       const within = boxes ? meetsAny(boxes) : (b) => intersects(b, bbox);
       const pieceReads = []; // (the tiles' pieces it read, if any)
       const given = tagged ? (await taggedBlocks(tagged[0], tagged[1], pieceReads, tagged.length > 2 ? [tagged[2], tagged[3]] : null)).refs : null;
-      const boxTiles = tagged ? [] : boxes ? (await tileList(within, pieceReads)).map((t) => ({ tip: t.tip, zoom: t.zoom, bytes: t.bytes })) : await tilesFor(bbox, pieceReads);
+      // (ring: a tile, or a piece of the tiles' list, by its box grown by its own size each
+      // way: a piece's tiles are as big as it, or smaller.)
+      const ringed = ring ? (b) => { const w = b[2] - b[0], h = b[3] - b[1]; return within([b[0] - w, b[1] - h, b[2] + w, b[3] + h]); } : null;
+      const boxTiles = tagged ? [] : boxes || ring ? (await tileList(ringed || within, pieceReads)).map((t) => ({ tip: t.tip, zoom: t.zoom, bytes: t.bytes })) : await tilesFor(bbox, pieceReads);
       const deepest = Math.max(...boxTiles.map((t) => t.zoom));
       // quick "deepest": the deepest tiles' alone, the quickest first answer (what's
       // small and near: the paths, shops and houses), before the tiles above them.
