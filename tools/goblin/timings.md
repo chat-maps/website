@@ -7,6 +7,48 @@ What a planet build with `tools/goblin/pipeline.sh planet` costs, step by step, 
 
 Each build's record (`tools/goblin/baseline.sh`: its logs, index files, output sizes, machine and commit) is uploaded beside it, as `NAME-baseline`: https://files.furfle.com/site/goblin/planet-YYYYMMDD-baseline/.
 
+## 2026-12-21d: goblin-14 themes in blocks, the by-kind copy deduped
+
+The sidecar built again from the same planet GOB, then packs at goblin-14: a tile's themes in blocks of 32 kB, each with its box (PR 746, PR 749). With kinds' changes since 2026-12-21c: each block gzipped once (PR 740), records between its passes in recbin (PR 744), a record from several tiles once (PR 750), and `tags.bin` in parts (PR 745). Built with PACKS_ONLY=1: no crossings or name index, the site pairs it with planet-names-20261221b. Without PROFILE.
+
+Compared with 2026-12-21c, and its build step with 2026-12-21b's, below.
+
+- **Machine:** the same CPX42 (8 shared vCPUs, AMD EPYC Genoa), 15 GB of memory, no swap. Its disk: 216 GB of 301 GB used after the build.
+- **Code:** commit `dda6cb3`.
+- **Input:** the planet GOB of 2026-12-21, already in WORK.
+- **Total:** 1 h 33 min of steps, then 6 min 37 s of upload, and a second upload pass of 1 min 52 s that sent nothing.
+- **Its files:** https://files.furfle.com/site/goblin/planet-20261221d-baseline/
+
+| Step | Time | Peak memory | 2026-12-21c | What it made |
+|---|---:|---:|---:|---|
+| gob | 16 s | 0.0 GB | 1 min 13 s, 0.1 GB | the planet GOB |
+| build | 50 min 5 s | **12.9 GB** | not run (2026-12-21b: 53 min 57 s, 12.9 GB) | the sidecar |
+| themed | 20 min 0 s | 5.0 GB | 14 min 49 s, 5.1 GB | packs: 59,209 tiles, 47.8 GB |
+| cellparts | 32 s | 1.8 GB | 31 s, 0.6 GB | the packs' parts, cut at cells |
+| kinds | 15 min 38 s | **8.2 GB** | 21 min 58 s, 7.1 GB | the by-kind copy: 18.1 GB; tags.bin: 0.74 GB in 186 parts |
+| areacopy | 6 min 11 s | 5.7 GB | 6 min 40 s, 4.0 GB | the named-areas copy: 2.6 GB |
+| columns | 35 s | 6.9 GB | 35 s, 6.2 GB | head columns |
+| tilesbin | 5 s | 1.1 GB | 4 s, 0.4 GB | tiles.bin, in pieces |
+| kindspieces | 4 s | 0.8 GB | 3 s, 0.4 GB | the by-kind directory, in pieces |
+| upload | 6 min 37 s | | 6 min 38 s | the packs, with rclone |
+| upload | 1 min 52 s | | not run | a second pass: 28,562 files checked, none sent |
+
+### What it made
+
+| | Files | Size | 2026-12-21b |
+|---|---:|---:|---:|
+| Sidecar | 33,401 | 69.5 GB | 32,077, 66.5 GB |
+| … its packs | | 47.8 GB | 45.5 GB |
+| … the by-kind copy | | 18.1 GB | 18.1 GB |
+| … tags.bin | | 0.74 GB | none (2026-12-21c: 0.71 GB) |
+| … the named-areas copy | | 2.6 GB | 2.6 GB |
+
+### Worth watching
+
+- **Memory:** kinds' peak rose to 8.2 GB from 7.1 GB, even with its records in recbin. Most other steps' peaks rose too (cellparts 0.6 to 1.8 GB, areacopy 4.0 to 5.7 GB); not looked into yet.
+- **themed:** 5 min 11 s (35%) slower, and the packs 5% bigger, with themes in blocks.
+- **kinds:** 6 min 20 s (29%) faster.
+
 ## 2026-12-21c: the tag index (packs only)
 
 The packs of 2026-12-21b again, from its sidecar, with kinds' new tag index: `tags.bin`, every key and value of the by-kind copy and the blocks that have them, for `has_tag()` without a kind (PR 731). Built with PACKS_ONLY=1: no crossings or name index, the site pairs it with planet-names-20261221b. With PROFILE=1.

@@ -30,7 +30,7 @@ const NAMES = named("names", "planet-names-20261221b");
 // The map's data (a goblin sidecar), for pois: the map's own (js/core/data.js GOBLIN_URL).
 // The requests' drawer, opened (localStorage): shut unless so.
 const LOG_OPEN = "sql-log-open";
-const GOBLIN = named("goblin", "planet-20261221c");
+const GOBLIN = named("goblin", "planet-20261221d");
 // The help (help.js): its button, or "?" outside the query's box. Try it: an example loaded
 // and run, once start() has said how (else: only loaded).
 let tryIt = ({ sql }) => { $("sql").value = sql; };
