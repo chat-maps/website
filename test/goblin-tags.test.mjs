@@ -94,6 +94,27 @@ test("tags.bin: a tag's features, anywhere, from the copy's blocks that have it"
     // plan: its blocks' bytes, as tagCount says.
     const p = await g.query({ tagged: ["outdoor_seating", "yes"], bbox: world, filter: matchRules([{ outdoor_seating: "yes" }]), plan: true });
     assert.equal(p.bytes, (await g.tagCount("outdoor_seating", "yes")).bytes);
+    // A slice of a tag's blocks (the SQL page's has_tag() with a limit: a few at a time):
+    // its own records alone, the slices together the whole; what it would read first, its
+    // pages, said before they're read.
+    const toilets = matchRules([{ amenity: "toilets" }]);
+    const fresh = await openGoblin("base", { fetch });
+    const whole = await fresh.tagPlan("amenity", "toilets"), one = await fresh.tagPlan("amenity", "toilets", [0, 1]);
+    assert.equal(whole.blocks, (await g.tagCount("amenity", "toilets")).blocks);
+    assert.ok(whole.blocks > 6, `${whole.blocks} blocks`);
+    assert.equal(whole.these, whole.blocks);
+    assert.equal(one.these, 1);
+    assert.ok(one.pageBytes > 0 && one.pageBytes <= whole.pageBytes && one.pages === 1);
+    const all = ids(await g.query({ tagged: ["amenity", "toilets"], bbox: world, filter: toilets }));
+    const got = new Set();
+    for (let at = 0; at < whole.blocks; at += 3) {
+      const part = ids(await g.query({ tagged: ["amenity", "toilets", at, at + 3], bbox: world, filter: toilets }));
+      assert.ok(part.length > 0 && part.length < all.length, `blocks ${at}+3: ${part.length} of ${all.length}`);
+      for (const id of part) got.add(id);
+    }
+    assert.deepEqual([...got].sort(), all);
+    // (Read once: its pages read already, none to read.)
+    assert.equal((await g.tagPlan("amenity", "toilets")).pageBytes, 0);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
