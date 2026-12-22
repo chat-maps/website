@@ -554,6 +554,20 @@ export function installTables(sqlite3, db, ask, scans) {
   const plans = [];
   // Towns' [name, region, country] by id (the reader's): for the town columns, kept a page.
   const townNames = new Map();
+  // Each of their strings, once, in SQLite's memory, as [where, bytes]: for xColumn to hand
+  // over by where it is (sqlite3_result_js makes and frees a copy of each, a row at a time:
+  // select * from addresses in the Region of Waterloo's 67,000 rows, 450 ms of its 1.2 s).
+  // A few hundred strings, kept a page, as townNames is: so SQLITE_STATIC, not copied.
+  const townText = new Map();
+  const townTextOf = (s) => {
+    let t = townText.get(s);
+    if (!t) {
+      const b = enc.encode(s), at = wasm.alloc(b.length || 1);
+      wasm.heap8u().set(b, at);
+      townText.set(s, (t = [at, b.length]));
+    }
+    return t;
+  };
   // (geom's scratch buffer, for xColumn: 64 bytes, a point's GeoJSON fits.)
   const enc = new TextEncoder();
   let scratchAt = 0, scratchView = null;
@@ -561,6 +575,30 @@ export function installTables(sqlite3, db, ask, scans) {
     if (!scratchAt) scratchAt = wasm.alloc(64);
     if (!scratchView || scratchView.buffer !== wasm.heap8u().buffer) scratchView = wasm.heap8u().subarray(scratchAt, scratchAt + 64);
     return scratchView;
+  };
+  // A point's GeoJSON, its x and y (1e-5 degrees, integers) written as digits into b, as
+  // `{"type":"Point","coordinates":[${x / 1e5},${y / 1e5}]}` would be, but with no string
+  // made a row (67,000 rows' geom: 40 ms of it): its length.
+  const POINT_HEAD = enc.encode('{"type":"Point","coordinates":[');
+  const degreesInto = (b, at, v) => {
+    if (v < 0) { b[at++] = 45; v = -v; }
+    const whole = Math.floor(v / 100000);
+    let part = v - whole * 100000;
+    if (whole >= 100) b[at++] = 48 + Math.floor(whole / 100);
+    if (whole >= 10) b[at++] = 48 + (Math.floor(whole / 10) % 10);
+    b[at++] = 48 + (whole % 10);
+    // (Its decimals, five at most, without the zeros at the end: as JS writes it.)
+    if (part) { b[at++] = 46; for (let d = 10000; part; d /= 10) { const q = Math.floor(part / d); b[at++] = 48 + q; part -= q * d; } }
+    return at;
+  };
+  const pointInto = (b, x, y) => {
+    b.set(POINT_HEAD, 0);
+    let at = degreesInto(b, POINT_HEAD.length, x);
+    b[at++] = 44;
+    at = degreesInto(b, at, y);
+    b[at++] = 93;
+    b[at++] = 125;
+    return at;
   };
   // A join's inner pois reads, held: the same tag (and fields) read again and again, a box
   // each row of the outer (bus stops within 800 m of each of 14,000 addresses: 1.6 ms
@@ -904,7 +942,8 @@ export function installTables(sqlite3, db, ask, scans) {
             if (a) X.sqlite3_result_double(pCtx, a[i] / 1e5); else X.sqlite3_result_null(pCtx);
             return;
           }
-          if (cols[k] instanceof Int32Array) { X.sqlite3_result_int(pCtx, cols[k][i]); return; }
+          // (Not a text field's: that would make its strings, rowsOf's, not needed here.)
+          if (!(k in c.text) && cols[k] instanceof Int32Array) { X.sqlite3_result_int(pCtx, cols[k][i]); return; }
           // A town: its name (or region, or country, #561), for the row's town id, the
           // reader's: asked for the kept rows' ids from this one on, 64 rows' at first, then
           // twice as many each time (a limit's few rows ask for few), and kept a page.
@@ -921,7 +960,7 @@ export function installTables(sqlite3, db, ask, scans) {
               Object.assign(c, { townsTo: to, townsRun: c.townsRun * 2 });
             }
             const n = townNames.get(ids[i])?.[TOWN_PART[k]];
-            if (n) capi.sqlite3_result_js(pCtx, n); else X.sqlite3_result_null(pCtx);
+            if (n) { const [at, len] = townTextOf(n); X.sqlite3_result_text(pCtx, at, len, 0); } else X.sqlite3_result_null(pCtx);
             return;
           }
           // (alias_key and osm: textOf's.)
@@ -943,8 +982,8 @@ export function installTables(sqlite3, db, ask, scans) {
           // string made and handed over a row at a time, 2.5 µs each.)
           if (k === "geom") {
             if (!cols.x) { X.sqlite3_result_null(pCtx); return; }
-            const n = enc.encodeInto(`{"type":"Point","coordinates":[${cols.x[i] / 1e5},${cols.y[i] / 1e5}]}`, scratch()).written;
-            X.sqlite3_result_text(pCtx, scratchAt, n, -1);
+            const b = scratch();
+            X.sqlite3_result_text(pCtx, scratchAt, pointInto(b, cols.x[i], cols.y[i]), -1);
             return;
           }
           // A text value, from where toWasm put it ('': NULL). (SQLite copies it: TRANSIENT.)
