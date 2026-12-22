@@ -7,6 +7,35 @@ What a planet build with `tools/goblin/pipeline.sh planet` costs, step by step, 
 
 Each build's record (`tools/goblin/baseline.sh`: its logs, index files, output sizes, machine and commit) is uploaded beside it, as `NAME-baseline`: https://files.furfle.com/site/goblin/planet-YYYYMMDD-baseline/.
 
+## 2026-12-21c: the tag index (packs only)
+
+The packs of 2026-12-21b again, from its sidecar, with kinds' new tag index: `tags.bin`, every key and value of the by-kind copy and the blocks that have them, for `has_tag()` without a kind (PR 731). Built with PACKS_ONLY=1: no crossings or name index, the site pairs it with planet-names-20261221b. With PROFILE=1.
+
+Compared with 2026-12-21b, below.
+
+- **Machine:** the same CPX42 (8 shared vCPUs, AMD EPYC Genoa), 15 GB of memory, no swap. Its disk: 175 GB of 301 GB used after the build.
+- **Code:** commit `a8f1623`.
+- **Input:** 2026-12-21b's sidecar, still in WORK: the build step wasn't run.
+- **Total:** 45 min 53 s of steps, then 6 min 38 s of upload after them (with no name index to build beside).
+- **Its files:** https://files.furfle.com/site/goblin/planet-20261221c-baseline/
+
+| Step | Time | Peak memory | 2026-12-21b | What it made |
+|---|---:|---:|---:|---|
+| gob | 1 min 13 s | 0.1 GB | 48 s, 0.0 GB | the planet GOB |
+| themed | 14 min 49 s | 5.1 GB | 15 min 53 s, 5.0 GB | packs: 59,199 tiles, 45.5 GB |
+| cellparts | 31 s | 0.6 GB | 33 s, 0.6 GB | the packs' parts, cut at cells |
+| kinds | 21 min 58 s | **7.1 GB** | 19 min 3 s, 6.0 GB | the by-kind copy: 18.1 GB; tags.bin: 0.71 GB |
+| areacopy | 6 min 40 s | 4.0 GB | 6 min 55 s, 4.1 GB | the named-areas copy: 2.6 GB |
+| columns | 35 s | 6.2 GB | 39 s, 6.2 GB | head columns |
+| tilesbin | 4 s | 0.4 GB | 3 s, 0.4 GB | tiles.bin, in pieces |
+| kindspieces | 3 s | 0.4 GB | 4 s, 0.4 GB | the by-kind directory, in pieces |
+| upload | 6 min 38 s | | 6 min 23 s | the packs, with rclone |
+
+### Worth watching
+
+- **The tag index's cost:** kinds took 2 min 55 s (15%) longer and 1.0 GB more memory; `tags.bin` is 0.71 GB, 1% of the packs.
+- **Everything else** is within a minute of 2026-12-21b.
+
 ## 2026-12-21b: addresses in local order, route_masters by name
 
 A new planet GOB, of 2026-12-21, built with the name index's changes since 2026-12-21a: addresses in their country's order, with `addr:place` (PR 715), route_masters by name (PR 716), and QRank read without a lock around each value (PR 712). Built with PROFILE=1, the first build to have where each step's time went (PR 710, PR 727): a few percent slower.

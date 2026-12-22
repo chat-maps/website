@@ -156,7 +156,7 @@ const GOBLIN = typeof location !== "undefined" && params.get("data") !== "gob";
 // (As a whole URL: the worker's own is another, js/goblin/worker.js.)
 const GOBLIN_URL = CUT || (local && params.get("goblinurl") && !params.has("goblin")
   ? new URL(params.get("goblinurl"), location.href).href.replace(/\/+$/, "")
-  : `https://files.furfle.com/site/goblin/${/^[a-z0-9-]+$/.test(params.get("goblin") || "") ? params.get("goblin") : "planet-20261221b"}`);
+  : `https://files.furfle.com/site/goblin/${/^[a-z0-9-]+$/.test(params.get("goblin") || "") ? params.get("goblin") : "planet-20261221c"}`);
 export const usingGoblin = () => GOBLIN;
 // A name index (goblin-rs names, #334) for pins by name and address: the planet's,
 // or ?names=<name> (files.furfle.com/site/goblin/<name>), or none with ?names=none; on a
