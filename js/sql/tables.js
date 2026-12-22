@@ -48,7 +48,7 @@
 // SQLite asks for rows synchronously; `ask` must answer at once (db.js: it waits on the
 // reader worker). Each read is logged to `scans`.
 import { norm } from "../core/filters.js";
-import { plainStreet, cellOf, LOCAL_ZOOM, NAME_TAGS, osmOf } from "../goblin/names.js";
+import { plainStreet, cellOf, LOCAL_ZOOM, NAME_TAGS, osmOf, osmsOf } from "../goblin/names.js";
 import * as geo from "./geometry.js";
 import { KEYS as KIND_KEYS } from "../goblin/kinds.js";
 
@@ -212,11 +212,18 @@ export const TABLES = {
     },
   },
   addresses: {
-    cols: { number: "TEXT", street: "TEXT", city: "TEXT", town: "TEXT", region: "TEXT", country: "TEXT", lon: "REAL", lat: "REAL", geom: "TEXT" },
+    // (osm: the thing it's on, OSM's id, "w2034991"; osm_all: every thing's with this address
+    // there, a JSON array, ways first, then relations, then nodes: a building's before its
+    // entrance's. #777: read from the tables with ids, only if asked for.)
+    cols: { number: "TEXT", street: "TEXT", city: "TEXT", osm: "TEXT", osm_all: "TEXT", town: "TEXT", region: "TEXT", country: "TEXT", lon: "REAL", lat: "REAL", geom: "TEXT" },
     pushed: ["number", "street"],
     id: ["number", "street", "x", "y"],
     needs: "a house number (number = '35'), or a box: within(geom, 'Kitchener') or lon and lat ranges",
     plan(c, bbox, ask, used = []) {
+      const p = this.planOf(c, bbox, ask, used);
+      return p?.table && (used.includes("osm") || used.includes("osm_all")) ? { ...p, table: `${p.table}_osm` } : p;
+    },
+    planOf(c, bbox, ask, used) {
       const eq = c.number?.find((x) => x.op === "eq");
       const n = eq ? key(eq.v) : null;
       const st = c.street ? startOf(c.street, plainStreet) : null;
@@ -387,7 +394,7 @@ const aliasOf = (b, i) => b.cols.also[i] || b.cols.name[i];
 // flags' QRank (flags >> 2; its lower bits, Wikidata's and pins', not ours to show; pois'
 // flags: the reader's, from the name index's qrank.bin, reader.js poiRows);
 // size_m2: area's (log2 of its box's m², 0 a point).
-const FIELD = { lon: "x", lat: "y", geom: "x", popularity: "flags", size_m2: "area", region: "town", country: "town", alias_key: "tag" };
+const FIELD = { lon: "x", lat: "y", geom: "x", popularity: "flags", size_m2: "area", region: "town", country: "town", alias_key: "tag", osm_all: "osm" };
 const TOWN_PART = { town: 0, region: 1, country: 2 };
 // A text column's value i as a whole number, from its bytes (no string made): null if none.
 const intAt = (t, i) => {
@@ -400,7 +407,8 @@ const intAt = (t, i) => {
 // NAME_TAGS; names' osm, its id in base 36 (js/goblin/names.js osmOf); pois' osm, as OSM
 // has it ("r2062153"), as it is. (Empty: null.)
 export { tagIs };
-export const textOf = (table, k, v) => (!v ? null : k === "alias_key" ? NAME_TAGS[+v] : table === "names" ? osmOf(v) : v);
+// Addresses' osm, the first of its ids ("w1a2b;n3c4"), and osm_all, all of them (a JSON array).
+export const textOf = (table, k, v) => (!v ? null : k === "alias_key" ? NAME_TAGS[+v] : table === "addresses" ? (k === "osm_all" ? JSON.stringify(osmsOf(v)) : osmOf(v.split(";")[0])) : table === "names" ? osmOf(v) : v);
 const fieldsOf = (col) => (col === "lon" ? ["x"] : col === "lat" ? ["y"] : col === "geom" ? ["x", "y"] : col === "alias" ? ["also", "name"] : [FIELD[col] || col]);
 
 // A row's rowid: a hash of what it is (its table's id fields; crossings', which way round
@@ -964,7 +972,7 @@ export function installTables(sqlite3, db, ask, scans) {
             return;
           }
           // (alias_key and osm: textOf's.)
-          if (k === "alias_key" || k === "osm") {
+          if (k === "alias_key" || k === "osm" || k === "osm_all") {
             const t = c.batch.text?.[FIELD[k] || k], v = t && t.starts[i + 1] - 1 > t.starts[i] ? String.fromCharCode(...t.bytes.subarray(t.starts[i], t.starts[i + 1] - 1)) : "";
             const out = textOf(name, k, v);
             if (out) capi.sqlite3_result_js(pCtx, out); else X.sqlite3_result_null(pCtx);

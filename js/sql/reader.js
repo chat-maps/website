@@ -1,7 +1,7 @@
 // The worker that reads the name index (js/goblin/names.js, async), for db.js's virtual
 // table, which waits for it on shared memory: one answer at a time, as JSON, in chunks
 // the size of the shared buffer.
-import { openNames } from "../goblin/names.js";
+import { openNames, plainTable } from "../goblin/names.js";
 import { decodePool } from "../goblin/namesdecode.js";
 import { searchPlaces, describePlace } from "../core/places.js";
 import { boundaryOf } from "../core/boundaries.js";
@@ -185,16 +185,17 @@ function cellBox(cell) {
   return [(x / k) * 360 - 180, lat(y + 1), ((x + 1) / k) * 360 - 180, lat(y)];
 }
 function piecesOf({ table, prefix, bbox, cells }) {
-  if (!names.index.tables[table]) throw new Error(`this name index has no ${table} table (an older build?)`);
+  if (!names.index.tables[table]) throw new Error(table.endsWith("_osm") ? "addresses: this name index has no osm ids (built before #777)" : `this name index has no ${table} table (an older build?)`);
   const all = names.index.areas || [{ id: "", box: [-180, -90, 180, 90] }];
-  if (table === "addrall") return [{ area: "", prefix }];
-  if (table === "addrcell" || table === "addrst") return cells.flatMap((c) => all.filter((a) => meets(a.box, cellBox(c))).map((a) => ({ area: a.id, prefix: `${c}|${prefix}` })));
+  const t = plainTable(table);
+  if (t === "addrall") return [{ area: "", prefix }];
+  if (t === "addrcell" || t === "addrst") return cells.flatMap((c) => all.filter((a) => meets(a.box, cellBox(c))).map((a) => ({ area: a.id, prefix: `${c}|${prefix}` })));
   return all.filter((a) => meets(a.box, bbox)).map((a) => ({ area: a.id, prefix }));
 }
 async function search(q) {
   // (An index without addrst, built before it: the cells' addresses, tables.js's test
   // keeping the street's.)
-  if (q.table === "addrst" && !names.index.tables.addrst) q = { ...q, table: "addrcell", prefix: "" };
+  if (plainTable(q.table) === "addrst" && !names.index.tables[q.table]) q = { ...q, table: q.table.replace("addrst", "addrcell"), prefix: "" };
   const pieces = piecesOf(q);
   const scan = { id: ++lastScan, table: q.table, fields: q.fields, pieces, at: 0, skip: 0, group: 1, from: spent, unit: q.cells ? "cell" : "area", units: q.cells ? q.cells.length : pieces.length };
   scans.set(scan.id, scan);
