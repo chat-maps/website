@@ -402,6 +402,12 @@ pub fn write(out: &mut Vec<u8>, r: &Rec) {
     }
 }
 
+/// A record's type and ID, from write's bytes.
+pub fn type_and_id(b: &[u8]) -> (u8, u64) {
+    let mut r = Reader { b, i: 1, v2: true, squares: Vec::new() };
+    (b[0], r.uv())
+}
+
 /// Bytes (recbin.mjs encodeRecords's, or Rec::write_bin's) -> the records.
 pub fn decode(b: &[u8]) -> Vec<Rec> {
     assert!(b.starts_with(MAGIC) || b.starts_with(MAGIC_1), "recbin: not a records file");
