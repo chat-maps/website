@@ -292,13 +292,15 @@ function finish(scan, chunks) {
 // tiles the counts say have the most matches in the box, enough for the limit twice
 // over; then, only if SQLite asks for more, every feature as above but those.
 const MAX_AHEAD = 4 * 1048576; // (bytes)
+let TAG_MIN = 2 * 1048576; // (a kind's read under it: not the index's, its pages alone a few hundred kB)
+const KIND_TILES = 64; // (a kind and another key's tag in a box of more tiles: the index, #789)
 const TAG_FIRST = 8; // (blocks: a has_tag() with a limit, anywhere: its first read, #730)
 // ring: the rows whose shape meets the box, not only those whose point is in it (#719,
 // crosses(): js/goblin/index.js query's ring), the tiles round the box's too. Without: by
 // their points (query's points), so a feature whose point is outside the box has no huge
 // shape read for it, nor its members' (#779): its row isn't kept. Nor a routes block whose
 // rows' points miss it (#724).
-async function pois({ rules, anyKind = false, relation = null, tagged = null, bbox, boxes, fields, ahead = false, limit = null, rank = null, ring = false, costly = false }) {
+async function pois({ rules, anyKind = false, relation = null, tagged = null, bbox, boxes, fields, ahead = false, limit = null, rank = null, ring = false, costly = false, alt = null }) {
   const filter = filterFor(["rules", rules]);
   // A relation by its id, anywhere (#685: js/goblin/index.js relation), if its tags pass.
   if (relation != null && !bbox) {
@@ -318,8 +320,33 @@ async function pois({ rules, anyKind = false, relation = null, tagged = null, bb
   // With a box, the box's tiles first, if they fit the budget (#789): the index has only
   // the by-kind copy's records (poi, land, routes; a rare key's of the rest), and every
   // block with the tag, wherever it is. The tiles have them all, and only the box's.
+  // A kind and another key's tag (alt, tables.js): the tag index's blocks with the tag, if
+  // they're cheaper than every feature of the kind in the box (#789). The by-kind copy has
+  // every record of every kind: none missed. (Not a ring's: the index's are by points.)
+  if (alt && bbox && !ahead && !ring) {
+    // (In a box of many tiles, by the index's own counts, read cheaply: the tag in under
+    // a quarter of the kind's blocks. A plan of the kind there reads much of the copy's
+    // directory itself: France's bus routes', 16 MB, where the index has them all for 3.
+    // In a smaller box, both planned, the kind's first: the index's only if its pages
+    // alone cost less.)
+    const [k, v, kk, kv] = alt;
+    // (A kind's read under TAG_MIN: read, the index's pages not even looked at.)
+    const choice = await readMap(async (g, signal) => {
+      if (!g.hasTags) return null;
+      const many = (await g.tilesFor(bbox)).length > KIND_TILES;
+      const byKind = many ? Infinity : (await g.query({ bbox, ...(boxes ? { boxes } : {}), filter, points: true, shapes: false, plan: true, signal })).bytes;
+      if (byKind < TAG_MIN) return null;
+      const p = await g.tagPlan(k, v);
+      if (spent + p.pageBytes > budget) return null;
+      if (many) return 4 * p.blocks < (await g.tagPlan(kk, kv)).blocks ? [k, v] : null;
+      if (p.pageBytes >= byKind) return null;
+      const byTag = p.pageBytes + (await g.query({ tagged: [k, v], bbox, ...(boxes ? { boxes } : {}), filter, shapes: false, plan: true, signal })).bytes;
+      return byTag < byKind ? [k, v] : null;
+    }).catch((e) => { if (/over budget/.test(e?.message)) throw e; return null; });
+    if (choice) tagged = choice;
+  }
   let tilesNeed = Infinity;
-  if (tagged && bbox && !ahead) {
+  if (tagged && anyKind && bbox && !ahead) {
     const p = await readMap((g, signal) => g.query({ bbox, ...(boxes ? { boxes } : {}), filter, points: true, shapes: false, plan: true, signal })).catch((e) => { if (/over budget/.test(e?.message)) throw e; return null; });
     if (p && spent + p.bytes <= budget) tagged = null;
     else if (p) tilesNeed = p.bytes;
@@ -399,7 +426,7 @@ async function morePois(scan) {
   return { scan: scan.id, chunks: [chunkOf(poiRows(rest, scan.pois), fields)], fields, done: true, areas: scan.areas, read: scan.areas, unit: "box" };
 }
 // (For tests: pois() on this map's data and budget, without the worker's messages.)
-export const forTests = { pois, use(g, b = Infinity) { goblin = Promise.resolve(g); budget = b; spent = 0; epoch++; stopped = false; mapStop = new AbortController(); } };
+export const forTests = { pois, tagMin(n) { TAG_MIN = n; }, use(g, b = Infinity) { goblin = Promise.resolve(g); budget = b; spent = 0; epoch++; stopped = false; mapStop = new AbortController(); } };
 // The map's data, read for this query (its reads counted, and stopped once it's over
 // budget: signal).
 async function readMap(read) {
