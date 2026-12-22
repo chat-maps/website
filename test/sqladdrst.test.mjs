@@ -27,3 +27,13 @@ test("addrst's rows, spread: a row an address, its number, street and point", ()
   // (Without its numbers wanted, as before: a row a street.)
   assert.equal(blockRows(text, fields, "addrst", "", null, []).length, 2);
 });
+
+test("addresses: a street and no box or number says it needs a box", () => {
+  const street = [{ op: "eq", v: "Northlake Drive" }];
+  assert.match(TABLES.addresses.plan({ street }, null, null, []).error, /a street needs a box/);
+  assert.match(TABLES.addresses.plan({ street: [{ op: "like", v: "northlake%" }] }, null, null, []).error, /a street needs a box/);
+  // (Nothing at all: no plan, the table's needs as before.)
+  assert.equal(TABLES.addresses.plan({}, null, null, []), null);
+  // (A number, with or without the street: as before.)
+  assert.equal(TABLES.addresses.plan({ street, number: [{ op: "eq", v: "35" }] }, null, null, []).table, "addrall");
+});

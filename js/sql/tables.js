@@ -228,7 +228,9 @@ export const TABLES = {
       // address in the cells, #574. It has no city: with city, addrcell's.)
       if (cells && n == null && st?.prefix && !used.includes("city") && cells.length <= CELL_ALL) return { table: "addrst", prefix: st.prefix, cells, need, test };
       if (cells && (cells.length <= CELL_MAX || (n == null && cells.length <= CELL_ALL))) return { table: "addrcell", prefix: n == null ? "" : rest, cells, need, test };
-      if (n == null) return cells ? { error: `addresses: that box is ${cells.length} cells; without a house number, at most ${CELL_ALL}` } : null;
+      if (n == null) return cells ? { error: `addresses: that box is ${cells.length} cells; without a house number, at most ${CELL_ALL}` }
+        // (A street alone: the planet's every one of that name, so a box, said so.)
+        : st?.prefix ? { error: "addresses: a street needs a box too (or a house number): street = 'Northlake Drive' and within(geom, 'Waterloo, Ontario')" } : null;
       return { table: bbox ? "addr" : "addrall", prefix: rest, need, test };
     },
   },
