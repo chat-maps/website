@@ -33,6 +33,7 @@ const rootJson = {
   version: whole.version,
   parts: whole.parts,
   ...(whole.keys && { keys: whole.keys }),
+  ...(whole.covers && { covers: whole.covers }),
   file,
   count: kinds.length,
   refs: refs.map((r) => [...r.slice(0, 3), null, ...r.slice(4)]),

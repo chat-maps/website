@@ -26,6 +26,10 @@ for (let i = 0; i < 1200; i++) {
 records.push({ t: "w", id: 5001, tags: { highway: "residential", name: "Main Street" }, g: { type: "LineString", coordinates: [[-80.5, 43.4], [-80.49, 43.41]] } });
 records.push({ t: "w", id: 5002, tags: { building: "yes" }, g: { type: "Polygon", coordinates: [[[-80.5, 43.4], [-80.4999, 43.4], [-80.4999, 43.4001], [-80.5, 43.4]]] } });
 records.push({ t: "w", id: 5003, tags: { highway: "pedestrian", leisure: "park", name: "Plaza Park" }, g: { type: "Polygon", coordinates: [[[-80.3, 43.3], [-80.29, 43.3], [-80.29, 43.31], [-80.3, 43.3]]] } });
+// Many roads, and a roundabout among them: junction, a key too rare on roads for the
+// tiles to be read for it, so the copy holds it too (#752).
+for (let i = 0; i < 100; i++) records.push({ t: "w", id: 7001 + i, tags: { highway: "residential", name: `Road ${i}` }, g: { type: "LineString", coordinates: [[-80 + i * 0.01, 43.6], [-80 + i * 0.01, 43.61]] } });
+records.push({ t: "w", id: 7500, tags: { highway: "primary", junction: "roundabout" }, g: { type: "LineString", coordinates: [[-80.1, 43.7], [-80.09, 43.7], [-80.09, 43.71], [-80.1, 43.7]] } });
 // Cafés that are parks too: filed under both kinds (#442).
 for (let i = 0; i < 5; i++) records.push({ t: "n", id: 6001 + i, tags: { amenity: "cafe", leisure: "park", type: "multipolygon", name: `Park Café ${i}` }, p: [-79 + i * 0.5, 44.5] });
 
@@ -106,7 +110,7 @@ test("goblin kinds: the same features as the tiles alone", async () => {
     const k = JSON.parse(readFileSync(join(out, "kinds.json")));
     assert.equal(k.version, 3);
     assert.deepEqual(k.keys, KEYS, "the keys its kinds are of, for the reader");
-    assert.deepEqual(k.kinds, KINDS.map(([a, b]) => `${a}=${b}`).sort());
+    assert.deepEqual(k.kinds, [...KINDS.map(([a, b]) => `${a}=${b}`), "junction=roundabout"].sort(), "and a road's rare kind's (#752)");
     const kindsEntry = JSON.parse(readFileSync(join(out, "index.json"))).kinds;
     assert.deepEqual(kindsEntry, { index: "kinds.json", version: 3, tags: { parts: [0], root: kindsEntry.tags.root, version: 2 } }, "and the tag index, #730");
     // (Its refs' summaries list the keys with values, and the kinds', alone: the rest, after, #442.)
@@ -161,6 +165,22 @@ test("goblin kinds: the same features as the tiles alone", async () => {
       const q = await g.query({ bbox, filter });
       const read = q.stats.reads.filter(([k]) => /\|kb\d+$|\|\d+:[\d.]+$/.test(k)).reduce((n, [, m]) => n + m, 0);
       assert.ok(p.bytes <= read && read <= p.bytes + 16384 * 4, `planned ${p.bytes}, read ${read}`);
+    }
+    // A key rare on roads (#752): the copy holds its roads too, filed under its kind alone
+    // (not highway=primary), so its query reads no road tiles.
+    assert.ok(k.covers.roads.includes("junction") && !k.covers.roads.includes("highway"), JSON.stringify(k.covers));
+    assert.ok(!k.kinds.includes("highway=primary") && k.kinds.includes("junction=roundabout"));
+    {
+      const rounds = matchRules([{ junction: "roundabout" }]);
+      [a, b] = await both({ bbox, filter: rounds });
+      assert.ok(b.stats.kinds);
+      assert.deepEqual(ids(b), ["way/7500"]);
+      assert.deepEqual(ids(b), ids(a));
+      const p = await (await openGoblin("base", { fetch, kinds: 0, choose: false })).query({ bbox, filter: rounds, plan: true });
+      assert.deepEqual(Object.keys(p.themes), [], "no tiles' themes");
+      // (A key it doesn't hold all of, highway: the tiles', the roundabout once.)
+      [a, b] = await both({ bbox, filter: matchRules([{ highway: "primary" }, { junction: "roundabout" }]) });
+      assert.deepEqual(ids(b), ["way/7500"]);
     }
     // What it leaves out (roads, buildings): from the tiles.
     for (const filter of [(t) => !!t.highway, (t) => t.building === "yes"]) {
