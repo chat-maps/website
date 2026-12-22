@@ -434,8 +434,9 @@ export function poiRows(features, { rules, anyKind = false, fields, ranks = null
     if (want.has("flags")) { const w = /^\s*Q(\d+)\s*$/.exec(p.wikidata || ""); r.flags = ranks ? String((w ? ranks.get(+w[1]) || 0 : 0) << 2) : ""; }
     if (want.has("x") || want.has("y")) {
       // (A shape's label point, as the build's for a feature that keeps no shape, #582: once
-      // its box's middle, outside an L-shaped park or a ring.)
-      const b = p["@bbox"], c = f.geometry?.type === "Point" ? f.geometry.coordinates : (f.geometry && labelPoint(f.geometry)) || (b ? [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2] : [0, 0]);
+      // its box's middle, outside an L-shaped park or a ring. Its own, "@point", where its
+      // shape was read for it after: the same with shape asked for or not.)
+      const b = p["@bbox"], c = p["@point"] || (f.geometry?.type === "Point" ? f.geometry.coordinates : (f.geometry && labelPoint(f.geometry)) || (b ? [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2] : [0, 0]));
       r.x = Math.round(c[0] * 1e5); r.y = Math.round(c[1] * 1e5);
     }
     if (want.has("tags")) { const tags = {}; for (const k in p) if (k[0] !== "@") tags[k] = p[k]; r.tags = JSON.stringify(tags); }

@@ -21,6 +21,7 @@ import { relationShape, memberThemes } from "./assemble.js";
 import { decodeRelationsRoot, relationBlock, codeIn, tileOf } from "./relations.js";
 import { decodeTagsRoot, decodeTagsPage, decodeTagsList, decodeTagsTable, tagsChunk, tagsIn, hashOf } from "./tags.js";
 import { tileBounds, bboxFromBox } from "../gob/mercator.js";
+import { labelPoint } from "../core/measure.js";
 
 const TYPES = { n: "node", w: "way", r: "relation" };
 const TILES_AT_ONCE = 32;
@@ -1331,6 +1332,12 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
           }
           const f = { type: "Feature", id: `${type}/${r.id}`, properties, geometry: null };
           const huge = big?.get(key);
+          // Its own point ("@point"), where its shape may be one read for it after: its huge
+          // shapes', or its members' (#646, those in the tiles read, so near the box). Its
+          // point is then the same with its shape or without (the SQL page's lon and lat):
+          // its outline's label point, else the build's.
+          const assembled = r.t === "r" && r.m && !r.g && !r.o && !huge && wantShapes && !quick;
+          if ((huge || assembled) && (r.o || r.p || r.b)) properties["@point"] = !r.g && r.o && !huge?.some((b) => b.kind === "o") ? labelPoint(r.o) : r.p || [(r.b[0] + r.b[2]) / 2, (r.b[1] + r.b[3]) / 2];
           if (huge && quick) { seen.delete(key); continue; } // (for the full answer)
           if (huge && !wantShapes) setShape(f, null, r.o, r.p);
           else if (huge && coarse && r.o && huge.every((b) => b.tol !== undefined) && !nearEdge(r.o, r.b || box, Math.max(...huge.map((b) => b.tol)), coarse)) {
@@ -1339,7 +1346,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
             stats.coarse = (stats.coarse || 0) + 1;
           } else if (huge) shapes.push([f, r, huge]);
           else setShape(f, r.g, r.o, r.p);
-          if (r.t === "r" && r.m && !r.g && !r.o && !huge && wantShapes && !quick) rels.push([f, r]);
+          if (assembled) rels.push([f, r]);
           out.push(f);
         }
       }
