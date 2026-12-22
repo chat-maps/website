@@ -270,10 +270,10 @@ rclone_r2() {
 up_files() {
   local dir=$1 dest=$BUCKET/$2
   if [ "$UPLOADER" = rclone ]; then
-    rclone_r2 copy "$dir" ":s3:$dest" --exclude "*.json" --exclude ".uploaded-*" --header-upload "Content-Type: application/octet-stream"
+    rclone_r2 copy "$dir" ":s3:$dest" --exclude "*.json" --exclude ".uploaded-*" --exclude "keycounts.json.gz" --header-upload "Content-Type: application/octet-stream"
     rclone_r2 copy "$dir" ":s3:$dest" --filter "- /index.json" --filter "+ *.json" --filter "- *" --header-upload "Content-Type: application/json"
   else
-    aws_env aws s3 sync "$dir" "s3://$dest" --endpoint-url "${UPLOAD_ENDPOINT:-$R2}" --only-show-errors --exclude "*.json" --exclude ".uploaded-*" --content-type application/octet-stream
+    aws_env aws s3 sync "$dir" "s3://$dest" --endpoint-url "${UPLOAD_ENDPOINT:-$R2}" --only-show-errors --exclude "*.json" --exclude ".uploaded-*" --exclude "keycounts.json.gz" --content-type application/octet-stream
     aws_env aws s3 cp "$dir" "s3://$dest" --recursive --endpoint-url "${UPLOAD_ENDPOINT:-$R2}" --only-show-errors --exclude "*" --include "*.json" --exclude "index.json" --content-type application/json
   fi
 }

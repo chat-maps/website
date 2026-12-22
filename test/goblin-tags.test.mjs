@@ -53,7 +53,8 @@ test("tags.bin: a tag's features, anywhere, from the copy's blocks that have it"
     goblin(["themed", join(dir, "src"), out], { env: { ...process.env, JOBS: "1" }, stdio: "ignore" });
     // (Small blocks: many, so a tag's are some of them.)
     // (Small parts too, #743: many, a lookup's pieces in several.)
-    goblin(["kinds", join(dir, "src"), out], { env: { ...process.env, BLOCK_KB: "2", CELL_MAX: "2000", PART_MAX: "300" }, stdio: "ignore" });
+    // (No widening, #789: the road and building left out, as the copy would a key of theirs.)
+    goblin(["kinds", join(dir, "src"), out], { env: { ...process.env, BLOCK_KB: "2", CELL_MAX: "2000", PART_MAX: "300", WIDEN_MAX: "0" }, stdio: "ignore" });
     const kinds = JSON.parse(readFileSync(join(out, "index.json"))).kinds;
     assert.deepEqual(kinds.tags, { parts: kinds.tags.parts, root: kinds.tags.root, version: 2 });
     assert.ok(kinds.tags.parts.length > 3 && kinds.tags.parts[0] === 0, `${kinds.tags.parts.length} parts`);

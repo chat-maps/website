@@ -1113,6 +1113,15 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       const runs = pageRuns(root, pagesOf(root, some));
       return { blocks: list.length, these: some.length, pages: runs.reduce((n, r) => n + r.pages.length, 0), requests: runs.length, pageBytes: runs.reduce((n, r) => n + r.length, 0) };
     },
+    // Whether the tag index has every feature with the key (#789: tags.bin's outside 0):
+    // true, false (some it doesn't hold: roads, buildings, points of it), or null (a build
+    // before it can't say).
+    async tagComplete(key, reads = []) {
+      if (!TAGS) throw new Error("goblin: this build has no tag index (tags.bin)");
+      const root = await tagsRootOf(reads);
+      if (root.version < 2) return null;
+      return root.keys.get(key)?.outside === 0;
+    },
     async tagCount(key, value = "*", reads = []) {
       if (!TAGS) throw new Error("goblin: this build has no tag index (tags.bin)");
       const { refs, records } = await taggedBlocks(key, value, reads);
