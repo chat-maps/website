@@ -1095,7 +1095,7 @@ impl Blocker<'_> {
         self.lists.into_par_iter().map(|list| made(list, keys, cap, tags)).collect()
     }
 }
-/// A block's records, encoded (plain or by key sets, the smaller gzipped), and its summary.
+/// A block's records, encoded (whole tag sets) and gzipped, and its summary.
 fn made(list: Vec<Line>, keys: Option<&HashSet<String>>, cap_block: usize, tags: bool) -> Made {
     let bx = box_of(list.iter().map(|x| &x.bx));
     let big: Vec<Value> = list.iter().flat_map(|x| x.big.iter().cloned()).collect();
@@ -1137,11 +1137,8 @@ fn made(list: Vec<Line>, keys: Option<&HashSet<String>>, cap_block: usize, tags:
         }
     }
     let tags = counted.into_iter().map(|((k, h), n)| (k.to_string(), h, n)).collect();
-    let both = encode(&refs, true);
-    // (The smaller before gzip, gzipped, not both gzipped for the smaller after: every block
-    // deflated once, not twice (deflate: 12% of the planet's CPU here). Ontario: 646.9 MB,
-    // not 646.7; a sixth of the time the other is smaller after, by a little.)
-    let bytes = gzip(if both.keysets.len() < both.plain.len() { &both.keysets } else { &both.plain });
+    // (Whole tag sets, #738: key sets were smaller for a quarter of the blocks, by little.)
+    let bytes = gzip(&encode(&refs, false).plain);
     let mut head = head_of(&recs, keys, None);
     head.push('}');
     let mut sum = Vec::new();
