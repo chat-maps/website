@@ -57,7 +57,7 @@ export const TABLES = {
   },
   pois: {
     blurb: "Every feature in the map's data, indexed by each of its tags. Cafés, parks, bus stops, ski runs, boundaries: anything OSM maps.",
-    needs: "<b>Needs a tag and a box.</b> <code>kind = 'amenity=cafe'</code> (or <code>like 'amenity=%'</code>), and <code>within(geom, …)</code> or <code>lon</code>/<code>lat</code> ranges. <b>TODO:</b> say that without a tag, in a box at most 1 km across, it reads every feature (kind NULL). <b>TODO:</b> say that <code>has_tag(tags, 'key=value')</code> with no kind needs no box: it works anywhere (kind NULL).",
+    needs: "<b>Best with a tag and a box.</b> <code>kind = 'amenity=cafe'</code> (or <code>like 'amenity=%'</code>), and <code>within(geom, …)</code> or <code>lon</code>/<code>lat</code> ranges.<br>Can be used without a tag on small (~1km2) boxes, will read every feature.<br>Can be used without a box when <code>has_tag(tags, 'key')</code> (or <code>has_tag(tags, 'key=value')</code> or <code>tags->>'key' = 'value'</code>) is present.",
     cols: [
       ["kind", "One tag, <code>key=value</code>. A feature with several tags will appear as multiple rows, once per tag.", "read"],
       ["name", "Its <code>name</code> tag, if any."],
