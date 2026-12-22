@@ -107,6 +107,18 @@ function setShape(f, g, o, p) {
   f.geometry = g || o || { type: "Point", coordinates: p };
 }
 
+// At most this many of the map data's requests at once; the rest wait their turn. (A tag
+// anywhere asked for 3,491 pages of tags.bin at once, and Chrome refused 2,116 of them,
+// net::ERR_INSUFFICIENT_RESOURCES; most queries make fewer than this.)
+export const MAX_REQUESTS = 32;
+let inFlight = 0;
+const waitingTurn = [];
+async function inTurn(fn) {
+  if (inFlight >= MAX_REQUESTS) await new Promise((go) => waitingTurn.push(go));
+  inFlight++;
+  try { return await fn(); } finally { inFlight--; waitingTurn.shift()?.(); }
+}
+
 // columns: a box of at least this many tiles reads the head columns (js/goblin/columns.js,
 // #333), where the sidecar has them, rather than its tiles' heads (by default every box:
 // on a phone, Utah's hospitals 3.0 s -> 2.6 s, cities a tie with less read); Infinity: never.
@@ -218,12 +230,15 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     return { bytes, fromCache: got.every((g) => g.fromCache) };
   };
   // A range of one file: { bytes, fromCache }.
+  // (In turn: at most MAX_REQUESTS at once, each till its body is read.)
   const rangeOf = async (what, file, at, length) => {
     const url = `${base}/${file}?r=${at}-${length}${bust ? `&b=${Math.random().toString(36).slice(2)}` : ""}`;
-    const r = await fetchFn(url, { headers: { Range: `bytes=${at}-${at + length - 1}` } });
-    if (!r.ok) throw new Error(`goblin: ${what}: HTTP ${r.status}`);
-    if (r.status !== 206) throw new Error(`goblin: ${what}: no range support (HTTP ${r.status})`);
-    const bytes = new Uint8Array(await r.arrayBuffer());
+    const bytes = await inTurn(async () => {
+      const r = await fetchFn(url, { headers: { Range: `bytes=${at}-${at + length - 1}` } });
+      if (!r.ok) throw new Error(`goblin: ${what}: HTTP ${r.status}`);
+      if (r.status !== 206) throw new Error(`goblin: ${what}: no range support (HTTP ${r.status})`);
+      return new Uint8Array(await r.arrayBuffer());
+    });
     // (By its address as the browser keeps it: "../" taken out, as for a sidecar's index
     // that points at another's packs.)
     let name = url;

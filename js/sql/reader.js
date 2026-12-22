@@ -19,10 +19,14 @@ let names, port, ctrl, data, pending = null, sent = 0, goblinBase, goblin = null
 // against it between batches, so may end a batch past it.
 let spent = 0, budget = Infinity;
 const mb = (b) => (b < 1048576 ? `${Math.round(b / 1024)} kB` : `${(b / 1048576).toFixed(b < 10485760 ? 1 : 0)} MB`);
+// Stopped (the page's Stop): the query's reads and those it would make fail, till the next
+// query begins; and the map's in flight are cancelled (mapStop).
+let stopped = false, mapStop = new AbortController();
 function withinBudget() {
+  if (stopped) throw new Error("stopped");
   if (spent > budget) throw new Error(`over budget: this query has read ${mb(spent)}, over its ${mb(budget)} budget`);
 }
-const logged = (url, init) => counted(fetch, url, init);
+const logged = (url, init) => (stopped ? Promise.reject(new Error("stopped")) : counted(fetch, url, init));
 // (Places' files a range at its own address: js/core/rangefetch.js.)
 const loggedRanges = (url, init) => counted(rangeFetch, url, init);
 // The map's data's reads: pois' query is one big read, so stopped at its next fetch past
@@ -32,7 +36,7 @@ let epoch = 0, poisEpoch = -1;
 const loggedMap = (url, init) => {
   if (poisEpoch !== epoch) return Promise.reject(new Error("that query is over"));
   withinBudget();
-  return counted(fetch, url, init, true);
+  return counted(fetch, url, { ...init, signal: mapStop.signal }, true);
 };
 // To the page: each request as it starts ({ started }), once its headers say its bytes
 // ({ request }, for the log and the query's count), and once its body is read
@@ -480,6 +484,7 @@ async function outline({ place }) {
 }
 
 onmessage = async ({ data: m }) => {
+  if (m.stop) { stopped = true; mapStop.abort(); return; }
   ({ port, ctrl, data } = m);
   data = new Uint8Array(m.data);
   ctrl = new Int32Array(m.ctrl);
@@ -490,14 +495,14 @@ onmessage = async ({ data: m }) => {
   port.onmessage = async ({ data: q }) => {
     if (q.next) return chunk();
     try {
-      if (q.begin) { epoch++; spent = 0; budget = q.budget ?? Infinity; timing = { searchMs: 0, encodeMs: 0 }; return answer({}); }
+      if (q.begin) { epoch++; spent = 0; stopped = false; mapStop = new AbortController(); budget = q.budget ?? Infinity; timing = { searchMs: 0, encodeMs: 0 }; return answer({}); }
       if (q.timing) return answer({ timing });
       const t0 = performance.now();
       const res = q.towns ? await townsOf(q) : q.crossUnder ? await crossUnder(q) : q.place != null ? await outline(q) : q.rules ? await pois(q) : q.scan != null ? await more(q) : await search(q);
       timing.searchMs += performance.now() - t0;
       if (res.chunks) { const { chunks, fields, ...meta } = res; answerRows(meta, chunks, fields); } else answer(res);
     } catch (e) {
-      answer({ error: String(e?.message || e) });
+      answer({ error: stopped ? "stopped" : String(e?.message || e) });
     }
   };
   try { names = await names; postMessage({ ready: true }); } catch (e) { postMessage({ error: String(e?.message || e) }); }
