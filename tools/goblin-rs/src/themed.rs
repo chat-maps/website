@@ -151,6 +151,51 @@ pub struct Converted {
     pub bounds: Vec<u8>,
     /// Its relations' ids and themes, for relations.bin (#685: relindex.rs).
     pub rels: Vec<(i64, u8)>,
+    /// The weight (weight_of) of the records of each theme the by-kind copy leaves out
+    /// (COVERABLE) that have each of its kinds' keys (KIND_KEYS), and of them all (the
+    /// last): for goblin-rs kinds, which copies those of the rare keys too (#752).
+    pub kind_weights: KindWeights,
+}
+
+/// The themes the by-kind copy holds only some of (kinds.rs covers, #752): buildings,
+/// points and roads. (addresses: none has a kind's key, else it's poi.)
+pub const COVERABLE: [usize; 3] = [1, 3, 5];
+pub type KindWeights = [[u64; crate::kinds::KIND_KEYS.len() + 1]; 7];
+fn kind_weights(records: &[Rec]) -> KindWeights {
+    let mut w: KindWeights = [[0; crate::kinds::KIND_KEYS.len() + 1]; 7];
+    for r in records {
+        let th = theme_of(r);
+        if !COVERABLE.contains(&th) {
+            continue;
+        }
+        let n = crate::themes::weight_of(r) as u64;
+        w[th][crate::kinds::KIND_KEYS.len()] += n;
+        for (i, k) in crate::kinds::KIND_KEYS.iter().enumerate() {
+            if r.tag(k).is_some() {
+                w[th][i] += n;
+            }
+        }
+    }
+    w
+}
+/// index.json's kindKeys: { theme: { total, keys: { key: weight } } }, the themes and
+/// keys with any.
+fn kind_keys_json(w: &KindWeights) -> Value {
+    let mut o = Map::new();
+    for th in COVERABLE {
+        let total = w[th][crate::kinds::KIND_KEYS.len()];
+        if total == 0 {
+            continue;
+        }
+        let mut keys = Map::new();
+        for (i, k) in crate::kinds::KIND_KEYS.iter().enumerate() {
+            if w[th][i] > 0 {
+                keys.insert((*k).into(), w[th][i].into());
+            }
+        }
+        o.insert(THEMES[th].into(), serde_json::json!({ "total": total, "keys": keys }));
+    }
+    Value::Object(o)
 }
 
 /// A sidecar tile's records: binary (tileExt rec.zst, the build's: recbin.rs), or JSON.
@@ -217,6 +262,8 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, grid_on: bool,
             on_grid(r, &mut grid);
         }
     }
+    // (Before their huge shapes are taken off: a whole record's weight.)
+    let kind_weights = kind_weights(&records);
     let mut bigs: Vec<Vec<u8>> = Vec::new();
     let mut big = String::from("[");
     let mut at = 0usize;
@@ -355,7 +402,7 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, grid_on: bool,
     for (i, c) in chunks.iter().enumerate() {
         sizes[i] = c.len();
     }
-    Converted { bytes, grid, head: head.len(), way_names: names.len(), chunks: sizes, pieces: piece_bytes.iter().map(|p| p.len()).collect(), blocks, big: at, tallies, bounds: Vec::new(), rels: records.iter().filter(|r| r.t == 2).map(|r| (r.id, theme_of(r) as u8)).collect() }
+    Converted { bytes, grid, head: head.len(), way_names: names.len(), chunks: sizes, pieces: piece_bytes.iter().map(|p| p.len()).collect(), blocks, big: at, tallies, bounds: Vec::new(), rels: records.iter().filter(|r| r.t == 2).map(|r| (r.id, theme_of(r) as u8)).collect(), kind_weights }
 }
 
 /// A JSON value as JSON.stringify writes what JSON.parse made of it.
@@ -496,6 +543,7 @@ pub fn run(src: &str, out: &str) {
     let mut fh = std::io::BufWriter::new(std::fs::File::create(format!("{out}/tiles.0.pack")).unwrap());
     let (mut offset, mut heads, mut big_bytes, mut way_name_bytes) = (0usize, 0usize, 0usize, 0usize);
     let mut per_theme = [0usize; 7];
+    let mut kind_weights_all: KindWeights = [[0; crate::kinds::KIND_KEYS.len() + 1]; 7];
     let mut grid = GridStats::default();
     // (Its heads' tallies, #585: TALLIES, for goblin-rs columns' exact counts. Beside the
     // packs' folder, not in it: not uploaded.)
@@ -596,6 +644,9 @@ pub fn run(src: &str, out: &str) {
                 heads += c.head;
                 for i in 0..7 {
                     per_theme[i] += c.chunks[i];
+                    for (a, b) in kind_weights_all[i].iter_mut().zip(c.kind_weights[i]) {
+                        *a += b;
+                    }
                 }
                 grid.coarse += c.grid.coarse;
                 grid.fine += c.grid.fine;
@@ -698,6 +749,7 @@ pub fn run(src: &str, out: &str) {
         o.insert("parts".into(), ps.into());
     }
     o.insert("themes".into(), THEMES.iter().map(|&t| Value::from(t)).collect());
+    o.insert("kindKeys".into(), kind_keys_json(&kind_weights_all));
     let mut s = String::new();
     js_json(&mut s, &index);
     std::fs::write(format!("{out}/index.json"), s).unwrap();

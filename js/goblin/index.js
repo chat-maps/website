@@ -665,12 +665,27 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     if (!r.ok) throw new Error(`goblin: ${file}: HTTP ${r.status}`);
     // (keys: the ones its kinds are of, js/goblin/kinds.js KEYS; before they were said, OLD_KEYS.)
     // (A root in binary, kinds.root.bin: js/goblin/kindsroot.js.)
-    const { parts, refs, kinds = null, keys = OLD_KEYS, file: piecesFile, ends, lengths } = root?.endsWith(".bin") ? decodeRoot(new Uint8Array(await gunzip(r).arrayBuffer())) : await r.json();
-    if (!root) return { files: partsOf(parts, c.stem), refs, kinds, keys };
+    // (covers: the themes it holds some of, by the keys it holds them for, #752: coverBits.)
+    const { parts, refs, kinds = null, keys = OLD_KEYS, covers = {}, file: piecesFile, ends, lengths } = root?.endsWith(".bin") ? decodeRoot(new Uint8Array(await gunzip(r).arrayBuffer())) : await r.json();
+    if (!root) return { files: partsOf(parts, c.stem), refs, kinds, keys, covers };
     let at = 0;
     const pieces = lengths.map((length) => { const p = { at, length, got: null }; at += length; return p; });
-    return { files: partsOf(parts, c.stem), refs, keys, piecesFile, ends, pieces };
+    return { files: partsOf(parts, c.stem), refs, keys, covers, piecesFile, ends, pieces };
   })().catch((err) => { c.dir = null; throw err; }));
+  // The theme bits a by-kind query reads from the copy, not the tiles: its own themes'
+  // (KINDS_BITS), and each theme it holds some of (covers: buildings, points, roads) for
+  // each of the keys every record the filter matches has one of (kindKeysFor): a
+  // seamark's bridges, buildings and beacons, all in seamark:type's kinds (#752).
+  const coverBits = async (filter) => {
+    const { covers, keys } = await copyIndex(KINDS);
+    const need = kindKeysFor(filter, keys);
+    let bits = KINDS_BITS;
+    if (need?.size) for (const [theme, held] of Object.entries(covers)) {
+      const i = THEMES.indexOf(theme);
+      if (i >= 0 && [...need].every((k) => held.includes(k))) bits |= 1 << i;
+    }
+    return bits;
+  };
   // A query's top refs of a copy, and its kinds (kindsOfQuery's, in the copy's names):
   // { files, refs, want }. With a root, only the top refs in `within` whose kinds it may
   // read (kindKeysFor), their pieces read now if they aren't (neighbours, at most GAP
@@ -1159,7 +1174,8 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     // themes: only these themes of them (bits; poi's pieces' too, to read them), as relation's.
     // tagged: [key, value] (value "*": any): the features with the tag, from the by-kind
     // copy's blocks the tag index says have it (#730: hasTags), not the tiles, in any box:
-    // only the copy's themes (poi, land, routes), and a relation's shape only its own.
+    // only the copy's themes (poi, land, routes, and the roads, buildings and small points
+    // it holds for a rare key, #752), and a relation's shape only its own.
     // ring: every feature whose shape meets the box, not only those in its box's tiles
     // (#719): a tile holds what's there by its point, and a shape sticks out of its tile
     // by less than the tile's own size (France's 13.96M: at most 0.9986 of its width), so
@@ -1200,9 +1216,12 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       // 44 kB not the tiles' 9.8 MB; site=piste, not a kind of the copy's, by the tiles,
       // 0.6 MB not the copy's 8 MB. #383.)
       const parts = !tagged && kindsCopy && choosing && filter.anyOf?.length > 1 ? filter.anyOf : null;
-      const each = parts ? await Promise.all(parts.map((p) => choose(KINDS, inBox, within, p, skipOf, KINDS_BITS, quick, chosen))) : null;
+      // (The themes the copy holds for a filter: its own, and those it holds some of for
+      // the filter's every kind key, #752. Read only where it's read: its index.)
+      const kindBits = (f) => (kindsCopy ? coverBits(f) : KINDS_BITS);
+      const each = parts ? await Promise.all(parts.map(async (p) => choose(KINDS, inBox, within, p, skipOf, await kindBits(p), quick, chosen))) : null;
       const chose = tagged ? { copy: true } : each ? { copy: each.some((c) => c.copy), parts: each.map((c) => c.copy), costs: each.map((c) => c.costs) }
-        : !(areasCopy || kindsCopy) ? null : !choosing || (areasCopy && coarse) ? { copy: true } : await choose(areasCopy ? AREAS : KINDS, inBox, within, filter, skipOf, areasCopy ? ~0 : KINDS_BITS, quick, chosen);
+        : !(areasCopy || kindsCopy) ? null : !choosing || (areasCopy && coarse) ? { copy: true } : await choose(areasCopy ? AREAS : KINDS, inBox, within, filter, skipOf, areasCopy ? ~0 : await kindBits(filter), quick, chosen);
       const onlyAreas = areasCopy && chose.copy;
       const tiles = onlyAreas ? [] : inBox;
       const stats = { themes: 0, tiles: tiles.length, extraTiles: 0, bytes: 0, downloaded: 0, requests: 0, reads: chosen, incompleteRelations: 0, outsideRelations: 0, fromTiles: 0 };
@@ -1227,7 +1246,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       const mixed = each && each.some((c) => c.copy) && each.some((c) => !c.copy);
       const copyF = mixed ? anyOf(parts.filter((_, i) => each[i].copy)) : byKind ? filter : null;
       const tileF = mixed ? anyOf(parts.filter((_, i) => !each[i].copy)) : byKind ? null : filter;
-      const passes = [...(copyF ? [[copyF, KINDS_BITS]] : []), ...(tileF ? [[tileF, 0]] : [])];
+      const passes = [...(copyF ? [[copyF, await kindBits(copyF)]] : []), ...(tileF ? [[tileF, 0]] : [])];
       let kindDone = 0, kindTotal = 0, tileDone = 0;
       const report = () => { tally(); done = kindDone + tileDone; progressTotal = kindTotal + tiles.length; progress(); };
       const copyProgress = (d, n) => { kindDone = d; kindTotal = n; report(); };

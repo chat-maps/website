@@ -82,6 +82,10 @@ test("tags.bin: a tag's features, anywhere, from the copy's blocks that have it"
       assert.equal(c.records, want.length, `${k}=${v}: counted`);
       assert.ok(c.blocks > 0 && c.blocks <= c.records && c.bytes > 0);
     }
+    // A kind's key's tag in its own kind's blocks (#758): the bakeries that are cafés too in
+    // shop=bakery's, not read from among the cafés (in theirs: 86% of cafés' bytes; in their own, 48%).
+    const bakeries = await g.tagCount("shop", "bakery"), cafes = await g.tagCount("amenity", "cafe");
+    assert.ok(bakeries.bytes < cafes.bytes * 0.6, `${bakeries.bytes} of ${cafes.bytes}`);
     // A tag reads only its blocks: menstrual products, much less than cafés.
     const few = await g.tagCount("toilets:menstrual_products", "yes"), many = await g.tagCount("amenity", "toilets");
     assert.ok(few.blocks < many.blocks && few.bytes < many.bytes / 2, `${few.blocks} of ${many.blocks}`);
