@@ -34,13 +34,12 @@
 // its biggest 4.3 GB at 6.)
 // GOBLIN_DIR's tiles must be listed in its index.json (goblin-rs themed's), not tiles.bin.
 
-use crate::codec::{encode, Rec, Ring};
+use crate::codec::{encode, Rec};
 use crate::geometry::{all_points, Geom};
 use crate::gzip::gzip;
 use crate::json;
 use crate::jsmath;
 use crate::keys::query_keys;
-use crate::records::Parser;
 use crate::simplify::simplified;
 use crate::themed::{is_big, js_json, on_grid, tile_records, GridStats};
 use crate::themes::{head_of, js_cmp, theme_of};
@@ -74,7 +73,9 @@ struct Opts {
 }
 fn options(areas: bool) -> Opts {
     Opts {
-        block: env_or("BLOCK_KB", 128.0) * 1024.0,
+        // (Of records in recbin.rs, about a fifth of their JSON: Ontario's blocks as many as
+        // at 128 KB of JSON, before.)
+        block: env_or("BLOCK_KB", 20.0) * 1024.0,
         cell_bits: env_num("CELL_BITS").map_or(8, |v| v as u32),
         // (The by-kind copy's pieces: 256 KB; the named areas', 1 MB: kinds.mjs.)
         dir: env_or("DIR_KB", if areas { 1024.0 } else { 256.0 }) * 1024.0,
@@ -193,75 +194,6 @@ fn codec_box(g: &Geom) -> Option<[f64; 4]> {
     (w <= e).then(|| [w / 1e5, s / 1e5, e / 1e5, n / 1e5])
 }
 
-/// JSON.stringify(record): what kinds.mjs weighs a record by (its length).
-fn rec_json(r: &Rec) -> String {
-    let mut o = String::from("{\"t\":");
-    json::string(&mut o, ["n", "w", "r"][r.t as usize]);
-    o.push_str(&format!(",\"id\":{},\"tags\":", r.id));
-    let kv: Vec<(&str, &str)> = r.tags.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
-    json::object_of_strings(&mut o, &kv);
-    if let Some(b) = &r.b {
-        o.push_str(",\"b\":[");
-        for (i, v) in b.iter().enumerate() {
-            if i > 0 {
-                o.push(',');
-            }
-            json::num(&mut o, *v);
-        }
-        o.push(']');
-    }
-    if let Some(p) = &r.p {
-        o.push_str(",\"p\":");
-        json::pt(&mut o, p);
-    }
-    match r.tl {
-        1 => o.push_str(",\"tl\":true"),
-        2 => o.push_str(",\"tl\":\"blob\""),
-        _ => {}
-    }
-    for (k, v) in [("pt", r.pt), ("wz", r.wz.map(u32::from)), ("ca", r.ca), ("cl", r.cl)] {
-        if let Some(v) = v {
-            o.push_str(&format!(",\"{k}\":{v}"));
-        }
-    }
-    for (k, g) in [("g", &r.g), ("o", &r.o)] {
-        if let Some(g) = g {
-            o.push_str(&format!(",\"{k}\":"));
-            json::geom(&mut o, g);
-        }
-    }
-    if let Some(m) = &r.m {
-        o.push_str(",\"m\":[");
-        for (i, (t, id, role)) in m.iter().enumerate() {
-            if i > 0 {
-                o.push(',');
-            }
-            o.push('[');
-            json::string(&mut o, ["n", "w", "r"][*t as usize]);
-            o.push_str(&format!(",{id},"));
-            json::string(&mut o, role);
-            o.push(']');
-        }
-        o.push(']');
-    }
-    if let Some(sq) = &r.sq {
-        o.push_str(",\"sq\":[");
-        for (i, x) in sq.iter().enumerate() {
-            if i > 0 {
-                o.push(',');
-            }
-            match x {
-                Ring::Plain => o.push('0'),
-                Ring::Fine => o.push('1'),
-                Ring::Square(v) => o.push_str(&format!("[{}]", v.iter().map(|n| n.to_string()).collect::<Vec<_>>().join(","))),
-            }
-        }
-        o.push(']');
-    }
-    o.push('}');
-    o
-}
-
 fn read_u32(r: &mut impl Read) -> Option<u32> {
     let mut b = [0u8; 4];
     match r.read_exact(&mut b) {
@@ -271,7 +203,8 @@ fn read_u32(r: &mut impl Read) -> Option<u32> {
     }
 }
 
-/// A record as pass 1 leaves it: its kind, where it is, where it was, and its JSON.
+/// A record as pass 1 leaves it: its kind, where it is, where it was, and the record
+/// (recbin.rs, not JSON: parsing it back was a sixth of the planet's kinds).
 struct Line {
     kind: String,
     m: u64,
@@ -279,9 +212,9 @@ struct Line {
     n: u32,
     bx: [f64; 4],
     big: Vec<Value>,
-    /// JSON.stringify(record).length: what a block's records are weighed by.
+    /// rec's length: what a block's records are weighed by.
     weight: u32,
-    json: String,
+    rec: Vec<u8>,
 }
 impl Line {
     fn write(&self, out: &mut Vec<u8>) {
@@ -289,7 +222,7 @@ impl Line {
         if !self.big.is_empty() {
             js_json(&mut big, &Value::Array(self.big.clone()));
         }
-        for s in [&self.kind, &big, &self.json] {
+        for s in [self.kind.as_bytes(), big.as_bytes(), &self.rec] {
             out.extend_from_slice(&(s.len() as u32).to_le_bytes());
         }
         out.extend_from_slice(&self.m.to_le_bytes());
@@ -299,8 +232,8 @@ impl Line {
         for v in &self.bx {
             out.extend_from_slice(&v.to_le_bytes());
         }
-        for s in [&self.kind, &big, &self.json] {
-            out.extend_from_slice(s.as_bytes());
+        for s in [self.kind.as_bytes(), big.as_bytes(), &self.rec] {
+            out.extend_from_slice(s);
         }
     }
     fn read(r: &mut impl Read) -> Option<(Line, usize)> {
@@ -312,7 +245,7 @@ impl Line {
         let f64_at = |i: usize| f64::from_le_bytes(head[i..i + 8].try_into().unwrap());
         let mut text = vec![0u8; k + g + j];
         r.read_exact(&mut text).unwrap();
-        let json = String::from_utf8(text.split_off(k + g)).unwrap();
+        let rec = text.split_off(k + g);
         let big = if g > 0 { serde_json::from_slice::<Value>(&text[k..]).unwrap().as_array().unwrap().clone() } else { Vec::new() };
         text.truncate(k);
         Some((
@@ -324,7 +257,7 @@ impl Line {
                 weight: u32_at(24),
                 bx: [f64_at(28), f64_at(36), f64_at(44), f64_at(52)],
                 big,
-                json,
+                rec,
             },
             4 + head.len() + k + g + j,
         ))
@@ -425,12 +358,15 @@ fn split(c: &Ctx, ext: &str, k: usize, out: &mut HashMap<u64, Vec<u8>>, sizes: &
         let Some(bx) = bx else { continue };
         let m = curve((bx[0] + bx[2]) / 2.0, (bx[1] + bx[3]) / 2.0);
         let cell = m / 4u64.pow(16 - c.split_bits);
-        let json = rec_json(&r);
-        let weight = utf16_len(&json) as u32;
+        // (Its parents and junctions not copied, as ever.)
+        (r.pa, r.j) = (None, None);
+        let mut rec = Vec::new();
+        crate::recbin::write(&mut rec, &r);
+        let weight = rec.len() as u32;
         let big: Vec<Value> = huge.map_or(Vec::new(), |h| h.into_iter().map(Value::Array).collect());
         // (Filed under each of its kinds, #442.)
         for kind in if c.areas { vec![size_class(&bx)] } else { kinds_of(&r) } {
-            let line = Line { kind, m, tile: k as u32, n: n as u32, bx, big: big.clone(), weight, json: json.clone() };
+            let line = Line { kind, m, tile: k as u32, n: n as u32, bx, big: big.clone(), weight, rec: rec.clone() };
             let o = out.entry(cell).or_default();
             let before = o.len();
             line.write(o);
@@ -1053,7 +989,7 @@ impl Blocker<'_> {
         k.1 += x.weight as f64;
         // (Where the records say, past 3/4 of a block, at 2 at most: a record added
         // changes its block and the next, not every one after it in the cell, #432.)
-        let ends = k.1 >= 0.75 * block && crate::names::ends_after(&x.json, (block / 4.0) as u64);
+        let ends = k.1 >= 0.75 * block && (xxhash_rust::xxh32::xxh32(&x.rec, 0) as u64) * ((block / 4.0) as u64) < (x.rec.len() as u64) << 32;
         k.0.push(x);
         if k.1 >= 2.0 * block || ends {
             let list = std::mem::take(&mut k.0);
@@ -1073,16 +1009,13 @@ fn made(list: Vec<Line>, keys: Option<&HashSet<String>>, cap_block: usize, tags:
     let bx = box_of(list.iter().map(|x| &x.bx));
     let big: Vec<Value> = list.iter().flat_map(|x| x.big.iter().cloned()).collect();
     let kind = list[0].kind.clone();
-    let mut text = String::from("[");
-    for (i, x) in list.iter().enumerate() {
-        if i > 0 {
-            text.push(',');
-        }
-        text.push_str(&x.json);
+    let mut bin = crate::recbin::MAGIC.to_vec();
+    crate::recbin::uv(&mut bin, list.len() as u64);
+    for x in &list {
+        bin.extend_from_slice(&x.rec);
     }
-    text.push(']');
     drop(list);
-    let recs = Parser::new(text.as_bytes()).records().unwrap_or_else(|e| panic!("{e}"));
+    let recs = crate::recbin::decode(&bin);
     let refs: Vec<&Rec> = recs.iter().collect();
     // (Each record's tags in its first kind's block alone: kinds_of's, in the pack's order.)
     // (A value as its hash, tagindex.rs's: values with one are one there.)
