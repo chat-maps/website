@@ -1173,6 +1173,10 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     // tips: only these tiles (a Set of tips), from the tiles alone, not a copy (the SQL
     // page's first batch for a query with a limit: the tiles with the most matches).
     // themes: only these themes of them (bits; poi's pieces' too, to read them), as relation's.
+    // points: only the features whose point ("@point", else their shape's label point) is
+    // in the box are wanted (the SQL page's pois, without intersects): one whose point
+    // isn't has no huge shape read nor its shape made from its members (#779), and comes
+    // with its outline or point, as with shapes: false. Not with ring.
     // tagged: [key, value] (value "*": any): the features with the tag, from the by-kind
     // copy's blocks the tag index says have it (#730: hasTags), not the tiles, in any box:
     // only the copy's themes (poi, land, routes, and the roads, buildings and small points
@@ -1182,7 +1186,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     // by less than the tile's own size (France's 13.96M: at most 0.9986 of its width), so
     // the tiles that meet the box, and each zoom's ring of tiles round them. (The copy's
     // blocks and the tiles' themes' blocks have their records' whole boxes: no ring.)
-    async query({ tagged = null, bbox, boxes = null, filter, ring = false, everything = false, names = null, exact = false, ways = false, quick = false, plan = false, areas = false, coarse = null, shapes: wantShapes = true, members: wantMembers = false, tips = null, themes: onlyThemes = null, onProgress, signal } = {}) {
+    async query({ tagged = null, bbox, boxes = null, filter, ring = false, everything = false, names = null, exact = false, ways = false, quick = false, plan = false, areas = false, coarse = null, shapes: wantShapes = true, members: wantMembers = false, tips = null, themes: onlyThemes = null, points = false, onProgress, signal } = {}) {
       if (region) {
         bbox = toRegion(bbox);
         if (boxes) boxes = boxes.map(toRegion).filter((b) => !empty(b));
@@ -1192,6 +1196,10 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
         }
       }
       const within = boxes ? meetsAny(boxes) : (b) => intersects(b, bbox);
+      // (points: only the features whose point, a row's on the SQL page, is in the box are
+      // wanted, #779. Their huge shapes not read early, beside the themes (by their tags and
+      // boxes): only once their records say their points are in it.)
+      const byPoints = points && !ring;
       const pieceReads = []; // (the tiles' pieces it read, if any)
       const given = tagged ? (await taggedBlocks(tagged[0], tagged[1], pieceReads, tagged.length > 2 ? [tagged[2], tagged[3]] : null)).refs : null;
       // (ring: a tile, or a piece of the tiles' list, by its box grown by its own size each
@@ -1275,7 +1283,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
           const at = next++;
           const t = tiles[at];
           signal?.throwIfAborted();
-          const got = await Promise.all(passes.map(([f, skip], i) => loadFor(t.tip, f, everything, names, exact, ways, stats.reads, bbox, skipOf(t) | skip, quick || !wantShapes, fromColumns?.[i].get(t.tip) ?? null, plan, within)));
+          const got = await Promise.all(passes.map(([f, skip], i) => loadFor(t.tip, f, everything, names, exact, ways, stats.reads, bbox, skipOf(t) | skip, quick || !wantShapes || byPoints, fromColumns?.[i].get(t.tip) ?? null, plan, within)));
           const records = got.length === 1 ? got[0].records : got.flatMap((g) => g.records);
           const need = got.reduce((n, g) => n | (g.need ?? ~0), 0), bytes = got.reduce((n, g) => n + (g.bytes || 0), 0);
           const bigs = got.map((g) => g.big).filter(Boolean);
@@ -1336,10 +1344,14 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
           // shapes', or its members' (#646, those in the tiles read, so near the box). Its
           // point is then the same with its shape or without (the SQL page's lon and lat):
           // its outline's label point, else the build's.
-          const assembled = r.t === "r" && r.m && !r.g && !r.o && !huge && wantShapes && !quick;
+          let assembled = r.t === "r" && r.m && !r.g && !r.o && !huge && wantShapes && !quick;
           if ((huge || assembled) && (r.o || r.p || r.b)) properties["@point"] = !r.g && r.o && !huge?.some((b) => b.kind === "o") ? labelPoint(r.o) : r.p || [(r.b[0] + r.b[2]) / 2, (r.b[1] + r.b[3]) / 2];
+          // (points: a feature whose point is outside the box isn't wanted, #779: not its huge
+          // shapes, nor its members' read for its shape. Its outline or point, as without.)
+          const away = byPoints && properties["@point"] && !within([properties["@point"][0], properties["@point"][1], properties["@point"][0], properties["@point"][1]]);
+          if (away) { assembled = false; stats.away = (stats.away || 0) + 1; }
           if (huge && quick) { seen.delete(key); continue; } // (for the full answer)
-          if (huge && !wantShapes) setShape(f, null, r.o, r.p);
+          if (huge && (!wantShapes || away)) setShape(f, null, r.o, r.p);
           else if (huge && coarse && r.o && huge.every((b) => b.tol !== undefined) && !nearEdge(r.o, r.b || box, Math.max(...huge.map((b) => b.tol)), coarse)) {
             setShape(f, null, r.o, r.p);
             f.properties["@coarse"] = Math.max(...huge.map((b) => b.tol));
