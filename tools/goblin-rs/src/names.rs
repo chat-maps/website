@@ -1878,7 +1878,7 @@ fn qrank_of(q: &[u8], wikidata: &str) -> u32 {
 /// The addrst table's rows of an area's (sorted, deduped) address rows: a row per street per
 /// z10 cell, its numbers each with its place from the cell's corner.
 fn street_rows(addrs: &[String]) -> Vec<String> {
-    let mut groups: FxHashMap<String, (String, Vec<(String, i64, i64)>)> = FxHashMap::default();
+    let mut groups: FxHashMap<String, (String, Vec<(String, i64, i64, String)>)> = FxHashMap::default();
     for r in addrs {
         let tab = r.find('\t').unwrap();
         let key = &r[..tab];
@@ -1888,7 +1888,9 @@ fn street_rows(addrs: &[String]) -> Vec<String> {
         let (x, y) = (int(f[f.len() - 2]), int(f[f.len() - 1]));
         let k = format!("{LOCAL_ZOOM}/{}|{plain}", cell_of(x as f64 / 1e5, y as f64 / 1e5, LOCAL_ZOOM));
         let g = groups.entry(k).or_insert_with(|| (f[1].to_string(), Vec::new()));
-        g.1.push((num.to_string(), x, y));
+        // (#777's experiment, ADDR_OSM: each number's id too, the field before its point.)
+        let id = if addr_osm() { f[f.len() - 3].to_string() } else { String::new() };
+        g.1.push((num.to_string(), x, y, id));
     }
     let mut rows: Vec<String> = groups.into_par_iter().map(|(k, (street, mut nums))| {
         let lead = |n: &str| n[..n.find(|c: char| !c.is_ascii_digit()).unwrap_or(n.len())].parse::<u64>().unwrap_or(u64::MAX);
@@ -1899,7 +1901,7 @@ fn street_rows(addrs: &[String]) -> Vec<String> {
         let street = if street == key_street(&k[bar + 1..]) { String::new() } else { street };
         let mid = &nums[nums.len() / 2];
         let town = TOWNS.get().and_then(|t| t.of(mid.1, mid.2)).map(|i| base36(i as usize)).unwrap_or_default();
-        let list: Vec<String> = nums.iter().map(|(n, x, y)| format!("{n},{},{}", x - cx, y - cy)).collect();
+        let list: Vec<String> = nums.iter().map(|(n, x, y, id)| if id.is_empty() { format!("{n},{},{}", x - cx, y - cy) } else { format!("{n},{},{},{id}", x - cx, y - cy) }).collect();
         format!("{k}\t{street}\t{town}\t{}", list.join(" "))
     }).collect();
     sort16(&mut rows);
