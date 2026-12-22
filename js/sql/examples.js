@@ -453,9 +453,8 @@ where a.kind like 'addr:housenumber=%' and within(a.geom, 'Waterloo, Ontario')
 order by street, number`,
   },
   {
-    // (Its caption: Claude's rough draft, for Colin to rewrite.)
     label: "how far you can bike from home without crossing a busy road",
-    caption: "Fill in your own `:home` (a house number and the start of its street) and `:place`. `with recursive` spreads from the junction nearest home to every junction a stretch of quiet street or path away, and stops at a busy road: `:busy` and anything bigger. `union`, not `union all`, keeps each junction once.",
+    caption: "Fill in your own :home and :place. `with recursive` spreads from the junction nearest your home to every junction reachable by quiet streets.",
     shows: "map",
     params: {":home":"327 Northlake",":place":"Waterloo, Ontario",":busy":"secondary",":metres":"1500"},
     sql: `with recursive
