@@ -1476,9 +1476,19 @@ pub fn run(src: &str, dir: &str) {
     if !areas {
         let sections = tags.unwrap().sections(&place, &numbers);
         let n = sections.len();
-        let (bytes, m) = crate::tagindex::encode(&tag_blocks, sections);
-        std::fs::write(format!("{dir}/tags.bin"), &bytes).unwrap();
-        println!("tags.bin: {n} keys, {} blocks, {:.2} MB", tag_blocks.len(), bytes.len() as f64 / 1e6);
+        let (parts, m) = crate::tagindex::encode(&tag_blocks, sections, part_max as usize);
+        // (No tags.bin left from a build before #743, nor more parts than this one's.)
+        let _ = std::fs::remove_file(format!("{dir}/tags.bin"));
+        for i in parts.len().. {
+            if std::fs::remove_file(format!("{dir}/tags.{i}.bin")).is_err() {
+                break;
+            }
+        }
+        for (i, p) in parts.iter().enumerate() {
+            std::fs::write(format!("{dir}/tags.{i}.bin"), p).unwrap();
+        }
+        let size = parts.iter().map(|p| p.len()).sum::<usize>() as f64 / 1e6;
+        println!("tags: {n} keys, {} blocks, {size:.2} MB in {} parts", tag_blocks.len(), parts.len());
         entry.insert("tags".into(), Value::Object(m));
     }
     ix.insert(stem.into(), Value::Object(entry));

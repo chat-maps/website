@@ -791,13 +791,22 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   };
   // ---------- the tag index (#730, goblin-rs tagindex.rs: js/goblin/tags.js) ----------
   // (Builds before it, and a region's cut, have none.)
-  const TAGS = hasKinds && index.kinds?.tags?.version === 1 && !index.region ? index.kinds.tags : null;
+  // (Version 2, #743: in parts, tags.N.bin, each piece in one; 1: one file.)
+  const TAGS = hasKinds && [1, 2].includes(index.kinds?.tags?.version) && !index.region ? index.kinds.tags : null;
+  // A piece's file, and where it is in it.
+  const tagsAt = (at) => {
+    if (!TAGS.parts) return [TAGS.file, at];
+    let lo = 0, hi = TAGS.parts.length - 1;
+    while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (TAGS.parts[mid] <= at) lo = mid; else hi = mid - 1; }
+    return [`tags.${lo}.bin`, at - TAGS.parts[lo]];
+  };
   // A piece of tags.bin, gunzipped, cached; its read in reads.
   const tagsRead = (reads, what, key, at, length) => {
     const entry = [`${base}|${what} ${at}`, length, !cache.has(key)];
     reads.push(entry);
     return cached(key, async () => {
-      const r = await rangeOf(what, TAGS.file, at, length);
+      const [file, inFile] = tagsAt(at);
+      const r = await rangeOf(what, file, inFile, length);
       if (r.fromCache) entry[2] = false;
       return gunzipBytes(r.bytes);
     });

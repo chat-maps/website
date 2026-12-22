@@ -50,9 +50,11 @@ test("tags.bin: a tag's features, anywhere, from the copy's blocks that have it"
     const out = join(dir, "out");
     goblin(["themed", join(dir, "src"), out], { env: { ...process.env, JOBS: "1" }, stdio: "ignore" });
     // (Small blocks: many, so a tag's are some of them.)
-    goblin(["kinds", join(dir, "src"), out], { env: { ...process.env, BLOCK_KB: "2", CELL_MAX: "2000" }, stdio: "ignore" });
+    // (Small parts too, #743: many, a lookup's pieces in several.)
+    goblin(["kinds", join(dir, "src"), out], { env: { ...process.env, BLOCK_KB: "2", CELL_MAX: "2000", PART_MAX: "300" }, stdio: "ignore" });
     const kinds = JSON.parse(readFileSync(join(out, "index.json"))).kinds;
-    assert.deepEqual(kinds.tags, { file: "tags.bin", root: kinds.tags.root, version: 1 });
+    assert.deepEqual(kinds.tags, { parts: kinds.tags.parts, root: kinds.tags.root, version: 2 });
+    assert.ok(kinds.tags.parts.length > 3 && kinds.tags.parts[0] === 0, `${kinds.tags.parts.length} parts`);
     const fetch = async (url, opts) => {
       const all = readFileSync(join(out, url.slice("base".length).split("?")[0]));
       const m = /^bytes=(\d+)-(\d+)$/.exec(opts?.headers?.Range || "");
