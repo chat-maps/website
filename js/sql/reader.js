@@ -352,7 +352,9 @@ async function pois({ rules, anyKind = false, relation = null, tagged = null, bb
   // (At least: the plan has no huge shapes, #779. Those the budget's usual check stops.)
   if (costly && !ahead) {
     const p = await readMap((g, signal) => g.query({ bbox, ...(boxes ? { boxes } : {}), filter, ring, points: !ring, shapes: fields.includes("shape") || fields.includes("junctions") || fields.includes("arms"), members: fields.includes("members"), plan: true, signal }));
-    if (spent + p.bytes > budget) throw new Error(`over budget: every feature in this box needs at least ${mb(spent + p.bytes)}, over its ${mb(budget)} budget. Add a tag (kind = 'amenity=cafe'), or a smaller box`);
+    // (junctions' read, its arms: every way's, and a road's tag to suggest.)
+    const [what, eg] = fields.includes("arms") ? ["way", "highway=residential"] : ["feature", "amenity=cafe"];
+    if (spent + p.bytes > budget) throw new Error(`over budget: every ${what} in this box needs at least ${mb(spent + p.bytes)}, over its ${mb(budget)} budget. Add a tag (kind = '${eg}'), or a smaller box`);
   }
   const q = { rules, anyKind, bbox, boxes, fields, filter, ranks: fields.includes("flags") ? await ranksIn(bbox) : null };
   // (Every kind: no key's counts to rank its tiles by; a small box, read whole. A ring: its

@@ -77,7 +77,7 @@ export const TABLES = {
   // (junctions: Claude's rough draft, for Colin to rewrite.)
   junctions: {
     blurb: "Where roads, paths and railways meet or end. A row for each way leaving a junction: one where a way ends, two where it passes through.",
-    needs: "<b>Needs a tag and a box.</b> Like <code>pois</code>: <code>kind = 'highway=residential'</code> (or <code>like 'highway=%'</code>), and <code>within(geom, …)</code> or <code>lon</code>/<code>lat</code> ranges. Ways that reach into the box are read too, so a junction at its edge still has all its rows. Without a tag, a box at most 1 km across reads every way: <code>within(geom, around(:point, 200))</code>.",
+    needs: "<b>Best with a tag and a box.</b> Like <code>pois</code>: <code>kind = 'highway=residential'</code> (or <code>like 'highway=%'</code>) and <code>within(geom, ...)</code> or <code>lon</code>/<code>lat</code> ranges.<br>Can be used without a tag, will read every feature in the box limited only by the <a href=\"#\" data-go=\"budget\">read limit</a>.",
     cols: [
       ["node", "The junction's OSM node, <code>n123</code>. Its rows share it: <code>group by node</code> to count the ways out of it."],
       ["lon, lat, geom", "The junction's point. <code>geom</code> is the same point as GeoJSON.", "box"],
@@ -97,7 +97,7 @@ export const TABLES = {
 // those read from the map's data by a tag in a place. (The sidebar's sections, and Start here's.)
 const GROUP = { names: "By name…", addresses: "By name…", crossings: "By name…", pois: "By tag/place…", junctions: "By tag/place…" };
 const CARD = { names: "places by name", addresses: "house numbers", crossings: "street intersections", pois: "map features", junctions: "where ways meet" };
-const NEEDS = { names: "needs a name", addresses: "needs a number or a box", crossings: "needs at least one street", pois: "needs a tag and a box", junctions: "needs a tag and a box" };
+const NEEDS = { names: "needs a name", addresses: "needs a number or a box", crossings: "needs at least one street", pois: "best with a tag and a box", junctions: "best with a tag and a box" };
 const TAG = { read: ["k", "limits network data"], box: ["k", "limits network data"], has_tag: ["k", "limits network data"] };
 
 // The functions, in groups: [heading, [call, what it does, whether it limits network data
