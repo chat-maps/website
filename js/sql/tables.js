@@ -32,6 +32,8 @@
 // first ('Kitchener': Ontario's), or an OSM id ('r2062153'), or a circle, around(geom,
 // metres), or a GeoJSON polygon (a pois row's shape). Anything else is SQLite's to check, after the read. (geom: a row's point, as
 // GeoJSON.)
+// osm_id(place) (#705): the id within() would use for a place, by the map's search alone
+// (no outline read): pois' osm = osm_id('Kitchener'), its tags, members and parents.
 // pois also takes intersects(shape, place) (#719): the rows whose shape meets the place,
 // not only those whose point is in it (a bus route through Seattle from Kent); its box's
 // tiles and the ring of tiles round them read (js/goblin/index.js query's ring). A place
@@ -461,6 +463,18 @@ export function installTables(sqlite3, db, ask, scans) {
     return outlineShape(o, place);
   };
   db.createFunction("outline", (ctx, place) => outlineJson(place), { arity: 1, deterministic: true });
+  // osm_id(place) (#705): the OSM id within() would use for a place ('Kitchener':
+  // 'r2062153'), by the search alone, not its outline (unless within() read it already).
+  // An id is its own; a shape, a circle or a name that finds nothing: null. Once a page.
+  const ids = new Map();
+  const osmId = (place) => {
+    if (place == null || circleOf(place)) return null;
+    const k = String(place).trim().toLowerCase();
+    if (/^[nwr]\d+$/.test(k)) return k;
+    if (!ids.has(k)) ids.set(k, outlines.get(k)?.osm ?? ask({ placeId: String(place) }).osm ?? null);
+    return ids.get(k);
+  };
+  db.createFunction("osm_id", (ctx, place) => osmId(place), { arity: 1, deterministic: true });
   // around(geom, metres): a circle, for within() (within(a.geom, around(n.geom, 200)): a
   // table reads only its box). distance(a, b): metres between two points (or shapes, at their
   // nearest: #721); dwithin(a, b, m): whether they're at most m apart (SQLite checks it, row by row: around() reads less).
