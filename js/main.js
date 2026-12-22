@@ -35,10 +35,11 @@ import { mapHash as mapHashOf, readMapHash } from "./core/maphash.js";
 import { heatRadius, heatIntensity, heatColor, HEAT_OPACITY, pointOf } from "./core/heat.js";
 import { levelAt } from "./core/dots.js";
 import { buildSVG, legendSize, creditLines, creditsHeight, swatchSVG, layerKind, swatchColors, legendSubRows, fillOpacity, drawOrder, subRowKind, fromTiles } from "./core/svg.js";
-import { NUMBER_COLORS, applyStyleFields, applyLater, standIns, ownColoured, colorables, fieldByKey, pluginCredits, slopeOf, placesOfKind, fitFields, filterChoices, summaryLines, sourceChoices, emptyNote, restyleForSource, takeStepTimes } from "./plugins/index.js";
+import { NUMBER_COLORS, applyStyleFields, applyLater, standIns, ownColoured, colorables, fieldByKey, pluginCredits, slopeOf, placesOfKind, fitFields, filterChoices, summaryLines, sourceChoices, emptyNote, restyleForSource, takeStepTimes, virtualKeys } from "./plugins/index.js";
 import { createProgress } from "./core/progress.js";
 import { streetsNear } from "./core/streets.js";
 import { shareLink, isShareHash, specFromHash } from "./core/sharelink.js";
+import { sqlLink } from "./core/tosql.js";
 import { askOf } from "./core/ask.js";
 import { setupSheet, showPane, refresh as refreshSheet, isNarrow, sheetCover } from "./core/sheet.js";
 import { layerSummary, sortItems, sizeSorts, bboxOf, pointOn, inBox, thingCount } from "./core/layerbar.js";
@@ -4308,6 +4309,22 @@ async function copyShareLink() {
   }
 }
 
+// The map's layers as a query, on the SQL page (js/core/tosql.js), in a new tab: of the
+// map's places, or its view where it has none.
+// (A list of brands, "@grocery-brands": the map's countries', as the map reads it.)
+async function openAsSql() {
+  const b = map.getBounds(), spec = state.spec;
+  const tab = window.open("", "_blank");
+  let layers = spec.layers;
+  if (layers.some(namesBrands)) {
+    const lists = await state.brandLists, codes = await mapCountries(spec.places, lists?.countries, { bbox: spec.bbox });
+    layers = layers.map((l) => (namesBrands(l) ? withBrands(l, codes, lists) : l));
+  }
+  const link = sqlLink({ ...spec, layers }, location.href.split("#")[0], { view: [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()], virtual: virtualKeys });
+  logEvent("app", `open as SQL: ${state.spec.layers.length} layers`);
+  if (tab) { tab.opener = null; tab.location = link; } else location.href = link;
+}
+
 // Open the map in the page's #map=… link, if any, as a new map of yours
 // (the one open before stays in your maps). The address then names the new
 // map, so a reload shows it as it is by then.
@@ -4445,6 +4462,7 @@ async function boot() {
   setupExamples();
   $("#geojson").onclick = exportGeoJSONFile;
   $("#sharelink").onclick = copyShareLink;
+  $("#sqllink").onclick = openAsSql;
   $("#addbtn").onclick = manualAdd;
   $("#addphrase").addEventListener("keydown", (e) => e.key === "Enter" && manualAdd());
   $("#reloadview").onclick = reloadForView;
