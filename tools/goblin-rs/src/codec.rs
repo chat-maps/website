@@ -493,6 +493,16 @@ pub fn encode(records: &[&Rec], both: bool) -> Both {
     Both { plain, keysets }
 }
 
+/// (#738, an experiment: ENC=plain or ENC=keysets, that one always; else None, the smaller.)
+pub fn forced() -> Option<bool> {
+    static F: std::sync::OnceLock<Option<bool>> = std::sync::OnceLock::new();
+    *F.get_or_init(|| match std::env::var("ENC").as_deref() {
+        Ok("plain") => Some(false),
+        Ok("keysets") => Some(true),
+        _ => None,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

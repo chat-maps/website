@@ -1141,7 +1141,7 @@ fn made(list: Vec<Line>, keys: Option<&HashSet<String>>, cap_block: usize, tags:
     // (The smaller before gzip, gzipped, not both gzipped for the smaller after: every block
     // deflated once, not twice (deflate: 12% of the planet's CPU here). Ontario: 646.9 MB,
     // not 646.7; a sixth of the time the other is smaller after, by a little.)
-    let bytes = gzip(if both.keysets.len() < both.plain.len() { &both.keysets } else { &both.plain });
+    let bytes = gzip(if crate::codec::forced().unwrap_or(both.keysets.len() < both.plain.len()) { &both.keysets } else { &both.plain });
     let mut head = head_of(&recs, keys, None);
     head.push('}');
     let mut sum = Vec::new();

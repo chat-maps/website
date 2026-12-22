@@ -335,6 +335,9 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, grid_on: bool,
             return Vec::new();
         }
         let both = encode(rs, true);
+        if let Some(k) = crate::codec::forced() {
+            return gz(if k { &both.keysets } else { &both.plain });
+        }
         let (a, b) = (gz(&both.plain), gz(&both.keysets));
         if b.len() < a.len() { b } else { a }
     };
@@ -374,7 +377,7 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, grid_on: bool,
             let mut bytes = Vec::new();
             for rs in &out {
                 let both = encode(rs, true);
-                let gz_of = gz(if both.keysets.len() < both.plain.len() { &both.keysets } else { &both.plain });
+                let gz_of = gz(if crate::codec::forced().unwrap_or(both.keysets.len() < both.plain.len()) { &both.keysets } else { &both.plain });
                 let mut bb = [f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY];
                 for r in rs {
                     if let Some(b) = box_of(r) {
