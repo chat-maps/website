@@ -110,6 +110,12 @@ from addresses
 where number = '1'`,
   },
   {
+    label: "Drawing the shape of Canada",
+    caption: "`outline()` returns GeoJSON of the shape of a place, which can be rendered on the map as the special column `shape`.",
+    shows: "map",
+    sql: `select outline('Canada') as shape`,
+  },
+  {
     label: "how many homes are within 500 m of each ION station",
     caption: "`around()` takes a point and a distance: each station's homes are those `within()` its 500 m, and `outline()` draws the circle. The kind of count a city plans new housing by.",
     shows: "map",
