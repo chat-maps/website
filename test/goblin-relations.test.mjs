@@ -48,12 +48,14 @@ const stop = { t: "n", id: 12, tags: { highway: "bus_stop", public_transport: "p
 const bench = { t: "n", id: 13, tags: { amenity: "bench" }, p: [x + 0.0006, y] };
 const roads = Array.from({ length: 200 }, (_, i) => ({ t: "w", id: 1000 + i, tags: { highway: "residential", name: `Street ${i}` }, g: line([x, y + i * 1e-5], [x + 0.003, y + i * 1e-5]), b: [x, y + i * 1e-5, x + 0.003, y + i * 1e-5] }));
 
-const build = (dir, pieces, env = {}, extra = []) => {
+const build = (dir, pieces, env = {}, extra = [], columns = false) => {
   mkdirSync(join(dir, "src/tiles"), { recursive: true });
   const tiles = [[1, 10, TOP, [big]], [2, 12, A, [route, wood, school, member, stop, bench, ...cafes, ...roads, ...extra]], [3, 12, B, [route]]];
   for (const [tip, , , recs] of tiles) writeFileSync(join(dir, `src/tiles/${tip}.json.gz`), gzipSync(JSON.stringify(recs)));
   writeFileSync(join(dir, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles: tiles.map(([tip, zoom, bbox, recs]) => ({ tip, zoom, bbox, features: recs.length })) }));
   goblin(["themed", join(dir, "src"), join(dir, "out")], { env: { ...process.env, JOBS: "1", ...env }, stdio: "ignore" });
+  // (Its head columns, as a build has, before tiles.bin, as tools/goblin/pipeline.sh.)
+  if (columns) goblin(["columns", join(dir, "out"), join(dir, "out")], { stdio: "ignore" });
   if (pieces) execFileSync("node", [new URL("../tools/goblin/tilesbin.mjs", import.meta.url).pathname, join(dir, "out")], { stdio: "ignore" });
   const fetch = async (url, opts) => {
     const all = readFileSync(join(dir, "out", url.slice("base".length).split("?")[0]));
@@ -121,7 +123,7 @@ test("ways.bin: a way in a theme in blocks, its block alone read (#798, #724)", 
     // (Many member roads, of a long route: the roads theme in many small blocks.)
     const many = Array.from({ length: 600 }, (_, i) => ({ t: "w", id: 20000 + i, tags: { highway: "secondary", name: `Road ${i}`, ref: `R${i * 7919 % 1000}` }, g: line([x + (i % 30) * 1e-4, y + Math.floor(i / 30) * 1e-4], [x + (i % 30) * 1e-4 + 5e-5, y + Math.floor(i / 30) * 1e-4]), pa: [5001] }));
     for (const pieces of [false, true]) {
-      const fetch = build(join(dir, `${pieces}`), pieces, { BLOCK: "2048" }, many);
+      const fetch = build(join(dir, `${pieces}`), pieces, { BLOCK: "2048" }, many, true);
       const g = await openGoblin("base", { fetch });
       for (const id of [20000, 20299, 20599]) {
         const fc = await g.byId("way", id);
@@ -129,7 +131,7 @@ test("ways.bin: a way in a theme in blocks, its block alone read (#798, #724)", 
         const units = fc.stats.reads.map(([k]) => /\|\d+:(\d+b\d+|\d+)$/.exec(k)?.[1]).filter(Boolean);
         assert.equal(units.length, 1, `w${id}: ${units}`);
         assert.match(units[0], /^5b\d+$/);
-        // (Nor the tile's head: the unit's known.)
+        // (Nor the tile's head: the unit's known, and its theme's from the columns.)
         assert.ok(!fc.stats.reads.some(([k]) => /\|\d+h$/.test(k)), `w${id}: ${fc.stats.reads.map(([k]) => k)}`);
       }
     }
