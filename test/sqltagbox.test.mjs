@@ -51,6 +51,18 @@ test("has_tag in a box: the box's tiles, every feature with the tag; the index o
       return c.n ? t.split("\u0001").sort() : [];
     };
     const all = await osm(Infinity);
+    // (The tiles alone, copy: false: the by-kind copy's directory not read to plan them,
+    // nor its blocks, #806. With it, a box of as many tiles as the copy's threshold: read.)
+    const urls = [];
+    const logged = (url, o) => { urls.push(url); return fetch(url, o); };
+    for (const copy of [false, true]) {
+      urls.length = 0;
+      const g = await openGoblin("base", { fetch: logged, kinds: 1 });
+      const p = await g.query({ bbox: q.bbox, filter: (t) => t[tag] === "yes", points: true, shapes: false, plan: true, copy });
+      const fc = await g.query({ bbox: q.bbox, filter: (t) => t[tag] === "yes", points: true, shapes: false, copy });
+      assert.ok(p.bytes > 0 && fc.features.length > 0);
+      assert.equal(urls.some((u) => /\/kinds\.(\d+\.)?pack/.test(u)), copy, `copy ${copy}: ${urls}`);
+    }
     assert.ok(all.includes("w5002"), `the building, from the tiles: ${all}`);
     // (A budget the tiles don't fit.)
     const g = await openGoblin("base", { fetch });
@@ -80,4 +92,23 @@ test("has_tag in a box: the box's tiles, every feature with the tag; the index o
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test("the budget: ranges asked for at once held against it as they start, not counted once they come (#806)", async () => {
+  const real = globalThis.fetch;
+  globalThis.fetch = async (url, o) => {
+    const [, a, b] = /^bytes=(\d+)-(\d+)$/.exec(o.headers.Range);
+    await new Promise((r) => setTimeout(r, 20)); // (none's headers before all are asked for)
+    return new Response(new Uint8Array(+b - +a + 1), { status: 206, headers: { "content-length": String(+b - +a + 1) } });
+  };
+  globalThis.postMessage = () => {}; // (the worker's, to the page: kept, its last ones come later)
+  try {
+    forTests.use({}, 10000);
+    const ranges = [[0, 3999], [4000, 7999], [8000, 11999], [12000, 15999]];
+    const got = await forTests.readMap(async () => Promise.allSettled(ranges.map(async ([a, b]) => (await forTests.mapFetch("base/tiles.pack", { headers: { Range: `bytes=${a}-${b}` } })).arrayBuffer()))).catch((e) => e);
+    assert.ok(!(got instanceof Error), String(got));
+    assert.deepEqual(got.map((r) => r.status), ["fulfilled", "fulfilled", "rejected", "rejected"]);
+    assert.match(got[2].reason.message, /over budget: this query needs at least 12 kB, over its 10 kB budget/);
+    assert.equal(forTests.spent(), 8000);
+  } finally { globalThis.fetch = real; }
 });

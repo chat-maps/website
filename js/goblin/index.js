@@ -582,7 +582,9 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     }));
   };
   // Per tile, the themes the filter needs (as themesFor), or null: its head must say.
-  const needsFromColumns = async (tiles, filter, reads, skip = 0) => {
+  // (plan: the huge shapes' column not read: a plan reads none of their shapes, and it was
+  // read for every tile of the box, not waited for: France's, 14 MB, #806.)
+  const needsFromColumns = async (tiles, filter, reads, skip = 0, plan = false) => {
     const columns = new Map(); // key -> tile -> entries
     // The keys the filter says it reads, at once; then any others it reads, as found.
     // (A key heads never keep the values of, as name: its column says only where it's
@@ -602,7 +604,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       if (!missing.size) {
         // The huge shapes of the tiles to read, in one go (bigsFromColumns), not tile by tile.
         // (Not waited for: read beside the themes.)
-        const big = tiles.filter((t) => needs.get(t.tip) && byTip.get(t.tip).big && !bigHeads.has(t.tip));
+        const big = plan ? [] : tiles.filter((t) => needs.get(t.tip) && byTip.get(t.tip).big && !bigHeads.has(t.tip));
         if (big.length) {
           const p = loadColumn(BIG, big, reads).then((m) => { for (const [tip, list] of m) bigHeads.set(tip, { big: list }); });
           p.catch(() => {});
@@ -964,7 +966,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       copyCost(c, within, filter, reads).catch(() => null),
       (async () => {
         const unread = format.packed ? tiles.filter((t) => !cache.has(`${t.tip}h`)) : [];
-        const fromColumns = index.columns && unread.length >= columns ? await needsFromColumns(unread, filter, reads, 0) : null;
+        const fromColumns = index.columns && unread.length >= columns ? await needsFromColumns(unread, filter, reads, 0, true) : null;
         return Promise.all(tiles.map(async (t) => (await loadFor(t.tip, filter, false, null, false, false, reads, null, skipOf(t), quick, fromColumns?.get(t.tip) ?? null, true, within)).need));
       })(),
     ]);
@@ -1198,7 +1200,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     // by less than the tile's own size (France's 13.96M: at most 0.9986 of its width), so
     // the tiles that meet the box, and each zoom's ring of tiles round them. (The copy's
     // blocks and the tiles' themes' blocks have their records' whole boxes: no ring.)
-    async query({ tagged = null, bbox, boxes = null, filter, ring = false, everything = false, names = null, exact = false, ways = false, quick = false, plan = false, areas = false, coarse = null, shapes: wantShapes = true, members: wantMembers = false, tips = null, themes: onlyThemes = null, points = false, onProgress, signal } = {}) {
+    async query({ tagged = null, bbox, boxes = null, filter, ring = false, everything = false, names = null, exact = false, ways = false, quick = false, plan = false, areas = false, coarse = null, shapes: wantShapes = true, members: wantMembers = false, tips = null, themes: onlyThemes = null, points = false, copy: mayCopy = true, onProgress, signal } = {}) {
       if (region) {
         bbox = toRegion(bbox);
         if (boxes) boxes = boxes.map(toRegion).filter((b) => !empty(b));
@@ -1231,7 +1233,9 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       // (Not for a filter of no keys, every kind's, #724: the copy can't narrow it, and only
       // choosing would read its index, 2.8 MB in a 400 m box of Waterloo.)
       const anyKind = Array.isArray(filter?.keys) && !filter.keys.length && !filter.anyOf;
-      const kindsCopy = !!tagged || !areasCopy && hasKinds && !everything && !names && !quick && !tips && !anyKind && inBox.length >= kindTiles;
+      // (copy: false, the tiles alone: a has_tag() without a kind, whose plan of the copy
+      // would read much of its directory to say what it costs, #806.)
+      const kindsCopy = !!tagged || mayCopy && !areasCopy && hasKinds && !everything && !names && !quick && !tips && !anyKind && inBox.length >= kindTiles;
       const chosen = [...pieceReads]; // (what choosing read, and the pieces)
       // (coarse: the copy's simplified outlines, where the tiles' are read whole: the copy.)
       // (A filter of alternatives, filter.anyOf: each by the copy or the tiles, whichever
@@ -1283,7 +1287,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       // read, answers every query, a column only its key's.)
       const unread = format.packed ? tiles.filter((t) => !cache.has(`${t.tip}h`)) : [];
       const fromColumns = index.columns && !everything && !names && unread.length >= columns
-        ? await Promise.all(passes.map(([f, skip]) => needsFromColumns(unread, f, stats.reads, skip))) : null;
+        ? await Promise.all(passes.map(([f, skip]) => needsFromColumns(unread, f, stats.reads, skip, plan))) : null;
       report();
       // In the tiles' order, not the order their reads finish: the same query, the
       // same answer (a layer's first 500 loose ends, js/core/data.js, #277).

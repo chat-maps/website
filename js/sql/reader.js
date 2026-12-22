@@ -33,10 +33,18 @@ const loggedRanges = (url, init) => counted(rangeFetch, url, init);
 // the budget; and a query's reads still going once it's over (it failed, say) none of
 // the next's, nor counted in its budget.
 let epoch = 0, poisEpoch = -1;
+// (A range's bytes are known before it's asked for: held against the budget as it starts,
+// so reads made at once, a plan's dozens, stop at the budget, not past it once their
+// headers come, #806: Italy's has_tag, 15 MB of a 5 MB budget, before a row.)
+let held = 0;
 const loggedMap = (url, init) => {
   if (poisEpoch !== epoch) return Promise.reject(new Error("that query is over"));
   withinBudget();
-  return counted(fetch, url, { ...init, signal: mapStop.signal }, true);
+  const r = /^bytes=(\d+)-(\d+)$/.exec(init?.headers?.Range || "");
+  const want = r ? +r[2] - +r[1] + 1 : 0, mine = epoch;
+  if (want && spent + held + want > budget) throw new Error(`over budget: this query needs at least ${mb(spent + held + want)}, over its ${mb(budget)} budget`);
+  held += want;
+  return counted(fetch, url, { ...init, signal: mapStop.signal }, true).finally(() => { if (mine === epoch) held -= want; });
 };
 // To the page: each request as it starts ({ started }), once its headers say its bytes
 // ({ request }, for the log and the query's count), and once its body is read
@@ -347,11 +355,26 @@ async function pois({ rules, anyKind = false, relation = null, tagged = null, bb
     }).catch((e) => { if (/over budget/.test(e?.message)) throw e; return null; });
     if (choice) tagged = choice;
   }
-  let tilesNeed = Infinity;
+  // (The tiles alone first, not the by-kind copy for its themes: the copy can't narrow a
+  // key that isn't a kind's, and planning it reads much of its directory, 19 MB in a box
+  // round Paris, before a byte of the answer, #806. The tiles alone: a plan of under 1 MB
+  // for all of France, a read about the same (Paris's: 39 MB, the copy's 38), and the
+  // plan's cost is the read's, so what an error says it needs is enough.)
+  let tilesNeed = Infinity, tilesOnly = false;
   if (tagged && anyKind && bbox && !ahead) {
-    const p = await readMap((g, signal) => g.query({ bbox, ...(boxes ? { boxes } : {}), filter, points: true, shapes: false, plan: true, signal })).catch((e) => { if (/over budget/.test(e?.message)) throw e; return null; });
-    if (p && spent + p.bytes <= budget) tagged = null;
-    else if (p) tilesNeed = p.bytes;
+    const p = await readMap((g, signal) => g.query({ bbox, ...(boxes ? { boxes } : {}), filter, points: true, shapes: false, plan: true, copy: false, signal })).catch((e) => { if (/over budget/.test(e?.message)) throw e; return null; });
+    if (p && spent + p.bytes <= budget) { tagged = null; tilesOnly = true; }
+    else if (p) {
+      tilesNeed = p.bytes;
+      // (Over, the tiles alone: the copy for its themes may fit, if the rest of the tiles
+      // do. France's: 732 MB alone, 400 with the copy. Its plan's reads held to the
+      // budget: over it, as if it didn't fit.)
+      const held = ["poi", "land", "routes"].reduce((n, t) => n + (p.themes?.[t] || 0), 0);
+      if (spent + p.bytes - held <= budget) {
+        const c = await readMap((g, signal) => g.query({ bbox, ...(boxes ? { boxes } : {}), filter, points: true, shapes: false, plan: true, signal })).catch(() => null);
+        if (c && spent + c.bytes <= budget) tagged = null;
+      }
+    }
   }
   // has_tag() alone, by the index (#789): only if it has every feature with the key, else
   // refused, not part of the answer. (A kind's and another key's, alt: the copy has every
@@ -402,7 +425,7 @@ async function pois({ rules, anyKind = false, relation = null, tagged = null, bb
   // first, so a box too big fails at once with what it needs, not reads till it's over.
   // (At least: the plan has no huge shapes, #779. Those the budget's usual check stops.)
   if (costly && !ahead) {
-    const p = await readMap((g, signal) => g.query({ bbox, ...(boxes ? { boxes } : {}), filter, ring, points: !ring, shapes: fields.includes("shape") || fields.includes("junctions") || fields.includes("arms"), members: fields.includes("members"), plan: true, signal }));
+    const p = await readMap((g, signal) => g.query({ bbox, ...(boxes ? { boxes } : {}), filter, ring, points: !ring, shapes: fields.includes("shape") || fields.includes("junctions") || fields.includes("arms"), members: fields.includes("members"), plan: true, ...(tilesOnly ? { copy: false } : {}), signal }));
     // (junctions' read, its arms: every way's, and a road's tag to suggest.)
     const [what, eg] = fields.includes("arms") ? ["way", "highway=residential"] : ["feature", "amenity=cafe"];
     if (spent + p.bytes > budget) throw new Error(`over budget: every ${what} in this box needs at least ${mb(spent + p.bytes)}, over its ${mb(budget)} budget. Add a tag (kind = '${eg}'), or a smaller box`);
@@ -411,7 +434,7 @@ async function pois({ rules, anyKind = false, relation = null, tagged = null, bb
   // (Every kind: no key's counts to rank its tiles by; a small box, read whole. A ring: its
   // tiles' counts aren't the box's, read whole too.)
   const tips = limit && !ahead && !anyKind && !ring ? await densest({ ...q, boxes: rank || boxes }, limit).catch((e) => { if (/over budget/.test(e?.message)) throw e; return null; }) : null;
-  const fc = await readMap((g, signal) => g.query({ bbox, ...(boxes ? { boxes } : {}), filter, ring, points: !ring, shapes: fields.includes("shape") || fields.includes("junctions") || fields.includes("arms"), members: fields.includes("members"), ...(tips ? { tips } : {}), signal }));
+  const fc = await readMap((g, signal) => g.query({ bbox, ...(boxes ? { boxes } : {}), filter, ring, points: !ring, shapes: fields.includes("shape") || fields.includes("junctions") || fields.includes("arms"), members: fields.includes("members"), ...(tips ? { tips } : {}), ...(tilesOnly ? { copy: false } : {}), signal }));
   const n = boxes?.length || 1;
   if (!tips) return { scan: 0, chunks: [chunkOf(poiRows(fc.features, q), fields)], fields, done: true, areas: n, read: n, unit: "box" };
   // (The rest, if SQLite asks: more() reads it.)
@@ -440,7 +463,7 @@ async function morePois(scan) {
   return { scan: scan.id, chunks: [chunkOf(poiRows(rest, scan.pois), fields)], fields, done: true, areas: scan.areas, read: scan.areas, unit: "box" };
 }
 // (For tests: pois() on this map's data and budget, without the worker's messages.)
-export const forTests = { pois, tagMin(n) { TAG_MIN = n; }, use(g, b = Infinity) { goblin = Promise.resolve(g); budget = b; spent = 0; epoch++; stopped = false; mapStop = new AbortController(); } };
+export const forTests = { pois, tagMin(n) { TAG_MIN = n; }, mapFetch: (url, init) => loggedMap(url, init), spent: () => spent, readMap: (read) => readMap(read), use(g, b = Infinity) { goblin = Promise.resolve(g); budget = b; spent = 0; epoch++; stopped = false; mapStop = new AbortController(); } };
 // The map's data, read for this query (its reads counted, and stopped once it's over
 // budget: signal).
 async function readMap(read) {
@@ -572,7 +595,7 @@ onmessage = async ({ data: m }) => {
   port.onmessage = async ({ data: q }) => {
     if (q.next) return chunk();
     try {
-      if (q.begin) { epoch++; spent = 0; stopped = false; mapStop = new AbortController(); budget = q.budget ?? Infinity; timing = { searchMs: 0, encodeMs: 0 }; return answer({}); }
+      if (q.begin) { epoch++; spent = 0; held = 0; stopped = false; mapStop = new AbortController(); budget = q.budget ?? Infinity; timing = { searchMs: 0, encodeMs: 0 }; return answer({}); }
       if (q.timing) return answer({ timing });
       const t0 = performance.now();
       const res = q.towns ? await townsOf(q) : q.crossUnder ? await crossUnder(q) : q.placeId != null ? await placeId(q) : q.place != null ? await outline(q) : q.rules ? await pois(q) : q.scan != null ? await more(q) : await search(q);
