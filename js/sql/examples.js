@@ -110,8 +110,8 @@ from addresses
 where number = '1'`,
   },
   {
-    label: "Canada, from its outline",
-    caption: "`outline()` gives a place's shape, the one `within()` uses: select it to draw it.",
+    label: "Drawing the shape of Canada",
+    caption: "`outline()` returns GeoJSON of the shape of a place, which can be rendered on the map as the special column `shape`.",
     shows: "map",
     sql: `select outline('Canada') as shape`,
   },
