@@ -251,7 +251,18 @@ function start() {
   // Run, while a query runs (or the page starts): off, its spinner turning. (The spinner
   // keeps its room when hidden: the button doesn't change size.)
   function busy(on) { $("run").disabled = on; $("run").classList.toggle("busy", on); }
+  // While a query runs, Run is Stop: its reads, and those it would make, fail (reader.js
+  // stopped), and the query ends as stopped. (SQLite's own work between reads isn't cut.)
+  let running = false, stopping = false;
+  function stop() {
+    if (!running || stopping) return;
+    stopping = true;
+    $("run").disabled = true;
+    $("run-label").textContent = "Stopping…";
+    reader.postMessage({ stop: true });
+  }
   async function run() {
+    if (running) return;
     // (@place and $place: not taken, so said rather than run with them NULL.)
     const stray = strayParamsOf($("sql").value);
     if (stray.length) {
@@ -259,14 +270,24 @@ function start() {
       $("out").replaceChildren(el("p", "err", `${stray.join(", ")}: parameters are written with a colon, as :place.`));
       return;
     }
-    busy(true);
+    running = true; stopping = false;
+    $("run").classList.add("busy");
+    $("run-label").textContent = "Stop";
     status("Running…", detailLines);
     const mb = Number($("budget").value);
     // (The query in the address: a link to it.)
     history.replaceState(null, "", linkHash());
     const sql = $("sql").value;
     const m = await query(sql, mb > 0 ? mb * 1048576 : undefined, bindings());
+    const wasStopped = stopping;
+    running = stopping = false;
     busy(false);
+    $("run-label").textContent = "Run";
+    if (wasStopped && m.error) {
+      status(`Stopped · ${(m.ms / 1000).toFixed(1)} s · ${m.reads.bytes < 1048576 ? kb(m.reads.bytes) : `${(m.reads.bytes / 1048576).toFixed(1)} MB`} read`);
+      $("out").replaceChildren();
+      return;
+    }
     // Details: what each table read, a line each (where, and the place within() took), then the time's split.
     const read = (m.scans || []).map((x) => `${x.table} ${x.key}${x.via === "addrall" || x.via === "addrcell" || x.via === "addrst" ? ` (${x.via})` : ""}: ${x.read < x.areas ? `${x.read} of ` : ""}${x.areas} ${x.unit || "area"}${x.areas === 1 ? "" : x.unit === "box" ? "es" : "s"}${x.places?.length ? `, in ${x.places.join(" and ")}` : ""}${x.times > 1 ? `, ${x.times} times` : ""}${x.held ? " (from memory)" : ""}`);
     const lines = [...new Set(read), `${ms(m.ms)}: ${split(m.timing)}`];
@@ -433,7 +454,7 @@ function start() {
   $("strip-x").addEventListener("click", () => shrink(true));
   $("strip-open").addEventListener("click", () => shrink(!$("strip").classList.contains("shrunk")));
   $("sql").addEventListener("input", () => { showParams(); mark(); leftStrip(); });
-  $("run").addEventListener("click", run);
+  $("run").addEventListener("click", () => (running ? stop() : run()));
   $("sql").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); if (!$("run").disabled) run(); } });
   const hash = location.hash === "#bench" ? new URLSearchParams() : new URLSearchParams(location.hash.slice(1));
   // A visit with no query of its own: the strip's first, as load() has it (run once started).
