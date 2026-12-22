@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Junctions (#646): on a network way (road, rail, transit), the OSM node IDs at its ends
-// and at every vertex it shares with another network way. Found in one pass over the
-// GOB before the build: each network way's nodes counted once (a way in more than one
-// tile is counted in its first only), into two bit sets, "seen" and "seen again". The
-// GOB must have way node IDs (the planet's has; a region's not: then there are none).
+// Junctions (#646): on a network way (road, rail, transit), the OSM node IDs at its ends,
+// at every vertex it shares with another network way, and at every tagged node on it (a
+// stop position, a stop sign, a gate: #768). Found in one pass over the GOB before the
+// build: each network way's nodes counted once (a way in more than one tile is counted in
+// its first only), into two bit sets, "seen" and "seen again"; and every tagged node, into
+// a third, folded into "seen again" where it's on a network way, then dropped. The GOB
+// must have way node IDs (the planet's has; a region's not: then there are none).
 
 use crate::archive::Archive;
 use crate::tile::{decode_tile, Str, Tags, WAY};
@@ -36,6 +38,28 @@ impl Bits {
     pub fn bytes(&self) -> usize {
         self.blocks.iter().filter(|b| b.get().is_some()).count() * (BLOCK / 8) as usize
     }
+    /// Sets every value set in both `a` and `also` (its blocks made only where there's one);
+    /// how many were new.
+    pub fn absorb(&self, a: &Bits, also: &Bits) -> u64 {
+        (0..self.blocks.len()).into_par_iter().map(|k| {
+            let (Some(x), Some(y)) = (a.blocks.get(k).and_then(|b| b.get()), also.blocks.get(k).and_then(|b| b.get())) else { return 0 };
+            let mut added = 0u64;
+            for w in 0..x.len() {
+                let v = x[w].load(Ordering::Relaxed) & y[w].load(Ordering::Relaxed);
+                if v == 0 {
+                    continue;
+                }
+                let b = self.blocks[k].get_or_init(|| (0..BLOCK / 64).map(|_| AtomicU64::new(0)).collect());
+                added += (v & !b[w].fetch_or(v, Ordering::Relaxed)).count_ones() as u64;
+            }
+            added
+        }).sum()
+    }
+}
+
+/// Whether a node's tags make it a junction (#768): any but GeoDesk's own (geodesk:*).
+pub fn is_tagged(tags: &[(Str, Str)]) -> bool {
+    tags.iter().any(|(k, _)| !k.starts_with("geodesk:"))
 }
 
 /// Node IDs past this are not counted (the planet's are below 2^34 for years yet).
@@ -48,6 +72,7 @@ pub fn is_network(tags: &[(Str, Str)]) -> bool {
 }
 
 pub struct Junctions {
+    /// Nodes on two or more network ways, or tagged ones on a network way (#768).
     shared: Bits,
     /// Every network way's nodes (option A: another way's points on the network).
     seen: Bits,
@@ -59,13 +84,18 @@ impl Junctions {
         if std::env::var("JUNCTIONS").is_ok_and(|v| v == "0") {
             return None;
         }
-        let (seen, shared, ways_seen) = (Bits::new(MAX_NODE), Bits::new(MAX_NODE), Bits::new(MAX_WAY));
+        let (seen, shared, ways_seen, tagged) = (Bits::new(MAX_NODE), Bits::new(MAX_NODE), Bits::new(MAX_WAY), Bits::new(MAX_NODE));
         let ways = AtomicUsize::new(0);
         let with_ids = AtomicUsize::new(0);
         tips.par_iter().for_each(|&tip| {
             let Some(info) = gob.info.get(&tip) else { return };
             let Ok(bytes) = gob.tile_bytes(tip) else { return };
             let Ok(t) = decode_tile(bytes, &info.bounds) else { return };
+            for i in 0..t.node_count as usize {
+                if t.tags(i, strings).is_some_and(|tags| is_tagged(&tags)) {
+                    tagged.set(t.ids[i]);
+                }
+            }
             for i in t.node_count as usize..(t.node_count + t.way_count) as usize {
                 debug_assert_eq!(t.type_of(i), WAY);
                 let Some(tags): Option<Tags> = t.tags(i, strings) else { continue };
@@ -94,12 +124,15 @@ impl Junctions {
             println!("junctions: none (the GOB has no way node IDs)");
             return None;
         }
-        println!("junctions: {} network ways; {:.0} MB of bits", ways.load(Ordering::Relaxed), (seen.bytes() + shared.bytes() + ways_seen.bytes()) as f64 / 1e6);
+        let tagged_mb = tagged.bytes() as f64 / 1e6;
+        let added = shared.absorb(&tagged, &seen);
+        drop(tagged);
+        println!("junctions: {} network ways, {added} tagged nodes on them that aren't otherwise junctions; {:.0} MB of bits ({tagged_mb:.0} MB more while found)", ways.load(Ordering::Relaxed), (seen.bytes() + shared.bytes() + ways_seen.bytes()) as f64 / 1e6);
         Some(Junctions { shared, seen })
     }
 
-    /// A network way's junctions: (its point's index, the node's ID), its ends and the
-    /// points it shares with another network way, in order. (A closed way has no ends: its
+    /// A network way's junctions: (its point's index, the node's ID), its ends, the
+    /// points it shares with another network way and its tagged nodes, in order. (A closed way has no ends: its
     /// first point only if it's shared.)
     pub fn of(&self, ids: &[u64]) -> Vec<(usize, u64)> {
         let n = ids.len();
@@ -154,6 +187,30 @@ mod tests {
         // A closed way (a loop, a roundabout): no ends; its first point only if shared, once.
         assert_eq!(j.of(&[10, 20, 30, 10]), vec![(2, 30)]);
         assert_eq!(j.of(&[30, 20, 40, 30]), vec![(0, 30)]);
+    }
+
+    #[test]
+    fn tagged_nodes_on_the_network() {
+        // (#768: a stop sign partway along a road is a junction; one off the network, or
+        // only GeoDesk's own tags, isn't.)
+        let j = Junctions { shared: Bits::new(1 << 30), seen: Bits::new(1 << 30) };
+        let tagged = Bits::new(1 << 30);
+        for id in [10, 20, 30, 40, (1 << 29) + 7] {
+            j.seen.set(id);
+        }
+        j.shared.set(30);
+        for id in [20, 30, 99, (1 << 29) + 7] {
+            tagged.set(id);
+        }
+        // (20 and the far one new; 30 already shared; 99 on no network way.)
+        assert_eq!(j.shared.absorb(&tagged, &j.seen), 2);
+        assert!(!j.shared.has(99));
+        assert_eq!(j.of(&[10, 20, 30, 40]), vec![(0, 10), (1, 20), (2, 30), (3, 40)]);
+        assert_eq!(j.of(&[50, (1 << 29) + 7, 60]), vec![(0, 50), (1, (1 << 29) + 7), (2, 60)]);
+        let t = |kv: &[(&str, &str)]| kv.iter().map(|(k, v)| (Str::global(k), Str::global(v))).collect::<Vec<_>>();
+        assert!(is_tagged(&t(&[("highway", "stop")])));
+        assert!(is_tagged(&t(&[("geodesk:x", "1"), ("barrier", "gate")])));
+        assert!(!is_tagged(&t(&[("geodesk:x", "1")])) && !is_tagged(&t(&[])));
     }
 
     #[test]

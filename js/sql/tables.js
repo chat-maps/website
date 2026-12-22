@@ -16,9 +16,10 @@
 //   pois       kind = 'key=value' (or like 'key=%'), in a box: the map's data, every
 //              feature with the tag (tags: all of them, as JSON; shape: its GeoJSON;
 //              members: a relation's, as JSON, #588; parents: the relations it's in, as
-//              JSON ["r123", …]; junctions: a road's, rail's or transit way's ends and
-//              the points it shares with another, [{osm: "n123", index}, …], index
-//              its shape's point, #646; both from a build since #646)
+//              JSON ["r123", …]; junctions: a road's, rail's or transit way's ends,
+//              the points it shares with another and its tagged nodes (a stop sign, a
+//              gate: from a build since #768), [{osm: "n123", index}, …], index its
+//              shape's point, #646; both from a build since #646)
 //   junctions  kind as pois', in a box: a row for each arm of a way of the tag at each of
 //              its junctions (junctions.js armsOf): node, its point (lon, lat, geom), the
 //              way (way, kind, name, tags), is_end, forward, bearing. Every way
