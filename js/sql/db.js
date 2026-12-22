@@ -54,7 +54,18 @@ function rowsOf(all) {
       const b = all.subarray(at, at + bytes), starts = new Int32Array(meta.n + 1);
       for (let k = 0, i = 1; k < b.length; k++) if (b[k] === 1) starts[i++] = k + 1;
       starts[meta.n] = bytes + 1;
-      cols[f] = meta.n ? dec.decode(b).split("\u0001") : [];
+      // (As strings only when asked for, then kept: a test's street, the towns' ids. Most
+      // columns go to SQLite as their UTF-8, text's, and never are: decoding them all,
+      // 67,000 rows' every field, was 200 ms with its garbage.)
+      Object.defineProperty(cols, f, {
+        enumerable: true,
+        configurable: true,
+        get() {
+          const v = meta.n ? dec.decode(b).split("\u0001") : [];
+          Object.defineProperty(cols, f, { value: v, enumerable: true, writable: true, configurable: true });
+          return v;
+        },
+      });
       text[f] = { bytes: b, starts };
     }
     at += pad(bytes);
@@ -62,6 +73,37 @@ function rowsOf(all) {
   return { ...meta, cols, text };
 }
 
+// A result row, read with SQLite's own functions, as rowMode "array" would make it (a
+// number, or a BigInt past 2^53; a string; null; a Uint8Array), but without its wrappers:
+// a text through TextDecoder, a copy each, and an integer through a BigInt, each value.
+// (select * from addresses in the Region of Waterloo, 67,000 rows: 600,000 values, a
+// third of the query's time.)
+let X, capi, wasm;
+function rowOf(p) {
+  const n = X.sqlite3_column_count(p), row = new Array(n);
+  for (let i = 0; i < n; i++) {
+    switch (X.sqlite3_column_type(p, i)) {
+      case 1: { const v = X.sqlite3_column_double(p, i); row[i] = Number.isSafeInteger(v) ? v : capi.sqlite3_column_int64(p, i); break; }
+      case 2: row[i] = X.sqlite3_column_double(p, i); break;
+      case 3: { const at = X.sqlite3_column_text(p, i), len = X.sqlite3_column_bytes(p, i); row[i] = textOf(wasm.heap8u(), at, len); break; }
+      case 4: { const len = X.sqlite3_column_bytes(p, i), at = X.sqlite3_column_blob(p, i); row[i] = len ? wasm.heap8u().slice(at, at + len) : new Uint8Array(0); break; }
+      default: row[i] = null;
+    }
+  }
+  return row;
+}
+// UTF-8 at `at`, `len` bytes: a short one, if ASCII (most are: house numbers), a
+// character at a time; else TextDecoder, quicker past 16 bytes or so (geom's ~50).
+function textOf(heap, at, len) {
+  if (len > 16) return dec.decode(heap.subarray(at, at + len));
+  let s = "";
+  for (let k = at, end = at + len; k < end; k++) {
+    const c = heap[k];
+    if (c > 127) return dec.decode(heap.subarray(at, at + len));
+    s += String.fromCharCode(c);
+  }
+  return s;
+}
 onmessage = async ({ data: m }) => {
   if (m.port) {
     port = m.port;
@@ -69,6 +111,8 @@ onmessage = async ({ data: m }) => {
     data = new Uint8Array(m.data);
     const sqlite3 = await sqlite3InitModule({ print: () => {}, printErr: () => {} });
     db = new sqlite3.oo1.DB(":memory:");
+    ({ capi, wasm } = sqlite3);
+    X = wasm.exports;
     installTables(sqlite3, db, ask, scans);
     return postMessage({ ready: sqlite3.version.libVersion });
   }
@@ -79,7 +123,8 @@ onmessage = async ({ data: m }) => {
   let out;
   try {
     const columns = [];
-    const rows = db.exec({ sql: tagEqAsTagIs(m.sql), ...(m.bind ? { bind: m.bind } : {}), rowMode: "array", returnValue: "resultRows", columnNames: columns });
+    const rows = [];
+    db.exec({ sql: tagEqAsTagIs(m.sql), ...(m.bind ? { bind: m.bind } : {}), rowMode: "stmt", columnNames: columns, callback: (st) => { rows.push(rowOf(st.pointer)); } });
     out = { id: m.id, columns, rows, scans };
   } catch (e) {
     out = { id: m.id, error: String(e?.message || e).replace(/^SQLITE_ERROR: sqlite3 result code \d+: /, ""), scans };
