@@ -1161,20 +1161,30 @@ fn cell(list: Vec<String>, size: usize, bits: u32, cell_max: usize, q: &str, sub
 /// The tag index's tags, as blocks are made (#730): each key's name once, and for each
 /// block, (key, value's hash, records, unit, its block there) for each of its tags, onto
 /// disk as they come, in BUCKETS files by key (a key's all in one): the planet's are
-/// hundreds of millions, more than memory holds (out of memory at 16 GB, before).
+/// hundreds of millions, more than memory holds (out of memory at 16 GB, before). Each
+/// bucket's held till BUCKET_BYTES, then appended as a zstd frame, its file open only
+/// then (the planet's few files open at once: the "same" check's ulimit -n 25).
 struct Tags {
     dir: String,
     key_ids: FxHashMap<String, u32>,
     key_names: Vec<String>,
-    files: Vec<zstd::Encoder<'static, BufWriter<File>>>,
+    held: Vec<Vec<u8>>,
 }
 const BUCKETS: u32 = 64;
+const BUCKET_BYTES: usize = 4 << 20;
 impl Tags {
     fn new(dir: String) -> Tags {
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
-        let files = (0..BUCKETS).map(|b| zstd::Encoder::new(BufWriter::new(File::create(format!("{dir}/{b}")).unwrap()), 1).unwrap()).collect();
-        Tags { dir, key_ids: FxHashMap::default(), key_names: Vec::new(), files }
+        Tags { dir, key_ids: FxHashMap::default(), key_names: Vec::new(), held: vec![Vec::new(); BUCKETS as usize] }
+    }
+    fn flush(&mut self, b: usize) {
+        if self.held[b].is_empty() {
+            return;
+        }
+        let mut f = std::fs::OpenOptions::new().create(true).append(true).open(format!("{}/{b}", self.dir)).unwrap();
+        f.write_all(&zstd::encode_all(&self.held[b][..], 1).unwrap()).unwrap();
+        self.held[b].clear();
     }
     fn add(&mut self, u: u32, j: u32, tags: Vec<(String, u32, u32)>) {
         for (k, h, n) in tags {
@@ -1191,19 +1201,25 @@ impl Tags {
             for (i, x) in [key, h, n, u, j].iter().enumerate() {
                 b[4 * i..4 * i + 4].copy_from_slice(&x.to_le_bytes());
             }
-            self.files[(key % BUCKETS) as usize].write_all(&b).unwrap();
+            let at = (key % BUCKETS) as usize;
+            self.held[at].extend_from_slice(&b);
+            if self.held[at].len() >= BUCKET_BYTES {
+                self.flush(at);
+            }
         }
     }
     /// Its keys' sections, their blocks numbered: place[unit][its block] says the kind and
     /// its block there, numbers[kind][its block] the number. A bucket at a time.
-    fn sections(self, place: &[Vec<(u32, u32)>], numbers: &[Vec<u32>]) -> Vec<crate::tagindex::Section> {
-        for f in self.files {
-            f.finish().unwrap().flush().unwrap();
+    fn sections(mut self, place: &[Vec<(u32, u32)>], numbers: &[Vec<u32>]) -> Vec<crate::tagindex::Section> {
+        for b in 0..BUCKETS as usize {
+            self.flush(b);
         }
         let mut out = Vec::new();
         for b in 0..BUCKETS {
             let f = format!("{}/{b}", self.dir);
-            let raw = zstd::decode_all(File::open(&f).unwrap()).unwrap();
+            // (None: no key of the bucket's.)
+            let Ok(file) = File::open(&f) else { continue };
+            let raw = zstd::decode_all(file).unwrap();
             std::fs::remove_file(&f).unwrap();
             let num = |r: &[u8], i: usize| u32::from_le_bytes(r[4 * i..4 * i + 4].try_into().unwrap());
             // (key, hash, block, records)
