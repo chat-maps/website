@@ -437,6 +437,22 @@ select null, round(max(metres) / 1000, 1),
 from (select * from crawl order by step)
 `,
   },
+  // (Claude's rough draft of the label and caption, for Colin to rewrite.)
+  {
+    label: "Waterloo addresses whose street isn't a road there",
+    caption: "Addresses from `pois`, so each links to its OSM object. `not exists` reads Waterloo's roads once, then looks each address's `addr:street` up by name; `intersects()` keeps roads that cross into Waterloo with their point outside it. What's left is mostly typos, abbreviations and streets not mapped yet, plus a few just over the boundary.",
+    shows: "map",
+    budget: 20,
+    sql: `select json_extract(a.tags, '$."addr:housenumber"') as number,
+  json_extract(a.tags, '$."addr:street"') as street, a.osm, a.lon, a.lat
+from pois a
+where a.kind like 'addr:housenumber=%' and within(a.geom, 'Waterloo, Ontario')
+  and has_tag(a.tags, 'addr:street')
+  and not exists (select 1 from pois s
+    where s.kind like 'highway=%' and intersects(s.shape, 'Waterloo, Ontario')
+      and s.name = json_extract(a.tags, '$."addr:street"'))
+order by street, number`,
+  },
   {
     label: "Kitchener's commonest amenities",
     sql: `select substr(kind, 9) as amenity, count(*) as n
