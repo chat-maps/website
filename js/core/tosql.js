@@ -118,6 +118,6 @@ export const LINK_BUDGET = 25;
 /** The SQL page's address for `spec` (as specToSql), from the map's page at `base`. */
 export function sqlLink(spec, base, opts = {}) {
   const { sql, viewport } = specToSql(spec, opts);
-  const ps = [["sql", sql], ...(viewport ? [[":viewport", viewport]] : []), ["budget", String(LINK_BUDGET)]];
+  const ps = [["sql", sql], ...(viewport ? [[":viewport", viewport]] : []), ["budget", String(LINK_BUDGET)], ["from", "map"]];
   return `${new URL("sql.html", base).href}#${new URLSearchParams(ps).toString().replace(/\+/g, "%20")}`;
 }

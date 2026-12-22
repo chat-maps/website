@@ -71,7 +71,7 @@ test("each place its own select; a map without places, its view", () => {
   const view = specToSql({ places: [], layers: [layer] }, { view: [-80.123456, 43.4, -80.4, 43.5] });
   assert.match(view.sql, /within\(geom, :viewport\)/);
   assert.equal(view.viewport, "-80.12346,43.4,-80.4,43.5");
-  assert.match(sqlLink({ places: [], layers: [layer] }, "https://www.furfle.com/map", { view: [1, 2, 3, 4] }), /^https:\/\/www\.furfle\.com\/sql\.html#sql=.*&%3Aviewport=1%2C2%2C3%2C4&budget=25$/);
+  assert.match(sqlLink({ places: [], layers: [layer] }, "https://www.furfle.com/map", { view: [1, 2, 3, 4] }), /^https:\/\/www\.furfle\.com\/sql\.html#sql=.*&%3Aviewport=1%2C2%2C3%2C4&budget=25&from=map$/);
 });
 
 test("what a query can't say is listed at the top", () => {

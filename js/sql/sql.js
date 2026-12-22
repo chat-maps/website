@@ -444,12 +444,16 @@ function start() {
   });
   $("strip-cards").replaceChildren(...cards);
   const mark = () => { const i = stripIndex($("sql").value, EXAMPLES); cards.forEach((c, j) => (j === i ? c.setAttribute("aria-current", "true") : c.removeAttribute("aria-current"))); };
-  const shrink = (on) => {
+  // (keep: whether the page remembers it; not when a link shut it.)
+  const shrink = (on, keep = true) => {
     $("strip").classList.toggle("shrunk", on); $("strip-open").setAttribute("aria-expanded", String(!on));
-    try { on ? localStorage.setItem(SHRUNK, "1") : localStorage.removeItem(SHRUNK); } catch {}
+    if (keep) try { on ? localStorage.setItem(SHRUNK, "1") : localStorage.removeItem(SHRUNK); } catch {}
   };
   let shrunk = false; try { shrunk = localStorage.getItem(SHRUNK) === "1"; } catch {}
-  shrink(shrunk);
+  // A map opened as a query (#…&from=map, js/core/tosql.js): the query's what's wanted, not
+  // the examples; shut, this visit only.
+  const fromMap = new URLSearchParams(location.hash.slice(1)).get("from") === "map";
+  shrink(shrunk || fromMap, !fromMap);
   leftStrip = () => { if (!$("strip").classList.contains("shrunk")) shrink(true); };
   $("strip-x").addEventListener("click", () => shrink(true));
   $("strip-open").addEventListener("click", () => shrink(!$("strip").classList.contains("shrunk")));
