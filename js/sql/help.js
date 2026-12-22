@@ -6,6 +6,7 @@
 // pushed columns (tables.js), within(), has_tag(), nearest(), intersects(shape, …) on pois,
 // lon/lat ranges.
 import { thumbOf } from "./examples.js";
+import { linkHashOf } from "./params.js";
 
 // Each table: its columns, [name, what it is, whether it decides what's read], and what a
 // query on it needs. (test/sqlhelp.test.mjs: the same columns as tables.js, and pushed ones.)
@@ -256,6 +257,160 @@ export const PAGE_EXAMPLES = {
 
 const el = (tag, cls, html) => Object.assign(document.createElement(tag), { className: cls || "" }, html != null ? { innerHTML: html } : {});
 
+// The help as a page of its own (sql/help.html, js/sql/helppage.js): every page above, one
+// after another, each its section (/sql/help#pois). The same pages as the modal's, made by
+// the same code (pageParts): only their links go elsewhere. Ctrl-, shift- or middle-click a
+// help button or a link in the help, and it opens there.
+export const HELP_URL = "/sql/help";
+// A click the browser should take (a new tab or window), not the page.
+export const elsewhere = (e) => e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1;
+// An example on the SQL page (its query, its parameters' values and its budget, as Copy link has them).
+export const tryUrl = (ex) => "/sql" + linkHashOf([["sql", ex.sql], ...Object.entries(ex.params || {}), ...(ex.budget ? [["budget", String(ex.budget)]] : [])]);
+// A link to another of the help's pages (<a data-go="functions">): to its section on the
+// page of its own (the modal catches a plain click: go()).
+const pointLinks = (root) => { for (const a of root.querySelectorAll("a[data-go]")) a.href = `${HELP_URL}#${a.dataset.go}`; };
+
+// An example, as a card: its label, what its result shows besides a table (a badge), its
+// budget, Try it (a link to the SQL page with it in the query's box: tryIt(ex, e) has a
+// plain click, if given); its picture; its caption; its SQL (green: what decides what's read).
+// `current`: the label of the one in the query's box, if it is one.
+function card(ex, { tryIt, current } = {}) {
+  const c = el("div", "help-ex");
+  // (The one in the query's box, picked out: where the reader came from.)
+  if (current != null && ex.label === current) c.setAttribute("aria-current", "true");
+  const shows = ex.shows ? `<b class="help-shows ${ex.shows}">${ex.shows}</b>` : "";
+  const mb = ex.budget ? `<em>reads up to ${ex.budget} MB</em>` : ex.over ? "<em>stops over its budget</em>" : "";
+  const h = el("div", "help-ex-h", `<span>${esc(ex.label)}${shows}${mb}</span>`);
+  const b = el("a", "help-try"); b.href = tryUrl(ex); b.textContent = "Try it";
+  if (tryIt) b.addEventListener("click", (e) => { if (!elsewhere(e)) { e.preventDefault(); tryIt(ex); } });
+  h.append(b);
+  c.append(h);
+  // (Its picture, a map's or a chart's: tools/sqlthumbs.mjs makes them. Read only when
+  // its page is shown.)
+  const pic = thumbOf(ex);
+  if (pic) c.append(Object.assign(document.createElement("img"), { className: "help-ex-pic", src: pic, alt: "", width: 240, height: 140, loading: "lazy" }));
+  // (A caption's `code`, and [links](https://…).)
+  if (ex.caption) c.append(el("p", "help-ex-cap", esc(ex.caption).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\[([^\]]+)\]\((https:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')));
+  c.append(el("pre", "", highlight(ex.sql)));
+  return c;
+}
+
+// A page of the help (its id: "start", a table's name…), as elements: the modal shows one at
+// a time, the page of its own all of them. `byLabel`: the examples, by label; `cardOf(ex)`
+// one's card.
+function pageParts(id, { byLabel, cardOf }) {
+  const card = cardOf;
+  const parts = [];
+const examplesOf = (id) => (PAGE_EXAMPLES[id] || []).map((l) => byLabel.get(l)).filter(Boolean).map(card);
+const legend = () => el("p", "help-legend", `<span class="read">Green</span>: limits how much data is sent over the network. The more of your conditions are green, the less is downloaded.`);
+  if (id === "start") {
+    parts.push(el("h3", "", "Query OpenStreetMap using SQL"));
+    // A roadmap: how a query reads, then a table, then the rest. (Its step headings and
+    // lines: Claude's rough draft, for Colin to rewrite.)
+    const label = (p) => PAGES.find(([q]) => q === p)[1];
+    const link = (p, line) => { const a = el("a", "help-card help-mini", `<b>${esc(label(p))}</b><p>${esc(line)}</p>`); a.dataset.go = p; return a; };
+    parts.push(el("p", "help-lede", "Only the data used by your query is fetched. Its <code>where</code> clause informs which slices of the planet are needed."));
+    const pre = el("pre", "", highlight(READS.sql).replace(/(&#39;|')amenity=cafe'<\/span><\/span>/, "$&<sup class=\"n\">2</sup>").replace(/Paris, France'<\/span>\)<\/span>/, "$&<sup class=\"n\">3</sup>").replace(/'%coffee%'<\/span>/, "$&<sup class=\"n\">4</sup>").replace('<span class="kw">from</span> pois', '<span class="kw">from</span> <span class="read">pois</span><sup class="n">1</sup>'));
+    const ex = card(READS); ex.querySelector("pre").replaceWith(pre);
+    const grid = el("div", "help-split");
+    grid.append(el("ol", "help-anno",
+      "<li><b>Which table:</b> we expose 5 tables covering different use cases</li>" +
+      "<li><b>What:</b> <code>kind</code> picks which features are read: only cafés.</li>" +
+      "<li><b>Where:</b> <code>within()</code> (or <code>intersects()</code>) limits results to only those inside of a named administrative boundary. <code>lon</code> and <code>lat</code> ranges can do the same for a box.</li>" +
+      "<li><b>Checked after:</b> other <code>where</code> clauses are evaluated after the data is fetched, they don't help to limit network reads.</li>"), ex);
+    parts.push(grid, el("p", "help-lede", "Without a filter to limit its size, the query will stop and ask for one."));
+    parts.push(el("p", "help-lede", "Results are streamed until the query is complete or the <a href=\"#\" data-go=\"budget\">configurable data read limit</a> is reached."));
+    parts.push(el("h4", "help-step", "Pick a table"));
+    let cards, group;
+    for (const [t, d] of Object.entries(TABLES)) {
+      if (GROUP[t] !== group) parts.push(el("h4", "help-group", esc((group = GROUP[t]))), (cards = el("div", "help-cards help-grid")));
+      const a = el("a", "help-card", `<div class="help-card-h"><b>${t}</b><span class="help-needs">${NEEDS[t]}</span></div><p>${d.blurb.split(". ")[0].replace(/\.$/, "")}.</p><span class="help-more">Learn more →</span>`);
+      a.dataset.go = t;
+      cards.append(a);
+    }
+    ROADMAP.forEach(([h, pages]) => {
+      const g = el("div", "help-cards help-grid");
+      for (const [p, line] of pages) g.append(link(p, line));
+      parts.push(el("h4", "help-step", esc(h)), g);
+    });
+  } else if (TABLES[id]) {
+    const d = TABLES[id];
+    parts.push(el("h3", "", `<code>${id}</code> ${esc(CARD[id])}`), el("p", "help-lede", d.blurb), el("div", "help-need", d.needs));
+    if (d.note) parts.push(el("div", "help-note", d.note));
+    const t = el("table", "help-cols", "<thead><tr><th>Column</th><th>What it is</th><th></th></tr></thead>");
+    const tb = el("tbody");
+    for (const [c, what, tag] of d.cols) tb.append(el("tr", "", `<td>${esc(c)}</td><td>${what}</td><td>${tag ? `<span class="help-tag k">${TAG[tag][1]}</span>` : `<span class="help-tag f">checked after</span>`}</td>`));
+    t.append(tb);
+    parts.push(t, el("h5", "", "Examples"), legend(), ...examplesOf(id));
+  } else if (id === "functions") {
+    parts.push(el("h3", "", "Places & geometry"));
+    parts.push(el("p", "help-lede", "Every table has <code>geom</code>, its row's point as GeoJSON, and <code>pois</code> has <code>shape</code>, its outline or line. So what can you do with them?"));
+    const tag = (less) => less === "sometimes" ? `<span class="help-tag s">sometimes</span>` : less ? `<span class="help-tag k">limits network data</span>` : `<span class="help-tag f">checked after</span>`;
+    for (const [heading, fns] of FUNCTIONS) {
+      const t = el("table", "help-cols", "<thead><tr><th>Function</th><th>What it does</th><th></th></tr></thead>");
+      const tb = el("tbody");
+      for (const [f, what, less] of fns) tb.append(el("tr", "", `<td>${esc(f)}</td><td>${what}</td><td>${tag(less)}</td>`));
+      t.append(tb);
+      parts.push(el("h4", "help-group", esc(heading)), t);
+    }
+    const [nf, nwhat, nless] = NEAREST.row;
+    parts.push(el("h4", "help-group", "Table-valued"));
+    const fn = el("div", "help-fn", `<div class="help-fn-h"><code>${esc(nf)}</code>${tag(nless)}</div><p>${nwhat}</p><dl><dt>Arguments</dt><dd>${NEAREST.args}</dd><dt>Columns</dt><dd>${NEAREST.cols}</dd></dl>`);
+    const nex = byLabel.get(NEAREST.example);
+    if (nex) fn.append(card(nex));
+    parts.push(fn);
+    parts.push(el("h4", "help-group help-ex-all", "Examples"), legend(), ...examplesOf(id));
+  } else if (id === "styling") {
+    parts.push(el("h3", "", "Map styling"));
+    parts.push(el("p", "help-lede", "Rows with a shape are drawn on the map: the <code>shape</code> column, else the first column of GeoJSON, else <code>lon</code> and <code>lat</code>. You can control the precise presentation with some specially named columns."));
+    const t = el("table", "help-cols help-two", "<thead><tr><th>Column</th><th>What it does</th></tr></thead>");
+    const tb = el("tbody");
+    for (const [c, what] of STYLING) tb.append(el("tr", "", `<td>${esc(c)}</td><td>${what}</td>`));
+    t.append(tb);
+    parts.push(t, el("p", "help-lede", "To draw a place's boundary, select <a href=\"#\" data-go=\"functions\"><code>outline('Kitchener')</code></a> as a row's shape."));
+    parts.push(el("h5", "", "Examples"), legend(), ...examplesOf(id));
+  } else if (id === "advanced") {
+    parts.push(el("h3", "", "Advanced examples"));
+    parts.push(el("p", "help-lede", 'You can use <a href="https://www.sqlite.org/lang_with.html" target="_blank" rel="noopener">CTEs</a> to build up more complex queries. Here are some examples.'));
+    parts.push(legend(), ...examplesOf(id));
+  } else if (id === "relations") {
+    // (Claude's rough draft, for Colin to rewrite.)
+    parts.push(el("h3", "", "Relations"));
+    parts.push(el("p", "help-lede", 'Routes, boundaries and multipolygons are <a href="https://wiki.openstreetmap.org/wiki/Relation" target="_blank" rel="noopener">relations</a>: OSM\'s way of grouping other features. In <a href="#" data-go="pois"><code>pois</code></a>, a relation\'s <code>members</code> lists what\'s in it, and every feature\'s <code>parents</code> lists the relations it\'s in. A relation can be found by its id anywhere, with no box: <code>osm = \'r5936749\'</code>.'));
+    parts.push(legend(), ...examplesOf(id));
+  } else if (id === "osm") {
+    parts.push(el("h3", "", "Finding things in OSM"));
+    parts.push(el("p", "help-lede", 'Not sure what OpenStreetMap calls something? Wiki\'s <a href="https://wiki.openstreetmap.org/wiki/Map_features" target="_blank" rel="noopener">map features</a> page is a good starting point.'));
+    parts.push(legend(), ...examplesOf(id));
+  } else if (id === "params") {
+    parts.push(el("h3", "", "Parameters"));
+    // (Each parameter's text, then its example.)
+    const one = (label) => [byLabel.get(label)].filter(Boolean).map(card);
+    parts.push(el("p", "help-lede", "<b>:viewport</b>. <code>:viewport</code> is a special parameter that is a GeoJSON shape representing the current viewport of the map. Use with <code>within(...)</code> to search an area by map."));
+    parts.push(el("h5", "", "Example"), legend(), ...one("fast food in the map's view"));
+    parts.push(el("p", "help-lede", "Any other named parameter, <code>:place</code>, gets an input box under the query. The value entered in the box will be substituted for the placeholder when the query runs."));
+    parts.push(el("h5", "", "Example"), ...one("homes in a place more than a walk from a bus stop"));
+  } else if (id === "budget") {
+    parts.push(el("h3", "", "The read budget"));
+    parts.push(el("p", "help-lede", "A query stops once it exceeds its read budget. You can adjust the budget to be higher. Re-running the same query may succeed even without adjusting the budget -- the previously fetched data will be re-used and not count against the budget on the re-run."));
+    parts.push(el("h5", "", "Example"), legend(), ...examplesOf(id));
+  }
+  return parts;
+}
+
+// The sidebar: a link to each page, under its section's heading.
+function navOf() {
+  const nav = el("nav", "help-nav");
+  let section;
+  for (const [id, label, sec] of PAGES) {
+    if (sec && sec !== section) nav.append(el("h4", "", esc((section = sec))));
+    const a = el("a", "", TABLES[id] ? `<code>${esc(label)}</code><small>${esc(CARD[id])}</small>` : esc(label));
+    a.dataset.go = a.dataset.page = id;
+    nav.append(a);
+  }
+  return nav;
+}
+
 // Open the help, at a page (its id: "start", a table's name…). `examples`: the page's
 // (examples.js); `onTry(example)`, an example chosen; `current()`, the label of the one in
 // the query's box, if it is one.
@@ -271,145 +426,23 @@ export function openHelp({ examples, onTry, page, current = () => null }) {
   const top = el("div", "help-top", `<h2 id="help-title">SQL help</h2><span class="hint">Esc to close · <kbd>?</kbd> to reopen</span>`);
   const x = el("button", "help-x"); x.type = "button"; x.textContent = "×"; x.setAttribute("aria-label", "Close");
   top.append(x);
-  const nav = el("nav", "help-nav"), body = el("div", "help-body");
+  const nav = navOf(), body = el("div", "help-body");
   box.append(top, nav, body); back.append(box);
-  let section;
-  for (const [id, label, sec] of PAGES) {
-    if (sec && sec !== section) nav.append(el("h4", "", esc((section = sec))));
-    const a = el("a", "", TABLES[id] ? `<code>${esc(label)}</code><small>${esc(CARD[id])}</small>` : esc(label));
-    a.href = "#"; a.dataset.page = id;
-    a.addEventListener("click", (e) => { e.preventDefault(); go(id); });
-    nav.append(a);
-  }
   const before = document.activeElement;
   const close = () => { last = { page: shown, scroll: body.scrollTop }; back.remove(); document.removeEventListener("keydown", key); open = null; before?.focus?.(); };
   const key = (e) => { if (e.key === "Escape") { e.preventDefault(); close(); } };
   document.addEventListener("keydown", key);
   x.addEventListener("click", close);
   back.addEventListener("mousedown", (e) => { if (e.target === back) close(); });
-  // A link in the help's text to another of its pages: <a data-go="functions">.
-  body.addEventListener("click", (e) => { const a = e.target.closest("a[data-go]"); if (a) { e.preventDefault(); go(a.dataset.go); } });
-
-  // An example, as a card: its label, what its result shows besides a table (a badge), its
-  // budget, Try it; its picture; its caption; its SQL (green: what decides what's read).
-  const card = (ex) => {
-    const c = el("div", "help-ex");
-    // (The one in the query's box, picked out: where the reader came from.)
-    if (ex.label === current()) c.setAttribute("aria-current", "true");
-    const shows = ex.shows ? `<b class="help-shows ${ex.shows}">${ex.shows}</b>` : "";
-    const mb = ex.budget ? `<em>reads up to ${ex.budget} MB</em>` : ex.over ? "<em>stops over its budget</em>" : "";
-    const h = el("div", "help-ex-h", `<span>${esc(ex.label)}${shows}${mb}</span>`);
-    const b = el("button", "help-try"); b.type = "button"; b.textContent = "Try it";
-    b.addEventListener("click", () => { close(); onTry(ex); });
-    h.append(b);
-    c.append(h);
-    // (Its picture, a map's or a chart's: tools/sqlthumbs.mjs makes them. Read only when
-    // its page is shown.)
-    const pic = thumbOf(ex);
-    if (pic) c.append(Object.assign(document.createElement("img"), { className: "help-ex-pic", src: pic, alt: "", width: 240, height: 140, loading: "lazy" }));
-    // (A caption's `code`, and [links](https://…).)
-    if (ex.caption) c.append(el("p", "help-ex-cap", esc(ex.caption).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\[([^\]]+)\]\((https:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')));
-    c.append(el("pre", "", highlight(ex.sql)));
-    return c;
-  };
-  const examplesOf = (id) => (PAGE_EXAMPLES[id] || []).map((l) => byLabel.get(l)).filter(Boolean).map(card);
-  const legend = () => el("p", "help-legend", `<span class="read">Green</span>: limits how much data is sent over the network. The more of your conditions are green, the less is downloaded.`);
+  // A link to another of its pages (the sidebar's, or in its text: <a data-go="functions">):
+  // that page, here; ctrl- or shift-clicked, the browser's: the page of its own, there.
+  box.addEventListener("click", (e) => { const a = e.target.closest("a[data-go]"); if (a && !elsewhere(e)) { e.preventDefault(); go(a.dataset.go); } });
+  pointLinks(nav);
+  const cardOf = (ex) => card(ex, { current: current(), tryIt: (ex) => { close(); onTry(ex); } });
 
   function render(id) {
-    const parts = [];
-    if (id === "start") {
-      parts.push(el("h3", "", "Query OpenStreetMap using SQL"));
-      // A roadmap: how a query reads, then a table, then the rest. (Its step headings and
-      // lines: Claude's rough draft, for Colin to rewrite.)
-      const label = (p) => PAGES.find(([q]) => q === p)[1];
-      const link = (p, line) => { const a = el("a", "help-card help-mini", `<b>${esc(label(p))}</b><p>${esc(line)}</p>`); a.href = "#"; a.addEventListener("click", (e) => { e.preventDefault(); go(p); }); return a; };
-      parts.push(el("p", "help-lede", "Only the data used by your query is fetched. Its <code>where</code> clause informs which slices of the planet are needed."));
-      const pre = el("pre", "", highlight(READS.sql).replace(/(&#39;|')amenity=cafe'<\/span><\/span>/, "$&<sup class=\"n\">2</sup>").replace(/Paris, France'<\/span>\)<\/span>/, "$&<sup class=\"n\">3</sup>").replace(/'%coffee%'<\/span>/, "$&<sup class=\"n\">4</sup>").replace('<span class="kw">from</span> pois', '<span class="kw">from</span> <span class="read">pois</span><sup class="n">1</sup>'));
-      const ex = card(READS); ex.querySelector("pre").replaceWith(pre);
-      const grid = el("div", "help-split");
-      grid.append(el("ol", "help-anno",
-        "<li><b>Which table:</b> we expose 5 tables covering different use cases</li>" +
-        "<li><b>What:</b> <code>kind</code> picks which features are read: only cafés.</li>" +
-        "<li><b>Where:</b> <code>within()</code> (or <code>intersects()</code>) limits results to only those inside of a named administrative boundary. <code>lon</code> and <code>lat</code> ranges can do the same for a box.</li>" +
-        "<li><b>Checked after:</b> other <code>where</code> clauses are evaluated after the data is fetched, they don't help to limit network reads.</li>"), ex);
-      parts.push(grid, el("p", "help-lede", "Without a filter to limit its size, the query will stop and ask for one."));
-      parts.push(el("p", "help-lede", "Results are streamed until the query is complete or the <a href=\"#\" data-go=\"budget\">configurable data read limit</a> is reached."));
-      parts.push(el("h4", "help-step", "Pick a table"));
-      let cards, group;
-      for (const [t, d] of Object.entries(TABLES)) {
-        if (GROUP[t] !== group) parts.push(el("h4", "help-group", esc((group = GROUP[t]))), (cards = el("div", "help-cards help-grid")));
-        const a = el("a", "help-card", `<div class="help-card-h"><b>${t}</b><span class="help-needs">${NEEDS[t]}</span></div><p>${d.blurb.split(". ")[0].replace(/\.$/, "")}.</p><span class="help-more">Learn more →</span>`);
-        a.href = "#"; a.addEventListener("click", (e) => { e.preventDefault(); go(t); });
-        cards.append(a);
-      }
-      ROADMAP.forEach(([h, pages]) => {
-        const g = el("div", "help-cards help-grid");
-        for (const [p, line] of pages) g.append(link(p, line));
-        parts.push(el("h4", "help-step", esc(h)), g);
-      });
-    } else if (TABLES[id]) {
-      const d = TABLES[id];
-      parts.push(el("h3", "", `<code>${id}</code> ${esc(CARD[id])}`), el("p", "help-lede", d.blurb), el("div", "help-need", d.needs));
-      if (d.note) parts.push(el("div", "help-note", d.note));
-      const t = el("table", "help-cols", "<thead><tr><th>Column</th><th>What it is</th><th></th></tr></thead>");
-      const tb = el("tbody");
-      for (const [c, what, tag] of d.cols) tb.append(el("tr", "", `<td>${esc(c)}</td><td>${what}</td><td>${tag ? `<span class="help-tag k">${TAG[tag][1]}</span>` : `<span class="help-tag f">checked after</span>`}</td>`));
-      t.append(tb);
-      parts.push(t, el("h5", "", "Examples"), legend(), ...examplesOf(id));
-    } else if (id === "functions") {
-      parts.push(el("h3", "", "Places & geometry"));
-      parts.push(el("p", "help-lede", "Every table has <code>geom</code>, its row's point as GeoJSON, and <code>pois</code> has <code>shape</code>, its outline or line. So what can you do with them?"));
-      const tag = (less) => less === "sometimes" ? `<span class="help-tag s">sometimes</span>` : less ? `<span class="help-tag k">limits network data</span>` : `<span class="help-tag f">checked after</span>`;
-      for (const [heading, fns] of FUNCTIONS) {
-        const t = el("table", "help-cols", "<thead><tr><th>Function</th><th>What it does</th><th></th></tr></thead>");
-        const tb = el("tbody");
-        for (const [f, what, less] of fns) tb.append(el("tr", "", `<td>${esc(f)}</td><td>${what}</td><td>${tag(less)}</td>`));
-        t.append(tb);
-        parts.push(el("h4", "help-group", esc(heading)), t);
-      }
-      const [nf, nwhat, nless] = NEAREST.row;
-      parts.push(el("h4", "help-group", "Table-valued"));
-      const fn = el("div", "help-fn", `<div class="help-fn-h"><code>${esc(nf)}</code>${tag(nless)}</div><p>${nwhat}</p><dl><dt>Arguments</dt><dd>${NEAREST.args}</dd><dt>Columns</dt><dd>${NEAREST.cols}</dd></dl>`);
-      const nex = byLabel.get(NEAREST.example);
-      if (nex) fn.append(card(nex));
-      parts.push(fn);
-      parts.push(el("h4", "help-group help-ex-all", "Examples"), legend(), ...examplesOf(id));
-    } else if (id === "styling") {
-      parts.push(el("h3", "", "Map styling"));
-      parts.push(el("p", "help-lede", "Rows with a shape are drawn on the map: the <code>shape</code> column, else the first column of GeoJSON, else <code>lon</code> and <code>lat</code>. You can control the precise presentation with some specially named columns."));
-      const t = el("table", "help-cols help-two", "<thead><tr><th>Column</th><th>What it does</th></tr></thead>");
-      const tb = el("tbody");
-      for (const [c, what] of STYLING) tb.append(el("tr", "", `<td>${esc(c)}</td><td>${what}</td>`));
-      t.append(tb);
-      parts.push(t, el("p", "help-lede", "To draw a place's boundary, select <a href=\"#\" data-go=\"functions\"><code>outline('Kitchener')</code></a> as a row's shape."));
-      parts.push(el("h5", "", "Examples"), legend(), ...examplesOf(id));
-    } else if (id === "advanced") {
-      parts.push(el("h3", "", "Advanced examples"));
-      parts.push(el("p", "help-lede", 'You can use <a href="https://www.sqlite.org/lang_with.html" target="_blank" rel="noopener">CTEs</a> to build up more complex queries. Here are some examples.'));
-      parts.push(legend(), ...examplesOf(id));
-    } else if (id === "relations") {
-      // (Claude's rough draft, for Colin to rewrite.)
-      parts.push(el("h3", "", "Relations"));
-      parts.push(el("p", "help-lede", 'Routes, boundaries and multipolygons are <a href="https://wiki.openstreetmap.org/wiki/Relation" target="_blank" rel="noopener">relations</a>: OSM\'s way of grouping other features. In <a href="#" data-go="pois"><code>pois</code></a>, a relation\'s <code>members</code> lists what\'s in it, and every feature\'s <code>parents</code> lists the relations it\'s in. A relation can be found by its id anywhere, with no box: <code>osm = \'r5936749\'</code>.'));
-      parts.push(legend(), ...examplesOf(id));
-    } else if (id === "osm") {
-      parts.push(el("h3", "", "Finding things in OSM"));
-      parts.push(el("p", "help-lede", 'Not sure what OpenStreetMap calls something? Wiki\'s <a href="https://wiki.openstreetmap.org/wiki/Map_features" target="_blank" rel="noopener">map features</a> page is a good starting point.'));
-      parts.push(legend(), ...examplesOf(id));
-    } else if (id === "params") {
-      parts.push(el("h3", "", "Parameters"));
-      // (Each parameter's text, then its example.)
-      const one = (label) => [byLabel.get(label)].filter(Boolean).map(card);
-      parts.push(el("p", "help-lede", "<b>:viewport</b>. <code>:viewport</code> is a special parameter that is a GeoJSON shape representing the current viewport of the map. Use with <code>within(...)</code> to search an area by map."));
-      parts.push(el("h5", "", "Example"), legend(), ...one("fast food in the map's view"));
-      parts.push(el("p", "help-lede", "Any other named parameter, <code>:place</code>, gets an input box under the query. The value entered in the box will be substituted for the placeholder when the query runs."));
-      parts.push(el("h5", "", "Example"), ...one("homes in a place more than a walk from a bus stop"));
-    } else if (id === "budget") {
-      parts.push(el("h3", "", "The read budget"));
-      parts.push(el("p", "help-lede", "A query stops once it exceeds its read budget. You can adjust the budget to be higher. Re-running the same query may succeed even without adjusting the budget -- the previously fetched data will be re-used and not count against the budget on the re-run."));
-      parts.push(el("h5", "", "Example"), legend(), ...examplesOf(id));
-    }
-    body.replaceChildren(...parts);
+    body.replaceChildren(...pageParts(id, { byLabel, cardOf }));
+    pointLinks(body);
     body.scrollTop = 0;
   }
   let shown;
@@ -424,4 +457,27 @@ export function openHelp({ examples, onTry, page, current = () => null }) {
   if (page == null && last) body.scrollTop = last.scroll;
   x.focus();
   open = { go, close };
+}
+
+// The help as a page of its own, in `root`: the sidebar, then every page, each its section
+// (its id: /sql/help#pois), as the modal shows them. The sidebar marks the one being read.
+export function renderHelpPage(root, { examples }) {
+  const byLabel = new Map(examples.map((e) => [e.label, e]));
+  const cardOf = (ex) => card(ex);
+  const nav = navOf(), body = el("div", "help-body");
+  for (const [id] of PAGES) {
+    const sec = el("section", "help-section");
+    sec.id = id;
+    sec.append(...pageParts(id, { byLabel, cardOf }));
+    body.append(sec);
+  }
+  root.append(nav, body);
+  // (Its links to another page: to that section, here.)
+  for (const a of root.querySelectorAll("a[data-go]")) a.href = `#${a.dataset.go}`;
+  const mark = () => {
+    const at = [...body.children].find((s) => s.getBoundingClientRect().bottom > 120) ?? body.lastElementChild;
+    for (const a of nav.querySelectorAll("a")) a.classList.toggle("on", a.dataset.page === at.id);
+  };
+  addEventListener("scroll", mark, { passive: true });
+  mark();
 }

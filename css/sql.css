@@ -46,7 +46,7 @@ table.pop td.pop-n { color: #9ca3af; }
 button.copy { background: white; color: #2563eb; margin-left: 6px; white-space: nowrap; flex-shrink: 0; }
 /* Under the pointer: a solid button darker (Run, Try it, an error's), an outlined one
    (Help, Copy link) filled light; and a ring on the one the keyboard is on. */
-#run:not(:disabled):hover, button.help-try:hover, .err button:hover { background: #1d4ed8; border-color: #1d4ed8; }
+#run:not(:disabled):hover, a.help-try:hover, .err button:hover { background: #1d4ed8; border-color: #1d4ed8; }
 button.copy:hover { background: #eff6ff; }
 #run { display: inline-flex; align-items: center; gap: 6px; }
 /* (As wide as the spinner, on the label's other side: "Run" stays centred.) */
@@ -55,7 +55,7 @@ button.copy:hover { background: #eff6ff; }
 #run.busy .spin { visibility: visible; animation: run-spin .8s linear infinite; }
 @keyframes run-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { #run.busy .spin { animation-duration: 2.4s; } }
-#run:focus-visible, button.help-try:focus-visible, .err button:focus-visible, button.copy:focus-visible { outline: 2px solid #93c5fd; outline-offset: 2px; }
+#run:focus-visible, a.help-try:focus-visible, .err button:focus-visible, button.copy:focus-visible { outline: 2px solid #93c5fd; outline-offset: 2px; }
 .downloads { flex-shrink: 0; color: #4b5563; }
 .params { display: flex; flex-wrap: wrap; gap: 6px 12px; margin: 6px 0 0; }
 .params:empty { display: none; }
@@ -148,7 +148,8 @@ table.help-cols.help-two td:last-child { width: auto; white-space: normal; }
 .help-ex-pic { float: right; width: 180px; height: auto; aspect-ratio: 12 / 7; margin: 10px 12px 6px 14px; border: 1px solid #e5e7eb; border-radius: 6px; background: #f3f4f6; }
 .help-ex-cap { margin: 0; padding: 8px 14px 0; font-size: 13.5px; line-height: 1.5; color: #374151; }
 .help-ex-cap code { font-size: 12.5px; }
-button.help-try { padding: 3px 12px; font-size: 13px; flex-shrink: 0; }
+/* Try it: a link (to the SQL page with it in the box), as a button. */
+a.help-try { padding: 3px 12px; font-size: 13px; flex-shrink: 0; border-radius: 6px; border: 1px solid #2563eb; background: #2563eb; color: white; text-decoration: none; }
 .help-ex pre { margin: 0; padding: 10px 14px; font: 12.5px/1.55 ui-monospace, monospace; white-space: pre-wrap; }
 .help .kw { color: #7c3aed; } .help .st { color: #047857; } .help .fn { color: #1d4ed8; } .help .cm { color: #6b7280; }
 .help .read { background: #dcfce7; border-radius: 3px; padding: 0 2px; box-shadow: 0 0 0 1px #86efac; }
@@ -171,6 +172,22 @@ sup.n { background: #2563eb; color: #fff; border-radius: 50%; font: 600 9px syst
   table.help-cols td { border: 0; }
   table.help-cols td:nth-child(2) { grid-column: 1 / 3; grid-row: 2; padding-top: 0; }
   table.help-cols td:last-child { width: auto; justify-self: end; }
+}
+/* The help as a page of its own (sql/help.html): not a modal, and the page scrolls, not
+   the help's body; its sidebar stays put. */
+body.help-page { display: block; height: auto; }
+.help-page .help { width: auto; height: auto; border-radius: 0; box-shadow: none; overflow: visible; max-width: 1280px; margin: 0 auto; grid-template-columns: 220px minmax(0, 1fr); }
+.help-page .help-top { position: sticky; top: 0; z-index: 1; background: #fff; }
+.help-page .help-top .hint { color: #2563eb; font-size: 14px; }
+.help-page .help-nav { position: sticky; top: 49px; align-self: start; max-height: calc(100vh - 49px); }
+.help-page .help-body { overflow: visible; }
+.help-page .help-section { scroll-margin-top: 60px; }
+.help-page .help-section + .help-section { margin-top: 36px; padding-top: 24px; border-top: 1px solid #e5e7eb; }
+@media (max-width: 800px) {
+  .help-page .help { width: auto; height: auto; grid-template-columns: minmax(0, 1fr); }
+  .help-page .help-top .hint { display: inline; }
+  .help-page .help-nav { top: 45px; max-height: none; z-index: 1; }
+  .help-page .help-section { scroll-margin-top: 100px; }
 }
 /* The map's legend: a result's layers (js/sql/layers.js, #624). */
 .legend { position: absolute; z-index: 2; left: 10px; top: 10px; margin: 0; padding: 6px 10px; list-style: none; background: rgba(255, 255, 255, .94); border: 1px solid #e5e7eb; border-radius: 8px; box-shadow: 0 1px 6px rgba(0, 0, 0, .08); font-size: 12px; max-width: 45%; max-height: 60%; overflow: auto; }
