@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { paramsOf, strayParamsOf, valueOf, isViewport, viewportBox, viewportText, viewportOf, viewportShape } from "../js/sql/params.js";
+import { paramsOf, strayParamsOf, valueOf, isViewport, viewportBox, viewportText, viewportOf, viewportShape, linkHashOf } from "../js/sql/params.js";
 
 test("paramsOf: each name once, in order; not in strings or comments; :place only, @place and $place stray", () => {
   const sql = "select * from t where a = :place and b = @n and c = :place -- :not\n and d = ':no' and e = $x /* :nor */ and f = :m";
@@ -30,4 +30,13 @@ test(":viewport (#717): the map's view, as a box on the planet and a polygon for
   assert.equal(viewportOf("8.46,48.97,8.34,49.03"), null);
   assert.equal(viewportOf("Kitchener"), null);
   assert.deepEqual(JSON.parse(viewportShape([8.34, 48.97, 8.46, 49.03])), { type: "Polygon", coordinates: [[[8.34, 48.97], [8.46, 48.97], [8.46, 49.03], [8.34, 49.03], [8.34, 48.97]]] });
+});
+
+test("a link's hash has nothing Markdown reads: * ( ) _ ~ ! ' and spaces as %-codes, and decodes the same", () => {
+  const sql = "select * from pois where kind = 'amenity=cafe' and within(geom, :place) -- *mine* ~ok! a_b";
+  const h = linkHashOf([["sql", sql], [":place", "Waterloo, Ontario"]]);
+  assert.doesNotMatch(h, /[*()_~!' +]/);
+  const back = new URLSearchParams(h.slice(1));
+  assert.equal(back.get("sql"), sql);
+  assert.equal(back.get(":place"), "Waterloo, Ontario");
 });

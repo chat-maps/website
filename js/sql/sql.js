@@ -4,7 +4,7 @@
 // isolated: _headers (tools/build.mjs) says so for the page and its workers.
 // ?names=planet-names-YYYYMMDD: another build's name index (as js/core/data.js).
 import { toCSV, toGeoJSON, shapeColumn } from "./export.js";
-import { paramsOf, strayParamsOf, valueOf, isViewport, viewportBox, viewportText, viewportOf, viewportShape } from "./params.js";
+import { paramsOf, strayParamsOf, valueOf, isViewport, viewportBox, viewportText, viewportOf, viewportShape, linkHashOf } from "./params.js";
 import { chartable, lineChart } from "./chart.js";
 import { layerColors, rowKnobs, DEFAULT, MAP_MAX, mapCut } from "./layers.js";
 import { EXAMPLES, thumbOf } from "./examples.js";
@@ -229,7 +229,7 @@ function start() {
   function linkHash() {
     const mb = Number($("budget").value);
     const ps = paramsOf($("sql").value).filter((n) => isViewport(n) || values.get(n)).map((n) => [n, isViewport(n) ? viewportText(viewNow()) : values.get(n)]);
-    return "#" + new URLSearchParams([["sql", $("sql").value], ...ps, ...(mb > 0 && mb !== BUDGET ? [["budget", String(mb)]] : [])]).toString().replace(/\+/g, "%20");
+    return linkHashOf([["sql", $("sql").value], ...ps, ...(mb > 0 && mb !== BUDGET ? [["budget", String(mb)]] : [])]);
   }
   // The status line, and its details, a line each (shown or not as the reader chose: Details).
   let detailLines = [];

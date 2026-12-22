@@ -64,3 +64,10 @@ export function viewportOf(text) {
 export function viewportShape([w, s, e, n]) {
   return JSON.stringify({ type: "Polygon", coordinates: [[[w, s], [e, s], [e, n], [w, n], [w, s]]] });
 }
+
+// A link's hash from its [name, value] pairs: as URLSearchParams has it, but with nothing in
+// it that Markdown reads as its own, so a link pasted in a chat or an issue stays whole: a
+// space as %20 (not +), and * ( ) _ ~ ! ' as %-codes (a pair of *s italicises the link
+// and cuts it short there; a ")" ends a Markdown link). (Both decode the same.)
+export const linkHashOf = (pairs) => "#" + new URLSearchParams(pairs).toString()
+  .replace(/\+/g, "%20").replace(/[*()_~!']/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
