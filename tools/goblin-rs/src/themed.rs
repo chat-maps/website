@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// A goblin sidecar (goblin-rs's tiles: binary records, recbin.rs, or JSON) as "goblin-13": a
+// A goblin sidecar (goblin-rs's tiles: binary records, recbin.rs, or JSON) as "goblin-14": a
 // pack of tiles read by byte range, in parts of at most PART_MAX bytes, each tile a head
 // (js/goblin/themes.js), its way names, its records theme by theme (poi in pieces,
 // poi_pieces: t.pieces their sizes), then its huge shapes one by one, each part gzipped on
 // its own (js/goblin/codec.js, version 11). Its square and mostly-square rings (a building's,
 // r.sq) are kept as such; the rest are written as they are, on the tile grid (the build put
-// them there). Tiles in quadtree order (#432, js/goblin/tilesbin.js inTileOrder). With BLOCK
-// (bytes; #724), a theme of more than two blocks' bytes in blocks along a Hilbert curve, each
+// them there). Tiles in quadtree order (#432, js/goblin/tilesbin.js inTileOrder). goblin-14:
+// with BLOCK (bytes, 32 kB unless set; 0, none; #724), a theme of more than two blocks' bytes in blocks along a Hilbert curve, each
 // gzipped on its own, t.blocks their sizes and boxes: a small box reads the blocks it meets.
 //   goblin-rs themed SIDECAR_DIR OUTDIR   [JOBS, PART_MAX, KEYS=all, ROOT, BLOCK]
 // (CI reads the packs back with the browser's decoder, tools/goblin/roundtrip.mjs, #491.)
@@ -518,9 +518,10 @@ pub fn run(src: &str, out: &str) {
     // (Each tile's code, for relations.bin: relindex.rs.)
     let codes: Vec<u64> = index["tiles"].as_array().unwrap().iter().map(tile_code).collect();
     let mut rels: Vec<(i64, u64)> = Vec::new();
-    // (Each tile's box, for its blocks': BLOCK, bytes a block (#724); 0, none.)
+    // (Each tile's box, for its blocks': BLOCK, bytes a block (#724), 32 kB: a small box reads
+    // about 40% less on Waterloo, for a build 8% bigger; 0, none.)
     let tile_boxes: Vec<[f64; 4]> = index["tiles"].as_array().unwrap().iter().map(|t| std::array::from_fn(|i| t["bbox"][i].as_f64().unwrap())).collect();
-    let block = env_or("BLOCK", 0.0) as usize;
+    let block = env_or("BLOCK", 32768.0) as usize;
     let tiles = index["tiles"].as_array_mut().unwrap();
     // Tiles converted by `jobs` threads, each taking the next as soon as it's free,
     // and written in the index's order. (In batches, each waited for its biggest tile:
@@ -679,7 +680,7 @@ pub fn run(src: &str, out: &str) {
     println!("relations: {} ({} in tiles), {:.2} MB in {} blocks", rel_index["count"], in_tiles, rel_bytes.len() as f64 / 1e6, rel_index["blocks"]);
     lap("relations written");
     let o = index.as_object_mut().unwrap();
-    o.insert("format".into(), "goblin-13".into());
+    o.insert("format".into(), "goblin-14".into());
     o.insert("relations".into(), Value::Object(rel_index));
     if parts.len() == 1 {
         std::fs::rename(format!("{out}/tiles.0.pack"), format!("{out}/tiles.pack")).unwrap();

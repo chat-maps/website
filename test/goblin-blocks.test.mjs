@@ -39,10 +39,10 @@ test("goblin blocks: a small box reads the blocks it meets, and finds the same",
     writeFileSync(join(dir, "src/tiles/1.json.gz"), gzipSync(JSON.stringify(records)));
     writeFileSync(join(dir, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles: [{ tip: 1, zoom: 8, bbox: box, features: records.length }] }));
     const [off, on] = [join(dir, "off"), join(dir, "on")];
-    goblin(["themed", join(dir, "src"), off], { env: { ...process.env, JOBS: "1" }, stdio: "ignore" });
+    goblin(["themed", join(dir, "src"), off], { env: { ...process.env, JOBS: "1", BLOCK: "0" }, stdio: "ignore" });
     goblin(["themed", join(dir, "src"), on], { env: { ...process.env, JOBS: "1", BLOCK: "16384" }, stdio: "ignore" });
     const [a, b] = [off, on].map((d) => JSON.parse(readFileSync(join(d, "index.json"))).tiles[0]);
-    assert.equal(a.blocks, undefined, "none without BLOCK");
+    assert.equal(a.blocks, undefined, "none with BLOCK=0");
     assert.ok(b.blocks[1].length > 2 && b.blocks[5].length > 2, "buildings and roads in blocks");
     assert.deepEqual(b.blocks[0], [], "poi in its pieces, not blocks");
     for (let i = 1; i < 7; i++) if (b.blocks[i].length) assert.equal(b.blocks[i].reduce((n, x) => n + x[0], 0), b.chunks[i], `theme ${i}: its blocks' sizes, its chunk's`);
