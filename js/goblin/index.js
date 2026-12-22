@@ -1094,7 +1094,10 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       // A copy, where the sidecar has one the query can read (the named areas', or a big
       // box's by-kind copy), if reading it is cheaper than the tiles (choose).
       const areasCopy = areas && hasAreas && !everything && !names && !tips;
-      const kindsCopy = !!tagged || !areasCopy && hasKinds && !everything && !names && !quick && !tips && inBox.length >= kindTiles;
+      // (Not for a filter of no keys, every kind's, #724: the copy can't narrow it, and only
+      // choosing would read its index, 2.8 MB in a 400 m box of Waterloo.)
+      const anyKind = Array.isArray(filter?.keys) && !filter.keys.length && !filter.anyOf;
+      const kindsCopy = !!tagged || !areasCopy && hasKinds && !everything && !names && !quick && !tips && !anyKind && inBox.length >= kindTiles;
       const chosen = [...pieceReads]; // (what choosing read, and the pieces)
       // (coarse: the copy's simplified outlines, where the tiles' are read whole: the copy.)
       // (A filter of alternatives, filter.anyOf: each by the copy or the tiles, whichever
