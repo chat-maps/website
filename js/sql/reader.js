@@ -288,6 +288,7 @@ function finish(scan, chunks) {
 // tiles the counts say have the most matches in the box, enough for the limit twice
 // over; then, only if SQLite asks for more, every feature as above but those.
 const MAX_AHEAD = 4 * 1048576; // (bytes)
+const TAG_FIRST = 8; // (blocks: a has_tag() with a limit, anywhere: its first read, #730)
 async function pois({ rules, anyKind = false, relation = null, tagged = null, bbox, boxes, fields, ahead = false, limit = null, rank = null }) {
   const filter = filterFor(["rules", rules]);
   // A relation by its id, anywhere (#685: js/goblin/index.js relation), if its tags pass.
@@ -301,14 +302,35 @@ async function pois({ rules, anyKind = false, relation = null, tagged = null, bb
   }
   // A tag without a kind (#730: js/goblin/index.js query's tagged): the by-kind copy's
   // blocks the tag index says have it, anywhere (no box: the world's) or in the box.
+  // Each read's cost checked first (the index's pages, then the blocks they say), so a tag
+  // in too many blocks fails before it reads them, not thousands of requests in. With a
+  // limit, its blocks a few at a time (TAG_FIRST, then 4× as many each time), till it has
+  // the rows.
   if (tagged) {
-    const fc = await readMap(async (g, signal) => {
+    const [k, v] = tagged;
+    const over = (bytes) => { if (spent + bytes > budget) throw new Error(`over budget: this query needs at least ${mb(spent + bytes)}, over its ${mb(budget)} budget`); };
+    const read = (slice) => readMap(async (g, signal) => {
       if (!g.hasTags) throw new Error("pois: this map's data has no tag index (built before #730): has_tag() needs a kind and a box");
-      return g.query({ tagged, bbox: bbox || [-180, -90, 180, 90], ...(boxes ? { boxes } : {}), filter, shapes: fields.includes("shape") || fields.includes("junctions") || fields.includes("arms"), members: fields.includes("members"), signal });
+      // (A block: 100 bytes at least, gzipped. Seamarks anywhere: 38,305 blocks, refused
+      // here, not after 4.5 MB of pages say they're 69 MB.)
+      const p = await g.tagPlan(k, v, slice);
+      over(p.pageBytes + 100 * p.these);
+      const q = { tagged: slice ? [k, v, ...slice] : tagged, bbox: bbox || [-180, -90, 180, 90], ...(boxes ? { boxes } : {}), filter, shapes: fields.includes("shape") || fields.includes("junctions") || fields.includes("arms"), members: fields.includes("members"), signal };
+      over((await g.query({ ...q, plan: true })).bytes);
+      return g.query(q);
     });
+    let features;
+    if (limit > 0) {
+      const blocks = (await readMap((g) => g.hasTags ? g.tagPlan(k, v, [0, 0]) : { blocks: 0 })).blocks;
+      const seen = new Set();
+      features = [];
+      for (let at = 0, n = TAG_FIRST; at < blocks && features.length < limit; at += n, n *= 4) {
+        for (const f of (await read([at, at + n])).features) if (!seen.has(f.id)) { seen.add(f.id); features.push(f); }
+      }
+    } else features = (await read(null)).features;
     // (popularity: the box's ranks; anywhere, none to read: empty.)
     const ranks = fields.includes("flags") && bbox ? await ranksIn(bbox) : null;
-    return { scan: 0, chunks: [chunkOf(poiRows(fc.features, { rules, anyKind, fields, ranks }), fields)], fields, done: true, areas: 1, read: 1, unit: "box" };
+    return { scan: 0, chunks: [chunkOf(poiRows(features, { rules, anyKind, fields, ranks }), fields)], fields, done: true, areas: 1, read: 1, unit: "box" };
   }
   // ahead: a join's inner reads, the whole of them at once (tables.js holds them): only if
   // that's cheap, what it would read at most a quarter of the budget left and MAX_AHEAD.

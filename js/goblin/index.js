@@ -820,9 +820,10 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   const tagsRootOf = (reads) => (tagsRoot ||= tagsRead(reads, "tags root", "T", 0, TAGS.root).then((b) => decodeTagsRoot(b, TAGS.root)).catch((err) => { tagsRoot = null; throw err; }));
   // The by-kind copy's blocks that have a tag (value "*": any value), as fromKinds' refs,
   // and its records in them (a value with another's hash: theirs too). { refs, records }.
-  const taggedBlocks = async (key, value, reads) => {
+  // (slice: [start, end] of the tag's blocks, in the index's order: only their pages read.)
+  const tagList = async (key, value, reads) => {
     const root = await tagsRootOf(reads), k = root.keys.get(key);
-    if (!k) return { refs: [], records: 0 };
+    if (!k) return { root, list: [] };
     let list;
     if (value === "*") list = decodeTagsList(await tagsRead(reads, "tags", `T${k.blocks.at}`, k.blocks.at, k.blocks.length));
     else {
@@ -835,7 +836,13 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       }
       list = chunk ? tagsIn(await tagsRead(reads, "tags", `T${chunk.at}`, chunk.at, chunk.length), h) : [];
     }
-    const pages = [...new Set(list.map(([b]) => Math.floor(b / root.page)))];
+    return { root, list };
+  };
+  const pagesOf = (root, list) => [...new Set(list.map(([b]) => Math.floor(b / root.page)))];
+  const taggedBlocks = async (key, value, reads, slice = null) => {
+    const { root, list: all } = await tagList(key, value, reads);
+    const list = slice ? all.slice(slice[0], slice[1]) : all;
+    const pages = pagesOf(root, list);
     const got = new Map(await Promise.all(pages.map(async (p) => [p, decodeTagsPage(await tagsRead(reads, "tags", `T${root.pages[p].at}`, root.pages[p].at, root.pages[p].length))])));
     const refs = list.map(([b]) => { const x = got.get(Math.floor(b / root.page))[b % root.page]; return [null, x.at, x.length, null, 0, x.big]; });
     return { refs, records: list.reduce((n, [, r]) => n + r, 0) };
@@ -1026,6 +1033,16 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     hasTags: !!TAGS,
     // A tag's records (value "*": any value), as the tag index counts them, as of the
     // build: { records, blocks, bytes (of the copy's, to read them) }.
+    // What reading a tag's blocks (slice: [start, end] of them) would read first, its
+    // index's pages not read yet, before their blocks' lengths are known: { blocks (all of
+    // the tag's), these (the slice's), pages, pageBytes }. (A key alone, anywhere, can be thousands of pages.)
+    async tagPlan(key, value = "*", slice = null, reads = []) {
+      if (!TAGS) throw new Error("goblin: this build has no tag index (tags.bin)");
+      const { root, list } = await tagList(key, value, reads);
+      const some = slice ? list.slice(slice[0], slice[1]) : list;
+      const pages = pagesOf(root, some).filter((p) => !cache.has(`T${root.pages[p].at}`));
+      return { blocks: list.length, these: some.length, pages: pages.length, pageBytes: pages.reduce((n, p) => n + root.pages[p].length, 0) };
+    },
     async tagCount(key, value = "*", reads = []) {
       if (!TAGS) throw new Error("goblin: this build has no tag index (tags.bin)");
       const { refs, records } = await taggedBlocks(key, value, reads);
@@ -1103,7 +1120,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       }
       const within = boxes ? meetsAny(boxes) : (b) => intersects(b, bbox);
       const pieceReads = []; // (the tiles' pieces it read, if any)
-      const given = tagged ? (await taggedBlocks(tagged[0], tagged[1], pieceReads)).refs : null;
+      const given = tagged ? (await taggedBlocks(tagged[0], tagged[1], pieceReads, tagged.length > 2 ? [tagged[2], tagged[3]] : null)).refs : null;
       const boxTiles = tagged ? [] : boxes ? (await tileList(within, pieceReads)).map((t) => ({ tip: t.tip, zoom: t.zoom, bytes: t.bytes })) : await tilesFor(bbox, pieceReads);
       const deepest = Math.max(...boxTiles.map((t) => t.zoom));
       // quick "deepest": the deepest tiles' alone, the quickest first answer (what's
