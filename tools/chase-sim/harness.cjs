@@ -13,10 +13,12 @@
 // server's reader keeps in step) to the server, which runs them and sends back every read
 // they made, each read sent as the server makes it (STREAM=0: all at the end). LAZY=0:
 // send every request, needed or not. V=1: each chase request, and the
-// pages' console. Run one at a time: the timings are wall-clock.
+// pages' console. SERVER=node: the server is tools/chase-sim/server.mjs, its own process
+// (as a VPS), not a browser page. Run one at a time: the timings are wall-clock.
 const { chromium } = require("playwright");
 const http = require("http");
-const CHASE_PORT = +(process.env.CHASE_PORT || 9787), STREAM = process.env.STREAM !== "0";
+const CHASE_PORT = +(process.env.CHASE_PORT || 9787), STREAM = process.env.STREAM !== "0", NODE_SERVER = process.env.SERVER === "node";
+const { spawn } = require("child_process");
 const fs = require("fs"), path = require("path"), crypto = require("crypto");
 const SITE = path.resolve(__dirname, "../.."), STORE = process.env.STORE || path.resolve(SITE, "out/chase-store");
 fs.mkdirSync(STORE, { recursive: true });
@@ -131,7 +133,11 @@ async function main() {
   const t0 = Date.now(), log = [];
   // server
   let server = null, sink = null, queue = Promise.resolve();
-  if (mode === "chase") {
+  let nodeServer = null;
+  if (mode === "chase" && NODE_SERVER) {
+    nodeServer = spawn(process.execPath, [...(process.env.SERVER_NODE_ARGS || "").split(" ").filter(Boolean), path.join(__dirname, "server.mjs"), String(rtt), String(CHASE_PORT)], { stdio: ["ignore", "pipe", "inherit"], env: { ...process.env, STORE } });
+    await new Promise((r) => nodeServer.stdout.on("data", (d) => String(d).includes("ready") && r()));
+  } else if (mode === "chase") {
     const sctx = await browser.newContext();
     await sctx.route("https://www.furfle.com/**", (r) => siteRoute(r, { patched: false }));
     await sctx.route("https://files.furfle.com/**", async (route) => {
@@ -181,13 +187,20 @@ async function main() {
     res.end();
     chaseLog.push({ n: qs.length, q: Object.keys(q).join(","), start: s, end: Date.now() - t0, serverMs, reads, bytes });
   });
-  if (mode === "chase") await new Promise((r) => srv.listen(CHASE_PORT, "127.0.0.1", r));
+  if (mode === "chase" && !NODE_SERVER) await new Promise((r) => srv.listen(CHASE_PORT, "127.0.0.1", r));
   const page = await ctx.newPage();
   page.on("console", (m) => process.env.V && console.log("client:", m.text()));
   await page.goto(url);
   const status = await page.waitForFunction(() => { const t = document.body.innerText.match(/\d+ rows? · [\d.]+ s · [\d.]+ [kM]B read/); return t && t[0]; }, null, { timeout: 180000, polling: 200 }).then((h) => h.jsonValue()).catch(() => "TIMEOUT");
   await sleep(300);
   const result = { label, mode: mode === "chase" ? (STREAM ? "stream" : "chase") : mode, rtt, status, netMisses, dataReqs: log.length, chaseReqs: chaseLog.filter((c) => !c.q.startsWith("begin")).length, chaseLog: process.env.V ? chaseLog : undefined };
+  if (nodeServer) {
+    const { log: l, storeMisses, decomp } = await (await fetch(`http://127.0.0.1:${CHASE_PORT}/log`)).json();
+    chaseLog.push(...l.map((x) => ({ ...x, bytes: x.bytes })));
+    result.chaseReqs = l.length; result.netMisses += storeMisses; result.server = "node"; if (decomp) result.decomp = decomp;
+    if (process.env.V) result.chaseLog = chaseLog;
+    nodeServer.kill();
+  }
   if (mode === "chase") {
     result.serverMsTotal = chaseLog.reduce((s, c) => s + c.serverMs, 0);
     result.bundleKB = chaseLog.reduce((s, c) => s + c.bytes, 0) >> 10;
