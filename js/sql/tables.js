@@ -214,16 +214,12 @@ export const TABLES = {
   addresses: {
     // (osm: the thing it's on, OSM's id, "w2034991"; osm_all: every thing's with this address
     // there, a JSON array, ways first, then relations, then nodes: a building's before its
-    // entrance's. #777: read from the tables with ids, only if asked for.)
+    // entrance's. #777: an index built before has none, reader.js says.)
     cols: { number: "TEXT", street: "TEXT", city: "TEXT", osm: "TEXT", osm_all: "TEXT", town: "TEXT", region: "TEXT", country: "TEXT", lon: "REAL", lat: "REAL", geom: "TEXT" },
     pushed: ["number", "street"],
     id: ["number", "street", "x", "y"],
     needs: "a house number (number = '35'), or a box: within(geom, 'Kitchener') or lon and lat ranges",
     plan(c, bbox, ask, used = []) {
-      const p = this.planOf(c, bbox, ask, used);
-      return p?.table && (used.includes("osm") || used.includes("osm_all")) ? { ...p, table: `${p.table}_osm` } : p;
-    },
-    planOf(c, bbox, ask, used) {
       const eq = c.number?.find((x) => x.op === "eq");
       const n = eq ? key(eq.v) : null;
       const st = c.street ? startOf(c.street, plainStreet) : null;

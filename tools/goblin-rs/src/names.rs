@@ -45,11 +45,10 @@
 //   street"): the street as written (if not as the key says it), its town, and its
 //   numbers, each with its place from the cell's corner ("35,120,-40 37,…"), for an address
 //   typed street first ("dekay street 35").
-// - The same four with ids (#777, unless ADDR_OSM=0): addr_osm, addrall_osm, addrcell_osm
-//   and addrst_osm, their rows the same, each with a field after its city: the ids of the
-//   things it stands for ("w1a2b;n3c4", ways first, then relations, then nodes, each by id;
-//   addresses alike within ~300 m being one row). addrst_osm's numbers "35,120,-40,w1a2b".
-//   Read only for the SQL table's osm column, so the tables without are as before.
+// - Address rows with ids (#777, unless ADDR_OSM=0; index.json's addrids says so): each
+//   address row of addr, addrall and addrcell has, after its city, the ids of the things it
+//   stands for ("w1a2b;n3c4": ways first, then relations, then nodes, each by id; addresses
+//   alike within ~300 m being one row), and each of addrst's numbers its ("35,120,-40,w1a2b").
 // - A towns table: the places called city, town, village or hamlet (a node each), keyed by
 //   their ids (base 36, all as wide: in that order), with name, place, point, region and
 //   country (#561: the administrative boundaries of admin_level 4 and 2 its point is in, the
@@ -842,9 +841,7 @@ const TOWN_MARK: char = '\x1f';
 // writes them (encode_row): its last two fields, tag and osm, index.json's names ids says.
 // (The SQL page's names table reads that table alone; pins' tables are as they were.)
 const ID_MARK: char = '\x1e';
-/// Whether to write the address tables with ids too (#777): addr_osm, addrall_osm,
-/// addrcell_osm and addrst_osm, the same rows as addr's and the rest, each with its things'
-/// ids. ADDR_OSM=0: not.
+/// Whether the address tables' rows have their things' ids (#777): ADDR_OSM=0, not (as before).
 fn addr_osm() -> bool {
     std::env::var("ADDR_OSM").as_deref() != Ok("0")
 }
@@ -852,7 +849,7 @@ fn addr_osm() -> bool {
 fn plain_addr(r: &str) -> &str {
     &r[..r.find(ID_MARK).unwrap_or(r.len())]
 }
-/// An address row (dedupe_addrs's) as the tables with ids have it: its ids, "w1a2b;n3c4",
+/// An address row (dedupe_addrs's) with its ids as the tables have them: "w1a2b;n3c4",
 /// a field after its city ("35 king street\t35\tKing Street\tWaterloo\tw1a2b\tx\ty").
 fn osm_addr(r: &str) -> String {
     let (b, ids) = r.split_once(ID_MARK).unwrap_or((r, ""));
@@ -2221,7 +2218,7 @@ impl Table {
             return;
         }
         self.new_part(); // (an area's blocks in parts of their own)
-        let level = if self.name == "addrst" || self.name == "addrst_osm" { ADDRST_LEVEL } else { LEVEL };
+        let level = if self.name == "addrst" { ADDRST_LEVEL } else { LEVEL };
         let bufs: Vec<Vec<u8>> = blocks.par_iter().map_init(|| zstd::bulk::Compressor::new(level).unwrap(), |c, (_, text, _)| c.compress(text.as_bytes()).unwrap()).collect();
         for ((first, _, _), buf) in blocks.iter().zip(bufs) {
             let (o, n) = self.put(&buf, cfg);
@@ -2285,7 +2282,7 @@ fn list_json(list: &[(String, u64, u64)]) -> String {
 /// encodeRow: a row as written (its kind's code; a local or top row's place from its cell's
 /// corner; an address's number and street, unless its key says them).
 fn encode_row(table: &str, r: &str, kinds: &Kinds) -> String {
-    if table == "towns" || table == "addrst" || table == "addrst_osm" {
+    if table == "towns" || table == "addrst" {
         return r.to_string(); // (as made: no kind, no town to add)
     }
     let (r, known) = split_town(r);
@@ -2315,7 +2312,7 @@ fn encode_fields(table: &str, r: &str, kinds: &Kinds) -> String {
         }
         return f.join("\t");
     }
-    if table == "addrcell" || table == "addrcell_osm" {
+    if table == "addrcell" {
         let bar = f[0].find('|').unwrap();
         let sp = f[0][bar..].find(' ').unwrap() + bar;
         if f[1] == f[0][bar + 1..sp] {
@@ -2326,12 +2323,12 @@ fn encode_fields(table: &str, r: &str, kinds: &Kinds) -> String {
         }
         let (cx, cy) = cell_corner(&f[0][..bar]);
         // (With ids, its point after them.)
-        let at = if table == "addrcell_osm" { 5 } else { 4 };
+        let at = if addr_osm() { 5 } else { 4 };
         f[at] = (int(&f[at]) - cx).to_string().into();
         f[at + 1] = (int(&f[at + 1]) - cy).to_string().into();
         return f.join("\t");
     }
-    if table == "addr" || table == "addrall" || table == "addr_osm" || table == "addrall_osm" {
+    if table == "addr" || table == "addrall" {
         let sp = f[0].find(' ').unwrap();
         if f[1] == f[0][..sp] {
             f[1] = "".into();
@@ -2964,13 +2961,6 @@ pub fn run(src: &str, out: &str) {
     if addr_all {
         std::fs::create_dir_all(&spill_dir).unwrap_or_else(|e| fail(&format!("names: {spill_dir}: {e}")));
     }
-    // The address tables with ids (#777): addr_osm, addrcell_osm, addrst_osm, and
-    // addrall_osm merged as addrall is.
-    let mut osm_ts = addr_osm().then(|| [Table::new("addr_osm", out), Table::new("addrcell_osm", out), Table::new("addrst_osm", out)]);
-    let osm_spill_dir = format!("{out}/addrall_osm.tmp");
-    if addr_all && osm_ts.is_some() {
-        std::fs::create_dir_all(&osm_spill_dir).unwrap_or_else(|e| fail(&format!("names: {osm_spill_dir}: {e}")));
-    }
     let tier_dir = format!("{out}/tiers.tmp");
     std::fs::create_dir_all(&tier_dir).unwrap_or_else(|e| fail(&format!("names: {tier_dir}: {e}")));
     let all_dir = format!("{out}/namesall.tmp");
@@ -3049,7 +3039,6 @@ pub fn run(src: &str, out: &str) {
         let (addr_t, local_t, names_t) = (&mut *addr_t, &mut *local_t, &mut *names_t);
         let addrcell_t = addrcell_t.as_mut();
         let addrst_t = addrst_t.as_mut();
-        let osm_ts = osm_ts.as_mut().map(|[a, c, s]| (a, c, s));
         let n = std::thread::scope(|scope| {
         let (pre, cfg, no_kinds) = (&pre, &cfg, &no_kinds);
         sort16(&mut addrs);
@@ -3057,18 +3046,13 @@ pub fn run(src: &str, out: &str) {
         let addrs = dedupe_addrs(addrs);
         step("addr rows", &mut ts);
         // (An address's row has no kind: no kinds needed, nor yet worked out with no AREAS.)
-        // (The area's rows kept for addrall too, once written; with ids, for addrall_osm.)
+        // (The area's rows kept for addrall too, once written.)
         let spill = addr_all.then(|| format!("{spill_dir}/{}.zst", area.id));
-        let osm_spill = addr_all.then(|| format!("{osm_spill_dir}/{}.zst", area.id));
         scope.spawn(move || {
-            // (Without ids, then with them: the rows the same, each set its own tables.)
-            let plain: Vec<String> = addrs.iter().map(|r| plain_addr(r).to_string()).collect();
-            write_addrs(plain, false, pre, cfg, no_kinds, addr_t, addrcell_t, addrst_t, spill);
-            if let Some((a, c, s)) = osm_ts {
-                let with: Vec<String> = addrs.iter().map(|r| osm_addr(r)).collect();
-                drop(addrs);
-                write_addrs(with, true, pre, cfg, no_kinds, a, Some(c), Some(s), osm_spill);
-            }
+            // (With their ids, #777, unless ADDR_OSM=0: then as before.)
+            let ids = addr_osm();
+            let rows: Vec<String> = addrs.into_iter().map(|r| if ids { osm_addr(&r) } else { plain_addr(&r).to_string() }).collect();
+            write_addrs(rows, ids, pre, cfg, no_kinds, addr_t, addrcell_t, addrst_t, spill);
         });
         sort16(&mut lines);
         for r in merge_lines(&lines) {
@@ -3160,20 +3144,9 @@ pub fn run(src: &str, out: &str) {
         std::fs::remove_dir_all(&cross_dir).unwrap_or_else(|e| fail(&format!("names: {cross_dir}: {e}")));
     }
     // The three planet-wide tables merged side by side: each merge is mostly one thread's.
-    let (addrall_t, addrall_osm_t, tiers_t, namesall_t) = std::thread::scope(|s| {
+    let (addrall_t, tiers_t, namesall_t) = std::thread::scope(|s| {
     let (no_kinds, kinds, cfg, built, local_full) = (&no_kinds, &kinds, &cfg, &built, &local_full);
-    let (spill_dir, tier_dir, all_dir, osm_spill_dir) = (&spill_dir, &tier_dir, &all_dir, &osm_spill_dir);
-    // (With ids, #777: as addrall, from their own spills.)
-    let addrall_osm_t = s.spawn(move || (addr_all && addr_osm()).then(|| {
-        let t = Instant::now();
-        let mut table = Table::new("addrall_osm", out);
-        let chunk = env_usize("ADDR_ALL_CHUNK").map(|v| v as usize).unwrap_or(2_000_000).max(1);
-        let files: Vec<String> = built.iter().map(|(id, _)| format!("{osm_spill_dir}/{id}.zst")).collect();
-        merge_spilled(&files, chunk, |rows| table.add("", rows, no_kinds, cfg));
-        std::fs::remove_dir_all(osm_spill_dir).unwrap_or_else(|e| fail(&format!("names: {osm_spill_dir}: {e}")));
-        println!("addrall_osm: merged {} areas in {:.0} s", files.len(), t.elapsed().as_secs_f64());
-        table
-    }));
+    let (spill_dir, tier_dir, all_dir) = (&spill_dir, &tier_dir, &all_dir);
     let addrall_t = s.spawn(move || addr_all.then(|| {
         let t = Instant::now();
         let mut table = Table::new("addrall", out);
@@ -3204,7 +3177,7 @@ pub fn run(src: &str, out: &str) {
         println!("namesall: {} rows, from {} areas in {:.0} s", table.rows, files.len(), t.elapsed().as_secs_f64());
         table
     }));
-    (addrall_t.join().unwrap(), addrall_osm_t.join().unwrap(), tiers_t.join().unwrap(), namesall_t.join().unwrap())
+    (addrall_t.join().unwrap(), tiers_t.join().unwrap(), namesall_t.join().unwrap())
     });
     let mut j = String::from("{\"format\":\"names-6\",\"source\":");
     j.push_str(&serde_json::to_string(if index["source"].is_null() { &serde_json::Value::Null } else { &index["source"] }).unwrap());
@@ -3223,6 +3196,10 @@ pub fn run(src: &str, out: &str) {
             }
             j.push(']');
         }
+    }
+    // (Its address rows with ids, #777: addrids.)
+    if addr_osm() {
+        j.push_str(",\"addrids\":true");
     }
     j.push_str(",\"areas\":[");
     for (i, (id, b)) in built.iter().enumerate() {
@@ -3253,8 +3230,7 @@ pub fn run(src: &str, out: &str) {
         t
     });
     let [names_t, local_t, addr_t] = tables;
-    let [addr_osm_t, addrcell_osm_t, addrst_osm_t] = match osm_ts { Some([a, c, s]) => [Some(a), Some(c), Some(s)], None => [None, None, None] };
-    for (i, t) in [names_t, local_t, addr_t].into_iter().chain(tiers_t).chain(cross_t).chain(addrall_t).chain(addrcell_t).chain(addrst_t).chain(towns_t).chain(namesall_t).chain(addr_osm_t).chain(addrall_osm_t).chain(addrcell_osm_t).chain(addrst_osm_t).enumerate() {
+    for (i, t) in [names_t, local_t, addr_t].into_iter().chain(tiers_t).chain(cross_t).chain(addrall_t).chain(addrcell_t).chain(addrst_t).chain(towns_t).chain(namesall_t).enumerate() {
         if i > 0 {
             j.push(',');
         }
