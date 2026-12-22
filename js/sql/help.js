@@ -120,6 +120,7 @@ const FUNCTIONS = [
     ["within(geom, place)", "Keeps the rows inside a place, and reads only the areas its outline touches. A place is a name (<code>'Kitchener'</code>), an OSM id (<code>'r2062153'</code>), a circle (<code>around()</code>) or a shape (<code>n.shape</code>).<br>Consider <code>intersects</code> when testing linear features.", true],
     ["around(geom, metres)", "A circle, for <code>within()</code>: <code>within(a.geom, around(n.geom, 300))</code>, within 300 m of each <code>n</code>. Reads only the circle's box.", true],
     ["outline(place)", "The outline <code>within()</code> uses for a place, as a shape, to draw it: <code>select outline('Kitchener') as shape</code>."],
+    ["osm_id(place)", "Returns the OSM id of the given place, e.g. <code>osm_id('Canada') = 'r1428125'</code>"],
     ["has_tag(tags, 'key=value')", "<code>pois</code> only: whether a feature has the tag (or <code>'key'</code>, any value). Reads only what has it. Alternate syntax: <code>tags->>'key' = 'value'</code>", true],
     ["intersects(a, b)", "Whether two shapes touch. The second argument can additionally take the same kind of arguments as <code>within</code>, in which case it limits network data.", "sometimes"],
   ]],
