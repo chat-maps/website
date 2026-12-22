@@ -358,16 +358,14 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, grid_on: bool,
         if rs.is_empty() {
             return Vec::new();
         }
-        let both = encode(rs, true);
-        let (a, b) = (gz(&both.plain), gz(&both.keysets));
-        if b.len() < a.len() { b } else { a }
+        // (Whole tag sets: not key sets, nor the smaller of the two, #738.)
+        gz(&encode(rs, false).plain)
     };
     let piece_bytes: Vec<Vec<u8>> = pieces.iter().map(|p| encode_rs(p)).collect();
     let mut chunks: Vec<Vec<u8>> = parts.iter().enumerate().map(|(i, rs)| if i == 0 { piece_bytes.concat() } else { encode_rs(rs) }).collect();
     // A theme of more than two blocks' bytes in blocks (#724, BLOCK): its records along a
     // Hilbert curve over the tile, by their boxes' middles, cut by weight into as many as its
-    // bytes are blocks; each gzipped on its own (the smaller encoding by its size before gzip,
-    // not gzipped twice), with the box of its records' boxes. A small box reads those it meets.
+    // bytes are blocks; each gzipped on its own, with the box of its records' boxes. A small box reads those it meets.
     // Each block's points' box too (#724): of its rows' points (row_point), for a query of
     // rows by their points (the SQL page's pois), which reads a block only if both meet
     // its box. Routes along the curve by their points, not their boxes' middles: a long
@@ -407,8 +405,7 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, grid_on: bool,
             }
             let mut bytes = Vec::new();
             for rs in &out {
-                let both = encode(rs, true);
-                let gz_of = gz(if both.keysets.len() < both.plain.len() { &both.keysets } else { &both.plain });
+                let gz_of = gz(&encode(rs, false).plain);
                 let mut bb = [f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY];
                 let mut pb = bb;
                 for r in rs {
