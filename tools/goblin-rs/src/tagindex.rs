@@ -174,8 +174,10 @@ pub fn section(k: Key) -> Section {
 /// The parts' bytes (tags.N.bin, in order), and what index.json says of them.
 pub fn encode(blocks: &[Block], mut sections: Vec<Section>, part_max: usize) -> (Vec<Vec<u8>>, Map<String, Value>) {
     sections.sort_by(|a, b| a.name.cmp(&b.name));
+    // (TAGS_PAGE: fewer blocks a page, to test a tag's pages in runs, #757.)
+    let page = std::env::var("TAGS_PAGE").ok().and_then(|v| v.parse().ok()).unwrap_or(PAGE);
     let pages: Vec<Vec<u8>> = blocks
-        .par_chunks(PAGE)
+        .par_chunks(page)
         .map(|page| {
             let mut raw = Vec::new();
             let mut end = 0;
@@ -190,7 +192,7 @@ pub fn encode(blocks: &[Block], mut sections: Vec<Section>, part_max: usize) -> 
         })
         .collect();
     let mut root = Vec::new();
-    for n in [VERSION, 1, F as u64, blocks.len() as u64, PAGE as u64] {
+    for n in [VERSION, 1, F as u64, blocks.len() as u64, page as u64] {
         put(&mut root, n);
     }
     for p in &pages {

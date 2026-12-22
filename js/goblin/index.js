@@ -846,11 +846,39 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     return { root, list };
   };
   const pagesOf = (root, list) => [...new Set(list.map(([b]) => Math.floor(b / root.page)))];
+  // A tag's pages not read yet, in runs (#757): pages end to end in tags.bin, those at most
+  // GAP apart read as one, what's between them too (a park's 1,148 pages, the world's: 20
+  // requests, not 1,148). Not across a part's end (version 2: a part a file).
+  // [{ at, length, pages }], in tags.bin's order.
+  const pageRuns = (root, pages) => {
+    const runs = [];
+    for (const p of pages.filter((p) => !cache.has(`T${root.pages[p].at}`)).sort((x, y) => x - y)) {
+      const { at, length } = root.pages[p], last = runs.at(-1);
+      if (last && at - (last.at + last.length) <= GAP && tagsAt(last.at)[0] === tagsAt(at + length - 1)[0]) { last.length = at + length - last.at; last.pages.push(p); }
+      else runs.push({ at, length, pages: [p] });
+    }
+    return runs;
+  };
+  // A tag's pages, decoded: Map page -> its blocks. Each run one request; each page cached.
+  const pagesRead = async (root, pages, reads) => {
+    for (const run of pageRuns(root, pages)) {
+      if (run.pages.length === 1) continue; // (read alone below, as tagsRead does)
+      const entry = [`${base}|tags ${run.at}`, run.length, true];
+      reads.push(entry);
+      const [file, inFile] = tagsAt(run.at);
+      const got = rangeOf("tags", file, inFile, run.length).then((r) => { if (r.fromCache) entry[2] = false; return r.bytes; });
+      for (const p of run.pages) {
+        const { at, length } = root.pages[p];
+        cached(`T${at}`, async () => gunzipBytes((await got).subarray(at - run.at, at - run.at + length)));
+      }
+    }
+    return new Map(await Promise.all(pages.map(async (p) => [p, decodeTagsPage(await tagsRead(reads, "tags", `T${root.pages[p].at}`, root.pages[p].at, root.pages[p].length))])));
+  };
   const taggedBlocks = async (key, value, reads, slice = null) => {
     const { root, list: all } = await tagList(key, value, reads);
     const list = slice ? all.slice(slice[0], slice[1]) : all;
     const pages = pagesOf(root, list);
-    const got = new Map(await Promise.all(pages.map(async (p) => [p, decodeTagsPage(await tagsRead(reads, "tags", `T${root.pages[p].at}`, root.pages[p].at, root.pages[p].length))])));
+    const got = await pagesRead(root, pages, reads);
     const refs = list.map(([b]) => { const x = got.get(Math.floor(b / root.page))[b % root.page]; return [null, x.at, x.length, null, 0, x.big]; });
     return { refs, records: list.reduce((n, [, r]) => n + r, 0) };
   };
@@ -1047,8 +1075,9 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       if (!TAGS) throw new Error("goblin: this build has no tag index (tags.bin)");
       const { root, list } = await tagList(key, value, reads);
       const some = slice ? list.slice(slice[0], slice[1]) : list;
-      const pages = pagesOf(root, some).filter((p) => !cache.has(`T${root.pages[p].at}`));
-      return { blocks: list.length, these: some.length, pages: pages.length, pageBytes: pages.reduce((n, p) => n + root.pages[p].length, 0) };
+      // (Its pages as read, in runs: what's between them too.)
+      const runs = pageRuns(root, pagesOf(root, some));
+      return { blocks: list.length, these: some.length, pages: runs.reduce((n, r) => n + r.pages.length, 0), requests: runs.length, pageBytes: runs.reduce((n, r) => n + r.length, 0) };
     },
     async tagCount(key, value = "*", reads = []) {
       if (!TAGS) throw new Error("goblin: this build has no tag index (tags.bin)");
