@@ -18,7 +18,7 @@ import { decodeTiles, decodePiece, pieceBox, blockBox } from "./tilesbin.js";
 import { partsOf, partAt, partIndex } from "./parts.js";
 import { edgeMetres } from "./edge.js";
 import { relationShape, memberThemes } from "./assemble.js";
-import { decodeRelationsRoot, relationBlock, codeIn, tileOf } from "./relations.js";
+import { decodeRelationsRoot, relationBlock, codeIn, entryIn, tileOf } from "./relations.js";
 import { decodeTagsRoot, decodeTagsPage, decodeTagsList, decodeTagsTable, tagsChunk, tagsIn, hashOf } from "./tags.js";
 import { tileBounds, bboxFromBox } from "../gob/mercator.js";
 import { labelPoint } from "../core/measure.js";
@@ -327,7 +327,8 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   // What reading a tile's themes takes (as loadThemes, without what's between them). inBox:
   // whether a box meets the query's (its blocks' that don't, not read: #724); null, all. Its
   // points: the same for a block's points' box, if it's a query by rows' points (query's).
-  const inUnit = (u, inBox) => !inBox || ((!u[4] || inBox(u[4])) && (!u[5] || !inBox.points || inBox.points(u[5])));
+  // (inBox.unit: that unit alone, a lookup by id's, #798.)
+  const inUnit = (u, inBox) => !inBox || (inBox.unit ? u[0] === inBox.unit : (!u[4] || inBox(u[4])) && (!u[5] || !inBox.points || inBox.points(u[5])));
   const themeBytes = (t, need, inBox = null) => unitsOf(t).reduce((n, u) => n + (need & u[3] && !(t.pieces && u[3] === 1) && inUnit(u, inBox) ? u[2] : 0), 0);
   // A theme bit asked for without its pieces' (a head's name filters, way names): all of them.
   const widen = (t, need) => (t.pieces && need & 1 ? need | pieceBits(t.pieces) : need);
@@ -1098,6 +1099,10 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     // Whether relation() can say (#685): builds before it, and a region's cut, have no
     // relations.bin.
     hasRelations: !!index.relations && !region,
+    // And ways and nodes (#798): the notable ones only, in poi, land or routes, or a
+    // relation's members (goblin-rs relindex.rs).
+    hasWays: !!index.ways && !region,
+    hasNodes: !!index.nodes && !region,
     // Whether query's tagged can say (#730): builds before the tag index have none.
     hasTags: !!TAGS,
     // A tag's records (value "*": any value), as the tag index counts them, as of the
@@ -1130,9 +1135,15 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     // A relation by its id, anywhere (#685): query's answer for its tile, the relation alone
     // (or none: no relation has the id), its reads with relations.bin's. relations.bin
     // (js/goblin/relations.js) says the tile: its root, then a block, read once each.
-    async relation(id, { shapes = true, members = false, signal } = {}) {
-      const rel = index.relations;
-      if (!rel || region) throw new Error("goblin: this build can't look up relations by id (no relations.bin)");
+    async relation(id, opts = {}) {
+      return this.byId("relation", id, opts);
+    },
+    // A relation, way or node by its id, anywhere (#685, #798), as relation: ways.bin and
+    // nodes.bin say a notable one's tile (none: not found, as an id no feature has).
+    async byId(type, id, { shapes = true, members = false, signal } = {}) {
+      const file = { relation: "relations", way: "ways", node: "nodes" }[type];
+      const rel = index[file];
+      if (!rel || region) throw new Error(`goblin: this build can't look up ${file} by id (no ${file}.bin)`);
       const reads = [];
       const read = async (what, key, at, length) => {
         const fresh = !cache.has(key);
@@ -1144,9 +1155,10 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
           return gunzipBytes(r.bytes);
         });
       };
-      const root = decodeRelationsRoot(await read("relations root", "R", 0, rel.root), rel.root);
+      const root = decodeRelationsRoot(await read(`${file} root`, `${file}|root`, 0, rel.root), rel.root);
       const b = relationBlock(root.firsts, id);
-      const code = b < 0 ? null : codeIn(await read("relations", `R${b}`, root.starts[b], root.lengths[b]), root.firsts[b], id);
+      const bytes = b < 0 ? null : await read(file, `${file}|${b}`, root.starts[b], root.lengths[b]);
+      const [code, block] = !bytes ? [null, 0] : type === "relation" ? [codeIn(bytes, root.firsts[b], id), 0] : entryIn(bytes, root.firsts[b], id) || [null, 0];
       const none = (stats = {}) => ({ type: "FeatureCollection", features: [], stats: { ...stats, reads: [...reads, ...(stats.reads || [])] } });
       if (code === null) return none();
       const { zoom, col, row, theme } = tileOf(code);
@@ -1155,9 +1167,12 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       const t = (await tileList((x) => intersects(x, mid), reads)).find((x) => x.zoom === zoom);
       if (!t) return none();
       // (Its theme alone: poi's, every piece.)
-      const filter = (tags, type, rid) => type === "relation" && (rid === undefined || rid === id);
+      const filter = (tags, t, rid) => t === type && (rid === undefined || rid === id);
       const themes = theme === 0 ? ~((1 << PIECE) - 2) : 1 << theme;
-      const got = await this.query({ bbox, filter, tips: new Set([t.tip]), themes, shapes, members, signal });
+      // (A way's or node's block of the theme, if it's in blocks, or its poi piece: that
+      // alone, and the tile's head not read for it.)
+      const unit = !block ? null : theme ? `${t.tip}:${theme}b${block - 1}` : `${t.tip}:0.${block - 1}`;
+      const got = await this.query({ bbox, filter, tips: new Set([t.tip]), themes, shapes, members, unit, signal });
       got.stats.reads = [...reads, ...got.stats.reads];
       for (const [, n, net, req = 1] of reads) { got.stats.bytes += n; if (net) { got.stats.downloaded += n; got.stats.requests += req; } }
       return got;
@@ -1198,7 +1213,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     // by less than the tile's own size (France's 13.96M: at most 0.9986 of its width), so
     // the tiles that meet the box, and each zoom's ring of tiles round them. (The copy's
     // blocks and the tiles' themes' blocks have their records' whole boxes: no ring.)
-    async query({ tagged = null, bbox, boxes = null, filter, ring = false, everything = false, names = null, exact = false, ways = false, quick = false, plan = false, areas = false, coarse = null, shapes: wantShapes = true, members: wantMembers = false, tips = null, themes: onlyThemes = null, points = false, onProgress, signal } = {}) {
+    async query({ tagged = null, bbox, boxes = null, filter, ring = false, everything = false, names = null, exact = false, ways = false, quick = false, plan = false, areas = false, coarse = null, shapes: wantShapes = true, members: wantMembers = false, tips = null, themes: onlyThemes = null, unit = null, points = false, onProgress, signal } = {}) {
       if (region) {
         bbox = toRegion(bbox);
         if (boxes) boxes = boxes.map(toRegion).filter((b) => !empty(b));
@@ -1208,6 +1223,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
         }
       }
       const within = boxes ? meetsAny(boxes) : (b) => intersects(b, bbox);
+      const onlyUnit = unit ? Object.assign((b) => within(b), { unit }) : null;
       // (points: only the features whose point, a row's on the SQL page, is in the box are
       // wanted, #779. Their huge shapes not read early, beside the themes (by their tags and
       // boxes): only once their records say their points are in it. And a routes block
@@ -1297,7 +1313,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
           const at = next++;
           const t = tiles[at];
           signal?.throwIfAborted();
-          const got = await Promise.all(passes.map(([f, skip], i) => loadFor(t.tip, f, everything, names, exact, ways, stats.reads, bbox, skipOf(t) | skip, quick || !wantShapes || byPoints, fromColumns?.[i].get(t.tip) ?? null, plan, within)));
+          const got = await Promise.all(passes.map(([f, skip], i) => loadFor(t.tip, f, everything, names, exact, ways, stats.reads, bbox, skipOf(t) | skip, quick || !wantShapes || byPoints, unit && index.columns ? (onlyThemes ?? ~0) : fromColumns?.[i].get(t.tip) ?? null, plan, unit ? onlyUnit : within)));
           const records = got.length === 1 ? got[0].records : got.flatMap((g) => g.records);
           const need = got.reduce((n, g) => n | (g.need ?? ~0), 0), bytes = got.reduce((n, g) => n + (g.bytes || 0), 0);
           const bigs = got.map((g) => g.big).filter(Boolean);

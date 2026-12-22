@@ -15,6 +15,17 @@
 //!   first's from the block's first id: 0), then its tile's code * 8 + its theme.
 //! Every number a varint (7 bits a byte, low first; the top bit: more).
 //! index.json says where: "relations": { file, root (its length), count, blocks }.
+//!
+//! ways.bin and nodes.bin (#798) are the same, of the notable ways and nodes: those in poi,
+//! land or routes (themes.rs), or a relation's members (its route's stops, a boundary's
+//! ways), not every building and road. IDS_BLOCK of them a block (their root, the
+//! planet's, a few hundred kB at relations' 2,048). Too many to hold (the planet's, ~400M):
+//! spilled to files by id as the tiles are written (Spill), then each sorted in turn.
+//! A block's entries: each its id's gap, its code * 8 + its theme, then its block in the
+//! tile's theme (#724: 0, the theme isn't in blocks; else the block's place, from 1; poi's:
+//! its piece's, themes.rs poi_pieces), so a
+//! lookup reads that block alone, a few dozen kB, not the theme (a city's roads': a MB).
+//! index.json: "ways", "nodes", as "relations".
 use crate::gzip::gzip;
 use serde_json::{Map, Value};
 
@@ -65,6 +76,98 @@ pub fn raw(mut rels: Vec<(i64, u64)>, block: usize) -> (Vec<u8>, Vec<Vec<u8>>, u
         last = b[0].0;
     }
     (root, blocks, rels.len())
+}
+
+pub const IDS_BLOCK: usize = 8192;
+
+/// (id, code * 8 + theme, block)s to files by id (BUCKET_BITS of it a file), for encode.
+pub struct Spill {
+    dir: String,
+    files: std::collections::BTreeMap<u64, std::io::BufWriter<std::fs::File>>,
+}
+const BUCKET_BITS: u32 = 26;
+impl Spill {
+    pub fn new(dir: &str) -> Spill {
+        let _ = std::fs::remove_dir_all(dir);
+        std::fs::create_dir_all(dir).unwrap();
+        Spill { dir: dir.into(), files: Default::default() }
+    }
+    pub fn add(&mut self, id: i64, c: u64, block: u32) {
+        let c = c << 16 | block.min(0xffff) as u64;
+        use std::io::Write;
+        let b = id as u64 >> BUCKET_BITS;
+        let dir = &self.dir;
+        let f = self.files.entry(b).or_insert_with(|| std::io::BufWriter::new(std::fs::File::create(format!("{dir}/{b}")).unwrap()));
+        f.write_all(&id.to_le_bytes()).unwrap();
+        f.write_all(&c.to_le_bytes()).unwrap();
+    }
+    /// The file's bytes, and what index.json says of it (encode's, as `file`). Its files
+    /// read, sorted, a bucket at a time; then removed.
+    pub fn encode(self, block: usize, file: &str) -> (Vec<u8>, Map<String, Value>) {
+        use rayon::prelude::*;
+        use std::io::Write;
+        let Spill { dir, files } = self;
+        let mut blocks: Vec<Vec<u8>> = Vec::new();
+        let mut firsts: Vec<i64> = Vec::new();
+        let mut cur: Vec<(i64, u64)> = Vec::new();
+        let mut count = 0usize;
+        let mut flush = |cur: &mut Vec<(i64, u64)>, blocks: &mut Vec<Vec<u8>>, firsts: &mut Vec<i64>| {
+            let mut raw = Vec::new();
+            let mut prev = cur[0].0;
+            for &(id, c) in cur.iter() {
+                put(&mut raw, (id - prev) as u64);
+                put(&mut raw, c >> 16);
+                put(&mut raw, c & 0xffff);
+                prev = id;
+            }
+            firsts.push(cur[0].0);
+            blocks.push(raw);
+            cur.clear();
+        };
+        for (b, mut f) in files {
+            f.flush().unwrap();
+            drop(f);
+            let path = format!("{dir}/{b}");
+            let bytes = std::fs::read(&path).unwrap();
+            std::fs::remove_file(&path).unwrap();
+            let mut v: Vec<(i64, u64)> = bytes.chunks_exact(16).map(|x| (i64::from_le_bytes(x[..8].try_into().unwrap()), u64::from_le_bytes(x[8..].try_into().unwrap()))).collect();
+            drop(bytes);
+            // (By id, its deepest tile first, else its first: raw's.)
+            v.par_sort_by(|a, b| a.0.cmp(&b.0).then(((b.1 >> 16) / 8 % 16).cmp(&((a.1 >> 16) / 8 % 16))).then(a.1.cmp(&b.1)));
+            v.dedup_by_key(|r| r.0);
+            count += v.len();
+            for x in v {
+                cur.push(x);
+                if cur.len() == block {
+                    flush(&mut cur, &mut blocks, &mut firsts);
+                }
+            }
+        }
+        if !cur.is_empty() {
+            flush(&mut cur, &mut blocks, &mut firsts);
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+        let blocks: Vec<Vec<u8>> = blocks.par_iter().map(|b| gzip(b)).collect();
+        let mut root = Vec::new();
+        put(&mut root, blocks.len() as u64);
+        let mut last = 0i64;
+        for (f, b) in firsts.iter().zip(&blocks) {
+            put(&mut root, (f - last) as u64);
+            put(&mut root, b.len() as u64);
+            last = *f;
+        }
+        let root = gzip(&root);
+        let mut out = root.clone();
+        for b in &blocks {
+            out.extend_from_slice(b);
+        }
+        let mut m = Map::new();
+        m.insert("file".into(), file.into());
+        m.insert("root".into(), root.len().into());
+        m.insert("count".into(), count.into());
+        m.insert("blocks".into(), blocks.len().into());
+        (out, m)
+    }
 }
 
 /// The file's bytes, and what index.json says of it (raw's rels).

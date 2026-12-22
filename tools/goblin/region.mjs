@@ -129,8 +129,9 @@ export async function cutRegion(base, bbox, out, { fetch: fetchFn = globalThis.f
     files[file] = merge(list);
     bytes += files[file].reduce((n, [, l]) => n + l, 0);
   }
-  // (Nor relations.bin, #685: the box's relations are in its tiles, found by a tag and the box.)
-  const { columns, kinds, areas, relations, ...rest } = index;
+  // (Nor relations.bin, #685, nor ways.bin and nodes.bin, #798: the box's are in its tiles,
+  // found by a tag and the box.)
+  const { columns, kinds, areas, relations, ways, nodes, ...rest } = index;
   const made = { ...rest, region: { bbox, of: base, made: new Date().toISOString() } };
   await writeFile(join(out, "index.json"), JSON.stringify(made));
   await writeFile(join(out, "region.json"), JSON.stringify({ of: base, bbox, source: index.source, ...(places && { places }), ...(boundaries && { boundaries }), bytes, files }, null, 1) + "\n");

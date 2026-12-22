@@ -151,6 +151,9 @@ pub struct Converted {
     pub bounds: Vec<u8>,
     /// Its relations' ids and themes, for relations.bin (#685: relindex.rs).
     pub rels: Vec<(i64, u8)>,
+    /// Its notable nodes' and ways' (#798: relindex.rs Spill), as rels, and the block of its
+    /// theme each is in (0: the theme isn't in blocks; else its block's place, from 1).
+    pub ids: [Vec<(i64, u8, u32)>; 2],
     /// The weight (weight_of) of the records of each theme the by-kind copy leaves out
     /// (COVERABLE) that have each of its kinds' keys (KIND_KEYS), and of them all (the
     /// last): for goblin-rs kinds, which copies those of the rare keys too (#752).
@@ -181,6 +184,11 @@ fn kind_weights(records: &[Rec]) -> KindWeights {
         }
     }
     w
+}
+/// A way or node ways.bin or nodes.bin lists (#798): in poi, land or routes (themes.rs), or
+/// a relation's member (its route's stops, a boundary's ways). Not every building and road.
+fn notable(r: &Rec) -> bool {
+    matches!(theme_of(r), 0 | 4 | 6) || r.pa.as_ref().is_some_and(|p| !p.is_empty())
 }
 fn key_counts(records: &[Rec]) -> FxHashMap<String, [u64; 2]> {
     let mut out: FxHashMap<String, [u64; 2]> = FxHashMap::default();
@@ -376,9 +384,15 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, grid_on: bool,
     // The poi in pieces (themes.rs poi_pieces), and each record's theme bits, its piece's with poi's.
     let pieces: Vec<Vec<&Rec>> = if parts[0].is_empty() { Vec::new() } else { poi_pieces(&parts[0]).iter().map(|p| p.iter().map(|&i| parts[0][i]).collect()).collect() };
     let mut piece_of: FxHashMap<*const Rec, usize> = FxHashMap::default();
+    // (The block each notable record is in, for ways.bin and nodes.bin, #798: a lookup reads
+    // that block of the tile, not its theme whole. poi's: its piece.)
+    let mut block_of: FxHashMap<(u8, i64), u32> = FxHashMap::default();
     for (j, p) in pieces.iter().enumerate() {
         for r in p {
             piece_of.insert(*r as *const Rec, j);
+            if r.t < 2 && notable(r) {
+                block_of.insert((r.t, r.id), j as u32);
+            }
         }
     }
     parts[0] = pieces.iter().flatten().copied().collect();
@@ -439,7 +453,10 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, grid_on: bool,
                 out.push(cur);
             }
             let mut bytes = Vec::new();
-            for rs in &out {
+            for (j, rs) in out.iter().enumerate() {
+                for r in rs.iter().filter(|r| r.t < 2 && notable(r)) {
+                    block_of.insert((r.t, r.id), j as u32);
+                }
                 let gz_of = gz(&encode(rs, false).plain);
                 let mut bb = [f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY];
                 let mut pb = bb;
@@ -483,7 +500,7 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, grid_on: bool,
     for (i, c) in chunks.iter().enumerate() {
         sizes[i] = c.len();
     }
-    Converted { bytes, grid, head: head.len(), way_names: names.len(), chunks: sizes, pieces: piece_bytes.iter().map(|p| p.len()).collect(), blocks, big: at, tallies, bounds: Vec::new(), rels: records.iter().filter(|r| r.t == 2).map(|r| (r.id, theme_of(r) as u8)).collect(), kind_weights, key_counts }
+    Converted { bytes, grid, head: head.len(), way_names: names.len(), chunks: sizes, pieces: piece_bytes.iter().map(|p| p.len()).collect(), blocks, big: at, tallies, bounds: Vec::new(), rels: records.iter().filter(|r| r.t == 2).map(|r| (r.id, theme_of(r) as u8)).collect(), ids: [0u8, 1].map(|t| records.iter().filter(|r| r.t == t && notable(r)).map(|r| (r.id, theme_of(r) as u8, block_of.get(&(r.t, r.id)).map_or(0, |j| j + 1))).collect()), kind_weights, key_counts }
 }
 
 /// A JSON value as JSON.stringify writes what JSON.parse made of it.
@@ -648,6 +665,8 @@ pub fn run(src: &str, out: &str) {
     // (Each tile's code, for relations.bin: relindex.rs.)
     let codes: Vec<u64> = index["tiles"].as_array().unwrap().iter().map(tile_code).collect();
     let mut rels: Vec<(i64, u64)> = Vec::new();
+    // (Notable nodes' and ways', #798: spilled by id, beside the packs' folder's.)
+    let mut spills = [crate::relindex::Spill::new(&format!("{out}/nodes.tmp")), crate::relindex::Spill::new(&format!("{out}/ways.tmp"))];
     // (Each tile's box, for its blocks': BLOCK, bytes a block (#724), 32 kB: a small box reads
     // about 40% less on Waterloo, for a build 8% bigger; 0, none.)
     let tile_boxes: Vec<[f64; 4]> = index["tiles"].as_array().unwrap().iter().map(|t| std::array::from_fn(|i| t["bbox"][i].as_f64().unwrap())).collect();
@@ -707,6 +726,11 @@ pub fn run(src: &str, out: &str) {
                     *at += c.bounds.len() as u64;
                 }
                 rels.extend(c.rels.iter().map(|&(id, theme)| (id, codes[k] * 8 + theme as u64)));
+                for (s, ids) in spills.iter_mut().zip(&c.ids) {
+                    for &(id, theme, b) in ids {
+                        s.add(id, codes[k] * 8 + theme as u64, b);
+                    }
+                }
                 let t: &mut Map<String, Value> = tiles[k].as_object_mut().unwrap();
                 t.insert("offset".into(), offset.into());
                 t.insert("head".into(), c.head.into());
@@ -812,6 +836,14 @@ pub fn run(src: &str, out: &str) {
         println!("boundaries: {:.2} MB, {:.2} MB zstd", raw_len as f64 / 1e6, std::fs::metadata(p).unwrap().len() as f64 / 1e6);
         lap("boundaries written");
     }
+    let mut id_index: Vec<(&str, Map<String, Value>)> = Vec::new();
+    for (s, name) in spills.into_iter().zip(["nodes", "ways"]) {
+        let (bytes, ix) = s.encode(crate::relindex::IDS_BLOCK, &format!("{name}.bin"));
+        std::fs::write(format!("{out}/{name}.bin"), &bytes).unwrap();
+        println!("{name}: {}, {:.2} MB in {} blocks", ix["count"], bytes.len() as f64 / 1e6, ix["blocks"]);
+        id_index.push((name, ix));
+    }
+    lap("ways and nodes written");
     let in_tiles = rels.len();
     let (rel_bytes, rel_index) = crate::relindex::encode(rels, crate::relindex::BLOCK);
     std::fs::write(format!("{out}/relations.bin"), &rel_bytes).unwrap();
@@ -820,6 +852,9 @@ pub fn run(src: &str, out: &str) {
     let o = index.as_object_mut().unwrap();
     o.insert("format".into(), "goblin-14".into());
     o.insert("relations".into(), Value::Object(rel_index));
+    for (name, ix) in id_index {
+        o.insert(name.into(), Value::Object(ix));
+    }
     if parts.len() == 1 {
         std::fs::rename(format!("{out}/tiles.0.pack"), format!("{out}/tiles.pack")).unwrap();
         o.insert("pack".into(), "tiles.pack".into());

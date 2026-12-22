@@ -343,6 +343,8 @@ impl<'a> Parser<'a> {
                         Ok((t, id, role))
                     })?)
                 }
+                // (Its parent relations' ids, #646: in a JSON tile too, a test's.)
+                "pa" => r.pa = Some(p.list(|p| Ok(p.int()? as u64))?),
                 _ => p.skip()?,
             }
             Ok(())

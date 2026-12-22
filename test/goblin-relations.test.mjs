@@ -42,14 +42,18 @@ const wood = { t: "r", id: 42, tags: { type: "multipolygon", natural: "wood" }, 
 const school = { t: "r", id: 77, tags: { type: "multipolygon", amenity: "school", name: "A School" }, g: { type: "Polygon", coordinates: [sq(0.002)] }, b: [x, y, x + 0.002, y + 0.002], m: [["w", 14, "outer"]] };
 const big = { t: "r", id: 9_000_000_001, tags: { type: "boundary", boundary: "administrative", admin_level: "8", name: "Town" }, g: { type: "Polygon", coordinates: [[[TOP[0] + 0.1, TOP[1] + 0.1], [TOP[2] - 0.1, TOP[1] + 0.1], [TOP[2] - 0.1, TOP[3] - 0.1], [TOP[0] + 0.1, TOP[1] + 0.1]]] }, b: [TOP[0] + 0.1, TOP[1] + 0.1, TOP[2] - 0.1, TOP[3] - 0.1], m: [["w", 15, "outer"]] };
 const cafes = Array.from({ length: 300 }, (_, i) => ({ t: "n", id: 100 + i, tags: { amenity: "cafe", name: `Café ${i}` }, p: [x + (i % 20) * 1e-4, y + Math.floor(i / 20) * 1e-4] }));
+// The route's way and stop (members, #798: ways.bin, nodes.bin), and a bench of no relation.
+const member = { t: "w", id: 11, tags: { highway: "primary" }, g: line(mid(A), [x + 0.001, y]), b: [x, y, x + 0.001, y], pa: [5001] };
+const stop = { t: "n", id: 12, tags: { highway: "bus_stop", public_transport: "platform" }, p: [x + 0.0005, y], pa: [5001] };
+const bench = { t: "n", id: 13, tags: { amenity: "bench" }, p: [x + 0.0006, y] };
 const roads = Array.from({ length: 200 }, (_, i) => ({ t: "w", id: 1000 + i, tags: { highway: "residential", name: `Street ${i}` }, g: line([x, y + i * 1e-5], [x + 0.003, y + i * 1e-5]), b: [x, y + i * 1e-5, x + 0.003, y + i * 1e-5] }));
 
-const build = (dir, pieces) => {
+const build = (dir, pieces, env = {}, extra = []) => {
   mkdirSync(join(dir, "src/tiles"), { recursive: true });
-  const tiles = [[1, 10, TOP, [big]], [2, 12, A, [route, wood, school, ...cafes, ...roads]], [3, 12, B, [route]]];
+  const tiles = [[1, 10, TOP, [big]], [2, 12, A, [route, wood, school, member, stop, bench, ...cafes, ...roads, ...extra]], [3, 12, B, [route]]];
   for (const [tip, , , recs] of tiles) writeFileSync(join(dir, `src/tiles/${tip}.json.gz`), gzipSync(JSON.stringify(recs)));
   writeFileSync(join(dir, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles: tiles.map(([tip, zoom, bbox, recs]) => ({ tip, zoom, bbox, features: recs.length })) }));
-  goblin(["themed", join(dir, "src"), join(dir, "out")], { env: { ...process.env, JOBS: "1" }, stdio: "ignore" });
+  goblin(["themed", join(dir, "src"), join(dir, "out")], { env: { ...process.env, JOBS: "1", ...env }, stdio: "ignore" });
   if (pieces) execFileSync("node", [new URL("../tools/goblin/tilesbin.mjs", import.meta.url).pathname, join(dir, "out")], { stdio: "ignore" });
   const fetch = async (url, opts) => {
     const all = readFileSync(join(dir, "out", url.slice("base".length).split("?")[0]));
@@ -84,6 +88,50 @@ test("relations.bin: each relation by its id, its tile's own theme alone read", 
       const reads = (await (await openGoblin("base", { fetch })).relation(route.id)).stats.reads.map(([k]) => k);
       assert.ok(reads.some((k) => /\|[23]h/.test(k)) && !reads.some((k) => /\|1h/.test(k)), `${reads}`);
       for (const id of [1, 43, 5000, 5002, 1e13]) assert.deepEqual((await g.relation(id)).features, [], `r${id}`);
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("ways.bin, nodes.bin: a notable way or node by its id (#798): in poi, land or routes, or a member", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "ids-"));
+  try {
+    for (const pieces of [false, true]) {
+      const fetch = build(join(dir, `${pieces}`), pieces);
+      const index = JSON.parse(readFileSync(join(dir, `${pieces}`, "out/index.json")));
+      // (Ways: the member alone, not the streets. Nodes: the stop, the cafés, the bench.)
+      assert.deepEqual([index.ways.count, index.nodes.count], [1, 302]);
+      const g = await openGoblin("base", { fetch });
+      assert.equal(g.hasWays && g.hasNodes, true);
+      for (const [type, id] of [["way", 11], ["node", 12], ["node", 13], ["node", 100], ["node", 399], ["node", 250]]) {
+        assert.deepEqual((await g.byId(type, id)).features.map((f) => f.id), [`${type}/${id}`], `${type} ${id}`);
+      }
+      // (A street of no relation: not notable, not found. Nor an id no feature has.)
+      for (const [type, id] of [["way", 1000], ["way", 12], ["node", 11], ["node", 99]]) assert.deepEqual((await g.byId(type, id)).features, [], `${type} ${id}`);
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("ways.bin: a way in a theme in blocks, its block alone read (#798, #724)", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "ids-blocks-"));
+  try {
+    // (Many member roads, of a long route: the roads theme in many small blocks.)
+    const many = Array.from({ length: 600 }, (_, i) => ({ t: "w", id: 20000 + i, tags: { highway: "secondary", name: `Road ${i}`, ref: `R${i * 7919 % 1000}` }, g: line([x + (i % 30) * 1e-4, y + Math.floor(i / 30) * 1e-4], [x + (i % 30) * 1e-4 + 5e-5, y + Math.floor(i / 30) * 1e-4]), pa: [5001] }));
+    for (const pieces of [false, true]) {
+      const fetch = build(join(dir, `${pieces}`), pieces, { BLOCK: "2048" }, many);
+      const g = await openGoblin("base", { fetch });
+      for (const id of [20000, 20299, 20599]) {
+        const fc = await g.byId("way", id);
+        assert.deepEqual(fc.features.map((f) => f.id), [`way/${id}`]);
+        const units = fc.stats.reads.map(([k]) => /\|\d+:(\d+b\d+|\d+)$/.exec(k)?.[1]).filter(Boolean);
+        assert.equal(units.length, 1, `w${id}: ${units}`);
+        assert.match(units[0], /^5b\d+$/);
+        // (Nor the tile's head: the unit's known.)
+        assert.ok(!fc.stats.reads.some(([k]) => /\|\d+h$/.test(k)), `w${id}: ${fc.stats.reads.map(([k]) => k)}`);
+      }
     }
   } finally {
     rmSync(dir, { recursive: true, force: true });

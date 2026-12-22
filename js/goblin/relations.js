@@ -9,6 +9,8 @@
 //   times 8, plus its theme (js/goblin/themes.js THEMES): only that theme is read of the tile.
 // Every number a varint (7 bits a byte, low first; the top bit: more).
 // index.json says where: "relations": { file, root (its length), count, blocks }.
+// ways.bin and nodes.bin (#798), the notable ways and nodes: the same, but each entry then
+// its block in the tile's theme (#724: 0, the theme isn't in blocks; else its place, from 1).
 
 const varints = (bytes) => {
   const out = [];
@@ -63,4 +65,17 @@ export function tileOf(value) {
   const theme = value % 8, code = Math.floor(value / 8);
   const zoom = code % 16, n = Math.floor(code / 16), side = 2 ** zoom;
   return { zoom, col: n % side, row: Math.floor(n / side), theme };
+}
+
+/** A ways.bin or nodes.bin block's bytes (gunzipped), its first id -> `id`'s [tile code *
+ *  8 + theme, its block (0: none; else its place, from 1)], or null. */
+export function entryIn(bytes, first, id) {
+  const n = varints(bytes);
+  let at = first;
+  for (let i = 0; i < n.length; i += 3) {
+    at += n[i];
+    if (at === id) return [n[i + 1], n[i + 2]];
+    if (at > id) break;
+  }
+  return null;
 }

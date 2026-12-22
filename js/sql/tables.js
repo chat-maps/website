@@ -275,14 +275,14 @@ export const TABLES = {
     // (= on name: tested after the read, not read by, #650.)
     tested: ["name"],
     id: ["osm", "kind"],
-    needs: "a tag and a box: kind = 'amenity=cafe' (or like 'amenity=%') and within(geom, 'Kitchener') or lon and lat ranges; or, without a tag, any box, if every feature in it fits the read budget: within(geom, :viewport); or a relation's id, anywhere: osm = 'r9940'; or has_tag(tags, 'key=value') alone, anywhere. (intersects(shape, 'Seattle, WA') boxes it as within() does)",
+    needs: "a tag and a box: kind = 'amenity=cafe' (or like 'amenity=%') and within(geom, 'Kitchener') or lon and lat ranges; or, without a tag, any box, if every feature in it fits the read budget: within(geom, :viewport); or a relation's id, anywhere: osm = 'r9940' (a way's or node's too, if it's in poi, land or routes, or a relation's member); or has_tag(tags, 'key=value') alone, anywhere. (intersects(shape, 'Seattle, WA') boxes it as within() does)",
     plan(c, bbox) {
-      // A relation by its id, anywhere (#685): no box needed. (With a box: the box's, as
-      // any other; a kind or has_tag: as they'd say, of it.)
-      const rel = !bbox && c.osm?.find((x) => x.op === "eq" && /^r\d+$/.test(String(x.v)));
+      // A relation by its id, anywhere (#685), or a notable way or node (#798): no box
+      // needed. (With a box: the box's, as any other; a kind or has_tag: as they'd say, of it.)
+      const rel = !bbox && c.osm?.find((x) => x.op === "eq" && /^[nwr]\d+$/.test(String(x.v)));
       if (rel) {
         const p = this.plan(c, [0, 0, 0, 0]);
-        return p && !p.error ? { ...p, relation: +String(rel.v).slice(1) } : p;
+        return p && !p.error ? { ...p, byId: String(rel.v) } : p;
       }
       // A tag of a kind's key, in a box too big to read every kind in (#755): as that kind,
       // the same records (a record has a kind for each kind key it has), but only the box's
@@ -799,7 +799,7 @@ export function installTables(sqlite3, db, ask, scans) {
       // The next batch, and which of its rows (j: row i, or with width 2, j = 2i + way) pass.
       cur.next = (scan) => {
         const limit = c.limit?.[0]?.v != null && !(whole && scan == null) ? +c.limit[0].v + (+c.offset?.[0]?.v || 0) : null;
-        const q = scan == null ? (plan.rules ? { rules: plan.rules, ...(plan.any ? { anyKind: true } : {}), ...(plan.costly ? { costly: true } : {}), ...(ring ? { ring: true } : {}), ...(plan.relation != null ? { relation: plan.relation } : {}), ...(plan.tagged ? { tagged: plan.tagged } : {}), ...(plan.alt ? { alt: plan.alt } : {}), bbox, boxes, fields, ...(limit > 0 ? { limit, rank: shaped ? (shaped.fine ||= geo.cover(shaped.geometry, shaped.box, shaped.has, 64)).boxes : null } : {}) } : { table: plan.table, prefix: plan.prefix, bbox, cells: plan.cells, fields }) : { scan };
+        const q = scan == null ? (plan.rules ? { rules: plan.rules, ...(plan.any ? { anyKind: true } : {}), ...(plan.costly ? { costly: true } : {}), ...(ring ? { ring: true } : {}), ...(plan.byId != null ? { byId: plan.byId } : {}), ...(plan.tagged ? { tagged: plan.tagged } : {}), ...(plan.alt ? { alt: plan.alt } : {}), bbox, boxes, fields, ...(limit > 0 ? { limit, rank: shaped ? (shaped.fine ||= geo.cover(shaped.geometry, shaped.box, shaped.has, 64)).boxes : null } : {}) } : { table: plan.table, prefix: plan.prefix, bbox, cells: plan.cells, fields }) : { scan };
         let b;
         try { b = ask(q); }
         catch (e) {

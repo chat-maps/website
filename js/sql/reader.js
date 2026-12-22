@@ -302,16 +302,18 @@ const TAG_FIRST = 8; // (blocks: a has_tag() with a limit, anywhere: its first r
 // their points (query's points), so a feature whose point is outside the box has no huge
 // shape read for it, nor its members' (#779): its row isn't kept. Nor a routes block whose
 // rows' points miss it (#724).
-async function pois({ rules, anyKind = false, relation = null, tagged = null, bbox, boxes, fields, ahead = false, limit = null, rank = null, ring = false, costly = false, alt = null }) {
+async function pois({ rules, anyKind = false, byId = null, tagged = null, bbox, boxes, fields, ahead = false, limit = null, rank = null, ring = false, costly = false, alt = null }) {
   const filter = filterFor(["rules", rules]);
-  // A relation by its id, anywhere (#685: js/goblin/index.js relation), if its tags pass.
-  if (relation != null && !bbox) {
-    const fc = await readMap((g, signal) => g.relation(relation, { shapes: fields.includes("shape") || fields.includes("junctions") || fields.includes("arms"), members: fields.includes("members"), signal }));
+  // A relation by its id, anywhere (#685), or a notable way or node (#798: js/goblin/
+  // index.js byId), if its tags pass.
+  if (byId != null && !bbox) {
+    const type = { n: "node", w: "way", r: "relation" }[byId[0]], id = +byId.slice(1);
+    const fc = await readMap((g, signal) => g.byId(type, id, { shapes: fields.includes("shape") || fields.includes("junctions") || fields.includes("arms"), members: fields.includes("members"), signal }));
     const tagsOf = (p) => Object.fromEntries(Object.entries(p).filter(([k]) => k[0] !== "@"));
-    const kept = fc.features.filter((f) => filter(tagsOf(f.properties), "relation", relation));
+    const kept = fc.features.filter((f) => filter(tagsOf(f.properties), type, id));
     const b = kept[0]?.properties["@bbox"];
     const ranks = fields.includes("flags") && b ? await ranksIn(b) : null;
-    return { scan: 0, chunks: [chunkOf(poiRows(kept, { rules, anyKind, fields, ranks }), fields)], fields, done: true, areas: 1, read: 1, unit: "relation" };
+    return { scan: 0, chunks: [chunkOf(poiRows(kept, { rules, anyKind, fields, ranks }), fields)], fields, done: true, areas: 1, read: 1, unit: type };
   }
   // A tag without a kind (#730: js/goblin/index.js query's tagged): the by-kind copy's
   // blocks the tag index says have it, anywhere (no box: the world's) or in the box.
