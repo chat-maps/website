@@ -354,6 +354,54 @@ impl Reader<'_> {
     }
 }
 
+/// A record (codec.rs's, as decode gives it back), as build.rs Rec::write_bin writes one:
+/// for kinds' pass between its passes. Its tags in its own order; a squared ring's points
+/// written out (as before #689: decode takes either).
+pub fn write(out: &mut Vec<u8>, r: &Rec) {
+    out.push(r.t);
+    uv(out, r.id as u64);
+    let on = [r.b.is_some(), r.p.is_some(), r.pt.is_some(), r.wz.is_some(), r.ca.is_some(), r.cl.is_some(), r.g.is_some(), r.o.is_some(), r.m.is_some(), r.sq.is_some(), r.pa.is_some(), r.j.is_some()];
+    uv(out, on.iter().enumerate().fold(0u64, |f, (i, &o)| f | (o as u64) << i));
+    out.push(r.tl);
+    uv(out, r.tags.len() as u64);
+    for (k, v) in &r.tags {
+        str(out, k);
+        str(out, v);
+    }
+    if let Some(b) = &r.b {
+        nums(out, b);
+    }
+    if let Some(p) = &r.p {
+        nums(out, p);
+    }
+    for v in [r.pt, r.wz.map(u32::from), r.ca, r.cl].into_iter().flatten() {
+        uv(out, v as u64);
+    }
+    if let Some(g) = &r.g {
+        geom(out, g);
+    }
+    if let Some(o) = &r.o {
+        geom(out, o);
+    }
+    if let Some(m) = &r.m {
+        uv(out, m.len() as u64);
+        for (t, id, role) in m {
+            out.push(*t);
+            uv(out, (id + 1) as u64);
+            str(out, role);
+        }
+    }
+    if let Some(sq) = &r.sq {
+        rings(out, sq);
+    }
+    if let Some(pa) = &r.pa {
+        parents(out, pa);
+    }
+    if let Some(j) = &r.j {
+        junctions(out, j);
+    }
+}
+
 /// Bytes (recbin.mjs encodeRecords's, or Rec::write_bin's) -> the records.
 pub fn decode(b: &[u8]) -> Vec<Rec> {
     assert!(b.starts_with(MAGIC) || b.starts_with(MAGIC_1), "recbin: not a records file");
@@ -443,6 +491,46 @@ pub fn decode(b: &[u8]) -> Vec<Rec> {
 mod tests {
     use super::*;
     use crate::square::{eighth, from_eighth};
+
+    /// write (kinds' records between its passes): every field back as it was, numbers
+    /// exactly, tags in their own order, a member with no ID.
+    #[test]
+    fn write_round_trips() {
+        let ring = vec![[-80.123456789, 43.1], [1.0 / 3.0, 43.2], [-80.0, 2.0 / 3.0], [-80.123456789, 43.1]];
+        let r = Rec {
+            t: 2,
+            id: 123456789012,
+            tags: vec![("z".into(), "last".into()), ("10".into(), "a number".into()), ("name".into(), "Café 東京".into())],
+            p: Some([-80.5, 43.25]),
+            b: Some([-80.12345, 43.1, 0.1 + 0.2, 43.2]),
+            tl: 2,
+            pt: Some(7),
+            wz: Some(14),
+            ca: Some(3),
+            cl: Some(90),
+            g: Some(Geom::MultiPolygon(vec![vec![ring.clone(), Vec::new()]])),
+            o: Some(Geom::LineString(ring.clone())),
+            m: Some(vec![(0, 5, "outer".into()), (1, -1, String::new())]),
+            sq: Some(vec![Ring::Plain, Ring::Square(vec![30, -60])]),
+            pa: Some(vec![3, 10]),
+            j: Some(vec![(0, 99), (2, 7)]),
+        };
+        let mut a = MAGIC.to_vec();
+        uv(&mut a, 1);
+        write(&mut a, &r);
+        let back = decode(&a);
+        assert_eq!(back.len(), 1);
+        let x = &back[0];
+        assert_eq!((x.t, x.id, &x.tags, x.p, x.b, x.tl), (r.t, r.id, &r.tags, r.p, r.b, r.tl));
+        assert_eq!((x.pt, x.wz, x.ca, x.cl, &x.m, &x.pa, &x.j), (r.pt, r.wz, r.ca, r.cl, &r.m, &r.pa, &r.j));
+        assert_eq!(format!("{:?} {:?}", x.g, x.o), format!("{:?} {:?}", r.g, r.o));
+        let sq = |s: &Option<Vec<Ring>>| s.as_ref().unwrap().iter().map(|q| match q { Ring::Plain => "0".to_string(), Ring::Fine => "1".to_string(), Ring::Square(v) => format!("{v:?}") }).collect::<Vec<_>>();
+        assert_eq!(sq(&x.sq), sq(&r.sq));
+        let mut b = MAGIC.to_vec();
+        uv(&mut b, 1);
+        write(&mut b, x);
+        assert_eq!(a, b);
+    }
 
     /// A building with a square ring, a mostly-square one and a plain one on the grid (and,
     /// by itself, an empty ring): test/goblin-recbin.test.mjs writes the same bytes.
