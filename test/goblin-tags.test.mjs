@@ -7,11 +7,13 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
+import { execFileSync } from "node:child_process";
 import { openGoblin } from "../js/goblin/index.js";
 import { murmur3, hashOf } from "../js/goblin/tags.js";
 import { matchRules } from "../js/core/rules.js";
 import { TABLES } from "../js/sql/tables.js";
 import { goblin } from "./goblin.helper.mjs";
+import { boxOf } from "../js/goblin/tilesbin.js";
 
 test("tags.bin's hash: murmur3, as goblin-rs's (tagindex.rs's test: the same numbers)", () => {
   const b = (s) => new TextEncoder().encode(s);
@@ -134,4 +136,51 @@ test("SQL pois: has_tag() without a kind, by the tag index, anywhere or in a big
   assert.equal(plan({ kind: [{ op: "eq", v: "amenity=toilets" }], tags: [tag("changing_table")] }, [-80, 43, -79, 44]).tagged, undefined);
   // No tag and no box: still needs one.
   assert.equal(plan({}), null);
+});
+
+test("tags.bin: a tag's huge shapes, from the tile pack, its parts' starts not read yet", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "tags-huge-"));
+  try {
+    // Four zoom-6 tiles of cafés (in parts, #534), the third with a lake of 4000 points
+    // (a huge shape: the copy points at the tile pack's).
+    mkdirSync(join(dir, "src/tiles"), { recursive: true });
+    const tiles = [];
+    let lakeBox;
+    for (let k = 0; k < 4; k++) {
+      const [w, so, e, n] = boxOf(6, 17 + (k % 2), 23 + (k >> 1));
+      const rs = [];
+      if (k === 2) {
+        const [cx, cy] = [(w + e) / 2, (so + n) / 2], lake = [];
+        for (let i = 0; i < 4000; i++) { const a = (2 * Math.PI * i) / 4000; lake.push([cx + 0.5 * Math.cos(a), cy + 0.5 * Math.sin(a)]); }
+        lake.push(lake[0]);
+        rs.push({ t: "w", id: 9001, tags: { natural: "water", name: "Lake" }, p: [cx, cy], g: { type: "Polygon", coordinates: [lake] } });
+        lakeBox = [w, so, e, n];
+      }
+      for (let i = 0; i < 300; i++) rs.push({ t: "n", id: k * 1000 + i + 1, tags: { amenity: "cafe" }, p: [w + ((i % 20) + 0.5) * (e - w) / 20, so + (Math.floor(i / 20) + 0.5) * (n - so) / 15] });
+      writeFileSync(join(dir, `src/tiles/${k + 1}.json.gz`), gzipSync(JSON.stringify(rs)));
+      tiles.push({ tip: k + 1, zoom: 6, bbox: [w, so, e, n], features: rs.length });
+    }
+    writeFileSync(join(dir, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles }));
+    const out = join(dir, "out");
+    // (Small parts, their starts in tiles.parts.json and the tiles' pieces, #584: a visit
+    // knows a part's start only once it's read a tile there.)
+    const env = { ...process.env, JOBS: "1", PART_MAX: "3000" };
+    goblin(["themed", join(dir, "src"), out], { env, stdio: "ignore" });
+    goblin(["kinds", join(dir, "src"), out], { env, stdio: "ignore" });
+    execFileSync("node", [new URL("../tools/goblin/tilesbin.mjs", import.meta.url).pathname, out], { stdio: "ignore" });
+    assert.equal(JSON.parse(readFileSync(join(out, "index.json"))).parts.file, "tiles.parts.json");
+    const fetch = async (url, opts) => {
+      const all = readFileSync(join(out, url.slice("base".length).split("?")[0]));
+      const m = /^bytes=(\d+)-(\d+)$/.exec(opts?.headers?.Range || "");
+      return m ? new Response(all.subarray(+m[1], +m[2] + 1), { status: 206 }) : new Response(all);
+    };
+    const filter = matchRules([{ natural: "water" }]);
+    const a = await (await openGoblin("base", { fetch })).query({ tagged: ["natural", "water"], bbox: [-180, -90, 180, 90], filter });
+    const b = await (await openGoblin("base", { fetch, kinds: Infinity })).query({ bbox: lakeBox, filter });
+    assert.equal(a.features.length, 1);
+    assert.equal(a.features[0].geometry.coordinates[0].length, 4001);
+    assert.deepEqual(a.features[0].geometry, b.features[0].geometry);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

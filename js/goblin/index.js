@@ -192,6 +192,13 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     const end = start + length, reads = [];
     for (let at = start; at < end;) {
       let part = parts[partIndex(parts, at)];
+      // (None known before it: a visit that read no tile yet, the tag index's (#730), its
+      // huge shapes in the tile pack.)
+      if ((!part || part.start > at) && fromPieces) {
+        await learnAll();
+        part = parts[partIndex(parts, at)];
+      }
+      if (!part) throw new Error(`goblin: ${what}: no part known at ${at}`);
       let next = known.get(part.i + 1);
       if (!next && part.i + 1 < partsCount && fromPieces) {
         await learnAll();
