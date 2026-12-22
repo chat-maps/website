@@ -112,8 +112,8 @@
 import { lonFromX, latFromY } from "../gob/mercator.js";
 
 // A themed pack's tiles' version, by its format (js/goblin/index.js reads them).
-export const PACK_CODEC = { "goblin-2": 1, "goblin-3": 2, "goblin-4": 3, "goblin-5": 4, "goblin-6": 5, "goblin-7": 6, "goblin-8": 7, "goblin-9": 8, "goblin-10": 8, "goblin-11": 9, "goblin-12": 10, "goblin-13": 11 };
-export const CODEC = 11, FORMAT = "goblin-13"; // what goblin-rs themed writes
+export const PACK_CODEC = { "goblin-2": 1, "goblin-3": 2, "goblin-4": 3, "goblin-5": 4, "goblin-6": 5, "goblin-7": 6, "goblin-8": 7, "goblin-9": 8, "goblin-10": 8, "goblin-11": 9, "goblin-12": 10, "goblin-13": 11, "goblin-14": 11 };
+export const CODEC = 11, FORMAT = "goblin-14"; // what goblin-rs themed writes
 
 const TYPES = ["n", "w", "r"];
 const GEOMS = ["Point", "LineString", "Polygon", "MultiPoint", "MultiLineString", "MultiPolygon", "GeometryCollection"];
