@@ -185,3 +185,46 @@ test("tags.bin: a tag's huge shapes, from the tile pack, its parts' starts not r
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("tags.bin: a tag's pages read in runs, not one request each (#757); not across a part's end", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "tags-runs-"));
+  try {
+    mkdirSync(join(dir, "src/tiles"), { recursive: true });
+    writeFileSync(join(dir, "src/tiles/1.json.gz"), gzipSync(JSON.stringify(records)));
+    writeFileSync(join(dir, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles: [{ tip: 1, zoom: 6, bbox: [-82, 42, -76, 46], features: records.length }] }));
+    goblin(["themed", join(dir, "src"), join(dir, "one")], { env: { ...process.env, JOBS: "1" }, stdio: "ignore" });
+    goblin(["themed", join(dir, "src"), join(dir, "parts")], { env: { ...process.env, JOBS: "1" }, stdio: "ignore" });
+    // (Small blocks, two a page: a tag's blocks on many pages. In one file, and in parts.)
+    const env = { ...process.env, BLOCK_KB: "2", CELL_MAX: "2000", TAGS_PAGE: "2" };
+    goblin(["kinds", join(dir, "src"), join(dir, "one")], { env, stdio: "ignore" });
+    goblin(["kinds", join(dir, "src"), join(dir, "parts")], { env: { ...env, PART_MAX: "300" }, stdio: "ignore" });
+    const tiles = await openGoblin("base", { fetch: fetchOf(join(dir, "one")), kinds: Infinity });
+    for (const out of ["one", "parts"].map((d) => join(dir, d))) {
+      const asked = [];
+      const fetch = (url, o) => (asked.push(url), fetchOf(out)(url, o));
+      const g = await openGoblin("base", { fetch });
+      const plan = await g.tagPlan("amenity", "toilets");
+      assert.ok(plan.pages > 6, `${plan.pages} pages`);
+      const parts = JSON.parse(readFileSync(join(out, "index.json"))).kinds.tags.parts;
+      if (!parts || parts.length === 1) assert.ok(plan.requests < plan.pages / 3, `${plan.requests} requests for ${plan.pages} pages`);
+      else assert.ok(plan.requests > 1 && plan.requests < plan.pages, `${plan.requests} requests for ${plan.pages} pages, ${parts.length} parts`);
+      // (What's read: as the plan said, its pages and what's between them.)
+      const before = asked.filter((u) => /tags/.test(u)).length;
+      const filter = matchRules([{ amenity: "toilets" }]);
+      const a = await g.query({ tagged: ["amenity", "toilets"], bbox: [-180, -90, 180, 90], filter });
+      const b = await tiles.query({ bbox: [-82, 42, -76, 46], filter });
+      assert.deepEqual(a.features.map((f) => f.id).sort(), b.features.map((f) => f.id).sort());
+      assert.equal(asked.filter((u) => /tags/.test(u)).length - before, plan.requests);
+      assert.equal((await g.tagPlan("amenity", "toilets")).pageBytes, 0);
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+function fetchOf(out) {
+  return async (url, opts) => {
+    const all = readFileSync(join(out, url.slice("base".length).split("?")[0]));
+    const m = /^bytes=(\d+)-(\d+)$/.exec(opts?.headers?.Range || "");
+    return m ? new Response(all.subarray(+m[1], +m[2] + 1), { status: 206 }) : new Response(all);
+  };
+}
