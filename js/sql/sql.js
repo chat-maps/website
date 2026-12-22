@@ -65,7 +65,8 @@ if (!crossOriginIsolated) $("status").textContent = "This page needs to share me
 else start();
 
 function start() {
-  const map = new maplibregl.Map({ container: "map", style: "https://tiles.openfreemap.org/styles/positron", center: [-80.52, 43.46], zoom: 11 });
+  // (Its credits always shown, not folded into an ⓘ button on a narrow map: #803.)
+  const map = new maplibregl.Map({ container: "map", style: "https://tiles.openfreemap.org/styles/positron", center: [-80.52, 43.46], zoom: 11, attributionControl: { compact: false, customAttribution: "<a href=\"https://maplibre.org/\">MapLibre</a>" } });
   map.addControl(new maplibregl.NavigationControl(), "top-right");
   // :viewport (#717): the map's view when a query runs; a link's own box, exactly, until
   // the map is moved by hand (fitting the map to it shows a little more).
