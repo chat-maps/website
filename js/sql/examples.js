@@ -110,6 +110,12 @@ from addresses
 where number = '1'`,
   },
   {
+    label: "Canada, from its outline",
+    caption: "`outline()` gives a place's shape, the one `within()` uses: select it to draw it.",
+    shows: "map",
+    sql: `select outline('Canada') as shape`,
+  },
+  {
     label: "how many homes are within 500 m of each ION station",
     caption: "`around()` takes a point and a distance: each station's homes are those `within()` its 500 m, and `outline()` draws the circle. The kind of count a city plans new housing by.",
     shows: "map",
