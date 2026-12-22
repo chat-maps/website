@@ -5,8 +5,10 @@
 // poi_pieces: t.pieces their sizes), then its huge shapes one by one, each part gzipped on
 // its own (js/goblin/codec.js, version 11). Its square and mostly-square rings (a building's,
 // r.sq) are kept as such; the rest are written as they are, on the tile grid (the build put
-// them there). Tiles in quadtree order (#432, js/goblin/tilesbin.js inTileOrder).
-//   goblin-rs themed SIDECAR_DIR OUTDIR   [JOBS, PART_MAX, KEYS=all, ROOT]
+// them there). Tiles in quadtree order (#432, js/goblin/tilesbin.js inTileOrder). With BLOCK
+// (bytes; #724), a theme of more than two blocks' bytes in blocks along a Hilbert curve, each
+// gzipped on its own, t.blocks their sizes and boxes: a small box reads the blocks it meets.
+//   goblin-rs themed SIDECAR_DIR OUTDIR   [JOBS, PART_MAX, KEYS=all, ROOT, BLOCK]
 // (CI reads the packs back with the browser's decoder, tools/goblin/roundtrip.mjs, #491.)
 
 use crate::codec::{encode, Rec, Ring};
@@ -139,6 +141,9 @@ pub struct Converted {
     pub way_names: usize,
     pub chunks: [usize; 7],
     pub pieces: Vec<usize>,
+    /// Each theme's blocks (#724, BLOCK): [size, box] each, the box on blocks_box's scale;
+    /// empty: the theme in one (poi's: its pieces, never blocks).
+    pub blocks: [Vec<(usize, [u8; 4])>; 7],
     pub big: usize,
     /// Its head's tallies (#585), as tallies.bin keeps them: columns::encode_tallies.
     pub tallies: Vec<u8>,
@@ -176,7 +181,34 @@ pub fn shape_only(r: &Rec) -> bool {
     r.t == 1 && r.tags.is_empty()
 }
 
-fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, grid_on: bool) -> Converted {
+/// A record's box as the reader tests it (js/goblin/index.js query: r.b, else r.p): a shape's
+/// own (js/goblin/codec.js: from its points as decoded), else the record's box, else its point.
+/// A little wider, for the points' rounding (None: an empty shape).
+fn box_of(r: &Rec) -> Option<[f64; 4]> {
+    const E: f64 = 1e-4;
+    let b = match &r.g {
+        Some(g) => Some(crate::geometry::bbox_of(g)).filter(|b| b[0] <= b[2]),
+        None => r.b.or(r.p.map(|p| [p[0], p[1], p[0], p[1]])),
+    };
+    b.map(|b| [b[0] - E, b[1] - E, b[2] + E, b[3] + E])
+}
+
+/// A block's box on its tile's scale (#724, js/goblin/tilesbin.js blockBox): each side a byte,
+/// from a tile's width (or height) before it to two after it, west and south rounded down,
+/// east and north up (so it holds them); 0 (west, south) and 255 (east, north): unbounded.
+pub fn blocks_box(tile: [f64; 4], b: [f64; 4]) -> [u8; 4] {
+    if !(b[0] <= b[2] && b[1] <= b[3]) {
+        return [255, 255, 0, 0]; // (no record with a box: it meets no box)
+    }
+    let q = |v: f64, lo: f64, hi: f64, up: bool| {
+        let x = ((v - lo) / (hi - lo) + 1.0) * 85.0;
+        let x = if up { x.ceil() } else { x.floor() };
+        x.clamp(0.0, 255.0) as u8
+    };
+    [q(b[0], tile[0], tile[2], false), q(b[1], tile[1], tile[3], false), q(b[2], tile[0], tile[2], true), q(b[3], tile[1], tile[3], true)]
+}
+
+fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, grid_on: bool, tile: [f64; 4], block: usize) -> Converted {
     let gz = gzip;
     records.retain(|r| !shape_only(r));
     let mut grid = GridStats::default();
@@ -260,7 +292,55 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, grid_on: bool)
         if b.len() < a.len() { b } else { a }
     };
     let piece_bytes: Vec<Vec<u8>> = pieces.iter().map(|p| encode_rs(p)).collect();
-    let chunks: Vec<Vec<u8>> = parts.iter().enumerate().map(|(i, rs)| if i == 0 { piece_bytes.concat() } else { encode_rs(rs) }).collect();
+    let mut chunks: Vec<Vec<u8>> = parts.iter().enumerate().map(|(i, rs)| if i == 0 { piece_bytes.concat() } else { encode_rs(rs) }).collect();
+    // A theme of more than two blocks' bytes in blocks (#724, BLOCK): its records along a
+    // Hilbert curve over the tile, by their boxes' middles, cut by weight into as many as its
+    // bytes are blocks; each gzipped on its own (the smaller encoding by its size before gzip,
+    // not gzipped twice), with the box of its records' boxes. A small box reads those it meets.
+    let mut blocks: [Vec<(usize, [u8; 4])>; 7] = Default::default();
+    if block > 0 {
+        for i in 1..parts.len() {
+            if chunks[i].len() <= 2 * block {
+                continue;
+            }
+            let mut rs = parts[i].clone();
+            let key = |r: &Rec| {
+                let b = box_of(r).unwrap_or([tile[0], tile[1], tile[0], tile[1]]);
+                let f = |v: f64, lo: f64, hi: f64| (((v - lo) / (hi - lo)).clamp(0.0, 1.0) * 65535.0) as u32;
+                crate::hilbert(f((b[0] + b[2]) / 2.0, tile[0], tile[2]), f((b[1] + b[3]) / 2.0, tile[1], tile[3]))
+            };
+            rs.sort_by_cached_key(|r| key(r));
+            let n = chunks[i].len().div_ceil(block);
+            let total: usize = rs.iter().map(|r| crate::themes::weight_of(r)).sum();
+            let (mut out, mut cur, mut w, mut done) = (Vec::new(), Vec::new(), 0usize, 0usize);
+            for r in rs {
+                cur.push(r);
+                w += crate::themes::weight_of(r);
+                if w * n >= total * (done + 1) && done + 1 < n {
+                    out.push(std::mem::take(&mut cur));
+                    done += 1;
+                }
+            }
+            if !cur.is_empty() {
+                out.push(cur);
+            }
+            let mut bytes = Vec::new();
+            for rs in &out {
+                let both = encode(rs, true);
+                let gz_of = gz(if both.keysets.len() < both.plain.len() { &both.keysets } else { &both.plain });
+                let mut bb = [f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY];
+                for r in rs {
+                    if let Some(b) = box_of(r) {
+                        bb = [bb[0].min(b[0]), bb[1].min(b[1]), bb[2].max(b[2]), bb[3].max(b[3])];
+                    }
+                }
+                blocks[i].push((gz_of.len(), blocks_box(tile, bb)));
+                bytes.extend_from_slice(&gz_of);
+            }
+            parts[i] = out.concat();
+            chunks[i] = bytes;
+        }
+    }
     let names = gz(&way_names_of(&parts));
     let mut bytes = Vec::with_capacity(head.len() + names.len() + chunks.iter().map(|c| c.len()).sum::<usize>() + at);
     bytes.extend_from_slice(&head);
@@ -275,7 +355,7 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, grid_on: bool)
     for (i, c) in chunks.iter().enumerate() {
         sizes[i] = c.len();
     }
-    Converted { bytes, grid, head: head.len(), way_names: names.len(), chunks: sizes, pieces: piece_bytes.iter().map(|p| p.len()).collect(), big: at, tallies, bounds: Vec::new(), rels: records.iter().filter(|r| r.t == 2).map(|r| (r.id, theme_of(r) as u8)).collect() }
+    Converted { bytes, grid, head: head.len(), way_names: names.len(), chunks: sizes, pieces: piece_bytes.iter().map(|p| p.len()).collect(), blocks, big: at, tallies, bounds: Vec::new(), rels: records.iter().filter(|r| r.t == 2).map(|r| (r.id, theme_of(r) as u8)).collect() }
 }
 
 /// A JSON value as JSON.stringify writes what JSON.parse made of it.
@@ -438,6 +518,9 @@ pub fn run(src: &str, out: &str) {
     // (Each tile's code, for relations.bin: relindex.rs.)
     let codes: Vec<u64> = index["tiles"].as_array().unwrap().iter().map(tile_code).collect();
     let mut rels: Vec<(i64, u64)> = Vec::new();
+    // (Each tile's box, for its blocks': BLOCK, bytes a block (#724); 0, none.)
+    let tile_boxes: Vec<[f64; 4]> = index["tiles"].as_array().unwrap().iter().map(|t| std::array::from_fn(|i| t["bbox"][i].as_f64().unwrap())).collect();
+    let block = env_or("BLOCK", 0.0) as usize;
     let tiles = index["tiles"].as_array_mut().unwrap();
     // Tiles converted by `jobs` threads, each taking the next as soon as it's free,
     // and written in the index's order. (In batches, each waited for its biggest tile:
@@ -449,7 +532,7 @@ pub fn run(src: &str, out: &str) {
     let (tx, rx) = std::sync::mpsc::channel::<(usize, Converted)>();
     std::thread::scope(|scope| {
         for _ in 0..jobs {
-            let (tx, next, written, tips, ext, keys, want_bounds) = (tx.clone(), &next, &written, &tips, &ext, &keys, bounds_path.is_some());
+            let (tx, next, written, tips, ext, keys, want_bounds, tile_boxes) = (tx.clone(), &next, &written, &tips, &ext, &keys, bounds_path.is_some(), &tile_boxes);
             scope.spawn(move || loop {
                 let k = next.fetch_add(1, Ordering::Relaxed);
                 if k >= tips.len() {
@@ -463,7 +546,7 @@ pub fn run(src: &str, out: &str) {
                 }
                 let recs = tile_records(src, ext, &tips[k]);
                 let b = if want_bounds { crate::names::boundaries_bin(&recs) } else { Vec::new() };
-                let mut c = convert(recs, keys.as_ref(), grid_on);
+                let mut c = convert(recs, keys.as_ref(), grid_on, tile_boxes[k], block);
                 c.bounds = b;
                 if tx.send((k, c)).is_err() {
                     break;
@@ -500,6 +583,9 @@ pub fn run(src: &str, out: &str) {
                 t.insert("chunks".into(), c.chunks.iter().map(|&n| Value::from(n)).collect());
                 if !c.pieces.is_empty() {
                     t.insert("pieces".into(), c.pieces.iter().map(|&n| Value::from(n)).collect());
+                }
+                if c.blocks.iter().any(|b| !b.is_empty()) {
+                    t.insert("blocks".into(), c.blocks.iter().map(|b| Value::Array(b.iter().map(|(n, q)| serde_json::json!([n, q[0], q[1], q[2], q[3]])).collect())).collect());
                 }
                 t.insert("big".into(), c.big.into());
                 t.insert("bytes".into(), c.bytes.len().into());
@@ -631,13 +717,25 @@ mod relation_shape_tests {
         Rec { t, id, tags, p: Some([-80.5, 43.4]), b: None, tl: 0, pt: None, wz: None, ca: None, cl: None, g, o: None, m: None, sq: None, pa: None, j: None }
     }
     #[test]
+    fn a_blocks_box_holds_its_records_on_its_tiles_scale() {
+        let tile = [0.0, 0.0, 1.0, 2.0];
+        // (A tile's width before it to two after: 85 a tile, west and south down, east and north up.)
+        assert_eq!(blocks_box(tile, [0.0, 0.0, 1.0, 2.0]), [85, 85, 170, 170]);
+        assert_eq!(blocks_box(tile, [0.5, 0.01, 0.51, 0.02]), [127, 85, 129, 86]);
+        // (Past a tile before or two after: unbounded.)
+        assert_eq!(blocks_box(tile, [-5.0, -5.0, 9.0, 9.0]), [0, 0, 255, 255]);
+        // (No box at all: one that meets none.)
+        assert_eq!(blocks_box(tile, [f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY]), [255, 255, 0, 0]);
+    }
+
+    #[test]
     fn a_relation_keeps_its_shape_and_an_untagged_member_is_left_out() {
         // A bus route, with its line or without, and an untagged member way (as a sidecar
         // built since #654 has).
         let line = || Geom::LineString((0..50).map(|i| [-80.5 + i as f64 * 1e-3, 43.4 + (i % 3) as f64 * 1e-3]).collect());
         let route = |g| rec(2, 1, &[("type", "route"), ("route", "bus")], g);
-        let with = convert(vec![route(Some(line())), rec(1, 10, &[], Some(line()))], None, false);
-        let without = convert(vec![route(None)], None, false);
+        let with = convert(vec![route(Some(line())), rec(1, 10, &[], Some(line()))], None, false, [0.0, 0.0, 1.0, 1.0], 0);
+        let without = convert(vec![route(None)], None, false, [0.0, 0.0, 1.0, 1.0], 0);
         assert!(with.chunks[6] > without.chunks[6], "the route keeps its shape: {} vs {}", with.chunks[6], without.chunks[6]);
         // (An untagged way's theme would be addresses', none of which are here.)
         assert_eq!(with.chunks.iter().enumerate().filter(|&(t, &n)| t != 6 && n > 0).count(), 0, "nothing but the route: {:?}", with.chunks);
