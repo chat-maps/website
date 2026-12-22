@@ -293,7 +293,9 @@ function finish(scan, chunks) {
 // over; then, only if SQLite asks for more, every feature as above but those.
 const MAX_AHEAD = 4 * 1048576; // (bytes)
 const TAG_FIRST = 8; // (blocks: a has_tag() with a limit, anywhere: its first read, #730)
-async function pois({ rules, anyKind = false, relation = null, tagged = null, bbox, boxes, fields, ahead = false, limit = null, rank = null }) {
+// ring: the rows whose shape meets the box, not only those whose point is in it (#719,
+// crosses(): js/goblin/index.js query's ring), the tiles round the box's too.
+async function pois({ rules, anyKind = false, relation = null, tagged = null, bbox, boxes, fields, ahead = false, limit = null, rank = null, ring = false }) {
   const filter = filterFor(["rules", rules]);
   // A relation by its id, anywhere (#685: js/goblin/index.js relation), if its tags pass.
   if (relation != null && !bbox) {
@@ -339,13 +341,14 @@ async function pois({ rules, anyKind = false, relation = null, tagged = null, bb
   // ahead: a join's inner reads, the whole of them at once (tables.js holds them): only if
   // that's cheap, what it would read at most a quarter of the budget left and MAX_AHEAD.
   if (ahead) {
-    const plan = await readMap(async (g, signal) => g.query({ bbox, filter, plan: true, signal })).catch((e) => { if (/over budget/.test(e?.message)) throw e; return null; });
+    const plan = await readMap(async (g, signal) => g.query({ bbox, filter, ring, plan: true, signal })).catch((e) => { if (/over budget/.test(e?.message)) throw e; return null; });
     if (!plan || plan.bytes > Math.min(MAX_AHEAD, (budget - spent) / 4)) return { declined: true };
   }
   const q = { rules, anyKind, bbox, boxes, fields, filter, ranks: fields.includes("flags") ? await ranksIn(bbox) : null };
-  // (Every kind: no key's counts to rank its tiles by; a small box, read whole.)
-  const tips = limit && !ahead && !anyKind ? await densest({ ...q, boxes: rank || boxes }, limit).catch((e) => { if (/over budget/.test(e?.message)) throw e; return null; }) : null;
-  const fc = await readMap((g, signal) => g.query({ bbox, ...(boxes ? { boxes } : {}), filter, shapes: fields.includes("shape") || fields.includes("junctions") || fields.includes("arms"), members: fields.includes("members"), ...(tips ? { tips } : {}), signal }));
+  // (Every kind: no key's counts to rank its tiles by; a small box, read whole. A ring: its
+  // tiles' counts aren't the box's, read whole too.)
+  const tips = limit && !ahead && !anyKind && !ring ? await densest({ ...q, boxes: rank || boxes }, limit).catch((e) => { if (/over budget/.test(e?.message)) throw e; return null; }) : null;
+  const fc = await readMap((g, signal) => g.query({ bbox, ...(boxes ? { boxes } : {}), filter, ring, shapes: fields.includes("shape") || fields.includes("junctions") || fields.includes("arms"), members: fields.includes("members"), ...(tips ? { tips } : {}), signal }));
   const n = boxes?.length || 1;
   if (!tips) return { scan: 0, chunks: [chunkOf(poiRows(fc.features, q), fields)], fields, done: true, areas: n, read: n, unit: "box" };
   // (The rest, if SQLite asks: more() reads it.)

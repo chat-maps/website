@@ -3,7 +3,8 @@
 // parameters and budget. Its examples are the page's own (examples.js), by label; Try it
 // hands one to `onTry` (sql.js: loads it and runs it).
 // Each example shows in green what decides what's read (readSpans): conditions on a table's
-// pushed columns (tables.js), within(), has_tag(), nearest(), lon/lat ranges.
+// pushed columns (tables.js), within(), has_tag(), nearest(), intersects(shape, …) on pois,
+// lon/lat ranges.
 import { thumbOf } from "./examples.js";
 
 // Each table: its columns, [name, what it is, whether it decides what's read], and what a
@@ -99,13 +100,15 @@ const CARD = { names: "places by name", addresses: "house numbers", crossings: "
 const NEEDS = { names: "needs a name", addresses: "needs a number or a box", crossings: "needs at least one street", pois: "needs a tag and a box", junctions: "needs a tag and a box" };
 const TAG = { read: ["k", "limits network data"], box: ["k", "limits network data"], has_tag: ["k", "limits network data"] };
 
-// The functions, in groups: [heading, [call, what it does, whether it limits network data]].
+// The functions, in groups: [heading, [call, what it does, whether it limits network data
+// (true, or "sometimes": intersects(), with pois' shape first, #719)]].
 const FUNCTIONS = [
   ["Choosing what's read", [
-    ["within(geom, place)", "Keeps the rows inside a place, and reads only the areas its outline touches. A place is a name (<code>'Kitchener'</code>), an OSM id (<code>'r2062153'</code>), a circle (<code>around()</code>) or a shape (<code>n.shape</code>).<br>TIP: <code>Waterloo, Ontario</code> is safer than <code>Waterloo</code> !", true],
+    ["within(geom, place)", "Keeps the rows inside a place, and reads only the areas its outline touches. A place is a name (<code>'Kitchener'</code>), an OSM id (<code>'r2062153'</code>), a circle (<code>around()</code>) or a shape (<code>n.shape</code>).<br>Consider <code>intersects</code> when testing linear features.", true],
     ["around(geom, metres)", "A circle, for <code>within()</code>: <code>within(a.geom, around(n.geom, 300))</code>, within 300 m of each <code>n</code>. Reads only the circle's box.", true],
     ["outline(place)", "The outline <code>within()</code> uses for a place, as a shape, to draw it: <code>select outline('Kitchener') as shape</code>."],
     ["has_tag(tags, 'key=value')", "<code>pois</code> only: whether a feature has the tag (or <code>'key'</code>, any value). Reads only what has it. Alternate syntax: <code>tags->>'key' = 'value'</code>", true],
+    ["intersects(a, b)", "Whether two shapes touch. The second argument can additionally take the same kind of arguments as <code>within</code>, in which case it limits network data.", "sometimes"],
   ]],
   ["Measuring", [
     ["distance(a, b)", "Metres between two points, or shapes (a line's or an area's nearest edge)."],
@@ -114,7 +117,6 @@ const FUNCTIONS = [
     ["road_length(collect(shape))", "The same, but a divided road's two sides once."],
     ["area(shape)", "Square metres."],
     ["centroid(shape)", "Its middle, as a point."],
-    ["intersects(a, b)", "Whether two shapes touch."],
     ["collect(shape)", "Joins a group's shapes into one (an aggregate)."],
   ]],
 ];
@@ -154,8 +156,9 @@ function colour(sql) {
 }
 
 // The spans of `sql` that decide what's read, as [start, end]: a table's pushed columns
-// (= / like / in, a literal or a parameter), within(…), has_tag(…), lon/lat between, and
-// nearest(…). Whose column each is: by its alias (pois n: n.kind), or, unqualified, the one
+// (= / like / in, a literal or a parameter), within(…), has_tag(…), lon/lat between,
+// nearest(…), and intersects(…) with pois' shape first (#719: tables.js; the other way
+// round, SQLite's after the read). Whose column each is: by its alias (pois n: n.kind), or, unqualified, the one
 // table the query reads (in a subquery or a union too). An alias no table has (a join's
 // json_each, nearest's): not marked. Never inside a comment.
 const PUSHED = Object.fromEntries(Object.entries(TABLES).map(([t, d]) => [t, d.cols.filter((c) => c[2] === "read").map((c) => c[0])]));
@@ -176,8 +179,10 @@ export function readSpans(sql) {
   const cond = new RegExp(String.raw`\b(?:(\w+)\.)?(\w+)\s*(?:=|like|in)\s*(?:${lit}|\((?:\s*${lit}\s*,?)+\))`, "gi");
   for (const m of code.matchAll(cond)) if (PUSHED[tableOf(m[1])]?.includes(m[2].toLowerCase())) spans.push([m.index, m.index + m[0].length]);
   for (const m of code.matchAll(/\b(?:(\w+)\.)?(?:lon|lat)\s+between\s+[-\d.]+\s+and\s+[-\d.]+/gi)) if (tableOf(m[1])) spans.push([m.index, m.index + m[0].length]);
-  for (const m of code.matchAll(/\b(within|has_tag|nearest)\(\s*(?:(\w+)\.)?/g)) {
-    if (m[1] !== "nearest" && !tableOf(m[2])) continue;
+  for (const m of code.matchAll(/\b(within|has_tag|nearest|intersects)\(\s*(?:(\w+)\.)?(\w*)/gi)) {
+    const f = m[1].toLowerCase();
+    if (f !== "nearest" && !tableOf(m[2])) continue;
+    if (f === "intersects" && !(tableOf(m[2]) === "pois" && m[3].toLowerCase() === "shape")) continue;
     let depth = 0, i = m.index + m[1].length;
     for (; i < code.length; i++) { if (code[i] === "(") depth++; else if (code[i] === ")" && --depth === 0) break; }
     spans.push([m.index, i + 1]);
@@ -312,7 +317,7 @@ export function openHelp({ examples, onTry, page, current = () => null }) {
       grid.append(el("ol", "help-anno",
         "<li><b>Which table:</b> we expose 5 tables covering different use cases</li>" +
         "<li><b>What:</b> <code>kind</code> picks which features are read: only cafés.</li>" +
-        "<li><b>Where:</b> <code>within()</code> limits results to only those inside of a named administrative boundary. <code>lon</code> and <code>lat</code> ranges can do the same for a box.</li>" +
+        "<li><b>Where:</b> <code>within()</code> (or <code>intersects()</code>) limits results to only those inside of a named administrative boundary. <code>lon</code> and <code>lat</code> ranges can do the same for a box.</li>" +
         "<li><b>Checked after:</b> other <code>where</code> clauses are evaluated after the data is fetched, they don't help to limit network reads.</li>"), ex);
       parts.push(grid, el("p", "help-lede", "If you forget to add a filter to constrain the size of your request, the query will stop and ask you to add one."));
       parts.push(el("p", "help-lede", "Results are streamed until the query is complete or the data read limit (in MB) is reached. You can increase the limit if desired."));
@@ -341,7 +346,7 @@ export function openHelp({ examples, onTry, page, current = () => null }) {
     } else if (id === "functions") {
       parts.push(el("h3", "", "Places & geometry"));
       parts.push(el("p", "help-lede", "Every table has <code>geom</code>, its row's point as GeoJSON, and <code>pois</code> has <code>shape</code>, its outline or line. So what can you do with them?"));
-      const tag = (less) => less ? `<span class="help-tag k">limits network data</span>` : `<span class="help-tag f">checked after</span>`;
+      const tag = (less) => less === "sometimes" ? `<span class="help-tag s">sometimes</span>` : less ? `<span class="help-tag k">limits network data</span>` : `<span class="help-tag f">checked after</span>`;
       for (const [heading, fns] of FUNCTIONS) {
         const t = el("table", "help-cols", "<thead><tr><th>Function</th><th>What it does</th><th></th></tr></thead>");
         const tb = el("tbody");
