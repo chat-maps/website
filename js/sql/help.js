@@ -77,7 +77,7 @@ export const TABLES = {
   // (junctions: Claude's rough draft, for Colin to rewrite.)
   junctions: {
     blurb: "Where roads, paths and railways meet or end. A row for each way leaving a junction: one where a way ends, two where it passes through.",
-    needs: "<b>Needs a tag and a box.</b> Like <code>pois</code>: <code>kind = 'highway=residential'</code> (or <code>like 'highway=%'</code>), and <code>within(geom, …)</code> or <code>lon</code>/<code>lat</code> ranges. Ways that reach into the box are read too, so a junction at its edge still has all its rows. Without a tag, a box at most 1 km across reads every way: <code>within(geom, around(:point, 200))</code>.",
+    needs: "<b>Best with a tag and a box.</b> Like <code>pois</code>: <code>kind = 'highway=residential'</code> (or <code>like 'highway=%'</code>) and <code>within(geom, ...)</code> or <code>lon</code>/<code>lat</code> ranges.<br>Can be used without a tag, will read every feature in the box limited only by the <a href=\"#\" data-go=\"budget\">read limit</a>.",
     cols: [
       ["node", "The junction's OSM node, <code>n123</code>. Its rows share it: <code>group by node</code> to count the ways out of it."],
       ["lon, lat, geom", "The junction's point. <code>geom</code> is the same point as GeoJSON.", "box"],
