@@ -329,8 +329,13 @@ export const TABLES = {
         if (rule[hk] === undefined || rule[hk] === "*") rule[hk] = hv;
         else if (hv !== "*" && rule[hk] !== hv) none = true;
       }
+      // (Another key's has_tag(): the tag index's blocks with it, the reader's if they're
+      // the cheaper (#789: network=TCL of France's bus routes, 3 MB, not all of them, 71
+      // MB). The by-kind copy has every record of a kind, so they're all there.)
+      const others = Object.entries(rule).filter(([hk]) => hk !== k);
+      const alt = others.find(([, hv]) => hv !== "*") || others[0];
       // (Like: the value's start, any case, as SQLite's like.)
-      return { table: "pois", none, rules: [rule], need: eq || !low ? [] : ["kind"], test: eq || !low ? null : (b, i) => b.cols.kind[i].slice(k.length + 1).toLowerCase().startsWith(low) };
+      return { table: "pois", none, rules: [rule], need: eq || !low ? [] : ["kind"], test: eq || !low ? null : (b, i) => b.cols.kind[i].slice(k.length + 1).toLowerCase().startsWith(low), ...(alt ? { alt: [...alt, k, eq ? val : "*"] } : {}) };
     },
   },
 };
@@ -790,7 +795,7 @@ export function installTables(sqlite3, db, ask, scans) {
       // The next batch, and which of its rows (j: row i, or with width 2, j = 2i + way) pass.
       cur.next = (scan) => {
         const limit = c.limit?.[0]?.v != null && !(whole && scan == null) ? +c.limit[0].v + (+c.offset?.[0]?.v || 0) : null;
-        const q = scan == null ? (plan.rules ? { rules: plan.rules, ...(plan.any ? { anyKind: true } : {}), ...(plan.costly ? { costly: true } : {}), ...(ring ? { ring: true } : {}), ...(plan.relation != null ? { relation: plan.relation } : {}), ...(plan.tagged ? { tagged: plan.tagged } : {}), bbox, boxes, fields, ...(limit > 0 ? { limit, rank: shaped ? (shaped.fine ||= geo.cover(shaped.geometry, shaped.box, shaped.has, 64)).boxes : null } : {}) } : { table: plan.table, prefix: plan.prefix, bbox, cells: plan.cells, fields }) : { scan };
+        const q = scan == null ? (plan.rules ? { rules: plan.rules, ...(plan.any ? { anyKind: true } : {}), ...(plan.costly ? { costly: true } : {}), ...(ring ? { ring: true } : {}), ...(plan.relation != null ? { relation: plan.relation } : {}), ...(plan.tagged ? { tagged: plan.tagged } : {}), ...(plan.alt ? { alt: plan.alt } : {}), bbox, boxes, fields, ...(limit > 0 ? { limit, rank: shaped ? (shaped.fine ||= geo.cover(shaped.geometry, shaped.box, shaped.has, 64)).boxes : null } : {}) } : { table: plan.table, prefix: plan.prefix, bbox, cells: plan.cells, fields }) : { scan };
         let b;
         try { b = ask(q); }
         catch (e) {

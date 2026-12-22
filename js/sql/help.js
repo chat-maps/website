@@ -58,6 +58,16 @@ export const TABLES = {
   },
   pois: {
     blurb: "Every feature in the map's data, indexed by each of its tags. Cafés, parks, bus stops, ski runs, boundaries: anything OSM maps.",
+    // TODO(Colin, review): the no-box line below promises more than it gives (#789). A
+    // draft, from the issue:
+    //   has_tag without a kind can silently return only some of the rows. The tag index
+    //   covers only the by-kind copy: the poi, land and routes themes, plus rare keys
+    //   from roads, buildings and points. A tag on roads, buildings, addresses or most
+    //   points isn't in it. Without a box, a tag that's also on roads, buildings or
+    //   points returns the copy's rows only, with no warning. (With a box it's now
+    //   complete when the box's tiles fit the read limit, #791; else the index's, and
+    //   partial.) Fix planned: the build counts, per key, the records outside the copy;
+    //   if there are any, the page asks for a box or a kind rather than answering in part.
     needs: "<b>Best with a tag and a box.</b> <code>kind = 'amenity=cafe'</code> (or <code>like 'amenity=%'</code>), and <code>within(geom, …)</code> or <code>lon</code>/<code>lat</code> ranges.<br>Can be used without a tag, will read every feature in the box limited only by the <a href=\"#\" data-go=\"budget\">read limit</a>.<br>Can be used without a box when <code>has_tag(tags, 'key')</code> (or <code>has_tag(tags, 'key=value')</code> or <code>tags->>'key' = 'value'</code>) is present.",
     cols: [
       ["kind", "One tag, <code>key=value</code>. A feature with several tags will appear as multiple rows, once per tag.", "read"],

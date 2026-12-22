@@ -10,16 +10,19 @@ import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { openGoblin } from "../js/goblin/index.js";
 import { goblin } from "./goblin.helper.mjs";
+const { TABLES } = await import("../js/sql/tables.js");
 globalThis.onmessage = null; // (reader.js is a worker: it sets its own)
 const { forTests } = await import("../js/sql/reader.js");
 
 // Toilets over the box, some with menstrual products, and a building with them too
 // (not in the copy, so not in the index).
 const records = [];
-for (let i = 0; i < 600; i++) records.push({ t: "n", id: i + 1, tags: { amenity: "toilets", ...(i % 20 === 1 ? { "toilets:menstrual_products": "yes" } : {}) }, p: [-80.6 + (i % 30) * 0.01, 43.3 + Math.floor(i / 30) * 0.015] });
 // (And many buildings without: the box's tiles then dearer than the index's few blocks.)
 let seed = 5;
 const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
+// (Many: the kind's blocks dearer than the index's few with the tag, in a corner, as a
+// tag's often are: one town's network.)
+for (let i = 0; i < 6000; i++) records.push({ t: "n", id: i + 1, tags: { amenity: "toilets", name: `T${Math.floor(rnd() * 1e6)}`, operator: i % 200 === 1 ? "Ville" : `Op ${i % 40}`, ...(i % 200 === 1 ? { "toilets:menstrual_products": "yes" } : {}) }, p: i % 200 === 1 ? [-80.6 + rnd() * 0.01, 43.3 + rnd() * 0.01] : [-80.6 + rnd() * 0.3, 43.3 + rnd() * 0.3] });
 for (let i = 0; i < 20000; i++) { const x = -80.6 + rnd() * 0.3, y = 43.3 + rnd() * 0.3; records.push({ t: "w", id: 10000 + i, tags: { building: "yes", "building:levels": String(1 + Math.floor(rnd() * 9)) }, p: [x, y], b: [x, y, x + 0.0001, y + 0.0001], g: { type: "Polygon", coordinates: [[[x, y], [x + 0.0001, y], [x + 0.0001, y + 0.0001], [x, y]]] } }); }
 records.push({ t: "w", id: 5002, tags: { building: "yes", "toilets:menstrual_products": "yes" }, p: [-80.49995, 43.40005], b: [-80.5, 43.4, -80.4999, 43.4001], g: { type: "Polygon", coordinates: [[[-80.5, 43.4], [-80.4999, 43.4], [-80.4999, 43.4001], [-80.5, 43.4]]] } });
 
@@ -54,6 +57,24 @@ test("has_tag in a box: the box's tiles, every feature with the tag; the index o
     const few = await osm(tiles - 1);
     assert.ok(!few.includes("w5002") && few.length > 0, `the index's: ${few}`);
     assert.deepEqual(few, all.filter((x) => x !== "w5002"));
+    // A kind and another key's tag, of a common key (#789: network= of bus routes): the
+    // plan names the tag; read by the index, the same rows.
+    const plan = TABLES.pois.plan({ kind: [{ op: "eq", v: "amenity=toilets" }], tags: [{ op: "has_tag", v: "operator=Ville" }] }, q.bbox, null, ["osm"]);
+    assert.deepEqual(plan.alt, ["operator", "Ville", "amenity", "toilets"]);
+    const kindQ = { rules: plan.rules, bbox: q.bbox, fields: ["osm"] };
+    const read = async (alt) => {
+      let other = 0; // (bytes read but the index's)
+      const counted = async (u, o) => { const r = await fetch(u, o); if (!/\/tags\.(\d+\.)?bin/.test(u)) other += (await r.clone().arrayBuffer()).byteLength; return r; };
+      forTests.use(await openGoblin("base", { fetch: counted }));
+      const { chunks: [c] } = await forTests.pois({ ...kindQ, ...(alt ? { alt } : {}) });
+      return [new TextDecoder().decode(c.cols.osm.bytes).split("\u0001").sort(), other];
+    };
+    forTests.tagMin(0);
+    const [a, ab] = await read(null), [b, bb] = await read(plan.alt);
+    forTests.tagMin(2 * 1048576);
+    assert.deepEqual(b, a);
+    assert.equal(a.length, 30);
+    assert.ok(bb * 4 < ab, `the kind's blocks not read: ${bb} bytes, not ${ab}`);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
