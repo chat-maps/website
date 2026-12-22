@@ -272,7 +272,7 @@ export const TABLES = {
     // (= on name: tested after the read, not read by, #650.)
     tested: ["name"],
     id: ["osm", "kind"],
-    needs: "a tag and a box: kind = 'amenity=cafe' (or like 'amenity=%') and within(geom, 'Kitchener') or lon and lat ranges; or, without a tag, a box at most 1 km across: within(geom, around(:point, 200)); or a relation's id, anywhere: osm = 'r9940'; or has_tag(tags, 'key=value') alone, anywhere. (intersects(shape, 'Seattle, WA') boxes it as within() does)",
+    needs: "a tag and a box: kind = 'amenity=cafe' (or like 'amenity=%') and within(geom, 'Kitchener') or lon and lat ranges; or, without a tag, any box, if every feature in it fits the read budget: within(geom, :viewport); or a relation's id, anywhere: osm = 'r9940'; or has_tag(tags, 'key=value') alone, anywhere. (intersects(shape, 'Seattle, WA') boxes it as within() does)",
     plan(c, bbox) {
       // A relation by its id, anywhere (#685): no box needed. (With a box: the box's, as
       // any other; a kind or has_tag: as they'd say, of it.)
@@ -304,14 +304,14 @@ export const TABLES = {
         return { table: "pois", none, rules: [rule], any: true, tagged: [k, v], need: [], test: null };
       }
       if (!bbox) return null;
-      // Without a tag: every kind, in a small box (what's here), a row for each kind a
+      // Without a tag: every kind, in the box (what's here), a row for each kind a
       // feature has (js/goblin/kinds.js kindsOf, as the kinds copy has them; none, kind
-      // null). has_tag() still in its rule.
+      // null). has_tag() still in its rule. A box over 1 km across: its read estimated
+      // first, and refused if over the budget (#766: costly, reader.js pois).
       if (!c.kind) {
-        if (!smallBox(bbox)) return null;
         const rule = {};
         for (const { v: h } of c.tags || []) { const [hk, hv] = tagOf(h); if (rule[hk] === undefined || rule[hk] === "*") rule[hk] = hv; }
-        return { table: "pois", none: false, rules: [rule], any: true, need: [], test: null };
+        return { table: "pois", none: false, rules: [rule], any: true, need: [], test: null, ...(smallBox(bbox) ? {} : { costly: true }) };
       }
       const eq = c.kind.find((x) => x.op === "eq");
       const v = String(eq ? eq.v : c.kind.find((x) => x.op === "like").v);
@@ -752,7 +752,7 @@ export function installTables(sqlite3, db, ask, scans) {
       // The next batch, and which of its rows (j: row i, or with width 2, j = 2i + way) pass.
       cur.next = (scan) => {
         const limit = c.limit?.[0]?.v != null && !(whole && scan == null) ? +c.limit[0].v + (+c.offset?.[0]?.v || 0) : null;
-        const q = scan == null ? (plan.rules ? { rules: plan.rules, ...(plan.any ? { anyKind: true } : {}), ...(ring ? { ring: true } : {}), ...(plan.relation != null ? { relation: plan.relation } : {}), ...(plan.tagged ? { tagged: plan.tagged } : {}), bbox, boxes, fields, ...(limit > 0 ? { limit, rank: shaped ? (shaped.fine ||= geo.cover(shaped.geometry, shaped.box, shaped.has, 64)).boxes : null } : {}) } : { table: plan.table, prefix: plan.prefix, bbox, cells: plan.cells, fields }) : { scan };
+        const q = scan == null ? (plan.rules ? { rules: plan.rules, ...(plan.any ? { anyKind: true } : {}), ...(plan.costly ? { costly: true } : {}), ...(ring ? { ring: true } : {}), ...(plan.relation != null ? { relation: plan.relation } : {}), ...(plan.tagged ? { tagged: plan.tagged } : {}), bbox, boxes, fields, ...(limit > 0 ? { limit, rank: shaped ? (shaped.fine ||= geo.cover(shaped.geometry, shaped.box, shaped.has, 64)).boxes : null } : {}) } : { table: plan.table, prefix: plan.prefix, bbox, cells: plan.cells, fields }) : { scan };
         let b;
         try { b = ask(q); }
         catch (e) {
@@ -1115,7 +1115,7 @@ export function installTables(sqlite3, db, ask, scans) {
     const places = (c.geom || []).map((x) => outlineOf(x.v));
     for (const { box } of places) bbox = bbox ? [Math.max(bbox[0], box[0]), Math.max(bbox[1], box[1]), Math.min(bbox[2], box[2]), Math.min(bbox[3], box[3])] : box;
     // (Without a tag, as pois: a small box's every way, kind NULL.)
-    const plan = bbox ? TABLES.pois.plan(c.kind ? { kind: c.kind } : {}, bbox) : null;
+    const plan = bbox && (c.kind || smallBox(bbox)) ? TABLES.pois.plan(c.kind ? { kind: c.kind } : {}, bbox) : null;
     if (!plan) throw new Error("junctions needs a tag and a box: kind = 'highway=residential' (or like 'highway=%') and within(geom, 'Kitchener') or lon and lat ranges; or, without a tag, a box at most 1 km across: within(geom, around(:point, 200))");
     if (plan.error) throw new Error(plan.error.replace(/^pois:/, "junctions:"));
     if (plan.none || bbox[0] > bbox[2] || bbox[1] > bbox[3] || places.some((p) => p.empty)) return;
