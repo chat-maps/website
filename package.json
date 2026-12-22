@@ -22,6 +22,7 @@
   "type": "module",
   "devDependencies": {
     "@duckdb/node-api": "^2.0.1-r.1",
+    "@sqlite.org/sqlite-wasm": "3.55.0-build1",
     "esbuild": "0.28.2",
     "marked": "^18.4.1"
   }

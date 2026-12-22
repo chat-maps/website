@@ -267,6 +267,8 @@ export const TABLES = {
     cols: { kind: "TEXT", name: "TEXT", osm: "TEXT", tags: "TEXT", popularity: "INTEGER", size_m2: "REAL", lon: "REAL", lat: "REAL", geom: "TEXT", shape: "TEXT", members: "TEXT", parents: "TEXT", junctions: "TEXT" },
     // (osm: = only, a relation by its id, anywhere: plan.)
     pushed: ["kind", "osm"],
+    // (= on name: tested after the read, not read by, #650.)
+    tested: ["name"],
     id: ["osm", "kind"],
     needs: "a tag and a box: kind = 'amenity=cafe' (or like 'amenity=%') and within(geom, 'Kitchener') or lon and lat ranges; or, without a tag, a box at most 1 km across: within(geom, around(:point, 200)); or a relation's id, anywhere: osm = 'r9940'; or has_tag(tags, 'key=value') alone, anywhere. (intersects(shape, 'Seattle, WA') boxes it as within() does)",
     plan(c, bbox) {
@@ -611,6 +613,36 @@ export function installTables(sqlite3, db, ask, scans) {
     const all = ask({ rules, ...(any ? { anyKind: true } : {}), bbox: region, fields: [...new Set([...fields, "x", "y"])], ahead: true });
     return !all.declined && all.n <= HOLD_ROWS ? hold(hkey, region, all) : null;
   }
+  // A join's inner read made again and again with the same conditions, only its = ones
+  // changing (#650: a route's members, `w.osm = m.osm`, each against Kitchener's streets;
+  // `not exists (… and w.name = k.name)`): those are tested after the read, so the read is
+  // the same each time. It's kept (at its first time, or with no = values or a limit, its
+  // second), its rows that pass all but the = tests, with those rows by the = columns'
+  // values: each time after, a lookup. Kept
+  // till the next query, MEMOS of them and MEMO_ROWS rows at most. A read in more than one
+  // batch isn't kept; one with a limit (exists: SQLite's limit 1) is read whole to be, if
+  // that's within the budget.
+  const MEMOS = 8, MEMO_ROWS = 500000;
+  let memo = { scans: null, counts: new Map(), kept: new Map(), whole: new Set(), rows: 0 };
+  function memoFor() {
+    if (memo.scans === (scans[0] ?? null) && scans.length) return memo;
+    for (const m of memo.kept.values()) if (m.mem) wasm.dealloc(m.mem);
+    return (memo = { scans: scans[0] ?? null, counts: new Map(), kept: new Map(), whole: new Set(), rows: 0 });
+  }
+  // A kept read's rows whose = columns are these values: by the first's index (made at the
+  // first lookup on that column), the rest tested.
+  function memoRows(m, eqs, valueOf) {
+    if (!eqs.length) return m.list;
+    const [col, v] = eqs[0];
+    let by = m.by.get(col);
+    if (!by) {
+      by = new Map();
+      for (const j of m.list) { const x = valueOf(m.b, j, col); if (x == null || x === "") continue; (by.get(x) || by.set(x, []).get(x)).push(j); }
+      m.by.set(col, by);
+    }
+    const hits = by.get(v) || [];
+    return eqs.length === 1 ? hits : hits.filter((j) => eqs.every(([c, x]) => valueOf(m.b, j, c) === x));
+  }
   for (const [name, t] of Object.entries(TABLES)) {
     const cols = Object.keys(t.cols), cols_ = cols;
     function filter(pCursor, idxNum, argc, argv) {
@@ -667,6 +699,41 @@ export function installTables(sqlite3, db, ask, scans) {
       if (cur.log && scans.includes(cur.log) && cur.log.key === log.key && cur.log.places.join() === log.places.join() && String(cur.log.crossing) === String(log.crossing)) cur.log.times++;
       else { cur.log = log; scans.push(log); }
       if (!seen.scans) seen.scans = scans[0];
+      // The same read as before but for its = values, kept (memoFor, above)? The = values
+      // that don't decide the read (a tested column's; pois' osm in a box) are looked up;
+      // its key, the rest of its conditions, and the fields. (A kind's =, say, decides it.)
+      const free = ours.map((k) => (t.tested || []).includes(cons[k][0]) || (name === "pois" && cons[k][0] === "osm" && !!bbox));
+      const freeAt = new Set(ours.filter((k, n) => free[n]));
+      const freeEqs = eqs.filter((e, n) => free[n]), fixedEqs = eqs.filter((e, n) => !free[n]);
+      // (A kept read's rows: those that pass all but the free = tests.)
+      const base = !fixedEqs.length ? plan.test : (b, j) => (!plan.test || plan.test(b, j)) && fixedEqs.every(([col, v]) => valueOf(b, j, col) === v);
+      // (With a limit, only with free = tests: exists (… and w.name = k.name) has SQLite's
+      // limit 1, but each time is the same read, the whole of it kept and looked up.)
+      const limited = !!(c.limit || c.offset);
+      const mm = limited && !freeEqs.length ? null : memoFor();
+      const mkey = mm && JSON.stringify([name, cons.map(([col, op], i) => (freeAt.has(i) ? [col, op] : [col, op, vals[i] instanceof Uint8Array ? [...vals[i]] : vals[i]])), fields], (k, v) => (typeof v === "bigint" ? String(v) : v));
+      const kept = mm && mm.kept.get(mkey);
+      if (kept && (!kept.held || held.get(kept.held) === kept.h)) {
+        if (!cur.log.areas) Object.assign(cur.log, kept.stat);
+        cur.log.held = true;
+        Object.assign(cur, { batch: kept.b, text: kept.text, mem: 0, done: true, scan: null });
+        cur.list = memoRows(kept, freeEqs, valueOf);
+        return;
+      }
+      // (Kept at its first time if it's looked up by = values: a join's, likely to be made
+      // again, so it's read once; else at its second, not every read of every query.)
+      const nth = mm ? (mm.counts.get(mkey) || 0) + 1 + (freeEqs.length && !limited ? 1 : 0) : 0;
+      if (mm) mm.counts.set(mkey, nth);
+      // (A limited read made whole to be kept: not if that's over budget, then as it was.)
+      let whole = limited && nth >= 2 && !mm.whole.has(mkey);
+      // (Kept from here on: a read's rows that pass all but the = tests, if there's room.)
+      const keepAs = (b, text, mem, list, extra) => {
+        if (nth < 2 || mm.kept.size >= MEMOS || mm.rows + list.length > MEMO_ROWS) return null;
+        const m = { b, text, mem, list, by: new Map(), stat: { areas: cur.log.areas, read: cur.log.read, unit: cur.log.unit, via: cur.log.via }, ...extra };
+        mm.kept.set(mkey, m);
+        mm.rows += list.length;
+        return m;
+      };
       // A join's inner read, held (above)?
       // (Not intersects(): held rows are found by their point.)
       const h = hkey && bbox && !plan.tagged && !ring ? holdFor(hkey, bbox, plan.rules, fields, bbox, plan.any) : null;
@@ -674,18 +741,41 @@ export function installTables(sqlite3, db, ask, scans) {
       if (h) {
         Object.assign(cur.log, { areas: 1, read: 1, unit: "box", held: true });
         Object.assign(cur, { batch: h.b, text: h.text, mem: 0, done: true, scan: null });
-        cur.list = heldIn(h, bbox).filter((i) => (!places.length || keep(h.b, i)) && (!test || test(h.b, i)));
+        const inBox = heldIn(h, bbox).filter((i) => !places.length || keep(h.b, i));
+        // (Kept, its memory still the held read's: good while that's held.)
+        const m = keepAs(h.b, h.text, 0, base ? inBox.filter((i) => base(h.b, i)) : inBox, { held: hkey, h });
+        cur.list = m ? memoRows(m, freeEqs, valueOf) : inBox.filter((i) => !test || test(h.b, i));
         return;
       }
       // The next batch, and which of its rows (j: row i, or with width 2, j = 2i + way) pass.
       cur.next = (scan) => {
-        const limit = c.limit?.[0]?.v != null ? +c.limit[0].v + (+c.offset?.[0]?.v || 0) : null;
-        const b = ask(scan == null ? (plan.rules ? { rules: plan.rules, ...(plan.any ? { anyKind: true } : {}), ...(ring ? { ring: true } : {}), ...(plan.relation != null ? { relation: plan.relation } : {}), ...(plan.tagged ? { tagged: plan.tagged } : {}), bbox, boxes, fields, ...(limit > 0 ? { limit, rank: shaped ? (shaped.fine ||= geo.cover(shaped.geometry, shaped.box, shaped.has, 64)).boxes : null } : {}) } : { table: plan.table, prefix: plan.prefix, bbox, cells: plan.cells, fields }) : { scan });
+        const limit = c.limit?.[0]?.v != null && !(whole && scan == null) ? +c.limit[0].v + (+c.offset?.[0]?.v || 0) : null;
+        const q = scan == null ? (plan.rules ? { rules: plan.rules, ...(plan.any ? { anyKind: true } : {}), ...(ring ? { ring: true } : {}), ...(plan.relation != null ? { relation: plan.relation } : {}), ...(plan.tagged ? { tagged: plan.tagged } : {}), bbox, boxes, fields, ...(limit > 0 ? { limit, rank: shaped ? (shaped.fine ||= geo.cover(shaped.geometry, shaped.box, shaped.has, 64)).boxes : null } : {}) } : { table: plan.table, prefix: plan.prefix, bbox, cells: plan.cells, fields }) : { scan };
+        let b;
+        try { b = ask(q); }
+        catch (e) {
+          if (!(whole && scan == null && /over budget/.test(e?.message))) throw e;
+          mm.whole.add(mkey);
+          whole = false;
+          return cur.next(null);
+        }
         Object.assign(cur.log, { areas: b.areas, read: b.read, unit: b.unit, via: plan.table });
         cur.scan = b.scan;
         cur.done = b.done;
         cur.batch = b;
         toWasm(cur, b);
+        // (The read whole, in one batch, and a second time this query: kept, its rows that
+        // pass all but the = tests; its memory the memo's now, not the cursor's.)
+        if (scan == null && b.done && nth >= 2 && (!limited || whole)) {
+          const all = [];
+          for (let i = 0; i < b.n; i++) {
+            if ((places.length || ring) && !keep(b, i)) continue;
+            for (let w = 0; w < width; w++) { const j = i * width + w; if (!base || base(b, j)) all.push(j); }
+          }
+          const m = keepAs(b, cur.text, cur.mem, all);
+          if (m) { cur.mem = 0; return memoRows(m, freeEqs, valueOf); }
+          return freeEqs.length ? all.filter((j) => test(b, j)) : all;
+        }
         const list = [];
         for (let i = 0; i < b.n; i++) {
           if ((places.length || ring) && !keep(b, i)) continue;
@@ -740,13 +830,17 @@ export function installTables(sqlite3, db, ask, scans) {
         xBestIndex(pVtab, pIdx) {
           const ii = vtab.xIndexInfo(pIdx);
           const plan = [], ours = [];
+          // (A tested column's =: no limit taken with it, so a query by a name reads as it did.)
+          const isTested = (c, i) => c.$usable && c.$op === capi.SQLITE_INDEX_CONSTRAINT_EQ && (t.tested || []).includes(cols[c.$iColumn]) && capi.sqlite3_vtab_collation(pIdx, i) === "BINARY";
+          let anyTested = false;
+          for (let i = 0; i < ii.$nConstraint; i++) if (isTested(ii.nthConstraint(i), i)) anyTested = true;
           for (let i = 0; i < ii.$nConstraint; i++) {
             const c = ii.nthConstraint(i);
             // (SQLite's limit and offset, where it says them (one table, its conditions
             // all ours): pois reads first what's likeliest to be enough, reader.js.)
             const lim = c.$op === LIMIT ? "limit" : c.$op === OFFSET ? "offset" : null;
             if (lim) {
-              if (!c.$usable || name !== "pois") continue;
+              if (!c.$usable || name !== "pois" || anyTested) continue;
               plan.push([lim, lim]);
               ii.nthConstraintUsage(i).$argvIndex = plan.length;
               continue;
@@ -755,7 +849,16 @@ export function installTables(sqlite3, db, ask, scans) {
             if (!c.$usable || !op) continue;
             const box = (BOX.includes(col) && (op === "ge" || op === "le")) || (col === "geom" && op === "within") || (col === "shape" && op === "intersects");
             const pushed = (t.pushed.includes(col) && (op === "eq" || (op === "like" && !(name === "pois" && col === "osm")))) || (col === "tags" && op === "has_tag");
-            if (!box && !pushed) continue;
+            // (= on a column that doesn't decide the read, but that the table can test after
+            // it as SQLite would: ours too, so a join's kept read is looked up by it, #650.)
+            const tested = !pushed && !box && isTested(c, i);
+            if (!box && !pushed && !tested) continue;
+            if (tested) {
+              plan.push([col, op]);
+              Object.assign(ii.nthConstraintUsage(i), { $argvIndex: plan.length, $omit: 1 });
+              ours.push(plan.length - 1);
+              continue;
+            }
             plan.push([col, op]);
             const u = ii.nthConstraintUsage(i);
             u.$argvIndex = plan.length;
@@ -773,6 +876,11 @@ export function installTables(sqlite3, db, ask, scans) {
           // one, so a join reads a tag's when it can.)
           const anyKind = name === "pois" && !has.has("kind");
           ii.$estimatedCost = !enough ? 1e12 : anyKind ? 1e6 / (1 + plan.length) : 100 / (1 + plan.length);
+          // pois: how many rows, roughly (SQLite's guess is 25), so a join looks a row up by
+          // its osm or name inside the loop over another's (a route's members, #650), not
+          // the loop over a box's thousands of rows outside it: one an osm, ten a name, else
+          // a box's (or a tag's) many.
+          if (name === "pois") ii.$estimatedRows = BigInt(plan.some(([c, o]) => c === "osm" && o === "eq") ? 1 : plan.some(([c, o]) => c === "name" && o === "eq") ? 10 : 10000);
           // (colUsed: a bit a column, the last for any past 63; ours are fewer.)
           const usedBits = BigInt(ii.$colUsed);
           ii.$idxNum = plans.push({ cons: plan, ours, used: cols.filter((_, k) => (usedBits >> BigInt(k)) & 1n) }) - 1;

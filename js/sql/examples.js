@@ -438,6 +438,21 @@ from (select * from crawl order by step)
 `,
   },
   {
+    label: "Waterloo addresses with nonexistent streets",
+    caption: "Inspect addresses from `pois` (as opposed to `addresses`), so that we can link back to OSM for fixing. Surface objects who seem to refer to a non-existent street in the surrounding city.",
+    shows: "map",
+    budget: 20,
+    sql: `select json_extract(a.tags, '$."addr:housenumber"') as number,
+  json_extract(a.tags, '$."addr:street"') as street, a.osm, a.lon, a.lat
+from pois a
+where a.kind like 'addr:housenumber=%' and within(a.geom, 'Waterloo, Ontario')
+  and has_tag(a.tags, 'addr:street')
+  and not exists (select 1 from pois s
+    where s.kind like 'highway=%' and intersects(s.shape, 'Waterloo, Ontario')
+      and s.name = json_extract(a.tags, '$."addr:street"'))
+order by street, number`,
+  },
+  {
     label: "Kitchener's commonest amenities",
     sql: `select substr(kind, 9) as amenity, count(*) as n
 from pois
