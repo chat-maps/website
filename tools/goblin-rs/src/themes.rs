@@ -185,7 +185,7 @@ fn points_of(g: &Option<crate::geometry::Geom>) -> usize {
     }
     g.as_ref().map_or(0, n)
 }
-fn weight_of(r: &Rec) -> usize {
+pub(crate) fn weight_of(r: &Rec) -> usize {
     let mut n = 16 + 8 * (points_of(&r.g) + points_of(&r.o));
     for (k, v) in &r.tags {
         n += k.encode_utf16().count() + v.encode_utf16().count();

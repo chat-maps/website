@@ -129,7 +129,7 @@ fn build_tips(gob: &Archive) -> Vec<u32> {
 }
 
 /// A point's distance along a Hilbert curve over 2^16 × 2^16 cells.
-fn hilbert(mut x: u32, mut y: u32) -> u64 {
+pub(crate) fn hilbert(mut x: u32, mut y: u32) -> u64 {
     const N: u32 = 1 << 16;
     let mut d = 0u64;
     let mut s = N / 2;

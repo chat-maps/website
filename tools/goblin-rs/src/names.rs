@@ -2345,6 +2345,8 @@ struct TileAt {
     way_names: u64,
     chunks: Vec<u64>,
     pieces: Option<Vec<u64>>,
+    /// Each theme's blocks' sizes (#724; empty: in one), as js/goblin/tilesbin.js says them.
+    blocks: Vec<Vec<u64>>,
     bbox: [f64; 4],
     /// Its huge shapes' bytes (after its chunks; listed in its head's "big").
     big: u64,
@@ -2370,8 +2372,9 @@ fn tiles_bin(bytes: &[u8]) -> Vec<TileAt> {
         }
     };
     let unzig = |n: u64| if n % 2 == 1 { -(((n + 1) / 2) as i64) } else { (n / 2) as i64 };
-    if get() != 1 {
-        fail("names: tiles.bin: not version 1");
+    let version = get();
+    if version != 1 && version != 2 {
+        fail("names: tiles.bin: not version 1 or 2");
     }
     let (n, themes) = (get() as usize, get() as usize);
     for _ in 0..n {
@@ -2409,13 +2412,30 @@ fn tiles_bin(bytes: &[u8]) -> Vec<TileAt> {
             pieces[i] = Some(p);
         }
     }
+    // (Version 2, #724: each other theme's blocks, how many by theme then tile, then each's
+    // size and box, tile by tile.)
+    let mut blocks: Vec<Vec<Vec<u64>>> = vec![Vec::new(); n];
+    if version == 2 {
+        let mut counts = vec![vec![0usize; themes]; n];
+        for th in 1..themes {
+            for c in counts.iter_mut() {
+                c[th] = get() as usize;
+            }
+        }
+        for i in 0..n {
+            if counts[i].iter().all(|&c| c == 0) {
+                continue;
+            }
+            blocks[i] = (0..themes).map(|th| (0..counts[i][th]).map(|_| { let m = get(); for _ in 0..4 { get(); } m }).collect()).collect();
+        }
+    }
     let mut offset = 0;
     let mut out = Vec::with_capacity(n);
     for i in 0..n {
         let b = crate::mercator::bbox_from_box(&crate::mercator::tile_bounds(zooms[i], cols[i], rows[i]));
         let (head, way_names, big) = (cols4[1][i], cols4[2][i], cols4[3][i]);
         let bytes = head + way_names + chunks[i].iter().sum::<u64>() + big;
-        out.push(TileAt { offset, head, way_names, chunks: std::mem::take(&mut chunks[i]), pieces: pieces[i].take(), bbox: b.map(crate::geometry::r5), big });
+        out.push(TileAt { offset, head, way_names, chunks: std::mem::take(&mut chunks[i]), pieces: pieces[i].take(), blocks: std::mem::take(&mut blocks[i]), bbox: b.map(crate::geometry::r5), big });
         offset += bytes;
     }
     out
@@ -2548,6 +2568,7 @@ pub fn run(src: &str, out: &str) {
             way_names: t["wayNames"].as_u64().unwrap_or(0),
             chunks: t["chunks"].as_array().unwrap().iter().map(|c| c.as_u64().unwrap()).collect(),
             pieces: t["pieces"].as_array().map(|p| p.iter().map(|c| c.as_u64().unwrap()).collect()),
+            blocks: t["blocks"].as_array().map_or(Vec::new(), |bs| bs.iter().map(|b| b.as_array().unwrap().iter().map(|x| x[0].as_u64().unwrap()).collect()).collect()),
             bbox: std::array::from_fn(|i| num_of(&t["bbox"][i], "a tile's bbox")),
             big: t["big"].as_u64().unwrap_or(0),
         }).collect(),
@@ -2572,7 +2593,8 @@ pub fn run(src: &str, out: &str) {
         let mut out = Vec::new();
         let mut dec = libdeflater::Decompressor::new();
         for (i, &n) in t.chunks.iter().enumerate() {
-            let sizes = if i == 0 { t.pieces.clone().unwrap_or_else(|| vec![n]) } else { vec![n] };
+            // (poi's pieces, another theme's blocks (#724): each gzipped on its own.)
+            let sizes = if i == 0 { t.pieces.clone().unwrap_or_else(|| vec![n]) } else { t.blocks.get(i).filter(|b| !b.is_empty()).cloned().unwrap_or_else(|| vec![n]) };
             for m in sizes {
                 let start = at;
                 at += m;
