@@ -158,7 +158,7 @@ fn curve(x: f64, y: f64) -> u64 {
 mod blocker_tests {
     use super::*;
     // A record from two tiles (a way across their edge) in its kind's blocks once; another
-    // kind's copy of it, and another record, kept.
+    // kind's copy of it, another record, and one in the next cell (a new list), kept.
     #[test]
     fn a_record_from_two_tiles_once() {
         let o = Opts { block: 20.0 * 1024.0, cell_bits: 8, dir: 0.0, root: 0, top: 0, cap: 0, cap_block: 0 };
@@ -169,13 +169,15 @@ mod blocker_tests {
             rec.extend_from_slice(&[0, 0, 0]);
             Line { kind: kind.into(), m: 77, tile, n: 0, bx: [0.0; 4], big: Vec::new(), weight: rec.len() as u32, rec }
         };
-        for l in [line("park", 5, 0), line("park", 5, 1), line("park", 6, 1), line("garden", 5, 1)] {
+        let mut far = line("park", 7, 2);
+        far.m = 77 + 4u64.pow(16 - 8);
+        for l in [line("park", 5, 0), line("park", 5, 1), line("park", 6, 1), line("garden", 5, 1), far] {
             b.add(l);
         }
         let lists = b.cur.values().map(|(l, _)| l).chain(b.lists.iter());
         let mut got: Vec<(String, u32)> = lists.flat_map(|l| l.iter().map(|x| (x.kind.clone(), x.tile * 100 + crate::recbin::type_and_id(&x.rec).1 as u32))).collect();
         got.sort();
-        assert_eq!(got, vec![("garden".to_string(), 105), ("park".to_string(), 5), ("park".to_string(), 106)]);
+        assert_eq!(got, vec![("garden".to_string(), 105), ("park".to_string(), 5), ("park".to_string(), 106), ("park".to_string(), 207)]);
     }
 }
 
@@ -1025,7 +1027,6 @@ impl Blocker<'_> {
             let list = std::mem::take(&mut k.0);
             k.1 = 0.0;
             self.lists.push(list);
-            return self.add(x);
         }
         k.1 += x.weight as f64;
         // (Where the records say, past 3/4 of a block, at 2 at most: a record added
