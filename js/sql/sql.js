@@ -65,8 +65,19 @@ if (!crossOriginIsolated) $("status").textContent = "This page needs to share me
 else start();
 
 function start() {
-  // (Its credits always shown, not folded into an ⓘ button on a narrow map: #803.)
-  const map = new maplibregl.Map({ container: "map", style: "https://tiles.openfreemap.org/styles/positron", center: [-80.52, 43.46], zoom: 11, attributionControl: { compact: false, customAttribution: "<a href=\"https://maplibre.org/\">MapLibre</a>" } });
+  const map = new maplibregl.Map({ container: "map", style: "https://tiles.openfreemap.org/styles/positron", center: [-80.52, 43.46], zoom: 11, attributionControl: false });
+  // Its credits (#803): on a desktop's layout, always shown; on a phone's (css/sql.css, 800
+  // px), MapLibre's own, folded into an ⓘ button on a narrow map. Made again when the
+  // window crosses from one to the other.
+  const desktop = matchMedia("(min-width: 801px)");
+  let credits = null;
+  const showCredits = () => {
+    if (credits) map.removeControl(credits);
+    credits = new maplibregl.AttributionControl({ compact: desktop.matches ? false : undefined, customAttribution: "<a href=\"https://maplibre.org/\">MapLibre</a>" });
+    map.addControl(credits);
+  };
+  showCredits();
+  desktop.addEventListener("change", showCredits);
   map.addControl(new maplibregl.NavigationControl(), "top-right");
   // :viewport (#717): the map's view when a query runs; a link's own box, exactly, until
   // the map is moved by hand (fitting the map to it shows a little more).
