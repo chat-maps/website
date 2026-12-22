@@ -195,6 +195,8 @@ async function search(q) {
   // (An index without addrst, built before it: the cells' addresses, tables.js's test
   // keeping the street's.)
   if (q.table === "addrst" && !names.index.tables.addrst) q = { ...q, table: "addrcell", prefix: "" };
+  // (addresses' osm, of an index built before its rows had ids: #777.)
+  if (q.table.startsWith("addr") && q.fields?.includes("osm") && !names.index.addrids) throw new Error("addresses: this name index has no osm ids (built before #777)");
   const pieces = piecesOf(q);
   const scan = { id: ++lastScan, table: q.table, fields: q.fields, pieces, at: 0, skip: 0, group: 1, from: spent, unit: q.cells ? "cell" : "area", units: q.cells ? q.cells.length : pieces.length };
   scans.set(scan.id, scan);

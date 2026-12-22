@@ -33,10 +33,16 @@ export const NAME_TAGS = ["name", "alt_name", "loc_name", "short_name", "officia
 /** A names row's osm field as pois writes an id ("w1a2b" to "w2034991"); null for none. */
 export const osmOf = (v) => (v ? `${v[0]}${parseInt(v.slice(1), 36)}` : null);
 export const STREET_FIELDS = ["street", "town", "numbers"];
-const fieldsOfTable = (table, towns, ids) => {
+// An index's address rows with ids (#777: index.json's addrids): each with the ids of the
+// things it is ("w1a2b;n3c4": osmsOf) after its city; addrst's numbers each "35,120,-40,w1a2b".
+export const ADDR_OSM_FIELDS = ["number", "street", "city", "osm", "x", "y"];
+/** An address's ids ("w1a2b;n3c4") as OSM has them (["w2034991", "n…"]): ways first, then
+ *  relations, then nodes (a building's before its entrance's), each by id. */
+export const osmsOf = (v) => (v ? v.split(";").map(osmOf) : []);
+const fieldsOfTable = (table, towns, ids, addrIds) => {
   if (table === "towns") return TOWN_FIELDS;
   if (table === "addrst") return STREET_FIELDS;
-  const f = table === "addr" || table === "addrall" || table === "addrcell" ? ADDR_FIELDS : table === "cross" ? CROSS_FIELDS : NAME_FIELDS;
+  const f = table === "addr" || table === "addrall" || table === "addrcell" ? (addrIds ? ADDR_OSM_FIELDS : ADDR_FIELDS) : table === "cross" ? CROSS_FIELDS : NAME_FIELDS;
   const withTown = towns ? [...f, "town"] : f;
   return ids && table === "names" ? [...withTown, ...ID_FIELDS] : withTown;
 };
@@ -163,7 +169,7 @@ export function cellsOf(box, near, max = 9) {
  *  `fields`), only those and the key; a row's other fields aren't split out or worked
  *  out. (As openNames' search reads them, and a decoding worker: js/goblin/namesdecode.js.) */
 export function blockRows(text, fields, table, pre, want, kinds) {
-  const has = (k) => !want || want.includes(k);
+  const has = (k) => !want || want.includes(k), osm = has("osm");
   // (addrst, its numbers wanted: a row an address, as addrcell's, #574.)
   const spread = table === "addrst" && !!want?.includes("number"), numbersAt = fields.indexOf("numbers") + 1, spreadOut = [];
   const at = fields.map((k, i) => [k, i + 1]).filter(([k]) => has(k));
@@ -196,8 +202,10 @@ export function blockRows(text, fields, table, pre, want, kinds) {
       if (spread && f[numbersAt]) {
         const [cx, cy] = cellCorner(key.slice(pre.length, bar));
         for (const e of f[numbersAt].split(" ")) {
-          const [num, dx, dy] = e.split(",");
-          spreadOut.push({ ...r, number: num, x: String(+dx + cx), y: String(+dy + cy) });
+          const [num, dx, dy, ids] = e.split(",");
+          const one = { ...r, number: num, x: String(+dx + cx), y: String(+dy + cy) };
+          if (osm) one.osm = ids || "";
+          spreadOut.push(one);
         }
       }
       continue;
@@ -265,7 +273,7 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch, decod
   namesTables(index);
   const areas = index.areas || [{ id: "", box: [-180, -90, 180, 90] }];
   const preOf = (id) => (id ? `${id}~` : "");
-  const fieldsOf = (table) => fieldsOfTable(table, !!index.tables.towns, !!index.tables.names?.ids);
+  const fieldsOf = (table) => fieldsOfTable(table, !!index.tables.towns, !!index.tables.names?.ids, !!index.addrids);
   const traffic = { bytes: 0, requests: 0 };
   const cache = new Map();
   const gunzip = async (bytes) => new Response(new Response(bytes).body.pipeThrough(new DecompressionStream("gzip"))).text();
@@ -493,7 +501,7 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch, decod
     const t = index.tables[table];
     if (!t) return { chunks: [], more: false };
     // (addrst: always a row an address, its number and point too: blockRows.)
-    const want = table === "addrst" ? [...new Set(["number", ...fields.filter((f) => [...fieldsOf(table), "x", "y"].includes(f))])] : fields.filter((f) => fieldsOf(table).includes(f));
+    const want = table === "addrst" ? [...new Set(["number", ...fields.filter((f) => [...fieldsOf(table), "x", "y", ...(index.addrids ? ["osm"] : [])].includes(f))])] : fields.filter((f) => fieldsOf(table).includes(f));
     const pre = preOf(areaOf(area)), whole = pre + prefix;
     const blocks = await blocksOf(t, whole);
     const more = blocks.length > maxBlocks;
