@@ -454,7 +454,7 @@ order by street, number`,
   },
   {
     label: "how far you can bike from home without crossing a busy road",
-    caption: "Fill in your own :home and :place. `with recursive` spreads from the junction nearest your home to every junction reachable by quiet streets.",
+    caption: "Fill in your own `:home` and `:place`. `with recursive` spreads from the junction nearest your home to every junction reachable by quiet streets.",
     shows: "map",
     params: {":home":"327 Northlake",":place":"Waterloo, Ontario",":busy":"secondary",":metres":"1500"},
     sql: `with recursive
