@@ -1,0 +1,60 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// has_tag() without a kind, in a box (#789: js/sql/reader.js pois): the box's tiles when
+// they fit the budget, which have every feature with the tag (a building's too), not the
+// tag index's, which has only the by-kind copy's; the index only if they don't.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { gzipSync } from "node:zlib";
+import { openGoblin } from "../js/goblin/index.js";
+import { goblin } from "./goblin.helper.mjs";
+globalThis.onmessage = null; // (reader.js is a worker: it sets its own)
+const { forTests } = await import("../js/sql/reader.js");
+
+// Toilets over the box, some with menstrual products, and a building with them too
+// (not in the copy, so not in the index).
+const records = [];
+for (let i = 0; i < 600; i++) records.push({ t: "n", id: i + 1, tags: { amenity: "toilets", ...(i % 20 === 1 ? { "toilets:menstrual_products": "yes" } : {}) }, p: [-80.6 + (i % 30) * 0.01, 43.3 + Math.floor(i / 30) * 0.015] });
+// (And many buildings without: the box's tiles then dearer than the index's few blocks.)
+let seed = 5;
+const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
+for (let i = 0; i < 20000; i++) { const x = -80.6 + rnd() * 0.3, y = 43.3 + rnd() * 0.3; records.push({ t: "w", id: 10000 + i, tags: { building: "yes", "building:levels": String(1 + Math.floor(rnd() * 9)) }, p: [x, y], b: [x, y, x + 0.0001, y + 0.0001], g: { type: "Polygon", coordinates: [[[x, y], [x + 0.0001, y], [x + 0.0001, y + 0.0001], [x, y]]] } }); }
+records.push({ t: "w", id: 5002, tags: { building: "yes", "toilets:menstrual_products": "yes" }, p: [-80.49995, 43.40005], b: [-80.5, 43.4, -80.4999, 43.4001], g: { type: "Polygon", coordinates: [[[-80.5, 43.4], [-80.4999, 43.4], [-80.4999, 43.4001], [-80.5, 43.4]]] } });
+
+test("has_tag in a box: the box's tiles, every feature with the tag; the index only over budget", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "tagbox-"));
+  try {
+    mkdirSync(join(dir, "src/tiles"), { recursive: true });
+    writeFileSync(join(dir, "src/tiles/1.json.gz"), gzipSync(JSON.stringify(records)));
+    writeFileSync(join(dir, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles: [{ tip: 1, zoom: 6, bbox: [-82, 42, -76, 46], features: records.length }] }));
+    const out = join(dir, "out");
+    goblin(["themed", join(dir, "src"), out], { env: { ...process.env, JOBS: "1" }, stdio: "ignore" });
+    goblin(["kinds", join(dir, "src"), out], { env: { ...process.env, BLOCK_KB: "2" }, stdio: "ignore" });
+    const fetch = async (url, opts) => {
+      const all = readFileSync(join(out, url.slice("base".length).split("?")[0]));
+      const m = /^bytes=(\d+)-(\d+)$/.exec(opts?.headers?.Range || "");
+      return m ? new Response(all.subarray(+m[1], +m[2] + 1), { status: 206 }) : new Response(all);
+    };
+    const tag = "toilets:menstrual_products";
+    const q = { rules: [{ [tag]: "yes" }], anyKind: true, tagged: [tag, "yes"], bbox: [-80.6, 43.3, -80.3, 43.6], fields: ["osm"] };
+    const osm = async (budget) => {
+      forTests.use(await openGoblin("base", { fetch }), budget);
+      const { chunks: [c] } = await forTests.pois(q);
+      const t = new TextDecoder().decode(c.cols.osm.bytes);
+      return c.n ? t.split("\u0001").sort() : [];
+    };
+    const all = await osm(Infinity);
+    assert.ok(all.includes("w5002"), `the building, from the tiles: ${all}`);
+    // (A budget the tiles don't fit, the index does: the index, the copy's toilets alone.)
+    const g = await openGoblin("base", { fetch });
+    const tiles = (await g.query({ bbox: q.bbox, filter: (t) => t[tag] === "yes", points: true, shapes: false, plan: true })).bytes;
+    assert.ok(tiles > 50000, `the tiles: ${tiles} bytes`);
+    const few = await osm(tiles - 1);
+    assert.ok(!few.includes("w5002") && few.length > 0, `the index's: ${few}`);
+    assert.deepEqual(few, all.filter((x) => x !== "w5002"));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

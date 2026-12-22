@@ -315,9 +315,19 @@ async function pois({ rules, anyKind = false, relation = null, tagged = null, bb
   // in too many blocks fails before it reads them, not thousands of requests in. With a
   // limit, its blocks a few at a time (TAG_FIRST, then 4× as many each time), till it has
   // the rows.
+  // With a box, the box's tiles first, if they fit the budget (#789): the index has only
+  // the by-kind copy's records (poi, land, routes; a rare key's of the rest), and every
+  // block with the tag, wherever it is. The tiles have them all, and only the box's.
+  let tilesNeed = Infinity;
+  if (tagged && bbox && !ahead) {
+    const p = await readMap((g, signal) => g.query({ bbox, ...(boxes ? { boxes } : {}), filter, points: true, shapes: false, plan: true, signal })).catch((e) => { if (/over budget/.test(e?.message)) throw e; return null; });
+    if (p && spent + p.bytes <= budget) tagged = null;
+    else if (p) tilesNeed = p.bytes;
+  }
   if (tagged) {
     const [k, v] = tagged;
-    const over = (bytes) => { if (spent + bytes > budget) throw new Error(`over budget: this query needs at least ${mb(spent + bytes)}, over its ${mb(budget)} budget`); };
+    // (Over budget with a box: what its tiles would need, the whole answer, if less.)
+    const over = (bytes) => { if (spent + bytes > budget) throw new Error(`over budget: this query needs at least ${mb(spent + Math.min(bytes, tilesNeed))}, over its ${mb(budget)} budget`); };
     const read = (slice) => readMap(async (g, signal) => {
       if (!g.hasTags) throw new Error("pois: this map's data has no tag index (built before #730): has_tag() needs a kind and a box");
       // (A block: 100 bytes at least, gzipped. Seamarks anywhere: 38,305 blocks, refused
@@ -388,6 +398,8 @@ async function morePois(scan) {
   const rest = fc.features.filter((f) => !scan.seen.has(f.id));
   return { scan: scan.id, chunks: [chunkOf(poiRows(rest, scan.pois), fields)], fields, done: true, areas: scan.areas, read: scan.areas, unit: "box" };
 }
+// (For tests: pois() on this map's data and budget, without the worker's messages.)
+export const forTests = { pois, use(g, b = Infinity) { goblin = Promise.resolve(g); budget = b; spent = 0; epoch++; stopped = false; mapStop = new AbortController(); } };
 // The map's data, read for this query (its reads counted, and stopped once it's over
 // budget: signal).
 async function readMap(read) {
