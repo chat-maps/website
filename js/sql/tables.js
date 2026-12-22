@@ -310,6 +310,14 @@ function hasTag(tags, t) {
   const [k, v] = tagOf(t);
   return +(o?.[k] !== undefined && (v === "*" || String(o[k]) === v));
 }
+// tag_is(tags, 'key=value'): tags ->> 'key' = 'value', as SQLite has it (tageq.js, which
+// writes it): NULL where tags or the key's value is; a value not a string, not equal.
+function tagIs(tags, t) {
+  if (tags == null || t == null) return null;
+  const o = JSON.parse(tags), [k, v] = tagOf(t);
+  const x = o && typeof o === "object" && !Array.isArray(o) && Object.hasOwn(o, k) ? o[k] : null;
+  return x == null ? null : typeof x === "string" ? +(x === v) : typeof x === "object" ? +(JSON.stringify(x) === v) : 0;
+}
 
 // The start of the key a column's conditions say: from = (SQLite checks it) or from
 // like 'x%' (a like we check). One that names no start ('%x', 'x_y'): an error.
@@ -347,6 +355,7 @@ const intAt = (t, i) => {
 // A row's alias_key or osm, from the batch's text: names' alias_key, its place in
 // NAME_TAGS; names' osm, its id in base 36 (js/goblin/names.js osmOf); pois' osm, as OSM
 // has it ("r2062153"), as it is. (Empty: null.)
+export { tagIs };
 export const textOf = (table, k, v) => (!v ? null : k === "alias_key" ? NAME_TAGS[+v] : table === "names" ? osmOf(v) : v);
 const fieldsOf = (col) => (col === "lon" ? ["x"] : col === "lat" ? ["y"] : col === "geom" ? ["x", "y"] : col === "alias" ? ["also", "name"] : [FIELD[col] || col]);
 
@@ -476,6 +485,8 @@ export function installTables(sqlite3, db, ask, scans) {
   const WITHIN = capi.SQLITE_INDEX_CONSTRAINT_FUNCTION || 150, HAS_TAG = WITHIN + 1;
   db.createFunction("has_tag", (ctx, tags, t) => hasTag(tags, t), { arity: 2, deterministic: true });
   const hasTagPtr = wasm.installFunction("v(pip)", (pCtx, argc, argv) => { const [g, t] = capi.sqlite3_values_to_js(argc, argv); capi.sqlite3_result_js(pCtx, hasTag(g, t)); });
+  db.createFunction("tag_is", (ctx, tags, t) => tagIs(tags, t), { arity: 2, deterministic: true });
+  const tagIsPtr = wasm.installFunction("v(pip)", (pCtx, argc, argv) => { const [g, t] = capi.sqlite3_values_to_js(argc, argv); capi.sqlite3_result_js(pCtx, tagIs(g, t)); });
   const LIMIT = capi.SQLITE_INDEX_CONSTRAINT_LIMIT ?? 73, OFFSET = capi.SQLITE_INDEX_CONSTRAINT_OFFSET ?? 74;
   const OPS = { [capi.SQLITE_INDEX_CONSTRAINT_EQ]: "eq", [capi.SQLITE_INDEX_CONSTRAINT_LIKE]: "like", [capi.SQLITE_INDEX_CONSTRAINT_GE]: "ge", [capi.SQLITE_INDEX_CONSTRAINT_GT]: "ge", [capi.SQLITE_INDEX_CONSTRAINT_LE]: "le", [capi.SQLITE_INDEX_CONSTRAINT_LT]: "le" };
   // The plans xBestIndex made, by idxNum: { cons: [[column, op], …] in xFilter's argument
@@ -768,12 +779,13 @@ export function installTables(sqlite3, db, ask, scans) {
           const c = vtab.xCursor.get(pCursor), j = c.list[c.i], i = c.width === 2 ? j >> 1 : j;
           vtab.xRowid(ppRowid, rowIdOf(t.id.map((f) => c.batch.cols[f]?.[i] ?? "").join("\t") + (c.width === 2 ? `\t${j & 1}` : "")));
         },
-        // within(geom, …) on this table's geom, and pois' has_tag(tags, …): ours, so
+        // within(geom, …) on this table's geom, and pois' has_tag(tags, …) (and tag_is,
+        // tags ->> 'k' = 'v', tageq.js: as has_tag, where it's a condition): ours, so
         // xBestIndex sees them.
         xFindFunction(pVtab, nArg, zName, ppFunc, ppArg) {
           const f = nArg === 2 ? wasm.cstrToJs(zName).toLowerCase() : "";
-          if (f !== "within" && !(f === "has_tag" && name === "pois")) return 0;
-          wasm.poke(ppFunc, f === "within" ? withinPtr : hasTagPtr, "*");
+          if (f !== "within" && !((f === "has_tag" || f === "tag_is") && name === "pois")) return 0;
+          wasm.poke(ppFunc, f === "within" ? withinPtr : f === "tag_is" ? tagIsPtr : hasTagPtr, "*");
           wasm.poke(ppArg, 0, "*");
           return f === "within" ? WITHIN : HAS_TAG;
         },

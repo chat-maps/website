@@ -3,6 +3,7 @@
 // which a page can't, a worker can) for the answer, chunk by chunk.
 import sqlite3InitModule from "https://cdn.jsdelivr.net/npm/@sqlite.org/sqlite-wasm@3.55.0-build1/dist/index.mjs";
 import { installTables } from "./tables.js";
+import { tagEqAsTagIs } from "./tageq.js";
 
 const WAIT_MS = 120000;
 let port, ctrl, data, db;
@@ -78,7 +79,7 @@ onmessage = async ({ data: m }) => {
   let out;
   try {
     const columns = [];
-    const rows = db.exec({ sql: m.sql, ...(m.bind ? { bind: m.bind } : {}), rowMode: "array", returnValue: "resultRows", columnNames: columns });
+    const rows = db.exec({ sql: tagEqAsTagIs(m.sql), ...(m.bind ? { bind: m.bind } : {}), rowMode: "array", returnValue: "resultRows", columnNames: columns });
     out = { id: m.id, columns, rows, scans };
   } catch (e) {
     out = { id: m.id, error: String(e?.message || e).replace(/^SQLITE_ERROR: sqlite3 result code \d+: /, ""), scans };
