@@ -317,14 +317,17 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     t.chunks.forEach((n, i) => {
       if (i === 0 && t.pieces) for (const [j, m] of t.pieces.entries()) { out.push([`${t.tip}:0.${j}`, at, m, 1 << (PIECE + j)]); at += m; }
       // (A theme in blocks, #724: each its own unit, with its box, read if it meets the query's.)
-      else if (i && t.blocks?.[i]?.length) for (const [j, [m, ...q]] of t.blocks[i].entries()) { out.push([`${t.tip}:${i}b${j}`, at, m, 1 << i, blockBox(t.bbox, q)]); at += m; }
+      // (And a routes block's points' box, tiles.bin version 3: read if that meets it too,
+      // for a query by rows' points.)
+      else if (i && t.blocks?.[i]?.length) for (const [j, [m, ...q]] of t.blocks[i].entries()) { out.push([`${t.tip}:${i}b${j}`, at, m, 1 << i, blockBox(t.bbox, q.slice(0, 4)), q.length > 4 ? blockBox(t.bbox, q.slice(4)) : null]); at += m; }
       else { out.push([`${t.tip}:${i}`, at, n, 1 << i]); at += n; }
     });
     return out.filter((u) => u[2] > 0);
   })());
   // What reading a tile's themes takes (as loadThemes, without what's between them). inBox:
-  // whether a box meets the query's (its blocks' that don't, not read: #724); null, all.
-  const inUnit = (u, inBox) => !inBox || !u[4] || inBox(u[4]);
+  // whether a box meets the query's (its blocks' that don't, not read: #724); null, all. Its
+  // points: the same for a block's points' box, if it's a query by rows' points (query's).
+  const inUnit = (u, inBox) => !inBox || ((!u[4] || inBox(u[4])) && (!u[5] || !inBox.points || inBox.points(u[5])));
   const themeBytes = (t, need, inBox = null) => unitsOf(t).reduce((n, u) => n + (need & u[3] && !(t.pieces && u[3] === 1) && inUnit(u, inBox) ? u[2] : 0), 0);
   // A theme bit asked for without its pieces' (a head's name filters, way names): all of them.
   const widen = (t, need) => (t.pieces && need & 1 ? need | pieceBits(t.pieces) : need);
@@ -1198,8 +1201,10 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       const within = boxes ? meetsAny(boxes) : (b) => intersects(b, bbox);
       // (points: only the features whose point, a row's on the SQL page, is in the box are
       // wanted, #779. Their huge shapes not read early, beside the themes (by their tags and
-      // boxes): only once their records say their points are in it.)
+      // boxes): only once their records say their points are in it. And a routes block
+      // whose rows' points miss the box, not read, whatever its shapes reach: #724.)
       const byPoints = points && !ring;
+      if (byPoints) within.points = within;
       const pieceReads = []; // (the tiles' pieces it read, if any)
       const given = tagged ? (await taggedBlocks(tagged[0], tagged[1], pieceReads, tagged.length > 2 ? [tagged[2], tagged[3]] : null)).refs : null;
       // (ring: a tile, or a piece of the tiles' list, by its box grown by its own size each

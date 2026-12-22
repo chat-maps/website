@@ -2373,8 +2373,8 @@ fn tiles_bin(bytes: &[u8]) -> Vec<TileAt> {
     };
     let unzig = |n: u64| if n % 2 == 1 { -(((n + 1) / 2) as i64) } else { (n / 2) as i64 };
     let version = get();
-    if version != 1 && version != 2 {
-        fail("names: tiles.bin: not version 1 or 2");
+    if !(1..=3).contains(&version) {
+        fail("names: tiles.bin: not version 1, 2 or 3");
     }
     let (n, themes) = (get() as usize, get() as usize);
     for _ in 0..n {
@@ -2413,9 +2413,9 @@ fn tiles_bin(bytes: &[u8]) -> Vec<TileAt> {
         }
     }
     // (Version 2, #724: each other theme's blocks, how many by theme then tile, then each's
-    // size and box, tile by tile.)
+    // size and box, tile by tile; version 3, a routes block's points' box too.)
     let mut blocks: Vec<Vec<Vec<u64>>> = vec![Vec::new(); n];
-    if version == 2 {
+    if version >= 2 {
         let mut counts = vec![vec![0usize; themes]; n];
         for th in 1..themes {
             for c in counts.iter_mut() {
@@ -2426,7 +2426,7 @@ fn tiles_bin(bytes: &[u8]) -> Vec<TileAt> {
             if counts[i].iter().all(|&c| c == 0) {
                 continue;
             }
-            blocks[i] = (0..themes).map(|th| (0..counts[i][th]).map(|_| { let m = get(); for _ in 0..4 { get(); } m }).collect()).collect();
+            blocks[i] = (0..themes).map(|th| (0..counts[i][th]).map(|_| { let m = get(); for _ in 0..if version == 3 && th == 6 { 8 } else { 4 } { get(); } m }).collect()).collect();
         }
     }
     let mut offset = 0;

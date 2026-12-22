@@ -8,10 +8,12 @@
 // that zoom), features, heads, way names, huge shapes, each theme's chunk, then their
 // poi pieces (how many, then each's size; poi's chunk is their sum). Version 2 (#724), where
 // a tile has blocks: then each other theme's blocks (how many, by theme then tile), then each
-// block's size and box (blockBox's four bytes; a theme's chunk is its blocks'). Then gzipped.
+// block's size and box (blockBox's four bytes; a theme's chunk is its blocks'). Version 3: a
+// routes block's then its points' box too (four more, #724). Then gzipped.
 import { bboxFromBox, tileBounds, columnFromX, rowFromY, xFromLon, yFromLat } from "../gob/mercator.js";
 
-export const TILES_BIN = 1; // (its version; 2 with blocks, #724)
+export const TILES_BIN = 1; // (its version; 2 with blocks, 3 with routes' points boxes, #724)
+const ROUTES = 6;
 const r5 = (v) => Math.round(v * 1e5) / 1e5 + 0; // (+ 0: not -0)
 /** A tile's box, as index.json has it (goblin-rs). */
 export const boxOf = (zoom, col, row) => bboxFromBox(tileBounds(zoom, col, row)).map(r5);
@@ -65,7 +67,8 @@ export function encodeTiles(tiles, themes) {
   for (const t of tiles) put(t.pieces ? t.pieces.length : 0);
   for (const t of tiles) for (const p of t.pieces || []) put(p);
   if (tiles.some((t) => t.blocks)) {
-    out[0] = 2;
+    out[0] = tiles.some((t) => t.blocks?.[ROUTES]?.some((b) => b.length > 5)) ? 3 : 2;
+    for (const t of tiles) for (const b of t.blocks?.[ROUTES] || []) if (out[0] === 3 && b.length !== 9) throw new Error(`tiles.bin: tile ${t.tip}'s routes block has no points box`);
     for (const t of tiles) for (let i = 1; i < themes; i++) if (t.blocks?.[i]?.length && t.blocks[i].reduce((a, b) => a + b[0], 0) !== t.chunks[i]) throw new Error(`tiles.bin: tile ${t.tip}'s blocks aren't its theme ${i}`);
     for (let i = 1; i < themes; i++) for (const t of tiles) put(t.blocks?.[i]?.length || 0);
     for (const t of tiles) for (let i = 1; i < themes; i++) for (const b of t.blocks?.[i] || []) for (const v of b) put(v);
@@ -82,7 +85,7 @@ export function decodeTiles(bytes) {
     return n;
   };
   const version = get();
-  if (version !== TILES_BIN && version !== 2) throw new Error(`tiles.bin: version ${version}`);
+  if (version !== TILES_BIN && version !== 2 && version !== 3) throw new Error(`tiles.bin: version ${version}`);
   const n = get(), themes = get();
   const tiles = Array.from({ length: n }, () => ({}));
   let tip = 0;
@@ -100,12 +103,12 @@ export function decodeTiles(bytes) {
   tiles.forEach((t, i) => {
     if (counts[i]) { t.pieces = Array.from({ length: counts[i] }, get); t.chunks[0] = t.pieces.reduce((a, c) => a + c, 0); }
   });
-  if (version === 2) {
+  if (version >= 2) {
     const n = [];
     for (let i = 1; i < themes; i++) tiles.forEach((t, k) => { (n[k] ||= [])[i] = get(); });
     tiles.forEach((t, k) => {
       if (!n[k].some(Boolean)) return;
-      t.blocks = Array.from({ length: themes }, (_, i) => Array.from({ length: (i && n[k][i]) || 0 }, () => [get(), get(), get(), get(), get()]));
+      t.blocks = Array.from({ length: themes }, (_, i) => Array.from({ length: (i && n[k][i]) || 0 }, () => Array.from({ length: version === 3 && i === ROUTES ? 9 : 5 }, get)));
     });
   }
   let offset = 0;

@@ -296,7 +296,8 @@ const TAG_FIRST = 8; // (blocks: a has_tag() with a limit, anywhere: its first r
 // ring: the rows whose shape meets the box, not only those whose point is in it (#719,
 // crosses(): js/goblin/index.js query's ring), the tiles round the box's too. Without: by
 // their points (query's points), so a feature whose point is outside the box has no huge
-// shape read for it, nor its members' (#779): its row isn't kept.
+// shape read for it, nor its members' (#779): its row isn't kept. Nor a routes block whose
+// rows' points miss it (#724).
 async function pois({ rules, anyKind = false, relation = null, tagged = null, bbox, boxes, fields, ahead = false, limit = null, rank = null, ring = false, costly = false }) {
   const filter = filterFor(["rules", rules]);
   // A relation by its id, anywhere (#685: js/goblin/index.js relation), if its tags pass.
