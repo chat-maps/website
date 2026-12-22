@@ -169,6 +169,16 @@ test("goblin kinds: the same features as the tiles alone", async () => {
       assert.deepEqual(ids(b), ids(a));
       assert.ok(ids(a).length > 0);
     }
+    // A filter of no keys, every kind's (SQL's pois with no tag): the tiles alone, the
+    // copy's index not read to choose (#724); the same features.
+    {
+      const every = matchRules([{}]);
+      const g = await openGoblin("base", { fetch, kinds: 0 });
+      const q = await g.query({ bbox: box, filter: every });
+      assert.ok(!q.stats.kinds && !q.stats.chose, "not by kind");
+      assert.ok(!q.stats.reads.some(([k]) => /kinds/.test(k)), "the copy's index not read");
+      assert.deepEqual(ids(q), ids((await both({ bbox: box, filter: (t) => every(t) }))[0]));
+    }
     // A filter of rules (as the app's): its kinds alone read (#442), the cafés that are
     // parks found under leisure=park.
     for (const rules of [[{ leisure: "park" }], [{ natural: "peak" }, { amenity: "hospital" }]]) {
