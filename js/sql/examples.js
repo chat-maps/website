@@ -437,10 +437,9 @@ select null, round(max(metres) / 1000, 1),
 from (select * from crawl order by step)
 `,
   },
-  // (Claude's rough draft of the label and caption, for Colin to rewrite.)
   {
-    label: "Waterloo addresses whose street isn't a road there",
-    caption: "Addresses from `pois`, so each links to its OSM object. `not exists` reads Waterloo's roads once, then looks each address's `addr:street` up by name; `intersects()` keeps roads that cross into Waterloo with their point outside it. What's left is mostly typos, abbreviations and streets not mapped yet, plus a few just over the boundary.",
+    label: "Waterloo addresses with nonexistent streets",
+    caption: "Inspect addresses from `pois` (as opposed to `addresses`), so that we can link back to OSM for fixing. Surface objects who seem to refer to a non-existent street in the surrounding city.",
     shows: "map",
     budget: 20,
     sql: `select json_extract(a.tags, '$."addr:housenumber"') as number,
