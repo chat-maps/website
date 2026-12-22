@@ -93,3 +93,21 @@ test("every example that shows a map or chart has its picture (tools/sqlthumbs.m
   assert.deepEqual(pics.filter((p) => !existsSync(new URL(".." + p, import.meta.url))), []);
   assert.equal(thumbOf({ label: "a table", sql: "select 1" }), null);
 });
+
+test("Try it's link opens the SQL page with the example in it: its query, its parameters, its budget", async () => {
+  const { tryUrl } = await import("../js/sql/help.js");
+  for (const ex of EXAMPLES) {
+    const url = new URL(tryUrl(ex), "https://x");
+    assert.equal(url.pathname, "/sql");
+    const hash = new URLSearchParams(url.hash.slice(1));
+    assert.equal(hash.get("sql"), ex.sql, ex.label);
+    for (const [k, v] of Object.entries(ex.params || {})) assert.equal(hash.get(k), v, ex.label);
+    assert.equal(hash.get("budget"), ex.budget ? String(ex.budget) : null, ex.label);
+  }
+});
+
+test("the help as a page of its own (/sql/help) is made by help.js, as the modal is", async () => {
+  const { readFileSync } = await import("node:fs");
+  assert.match(readFileSync(new URL("../sql/help.html", import.meta.url), "utf8"), /<script type="module" src="\/js\/sql\/helppage\.js"><\/script>/);
+  assert.match(readFileSync(new URL("../js/sql/helppage.js", import.meta.url), "utf8"), /renderHelpPage\(/);
+});

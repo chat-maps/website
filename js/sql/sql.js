@@ -8,7 +8,7 @@ import { paramsOf, strayParamsOf, valueOf, isViewport, viewportBox, viewportText
 import { chartable, lineChart } from "./chart.js";
 import { layerColors, rowKnobs, DEFAULT, MAP_MAX, mapCut } from "./layers.js";
 import { EXAMPLES, thumbOf } from "./examples.js";
-import { openHelp } from "./help.js";
+import { openHelp, elsewhere, HELP_URL } from "./help.js";
 import { osmUrl } from "./cells.js";
 import { STRIP, SHRUNK, stripIndex } from "./strip.js";
 const $ = (id) => document.getElementById(id);
@@ -37,7 +37,14 @@ let tryIt = ({ sql }) => { $("sql").value = sql; };
 // (Opening it: done with the strip, which shrinks.)
 let leftStrip = () => {};
 const help = (page) => { leftStrip(); return openHelp({ examples: EXAMPLES, onTry: (ex) => tryIt(ex), page, current: () => EXAMPLES.find((e) => e.sql.trim() === $("sql").value.trim())?.label }); };
-for (const id of ["help", "guide"]) $(id).addEventListener("click", () => help());
+// A help button: the help; ctrl-, shift- or middle-clicked, its page of its own (/sql/help),
+// at the same page, in a new tab or window.
+function helpButton(b, page) {
+  const away = () => window.open(HELP_URL + (page ? `#${page}` : ""), "_blank", "noopener");
+  b.addEventListener("click", (e) => (elsewhere(e) ? away() : help(page)));
+  b.addEventListener("auxclick", (e) => { if (e.button === 1) { e.preventDefault(); away(); } });
+}
+for (const id of ["help", "guide"]) helpButton($(id));
 // The help's page for a query's error, and what to call it: the table's (its needs, its
 // columns), the budget's, the functions'; else none.
 const TABLE_NAMES = ["names", "addresses", "crossings", "pois"];
@@ -311,7 +318,7 @@ function start() {
       if (page) {
         const b = el("button", "link help-link", `Help: ${page[1]} →`);
         b.type = "button";
-        b.addEventListener("click", () => help(page[0]));
+        helpButton(b, page[0]);
         p.append(" ", b);
       }
       $("out").replaceChildren(p);
