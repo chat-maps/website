@@ -529,6 +529,13 @@ function chunkOf(rows, fields) {
   return { n: rows.length, cols, from: 0 };
 }
 
+// osm_id(place) (#705): the place's id, found as within() finds it (the map's search: its
+// first), with no outline read. None: null. (An id, tables.js answers itself.)
+async function placeId({ placeId: place }) {
+  const found = (await searchPlaces(place, { limit: 1, fetch: loggedRanges }))[0];
+  return { osm: found?.osm ?? null };
+}
+
 // A place's outline, for within(): by OSM id ("r2062153"), or the place a search for its
 // name finds first (js/core/places.js, as the map's own search: "Kitchener" is Ontario's).
 async function outline({ place }) {
@@ -556,7 +563,7 @@ onmessage = async ({ data: m }) => {
       if (q.begin) { epoch++; spent = 0; stopped = false; mapStop = new AbortController(); budget = q.budget ?? Infinity; timing = { searchMs: 0, encodeMs: 0 }; return answer({}); }
       if (q.timing) return answer({ timing });
       const t0 = performance.now();
-      const res = q.towns ? await townsOf(q) : q.crossUnder ? await crossUnder(q) : q.place != null ? await outline(q) : q.rules ? await pois(q) : q.scan != null ? await more(q) : await search(q);
+      const res = q.towns ? await townsOf(q) : q.crossUnder ? await crossUnder(q) : q.placeId != null ? await placeId(q) : q.place != null ? await outline(q) : q.rules ? await pois(q) : q.scan != null ? await more(q) : await search(q);
       timing.searchMs += performance.now() - t0;
       if (res.chunks) { const { chunks, fields, ...meta } = res; answerRows(meta, chunks, fields); } else answer(res);
     } catch (e) {
