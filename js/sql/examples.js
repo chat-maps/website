@@ -453,6 +453,68 @@ where a.kind like 'addr:housenumber=%' and within(a.geom, 'Waterloo, Ontario')
 order by street, number`,
   },
   {
+    // (Its caption: Claude's rough draft, for Colin to rewrite.)
+    label: "how far you can bike from home without crossing a busy road",
+    caption: "Fill in your own `:home` (a house number and the start of its street) and `:place`. `with recursive` spreads from the junction nearest home to every junction a stretch of quiet street or path away, and stops at a busy road: `:busy` and anything bigger. `union`, not `union all`, keeps each junction once.",
+    shows: "map",
+    params: {":home":"327 Northlake",":place":"Waterloo, Ontario",":busy":"secondary",":metres":"1500"},
+    sql: `with recursive
+  home as materialized (
+    select geom from addresses
+    where number = substr(:home, 1, instr(:home, ' ') - 1)
+      and street like substr(:home, instr(:home, ' ') + 1) || '%'
+      and within(geom, :place)
+    limit 1
+  ),
+  -- Roads, biggest first: busy is :busy and every one bigger.
+  roads(kind, rank) as (values ('highway=trunk', 1), ('highway=primary', 2), ('highway=secondary', 3), ('highway=tertiary', 4)),
+  ways as materialized (
+    select osm, kind, name, shape, junctions from home, pois
+    where kind in ('highway=residential', 'highway=living_street', 'highway=service', 'highway=footway',
+        'highway=path', 'highway=cycleway', 'highway=unclassified',
+        'highway=tertiary', 'highway=secondary', 'highway=primary', 'highway=trunk')
+      and within(pois.geom, around(home.geom, :metres))
+    group by osm
+  ),
+  busy as materialized (
+    select ways.* from ways join roads using (kind)
+    where rank <= (select rank from roads where kind = 'highway=' || :busy)
+  ),
+  -- Junctions on a busy road: you'd have to cross it there.
+  stop as materialized (select distinct j.value ->> 'osm' as node from busy, json_each(busy.junctions) j),
+  -- Each stretch of a quiet way between two junctions, both ways round.
+  j as materialized (
+    select w.osm, x.value ->> 'osm' as node, x.value ->> 'index' as i
+    from ways w, json_each(w.junctions) x where w.osm not in (select osm from busy)
+  ),
+  step as materialized (
+    select osm, node as a, lead(node) over w as b, i as ia, lead(i) over w as ib
+    from j window w as (partition by osm order by i)
+  ),
+  links as materialized (
+    select a, b, osm, ia, ib from step where b is not null
+    union all
+    select b, a, osm, ib, ia from step where b is not null
+  ),
+  -- From home's nearest junction, every junction one stretch on, up to a busy road.
+  reach(node) as (
+    select * from (select j.node from j join ways using (osm), home
+      where j.node not in (select node from stop) order by distance(home.geom, shape) limit 1)
+    union
+    select l.b from reach r join links l on l.a = r.node where l.b not in (select node from stop)
+  )
+-- Each stretch out of a junction reached, drawn along its way.
+select 'reachable' as layer, '#16a34a' as color, w.name,
+  json_object('type', 'LineString', 'coordinates', json((select json_group_array(json(c.value))
+    from json_each(w.shape, '$.coordinates') c where c.key between min(l.ia, l.ib) and max(l.ia, l.ib)))) as shape
+from reach r join links l on l.a = r.node join ways w on w.osm = l.osm
+where l.ia < l.ib or l.b in (select node from stop)
+union all
+select 'busy roads', '#dc2626', name, shape from busy
+union all
+select 'home', '#111827', null, geom from home`,
+  },
+  {
     label: "Kitchener's commonest amenities",
     sql: `select substr(kind, 9) as amenity, count(*) as n
 from pois
