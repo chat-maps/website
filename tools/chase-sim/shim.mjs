@@ -5,7 +5,7 @@
 import { parentPort, workerData, Worker as NodeWorker } from "node:worker_threads";
 import { readFileSync, existsSync, writeFileSync, mkdirSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import path from "node:path";
 
 const { url, store, site } = workerData;
@@ -78,4 +78,19 @@ globalThis.location = new URL(url.replace(/^file:\/\/.*\/(js\/.*)$/, SITE_URL + 
 globalThis.onmessage = null;
 globalThis.postMessage = (m, t) => parentPort.postMessage(m, t);
 parentPort.on("message", (m) => globalThis.onmessage?.({ data: m }));
-await import(url);
+// LEAN=1: the server's reader.js without what only the client needs: pois' rows
+// (poiRows, chunkOf: shapes as JSON, junctions, arms), never sent from the server.
+let entry = url;
+if (process.env.LEAN && url.endsWith("/js/sql/reader.js")) {
+  const dir = path.dirname(fileURLToPath(url));
+  let src = readFileSync(fileURLToPath(url), "utf8");
+  const n = (src.match(/chunks: \[chunkOf\(poiRows\([^\]]*\), fields\)\]/g) || []).length;
+  if (n !== 5) throw new Error(`LEAN: expected 5 pois answers to strip, found ${n}`);
+  src = src.replace(/chunks: \[chunkOf\(poiRows\([^\]]*\), fields\)\]/g, "chunks: []")
+    .replace(/from "(\.\.?\/[^"]+)"/g, (_, rel) => `from "${pathToFileURL(path.resolve(dir, rel)).href}"`);
+  const out = path.join(site, "out/chase-lean");
+  mkdirSync(out, { recursive: true });
+  writeFileSync(path.join(out, "reader.js"), src);
+  entry = pathToFileURL(path.join(out, "reader.js")).href;
+}
+await import(entry);

@@ -14,7 +14,8 @@
 // they made, each read sent as the server makes it (STREAM=0: all at the end). LAZY=0:
 // send every request, needed or not. V=1: each chase request, and the
 // pages' console. SERVER=node: the server is tools/chase-sim/server.mjs, its own process
-// (as a VPS), not a browser page. Run one at a time: the timings are wall-clock.
+// (as a VPS), not a browser page; LEAN=1, its reader without what only the client needs
+// (tools/chase-sim/shim.mjs). Run one at a time: the timings are wall-clock.
 const { chromium } = require("playwright");
 const http = require("http");
 const CHASE_PORT = +(process.env.CHASE_PORT || 9787), STREAM = process.env.STREAM !== "0", NODE_SERVER = process.env.SERVER === "node";
