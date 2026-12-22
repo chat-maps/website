@@ -32,7 +32,7 @@ let epoch = 0, poisEpoch = -1;
 const loggedMap = (url, init) => {
   if (poisEpoch !== epoch) return Promise.reject(new Error("that query is over"));
   withinBudget();
-  return counted(fetch, url, init);
+  return counted(fetch, url, init, true);
 };
 // To the page: each request as it starts ({ started }), once its headers say its bytes
 // ({ request }, for the log and the query's count), and once its body is read
@@ -42,13 +42,21 @@ const loggedMap = (url, init) => {
 // query's that's over: the page has moved on.) The budget counts a request's bytes once
 // its headers say them, cached or not.
 let rid = 0;
-async function counted(fetchFn, url, init) {
+async function counted(fetchFn, url, init, ranged = false) {
   const mine = epoch, t0 = performance.now(), range = init?.headers?.Range || "", id = ++rid;
   const say = (m) => { if (mine === epoch) postMessage(m); };
   say({ started: { id } });
   let res;
   try { res = await fetchFn(url, init); }
   catch (e) { say({ settled: { id, bytes: 0, failed: true } }); throw e; }
+  // (The map's data, a range asked for and the whole file sent: once, #741's tags.bin,
+  // 713 MB. Not counted, nor read: an error that says so, not "over budget". js/goblin
+  // wants a range there; places' files may come whole from a local server.)
+  if (ranged && range && res.status === 200) {
+    res.body?.cancel().catch(() => {});
+    say({ settled: { id, bytes: 0, failed: true } });
+    throw new Error(`the server sent the whole of ${String(url).replace(/\?.*/, "")}, not the range asked for: run the query again`);
+  }
   const len = res.headers.get("content-length");
   const note = (bytes) => { if (mine === epoch) spent += bytes; say({ request: { id, url: String(url), range, bytes, ms: performance.now() - t0 } }); };
   const settle = async (bytes, read) => {
