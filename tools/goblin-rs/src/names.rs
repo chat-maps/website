@@ -816,8 +816,10 @@ fn rows_of(chunks: &[Tile]) -> Rows {
         if let (Some(hn), Some(street)) = (hn, street) {
             let (number, st, city) = (clean(&hn), clean(&street), clean(&get("addr:city").filter(|v| !v.is_empty()).unwrap_or_default()));
             let plain = norm(&street);
+            // (Experiment, #777: ADDR_OSM=1, its thing's id after its city: "w1a2b".)
+            let osm = if addr_osm() { format!("\t{}{}", ["n", "w", "r"][r.t as usize], base36(r.id as usize)) } else { String::new() };
             for num in house_numbers(&hn) {
-                out.addrs.push(format!("{num} {plain}\t{number}\t{st}\t{city}\t{x}\t{y}"));
+                out.addrs.push(format!("{num} {plain}\t{number}\t{st}\t{city}{osm}\t{x}\t{y}"));
             }
         }
     }
@@ -835,6 +837,16 @@ const TOWN_MARK: char = '\x1f';
 // writes them (encode_row): its last two fields, tag and osm, index.json's names ids says.
 // (The SQL page's names table reads that table alone; pins' tables are as they were.)
 const ID_MARK: char = '\x1e';
+/// #777's experiment: address rows with their thing's id (ADDR_OSM=1).
+fn addr_osm() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| matches!(std::env::var("ADDR_OSM").as_deref(), Ok("1") | Ok("2")))
+}
+/// ADDR_OSM=2: address rows alike but for their id (and place within ~300 m) once, as
+/// without ids: the first's id kept.
+fn addr_dedupe_ignores_id() -> bool {
+    std::env::var("ADDR_OSM").as_deref() == Ok("2")
+}
 /// A row without its town's id, and the id if it has one.
 fn split_town(r: &str) -> (&str, Option<&str>) {
     match r.rfind(TOWN_MARK) {
@@ -909,15 +921,25 @@ fn int(s: &str) -> i64 {
 
 /// names.mjs dedupe: of sorted rows, those alike but for their place within ~300 m, once.
 fn dedupe(rows: Vec<String>) -> Vec<String> {
+    dedupe_with(rows, false)
+}
+fn dedupe_with(rows: Vec<String>, no_id: bool) -> Vec<String> {
     // (In pieces cut where the head changes, on every core: each piece as the whole would.)
-    fn head(r: &str) -> &str {
-        &r[..last_two_tabs(r).0]
+    // (no_id: the head without its last field, an address's id.)
+    let cut = move |r: &str| -> usize {
+        let x = last_two_tabs(r).0;
+        if no_id { r[..x].rfind('\t').unwrap() } else { x }
+    };
+    fn head_of(r: &str, no_id: bool) -> &str {
+        let x = last_two_tabs(r).0;
+        &r[..if no_id { r[..x].rfind('\t').unwrap() } else { x }]
     }
+    let head = |r: &str| head_of(r, no_id).len();
     let want = rows.len() / (rayon::current_num_threads() * 8).max(1) + 1;
     let mut cuts = vec![0];
     let mut at = want;
     while at < rows.len() {
-        while at < rows.len() && head(&rows[at]) == head(&rows[at - 1]) {
+        while at < rows.len() && rows[at][..head(&rows[at])] == rows[at - 1][..head(&rows[at - 1])] {
             at += 1;
         }
         if at < rows.len() {
@@ -934,8 +956,9 @@ fn dedupe(rows: Vec<String>) -> Vec<String> {
             rows[w[0]..w[1]].iter().enumerate().map(move |(i, r)| {
                 let (x, y) = last_two_tabs(r);
                 let k = (jsmath::round(int(&r[x + 1..y]) as f64 / 300.0) as i64, jsmath::round(int(&r[y + 1..]) as f64 / 300.0) as i64);
-                if i == 0 || last != &r[..x] {
-                    last = &r[..x];
+                let h = cut(r);
+                if i == 0 || last != &r[..h] {
+                    last = &r[..h];
                     seen.clear();
                 }
                 seen.insert(k)
@@ -2199,8 +2222,9 @@ fn encode_fields(table: &str, r: &str, kinds: &Kinds) -> String {
             f[2] = "".into();
         }
         let (cx, cy) = cell_corner(&f[0][..bar]);
-        f[4] = (int(&f[4]) - cx).to_string().into();
-        f[5] = (int(&f[5]) - cy).to_string().into();
+        let at = if addr_osm() { 5 } else { 4 };
+        f[at] = (int(&f[at]) - cx).to_string().into();
+        f[at + 1] = (int(&f[at + 1]) - cy).to_string().into();
         return f.join("\t");
     }
     if table == "addr" || table == "addrall" {
@@ -2870,7 +2894,7 @@ pub fn run(src: &str, out: &str) {
                     let mut r = rows_of(&decode_tile(area.tiles[i]));
                     if multi {
                         r.names.retain(|x| row_in(&area.bx, x, 8));
-                        r.addrs.retain(|x| row_in(&area.bx, x, 4));
+                        r.addrs.retain(|x| row_in(&area.bx, x, if addr_osm() { 5 } else { 4 }));
                         r.lines.retain(|x| row_in(&area.bx, x, 8));
                     }
                     *slots[i].lock().unwrap() = Some(r);
@@ -2917,7 +2941,7 @@ pub fn run(src: &str, out: &str) {
         let n = std::thread::scope(|scope| {
         let (pre, cfg, no_kinds) = (&pre, &cfg, &no_kinds);
         sort16(&mut addrs);
-        let addrs = dedupe(addrs);
+        let addrs = dedupe_with(addrs, addr_dedupe_ignores_id());
         step("addr rows", &mut ts);
         // (An address's row has no kind: no kinds needed, nor yet worked out with no AREAS.)
         // (The area's rows kept for addrall too, once written.)
