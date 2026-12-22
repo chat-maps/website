@@ -43,3 +43,20 @@ test("pois.plan: osm = 'r123' with no box, a relation by its id (#685); a kind o
   assert.equal(TABLES.pois.plan({ osm: [{ op: "eq", v: "w45" }] }, null, null, ["osm"]), null);
   assert.equal(TABLES.pois.plan({ osm: [{ op: "eq", v: "r9940" }], kind: [{ op: "eq", v: "amenity=cafe" }] }, [-80.5, 43.4, -80.4, 43.5], null, ["osm"]).relation, undefined);
 });
+
+test("pois.plan: has_tag() of a kind's key in a big box, as that kind (#755); anywhere, or of another key, the tag index", () => {
+  const ontario = [-95.2, 41.7, -74.3, 56.9];
+  const tag = (...vs) => vs.map((v) => ({ op: "has_tag", v }));
+  const p = TABLES.pois.plan({ tags: tag("leisure=park") }, ontario, null, ["osm"]);
+  assert.equal(p.tagged, undefined);
+  assert.equal(p.any, undefined);
+  assert.deepEqual(p.rules, [{ leisure: "park" }]);
+  // (The first of a kind's key with a value, whatever's before it; the others in its rule.)
+  assert.deepEqual(TABLES.pois.plan({ tags: tag("name", "wheelchair=yes", "amenity=toilets") }, ontario, null, ["osm"]).rules, [{ amenity: "toilets", name: "*", wheelchair: "yes" }]);
+  // (A key alone: every kind of it.)
+  const any = TABLES.pois.plan({ tags: tag("seamark:type") }, ontario, null, ["osm"]);
+  assert.deepEqual([any.rules, any.tagged, any.test], [[{ "seamark:type": "*" }], undefined, null]);
+  // (Anywhere, or no kind's key: the tag index, as before.)
+  assert.deepEqual(TABLES.pois.plan({ tags: tag("leisure=park") }, null, null, ["osm"]).tagged, ["leisure", "park"]);
+  assert.deepEqual(TABLES.pois.plan({ tags: tag("brand=Tim Hortons") }, ontario, null, ["osm"]).tagged, ["brand", "Tim Hortons"]);
+});

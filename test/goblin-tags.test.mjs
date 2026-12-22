@@ -127,9 +127,10 @@ test("SQL pois: has_tag() without a kind, by the tag index, anywhere or in a big
   const tag = (v) => ({ op: "has_tag", v });
   assert.deepEqual(plan({ tags: [tag("website=https://mcdonalds.com/")] }).tagged, ["website", "https://mcdonalds.com/"]);
   assert.deepEqual(plan({ tags: [tag("toilets:menstrual_products")] }).tagged, ["toilets:menstrual_products", "*"]);
-  // (Of several, the first with a value; all of them in the rule.)
-  const p = plan({ tags: [tag("changing_table"), tag("amenity=toilets")] }, [-80, 43, -79, 44]);
-  assert.deepEqual([p.tagged, p.rules, p.any], [["amenity", "toilets"], [{ changing_table: "*", amenity: "toilets" }], true]);
+  // (Of several, the first with a value; all of them in the rule. In a big box, of keys
+  // that aren't a kind's: of one, the kind's, #755, test/sqlanykind.test.mjs.)
+  const p = plan({ tags: [tag("changing_table"), tag("brand=Tim Hortons")] }, [-80, 43, -79, 44]);
+  assert.deepEqual([p.tagged, p.rules, p.any], [["brand", "Tim Hortons"], [{ changing_table: "*", brand: "Tim Hortons" }], true]);
   assert.equal(plan({ tags: [tag("a=1"), tag("a=2")] }).none, true);
   // A small box: every kind, as before; a kind: the kind's, as before.
   assert.equal(plan({ tags: [tag("amenity=toilets")] }, [-80.5, 43.45, -80.499, 43.451]).tagged, undefined);
