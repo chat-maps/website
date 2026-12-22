@@ -297,7 +297,7 @@ const TAG_FIRST = 8; // (blocks: a has_tag() with a limit, anywhere: its first r
 // crosses(): js/goblin/index.js query's ring), the tiles round the box's too. Without: by
 // their points (query's points), so a feature whose point is outside the box has no huge
 // shape read for it, nor its members' (#779): its row isn't kept.
-async function pois({ rules, anyKind = false, relation = null, tagged = null, bbox, boxes, fields, ahead = false, limit = null, rank = null, ring = false }) {
+async function pois({ rules, anyKind = false, relation = null, tagged = null, bbox, boxes, fields, ahead = false, limit = null, rank = null, ring = false, costly = false }) {
   const filter = filterFor(["rules", rules]);
   // A relation by its id, anywhere (#685: js/goblin/index.js relation), if its tags pass.
   if (relation != null && !bbox) {
@@ -345,6 +345,13 @@ async function pois({ rules, anyKind = false, relation = null, tagged = null, bb
   if (ahead) {
     const plan = await readMap(async (g, signal) => g.query({ bbox, filter, ring, points: !ring, plan: true, signal })).catch((e) => { if (/over budget/.test(e?.message)) throw e; return null; });
     if (!plan || plan.bytes > Math.min(MAX_AHEAD, (budget - spent) / 4)) return { declined: true };
+  }
+  // Every feature in a box over 1 km across (#766: tables.js costly): what it would read,
+  // first, so a box too big fails at once with what it needs, not reads till it's over.
+  // (At least: the plan has no huge shapes, #779. Those the budget's usual check stops.)
+  if (costly && !ahead) {
+    const p = await readMap((g, signal) => g.query({ bbox, ...(boxes ? { boxes } : {}), filter, ring, points: !ring, shapes: fields.includes("shape") || fields.includes("junctions") || fields.includes("arms"), members: fields.includes("members"), plan: true, signal }));
+    if (spent + p.bytes > budget) throw new Error(`over budget: every feature in this box needs at least ${mb(spent + p.bytes)}, over its ${mb(budget)} budget. Add a tag (kind = 'amenity=cafe'), or a smaller box`);
   }
   const q = { rules, anyKind, bbox, boxes, fields, filter, ranks: fields.includes("flags") ? await ranksIn(bbox) : null };
   // (Every kind: no key's counts to rank its tiles by; a small box, read whole. A ring: its
