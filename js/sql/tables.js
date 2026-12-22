@@ -713,6 +713,14 @@ export function installTables(sqlite3, db, ask, scans) {
       const c = {};
       const { cons, ours, used } = plans[idxNum];
       cons.forEach(([col, op], i) => (c[col] ||= []).push({ op, v: vals[i] }));
+      // (= or like NULL matches nothing: a join's row with no value for it, a names row with
+      // no kind, say. No rows, before any plan: not a read, nor a value turned away.)
+      if (cons.some(([, op], i) => (op === "eq" || op === "like") && vals[i] == null)) {
+        const cur = vtab.xCursor.get(pCursor);
+        freeText(cur);
+        Object.assign(cur, { batch: null, list: [], i: 0, width: 1, cols: used, done: true });
+        return;
+      }
       const bound = (col, op, d) => c[col]?.filter((x) => x.op === op && x.v != null).map((x) => +x.v).reduce((a, b) => (op === "ge" ? Math.max(a, b) : Math.min(a, b)), d) ?? d;
       let bbox = c.lon || c.lat ? [bound("lon", "ge", -180), bound("lat", "ge", -90), bound("lon", "le", 180), bound("lat", "le", 90)] : null;
       const places = (c.geom || []).map((x) => outlineOf(x.v));

@@ -122,3 +122,11 @@ test("join memo: a query by a name takes no limit, so it reads as it did", () =>
   assert.equal(reads.length, 1);
   assert.equal(reads[0].limit, undefined);
 });
+
+test("a join's = NULL (an outer row with no kind) matches nothing: no read, no error", () => {
+  const rows = run(`with h(osm, kind) as (values ('w1', 'highway=residential'), ('w2', null)) select h.osm, p.osm from h, pois p where p.kind = h.kind and within(p.geom, 'K') and p.osm = h.osm`);
+  assert.deepEqual(rows, [["w1", "w1"]]);
+  assert.equal(reads.length, 1);
+  assert.deepEqual(run(`select osm from pois where kind like null and within(geom, 'K')`), []);
+  assert.equal(reads.length, 0);
+});
