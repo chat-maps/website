@@ -7,7 +7,7 @@
 //! A block is its number in the pack: kinds in the pack's order, each's blocks in order.
 //!
 //! A value is a hash: murmur3's 32 bits (x86, seed 0) of its UTF-8, cut to its key's
-//! length, bits: log2 of the key's values, rounded up, + F, from 8 to 32. Values with the
+//! length, bits: log2 of the key's values (its whole hashes), rounded up, + F, from 8 to 32. Values with the
 //! same hash share one list: a value that isn't in the data matches one of a key's in
 //! about 2^-F, which reads blocks for nothing (the rows are tested after, as ever).
 //!
@@ -73,10 +73,6 @@ pub fn bits_for(values: usize) -> u32 {
     (log + F).clamp(8, 32)
 }
 
-/// A value's hash, at a key's length.
-pub fn hash_of(value: &str, bits: u32) -> u32 {
-    murmur3(value.as_bytes(), 0) >> (32 - bits)
-}
 
 /// A block of the pack: where it starts, its length, and its huge shapes (as JSON, "" none).
 pub struct Block {
@@ -85,10 +81,22 @@ pub struct Block {
     pub big: String,
 }
 
-/// A key: its name, and its values, each with (block, records) in any order.
+/// A key: its name, and its values by their whole hash (murmur3's 32 bits: values with the
+/// same one are one), each with (block, records) in any order.
 pub struct Key {
     pub name: String,
-    pub values: Vec<(String, Vec<(u32, u32)>)>,
+    pub values: Vec<(u32, Vec<(u32, u32)>)>,
+}
+
+/// A key's pieces, gzipped (blocks, table, chunks), and what the root says of it.
+pub struct Section {
+    name: String,
+    blocks: Vec<u8>,
+    table: Vec<u8>,
+    chunks: Vec<Vec<u8>>,
+    records: u64,
+    values: usize,
+    bits: u32,
 }
 
 fn list(out: &mut Vec<u8>, l: &[(u32, u32)]) {
@@ -110,8 +118,8 @@ fn merged(pairs: impl Iterator<Item = (u32, u32)>) -> Vec<(u32, u32)> {
     m.into_iter().collect()
 }
 
-/// A key's pieces, gzipped: (blocks, table, chunks), and its records.
-fn section(k: &Key) -> (Vec<u8>, Vec<u8>, Vec<Vec<u8>>, u64, u32) {
+/// A key's section.
+pub fn section(k: Key) -> Section {
     let all = merged(k.values.iter().flat_map(|(_, l)| l.iter().copied()));
     let records: u64 = all.iter().map(|x| x.1 as u64).sum();
     let mut raw = Vec::new();
@@ -119,8 +127,9 @@ fn section(k: &Key) -> (Vec<u8>, Vec<u8>, Vec<Vec<u8>>, u64, u32) {
     let blocks = gzip(&raw);
     let bits = bits_for(k.values.len());
     let mut by_hash: BTreeMap<u32, Vec<(u32, u32)>> = BTreeMap::new();
-    for (v, l) in &k.values {
-        by_hash.entry(hash_of(v, bits)).or_default().extend_from_slice(l);
+    let values = k.values.len();
+    for (h, l) in k.values {
+        by_hash.entry(h >> (32 - bits)).or_default().extend(l);
     }
     let mut chunks: Vec<(u32, Vec<u8>)> = Vec::new();
     let (mut cur, mut first, mut prev) = (Vec::new(), 0u32, 0u32);
@@ -153,12 +162,12 @@ fn section(k: &Key) -> (Vec<u8>, Vec<u8>, Vec<Vec<u8>>, u64, u32) {
     } else {
         Vec::new()
     };
-    (blocks, table, chunks.into_iter().map(|c| c.1).collect(), records, bits)
+    Section { name: k.name, blocks, table, chunks: chunks.into_iter().map(|c| c.1).collect(), records, values, bits }
 }
 
 /// The file's bytes, and what index.json says of it.
-pub fn encode(blocks: &[Block], mut keys: Vec<Key>) -> (Vec<u8>, Map<String, Value>) {
-    keys.sort_by(|a, b| a.name.cmp(&b.name));
+pub fn encode(blocks: &[Block], mut sections: Vec<Section>) -> (Vec<u8>, Map<String, Value>) {
+    sections.sort_by(|a, b| a.name.cmp(&b.name));
     let pages: Vec<Vec<u8>> = blocks
         .par_chunks(PAGE)
         .map(|page| {
@@ -174,7 +183,6 @@ pub fn encode(blocks: &[Block], mut keys: Vec<Key>) -> (Vec<u8>, Map<String, Val
             gzip(&raw)
         })
         .collect();
-    let sections: Vec<_> = keys.par_iter().map(section).collect();
     let mut root = Vec::new();
     for n in [VERSION, 1, F as u64, blocks.len() as u64, PAGE as u64] {
         put(&mut root, n);
@@ -182,26 +190,26 @@ pub fn encode(blocks: &[Block], mut keys: Vec<Key>) -> (Vec<u8>, Map<String, Val
     for p in &pages {
         put(&mut root, p.len() as u64);
     }
-    put(&mut root, keys.len() as u64);
-    for (k, (b, t, c, records, bits)) in keys.iter().zip(&sections) {
+    put(&mut root, sections.len() as u64);
+    for k in &sections {
         put(&mut root, k.name.len() as u64);
         root.extend_from_slice(k.name.as_bytes());
-        put(&mut root, *records);
-        put(&mut root, k.values.len() as u64);
-        put(&mut root, *bits as u64);
-        put(&mut root, b.len() as u64);
-        put(&mut root, t.len() as u64);
-        put(&mut root, (t.len() + c.iter().map(|x| x.len()).sum::<usize>()) as u64);
+        put(&mut root, k.records);
+        put(&mut root, k.values as u64);
+        put(&mut root, k.bits as u64);
+        put(&mut root, k.blocks.len() as u64);
+        put(&mut root, k.table.len() as u64);
+        put(&mut root, (k.table.len() + k.chunks.iter().map(|x| x.len()).sum::<usize>()) as u64);
     }
     let root = gzip(&root);
     let mut bytes = root.clone();
     for p in &pages {
         bytes.extend_from_slice(p);
     }
-    for (b, t, c, _, _) in &sections {
-        bytes.extend_from_slice(b);
-        bytes.extend_from_slice(t);
-        for x in c {
+    for k in &sections {
+        bytes.extend_from_slice(&k.blocks);
+        bytes.extend_from_slice(&k.table);
+        for x in &k.chunks {
             bytes.extend_from_slice(x);
         }
     }
@@ -240,11 +248,9 @@ mod tests {
     #[test]
     fn values_with_one_hash_share_a_list() {
         // (A key of many values: some share a hash at its length, and their lists merge.)
-        let values: Vec<(String, Vec<(u32, u32)>)> = (0..5000).map(|i| (format!("v{i}"), vec![(i % 7, 1)])).collect();
-        let k = Key { name: "k".into(), values };
-        let (_, table, chunks, records, bits) = section(&k);
-        assert_eq!(records, 5000);
-        assert_eq!(bits, 21);
-        assert!(chunks.len() > 1 && !table.is_empty());
+        let values: Vec<(u32, Vec<(u32, u32)>)> = (0..5000).map(|i| (murmur3(format!("v{i}").as_bytes(), 0), vec![(i % 7, 1)])).collect();
+        let s = section(Key { name: "k".into(), values });
+        assert_eq!((s.records, s.values, s.bits), (5000, 5000, 21));
+        assert!(s.chunks.len() > 1 && !s.table.is_empty());
     }
 }
