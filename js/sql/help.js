@@ -97,7 +97,7 @@ export const TABLES = {
 // those read from the map's data by a tag in a place. (The sidebar's sections, and Start here's.)
 const GROUP = { names: "By name…", addresses: "By name…", crossings: "By name…", pois: "By tag/place…", junctions: "By tag/place…" };
 const CARD = { names: "places by name", addresses: "house numbers", crossings: "street intersections", pois: "map features", junctions: "where ways meet" };
-const NEEDS = { names: "needs a name", addresses: "needs a number or a box", crossings: "needs at least one street", pois: "needs a tag and a box", junctions: "needs a tag and a box" };
+const NEEDS = { names: "needs a name", addresses: "needs a number or a box", crossings: "needs at least one street", pois: "best with a tag and a box", junctions: "best with a tag and a box" };
 const TAG = { read: ["k", "limits network data"], box: ["k", "limits network data"], has_tag: ["k", "limits network data"] };
 
 // The functions, in groups: [heading, [call, what it does, whether it limits network data
