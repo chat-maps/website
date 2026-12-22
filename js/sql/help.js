@@ -57,7 +57,7 @@ export const TABLES = {
   },
   pois: {
     blurb: "Every feature in the map's data, indexed by each of its tags. Cafés, parks, bus stops, ski runs, boundaries: anything OSM maps.",
-    needs: "<b>Needs a tag and a box.</b> <code>kind = 'amenity=cafe'</code> (or <code>like 'amenity=%'</code>), and <code>within(geom, …)</code> or <code>lon</code>/<code>lat</code> ranges. <b>TODO:</b> say that without a tag, in a box at most 1 km across, it reads every feature (kind NULL). <b>TODO:</b> say that <code>has_tag(tags, 'key=value')</code> with no kind needs no box: it works anywhere (kind NULL).",
+    needs: "<b>Best with a tag and a box.</b> <code>kind = 'amenity=cafe'</code> (or <code>like 'amenity=%'</code>), and <code>within(geom, …)</code> or <code>lon</code>/<code>lat</code> ranges.<br>Can be used without a tag on boxes at most 1 km across, will read every feature.<br>Can be used without a box when <code>has_tag(tags, 'key')</code> (or <code>has_tag(tags, 'key=value')</code> or <code>tags->>'key' = 'value'</code>) is present.",
     cols: [
       ["kind", "One tag, <code>key=value</code>. A feature with several tags will appear as multiple rows, once per tag.", "read"],
       ["name", "Its <code>name</code> tag, if any."],
@@ -105,7 +105,7 @@ const FUNCTIONS = [
     ["within(geom, place)", "Keeps the rows inside a place, and reads only the areas its outline touches. A place is a name (<code>'Kitchener'</code>), an OSM id (<code>'r2062153'</code>), a circle (<code>around()</code>) or a shape (<code>n.shape</code>).<br>TIP: <code>Waterloo, Ontario</code> is safer than <code>Waterloo</code> !", true],
     ["around(geom, metres)", "A circle, for <code>within()</code>: <code>within(a.geom, around(n.geom, 300))</code>, within 300 m of each <code>n</code>. Reads only the circle's box.", true],
     ["outline(place)", "The outline <code>within()</code> uses for a place, as a shape, to draw it: <code>select outline('Kitchener') as shape</code>."],
-    ["has_tag(tags, 'key=value')", "<code>pois</code> only: whether a feature has the tag (or <code>'key'</code>, any value). Reads only what has it.", true],
+    ["has_tag(tags, 'key=value')", "<code>pois</code> only: whether a feature has the tag (or <code>'key'</code>, any value). Reads only what has it. Alternate syntax: <code>tags->>'key' = 'value'</code>", true],
   ]],
   ["Measuring", [
     ["distance(a, b)", "Metres between two points, or shapes (a line's or an area's nearest edge)."],
