@@ -12,13 +12,13 @@ import { thumbOf } from "./examples.js";
 export const TABLES = {
   names: {
     blurb: "Anything with a name: shops, parks, schools, streets, places.",
-    needs: "<b>Needs a name.</b> Must filter on <code>name</code> or <code>alias</code>. e.g. <code>name = 'Tim Hortons'</code> or <code>alias like 'tim hort%'</code>, or <code>name like '%public library%'</code>.",
+    needs: "<b>Needs a name.</b> Must filter on <code>name</code> or <code>alias</code>. e.g. <code>name = 'Tim Hortons'</code> or <code>alias like 'tim hort%'</code>.",
     cols: [
       ["name", "Its <code>name</code>, else its <code>brand</code>, else the first of its other names (see <code>alias</code>).", "read"],
       ["alias", "Any of its names: its <code>name</code>, <code>alt_name</code>, <code>loc_name</code>, <code>short_name</code>, <code>official_name</code>, <code>old_name</code> or <code>brand</code>, each of a <code>;</code>-separated list. A thing has a row for each of its names; <code>name</code> searches only the main one.", "read"],
       ["alias_key", "Which key the alias comes from: <code>name</code>, <code>alt_name</code>, <code>loc_name</code>, <code>short_name</code>, <code>official_name</code>, <code>old_name</code> or <code>brand</code>."],
       ["osm", "Its OpenStreetMap id: n, w or r and a number, like r2062153."],
-      ["kind", "What it is: <code>amenity=cafe</code>, <code>highway=residential</code>… When a thing has multiple kinds, only one is shown.  TODO: join against the pois table to find all of its kinds."],
+      ["kind", "What it is: <code>amenity=cafe</code>, <code>highway=residential</code>… When a thing has multiple kinds, only one is shown. You can join against <code>pois</code> to compute its full set of tags."],
       ["addr", "Its <code>addr:housenumber</code> and <code>addr:street</code>, as <code>35 King Street</code>, where it has both."],
       ["town", "The city, town, village or hamlet it's in, or nearest to, computed by finding the administrative boundary that contains its lat/lon."],
       ["region", "Its town's region (OSM <code>admin_level</code> 4), in English where OSM has it."],
@@ -41,7 +41,7 @@ export const TABLES = {
       ["country", "Its town's country (OSM <code>admin_level</code> 2), in English where OSM has it."],
       ["lon, lat, geom", "Its point for nodes, or a point in/on the shape for ways/relations. <code>geom</code> is the same point as GeoJSON", "box"],
     ],
-    examples: ["an address", "every address on a street", "35 King Street, the planet over"],
+    examples: ["an address", "every address on a street", "every 10 Downing Street in the world"],
   },
   crossings: {
     blurb: "Where two streets meet. Each crossing exists in both orders: <code>a</code> King, <code>b</code> Queen, and <code>a</code> Queen, <code>b</code> King.",
@@ -137,7 +137,7 @@ export const NEAREST = {
 };
 
 // The example on "How a query reads": each condition numbered, as the notes beside it.
-export const READS = { label: "Kitchener's cafés with outdoor seating", shows: "map", sql: `select name, lon, lat\nfrom pois\nwhere kind = 'amenity=cafe'\n  and within(geom, 'Kitchener')\n  and json_extract(tags, '$.outdoor_seating') = 'yes'` };
+export const READS = { label: "Paris cafés with coffee in their name", shows: "map", sql: `select name, lon, lat\nfrom pois\nwhere kind = 'amenity=cafe'\n  and within(geom, 'Paris, France')\n  and name like '%coffee%'` };
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
@@ -310,8 +310,8 @@ export function openHelp({ examples, onTry, page, current = () => null }) {
       // lines: Claude's rough draft, for Colin to rewrite.)
       const label = (p) => PAGES.find(([q]) => q === p)[1];
       const link = (p, line) => { const a = el("a", "help-card help-mini", `<b>${esc(label(p))}</b><p>${esc(line)}</p>`); a.href = "#"; a.addEventListener("click", (e) => { e.preventDefault(); go(p); }); return a; };
-      parts.push(el("p", "help-lede", "Only the data necessary for your query is fetched. Conditions in the query's <code>where</code> inform which slices of the planet are read."));
-      const pre = el("pre", "", highlight(READS.sql).replace(/(&#39;|')amenity=cafe'<\/span><\/span>/, "$&<sup class=\"n\">2</sup>").replace(/Kitchener'<\/span>\)<\/span>/, "$&<sup class=\"n\">3</sup>").replace(/'yes'<\/span>/, "$&<sup class=\"n\">4</sup>").replace('<span class="kw">from</span> pois', '<span class="kw">from</span> <span class="read">pois</span><sup class="n">1</sup>'));
+      parts.push(el("p", "help-lede", "Only the data used by your query is fetched. Its <code>where</code> clause informs which slices of the planet are needed."));
+      const pre = el("pre", "", highlight(READS.sql).replace(/(&#39;|')amenity=cafe'<\/span><\/span>/, "$&<sup class=\"n\">2</sup>").replace(/Paris, France'<\/span>\)<\/span>/, "$&<sup class=\"n\">3</sup>").replace(/'%coffee%'<\/span>/, "$&<sup class=\"n\">4</sup>").replace('<span class="kw">from</span> pois', '<span class="kw">from</span> <span class="read">pois</span><sup class="n">1</sup>'));
       const ex = card(READS); ex.querySelector("pre").replaceWith(pre);
       const grid = el("div", "help-split");
       grid.append(el("ol", "help-anno",
@@ -319,8 +319,8 @@ export function openHelp({ examples, onTry, page, current = () => null }) {
         "<li><b>What:</b> <code>kind</code> picks which features are read: only cafés.</li>" +
         "<li><b>Where:</b> <code>within()</code> (or <code>intersects()</code>) limits results to only those inside of a named administrative boundary. <code>lon</code> and <code>lat</code> ranges can do the same for a box.</li>" +
         "<li><b>Checked after:</b> other <code>where</code> clauses are evaluated after the data is fetched, they don't help to limit network reads.</li>"), ex);
-      parts.push(grid, el("p", "help-lede", "If you forget to add a filter to constrain the size of your request, the query will stop and ask you to add one."));
-      parts.push(el("p", "help-lede", "Results are streamed until the query is complete or the data read limit (in MB) is reached. You can increase the limit if desired."));
+      parts.push(grid, el("p", "help-lede", "Without a filter to limit its size, the query will stop and ask for one."));
+      parts.push(el("p", "help-lede", "Results are streamed until the query is complete or the <a href=\"#\" data-go=\"budget\">configurable data read limit</a> is reached."));
       parts.push(el("h4", "help-step", "Pick a table"));
       let cards, group;
       for (const [t, d] of Object.entries(TABLES)) {
