@@ -19,7 +19,7 @@ use crate::jsmath;
 use crate::keys::query_keys;
 use crate::records::Parser;
 use crate::themes::{head_and_tallies, poi_pieces, theme_of, way_names_of, PIECE, THEMES};
-use rustc_hash::FxHashMap;
+use rustc_hash::{FxHashMap, FxHashSet};
 use serde_json::{Map, Value};
 use std::collections::{BTreeMap, HashSet};
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -141,9 +141,9 @@ pub struct Converted {
     pub way_names: usize,
     pub chunks: [usize; 7],
     pub pieces: Vec<usize>,
-    /// Each theme's blocks (#724, BLOCK): [size, box] each, the box on blocks_box's scale;
+    /// Each theme's blocks (#724, BLOCK): [size, box, points' box] each, on blocks_box's scale;
     /// empty: the theme in one (poi's: its pieces, never blocks).
-    pub blocks: [Vec<(usize, [u8; 4])>; 7],
+    pub blocks: [Vec<(usize, [u8; 4], [u8; 4])>; 7],
     pub big: usize,
     /// Its head's tallies (#585), as tallies.bin keeps them: columns::encode_tallies.
     pub tallies: Vec<u8>,
@@ -253,6 +253,27 @@ pub fn blocks_box(tile: [f64; 4], b: [f64; 4]) -> [u8; 4] {
     [q(b[0], tile[0], tile[2], false), q(b[1], tile[1], tile[3], false), q(b[2], tile[0], tile[2], true), q(b[3], tile[1], tile[3], true)]
 }
 
+/// A record's row's point, as the SQL page's pois has it (js/sql/reader.js poiRows, its
+/// "@point" from js/goblin/index.js query, #773): with a huge shape (big), its outline's
+/// label point if it has one, else its own; a relation whose shape its members make, its
+/// own; else its shape's (a point's own), its outline's, or its own. Its own: p, else its
+/// box's middle. None: no point at all.
+pub fn row_point(r: &Rec, big: bool) -> Option<[f64; 2]> {
+    use crate::geometry::label_point;
+    let own = || r.p.or(r.b.map(|b| [(b[0] + b[2]) / 2.0, (b[1] + b[3]) / 2.0]));
+    if big {
+        return if r.g.is_none() && r.o.is_some() { r.o.as_ref().map(label_point) } else { own() };
+    }
+    if r.t == 2 && r.m.is_some() && r.g.is_none() && r.o.is_none() {
+        return own();
+    }
+    match (&r.g, &r.o) {
+        (Some(Geom::Point(p)), _) => Some(*p),
+        (Some(g), _) => Some(label_point(g)),
+        (None, Some(o)) => Some(label_point(o)),
+        (None, None) => own(),
+    }
+}
 fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, grid_on: bool, tile: [f64; 4], block: usize) -> Converted {
     let gz = gzip;
     records.retain(|r| !shape_only(r));
@@ -265,6 +286,8 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, grid_on: bool,
     // (Before their huge shapes are taken off: a whole record's weight.)
     let kind_weights = kind_weights(&records);
     let mut bigs: Vec<Vec<u8>> = Vec::new();
+    // (Those with a huge shape, by type and id: their rows' points are their own, row_point.)
+    let mut had_big: FxHashSet<(u8, i64)> = FxHashSet::default();
     let mut big = String::from("[");
     let mut at = 0usize;
     for r in &mut records {
@@ -274,6 +297,7 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, grid_on: bool,
             let sq = if kind == "g" { r.sq.clone() } else { None };
             let one = Rec { t: r.t, id: r.id, tags: Vec::new(), p: r.p, b: None, tl: 0, pt: None, wz: None, ca: None, cl: None, g: Some(g.clone()), o: None, m: None, sq, pa: None, j: None };
             let b = gz(&encode(&[&one], false).plain);
+            had_big.insert((r.t, r.id));
             if bigs.len() > 0 {
                 big.push(',');
             }
@@ -344,17 +368,27 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, grid_on: bool,
     // Hilbert curve over the tile, by their boxes' middles, cut by weight into as many as its
     // bytes are blocks; each gzipped on its own (the smaller encoding by its size before gzip,
     // not gzipped twice), with the box of its records' boxes. A small box reads those it meets.
-    let mut blocks: [Vec<(usize, [u8; 4])>; 7] = Default::default();
+    // Each block's points' box too (#724): of its rows' points (row_point), for a query of
+    // rows by their points (the SQL page's pois), which reads a block only if both meet
+    // its box. Routes along the curve by their points, not their boxes' middles: a long
+    // route's box meets most boxes, its point few (a small box with no tag, in France: its
+    // routes 34 MB -> 6, the map's by their boxes 34 -> 40).
+    let mut blocks: [Vec<(usize, [u8; 4], [u8; 4])>; 7] = Default::default();
     if block > 0 {
         for i in 1..parts.len() {
             if chunks[i].len() <= 2 * block {
                 continue;
             }
             let mut rs = parts[i].clone();
+            let by_point = i == 6;
             let key = |r: &Rec| {
                 let b = box_of(r).unwrap_or([tile[0], tile[1], tile[0], tile[1]]);
+                let c = match by_point.then(|| row_point(r, had_big.contains(&(r.t, r.id)))).flatten() {
+                    Some(p) => p,
+                    None => [(b[0] + b[2]) / 2.0, (b[1] + b[3]) / 2.0],
+                };
                 let f = |v: f64, lo: f64, hi: f64| (((v - lo) / (hi - lo)).clamp(0.0, 1.0) * 65535.0) as u32;
-                crate::hilbert(f((b[0] + b[2]) / 2.0, tile[0], tile[2]), f((b[1] + b[3]) / 2.0, tile[1], tile[3]))
+                crate::hilbert(f(c[0], tile[0], tile[2]), f(c[1], tile[1], tile[3]))
             };
             rs.sort_by_cached_key(|r| key(r));
             let n = chunks[i].len().div_ceil(block);
@@ -376,12 +410,27 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, grid_on: bool,
                 let both = encode(rs, true);
                 let gz_of = gz(if both.keysets.len() < both.plain.len() { &both.keysets } else { &both.plain });
                 let mut bb = [f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY];
+                let mut pb = bb;
                 for r in rs {
                     if let Some(b) = box_of(r) {
                         bb = [bb[0].min(b[0]), bb[1].min(b[1]), bb[2].max(b[2]), bb[3].max(b[3])];
                     }
+                    // (Every point its row might have, row_point's and the others, so one
+                    // a little off isn't lost: its own, its shape's, its outline's. None:
+                    // anywhere.)
+                    let mut pts: Vec<[f64; 2]> = row_point(r, had_big.contains(&(r.t, r.id))).into_iter().collect();
+                    pts.extend(r.p.or(r.b.map(|b| [(b[0] + b[2]) / 2.0, (b[1] + b[3]) / 2.0])));
+                    pts.extend(r.g.as_ref().map(crate::geometry::label_point));
+                    pts.extend(r.o.as_ref().map(crate::geometry::label_point));
+                    if pts.is_empty() {
+                        pts = vec![[f64::NEG_INFINITY; 2], [f64::INFINITY; 2]];
+                    }
+                    const E: f64 = 1e-4;
+                    for [x, y] in pts {
+                        pb = [pb[0].min(x - E), pb[1].min(y - E), pb[2].max(x + E), pb[3].max(y + E)];
+                    }
                 }
-                blocks[i].push((gz_of.len(), blocks_box(tile, bb)));
+                blocks[i].push((gz_of.len(), blocks_box(tile, bb), blocks_box(tile, pb)));
                 bytes.extend_from_slice(&gz_of);
             }
             parts[i] = out.concat();
@@ -634,7 +683,7 @@ pub fn run(src: &str, out: &str) {
                     t.insert("pieces".into(), c.pieces.iter().map(|&n| Value::from(n)).collect());
                 }
                 if c.blocks.iter().any(|b| !b.is_empty()) {
-                    t.insert("blocks".into(), c.blocks.iter().map(|b| Value::Array(b.iter().map(|(n, q)| serde_json::json!([n, q[0], q[1], q[2], q[3]])).collect())).collect());
+                    t.insert("blocks".into(), c.blocks.iter().enumerate().map(|(i, b)| Value::Array(b.iter().map(|(n, q, p)| if i == 6 { serde_json::json!([n, q[0], q[1], q[2], q[3], p[0], p[1], p[2], p[3]]) } else { serde_json::json!([n, q[0], q[1], q[2], q[3]]) }).collect())).collect());
                 }
                 t.insert("big".into(), c.big.into());
                 t.insert("bytes".into(), c.bytes.len().into());
