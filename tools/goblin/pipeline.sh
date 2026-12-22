@@ -3,7 +3,7 @@
 #   tools/goblin/pipeline.sh REGION [NAME]
 # REGION is one of tools/goblin/regions.json; NAME (default REGION-YYYYMMDD, the GOB's
 # date) is where it goes: files.furfle.com/site/goblin/NAME/. Steps: the GOB (sliced,
-# or the planet's whole), the sidecar (every shape its own: IDS none, #608), its packs, their
+# the planet's whole, or an OpenPlanetData region's own: ontario-opd), the sidecar (every shape its own: IDS none, #608), its packs, their
 # by-kind and named-areas copies (goblin-rs kinds, #333, #383), their head columns
 # (goblin-rs columns, #333), its street crossings
 # (goblin-rs crossings, #350), the name index (goblin-rs names, by the areas of
@@ -44,7 +44,7 @@ WORK=${WORK:-goblin-work/$REGION}
 BOXES=$(node -e '
   const r = require(process.argv[1])[process.argv[2]];
   if (r === undefined) { console.error(`no region "${process.argv[2]}" in regions.json`); process.exit(1); }
-  console.log(r === null ? "planet" : r.map((b) => b.join(",")).join(" "));
+  console.log(r === null ? "planet" : typeof r === "string" ? `opd:${r}` : r.map((b) => b.join(",")).join(" "));
 ' "$REPO/tools/goblin/regions.json" "$REGION")
 mkdir -p "$WORK"
 log() { echo "[$(date -u +%H:%M:%S)] $*"; }
@@ -135,6 +135,9 @@ if [ ! -s "$GOB" ]; then
   if [ "$BOXES" = planet ]; then
     # (vm-setup.sh starts this as it sets up: then it waits for that download.)
     step gob "$REPO/tools/goblin/fetch-planet.sh" "$GOB"
+  elif [ "${BOXES#opd:}" != "$BOXES" ]; then
+    # (An OpenPlanetData region's own GOB, cut from the same daily snapshot as its PBF.)
+    step gob env OPD_REGION="${BOXES#opd:}" "$REPO/tools/goblin/fetch-planet.sh" "$GOB"
   else
     # shellcheck disable=SC2086
     step gob node "$REPO/tools/goblin/slice.mjs" "$GOB.part" $BOXES
