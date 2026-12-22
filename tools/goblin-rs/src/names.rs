@@ -2221,7 +2221,7 @@ impl Table {
             return;
         }
         self.new_part(); // (an area's blocks in parts of their own)
-        let level = if self.name == "addrst" { ADDRST_LEVEL } else { LEVEL };
+        let level = if self.name == "addrst" || self.name == "addrst_osm" { ADDRST_LEVEL } else { LEVEL };
         let bufs: Vec<Vec<u8>> = blocks.par_iter().map_init(|| zstd::bulk::Compressor::new(level).unwrap(), |c, (_, text, _)| c.compress(text.as_bytes()).unwrap()).collect();
         for ((first, _, _), buf) in blocks.iter().zip(bufs) {
             let (o, n) = self.put(&buf, cfg);
