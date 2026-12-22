@@ -1026,7 +1026,7 @@ struct Made {
     sum: Vec<u8>,
     /// Its records' tags, (key, value, records), of those whose first kind is its own (the
     /// tag index's, #730: tagindex.rs); none for the named areas'.
-    tags: Vec<(String, String, u32)>,
+    tags: Vec<(String, u32, u32)>,
 }
 /// One unit's records (pass 2), in order, into each kind's blocks, encoded as they're made.
 struct Blocker<'a> {
@@ -1085,17 +1085,18 @@ fn made(list: Vec<Line>, keys: Option<&HashSet<String>>, cap_block: usize, tags:
     let recs = Parser::new(text.as_bytes()).records().unwrap_or_else(|e| panic!("{e}"));
     let refs: Vec<&Rec> = recs.iter().collect();
     // (Each record's tags in its first kind's block alone: kinds_of's, in the pack's order.)
-    let mut counted: FxHashMap<(&str, &str), u32> = FxHashMap::default();
+    // (A value as its hash, tagindex.rs's: values with one are one there.)
+    let mut counted: FxHashMap<(&str, u32), u32> = FxHashMap::default();
     if tags {
         for r in &recs {
             if kinds_of(r).iter().min_by(|a, b| js_cmp(a, b)) == Some(&kind) {
                 for (k, v) in &r.tags {
-                    *counted.entry((k.as_str(), v.as_str())).or_default() += 1;
+                    *counted.entry((k.as_str(), crate::tagindex::murmur3(v.as_bytes(), 0))).or_default() += 1;
                 }
             }
         }
     }
-    let tags = counted.into_iter().map(|((k, v), n)| (k.to_string(), v.to_string(), n)).collect();
+    let tags = counted.into_iter().map(|((k, h), n)| (k.to_string(), h, n)).collect();
     let both = encode(&refs, true);
     let (a, b) = (gzip(&both.plain), gzip(&both.keysets));
     let bytes = if b.len() < a.len() { b } else { a };
@@ -1157,19 +1158,26 @@ fn cell(list: Vec<String>, size: usize, bits: u32, cell_max: usize, q: &str, sub
     }
 }
 
-/// The tag index's tags, as blocks are made (#730): each key and key=value once, and
-/// (key=value, records, unit, its block there) for each block that has it.
-#[derive(Default)]
+/// The tag index's tags, as blocks are made (#730): each key's name once, and for each
+/// block, (key, value's hash, records, unit, its block there) for each of its tags, onto
+/// disk as they come, in BUCKETS files by key (a key's all in one): the planet's are
+/// hundreds of millions, more than memory holds (out of memory at 16 GB, before).
 struct Tags {
+    dir: String,
     key_ids: FxHashMap<String, u32>,
     key_names: Vec<String>,
-    kv_ids: FxHashMap<(u32, String), u32>,
-    kvs: Vec<(u32, String)>,
-    pairs: Vec<(u32, u32, u32, u32)>,
+    files: Vec<zstd::Encoder<'static, BufWriter<File>>>,
 }
+const BUCKETS: u32 = 64;
 impl Tags {
-    fn add(&mut self, u: u32, j: u32, tags: Vec<(String, String, u32)>) {
-        for (k, v, n) in tags {
+    fn new(dir: String) -> Tags {
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let files = (0..BUCKETS).map(|b| zstd::Encoder::new(BufWriter::new(File::create(format!("{dir}/{b}")).unwrap()), 1).unwrap()).collect();
+        Tags { dir, key_ids: FxHashMap::default(), key_names: Vec::new(), files }
+    }
+    fn add(&mut self, u: u32, j: u32, tags: Vec<(String, u32, u32)>) {
+        for (k, h, n) in tags {
             let key = match self.key_ids.get(&k) {
                 Some(&id) => id,
                 None => {
@@ -1179,33 +1187,45 @@ impl Tags {
                     id
                 }
             };
-            let kv = match self.kv_ids.get(&(key, v.clone())) {
-                Some(&id) => id,
-                None => {
-                    let id = self.kvs.len() as u32;
-                    self.kvs.push((key, v.clone()));
-                    self.kv_ids.insert((key, v), id);
-                    id
-                }
-            };
-            self.pairs.push((kv, n, u, j));
+            let mut b = [0u8; 20];
+            for (i, x) in [key, h, n, u, j].iter().enumerate() {
+                b[4 * i..4 * i + 4].copy_from_slice(&x.to_le_bytes());
+            }
+            self.files[(key % BUCKETS) as usize].write_all(&b).unwrap();
         }
     }
-    /// Its keys, their blocks numbered: place[unit][its block] says the kind and its
-    /// block there, numbers[kind][its block] the number.
-    fn keys(&mut self, place: &[Vec<(u32, u32)>], numbers: &[Vec<u32>]) -> Vec<crate::tagindex::Key> {
-        self.kv_ids = FxHashMap::default();
-        let mut by_kv: Vec<Vec<(u32, u32)>> = vec![Vec::new(); self.kvs.len()];
-        for &(kv, n, u, j) in &self.pairs {
-            let (k, seq) = place[u as usize][j as usize];
-            by_kv[kv as usize].push((numbers[k as usize][seq as usize], n));
+    /// Its keys' sections, their blocks numbered: place[unit][its block] says the kind and
+    /// its block there, numbers[kind][its block] the number. A bucket at a time.
+    fn sections(self, place: &[Vec<(u32, u32)>], numbers: &[Vec<u32>]) -> Vec<crate::tagindex::Section> {
+        for f in self.files {
+            f.finish().unwrap().flush().unwrap();
         }
-        self.pairs = Vec::new();
-        let mut keys: Vec<crate::tagindex::Key> = self.key_names.iter().map(|k| crate::tagindex::Key { name: k.clone(), values: Vec::new() }).collect();
-        for ((key, v), list) in std::mem::take(&mut self.kvs).into_iter().zip(by_kv) {
-            keys[key as usize].values.push((v, list));
+        let mut out = Vec::new();
+        for b in 0..BUCKETS {
+            let f = format!("{}/{b}", self.dir);
+            let raw = zstd::decode_all(File::open(&f).unwrap()).unwrap();
+            std::fs::remove_file(&f).unwrap();
+            let num = |r: &[u8], i: usize| u32::from_le_bytes(r[4 * i..4 * i + 4].try_into().unwrap());
+            // (key, hash, block, records)
+            let mut rows: Vec<(u32, u32, u32, u32)> = raw
+                .chunks_exact(20)
+                .map(|r| {
+                    let (k, seq) = place[num(r, 3) as usize][num(r, 4) as usize];
+                    (num(r, 0), num(r, 1), numbers[k as usize][seq as usize], num(r, 2))
+                })
+                .collect();
+            drop(raw);
+            rows.par_sort_unstable();
+            let mut keys: Vec<crate::tagindex::Key> = Vec::new();
+            for g in rows.chunk_by(|a, b| a.0 == b.0) {
+                let values = g.chunk_by(|a, b| a.1 == b.1).map(|v| (v[0].1, v.iter().map(|x| (x.2, x.3)).collect())).collect();
+                keys.push(crate::tagindex::Key { name: self.key_names[g[0].0 as usize].clone(), values });
+            }
+            drop(rows);
+            out.extend(keys.into_par_iter().map(crate::tagindex::section).collect::<Vec<_>>());
         }
-        keys
+        let _ = std::fs::remove_dir_all(&self.dir);
+        out
     }
 }
 
@@ -1305,7 +1325,7 @@ pub fn run(src: &str, dir: &str) {
     let mut stats = Stats::default();
     // The tag index's (#730): its tags, and each block's place, (unit, its block there) ->
     // (kind, its block there): numbered once the pack is written.
-    let mut tags = Tags::default();
+    let mut tags = (!areas).then(|| Tags::new(format!("{tmp}-tags")));
     let mut place: Vec<Vec<(u32, u32)>> = Vec::new();
     {
         let mut by_cell: std::collections::BTreeMap<u64, Vec<String>> = std::collections::BTreeMap::new();
@@ -1369,7 +1389,9 @@ pub fn run(src: &str, dir: &str) {
                     list.into_iter()
                         .enumerate()
                         .map(|(j, m)| {
-                            tags.add(u as u32, j as u32, m.tags);
+                            if let Some(t) = tags.as_mut() {
+                                t.add(u as u32, j as u32, m.tags);
+                            }
                             f.write_all(&m.bytes).unwrap();
                             sf.write_all(&m.sum).unwrap();
                             let d = Done { at, len: m.bytes.len() as u64, sum_at, sum_len: m.sum.len() as u32 };
@@ -1501,9 +1523,11 @@ pub fn run(src: &str, dir: &str) {
     entry.insert("index".into(), format!("{stem}.json").into());
     entry.insert("version".into(), version.into());
     if !areas {
-        let (bytes, m) = crate::tagindex::encode(&tag_blocks, tags.keys(&place, &numbers));
+        let sections = tags.unwrap().sections(&place, &numbers);
+        let n = sections.len();
+        let (bytes, m) = crate::tagindex::encode(&tag_blocks, sections);
         std::fs::write(format!("{dir}/tags.bin"), &bytes).unwrap();
-        println!("tags.bin: {} keys, {} blocks, {:.2} MB", tags.key_names.len(), tag_blocks.len(), bytes.len() as f64 / 1e6);
+        println!("tags.bin: {n} keys, {} blocks, {:.2} MB", tag_blocks.len(), bytes.len() as f64 / 1e6);
         entry.insert("tags".into(), Value::Object(m));
     }
     ix.insert(stem.into(), Value::Object(entry));
