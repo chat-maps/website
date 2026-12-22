@@ -41,6 +41,7 @@
 import { norm } from "../core/filters.js";
 import { plainStreet, cellOf, LOCAL_ZOOM, NAME_TAGS, osmOf } from "../goblin/names.js";
 import * as geo from "./geometry.js";
+import { KEYS as KIND_KEYS } from "../goblin/kinds.js";
 
 const key = (s) => norm(s).trim();
 const num = (s) => (s == null || s === "" ? null : +s / 1e5);
@@ -235,6 +236,15 @@ export const TABLES = {
       if (rel) {
         const p = this.plan(c, [0, 0, 0, 0]);
         return p && !p.error ? { ...p, relation: +String(rel.v).slice(1) } : p;
+      }
+      // A tag of a kind's key, in a box too big to read every kind in (#755): as that kind,
+      // the same records (a record has a kind for each kind key it has), but only the box's
+      // blocks, and the tiles' themes too. (Its first has_tag() of a kind key with a value,
+      // else the first's key: like 'key=%'.)
+      if (!c.kind && c.tags?.length && bbox && !smallBox(bbox)) {
+        const ofKind = c.tags.map(({ v }) => tagOf(v)).filter(([k]) => KIND_KEYS.includes(k));
+        const [k, v] = ofKind.find(([, x]) => x !== "*") || ofKind[0] || [];
+        if (k) return this.plan({ ...c, kind: [v === "*" ? { op: "like", v: `${k}=%` } : { op: "eq", v: `${k}=${v}` }] }, bbox);
       }
       // A tag without a kind, anywhere or in a box too big to read every kind in (#730): the
       // tag index's blocks, of the first has_tag() with a value (else the first's key).
