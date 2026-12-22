@@ -18,6 +18,8 @@
 // hash share a list: one that isn't in the data may match (about 2^-F), and its blocks
 // are read for nothing (their rows are tested after).
 // Every number a varint (7 bits a byte, low first; the top bit: more).
+// In parts (#743, index.json's version 2): tags.N.bin, their starts in its "parts", each
+// piece in one part; the offsets above are in the parts as one. (Version 1: tags.bin.)
 
 const utf8 = new TextEncoder(), text = new TextDecoder();
 

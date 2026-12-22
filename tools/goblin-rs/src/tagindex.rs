@@ -26,7 +26,11 @@
 //!   chunk: its hashes, in order, each: its gap from the one before (the first's from 0),
 //!   then its blocks as a key's are.
 //! Every number a varint (7 bits a byte, low first; the top bit: more).
-//! index.json's kinds says where: "tags": { file, root (its length), version }.
+//! In parts (#743), tags.0.bin, tags.1.bin…, of at most PART_MAX (a piece bigger than that,
+//! in a part of its own), cut between pieces: a piece is in one part. Its offsets above are
+//! in the parts as one. (One file of 713 MB, the planet's, was once sent whole for a range
+//! of it.) index.json's kinds says where: "tags": { parts (each's start), root (its
+//! length), version: 2 }. (Version 1: one file, "file": "tags.bin".)
 use crate::gzip::gzip;
 use crate::relindex::put;
 use rayon::prelude::*;
@@ -34,6 +38,8 @@ use serde_json::{Map, Value};
 use std::collections::BTreeMap;
 
 pub const VERSION: u64 = 1;
+/// index.json's: in parts (#743).
+pub const FILE_VERSION: u64 = 2;
 pub const PAGE: usize = 1024;
 /// A value chunk's numbers, before gzip, at about this many bytes: a lookup reads one.
 pub const CHUNK: usize = 16 * 1024;
@@ -165,8 +171,8 @@ pub fn section(k: Key) -> Section {
     Section { name: k.name, blocks, table, chunks: chunks.into_iter().map(|c| c.1).collect(), records, values, bits }
 }
 
-/// The file's bytes, and what index.json says of it.
-pub fn encode(blocks: &[Block], mut sections: Vec<Section>) -> (Vec<u8>, Map<String, Value>) {
+/// The parts' bytes (tags.N.bin, in order), and what index.json says of them.
+pub fn encode(blocks: &[Block], mut sections: Vec<Section>, part_max: usize) -> (Vec<Vec<u8>>, Map<String, Value>) {
     sections.sort_by(|a, b| a.name.cmp(&b.name));
     let pages: Vec<Vec<u8>> = blocks
         .par_chunks(PAGE)
@@ -202,22 +208,36 @@ pub fn encode(blocks: &[Block], mut sections: Vec<Section>) -> (Vec<u8>, Map<Str
         put(&mut root, (k.table.len() + k.chunks.iter().map(|x| x.len()).sum::<usize>()) as u64);
     }
     let root = gzip(&root);
-    let mut bytes = root.clone();
+    let root_len = root.len();
+    // (Each piece in one part: a new one where it wouldn't fit.)
+    let mut parts: Vec<Vec<u8>> = vec![Vec::new()];
+    let mut starts: Vec<Value> = vec![0.into()];
+    let mut at = 0usize;
+    let mut add = |piece: &[u8]| {
+        let cur = parts.last().unwrap();
+        if !cur.is_empty() && cur.len() + piece.len() > part_max {
+            parts.push(Vec::new());
+            starts.push(at.into());
+        }
+        parts.last_mut().unwrap().extend_from_slice(piece);
+        at += piece.len();
+    };
+    add(&root);
     for p in &pages {
-        bytes.extend_from_slice(p);
+        add(p);
     }
     for k in &sections {
-        bytes.extend_from_slice(&k.blocks);
-        bytes.extend_from_slice(&k.table);
+        add(&k.blocks);
+        add(&k.table);
         for x in &k.chunks {
-            bytes.extend_from_slice(x);
+            add(x);
         }
     }
     let mut m = Map::new();
-    m.insert("file".into(), "tags.bin".into());
-    m.insert("root".into(), root.len().into());
-    m.insert("version".into(), VERSION.into());
-    (bytes, m)
+    m.insert("parts".into(), Value::Array(starts));
+    m.insert("root".into(), root_len.into());
+    m.insert("version".into(), FILE_VERSION.into());
+    (parts, m)
 }
 
 #[cfg(test)]
