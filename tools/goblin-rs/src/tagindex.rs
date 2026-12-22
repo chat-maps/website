@@ -16,7 +16,8 @@
 //! The file: its root, then the blocks' pages, then each key's section, each piece gzipped.
 //!   root: version, hash (1: murmur3, seed 0), F, the count of blocks, PAGE, then each
 //!   page's length; the count of keys, then each key's: its name (its UTF-8's length, then
-//!   it), its records, its values, its bits, and its pieces' lengths: blocks, table (0: one
+//!   it), its records, (version 2, #789) its records the copy doesn't hold (0: it has them
+//!   all, so has_tag() of it is answered by it alone; a key with none in it isn't here), its values, its bits, and its pieces' lengths: blocks, table (0: one
 //!   chunk, none), values (the table and the chunks). Its section: after the one before.
 //!   page: PAGE blocks (the last, the rest), each: where it starts in the pack (its gap
 //!   from the end of the one before; the first's from 0), its length, then its huge shapes
@@ -39,7 +40,7 @@ use rayon::prelude::*;
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
 
-pub const VERSION: u64 = 1;
+pub const VERSION: u64 = 2;
 /// index.json's: in parts (#743).
 pub const FILE_VERSION: u64 = 2;
 pub const PAGE: usize = 1024;
@@ -93,6 +94,8 @@ pub struct Block {
 /// same one are one), each with (block, records) in any order.
 pub struct Key {
     pub name: String,
+    /// Its records the copy doesn't hold (#789): 0, it has them all.
+    pub outside: u64,
     pub values: Vec<(u32, Vec<(u32, u32)>)>,
 }
 
@@ -103,6 +106,7 @@ pub struct Section {
     table: Vec<u8>,
     chunks: Vec<Vec<u8>>,
     records: u64,
+    outside: u64,
     values: usize,
     bits: u32,
 }
@@ -170,7 +174,7 @@ pub fn section(k: Key) -> Section {
     } else {
         Vec::new()
     };
-    Section { name: k.name, blocks, table, chunks: chunks.into_iter().map(|c| c.1).collect(), records, values, bits }
+    Section { name: k.name, blocks, table, chunks: chunks.into_iter().map(|c| c.1).collect(), records, outside: k.outside, values, bits }
 }
 
 /// The parts' bytes (tags.N.bin, in order), and what index.json says of them.
@@ -205,6 +209,7 @@ pub fn encode(blocks: &[Block], mut sections: Vec<Section>, part_max: usize) -> 
         put(&mut root, k.name.len() as u64);
         root.extend_from_slice(k.name.as_bytes());
         put(&mut root, k.records);
+        put(&mut root, k.outside);
         put(&mut root, k.values as u64);
         put(&mut root, k.bits as u64);
         put(&mut root, k.blocks.len() as u64);
@@ -273,7 +278,7 @@ mod tests {
     fn values_with_one_hash_share_a_list() {
         // (A key of many values: some share a hash at its length, and their lists merge.)
         let values: Vec<(u32, Vec<(u32, u32)>)> = (0..5000).map(|i| (murmur3(format!("v{i}").as_bytes(), 0), vec![(i % 7, 1)])).collect();
-        let s = section(Key { name: "k".into(), values });
+        let s = section(Key { name: "k".into(), outside: 0, values });
         assert_eq!((s.records, s.values, s.bits), (5000, 5000, 21));
         assert!(s.chunks.len() > 1 && !s.table.is_empty());
     }

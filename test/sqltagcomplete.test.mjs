@@ -1,0 +1,60 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// has_tag() alone, anywhere (#789): the tag index answers only for a key it has every
+// feature of. A key with few outside the themes the copy holds whole is held whole too
+// (goblin-rs themed keycounts.json.gz, kinds WIDEN_MAX): its strays copied in. Any other:
+// refused (js/sql/reader.js pois), not part of the answer.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { gzipSync, gunzipSync } from "node:zlib";
+import { openGoblin } from "../js/goblin/index.js";
+import { goblin } from "./goblin.helper.mjs";
+globalThis.onmessage = null; // (reader.js is a worker: it sets its own)
+const { forTests } = await import("../js/sql/reader.js");
+
+// Cafés with a brand, and one building with it too (a stray: copied in); and a surface,
+// mostly on roads (not: refused).
+const records = [];
+const at = (i) => [-80.6 + (i % 20) * 0.01, 43.3 + Math.floor(i / 20) * 0.01];
+for (let i = 0; i < 200; i++) records.push({ t: "n", id: i + 1, tags: { amenity: "cafe", brand: "Joe", ...(i < 10 ? { surface: "paved" } : {}) }, p: at(i) });
+const square = (x, y) => ({ type: "Polygon", coordinates: [[[x, y], [x + 0.0001, y], [x + 0.0001, y + 0.0001], [x, y]]] });
+records.push({ t: "w", id: 5002, tags: { building: "yes", brand: "Joe" }, p: [-80.5, 43.4], b: [-80.5, 43.4, -80.4999, 43.4001], g: square(-80.5, 43.4) });
+for (let i = 0; i < 300; i++) { const [x, y] = at(i); records.push({ t: "w", id: 6000 + i, tags: { highway: "service", surface: "asphalt" }, g: { type: "LineString", coordinates: [[x, y], [x + 0.001, y]] } }); }
+
+test("has_tag anywhere: a key with few strays copied whole, answered; one mostly outside, refused", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "tagcomplete-"));
+  try {
+    mkdirSync(join(dir, "src/tiles"), { recursive: true });
+    writeFileSync(join(dir, "src/tiles/1.json.gz"), gzipSync(JSON.stringify(records)));
+    writeFileSync(join(dir, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles: [{ tip: 1, zoom: 6, bbox: [-82, 42, -76, 46], features: records.length }] }));
+    const out = join(dir, "out");
+    goblin(["themed", join(dir, "src"), out], { env: { ...process.env, JOBS: "1" }, stdio: "ignore" });
+    const counts = JSON.parse(gunzipSync(readFileSync(join(out, "keycounts.json.gz"))));
+    assert.deepEqual([counts.brand, counts.surface], [[200, 1], [10, 300]]);
+    goblin(["kinds", join(dir, "src"), out], { env: { ...process.env, BLOCK_KB: "2" }, stdio: "ignore" });
+    const fetch = async (url, opts) => {
+      const all = readFileSync(join(out, url.slice("base".length).split("?")[0]));
+      const m = /^bytes=(\d+)-(\d+)$/.exec(opts?.headers?.Range || "");
+      return m ? new Response(all.subarray(+m[1], +m[2] + 1), { status: 206 }) : new Response(all);
+    };
+    const g = await openGoblin("base", { fetch });
+    assert.deepEqual([await g.tagComplete("brand"), await g.tagComplete("surface"), await g.tagComplete("amenity"), await g.tagComplete("nowhere")], [true, false, true, false]);
+    const pois = async (k, v) => {
+      forTests.use(await openGoblin("base", { fetch }));
+      const { chunks: [c] } = await forTests.pois({ rules: [{ [k]: v }], anyKind: true, tagged: [k, v], fields: ["osm"] });
+      return c.n ? new TextDecoder().decode(c.cols.osm.bytes).split("\u0001") : [];
+    };
+    const brand = await pois("brand", "Joe");
+    assert.equal(brand.length, 201);
+    assert.ok(brand.includes("w5002"), "the building, copied in");
+    await assert.rejects(pois("surface", "*"), /has_tag\(tags, 'surface'\) needs a box/);
+    // (A kind's query: the building not in it, filed under "~", not a kind's.)
+    forTests.use(await openGoblin("base", { fetch }));
+    const { chunks: [c] } = await forTests.pois({ rules: [{ amenity: "cafe" }], bbox: [-82, 42, -76, 46], fields: ["osm"] });
+    assert.equal(c.n, 200);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

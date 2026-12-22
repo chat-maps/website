@@ -155,6 +155,10 @@ pub struct Converted {
     /// (COVERABLE) that have each of its kinds' keys (KIND_KEYS), and of them all (the
     /// last): for goblin-rs kinds, which copies those of the rare keys too (#752).
     pub kind_weights: KindWeights,
+    /// Each key's records: in the themes the by-kind copy holds whole (poi, land, routes)
+    /// and in the rest (#789): for goblin-rs kinds, which copies the rest's too of a key
+    /// with few there (WIDEN_MAX), so has_tag() of it, anywhere, is complete.
+    pub key_counts: FxHashMap<String, [u64; 2]>,
 }
 
 /// The themes the by-kind copy holds only some of (kinds.rs covers, #752): buildings,
@@ -177,6 +181,36 @@ fn kind_weights(records: &[Rec]) -> KindWeights {
         }
     }
     w
+}
+fn key_counts(records: &[Rec]) -> FxHashMap<String, [u64; 2]> {
+    let mut out: FxHashMap<String, [u64; 2]> = FxHashMap::default();
+    for r in records {
+        let side = if matches!(theme_of(r), 0 | 4 | 6) { 0 } else { 1 };
+        for (k, _) in &r.tags {
+            match out.get_mut(k.as_str()) {
+                Some(c) => c[side] += 1,
+                None => {
+                    let mut c = [0; 2];
+                    c[side] = 1;
+                    out.insert(k.clone(), c);
+                }
+            }
+        }
+    }
+    out
+}
+/// keycounts.json.gz (#789): { key: [in the whole themes, in the rest] }, the keys with
+/// both (the others aren't for kinds to widen by).
+fn key_counts_json(c: &FxHashMap<String, [u64; 2]>) -> Vec<u8> {
+    let mut keys: Vec<(&String, &[u64; 2])> = c.iter().filter(|(_, n)| n[0] > 0 && n[1] > 0).collect();
+    keys.sort();
+    let mut o = Map::new();
+    for (k, n) in keys {
+        o.insert(k.clone(), serde_json::json!([n[0], n[1]]));
+    }
+    let mut s = String::new();
+    js_json(&mut s, &Value::Object(o));
+    crate::gzip::gzip(s.as_bytes())
 }
 /// index.json's kindKeys: { theme: { total, keys: { key: weight } } }, the themes and
 /// keys with any.
@@ -285,6 +319,7 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, grid_on: bool,
     }
     // (Before their huge shapes are taken off: a whole record's weight.)
     let kind_weights = kind_weights(&records);
+    let key_counts = key_counts(&records);
     let mut bigs: Vec<Vec<u8>> = Vec::new();
     // (Those with a huge shape, by type and id: their rows' points are their own, row_point.)
     let mut had_big: FxHashSet<(u8, i64)> = FxHashSet::default();
@@ -448,7 +483,7 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, grid_on: bool,
     for (i, c) in chunks.iter().enumerate() {
         sizes[i] = c.len();
     }
-    Converted { bytes, grid, head: head.len(), way_names: names.len(), chunks: sizes, pieces: piece_bytes.iter().map(|p| p.len()).collect(), blocks, big: at, tallies, bounds: Vec::new(), rels: records.iter().filter(|r| r.t == 2).map(|r| (r.id, theme_of(r) as u8)).collect(), kind_weights }
+    Converted { bytes, grid, head: head.len(), way_names: names.len(), chunks: sizes, pieces: piece_bytes.iter().map(|p| p.len()).collect(), blocks, big: at, tallies, bounds: Vec::new(), rels: records.iter().filter(|r| r.t == 2).map(|r| (r.id, theme_of(r) as u8)).collect(), kind_weights, key_counts }
 }
 
 /// A JSON value as JSON.stringify writes what JSON.parse made of it.
@@ -590,6 +625,7 @@ pub fn run(src: &str, out: &str) {
     let (mut offset, mut heads, mut big_bytes, mut way_name_bytes) = (0usize, 0usize, 0usize, 0usize);
     let mut per_theme = [0usize; 7];
     let mut kind_weights_all: KindWeights = [[0; crate::kinds::KIND_KEYS.len() + 1]; 7];
+    let mut key_counts_all: FxHashMap<String, [u64; 2]> = FxHashMap::default();
     let mut grid = GridStats::default();
     // (Its heads' tallies, #585: TALLIES, for goblin-rs columns' exact counts. Beside the
     // packs' folder, not in it: not uploaded.)
@@ -694,6 +730,11 @@ pub fn run(src: &str, out: &str) {
                         *a += b;
                     }
                 }
+                for (k, n) in &c.key_counts {
+                    let a = key_counts_all.entry(k.clone()).or_default();
+                    a[0] += n[0];
+                    a[1] += n[1];
+                }
                 grid.coarse += c.grid.coarse;
                 grid.fine += c.grid.fine;
                 grid.square += c.grid.square;
@@ -796,6 +837,7 @@ pub fn run(src: &str, out: &str) {
     }
     o.insert("themes".into(), THEMES.iter().map(|&t| Value::from(t)).collect());
     o.insert("kindKeys".into(), kind_keys_json(&kind_weights_all));
+    std::fs::write(format!("{out}/keycounts.json.gz"), key_counts_json(&key_counts_all)).unwrap();
     let mut s = String::new();
     js_json(&mut s, &index);
     std::fs::write(format!("{out}/index.json"), s).unwrap();

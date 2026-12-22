@@ -133,12 +133,29 @@ fn covers_of(index: &Value, cover_max: f64) -> [Vec<&'static str>; 7] {
     }
     out
 }
+/// The keys whose records it holds wherever they are (#789): those with few outside the
+/// themes it holds whole (themed's keycounts.json.gz: at most WIDEN_MAX, 0.05, of those
+/// in them), so has_tag() of one, anywhere, finds them all. (A road, building or point of
+/// one is filed under "~", its covered kinds' if any: so no kind's query reads it twice,
+/// from here and its tiles.) Set once, in run; none for the named areas' copy.
+static WIDEN: std::sync::OnceLock<FxHashSet<String>> = std::sync::OnceLock::new();
+fn widen_of(dir: &str, widen_max: f64) -> FxHashSet<String> {
+    let Ok(gz) = std::fs::read(format!("{dir}/keycounts.json.gz")) else { return FxHashSet::default() };
+    let mut text = Vec::new();
+    flate2::read::GzDecoder::new(&gz[..]).read_to_end(&mut text).unwrap();
+    let counts: Value = serde_json::from_slice(&text).unwrap();
+    let f = |v: &Value| v.as_f64().unwrap_or(0.0);
+    counts.as_object().unwrap().iter().filter(|(_, n)| f(&n[1]) <= widen_max * f(&n[0])).map(|(k, _)| k.clone()).collect()
+}
+fn widened(r: &Rec) -> bool {
+    WIDEN.get().is_some_and(|w| !w.is_empty() && r.tags.iter().any(|(k, _)| w.contains(k.as_str())))
+}
 fn covered(th: usize) -> &'static [&'static str] {
     COVERS.get().map_or(&[], |c| c[th].as_slice())
 }
 fn in_kinds(r: &Rec) -> bool {
     let th = theme_of(r);
-    whole_theme(th) || covered(th).iter().any(|k| r.tag(k).is_some())
+    whole_theme(th) || covered(th).iter().any(|k| r.tag(k).is_some()) || widened(r)
 }
 /// The kinds it's filed under: each of its kinds (kinds_of); one of a theme held in
 /// part (covers), those of the theme's covered keys alone (a road that's a bridge too,
@@ -149,7 +166,8 @@ fn filed_kinds(r: &Rec) -> Vec<String> {
         return kinds_of(r);
     }
     let cov = covered(th);
-    KIND_KEYS.iter().filter(|k| cov.contains(k)).filter_map(|k| r.tag(k).map(|v| format!("{k}={v}"))).collect()
+    let out: Vec<String> = KIND_KEYS.iter().filter(|k| cov.contains(k)).filter_map(|k| r.tag(k).map(|v| format!("{k}={v}"))).collect();
+    if out.is_empty() { vec!["~".into()] } else { out }
 }
 
 // ---------- kinds.mjs ----------
@@ -371,7 +389,7 @@ struct Ctx {
 }
 
 /// Pass 1: a tile's records, by cell.
-fn split(c: &Ctx, ext: &str, k: usize, out: &mut HashMap<u64, Vec<u8>>, sizes: &mut HashMap<u64, usize>) {
+fn split(c: &Ctx, ext: &str, k: usize, out: &mut HashMap<u64, Vec<u8>>, sizes: &mut HashMap<u64, usize>, outside: &mut FxHashMap<String, u64>) {
     let mut all = tile_records(&c.src, ext, &c.tips[k]);
     if c.grid {
         let mut st = GridStats::default();
@@ -401,6 +419,19 @@ fn split(c: &Ctx, ext: &str, k: usize, out: &mut HashMap<u64, Vec<u8>>, sizes: &
         let key = format!("\"{}\"{}", ["n", "w", "r"][r.t as usize], r.id);
         // (Whether it's kept, by its tags and its shapes as they came: before it's changed.)
         if if c.areas { !named_area(&r, bigs.contains_key(&key)) } else { !in_kinds(&r) } {
+            // (Its keys' records it doesn't hold, #789: tags.bin's, so has_tag() of a key
+            // with any, anywhere, isn't answered by it alone. A record in two tiles counted
+            // twice: a count, not 0, all the same.)
+            if !c.areas {
+                for (k, _) in &r.tags {
+                    match outside.get_mut(k.as_str()) {
+                        Some(n) => *n += 1,
+                        None => {
+                            outside.insert(k.clone(), 1);
+                        }
+                    }
+                }
+            }
             continue;
         }
         // (Its huge shapes taken off, kept for the areas' outline.)
@@ -1249,7 +1280,7 @@ impl Tags {
     }
     /// Its keys' sections, their blocks numbered: place[unit][its block] says the kind and
     /// its block there, numbers[kind][its block] the number. A bucket at a time.
-    fn sections(mut self, place: &[Vec<(u32, u32)>], numbers: &[Vec<u32>]) -> Vec<crate::tagindex::Section> {
+    fn sections(mut self, place: &[Vec<(u32, u32)>], numbers: &[Vec<u32>], outside: &FxHashMap<String, u64>) -> Vec<crate::tagindex::Section> {
         for b in 0..BUCKETS as usize {
             self.flush(b);
         }
@@ -1274,7 +1305,8 @@ impl Tags {
             let mut keys: Vec<crate::tagindex::Key> = Vec::new();
             for g in rows.chunk_by(|a, b| a.0 == b.0) {
                 let values = g.chunk_by(|a, b| a.1 == b.1).map(|v| (v[0].1, v.iter().map(|x| (x.2, x.3)).collect())).collect();
-                keys.push(crate::tagindex::Key { name: self.key_names[g[0].0 as usize].clone(), values });
+                let name = self.key_names[g[0].0 as usize].clone();
+                keys.push(crate::tagindex::Key { outside: outside.get(&name).copied().unwrap_or(0), name, values });
             }
             drop(rows);
             out.extend(keys.into_par_iter().map(crate::tagindex::section).collect::<Vec<_>>());
@@ -1313,6 +1345,12 @@ pub fn run(src: &str, dir: &str) {
         }
     }
     let _ = COVERS.set(covers.clone());
+    let widen_max = env_num("WIDEN_MAX").filter(|v| !v.is_nan()).unwrap_or(0.05);
+    let widen = if areas || widen_max <= 0.0 { FxHashSet::default() } else { widen_of(dir, widen_max) };
+    if !areas {
+        eprintln!("widen: {} keys, at most {:.0}% of their records outside the whole themes", widen.len(), 100.0 * widen_max);
+    }
+    let _ = WIDEN.set(widen);
     let src_index = read_index(src);
     let ext = src_index["tileExt"].as_str().unwrap_or("json.gz").to_string();
     // (Its parts, as written or listed: js/goblin/parts.js.)
@@ -1339,12 +1377,14 @@ pub fn run(src: &str, dir: &str) {
     // Pass 1: each worker's records by cell, in its own files (zstd frames, appended).
     let next = AtomicUsize::new(0);
     let cell_sizes: Mutex<HashMap<u64, usize>> = Mutex::new(HashMap::new());
+    let outside_all: Mutex<FxHashMap<String, u64>> = Mutex::new(FxHashMap::default());
     std::thread::scope(|scope| {
         for me in 0..jobs {
-            let (ctx, next, cell_sizes, ext, tmp) = (&ctx, &next, &cell_sizes, &ext, &tmp);
+            let (ctx, next, cell_sizes, ext, tmp, outside_all) = (&ctx, &next, &cell_sizes, &ext, &tmp, &outside_all);
             scope.spawn(move || {
                 let mut out: HashMap<u64, Vec<u8>> = HashMap::new();
                 let mut sizes: HashMap<u64, usize> = HashMap::new();
+                let mut outside: FxHashMap<String, u64> = FxHashMap::default();
                 let flush = |out: &mut HashMap<u64, Vec<u8>>| {
                     for (c, b) in out.drain() {
                         let mut f = std::fs::OpenOptions::new().create(true).append(true).open(format!("{tmp}/{c}.{me}")).unwrap();
@@ -1356,7 +1396,7 @@ pub fn run(src: &str, dir: &str) {
                     if k >= ctx.tips.len() {
                         break;
                     }
-                    split(ctx, ext, k, &mut out, &mut sizes);
+                    split(ctx, ext, k, &mut out, &mut sizes, &mut outside);
                     if out.values().map(Vec::len).sum::<usize>() > 64 << 20 {
                         flush(&mut out);
                     }
@@ -1369,10 +1409,16 @@ pub fn run(src: &str, dir: &str) {
                 for (c, n) in sizes {
                     *all.entry(c).or_default() += n;
                 }
+                drop(all);
+                let mut all = outside_all.lock().unwrap();
+                for (k, n) in outside {
+                    *all.entry(k).or_default() += n;
+                }
             });
         }
     });
     let cell_sizes = cell_sizes.into_inner().unwrap();
+    let outside = outside_all.into_inner().unwrap();
     let mut files: Vec<String> = std::fs::read_dir(&tmp).unwrap().map(|e| e.unwrap().file_name().into_string().unwrap()).collect();
     files.sort();
     eprintln!("split: {:.0} MB in {} cells, the most {:.0} MB", cell_sizes.values().sum::<usize>() as f64 / 1e6, cell_sizes.len(), cell_sizes.values().max().copied().unwrap_or(0) as f64 / 1e6);
@@ -1602,7 +1648,7 @@ pub fn run(src: &str, dir: &str) {
     entry.insert("index".into(), format!("{stem}.json").into());
     entry.insert("version".into(), version.into());
     if !areas {
-        let sections = tags.unwrap().sections(&place, &numbers);
+        let sections = tags.unwrap().sections(&place, &numbers, &outside);
         let n = sections.len();
         let (parts, m) = crate::tagindex::encode(&tag_blocks, sections, part_max as usize);
         // (No tags.bin left from a build before #743, nor more parts than this one's.)

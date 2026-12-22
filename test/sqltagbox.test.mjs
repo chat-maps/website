@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // has_tag() without a kind, in a box (#789: js/sql/reader.js pois): the box's tiles when
 // they fit the budget, which have every feature with the tag (a building's too), not the
-// tag index's, which has only the by-kind copy's; the index only if they don't.
+// tag index's, which has only the by-kind copy's; if they don't, the index only for a key
+// it has every feature of (#789), else refused.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from "node:fs";
@@ -34,7 +35,8 @@ test("has_tag in a box: the box's tiles, every feature with the tag; the index o
     writeFileSync(join(dir, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles: [{ tip: 1, zoom: 6, bbox: [-82, 42, -76, 46], features: records.length }] }));
     const out = join(dir, "out");
     goblin(["themed", join(dir, "src"), out], { env: { ...process.env, JOBS: "1" }, stdio: "ignore" });
-    goblin(["kinds", join(dir, "src"), out], { env: { ...process.env, BLOCK_KB: "2" }, stdio: "ignore" });
+    // (No widening, #789: the building left out of the copy, so its tiles alone have it.)
+    goblin(["kinds", join(dir, "src"), out], { env: { ...process.env, BLOCK_KB: "2", WIDEN_MAX: "0" }, stdio: "ignore" });
     const fetch = async (url, opts) => {
       const all = readFileSync(join(out, url.slice("base".length).split("?")[0]));
       const m = /^bytes=(\d+)-(\d+)$/.exec(opts?.headers?.Range || "");
@@ -50,13 +52,13 @@ test("has_tag in a box: the box's tiles, every feature with the tag; the index o
     };
     const all = await osm(Infinity);
     assert.ok(all.includes("w5002"), `the building, from the tiles: ${all}`);
-    // (A budget the tiles don't fit, the index does: the index, the copy's toilets alone.)
+    // (A budget the tiles don't fit.)
     const g = await openGoblin("base", { fetch });
     const tiles = (await g.query({ bbox: q.bbox, filter: (t) => t[tag] === "yes", points: true, shapes: false, plan: true })).bytes;
     assert.ok(tiles > 50000, `the tiles: ${tiles} bytes`);
-    const few = await osm(tiles - 1);
-    assert.ok(!few.includes("w5002") && few.length > 0, `the index's: ${few}`);
-    assert.deepEqual(few, all.filter((x) => x !== "w5002"));
+    // (The index hasn't the building's: refused, the tiles' cost said, not part of the
+    // answer, #789.)
+    await assert.rejects(osm(tiles - 1), /over budget: has_tag\(tags, 'toilets:menstrual_products'\) in this box needs at least .*its tiles/);
     // A kind and another key's tag, of a common key (#789: network= of bus routes): the
     // plan names the tag; read by the index, the same rows.
     const plan = TABLES.pois.plan({ kind: [{ op: "eq", v: "amenity=toilets" }], tags: [{ op: "has_tag", v: "operator=Ville" }] }, q.bbox, null, ["osm"]);

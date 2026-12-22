@@ -353,6 +353,18 @@ async function pois({ rules, anyKind = false, relation = null, tagged = null, bb
     if (p && spent + p.bytes <= budget) tagged = null;
     else if (p) tilesNeed = p.bytes;
   }
+  // has_tag() alone, by the index (#789): only if it has every feature with the key, else
+  // refused, not part of the answer. (A kind's and another key's, alt: the copy has every
+  // record of a kind, so it's complete. A build before it can't say: as before.)
+  if (tagged && anyKind && !ahead) {
+    const [k] = tagged;
+    const whole = await readMap((g) => (g.hasTags ? g.tagComplete(k) : null));
+    if (whole === false) {
+      const why = `the tag index doesn't have every feature with ${k}: some roads, buildings or points have it, and only their tiles do`;
+      if (bbox && tilesNeed < Infinity) throw new Error(`over budget: has_tag(tags, '${k}') in this box needs at least ${mb(spent + tilesNeed)}, its tiles (${why}), over its ${mb(budget)} budget. Add a kind (kind = 'amenity=cafe'), or a smaller box`);
+      throw new Error(`has_tag(tags, '${k}') needs a box (within(geom, …)) or a kind (kind = 'amenity=cafe'): ${why}`);
+    }
+  }
   if (tagged) {
     const [k, v] = tagged;
     // (Over budget with a box: what its tiles would need, the whole answer, if less.)

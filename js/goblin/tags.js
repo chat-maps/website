@@ -62,22 +62,23 @@ function reader(bytes) {
 }
 
 /** The root's bytes (gunzipped), its length in the file -> { blocks, page, pages: [{ at,
- *  length }], keys: Map name -> { records, values, bits, blocks: { at, length }, table, values } }. */
+ *  length }], keys: Map name -> { records, outside, values, bits, blocks: { at, length }, table, values } }. */
 export function decodeTagsRoot(bytes, rootLength) {
   const r = reader(bytes);
   const version = r.num(), hash = r.num(), f = r.num(), blocks = r.num(), page = r.num();
-  if (version !== 1 || hash !== 1) throw new Error(`goblin: tags.bin version ${version}, hash ${hash}: not read`);
+  if (![1, 2].includes(version) || hash !== 1) throw new Error(`goblin: tags.bin version ${version}, hash ${hash}: not read`);
   let at = rootLength;
   const pages = [];
   for (let i = 0; i < Math.ceil(blocks / page); i++) { const length = r.num(); pages.push({ at, length }); at += length; }
   const keys = new Map();
   for (let n = r.num(); n > 0; n--) {
     const name = text.decode(r.bytes(r.num()));
-    const records = r.num(), values = r.num(), bits = r.num(), b = r.num(), t = r.num(), v = r.num();
-    keys.set(name, { records, values, bits, blocks: { at, length: b }, table: t ? { at: at + b, length: t } : null, chunks: { at: at + b + t, length: v - t } });
+    // (Version 2, #789: its records the copy doesn't hold. Version 1: not known, null.)
+    const records = r.num(), outside = version >= 2 ? r.num() : null, values = r.num(), bits = r.num(), b = r.num(), t = r.num(), v = r.num();
+    keys.set(name, { records, outside, values, bits, blocks: { at, length: b }, table: t ? { at: at + b, length: t } : null, chunks: { at: at + b + t, length: v - t } });
     at += b + v;
   }
-  return { f, blocks, page, pages, keys };
+  return { version, f, blocks, page, pages, keys };
 }
 
 /** A page's bytes (gunzipped) -> [{ at, length, big }] (big: kinds.json's list, or []). */
