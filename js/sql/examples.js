@@ -45,11 +45,11 @@ where street = 'Northlake Drive' and within(geom, 'Waterloo, Ontario')
 order by cast(number as int)`,
   },
   {
-    label: "35 King Street, the planet over",
+    label: "every 10 Downing Street in the world",
     shows: "map",
     sql: `select number, street, city, lon, lat
 from addresses
-where number = '35' and street like 'king street%'`,
+where number = '10' and street like 'downing street%'`,
   },
   {
     label: "a name",
