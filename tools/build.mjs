@@ -7,7 +7,10 @@
 // _headers lets browsers keep those hashed files for good: a new build has new
 // names, and map.html itself is checked on every visit, so a page never mixes
 // code from two builds. Everything else is checked on every visit, as before.
-// It also makes the SQL page (sql.html) cross-origin isolated: see below.
+// The SQL page (sql.html) the same way (#793): its code (js/sql/sql.<hash>.js), its two
+// workers (js/sql/reader.<hash>.js, js/sql/db.<hash>.js) and the name index's decoders
+// (js/goblin/namesdecoder.<hash>.js, beside the zstd wasm it loads), each one file.
+// It also makes the SQL page cross-origin isolated: see below.
 //
 // Runs after deps.mjs, from `npm ci` / `npm install` (package.json
 // "postinstall"), so the Cloudflare build has it; `npm run build` reruns it.
@@ -17,7 +20,7 @@
 //   node tools/build.mjs [out]      (default dist/)
 
 import { build as esbuild } from "esbuild";
-import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -34,6 +37,18 @@ const WORKERS = [
   { entry: "js/goblin/worker.js", url: 'new URL("../goblin/worker.js", import.meta.url)' },
 ];
 const PAGE = "map.html";
+// The SQL page's bundles, in the order built: each worker before the code that starts it
+// (`starts`: the file and the URL it starts it by, as written, which the build points at the
+// worker's bundle, from where that bundle sits). Each sits in its entry's folder: the
+// URLs the code makes from import.meta.url (the zstd wasm, ../goblin/zstddec.wasm from
+// js/sql/) still find their files.
+const SQL_PAGE = "sql.html";
+const SQL = [
+  { entry: "js/goblin/namesdecoder.js" },
+  { entry: "js/sql/reader.js", starts: [["js/goblin/namesdecode.js", 'new URL("namesdecoder.js", import.meta.url)', "js/goblin/namesdecoder.js"]] },
+  { entry: "js/sql/db.js" },
+  { entry: "js/sql/sql.js", starts: [["js/sql/sql.js", 'new URL("reader.js", import.meta.url)', "js/sql/reader.js"], ["js/sql/sql.js", 'new URL("db.js", import.meta.url)', "js/sql/db.js"]] },
+];
 
 // .assetsignore's patterns, the few forms it uses: "dir/", "path", "# comment".
 export function ignored(root) {
@@ -99,7 +114,8 @@ export async function buildSite({ root = ROOT, out = join(root, "dist") } = {}) 
     chunkNames: "chunk.[hash]",
     plugins: [pointAtWorker],
   }));
-  const written = [...mainFiles, ...workerFiles];
+  const sqlFiles = existsSync(join(root, SQL_PAGE)) ? await buildSql(common, out, outputs) : [];
+  const written = [...mainFiles, ...workerFiles, ...sqlFiles];
   const main = mainFiles.find((f) => /\/main\.[A-Z0-9]+\.js$/.test(f));
 
   const page = join(out, PAGE);
@@ -117,10 +133,46 @@ export async function buildSite({ root = ROOT, out = join(root, "dist") } = {}) 
     // The SQL page (sql.html) and its workers' scripts (js/sql/, and the name index's
     // decoders): cross-origin isolated, so its workers can share memory and one wait on
     // another (js/sql/db.js).
-    ...["/sql", "/sql.html", "/js/sql/*", "/js/goblin/namesdecoder.js"].flatMap((p) => [p, "  Cross-Origin-Opener-Policy: same-origin", "  Cross-Origin-Embedder-Policy: require-corp"]),
+    ...["/sql", "/sql.html", "/js/sql/*", "/js/goblin/namesdecoder.js", ...sqlFiles.filter((f) => f.startsWith("js/goblin/namesdecoder.")).map((f) => `/${f}`)].flatMap((p) => [p, "  Cross-Origin-Opener-Policy: same-origin", "  Cross-Origin-Embedder-Policy: require-corp"]),
     "",
   ].join("\n"));
   return { main, worker, written };
+}
+
+// The SQL page's bundles (SQL), and sql.html made to load its; the files written.
+async function buildSql(common, out, outputs) {
+  const root = common.absWorkingDir, made = {}, files = [];
+  for (const b of SQL) {
+    const dir = b.entry.slice(0, b.entry.lastIndexOf("/"));
+    const starts = b.starts || [];
+    const pointAtWorkers = {
+      name: "sql-worker-names",
+      setup(p) {
+        p.onLoad({ filter: /\.js$/ }, async (args) => {
+          const path = relative(root, args.path).split(sep).join("/");
+          const mine = starts.filter(([f]) => f === path);
+          if (!mine.length) return undefined;
+          let code = readFileSync(args.path, "utf8");
+          for (const [, url, worker] of mine) {
+            if (code.split(url).length !== 2) throw new Error(`build: ${path} should start its worker exactly once, as ${url}`);
+            // (From the bundle's folder, where import.meta.url then is.)
+            const to = relative(dir, made[worker]).split(sep).join("/");
+            code = code.replace(url, `new URL("${to.startsWith(".") ? to : `./${to}`}", import.meta.url)`);
+          }
+          return { contents: code, loader: "js" };
+        });
+      },
+    };
+    const got = outputs(await esbuild({ ...common, outdir: join(out, dir), entryPoints: [b.entry], entryNames: "[name].[hash]", external: ["https://*"], plugins: [pointAtWorkers] }));
+    made[b.entry] = got.find((f) => f.endsWith(".js"));
+    files.push(...got);
+  }
+  const page = join(out, SQL_PAGE);
+  const html = readFileSync(page, "utf8");
+  const tag = '<script type="module" src="/js/sql/sql.js"></script>';
+  if (html.split(tag).length !== 2) throw new Error(`build: ${SQL_PAGE} should load js/sql/sql.js exactly once, as ${tag}`);
+  writeFileSync(page, html.replace(tag, `<script type="module" src="/${made["js/sql/sql.js"]}"></script>`));
+  return files;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
