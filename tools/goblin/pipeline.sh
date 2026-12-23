@@ -69,24 +69,38 @@ mem_of() {
 # PROFILE=1: a step's threads' states every 2 s, in WORK/NAME.waits.txt (each state and
 # what it waits on, by how often: "R" running, "D" the disk, "S futex…" a lock or a queue),
 # and its CPU's hottest functions, with perf if it's there, in WORK/NAME.prof.txt. Of the
-# step's own process (under /usr/bin/time, its child).
+# step's own process (under /usr/bin/time, its child) and those it starts; perf samples the
+# whole machine (-a) and the report keeps theirs: perf -p missed threads started after it
+# attached on the planet (#809: themed's showed only its last 20 s). Below them, the
+# machine's busiest processes meanwhile (crossings beside themed, say).
 profile() {
-  local name=$1 pid=$2 p="" perf=""
+  local name=$1 pid=$2 p="" perf="" pids=""
   for _ in 1 2 3 4 5 6 7 8 9 10; do p=$(pgrep -P "$pid" | head -1) && [ -n "$p" ] && break; sleep 0.2; done
   [ -n "$p" ] || p=$pid
   # (linux-tools' own first: /usr/bin/perf is a wrapper that refuses a kernel it wasn't built for.)
   local bin; bin=$(ls /usr/lib/linux-tools/*/perf /usr/lib/linux-tools-*/perf /usr/bin/perf_* 2> /dev/null | tail -1 || true)
   [ -n "$bin" ] || bin=$(command -v perf || true)
   if [ -n "$bin" ] && "$bin" --version > /dev/null 2>&1; then
-    "$bin" record -q -F 49 -p "$p" -o "$WORK/$name.perf" > /dev/null 2>&1 & perf=$!
+    "$bin" record -q -a -F 49 -o "$WORK/$name.perf" > /dev/null 2>&1 & perf=$!
   fi
+  # (The step's processes, its own and those under it, as they come: the report's.)
+  kids() { local q; for q in $(pgrep -P "$1"); do echo "$q"; kids "$q"; done; }
+  echo "$p" > "$WORK/$name.pids"
   while kill -0 "$p" 2> /dev/null; do
+    kids "$p" >> "$WORK/$name.pids"
     for t in /proc/"$p"/task/*; do echo "$(cut -d' ' -f3 "$t/stat" 2> /dev/null) $(cat "$t/wchan" 2> /dev/null)"; done
     sleep 2
   done 2> /dev/null | awk '{ n[$0]++; all++ } END { for (k in n) printf "%5.1f%%  %s\n", 100 * n[k] / all, k }' | sort -rn > "$WORK/$name.waits.txt"
+  pids=$(sort -un "$WORK/$name.pids" | paste -sd, -)
+  rm -f "$WORK/$name.pids"
   if [ -n "$perf" ]; then
+    kill -TERM "$perf" 2> /dev/null || true
     wait "$perf" 2> /dev/null || true
-    "$bin" report -i "$WORK/$name.perf" --no-children --sort sym --stdio 2> /dev/null | grep -v '^#' | grep -v '^$' | head -60 > "$WORK/$name.prof.txt" || true
+    {
+      "$bin" report -i "$WORK/$name.perf" --pid "${pids:-$p}" --no-children --sort sym --stdio 2> /dev/null | grep -v '^#' | grep -v '^$' | head -60
+      echo "--- the whole machine meanwhile, by process"
+      "$bin" report -i "$WORK/$name.perf" --no-children --sort comm --stdio 2> /dev/null | grep -v '^#' | grep -v '^$' | head -10
+    } > "$WORK/$name.prof.txt" || true
     rm -f "$WORK/$name.perf"
   fi
 }
