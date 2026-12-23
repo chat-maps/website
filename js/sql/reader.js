@@ -12,6 +12,7 @@ import { neat, toBin } from "./shapebin.js";
 import { labelPoint, geometryArea } from "../core/measure.js";
 import { qrankIn } from "../goblin/qrank.js";
 import { armsOf } from "./junctions.js";
+import { KEYS as KIND_KEYS } from "../goblin/kinds.js";
 
 let names, port, ctrl, data, pending = null, sent = 0, goblinBase, goblin = null, namesBase;
 // Every request, to the page's log.
@@ -532,11 +533,20 @@ function pointOf(g, i) {
   return pt ? { lon: Math.round(pt[0] * 1e5) / 1e5, lat: Math.round(pt[1] * 1e5) / 1e5 } : {};
 }
 const wantsShapes = (fields) => ["shape", "shape_bin", "junctions", "arms"].some((f) => fields.includes(f));
+// A row's kind where the query names none (anyKind: has_tag() alone, a box, an id, #748):
+// the tag has_tag() asked for, if it's a kind and the feature has it; else the feature's
+// first kind (js/goblin/kinds.js KEYS' order: amenity before shop, building late); none, NULL.
+// One row a feature still: a cafe that's a bakery too is counted once.
+function anyKindOf(p, rule) {
+  for (const k in rule) if (KIND_KEYS.includes(k) && p[k] != null && [rule[k]].flat().some((v) => v === "*" || v === p[k])) return `${k}=${p[k]}`;
+  for (const k of KIND_KEYS) if (p[k] != null) return `${k}=${p[k]}`;
+  return null;
+}
 // What a field is, for a feature (its tags in its properties, or apart: index.js tagsApart).
 const isShaped = (f) => f.geometry && (f.geometry.type !== "Point" || f.properties["@type"] === "node");
 const POI_FIELDS = {
-  // (Without a tag, anyKind: no kind asked for, none to say: NULL. tags has them.)
-  kind: (f, { rules, anyKind }) => { if (anyKind) return null; for (const key in rules[0]) return `${key}=${(f.tags || f.properties)[key]}`; },
+  // (Without a tag, anyKind: has_tag()'s tag or its first kind, anyKindOf, #748.)
+  kind: (f, { rules, anyKind }) => { if (anyKind) return anyKindOf(f.tags || f.properties, rules[0]); for (const key in rules[0]) return `${key}=${(f.tags || f.properties)[key]}`; },
   name: (f) => (f.tags || f.properties).name ?? "",
   osm: ({ properties: p }) => `${p["@type"][0]}${p["@id"]}`,
   // (popularity, as names' flags: its QRank << 2, 0 none; empty, no ranks to read.)
