@@ -23,7 +23,8 @@ test("addrst's rows, spread: a row an address, its number, street and point", ()
   const text = [`0\t${cell}|dekay street\t\t1a\t35,10,20 37,30,40`, `${cell.length + 1}\tnorthlake drive\tNorthLake Drive\t1b\t2,0,0`].join("\n");
   const fields = ["street", "town", "numbers"];
   const rows = blockRows(text, fields, "addrst", "", ["number", "street", "town", "x", "y"], []);
-  assert.deepEqual(rows.map((r) => [r.number, r.street, r.town, +r.x - cx, +r.y - cy]), [["35", "Dekay Street", "1a", 10, 20], ["37", "Dekay Street", "1a", 30, 40], ["2", "NorthLake Drive", "1b", 0, 0]]);
+  // (A names-6 block: whole 1e-5°, read as E7s, x 100.)
+  assert.deepEqual(rows.map((r) => [r.number, r.street, r.town, +r.x / 100 - cx, +r.y / 100 - cy]), [["35", "Dekay Street", "1a", 10, 20], ["37", "Dekay Street", "1a", 30, 40], ["2", "NorthLake Drive", "1b", 0, 0]]);
   // (Without its numbers wanted, as before: a row a street.)
   assert.equal(blockRows(text, fields, "addrst", "", null, []).length, 2);
 });

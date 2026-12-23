@@ -52,7 +52,7 @@ for (const { id: area } of ix.index.areas) {
   for (const r of await all("local", area)) {
     const key = r.key.slice(r.key.indexOf("|") + 1);
     if (key.includes("|") || [...key].length < 3) continue;
-    const s = score(r), x = +r.x / 1e5, y = +r.y / 1e5;
+    const s = score(r), x = +r.x / 1e7, y = +r.y / 1e7;
     for (const z of TIER_ZOOMS) {
       if (+r.flags >> 2 < (TIER_RANK[z] || 0)) continue;
       const [cx, cy] = cellOf([x, y], z).split("/").map(Number);

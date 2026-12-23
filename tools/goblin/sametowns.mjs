@@ -7,7 +7,7 @@
 // address's town.
 //   node tools/goblin/sametowns.mjs NAMES_DIR
 import { readFileSync } from "node:fs";
-import { openNames, cellCorner } from "../../js/goblin/names.js";
+import { openNames, cellCorner, toE7 } from "../../js/goblin/names.js";
 
 const [dir] = process.argv.slice(2);
 if (!dir) throw new Error("usage: sametowns.mjs NAMES_DIR");
@@ -43,14 +43,15 @@ for (const { id: area } of ix.index.areas) {
   const want = new Map();
   for (const r of cells) {
     const bar = r.key.indexOf("|"), sp = r.key.indexOf(" ", bar), cell = r.key.slice(0, bar);
-    const [cx, cy] = cellCorner(cell);
     const k = `${cell}|${r.key.slice(sp + 1)}`;
     if (!want.has(k)) want.set(k, new Set());
-    for (const id of r.osm ? r.osm.split(";") : [""]) want.get(k).add(`${r.key.slice(bar + 1, sp)},${+r.x - cx},${+r.y - cy}${id ? `,${id}` : ""}`);
+    for (const id of r.osm ? r.osm.split(";") : [""]) want.get(k).add(`${r.key.slice(bar + 1, sp)},${r.x},${r.y}${id ? `,${id}` : ""}`);
   }
   let checked = 0;
   for (const r of streets) {
-    const got = [...new Set(r.numbers.split(" ").flatMap((e) => { const [n, x, y, ids] = e.split(","); return ids ? ids.split(";").map((id) => `${n},${x},${y},${id}`) : [e]; }))].sort().join(" "), w = [...(want.get(r.key) || [])].sort().join(" ");
+    // (Its numbers' places from its cell's corner, in the index's units: as read, E7s.)
+    const [cx, cy] = cellCorner(r.key.slice(0, r.key.indexOf("|")), ix.cells), [ex, ey] = toE7(ix.cells);
+    const got = [...new Set(r.numbers.split(" ").flatMap((e) => { const [n, dx, dy, ids] = e.split(","), x = ex(+dx + cx), y = ey(+dy + cy); return ids ? ids.split(";").map((id) => `${n},${x},${y},${id}`) : [`${n},${x},${y}`]; }))].sort().join(" "), w = [...(want.get(r.key) || [])].sort().join(" ");
     if (got !== w) fail(`${area} addrst ${r.key}: ${got.slice(0, 80)} — addrcell's: ${w.slice(0, 80)}`);
     want.delete(r.key);
     checked++;

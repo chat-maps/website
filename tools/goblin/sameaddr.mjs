@@ -22,7 +22,7 @@ const { addrall, addrcell } = ix.index.tables;
 if (!addrall && !addrcell) throw new Error(`${dir}: no addrall or addrcell table`);
 const row = (r) => [r.number, r.street, r.city, r.x, r.y].join("|");
 const same = (a, b) => a.length === b.length && [...a].sort().join("\n") === [...b].sort().join("\n");
-const cell = (r) => `${LOCAL_ZOOM}/${cellOf([+r.x / 1e5, +r.y / 1e5], LOCAL_ZOOM)}`;
+const cell = (r) => `${LOCAL_ZOOM}/${cellOf([+r.x / 1e7, +r.y / 1e7], LOCAL_ZOOM)}`;
 let bad = 0;
 for (const p of prefixes) {
   const byArea = await Promise.all(ix.index.areas.map(async (a) => ({ id: a.id, rows: (await ix.search("addr", p, { area: a.id, maxBlocks: 1e9 })).rows })));

@@ -145,8 +145,27 @@ const TIER_SAME_NAME: usize = 3;
 const KIND_KEYS: [&str; 22] = ["amenity", "shop", "tourism", "leisure", "historic", "boundary", "railway", "aeroway", "natural", "water", "waterway", "landuse", "office", "craft", "healthcare", "place", "public_transport", "highway", "man_made", "building", "route", "route_master"];
 const NAMES: [&str; 7] = ["name", "alt_name", "loc_name", "short_name", "official_name", "old_name", "brand"];
 const KEYS: char = '\u{1}';
+// A row's point, x and y: its cell of the map's data's grid (geometry.rs cell, ~0.6 m at
+// the equator; js/goblin/codec.js toCell), as the tiles have it, not rounded again (#805).
+// (NEAR, SPAN, and dedupe's squares: in 1e-5°, as the rows' points were, worked out from
+// the cells.)
 const NEAR: i64 = 200;
 const SPAN: i64 = 2000;
+/// A row's x and y as whole 1e-5°.
+fn e5(x: i64, y: i64) -> (i64, i64) {
+    (jsmath::round(lon_u(x) * 1e5) as i64, jsmath::round(lat_u(y) * 1e5) as i64)
+}
+/// A point's cell, as a row's x and y.
+fn to_u(lon: f64, lat: f64) -> (i64, i64) {
+    crate::geometry::cell(&[lon, lat])
+}
+/// A row's x's longitude, and y's latitude.
+fn lon_u(x: i64) -> f64 {
+    crate::geometry::from_cell(x, 0)[0]
+}
+fn lat_u(y: i64) -> f64 {
+    crate::geometry::from_cell(0, y)[1]
+}
 const GRID: f64 = 0.002;
 // (6: on its ~8 KB blocks, as small as 9, within 0.1%, and twice as quick to write.)
 const LEVEL: i32 = 6;
@@ -340,14 +359,13 @@ fn key_street(k: &str) -> String {
     out
 }
 
-/// cellCorner("z/x/y"): its west and south, in 1e-5°.
+/// cellCorner("z/x/y"): its west and south, as a row's x and y: whole cells, a map cell
+/// (z ≤ 14) being 2^(26 - z) of them a side.
 fn cell_corner(cell: &str) -> (i64, i64) {
-    let mut it = cell.split('/').map(|v| v.parse::<f64>().unwrap());
+    let mut it = cell.split('/').map(|v| v.parse::<i64>().unwrap());
     let (z, x, y) = (it.next().unwrap(), it.next().unwrap(), it.next().unwrap());
-    let n = 2f64.powi(z as i32);
-    let cx = jsmath::round((x / n) * 360e5 - 180e5);
-    let cy = jsmath::round((jsmath::atan(libm::sinh(PI * (1.0 - (2.0 * (y + 1.0)) / n))) * 180e5) / PI);
-    (cx as i64, cy as i64)
+    let side = 1i64 << (26 - z);
+    (x * side - (1 << 25), (1 << 25) - (y + 1) * side)
 }
 
 /// cellOf([lng, lat], zoom): "x/y".
@@ -363,14 +381,16 @@ fn cell_xy(lng: f64, lat: f64, zoom: u32) -> (i64, i64) {
     (x as i64, y as i64)
 }
 
-/// placeScore(nameFeature(row)), of a row's flags, kind, area and place (1e-5°).
+/// placeScore(nameFeature(row)), of a row's flags, kind, area and place (its cell).
 fn place_score(flags: u32, kind: &str, area: i64, x: i64, y: i64) -> f64 {
     let known = if flags & 1 != 0 { 4.0 } else { 0.0 };
     let (k, v) = kind.split_once('=').unwrap_or(("", ""));
     let mut m2 = 0.0;
     if area != 0 {
         // (pins.js areaOf, of the square nameFeature makes round the point.)
-        let (x, y) = (x as f64 / 1e5, y as f64 / 1e5);
+        // (As the browser reads the point: whole 1e-7°, js/goblin/names.js toE7, so the same
+        // score to the bit.)
+        let (x, y) = (jsmath::round(lon_u(x) * 1e7) / 1e7, jsmath::round(lat_u(y) * 1e7) / 1e7);
         let half = 2f64.powi(area as i32).sqrt() / 2.0;
         let (dy, dx) = (half / 110540.0, half / (111320.0 * jsmath::cos((y * PI) / 180.0)));
         let xs = [x - dx, x + dx, x + dx, x - dx, x - dx];
@@ -551,7 +571,7 @@ fn label_of(g: &Geom) -> Option<Pt> {
     (!pts.is_empty()).then(|| crate::geometry::label_point(&g))
 }
 
-/// names.mjs alongOf: a line's places (1e-5°) along it, every SPAN/2 at most, the first in each SPAN square.
+/// names.mjs alongOf: a line's places (as rows' x and y) along it, every SPAN/2 at most, the first in each SPAN square.
 fn along_of(g: &Geom) -> Vec<(i64, i64)> {
     let mut seen: Vec<((i64, i64), (i64, i64))> = Vec::new();
     let mut cells: FxHashMap<(i64, i64), ()> = FxHashMap::default();
@@ -566,7 +586,7 @@ fn along_of(g: &Geom) -> Vec<(i64, i64)> {
                 let y = jsmath::round(ay + (dy * k as f64) / n) as i64;
                 let c = (x.div_euclid(SPAN), y.div_euclid(SPAN));
                 if cells.insert(c, ()).is_none() {
-                    seen.push((c, (x, y)));
+                    seen.push((c, to_u(x as f64 / 1e5, y as f64 / 1e5)));
                 }
             }
         }
@@ -844,7 +864,7 @@ fn rows_of(chunks: &[Tile]) -> Rows {
                 (r.p.or_else(|| label_of(g)).unwrap_or([(w + e) / 2.0, (s + n) / 2.0]), m2)
             }
         };
-        let (x, y) = (jsmath::round(p[0] * 1e5) as i64, jsmath::round(p[1] * 1e5) as i64);
+        let (x, y) = to_u(p[0], p[1]);
         let (values, tags_of) = values_of(&get);
         if !values.is_empty() {
             let primary = clean(&truthy("name").or_else(|| truthy("brand")).map(|v| v.into_owned()).unwrap_or_else(|| values[0].clone()));
@@ -866,6 +886,7 @@ fn rows_of(chunks: &[Tile]) -> Rows {
                 _ => String::new(),
             };
             let where_ = if ok && addr.is_empty() { clean(&wh.of(p[0], p[1])) } else { String::new() };
+            // (Its box, for merge_lines: in 1e-5°.)
             let lbox = g.filter(|g| g.is_line()).map(|g| box_of_geom(g).map(|v| jsmath::round(v * 1e5) as i64));
             // (A route's piece: a place in each SPAN square it passes through: names.mjs.)
             let at = match g {
@@ -1037,7 +1058,8 @@ fn dedupe(rows: Vec<String>) -> Vec<String> {
             let mut last: &str = "";
             rows[w[0]..w[1]].iter().enumerate().map(move |(i, r)| {
                 let (x, y) = last_two_tabs(r);
-                let k = (jsmath::round(int(&r[x + 1..y]) as f64 / 300.0) as i64, jsmath::round(int(&r[y + 1..]) as f64 / 300.0) as i64);
+                let (px, py) = e5(int(&r[x + 1..y]), int(&r[y + 1..]));
+                let k = (jsmath::round(px as f64 / 300.0) as i64, jsmath::round(py as f64 / 300.0) as i64);
                 if i == 0 || last != &r[..x] {
                     last = &r[..x];
                     seen.clear();
@@ -1066,7 +1088,7 @@ fn write_addrs(addrs: Vec<String>, with_ids: bool, pre: &str, cfg: &Cfg, no_kind
     if let Some(t) = addrcell_t {
         let cells: Vec<(i64, i64)> = addrs.par_iter().map(|r| {
             let (x, y) = last_two_tabs(r);
-            cell_xy(int(&r[x + 1..y]) as f64 / 1e5, int(&r[y + 1..]) as f64 / 1e5, LOCAL_ZOOM)
+            cell_xy(lon_u(int(&r[x + 1..y])), lat_u(int(&r[y + 1..])), LOCAL_ZOOM)
         }).collect();
         let mut heads: Vec<String> = cells.iter().copied().collect::<FxHashSet<_>>().into_iter().map(|(x, y)| format!("{LOCAL_ZOOM}/{x}/{y}|")).collect();
         sort16(&mut heads);
@@ -1113,7 +1135,8 @@ fn dedupe_addrs(rows: Vec<String>) -> Vec<String> {
             (w[0]..w[1]).map(move |i| {
                 let r = &rows[i];
                 let (x, y) = last_two_tabs(r);
-                let k = (jsmath::round(int(&r[x + 1..y]) as f64 / 300.0) as i64, jsmath::round(int(&r[y + 1..]) as f64 / 300.0) as i64);
+                let (px, py) = e5(int(&r[x + 1..y]), int(&r[y + 1..]));
+                let k = (jsmath::round(px as f64 / 300.0) as i64, jsmath::round(py as f64 / 300.0) as i64);
                 if i == w[0] || last != &r[..x] {
                     last = &r[..x];
                     seen.clear();
@@ -1325,7 +1348,8 @@ fn merge_lines(lines: &[String]) -> Vec<String> {
         for (_, chain) in chains {
             let mut cells: Vec<((i64, i64), Vec<usize>)> = Vec::new();
             for &i in &chain {
-                let c = (ps[i].x.div_euclid(SPAN), ps[i].y.div_euclid(SPAN));
+                let (x, y) = e5(ps[i].x, ps[i].y);
+                let c = (x.div_euclid(SPAN), y.div_euclid(SPAN));
                 match cells.iter_mut().find(|(k, _)| *k == c) {
                     Some(e) => e.1.push(i),
                     None => cells.push((c, vec![i])),
@@ -1591,11 +1615,15 @@ fn ring_m2(r: &[Pt]) -> f64 {
 static TOWNS: OnceLock<Towns> = OnceLock::new();
 static QRANK: OnceLock<Vec<u8>> = OnceLock::new();
 fn town_cell(x: i64, y: i64) -> (i32, i32) {
-    (libm::floor(x as f64 / 1e5 / TOWN_GRID) as i32, libm::floor(y as f64 / 1e5 / TOWN_GRID) as i32)
+    (libm::floor(lon_u(x) / TOWN_GRID) as i32, libm::floor(lat_u(y) / TOWN_GRID) as i32)
+}
+/// The same of a point in degrees (a boundary's box's corner).
+fn town_cell_of(lon: f64, lat: f64) -> (i32, i32) {
+    (libm::floor(lon / TOWN_GRID) as i32, libm::floor(lat / TOWN_GRID) as i32)
 }
 /// A point's z12 cell's Morton code (its x's and y's bits interleaved).
 fn morton(x: i64, y: i64) -> u64 {
-    let (cx, cy) = cell_xy(x as f64 / 1e5, y as f64 / 1e5, 12);
+    let (cx, cy) = cell_xy(lon_u(x), lat_u(y), 12);
     let spread = |v: u64| (0..12).fold(0u64, |a, i| a | ((v >> i) & 1) << (2 * i));
     spread(cy as u64) << 1 | spread(cx as u64)
 }
@@ -1615,13 +1643,13 @@ impl Towns {
         let max_m2 = cap_km2("city") * 1e6;
         let found: Vec<(u32, usize)> = bnds.par_iter().enumerate().filter(|(_, b)| b.m2 <= max_m2).flat_map_iter(|(bi, b)| {
             let shape = Shape::new(0, b);
-            let (c0, c1) = (town_cell((b.bbox[0] * 1e5) as i64, (b.bbox[1] * 1e5) as i64), town_cell((b.bbox[2] * 1e5) as i64, (b.bbox[3] * 1e5) as i64));
+            let (c0, c1) = (town_cell_of(b.bbox[0], b.bbox[1]), town_cell_of(b.bbox[2], b.bbox[3]));
             let mut v = Vec::new();
             for i in c0.0..=c1.0 {
                 for j in c0.1..=c1.1 {
                     for &n in grid.get(&(i, j)).map(|v| v.as_slice()).unwrap_or(&[]) {
                         let t = &list[n as usize];
-                        if b.m2 <= cap_km2(t.place) * 1e6 && bnd_name(&t.name) == b.name && shape.contains(t.x as f64 / 1e5, t.y as f64 / 1e5) {
+                        if b.m2 <= cap_km2(t.place) * 1e6 && bnd_name(&t.name) == b.name && shape.contains(lon_u(t.x), lat_u(t.y)) {
                             v.push((n, bi));
                         }
                     }
@@ -1650,7 +1678,7 @@ impl Towns {
         let shapes: Vec<Shape> = chosen.par_iter().map(|&(bi, n)| Shape::new(n, &bnds[bi])).collect();
         let mut shape_grid: FxHashMap<(i32, i32), Vec<u32>> = FxHashMap::default();
         for (si, s) in shapes.iter().enumerate() {
-            let (c0, c1) = (town_cell((s.bbox[0] * 1e5) as i64, (s.bbox[1] * 1e5) as i64), town_cell((s.bbox[2] * 1e5) as i64, (s.bbox[3] * 1e5) as i64));
+            let (c0, c1) = (town_cell_of(s.bbox[0], s.bbox[1]), town_cell_of(s.bbox[2], s.bbox[3]));
             for i in c0.0..=c1.0 {
                 for j in c0.1..=c1.1 {
                     shape_grid.entry((i, j)).or_default().push(si as u32);
@@ -1666,18 +1694,18 @@ impl Towns {
         let mut best: Option<&Shape> = None;
         for &si in self.shape_grid.get(&town_cell(x, y)).map(|v| v.as_slice()).unwrap_or(&[]) {
             let s = &self.shapes[si as usize];
-            if best.is_none_or(|b| s.m2 < b.m2) && s.contains(x as f64 / 1e5, y as f64 / 1e5) {
+            if best.is_none_or(|b| s.m2 < b.m2) && s.contains(lon_u(x), lat_u(y)) {
                 best = Some(s);
             }
         }
         if let Some(s) = best {
             return Some(s.town);
         }
-        let lat = y as f64 / 1e5;
+        let (lon, lat) = (lon_u(x), lat_u(y));
         let k = libm::cos(lat * PI / 180.0).max(0.05);
         let (cx, cy) = town_cell(x, y);
         let look = |m: f64| -> (i32, i32) { (((m / (111320.0 * k)) / TOWN_GRID).ceil().min(60.0) as i32, ((m / 110540.0) / TOWN_GRID).ceil() as i32) };
-        let dist = |t: &Town| ((t.x - x) as f64 / 1e5 * 111320.0 * k).hypot((t.y - y) as f64 / 1e5 * 110540.0);
+        let dist = |t: &Town| ((lon_u(t.x) - lon) * 111320.0 * k).hypot((lat_u(t.y) - lat) * 110540.0);
         let best = |m: f64, share: bool| -> Option<u32> {
             let (dx, dy) = look(m);
             let mut best: Option<(f64, u32)> = None;
@@ -1697,7 +1725,7 @@ impl Towns {
         };
         best(reach("city"), true).or_else(|| best(FAR_M, false))
     }
-    /// The towns table's rows: id (base 36, `width` wide), name, place, point (1e-5°), region,
+    /// The towns table's rows: id (base 36, `width` wide), name, place, point (its cell), region,
     /// country.
     fn rows(&self) -> Vec<String> {
         self.list.iter().zip(&self.admins).enumerate().map(|(i, (t, [r, c]))| format!("{:0>w$}\t{}\t{}\t{}\t{}\t{r}\t{c}", base36(i), t.name, t.place, t.x, t.y, w = self.width)).collect()
@@ -1721,7 +1749,7 @@ fn admins_of(list: &[Town], admins: &[Admin]) -> Vec<([String; 2], bool)> {
         }
     }
     list.par_iter().map(|t| {
-        let (x, y) = (t.x as f64 / 1e5, t.y as f64 / 1e5);
+        let (x, y) = (lon_u(t.x), lat_u(t.y));
         let (cx, cy) = cell(x, y);
         let k = libm::cos(y * PI / 180.0).max(0.05);
         let near = |n: u32| -> f64 {
@@ -1958,7 +1986,8 @@ fn towns_of(chunks: &[Tile], seen: &std::sync::Mutex<FxHashSet<(String, [u64; 4]
         if name.is_empty() {
             continue;
         }
-        out.push(Town { name, place, x: jsmath::round(p[0] * 1e5) as i64, y: jsmath::round(p[1] * 1e5) as i64 });
+        let (x, y) = to_u(p[0], p[1]);
+        out.push(Town { name, place, x, y });
     }
     (out, bnds, admins)
 }
@@ -2066,7 +2095,7 @@ fn street_rows(addrs: &[String], with_ids: bool) -> Vec<String> {
         let (num, plain) = (&key[..sp], &key[sp + 1..]);
         let f: Vec<&str> = r[tab + 1..].split('\t').collect();
         let (x, y) = (int(f[f.len() - 2]), int(f[f.len() - 1]));
-        let k = format!("{LOCAL_ZOOM}/{}|{plain}", cell_of(x as f64 / 1e5, y as f64 / 1e5, LOCAL_ZOOM));
+        let k = format!("{LOCAL_ZOOM}/{}|{plain}", cell_of(lon_u(x), lat_u(y), LOCAL_ZOOM));
         let g = groups.entry(k).or_insert_with(|| (f[1].to_string(), Vec::new()));
         g.1.push((num.to_string(), x, y, if with_ids { f[f.len() - 3].to_string() } else { String::new() }));
     }
@@ -2113,7 +2142,7 @@ fn tier_rows(all: &[String]) -> Vec<String> {
             if flags_of(&f) >> 2 < tier_rank(*z) {
                 continue;
             }
-            let (cx, cy) = cell_xy(x as f64 / 1e5, y as f64 / 1e5, *z);
+            let (cx, cy) = cell_xy(lon_u(x), lat_u(y), *z);
             let len: usize = f[0].chars().take(tier_letters(*z)).map(char::len_utf8).sum();
             v.push(((zi as u64) << 60 | (cx as u64) << 30 | cy as u64, len as u32, score, i as u32));
         }
@@ -2665,13 +2694,13 @@ fn in_box(b: &[f64; 4], x: f64, y: f64) -> bool {
 }
 fn row_in(b: &[f64; 4], r: &str, at: usize) -> bool {
     let mut f = r.split('\t').skip(at);
-    let x = int(f.next().unwrap()) as f64 / 1e5;
-    let y = int(f.next().unwrap()) as f64 / 1e5;
+    let x = lon_u(int(f.next().unwrap()));
+    let y = lat_u(int(f.next().unwrap()));
     in_box(b, x, y)
 }
 
 /// The cross table's rows (names.mjs's crossings), kept small (the planet's are many): each
-/// name once, (key, as written), and a pair of them at a point (1e-5°), the first's key first.
+/// name once, (key, as written), and a pair of them at a point (its cell), the first's key first.
 struct Crossings {
     names: Vec<(String, String)>,
     pairs: Vec<(i64, i64, u32, u32)>,
@@ -2683,14 +2712,13 @@ fn crossing_lines(path: &str) -> impl Iterator<Item = String> + '_ {
     let r: Box<dyn Read> = if path.ends_with(".zst") { Box::new(zstd::stream::read::Decoder::new(file).unwrap()) } else { Box::new(file) };
     BufReader::with_capacity(1 << 20, r).lines().map(move |l| l.unwrap_or_else(|e| fail(&format!("CROSSINGS={path}: {e}"))))
 }
-/// A crossing's line's point (1e-5°), and its names; None for one outside bbox.
+/// A crossing's line's point (its cell), and its names; None for one outside bbox.
 fn crossing_at<'a>(path: &str, line: &'a str, bbox: Option<[f64; 4]>) -> Option<(i64, i64, std::str::Split<'a, char>)> {
     let mut f = line.split('\t');
     let num = |v: Option<&str>| v.and_then(|v| v.parse::<f64>().ok()).unwrap_or_else(|| fail(&format!("CROSSINGS={path}: not a crossings file")));
     let (gx, gy) = (num(f.next()), num(f.next()));
-    let x = jsmath::round(crate::mercator::lon_from_x(gx) * 1e5) as i64;
-    let y = jsmath::round(crate::mercator::lat_from_y(gy) * 1e5) as i64;
-    let (lng, lat) = (x as f64 / 1e5, y as f64 / 1e5);
+    let (x, y) = to_u(crate::mercator::lon_from_x(gx), crate::mercator::lat_from_y(gy));
+    let (lng, lat) = (lon_u(x), lat_u(y));
     if bbox.is_some_and(|b| !(lng >= b[0] && lng <= b[2] && lat >= b[1] && lat <= b[3])) {
         return None;
     }
@@ -2708,7 +2736,7 @@ fn split_crossings(path: &str, bbox: Option<[f64; 4]>, areas: &[Area], dir: &str
             continue;
         }
         let Some((x, y, _)) = crossing_at(path, &line, bbox) else { continue };
-        let (lng, lat) = (x as f64 / 1e5, y as f64 / 1e5);
+        let (lng, lat) = (lon_u(x), lat_u(y));
         for (a, w) in areas.iter().zip(ws.iter_mut()) {
             if in_box(&a.bx, lng, lat) {
                 w.write_all(line.as_bytes()).and_then(|_| w.write_all(b"\n")).unwrap_or_else(|e| fail(&format!("names: {dir}: {e}")));
@@ -3110,7 +3138,7 @@ pub fn run(src: &str, out: &str) {
             let mut rows: Vec<String> = c
                 .pairs
                 .par_iter()
-                .filter(|p| !multi || in_box(&area.bx, p.0 as f64 / 1e5, p.1 as f64 / 1e5))
+                .filter(|p| !multi || in_box(&area.bx, lon_u(p.0), lat_u(p.1)))
                 // (Both ways round, #575: a pair under each street's first word, so one street
                 // finds every crossing it has; index.json's cross says so, both.)
                 .flat_map_iter(|&(x, y, a, b)| {
@@ -3192,7 +3220,7 @@ pub fn run(src: &str, out: &str) {
             if flags_of(&f) & 2 == 0 {
                 return None;
             }
-            let (x, y) = (int(f[f.len() - 2]) as f64 / 1e5, int(f[f.len() - 1]) as f64 / 1e5);
+            let (x, y) = (lon_u(int(f[f.len() - 2])), lat_u(int(f[f.len() - 1])));
             Some(format!("{LOCAL_ZOOM}/{}|{r}", cell_of(x, y, LOCAL_ZOOM)))
         }).collect();
         sort16(&mut local);
@@ -3268,7 +3296,8 @@ pub fn run(src: &str, out: &str) {
     }));
     (addrall_t.join().unwrap(), tiers_t.join().unwrap(), namesall_t.join().unwrap())
     });
-    let mut j = String::from("{\"format\":\"names-6\",\"source\":");
+    // (cells: its rows' points are cells of the map data's grid, #805; before, 1e-5°.)
+    let mut j = String::from("{\"format\":\"names-7\",\"cells\":true,\"source\":");
     j.push_str(&serde_json::to_string(if index["source"].is_null() { &serde_json::Value::Null } else { &index["source"] }).unwrap());
     j.push_str(",\"sidecar\":");
     json::string(&mut j, &format);
@@ -3339,16 +3368,18 @@ mod tests {
     fn address_rows_alike_merge_with_all_their_ids_ways_first() {
         // (#777: a building, its entrance and another node 50 m off are one address, with all
         // three ids; one 2 km off is another. Without ids, the same rows as dedupe's.)
-        let r = |x: i64, id: &str| format!("35 king street\t35\tKing Street\tWaterloo\t{x}\t4346000{ID_MARK}{id}");
-        let mut rows = vec![r(-8052000, "n9"), r(-8052050, "w1a"), r(-8052000, "w2"), r(-8050000, "n4")];
+        // (In cells, ~0.44 m at 43.46°: 113 of them ~50 m, 4500 ~2 km.)
+        let (x0, y) = to_u(-80.52, 43.46);
+        let r = |x: i64, id: &str| format!("35 king street\t35\tKing Street\tWaterloo\t{x}\t{y}{ID_MARK}{id}");
+        let mut rows = vec![r(x0, "n9"), r(x0 - 113, "w1a"), r(x0, "w2"), r(x0 + 4500, "n4")];
         sort16(&mut rows);
         let plain: Vec<String> = rows.iter().map(|r| plain_addr(r).to_string()).collect();
         let got = dedupe_addrs(rows);
         assert_eq!(got.iter().map(|r| plain_addr(r).to_string()).collect::<Vec<_>>(), dedupe(plain));
         let with: Vec<String> = got.iter().map(|r| osm_addr(r)).collect();
         assert_eq!(with, vec![
-            "35 king street\t35\tKing Street\tWaterloo\tn4\t-8050000\t4346000".to_string(),
-            "35 king street\t35\tKing Street\tWaterloo\tw2;w1a;n9\t-8052000\t4346000".to_string(),
+            format!("35 king street\t35\tKing Street\tWaterloo\tn4\t{}\t{y}", x0 + 4500),
+            format!("35 king street\t35\tKing Street\tWaterloo\tw2;w1a;n9\t{x0}\t{y}"),
         ]);
         // (A street's numbers, with their ids, and without them as today.)
         let st = street_rows(&with, true);
@@ -3399,10 +3430,12 @@ mod tests {
         assert_eq!(shape.of.iter().collect::<FxHashSet<_>>().len(), 44);
     }
     fn town(name: &str, place: &'static str, x: f64, y: f64) -> Town {
-        Town { name: name.into(), place, x: (x * 1e5) as i64, y: (y * 1e5) as i64 }
+        let (x, y) = to_u(x, y);
+        Town { name: name.into(), place, x, y }
     }
     fn name_of(t: &Towns, x: f64, y: f64) -> Option<String> {
-        t.of((x * 1e5) as i64, (y * 1e5) as i64).map(|i| t.list[i as usize].name.clone())
+        let (x, y) = to_u(x, y);
+        t.of(x, y).map(|i| t.list[i as usize].name.clone())
     }
 
     #[test]
@@ -3458,7 +3491,8 @@ mod tests {
         // (About 11 km off the coast: the nearest; 450 km out: none.)
         assert_eq!(of("D"), ["Eastland".to_string(), "Bothland".into()]);
         assert_eq!(of("E"), [String::new(), String::new()]);
-        assert!(towns.rows().iter().any(|r| r.ends_with("\tA\ttown\t20000\t20000\tWestland\tBothland")));
+        let (ax, ay) = to_u(0.2, 0.2);
+        assert!(towns.rows().iter().any(|r| r.ends_with(&format!("\tA\ttown\t{ax}\t{ay}\tWestland\tBothland"))));
     }
 
     #[test]
@@ -3492,10 +3526,14 @@ mod tests {
 
     #[test]
     fn a_street_s_numbers_in_one_row_per_cell() {
+        // (Three numbers a few metres apart: their points as rows have them, cells.)
+        let (x0, y0) = to_u(-80.5, 43.45);
+        let at = |k: i64| (x0 - 18 * k, y0 + 18 * k);
+        let ((x1, y1), (x2, y2), (x3, y3)) = (at(0), at(1), at(2));
         let rows = vec![
-            "35 dekay street\t35\tDekay Street\tKitchener\t-8050000\t4345000".to_string(),
-            "37 dekay street\t37\tDekay Street\t\t-8050010\t4345010".to_string(),
-            "9 dekay street\t9\tDekay St\t\t-8050020\t4345020".to_string(),
+            format!("35 dekay street\t35\tDekay Street\tKitchener\t{x1}\t{y1}"),
+            format!("37 dekay street\t37\tDekay Street\t\t{x2}\t{y2}"),
+            format!("9 dekay street\t9\tDekay St\t\t{x3}\t{y3}"),
         ];
         let out = street_rows(&rows, false);
         assert_eq!(out.len(), 1);
@@ -3504,7 +3542,7 @@ mod tests {
         let (cx, cy) = cell_corner(&format!("{LOCAL_ZOOM}/{cell}"));
         assert_eq!(f[0], format!("{LOCAL_ZOOM}/{cell}|dekay street"));
         assert_eq!(f[1], ""); // (as the key says it)
-        let nums: Vec<String> = [(9, -8050020, 4345020), (35, -8050000, 4345000), (37, -8050010, 4345010)].iter().map(|(n, x, y)| format!("{n},{},{}", x - cx, y - cy)).collect();
+        let nums: Vec<String> = [(9, x3, y3), (35, x1, y1), (37, x2, y2)].iter().map(|(n, x, y)| format!("{n},{},{}", x - cx, y - cy)).collect();
         assert_eq!(f[3], nums.join(" "));
     }
 
@@ -3516,9 +3554,10 @@ mod tests {
     #[test]
     fn tiers_keep_a_cell_s_likeliest_8_of_a_start_3_of_a_name() {
         // Twelve cafes called Tim Hortons and one well known tower, in one z12 cell.
-        let mut rows: Vec<String> = (0..12).map(|i| name_row("tim hortons", "Tim Hortons", "amenity=cafe", 0, -8050000 + i, 4345000)).collect();
-        rows.push(name_row("tim tower", "Tim Tower", "tourism=attraction", 50, -8050000, 4345000));
-        rows.push(name_row("hortons", "Tim Hortons", "amenity=cafe", 0, -8050000, 4345000));
+        let (x0, y0) = to_u(-80.5, 43.45);
+        let mut rows: Vec<String> = (0..12).map(|i| name_row("tim hortons", "Tim Hortons", "amenity=cafe", 0, x0 + 2 * i, y0)).collect();
+        rows.push(name_row("tim tower", "Tim Tower", "tourism=attraction", 50, x0, y0));
+        rows.push(name_row("hortons", "Tim Hortons", "amenity=cafe", 0, x0, y0));
         sort16(&mut rows);
         let out = tier_rows(&rows);
         let (x, y) = cell_xy(-80.5, 43.45, 12);
@@ -3541,7 +3580,7 @@ mod tests {
         // Past 8, the likeliest: eleven more towers, each its own name.
         let mut more = rows.clone();
         for i in 0..11 {
-            more.push(name_row(&format!("tim t{i}"), &format!("Tim T{i}"), "tourism=attraction", 10 + i, -8050000, 4345000));
+            more.push(name_row(&format!("tim t{i}"), &format!("Tim T{i}"), "tourism=attraction", 10 + i, x0, y0));
         }
         sort16(&mut more);
         let kept: Vec<String> = tier_rows(&more).into_iter().filter(|r| r.starts_with(&format!("{g}\t"))).collect();
@@ -3576,7 +3615,7 @@ mod tests {
         // Five places called the same in each of two areas, all in one z2 cell: the planet's
         // 8 of them, by their QRank, 3 of a name.
         let area = |names: &[(&str, u32)]| {
-            let mut rows: Vec<String> = names.iter().map(|(n, r)| name_row(&n.to_lowercase(), n, "tourism=attraction", *r, -8050000, 4345000)).collect();
+            let mut rows: Vec<String> = names.iter().map(|(n, r)| name_row(&n.to_lowercase(), n, "tourism=attraction", *r, to_u(-80.5, 43.45).0, to_u(-80.5, 43.45).1)).collect();
             sort16(&mut rows);
             tier_rows(&rows)
         };
