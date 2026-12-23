@@ -133,6 +133,9 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   const know = (list) => { for (const t of list) { byTip.set(t.tip, t); tileAt.set(t.tip, t.at); } };
   if (!pieced) know(index.tiles.map((t, i) => Object.assign(t, { at: i })));
   const cache = new Map(); // key -> promise
+  // A query's features with shapes it left for later (query's later): { r (its record),
+  // huge (its huge shapes) or tiles (the query's, its members read from) }.
+  const deferred = new WeakMap();
   const cached = (key, make) => {
     let p = cache.get(key);
     if (!p) {
@@ -1060,7 +1063,71 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   if (index.columns) colIndex().catch(() => {});
   if (hasKinds && kindTiles < Infinity) copyIndex(KINDS).catch(() => {});
 
+  // Relations' shapes (#646), from their members in the tiles read: their ways' shapes,
+  // nodes' points, and member relations' members (a route_master's routes'), three levels.
+  // rels: [feature, record] each; their shapes set on the features.
+  const assemble = async (rels, tiles, reads, signal) => {
+    if (!rels.length || !tiles.length) return;
+    const got = new Map(); // "w123": a shape, "n1": a point, "r5": a relation's record
+    let ask = new Set(), themes = 0;
+    const want = (r) => { themes |= memberThemes(r.tags); for (const [t, id] of r.m || []) if (!got.has(t + id)) ask.add(t + id); };
+    for (const [, r] of rels) want(r);
+    for (let level = 0; level < 3 && ask.size; level++) {
+      const keys = ask;
+      ask = new Set();
+      const filter = (tags, type, id) => keys.has(type[0] + id);
+      const huge = [];
+      let k = 0;
+      await Promise.all(Array.from({ length: Math.min(TILES_AT_ONCE, tiles.length) }, async () => {
+        while (k < tiles.length) {
+          const t = tiles[k++];
+          signal?.throwIfAborted();
+          // (Only the themes its members are likely in: #646.)
+          const tt = byTip.get(t.tip);
+          const { records } = await loadThemes(tt, themes, reads, filter);
+          const big = tt.big ? bigsOf(tt, (await loadHead(tt, reads)).head) : null;
+          for (const m of records) {
+            const key = m.t + m.id;
+            if (got.has(key)) continue;
+            if (m.t === "r") { got.set(key, m); want(m); }
+            else if (m.t === "n") got.set(key, m.p || m.g?.coordinates || null);
+            else {
+              const b = !m.g && big?.get(key)?.find((x) => x.kind === "g");
+              if (b) huge.push([key, b]); else got.set(key, m.g || null);
+            }
+          }
+        }
+      }));
+      for (const [key, b] of huge) if (!got.get(key)) got.set(key, await loadBig(b, reads));
+    }
+    for (const [f, r] of rels) {
+      const { geometry, missing } = relationShape(r, (t, id) => got.get(t + id) || null);
+      if (geometry) f.geometry = geometry;
+      if (missing) f.properties["@missing"] = missing;
+    }
+  };
   return {
+    // The shapes a query with later left out, of these of its features ("@later"): read
+    // and set, in place. (Others: as they are.) { stats: { reads } }.
+    async shapesFor(features, { signal } = {}) {
+      const reads = [];
+      const todo = features.map((f) => [f, deferred.get(f)]).filter(([, d]) => d);
+      const huge = todo.filter(([, d]) => d.huge);
+      await loadBigs(huge.flatMap(([, d]) => d.huge), reads, 6);
+      for (const [f, { r, huge: parts }] of huge) {
+        signal?.throwIfAborted();
+        const got = { g: r.g, o: r.o };
+        for (const b of parts) got[b.kind] = await loadBig(b, reads);
+        delete f.properties._ov;
+        setShape(f, got.g, got.o, r.p);
+      }
+      // (Relations by the tiles of the query that kept them: their members read from those.)
+      const byTiles = new Map();
+      for (const [f, d] of todo) if (d.tiles) { if (!byTiles.has(d.tiles)) byTiles.set(d.tiles, []); byTiles.get(d.tiles).push([f, d.r]); }
+      for (const [tiles, rels] of byTiles) await assemble(rels, tiles, reads, signal);
+      for (const [f] of todo) { deferred.delete(f); delete f.properties["@later"]; }
+      return { stats: { reads } };
+    },
     info: { ...index.source, goblin: base, tileCount: pieced ? index.tiles.count : index.tiles.length, size: pieced ? pieced.bytes : index.tiles.reduce((n, t) => n + t.bytes, 0), ...(region && { region: index.region }) },
     extent,
     tilesFor,
@@ -1177,6 +1244,10 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     // by less than the tile's own size (France's 13.96M: at most 0.9986 of its width), so
     // the tiles that meet the box, and each zoom's ring of tiles round them. (The copy's
     // blocks and the tiles' themes' blocks have their records' whole boxes: no ring.)
+    // later: a feature's huge shapes and a relation's shape from its members not read now:
+    // it comes with its outline or point, as with shapes: false, and "@later", and
+    // shapesFor(features) reads them, for those that need them (the SQL page's rows whose
+    // shape SQLite reads, #860). Its point ("@point") is the same either way.
     // linked: of the routes, route masters and waterways (lines made of their members), only
     // those something else kept in the box names as a parent, or a parent's parent (#779:
     // What's here's full answer, where the others are long routes passing through the box's
@@ -1184,7 +1255,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     // tagsApart: each feature's tags as f.tags, the record's own object (not to be changed), its
     // properties only what's the reader's ("@type", "@id", …): no copy of each one's tags, for
     // the SQL page's tens of thousands of rows (#814).
-    async query({ tagged = null, bbox, boxes = null, filter, ring = false, everything = false, names = null, exact = false, ways = false, quick = false, plan = false, areas = false, coarse = null, shapes: wantShapes = true, members: wantMembers = false, tips = null, themes: onlyThemes = null, points = false, copy: mayCopy = true, linked = false, tagsApart = false, onProgress, signal } = {}) {
+    async query({ tagged = null, bbox, boxes = null, filter, ring = false, everything = false, names = null, exact = false, ways = false, quick = false, plan = false, areas = false, coarse = null, shapes: wantShapes = true, members: wantMembers = false, tips = null, themes: onlyThemes = null, points = false, copy: mayCopy = true, later = false, linked = false, tagsApart = false, onProgress, signal } = {}) {
       if (region) {
         bbox = toRegion(bbox);
         if (boxes) boxes = boxes.map(toRegion).filter((b) => !empty(b));
@@ -1380,9 +1451,11 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
             setShape(f, null, r.o, r.p);
             f.properties["@coarse"] = Math.max(...huge.map((b) => b.tol));
             stats.coarse = (stats.coarse || 0) + 1;
-          } else if (huge) shapes.push([f, r, huge]);
+          } else if (huge && later) { setShape(f, null, r.o, r.p); deferred.set(f, { r, huge }); f.properties["@later"] = 1; }
+          else if (huge) shapes.push([f, r, huge]);
           else setShape(f, r.g, r.o, r.p);
-          if (assembled) rels.push([f, r]);
+          if (assembled && later) { deferred.set(f, { r, tiles }); f.properties["@later"] = 1; }
+          else if (assembled) rels.push([f, r]);
           out.push(f);
         }
       }
@@ -1399,46 +1472,8 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
           setShape(f, got.g, got.o, r.p);
         }
       }));
-      // Relations' shapes (#646), from their members in the tiles read: their ways' shapes,
-      // nodes' points, and member relations' members (a route_master's routes'), three levels.
       if (rels.length && tiles.length) {
-        const got = new Map(); // "w123": a shape, "n1": a point, "r5": a relation's record
-        let ask = new Set(), themes = 0;
-        const want = (r) => { themes |= memberThemes(r.tags); for (const [t, id] of r.m || []) if (!got.has(t + id)) ask.add(t + id); };
-        for (const [, r] of rels) want(r);
-        for (let level = 0; level < 3 && ask.size; level++) {
-          const keys = ask;
-          ask = new Set();
-          const filter = (tags, type, id) => keys.has(type[0] + id);
-          const huge = [];
-          let k = 0;
-          await Promise.all(Array.from({ length: Math.min(TILES_AT_ONCE, tiles.length) }, async () => {
-            while (k < tiles.length) {
-              const t = tiles[k++];
-              signal?.throwIfAborted();
-              // (Only the themes its members are likely in: #646.)
-              const tt = byTip.get(t.tip);
-              const { records } = await loadThemes(tt, themes, stats.reads, filter);
-              const big = tt.big ? bigsOf(tt, (await loadHead(tt, stats.reads)).head) : null;
-              for (const m of records) {
-                const key = m.t + m.id;
-                if (got.has(key)) continue;
-                if (m.t === "r") { got.set(key, m); want(m); }
-                else if (m.t === "n") got.set(key, m.p || m.g?.coordinates || null);
-                else {
-                  const b = !m.g && big?.get(key)?.find((x) => x.kind === "g");
-                  if (b) huge.push([key, b]); else got.set(key, m.g || null);
-                }
-              }
-            }
-          }));
-          for (const [key, b] of huge) if (!got.get(key)) got.set(key, await loadBig(b, stats.reads));
-        }
-        for (const [f, r] of rels) {
-          const { geometry, missing } = relationShape(r, (t, id) => got.get(t + id) || null);
-          if (geometry) f.geometry = geometry;
-          if (missing) f.properties["@missing"] = missing;
-        }
+        await assemble(rels, tiles, stats.reads, signal);
         stats.assembled = rels.length;
         tally();
       }

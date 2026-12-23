@@ -414,6 +414,9 @@ const aliasOf = (b, i) => b.cols.also[i] || b.cols.name[i];
 // size_m2: area's (log2 of its box's m², 0 a point).
 const FIELD = { lon: "x", lat: "y", geom: "x", popularity: "flags", size_m2: "area", region: "town", country: "town", alias_key: "tag", osm_all: "osm" };
 const TOWN_PART = { town: 0, region: 1, country: 2 };
+// pois' columns a row with its shape for later (reader.js LATER) has only once it's read:
+// the reader's field for each.
+const LATER_COLS = { shape: "shape", shape_bin: "shape_bin", size_m2: "area", junctions: "junctions" };
 // A text column's value i as a whole number, from its bytes (no string made): null if none.
 const intAt = (t, i) => {
   if (!t) return null;
@@ -635,6 +638,25 @@ export function installTables(sqlite3, db, ask, scans) {
   // order, used: the columns the query reads }.
   const plans = [];
   // Towns' [name, region, country] by id (the reader's): for the town columns, kept a page.
+  // A row's values the reader left for later (#860), read: its batch's, by row, kept on it
+  // (a batch kept, a memo's or a held read's, keeps them). Asked for with the next kept rows
+  // like it, run of them 2, then twice as many each time, to 256: few asks for a whole
+  // batch, few shapes read past the rows a limit wants.
+  function laterOf(c, i) {
+    const b = c.batch, got = (b.laterGot ||= new Map());
+    if (got.has(i)) return got.get(i);
+    if (c.laterFor !== b) Object.assign(c, { laterFor: b, laterRun: 2 });
+    const rows = [i];
+    for (let at = c.i + 1; at < c.list.length && rows.length < c.laterRun; at++) {
+      const r = c.width === 2 ? c.list[at] >> 1 : c.list[at];
+      if (b.cols.later[r] && !got.has(r) && !rows.includes(r)) rows.push(r);
+    }
+    c.laterRun = Math.min(256, c.laterRun * 2);
+    const fields = [..."shape" in b.text ? ["shape"] : [], ...b.bin ? ["shape_bin"] : [], ...["area", "junctions"].filter((f) => f in b.text)];
+    const res = ask({ later: b.later, rows, fields });
+    rows.forEach((r, k) => got.set(r, Object.fromEntries(fields.map((f, j) => [f, res.rows[k][j]]))));
+    return got.get(i);
+  }
   const townNames = new Map();
   // Each of their strings, once, in SQLite's memory, as [where, bytes]: for xColumn to hand
   // over by where it is (sqlite3_result_js makes and frees a copy of each, a row at a time:
@@ -740,7 +762,7 @@ export function installTables(sqlite3, db, ask, scans) {
     const hw = (pad[2] - pad[0]) / 2, hh = (pad[3] - pad[1]) / 2;
     const region = [Math.min(...others.map((b) => b[0])) - hw, Math.min(...others.map((b) => b[1])) - hh, Math.max(...others.map((b) => b[2])) + hw, Math.max(...others.map((b) => b[3])) + hh];
     if (!holds(region, bbox)) return null;
-    const all = ask({ rules, ...(any ? { anyKind: true } : {}), bbox: region, fields: [...new Set([...fields, "x", "y"])], ahead: true });
+    const all = ask({ rules, ...(any ? { anyKind: true } : {}), bbox: region, fields: [...new Set([...fields, "x", "y"])], ahead: true, later: true });
     return !all.declined && all.n <= HOLD_ROWS ? hold(hkey, region, all) : null;
   }
   // A join's inner read made again and again with the same conditions, only its = ones
@@ -889,7 +911,7 @@ export function installTables(sqlite3, db, ask, scans) {
       // The next batch, and which of its rows (j: row i, or with width 2, j = 2i + way) pass.
       cur.next = (scan) => {
         const limit = c.limit?.[0]?.v != null && !(whole && scan == null) ? +c.limit[0].v + (+c.offset?.[0]?.v || 0) : null;
-        const q = scan == null ? (plan.rules ? { rules: plan.rules, ...(plan.any ? { anyKind: true } : {}), ...(plan.costly ? { costly: true } : {}), ...(ring ? { ring: true } : {}), ...(plan.relation != null ? { relation: plan.relation } : {}), ...(plan.tagged ? { tagged: plan.tagged } : {}), ...(plan.alt ? { alt: plan.alt } : {}), bbox, boxes, fields, ...(limit > 0 ? { limit, rank: shaped ? (shaped.fine ||= geo.cover(shaped.geometry, shaped.box, shaped.has, 64)).boxes : null } : {}) } : { table: plan.table, prefix: plan.prefix, bbox, cells: plan.cells, fields }) : { scan };
+        const q = scan == null ? (plan.rules ? { rules: plan.rules, ...(plan.any ? { anyKind: true } : {}), ...(plan.costly ? { costly: true } : {}), ...(ring ? { ring: true } : {}), ...(plan.relation != null ? { relation: plan.relation } : {}), ...(plan.tagged ? { tagged: plan.tagged } : {}), ...(plan.alt ? { alt: plan.alt } : {}), bbox, boxes, fields, later: true, ...(limit > 0 ? { limit, rank: shaped ? (shaped.fine ||= geo.cover(shaped.geometry, shaped.box, shaped.has, 64)).boxes : null } : {}) } : { table: plan.table, prefix: plan.prefix, bbox, cells: plan.cells, fields }) : { scan };
         let b;
         try { b = ask(q); }
         catch (e) {
@@ -1036,6 +1058,16 @@ export function installTables(sqlite3, db, ask, scans) {
           }
           // (Not a text field's: that would make its strings, rowsOf's, not needed here.)
           if (!(k in c.text) && cols[k] instanceof Int32Array) { X.sqlite3_result_int(pCtx, cols[k][i]); return; }
+          // A shape the reader left for later (#860: a huge one, or a relation's from its
+          // members), and the area made from it: read for this row and the next few kept
+          // rows like it, 2 at first, then twice as many each time (laterOf).
+          if (cols.later?.[i] && LATER_COLS[k]) {
+            const v = laterOf(c, i)[LATER_COLS[k]];
+            if (k === "size_m2") { if (v == null || v === "") X.sqlite3_result_null(pCtx); else X.sqlite3_result_double(pCtx, +v); }
+            else if (k === "shape_bin") { if (v?.length) capi.sqlite3_result_js(pCtx, new Uint8Array(Int32Array.from(v).buffer)); else X.sqlite3_result_null(pCtx); }
+            else if (v) capi.sqlite3_result_js(pCtx, v); else X.sqlite3_result_null(pCtx);
+            return;
+          }
           // A town: its name (or region, or country, #561), for the row's town id, the
           // reader's: asked for the kept rows' ids from this one on, 64 rows' at first, then
           // twice as many each time (a limit's few rows ask for few), and kept a page.
