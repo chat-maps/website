@@ -104,6 +104,21 @@ export function warmPlaces() {
   search("qqq", { limit: 1 }).catch(() => {});
 }
 
+/**
+ * Whether a found place was found by a query that stops partway through a word of its
+ * name: "Europe" for European Business School, "NYC" for Nyckelviken. (As you type, what's
+ * wanted; for within(), not what was asked for: no place called Europe, js/sql/reader.js.)
+ * Whole words are fine (Yosemite: Yosemite National Park), and so are abbreviations and a
+ * name with its region (USA, "waterloo ontario").
+ */
+export function cutShort(query, place) {
+  const words = (s) => normalize(String(s ?? "")).replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").trim();
+  const q = words(query).replace(/^the /, "");
+  if (!q) return false;
+  // (Every name it has goes on past the query mid-word: one that's the query, or has it as
+  // whole words, or was found another way, isn't.)
+  return [place.name, place.matched].filter(Boolean).map(words).every((w) => w.startsWith(q) && w.length > q.length && w[q.length] !== " ");
+}
 /** Places that would look the same in a list (name, context and box), once: the first, best, of each. */
 export function mergeLookalikes(places) {
   const seen = new Set();
