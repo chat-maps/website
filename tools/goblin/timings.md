@@ -7,6 +7,59 @@ What a planet build with `tools/goblin/pipeline.sh planet` costs, step by step, 
 
 Each build's record (`tools/goblin/baseline.sh`: its logs, index files, output sizes, machine and commit) is uploaded beside it, as `NAME-baseline`: https://files.furfle.com/site/goblin/planet-YYYYMMDD-baseline/.
 
+## 2026-12-23a: names-7, zstd pack pieces, and machine checks
+
+A full build, name index included, with PROFILE=1. The input is the same planet as 2026-12-22b's (OSM revision 125154), so the steps compare code with code. The changes since 2026-12-22b:
+- The name index is `names-7`: rows' points are cells of the map data's grid (PR 840).
+- The packs' pieces are compressed with zstd instead of gzip (PR 847).
+- The first low-zoom batch's members are found during the junctions pass (PR 841).
+- Each step logs its steal time, and the machine's speed is checked before and after the build (PR 848). PROFILE's perf samples the whole machine (PR 849), so this build's profiles can't be compared with earlier ones.
+
+All steps are compared with 2026-12-22b.
+
+- **Machine:** the same CPX42 (8 shared vCPUs, AMD EPYC Genoa), 15 GB of memory, no swap. Its disk: 249 GB of 301 GB used after the build.
+- **Code:** commit `8ed6eb9`.
+- **Input:** the planet GOB already in WORK (its file dated 2026-12-23).
+- **Total:** 2 h 49 min of steps, then 1 min 42 s of upload after them (the packs' 6 min 47 s ran beside names). Start to finish: 15:06 to 18:01.
+- **Its files:** https://files.furfle.com/site/goblin/planet-20261223a-baseline/
+
+| Step | Time | Peak memory | 2026-12-22b | What it made |
+|---|---:|---:|---:|---|
+| gob | 47 s | 0.0 GB | 24 s, 0.0 GB | the planet GOB |
+| build | 50 min 0 s | **13.8 GB** | 35 min 19 s, 13.9 GB | the sidecar |
+| themed | 37 min 46 s | 5.7 GB | 25 min 45 s, 5.6 GB | packs: 59,220 tiles, 48.5 GB |
+| crossings | 6 min 23 s | 3.0 GB | 4 min 41 s, 2.7 GB | crossings.tsv, beside themed |
+| cellparts | 56 s | 1.9 GB | 51 s, 1.9 GB | the packs' parts, cut at cells |
+| kinds | 30 min 8 s | **9.0 GB** | 23 min 56 s, 8.9 GB | the by-kind copy: 18.6 GB, and the named-areas copy: 2.7 GB; tags.bin: 0.74 GB in 187 parts |
+| columns | 1 min 4 s | 6.6 GB | 55 s, 6.7 GB | head columns |
+| tilesbin | 14 s | 0.9 GB | 10 s, 1.0 GB | tiles.bin, in pieces |
+| kindspieces | 12 s | 0.8 GB | 8 s, 0.8 GB | the by-kind directory, in pieces |
+| areas | 11 s | 0.3 GB | 5 s, 0.3 GB | areas for the name index |
+| qrank | 10 s | 0.0 GB | 8 s, 0.0 GB | QRank's SQLite copy, downloaded |
+| names | 48 min 0 s | **13.8 GB** | 39 min 8 s, 14.0 GB | the name index: 30.4 GB |
+| upload | 6 min 47 s | | 6 min 48 s | the packs, with rclone, beside names |
+| upload-names | 1 min 42 s | | 1 min 44 s | the name index, with rclone |
+
+Every step logged 0.0 cores of steal time.
+
+### What it made
+
+| | Files | Size | 2026-12-22b |
+|---|---:|---:|---:|
+| Sidecar | 33,925 | 70.9 GB | 33,657, 70.5 GB |
+| … its packs | | 48.5 GB | 48.1 GB |
+| … the by-kind copy | | 18.6 GB | 18.7 GB |
+| … tags.bin | | 0.74 GB | 0.77 GB |
+| … the named-areas copy | | 2.7 GB | 2.7 GB |
+| Name index | 7,832 | 30.4 GB | 7,706, 29.8 GB |
+
+### Worth watching
+
+- **Every step slower, on the same input:** build by 42%, themed by 47%, kinds by 26%, names by 23%. PRs 841 and 847 should each have made a step faster, not slower. The machine checks point to the machine. On one core, each check took about as long at the end as at the start (trig: 0.34 s, then 0.36 s). On all 8 cores at once, each took 35 to 48% less time at the end (trig: 0.67 s, then 0.44 s; zstd: 0.58 s, then 0.31 s). So early on, when build and themed ran, the machine gave the build far less of its 8 cores, while steal time read 0. That isn't confirmed. Rebuilding one step on both commits, back to back, would tell.
+- **Memory:** build and names both peaked at 13.8 GB, on a machine with 15 GB and no swap.
+- **Packs:** 0.44 GB (0.9%) bigger, with zstd pieces.
+- **Points move by up to about 1 m in the name index (names-7):** one address on Waterloo's city line, n4035439261 (239 Benjamin Road), is now outside it. Waterloo has 14,026 addresses, not 14,027.
+
 ## 2026-12-22b: format pruning (#785), and the areas copy built in kinds' read
 
 A full build, name index included, with PROFILE=1. The changes since 2026-12-22a:
