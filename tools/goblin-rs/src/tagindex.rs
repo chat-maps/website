@@ -38,7 +38,6 @@
 use crate::relindex::put;
 use rayon::prelude::*;
 use serde_json::{Map, Value};
-use std::collections::BTreeMap;
 
 pub const VERSION: u64 = 2;
 /// index.json's: in parts (#743).
@@ -121,28 +120,56 @@ fn list(out: &mut Vec<u8>, l: &[(u32, u32)]) {
     }
 }
 
-/// (block, records) pairs merged: by block, records summed.
-fn merged(pairs: impl Iterator<Item = (u32, u32)>) -> Vec<(u32, u32)> {
-    let mut m: BTreeMap<u32, u32> = BTreeMap::new();
-    for (b, n) in pairs {
-        *m.entry(b).or_default() += n;
+/// (block, records) pairs merged: by block, records summed. (Sorted, on every core for
+/// a big key's: the planet's name has tens of millions.)
+fn merged(mut pairs: Vec<(u32, u32)>) -> Vec<(u32, u32)> {
+    if pairs.len() > BIG {
+        pairs.par_sort_unstable_by_key(|p| p.0);
+    } else {
+        pairs.sort_unstable_by_key(|p| p.0);
     }
-    m.into_iter().collect()
+    let mut out: Vec<(u32, u32)> = Vec::with_capacity(pairs.len());
+    for (b, n) in pairs {
+        match out.last_mut() {
+            Some(l) if l.0 == b => l.1 += n,
+            _ => out.push((b, n)),
+        }
+    }
+    out
+}
+/// A key this big (its pairs) has its section's parts worked out on every core.
+const BIG: usize = 1 << 16;
+impl Key {
+    /// Its (block, records) pairs, for working out first the keys that take longest.
+    pub fn pairs(&self) -> usize {
+        self.values.iter().map(|v| v.1.len()).sum()
+    }
 }
 
 /// A key's section.
 pub fn section(k: Key) -> Section {
-    let all = merged(k.values.iter().flat_map(|(_, l)| l.iter().copied()));
+    let all = merged(k.values.iter().flat_map(|(_, l)| l.iter().copied()).collect());
     let records: u64 = all.iter().map(|x| x.1 as u64).sum();
     let mut raw = Vec::new();
     list(&mut raw, &all);
     let blocks = crate::gzip::pack(&raw);
     let bits = bits_for(k.values.len());
-    let mut by_hash: BTreeMap<u32, Vec<(u32, u32)>> = BTreeMap::new();
+    // (Its values by their hash cut to its bits, in order: a list each, merged.)
     let values = k.values.len();
-    for (h, l) in k.values {
-        by_hash.entry(h >> (32 - bits)).or_default().extend(l);
+    let mut cut: Vec<(u32, Vec<(u32, u32)>)> = k.values.into_iter().map(|(h, l)| (h >> (32 - bits), l)).collect();
+    if cut.len() > BIG {
+        cut.par_sort_unstable_by_key(|v| v.0);
+    } else {
+        cut.sort_unstable_by_key(|v| v.0);
     }
+    let mut groups: Vec<(u32, Vec<(u32, u32)>)> = Vec::new();
+    for (h, l) in cut {
+        match groups.last_mut() {
+            Some(g) if g.0 == h => g.1.extend(l),
+            _ => groups.push((h, l)),
+        }
+    }
+    let by_hash: Vec<(u32, Vec<(u32, u32)>)> = if groups.len() > BIG { groups.into_par_iter().map(|(h, l)| (h, merged(l))).collect() } else { groups.into_iter().map(|(h, l)| (h, merged(l))).collect() };
     let mut chunks: Vec<(u32, Vec<u8>)> = Vec::new();
     let (mut cur, mut first, mut prev) = (Vec::new(), 0u32, 0u32);
     for (h, l) in by_hash {
@@ -152,7 +179,7 @@ pub fn section(k: Key) -> Section {
         }
         put(&mut cur, (h - prev) as u64);
         prev = h;
-        list(&mut cur, &merged(l.into_iter()));
+        list(&mut cur, &l);
         if cur.len() >= CHUNK {
             chunks.push((first, std::mem::take(&mut cur)));
         }
@@ -160,7 +187,7 @@ pub fn section(k: Key) -> Section {
     if !cur.is_empty() {
         chunks.push((first, cur));
     }
-    let chunks: Vec<(u32, Vec<u8>)> = chunks.into_iter().map(|(f, c)| (f, crate::gzip::pack(&c))).collect();
+    let chunks: Vec<(u32, Vec<u8>)> = chunks.into_par_iter().map(|(f, c)| (f, crate::gzip::pack(&c))).collect();
     let table = if chunks.len() > 1 {
         let mut t = Vec::new();
         put(&mut t, chunks.len() as u64);
