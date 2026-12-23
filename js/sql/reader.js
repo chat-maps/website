@@ -322,7 +322,7 @@ async function pois({ rules, anyKind = false, relation = null, tagged = null, bb
     const kept = fc.features.filter((f) => filter(tagsOf(f.properties), "relation", relation));
     const b = kept[0]?.properties["@bbox"];
     const ranks = fields.includes("flags") && b ? await ranksIn(b) : null;
-    return { scan: 0, chunks: [chunkOf(poiRows(kept, { rules, anyKind, fields, ranks }), fields)], fields, done: true, areas: 1, read: 1, unit: "relation" };
+    return { scan: 0, chunks: [poiChunk(kept, { rules, anyKind, fields, ranks })], fields, done: true, areas: 1, read: 1, unit: "relation" };
   }
   // A tag without a kind (#730: js/goblin/index.js query's tagged): the by-kind copy's
   // blocks the tag index says have it, anywhere (no box: the world's) or in the box.
@@ -401,7 +401,7 @@ async function pois({ rules, anyKind = false, relation = null, tagged = null, bb
       // here, not after 4.5 MB of pages say they're 69 MB.)
       const p = await g.tagPlan(k, v, slice);
       over(p.pageBytes + 100 * p.these);
-      const q = { tagged: slice ? [k, v, ...slice] : tagged, bbox: bbox || [-180, -90, 180, 90], ...(boxes ? { boxes } : {}), filter, shapes: wantsShapes(fields), members: fields.includes("members"), signal };
+      const q = { tagged: slice ? [k, v, ...slice] : tagged, bbox: bbox || [-180, -90, 180, 90], ...(boxes ? { boxes } : {}), filter, tagsApart: true, shapes: wantsShapes(fields), members: fields.includes("members"), signal };
       over((await g.query({ ...q, plan: true })).bytes);
       return g.query(q);
     });
@@ -416,7 +416,7 @@ async function pois({ rules, anyKind = false, relation = null, tagged = null, bb
     } else features = (await read(null)).features;
     // (popularity: the box's ranks; anywhere, none to read: empty.)
     const ranks = fields.includes("flags") && bbox ? await ranksIn(bbox) : null;
-    return { scan: 0, chunks: [chunkOf(poiRows(features, { rules, anyKind, fields, ranks }), fields)], fields, done: true, areas: 1, read: 1, unit: "box" };
+    return { scan: 0, chunks: [poiChunk(features, { rules, anyKind, fields, ranks })], fields, done: true, areas: 1, read: 1, unit: "box" };
   }
   // ahead: a join's inner reads, the whole of them at once (tables.js holds them): only if
   // that's cheap, what it would read at most a quarter of the budget left and MAX_AHEAD.
@@ -437,14 +437,14 @@ async function pois({ rules, anyKind = false, relation = null, tagged = null, bb
   // (Every kind: no key's counts to rank its tiles by; a small box, read whole. A ring: its
   // tiles' counts aren't the box's, read whole too.)
   const tips = limit && !ahead && !anyKind && !ring ? await densest({ ...q, boxes: rank || boxes }, limit).catch((e) => { if (/over budget/.test(e?.message)) throw e; return null; }) : null;
-  const fc = await readMap((g, signal) => g.query({ bbox, ...(boxes ? { boxes } : {}), filter, ring, points: !ring, shapes: wantsShapes(fields), members: fields.includes("members"), ...(tips ? { tips } : {}), ...(tilesOnly ? { copy: false } : {}), signal }));
+  const fc = await readMap((g, signal) => g.query({ bbox, ...(boxes ? { boxes } : {}), filter, ring, points: !ring, tagsApart: true, shapes: wantsShapes(fields), members: fields.includes("members"), ...(tips ? { tips } : {}), ...(tilesOnly ? { copy: false } : {}), signal }));
   const n = boxes?.length || 1;
-  if (!tips) return { scan: 0, chunks: [chunkOf(poiRows(fc.features, q), fields)], fields, done: true, areas: n, read: n, unit: "box" };
+  if (!tips) return { scan: 0, chunks: [poiChunk(fc.features, q)], fields, done: true, areas: n, read: n, unit: "box" };
   // (The rest, if SQLite asks: more() reads it.)
   const scan = { id: ++lastScan, pois: q, seen: new Set(fc.features.map((f) => f.id)), areas: n };
   scans.set(scan.id, scan);
   for (const old of scans.keys()) if (scans.size > 64) scans.delete(old);
-  return { scan: scan.id, chunks: [chunkOf(poiRows(fc.features, q), fields)], fields, done: false, areas: n, read: 0, unit: "box" };
+  return { scan: scan.id, chunks: [poiChunk(fc.features, q)], fields, done: false, areas: n, read: 0, unit: "box" };
 }
 // pois' popularity (#596): the name index's QRank by cell (qrank.bin), over the box and a
 // cell round it (a feature's cell there is its name row's point's: near the box's edge,
@@ -461,12 +461,30 @@ async function morePois(scan) {
   scans.delete(scan.id);
   const { bbox, boxes, fields, filter } = scan.pois;
   // (By points: densest's tiles take no ring.)
-  const fc = await readMap((g, signal) => g.query({ bbox, ...(boxes ? { boxes } : {}), filter, points: true, shapes: wantsShapes(fields), members: fields.includes("members"), signal }));
+  const fc = await readMap((g, signal) => g.query({ bbox, ...(boxes ? { boxes } : {}), filter, points: true, tagsApart: true, shapes: wantsShapes(fields), members: fields.includes("members"), signal }));
   const rest = fc.features.filter((f) => !scan.seen.has(f.id));
-  return { scan: scan.id, chunks: [chunkOf(poiRows(rest, scan.pois), fields)], fields, done: true, areas: scan.areas, read: scan.areas, unit: "box" };
+  return { scan: scan.id, chunks: [poiChunk(rest, scan.pois)], fields, done: true, areas: scan.areas, read: scan.areas, unit: "box" };
+}
+// The last few whole answers of pois(), by what was asked: a query run again with another
+// select, group by or order, its rows and columns the same, has them at once, not made again
+// (72,000 roads: ~170 ms, #814). Big ones only: a join asks for thousands of small ones.
+const KEEP = 4, KEEP_ROWS = 2000;
+let KEEP_BYTES = 64 * 1048576; // (all of them)
+const answers = new Map(); // what was asked -> { res, bytes }, the last used last
+async function poisKept(q) {
+  const key = JSON.stringify(q), was = answers.get(key);
+  if (was) { answers.delete(key); answers.set(key, was); return was.res; }
+  const res = await pois(q);
+  if (!res.done || !(res.chunks?.[0].n >= KEEP_ROWS)) return res;
+  const bytes = Object.values(res.chunks[0].cols).reduce((n, c) => n + (c.byteLength ?? c.bytes.length + c.starts.byteLength), 0);
+  if (bytes > KEEP_BYTES) return res;
+  answers.set(key, { res, bytes });
+  let all = [...answers.values()].reduce((n, a) => n + a.bytes, 0);
+  for (const [k, a] of answers) { if (answers.size <= KEEP && all <= KEEP_BYTES) break; answers.delete(k); all -= a.bytes; }
+  return res;
 }
 // (For tests: pois() on this map's data and budget, without the worker's messages.)
-export const forTests = { pois, tagMin(n) { TAG_MIN = n; }, mapFetch: (url, init) => loggedMap(url, init), spent: () => spent, readMap: (read) => readMap(read), use(g, b = Infinity) { goblin = Promise.resolve(g); budget = b; spent = 0; epoch++; stopped = false; mapStop = new AbortController(); } };
+export const forTests = { pois, poisKept, answers, keepBytes(n) { KEEP_BYTES = n; }, tagMin(n) { TAG_MIN = n; }, mapFetch: (url, init) => loggedMap(url, init), spent: () => spent, readMap: (read) => readMap(read), use(g, b = Infinity) { answers.clear(); goblin = Promise.resolve(g); budget = b; spent = 0; epoch++; stopped = false; mapStop = new AbortController(); } };
 // The map's data, read for this query (its reads counted, and stopped once it's over
 // budget: signal).
 async function readMap(read) {
@@ -514,37 +532,41 @@ function pointOf(g, i) {
   return pt ? { lon: Math.round(pt[0] * 1e5) / 1e5, lat: Math.round(pt[1] * 1e5) / 1e5 } : {};
 }
 const wantsShapes = (fields) => ["shape", "shape_bin", "junctions", "arms"].some((f) => fields.includes(f));
-export function poiRows(features, { rules, anyKind = false, fields, ranks = null }) {
-  const [key] = Object.keys(rules[0]);
-  const want = new Set(fields);
-  return features.map((f) => {
-    const p = f.properties, r = {};
-    // (Without a tag, anyKind: no kind asked for, none to say: NULL. tags has them.)
-    if (want.has("kind")) r.kind = anyKind ? null : `${key}=${p[key]}`;
-    if (want.has("name")) r.name = p.name ?? "";
-    if (want.has("osm")) r.osm = `${p["@type"][0]}${p["@id"]}`;
-    // (popularity, as names' flags: its QRank << 2, 0 none; empty, no ranks to read.)
-    if (want.has("flags")) { const w = /^\s*Q(\d+)\s*$/.exec(p.wikidata || ""); r.flags = ranks ? String((w ? ranks.get(+w[1]) || 0 : 0) << 2) : ""; }
-    if (want.has("x") || want.has("y")) {
-      // (A shape's label point, as the build's for a feature that keeps no shape, #582: once
-      // its box's middle, outside an L-shaped park or a ring. Its own, "@point", where its
-      // shape was read for it after: the same with shape asked for or not.)
-      const b = p["@bbox"], c = p["@point"] || (f.geometry?.type === "Point" ? f.geometry.coordinates : (f.geometry && labelOf(f.geometry)) || (b ? [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2] : [0, 0]));
-      r.x = Math.round(c[0] * 1e5); r.y = Math.round(c[1] * 1e5);
-    }
-    if (want.has("tags")) { const tags = {}; for (const k in p) if (k[0] !== "@") tags[k] = p[k]; r.tags = JSON.stringify(tags); }
-    if (want.has("members")) r.members = JSON.stringify((p["@members"] || []).map(([t, id, role]) => ({ osm: `${t[0]}${id}`, role: role || "" })));
-    if (want.has("parents")) r.parents = JSON.stringify((p["@parents"] || []).map((id) => `r${id}`));
-    if (want.has("junctions")) r.junctions = JSON.stringify((p["@junctions"] || []).map(([index, id]) => ({ osm: `n${id}`, index, ...pointOf(f.geometry, index) })));
-    // (junctions' rows, junctions.js: [node id, lon, lat, is_end, forward, bearing] each.)
-    if (want.has("arms")) r.arms = JSON.stringify(armsOf(p["@junctions"] || [], f.geometry).map((a) => [+a.node.slice(1), a.lon, a.lat, a.is_end, a.forward, a.bearing]));
-    const shaped = f.geometry && (f.geometry.type !== "Point" || p["@type"] === "node");
-    if (want.has("shape")) r.shape = shaped ? jsonOf(f.geometry) : "";
-    if (want.has("shape_bin")) r.shape_bin = shaped ? binOf(f.geometry) : null;
-    if (want.has("area")) r.area = String(Math.round(sizeOf(f)));
-    return r;
-  });
+// What a field is, for a feature (its tags in its properties, or apart: index.js tagsApart).
+const isShaped = (f) => f.geometry && (f.geometry.type !== "Point" || f.properties["@type"] === "node");
+const POI_FIELDS = {
+  // (Without a tag, anyKind: no kind asked for, none to say: NULL. tags has them.)
+  kind: (f, { rules, anyKind }) => { if (anyKind) return null; for (const key in rules[0]) return `${key}=${(f.tags || f.properties)[key]}`; },
+  name: (f) => (f.tags || f.properties).name ?? "",
+  osm: ({ properties: p }) => `${p["@type"][0]}${p["@id"]}`,
+  // (popularity, as names' flags: its QRank << 2, 0 none; empty, no ranks to read.)
+  flags: (f, { ranks }) => { const w = /^\s*Q(\d+)\s*$/.exec((f.tags || f.properties).wikidata || ""); return ranks ? String((w ? ranks.get(+w[1]) || 0 : 0) << 2) : ""; },
+  x: (f) => Math.round(pointFor(f)[0] * 1e5) || 0,
+  y: (f) => Math.round(pointFor(f)[1] * 1e5) || 0,
+  // (Not those the build or the reader put there: "@route", "@id". Most have none, apart.)
+  tags: (f) => {
+    const all = f.tags || f.properties;
+    let ours = false;
+    for (const k in all) if (k[0] === "@") { ours = true; break; }
+    return JSON.stringify(ours ? Object.fromEntries(Object.entries(all).filter(([k]) => k[0] !== "@")) : all);
+  },
+  members: ({ properties: p }) => JSON.stringify((p["@members"] || []).map(([t, id, role]) => ({ osm: `${t[0]}${id}`, role: role || "" }))),
+  parents: ({ properties: p }) => JSON.stringify((p["@parents"] || []).map((id) => `r${id}`)),
+  junctions: ({ properties: p, geometry }) => JSON.stringify((p["@junctions"] || []).map(([index, id]) => ({ osm: `n${id}`, index, ...pointOf(geometry, index) }))),
+  // (junctions' rows, junctions.js: [node id, lon, lat, is_end, forward, bearing] each.)
+  arms: ({ properties: p, geometry }) => JSON.stringify(armsOf(p["@junctions"] || [], geometry).map((a) => [+a.node.slice(1), a.lon, a.lat, a.is_end, a.forward, a.bearing])),
+  shape: (f) => (isShaped(f) ? jsonOf(f.geometry) : ""),
+  shape_bin: (f) => (isShaped(f) ? binOf(f.geometry) : null),
+  area: (f) => String(Math.round(sizeOf(f))),
+};
+// A feature's point: a shape's label point, as the build's for a feature that keeps no shape,
+// #582: once its box's middle, outside an L-shaped park or a ring. Its own, "@point", where its
+// shape was read for it after: the same with shape asked for or not.
+function pointFor({ properties: p, geometry: g }) {
+  const b = p["@bbox"];
+  return p["@point"] || (g?.type === "Point" ? g.coordinates : (g && labelOf(g)) || (b ? [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2] : [0, 0]));
 }
+export const poiRows = (features, q) => features.map((f) => Object.fromEntries(q.fields.map((k) => [k, POI_FIELDS[k](f, q)])));
 // pois' size_m2: the best the map's data has, in m². An area's outline's own; else the area
 // the build kept for one it keeps no outline of (a wood, a lake: "@area"); else its box's
 // (a line's, a plain building's); a node's, 0.
@@ -563,26 +585,40 @@ const binOf = (g) => { let b = shapeBin.get(g); if (b === undefined) shapeBin.se
 // A shape's label point, kept the same way.
 const shapeLabel = new WeakMap();
 const labelOf = (g) => { let c = shapeLabel.get(g); if (c === undefined) shapeLabel.set(g, (c = labelPoint(g))); return c; };
-// Rows (objects) as a chunk, as names.js searchColumns gives them. (shape_bin: one Int32Array,
-// where each row's starts, counted from the first's, n + 1 of them, then every row's.)
-function chunkOf(rows, fields) {
-  const cols = {};
-  for (const f of fields) {
-    if (INTS.has(f)) { cols[f] = Int32Array.from(rows, (r) => r[f] || 0); continue; }
-    if (f === "shape_bin") {
-      const n = rows.length, col = new Int32Array(rows.reduce((k, r) => k + (r[f]?.length || 0), n + 1));
-      let at = n + 1;
-      rows.forEach((r, i) => { col[i] = at - n - 1; if (r[f]) { col.set(r[f], at); at += r[f].length; } });
-      col[n] = at - n - 1;
-      cols[f] = col;
+// Features as a chunk of pois' rows, as names.js searchColumns gives them: a column at a time, no
+// row made an object. (shape_bin: one Int32Array, where each row's starts, counted from the
+// first's, n + 1 of them, then every row's.)
+export function poiChunk(features, q) {
+  const cols = {}, n = features.length;
+  for (const k of q.fields) {
+    const of = POI_FIELDS[k];
+    if (k === "x" || k === "y") {
+      if (cols[k]) continue;
+      // (Both at once: a point is worked out, or looked up, once.)
+      const x = (cols.x = new Int32Array(n)), y = (cols.y = new Int32Array(n));
+      for (let i = 0; i < n; i++) { const c = pointFor(features[i]); x[i] = Math.round(c[0] * 1e5); y[i] = Math.round(c[1] * 1e5); }
       continue;
     }
-    const bytes = enc.encode(rows.map((r) => r[f] ?? "").join("\u0001")), starts = new Int32Array(rows.length + 1);
-    for (let k = 0, i = 1; k < bytes.length; k++) if (bytes[k] === 1) starts[i++] = k + 1;
-    starts[rows.length] = bytes.length + 1;
-    cols[f] = { bytes, starts };
+    if (k === "shape_bin") {
+      let size = n + 1;
+      for (const f of features) size += of(f)?.length || 0;
+      const col = (cols[k] = new Int32Array(size));
+      let at = n + 1;
+      for (let i = 0; i < n; i++) {
+        col[i] = at - n - 1;
+        const b = of(features[i]);
+        // (Most are a few points: quicker one by one than set()'s call.)
+        if (b?.length > 64) { col.set(b, at); at += b.length; } else if (b) for (let j = 0; j < b.length; j++) col[at++] = b[j];
+      }
+      col[n] = at - n - 1;
+      continue;
+    }
+    const bytes = enc.encode(features.map((f) => of(f, q) ?? "").join("\u0001")), starts = new Int32Array(n + 1);
+    for (let j = 0, i = 1; j < bytes.length; j++) if (bytes[j] === 1) starts[i++] = j + 1;
+    starts[n] = bytes.length + 1;
+    cols[k] = { bytes, starts };
   }
-  return { n: rows.length, cols, from: 0 };
+  return { n, cols, from: 0 };
 }
 
 // osm_id(place) (#705): the place's id, found as within() finds it (the map's search: its
@@ -619,7 +655,7 @@ onmessage = async ({ data: m }) => {
       if (q.begin) { epoch++; spent = 0; held = 0; stopped = false; mapStop = new AbortController(); budget = q.budget ?? Infinity; timing = { searchMs: 0, encodeMs: 0 }; return answer({}); }
       if (q.timing) return answer({ timing });
       const t0 = performance.now();
-      const res = q.towns ? await townsOf(q) : q.crossUnder ? await crossUnder(q) : q.placeId != null ? await placeId(q) : q.place != null ? await outline(q) : q.rules ? await pois(q) : q.scan != null ? await more(q) : await search(q);
+      const res = q.towns ? await townsOf(q) : q.crossUnder ? await crossUnder(q) : q.placeId != null ? await placeId(q) : q.place != null ? await outline(q) : q.rules ? await poisKept(q) : q.scan != null ? await more(q) : await search(q);
       timing.searchMs += performance.now() - t0;
       if (res.chunks) { const { chunks, fields, ...meta } = res; answerRows(meta, chunks, fields); } else answer(res);
     } catch (e) {

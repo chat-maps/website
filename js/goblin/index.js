@@ -1169,7 +1169,10 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     // by less than the tile's own size (France's 13.96M: at most 0.9986 of its width), so
     // the tiles that meet the box, and each zoom's ring of tiles round them. (The copy's
     // blocks and the tiles' themes' blocks have their records' whole boxes: no ring.)
-    async query({ tagged = null, bbox, boxes = null, filter, ring = false, everything = false, names = null, exact = false, ways = false, quick = false, plan = false, areas = false, coarse = null, shapes: wantShapes = true, members: wantMembers = false, tips = null, themes: onlyThemes = null, points = false, copy: mayCopy = true, onProgress, signal } = {}) {
+    // tagsApart: each feature's tags as f.tags, the record's own object (not to be changed), its
+    // properties only what's the reader's ("@type", "@id", …): no copy of each one's tags, for
+    // the SQL page's tens of thousands of rows (#814).
+    async query({ tagged = null, bbox, boxes = null, filter, ring = false, everything = false, names = null, exact = false, ways = false, quick = false, plan = false, areas = false, coarse = null, shapes: wantShapes = true, members: wantMembers = false, tips = null, themes: onlyThemes = null, points = false, copy: mayCopy = true, tagsApart = false, onProgress, signal } = {}) {
       if (region) {
         bbox = toRegion(bbox);
         if (boxes) boxes = boxes.map(toRegion).filter((b) => !empty(b));
@@ -1299,11 +1302,11 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
           const box = r.b || (r.p && [r.p[0], r.p[1], r.p[0], r.p[1]]); // (none: an empty shape)
           if (!box || !within(box)) continue;
           const type = TYPES[r.t];
-          const key = r.t + r.id;
+          const key = r.id * 4 + (r.t === "n" ? 0 : r.t === "w" ? 1 : 2);
           if (seen.has(key)) continue;
           if (!filter(r.tags, type, r.id)) continue;
           seen.add(key);
-          const properties = { ...r.tags, "@type": type, "@id": r.id };
+          const properties = tagsApart ? { "@type": type, "@id": r.id } : { ...r.tags, "@type": type, "@id": r.id };
           if (r.b) properties["@bbox"] = r.b;
           // A relation's members, [type, id, role] each, if asked for (the SQL page's pois.members).
           if (wantMembers && r.m) properties["@members"] = r.m;
@@ -1326,7 +1329,8 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
             stats.fromTiles++;
           }
           const f = { type: "Feature", id: `${type}/${r.id}`, properties, geometry: null };
-          const huge = big?.get(key);
+          if (tagsApart) f.tags = r.tags;
+          const huge = big?.size ? big.get(r.t + r.id) : undefined;
           // Its own point ("@point"), where its shape may be one read for it after: its huge
           // shapes', or its members' (#646, those in the tiles read, so near the box). Its
           // point is then the same with its shape or without (the SQL page's lon and lat):
