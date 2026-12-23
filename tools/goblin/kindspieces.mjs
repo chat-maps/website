@@ -3,14 +3,14 @@
 // refs' summary and kind names is a piece, gzipped, side by side in kinds.pieces.bin; the
 // rest is the root, with each top ref's first and last kind names (which keys a query
 // reads, js/goblin/kinds.js kindKeysFor, says which pieces): kinds.root.bin, gzipped
-// (js/goblin/kindsroot.js, #584), or where that can't say it, kinds.root.json.
+// (js/goblin/kindsroot.js, #584).
 // kinds.json stays, for older readers. In place, its index.json's `kinds` given `root`.
 // A copy without kind names (before version 3, or the named-areas copy) is left as it is.
 //   node tools/goblin/kindspieces.mjs GOBLIN_DIR
 import { readFileSync, writeFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import { readIndex, writeIndex } from "./indexfile.mjs";
-import { binaryRoot, encodeRoot } from "../../js/goblin/kindsroot.js";
+import { encodeRoot } from "../../js/goblin/kindsroot.js";
 
 const [dir] = process.argv.slice(2);
 if (!dir) throw new Error("usage: node tools/goblin/kindspieces.mjs GOBLIN_DIR");
@@ -40,9 +40,9 @@ const rootJson = {
   ends: refs.map((r) => [kinds[r[8][0]], kinds[r[8][1]]]),
   lengths: bufs.map((b) => b.length),
 };
-const root = binaryRoot(rootJson) ? "kinds.root.bin" : "kinds.root.json";
-const rootBytes = root.endsWith(".bin") ? gzipSync(encodeRoot(rootJson), { level: 9 }) : JSON.stringify(rootJson);
+const root = "kinds.root.bin";
+const rootBytes = gzipSync(encodeRoot(rootJson), { level: 9 });
 writeFileSync(`${dir}/${root}`, rootBytes);
 writeIndex(dir, { ...index, kinds: { ...c, root } });
 const kb = (n) => `${(n / 1e3).toFixed(0)} kB`;
-console.log(`kindspieces: ${refs.length} pieces, ${kb(bufs.reduce((n, b) => n + b.length, 0))} in all; ${root} ${kb(rootBytes.length)}${root.endsWith(".bin") ? "" : ` (${kb(gzipSync(rootBytes).length)} gzipped)`}; ${c.index} ${kb(gzipSync(JSON.stringify(whole)).length)} gzipped`);
+console.log(`kindspieces: ${refs.length} pieces, ${kb(bufs.reduce((n, b) => n + b.length, 0))} in all; ${root} ${kb(rootBytes.length)}; ${c.index} ${kb(gzipSync(JSON.stringify(whole)).length)} gzipped`);
