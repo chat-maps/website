@@ -113,10 +113,31 @@ function start() {
     map.addLayer({ id: "rows-lit-fill", type: "fill", source: "rows", filter: ["all", area, lit], paint: { "fill-color": color, "fill-opacity": 0.4 } });
     map.addLayer({ id: "rows-lit-line", type: "line", source: "rows", filter: ["all", ["any", area, line], lit], paint: { "line-color": LIT, "line-width": ["+", size(2), 3] } });
     map.addLayer({ id: "rows-lit", type: "circle", source: "rows", filter: ["all", point, lit], paint: { "circle-radius": ["+", size(6), 3], "circle-color": color, "circle-stroke-color": LIT, "circle-stroke-width": 3 } });
-    // A shape clicked: its row, in a popup and in the table.
-    for (const id of ["rows", "rows-line", "rows-fill"]) {
-      map.on("click", id, (e) => {
-        const i = e.features[0]?.properties.row;
+    // A shape clicked: its row, in a popup and in the table. One for the click, of what's
+    // under it (#802): a point, else a line or an area's edge, else the smallest area, so a
+    // park drawn over what's in it doesn't take every click.
+    const SHAPES = ["rows", "rows-line", "rows-fill"];
+    const span = (g) => {
+      let w = Infinity, s = Infinity, e = -Infinity, n = -Infinity;
+      const add = (c) => { if (typeof c[0] === "number") { w = Math.min(w, c[0]); e = Math.max(e, c[0]); s = Math.min(s, c[1]); n = Math.max(n, c[1]); } else c.forEach(add); };
+      add(g.coordinates);
+      return (e - w) * (n - s);
+    };
+    const pick = (hits) => {
+      for (const id of ["rows", "rows-line"]) { const f = hits.find((h) => h.layer.id === id); if (f) return f; }
+      const fills = hits.filter((h) => h.layer.id === "rows-fill");
+      return fills.length ? fills.reduce((a, b) => (span(b.geometry) < span(a.geometry) ? b : a)) : null;
+    };
+    for (const id of SHAPES) {
+      map.on("mouseenter", id, () => (map.getCanvas().style.cursor = "pointer"));
+      map.on("mouseleave", id, () => (map.getCanvas().style.cursor = ""));
+    }
+    {
+      map.on("click", (e) => {
+        if (!map.getLayer("rows")) return;
+        const { x, y } = e.point;
+        const near = map.queryRenderedFeatures([[x - 3, y - 3], [x + 3, y + 3]], { layers: ["rows", "rows-line"] });
+        const i = pick(near.length ? near : map.queryRenderedFeatures(e.point, { layers: ["rows-fill"] }))?.properties.row;
         if (i == null || !shown) return;
         const { columns, rows, drawn } = shown;
         const box = el("table", "pop");
@@ -136,8 +157,6 @@ function start() {
         if (tr) { tr.classList.add("picked"); tr.scrollIntoView({ block: "nearest" }); }
         e.preventDefault();
       });
-      map.on("mouseenter", id, () => (map.getCanvas().style.cursor = "pointer"));
-      map.on("mouseleave", id, () => (map.getCanvas().style.cursor = ""));
     }
   });
   let shown = null;
