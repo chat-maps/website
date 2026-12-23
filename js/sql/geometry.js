@@ -161,7 +161,39 @@ export function collect(shapes) {
 export function hull(g) {
   const { points, lines, polys } = partsOf(g);
   // (A polygon's holes are inside its outer ring: not needed.)
-  const all = [...points, ...lines.flat(), ...polys.flatMap((rs) => rs[0] || [])].filter((p) => Number.isFinite(p?.[0]) && Number.isFinite(p?.[1]));
+  return hullOf([...points, ...lines.flat(), ...polys.flatMap((rs) => rs[0] || [])]);
+}
+/** Of n points (xs[i], ys[i]), as [lon, lat]s, those not strictly inside the octagon of their
+ *  extremes (least and most x, y, x + y, x - y): the hull's points are among them. */
+export function outerOnly(xs, ys, n) {
+  if (n < 64) { const out = new Array(n); for (let i = 0; i < n; i++) out[i] = [xs[i], ys[i]]; return out; }
+  // (The extremes: of x, x + y, y, y - x, -x, -(x + y), -y, x - y: anticlockwise round.)
+  const best = new Int32Array(8), at = new Float64Array(8).fill(-Infinity);
+  for (let i = 0; i < n; i++) {
+    const x = xs[i], y = ys[i], v = [x, x + y, y, y - x, -x, -x - y, -y, x - y];
+    for (let j = 0; j < 8; j++) if (v[j] > at[j]) { at[j] = v[j]; best[j] = i; }
+  }
+  const oct = [];
+  for (const i of best) if (!oct.length || oct[oct.length - 1] !== i) oct.push(i);
+  if (oct.length > 1 && oct[0] === oct[oct.length - 1]) oct.pop();
+  const out = [];
+  if (oct.length < 3) { for (let i = 0; i < n; i++) out.push([xs[i], ys[i]]); return out; }
+  for (let i = 0; i < n; i++) {
+    const x = xs[i], y = ys[i];
+    let inside = true;
+    for (let j = 0; j < oct.length && inside; j++) {
+      const a = oct[j], b = oct[(j + 1) % oct.length];
+      // (Strictly left of each edge, anticlockwise: inside. On an edge: kept.)
+      if ((xs[b] - xs[a]) * (y - ys[a]) - (ys[b] - ys[a]) * (x - xs[a]) <= 0) inside = false;
+    }
+    if (!inside) out.push([x, y]);
+  }
+  return out;
+}
+
+/** The convex hull of these [lon, lat] points, as hull() says it. */
+export function hullOf(points) {
+  const all = points.filter((p) => Number.isFinite(p?.[0]) && Number.isFinite(p?.[1]));
   const ps = all.map(([x, y]) => [x, y]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).filter((p, i, a) => !i || p[0] !== a[i - 1][0] || p[1] !== a[i - 1][1]);
   if (!ps.length) return null;
   if (ps.length === 1) return { type: "Point", coordinates: ps[0] };

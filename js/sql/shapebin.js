@@ -96,3 +96,33 @@ export function meetsOf(h, k, end, { box, has, geometry }) {
   }
   return null;
 }
+
+/** Each point a shape at h[k] (to `end`) has that its convex hull can use: every point's, line's
+ *  and polygon's outer ring's (holes are inside), a collection's shapes' too, as visit(x, y) in
+ *  degrees (#833: hull, with no GeoJSON made). */
+export function hullPointsOf(h, k, end, visit) {
+  const type = shapeType(h, k, end), n = h[k + 1];
+  if (!type) return;
+  if (type === 7) {
+    for (let i = 0, at = k + 2; i < n; i++, at += 1 + h[at]) hullPointsOf(h, at + 1, at + 1 + h[at], visit);
+    return;
+  }
+  for (let i = 0, at = k + 2 + n; i < n; i++) {
+    const m = Math.abs(h[k + 2 + i]);
+    // (A Polygon's rings after its first, a MultiPolygon's negative counts: holes.)
+    const hole = (type === 3 && i > 0) || (type === 6 && h[k + 2 + i] < 0);
+    if (!hole) for (let j = 0; j < m; j++) visit(h[at + 2 * j] / E7, h[at + 2 * j + 1] / E7);
+    at += 2 * m;
+  }
+}
+
+/** Shapes (shape_bins, as bytes) as one shape_bin: a collection of them, each as it is (#833:
+ *  collect of shape_bin). As bytes. */
+export function binCollection(bins) {
+  const each = bins.map(intsOf).filter((h) => shapeType(h, 0, h.length));
+  const out = new Int32Array(2 + each.reduce((n, h) => n + 1 + h.length, 0));
+  out[0] = MAGIC + 7; out[1] = each.length;
+  let k = 2;
+  for (const h of each) { out[k++] = h.length; out.set(h, k); k += h.length; }
+  return new Uint8Array(out.buffer);
+}

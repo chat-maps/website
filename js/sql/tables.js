@@ -52,7 +52,7 @@
 import { norm } from "../core/filters.js";
 import { plainStreet, cellOf, LOCAL_ZOOM, NAME_TAGS, osmOf, osmsOf } from "../goblin/names.js";
 import * as geo from "./geometry.js";
-import { SHAPE_TYPES, neat, fromBin, intsOf, shapeType, lineLengthOf, meetsOf } from "./shapebin.js";
+import { SHAPE_TYPES, neat, fromBin, intsOf, shapeType, lineLengthOf, meetsOf, hullPointsOf, binCollection } from "./shapebin.js";
 import { KEYS as KIND_KEYS } from "../goblin/kinds.js";
 
 const key = (s) => norm(s).trim();
@@ -558,7 +558,21 @@ export function installTables(sqlite3, db, ask, scans) {
   db.createFunction("road_length", (ctx, g) => { const x = geo.parse(g); return x ? geo.roadLength(x) : null; }, { arity: 1, deterministic: true });
   db.createFunction("area", (ctx, g) => { const x = geo.parse(g); return x ? geo.area(x) : null; }, { arity: 1, deterministic: true });
   db.createFunction("centroid", (ctx, g) => { const c = geo.centroid(geo.parse(g)); return c ? JSON.stringify(c) : null; }, { arity: 1, deterministic: true });
-  db.createFunction("hull", (ctx, g) => { const h = geo.hull(geo.parse(g)); return h ? JSON.stringify(h) : null; }, { arity: 1, deterministic: true });
+  // (A shape_bin, a row's or collect's, #833: its points read from it, no GeoJSON made.)
+  // (Its points strictly inside the octagon of its extremes first dropped: they can't be on the
+  // hull, and a city's buildings' are nearly all of them. Akl–Toussaint.)
+  // (Its points in buffers kept from call to call: a hull a row, a building's, allocates none.)
+  let xs = new Float64Array(1024), ys = new Float64Array(1024);
+  const hullBin = (b) => {
+    const h = intsOf(b);
+    let n = 0;
+    hullPointsOf(h, 0, h.length, (x, y) => {
+      if (n === xs.length) { const a = new Float64Array(n * 2), c = new Float64Array(n * 2); a.set(xs); c.set(ys); xs = a; ys = c; }
+      xs[n] = x; ys[n++] = y;
+    });
+    return geo.hullOf(geo.outerOnly(xs, ys, n));
+  };
+  db.createFunction("hull", (ctx, g) => { const h = g instanceof Uint8Array ? hullBin(g) : geo.hull(geo.parse(g)); return h ? JSON.stringify(h) : null; }, { arity: 1, deterministic: true });
   // (intersects: b a shape, or a place as within() takes it, #719: a name, around()'s
   // circle. As pois reads it, row by row where pois doesn't take it.)
   const isShape = (g) => !!g && g.type !== "Around" && !!(g.coordinates || g.geometries);
@@ -576,7 +590,14 @@ export function installTables(sqlite3, db, ask, scans) {
   db.createFunction({
     name: "collect", arity: 1,
     xStep: (ctx, g) => { const k = capi.sqlite3_js_aggregate_context(ctx, 4); if (!groups.has(k)) groups.set(k, []); if (g != null) groups.get(k).push(g); },
-    xFinal: (ctx) => { const k = capi.sqlite3_js_aggregate_context(ctx, 0); const gs = groups.get(k) || []; groups.delete(k); const c = geo.collect(gs); return c ? JSON.stringify(c) : null; },
+    // (Of shape_bin, as shapesql.js asks it inside a shape function, #833: one shape_bin, the
+    // rows' shapes as its collection, copied as they are. The shape functions read a collection's
+    // parts as they read collect's GeoJSON: the same answers.)
+    xFinal: (ctx) => {
+      const k = capi.sqlite3_js_aggregate_context(ctx, 0); const gs = groups.get(k) || []; groups.delete(k);
+      if (gs.length && gs.every((g) => g instanceof Uint8Array)) return binCollection(gs);
+      const c = geo.collect(gs); return c ? JSON.stringify(c) : null;
+    },
   });
   raw("dwithin", 3, (argv) => {
     const p = pointAt(argAt(argv, 0)), q = pointAt(argAt(argv, 1)), mv = argAt(argv, 2);
