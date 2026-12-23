@@ -1,4 +1,4 @@
-// Codec version 11 (goblin-13): every point on the tile grid, square rings in 0.1 m steps and
+// The codec (11, goblin-13 on): every point on the tile grid, square rings in 0.1 m steps and
 // mostly-square ones. The bytes are goblin-rs's (codec.rs and square.rs's tests: the same
 // records and bytes).
 import { test } from "node:test";
@@ -52,7 +52,7 @@ const houses = [
   { t: "w", id: 2, tags: { building: "yes" }, g: { type: "Polygon", coordinates: [mostly] }, sq: [[-31, 2, 2, 60, 40, -100, 30, 20]] },
 ];
 
-test("codec version 11: as goblin-rs writes it, and read back as stored", () => {
+test("codec: as goblin-rs writes it, and read back as stored", () => {
   const want = {
     links: "080407686967687761790874657274696172790773657276696365086275735f73746f700301000201000301000403030a03000200041a002521210084a9de0702f6ee918c46000102000001180118bfa3a80ec6c4cc08901d00901d92289f3a9128901d00901d922802a6c8cb06a8d2b7060200c28eb4e91b02a6e7beed3f0002000001e3b8f0a15301a7d2b706",
     numbers: "0011086275696c64696e67037965730f6275696c64696e673a6c6576656c7310616464723a686f7573656e756d6265720b616464723a737472656574044b696e670330303703726566022d3303656c6503312e3504756e69740331324101780179017a103130303030303030303030303030303003020002020002030004060703070709090b0b0d0d000e000f11040404040c110000000001010000020206020000010203040c00ffff99a6eaafe3019fe9a70ee2abca08008c288f1d008f1d00",
@@ -61,22 +61,22 @@ test("codec version 11: as goblin-rs writes it, and read back as stored", () => 
   };
   const recs = { links, numbers, lakes, houses };
   for (const [k, rs] of Object.entries(recs)) {
-    assert.equal(hex(encodeTile(rs, 11)), want[k], k);
-    const back = decodeTile(bytes(want[k]), 11);
-    assert.deepEqual(back.map(({ pa, j, ...r }) => r), rs.map((r) => stored(onGrid(r), 11)).map(({ pa, j, ...r }) => r), k);
+    assert.equal(hex(encodeTile(rs)), want[k], k);
+    const back = decodeTile(bytes(want[k]));
+    assert.deepEqual(back.map(({ pa, j, ...r }) => r), rs.map((r) => stored(onGrid(r))).map(({ pa, j, ...r }) => r), k);
   }
   // Keysets too.
-  assert.equal(hex(encodeTile(numbers, 11, { keysets: true })), "0111086275696c64696e67037965730f6275696c64696e673a6c6576656c7310616464723a686f7573656e756d6265720b616464723a737472656574044b696e670330303703726566022d3303656c6503312e3504756e69740331324101780179017a103130303030303030303030303030303003020002020304070307090b0d0e0f0404040414110000000001010000020206020000010202070209190a0c10141801ffffb3ccd4dfc603209fe9a70ee2abca08008c288f1d008f1d00");
+  assert.equal(hex(encodeTile(numbers, { keysets: true })), "0111086275696c64696e67037965730f6275696c64696e673a6c6576656c7310616464723a686f7573656e756d6265720b616464723a737472656574044b696e670330303703726566022d3303656c6503312e3504756e69740331324101780179017a103130303030303030303030303030303003020002020304070307090b0d0e0f0404040414110000000001010000020206020000010202070209190a0c10141801ffffb3ccd4dfc603209fe9a70ee2abca08008c288f1d008f1d00");
   // Every point on the grid: a node's, the line's.
-  const [l, , n] = decodeTile(bytes(want.links), 11);
+  const [l, , n] = decodeTile(bytes(want.links));
   assert.deepEqual(n.p, on([-80.52, 43.47]));
   assert.deepEqual(l.g.coordinates, line.coordinates.map(on));
   // (Read past when not kept: the next one's still right.)
-  const kept = decodeTile(bytes(want.houses), 11, (tags, t, id) => id !== 1);
+  const kept = decodeTile(bytes(want.houses), (tags, t, id) => id !== 1);
   assert.deepEqual(kept.at(-1).g.coordinates[0], mostly);
 });
 
-test("codec version 11: a mostly-square ring's corners, from its walls", () => {
+test("codec: a mostly-square ring's corners, from its walls", () => {
   // (Its first square wall across the angle, 6 m; a free wall (4, -10 m) after it; then
   // square ones of 3 and 2 m, and a free one back.)
   assert.deepEqual(mostly, [[-80.46627046551423, 39.839382171806875], [-80.46630560240757, 39.83942890189746], [-80.46620646832899, 39.8393690048334], [-80.46622403677567, 39.839392369878695], [-80.46620375048083, 39.839401363088825], [-80.46627046551423, 39.839382171806875]]);

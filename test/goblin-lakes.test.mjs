@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { gzipSync } from "node:zlib";
 import { encodeTile, decodeTile, areaCode, codeArea } from "../js/goblin/codec.js";
 import { openGoblin } from "../js/goblin/index.js";
-import { themedFetch } from "./goblin.helper.mjs";
+import { themedFetch, onCells } from "./goblin.helper.mjs";
 import { geometryArea, measure } from "../js/core/measure.js";
 import { layerSummary } from "../js/core/layerbar.js";
 
@@ -20,14 +20,10 @@ const lakes = [
   { t: "n", id: 3, tags: { amenity: "cafe" }, p: [-80.52, 43.46], tl: true },
 ];
 
-test("codec version 7: a lake's zoom in the tiles and its area's code, back", () => {
-  assert.deepEqual(decodeTile(encodeTile(lakes, 7), 7), lakes);
-  assert.deepEqual(decodeTile(encodeTile(lakes, 7, { keysets: true }), 7), lakes);
-  // A chunk without lakes is as version 6 writes it.
-  const others = lakes.slice(3);
-  assert.deepEqual(encodeTile(others, 7), encodeTile(others, 6));
-  // Version 6 has no such record: it says so, rather than drop them.
-  assert.throws(() => encodeTile(lakes, 6), /version 7/);
+test("codec: a lake's zoom in the tiles and its area's code, back", async () => {
+  const want = await Promise.all(lakes.map(onCells));
+  assert.deepEqual(decodeTile(encodeTile(lakes)).map(({ o, ...r }) => r), want.map(({ o, ...r }) => r));
+  assert.deepEqual(decodeTile(encodeTile(lakes, { keysets: true })).map(({ o, ...r }) => r), want.map(({ o, ...r }) => r));
 });
 
 // (tools/goblin-rs/src/codec.rs's test has the same.)

@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { encodeTile, decodeTile, codeArea } from "../js/goblin/codec.js";
+import { onCells } from "./goblin.helper.mjs";
 import { measure } from "../js/core/measure.js";
 import { layerSummary } from "../js/core/layerbar.js";
 
@@ -10,19 +11,17 @@ const recs = [
   { t: "r", id: 102, tags: { type: "multipolygon", natural: "wetland" }, p: [-80.4, 43.4], b: [-80.41, 43.39, -80.39, 43.41], tl: true, m: [["w", 9, "outer"]], wz: 14, ca: 0 },
   { t: "w", id: 103, tags: { waterway: "stream", name: "Laurel Creek" }, p: [-80.53, 43.47], b: [-80.54, 43.46, -80.52, 43.48], tl: true, wz: 14, cl: 180 },
   { t: "w", id: 104, tags: { waterway: "stream" }, p: [-80.53, 43.46], b: [-80.54, 43.45, -80.52, 43.47], tl: true, wz: 14 },
-  // A lake, as version 7 has it.
+  // A lake.
   { t: "w", id: 105, tags: { natural: "water" }, p: [-80.52, 43.48], b: [-80.53, 43.47, -80.51, 43.49], tl: true, wz: 9, ca: 290 },
   { t: "n", id: 3, tags: { amenity: "cafe" }, p: [-80.52, 43.46], tl: true },
 ];
 
-test("codec version 8: a dot until 14, with its area or length's code, back", () => {
-  assert.deepEqual(decodeTile(encodeTile(recs, 8), 8), recs);
-  assert.deepEqual(decodeTile(encodeTile(recs, 8, { keysets: true }), 8), recs);
-  // Version 7 can't say zoom 14 or a length: it says so, rather than garble them.
-  assert.throws(() => encodeTile(recs, 7), /version 8/);
-  // Lakes alone still read back the same in version 8.
-  const lakes = recs.slice(4);
-  assert.deepEqual(decodeTile(encodeTile(lakes, 8), 8), lakes);
+test("codec: a dot until 14, with its area or length's code, back", async () => {
+  const want = await Promise.all(recs.map(onCells));
+  assert.deepEqual(decodeTile(encodeTile(recs)), want);
+  assert.deepEqual(decodeTile(encodeTile(recs, { keysets: true })), want);
+  // Lakes alone too.
+  assert.deepEqual(decodeTile(encodeTile(recs.slice(4))), want.slice(4));
 });
 
 test("a stream as a dot keeps its length; a wood its area, as an area", () => {

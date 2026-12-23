@@ -65,7 +65,7 @@ export function meetsAny(boxes) {
 const gunzip = (res) => new Response(res.body.pipeThrough(new DecompressionStream("gzip")));
 // The one format read (#785): goblin-rs themed's, goblin-14: themed packs, codec.js version
 // 11, themes in blocks each with its box (t.blocks, #724). Older builds don't open.
-const FORMAT = "goblin-14", PACK_CODEC = 11;
+const FORMAT = "goblin-14";
 // Pieces not asked for between two that are, at most this many bytes: read too, in the
 // same request (and kept), rather than two requests.
 const GAP = 32768; // (what a request costs, as REQUEST says)
@@ -124,7 +124,6 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     index.tiles = decodeTiles(new Uint8Array(await gunzip(r).arrayBuffer()));
   }
   if (index.format !== FORMAT) throw new Error(`goblin: ${base} is ${index.format || "goblin-0"}: this reader opens ${FORMAT} only (a build since 2026-12-21d, #785)`);
-  const format = { codec: PACK_CODEC };
   // The tiles known (all of them, but for the pieces not read yet), and each one's place
   // in the list (the head columns', below).
   const byTip = new Map(), tileAt = new Map();
@@ -312,7 +311,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     const units = unitsOf(t);
     const { id: fid, keep } = keepOf(filter);
     // (A chunk's records this filter keeps, from its bytes.)
-    const keptFrom = (key, bytes) => cached(`${key}|f${fid}`, async () => decodeTile(await bytes, format.codec, keep));
+    const keptFrom = (key, bytes) => cached(`${key}|f${fid}`, async () => decodeTile(await bytes, keep));
     // (A poi piece is asked for by its bit; poi's own says nothing, without one.)
     const want = units.map((u) => !!(need & u[3]) && !(t.pieces && u[3] === 1) && inUnit(u, inBox));
     const parts = units.map(([key], i) => (want[i] ? cache.get(key) : null));
@@ -372,7 +371,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     return cached(`b${b.start}`, async () => {
       const { bytes, fromCache } = await range(`shape at ${b.start}`, b.start, b.length);
       if (fromCache) read[2] = false;
-      return decodeTile(await gunzipBytes(bytes), format.codec)[0].g;
+      return decodeTile(await gunzipBytes(bytes))[0].g;
     });
   };
   // Huge shapes, several at once: those not read yet, neighbours (at most GAP apart)
@@ -402,7 +401,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       const from = s.start - start, r = [`${base}|b${s.start}`, s.length, true, run.length ? 0 : 1]; // (one request for the run)
       run.push(r);
       if (!reads.some((x) => x[0] === r[0])) reads.push(r);
-      cached(`b${s.start}`, async () => decodeTile(await gunzipBytes((await read).bytes.subarray(from, from + s.length)), format.codec)[0].g).catch(() => {});
+      cached(`b${s.start}`, async () => decodeTile(await gunzipBytes((await read).bytes.subarray(from, from + s.length)))[0].g).catch(() => {});
     }
     return read;
   };
@@ -787,7 +786,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
         const got = kindReads(c, files, blocks.map(([, at, length]) => ({ key: `${c.pre}b${at}`, at, length })), (bytes) => bytes, reads);
         const { id: fid, keep } = keepOf(filter);
         out.push(Promise.all(blocks.map(async ([, at, , , , list]) => {
-          const records = await cached(`${c.pre}b${at}|f${fid}`, async () => decodeTile(await got.get(`${c.pre}b${at}`), format.codec, keep));
+          const records = await cached(`${c.pre}b${at}|f${fid}`, async () => decodeTile(await got.get(`${c.pre}b${at}`), keep));
           progress(++done, total);
           const big = new Map();
           for (const [type, id, kind, start, length, tol] of list) {

@@ -2,13 +2,13 @@
 // it was built from: each tile's records, decoded by js/goblin/codec.js decodeTile (each
 // theme's chunk, each poi piece, each huge shape as js/goblin/index.js loadBig puts it
 // back), the same as the sidecar's records stored (codec.js stored), #491. With exact, every
-// record the same (goblin-13's are on the tile grid, as the sidecar's); without, the same
-// records by type, id and tags (as goblin-12's GRID=2 packs, their shapes snapped).
+// record the same (on the tile grid, as the sidecar's); without, the same records by type,
+// id and tags (a build's own sidecar, whose shapes themed fits square).
 //   node tools/goblin/roundtrip.mjs SIDECAR PACKS [exact]
 import { readFileSync, openSync, readSync } from "node:fs";
 import { gunzipSync, zstdDecompressSync } from "node:zlib";
 import { isDeepStrictEqual } from "node:util";
-import { decodeTile, stored, PACK_CODEC } from "../../js/goblin/codec.js";
+import { decodeTile, stored, FORMAT } from "../../js/goblin/codec.js";
 import { partsOf } from "../../js/goblin/parts.js";
 import { decodeRecords } from "./recbin.mjs";
 import { readIndex } from "./indexfile.mjs";
@@ -17,8 +17,7 @@ const [src, packs, mode] = process.argv.slice(2);
 if (!packs) throw new Error("usage: roundtrip.mjs SIDECAR PACKS [exact]");
 const exact = mode === "exact";
 const index = readIndex(packs), sidecar = JSON.parse(readFileSync(`${src}/index.json`, "utf8"));
-const codec = PACK_CODEC[index.format];
-if (!codec) throw new Error(`format ${index.format} isn't a themed pack`);
+if (index.format !== FORMAT) throw new Error(`format ${index.format}: this reads ${FORMAT} only`);
 const parts = (index.parts ? partsOf(index.parts, "tiles") : [{ file: index.pack, start: 0 }]).map((p) => ({ ...p, fd: openSync(`${packs}/${p.file}`, "r") }));
 const read = (start, n) => {
   const part = parts.findLast((p) => p.start <= start);
@@ -32,7 +31,7 @@ const unz = (b) => (b.length ? gunzipSync(b) : Buffer.alloc(0));
 const ownBox = new Map();
 const asPacked = (r) => {
   if (r.t === "r" && r.b) ownBox.set(`r/${r.id}`, r.b);
-  return stored(r, codec);
+  return stored(r);
 };
 const sourceOf = (tip) => {
   const ext = sidecar.tileExt || "json.gz";
@@ -51,12 +50,12 @@ for (const t of index.tiles) {
   take(t.wayNames);
   // (poi in pieces, another theme in blocks, #724: each gzipped on its own.)
   const sizes = (m, i) => (i === 0 && t.pieces ? t.pieces : i && t.blocks?.[i]?.length ? t.blocks[i].map((b) => b[0]) : [m]);
-  const got = t.chunks.flatMap((m, i) => (!m ? [] : sizes(m, i).flatMap((p) => decodeTile(unz(take(p)), codec))));
+  const got = t.chunks.flatMap((m, i) => (!m ? [] : sizes(m, i).flatMap((p) => decodeTile(unz(take(p))))));
   const end = at, byKey = new Map(got.map((r) => [key(r), r]));
   for (const [type, id, kind, off, length] of head.big || []) {
     const r = byKey.get(`${type}/${id}`);
     if (!r) fail(`tile ${t.tip}: a huge shape of ${type}/${id}, not in its chunks`);
-    const [b] = decodeTile(unz(bytes.subarray(end + off, end + off + length)), codec);
+    const [b] = decodeTile(unz(bytes.subarray(end + off, end + off + length)));
     r[kind] = b.g;
     if (kind === "g" && b.sq !== undefined) r.sq = b.sq;
   }

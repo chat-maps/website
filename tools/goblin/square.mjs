@@ -10,7 +10,12 @@
 // (tools/goblin-rs/src/square.rs did the same, to the bit, until version 11: it now fits
 // in 0.1 m steps, to 0.3 m, and mostly-square rings too. This is version 9's, for tests.)
 
-import { squareRing, METRES, STEP, FINE } from "../../js/goblin/codec.js";
+import { squareCorners, METRES } from "../../js/goblin/codec.js";
+
+// Its walls in 0.5 m steps, its first corner to 1e-6° (codec version 9's: goblin-rs
+// square.rs fits version 11's, in 0.1 m steps from a corner in eighths of a cell).
+export const STEP = 0.5, FINE = 1e6;
+export const squareRing = (x0, y0, angle, d, unit = 1e5) => squareCorners([x0 / unit, y0 / unit], angle, d, STEP);
 
 export const LIMIT = 1; // m
 const SAMPLE = 0.1; // m between the points tried along an edge (so at most 5 cm under)
