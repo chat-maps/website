@@ -573,8 +573,8 @@ fn main() {
     // The low-zoom tiles (first in `order`) in batches, each with its relations' members found
     // first, every tile they're in decoded once (build::Pre, #809), and let go once the batch
     // is built; then the rest. A batch: tiles in order, up to PRE_REFS of their own foreign
-    // refs (default 10M: the planet's 8.6M in one, its Pre some 5 GB, by four of Europe's z6
-    // tiles: their 0.74M, 1.65M with the relations they lead to, 0.48 GB). Not with
+    // refs, each tile's counted (default 10M: the planet in 4 batches, 2026-12-23, their Pre
+    // 0.6-2.4 GB, 4.3 min of finding in all; a tile a batch reaches decoded once a batch). Not with
     // EXTRA (which tiles beyond the build's are read is first come), nor PRE=0.
     let n_low = order.iter().take_while(|&&i| gob.info[&tips[i]].zoom <= LOW_ZOOM).count();
     let load = |tip: u32| -> Option<tile::Tile> {
