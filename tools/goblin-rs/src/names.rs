@@ -381,6 +381,9 @@ fn cell_xy(lng: f64, lat: f64, zoom: u32) -> (i64, i64) {
     (x as i64, y as i64)
 }
 
+/// A row's area: log2 of its m², in these steps (names-8, #857; before, whole powers of two).
+pub const AREA_STEPS: f64 = 8.0;
+
 /// placeScore(nameFeature(row)), of a row's flags, kind, area and place (its cell).
 fn place_score(flags: u32, kind: &str, area: i64, x: i64, y: i64) -> f64 {
     let known = if flags & 1 != 0 { 4.0 } else { 0.0 };
@@ -391,7 +394,7 @@ fn place_score(flags: u32, kind: &str, area: i64, x: i64, y: i64) -> f64 {
         // (As the browser reads the point: whole 1e-7°, js/goblin/names.js toE7, so the same
         // score to the bit.)
         let (x, y) = (jsmath::round(lon_u(x) * 1e7) / 1e7, jsmath::round(lat_u(y) * 1e7) / 1e7);
-        let half = 2f64.powi(area as i32).sqrt() / 2.0;
+        let half = libm::pow(2.0, area as f64 / AREA_STEPS).sqrt() / 2.0;
         let (dy, dx) = (half / 110540.0, half / (111320.0 * jsmath::cos((y * PI) / 180.0)));
         let xs = [x - dx, x + dx, x + dx, x - dx, x - dx];
         let ys = [y - dy, y - dy, y + dy, y + dy, y - dy];
@@ -850,20 +853,22 @@ fn rows_of(chunks: &[Tile]) -> Rows {
         let get = |k: &str| tile.get(r, k);
         let truthy = |k: &str| get(k).filter(|v| !v.is_empty());
         // placeOf: its own point, else its shape's label point (#582: inside an area, on a
-        // line, as the build's; once its box's middle, outside an L or a ring); its box's m²
-        // (a polygon's).
+        // line, as the build's; once its box's middle, outside an L or a ring).
         let g = r.g.as_ref().or(r.o.as_ref());
-        let (p, m2) = match g {
+        let p = match g {
             None => match r.p {
-                Some(p) => (p, 0.0),
+                Some(p) => p,
                 None => continue,
             },
             Some(g) => {
                 let [w, s, e, n] = box_of_geom(g);
-                let m2 = if g.is_polygon() { (e - w) * 111320.0 * jsmath::cos((((s + n) / 2.0) * PI) / 180.0) * (n - s) * 110540.0 } else { 0.0 };
-                (r.p.or_else(|| label_of(g)).unwrap_or([(w + e) / 2.0, (s + n) / 2.0]), m2)
+                r.p.or_else(|| label_of(g)).unwrap_or([(w + e) / 2.0, (s + n) / 2.0])
             }
         };
+        // An area's m², pois' size_m2 (tiledec size_of, #857): its outline's, or the build's
+        // for a huge shape ("@size", read apart) or a lake it keeps no outline of (ca). Not
+        // its box's: a long thin lake isn't its box. A line's, a point's: 0.
+        let m2 = if g.is_some_and(|g| g.is_polygon()) || r.ca.is_some() || get("@size").is_some() { tiledec::size_of(tile, r) } else { 0.0 };
         let (x, y) = to_u(p[0], p[1]);
         let (values, tags_of) = values_of(&get);
         if !values.is_empty() {
@@ -878,7 +883,8 @@ fn rows_of(chunks: &[Tile]) -> Rows {
                 }
             }
             let ok = suggestable(tile, r);
-            let area = if m2 > 1.0 { jsmath::round(libm::log2(m2)) as i64 } else { 0 };
+            // (In eighths of a power of two, names-8: a step of 9%, not 2×.)
+            let area = if m2 > 1.0 { (jsmath::round(libm::log2(m2) * AREA_STEPS) as i64).max(1) } else { 0 };
             // (Its street, or for want of one its place: a village's, with no street names. In
             // its country's order, #713: its town's.)
             let addr = match (truthy("addr:housenumber"), truthy("addr:street").or_else(|| truthy("addr:place"))) {
@@ -3286,7 +3292,7 @@ pub fn run(src: &str, out: &str) {
     (addrall_t.join().unwrap(), tiers_t.join().unwrap(), namesall_t.join().unwrap())
     });
     // (cells: its rows' points are cells of the map data's grid, #805; before, 1e-5°.)
-    let mut j = String::from("{\"format\":\"names-7\",\"cells\":true,\"source\":");
+    let mut j = String::from("{\"format\":\"names-8\",\"cells\":true,\"source\":");
     j.push_str(&serde_json::to_string(if index["source"].is_null() { &serde_json::Value::Null } else { &index["source"] }).unwrap());
     j.push_str(",\"sidecar\":");
     json::string(&mut j, &format);

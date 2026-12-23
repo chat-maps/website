@@ -50,10 +50,11 @@ test("probe: cells and scores as the browser works them out", () => {
     const [x, y] = points[i];
     // (Its point as names.rs has a row's, its cell, #805; the browser's, read back as E7s.)
     const [cx, cy] = toCell([x, y]);
-    return [0, 1].map((flags) => ["placeScore", flags, kind, i % 3 ? 0 : 6 + (i % 20), cx, cy]);
+    return [0, 1].map((flags) => ["placeScore", flags, kind, i % 3 ? 0 : 8 * (6 + (i % 20)) + (i % 8), cx, cy]);
   });
   const [ex, ey] = toE7(true);
-  same("placeScore", scores, (flags, kind, area, x, y) => placeScore(nameFeature({ name: "x", flags: String(flags), kind, area: String(area), x: String(ex(x)), y: String(ey(y)) })));
+  // (The browser: a row as search gives it, names-8's eighths as log2.)
+  same("placeScore", scores, (flags, kind, area, x, y) => placeScore(nameFeature({ name: "x", flags: String(flags), kind, area: String(area / 8), x: String(ex(x)), y: String(ey(y)) })));
 });
 
 test("probe: Math's log, log10 and cos, to the bit (goblin-rs's jsmath)", () => {

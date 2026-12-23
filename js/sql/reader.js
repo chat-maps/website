@@ -1,7 +1,7 @@
 // The worker that reads the name index (js/goblin/names.js, async), for db.js's virtual
 // table, which waits for it on shared memory: one answer at a time, as JSON, in chunks
 // the size of the shared buffer.
-import { openNames } from "../goblin/names.js";
+import { openNames, areaSteps } from "../goblin/names.js";
 import { decodePool } from "../goblin/namesdecode.js";
 import { searchPlaces, describePlace } from "../core/places.js";
 import { boundaryOf } from "../core/boundaries.js";
@@ -294,7 +294,8 @@ function finish(scan, chunks) {
   if (done) scans.delete(scan.id);
   // (How far, in the table's units: areas, or cells.)
   const read = done ? scan.units : Math.round((Math.min(scan.at + (scan.skip ? 1 : 0), scan.pieces.length) / scan.pieces.length) * scan.units);
-  return { scan: scan.id, chunks, fields: scan.fields, done, areas: scan.units, read, unit: scan.unit };
+  // (areaSteps: names' area, log2 of its m², in eighths, names-8: tables.js's to say.)
+  return { scan: scan.id, chunks, fields: scan.fields, done, areas: scan.units, read, unit: scan.unit, ...(areaSteps(names.index) !== 1 ? { areaSteps: areaSteps(names.index) } : {}) };
 }
 
 // pois: the map's data (a goblin sidecar, js/goblin/index.js) in a box, with a tag

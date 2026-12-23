@@ -414,7 +414,7 @@ const aliasOf = (b, i) => b.cols.also[i] || b.cols.name[i];
 // and country: the reader's, from the row's town id (reader.js townsOf; #561). popularity:
 // flags' QRank (flags >> 2; its lower bits, Wikidata's and pins', not ours to show; pois'
 // flags: the reader's, from the name index's qrank.bin, reader.js poiRows);
-// size_m2: area's (log2 of its box's m², 0 a point).
+// size_m2: area's (log2 of its m², in the steps the index says, areaSteps; 0 a point).
 const FIELD = { lon: "x", lat: "y", geom: "x", popularity: "flags", size_m2: "area", region: "town", country: "town", alias_key: "tag", osm_all: "osm" };
 const TOWN_PART = { town: 0, region: 1, country: 2 };
 // pois' columns a row with its shape for later (reader.js LATER) has only once it's read:
@@ -1136,8 +1136,9 @@ export function installTables(sqlite3, db, ask, scans) {
             const v = intAt(c.batch.text?.[FIELD[k]], i);
             if (v == null) X.sqlite3_result_null(pCtx);
             else if (k === "popularity") X.sqlite3_result_int(pCtx, v >> 2);
-            // (names': log2 of its box's m²; pois': m², the reader's, reader.js sizeOf.)
-            else X.sqlite3_result_double(pCtx, name === "pois" ? v : v ? Math.round(2 ** v) : 0);
+            // (names': log2 of its m², in the steps its index says (names-8: eighths, #857;
+            // before, of its box's, whole); pois': m², the reader's, reader.js sizeOf.)
+            else X.sqlite3_result_double(pCtx, name === "pois" ? v : v ? Math.round(2 ** (v / (c.batch.areaSteps || 1))) : 0);
             return;
           }
           // (A point's GeoJSON, written into a scratch buffer SQLite copies from: not a
