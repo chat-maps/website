@@ -56,9 +56,11 @@ if [ "${NO_UPLOAD:-}" != 1 ]; then
   fi
 fi
 
-# A step: its time, peak memory and cores busy on average, into WORK/steps.log; and as it
-# runs (#432, #461), every 5 s, into WORK/NAME.mem: seconds in, then of it and what it
-# started the MB, the CPU seconds so far, and the threads waiting on the disk (D state).
+# A step: its time, peak memory, cores busy on average and cores stolen on average (the
+# host's steal time: a shared vCPU's neighbours' share, of the whole machine, not only
+# this step's), into WORK/steps.log; and as it runs (#432, #461), every 5 s, into
+# WORK/NAME.mem: seconds in, then of it and what it started the MB, the CPU seconds so far,
+# the threads waiting on the disk (D state), and the machine's seconds stolen so far.
 mem_of() {
   ps -eLo pid=,ppid=,lwp=,stat=,rss=,times= | awk -v root="$1" '{ parent[$1] = $2; if ($1 == $3) rss[$1] = $5; cpu[$1] += $6; if ($4 ~ /^D/) d[$1]++ } END {
     for (p in rss) { q = p; while (q != "" && q != root && q != 1 && q != 0) q = parent[q]; if (q == root) { sum += rss[p]; secs += cpu[p]; waits += d[p] } }
@@ -97,10 +99,15 @@ to() { local f=$1; shift; : > "$f"; "$@" >> "$f" 2> >(tee -a "$f" >&2); }
 
 # A process and all it started, stopped.
 tree_kill() { local c; for c in $(pgrep -P "$1" 2> /dev/null); do tree_kill "$c"; done; kill "$1" 2> /dev/null || true; }
+# The machine's steal time so far, all its cores', in clock ticks (/proc/stat's cpu line;
+# 0 where there's none).
+HZ=$(getconf CLK_TCK 2> /dev/null || echo 100)
+steal() { awk '/^cpu / { print $9 + 0; exit }' /proc/stat 2> /dev/null || echo 0; }
 step() {
   local name=$1; shift
   log "$name"
-  local t0=$SECONDS
+  local t0=$SECONDS s0
+  s0=$(steal)
   if [ -x /usr/bin/time ] && ! declare -F "$1" > /dev/null; then # (not a shell function's)
     /usr/bin/time -f "%M %U %S" -o "$WORK/$name.rss" "$@" &
   else
@@ -110,7 +117,7 @@ step() {
   # (Stopped, it stops too: a script's background commands ignore Ctrl-C, and a planet
   # build left running, with the next one, ran the box out of memory.)
   trap "tree_kill $pid; exit 130" INT TERM
-  (while kill -0 "$pid" 2> /dev/null; do echo "$((SECONDS - t0)) $(mem_of "$pid")"; sleep 5; done) > "$WORK/$name.mem" 2> /dev/null &
+  (while kill -0 "$pid" 2> /dev/null; do echo "$((SECONDS - t0)) $(mem_of "$pid") $((($(steal) - s0) / HZ))"; sleep 5; done) > "$WORK/$name.mem" 2> /dev/null &
   local watch=$!
   local prof=""
   [ "${PROFILE:-}" = 1 ] && { profile "$name" "$pid" & prof=$!; }
@@ -123,12 +130,25 @@ step() {
   [ "$status" = 0 ] || { echo "$name: failed (exit $status)" >&2; return "$status"; }
   local rss=""
   [ -s "$WORK/$name.rss" ] && rss=$(awk -v s="$((SECONDS - t0))" 'END { printf "%.2f GB %.1f cores", $1 / 1e6, s ? ($2 + $3) / s : 0 }' "$WORK/$name.rss")
-  echo "$name: $((SECONDS - t0)) s ${rss}" | tee -a "$WORK/steps.log"
+  local stolen
+  stolen=$(awk -v t="$(($(steal) - s0))" -v hz="$HZ" -v s="$((SECONDS - t0))" 'BEGIN { printf "%.1f cores stolen", s ? t / hz / s : 0 }')
+  echo "$name: $((SECONDS - t0)) s ${rss}${rss:+ }$stolen" | tee -a "$WORK/steps.log"
 }
 
 # (Prebuilt, if there is one for this tools/goblin-rs: else built. tools/goblin/fetch-goblin-rs.sh.)
 "$REPO/tools/goblin/fetch-goblin-rs.sh"
 B=$REPO/tools/goblin-rs/target/release/goblin-rs
+
+# The machine, before anything runs and again after (goblin-rs bench: the same short work
+# every build, ~10 s, so a slower step can be told from a slower machine), and its CPUs as
+# the kernel says (/proc/cpuinfo: model, MHz, flags), into WORK, for the record.
+machine() {
+  cp /proc/cpuinfo "$WORK/cpuinfo.$1.txt" 2> /dev/null || true
+  "$B" bench > "$WORK/bench.$1.txt" 2>&1 || echo "bench: failed (WORK/bench.$1.txt)" >&2
+}
+log "bench: the machine, before (WORK/bench.start.txt)"
+machine start
+cat "$WORK/bench.start.txt"
 
 GOB=$WORK/$REGION.gob
 if [ ! -s "$GOB" ]; then
@@ -361,7 +381,10 @@ else
   log "$(du -sh "$WORK/themed" | cut -f1) of packs, for $NAME; $(du -sh "$WORK/names" | cut -f1) of name index, for $NAMES_NAME"
 fi
 gob_checked
+# (The machine, after: once nothing else is running, the uploads included.)
+machine_end() { log "bench: the machine, after (WORK/bench.end.txt)"; machine end; cat "$WORK/bench.end.txt"; }
 if [ "${NO_UPLOAD:-}" = 1 ]; then
+  machine_end
   "$REPO/tools/goblin/baseline.sh" "$WORK" "$WORK/baseline" "$NAME"
   log "not uploaded (NO_UPLOAD=1)"
   exit 0
@@ -377,6 +400,7 @@ up_index "$WORK/themed" "$NAME"
 [ "${PACKS_ONLY:-}" = 1 ] || up_index "$WORK/names" "$NAMES_NAME"
 # The build's record, with the uploads' times: beside the build, as NAME-baseline (one
 # there already, from a run before this one finished, is replaced).
+machine_end
 "$REPO/tools/goblin/baseline.sh" "$WORK" "$WORK/baseline" "$NAME"
 s3_up "$WORK/baseline" "$NAME-baseline"
 if [ "${PACKS_ONLY:-}" = 1 ]; then

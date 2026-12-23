@@ -29,6 +29,7 @@
 // work on neighbours and share the tiles they read; the files are the same in any order.
 
 mod archive;
+mod bench;
 mod area;
 mod build;
 mod cellparts;
@@ -433,6 +434,10 @@ fn main() {
         kinds::run(&args[2], &args[3]);
         return;
     }
+    if args.len() == 2 && args[1] == "bench" {
+        bench::run();
+        return;
+    }
     if args.len() == 2 && args[1] == "probe" {
         names::probe();
         return;
@@ -462,7 +467,7 @@ fn main() {
         return;
     }
     if args.len() != 4 {
-        eprintln!("usage: goblin-rs GOB IDS.json[,IDS2.json…]|none OUTDIR  (or: goblin-rs themed SIDECAR_DIR OUTDIR, or: goblin-rs columns SIDECAR_DIR OUT [PACKS], or: goblin-rs names SIDECAR_DIR OUTDIR, or: goblin-rs kinds SIDECAR_DIR GOBLIN_DIR, or: goblin-rs crossings GOB OUT.tsv, or: goblin-rs hashes PACKS_DIR NAMES_DIR OUT, or: goblin-rs cellparts GOBLIN_DIR, or: goblin-rs points GOB, or: goblin-rs predict-ids GOB OUT.json|OUT.bin [w,s,e,n…], or: goblin-rs ids-bin IDS.json[,IDS2.json…] OUT.bin)");
+        eprintln!("usage: goblin-rs GOB IDS.json[,IDS2.json…]|none OUTDIR  (or: goblin-rs themed SIDECAR_DIR OUTDIR, or: goblin-rs columns SIDECAR_DIR OUT [PACKS], or: goblin-rs names SIDECAR_DIR OUTDIR, or: goblin-rs kinds SIDECAR_DIR GOBLIN_DIR, or: goblin-rs crossings GOB OUT.tsv, or: goblin-rs hashes PACKS_DIR NAMES_DIR OUT, or: goblin-rs cellparts GOBLIN_DIR, or: goblin-rs points GOB, or: goblin-rs predict-ids GOB OUT.json|OUT.bin [w,s,e,n…], or: goblin-rs ids-bin IDS.json[,IDS2.json…] OUT.bin, or: goblin-rs bench)");
         std::process::exit(2);
     }
     if std::env::var("ONLY").is_ok() {

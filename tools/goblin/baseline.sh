@@ -2,7 +2,8 @@
 # A build's record, for comparing builds (tools/goblin/timings.md): from a pipeline's WORK
 # folder, its steps' times and peak memory (steps.log), every step's log, the sidecar's and
 # the name index's index.json, areas.json, every output file's size (files.txt) and hashes
-# (hashes/), each step's memory as it ran (*.mem), and the machine and commit (machine.txt);
+# (hashes/), each step's memory as it ran (*.mem), the machine and commit (machine.txt), and
+# the machine's speed and CPUs before and after the build (pipeline.sh: bench.*.txt, cpuinfo.*.txt);
 # with an index.json listing them, as upload needs.
 #   tools/goblin/baseline.sh WORK OUT [NAME]   (NAME: the build's, for its index.json)
 # tools/goblin/pipeline.sh runs it last, and uploads OUT as NAME-baseline.
@@ -18,6 +19,7 @@ mkdir -p "$OUT"
 cp "$WORK"/*.log "$OUT"/ 2>/dev/null || true
 # Each step's memory as it ran (pipeline.sh step).
 cp "$WORK"/*.mem "$OUT"/ 2>/dev/null || true
+cp "$WORK"/bench.*.txt "$WORK"/cpuinfo.*.txt "$OUT"/ 2>/dev/null || true
 # (PROFILE=1: where each step's time went.)
 cp "$WORK"/*.waits.txt "$WORK"/*.prof.txt "$OUT"/ 2>/dev/null || true
 [ -s "$WORK/areas.json" ] && cp "$WORK/areas.json" "$OUT"/
