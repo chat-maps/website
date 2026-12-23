@@ -2,10 +2,11 @@
 # records, for each: rows, wall time, requests and bytes (#807). One JSON line each, to stdout.
 #   python3 tools/bench/duckdb_run.py remote|local [QUERY_ID...]
 # remote: the published files (Layercake's planet layers, Overture's release: its files named,
-#   BENCH_DIR/overture-files.json, tools/bench/overture_files.py), each query
-#   on a connection of its own, nothing cached: requests and bytes from DuckDB's HTTP log.
-# local: the Ontario copies in BENCH_DIR, each query twice on one connection ("first", then
-#   "again", from DuckDB's cache of what it read): bytes as this process read them (/proc rchar).
+#   BENCH_DIR/overture-files.json, tools/bench/overture_files.py): requests and bytes from
+#   DuckDB's HTTP log. local: the Ontario copies in BENCH_DIR: bytes as this process read them
+#   (/proc rchar).
+# Each query on a connection of its own, twice: "first", then "again" (with what DuckDB keeps
+# of what it read: remote, its cache of remote files; local, none but the OS's).
 # A query still running after LIMIT_S seconds (default 900) is stopped: recorded as such.
 # Needs the duckdb Python package (the same version as the CLI: 2.0.1) and node, for the queries.
 import json, os, subprocess, sys, threading, time
@@ -60,7 +61,7 @@ for q in queries:
             continue
         con = connect()
         try:
-            runs = ["first"] if mode == "remote" else ["first", "again"]
+            runs = ["first", "again"]
             for run in runs:
                 print(json.dumps({"query": q["id"], "format": fmt, "mode": mode, "run": run, **once(con, q[fmt])}), flush=True)
         except Exception as e:

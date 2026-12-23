@@ -2,11 +2,10 @@
 // Chromium, and records what the page says of each: rows, time, requests, bytes (#807).
 // One JSON line each, to stdout, as tools/bench/duckdb_run.py's.
 //   node tools/bench/ours.mjs remote|local [QUERY_ID…]
-// remote: production's planet build (files.furfle.com), each query in a page of its own.
-// local: the Ontario build in GOBLINS (its packs as ontario/, its name index as
-//   ontario-names/: pipeline.sh's WORK/themed and WORK/names), served as files.furfle.com
-//   serves one (tools/serve.mjs --goblins --isolated); each query twice in one page, "first"
-//   then "again" (from what the page has read).
+// remote: production's planet build (files.furfle.com). local: the Ontario build in GOBLINS
+//   (its packs as ontario/, its name index as ontario-names/: pipeline.sh's WORK/themed and
+//   WORK/names), served as files.furfle.com serves one (tools/serve.mjs --goblins --isolated).
+// Each query in a page of its own, twice: "first", then "again" (from what the page has read).
 // Both are served by the local server (the page; and the build, local), cross-origin isolated
 // as Cloudflare serves the SQL page.
 //   GOBLINS  local's builds   PORT  the local server's (default 8124)   BUDGET  read budget, MB (default 500)
@@ -48,12 +47,10 @@ try {
     await page.goto(`${base}/sql${builds}#${hash}`);
     const first = await settle(page);
     console.log(JSON.stringify({ query: q.id, format: "ours", mode, run: "first", ...first }));
-    if (mode === "local") {
-      await page.evaluate(() => { window.lastRun = null; });
-      await page.click("#run");
-      const again = await settle(page);
-      console.log(JSON.stringify({ query: q.id, format: "ours", mode, run: "again", ...again }));
-    }
+    await page.evaluate(() => { window.lastRun = null; });
+    await page.click("#run");
+    const again = await settle(page);
+    console.log(JSON.stringify({ query: q.id, format: "ours", mode, run: "again", ...again }));
     if (process.env.SQL) console.log(await page.evaluate(() => [...document.querySelectorAll("#out table tr")].slice(0, 12).map((tr) => tr.innerText.replace(/\t/g, " | ").slice(0, 200)).join("\n")));
     await ctx.close();
   }

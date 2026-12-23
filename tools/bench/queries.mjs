@@ -13,6 +13,8 @@ export const BOXES = {
   ontario: [-95.2, 41.6, -74.3, 57],
   toronto: [-79.42, 43.63, -79.35, 43.68], // downtown
   downtown: [-80.5, 43.445, -80.48, 43.458], // Kitchener's
+  golden: [-80.6, 43.3, -78.8, 44.1], // the Golden Horseshoe: Kitchener to Toronto to Oshawa
+  planet: [-180, -90, 180, 90],
 };
 
 // Ours: a box as lon and lat ranges; as a GeoJSON polygon, for intersects().
@@ -24,7 +26,7 @@ const meets = ([w, s, e, n], t = "") => `${t}bbox.xmin <= ${e} and ${t}bbox.xmax
 // An Overture type, in the box its query keeps to.
 const ov = (type, box) => `'{ov:${type}@${box.join(",")}}'`;
 
-const K = BOXES.kitchener, O = BOXES.ontario, T = BOXES.toronto, D = BOXES.downtown;
+const K = BOXES.kitchener, O = BOXES.ontario, T = BOXES.toronto, D = BOXES.downtown, G = BOXES.golden, P = BOXES.planet;
 
 export const QUERIES = [
   {
@@ -152,6 +154,21 @@ where len(list_filter(routes, lambda r: r.network = 'CA:ON:primary' and r.ref = 
     ours: `select osm, shape from pois where kind like 'building=%' and ${lonlat(D)}`,
     layercake: `select type, id, geometry from '{lc:buildings}' where ${meets(D)}`,
     overture: `select id, geometry from ${ov("buildings/building", D)} where ${meets(D)}`,
+  },
+  // Where columns should win: many rows over a big area, and one column over the planet.
+  {
+    id: "10-buildings-big-area",
+    title: "How many buildings in the Golden Horseshoe, and their area",
+    ours: `select count(*) as buildings, sum(area(shape)) as m2 from pois where kind like 'building=%' and ${lonlat(G)}`,
+    layercake: `select count(*) as buildings, sum(st_area_spheroid(geometry)) as m2 from '{lc:buildings}' where ${meets(G)}`,
+    overture: `select count(*) as buildings, sum(st_area_spheroid(geometry)) as m2 from ${ov("buildings/building", G)} where ${meets(G)}`,
+  },
+  {
+    id: "11-cafes-planet",
+    title: "How many cafes on the planet",
+    ours: `select count(*) as cafes from pois where kind = 'amenity=cafe' and ${lonlat(P)}`,
+    layercake: `select count(*) as cafes from '{lc:pois}' where amenity = 'cafe'`,
+    overture: `select count(*) as cafes from '{ov:places/place}' where basic_category in ('cafe', 'coffee_shop')`,
   },
 ];
 
