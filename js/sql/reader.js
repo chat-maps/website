@@ -656,9 +656,7 @@ async function outline({ place }) {
 // A relation's own shape, as an outline: its feature, or null (no such relation, or a
 // build that can't look one up by id: a region's cut). One that isn't an area, an error.
 async function relationOutline(id) {
-  const g = await (goblin ||= openGoblin(goblinBase, { fetch: loggedMap, cacheSize: 16384 }));
-  if (!g.hasRelations) return null;
-  const fc = await readMap((g, signal) => g.relation(+id.slice(1), { shapes: true, signal }));
+  const fc = await readMap((g, signal) => (g.hasRelations ? g.relation(+id.slice(1), { shapes: true, signal }) : { features: [] }));
   const f = fc.features[0];
   if (!f) return null;
   if (/Polygon$/.test(f.geometry?.type)) return f;
