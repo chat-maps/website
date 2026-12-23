@@ -994,8 +994,9 @@ export function installTables(sqlite3, db, ask, scans) {
             if (n) { const [at, len] = townTextOf(n); X.sqlite3_result_text(pCtx, at, len, 0); } else X.sqlite3_result_null(pCtx);
             return;
           }
-          // (alias_key and osm: textOf's.)
-          if (k === "alias_key" || k === "osm" || k === "osm_all") {
+          // (alias_key and osm: textOf's. Not pois' osm, stored as it's shown: a text value as
+          // any other, below, no string made a row.)
+          if (k === "alias_key" || (k === "osm" && name !== "pois") || k === "osm_all") {
             const t = c.batch.text?.[FIELD[k] || k], v = t && t.starts[i + 1] - 1 > t.starts[i] ? String.fromCharCode(...t.bytes.subarray(t.starts[i], t.starts[i + 1] - 1)) : "";
             const out = textOf(name, k, v);
             if (out) capi.sqlite3_result_js(pCtx, out); else X.sqlite3_result_null(pCtx);

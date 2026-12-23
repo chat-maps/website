@@ -525,7 +525,7 @@ export function poiRows(features, { rules, anyKind = false, fields, ranks = null
       // (A shape's label point, as the build's for a feature that keeps no shape, #582: once
       // its box's middle, outside an L-shaped park or a ring. Its own, "@point", where its
       // shape was read for it after: the same with shape asked for or not.)
-      const b = p["@bbox"], c = p["@point"] || (f.geometry?.type === "Point" ? f.geometry.coordinates : (f.geometry && labelPoint(f.geometry)) || (b ? [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2] : [0, 0]));
+      const b = p["@bbox"], c = p["@point"] || (f.geometry?.type === "Point" ? f.geometry.coordinates : (f.geometry && labelOf(f.geometry)) || (b ? [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2] : [0, 0]));
       r.x = Math.round(c[0] * 1e5); r.y = Math.round(c[1] * 1e5);
     }
     if (want.has("tags")) { const tags = {}; for (const k in p) if (k[0] !== "@") tags[k] = p[k]; r.tags = JSON.stringify(tags); }
@@ -551,6 +551,9 @@ export function sizeOf(f) {
 }
 const shapeJson = new WeakMap();
 const jsonOf = (g) => { let j = shapeJson.get(g); if (j === undefined) shapeJson.set(g, (j = JSON.stringify(g))); return j; };
+// A shape's label point, kept the same way.
+const shapeLabel = new WeakMap();
+const labelOf = (g) => { let c = shapeLabel.get(g); if (c === undefined) shapeLabel.set(g, (c = labelPoint(g))); return c; };
 // Rows (objects) as a chunk, as names.js searchColumns gives them.
 function chunkOf(rows, fields) {
   const cols = {};
