@@ -63,24 +63,46 @@ function keyOf(lit) {
   return m ? m[1] ?? m[2] : null;
 }
 
-/** The SQL with each tags ->> 'key' = 'value' (as above) as tag_is(tags, 'key=value'). */
+// A tag's value as the SQL can say it, at token i: [alias.]tags ->> 'key',
+// json_extract([alias.]tags, '$.key') (the same, for a key), or either in brackets.
+// { start, end (the token after), key, from, to (the tags column's tokens) }, or null.
+function tagValue(ks, i) {
+  if (ks[i]?.s === "(") {
+    const e = tagValue(ks, i + 1);
+    return e && ks[e.end]?.s === ")" ? { ...e, start: i, end: e.end + 1 } : null;
+  }
+  const col = (j) => (isTags(ks[j]) ? j : isName(ks[j]) && ks[j + 1]?.s === "." && isTags(ks[j + 2]) ? j + 2 : -1);
+  if (isWord(ks[i], "JSON_EXTRACT") && ks[i + 1]?.s === "(") {
+    const t = col(i + 2), [comma, path, close] = t < 0 ? [] : ks.slice(t + 1, t + 4);
+    if (comma?.s !== "," || path?.t !== "str" || close?.s !== ")" || !unquote(path.s).startsWith("$")) return null;
+    return { start: i, end: t + 4, key: keyOf(path.s), from: i + 2, to: t };
+  }
+  const t = col(i);
+  if (t < 0 || ks[t + 1]?.s !== "->>" || ks[t + 2]?.t !== "str") return null;
+  return { start: i, end: t + 3, key: keyOf(ks[t + 2].s), from: i, to: t };
+}
+const isEq = (k) => k?.s === "=" || k?.s === "==";
+
+/** The SQL with each test of a tag's value (as above) as tag_is(tags, 'key=value'):
+ *  value = 'v' (or 'v' = value); and value is not null (or notnull, not null) as
+ *  tag_is(tags, 'key'), the key there with any value. */
 export function tagEqAsTagIs(sql) {
   const ks = tokens(sql);
   let out = "", from = 0;
   for (let i = 0; i < ks.length; i++) {
-    if (!isTags(ks[i])) continue;
-    // ([alias.]tags ->> 'key' = 'value')
-    const qual = ks[i - 1]?.s === "." && isName(ks[i - 2]);
-    const start = qual ? i - 2 : i;
-    const [arrow, key, eq, val, next] = ks.slice(i + 1, i + 6);
-    if (arrow?.s !== "->>" || key?.t !== "str" || !(eq?.s === "=" || eq?.s === "==") || val?.t !== "str") continue;
-    if (!beforeOk(ks[start - 1]) || !afterOk(next)) continue;
-    const k = keyOf(key.s);
-    if (k == null || k.includes("=")) continue;
-    const tag = `${k}=${unquote(val.s)}`.replaceAll("'", "''");
-    out += sql.slice(from, ks[start].at) + `tag_is(${sql.slice(ks[start].at, ks[i].end)}, '${tag}')`;
-    from = val.end;
-    i += 4;
+    if (!beforeOk(ks[i - 1])) continue;
+    let e = tagValue(ks, i), val = null, end;
+    if (e && isEq(ks[e.end]) && ks[e.end + 1]?.t === "str") [val, end] = [ks[e.end + 1], e.end + 2];
+    else if (e && isWord(ks[e.end], "IS") && isWord(ks[e.end + 1], "NOT") && isWord(ks[e.end + 2], "NULL")) end = e.end + 3;
+    else if (e && isWord(ks[e.end], "NOT") && isWord(ks[e.end + 1], "NULL")) end = e.end + 2;
+    else if (e && isWord(ks[e.end], "NOTNULL")) end = e.end + 1;
+    else if (ks[i].t === "str" && isEq(ks[i + 1]) && (e = tagValue(ks, i + 2))) [val, end] = [ks[i], e.end];
+    else continue;
+    if (!afterOk(ks[end]) || e.key == null || e.key.includes("=")) continue;
+    const tag = (val ? `${e.key}=${unquote(val.s)}` : e.key).replaceAll("'", "''");
+    out += sql.slice(from, ks[i].at) + `tag_is(${sql.slice(ks[e.from].at, ks[e.to].end)}, '${tag}')`;
+    from = ks[end - 1].end;
+    i = end - 1;
   }
   return out + sql.slice(from);
 }
