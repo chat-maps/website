@@ -29,7 +29,8 @@
 // and, for any of them, lon and lat ranges (between, <, >=, …) and within(geom, place):
 // only the areas that box, or the place's outline's, touches (every area without), and
 // within(), only the rows in the outline. A place is a name, as the map's search finds it
-// first ('Kitchener': Ontario's), or an OSM id ('r2062153'), or a circle, around(geom,
+// first ('Kitchener': Ontario's), or an OSM id ('r2062153': a boundary's or a place's, or
+// any relation that's an area, its own shape, #799), or a circle, around(geom,
 // metres), or a GeoJSON polygon (a pois row's shape). Anything else is SQLite's to check, after the read. (geom: a row's point, as
 // GeoJSON.)
 // osm_id(place) (#705): the id within() would use for a place, by the map's search alone
