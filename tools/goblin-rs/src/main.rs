@@ -607,7 +607,10 @@ fn main() {
         if pre {
             let tp = Instant::now();
             let (p, also) = match feed.take() {
-                Some(f) => (f.finish(&ctx.strings, &load), format!(" (and {feed_s:.1} s before the junctions pass, which found what it could of them)")),
+                Some(f) => {
+                    let fed = f.fed();
+                    (f.finish(&ctx.strings, &load), format!(" (and {feed_s:.1} s before the junctions pass, which found {fed} of the tiles' as it went)"))
+                }
                 None => (build::Pre::build(&order[range.clone()].iter().map(|&i| tips[i]).collect::<Vec<_>>(), &ctx.strings, &load), String::new()),
             };
             println!("low-zoom tiles {}-{} of {n_low}: their members, {} of them, from {} tiles ({:.0} MB), in {:.1} s{also}", range.start + 1, range.end, p.refs, p.tile_count(), p.heap_bytes() as f64 / 1e6, tp.elapsed().as_secs_f64());

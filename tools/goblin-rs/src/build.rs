@@ -598,71 +598,83 @@ pub struct Pre {
 }
 
 type Taken = (HashMap<u32, Exported>, HashMap<u32, RelEntry>, HashMap<u32, Option<(u8, Option<u64>)>>, Vec<(i64, i64, bool)>);
+type Got = HashMap<u32, (HashMap<u32, Exported>, HashMap<u32, RelEntry>, HashMap<u32, Option<(u8, Option<u64>)>>)>;
 
-/// A Pre being found: its first round's refs, by tile, which a pass decoding every tile
-/// anyway (Junctions::find) can take as it goes (offer), and what was taken. finish takes
-/// the rest, loading them, and the rounds after.
+/// A Pre being found, a round at a time: the refs wanted, by tile, and what they found.
+/// A pass decoding every tile anyway (Junctions::find) can offer each tile as it goes:
+/// what's wanted of it is taken then, the refs that leads to wanted in turn (of tiles
+/// still to come, taken as they come). finish loads the tiles for what's left.
 pub struct Feed {
+    state: Mutex<FeedState>,
+    fed: AtomicUsize,
+}
+struct FeedState {
     want: HashMap<u32, Vec<(u32, bool)>>,
     seen: HashMap<(i64, i64), bool>,
-    got: Mutex<HashMap<u32, Taken>>,
+    got: Got,
+}
+
+impl FeedState {
+    /// Refs wanted, each once (walked once wanted walked).
+    fn add(&mut self, todo: Vec<(i64, i64, bool)>) {
+        for (tip, tex, walked) in todo {
+            let (Ok(t), Ok(x)) = (u32::try_from(tip), u32::try_from(tex)) else { continue };
+            let was = self.seen.get(&(tip, tex)).copied();
+            if was == Some(true) || (was == Some(false) && !walked) {
+                continue;
+            }
+            self.seen.insert((tip, tex), walked || was == Some(true));
+            self.want.entry(t).or_default().push((x, walked));
+        }
+    }
+
+    fn put(&mut self, tip: u32, (ex, rels, ids, next): Taken) {
+        let g = self.got.entry(tip).or_default();
+        g.0.extend(ex);
+        g.1.extend(rels);
+        g.2.extend(ids);
+        self.add(next);
+    }
 }
 
 impl Feed {
     pub fn new(low: &[u32], strings: &[Str], load: &(dyn Fn(u32) -> Option<Tile> + Sync)) -> Feed {
         use rayon::prelude::*;
         let todo: Vec<(i64, i64, bool)> = low.par_iter().flat_map_iter(|&tip| load(tip).map_or_else(Vec::new, |t| Pre::first_refs(&t, strings))).collect();
-        let mut seen = HashMap::new();
-        let want = Self::group(todo, &mut seen);
-        Feed { want, seen, got: Mutex::new(HashMap::new()) }
+        let mut state = FeedState { want: HashMap::new(), seen: HashMap::new(), got: HashMap::new() };
+        state.add(todo);
+        Feed { state: Mutex::new(state), fed: AtomicUsize::new(0) }
     }
 
-    /// The refs by tile, each once (walked once wanted walked).
-    fn group(todo: Vec<(i64, i64, bool)>, seen: &mut HashMap<(i64, i64), bool>) -> HashMap<u32, Vec<(u32, bool)>> {
-        let mut by: HashMap<u32, Vec<(u32, bool)>> = HashMap::new();
-        for (tip, tex, walked) in todo {
-            let (Ok(t), Ok(x)) = (u32::try_from(tip), u32::try_from(tex)) else { continue };
-            let was = seen.get(&(tip, tex)).copied();
-            if was == Some(true) || (was == Some(false) && !walked) {
-                continue;
-            }
-            seen.insert((tip, tex), walked || was == Some(true));
-            by.entry(t).or_default().push((x, walked));
-        }
-        by
-    }
-
-    /// A tile, decoded: what the first round wants of it (once a tile).
+    /// A tile, decoded: what's wanted of it so far (and what that leads to in it).
     pub fn offer(&self, tip: u32, t: &Tile, strings: &[Str]) {
-        let Some(texs) = self.want.get(&tip) else { return };
-        let taken = Pre::take(t, strings, texs);
-        self.got.lock().unwrap().insert(tip, taken);
+        let mut any = false;
+        loop {
+            let Some(texs) = self.state.lock().unwrap().want.remove(&tip) else { break };
+            any = true;
+            let taken = Pre::take(t, strings, &texs);
+            self.state.lock().unwrap().put(tip, taken);
+        }
+        if any {
+            self.fed.fetch_add(1, Ordering::Relaxed);
+        }
+    }
+
+    /// The tiles offered that were wanted.
+    pub fn fed(&self) -> usize {
+        self.fed.load(Ordering::Relaxed)
     }
 
     pub fn finish(self, strings: &[Str], load: &(dyn Fn(u32) -> Option<Tile> + Sync)) -> Pre {
         use rayon::prelude::*;
-        let Feed { mut want, mut seen, got } = self;
-        let mut round: Vec<(u32, Taken)> = got.into_inner().unwrap().into_iter().collect();
-        for (tip, _) in &round {
-            want.remove(tip);
-        }
-        let mut store: HashMap<u32, (HashMap<u32, Exported>, HashMap<u32, RelEntry>, HashMap<u32, Option<(u8, Option<u64>)>>)> = HashMap::new();
-        loop {
-            round.extend(want.into_par_iter().filter_map(|(tip, texs)| Some((tip, Pre::take(&load(tip)?, strings, &texs)))).collect::<Vec<_>>());
-            let mut todo = Vec::new();
-            for (tip, (ex, rels, ids, next)) in round.drain(..) {
-                let g = store.entry(tip).or_default();
-                g.0.extend(ex);
-                g.1.extend(rels);
-                g.2.extend(ids);
-                todo.extend(next);
+        let mut st = self.state.into_inner().unwrap();
+        while !st.want.is_empty() {
+            let round: Vec<(u32, Taken)> = std::mem::take(&mut st.want).into_par_iter().filter_map(|(tip, texs)| Some((tip, Pre::take(&load(tip)?, strings, &texs)))).collect();
+            for (tip, taken) in round {
+                st.put(tip, taken);
             }
-            if todo.is_empty() {
-                break;
-            }
-            want = Self::group(todo, &mut seen);
         }
-        Pre { tiles: store.into_iter().map(|(tip, (ex, rels, ids))| (tip, (Arc::new(Members(Ex::Sparse(ex), rels)), ids))).collect(), refs: seen.len() }
+        Pre { tiles: st.got.into_iter().map(|(tip, (ex, rels, ids))| (tip, (Arc::new(Members(Ex::Sparse(ex), rels)), ids))).collect(), refs: st.seen.len() }
     }
 }
 
