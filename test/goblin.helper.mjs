@@ -19,3 +19,26 @@ export function goblin(args, opts = {}) {
   if (args[0] === "names" && !env.QRANK) env.QRANK = "none";
   return execFileSync(goblinRs(), args, { ...opts, env });
 }
+/** A goblin-14 build of these tiles ([{ tip, zoom, bbox, records }]) by goblin-rs themed
+ *  (#785: the one format the reader opens), in a fresh folder: { dir, fetch, asked }, its
+ *  fetch answering ranges of its files (each path asked for in asked). env: themed's. */
+export async function themedFetch(tiles, env = {}) {
+  const { mkdtempSync, mkdirSync, writeFileSync, readFileSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const { gzipSync } = await import("node:zlib");
+  const dir = mkdtempSync(join(tmpdir(), "themed-"));
+  mkdirSync(join(dir, "src/tiles"), { recursive: true });
+  for (const t of tiles) writeFileSync(join(dir, `src/tiles/${t.tip}.json.gz`), gzipSync(JSON.stringify(t.records)));
+  writeFileSync(join(dir, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles: tiles.map(({ tip, zoom, bbox, records }) => ({ tip, zoom, bbox, features: records.length })) }));
+  goblin(["themed", join(dir, "src"), join(dir, "out")], { env: { ...process.env, JOBS: "1", ...env }, stdio: "ignore" });
+  const asked = [];
+  const fetch = async (url, opts) => {
+    const path = url.slice(url.indexOf("/")).split("?")[0];
+    if (path !== "/index.json") asked.push(path);
+    const all = readFileSync(join(dir, "out", path));
+    const m = /^bytes=(\d+)-(\d+)$/.exec(opts?.headers?.Range || "");
+    return m ? new Response(all.subarray(+m[1], +m[2] + 1), { status: 206 }) : new Response(all);
+  };
+  return { dir, fetch, asked };
+}

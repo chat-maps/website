@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { gzipSync } from "node:zlib";
 import { encodeTile, decodeTile, areaCode, codeArea } from "../js/goblin/codec.js";
 import { openGoblin } from "../js/goblin/index.js";
+import { themedFetch } from "./goblin.helper.mjs";
 import { geometryArea, measure } from "../js/core/measure.js";
 import { layerSummary } from "../js/core/layerbar.js";
 
@@ -47,11 +48,8 @@ test("a lake's area code: the smallest k with 2^(k/16) at least its square metre
 });
 
 test("goblin: a lake drawn from the tiles has its zoom, and its area without a shape", async () => {
-  const files = {
-    "/index.json": JSON.stringify({ source: { guid: "g" }, tiles: [{ tip: 1, zoom: 12, bbox: [-81, 43, -80, 44], bytes: 10 }] }),
-    "/tiles/1.json.gz": gzipSync(JSON.stringify(lakes)),
-  };
-  const fetch = async (url) => new Response(files[url.slice("base".length)], { status: files[url.slice("base".length)] ? 200 : 404 });
+  // (goblin-14, themed's, the one format read: #785.)
+  const { fetch } = await themedFetch([{ tip: 1, zoom: 12, bbox: [-81, 43, -80, 44], records: lakes }]);
   const fc = await (await openGoblin("base", { fetch })).query({ bbox: [-81, 43, -80, 44], filter: (t) => t.natural === "water" });
   const byId = Object.fromEntries(fc.features.map((f) => [f.id, f]));
   const four = byId["way/39945896"];
