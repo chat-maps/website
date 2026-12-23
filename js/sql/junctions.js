@@ -33,7 +33,7 @@ export function armsOf(junctions, g) {
     const k = closed && index === n - 1 ? 0 : index;
     if (!(k >= 0 && k < n) || seen.has(`${osm}\t${k}`)) continue;
     seen.add(`${osm}\t${k}`);
-    const [x, y] = c[k], lon = Math.round(x * 1e5) / 1e5, lat = Math.round(y * 1e5) / 1e5;
+    const [x, y] = c[k], lon = Math.round(x * 1e7) / 1e7, lat = Math.round(y * 1e7) / 1e7;
     const end = !closed && (k === 0 || k === n - 1);
     for (const d of [-1, 1]) {
       const q = toward(k, d);

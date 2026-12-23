@@ -50,7 +50,7 @@ test("goblin routes: a points' box on each block, and a query by points reads fe
       return m ? new Response(all.subarray(+m[1], +m[2] + 1), { status: 206 }) : new Response(all);
     } });
     const rules = [{ route: "bus" }];
-    const inBox = (q) => (r) => r.x / 1e5 >= q[0] && r.x / 1e5 <= q[2] && r.y / 1e5 >= q[1] && r.y / 1e5 <= q[3];
+    const inBox = (q) => (r) => r.x / 1e7 >= q[0] && r.x / 1e7 <= q[2] && r.y / 1e7 >= q[1] && r.y / 1e7 <= q[3];
     const rows = (fc, q) => poiRows(fc.features, { rules, fields: ["x", "y", "osm"] }).filter(inBox(q)).map((r) => `${r.osm} ${r.x} ${r.y}`).sort();
     let [all, some, found] = [0, 0, 0];
     for (let k = 0; k < 20; k++) {
