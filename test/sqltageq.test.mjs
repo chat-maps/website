@@ -1,10 +1,9 @@
 // The SQL page's tags ->> 'key' = 'value', as tag_is(tags, 'key=value') (js/sql/tageq.js),
-// which pois' tag index takes as it takes has_tag (#748).
+// which pois' tag index takes as it takes has_tag (#748). Text in, text out: nothing of
+// tables.js's (its tag_is, and the rewrites against the tables: sqltageqplan.test.mjs).
 import test from "node:test";
 import assert from "node:assert/strict";
-globalThis.onmessage = null; // (tables.js's reader is a worker's)
 const { tagEqAsTagIs } = await import("../js/sql/tageq.js");
-const { tagIs } = await import("../js/sql/tables.js");
 
 test("tagEqAsTagIs: tags ->> 'k' = 'v' (or ==, a $. path, an alias) as tag_is", () => {
   assert.equal(tagEqAsTagIs("select osm from pois where tags ->> 'amenity' = 'cafe'"), "select osm from pois where tag_is(tags, 'amenity=cafe')");
@@ -46,19 +45,4 @@ test("tagEqAsTagIs: left as it is where it could mean something else", () => {
     "where tags ->> 'a=b' is not null",
     "select 'tags ->> ''a'' = ''b''' -- tags ->> 'a' = 'b'",
   ]) assert.equal(tagEqAsTagIs(q), q, q);
-});
-
-test("tag_is: ->>'s =, NULL where the key isn't there", () => {
-  const t = JSON.stringify({ amenity: "cafe", n: 5, o: { a: 1 } });
-  assert.equal(tagIs(t, "amenity=cafe"), 1);
-  assert.equal(tagIs(t, "amenity=bar"), 0);
-  assert.equal(tagIs(t, "shop=bakery"), null);
-  assert.equal(tagIs(null, "amenity=cafe"), null);
-  assert.equal(tagIs(t, "n=5"), 0); // (5 = '5': not in SQLite)
-  assert.equal(tagIs(t, 'o={"a":1}'), 1);
-  // (No =: the key's there, as ->> is not null: 1 or 0, never NULL.)
-  assert.equal(tagIs(t, "amenity"), 1);
-  assert.equal(tagIs(t, "shop"), 0);
-  assert.equal(tagIs(JSON.stringify({ a: null }), "a"), 0);
-  assert.equal(tagIs(null, "amenity"), 0);
 });

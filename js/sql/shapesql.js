@@ -6,7 +6,7 @@
 //     rows' shapes as a collection (#833). A collect(shape) on its own stays GeoJSON: it's drawn.
 // SQLite says which columns a query reads, not what for: hence by its text, and only where
 // that shape can't be anything but pois' own column; any other is left as it is.
-import { tokens, unquote, isWord, isName } from "./tageq.js";
+import { tokens, unquote, isWord, isName } from "./sqltokens.js";
 
 const ONE = ["line_length", "road_length", "area", "centroid", "hull"];
 const nameOf = (k) => (k?.t === "word" ? k.s : k?.t === "ident" ? unquote(k.s) : "").toLowerCase();

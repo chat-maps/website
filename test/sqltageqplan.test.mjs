@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import sqlite3InitModule from "@sqlite.org/sqlite-wasm";
 globalThis.onmessage = null; // (reader.js, imported by tables.js's imports, is a worker)
-const { installTables } = await import("../js/sql/tables.js");
+const { installTables, tagIs } = await import("../js/sql/tables.js");
 const { tagEqAsTagIs, tagTestsAsTagCol, tagsRewritten } = await import("../js/sql/tageq.js");
 
 const BOX = { type: "Polygon", coordinates: [[[-80.6, 43.3], [-80.3, 43.3], [-80.3, 43.6], [-80.6, 43.6], [-80.6, 43.3]]] };
@@ -145,4 +145,19 @@ test("one _tag a table, but each subquery's its own", () => {
   const sql = `with a as materialized (select osm from pois where tags ->> 'amenity' in ('townhall', 'library') and within(geom, 'S1')), b as materialized (select osm from pois where tags ->> 'leisure' in ('park', 'pitch') and within(geom, 'S1')) select * from a union all select * from b order by 1`;
   assert.equal((tagsRewritten(db, sql).match(/_tag in/g) || []).length, 2);
   assert.deepEqual(ran(sql), rows(`select osm from ref where tags ->> 'amenity' in ('townhall', 'library') union all select osm from ref where tags ->> 'leisure' in ('park', 'pitch') order by 1`));
+});
+
+test("tag_is: ->>'s =, NULL where the key isn't there", () => {
+  const t = JSON.stringify({ amenity: "cafe", n: 5, o: { a: 1 } });
+  assert.equal(tagIs(t, "amenity=cafe"), 1);
+  assert.equal(tagIs(t, "amenity=bar"), 0);
+  assert.equal(tagIs(t, "shop=bakery"), null);
+  assert.equal(tagIs(null, "amenity=cafe"), null);
+  assert.equal(tagIs(t, "n=5"), 0); // (5 = '5': not in SQLite)
+  assert.equal(tagIs(t, 'o={"a":1}'), 1);
+  // (No =: the key's there, as ->> is not null: 1 or 0, never NULL.)
+  assert.equal(tagIs(t, "amenity"), 1);
+  assert.equal(tagIs(t, "shop"), 0);
+  assert.equal(tagIs(JSON.stringify({ a: null }), "a"), 0);
+  assert.equal(tagIs(null, "amenity"), 0);
 });
