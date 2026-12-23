@@ -78,6 +78,7 @@ pub fn run(gob_path: &str, out_path: &str) {
     let mut name_id: FxHashMap<String, u32> = FxHashMap::default();
     let (mut ways, mut points) = (0u64, 0u64);
     // A batch of tiles at a time, decoded side by side, then taken in the GOB's order.
+    let p = crate::Phase::start("streets read");
     for batch in gob.order.chunks(256) {
         let got: Vec<_> = batch.par_iter().map(|&tip| streets(&gob, &strings, &keys, tip)).collect();
         for (name, pts) in got.into_iter().flatten() {
@@ -99,6 +100,8 @@ pub fn run(gob_path: &str, out_path: &str) {
     for f in files {
         f.into_inner().unwrap().sync_all().ok();
     }
+    p.done();
+    let p = crate::Phase::start("crossings found and written");
 
     let mut out = BufWriter::with_capacity(1 << 20, std::fs::File::create(out_path).unwrap_or_else(|e| panic!("{out_path}: {e}")));
     let mut crossings = 0u64;
@@ -139,6 +142,7 @@ pub fn run(gob_path: &str, out_path: &str) {
     }
     out.flush().unwrap();
     std::fs::remove_dir_all(&tmp).ok();
+    p.done();
     println!("{ways} named streets, {points} points, {} names: {crossings} crossings", names.len());
     eprintln!("{:.1} s", t0.elapsed().as_secs_f64());
 }

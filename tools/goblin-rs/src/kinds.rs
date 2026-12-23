@@ -1343,6 +1343,7 @@ pub fn run(src: &str, dir: &str) {
     let Some(tiles) = index["tiles"].as_array().cloned() else { panic!("kinds: {dir}: its tiles in tiles.bin: list them in index.json") };
     // (Which of the roads', buildings' and small points' kinds it holds too, #752.)
     let kinds_too = copies.contains(&false);
+    let p = crate::Phase::start("covers and widen");
     let covers = if kinds_too { covers_of(&index, cover_max) } else { Default::default() };
     for th in crate::themed::COVERABLE.into_iter().filter(|_| kinds_too) {
         let t = &index["kindKeys"][crate::themes::THEMES[th]];
@@ -1359,6 +1360,7 @@ pub fn run(src: &str, dir: &str) {
         eprintln!("widen: {} keys, at most {:.0}% of their records outside the whole themes", widen.len(), 100.0 * widen_max);
     }
     let _ = WIDEN.set(widen);
+    p.done();
     let src_index = read_index(src);
     let ext = src_index["tileExt"].as_str().unwrap_or("json.gz").to_string();
     // (Its parts, as written or listed: js/goblin/parts.js.)
@@ -1581,6 +1583,7 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
     }
     // The pack: each kind's blocks, then its directory, in parts of at most part_max
     // (split between pieces); then the tree over them all.
+    let p = crate::Phase::start(format!("{stem}: trees and directories"));
     let mut pack = Pack::new(dir, stem, part_max);
     let blocks = std::fs::OpenOptions::new().read(true).write(true).open(format!("{tmp}/blocks.tmp")).unwrap(); // (written to: its space given back as it is read)
     let sums = File::open(format!("{tmp}/sums.tmp")).unwrap();
@@ -1640,8 +1643,12 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
         }
     }
     let top = tree_of(all, &o, o.top, |b: &[u8]| pack.append(b.to_vec()), &mut stats);
+    p.done();
+    let p = crate::Phase::start(format!("{stem}: pack written"));
     let parts = pack.write(&blocks, &tmp);
     std::fs::remove_dir_all(&tmp).unwrap();
+    p.done();
+    let p = crate::Phase::start(format!("{stem}: {stem}.json"));
     // (Version 3: its kinds' names, #442; the named areas', 2.)
     let version = if areas { 2 } else { 3 };
     let mut kj = format!("{{\"version\":{version},\"parts\":[{}],", parts.iter().map(|p| p.1.to_string()).collect::<Vec<_>>().join(","));
@@ -1687,7 +1694,9 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
     let mut entry = Map::new();
     entry.insert("index".into(), format!("{stem}.json").into());
     entry.insert("version".into(), version.into());
+    p.done();
     if !areas {
+        let p = crate::Phase::start("tag index");
         let sections = tags.unwrap().sections(&place, &numbers, &outside);
         let n = sections.len();
         let (parts, m) = crate::tagindex::encode(&tag_blocks, sections, part_max as usize);
@@ -1702,6 +1711,7 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
             std::fs::write(format!("{dir}/tags.{i}.bin"), p).unwrap();
         }
         let size = parts.iter().map(|p| p.len()).sum::<usize>() as f64 / 1e6;
+        p.done();
         println!("tags: {n} keys, {} blocks, {size:.2} MB in {} parts", tag_blocks.len(), parts.len());
         entry.insert("tags".into(), Value::Object(m));
     }
