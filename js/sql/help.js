@@ -74,7 +74,7 @@ export const TABLES = {
     //   if there are any, the page asks for a box or a kind rather than answering in part.
     needs: "<b>Best with a tag and a box.</b> <code>kind = 'amenity=cafe'</code> (or <code>like 'amenity=%'</code>), and <code>within(geom, …)</code> or <code>lon</code>/<code>lat</code> ranges.<br>Can be used without a tag, will read every feature in the box limited only by the <a href=\"#\" data-go=\"budget\">read limit</a>.<br>Can be used without a box when <code>has_tag(tags, 'key')</code> (or <code>has_tag(tags, 'key=value')</code> or <code>tags->>'key' = 'value'</code>) is present.",
     cols: [
-      ["kind", "One tag, <code>key=value</code>. A feature with several tags will appear as multiple rows, once per tag.", "read"],
+      ["kind", "One tag, <code>key=value</code>. A feature with several of the kinds you asked for appears once per kind; a query that names no kind gives one row per feature, with its first kind.", "read"],
       ["name", "Its <code>name</code> tag, if any."],
       ["osm", "Its OSM id, <code>w45</code>: links to openstreetmap.org, and <code>within()</code> takes it.", "read"],
       ["tags", "All its tags, as JSON. To filter by a tag, use <a href=\"#\" data-go=\"functions\"><code>has_tag(tags, 'brand=Tim Hortons')</code></a>: it limits network data, and <code>json_extract</code> doesn't.", "has_tag"],
