@@ -19,7 +19,6 @@ const recs = [
 test("codec: a dot until 14, with its area or length's code, back", async () => {
   const want = await Promise.all(recs.map(onCells));
   assert.deepEqual(decodeTile(encodeTile(recs)), want);
-  assert.deepEqual(decodeTile(encodeTile(recs, { keysets: true })), want);
   // Lakes alone too.
   assert.deepEqual(decodeTile(encodeTile(recs.slice(4))), want.slice(4));
 });

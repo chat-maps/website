@@ -331,7 +331,7 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, grid_on: bool,
             let Some(g) = g.as_ref().filter(|g| is_big(g)) else { continue };
             let sq = if kind == "g" { r.sq.clone() } else { None };
             let one = Rec { t: r.t, id: r.id, tags: Vec::new(), p: r.p, b: None, tl: 0, pt: None, wz: None, ca: None, cl: None, g: Some(g.clone()), o: None, m: None, sq, pa: None, j: None };
-            let b = gz(&encode(&[&one], false).plain);
+            let b = gz(&encode(&[&one]));
             had_big.insert((r.t, r.id));
             if bigs.len() > 0 {
                 big.push(',');
@@ -394,7 +394,7 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, grid_on: bool,
             return Vec::new();
         }
         // (Whole tag sets: not key sets, nor the smaller of the two, #738.)
-        gz(&encode(rs, false).plain)
+        gz(&encode(rs))
     };
     let piece_bytes: Vec<Vec<u8>> = pieces.iter().map(|p| encode_rs(p)).collect();
     let mut chunks: Vec<Vec<u8>> = parts.iter().enumerate().map(|(i, rs)| if i == 0 { piece_bytes.concat() } else { encode_rs(rs) }).collect();
@@ -440,7 +440,7 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, grid_on: bool,
             }
             let mut bytes = Vec::new();
             for rs in &out {
-                let gz_of = gz(&encode(rs, false).plain);
+                let gz_of = gz(&encode(rs));
                 let mut bb = [f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY];
                 let mut pb = bb;
                 for r in rs {

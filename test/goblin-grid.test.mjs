@@ -65,8 +65,6 @@ test("codec: as goblin-rs writes it, and read back as stored", () => {
     const back = decodeTile(bytes(want[k]));
     assert.deepEqual(back.map(({ pa, j, ...r }) => r), rs.map((r) => stored(onGrid(r))).map(({ pa, j, ...r }) => r), k);
   }
-  // Keysets too.
-  assert.equal(hex(encodeTile(numbers, { keysets: true })), "0111086275696c64696e67037965730f6275696c64696e673a6c6576656c7310616464723a686f7573656e756d6265720b616464723a737472656574044b696e670330303703726566022d3303656c6503312e3504756e69740331324101780179017a103130303030303030303030303030303003020002020304070307090b0d0e0f0404040414110000000001010000020206020000010202070209190a0c10141801ffffb3ccd4dfc603209fe9a70ee2abca08008c288f1d008f1d00");
   // Every point on the grid: a node's, the line's.
   const [l, , n] = decodeTile(bytes(want.links));
   assert.deepEqual(n.p, on([-80.52, 43.47]));
