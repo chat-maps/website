@@ -1,7 +1,9 @@
 // A local server that serves the site the way Cloudflare does: /map is
 // map.html, /blog/x is blog/x.html, /about is about.html.
 //
-//   node tools/serve.mjs [port] [dir] [--goblins DIR]     (default 8000, the repo; dist for the build)
+//   node tools/serve.mjs [port] [dir] [--goblins DIR] [--isolated]     (default 8000, the repo; dist for the build)
+// --isolated: every response cross-origin isolated (COOP and COEP), as Cloudflare serves the
+// SQL page and its workers (tools/build.mjs): its workers' own requests too.
 //
 // --goblins DIR: the builds in DIR (a region's cut, tools/goblin/region.mjs, or a whole
 // build) at /goblins/<name>/, by range as files.furfle.com serves them: open one with
@@ -18,6 +20,8 @@ const args = process.argv.slice(2);
 const flag = args.indexOf("--goblins");
 const goblins = flag >= 0 ? resolve(args[flag + 1] || ".") + sep : null;
 if (flag >= 0) args.splice(flag, 2);
+const isolated = args.includes("--isolated");
+if (isolated) args.splice(args.indexOf("--isolated"), 1);
 const root = args[1] ? join(repo, args[1], "/") : repo; // dist: the build
 const port = Number(args[0]) || 8000;
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".jpg": "image/jpeg", ".xml": "application/xml", ".webmanifest": "application/manifest+json" };
@@ -50,6 +54,7 @@ async function send(req, res, f, type, have = null) {
 }
 
 createServer(async (req, res) => {
+  if (isolated) { res.setHeader("cross-origin-opener-policy", "same-origin"); res.setHeader("cross-origin-embedder-policy", "credentialless"); }
   try {
     const path = normalize(decodeURIComponent(new URL(req.url, "http://x").pathname)).replace(/^(\.\.[/\\])+/, "");
     if (goblins && path.startsWith("/goblins/")) {
