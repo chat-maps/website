@@ -26,11 +26,11 @@ const BENCH = [
 ];
 
 const named = (k, d) => (/^[a-z0-9-]+$/.test(new URLSearchParams(location.search).get(k) || "") ? new URLSearchParams(location.search).get(k) : d);
-const NAMES = named("names", "planet-names-20261223a");
+const NAMES = named("names", "planet-names-20261223b");
 // The map's data (a goblin sidecar), for pois: the map's own (js/core/data.js GOBLIN_URL).
 // The requests' drawer, opened (localStorage): shut unless so.
 const LOG_OPEN = "sql-log-open";
-const GOBLIN = named("goblin", "planet-20261223a");
+const GOBLIN = named("goblin", "planet-20261223b");
 // On a local server, as the map (js/core/data.js): ?goblinurl= and ?namesurl=, a build
 // tools/serve.mjs --goblins serves (/goblins/<name>), in place of a name's (tools/bench/ours.mjs).
 const localUrl = (k) => {
