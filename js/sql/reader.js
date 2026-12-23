@@ -315,7 +315,7 @@ const TAG_FIRST = 8; // (blocks: a has_tag() with a limit, anywhere: its first r
 // their points (query's points), so a feature whose point is outside the box has no huge
 // shape read for it, nor its members' (#779): its row isn't kept. Nor a routes block whose
 // rows' points miss it (#724).
-async function pois({ rules, anyKind = false, relation = null, tagged = null, bbox, boxes, fields, ahead = false, limit = null, rank = null, ring = false, costly = false, alt = null, later: lazy = false }) {
+async function pois({ rules, anyKind = false, relation = null, tagged = null, bbox, boxes, fields, ahead = false, limit = null, rank = null, ring = false, costly = false, alt = null, later: lazy = false, biggest = false }) {
   const filter = filterFor(["rules", rules]);
   // (Huge shapes and relations' shapes from their members: read only for the rows whose
   // shape SQLite reads (tables.js asks: laterRows), #860. Not for intersects(), which
@@ -447,6 +447,28 @@ async function pois({ rules, anyKind = false, relation = null, tagged = null, bb
     const plan = await readMap(async (g, signal) => g.query({ bbox, filter, ring, points: !ring, plan: true, signal })).catch((e) => { if (/over budget/.test(e?.message)) throw e; return null; });
     if (!plan || plan.bytes > Math.min(MAX_AHEAD, (budget - spent) / 4)) return { declined: true };
   }
+  // biggest: the rows biggest first, by size_m2 (SQLite's order by size_m2 desc, tables.js,
+  // #856), as many as the limit at first, then twice as many each time SQLite asks for more:
+  // the by-kind copy's blocks that may have the biggest read first (js/goblin/index.js
+  // biggest). A copy that can't say: every row, then in that order, as SQLite would have
+  // made it (each's size the exact one, its shape read if that's what says).
+  if (biggest && bbox && !ahead && !ring && !anyKind) {
+    const q = { rules, anyKind, bbox, boxes, fields, filter, later, ranks: fields.includes("flags") ? await ranksIn(bbox) : null };
+    const read = { bbox, ...(boxes ? { boxes } : {}), filter, points: true, tagsApart: true, ...shapes, members: fields.includes("members") };
+    const walk = await readMap((g, signal) => g.biggest({ ...read, signal }, sizeOf));
+    const n = boxes?.length || 1;
+    if (walk) {
+      const scan = { id: ++lastScan, pois: q, walk, want: Math.max(1, +limit || 64), areas: n };
+      scans.set(scan.id, scan);
+      for (const old of scans.keys()) if (scans.size > 64) scans.delete(old);
+      return nextBiggest(scan);
+    }
+    const fc = await readMap((g, signal) => g.query({ ...read, signal }));
+    const unsure = fc.features.filter((f) => f.properties["@later"] && (f.tags || f.properties)["@size"] == null);
+    if (unsure.length) await readMap((g, signal) => g.shapesFor(unsure, { signal }));
+    const sized = fc.features.map((f) => [sizeOf(f), f]).sort((a, b) => b[0] - a[0]).map(([, f]) => f);
+    return { scan: 0, chunks: [poiChunk(sized, q)], fields, done: true, areas: n, read: n, unit: "box" };
+  }
   // Every feature in a big box with a limit (no tag, so no counts for densest): its tiles a
   // few at a time till they have the rows twice over, the deepest first (everyday features;
   // a shallow tile's are a whole sea's ferries and cables, their points in the box, their
@@ -513,7 +535,15 @@ async function nextTiles(scan, want) {
   }
   return features;
 }
+// biggest's next rows (scan.walk), scan.want of them, twice as many the next time.
+async function nextBiggest(scan) {
+  const { features, done } = await readMap((g, signal) => scan.walk.next(scan.want, signal));
+  scan.want *= 2;
+  if (done) scans.delete(scan.id);
+  return { scan: done ? 0 : scan.id, chunks: [poiChunk(features, scan.pois)], fields: scan.pois.fields, done, areas: scan.areas, read: done ? scan.areas : 0, unit: "box" };
+}
 async function morePois(scan) {
+  if (scan.walk) return nextBiggest(scan);
   if (scan.tiles) {
     const features = await nextTiles(scan, 1);
     const done = scan.at >= scan.tiles.length;
