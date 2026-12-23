@@ -1,3 +1,11 @@
+// The tag rewrite (#884): SQL in, SQL out, the same rows. db.js's, alone, before SQLite runs
+// a query (test/sqlboundary.test.mjs checks both: it imports only the tokenizer, and only
+// db.js imports it).
+//
+// What it may put in the SQL, nothing else (the boundary test checks the examples): the
+// tables.js names tag_is(…) and _tag, and in, and, typeof, ||, =, brackets and string
+// literals, around what was there. A condition it doesn't understand: left as it is.
+//
 // tags ->> 'key' = 'value' as tag_is(tags, 'key=value') (#748): pois' tag index reads a
 // has_tag()'s tag, and SQLite hands a virtual table a function of a column (tables.js
 // xFindFunction), not an = on an expression of one. tag_is is ->>'s = exactly (NULL where
@@ -7,48 +15,9 @@
 // label ('name', '$.name' or '$."addr:street"', with no = in it), and nothing either side
 // that binds tighter than = (x || tags ->> 'k' = 'v' is (x || …) = 'v': left as it is).
 
-const WORD = /[A-Za-z_][A-Za-z0-9_$]*/y;
-const OPS = ["->>", "->", "||", "==", "!=", "<>", "<=", ">=", "<<", ">>"];
+import { tokens, unquote, isWord, isName } from "./sqltokens.js";
 
-// The SQL's tokens: { t: kind, s: its text, at, end }. (Kinds: word, ident ("…", […],
-// `…`), str, num, param, op; space and comments left out.)
-export function tokens(sql) {
-  const out = [];
-  let i = 0;
-  while (i < sql.length) {
-    const c = sql[i], at = i;
-    if (/\s/.test(c)) { i++; continue; }
-    if (sql.startsWith("--", i)) { const n = sql.indexOf("\n", i); i = n < 0 ? sql.length : n + 1; continue; }
-    if (sql.startsWith("/*", i)) { const n = sql.indexOf("*/", i + 2); i = n < 0 ? sql.length : n + 2; continue; }
-    const close = { "'": "'", '"': '"', "`": "`", "[": "]" }[c];
-    if (close) {
-      i++;
-      for (;;) {
-        const n = sql.indexOf(close, i);
-        if (n < 0) { i = sql.length; break; }
-        i = n + 1;
-        if (close !== "]" && sql[i] === close) { i++; continue; } // ('' inside '…')
-        break;
-      }
-      out.push({ t: c === "'" ? "str" : "ident", s: sql.slice(at, i), at, end: i });
-      continue;
-    }
-    WORD.lastIndex = i;
-    const w = WORD.exec(sql);
-    if (w) { i += w[0].length; out.push({ t: "word", s: w[0], at, end: i }); continue; }
-    if (/[0-9]/.test(c) || (c === "." && /[0-9]/.test(sql[i + 1] ?? ""))) { const m = /[0-9.]+(e[+-]?[0-9]+)?/iy; m.lastIndex = i; i += m.exec(sql)[0].length; out.push({ t: "num", s: sql.slice(at, i), at, end: i }); continue; }
-    if (/[?:@$]/.test(c)) { const m = /[?:@$][A-Za-z0-9_]*/y; m.lastIndex = i; i += m.exec(sql)[0].length; out.push({ t: "param", s: sql.slice(at, i), at, end: i }); continue; }
-    const op = OPS.find((o) => sql.startsWith(o, i)) || c;
-    i += op.length;
-    out.push({ t: "op", s: op, at, end: i });
-  }
-  return out;
-}
-
-export const unquote = (s) => s.slice(1, -1).replaceAll(s[0] + s[0], s[0]);
-export const isWord = (k, ...ws) => k?.t === "word" && ws.includes(k.s.toUpperCase());
 const isTags = (k) => (k?.t === "word" && k.s.toLowerCase() === "tags") || (k?.t === "ident" && k.s[0] === '"' && unquote(k.s).toLowerCase() === "tags");
-export const isName = (k) => k?.t === "word" || k?.t === "ident";
 // (What may come before and after: nothing in it binds tighter than =.)
 const BEFORE = ["WHERE", "ON", "AND", "OR", "NOT", "WHEN", "THEN", "ELSE", "SELECT", "HAVING", "CASE", "DISTINCT", "ALL"];
 const AFTER = ["AND", "OR", "THEN", "WHEN", "ELSE", "END", "GROUP", "ORDER", "LIMIT", "HAVING", "WINDOW", "UNION", "EXCEPT", "INTERSECT", "AS", "FROM", "JOIN", "INNER", "LEFT", "RIGHT", "FULL", "CROSS", "NATURAL", "WHERE", "ON"];
