@@ -132,6 +132,7 @@ const FUNCTIONS = [
     ["road_length(collect(shape))", "The same, but a divided road's two sides once."],
     ["area(shape)", "Square metres."],
     ["centroid(shape)", "Its middle, as a point."],
+    ["hull(shapes)", "returns the smallest convex polygon that contains every point of the input"],
     ["collect(shape)", "Joins a group's shapes into one (an aggregate)."],
   ]],
 ];
