@@ -1,5 +1,5 @@
-// pois' shapes for later (#860): a feature's huge shape, or a relation's made from its
-// members, read only for the rows whose shape SQLite reads. The map's data's side
+// pois' shapes for later (#860): every row's shape made (and a feature's huge shape, or a
+// relation's made from its members, read) only for the rows whose shape SQLite reads. The map's data's side
 // (js/goblin/index.js query's later, shapesFor), the reader's (js/sql/reader.js
 // laterRows), and the tables' (js/sql/tables.js laterOf), over a fake reader.
 import test from "node:test";
@@ -59,16 +59,18 @@ test("sql later: the reader's rows the same, their shapes read only when asked f
     assert.deepEqual([...later.cols.x], [...now.cols.x], "the same points");
     assert.deepEqual([...later.cols.y], [...now.cols.y]);
     const rowOf = (id) => osm.indexOf(id);
-    assert.deepEqual(osm.filter((_, i) => later.cols.later[i]).sort(), ["r7", "w9"], "the lake's and the route's for later, not the café's");
-    assert.equal(cells(later, "shape")[rowOf("w9")], "");
-    assert.equal(cells(later, "shape")[rowOf("n1")], cells(now, "shape")[rowOf("n1")]);
+    assert.ok(later.cols.later.every((v) => v === 1), "every row's shape for later");
+    assert.ok(cells(later, "shape").every((v) => v === ""));
     assert.ok(laterRead < nowRead, `less read (${laterRead} < ${nowRead})`);
     // The lake's and the route's, asked for: as they were read whole.
-    const rows = [rowOf("w9"), rowOf("r7")];
+    const rows = [rowOf("w9"), rowOf("r7"), rowOf("n1")];
     const got = await forTests.laterRows({ later: later.later, rows, fields: ["shape", "area"] });
-    assert.deepEqual(got.rows, rows.map((i) => [cells(now, "shape")[i], cells(now, "area")[i]]));
-    assert.ok(JSON.parse(got.rows[0][0]).coordinates[0].length > 3000, "the lake's whole shape");
-    assert.equal(JSON.parse(got.rows[1][0]).type, "MultiLineString", "the route's, from its ways");
+    const back = got.chunks[0];
+    assert.deepEqual(got.fields, ["shape", "area"]);
+    assert.deepEqual(cells(back, "shape"), rows.map((i) => cells(now, "shape")[i]));
+    assert.deepEqual(cells(back, "area"), rows.map((i) => cells(now, "area")[i]));
+    assert.ok(JSON.parse(cells(back, "shape")[0]).coordinates[0].length > 3000, "the lake's whole shape");
+    assert.equal(JSON.parse(cells(back, "shape")[1]).type, "MultiLineString", "the route's, from its ways");
     // Not for intersects(): its rows are kept by their shapes.
     forTests.use(await fresh());
     assert.ok(!(await forTests.pois({ ...q, ring: true, later: true })).chunks[0].later);
@@ -87,7 +89,18 @@ const PLACE = { type: "Polygon", coordinates: [[[-81, 43], [-80, 43], [-80, 44],
 const valueOf = (f, k) => (k === "shape" ? JSON.stringify(neat(f.g)) : k === "shape_bin" ? [...toBin(f.g)] : k === "area" ? f.area : String(f[k] ?? ""));
 installTables(sqlite3, db, (q) => {
   if (q.place) return { outline: { geometry: PLACE, label: q.place } };
-  if (q.rows) { asks.push(q.rows); return { rows: q.rows.map((i) => q.fields.map((k) => valueOf(feats[i], k))) }; }
+  if (q.rows) {
+    asks.push(q.rows);
+    const cols = {};
+    let bin = null;
+    for (const k of q.fields) {
+      if (k !== "shape_bin") { cols[k] = q.rows.map((i) => valueOf(feats[i], k)); continue; }
+      const each = q.rows.map((i) => valueOf(feats[i], k)), starts = new Int32Array(each.length + 1);
+      each.forEach((b, j) => (starts[j + 1] = starts[j] + b.length));
+      bin = { starts, ints: Int32Array.from(each.flat()) };
+    }
+    return { n: q.rows.length, cols, text: {}, bin };
+  }
   assert.equal(q.later, true, "the tables ask for later");
   const cols = { later: Int32Array.from(feats, (f) => (f.later ? 1 : 0)) }, text = {};
   let bin = null;

@@ -417,6 +417,8 @@ const TOWN_PART = { town: 0, region: 1, country: 2 };
 // pois' columns a row with its shape for later (reader.js LATER) has only once it's read:
 // the reader's field for each.
 const LATER_COLS = { shape: "shape", shape_bin: "shape_bin", size_m2: "area", junctions: "junctions" };
+// (The most rows one ask for them is for.)
+const LATER_RUN = 4096;
 // A text column's value i as a whole number, from its bytes (no string made): null if none.
 const intAt = (t, i) => {
   if (!t) return null;
@@ -639,23 +641,36 @@ export function installTables(sqlite3, db, ask, scans) {
   const plans = [];
   // Towns' [name, region, country] by id (the reader's): for the town columns, kept a page.
   // A row's values the reader left for later (#860), read: its batch's, by row, kept on it
-  // (a batch kept, a memo's or a held read's, keeps them). Asked for with the next kept rows
-  // like it, run of them 2, then twice as many each time, to 256: few asks for a whole
-  // batch, few shapes read past the rows a limit wants.
-  function laterOf(c, i) {
-    const b = c.batch, got = (b.laterGot ||= new Map());
+  // (a batch kept, a memo's or a held read's, keeps them): { b: the batch they came in, k:
+  // its row }. Asked for with the next kept rows like it, run of them 2, then twice as many
+  // each time, to LATER_RUN: few asks for a whole batch, few shapes made past the rows a
+  // limit wants. (next(): the rows after it, in the order SQLite will have them.)
+  function laterOf(c, b, i, next) {
+    const got = (b.laterGot ||= new Map());
     if (got.has(i)) return got.get(i);
     if (c.laterFor !== b) Object.assign(c, { laterFor: b, laterRun: 2 });
-    const rows = [i];
-    for (let at = c.i + 1; at < c.list.length && rows.length < c.laterRun; at++) {
-      const r = c.width === 2 ? c.list[at] >> 1 : c.list[at];
-      if (b.cols.later[r] && !got.has(r) && !rows.includes(r)) rows.push(r);
+    const rows = [i], have = new Set(rows);
+    for (const r of next()) {
+      if (rows.length >= c.laterRun) break;
+      if (b.cols.later[r] && !got.has(r) && !have.has(r)) { rows.push(r); have.add(r); }
     }
-    c.laterRun = Math.min(256, c.laterRun * 2);
+    c.laterRun = Math.min(LATER_RUN, c.laterRun * 2);
     const fields = [..."shape" in b.text ? ["shape"] : [], ...b.bin ? ["shape_bin"] : [], ...["area", "junctions"].filter((f) => f in b.text)];
     const res = ask({ later: b.later, rows, fields });
-    rows.forEach((r, k) => got.set(r, Object.fromEntries(fields.map((f, j) => [f, res.rows[k][j]]))));
+    rows.forEach((r, k) => got.set(r, { b: res, k }));
     return got.get(i);
+  }
+  // Its value, as SQLite's (k: pois' column).
+  function laterResult(pCtx, k, { b, k: j }) {
+    if (k === "shape_bin") {
+      const from = b.bin?.starts[j] ?? 0, to = b.bin?.starts[j + 1] ?? 0;
+      if (to > from) capi.sqlite3_result_js(pCtx, new Uint8Array(b.bin.ints.slice(from, to).buffer)); else X.sqlite3_result_null(pCtx);
+      return;
+    }
+    const v = b.cols[LATER_COLS[k]]?.[j];
+    if (v == null || v === "") X.sqlite3_result_null(pCtx);
+    else if (k === "size_m2") X.sqlite3_result_double(pCtx, +v);
+    else capi.sqlite3_result_js(pCtx, v);
   }
   const townNames = new Map();
   // Each of their strings, once, in SQLite's memory, as [where, bytes]: for xColumn to hand
@@ -1062,10 +1077,7 @@ export function installTables(sqlite3, db, ask, scans) {
           // members), and the area made from it: read for this row and the next few kept
           // rows like it, 2 at first, then twice as many each time (laterOf).
           if (cols.later?.[i] && LATER_COLS[k]) {
-            const v = laterOf(c, i)[LATER_COLS[k]];
-            if (k === "size_m2") { if (v == null || v === "") X.sqlite3_result_null(pCtx); else X.sqlite3_result_double(pCtx, +v); }
-            else if (k === "shape_bin") { if (v?.length) capi.sqlite3_result_js(pCtx, new Uint8Array(Int32Array.from(v).buffer)); else X.sqlite3_result_null(pCtx); }
-            else if (v) capi.sqlite3_result_js(pCtx, v); else X.sqlite3_result_null(pCtx);
+            laterResult(pCtx, k, laterOf(c, c.batch, i, function* () { for (let at = c.i + 1; at < c.list.length; at++) yield c.width === 2 ? c.list[at] >> 1 : c.list[at]; }));
             return;
           }
           // A town: its name (or region, or country, #561), for the row's town id, the
@@ -1245,6 +1257,11 @@ export function installTables(sqlite3, db, ask, scans) {
       xColumn(pCursor, pCtx, iCol) {
         const c = vtab.xCursor.get(pCursor), { b, i, d } = c.rows[c.i], k = nall[iCol];
         if (k === "distance") { X.sqlite3_result_double(pCtx, d); return; }
+        // (Its shape, size_m2 and junctions for later, as pois': #860.)
+        if (b.cols.later?.[i] && LATER_COLS[k]) {
+          laterResult(pCtx, k, laterOf(c, b, i, function* () { for (let at = c.i + 1; at < c.rows.length; at++) if (c.rows[at].b === b) yield c.rows[at].i; }));
+          return;
+        }
         // (popularity: pois' flags, as names': QRank's, flags >> 2, #596.)
         if (k === "size_m2") { const v = b.cols.area?.[i]; if (v == null || v === "") X.sqlite3_result_null(pCtx); else X.sqlite3_result_double(pCtx, +v); return; }
         if (k === "popularity") { const f = b.cols.flags?.[i]; if (f == null || f === "") X.sqlite3_result_null(pCtx); else X.sqlite3_result_int(pCtx, +f >> 2); return; }

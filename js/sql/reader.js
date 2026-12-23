@@ -595,7 +595,8 @@ function keepLater(features) {
   return id;
 }
 // Rows of a batch with shapes for later, theirs read now (tables.js, as SQLite reads a
-// shape): { later: id, rows: [i, …], fields } -> { rows: [[field's value, …], …] }.
+// shape): { later: id, rows: [i, …], fields } -> a batch of those rows, those fields (as
+// pois' rows go, answerRows: shape_bin's ints as they are, not JSON's numbers).
 async function laterRows({ later: id, rows, fields }) {
   const features = laterBatches.get(id);
   if (!features) throw new Error("pois: that batch's shapes aren't held any more: run the query again");
@@ -603,7 +604,7 @@ async function laterRows({ later: id, rows, fields }) {
   laterBatches.set(id, features);
   const fs = rows.map((i) => features[i]);
   await readMap((g, signal) => g.shapesFor(fs, { signal }));
-  return { rows: fs.map((f) => fields.map((k) => (k === "shape_bin" ? Array.from(POI_FIELDS.shape_bin(f) || []) : POI_FIELDS[k](f)))) };
+  return { chunks: [poiChunk(fs, { fields })], fields };
 }
 // A row's kind where the query names none (anyKind: has_tag() alone, a box, an id, #748):
 // the tag has_tag() asked for, if it's a kind and the feature has it; else the feature's
@@ -672,9 +673,12 @@ const labelOf = (g) => { let c = shapeLabel.get(g); if (c === undefined) shapeLa
 // first's, n + 1 of them, then every row's.)
 export function poiChunk(features, q) {
   const cols = {}, n = features.length;
-  const later = q.later && features.some((f) => f.properties["@later"]);
+  // (Shapes for later: every row's, not only those the map's data left unread, "@later":
+  // a shape as text is most of a row's bytes, and making it, and its area, most of the
+  // time, for rows SQLite mostly doesn't read the shape of, or keeps none of.)
+  const later = q.later && n > 0 && q.fields.some((k) => LATER.has(k));
   for (const k of q.fields) {
-    const of = later && LATER.has(k) ? (f, qq) => (f.properties["@later"] ? (k === "shape_bin" ? null : "") : POI_FIELDS[k](f, qq)) : POI_FIELDS[k];
+    const of = later && LATER.has(k) ? () => (k === "shape_bin" ? null : "") : POI_FIELDS[k];
     if (k === "x" || k === "y") {
       if (cols[k]) continue;
       // (Both at once: a point is worked out, or looked up, once.)
@@ -702,7 +706,7 @@ export function poiChunk(features, q) {
     cols[k] = { bytes, starts };
   }
   if (!later) return { n, cols, from: 0 };
-  cols.later = Int32Array.from(features, (f) => (f.properties["@later"] ? 1 : 0));
+  cols.later = new Int32Array(n).fill(1);
   return { n, cols, from: 0, later: keepLater(features), features };
 }
 
