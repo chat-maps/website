@@ -312,20 +312,17 @@ export const TABLES = {
       // else the first's key: like 'key=%'.)
       if (!c.kind && c.tags?.length && bbox && !smallBox(bbox)) {
         const ofKind = c.tags.map(({ v }) => tagOf(v)).filter(([k]) => KIND_KEYS.includes(k));
-        const [k, v] = ofKind.find(([, x]) => x !== "*") || ofKind[0] || [];
-        if (k) return this.plan({ ...c, kind: [v === "*" ? { op: "like", v: `${k}=%` } : { op: "eq", v: `${k}=${v}` }] }, bbox);
+        const [k, v] = ofKind.find(([, x]) => exactValue(x)) || ofKind[0] || [];
+        if (k) return this.plan({ ...c, kind: [!exactValue(v) ? { op: "like", v: `${k}=%` } : { op: "eq", v: `${k}=${v}` }] }, bbox);
       }
       // A tag without a kind, anywhere or in a box too big to read every kind in (#730): the
       // tag index's blocks, of the first has_tag() with a value (else the first's key).
       if (!c.kind && c.tags?.length && !(bbox && smallBox(bbox))) {
         const rule = {};
         let none = false;
-        for (const { v: h } of c.tags) {
-          const [hk, hv] = tagOf(h);
-          if (rule[hk] === undefined || rule[hk] === "*") rule[hk] = hv;
-          else if (hv !== "*" && rule[hk] !== hv) none = true;
-        }
-        const [k, v] = Object.entries(rule).find(([, x]) => x !== "*") || Object.entries(rule)[0];
+        for (const { v: h } of c.tags) if (addTag(rule, ...tagOf(h))) none = true;
+        // (One value's blocks first, else a part's, else the key's.)
+        const [k, v] = Object.entries(rule).find(([, x]) => exactValue(x)) || Object.entries(rule).find(([, x]) => x !== "*") || Object.entries(rule)[0];
         return { table: "pois", none, rules: [rule], any: true, tagged: [k, v], need: [], test: null };
       }
       if (!bbox) return null;
@@ -335,7 +332,7 @@ export const TABLES = {
       // first, and refused if over the budget (#766: costly, reader.js pois).
       if (!c.kind) {
         const rule = {};
-        for (const { v: h } of c.tags || []) { const [hk, hv] = tagOf(h); if (rule[hk] === undefined || rule[hk] === "*") rule[hk] = hv; }
+        for (const { v: h } of c.tags || []) addTag(rule, ...tagOf(h));
         return { table: "pois", none: false, rules: [rule], any: true, need: [], test: null, ...(smallBox(bbox) ? {} : { costly: true }) };
       }
       const eq = c.kind.find((x) => x.op === "eq");
@@ -349,11 +346,7 @@ export const TABLES = {
       // data makes only what has it (a boundary's outline is the dear part).
       const rule = { [k]: eq ? val : "*" };
       let none = false;
-      for (const { v: h } of c.tags || []) {
-        const [hk, hv] = tagOf(h);
-        if (rule[hk] === undefined || rule[hk] === "*") rule[hk] = hv;
-        else if (hv !== "*" && rule[hk] !== hv) none = true;
-      }
+      for (const { v: h } of c.tags || []) if (addTag(rule, ...tagOf(h))) none = true;
       // (Another key's has_tag(): the tag index's blocks with it, the reader's if they're
       // the cheaper (#789: network=TCL of France's bus routes, 3 MB, not all of them, 71
       // MB). The by-kind copy has every record of a kind, so they're all there.)
@@ -371,10 +364,27 @@ function smallBox([w, s, e, n]) {
   const k = 111195;
   return (n - s) * k <= ANY_M && (e - w) * k * Math.cos((((s + n) / 2) * Math.PI) / 180) <= ANY_M;
 }
-// has_tag's tag, 'key=value' or 'key' (any value): [key, value or "*"].
+// has_tag's tag, 'key=value', 'key~part' (#874: a part of its ;-list, vending~cheese for
+// vending=milk;cheese) or 'key' (any value): [key, value, "~part" or "*"]. (Whichever of = and
+// ~ comes first.)
 function tagOf(t) {
-  const s = String(t ?? ""), i = s.indexOf("=");
-  return i < 0 ? [s, "*"] : [s.slice(0, i), s.slice(i + 1)];
+  const s = String(t ?? ""), m = /[=~]/.exec(s);
+  return !m ? [s, "*"] : [s.slice(0, m.index), m[0] === "~" ? s.slice(m.index) : s.slice(m.index + 1)];
+}
+// A value that's one value (not any, nor a part).
+const exactValue = (v) => v !== "*" && !String(v).startsWith("~");
+// A list's parts, as js/core/rules.js's ~ has them (and the tag index's, tagindex.rs parts).
+const partsOf = (v) => String(v).split(";").map((s) => s.trim());
+// A has_tag()'s tag into a rule (one value a key): whether the two can't both hold (none).
+// (Two parts of one key, vending~milk and vending~cheese: one rule can't say both.)
+function addTag(rule, hk, hv) {
+  const was = rule[hk];
+  if (was === undefined || was === "*") { rule[hk] = hv; return false; }
+  if (hv === "*" || hv === was) return false;
+  if (exactValue(was) && exactValue(hv)) return true;
+  if (exactValue(was)) return !partsOf(was).includes(hv.slice(1));
+  if (exactValue(hv)) { rule[hk] = hv; return !partsOf(hv).includes(was.slice(1)); }
+  throw new Error(`has_tag(tags, '${hk}${hv}') and has_tag(tags, '${hk}${was}'): two parts of one key, not yet (one, and the other as tags ->> '${hk}' like '%${hv.slice(1)}%')`);
 }
 // has_tag(tags, 'key=value') row by row (where pois doesn't take it): tags as JSON.
 function hasTag(tags, t) {
@@ -382,7 +392,7 @@ function hasTag(tags, t) {
   let o;
   try { o = JSON.parse(tags); } catch { return 0; }
   const [k, v] = tagOf(t);
-  return +(o?.[k] !== undefined && (v === "*" || String(o[k]) === v));
+  return +(o?.[k] !== undefined && (v === "*" || (exactValue(v) ? String(o[k]) === v : partsOf(o[k]).includes(v.slice(1)))));
 }
 // osm_summary(tags) (#868): what a feature is, in a word, 'key=value': its first tag of a
 // kind key (js/goblin/kinds.js KEYS, OSM's what-it-is keys first), as the kind its rows
@@ -1131,7 +1141,7 @@ export function installTables(sqlite3, db, ask, scans) {
                 const out = wasm.pstack.allocPtr();
                 const v = capi.sqlite3_vtab_rhs_value(pIdx, i, out) === 0 ? capi.sqlite3_value_to_js(wasm.peekPtr(out)) : null;
                 const [k, val] = typeof v === "string" ? tagOf(v) : [];
-                byTag = KIND_KEYS.includes(k) && val !== "*";
+                byTag = KIND_KEYS.includes(k) && exactValue(val);
               } finally { wasm.pstack.restore(pv); }
             }
           }

@@ -1282,6 +1282,13 @@ fn made(list: Vec<Line>, keys: Option<&HashSet<String>>, cap_block: usize, tags:
                 };
                 if here {
                     *counted.entry((k.as_str(), crate::tagindex::murmur3(v.as_bytes(), 0))).or_default() += 1;
+                    // (A list key's each part too, under its "key~" (#874): has_tag(tags,
+                    // 'vending~cheese') reads the blocks of vending=cheese and of milk;cheese.)
+                    if let Some(&(_, parts_key)) = crate::tagindex::LIST_KEYS.iter().find(|(lk, _)| lk == k) {
+                        for part in crate::tagindex::parts(v) {
+                            *counted.entry((parts_key, crate::tagindex::murmur3(part.as_bytes(), 0))).or_default() += 1;
+                        }
+                    }
                 }
             }
         }
@@ -1441,7 +1448,9 @@ impl Tags {
             for g in rows.chunk_by(|a, b| a.0 == b.0) {
                 let values = g.chunk_by(|a, b| a.1 == b.1).map(|v| (v[0].1, v.iter().map(|x| (x.2, x.3)).collect())).collect();
                 let name = key_names[g[0].0 as usize].clone();
-                keys.push(crate::tagindex::Key { outside: outside.get(&name).copied().unwrap_or(0), name, values });
+                // (A list key's parts, "key~": its key's records outside, #874.)
+                let own = name.strip_suffix('~').unwrap_or(&name);
+                keys.push(crate::tagindex::Key { outside: outside.get(own).copied().unwrap_or(0), name, values });
             }
             keys
         };

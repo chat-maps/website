@@ -849,8 +849,12 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   // The by-kind copy's blocks that have a tag (value "*": any value), as fromKinds' refs,
   // and its records in them (a value with another's hash: theirs too). { refs, records }.
   // (slice: [start, end] of the tag's blocks, in the index's order: only their pages read.)
+  // (value "~part", #874: a part of a list key's values, its "key~" (tagindex.rs LIST_KEYS);
+  // a key with none, a build before or not a list key's: every value's, the rows tested after.)
   const tagList = async (key, value, reads) => {
-    const root = await tagsRootOf(reads), k = root.keys.get(key);
+    const root = await tagsRootOf(reads);
+    if (String(value).startsWith("~")) { if (root.keys.has(`${key}~`)) [key, value] = [`${key}~`, value.slice(1)]; else value = "*"; }
+    const k = root.keys.get(key);
     if (!k) return { root, list: [] };
     let list;
     if (value === "*") list = decodeTagsList(await tagsRead(reads, "tags", `T${k.blocks.at}`, k.blocks.at, k.blocks.length));
