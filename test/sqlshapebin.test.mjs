@@ -73,18 +73,18 @@ installTables(sqlite3, db, (q) => {
 }, scans);
 const run = (sql) => { scans.length = asked.length = 0; return db.exec({ sql, rowMode: "array", returnValue: "resultRows" }); };
 
-const HERE = "kind like 'highway=%' and within(geom, 'K')";
+const HERE = "has_tag(tags, 'highway') and within(geom, 'K')";
 // Each: a query, and whether it needs GeoJSON still.
 const SAME = {
   "each function": [`select name, line_length(shape), road_length(shape), area(shape), centroid(shape), json_extract(shape, '$.type') from pois where ${HERE} order by name`],
-  "intersects, a name": [`select name from pois where kind like 'highway=%' and intersects(shape, 'K') order by 1`],
-  "intersects, a circle": [`select name from pois where kind like 'highway=%' and intersects(shape, around('{"type":"Point","coordinates":[-80.5,43.41]}', 900)) order by 1`],
-  "intersects, a line": [`select name from pois where kind like 'highway=%' and intersects(shape, '{"type":"LineString","coordinates":[[-80.5,43.3],[-80.5,43.6]]}') order by 1`],
+  "intersects, a name": [`select name from pois where has_tag(tags, 'highway') and intersects(shape, 'K') order by 1`],
+  "intersects, a circle": [`select name from pois where has_tag(tags, 'highway') and intersects(shape, around('{"type":"Point","coordinates":[-80.5,43.41]}', 900)) order by 1`],
+  "intersects, a line": [`select name from pois where has_tag(tags, 'highway') and intersects(shape, '{"type":"LineString","coordinates":[[-80.5,43.3],[-80.5,43.6]]}') order by 1`],
   "intersects, in the select": [`select name, intersects(shape, 'K') from pois where ${HERE} order by 1`],
   "grouped and sorted": [`select json_extract(shape, '$.type') t, sum(line_length(shape)), max(line_length(shape)), name from pois where ${HERE} group by t order by t`],
-  "the last row's, after the read": [`select max(line_length(p.shape)), json_extract(p.shape, '$.type') from pois p where p.${HERE.replace("(geom", "(p.geom")}`],
+  "the last row's, after the read": [`select max(line_length(p.shape)), json_extract(p.shape, '$.type') from pois p where ${HERE.replace(/\(geom|\(tags/g, (m) => `(p.${m.slice(1)}`)}`],
   "a CTE": [`with r as (select osm, line_length(shape) as m from pois where ${HERE}) select r.osm, r.m, shape from r join (select 1 as shape) order by 1`],
-  "a join": [`select a.osm, b.osm, line_length(a.shape) + line_length(b.shape) from pois a join pois as b on b.osm = a.osm and b.kind like 'highway=%' and within(b.geom, 'K') where a.kind like 'highway=%' and within(a.geom, 'K') order by 1, 2`],
+  "a join": [`select a.osm, b.osm, line_length(a.shape) + line_length(b.shape) from pois a join pois as b on b.osm = a.osm and has_tag(b.tags, 'highway') and within(b.geom, 'K') where has_tag(a.tags, 'highway') and within(a.geom, 'K') order by 1, 2`],
   "with its text too": [`select shape, line_length(shape) from pois where ${HERE} order by osm`, true],
   "hull": [`select name, hull(shape) from pois where ${HERE} order by name`],
   // (#833: collect of shape_bin, one shape_bin, in each function that takes it.)

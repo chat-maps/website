@@ -106,3 +106,136 @@ export function tagEqAsTagIs(sql) {
   }
   return out + sql.slice(from);
 }
+
+// A where's or an on's own conditions, the ones and'd at its top (#867, #868): [from, to]
+// token spans, each without the brackets around all of it. (Not a between's and, nor a
+// case's, nor anything in brackets of its own.)
+const ENDS = ["GROUP", "ORDER", "LIMIT", "HAVING", "WINDOW", "UNION", "EXCEPT", "INTERSECT", "JOIN", "INNER", "LEFT", "RIGHT", "FULL", "CROSS", "NATURAL", "WHERE", "ON", "RETURNING"];
+function conditions(ks) {
+  const out = [];
+  // (Each clause's subquery: the bracket it's in, -1 none.)
+  const open = [], scopeAt = [];
+  for (let i = 0; i < ks.length; i++) {
+    scopeAt[i] = open.length ? open[open.length - 1] : -1;
+    if (ks[i].s === "(") open.push(i);
+    else if (ks[i].s === ")") open.pop();
+  }
+  for (let i = 0; i < ks.length; i++) {
+    if (!isWord(ks[i], "WHERE", "ON")) continue;
+    const scope = scopeAt[i];
+    let depth = 0, between = 0, from = i + 1, j = i + 1;
+    for (; j < ks.length; j++) {
+      const k = ks[j];
+      if (k.s === "(" || isWord(k, "CASE")) depth++;
+      else if (k.s === ")" || isWord(k, "END")) { if (depth === 0) break; depth--; }
+      else if (depth) continue;
+      else if (k.s === ";" || k.s === "," || isWord(k, ...ENDS)) break;
+      else if (isWord(k, "BETWEEN")) between++;
+      else if (isWord(k, "AND")) { if (between) between--; else { out.push([from, j, scope]); from = j + 1; } }
+    }
+    out.push([from, j, scope]);
+  }
+  return out.map(([a, b, scope]) => {
+    // (Brackets around all of it, off.)
+    for (;;) {
+      if (ks[a]?.s !== "(" || ks[b - 1]?.s !== ")") return [a, b, scope];
+      let d = 0, k = a;
+      for (; k < b; k++) { if (ks[k].s === "(") d++; else if (ks[k].s === ")" && --d === 0) break; }
+      if (k !== b - 1) return [a, b, scope];
+      a++; b--;
+    }
+  });
+}
+
+// A condition's tags, if it's only tests of one table's tags' values: value = 'v' ('v' =
+// value), value in ('v', …), or'd; or value = :param. { col: the tags column's text, tags:
+// ['key=value', …], many: whether an in or an or (one = is tagEqAsTagIs's) } or { col,
+// param: its text, key }; or null.
+function tagTests(sql, ks, a, b) {
+  const parts = [];
+  let d = 0, from = a;
+  for (let k = a; k < b; k++) {
+    if (ks[k].s === "(" || isWord(ks[k], "CASE")) d++;
+    else if (ks[k].s === ")" || isWord(ks[k], "END")) d--;
+    else if (!d && isWord(ks[k], "OR")) { parts.push([from, k]); from = k + 1; }
+  }
+  parts.push([from, b]);
+  let col = null;
+  const tags = [];
+  let param = null, many = parts.length > 1;
+  for (let [x, y] of parts) {
+    while (ks[x]?.s === "(" && closes(ks, x) === y - 1) { x++; y--; }
+    let e = tagValue(ks, x), vals = null;
+    if (e && isEq(ks[e.end]) && e.end + 2 === y && ks[e.end + 1].t === "str") vals = [ks[e.end + 1]];
+    else if (e && isEq(ks[e.end]) && e.end + 2 === y && ks[e.end + 1].t === "param" && parts.length === 1) param = ks[e.end + 1].s;
+    else if (ks[x].t === "str" && isEq(ks[x + 1]) && (e = tagValue(ks, x + 2)) && e.end === y) vals = [ks[x]];
+    else if (e && isWord(ks[e.end], "IN") && ks[e.end + 1]?.s === "(" && ks[y - 1].s === ")" && closes(ks, e.end + 1) === y - 1) {
+      vals = [];
+      for (let k = e.end + 2; k < y - 1; k += 2) {
+        if (ks[k].t !== "str" || !(ks[k + 1].s === "," || k + 1 === y - 1)) return null;
+        vals.push(ks[k]);
+      }
+      if (!vals.length) return null;
+      many = true;
+    } else return null;
+    if (!e || e.key == null || e.key.includes("=")) return null;
+    const c = sql.slice(ks[e.from].at, ks[e.to].end);
+    if (col != null && c !== col) return null;
+    col = c;
+    if (param) return { col, param, key: e.key };
+    for (const v of vals) tags.push(`${e.key}=${unquote(v.s)}`);
+  }
+  return { col, tags, many };
+}
+// The token that closes the bracket at i.
+function closes(ks, i) {
+  for (let d = 0, k = i; k < ks.length; k++) { if (ks[k].s === "(") d++; else if (ks[k].s === ")" && --d === 0) return k; }
+  return -1;
+}
+const lit = (s) => `'${s.replaceAll("'", "''")}'`;
+
+/** The SQL with each of a where's or an on's own conditions that tests only a table's tags'
+ *  values, in (…), or'd, or = a parameter, as that table's _tag in (…) (pois' and
+ *  junctions', tables.js, #867): SQLite hands a table each of an in's values, so it reads
+ *  each tag's. (Not a table with no _tag: a CTE's tags, say. The SQL then won't prepare,
+ *  and the page runs it without these, tagEqAsTagIs alone.) */
+export function tagTestsAsTagCol(sql) {
+  const ks = tokens(sql);
+  let out = "", from = 0;
+  // (One a table: SQLite hands a table an in's values one at a time, one in's. A second,
+  // its tag_is or SQLite's. A table: its column's text in a subquery, its where and ons.)
+  const done = new Set();
+  for (const [a, b, scope] of conditions(ks)) {
+    if (a >= b) continue;
+    const t = tagTests(sql, ks, a, b);
+    if (!t || (t.tags && !t.many)) continue;
+    const col = t.col.replace(/(^|\.)\s*("?)tags\2\s*$/i, "$1_tag");
+    const which = `${scope} ${col.replace(/\s+/g, "").toLowerCase()}`;
+    if (done.has(which)) continue;
+    done.add(which);
+    // (A parameter's: as ->>'s = has it, only a text one; NULL, none.)
+    const to = t.param ? `(${col} = ${lit(t.key + "=")} || ${t.param} and typeof(${t.param}) = 'text')` : `${col} in (${[...new Set(t.tags)].map(lit).join(", ")})`;
+    out += sql.slice(from, ks[a].at) + to;
+    from = ks[b - 1].end;
+  }
+  return out + sql.slice(from);
+}
+
+/** The SQL as the page runs it: tagTestsAsTagCol's, then tagEqAsTagIs's; or, where a
+ *  _tag it wrote isn't a table's (no statement of it prepares for that), tagEqAsTagIs's
+ *  alone. (db: an oo1 DB with the tables.) */
+export function tagsRewritten(db, sql) {
+  const one = tagEqAsTagIs(sql), two = tagEqAsTagIs(tagTestsAsTagCol(sql));
+  if (two === one) return one;
+  // (Each statement prepared, not run: one that fails for anything else, as the SQL
+  // would anyway, isn't ours to judge.)
+  const ks = tokens(two);
+  let from = 0;
+  for (const k of [...ks.filter((x) => x.s === ";"), { at: two.length }]) {
+    const st = two.slice(from, k.at);
+    from = k.at + 1;
+    if (!st.trim()) continue;
+    try { db.prepare(st).finalize(); } catch (e) { if (/\b_tag\b/.test(String(e?.message || e))) return one; }
+  }
+  return two;
+}

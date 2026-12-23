@@ -51,7 +51,10 @@ installTables(sqlite3, db, (q) => {
 // The same rows, a plain table (every feature is inside BOX: within() is always true).
 db.exec("create table ref(kind text, name text, osm text, members text)");
 for (const f of feats) for (const [k, v] of Object.entries(f.tags)) if (k !== "name") db.exec({ sql: "insert into ref values (?, ?, ?, ?)", bind: [`${k}=${v}`, f.tags.name ?? null, f.osm, f.members ?? "[]"] });
-const run = (sql) => { scans.length = 0; reads.length = 0; return db.exec({ sql, rowMode: "array", returnValue: "resultRows" }); };
+// (pois' kind is its hidden _tag now, #868: the read's tag, as kind was. a.kind's value, a
+// row's own: osm_summary(a.tags). Its like: has_tag's key.)
+const asTag = (sql) => sql.replace("b.kind = a.kind", "b._tag = osm_summary(a.tags)").replace(/\b(\w+\.)?kind like '([^=']+)=%'/g, (_, a, k) => `has_tag(${a || ""}tags, '${k}')`).replace(/\b(\w+\.)?kind\b/g, "$1_tag");
+const run = (sql) => { scans.length = 0; reads.length = 0; return db.exec({ sql: asTag(sql), rowMode: "array", returnValue: "resultRows" }); };
 const asRef = (sql) => sql.replace(/\bpois\b/g, "ref").replace(/\s+and\s+within\(\w+\.geom, 'K'\)/g, "");
 
 const QUERIES = {
@@ -127,6 +130,6 @@ test("a join's = NULL (an outer row with no kind) matches nothing: no read, no e
   const rows = run(`with h(osm, kind) as (values ('w1', 'highway=residential'), ('w2', null)) select h.osm, p.osm from h, pois p where p.kind = h.kind and within(p.geom, 'K') and p.osm = h.osm`);
   assert.deepEqual(rows, [["w1", "w1"]]);
   assert.equal(reads.length, 1);
-  assert.deepEqual(run(`select osm from pois where kind like null and within(geom, 'K')`), []);
+  assert.deepEqual(run(`select osm from pois where kind = null and within(geom, 'K')`), []);
   assert.equal(reads.length, 0);
 });

@@ -72,12 +72,11 @@ export const TABLES = {
     //   complete when the box's tiles fit the read limit, #791; else the index's, and
     //   partial.) Fix planned: the build counts, per key, the records outside the copy;
     //   if there are any, the page asks for a box or a kind rather than answering in part.
-    needs: "<b>Best with a tag and a box.</b> <code>kind = 'amenity=cafe'</code> (or <code>like 'amenity=%'</code>), and <code>within(geom, …)</code> or <code>lon</code>/<code>lat</code> ranges.<br>Can be used without a tag, will read every feature in the box limited only by the <a href=\"#\" data-go=\"budget\">read limit</a>.<br>Can be used without a box when <code>has_tag(tags, 'key')</code> (or <code>has_tag(tags, 'key=value')</code> or <code>tags->>'key' = 'value'</code>) is present.",
+    needs: "<b>Best with a tag and a box.</b> <code>tags ->> 'amenity' = 'cafe'</code> (or <code>in ('cafe', 'bar')</code>, or <code>is not null</code> for any value), and <code>within(geom, …)</code> or <code>lon</code>/<code>lat</code> ranges.<br>Can be used without a tag, will read every feature in the box limited only by the <a href=\"#\" data-go=\"budget\">read limit</a>.<br>Can be used without a box when a tag is present.<br><code>has_tag(tags, 'amenity=cafe')</code> and <code>has_tag(tags, 'amenity')</code> work the same way, and are always read by their tag, however the rest of the query is written.",
     cols: [
-      ["kind", "One tag, <code>key=value</code>. A feature with several of the kinds you asked for appears once per kind; a query that names no kind gives one row per feature, with its first kind.", "read"],
       ["name", "Its <code>name</code> tag, if any."],
       ["osm", "Its OSM id, <code>w45</code>: links to openstreetmap.org, and <code>within()</code> takes it.", "read"],
-      ["tags", "All its tags, as JSON. To filter by a tag, use <a href=\"#\" data-go=\"functions\"><code>has_tag(tags, 'brand=Tim Hortons')</code></a>: it limits network data, and <code>json_extract</code> doesn't.", "has_tag"],
+      ["tags", "All its tags, as JSON. <code>tags ->> 'brand' = 'Tim Hortons'</code> (or <a href=\"#\" data-go=\"functions\"><code>has_tag(tags, 'brand=Tim Hortons')</code></a>) limits network data. For a quick summary of what a feature is, use <a href=\"#\" data-go=\"functions\"><code>osm_summary(tags)</code></a>: <code>amenity=cafe</code>, <code>highway=residential</code>…", "has_tag"],
       ["popularity", "How well known it is based on <a href=\"https://qrank.wmcloud.org/\" target=\"_blank\" rel=\"noopener\">QRank</a>. Bigger numbers are more popular."],
       ["size_m2", "Its area in square metres, the best the map's data has: its outline's, else the area kept for it (a wood or a lake drawn without its outline), else its bounding box's. 0 for a point."],
       ["lon, lat, geom", "Its point for nodes, or a point in/on the shape for ways/relations. <code>geom</code> is the same point as GeoJSON", "box"],
@@ -91,12 +90,11 @@ export const TABLES = {
   // (junctions: Claude's rough draft, for Colin to rewrite.)
   junctions: {
     blurb: "Where roads, paths and railways meet or end. A row for each way leaving a junction: one where a way ends, two where it passes through.",
-    needs: "<b>Best with a tag and a box.</b> Like <code>pois</code>: <code>kind = 'highway=residential'</code> (or <code>like 'highway=%'</code>) and <code>within(geom, ...)</code> or <code>lon</code>/<code>lat</code> ranges.<br>Can be used without a tag, will read every feature in the box limited only by the <a href=\"#\" data-go=\"budget\">read limit</a>.",
+    needs: "<b>Best with a tag and a box.</b> Like <code>pois</code>: <code>tags ->> 'highway' = 'residential'</code> (or <code>in ('primary', 'secondary')</code>, or <code>is not null</code> for any value) and <code>within(geom, ...)</code> or <code>lon</code>/<code>lat</code> ranges.<br>Can be used without a tag, will read every feature in the box limited only by the <a href=\"#\" data-go=\"budget\">read limit</a>.",
     cols: [
       ["node", "The junction's OSM node, <code>n123</code>. Its rows share it: <code>group by node</code> to count the ways out of it."],
       ["lon, lat, geom", "The junction's point. <code>geom</code> is the same point as GeoJSON.", "box"],
       ["way", "The way's OSM id, <code>w45</code>, as in <code>pois.osm</code>."],
-      ["kind", "The way's tag, <code>key=value</code>, as in <code>pois</code>. When the query names no tag, the way's first kind.", "read"],
       ["name", "The way's <code>name</code> tag, if any."],
       ["tags", "All the way's tags, as JSON."],
       ["is_end", "1 where the way ends here, else 0. A closed way (a loop) has no ends."],
@@ -122,7 +120,7 @@ const FUNCTIONS = [
     ["around(geom, metres)", "A circle, for <code>within()</code>: <code>within(a.geom, around(n.geom, 300))</code>, within 300 m of each <code>n</code>. Reads only the circle's box.", true],
     ["outline(place)", "The outline <code>within()</code> uses for a place, as a shape, to draw it: <code>select outline('Kitchener') as shape</code>."],
     ["osm_id(place)", "Returns the OSM id of the given place, e.g. <code>osm_id('Canada') = 'r1428125'</code>"],
-    ["has_tag(tags, 'key=value')", "<code>pois</code> only: whether a feature has the tag (or <code>'key'</code>, any value). Reads only what has it. Alternate syntax: <code>tags->>'key' = 'value'</code>", true],
+    ["has_tag(tags, 'key=value')", "<code>pois</code> and <code>junctions</code>: whether a feature has the tag (or <code>'key'</code>, any value). Reads only what has it. The same as <code>tags ->> 'key' = 'value'</code> (or <code>tags ->> 'key' is not null</code>).", true],
     ["intersects(a, b)", "Whether two shapes touch. The second argument can additionally take the same kind of arguments as <code>within</code>, in which case it limits network data.", "sometimes"],
   ]],
   ["Measuring", [
@@ -135,6 +133,9 @@ const FUNCTIONS = [
     ["hull(shapes)", "returns the smallest convex polygon that contains every point of the input"],
     ["collect(shape)", "Joins a group's shapes into one (an aggregate)."],
   ]],
+  ["Helpers", [
+    ["osm_summary(tags)", "What a feature is, as one tag: <code>amenity=cafe</code>, <code>highway=residential</code>. When it has several, the one the planet build ranks first. NULL if it has none of those keys."],
+  ]],
 ];
 // The map's styling columns (js/sql/layers.js): [column, what it does].
 export const STYLING = [
@@ -146,14 +147,14 @@ export const STYLING = [
 ];
 // nearest(), a table: [call, what it does], its arguments, its columns, an example of it (a label).
 export const NEAREST = {
-  row: ["nearest(kind, geom, k, metres)", "A table: the <code>k</code> features of <code>kind</code> nearest each point, none further than <code>metres</code> (1 and 2,000 if left out), with their <code>distance</code>. <code>left join</code> it to keep the rows with none.", true],
-  args: "<code>kind</code>, a <a href=\"#\" data-go=\"pois\"><code>pois</code></a> tag (<code>'highway=bus_stop'</code>); <code>geom</code>, the point; then <code>k</code> (default 1) and <code>metres</code> (default 2,000), if wanted.",
-  cols: "<a href=\"#\" data-go=\"pois\"><code>pois</code></a>' columns (<code>kind</code>, <code>name</code>, <code>osm</code>, <code>tags</code>, <code>lon</code>, <code>lat</code>, <code>geom</code>, <code>shape</code>), and <code>distance</code>, in metres.",
+  row: ["nearest(tag, geom, k, metres)", "A table: the <code>k</code> features with <code>tag</code> nearest each point, none further than <code>metres</code> (1 and 2,000 if left out), with their <code>distance</code>. <code>left join</code> it to keep the rows with none.", true],
+  args: "<code>tag</code>, a <a href=\"#\" data-go=\"pois\"><code>pois</code></a> tag (<code>'highway=bus_stop'</code>); <code>geom</code>, the point; then <code>k</code> (default 1) and <code>metres</code> (default 2,000), if wanted.",
+  cols: "<a href=\"#\" data-go=\"pois\"><code>pois</code></a>' columns (<code>name</code>, <code>osm</code>, <code>tags</code>, <code>lon</code>, <code>lat</code>, <code>geom</code>, <code>shape</code>), and <code>distance</code>, in metres.",
   example: "Kitchener's cafés, each with its nearest bus stop and its routes",
 };
 
 // The example on "How a query reads": each condition numbered, as the notes beside it.
-export const READS = { label: "Paris cafés with coffee in their name", shows: "map", sql: `select name, lon, lat\nfrom pois\nwhere kind = 'amenity=cafe'\n  and within(geom, 'Paris, France')\n  and name like '%coffee%'` };
+export const READS = { label: "Paris cafés with coffee in their name", shows: "map", sql: `select name, lon, lat\nfrom pois\nwhere tags ->> 'amenity' = 'cafe'\n  and within(geom, 'Paris, France')\n  and name like '%coffee%'` };
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
@@ -194,6 +195,11 @@ export function readSpans(sql) {
   const lit = String.raw`(?:'(?:[^']|'')*'|[:@$]\w+)`;
   const cond = new RegExp(String.raw`\b(?:(\w+)\.)?(\w+)\s*(?:=|like|in)\s*(?:${lit}|\((?:\s*${lit}\s*,?)+\))`, "gi");
   for (const m of code.matchAll(cond)) if (PUSHED[tableOf(m[1])]?.includes(m[2].toLowerCase())) spans.push([m.index, m.index + m[0].length]);
+  // (A tag test, pois' and junctions': tags ->> 'k', bracketed or as json_extract, = a
+  // value or :param, in a list, or is not null: what the read's by, tageq.js.)
+  const tag = String.raw`(?:\(\s*(?:(\w+)\.)?tags\s*->>\s*'[^']*'\s*\)|(?:(\w+)\.)?tags\s*->>\s*'[^']*'|json_extract\(\s*(?:(\w+)\.)?tags\s*,\s*'\$\.[^']*'\s*\))`;
+  const test = new RegExp(String.raw`${tag}\s*(?:=\s*${lit}|in\s*\((?:\s*${lit}\s*,?)+\)|is\s+not\s+null)`, "gi");
+  for (const m of code.matchAll(test)) if (["pois", "junctions"].includes(tableOf(m[1] || m[2] || m[3]))) spans.push([m.index, m.index + m[0].length]);
   for (const m of code.matchAll(/\b(?:(\w+)\.)?(?:lon|lat)\s+between\s+[-\d.]+\s+and\s+[-\d.]+/gi)) if (tableOf(m[1])) spans.push([m.index, m.index + m[0].length]);
   for (const m of code.matchAll(/\b(within|has_tag|nearest|intersects)\(\s*(?:(\w+)\.)?(\w*)/gi)) {
     const f = m[1].toLowerCase();
@@ -312,12 +318,12 @@ const legend = () => el("p", "help-legend", `<span class="read">Green</span>: li
     const label = (p) => PAGES.find(([q]) => q === p)[1];
     const link = (p, line) => { const a = el("a", "help-card help-mini", `<b>${esc(label(p))}</b><p>${esc(line)}</p>`); a.dataset.go = p; return a; };
     parts.push(el("p", "help-lede", "Only the data used by your query is fetched. Its <code>where</code> clause informs which slices of the planet are needed."));
-    const pre = el("pre", "", highlight(READS.sql).replace(/(&#39;|')amenity=cafe'<\/span><\/span>/, "$&<sup class=\"n\">2</sup>").replace(/Paris, France'<\/span>\)<\/span>/, "$&<sup class=\"n\">3</sup>").replace(/'%coffee%'<\/span>/, "$&<sup class=\"n\">4</sup>").replace('<span class="kw">from</span> pois', '<span class="kw">from</span> <span class="read">pois</span><sup class="n">1</sup>'));
+    const pre = el("pre", "", highlight(READS.sql).replace(/(&#39;|')cafe'<\/span>(<\/span>)?/, "$&<sup class=\"n\">2</sup>").replace(/Paris, France'<\/span>\)<\/span>/, "$&<sup class=\"n\">3</sup>").replace(/'%coffee%'<\/span>/, "$&<sup class=\"n\">4</sup>").replace('<span class="kw">from</span> pois', '<span class="kw">from</span> <span class="read">pois</span><sup class="n">1</sup>'));
     const ex = card(READS); ex.querySelector("pre").replaceWith(pre);
     const grid = el("div", "help-split");
     grid.append(el("ol", "help-anno",
       "<li><b>Which table:</b> we expose 5 tables covering different use cases</li>" +
-      "<li><b>What:</b> <code>kind</code> picks which features are read: only cafés.</li>" +
+      "<li><b>What:</b> a tag picks which features are read: only cafés.</li>" +
       "<li><b>Where:</b> <code>within()</code> (or <code>intersects()</code>) limits results to only those inside of a named administrative boundary. <code>lon</code> and <code>lat</code> ranges can do the same for a box.</li>" +
       "<li><b>Checked after:</b> other <code>where</code> clauses are evaluated after the data is fetched, they don't help to limit network reads.</li>"), ex);
     parts.push(grid, el("p", "help-lede", "Without a filter to limit its size, the query will stop and ask for one."));

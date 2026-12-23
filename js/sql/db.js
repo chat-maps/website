@@ -3,7 +3,7 @@
 // which a page can't, a worker can) for the answer, chunk by chunk.
 import sqlite3InitModule from "https://cdn.jsdelivr.net/npm/@sqlite.org/sqlite-wasm@3.55.0-build1/dist/index.mjs";
 import { installTables } from "./tables.js";
-import { tagEqAsTagIs } from "./tageq.js";
+import { tagsRewritten } from "./tageq.js";
 import { asRun } from "./shapesql.js";
 
 const WAIT_MS = 120000;
@@ -128,7 +128,7 @@ onmessage = async ({ data: m }) => {
   try {
     const columns = [];
     const rows = [];
-    const { sql, names } = asRun(db, tagEqAsTagIs(m.sql));
+    const { sql, names } = asRun(db, tagsRewritten(db, m.sql));
     db.exec({ sql, ...(m.bind ? { bind: m.bind } : {}), rowMode: "stmt", columnNames: columns, callback: (st) => { rows.push(rowOf(st.pointer)); } });
     out = { id: m.id, columns: names || columns, rows, scans };
   } catch (e) {

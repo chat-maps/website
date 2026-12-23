@@ -15,6 +15,7 @@ globalThis.onmessage = null; // (reader.js is a worker: it sets its own)
 globalThis.postMessage = () => {};
 const { openGoblin } = await import("../js/goblin/index.js");
 const { forTests, sizeOf } = await import("../js/sql/reader.js");
+const { tagsRewritten } = await import("../js/sql/tageq.js");
 const { installTables } = await import("../js/sql/tables.js");
 
 // 400 lakes of every size over a few degrees, one of them huge (4000 points: its shape read
@@ -127,8 +128,8 @@ installTables(sqlite3, db, (q) => {
   }
   return { n: rows.length, cols, text, areas: 1, read: 1, unit: "box", done: true, scan: null };
 }, []);
-const run = (sql) => { asks.length = 0; return db.exec({ sql, rowMode: "array", returnValue: "resultRows" }); };
-const HERE = "kind = 'natural=water' and within(geom, 'K')";
+const run = (sql) => { asks.length = 0; return db.exec({ sql: tagsRewritten(db, sql), rowMode: "array", returnValue: "resultRows" }); };
+const HERE = "tags ->> 'natural' = 'water' and within(geom, 'K')";
 
 test("sql biggest: order by size_m2 desc with a kind and a limit, the reader's order", () => {
   assert.deepEqual(run(`select osm, size_m2 from pois where ${HERE} order by size_m2 desc limit 3`), [["w2", 900], ["w4", 300], ["w1", 50]]);
@@ -141,4 +142,7 @@ test("sql biggest: order by size_m2 desc with a kind and a limit, the reader's o
     assert.equal(rows.length, /limit/.test(order) ? 3 : 4, order);
   }
   assert.deepEqual(run(`select osm from pois where ${HERE} order by size_m2 limit 2`), [["w3"], ["w1"]]);
+  // (An in's, #868: a value at a time, so SQLite sorts.)
+  assert.deepEqual(run(`select osm, size_m2 from pois where tags ->> 'natural' in ('water', 'wetland') and within(geom, 'K') order by size_m2 desc limit 3`), [["w2", 900], ["w4", 300], ["w1", 50]]);
+  assert.ok(!asks.find((q) => q.rules).biggest, "an in's");
 });

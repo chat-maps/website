@@ -9,7 +9,7 @@ export const EXAMPLES = [
     shows: "map",
     sql: `select name, shape
 from pois
-where kind = 'leisure=park' and within(geom, 'Kitchener')`,
+where tags ->> 'leisure' = 'park' and within(geom, 'Kitchener')`,
   },
   {
     label: "an address",
@@ -123,8 +123,8 @@ where number = '1'`,
     sql: `select s.name, count(h.osm) as homes, outline(around(s.geom, 500)) as shape,
   count(h.osm) as label, 0.3 as opacity
 from pois s
-join pois h on h.kind like 'addr:housenumber=%' and within(h.geom, around(s.geom, 500))
-where s.kind = 'railway=station' and has_tag(s.tags, 'station=light_rail')
+join pois h on h.tags ->> 'addr:housenumber' is not null and within(h.geom, around(s.geom, 500))
+where s.tags ->> 'railway' = 'station' and has_tag(s.tags, 'station=light_rail')
   and within(s.geom, 'Region of Waterloo')
 group by s.osm order by homes desc`,
   },
@@ -137,7 +137,7 @@ select 'Iron Horse Trail' as layer, null as name, shape from trail
 union all
 select 'playgrounds', c.name, c.shape
 from pois c, trail t
-where c.kind = 'leisure=playground' and within(c.geom, 'Kitchener')
+where c.tags ->> 'leisure' = 'playground' and within(c.geom, 'Kitchener')
   and dwithin(c.geom, t.shape, 200)`,
   },
   {
@@ -149,15 +149,15 @@ where c.kind = 'leisure=playground' and within(c.geom, 'Kitchener')
     when 'novice' then 'green' when 'easy' then 'green' when 'intermediate' then 'blue'
     else 'black' end as color
 from pois
-where kind = 'piste:type=downhill' and within(geom, 'The Blue Mountains')`,
+where tags ->> 'piste:type' = 'downhill' and within(geom, 'The Blue Mountains')`,
   },
   {
     label: "Kitchener's neighbourhoods with the most cafés",
     sql: `select n.name, count(*) as cafes
 from pois n, pois c
-where n.kind = 'boundary=administrative' and has_tag(n.tags, 'admin_level=10')
+where n.tags ->> 'boundary' = 'administrative' and has_tag(n.tags, 'admin_level=10')
   and within(n.geom, 'Kitchener') and json_extract(n.shape, '$.type') in ('Polygon', 'MultiPolygon')
-  and c.kind = 'amenity=cafe' and within(c.geom, n.shape)
+  and c.tags ->> 'amenity' = 'cafe' and within(c.geom, n.shape)
 group by n.osm order by cafes desc limit 10`,
   },
   {
@@ -165,8 +165,8 @@ group by n.osm order by cafes desc limit 10`,
     shows: "map",
     sql: `select n.name, count(p.osm) as playgrounds, n.shape
 from pois n
-left join pois p on p.kind = 'leisure=playground' and within(p.geom, n.shape)
-where n.kind = 'boundary=administrative' and has_tag(n.tags, 'admin_level=10')
+left join pois p on p.tags ->> 'leisure' = 'playground' and within(p.geom, n.shape)
+where n.tags ->> 'boundary' = 'administrative' and has_tag(n.tags, 'admin_level=10')
   and within(n.geom, 'Kitchener') and json_extract(n.shape, '$.type') in ('Polygon', 'MultiPolygon')
 group by n.osm having playgrounds = 0 order by n.name`,
   },
@@ -175,8 +175,8 @@ group by n.osm having playgrounds = 0 order by n.name`,
     caption: "A route's members are its stops (and the roads it runs along): `json_each` lists them.",
     sql: `select distinct json_extract(r.tags, '$.ref') as route, r.name
 from pois s, pois r, json_each(r.members) m
-where s.kind = 'highway=bus_stop' and s.name = 'Central Station' and within(s.geom, 'Kitchener')
-  and r.kind = 'route=bus' and within(r.geom, 'Region of Waterloo')
+where s.tags ->> 'highway' = 'bus_stop' and s.name = 'Central Station' and within(s.geom, 'Kitchener')
+  and r.tags ->> 'route' = 'bus' and within(r.geom, 'Region of Waterloo')
   and m.value ->> 'osm' = s.osm
 order by cast(route as int)`,
   },
@@ -205,7 +205,7 @@ where line.osm = 'r5936749' and route.osm = m.value ->> 'osm'`,
     sql: `select row_number() over (order by m.key) as n, stop.name, stop.lon, stop.lat
 from pois ion, json_each(ion.members) m, pois stop
 where ion.osm = 'r6885375' and m.value ->> 'role' = 'stop'
-  and stop.kind = 'public_transport=stop_position' and within(stop.geom, 'Region of Waterloo')
+  and stop.tags ->> 'public_transport' = 'stop_position' and within(stop.geom, 'Region of Waterloo')
   and stop.osm = m.value ->> 'osm'
 order by m.key`,
   },
@@ -214,7 +214,7 @@ order by m.key`,
     caption: "`parents` goes the other way: the relations a feature is in. Each is found by its id, with no box.",
     sql: `select distinct json_extract(r.tags, '$.ref') as route, r.name
 from pois s, json_each(s.parents) p, pois r
-where s.kind = 'highway=bus_stop' and s.name = 'Central Station' and within(s.geom, 'Kitchener')
+where s.tags ->> 'highway' = 'bus_stop' and s.name = 'Central Station' and within(s.geom, 'Kitchener')
   and r.osm = p.value
 order by cast(route as int)`,
   },
@@ -231,7 +231,7 @@ where osm = 'r51701'`,
     shows: "map",
     sql: `select name, lon, lat
 from pois
-where kind = 'amenity=cafe' and has_tag(tags, 'outdoor_seating=yes')
+where tags ->> 'amenity' = 'cafe' and has_tag(tags, 'outdoor_seating=yes')
   and within(geom, 'Paris, France')`,
   },
   {
@@ -240,7 +240,7 @@ where kind = 'amenity=cafe' and has_tag(tags, 'outdoor_seating=yes')
     shows: "map",
     sql: `select name, round(road_length(collect(shape))) as metres, collect(shape) as shape
 from pois
-where kind like 'highway=%' and name is not null and within(geom, 'Waterloo, Ontario')
+where tags ->> 'highway' is not null and name is not null and within(geom, 'Waterloo, Ontario')
   and json_extract(tags, '$.highway') in ('primary', 'secondary', 'tertiary', 'residential', 
     'unclassified', 'trunk')
 group by name order by metres desc limit 10`,
@@ -251,9 +251,9 @@ group by name order by metres desc limit 10`,
     shows: "map",
     budget: 20,
     sql: `select name, lon, lat from junctions
-where kind like 'highway=%' and within(geom, 'Waterloo, Ontario')
+where tags ->> 'highway' is not null and within(geom, 'Waterloo, Ontario')
 group by node
-having count(*) = 1 and kind in ('highway=residential', 'highway=tertiary', 'highway=unclassified')`,
+having count(*) = 1 and tags ->> 'highway' in ('residential', 'tertiary', 'unclassified')`,
   },
   {
     label: "five-way intersections in the Region of Waterloo",
@@ -265,7 +265,7 @@ having count(*) = 1 and kind in ('highway=residential', 'highway=tertiary', 'hig
     json_extract(tags, '$.oneway') = 'yes' and forward = 1 as leaving,
     json_extract(tags, '$.oneway') = 'yes' and forward = 0 as arriving
   from junctions
-  where kind in ('highway=trunk', 'highway=primary', 'highway=secondary', 'highway=tertiary', 'highway=unclassified', 'highway=residential')
+  where tags ->> 'highway' in ('trunk', 'primary', 'secondary', 'tertiary', 'unclassified', 'residential')
     and within(geom, 'Region of Waterloo')
 ), pairs as (
   select a.node, count(*) as n
@@ -284,11 +284,11 @@ having directions >= 5`,
     shows: "map",
     sql: `with roads as materialized (
   select node, lon, lat, name from junctions
-  where kind in ('highway=trunk', 'highway=primary', 'highway=secondary', 'highway=tertiary', 'highway=unclassified', 'highway=residential', 'highway=service')
+  where tags ->> 'highway' in ('trunk', 'primary', 'secondary', 'tertiary', 'unclassified', 'residential', 'service')
     and within(geom, 'Kitchener')
 ), rails as materialized (
-  select node, name, kind from junctions
-  where kind in ('railway=rail', 'railway=light_rail') and within(geom, 'Kitchener')
+  select node, name from junctions
+  where tags ->> 'railway' in ('rail', 'light_rail') and within(geom, 'Kitchener')
 )
 select r.node, r.lon, r.lat, group_concat(distinct r.name) as road, group_concat(distinct t.name) as railway
 from roads r join rails t using (node)
@@ -301,7 +301,7 @@ group by r.node`,
     shows: "map",
     sql: `select name, round(area(shape)) as m2, centroid(shape) as centre, shape
 from pois
-where kind = 'leisure=park' and within(geom, 'Waterloo, Ontario')
+where tags ->> 'leisure' = 'park' and within(geom, 'Waterloo, Ontario')
 order by m2 desc limit 10`,
   },
   {
@@ -309,14 +309,14 @@ order by m2 desc limit 10`,
     caption: "Use `json_each` to unroll an object's tags for further analysis.",
     sql: `select j.key, count(*) as n
 from pois, json_each(pois.tags) j
-where kind = 'amenity=cafe' and within(geom, 'Kitchener')
+where tags ->> 'amenity' = 'cafe' and within(geom, 'Kitchener')
 group by j.key order by n desc`,
   },
   {
     label: "Kitchener's cafés, by cuisine",
     sql: `select json_extract(tags, '$.cuisine') as cuisine, count(*) as n
 from pois
-where kind = 'amenity=cafe' and within(geom, 'Kitchener')
+where tags ->> 'amenity' = 'cafe' and within(geom, 'Kitchener')
 group by cuisine order by n desc`,
   },
   {
@@ -327,8 +327,8 @@ group by cuisine order by n desc`,
     max(case r.tags ->> 'piste:difficulty' when 'novice' then 1 when 'easy' then 1
       when 'intermediate' then 2 when 'advanced' then 3 when 'expert' then 3 end) as level
   from pois a, pois r
-  where a.kind = 'landuse=winter_sports' and within(a.geom, 'The Blue Mountains')
-    and r.kind = 'piste:type=downhill' and within(r.geom, a.shape) and r.name is not null
+  where a.tags ->> 'landuse' = 'winter_sports' and within(a.geom, 'The Blue Mountains')
+    and r.tags ->> 'piste:type' = 'downhill' and within(r.geom, a.shape) and r.name is not null
   group by area, run
 )
 select ski_area, count(*) as runs, sum(level = 1) as green, sum(level = 2) as blue,
@@ -341,7 +341,7 @@ group by area order by runs desc`,
     shows: "map",
     params: { ":viewport": "8.34,48.97,8.46,49.03" },
     sql: `select name, lon, lat from pois
-where kind = 'amenity=fast_food' and within(geom, :viewport)`,
+where tags ->> 'amenity' = 'fast_food' and within(geom, :viewport)`,
   },
   {
     label: "homes in a place more than a walk from a bus stop",
@@ -353,9 +353,9 @@ where kind = 'amenity=fast_food' and within(geom, :viewport)`,
     || json_extract(h.tags, '$.addr:street') as address,
   h.osm, h.lon, h.lat
 from pois h
-where h.kind like 'addr:housenumber=%' and within(h.geom, :place)
+where h.tags ->> 'addr:housenumber' is not null and within(h.geom, :place)
   and not exists (select 1 from pois s
-    where s.kind = 'highway=bus_stop' and within(s.geom, around(h.geom, :metres)))
+    where s.tags ->> 'highway' = 'bus_stop' and within(s.geom, around(h.geom, :metres)))
 order by address`,
   },
   {
@@ -363,7 +363,7 @@ order by address`,
     sql: `select h.name, h.osm, n.name as stop, json_extract(n.tags, '$.route_ref') as routes,
   round(n.distance) as metres
 from pois h left join nearest('highway=bus_stop', h.geom) n
-where h.kind = 'amenity=cafe' and within(h.geom, 'Kitchener')
+where h.tags ->> 'amenity' = 'cafe' and within(h.geom, 'Kitchener')
 order by metres`,
   },
   {
@@ -374,7 +374,7 @@ order by metres`,
     sql: `with d as materialized (
   select n.distance as m
   from pois h left join nearest('highway=bus_stop', h.geom) n
-  where h.kind like 'addr:housenumber=%' and within(h.geom, 'Waterloo, Ontario')
+  where h.tags ->> 'addr:housenumber' is not null and within(h.geom, 'Waterloo, Ontario')
 ),
 b as (
   select cast(m / 50 as int) * 50 + 50 as metres, count(*) as n
@@ -423,7 +423,7 @@ from grid left join nearest('shop=supermarket', grid.geom) m`,
   -- The breweries, read once (each once: a brewery may have both tags).
   b as materialized (
     select osm, name, geom, lon, lat from pois
-    where kind in ('craft=brewery', 'microbrewery=yes') and within(geom, :place)
+    where (tags ->> 'craft' = 'brewery' or tags ->> 'microbrewery' = 'yes') and within(geom, :place)
     group by osm
   ),
   -- From the westernmost, each step the nearest one not yet visited.
@@ -451,10 +451,10 @@ from (select * from crawl order by step)
     sql: `select json_extract(a.tags, '$."addr:housenumber"') as number,
   json_extract(a.tags, '$."addr:street"') as street, a.osm, a.lon, a.lat
 from pois a
-where a.kind like 'addr:housenumber=%' and within(a.geom, 'Waterloo, Ontario')
+where a.tags ->> 'addr:housenumber' is not null and within(a.geom, 'Waterloo, Ontario')
   and has_tag(a.tags, 'addr:street')
   and not exists (select 1 from pois s
-    where s.kind like 'highway=%' and intersects(s.shape, 'Waterloo, Ontario')
+    where s.tags ->> 'highway' is not null and intersects(s.shape, 'Waterloo, Ontario')
       and s.name = json_extract(a.tags, '$."addr:street"'))
 order by street, number`,
   },
@@ -474,10 +474,10 @@ order by street, number`,
   -- Roads, biggest first: busy is :busy and every one bigger.
   roads(kind, rank) as (values ('highway=trunk', 1), ('highway=primary', 2), ('highway=secondary', 3), ('highway=tertiary', 4)),
   ways as materialized (
-    select osm, kind, name, shape, junctions from home, pois
-    where kind in ('highway=residential', 'highway=living_street', 'highway=service', 'highway=footway',
-        'highway=path', 'highway=cycleway', 'highway=unclassified',
-        'highway=tertiary', 'highway=secondary', 'highway=primary', 'highway=trunk')
+    select osm, 'highway=' || (tags ->> 'highway') as kind, name, shape, junctions from home, pois
+    where tags ->> 'highway' in ('residential', 'living_street', 'service', 'footway',
+        'path', 'cycleway', 'unclassified',
+        'tertiary', 'secondary', 'primary', 'trunk')
       and within(pois.geom, around(home.geom, :metres))
     group by osm
   ),
@@ -521,10 +521,10 @@ select 'home', '#111827', null, geom from home`,
   },
   {
     label: "Kitchener's commonest amenities",
-    sql: `select substr(kind, 9) as amenity, count(*) as n
+    sql: `select tags ->> 'amenity' as amenity, count(*) as n
 from pois
-where kind like 'amenity=%' and within(geom, 'Kitchener')
-group by kind
+where tags ->> 'amenity' is not null and within(geom, 'Kitchener')
+group by amenity
 order by n desc limit 20`,
   },
   {
@@ -532,7 +532,7 @@ order by n desc limit 20`,
     shows: "map",
     sql: `select name, json_extract(tags, '$.religion') as religion, lon, lat
 from pois
-where kind = 'amenity=place_of_worship' and within(geom, 'Kitchener')
+where tags ->> 'amenity' = 'place_of_worship' and within(geom, 'Kitchener')
 order by religion nulls last`,
   },
   {
@@ -542,10 +542,10 @@ order by religion nulls last`,
     sql: `select 'Kitchener' as name, 'boundary' as layer, '#6b7280' as color, 0 as opacity, null as size, outline('Kitchener') as shape
 union all
 select name, 'parks', 'green', null, null, shape
-from pois where kind = 'leisure=park' and within(geom, 'Kitchener')
+from pois where tags ->> 'leisure' = 'park' and within(geom, 'Kitchener')
 union all
 select name, 'bus stops', 'blue', null, 3, geom
-from pois where kind = 'highway=bus_stop' and within(geom, 'Kitchener')`,
+from pois where tags ->> 'highway' = 'bus_stop' and within(geom, 'Kitchener')`,
   },
   {
     label: "Kitchener's neighbourhoods, coloured by their playgrounds",
@@ -554,8 +554,8 @@ from pois where kind = 'highway=bus_stop' and within(geom, 'Kitchener')`,
     sql: `with n as (
   select n.osm, n.name, count(p.osm) as playgrounds, n.shape
   from pois n
-  left join pois p on p.kind = 'leisure=playground' and within(p.geom, n.shape)
-  where n.kind = 'boundary=administrative' and has_tag(n.tags, 'admin_level=10')
+  left join pois p on p.tags ->> 'leisure' = 'playground' and within(p.geom, n.shape)
+  where n.tags ->> 'boundary' = 'administrative' and has_tag(n.tags, 'admin_level=10')
     and within(n.geom, 'Kitchener') and json_extract(n.shape, '$.type') in ('Polygon', 'MultiPolygon')
   group by n.osm
 )
@@ -570,14 +570,14 @@ from n order by name`,
     shows: "map",
     sql: `with park as (
   select osm, name, lon, lat, geom, shape from pois
-  where kind = 'leisure=park' and name is not null and within(geom, 'Waterloo, Ontario')
+  where tags ->> 'leisure' = 'park' and name is not null and within(geom, 'Waterloo, Ontario')
 ), stop as (
   select p.name as park, p.lon as plon, p.lat as plat, s.osm, s.name, s.lon, s.lat, s.geom
   from park p, nearest('highway=bus_stop', p.geom) s
 ), route as (
   select distinct r.osm, json_extract(r.tags, '$.ref') as ref, r.shape
   from (select distinct osm from stop) s, pois r, json_each(r.members) m
-  where r.kind = 'route=bus' and within(r.geom, 'Region of Waterloo') and m.value ->> 'osm' = s.osm
+  where r.tags ->> 'route' = 'bus' and within(r.geom, 'Region of Waterloo') and m.value ->> 'osm' = s.osm
 )
 select name, 'parks' as layer, shape from park
 union all
@@ -595,8 +595,8 @@ select 'Route ' || ref, 'bus routes', shape from route`,
     sql: `select n.name, count(c.osm) as cafes, centroid(n.shape) as shape,
   4 + 3 * sqrt(count(c.osm)) as size, count(c.osm) as label
 from pois n
-join pois c on c.kind = 'amenity=cafe' and within(c.geom, n.shape)
-where n.kind = 'boundary=administrative' and has_tag(n.tags, 'admin_level=10')
+join pois c on c.tags ->> 'amenity' = 'cafe' and within(c.geom, n.shape)
+where n.tags ->> 'boundary' = 'administrative' and has_tag(n.tags, 'admin_level=10')
   and within(n.geom, 'Kitchener') and json_extract(n.shape, '$.type') in ('Polygon', 'MultiPolygon')
 group by n.osm order by cafes desc`,
   },
@@ -605,9 +605,9 @@ group by n.osm order by cafes desc`,
     caption: "Each route's `color` is its OSM `colour` tag; `size` draws the light rail thicker.",
     shows: "map",
     sql: `select json_extract(tags, '$.name') as name, json_extract(tags, '$.colour') as color,
-  case when kind = 'route=light_rail' then 5 else 2 end as size, shape
+  case when tags ->> 'route' = 'light_rail' then 5 else 2 end as size, shape
 from pois
-where kind in ('route=bus', 'route=light_rail') and intersects(shape, 'Kitchener')
+where tags ->> 'route' in ('bus', 'light_rail') and intersects(shape, 'Kitchener')
   and tags ->> 'network' in ('Grand River Transit', 'Ion')
 order by size`,
   },
@@ -618,8 +618,8 @@ order by size`,
     sql: `with n as (
   select n.osm, n.name, count(c.osm) as cafes, area(n.shape) / 1e6 as km2, n.shape
   from pois n
-  left join pois c on c.kind = 'amenity=cafe' and within(c.geom, n.shape)
-  where n.kind = 'boundary=administrative' and has_tag(n.tags, 'admin_level=10')
+  left join pois c on c.tags ->> 'amenity' = 'cafe' and within(c.geom, n.shape)
+  where n.tags ->> 'boundary' = 'administrative' and has_tag(n.tags, 'admin_level=10')
     and within(n.geom, 'Kitchener') and json_extract(n.shape, '$.type') in ('Polygon', 'MultiPolygon')
   group by n.osm
 )
@@ -634,13 +634,13 @@ from n order by per_km2 desc`,
     caption: "`outline(around(geom, 1000))` draws the circle that `within()` reads.",
     shows: "map",
     sql: `with lib as (
-  select name, geom from pois where kind = 'amenity=library' and within(geom, 'Kitchener')
+  select name, geom from pois where tags ->> 'amenity' = 'library' and within(geom, 'Kitchener')
 )
 select name, '1 km around' as layer, outline(around(geom, 1000)) as shape from lib
 union all
 select distinct s.name, 'schools within 1 km', s.geom
 from lib l, pois s
-where s.kind = 'amenity=school' and within(s.geom, around(l.geom, 1000))
+where s.tags ->> 'amenity' = 'school' and within(s.geom, around(l.geom, 1000))
 union all
 select name, 'libraries', geom from lib`,
   },
@@ -657,7 +657,7 @@ select name, 'libraries', geom from lib`,
     when n.distance < 800 then '#fbbf24' else '#dc2626' end as color,
   3 as size
 from pois h left join nearest('highway=bus_stop', h.geom) n
-where h.kind like 'addr:housenumber=%' and within(h.geom, 'Waterloo, Ontario')
+where h.tags ->> 'addr:housenumber' is not null and within(h.geom, 'Waterloo, Ontario')
 order by n.distance is null, n.distance`,
   },
   {
@@ -665,7 +665,7 @@ order by n.distance is null, n.distance`,
     caption: "Each row in `names` has one kind. To get the full list for that object, join to the `pois` table on its OSM id.",
     sql: `select distinct n.osm, n.kind, t.key || '=' || t.value as tag
 from names n
-join pois p on p.kind = n.kind and within(p.geom, around(n.geom, 10)) and p.osm = n.osm,
+join pois p on has_tag(p.tags, n.kind) and within(p.geom, around(n.geom, 10)) and p.osm = n.osm,
   json_each(p.tags) t
 where n.name = 'Kitchener City Hall' and within(n.geom, 'Kitchener')`,
   },
@@ -714,11 +714,11 @@ from near`,
     sql: `with top as materialized (
   select m.value ->> 'osm' as osm, count(distinct r.osm) as routes
   from pois r, json_each(r.members) m
-  where r.kind = 'route=bus' and within(r.geom, 'Kitchener') and m.value ->> 'osm' like 'w%'
+  where r.tags ->> 'route' = 'bus' and within(r.geom, 'Kitchener') and m.value ->> 'osm' like 'w%'
   group by 1),
 streets as materialized (
   select osm, name, shape from pois
-  where kind like 'highway=%' and within(geom, 'Kitchener'))
+  where tags ->> 'highway' is not null and within(geom, 'Kitchener'))
 select s.name, t.routes, s.shape, 1 + t.routes / 2.0 as size,
   case when t.routes >= 8 then '#b91c1c' when t.routes >= 4 then '#f97316' else '#fbbf24' end as color
 from top t join streets s using (osm)

@@ -38,7 +38,10 @@ installTables(sqlite3, db, (q) => {
 }, scans);
 db.exec("create table ref(kind text, name text, osm text)");
 for (const f of feats) db.exec({ sql: "insert into ref values (?, ?, ?)", bind: [`water=${f.tags.water}`, f.tags.name ?? null, f.osm] });
-const run = (sql) => { scans.length = 0; reads.length = 0; return db.exec({ sql, rowMode: "array", returnValue: "resultRows" }); };
+// (pois' kind is its hidden _tag now, #868: the read's tag, as kind was. a.kind's value, a
+// row's own: osm_summary(a.tags). Its like: has_tag's key.)
+const asTag = (sql) => sql.replace("b.kind = a.kind", "b._tag = osm_summary(a.tags)").replace(/\b(\w+\.)?kind like '([^=']+)=%'/g, (_, a, k) => `has_tag(${a || ""}tags, '${k}')`).replace(/\b(\w+\.)?kind\b/g, "$1_tag");
+const run = (sql) => { scans.length = 0; reads.length = 0; return db.exec({ sql: asTag(sql), rowMode: "array", returnValue: "resultRows" }); };
 const asRef = (sql) => sql.replace(/\bpois\b/g, "ref").replace(/\s+and\s+within\(\w*\.?geom, 'K'\)/g, "");
 
 const QUERIES = [

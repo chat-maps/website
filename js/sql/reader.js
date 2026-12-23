@@ -406,7 +406,7 @@ async function pois({ rules, anyKind = false, relation = null, tagged = null, bb
       else {
         const [k] = tagged;
         const why = `the tag index doesn't have every feature with ${k}: some roads, buildings or points have it, and only their tiles do`;
-        const err = bbox && tilesNeed < Infinity ? `over budget: has_tag(tags, '${k}') in this box needs at least ${mb(spent + tilesNeed)}, its tiles (${why}), over its ${mb(budget)} budget. Add a kind (kind = 'amenity=cafe'), or a smaller box` : `has_tag(tags, '${k}') needs a box (within(geom, …)) or a kind (kind = 'amenity=cafe'): ${why}`;
+        const err = bbox && tilesNeed < Infinity ? `over budget: has_tag(tags, '${k}') in this box needs at least ${mb(spent + tilesNeed)}, its tiles (${why}), over its ${mb(budget)} budget. Add another tag (tags ->> 'amenity' = 'cafe'), or a smaller box` : `has_tag(tags, '${k}') needs a box (within(geom, …)) or another tag (tags ->> 'amenity' = 'cafe'): ${why}`;
         if (!(limit > 0)) throw new Error(err);
         short = (found) => new Error(`${err}. (With the limit: ${found} found in the tag index, of the ${limit} asked for)`);
       }
@@ -494,8 +494,8 @@ async function pois({ rules, anyKind = false, relation = null, tagged = null, bb
   if (costly && !ahead) {
     const p = await readMap((g, signal) => g.query({ bbox, ...(boxes ? { boxes } : {}), filter, ring, points: !ring, shapes: wantsShapes(fields), members: fields.includes("members"), plan: true, ...(tilesOnly ? { copy: false } : {}), signal }));
     // (junctions' read, its arms: every way's, and a road's tag to suggest.)
-    const [what, eg] = fields.includes("arms") ? ["way", "highway=residential"] : ["feature", "amenity=cafe"];
-    if (spent + p.bytes > budget) throw new Error(`over budget: every ${what} in this box needs at least ${mb(spent + p.bytes)}, over its ${mb(budget)} budget. Add a tag (kind = '${eg}'), or a smaller box`);
+    const [what, eg] = fields.includes("arms") ? ["way", "tags ->> 'highway' = 'residential'"] : ["feature", "tags ->> 'amenity' = 'cafe'"];
+    if (spent + p.bytes > budget) throw new Error(`over budget: every ${what} in this box needs at least ${mb(spent + p.bytes)}, over its ${mb(budget)} budget. Add a tag (${eg}), or a smaller box`);
   }
   const q = { rules, anyKind, bbox, boxes, fields, filter, later, ranks: fields.includes("flags") ? await ranksIn(bbox) : null };
   // (Every kind: no key's counts to rank its tiles by; a small box, read whole. A ring: its
