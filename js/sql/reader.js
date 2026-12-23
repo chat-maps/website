@@ -147,7 +147,7 @@ function answer(msg) {
 // U+0001. (db.js rowsOf reads it.) From chunks as names.js searchColumns gives them
 // ({ n, cols, area }), each from `from` on (a scan's first rows, sent already, left out).
 const enc = new TextEncoder();
-const INTS = new Set(["x", "y", "count", "least", "most"]);
+const INTS = new Set(["x", "y", "count", "least", "most", "later"]);
 function answerRows(meta, chunks, fields) {
   const t0 = performance.now();
   const live = chunks.filter((c) => c.n > c.from);
@@ -315,8 +315,13 @@ const TAG_FIRST = 8; // (blocks: a has_tag() with a limit, anywhere: its first r
 // their points (query's points), so a feature whose point is outside the box has no huge
 // shape read for it, nor its members' (#779): its row isn't kept. Nor a routes block whose
 // rows' points miss it (#724).
-async function pois({ rules, anyKind = false, relation = null, tagged = null, bbox, boxes, fields, ahead = false, limit = null, rank = null, ring = false, costly = false, alt = null }) {
+async function pois({ rules, anyKind = false, relation = null, tagged = null, bbox, boxes, fields, ahead = false, limit = null, rank = null, ring = false, costly = false, alt = null, later: lazy = false }) {
   const filter = filterFor(["rules", rules]);
+  // (Huge shapes and relations' shapes from their members: read only for the rows whose
+  // shape SQLite reads (tables.js asks: laterRows), #860. Not for intersects(), which
+  // keeps rows by their shapes.)
+  const later = lazy && !ring && wantsShapes(fields);
+  const shapes = { shapes: wantsShapes(fields), ...(later ? { later: true } : {}) };
   // A relation by its id, anywhere (#685: js/goblin/index.js relation), if its tags pass.
   if (relation != null && !bbox) {
     const fc = await readMap((g, signal) => g.relation(relation, { shapes: wantsShapes(fields), members: fields.includes("members"), signal }));
@@ -403,7 +408,7 @@ async function pois({ rules, anyKind = false, relation = null, tagged = null, bb
       // here, not after 4.5 MB of pages say they're 69 MB.)
       const p = await g.tagPlan(k, v, slice);
       over(p.pageBytes + 100 * p.these);
-      const q = { tagged: slice ? [k, v, ...slice] : tagged, bbox: bbox || [-180, -90, 180, 90], ...(boxes ? { boxes } : {}), filter, tagsApart: true, shapes: wantsShapes(fields), members: fields.includes("members"), signal };
+      const q = { tagged: slice ? [k, v, ...slice] : tagged, bbox: bbox || [-180, -90, 180, 90], ...(boxes ? { boxes } : {}), filter, tagsApart: true, ...shapes, members: fields.includes("members"), signal };
       over((await g.query({ ...q, plan: true })).bytes);
       return g.query(q);
     });
@@ -418,7 +423,7 @@ async function pois({ rules, anyKind = false, relation = null, tagged = null, bb
     } else features = (await read(null)).features;
     // (popularity: the box's ranks; anywhere, none to read: empty.)
     const ranks = fields.includes("flags") && bbox ? await ranksIn(bbox) : null;
-    return { scan: 0, chunks: [poiChunk(features, { rules, anyKind, fields, ranks })], fields, done: true, areas: 1, read: 1, unit: "box" };
+    return { scan: 0, chunks: [poiChunk(features, { rules, anyKind, fields, ranks, later })], fields, done: true, areas: 1, read: 1, unit: "box" };
   }
   // ahead: a join's inner reads, the whole of them at once (tables.js holds them): only if
   // that's cheap, what it would read at most a quarter of the budget left and MAX_AHEAD.
@@ -436,7 +441,7 @@ async function pois({ rules, anyKind = false, relation = null, tagged = null, bb
   if (limit > 0 && costly && anyKind && !ahead) {
     const small = (t) => (t.bytes < SOME_ROWS ? 1 : 0);
     const tiles = (await readMap((g) => g.tilesFor(bbox))).sort((a, b) => b.zoom - a.zoom || small(a) - small(b) || a.bytes - b.bytes).map((t) => t.tip);
-    const q = { rules, anyKind, bbox, boxes, fields, filter, ring, ranks: fields.includes("flags") ? await ranksIn(bbox) : null };
+    const q = { rules, anyKind, bbox, boxes, fields, filter, ring, later, ranks: fields.includes("flags") ? await ranksIn(bbox) : null };
     const scan = { id: ++lastScan, pois: q, seen: new Set(), areas: boxes?.length || 1, tiles, at: 0, step: 1 };
     const features = await nextTiles(scan, 2 * limit);
     scans.set(scan.id, scan);
@@ -454,11 +459,11 @@ async function pois({ rules, anyKind = false, relation = null, tagged = null, bb
     const [what, eg] = fields.includes("arms") ? ["way", "highway=residential"] : ["feature", "amenity=cafe"];
     if (spent + p.bytes > budget) throw new Error(`over budget: every ${what} in this box needs at least ${mb(spent + p.bytes)}, over its ${mb(budget)} budget. Add a tag (kind = '${eg}'), or a smaller box`);
   }
-  const q = { rules, anyKind, bbox, boxes, fields, filter, ranks: fields.includes("flags") ? await ranksIn(bbox) : null };
+  const q = { rules, anyKind, bbox, boxes, fields, filter, later, ranks: fields.includes("flags") ? await ranksIn(bbox) : null };
   // (Every kind: no key's counts to rank its tiles by; a small box, read whole. A ring: its
   // tiles' counts aren't the box's, read whole too.)
   const tips = limit && !ahead && !anyKind && !ring ? await densest({ ...q, boxes: rank || boxes }, limit).catch((e) => { if (/over budget/.test(e?.message)) throw e; return null; }) : null;
-  const fc = await readMap((g, signal) => g.query({ bbox, ...(boxes ? { boxes } : {}), filter, ring, points: !ring, tagsApart: true, shapes: wantsShapes(fields), members: fields.includes("members"), ...(tips ? { tips } : {}), ...(tilesOnly ? { copy: false } : {}), signal }));
+  const fc = await readMap((g, signal) => g.query({ bbox, ...(boxes ? { boxes } : {}), filter, ring, points: !ring, tagsApart: true, ...shapes, members: fields.includes("members"), ...(tips ? { tips } : {}), ...(tilesOnly ? { copy: false } : {}), signal }));
   const n = boxes?.length || 1;
   if (!tips) return { scan: 0, chunks: [poiChunk(fc.features, q)], fields, done: true, areas: n, read: n, unit: "box" };
   // (The rest, if SQLite asks: more() reads it.)
@@ -487,7 +492,7 @@ async function nextTiles(scan, want) {
     const tips = new Set(scan.tiles.slice(scan.at, scan.at + scan.step));
     scan.at += scan.step;
     scan.step *= 2;
-    const fc = await readMap((g, signal) => g.query({ bbox, ...(boxes ? { boxes } : {}), filter, ring, points: !ring, tagsApart: true, shapes: wantsShapes(fields), members: fields.includes("members"), tips, signal }));
+    const fc = await readMap((g, signal) => g.query({ bbox, ...(boxes ? { boxes } : {}), filter, ring, points: !ring, tagsApart: true, ...shapesOf(scan.pois), members: fields.includes("members"), tips, signal }));
     for (const f of fc.features) if (!scan.seen.has(f.id)) { scan.seen.add(f.id); features.push(f); }
   }
   return features;
@@ -502,7 +507,7 @@ async function morePois(scan) {
   scans.delete(scan.id);
   const { bbox, boxes, fields, filter } = scan.pois;
   // (By points: densest's tiles take no ring.)
-  const fc = await readMap((g, signal) => g.query({ bbox, ...(boxes ? { boxes } : {}), filter, points: true, tagsApart: true, shapes: wantsShapes(fields), members: fields.includes("members"), signal }));
+  const fc = await readMap((g, signal) => g.query({ bbox, ...(boxes ? { boxes } : {}), filter, points: true, tagsApart: true, ...shapesOf(scan.pois), members: fields.includes("members"), signal }));
   const rest = fc.features.filter((f) => !scan.seen.has(f.id));
   return { scan: scan.id, chunks: [poiChunk(rest, scan.pois)], fields, done: true, areas: scan.areas, read: scan.areas, unit: "box" };
 }
@@ -525,7 +530,7 @@ async function poisKept(q) {
   return res;
 }
 // (For tests: pois() on this map's data and budget, without the worker's messages.)
-export const forTests = { pois, more, poisKept, answers, keepBytes(n) { KEEP_BYTES = n; }, tagMin(n) { TAG_MIN = n; }, mapFetch: (url, init) => loggedMap(url, init), spent: () => spent, readMap: (read) => readMap(read), use(g, b = Infinity) { answers.clear(); goblin = Promise.resolve(g); budget = b; spent = 0; epoch++; stopped = false; mapStop = new AbortController(); } };
+export const forTests = { pois, more, laterRows, poisKept, answers, keepBytes(n) { KEEP_BYTES = n; }, tagMin(n) { TAG_MIN = n; }, mapFetch: (url, init) => loggedMap(url, init), spent: () => spent, readMap: (read) => readMap(read), use(g, b = Infinity) { answers.clear(); goblin = Promise.resolve(g); budget = b; spent = 0; epoch++; stopped = false; mapStop = new AbortController(); } };
 // The map's data, read for this query (its reads counted, and stopped once it's over
 // budget: signal).
 async function readMap(read) {
@@ -573,6 +578,34 @@ function pointOf(g, i) {
   return pt ? { lon: Math.round(pt[0] * 1e7) / 1e7, lat: Math.round(pt[1] * 1e7) / 1e7 } : {};
 }
 const wantsShapes = (fields) => ["shape", "shape_bin", "junctions", "arms"].some((f) => fields.includes(f));
+// (A scan's later queries: with later as its first's.)
+const shapesOf = (q) => ({ shapes: wantsShapes(q.fields), ...(q.later ? { later: true } : {}) });
+// The fields a row with its shape left for later (index.js query's later, "@later") has
+// only once it's read (laterRows): its shape, and what's made from it (its area, an
+// outline's till then; its junctions' points).
+const LATER = new Set(["shape", "shape_bin", "area", "junctions", "arms"]);
+// Batches with rows whose shapes are for later: id -> their features, the last LATER_KEPT.
+const laterBatches = new Map();
+const LATER_KEPT = 256;
+let lastLater = 0;
+function keepLater(features) {
+  const id = ++lastLater;
+  laterBatches.set(id, features);
+  for (const k of laterBatches.keys()) { if (laterBatches.size <= LATER_KEPT) break; laterBatches.delete(k); }
+  return id;
+}
+// Rows of a batch with shapes for later, theirs read now (tables.js, as SQLite reads a
+// shape): { later: id, rows: [i, …], fields } -> a batch of those rows, those fields (as
+// pois' rows go, answerRows: shape_bin's ints as they are, not JSON's numbers).
+async function laterRows({ later: id, rows, fields }) {
+  const features = laterBatches.get(id);
+  if (!features) throw new Error("pois: that batch's shapes aren't held any more: run the query again");
+  laterBatches.delete(id);
+  laterBatches.set(id, features);
+  const fs = rows.map((i) => features[i]);
+  await readMap((g, signal) => g.shapesFor(fs, { signal }));
+  return { chunks: [poiChunk(fs, { fields })], fields };
+}
 // A row's kind where the query names none (anyKind: has_tag() alone, a box, an id, #748):
 // the tag has_tag() asked for, if it's a kind and the feature has it; else the feature's
 // first kind (js/goblin/kinds.js KEYS' order: amenity before shop, building late); none, NULL.
@@ -640,8 +673,12 @@ const labelOf = (g) => { let c = shapeLabel.get(g); if (c === undefined) shapeLa
 // first's, n + 1 of them, then every row's.)
 export function poiChunk(features, q) {
   const cols = {}, n = features.length;
+  // (Shapes for later: every row's, not only those the map's data left unread, "@later":
+  // a shape as text is most of a row's bytes, and making it, and its area, most of the
+  // time, for rows SQLite mostly doesn't read the shape of, or keeps none of.)
+  const later = q.later && n > 0 && q.fields.some((k) => LATER.has(k));
   for (const k of q.fields) {
-    const of = POI_FIELDS[k];
+    const of = later && LATER.has(k) ? () => (k === "shape_bin" ? null : "") : POI_FIELDS[k];
     if (k === "x" || k === "y") {
       if (cols[k]) continue;
       // (Both at once: a point is worked out, or looked up, once.)
@@ -668,7 +705,9 @@ export function poiChunk(features, q) {
     starts[n] = bytes.length + 1;
     cols[k] = { bytes, starts };
   }
-  return { n, cols, from: 0 };
+  if (!later) return { n, cols, from: 0 };
+  cols.later = new Int32Array(n).fill(1);
+  return { n, cols, from: 0, later: keepLater(features), features };
 }
 
 // osm_id(place) (#705): the place's id, found as within() finds it (the map's search: its
@@ -720,9 +759,14 @@ onmessage = async ({ data: m }) => {
       if (q.begin) { epoch++; spent = 0; held = 0; stopped = false; mapStop = new AbortController(); budget = q.budget ?? Infinity; timing = { searchMs: 0, encodeMs: 0 }; return answer({}); }
       if (q.timing) return answer({ timing });
       const t0 = performance.now();
-      const res = q.towns ? await townsOf(q) : q.crossUnder ? await crossUnder(q) : q.placeId != null ? await placeId(q) : q.place != null ? await outline(q) : q.rules ? await poisKept(q) : q.scan != null ? await more(q) : await search(q);
+      const res = q.towns ? await townsOf(q) : q.later != null && q.rows ? await laterRows(q) : q.crossUnder ? await crossUnder(q) : q.placeId != null ? await placeId(q) : q.place != null ? await outline(q) : q.rules ? await poisKept(q) : q.scan != null ? await more(q) : await search(q);
       timing.searchMs += performance.now() - t0;
-      if (res.chunks) { const { chunks, fields, ...meta } = res; answerRows(meta, chunks, fields); } else answer(res);
+      if (res.chunks) {
+        const { chunks, fields, ...meta } = res, later = chunks[0]?.later;
+        // (Kept again: a whole answer given again, poisKept's.)
+        if (later && !laterBatches.has(later)) laterBatches.set(later, chunks[0].features);
+        answerRows(later ? { ...meta, later } : meta, chunks, later ? [...fields, "later"] : fields);
+      } else answer(res);
     } catch (e) {
       answer({ error: stopped ? "stopped" : String(e?.message || e) });
     }
