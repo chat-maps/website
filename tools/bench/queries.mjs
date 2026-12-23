@@ -3,6 +3,8 @@
 // Files are tokens, so one query runs on either copy (tools/bench/duckdb.mjs files):
 //   {lc:LAYER}       a Layercake layer: pois, highways, buildings, boundaries, parks, ...
 //   {ov:THEME/TYPE}  an Overture type: places/place, base/infrastructure, ...
+//   {ov:THEME/TYPE@W,S,E,N}  the same, in a box (ov()): remote, only the files whose STAC bbox
+//                    meets it, as a client that reads Overture's catalogue first would
 // The region is Ontario: OpenPlanetData's CA-ON GOB and PBF of 2026-12-13, and Overture's
 // 2026-12-16.0 cut to Ontario. Boxes are [west, south, east, north].
 
@@ -19,6 +21,9 @@ const polygon = ([w, s, e, n]) => JSON.stringify({ type: "Polygon", coordinates:
 // GeoParquet: a box against a row's bbox column (what row-group stats can skip by).
 const meets = ([w, s, e, n], t = "") => `${t}bbox.xmin <= ${e} and ${t}bbox.xmax >= ${w} and ${t}bbox.ymin <= ${n} and ${t}bbox.ymax >= ${s}`;
 
+// An Overture type, in the box its query keeps to.
+const ov = (type, box) => `'{ov:${type}@${box.join(",")}}'`;
+
 const K = BOXES.kitchener, O = BOXES.ontario, T = BOXES.toronto, D = BOXES.downtown;
 
 export const QUERIES = [
@@ -30,7 +35,7 @@ export const QUERIES = [
 from '{lc:pois}' where amenity = 'cafe' and ${meets(K)}`,
     // (Overture's places are mostly not OSM's: its own categories.)
     overture: `select names.primary as name, st_x(geometry) as lon, st_y(geometry) as lat
-from '{ov:places/place}' where basic_category in ('cafe', 'coffee_shop') and ${meets(K)}`,
+from ${ov("places/place", K)} where basic_category in ('cafe', 'coffee_shop') and ${meets(K)}`,
   },
   {
     id: "2-hospitals-big-box",
@@ -39,7 +44,7 @@ from '{ov:places/place}' where basic_category in ('cafe', 'coffee_shop') and ${m
     layercake: `select name[1] as name, st_x(st_centroid(geometry)) as lon, st_y(st_centroid(geometry)) as lat
 from '{lc:pois}' where amenity = 'hospital' and ${meets(O)}`,
     overture: `select names.primary as name, st_x(geometry) as lon, st_y(geometry) as lat
-from '{ov:places/place}' where basic_category = 'hospital' and ${meets(O)}`,
+from ${ov("places/place", O)} where basic_category = 'hospital' and ${meets(O)}`,
   },
   {
     id: "3-rare-tag-anywhere",
@@ -90,10 +95,10 @@ where b.kind = 'amenity=bicycle_parking' and within(b.geom, around(s.geom, 100))
 group by s.osm`,
     layercake: null,
     overture: `with station as (
-  select id, names.primary as name, geometry from '{ov:base/infrastructure}'
+  select id, names.primary as name, geometry from ${ov("base/infrastructure", T)}
   where class in ('railway_station', 'subway_station') and ${meets(T)}),
 bike as (
-  select try_cast(source_tags['capacity'] as integer) as cap, geometry from '{ov:base/infrastructure}'
+  select try_cast(source_tags['capacity'] as integer) as cap, geometry from ${ov("base/infrastructure", [T[0] - 0.002, T[1] - 0.001, T[2] + 0.002, T[3] + 0.001])}
   where class = 'bicycle_parking' and ${meets([T[0] - 0.002, T[1] - 0.001, T[2] + 0.002, T[3] + 0.001])})
 select sum(b.cap) as cap, s.name as station
 from station s, bike b
@@ -113,7 +118,7 @@ from '{lc:highways}'
 where ${meets(K)} and st_geometrytype(geometry) in ('LINESTRING', 'MULTILINESTRING')
 group by highway order by metres desc`,
     overture: `select sum(st_length_spheroid(geometry)) as metres, class as highway
-from '{ov:transportation/segment}'
+from ${ov("transportation/segment", K)}
 where subtype = 'road' and ${meets(K)}
 group by highway order by metres desc`,
   },
@@ -146,7 +151,7 @@ where len(list_filter(routes, lambda r: r.network = 'CA:ON:primary' and r.ref = 
     title: "Every building in downtown Kitchener, at full detail",
     ours: `select osm, shape from pois where kind like 'building=%' and ${lonlat(D)}`,
     layercake: `select type, id, geometry from '{lc:buildings}' where ${meets(D)}`,
-    overture: `select id, geometry from '{ov:buildings/building}' where ${meets(D)}`,
+    overture: `select id, geometry from ${ov("buildings/building", D)} where ${meets(D)}`,
   },
 ];
 

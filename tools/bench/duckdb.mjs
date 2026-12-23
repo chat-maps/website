@@ -15,9 +15,14 @@ const overtureFiles = (dir) => (ovFiles ||= JSON.parse(readFileSync(`${dir}/over
 export function files(sql, mode, dir = process.env.BENCH_DIR) {
   return sql
     .replace(/\{lc:([a-z_]+)\}/g, (_, l) => (mode === "local" ? `${dir}/layercake/${l}.parquet` : `https://data.openstreetmap.us/layercake/${l}.parquet`))
-    // (Quoted, a file; remote, read_parquet of the list of them.)
-    .replace(/'\{ov:([a-z_]+)\/([a-z_]+)\}'/g, (_, t, y) =>
-      mode === "local" ? `'${dir}/overture/${t}-${y}.parquet'` : `read_parquet([${overtureFiles(dir)[`${t}/${y}`].map((u) => `'${u}'`).join(", ")}])`);
+    // (Quoted, a file; remote, read_parquet of the list of them: in a box, those whose STAC
+    // bbox meets it.)
+    .replace(/'\{ov:([a-z_]+)\/([a-z_]+)(?:@([-\d.,]+))?\}'/g, (_, t, y, box) => {
+      if (mode === "local") return `'${dir}/overture/${t}-${y}.parquet'`;
+      const [w, s, e, n] = box ? box.split(",").map(Number) : [-180, -90, 180, 90];
+      const hit = overtureFiles(dir)[`${t}/${y}`].filter(({ bbox: b }) => b[0] <= e && b[2] >= w && b[1] <= n && b[3] >= s);
+      return `read_parquet([${hit.map((f) => `'${f.href}'`).join(", ")}])`;
+    });
 }
 
 // (geometry_always_xy: lon, lat, as GeoParquet has them, for the spheroid functions.)
