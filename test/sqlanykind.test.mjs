@@ -1,5 +1,5 @@
 // The SQL page's pois without a tag: in a small box, every feature (js/sql/tables.js
-// pois.plan, js/sql/reader.js poiRows anyKind): a row a feature, kind NULL.
+// pois.plan, js/sql/reader.js poiRows anyKind): a row a feature, its first kind (#748).
 import test from "node:test";
 import assert from "node:assert/strict";
 globalThis.onmessage = null; // (reader.js is a worker: it sets its own)
@@ -19,11 +19,11 @@ test("pois.plan: no tag, any box reads every kind; one over 1 km across, its cos
   assert.equal(TABLES.pois.plan({}, null, null, ["osm"]), null);
 });
 
-test("poiRows anyKind: a row a feature, its kind NULL (none asked for)", () => {
+test("poiRows anyKind: a row a feature, its first kind; none, NULL (#748)", () => {
   const f = (tags) => ({ type: "Feature", properties: { ...tags, "@type": "way", "@id": 1 }, geometry: { type: "Point", coordinates: [-80.5, 43.4] } });
   const q = { rules: [{}], anyKind: true, fields: ["kind", "osm"] };
   const rows = poiRows([f({ amenity: "parking", building: "yes" }), f({ note: "x" })], q);
-  assert.deepEqual(rows.map((r) => r.kind), [null, null]);
+  assert.deepEqual(rows.map((r) => r.kind), ["amenity=parking", null]);
 });
 
 test("pois.plan: kind like takes a key or value with _ in it, as itself (#679)", () => {
