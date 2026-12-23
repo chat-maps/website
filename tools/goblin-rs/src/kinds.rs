@@ -7,7 +7,8 @@
 // themed's index.json kindKeys; COVER_MAX: how rare (0.02 of the theme's weight; 0: none).
 // Huge shapes aren't copied: a block points at the tile pack's. (The other themes a query
 // reads from the tiles, as ever: their heads or columns say which.) With COPY=areas, the
-// named-areas copy (#383).
+// named-areas copy (#383); with COPY=both, both, from one read of the sidecar (TMP_DIR, if
+// set, a copy's with -kinds or -areas after it).
 // SIDECAR_DIR: the tiles GOBLIN_DIR was made from (goblin-rs themed), read again here the
 // same way, so a block's records are the tiles' own. Writes into GOBLIN_DIR kinds.N.pack
 // and kinds.json, and lists them in its index.json ("kinds"). In two passes: the tiles'
@@ -27,7 +28,7 @@
 // [types, themes, { key: entries }], of at most CAP_BLOCK (a block's) or CAP (a
 // directory's) values a key: past that, "some value"; written with the keys of the same
 // entries together. A kind's tree: up to ROOT refs.
-//   goblin-rs kinds SIDECAR_DIR GOBLIN_DIR   [COPY=areas, COVER_MAX, JOBS, PART_MAX, KEYS=all,
+//   goblin-rs kinds SIDECAR_DIR GOBLIN_DIR   [COPY=areas|both, COVER_MAX, JOBS, PART_MAX, KEYS=all,
 //   GRID=2, SPLIT_BITS, CELL_MAX, AHEAD_MB, TMP_DIR; BLOCK_KB, CELL_BITS, DIR_KB, ROOT, TOP, CAP, CAP_BLOCK]
 // Blocks and directory pieces are gzipped as the pack is (libdeflate level 9). A cell is
 // split in four past CELL_MAX bytes (1e9) of its records as written
@@ -379,7 +380,8 @@ fn sort_lines(recs: &mut [Line]) {
 
 struct Ctx {
     src: String,
-    areas: bool,
+    /// The copies made, each by whether it's the named areas' (COPY): their buckets apiece.
+    copies: Vec<bool>,
     grid: bool,
     split_bits: u32,
     tips: Vec<String>,
@@ -389,7 +391,8 @@ struct Ctx {
 }
 
 /// Pass 1: a tile's records, by cell.
-fn split(c: &Ctx, ext: &str, k: usize, out: &mut HashMap<u64, Vec<u8>>, sizes: &mut HashMap<u64, usize>, outside: &mut FxHashMap<String, u64>) {
+/// out and sizes: a copy's each, as Ctx::copies; outside: the by-kind copy's.
+fn split(c: &Ctx, ext: &str, k: usize, out: &mut [HashMap<u64, Vec<u8>>], sizes: &mut [HashMap<u64, usize>], outside: &mut FxHashMap<String, u64>) {
     let mut all = tile_records(&c.src, ext, &c.tips[k]);
     if c.grid {
         let mut st = GridStats::default();
@@ -415,69 +418,77 @@ fn split(c: &Ctx, ext: &str, k: usize, out: &mut HashMap<u64, Vec<u8>>, sizes: &
         js_json(&mut key, &b[1]);
         bigs.entry(key).or_default().push(vec![b[0].clone(), b[1].clone(), b[2].clone(), Value::from(end + num(&b[3])), b[4].clone()]);
     }
-    for (n, mut r) in all.into_iter().enumerate() {
-        let key = format!("\"{}\"{}", ["n", "w", "r"][r.t as usize], r.id);
-        // (Whether it's kept, by its tags and its shapes as they came: before it's changed.)
-        if if c.areas { !named_area(&r, bigs.contains_key(&key)) } else { !in_kinds(&r) } {
-            // (Its keys' records it doesn't hold, #789: tags.bin's, so has_tag() of a key
-            // with any, anywhere, isn't answered by it alone. A record in two tiles counted
-            // twice: a count, not 0, all the same.)
-            if !c.areas {
-                for (k, _) in &r.tags {
-                    match outside.get_mut(k.as_str()) {
-                        Some(n) => *n += 1,
-                        None => {
-                            outside.insert(k.clone(), 1);
+    for (n, r0) in all.into_iter().enumerate() {
+        let key = format!("\"{}\"{}", ["n", "w", "r"][r0.t as usize], r0.id);
+        // (Whether each copy keeps it, by its tags and its shapes as they came: before it's
+        // changed; each its own, if both do.)
+        let kept: Vec<bool> = c.copies.iter().map(|&areas| if areas { named_area(&r0, bigs.contains_key(&key)) } else { in_kinds(&r0) }).collect();
+        let last = kept.iter().rposition(|&k| k);
+        let mut r0 = Some(r0);
+        for (ci, &areas) in c.copies.iter().enumerate() {
+            if !kept[ci] {
+                // (Its keys' records it doesn't hold, #789: tags.bin's, so has_tag() of a key
+                // with any, anywhere, isn't answered by it alone. A record in two tiles counted
+                // twice: a count, not 0, all the same.)
+                if !areas {
+                    let r = r0.as_ref().unwrap();
+                    for (k, _) in &r.tags {
+                        match outside.get_mut(k.as_str()) {
+                            Some(n) => *n += 1,
+                            None => {
+                                outside.insert(k.clone(), 1);
+                            }
                         }
                     }
                 }
+                continue;
             }
-            continue;
-        }
-        // (Its huge shapes taken off, kept for the areas' outline.)
-        let big_g = if r.g.as_ref().is_some_and(is_big) {
-            r.sq = None;
-            r.g.take()
-        } else {
-            None
-        };
-        let big_o = if r.o.as_ref().is_some_and(is_big) { r.o.take() } else { None };
-        let mut huge: Option<Vec<Vec<Value>>> = bigs.get(&key).cloned();
-        if c.areas && r.o.is_none() {
-            if let Some(h) = &huge {
-                let has = |k: &str| h.iter().any(|b| b[2].as_str() == Some(k));
-                let g0 = big_g.as_ref().or(r.g.as_ref());
-                let full = if has("o") { big_o.as_ref() } else if matches!(g0, Some(Geom::Polygon(_) | Geom::MultiPolygon(_))) && has("g") { g0 } else { None };
-                if let Some((g, tol)) = full.and_then(simplified) {
-                    r.o = Some(g);
-                    huge = Some(h.iter().map(|b| b.iter().cloned().chain([Value::from(tol)]).collect()).collect());
+            let mut r = if Some(ci) == last { r0.take().unwrap() } else { r0.as_ref().unwrap().clone() };
+            // (Its huge shapes taken off, kept for the areas' outline.)
+            let big_g = if r.g.as_ref().is_some_and(is_big) {
+                r.sq = None;
+                r.g.take()
+            } else {
+                None
+            };
+            let big_o = if r.o.as_ref().is_some_and(is_big) { r.o.take() } else { None };
+            let mut huge: Option<Vec<Vec<Value>>> = bigs.get(&key).cloned();
+            if areas && r.o.is_none() {
+                if let Some(h) = &huge {
+                    let has = |k: &str| h.iter().any(|b| b[2].as_str() == Some(k));
+                    let g0 = big_g.as_ref().or(r.g.as_ref());
+                    let full = if has("o") { big_o.as_ref() } else if matches!(g0, Some(Geom::Polygon(_) | Geom::MultiPolygon(_))) && has("g") { g0 } else { None };
+                    if let Some((g, tol)) = full.and_then(simplified) {
+                        r.o = Some(g);
+                        huge = Some(h.iter().map(|b| b.iter().cloned().chain([Value::from(tol)]).collect()).collect());
+                    }
                 }
             }
-        }
-        let bx = match &r.g {
-            Some(g) => codec_box(g),
-            None => r.b,
-        }
-        .or(r.p.map(|p| [p[0], p[1], p[0], p[1]]));
-        let Some(bx) = bx else { continue };
-        let m = curve((bx[0] + bx[2]) / 2.0, (bx[1] + bx[3]) / 2.0);
-        let cell = m / 4u64.pow(16 - c.split_bits);
-        // (Its parents and junctions not copied, as ever; but a road's, a building's or a
-        // small point's are, #752: the tiles' copy of it isn't read for them.)
-        if c.areas || whole_theme(theme_of(&r)) {
-            (r.pa, r.j) = (None, None);
-        }
-        let mut rec = Vec::new();
-        crate::recbin::write(&mut rec, &r);
-        let weight = rec.len() as u32;
-        let big: Vec<Value> = huge.map_or(Vec::new(), |h| h.into_iter().map(Value::Array).collect());
-        // (Filed under each of its kinds, #442.)
-        for kind in if c.areas { vec![size_class(&bx)] } else { filed_kinds(&r) } {
-            let line = Line { kind, m, tile: k as u32, n: n as u32, bx, big: big.clone(), weight, rec: rec.clone() };
-            let o = out.entry(cell).or_default();
-            let before = o.len();
-            line.write(o);
-            *sizes.entry(cell).or_default() += o.len() - before;
+            let bx = match &r.g {
+                Some(g) => codec_box(g),
+                None => r.b,
+            }
+            .or(r.p.map(|p| [p[0], p[1], p[0], p[1]]));
+            let Some(bx) = bx else { continue };
+            let m = curve((bx[0] + bx[2]) / 2.0, (bx[1] + bx[3]) / 2.0);
+            let cell = m / 4u64.pow(16 - c.split_bits);
+            // (Its parents and junctions not copied, as ever; but a road's, a building's or a
+            // small point's are, #752: the tiles' copy of it isn't read for them.)
+            if areas || whole_theme(theme_of(&r)) {
+                (r.pa, r.j) = (None, None);
+            }
+            let mut rec = Vec::new();
+            crate::recbin::write(&mut rec, &r);
+            let weight = rec.len() as u32;
+            let big: Vec<Value> = huge.map_or(Vec::new(), |h| h.into_iter().map(Value::Array).collect());
+            // (Filed under each of its kinds, #442.)
+            for kind in if areas { vec![size_class(&bx)] } else { filed_kinds(&r) } {
+                let line = Line { kind, m, tile: k as u32, n: n as u32, bx, big: big.clone(), weight, rec: rec.clone() };
+                let o = out[ci].entry(cell).or_default();
+                let before = o.len();
+                line.write(o);
+                *sizes[ci].entry(cell).or_default() += o.len() - before;
+            }
         }
     }
 }
@@ -1317,16 +1328,21 @@ impl Tags {
 }
 
 pub fn run(src: &str, dir: &str) {
-    let areas = std::env::var("COPY").is_ok_and(|v| v == "areas");
+    // (COPY: the by-kind copy (unset), the named areas' (areas), or both from one read of the
+    // sidecar (both): the tiles' records read and split once, then each copy made in turn.)
+    let copies: Vec<bool> = match std::env::var("COPY").as_deref() {
+        Ok("areas") => vec![true],
+        Ok("both") => vec![false, true],
+        _ => vec![false],
+    };
     // (Progress in its log, as the build's: each pass's share done, and the time.)
     let started = std::time::Instant::now();
-    let stem = if areas { "areas" } else { "kinds" };
-    let tmp = std::env::var("TMP_DIR").unwrap_or_else(|_| format!("{dir}/{stem}.tmp"));
+    let stem_of = |areas: bool| if areas { "areas" } else { "kinds" };
+    let tmps: Vec<String> = copies.iter().map(|&areas| std::env::var("TMP_DIR").map(|t| if copies.len() > 1 { format!("{t}-{}", stem_of(areas)) } else { t }).unwrap_or_else(|_| format!("{dir}/{}.tmp", stem_of(areas)))).collect();
     let split_bits = env_num("SPLIT_BITS").map_or(8, |v| v as u32);
     let jobs = (env_or("JOBS", std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1) as f64) as usize).max(1);
     let part_max = env_or("PART_MAX", 4e6) as u64;
     let keys = if std::env::var("KEYS").is_ok_and(|v| v == "all") { None } else { Some(query_keys(&crate::keys::checkout())) };
-    let o = options(areas);
     let cover_max = env_num("COVER_MAX").filter(|v| !v.is_nan()).unwrap_or(0.02);
     let read_index = |d: &str| -> Value { serde_json::from_str(&std::fs::read_to_string(format!("{d}/index.json")).unwrap_or_else(|e| panic!("{d}/index.json: {e}"))).unwrap() };
     let mut index = read_index(dir);
@@ -1335,8 +1351,9 @@ pub fn run(src: &str, dir: &str) {
     }
     let Some(tiles) = index["tiles"].as_array().cloned() else { panic!("kinds: {dir}: its tiles in tiles.bin: list them in index.json") };
     // (Which of the roads', buildings' and small points' kinds it holds too, #752.)
-    let covers = if areas { Default::default() } else { covers_of(&index, cover_max) };
-    for th in crate::themed::COVERABLE.into_iter().filter(|_| !areas) {
+    let kinds_too = copies.contains(&false);
+    let covers = if kinds_too { covers_of(&index, cover_max) } else { Default::default() };
+    for th in crate::themed::COVERABLE.into_iter().filter(|_| kinds_too) {
         let t = &index["kindKeys"][crate::themes::THEMES[th]];
         let total = t["total"].as_f64().unwrap_or(0.0);
         let held: f64 = covers[th].iter().map(|k| t["keys"][*k].as_f64().unwrap_or(0.0)).sum();
@@ -1346,8 +1363,8 @@ pub fn run(src: &str, dir: &str) {
     }
     let _ = COVERS.set(covers.clone());
     let widen_max = env_num("WIDEN_MAX").filter(|v| !v.is_nan()).unwrap_or(0.05);
-    let widen = if areas || widen_max <= 0.0 { FxHashSet::default() } else { widen_of(dir, widen_max) };
-    if !areas {
+    let widen = if !kinds_too || widen_max <= 0.0 { FxHashSet::default() } else { widen_of(dir, widen_max) };
+    if kinds_too {
         eprintln!("widen: {} keys, at most {:.0}% of their records outside the whole themes", widen.len(), 100.0 * widen_max);
     }
     let _ = WIDEN.set(widen);
@@ -1362,11 +1379,13 @@ pub fn run(src: &str, dir: &str) {
         (None, Some(pack)) => vec![(pack.to_string(), 0)],
         _ => panic!("kinds: a packed sidecar only"),
     };
-    let _ = std::fs::remove_dir_all(&tmp);
-    std::fs::create_dir_all(&tmp).unwrap();
+    for tmp in &tmps {
+        let _ = std::fs::remove_dir_all(tmp);
+        std::fs::create_dir_all(tmp).unwrap();
+    }
     let ctx = Ctx {
         src: src.into(),
-        areas,
+        copies: copies.clone(),
         grid: std::env::var("GRID").is_ok_and(|v| v == "2"), // (#646: ~1 m unless GRID=2)
         split_bits,
         tips: tiles.iter().map(|t| { let mut s = String::new(); js_json(&mut s, &t["tip"]); s }).collect(),
@@ -1374,21 +1393,24 @@ pub fn run(src: &str, dir: &str) {
         parts: crate::packparts::PackParts { list: parts.iter().map(|(f, s)| (format!("{dir}/{f}"), *s)).collect() },
     };
 
-    // Pass 1: each worker's records by cell, in its own files (zstd frames, appended).
+    // Pass 1: each worker's records by cell, in its own files (zstd frames, appended), a
+    // copy's in its own TMP_DIR.
     let next = AtomicUsize::new(0);
-    let cell_sizes: Mutex<HashMap<u64, usize>> = Mutex::new(HashMap::new());
+    let cell_sizes: Vec<Mutex<HashMap<u64, usize>>> = copies.iter().map(|_| Mutex::new(HashMap::new())).collect();
     let outside_all: Mutex<FxHashMap<String, u64>> = Mutex::new(FxHashMap::default());
     std::thread::scope(|scope| {
         for me in 0..jobs {
-            let (ctx, next, cell_sizes, ext, tmp, outside_all) = (&ctx, &next, &cell_sizes, &ext, &tmp, &outside_all);
+            let (ctx, next, cell_sizes, ext, tmps, outside_all) = (&ctx, &next, &cell_sizes, &ext, &tmps, &outside_all);
             scope.spawn(move || {
-                let mut out: HashMap<u64, Vec<u8>> = HashMap::new();
-                let mut sizes: HashMap<u64, usize> = HashMap::new();
+                let mut out: Vec<HashMap<u64, Vec<u8>>> = tmps.iter().map(|_| HashMap::new()).collect();
+                let mut sizes: Vec<HashMap<u64, usize>> = tmps.iter().map(|_| HashMap::new()).collect();
                 let mut outside: FxHashMap<String, u64> = FxHashMap::default();
-                let flush = |out: &mut HashMap<u64, Vec<u8>>| {
-                    for (c, b) in out.drain() {
-                        let mut f = std::fs::OpenOptions::new().create(true).append(true).open(format!("{tmp}/{c}.{me}")).unwrap();
-                        f.write_all(&zstd::encode_all(&b[..], 1).unwrap()).unwrap();
+                let flush = |out: &mut [HashMap<u64, Vec<u8>>]| {
+                    for (o, tmp) in out.iter_mut().zip(tmps) {
+                        for (c, b) in o.drain() {
+                            let mut f = std::fs::OpenOptions::new().create(true).append(true).open(format!("{tmp}/{c}.{me}")).unwrap();
+                            f.write_all(&zstd::encode_all(&b[..], 1).unwrap()).unwrap();
+                        }
                     }
                 };
                 loop {
@@ -1397,7 +1419,7 @@ pub fn run(src: &str, dir: &str) {
                         break;
                     }
                     split(ctx, ext, k, &mut out, &mut sizes, &mut outside);
-                    if out.values().map(Vec::len).sum::<usize>() > 64 << 20 {
+                    if out.iter().flat_map(|o| o.values()).map(Vec::len).sum::<usize>() > 64 << 20 {
                         flush(&mut out);
                     }
                     if k % 100 == 99 {
@@ -1405,11 +1427,12 @@ pub fn run(src: &str, dir: &str) {
                     }
                 }
                 flush(&mut out);
-                let mut all = cell_sizes.lock().unwrap();
-                for (c, n) in sizes {
-                    *all.entry(c).or_default() += n;
+                for (all, sizes) in cell_sizes.iter().zip(sizes) {
+                    let mut all = all.lock().unwrap();
+                    for (c, n) in sizes {
+                        *all.entry(c).or_default() += n;
+                    }
                 }
-                drop(all);
                 let mut all = outside_all.lock().unwrap();
                 for (k, n) in outside {
                     *all.entry(k).or_default() += n;
@@ -1417,11 +1440,38 @@ pub fn run(src: &str, dir: &str) {
             });
         }
     });
-    let cell_sizes = cell_sizes.into_inner().unwrap();
     let outside = outside_all.into_inner().unwrap();
-    let mut files: Vec<String> = std::fs::read_dir(&tmp).unwrap().map(|e| e.unwrap().file_name().into_string().unwrap()).collect();
-    files.sort();
-    eprintln!("split: {:.0} MB in {} cells, the most {:.0} MB", cell_sizes.values().sum::<usize>() as f64 / 1e6, cell_sizes.len(), cell_sizes.values().max().copied().unwrap_or(0) as f64 / 1e6);
+    for ((&areas, tmp), cell_sizes) in copies.iter().zip(&tmps).zip(cell_sizes) {
+        let cell_sizes = cell_sizes.into_inner().unwrap();
+        let stem = stem_of(areas);
+        let mut files: Vec<String> = std::fs::read_dir(tmp).unwrap().map(|e| e.unwrap().file_name().into_string().unwrap()).collect();
+        files.sort();
+        let label = if copies.len() > 1 { format!(" ({stem})") } else { String::new() };
+        eprintln!("split{label}: {:.0} MB in {} cells, the most {:.0} MB", cell_sizes.values().sum::<usize>() as f64 / 1e6, cell_sizes.len(), cell_sizes.values().max().copied().unwrap_or(0) as f64 / 1e6);
+        let f = Finish { areas, stem, tmp, dir, split_bits, jobs, part_max, keys: &keys, covers: &covers, started };
+        finish(&f, &mut index, cell_sizes, &outside, files);
+    }
+}
+
+/// A copy's own: as run() had them, for finish.
+struct Finish<'a> {
+    areas: bool,
+    stem: &'a str,
+    tmp: &'a str,
+    dir: &'a str,
+    split_bits: u32,
+    jobs: usize,
+    part_max: u64,
+    keys: &'a Option<std::collections::HashSet<String>>,
+    covers: &'a [Vec<&'static str>; 7],
+    started: std::time::Instant,
+}
+
+/// Pass 2 and the pack, of one copy: its kinds.json (or areas.json) and its entry in
+/// index.json, written.
+fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outside: &FxHashMap<String, u64>, files: Vec<String>) {
+    let Finish { areas, stem, tmp, dir, split_bits, jobs, part_max, keys, covers, started } = *f;
+    let o = options(areas);
 
     // Pass 2: each kind's records in blocks, cell by cell, in Hilbert order (#529): the
     // cells on `jobs` threads at once, each one's blocks made and encoded by its thread

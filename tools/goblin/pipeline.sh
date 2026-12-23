@@ -221,8 +221,13 @@ if ! has kinds 3 || ! has areas 2; then
   fi
   # The by-kind copy (#333) and the named-areas copy (#383), from the sidecar, beside the
   # packs (and listed in their index): before tiles.bin, as they read the index's tiles.
-  has kinds 3 || to "$WORK/kinds.log" step kinds "$B" kinds "$WORK/sidecar" "$WORK/themed"
-  has areas 2 || to "$WORK/areacopy.log" step areacopy env COPY=areas "$B" kinds "$WORK/sidecar" "$WORK/themed"
+  # (Both from one read of the sidecar, COPY=both; one alone if the other's there already.)
+  if ! has kinds 3 && ! has areas 2; then
+    to "$WORK/kinds.log" step kinds env COPY=both "$B" kinds "$WORK/sidecar" "$WORK/themed"
+  else
+    has kinds 3 || to "$WORK/kinds.log" step kinds "$B" kinds "$WORK/sidecar" "$WORK/themed"
+    has areas 2 || to "$WORK/areacopy.log" step areacopy env COPY=areas "$B" kinds "$WORK/sidecar" "$WORK/themed"
+  fi
 fi
 # (DROP_SIDECAR=1: the copies were its last readers, the name index reading the boundaries
 # from themed's file, #666. Without that file, it's dropped after the name index, below.)
