@@ -70,7 +70,7 @@ test("goblin square: every edge tried for the nearest (w1450023731, 0.6 m off sq
   assert.ok(f.err < 0.65, `${f.err}`);
 });
 
-test("goblin square: its corners from its numbers, to the bit (as tools/goblin-rs square_ring)", () => {
+test("goblin square: its corners from its numbers, to the bit (codec 9's, square.mjs fits them)", () => {
   const r = squareRing(-8052000, 4347000, 30, [12, -20]);
   const b = new Float64Array(1), u = new BigUint64Array(b.buffer);
   const bits = r.flat().map((v) => { b[0] = v; return u[0].toString(16); });

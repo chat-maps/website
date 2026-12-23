@@ -8,15 +8,12 @@ use crate::jsmath;
 use std::f64::consts::PI;
 
 pub const METRES: f64 = 111195.0;
-/// Version 11's (goblin-13): walls in 0.1 m steps, kept only if within 0.3 m of the ring as
-/// mapped; before, 0.5 m and 1 m (OLD_STEP).
+/// Walls in 0.1 m steps, kept only if within 0.3 m of the ring as mapped (codec 11; before,
+/// 0.5 m and 1 m: tools/goblin/square.mjs).
 pub const STEP: f64 = 0.1;
 pub const LIMIT: f64 = 0.3;
-pub const OLD_STEP: f64 = 0.5;
 #[cfg(test)]
 const SAMPLE: f64 = 0.1;
-/// Version 9's square rings' first corners: 1e-6° (before, 1e-5°).
-pub const FINE: f64 = 1e6;
 /// Version 11's: to an eighth of a cell (geometry.rs CELL), 8 GeoDesk units.
 pub const EIGHTH: f64 = 8.0;
 /// A mostly-square ring's walls that aren't square, at most (version 11).
@@ -28,12 +25,6 @@ pub fn eighth(p: &Pt) -> (i64, i64) {
 }
 pub fn from_eighth(x: i64, y: i64) -> Pt {
     [crate::mercator::lon_from_x(x as f64 * EIGHTH), crate::mercator::lat_from_y(y as f64 * EIGHTH)]
-}
-
-/// A square ring's corners, closed (before version 11): from its first corner (in 1/unit
-/// degrees), its angle and its walls' numbers, in OLD_STEP.
-pub fn square_ring(x0: i64, y0: i64, angle: i64, d: &[i64], unit: f64) -> Vec<Pt> {
-    square_corners([x0 as f64 / unit, y0 as f64 / unit], angle, d, OLD_STEP)
 }
 
 /// Metres along and across a ring's angle from its first corner, as a point: the same sums
@@ -721,13 +712,6 @@ mod codec_tests {
     use super::*;
     use crate::codec::{encode, Rec, Ring};
     use crate::geometry::Geom;
-
-    // test/goblin-square.test.mjs has the same numbers: the reader's corners, and the writer's bytes.
-    #[test]
-    fn corners_as_js() {
-        let bits: Vec<String> = square_ring(-8052000, 4347000, 30, &[12, -20], 1e5).iter().flatten().map(|v| format!("{:x}", v.to_bits())).collect();
-        assert_eq!(bits, ["c0542147ae147ae1", "4045bc28f5c28f5c", "c05421484a017cec", "4045bc2a7dc2aa58", "c054214a0c1ff6e7", "4045bc29048ece95", "c05421497032f4dc", "4045bc277c8eb399", "c0542147ae147ae1", "4045bc28f5c28f5c"]);
-    }
 
     // A square ring and a mostly-square one (version 11), from a first corner in eighths of
     // a cell: corners and bytes as test/goblin-grid.test.mjs has them.

@@ -171,10 +171,10 @@ fn decode_tiles(b: &[u8]) -> Vec<Tile> {
         }
     };
     let unzig = |n: u64| if n % 2 == 1 { -((n as i64 + 1) / 2) } else { (n / 2) as i64 };
-    // (2: with its themes' blocks, #746, after the rest: read past. Their sizes add up to
-    // their theme's, hashed as a whole here.)
+    // (Its themes' blocks, #746, after the rest: read past. Their sizes add up to their
+    // theme's, hashed as a whole here.)
     let version = get();
-    assert!((1..=3).contains(&version), "tiles.bin: version {version}");
+    assert_eq!(version, 3, "tiles.bin: version 3 only (#785)");
     let n = get() as usize;
     let themes = get() as usize;
     let mut tip = 0i64;
@@ -214,19 +214,17 @@ fn decode_tiles(b: &[u8]) -> Vec<Tile> {
         sizes.push(fields[3][i]);
         tiles.push(Tile { tip: tips[i], zoom: zooms[i], col: place[0][i], row: place[1][i], sizes });
     }
-    if version >= 2 {
-        // (Version 3: a routes block's points' box too, its four bytes.)
-        let mut blocks = vec![0u64; n];
-        for th in 1..themes {
-            for c in blocks.iter_mut() {
-                let k = get();
-                *c += k * if version == 3 && th == 6 { 9 } else { 5 };
-            }
+    // (A routes block's points' box too, its four bytes.)
+    let mut blocks = vec![0u64; n];
+    for th in 1..themes {
+        for c in blocks.iter_mut() {
+            let k = get();
+            *c += k * if th == 6 { 9 } else { 5 };
         }
-        for c in blocks {
-            for _ in 0..c {
-                get();
-            }
+    }
+    for c in blocks {
+        for _ in 0..c {
+            get();
         }
     }
     assert_eq!(at, b.len(), "tiles.bin: bytes left over");
