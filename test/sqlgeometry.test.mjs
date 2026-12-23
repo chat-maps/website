@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { length, area, centroid, intersects, collect, parse, roadLength, cover, distance, dwithin } from "../js/sql/geometry.js";
+import { length, area, centroid, intersects, collect, hull, parse, roadLength, cover, distance, dwithin } from "../js/sql/geometry.js";
 
 // A square 0.01° a side at the equator (~1.11 km), with a hole in its middle; a line
 // through it, one beside it, and points in, on and out.
@@ -45,6 +45,25 @@ test("collect: one kind as its Multi-, kinds mixed as a collection", () => {
   assert.equal(collect([square, pt(0, 0)]).type, "GeometryCollection");
   assert.equal(collect([null, "nope"]), null);
   assert.equal(parse("not json"), null);
+});
+
+test("hull: the convex polygon round a shape's points, a line or a point when that's all", () => {
+  // An L and a point inside it: its hull's the L's box but the notch's corner.
+  const L = { type: "Polygon", coordinates: [[[0, 0], [2, 0], [2, 1], [1, 1], [1, 2], [0, 2], [0, 0]]] };
+  assert.deepEqual(hull(collect([L, pt(0.5, 0.5)])), hull(L));
+  assert.deepEqual(hull(L), { type: "Polygon", coordinates: [[[0, 0], [2, 0], [2, 1], [1, 2], [0, 2], [0, 0]]] });
+  // Its area: the box's but the notch's corner, 7/8 of it (a small one: near flat).
+  const small = (g) => ({ type: "Polygon", coordinates: g.coordinates.map((r) => r.map(([x, y]) => [x / 100, y / 100])) });
+  const box = { type: "Polygon", coordinates: [[[0, 0], [2, 0], [2, 2], [0, 2], [0, 0]]] };
+  assert.ok(Math.abs(area(small(hull(L))) / area(small(box)) - 7 / 8) < 1e-3);
+  // Points along a line (and the same twice), a line; one point, a point; none, null.
+  assert.deepEqual(hull({ type: "MultiPoint", coordinates: [[0, 0], [1, 1], [2, 2], [1, 1]] }), { type: "LineString", coordinates: [[0, 0], [2, 2]] });
+  assert.deepEqual(hull(pt(3, 4)), pt(3, 4));
+  assert.equal(hull(null), null);
+  // A hole's points are inside: the same as without it. Lines and points together.
+  assert.deepEqual(hull(holed), hull(square));
+  // (A point on its edge, through's east end on beside, isn't a corner: a triangle.)
+  assert.deepEqual(hull(collect([JSON.stringify(through), beside])), { type: "Polygon", coordinates: [[[-0.01, 0.005], [0.02, 0], [0.02, 0.01], [-0.01, 0.005]]] });
 });
 
 test("roadLength: a divided stretch counted once, a road's next way not", () => {
@@ -130,4 +149,18 @@ test("dwithin: a shape within metres of another", () => {
   assert.equal(dwithin(pt(0.025, 0.005), beside, 500), false);
   assert.equal(dwithin(pt(1, 1), beside, 1000), false); // (far: by their boxes)
   assert.equal(dwithin(square, through, 0), true);
+});
+
+test("hull: in SQL, of a group's shapes (collect's) and of one", async () => {
+  const { default: sqlite3InitModule } = await import("@sqlite.org/sqlite-wasm");
+  globalThis.onmessage ??= null; // (reader.js, imported by tables.js's imports, is a worker)
+  const { installTables } = await import("../js/sql/tables.js");
+  const sqlite3 = await sqlite3InitModule({ print: () => {}, printErr: () => {} });
+  const db = new sqlite3.oo1.DB(":memory:");
+  installTables(sqlite3, db, () => ({ declined: true }), []);
+  const pts = [[0, 0], [2, 0], [1, 1], [2, 2], [0, 2]].map(([x, y]) => `('${JSON.stringify(pt(x, y))}')`).join(", ");
+  const got = JSON.parse(db.selectValue(`with s(shape) as (values ${pts}) select hull(collect(shape)) from s`));
+  assert.deepEqual(got, { type: "Polygon", coordinates: [[[0, 0], [2, 0], [2, 2], [0, 2], [0, 0]]] });
+  assert.deepEqual(JSON.parse(db.selectValue(`select hull('${JSON.stringify(square)}')`)), square);
+  assert.equal(db.selectValue("select hull(null)"), null);
 });
