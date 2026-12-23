@@ -7,6 +7,61 @@ What a planet build with `tools/goblin/pipeline.sh planet` costs, step by step, 
 
 Each build's record (`tools/goblin/baseline.sh`: its logs, index files, output sizes, machine and commit) is uploaded beside it, as `NAME-baseline`: https://files.furfle.com/site/goblin/planet-YYYYMMDD-baseline/.
 
+## 2026-12-22a: has_tag completeness, rare kind keys copied, and a new name index
+
+A full build, name index included. The changes since 2026-12-21d:
+- The by-kind copy also holds roads, buildings and small points with a rare kind key (PR 772).
+- Keys almost entirely in the copy are copied whole, and `tags.bin` says which keys it has whole, for `has_tag()` (PR 796).
+- Routes blocks are cut by their rows' points (PR 782).
+- Tiles and the copy keep whole tag sets only (PR 786).
+- Every tagged node on a network way is a junction (PR 770).
+- The name index gains addresses' `osm` columns (PR 790).
+
+Without PROFILE.
+
+Pack steps are compared with 2026-12-21d. The name index, crossings, areas and qrank steps are compared with 2026-12-21b, the last build that ran them.
+
+- **Machine:** the same CPX42 (8 shared vCPUs, AMD EPYC Genoa), 15 GB of memory, no swap. Its disk: 248 GB of 301 GB used after the build.
+- **Code:** commit `a650c2a`.
+- **Input:** the planet GOB already in WORK (its file dated 2026-12-22).
+- **Total:** 1 h 55 min of steps, then 1 min 39 s of upload after them (the packs' 7 min ran beside names). Start to finish: 21:56 to 23:54.
+- **Its files:** https://files.furfle.com/site/goblin/planet-20261222a-baseline/
+
+| Step | Time | Peak memory | Before | What it made |
+|---|---:|---:|---:|---|
+| gob | 27 s | 0.0 GB | 16 s, 0.0 GB | the planet GOB |
+| build | 46 min 1 s | **13.0 GB** | 50 min 5 s, 12.9 GB | the sidecar |
+| themed | 20 min 8 s | 5.2 GB | 20 min 0 s, 5.0 GB | packs: 59,209 tiles, 48.0 GB |
+| cellparts | 19 s | 1.9 GB | 32 s, 1.8 GB | the packs' parts, cut at cells |
+| kinds | 15 min 46 s | **8.4 GB** | 15 min 38 s, 8.2 GB | the by-kind copy: 18.3 GB; tags.bin: 0.76 GB in 192 parts |
+| areacopy | 5 min 19 s | 5.7 GB | 6 min 11 s, 5.7 GB | the named-areas copy: 2.6 GB |
+| columns | 31 s | 6.9 GB | 35 s, 6.9 GB | head columns |
+| crossings | 1 min 49 s | 3.0 GB | 2026-12-21b: 2 min 19 s, 2.7 GB | crossings.tsv |
+| tilesbin | 5 s | 1.1 GB | 5 s, 1.1 GB | tiles.bin, in pieces |
+| kindspieces | 4 s | 0.8 GB | 4 s, 0.8 GB | the by-kind directory, in pieces |
+| areas | 2 s | 0.3 GB | 2026-12-21b: 4 s, 0.2 GB | areas for the name index |
+| qrank | 9 s | 0.0 GB | 2026-12-21b: 7 s, 0.0 GB | QRank's SQLite copy, downloaded |
+| names | 24 min 37 s | **13.4 GB** | 2026-12-21b: 28 min 32 s, 12.2 GB | the name index: 29.8 GB |
+| upload | 7 min 0 s | | 6 min 37 s | the packs, with rclone, beside names |
+| upload-names | 1 min 39 s | | 2026-12-21b: 1 min 26 s | the name index, with rclone |
+
+### What it made
+
+| | Files | Size | Before |
+|---|---:|---:|---:|
+| Sidecar | 33,617 | 70.4 GB | 33,401, 69.5 GB |
+| … its packs | | 48.0 GB | 47.8 GB |
+| … the by-kind copy | | 18.3 GB | 18.1 GB |
+| … tags.bin | | 0.76 GB | 0.74 GB |
+| … the named-areas copy | | 2.6 GB | 2.6 GB |
+| Name index | 7,703 | 29.8 GB | 2026-12-21b: 6,832, 26.3 GB |
+
+### Worth watching
+
+- **Memory:** names' peak rose to 13.4 GB from 12.2 GB, close to the machine's 15 GB with no swap. The name index grew 13% (3.5 GB), likely from addresses' `osm` columns (PR 790), not confirmed.
+- **The copy:** only 1% bigger with rare kind keys and widened keys. kinds' log doesn't show how many keys were widened: the pipeline keeps only its stdout. The live files do show `tags.bin`'s complete-key counts: `brand` and `cuisine` complete, `surface` and `postal_code` not.
+- **build:** 4 min faster than 2026-12-21d, on the same shared vCPUs. Not looked into.
+
 ## 2026-12-21d: goblin-14 themes in blocks, the by-kind copy deduped
 
 The sidecar built again from the same planet GOB, then packs at goblin-14: a tile's themes in blocks of 32 kB, each with its box (PR 746, PR 749). With kinds' changes since 2026-12-21c: each block gzipped once (PR 740), records between its passes in recbin (PR 744), a record from several tiles once (PR 750), and `tags.bin` in parts (PR 745). Built with PACKS_ONLY=1: no crossings or name index, the site pairs it with planet-names-20261221b. Without PROFILE.
