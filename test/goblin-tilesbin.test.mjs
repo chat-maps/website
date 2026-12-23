@@ -161,3 +161,17 @@ test("tiles.bin: a box reads only its pieces, the same tiles", async () => {
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("tiles.bin: versions 1 and 2, as planet-20261222a's pieces without routes blocks are", () => {
+  // (As now written: a version, then at the end each tile's count of blocks a theme, 0s here.)
+  const tiles = piecesTiles().map((t) => ({ ...t, chunks: t.chunks.map((c, i) => (i === 6 ? 0 : c)) }));
+  let offset = 0;
+  for (const t of tiles) { t.offset = offset; t.bytes = t.head + t.chunks.reduce((a, c) => a + c, 0); offset += t.bytes; }
+  const now = encodeTiles(tiles, 7);
+  const v2 = Uint8Array.from(now), v1 = now.slice(0, -6 * tiles.length);
+  v2[0] = 2; v1[0] = 1;
+  assert.deepEqual(decodeTiles(v2), tiles);
+  assert.deepEqual(decodeTiles(v1), tiles);
+  v2[0] = 4;
+  assert.throws(() => decodeTiles(v2), /version 4/);
+});
