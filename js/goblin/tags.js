@@ -5,7 +5,7 @@
 // Its root, then the blocks' pages, then each key's section, each piece gzipped:
 //   root: version, hash (1: murmur3, seed 0), F, the count of blocks, PAGE, each page's
 //   length; the count of keys, then each key's name (its UTF-8's length, then it), its
-//   records, its values, its bits, and its pieces' lengths: blocks, table (0: one chunk),
+//   records, its records the copy doesn't hold (0: it has them all, #789), its values, its bits, and its pieces' lengths: blocks, table (0: one chunk),
 //   values (the table and the chunks). A key's section: after the one before.
 //   page: PAGE blocks, each: its start in the pack (its gap from the end of the one
 //   before; the first's from 0), its length, its huge shapes' JSON's length (0: none), it.
@@ -18,8 +18,8 @@
 // hash share a list: one that isn't in the data may match (about 2^-F), and its blocks
 // are read for nothing (their rows are tested after).
 // Every number a varint (7 bits a byte, low first; the top bit: more).
-// In parts (#743, index.json's version 2): tags.N.bin, their starts in its "parts", each
-// piece in one part; the offsets above are in the parts as one. (Version 1: tags.bin.)
+// In parts (#743): tags.N.bin, their starts in index.json's "parts", each piece in one
+// part; the offsets above are in the parts as one. (Version 2, root and files: the one read.)
 
 const utf8 = new TextEncoder(), text = new TextDecoder();
 
@@ -66,7 +66,7 @@ function reader(bytes) {
 export function decodeTagsRoot(bytes, rootLength) {
   const r = reader(bytes);
   const version = r.num(), hash = r.num(), f = r.num(), blocks = r.num(), page = r.num();
-  if (![1, 2].includes(version) || hash !== 1) throw new Error(`goblin: tags.bin version ${version}, hash ${hash}: not read`);
+  if (version !== 2 || hash !== 1) throw new Error(`goblin: tags.bin version ${version}, hash ${hash}: not read`);
   let at = rootLength;
   const pages = [];
   for (let i = 0; i < Math.ceil(blocks / page); i++) { const length = r.num(); pages.push({ at, length }); at += length; }
@@ -74,7 +74,7 @@ export function decodeTagsRoot(bytes, rootLength) {
   for (let n = r.num(); n > 0; n--) {
     const name = text.decode(r.bytes(r.num()));
     // (Version 2, #789: its records the copy doesn't hold. Version 1: not known, null.)
-    const records = r.num(), outside = version >= 2 ? r.num() : null, values = r.num(), bits = r.num(), b = r.num(), t = r.num(), v = r.num();
+    const records = r.num(), outside = r.num(), values = r.num(), bits = r.num(), b = r.num(), t = r.num(), v = r.num();
     keys.set(name, { records, outside, values, bits, blocks: { at, length: b }, table: t ? { at: at + b, length: t } : null, chunks: { at: at + b + t, length: v - t } });
     at += b + v;
   }

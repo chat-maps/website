@@ -6,13 +6,13 @@
 // Columns of unsigned LEB128 varints (signed ones zigzagged), one after another: the
 // tiles' tips (from the one before), zooms, columns and rows (from the one before at
 // that zoom), features, heads, way names, huge shapes, each theme's chunk, then their
-// poi pieces (how many, then each's size; poi's chunk is their sum). Version 2 (#724), where
-// a tile has blocks: then each other theme's blocks (how many, by theme then tile), then each
-// block's size and box (blockBox's four bytes; a theme's chunk is its blocks'). Version 3: a
-// routes block's then its points' box too (four more, #724). Then gzipped.
+// poi pieces (how many, then each's size; poi's chunk is their sum), then each other theme's
+// blocks (#724: how many, by theme then tile; 0, none), then each block's size and box
+// (blockBox's four bytes; a theme's chunk is its blocks'), a routes block's then its points'
+// box too (four more). Then gzipped. (Version 3: the one there is.)
 import { bboxFromBox, tileBounds, columnFromX, rowFromY, xFromLon, yFromLat } from "../gob/mercator.js";
 
-export const TILES_BIN = 1; // (its version; 2 with blocks, 3 with routes' points boxes, #724)
+export const TILES_BIN = 3; // (its version)
 const ROUTES = 6;
 const r5 = (v) => Math.round(v * 1e5) / 1e5 + 0; // (+ 0: not -0)
 /** A tile's box, as index.json has it (goblin-rs). */
@@ -66,13 +66,10 @@ export function encodeTiles(tiles, themes) {
   for (let i = 0; i < themes; i++) for (const t of tiles) put(i === 0 && t.pieces ? 0 : t.chunks[i]);
   for (const t of tiles) put(t.pieces ? t.pieces.length : 0);
   for (const t of tiles) for (const p of t.pieces || []) put(p);
-  if (tiles.some((t) => t.blocks)) {
-    out[0] = tiles.some((t) => t.blocks?.[ROUTES]?.some((b) => b.length > 5)) ? 3 : 2;
-    for (const t of tiles) for (const b of t.blocks?.[ROUTES] || []) if (out[0] === 3 && b.length !== 9) throw new Error(`tiles.bin: tile ${t.tip}'s routes block has no points box`);
-    for (const t of tiles) for (let i = 1; i < themes; i++) if (t.blocks?.[i]?.length && t.blocks[i].reduce((a, b) => a + b[0], 0) !== t.chunks[i]) throw new Error(`tiles.bin: tile ${t.tip}'s blocks aren't its theme ${i}`);
-    for (let i = 1; i < themes; i++) for (const t of tiles) put(t.blocks?.[i]?.length || 0);
-    for (const t of tiles) for (let i = 1; i < themes; i++) for (const b of t.blocks?.[i] || []) for (const v of b) put(v);
-  }
+  for (const t of tiles) for (const b of t.blocks?.[ROUTES] || []) if (b.length !== 9) throw new Error(`tiles.bin: tile ${t.tip}'s routes block has no points box`);
+  for (const t of tiles) for (let i = 1; i < themes; i++) if (t.blocks?.[i]?.length && t.blocks[i].reduce((a, b) => a + b[0], 0) !== t.chunks[i]) throw new Error(`tiles.bin: tile ${t.tip}'s blocks aren't its theme ${i}`);
+  for (let i = 1; i < themes; i++) for (const t of tiles) put(t.blocks?.[i]?.length || 0);
+  for (const t of tiles) for (let i = 1; i < themes; i++) for (const b of t.blocks?.[i] || []) for (const v of b) put(v);
   return Uint8Array.from(out);
 }
 
@@ -85,7 +82,7 @@ export function decodeTiles(bytes) {
     return n;
   };
   const version = get();
-  if (version !== TILES_BIN && version !== 2 && version !== 3) throw new Error(`tiles.bin: version ${version}`);
+  if (version !== TILES_BIN) throw new Error(`tiles.bin: version ${version}: this reads ${TILES_BIN} only (#785)`);
   const n = get(), themes = get();
   const tiles = Array.from({ length: n }, () => ({}));
   let tip = 0;
@@ -103,14 +100,12 @@ export function decodeTiles(bytes) {
   tiles.forEach((t, i) => {
     if (counts[i]) { t.pieces = Array.from({ length: counts[i] }, get); t.chunks[0] = t.pieces.reduce((a, c) => a + c, 0); }
   });
-  if (version >= 2) {
-    const n = [];
-    for (let i = 1; i < themes; i++) tiles.forEach((t, k) => { (n[k] ||= [])[i] = get(); });
-    tiles.forEach((t, k) => {
-      if (!n[k].some(Boolean)) return;
-      t.blocks = Array.from({ length: themes }, (_, i) => Array.from({ length: (i && n[k][i]) || 0 }, () => Array.from({ length: version === 3 && i === ROUTES ? 9 : 5 }, get)));
-    });
-  }
+  const nb = [];
+  for (let i = 1; i < themes; i++) tiles.forEach((t, k) => { (nb[k] ||= [])[i] = get(); });
+  tiles.forEach((t, k) => {
+    if (!nb[k]?.some(Boolean)) return;
+    t.blocks = Array.from({ length: themes }, (_, i) => Array.from({ length: (i && nb[k][i]) || 0 }, () => Array.from({ length: i === ROUTES ? 9 : 5 }, get)));
+  });
   let offset = 0;
   tiles.forEach((t, i) => {
     t.bbox = boxOf(t.zoom, cols[i], rows[i]);
