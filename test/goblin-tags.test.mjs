@@ -202,7 +202,8 @@ test("tags.bin: a tag's pages read in runs, not one request each (#757); not acr
     // (Small blocks, two a page: a tag's blocks on many pages. In one file, and in parts.)
     const env = { ...process.env, BLOCK_KB: "2", CELL_MAX: "2000", TAGS_PAGE: "2" };
     goblin(["kinds", join(dir, "src"), join(dir, "one")], { env, stdio: "ignore" });
-    goblin(["kinds", join(dir, "src"), join(dir, "parts")], { env: { ...env, PART_MAX: "300" }, stdio: "ignore" });
+    goblin(["kinds", join(dir, "src"), join(dir, "parts")], { env: { ...env, PART_MAX: "200" }, stdio: "ignore" });
+    // (200 bytes: with zstd, #845, its pages are smaller than gzip's, and at 300 all sat in one part.)
     const tiles = await openGoblin("base", { fetch: fetchOf(join(dir, "one")), kinds: Infinity });
     for (const out of ["one", "parts"].map((d) => join(dir, d))) {
       const asked = [];

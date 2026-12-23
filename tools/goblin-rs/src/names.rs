@@ -2025,7 +2025,7 @@ fn write_qrank_cells(out: &str, mut list: Vec<(u32, u32, u8)>) -> String {
             b.push(rank);
             (cell, q) = (k, id);
         }
-        (c[0].0, c[c.len() - 1].0, crate::gzip::gzip(&b), c.len())
+        (c[0].0, c[c.len() - 1].0, crate::gzip::pack(&b), c.len())
     }).collect();
     let mut file = Vec::new();
     let mut j = format!("{{\"file\":\"qrank.bin\",\"zoom\":{QRANK_ZOOM},\"entries\":{},\"blocks\":[", list.len());
@@ -2351,7 +2351,7 @@ impl Table {
         loop {
             let mut up = Vec::new();
             for chunk in list.chunks(cfg.page) {
-                let (o, n) = self.put(&crate::gzip::gzip(list_json(chunk).as_bytes()), cfg);
+                let (o, n) = self.put(&crate::gzip::pack(list_json(chunk).as_bytes()), cfg);
                 up.push((chunk[0].0.clone(), o, n));
             }
             list = up;
@@ -2817,9 +2817,7 @@ pub fn run(src: &str, out: &str) {
         serde_json::Value::Object(e) => {
             let file = e["file"].as_str().unwrap();
             let gz = std::fs::read(format!("{src}/{file}")).unwrap_or_else(|e| fail(&format!("{src}/{file}: {e}")));
-            let mut raw = Vec::new();
-            std::io::Read::read_to_end(&mut flate2::read::GzDecoder::new(&gz[..]), &mut raw).unwrap();
-            tiles_bin(&raw)
+            tiles_bin(&crate::gzip::unpack(&gz))
         }
         _ => fail(&format!("{src}: no tiles")),
     };
@@ -2833,7 +2831,6 @@ pub fn run(src: &str, out: &str) {
         let t = &tiles[k];
         let mut at = t.offset + t.head + t.way_names;
         let mut out = Vec::new();
-        let mut dec = libdeflater::Decompressor::new();
         for (i, &n) in t.chunks.iter().enumerate() {
             // (poi's pieces, another theme's blocks (#724): each gzipped on its own.)
             let sizes = if i == 0 { t.pieces.clone().unwrap_or_else(|| vec![n]) } else { t.blocks.get(i).filter(|b| !b.is_empty()).cloned().unwrap_or_else(|| vec![n]) };
@@ -2843,11 +2840,7 @@ pub fn run(src: &str, out: &str) {
                 if m == 0 {
                     continue;
                 }
-                let gz = read(start, m);
-                let size = u32::from_le_bytes(gz[gz.len() - 4..].try_into().unwrap()) as usize;
-                let mut raw = vec![0u8; size];
-                let got = dec.gzip_decompress(&gz, &mut raw).unwrap_or_else(|e| fail(&format!("names: tile {k}: gunzip: {e:?}")));
-                raw.truncate(got);
+                let raw = crate::gzip::unpack(&read(start, m));
                 out.push(tiledec::decode(&raw, &keep_rec));
             }
         }
@@ -2870,11 +2863,7 @@ pub fn run(src: &str, out: &str) {
         if t.big == 0 || t.head == 0 {
             return Vec::new();
         }
-        let gunzip = |gz: &[u8]| {
-            let mut raw = Vec::new();
-            flate2::read::MultiGzDecoder::new(gz).read_to_end(&mut raw).unwrap_or_else(|e| fail(&format!("names: tile {k}: gunzip: {e}")));
-            raw
-        };
+        let gunzip = crate::gzip::unpack;
         let head: serde_json::Value = serde_json::from_slice(&gunzip(&read(t.offset, t.head))).unwrap_or_else(|e| fail(&format!("names: tile {k}'s head: {e}")));
         let end = t.offset + t.head + t.way_names + t.chunks.iter().sum::<u64>();
         // ((type, id) -> [kind, at, length, level, name], an overview over its whole shape.)

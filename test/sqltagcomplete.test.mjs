@@ -1,16 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // has_tag() alone, anywhere (#789): the tag index answers only for a key it has every
 // feature of. A key with few outside the themes the copy holds whole is held whole too
-// (goblin-rs themed keycounts.json.gz, kinds WIDEN_MAX): its strays copied in. Any other:
+// (goblin-rs themed keycounts.json.zst, kinds WIDEN_MAX): its strays copied in. Any other:
 // refused (js/sql/reader.js pois), not part of the answer.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { gzipSync, gunzipSync } from "node:zlib";
+import { gzipSync } from "node:zlib";
 import { openGoblin } from "../js/goblin/index.js";
 import { goblin } from "./goblin.helper.mjs";
+import { unpackSync } from "../tools/goblin/unpack.mjs";
 globalThis.onmessage = null; // (reader.js is a worker: it sets its own)
 const { forTests } = await import("../js/sql/reader.js");
 
@@ -31,7 +32,7 @@ test("has_tag anywhere: a key with few strays copied whole, answered; one mostly
     writeFileSync(join(dir, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles: [{ tip: 1, zoom: 6, bbox: [-82, 42, -76, 46], features: records.length }] }));
     const out = join(dir, "out");
     goblin(["themed", join(dir, "src"), out], { env: { ...process.env, JOBS: "1" }, stdio: "ignore" });
-    const counts = JSON.parse(gunzipSync(readFileSync(join(out, "keycounts.json.gz"))));
+    const counts = JSON.parse(unpackSync(readFileSync(join(out, "keycounts.json.zst"))));
     assert.deepEqual([counts.brand, counts.surface], [[200, 1], [10, 300]]);
     goblin(["kinds", join(dir, "src"), out], { env: { ...process.env, BLOCK_KB: "2" }, stdio: "ignore" });
     const fetch = async (url, opts) => {

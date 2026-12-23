@@ -5,6 +5,7 @@
 // build's: with its part's dictionary). What the build and the reader share, and the reader.
 import { norm } from "../core/filters.js";
 import { zstdDecoder } from "./zstd.js";
+import { unpack } from "./unpack.js";
 import { CELL } from "./codec.js";
 import { lonFromX, latFromY } from "../gob/mercator.js";
 
@@ -288,8 +289,9 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch, decod
   const fieldsOf = (table) => fieldsOfTable(table, !!index.tables.towns, !!index.tables.names?.ids, !!index.addrids);
   const traffic = { bytes: 0, requests: 0 };
   const cache = new Map();
-  const gunzip = async (bytes) => new Response(new Response(bytes).body.pipeThrough(new DecompressionStream("gzip"))).text();
-  const gunzipBytes = async (bytes) => new Uint8Array(await new Response(new Response(bytes).body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
+  // (zstd, or an older build's gzip: unpack.js, #845.)
+  const gunzipBytes = unpack;
+  const gunzip = async (bytes) => new TextDecoder().decode(await unpack(bytes));
   // `length` bytes at `offset` of a table, from the part that holds them. Reads asked for
   // together (in one turn of the event loop: each cell's, each area's) are made together:
   // those of a file less than GAP bytes apart in one request.

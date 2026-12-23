@@ -6,7 +6,7 @@ import { mkdtempSync, writeFileSync, readFileSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { gzipSync, gunzipSync, zstdDecompressSync, zstdCompressSync } from "node:zlib";
+import { gzipSync, zstdDecompressSync, zstdCompressSync } from "node:zlib";
 import { execFileSync } from "node:child_process";
 import { encodeTile, toCell, fromCell } from "../js/goblin/codec.js";
 
@@ -19,6 +19,7 @@ import { cellOf, nameKeys, namesTables, entriesOf } from "../js/goblin/names.js"
 import { nameSearch } from "../js/core/namesearch.js";
 import { nameSuggestions, pinsForName, addressMatches, suggestionLines } from "../js/core/pins.js";
 import { goblin } from "./goblin.helper.mjs";
+import { unpackSync } from "../tools/goblin/unpack.mjs";
 
 // A sidecar of one tile round Waterloo, its records in one theme. (opts.pieces: the poi in that many pieces, each gzipped apart; opts.tiles: more tiles' records, in order.)
 function sidecar(records, env = {}, { pieces = 0, tiles = [] } = {}) {
@@ -245,10 +246,10 @@ const bytesAt = (dir, t, [, offset, length]) => {
 const blocksWritten = (dir, table) => {
   const t = indexOf(dir).tables[table];
   let list = t.pages;
-  for (let l = 0; l < t.levels; l++) list = list.flatMap((e) => entriesOf(JSON.parse(gunzipSync(bytesAt(dir, t, e)))));
+  for (let l = 0; l < t.levels; l++) list = list.flatMap((e) => entriesOf(JSON.parse(unpackSync(bytesAt(dir, t, e)))));
   return list.map((b) => {
     const part = t.parts.findLast((p) => p.start <= b[1]);
-    const dictionary = part.dict ? gunzipSync(bytesAt(dir, t, [null, ...part.dict])) : undefined;
+    const dictionary = part.dict ? unpackSync(bytesAt(dir, t, [null, ...part.dict])) : undefined;
     return [b[0], zstdDecompressSync(bytesAt(dir, t, b), dictionary ? { dictionary } : {}).toString(), part];
   });
 };

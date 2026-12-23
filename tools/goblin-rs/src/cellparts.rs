@@ -16,7 +16,7 @@
 use crate::packparts::PackParts;
 use crate::themed::{js_json, quadkey};
 use serde_json::{Map, Value};
-use std::io::{Read, Write};
+use std::io::Write;
 
 /// Where a pack is cut at cells (js/goblin/parts.js cellCuts, as was): its tiles' sizes and
 /// quadkeys -> each part's [from, to) of them.
@@ -97,9 +97,7 @@ fn units_of(t: &Value, pack: &PackParts) -> Vec<u64> {
     let big = u("big");
     if big > 0 {
         let gz = pack.read(offset, u("head"));
-        let mut raw = Vec::new();
-        flate2::read::GzDecoder::new(&gz[..]).read_to_end(&mut raw).unwrap();
-        let head: Value = serde_json::from_slice(&raw).unwrap();
+        let head: Value = serde_json::from_slice(&crate::gzip::unpack(&gz)).unwrap();
         let mut starts: Vec<u64> = head["big"].as_array().map(|l| l.iter().map(|b| at + b[3].as_u64().unwrap()).collect()).unwrap_or_default();
         starts.push(at);
         starts.sort_unstable();

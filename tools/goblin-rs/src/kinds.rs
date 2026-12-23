@@ -30,7 +30,7 @@
 // entries together. A kind's tree: up to ROOT refs.
 //   goblin-rs kinds SIDECAR_DIR GOBLIN_DIR   [COPY=areas|both, COVER_MAX, JOBS, PART_MAX, KEYS=all,
 //   SPLIT_BITS, CELL_MAX, AHEAD_MB, TMP_DIR; BLOCK_KB, CELL_BITS, DIR_KB, ROOT, TOP, CAP, CAP_BLOCK]
-// Blocks and directory pieces are gzipped as the pack is (libdeflate level 9). A cell is
+// Blocks and directory pieces are compressed as the pack is (zstd, gzip.rs pack). A cell is
 // split in four past CELL_MAX bytes (1e9) of its records as written
 // here: it bounds memory only, as each kind's records come in the same order either way. Cells
 // are blocked a few at once, on all cores (AHEAD_MB of their records), each one's blocks
@@ -40,7 +40,7 @@
 
 use crate::codec::{encode, Rec};
 use crate::geometry::{all_points, Geom};
-use crate::gzip::gzip;
+use crate::gzip::pack;
 use crate::json;
 use crate::jsmath;
 use crate::keys::query_keys;
@@ -135,15 +135,14 @@ fn covers_of(index: &Value, cover_max: f64) -> [Vec<&'static str>; 7] {
     out
 }
 /// The keys whose records it holds wherever they are (#789): those with few outside the
-/// themes it holds whole (themed's keycounts.json.gz: at most WIDEN_MAX, 0.05, of those
+/// themes it holds whole (themed's keycounts.json.zst, or an older build's .gz: at most WIDEN_MAX, 0.05, of those
 /// in them), so has_tag() of one, anywhere, finds them all. (A road, building or point of
 /// one is filed under "~", its covered kinds' if any: so no kind's query reads it twice,
 /// from here and its tiles.) Set once, in run; none for the named areas' copy.
 static WIDEN: std::sync::OnceLock<FxHashSet<String>> = std::sync::OnceLock::new();
 fn widen_of(dir: &str, widen_max: f64) -> FxHashSet<String> {
-    let Ok(gz) = std::fs::read(format!("{dir}/keycounts.json.gz")) else { return FxHashSet::default() };
-    let mut text = Vec::new();
-    flate2::read::GzDecoder::new(&gz[..]).read_to_end(&mut text).unwrap();
+    let Ok(z) = std::fs::read(format!("{dir}/keycounts.json.zst")).or_else(|_| std::fs::read(format!("{dir}/keycounts.json.gz"))) else { return FxHashSet::default() };
+    let text = crate::gzip::unpack(&z);
     let counts: Value = serde_json::from_slice(&text).unwrap();
     let f = |v: &Value| v.as_f64().unwrap_or(0.0);
     counts.as_object().unwrap().iter().filter(|(_, n)| f(&n[1]) <= widen_max * f(&n[0])).map(|(k, _)| k.clone()).collect()
@@ -399,8 +398,7 @@ fn split(c: &Ctx, ext: &str, k: usize, out: &mut [HashMap<u64, Vec<u8>>], sizes:
     let head_len = num(&t["head"]) as usize;
     // (A read may span parts: a tile too big for one is cut across several, #534.)
     let buf = c.parts.read(offset, head_len as u64);
-    let mut head = Vec::new();
-    flate2::read::GzDecoder::new(&buf[..]).read_to_end(&mut head).unwrap();
+    let head = crate::gzip::unpack(&buf);
     let head: Value = serde_json::from_slice(&head).unwrap();
     let end = offset + head_len as u64 + num(&t["wayNames"]) + t["chunks"].as_array().unwrap().iter().map(num).sum::<u64>();
     let mut bigs: FxHashMap<String, Vec<Vec<Value>>> = FxHashMap::default();
@@ -783,7 +781,7 @@ impl<W: FnMut(&[u8]) -> u64> Tree<'_, W> {
             ref_json(&mut s, r, true, false);
         }
         s.push(']');
-        let bytes = gzip(s.as_bytes());
+        let bytes = pack(s.as_bytes());
         stats.dir_bytes += bytes.len() as u64;
         let level = 1 + list.iter().map(|r| r.level).max().unwrap();
         let at = (self.write)(&bytes);
@@ -1173,7 +1171,7 @@ fn made(list: Vec<Line>, keys: Option<&HashSet<String>>, cap_block: usize, tags:
     }
     let tags = counted.into_iter().map(|((k, h), n)| (k.to_string(), h, n)).collect();
     // (Whole tag sets, #738: key sets were smaller for a quarter of the blocks, by little.)
-    let bytes = gzip(&encode(&refs));
+    let bytes = pack(&encode(&refs));
     let mut head = head_of(&recs, keys, None);
     head.push('}');
     let mut sum = Vec::new();
@@ -1712,5 +1710,5 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
     js_json(&mut s, &index);
     std::fs::write(format!("{dir}/index.json"), s).unwrap();
     let mb = |n: f64| format!("{:.2} MB", n / 1e6);
-    println!("{} kinds, {} blocks, {}; directories {}; {stem}.json {} ({} gzipped)", names.len(), stats.blocks, mb(stats.block_bytes as f64), mb(stats.dir_bytes as f64), mb(utf16_len(&kj) as f64), mb(gzip(kj.as_bytes()).len() as f64));
+    println!("{} kinds, {} blocks, {}; directories {}; {stem}.json {} ({} compressed)", names.len(), stats.blocks, mb(stats.block_bytes as f64), mb(stats.dir_bytes as f64), mb(utf16_len(&kj) as f64), mb(crate::gzip::pack(kj.as_bytes()).len() as f64));
 }

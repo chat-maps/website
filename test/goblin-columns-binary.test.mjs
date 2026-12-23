@@ -5,10 +5,11 @@ import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { gzipSync, gunzipSync } from "node:zlib";
+import { gzipSync } from "node:zlib";
 import { openGoblin } from "../js/goblin/index.js";
 import { BIG, decodeBlock } from "../js/goblin/columns.js";
 import { goblin } from "./goblin.helper.mjs";
+import { unpackSync } from "../tools/goblin/unpack.mjs";
 
 test("goblin columns: in binary, the huge shapes' with their tags and boxes", async () => {
   const dir = mkdtempSync(join(tmpdir(), "colbin-"));
@@ -29,7 +30,7 @@ test("goblin columns: in binary, the huge shapes' with their tags and boxes", as
     goblin(["themed", join(dir, "src"), out], { env: { ...process.env, JOBS: "1" } });
     goblin(["columns", out, out], { stdio: "ignore" });
     assert.equal(JSON.parse(readFileSync(join(out, "index.json"))).columns.binary, 1);
-    const lines = decodeBlock(gunzipSync(readFileSync(join(out, "columns.0.pack"))), true);
+    const lines = decodeBlock(unpackSync(readFileSync(join(out, "columns.0.pack"))), true);
     const big = lines.find((l) => l[0] === BIG);
     assert.ok(big, "the huge shapes' line");
     const [type, id, kind, at, length, tags, bbox] = big[2].find((e) => e[0] === "w");

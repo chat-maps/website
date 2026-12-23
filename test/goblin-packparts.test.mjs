@@ -6,12 +6,13 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { gzipSync, gunzipSync } from "node:zlib";
+import { gzipSync } from "node:zlib";
 import { partsOf, writtenParts, partAt } from "../js/goblin/parts.js";
 import { boxOf } from "../js/goblin/tilesbin.js";
 import { openGoblin } from "../js/goblin/index.js";
 import { BIG, decodeBlock } from "../js/goblin/columns.js";
 import { goblin } from "./goblin.helper.mjs";
+import { unpackSync } from "../tools/goblin/unpack.mjs";
 
 const fetchIn = (out) => async (url, opts) => {
   const all = readFileSync(join(out, url.slice("base".length).split("?")[0]));
@@ -80,7 +81,7 @@ test("pack parts: a sidecar in small parts reads as one in a single pack", async
     assert.equal(JSON.parse(readFileSync(join(one, "index.json"))).columns.binary, 1);
     // (With its heads' tallies, TALLIES, #585: true's and null's counts are exact.)
     assert.equal(JSON.parse(readFileSync(join(one, "index.json"))).columns.exact, 1);
-    const linesOf = (pack) => decodeBlock(gunzipSync(readFileSync(join(one, pack))), true);
+    const linesOf = (pack) => decodeBlock(unpackSync(readFileSync(join(one, pack))), true);
     const lines = linesOf("columns.0.pack"), countLines = linesOf("counts.0.pack");
     assert.equal(JSON.parse(readFileSync(join(one, "index.json"))).columns.pieces.counts.root[0][0], countLines[0][0]);
     const countOf = new Map(countLines.map((l) => [`${l[0]}|${l[1]}`, l[2]]));
@@ -138,7 +139,7 @@ test("pack parts: a tile cut across parts (#534) reads as it would whole, in the
     // goblin-rs: the same head columns, by-kind copy, name index and pieces' hashes.
     const same = (f) => assert.ok(readFileSync(join(one, f)).equals(readFileSync(join(cut, f))), f);
     for (const f of ["columns.0.pack", "counts.0.pack", "kinds.0.pack", "kinds.json", "names/index.json", "names/names.bin", "hashes/kinds.bin", "hashes/names/names.bin"]) same(f);
-    assert.equal(gunzipSync(readFileSync(join(cut, "hashes/tiles.tsv.gz"))).toString(), gunzipSync(readFileSync(join(one, "hashes/tiles.tsv.gz"))).toString());
+    assert.equal(unpackSync(readFileSync(join(cut, "hashes/tiles.tsv.zst"))).toString(), unpackSync(readFileSync(join(one, "hashes/tiles.tsv.zst"))).toString());
     // The page: the same features, by the tiles, the head columns and the by-kind copy.
     for (const out of [one, cut]) execFileSync("node", [join(root, "tools/goblin/tilesbin.mjs"), out], { stdio: "ignore" });
     // (#584: the parts' starts then in tiles.parts.json and the tiles' pieces, not index.json:
@@ -147,7 +148,7 @@ test("pack parts: a tile cut across parts (#534) reads as it would whole, in the
     goblin(["names", cut, join(cut, "names-bin")], { stdio: "ignore" });
     goblin(["hashes", cut, join(cut, "names-bin"), join(cut, "hashes-bin")], { stdio: "ignore" });
     for (const f of ["index.json", "names.bin"]) assert.ok(readFileSync(join(cut, "names", f)).equals(readFileSync(join(cut, "names-bin", f))), f);
-    assert.equal(gunzipSync(readFileSync(join(cut, "hashes-bin/tiles.tsv.gz"))).toString(), gunzipSync(readFileSync(join(one, "hashes/tiles.tsv.gz"))).toString());
+    assert.equal(unpackSync(readFileSync(join(cut, "hashes-bin/tiles.tsv.zst"))).toString(), unpackSync(readFileSync(join(one, "hashes/tiles.tsv.zst"))).toString());
     const ids = (fc) => fc.features.map((f) => f.id).sort();
     const bbox = boxOf(5, 8, 11).map((v, i) => v + (i < 2 ? -1 : 1));
     for (const [opts, filter] of [[{ kinds: 0 }, (t) => t.amenity === "hospital"], [{ columns: 0, kinds: Infinity }, (t) => t.amenity === "cafe"], [{ columns: Infinity, kinds: Infinity }, (t) => t.building === "yes"], [{ tilePieces: false, kinds: Infinity }, (t) => t.building === "yes"]]) {

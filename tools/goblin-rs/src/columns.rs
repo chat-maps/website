@@ -15,13 +15,12 @@
 // columns.pieces. (No NAME.json: older readers can't read binary blocks anyway.)
 // (Its index's tiles listed, as themed writes them.)
 
-use crate::gzip::gzip;
+
 use crate::json;
 use crate::themed::js_json;
 use rayon::prelude::*;
 use rustc_hash::FxHashMap;
 use serde_json::{Map, Value};
-use std::io::Read;
 
 /// js/goblin/columns.js's BIG: the tiles' huge shapes, as a column.
 const BIG: &str = "\u{0}big";
@@ -314,7 +313,7 @@ fn write_blocks(by_key: &mut FxHashMap<String, KeyLines>, keys: &[String], out: 
     if let Some((fk, ft)) = first.take() {
         texts.push((fk, ft, raw));
     }
-    let members: Vec<Vec<u8>> = texts.par_iter().map(|(_, _, t)| gzip(&encode_block(t))).collect();
+    let members: Vec<Vec<u8>> = texts.par_iter().map(|(_, _, t)| crate::gzip::pack(&encode_block(t))).collect();
 
     // In parts of at most PART_MAX bytes: NAME.N.pack.
     let mut starts: Vec<usize> = Vec::new();
@@ -381,7 +380,7 @@ fn write_pieces(rows: &[(&str, usize, usize)], starts: &[usize], out: &str, name
             }
             i = j;
         }
-        let gz = gzip(&raw);
+        let gz = crate::gzip::pack(&raw);
         root.push(serde_json::json!([rows[first].0, rows[first].1, first, first_offset, gz.len()]));
         file.extend_from_slice(&gz);
     }
@@ -401,14 +400,13 @@ pub fn encode_tallies(tallies: &[Option<Vec<u32>>], stripped: impl Fn(usize) -> 
             None => {}
         }
     }
-    gzip(&o)
+    crate::gzip::pack(&o)
 }
 
 /// encode_tallies' undone, by its head's probes (how many keys each strips). None: they
 /// don't fit (not this head's).
 pub fn decode_tallies(gz: &[u8], head: &Value) -> Option<Vec<Option<Vec<u32>>>> {
-    let mut raw = Vec::new();
-    flate2::read::GzDecoder::new(gz).read_to_end(&mut raw).ok()?;
+    let raw = crate::gzip::unpack(gz);
     let mut p = 0;
     let mut uv = || -> Option<u64> {
         let (mut v, mut shift) = (0u64, 0);
@@ -557,8 +555,7 @@ pub fn run(args: &[String]) {
     let loose = std::sync::atomic::AtomicBool::new(tallies.is_none());
     let line_of = |i: usize, t: &Value| -> Vec<(String, String)> {
         let gz = read_at(t["offset"].as_u64().unwrap(), t["head"].as_u64().unwrap() as usize);
-        let mut raw = String::new();
-        flate2::read::GzDecoder::new(&gz[..]).read_to_string(&mut raw).unwrap();
+        let raw = String::from_utf8(crate::gzip::unpack(&gz)).unwrap();
         let head: Value = serde_json::from_str(&raw).unwrap();
         let tally = tallies.as_ref().and_then(|t| {
             let d = decode_tallies(&t.tile(i), &head);

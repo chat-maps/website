@@ -34,7 +34,7 @@
 //! in the parts as one. (One file of 713 MB, the planet's, was once sent whole for a range
 //! of it.) index.json's kinds says where: "tags": { parts (each's start), root (its
 //! length), version: 2 }. (Version 1: one file, "file": "tags.bin".)
-use crate::gzip::gzip;
+
 use crate::relindex::put;
 use rayon::prelude::*;
 use serde_json::{Map, Value};
@@ -136,7 +136,7 @@ pub fn section(k: Key) -> Section {
     let records: u64 = all.iter().map(|x| x.1 as u64).sum();
     let mut raw = Vec::new();
     list(&mut raw, &all);
-    let blocks = gzip(&raw);
+    let blocks = crate::gzip::pack(&raw);
     let bits = bits_for(k.values.len());
     let mut by_hash: BTreeMap<u32, Vec<(u32, u32)>> = BTreeMap::new();
     let values = k.values.len();
@@ -160,7 +160,7 @@ pub fn section(k: Key) -> Section {
     if !cur.is_empty() {
         chunks.push((first, cur));
     }
-    let chunks: Vec<(u32, Vec<u8>)> = chunks.into_iter().map(|(f, c)| (f, gzip(&c))).collect();
+    let chunks: Vec<(u32, Vec<u8>)> = chunks.into_iter().map(|(f, c)| (f, crate::gzip::pack(&c))).collect();
     let table = if chunks.len() > 1 {
         let mut t = Vec::new();
         put(&mut t, chunks.len() as u64);
@@ -170,7 +170,7 @@ pub fn section(k: Key) -> Section {
             put(&mut t, c.len() as u64);
             last = *f;
         }
-        gzip(&t)
+        crate::gzip::pack(&t)
     } else {
         Vec::new()
     };
@@ -194,7 +194,7 @@ pub fn encode(blocks: &[Block], mut sections: Vec<Section>, part_max: usize) -> 
                 raw.extend_from_slice(b.big.as_bytes());
                 end = b.at + b.len;
             }
-            gzip(&raw)
+            crate::gzip::pack(&raw)
         })
         .collect();
     let mut root = Vec::new();
@@ -216,7 +216,7 @@ pub fn encode(blocks: &[Block], mut sections: Vec<Section>, part_max: usize) -> 
         put(&mut root, k.table.len() as u64);
         put(&mut root, (k.table.len() + k.chunks.iter().map(|x| x.len()).sum::<usize>()) as u64);
     }
-    let root = gzip(&root);
+    let root = crate::gzip::pack(&root);
     let root_len = root.len();
     // (Each piece in one part: a new one where it wouldn't fit.)
     let mut parts: Vec<Vec<u8>> = vec![Vec::new()];
