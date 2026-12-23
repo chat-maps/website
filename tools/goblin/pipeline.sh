@@ -195,6 +195,18 @@ for f in "$WORK/sidecar/index.json" "$WORK/themed/index.json"; do
   fi
 done
 
+# Where streets meet, from the GOB (#350): for the name index's cross table. Started once
+# the sidecar is built, beside themed and the copies (it reads only the GOB, and uses ~3 of
+# the 8 cores; 3 GB beside kinds' 8.4), and waited for before tilesbin. Not beside the build
+# (13 GB of 15). Stopped if the run stops first.
+CROSS=
+start_crossings() {
+  [ "${PACKS_ONLY:-}" != 1 ] && [ ! -s "$WORK/crossings.tsv" ] && [ -z "$CROSS" ] || return 0
+  { to "$WORK/crossings.log" step crossings "$B" crossings "$GOB" "$WORK/crossings.tsv.part" && mv "$WORK/crossings.tsv.part" "$WORK/crossings.tsv"; } &
+  CROSS=$!
+  trap '[ -z "$CROSS" ] || tree_kill "$CROSS"' EXIT
+}
+
 # Whether the packs' index lists a copy (kinds, areas): built already, and of this version
 # at least (the by-kind copy's 3: its kinds' names, #442).
 has() { [ -s "$WORK/themed/index.json" ] && node -e 'const c = require(process.argv[1])[process.argv[2]]; process.exit(c && (c.version || 0) >= +process.argv[3] ? 0 : 1)' "$(realpath "$WORK/themed/index.json")" "$1" "$2"; }
@@ -210,6 +222,7 @@ if ! has kinds 3 || ! has areas 2; then
     find "$WORK/sidecar" -depth -delete 2>/dev/null || true
     to "$WORK/build.log" step build "$B" "$GOB" "$IDS" "$WORK/sidecar"
   fi
+  start_crossings
   if [ ! -s "$WORK/themed/index.json" ]; then
     find "$WORK/themed" -depth -delete 2>/dev/null || true
     # (Its heads' tallies, #585: beside the packs, not uploaded, for the columns' exact counts.)
@@ -238,10 +251,12 @@ if ! node -e 'process.exit(require(process.argv[1]).columns ? 0 : 1)' "$(realpat
   step columns env TALLIES="$WORK/tallies.bin" "$B" columns "$WORK/themed" "$WORK/themed" > "$WORK/columns.log" 2>&1
 fi
 
-# Where streets meet, from the GOB (#350): for the name index's cross table.
-if [ "${PACKS_ONLY:-}" != 1 ] && [ ! -s "$WORK/crossings.tsv" ]; then
-  to "$WORK/crossings.log" step crossings "$B" crossings "$GOB" "$WORK/crossings.tsv.part"
-  mv "$WORK/crossings.tsv.part" "$WORK/crossings.tsv"
+# (Crossings: started above, or now if the packs and copies were there already.)
+start_crossings
+if [ -n "$CROSS" ]; then
+  wait "$CROSS" || { echo "crossings: failed (WORK/crossings.log)" >&2; exit 1; }
+  CROSS=
+  trap - EXIT
 fi
 
 # The index's tiles in tiles.bin, last (#329): small to download; and in pieces (#506).
