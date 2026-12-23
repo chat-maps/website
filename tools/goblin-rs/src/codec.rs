@@ -66,7 +66,7 @@ fn number(v: &str) -> Option<u64> {
 const NUM: u32 = u32::MAX;
 
 /// 2^(k/16), as four square roots of 2^k (codec.js sixteenth).
-fn sixteenth(k: u32) -> f64 {
+pub fn sixteenth(k: u32) -> f64 {
     let mut v = 1.0f64;
     for _ in 0..k {
         v *= 2.0;

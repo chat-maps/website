@@ -11,9 +11,10 @@
 //   refs (how many, then each: its box's corners in cells of the tile grid (js/goblin/
 //   codec.js fromCell), rounded out, from the one before's, its at
 //   from the one before's end, its length, level, base and dirBase, and its names' first
-//   from the one before's last and how many after), and each piece's length.
+//   from the one before's last and how many after, and, where the JSON says `most`, the most
+//   its pois' size_m2 can be, as an area code: #856), and each piece's length.
 // A top ref as the root has it: [box, at, length, null (its summary, in its piece), level,
-// big, base, dirBase, [first, last] of the names]. Its box, read back, holds the one written,
+// big, base, dirBase, [first, last] of the names(, most)]. Its box, read back, holds the one written,
 // to within a cell (~0.6 m) more each side, and no further north or south than the map
 // (85.0511°): it says which pieces a query reads, and a cell's more reads none for nothing.
 
@@ -41,7 +42,7 @@ const boxCells = ([w, s, e, n]) => [down(w, lonOf, gx), down(clamp(s), latOf, gy
 const cellsBox = ([w, s, e, n]) => [lonOf(w), latOf(s), lonOf(e), latOf(n)];
 
 /** Whether a root (kinds.root.json's object) can be written so: its refs as above. */
-export const binaryRoot = (root) => Array.isArray(root.parts) && root.parts.every((p) => typeof p === "number") && root.refs.every((r) => r.length === 9 && r[3] === null && Array.isArray(r[5]) && r[0].every(Number.isFinite));
+export const binaryRoot = (root) => Array.isArray(root.parts) && root.parts.every((p) => typeof p === "number") && root.refs.every((r) => (r.length === 9 || (r.length === 10 && Number.isSafeInteger(r[9]))) && r.length === root.refs[0].length && r[3] === null && Array.isArray(r[5]) && r[0].every(Number.isFinite));
 
 /** kinds.root.json's object -> its bytes, before gzip. */
 export function encodeRoot(root) {
@@ -54,7 +55,8 @@ export function encodeRoot(root) {
   };
   const { parts, refs, lengths, ...rest } = root;
   const big = Object.fromEntries(refs.flatMap((r, i) => (r[5].length ? [[i, r[5]]] : [])));
-  const json = new TextEncoder().encode(JSON.stringify(Object.keys(big).length ? { ...rest, big } : rest));
+  const sized = refs.length > 0 && refs[0].length === 10;
+  const json = new TextEncoder().encode(JSON.stringify({ ...rest, ...(Object.keys(big).length && { big }), ...(sized && { most: true }) }));
   put(json.length);
   out.push(...json);
   const gaps = parts.map((s, i) => s - (i ? parts[i - 1] : 0)), most = Math.max(0, ...gaps);
@@ -62,13 +64,14 @@ export function encodeRoot(root) {
   for (const g of gaps) put(most - g);
   put(refs.length);
   let box = [0, 0, 0, 0], end = 0, last = 0;
-  for (const [b, at, length, , level, , base, dirBase, [lo, hi]] of refs) {
+  for (const [b, at, length, , level, , base, dirBase, [lo, hi], m] of refs) {
     const q = boxCells(b);
     q.forEach((v, k) => put(zig(v - box[k])));
     box = q;
     put(zig(at - end)); put(length); put(level); put(base); put(dirBase);
     end = at + length;
     put(zig(lo - last)); put(hi - lo);
+    if (sized) put(m);
     last = hi;
   }
   put(lengths.length);
@@ -85,7 +88,7 @@ export function decodeRoot(bytes) {
     return n;
   };
   const n = get();
-  const { big = {}, ...rest } = JSON.parse(new TextDecoder().decode(bytes.subarray(at, at + n)));
+  const { big = {}, most: sized = false, ...rest } = JSON.parse(new TextDecoder().decode(bytes.subarray(at, at + n)));
   at += n;
   const parts = [];
   for (let k = get(), most = get(), s = 0; k > 0; k--) parts.push((s += most - get()));
@@ -97,7 +100,9 @@ export function decodeRoot(bytes) {
     end = r0 + length;
     const lo = last + unzig(get()), hi = lo + get();
     last = hi;
-    refs.push([cellsBox(box), r0, length, null, level, big[refs.length] || [], base, dirBase, [lo, hi]]);
+    const ref = [cellsBox(box), r0, length, null, level, big[refs.length] || [], base, dirBase, [lo, hi]];
+    if (sized) ref.push(get());
+    refs.push(ref);
   }
   const lengths = [];
   for (let k = get(); k > 0; k--) lengths.push(get());

@@ -819,7 +819,7 @@ export function installTables(sqlite3, db, ask, scans) {
     function filter(pCursor, idxNum, argc, argv) {
       const vals = capi.sqlite3_values_to_js(argc, argv);
       const c = {};
-      const { cons, ours, used } = plans[idxNum];
+      const { cons, ours, used, biggest = false } = plans[idxNum];
       // (A tested column's is not null and <> (#855): the table's to test, row by row, not
       // the plan's. A value there, '' (NULL here) or not, and not the one <>'d.)
       const nots = [];
@@ -920,8 +920,8 @@ export function installTables(sqlite3, db, ask, scans) {
         return m;
       };
       // A join's inner read, held (above)?
-      // (Not intersects(): held rows are found by their point.)
-      const h = hkey && bbox && !plan.tagged && !ring ? holdFor(hkey, bbox, plan.rules, fields, bbox, plan.any) : null;
+      // (Not intersects(): held rows are found by their point. Nor biggest: in their order.)
+      const h = hkey && bbox && !plan.tagged && !ring && !biggest ? holdFor(hkey, bbox, plan.rules, fields, bbox, plan.any) : null;
       if (bbox && !h) seen.boxes.push({ key: hkey ?? log.key, box: bbox });
       if (h) {
         Object.assign(cur.log, { areas: 1, read: 1, unit: "box", held: true });
@@ -935,7 +935,7 @@ export function installTables(sqlite3, db, ask, scans) {
       // The next batch, and which of its rows (j: row i, or with width 2, j = 2i + way) pass.
       cur.next = (scan) => {
         const limit = c.limit?.[0]?.v != null && !(whole && scan == null) ? +c.limit[0].v + (+c.offset?.[0]?.v || 0) : null;
-        const q = scan == null ? (plan.rules ? { rules: plan.rules, ...(plan.any ? { anyKind: true } : {}), ...(plan.costly ? { costly: true } : {}), ...(ring ? { ring: true } : {}), ...(plan.relation != null ? { relation: plan.relation } : {}), ...(plan.tagged ? { tagged: plan.tagged } : {}), ...(plan.alt ? { alt: plan.alt } : {}), bbox, boxes, fields, later: true, ...(limit > 0 ? { limit, rank: shaped ? (shaped.fine ||= geo.cover(shaped.geometry, shaped.box, shaped.has, 64)).boxes : null } : {}) } : { table: plan.table, prefix: plan.prefix, bbox, cells: plan.cells, fields }) : { scan };
+        const q = scan == null ? (plan.rules ? { rules: plan.rules, ...(plan.any ? { anyKind: true } : {}), ...(plan.costly ? { costly: true } : {}), ...(ring ? { ring: true } : {}), ...(plan.relation != null ? { relation: plan.relation } : {}), ...(plan.tagged ? { tagged: plan.tagged } : {}), ...(plan.alt ? { alt: plan.alt } : {}), ...(biggest ? { biggest: true } : {}), bbox, boxes, fields, later: true, ...(limit > 0 ? { limit, rank: shaped ? (shaped.fine ||= geo.cover(shaped.geometry, shaped.box, shaped.has, 64)).boxes : null } : {}) } : { table: plan.table, prefix: plan.prefix, bbox, cells: plan.cells, fields }) : { scan };
         let b;
         try { b = ask(q); }
         catch (e) {
@@ -1067,9 +1067,17 @@ export function installTables(sqlite3, db, ask, scans) {
           // the loop over a box's thousands of rows outside it: one an osm, ten a name, else
           // a box's (or a tag's) many.
           if (name === "pois") ii.$estimatedRows = BigInt(plan.some(([c, o]) => c === "osm" && o === "eq") ? 1 : plan.some(([c, o]) => c === "name" && o === "eq") ? 10 : 10000);
+          // pois' order by size_m2 desc, with a kind and a limit: in that order already, the
+          // biggest read first (#856: reader.js pois' biggest), not every row read and sorted.
+          // (Not with a tag's index or intersects(), whose reads are their own.)
+          let biggest = false;
+          if (name === "pois" && ii.$nOrderBy === 1 && has.has("kind") && plan.some(([c]) => c === "limit") && !plan.some(([c, o]) => o === "has_tag" || o === "intersects" || c === "osm")) {
+            const o = ii.nthOrderBy(0);
+            if (cols[o.$iColumn] === "size_m2" && o.$desc) biggest = ii.$orderByConsumed = 1;
+          }
           // (colUsed: a bit a column, the last for any past 63; ours are fewer.)
           const usedBits = BigInt(ii.$colUsed);
-          ii.$idxNum = plans.push({ cons: plan, ours, used: cols.filter((_, k) => (usedBits >> BigInt(k)) & 1n) }) - 1;
+          ii.$idxNum = plans.push({ cons: plan, ours, used: cols.filter((_, k) => (usedBits >> BigInt(k)) & 1n), ...(biggest ? { biggest: true } : {}) }) - 1;
           ii.dispose();
           return 0;
         },

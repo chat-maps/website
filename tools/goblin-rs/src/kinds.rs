@@ -231,7 +231,7 @@ mod blocker_tests {
             let mut rec = vec![1];
             crate::recbin::uv(&mut rec, id);
             rec.extend_from_slice(&[0, 0, 0]);
-            Line { kind: kind.into(), m: 77, tile, n: 0, bx: [0.0; 4], big: Vec::new(), weight: rec.len() as u32, rec }
+            Line { kind: kind.into(), m: 77, tile, n: 0, bx: [0.0; 4], big: Vec::new(), weight: rec.len() as u32, most: 0.0, rec }
         };
         let mut far = line("park", 7, 2);
         far.m = 77 + 4u64.pow(16 - 8);
@@ -271,6 +271,22 @@ mod curve_tests {
 }
 
 /// codec.js boxOf: a shape's box on the codec's grid, if it has points.
+/// The most a record's pois' size_m2 (js/sql/reader.js sizeOf) can be, as the reader has it
+/// or once it has read its shape (#856): a little over, for the reader's shapes are its
+/// cells' and its sums are its own. Its area, an area's ("@size", else its shape's); else
+/// the most of what the reader may take for it: its lake's area code's, its box's, its
+/// shapes' boxes' (a relation the reader makes of its members: in its box).
+fn most_size(r: &Rec) -> f64 {
+    use crate::geometry::geometry_area;
+    let area = |g: &Geom| matches!(g, Geom::Polygon(_) | Geom::MultiPolygon(_)).then(|| geometry_area(g));
+    let exact = r.tags.iter().find(|(k, _)| k == "@size").and_then(|(_, v)| v.parse::<f64>().ok()).or_else(|| r.g.as_ref().or(r.o.as_ref()).and_then(area));
+    let most = exact.unwrap_or_else(|| {
+        let box_area = |b: [f64; 4]| geometry_area(&Geom::Polygon(vec![vec![[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]], [b[0], b[1]]]]));
+        let boxes = r.b.into_iter().chain(r.g.as_ref().and_then(codec_box)).chain(r.o.as_ref().and_then(codec_box));
+        boxes.map(box_area).chain(r.ca.map(|k| jsmath::round(crate::codec::sixteenth(k)))).fold(0.0, f64::max)
+    });
+    most * 1.001 + 1.0
+}
 fn codec_box(g: &Geom) -> Option<[f64; 4]> {
     let mut pts = Vec::new();
     all_points(g, &mut pts);
@@ -305,6 +321,8 @@ struct Line {
     big: Vec<Value>,
     /// rec's length: what a block's records are weighed by.
     weight: u32,
+    /// The most its pois' size_m2 can be (most_size).
+    most: f64,
     rec: Vec<u8>,
 }
 impl Line {
@@ -320,7 +338,7 @@ impl Line {
         out.extend_from_slice(&self.tile.to_le_bytes());
         out.extend_from_slice(&self.n.to_le_bytes());
         out.extend_from_slice(&self.weight.to_le_bytes());
-        for v in &self.bx {
+        for v in self.bx.iter().chain([&self.most]) {
             out.extend_from_slice(&v.to_le_bytes());
         }
         for s in [self.kind.as_bytes(), big.as_bytes(), &self.rec] {
@@ -329,7 +347,7 @@ impl Line {
     }
     fn read(r: &mut impl Read) -> Option<(Line, usize)> {
         let k = read_u32(r)? as usize;
-        let mut head = [0u8; 8 + 8 + 4 + 4 + 4 + 32];
+        let mut head = [0u8; 8 + 8 + 4 + 4 + 4 + 32 + 8];
         r.read_exact(&mut head).unwrap();
         let u32_at = |i: usize| u32::from_le_bytes(head[i..i + 4].try_into().unwrap());
         let (g, j) = (u32_at(0) as usize, u32_at(4) as usize);
@@ -347,6 +365,7 @@ impl Line {
                 n: u32_at(20),
                 weight: u32_at(24),
                 bx: [f64_at(28), f64_at(36), f64_at(44), f64_at(52)],
+                most: f64_at(60),
                 big,
                 rec,
             },
@@ -435,6 +454,8 @@ fn split(c: &Ctx, ext: &str, k: usize, out: &mut [HashMap<u64, Vec<u8>>], sizes:
                 continue;
             }
             let mut r = if Some(ci) == last { r0.take().unwrap() } else { r0.as_ref().unwrap().clone() };
+            // (Before its huge shapes are taken off: what they say of it.)
+            let most = most_size(&r);
             // (Its huge shapes taken off, kept for the areas' outline. Its area first, as the
             // packs' records have it (themed.rs size_tag): the reader reads the shape apart.)
             if r.g.as_ref().is_some_and(is_big) || r.o.as_ref().is_some_and(is_big) {
@@ -478,7 +499,7 @@ fn split(c: &Ctx, ext: &str, k: usize, out: &mut [HashMap<u64, Vec<u8>>], sizes:
             let big: Vec<Value> = huge.map_or(Vec::new(), |h| h.into_iter().map(Value::Array).collect());
             // (Filed under each of its kinds, #442.)
             for kind in if areas { vec![size_class(&bx)] } else { filed_kinds(&r) } {
-                let line = Line { kind, m, tile: k as u32, n: n as u32, bx, big: big.clone(), weight, rec: rec.clone() };
+                let line = Line { kind, m, tile: k as u32, n: n as u32, bx, big: big.clone(), weight, most, rec: rec.clone() };
                 let o = out[ci].entry(cell).or_default();
                 let before = o.len();
                 line.write(o);
@@ -727,6 +748,8 @@ struct Ref {
     base: Option<(u64, u64)>,
     /// (kinds.json's tree, version 3: its kinds, [first, last].)
     names: Option<(u32, u32)>,
+    /// The most its pois' size_m2 can be (#856): codec.rs area_code's, written at [9].
+    most: u32,
 }
 fn ref_json(out: &mut String, r: &Ref, written: bool, rest: bool) {
     out.push_str("[[");
@@ -744,11 +767,19 @@ fn ref_json(out: &mut String, r: &Ref, written: bool, rest: bool) {
     }
     out.push_str(&format!(",{},", r.level));
     js_json(out, &Value::Array(r.big.clone()));
-    if let Some((a, b)) = r.base {
-        out.push_str(&format!(",{a},{b}"));
+    // (Each in its place: as many nulls as it takes. Not in the build's own (unwritten) refs.)
+    match r.base {
+        Some((a, b)) => out.push_str(&format!(",{a},{b}")),
+        None if written => out.push_str(",null,null"),
+        None => {}
     }
-    if let Some((a, b)) = r.names {
-        out.push_str(&format!(",[{a},{b}]"));
+    match r.names {
+        Some((a, b)) => out.push_str(&format!(",[{a},{b}]")),
+        None if written => out.push_str(",null"),
+        None => {}
+    }
+    if written {
+        out.push_str(&format!(",{}", r.most));
     }
     out.push(']');
 }
@@ -802,7 +833,8 @@ impl Piece {
             _ => (None, None),
         };
         let len = bytes.len() as u64;
-        Piece { bytes, r: Ref { bx: box_of(list.iter().map(|r| &r.bx)), at: 0, len, sum, level, big: Vec::new(), base, names } }
+        let most = list.iter().map(|r| r.most).max().unwrap();
+        Piece { bytes, r: Ref { bx: box_of(list.iter().map(|r| &r.bx)), at: 0, len, sum, level, big: Vec::new(), base, names, most } }
     }
 }
 impl<W: FnMut(&[u8]) -> u64> Tree<'_, W> {
@@ -948,6 +980,7 @@ struct Kind {
 struct Done {
     at: u64,
     len: u64,
+    most: u32,
     sum_at: u64,
     sum_len: u32,
 }
@@ -1146,6 +1179,8 @@ struct Made {
     big: Vec<Value>,
     bytes: Vec<u8>,
     sum: Vec<u8>,
+    /// The most its pois' size_m2 can be, as an area code.
+    most: u32,
     /// Its records' tags, (key, value, records), of those whose first kind is its own (the
     /// tag index's, #730: tagindex.rs); none for the named areas'.
     tags: Vec<(String, u32, u32)>,
@@ -1210,6 +1245,7 @@ fn made(list: Vec<Line>, keys: Option<&HashSet<String>>, cap_block: usize, tags:
     let bx = box_of(list.iter().map(|x| &x.bx));
     let big: Vec<Value> = list.iter().flat_map(|x| x.big.iter().cloned()).collect();
     let kind = list[0].kind.clone();
+    let most = crate::codec::area_code(list.iter().map(|x| x.most).fold(0.0, f64::max));
     let mut bin = crate::recbin::MAGIC.to_vec();
     crate::recbin::uv(&mut bin, list.len() as u64);
     for x in &list {
@@ -1257,7 +1293,7 @@ fn made(list: Vec<Line>, keys: Option<&HashSet<String>>, cap_block: usize, tags:
     head.push('}');
     let mut sum = Vec::new();
     enc_summary(&mut sum, &merged(&[&summary_of(&serde_json::from_str(&head).unwrap())], cap_block));
-    Made { kind, bx, big, bytes, sum, tags }
+    Made { kind, bx, big, bytes, sum, most, tags }
 }
 
 /// A file's records, as pass 1 wrote them.
@@ -1652,7 +1688,7 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
                             }
                             f.write_all(&m.bytes).unwrap();
                             sf.write_all(&m.sum).unwrap();
-                            let d = Done { at, len: m.bytes.len() as u64, sum_at, sum_len: m.sum.len() as u32 };
+                            let d = Done { at, len: m.bytes.len() as u64, most: m.most, sum_at, sum_len: m.sum.len() as u32 };
                             at += m.bytes.len() as u64;
                             sum_at += m.sum.len() as u64;
                             (m.kind, m.bx, m.big, d)
@@ -1707,7 +1743,7 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
             let d = &done[k][seq];
             stats.blocks += 1;
             stats.block_bytes += d.len;
-            refs.push(Ref { bx: *bx, at, len: d.len, sum: { let mut b = vec![0u8; d.sum_len as usize]; sums.read_exact_at(&mut b, d.sum_at).unwrap(); dec_summary(&b) }, level: 0, big: big.clone(), base: None, names: None });
+            refs.push(Ref { bx: *bx, at, len: d.len, sum: { let mut b = vec![0u8; d.sum_len as usize]; sums.read_exact_at(&mut b, d.sum_at).unwrap(); dec_summary(&b) }, level: 0, big: big.clone(), base: None, names: None, most: d.most });
             at += d.len;
         }
         let mut dirs: Vec<Vec<u8>> = Vec::new();
