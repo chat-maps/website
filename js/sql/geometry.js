@@ -1,7 +1,7 @@
 // The SQL page's geometry functions (tables.js registers them), on GeoJSON as the tables
 // give it (geom: a point; pois' shape: a feature's own): metres and square metres as the
-// map measures them (js/core/measure.js), a centre, whether two shapes meet, and many
-// shapes as one.
+// map measures them (js/core/measure.js), a centre, whether two shapes meet, many
+// shapes as one, and a shape's convex hull.
 import { lineLength, geometryArea } from "../core/measure.js";
 import { fromBin, intsOf } from "./shapebin.js";
 
@@ -154,6 +154,31 @@ export function collect(shapes) {
   return { type: "MultiPoint", coordinates: P.points };
 }
 
+/** A shape's convex hull (#825): the smallest convex polygon holding every point of it, its
+ *  ring anticlockwise from its westmost (then southmost) point; a LineString of two points,
+ *  or a Point of one, when its points are in a line or the same; null: none. On lon and lat
+ *  as given (Andrew's monotone chain): near enough for a city's or a region's shapes. */
+export function hull(g) {
+  const { points, lines, polys } = partsOf(g);
+  // (A polygon's holes are inside its outer ring: not needed.)
+  const all = [...points, ...lines.flat(), ...polys.flatMap((rs) => rs[0] || [])].filter((p) => Number.isFinite(p?.[0]) && Number.isFinite(p?.[1]));
+  const ps = all.map(([x, y]) => [x, y]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).filter((p, i, a) => !i || p[0] !== a[i - 1][0] || p[1] !== a[i - 1][1]);
+  if (!ps.length) return null;
+  if (ps.length === 1) return { type: "Point", coordinates: ps[0] };
+  const turn = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const half = (list) => {
+    const out = [];
+    for (const p of list) {
+      while (out.length >= 2 && turn(out[out.length - 2], out[out.length - 1], p) <= 0) out.pop();
+      out.push(p);
+    }
+    out.pop();
+    return out;
+  };
+  const ring = [...half(ps), ...half([...ps].reverse())];
+  if (ring.length < 3) return { type: "LineString", coordinates: [ps[0], ps[ps.length - 1]] };
+  return { type: "Polygon", coordinates: [[...ring, ring[0]]] };
+}
 
 // road_length: a road's length counted once where it's drawn as two (a divided road's
 // two one-way carriageways, side by side). Its lines are cut into pieces of about STEP

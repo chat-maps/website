@@ -531,7 +531,8 @@ export function installTables(sqlite3, db, ask, scans) {
     return a && b ? geo.distance(a, b) : null;
   });
   // Geometry (js/sql/geometry.js): line_length(shape) m (not length: SQLite's, #591), area(shape) m², centroid(shape) a
-  // point, intersects(a, b), and the aggregate collect(shape), a group's shapes as one.
+  // point, intersects(a, b), hull(shape) its convex hull (#825), and the aggregate
+  // collect(shape), a group's shapes as one.
   // (Each also takes pois' shape_bin, shapebin.js: a query's are asked of that where they can
   // be, shapesql.js, #814. shape_type: json_extract(shape, '$.type')'s, from it.)
   const binAt = (v, use) => {
@@ -557,6 +558,7 @@ export function installTables(sqlite3, db, ask, scans) {
   db.createFunction("road_length", (ctx, g) => { const x = geo.parse(g); return x ? geo.roadLength(x) : null; }, { arity: 1, deterministic: true });
   db.createFunction("area", (ctx, g) => { const x = geo.parse(g); return x ? geo.area(x) : null; }, { arity: 1, deterministic: true });
   db.createFunction("centroid", (ctx, g) => { const c = geo.centroid(geo.parse(g)); return c ? JSON.stringify(c) : null; }, { arity: 1, deterministic: true });
+  db.createFunction("hull", (ctx, g) => { const h = geo.hull(geo.parse(g)); return h ? JSON.stringify(h) : null; }, { arity: 1, deterministic: true });
   // (intersects: b a shape, or a place as within() takes it, #719: a name, around()'s
   // circle. As pois reads it, row by row where pois doesn't take it.)
   const isShape = (g) => !!g && g.type !== "Around" && !!(g.coordinates || g.geometries);
