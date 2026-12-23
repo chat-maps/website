@@ -597,6 +597,87 @@ pub struct Pre {
     pub refs: usize,
 }
 
+type Taken = (HashMap<u32, Exported>, HashMap<u32, RelEntry>, HashMap<u32, Option<(u8, Option<u64>)>>, Vec<(i64, i64, bool)>);
+type Got = HashMap<u32, (HashMap<u32, Exported>, HashMap<u32, RelEntry>, HashMap<u32, Option<(u8, Option<u64>)>>)>;
+
+/// A Pre being found, a round at a time: the refs wanted, by tile, and what they found.
+/// A pass decoding every tile anyway (Junctions::find) can offer each tile as it goes:
+/// what's wanted of it is taken then, the refs that leads to wanted in turn (of tiles
+/// still to come, taken as they come). finish loads the tiles for what's left.
+pub struct Feed {
+    state: Mutex<FeedState>,
+    fed: AtomicUsize,
+}
+struct FeedState {
+    want: HashMap<u32, Vec<(u32, bool)>>,
+    seen: HashMap<(i64, i64), bool>,
+    got: Got,
+}
+
+impl FeedState {
+    /// Refs wanted, each once (walked once wanted walked).
+    fn add(&mut self, todo: Vec<(i64, i64, bool)>) {
+        for (tip, tex, walked) in todo {
+            let (Ok(t), Ok(x)) = (u32::try_from(tip), u32::try_from(tex)) else { continue };
+            let was = self.seen.get(&(tip, tex)).copied();
+            if was == Some(true) || (was == Some(false) && !walked) {
+                continue;
+            }
+            self.seen.insert((tip, tex), walked || was == Some(true));
+            self.want.entry(t).or_default().push((x, walked));
+        }
+    }
+
+    fn put(&mut self, tip: u32, (ex, rels, ids, next): Taken) {
+        let g = self.got.entry(tip).or_default();
+        g.0.extend(ex);
+        g.1.extend(rels);
+        g.2.extend(ids);
+        self.add(next);
+    }
+}
+
+impl Feed {
+    pub fn new(low: &[u32], strings: &[Str], load: &(dyn Fn(u32) -> Option<Tile> + Sync)) -> Feed {
+        use rayon::prelude::*;
+        let todo: Vec<(i64, i64, bool)> = low.par_iter().flat_map_iter(|&tip| load(tip).map_or_else(Vec::new, |t| Pre::first_refs(&t, strings))).collect();
+        let mut state = FeedState { want: HashMap::new(), seen: HashMap::new(), got: HashMap::new() };
+        state.add(todo);
+        Feed { state: Mutex::new(state), fed: AtomicUsize::new(0) }
+    }
+
+    /// A tile, decoded: what's wanted of it so far (and what that leads to in it).
+    pub fn offer(&self, tip: u32, t: &Tile, strings: &[Str]) {
+        let mut any = false;
+        loop {
+            let Some(texs) = self.state.lock().unwrap().want.remove(&tip) else { break };
+            any = true;
+            let taken = Pre::take(t, strings, &texs);
+            self.state.lock().unwrap().put(tip, taken);
+        }
+        if any {
+            self.fed.fetch_add(1, Ordering::Relaxed);
+        }
+    }
+
+    /// The tiles offered that were wanted.
+    pub fn fed(&self) -> usize {
+        self.fed.load(Ordering::Relaxed)
+    }
+
+    pub fn finish(self, strings: &[Str], load: &(dyn Fn(u32) -> Option<Tile> + Sync)) -> Pre {
+        use rayon::prelude::*;
+        let mut st = self.state.into_inner().unwrap();
+        while !st.want.is_empty() {
+            let round: Vec<(u32, Taken)> = std::mem::take(&mut st.want).into_par_iter().filter_map(|(tip, texs)| Some((tip, Pre::take(&load(tip)?, strings, &texs)))).collect();
+            for (tip, taken) in round {
+                st.put(tip, taken);
+            }
+        }
+        Pre { tiles: st.got.into_iter().map(|(tip, (ex, rels, ids))| (tip, (Arc::new(Members(Ex::Sparse(ex), rels)), ids))).collect(), refs: st.seen.len() }
+    }
+}
+
 impl Pre {
     /// A tile's relations' foreign members, and its features' foreign parents: (tip, tex,
     /// whether a relation there is walked: a parent's isn't).
@@ -623,56 +704,29 @@ impl Pre {
     /// of those that are relations, their members, in turn (as walk would go). On every
     /// core, a tile at a time.
     pub fn build(low: &[u32], strings: &[Str], load: &(dyn Fn(u32) -> Option<Tile> + Sync)) -> Pre {
-        use rayon::prelude::*;
-        let mut todo: Vec<(i64, i64, bool)> = low.par_iter().flat_map_iter(|&tip| load(tip).map_or_else(Vec::new, |t| Self::first_refs(&t, strings))).collect();
-        let mut seen: HashMap<(i64, i64), bool> = HashMap::new();
-        let mut got: HashMap<u32, (HashMap<u32, Exported>, HashMap<u32, RelEntry>, HashMap<u32, Option<(u8, Option<u64>)>>)> = HashMap::new();
-        while !todo.is_empty() {
-            // (Each once; walked once wanted walked.)
-            let mut by: HashMap<u32, Vec<(u32, bool)>> = HashMap::new();
-            for (tip, tex, walked) in todo.drain(..) {
-                let (Ok(t), Ok(x)) = (u32::try_from(tip), u32::try_from(tex)) else { continue };
-                let was = seen.get(&(tip, tex)).copied();
-                if was == Some(true) || (was == Some(false) && !walked) {
-                    continue;
-                }
-                seen.insert((tip, tex), walked || was == Some(true));
-                by.entry(t).or_default().push((x, walked));
-            }
-            let round: Vec<_> = by
-                .into_par_iter()
-                .filter_map(|(tip, texs)| {
-                    let t = load(tip)?;
-                    let (mut ex, mut ids, mut walk) = (HashMap::new(), HashMap::new(), Vec::new());
-                    for (x, walked) in texs {
-                        let Some(&j) = t.exports.get(x as usize) else { continue };
-                        ids.insert(x, if j < 0 { None } else { let j = j as usize; Some((t.type_of(j), if j < t.count() { Some(t.ids[j]) } else { None })) });
-                        let e = exported_of(&t, strings, j);
-                        if let (Exported::Rel(_, j), true) = (&e, walked) {
-                            walk.push(*j);
-                        }
-                        ex.insert(x, e);
-                    }
-                    let rels = rel_entries_from(&t, strings, walk);
-                    let next: Vec<(i64, i64, bool)> = rels.values().flat_map(|r| r.members.iter().flat_map(|ms| ms.iter())).filter_map(|(_, target)| match target {
-                        Target::Foreign(tip, tex) => Some((*tip, *tex, true)),
-                        _ => None,
-                    }).collect();
-                    Some((tip, ex, rels, ids, next))
-                })
-                .collect();
-            for (tip, ex, rels, ids, next) in round {
-                let g = got.entry(tip).or_default();
-                g.0.extend(ex);
-                g.1.extend(rels);
-                g.2.extend(ids);
-                todo.extend(next);
-            }
-        }
-        let refs = seen.len();
-        Pre { tiles: got.into_iter().map(|(tip, (ex, rels, ids))| (tip, (Arc::new(Members(Ex::Sparse(ex), rels)), ids))).collect(), refs }
+        Feed::new(low, strings, load).finish(strings, load)
     }
 
+    /// What of `t` the refs `texs` want: each one's Exported and ID, the relations among
+    /// those walked, and their members in other tiles, the next round's refs.
+    fn take(t: &Tile, strings: &[Str], texs: &[(u32, bool)]) -> Taken {
+        let (mut ex, mut ids, mut walk) = (HashMap::new(), HashMap::new(), Vec::new());
+        for &(x, walked) in texs {
+            let Some(&j) = t.exports.get(x as usize) else { continue };
+            ids.insert(x, if j < 0 { None } else { let j = j as usize; Some((t.type_of(j), if j < t.count() { Some(t.ids[j]) } else { None })) });
+            let e = exported_of(t, strings, j);
+            if let (Exported::Rel(_, j), true) = (&e, walked) {
+                walk.push(*j);
+            }
+            ex.insert(x, e);
+        }
+        let rels = rel_entries_from(t, strings, walk);
+        let next: Vec<(i64, i64, bool)> = rels.values().flat_map(|r| r.members.iter().flat_map(|ms| ms.iter())).filter_map(|(_, target)| match target {
+            Target::Foreign(tip, tex) => Some((*tip, *tex, true)),
+            _ => None,
+        }).collect();
+        (ex, rels, ids, next)
+    }
     pub fn tile_count(&self) -> usize {
         self.tiles.len()
     }

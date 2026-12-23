@@ -503,19 +503,53 @@ fn main() {
     let rels = build::RelCache::new((rel_mb.max(0.0) * 1e6) as u64);
     let mut ctx = Ctx::new(&gob, in_tiles, water, points, tagged, ov, std::env::var("CONTAINERS").is_ok_and(|v| v == "all"), &tips, extra_max, tiles, rels);
     ctx.basemap = ids_path != "none";
+    let n_tips = tips.len();
+    // In the order of where they are; with EXTRA, the walk's: which tiles beyond the build's are read is first come.
+    let order: Vec<usize> = if extra_set { (0..n_tips).collect() } else { hilbert_order(&gob, &tips) };
+    // The low-zoom tiles (first in `order`) in batches, each with its relations' members found
+    // first, every tile they're in decoded once (build::Pre, #809), and let go once the batch
+    // is built; then the rest. A batch: tiles in order, up to PRE_REFS of their own foreign
+    // refs, each tile's counted (default 10M: the planet in 4 batches, 2026-12-23, their Pre
+    // 0.6-2.4 GB, 4.3 min of finding in all; a tile a batch reaches decoded once a batch;
+    // in one, some 5 GB, the build at batch 3's 12 GB would near the CPX42's 15). The first
+    // batch's found as the junctions pass decodes the tiles (build::Feed). Not with
+    // EXTRA (which tiles beyond the build's are read is first come), nor PRE=0.
+    let n_low = order.iter().take_while(|&&i| gob.info[&tips[i]].zoom <= LOW_ZOOM).count();
+    let load = |tip: u32| -> Option<tile::Tile> {
+        let info = gob.info.get(&tip)?;
+        tile::decode_tile(gob.tile_bytes(tip).ok()?, &info.bounds).ok()
+    };
+    let mut phases: Vec<(std::ops::Range<usize>, bool)> = Vec::new();
+    if !extra_set && n_low > 0 && std::env::var("PRE").map_or(true, |v| v != "0") {
+        let budget = env_num("PRE_REFS", 1e7).max(1.0) as usize;
+        let refs: Vec<usize> = order[..n_low].par_iter().map(|&i| load(tips[i]).map_or(0, |t| build::Pre::first_refs(&t, &ctx.strings).len())).collect();
+        let (mut start, mut sum) = (0, 0);
+        for (k, r) in refs.iter().enumerate() {
+            if k > start && sum + r > budget {
+                phases.push((start..k, true));
+                (start, sum) = (k, 0);
+            }
+            sum += r;
+        }
+        phases.push((start..n_low, true));
+        phases.push((n_low..n_tips, false));
+    } else {
+        phases.push((0..n_tips, false));
+    }
+    // The first batch's members as the junctions are found, from the tiles that pass decodes.
+    let tf = Instant::now();
+    let mut feed = phases.first().filter(|p| p.1).map(|(range, _)| build::Feed::new(&order[range.clone()].iter().map(|&i| tips[i]).collect::<Vec<_>>(), &ctx.strings, &load));
+    let feed_s = tf.elapsed().as_secs_f64();
     let tj = Instant::now();
-    ctx.junctions = junctions::Junctions::find(&gob, &tips, &ctx.strings);
+    ctx.junctions = junctions::Junctions::find(&gob, &tips, &ctx.strings, feed.as_ref());
     if ctx.junctions.is_some() {
         println!("junctions found in {:.1} s", tj.elapsed().as_secs_f64());
     }
     malloc::trim();
     let stats = Stats::default();
     let zstd_level = 1; // (as build.mjs: faster than 3, and on these tiles smaller too)
-    let n_tips = tips.len();
-    // In the order of where they are, a shared index handing out the next (rayon's
-    // par_iter would give each thread its own run of the list, far from the others').
-    // With EXTRA, the walk's order: which tiles beyond the build's are read is first come.
-    let order: Vec<usize> = if extra_set { (0..n_tips).collect() } else { hilbert_order(&gob, &tips) };
+    // A shared index handing out the next of `order` (rayon's par_iter would give each
+    // thread its own run of the list, far from the others').
     let next = std::sync::atomic::AtomicUsize::new(0);
     // For the progress lines: when the tiles began, the GOB's bytes built, and the slowest
     // tile since the last line (seconds, zoom, centre).
@@ -570,40 +604,18 @@ fn main() {
             e
         }
     };
-    // The low-zoom tiles (first in `order`) in batches, each with its relations' members found
-    // first, every tile they're in decoded once (build::Pre, #809), and let go once the batch
-    // is built; then the rest. A batch: tiles in order, up to PRE_REFS of their own foreign
-    // refs (default 10M: the planet's 8.6M in one, its Pre some 5 GB, by four of Europe's z6
-    // tiles: their 0.74M, 1.65M with the relations they lead to, 0.48 GB). Not with
-    // EXTRA (which tiles beyond the build's are read is first come), nor PRE=0.
-    let n_low = order.iter().take_while(|&&i| gob.info[&tips[i]].zoom <= LOW_ZOOM).count();
-    let load = |tip: u32| -> Option<tile::Tile> {
-        let info = gob.info.get(&tip)?;
-        tile::decode_tile(gob.tile_bytes(tip).ok()?, &info.bounds).ok()
-    };
-    let mut phases: Vec<(std::ops::Range<usize>, bool)> = Vec::new();
-    if !extra_set && n_low > 0 && std::env::var("PRE").map_or(true, |v| v != "0") {
-        let budget = env_num("PRE_REFS", 1e7).max(1.0) as usize;
-        let refs: Vec<usize> = order[..n_low].par_iter().map(|&i| load(tips[i]).map_or(0, |t| build::Pre::first_refs(&t, &ctx.strings).len())).collect();
-        let (mut start, mut sum) = (0, 0);
-        for (k, r) in refs.iter().enumerate() {
-            if k > start && sum + r > budget {
-                phases.push((start..k, true));
-                (start, sum) = (k, 0);
-            }
-            sum += r;
-        }
-        phases.push((start..n_low, true));
-        phases.push((n_low..n_tips, false));
-    } else {
-        phases.push((0..n_tips, false));
-    }
     let mut parts: Vec<Vec<(usize, String)>> = Vec::new();
     for (range, pre) in phases {
         if pre {
             let tp = Instant::now();
-            let p = build::Pre::build(&order[range.clone()].iter().map(|&i| tips[i]).collect::<Vec<_>>(), &ctx.strings, &load);
-            println!("low-zoom tiles {}-{} of {n_low}: their members, {} of them, from {} tiles ({:.0} MB), in {:.1} s", range.start + 1, range.end, p.refs, p.tile_count(), p.heap_bytes() as f64 / 1e6, tp.elapsed().as_secs_f64());
+            let (p, also) = match feed.take() {
+                Some(f) => {
+                    let fed = f.fed();
+                    (f.finish(&ctx.strings, &load), format!(" (and {feed_s:.1} s before the junctions pass, which found {fed} of the tiles' as it went)"))
+                }
+                None => (build::Pre::build(&order[range.clone()].iter().map(|&i| tips[i]).collect::<Vec<_>>(), &ctx.strings, &load), String::new()),
+            };
+            println!("low-zoom tiles {}-{} of {n_low}: their members, {} of them, from {} tiles ({:.0} MB), in {:.1} s{also}", range.start + 1, range.end, p.refs, p.tile_count(), p.heap_bytes() as f64 / 1e6, tp.elapsed().as_secs_f64());
             *ctx.pre.write().unwrap() = Some(std::sync::Arc::new(p));
         }
         next.store(range.start, Ordering::Relaxed);
