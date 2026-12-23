@@ -35,7 +35,10 @@ test("goblin columns: in binary, the huge shapes' with their tags and boxes", as
     assert.ok(big, "the huge shapes' line");
     const [type, id, kind, at, length, tags, bbox] = big[2].find((e) => e[0] === "w");
     assert.deepEqual([type, id, typeof kind, typeof at, length > 0], ["w", 9, "string", "number", true]);
-    assert.deepEqual(tags, lakeTags);
+    // (And its area, the build's, #856: the shape is read apart.)
+    const { "@size": size, ...own } = tags;
+    assert.deepEqual(own, lakeTags);
+    assert.match(size, /^\d+$/);
     assert.equal(bbox, null, "without a box");
     const boxed = big[2].find((e) => e[0] === "r");
     assert.ok(boxed, JSON.stringify(big[2].map((e) => e.slice(0, 5))));

@@ -11,6 +11,7 @@ import { isDeepStrictEqual } from "node:util";
 import { decodeTile, stored, FORMAT } from "../../js/goblin/codec.js";
 import { partsOf } from "../../js/goblin/parts.js";
 import { decodeRecords } from "./recbin.mjs";
+import { geometryArea } from "../../js/core/measure.js";
 import { readIndex } from "./indexfile.mjs";
 import { unpackSync } from "./unpack.mjs";
 
@@ -66,6 +67,14 @@ for (const t of index.tiles) {
     const g = byKey.get(key(w));
     if (!g) fail(`tile ${t.tip}: ${key(w)} missing`);
     if (!("p" in w) && (head.big || []).some(([ty, id]) => `${ty}/${id}` === key(w))) delete g.p; // (a huge shape's point, in its chunk)
+    // (A huge shape's area, the build's own tag (themed.rs size_tag, #856): its shape's, to
+    // within the packs' rounding; then as the sidecar has it, without.)
+    if (g.tags && "@size" in g.tags && !(w.tags && "@size" in w.tags)) {
+      const shape = g.g || g.o, real = shape ? geometryArea(shape) : 0;
+      if (!/Polygon$/.test(shape?.type || "") || Math.abs(+g.tags["@size"] - real) > 1e-3 * real + 1) fail(`tile ${t.tip}: ${key(w)}: @size ${g.tags["@size"]}, its shape's ${Math.round(real)} m²`);
+      const { "@size": _, ...rest } = g.tags;
+      g.tags = rest;
+    }
     if (g.b && isDeepStrictEqual(g.b, ownBox.get(key(w)))) g.b = w.b;
     // (A huge shape's box, in its chunk, to 1e-5°.)
     if (g.b && w.b && g.b.length === w.b.length && g.b.every((v, i) => Math.abs(v - w.b[i]) <= 1.01e-5)) g.b = w.b;
