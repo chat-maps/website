@@ -19,6 +19,33 @@ The queries are in `tools/bench/queries.mjs`; the raw results, one JSON line a r
 - **Repeats:** remote ran 3 times; times are the median, with the range. Local ran once.
 - **Where:** a cloud container, nothing else running. Bytes and requests are steady between runs; times depend on the network.
 
+## Running it again
+
+All in a folder `BENCH_DIR`. Run the scripts from the website repo, on the `claude/opd-region-gob` branch.
+
+**Remote** (the published files) needs only Overture's file list. Then run each runner three times:
+
+```bash
+BENCH_DIR=… python3 tools/bench/overture_files.py
+node tools/bench/ours.mjs remote > ours-remote-1.jsonl
+BENCH_DIR=… python3 tools/bench/duckdb_run.py remote > duckdb-remote-1.jsonl
+```
+
+That's about 22 minutes a run, most of it Layercake's and Overture's no-box queries.
+
+**Local** needs the three Ontario copies, from OpenPlanetData's CA-ON GOB and PBF:
+
+- **Ours:** `tools/goblin/pipeline.sh ontario-opd`. Then link its `WORK/themed` as `GOBLINS/ontario` and its `WORK/names` as `GOBLINS/ontario-names`. About 2 minutes.
+- **Layercake:** clone osmus/layercake and run `bash process.sh CA-ON-latest.osm.pbf BENCH_DIR/layercake --duckdb-memory-limit=10GB` (with bash: its scripts aren't sh). About 3.5 minutes.
+- **Overture:** `tools/bench/overture_ontario_files.py`, then `tools/bench/overture_cut.py`, which needs the DuckDB CLI at `BENCH_DIR/bin/duckdb`. About 4 GB downloaded.
+
+Then:
+
+```bash
+GOBLINS=… node tools/bench/ours.mjs local
+BENCH_DIR=… python3 tools/bench/duckdb_run.py local
+```
+
 ## Caveats
 
 - **Not one dataset:** row counts differ between formats. Overture isn't only OSM, and each format splits features differently: ways or merged streets, a point or a bbox.
