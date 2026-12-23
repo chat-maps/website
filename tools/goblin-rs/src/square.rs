@@ -13,6 +13,7 @@ pub const METRES: f64 = 111195.0;
 pub const STEP: f64 = 0.1;
 pub const LIMIT: f64 = 0.3;
 pub const OLD_STEP: f64 = 0.5;
+#[cfg(test)]
 const SAMPLE: f64 = 0.1;
 /// Version 9's square rings' first corners: 1e-6° (before, 1e-5°).
 pub const FINE: f64 = 1e6;
@@ -155,6 +156,7 @@ fn edge_d2(b: &[Pt], j: usize, x: f64, y: f64) -> f64 {
 }
 
 /// The nearest edge of b to (x, y), or (as soon as one is) any as near as the worst so far.
+#[cfg(test)]
 fn nearest(b: &[Pt], x: f64, y: f64, worst: &mut f64, near: &mut usize) {
     let (nb, start) = (b.len() - 1, *near);
     let mut best = f64::INFINITY;
@@ -177,34 +179,100 @@ fn nearest_edge(b: &[Pt], x: f64, y: f64) -> usize {
     (0..b.len() - 1).map(|j| (edge_d2(b, j, x, y), j)).fold((f64::INFINITY, 0), |m, e| if e.0 < m.0 { e } else { m }).1
 }
 
-/// Is every point of a's outline within `limit` of b's, as `directed` samples it?
-/// The same answer, sooner: a wall of a whose two ends are both within `limit`
-/// of one edge of b is so all along (the distance to a segment is convex along
-/// a line), and so are its samples; it is not sampled. (A hair inside `limit`,
-/// so that rounding never decides it.)
+/// Is every point of a's outline within `limit` of b's? Exactly, not by samples: along each
+/// wall of a, the stretch within `limit` of each edge of b (the wall's line through the
+/// edge's capsule, its band and the discs at its ends: one interval, the capsule being
+/// convex), and whether those stretches cover the wall end to end. (Before, a point every
+/// SAMPLE m along it was tried: as much as SAMPLE / 2 between them went untried, and it was
+/// a quarter of the build.) A wall whose two ends are both within `limit` of one edge of b
+/// is so all along (the distance to a segment is convex along a line): not looked at again.
 fn covered(a: &[Pt], b: &[Pt], limit: f64) -> bool {
     let lim2 = limit * limit;
-    let safe = limit - 1e-9;
-    let safe2 = safe * safe;
-    let (mut worst, mut near) = (0.0f64, 0usize);
+    let mut spans: Vec<(f64, f64)> = Vec::new();
     for i in 0..a.len().saturating_sub(1) {
         let ([x0, y0], [x1, y1]) = (a[i], a[i + 1]);
-        if safe > 0.0 {
-            let both = |j: usize| edge_d2(b, j, x0, y0) <= safe2 && edge_d2(b, j, x1, y1) <= safe2;
-            if both(nearest_edge(b, x0, y0)) || both(nearest_edge(b, x1, y1)) {
-                continue;
+        let both = |j: usize| edge_d2(b, j, x0, y0) <= lim2 && edge_d2(b, j, x1, y1) <= lim2;
+        if both(nearest_edge(b, x0, y0)) || both(nearest_edge(b, x1, y1)) {
+            continue;
+        }
+        spans.clear();
+        for j in 0..b.len().saturating_sub(1) {
+            if let Some(s) = within(a[i], a[i + 1], b[j], b[j + 1], limit) {
+                spans.push(s);
             }
         }
-        let (dx, dy) = (x1 - x0, y1 - y0);
-        let steps = ((dx * dx + dy * dy).sqrt() / SAMPLE).ceil() as i64;
-        for s in 0..steps {
-            nearest(b, x0 + (dx * s as f64) / steps as f64, y0 + (dy * s as f64) / steps as f64, &mut worst, &mut near);
-            if worst > lim2 {
+        spans.sort_by(|p, q| p.0.total_cmp(&q.0));
+        let mut reach = 0.0f64;
+        for &(lo, hi) in &spans {
+            if lo > reach {
                 return false;
             }
+            reach = reach.max(hi);
+        }
+        if reach < 1.0 {
+            return false;
         }
     }
     true
+}
+
+/// The stretch of the wall p0 to p1 (as t, 0 to 1 along it) within r of the edge q0 to q1:
+/// in its band (alongside it, within r of its line) or within r of either end.
+fn within(p0: Pt, p1: Pt, q0: Pt, q1: Pt, r: f64) -> Option<(f64, f64)> {
+    let (dx, dy) = (p1[0] - p0[0], p1[1] - p0[1]);
+    let mut best: Option<(f64, f64)> = None;
+    let mut take = |lo: f64, hi: f64| {
+        let (lo, hi) = (lo.max(0.0), hi.min(1.0));
+        if lo <= hi {
+            best = Some(best.map_or((lo, hi), |(a, b)| (a.min(lo), b.max(hi))));
+        }
+    };
+    // Within r of a point q: |p0 + t d - q|² <= r², a quadratic in t.
+    let mut disc = |q: Pt| {
+        let (ox, oy) = (p0[0] - q[0], p0[1] - q[1]);
+        let (aa, bb, cc) = (dx * dx + dy * dy, ox * dx + oy * dy, ox * ox + oy * oy - r * r);
+        if aa == 0.0 {
+            if cc <= 0.0 {
+                take(0.0, 1.0);
+            }
+            return;
+        }
+        let disc = bb * bb - aa * cc;
+        if disc >= 0.0 {
+            let root = disc.sqrt();
+            take((-bb - root) / aa, (-bb + root) / aa);
+        }
+    };
+    disc(q0);
+    disc(q1);
+    // The band: along the edge (its share u from 0 to 1) and within r of its line (across).
+    let (ex, ey) = (q1[0] - q0[0], q1[1] - q0[1]);
+    let len2 = ex * ex + ey * ey;
+    if len2 > 0.0 {
+        let len = len2.sqrt();
+        let (ox, oy) = (p0[0] - q0[0], p0[1] - q0[1]);
+        // u = u0 + t du, c = c0 + t dc (c: across, in metres).
+        let (u0, du) = ((ox * ex + oy * ey) / len2, (dx * ex + dy * ey) / len2);
+        let (c0, dc) = ((ex * oy - ey * ox) / len, (ex * dy - ey * dx) / len);
+        let (mut lo, mut hi) = (0.0f64, 1.0f64);
+        let mut clip = |v0: f64, dv: f64, min: f64, max: f64| {
+            if dv == 0.0 {
+                if v0 < min || v0 > max {
+                    lo = f64::INFINITY;
+                }
+            } else {
+                let (t0, t1) = ((min - v0) / dv, (max - v0) / dv);
+                lo = lo.max(t0.min(t1));
+                hi = hi.min(t0.max(t1));
+            }
+        };
+        clip(u0, du, 0.0, 1.0);
+        clip(c0, dc, -r, r);
+        if lo <= hi {
+            take(lo, hi);
+        }
+    }
+    best
 }
 
 pub struct Fit {
@@ -571,18 +639,33 @@ mod tests {
         assert_eq!(fit_ring(&ring, LIMIT).expect("mostly square").sq, vec![-46, 3, 1, -5, 177, -125, -172]);
     }
 
-    // covered's answer is hausdorff's, near the limit too: rings and the same
-    // rings moved by up to 1 m each way, at random (against a 1 m limit).
+    // covered's answer is the outlines' own, near the limit too: rings and the same rings moved
+    // by up to 1 m each way, at random (against a 1 m limit), each way measured by a point
+    // every 5 mm (so up to 2.5 mm under: within that of the limit, either answer will do).
     #[test]
-    fn covered_as_hausdorff() {
+    fn covered_as_the_outlines() {
         const LIMIT: f64 = 1.0;
+        const FINE: f64 = 0.005;
         let mut seed = 12345u64;
         let mut rnd = || {
             seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
             (seed >> 11) as f64 / (1u64 << 53) as f64
         };
+        let far = |a: &[Pt], b: &[Pt]| {
+            let mut worst = 0.0f64;
+            for i in 0..a.len() - 1 {
+                let [x0, y0] = a[i];
+                let (dx, dy) = (a[i + 1][0] - x0, a[i + 1][1] - y0);
+                let steps = ((dx * dx + dy * dy).sqrt() / FINE).ceil().max(1.0) as i64;
+                for s in 0..=steps {
+                    let (x, y) = (x0 + dx * s as f64 / steps as f64, y0 + dy * s as f64 / steps as f64);
+                    worst = worst.max((0..b.len() - 1).map(|j| edge_d2(b, j, x, y)).fold(f64::INFINITY, f64::min));
+                }
+            }
+            worst.sqrt()
+        };
         let (mut yes, mut no) = (0, 0);
-        for _ in 0..20000 {
+        for _ in 0..3000 {
             let n = 4 + (rnd() * 8.0) as usize;
             let mut a: Vec<Pt> = (0..n)
                 .map(|i| {
@@ -598,14 +681,30 @@ mod tests {
                 b.insert(k + 1, [(b[k][0] + b[(k + 1) % n][0]) / 2.0, (b[k][1] + b[(k + 1) % n][1]) / 2.0]);
             }
             b.push(b[0]);
-            let want = hausdorff(&a, &b, LIMIT) <= LIMIT;
-            let got = covered(&a, &b, LIMIT) && covered(&b, &a, LIMIT);
-            if got != want {
-                panic!("a {a:?}\nb {b:?}\nab {} ba {} cov {} {}", directed(&a, &b, LIMIT), directed(&b, &a, LIMIT), covered(&a, &b, LIMIT), covered(&b, &a, LIMIT));
+            for (p, q) in [(&a, &b), (&b, &a)] {
+                let d = far(p, q);
+                let got = covered(p, q, LIMIT);
+                if d > LIMIT {
+                    assert!(!got, "{d} m off, yet covered: a {p:?}\nb {q:?}");
+                    no += 1;
+                } else if d < LIMIT - FINE {
+                    assert!(got, "{d} m off, yet not covered: a {p:?}\nb {q:?}");
+                    yes += 1;
+                }
             }
-            if want { yes += 1 } else { no += 1 }
         }
-        assert!(yes > 1000 && no > 1000, "{yes} {no}");
+        assert!(yes > 500 && no > 500, "{yes} {no}");
+    }
+
+    // A wall's stretches: a gap between two edges' capsules is found, however short.
+    #[test]
+    fn covered_finds_a_short_gap() {
+        // b's two edges meet at a corner 1.02 m from a's wall: a gap of a few cm along it.
+        let a: Vec<Pt> = vec![[0.0, 0.0], [10.0, 0.0]];
+        let b: Vec<Pt> = vec![[0.0, 0.5], [5.0, 1.02], [10.0, 0.5]];
+        assert!(!covered(&a, &b, 1.0));
+        let b: Vec<Pt> = vec![[0.0, 0.5], [5.0, 0.98], [10.0, 0.5]];
+        assert!(covered(&a, &b, 1.0));
     }
 
     // The trig the reader uses, against V8's (node -p "Math.cos(…)").
