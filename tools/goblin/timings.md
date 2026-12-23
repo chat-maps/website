@@ -7,6 +7,68 @@ What a planet build with `tools/goblin/pipeline.sh planet` costs, step by step, 
 
 Each build's record (`tools/goblin/baseline.sh`: its logs, index files, output sizes, machine and commit) is uploaded beside it, as `NAME-baseline`: https://files.furfle.com/site/goblin/planet-YYYYMMDD-baseline/.
 
+## 2026-12-23b: names-8, huge shapes' areas, and kinds on every core
+
+A full build, name index included, without PROFILE. The input is the same planet as 2026-12-23a's (OSM revision 125154). The changes since 2026-12-23a:
+- kinds builds the tag index's sections and the copies' trees on every core (PR 864).
+- A record with a huge shape has its area as an `@size` tag (PR 876).
+- The name index is `names-8`: a row's size is its real area, not its box's (PR 879).
+- Every step longer than about 5 s logs the time of each of its parts (PR 862).
+
+All steps are compared with 2026-12-23a.
+
+- **Machine:** a CPX42 again (8 shared vCPUs, AMD EPYC Genoa), 15 GB of memory, no swap. Its disk: 250 GB of 301 GB used after the build.
+- **Code:** commit `7ac9876`.
+- **Input:** the planet GOB already in WORK (its file dated 2026-12-23), so no gob step.
+- **Total:** 1 h 24 min of steps, then 1 min 34 s of upload after them (the packs' 6 min 35 s ran beside names). Start to finish: 22:09 to 23:36.
+- **Its files:** https://files.furfle.com/site/goblin/planet-20261223b-baseline/
+
+| Step | Time | Peak memory | 2026-12-23a | What it made |
+|---|---:|---:|---:|---|
+| build | 28 min 0 s | **14.0 GB** | 50 min 0 s, 13.8 GB | the sidecar |
+| themed | 16 min 33 s | 5.6 GB | 37 min 46 s, 5.7 GB | packs: 59,220 tiles, 48.5 GB |
+| crossings | 3 min 40 s | 2.8 GB | 6 min 23 s, 3.0 GB | crossings.tsv, beside themed |
+| cellparts | 20 s | 1.9 GB | 56 s, 1.9 GB | the packs' parts, cut at cells |
+| kinds | 14 min 39 s | **8.8 GB** | 30 min 8 s, 9.0 GB | the by-kind copy: 18.6 GB, and the named-areas copy: 2.7 GB; tags.bin: 0.75 GB in 188 parts |
+| columns | 29 s | 6.7 GB | 1 min 4 s, 6.6 GB | head columns |
+| tilesbin | 5 s | 0.9 GB | 14 s, 0.9 GB | tiles.bin, in pieces |
+| kindspieces | 3 s | 0.8 GB | 12 s, 0.8 GB | the by-kind directory, in pieces |
+| areas | 2 s | 0.3 GB | 11 s, 0.3 GB | areas for the name index |
+| qrank | 6 s | 0.0 GB | 10 s, 0.0 GB | QRank's SQLite copy, downloaded |
+| names | 23 min 52 s | **14.1 GB** | 48 min 0 s, 13.8 GB | the name index: 30.5 GB |
+| upload | 6 min 35 s | | 6 min 47 s | the packs, with rclone, beside names |
+| upload-names | 1 min 34 s | | 1 min 42 s | the name index, with rclone |
+
+Every step logged 0.0 cores of steal time.
+
+kinds' parts (PR 862), the first build to log them:
+
+| Part of kinds | Time |
+|---|---:|
+| split (its log's clock at the last tile) | 8 min 9 s |
+| the by-kind copy: trees and directories | 54.5 s |
+| the by-kind copy: pack written | 20.8 s |
+| tag index | 22.4 s |
+| the named-areas copy: trees and directories | 9.7 s |
+| the named-areas copy: pack written | 2.8 s |
+
+### What it made
+
+| | Files | Size | 2026-12-23a |
+|---|---:|---:|---:|
+| Sidecar | 33,934 | 70.9 GB | 33,925, 70.9 GB |
+| … its packs | | 48.5 GB | 48.5 GB |
+| … the by-kind copy | | 18.6 GB | 18.6 GB |
+| … tags.bin | | 0.75 GB | 0.74 GB |
+| … the named-areas copy | | 2.7 GB | 2.7 GB |
+| Name index | 7,855 | 30.5 GB | 7,832, 30.4 GB |
+
+### Worth watching
+
+- **Every step about twice as fast, on the same input:** build 44% less time, themed 56%, kinds 51%, names 50%. The machine checks say this machine was faster. All 8 cores at once took about as long as one core alone (trig: 0.28 s on one, 0.29 s on all 8, at the start and the end). 2026-12-23a's all-core checks took 0.67 s at the start. So 2026-12-23a's slowness was most likely its machine.
+- **PR 864's own saving can't be told apart from the machine's:** kinds' split, which PR 864 didn't change, took 49% less time too (8 min 9 s, from 15 min 52 s). The parts it did change (both copies' trees and directories, and the tag index) took 1 min 27 s in all here. The next build on a comparable machine will show it.
+- **Memory:** build peaked at 14.0 GB and names at 14.1 GB, on a machine with 15 GB and no swap. Both are a little higher than 2026-12-23a's.
+
 ## 2026-12-23a: names-7, zstd pack pieces, and machine checks
 
 A full build, name index included, with PROFILE=1. The input is the same planet as 2026-12-22b's (OSM revision 125154), so the steps compare code with code. The changes since 2026-12-22b:
