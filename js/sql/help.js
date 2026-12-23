@@ -96,7 +96,7 @@ export const TABLES = {
       ["node", "The junction's OSM node, <code>n123</code>. Its rows share it: <code>group by node</code> to count the ways out of it."],
       ["lon, lat, geom", "The junction's point. <code>geom</code> is the same point as GeoJSON.", "box"],
       ["way", "The way's OSM id, <code>w45</code>, as in <code>pois.osm</code>."],
-      ["kind", "The way's tag, <code>key=value</code>, as in <code>pois</code>. NULL when the query names no tag.", "read"],
+      ["kind", "The way's tag, <code>key=value</code>, as in <code>pois</code>. When the query names no tag, the way's first kind.", "read"],
       ["name", "The way's <code>name</code> tag, if any."],
       ["tags", "All the way's tags, as JSON."],
       ["is_end", "1 where the way ends here, else 0. A closed way (a loop) has no ends."],
