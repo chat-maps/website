@@ -771,8 +771,16 @@ struct Tree<'a, W: FnMut(&[u8]) -> u64> {
     o: &'a Opts,
     write: W,
 }
-impl<W: FnMut(&[u8]) -> u64> Tree<'_, W> {
-    fn piece(&mut self, n: usize, list: Vec<Ref>, stats: &mut Stats) {
+/// A directory piece, as made (Piece::of), before it is written: its bytes, and its ref but
+/// for where it is (at).
+struct Piece {
+    bytes: Vec<u8>,
+    r: Ref,
+}
+impl Piece {
+    /// A piece of these refs: what it is doesn't hang on where it goes, so a tree's lowest
+    /// pieces are made on every core (tree_of), then written in order.
+    fn of(list: &[Ref], o: &Opts) -> Piece {
         let mut s = String::from("[");
         for (i, r) in list.iter().enumerate() {
             if i > 0 {
@@ -782,16 +790,27 @@ impl<W: FnMut(&[u8]) -> u64> Tree<'_, W> {
         }
         s.push(']');
         let bytes = pack(s.as_bytes());
-        stats.dir_bytes += bytes.len() as u64;
         let level = 1 + list.iter().map(|r| r.level).max().unwrap();
-        let at = (self.write)(&bytes);
-        let sum = merged(&list.iter().map(|r| &r.sum).collect::<Vec<_>>(), self.o.cap);
+        let sum = merged(&list.iter().map(|r| &r.sum).collect::<Vec<_>>(), o.cap);
         // (A piece of refs with names: its own, from 0, and theirs, first to last.)
         let (base, names) = match (list[0].names, list.last().unwrap().names) {
             (Some((a, _)), Some((_, b))) => (Some((0, 0)), Some((a, b))),
             _ => (None, None),
         };
-        self.push(n + 1, Ref { bx: box_of(list.iter().map(|r| &r.bx)), at, len: bytes.len() as u64, sum, level, big: Vec::new(), base, names }, stats);
+        let len = bytes.len() as u64;
+        Piece { bytes, r: Ref { bx: box_of(list.iter().map(|r| &r.bx)), at: 0, len, sum, level, big: Vec::new(), base, names } }
+    }
+}
+impl<W: FnMut(&[u8]) -> u64> Tree<'_, W> {
+    fn piece(&mut self, n: usize, list: Vec<Ref>, stats: &mut Stats) {
+        let p = Piece::of(&list, self.o);
+        self.place(n, p, stats);
+    }
+    /// A level-n piece written, and its ref pushed on the level above.
+    fn place(&mut self, n: usize, p: Piece, stats: &mut Stats) {
+        stats.dir_bytes += p.bytes.len() as u64;
+        let at = (self.write)(&p.bytes);
+        self.push(n + 1, Ref { at, ..p.r }, stats);
     }
     fn full(&self, n: usize) -> usize {
         let lv = &self.levels[n];
@@ -851,10 +870,64 @@ impl<W: FnMut(&[u8]) -> u64> Tree<'_, W> {
         }
     }
 }
+/// A tree over refs: Tree's, its lowest pieces (most of its work: a big kind's, the areas
+/// copy's z14, one core's for minutes on the planet) made on every core. They're cut where
+/// Tree::push and finish would cut them, then written in order and pushed on the level
+/// above as Tree would have, so the same bytes at the same places.
 fn tree_of<W: FnMut(&[u8]) -> u64>(refs: Vec<Ref>, o: &Opts, root: usize, write: W, stats: &mut Stats) -> Vec<Ref> {
     let mut t = Tree { levels: Vec::new(), root, o, write };
-    for r in refs {
-        t.push(0, r, stats);
+    if refs.is_empty() {
+        return Vec::new();
+    }
+    let sizes: Vec<usize> = refs
+        .par_iter()
+        .map(|r| {
+            let mut s = String::new();
+            ref_json(&mut s, r, false, false);
+            utf16_len(&s)
+        })
+        .collect();
+    // (Level 0's pieces, as push and finish cut them: Tree::full's, over what's pending.)
+    let full = |from: usize, to: usize| -> usize {
+        let mut size = 0.0;
+        for (i, &n) in sizes[from..to].iter().enumerate() {
+            size += n as f64;
+            if size >= o.dir && i >= 1 {
+                return i + 1;
+            }
+        }
+        0
+    };
+    let (mut cuts, mut from, mut grouped) = (Vec::new(), 0usize, false);
+    for to in 1..=refs.len() {
+        if to - from > root {
+            grouped = true;
+        }
+        while grouped {
+            let k = full(from, to);
+            if k == 0 {
+                break;
+            }
+            cuts.push(from..from + k);
+            from += k;
+        }
+    }
+    if !grouped {
+        return refs;
+    }
+    while from < refs.len() {
+        let k = match full(from, refs.len()) {
+            0 => refs.len() - from,
+            k => k,
+        };
+        cuts.push(from..from + k);
+        from += k;
+    }
+    let pieces: Vec<Piece> = cuts.into_par_iter().map(|c| Piece::of(&refs[c], o)).collect();
+    drop(refs);
+    t.levels.push(Level { refs: Vec::new(), sizes: Vec::new(), grouped: true });
+    for p in pieces {
+        t.place(0, p, stats);
     }
     t.finish(stats)
 }
@@ -1244,6 +1317,8 @@ struct Tags {
 }
 const BUCKETS: u32 = 64;
 const BUCKET_BYTES: usize = 4 << 20;
+/// The tag index's buckets read at once (their files, zstd; each row read is 36 bytes held).
+const SECTIONS_BYTES: u64 = 128 << 20;
 impl Tags {
     fn new(dir: String) -> Tags {
         let _ = std::fs::remove_dir_all(&dir);
@@ -1281,18 +1356,32 @@ impl Tags {
         }
     }
     /// Its keys' sections, their blocks numbered: place[unit][its block] says the kind and
-    /// its block there, numbers[kind][its block] the number. A bucket at a time.
+    /// its block there, numbers[kind][its block] the number. Buckets a few at a time, up to
+    /// SECTIONS_BYTES of their files, all their keys' sections at once, the biggest first:
+    /// one at a time, a bucket waited on its biggest key (the planet's name), on one core.
     fn sections(mut self, place: &[Vec<(u32, u32)>], numbers: &[Vec<u32>], outside: &FxHashMap<String, u64>) -> Vec<crate::tagindex::Section> {
         for b in 0..BUCKETS as usize {
             self.flush(b);
         }
-        let mut out = Vec::new();
-        for b in 0..BUCKETS {
+        // (None: no key of the bucket's.)
+        let files: Vec<(String, u64)> = (0..BUCKETS).filter_map(|b| {
             let f = format!("{}/{b}", self.dir);
-            // (None: no key of the bucket's.)
-            let Ok(file) = File::open(&f) else { continue };
-            let raw = zstd::decode_all(file).unwrap();
-            std::fs::remove_file(&f).unwrap();
+            std::fs::metadata(&f).ok().map(|m| (f, m.len()))
+        }).collect();
+        let mut groups: Vec<Vec<&(String, u64)>> = vec![Vec::new()];
+        let mut held = 0u64;
+        for f in &files {
+            if held + f.1 > SECTIONS_BYTES && !groups.last().unwrap().is_empty() {
+                groups.push(Vec::new());
+                held = 0;
+            }
+            held += f.1;
+            groups.last_mut().unwrap().push(f);
+        }
+        let key_names = &self.key_names;
+        let keys_of = |f: &str| -> Vec<crate::tagindex::Key> {
+            let raw = zstd::decode_all(File::open(f).unwrap()).unwrap();
+            std::fs::remove_file(f).unwrap();
             let num = |r: &[u8], i: usize| u32::from_le_bytes(r[4 * i..4 * i + 4].try_into().unwrap());
             // (key, hash, block, records)
             let mut rows: Vec<(u32, u32, u32, u32)> = raw
@@ -1307,10 +1396,16 @@ impl Tags {
             let mut keys: Vec<crate::tagindex::Key> = Vec::new();
             for g in rows.chunk_by(|a, b| a.0 == b.0) {
                 let values = g.chunk_by(|a, b| a.1 == b.1).map(|v| (v[0].1, v.iter().map(|x| (x.2, x.3)).collect())).collect();
-                let name = self.key_names[g[0].0 as usize].clone();
+                let name = key_names[g[0].0 as usize].clone();
                 keys.push(crate::tagindex::Key { outside: outside.get(&name).copied().unwrap_or(0), name, values });
             }
-            drop(rows);
+            keys
+        };
+        println!("tag index: {} buckets, {:.0} MB, read {} at a time at most, in {} groups", files.len(), files.iter().map(|f| f.1).sum::<u64>() as f64 / 1e6, groups.iter().map(|g| g.len()).max().unwrap_or(0), groups.len());
+        let mut out = Vec::new();
+        for group in groups.iter().filter(|g| !g.is_empty()) {
+            let mut keys: Vec<crate::tagindex::Key> = group.par_iter().flat_map_iter(|f| keys_of(&f.0)).collect();
+            keys.sort_by_key(|k| std::cmp::Reverse(k.pairs()));
             out.extend(keys.into_par_iter().map(crate::tagindex::section).collect::<Vec<_>>());
         }
         let _ = std::fs::remove_dir_all(&self.dir);
