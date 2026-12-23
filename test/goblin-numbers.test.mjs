@@ -10,7 +10,7 @@ const recs = [
   // Like numbers, but not written the one way: strings still. (And the biggest, and one too big.)
   { t: "n", id: 4, tags: { "addr:housenumber": "007", ref: "-3", ele: "1.5", unit: "12A", x: "0", y: "999999999999999", z: "1000000000000000" }, p: [-80.52, 43.41] },
 ];
-// A tile's strings and its count of tag sets (or key sets): its first byte, then the
+// A tile's strings and its count of tag sets: its first byte, then the
 // strings' count and each its length and bytes, then the sets' count.
 function headOf(bytes) {
   let p = 1;
@@ -23,22 +23,19 @@ const stringsOf = (bytes) => headOf(bytes).strings;
 
 test("codec: whole numbers kept as numbers, and read back as the same strings", async () => {
   const want = await Promise.all(recs.map(onCells));
-  for (const keysets of [false, true]) {
-    const bytes = encodeTile(recs, { keysets });
-    const back = decodeTile(bytes);
-    assert.deepEqual(back, want);
-    assert.deepEqual(back.map((r) => Object.keys(r.tags)), recs.map((r) => Object.keys(r.tags))); // (in their order)
-    for (const r of back) for (const v of Object.values(r.tags)) assert.equal(typeof v, "string");
-    // Not in the strings: "3", "4", "12", "0", "999999999999999"; the rest are.
-    assert.deepEqual(stringsOf(bytes).filter((s) => /^[0-9.A-]+$/.test(s)).sort(), ["-3", "007", "1.5", "1000000000000000", "12A"]);
-  }
-  // building:levels=3 and =4: one tag set (and so three, not four).
-  const plain = encodeTile(recs);
-  assert.equal(headOf(plain).sets, 3);
-  // Both from one pass, as each on its own (goblin-rs's bytes: goblin-grid.test.mjs).
-  const both = encodeTile(recs, { both: true });
-  assert.deepEqual(both.plain, plain);
-  assert.deepEqual(both.keysets, encodeTile(recs, { keysets: true }));
+  const bytes = encodeTile(recs);
+  const back = decodeTile(bytes);
+  assert.deepEqual(back, want);
+  assert.deepEqual(back.map((r) => Object.keys(r.tags)), recs.map((r) => Object.keys(r.tags))); // (in their order)
+  for (const r of back) for (const v of Object.values(r.tags)) assert.equal(typeof v, "string");
+  // Not in the strings: "3", "4", "12", "0", "999999999999999"; the rest are.
+  assert.deepEqual(stringsOf(bytes).filter((s) => /^[0-9.A-]+$/.test(s)).sort(), ["-3", "007", "1.5", "1000000000000000", "12A"]);
+  // building:levels=3 and =4: one tag set (and so three, not four; goblin-rs's bytes:
+  // goblin-grid.test.mjs).
+  assert.equal(headOf(bytes).sets, 3);
+  // A tile in key sets (its first byte's 1): none is written, none read.
+  const keyed = Uint8Array.from(bytes); keyed[0] |= 1;
+  assert.throws(() => decodeTile(keyed), /key sets/);
 });
 
 test("codec: a tag set takes in a key's numbers as one", async () => {

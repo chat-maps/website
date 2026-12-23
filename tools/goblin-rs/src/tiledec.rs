@@ -1,16 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// The reading half of js/goblin/codec.js (decodeColumns), for versions 5 to 11 (goblin-6 to
-// goblin-13; parents and junctions, from version 10, are not read), as the name index reads tiles: each record's type, tags and shape, as
+// The reading half of js/goblin/codec.js (decodeTile: codec 11, the one there is; parents and
+// junctions are not read), as the name index reads tiles: each record's type, tags and shape, as
 // floats computed in the same steps as the JS. keep(tags): a record not kept has its shape
 // read past (its coordinates still summed: the next ones are from them), nothing made, as
-// decodeTile(bytes, version, keep) does.
+// decodeTile(bytes, keep) does.
 
 use crate::geometry::{from_cell, Pt};
-use crate::square::{from_eighth, mostly_corners, square_corners, square_ring, EIGHTH, FINE, STEP};
+use crate::square::{from_eighth, mostly_corners, square_corners, EIGHTH, STEP};
 
-const Q: f64 = 1e5;
 const KEYSETS: u8 = 1;
-const EVEN_POINTS: u8 = 2;
 const WATER: u8 = 4;
 const LINKS: u8 = 8;
 
@@ -49,7 +47,7 @@ impl Geom {
     }
 }
 
-/// A tag's value: a string of the tile's table, or a number (version 8).
+/// A tag's value: a string of the tile's table, or a number.
 #[derive(Clone, Copy)]
 pub enum Val {
     S(u32),
@@ -112,13 +110,12 @@ impl Rd<'_> {
 
 const STREAMS: usize = 9; // flags, ids, sets, vals, pts, boxes, shape, coords, members
 
-/// decodeTile(bytes, version, keep): keep(tile's strings, a record's tags), or every record.
-pub fn decode(bytes: &[u8], version: u32, keep: &dyn Fn(&[String], &[(u32, Val)]) -> bool) -> Tile {
-    assert!((5..=11).contains(&version), "names: tile codec version {version}: only 5 to 11 (goblin-6 to goblin-13)");
-    let (v8, v9, v11) = (version >= 8, version >= 9, version >= 11);
+/// decodeTile(bytes, keep): keep(tile's strings, a record's tags), or every record.
+pub fn decode(bytes: &[u8], keep: &dyn Fn(&[String], &[(u32, Val)]) -> bool) -> Tile {
     let mut h = Rd { b: bytes, p: 0 };
     let head = h.u8();
-    let (keys, even, water) = (head & KEYSETS != 0, head & EVEN_POINTS != 0, head & WATER != 0);
+    assert!(head & KEYSETS == 0, "goblin: a tile in key sets: no build since #786 writes them (#785)");
+    let water = head & WATER != 0;
     let n = h.uv() as usize;
     let mut strings = Vec::with_capacity(n);
     for _ in 0..n {
@@ -127,7 +124,7 @@ pub fn decode(bytes: &[u8], version: u32, keep: &dyn Fn(&[String], &[(u32, Val)]
         strings.push(String::from_utf8_lossy(&bytes[h.p..h.p + k]).into_owned());
         h.p += k;
     }
-    // A set: its keys and (tag sets) each's value: Some(string), or None, a number of vals.
+    // A set: its keys and each's value: Some(string), or None, a number of vals.
     let ns = h.uv() as usize;
     let mut sets: Vec<Vec<(u32, Option<u32>)>> = Vec::with_capacity(ns);
     for _ in 0..ns {
@@ -135,15 +132,9 @@ pub fn decode(bytes: &[u8], version: u32, keep: &dyn Fn(&[String], &[(u32, Val)]
         let mut s = Vec::with_capacity(k);
         for _ in 0..k {
             let key = h.uv() as u32;
-            if keys {
-                s.push((key, None));
-            } else if !v8 {
-                s.push((key, Some(h.uv() as u32)));
-            } else {
-                let v = h.uv() as u32;
-                // (v8: "" until a number fills it in; strings[v - 1] otherwise.)
-                s.push((key, if v == 0 { None } else { Some(v - 1) }));
-            }
+            let v = h.uv() as u32;
+            // ("" until a number fills it in; strings[v - 1] otherwise.)
+            s.push((key, if v == 0 { None } else { Some(v - 1) }));
         }
         sets.push(s);
     }
@@ -178,54 +169,37 @@ pub fn decode(bytes: &[u8], version: u32, keep: &dyn Fn(&[String], &[(u32, Val)]
         let put = |tags: &mut Vec<(u32, Val)>, k: u32, v: Val| {
             if let Some(e) = tags.iter_mut().find(|(kk, _)| *kk == k) { e.1 = v } else { tags.push((k, v)) }
         };
-        if keys {
-            for &(k, _) in set {
-                let v = vals.uv();
-                let val = if v8 {
-                    if v % 2 == 1 { Val::N((v - 1) / 2) } else { Val::S((v / 2) as u32) }
-                } else {
-                    Val::S(v as u32)
-                };
-                put(&mut tags, k, val);
-            }
-        } else {
-            let mut nums = false;
-            for &(k, v) in set {
-                match v {
-                    Some(s) => put(&mut tags, k, Val::S(s)),
-                    None => {
-                        nums = true;
-                        put(&mut tags, k, Val::S(u32::MAX));
-                    }
+        let mut nums = false;
+        for &(k, v) in set {
+            match v {
+                Some(s) => put(&mut tags, k, Val::S(s)),
+                None => {
+                    nums = true;
+                    put(&mut tags, k, Val::S(u32::MAX));
                 }
             }
-            if nums {
-                for &(k, v) in set {
-                    if v.is_none() {
-                        let n = vals.uv();
-                        put(&mut tags, k, Val::N(n));
-                    }
+        }
+        if nums {
+            for &(k, v) in set {
+                if v.is_none() {
+                    let n = vals.uv();
+                    put(&mut tags, k, Val::N(n));
                 }
             }
         }
         let skipping = !keep(&strings, &tags);
-        let mut c = Coords { coords: &mut coords, shape: &mut shape, cx: &mut cx, cy: &mut cy, px: &mut px, py: &mut py, first: false, skipping, v9, v11 };
+        let mut c = Coords { coords: &mut coords, shape: &mut shape, cx: &mut cx, cy: &mut cy, px: &mut px, py: &mut py, first: false, skipping };
         let mut rec = Rec { t: t as u8, id: last_id[t], tags: Vec::new(), p: None, g: None, o: None };
         if f & 32 != 0 {
             c.first = true;
             rec.g = c.geom();
         } else {
-            if even {
-                px = down(px) + 2 * pts.sv();
-                py = down(py) + 2 * pts.sv();
-            } else {
-                px += pts.sv();
-                py += pts.sv();
-            }
+            px += pts.sv();
+            py += pts.sv();
             cx = px;
             cy = py;
             if !skipping {
-                rec.p = Some(if v11 { from_cell(px, py) } else { [px as f64 / Q, py as f64 / Q] });
+                rec.p = Some(from_cell(px, py));
             }
             if f & 4 != 0 {
                 for _ in 0..4 {
@@ -241,7 +215,7 @@ pub fn decode(bytes: &[u8], version: u32, keep: &dyn Fn(&[String], &[(u32, Val)]
             boxes.uv();
         }
         if f & 64 != 0 {
-            let mut c = Coords { coords: &mut coords, shape: &mut shape, cx: &mut cx, cy: &mut cy, px: &mut px, py: &mut py, first: false, skipping, v9, v11 };
+            let mut c = Coords { coords: &mut coords, shape: &mut shape, cx: &mut cx, cy: &mut cy, px: &mut px, py: &mut py, first: false, skipping };
             rec.o = c.geom();
         }
         if f & 128 != 0 {
@@ -259,10 +233,6 @@ pub fn decode(bytes: &[u8], version: u32, keep: &dyn Fn(&[String], &[(u32, Val)]
     Tile { strings, recs }
 }
 
-fn down(v: i64) -> i64 {
-    2 * v.div_euclid(2)
-}
-
 struct Coords<'a, 'b> {
     coords: &'a mut Rd<'b>,
     shape: &'a mut Rd<'b>,
@@ -272,14 +242,12 @@ struct Coords<'a, 'b> {
     py: &'a mut i64,
     first: bool,
     skipping: bool,
-    v9: bool,
-    v11: bool,
 }
 
 impl Coords<'_, '_> {
-    fn coord(&mut self, step: i64) -> Pt {
-        *self.cx += step * self.coords.sv();
-        *self.cy += step * self.coords.sv();
+    fn coord(&mut self) -> Pt {
+        *self.cx += self.coords.sv();
+        *self.cy += self.coords.sv();
         if self.first {
             self.first = false;
             *self.px = *self.cx;
@@ -289,49 +257,38 @@ impl Coords<'_, '_> {
         if self.skipping {
             return [0.0, 0.0];
         }
-        if self.v11 { from_cell(*self.cx, *self.cy) } else { [*self.cx as f64 / Q, *self.cy as f64 / Q] }
+        from_cell(*self.cx, *self.cy)
     }
     fn line(&mut self) -> Vec<Pt> {
         let u = self.shape.uv();
-        let (closed, coarse, k) = (u & 1 != 0, u & 2 != 0, (u / 8) as usize);
-        if self.v11 && u & 4 != 0 {
-            // (Square; mostly square with the coarse bit: its head, then its numbers.)
+        let (closed, mostly, k) = (u & 1 != 0, u & 2 != 0, (u / 8) as usize);
+        if u & 4 != 0 {
+            // (Square; mostly square with bit 2 too: its head, then its numbers.)
             let angle = self.shape.uv() as i64;
             let mut head = Vec::new();
-            if coarse {
+            if mostly {
                 head.push(self.shape.uv() as i64);
                 for _ in 0..head[0] / 2 {
                     head.push(self.shape.uv() as i64);
                 }
             }
-            self.coord(1);
+            self.coord();
             let (rx, ry) = (self.coords.sv(), self.coords.sv());
-            let m = if coarse { k - 1 + (head[0] / 2) as usize } else { k.saturating_sub(2) };
+            let m = if mostly { k - 1 + (head[0] / 2) as usize } else { k.saturating_sub(2) };
             let d: Vec<i64> = (0..m).map(|_| self.coords.sv()).collect();
             if self.skipping {
                 return Vec::new();
             }
             let f = from_eighth(*self.cx * EIGHTH as i64 + rx, *self.cy * EIGHTH as i64 + ry);
-            return if coarse {
+            return if mostly {
                 mostly_corners(f, angle, k, &head, &d).expect("goblin: a mostly-square ring's numbers don't add up")
             } else {
                 square_corners(f, angle, &d, STEP)
             };
         }
-        if u & 4 != 0 {
-            let angle = self.shape.uv() as i64;
-            self.coord(1);
-            let (rx, ry) = if self.v9 { (self.coords.sv(), self.coords.sv()) } else { (0, 0) };
-            let (x0, y0) = (*self.cx, *self.cy);
-            let d: Vec<i64> = (0..k.saturating_sub(2)).map(|_| self.coords.sv()).collect();
-            if self.skipping {
-                return Vec::new();
-            }
-            return if self.v9 { square_ring(x0 * 10 + rx, y0 * 10 + ry, angle, &d, FINE) } else { square_ring(x0, y0, angle, &d, Q) };
-        }
         let mut c = Vec::with_capacity(if closed { k + 1 } else { k });
-        for i in 0..k {
-            let p = self.coord(if coarse && i > 0 { 2 } else { 1 });
+        for _ in 0..k {
+            let p = self.coord();
             if !self.skipping {
                 c.push(p);
             }
@@ -344,7 +301,7 @@ impl Coords<'_, '_> {
     fn geom(&mut self) -> Option<Geom> {
         let ty = self.shape.u8();
         let g = match ty {
-            0 => Geom::Point(self.coord(1)),
+            0 => Geom::Point(self.coord()),
             1 | 3 => Geom::Line(ty, self.line()),
             2 | 4 => {
                 let k = self.shape.uv();
@@ -378,7 +335,7 @@ mod tests {
     #[test]
     fn version_11_as_js_reads_it() {
         let links = bytes("080407686967687761790874657274696172790773657276696365086275735f73746f700301000201000301000403030a03000200041a002521210084a9de0702f6ee918c46000102000001180118bfa3a80ec6c4cc08901d00901d92289f3a9128901d00901d922802a6c8cb06a8d2b7060200c28eb4e91b02a6e7beed3f0002000001e3b8f0a15301a7d2b706");
-        let t = decode(&links, 11, &|_, _| true);
+        let t = decode(&links, &|_, _| true);
         assert_eq!(t.recs[2].p, Some(grid([-80.52, 43.47])));
         match &t.recs[0].g {
             Some(Geom::Line(_, l)) => assert_eq!(l, &[grid([-80.52, 43.47]), grid([-80.51, 43.47]), grid([-80.5, 43.48])]),
@@ -387,12 +344,12 @@ mod tests {
         let houses = bytes("0002086275696c64696e670379657301010002020202020000000a17002121020200000201251e02012f1e0202ff86a70efef4dd07000078c701000000007850c7013c28");
         let first = from_eighth(-120000000, 64875000);
         let ring = |r: &Rec| match &r.g { Some(Geom::Lines(_, rs)) => rs[0].clone(), _ => panic!("a polygon") };
-        let t = decode(&houses, 11, &|_, _| true);
+        let t = decode(&houses, &|_, _| true);
         assert_eq!(ring(&t.recs[0]), square_corners(first, 30, &[60, -100], STEP));
         assert_eq!(ring(&t.recs[1]), mostly_corners(first, 30, 5, &[2, 2], &[60, 40, -100, 30, 20]).unwrap());
         // (The first read past: the second still right.)
         let seen = std::cell::Cell::new(0);
-        let t = decode(&houses, 11, &|_, _| { seen.set(seen.get() + 1); seen.get() > 1 });
+        let t = decode(&houses, &|_, _| { seen.set(seen.get() + 1); seen.get() > 1 });
         assert_eq!(t.recs.len(), 1);
         assert_eq!(ring(&t.recs[0]), mostly_corners(first, 30, 5, &[2, 2], &[60, 40, -100, 30, 20]).unwrap());
     }

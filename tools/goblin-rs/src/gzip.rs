@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // The packs' gzip.
 
-/// libdeflate's level 8. (9 is 0.04% smaller on France's packs but took themed about 8%
-/// longer; 6, 0.4% bigger and 13% quicker. Its most, 12, is 1.7% smaller than 9 on BC's
-/// pack, but took themed twice as long: 17.9 s, not 8.7.)
+/// libdeflate's level 6 (#809: on Belgium's packs 0.17% bigger than 8, for a fifth less
+/// of gzip's time, 3.5% of themed's. 9 is 0.04% smaller than 8 on France's packs but took
+/// themed about 8% longer. Its most, 12, is 1.7% smaller than 9 on BC's pack, but took
+/// themed twice as long: 17.9 s, not 8.7.)
 pub fn gzip(input: &[u8]) -> Vec<u8> {
     thread_local! {
-        static C: std::cell::RefCell<libdeflater::Compressor> = std::cell::RefCell::new(libdeflater::Compressor::new(libdeflater::CompressionLvl::new(8).unwrap()));
+        static C: std::cell::RefCell<libdeflater::Compressor> = std::cell::RefCell::new(libdeflater::Compressor::new(libdeflater::CompressionLvl::new(6).unwrap()));
     }
     C.with(|c| {
         let mut c = c.borrow_mut();

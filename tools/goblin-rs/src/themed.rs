@@ -11,11 +11,10 @@
 //   goblin-rs themed SIDECAR_DIR OUTDIR   [JOBS, PART_MAX, KEYS=all, ROOT, BLOCK]
 // (CI reads the packs back with the browser's decoder, tools/goblin/roundtrip.mjs, #491.)
 
-use crate::codec::{encode, Rec, Ring};
-use crate::geometry::{Geom, Pt};
+use crate::codec::{encode, Rec};
+use crate::geometry::Geom;
 use crate::gzip::gzip;
 use crate::json;
-use crate::jsmath;
 use crate::keys::query_keys;
 use crate::records::Parser;
 use crate::themes::{head_and_tallies, poi_pieces, theme_of, way_names_of, PIECE, THEMES};
@@ -27,84 +26,6 @@ use std::sync::{Condvar, Mutex};
 use std::io::{Read, Write};
 
 const BIG: usize = 20000;
-const Q: f64 = 1e5;
-
-// ---------- tools/goblin/grid.mjs ----------
-
-#[derive(Default, Clone, Copy)]
-pub struct GridStats {
-    pub coarse: u64,
-    pub fine: u64,
-    pub square: u64,
-}
-
-fn snap(v: f64) -> f64 {
-    (2.0 * jsmath::round(jsmath::round(v * Q) / 2.0)) / Q
-}
-fn gpt(c: &Pt) -> Pt {
-    [snap(c[0]), snap(c[1])]
-}
-fn area(l: &[Pt]) -> f64 {
-    let mut a = 0.0;
-    for i in 1..l.len() {
-        a += l[i - 1][0] * l[i][1] - l[i][0] * l[i - 1][1];
-    }
-    (a / 2.0).abs()
-}
-/// The record's marked rings (r.sq) and its next line's: square and fine ones are left as they are.
-struct Sq<'a>(Option<&'a [Ring]>, usize);
-
-fn gline(l: &[Pt], ring: bool, st: &mut GridStats, sq: &mut Sq) -> Vec<Pt> {
-    if let Some(at) = sq.0 {
-        sq.1 += 1;
-        match at.get(sq.1 - 1) {
-            Some(Ring::Square(_)) => {
-                st.square += 1;
-                return l.to_vec();
-            }
-            Some(Ring::Fine) => {
-                st.fine += 1;
-                return l.to_vec();
-            }
-            _ => {}
-        }
-    }
-    let mut o: Vec<Pt> = Vec::with_capacity(l.len());
-    for c in l {
-        let p = gpt(c);
-        if o.last().is_none_or(|q| q[0] != p[0] || q[1] != p[1]) {
-            o.push(p);
-        }
-    }
-    if if ring { o.len() < 4 || area(&o) < area(l) / 2.0 } else { o.len() < 2 } {
-        st.fine += 1;
-        return l.to_vec();
-    }
-    st.coarse += 1;
-    o
-}
-fn ggeom(g: &Geom, st: &mut GridStats, sq: &mut Sq) -> Geom {
-    match g {
-        Geom::Point(c) => Geom::Point(gpt(c)),
-        Geom::MultiPoint(c) => Geom::MultiPoint(c.iter().map(gpt).collect()),
-        Geom::LineString(c) => Geom::LineString(gline(c, false, st, sq)),
-        Geom::MultiLineString(c) => Geom::MultiLineString(c.iter().map(|l| gline(l, false, st, sq)).collect()),
-        Geom::Polygon(c) => Geom::Polygon(c.iter().map(|l| gline(l, true, st, sq)).collect()),
-        Geom::MultiPolygon(c) => Geom::MultiPolygon(c.iter().map(|p| p.iter().map(|l| gline(l, true, st, sq)).collect()).collect()),
-        Geom::GeometryCollection(gs) => Geom::GeometryCollection(gs.iter().map(|x| ggeom(x, st, sq)).collect()),
-    }
-}
-pub fn on_grid(r: &mut Rec, st: &mut GridStats) {
-    if let Some(p) = &r.p {
-        r.p = Some(gpt(p));
-    }
-    if let Some(g) = &r.g {
-        r.g = Some(ggeom(g, st, &mut Sq(r.sq.as_deref(), 0)));
-    }
-    if let Some(o) = &r.o {
-        r.o = Some(ggeom(o, st, &mut Sq(None, 0)));
-    }
-}
 
 // ---------- themed.mjs ----------
 
@@ -136,7 +57,6 @@ pub fn is_big(g: &Geom) -> bool {
 
 pub struct Converted {
     pub bytes: Vec<u8>,
-    pub grid: GridStats,
     pub head: usize,
     pub way_names: usize,
     pub chunks: [usize; 7],
@@ -308,15 +228,9 @@ pub fn row_point(r: &Rec, big: bool) -> Option<[f64; 2]> {
         (None, None) => own(),
     }
 }
-fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, grid_on: bool, tile: [f64; 4], block: usize) -> Converted {
+fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4], block: usize) -> Converted {
     let gz = gzip;
     records.retain(|r| !shape_only(r));
-    let mut grid = GridStats::default();
-    if grid_on {
-        for r in &mut records {
-            on_grid(r, &mut grid);
-        }
-    }
     // (Before their huge shapes are taken off: a whole record's weight.)
     let kind_weights = kind_weights(&records);
     let key_counts = key_counts(&records);
@@ -331,7 +245,7 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, grid_on: bool,
             let Some(g) = g.as_ref().filter(|g| is_big(g)) else { continue };
             let sq = if kind == "g" { r.sq.clone() } else { None };
             let one = Rec { t: r.t, id: r.id, tags: Vec::new(), p: r.p, b: None, tl: 0, pt: None, wz: None, ca: None, cl: None, g: Some(g.clone()), o: None, m: None, sq, pa: None, j: None };
-            let b = gz(&encode(&[&one], false).plain);
+            let b = gz(&encode(&[&one]));
             had_big.insert((r.t, r.id));
             if bigs.len() > 0 {
                 big.push(',');
@@ -394,7 +308,7 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, grid_on: bool,
             return Vec::new();
         }
         // (Whole tag sets: not key sets, nor the smaller of the two, #738.)
-        gz(&encode(rs, false).plain)
+        gz(&encode(rs))
     };
     let piece_bytes: Vec<Vec<u8>> = pieces.iter().map(|p| encode_rs(p)).collect();
     let mut chunks: Vec<Vec<u8>> = parts.iter().enumerate().map(|(i, rs)| if i == 0 { piece_bytes.concat() } else { encode_rs(rs) }).collect();
@@ -440,7 +354,7 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, grid_on: bool,
             }
             let mut bytes = Vec::new();
             for rs in &out {
-                let gz_of = gz(&encode(rs, false).plain);
+                let gz_of = gz(&encode(rs));
                 let mut bb = [f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY];
                 let mut pb = bb;
                 for r in rs {
@@ -483,7 +397,7 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, grid_on: bool,
     for (i, c) in chunks.iter().enumerate() {
         sizes[i] = c.len();
     }
-    Converted { bytes, grid, head: head.len(), way_names: names.len(), chunks: sizes, pieces: piece_bytes.iter().map(|p| p.len()).collect(), blocks, big: at, tallies, bounds: Vec::new(), rels: records.iter().filter(|r| r.t == 2).map(|r| (r.id, theme_of(r) as u8)).collect(), kind_weights, key_counts }
+    Converted { bytes, head: head.len(), way_names: names.len(), chunks: sizes, pieces: piece_bytes.iter().map(|p| p.len()).collect(), blocks, big: at, tallies, bounds: Vec::new(), rels: records.iter().filter(|r| r.t == 2).map(|r| (r.id, theme_of(r) as u8)).collect(), kind_weights, key_counts }
 }
 
 /// A JSON value as JSON.stringify writes what JSON.parse made of it.
@@ -595,11 +509,6 @@ pub fn run(src: &str, out: &str) {
     let ext = index.get("tileExt").and_then(|e| e.as_str()).unwrap_or("json.gz").to_string();
     let root = std::env::var("ROOT").map(std::path::PathBuf::from).unwrap_or_else(|_| crate::keys::checkout());
     let keys = if std::env::var("KEYS").is_ok_and(|v| v == "all") { None } else { Some(query_keys(&root)) };
-    // (Before goblin-13, GRID=2 put shapes on a ~2 m grid: on the tile grid, there's none.)
-    if std::env::var("GRID").is_ok_and(|v| v == "2") {
-        panic!("themed: GRID=2: goblin-13's shapes are on the tile grid, and there's no other");
-    }
-    let grid_on = false;
     // (4 MB: a cold read anywhere in a part is quick, #339; js/goblin/parts.js PART_MAX.)
     let part_max = env_or("PART_MAX", 4e6) as usize;
     let jobs = (env_or("JOBS", std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1) as f64) as usize).max(1);
@@ -626,7 +535,6 @@ pub fn run(src: &str, out: &str) {
     let mut per_theme = [0usize; 7];
     let mut kind_weights_all: KindWeights = [[0; crate::kinds::KIND_KEYS.len() + 1]; 7];
     let mut key_counts_all: FxHashMap<String, [u64; 2]> = FxHashMap::default();
-    let mut grid = GridStats::default();
     // (Its heads' tallies, #585: TALLIES, for goblin-rs columns' exact counts. Beside the
     // packs' folder, not in it: not uploaded.)
     let mut tally_out = std::env::var("TALLIES").ok().filter(|p| !p.is_empty()).map(|p| crate::columns::TalliesFile::write(&p));
@@ -677,7 +585,7 @@ pub fn run(src: &str, out: &str) {
                 }
                 let recs = tile_records(src, ext, &tips[k]);
                 let b = if want_bounds { crate::names::boundaries_bin(&recs) } else { Vec::new() };
-                let mut c = convert(recs, keys.as_ref(), grid_on, tile_boxes[k], block);
+                let mut c = convert(recs, keys.as_ref(), tile_boxes[k], block);
                 c.bounds = b;
                 if tx.send((k, c)).is_err() {
                     break;
@@ -735,9 +643,6 @@ pub fn run(src: &str, out: &str) {
                     a[0] += n[0];
                     a[1] += n[1];
                 }
-                grid.coarse += c.grid.coarse;
-                grid.fine += c.grid.fine;
-                grid.square += c.grid.square;
                 src_done += src_bytes[k];
                 k += 1;
                 if k % 50 == 0 {
@@ -843,9 +748,6 @@ pub fn run(src: &str, out: &str) {
     std::fs::write(format!("{out}/index.json"), s).unwrap();
     lap("index.json written");
     let mb = |n: usize| format!("{:.2} MB", n as f64 / 1e6);
-    if grid.coarse + grid.fine > 0 {
-        println!("grid: {} lines at ~2 m, {} kept at ~1 m, {} square", grid.coarse, grid.fine, grid.square);
-    }
     let themes: Vec<String> = THEMES.iter().zip(per_theme).map(|(n, b)| format!("{n} {}", mb(b))).collect();
     println!("{} tiles, {}: heads {}, way names {}, huge shapes {}; {}", tips.len(), mb(offset), mb(heads), mb(way_name_bytes), mb(big_bytes), themes.join(", "));
 }
@@ -875,8 +777,8 @@ mod relation_shape_tests {
         // built since #654 has).
         let line = || Geom::LineString((0..50).map(|i| [-80.5 + i as f64 * 1e-3, 43.4 + (i % 3) as f64 * 1e-3]).collect());
         let route = |g| rec(2, 1, &[("type", "route"), ("route", "bus")], g);
-        let with = convert(vec![route(Some(line())), rec(1, 10, &[], Some(line()))], None, false, [0.0, 0.0, 1.0, 1.0], 0);
-        let without = convert(vec![route(None)], None, false, [0.0, 0.0, 1.0, 1.0], 0);
+        let with = convert(vec![route(Some(line())), rec(1, 10, &[], Some(line()))], None, [0.0, 0.0, 1.0, 1.0], 0);
+        let without = convert(vec![route(None)], None, [0.0, 0.0, 1.0, 1.0], 0);
         assert!(with.chunks[6] > without.chunks[6], "the route keeps its shape: {} vs {}", with.chunks[6], without.chunks[6]);
         // (An untagged way's theme would be addresses', none of which are here.)
         assert_eq!(with.chunks.iter().enumerate().filter(|&(t, &n)| t != 6 && n > 0).count(), 0, "nothing but the route: {:?}", with.chunks);

@@ -1,22 +1,27 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// A building's ring as a "square" one (tools/goblin/square.mjs's way, its comments say why,
-// in version 11's steps: square.mjs is version 9's), or a mostly-square one (some walls
-// free), and its corners from its numbers (js/goblin/codec.js squareCorners, mostlyRing).
+// A building's ring as a "square" one, every corner a right angle, or a mostly-square one
+// (some walls free), and its corners from its numbers (js/goblin/codec.js squareCorners,
+// mostlyRing). Most buildings are square, and a square ring is a few numbers: its angle,
+// then where each wall is from the one two before. Fitted to the GOB's ring as it is,
+// before any simplifying, and kept only if every point of either outline is within LIMIT
+// of the other's (Local::near): so kept, a building is nearer its outline than simplified
+// (~5 m) or on a coarser grid, and smaller. Its first corner is to an eighth of a cell:
+// on a coarser grid, a small ring is visibly off (issue #330, a 3 m fountain half a metre
+// off). Its angle: the mean of its walls', each at four times its own (a right angle a
+// whole turn), by length (turn); turned back by it, its walls are along or across,
+// in runs, and each run's line is where its walls' middles are, by length.
 
 use crate::geometry::Pt;
 use crate::jsmath;
 use std::f64::consts::PI;
 
 pub const METRES: f64 = 111195.0;
-/// Version 11's (goblin-13): walls in 0.1 m steps, kept only if within 0.3 m of the ring as
-/// mapped; before, 0.5 m and 1 m (OLD_STEP).
+/// Walls in 0.1 m steps, kept only if within 0.3 m of the ring as mapped (before codec 11,
+/// 0.5 m and 1 m).
 pub const STEP: f64 = 0.1;
 pub const LIMIT: f64 = 0.3;
-pub const OLD_STEP: f64 = 0.5;
 #[cfg(test)]
 const SAMPLE: f64 = 0.1;
-/// Version 9's square rings' first corners: 1e-6° (before, 1e-5°).
-pub const FINE: f64 = 1e6;
 /// Version 11's: to an eighth of a cell (geometry.rs CELL), 8 GeoDesk units.
 pub const EIGHTH: f64 = 8.0;
 /// A mostly-square ring's walls that aren't square, at most (version 11).
@@ -28,12 +33,6 @@ pub fn eighth(p: &Pt) -> (i64, i64) {
 }
 pub fn from_eighth(x: i64, y: i64) -> Pt {
     [crate::mercator::lon_from_x(x as f64 * EIGHTH), crate::mercator::lat_from_y(y as f64 * EIGHTH)]
-}
-
-/// A square ring's corners, closed (before version 11): from its first corner (in 1/unit
-/// degrees), its angle and its walls' numbers, in OLD_STEP.
-pub fn square_ring(x0: i64, y0: i64, angle: i64, d: &[i64], unit: f64) -> Vec<Pt> {
-    square_corners([x0 as f64 / unit, y0 as f64 / unit], angle, d, OLD_STEP)
 }
 
 /// Metres along and across a ring's angle from its first corner, as a point: the same sums
@@ -722,13 +721,6 @@ mod codec_tests {
     use crate::codec::{encode, Rec, Ring};
     use crate::geometry::Geom;
 
-    // test/goblin-square.test.mjs has the same numbers: the reader's corners, and the writer's bytes.
-    #[test]
-    fn corners_as_js() {
-        let bits: Vec<String> = square_ring(-8052000, 4347000, 30, &[12, -20], 1e5).iter().flatten().map(|v| format!("{:x}", v.to_bits())).collect();
-        assert_eq!(bits, ["c0542147ae147ae1", "4045bc28f5c28f5c", "c05421484a017cec", "4045bc2a7dc2aa58", "c054214a0c1ff6e7", "4045bc29048ece95", "c05421497032f4dc", "4045bc277c8eb399", "c0542147ae147ae1", "4045bc28f5c28f5c"]);
-    }
-
     // A square ring and a mostly-square one (version 11), from a first corner in eighths of
     // a cell: corners and bytes as test/goblin-grid.test.mjs has them.
     #[test]
@@ -741,7 +733,7 @@ mod codec_tests {
         assert!(mostly_corners(first, 30, 5, &[2, 2], &[60, 40, -100, 30]).is_none());
         let rec = |id, g: Vec<Pt>, sq| Rec { t: 1, id, tags: vec![("building".into(), "yes".into())], p: None, b: None, tl: 0, pt: None, wz: None, ca: None, cl: None, g: Some(Geom::Polygon(vec![g])), o: None, m: None, sq: Some(vec![Ring::Square(sq)]), pa: None, j: None };
         let (a, b) = (rec(1, square, vec![30, 60, -100]), rec(2, mostly, vec![-31, 2, 2, 60, 40, -100, 30, 20]));
-        let hex: String = encode(&[&a, &b], false).plain.iter().map(|b| format!("{b:02x}")).collect();
+        let hex: String = encode(&[&a, &b]).iter().map(|b| format!("{b:02x}")).collect();
         assert_eq!(hex, "0002086275696c64696e670379657301010002020202020000000a17002121020200000201251e02012f1e0202ff86a70efef4dd07000078c701000000007850c7013c28");
     }
 
@@ -749,7 +741,7 @@ mod codec_tests {
     fn a_fine_ring_written_as_any() {
         let shed = vec![[-80.52, 43.47], [-80.51998, 43.47], [-80.51998, 43.47003], [-80.52, 43.47]];
         let rec = |sq| Rec { t: 1, id: 1, tags: vec![("building".into(), "yes".into())], p: None, b: None, tl: 0, pt: None, wz: None, ca: None, cl: None, g: Some(Geom::Polygon(vec![shed.clone()])), o: None, m: None, sq, pa: None, j: None };
-        assert_eq!(encode(&[&rec(Some(vec![Ring::Fine]))], false).plain, encode(&[&rec(None)], false).plain);
+        assert_eq!(encode(&[&rec(Some(vec![Ring::Fine]))]), encode(&[&rec(None)]));
     }
 }
 

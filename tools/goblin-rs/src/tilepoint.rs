@@ -1,8 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // A plain building's point inside it, for the map to find its outline in the basemap's
-// z14 tiles (issue #227): tools/goblin/tilepoint.mjs's way (there's the why), but on the
-// tile grid (goblin-13): the label point's cell, or the nearest of those 4 cells around it
-// (~2 m, as tilepoint.mjs's 2e-5°) that's inside and MIN_WALL from every wall.
+// z14 tiles (issue #227): those tiles have every building's shape but not its ID, so the
+// sidecar keeps a point inside it instead of the shape, and the map finds the tile's
+// polygon under it (js/core/outlines.js). The point is on the tile grid: the label point's
+// cell, or the nearest of the 8 cells 4 away from it (~2 m, AROUND) that's inside the ring
+// and at least MIN_WALL from every wall. The building has to be inside the z14 tile its
+// point is in (the tiles cut one across an edge in two). Its size: its bigger side in
+// metres, rounded up to a power of two, as that power (0: a metre or less).
 
 use crate::geometry::{cell, from_cell, Pt};
 use crate::jsmath;
@@ -65,7 +69,7 @@ fn wall(p: Pt, ring: &[Pt]) -> f64 {
     best.sqrt()
 }
 
-/// The point and size (tilepoint.mjs), or None: keep the shape.
+/// The point and size, or None: keep the shape.
 pub fn tile_point(ring: &[Pt], label: Pt) -> Option<(Pt, u32)> {
     if ring.len() < 4 {
         return None;
@@ -110,7 +114,7 @@ pub fn tile_point(ring: &[Pt], label: Pt) -> Option<(Pt, u32)> {
 mod tests {
     use super::*;
 
-    // test/goblin-tilepoint.test.mjs's cases (tilepoint.mjs's), on the tile grid.
+    // A house, a sliver, a building across a tile edge, and an L.
     #[test]
     fn a_house_a_sliver_and_a_tile_edge() {
         let house = [[-80.54107, 43.69623], [-80.54095, 43.69614], [-80.54083, 43.69622], [-80.54099, 43.69633], [-80.5411, 43.69625], [-80.54107, 43.69623]];
@@ -127,7 +131,7 @@ mod tests {
         assert_eq!(tile_point(&l, [0.01015, 0.010005]), Some((from_cell(x, y + 4), 6)));
     }
 
-    // Tile rows by their edges, as V8 has them (node: tilepoint.mjs tileY).
+    // Tile rows by their edges, as V8 computes them.
     #[test]
     fn rows_by_their_edges() {
         let e = edge(5917.0);

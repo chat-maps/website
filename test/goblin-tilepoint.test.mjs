@@ -1,25 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { tilePoint } from "../tools/goblin/tilepoint.mjs";
 import { encodeTile, decodeTile } from "../js/goblin/codec.js";
 import { onCells } from "./goblin.helper.mjs";
-
-// (tools/goblin-rs/src/tilepoint.rs has the same.)
-test("a plain building's point: on the grid, inside, off its walls, in one z14 tile", () => {
-  const house = [[-80.54107, 43.69623], [-80.54095, 43.69614], [-80.54083, 43.69622], [-80.54099, 43.69633], [-80.5411, 43.69625], [-80.54107, 43.69623]];
-  assert.deepEqual(tilePoint(house, [-80.54097, 43.69623]), { p: [-80.54096, 43.69624], size: 5 });
-  // 1.1 m wide: no point 0.75 m from both walls.
-  assert.equal(tilePoint([[0, 0], [0.00001, 0], [0.00001, 0.001], [0, 0.001], [0, 0]], [0.000005, 0.0005]), null);
-  // Across x = 0, a z14 tile edge.
-  assert.equal(tilePoint([[-0.0002, 0], [0.0002, 0], [0.0002, 0.0002], [-0.0002, 0.0002], [-0.0002, 0]], [0, 0.0001]), null);
-});
-
-test("a label point on a wall: the nearest grid point around it that's off it", () => {
-  // An L; its label point on its bottom wall (as rounded to the grid): the point two
-  // units north is the first of those around it 0.75 m in.
-  const l = [[0.01, 0.01], [0.0103, 0.01], [0.0103, 0.0101], [0.0101, 0.0101], [0.0101, 0.0103], [0.01, 0.0103], [0.01, 0.01]];
-  assert.deepEqual(tilePoint(l, [0.01015, 0.010005]), { p: [0.01016, 0.01002], size: 6 });
-});
 
 test("codec: a building found by its point keeps its point and size", async () => {
   const recs = [
@@ -29,5 +11,4 @@ test("codec: a building found by its point keeps its point and size", async () =
   ];
   const want = await Promise.all(recs.map(onCells));
   assert.deepEqual(decodeTile(encodeTile(recs)), want);
-  assert.deepEqual(decodeTile(encodeTile(recs, { keysets: true })), want);
 });
