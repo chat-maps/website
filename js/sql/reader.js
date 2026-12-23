@@ -186,8 +186,11 @@ function answerRows(meta, chunks, fields) {
 // in each area the cell touches. Read a piece (an area's, or a cell's in an area) at a
 // time, for a table to read only as far as SQLite asks: first two blocks of the first
 // piece, then that piece's rest and the next, then twice as many pieces at a time (read
-// side by side). A first batch says the scan's id, for the next: { scan }.
+// side by side), or as many more as ROUND's bytes of blocks pay for (#817: a few
+// matches in each of 54 areas, 13 rounds one after another, then 4). A first batch says
+// the scan's id, for the next: { scan }.
 const scans = new Map();
+const ROUND = 1048576;
 let lastScan = 0;
 const meets = ([w, s, e, n], b) => !b || (w <= b[2] && e >= b[0] && s <= b[3] && n >= b[1]);
 function cellBox(cell) {
@@ -227,23 +230,19 @@ async function more({ scan: id }) {
   if (!scan) throw new Error("the index: that read is over");
   if (scan.pois) return morePois(scan);
   withinBudget();
-  // What each piece would read, its lists read but not its blocks (names.plan): this
-  // round's, and the next's read ahead, while this one's blocks are read. (Each round a
-  // piece's lists, then its blocks, one after the other: the planet's Tim Hortons, 54
-  // areas, 19 rounds of requests -> ….)
-  scan.plans ||= [];
-  const plan = (from, to) => { for (let i = from; i < Math.min(to, scan.pieces.length); i++) if (!scan.plans[i]) (scan.plans[i] = names.plan(scan.table, scan.pieces[i].prefix, { area: scan.pieces[i].area })).catch(() => {}); };
-  const want = Math.min(scan.group, scan.pieces.length - scan.at);
-  plan(scan.at, scan.at + want);
-  plan(scan.at + want, scan.at + 3 * want);
-  const plans = await Promise.all(scan.plans.slice(scan.at, scan.at + want));
+  // What each piece would read, its lists read but not its blocks (names.plan): every
+  // piece's, at once (a list each, a few kB: the planet's 54 areas', side by side, not a
+  // round each), so a round's pieces are picked by their blocks' bytes.
+  scan.plans ||= scan.pieces.map((p) => { const x = names.plan(scan.table, p.prefix, { area: p.area }); x.catch(() => {}); return x; });
+  const left = scan.pieces.length - scan.at;
+  const plans = await Promise.all(scan.plans.slice(scan.at));
   withinBudget();
   // (No more pieces side by side than the budget left pays for; and none, if the next
   // alone is more: stopped before it's read, not after, #579.)
   const fresh = (p) => p.fresh ?? p.bytes;
   if (spent + fresh(plans[0]) > budget) throw new Error(`over budget: this query needs at least ${mb(spent + fresh(plans[0]))}, over its ${mb(budget)} budget`);
   let bytes = 0, n = 0;
-  while (n < want && (n === 0 || bytes + fresh(plans[n]) <= budget - spent)) bytes += fresh(plans[n++]);
+  while (n < left && (n === 0 || ((n < scan.group || bytes + fresh(plans[n]) <= ROUND) && bytes + fresh(plans[n]) <= budget - spent))) bytes += fresh(plans[n++]);
   const group = scan.pieces.slice(scan.at, scan.at + n);
   const found = await Promise.all(group.map(async ({ area, prefix }, i) => skipped((await names.searchColumns(scan.table, prefix, { area, maxBlocks: Infinity, fields: scan.fields })).chunks.map((c) => ({ ...c, area, from: 0 })), i ? 0 : scan.skip)));
   withinBudget();
