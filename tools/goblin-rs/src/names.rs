@@ -88,7 +88,8 @@
 //   wikidata's QRank, in tenths of a power of ten: flags >> 2, 0 if none): bits 1 and 2 as
 //   before, so a reader that tests only those reads them as it did.
 // For names in Japanese or Chinese, node: their words as Intl.Segmenter finds them (ICU4X's
-// segmenter splits 7% of them otherwise), a node process per thread asked for each.
+// segmenter splits 7% of them otherwise), a node process per thread, each name asked for once a pass,
+// in batches (a round trip each was most of node's time, #809).
 
 use crate::jsmath;
 use crate::json;
@@ -242,6 +243,62 @@ struct Segmenter {
 }
 thread_local! {
     static SEG: std::cell::RefCell<Option<Segmenter>> = const { std::cell::RefCell::new(None) };
+}
+fn segmenter() -> Segmenter {
+    let node = std::env::var("NODE").unwrap_or_else(|_| "node".into());
+    let mut child = std::process::Command::new(&node)
+        .args(["-e", SEGMENTER])
+        .stdin(std::process::Stdio::piped())
+        .stdout(std::process::Stdio::piped())
+        .spawn()
+        .unwrap_or_else(|e| fail(&format!("names: needs node ({node}), for Intl.Segmenter's words of Japanese and Chinese names: {e}")));
+    let to = child.stdin.take().unwrap();
+    let from = BufReader::new(child.stdout.take().unwrap());
+    Segmenter { _child: child, to, from }
+}
+fn seg_line(from: &mut BufReader<std::process::ChildStdout>) -> Vec<String> {
+    let mut line = String::new();
+    if from.read_line(&mut line).unwrap_or(0) == 0 {
+        fail("names: node's segmenter stopped");
+    }
+    let line = line.strip_suffix('\n').unwrap_or(&line);
+    if line.is_empty() { Vec::new() } else { line.split('\t').map(String::from).collect() }
+}
+/// segment's words of each of ts, in one go: all of them written while the answers are read
+/// (a line each way, as segment's; each a round trip to node was most of its time, #809).
+fn segment_all(ts: &[String]) -> Vec<Vec<String>> {
+    SEG.with(|s| {
+        let mut s = s.borrow_mut();
+        let seg = s.get_or_insert_with(segmenter);
+        let (to, from) = (&mut seg.to, &mut seg.from);
+        std::thread::scope(|sc| {
+            sc.spawn(move || {
+                let mut w = std::io::BufWriter::new(to);
+                for t in ts {
+                    writeln!(w, "{t}").unwrap_or_else(|e| fail(&format!("names: node's segmenter: {e}")));
+                }
+                w.flush().unwrap_or_else(|e| fail(&format!("names: node's segmenter: {e}")));
+            });
+            ts.iter().map(|_| seg_line(from)).collect()
+        })
+    })
+}
+/// nameKeys(v)'s first, of each v of vals (those with CJK in them: their words Intl.Segmenter's,
+/// each distinct one asked for once; the rest, v itself as norm has it).
+fn first_keys<'a>(vals: impl Iterator<Item = &'a str>) -> FxHashMap<&'a str, Option<String>> {
+    let mut seen: FxHashSet<&str> = FxHashSet::default();
+    let mut cjk: Vec<(&str, String)> = Vec::new();
+    for v in vals {
+        if seen.insert(v) {
+            let t = norm(v);
+            if !t.is_empty() && CJK.is_match(&t) {
+                cjk.push((v, t));
+            }
+        }
+    }
+    let ts: Vec<String> = cjk.iter().map(|(_, t)| t.clone()).collect();
+    let got: Vec<Vec<String>> = ts.par_chunks(4096).flat_map_iter(segment_all).collect();
+    cjk.into_iter().zip(got).map(|((v, _), ks)| (v, ks.into_iter().next())).collect()
 }
 fn segment(t: &str) -> Vec<String> {
     SEG.with(|s| {
@@ -722,9 +779,53 @@ fn suggestable(tile: &Tile, r: &Rec) -> bool {
         && !(r.t == 2 && matches!(ty, Some("route" | "boundary")))
 }
 
+/// A record's names: each value of its NAMES tags (split at ';', cleaned, each once), and
+/// each one's tag (its place in NAMES).
+fn values_of<'a>(get: &dyn Fn(&str) -> Option<Cow<'a, str>>) -> (Vec<String>, Vec<usize>) {
+    let mut values: Vec<String> = Vec::new();
+    let mut tags_of: Vec<usize> = Vec::new();
+    for (ti, k) in NAMES.iter().enumerate() {
+        if let Some(v) = get(k) {
+            for s in v.split(';') {
+                let s = clean(s);
+                if !s.is_empty() && !values.contains(&s) {
+                    values.push(s);
+                    tags_of.push(ti);
+                }
+            }
+        }
+    }
+    (values, tags_of)
+}
+
 fn rows_of(chunks: &[Tile]) -> Rows {
     let wh = Where::new(chunks);
     let mut out = Rows::default();
+    // (The CJK names' words first, all of them from node in one go: one at a time, a round
+    // trip each was most of what node cost, #809.)
+    let mut cjk: Vec<String> = Vec::new();
+    {
+        let mut seen: FxHashSet<String> = FxHashSet::default();
+        for (tile, r) in chunks.iter().flat_map(|t| t.recs.iter().map(move |r| (t, r))) {
+            for v in values_of(&|k: &str| tile.get(r, k)).0 {
+                let t = norm(&v);
+                if !t.is_empty() && CJK.is_match(&t) && seen.insert(t.clone()) {
+                    cjk.push(t);
+                }
+            }
+        }
+    }
+    let words: FxHashMap<String, Vec<String>> = {
+        let got = segment_all(&cjk);
+        cjk.into_iter().zip(got).collect()
+    };
+    let name_keys = |v: &str| {
+        let t = norm(v);
+        match words.get(&t) {
+            Some(ks) => ks.clone(),
+            None => name_keys(v),
+        }
+    };
     for (tile, r) in chunks.iter().flat_map(|t| t.recs.iter().map(move |r| (t, r))) {
         let get = |k: &str| tile.get(r, k);
         let truthy = |k: &str| get(k).filter(|v| !v.is_empty());
@@ -744,19 +845,7 @@ fn rows_of(chunks: &[Tile]) -> Rows {
             }
         };
         let (x, y) = (jsmath::round(p[0] * 1e5) as i64, jsmath::round(p[1] * 1e5) as i64);
-        let mut values: Vec<String> = Vec::new();
-        let mut tags_of: Vec<usize> = Vec::new(); // (each value's tag: its place in NAMES)
-        for (ti, k) in NAMES.iter().enumerate() {
-            if let Some(v) = get(k) {
-                for s in v.split(';') {
-                    let s = clean(s);
-                    if !s.is_empty() && !values.contains(&s) {
-                        values.push(s);
-                        tags_of.push(ti);
-                    }
-                }
-            }
-        }
+        let (values, tags_of) = values_of(&get);
         if !values.is_empty() {
             let primary = clean(&truthy("name").or_else(|| truthy("brand")).map(|v| v.into_owned()).unwrap_or_else(|| values[0].clone()));
             let kind = KIND_KEYS.iter().find_map(|k| get(k).map(|v| format!("{k}={}", clean(&v)))).unwrap_or_default();
@@ -1048,6 +1137,15 @@ fn dedupe_addrs(rows: Vec<String>) -> Vec<String> {
 /// The namesall table's rows of an area's (sorted) names rows: its pins' rows keyed from
 /// the start of a name, that key then its street (an address's, its number left off), sorted.
 fn all_rows(all: &[String]) -> Vec<String> {
+    // (The value a row is keyed from: its also, else its primary.)
+    fn value(r: &str) -> &str {
+        let f: Vec<&str> = r.splitn(4, '\t').collect();
+        if f[2].is_empty() { f[1] } else { f[2] }
+    }
+    let flag2 = |r: &str| r.split('\t').nth(4).and_then(|v| v.parse::<u32>().ok()).unwrap_or(0) & 2 != 0;
+    // (A name's first key once, not once a row: CJK names' from node, a name with k words
+    // in k rows here.)
+    let firsts = first_keys(all.iter().filter(|r| flag2(r)).map(|r| value(r)));
     let mut out: Vec<String> = all
         .par_iter()
         .filter_map(|r| {
@@ -1056,7 +1154,11 @@ fn all_rows(all: &[String]) -> Vec<String> {
                 return None;
             }
             let v = if f[2].is_empty() { f[1] } else { f[2] };
-            if name_keys(v).first().map(|k| k.as_str()) != Some(f[0]) {
+            let first = match firsts.get(v) {
+                Some(k) => k.as_deref() == Some(f[0]),
+                None => { let t = norm(v); !t.is_empty() && t == f[0] } // (nameKeys' first: all of it)
+            };
+            if !first {
                 return None;
             }
             let street = f[6].split_once(' ').map(|(_, s)| norm(s).trim().to_string()).unwrap_or_default();
