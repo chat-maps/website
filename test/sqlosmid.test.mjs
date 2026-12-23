@@ -62,3 +62,8 @@ test("osm_id: pois' osm = osm_id(place), a relation by its id, with no box", () 
   assert.equal(one("select name from pois where osm = osm_id('Kitchener')"), "Kitchener");
   assert.equal(asked.find((q) => q.relation != null)?.relation, 2062153);
 });
+
+test("pois' osm: its text as it is, handed over with no string made", () => {
+  assert.equal(one("select osm from pois where osm = osm_id('Kitchener')"), "r2062153");
+  assert.equal(one("select count(distinct osm) from pois where osm = osm_id('Kitchener')"), 1);
+});
