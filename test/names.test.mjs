@@ -14,20 +14,19 @@ import { nameSearch } from "../js/core/namesearch.js";
 import { nameSuggestions, pinsForName, addressMatches, suggestionLines } from "../js/core/pins.js";
 import { goblin } from "./goblin.helper.mjs";
 
-// A sidecar of one tile round Waterloo, its records in one theme. (opts.pieces: as goblin-10,
-// the poi in that many pieces, each gzipped apart; opts.tiles: more tiles' records, in order.)
+// A sidecar of one tile round Waterloo, its records in one theme. (opts.pieces: the poi in that many pieces, each gzipped apart; opts.tiles: more tiles' records, in order.)
 function sidecar(records, env = {}, { pieces = 0, tiles = [] } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "names-src-"));
   const bufs = [], ts = [];
   for (const recs of [records, ...tiles]) {
     const offset = bufs.reduce((n, b) => n + b.length, 0);
-    const parts = pieces ? Array.from({ length: pieces }, (_, i) => gzipSync(encodeTile(recs.filter((_, j) => j % pieces === i), 8))) : [gzipSync(encodeTile(recs, 8))];
+    const parts = pieces ? Array.from({ length: pieces }, (_, i) => gzipSync(encodeTile(recs.filter((_, j) => j % pieces === i)))) : [gzipSync(encodeTile(recs))];
     const n = parts.reduce((m, b) => m + b.length, 0);
     bufs.push(...parts);
     ts.push({ tip: 1, zoom: 12, bbox: [-80.6, 43.4, -80.4, 43.5], offset, head: 0, wayNames: 0, chunks: [n, 0, 0, 0, 0, 0, 0], ...(pieces ? { pieces: parts.map((b) => b.length) } : {}), bytes: n });
   }
   writeFileSync(join(dir, "tiles.pack"), Buffer.concat(bufs));
-  writeFileSync(join(dir, "index.json"), JSON.stringify({ format: pieces ? "goblin-10" : "goblin-9", tiles: ts, parts: [{ file: "tiles.pack", start: 0 }] }));
+  writeFileSync(join(dir, "index.json"), JSON.stringify({ format: "goblin-14", tiles: ts, parts: [{ file: "tiles.pack", start: 0 }] }));
   const out = mkdtempSync(join(tmpdir(), "names-out-"));
   goblin(["names", dir, out], { stdio: "pipe", env: { ...process.env, JOBS: "1", ...env } });
   return out;
@@ -209,7 +208,7 @@ test("names: BBOX builds from only the tiles that touch it", () => {
   assert.throws(() => sidecar(RECORDS.slice(0, 3), { BBOX: "-81,43" }), /want west,south,east,north/);
 });
 
-test("names: a goblin-10 tile, its poi in pieces, gives what the same poi in one chunk does", () => {
+test("names: a tile, its poi in pieces, gives what the same poi in one chunk does", () => {
   assert.equal(allOf(sidecar(RECORDS, {}, { pieces: 3 })), allOf(sidecar(RECORDS)));
 });
 

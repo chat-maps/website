@@ -36,59 +36,6 @@ test("goblin: tags, kept geometry, and the tiles' IDs for the rest", async () =>
   assert.equal(away.features.length, 0);
 });
 
-test("goblin codec version 2: every record back, a shaped one without its point and with its shape's box", () => {
-  const more = [
-    ...tile,
-    { t: "w", id: 12, tags: { building: "yes" }, b: [-80.4, 43.1, -80.3, 43.2], p: [-80.35, 43.15], g: { type: "MultiPolygon", coordinates: [[], [[[-80.4, 43.1], [-80.3, 43.1], [-80.3, 43.2], [-80.4, 43.1]]]] } },
-    { t: "w", id: 13, tags: { landuse: "grass" }, b: [-80.2, 43, -80.1, 43.1], p: [-80.15, 43.05], tl: true, o: { type: "Polygon", coordinates: [[[-80.2, 43], [-80.1, 43], [-80.1, 43.1], [-80.2, 43]]] } },
-    { t: "r", id: 14, tags: { route: "bus" }, b: [-81, 42, -79, 44], p: [-80, 43], m: [["n", 3, "stop"], ["w", 2, ""]], g: { type: "GeometryCollection", geometries: [{ type: "Point", coordinates: [-80.01, 43.02] }, { type: "LineString", coordinates: [[-80.03, 43.04], [-80.05, 43.06]] }] } },
-    { t: "n", id: 15, tags: {}, p: [-80.00001, 43.00001] },
-  ];
-  assert.deepEqual(decodeTile(encodeTile(more, 2), 2), more.map((r) => stored(r, 2)));
-  assert.deepEqual(stored(more[2], 2), { t: "w", id: 8, tags: { highway: "footway" }, b: [-80.6, 43.3, -80.59, 43.31], g: more[2].g });
-  assert.deepEqual(stored(more[6], 2).b, [-80.05, 43.02, -80.01, 43.06]);
-  assert.equal(stored(more[5], 2), more[5]); // (an outline alone: its point and box kept)
-  assert.ok(encodeTile(more, 2).length < encodeTile(more).length);
-});
-
-test("goblin codec version 3: closed lines without their last point, and key sets, read back the same", () => {
-  const more = [
-    ...tile,
-    { t: "w", id: 12, tags: { building: "yes" }, g: { type: "Polygon", coordinates: [[[-80.4, 43.1], [-80.3, 43.1], [-80.3, 43.2], [-80.4, 43.1]], [[-80.39, 43.11], [-80.38, 43.11], [-80.38, 43.12]]] } },
-    { t: "w", id: 16, tags: { junction: "roundabout", highway: "primary" }, g: { type: "LineString", coordinates: [[-80.1, 43.1], [-80.2, 43.2], [-80.1, 43.1]] } },
-    { t: "n", id: 17, tags: { "addr:housenumber": "12", "addr:street": "King Street" }, p: [-80.5, 43.45] },
-    { t: "n", id: 18, tags: { "addr:housenumber": "14", "addr:street": "King Street" }, p: [-80.5, 43.451] },
-    { t: "n", id: 19, tags: {}, p: [-80.51, 43.451] },
-  ];
-  for (const keysets of [false, true]) {
-    const bytes = encodeTile(more, 3, { keysets });
-    const back = decodeTile(bytes, 3);
-    assert.deepEqual(back, more.map((r) => stored(r, 3)));
-    assert.deepEqual(back.map((r) => Object.keys(r.tags)), more.map((r) => Object.keys(r.tags))); // (in their order)
-  }
-  assert.ok(encodeTile(more, 3).length < encodeTile(more, 2).length);
-});
-
-test("goblin codec version 4: lines and points on the 2-unit grid in half steps, the rest as they are", () => {
-  const recs = [
-    { t: "n", id: 1, tags: { amenity: "cafe" }, p: [-80.50002, 43.40004] },
-    { t: "n", id: 2, tags: { amenity: "bench" }, p: [-80.49998, 43.39996] },
-    { t: "w", id: 3, tags: { highway: "footway" }, g: { type: "LineString", coordinates: [[-80.5, 43.4], [-80.49002, 43.40996], [-80.48, 43.42]] } },
-    { t: "w", id: 4, tags: { building: "shed" }, g: { type: "Polygon", coordinates: [[[-80.48001, 43.41001], [-80.48, 43.41001], [-80.48, 43.41002], [-80.48001, 43.41001]]] } },
-    { t: "w", id: 5, tags: { landuse: "grass" }, g: { type: "Polygon", coordinates: [[[-80.46, 43.4], [-80.45, 43.4], [-80.45, 43.41], [-80.46, 43.4]]] } },
-    { t: "w", id: 6, tags: { building: "yes" }, b: [-80.44001, 43.4, -80.43, 43.41], p: [-80.43501, 43.40501], tl: true },
-  ];
-  for (const keysets of [false, true]) assert.deepEqual(decodeTile(encodeTile(recs, 4, { keysets }), 4), recs.map((r) => stored(r, 4)));
-  // (record 6's point is off the grid: every point then as it is)
-  const even = recs.slice(0, 5);
-  assert.deepEqual(decodeTile(encodeTile(even, 4), 4), even.map((r) => stored(r, 4)));
-  assert.ok(encodeTile(even, 4).length <= encodeTile(even, 3).length);
-  // Both ways from one pass: the same bytes as each on its own.
-  const both = encodeTile(recs, 4, { both: true });
-  assert.deepEqual(both.plain, encodeTile(recs, 4));
-  assert.deepEqual(both.keysets, encodeTile(recs, 4, { keysets: true }));
-});
-
 test("goblin grid: points and lines on ~2 m, but a shape the grid would collapse kept", () => {
   const shed = { type: "Polygon", coordinates: [[[-80.48001, 43.41001], [-80.48, 43.41001], [-80.48, 43.41002], [-80.48001, 43.41002], [-80.48001, 43.41001]]] };
   const stats = { coarse: 0, fine: 0 };

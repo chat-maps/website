@@ -42,3 +42,9 @@ export async function themedFetch(tiles, env = {}) {
   };
   return { dir, fetch, asked };
 }
+/** A record without a shape as the codec gives it back: its point and box on the tile grid. */
+export async function onCells(r) {
+  const { toCell, fromCell } = await import("../js/goblin/codec.js");
+  const on = (p) => fromCell(...toCell(p));
+  return { ...r, ...(r.p && { p: on(r.p) }), ...(r.b && { b: [...on(r.b.slice(0, 2)), ...on(r.b.slice(2))] }) };
+}

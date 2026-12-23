@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// The writing half of js/goblin/codec.js, version 11 (goblin-13) only: encodeTile(records,
-// 11) and encodeTile(records, 11, { both: true }), byte for byte. Its comments say what
+// The writing half of js/goblin/codec.js (codec 11, the one there is): encodeTile(records)
+// and encodeTile(records, { both: true }), byte for byte. Its comments say what
 // the format is; this follows its steps in its order.
 
 use crate::geometry::{Geom, Pt};
