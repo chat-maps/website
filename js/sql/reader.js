@@ -315,6 +315,9 @@ function finish(scan, chunks) {
 const MAX_AHEAD = 4 * 1048576; // (bytes)
 let TAG_MIN = 2 * 1048576; // (a kind's read under it: not the index's, its pages alone a few hundred kB)
 const KIND_TILES = 64; // (a kind and another key's tag in a box of more tiles: the index, #789)
+// The index's cache: about this many bytes of what it read and made, the least recently used
+// dropped first (#827).
+const CACHE_BYTES = 256 * 1048576;
 const TAG_FIRST = 8; // (blocks: a has_tag() with a limit, anywhere: its first read, #730)
 // ring: the rows whose shape meets the box, not only those whose point is in it (#719,
 // crosses(): js/goblin/index.js query's ring), the tiles round the box's too. Without: by
@@ -499,7 +502,8 @@ async function readMap(read) {
   poisEpoch = epoch;
   // (A big cache: its 1024 pieces, oldest out first, and a query over Ontario pushed out
   // its own first reads: run again, it read 9.9 MB of its 13 again. Its memory: no more.)
-  goblin ||= openGoblin(goblinBase, { fetch: loggedMap, cacheSize: 16384 });
+  // (Its cache by bytes, #827: a planet-wide kind's records, read once, kept for the next query.)
+  goblin ||= openGoblin(goblinBase, { fetch: loggedMap, cacheBytes: CACHE_BYTES });
   goblin.catch(() => (goblin = null));
   const stop = new AbortController();
   try { return await read(await goblin, stop.signal); } finally { stop.abort(); poisEpoch = -1; withinBudget(); }

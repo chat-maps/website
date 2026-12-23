@@ -9,6 +9,7 @@
 //
 // openGoblin(base) answers like js/gob's archive: info, tilesFor(bbox), query({bbox, filter}).
 
+import { sizeOf } from "./sizeof.js";
 import { decodeTile, codeArea } from "./codec.js";
 import { THEMES, DESCRIPTIVE, PIECE, pieceBits, themesFor, readWayNames, themesWithWays } from "./themes.js";
 import { needFromColumns, BIG, decodeBlock } from "./columns.js";
@@ -111,7 +112,7 @@ async function inTurn(fn) {
 // kinds: a box of at least this many tiles reads the by-kind copy (js/goblin/kinds.js,
 // #333), where the sidecar has one and the query can; Infinity: never.
 // choose: and reading it is cheaper than the tiles (query's choose); false: whenever it can.
-export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cacheSize = 1024, bust = false, columns = COLUMN_TILES, kinds: kindTiles = KIND_TILES, areas: useAreas = true, choose: choosing = true, tilePieces = true } = {}) {
+export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cacheSize = 1024, cacheBytes = null, bust = false, columns = COLUMN_TILES, kinds: kindTiles = KIND_TILES, areas: useAreas = true, choose: choosing = true, tilePieces = true } = {}) {
   const res = await fetchFn(`${base}/index.json`);
   if (!res.ok) throw new Error(`goblin: ${base}/index.json: HTTP ${res.status}`);
   const index = await res.json();
@@ -129,15 +130,34 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   const byTip = new Map(), tileAt = new Map();
   const know = (list) => { for (const t of list) { byTip.set(t.tip, t); tileAt.set(t.tip, t.at); } };
   if (!pieced) know(index.tiles.map((t, i) => Object.assign(t, { at: i })));
+  // What's been read and made, by key: at most cacheSize entries, the oldest dropped first; or,
+  // with cacheBytes (#827: the SQL page's, a planet-wide kind's many more than any count would
+  // hold), about that many bytes (sizeOf, once each is made), the least recently used dropped
+  // first. (A Map's order: its oldest first; a use moves it to the end.)
   const cache = new Map(); // key -> promise
+  const sizes = new Map(); // key -> bytes, once made (cacheBytes)
+  let cacheTotal = 0;
+  const drop = (key) => { cache.delete(key); const n = sizes.get(key); if (n != null) { cacheTotal -= n; sizes.delete(key); } };
   const cached = (key, make) => {
     let p = cache.get(key);
-    if (!p) {
-      p = make();
-      p.catch(() => cache.delete(key));
-      cache.set(key, p);
-      while (cache.size > cacheSize) cache.delete(cache.keys().next().value);
+    if (p) {
+      if (cacheBytes) { cache.delete(key); cache.set(key, p); }
+      return p;
     }
+    p = make();
+    cache.set(key, p);
+    p.then((v) => {
+      if (!cacheBytes || cache.get(key) !== p) return;
+      const n = sizeOf(v);
+      sizes.set(key, n);
+      cacheTotal += n;
+      // (Not this one, just made: it's what's wanted now. Those still being made, not yet.)
+      for (const k of cache.keys()) {
+        if (cacheTotal <= cacheBytes) break;
+        if (k !== key && sizes.has(k)) drop(k);
+      }
+    }, () => { if (cache.get(key) === p) drop(key); });
+    if (!cacheBytes) while (cache.size > cacheSize) cache.delete(cache.keys().next().value);
     return p;
   };
   // A query's filter, as decodeTile's keep (a record's shape made only if kept, #344), and
