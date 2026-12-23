@@ -5,8 +5,9 @@
 //   node tools/goblin/ofmids.mjs w,s,e,n OUT.json
 // tools/goblin-rs predict-ids makes the same file from a GOB, by the tileset's rules, without the tiles.
 import { writeFile } from "node:fs/promises";
-import { gunzipSync } from "node:zlib";
+
 import { readTile } from "../gob-lite/mvt.mjs";
+import { unpackSync } from "./unpack.mjs";
 
 const [box, out] = process.argv.slice(2);
 const [w, s, e, n] = box.split(",").map(Number);
@@ -35,7 +36,7 @@ await Promise.all(Array.from({ length: 4 }, async () => {
     let buf = await get(x, y);
     if (!buf) continue;
     bytes += buf.length;
-    if (buf[0] === 0x1f && buf[1] === 0x8b) buf = gunzipSync(buf);
+    if (buf[0] === 0x1f && buf[1] === 0x8b) buf = unpackSync(buf);
     for (const layer of Object.values(readTile(buf))) {
       for (const f of layer.features) {
         if (f.id === undefined) continue;

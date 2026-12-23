@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// The packs' gzip.
+// The packs' compression: zstd (pack, unpack), and gzip for other tools' files.
 
 /// libdeflate's level 6 (#809: on Belgium's packs 0.17% bigger than 8, for a fifth less
 /// of gzip's time, 3.5% of themed's. 9 is 0.04% smaller than 8 on France's packs but took
@@ -16,4 +16,41 @@ pub fn gzip(input: &[u8]) -> Vec<u8> {
         out.truncate(n);
         out
     })
+}
+
+/// A pack's piece, compressed (#845): a zstd frame, level 6. On Ontario, themed's packs are
+/// gzip's size (564.9 MB, against 565.3) in a little less time (17.1 s, against 18.3); 3 is
+/// 1.2% bigger for 15.6 s, and 19 (on its blocks) only 0.5% smaller for about 7x the time. The browser decodes zstd about 6x faster than gzip
+/// (js/goblin/unpack.js). gzip stays for files other tools read (keycounts.json.gz, tiles.tsv.gz).
+pub fn pack(input: &[u8]) -> Vec<u8> {
+    thread_local! {
+        static C: std::cell::RefCell<zstd::bulk::Compressor<'static>> = std::cell::RefCell::new(zstd::bulk::Compressor::new(6).unwrap());
+    }
+    C.with(|c| {
+        let mut c = c.borrow_mut();
+        c.include_contentsize(true).unwrap();
+        c.compress(input).unwrap()
+    })
+}
+
+/// A piece's bytes, decompressed: zstd frames (pack's) or gzip members (an older build's).
+pub fn unpack(bytes: &[u8]) -> Vec<u8> {
+    if bytes.starts_with(&[0x28, 0xb5, 0x2f, 0xfd]) {
+        return zstd::decode_all(bytes).unwrap();
+    }
+    let mut out = Vec::new();
+    std::io::Read::read_to_end(&mut flate2::read::MultiGzDecoder::new(bytes), &mut out).unwrap();
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn pack_is_zstd_and_unpacks() {
+        let raw = b"amenity=cafe amenity=cafe amenity=cafe".repeat(20);
+        let z = super::pack(&raw);
+        assert_eq!(&z[..4], &[0x28, 0xb5, 0x2f, 0xfd]);
+        assert_eq!(super::unpack(&z), raw);
+        assert_eq!(super::unpack(&super::gzip(&raw)), raw);
+    }
 }

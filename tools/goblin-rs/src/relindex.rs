@@ -15,7 +15,7 @@
 //!   first's from the block's first id: 0), then its tile's code * 8 + its theme.
 //! Every number a varint (7 bits a byte, low first; the top bit: more).
 //! index.json says where: "relations": { file, root (its length), count, blocks }.
-use crate::gzip::gzip;
+
 use serde_json::{Map, Value};
 
 /// Relations a block: a lookup reads its root, then one block.
@@ -70,7 +70,7 @@ pub fn raw(mut rels: Vec<(i64, u64)>, block: usize) -> (Vec<u8>, Vec<Vec<u8>>, u
 /// The file's bytes, and what index.json says of it (raw's rels).
 pub fn encode(rels: Vec<(i64, u64)>, block: usize) -> (Vec<u8>, Map<String, Value>) {
     let (first_gaps, raw_blocks, count) = raw(rels, block);
-    let blocks: Vec<Vec<u8>> = { use rayon::prelude::*; raw_blocks.par_iter().map(|b| gzip(b)).collect() };
+    let blocks: Vec<Vec<u8>> = { use rayon::prelude::*; raw_blocks.par_iter().map(|b| crate::gzip::pack(b)).collect() };
     // (The root: the count, then each block's first id's gap and its length, gzipped.)
     let gaps = varints(&first_gaps);
     let mut root = Vec::new();
@@ -79,7 +79,7 @@ pub fn encode(rels: Vec<(i64, u64)>, block: usize) -> (Vec<u8>, Map<String, Valu
         put(&mut root, *g);
         put(&mut root, b.len() as u64);
     }
-    let root = gzip(&root);
+    let root = crate::gzip::pack(&root);
     let mut bytes = root.clone();
     for b in &blocks {
         bytes.extend_from_slice(b);
@@ -110,12 +110,9 @@ fn varints(b: &[u8]) -> Vec<u64> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::io::Read;
 
     fn gunzip(b: &[u8]) -> Vec<u8> {
-        let mut out = Vec::new();
-        flate2::read::GzDecoder::new(b).read_to_end(&mut out).unwrap();
-        out
+        crate::gzip::unpack(b)
     }
     fn hex(b: &[u8]) -> String {
         b.iter().map(|x| format!("{x:02x}")).collect()

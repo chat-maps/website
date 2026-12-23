@@ -6,12 +6,13 @@
 // id and tags (a build's own sidecar, whose shapes themed fits square).
 //   node tools/goblin/roundtrip.mjs SIDECAR PACKS [exact]
 import { readFileSync, openSync, readSync } from "node:fs";
-import { gunzipSync, zstdDecompressSync } from "node:zlib";
+import { zstdDecompressSync } from "node:zlib";
 import { isDeepStrictEqual } from "node:util";
 import { decodeTile, stored, FORMAT } from "../../js/goblin/codec.js";
 import { partsOf } from "../../js/goblin/parts.js";
 import { decodeRecords } from "./recbin.mjs";
 import { readIndex } from "./indexfile.mjs";
+import { unpackSync } from "./unpack.mjs";
 
 const [src, packs, mode] = process.argv.slice(2);
 if (!packs) throw new Error("usage: roundtrip.mjs SIDECAR PACKS [exact]");
@@ -25,7 +26,7 @@ const read = (start, n) => {
   readSync(part.fd, buf, 0, n, start - part.start);
   return buf;
 };
-const unz = (b) => (b.length ? gunzipSync(b) : Buffer.alloc(0));
+const unz = (b) => (b.length ? unpackSync(b) : Buffer.alloc(0));
 // A relation's own box (its members', stops and all, wider than its shape's): a pack keeps it
 // with a huge shape, else gives its shape's, as stored does.
 const ownBox = new Map();
@@ -36,7 +37,7 @@ const asPacked = (r) => {
 const sourceOf = (tip) => {
   const ext = sidecar.tileExt || "json.gz";
   const data = readFileSync(`${src}/tiles/${tip}.${ext}`);
-  const raw = ext.endsWith(".zst") ? zstdDecompressSync(data) : gunzipSync(data);
+  const raw = ext.endsWith(".zst") ? zstdDecompressSync(data) : unpackSync(data);
   return (ext.startsWith("rec.") ? decodeRecords(raw) : JSON.parse(raw.toString())).filter((r) => !(r.t === "w" && !Object.keys(r.tags || {}).length)).map(asPacked); // (not ways kept for their shape alone: themed.rs shape_only)
 };
 const key = (r) => `${r.t}/${r.id}`;

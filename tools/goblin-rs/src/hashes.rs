@@ -41,9 +41,7 @@ fn read_json(p: &Path) -> Value {
 }
 
 fn gunzip(b: &[u8]) -> Vec<u8> {
-    let mut out = Vec::new();
-    flate2::read::MultiGzDecoder::new(b).read_to_end(&mut out).unwrap();
-    out
+    crate::gzip::unpack(b)
 }
 
 /// A file's sha256, read in pieces (files can be GBs).

@@ -9,6 +9,7 @@
 //
 // openGoblin(base) answers like js/gob's archive: info, tilesFor(bbox), query({bbox, filter}).
 
+import { unpack } from "./unpack.js";
 import { decodeTile, codeArea } from "./codec.js";
 import { THEMES, DESCRIPTIVE, PIECE, pieceBits, themesFor, readWayNames, themesWithWays } from "./themes.js";
 import { needFromColumns, BIG, decodeBlock } from "./columns.js";
@@ -231,7 +232,8 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     const e = globalThis.performance?.getEntriesByName?.(name)?.at(-1);
     return { bytes, fromCache: !!e && e.transferSize === 0 && e.encodedBodySize > 0 };
   };
-  const gunzipBytes = async (bytes) => new Uint8Array(await new Response(new Response(bytes).body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
+  // (A piece, decompressed: zstd, or an older build's gzip, unpack.js, #845.)
+  const gunzipBytes = unpack;
   // A tile's head (js/goblin/themes.js), then the themes `need` (bits) asks for,
   // neighbouring ones in one read.
   // Each loads what it's asked for, and adds to `reads` a [piece, bytes, downloaded?,

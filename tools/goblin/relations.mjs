@@ -3,9 +3,10 @@
 // itself, and an id no relation has, none.
 //   node tools/goblin/relations.mjs SIDECAR PACKS
 import { readFileSync } from "node:fs";
-import { zstdDecompressSync, gunzipSync } from "node:zlib";
+import { zstdDecompressSync } from "node:zlib";
 import { decodeRecords } from "./recbin.mjs";
 import { openGoblin } from "../../js/goblin/index.js";
+import { unpackSync } from "./unpack.mjs";
 
 const [src, packs] = process.argv.slice(2);
 if (!packs) throw new Error("usage: relations.mjs SIDECAR PACKS");
@@ -14,7 +15,7 @@ const ext = sidecar.tileExt || "json.gz";
 const ids = new Set();
 for (const t of sidecar.tiles) {
   const data = readFileSync(`${src}/tiles/${t.tip}.${ext}`);
-  const raw = ext.endsWith(".zst") ? zstdDecompressSync(data) : gunzipSync(data);
+  const raw = ext.endsWith(".zst") ? zstdDecompressSync(data) : unpackSync(data);
   for (const r of ext.startsWith("rec.") ? decodeRecords(raw) : JSON.parse(raw.toString())) if (r.t === "r") ids.add(r.id);
 }
 const fetch = async (url, opts) => {

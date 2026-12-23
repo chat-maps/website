@@ -13,7 +13,6 @@
 
 use crate::codec::{encode, Rec};
 use crate::geometry::Geom;
-use crate::gzip::gzip;
 use crate::json;
 use crate::keys::query_keys;
 use crate::records::Parser;
@@ -229,7 +228,7 @@ pub fn row_point(r: &Rec, big: bool) -> Option<[f64; 2]> {
     }
 }
 fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4], block: usize) -> Converted {
-    let gz = gzip;
+    let gz = crate::gzip::pack;
     records.retain(|r| !shape_only(r));
     // (Before their huge shapes are taken off: a whole record's weight.)
     let kind_weights = kind_weights(&records);

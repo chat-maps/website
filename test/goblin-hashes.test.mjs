@@ -5,11 +5,12 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from "nod
 import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { gzipSync, gunzipSync } from "node:zlib";
+import { gzipSync } from "node:zlib";
 import { boxOf } from "../js/goblin/tilesbin.js";
 import { goblin } from "./goblin.helper.mjs";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { unpackSync } from "../tools/goblin/unpack.mjs";
 
 // Four zoom-6 tiles of places; `edit`: one place's name in tile 3 changed.
 function build(dir, edit) {
@@ -33,7 +34,7 @@ function build(dir, edit) {
   goblin(["kinds", join(dir, "src"), packs], { env: { ...process.env, BLOCK_KB: "2", DIR_KB: "0.3", ROOT: "2", TOP: "2" }, stdio: "ignore" });
   goblin(["names", packs, names], { stdio: "ignore" });
   execFileSync("node", [fileURLToPath(new URL("../tools/goblin/tilesbin.mjs", import.meta.url)), packs], { stdio: "ignore" });
-  assert.equal(gunzipSync(readFileSync(join(packs, "tiles.bin")))[0], 3, "tiles.bin (version 3, the one there is)");
+  assert.equal(unpackSync(readFileSync(join(packs, "tiles.bin")))[0], 3, "tiles.bin (version 3, the one there is)");
   goblin(["hashes", packs, names, join(dir, "hashes")], { stdio: "ignore" });
   return join(dir, "hashes");
 }
@@ -47,7 +48,7 @@ test("hashes: every file's, and each tile's pieces, so builds compare piece by p
     assert.ok(files.some(([, f]) => f === "themed/index.json") && files.some(([, f]) => f.startsWith("names/")));
     for (const [h, f] of files) assert.equal(h, createHash("sha256").update(readFileSync(join(dir, "a", f))).digest("hex"), f);
     // Tiles: the edited one's poi and head differ, no other tile's anything.
-    const rows = (d) => gunzipSync(readFileSync(join(d, "tiles.tsv.gz"))).toString().trim().split("\n").map((l) => l.split("\t"));
+    const rows = (d) => unpackSync(readFileSync(join(d, "tiles.tsv.gz"))).toString().trim().split("\n").map((l) => l.split("\t"));
     const [ra, rb] = [rows(a), rows(b)];
     assert.equal(ra.length, 4);
     assert.deepEqual(ra.map((r) => r[0]), ["020110", "020111", "020112", "020113"]);

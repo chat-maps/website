@@ -30,7 +30,7 @@
 // entries together. A kind's tree: up to ROOT refs.
 //   goblin-rs kinds SIDECAR_DIR GOBLIN_DIR   [COPY=areas|both, COVER_MAX, JOBS, PART_MAX, KEYS=all,
 //   SPLIT_BITS, CELL_MAX, AHEAD_MB, TMP_DIR; BLOCK_KB, CELL_BITS, DIR_KB, ROOT, TOP, CAP, CAP_BLOCK]
-// Blocks and directory pieces are gzipped as the pack is (libdeflate level 9). A cell is
+// Blocks and directory pieces are compressed as the pack is (zstd, gzip.rs pack). A cell is
 // split in four past CELL_MAX bytes (1e9) of its records as written
 // here: it bounds memory only, as each kind's records come in the same order either way. Cells
 // are blocked a few at once, on all cores (AHEAD_MB of their records), each one's blocks
@@ -40,7 +40,7 @@
 
 use crate::codec::{encode, Rec};
 use crate::geometry::{all_points, Geom};
-use crate::gzip::gzip;
+use crate::gzip::{gzip, pack};
 use crate::json;
 use crate::jsmath;
 use crate::keys::query_keys;
@@ -399,8 +399,7 @@ fn split(c: &Ctx, ext: &str, k: usize, out: &mut [HashMap<u64, Vec<u8>>], sizes:
     let head_len = num(&t["head"]) as usize;
     // (A read may span parts: a tile too big for one is cut across several, #534.)
     let buf = c.parts.read(offset, head_len as u64);
-    let mut head = Vec::new();
-    flate2::read::GzDecoder::new(&buf[..]).read_to_end(&mut head).unwrap();
+    let head = crate::gzip::unpack(&buf);
     let head: Value = serde_json::from_slice(&head).unwrap();
     let end = offset + head_len as u64 + num(&t["wayNames"]) + t["chunks"].as_array().unwrap().iter().map(num).sum::<u64>();
     let mut bigs: FxHashMap<String, Vec<Vec<Value>>> = FxHashMap::default();
@@ -783,7 +782,7 @@ impl<W: FnMut(&[u8]) -> u64> Tree<'_, W> {
             ref_json(&mut s, r, true, false);
         }
         s.push(']');
-        let bytes = gzip(s.as_bytes());
+        let bytes = pack(s.as_bytes());
         stats.dir_bytes += bytes.len() as u64;
         let level = 1 + list.iter().map(|r| r.level).max().unwrap();
         let at = (self.write)(&bytes);
@@ -1173,7 +1172,7 @@ fn made(list: Vec<Line>, keys: Option<&HashSet<String>>, cap_block: usize, tags:
     }
     let tags = counted.into_iter().map(|((k, h), n)| (k.to_string(), h, n)).collect();
     // (Whole tag sets, #738: key sets were smaller for a quarter of the blocks, by little.)
-    let bytes = gzip(&encode(&refs));
+    let bytes = pack(&encode(&refs));
     let mut head = head_of(&recs, keys, None);
     head.push('}');
     let mut sum = Vec::new();

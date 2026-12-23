@@ -40,7 +40,9 @@ test("goblin blocks: a small box reads the blocks it meets, and finds the same",
     writeFileSync(join(dir, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles: [{ tip: 1, zoom: 8, bbox: box, features: records.length }] }));
     const [off, on] = [join(dir, "off"), join(dir, "on")];
     goblin(["themed", join(dir, "src"), off], { env: { ...process.env, JOBS: "1", BLOCK: "0" }, stdio: "ignore" });
-    goblin(["themed", join(dir, "src"), on], { env: { ...process.env, JOBS: "1", BLOCK: "16384" }, stdio: "ignore" });
+    goblin(["themed", join(dir, "src"), on], { env: { ...process.env, JOBS: "1", BLOCK: "4096" }, stdio: "ignore" });
+    // (4 kB: zstd squeezes these made-up records into a third of gzip's bytes, #845, and a
+    // theme's blocks are its compressed bytes over BLOCK; real data, gzip's size.)
     const [a, b] = [off, on].map((d) => JSON.parse(readFileSync(join(d, "index.json"))).tiles[0]);
     assert.equal(a.blocks, undefined, "none with BLOCK=0");
     assert.ok(b.blocks[1].length > 2 && b.blocks[5].length > 2, "buildings and roads in blocks");

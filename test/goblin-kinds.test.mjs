@@ -6,7 +6,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { gzipSync, gunzipSync } from "node:zlib";
+import { gzipSync } from "node:zlib";
 import { openGoblin } from "../js/goblin/index.js";
 import { binaryRoot, encodeRoot, decodeRoot } from "../js/goblin/kindsroot.js";
 import { kindsOf, kindsFor, kindKeysFor, spansKeys, inKinds, KEYS } from "../js/goblin/kinds.js";
@@ -16,6 +16,7 @@ const FEWER = KEYS.filter((k) => k !== "aerialway");
 import { matchRules } from "../js/core/rules.js";
 import { layerFilter } from "../js/core/filters.js";
 import { goblin } from "./goblin.helper.mjs";
+import { unpackSync } from "../tools/goblin/unpack.mjs";
 
 // Things spread over a few degrees (several of the copy's cells): places, peaks, a few
 // roads and buildings (left out of the copy), and a road that's a park (the tiles').
@@ -265,7 +266,7 @@ test("goblin kinds: its directory in pieces, read as a query needs them (#506)",
     const index = JSON.parse(readFileSync(join(out, "index.json")));
     assert.deepEqual(index.kinds, { index: "kinds.json", version: 3, root: "kinds.root.bin", tags: { parts: [0], root: index.kinds.tags.root, version: 2 } });
     const whole = JSON.parse(readFileSync(join(out, "kinds.json")));
-    const r = decodeRoot(gunzipSync(readFileSync(join(out, "kinds.root.bin"))));
+    const r = decodeRoot(unpackSync(readFileSync(join(out, "kinds.root.bin"))));
     assert.ok(r.refs.length >= 4, `${r.refs.length} top refs`);
     // (Its boxes in cells, rounded out: kindsroot.js.)
     assert.deepEqual(r.refs.map((x) => x.slice(1)), whole.refs.map((x) => [...x.slice(1, 3), null, ...x.slice(4)]));

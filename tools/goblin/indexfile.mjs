@@ -5,9 +5,10 @@
 // With tiles.bin (#584), where the parts are tiles.N.pack: their starts in tiles.parts.json,
 // for the tools (index.json's parts { file, count }), and in the tiles' pieces, for a visit.
 import { readFileSync, writeFileSync } from "node:fs";
-import { gunzipSync, gzipSync } from "node:zlib";
+import { gzipSync } from "node:zlib";
 import { encodeTiles, decodeTiles, piecesOf, encodePiece, PIECE_ZOOM } from "../../js/goblin/tilesbin.js";
 import { partsOf, writtenParts } from "../../js/goblin/parts.js";
+import { unpackSync } from "./unpack.mjs";
 
 const PARTS = "tiles.parts.json"; // (#584)
 const BINARY = Symbol("tiles.bin"); // (an index read with its tiles in tiles.bin: their file's entry)
@@ -19,7 +20,7 @@ export function readIndex(dir) {
   if (index.parts) index.parts = partsOf(index.parts, "tiles");
   if (Array.isArray(index.tiles) || !index.tiles) return index;
   const entry = index.tiles;
-  index.tiles = decodeTiles(gunzipSync(readFileSync(`${dir}/${entry.file}`)));
+  index.tiles = decodeTiles(unpackSync(readFileSync(`${dir}/${entry.file}`)));
   index[BINARY] = entry;
   return index;
 }

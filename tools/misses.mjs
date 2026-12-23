@@ -18,8 +18,9 @@
 // CLOUDFLARE_API_TOKEN.
 
 import { parseArgs } from "node:util";
-import { gunzipSync } from "node:zlib";
+
 import { ACCOUNT } from "../worker/index.js";
+import { unpackSync } from "./goblin/unpack.mjs";
 
 const DATABASE = "bd23c00b-edba-4660-9ca7-f49790c4f896"; // chat-map-misses (wrangler.jsonc)
 const { values: o } = parseArgs({ options: { after: { type: "string" }, since: { type: "string" }, until: { type: "string" }, limit: { type: "string" } } });
@@ -50,7 +51,7 @@ if (!out.success) throw new Error(`D1: ${JSON.stringify(out.errors)}`);
 const rows = out.result[0].results;
 if (newest) rows.reverse();
 for (const row of rows) {
-  const m = JSON.parse(gunzipSync(Buffer.from(row.data, "hex")));
+  const m = JSON.parse(unpackSync(Buffer.from(row.data, "hex")));
   const when = new Date(row.at * 1000).toISOString().slice(0, 16).replace("T", " ");
   console.log(`#${row.id}  ${when}  ${row.kind}  "${m.text}"  (${row.host}${row.source_id ? `, from ${row.source_id}` : ""})`);
   if (m.offered?.length) console.log(`    offered: ${m.offered.join(", ")}`);

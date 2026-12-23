@@ -1,10 +1,12 @@
 // The name index's QRank by cell (#596, goblin-rs names write_qrank_cells): qrank.bin, in
-// gzipped blocks of [cell delta, id delta, rank] varints, each block listed in index.json's
+// compressed blocks of [cell delta, id delta, rank] varints, each block listed in index.json's
 // qrank ([first cell, last cell, offset, bytes, entries]). A cell is z10's x * 2^10 + y.
 // For region cuts (tools/goblin/region.mjs) and pois' popularity (js/sql/reader.js).
 import { cellOf } from "./names.js";
+import { unpack } from "./unpack.js";
 
-const gunzip = async (bytes) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
+// (zstd blocks, or an older build's gzip: unpack.js, #845.)
+const gunzip = unpack;
 
 /** The ranks (Wikidata id number -> rank, the names table's popularity) of the index's
  *  entries in `bbox`, read by range: only the blocks over its columns. `qrank`: its
