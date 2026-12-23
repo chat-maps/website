@@ -9,7 +9,10 @@ import { join } from "node:path";
 import { gzipSync, gunzipSync } from "node:zlib";
 import { openGoblin } from "../js/goblin/index.js";
 import { binaryRoot, encodeRoot, decodeRoot } from "../js/goblin/kindsroot.js";
-import { kindsOf, kindsFor, kindKeysFor, spansKeys, inKinds, KEYS, OLD_KEYS } from "../js/goblin/kinds.js";
+import { kindsOf, kindsFor, kindKeysFor, spansKeys, inKinds, KEYS } from "../js/goblin/kinds.js";
+
+// A copy made with fewer keys: without aerialway.
+const FEWER = KEYS.filter((k) => k !== "aerialway");
 import { matchRules } from "../js/core/rules.js";
 import { layerFilter } from "../js/core/filters.js";
 import { goblin } from "./goblin.helper.mjs";
@@ -42,7 +45,7 @@ test("goblin kinds: what it holds, filed under which kind", () => {
   // (#383) OSM's primary-feature keys, site too: a ski area that's a site, a lift.
   assert.deepEqual(kindsOf({ tags: { site: "piste", type: "site" } }), ["site=piste"]);
   assert.deepEqual(kindsOf({ tags: { aerialway: "station", public_transport: "station" } }), ["public_transport=station", "aerialway=station"]);
-  assert.deepEqual(kindsOf({ tags: { aerialway: "station" } }, OLD_KEYS), ["~"], "a copy made before");
+  assert.deepEqual(kindsOf({ tags: { aerialway: "station" } }, FEWER), ["~"], "a copy made without its key");
   // The catalog's layers' own keys too: a swing's, a speed hump's, not filed under ~.
   assert.deepEqual(kindsOf({ tags: { playground: "swing" } }), ["playground=swing"]);
   assert.deepEqual(kindsOf({ tags: { leisure: "playground", playground: "structure" } }), ["leisure=playground", "playground=structure"]);
@@ -67,12 +70,12 @@ test("goblin kinds: the kinds a filter reads", () => {
   assert.deepEqual(of(layerFilter({ tags: { leisure: "park" }, also: [{ shop: "mall" }] })), ["leisure=park", "shop=mall"]);
   assert.deepEqual(of(layerFilter({ tags: { leisure: "park" }, not: [{ amenity: "parking" }] })), ["leisure=park"]);
   assert.equal(of((t) => t.leisure === "park"), null, "a filter of no keys: all");
-  // A copy's own keys: of one made with OLD_KEYS, a lift's in no kind of its key, so all.
+  // A copy's own keys: of one made without aerialway, a lift's in no kind of its key, so all.
   const lifts = matchRules([{ aerialway: "chair_lift" }]);
   assert.deepEqual(of(lifts), []);
-  assert.equal(kindsFor(lifts, names, OLD_KEYS), null);
+  assert.equal(kindsFor(lifts, names, FEWER), null);
   assert.deepEqual([...kindKeysFor(lifts)], ["aerialway"]);
-  assert.equal(kindKeysFor(lifts, OLD_KEYS), null);
+  assert.equal(kindKeysFor(lifts, FEWER), null);
   // Every catalog layer with a key of its own value has kinds to read, not all (a value "*",
   // a numeric test or a plugin's own key aside), so no query reads every piece of a copy's
   // directory for want of its key.
@@ -264,7 +267,9 @@ test("goblin kinds: its directory in pieces, read as a query needs them (#506)",
     const whole = JSON.parse(readFileSync(join(out, "kinds.json")));
     const r = decodeRoot(gunzipSync(readFileSync(join(out, "kinds.root.bin"))));
     assert.ok(r.refs.length >= 4, `${r.refs.length} top refs`);
-    assert.deepEqual(r.refs, whole.refs.map((x) => [...x.slice(0, 3), null, ...x.slice(4)]));
+    // (Its boxes in cells, rounded out: kindsroot.js.)
+    assert.deepEqual(r.refs.map((x) => x.slice(1)), whole.refs.map((x) => [...x.slice(1, 3), null, ...x.slice(4)]));
+    r.refs.forEach((x, i) => { const b = whole.refs[i][0]; assert.ok(x[0][0] <= b[0] && x[0][1] <= b[1] && x[0][2] >= b[2] && x[0][3] >= b[3], `${x[0]} holds ${b}`); });
     assert.deepEqual(r.keys, KEYS);
     const asked = [];
     const fetch = async (url, opts) => {
@@ -306,12 +311,25 @@ test("goblin kinds: its root in binary, as kinds.root.json says it (#584)", () =
     lengths: [101, 7, 4000],
   };
   assert.ok(binaryRoot(root));
-  assert.deepEqual(decodeRoot(encodeRoot(root)), root);
+  // Its boxes in cells, rounded out: each holds the one written, within a cell (~0.6 m) each
+  // side, and the map's north and south (85.0511°) at most; the rest as written. Read back,
+  // it's written back the same.
+  const back = decodeRoot(encodeRoot(root));
+  assert.deepEqual(back.refs.map((r) => r.slice(1)), root.refs.map((r) => r.slice(1)));
+  assert.deepEqual({ ...back, refs: null }, { ...root, refs: null });
+  root.refs.forEach((r, i) => {
+    const [w, s, e, n] = r[0], [bw, bs, be, bn] = back.refs[i][0], lim = 85.0511287;
+    assert.ok(bw <= w && w - bw < 1e-5 && be >= e && be - e < 1e-5, `${r[0]}: ${back.refs[i][0]}`);
+    assert.ok(bs <= Math.max(s, -lim) && Math.max(s, -lim) - bs < 1e-5 && bn >= Math.min(n, lim) && bn - Math.min(n, lim) < 1e-5, `${r[0]}: ${back.refs[i][0]}`);
+  });
+  assert.deepEqual(decodeRoot(encodeRoot(back)), back);
+  // A box finer than a cell: rounded out too.
+  const fine = decodeRoot(encodeRoot({ ...root, refs: [ref([-82.123456789, 42.000000001, -76.000000001, 46], 0, 1, 1, 0, 0, [0, 0])] })).refs[0][0];
+  assert.ok(fine[0] <= -82.123456789 && fine[1] <= 42.000000001 && fine[2] >= -76.000000001 && fine[3] >= 46);
   // (A top ref with big refs: kept.)
-  const big = { ...root, refs: root.refs.map((r, i) => (i === 1 ? [...r.slice(0, 5), [["r", 313289, "g", 6267165, 2270]], ...r.slice(6)] : r)) };
+  const big = { ...back, refs: back.refs.map((r, i) => (i === 1 ? [...r.slice(0, 5), [["r", 313289, "g", 6267165, 2270]], ...r.slice(6)] : r)) };
   assert.deepEqual(decodeRoot(encodeRoot(big)), big);
-  // (One it can't say: a top ref with a summary, or a box finer than 1e-5°.)
-  assert.ok(!binaryRoot({ ...root, refs: [ref([-82.123456, 42, -76, 46], 0, 1, 1, 0, 0, [0, 0])] }));
+  // (One it can't say: a top ref with a summary.)
   assert.ok(!binaryRoot({ ...root, refs: [[...root.refs[0].slice(0, 3), {}, ...root.refs[0].slice(4)]] }));
   assert.throws(() => decodeRoot(new Uint8Array([...encodeRoot(root), 0])), /left over/);
 });

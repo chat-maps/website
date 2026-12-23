@@ -19,10 +19,9 @@ export const KINDS_BITS = [...KINDS_IN].reduce((b, i) => b | (1 << i), 0) | (((1
 // it somewhere. (Not type: mostly type=multipolygon, big, and no kind anyone asks for.)
 // OSM's primary-feature keys (what a thing is, wiki Map features), and a few more people
 // ask for: a key not here, a query reads each kind that has it. A copy says its keys in
-// its kinds.json (`keys`); one without them was made with OLD_KEYS (#383). After site, the
+// its kinds.json and root (`keys`), and its kinds are read by them. After site, the
 // catalog's layers' own keys (playground=swing, traffic_calming=hump): without them, each
 // read every kind's piece of the copy's directory, 2 MB in a city, for 0.7% more copy.
-export const OLD_KEYS = ["amenity", "shop", "tourism", "leisure", "office", "craft", "healthcare", "club", "historic", "sport", "emergency", "public_transport", "man_made", "military", "landuse", "natural", "waterway", "boundary", "route", "aeroway", "piste:type", "golf", "power", "barrier"];
 export const KEYS = ["amenity", "shop", "tourism", "leisure", "office", "craft", "healthcare", "club", "historic", "sport", "emergency", "public_transport", "man_made", "military", "landuse", "natural", "waterway", "boundary", "route", "aeroway", "piste:type", "golf", "power", "barrier", "aerialway", "building", "geological", "highway", "place", "railway", "telecom", "water", "site", "playground", "attraction", "traffic_calming", "education", "restriction", "indoor", "seamark:type", "advertising", "manhole", "climbing", "entrance", "industrial", "cycleway", "disc_golf", "roller_coaster", "traffic_sign", "area:highway", "cemetery", "residential", "ceremonial_gate", "pipeline", "allotments", "community_centre", "animal", "memorial", "elevator", "junction", "marker", "utility", "police", "crossing", "ford"];
 export function kindsOf(r, keys = KEYS) {
   const out = [];

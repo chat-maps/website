@@ -13,7 +13,7 @@ import { decodeTile, codeArea } from "./codec.js";
 import { THEMES, DESCRIPTIVE, PIECE, pieceBits, themesFor, readWayNames, themesWithWays } from "./themes.js";
 import { needFromColumns, BIG, decodeBlock } from "./columns.js";
 import { decodeRoot } from "./kindsroot.js";
-import { KINDS_IN, KINDS_BITS, OLD_KEYS, kindsFor, kindKeysFor, spansKeys } from "./kinds.js";
+import { KINDS_IN, KINDS_BITS, kindsFor, kindKeysFor, spansKeys } from "./kinds.js";
 import { decodeTiles, decodePiece, pieceBox, blockBox } from "./tilesbin.js";
 import { partsOf, partAt, partIndex } from "./parts.js";
 import { edgeMetres } from "./edge.js";
@@ -640,10 +640,12 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     const file = root || index[c.stem].index;
     const r = await fetchFn(`${base}/${file}${bustQ()}`);
     if (!r.ok) throw new Error(`goblin: ${file}: HTTP ${r.status}`);
-    // (keys: the ones its kinds are of, js/goblin/kinds.js KEYS; before they were said, OLD_KEYS.)
-    // (A root in binary, kinds.root.bin: js/goblin/kindsroot.js.)
+    // (keys: the ones its kinds are of, js/goblin/kinds.js KEYS; the named-areas copy, with
+    // no kinds, has none.)
+    // (A root in binary, kinds.root.bin: js/goblin/kindsroot.js. kinds.root.json: builds
+    // before 2026-12-23, when the binary root couldn't say their boxes; #785.)
     // (covers: the themes it holds some of, by the keys it holds them for, #752: coverBits.)
-    const { parts, refs, kinds = null, keys = OLD_KEYS, covers = {}, file: piecesFile, ends, lengths } = root?.endsWith(".bin") ? decodeRoot(new Uint8Array(await gunzip(r).arrayBuffer())) : await r.json();
+    const { parts, refs, kinds = null, keys = null, covers = {}, file: piecesFile, ends, lengths } = root?.endsWith(".bin") ? decodeRoot(new Uint8Array(await gunzip(r).arrayBuffer())) : await r.json();
     if (!root) return { files: partsOf(parts, c.stem), refs, kinds, keys, covers };
     let at = 0;
     const pieces = lengths.map((length) => { const p = { at, length, got: null }; at += length; return p; });
