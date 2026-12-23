@@ -595,6 +595,7 @@ pub fn run(args: &[String]) {
     let head_bytes: u64 = tiles.iter().map(|t| t["head"].as_u64().unwrap()).sum();
     let mut by_key: FxHashMap<String, KeyLines> = FxHashMap::default();
     const CHUNK: usize = 1024;
+    let p = crate::Phase::start("heads read");
     for (c, chunk) in tiles.chunks(CHUNK).enumerate() {
         let per_tile: Vec<Vec<(String, String)>> = chunk.par_iter().enumerate().map(|(j, t)| line_of(c * CHUNK + j, t)).collect();
         for (j, lines) in per_tile.into_iter().enumerate() {
@@ -608,14 +609,19 @@ pub fn run(args: &[String]) {
             }
         }
     }
+    p.done();
     let mut keys: Vec<String> = by_key.keys().cloned().collect();
     keys.sort_by(|a, b| js_cmp(a, b));
     std::fs::create_dir_all(out).unwrap();
     // The columns, and apart, their counts (#523: in the columns' blocks, they'd make a
     // query's reads and the directory it reads whole a third again as big).
     let (counted, keys): (Vec<String>, Vec<String>) = keys.into_iter().partition(|k| k.ends_with(COUNTS));
+    let p = crate::Phase::start("columns written");
     let (members, offset, pieces) = write_blocks(&mut by_key, &keys, out, "columns", block, part_max, "");
+    p.done();
+    let p = crate::Phase::start("counts written");
     let counts = (!counted.is_empty()).then(|| write_blocks(&mut by_key, &counted, out, "counts", block, part_max, COUNTS));
+    p.done();
 
 
     // The index, as indexfile.mjs's writeIndex: its parts' starts alone where they're

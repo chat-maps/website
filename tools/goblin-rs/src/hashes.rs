@@ -286,6 +286,7 @@ pub fn run(packs: &str, names: &str, out: &str) {
     let top = packs.join("..");
 
     // The tiles' pieces.
+    let p = crate::Phase::start("hashes: tiles");
     let index = read_json(&packs.join("index.json"));
     let tiles = match &index["tiles"] {
         Value::Array(list) => listed_tiles(list),
@@ -321,9 +322,11 @@ pub fn run(packs: &str, names: &str, out: &str) {
         rows.push('\n');
     }
     std::fs::write(out.join("tiles.tsv.zst"), crate::gzip::pack(rows.as_bytes())).unwrap();
+    p.done();
 
     // The name index's blocks: each table's lists, down its levels.
     let ni_path = names.join("index.json");
+    let p = crate::Phase::start("hashes: the name index");
     if ni_path.exists() {
         let ni = read_json(&ni_path);
         std::fs::create_dir_all(out.join("names")).unwrap();
@@ -359,8 +362,10 @@ pub fn run(packs: &str, names: &str, out: &str) {
         }
     }
 
+    p.done();
     // The copies' blocks and directory pieces (js/goblin/index.js fromKinds' tree).
     for stem in ["kinds", "areas"] {
+        let p = crate::Phase::start(format!("hashes: {stem}"));
         let Some(file) = index.get(stem).and_then(|c| c.get("index")).and_then(|f| f.as_str()) else { continue };
         let dir = read_json(&packs.join(file));
         let parts = parts_of(&dir["parts"], stem);
@@ -387,9 +392,11 @@ pub fn run(packs: &str, names: &str, out: &str) {
         let nb = all.len();
         all.extend(&dirs);
         std::fs::write(out.join(format!("{stem}.bin")), all.concat()).unwrap();
+        p.done();
         println!("hashes: {stem}: {nb} blocks, {} directory pieces", dirs.len());
     }
     // Every file, by its path from the folder above both.
+    let p = crate::Phase::start("hashes: every file");
     let mut files = Vec::new();
     walk(packs, &mut files);
     walk(names, &mut files);
@@ -402,6 +409,7 @@ pub fn run(packs: &str, names: &str, out: &str) {
     }
     std::fs::write(out.join("files.sha256"), lines).unwrap();
 
+    p.done();
     println!("hashes: {} files, {} tiles", files.len(), tiles.len());
 }
 

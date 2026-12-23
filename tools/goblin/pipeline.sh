@@ -56,6 +56,12 @@ if [ "${NO_UPLOAD:-}" != 1 ]; then
   fi
 fi
 
+# Timing: any discrete part of a step that could take more than 5 s on the planet logs its
+# own time when it ends (goblin-rs's Phase, tools/goblin-rs/src/main.rs: "name: 12.3 s"),
+# or a progress line with its clock, so the build's record says where a slow step's time
+# went without a rerun. A new step follows it too; a step that is one such part has its
+# time here, in steps.log.
+#
 # A step: its time, peak memory, cores busy on average and cores stolen on average (the
 # host's steal time: a shared vCPU's neighbours' share, of the whole machine, not only
 # this step's), into WORK/steps.log; and as it runs (#432, #461), every 5 s, into

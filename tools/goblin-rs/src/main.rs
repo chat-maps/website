@@ -27,6 +27,10 @@
 // PRE_REFS: their batches' size, in their own foreign refs (default 10M).
 // The tiles are built in the order of where they are (hilbert_order), so the threads
 // work on neighbours and share the tiles they read; the files are the same in any order.
+//
+// Timing: any discrete part of a command that could take more than 5 s on the planet logs
+// its own time when it ends (Phase below, or a progress line with its clock), so a build's
+// record says where a slow step's time went without a rerun.
 
 mod archive;
 mod bench;
@@ -150,6 +154,18 @@ pub(crate) fn hilbert(mut x: u32, mut y: u32) -> u64 {
         s /= 2;
     }
     d
+}
+
+/// A part of a command, timed: `let p = Phase::start("streets read"); ...; p.done();`
+/// prints "streets read: 12.3 s" (the 5 s rule, above).
+pub(crate) struct Phase(String, std::time::Instant);
+impl Phase {
+    pub(crate) fn start(name: impl Into<String>) -> Phase {
+        Phase(name.into(), std::time::Instant::now())
+    }
+    pub(crate) fn done(self) {
+        println!("{}: {:.1} s", self.0, self.1.elapsed().as_secs_f64());
+    }
 }
 
 /// Seconds as h:mm:ss.

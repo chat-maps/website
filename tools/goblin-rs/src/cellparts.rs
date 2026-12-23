@@ -154,6 +154,7 @@ pub fn run(dir: &str) {
     // (Which are written; the first not yet; the old parts deleted so far.)
     let state = std::sync::Mutex::new((vec![false; starts.len()], 0usize, 0usize));
     let moved = std::sync::Condvar::new();
+    let p = crate::Phase::start("parts copied");
     std::thread::scope(|scope| {
         for _ in 0..jobs {
             scope.spawn(|| loop {
@@ -198,6 +199,7 @@ pub fn run(dir: &str) {
     for i in 0..starts.len() {
         std::fs::rename(format!("{dir}/tiles.{i}.pack.new"), format!("{dir}/tiles.{i}.pack")).unwrap();
     }
+    p.done();
     // index.json: its keys as they were, but `pack`; `parts` (their starts), `cut`.
     let mut o = Map::new();
     for (k, v) in index.as_object().unwrap() {
