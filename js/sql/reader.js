@@ -308,6 +308,7 @@ function finish(scan, chunks) {
 const MAX_AHEAD = 4 * 1048576; // (bytes)
 let TAG_MIN = 2 * 1048576; // (a kind's read under it: not the index's, its pages alone a few hundred kB)
 const KIND_TILES = 64; // (a kind and another key's tag in a box of more tiles: the index, #789)
+const SOME_ROWS = 32768; // (bytes: a tile's, some thousand rows, read first for a limit with no tag)
 const TAG_FIRST = 8; // (blocks: a has_tag() with a limit, anywhere: its first read, #730)
 // ring: the rows whose shape meets the box, not only those whose point is in it (#719,
 // crosses(): js/goblin/index.js query's ring), the tiles round the box's too. Without: by
@@ -426,26 +427,23 @@ async function pois({ rules, anyKind = false, relation = null, tagged = null, bb
     if (!plan || plan.bytes > Math.min(MAX_AHEAD, (budget - spent) / 4)) return { declined: true };
   }
   // Every feature in a big box with a limit (no tag, so no counts for densest): its tiles a
-  // few at a time, the biggest that fit half of what's left of the budget first (the
-  // most features, likeliest in the box), till they have the rows; the rest, as densest's,
-  // only if SQLite asks (morePois). So a limit answers at once, not refused for the whole box.
+  // few at a time till they have the rows twice over, the deepest first (everyday features;
+  // a shallow tile's are a whole sea's ferries and cables, their points in the box, their
+  // shapes huge and mostly outside a place's outline), the smallest of those with some rows
+  // first (SOME_ROWS: a city's, 6 MB, is 200,000 rows to make for ten), the tiniest last. If
+  // SQLite asks for more, the next few (morePois), not the whole box: over budget only if
+  // the rows it wants really are that far in. So a limit answers at once.
   if (limit > 0 && costly && anyKind && !ahead) {
-    const tiles = (await readMap((g) => g.tilesFor(bbox))).filter((t) => t.bytes <= (budget - spent) / 2).sort((a, b) => b.bytes - a.bytes);
+    const small = (t) => (t.bytes < SOME_ROWS ? 1 : 0);
+    const tiles = (await readMap((g) => g.tilesFor(bbox))).sort((a, b) => b.zoom - a.zoom || small(a) - small(b) || a.bytes - b.bytes).map((t) => t.tip);
     const q = { rules, anyKind, bbox, boxes, fields, filter, ring, ranks: fields.includes("flags") ? await ranksIn(bbox) : null };
-    const seen = new Set(), features = [];
-    for (let at = 0, n = 1; at < tiles.length && features.length < limit; at += n, n *= 2) {
-      const tips = new Set(tiles.slice(at, at + n).map((t) => t.tip));
-      const fc = await readMap((g, signal) => g.query({ bbox, ...(boxes ? { boxes } : {}), filter, ring, points: !ring, tagsApart: true, shapes: wantsShapes(fields), members: fields.includes("members"), tips, signal }));
-      for (const f of fc.features) if (!seen.has(f.id)) { seen.add(f.id); features.push(f); }
-    }
-    const n = boxes?.length || 1;
-    if (features.length >= limit) {
-      const scan = { id: ++lastScan, pois: q, seen, areas: n };
-      scans.set(scan.id, scan);
-      for (const old of scans.keys()) if (scans.size > 64) scans.delete(old);
-      return { scan: scan.id, chunks: [poiChunk(features, q)], fields, done: false, areas: n, read: 0, unit: "box" };
-    }
-    // (Too few in the tiles that fit: as without a limit, refused if the box is.)
+    const scan = { id: ++lastScan, pois: q, seen: new Set(), areas: boxes?.length || 1, tiles, at: 0, step: 1 };
+    const features = await nextTiles(scan, 2 * limit);
+    scans.set(scan.id, scan);
+    for (const old of scans.keys()) if (scans.size > 64) scans.delete(old);
+    const done = scan.at >= tiles.length;
+    if (done) scans.delete(scan.id);
+    return { scan: done ? 0 : scan.id, chunks: [poiChunk(features, q)], fields, done, areas: scan.areas, read: done ? scan.areas : 0, unit: "box" };
   }
   // Every feature in a box over 1 km across (#766: tables.js costly): what it would read,
   // first, so a box too big fails at once with what it needs, not reads till it's over.
@@ -480,11 +478,31 @@ async function ranksIn(bbox) {
   return qrankIn(namesBase, qr, [clamp(bbox[0] - d, 180), clamp(bbox[1] - d, 85), clamp(bbox[2] + d, 180), clamp(bbox[3] + d, 85)], { fetch: logged, blocks: qrankBlocks });
 }
 // The rest of a pois read with a limit: every feature but those of its first batch.
+// A big box's next tiles (scan.tiles, from scan.at, scan.step at a time and twice as many
+// each time), till they have `want` rows not had before, or there are none left.
+async function nextTiles(scan, want) {
+  const { bbox, boxes, fields, filter, ring } = scan.pois;
+  const features = [];
+  while (scan.at < scan.tiles.length && features.length < want) {
+    const tips = new Set(scan.tiles.slice(scan.at, scan.at + scan.step));
+    scan.at += scan.step;
+    scan.step *= 2;
+    const fc = await readMap((g, signal) => g.query({ bbox, ...(boxes ? { boxes } : {}), filter, ring, points: !ring, tagsApart: true, shapes: wantsShapes(fields), members: fields.includes("members"), tips, signal }));
+    for (const f of fc.features) if (!scan.seen.has(f.id)) { scan.seen.add(f.id); features.push(f); }
+  }
+  return features;
+}
 async function morePois(scan) {
+  if (scan.tiles) {
+    const features = await nextTiles(scan, 1);
+    const done = scan.at >= scan.tiles.length;
+    if (done) scans.delete(scan.id);
+    return { scan: scan.id, chunks: [poiChunk(features, scan.pois)], fields: scan.pois.fields, done, areas: scan.areas, read: done ? scan.areas : 0, unit: "box" };
+  }
   scans.delete(scan.id);
-  const { bbox, boxes, fields, filter, ring = false } = scan.pois;
-  // (By points, but a big box's with a ring: densest's tiles take none.)
-  const fc = await readMap((g, signal) => g.query({ bbox, ...(boxes ? { boxes } : {}), filter, ring, points: !ring, tagsApart: true, shapes: wantsShapes(fields), members: fields.includes("members"), signal }));
+  const { bbox, boxes, fields, filter } = scan.pois;
+  // (By points: densest's tiles take no ring.)
+  const fc = await readMap((g, signal) => g.query({ bbox, ...(boxes ? { boxes } : {}), filter, points: true, tagsApart: true, shapes: wantsShapes(fields), members: fields.includes("members"), signal }));
   const rest = fc.features.filter((f) => !scan.seen.has(f.id));
   return { scan: scan.id, chunks: [poiChunk(rest, scan.pois)], fields, done: true, areas: scan.areas, read: scan.areas, unit: "box" };
 }

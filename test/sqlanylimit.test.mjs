@@ -18,13 +18,16 @@ const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 214748364
 // Four tiles, a quarter of the box each, many points in each.
 const quarters = [[-81, 43, -80.5, 43.5], [-80.5, 43, -80, 43.5], [-81, 43.5, -80.5, 44], [-80.5, 43.5, -80, 44]];
 const tiles = quarters.map((b, k) => Array.from({ length: 3000 }, (_, i) => ({ t: "n", id: k * 10000 + i + 1, tags: { amenity: "bench", note: `N${Math.floor(rnd() * 1e9)}` }, p: [b[0] + rnd() * 0.5, b[1] + rnd() * 0.5] })));
+// And a shallow tile over all of them, a whole sea's few (its ferries and cables): read last.
+const shallow = Array.from({ length: 50 }, (_, i) => ({ t: "n", id: 90000 + i + 1, tags: { route: "ferry" }, p: [-81 + rnd(), 43 + rnd()] }));
 
 test("no tag, a big box, a limit: a few tiles read, the rows at once; without a limit, refused", async () => {
   const dir = mkdtempSync(join(tmpdir(), "anylimit-"));
   try {
     mkdirSync(join(dir, "src/tiles"), { recursive: true });
     tiles.forEach((rs, k) => writeFileSync(join(dir, `src/tiles/${k + 1}.json.gz`), gzipSync(JSON.stringify(rs))));
-    writeFileSync(join(dir, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles: quarters.map((bbox, k) => ({ tip: k + 1, zoom: 9, bbox, features: 3000 })) }));
+    writeFileSync(join(dir, "src/tiles/5.json.gz"), gzipSync(JSON.stringify(shallow)));
+    writeFileSync(join(dir, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles: [...quarters.map((bbox, k) => ({ tip: k + 1, zoom: 9, bbox, features: 3000 })), { tip: 5, zoom: 2, bbox: [-90, 0, 0, 66.5], features: 50 }] }));
     const out = join(dir, "out");
     goblin(["themed", join(dir, "src"), out], { env: { ...process.env, JOBS: "1" }, stdio: "ignore" });
     const fetch = async (url, opts) => {
@@ -49,17 +52,20 @@ test("no tag, a big box, a limit: a few tiles read, the rows at once; without a 
     forTests.use(await open(), budget);
     const first = await forTests.pois({ ...q, limit: 10 });
     assert.ok(first.chunks[0].n >= 10, `rows: ${first.chunks[0].n}`);
+    assert.ok(osm(first.chunks[0]).every((o) => +o.slice(1) < 90000), "a deep tile's first, not the shallow one's");
     assert.equal(first.done, false);
     // (One tile's worth, a quarter of the box's.)
     assert.ok(forTests.spent() < whole / 3, `read ${forTests.spent()} of ${whole}`);
-    // (The rest, if asked: here over the budget, as the whole box is.)
+    // (Asked for more: the next tiles, not the rest at once; here two more, over the budget.)
     await assert.rejects(forTests.more({ scan: first.scan }), /over budget/);
-    // (With room: the rest, none twice, every feature once in all.)
+    // (With room: the rest a few tiles at a time, none twice, every feature once in all.)
     forTests.use(await open(), Infinity);
-    const a = await forTests.pois({ ...q, limit: 10 });
-    const b = await forTests.more({ scan: a.scan });
-    const ids = [...osm(a.chunks[0]), ...osm(b.chunks[0])];
+    let b = await forTests.pois({ ...q, limit: 10 });
+    const ids = osm(b.chunks[0]);
+    let asks = 0;
+    while (!b.done) { b = await forTests.more({ scan: b.scan }); ids.push(...osm(b.chunks[0])); asks++; }
+    assert.ok(asks >= 2, `asked ${asks} times`);
     assert.equal(new Set(ids).size, ids.length);
-    assert.equal(ids.length, 4 * 3000);
+    assert.equal(ids.length, 4 * 3000 + 50);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
