@@ -3,7 +3,7 @@
 // the size of the shared buffer.
 import { openNames, areaSteps } from "../goblin/names.js";
 import { decodePool } from "../goblin/namesdecode.js";
-import { searchPlaces, describePlace } from "../core/places.js";
+import { searchPlaces, describePlace, cutShort } from "../core/places.js";
 import { boundaryOf } from "../core/boundaries.js";
 import { rangeFetch } from "../core/rangefetch.js";
 import { openGoblin } from "../goblin/index.js";
@@ -762,8 +762,17 @@ export function poiChunk(features, q) {
 // osm_id(place) (#705): the place's id, found as within() finds it (the map's search: its
 // first), with no outline read. None: null. (An id, tables.js answers itself.)
 async function placeId({ placeId: place }) {
-  const found = (await searchPlaces(place, { limit: 1, fetch: loggedRanges }))[0];
+  const found = await placeCalled(place);
   return { osm: found?.osm ?? null };
+}
+
+// The place a search for a name finds first, or null; not one found by a word cut short
+// (within(geom, 'Europe'): European Business School, a campus; js/core/places.js cutShort):
+// an error, saying what it would have been.
+async function placeCalled(place) {
+  const found = (await searchPlaces(place, { limit: 1, fetch: loggedRanges }))[0];
+  if (found && cutShort(place, found)) throw new Error(`no place called "${place}" (the nearest name: ${describePlace(found)}). Its whole name, or its OSM id ('r62149')`);
+  return found ?? null;
 }
 
 // A place's outline, for within(): by OSM id ("r2062153"), or the place a search for its
@@ -772,7 +781,7 @@ async function placeId({ placeId: place }) {
 // a park's, a lake's), if it's an area (a route has no inside).
 async function outline({ place }) {
   const id = /^\s*([nwr]\d+)\s*$/i.exec(place)?.[1].toLowerCase();
-  const found = id ? null : (await searchPlaces(place, { limit: 1, fetch: loggedRanges }))[0];
+  const found = id ? null : await placeCalled(place).catch((e) => { throw new Error(`within: ${e.message}`); });
   if (!id && !found) throw new Error(`within: no place called "${place}"`);
   let f = await boundaryOf(id || found.osm, { fetch: loggedRanges });
   if (!f?.geometry && id?.[0] === "r") f = await relationOutline(id);

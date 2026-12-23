@@ -7,7 +7,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { localPlacesFetch } from "../tools/local-places.mjs";
-import { normalize, describePlace, mergeLookalikes, searchPlaces, findPlaces, spotPlaces } from "../js/core/places.js";
+import { normalize, describePlace, mergeLookalikes, searchPlaces, findPlaces, spotPlaces, cutShort } from "../js/core/places.js";
 
 test("normalize", () => {
   assert.equal(normalize("  Saint-Jérôme (Québec) "), "saint jerome quebec");
@@ -27,6 +27,21 @@ test("places that would look the same in a list show once (OSM's Paris, city and
 // ---- the real index ----
 
 const real = localPlacesFetch();
+
+test("cutShort: a query that stops partway through every word of the name (within() refuses it)", () => {
+  const p = (name, matched) => ({ name, ...(matched ? { matched } : {}) });
+  assert.ok(cutShort("Europe", p("European Business School")));
+  assert.ok(cutShort("NYC", p("Nyckelviken")));
+  assert.ok(cutShort("kitch", p("Kitchener")));
+  // (Whole words, the name itself, with its region, an abbreviation, a local name.)
+  assert.ok(!cutShort("Yosemite", p("Yosemite National Park")));
+  assert.ok(!cutShort("Europe", p("Europe")));
+  assert.ok(!cutShort("waterloo ontario", p("Waterloo")));
+  assert.ok(!cutShort("USA", p("United States")));
+  assert.ok(!cutShort("Munich", p("Munich", "München")));
+  assert.ok(!cutShort("Sao Paulo", p("São Paulo")));
+  assert.ok(!cutShort("The Hague", p("The Hague")));
+});
 
 test("findPlaces reads an abbreviated region or country", async () => {
   assert.deepEqual((await findPlaces(["Paris, TX, USA"], { fetch: real })).found.map((p) => `${p.name}, ${p.context}`), ["Paris, Texas, United States"]);
