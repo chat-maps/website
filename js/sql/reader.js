@@ -640,14 +640,29 @@ async function placeId({ placeId: place }) {
 
 // A place's outline, for within(): by OSM id ("r2062153"), or the place a search for its
 // name finds first (js/core/places.js, as the map's own search: "Kitchener" is Ontario's).
+// An id the boundaries don't have, a relation's: its own shape, from the map's data (#799:
+// a park's, a lake's), if it's an area (a route has no inside).
 async function outline({ place }) {
   const id = /^\s*([nwr]\d+)\s*$/i.exec(place)?.[1].toLowerCase();
   const found = id ? null : (await searchPlaces(place, { limit: 1, fetch: loggedRanges }))[0];
   if (!id && !found) throw new Error(`within: no place called "${place}"`);
-  const f = await boundaryOf(id || found.osm, { fetch: loggedRanges });
-  if (!f?.geometry) throw new Error(`within: no outline for "${place}"${found ? ` (${describePlace(found)})` : ""}`);
+  let f = await boundaryOf(id || found.osm, { fetch: loggedRanges });
+  if (!f?.geometry && id?.[0] === "r") f = await relationOutline(id);
+  if (!f?.geometry) throw new Error(`within: no outline for "${place}"${found ? ` (${describePlace(found)})` : ""}${id ? ": only relations' ids, and ways' and nodes' only if they're places" : ""}`);
   const label = found ? describePlace(found) : `${f.properties?.name ?? id}`;
   return { outline: { osm: id || found.osm, label, geometry: f.geometry } };
+}
+
+// A relation's own shape, as an outline: its feature, or null (no such relation, or a
+// build that can't look one up by id: a region's cut). One that isn't an area, an error.
+async function relationOutline(id) {
+  const fc = await readMap((g, signal) => (g.hasRelations ? g.relation(+id.slice(1), { shapes: true, signal }) : { features: [] }));
+  const f = fc.features[0];
+  if (!f) return null;
+  if (/Polygon$/.test(f.geometry?.type)) return f;
+  const p = f.properties, what = p.type === "route" || p.route ? "a route" : p.type ? `a ${p.type} relation` : "a relation";
+  const lines = /LineString$/.test(f.geometry?.type) && p.type !== "route" && !p.route && /multipolygon|boundary/.test(p.type || "");
+  throw new Error(`within: ${id} is ${what}${lines ? " whose members don't close" : ""}, not an area: for what meets it, intersects(shape, (select shape from pois where osm = '${id}'))`);
 }
 
 onmessage = async ({ data: m }) => {
