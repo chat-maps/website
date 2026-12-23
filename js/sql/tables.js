@@ -1120,7 +1120,10 @@ export function installTables(sqlite3, db, ask, scans) {
   const NCOLS = { ...TABLES.pois.cols, distance: "REAL" }, ncols = Object.keys(NCOLS);
   const ARGS = ["what", "near", "k", "metres"], nall = [...ncols, ...ARGS];
   const nplans = [];
-  const NCELL = 0.01; // (~1 km)
+  // (Cells of NCELL degrees, ~1 km, for a search's first circles; a wider one's, of NCELL
+  // doubled till the circle's box is at most NSPAN of them across (#858: a 100 km circle had
+  // been tens of thousands of 1 km cells, a request each, 13 s; now a few).)
+  const NCELL = 0.01, NSPAN = 8;
   const boxAround = ([x, y], m) => { const dy = m / (R * rad), dx = dy / Math.max(0.01, Math.cos(y * rad)); return [x - dx, y - dy, x + dx, y + dy]; };
   function nearest(cur, idxNum, argc, argv) {
     const vals = capi.sqlite3_values_to_js(argc, argv), { cons, used } = nplans[idxNum];
@@ -1143,18 +1146,21 @@ export function installTables(sqlite3, db, ask, scans) {
     if (!seen.scans) seen.scans = scans[0];
     const far = boxAround(pt, max), h = holdFor(hkey, far, plan.rules, fields, far);
     if (!h) seen.boxes.push({ key: hkey, box: far });
-    const cellsOf = seen.cells.get(hkey) || seen.cells.set(hkey, geo.byCells((bbox) => {
+    const get = (bbox) => {
       const b = ask({ rules: plan.rules, bbox, fields });
       const out = [];
       for (let i = 0; i < b.n; i++) if (!plan.test || plan.test(b, i)) out.push({ b, i, p: [b.cols.x[i] / E7, b.cols.y[i] / E7] });
       return out;
-    }, NCELL, new Map(), HOLD_ROWS)).get(hkey);
+    };
+    // (Each size's cells kept apart: level L, NCELL * 2^L degrees.)
+    const cellsAt = (L) => { const key = `${hkey}|${L}`; return seen.cells.get(key) || seen.cells.set(key, geo.byCells(get, NCELL * 2 ** L, new Map(), HOLD_ROWS)).get(key); };
     const read = (r) => {
       const box = boxAround(pt, r);
       if (h) { cur.log.held = true; return heldIn(h, box).filter((i) => !plan.test || plan.test(h.b, i)).map((i) => ({ b: h.b, i, p: [h.b.cols.x[i] / E7, h.b.cols.y[i] / E7] })); }
-      // (Else by cells of NCELL degrees, each read once in a query and kept: a grid of
-      // points, each nearest a few kinds, asked the reader tens of thousands of times.)
-      return cellsOf(box);
+      // (Else by cells, each read once in a query and kept: a grid of points, each nearest a
+      // few kinds, asked the reader tens of thousands of times. As small as NSPAN allows.)
+      const wide = Math.max(box[2] - box[0], box[3] - box[1]);
+      return cellsAt(Math.max(0, Math.ceil(Math.log2(wide / (NCELL * NSPAN)))))(box);
     };
     cur.rows = geo.nearest(pt, k, max, read, metresBetween).rows;
   }
