@@ -80,7 +80,9 @@ pub struct Junctions {
 
 impl Junctions {
     /// None: JUNCTIONS=0, or the GOB has no way node IDs.
-    pub fn find(gob: &Archive, tips: &[u32], strings: &[Str]) -> Option<Junctions> {
+    /// (And each tile, decoded, offered to `feed`: build::Feed, #809, so the low-zoom tiles'
+    /// members are found without decoding their tiles again.)
+    pub fn find(gob: &Archive, tips: &[u32], strings: &[Str], feed: Option<&crate::build::Feed>) -> Option<Junctions> {
         if std::env::var("JUNCTIONS").is_ok_and(|v| v == "0") {
             return None;
         }
@@ -91,6 +93,9 @@ impl Junctions {
             let Some(info) = gob.info.get(&tip) else { return };
             let Ok(bytes) = gob.tile_bytes(tip) else { return };
             let Ok(t) = decode_tile(bytes, &info.bounds) else { return };
+            if let Some(f) = feed {
+                f.offer(tip, &t, strings);
+            }
             for i in 0..t.node_count as usize {
                 if t.tags(i, strings).is_some_and(|tags| is_tagged(&tags)) {
                     tagged.set(t.ids[i]);
