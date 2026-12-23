@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // A goblin sidecar's plain buildings come as a point inside each, and their size
 // ("@pt": the bigger side, rounded up to a power of two metres, as that power), not
-// their shapes (tools/goblin/tilepoint.mjs, issue #227). Their outlines are the
+// their shapes (tools/goblin-rs tilepoint.rs, issue #227). Their outlines are the
 // basemap's: the polygon under that point in its z14 tile, which the tiles have for
 // every building though not its ID. withOutlines reads those tiles (the browser's
 // HTTP cache has those the map has shown) and gives each building its outline, as long

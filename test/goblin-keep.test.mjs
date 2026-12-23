@@ -2,14 +2,13 @@
 // ones kept just as a whole decode has them.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { encodeTile, decodeTile, METRES } from "../js/goblin/codec.js";
-import { fitRing } from "../tools/goblin/square.mjs";
+import { encodeTile, decodeTile, squareCorners, toEighth, fromEighth } from "../js/goblin/codec.js";
 
 const sq = (x, y, d) => [[[x, y], [x + d, y], [x + d, y + d], [x, y + d], [x, y]]];
-// A house, square (as tools/goblin/square.mjs fits it): its ring and its numbers.
+// A house, square (6 by 10 m, as goblin-rs square.rs fits one): its ring and its numbers.
 const house = (lon0, lat0, deg) => {
-  const kx = METRES * Math.cos((lat0 * Math.PI) / 180), t = (deg * Math.PI) / 180;
-  return fitRing([[0, 0], [10, 0], [10, 6], [0, 6], [0, 0]].map(([x, y]) => [lon0 + (x * Math.cos(t) - y * Math.sin(t)) / kx, lat0 + (x * Math.sin(t) + y * Math.cos(t)) / METRES]));
+  const angle = deg % 90, first = fromEighth(...toEighth([lon0, lat0]));
+  return { ring: squareCorners(first, angle, [60, -100], 0.1), sq: [angle, 60, -100] };
 };
 const even = (v) => Math.round(v * 5e4) / 5e4; // (on the even 1e-5 grid: coarse lines, even points)
 const recs = [];

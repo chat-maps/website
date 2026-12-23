@@ -1,15 +1,23 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// A building's ring as a "square" one (tools/goblin/square.mjs's way, its comments say why,
-// in version 11's steps: square.mjs is version 9's), or a mostly-square one (some walls
-// free), and its corners from its numbers (js/goblin/codec.js squareCorners, mostlyRing).
+// A building's ring as a "square" one, every corner a right angle, or a mostly-square one
+// (some walls free), and its corners from its numbers (js/goblin/codec.js squareCorners,
+// mostlyRing). Most buildings are square, and a square ring is a few numbers: its angle,
+// then where each wall is from the one two before. Fitted to the GOB's ring as it is,
+// before any simplifying, and kept only if every point of either outline is within LIMIT
+// of the other's (Local::near): so kept, a building is nearer its outline than simplified
+// (~5 m) or on a coarser grid, and smaller. Its first corner is to an eighth of a cell:
+// on a coarser grid, a small ring is visibly off (issue #330, a 3 m fountain half a metre
+// off). Its angle: the mean of its walls', each at four times its own (a right angle a
+// whole turn), by length (turn); turned back by it, its walls are along or across,
+// in runs, and each run's line is where its walls' middles are, by length.
 
 use crate::geometry::Pt;
 use crate::jsmath;
 use std::f64::consts::PI;
 
 pub const METRES: f64 = 111195.0;
-/// Walls in 0.1 m steps, kept only if within 0.3 m of the ring as mapped (codec 11; before,
-/// 0.5 m and 1 m: tools/goblin/square.mjs).
+/// Walls in 0.1 m steps, kept only if within 0.3 m of the ring as mapped (before codec 11,
+/// 0.5 m and 1 m).
 pub const STEP: f64 = 0.1;
 pub const LIMIT: f64 = 0.3;
 #[cfg(test)]
