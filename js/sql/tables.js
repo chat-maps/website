@@ -630,6 +630,7 @@ export function installTables(sqlite3, db, ask, scans) {
   db.createFunction("tag_is", (ctx, tags, t) => tagIs(tags, t), { arity: 2, deterministic: true });
   const tagIsPtr = wasm.installFunction("v(pip)", (pCtx, argc, argv) => { const [g, t] = capi.sqlite3_values_to_js(argc, argv); capi.sqlite3_result_js(pCtx, tagIs(g, t)); });
   const LIMIT = capi.SQLITE_INDEX_CONSTRAINT_LIMIT ?? 73, OFFSET = capi.SQLITE_INDEX_CONSTRAINT_OFFSET ?? 74;
+  const NE = capi.SQLITE_INDEX_CONSTRAINT_NE ?? 68, NOTNULL = capi.SQLITE_INDEX_CONSTRAINT_ISNOTNULL ?? 70;
   const OPS = { [capi.SQLITE_INDEX_CONSTRAINT_EQ]: "eq", [capi.SQLITE_INDEX_CONSTRAINT_LIKE]: "like", [capi.SQLITE_INDEX_CONSTRAINT_GE]: "ge", [capi.SQLITE_INDEX_CONSTRAINT_GT]: "ge", [capi.SQLITE_INDEX_CONSTRAINT_LE]: "le", [capi.SQLITE_INDEX_CONSTRAINT_LT]: "le" };
   // The plans xBestIndex made, by idxNum: { cons: [[column, op], …] in xFilter's argument
   // order, used: the columns the query reads }.
@@ -779,10 +780,13 @@ export function installTables(sqlite3, db, ask, scans) {
       const vals = capi.sqlite3_values_to_js(argc, argv);
       const c = {};
       const { cons, ours, used } = plans[idxNum];
-      cons.forEach(([col, op], i) => (c[col] ||= []).push({ op, v: vals[i] }));
+      // (A tested column's is not null and <> (#855): the table's to test, row by row, not
+      // the plan's. A value there, '' (NULL here) or not, and not the one <>'d.)
+      const nots = [];
+      cons.forEach(([col, op], i) => (op === "notnull" || op === "ne" ? nots.push([col, op, vals[i] == null ? null : String(vals[i])]) : (c[col] ||= []).push({ op, v: vals[i] })));
       // (= or like NULL matches nothing: a join's row with no value for it, a names row with
-      // no kind, say. No rows, before any plan: not a read, nor a value turned away.)
-      if (cons.some(([, op], i) => (op === "eq" || op === "like") && vals[i] == null)) {
+      // no kind, say. No rows, before any plan: not a read, nor a value turned away. <> NULL too.)
+      if (cons.some(([, op], i) => (op === "eq" || op === "like" || op === "ne") && vals[i] == null)) {
         const cur = vtab.xCursor.get(pCursor);
         freeText(cur);
         Object.assign(cur, { batch: null, list: [], i: 0, width: 1, cols: used, done: true });
@@ -812,11 +816,13 @@ export function installTables(sqlite3, db, ask, scans) {
       // The = conditions the table checks: a value as SQLite has it in a TEXT column
       // (a number as text; NULL and '', which is NULL here, match nothing).
       const eqs = ours.map((k) => [cons[k][0], vals[k] == null ? null : vals[k] instanceof Uint8Array ? new TextDecoder().decode(vals[k]) : String(vals[k])]);
-      const fields = [...new Set([...used.flatMap(fieldsOf), ...plan.need, ...t.id, ...eqs.map(([col]) => col), ...(places.length || crossing.length ? ["x", "y"] : []), ...(crossing.length ? ["shape_bin"] : [])])];
+      const fields = [...new Set([...used.flatMap(fieldsOf), ...plan.need, ...t.id, ...eqs.map(([col]) => col), ...nots.map(([col]) => col), ...(places.length || crossing.length ? ["x", "y"] : []), ...(crossing.length ? ["shape_bin"] : [])])];
       const width = plan.width || 1;
       // (A row's column: with width 2, j = 2i + way, a and b swapped the other way round.)
       const valueOf = (b, j, col) => (width === 2 ? b.cols[j & 1 ? SWAP[col] || col : col][j >> 1] : b.cols[col][j]);
-      const test = !eqs.length ? plan.test : (b, j) => (!plan.test || plan.test(b, j)) && eqs.every(([col, v]) => valueOf(b, j, col) === v);
+      const notsPass = (b, j) => nots.every(([col, op, v]) => { const x = valueOf(b, j, col); return x != null && x !== "" && (op !== "ne" || x !== v); });
+      const plain = !nots.length ? plan.test : (b, j) => (!plan.test || plan.test(b, j)) && notsPass(b, j);
+      const test = !eqs.length ? plain : (b, j) => (!plain || plain(b, j)) && eqs.every(([col, v]) => valueOf(b, j, col) === v);
       const keep = (b, i) => { const x = b.cols.x[i] / E7, y = b.cols.y[i] / E7; return places.every((p) => x >= p.box[0] && x <= p.box[2] && y >= p.box[1] && y <= p.box[3] && p.has([x, y])) && (!crossing.length || crossingKept(b, i, x, y)); };
       // (intersects(): its shape; none, its point.)
       const crossingKept = (b, i, x, y) => {
@@ -845,7 +851,7 @@ export function installTables(sqlite3, db, ask, scans) {
       const freeAt = new Set(ours.filter((k, n) => free[n]));
       const freeEqs = eqs.filter((e, n) => free[n]), fixedEqs = eqs.filter((e, n) => !free[n]);
       // (A kept read's rows: those that pass all but the free = tests.)
-      const base = !fixedEqs.length ? plan.test : (b, j) => (!plan.test || plan.test(b, j)) && fixedEqs.every(([col, v]) => valueOf(b, j, col) === v);
+      const base = !fixedEqs.length ? plain : (b, j) => (!plain || plain(b, j)) && fixedEqs.every(([col, v]) => valueOf(b, j, col) === v);
       // (With a limit, only with free = tests: exists (… and w.name = k.name) has SQLite's
       // limit 1, but each time is the same read, the whole of it kept and looked up.)
       const limited = !!(c.limit || c.offset);
@@ -975,6 +981,14 @@ export function installTables(sqlite3, db, ask, scans) {
               if (!c.$usable || name !== "pois" || anyTested) continue;
               plan.push([lim, lim]);
               ii.nthConstraintUsage(i).$argvIndex = plan.length;
+              continue;
+            }
+            // (A tested column's is not null, and <> (as SQLite compares, BINARY): ours, so
+            // a limit with them is too, #855: pois' "and name is not null limit 5" had read
+            // every lake in Canada.)
+            if (c.$usable && (t.tested || []).includes(cols[c.$iColumn]) && (c.$op === NOTNULL || (c.$op === NE && capi.sqlite3_vtab_collation(pIdx, i) === "BINARY"))) {
+              plan.push([cols[c.$iColumn], c.$op === NOTNULL ? "notnull" : "ne"]);
+              Object.assign(ii.nthConstraintUsage(i), { $argvIndex: plan.length, $omit: 1 });
               continue;
             }
             const col = cols[c.$iColumn], op = c.$op === WITHIN ? "within" : c.$op === HAS_TAG ? "has_tag" : c.$op === INTERSECTS ? "intersects" : OPS[c.$op];
