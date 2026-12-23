@@ -1835,6 +1835,8 @@ function setupPinSuggest() {
 // nearest or smallest feature first, the others under it listed to pick from,
 // in the "What's here" tab beside the map (on phones, the sheet's); at the
 // click, a label naming the one picked.
+// (While more is still coming.)
+const SPIN = '<span class="spin" aria-hidden="true"></span>';
 const herePopup = new maplibregl.Popup({ closeButton: true, closeOnClick: true, maxWidth: "260px", className: "tagpop herepop" });
 let hereAbort = null;
 herePopup.on("close", () => { if (state.here) closeHere(); });
@@ -1893,23 +1895,23 @@ async function whatsHere(e) {
   hereAbort?.abort();
   const abort = (hereAbort = new AbortController());
   const pt = e.point;
-  // (The sidecar keeps lines simplified to ~5 m (tools/goblin-rs/src/lossy.rs): zoomed
-  // in, that's more than the 6 px a line is hit from, so it's hit from 5 m, but after the areas the click is in.)
-  const metresPerPx = (40075016.7 * Math.cos((e.lngLat.lat * Math.PI) / 180)) / (512 * 2 ** map.getZoom());
-  const farTol = usingGoblin() ? Math.max(6, 5 / metresPerPx) : 6;
-  const r = Math.max(12, farTol);
+  // (Within 6 px of the click. Not 5 m as when the sidecar's lines were simplified to
+  // ~5 m: they're as mapped now (#646, tools/goblin-rs/src/lossy.rs), and 5 m zoomed in
+  // was the neighbours' buildings too, listed after the one clicked in.)
+  const farTol = 6;
+  const r = 12;
   const a = map.unproject([pt.x - r, pt.y + r]), b = map.unproject([pt.x + r, pt.y - r]);
   setPick(null);
   const card = $("#herecard");
   state.here = { at: e.lngLat };
-  card.innerHTML = '<div class="muted">Looking up what’s here…</div>';
+  card.innerHTML = `<div class="muted">${SPIN}Looking up what’s here…</div>`;
   showSide("here");
   refreshSheet();
   showPane("here");
   // (The panel opening narrows the map: the place clicked stays under the cursor.)
   const moved = map.project(e.lngLat);
   if (Math.abs(moved.x - pt.x) + Math.abs(moved.y - pt.y) > 0.5) map.panBy([moved.x - pt.x, moved.y - pt.y], { animate: false });
-  herePopup.setLngLat(e.lngLat).setHTML('<div class="muted">Looking up…</div>').addTo(map);
+  herePopup.setLngLat(e.lngLat).setHTML(`<div class="muted">${SPIN}Looking up…</div>`).addTo(map);
   const bbox = [a.lng, a.lat, b.lng, b.lat];
   const at = [e.lngLat.lng, e.lngLat.lat];
   // (A thing whose shape is the basemap's (a lake: "@tile", its IDs there) comes as a
@@ -2008,8 +2010,8 @@ async function whatsHere(e) {
     if (!things) return failed && (card.innerHTML = `<div class="muted">Couldn’t look that up: ${escapeHTML(failed.message)}</div>`);
     if (hitsFor?.[0] !== things || hitsFor?.[1] !== bounds) { hitsFor = [things, bounds]; hitsAre = hitsOf([...things, ...(bounds || [])]); }
     const hits = hitsAre;
-    const waiting = bounds === null && !failed ? '<div class="muted here-more">Looking up the neighbourhood and town…</div>'
-      : partial ? '<div class="muted here-more">Looking up long routes and big areas…</div>' : "";
+    const waiting = bounds === null && !failed ? `<div class="muted here-more">${SPIN}Looking up the neighbourhood and town…</div>`
+      : partial ? `<div class="muted here-more">${SPIN}Looking up long routes and big areas…</div>` : "";
     // (What's picked stays picked as more comes.)
     if (selId === null && partial && hits.length) selId = hits[0].id;
     const i = Math.max(0, hits.findIndex((f) => f.id === selId));
