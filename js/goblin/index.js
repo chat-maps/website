@@ -1168,6 +1168,13 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       const root = await tagsRootOf(reads);
       return root.keys.get(key)?.outside === 0;
     },
+    // What the tag index's root says of keys (#872): key -> { records, outside, values },
+    // or null (no record of the copy's has it: the index can't say if any outside do).
+    async tagKeys(keys, reads = []) {
+      if (!TAGS) throw new Error("goblin: this build has no tag index (tags.bin)");
+      const root = await tagsRootOf(reads);
+      return Object.fromEntries(keys.map((k) => { const s = root.keys.get(k); return [k, s ? { records: s.records, outside: s.outside, values: s.values } : null]; }));
+    },
     async tagCount(key, value = "*", reads = []) {
       if (!TAGS) throw new Error("goblin: this build has no tag index (tags.bin)");
       const { refs, records } = await taggedBlocks(key, value, reads);

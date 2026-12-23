@@ -389,13 +389,27 @@ async function pois({ rules, anyKind = false, relation = null, tagged = null, bb
   // has_tag() alone, by the index (#789): only if it has every feature with the key, else
   // refused, not part of the answer. (A kind's and another key's, alt: the copy has every
   // record of a kind, so it's complete. A build before it can't say: as before.)
+  // Of several tags, one the index has every feature with, the likeliest to be fewest (its
+  // records over its values, by the root alone; a key alone, all its records): every row
+  // has every tag, so any one's blocks have them all (#872: has_tag(tags,
+  // 'amenity=vending_machine') and description = 'goat cheese', not by description's).
+  // None, and a limit (SQLite's: any rows it wants, no order): the first key's blocks,
+  // till they have the rows; refused only if they have fewer.
+  let short = null;
   if (tagged && anyKind && !ahead) {
-    const [k] = tagged;
-    const whole = await readMap((g) => (g.hasTags ? g.tagComplete(k) : null));
-    if (whole === false) {
-      const why = `the tag index doesn't have every feature with ${k}: some roads, buildings or points have it, and only their tiles do`;
-      if (bbox && tilesNeed < Infinity) throw new Error(`over budget: has_tag(tags, '${k}') in this box needs at least ${mb(spent + tilesNeed)}, its tiles (${why}), over its ${mb(budget)} budget. Add a kind (kind = 'amenity=cafe'), or a smaller box`);
-      throw new Error(`has_tag(tags, '${k}') needs a box (within(geom, …)) or a kind (kind = 'amenity=cafe'): ${why}`);
+    const rule = rules[0] || {};
+    const stats = await readMap((g) => (g.hasTags ? g.tagKeys(Object.keys(rule)) : null));
+    if (stats) {
+      const fewest = ([k, v]) => (v === "*" ? stats[k].records : stats[k].records / Math.max(1, stats[k].values));
+      const whole = Object.entries(rule).filter(([k]) => stats[k]?.outside === 0).sort((a, b) => fewest(a) - fewest(b));
+      if (whole.length) tagged = whole[0];
+      else {
+        const [k] = tagged;
+        const why = `the tag index doesn't have every feature with ${k}: some roads, buildings or points have it, and only their tiles do`;
+        const err = bbox && tilesNeed < Infinity ? `over budget: has_tag(tags, '${k}') in this box needs at least ${mb(spent + tilesNeed)}, its tiles (${why}), over its ${mb(budget)} budget. Add a kind (kind = 'amenity=cafe'), or a smaller box` : `has_tag(tags, '${k}') needs a box (within(geom, …)) or a kind (kind = 'amenity=cafe'): ${why}`;
+        if (!(limit > 0)) throw new Error(err);
+        short = (found) => new Error(`${err}. (With the limit: ${found} found in the tag index, of the ${limit} asked for)`);
+      }
     }
   }
   if (tagged) {
@@ -420,6 +434,8 @@ async function pois({ rules, anyKind = false, relation = null, tagged = null, bb
       for (let at = 0, n = TAG_FIRST; at < blocks && features.length < limit; at += n, n *= 4) {
         for (const f of (await read([at, at + n])).features) if (!seen.has(f.id)) { seen.add(f.id); features.push(f); }
       }
+      // (Of a key the index doesn't have whole: enough rows, the answer; fewer, maybe not.)
+      if (short && features.length < limit) throw short(features.length);
     } else features = (await read(null)).features;
     // (popularity: the box's ranks; anywhere, none to read: empty.)
     const ranks = fields.includes("flags") && bbox ? await ranksIn(bbox) : null;
