@@ -837,7 +837,7 @@ export function installTables(sqlite3, db, ask, scans) {
     const types = { ...t.cols, ...t.hidden }, cols = Object.keys(types), cols_ = cols;
     function filter(pCursor, idxNum, argc, argv) {
       const vals = capi.sqlite3_values_to_js(argc, argv);
-      const c = {};
+      let c = {};
       const { cons, ours, used, biggest = false } = plans[idxNum];
       // (A tested column's is not null and <> (#855): the table's to test, row by row, not
       // the plan's. A value there, '' (NULL here) or not, and not the one <>'d.)
@@ -861,6 +861,9 @@ export function installTables(sqlite3, db, ask, scans) {
       try { crossing = (c.shape || []).filter((x) => x.op === "intersects" && x.v != null).map((x) => [outlineOf(x.v), x.v]); }
       catch (e) { throw new Error(String(e?.message || e).replace(/^within:/, "intersects:")); }
       for (const { box } of [...places, ...crossing.map(([o]) => o)]) bbox = bbox ? [Math.max(bbox[0], box[0]), Math.max(bbox[1], box[1]), Math.min(bbox[2], box[2]), Math.min(bbox[3], box[3])] : box;
+      // (biggest by a tag of a kind's key, tags ->> 'natural' = 'water' (tag_is): as that
+      // kind, the same records, its copy's in size order, #868.)
+      if (biggest === "tag") { const { tags, ...rest } = c; c = { ...rest, kind: [{ op: "eq", v: tags[0].v }] }; }
       const plan = t.plan(c, bbox, ask, used);
       if (!plan) throw new Error(`${name} needs ${t.needs}`);
       // pois, within a place's outline or a shape: only the parts of its box the outline
@@ -1047,6 +1050,7 @@ export function installTables(sqlite3, db, ask, scans) {
         xBestIndex(pVtab, pIdx) {
           const ii = vtab.xIndexInfo(pIdx);
           const plan = [], ours = [];
+          let tagIn = false;
           // (A tested column's =: no limit taken with it, so a query by a name reads as it did.)
           const isTested = (c, i) => c.$usable && c.$op === capi.SQLITE_INDEX_CONSTRAINT_EQ && (t.tested || []).includes(cols[c.$iColumn]) && capi.sqlite3_vtab_collation(pIdx, i) === "BINARY";
           let anyTested = false;
@@ -1078,6 +1082,8 @@ export function installTables(sqlite3, db, ask, scans) {
             // it as SQLite would: ours too, so a join's kept read is looked up by it, #650.)
             const tested = !pushed && !box && isTested(c, i);
             if (!box && !pushed && !tested) continue;
+            // (_tag in (…), #868: SQLite's, a value at a time, so not in size order, biggest.)
+            if (col === "_tag" && capi.sqlite3_vtab_in(pIdx, i, -1)) tagIn = true;
             if (tested) {
               plan.push([col, op]);
               Object.assign(ii.nthConstraintUsage(i), { $argvIndex: plan.length, $omit: 1 });
@@ -1113,10 +1119,25 @@ export function installTables(sqlite3, db, ask, scans) {
           // pois' order by size_m2 desc, with a kind and a limit: in that order already, the
           // biggest read first (#856: reader.js pois' biggest), not every row read and sorted.
           // (Not with a tag's index or intersects(), whose reads are their own.)
-          let biggest = false;
-          if (name === "pois" && ii.$nOrderBy === 1 && has.has("kind") && plan.some(([c]) => c === "limit") && !plan.some(([c, o]) => o === "has_tag" || o === "intersects" || c === "osm")) {
+          // (Or, no _tag, one has_tag() or tag_is of a kind's key with a value, #868: as
+          // that kind, filter's.)
+          let biggest = false, byTag = false;
+          if (!has.has("_tag") && plan.filter(([, o]) => o === "has_tag").length === 1) {
+            const at = plan.findIndex(([, o]) => o === "has_tag");
+            for (let i = 0; i < ii.$nConstraint; i++) {
+              if (ii.nthConstraintUsage(i).$argvIndex !== at + 1) continue;
+              const pv = wasm.pstack.pointer;
+              try {
+                const out = wasm.pstack.allocPtr();
+                const v = capi.sqlite3_vtab_rhs_value(pIdx, i, out) === 0 ? capi.sqlite3_value_to_js(wasm.peekPtr(out)) : null;
+                const [k, val] = typeof v === "string" ? tagOf(v) : [];
+                byTag = KIND_KEYS.includes(k) && val !== "*";
+              } finally { wasm.pstack.restore(pv); }
+            }
+          }
+          if (name === "pois" && ii.$nOrderBy === 1 && (has.has("_tag") || byTag) && !tagIn && plan.some(([c]) => c === "limit") && !plan.some(([c, o]) => (o === "has_tag" && !byTag) || o === "intersects" || c === "osm")) {
             const o = ii.nthOrderBy(0);
-            if (cols[o.$iColumn] === "size_m2" && o.$desc) biggest = ii.$orderByConsumed = 1;
+            if (cols[o.$iColumn] === "size_m2" && o.$desc) { ii.$orderByConsumed = 1; biggest = byTag ? "tag" : true; }
           }
           // (colUsed: a bit a column, the last for any past 63; ours are fewer.)
           const usedBits = BigInt(ii.$colUsed);
