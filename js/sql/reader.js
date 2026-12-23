@@ -189,6 +189,13 @@ function answerRows(meta, chunks, fields) {
 // piece, then that piece's rest and the next, then twice as many pieces at a time (read
 // side by side). A first batch says the scan's id, for the next: { scan }.
 const scans = new Map();
+// A names chunk's points in the tables' units (tables.js E7, #805): the index's are whole
+// 1e-5 degrees. (A copy: names.js keeps its chunks, read again.)
+const asE7 = (c) => {
+  const cols = { ...c.cols };
+  for (const k of ["x", "y"]) if (cols[k]) cols[k] = cols[k].map((v) => v * 100);
+  return { ...c, cols };
+};
 let lastScan = 0;
 const meets = ([w, s, e, n], b) => !b || (w <= b[2] && e >= b[0] && s <= b[3] && n >= b[1]);
 function cellBox(cell) {
@@ -218,7 +225,7 @@ async function search(q) {
   const [p] = pieces;
   const first = await names.searchColumns(scan.table, p.prefix, { area: p.area, maxBlocks: 2, partial: true, fields: scan.fields });
   withinBudget();
-  const chunks = first.chunks.map((c) => ({ ...c, area: p.area, from: 0 }));
+  const chunks = first.chunks.map((c) => ({ ...asE7(c), area: p.area, from: 0 }));
   scan.skip = chunks.reduce((k, c) => k + c.n, 0);
   if (!first.more) { scan.at = 1; scan.skip = 0; }
   return finish(scan, chunks);
@@ -246,7 +253,7 @@ async function more({ scan: id }) {
   let bytes = 0, n = 0;
   while (n < want && (n === 0 || bytes + fresh(plans[n]) <= budget - spent)) bytes += fresh(plans[n++]);
   const group = scan.pieces.slice(scan.at, scan.at + n);
-  const found = await Promise.all(group.map(async ({ area, prefix }, i) => skipped((await names.searchColumns(scan.table, prefix, { area, maxBlocks: Infinity, fields: scan.fields })).chunks.map((c) => ({ ...c, area, from: 0 })), i ? 0 : scan.skip)));
+  const found = await Promise.all(group.map(async ({ area, prefix }, i) => skipped((await names.searchColumns(scan.table, prefix, { area, maxBlocks: Infinity, fields: scan.fields })).chunks.map((c) => ({ ...asE7(c), area, from: 0 })), i ? 0 : scan.skip)));
   withinBudget();
   scan.at += group.length;
   scan.skip = 0;
@@ -530,7 +537,7 @@ async function densest({ rules, bbox, boxes }, limit) {
 function pointOf(g, i) {
   const c = g?.type === "LineString" ? g.coordinates : g?.type === "Polygon" ? g.coordinates[0] : null;
   const pt = c?.[i];
-  return pt ? { lon: Math.round(pt[0] * 1e5) / 1e5, lat: Math.round(pt[1] * 1e5) / 1e5 } : {};
+  return pt ? { lon: Math.round(pt[0] * 1e7) / 1e7, lat: Math.round(pt[1] * 1e7) / 1e7 } : {};
 }
 const wantsShapes = (fields) => ["shape", "shape_bin", "junctions", "arms"].some((f) => fields.includes(f));
 // A row's kind where the query names none (anyKind: has_tag() alone, a box, an id, #748):
@@ -551,8 +558,8 @@ const POI_FIELDS = {
   osm: ({ properties: p }) => `${p["@type"][0]}${p["@id"]}`,
   // (popularity, as names' flags: its QRank << 2, 0 none; empty, no ranks to read.)
   flags: (f, { ranks }) => { const w = /^\s*Q(\d+)\s*$/.exec((f.tags || f.properties).wikidata || ""); return ranks ? String((w ? ranks.get(+w[1]) || 0 : 0) << 2) : ""; },
-  x: (f) => Math.round(pointFor(f)[0] * 1e5) || 0,
-  y: (f) => Math.round(pointFor(f)[1] * 1e5) || 0,
+  x: (f) => Math.round(pointFor(f)[0] * 1e7) || 0,
+  y: (f) => Math.round(pointFor(f)[1] * 1e7) || 0,
   // (Not those the build or the reader put there: "@route", "@id". Most have none, apart.)
   tags: (f) => {
     const all = f.tags || f.properties;
@@ -606,7 +613,7 @@ export function poiChunk(features, q) {
       if (cols[k]) continue;
       // (Both at once: a point is worked out, or looked up, once.)
       const x = (cols.x = new Int32Array(n)), y = (cols.y = new Int32Array(n));
-      for (let i = 0; i < n; i++) { const c = pointFor(features[i]); x[i] = Math.round(c[0] * 1e5); y[i] = Math.round(c[1] * 1e5); }
+      for (let i = 0; i < n; i++) { const c = pointFor(features[i]); x[i] = Math.round(c[0] * 1e7); y[i] = Math.round(c[1] * 1e7); }
       continue;
     }
     if (k === "shape_bin") {

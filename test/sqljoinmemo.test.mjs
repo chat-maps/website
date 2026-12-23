@@ -20,7 +20,7 @@ feats.push({ osm: "r1", lon: -80.45, lat: 43.45, tags: { route: "bus", name: "1"
 function batch(rows, fields) {
   const cols = {}, text = {}, enc = new TextEncoder();
   for (const f of fields) {
-    if (f === "x" || f === "y") { cols[f] = Int32Array.from(rows, (r) => Math.round((f === "x" ? r.lon : r.lat) * 1e5)); continue; }
+    if (f === "x" || f === "y") { cols[f] = Int32Array.from(rows, (r) => Math.round((f === "x" ? r.lon : r.lat) * 1e7)); continue; }
     const vals = rows.map((r) => (f === "tags" ? JSON.stringify(r.tags) : f === "name" ? r.tags.name ?? "" : String(r[f] ?? "")));
     cols[f] = vals;
     const bytes = enc.encode(vals.join("\u0001")), starts = new Int32Array(rows.length + 1);

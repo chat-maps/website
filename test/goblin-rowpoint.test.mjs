@@ -40,7 +40,7 @@ test("a row's point: the same with its shape or without, whatever box", async ()
       const without = await point(bbox, false), withShape = await point(bbox, true);
       assert.notEqual(withShape.type, "Point", "its shape, from its members");
       assert.deepEqual(withShape.at, without.at, `${bbox}`);
-      assert.deepEqual(without.at, [-8030000, 4350000], "its own point");
+      assert.deepEqual(without.at, [-803000003, 435000014], "its own point, on the grid (#805)");
     }
   } finally {
     rmSync(dir, { recursive: true, force: true });

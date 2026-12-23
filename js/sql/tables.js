@@ -57,7 +57,9 @@ import { SHAPE_TYPES, neat, fromBin, intsOf, shapeType, lineLengthOf, meetsOf, h
 import { KEYS as KIND_KEYS } from "../goblin/kinds.js";
 
 const key = (s) => norm(s).trim();
-const num = (s) => (s == null || s === "" ? null : +s / 1e5);
+// A row's point, x and y, in whole 1e-7 degrees (#805): as shape_bin's (shapebin.js), so a
+// row's point is on its shape, the map's data's grid (~0.6 m), to the same 7 decimals.
+export const E7 = 1e7;
 
 // An outline, made quick to test points against: its edges (every ring's, holes and all)
 // in horizontal bands, each edge in the bands it spans, so a point is tested against its
@@ -647,19 +649,19 @@ export function installTables(sqlite3, db, ask, scans) {
     if (!scratchView || scratchView.buffer !== wasm.heap8u().buffer) scratchView = wasm.heap8u().subarray(scratchAt, scratchAt + 64);
     return scratchView;
   };
-  // A point's GeoJSON, its x and y (1e-5 degrees, integers) written as digits into b, as
-  // `{"type":"Point","coordinates":[${x / 1e5},${y / 1e5}]}` would be, but with no string
+  // A point's GeoJSON, its x and y (1e-7 degrees, integers: E7) written as digits into b, as
+  // `{"type":"Point","coordinates":[${x / E7},${y / E7}]}` would be, but with no string
   // made a row (67,000 rows' geom: 40 ms of it): its length.
   const POINT_HEAD = enc.encode('{"type":"Point","coordinates":[');
   const degreesInto = (b, at, v) => {
     if (v < 0) { b[at++] = 45; v = -v; }
-    const whole = Math.floor(v / 100000);
-    let part = v - whole * 100000;
+    const whole = Math.floor(v / E7);
+    let part = v - whole * E7;
     if (whole >= 100) b[at++] = 48 + Math.floor(whole / 100);
     if (whole >= 10) b[at++] = 48 + (Math.floor(whole / 10) % 10);
     b[at++] = 48 + (whole % 10);
-    // (Its decimals, five at most, without the zeros at the end: as JS writes it.)
-    if (part) { b[at++] = 46; for (let d = 10000; part; d /= 10) { const q = Math.floor(part / d); b[at++] = 48 + q; part -= q * d; } }
+    // (Its decimals, seven at most, without the zeros at the end: as JS writes it.)
+    if (part) { b[at++] = 46; for (let d = E7 / 10; part; d /= 10) { const q = Math.floor(part / d); b[at++] = 48 + q; part -= q * d; } }
     return at;
   };
   const pointInto = (b, x, y) => {
@@ -699,7 +701,7 @@ export function installTables(sqlite3, db, ask, scans) {
     // (A grid of cells 1/64 of the region's larger side.)
     h.cell = Math.max(region[2] - region[0], region[3] - region[1]) / 64 || 1;
     for (let i = 0; i < b.n; i++) {
-      const k = `${Math.floor(b.cols.x[i] / 1e5 / h.cell)},${Math.floor(b.cols.y[i] / 1e5 / h.cell)}`;
+      const k = `${Math.floor(b.cols.x[i] / E7 / h.cell)},${Math.floor(b.cols.y[i] / E7 / h.cell)}`;
       (h.grid.get(k) || h.grid.set(k, []).get(k)).push(i);
     }
     held.delete(key);
@@ -711,7 +713,7 @@ export function installTables(sqlite3, db, ask, scans) {
   function heldIn(h, box) {
     const out = [], c = h.cell, { x, y } = h.b.cols;
     for (let i = Math.floor(box[0] / c); i <= Math.floor(box[2] / c); i++) for (let j = Math.floor(box[1] / c); j <= Math.floor(box[3] / c); j++)
-      for (const r of h.grid.get(`${i},${j}`) || []) { const px = x[r] / 1e5, py = y[r] / 1e5; if (px >= box[0] && px <= box[2] && py >= box[1] && py <= box[3]) out.push(r); }
+      for (const r of h.grid.get(`${i},${j}`) || []) { const px = x[r] / E7, py = y[r] / E7; if (px >= box[0] && px <= box[2] && py >= box[1] && py <= box[3]) out.push(r); }
     return out.sort((a, b) => a - b);
   }
   // The held rows for this read (its key, its box), if any: at the second read of a key in
@@ -806,7 +808,7 @@ export function installTables(sqlite3, db, ask, scans) {
       // (A row's column: with width 2, j = 2i + way, a and b swapped the other way round.)
       const valueOf = (b, j, col) => (width === 2 ? b.cols[j & 1 ? SWAP[col] || col : col][j >> 1] : b.cols[col][j]);
       const test = !eqs.length ? plan.test : (b, j) => (!plan.test || plan.test(b, j)) && eqs.every(([col, v]) => valueOf(b, j, col) === v);
-      const keep = (b, i) => { const x = b.cols.x[i] / 1e5, y = b.cols.y[i] / 1e5; return places.every((p) => x >= p.box[0] && x <= p.box[2] && y >= p.box[1] && y <= p.box[3] && p.has([x, y])) && (!crossing.length || crossingKept(b, i, x, y)); };
+      const keep = (b, i) => { const x = b.cols.x[i] / E7, y = b.cols.y[i] / E7; return places.every((p) => x >= p.box[0] && x <= p.box[2] && y >= p.box[1] && y <= p.box[3] && p.has([x, y])) && (!crossing.length || crossingKept(b, i, x, y)); };
       // (intersects(): its shape; none, its point.)
       const crossingKept = (b, i, x, y) => {
         const from = b.bin ? b.bin.starts[i] : 0, to = b.bin ? b.bin.starts[i + 1] : 0;
@@ -1020,7 +1022,7 @@ export function installTables(sqlite3, db, ask, scans) {
           const k = c.width === 2 && j & 1 ? SWAP[cols_[iCol]] || cols_[iCol] : cols_[iCol];
           if (k === "lon" || k === "lat") {
             const a = cols[k === "lon" ? "x" : "y"];
-            if (a) X.sqlite3_result_double(pCtx, a[i] / 1e5); else X.sqlite3_result_null(pCtx);
+            if (a) X.sqlite3_result_double(pCtx, a[i] / E7); else X.sqlite3_result_null(pCtx);
             return;
           }
           // (Not a text field's: that would make its strings, rowsOf's, not needed here.)
@@ -1135,12 +1137,12 @@ export function installTables(sqlite3, db, ask, scans) {
     const cellsOf = seen.cells.get(hkey) || seen.cells.set(hkey, geo.byCells((bbox) => {
       const b = ask({ rules: plan.rules, bbox, fields });
       const out = [];
-      for (let i = 0; i < b.n; i++) if (!plan.test || plan.test(b, i)) out.push({ b, i, p: [b.cols.x[i] / 1e5, b.cols.y[i] / 1e5] });
+      for (let i = 0; i < b.n; i++) if (!plan.test || plan.test(b, i)) out.push({ b, i, p: [b.cols.x[i] / E7, b.cols.y[i] / E7] });
       return out;
     }, NCELL, new Map(), HOLD_ROWS)).get(hkey);
     const read = (r) => {
       const box = boxAround(pt, r);
-      if (h) { cur.log.held = true; return heldIn(h, box).filter((i) => !plan.test || plan.test(h.b, i)).map((i) => ({ b: h.b, i, p: [h.b.cols.x[i] / 1e5, h.b.cols.y[i] / 1e5] })); }
+      if (h) { cur.log.held = true; return heldIn(h, box).filter((i) => !plan.test || plan.test(h.b, i)).map((i) => ({ b: h.b, i, p: [h.b.cols.x[i] / E7, h.b.cols.y[i] / E7] })); }
       // (Else by cells of NCELL degrees, each read once in a query and kept: a grid of
       // points, each nearest a few kinds, asked the reader tens of thousands of times.)
       return cellsOf(box);
@@ -1200,9 +1202,9 @@ export function installTables(sqlite3, db, ask, scans) {
         if (k === "size_m2") { const v = b.cols.area?.[i]; if (v == null || v === "") X.sqlite3_result_null(pCtx); else X.sqlite3_result_double(pCtx, +v); return; }
         if (k === "popularity") { const f = b.cols.flags?.[i]; if (f == null || f === "") X.sqlite3_result_null(pCtx); else X.sqlite3_result_int(pCtx, +f >> 2); return; }
         if (ARGS.includes(k)) { capi.sqlite3_result_js(pCtx, c.args[k] ?? null); return; }
-        if (k === "lon" || k === "lat") { X.sqlite3_result_double(pCtx, b.cols[k === "lon" ? "x" : "y"][i] / 1e5); return; }
+        if (k === "lon" || k === "lat") { X.sqlite3_result_double(pCtx, b.cols[k === "lon" ? "x" : "y"][i] / E7); return; }
         if (k === "geom") {
-          const n = enc.encodeInto(`{"type":"Point","coordinates":[${b.cols.x[i] / 1e5},${b.cols.y[i] / 1e5}]}`, scratch()).written;
+          const n = enc.encodeInto(`{"type":"Point","coordinates":[${b.cols.x[i] / E7},${b.cols.y[i] / E7}]}`, scratch()).written;
           X.sqlite3_result_text(pCtx, scratchAt, n, -1);
           return;
         }

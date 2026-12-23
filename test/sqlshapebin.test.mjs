@@ -55,7 +55,7 @@ installTables(sqlite3, db, (q) => {
   const cols = {}, text = {};
   let bin = null;
   for (const f of q.fields) {
-    if (f === "x" || f === "y") { cols[f] = Int32Array.from(rows, (r) => Math.round(r[f] * 1e5)); continue; }
+    if (f === "x" || f === "y") { cols[f] = Int32Array.from(rows, (r) => Math.round(r[f] * 1e7)); continue; }
     if (f === "shape_bin") {
       const each = rows.map((r) => (r.g ? [...toBin(r.g)] : [])), starts = new Int32Array(rows.length + 1);
       each.forEach((b, i) => (starts[i + 1] = starts[i] + b.length));

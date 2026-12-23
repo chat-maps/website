@@ -13,7 +13,7 @@ const f = (type, geometry, more = {}) => ({ type: "Feature", properties: { build
 test("pois.shape: a way's point stand-in is none; a node's point and a way's outline, theirs", () => {
   const rows = poiRows([f("way", pt, { "@pt": 3 }), f("relation", pt), f("node", pt), f("way", ring)], q);
   assert.deepEqual(rows.map((r) => r.shape), ["", "", JSON.stringify(pt), JSON.stringify(ring)]);
-  assert.deepEqual([rows[0].x, rows[0].y], [-8050000, 4340000]); // (its point, still: geom)
+  assert.deepEqual([rows[0].x, rows[0].y], [-805000000, 434000000]); // (its point, still: geom; 1e-7°, #805)
 });
 
 test("pois: a way's point is in its shape (#582): an L-shaped park's, not its box's middle", () => {
@@ -22,10 +22,11 @@ test("pois: a way's point is in its shape (#582): an L-shaped park's, not its bo
   const park = { type: "Feature", geometry: { type: "Polygon", coordinates: [L] }, properties: { "@type": "way", "@id": 1, leisure: "park", "@bbox": [-80.6, 43.4, -80.4, 43.6] } };
   const [r] = poiRows([park], q);
   // (The widest span of the scanline through its middle, 43.5: the L's arm.)
-  assert.deepEqual([r.x, r.y], [-8058000, 4350000]);
+  // (On the map data's grid, as the build's label points are: #805.)
+  assert.deepEqual([r.x, r.y], [-805800015, 435000014]);
   // A line's: its middle point, on it.
   const road = { type: "Feature", geometry: { type: "LineString", coordinates: [[0, 0], [1, 1], [2, 0]] }, properties: { "@type": "way", "@id": 2, leisure: "park", "@bbox": [0, 0, 2, 1] } };
-  assert.deepEqual(Object.values(poiRows([road], q)[0]), [100000, 100000]);
+  assert.deepEqual(Object.values(poiRows([road], q)[0]), [10000026, 10000001]); // ([1, 1], on the grid)
 });
 
 test("pois.popularity (#596): its wikidata's rank from the name index's qrank.bin, 0 none; empty with no ranks", () => {
