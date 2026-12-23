@@ -8,7 +8,8 @@ import { readFileSync } from "node:fs";
 import { norm } from "../js/core/filters.js";
 import { houseNumbers, placeScore } from "../js/core/pins.js";
 import { mallPhrase } from "../js/plugins/within/index.js";
-import { nameKeys, keyStreet, cellOf, nameFeature } from "../js/goblin/names.js";
+import { nameKeys, keyStreet, cellOf, nameFeature, toE7 } from "../js/goblin/names.js";
+import { toCell } from "../js/goblin/codec.js";
 import { goblin } from "./goblin.helper.mjs";
 
 const corpus = JSON.parse(readFileSync(new URL("fixtures/probe-corpus.json", import.meta.url)));
@@ -47,9 +48,12 @@ test("probe: cells and scores as the browser works them out", () => {
   same("cellOf", points.flatMap((p) => [8, 10, 12].map((z) => ["cellOf", p[0], p[1], z])), (x, y, z) => cellOf([x, y], z));
   const scores = corpus.kinds.flatMap((kind, i) => {
     const [x, y] = points[i];
-    return [0, 1].map((flags) => ["placeScore", flags, kind, i % 3 ? 0 : 6 + (i % 20), Math.round(x * 1e5), Math.round(y * 1e5)]);
+    // (Its point as names.rs has a row's, its cell, #805; the browser's, read back as E7s.)
+    const [cx, cy] = toCell([x, y]);
+    return [0, 1].map((flags) => ["placeScore", flags, kind, i % 3 ? 0 : 6 + (i % 20), cx, cy]);
   });
-  same("placeScore", scores, (flags, kind, area, x, y) => placeScore(nameFeature({ name: "x", flags: String(flags), kind, area: String(area), x: String(x), y: String(y) })));
+  const [ex, ey] = toE7(true);
+  same("placeScore", scores, (flags, kind, area, x, y) => placeScore(nameFeature({ name: "x", flags: String(flags), kind, area: String(area), x: String(ex(x)), y: String(ey(y)) })));
 });
 
 test("probe: Math's log, log10 and cos, to the bit (goblin-rs's jsmath)", () => {

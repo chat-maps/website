@@ -5,6 +5,8 @@
 // build's: with its part's dictionary). What the build and the reader share, and the reader.
 import { norm } from "../core/filters.js";
 import { zstdDecoder } from "./zstd.js";
+import { CELL } from "./codec.js";
+import { lonFromX, latFromY } from "../gob/mercator.js";
 
 // The decoder's wasm, beside this file: found from js/core/ too, where the page's bundle is
 // (tools/build.mjs BUNDLE_DIR).
@@ -97,10 +99,18 @@ export const plainStreet = (s) => norm(s).trim();
  *  row leaves out a street that's this. */
 export const keyStreet = (k) => k.replace(/(^|\s)(\S)/gu, (m, a, b) => a + b.toUpperCase());
 
-/** The corner of a map cell ("z/x/y", its west and south), in the rows' units (1e-5°):
- *  the local and top tables' rows hold their places from their cell's corner. */
-export function cellCorner(cell) {
+// A row's point as the index has it: names-7's, its cell of the map data's grid (codec.js
+// toCell, #805: as the tiles have it); before, whole 1e-5°. As read (blockRows), whole
+// 1e-7° (E7), either way: the SQL page's tables' unit, shape_bin's.
+export const E7 = 1e7;
+/** An index's x and y as E7s: [of x, of y]. */
+export const toE7 = (cells) => (cells ? [(x) => Math.round(lonFromX(x * CELL) * E7), (y) => Math.round(latFromY(y * CELL) * E7)] : [(x) => x * 100, (y) => y * 100]);
+const E7_OF = [toE7(false), toE7(true)];
+/** The corner of a map cell ("z/x/y", its west and south), in the index's units (cells,
+ *  or 1e-5°): the local and top tables' rows hold their places from their cell's corner. */
+export function cellCorner(cell, cells = false) {
   const [z, x, y] = cell.split("/").map(Number), n = 2 ** z;
+  if (cells) { const side = 2 ** (26 - z); return [x * side - 2 ** 25, 2 ** 25 - (y + 1) * side]; }
   return [Math.round((x / n) * 360e5 - 180e5), Math.round((Math.atan(Math.sinh(Math.PI * (1 - (2 * (y + 1)) / n))) * 180e5) / Math.PI)];
 }
 
@@ -168,7 +178,8 @@ export function cellsOf(box, near, max = 9) {
 /** A block's text as rows (keys whole, the area's start and all): with `want` (some of
  *  `fields`), only those and the key; a row's other fields aren't split out or worked
  *  out. (As openNames' search reads them, and a decoding worker: js/goblin/namesdecode.js.) */
-export function blockRows(text, fields, table, pre, want, kinds) {
+export function blockRows(text, fields, table, pre, want, kinds, cells = false) {
+  const [ex, ey] = E7_OF[+cells];
   const has = (k) => !want || want.includes(k), osm = has("osm");
   // (addrst, its numbers wanted: a row an address, as addrcell's, #574.)
   const spread = table === "addrst" && !!want?.includes("number"), numbersAt = fields.indexOf("numbers") + 1, spreadOut = [];
@@ -194,16 +205,18 @@ export function blockRows(text, fields, table, pre, want, kinds) {
         if (has("a")) r.a ||= keyStreet(a);
         if (has("b")) r.b ||= keyStreet(b);
       }
+      if (has("x") && r.x) r.x = String(ex(+r.x));
+      if (has("y") && r.y) r.y = String(ey(+r.y));
       continue;
     }
     if (table === "addrst") {
       const bar = key.indexOf("|");
       if (street) r.street ||= keyStreet(key.slice(bar + 1));
       if (spread && f[numbersAt]) {
-        const [cx, cy] = cellCorner(key.slice(pre.length, bar));
+        const [cx, cy] = cellCorner(key.slice(pre.length, bar), cells);
         for (const e of f[numbersAt].split(" ")) {
           const [num, dx, dy, ids] = e.split(",");
-          const one = { ...r, number: num, x: String(+dx + cx), y: String(+dy + cy) };
+          const one = { ...r, number: num, x: String(ex(+dx + cx)), y: String(ey(+dy + cy)) };
           if (osm) one.osm = ids || "";
           spreadOut.push(one);
         }
@@ -215,11 +228,10 @@ export function blockRows(text, fields, table, pre, want, kinds) {
       if (number) r.number ||= key.slice(bar + 1, sp);
       if (street) r.street ||= keyStreet(key.slice(sp + 1));
     } else if (kind && r.kind && !r.kind.includes("=")) r.kind = kinds[parseInt(r.kind, 36)];
-    if (corner) {
-      const [cx, cy] = cellCorner(table === "tiers" ? key.slice(key.lastIndexOf("|") + 1) : key.slice(pre.length, key.indexOf("|")));
-      if (has("x")) r.x = String(+r.x + cx);
-      if (has("y")) r.y = String(+r.y + cy);
-    }
+    let cx = 0, cy = 0;
+    if (corner) [cx, cy] = cellCorner(table === "tiers" ? key.slice(key.lastIndexOf("|") + 1) : key.slice(pre.length, key.indexOf("|")), cells);
+    if (has("x") && r.x != null && r.x !== "") r.x = String(ex(+r.x + cx));
+    if (has("y") && r.y != null && r.y !== "") r.y = String(ey(+r.y + cy));
   }
   return spread ? spreadOut : out;
 }
@@ -244,7 +256,7 @@ export const entriesOf = (list) => {
 /** A names-6 index's tables as names-5's: each part's file and start, and its top list's
  *  entries [first key, offset, length] (once: the index, changed, given back). */
 export function namesTables(index) {
-  if (index.format !== "names-6") return index;
+  if (index.format !== "names-6" && index.format !== "names-7") return index;
   for (const [name, t] of Object.entries(index.tables)) {
     if (t.parts) continue;
     let start = 0;
@@ -266,10 +278,10 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch, decod
   const res = await fetchFn(`${base}/index.json`);
   if (!res.ok) throw new Error(`names: ${base}/index.json: HTTP ${res.status}`);
   const index = await res.json();
-  if (!["names-4", "names-5", "names-6"].includes(index.format)) throw new Error(`names: ${base}: unknown format ${index.format}`);
+  if (!["names-4", "names-5", "names-6", "names-7"].includes(index.format)) throw new Error(`names: ${base}: unknown format ${index.format}`);
   // (names-6: a table's parts as their starts, each from the one before, and its lists as
   // their first's offset then [first key, length] each: read as names-5's.)
-  const six = index.format === "names-6";
+  const six = index.format === "names-6" || index.format === "names-7";
   namesTables(index);
   const areas = index.areas || [{ id: "", box: [-180, -90, 180, 90] }];
   const preOf = (id) => (id ? `${id}~` : "");
@@ -397,7 +409,9 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch, decod
   // number in index.kinds (base 36), a local or top row's place from its cell's corner,
   // an address's number and street left out when its key says them.
   const kinds = index.kinds || [];
-  const rowsOf = async (t, block, fields, table, pre, want) => blockRows(await unzstd(t, block), fields, table, pre, want, kinds);
+  // (names-7 says it: `cells`, #805. One without, whole 1e-5°.)
+  const cells = !!index.cells;
+  const rowsOf = async (t, block, fields, table, pre, want) => blockRows(await unzstd(t, block), fields, table, pre, want, kinds, cells);
   // A block's rows, kept once read, for search: typing on reads the same blocks again, and
   // decoding them again was most of a keystroke's time. (At most PARSED blocks: then afresh.)
   const parsedRows = new Map();
@@ -475,7 +489,7 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch, decod
     if (decode) {
       // (In a worker, `decode`: the block's bytes and its dictionary's, there.)
       const [bytes, dict] = await Promise.all([read(t, b[1], b[2]), dictBytesOf(t, b[1])]);
-      ({ n, cols } = await decode({ bytes, dict, fields: fieldsOf(table), table, pre, want, kinds, edge, whole }));
+      ({ n, cols } = await decode({ bytes, dict, fields: fieldsOf(table), table, pre, want, kinds, cells, edge, whole }));
     } else {
       let rows = await rowsOf(t, b, fieldsOf(table), table, pre, want);
       if (edge) rows = rows.filter((r) => r.key.startsWith(whole));
@@ -525,7 +539,7 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch, decod
     const t = index.tables[table];
     if (t) await blocksOf(t, preOf(areaOf(area)) + prefix, maxPages);
   }
-  return { index, areasFor, search, searchColumns, plan, warm, traffic };
+  return { index, cells, areasFor, search, searchColumns, plan, warm, traffic };
 }
 
 /** A names row as a feature for js/core/pins.js: its names, kind and address, at its
@@ -539,7 +553,7 @@ export function nameFeature(r) {
   const properties = { name: r.name, ...(r.also ? { alt_name: r.also } : {}), ...(k === "route" ? { type: "route" } : {}), ...(k ? { [k]: v } : {}), ...(+r.flags & 1 ? { wikidata: "Q" } : {}), ...address };
   // (Where it is, for a place with no address: "near King Street", worked out when built.)
   const where = r.where ? { where: r.where } : {};
-  const x = +r.x / 1e5, y = +r.y / 1e5;
+  const x = +r.x / E7, y = +r.y / E7;
   if (!+r.area) return { type: "Feature", properties, ...where, geometry: { type: "Point", coordinates: [x, y] } };
   const half = Math.sqrt(2 ** +r.area) / 2, dy = half / 110540, dx = half / (111320 * Math.cos((y * Math.PI) / 180));
   return { type: "Feature", properties, ...where, point: [x, y], geometry: { type: "Polygon", coordinates: [[[x - dx, y - dy], [x + dx, y - dy], [x + dx, y + dy], [x - dx, y + dy], [x - dx, y - dy]]] } };
@@ -547,5 +561,5 @@ export function nameFeature(r) {
 
 /** An addr row as a feature for js/core/pins.js addressMatches. */
 export function addressFeature(r) {
-  return { type: "Feature", properties: { "addr:housenumber": r.number, "addr:street": r.street, ...(r.city ? { "addr:city": r.city } : {}) }, geometry: { type: "Point", coordinates: [+r.x / 1e5, +r.y / 1e5] } };
+  return { type: "Feature", properties: { "addr:housenumber": r.number, "addr:street": r.street, ...(r.city ? { "addr:city": r.city } : {}) }, geometry: { type: "Point", coordinates: [+r.x / E7, +r.y / E7] } };
 }

@@ -16,9 +16,10 @@ test("address rows with ids: the ids after the city; addrst's numbers each with 
   const cell = "10/284/373", [cx, cy] = cellCorner(cell);
   const text = `0\t${cell}|35 dekay street\t\t\tKitchener\tw1a;n9\t10\t20`;
   const [r] = blockRows(text, ADDR_OSM_FIELDS, "addrcell", "", ["number", "street", "city", "osm", "x", "y"], []);
-  assert.deepEqual([r.number, r.street, r.city, r.osm, +r.x - cx, +r.y - cy], ["35", "Dekay Street", "Kitchener", "w1a;n9", 10, 20]);
+  // (A names-6 block: whole 1e-5°, read as E7s, x 100.)
+  assert.deepEqual([r.number, r.street, r.city, r.osm, +r.x / 100 - cx, +r.y / 100 - cy], ["35", "Dekay Street", "Kitchener", "w1a;n9", 10, 20]);
   const st = `0\t${cell}|dekay street\t\t1a\t35,10,20,w1a;n9 37,30,40,n4`;
-  assert.deepEqual(blockRows(st, STREET_FIELDS, "addrst", "", ["number", "street", "x", "y", "osm"], []).map((r) => [r.number, r.osm, +r.x - cx]), [["35", "w1a;n9", 10], ["37", "n4", 30]]);
+  assert.deepEqual(blockRows(st, STREET_FIELDS, "addrst", "", ["number", "street", "x", "y", "osm"], []).map((r) => [r.number, r.osm, +r.x / 100 - cx]), [["35", "w1a;n9", 10], ["37", "n4", 30]]);
   // (Not asked for: as before, its points all the same.)
-  assert.deepEqual(blockRows(st, STREET_FIELDS, "addrst", "", ["number", "x"], []).map((r) => [r.number, r.osm, +r.x - cx]), [["35", undefined, 10], ["37", undefined, 30]]);
+  assert.deepEqual(blockRows(st, STREET_FIELDS, "addrst", "", ["number", "x"], []).map((r) => [r.number, r.osm, +r.x / 100 - cx]), [["35", undefined, 10], ["37", undefined, 30]]);
 });

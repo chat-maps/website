@@ -8,7 +8,13 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync, gunzipSync, zstdDecompressSync, zstdCompressSync } from "node:zlib";
 import { execFileSync } from "node:child_process";
-import { encodeTile } from "../js/goblin/codec.js";
+import { encodeTile, toCell, fromCell } from "../js/goblin/codec.js";
+
+// A point as the index has it since #805: its cell of the map data's grid (`cell`), read
+// back as its point to 7 decimals (`grid`), whole 1e-7° as rows give it (`e7`).
+const cell = (lon, lat) => toCell([lon, lat]);
+const grid = (lon, lat) => fromCell(...cell(lon, lat)).map((v) => Math.round(v * 1e7) / 1e7);
+const e7 = (lon, lat) => grid(lon, lat).map((v) => Math.round(v * 1e7));
 import { cellOf, nameKeys, namesTables, entriesOf } from "../js/goblin/names.js";
 import { nameSearch } from "../js/core/namesearch.js";
 import { nameSuggestions, pinsForName, addressMatches, suggestionLines } from "../js/core/pins.js";
@@ -89,7 +95,8 @@ test("names: keys from each word on; a name written without spaces, from each wo
 
 test("names: built in blocks and pages, every row found again", async () => {
   const index = indexOf(out);
-  assert.equal(index.format, "names-6");
+  assert.equal(index.format, "names-7");
+  assert.equal(index.cells, true);
   assert.ok(index.tables.names.pages.length > 1, "more than one page of blocks");
   // Every street called "Street 1…": 1, 10-19, 100-199, 1000-1999, 10000-19999.
   const fs = await search.named("street 1", { bbox });
@@ -121,7 +128,7 @@ test("names: suggestions as typed, by any of a place's names, any word of it", a
 
 test("names: a name to pin, and one only part of a longer name", async () => {
   const { pin } = pinsForName(await search.named("egg fountain", { bbox }), "egg fountain");
-  assert.deepEqual([pin.label, pin.lng, pin.lat], ["Break", -80.5433, 43.4717]);
+  assert.deepEqual([pin.label, pin.lng, pin.lat], ["Break", ...grid(-80.5433, 43.4717).map((v) => Math.round(v * 1e6) / 1e6)]); // (a pin's, to 6 decimals)
   assert.equal((await search.named("egg", { bbox })).length, 2); // a word of it (and of the route below)
   assert.equal((await search.named("eg", { bbox })).length, 0); // not part of a word
   // A route: found by its name ("show the egg fountain express"), but no pin.
@@ -254,12 +261,13 @@ test("names: rows written short, read back whole: kinds as numbers, places from 
   const names = written(out, "names"), local = written(out, "local"), addr = written(out, "addr");
   assert.ok(!names.includes("amenity=cafe") && names.includes("amenity=library"));
   const [lib] = await search.like("dana p", { bbox, near });
-  assert.deepEqual([lib.properties.amenity, lib.geometry.coordinates], ["library", [-80.542, 43.4699]]);
-  assert.ok(!local.includes("-8054200") && names.includes("-8054200"), "a local row's place is from its cell's corner");
+  assert.deepEqual([lib.properties.amenity, lib.geometry.coordinates], ["library", grid(-80.542, 43.4699)]);
+  const libX = String(cell(-80.542, 43.4699)[0]);
+  assert.ok(!local.includes(libX) && names.includes(libX), "a local row's place is from its cell's corner");
   const ix = await (await import("../js/goblin/names.js")).openNames("https://x.test/names", { fetch: fileFetch(out) });
   const { likeliest } = await import("../js/goblin/names.js");
   const row = (await likeliest(ix, [`8/${cellOf([-80.542, 43.4699], 8)}`], "dan")).find((r) => r.name === "Dana Porter Library"); // (the tiers table's)
-  assert.deepEqual([row.x, row.y, row.kind], ["-8054200", "4346990", "amenity=library"]);
+  assert.deepEqual([row.x, row.y, row.kind], [...e7(-80.542, 43.4699).map(String), "amenity=library"]);
   const dekay = (await ix.search("addr", "35 dekay")).rows[0], queen = (await ix.search("addr", "55 queen")).rows[0];
   assert.deepEqual([dekay.number, dekay.street, dekay.city], ["35", "Dekay Street", "Kitchener"]);
   assert.deepEqual([queen.number, queen.street], ["54-56", "Queen Street North"]); // a range: its number as tagged
@@ -447,7 +455,7 @@ test("names: AREAS_ONLY builds just those areas; a bad AREAS fails the build", a
   const index = indexOf(east);
   assert.deepEqual(index.areas, [{ id: "01", box: [-80.5, -90, 180, 90] }]);
   const s = nameSearch("https://x.test/names", { fetch: fileFetch(east) });
-  assert.deepEqual((await s.named("casa loma", { bbox })).map((f) => f.geometry.coordinates), [[-80.45, 43.41]]); // the castle, east of the cut
+  assert.deepEqual((await s.named("casa loma", { bbox })).map((f) => f.geometry.coordinates), [grid(-80.45, 43.41)]); // the castle, east of the cut
   assert.deepEqual((await s.named("egg fountain", { bbox })).filter((f) => f.properties.type !== "route"), []); // (the route is on the cut)
   assert.throws(() => sidecar(RECORDS.slice(0, 3), { AREAS: areasFile, AREAS_ONLY: "2" }), /AREAS_ONLY=2/);
   assert.throws(() => sidecar(RECORDS.slice(0, 3), { AREAS_ONLY: "0" }), /AREAS_ONLY=0/);
@@ -481,8 +489,8 @@ test("names: CROSSINGS's points, a pair of streets a row each way round, found b
   const n = await openNames("https://x.test/names", { fetch: fileFetch(out) });
   const { rows } = await n.search("cross", "king street north|university avenue w");
   assert.deepEqual(rows.map((r) => [r.key, r.a, r.b, +r.x, +r.y]), [
-    ["king street north|university avenue west", "King Street North", "University Avenue West", -8045000, 4341000],
-    ["king street north|university avenue west", "King Street North", "University Avenue West", -8052280, 4347610],
+    ["king street north|university avenue west", "King Street North", "University Avenue West", ...e7(-80.45, 43.41)],
+    ["king street north|university avenue west", "King Street North", "University Avenue West", ...e7(-80.5228, 43.4761)],
   ]);
   assert.deepEqual((await n.search("cross", "")).rows.map((r) => r.key), [
     "king st n|queen street",

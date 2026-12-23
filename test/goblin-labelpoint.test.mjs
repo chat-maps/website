@@ -34,7 +34,7 @@ test("goblin names: an L-shaped park's place is in it, not its box's middle (#58
     const ix = await openNames("names://x", { fetch });
     const inL = ([x, y]) => (x >= -80.6 && x <= -80.4 && y >= 43.4 && y <= 43.44) || (x >= -80.6 && x <= -80.56 && y >= 43.4 && y <= 43.6);
     const [park] = (await ix.search("names", "ell park", { maxBlocks: 1e9 })).rows;
-    const at = (r) => [+r.x / 1e5, +r.y / 1e5];
+    const at = (r) => [+r.x / 1e7, +r.y / 1e7];
     assert.ok(park, "the park found");
     assert.ok(inL(at(park)), `the park at ${at(park)}`);
     const [addr] = (await ix.search("addr", "5 notch")).rows;

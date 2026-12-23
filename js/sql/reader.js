@@ -189,13 +189,6 @@ function answerRows(meta, chunks, fields) {
 // piece, then that piece's rest and the next, then twice as many pieces at a time (read
 // side by side). A first batch says the scan's id, for the next: { scan }.
 const scans = new Map();
-// A names chunk's points in the tables' units (tables.js E7, #805): the index's are whole
-// 1e-5 degrees. (A copy: names.js keeps its chunks, read again.)
-const asE7 = (c) => {
-  const cols = { ...c.cols };
-  for (const k of ["x", "y"]) if (cols[k]) cols[k] = cols[k].map((v) => v * 100);
-  return { ...c, cols };
-};
 let lastScan = 0;
 const meets = ([w, s, e, n], b) => !b || (w <= b[2] && e >= b[0] && s <= b[3] && n >= b[1]);
 function cellBox(cell) {
@@ -225,7 +218,7 @@ async function search(q) {
   const [p] = pieces;
   const first = await names.searchColumns(scan.table, p.prefix, { area: p.area, maxBlocks: 2, partial: true, fields: scan.fields });
   withinBudget();
-  const chunks = first.chunks.map((c) => ({ ...asE7(c), area: p.area, from: 0 }));
+  const chunks = first.chunks.map((c) => ({ ...c, area: p.area, from: 0 }));
   scan.skip = chunks.reduce((k, c) => k + c.n, 0);
   if (!first.more) { scan.at = 1; scan.skip = 0; }
   return finish(scan, chunks);
@@ -253,7 +246,7 @@ async function more({ scan: id }) {
   let bytes = 0, n = 0;
   while (n < want && (n === 0 || bytes + fresh(plans[n]) <= budget - spent)) bytes += fresh(plans[n++]);
   const group = scan.pieces.slice(scan.at, scan.at + n);
-  const found = await Promise.all(group.map(async ({ area, prefix }, i) => skipped((await names.searchColumns(scan.table, prefix, { area, maxBlocks: Infinity, fields: scan.fields })).chunks.map((c) => ({ ...asE7(c), area, from: 0 })), i ? 0 : scan.skip)));
+  const found = await Promise.all(group.map(async ({ area, prefix }, i) => skipped((await names.searchColumns(scan.table, prefix, { area, maxBlocks: Infinity, fields: scan.fields })).chunks.map((c) => ({ ...c, area, from: 0 })), i ? 0 : scan.skip)));
   withinBudget();
   scan.at += group.length;
   scan.skip = 0;
