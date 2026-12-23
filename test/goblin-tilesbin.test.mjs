@@ -130,7 +130,7 @@ test("tiles.bin: a box reads only its pieces, the same tiles", async () => {
   const dir = mkdtempSync(join(tmpdir(), "tilepieces-"));
   try {
     const tiles = piecesTiles();
-    writeIndex(dir, { format: "goblin-10", source: { guid: "g" }, tiles }, { binary: true });
+    writeIndex(dir, { format: "goblin-14", source: { guid: "g" }, tiles }, { binary: true });
     const asked = [];
     const fetch = async (url, opts) => {
       const file = url.slice("base/".length).split("?")[0];

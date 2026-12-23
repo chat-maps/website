@@ -91,7 +91,7 @@ test("relations.bin: each relation by its id, its tile's own theme alone read", 
 });
 
 test("relations.bin: a build without one says it can't", async () => {
-  const fetch = async () => new Response(JSON.stringify({ format: "goblin-13", tiles: [], pack: "tiles.pack" }));
+  const fetch = async () => new Response(JSON.stringify({ format: "goblin-14", tiles: [], pack: "tiles.pack" }));
   const g = await openGoblin("base", { fetch });
   assert.equal(g.hasRelations, false);
   await assert.rejects(g.relation(1), /can't look up relations by id/);

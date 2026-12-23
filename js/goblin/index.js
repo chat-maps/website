@@ -63,24 +63,9 @@ export function meetsAny(boxes) {
 }
 
 const gunzip = (res) => new Response(res.body.pipeThrough(new DecompressionStream("gzip")));
-// "goblin-0": gzipped JSON; "goblin-1": gzipped binary (js/goblin/codec.js).
-const FORMATS = {
-  "goblin-0": { ext: "json.gz", read: async (res) => JSON.parse(await gunzip(res).text()) },
-  "goblin-1": { ext: "bin.gz", read: async (res) => decodeTile(new Uint8Array(await gunzip(res).arrayBuffer())) },
-  "goblin-2": { packed: true, codec: 1 }, // themed, packed: loadFor
-  "goblin-3": { packed: true, codec: 2 }, // the same, with codec.js version 2
-  "goblin-4": { packed: true, codec: 3 }, // and with version 3
-  "goblin-5": { packed: true, codec: 4 }, // and with version 4
-  "goblin-6": { packed: true, codec: 5 }, // and with version 5
-  "goblin-7": { packed: true, codec: 6 }, // and with version 6: buildings found in the tiles by a point
-  "goblin-8": { packed: true, codec: 7 }, // and with version 7: lakes drawn from the tiles from a zoom
-  "goblin-9": { packed: true, codec: 8 }, // and with version 8: woods, wetlands and streams as dots until 14, and whole numbers kept as numbers
-  "goblin-10": { packed: true, codec: 8 }, // and with poi in pieces (t.pieces, js/goblin/themes.js poiPieces)
-  "goblin-11": { packed: true, codec: 9 }, // and with version 9: square rings' first corners to 1e-6° (#330)
-  "goblin-12": { packed: true, codec: 10 }, // and with version 10: parents and junctions (#646)
-  "goblin-13": { packed: true, codec: 11 }, // and with version 11: on the tile grid, mostly-square rings
-  "goblin-14": { packed: true, codec: 11 }, // and themes in blocks, each with its box (t.blocks, #724)
-};
+// The one format read (#785): goblin-rs themed's, goblin-14: themed packs, codec.js version
+// 11, themes in blocks each with its box (t.blocks, #724). Older builds don't open.
+const FORMAT = "goblin-14", PACK_CODEC = 11;
 // Pieces not asked for between two that are, at most this many bytes: read too, in the
 // same request (and kept), rather than two requests.
 const GAP = 32768; // (what a request costs, as REQUEST says)
@@ -138,8 +123,8 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     if (!r.ok) throw new Error(`goblin: ${base}/${index.tiles.file}: HTTP ${r.status}`);
     index.tiles = decodeTiles(new Uint8Array(await gunzip(r).arrayBuffer()));
   }
-  const format = FORMATS[index.format || "goblin-0"];
-  if (!format) throw new Error(`goblin: ${base}: unknown format ${index.format}`);
+  if (index.format !== FORMAT) throw new Error(`goblin: ${base} is ${index.format || "goblin-0"}: this reader opens ${FORMAT} only (a build since 2026-12-21d, #785)`);
+  const format = { codec: PACK_CODEC };
   // The tiles known (all of them, but for the pieces not read yet), and each one's place
   // in the list (the head columns', below).
   const byTip = new Map(), tileAt = new Map();
@@ -248,14 +233,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     return { bytes, fromCache: !!e && e.transferSize === 0 && e.encodedBodySize > 0 };
   };
   const gunzipBytes = async (bytes) => new Uint8Array(await new Response(new Response(bytes).body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
-  // goblin-0/1: a tile's records, whole: { records, bytes }.
-  const loadTile = (tip) => cached(tip, async () => {
-    const t = byTip.get(tip);
-    const r = partsCount ? new Response((await range(`tile ${tip}`, t.offset, t.bytes)).bytes) : await fetchFn(`${base}/tiles/${tip}.${format.ext}${bustQ()}`);
-    if (!r.ok) throw new Error(`goblin: tile ${tip}: HTTP ${r.status}`);
-    return { records: await format.read(r), bytes: t.bytes };
-  });
-  // goblin-2 to -6: a tile's head (js/goblin/themes.js), then the themes `need` (bits) asks for,
+  // A tile's head (js/goblin/themes.js), then the themes `need` (bits) asks for,
   // neighbouring ones in one read.
   // Each loads what it's asked for, and adds to `reads` a [piece, bytes, downloaded?,
   // requests] for it (js/core/data.js adds them up for the timer).
@@ -284,7 +262,6 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   // Heads read ahead of a query: key -> the reads they made, not yet counted.
   const prefetched = new Map();
   const prefetch = (bbox) => {
-    if (!format.packed) return;
     tilesFor(bbox).then((box) => prefetchTiles(box), () => {});
   };
   const prefetchTiles = (box) => {
@@ -624,11 +601,6 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   };
   // (plan: what it would read of the tile's themes, { need, bytes }, not read.)
   const loadFor = async (tip, filter, everything, names, exact, ways, reads, bbox, skip = 0, noHuge = false, fromColumns = null, plan = false, inBox = null) => {
-    if (!format.packed && plan) return { records: [], need: ~0, bytes: byTip.get(tip).bytes };
-    if (!format.packed) {
-      reads.push([`${base}|${tip}`, byTip.get(tip).bytes, !cache.has(tip)]);
-      return loadTile(tip);
-    }
     const t = byTip.get(tip);
     if (fromColumns !== null) {
       // (The columns said; the head isn't read. Its huge shapes: only if a theme is.)
@@ -658,8 +630,8 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   // The named-areas copy (#383, goblin-rs kinds COPY=areas) is the same format:
   // one kind, every theme's named areas, for query's `areas` ("what's this in?").
   const COPY_VERSIONS = [2, 3];
-  const hasKinds = COPY_VERSIONS.includes(index.kinds?.version) && format.packed;
-  const hasAreas = useAreas && COPY_VERSIONS.includes(index.areas?.version) && format.packed;
+  const hasKinds = COPY_VERSIONS.includes(index.kinds?.version);
+  const hasAreas = useAreas && COPY_VERSIONS.includes(index.areas?.version);
   // A copy: { stem, pre (its pieces' cache keys': "k", "a"), dir (its index, once read) }.
   const KINDS = { stem: "kinds", pre: "k", dir: null }, AREAS = { stem: "areas", pre: "a", dir: null };
   // (Its root, where it has one and tilePieces: its top refs' summaries and kind names
@@ -965,7 +937,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     const [copy, needs] = await Promise.all([
       copyCost(c, within, filter, reads).catch(() => null),
       (async () => {
-        const unread = format.packed ? tiles.filter((t) => !cache.has(`${t.tip}h`)) : [];
+        const unread = tiles.filter((t) => !cache.has(`${t.tip}h`));
         const fromColumns = index.columns && unread.length >= columns ? await needsFromColumns(unread, filter, reads, 0, true) : null;
         return Promise.all(tiles.map(async (t) => (await loadFor(t.tip, filter, false, null, false, false, reads, null, skipOf(t), quick, fromColumns?.get(t.tip) ?? null, true, within)).need));
       })(),
@@ -1041,7 +1013,6 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   // heads. Ranges at most GAP apart are read as one, and what's between them with them:
   // a query reads neighbours so (loadThemes, loadBigs).
   const cut = async (bbox, onProgress) => {
-    if (!format.packed) throw new Error("goblin: a cut needs packed tiles");
     const ts = await tileList((b) => intersects(b, bbox));
     const ranges = [];
     let next = 0, done = 0;
@@ -1078,7 +1049,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   };
 
   // The columns' directory, read now: a query over a big box needs it first.
-  if (index.columns && format.packed) colIndex().catch(() => {});
+  if (index.columns) colIndex().catch(() => {});
   if (hasKinds && kindTiles < Infinity) copyIndex(KINDS).catch(() => {});
 
   return {
@@ -1092,7 +1063,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     // only tiles with the key, and exact: whether true's and null's are exact (#585: older
     // builds' count all the records that may have the key). Null where the sidecar has no counts.
     async counts({ key, bbox, boxes = null, reads = [] }) {
-      if (!(index.columns?.counts || index.columns?.pieces?.counts) || !format.packed) return null;
+      if (!(index.columns?.counts || index.columns?.pieces?.counts) ) return null;
       const ts = await tileList(boxes ? meetsAny(boxes) : (b) => intersects(b, bbox), reads);
       const [entries, counts] = await Promise.all([loadColumn(key, ts, reads), loadColumn(key, ts, reads, COUNTS)]);
       return ts.filter((t) => entries.get(t.tip).length).map((t) => ({ tip: t.tip, zoom: t.zoom, bbox: t.bbox, entries: entries.get(t.tip), counts: counts.get(t.tip), exact: index.columns.exact === 1 }));
@@ -1285,7 +1256,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       // The tiles. A big box: the head columns, where the sidecar has them, say what each
       // tile needs. (Only for the tiles whose heads aren't read already: a head, once
       // read, answers every query, a column only its key's.)
-      const unread = format.packed ? tiles.filter((t) => !cache.has(`${t.tip}h`)) : [];
+      const unread = tiles.filter((t) => !cache.has(`${t.tip}h`));
       const fromColumns = index.columns && !everything && !names && unread.length >= columns
         ? await Promise.all(passes.map(([f, skip]) => needsFromColumns(unread, f, stats.reads, skip, plan))) : null;
       report();
@@ -1307,7 +1278,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
           const bigs = got.map((g) => g.big).filter(Boolean);
           const big = bigs.length < 2 ? bigs[0] || null : new Map(bigs.flatMap((m) => [...m]));
           planned += bytes;
-          if (plan && format.packed && need) {
+          if (plan && need) {
             const u = byTip.get(t.tip);
             for (const x of unitsOf(u)) { const [, , m, bit] = x; if (need & bit && !(u.pieces && bit === 1) && inUnit(x, within)) { const th = THEMES[bit >= 1 << PIECE ? 0 : Math.log2(bit)]; byTheme[th] = (byTheme[th] || 0) + m; } }
           }
@@ -1412,8 +1383,8 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
               signal?.throwIfAborted();
               // (Only the themes its members are likely in: #646.)
               const tt = byTip.get(t.tip);
-              const { records } = format.packed ? await loadThemes(tt, themes, stats.reads, filter) : await loadFor(t.tip, filter, true, null, false, false, stats.reads, null, 0, true);
-              const big = format.packed && tt.big ? bigsOf(tt, (await loadHead(tt, stats.reads)).head) : null;
+              const { records } = await loadThemes(tt, themes, stats.reads, filter);
+              const big = tt.big ? bigsOf(tt, (await loadHead(tt, stats.reads)).head) : null;
               for (const m of records) {
                 const key = m.t + m.id;
                 if (got.has(key)) continue;
