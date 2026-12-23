@@ -68,6 +68,8 @@ pub struct Ctx<'a> {
     pub basemap: bool,
     /// Network ways' junctions (#646), if the GOB has way node IDs.
     pub junctions: Option<crate::junctions::Junctions>,
+    /// The low-zoom tiles' members, while they're built (Pre).
+    pub pre: std::sync::RwLock<Option<Arc<Pre>>>,
 }
 
 #[derive(Clone)]
@@ -171,12 +173,18 @@ impl<'a> Ctx<'a> {
             incomplete: Mutex::new(HashMap::new()),
             basemap: true,
             junctions: None,
+            pre: std::sync::RwLock::new(None),
         }
     }
 
     /// A foreign member, by its tile's export table: its type and ID (the ID None if the
     /// table points past the tile's features). None: no such tile, or not a feature there.
     fn member(&self, tip: i64, tex: i64) -> Option<(u8, Option<u64>)> {
+        if let Some(pre) = self.pre() {
+            if let Some(e) = u32::try_from(tip).ok().zip(u32::try_from(tex).ok()).and_then(|(t, x)| pre.tiles.get(&t)?.1.get(&x)) {
+                return *e;
+            }
+        }
         let ex = u32::try_from(tip).ok().and_then(|t| {
             self.exports.get(t, &|| {
                 let t = self.get_tile(tip)?;
@@ -202,8 +210,22 @@ impl<'a> Ctx<'a> {
     /// A foreign member, by its tile's export table, as walk wants it (None: no such
     /// tile). A relation's from its whole tile, to walk its members in turn.
     fn foreign(&self, tip: i64, tex: i64) -> Option<Found> {
+        // (Pre's, if it has it: a relation there only with its members.)
+        if let Some(pre) = self.pre() {
+            if let Some((m, _)) = u32::try_from(tip).ok().and_then(|t| pre.tiles.get(&t)) {
+                match (tex >= 0).then(|| m.0.get(tex as usize)).flatten() {
+                    None => {}
+                    Some(Exported::Rel(_, j)) if !m.1.contains_key(j) => {}
+                    Some(e) => return Some(Self::found_in(m, Some(e))),
+                }
+            }
+        }
         let m = self.exported(tip)?;
-        Some(match (tex >= 0).then(|| m.0.get(tex as usize)).flatten() {
+        Some(Self::found_in(&m, (tex >= 0).then(|| m.0.get(tex as usize)).flatten()))
+    }
+
+    fn found_in(m: &Arc<Members>, e: Option<&Exported>) -> Found {
+        match e {
             None | Some(Exported::Bad) => Found::Bad,
             Some(Exported::Way(g, area)) => Found::Way(g.as_ref().map(|(x, y, b)| coords_of(*x, *y, b)), *area),
             Some(Exported::Node(p)) => Found::Node(*p),
@@ -211,11 +233,20 @@ impl<'a> Ctx<'a> {
                 true => Found::Rel(RelRef::Cached(m.clone(), *j)),
                 false => Found::Bad,
             },
-        })
+        }
+    }
+
+    fn pre(&self) -> Option<Arc<Pre>> {
+        self.pre.read().unwrap().clone()
     }
 
     /// A foreign parent relation, by its tile's export table, if it's a route: its ID and name.
     fn foreign_route(&self, tip: i64, tex: i64) -> Option<(u64, Str)> {
+        if let Some(pre) = self.pre() {
+            if let Some(Exported::Rel(r, _)) = u32::try_from(tip).ok().zip(usize::try_from(tex).ok()).and_then(|(t, x)| pre.tiles.get(&t)?.0 .0.get(x)) {
+                return r.clone();
+            }
+        }
         match self.exported(tip)?.0.get(usize::try_from(tex).ok()?)? {
             Exported::Rel(r, _) => r.clone(),
             _ => None,
@@ -450,7 +481,28 @@ pub enum Exported {
 }
 
 /// A tile's exported features, per tex.
-pub struct Members(Vec<Exported>, HashMap<u32, RelEntry>);
+pub struct Members(Ex, HashMap<u32, RelEntry>);
+
+/// A Members' exported features: all of a tile's, or (Pre's) those wanted, by export index.
+pub enum Ex {
+    Dense(Vec<Exported>),
+    Sparse(HashMap<u32, Exported>),
+}
+
+impl Ex {
+    fn get(&self, tex: usize) -> Option<&Exported> {
+        match self {
+            Ex::Dense(v) => v.get(tex),
+            Ex::Sparse(m) => u32::try_from(tex).ok().and_then(|t| m.get(&t)),
+        }
+    }
+    fn len_and_iter(&self) -> (usize, Box<dyn Iterator<Item = &Exported> + '_>) {
+        match self {
+            Ex::Dense(v) => (v.capacity(), Box::new(v.iter())),
+            Ex::Sparse(m) => (m.capacity(), Box::new(m.values())),
+        }
+    }
+}
 
 /// A relation of a member tile, as walk wants it without the tile (#317's caches left
 /// these to decode their whole tile): the exported ones, and the relations in the same
@@ -473,36 +525,37 @@ enum Target {
 
 impl Members {
     fn of(t: &Tile, strings: &[Str]) -> Members {
-        Members(
-            t.exports
-                .iter()
-                .map(|&j| {
-                    if j < 0 || j as usize >= t.count() {
-                        return Exported::Bad;
-                    }
-                    let j = j as usize;
-                    match t.type_of(j) {
-                        WAY => Exported::Way(t.way_geom(j), t.is_area(j)),
-                        NODE => Exported::Node(t.node_xy(j)),
-                        _ => Exported::Rel(
-                            t.tags(j, strings).and_then(|tags| {
-                                let name = get(&tags, "name")?;
-                                (get(&tags, "type") == Some("route")).then(|| (t.ids[j], Str::from(name)))
-                            }),
-                            j as u32,
-                        ),
-                    }
-                })
-                .collect(),
-            rel_entries(t, strings),
-        )
+        Members(Ex::Dense(t.exports.iter().map(|&j| exported_of(t, strings, j)).collect()), rel_entries(t, strings))
+    }
+}
+
+/// The tile's feature j (an export table's entry) as Members keeps it.
+fn exported_of(t: &Tile, strings: &[Str], j: i32) -> Exported {
+    if j < 0 || j as usize >= t.count() {
+        return Exported::Bad;
+    }
+    let j = j as usize;
+    match t.type_of(j) {
+        WAY => Exported::Way(t.way_geom(j), t.is_area(j)),
+        NODE => Exported::Node(t.node_xy(j)),
+        _ => Exported::Rel(
+            t.tags(j, strings).and_then(|tags| {
+                let name = get(&tags, "name")?;
+                (get(&tags, "type") == Some("route")).then(|| (t.ids[j], Str::from(name)))
+            }),
+            j as u32,
+        ),
     }
 }
 
 /// The tile's exported relations, and the relations of the tile they have as members, in turn.
 fn rel_entries(t: &Tile, strings: &[Str]) -> HashMap<u32, RelEntry> {
+    rel_entries_from(t, strings, t.exports.iter().filter(|&&j| j >= 0 && (j as usize) < t.count() && !matches!(t.type_of(j as usize), WAY | NODE)).map(|&j| j as u32).collect())
+}
+
+/// Relations `todo` of the tile, and the relations of the tile they have as members, in turn.
+fn rel_entries_from(t: &Tile, strings: &[Str], mut todo: Vec<u32>) -> HashMap<u32, RelEntry> {
     let mut out = HashMap::new();
-    let mut todo: Vec<u32> = t.exports.iter().filter(|&&j| j >= 0 && (j as usize) < t.count() && !matches!(t.type_of(j as usize), WAY | NODE)).map(|&j| j as u32).collect();
     while let Some(j) = todo.pop() {
         if out.contains_key(&j) {
             continue;
@@ -532,11 +585,110 @@ fn rel_entries(t: &Tile, strings: &[Str]) -> HashMap<u32, RelEntry> {
     out
 }
 
+/// The low-zoom tiles' relations' foreign members, each tile they're in decoded once (#809:
+/// built as they wanted them, each a relation spanning a continent, the same tiles were
+/// decoded again and again, past what the caches hold: 6 times each, on a few of Europe's).
+/// Each tile's: a Members of only the exports wanted (and the relations they lead to), and
+/// their types and IDs (member's). What it hasn't, Ctx reads as before: never an answer
+/// that the tile itself wouldn't give.
+#[derive(Default)]
+pub struct Pre {
+    tiles: HashMap<u32, (Arc<Members>, HashMap<u32, Option<(u8, Option<u64>)>>)>,
+    pub refs: usize,
+}
+
+impl Pre {
+    /// A tile's relations' foreign members, and its features' foreign parents: (tip, tex,
+    /// whether a relation there is walked: a parent's isn't).
+    pub fn first_refs(t: &Tile, strings: &[Str]) -> Vec<(i64, i64, bool)> {
+        let mut v = Vec::new();
+        for j in 0..t.count() {
+            for p in t.parent_relations(j) {
+                if let MemberRef::Foreign { tip, tex } = p {
+                    v.push((tip, tex, false));
+                }
+            }
+            if t.type_of(j) == RELATION && t.relation(j).is_some_and(|r| r.has_members()) {
+                for m in t.members(j, strings) {
+                    if let MemberRef::Foreign { tip, tex } = m.r {
+                        v.push((tip, tex, true));
+                    }
+                }
+            }
+        }
+        v
+    }
+
+    /// Of the tiles `low` (decoded with `load`, which decodes any tile): first_refs; then,
+    /// of those that are relations, their members, in turn (as walk would go). On every
+    /// core, a tile at a time.
+    pub fn build(low: &[u32], strings: &[Str], load: &(dyn Fn(u32) -> Option<Tile> + Sync)) -> Pre {
+        use rayon::prelude::*;
+        let mut todo: Vec<(i64, i64, bool)> = low.par_iter().flat_map_iter(|&tip| load(tip).map_or_else(Vec::new, |t| Self::first_refs(&t, strings))).collect();
+        let mut seen: HashMap<(i64, i64), bool> = HashMap::new();
+        let mut got: HashMap<u32, (HashMap<u32, Exported>, HashMap<u32, RelEntry>, HashMap<u32, Option<(u8, Option<u64>)>>)> = HashMap::new();
+        while !todo.is_empty() {
+            // (Each once; walked once wanted walked.)
+            let mut by: HashMap<u32, Vec<(u32, bool)>> = HashMap::new();
+            for (tip, tex, walked) in todo.drain(..) {
+                let (Ok(t), Ok(x)) = (u32::try_from(tip), u32::try_from(tex)) else { continue };
+                let was = seen.get(&(tip, tex)).copied();
+                if was == Some(true) || (was == Some(false) && !walked) {
+                    continue;
+                }
+                seen.insert((tip, tex), walked || was == Some(true));
+                by.entry(t).or_default().push((x, walked));
+            }
+            let round: Vec<_> = by
+                .into_par_iter()
+                .filter_map(|(tip, texs)| {
+                    let t = load(tip)?;
+                    let (mut ex, mut ids, mut walk) = (HashMap::new(), HashMap::new(), Vec::new());
+                    for (x, walked) in texs {
+                        let Some(&j) = t.exports.get(x as usize) else { continue };
+                        ids.insert(x, if j < 0 { None } else { let j = j as usize; Some((t.type_of(j), if j < t.count() { Some(t.ids[j]) } else { None })) });
+                        let e = exported_of(&t, strings, j);
+                        if let (Exported::Rel(_, j), true) = (&e, walked) {
+                            walk.push(*j);
+                        }
+                        ex.insert(x, e);
+                    }
+                    let rels = rel_entries_from(&t, strings, walk);
+                    let next: Vec<(i64, i64, bool)> = rels.values().flat_map(|r| r.members.iter().flat_map(|ms| ms.iter())).filter_map(|(_, target)| match target {
+                        Target::Foreign(tip, tex) => Some((*tip, *tex, true)),
+                        _ => None,
+                    }).collect();
+                    Some((tip, ex, rels, ids, next))
+                })
+                .collect();
+            for (tip, ex, rels, ids, next) in round {
+                let g = got.entry(tip).or_default();
+                g.0.extend(ex);
+                g.1.extend(rels);
+                g.2.extend(ids);
+                todo.extend(next);
+            }
+        }
+        let refs = seen.len();
+        Pre { tiles: got.into_iter().map(|(tip, (ex, rels, ids))| (tip, (Arc::new(Members(Ex::Sparse(ex), rels)), ids))).collect(), refs }
+    }
+
+    pub fn tile_count(&self) -> usize {
+        self.tiles.len()
+    }
+
+    /// About its bytes on the heap.
+    pub fn heap_bytes(&self) -> usize {
+        self.tiles.values().map(|(m, ids)| m.heap_bytes() + ids.capacity() * 32).sum()
+    }
+}
+
 impl HeapBytes for Members {
     fn heap_bytes(&self) -> usize {
         let target = |m: &(Str, Target)| 48 + match &m.1 { Target::Way(Some((_, _, b)), _) => b.len(), _ => 0 };
-        64 + self.0.capacity() * std::mem::size_of::<Exported>()
-            + self.0.iter().map(|e| match e { Exported::Way(Some((_, _, b)), _) => b.len() + 16, Exported::Rel(Some((_, n)), _) => n.len() + 32, _ => 0 }).sum::<usize>()
+        let (cap, it) = self.0.len_and_iter();
+        64 + cap * std::mem::size_of::<Exported>()
+            + it.map(|e| match e { Exported::Way(Some((_, _, b)), _) => b.len() + 16, Exported::Rel(Some((_, n)), _) => n.len() + 32, _ => 0 }).sum::<usize>()
             + self.1.values().map(|r| 64 + r.members.as_ref().map_or(0, |ms| ms.iter().map(target).sum())).sum::<usize>()
     }
 }
