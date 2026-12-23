@@ -63,7 +63,9 @@ export const E7 = 1e7;
 
 // An outline, made quick to test points against: its edges (every ring's, holes and all)
 // in horizontal bands, each edge in the bands it spans, so a point is tested against its
-// band's few edges, not all of them (Ontario's: 9,813).
+// band's few edges, not all of them (Ontario's: 9,813). As many bands as about an edge in
+// each, up to BANDS: a golf course's ~50 edges, a few dozen bands, not 512 arrays to make
+// (within(n.geom, w.shape) over Ohio's 774, prepared 9,300 times: 1.7 s, mostly that).
 const BANDS = 512;
 function prepare(g) {
   const polys = g.type === "Polygon" ? [g.coordinates] : g.type === "MultiPolygon" ? g.coordinates : [];
@@ -71,18 +73,19 @@ function prepare(g) {
   for (const rings of polys) for (const ring of rings) for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) if (ring[i][1] !== ring[j][1]) edges.push(ring[i][0], ring[i][1], ring[j][0], ring[j][1]);
   let s = Infinity, n = -Infinity;
   for (let k = 1; k < edges.length; k += 2) { s = Math.min(s, edges[k]); n = Math.max(n, edges[k]); }
-  const h = (n - s) / BANDS || 1;
-  const bands = Array.from({ length: BANDS }, () => []);
+  const nb = Math.max(1, Math.min(BANDS, edges.length >> 2));
+  const h = (n - s) / nb || 1;
+  const bands = Array.from({ length: nb }, () => []);
   for (let e = 0; e < edges.length; e += 4) {
     const lo = Math.min(edges[e + 1], edges[e + 3]), hi = Math.max(edges[e + 1], edges[e + 3]);
-    for (let b = Math.max(0, Math.floor((lo - s) / h)); b <= Math.min(BANDS - 1, Math.floor((hi - s) / h)); b++) bands[b].push(e);
+    for (let b = Math.max(0, Math.floor((lo - s) / h)); b <= Math.min(nb - 1, Math.floor((hi - s) / h)); b++) bands[b].push(e);
   }
   return { edges: Float64Array.from(edges), bands: bands.map((b) => Int32Array.from(b)), s, h };
 }
 // Whether [x, y] is in a prepared outline (even-odd, as GeoJSON's rings and holes).
 function inside([x, y], { edges, bands, s, h }) {
   const b = Math.floor((y - s) / h);
-  if (b < 0 || b >= BANDS) return false;
+  if (b < 0 || b >= bands.length) return false;
   let odd = false;
   for (const e of bands[b]) {
     const xi = edges[e], yi = edges[e + 1], xj = edges[e + 2], yj = edges[e + 3];
@@ -114,9 +117,18 @@ function metresBetween([x1, y1], [x2, y2]) {
   return 2 * R * Math.asin(Math.min(1, Math.sqrt(a)));
 }
 // A place given as GeoJSON, as within() takes it: around()'s circle, or a shape (a
-// row's: pois' shape), its outline; its box and its test. Else null. (Shapes: the last
-// few kept, prepared, for within() asked again row by row.)
+// row's: pois' shape), its outline; its box and its test. Else null. (Shapes: kept,
+// prepared, for within() asked again row by row, a join's inner rows' shapes over and
+// over: the last SHAPES_KEPT characters' worth of them.)
 const shapes = new Map();
+const SHAPES_KEPT = 8e6; // (characters: Ohio's 774 golf courses, 1.8M)
+let shapesKept = 0;
+function keepShape(place, o) {
+  shapes.set(place, o);
+  shapesKept += place.length;
+  for (const k of shapes.keys()) { if (shapesKept <= SHAPES_KEPT || shapes.size <= 1) break; shapesKept -= k.length; shapes.delete(k); }
+  return o;
+}
 export function circleOf(place) {
   if (typeof place !== "string" || place[0] !== "{") return null;
   if (shapes.has(place)) return shapes.get(place);
@@ -124,9 +136,7 @@ export function circleOf(place) {
   try { c = JSON.parse(place); } catch { return null; }
   if (c?.type === "Polygon" || c?.type === "MultiPolygon") {
     const quick = prepare(c), o = { label: "a shape", box: boxOf(c), has: (pt) => inside(pt, quick), geometry: c };
-    shapes.set(place, o);
-    for (const k of shapes.keys()) { if (shapes.size <= 16) break; shapes.delete(k); }
-    return o;
+    return keepShape(place, o);
   }
   // (A collection, collect()'s: its parts' boxes; a point in one of its areas. lines: it
   // has more than areas, so its areas' cover isn't all it meets.)
@@ -135,8 +145,7 @@ export function circleOf(place) {
     if (!parts.length) return { label: "a shape", box: [Infinity, Infinity, -Infinity, -Infinity], has: () => false, empty: true };
     const bs = parts.map(boxOf), polys = parts.filter((x) => x.type === "Polygon" || x.type === "MultiPolygon").map(prepare);
     const o = { label: "a shape", box: [Math.min(...bs.map((x) => x[0])), Math.min(...bs.map((x) => x[1])), Math.max(...bs.map((x) => x[2])), Math.max(...bs.map((x) => x[3]))], has: (pt) => polys.some((q) => inside(pt, q)), geometry: c, ...(polys.length < parts.length ? { lines: true } : {}) };
-    shapes.set(place, o);
-    return o;
+    return keepShape(place, o);
   }
   // (A point or a line has no inside: nothing is within it, a boundary's way, say.)
   if (["Point", "MultiPoint", "LineString", "MultiLineString"].includes(c?.type)) return { label: "a shape", box: boxOf(c), has: () => false, empty: true };
