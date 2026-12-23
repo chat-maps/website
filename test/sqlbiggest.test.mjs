@@ -146,3 +146,13 @@ test("sql biggest: order by size_m2 desc with a kind and a limit, the reader's o
   assert.deepEqual(run(`select osm, size_m2 from pois where tags ->> 'natural' in ('water', 'wetland') and within(geom, 'K') order by size_m2 desc limit 3`), [["w2", 900], ["w4", 300], ["w1", 50]]);
   assert.ok(!asks.find((q) => q.rules).biggest, "an in's");
 });
+
+test("sql biggest: anywhere, by a kind key's tag, the world's biggest first, as that kind", () => {
+  // (Not by the tag index's blocks: they're in its order, not the sizes', and SQLite would
+  // take them as sorted.)
+  assert.deepEqual(run(`select osm, size_m2 from pois where tags ->> 'natural' = 'water' order by size_m2 desc limit 3`), [["w2", 900], ["w4", 300], ["w1", 50]]);
+  const q = asks.find((x) => x.rules);
+  assert.ok(q.biggest, "asked for biggest");
+  assert.ok(!q.tagged, "as the kind, not by the tag index");
+  assert.deepEqual(q.bbox, [-180, -90, 180, 90]);
+});
