@@ -23,6 +23,8 @@
 // MEMBER_CACHE_MB (tiles' exported ways' coordinates, nodes' positions and routes' names,
 // and their exported relations' members, #317's last decodes, for relations' shapes and @route without decoding their tiles again, in MB; default 1024:
 // France's all fit, 811 MB, its build 10% faster than at 512).
+// PRE=0: the low-zoom tiles without their relations' members found first (build::Pre, #809);
+// PRE_REFS: their batches' size, in their own foreign refs (default 10M).
 // The tiles are built in the order of where they are (hilbert_order), so the threads
 // work on neighbours and share the tiles they read; the files are the same in any order.
 
@@ -568,22 +570,69 @@ fn main() {
             e
         }
     };
-    let parts: Vec<Vec<(usize, String)>> = std::thread::scope(|s| {
-        let workers: Vec<_> = (0..jobs)
-            .map(|_| {
-                s.spawn(|| {
-                    let mut mine = Vec::new();
-                    loop {
-                        let n = next.fetch_add(1, Ordering::Relaxed);
-                        let Some(&i) = order.get(n) else { break };
-                        mine.push((i, build_one(tips[i])));
-                    }
-                    mine
+    // The low-zoom tiles (first in `order`) in batches, each with its relations' members found
+    // first, every tile they're in decoded once (build::Pre, #809), and let go once the batch
+    // is built; then the rest. A batch: tiles in order, up to PRE_REFS of their own foreign
+    // refs (default 10M: the planet's 8.6M in one, its Pre some 5 GB, by four of Europe's z6
+    // tiles: their 0.74M, 1.65M with the relations they lead to, 0.48 GB). Not with
+    // EXTRA (which tiles beyond the build's are read is first come), nor PRE=0.
+    let n_low = order.iter().take_while(|&&i| gob.info[&tips[i]].zoom <= LOW_ZOOM).count();
+    let load = |tip: u32| -> Option<tile::Tile> {
+        let info = gob.info.get(&tip)?;
+        tile::decode_tile(gob.tile_bytes(tip).ok()?, &info.bounds).ok()
+    };
+    let mut phases: Vec<(std::ops::Range<usize>, bool)> = Vec::new();
+    if !extra_set && n_low > 0 && std::env::var("PRE").map_or(true, |v| v != "0") {
+        let budget = env_num("PRE_REFS", 1e7).max(1.0) as usize;
+        let refs: Vec<usize> = order[..n_low].par_iter().map(|&i| load(tips[i]).map_or(0, |t| build::Pre::first_refs(&t, &ctx.strings).len())).collect();
+        let (mut start, mut sum) = (0, 0);
+        for (k, r) in refs.iter().enumerate() {
+            if k > start && sum + r > budget {
+                phases.push((start..k, true));
+                (start, sum) = (k, 0);
+            }
+            sum += r;
+        }
+        phases.push((start..n_low, true));
+        phases.push((n_low..n_tips, false));
+    } else {
+        phases.push((0..n_tips, false));
+    }
+    let mut parts: Vec<Vec<(usize, String)>> = Vec::new();
+    for (range, pre) in phases {
+        if pre {
+            let tp = Instant::now();
+            let p = build::Pre::build(&order[range.clone()].iter().map(|&i| tips[i]).collect::<Vec<_>>(), &ctx.strings, &load);
+            println!("low-zoom tiles {}-{} of {n_low}: their members, {} of them, from {} tiles ({:.0} MB), in {:.1} s", range.start + 1, range.end, p.refs, p.tile_count(), p.heap_bytes() as f64 / 1e6, tp.elapsed().as_secs_f64());
+            *ctx.pre.write().unwrap() = Some(std::sync::Arc::new(p));
+        }
+        next.store(range.start, Ordering::Relaxed);
+        let end = range.end;
+        let got: Vec<Vec<(usize, String)>> = std::thread::scope(|s| {
+            let workers: Vec<_> = (0..jobs)
+                .map(|_| {
+                    s.spawn(|| {
+                        let mut mine = Vec::new();
+                        loop {
+                            let n = next.fetch_add(1, Ordering::Relaxed);
+                            if n >= end {
+                                break;
+                            }
+                            let i = order[n];
+                            mine.push((i, build_one(tips[i])));
+                        }
+                        mine
+                    })
                 })
-            })
-            .collect();
-        workers.into_iter().map(|w| w.join().unwrap()).collect()
-    });
+                .collect();
+            workers.into_iter().map(|w| w.join().unwrap()).collect()
+        });
+        parts.extend(got);
+        if pre {
+            ctx.pre.write().unwrap().take();
+            malloc::trim();
+        }
+    }
     // index.json's list in the walk's order, as build.mjs's.
     let mut index: Vec<String> = vec![String::new(); n_tips];
     for (i, e) in parts.into_iter().flatten() {
