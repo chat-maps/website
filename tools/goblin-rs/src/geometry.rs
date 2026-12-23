@@ -54,12 +54,97 @@ pub fn round7(v: f64) -> f64 {
 pub const CELL: f64 = 64.0;
 /// A point's cell, in whole cells.
 pub fn cell(p: &Pt) -> (i64, i64) {
-    (jsmath::round(x_from_lon(p[0]) / CELL) as i64, jsmath::round(y_from_lat(p[1]) / CELL) as i64)
+    (jsmath::round(x_from_lon(p[0]) / CELL) as i64, cell_y(p[1]))
 }
 /// A cell's point (js/goblin/codec.js fromCell, to the bit).
 pub fn from_cell(x: i64, y: i64) -> Pt {
-    [lon_from_x(x as f64 * CELL), lat_from_y(y as f64 * CELL)]
+    [lon_from_x(x as f64 * CELL), lat_of_cell(y)]
 }
+
+/// lat_from_y(y * CELL), from a table of every cell's (Cells): the same bits.
+fn lat_of_cell(y: i64) -> f64 {
+    match usize::try_from(y + CELLS_HALF) {
+        Ok(i) if i < CELL_LATS => cells().lat[i],
+        _ => lat_from_y(y as f64 * CELL),
+    }
+}
+
+/// A latitude's cell row: round(y_from_lat(lat) / CELL). A cell's own latitude (every point
+/// read from the packs or the sidecar is one) is found in the table, by its bits, from a
+/// guess at its row (Cells::guess); others are worked out. The same answer either way: every
+/// cell's latitude gives back its own row (cells_round_trip).
+fn cell_y(lat: f64) -> i64 {
+    let c = cells();
+    if let Some(g) = c.guess(lat) {
+        for i in [g, g - 1, g + 1] {
+            if (0..CELL_LATS as i64).contains(&i) && c.lat[i as usize].to_bits() == lat.to_bits() {
+                return i - CELLS_HALF;
+            }
+        }
+    }
+    jsmath::round(y_from_lat(lat) / CELL) as i64
+}
+
+/// The cells' rows a side of the equator: GeoDesk's ys are within ±2^31.
+const CELLS_HALF: i64 = 1 << 25;
+const CELL_LATS: usize = 2 * CELLS_HALF as usize + 1;
+/// The guess's steps: 0.01° of latitude, each y_from_lat and its slope (290 kB).
+const GUESS_STEP: f64 = 0.01;
+const GUESSES: usize = 18_001;
+
+/// Every cell row's latitude (lat_from_y: atan and exp, a fifth of the build, themed and
+/// kinds, where every point goes from its cell to its latitude and back), 512 MB; and for
+/// a latitude's row, y_from_lat every GUESS_STEP and its slope, for a cubic Hermite guess
+/// within a row or so (if not, the formula's answer is as good).
+struct Cells {
+    lat: Vec<f64>,
+    ys: Vec<(f64, f64)>,
+}
+impl Cells {
+    #[inline]
+    fn guess(&self, lat: f64) -> Option<i64> {
+        let at = (lat + 90.0) / GUESS_STEP;
+        if !(at >= 0.0 && at < (GUESSES - 1) as f64) {
+            return None;
+        }
+        let k = at as usize;
+        let ((f0, d0), (f1, d1)) = (self.ys[k], self.ys[k + 1]);
+        if !(f0.is_finite() && f1.is_finite()) {
+            return None;
+        }
+        let t = at - k as f64;
+        let u = 1.0 - t;
+        let y = (1.0 + 2.0 * t) * u * u * f0 + t * t * (3.0 - 2.0 * t) * f1 + GUESS_STEP * (t * u * u * d0 - t * t * u * d1);
+        Some((y / CELL).round() as i64 + CELLS_HALF)
+    }
+}
+static CELLS: std::sync::OnceLock<Cells> = std::sync::OnceLock::new();
+fn cells() -> &'static Cells {
+    CELLS.get_or_init(|| {
+        let mut lat = vec![0f64; CELL_LATS];
+        // (On every core: std's threads, not rayon's, as a step may not have built its pool yet.)
+        let jobs = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1);
+        let chunk = CELL_LATS.div_ceil(jobs);
+        std::thread::scope(|s| {
+            for (k, part) in lat.chunks_mut(chunk).enumerate() {
+                s.spawn(move || {
+                    for (j, v) in part.iter_mut().enumerate() {
+                        *v = lat_from_y(((k * chunk + j) as i64 - CELLS_HALF) as f64 * CELL);
+                    }
+                });
+            }
+        });
+        // (dy/dlat: Mercator's 1 / cos lat, in its units a degree.)
+        let ys = (0..GUESSES)
+            .map(|k| {
+                let l = k as f64 * GUESS_STEP - 90.0;
+                (y_from_lat(l), crate::mercator::MAP_WIDTH / 360.0 / l.to_radians().cos())
+            })
+            .collect();
+        Cells { lat, ys }
+    })
+}
+
 /// A point on the tile grid.
 pub fn grid(p: Pt) -> Pt {
     let (x, y) = cell(&p);
@@ -286,6 +371,31 @@ mod tests {
             })
             .sum();
         assert_eq!(bad, 0);
+    }
+
+    // The cells' table: every cell row's latitude is lat_from_y's, and gives back its own row
+    // as y_from_lat works it out, so cell_y's lookup answers as the formula would. (All 2^26
+    // rows: ~10 s on 4 cores.)
+    #[test]
+    fn cells_round_trip() {
+        use rayon::prelude::*;
+        let bad: usize = (0..CELL_LATS)
+            .into_par_iter()
+            .filter(|&i| {
+                let y = i as i64 - CELLS_HALF;
+                let lat = lat_of_cell(y);
+                lat.to_bits() != lat_from_y(y as f64 * CELL).to_bits() || jsmath::round(y_from_lat(lat) / CELL) as i64 != y || cell_y(lat) != y
+            })
+            .count();
+        assert_eq!(bad, 0);
+        // Latitudes not on a row, and beyond the table: worked out.
+        for lat in [0.0, -0.0, 1e-9, 43.47175, -33.9, 85.0511, -85.0511, 85.06, -89.0, 89.9, 90.0, f64::NAN, 1e300] {
+            let (got, want) = (cell_y(lat), jsmath::round(y_from_lat(lat) / CELL) as i64);
+            assert_eq!(got, want, "{lat}");
+        }
+        for y in [CELLS_HALF + 1, -CELLS_HALF - 1, 1 << 30] {
+            assert_eq!(lat_of_cell(y).to_bits(), lat_from_y(y as f64 * CELL).to_bits());
+        }
     }
 
     // js/core/measure.js geometryArea, to the bit (test/goblin-lakes.test.mjs: the same).
