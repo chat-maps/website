@@ -47,6 +47,45 @@ impl Geom {
     }
 }
 
+/// js/sql/reader.js sizeOf: pois' size_m2 of a record as the reader has it before its shape
+/// is read apart (#856), to the bit: the build's "@size"; else its shape's area (g, else o),
+/// a polygon's; else its lake's area code's; else its box's; else 0. (A relation the reader
+/// makes from its members has its box's: its shape's is no more.)
+pub fn size_of(tile: &Tile, r: &Rec) -> f64 {
+    use crate::geometry::{geometry_area, polygons_area, Geom as G};
+    if let Some(v) = tile.get(r, "@size") {
+        return v.parse().unwrap_or(0.0);
+    }
+    let shape = r.g.as_ref().or(r.o.as_ref());
+    match shape {
+        Some(Geom::Lines(POLYGON, rings)) => return polygons_area(std::iter::once(rings)),
+        Some(Geom::Polygons(ps)) => return polygons_area(ps.iter()),
+        _ => {}
+    }
+    if let Some(k) = r.ca {
+        return crate::jsmath::round(crate::codec::sixteenth(k));
+    }
+    // (Its box: a shape's own, the JS's r.b from its points; else as written.)
+    let b = match &r.g {
+        Some(g) if !matches!(g, Geom::Collection(_)) => {
+            let [mut w, mut s, mut e, mut n] = [f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY];
+            g.walk(&mut |p| {
+                w = w.min(p[0]);
+                e = e.max(p[0]);
+                s = s.min(p[1]);
+                n = n.max(p[1]);
+            });
+            (w <= e).then_some([w, s, e, n])
+        }
+        Some(_) => None,
+        None => r.b,
+    };
+    match b {
+        Some([w, s, e, n]) => geometry_area(&G::Polygon(vec![vec![[w, s], [e, s], [e, n], [w, n], [w, s]]])),
+        None => 0.0,
+    }
+}
+
 /// A tag's value: a string of the tile's table, or a number.
 #[derive(Clone, Copy)]
 pub enum Val {
@@ -61,6 +100,10 @@ pub struct Rec {
     pub p: Option<Pt>,
     pub g: Option<Geom>,
     pub o: Option<Geom>,
+    /// Its box, a record without a shape's (the JS's r.b; one with a shape: its shape's).
+    pub b: Option<[f64; 4]>,
+    /// A lake's area (codec.js areaCode), the JS's r.ca.
+    pub ca: Option<u32>,
 }
 
 pub struct Tile {
@@ -189,7 +232,7 @@ pub fn decode(bytes: &[u8], keep: &dyn Fn(&[String], &[(u32, Val)]) -> bool) -> 
         }
         let skipping = !keep(&strings, &tags);
         let mut c = Coords { coords: &mut coords, shape: &mut shape, cx: &mut cx, cy: &mut cy, px: &mut px, py: &mut py, first: false, skipping };
-        let mut rec = Rec { t: t as u8, id: last_id[t], tags: Vec::new(), p: None, g: None, o: None };
+        let mut rec = Rec { t: t as u8, id: last_id[t], tags: Vec::new(), p: None, g: None, o: None, b: None, ca: None };
         if f & 32 != 0 {
             c.first = true;
             rec.g = c.geom();
@@ -202,8 +245,10 @@ pub fn decode(bytes: &[u8], keep: &dyn Fn(&[String], &[(u32, Val)]) -> bool) -> 
                 rec.p = Some(from_cell(px, py));
             }
             if f & 4 != 0 {
-                for _ in 0..4 {
-                    boxes.sv();
+                let (bw, bs, be, bn) = (boxes.sv(), boxes.sv(), boxes.sv(), boxes.sv());
+                if !skipping {
+                    let ([w, s], [e, n]) = (from_cell(px - bw, py - bs), from_cell(px + be, py + bn));
+                    rec.b = Some([w, s, e, n]);
                 }
             }
         }
@@ -212,7 +257,11 @@ pub fn decode(bytes: &[u8], keep: &dyn Fn(&[String], &[(u32, Val)]) -> bool) -> 
             boxes.uv();
         }
         if water && tl == 1 {
-            boxes.uv();
+            let v = boxes.uv();
+            let sz = if v > 0 { (v - 1) / 9 } else { 0 };
+            if sz % 2 == 1 {
+                rec.ca = Some(((sz - 1) / 2) as u32);
+            }
         }
         if f & 64 != 0 {
             let mut c = Coords { coords: &mut coords, shape: &mut shape, cx: &mut cx, cy: &mut cy, px: &mut px, py: &mut py, first: false, skipping };

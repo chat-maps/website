@@ -96,7 +96,7 @@ test("names: keys from each word on; a name written without spaces, from each wo
 
 test("names: built in blocks and pages, every row found again", async () => {
   const index = indexOf(out);
-  assert.equal(index.format, "names-7");
+  assert.equal(index.format, "names-8");
   assert.equal(index.cells, true);
   assert.ok(index.tables.names.pages.length > 1, "more than one page of blocks");
   // Every street called "Street 1…": 1, 10-19, 100-199, 1000-1999, 10000-19999.

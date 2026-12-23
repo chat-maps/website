@@ -14,7 +14,7 @@ import { lonFromX, latFromY } from "../gob/mercator.js";
 const ZSTD_WASM = new URL("../goblin/zstddec.wasm", import.meta.url);
 
 // What a row holds after its key, in order.
-// flags: 1 known to Wikidata, 2 a place pins suggest; area: log2 of its box's m² (0: a point);
+// flags: 1 known to Wikidata, 2 a place pins suggest; area: log2 of its m², in areaSteps (names-8: eighths of its real m², #857; before, whole, of its box's; 0: a point or a line);
 // addr: its house number and street ("1 Austin Terrace"; "Marzahner Chaussee 189" where its
 // country puts the street first, #713; or its addr:place for want of a street), which tells
 // places of a name apart.
@@ -254,10 +254,13 @@ export const entriesOf = (list) => {
   let at = list[0];
   return list.slice(1).map(([k, n]) => [k, (at += n) - n, n]);
 };
+/** How many steps a power of two a names row's area is in (names-8: eighths, #857). */
+export const areaSteps = (index) => (index.format === "names-8" ? 8 : 1);
+
 /** A names-6 index's tables as names-5's: each part's file and start, and its top list's
  *  entries [first key, offset, length] (once: the index, changed, given back). */
 export function namesTables(index) {
-  if (index.format !== "names-6" && index.format !== "names-7") return index;
+  if (index.format !== "names-6" && index.format !== "names-7" && index.format !== "names-8") return index;
   for (const [name, t] of Object.entries(index.tables)) {
     if (t.parts) continue;
     let start = 0;
@@ -279,10 +282,13 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch, decod
   const res = await fetchFn(`${base}/index.json`);
   if (!res.ok) throw new Error(`names: ${base}/index.json: HTTP ${res.status}`);
   const index = await res.json();
-  if (!["names-4", "names-5", "names-6", "names-7"].includes(index.format)) throw new Error(`names: ${base}: unknown format ${index.format}`);
+  if (!["names-4", "names-5", "names-6", "names-7", "names-8"].includes(index.format)) throw new Error(`names: ${base}: unknown format ${index.format}`);
   // (names-6: a table's parts as their starts, each from the one before, and its lists as
   // their first's offset then [first key, length] each: read as names-5's.)
-  const six = index.format === "names-6" || index.format === "names-7";
+  const six = index.format === "names-6" || index.format === "names-7" || index.format === "names-8";
+  // (names-8: a row's area, log2 of its real m², in eighths (AREA_STEPS); before, of its box's,
+  // whole. A row search gives has it as log2, either way: nameFeature's.)
+  const steps = areaSteps(index);
   namesTables(index);
   const areas = index.areas || [{ id: "", box: [-180, -90, 180, 90] }];
   const preOf = (id) => (id ? `${id}~` : "");
@@ -468,7 +474,7 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch, decod
     readRuns(t, blocks.slice(0, maxBlocks));
     const rows = (await Promise.all(blocks.slice(0, maxBlocks).map((b) => parsed(t, b, fields, table, pre, want)))).flat().filter((r) => r.key.startsWith(whole));
     // (Copies: the kept rows are the next search's too.)
-    return { rows: rows.map((r) => ({ ...r, key: r.key.slice(pre.length) })), more };
+    return { rows: rows.map((r) => ({ ...r, key: r.key.slice(pre.length), ...(steps !== 1 && +r.area ? { area: String(+r.area / steps) } : {}) })), more };
   }
   // Blocks' rows as columns (x and y: Int32Arrays; the rest: { bytes, starts }, their
   // values' UTF-8 joined by U+0001, value i from starts[i] to starts[i + 1] - 1), by table,

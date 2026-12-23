@@ -20,6 +20,15 @@ pub enum Geom {
 
 /// js/core/measure.js geometryArea: square metres (spherical excess), outer rings less holes.
 pub fn geometry_area(g: &Geom) -> f64 {
+    match g {
+        Geom::Polygon(p) => polygons_area(std::iter::once(p)),
+        Geom::MultiPolygon(ps) => polygons_area(ps.iter()),
+        _ => 0.0,
+    }
+}
+/// geometry_area of a MultiPolygon of these (one: a Polygon's, the same bits), without one
+/// made of them.
+pub fn polygons_area<'a>(ps: impl Iterator<Item = &'a Vec<Vec<Pt>>>) -> f64 {
     const R: f64 = 6371008.8;
     let rad = |d: f64| (d * std::f64::consts::PI) / 180.0;
     // (Each point's sine once: the same values, added in the same order.)
@@ -39,11 +48,7 @@ pub fn geometry_area(g: &Geom) -> f64 {
         let Some((outer, holes)) = p.split_first() else { return m };
         m + ring(outer) - holes.iter().fold(0.0, |h, r| h + ring(r))
     };
-    match g {
-        Geom::Polygon(p) => poly(0.0, p),
-        Geom::MultiPolygon(ps) => ps.iter().fold(0.0, poly),
-        _ => 0.0,
-    }
+    ps.fold(0.0, poly)
 }
 
 pub fn round7(v: f64) -> f64 {
