@@ -29,6 +29,8 @@ const TILES_AT_ONCE = 32;
 const COLUMN_TILES = 0;
 const KIND_TILES = 0;
 const ROUTES = 1 << THEMES.indexOf("routes");
+// Relations that are lines made of their members (query's linked).
+const LINEAL = new Set(["route", "route_master", "waterway", "superroute"]);
 // The head columns' blocks, and their counts' (#523): their parts' stem, their cache keys'.
 const COLUMNS = { stem: "columns", pre: "c" }, COUNTS = { stem: "counts", pre: "q" };
 // openmaptiles: osm id * 10 + suffix. (Not 0, ways merged: a tile's buildings, or its
@@ -410,11 +412,13 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   // reads: [piece, bytes, downloaded?, requests], for js/core/data.js to add up.
   // The huge shapes of the features in the head that will match: read now, with the
   // themes, not once those are read and decoded. (Heads of older sidecars have no tags.)
-  const bigsEarly = (bigs, filter, bbox, reads) => {
+  // (lineal: not a route's or waterway's, which query's linked may not want.)
+  const bigsEarly = (bigs, filter, bbox, reads, lineal = true) => {
     const wanted = [];
     for (const parts of bigs.values()) {
       const { type, id, tags, bbox: b } = parts[0];
       if (!tags || (b && bbox && !intersects(b, bbox))) continue;
+      if (!lineal && TYPES[type] === "relation" && LINEAL.has(tags.type)) continue;
       let keep = false;
       try { keep = filter(tags, TYPES[type], id); } catch {}
       if (keep) wanted.push(...parts);
@@ -601,6 +605,8 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     return bigsOf(t, bigHeads.get(t.tip));
   };
   // (plan: what it would read of the tile's themes, { need, bytes }, not read.)
+  // (noHuge: true, no huge shapes read early, beside the themes; "lineal", not routes' and
+  // waterways', query's linked: those it keeps are read after.)
   const loadFor = async (tip, filter, everything, names, exact, ways, reads, bbox, skip = 0, noHuge = false, fromColumns = null, plan = false, inBox = null) => {
     const t = byTip.get(tip);
     if (fromColumns !== null) {
@@ -609,7 +615,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       if (!need) return { records: [], need: 0, big: null, bytes: 0 };
       if (plan) return { records: [], need, bytes: themeBytes(t, need, inBox) };
       // (Its huge shapes, read beside its themes.)
-      const bigs = t.big ? bigsFromColumns(t, reads).then((b) => { if (!noHuge) bigsEarly(b, filter, bbox, reads); return b; }) : null;
+      const bigs = t.big ? bigsFromColumns(t, reads).then((b) => { if (noHuge !== true) bigsEarly(b, filter, bbox, reads, !noHuge); return b; }) : null;
       const r = await loadThemes(t, need, reads, filter, inBox);
       return { records: r.records, need, big: await bigs };
     }
@@ -620,7 +626,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     need &= ~skip;
     if (plan) return { records: [], need, bytes: themeBytes(t, need, inBox) };
     const big = bigsOf(t, h.head);
-    if (need && !noHuge) bigsEarly(big, filter, bbox, reads);
+    if (need && noHuge !== true) bigsEarly(big, filter, bbox, reads, !noHuge);
     const r = await loadThemes(t, need, reads, filter, inBox);
     return { records: r.records, need, big };
   };
@@ -1171,10 +1177,14 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     // by less than the tile's own size (France's 13.96M: at most 0.9986 of its width), so
     // the tiles that meet the box, and each zoom's ring of tiles round them. (The copy's
     // blocks and the tiles' themes' blocks have their records' whole boxes: no ring.)
+    // linked: of the routes, route masters and waterways (lines made of their members), only
+    // those something else kept in the box names as a parent, or a parent's parent (#779:
+    // What's here's full answer, where the others are long routes passing through the box's
+    // tiles, not near it; their huge shapes and members not read).
     // tagsApart: each feature's tags as f.tags, the record's own object (not to be changed), its
     // properties only what's the reader's ("@type", "@id", …): no copy of each one's tags, for
     // the SQL page's tens of thousands of rows (#814).
-    async query({ tagged = null, bbox, boxes = null, filter, ring = false, everything = false, names = null, exact = false, ways = false, quick = false, plan = false, areas = false, coarse = null, shapes: wantShapes = true, members: wantMembers = false, tips = null, themes: onlyThemes = null, points = false, copy: mayCopy = true, tagsApart = false, onProgress, signal } = {}) {
+    async query({ tagged = null, bbox, boxes = null, filter, ring = false, everything = false, names = null, exact = false, ways = false, quick = false, plan = false, areas = false, coarse = null, shapes: wantShapes = true, members: wantMembers = false, tips = null, themes: onlyThemes = null, points = false, copy: mayCopy = true, linked = false, tagsApart = false, onProgress, signal } = {}) {
       if (region) {
         bbox = toRegion(bbox);
         if (boxes) boxes = boxes.map(toRegion).filter((b) => !empty(b));
@@ -1275,7 +1285,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
           const at = next++;
           const t = tiles[at];
           signal?.throwIfAborted();
-          const got = await Promise.all(passes.map(([f, skip], i) => loadFor(t.tip, f, everything, names, exact, ways, stats.reads, bbox, skipOf(t) | skip, quick || !wantShapes || byPoints, fromColumns?.[i].get(t.tip) ?? null, plan, within)));
+          const got = await Promise.all(passes.map(([f, skip], i) => loadFor(t.tip, f, everything, names, exact, ways, stats.reads, bbox, skipOf(t) | skip, quick || !wantShapes || byPoints ? true : linked ? "lineal" : false, fromColumns?.[i].get(t.tip) ?? null, plan, within)));
           const records = got.length === 1 ? got[0].records : got.flatMap((g) => g.records);
           const need = got.reduce((n, g) => n | (g.need ?? ~0), 0), bytes = got.reduce((n, g) => n + (g.bytes || 0), 0);
           const bigs = got.map((g) => g.big).filter(Boolean);
@@ -1298,6 +1308,26 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       const rels = []; // (#646: [feature, record] of relations whose shapes their members make)
       const out = [];
       const shapes = []; // [feature, the record, its huge shapes] to read
+      // (linked: the relations named as parents by what's kept in the box, and by those.)
+      const lineal = (r) => r.t === "r" && LINEAL.has(r.tags.type);
+      let named = null;
+      if (linked) {
+        named = new Set();
+        const rels = new Map();
+        for (const { records } of loaded) {
+          for (const r of records) {
+            const box = r.b || (r.p && [r.p[0], r.p[1], r.p[0], r.p[1]]);
+            if (!box || !within(box) || !filter(r.tags, TYPES[r.t], r.id)) continue;
+            if (r.t === "r") rels.set(r.id, r);
+            if (!lineal(r)) for (const id of r.pa || []) named.add(id);
+          }
+        }
+        for (let more = true; more;) {
+          more = false;
+          for (const id of [...named]) for (const p of rels.get(id)?.pa || []) if (!named.has(p)) { named.add(p); more = true; }
+        }
+        stats.unlinked = 0;
+      }
       for (const { records, big } of loaded) {
         for (const r of records) {
           // (Its box first: a small box's tiles hold many more than it.)
@@ -1307,6 +1337,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
           const key = r.id * 4 + (r.t === "n" ? 0 : r.t === "w" ? 1 : 2);
           if (seen.has(key)) continue;
           if (!filter(r.tags, type, r.id)) continue;
+          if (named && lineal(r) && !named.has(r.id)) { stats.unlinked++; continue; }
           seen.add(key);
           const properties = tagsApart ? { "@type": type, "@id": r.id } : { ...r.tags, "@type": type, "@id": r.id };
           if (r.b) properties["@bbox"] = r.b;
