@@ -7,6 +7,60 @@ What a planet build with `tools/goblin/pipeline.sh planet` costs, step by step, 
 
 Each build's record (`tools/goblin/baseline.sh`: its logs, index files, output sizes, machine and commit) is uploaded beside it, as `NAME-baseline`: https://files.furfle.com/site/goblin/planet-YYYYMMDD-baseline/.
 
+## 2026-12-22b: format pruning (#785), and the areas copy built in kinds' read
+
+A full build, name index included, with PROFILE=1. The changes since 2026-12-22a:
+- Older formats are no longer written or read: goblin-14, codec 11, tiles.bin 3 and tags.bin 2 only (PRs 813, 816, 818, 819). The ~2 m grid and key sets go (PRs 822, 823).
+- The kinds root is binary again, with its boxes in cells (PR 824).
+- The by-kind and named-areas copies are built from one read, and cells' latitudes come from a table (PR 812). There is no separate areacopy step.
+- The low-zoom tiles' members are found first, each tile once (PR 828).
+- crossings runs beside themed (PR 821). Steps' stderr goes into their logs too (PR 811).
+
+The names index is still `names-6`: the cells format (PR 840) was merged after this build started.
+
+All steps are compared with 2026-12-22a.
+
+- **Machine:** the same CPX42 (8 shared vCPUs, AMD EPYC Genoa), 15 GB of memory, no swap. Its disk: 248 GB of 301 GB used after the build.
+- **Code:** commit `98c8171`.
+- **Input:** the planet GOB already in WORK (its file dated 2026-12-23).
+- **Total:** 2 h 7 min of steps, then 1 min 44 s of upload after them (the packs' 6 min 48 s ran beside names). Start to finish: 03:10 to 05:20.
+- **Its files:** https://files.furfle.com/site/goblin/planet-20261222b-baseline/
+
+| Step | Time | Peak memory | 2026-12-22a | What it made |
+|---|---:|---:|---:|---|
+| gob | 24 s | 0.0 GB | 27 s, 0.0 GB | the planet GOB |
+| build | 35 min 19 s | **13.9 GB** | 46 min 1 s, 13.0 GB | the sidecar |
+| themed | 25 min 45 s | 5.6 GB | 20 min 8 s, 5.2 GB | packs: 59,220 tiles, 48.1 GB |
+| crossings | 4 min 41 s | 2.7 GB | 1 min 49 s, 3.0 GB | crossings.tsv, beside themed |
+| cellparts | 51 s | 1.9 GB | 19 s, 1.9 GB | the packs' parts, cut at cells |
+| kinds | 23 min 56 s | **8.9 GB** | 15 min 46 s, 8.4 GB, and areacopy's 5 min 19 s | the by-kind copy: 18.7 GB, and the named-areas copy: 2.7 GB; tags.bin: 0.77 GB in 192 parts |
+| columns | 55 s | 6.7 GB | 31 s, 6.9 GB | head columns |
+| tilesbin | 10 s | 1.0 GB | 5 s, 1.1 GB | tiles.bin, in pieces |
+| kindspieces | 8 s | 0.8 GB | 4 s, 0.8 GB | the by-kind directory, in pieces |
+| areas | 5 s | 0.3 GB | 2 s, 0.3 GB | areas for the name index |
+| qrank | 8 s | 0.0 GB | 9 s, 0.0 GB | QRank's SQLite copy, downloaded |
+| names | 39 min 8 s | **14.0 GB** | 24 min 37 s, 13.4 GB | the name index: 29.8 GB |
+| upload | 6 min 48 s | | 7 min 0 s | the packs, with rclone, beside names |
+| upload-names | 1 min 44 s | | 1 min 39 s | the name index, with rclone |
+
+### What it made
+
+| | Files | Size | 2026-12-22a |
+|---|---:|---:|---:|
+| Sidecar | 33,657 | 70.5 GB | 33,617, 70.4 GB |
+| … its packs | | 48.1 GB | 48.0 GB |
+| … the by-kind copy | | 18.7 GB | 18.3 GB |
+| … tags.bin | | 0.77 GB | 0.76 GB |
+| … the named-areas copy | | 2.7 GB | 2.6 GB |
+| Name index | 7,706 | 29.8 GB | 7,703, 29.8 GB |
+
+### Worth watching
+
+- **Slower, except build:** build was 23% faster. Every other step was slower: themed by 28%, kinds (with the areas copy) by 14%, and names by 59%. In names every area's steps were slower by about the same factor: area 00 took 53 s, against 29 s. That points to the machine (shared vCPUs, PROFILE's sampling) more than the code, but it isn't confirmed. Rebuilding one area on both commits would tell.
+- **Memory:** names peaked at 14.0 GB and build at 13.9 GB, up 0.6 and 0.9 GB, on a machine with 15 GB and no swap. That's the closest either has come.
+- **Towns with a country:** 3,386,325 of 3,386,368, up from 2,604,910. Which change did it is not looked into.
+- **crossings:** beside themed it took 4 min 41 s, but it's off the critical path now.
+
 ## 2026-12-22a: has_tag completeness, rare kind keys copied, and a new name index
 
 A full build, name index included. The changes since 2026-12-21d:
