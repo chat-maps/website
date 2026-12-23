@@ -45,7 +45,7 @@ use crate::json;
 use crate::jsmath;
 use crate::keys::query_keys;
 use crate::simplify::simplified;
-use crate::themed::{is_big, js_json, tile_records};
+use crate::themed::{is_big, js_json, size_tag, tile_records};
 use crate::themes::{head_of, js_cmp, theme_of};
 use rayon::prelude::*;
 use rustc_hash::{FxHashMap, FxHashSet};
@@ -435,7 +435,11 @@ fn split(c: &Ctx, ext: &str, k: usize, out: &mut [HashMap<u64, Vec<u8>>], sizes:
                 continue;
             }
             let mut r = if Some(ci) == last { r0.take().unwrap() } else { r0.as_ref().unwrap().clone() };
-            // (Its huge shapes taken off, kept for the areas' outline.)
+            // (Its huge shapes taken off, kept for the areas' outline. Its area first, as the
+            // packs' records have it (themed.rs size_tag): the reader reads the shape apart.)
+            if r.g.as_ref().is_some_and(is_big) || r.o.as_ref().is_some_and(is_big) {
+                size_tag(&mut r.tags, r.g.as_ref().or(r.o.as_ref()));
+            }
             let big_g = if r.g.as_ref().is_some_and(is_big) {
                 r.sq = None;
                 r.g.take()
@@ -1225,6 +1229,10 @@ fn made(list: Vec<Line>, keys: Option<&HashSet<String>>, cap_block: usize, tags:
             let filed = filed_kinds(r);
             let first = filed.iter().min_by(|a, b| js_cmp(a, b)) == Some(&kind);
             for (k, v) in &r.tags {
+                // (Not the build's own, "@route", "@size": not in pois' tags, so not has_tag()'s.)
+                if k.starts_with('@') {
+                    continue;
+                }
                 let here = if KIND_KEYS.contains(&k.as_str()) && {
                     own.clear();
                     own.push_str(k);

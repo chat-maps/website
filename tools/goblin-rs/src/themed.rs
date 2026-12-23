@@ -41,6 +41,16 @@ fn points(g: &Geom) -> (usize, usize) {
         }),
     }
 }
+/// A record whose huge shape the reader reads apart (#856): its area as an "@size" tag,
+/// whole m², so pois' size_m2 needs no shape (js/sql/reader.js sizeOf). Only an area's: a
+/// line's size_m2 is its box's, as ever.
+pub fn size_tag(tags: &mut Vec<(String, String)>, g: Option<&Geom>) {
+    if let Some(g @ (Geom::Polygon(_) | Geom::MultiPolygon(_))) = g {
+        if !tags.iter().any(|(k, _)| k == "@size") {
+            tags.push(("@size".to_string(), format!("{}", crate::jsmath::round(crate::geometry::geometry_area(g)) as u64)));
+        }
+    }
+}
 pub fn is_big(g: &Geom) -> bool {
     let (n, lines) = points(g);
     if n * 23 + lines * 4 + 80 <= BIG {
@@ -230,6 +240,13 @@ pub fn row_point(r: &Rec, big: bool) -> Option<[f64; 2]> {
 fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4], block: usize) -> Converted {
     let gz = crate::gzip::pack;
     records.retain(|r| !shape_only(r));
+    // (A huge shape the reader reads apart, #856: its area as a tag, of the shape it has once
+    // read: g, else o. Before the tiles' keys are counted.)
+    for r in &mut records {
+        if r.g.as_ref().is_some_and(is_big) || r.o.as_ref().is_some_and(is_big) {
+            size_tag(&mut r.tags, r.g.as_ref().or(r.o.as_ref()));
+        }
+    }
     // (Before their huge shapes are taken off: a whole record's weight.)
     let kind_weights = kind_weights(&records);
     let key_counts = key_counts(&records);
