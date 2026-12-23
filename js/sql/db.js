@@ -4,6 +4,7 @@
 import sqlite3InitModule from "https://cdn.jsdelivr.net/npm/@sqlite.org/sqlite-wasm@3.55.0-build1/dist/index.mjs";
 import { installTables } from "./tables.js";
 import { tagEqAsTagIs } from "./tageq.js";
+import { asRun } from "./shapesql.js";
 
 const WAIT_MS = 120000;
 let port, ctrl, data, db;
@@ -48,8 +49,11 @@ function rowsOf(all) {
   const pad = (n) => (n + 3) & ~3;
   let at = pad(4 + len);
   const cols = {}, text = {};
+  let bin = null;
   for (const [f, type, bytes] of fields) {
     if (type === "i32") cols[f] = new Int32Array(all.buffer, at, bytes / 4);
+    // (pois' shape_bin, reader.js chunkOf: row i's from starts[i] to starts[i + 1].)
+    else if (type === "bin") { const a = new Int32Array(all.buffer, at, bytes / 4); bin = { starts: a.subarray(0, meta.n + 1), ints: a.subarray(meta.n + 1) }; }
     else {
       const b = all.subarray(at, at + bytes), starts = new Int32Array(meta.n + 1);
       for (let k = 0, i = 1; k < b.length; k++) if (b[k] === 1) starts[i++] = k + 1;
@@ -70,7 +74,7 @@ function rowsOf(all) {
     }
     at += pad(bytes);
   }
-  return { ...meta, cols, text };
+  return { ...meta, cols, text, bin };
 }
 
 // A result row, read with SQLite's own functions, as rowMode "array" would make it (a
@@ -124,8 +128,9 @@ onmessage = async ({ data: m }) => {
   try {
     const columns = [];
     const rows = [];
-    db.exec({ sql: tagEqAsTagIs(m.sql), ...(m.bind ? { bind: m.bind } : {}), rowMode: "stmt", columnNames: columns, callback: (st) => { rows.push(rowOf(st.pointer)); } });
-    out = { id: m.id, columns, rows, scans };
+    const { sql, names } = asRun(db, tagEqAsTagIs(m.sql));
+    db.exec({ sql, ...(m.bind ? { bind: m.bind } : {}), rowMode: "stmt", columnNames: columns, callback: (st) => { rows.push(rowOf(st.pointer)); } });
+    out = { id: m.id, columns: names || columns, rows, scans };
   } catch (e) {
     out = { id: m.id, error: String(e?.message || e).replace(/^SQLITE_ERROR: sqlite3 result code \d+: /, ""), scans };
   }

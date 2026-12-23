@@ -12,7 +12,7 @@ const OPS = ["->>", "->", "||", "==", "!=", "<>", "<=", ">=", "<<", ">>"];
 
 // The SQL's tokens: { t: kind, s: its text, at, end }. (Kinds: word, ident ("…", […],
 // `…`), str, num, param, op; space and comments left out.)
-function tokens(sql) {
+export function tokens(sql) {
   const out = [];
   let i = 0;
   while (i < sql.length) {
@@ -45,10 +45,10 @@ function tokens(sql) {
   return out;
 }
 
-const unquote = (s) => s.slice(1, -1).replaceAll(s[0] + s[0], s[0]);
-const isWord = (k, ...ws) => k?.t === "word" && ws.includes(k.s.toUpperCase());
+export const unquote = (s) => s.slice(1, -1).replaceAll(s[0] + s[0], s[0]);
+export const isWord = (k, ...ws) => k?.t === "word" && ws.includes(k.s.toUpperCase());
 const isTags = (k) => (k?.t === "word" && k.s.toLowerCase() === "tags") || (k?.t === "ident" && k.s[0] === '"' && unquote(k.s).toLowerCase() === "tags");
-const isName = (k) => k?.t === "word" || k?.t === "ident";
+export const isName = (k) => k?.t === "word" || k?.t === "ident";
 // (What may come before and after: nothing in it binds tighter than =.)
 const BEFORE = ["WHERE", "ON", "AND", "OR", "NOT", "WHEN", "THEN", "ELSE", "SELECT", "HAVING", "CASE", "DISTINCT", "ALL"];
 const AFTER = ["AND", "OR", "THEN", "WHEN", "ELSE", "END", "GROUP", "ORDER", "LIMIT", "HAVING", "WINDOW", "UNION", "EXCEPT", "INTERSECT", "AS", "FROM", "JOIN", "INNER", "LEFT", "RIGHT", "FULL", "CROSS", "NATURAL", "WHERE", "ON"];

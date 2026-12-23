@@ -3,10 +3,12 @@
 // map measures them (js/core/measure.js), a centre, whether two shapes meet, and many
 // shapes as one.
 import { lineLength, geometryArea } from "../core/measure.js";
+import { fromBin, intsOf } from "./shapebin.js";
 
-/** A GeoJSON string (or object) as a geometry, or null. */
+/** A GeoJSON string (or object, or a shape_bin's bytes) as a geometry, or null. */
 export function parse(v) {
   if (v == null) return null;
+  if (v instanceof Uint8Array) return fromBin(intsOf(v));
   if (typeof v === "object") return v;
   try { const g = JSON.parse(v); return g && typeof g.type === "string" ? g : null; } catch { return null; }
 }

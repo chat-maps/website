@@ -52,6 +52,7 @@
 import { norm } from "../core/filters.js";
 import { plainStreet, cellOf, LOCAL_ZOOM, NAME_TAGS, osmOf, osmsOf } from "../goblin/names.js";
 import * as geo from "./geometry.js";
+import { SHAPE_TYPES, neat, fromBin, intsOf, shapeType, lineLengthOf, meetsOf } from "./shapebin.js";
 import { KEYS as KIND_KEYS } from "../goblin/kinds.js";
 
 const key = (s) => norm(s).trim();
@@ -143,7 +144,7 @@ export function circleOf(place) {
 // A place's outline (circleOf's, or a name's) as GeoJSON, for outline() (#624): its shape;
 // a circle's, a polygon of 64 sides; a point's or a line's, null.
 export function outlineShape(o, place) {
-  if (o.geometry) return JSON.stringify(o.geometry);
+  if (o.geometry) return JSON.stringify(neat(o.geometry));
   if (o.empty) return null;
   const c = JSON.parse(place), [x, y] = c.coordinates, dy = c.metres / (R * rad), dx = dy / Math.max(0.01, Math.cos(y * rad));
   const ring = Array.from({ length: 65 }, (_, i) => { const t = ((i % 64) / 64) * 2 * Math.PI; return [x + dx * Math.cos(t), y + dy * Math.sin(t)].map((v) => Math.round(v * 1e6) / 1e6); });
@@ -272,6 +273,8 @@ export const TABLES = {
   // 'amenity=%' for every amenity, or 'amenity=ca%'), read whole (one batch).
   pois: {
     cols: { kind: "TEXT", name: "TEXT", osm: "TEXT", tags: "TEXT", popularity: "INTEGER", size_m2: "REAL", lon: "REAL", lat: "REAL", geom: "TEXT", shape: "TEXT", members: "TEXT", parents: "TEXT", junctions: "TEXT" },
+    // (shape, as whole numbers: for the shape functions, shapebin.js. Not in select *.)
+    hidden: { shape_bin: "BLOB HIDDEN" },
     // (osm: = only, a relation by its id, anywhere: plan.)
     pushed: ["kind", "osm"],
     // (= on name: tested after the read, not read by, #650.)
@@ -529,7 +532,28 @@ export function installTables(sqlite3, db, ask, scans) {
   });
   // Geometry (js/sql/geometry.js): line_length(shape) m (not length: SQLite's, #591), area(shape) m², centroid(shape) a
   // point, intersects(a, b), and the aggregate collect(shape), a group's shapes as one.
-  db.createFunction("line_length", (ctx, g) => { const x = geo.parse(g); return x ? geo.length(x) : null; }, { arity: 1, deterministic: true });
+  // (Each also takes pois' shape_bin, shapebin.js: a query's are asked of that where they can
+  // be, shapesql.js, #814. shape_type: json_extract(shape, '$.type')'s, from it.)
+  const binAt = (v, use) => {
+    if (X.sqlite3_value_type(v) !== capi.SQLITE_BLOB) return null;
+    const p = X.sqlite3_value_blob(v), n = X.sqlite3_value_bytes(v);
+    // (Not on a multiple of 4, out of a temporary table, say: a copy.)
+    if (p % 4) { const a = intsOf(wasm.heap8u().slice(p, p + n)); return use(a, 0, a.length); }
+    return use(wasm.heap32(), p / 4, (p + n) >> 2);
+  };
+  raw("line_length", 1, (argv) => {
+    const v = argAt(argv, 0), m = binAt(v, lineLengthOf);
+    if (m != null) return m;
+    const x = shapeAt(v);
+    return x ? geo.length(x) : null;
+  });
+  const typeText = SHAPE_TYPES.map((s) => s && [wasm.allocCString(s), s.length]);
+  const typePtr = wasm.installFunction("v(pip)", (pCtx, argc, argv) => {
+    const t = typeText[binAt(argAt(argv, 0), shapeType) || 0];
+    if (t) X.sqlite3_result_text(pCtx, t[0], t[1], 0); else X.sqlite3_result_null(pCtx);
+  });
+  const trc = capi.sqlite3_create_function_v2(db.pointer, "shape_type", 1, capi.SQLITE_UTF8 | capi.SQLITE_DETERMINISTIC, 0, typePtr, 0, 0, 0);
+  if (trc) throw new Error(`shape_type: sqlite3_create_function_v2: ${trc}`);
   db.createFunction("road_length", (ctx, g) => { const x = geo.parse(g); return x ? geo.roadLength(x) : null; }, { arity: 1, deterministic: true });
   db.createFunction("area", (ctx, g) => { const x = geo.parse(g); return x ? geo.area(x) : null; }, { arity: 1, deterministic: true });
   db.createFunction("centroid", (ctx, g) => { const c = geo.centroid(geo.parse(g)); return c ? JSON.stringify(c) : null; }, { arity: 1, deterministic: true });
@@ -634,12 +658,20 @@ export function installTables(sqlite3, db, ask, scans) {
   let seen = { scans: null, boxes: [], counts: new Map(), cells: new Map() }; // (this query's)
   const meets = (a, b) => a[0] <= b[2] && a[2] >= b[0] && a[1] <= b[3] && a[3] >= b[1];
   const holds = (outer, b) => b[0] >= outer[0] && b[2] <= outer[2] && b[1] >= outer[1] && b[3] <= outer[3];
+  // A batch's text columns (and its shape_bin, first, on a multiple of 4: its starts in
+  // int32s), copied into SQLite's memory as one: { mem, text: { field: { at, starts } } }.
+  function placed(b) {
+    const bin = b.bin?.ints.length ? b.bin : null;
+    const size = Object.values(b.text).reduce((n, t) => n + t.bytes.length, bin ? bin.ints.byteLength : 0);
+    if (!size) return { mem: 0, text: {} };
+    const mem = wasm.alloc(size), text = {}, heap = wasm.heap8u();
+    let at = mem;
+    if (bin) { wasm.heap32().set(bin.ints, at / 4); text.shape_bin = { at, starts: bin.starts }; at += bin.ints.byteLength; }
+    for (const [f, t] of Object.entries(b.text)) { heap.set(t.bytes, at); text[f] = { at, starts: t.starts }; at += t.bytes.length; }
+    return { mem, text };
+  }
   function hold(key, region, b) {
-    const size = Object.values(b.text).reduce((n, t) => n + t.bytes.length, 0);
-    const h = { region, b, text: {}, mem: size ? wasm.alloc(size) : 0, grid: new Map() };
-    let at = h.mem;
-    const heap = wasm.heap8u();
-    for (const [f, t] of Object.entries(b.text)) { heap.set(t.bytes, at); h.text[f] = { at, starts: t.starts }; at += t.bytes.length; }
+    const h = { region, b, ...placed(b), grid: new Map() };
     // (A grid of cells 1/64 of the region's larger side.)
     h.cell = Math.max(region[2] - region[0], region[3] - region[1]) / 64 || 1;
     for (let i = 0; i < b.n; i++) {
@@ -707,7 +739,7 @@ export function installTables(sqlite3, db, ask, scans) {
     return eqs.length === 1 ? hits : hits.filter((j) => eqs.every(([c, x]) => valueOf(m.b, j, c) === x));
   }
   for (const [name, t] of Object.entries(TABLES)) {
-    const cols = Object.keys(t.cols), cols_ = cols;
+    const types = { ...t.cols, ...t.hidden }, cols = Object.keys(types), cols_ = cols;
     function filter(pCursor, idxNum, argc, argv) {
       const vals = capi.sqlite3_values_to_js(argc, argv);
       const c = {};
@@ -745,7 +777,7 @@ export function installTables(sqlite3, db, ask, scans) {
       // The = conditions the table checks: a value as SQLite has it in a TEXT column
       // (a number as text; NULL and '', which is NULL here, match nothing).
       const eqs = ours.map((k) => [cons[k][0], vals[k] == null ? null : vals[k] instanceof Uint8Array ? new TextDecoder().decode(vals[k]) : String(vals[k])]);
-      const fields = [...new Set([...used.flatMap(fieldsOf), ...plan.need, ...t.id, ...eqs.map(([col]) => col), ...(places.length || crossing.length ? ["x", "y"] : []), ...(crossing.length ? ["shape"] : [])])];
+      const fields = [...new Set([...used.flatMap(fieldsOf), ...plan.need, ...t.id, ...eqs.map(([col]) => col), ...(places.length || crossing.length ? ["x", "y"] : []), ...(crossing.length ? ["shape_bin"] : [])])];
       const width = plan.width || 1;
       // (A row's column: with width 2, j = 2i + way, a and b swapped the other way round.)
       const valueOf = (b, j, col) => (width === 2 ? b.cols[j & 1 ? SWAP[col] || col : col][j >> 1] : b.cols[col][j]);
@@ -753,8 +785,9 @@ export function installTables(sqlite3, db, ask, scans) {
       const keep = (b, i) => { const x = b.cols.x[i] / 1e5, y = b.cols.y[i] / 1e5; return places.every((p) => x >= p.box[0] && x <= p.box[2] && y >= p.box[1] && y <= p.box[3] && p.has([x, y])) && (!crossing.length || crossingKept(b, i, x, y)); };
       // (intersects(): its shape; none, its point.)
       const crossingKept = (b, i, x, y) => {
-        const g = geo.parse(b.cols.shape?.[i] || null);
-        return crossing.every(([o, v]) => (g?.coordinates || g?.geometries ? meetsPlace(g, o, v) : x >= o.box[0] && x <= o.box[2] && y >= o.box[1] && y <= o.box[3] && o.has([x, y])));
+        const from = b.bin ? b.bin.starts[i] : 0, to = b.bin ? b.bin.starts[i + 1] : 0;
+        let g; // (as an object only if its points alone don't say)
+        return crossing.every(([o, v]) => (to > from ? meetsOf(b.bin.ints, from, to, o) ?? meetsPlace((g ||= fromBin(b.bin.ints, from, to)), o, v) : x >= o.box[0] && x <= o.box[2] && y >= o.box[1] && y <= o.box[3] && o.has([x, y])));
       };
       const cur = vtab.xCursor.get(pCursor);
       freeText(cur);
@@ -861,14 +894,7 @@ export function installTables(sqlite3, db, ask, scans) {
     // xColumn to hand over a value by where it is, not encode it a row at a time.
     function toWasm(cur, b) {
       freeText(cur);
-      const fs = Object.keys(b.text);
-      const size = fs.reduce((n, f) => n + b.text[f].bytes.length, 0);
-      if (!size) return;
-      cur.mem = wasm.alloc(size);
-      const heap = wasm.heap8u();
-      let at = cur.mem;
-      cur.text = {};
-      for (const f of fs) { heap.set(b.text[f].bytes, at); cur.text[f] = { at, starts: b.text[f].starts }; at += b.text[f].bytes.length; }
+      Object.assign(cur, placed(b));
     }
     function freeText(cur) {
       if (cur.mem) wasm.dealloc(cur.mem);
@@ -891,7 +917,7 @@ export function installTables(sqlite3, db, ask, scans) {
       methods: {
         xCreate: 0, // eponymous only: in a query by its name, no CREATE VIRTUAL TABLE
         xConnect(pDb, pAux, argc, argv, ppVtab) {
-          const rc = capi.sqlite3_declare_vtab(pDb, `CREATE TABLE x(${cols.map((c) => `${c} ${t.cols[c]}`).join(",")})`);
+          const rc = capi.sqlite3_declare_vtab(pDb, `CREATE TABLE x(${cols.map((c) => `${c} ${types[c]}`).join(",")})`);
           if (!rc) vtab.xVtab.create(ppVtab);
           return rc;
         },
@@ -918,7 +944,7 @@ export function installTables(sqlite3, db, ask, scans) {
             }
             const col = cols[c.$iColumn], op = c.$op === WITHIN ? "within" : c.$op === HAS_TAG ? "has_tag" : c.$op === INTERSECTS ? "intersects" : OPS[c.$op];
             if (!c.$usable || !op) continue;
-            const box = (BOX.includes(col) && (op === "ge" || op === "le")) || (col === "geom" && op === "within") || (col === "shape" && op === "intersects");
+            const box = (BOX.includes(col) && (op === "ge" || op === "le")) || (col === "geom" && op === "within") || ((col === "shape" || col === "shape_bin") && op === "intersects");
             const pushed = (t.pushed.includes(col) && (op === "eq" || (op === "like" && !(name === "pois" && col === "osm")))) || (col === "tags" && op === "has_tag");
             // (= on a column that doesn't decide the read, but that the table can test after
             // it as SQLite would: ours too, so a join's kept read is looked up by it, #650.)
@@ -930,7 +956,7 @@ export function installTables(sqlite3, db, ask, scans) {
               ours.push(plan.length - 1);
               continue;
             }
-            plan.push([col, op]);
+            plan.push([op === "intersects" ? "shape" : col, op]);
             const u = ii.nthConstraintUsage(i);
             u.$argvIndex = plan.length;
             // (Our like, as the index matches, and our =, exactly as SQLite's: so SQLite
@@ -1016,6 +1042,11 @@ export function installTables(sqlite3, db, ask, scans) {
             if (!cols.x) { X.sqlite3_result_null(pCtx); return; }
             const b = scratch();
             X.sqlite3_result_text(pCtx, scratchAt, pointInto(b, cols.x[i], cols.y[i]), -1);
+            return;
+          }
+          if (k === "shape_bin") {
+            const s = c.text[k], from = s ? s.starts[i] : 0, n = s ? s.starts[i + 1] - from : 0;
+            if (n) X.sqlite3_result_blob(pCtx, s.at + 4 * from, 4 * n, -1); else X.sqlite3_result_null(pCtx);
             return;
           }
           // A text value, from where toWasm put it ('': NULL). (SQLite copies it: TRANSIENT.)
