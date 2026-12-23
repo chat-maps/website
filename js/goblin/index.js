@@ -641,7 +641,8 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     const r = await fetchFn(`${base}/${file}${bustQ()}`);
     if (!r.ok) throw new Error(`goblin: ${file}: HTTP ${r.status}`);
     // (keys: the ones its kinds are of, js/goblin/kinds.js KEYS; before they were said, OLD_KEYS.)
-    // (A root in binary, kinds.root.bin: js/goblin/kindsroot.js.)
+    // (A root in binary, kinds.root.bin: js/goblin/kindsroot.js. kinds.root.json: builds
+    // before 2026-12-23, when the binary root couldn't say their boxes; #785.)
     // (covers: the themes it holds some of, by the keys it holds them for, #752: coverBits.)
     const { parts, refs, kinds = null, keys = OLD_KEYS, covers = {}, file: piecesFile, ends, lengths } = root?.endsWith(".bin") ? decodeRoot(new Uint8Array(await gunzip(r).arrayBuffer())) : await r.json();
     if (!root) return { files: partsOf(parts, c.stem), refs, kinds, keys, covers };

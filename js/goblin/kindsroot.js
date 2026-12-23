@@ -8,18 +8,40 @@
 //   in refs), the parts' starts (how many, the most one is from the one before, then
 //   each's distance from the one before short of that: parts are filled to about
 //   PART_MAX, so these are small), the top
-//   refs (how many, then each: its box's corners in 1e-5° from the one before's, its at
+//   refs (how many, then each: its box's corners in cells of the tile grid (js/goblin/
+//   codec.js fromCell), rounded out, from the one before's, its at
 //   from the one before's end, its length, level, base and dirBase, and its names' first
 //   from the one before's last and how many after), and each piece's length.
 // A top ref as the root has it: [box, at, length, null (its summary, in its piece), level,
-// big, base, dirBase, [first, last] of the names].
+// big, base, dirBase, [first, last] of the names]. Its box, read back, holds the one written,
+// to within a cell (~0.6 m) more each side, and no further north or south than the map
+// (85.0511°): it says which pieces a query reads, and a cell's more reads none for nothing.
+
+import { CELL, fromCell } from "./codec.js";
 
 const zig = (n) => (n < 0 ? -2 * n - 1 : 2 * n);
 const unzig = (n) => (n % 2 ? -(n + 1) / 2 : n / 2);
-const Q = 1e5;
+
+// A box's corners as cells, rounded out (west and south down, east and north up): the
+// most (or least) cell whose point is at or past it, so a box read back is written back
+// the same.
+const MAP_WIDTH = 4294967294.9999, MAX_LAT = 85.0511287;
+const gx = (lon) => (lon * MAP_WIDTH) / 360;
+const gy = (lat) => (Math.log(Math.tan(((lat + 90) * Math.PI) / 360)) * MAP_WIDTH) / (Math.PI * 2);
+const lonOf = (x) => fromCell(x, 0)[0], latOf = (y) => fromCell(0, y)[1];
+function down(v, of, at) {
+  let c = Math.floor(at(v) / CELL);
+  while (of(c) > v) c--;
+  while (of(c + 1) <= v) c++;
+  return c;
+}
+const up = (v, of, at) => { const c = down(v, of, at); return of(c) < v ? c + 1 : c; };
+const clamp = (lat) => Math.max(-MAX_LAT, Math.min(MAX_LAT, lat));
+const boxCells = ([w, s, e, n]) => [down(w, lonOf, gx), down(clamp(s), latOf, gy), up(e, lonOf, gx), up(clamp(n), latOf, gy)];
+const cellsBox = ([w, s, e, n]) => [lonOf(w), latOf(s), lonOf(e), latOf(n)];
 
 /** Whether a root (kinds.root.json's object) can be written so: its refs as above. */
-export const binaryRoot = (root) => Array.isArray(root.parts) && root.parts.every((p) => typeof p === "number") && root.refs.every((r) => r.length === 9 && r[3] === null && Array.isArray(r[5]) && r[0].every((v) => Number.isInteger(Math.round(v * Q)) && Math.abs(Math.round(v * Q) - v * Q) < 1e-6));
+export const binaryRoot = (root) => Array.isArray(root.parts) && root.parts.every((p) => typeof p === "number") && root.refs.every((r) => r.length === 9 && r[3] === null && Array.isArray(r[5]) && r[0].every(Number.isFinite));
 
 /** kinds.root.json's object -> its bytes, before gzip. */
 export function encodeRoot(root) {
@@ -41,7 +63,7 @@ export function encodeRoot(root) {
   put(refs.length);
   let box = [0, 0, 0, 0], end = 0, last = 0;
   for (const [b, at, length, , level, , base, dirBase, [lo, hi]] of refs) {
-    const q = b.map((v) => Math.round(v * Q));
+    const q = boxCells(b);
     q.forEach((v, k) => put(zig(v - box[k])));
     box = q;
     put(zig(at - end)); put(length); put(level); put(base); put(dirBase);
@@ -75,7 +97,7 @@ export function decodeRoot(bytes) {
     end = r0 + length;
     const lo = last + unzig(get()), hi = lo + get();
     last = hi;
-    refs.push([box.map((v) => v / Q), r0, length, null, level, big[refs.length] || [], base, dirBase, [lo, hi]]);
+    refs.push([cellsBox(box), r0, length, null, level, big[refs.length] || [], base, dirBase, [lo, hi]]);
   }
   const lengths = [];
   for (let k = get(); k > 0; k--) lengths.push(get());
