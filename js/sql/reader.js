@@ -425,6 +425,28 @@ async function pois({ rules, anyKind = false, relation = null, tagged = null, bb
     const plan = await readMap(async (g, signal) => g.query({ bbox, filter, ring, points: !ring, plan: true, signal })).catch((e) => { if (/over budget/.test(e?.message)) throw e; return null; });
     if (!plan || plan.bytes > Math.min(MAX_AHEAD, (budget - spent) / 4)) return { declined: true };
   }
+  // Every feature in a big box with a limit (no tag, so no counts for densest): its tiles a
+  // few at a time, the biggest that fit half of what's left of the budget first (the
+  // most features, likeliest in the box), till they have the rows; the rest, as densest's,
+  // only if SQLite asks (morePois). So a limit answers at once, not refused for the whole box.
+  if (limit > 0 && costly && anyKind && !ahead) {
+    const tiles = (await readMap((g) => g.tilesFor(bbox))).filter((t) => t.bytes <= (budget - spent) / 2).sort((a, b) => b.bytes - a.bytes);
+    const q = { rules, anyKind, bbox, boxes, fields, filter, ring, ranks: fields.includes("flags") ? await ranksIn(bbox) : null };
+    const seen = new Set(), features = [];
+    for (let at = 0, n = 1; at < tiles.length && features.length < limit; at += n, n *= 2) {
+      const tips = new Set(tiles.slice(at, at + n).map((t) => t.tip));
+      const fc = await readMap((g, signal) => g.query({ bbox, ...(boxes ? { boxes } : {}), filter, ring, points: !ring, tagsApart: true, shapes: wantsShapes(fields), members: fields.includes("members"), tips, signal }));
+      for (const f of fc.features) if (!seen.has(f.id)) { seen.add(f.id); features.push(f); }
+    }
+    const n = boxes?.length || 1;
+    if (features.length >= limit) {
+      const scan = { id: ++lastScan, pois: q, seen, areas: n };
+      scans.set(scan.id, scan);
+      for (const old of scans.keys()) if (scans.size > 64) scans.delete(old);
+      return { scan: scan.id, chunks: [poiChunk(features, q)], fields, done: false, areas: n, read: 0, unit: "box" };
+    }
+    // (Too few in the tiles that fit: as without a limit, refused if the box is.)
+  }
   // Every feature in a box over 1 km across (#766: tables.js costly): what it would read,
   // first, so a box too big fails at once with what it needs, not reads till it's over.
   // (At least: the plan has no huge shapes, #779. Those the budget's usual check stops.)
@@ -460,9 +482,9 @@ async function ranksIn(bbox) {
 // The rest of a pois read with a limit: every feature but those of its first batch.
 async function morePois(scan) {
   scans.delete(scan.id);
-  const { bbox, boxes, fields, filter } = scan.pois;
-  // (By points: densest's tiles take no ring.)
-  const fc = await readMap((g, signal) => g.query({ bbox, ...(boxes ? { boxes } : {}), filter, points: true, tagsApart: true, shapes: wantsShapes(fields), members: fields.includes("members"), signal }));
+  const { bbox, boxes, fields, filter, ring = false } = scan.pois;
+  // (By points, but a big box's with a ring: densest's tiles take none.)
+  const fc = await readMap((g, signal) => g.query({ bbox, ...(boxes ? { boxes } : {}), filter, ring, points: !ring, tagsApart: true, shapes: wantsShapes(fields), members: fields.includes("members"), signal }));
   const rest = fc.features.filter((f) => !scan.seen.has(f.id));
   return { scan: scan.id, chunks: [poiChunk(rest, scan.pois)], fields, done: true, areas: scan.areas, read: scan.areas, unit: "box" };
 }
@@ -485,7 +507,7 @@ async function poisKept(q) {
   return res;
 }
 // (For tests: pois() on this map's data and budget, without the worker's messages.)
-export const forTests = { pois, poisKept, answers, keepBytes(n) { KEEP_BYTES = n; }, tagMin(n) { TAG_MIN = n; }, mapFetch: (url, init) => loggedMap(url, init), spent: () => spent, readMap: (read) => readMap(read), use(g, b = Infinity) { answers.clear(); goblin = Promise.resolve(g); budget = b; spent = 0; epoch++; stopped = false; mapStop = new AbortController(); } };
+export const forTests = { pois, more, poisKept, answers, keepBytes(n) { KEEP_BYTES = n; }, tagMin(n) { TAG_MIN = n; }, mapFetch: (url, init) => loggedMap(url, init), spent: () => spent, readMap: (read) => readMap(read), use(g, b = Infinity) { answers.clear(); goblin = Promise.resolve(g); budget = b; spent = 0; epoch++; stopped = false; mapStop = new AbortController(); } };
 // The map's data, read for this query (its reads counted, and stopped once it's over
 // budget: signal).
 async function readMap(read) {
