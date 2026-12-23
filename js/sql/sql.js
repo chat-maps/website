@@ -306,6 +306,8 @@ function start() {
     history.replaceState(null, "", linkHash());
     const sql = $("sql").value;
     const m = await query(sql, mb > 0 ? mb * 1048576 : undefined, bindings());
+    // (The run's own numbers, unrounded, for a benchmark to read: tools/bench/ours.mjs.)
+    window.lastRun = { rows: m.rows?.length ?? 0, ms: m.ms, bytes: m.reads.bytes, requests: m.reads.requests, error: m.error || null };
     const wasStopped = stopping;
     running = stopping = false;
     busy(false);

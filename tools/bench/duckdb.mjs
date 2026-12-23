@@ -2,28 +2,32 @@
 // local Ontario copies or the published files:
 //   node tools/bench/duckdb.mjs local|remote [QUERY_ID…]
 //   DUCKDB     the CLI (default: duckdb on the PATH)
-//   BENCH_DIR  the local copies: BENCH_DIR/layercake/LAYER.parquet, BENCH_DIR/overture/THEME-TYPE.parquet
+//   BENCH_DIR  the local copies: BENCH_DIR/layercake/LAYER.parquet, BENCH_DIR/overture/THEME-TYPE.parquet;
+//              and, for remote, Overture's files by name, BENCH_DIR/overture-files.json
+//              (tools/bench/overture_files.py: its bucket refuses a listing)
 // Prints each query's row count and first rows, and its wall time.
 import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { QUERIES } from "./queries.mjs";
 
-const OVERTURE_RELEASE = "2026-12-16.0";
+let ovFiles = null;
+const overtureFiles = (dir) => (ovFiles ||= JSON.parse(readFileSync(`${dir}/overture-files.json`, "utf8")));
 export function files(sql, mode, dir = process.env.BENCH_DIR) {
   return sql
     .replace(/\{lc:([a-z_]+)\}/g, (_, l) => (mode === "local" ? `${dir}/layercake/${l}.parquet` : `https://data.openstreetmap.us/layercake/${l}.parquet`))
-    .replace(/\{ov:([a-z_]+)\/([a-z_]+)\}/g, (_, t, y) =>
-      mode === "local" ? `${dir}/overture/${t}-${y}.parquet` : `s3://overturemaps-us-west-2/release/${OVERTURE_RELEASE}/theme=${t}/type=${y}/*.parquet`);
+    // (Quoted, a file; remote, read_parquet of the list of them.)
+    .replace(/'\{ov:([a-z_]+)\/([a-z_]+)\}'/g, (_, t, y) =>
+      mode === "local" ? `'${dir}/overture/${t}-${y}.parquet'` : `read_parquet([${overtureFiles(dir)[`${t}/${y}`].map((u) => `'${u}'`).join(", ")}])`);
 }
 
 // (geometry_always_xy: lon, lat, as GeoParquet has them, for the spheroid functions.)
-const HEAD = "LOAD spatial; LOAD httpfs; CREATE OR REPLACE SECRET overture (TYPE s3, PROVIDER config, REGION 'us-west-2'); SET geometry_always_xy = true;";
+const HEAD = "LOAD spatial; LOAD httpfs; SET geometry_always_xy = true;";
 export function run(sql, { duckdb = process.env.DUCKDB || "duckdb" } = {}) {
   const t0 = performance.now();
   const r = spawnSync(duckdb, ["-no-agent", "-json", "-c", `${HEAD} ${sql}`], { encoding: "utf8", maxBuffer: 1 << 30 });
   const ms = performance.now() - t0;
   if (r.status) throw new Error(r.stderr.trim() || `duckdb exited ${r.status}`);
-  // (A JSON array, on lines of its own, for each statement that returns rows: CREATE SECRET's,
-  // then the query's, last, "[]" if it has none. Warnings come first, coloured.)
+  // (A JSON array, on lines of its own, for each statement that returns rows: the query's, last, "[]" if it has none. Warnings come first, coloured.)
   const out = "\n" + r.stdout.replace(/\x1b\[[0-9;]*m/g, "").trim();
   const at = out.lastIndexOf("\n[");
   return { rows: at >= 0 ? JSON.parse(out.slice(at)) : [], ms };
