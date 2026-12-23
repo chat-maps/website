@@ -343,6 +343,8 @@ impl<'a> Parser<'a> {
                         Ok((t, id, role))
                     })?)
                 }
+                // (Its parents' IDs, as goblin-rs build gives them: for tests' records.)
+                "pa" => r.pa = Some(p.list(|p| Ok(p.int()? as u64))?),
                 _ => p.skip()?,
             }
             Ok(())

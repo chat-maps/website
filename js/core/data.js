@@ -869,8 +869,11 @@ export async function isLight(bbox, layer) {
  * that reach past them aren't chased (more tiles bought little but time).
  */
 export async function thingsIn(bbox, { signal, quick = false } = {}) {
-  // (quick: a first answer from the goblin sidecar, without what's slow to read: js/goblin.)
-  return (await query({ bbox, filter: ["hereRest"], maxExtraTiles: 0, signal, ...(quick ? { quick } : {}) })).features;
+  // (quick: a first answer from the goblin sidecar, without what's slow to read: js/goblin.
+  // On it, too, #779: not the by-kind copy, whose index (3.4 MB on the planet) choosing
+  // would read to pick the tiles for a box this small; and only the routes something in
+  // the box is part of, not every long route through its tiles, shapes and all.)
+  return (await query({ bbox, filter: ["hereRest"], maxExtraTiles: 0, signal, copy: false, ...(quick ? { quick } : { linked: true }) })).features;
 }
 
 /**
@@ -886,7 +889,9 @@ export async function thingsIn(bbox, { signal, quick = false } = {}) {
 export async function boundariesIn(bbox, { signal, fetch: fetchFn = globalThis.fetch } = {}) {
   let found;
   try {
-    const { features } = await query({ bbox, filter: ["hereAreas"], relations: "tags", maxExtraTiles: 0, signal });
+    // (Their tags alone: on the goblin sidecar, no huge shapes (France's regional parks'),
+    // nor the by-kind copy's index, #779.)
+    const { features } = await query({ bbox, filter: ["hereAreas"], relations: "tags", maxExtraTiles: 0, signal, shapes: false, copy: false });
     found = await Promise.all(features.map(async (f) => {
       const g = (await boundaryOf(`r${f.properties["@id"]}`, { fetch: fetchFn, maxBytes: OUTLINE_BYTES }))?.geometry;
       return { f, g: g && /^(Multi)?Polygon$/.test(g.type) ? g : null };
