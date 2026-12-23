@@ -11,7 +11,8 @@
 // 4096 of them a side, the basemap's own: ~0.6 m × cos(latitude)): toCell, fromCell.
 //
 // A tile is, in order:
-//   a byte      what's in it: KEYSETS (1), WATER (4), LINKS (8)
+//   a byte      what's in it: WATER (4), LINKS (8). (1 was key sets, a tile's other way
+//               to keep its tags; no build writes them since #786, and none is read.)
 //   strings     every key, value and role, most used first: a count, then each one's
 //               length and UTF-8 bytes. A value that is a whole number written the one
 //               way (NUMBER: 0, or 1 to 15 digits without a leading 0; "007", "-3" and
@@ -19,8 +20,7 @@
 //   tag sets    a count, then each set, most used first: its count of tags, then each
 //               one's key (a string) and value (0, a number; else 1 + its string). A
 //               set takes in all the numbers of a key as one (building:levels=3 and =4
-//               are the same set). Or, with KEYSETS, each distinct set of keys: its count
-//               and its keys (an address's number and street are seldom another's).
+//               are the same set).
 //   records     their count
 //   streams     each one's length, then each one: flags, ids, sets, vals, pts, boxes,
 //               shape, coords, members, and with LINKS, links.
@@ -29,9 +29,8 @@
 //           1 true, 2 "blob", 3 found by its point: pt), 32 a shape (g), 64 a coarse one
 //           (o), 128 members (m)
 //   ids     its ID from the last of its type's (zigzag)
-//   sets    its tag set (or, with KEYSETS, its key set)
-//   vals    with KEYSETS, each value: 2 × its string, or 2 × the number + 1; else, the
-//           numbers its tag set leaves out, in its tags' order
+//   sets    its tag set
+//   vals    the numbers its tag set leaves out, in its tags' order
 //   pts     with no shape, its label point from the last (or, after a record with a
 //           shape, from its first point; zigzag x, y); a record with a shape has none: the
 //           reader needs one only for a record with nothing to draw
@@ -157,12 +156,12 @@ class Writer {
 }
 
 const STREAMS = ["flags", "ids", "sets", "vals", "pts", "boxes", "shape", "coords", "members"];
-const KEYSETS = 1, WATER = 4, LINKS = 8;
+const KEYSETS = 1, WATER = 4, LINKS = 8; // (KEYSETS: refused, above)
 
 // A value kept as a number.
 const NUMBER = /^(0|[1-9][0-9]{0,14})$/;
 const isNum = (v) => NUMBER.test(v);
-// The strings, tag sets and key sets of a tile, most used first.
+// The strings and tag sets of a tile, most used first.
 function dictionary(records) {
   const uses = new Map();
   const use = (s) => uses.set(s, (uses.get(s) || 0) + 1);
@@ -177,23 +176,13 @@ function dictionary(records) {
   for (const r of records) { const k = setKey(r.tags); setUses.set(k, (setUses.get(k) || 0) + 1); }
   const sets = [...setUses.keys()].sort((a, b) => setUses.get(b) - setUses.get(a));
   const setId = new Map(sets.map((s, i) => [s, i]));
-  const keysUses = new Map();
-  const keysKey = (t) => Object.keys(t).map((k) => sid.get(k)).join(",");
-  for (const r of records) { const k = keysKey(r.tags); keysUses.set(k, (keysUses.get(k) || 0) + 1); }
-  const keysets = [...keysUses.keys()].sort((a, b) => keysUses.get(b) - keysUses.get(a));
-  const keysId = new Map(keysets.map((s, i) => [s, i]));
-  return { strings, sid, sets, setId, setKey, keysets, keysId, keysKey };
+  return { strings, sid, sets, setId, setKey };
 }
 
-function writeDictionary(w, { strings, sets, keysets }, keys = false) {
+function writeDictionary(w, { strings, sets }) {
   const enc = new TextEncoder();
   w.uv(strings.length);
   for (const s of strings) { const b = enc.encode(s); w.uv(b.length); w.bytes(b); }
-  if (keys) {
-    w.uv(keysets.length);
-    for (const s of keysets) { const ks = s ? s.split(",") : []; w.uv(ks.length); for (const k of ks) w.uv(+k); }
-    return;
-  }
   w.uv(sets.length);
   for (const s of sets) {
     const pairs = s ? s.split(";") : [];
@@ -227,22 +216,16 @@ export function stored(r) {
   return box ? { ...out, b: box } : out;
 }
 
-/** A tile's bytes. options: { keysets } (key sets, not whole tag sets), or { both }: the
- *  tile both ways, from one pass: { plain, keysets } (goblin-rs themed keeps whichever is
- *  smaller once compressed). */
-export function encodeTile(records, { keysets = false, both = false } = {}) {
-  const keys = keysets;
+/** A tile's bytes. */
+export function encodeTile(records) {
   const water = records.some((r) => r.wz !== undefined);
   const links = records.some((r) => r.pa !== undefined || r.j !== undefined);
   const L = new Writer();
   let lastPa = 0, lastNode = 0;
   const dict = dictionary(records);
-  const { sid, setId, setKey, keysId, keysKey } = dict;
+  const { sid, setId, setKey } = dict;
   const S = Object.fromEntries(STREAMS.map((k) => [k, new Writer()]));
-  const keySets = new Writer(); // (both: the sets stream with key sets)
-  const nums = new Writer(); // (whole tag sets) the vals stream: the numbers
-  // A value in the vals stream with key sets.
-  const val = (v) => (isNum(v) ? +v * 2 + 1 : sid.get(v) * 2);
+  const nums = new Writer(); // the vals stream: the numbers
   const lastId = [0, 0, 0];
   let px = 0, py = 0; // the last label point (or, for a record without one, its shape's first coordinate)
   let cx = 0, cy = 0; // the coordinate the next is a delta from
@@ -298,11 +281,8 @@ export function encodeTile(records, { keysets = false, both = false } = {}) {
     const hasB = r.b && !r.g;
     S.flags.u8(t | (hasB ? 4 : 0) | (tl << 3) | (r.g ? 32 : 0) | (r.o ? 64 : 0) | (r.m ? 128 : 0));
     S.ids.sv(r.id - lastId[t]); lastId[t] = r.id;
-    if (both || !keys) S.sets.uv(setId.get(setKey(r.tags)));
-    if (both) keySets.uv(keysId.get(keysKey(r.tags)));
-    else if (keys) S.sets.uv(keysId.get(keysKey(r.tags)));
-    if (both || keys) for (const k in r.tags) S.vals.uv(val(String(r.tags[k])));
-    if (!keys) for (const k in r.tags) { const v = String(r.tags[k]); if (isNum(v)) nums.uv(+v); }
+    S.sets.uv(setId.get(setKey(r.tags)));
+    for (const k in r.tags) { const v = String(r.tags[k]); if (isNum(v)) nums.uv(+v); }
     if (!r.g) {
       const [X, Y] = toCell(r.p);
       S.pts.sv(X - px); S.pts.sv(Y - py);
@@ -333,22 +313,15 @@ export function encodeTile(records, { keysets = false, both = false } = {}) {
       }
     }
   }
-  const parts = Object.fromEntries(STREAMS.map((k) => [k, S[k].done()]));
-  const linksDone = L.done();
-  const tile = (keys, sets) => {
-    const w = new Writer();
-    w.u8((keys ? KEYSETS : 0) | (water ? WATER : 0) | (links ? LINKS : 0));
-    writeDictionary(w, dict, keys);
-    w.uv(records.length);
-    // (Without key sets the vals stream has only the numbers.)
-    const ps = STREAMS.map((k) => (k === "sets" ? sets : k === "vals" && !keys ? nums.done() : parts[k]));
-    if (links) ps.push(linksDone);
-    for (const p of ps) w.uv(p.length);
-    for (const p of ps) w.bytes(p);
-    return w.done();
-  };
-  if (both) return { plain: tile(false, parts.sets), keysets: tile(true, keySets.done()) };
-  return tile(keys, parts.sets);
+  const w = new Writer();
+  w.u8((water ? WATER : 0) | (links ? LINKS : 0));
+  writeDictionary(w, dict);
+  w.uv(records.length);
+  const ps = STREAMS.map((k) => (k === "vals" ? nums.done() : S[k].done()));
+  if (links) ps.push(L.done());
+  for (const p of ps) w.uv(p.length);
+  for (const p of ps) w.bytes(p);
+  return w.done();
 }
 
 // ---------- reading ----------
@@ -373,15 +346,15 @@ export function decodeTile(bytes, keep = null) {
     return r;
   };
   const h = reader(0);
-  const head = h.u8(), keys = head & KEYSETS, water = head & WATER, links = head & LINKS;
+  const head = h.u8(), water = head & WATER, links = head & LINKS;
+  if (head & KEYSETS) throw new Error("goblin: a tile in key sets: no build since #786 writes them (#785)");
   const dec = new TextDecoder();
   const strings = new Array(h.uv());
   for (let i = 0; i < strings.length; i++) { const k = h.uv(); strings[i] = dec.decode(bytes.subarray(h.p, h.p + k)); h.p += k; }
-  const sets = new Array(h.uv()); // tag sets, or (KEYSETS) key sets
-  const numKeys = new Array(sets.length).fill(null); // (tag sets) the keys whose values are numbers
+  const sets = new Array(h.uv());
+  const numKeys = new Array(sets.length).fill(null); // the keys whose values are numbers
   for (let i = 0; i < sets.length; i++) {
     const k = h.uv();
-    if (keys) { const ks = new Array(k); for (let j = 0; j < k; j++) ks[j] = strings[h.uv()]; sets[i] = ks; continue; }
     const t = {};
     for (let j = 0; j < k; j++) {
       const key = strings[h.uv()], v = h.uv();
@@ -454,10 +427,9 @@ export function decodeTile(bytes, keep = null) {
     let tags = sets[si];
     // (Filtering: a record's own tags filled in one object per set, used again, and
     // copied only for a record kept.)
-    const own = keys || numKeys[si];
-    const into = !own ? null : keep ? (scratch[si] ||= keys ? {} : { ...tags }) : keys ? {} : { ...tags };
-    if (keys) for (const k of tags) { const v = vals.uv(); into[k] = v % 2 ? String((v - 1) / 2) : strings[v / 2]; }
-    else if (own) for (const k of numKeys[si]) into[k] = String(vals.uv());
+    const own = numKeys[si];
+    const into = !own ? null : keep ? (scratch[si] ||= { ...tags }) : { ...tags };
+    if (own) for (const k of numKeys[si]) into[k] = String(vals.uv());
     if (own) tags = into;
     skipping = !!keep && !keep(tags, TYPES[t], id);
     if (keep && own && !skipping) tags = { ...tags };

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // The writing half of js/goblin/codec.js (codec 11, the one there is): encodeTile(records)
-// and encodeTile(records, { both: true }), byte for byte. Its comments say what
+// byte for byte. Its comments say what
 // the format is; this follows its steps in its order.
 
 use crate::geometry::{Geom, Pt};
@@ -50,7 +50,6 @@ impl Rec {
     }
 }
 
-const KEYSETS: u8 = 1;
 const WATER: u8 = 4;
 /// Version 10: parents and junctions (#646), in a tenth stream.
 const LINKS: u8 = 8;
@@ -136,11 +135,9 @@ struct Dict<'a> {
     /// Per record: its role ranks, from `role_at[i]` on.
     role_ids: Vec<u32>,
     role_at: Vec<usize>,
-    /// Per record: its tag set's and key set's ranks.
+    /// Per record: its tag set's rank.
     set_of: Vec<u32>,
-    keys_of: Vec<u32>,
     sets: Vec<Box<[(u32, u32)]>>,
-    keysets: Vec<Box<[u32]>>,
 }
 
 impl<'a> Dict<'a> {
@@ -186,9 +183,6 @@ impl<'a> Dict<'a> {
         }
         let mut set_id: FxHashMap<Box<[(u32, u32)]>, u32> = FxHashMap::default();
         let (mut sets, mut set_uses, mut set_of) = (Vec::new(), Vec::new(), Vec::with_capacity(records.len()));
-        let mut keys_id: FxHashMap<Box<[u32]>, u32> = FxHashMap::default();
-        let (mut keysets, mut keys_uses, mut keys_of) = (Vec::new(), Vec::new(), Vec::with_capacity(records.len()));
-        let mut ks: Vec<u32> = Vec::new();
         for i in 0..records.len() {
             let tags = &tag_ids[tag_at[i]..tag_at[i + 1]];
             let s = match set_id.get(tags) {
@@ -203,44 +197,17 @@ impl<'a> Dict<'a> {
             };
             set_uses[s as usize] += 1;
             set_of.push(s);
-            ks.clear();
-            ks.extend(tags.iter().map(|t| t.0));
-            let k = match keys_id.get(&ks[..]) {
-                Some(&k) => k,
-                None => {
-                    let k = keysets.len() as u32;
-                    keys_id.insert(ks.as_slice().into(), k);
-                    keysets.push(Box::<[u32]>::from(ks.as_slice()));
-                    keys_uses.push(0);
-                    k
-                }
-            };
-            keys_uses[k as usize] += 1;
-            keys_of.push(k);
         }
         let (order, rank) = ranks(&set_uses);
         let sets: Vec<Box<[(u32, u32)]>> = order.iter().map(|&i| sets[i as usize].clone()).collect();
         set_of.iter_mut().for_each(|s| *s = rank[*s as usize]);
-        let (order, rank) = ranks(&keys_uses);
-        let keysets: Vec<Box<[u32]>> = order.iter().map(|&i| keysets[i as usize].clone()).collect();
-        keys_of.iter_mut().for_each(|s| *s = rank[*s as usize]);
-        Dict { strings, tag_ids, nums, tag_at, role_ids, role_at, set_of, keys_of, sets, keysets }
+        Dict { strings, tag_ids, nums, tag_at, role_ids, role_at, set_of, sets }
     }
-    fn write(&self, w: &mut Writer, keys: bool) {
+    fn write(&self, w: &mut Writer) {
         w.uv(self.strings.len() as u64);
         for s in &self.strings {
             w.uv(s.len() as u64);
             w.bytes(s.as_bytes());
-        }
-        if keys {
-            w.uv(self.keysets.len() as u64);
-            for ks in &self.keysets {
-                w.uv(ks.len() as u64);
-                for &k in ks.iter() {
-                    w.uv(k as u64);
-                }
-            }
-            return;
         }
         w.uv(self.sets.len() as u64);
         for s in &self.sets {
@@ -368,21 +335,14 @@ impl State {
     }
 }
 
-pub struct Both {
-    pub plain: Vec<u8>,
-    pub keysets: Vec<u8>,
-}
-
-/// encodeTile(records, 8) (both false: whole tag sets only, `plain`) or encodeTile(records,
-/// 8, { both: true }).
-pub fn encode(records: &[&Rec], both: bool) -> Both {
+/// encodeTile(records).
+pub fn encode(records: &[&Rec]) -> Vec<u8> {
     let water = records.iter().any(|r| r.wz.is_some());
     let links = records.iter().any(|r| r.pa.is_some() || r.j.is_some());
     let mut lw = Writer::default();
     let (mut last_pa, mut last_node) = (0i64, 0i64);
     let dict = Dict::new(records);
     let mut st = State { s: Default::default(), px: 0, py: 0, cx: 0, cy: 0, first: false, sq: None, li: 0 };
-    let mut key_sets = Writer::default();
     let mut nums = Writer::default(); // (whole tag sets) the values stream: the numbers
     let mut last_id = [0i64; 3];
     for (i, r) in records.iter().enumerate() {
@@ -393,12 +353,6 @@ pub fn encode(records: &[&Rec], both: bool) -> Both {
         last_id[t] = r.id;
         st.s[SETS].uv(dict.set_of[i] as u64);
         let (tags, ns) = (&dict.tag_ids[dict.tag_at[i]..dict.tag_at[i + 1]], &dict.nums[dict.tag_at[i]..dict.tag_at[i + 1]]);
-        if both {
-            key_sets.uv(dict.keys_of[i] as u64);
-            for (&(_, v), &n) in tags.iter().zip(ns) {
-                st.s[VALS].uv(if v == NUM { n * 2 + 1 } else { v as u64 * 2 });
-            }
-        }
         for (&(_, v), &n) in tags.iter().zip(ns) {
             if v == NUM {
                 nums.uv(n);
@@ -471,26 +425,22 @@ pub fn encode(records: &[&Rec], both: bool) -> Both {
             }
         }
     }
-    let tile = |keys: bool, sets: &[u8]| {
-        let mut w = Writer::default();
-        w.u8(if keys { KEYSETS } else { 0 } | if water { WATER } else { 0 } | if links { LINKS } else { 0 });
-        dict.write(&mut w, keys);
-        w.uv(records.len() as u64);
-        let mut ps: Vec<&[u8]> = (0..9).map(|i| if i == SETS { sets } else if i == VALS && !keys { &nums.0[..] } else { &st.s[i].0[..] }).collect();
-        if links {
-            ps.push(&lw.0);
-        }
-        for p in &ps {
-            w.uv(p.len() as u64);
-        }
-        for p in &ps {
-            w.bytes(p);
-        }
-        w.0
-    };
-    let plain = tile(false, &st.s[SETS].0);
-    let keysets = if both { tile(true, &key_sets.0) } else { Vec::new() };
-    Both { plain, keysets }
+    let mut w = Writer::default();
+    w.u8(if water { WATER } else { 0 } | if links { LINKS } else { 0 });
+    dict.write(&mut w);
+    w.uv(records.len() as u64);
+    // (The vals stream: the numbers the tag sets leave out.)
+    let mut ps: Vec<&[u8]> = (0..9).map(|i| if i == VALS { &nums.0[..] } else { &st.s[i].0[..] }).collect();
+    if links {
+        ps.push(&lw.0);
+    }
+    for p in &ps {
+        w.uv(p.len() as u64);
+    }
+    for p in &ps {
+        w.bytes(p);
+    }
+    w.0
 }
 
 #[cfg(test)]
@@ -522,7 +472,7 @@ mod tests {
             Rec { cl: Some(180), ..rec(1, 51, tags("waterway", "stream"), [-80.3, 43.3], Some([-80.301, 43.299, -80.299, 43.301]), Some(14), None, None) },
             rec(0, 3, tags("amenity", "cafe"), [-80.52, 43.46], None, None, None, None),
         ];
-        let hex = |rs: &[Rec]| encode(&rs.iter().collect::<Vec<_>>(), false).plain.iter().map(|b| format!("{b:02x}")).collect::<String>();
+        let hex = |rs: &[Rec]| encode(&rs.iter().collect::<Vec<_>>()).iter().map(|b| format!("{b:02x}")).collect::<String>();
         assert_eq!(hex(&rs), "0407076e61747572616c05776174657204776f6f640877617465727761790673747265616d07616d656e69747904636166650401000201000301030501050705050b05001e28030d000d4d0d0d08d09a8c26fd998c261202060000010203d5b2a80eba91cd08b649c42ba4a3029b9103a2a302c59003e58005988105f406ca04da03c404f128f4028204f602820407f6028204f4028204aa2af4028204f4028004c31900020121b1509730e40a00009e09e30a00");
         // Without them: no WATER, and nothing for them in the boxes.
         let three = [rs[0].clone(), rs[1].clone(), rs[4].clone()];
@@ -541,12 +491,12 @@ mod tests {
             Rec { t: 1, id: 8112707, tags: tags("highway", "service"), p: None, b: None, tl: 0, pt: None, wz: None, ca: None, cl: None, g: Some(line), o: None, m: None, sq: None, pa: None, j: Some(vec![(0, 12304932212), (1, 1129336642)]) },
             Rec { t: 0, id: 9407970235, tags: tags("highway", "bus_stop"), p: Some([-80.52, 43.47]), b: None, tl: 0, pt: None, wz: None, ca: None, cl: None, g: None, o: None, m: None, sq: None, pa: Some(vec![6910483]), j: None },
         ];
-        let hex = encode(&rs.iter().collect::<Vec<_>>(), false).plain.iter().map(|b| format!("{b:02x}")).collect::<String>();
+        let hex = encode(&rs.iter().collect::<Vec<_>>()).iter().map(|b| format!("{b:02x}")).collect::<String>();
         assert_eq!(hex, "080407686967687761790874657274696172790773657276696365086275735f73746f700301000201000301000403030a03000200041a002521210084a9de0702f6ee918c46000102000001180118bfa3a80ec6c4cc08901d00901d92289f3a9128901d00901d922802a6c8cb06a8d2b7060200c28eb4e91b02a6e7beed3f0002000001e3b8f0a15301a7d2b706");
     }
 
-    // Whole numbers kept as numbers (version 8), byte for byte as encodeTile(records, 11, {
-    // both: true }) (test/goblin-grid.test.mjs: the same records and bytes).
+    // Whole numbers kept as numbers, byte for byte as encodeTile(records)
+    // (test/goblin-grid.test.mjs: the same records and bytes).
     #[test]
     fn numbers_as_the_js() {
         let rec = |id: i64, tags: &[(&str, &str)], p: Pt| Rec { t: if id > 2 { 0 } else { 1 }, id, tags: tags.iter().map(|&(k, v)| (k.to_string(), v.to_string())).collect(), p: Some(p), b: None, tl: 0, pt: None, wz: None, ca: None, cl: None, g: None, o: None, m: None, sq: None, pa: None, j: None };
@@ -556,11 +506,9 @@ mod tests {
             rec(3, &[("addr:housenumber", "12"), ("addr:street", "King")], [-80.51, 43.41]),
             rec(4, &[("addr:housenumber", "007"), ("ref", "-3"), ("ele", "1.5"), ("unit", "12A"), ("x", "0"), ("y", "999999999999999"), ("z", "1000000000000000")], [-80.52, 43.41]),
         ];
-        let both = encode(&rs.iter().collect::<Vec<_>>(), true);
+        let plain = encode(&rs.iter().collect::<Vec<_>>());
         let hex = |b: &[u8]| b.iter().map(|b| format!("{b:02x}")).collect::<String>();
-        assert_eq!(hex(&both.plain), "0011086275696c64696e67037965730f6275696c64696e673a6c6576656c7310616464723a686f7573656e756d6265720b616464723a737472656574044b696e670330303703726566022d3303656c6503312e3504756e69740331324101780179017a103130303030303030303030303030303003020002020002030004060703070709090b0b0d0d000e000f11040404040c110000000001010000020206020000010203040c00ffff99a6eaafe3019fe9a70ee2abca08008c288f1d008f1d00");
-        assert_eq!(hex(&both.keysets), "0111086275696c64696e67037965730f6275696c64696e673a6c6576656c7310616464723a686f7573656e756d6265720b616464723a737472656574044b696e670330303703726566022d3303656c6503312e3504756e69740331324101780179017a103130303030303030303030303030303003020002020304070307090b0d0e0f0404040414110000000001010000020206020000010202070209190a0c10141801ffffb3ccd4dfc603209fe9a70ee2abca08008c288f1d008f1d00");
-        assert_eq!(hex(&encode(&rs.iter().collect::<Vec<_>>(), false).plain), hex(&both.plain));
+        assert_eq!(hex(&plain), "0011086275696c64696e67037965730f6275696c64696e673a6c6576656c7310616464723a686f7573656e756d6265720b616464723a737472656574044b696e670330303703726566022d3303656c6503312e3504756e69740331324101780179017a103130303030303030303030303030303003020002020002030004060703070709090b0b0d0d000e000f11040404040c110000000001010000020206020000010203040c00ffff99a6eaafe3019fe9a70ee2abca08008c288f1d008f1d00");
         assert_eq!(["0", "7", "999999999999999", "", "007", "-3", "1.5", "12A", "1000000000000000", "+1", " 1"].map(number), [Some(0), Some(7), Some(999999999999999), None, None, None, None, None, None, None, None]);
     }
 }

@@ -23,7 +23,6 @@ const lakes = [
 test("codec: a lake's zoom in the tiles and its area's code, back", async () => {
   const want = await Promise.all(lakes.map(onCells));
   assert.deepEqual(decodeTile(encodeTile(lakes)).map(({ o, ...r }) => r), want.map(({ o, ...r }) => r));
-  assert.deepEqual(decodeTile(encodeTile(lakes, { keysets: true })).map(({ o, ...r }) => r), want.map(({ o, ...r }) => r));
 });
 
 // (tools/goblin-rs/src/codec.rs's test has the same.)

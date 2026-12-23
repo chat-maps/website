@@ -29,5 +29,4 @@ test("codec: a building found by its point keeps its point and size", async () =
   ];
   const want = await Promise.all(recs.map(onCells));
   assert.deepEqual(decodeTile(encodeTile(recs)), want);
-  assert.deepEqual(decodeTile(encodeTile(recs, { keysets: true })), want);
 });

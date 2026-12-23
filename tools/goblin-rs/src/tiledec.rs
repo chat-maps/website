@@ -114,7 +114,8 @@ const STREAMS: usize = 9; // flags, ids, sets, vals, pts, boxes, shape, coords, 
 pub fn decode(bytes: &[u8], keep: &dyn Fn(&[String], &[(u32, Val)]) -> bool) -> Tile {
     let mut h = Rd { b: bytes, p: 0 };
     let head = h.u8();
-    let (keys, water) = (head & KEYSETS != 0, head & WATER != 0);
+    assert!(head & KEYSETS == 0, "goblin: a tile in key sets: no build since #786 writes them (#785)");
+    let water = head & WATER != 0;
     let n = h.uv() as usize;
     let mut strings = Vec::with_capacity(n);
     for _ in 0..n {
@@ -123,7 +124,7 @@ pub fn decode(bytes: &[u8], keep: &dyn Fn(&[String], &[(u32, Val)]) -> bool) -> 
         strings.push(String::from_utf8_lossy(&bytes[h.p..h.p + k]).into_owned());
         h.p += k;
     }
-    // A set: its keys and (tag sets) each's value: Some(string), or None, a number of vals.
+    // A set: its keys and each's value: Some(string), or None, a number of vals.
     let ns = h.uv() as usize;
     let mut sets: Vec<Vec<(u32, Option<u32>)>> = Vec::with_capacity(ns);
     for _ in 0..ns {
@@ -131,13 +132,9 @@ pub fn decode(bytes: &[u8], keep: &dyn Fn(&[String], &[(u32, Val)]) -> bool) -> 
         let mut s = Vec::with_capacity(k);
         for _ in 0..k {
             let key = h.uv() as u32;
-            if keys {
-                s.push((key, None));
-            } else {
-                let v = h.uv() as u32;
-                // ("" until a number fills it in; strings[v - 1] otherwise.)
-                s.push((key, if v == 0 { None } else { Some(v - 1) }));
-            }
+            let v = h.uv() as u32;
+            // ("" until a number fills it in; strings[v - 1] otherwise.)
+            s.push((key, if v == 0 { None } else { Some(v - 1) }));
         }
         sets.push(s);
     }
@@ -172,29 +169,21 @@ pub fn decode(bytes: &[u8], keep: &dyn Fn(&[String], &[(u32, Val)]) -> bool) -> 
         let put = |tags: &mut Vec<(u32, Val)>, k: u32, v: Val| {
             if let Some(e) = tags.iter_mut().find(|(kk, _)| *kk == k) { e.1 = v } else { tags.push((k, v)) }
         };
-        if keys {
-            for &(k, _) in set {
-                let v = vals.uv();
-                let val = if v % 2 == 1 { Val::N((v - 1) / 2) } else { Val::S((v / 2) as u32) };
-                put(&mut tags, k, val);
-            }
-        } else {
-            let mut nums = false;
-            for &(k, v) in set {
-                match v {
-                    Some(s) => put(&mut tags, k, Val::S(s)),
-                    None => {
-                        nums = true;
-                        put(&mut tags, k, Val::S(u32::MAX));
-                    }
+        let mut nums = false;
+        for &(k, v) in set {
+            match v {
+                Some(s) => put(&mut tags, k, Val::S(s)),
+                None => {
+                    nums = true;
+                    put(&mut tags, k, Val::S(u32::MAX));
                 }
             }
-            if nums {
-                for &(k, v) in set {
-                    if v.is_none() {
-                        let n = vals.uv();
-                        put(&mut tags, k, Val::N(n));
-                    }
+        }
+        if nums {
+            for &(k, v) in set {
+                if v.is_none() {
+                    let n = vals.uv();
+                    put(&mut tags, k, Val::N(n));
                 }
             }
         }
