@@ -89,6 +89,12 @@ profile() {
   fi
 }
 
+# A step's stdout and stderr both to its log, its stderr still on the terminal too (kinds'
+# covers and widen lines, a Rust step's warnings: only on the terminal, once, and never in
+# the build's record). Both appended, so neither writes over the other.
+#   to LOG step NAME CMD...
+to() { local f=$1; shift; : > "$f"; "$@" >> "$f" 2> >(tee -a "$f" >&2); }
+
 # A process and all it started, stopped.
 tree_kill() { local c; for c in $(pgrep -P "$1" 2> /dev/null); do tree_kill "$c"; done; kill "$1" 2> /dev/null || true; }
 step() {
@@ -173,7 +179,7 @@ if [ "${BASEMAP_IDS:-}" = 1 ]; then
   IDS=$WORK/ids.bin
   if [ ! -s "$IDS" ] && [ -s "$WORK/ids.json" ]; then IDS=$WORK/ids.json; fi
   if [ ! -s "$IDS" ]; then
-    step ids "$B" predict-ids "$GOB" "$WORK/ids.part.bin" > "$WORK/ids.log"
+    to "$WORK/ids.log" step ids "$B" predict-ids "$GOB" "$WORK/ids.part.bin"
     mv "$WORK/ids.part.bin" "$IDS"
   fi
 fi
@@ -202,12 +208,12 @@ if ! has kinds 3 || ! has areas 2; then
   # (The sidecar again if it's gone: the same GOB and IDs give the same one.)
   if [ ! -s "$WORK/sidecar/index.json" ]; then
     find "$WORK/sidecar" -depth -delete 2>/dev/null || true
-    step build "$B" "$GOB" "$IDS" "$WORK/sidecar" > "$WORK/build.log"
+    to "$WORK/build.log" step build "$B" "$GOB" "$IDS" "$WORK/sidecar"
   fi
   if [ ! -s "$WORK/themed/index.json" ]; then
     find "$WORK/themed" -depth -delete 2>/dev/null || true
     # (Its heads' tallies, #585: beside the packs, not uploaded, for the columns' exact counts.)
-    step themed env TALLIES="$WORK/tallies.bin" BOUNDARIES="$WORK/boundaries.bin" "$B" themed "$WORK/sidecar" "$WORK/themed" > "$WORK/themed.log"
+    to "$WORK/themed.log" step themed env TALLIES="$WORK/tallies.bin" BOUNDARIES="$WORK/boundaries.bin" "$B" themed "$WORK/sidecar" "$WORK/themed"
   fi
   # Its parts cut at the quadtree's cells, not by size (#432): before what reads them.
   if ! node -e 'process.exit(require(process.argv[1]).cut === "cells" ? 0 : 1)' "$(realpath "$WORK/themed/index.json")"; then
@@ -215,8 +221,8 @@ if ! has kinds 3 || ! has areas 2; then
   fi
   # The by-kind copy (#333) and the named-areas copy (#383), from the sidecar, beside the
   # packs (and listed in their index): before tiles.bin, as they read the index's tiles.
-  has kinds 3 || step kinds "$B" kinds "$WORK/sidecar" "$WORK/themed" > "$WORK/kinds.log"
-  has areas 2 || step areacopy env COPY=areas "$B" kinds "$WORK/sidecar" "$WORK/themed" > "$WORK/areacopy.log"
+  has kinds 3 || to "$WORK/kinds.log" step kinds "$B" kinds "$WORK/sidecar" "$WORK/themed"
+  has areas 2 || to "$WORK/areacopy.log" step areacopy env COPY=areas "$B" kinds "$WORK/sidecar" "$WORK/themed"
 fi
 # (DROP_SIDECAR=1: the copies were its last readers, the name index reading the boundaries
 # from themed's file, #666. Without that file, it's dropped after the name index, below.)
@@ -229,7 +235,7 @@ fi
 
 # Where streets meet, from the GOB (#350): for the name index's cross table.
 if [ "${PACKS_ONLY:-}" != 1 ] && [ ! -s "$WORK/crossings.tsv" ]; then
-  step crossings "$B" crossings "$GOB" "$WORK/crossings.tsv.part" > "$WORK/crossings.log"
+  to "$WORK/crossings.log" step crossings "$B" crossings "$GOB" "$WORK/crossings.tsv.part"
   mv "$WORK/crossings.tsv.part" "$WORK/crossings.tsv"
 fi
 
@@ -306,7 +312,7 @@ fi
 
 # The name index: its areas, then the index.
 if [ "${PACKS_ONLY:-}" != 1 ] && [ ! -s "$WORK/names/index.json" ]; then
-  [ -s "$WORK/areas.json" ] || step areas node "$REPO/tools/goblin/areas.mjs" "$WORK/themed" "$WORK/areas.json" > "$WORK/areas.log"
+  [ -s "$WORK/areas.json" ] || to "$WORK/areas.log" step areas node "$REPO/tools/goblin/areas.mjs" "$WORK/themed" "$WORK/areas.json"
   find "$WORK/names" -depth -delete 2>/dev/null || true
   # (QRank: hikeratlas/qrank's SQLite copy on GitHub, read as it is: much faster to
   # download than qrank.toolforge.org's CSV. A qrank.csv.gz or qrank.csv left from before
@@ -321,7 +327,7 @@ if [ "${PACKS_ONLY:-}" != 1 ] && [ ! -s "$WORK/names/index.json" ]; then
   # the whole sidecar for packs made before it.)
   bounds=(SIDECAR="$WORK/sidecar")
   [ -s "$WORK/boundaries.bin" ] && bounds=(BOUNDARIES="$WORK/boundaries.bin")
-  step names env AREAS="$WORK/areas.json" CROSSINGS="$WORK/crossings.tsv" QRANK="$qrank" "${bounds[@]}" "$B" names "$WORK/themed" "$WORK/names" > "$WORK/names.log"
+  to "$WORK/names.log" step names env AREAS="$WORK/areas.json" CROSSINGS="$WORK/crossings.tsv" QRANK="$qrank" "${bounds[@]}" "$B" names "$WORK/themed" "$WORK/names"
 fi
 # (Else after the name index, which then reads the boundaries' shapes from it, #646.)
 [ "${DROP_SIDECAR:-}" != 1 ] || find "$WORK/sidecar" -depth -delete 2>/dev/null || true
