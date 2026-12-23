@@ -48,7 +48,7 @@ test("hashes: every file's, and each tile's pieces, so builds compare piece by p
     assert.ok(files.some(([, f]) => f === "themed/index.json") && files.some(([, f]) => f.startsWith("names/")));
     for (const [h, f] of files) assert.equal(h, createHash("sha256").update(readFileSync(join(dir, "a", f))).digest("hex"), f);
     // Tiles: the edited one's poi and head differ, no other tile's anything.
-    const rows = (d) => unpackSync(readFileSync(join(d, "tiles.tsv.gz"))).toString().trim().split("\n").map((l) => l.split("\t"));
+    const rows = (d) => unpackSync(readFileSync(join(d, "tiles.tsv.zst"))).toString().trim().split("\n").map((l) => l.split("\t"));
     const [ra, rb] = [rows(a), rows(b)];
     assert.equal(ra.length, 4);
     assert.deepEqual(ra.map((r) => r[0]), ["020110", "020111", "020112", "020113"]);

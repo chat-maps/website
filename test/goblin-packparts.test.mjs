@@ -139,7 +139,7 @@ test("pack parts: a tile cut across parts (#534) reads as it would whole, in the
     // goblin-rs: the same head columns, by-kind copy, name index and pieces' hashes.
     const same = (f) => assert.ok(readFileSync(join(one, f)).equals(readFileSync(join(cut, f))), f);
     for (const f of ["columns.0.pack", "counts.0.pack", "kinds.0.pack", "kinds.json", "names/index.json", "names/names.bin", "hashes/kinds.bin", "hashes/names/names.bin"]) same(f);
-    assert.equal(unpackSync(readFileSync(join(cut, "hashes/tiles.tsv.gz"))).toString(), unpackSync(readFileSync(join(one, "hashes/tiles.tsv.gz"))).toString());
+    assert.equal(unpackSync(readFileSync(join(cut, "hashes/tiles.tsv.zst"))).toString(), unpackSync(readFileSync(join(one, "hashes/tiles.tsv.zst"))).toString());
     // The page: the same features, by the tiles, the head columns and the by-kind copy.
     for (const out of [one, cut]) execFileSync("node", [join(root, "tools/goblin/tilesbin.mjs"), out], { stdio: "ignore" });
     // (#584: the parts' starts then in tiles.parts.json and the tiles' pieces, not index.json:
@@ -148,7 +148,7 @@ test("pack parts: a tile cut across parts (#534) reads as it would whole, in the
     goblin(["names", cut, join(cut, "names-bin")], { stdio: "ignore" });
     goblin(["hashes", cut, join(cut, "names-bin"), join(cut, "hashes-bin")], { stdio: "ignore" });
     for (const f of ["index.json", "names.bin"]) assert.ok(readFileSync(join(cut, "names", f)).equals(readFileSync(join(cut, "names-bin", f))), f);
-    assert.equal(unpackSync(readFileSync(join(cut, "hashes-bin/tiles.tsv.gz"))).toString(), unpackSync(readFileSync(join(one, "hashes/tiles.tsv.gz"))).toString());
+    assert.equal(unpackSync(readFileSync(join(cut, "hashes-bin/tiles.tsv.zst"))).toString(), unpackSync(readFileSync(join(one, "hashes/tiles.tsv.zst"))).toString());
     const ids = (fc) => fc.features.map((f) => f.id).sort();
     const bbox = boxOf(5, 8, 11).map((v, i) => v + (i < 2 ? -1 : 1));
     for (const [opts, filter] of [[{ kinds: 0 }, (t) => t.amenity === "hospital"], [{ columns: 0, kinds: Infinity }, (t) => t.amenity === "cafe"], [{ columns: Infinity, kinds: Infinity }, (t) => t.building === "yes"], [{ tilePieces: false, kinds: Infinity }, (t) => t.building === "yes"]]) {

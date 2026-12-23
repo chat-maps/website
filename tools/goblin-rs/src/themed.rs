@@ -118,7 +118,7 @@ fn key_counts(records: &[Rec]) -> FxHashMap<String, [u64; 2]> {
     }
     out
 }
-/// keycounts.json.gz (#789): { key: [in the whole themes, in the rest] }, the keys with
+/// keycounts.json.zst (#789; zstd, #845): { key: [in the whole themes, in the rest] }, the keys with
 /// both (the others aren't for kinds to widen by).
 fn key_counts_json(c: &FxHashMap<String, [u64; 2]>) -> Vec<u8> {
     let mut keys: Vec<(&String, &[u64; 2])> = c.iter().filter(|(_, n)| n[0] > 0 && n[1] > 0).collect();
@@ -129,7 +129,7 @@ fn key_counts_json(c: &FxHashMap<String, [u64; 2]>) -> Vec<u8> {
     }
     let mut s = String::new();
     js_json(&mut s, &Value::Object(o));
-    crate::gzip::gzip(s.as_bytes())
+    crate::gzip::pack(s.as_bytes())
 }
 /// index.json's kindKeys: { theme: { total, keys: { key: weight } } }, the themes and
 /// keys with any.
@@ -741,7 +741,7 @@ pub fn run(src: &str, out: &str) {
     }
     o.insert("themes".into(), THEMES.iter().map(|&t| Value::from(t)).collect());
     o.insert("kindKeys".into(), kind_keys_json(&kind_weights_all));
-    std::fs::write(format!("{out}/keycounts.json.gz"), key_counts_json(&key_counts_all)).unwrap();
+    std::fs::write(format!("{out}/keycounts.json.zst"), key_counts_json(&key_counts_all)).unwrap();
     let mut s = String::new();
     js_json(&mut s, &index);
     std::fs::write(format!("{out}/index.json"), s).unwrap();

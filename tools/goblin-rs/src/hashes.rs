@@ -2,13 +2,13 @@
 // A build's hashes, for comparing two builds exactly (#432): what changed from one to the
 // next, file by file and piece by piece, without decoding them. Into OUT:
 //   files.sha256        every file of the packs and the name index: sha256sum's lines
-//   tiles.tsv.gz        each tile: quadkey (on the Hilbert curve, #529), zoom, tip, bytes, then a hash of each of its
+//   tiles.tsv.zst       each tile: quadkey (on the Hilbert curve, #529), zoom, tip, bytes, then a hash of each of its
 //                       pieces in the order they're stored (head, way names, each theme,
 //                       poi's pieces in its place, huge shapes): js/goblin/tilesbin.js quadkey
 //   names/TABLE.bin     each block of the name index's table, in order: 8 bytes of its hash
 //   kinds.bin, areas.bin  each block, then each directory piece, of the by-kind and
 //                       named-areas copies, as their trees list them: 8 bytes each
-// (A hash: sha256's first 8 bytes, hex in tiles.tsv.gz.)
+// (A hash: sha256's first 8 bytes, hex in tiles.tsv.zst.)
 //   goblin-rs hashes PACKS_DIR NAMES_DIR OUT
 // On all cores: files hashed side by side, and pieces part by part (a part's file read once).
 
@@ -320,7 +320,7 @@ pub fn run(packs: &str, names: &str, out: &str) {
         }
         rows.push('\n');
     }
-    std::fs::write(out.join("tiles.tsv.gz"), crate::gzip::gzip(rows.as_bytes())).unwrap();
+    std::fs::write(out.join("tiles.tsv.zst"), crate::gzip::pack(rows.as_bytes())).unwrap();
 
     // The name index's blocks: each table's lists, down its levels.
     let ni_path = names.join("index.json");

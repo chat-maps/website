@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// The packs' compression: zstd (pack, unpack), and gzip for other tools' files.
+// The packs' compression: zstd (pack, unpack; unpack reads an older build's gzip too).
 
+/// For tests (an older build's pieces, QRank's CSV): gzip as builds wrote it before #845,
 /// libdeflate's level 6 (#809: on Belgium's packs 0.17% bigger than 8, for a fifth less
 /// of gzip's time, 3.5% of themed's. 9 is 0.04% smaller than 8 on France's packs but took
 /// themed about 8% longer. Its most, 12, is 1.7% smaller than 9 on BC's pack, but took
 /// themed twice as long: 17.9 s, not 8.7.)
+#[cfg(test)]
 pub fn gzip(input: &[u8]) -> Vec<u8> {
     thread_local! {
         static C: std::cell::RefCell<libdeflater::Compressor> = std::cell::RefCell::new(libdeflater::Compressor::new(libdeflater::CompressionLvl::new(6).unwrap()));
@@ -21,7 +23,7 @@ pub fn gzip(input: &[u8]) -> Vec<u8> {
 /// A pack's piece, compressed (#845): a zstd frame, level 6. On Ontario, themed's packs are
 /// gzip's size (564.9 MB, against 565.3) in a little less time (17.1 s, against 18.3); 3 is
 /// 1.2% bigger for 15.6 s, and 19 (on its blocks) only 0.5% smaller for about 7x the time. The browser decodes zstd about 6x faster than gzip
-/// (js/goblin/unpack.js). gzip stays for files other tools read (keycounts.json.gz, tiles.tsv.gz).
+/// (js/goblin/unpack.js).
 pub fn pack(input: &[u8]) -> Vec<u8> {
     thread_local! {
         static C: std::cell::RefCell<zstd::bulk::Compressor<'static>> = std::cell::RefCell::new(zstd::bulk::Compressor::new(6).unwrap());
