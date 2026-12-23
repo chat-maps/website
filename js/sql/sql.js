@@ -193,7 +193,11 @@ function start() {
   reader.postMessage({ port: port1, ctrl, data, base: NAMES_URL, goblin: GOBLIN_URL }, [port1]);
   db.postMessage({ port: port2, ctrl, data }, [port2]);
 
-  let reads = { requests: 0, bytes: 0 };
+  // A query's reads: their count and bytes, and of those the browser's cache answered
+  // (cached), once each has settled (open: those yet to). done: called as the last settles.
+  const newReads = () => ({ requests: 0, bytes: 0, cached: 0, open: new Set(), done: null });
+  let reads = newReads();
+  const readsOf = new Map();
   const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls || "", textContent: text ?? "" });
   const kb = (b) => (b < 10240 ? `${(b / 1024).toFixed(1)} kB` : `${Math.round(b / 1024)} kB`);
   // The requests, as the reader says them: started, then their headers (bytes: the log,
@@ -219,11 +223,20 @@ function start() {
       const td = logRows.get(s.id);
       if (td && s.cached) td.textContent += " (cached)";
       logRows.delete(s.id);
+      const q = readsOf.get(s.id);
+      readsOf.delete(s.id);
+      if (q) {
+        if (s.cached && !s.failed) q.cached += s.bytes;
+        q.open.delete(s.id);
+        if (!q.open.size) q.done?.();
+      }
       showStats();
     }
     if (!m.request) return;
     const r = m.request;
     reads.requests++; reads.bytes += r.bytes;
+    reads.open.add(r.id); readsOf.set(r.id, reads);
+    for (const id of readsOf.keys()) if (readsOf.size > 5000) readsOf.delete(id); else break;
     const tr = document.createElement("tr"), read = el("td", "n", kb(r.bytes));
     tr.append(el("td", "", r.url.replace(/^.*\/([^/]+\/[^/?]+)(\?.*)?$/, "$1")), el("td", "", r.range.replace("bytes=", "")), read, el("td", "n", `${Math.round(r.ms)} ms`));
     logRows.set(r.id, read);
@@ -242,7 +255,7 @@ function start() {
     waiting.delete(m.id);
   };
   function query(sql, budget, bind) {
-    reads = { requests: 0, bytes: 0 };
+    reads = newReads();
     const id = ++asked;
     db.postMessage({ id, sql, budget, bind });
     return new Promise((resolve) => waiting.set(id, resolve));
@@ -279,6 +292,10 @@ function start() {
   }
   // The status line, and its details, a line each (shown or not as the reader chose: Details).
   let detailLines = [];
+  // A run's bytes for its status: "1.9 MB read", and once its reads have settled, if the
+  // browser's cache answered any, how much came over the network: "(26 kB fresh)".
+  // ("(all cached)" when none did.)
+  const readText = (r) => `${mbOf(r.bytes)} read${r.cached && !r.open.size ? (r.cached >= r.bytes ? " (all cached)" : ` (${mbOf(r.bytes - r.cached)} fresh)`) : ""}`;
   function status(head, lines = []) {
     $("status").textContent = head;
     $("status").title = head;
@@ -332,7 +349,7 @@ function start() {
     busy(false);
     $("run-label").textContent = "Run";
     if (wasStopped && m.error) {
-      status(`Stopped · ${(m.ms / 1000).toFixed(1)} s · ${m.reads.bytes < 1048576 ? kb(m.reads.bytes) : `${(m.reads.bytes / 1048576).toFixed(1)} MB`} read`);
+      status(`Stopped · ${(m.ms / 1000).toFixed(1)} s · ${readText(m.reads)}`);
       $("out").replaceChildren();
       return;
     }
@@ -340,8 +357,10 @@ function start() {
     const read = (m.scans || []).map((x) => `${x.table} ${x.key}${x.via === "addrall" || x.via === "addrcell" || x.via === "addrst" ? ` (${x.via})` : ""}: ${x.read < x.areas ? `${x.read} of ` : ""}${x.areas} ${x.unit || "area"}${x.areas === 1 ? "" : x.unit === "box" ? "es" : "s"}${x.places?.length ? `, in ${x.places.join(" and ")}` : ""}${x.crossing?.length ? `, crossing ${x.crossing.join(" and ")}` : ""}${x.times > 1 ? `, ${x.times} times` : ""}${x.held ? " (from memory)" : ""}`);
     const lines = [...new Set(read), `${ms(m.ms)}: ${split(m.timing)}`];
     // The status: one line (rows, time, bytes); the rest under Details.
-    const head = `${m.error ? (/^over budget/.test(m.error) ? "Over budget" : "Error") : `${m.rows.length} row${m.rows.length === 1 ? "" : "s"}`} · ${(m.ms / 1000).toFixed(1)} s · ${m.reads.bytes < 1048576 ? kb(m.reads.bytes) : `${(m.reads.bytes / 1048576).toFixed(1)} MB`} read`;
-    status(head, lines);
+    const head = () => `${m.error ? (/^over budget/.test(m.error) ? "Over budget" : "Error") : `${m.rows.length} row${m.rows.length === 1 ? "" : "s"}`} · ${(m.ms / 1000).toFixed(1)} s · ${readText(m.reads)}`;
+    status(head(), lines);
+    // (A read that settles after the answer: the line again, with what was fresh, if it's still this run's.)
+    if (m.reads.open.size) m.reads.done = () => { if (!running && detailLines === lines) { $("status").textContent = $("status").title = head(); } };
     if (m.error) {
       const p = el("p", "err", m.error.replace(/^over budget: /, ""));
       // Over budget: a button to run it again with ten times as much, or, where the reader
