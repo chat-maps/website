@@ -284,16 +284,21 @@ export const TABLES = {
   // The map's data: a tag's features in a box (kind = 'amenity=cafe', or like
   // 'amenity=%' for every amenity, or 'amenity=ca%'), read whole (one batch).
   pois: {
-    cols: { kind: "TEXT", name: "TEXT", osm: "TEXT", tags: "TEXT", popularity: "INTEGER", size_m2: "REAL", lon: "REAL", lat: "REAL", geom: "TEXT", shape: "TEXT", members: "TEXT", parents: "TEXT", junctions: "TEXT" },
+    cols: { name: "TEXT", osm: "TEXT", tags: "TEXT", popularity: "INTEGER", size_m2: "REAL", lon: "REAL", lat: "REAL", geom: "TEXT", shape: "TEXT", members: "TEXT", parents: "TEXT", junctions: "TEXT" },
     // (shape, as whole numbers: for the shape functions, shapebin.js. Not in select *.)
-    hidden: { shape_bin: "BLOB HIDDEN" },
+    // (_tag, #868: no column of OSM's, NULL if selected; = or in a tag, 'key=value' (not like:
+    // SQLite checks a like again, against the NULL), as SQLite
+    // hands a table each of an in's values, for the SQL page's rewrites, tageq.js.)
+    hidden: { shape_bin: "BLOB HIDDEN", _tag: "TEXT HIDDEN" },
     // (osm: = only, a relation by its id, anywhere: plan.)
-    pushed: ["kind", "osm"],
+    pushed: ["_tag", "osm"],
     // (= on name: tested after the read, not read by, #650.)
     tested: ["name"],
     id: ["osm", "kind"],
-    needs: "a tag and a box: kind = 'amenity=cafe' (or like 'amenity=%') and within(geom, 'Kitchener') or lon and lat ranges; or, without a tag, any box, if every feature in it fits the read budget: within(geom, :viewport); or a relation's id, anywhere: osm = 'r9940'; or has_tag(tags, 'key=value') alone, anywhere. (intersects(shape, 'Seattle, WA') boxes it as within() does)",
+    needs: "a tag and a box: tags ->> 'amenity' = 'cafe' (or has_tag(tags, 'amenity=cafe'), or has_tag(tags, 'amenity') for any value) and within(geom, 'Kitchener') or lon and lat ranges; or, without a tag, any box, if every feature in it fits the read budget: within(geom, :viewport); or a relation's id, anywhere: osm = 'r9940'; or a tag alone, anywhere. (intersects(shape, 'Seattle, WA') boxes it as within() does)",
     plan(c, bbox) {
+      // (_tag's tags, as the kind the build files each under.)
+      if (c._tag) { const { _tag, ...rest } = c; c = { ...rest, kind: _tag }; }
       // A relation by its id, anywhere (#685): no box needed. (With a box: the box's, as
       // any other; a kind or has_tag: as they'd say, of it.)
       const rel = !bbox && c.osm?.find((x) => x.op === "eq" && /^r\d+$/.test(String(x.v)));
@@ -379,6 +384,17 @@ function hasTag(tags, t) {
   const [k, v] = tagOf(t);
   return +(o?.[k] !== undefined && (v === "*" || String(o[k]) === v));
 }
+// osm_summary(tags) (#868): what a feature is, in a word, 'key=value': its first tag of a
+// kind key (js/goblin/kinds.js KEYS, OSM's what-it-is keys first), as the kind its rows
+// had. NULL if none (or no tags).
+export function osmSummary(tags) {
+  if (tags == null) return null;
+  let o;
+  try { o = JSON.parse(tags); } catch { return null; }
+  if (!o || typeof o !== "object") return null;
+  for (const k of KIND_KEYS) if (o[k] != null) return `${k}=${o[k]}`;
+  return null;
+}
 // tag_is(tags, 'key=value'): tags ->> 'key' = 'value', as SQLite has it (tageq.js, which
 // writes it): NULL where tags or the key's value is; a value not a string, not equal.
 // tag_is(tags, 'key'), no =: tags ->> 'key' is not null, 1 or 0 (#867).
@@ -435,7 +451,7 @@ const intAt = (t, i) => {
 export { tagIs };
 // Addresses' osm, the first of its ids ("w1a2b;n3c4"), and osm_all, all of them (a JSON array).
 export const textOf = (table, k, v) => (!v ? null : k === "alias_key" ? NAME_TAGS[+v] : table === "addresses" ? (k === "osm_all" ? JSON.stringify(osmsOf(v)) : osmOf(v.split(";")[0])) : table === "names" ? osmOf(v) : v);
-const fieldsOf = (col) => (col === "lon" ? ["x"] : col === "lat" ? ["y"] : col === "geom" ? ["x", "y"] : col === "alias" ? ["also", "name"] : [FIELD[col] || col]);
+const fieldsOf = (col) => (col === "_tag" ? [] : col === "lon" ? ["x"] : col === "lat" ? ["y"] : col === "geom" ? ["x", "y"] : col === "alias" ? ["also", "name"] : [FIELD[col] || col]);
 
 // A row's rowid: a hash of what it is (its table's id fields; crossings', which way round
 // too), not where it is in its batch: SQLite takes an or's terms one read at a time, and
@@ -450,8 +466,10 @@ function rowIdOf(s) {
 
 // junctions' columns, and the one that decides what's read with the box (installTables).
 export const JUNCTIONS = {
-  cols: { node: "TEXT", lon: "REAL", lat: "REAL", geom: "TEXT", way: "TEXT", kind: "TEXT", name: "TEXT", tags: "TEXT", is_end: "INTEGER", forward: "INTEGER", bearing: "REAL" },
-  pushed: ["kind"],
+  cols: { node: "TEXT", lon: "REAL", lat: "REAL", geom: "TEXT", way: "TEXT", name: "TEXT", tags: "TEXT", is_end: "INTEGER", forward: "INTEGER", bearing: "REAL" },
+  // (_tag: as pois', #868.)
+  hidden: { _tag: "TEXT HIDDEN" },
+  pushed: ["_tag"],
 };
 
 // Crossings' columns, the other way round.
@@ -634,6 +652,7 @@ export function installTables(sqlite3, db, ask, scans) {
   });
   const WITHIN = capi.SQLITE_INDEX_CONSTRAINT_FUNCTION || 150, HAS_TAG = WITHIN + 1, INTERSECTS = WITHIN + 2;
   db.createFunction("has_tag", (ctx, tags, t) => hasTag(tags, t), { arity: 2, deterministic: true });
+  db.createFunction("osm_summary", (ctx, tags) => osmSummary(tags), { arity: 1, deterministic: true });
   const hasTagPtr = wasm.installFunction("v(pip)", (pCtx, argc, argv) => { const [g, t] = capi.sqlite3_values_to_js(argc, argv); capi.sqlite3_result_js(pCtx, hasTag(g, t)); });
   db.createFunction("tag_is", (ctx, tags, t) => tagIs(tags, t), { arity: 2, deterministic: true });
   const tagIsPtr = wasm.installFunction("v(pip)", (pCtx, argc, argv) => { const [g, t] = capi.sqlite3_values_to_js(argc, argv); capi.sqlite3_result_js(pCtx, tagIs(g, t)); });
@@ -984,7 +1003,27 @@ export function installTables(sqlite3, db, ask, scans) {
     }
     // Reads on till there's a row, or nothing more to read.
     function fill(cur) {
-      while (cur.i >= cur.list.length && !cur.done) { cur.list = cur.next(cur.scan); cur.i = 0; }
+      for (;;) {
+        while (cur.i >= cur.list.length && !cur.done) { cur.list = cur.next(cur.scan); cur.i = 0; }
+        // (_tag in, #868: a feature an earlier of its values had, not again.)
+        const d = cur.dedup;
+        if (!d || cur.i >= cur.list.length) return;
+        const j = cur.list[cur.i], osm = cur.batch.cols.osm?.[cur.width === 2 ? j >> 1 : j];
+        if (osm == null || !d.seen.has(osm)) { if (osm != null) d.now.add(osm); return; }
+        cur.i++;
+      }
+    }
+    // _tag in (…) (tageq.js, a test of several tags, #868): SQLite filters once a value, in
+    // order, the rest the same. A feature with two of them (a brewery's craft=brewery and
+    // microbrewery=yes): once, as the test is. (The same query's values again, from the
+    // first: a join's next row, afresh.)
+    function dedupFor(cur, idxNum, cons, vals) {
+      const at = cons.findIndex(([col, op]) => col === "_tag" && op === "eq");
+      if (at < 0) { cur.dedup = null; return; }
+      const sig = JSON.stringify([idxNum, vals.filter((_, i) => i !== at)]), v = String(vals[at]);
+      const d = cur.dedup;
+      if (d && d.sig === sig && v > d.last) { for (const x of d.now) d.seen.add(x); Object.assign(d, { last: v, now: new Set() }); }
+      else cur.dedup = { sig, last: v, seen: new Set(), now: new Set() };
     }
     // (Its errors as the query's: in the table's zErrMsg, which SQLite reports.)
     function failed(pCursor, e) {
@@ -1034,7 +1073,7 @@ export function installTables(sqlite3, db, ask, scans) {
             const col = cols[c.$iColumn], op = c.$op === WITHIN ? "within" : c.$op === HAS_TAG ? "has_tag" : c.$op === INTERSECTS ? "intersects" : OPS[c.$op];
             if (!c.$usable || !op) continue;
             const box = (BOX.includes(col) && (op === "ge" || op === "le")) || (col === "geom" && op === "within") || ((col === "shape" || col === "shape_bin") && op === "intersects");
-            const pushed = (t.pushed.includes(col) && (op === "eq" || (op === "like" && !(name === "pois" && col === "osm")))) || (col === "tags" && op === "has_tag");
+            const pushed = (t.pushed.includes(col) && (op === "eq" || (op === "like" && !(name === "pois" && (col === "osm" || col === "_tag"))))) || (col === "tags" && op === "has_tag");
             // (= on a column that doesn't decide the read, but that the table can test after
             // it as SQLite would: ours too, so a join's kept read is looked up by it, #650.)
             const tested = !pushed && !box && isTested(c, i);
@@ -1052,7 +1091,8 @@ export function installTables(sqlite3, db, ask, scans) {
             // needn't read the column back a row at a time to check it.)
             const eqOurs = pushed && op === "eq" && col !== "alias" && capi.sqlite3_vtab_collation(pIdx, i) === "BINARY";
             u.$omit = op === "like" || op === "within" || op === "has_tag" || op === "intersects" || eqOurs ? 1 : 0;
-            if (eqOurs) ours.push(plan.length - 1);
+            // (_tag's =: the read's tag, exactly, nothing to test after it.)
+            if (eqOurs && col !== "_tag") ours.push(plan.length - 1);
           }
           const has = new Set(plan.filter(([c]) => t.pushed.includes(c)).map(([c]) => c));
           // A plan with what the table needs, cheap; without, dear (xFilter then says
@@ -1060,8 +1100,11 @@ export function installTables(sqlite3, db, ask, scans) {
           const enough = name === "pois" ? plan.some(([c, o]) => BOX.includes(c) || c === "geom" || c === "shape" || (c === "osm" && o === "eq") || (c === "tags" && o === "has_tag")) : name === "crossings" ? has.has("a") || has.has("b") : name === "addresses" ? plan.some(([c, o]) => (c === "number" && o === "eq") || BOX.includes(c) || c === "geom") : has.size > 0;
           // (pois with a box but no tag: every kind, if the box is small: dearer than with
           // one, so a join reads a tag's when it can.)
-          const anyKind = name === "pois" && !has.has("kind");
-          ii.$estimatedCost = !enough ? 1e12 : anyKind ? 1e6 / (1 + plan.length) : 100 / (1 + plan.length);
+          const anyKind = name === "pois" && !has.has("_tag") && !plan.some(([c, o]) => c === "tags" && o === "has_tag");
+          // (A tag alone, with no box nor osm: anywhere, the whole tag index's, dear: a join's
+          // inner, around its outer row, rather, #868. kind had needed a box.)
+          const anywhere = name === "pois" && !plan.some(([c, o]) => BOX.includes(c) || c === "geom" || c === "shape" || (c === "osm" && o === "eq"));
+          ii.$estimatedCost = !enough ? 1e12 : anywhere ? 1e9 : anyKind ? 1e6 / (1 + plan.length) : 100 / (1 + plan.length);
           // pois: how many rows, roughly (SQLite's guess is 25), so a join looks a row up by
           // its osm or name inside the loop over another's (a route's members, #650), not
           // the loop over a box's thousands of rows outside it: one an osm, ten a name, else
@@ -1082,7 +1125,13 @@ export function installTables(sqlite3, db, ask, scans) {
           return 0;
         },
         xFilter(pCursor, idxNum, idxStr, argc, argv) {
-          try { filter(pCursor, idxNum, argc, argv); return 0; } catch (e) { return failed(pCursor, e); }
+          try {
+            const cur = vtab.xCursor.get(pCursor);
+            if (name === "pois") dedupFor(cur, idxNum, plans[idxNum].cons, capi.sqlite3_values_to_js(argc, argv));
+            filter(pCursor, idxNum, argc, argv);
+            if (cur.dedup) fill(cur);
+            return 0;
+          } catch (e) { return failed(pCursor, e); }
         },
         xNext(pCursor) {
           try { const c = vtab.xCursor.get(pCursor); c.i++; fill(c); return 0; } catch (e) { return failed(pCursor, e); }
@@ -1148,6 +1197,7 @@ export function installTables(sqlite3, db, ask, scans) {
             X.sqlite3_result_text(pCtx, scratchAt, pointInto(b, cols.x[i], cols.y[i]), -1);
             return;
           }
+          if (k === "_tag") { X.sqlite3_result_null(pCtx); return; }
           if (k === "shape_bin") {
             const s = c.text[k], from = s ? s.starts[i] : 0, n = s ? s.starts[i + 1] - from : 0;
             if (n) X.sqlite3_result_blob(pCtx, s.at + 4 * from, 4 * n, -1); else X.sqlite3_result_null(pCtx);
@@ -1310,12 +1360,15 @@ export function installTables(sqlite3, db, ask, scans) {
   // of a tag pois reads (kind = or like, as pois'): every one whose box meets the box or
   // the place's, so a junction's other ways are read too, wherever their point is. The
   // box (lon and lat ranges) and within(geom, place): the junction's point.
-  const JCOLS = JUNCTIONS.cols, jcols = Object.keys(JCOLS);
-  const jplans = [], jheld = new Map(), jsig = new Map(), ROW = 9, EMPTY = new Float64Array(0);
-  function junctions(cur, idxNum, argc, argv) {
-    const vals = capi.sqlite3_values_to_js(argc, argv), { cons, used } = jplans[idxNum];
+  const JCOLS = { ...JUNCTIONS.cols, ...JUNCTIONS.hidden }, jcols = Object.keys(JCOLS);
+  const jplans = [], jheld = new Map(), jsig = new Map(), jpinned = new Map(), ROW = 9, EMPTY = new Float64Array(0);
+  // (An in's rows, each value's, kept from the cache's freeing while its cursor has them.)
+  const unpin = (cur) => { for (const r of cur.pinned || []) { const n = jpinned.get(r) - 1; if (n) jpinned.set(r, n); else jpinned.delete(r); } cur.pinned = []; };
+  function junctions(cur, idxNum, vals, ids = false) {
+    const { cons, used } = jplans[idxNum];
     const c = {};
-    cons.forEach(([col, op], i) => (c[col] ||= []).push({ op, v: vals[i] }));
+    // (An in's: one of its values, junctionsIn's, as an =.)
+    cons.forEach(([col, op], i) => (c[col] ||= []).push({ op: op === "in" ? "eq" : op, v: vals[i] }));
     Object.assign(cur, { rows: EMPTY, i: 0, sel: null });
     // (The same read again but for node =, a join's for each of its outer's rows: what's
     // held, at once, not planned afresh: 7,000 times for level crossings in Kitchener.)
@@ -1331,16 +1384,18 @@ export function installTables(sqlite3, db, ask, scans) {
     let bbox = c.lon || c.lat ? [bound("lon", "ge", -180), bound("lat", "ge", -90), bound("lon", "le", 180), bound("lat", "le", 90)] : null;
     const places = (c.geom || []).map((x) => outlineOf(x.v));
     for (const { box } of places) bbox = bbox ? [Math.max(bbox[0], box[0]), Math.max(bbox[1], box[1]), Math.min(bbox[2], box[2]), Math.min(bbox[3], box[3])] : box;
-    // (Without a tag, as pois: a small box's every way, kind NULL.)
-    const plan = bbox ? TABLES.pois.plan(c.kind ? { kind: c.kind } : {}, bbox) : null;
-    if (!plan) throw new Error("junctions needs a box: within(geom, 'Kitchener') or lon and lat ranges, best with a tag: kind = 'highway=residential' (or like 'highway=%'). Without a tag, every way in the box, if that fits the read budget");
+    // (= or like NULL: nothing.)
+    if ((c._tag || []).some((x) => x.v == null) || (c.tags || []).some((x) => x.v == null)) return;
+    // (Without a tag, as pois: a small box's every way.)
+    const plan = bbox ? TABLES.pois.plan({ ...(c._tag ? { kind: c._tag } : {}), ...(c.tags ? { tags: c.tags } : {}) }, bbox) : null;
+    if (!plan) throw new Error("junctions needs a box: within(geom, 'Kitchener') or lon and lat ranges, best with a tag: tags ->> 'highway' = 'residential' (or has_tag(tags, 'highway') for any value). Without a tag, every way in the box, if that fits the read budget");
     if (plan.error) throw new Error(plan.error.replace(/^pois:/, "junctions:"));
     if (plan.none || bbox[0] > bbox[2] || bbox[1] > bbox[3] || places.some((p) => p.empty)) return;
     const shaped = places.find((p) => p.geometry);
     if (shaped) shaped.cover ||= geo.cover(shaped.geometry, shaped.box, shaped.has);
     const boxes = shaped && shaped.cover.cells <= 0.7 * shaped.cover.of ? shaped.cover.boxes.filter((b) => meets(b, bbox)) : null;
-    const want = { way: "osm", kind: "kind", name: "name", tags: "tags" };
-    const fields = [...new Set(["arms", ...plan.need, ...used.filter((k) => want[k]).map((k) => want[k])])];
+    const want = { way: "osm", name: "name", tags: "tags" };
+    const fields = [...new Set(["arms", ...(ids ? ["osm"] : []), ...plan.need, ...used.filter((k) => want[k]).map((k) => want[k])])];
     const log = { table: "junctions", key: plan.any ? "every kind" : Object.entries(plan.rules[0])[0].join("="), areas: 0, read: 0, places: places.map((p) => p.label), times: 1 };
     if (cur.log && scans.includes(cur.log) && cur.log.key === log.key && cur.log.places.join() === log.places.join()) cur.log.times++;
     else { cur.log = log; scans.push(log); }
@@ -1360,7 +1415,7 @@ export function installTables(sqlite3, db, ask, scans) {
     const keep = (lon, lat) => lon >= bbox[0] && lon <= bbox[2] && lat >= bbox[1] && lat <= bbox[3] && places.every((p) => p.has([lon, lat]));
     // (Rows: a typed array of [batch, way, node's text at, its length, lon, lat, is_end,
     // forward, bearing], ROW wide; the batches' text and the nodes', in SQLite's memory.)
-    const out = [], batches = [], nodes = [];
+    const out = [], batches = [], nodes = [], ways = [];
     let nodeLen = 0;
     for (let b = ask({ rules: plan.rules, ...(plan.any ? { anyKind: true } : {}), ...(plan.costly ? { costly: true } : {}), bbox, boxes, fields }), first = true; ; first = false) {
       if (first) Object.assign(cur.log, { areas: b.areas, read: b.read, unit: b.unit });
@@ -1372,6 +1427,7 @@ export function installTables(sqlite3, db, ask, scans) {
           const t = `n${id}`;
           out.push(k, i, nodeLen, t.length, lon, lat, end, fwd, bearing);
           nodes.push(t);
+          if (ids) ways.push(b.cols.osm[i]);
           nodeLen += t.length;
         }
       }
@@ -1381,6 +1437,7 @@ export function installTables(sqlite3, db, ask, scans) {
     const rows = Float64Array.from(out);
     rows.batches = batches;
     rows.nodes = nodes;
+    rows.ways = ways;
     const heap = () => wasm.heap8u();
     const bytes = enc.encode(nodes.join(""));
     rows.nodeAt = bytes.length ? wasm.alloc(bytes.length) : 0;
@@ -1398,12 +1455,53 @@ export function installTables(sqlite3, db, ask, scans) {
     jheld.set(jkey, rows);
     for (const [k2, old] of jheld) {
       if (jheld.size <= HELD) break;
+      // (Not one an in's cursor still has, junctionsIn, nor these: their memory in use.)
+      if (jpinned.get(old) || old === rows) continue;
       if (old.nodeAt) wasm.dealloc(old.nodeAt);
       for (const bt of old.batches) for (const t of Object.values(bt.text)) if (t.at) wasm.dealloc(t.at);
       jheld.delete(k2);
     }
     cur.rows = rows;
     pick(cur, c.node);
+  }
+  // _tag in (…) (tageq.js: an or of tags, or an in), its values at once (xBestIndex's
+  // sqlite3_vtab_in): each value's read, one after the other. Of two keys, a way two of
+  // them have (a platform's highway=footway and railway=platform): its arms once, by its
+  // way's id, read only then (a highway's every way's: 5 MB in Kitchener).
+  function junctionsIn(cur, idxNum, argc, argv) {
+    const { cons } = jplans[idxNum], vals = capi.sqlite3_values_to_js(argc, argv);
+    const at = cons.findIndex(([, op]) => op === "in");
+    unpin(cur);
+    if (at < 0) { cur.parts = []; junctions(cur, idxNum, vals); return; }
+    const list = [], pp = wasm.pstack.pointer;
+    try {
+      const out = wasm.pstack.allocPtr(), pv = argAt(argv, at);
+      for (let rc = capi.sqlite3_vtab_in_first(pv, out); rc === 0 && wasm.peekPtr(out); rc = capi.sqlite3_vtab_in_next(pv, out)) list.push(capi.sqlite3_value_to_js(wasm.peekPtr(out)));
+    } finally { wasm.pstack.restore(pp); }
+    const keys = new Set(list.map((v) => (v == null ? null : String(v).split("=")[0])));
+    const ids = keys.size > 1, seen = new Set(), parts = [];
+    for (const v of list) {
+      junctions(cur, idxNum, vals.map((x, i) => (i === at ? v : x)), ids);
+      let sel = cur.sel;
+      if (ids && cur.rows.ways) {
+        sel = (sel || Array.from({ length: cur.rows.length / ROW }, (_, j) => j)).filter((j) => !seen.has(cur.rows.ways[j]));
+        for (const j of sel) seen.add(cur.rows.ways[j]);
+      }
+      parts.push({ rows: cur.rows, sel });
+      jpinned.set(cur.rows, (jpinned.get(cur.rows) || 0) + 1);
+      cur.pinned.push(cur.rows);
+    }
+    cur.parts = parts;
+    nextPart(cur);
+  }
+  // (The next value's rows, past any with none.)
+  function nextPart(cur) {
+    for (;;) {
+      const p = cur.parts.shift();
+      if (!p) { Object.assign(cur, { rows: EMPTY, sel: null, i: 0 }); return; }
+      Object.assign(cur, { rows: p.rows, sel: p.sel, i: 0 });
+      if (cur.sel ? cur.sel.length : cur.rows.length) return;
+    }
   }
   // (node = 'n123': only its rows, by the read's nodes, indexed at the first.)
   function pick(cur, node) {
@@ -1428,24 +1526,28 @@ export function installTables(sqlite3, db, ask, scans) {
       },
       xDisconnect(pVtab) { vtab.xVtab.dispose(pVtab); },
       xOpen(pVtab, ppCursor) { Object.assign(vtab.xCursor.create(ppCursor), { rows: EMPTY, i: 0 }); },
-      xClose(pCursor) { vtab.xCursor.dispose(pCursor); },
+      xClose(pCursor) { unpin(vtab.xCursor.get(pCursor)); vtab.xCursor.dispose(pCursor); },
       xBestIndex(pVtab, pIdx) {
         const ii = vtab.xIndexInfo(pIdx);
         const cons = [];
         for (let i = 0; i < ii.$nConstraint; i++) {
-          const c = ii.nthConstraint(i), col = jcols[c.$iColumn], op = c.$op === WITHIN ? "within" : OPS[c.$op];
+          const c = ii.nthConstraint(i), col = jcols[c.$iColumn], op = c.$op === WITHIN ? "within" : c.$op === HAS_TAG ? "has_tag" : OPS[c.$op];
           if (!c.$usable || !op) continue;
           const box = (BOX.includes(col) && (op === "ge" || op === "le")) || (col === "geom" && op === "within");
-          // (node =: a join's, on a junction: its rows alone, of what's read or held.)
-          if (!box && !(col === "kind" && (op === "eq" || op === "like")) && !(col === "node" && op === "eq")) continue;
-          cons.push([col, op]);
+          // (node =: a join's, on a junction: its rows alone, of what's read or held. A tag:
+          // _tag's =, or has_tag(tags, …), as pois'.)
+          const tag = (col === "_tag" && op === "eq") || (col === "tags" && op === "has_tag");
+          if (!box && !tag && !(col === "node" && op === "eq")) continue;
+          // (_tag in (…): its values at once, junctionsIn. One.)
+          const isIn = col === "_tag" && !cons.some(([, o]) => o === "in") && capi.sqlite3_vtab_in(pIdx, i, -1) && capi.sqlite3_vtab_in(pIdx, i, 1);
+          cons.push([col, isIn ? "in" : op]);
           const u = ii.nthConstraintUsage(i);
           u.$argvIndex = cons.length;
-          // (like and within: ours, checked here; = and the ranges, SQLite's too.)
-          u.$omit = op === "like" || op === "within" ? 1 : 0;
+          // (The tags, like and within: ours, checked here; node = and the ranges, SQLite's too.)
+          u.$omit = tag || op === "within" ? 1 : 0;
         }
         // (A tag, or without one a small box, which only the plan can tell: dearer then.)
-        const tagged = cons.some(([c]) => c === "kind");
+        const tagged = cons.some(([c]) => c === "_tag" || c === "tags");
         const enough = cons.some(([c]) => BOX.includes(c) || c === "geom");
         const one = cons.some(([c]) => c === "node");
         ii.$estimatedCost = !enough ? 1e12 : (one ? 1 : tagged ? 100 : 1e6) / (1 + cons.length);
@@ -1456,15 +1558,21 @@ export function installTables(sqlite3, db, ask, scans) {
         return 0;
       },
       xFilter(pCursor, idxNum, idxStr, argc, argv) {
-        try { junctions(vtab.xCursor.get(pCursor), idxNum, argc, argv); return 0; } catch (e) { return nfailed(pCursor, e); }
+        try { junctionsIn(vtab.xCursor.get(pCursor), idxNum, argc, argv); return 0; } catch (e) { return nfailed(pCursor, e); }
       },
-      xNext(pCursor) { vtab.xCursor.get(pCursor).i++; return 0; },
+      xNext(pCursor) {
+        const c = vtab.xCursor.get(pCursor);
+        c.i++;
+        if ((c.sel ? c.i >= c.sel.length : c.i * ROW >= c.rows.length) && c.parts?.length) nextPart(c);
+        return 0;
+      },
       xEof(pCursor) { const c = vtab.xCursor.get(pCursor); return +(c.sel ? c.i >= c.sel.length : c.i * ROW >= c.rows.length); },
       xColumn(pCursor, pCtx, iCol) {
         const c = vtab.xCursor.get(pCursor), r = c.rows, o = (c.sel ? c.sel[c.i] : c.i) * ROW, k = jcols[iCol];
         if (k === "lon" || k === "lat" || k === "bearing") { X.sqlite3_result_double(pCtx, r[o + (k === "lon" ? 4 : k === "lat" ? 5 : 8)]); return; }
         if (k === "is_end" || k === "forward") { X.sqlite3_result_int(pCtx, r[o + (k === "is_end" ? 6 : 7)]); return; }
         if (k === "node") { X.sqlite3_result_text(pCtx, r.nodeAt + r[o + 2], r[o + 3], -1); return; }
+        if (k === "_tag") { X.sqlite3_result_null(pCtx); return; }
         if (k === "geom") {
           const n = enc.encodeInto(`{"type":"Point","coordinates":[${r[o + 4]},${r[o + 5]}]}`, scratch()).written;
           X.sqlite3_result_text(pCtx, scratchAt, n, -1);
@@ -1476,12 +1584,13 @@ export function installTables(sqlite3, db, ask, scans) {
         if (n > 0) X.sqlite3_result_text(pCtx, t.at + at, n, -1); else X.sqlite3_result_null(pCtx);
       },
       xRowid(pCursor, ppRowid) { vtab.xRowid(ppRowid, vtab.xCursor.get(pCursor).i); },
-      // within(geom, …): ours, so xBestIndex sees it.
+      // within(geom, …), and has_tag(tags, …) (tag_is too, tageq.js): ours, so xBestIndex sees them.
       xFindFunction(pVtab, nArg, zName, ppFunc, ppArg) {
-        if (nArg !== 2 || wasm.cstrToJs(zName).toLowerCase() !== "within") return 0;
-        wasm.poke(ppFunc, withinPtr, "*");
+        const f = nArg === 2 ? wasm.cstrToJs(zName).toLowerCase() : "";
+        if (f !== "within" && f !== "has_tag" && f !== "tag_is") return 0;
+        wasm.poke(ppFunc, f === "within" ? withinPtr : f === "tag_is" ? tagIsPtr : hasTagPtr, "*");
         wasm.poke(ppArg, 0, "*");
-        return WITHIN;
+        return f === "within" ? WITHIN : HAS_TAG;
       },
     },
   });

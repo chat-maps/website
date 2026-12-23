@@ -32,7 +32,7 @@ export const QUERIES = [
   {
     id: "1-cafes-small-box",
     title: "Cafes in Kitchener",
-    ours: `select name, lon, lat from pois where kind = 'amenity=cafe' and ${lonlat(K)}`,
+    ours: `select name, lon, lat from pois where tags ->> 'amenity' = 'cafe' and ${lonlat(K)}`,
     layercake: `select name[1] as name, st_x(st_centroid(geometry)) as lon, st_y(st_centroid(geometry)) as lat
 from '{lc:pois}' where amenity = 'cafe' and ${meets(K)}`,
     // (Overture's places are mostly not OSM's: its own categories.)
@@ -42,7 +42,7 @@ from ${ov("places/place", K)} where basic_category in ('cafe', 'coffee_shop') an
   {
     id: "2-hospitals-big-box",
     title: "Hospitals in Ontario",
-    ours: `select name, lon, lat from pois where kind = 'amenity=hospital' and ${lonlat(O)}`,
+    ours: `select name, lon, lat from pois where tags ->> 'amenity' = 'hospital' and ${lonlat(O)}`,
     layercake: `select name[1] as name, st_x(st_centroid(geometry)) as lon, st_y(st_centroid(geometry)) as lat
 from '{lc:pois}' where amenity = 'hospital' and ${meets(O)}`,
     overture: `select names.primary as name, st_x(geometry) as lon, st_y(geometry) as lat
@@ -90,10 +90,10 @@ union all select 'segment', names.primary, id from '{ov:transportation/segment}'
     title: "Bike parking capacity within 100 m of each station, downtown Toronto",
     ours: `with station as materialized (
   select osm, name, geom from pois
-  where kind in ('railway=station', 'railway=halt') and ${lonlat(T)})
+  where tags ->> 'railway' in ('station', 'halt') and ${lonlat(T)})
 select sum(cast(b.tags ->> 'capacity' as integer)) as cap, s.name as station, s.geom
 from station s, pois b
-where b.kind = 'amenity=bicycle_parking' and within(b.geom, around(s.geom, 100))
+where b.tags ->> 'amenity' = 'bicycle_parking' and within(b.geom, around(s.geom, 100))
 group by s.osm`,
     layercake: null,
     overture: `with station as (
@@ -110,9 +110,9 @@ group by s.id, s.name`,
   {
     id: "7-highway-length",
     title: "Highway length by type, Kitchener",
-    ours: `select sum(line_length(shape)) as metres, substr(kind, 9) as highway
+    ours: `select sum(line_length(shape)) as metres, tags ->> 'highway' as highway
 from pois
-where kind like 'highway=%' and intersects(shape, '${polygon(K)}')
+where tags ->> 'highway' is not null and intersects(shape, '${polygon(K)}')
   and json_extract(shape, '$.type') in ('LineString', 'MultiLineString')
 group by highway order by metres desc`,
     layercake: `select sum(st_length_spheroid(geometry)) as metres, highway
@@ -130,7 +130,7 @@ group by highway order by metres desc`,
     ours: `select row_number() over (order by m.key) as n, stop.name, stop.lon, stop.lat
 from pois ion, json_each(ion.members) m, pois stop
 where ion.osm = 'r6885375' and m.value ->> 'role' = 'stop'
-  and stop.kind = 'public_transport=stop_position' and ${lonlat(K, "stop.")}
+  and stop.tags ->> 'public_transport' = 'stop_position' and ${lonlat(K, "stop.")}
   and stop.osm = m.value ->> 'osm'
 order by m.key`,
     layercake: null,
@@ -151,7 +151,7 @@ where len(list_filter(routes, lambda r: r.network = 'CA:ON:primary' and r.ref = 
   {
     id: "9-buildings-full-detail",
     title: "Every building in downtown Kitchener, at full detail",
-    ours: `select osm, shape from pois where kind like 'building=%' and ${lonlat(D)}`,
+    ours: `select osm, shape from pois where tags ->> 'building' is not null and ${lonlat(D)}`,
     layercake: `select type, id, geometry from '{lc:buildings}' where ${meets(D)}`,
     overture: `select id, geometry from ${ov("buildings/building", D)} where ${meets(D)}`,
   },
@@ -159,14 +159,14 @@ where len(list_filter(routes, lambda r: r.network = 'CA:ON:primary' and r.ref = 
   {
     id: "10-buildings-big-area",
     title: "How many buildings in the Golden Horseshoe, and their area",
-    ours: `select count(*) as buildings, sum(area(shape)) as m2 from pois where kind like 'building=%' and ${lonlat(G)}`,
+    ours: `select count(*) as buildings, sum(area(shape)) as m2 from pois where tags ->> 'building' is not null and ${lonlat(G)}`,
     layercake: `select count(*) as buildings, sum(st_area_spheroid(geometry)) as m2 from '{lc:buildings}' where ${meets(G)}`,
     overture: `select count(*) as buildings, sum(st_area_spheroid(geometry)) as m2 from ${ov("buildings/building", G)} where ${meets(G)}`,
   },
   {
     id: "11-cafes-planet",
     title: "How many cafes on the planet",
-    ours: `select count(*) as cafes from pois where kind = 'amenity=cafe' and ${lonlat(P)}`,
+    ours: `select count(*) as cafes from pois where tags ->> 'amenity' = 'cafe' and ${lonlat(P)}`,
     layercake: `select count(*) as cafes from '{lc:pois}' where amenity = 'cafe'`,
     overture: `select count(*) as cafes from '{ov:places/place}' where basic_category in ('cafe', 'coffee_shop')`,
   },
@@ -174,7 +174,7 @@ where len(list_filter(routes, lambda r: r.network = 'CA:ON:primary' and r.ref = 
 
 // Why a format has no query for one.
 export const GAPS = {
-  "4b-way-by-id": { ours: "a way by its id needs its kind and a box till #798" },
+  "4b-way-by-id": { ours: "a way by its id needs its tag and a box till #798" },
   "6-bike-parking-near-stations": { layercake: "no railway layer for the stations, and no capacity column in pois" },
   "8a-route-stops": { layercake: "no relations or members", overture: "its routes are road routes only, with no stops" },
   "8b-route-ways": { layercake: "no relations or members" },

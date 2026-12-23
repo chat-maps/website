@@ -122,7 +122,7 @@ installTables(sqlite3, db, (q) => {
   return { n: feats.length, cols, text, bin, later: 5, areas: 1, read: 1, unit: "box", done: true, scan: null };
 }, []);
 const run = (sql) => { asks.length = 0; return db.exec({ sql, rowMode: "array", returnValue: "resultRows" }); };
-const HERE = "kind like 'highway=%' and within(geom, 'K')";
+const HERE = "has_tag(tags, 'highway') and within(geom, 'K')";
 
 test("sql later: a row's shape and size_m2 as if read with it, asked for as SQLite reads them", () => {
   const rows = run(`select osm, shape, size_m2 from pois where ${HERE} order by osm`);

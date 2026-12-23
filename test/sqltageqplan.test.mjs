@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import sqlite3InitModule from "@sqlite.org/sqlite-wasm";
 globalThis.onmessage = null; // (reader.js, imported by tables.js's imports, is a worker)
 const { installTables } = await import("../js/sql/tables.js");
-const { tagEqAsTagIs } = await import("../js/sql/tageq.js");
+const { tagEqAsTagIs, tagTestsAsTagCol, tagsRewritten } = await import("../js/sql/tageq.js");
 
 const BOX = { type: "Polygon", coordinates: [[[-80.6, 43.3], [-80.3, 43.3], [-80.3, 43.6], [-80.6, 43.6], [-80.6, 43.3]]] };
 // Town halls, cafés and parks, some with a leisure tag too.
@@ -14,6 +14,8 @@ for (let i = 0; i < 90; i++) {
   const tags = { amenity: ["townhall", "cafe", "library"][i % 3] };
   if (i % 4 === 1) tags.leisure = "park";
   if (i % 5 === 2) delete tags.amenity, (tags.leisure = "pitch");
+  if (i % 6 === 5) tags.craft = "brewery";
+  if (i % 9 === 4) tags.microbrewery = "yes";
   feats.push({ osm: `w${i}`, lon: -80.5 + (i % 30) * 0.001, lat: 43.4 + Math.floor(i / 30) * 0.001, tags });
 }
 function batch(rows, fields) {
@@ -36,13 +38,15 @@ installTables(sqlite3, db, (q) => {
   if (q.place) return { outline: { geometry: BOX, label: q.place } };
   if (q.begin || q.ahead) return { declined: true };
   reads.push(q);
-  const [w, s, e, n] = q.bbox;
-  const out = feats.filter((f) => f.lon >= w && f.lon <= e && f.lat >= s && f.lat <= n && q.rules.some((r) => Object.entries(r).every(([k, v]) => f.tags[k] != null && (v === "*" || f.tags[k] === v)))).map((f) => ({ ...f, kind: Object.entries(f.tags).map(([k, v]) => `${k}=${v}`)[0] }));
+  const [w, s, e, n] = q.bbox || [-180, -90, 180, 90]; // (a tag alone, anywhere: no box)
+  // (A tag's read: its kind that tag, as the by-kind copy files it.)
+  const [rk, rv] = Object.entries(q.rules[0])[0] || [];
+  const out = feats.filter((f) => f.lon >= w && f.lon <= e && f.lat >= s && f.lat <= n && q.rules.some((r) => Object.entries(r).every(([k, v]) => f.tags[k] != null && (v === "*" || f.tags[k] === v)))).map((f) => ({ ...f, kind: rk && !q.anyKind ? `${rk}=${f.tags[rk]}` : Object.entries(f.tags).map(([k, v]) => `${k}=${v}`)[0] }));
   return batch(out, q.fields);
 }, []);
 db.exec("create table ref(osm text, tags text)");
 for (const f of feats) db.exec({ sql: "insert into ref values (?, ?)", bind: [f.osm, JSON.stringify(f.tags)] });
-const rows = (sql) => db.exec({ sql, rowMode: "array", returnValue: "resultRows" });
+const rows = (sql, bind) => db.exec({ sql, bind, rowMode: "array", returnValue: "resultRows" });
 
 const W = "within(geom, 'K')";
 const CASES = [
@@ -71,4 +75,74 @@ test("in a select's columns and under not: as SQLite's", () => {
     `select osm from pois where not (tags ->> 'leisure') notnull and ${W} order by osm`,
     `select osm from pois where not json_extract(tags, '$.leisure') = 'park' and ${W} order by osm`,
   ]) assert.deepEqual(rows(tagEqAsTagIs(sql)), rows(sql.replace("from pois", "from ref").replace(` and ${W}`, "").replace(` where ${W}`, "")), sql);
+});
+
+// The rest of #867, with #868: in (…), an or of tests, and a parameter, as pois' _tag.
+const ran = (sql, bind) => { reads.length = 0; return db.exec({ sql: tagsRewritten(db, sql), bind, rowMode: "array", returnValue: "resultRows" }); };
+const refOf = (sql) => sql.replace(/from pois/g, "from ref").replace(/ and within\(geom, '\w+'\)/g, "").replace(/ where within\(geom, '\w+'\)/g, "");
+const MANY = [
+  [`tags ->> 'amenity' in ('townhall', 'library')`, ["amenity=library", "amenity=townhall"]],
+  [`(tags ->> 'amenity' = 'townhall' or tags ->> 'amenity' = 'cafe')`, ["amenity=cafe", "amenity=townhall"]],
+  // (A brewery with both: once.)
+  [`(tags ->> 'craft' = 'brewery' or 'yes' = tags ->> 'microbrewery')`, ["craft=brewery", "microbrewery=yes"]],
+  [`(tags ->> 'craft' in ('brewery') or json_extract(tags, '$.leisure') in ('park', 'pitch'))`, ["craft=brewery", "leisure=park", "leisure=pitch"]],
+];
+for (const [n, [cond, tags]] of MANY.entries()) {
+  test(`${cond}: as SQLite's, a read a tag, each feature once`, () => {
+    const sql = `select osm from pois where ${cond} and within(geom, 'M${n}') order by osm`;
+    assert.match(tagsRewritten(db, sql), /_tag in/);
+    const got = ran(sql);
+    assert.deepEqual(got, rows(refOf(sql)));
+    assert.ok(got.length > 0);
+    assert.deepEqual(reads.map((q) => Object.entries(q.rules[0]).map(([k, v]) => `${k}=${v}`)[0]).sort(), tags);
+  });
+}
+
+test("= a parameter: as SQLite's, read as its tag; a number, as SQLite's (none)", () => {
+  const sql = `select osm from pois where tags ->> 'amenity' = :v and within(geom, 'P') order by osm`;
+  assert.deepEqual(ran(sql, { ":v": "library" }), rows(refOf(sql), { ":v": "library" }));
+  assert.deepEqual(reads.map((q) => q.rules), [[{ amenity: "library" }]]);
+  assert.deepEqual(ran(sql.replace("'P'", "'P2'"), { ":v": 5 }), []);
+  assert.deepEqual(ran(sql.replace("'P'", "'P3'"), { ":v": null }), []);
+});
+
+test("not, or with something else, a select's column: left as they are, as SQLite's", () => {
+  for (const sql of [
+    `select osm from pois where not tags ->> 'amenity' in ('townhall', 'cafe') and within(geom, 'K') order by osm`,
+    `select osm from pois where (tags ->> 'amenity' = 'townhall' or tags ->> 'leisure' is not null) and within(geom, 'K') order by osm`,
+    `select osm, tags ->> 'amenity' in ('townhall', 'cafe') from pois where within(geom, 'K') order by osm`,
+  ]) {
+    assert.equal(tagTestsAsTagCol(sql), sql);
+    assert.deepEqual(ran(sql), rows(refOf(sql)), sql);
+  }
+});
+
+test("a table with no _tag (a CTE's tags): run as it was", () => {
+  const sql = `with t as (select osm, tags from pois where within(geom, 'C')) select osm from t where tags ->> 'amenity' in ('townhall', 'cafe') order by osm`;
+  assert.notEqual(tagTestsAsTagCol(sql), sql);
+  assert.equal(tagsRewritten(db, sql), tagEqAsTagIs(sql));
+  assert.deepEqual(ran(sql), rows(`select osm from ref where tags ->> 'amenity' in ('townhall', 'cafe') order by osm`));
+});
+
+test("a join: each outer row's in, its features each once", () => {
+  const sql = `select a.osm, count(*) from pois a join pois b on (b.tags ->> 'craft' = 'brewery' or b.tags ->> 'microbrewery' = 'yes') and within(b.geom, 'J') where a.tags ->> 'amenity' in ('townhall', 'library') and within(a.geom, 'J') group by a.osm order by a.osm`;
+  assert.deepEqual(ran(sql), rows(`select a.osm, count(*) from ref a join ref b on (b.tags ->> 'craft' = 'brewery' or b.tags ->> 'microbrewery' = 'yes') where a.tags ->> 'amenity' in ('townhall', 'library') group by a.osm order by a.osm`));
+});
+
+test("osm_summary: a feature's first tag of a kind key", () => {
+  assert.deepEqual(rows(`select osm_summary('{"building":"public","amenity":"townhall","name":"x"}'), osm_summary('{"name":"x"}'), osm_summary(null)`), [["amenity=townhall", null, null]]);
+});
+
+test("two tests of one table's tags: one its _tag, the other as SQLite has it", () => {
+  const sql = `select osm from pois where tags ->> 'amenity' in ('townhall', 'library') and tags ->> 'leisure' in ('park', 'pitch') and within(geom, 'T2') order by osm`;
+  assert.equal((tagsRewritten(db, sql).match(/_tag in/g) || []).length, 1);
+  const got = ran(sql);
+  assert.deepEqual(got, rows(refOf(sql)));
+  assert.ok(got.length > 0);
+});
+
+test("one _tag a table, but each subquery's its own", () => {
+  const sql = `with a as materialized (select osm from pois where tags ->> 'amenity' in ('townhall', 'library') and within(geom, 'S1')), b as materialized (select osm from pois where tags ->> 'leisure' in ('park', 'pitch') and within(geom, 'S1')) select * from a union all select * from b order by 1`;
+  assert.equal((tagsRewritten(db, sql).match(/_tag in/g) || []).length, 2);
+  assert.deepEqual(ran(sql), rows(`select osm from ref where tags ->> 'amenity' in ('townhall', 'library') union all select osm from ref where tags ->> 'leisure' in ('park', 'pitch') order by 1`));
 });
