@@ -2,7 +2,8 @@
 // has_tag() alone, anywhere (#789): the tag index answers only for a key it has every
 // feature of. A key with few outside the themes the copy holds whole is held whole too
 // (goblin-rs themed keycounts.json.zst, kinds WIDEN_MAX): its strays copied in. Any other:
-// refused (js/sql/reader.js pois), not part of the answer.
+// refused (js/sql/reader.js pois), not part of the answer, unless another tag of the query's
+// is one it has whole, or a limit's rows are found anyway (#872).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from "node:fs";
@@ -51,6 +52,17 @@ test("has_tag anywhere: a key with few strays copied whole, answered; one mostly
     assert.equal(brand.length, 201);
     assert.ok(brand.includes("w5002"), "the building, copied in");
     await assert.rejects(pois("surface", "*"), /has_tag\(tags, 'surface'\) needs a box/);
+    // (#872: with another tag the index has whole, by its blocks: every row has both.)
+    const both = async (rule, tagged, limit = null) => {
+      forTests.use(await openGoblin("base", { fetch }));
+      const { chunks: [c] } = await forTests.pois({ rules: [rule], anyKind: true, tagged, fields: ["osm"], ...(limit ? { limit } : {}) });
+      return c.n ? new TextDecoder().decode(c.cols.osm.bytes).split("\u0001") : [];
+    };
+    assert.equal((await both({ surface: "paved", amenity: "cafe" }, ["surface", "paved"])).length, 10);
+    // (#872: a limit, and no such key: as many as it asks for found, the answer; fewer, refused.)
+    assert.ok((await both({ surface: "paved" }, ["surface", "paved"], 5)).length >= 5);
+    await assert.rejects(both({ surface: "paved" }, ["surface", "paved"], 20), /needs a box .*With the limit: 10 found in the tag index, of the 20 asked for/);
+    await assert.rejects(both({ surface: "asphalt" }, ["surface", "asphalt"], 1), /With the limit: 0 found/);
     // (A kind's query: the building not in it, filed under "~", not a kind's.)
     forTests.use(await openGoblin("base", { fetch }));
     const { chunks: [c] } = await forTests.pois({ rules: [{ amenity: "cafe" }], bbox: [-82, 42, -76, 46], fields: ["osm"] });
