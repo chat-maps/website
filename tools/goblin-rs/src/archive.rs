@@ -19,6 +19,23 @@ pub struct Header {
     pub metadata_chunk_size: u32,
 }
 
+/// The header's timestamp, in milliseconds. The planet's GOB writes milliseconds; OpenPlanetData's
+/// regional GOBs write seconds (#807). Seconds since 1970 stay below 10^11 until the year 5138,
+/// and milliseconds pass it in 1973, so a smaller number is taken as seconds.
+pub fn millis(raw: i64) -> i64 {
+    if raw.abs() < 100_000_000_000 { raw * 1000 } else { raw }
+}
+
+#[cfg(test)]
+mod millis_tests {
+    use super::millis;
+    #[test]
+    fn seconds_and_millis() {
+        assert_eq!(millis(1_797_181_981), 1_797_181_981_000); // a regional GOB: 2026-12-13
+        assert_eq!(millis(1_797_181_981_000), 1_797_181_981_000); // the planet's
+    }
+}
+
 #[derive(Clone, Copy)]
 pub struct Entry {
     pub offset: u64,
@@ -75,7 +92,7 @@ impl Archive {
             guid: h[8..24].iter().map(|b| format!("{b:02x}")).collect(),
             tile_count: u32le(&h, 28),
             revision: u32le(&h, 36),
-            timestamp: i64::from_le_bytes(h[40..48].try_into().unwrap()),
+            timestamp: millis(i64::from_le_bytes(h[40..48].try_into().unwrap())),
             metadata_chunk_size: u32le(&h, 48),
         };
         let n = header.tile_count as usize;
