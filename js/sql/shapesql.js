@@ -1,12 +1,14 @@
 // A query's shape functions of pois' shape, asked of shape_bin instead (#814): the same shape as
 // whole numbers (shapebin.js), so no GeoJSON is written, sent and parsed for them.
-//   line_length(shape), road_length(shape), area(shape), centroid(shape), intersects(shape, …)
+//   line_length(shape), road_length(shape), area(shape), centroid(shape), hull(shape), intersects(shape, …)
 //   json_extract(shape, '$.type')  as  shape_type(shape_bin)
+//   any of those but intersects of collect(shape)  as  of collect(shape_bin): one shape_bin, its
+//     rows' shapes as a collection (#833). A collect(shape) on its own stays GeoJSON: it's drawn.
 // SQLite says which columns a query reads, not what for: hence by its text, and only where
 // that shape can't be anything but pois' own column; any other is left as it is.
 import { tokens, unquote, isWord, isName } from "./tageq.js";
 
-const ONE = ["line_length", "road_length", "area", "centroid"];
+const ONE = ["line_length", "road_length", "area", "centroid", "hull"];
 const nameOf = (k) => (k?.t === "word" ? k.s : k?.t === "ident" ? unquote(k.s) : "").toLowerCase();
 const op = (k, s) => k?.t === "op" && k.s === s;
 
@@ -58,7 +60,9 @@ export function shapesAsBin(sql) {
     if (!op(ks[start - 1], "(") || ks[start - 2]?.t !== "word") continue;
     const f = ks[start - 2].s.toLowerCase(), next = ks[i + 1];
     const type = f === "json_extract" && op(next, ",") && ks[i + 2]?.s === "'$.type'" && op(ks[i + 3], ")");
-    if (!type && !(ONE.includes(f) && op(next, ")")) && !(f === "intersects" && op(next, ","))) continue;
+    // (collect(shape) in one of ONE: hull(collect(shape)), road_length(collect(shape)).)
+    const collected = f === "collect" && op(next, ")") && op(ks[start - 3], "(") && ks[start - 4]?.t === "word" && ONE.includes(ks[start - 4].s.toLowerCase()) && op(ks[i + 2], ")");
+    if (!type && !collected && !(ONE.includes(f) && op(next, ")")) && !(f === "intersects" && op(next, ","))) continue;
     if (!(named ? onlyPois(nameOf(ks[start])) : fromPois(i))) continue;
     const col = `${sql.slice(ks[start].at, ks[i].at)}shape_bin`;
     out += sql.slice(from, ks[start - 2].at) + (type ? `shape_type(${col})` : `${sql.slice(ks[start - 2].at, ks[start].at)}${col}`);

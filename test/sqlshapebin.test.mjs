@@ -86,6 +86,10 @@ const SAME = {
   "a CTE": [`with r as (select osm, line_length(shape) as m from pois where ${HERE}) select r.osm, r.m, shape from r join (select 1 as shape) order by 1`],
   "a join": [`select a.osm, b.osm, line_length(a.shape) + line_length(b.shape) from pois a join pois as b on b.osm = a.osm and b.kind like 'highway=%' and within(b.geom, 'K') where a.kind like 'highway=%' and within(a.geom, 'K') order by 1, 2`],
   "with its text too": [`select shape, line_length(shape) from pois where ${HERE} order by osm`, true],
+  "hull": [`select name, hull(shape) from pois where ${HERE} order by name`],
+  // (#833: collect of shape_bin, one shape_bin, in each function that takes it.)
+  "collect, in each function": [`select hull(collect(shape)), area(collect(shape)), road_length(collect(shape)), line_length(collect(shape)), centroid(collect(shape)) from pois where ${HERE}`],
+  "collect, grouped": [`select json_extract(shape, '$.type') t, hull(collect(shape)), area(collect(p.shape)) from pois p where ${HERE.replace("(geom", "(p.geom")} group by t order by t`],
 };
 for (const [label, [sql, text]] of Object.entries(SAME)) test(`shape_bin: ${label}: the same answer as from GeoJSON`, () => {
   const bin = shapesAsBin(sql);
@@ -119,6 +123,7 @@ test("shapesAsBin: a name's own, quotes, case and comments; its other columns le
   as("select LINE_LENGTH( p.\"shape\" ) from pois AS p", "select LINE_LENGTH( p.shape_bin ) from pois AS p");
   as("select line_length(pois.Shape), shape from pois -- line_length(shape)", "select line_length(pois.shape_bin), shape from pois -- line_length(shape)");
   as("select json_extract(shape, '$.type') from names n, pois", "select shape_type(shape_bin) from names n, pois");
+  as("select hull(collect(shape)), road_length( collect( p.shape ) ) from pois p", "select hull(collect(shape_bin)), road_length( collect( p.shape_bin ) ) from pois p");
   as("select (select sum(area(shape)) from pois where 1) from names union select line_length(shape) from pois", "select (select sum(area(shape_bin)) from pois where 1) from names union select line_length(shape_bin) from pois");
 });
 
@@ -139,6 +144,10 @@ test("shapesAsBin: left as it is where shape could be another's, or its text is 
     "select line_length(shape) from pois; select 1",
     "select \"line_length(shape)\" from (select line_length(shape) from pois)",
     "select 'line_length(shape)' from pois",
+    // (collect on its own: drawn, GeoJSON; in intersects, or of more than shape: as it was.)
+    "select collect(shape) from pois",
+    "select intersects(collect(shape), 'K') from pois",
+    "select hull(collect(shape) || '') from pois",
   ]) assert.equal(shapesAsBin(q), q, q);
 });
 
