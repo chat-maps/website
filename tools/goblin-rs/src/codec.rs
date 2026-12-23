@@ -7,7 +7,7 @@ use crate::geometry::{Geom, Pt};
 use rustc_hash::FxHashMap;
 
 /// A sidecar record (tools/goblin/build.mjs): t 0 n, 1 w, 2 r; tl 0 none, 1 true, 2 "blob";
-/// pt, a building found in the tiles by its point: its size (tools/goblin/tilepoint.mjs);
+/// pt, a building found in the tiles by its point: its size (tilepoint.rs);
 /// wz, ca: a lake's zoom in the tiles' water layer, and its area (area_code); wz 14 and ca
 /// or cl (a stream's length): a wood, wetland or stream, a dot until 14 (issue #234).
 #[derive(Clone)]
@@ -38,7 +38,7 @@ pub struct Rec {
 pub enum Ring {
     /// As any other line.
     Plain,
-    /// Kept at ~1 m: as any other line, but off grid.mjs's grid.
+    /// Not square (the build tried): written as any other line.
     Fine,
     /// Square: [angle, numbers…].
     Square(Vec<i64>),

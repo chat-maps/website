@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { gzipSync } from "node:zlib";
 import { openGoblin } from "../js/goblin/index.js";
 import { encodeTile, decodeTile, stored } from "../js/goblin/codec.js";
-import { onGrid } from "../tools/goblin/grid.mjs";
 import { themedFetch } from "./goblin.helper.mjs";
 
 const tile = [
@@ -34,20 +33,6 @@ test("goblin: tags, kept geometry, and the tiles' IDs for the rest", async () =>
   assert.equal(cafes.features.length, 1);
   const away = await g.query({ bbox: [-80.45, 43.2, -80.4, 43.25], filter: () => true });
   assert.equal(away.features.length, 0);
-});
-
-test("goblin grid: points and lines on ~2 m, but a shape the grid would collapse kept", () => {
-  const shed = { type: "Polygon", coordinates: [[[-80.48001, 43.41001], [-80.48, 43.41001], [-80.48, 43.41002], [-80.48001, 43.41002], [-80.48001, 43.41001]]] };
-  const stats = { coarse: 0, fine: 0 };
-  const [a, b, c] = onGrid([
-    { t: "n", id: 1, tags: {}, p: [-80.50001, 43.40003] },
-    { t: "w", id: 2, tags: {}, g: { type: "LineString", coordinates: [[-80.50001, 43.4], [-80.49, 43.40003]] } },
-    { t: "w", id: 3, tags: {}, g: shed },
-  ], stats);
-  assert.deepEqual(a.p, [-80.5, 43.40004]);
-  assert.deepEqual(b.g.coordinates, [[-80.5, 43.4], [-80.49, 43.40004]]);
-  assert.deepEqual(c.g, shed);
-  assert.deepEqual(stats, { coarse: 1, fine: 1 });
 });
 
 test("goblin themes: a head's probes never rule out a theme that holds a match", async () => {
