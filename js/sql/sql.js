@@ -31,6 +31,14 @@ const NAMES = named("names", "planet-names-20261222a");
 // The requests' drawer, opened (localStorage): shut unless so.
 const LOG_OPEN = "sql-log-open";
 const GOBLIN = named("goblin", "planet-20261222a");
+// On a local server, as the map (js/core/data.js): ?goblinurl= and ?namesurl=, a build
+// tools/serve.mjs --goblins serves (/goblins/<name>), in place of a name's (tools/bench/ours.mjs).
+const localUrl = (k) => {
+  const v = ["localhost", "127.0.0.1"].includes(location.hostname) && new URLSearchParams(location.search).get(k);
+  return v ? new URL(v, location.href).href.replace(/\/+$/, "") : null;
+};
+const GOBLIN_URL = localUrl("goblinurl") || `https://files.furfle.com/site/goblin/${GOBLIN}`;
+const NAMES_URL = localUrl("namesurl") || `https://files.furfle.com/site/goblin/${NAMES}`;
 // The help (help.js): its button, or "?" outside the query's box. Try it: an example loaded
 // and run, once start() has said how (else: only loaded).
 let tryIt = ({ sql }) => { $("sql").value = sql; };
@@ -163,7 +171,7 @@ function start() {
   const reader = new Worker(new URL("reader.js", import.meta.url), { type: "module" });
   const db = new Worker(new URL("db.js", import.meta.url), { type: "module" });
   for (const [w, who] of [[reader, "The index's reader"], [db, "SQLite"]]) w.addEventListener("error", (e) => { $("status").textContent = `${who} didn't start: ${e.message || "an error"}`; });
-  reader.postMessage({ port: port1, ctrl, data, base: `https://files.furfle.com/site/goblin/${NAMES}`, goblin: `https://files.furfle.com/site/goblin/${GOBLIN}` }, [port1]);
+  reader.postMessage({ port: port1, ctrl, data, base: NAMES_URL, goblin: GOBLIN_URL }, [port1]);
   db.postMessage({ port: port2, ctrl, data }, [port2]);
 
   let reads = { requests: 0, bytes: 0 };
