@@ -381,10 +381,13 @@ function hasTag(tags, t) {
 }
 // tag_is(tags, 'key=value'): tags ->> 'key' = 'value', as SQLite has it (tageq.js, which
 // writes it): NULL where tags or the key's value is; a value not a string, not equal.
+// tag_is(tags, 'key'), no =: tags ->> 'key' is not null, 1 or 0 (#867).
 function tagIs(tags, t) {
-  if (tags == null || t == null) return null;
-  const o = JSON.parse(tags), [k, v] = tagOf(t);
+  if (t == null) return null;
+  const o = tags == null ? null : JSON.parse(tags), [k, v] = tagOf(t);
   const x = o && typeof o === "object" && !Array.isArray(o) && Object.hasOwn(o, k) ? o[k] : null;
+  if (!String(t).includes("=")) return +(x != null);
+  if (tags == null) return null;
   return x == null ? null : typeof x === "string" ? +(x === v) : typeof x === "object" ? +(JSON.stringify(x) === v) : 0;
 }
 
