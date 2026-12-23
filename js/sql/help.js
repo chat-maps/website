@@ -25,7 +25,7 @@ export const TABLES = {
       ["region", "Its town's region (OSM <code>admin_level</code> 4), in English where OSM has it."],
       ["country", "Its town's country (OSM <code>admin_level</code> 2), in English where OSM has it."],
       ["popularity", "How well known it is based on <a href=\"https://qrank.wmcloud.org/\" target=\"_blank\" rel=\"noopener\">QRank</a>. Bigger numbers are more popular."],
-      ["size_m2", "The size of its bounding box, in square metres, roughly. 0 for a point."],
+      ["size_m2", "Its area in square metres, roughly. 0 for a point or a line."],
       ["lon, lat, geom", "Its point for nodes, or a point in/on the shape for ways/relations. <code>geom</code> is the same point as GeoJSON", "box"],
     ],
     examples: ["a name", "Canadian Tire in Ontario, by kind", "Kitchener's Tim Hortons, the slow way", "Kitchener's Tim Hortons, the quick way", "any five Tim Hortons", "public libraries in the Region of Waterloo", "the best-known Waterloos"],
