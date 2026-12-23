@@ -9,7 +9,10 @@ import { join } from "node:path";
 import { gzipSync, gunzipSync } from "node:zlib";
 import { openGoblin } from "../js/goblin/index.js";
 import { binaryRoot, encodeRoot, decodeRoot } from "../js/goblin/kindsroot.js";
-import { kindsOf, kindsFor, kindKeysFor, spansKeys, inKinds, KEYS, OLD_KEYS } from "../js/goblin/kinds.js";
+import { kindsOf, kindsFor, kindKeysFor, spansKeys, inKinds, KEYS } from "../js/goblin/kinds.js";
+
+// A copy made with fewer keys: without aerialway.
+const FEWER = KEYS.filter((k) => k !== "aerialway");
 import { matchRules } from "../js/core/rules.js";
 import { layerFilter } from "../js/core/filters.js";
 import { goblin } from "./goblin.helper.mjs";
@@ -42,7 +45,7 @@ test("goblin kinds: what it holds, filed under which kind", () => {
   // (#383) OSM's primary-feature keys, site too: a ski area that's a site, a lift.
   assert.deepEqual(kindsOf({ tags: { site: "piste", type: "site" } }), ["site=piste"]);
   assert.deepEqual(kindsOf({ tags: { aerialway: "station", public_transport: "station" } }), ["public_transport=station", "aerialway=station"]);
-  assert.deepEqual(kindsOf({ tags: { aerialway: "station" } }, OLD_KEYS), ["~"], "a copy made before");
+  assert.deepEqual(kindsOf({ tags: { aerialway: "station" } }, FEWER), ["~"], "a copy made without its key");
   // The catalog's layers' own keys too: a swing's, a speed hump's, not filed under ~.
   assert.deepEqual(kindsOf({ tags: { playground: "swing" } }), ["playground=swing"]);
   assert.deepEqual(kindsOf({ tags: { leisure: "playground", playground: "structure" } }), ["leisure=playground", "playground=structure"]);
@@ -67,12 +70,12 @@ test("goblin kinds: the kinds a filter reads", () => {
   assert.deepEqual(of(layerFilter({ tags: { leisure: "park" }, also: [{ shop: "mall" }] })), ["leisure=park", "shop=mall"]);
   assert.deepEqual(of(layerFilter({ tags: { leisure: "park" }, not: [{ amenity: "parking" }] })), ["leisure=park"]);
   assert.equal(of((t) => t.leisure === "park"), null, "a filter of no keys: all");
-  // A copy's own keys: of one made with OLD_KEYS, a lift's in no kind of its key, so all.
+  // A copy's own keys: of one made without aerialway, a lift's in no kind of its key, so all.
   const lifts = matchRules([{ aerialway: "chair_lift" }]);
   assert.deepEqual(of(lifts), []);
-  assert.equal(kindsFor(lifts, names, OLD_KEYS), null);
+  assert.equal(kindsFor(lifts, names, FEWER), null);
   assert.deepEqual([...kindKeysFor(lifts)], ["aerialway"]);
-  assert.equal(kindKeysFor(lifts, OLD_KEYS), null);
+  assert.equal(kindKeysFor(lifts, FEWER), null);
   // Every catalog layer with a key of its own value has kinds to read, not all (a value "*",
   // a numeric test or a plugin's own key aside), so no query reads every piece of a copy's
   // directory for want of its key.
