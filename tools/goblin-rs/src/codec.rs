@@ -530,7 +530,7 @@ mod tests {
         assert_eq!(hex(&bare), "0004076e61747572616c05776174657207616d656e69747904636166650201000201020403030903001110030d000d4d08d09a8c26fd998c2606000001d5b2a80eba91cd08b649c42b9f3ac9a001f406ca04da03c404f4028204f6028204020121b1509730e40a00009e09e30a00");
     }
 
-    // Parents and junctions (version 10, #646), byte for byte as encodeTile(records, 11)
+    // Parents and junctions (#646), byte for byte as encodeTile(records)
     // (test/goblin-grid.test.mjs: the same records and bytes).
     #[test]
     fn links_as_the_js() {

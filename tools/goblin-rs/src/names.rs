@@ -155,19 +155,6 @@ const ADDRST_LEVEL: i32 = 15;
 const KIND_MIN: usize = 20;
 const KIND_EVERY: usize = 20;
 
-fn codec_of(format: &str) -> Option<u32> {
-    Some(match format {
-        "goblin-6" => 5,
-        "goblin-7" => 6,
-        "goblin-8" => 7,
-        "goblin-9" | "goblin-10" => 8,
-        "goblin-11" => 9,
-        "goblin-12" => 10,
-        "goblin-13" | "goblin-14" => 11,
-        _ => return None,
-    })
-}
-
 // ---------- JS's string semantics ----------
 
 /// JS's WhiteSpace and LineTerminator (trim, \s).
@@ -2498,8 +2485,8 @@ fn tiles_bin(bytes: &[u8]) -> Vec<TileAt> {
     };
     let unzig = |n: u64| if n % 2 == 1 { -(((n + 1) / 2) as i64) } else { (n / 2) as i64 };
     let version = get();
-    if !(1..=3).contains(&version) {
-        fail("names: tiles.bin: not version 1, 2 or 3");
+    if version != 3 {
+        fail("names: tiles.bin: not version 3 (#785)");
     }
     let (n, themes) = (get() as usize, get() as usize);
     for _ in 0..n {
@@ -2537,22 +2524,20 @@ fn tiles_bin(bytes: &[u8]) -> Vec<TileAt> {
             pieces[i] = Some(p);
         }
     }
-    // (Version 2, #724: each other theme's blocks, how many by theme then tile, then each's
-    // size and box, tile by tile; version 3, a routes block's points' box too.)
+    // (#724: each other theme's blocks, how many by theme then tile, then each's size and
+    // box, tile by tile, a routes block's points' box too.)
     let mut blocks: Vec<Vec<Vec<u64>>> = vec![Vec::new(); n];
-    if version >= 2 {
-        let mut counts = vec![vec![0usize; themes]; n];
-        for th in 1..themes {
-            for c in counts.iter_mut() {
-                c[th] = get() as usize;
-            }
+    let mut counts = vec![vec![0usize; themes]; n];
+    for th in 1..themes {
+        for c in counts.iter_mut() {
+            c[th] = get() as usize;
         }
-        for i in 0..n {
-            if counts[i].iter().all(|&c| c == 0) {
-                continue;
-            }
-            blocks[i] = (0..themes).map(|th| (0..counts[i][th]).map(|_| { let m = get(); for _ in 0..if version == 3 && th == 6 { 8 } else { 4 } { get(); } m }).collect()).collect();
+    }
+    for i in 0..n {
+        if counts[i].iter().all(|&c| c == 0) {
+            continue;
         }
+        blocks[i] = (0..themes).map(|th| (0..counts[i][th]).map(|_| { let m = get(); for _ in 0..if th == 6 { 8 } else { 4 } { get(); } m }).collect()).collect();
     }
     let mut offset = 0;
     let mut out = Vec::with_capacity(n);
@@ -2677,7 +2662,9 @@ pub fn run(src: &str, out: &str) {
     let t0 = Instant::now();
     let index: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(format!("{src}/index.json")).unwrap_or_else(|e| fail(&format!("{src}/index.json: {e}")))).unwrap_or_else(|e| fail(&format!("{src}/index.json: {e}")));
     let format = index["format"].as_str().unwrap_or("").to_string();
-    let codec = codec_of(&format).unwrap_or_else(|| fail(&format!("{src}: format {format} isn't a themed pack (goblin-6 to goblin-14)")));
+    if format != "goblin-14" {
+        fail(&format!("{src}: format {format}: goblin-14 only (#785)"));
+    }
     let parts: Vec<(String, u64)> = match (&crate::packparts::parts_value(src, &index), &index["pack"]) {
         (serde_json::Value::Array(ps), _) => ps.iter().enumerate().map(|(i, p)| match p {
             serde_json::Value::Number(n) => (format!("tiles.{i}.pack"), n.as_u64().unwrap()),
@@ -2731,7 +2718,7 @@ pub fn run(src: &str, out: &str) {
                 let mut raw = vec![0u8; size];
                 let got = dec.gzip_decompress(&gz, &mut raw).unwrap_or_else(|e| fail(&format!("names: tile {k}: gunzip: {e:?}")));
                 raw.truncate(got);
-                out.push(tiledec::decode(&raw, codec, &keep_rec));
+                out.push(tiledec::decode(&raw, &keep_rec));
             }
         }
         out
@@ -2785,7 +2772,7 @@ pub fn run(src: &str, out: &str) {
             if !huge_seen.lock().unwrap().insert(key) {
                 continue;
             }
-            let shape = tiledec::decode(&gunzip(&read(end + at, len)), codec, &|_, _| true);
+            let shape = tiledec::decode(&gunzip(&read(end + at, len)), &|_, _| true);
             let refs: Vec<&Vec<Pt>> = match shape.recs.first().and_then(|r| r.g.as_ref()) {
                 Some(Geom::Lines(_, rs)) => rs.iter().collect(),
                 Some(Geom::Polygons(ps)) => ps.iter().flatten().collect(),
