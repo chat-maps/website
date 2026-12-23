@@ -47,6 +47,26 @@ pub const PAGE: usize = 1024;
 pub const CHUNK: usize = 16 * 1024;
 pub const F: u32 = 8;
 
+/// The keys whose values are lists, parts split by ";" (#874: cuisine=pizza;kebab), and the
+/// key each's parts are indexed under, as values of their own: "vending~" has "cheese" for
+/// vending=cheese and vending=milk;cheese, so has_tag(tags, 'vending~cheese') is one lookup,
+/// and vending=cheese's own list stays exact. (Not every key with a ";": opening_hours,
+/// destination and turn:lanes use it otherwise, and opening_hours alone has 171k parts in
+/// France.)
+pub const LIST_KEYS: [(&str, &str); 4] = [("cuisine", "cuisine~"), ("healthcare:speciality", "healthcare:speciality~"), ("sport", "sport~"), ("vending", "vending~")];
+
+/// A list's parts, as js/core/rules.js's "~" match has them: split on ";", trimmed; none
+/// empty, none twice.
+pub fn parts(v: &str) -> Vec<&str> {
+    let mut out: Vec<&str> = Vec::new();
+    for p in v.split(';').map(str::trim) {
+        if !p.is_empty() && !out.contains(&p) {
+            out.push(p);
+        }
+    }
+    out
+}
+
 /// murmur3's x86 32-bit hash.
 pub fn murmur3(data: &[u8], seed: u32) -> u32 {
     let (c1, c2) = (0xcc9e2d51u32, 0x1b873593u32);
@@ -290,6 +310,14 @@ mod tests {
         // (Every length's tail, and UTF-8.)
         let got: Vec<u32> = ["a", "ab", "abc", "abcd", "Café", "東京"].iter().map(|s| murmur3(s.as_bytes(), 0)).collect();
         assert_eq!(got, [0x3c2569b2, 0x9bbfd75f, 0xb3dd93fa, 0x43ed676a, 0x14391320, 0x96bf1142]);
+    }
+
+    #[test]
+    fn a_list_s_parts_split_trimmed_once() {
+        assert_eq!(parts("milk;cheese"), ["milk", "cheese"]);
+        assert_eq!(parts(" milk ; eggs;;milk"), ["milk", "eggs"]);
+        assert_eq!(parts("cheese"), ["cheese"]);
+        assert!(parts(" ; ").is_empty());
     }
 
     #[test]
