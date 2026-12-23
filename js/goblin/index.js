@@ -293,7 +293,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     t.chunks.forEach((n, i) => {
       if (i === 0 && t.pieces) for (const [j, m] of t.pieces.entries()) { out.push([`${t.tip}:0.${j}`, at, m, 1 << (PIECE + j)]); at += m; }
       // (A theme in blocks, #724: each its own unit, with its box, read if it meets the query's.)
-      // (And a routes block's points' box, tiles.bin version 3: read if that meets it too,
+      // (And a routes block's points' box: read if that meets it too,
       // for a query by rows' points.)
       else if (i && t.blocks?.[i]?.length) for (const [j, [m, ...q]] of t.blocks[i].entries()) { out.push([`${t.tip}:${i}b${j}`, at, m, 1 << i, blockBox(t.bbox, q.slice(0, 4)), q.length > 4 ? blockBox(t.bbox, q.slice(4)) : null]); at += m; }
       else { out.push([`${t.tip}:${i}`, at, n, 1 << i]); at += n; }
@@ -534,7 +534,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
         out.set(list[i], cached(`${pre}${list[i]}`, async () => {
           const bytes = (await r).subarray(at - start, at - start + length);
           const m = new Map();
-          for (const [k, tile, entries] of decodeBlock(await gunzipBytes(bytes), index.columns.binary)) {
+          for (const [k, tile, entries] of decodeBlock(await gunzipBytes(bytes))) {
             if (!m.has(k)) m.set(k, new Map());
             m.get(k).set(tile, entries);
           }
@@ -810,11 +810,10 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   };
   // ---------- the tag index (#730, goblin-rs tagindex.rs: js/goblin/tags.js) ----------
   // (Builds before it, and a region's cut, have none.)
-  // (Version 2, #743: in parts, tags.N.bin, each piece in one; 1: one file.)
-  const TAGS = hasKinds && [1, 2].includes(index.kinds?.tags?.version) && !index.region ? index.kinds.tags : null;
+  // (Version 2, #743: in parts, tags.N.bin, each piece in one.)
+  const TAGS = hasKinds && index.kinds?.tags?.version === 2 && !index.region ? index.kinds.tags : null;
   // A piece's file, and where it is in it.
   const tagsAt = (at) => {
-    if (!TAGS.parts) return [TAGS.file, at];
     let lo = 0, hi = TAGS.parts.length - 1;
     while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (TAGS.parts[mid] <= at) lo = mid; else hi = mid - 1; }
     return [`tags.${lo}.bin`, at - TAGS.parts[lo]];
@@ -1086,12 +1085,10 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       return { blocks: list.length, these: some.length, pages: runs.reduce((n, r) => n + r.pages.length, 0), requests: runs.length, pageBytes: runs.reduce((n, r) => n + r.length, 0) };
     },
     // Whether the tag index has every feature with the key (#789: tags.bin's outside 0):
-    // true, false (some it doesn't hold: roads, buildings, points of it), or null (a build
-    // before it can't say).
+    // true, or false (some it doesn't hold: roads, buildings, points of it).
     async tagComplete(key, reads = []) {
       if (!TAGS) throw new Error("goblin: this build has no tag index (tags.bin)");
       const root = await tagsRootOf(reads);
-      if (root.version < 2) return null;
       return root.keys.get(key)?.outside === 0;
     },
     async tagCount(key, value = "*", reads = []) {

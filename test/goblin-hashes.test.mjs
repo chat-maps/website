@@ -33,7 +33,7 @@ function build(dir, edit) {
   goblin(["kinds", join(dir, "src"), packs], { env: { ...process.env, BLOCK_KB: "2", DIR_KB: "0.3", ROOT: "2", TOP: "2" }, stdio: "ignore" });
   goblin(["names", packs, names], { stdio: "ignore" });
   execFileSync("node", [fileURLToPath(new URL("../tools/goblin/tilesbin.mjs", import.meta.url)), packs], { stdio: "ignore" });
-  assert.equal(gunzipSync(readFileSync(join(packs, "tiles.bin")))[0], 2, "tiles.bin with blocks");
+  assert.equal(gunzipSync(readFileSync(join(packs, "tiles.bin")))[0], 3, "tiles.bin (version 3, the one there is)");
   goblin(["hashes", packs, names, join(dir, "hashes")], { stdio: "ignore" });
   return join(dir, "hashes");
 }

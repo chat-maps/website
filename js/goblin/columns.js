@@ -21,10 +21,9 @@
 // big box reads whole, a third again as big.)
 
 /** A block of a columns.N.pack or counts.N.pack, gunzipped: its lines, [key, tile, entries
- *  (or counts, or the huge shapes')]. In binary (#551, index.json's columns.binary: goblin-rs
- *  columns encode_block, which says how), else (before) JSON, a line each. */
-export function decodeBlock(bytes, binary) {
-  if (!binary) return new TextDecoder().decode(bytes).split("\n").map((l) => JSON.parse(l));
+ *  (or counts, or the huge shapes')]. In binary (#551, goblin-rs columns encode_block,
+ *  which says how). */
+export function decodeBlock(bytes) {
   const dec = new TextDecoder();
   let p = 0;
   const uv = () => { let v = 0, m = 1, b; do { b = bytes[p++]; v += (b & 127) * m; m *= 128; } while (b >= 128); return v; };
