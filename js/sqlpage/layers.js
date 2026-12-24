@@ -1,6 +1,7 @@
 // The SQL page's map colours (sql.js, #624): a result's `layer` column, each of its values
 // a colour of PALETTE (in the order they're first seen) and a line of the legend; its
-// `color` column, a row's own colour (any CSS colour), over its layer's. Neither: DEFAULT.
+// `color` (or `colour`) column, a row's own colour (any CSS colour), over its layer's.
+// Neither: DEFAULT.
 // And a row's own `opacity` (0 to 1: an area's fill, a line, a point), `size` (pixels: a
 // point's radius, a line's or an outline's width) and `label` (text by it on the map).
 
@@ -13,7 +14,7 @@ export const REST = "#6b7280";
 /** Each row's colour, and the legend: { colors: [css], legend: [{ name, color }] }. A
  *  layer's colour: the first `color` one of its rows gives, else its palette's. */
 export function layerColors(columns, rows) {
-  const l = columns.indexOf("layer"), c = columns.indexOf("color");
+  const l = columns.indexOf("layer"), c = columns.includes("color") ? columns.indexOf("color") : columns.indexOf("colour");
   const own = (r) => (c >= 0 && r[c] != null && String(r[c]).trim() ? String(r[c]).trim() : null);
   const nameOf = (r) => (l >= 0 && r[l] != null ? String(r[l]) : null);
   const layers = new Map();

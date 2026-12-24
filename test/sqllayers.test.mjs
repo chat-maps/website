@@ -20,6 +20,11 @@ test("layers: none, the default and no legend; a color alone, each row's; past t
   assert.deepEqual(many.colors.slice(-3), [PALETTE.at(-1), REST, REST]);
 });
 
+test("layers: colour as color; with both, color", () => {
+  assert.deepEqual(layerColors(["colour"], [["red"], [null]]).colors, ["red", DEFAULT]);
+  assert.deepEqual(layerColors(["colour", "color"], [["red", "blue"]]).colors, ["blue"]);
+});
+
 test("outline: a name's shape; a circle's, 64 sides around its point; a line's, null", () => {
   const shape = { type: "Polygon", coordinates: [[[0, 0], [1, 0], [1, 1], [0, 0]]] };
   assert.equal(outlineShape({ geometry: shape }, "Kitchener"), JSON.stringify(shape));
