@@ -1,7 +1,7 @@
 // The SQL page's map colours (js/sqlpage/layers.js) and outline() (js/sql/tables.js): #624.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { layerColors, rowKnobs, shownNames, PALETTE, DEFAULT, REST, MAP_MAX, mapCut } from "../js/sqlpage/layers.js";
+import { layerColors, rowKnobs, PALETTE, DEFAULT, REST, MAP_MAX, mapCut } from "../js/sqlpage/layers.js";
 import { circleOf, outlineShape } from "../js/sql/tables.js";
 
 test("layers: each layer a palette colour, in the order first seen; a row's color over its layer's", () => {
@@ -23,11 +23,6 @@ test("layers: none, the default and no legend; a color alone, each row's; past t
 test("layers: colour as color; with both, color", () => {
   assert.deepEqual(layerColors(["colour"], [["red"], [null]]).colors, ["red", DEFAULT]);
   assert.deepEqual(layerColors(["colour", "color"], [["red", "blue"]]).colors, ["blue"]);
-});
-
-test("shownNames: a tag with no alias, by its key; not a clash, nor a name the page gives a meaning to", () => {
-  assert.deepEqual(shownNames(["name", "tags ->> 'cuisine'", "r.tags->>'colour'", "p.tags ->> 'addr:street'"]), ["name", "cuisine", "colour", "addr:street"]);
-  for (const c of [["name", "tags ->> 'name'"], ["a.tags ->> 'ref'", "b.tags ->> 'ref'"], ["tags ->> 'layer'", "tags->>'size'"], ["tags ->> '$.ref'", "lower(tags ->> 'ref')", "tags ->> 'a' || tags ->> 'b'", "tags -> 'ref'"]]) assert.deepEqual(shownNames(c), c);
 });
 
 test("outline: a name's shape; a circle's, 64 sides around its point; a line's, null", () => {

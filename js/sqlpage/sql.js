@@ -6,7 +6,7 @@
 import { toCSV, toGeoJSON, shapeColumn } from "../sql/export.js";
 import { paramsOf, strayParamsOf, valueOf, isViewport, viewportBox, viewportText, viewportOf, viewportShape, linkHashOf } from "../sql/params.js";
 import { chartable, lineChart } from "./chart.js";
-import { layerColors, shownNames, rowKnobs, DEFAULT, MAP_MAX, mapCut } from "./layers.js";
+import { layerColors, rowKnobs, DEFAULT, MAP_MAX, mapCut } from "./layers.js";
 import { EXAMPLES, thumbOf } from "./examples.js";
 import { openHelp, elsewhere, HELP_URL } from "./help.js";
 import { osmUrl } from "./cells.js";
@@ -389,7 +389,7 @@ function start() {
       return;
     }
     // (A query of the map's view leaves the map where it is: the next run, the same view.)
-    show(shownNames(m.columns), m.rows, { keepView: paramsOf(sql).some(isViewport) });
+    show(m.columns, m.rows, { keepView: paramsOf(sql).some(isViewport) });
   }
 
   // The benchmark (#bench): queries of different shapes, each run twice (first: what
