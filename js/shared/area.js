@@ -87,9 +87,11 @@ function areaIndex(area) {
     const pts = rings.flat();
     if (!pts.length) return [];
     const [w, s, e, n] = ringBox(pts); // no spread: rings can have 100k+ points
-    const h = (n - s) / BANDS || 1;
-    const bands = Array.from({ length: BANDS }, () => []);
-    const band = (y) => Math.min(BANDS - 1, Math.floor((y - s) / h));
+    // (No more bands than points: a park's few edges, thousands of parks.)
+    const count = Math.min(BANDS, pts.length);
+    const h = (n - s) / count || 1;
+    const bands = Array.from({ length: count }, () => []);
+    const band = (y) => Math.min(count - 1, Math.floor((y - s) / h));
     for (const ring of rings) {
       for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
         const [xi, yi] = ring[i];
