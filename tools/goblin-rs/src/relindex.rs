@@ -12,9 +12,12 @@
 //!   root: the count of blocks; then each block's first id (as its gap from the one
 //!   before's; the first's from 0) and its length in the file.
 //!   block: its relations', in id order: each its id's gap from the one before (the
-//!   first's from the block's first id: 0), then its tile's code * 8 + its theme.
+//!   first's from the block's first id: 0), then its tile's code * 8 + its theme, then
+//!   its block in that theme (themed's BLOCK, #724: its place + 1; 0, a theme not in
+//!   blocks), so a lookup reads that block, not the theme's every one.
 //! Every number a varint (7 bits a byte, low first; the top bit: more).
-//! index.json says where: "relations": { file, root (its length), count, blocks }.
+//! index.json says where: "relations": { file, root (its length), count, blocks, block:
+//! true }. (Without block, an older build's: two numbers a relation, no block.)
 
 use serde_json::{Map, Value};
 
@@ -42,9 +45,9 @@ pub fn uncode(c: u64) -> (u32, i64, i64) {
     (zoom, (n % (1u64 << zoom)) as i64, (n >> zoom) as i64)
 }
 
-/// The root's and the blocks' bytes, before gzip, for these (id, code * 8 + theme)s: in
-/// any order, a relation maybe in several tiles. And how many relations.
-pub fn raw(mut rels: Vec<(i64, u64)>, block: usize) -> (Vec<u8>, Vec<Vec<u8>>, usize) {
+/// The root's and the blocks' bytes, before gzip, for these (id, code * 8 + theme, block)s:
+/// in any order, a relation maybe in several tiles. And how many relations.
+pub fn raw(mut rels: Vec<(i64, u64, u32)>, block: usize) -> (Vec<u8>, Vec<Vec<u8>>, usize) {
     // (By id, its deepest tile first, else its first: stable.)
     { use rayon::prelude::*; rels.par_sort_by(|a, b| a.0.cmp(&b.0).then((b.1 / 8 % 16).cmp(&(a.1 / 8 % 16)))); }
     rels.dedup_by_key(|r| r.0);
@@ -55,9 +58,10 @@ pub fn raw(mut rels: Vec<(i64, u64)>, block: usize) -> (Vec<u8>, Vec<Vec<u8>>, u
     for b in rels.chunks(block) {
         let mut raw = Vec::new();
         let mut prev = b[0].0;
-        for &(id, c) in b {
+        for &(id, c, k) in b {
             put(&mut raw, (id - prev) as u64);
             put(&mut raw, c);
+            put(&mut raw, k as u64);
             prev = id;
         }
         blocks.push(raw);
@@ -68,7 +72,7 @@ pub fn raw(mut rels: Vec<(i64, u64)>, block: usize) -> (Vec<u8>, Vec<Vec<u8>>, u
 }
 
 /// The file's bytes, and what index.json says of it (raw's rels).
-pub fn encode(rels: Vec<(i64, u64)>, block: usize) -> (Vec<u8>, Map<String, Value>) {
+pub fn encode(rels: Vec<(i64, u64, u32)>, block: usize) -> (Vec<u8>, Map<String, Value>) {
     let (first_gaps, raw_blocks, count) = raw(rels, block);
     let blocks: Vec<Vec<u8>> = { use rayon::prelude::*; raw_blocks.par_iter().map(|b| crate::gzip::pack(b)).collect() };
     // (The root: the count, then each block's first id's gap and its length, gzipped.)
@@ -89,6 +93,7 @@ pub fn encode(rels: Vec<(i64, u64)>, block: usize) -> (Vec<u8>, Map<String, Valu
     m.insert("root".into(), root.len().into());
     m.insert("count".into(), count.into());
     m.insert("blocks".into(), blocks.len().into());
+    m.insert("block".into(), true.into());
     (bytes, m)
 }
 
@@ -128,8 +133,9 @@ mod tests {
 
     // r7 in two tiles: its zoom 12's kept, not its zoom 6's. Blocks of 2.
     // (test/goblin-relations.test.mjs reads these same bytes.)
-    fn sample() -> Vec<(i64, u64)> {
-        vec![(9, code(12, 5, 6) * 8 + 6), (7, code(6, 1, 2) * 8 + 4), (3, code(2, 1, 1) * 8), (7, code(12, 70, 80) * 8 + 4), (1_000_000, code(0, 0, 0) * 8 + 6)]
+    // (r9 in its theme's block 2, r1000000 in block 0; the rest's themes not in blocks.)
+    fn sample() -> Vec<(i64, u64, u32)> {
+        vec![(9, code(12, 5, 6) * 8 + 6, 3), (7, code(6, 1, 2) * 8 + 4, 0), (3, code(2, 1, 1) * 8, 0), (7, code(12, 70, 80) * 8 + 4, 0), (1_000_000, code(0, 0, 0) * 8 + 6, 1)]
     }
 
     #[test]
@@ -137,13 +143,13 @@ mod tests {
         let (root, blocks, n) = raw(sample(), 2);
         assert_eq!(n, 4);
         assert_eq!(varints(&root), vec![2, 3, 9 - 3]);
-        assert_eq!(varints(&blocks[0]), vec![0, code(2, 1, 1) * 8, 4, code(12, 70, 80) * 8 + 4]);
-        assert_eq!(varints(&blocks[1]), vec![0, code(12, 5, 6) * 8 + 6, 1_000_000 - 9, code(0, 0, 0) * 8 + 6]);
+        assert_eq!(varints(&blocks[0]), vec![0, code(2, 1, 1) * 8, 0, 4, code(12, 70, 80) * 8 + 4, 0]);
+        assert_eq!(varints(&blocks[1]), vec![0, code(12, 5, 6) * 8 + 6, 3, 1_000_000 - 9, code(0, 0, 0) * 8 + 6, 1]);
         assert_eq!(hex(&root), "020306");
-        assert_eq!(hex(&blocks[0]), "00900504e4c68014");
-        assert_eq!(hex(&blocks[1]), "00e685c001b7843d06");
+        assert_eq!(hex(&blocks[0]), "0090050004e4c6801400");
+        assert_eq!(hex(&blocks[1]), "00e685c00103b7843d0601");
         let (bytes, m) = encode(sample(), 2);
-        assert_eq!((m["count"].as_u64(), m["blocks"].as_u64()), (Some(4), Some(2)));
+        assert_eq!((m["count"].as_u64(), m["blocks"].as_u64(), m["block"].as_bool()), (Some(4), Some(2), Some(true)));
         let k = m["root"].as_u64().unwrap() as usize;
         let r = varints(&gunzip(&bytes[..k]));
         assert_eq!((r[0], r[1], r[3]), (2, 3, 6));

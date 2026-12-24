@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { openGoblin } from "../js/goblin/index.js";
-import { decodeRelationsRoot, relationBlock, codeIn, tileOf } from "../js/goblin/relations.js";
+import { decodeRelationsRoot, relationBlock, codeIn, entryIn, tileOf } from "../js/goblin/relations.js";
 import { tileBounds, bboxFromBox } from "../js/gob/mercator.js";
 import { goblin } from "./goblin.helper.mjs";
 
@@ -22,6 +22,11 @@ test("relations.bin: goblin-rs's blocks (relindex.rs's test: the same bytes)", (
   assert.equal(codeIn(bytes("00900504e4c68014"), 3, 5), null);
   assert.equal(codeIn(bytes("00e685c001b7843d06"), 9, 1e6), code(0, 0, 0, 6));
   assert.equal(codeIn(bytes("00e685c001b7843d06"), 9, 1e6 + 1), null);
+  // (With index.json's block, three numbers a relation: its block's place + 1, 0 none.)
+  assert.deepEqual(entryIn(bytes("0090050004e4c6801400"), 3, 7, true), { value: code(12, 70, 80, 4), block: 0 });
+  assert.deepEqual(entryIn(bytes("00e685c00103b7843d0601"), 9, 9, true), { value: code(12, 5, 6, 6), block: 3 });
+  assert.deepEqual(entryIn(bytes("00e685c00103b7843d0601"), 9, 1e6, true), { value: code(0, 0, 0, 6), block: 1 });
+  assert.equal(entryIn(bytes("00e685c00103b7843d0601"), 9, 10, true), null);
   assert.deepEqual(tileOf(code(12, 70, 80, 4)), { zoom: 12, col: 70, row: 80, theme: 4 });
   assert.deepEqual(tileOf(code(12, 4095, 4095, 6)), { zoom: 12, col: 4095, row: 4095, theme: 6 });
   // A root: 2 blocks, first ids 3 and 9, 20 and 30 bytes long, after a root of 10.
@@ -44,12 +49,11 @@ const big = { t: "r", id: 9_000_000_001, tags: { type: "boundary", boundary: "ad
 const cafes = Array.from({ length: 300 }, (_, i) => ({ t: "n", id: 100 + i, tags: { amenity: "cafe", name: `Café ${i}` }, p: [x + (i % 20) * 1e-4, y + Math.floor(i / 20) * 1e-4] }));
 const roads = Array.from({ length: 200 }, (_, i) => ({ t: "w", id: 1000 + i, tags: { highway: "residential", name: `Street ${i}` }, g: line([x, y + i * 1e-5], [x + 0.003, y + i * 1e-5]), b: [x, y + i * 1e-5, x + 0.003, y + i * 1e-5] }));
 
-const build = (dir, pieces) => {
+const build = (dir, pieces, { tiles = [[1, 10, TOP, [big]], [2, 12, A, [route, wood, school, ...cafes, ...roads]], [3, 12, B, [route]]], env = {} } = {}) => {
   mkdirSync(join(dir, "src/tiles"), { recursive: true });
-  const tiles = [[1, 10, TOP, [big]], [2, 12, A, [route, wood, school, ...cafes, ...roads]], [3, 12, B, [route]]];
   for (const [tip, , , recs] of tiles) writeFileSync(join(dir, `src/tiles/${tip}.json.gz`), gzipSync(JSON.stringify(recs)));
   writeFileSync(join(dir, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles: tiles.map(([tip, zoom, bbox, recs]) => ({ tip, zoom, bbox, features: recs.length })) }));
-  goblin(["themed", join(dir, "src"), join(dir, "out")], { env: { ...process.env, JOBS: "1" }, stdio: "ignore" });
+  goblin(["themed", join(dir, "src"), join(dir, "out")], { env: { ...process.env, JOBS: "1", ...env }, stdio: "ignore" });
   if (pieces) execFileSync("node", [new URL("../tools/goblin/tilesbin.mjs", import.meta.url).pathname, join(dir, "out")], { stdio: "ignore" });
   const fetch = async (url, opts) => {
     const all = readFileSync(join(dir, "out", url.slice("base".length).split("?")[0]));
@@ -65,7 +69,7 @@ test("relations.bin: each relation by its id, its tile's own theme alone read", 
     for (const pieces of [false, true]) {
       const fetch = build(join(dir, `${pieces}`), pieces);
       const index = JSON.parse(readFileSync(join(dir, `${pieces}`, "out/index.json")));
-      assert.deepEqual(index.relations, { file: "relations.bin", root: index.relations.root, count: 4, blocks: 1 });
+      assert.deepEqual(index.relations, { file: "relations.bin", root: index.relations.root, count: 4, blocks: 1, block: true });
       assert.equal(Array.isArray(index.tiles), !pieces);
       const g = await openGoblin("base", { fetch });
       assert.equal(g.hasRelations, true);
@@ -84,6 +88,32 @@ test("relations.bin: each relation by its id, its tile's own theme alone read", 
       const reads = (await (await openGoblin("base", { fetch })).relation(route.id)).stats.reads.map(([k]) => k);
       assert.ok(reads.some((k) => /\|[23]h/.test(k)) && !reads.some((k) => /\|1h/.test(k)), `${reads}`);
       for (const id of [1, 43, 5000, 5002, 1e13]) assert.deepEqual((await g.relation(id)).features, [], `r${id}`);
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("relations.bin: a relation in a theme in blocks, its block alone read", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "relations-"));
+  try {
+    // (60 bus routes across tile A, their theme in blocks of ~100 bytes: many blocks.)
+    const routes = Array.from({ length: 60 }, (_, i) => {
+      const a = [A[0] + ((i % 10) + 0.5) * (A[2] - A[0]) / 10, A[1] + (Math.floor(i / 10) + 0.5) * (A[3] - A[1]) / 6];
+      const b = [a[0] + 1e-4, a[1] + 1e-4];
+      return { t: "r", id: 7000 + i, tags: { type: "route", route: "bus", ref: `${i}`, name: `Route ${i} of the many` }, g: line(a, b), b: [...a, ...b], m: [["w", 20000 + i, ""]] };
+    });
+    for (const pieces of [false, true]) {
+      const fetch = build(join(dir, `${pieces}`), pieces, { tiles: [[1, 12, A, routes]], env: { BLOCK: "100" } });
+      const index = JSON.parse(readFileSync(join(dir, `${pieces}`, "out/index.json")));
+      const tile = Array.isArray(index.tiles) ? index.tiles[0] : null;
+      if (tile) assert.ok(tile.blocks?.[6]?.length > 4, `blocks: ${JSON.stringify(tile.blocks)}`);
+      for (const r of [routes[0], routes[33], routes[59]]) {
+        const fc = await (await openGoblin("base", { fetch })).relation(r.id);
+        assert.deepEqual(fc.features.map((f) => f.id), [`relation/${r.id}`]);
+        const read = fc.stats.reads.map(([k]) => /\|\d+:6b(\d+)/.exec(k)?.[1]).filter(Boolean);
+        assert.equal(read.length, 1, `r${r.id}: blocks ${read}`);
+      }
     }
   } finally {
     rmSync(dir, { recursive: true, force: true });

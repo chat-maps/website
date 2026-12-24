@@ -6,9 +6,11 @@
 //   the first's from 0) and its length in the file.
 //   block: its relations', by id: each its id's gap from the one before (the first's from
 //   the block's first id: 0), then its tile's code, zoom + 16 * (column + 2^zoom * row),
-//   times 8, plus its theme (js/goblin/themes.js THEMES): only that theme is read of the tile.
+//   times 8, plus its theme (js/goblin/themes.js THEMES): only that theme is read of the tile;
+//   then, with index.json's block, its block in that theme (its place + 1; 0, a theme not in
+//   blocks, #724): only that block is read of the theme.
 // Every number a varint (7 bits a byte, low first; the top bit: more).
-// index.json says where: "relations": { file, root (its length), count, blocks }.
+// index.json says where: "relations": { file, root (its length), count, blocks, block }.
 
 const varints = (bytes) => {
   const out = [];
@@ -46,17 +48,22 @@ export function relationBlock(firsts, id) {
   return at;
 }
 
-/** A block's bytes (gunzipped), its first id -> the relation `id`'s tile code * 8 + theme, or null. */
-export function codeIn(bytes, first, id) {
-  const n = varints(bytes);
+/** A block's bytes (gunzipped), its first id -> the relation `id`'s { value: tile code * 8 +
+ * theme, block: its block's place + 1, 0 none }, or null. withBlock: index.json's block (three
+ * numbers a relation, not two). */
+export function entryIn(bytes, first, id, withBlock = false) {
+  const n = varints(bytes), step = withBlock ? 3 : 2;
   let at = first;
-  for (let i = 0; i < n.length; i += 2) {
+  for (let i = 0; i < n.length; i += step) {
     at += n[i];
-    if (at === id) return n[i + 1];
+    if (at === id) return { value: n[i + 1], block: withBlock ? n[i + 2] : 0 };
     if (at > id) break;
   }
   return null;
 }
+
+/** entryIn's value alone (an older build's, two numbers a relation), or null. */
+export const codeIn = (bytes, first, id, withBlock = false) => entryIn(bytes, first, id, withBlock)?.value ?? null;
 
 /** codeIn's number -> { zoom, col, row, theme }. */
 export function tileOf(value) {

@@ -89,7 +89,8 @@ pub struct Converted {
     /// Its admin boundaries' shapes, for names (BOUNDARIES: names.rs boundaries_bin).
     pub bounds: Vec<u8>,
     /// Its relations' ids and themes, for relations.bin (#685: relindex.rs).
-    pub rels: Vec<(i64, u8)>,
+    /// Its relations: id, theme, and block (0: the theme isn't in blocks; else its place + 1).
+    pub rels: Vec<(i64, u8, u32)>,
     /// The weight (weight_of) of the records of each theme the by-kind copy leaves out
     /// (COVERABLE) that have each of its kinds' keys (KIND_KEYS), and of them all (the
     /// last): for goblin-rs kinds, which copies those of the rare keys too (#752).
@@ -450,6 +451,9 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4]
     // route's box meets most boxes, its point few (a small box with no tag, in France: its
     // routes 34 MB -> 6, the map's by their boxes 34 -> 40).
     let mut blocks: [Vec<(usize, [u8; 4], [u8; 4])>; 7] = Default::default();
+    // (Each relation's block, its place + 1, so relations.bin can say it: a lookup by id
+    // reads that block, not its theme's every one.)
+    let mut rel_block: FxHashMap<i64, u32> = FxHashMap::default();
     if block > 0 {
         for i in 1..parts.len() {
             if chunks[i].len() <= 2 * block {
@@ -482,7 +486,10 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4]
                 out.push(cur);
             }
             let mut bytes = Vec::new();
-            for rs in &out {
+            for (j, rs) in out.iter().enumerate() {
+                for r in rs.iter().filter(|r| r.t == 2) {
+                    rel_block.insert(r.id, j as u32 + 1);
+                }
                 let gz_of = gz(&encode(rs));
                 let mut bb = [f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY];
                 let mut pb = bb;
@@ -526,7 +533,7 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4]
     for (i, c) in chunks.iter().enumerate() {
         sizes[i] = c.len();
     }
-    Converted { bytes, head: head.len(), way_names: names.len(), chunks: sizes, pieces: piece_bytes.iter().map(|p| p.len()).collect(), blocks, big: at, tallies, bounds: Vec::new(), rels: records.iter().filter(|r| r.t == 2).map(|r| (r.id, theme_of(r) as u8)).collect(), kind_weights, key_counts, bigs: entries, head_pre }
+    Converted { bytes, head: head.len(), way_names: names.len(), chunks: sizes, pieces: piece_bytes.iter().map(|p| p.len()).collect(), blocks, big: at, tallies, bounds: Vec::new(), rels: records.iter().filter(|r| r.t == 2).map(|r| (r.id, theme_of(r) as u8, rel_block.get(&r.id).copied().unwrap_or(0))).collect(), kind_weights, key_counts, bigs: entries, head_pre }
 }
 
 /// A JSON value as JSON.stringify writes what JSON.parse made of it.
@@ -684,7 +691,7 @@ pub fn run(src: &str, out: &str) {
     let mut src_done = 0u64;
     // (Each tile's code, for relations.bin: relindex.rs.)
     let codes: Vec<u64> = index["tiles"].as_array().unwrap().iter().map(tile_code).collect();
-    let mut rels: Vec<(i64, u64)> = Vec::new();
+    let mut rels: Vec<(i64, u64, u32)> = Vec::new();
     // (Each tile's box, for its blocks': BLOCK, bytes a block (#724), 32 kB: a small box reads
     // about 40% less on Waterloo, for a build 8% bigger; 0, none.)
     let tile_boxes: Vec<[f64; 4]> = index["tiles"].as_array().unwrap().iter().map(|t| std::array::from_fn(|i| t["bbox"][i].as_f64().unwrap())).collect();
@@ -746,7 +753,7 @@ pub fn run(src: &str, out: &str) {
                     bounds_at[was[k]] = (*at, c.bounds.len() as u64);
                     *at += c.bounds.len() as u64;
                 }
-                rels.extend(c.rels.iter().map(|&(id, theme)| (id, codes[k] * 8 + theme as u64)));
+                rels.extend(c.rels.iter().map(|&(id, theme, block)| (id, codes[k] * 8 + theme as u64, block)));
                 let t: &mut Map<String, Value> = tiles[k].as_object_mut().unwrap();
                 t.insert("offset".into(), offset.into());
                 t.insert("head".into(), c.head.into());
