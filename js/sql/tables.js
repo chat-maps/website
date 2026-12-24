@@ -180,7 +180,10 @@ export function meetsPlace(g, o, place) {
   walk(g.coordinates);
   if (hit) return true;
   const x = placeShape(o, place);
-  return !!x && geo.intersects(g, x);
+  // (Prepared once a place: its edges in a grid, so a shape near it but outside, which no
+  // point says, is tested against the few edges near it, not all: Waterloo's ~3,000.)
+  if (x && !o.prepared) o.prepared = geo.prepared(x);
+  return !!x && geo.intersectsPrepared(g, o.prepared);
 }
 
 // The z10 cells ("10/x/y", ~25 km in Ontario) a box covers, every one.

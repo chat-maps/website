@@ -105,6 +105,78 @@ export function intersects(a, b) {
   return false;
 }
 
+// A polygon's rings made quick to test points against (as intersects' inPoly, even-odd):
+// their edges in horizontal bands, each edge in the bands it spans.
+function bandsOf(rings) {
+  const edges = [];
+  for (const r of rings) for (let i = 0, j = r.length - 1; i < r.length; j = i++) if (r[i][1] !== r[j][1]) edges.push(r[i][0], r[i][1], r[j][0], r[j][1]);
+  let s = Infinity, n = -Infinity;
+  for (let k = 1; k < edges.length; k += 2) { if (edges[k] < s) s = edges[k]; if (edges[k] > n) n = edges[k]; }
+  const nb = Math.max(1, Math.min(512, edges.length >> 2)), h = (n - s) / nb || 1;
+  const bands = Array.from({ length: nb }, () => []);
+  for (let e = 0; e < edges.length; e += 4) {
+    const lo = Math.min(edges[e + 1], edges[e + 3]), hi = Math.max(edges[e + 1], edges[e + 3]);
+    for (let b = Math.max(0, Math.floor((lo - s) / h)); b <= Math.min(nb - 1, Math.floor((hi - s) / h)); b++) bands[b].push(e);
+  }
+  return { edges, bands, s, h };
+}
+function inBands([x, y], { edges, bands, s, h }) {
+  const b = Math.floor((y - s) / h);
+  if (b < 0 || b >= bands.length) return false;
+  let odd = false;
+  for (const e of bands[b]) {
+    const xi = edges[e], yi = edges[e + 1], xj = edges[e + 2], yj = edges[e + 3];
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) odd = !odd;
+  }
+  return odd;
+}
+
+/** A shape made quick to test many others against with intersectsPrepared (a place's
+ *  outline, tested against each row's shape): its polygons in bands, its edges in a grid. */
+export function prepared(b) {
+  const B = partsOf(b), box = boxOf(B);
+  const segs = [...B.lines, ...B.polys.flat()].flatMap((l) => l.slice(1).map((p, i) => [l[i], p]));
+  const verts = [...B.points, ...B.lines.flat(), ...B.polys.flatMap((rs) => rs[0] || [])];
+  // (About a few edges a cell: Waterloo's ~3,000 in 32 x 32.)
+  const g = Math.max(1, Math.min(128, Math.round(Math.sqrt(segs.length / 2)))), cw = (box[2] - box[0]) / g || 1, ch = (box[3] - box[1]) / g || 1;
+  const cell = (x, y) => [Math.min(g - 1, Math.max(0, Math.floor((x - box[0]) / cw))), Math.min(g - 1, Math.max(0, Math.floor((y - box[1]) / ch)))];
+  const grid = Array.from({ length: g * g }, () => []);
+  segs.forEach(([p, q], k) => {
+    const [x0, y0] = cell(Math.min(p[0], q[0]), Math.min(p[1], q[1])), [x1, y1] = cell(Math.max(p[0], q[0]), Math.max(p[1], q[1]));
+    for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) grid[y * g + x].push(k);
+  });
+  return { B, box, segs, verts, polys: B.polys.map(bandsOf), grid, g, cell, seen: new Uint32Array(segs.length), stamp: 0 };
+}
+
+/** intersects(a, b), b prepared (prepared(b)): the same answer, its edges found by its grid,
+ *  its polygons' points by their bands, not each against all. */
+export function intersectsPrepared(a, P) {
+  const A = partsOf(a), ba = boxOf(A), bb = P.box;
+  if (ba[0] > bb[2] || bb[0] > ba[2] || ba[1] > bb[3] || bb[1] > ba[3]) return false;
+  const vertsA = [...A.points, ...A.lines.flat(), ...A.polys.flatMap((rs) => rs[0] || [])];
+  for (const v of vertsA) if (P.polys.some((q) => inBands(v, q))) return true;
+  if (A.polys.length) {
+    for (const v of P.verts) if (v[0] >= ba[0] && v[0] <= ba[2] && v[1] >= ba[1] && v[1] <= ba[3] && A.polys.some((rs) => inPoly(v, rs))) return true;
+  }
+  // (B's edges near each of A's: the grid's cells A's edge's box covers, each edge once.)
+  const near = (p, q, test) => {
+    const [x0, y0] = P.cell(Math.min(p[0], q[0]), Math.min(p[1], q[1])), [x1, y1] = P.cell(Math.max(p[0], q[0]), Math.max(p[1], q[1]));
+    const st = ++P.stamp === 0xffffffff ? (P.seen.fill(0), (P.stamp = 1)) : P.stamp;
+    for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) for (const k of P.grid[y * P.g + x]) {
+      if (P.seen[k] === st) continue;
+      P.seen[k] = st;
+      if (test(P.segs[k])) return true;
+    }
+    return false;
+  };
+  const sa = [...A.lines, ...A.polys.flat()].flatMap((l) => l.slice(1).map((p, i) => [l[i], p]));
+  for (const [p, q] of sa) if (near(p, q, ([r, s]) => cross(p, q, r, s))) return true;
+  const same = (p, q) => p[0] === q[0] && p[1] === q[1];
+  for (const p of A.points) if (P.B.points.some((q) => same(p, q)) || near(p, p, ([r, s]) => cross(p, p, r, s))) return true;
+  for (const p of P.B.points) if (A.points.some((q) => same(p, q)) || sa.some(([r, s]) => cross(p, p, r, s))) return true;
+  return false;
+}
+
 /** Metres between two shapes, at their nearest (0: they meet): a point's, a line's or an
  *  area's edge. In local metres about their middle (equirectangular: near enough for a
  *  city or a route; two points apart are haversine's, distance()'s own). null: either empty. */
