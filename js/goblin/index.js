@@ -726,9 +726,12 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     // themes theme_of), so none with a kind key. Not read for it: their tiles' directory
     // alone, anywhere, is 9.6 MB.)
     if (need?.size) bits |= 1 << THEMES.indexOf("addresses");
-    if (need?.size) for (const [theme, held] of Object.entries(covers)) {
-      const i = THEMES.indexOf(theme);
-      if (i >= 0 && [...need].every((k) => held.includes(k))) bits |= 1 << i;
+    // (Or none of the theme's records has the key, the build's kindKeys say: it's not in
+    // covers, but there's nothing to read. A building with a tourism tag is a poi, so
+    // France's museums needn't ask every tile's buildings.)
+    const all = index.kindKeys;
+    if (need?.size) for (const [i, theme] of THEMES.entries()) {
+      if ([...need].every((k) => covers[theme]?.includes(k) || (all && !Object.hasOwn(all[theme]?.keys || {}, k)))) bits |= 1 << i;
     }
     return bits;
   };

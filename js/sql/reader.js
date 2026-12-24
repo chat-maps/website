@@ -522,7 +522,8 @@ async function pois({ rules, anyKind = false, relation = null, tagged = null, bb
 // whose records carry their own ("@pop", #869): none read, an empty map (POI_FIELDS.flags).
 const qrankBlocks = new Map();
 async function ranksIn(bbox) {
-  if (goblin && (await goblin).info.popularity === "@pop") return new Map();
+  // (Opened to say, if it isn't yet: a page's first query read all of France's ranks, 8.6 MB.)
+  if ((await readMap((g) => g.info.popularity)) === "@pop") return new Map();
   const n = await names, qr = n.index.qrank;
   if (!qr) return null;
   const d = 360 / 2 ** qr.zoom, clamp = (v, a) => Math.max(-a, Math.min(a, v));
@@ -592,7 +593,7 @@ async function poisKept(q) {
   return res;
 }
 // (For tests: pois() on this map's data and budget, without the worker's messages.)
-export const forTests = { pois, more, laterRows, poisKept, answers, keepBytes(n) { KEEP_BYTES = n; }, tagMin(n) { TAG_MIN = n; }, mapFetch: (url, init) => loggedMap(url, init), spent: () => spent, readMap: (read) => readMap(read), use(g, b = Infinity) { answers.clear(); goblin = Promise.resolve(g); budget = b; spent = 0; epoch++; stopped = false; mapStop = new AbortController(); } };
+export const forTests = { pois, more, laterRows, poisKept, answers, keepBytes(n) { KEEP_BYTES = n; }, tagMin(n) { TAG_MIN = n; }, mapFetch: (url, init) => loggedMap(url, init), spent: () => spent, readMap: (read) => readMap(read), cold(base) { this.use(null); goblin = null; goblinBase = base; }, use(g, b = Infinity) { answers.clear(); goblin = Promise.resolve(g); budget = b; spent = 0; epoch++; stopped = false; mapStop = new AbortController(); } };
 // The map's data, read for this query (its reads counted, and stopped once it's over
 // budget: signal).
 // The map data's cache: about this much memory (#842, js/goblin/index.js estimate), not so
