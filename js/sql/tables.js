@@ -871,7 +871,7 @@ export function installTables(sqlite3, db, ask, scans) {
       const vals = capi.sqlite3_values_to_js(argc, argv);
       if (inList) vals[plans[idxNum].cons.findIndex(([, op]) => op === "in")] = inList;
       let c = {};
-      const { cons, ours, used, biggest = false } = plans[idxNum];
+      const { cons, ours, used, biggest = false, by = null } = plans[idxNum];
       // (A tested column's is not null and <> (#855): the table's to test, row by row, not
       // the plan's. A value there, '' (NULL here) or not, and not the one <>'d.)
       const nots = [];
@@ -993,7 +993,7 @@ export function installTables(sqlite3, db, ask, scans) {
       // The next batch, and which of its rows (j: row i, or with width 2, j = 2i + way) pass.
       cur.next = (scan) => {
         const limit = c.limit?.[0]?.v != null && !(whole && scan == null) ? +c.limit[0].v + (+c.offset?.[0]?.v || 0) : null;
-        const q = scan == null ? (plan.rules ? { rules: plan.rules, ...(plan.any ? { anyKind: true } : {}), ...(plan.costly ? { costly: true } : {}), ...(ring ? { ring: true } : {}), ...(plan.relation != null ? { relation: plan.relation } : {}), ...(plan.tagged ? { tagged: plan.tagged } : {}), ...(plan.alt ? { alt: plan.alt } : {}), ...(biggest ? { biggest: true } : {}), bbox, boxes, fields, later: true, ...(limit > 0 ? { limit, rank: shaped ? (shaped.fine ||= geo.cover(shaped.geometry, shaped.box, shaped.has, 64)).boxes : null } : {}) } : { table: plan.table, prefix: plan.prefix, bbox, cells: plan.cells, fields }) : { scan };
+        const q = scan == null ? (plan.rules ? { rules: plan.rules, ...(plan.any ? { anyKind: true } : {}), ...(plan.costly ? { costly: true } : {}), ...(ring ? { ring: true } : {}), ...(plan.relation != null ? { relation: plan.relation } : {}), ...(plan.tagged ? { tagged: plan.tagged } : {}), ...(plan.alt ? { alt: plan.alt } : {}), ...(biggest ? { biggest: by || true } : {}), bbox, boxes, fields, later: true, ...(limit > 0 ? { limit, rank: shaped ? (shaped.fine ||= geo.cover(shaped.geometry, shaped.box, shaped.has, 64)).boxes : null } : {}) } : { table: plan.table, prefix: plan.prefix, bbox, cells: plan.cells, fields }) : { scan };
         let b;
         try { b = ask(q); }
         catch (e) {
@@ -1159,8 +1159,9 @@ export function installTables(sqlite3, db, ask, scans) {
           // limit's, if said, else 64; then twice as many each time.)
           // (Not with a tag's index or intersects(), whose reads are their own.)
           // (Or, no _tag, one has_tag() or tag_is of a kind's key with a value, #868: as
-          // that kind, filter's.)
-          let biggest = false, byTag = false;
+          // that kind, filter's.) Or order by popularity desc, the most popular first, as
+          // the copy's refs say (#869).
+          let biggest = false, byTag = false, by = null;
           if (!has.has("_tag") && plan.filter(([, o]) => o === "has_tag").length === 1) {
             const at = plan.findIndex(([, o]) => o === "has_tag");
             for (let i = 0; i < ii.$nConstraint; i++) {
@@ -1177,16 +1178,18 @@ export function installTables(sqlite3, db, ask, scans) {
           if (name === "pois" && ii.$nOrderBy === 1 && (has.has("_tag") || byTag) && !plan.some(([c, o]) => (o === "has_tag" && !byTag) || o === "intersects" || c === "osm")) {
             const o = ii.nthOrderBy(0);
             // (An in's: its values at once, not one at a time, each in its own size order,
-            // #880: one read of them all, biggest first.)
-            if (cols[o.$iColumn] === "size_m2" && o.$desc && (!tagIn || capi.sqlite3_vtab_in(pIdx, inAt, 1))) {
+            // #880: one read of them all, biggest first. By popularity, the same, #869.)
+            const col = cols[o.$iColumn];
+            if ((col === "size_m2" || col === "popularity") && o.$desc && (!tagIn || capi.sqlite3_vtab_in(pIdx, inAt, 1))) {
               ii.$orderByConsumed = 1;
               biggest = byTag ? "tag" : true;
+              if (col === "popularity") by = "pop";
               if (tagIn) plan[inPlan] = ["_tag", "in"];
             }
           }
           // (colUsed: a bit a column, the last for any past 63; ours are fewer.)
           const usedBits = BigInt(ii.$colUsed);
-          ii.$idxNum = plans.push({ cons: plan, ours, used: cols.filter((_, k) => (usedBits >> BigInt(k)) & 1n), ...(biggest ? { biggest } : {}) }) - 1;
+          ii.$idxNum = plans.push({ cons: plan, ours, used: cols.filter((_, k) => (usedBits >> BigInt(k)) & 1n), ...(biggest ? { biggest, ...(by ? { by } : {}) } : {}) }) - 1;
           ii.dispose();
           return 0;
         },

@@ -787,7 +787,8 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   // (names: a ref's kinds, [first, last] of the copy's names, where it says.)
   // (most: the most its rows' size_m2 can be, as an area code (codec.js areaCode), #856;
   // in a ref of a build before, none. A ref without base or names has null there, then.)
-  const from = (list, [base, dirBase]) => list.map(([box, at, length, summary, level, big, b, d, names, most]) => { b ??= base; d ??= dirBase; return [box, (level ? d : b) + at, length, summary, level, big, [b, d], names ?? undefined, most]; });
+  // (pop: the most its rows' popularity is ("@pop"), #869; none in a build without QRANK.)
+  const from = (list, [base, dirBase]) => list.map(([box, at, length, summary, level, big, b, d, names, most, pop]) => { b ??= base; d ??= dirBase; return [box, (level ? d : b) + at, length, summary, level, big, [b, d], names ?? undefined, most, pop]; });
   // Whether a ref may have the kinds a query reads (js/goblin/kinds.js kindsFor: in
   // order, or null: any): one of them in its range of names, if it has one.
   const kindsOfQuery = (kinds, filter, keys) => {
@@ -1137,15 +1138,17 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     // every kind's). The themes the copy hasn't for the filter, from the tiles, at first, as
     // query reads them. The copy's refs read the most first, a few, then twice as many each
     // time, till nothing unread can be bigger than the n it has. (A relation the reader makes
-    // of its members: as tagged's, only its own shape.)
-    async biggest({ bbox, boxes = null, filter, signal, ...rest }, size) {
+    // of its members: as tagged's, only its own shape.) by "pop": the most popular first
+    // (#869), size(f) its popularity, the refs' pop their bound, each row's exact as it is.
+    async biggest({ bbox, boxes = null, filter, signal, ...rest }, size, by = "size") {
       if (!hasKinds || region || !filter || (Array.isArray(filter.keys) && !filter.keys.length && !filter.anyOf)) return null;
       const within = boxes ? meetsAny(boxes) : (b) => intersects(b, bbox);
       const reads = [];
       const { files, refs, want } = await copyRefs(KINDS, within, filter, reads);
       const passes = (r) => named(r, want) && within(r[0]) && mightHave(r[3], filter);
       const top = from(refs, [0, 0]).filter(passes);
-      if (top.some((r) => r[8] == null)) return null;
+      const at = by === "pop" ? 9 : 8, bound = (r) => (r[at] == null ? Infinity : by === "pop" ? r[at] : codeArea(r[at]));
+      if (top.some((r) => r[at] == null)) return null;
       const others = ~(await coverBits(filter)) & ((1 << THEMES.length) - 1);
       const q = { bbox, ...(boxes ? { boxes } : {}), filter, ...rest };
       // [size, exact, feature]: a row's size before its shape is read is its box's, at most.
@@ -1154,11 +1157,11 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
         for (const f of fs) {
           if (seen.has(f.id)) continue;
           seen.add(f.id);
-          cands.push([size(f), !f.properties["@later"] || (f.tags || f.properties)["@size"] != null, f]);
+          cands.push([size(f), by === "pop" || !f.properties["@later"] || (f.tags || f.properties)["@size"] != null, f]);
         }
       };
       let first = !!others;
-      const pending = top.map((r) => [codeArea(r[8]), r]);
+      const pending = top.map((r) => [bound(r), r]);
       const api = this;
       return {
         async next(n, sig = signal) {
@@ -1191,7 +1194,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
               (async () => {
                 if (!dirs.length) return;
                 const got = kindReads(KINDS, files, dirs.map(([, at, length]) => ({ key: `${KINDS.pre}d${at}`, at, length })), (bytes) => JSON.parse(new TextDecoder().decode(bytes)), reads);
-                for (const r of dirs) for (const x of from(await got.get(`${KINDS.pre}d${r[1]}`), r[6])) if (passes(x)) pending.push([x[8] == null ? Infinity : codeArea(x[8]), x]);
+                for (const r of dirs) for (const x of from(await got.get(`${KINDS.pre}d${r[1]}`), r[6])) if (passes(x)) pending.push([bound(x), x]);
               })(),
               blocks.length ? api.query({ ...q, blocks, signal: sig }).then((fc) => add(fc.features)) : null,
             ]);

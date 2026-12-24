@@ -232,7 +232,7 @@ mod blocker_tests {
             let mut rec = vec![1];
             crate::recbin::uv(&mut rec, id);
             rec.extend_from_slice(&[0, 0, 0]);
-            Line { kind: kind.into(), m: 77, tile, n: 0, bx: [0.0; 4], big: Vec::new(), weight: rec.len() as u32, most: 0.0, rec }
+            Line { kind: kind.into(), m: 77, tile, n: 0, bx: [0.0; 4], big: Vec::new(), weight: rec.len() as u32, most: 0.0, pop: 0.0, rec }
         };
         let mut far = line("park", 7, 2);
         far.m = 77 + 4u64.pow(16 - 8);
@@ -324,6 +324,8 @@ struct Line {
     weight: u32,
     /// The most its pois' size_m2 can be (most_size).
     most: f64,
+    /// Its popularity: its "@pop" (qrank.rs, #869), 0 none.
+    pop: f64,
     rec: Vec<u8>,
 }
 impl Line {
@@ -339,7 +341,7 @@ impl Line {
         out.extend_from_slice(&self.tile.to_le_bytes());
         out.extend_from_slice(&self.n.to_le_bytes());
         out.extend_from_slice(&self.weight.to_le_bytes());
-        for v in self.bx.iter().chain([&self.most]) {
+        for v in self.bx.iter().chain([&self.most, &self.pop]) {
             out.extend_from_slice(&v.to_le_bytes());
         }
         for s in [self.kind.as_bytes(), big.as_bytes(), &self.rec] {
@@ -348,7 +350,7 @@ impl Line {
     }
     fn read(r: &mut impl Read) -> Option<(Line, usize)> {
         let k = read_u32(r)? as usize;
-        let mut head = [0u8; 8 + 8 + 4 + 4 + 4 + 32 + 8];
+        let mut head = [0u8; 8 + 8 + 4 + 4 + 4 + 32 + 8 + 8];
         r.read_exact(&mut head).unwrap();
         let u32_at = |i: usize| u32::from_le_bytes(head[i..i + 4].try_into().unwrap());
         let (g, j) = (u32_at(0) as usize, u32_at(4) as usize);
@@ -367,6 +369,7 @@ impl Line {
                 weight: u32_at(24),
                 bx: [f64_at(28), f64_at(36), f64_at(44), f64_at(52)],
                 most: f64_at(60),
+                pop: f64_at(68),
                 big,
                 rec,
             },
@@ -466,6 +469,7 @@ fn split(c: &Ctx, ext: &str, k: usize, out: &mut [HashMap<u64, Vec<u8>>], sizes:
             if let Some(q) = crate::qrank::table() {
                 crate::qrank::pop_tag(&mut r.tags, q);
             }
+            let pop = r.tags.iter().find(|(k, _)| k == "@pop").and_then(|(_, v)| v.parse::<f64>().ok()).unwrap_or(0.0);
             let big_g = if r.g.as_ref().is_some_and(is_big) {
                 r.sq = None;
                 r.g.take()
@@ -504,7 +508,7 @@ fn split(c: &Ctx, ext: &str, k: usize, out: &mut [HashMap<u64, Vec<u8>>], sizes:
             let big: Vec<Value> = huge.map_or(Vec::new(), |h| h.into_iter().map(Value::Array).collect());
             // (Filed under each of its kinds, #442.)
             for kind in if areas { vec![size_class(&bx)] } else { filed_kinds(&r) } {
-                let line = Line { kind, m, tile: k as u32, n: n as u32, bx, big: big.clone(), weight, most, rec: rec.clone() };
+                let line = Line { kind, m, tile: k as u32, n: n as u32, bx, big: big.clone(), weight, most, pop, rec: rec.clone() };
                 let o = out[ci].entry(cell).or_default();
                 let before = o.len();
                 line.write(o);
@@ -755,6 +759,8 @@ struct Ref {
     names: Option<(u32, u32)>,
     /// The most its pois' size_m2 can be (#856): codec.rs area_code's, written at [9].
     most: u32,
+    /// The most its pois' popularity is (#869), written at [10] with QRANK: its "@pop"s'.
+    pop: u32,
 }
 fn ref_json(out: &mut String, r: &Ref, written: bool, rest: bool) {
     out.push_str("[[");
@@ -785,6 +791,9 @@ fn ref_json(out: &mut String, r: &Ref, written: bool, rest: bool) {
     }
     if written {
         out.push_str(&format!(",{}", r.most));
+        if crate::qrank::table().is_some() {
+            out.push_str(&format!(",{}", r.pop));
+        }
     }
     out.push(']');
 }
@@ -839,7 +848,8 @@ impl Piece {
         };
         let len = bytes.len() as u64;
         let most = list.iter().map(|r| r.most).max().unwrap();
-        Piece { bytes, r: Ref { bx: box_of(list.iter().map(|r| &r.bx)), at: 0, len, sum, level, big: Vec::new(), base, names, most } }
+        let pop = list.iter().map(|r| r.pop).max().unwrap();
+        Piece { bytes, r: Ref { bx: box_of(list.iter().map(|r| &r.bx)), at: 0, len, sum, level, big: Vec::new(), base, names, most, pop } }
     }
 }
 impl<W: FnMut(&[u8]) -> u64> Tree<'_, W> {
@@ -986,6 +996,7 @@ struct Done {
     at: u64,
     len: u64,
     most: u32,
+    pop: u32,
     sum_at: u64,
     sum_len: u32,
 }
@@ -1186,6 +1197,8 @@ struct Made {
     sum: Vec<u8>,
     /// The most its pois' size_m2 can be, as an area code.
     most: u32,
+    /// The most its pois' popularity is ("@pop", #869).
+    pop: u32,
     /// Its records' tags, (key, value, records), of those whose first kind is its own (the
     /// tag index's, #730: tagindex.rs); none for the named areas'.
     tags: Vec<(String, u32, u32)>,
@@ -1251,6 +1264,7 @@ fn made(list: Vec<Line>, keys: Option<&HashSet<String>>, cap_block: usize, tags:
     let big: Vec<Value> = list.iter().flat_map(|x| x.big.iter().cloned()).collect();
     let kind = list[0].kind.clone();
     let most = crate::codec::area_code(list.iter().map(|x| x.most).fold(0.0, f64::max));
+    let pop = list.iter().map(|x| x.pop).fold(0.0, f64::max) as u32;
     let mut bin = crate::recbin::MAGIC.to_vec();
     crate::recbin::uv(&mut bin, list.len() as u64);
     for x in &list {
@@ -1305,7 +1319,7 @@ fn made(list: Vec<Line>, keys: Option<&HashSet<String>>, cap_block: usize, tags:
     head.push('}');
     let mut sum = Vec::new();
     enc_summary(&mut sum, &merged(&[&summary_of(&serde_json::from_str(&head).unwrap())], cap_block));
-    Made { kind, bx, big, bytes, sum, most, tags }
+    Made { kind, bx, big, bytes, sum, most, pop, tags }
 }
 
 /// A file's records, as pass 1 wrote them.
@@ -1702,7 +1716,7 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
                             }
                             f.write_all(&m.bytes).unwrap();
                             sf.write_all(&m.sum).unwrap();
-                            let d = Done { at, len: m.bytes.len() as u64, most: m.most, sum_at, sum_len: m.sum.len() as u32 };
+                            let d = Done { at, len: m.bytes.len() as u64, most: m.most, pop: m.pop, sum_at, sum_len: m.sum.len() as u32 };
                             at += m.bytes.len() as u64;
                             sum_at += m.sum.len() as u64;
                             (m.kind, m.bx, m.big, d)
@@ -1757,7 +1771,7 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
             let d = &done[k][seq];
             stats.blocks += 1;
             stats.block_bytes += d.len;
-            refs.push(Ref { bx: *bx, at, len: d.len, sum: { let mut b = vec![0u8; d.sum_len as usize]; sums.read_exact_at(&mut b, d.sum_at).unwrap(); dec_summary(&b) }, level: 0, big: big.clone(), base: None, names: None, most: d.most });
+            refs.push(Ref { bx: *bx, at, len: d.len, sum: { let mut b = vec![0u8; d.sum_len as usize]; sums.read_exact_at(&mut b, d.sum_at).unwrap(); dec_summary(&b) }, level: 0, big: big.clone(), base: None, names: None, most: d.most, pop: d.pop });
             at += d.len;
         }
         let mut dirs: Vec<Vec<u8>> = Vec::new();
