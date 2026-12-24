@@ -680,5 +680,54 @@ pub fn coords_of(x0: i32, y0: i32, bytes: &[u8]) -> Vec<f64> {
         c.push(x as f64);
         c.push(y as f64);
     }
+    north_edge(&mut c);
     c
+}
+
+/// A way's points past the map's north edge (85.05°N) back at it (#900): the GOB has them at
+/// its south edge (y i32::MIN, as C++ casts an out-of-range y), so a run of points at the
+/// south edge next to a point in the north goes to the north edge. (Antarctica's, south of
+/// the edge, there rightly: their neighbours are south too. js/gob/tile.js northEdge: the same.)
+pub fn north_edge(c: &mut [f64]) {
+    const BOTTOM: f64 = i32::MIN as f64;
+    let n = c.len() / 2;
+    let mut a = 0;
+    while a < n {
+        if c[2 * a + 1] != BOTTOM {
+            a += 1;
+            continue;
+        }
+        let mut b = a;
+        while b + 1 < n && c[2 * (b + 1) + 1] == BOTTOM {
+            b += 1;
+        }
+        let north = (a > 0 && c[2 * (a - 1) + 1] > 0.0) || (b + 1 < n && c[2 * (b + 1) + 1] > 0.0);
+        if north {
+            for k in a..=b {
+                c[2 * k + 1] = i32::MAX as f64;
+            }
+        }
+        a = b + 1;
+    }
+}
+
+#[cfg(test)]
+mod north_tests {
+    use super::north_edge;
+
+    #[test]
+    fn points_past_the_north_edge_back_at_it() {
+        // (#900: way 1528889603's two points north of 85.05°N, at the GOB's south edge.)
+        let (lo, hi) = (i32::MIN as f64, i32::MAX as f64);
+        let mut c = vec![0.0, 2.0e9, 1.0, lo, 2.0, lo, 3.0, 2.1e9];
+        north_edge(&mut c);
+        assert_eq!(c, vec![0.0, 2.0e9, 1.0, hi, 2.0, hi, 3.0, 2.1e9]);
+        // (Antarctica's, and a way starting at the edge in the south: as they are.)
+        let mut s = vec![0.0, lo, 1.0, -2.0e9, 2.0, lo];
+        north_edge(&mut s);
+        assert_eq!(s, vec![0.0, lo, 1.0, -2.0e9, 2.0, lo]);
+        let mut first = vec![0.0, lo, 1.0, 2.0e9];
+        north_edge(&mut first);
+        assert_eq!(first[1], hi);
+    }
 }
