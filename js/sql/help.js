@@ -458,6 +458,15 @@ export function openHelp({ examples, onTry, page, current = () => null }) {
     shown = id;
     for (const a of nav.querySelectorAll("a")) a.classList.toggle("on", a.dataset.page === id);
     render(id);
+    showTab();
+  }
+  // On a phone the sidebar is a row of tabs, wider than the screen: the page's tab in the
+  // middle of it, so reopened on Parameters, its tab shows. (Its own scroll only, not the page's.)
+  function showTab() {
+    const a = nav.querySelector("a.on");
+    if (!a || nav.scrollWidth <= nav.clientWidth) return;
+    const n = nav.getBoundingClientRect(), r = a.getBoundingClientRect();
+    nav.scrollLeft += r.left - n.left - (nav.clientWidth - r.width) / 2;
   }
   document.body.append(back);
   go(page ?? last?.page ?? "start");
