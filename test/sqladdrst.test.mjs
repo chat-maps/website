@@ -38,3 +38,10 @@ test("addresses: a street and no box or number says it needs a box", () => {
   // (A number, with or without the street: as before.)
   assert.equal(TABLES.addresses.plan({ street, number: [{ op: "eq", v: "35" }] }, null, null, []).table, "addrall");
 });
+
+test("addresses: in a box too big for its cells, a number and street read addrall; a number alone, an error", () => {
+  const ontario = [-95.2, 41.7, -74.3, 56.9];
+  const number = [{ op: "eq", v: "10" }], street = [{ op: "like", v: "Downing%" }];
+  assert.equal(TABLES.addresses.plan({ number, street }, ontario, null, []).table, "addrall");
+  assert.match(TABLES.addresses.plan({ number }, ontario, null, []).error, /a house number alone needs at most 64/);
+});

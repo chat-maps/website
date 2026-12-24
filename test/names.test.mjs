@@ -259,7 +259,7 @@ const written = (dir, table) => blocksWritten(dir, table).map((b) => b[1]).join(
 test("names: rows written short, read back whole: kinds as numbers, places from their cell, addresses from their key", async () => {
   const index = indexOf(out);
   assert.ok(index.kinds.includes("amenity=cafe") && !index.kinds.includes("amenity=library"), "a common kind gets a number, a rare one doesn't");
-  const names = written(out, "names"), local = written(out, "local"), addr = written(out, "addr");
+  const names = written(out, "names"), local = written(out, "local"), addr = written(out, "addrall");
   assert.ok(!names.includes("amenity=cafe") && names.includes("amenity=library"));
   const [lib] = await search.like("dana p", { bbox, near });
   assert.deepEqual([lib.properties.amenity, lib.geometry.coordinates], ["library", grid(-80.542, 43.4699)]);
@@ -269,7 +269,7 @@ test("names: rows written short, read back whole: kinds as numbers, places from 
   const { likeliest } = await import("../js/goblin/names.js");
   const row = (await likeliest(ix, [`8/${cellOf([-80.542, 43.4699], 8)}`], "dan")).find((r) => r.name === "Dana Porter Library"); // (the tiers table's)
   assert.deepEqual([row.x, row.y, row.kind], [...e7(-80.542, 43.4699).map(String), "amenity=library"]);
-  const dekay = (await ix.search("addr", "35 dekay")).rows[0], queen = (await ix.search("addr", "55 queen")).rows[0];
+  const dekay = (await ix.search("addrall", "35 dekay", { area: "" })).rows[0], queen = (await ix.search("addrall", "55 queen", { area: "" })).rows[0];
   assert.deepEqual([dekay.number, dekay.street, dekay.city], ["35", "Dekay Street", "Kitchener"]);
   assert.deepEqual([queen.number, queen.street], ["54-56", "Queen Street North"]); // a range: its number as tagged
   assert.ok(!addr.includes("Dekay Street") && addr.includes("54-56"));
@@ -424,7 +424,7 @@ const oneArea = sidecar(AREA_RECORDS), twoAreas = sidecar(AREA_RECORDS, { AREAS:
 test("names: built area by area, every key starting with its area's, a part's blocks all of one", async () => {
   const index = indexOf(twoAreas);
   assert.deepEqual(index.areas.map((a) => a.id), ["00", "01"]);
-  for (const t of ["names", "local", "addr"]) { // (the tiers table's for all areas: area "")
+  for (const t of ["names", "local", "addrcell"]) { // (the tiers' and addrall's for all areas: area "")
     const of = new Map();
     for (const [first, text, part] of blocksWritten(twoAreas, t)) {
       assert.match(first, /^0[01]~/);
@@ -434,7 +434,7 @@ test("names: built area by area, every key starting with its area's, a part's bl
     for (const [file, ids] of of) assert.equal(ids.size, 1, `${t} ${file}: ${[...ids]}`);
   }
   const one = indexOf(oneArea);
-  for (const t of ["names", "addr", "local"]) assert.equal(index.tables[t].rows, one.tables[t].rows, t); // each row in one area
+  for (const t of ["names", "addrall", "addrcell", "local"]) assert.equal(index.tables[t].rows, one.tables[t].rows, t); // each row in one area
 });
 
 test("names: a box across two areas finds what one area does; a box in one reads just it", async () => {

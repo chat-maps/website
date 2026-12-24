@@ -160,7 +160,7 @@ jobs:
           BOUNDARIES=out/boundaries.bin tools/goblin-rs/target/release/goblin-rs themed out/sc out/themed
           node tools/goblin/roundtrip.mjs out/sc out/themed exact
           node tools/goblin/relations.mjs out/sc out/themed
-      - name: Its name index, and its tables (addrall, addrcell, addrst, towns, tiers) the same addresses as the addr table's, the towns as said, the tiers' groups as worked out again; in one area and two, small parts and pages; and none without QRANK
+      - name: Its name index, and its tables (addrall, addrcell, addrst, towns, tiers): addrcell's addresses addrall's, and no addr table, the towns as said, the tiers' groups as worked out again; in one area and two, small parts and pages; and none without QRANK
         run: |
           rs=tools/goblin-rs/target/release/goblin-rs
           export SIDECAR=out/sc # (the boundaries' shapes, #646)
@@ -175,7 +175,8 @@ jobs:
           for d in names names-all names-all2; do node tools/goblin/sametiers.mjs out/$d; done
           test ! -e out/names-all/addrall.tmp
           test ! -e out/names-all/tiers.tmp
-          test ! -e out/names/addrall.bin
+          test -e out/names/addrall.bin
+          for d in names names-all names-all2; do test ! -e out/$d/addr.bin; done
           (unset QRANK; ! $rs names out/themed out/names-noq 2> out/names-noq.err)
           grep -q QRANK out/names-noq.err
           # (The boundaries' shapes from themed's file, not the sidecar: the same index.)

@@ -1578,11 +1578,13 @@ function setupPinSuggest() {
     if (!want?.street) return hide();
     timer = setTimeout(async () => {
       const b = box();
-      const key = `${want.number}|${b.join()}${names ? `|${want.street.trim()[0]?.toLowerCase()}` : ""}`;
+      // (With the name index, read by the street's first letter, or in a big box its first
+      // few: namesearch.js addressStart.)
+      const key = `${want.number}|${b.join()}${names ? `|${names.addressStart(want.street, b)}` : ""}`;
       if (names && !found.has(key)) {
         const area = areaGeometry();
         found.set(key, names.addresses(want.number, want.street, { bbox: b, area }).catch((err) => { found.delete(key); logEvent("error", `address suggestions: ${err.message}`); return []; }));
-        found.get(key).then(() => namesRead(`address suggestions for ${want.number} ${want.street.trim()[0]}…`));
+        found.get(key).then(() => namesRead(`address suggestions for ${want.number} ${names.addressStart(want.street, b) ?? ""}…`));
       }
       if (!found.has(key)) {
         list.replaceChildren(el("li", { class: "muted" }, `Looking up number ${want.number} in the area…`));

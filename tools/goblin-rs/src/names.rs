@@ -14,7 +14,6 @@
 //          word on so many names no search reads them all (NAMED_BLOCKS: "road",
 //          "park"): not a key of this table (the local table's, still).
 //   local  the names of places pins suggest, by z10 cell first: all of a town's.
-//   addr   each house number with its street ("35 dekay street").
 //   cross  with CROSSINGS (goblin-rs crossings' file, #350), where two streets meet: both
 //          names, each way round ("king street north|university avenue east", and
 //          "university avenue east|king street north": #575, index.json's cross both).
@@ -32,10 +31,12 @@
 // up to it, #339), PAGE=n (entries a list holds; fewer, to test lists of lists), QRANK.
 // The browser's functions it uses (norm, nameKeys, placeScore, ...) are copied here as
 // they are there, to the bit: test/goblin-probe.test.mjs holds them to the browser's (#491).
-// Besides those four:
-// - With AREAS, an addrall table: every area's addresses as one, keys with no area's ("35
-//   dekay street"), so a search of the whole planet walks one table's pages, not each
-//   area's (54 areas': ~1 MB for a house number). Each area's rows kept in a file of
+// Besides those three:
+// - An addrall table: every area's addresses as one, each house number with its street,
+//   keys with no area's ("35 dekay street"), so a search of the whole planet walks one
+//   table's pages, not each area's. (Before, an addr table too, each area's addresses keyed
+//   as its other tables': ~15% of the index, 4.6 GB, for what addrcell, or addrall with a
+//   few letters of the street, reads about as cheaply.) Each area's rows kept in a file of
 //   OUTDIR/addrall.tmp till all are read, then merged; ADDR_ALL_CHUNK rows (default 2e6)
 //   added at a time.
 // - An addrcell table: each address under its z10 cell first, as the local table's names
@@ -46,7 +47,7 @@
 //   numbers, each with its place from the cell's corner ("35,120,-40 37,…"), for an address
 //   typed street first ("dekay street 35").
 // - Address rows with ids (#777, #906, unless ADDR_OSM=0; index.json's addrids and
-//   addrkinds say so): a row of addr, addrall and addrcell for each thing with an address,
+//   addrkinds say so): a row of addrall and addrcell for each thing with an address,
 //   with, after its city, its id ("w1a2b") and kind ("building=house", as a name's, else an
 //   entrance's; "": none), and each of addrst's numbers its id ("35,120,-40,w1a2b"). Without
 //   ids, addresses alike within ~300 m are one row, as before.
@@ -1097,10 +1098,9 @@ fn dedupe(rows: Vec<String>) -> Vec<String> {
 /// (addrcell), its streets' (addrst), and spilled for addrall; with_ids, the rows osm_addr's,
 /// into the tables with ids.
 #[allow(clippy::too_many_arguments)]
-fn write_addrs(addrs: Vec<String>, with_ids: bool, pre: &str, cfg: &Cfg, kinds: &Kinds, no_kinds: &Kinds, addr_t: &mut Table, addrcell_t: Option<&mut Table>, addrst_t: Option<&mut Table>, spill: Option<String>) {
+fn write_addrs(addrs: Vec<String>, with_ids: bool, pre: &str, cfg: &Cfg, kinds: &Kinds, no_kinds: &Kinds, addrcell_t: Option<&mut Table>, addrst_t: Option<&mut Table>, spill: Option<String>) {
     // (Their towns found here, beside the names' work, as add did.)
     let addrs = with_towns_each(addrs);
-    addr_t.add(pre, &addrs, kinds, cfg);
     if let Some(path) = spill {
         spill_rows(&path, &addrs);
     }
@@ -3035,8 +3035,10 @@ pub fn run(src: &str, out: &str) {
     let cross_dir = format!("{out}/cross.tmp");
     let cross_files = cross_path.as_ref().filter(|_| multi).map(|p| split_crossings(p, bbox, &areas, &cross_dir));
     let mut cross_t = cross_path.as_ref().map(|_| Table::new("cross", out));
-    // (With one area, the addr table is the planet's already: no addrall.)
-    let addr_all = multi;
+    // (An area's addresses: under their cells (addrcell) and in the planet's addrall; not
+    // in an area's table of their own, as before (addr): a big box's are read from addrall,
+    // with a few letters of the street. With one area, addrall is as addr was.)
+    let addr_all = true;
     let mut addrcell_t = Some(Table::new("addrcell", out));
     let mut addrst_t = Some(Table::new("addrst", out));
     let spill_dir = format!("{out}/addrall.tmp");
@@ -3047,10 +3049,9 @@ pub fn run(src: &str, out: &str) {
     std::fs::create_dir_all(&tier_dir).unwrap_or_else(|e| fail(&format!("names: {tier_dir}: {e}")));
     let all_dir = format!("{out}/namesall.tmp");
     std::fs::create_dir_all(&all_dir).unwrap_or_else(|e| fail(&format!("names: {all_dir}: {e}")));
-    let mut tables = [Table::new("names", out), Table::new("local", out), Table::new("addr", out)];
-    let (names_t, rest) = tables.split_at_mut(1);
-    let (local_t, addr_t) = rest.split_at_mut(1);
-    let (names_t, local_t, addr_t) = (&mut names_t[0], &mut local_t[0], &mut addr_t[0]);
+    let mut tables = [Table::new("names", out), Table::new("local", out)];
+    let (names_t, local_t) = tables.split_at_mut(1);
+    let (names_t, local_t) = (&mut names_t[0], &mut local_t[0]);
     let mut built: Vec<(String, [f64; 4])> = Vec::new();
     let mut qranks: Vec<(u32, u32, u8)> = Vec::new();
     // (Every area's starts of local cells with too many rows to read: the tiers' groups kept.)
@@ -3118,7 +3119,7 @@ pub fn run(src: &str, out: &str) {
         drop(crossings);
         // Each table written (its blocks compressed) while the next
         // one's rows are worked out: four files, the same bytes as one after another.
-        let (addr_t, local_t, names_t) = (&mut *addr_t, &mut *local_t, &mut *names_t);
+        let (local_t, names_t) = (&mut *local_t, &mut *names_t);
         let addrcell_t = addrcell_t.as_mut();
         let addrst_t = addrst_t.as_mut();
         if addr_kinds.list.is_none() {
@@ -3136,7 +3137,7 @@ pub fn run(src: &str, out: &str) {
         // (The area's rows kept for addrall too, once written.)
         let spill = addr_all.then(|| format!("{spill_dir}/{}.zst", area.id));
         scope.spawn(move || {
-            write_addrs(addrs, ids, pre, cfg, addr_kinds, no_kinds, addr_t, addrcell_t, addrst_t, spill);
+            write_addrs(addrs, ids, pre, cfg, addr_kinds, no_kinds, addrcell_t, addrst_t, spill);
         });
         sort16(&mut lines);
         for r in merge_lines(&lines) {
@@ -3322,8 +3323,8 @@ pub fn run(src: &str, out: &str) {
         t.add("", &towns.rows(), &no_kinds, &cfg);
         t
     });
-    let [names_t, local_t, addr_t] = tables;
-    for (i, t) in [names_t, local_t, addr_t].into_iter().chain(tiers_t).chain(cross_t).chain(addrall_t).chain(addrcell_t).chain(addrst_t).chain(towns_t).chain(namesall_t).enumerate() {
+    let [names_t, local_t] = tables;
+    for (i, t) in [names_t, local_t].into_iter().chain(tiers_t).chain(cross_t).chain(addrall_t).chain(addrcell_t).chain(addrst_t).chain(towns_t).chain(namesall_t).enumerate() {
         if i > 0 {
             j.push(',');
         }

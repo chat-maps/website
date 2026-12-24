@@ -253,7 +253,11 @@ export const TABLES = {
       if (n == null) return cells ? { error: `addresses: that box is ${cells.length} cells; without a house number, at most ${CELL_ALL}` }
         // (A street alone: the planet's every one of that name, so a box, said so.)
         : st?.prefix ? { error: "addresses: a street needs a box too (or a house number): street = 'Northlake Drive' and within(geom, 'Waterloo, Ontario')" } : null;
-      return { table: bbox ? "addr" : "addrall", prefix: rest, need, test };
+      // (A bigger box's: the planet's, then the box's, as with none; a house number alone
+      // in it would be every one of the planet's: a street's first letters, or a smaller box.
+      // Before, each area's addr table: no more, its rows addrall's and addrcell's.)
+      if (bbox && !st?.prefix) return { error: `addresses: that box is ${cells.length} cells; a house number alone needs at most ${CELL_MAX}, or a street too: number = '10' and street like 'Downing%'` };
+      return { table: "addrall", prefix: rest, need, test };
     },
   },
   crossings: {
