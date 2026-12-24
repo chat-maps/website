@@ -339,6 +339,8 @@ function start() {
     $("run").classList.add("busy");
     $("run-label").textContent = "Stop";
     status("Running…", detailLines);
+    // (The last run's error, gone: it's running again. Its rows stay till the new ones.)
+    $("out").querySelector(":scope > .err")?.remove();
     const mb = Number($("budget").value);
     // (The query in the address: a link to it.)
     history.replaceState(null, "", linkHash());
@@ -524,7 +526,7 @@ function start() {
   $("strip-open").addEventListener("click", () => shrink(!$("strip").classList.contains("shrunk")));
   $("sql").addEventListener("input", () => { showParams(); mark(); leftStrip(); });
   $("run").addEventListener("click", () => (running ? stop() : run()));
-  $("sql").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); if (!$("run").disabled) run(); } });
+  for (const box of ["sql", "budget"]) $(box).addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); if (!$("run").disabled) run(); } });
   const hash = location.hash === "#bench" ? new URLSearchParams() : new URLSearchParams(location.hash.slice(1));
   // A visit with no query of its own: the strip's first, as load() has it (run once started).
   if (hash.get("sql")) {
