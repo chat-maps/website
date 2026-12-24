@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { encodeTile, decodeTile, codeArea } from "../js/goblin/codec.js";
 import { onCells } from "./goblin.helper.mjs";
-import { measure } from "../js/map/core/measure.js";
+import { measure } from "../js/shared/measure.js";
 import { layerSummary } from "../js/map/core/layerbar.js";
 
 // Issue #234: woods, wetlands and streams drawn from the tiles from 14, a dot before.

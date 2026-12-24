@@ -30,7 +30,7 @@ const base = `http://localhost:${PORT}`;
 const builds = mode === "local" ? "?goblinurl=/goblins/ontario&namesurl=/goblins/ontario-names" : "";
 const browser = await chromium.launch();
 
-// A run's own numbers, once it's done (js/sql/sql.js run(): window.lastRun).
+// A run's own numbers, once it's done (js/sqlpage/sql.js run(): window.lastRun).
 async function settle(page) {
   await page.waitForFunction(() => window.lastRun, null, { timeout: 10 * 60 * 1000, polling: 50 });
   const r = await page.evaluate(() => window.lastRun);

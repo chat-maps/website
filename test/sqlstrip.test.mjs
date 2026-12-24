@@ -1,9 +1,9 @@
-// The SQL page's strip of examples (js/sql/strip.js).
+// The SQL page's strip of examples (js/sqlpage/strip.js).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { STRIP, stripIndex } from "../js/sql/strip.js";
-import { EXAMPLES, thumbOf } from "../js/sql/examples.js";
+import { STRIP, stripIndex } from "../js/sqlpage/strip.js";
+import { EXAMPLES, thumbOf } from "../js/sqlpage/examples.js";
 
 test("every card is an example, with a picture that exists", () => {
   for (const x of STRIP) {
@@ -23,14 +23,14 @@ test("a query is its card's while it is the example's SQL", () => {
 
 test("a visit with no query runs the strip's first, the choropleth", () => {
   assert.match(STRIP[0].label, /coloured by their playgrounds/);
-  const js = readFileSync(new URL("../js/sql/sql.js", import.meta.url), "utf8");
+  const js = readFileSync(new URL("../js/sqlpage/sql.js", import.meta.url), "utf8");
   assert.match(js, /else load\(EXAMPLES\.find\(\(e\) => e\.label === STRIP\[0\]\.label\)\)/);
   const html = readFileSync(new URL("../sql.html", import.meta.url), "utf8");
   for (const id of ["strip", "strip-cards", "strip-x", "strip-open"]) assert.match(html, new RegExp(`id="${id}"`));
 });
 
 test("typing a query, or opening the help, shrinks the strip", () => {
-  const js = readFileSync(new URL("../js/sql/sql.js", import.meta.url), "utf8");
+  const js = readFileSync(new URL("../js/sqlpage/sql.js", import.meta.url), "utf8");
   assert.match(js, /addEventListener\("input", \(\) => \{[^}]*leftStrip\(\);/);
   assert.match(js, /const help = \(page\) => \{ leftStrip\(\);/);
   assert.match(js, /leftStrip = \(\) => \{ if \(!\$\("strip"\)\.classList\.contains\("shrunk"\)\) shrink\(true\); \};/);

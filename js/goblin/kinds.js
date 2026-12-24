@@ -52,7 +52,7 @@ function mayMatch(filter, given) {
 }
 const kindsCache = new WeakMap(); // filter -> names -> keys -> answer
 /** Of a copy's kinds (its names, "key=value" as kindsOf), the ones a query with this
- *  filter (js/map/core/filters.js makeFilter's: its keys) must read: a Set of their indices,
+ *  filter (js/shared/filters.js makeFilter's: its keys) must read: a Set of their indices,
  *  or null where it can't say (it reads them all). Where whatever the filter matches has
  *  one of KEYS it reads (S), each such record is in the kinds of each of them it has, so
  *  of the last of them it has, k=v: so only those kinds are read, and of them only the

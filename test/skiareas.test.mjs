@@ -4,8 +4,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { SKI_AREAS, hullOf, skiAreaShapes } from "../js/map/plugins/skiareas.js";
-import { matchRules } from "../js/map/core/rules.js";
-import { inArea } from "../js/map/core/area.js";
+import { matchRules } from "../js/shared/rules.js";
+import { inArea } from "../js/shared/area.js";
 
 const square = (x, y, d) => ({ type: "Polygon", coordinates: [[[x, y], [x + d, y], [x + d, y + d], [x, y + d], [x, y]]] });
 const f = (id, type, tags, geometry) => ({ type: "Feature", geometry, properties: { "@type": type, "@id": id, ...tags } });

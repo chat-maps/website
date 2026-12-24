@@ -8,7 +8,7 @@ import { layerSummary, sortItems } from "../js/map/core/layerbar.js";
 import { nearStreets } from "../js/map/core/streets.js";
 import { labelPoints } from "../js/map/core/labels.js";
 import { buildSVG } from "../js/map/core/svg.js";
-import { matchRules } from "../js/map/core/rules.js";
+import { matchRules } from "../js/shared/rules.js";
 import { summarize } from "../js/map/core/featureinfo.js";
 
 let id = 0;

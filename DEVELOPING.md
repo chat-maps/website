@@ -68,21 +68,21 @@ The files:
 - `js/gob/`: self-contained GOB reader. It has its own [README](js/gob/README.md).
 - `js/map/core/data.js`: the app's adapter to the reader (layer → filter → GeoJSON).
   The reader runs in a worker (`js/map/core/gobworker.js`) so decoding tiles doesn't
-  freeze the page; queries name their test (`js/map/core/filters.js`) and get back
+  freeze the page; queries name their test (`js/shared/filters.js`) and get back
   only the features that match (and that are in the area, when asked).
 - `js/map/core/tilestore.js`: keeps downloaded map data in browser storage (Cache Storage) for the current nightly build.
 - `js/map/core/catalog.js`, `data/catalog.json`: phrase → OSM tags.
-- `js/map/core/places.js`: place search as you type, over a
+- `js/shared/places.js`: place search as you type, over a
   static index of ~543k places: one file in the R2 bucket, read with range
   requests ([chat-maps/prefixshards](https://github.com/chat-maps/prefixshards), our own small MIT library, bundled into `js/lib/` like the others), which the
   pointer `site/places/latest.json` in the bucket names. Tests and the bench download it once into `out/`
-  (`tools/local-places.mjs`). It and the boundary file (`js/map/core/boundaries.js`)
+  (`tools/local-places.mjs`). It and the boundary file (`js/shared/boundaries.js`)
   are built from OSM (#1) in
   [chat-maps/data-places](https://github.com/chat-maps/data-places), whose
   README describes both formats; their line format and FlatGeobuf reader
   come from that repo too (a dependency, bundled into `js/lib/`), so the app
   and the builder agree.
-- `js/map/core/area.js`: which features fall inside the area.
+- `js/shared/area.js`: which features fall inside the area.
 - `js/map/core/labels.js`: where feature names go, on the map and in PNG exports.
 - `js/map/core/bundle.js`: routes that share a street, drawn side by side.
 - `js/map/core/parse.js`: a rule-based reader for short requests ("parks and schools

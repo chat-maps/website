@@ -9,7 +9,7 @@
 //   queryBytes {bbox, filter} -> how many a query would read (its plan, js/goblin/index.js)
 //   queryPlan {bbox, filter} -> the same, and by theme: { bytes, themes }
 //   query {q}         -> a FeatureCollection with stats; q.filter names the test
-//                        (js/map/core/filters.js makeFilter); with q.area, only what's in it
+//                        (js/shared/filters.js makeFilter); with q.area, only what's in it
 //   shapes {refs}     -> the whole shapes of features a query gave as coarse outlines
 //                        (coarseShapes, #905): { "relation/123": geometry }, of those it has
 //   prefetch {bbox}   -> reads ahead what a query in the box will need first; no reply
@@ -17,8 +17,8 @@
 
 import { openGoblin } from "./index.js";
 import { hintsOf } from "./themes.js";
-import { filterFor } from "../map/core/filters.js";
-import { keepInArea } from "../map/core/area.js";
+import { filterFor } from "../shared/filters.js";
+import { keepInArea } from "../shared/area.js";
 import { planned, plannedBy, sized } from "./plan.js";
 
 // (Room for every read's timing: it says which came from the browser's cache.)

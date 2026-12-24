@@ -64,7 +64,7 @@ export function fromBin(h, k = 0, end = h.length) {
 /** A shape_bin's bytes (a blob SQLite gave, anywhere in memory) as its int32s. */
 export const intsOf = (b) => { const u = b.byteOffset % 4 ? b.slice() : b; return new Int32Array(u.buffer, u.byteOffset, u.byteLength >> 2); };
 
-// (js/map/core/measure.js lineLength's sum, to the bit: each point's cosine worked out once.)
+// (js/shared/measure.js lineLength's sum, to the bit: each point's cosine worked out once.)
 const R = 6371008.8, rad = (d) => (d * Math.PI) / 180;
 /** Metres along the LineString at h[k]; null: not one (geometry.js length has the others). */
 export function lineLengthOf(h, k, end) {

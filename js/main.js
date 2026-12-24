@@ -1,22 +1,22 @@
 import { loadCatalog, resolveFeature } from "./map/core/catalog.js";
-import { neighbourCandidates } from "./map/core/boundaries.js";
+import { neighbourCandidates } from "./shared/boundaries.js";
 import { placement } from "./map/core/adjoin.js";
 import { namesBrands, withBrands, loadBrandLists } from "./map/core/brands.js";
 import { warmUp as warmData, warmLayer, fullShapes, NAMES_URL, usingGoblin, takeTraffic, takeReadTime, sessionDownloads, fetchLayer, mapCountries, fetchOutline, describeQuery, progressDetail, layersDetail, findNamed, fromNameIndex, thingsIn, boundariesIn, findAddress, namedFeatures, containersAt, mallAt, adminLevelOf, bytesFor, isLight, primeSize, sizeOf } from "./map/core/data.js";
 import { PIN_COLOR, pinsGeoJSON, pinAt, pinName, pinTextIn, addressPrefix, addressMatches, pinNameIn, nameSuggestions, suggestionLines, withAreaPlaces, crossingIn, crossingPins } from "./map/core/pins.js";
 import { summarize, summaryHTML, hitTest } from "./map/core/featureinfo.js";
 import { snapLine, tileClass } from "./map/core/snap.js";
-import { searchPlaces, findPlaces, describePlace, warmPlaces, NEARBY_KM } from "./map/core/places.js";
+import { searchPlaces, findPlaces, describePlace, warmPlaces, NEARBY_KM } from "./shared/places.js";
 import { placeSlot, placesFirst, layerSuggestions } from "./map/core/placeslot.js";
 import { interpret } from "./map/core/interpret.js";
 import { isUndo, isStartOver, isAllOfThem } from "./map/core/parse.js";
 import { mainBox, areaBox } from "./map/core/mainbox.js";
-import { boxPolygon, unionBox, clipToArea, outsideArea, areaOutline, insideOnly, featureInArea, inArea } from "./map/core/area.js";
+import { boxPolygon, unionBox, clipToArea, outsideArea, areaOutline, insideOnly, featureInArea, inArea } from "./shared/area.js";
 import { labelGeoJSON, labelColor, backdropAreas, labelText, mergeLines, ownColor } from "./map/core/labels.js";
 import { corridors, sideBySide } from "./map/core/bundle.js";
 import { joinPieces } from "./map/core/joined.js";
 import { markDirections } from "./map/core/direction.js";
-import { measure } from "./map/core/measure.js";
+import { measure } from "./shared/measure.js";
 import { createSampler, browserTileLoader, profile, profileSVG, TERRAIN_CREDIT, TERRAIN_URL } from "./map/core/elevation.js";
 import { steepShare, shading, STEEP_SHARE } from "./map/core/relief.js";
 import { byZoom, zoomFactor, ARROWS_FROM, ROUTES_FROM } from "./map/core/zoom.js";
@@ -46,7 +46,7 @@ import { startCenter } from "./map/core/start.js";
 import { buildGraph, distancesFrom, walkTo } from "./map/core/routing.js";
 import { ofmWalkways, OFM_GRAPH } from "./map/core/ofmways.js";
 import { offerKind, selfKind, cutThings, cutAreas, areaCandidates, offers, completedBy, findCandidates, placeCache, withoutNested, MIN_COMPLETED } from "./map/core/expand.js";
-import { formatLength, formatArea } from "./map/core/measure.js";
+import { formatLength, formatArea } from "./shared/measure.js";
 import { offerFor, loadChoice, restOutline, isBig, BIG_BYTES, readParts, countOf, kmBetween, heldWith, cardOn } from "./map/core/parts.js";
 import { downtownOf, circlePart, circleOutline, resized, MIN_KM, MAX_KM } from "./map/core/downtown.js";
 import { forMap, fullProperties } from "./map/core/mapdata.js";
@@ -500,7 +500,7 @@ function drawLayers() {
     // Zoomed out, the routes spread apart from one line (see corridors below).
     const offset = bundled ? { "line-offset": byZoom((f, z) => (z < ROUTES_FROM ? 0 : ["*", ["coalesce", ["get", "_slot"], 0], (width + 1) * f])) } : {};
     const vis = visible ? "visible" : "none";
-    // Parts of lines outside the area (js/map/core/area.js) are drawn thin and grey, as context.
+    // Parts of lines outside the area (js/shared/area.js) are drawn thin and grey, as context.
     // (Nor a run's route where its pieces draw it: js/map/plugins/pistes/runs.js markCoveredRoutes.)
     const inside = ["all", ["!=", ["get", "_outside"], true], ["!=", ["get", "_hidden"], true]];
     const isPoly = ["all", inside, ["match", ["geometry-type"], ["Polygon", "MultiPolygon"], true, false]];
@@ -2242,7 +2242,7 @@ const OUTSIDE_COLOR = "#6b7280"; // Tailwind gray-500; lighter under the scrim
 function renderArea() {
   const spec = state.spec;
   const area = areaGeometry();
-  // Its edge: one outline round places that overlap (js/map/core/area.js areaOutline).
+  // Its edge: one outline round places that overlap (js/shared/area.js areaOutline).
   const data = { type: "FeatureCollection", features: area ? [{ type: "Feature", properties: {}, geometry: areaOutline(area) }] : [] };
   // A scrim over everything outside the area: what's there (the rest of a
   // route, the next town) stays visible but recedes.
@@ -2983,7 +2983,7 @@ async function suggestPlaces(l) {
   $("#log").append(note);
   $("#log").scrollTop = $("#log").scrollHeight;
   try {
-    // Routes: the area's neighbours, from the boundary file (js/map/core/boundaries.js);
+    // Routes: the area's neighbours, from the boundary file (js/shared/boundaries.js);
     // else, or when it hasn't got the area's places, the places at the cut
     // routes' points, of the area's admin level, from the tiles.
     let cands = null;

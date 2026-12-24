@@ -2,7 +2,7 @@
 // it is, the few tags most worth reading first, then all its tags. Also
 // which features lie under a click, for "what's here?" (right-click).
 
-import { formatLength, formatArea } from "./measure.js";
+import { formatLength, formatArea } from "../../shared/measure.js";
 
 export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 export const link = (href, text) => (/^https?:\/\//i.test(href) ? `<a href="${esc(href)}" target="_blank" rel="noopener">${esc(text)}</a>` : esc(text));
@@ -181,7 +181,7 @@ export function summarize(props, { catalog, fields = [], colorBy = "" } = {}) {
     }
     if (label === "route") pluginRows("top");
   }
-  // Measured from the shape (js/map/core/measure.js). A line OSM has in pieces
+  // Measured from the shape (js/shared/measure.js). A line OSM has in pieces
   // (js/map/core/joined.js): the whole's length; the tags are this piece's.
   if (props._partOf) rows.push(["part of", esc(props._partOf), "the runs (or lines) with names this stretch joins up, in OpenStreetMap"]);
   const PIECES = "ways (and the route holding them) with this name that meet, highlighted together; the tags below are this piece's";
@@ -210,11 +210,6 @@ export function summaryHTML(s, { head = "", openTags = false } = {}) {
 
 // ---- what's under a click ----
 
-// Tags that say nothing about what a feature is. (Not QA's: a node with just a fixme or
-// a note is worth a click, #679.)
-const DULL = /^(source|created_by|attribution|type|area|layer|survey:date)(:|$)/;
-/** Features worth listing under a click: ones that say what they are. */
-export const interesting = (tags) => Object.keys(tags).some((k) => !DULL.test(k));
 
 function segDist(p, a, b) {
   const dx = b[0] - a[0], dy = b[1] - a[1];

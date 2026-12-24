@@ -9,7 +9,7 @@
 // Also the holes themselves, drawn ("golf holes at Rockway"): each named for
 // its number and par, "Hole 7 · par 4", where it has no name of its own.
 
-import { inArea } from "../../core/area.js";
+import { inArea } from "../../../shared/area.js";
 import { searchBox } from "../skiarea/index.js";
 
 const RULES = [{ golf: "hole" }, { golf: "driving_range" }];

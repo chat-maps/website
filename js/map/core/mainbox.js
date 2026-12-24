@@ -3,7 +3,7 @@
 // the box of its main land, for framing the map, the size checks and the
 // area's box. The outline still decides what's in the place.
 
-import { unionBox } from "./area.js";
+import { unionBox } from "../../shared/area.js";
 import MAIN from "./mainboxes.js";
 
 /** The box to frame and size a place by: its main land's, else its own. */

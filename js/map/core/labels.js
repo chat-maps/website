@@ -3,7 +3,7 @@
 // (not once per map tile, as MapLibre would); lines along themselves on the
 // map, and at their middle in an SVG.
 
-import { ringBox } from "./area.js";
+import { ringBox } from "../../shared/area.js";
 
 // Routes go by their number ("7", "201"): short enough to fit along the line.
 /** A stand-in for a thing's name, where it has none (a playground: the park it's in; js/map/plugins/within), or "". */

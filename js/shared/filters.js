@@ -3,10 +3,29 @@
 // workers (tests). A query names its test: ["layer", layer, virtualKeys],
 // ["named"], ["address", "35"]… (makeFilter).
 
-import { matchTags } from "../../gob/index.js";
-import { houseNumbers } from "./pins.js";
-import { interesting } from "./featureinfo.js";
+import { matchTags } from "../gob/index.js";
 import { matchRules } from "./rules.js";
+
+/**
+ * The house numbers an addr:housenumber value stands for, as typed but
+ * lower case: "35", "12B" → ["12b"], "404,406,408" or "404;406" (a list),
+ * "404-408" (a range: every number, at most 50).
+ */
+export function houseNumbers(value) {
+  const out = [];
+  for (const part of String(value ?? "").toLowerCase().split(/\s*[,;]\s*/)) {
+    const range = /^(\d+)\s*-\s*(\d+)$/.exec(part);
+    if (range && +range[2] > +range[1] && +range[2] - +range[1] <= 50) for (let n = +range[1]; n <= +range[2]; n++) out.push(String(n));
+    else if (part) out.push(part.replace(/\s+/g, ""));
+  }
+  return out;
+}
+
+// Tags that say nothing about what a feature is. (Not QA's: a node with just a fixme or
+// a note is worth a click, #679.)
+const DULL = /^(source|created_by|attribution|type|area|layer|survey:date)(:|$)/;
+/** Features worth listing under a click: ones that say what they are. */
+export const interesting = (tags) => Object.keys(tags).some((k) => !DULL.test(k));
 
 // Layer types: "rel" (relations only) or "nwr" (any).
 // A tag value like "<=15" compares numbers instead of matching text. Tags in
@@ -102,7 +121,7 @@ const FILTERS = {
   // Places that could take in what a layer has cut (js/map/core/expand.js):
   // boundaries of one admin level. (A plugin's own kind, ski areas: "rules".)
   containers: (level) => (tags, type) => type === "relation" && tags.boundary === "administrative" && String(tags.admin_level) === String(level),
-  // Tags matching rules (js/map/core/rules.js), for plugins' own queries (js/map/plugins/).
+  // Tags matching rules (js/shared/rules.js), for plugins' own queries (js/map/plugins/).
   rules: (rules) => matchRules(rules),
   // Ways with one of these names, to fill gaps in a layer's named lines (js/map/core/gaps.js).
   names: (names) => {
@@ -120,7 +139,7 @@ const FILTERS = {
   // building drawn in 3D (building:part), only the building.
   hereBounds: () => (tags, type) => isBoundary(tags, type) && tags.boundary === "administrative" && +tags.admin_level >= 7 && interesting(tags),
   // The same boundaries and parks' (national parks, protected areas), for
-  // outlines read from the boundary file (js/map/core/boundaries.js).
+  // outlines read from the boundary file (js/shared/boundaries.js).
   hereAreas: () => (tags, type) => isBoundary(tags, type) && interesting(tags) && ((tags.boundary === "administrative" && +tags.admin_level >= 7) || ["national_park", "protected_area"].includes(tags.boundary)),
   hereRest: () => (tags, type) => !isBoundary(tags, type) && !GROUPS.has(tags.type) && (tags["building:part"] ?? "no") === "no" && interesting(tags),
 };

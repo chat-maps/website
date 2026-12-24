@@ -1,4 +1,4 @@
-// Runs the SQL page's benchmark (sql.html#bench, js/sql/sql.js bench()) in headless
+// Runs the SQL page's benchmark (sql.html#bench, js/sqlpage/sql.js bench()) in headless
 // Chromium and prints its table, as Markdown: to compare a branch's preview with
 // production, say.
 //   node tools/sqlbench.mjs https://www.furfle.com

@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { coarseIn, withShapes, metresPerPixel } from "../js/map/core/coarse.js";
-import { measure } from "../js/map/core/measure.js";
+import { measure } from "../js/shared/measure.js";
 
 const square = (x, y, d) => ({ type: "Polygon", coordinates: [[[x, y], [x + d, y], [x + d, y + d], [x, y + d], [x, y]]] });
 const lake = () => ({ type: "Feature", properties: { "@type": "way", "@id": 9, "@coarse": 299, "@size": "123456789" }, geometry: square(-81, 43, 1) });

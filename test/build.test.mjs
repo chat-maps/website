@@ -23,9 +23,9 @@ const FILES = {
   "js/main.js": 'import { go } from "./map/core/data.js";\ngo();\n',
   "js/map/core/data.js": 'export function go() { globalThis.worker = new URL("./gobworker.js", import.meta.url); globalThis.goblin = new URL("../../goblin/worker.js", import.meta.url); return import("./later.js"); }\n',
   "js/map/core/later.js": "export const later = 1;\n",
-  "js/map/core/gobworker.js": 'import { filter } from "./filters.js";\nself.onmessage = (e) => postMessage(filter(e.data));\n',
-  "js/map/core/filters.js": "export const filter = (x) => x;\n",
-  "js/goblin/worker.js": 'import { filter } from "../map/core/filters.js";\nself.onmessage = (e) => postMessage(filter(e.data));\n',
+  "js/map/core/gobworker.js": 'import { filter } from "../../shared/filters.js";\nself.onmessage = (e) => postMessage(filter(e.data));\n',
+  "js/shared/filters.js": "export const filter = (x) => x;\n",
+  "js/goblin/worker.js": 'import { filter } from "../shared/filters.js";\nself.onmessage = (e) => postMessage(filter(e.data));\n',
   "tools/build.mjs": "// not served\n",
   "package.json": "{}\n",
 };
@@ -66,7 +66,7 @@ test("a change to the code gives its bundle a new name; the same code, the same 
   assert.notEqual(a.main, c.main);
   assert.equal(a.worker, c.worker);
   // A change to the worker alone renames it, and so the page's bundle that names it.
-  const d = await built({ ...FILES, "js/map/core/filters.js": "export const filter = (x) => [x];\n" });
+  const d = await built({ ...FILES, "js/shared/filters.js": "export const filter = (x) => [x];\n" });
   assert.notEqual(a.worker, d.worker);
   assert.notEqual(a.main, d.main);
 });
@@ -95,8 +95,8 @@ test("the real site builds, and leaves out what .assetsignore lists", async () =
 test("the SQL page loads its hashed bundle, which starts its workers' bundles (#793)", async () => {
   const dir = site({
     ...FILES,
-    "sql.html": '<body>\n<script type="module" src="/js/sql/sql.js"></script>\n</body>\n',
-    "js/sql/sql.js": 'import { x } from "./tables.js";\nnew Worker(new URL("reader.js", import.meta.url), { type: "module" }); new Worker(new URL("db.js", import.meta.url), { type: "module" }); x();\n',
+    "sql.html": '<body>\n<script type="module" src="/js/sqlpage/sql.js"></script>\n</body>\n',
+    "js/sqlpage/sql.js": 'import { x } from "../sql/tables.js";\nnew Worker(new URL("../sql/reader.js", import.meta.url), { type: "module" }); new Worker(new URL("../sql/db.js", import.meta.url), { type: "module" }); x();\n',
     "js/sql/tables.js": "export const x = () => 1;\n",
     "js/sql/reader.js": 'import { pool } from "../goblin/namesdecode.js";\npool();\n',
     "js/sql/db.js": 'import sqlite from "https://cdn.example/sqlite.mjs";\nimport { x } from "./tables.js";\nsqlite(x);\n',
@@ -106,11 +106,11 @@ test("the SQL page loads its hashed bundle, which starts its workers' bundles (#
   const out = join(dir, "dist");
   const { written } = await buildSite({ root: dir, out });
   const file = (re) => { const f = written.find((w) => re.test(w)); assert.ok(f, String(re)); return f; };
-  const sql = file(/^js\/sql\/sql\.[A-Z0-9]+\.js$/), reader = file(/^js\/sql\/reader\.[A-Z0-9]+\.js$/), db = file(/^js\/sql\/db\.[A-Z0-9]+\.js$/), dec = file(/^js\/goblin\/namesdecoder\.[A-Z0-9]+\.js$/);
+  const sql = file(/^js\/sqlpage\/sql\.[A-Z0-9]+\.js$/), reader = file(/^js\/sql\/reader\.[A-Z0-9]+\.js$/), db = file(/^js\/sql\/db\.[A-Z0-9]+\.js$/), dec = file(/^js\/goblin\/namesdecoder\.[A-Z0-9]+\.js$/);
   assert.ok(readFileSync(join(out, "sql.html"), "utf8").includes(`<script type="module" src="/${sql}"></script>`));
   const code = (f) => readFileSync(join(out, f), "utf8");
-  assert.ok(code(sql).includes(`new URL("./${reader.split("/").pop()}",import.meta.url)`));
-  assert.ok(code(sql).includes(`new URL("./${db.split("/").pop()}",import.meta.url)`));
+  assert.ok(code(sql).includes(`new URL("../sql/${reader.split("/").pop()}",import.meta.url)`));
+  assert.ok(code(sql).includes(`new URL("../sql/${db.split("/").pop()}",import.meta.url)`));
   assert.ok(code(reader).includes(`new URL("../goblin/${dec.split("/").pop()}",import.meta.url)`));
   // (The decoder beside its wasm; SQLite from its CDN, not bundled.)
   assert.ok(code(dec).includes('new URL("zstddec.wasm",import.meta.url)'));

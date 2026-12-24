@@ -7,7 +7,7 @@
 // enough cut things whole: a route that runs on far beyond (an intercity
 // bus) never counts, so nothing snowballs.
 
-import { inArea } from "./area.js";
+import { inArea } from "../../shared/area.js";
 import { placesFor, placesLike } from "../plugins/index.js";
 
 const ref = (f) => `${f.properties["@type"]}/${f.properties["@id"]}`;
@@ -44,7 +44,7 @@ export function selfKind(layer) {
 }
 
 /**
- * The layer's areas (kept whole: js/map/core/area.js clips lines only) that
+ * The layer's areas (kept whole: js/shared/area.js clips lines only) that
  * reach outside the area: 5% or more of a grid of points in them outside
  * (not their outline's points: an area shares stretches of outline with
  * the area's places, where a point may fall either side). Each with those

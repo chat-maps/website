@@ -10,10 +10,10 @@
 // Village), only by the streets they're near. And a thing with no address in
 // a mall says it's in the mall, with the mall's address (issue #156).
 
-import { inArea } from "../../core/area.js";
+import { inArea } from "../../../shared/area.js";
 import { areaOf, boxOf } from "../../core/adjoin.js";
 import { esc } from "../../core/featureinfo.js";
-import { matchRules } from "../../core/rules.js";
+import { matchRules } from "../../../shared/rules.js";
 import { pointFor } from "../inside/index.js";
 import { streetsNearAll } from "../../core/streets.js";
 import { boxesAround } from "../../core/near.js";

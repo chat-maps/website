@@ -1,7 +1,7 @@
-// The SQL page's map colours (js/sql/layers.js) and outline() (js/sql/tables.js): #624.
+// The SQL page's map colours (js/sqlpage/layers.js) and outline() (js/sql/tables.js): #624.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { layerColors, rowKnobs, PALETTE, DEFAULT, REST, MAP_MAX, mapCut } from "../js/sql/layers.js";
+import { layerColors, rowKnobs, PALETTE, DEFAULT, REST, MAP_MAX, mapCut } from "../js/sqlpage/layers.js";
 import { circleOf, outlineShape } from "../js/sql/tables.js";
 
 test("layers: each layer a palette colour, in the order first seen; a row's color over its layer's", () => {

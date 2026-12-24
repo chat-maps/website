@@ -8,8 +8,8 @@ import { labelText, standInText, backdropAreas, ownColor, polygonLabelPoint } fr
 import { titleOf, summarize } from "./featureinfo.js";
 import { fieldByKey, classOf, classesOf, splitValues } from "../plugins/index.js";
 import { humanize } from "./featureinfo.js";
-import { formatArea } from "./measure.js";
-import { inArea } from "./area.js";
+import { formatArea } from "../../shared/measure.js";
+import { inArea } from "../../shared/area.js";
 
 const ref = (f) => `${f.properties["@type"]}/${f.properties["@id"]}`;
 const isLine = (f) => /LineString/.test(f.geometry?.type || "");

@@ -50,7 +50,7 @@
 // query that stops early (limit, exists) reads only as far as it needs.
 // SQLite asks for rows synchronously; `ask` must answer at once (db.js: it waits on the
 // reader worker). Each read is logged to `scans`.
-import { norm } from "../map/core/filters.js";
+import { norm } from "../shared/filters.js";
 import { plainStreet, cellOf, LOCAL_ZOOM, NAME_TAGS, osmOf } from "../goblin/names.js";
 import * as geo from "./geometry.js";
 import { SHAPE_TYPES, neat, fromBin, intsOf, shapeType, lineLengthOf, meetsOf, hullPointsOf, binCollection } from "./shapebin.js";
@@ -386,7 +386,7 @@ function tagOf(t) {
 }
 // A value that's one value (not any, nor a part).
 const exactValue = (v) => v !== "*" && !String(v).startsWith("~");
-// A list's parts, as js/map/core/rules.js's ~ has them (and the tag index's, tagindex.rs parts).
+// A list's parts, as js/shared/rules.js's ~ has them (and the tag index's, tagindex.rs parts).
 const partsOf = (v) => String(v).split(";").map((s) => s.trim());
 // A has_tag()'s tag into a rule (one value a key): whether the two can't both hold (none).
 // (Two parts of one key, vending~milk and vending~cheese: one rule can't say both.)

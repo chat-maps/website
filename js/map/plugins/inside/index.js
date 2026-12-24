@@ -8,9 +8,9 @@
 // and each of its contents is a rule and a way to name what matched.
 
 import { boxesOver } from "../../core/near.js";
-import { inArea } from "../../core/area.js";
+import { inArea } from "../../../shared/area.js";
 import { esc } from "../../core/featureinfo.js";
-import { matchRules } from "../../core/rules.js";
+import { matchRules } from "../../../shared/rules.js";
 
 // A pitch by its (first) sport: "tennis court", "soccer field"; "pitch" when it doesn't say.
 const COURTS = new Set(["tennis", "basketball", "volleyball", "beachvolleyball", "padel", "pickleball", "netball", "badminton", "squash", "handball"]);

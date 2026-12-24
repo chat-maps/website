@@ -3,14 +3,14 @@
 // fields, so a layer can show only the ones over or under a size ("wetlands
 // over 10 ha", "trails longer than 5 km"). Issue #239.
 //
-// The sizes are the ones the panel shows (js/map/core/measure.js): a thing cut
+// The sizes are the ones the panel shows (js/shared/measure.js): a thing cut
 // at the area's outline counts whole, and a line OSM has in pieces (a trail
 // in several ways, js/map/core/joined.js) by the whole's length, so its pieces
 // pass or fail together. They're measured before the filters run (js/main.js
 // refilter). In goblin mode a shape may be its coarse outline, so the size
 // is near, not exact.
 
-import { formatArea, formatLength } from "../../core/measure.js";
+import { formatArea, formatLength } from "../../../shared/measure.js";
 
 const WHY = "measured from its shape in OpenStreetMap";
 const ha = (p) => (p?._area ? p._area / 10000 : null);

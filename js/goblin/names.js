@@ -3,7 +3,7 @@
 // two, not the tiles. Every key starts with its area's ("0a~": a part of the planet,
 // tools/goblin/areas.mjs, #346), and a block is a zstd frame of its own (an older
 // build's: with its part's dictionary). What the build and the reader share, and the reader.
-import { norm } from "../map/core/filters.js";
+import { norm } from "../shared/filters.js";
 import { zstdDecoder } from "./zstd.js";
 import { unpack } from "./unpack.js";
 import { CELL } from "./codec.js";

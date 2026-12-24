@@ -8,7 +8,7 @@
 // Distances are in metres, on a flat projection around the graph's middle:
 // near enough within a city.
 
-/** The ways people can walk on, as js/map/core/rules.js rules (the GOB query's filter). */
+/** The ways people can walk on, as js/shared/rules.js rules (the GOB query's filter). */
 export const WALK_RULES = [
   {
     highway: ["footway", "path", "pedestrian", "steps", "living_street", "residential", "service", "unclassified", "road", "track", "cycleway", "bridleway",

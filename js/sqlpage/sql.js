@@ -3,8 +3,8 @@
 // reader in another (reader.js); they share memory, which needs the page cross-origin
 // isolated: _headers (tools/build.mjs) says so for the page and its workers.
 // ?names=planet-names-YYYYMMDD: another build's name index (as js/map/core/data.js).
-import { toCSV, toGeoJSON, shapeColumn } from "./export.js";
-import { paramsOf, strayParamsOf, valueOf, isViewport, viewportBox, viewportText, viewportOf, viewportShape, linkHashOf } from "./params.js";
+import { toCSV, toGeoJSON, shapeColumn } from "../sql/export.js";
+import { paramsOf, strayParamsOf, valueOf, isViewport, viewportBox, viewportText, viewportOf, viewportShape, linkHashOf } from "../sql/params.js";
 import { chartable, lineChart } from "./chart.js";
 import { layerColors, rowKnobs, DEFAULT, MAP_MAX, mapCut } from "./layers.js";
 import { EXAMPLES, thumbOf } from "./examples.js";
@@ -189,8 +189,8 @@ function start() {
 
   const ctrl = new SharedArrayBuffer(16), data = new SharedArrayBuffer(4 << 20);
   const { port1, port2 } = new MessageChannel();
-  const reader = new Worker(new URL("reader.js", import.meta.url), { type: "module" });
-  const db = new Worker(new URL("db.js", import.meta.url), { type: "module" });
+  const reader = new Worker(new URL("../sql/reader.js", import.meta.url), { type: "module" });
+  const db = new Worker(new URL("../sql/db.js", import.meta.url), { type: "module" });
   for (const [w, who] of [[reader, "The index's reader"], [db, "SQLite"]]) w.addEventListener("error", (e) => { $("status").textContent = `${who} didn't start: ${e.message || "an error"}`; });
   reader.postMessage({ port: port1, ctrl, data, base: NAMES_URL, goblin: GOBLIN_URL }, [port1]);
   db.postMessage({ port: port2, ctrl, data }, [port2]);

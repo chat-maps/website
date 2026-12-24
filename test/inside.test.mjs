@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { enrichLayer, fitFields, fieldsFor } from "../js/map/plugins/index.js";
 import { layerSummary } from "../js/map/core/layerbar.js";
-import { matchRules } from "../js/map/core/rules.js";
+import { matchRules } from "../js/shared/rules.js";
 import { kindFor, pitchName, describe } from "../js/map/plugins/inside/index.js";
 
 let id = 0;

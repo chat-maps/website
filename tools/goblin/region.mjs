@@ -13,11 +13,11 @@
 // The cut's index.json is the build's, without the head columns, the by-kind and
 // named-areas copies and the relation index (a query reads the tiles, which say the same), and with `region`:
 // the reader then cuts a query's box to it.
-// With them (js/map/core/cut.js): a place index of the places whose box meets the box (places/:
+// With them (js/shared/cut.js): a place index of the places whose box meets the box (places/:
 // data-places' regionIndex builds it from the published cell file, read by range), and of
 // the boundary file (boundaries/) the outlines the box meets (its own
 // spatial index says, read as the browser reads it) and the id index's pages for them.
-// And a name index of its own (names/: goblin-rs names on the cut, with BBOX; js/map/core/cut.js
+// And a name index of its own (names/: goblin-rs names on the cut, with BBOX; js/shared/cut.js
 // reads it for pins): the planet's is 24 GB, sorted by name. Without the build's street
 // crossings (no "king and university"). Its ranks the build's, from its name index's
 // qrank.bin (#596: cutQrank), where it has one; else QRANK's file, or none.
@@ -29,7 +29,7 @@ import { fileURLToPath } from "node:url";
 import { openGoblin } from "../../js/goblin/index.js";
 import { boundaryOf, BOUNDARIES } from "../../js/lib/data-places.js";
 import { regionIndex } from "@cldellow/places/region";
-import { PLACES } from "../../js/map/core/places.js";
+import { PLACES } from "../../js/shared/places.js";
 import { qrankIn } from "../../js/goblin/qrank.js";
 
 const BUILDS = "https://files.furfle.com/site/goblin";
@@ -94,7 +94,7 @@ export async function cutRegion(base, bbox, out, { fetch: fetchFn = globalThis.f
     // (Not the whole index, 37 MB: the region's places alone, a few kB for a city.)
     const { bytes, name, pointer } = await regionIndex(bbox, { index: places, fetch: fetchFn });
     await keep(`places/${name}`, 0, bytes);
-    // (Its file named from where the pointer is: js/map/core/places.js.)
+    // (Its file named from where the pointer is: js/shared/places.js.)
     await writeFile(join(out, "places/latest.json"), JSON.stringify(pointer, null, 1) + "\n");
     onProgress?.({ phase: "places", done: 1, total: 1 });
   }

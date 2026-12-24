@@ -7,7 +7,7 @@
 // tools/build-places-osm.mjs), issue #211.
 
 import polygonClipping from "../../lib/polygon-clipping.js";
-import { geometryArea } from "../core/measure.js";
+import { geometryArea } from "../../shared/measure.js";
 
 const RULES = [
   { landuse: "winter_sports" },

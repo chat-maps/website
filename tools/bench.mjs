@@ -9,7 +9,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { prepareCatalog, parseTagGuess } from "../js/map/core/catalog.js";
 import { emptySpec, featureToLayer, syncCounter, pluginLayer, layerKey } from "../js/map/core/spec.js";
-import { findPlaces } from "../js/map/core/places.js";
+import { findPlaces } from "../js/shared/places.js";
 import { interpret } from "../js/map/core/interpret.js";
 import { localPlacesFetch } from "./local-places.mjs";
 import { STARTS, CASES, HOLDOUT } from "./bench-cases.mjs";

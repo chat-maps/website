@@ -5,8 +5,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { norm } from "../js/map/core/filters.js";
-import { houseNumbers, placeScore } from "../js/map/core/pins.js";
+import { norm } from "../js/shared/filters.js";
+import { placeScore } from "../js/map/core/pins.js";
+import { houseNumbers } from "../js/shared/filters.js";
 import { mallPhrase } from "../js/map/plugins/within/index.js";
 import { nameKeys, keyStreet, cellOf, nameFeature, toE7 } from "../js/goblin/names.js";
 import { toCell } from "../js/goblin/codec.js";
@@ -69,7 +70,7 @@ test("probe: Math's log, log10 and cos, to the bit (goblin-rs's jsmath)", () => 
 });
 
 test("probe: a shape's label point (#582), to the bit", async () => {
-  const { labelPoint } = await import("../js/map/core/measure.js");
+  const { labelPoint } = await import("../js/shared/measure.js");
   let seed = 5;
   const rnd = () => ((seed = (Math.imul(seed, 1103515245) + 12345) >>> 0) / 4294967296);
   // (Random stars, rings with holes, Ls, lines, and several at once.)

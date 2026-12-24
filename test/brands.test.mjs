@@ -5,8 +5,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { countryOf, withBrands, namesBrands } from "../js/map/core/brands.js";
 import { mapCountries } from "../js/map/core/data.js";
-import { layerFilter } from "../js/map/core/filters.js";
-import { parentsOf } from "../js/map/core/boundaries.js";
+import { layerFilter } from "../js/shared/filters.js";
+import { parentsOf } from "../js/shared/boundaries.js";
 import { boundaryFiles } from "./boundaryfiles.mjs";
 
 const lists = {
