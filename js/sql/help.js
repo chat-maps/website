@@ -133,7 +133,7 @@ const FUNCTIONS = [
     ["collect(shape)", "Joins a group's shapes into one (an aggregate)."],
   ]],
   ["Helpers", [
-    ["osm_summary(tags)", "What a feature is, as one tag: <code>amenity=cafe</code>, <code>highway=residential</code>. When it has several, the one the planet build ranks first. NULL if it has none of those keys."],
+    ["osm_summary(tags)", "What a feature is, as one tag: <code>amenity=cafe</code>, <code>highway=residential</code>. When it has several, the one the planet build ranks first. A route master's is its <code>route_master</code>. NULL if it has none of those keys."],
   ]],
 ];
 // The map's styling columns (js/sql/layers.js): [column, what it does].

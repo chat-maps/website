@@ -408,14 +408,16 @@ function hasTag(tags, t) {
   return +(o?.[k] !== undefined && (v === "*" || (exactValue(v) ? String(o[k]) === v : partsOf(o[k]).includes(v.slice(1)))));
 }
 // osm_summary(tags) (#868): what a feature is, in a word, 'key=value': its first tag of a
-// kind key (js/goblin/kinds.js KEYS, OSM's what-it-is keys first), as the kind its rows
-// had. NULL if none (or no tags).
+// kind key (js/goblin/kinds.js KEYS, OSM's what-it-is keys first), else a route master's
+// route_master (a bus line), as names' and addresses' kind (#906). NULL if none (or no tags).
+// (route_master not among KEYS: the build's kinds copy doesn't have it.)
+const SUMMARY_KEYS = [...KIND_KEYS, "route_master"];
 export function osmSummary(tags) {
   if (tags == null) return null;
   let o;
   try { o = JSON.parse(tags); } catch { return null; }
   if (!o || typeof o !== "object") return null;
-  for (const k of KIND_KEYS) if (o[k] != null) return `${k}=${o[k]}`;
+  for (const k of SUMMARY_KEYS) if (o[k] != null) return `${k}=${o[k]}`;
   return null;
 }
 // tag_is(tags, 'key=value'): tags ->> 'key' = 'value', as SQLite has it (tageq.js, which

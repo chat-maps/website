@@ -37,3 +37,10 @@ test("an address row's kind as a number in index.json's addrkinds (#906); a rare
   const rows = blockRows(text, ADDR_KIND_FIELDS, "addrcell", "", ["osm", "kind"], ["building=yes", "building=house"]);
   assert.deepEqual(rows.map((r) => [r.osm, r.kind]), [["w1a", "building=house"], ["n9", "entrance=main"]]);
 });
+
+test("osm_summary: a kind key's tag first, else a route master's route_master, as names' kind (#906)", async () => {
+  const { osmSummary } = await import("../js/sql/tables.js");
+  assert.equal(osmSummary(JSON.stringify({ type: "route_master", route_master: "bus", name: "iXpress" })), "route_master=bus");
+  assert.equal(osmSummary(JSON.stringify({ route_master: "bus", amenity: "bus_station" })), "amenity=bus_station");
+  assert.equal(osmSummary(JSON.stringify({ name: "x" })), null);
+});
