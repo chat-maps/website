@@ -39,7 +39,8 @@ export const STREET_FIELDS = ["street", "town", "numbers"];
 // An index's address rows with ids (#777: index.json's addrids): each with the ids of the
 // things it is ("w1a2b;n3c4") after its city; addrst's numbers each "35,120,-40,w1a2b".
 export const ADDR_OSM_FIELDS = ["number", "street", "city", "osm", "x", "y"];
-// And with each a thing's, with its kind (#906: addrkinds): its id and kind after its city.
+// And with each a thing's, with its kind (#906: addrkinds, the kinds' list, its numbers base
+// 36 as a name's are; a rarer kind as it is): its id and kind after its city.
 export const ADDR_KIND_FIELDS = ["number", "street", "city", "osm", "kind", "x", "y"];
 const fieldsOfTable = (table, towns, ids, addrIds, addrKinds) => {
   if (table === "towns") return TOWN_FIELDS;
@@ -71,9 +72,6 @@ export const GAP = 16384;
 const PARSED = 512;
 /** An area's id (its place in the list of areas, base 36) as its keys start: "0a~". */
 export const areaKey = (i) => `${i.toString(36).padStart(2, "0")}~`;
-// The tag that says what a place is (the first of these it has).
-// (A route relation's, its route=: for "show the ixpress", never a pin's.)
-export const KIND_KEYS = ["amenity", "shop", "tourism", "leisure", "historic", "boundary", "railway", "aeroway", "natural", "water", "waterway", "landuse", "office", "craft", "healthcare", "place", "public_transport", "highway", "man_made", "building", "route", "route_master"];
 const CJK = /[぀-ヿ㐀-鿿豈-﫿가-힯]/;
 let segmenter = null;
 
@@ -227,6 +225,8 @@ export function blockRows(text, fields, table, pre, want, kinds, cells = false) 
       const bar = table === "addrcell" ? key.indexOf("|") : pre.length - 1, sp = key.indexOf(" ", bar);
       if (number) r.number ||= key.slice(bar + 1, sp);
       if (street) r.street ||= keyStreet(key.slice(sp + 1));
+      // (Its kind, #906: a number in index.json's addrkinds, as a name's in its kinds.)
+      if (kind && r.kind && !r.kind.includes("=")) r.kind = kinds[parseInt(r.kind, 36)];
     } else if (kind && r.kind && !r.kind.includes("=")) r.kind = kinds[parseInt(r.kind, 36)];
     let cx = 0, cy = 0;
     if (corner) [cx, cy] = cellCorner(table === "tiers" ? key.slice(key.lastIndexOf("|") + 1) : key.slice(pre.length, key.indexOf("|")), cells);
@@ -416,9 +416,12 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch, decod
   // number in index.kinds (base 36), a local or top row's place from its cell's corner,
   // an address's number and street left out when its key says them.
   const kinds = index.kinds || [];
+  // (The address tables' kinds, a list of their own: #906.)
+  const addrKinds = Array.isArray(index.addrkinds) ? index.addrkinds : [];
+  const kindsOf = (table) => (table.startsWith("addr") ? addrKinds : kinds);
   // (names-7 says it: `cells`, #805. One without, whole 1e-5°.)
   const cells = !!index.cells;
-  const rowsOf = async (t, block, fields, table, pre, want) => blockRows(await unzstd(t, block), fields, table, pre, want, kinds, cells);
+  const rowsOf = async (t, block, fields, table, pre, want) => blockRows(await unzstd(t, block), fields, table, pre, want, kindsOf(table), cells);
   // A block's rows, kept once read, for search: typing on reads the same blocks again, and
   // decoding them again was most of a keystroke's time. (At most PARSED blocks: then afresh.)
   const parsedRows = new Map();
@@ -496,7 +499,7 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch, decod
     if (decode) {
       // (In a worker, `decode`: the block's bytes and its dictionary's, there.)
       const [bytes, dict] = await Promise.all([read(t, b[1], b[2]), dictBytesOf(t, b[1])]);
-      ({ n, cols } = await decode({ bytes, dict, fields: fieldsOf(table), table, pre, want, kinds, cells, edge, whole }));
+      ({ n, cols } = await decode({ bytes, dict, fields: fieldsOf(table), table, pre, want, kinds: kindsOf(table), cells, edge, whole }));
     } else {
       let rows = await rowsOf(t, b, fieldsOf(table), table, pre, want);
       if (edge) rows = rows.filter((r) => r.key.startsWith(whole));

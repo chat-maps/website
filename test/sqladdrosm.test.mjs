@@ -30,3 +30,10 @@ test("address rows with ids: the ids after the city; addrst's numbers each with 
   // (Not asked for: as before, its points all the same.)
   assert.deepEqual(blockRows(st, STREET_FIELDS, "addrst", "", ["number", "x"], []).map((r) => [r.number, r.osm, +r.x / 100 - cx]), [["35", undefined, 10], ["37", undefined, 30]]);
 });
+
+test("an address row's kind as a number in index.json's addrkinds (#906); a rarer one as it is", () => {
+  const cell = "10/284/373";
+  const text = `0\t${cell}|35 dekay street\t\t\tKitchener\tw1a\t1\t10\t20\n0\t${cell}|35 dekay street\t\t\tKitchener\tn9\tentrance=main\t11\t21`;
+  const rows = blockRows(text, ADDR_KIND_FIELDS, "addrcell", "", ["osm", "kind"], ["building=yes", "building=house"]);
+  assert.deepEqual(rows.map((r) => [r.osm, r.kind]), [["w1a", "building=house"], ["n9", "entrance=main"]]);
+});
