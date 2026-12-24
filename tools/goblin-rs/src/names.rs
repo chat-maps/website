@@ -2415,9 +2415,15 @@ fn encode_fields(table: &str, r: &str, kinds: &Kinds) -> String {
 /// the latest. By the rows, not by where the block began: so a row added or changed changes
 /// its block, and the next one or two, not every block after it. (About BLOCK on average.)
 const BLOCK_MIN: usize = 6000;
+// (Trial: BLOCK_SCALE=4, blocks of about 32 KB; what's counted in characters, as
+// before.)
+fn block_scale() -> usize {
+    static S: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+    *S.get_or_init(|| std::env::var("BLOCK_SCALE").ok().and_then(|v| v.parse().ok()).unwrap_or(1))
+}
 const BLOCK_MAX: usize = 16000;
 fn block_ends(text: &str) -> bool {
-    ends_after(text, (BLOCK - BLOCK_MIN) as u64)
+    ends_after(text, ((BLOCK - BLOCK_MIN) * block_scale()) as u64)
 }
 /// Whether a block may end after this text, one in about `every` UTF-16 units' worth
 /// (xxHash32, seed 0, of its UTF-8). The kinds copy's blocks' too.
@@ -2457,7 +2463,7 @@ fn blocks_of<'a>(name: &str, n: usize, rows: impl Fn(usize) -> Cow<'a, str> + Sy
             *len
         };
         raw += len + 1;
-        if raw >= BLOCK_MAX || (raw >= BLOCK_MIN && ends[i]) {
+        if raw >= BLOCK_MAX * block_scale() || (raw >= BLOCK_MIN * block_scale() && ends[i]) {
             cuts.push((from, i + 1, std::mem::take(&mut first)));
             raw = 0;
         }
