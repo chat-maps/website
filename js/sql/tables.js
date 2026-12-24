@@ -13,7 +13,7 @@
 //              z10 cell); in a box, number or street or neither: every address in it
 //   crossings  a and b, each = or like 'x%': the pair, either way round (a row a crossing
 //              of King and Queen is twice: a King, b Queen; a Queen, b King)
-//   pois       kind = 'key=value' (or like 'key=%'), in a box: the map's data, every
+//   pois       a tag (tags ->> 'key' = 'value', or in, or is not null), in a box: the map's data, every
 //              feature with the tag (tags: all of them, as JSON; shape: its GeoJSON;
 //              members: a relation's, as JSON, #588; parents: the relations it's in, as
 //              JSON ["r123", …]; junctions: a road's, rail's or transit way's ends,
@@ -281,8 +281,9 @@ export const TABLES = {
       return { table: "cross", prefix: under, need: ["a", "b"], width: 2, test: (b, j) => (j & 1 ? fits(b.cols.b[j >> 1], b.cols.a[j >> 1]) : fits(b.cols.a[j >> 1], b.cols.b[j >> 1])) };
     },
   },
-  // The map's data: a tag's features in a box (kind = 'amenity=cafe', or like
-  // 'amenity=%' for every amenity, or 'amenity=ca%'), read whole (one batch).
+  // The map's data: a tag's features in a box (tags ->> 'amenity' = 'cafe', or every
+  // amenity: tags ->> 'amenity' is not null), read whole (one batch). (c.kind, below: the
+  // tag it reads, 'amenity=cafe' or like 'amenity=%', #868: the column's gone.)
   pois: {
     cols: { name: "TEXT", osm: "TEXT", tags: "TEXT", popularity: "INTEGER", size_m2: "REAL", lon: "REAL", lat: "REAL", geom: "TEXT", shape: "TEXT", members: "TEXT", parents: "TEXT", junctions: "TEXT" },
     // (shape, as whole numbers: for the shape functions, shapebin.js. Not in select *.)
@@ -351,7 +352,7 @@ export const TABLES = {
       // (In like, _ is read as itself, not any one character: public_transport=%, check_date=2026-12%.
       // SQLite's like runs on the rows after, so a _ meant as a wildcard only finds fewer.)
       const m = eq ? /^([^=]+)=(.+)$/.exec(v) : /^([^=%]+)=([^%]*)%$/.exec(v);
-      if (!m) return { error: eq ? `pois: kind = '${v}': a tag, 'key=value'` : `pois: kind like '${v}': a tag's key, then = and the start of its value, then % ('amenity=%', 'amenity=ca%')` };
+      if (!m) return { error: eq ? `pois: tag '${v}': want 'key=value'` : `pois: tag '${v}': want a key, then = and the start of a value, then % ('amenity=%', 'amenity=ca%')` };
       const [, k, val] = m, low = val.toLowerCase();
       // has_tag(tags, 'admin_level=6') (or 'name': there, any value): in the rule, so the map's
       // data makes only what has it (a boundary's outline is the dear part).
@@ -1324,7 +1325,7 @@ export function installTables(sqlite3, db, ask, scans) {
     const k = a.k == null ? 1 : Math.floor(+a.k), max = a.metres == null ? 2000 : +a.metres;
     if (!(k >= 0) || !(max >= 0)) throw new Error("nearest: k and metres, numbers, at least 0");
     const plan = TABLES.pois.plan({ kind: [{ op: what.includes("%") ? "like" : "eq", v: what }] }, [0, 0, 0, 0]);
-    if (plan.error) throw new Error(plan.error.replace(/^pois: kind (= |like )/, "nearest: "));
+    if (plan.error) throw new Error(plan.error.replace(/^pois: /, "nearest: "));
     if (!pt || !k || plan.none) return;
     const fields = [...new Set([...used.filter((c) => c !== "distance").flatMap(fieldsOf), ...plan.need, "x", "y"])];
     const hkey = JSON.stringify([plan.rules, fields]);
@@ -1427,7 +1428,7 @@ export function installTables(sqlite3, db, ask, scans) {
   if (nrc) throw new Error(`nearest: sqlite3_create_module: ${nrc}`);
 
   // junctions: a row for each arm of a way at each of its junctions (armsOf), from the ways
-  // of a tag pois reads (kind = or like, as pois'): every one whose box meets the box or
+  // of a tag pois reads (as pois' tag: =, in or is not null): every one whose box meets the box or
   // the place's, so a junction's other ways are read too, wherever their point is. The
   // box (lon and lat ranges) and within(geom, place): the junction's point.
   const JCOLS = { ...JUNCTIONS.cols, ...JUNCTIONS.hidden }, jcols = Object.keys(JCOLS);
