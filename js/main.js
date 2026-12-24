@@ -3,7 +3,7 @@ import { outlineBuildings, waiting, waitingIn } from "./core/outlines.js";
 import { neighbourCandidates } from "./core/boundaries.js";
 import { placement } from "./core/adjoin.js";
 import { namesBrands, withBrands, loadBrandLists } from "./core/brands.js";
-import { warmUp as warmData, warmLayer, NAMES_URL, usingGoblin, takeTraffic, takeReadTime, sessionDownloads, fetchLayer, mapCountries, fetchOutline, describeQuery, progressDetail, layersDetail, findNamed, fromNameIndex, thingsIn, boundariesIn, findAddress, namedFeatures, containersAt, mallAt, adminLevelOf, bytesFor, isLight, primeSize, sizeOf } from "./core/data.js";
+import { warmUp as warmData, warmLayer, fullShapes, NAMES_URL, usingGoblin, takeTraffic, takeReadTime, sessionDownloads, fetchLayer, mapCountries, fetchOutline, describeQuery, progressDetail, layersDetail, findNamed, fromNameIndex, thingsIn, boundariesIn, findAddress, namedFeatures, containersAt, mallAt, adminLevelOf, bytesFor, isLight, primeSize, sizeOf } from "./core/data.js";
 import { PIN_COLOR, pinsGeoJSON, pinAt, pinName, pinTextIn, addressPrefix, addressMatches, pinNameIn, nameSuggestions, suggestionLines, withAreaPlaces, crossingIn, crossingPins } from "./core/pins.js";
 import { summarize, summaryHTML, hitTest, inRing } from "./core/featureinfo.js";
 import { snapLine, tileClass } from "./core/snap.js";
@@ -51,6 +51,7 @@ import { formatLength, formatArea } from "./core/measure.js";
 import { offerFor, loadChoice, restOutline, isBig, BIG_BYTES, readParts, countOf, kmBetween, heldWith, cardOn } from "./core/parts.js";
 import { downtownOf, circlePart, circleOutline, resized, MIN_KM, MAX_KM } from "./core/downtown.js";
 import { forMap, fullProperties } from "./core/mapdata.js";
+import { coarseIn, withShapes, metresPerPixel } from "./core/coarse.js";
 import { nameSearch } from "./core/namesearch.js";
 
 // Room around an area fitted to the map; on phones, above the sheet.
@@ -506,6 +507,7 @@ function renderMap() {
   renderPins();
   if (listMatches && !tagPinned) highlight(null); // the list's filter, on the layers made afresh
   outlineView(); // buildings in view still dots: their outlines (zoomed in)
+  shapesView(); // huge areas in view drawn coarser than a pixel: their shapes
 }
 
 // renderMap's layers, each source's data and its map layers.
@@ -1323,6 +1325,40 @@ async function outlineView() {
   }
 }
 map.on("moveend", outlineView);
+
+// Huge areas drawn from their coarse outlines (#905, js/core/coarse.js): their whole shapes
+// for those in `box` (none: all) coarser than `pixel` metres, the layers measured again
+// and drawn.
+async function shapesIn(box, pixel = 0) {
+  const refs = [...new Set(state.spec.layers.flatMap((l) => coarseIn(state.data.get(l.id)?.features, box, pixel)))];
+  if (!refs.length) return;
+  const shapes = await fullShapes(refs);
+  for (const l of state.spec.layers) {
+    const fc = state.data.get(l.id);
+    if (!fc || !withShapes(fc, shapes)) continue;
+    measure(fc);
+    sendData("u:" + l.id, forMap(fc));
+  }
+}
+// Those in view, once their outlines are coarser than a pixel there.
+let shaping = false, shapeAgain = false;
+async function shapesView() {
+  if (shaping) return void (shapeAgain = true);
+  const b = map.getBounds();
+  shaping = true;
+  try {
+    await shapesIn([b.getWest(), b.getSouth(), b.getEast(), b.getNorth()], metresPerPixel(map.getZoom(), map.getCenter().lat));
+  } catch (err) {
+    console.warn("huge shapes:", err);
+  } finally {
+    shaping = false;
+    if (shapeAgain) {
+      shapeAgain = false;
+      shapesView();
+    }
+  }
+}
+map.on("moveend", shapesView);
 
 // Outlines for a layer's buildings (outlineBuildings), at most maxTiles tiles: the
 // layer measured again (their areas) and drawn. -> whether any was found.
@@ -4188,6 +4224,8 @@ async function exportPNG() {
   try {
     const scale = 2;
     step(0, "drawing the layers…");
+    // (The picture's areas finer than its pixels, as the map's on screen: #905.)
+    await shapesIn(f.bounds, metresPerPixel(opts.zoom, (f.bounds[1] + f.bounds[3]) / 2) / scale).catch((err) => console.warn("huge shapes:", err));
     // Shapes from the basemap's tiles, as the map draws them (none if they can't be had).
     opts.tiles = await pictureTileShapes(f.bounds, opts.zoom).catch((err) => (console.warn("picture: tile shapes:", err), null));
     const features = await svgImage("features");
@@ -4250,7 +4288,9 @@ function showPicture(png, width) {
   dlg.showModal();
 }
 
-function exportGeoJSONFile() {
+async function exportGeoJSONFile() {
+  // (Every shape whole, not a coarse outline: #905.)
+  await shapesIn(null).catch((err) => console.warn("huge shapes:", err));
   const fc = exportGeoJSON(state.spec.layers.map((l) => ({ ...l, geojson: state.data.get(l.id) })), state.spec.pins);
   download(`${slug()}.geojson`, JSON.stringify(fc), "application/geo+json");
 }

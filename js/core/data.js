@@ -12,7 +12,7 @@ import { hintsOf } from "../goblin/themes.js";
 import { planned, plannedBy, sized } from "../goblin/plan.js";
 import { withOutlines } from "./outlines.js";
 import { cacheStore } from "./tilestore.js";
-import { enrichLayer, looksUp, virtualKeys, placesOfKind, placesLike, sourcePlugin, describeSource } from "../plugins/index.js";
+import { enrichLayer, looksUp, virtualKeys, pluginsFor, placesOfKind, placesLike, sourcePlugin, describeSource } from "../plugins/index.js";
 import { mallPhrase } from "../plugins/within/index.js";
 import { makeFilter, filterFor, norm } from "./filters.js";
 import { keepInArea, inArea } from "./area.js";
@@ -190,6 +190,7 @@ async function openWithGoblin() {
     },
     // (Plain buildings come as points: their outlines are the basemap's, js/core/outlines.js.)
     query: async (q) => (inside(q.bbox) ? withOutlines(await goblin.query(q), { signal: q.signal }) : (await gob()).query(q)),
+    shapes: (refs) => goblin.shapes(refs),
     prefetch: (bbox) => inside(bbox) && goblin.prefetch(bbox),
     warm: async (q) => (inside(q.bbox) ? goblin.warm?.(q) : null),
   };
@@ -213,6 +214,7 @@ function goblinColumns() {
 
 async function goblinHere() {
   const g = await openGoblin(GOBLIN_URL, { bust: params.has("goblinbust"), ...goblinColumns() });
+  const coarse = new Map(); // (as js/goblin/worker.js's)
   return {
     info: g.info,
     extent: g.extent,
@@ -221,7 +223,17 @@ async function goblinHere() {
     queryBytes: async (bbox, filter) => planned(g, bbox, filter),
     queryPlan: async (bbox, filter) => plannedBy(g, bbox, filter),
     size: async (bbox, filters, over) => sized(g, bbox, filters, over),
-    query: async ({ filter, area, ...q }) => keepInArea(await g.query({ ...q, filter: filterFor(filter), ...hintsOf(filter) }), area),
+    query: async ({ filter, area, ...q }) => {
+      const fc = await g.query({ ...q, filter: filterFor(filter), ...hintsOf(filter) });
+      for (const f of fc.features) if (f.properties["@coarse"] !== undefined) coarse.set(`${f.properties["@type"]}/${f.properties["@id"]}`, f);
+      return keepInArea(fc, area);
+    },
+    // (As js/goblin/worker.js's shapes.)
+    shapes: async (refs) => {
+      const fs = refs.map((r) => coarse.get(r)).filter(Boolean);
+      await g.shapesFor(fs);
+      return Object.fromEntries(fs.map((f) => { const ref = `${f.properties["@type"]}/${f.properties["@id"]}`; coarse.delete(ref); return [ref, f.geometry]; }));
+    },
     prefetch: (bbox) => g.prefetch(bbox),
     warm: async (q) => ({ stats: { reads: (await g.query({ ...q, filter: filterFor(q.filter), ...hintsOf(q.filter) })).stats.reads } }),
   };
@@ -264,6 +276,7 @@ async function goblinWorker() {
     queryPlan: (bbox, filter) => call({ op: "queryPlan", bbox, filter }),
     size: (bbox, filters, over) => call({ op: "size", bbox, filters, over }),
     query: ({ onProgress, signal, ...q }) => reading(call({ op: "query", q }, { onProgress, signal })),
+    shapes: (refs) => reading(call({ op: "shapes", refs })),
     prefetch: (bbox) => w.postMessage({ op: "prefetch", bbox }),
     warm: (q) => reading(call({ op: "warm", q })),
   };
@@ -445,11 +458,18 @@ export async function primeSize(bbox, layers, bigBytes) {
  *  reads sent back (counted, as a query's). A fetchLayer of it soon after (js/main.js: a
  *  map opened again, while the basemap loads) then finds what it reads and keeps in the
  *  cache. Not a box too large. */
+// (A plain layer's huge areas: their coarse outlines, drawn as they are until the map is
+// zoomed in, fullShapes (#905). Not where a plugin may look inside them: only those that
+// apply to every layer, and need of its own things no more than a point (within: an
+// unnamed thing's) or a size (size: measure's, an outline's its "@size").)
+const COARSE_OK = new Set(["within", "size", "tags"]);
+const coarseFor = (layer) => !layer.source && !virtualKeys(layer).length && !placesLike(layer)?.shapes && pluginsFor(layer).every((p) => COARSE_OK.has(p.id));
+
 export async function warmLayer(layer, bbox) {
   if (layer.source) return;
   try {
     if ((await sizeOf(bbox, layer)).tooBig) return;
-    count(await (await getGob()).warm?.({ bbox, filter: layerQuery(layer) }));
+    count(await (await getGob()).warm?.({ bbox, filter: layerQuery(layer), ...(coarseFor(layer) && { coarseShapes: true }) }));
   } catch {}
 }
 
@@ -724,6 +744,15 @@ export async function fetchLayer(layer, bbox, { onProgress, signal, heightAt, ar
 }
 
 /**
+ * The whole shapes of features a layer has as coarse outlines ("@coarse", #905), by
+ * "type/id": { ref: geometry }, of those the reader still has (none from the GOB).
+ */
+export async function fullShapes(refs) {
+  const opened = await getGob();
+  return refs.length && opened.shapes ? opened.shapes(refs) : {};
+}
+
+/**
  * The paths and streets people can walk on in the box (js/core/routing.js
  * WALK_RULES), from the GOB. Walking distances now come from the basemap's
  * tiles (js/core/ofmways.js); this is what tools/walk-compare.mjs checks them against.
@@ -789,7 +818,7 @@ async function nearLooseEnds(names, loose, bbox, signal, own = new Set()) {
 async function layerFeatures(layer, bbox, { onProgress, onStep, signal, heightAt, osm, addresses, area, first }) {
   if (!layer.source) {
     await checkSize(bbox, "This area", layer);
-    const fc = await query({ bbox, filter: layerQuery(layer), onProgress, signal });
+    const fc = await query({ bbox, filter: layerQuery(layer), ...(coarseFor(layer) && { coarseShapes: true }), onProgress, signal });
     // Building relations as their outlines, not their members' lines (js/core/buildingrels.js).
     fc.features = buildingOutlines(fc.features);
     // Gaps in its named lines, where OSM tags a stretch otherwise (a trail's

@@ -10,6 +10,8 @@
 //   queryPlan {bbox, filter} -> the same, and by theme: { bytes, themes }
 //   query {q}         -> a FeatureCollection with stats; q.filter names the test
 //                        (js/core/filters.js makeFilter); with q.area, only what's in it
+//   shapes {refs}     -> the whole shapes of features a query gave as coarse outlines
+//                        (coarseShapes, #905): { "relation/123": geometry }, of those it has
 //   prefetch {bbox}   -> reads ahead what a query in the box will need first; no reply
 //   cancel            -> stop query `id`
 
@@ -23,6 +25,9 @@ import { planned, plannedBy, sized } from "./plan.js";
 globalThis.performance?.setResourceTimingBufferSize?.(20000);
 let goblinPromise = null;
 const running = new Map(); // id -> AbortController
+// (A query's features with a coarse outline (#905), by "type/id": the reader's own, which
+// shapesFor knows; the page's are copies. Until their shapes are asked for.)
+const coarse = new Map();
 
 self.onmessage = async ({ data: m }) => {
   if (m.op === "cancel") return running.get(m.id)?.abort();
@@ -45,7 +50,17 @@ self.onmessage = async ({ data: m }) => {
       const fc = await goblin.query({ ...q, filter: filterFor(filter), ...hintsOf(filter), onProgress, signal: abort.signal });
       // (What each query read, for tools/goblin/profile.cjs.)
       console.debug(`goblin query ${JSON.stringify(filter).slice(0, 80)}: ${fc.stats.tiles} tiles, themes ${(fc.stats.themes >>> 0).toString(2).padStart(7, "0").split("").reverse().join("")}, ${(fc.stats.downloaded / 1e6).toFixed(2)} MB downloaded`);
+      for (const f of fc.features) if (f.properties["@coarse"] !== undefined) coarse.set(`${f.properties["@type"]}/${f.properties["@id"]}`, f);
       result = keepInArea(fc, area);
+    } else if (m.op === "shapes") {
+      const fs = m.refs.map((r) => coarse.get(r)).filter(Boolean);
+      await goblin.shapesFor(fs);
+      result = {};
+      for (const f of fs) {
+        const ref = `${f.properties["@type"]}/${f.properties["@id"]}`;
+        coarse.delete(ref);
+        result[ref] = f.geometry;
+      }
     } else if (m.op === "warm") {
       // A query read ahead (js/core/data.js warmLayer): what it reads and keeps is the
       // cache's, for the same query soon after. Its answer isn't sent, only its reads.

@@ -25,7 +25,7 @@ const points = (g) => JSON.stringify(g.coordinates).split("],[").length;
 // The furthest a point of `pts` is from the nearest of `on`'s (a crude distance, in degrees).
 const furthest = (pts, on) => Math.max(...pts.map(([x, y]) => Math.min(...on.map(([a, b]) => Math.hypot(x - a, y - b)))));
 
-test("goblin coarse: a huge shape's coarse outline in its place, from the packs and the copy, then the shape", async () => {
+test("goblin coarse: a huge shape's coarse outline in its place, from the packs and the copy, then the shape; a line's shape", async () => {
   const dir = mkdtempSync(join(tmpdir(), "coarse-"));
   try {
     mkdirSync(join(dir, "src/tiles"), { recursive: true });
@@ -54,9 +54,12 @@ test("goblin coarse: a huge shape's coarse outline in its place, from the packs 
       assert.equal(fc.stats.reads.some(([label]) => /\|kb/.test(label)), copy, copy ? "read from the copy" : "from the packs alone");
       const read = fc.stats.reads.filter(([label]) => /\|b\d+$/.test(label)).reduce((n, r) => n + r[1], 0);
       const fullRead = full.stats.reads.filter(([label]) => /\|b\d+$/.test(label)).reduce((n, r) => n + r[1], 0);
-      assert.ok(read > 0 && read < fullRead / 4, `its outlines read, not its shapes (${read} bytes, the shapes' ${fullRead})`);
+      assert.ok(read > 0 && read < fullRead * 0.6, `its outlines read, not its shapes (${read} bytes, the shapes' ${fullRead})`);
       const by = byName(fc);
-      for (const name of ["Big Lake", "Long River"]) {
+      // (A line: its shape, its length its own.)
+      assert.equal(by["Long River"].properties["@coarse"], undefined);
+      assert.equal(points(by["Long River"].geometry), 4000);
+      for (const name of ["Big Lake"]) {
         const f = by[name], whole = shapes[name].geometry;
         assert.equal(f.properties["@coarse"], 299, name);
         assert.equal(f.geometry.type, whole.type, name);
@@ -70,7 +73,6 @@ test("goblin coarse: a huge shape's coarse outline in its place, from the packs 
       assert.ok(size(shapes["Big Lake"]) > 0 && size(by["Big Lake"]) === size(shapes["Big Lake"]), `its size the build's, the same (${size(by["Big Lake"])})`);
       await g.shapesFor(fc.features);
       assert.equal(points(by["Big Lake"].geometry), 4001, "shapesFor: the shape whole");
-      assert.equal(points(by["Long River"].geometry), 4000);
       assert.equal(by["Big Lake"].properties["@coarse"], undefined);
     }
   } finally {
