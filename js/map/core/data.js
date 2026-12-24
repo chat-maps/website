@@ -13,6 +13,7 @@ import { planned, plannedBy, sized } from "../../goblin/plan.js";
 import { cacheStore } from "./tilestore.js";
 import { enrichLayer, looksUp, virtualKeys, pluginsFor, placesOfKind, placesLike, sourcePlugin, describeSource } from "../plugins/index.js";
 import { mallPhrase } from "../plugins/within/index.js";
+import { fromBrief } from "../../shared/brief.js";
 import { makeFilter, filterFor, norm } from "../../shared/filters.js";
 import { keepInArea, inArea } from "../../shared/area.js";
 import { looseEnds, gapFillers } from "./gaps.js";
@@ -720,11 +721,14 @@ export async function fetchLayer(layer, bbox, { onProgress, signal, heightAt, ar
   // only theirs; the GOB, the box round them all.
   // (areas: only named areas are wanted: the sidecar's named-areas copy has them, #383.)
   // (coarse: points whether each is in an area is all that's wanted: js/goblin/index.js.)
-  const osm = async (b, rules, { areas = false, coarse = null } = {}) => {
+  // (brief: tags; points with only those tags are wanted, js/shared/brief.js. The GOB's
+  // reader, and one not in a worker, give them whole.)
+  const osm = async (b, rules, { areas = false, coarse = null, brief = null } = {}) => {
     const boxes = Array.isArray(b[0]) ? b : null;
     if (boxes && !boxes.length) return [];
     const bbox = boxes ? [Math.min(...boxes.map((x) => x[0])), Math.min(...boxes.map((x) => x[1])), Math.max(...boxes.map((x) => x[2])), Math.max(...boxes.map((x) => x[3]))] : b;
-    return (await query({ bbox, ...(boxes ? { boxes } : {}), ...(areas ? { areas } : {}), ...(coarse ? { coarse } : {}), filter: ["rules", rules], signal, maxExtraTiles: 0 })).features;
+    const fc = await query({ bbox, ...(boxes ? { boxes } : {}), ...(areas ? { areas } : {}), ...(coarse ? { coarse } : {}), ...(brief ? { brief } : {}), filter: ["rules", rules], signal, maxExtraTiles: 0 });
+    return fc.brief ? fromBrief(fc.brief) : fc.features;
   };
   // Features with any of these house numbers, to place rows by address (js/map/plugins/sheet).
   const addresses = async (b, numbers) => (await query({ bbox: b, filter: ["address", numbers], signal, maxExtraTiles: 0 })).features;

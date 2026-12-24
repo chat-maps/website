@@ -12,6 +12,8 @@ import { inArea } from "../../../shared/area.js";
 import { esc } from "../../core/featureinfo.js";
 import { matchRules } from "../../../shared/rules.js";
 import { inSlices } from "../../../shared/pause.js";
+import { pointFor } from "../../../shared/brief.js";
+export { pointFor };
 
 // A pitch by its (first) sport: "tennis court", "soccer field"; "pitch" when it doesn't say.
 const COURTS = new Set(["tennis", "basketball", "volleyball", "beachvolleyball", "padel", "pickleball", "netball", "badminton", "squash", "handball"]);
@@ -89,18 +91,12 @@ export const KINDS = [
   },
 ];
 
+// (Tags a name is made from beside those the rules ask for: pitchName's.)
+const NAMED_BY = ["sport"];
+
 const asksFor = (layer, kind) => Object.entries(kind.match).every(([k, v]) => [].concat(layer?.tags?.[k] ?? []).length === 1 && [].concat(layer.tags[k])[0] === v);
 export const kindFor = (layer) => (layer?.tags ? KINDS.find((k) => asksFor(layer, k)) || null : null);
 
-// A point standing for a thing found inside: a point's own, else the middle of its outline's corners.
-export function pointFor(g) {
-  if (!g) return null;
-  if (g.type === "Point") return g.coordinates;
-  const ring = g.type === "Polygon" ? g.coordinates[0] : g.type === "MultiPolygon" ? g.coordinates[0][0] : g.type === "LineString" ? g.coordinates : g.type === "MultiPoint" ? g.coordinates : null;
-  if (!ring?.length) return null;
-  const pts = g.type === "Polygon" || g.type === "MultiPolygon" ? ring.slice(0, -1) : ring;
-  return [pts.reduce((a, p) => a + p[0], 0) / pts.length, pts.reduce((a, p) => a + p[1], 0) / pts.length];
-}
 const isArea = (g) => g?.type === "Polygon" || g?.type === "MultiPolygon";
 
 /** What's inside each area: Map of feature -> [{ name, count }…], from the things found (features with tags in properties). */
@@ -191,7 +187,9 @@ export default {
     const areas = features.filter((f) => isArea(f.geometry));
     if (!kind || !areas.length || !osm) return;
     const boxes = searchBox(areas, bbox);
-    const found = boxes.length ? await osm(boxes, kind.contents.flatMap((c) => c.rules)) : [];
+    // (In brief: each thing's point and the tags that say what it is, not its outline.)
+    const rules = kind.contents.flatMap((c) => c.rules);
+    const found = boxes.length ? await osm(boxes, rules, { brief: [...new Set([...matchRules(rules).keys, ...NAMED_BY])] }) : [];
     for (const [a, things] of await inSlices(contentsSteps(areas, found, kind), signal)) {
       set(a, "has", things.length ? [...new Set(things.map((t) => t.name))].join(";") : undefined);
       set(a, "inside", things.length ? (kind.describe || describe)(things) : undefined);

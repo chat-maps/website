@@ -9,7 +9,8 @@
 //   queryBytes {bbox, filter} -> how many a query would read (its plan, js/goblin/index.js)
 //   queryPlan {bbox, filter} -> the same, and by theme: { bytes, themes }
 //   query {q}         -> a FeatureCollection with stats; q.filter names the test
-//                        (js/shared/filters.js makeFilter); with q.area, only what's in it
+//                        (js/shared/filters.js makeFilter); with q.area, only what's in it;
+//                        with q.brief (tags), { brief, stats }: js/shared/brief.js
 //   shapes {refs}     -> the whole shapes of features a query gave as coarse outlines
 //                        (coarseShapes, #905): { "relation/123": geometry }, of those it has
 //   prefetch {bbox}   -> reads ahead what a query in the box will need first; no reply
@@ -20,6 +21,7 @@ import { hintsOf } from "./themes.js";
 import { filterFor } from "../shared/filters.js";
 import { keepInArea } from "../shared/area.js";
 import { planned, plannedBy, sized } from "./plan.js";
+import { toBrief, briefBuffers } from "../shared/brief.js";
 
 // (Room for every read's timing: it says which came from the browser's cache.)
 globalThis.performance?.setResourceTimingBufferSize?.(20000);
@@ -35,7 +37,7 @@ self.onmessage = async ({ data: m }) => {
   try {
     if (m.op === "open") goblinPromise ||= openGoblin(m.url, { bust: m.bust, ...(m.columns !== undefined && { columns: m.columns }), ...(m.kinds !== undefined && { kinds: m.kinds }), ...(m.areas !== undefined && { areas: m.areas }), ...(m.choose !== undefined && { choose: m.choose }) }).catch((err) => { goblinPromise = null; throw err; });
     const goblin = await goblinPromise;
-    let result;
+    let result, buffers = [];
     if (m.op === "open") result = { info: goblin.info, extent: goblin.extent };
     else if (m.op === "tileCount") result = (await goblin.tilesFor(m.bbox)).length;
     else if (m.op === "tileBytes") result = await goblin.tileBytes(m.bbox);
@@ -46,12 +48,16 @@ self.onmessage = async ({ data: m }) => {
       const abort = new AbortController();
       running.set(m.id, abort);
       const onProgress = (progress) => self.postMessage({ id: m.id, progress });
-      const { filter, area, ...q } = m.q;
+      const { filter, area, brief, ...q } = m.q;
       const fc = await goblin.query({ ...q, filter: filterFor(filter), ...hintsOf(filter), onProgress, signal: abort.signal });
       // (What each query read, for tools/goblin/profile.cjs.)
       console.debug(`goblin query ${JSON.stringify(filter).slice(0, 80)}: ${fc.stats.tiles} tiles, themes ${(fc.stats.themes >>> 0).toString(2).padStart(7, "0").split("").reverse().join("")}, ${(fc.stats.downloaded / 1e6).toFixed(2)} MB downloaded`);
       for (const f of fc.features) if (f.properties["@coarse"] !== undefined && !f.properties["@cut"]) coarse.set(`${f.properties["@type"]}/${f.properties["@id"]}`, f);
       result = keepInArea(fc, area);
+      if (brief) {
+        result = { brief: toBrief(result.features, brief), stats: result.stats };
+        buffers = briefBuffers(result.brief);
+      }
     } else if (m.op === "shapes") {
       const fs = m.refs.map((r) => coarse.get(r)).filter(Boolean);
       await goblin.shapesFor(fs);
@@ -67,7 +73,7 @@ self.onmessage = async ({ data: m }) => {
       const fc = await goblin.query({ ...m.q, filter: filterFor(m.q.filter), ...hintsOf(m.q.filter) });
       result = { stats: { reads: fc.stats.reads } };
     } else throw new Error(`unknown op ${m.op}`);
-    self.postMessage({ id: m.id, result });
+    self.postMessage({ id: m.id, result }, buffers);
   } catch (err) {
     self.postMessage({ id: m.id, error: { name: err.name, message: err.message } });
   } finally {
