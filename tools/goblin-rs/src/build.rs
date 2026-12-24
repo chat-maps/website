@@ -1513,7 +1513,15 @@ pub fn tile_records(ctx: &Ctx, stats: &Stats, tip: u32, clean: &dyn Fn(&crate::t
             rec.m = Some(members);
             rec.set("m");
             let bounds = tile.relation(i).and_then(|r| r.bounds).expect("a relation's box");
-            let bb = bbox_from_box(&bounds);
+            let mut bb = bbox_from_box(&bounds);
+            // (A box to the map's south edge from the GOB: its shape's, as a way's box is its
+            // own, #900. Its points past the north edge the GOB has at the south edge, and its
+            // box from them; its ways' points put back (tile::north_edge), its shape's box isn't.)
+            if bounds.min_y == i32::MIN as i64 {
+                if let Some(g) = relation_geometry(ctx, &tile, i).geometry {
+                    bb = bbox_of(&g);
+                }
+            }
             let ([w, s], [e, n]) = (grid([bb[0], bb[1]]), grid([bb[2], bb[3]]));
             rec.b = Some([w, s, e, n]);
             rec.set("b");

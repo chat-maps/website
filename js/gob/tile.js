@@ -253,7 +253,7 @@ class Tile {
       coords[2 * k] = x;
       coords[2 * k + 1] = y;
     }
-    return coords;
+    return northEdge(coords);
   }
 
   /** The relations feature i is a member of: { local } (a feature index in this tile), or { tip, tex }. */
@@ -442,4 +442,21 @@ function readExports(r) {
   const bias = v2 ? 0 : 1;
   for (let i = 0; i < count; i++) exports[i] = r.varint() + bias - 1;
   return exports;
+}
+
+const BOTTOM = -2147483648, TOP = 2147483647;
+/** A way's points past the map's north edge (85.05°N) back at it (#900): the GOB has them at
+ *  its south edge (y -2^31, as C++ casts an out-of-range y), so a run of points at the south
+ *  edge next to a point in the north goes to the north edge. (Antarctica's, south of the edge,
+ *  there rightly: their neighbours are south too. goblin-rs tile.rs north_edge: the same.) */
+export function northEdge(c) {
+  const n = c.length / 2;
+  for (let a = 0; a < n; ) {
+    if (c[2 * a + 1] !== BOTTOM) { a++; continue; }
+    let b = a;
+    while (b + 1 < n && c[2 * (b + 1) + 1] === BOTTOM) b++;
+    if ((a > 0 && c[2 * (a - 1) + 1] > 0) || (b + 1 < n && c[2 * (b + 1) + 1] > 0)) for (let k = a; k <= b; k++) c[2 * k + 1] = TOP;
+    a = b + 1;
+  }
+  return c;
 }
