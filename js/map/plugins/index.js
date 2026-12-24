@@ -74,7 +74,8 @@
 // applies to it; after features, everything runs as for OSM layers.
 //
 // ctx: { bbox, layer, signal, osm(bbox or [bbox, ...], rules), addresses(bbox, numbers), heightAt(point, zoom), outlineOf(osm) }:
-// osm queries the GOB with js/shared/rules.js rules; addresses, for features with
+// osm queries the GOB with js/shared/rules.js rules (with { brief: tags } after them, for
+// each thing's point and those tags alone: js/shared/brief.js); addresses, for features with
 // any of those house numbers; outlineOf, a place's outline from the boundary
 // file ("r123": a (Multi)Polygon or null); heightAt and outlineOf may be missing (tests).
 //
