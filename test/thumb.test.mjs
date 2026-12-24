@@ -49,3 +49,25 @@ test("map picture: each layer in its colour, hidden layers and parts outside the
     ["fill", "#e11d48"], ["stroke", "#fff"], // the pin
   ]);
 });
+
+test("map picture: corners too close to see are left out, not the shape", () => {
+  const drawnOf = (geometry) => {
+    const at = [];
+    const { ctx } = recorder();
+    ctx.moveTo = (x, y) => at.push([x, y]);
+    ctx.lineTo = (x, y) => at.push([x, y]);
+    drawThumb(ctx, { bounds: [-80.6, 43.4, -80.4, 43.6], width: 320, height: 200, layers: [{ geojson: { features: [{ properties: {}, geometry }] }, style: { color: "#16a34a" } }] });
+    return at;
+  };
+  const P = thumbProjector([-80.6, 43.4, -80.4, 43.6], 320, 200);
+  const circle = (r) => Array.from({ length: 5001 }, (_, i) => [-80.5 + r * Math.cos((i * Math.PI) / 2500), 43.5 + r * Math.sin((i * Math.PI) / 2500)]);
+  // A big one: far fewer corners, none further than a pixel from the next.
+  const big = drawnOf({ type: "Polygon", coordinates: [circle(0.05)] });
+  assert.ok(big.length < 700 && big.length > 100, `${big.length}`);
+  for (let i = 1; i < big.length; i++) assert.ok(Math.hypot(big[i][0] - big[i - 1][0], big[i][1] - big[i - 1][1]) < 1.2);
+  // One smaller than a pixel: a speck.
+  assert.equal(drawnOf({ type: "Polygon", coordinates: [circle(1e-5)] }).length, 2);
+  // A line reaches its end.
+  const end = [-80.45, 43.5];
+  assert.deepEqual(drawnOf({ type: "LineString", coordinates: [[-80.5, 43.5], [-80.450001, 43.5], end] }).at(-1), P(end));
+});

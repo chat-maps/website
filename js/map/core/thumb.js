@@ -46,9 +46,20 @@ function* parts(g) {
   else if (type === "GeometryCollection") for (const x of g.geometries) yield* parts(x);
 }
 
+// (Corners less than this many pixels from the last one drawn are left out: they can't be
+// seen, and a country's nature reserves have a million.)
+const STEP = 0.5;
 function trace(ctx, rings, P, close) {
   for (const r of rings) {
-    r.forEach((pt, i) => { const [x, y] = P(pt); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+    let lx = 0, ly = 0, n = 0;
+    for (let i = 0; i < r.length; i++) {
+      const [x, y] = P(r[i]);
+      if (!i) ctx.moveTo(x, y);
+      else if (Math.abs(x - lx) >= STEP || Math.abs(y - ly) >= STEP || (!close && i === r.length - 1)) ctx.lineTo(x, y);
+      else continue;
+      lx = x; ly = y; n++;
+    }
+    if (n === 1) ctx.lineTo(lx + STEP, ly); // (all of it smaller than that: a speck, still there)
     if (close) ctx.closePath();
   }
 }
