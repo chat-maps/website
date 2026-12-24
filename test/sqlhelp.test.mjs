@@ -77,13 +77,14 @@ test("every example is on a help page (else no one sees it)", () => {
   assert.deepEqual(EXAMPLES.map((e) => e.label).filter((l) => !shown.has(l)), []);
 });
 
-test("examples: a label each, once; shows is map or chart; a map one selects a shape or lon and lat", () => {
+test("examples: a label each, once; shows is map or chart; a map one selects a shape, geom, or lon and lat", () => {
   const labels = EXAMPLES.map((e) => e.label);
   assert.equal(new Set(labels).size, labels.length);
   for (const e of EXAMPLES) {
     assert.ok(e.label && e.sql, e.label);
     if (e.shows) assert.ok(["map", "chart"].includes(e.shows), e.label);
-    if (e.shows === "map") assert.match(e.sql.replace(/--[^\n]*/g, ""), /\bshape\b|\blon\b[^]*\blat\b/, e.label);
+    // (geom only as selected, before a from: every within(geom, …) has it.)
+    if (e.shows === "map") assert.match(e.sql.replace(/--[^\n]*/g, ""), /\bshape\b|\bgeom\b[^]*\bfrom\b|\blon\b[^]*\blat\b/, e.label);
   }
 });
 
