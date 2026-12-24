@@ -4,9 +4,28 @@
 // ["named"], ["address", "35"]… (makeFilter).
 
 import { matchTags } from "../../gob/index.js";
-import { houseNumbers } from "./pins.js";
-import { interesting } from "./featureinfo.js";
 import { matchRules } from "./rules.js";
+
+/**
+ * The house numbers an addr:housenumber value stands for, as typed but
+ * lower case: "35", "12B" → ["12b"], "404,406,408" or "404;406" (a list),
+ * "404-408" (a range: every number, at most 50).
+ */
+export function houseNumbers(value) {
+  const out = [];
+  for (const part of String(value ?? "").toLowerCase().split(/\s*[,;]\s*/)) {
+    const range = /^(\d+)\s*-\s*(\d+)$/.exec(part);
+    if (range && +range[2] > +range[1] && +range[2] - +range[1] <= 50) for (let n = +range[1]; n <= +range[2]; n++) out.push(String(n));
+    else if (part) out.push(part.replace(/\s+/g, ""));
+  }
+  return out;
+}
+
+// Tags that say nothing about what a feature is. (Not QA's: a node with just a fixme or
+// a note is worth a click, #679.)
+const DULL = /^(source|created_by|attribution|type|area|layer|survey:date)(:|$)/;
+/** Features worth listing under a click: ones that say what they are. */
+export const interesting = (tags) => Object.keys(tags).some((k) => !DULL.test(k));
 
 // Layer types: "rel" (relations only) or "nwr" (any).
 // A tag value like "<=15" compares numbers instead of matching text. Tags in

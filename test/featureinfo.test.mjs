@@ -2,7 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fieldsFor } from "../js/map/plugins/index.js";
-import { summarize, titleOf, kindOf, hitTest, interesting } from "../js/map/core/featureinfo.js";
+import { summarize, titleOf, kindOf, hitTest } from "../js/map/core/featureinfo.js";
+import { interesting } from "../js/map/core/filters.js";
 import { prepareCatalog } from "../js/map/core/catalog.js";
 
 const catalog = prepareCatalog(JSON.parse(readFileSync(new URL("../data/catalog.json", import.meta.url), "utf8")));

@@ -4,7 +4,7 @@
 // Addresses are found in the OSM data itself (addr:housenumber and
 // addr:street), so they never leave the browser.
 
-import { NAME_KEYS, norm } from "./filters.js";
+import { NAME_KEYS, norm, houseNumbers } from "./filters.js";
 
 export const PIN_COLOR = "#111827"; // Tailwind gray-900: unlike any layer colour
 
@@ -24,20 +24,6 @@ export function parseAddress(text) {
   return { number: m[2].toLowerCase(), street: m[3].replace(/\s+/g, " "), place: m[4] || null, explicit: !!m[1] };
 }
 
-/**
- * The house numbers an addr:housenumber value stands for, as typed but
- * lower case: "35", "12B" → ["12b"], "404,406,408" or "404;406" (a list),
- * "404-408" (a range: every number, at most 50).
- */
-export function houseNumbers(value) {
-  const out = [];
-  for (const part of String(value ?? "").toLowerCase().split(/\s*[,;]\s*/)) {
-    const range = /^(\d+)\s*-\s*(\d+)$/.exec(part);
-    if (range && +range[2] > +range[1] && +range[2] - +range[1] <= 50) for (let n = +range[1]; n <= +range[2]; n++) out.push(String(n));
-    else if (part) out.push(part.replace(/\s+/g, ""));
-  }
-  return out;
-}
 
 /**
  * The house numbers an address may go by, most likely first: "B 1143"

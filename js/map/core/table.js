@@ -12,7 +12,8 @@
 // (addr:housenumber, addr:street; js/map/core/pins.js), so no outside service
 // sees them.
 
-import { listingAddress, addressMatches, houseNumbers, numbersOf } from "./pins.js";
+import { listingAddress, addressMatches, numbersOf } from "./pins.js";
+import { houseNumbers } from "./filters.js";
 import { esc } from "./featureinfo.js";
 
 // ---- its columns ----
