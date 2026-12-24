@@ -96,7 +96,7 @@ test("names: keys from each word on; a name written without spaces, from each wo
 
 test("names: built in blocks and pages, every row found again", async () => {
   const index = indexOf(out);
-  assert.equal(index.format, "names-8");
+  assert.equal(index.format, "names-9");
   assert.equal(index.cells, true);
   assert.ok(index.tables.names.pages.length > 1, "more than one page of blocks");
   // Every street called "Street 1…": 1, 10-19, 100-199, 1000-1999, 10000-19999.
@@ -558,4 +558,16 @@ test("names: the tiers' z10 and z12 cells, as names.rs builds them for like()", 
     const near = [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2];
     if (+cellsOf(box, near)[0].split("/")[0] > TOP_ZOOMS[0]) assert.ok(boxCells(box, near, LOCAL_ZOOM).length <= LOCAL_MAX, `${box}: read from the local table first`);
   }
+});
+
+test("blocksFor: a search's limit in names-8's blocks, as many characters' worth of an index's own", async () => {
+  const { blocksFor } = await import("../js/goblin/names.js");
+  const eight = { format: "names-8" }, nine = { format: "names-9", block: 32000 };
+  assert.equal(blocksFor(eight, 24), 24);
+  assert.equal(blocksFor(nine, 24), 6);
+  assert.equal(blocksFor(nine, 256), 64);
+  assert.equal(blocksFor(nine, 8), 2);
+  assert.equal(blocksFor(nine, 2), 2); // (two at least, if asked for two)
+  assert.equal(blocksFor(nine, 1), 1);
+  assert.equal(blocksFor(nine, Infinity), Infinity);
 });
