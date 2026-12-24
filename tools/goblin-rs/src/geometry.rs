@@ -254,15 +254,9 @@ pub fn way_geometry(coords: Vec<f64>, area: bool) -> Geom {
     Geom::LineString(line_coords(&c))
 }
 
-/// label_point(&way_geometry(coords, area)), without making a line's whole shape: a
-/// line's label point is its middle point, so only that one is converted.
+/// A way's label point.
 pub fn way_label_point(coords: Vec<f64>, area: bool) -> Pt {
-    let c = way_coords(coords, area);
-    if area && is_closed(&c) {
-        return label_point(&Geom::Polygon(vec![orient(line_coords(&c), true)]));
-    }
-    let m = (c.len() / 2) / 2;
-    grid(to_lon_lat(c[2 * m], c[2 * m + 1]))
+    label_point(&way_geometry(coords, area))
 }
 
 /// RFC 7946: exterior rings counterclockwise, holes clockwise.
@@ -307,7 +301,7 @@ pub fn bbox_of(g: &Geom) -> [f64; 4] {
 }
 
 /// A label point: inside an area (the middle of the widest span of the
-/// scanline through its middle), on a line.
+/// scanline through its middle), on a line (halfway along it).
 pub fn label_point(g: &Geom) -> Pt {
     if let Geom::Point(p) = g {
         return grid(*p);
@@ -350,9 +344,39 @@ pub fn label_point(g: &Geom) -> Pt {
             return grid([(a + b) / 2.0, y]);
         }
     }
+    if let Some(p) = midway(g) {
+        return p;
+    }
     let mut pts = Vec::new();
     all_points(g, &mut pts);
     grid(pts[pts.len() / 2])
+}
+
+/// Halfway along a shape's lines, by length (js/shared/measure.js midway, to the bit): a
+/// point more or fewer on them hardly moves it (#933). None: no line with a length.
+fn midway(g: &Geom) -> Option<Pt> {
+    fn take(g: &Geom, out: &mut Vec<Vec<(i64, i64)>>) {
+        match g {
+            Geom::LineString(l) => out.push(l.iter().map(cell).collect()),
+            Geom::MultiLineString(ls) => out.extend(ls.iter().map(|l| l.iter().map(cell).collect())),
+            Geom::GeometryCollection(gs) => gs.iter().for_each(|g| take(g, out)),
+            _ => {}
+        }
+    }
+    let mut lines = Vec::new();
+    take(g, &mut lines);
+    let len = |a: (i64, i64), b: (i64, i64)| (((b.0 - a.0) * (b.0 - a.0) + (b.1 - a.1) * (b.1 - a.1)) as f64).sqrt();
+    let steps = || lines.iter().flat_map(|l| l.windows(2)).map(|w| (w[0], w[1], len(w[0], w[1])));
+    let mut left = steps().fold(0.0, |s, (_, _, n)| s + n) / 2.0;
+    for (a, b, n) in steps() {
+        if n > 0.0 && left <= n {
+            let t = left / n;
+            let at = |a: i64, b: i64| jsmath::round(a as f64 + (b - a) as f64 * t) as i64;
+            return Some(from_cell(at(a.0, b.0), at(a.1, b.1)));
+        }
+        left -= n;
+    }
+    None
 }
 
 #[cfg(test)]

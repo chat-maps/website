@@ -586,8 +586,7 @@ pub fn js_json(out: &mut String, v: &Value) {
 
 /// A tile's quadkey (js/goblin/tilesbin.js quadkey): a digit a zoom, its cell's place on a
 /// Hilbert curve in the cell above (#529), from its box's middle.
-/// A tile's zoom, column and row, from its bbox's middle (relindex.rs code).
-/// A tile's zoom, column and row.
+/// A tile's zoom, column and row, from its bbox's middle.
 fn tile_at(t: &Value) -> (u32, i64, i64) {
     let zoom = t["zoom"].as_u64().unwrap() as u32;
     let b: Vec<f64> = t["bbox"].as_array().unwrap().iter().map(|v| v.as_f64().unwrap()).collect();
@@ -595,6 +594,7 @@ fn tile_at(t: &Value) -> (u32, i64, i64) {
     let y = crate::mercator::y_from_lat((b[1] + b[3]) / 2.0).round() as i64;
     (zoom, crate::mercator::column_from_x(x, zoom), crate::mercator::row_from_y(y, zoom))
 }
+/// The same as one number (relindex.rs code).
 fn tile_code(t: &Value) -> u64 {
     let (zoom, col, row) = tile_at(t);
     crate::relindex::code(zoom, col, row)
@@ -907,6 +907,9 @@ pub fn run(src: &str, out: &str) {
         o.insert("simplified".into(), m.into());
     }
     crate::shared::report();
+    // (Its lines' points, in its blocks' points' boxes: halfway along them, #933, not their
+    // middle points, as before.)
+    o.insert("midway".into(), true.into());
     // (Its records' popularity is theirs, "@pop" (#869): the reader looks up none by area.)
     if crate::qrank::table().is_some() {
         o.insert("popularity".into(), "@pop".into());

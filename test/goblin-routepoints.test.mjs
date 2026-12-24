@@ -12,12 +12,13 @@ import { gzipSync } from "node:zlib";
 import { openGoblin } from "../js/goblin/index.js";
 import { encodeTiles, decodeTiles } from "../js/goblin/tilesbin.js";
 import { matchRules } from "../js/shared/rules.js";
+import { labelPoint } from "../js/shared/measure.js";
 import { goblin } from "./goblin.helper.mjs";
 globalThis.onmessage = null; // (reader.js is a worker: it sets its own)
 const { poiRows } = await import("../js/sql/reader.js");
 
 // Bus routes over a zoom-8 tile's box, each a long zigzag across much of it, its point
-// the build's (its line's label point: its middle vertex, #582).
+// the build's (its line's label point: halfway along it, #582, #933).
 const box = [-81.5625, 43.06889, -80.15625, 44.08758];
 const records = [];
 let seed = 7;
@@ -25,7 +26,7 @@ const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 214748364
 for (let i = 0; i < 3000; i++) {
   const line = Array.from({ length: 12 }, () => [box[0] + rnd() * (box[2] - box[0]) * 0.98, box[1] + rnd() * (box[3] - box[1]) * 0.98]);
   const b = [Math.min(...line.map((p) => p[0])), Math.min(...line.map((p) => p[1])), Math.max(...line.map((p) => p[0])), Math.max(...line.map((p) => p[1]))];
-  records.push({ t: "r", id: 100 + i, tags: { type: "route", route: "bus", ref: `${i}` }, p: line[6], b, g: { type: "LineString", coordinates: line } });
+  records.push({ t: "r", id: 100 + i, tags: { type: "route", route: "bus", ref: `${i}` }, p: labelPoint({ type: "LineString", coordinates: line }), b, g: { type: "LineString", coordinates: line } });
 }
 
 test("goblin routes: a points' box on each block, and a query by points reads fewer, finds the same", async () => {
@@ -44,8 +45,9 @@ test("goblin routes: a points' box on each block, and a query by points reads fe
     const bin = encodeTiles([t], 7);
     assert.equal(bin[0], 3);
     assert.deepEqual(decodeTiles(bin)[0].blocks, t.blocks);
-    const open = () => openGoblin("base", { fetch: async (url, opts) => {
-      const all = readFileSync(join(out, url.slice("base".length).split("?")[0]));
+    const open = (old = false) => openGoblin("base", { fetch: async (url, opts) => {
+      let all = readFileSync(join(out, url.slice("base".length).split("?")[0]));
+      if (old && url.includes("/index.json")) all = Buffer.from(JSON.stringify({ ...JSON.parse(all), midway: undefined }));
       const m = /^bytes=(\d+)-(\d+)$/.exec(opts?.headers?.Range || "");
       return m ? new Response(all.subarray(+m[1], +m[2] + 1), { status: 206 }) : new Response(all);
     } });
@@ -64,6 +66,10 @@ test("goblin routes: a points' box on each block, and a query by points reads fe
     }
     assert.ok(found > 20, `rows found: ${found}`);
     assert.ok(some < all / 2, `by points, fewer bytes: ${some} against ${all}`);
+    // (Packs from before #933: their points' boxes are of the lines' middle points, so not used.)
+    const q = [box[0] + 0.6, box[1] + 0.4, box[0] + 0.65, box[1] + 0.43], of = async (old, points) => (await (await open(old)).query({ bbox: q, filter: matchRules(rules), shapes: false, points })).stats.bytes;
+    assert.equal(await of(true, true), await of(false, false));
+    assert.ok(await of(false, true) < await of(true, true));
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

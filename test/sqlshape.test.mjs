@@ -24,9 +24,21 @@ test("pois: a way's point is in its shape (#582): an L-shaped park's, not its bo
   // (The widest span of the scanline through its middle, 43.5: the L's arm.)
   // (On the map data's grid, as the build's label points are: #805.)
   assert.deepEqual([r.x, r.y], [-805800015, 435000014]);
-  // A line's: its middle point, on it.
+  // A line's: halfway along it, on it.
   const road = { type: "Feature", geometry: { type: "LineString", coordinates: [[0, 0], [1, 1], [2, 0]] }, properties: { "@type": "way", "@id": 2, leisure: "park", "@bbox": [0, 0, 2, 1] } };
   assert.deepEqual(Object.values(poiRows([road], q)[0]), [10000026, 10000001]); // ([1, 1], on the grid)
+});
+
+test("a line's point (#933): halfway along it, whatever points it has on the way", async () => {
+  const { labelPoint } = await import("../js/shared/measure.js");
+  const at = (...coordinates) => labelPoint({ type: "LineString", coordinates });
+  const near = (a, b) => assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-5, `${a} by ${b}`);
+  near(at([0, 0], [0.01, 0]), [0.005, 0]);
+  near(at([0, 0], [0.001, 0], [0.002, 0], [0.003, 0], [0.01, 0]), [0.005, 0]);
+  // (Several lines, one after another; lines and points, along the lines; one with no length.)
+  near(labelPoint({ type: "MultiLineString", coordinates: [[[0, 0], [0.01, 0]], [[1, 0], [1.03, 0]]] }), [1.01, 0]);
+  near(labelPoint({ type: "GeometryCollection", geometries: [{ type: "Point", coordinates: [5, 5] }, { type: "LineString", coordinates: [[0, 0], [0.01, 0]] }] }), [0.005, 0]);
+  near(at([2, 1], [2, 1]), [2, 1]);
 });
 
 test("pois.popularity (#596): its wikidata's rank from the name index's qrank.bin, 0 none; empty with no ranks", () => {
