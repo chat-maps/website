@@ -15,6 +15,17 @@ const test = (want) => {
   return (v) => v === want;
 };
 
+// What a match of a rule must have, as js/gob/index.js matchTags says it: each key it
+// needs there, with one of its values (null: any). A "not" needs nothing: its key may be absent.
+const requiresOf = (rule) => {
+  const out = {};
+  for (const [k, w] of Object.entries(rule)) {
+    if (w && typeof w === "object" && !Array.isArray(w)) continue;
+    out[k] = w === "*" || (typeof w === "string" && w.startsWith("~")) ? null : [].concat(w);
+  }
+  return out;
+};
+
 /** A test of tags from rules: (tags) => boolean. */
 export function matchRules(rules) {
   const compiled = rules.map((r) => Object.entries(r).map(([k, w]) => [k, test(w)]));
@@ -22,7 +33,10 @@ export function matchRules(rules) {
   const every = (r, tags) => { for (let j = 0; j < r.length; j++) if (!r[j][1](tags[r[j][0]])) return false; return true; };
   const match = (tags) => { for (let i = 0; i < compiled.length; i++) if (every(compiled[i], tags)) return true; return false; };
   match.keys = [...new Set(rules.flatMap((r) => Object.keys(r)))]; // (the keys it reads: js/goblin/columns.js)
-  // (Its rules, one by one: what it matches, one of them does. js/goblin/kinds.js kindsFor.)
-  if (rules.length > 1) match.anyOf = compiled.map((r, i) => Object.assign((tags) => every(r, tags), { keys: Object.keys(rules[i]) }));
+  // (Its rules, one by one: what it matches, one of them does; and what each must have, so
+  // that type=route route=hiking reads route=hiking's kind of the copy, not every kind's
+  // directory: 9.4 MB in Lyon, not 0.3. js/goblin/kinds.js kindsFor.)
+  if (rules.length > 1) match.anyOf = compiled.map((r, i) => Object.assign((tags) => every(r, tags), { keys: Object.keys(rules[i]), requires: requiresOf(rules[i]) }));
+  else if (rules.length === 1) match.requires = requiresOf(rules[0]);
   return match;
 }

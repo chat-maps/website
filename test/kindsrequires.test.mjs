@@ -31,3 +31,17 @@ test("a layer with also: what also matches is read too", () => {
 test("a key that's any value: every kind of that key", () => {
   assert.deepEqual(kinds(layer({ tags: { type: "route", route: "*" }, types: "rel" })), ["route=bus", "route=hiking", "route=tram"]);
 });
+
+// (Rules, as the SQL page's and the map's own queries give them: the same, #961.)
+const rules = (r) => makeFilter(["rules", r]);
+test("rules: type=route route=hiking reads route=hiking alone; several rules, each's", () => {
+  assert.deepEqual(kinds(rules([{ type: "route", route: "hiking" }])), ["route=hiking"]);
+  assert.deepEqual(kinds(rules([{ type: "route", route: ["bus", "tram"] }])), ["route=bus", "route=tram"]);
+  assert.deepEqual(kinds(rules([{ type: "route", route: "*" }])), ["route=bus", "route=hiking", "route=tram"]);
+  assert.deepEqual(kinds(rules([{ type: "route", route: "~tram" }])), ["route=bus", "route=hiking", "route=tram"]);
+  assert.deepEqual(kinds(rules([{ type: "route", route: "bus" }, { boundary: "protected_area" }])).sort(), ["boundary=protected_area", "route=bus"]);
+});
+
+test("rules: a not needs nothing, so can't narrow it", () => {
+  assert.equal(kindsFor(rules([{ type: "route", route: { not: ["bus"] } }]), NAMES), null);
+});
