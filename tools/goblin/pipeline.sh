@@ -401,6 +401,17 @@ if [ "${PACKS_ONLY:-}" = 1 ]; then
 else
   log "$(du -sh "$WORK/themed" | cut -f1) of packs, for $NAME; $(du -sh "$WORK/names" | cut -f1) of name index, for $NAMES_NAME"
 fi
+# Each index.json with the commit it was built from (shown on the SQL page): "built":
+# {"commit": "…"} (and "dirty": true, with local changes).
+stamp() {
+  [ -s "$1/index.json" ] || return 0
+  local commit dirty=false
+  commit=$(git -C "$REPO" rev-parse HEAD 2>/dev/null) || return 0
+  [ -z "$(git -C "$REPO" status --porcelain 2>/dev/null)" ] || dirty=true
+  node -e 'const fs = require("fs"), [f, commit, dirty] = process.argv.slice(1), j = JSON.parse(fs.readFileSync(f, "utf8")); j.built = { commit, ...(dirty === "true" ? { dirty: true } : {}) }; fs.writeFileSync(f, JSON.stringify(j));' "$1/index.json" "$commit" "$dirty"
+}
+stamp "$WORK/themed"
+[ "${PACKS_ONLY:-}" = 1 ] || stamp "$WORK/names"
 gob_checked
 # (The machine, after: once nothing else is running, the uploads included.)
 machine_end() { log "bench: the machine, after (WORK/bench.end.txt)"; machine end; cat "$WORK/bench.end.txt"; }
