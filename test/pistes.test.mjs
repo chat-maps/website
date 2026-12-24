@@ -1,16 +1,16 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { pisteColor } from "../js/plugins/pistes/runs.js";
-import { middleOf, isBackcountry } from "../js/plugins/pistes/index.js";
-import { enrichLayer, applyStyleFields, classesPresent, fieldByKey } from "../js/plugins/index.js";
-import { labelText, ownColor, labelGeoJSON, labelColor } from "../js/core/labels.js";
-import { smallAreaMarkers } from "../js/core/markers.js";
-import { titleOf } from "../js/core/featureinfo.js";
-import { buildSVG, legendSize } from "../js/core/svg.js";
-import { prepareCatalog } from "../js/core/catalog.js";
-import { emptySpec, applyActions } from "../js/core/spec.js";
-import { parseRequest } from "../js/core/parse.js";
+import { pisteColor } from "../js/map/plugins/pistes/runs.js";
+import { middleOf, isBackcountry } from "../js/map/plugins/pistes/index.js";
+import { enrichLayer, applyStyleFields, classesPresent, fieldByKey } from "../js/map/plugins/index.js";
+import { labelText, ownColor, labelGeoJSON, labelColor } from "../js/map/core/labels.js";
+import { smallAreaMarkers } from "../js/map/core/markers.js";
+import { titleOf } from "../js/map/core/featureinfo.js";
+import { buildSVG, legendSize } from "../js/map/core/svg.js";
+import { prepareCatalog } from "../js/map/core/catalog.js";
+import { emptySpec, applyActions } from "../js/map/core/spec.js";
+import { parseRequest } from "../js/map/core/parse.js";
 import { throughPlugins, SKI_RUNS } from "./plugins.helper.mjs";
 
 const catalog = prepareCatalog(JSON.parse(readFileSync(new URL("../data/catalog.json", import.meta.url), "utf8")));
@@ -28,7 +28,7 @@ test("difficulty colours follow the region: blue/red/black in Europe, green/blue
 
 const run = (props, coords = [[6.83, 46.26], [6.85, 46.28]]) => ({ type: "Feature", properties: { "piste:type": "downhill", ...props }, geometry: { type: "LineString", coordinates: coords } });
 const STYLE = { color: "#999999", width: 2, dash: false, fill: true, visible: true, labels: false, colorBy: "pistes.difficulty" };
-// The pistes plugin's facts (js/plugins/pistes/index.js), and the colours drawn from them.
+// The pistes plugin's facts (js/map/plugins/pistes/index.js), and the colours drawn from them.
 async function annotatePistes(features, bbox, style = STYLE) {
   const r = await enrichLayer(features, { tags: { "piste:type": "downhill" } }, { bbox });
   applyStyleFields({ features }, style, r.fields);

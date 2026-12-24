@@ -1,9 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { fieldsFor } from "../js/plugins/index.js";
-import { summarize, titleOf, kindOf, hitTest, interesting } from "../js/core/featureinfo.js";
-import { prepareCatalog } from "../js/core/catalog.js";
+import { fieldsFor } from "../js/map/plugins/index.js";
+import { summarize, titleOf, kindOf, hitTest, interesting } from "../js/map/core/featureinfo.js";
+import { prepareCatalog } from "../js/map/core/catalog.js";
 
 const catalog = prepareCatalog(JSON.parse(readFileSync(new URL("../data/catalog.json", import.meta.url), "utf8")));
 
@@ -32,7 +32,7 @@ test("summary rows: the useful tags first; all tags kept", () => {
   assert.match(s.rows[2][1], /href="https:\/\/www.bean.ca\/".*>bean.ca</);
   assert.equal(s.tags.length, 6); // no _freq, no @type/@id
   assert.deepEqual(s.osm, { type: "node", id: 5 });
-  // Timetable rows come from the transit plugin's facts (js/plugins/transit/index.js).
+  // Timetable rows come from the transit plugin's facts (js/map/plugins/transit/index.js).
   const fields = fieldsFor({ tags: { type: "route" } });
   // A night bus: no waits to show; times past midnight as clock times.
   const night = summarize({ type: "route", "_transit.every": "peak – · midday – · evening –", "_transit.weekdays": "24:00–26:10" }, { fields });
@@ -75,7 +75,7 @@ test("what's under a click: points, then lines, then the smallest area", () => {
   assert.ok(interesting({ name: "x" }) && !interesting({ source: "survey", type: "multipolygon" }));
 });
 
-import { withoutExcluded } from "../js/core/spec.js";
+import { withoutExcluded } from "../js/map/core/spec.js";
 test("layers leave out the features they exclude, and can bring them back", () => {
   const fc = { type: "FeatureCollection", features: [1, 2, 3].map((id) => ({ properties: { "@type": "way", "@id": id } })) };
   const less = withoutExcluded(fc, [{ ref: "way/2", name: "BC Ale Trail" }]);
@@ -84,7 +84,7 @@ test("layers leave out the features they exclude, and can bring them back", () =
   assert.equal(withoutExcluded(less, [{ ref: "way/1" }]).features.length, 2);
 });
 
-import { namedLayer } from "../js/core/spec.js";
+import { namedLayer } from "../js/map/core/spec.js";
 test("layers found by name are labelled as OSM spells them", () => {
   assert.equal(namedLayer("mcdonalds", { tags: { amenity: "fast_food", brand: "McDonald's" }, types: "nwr" }, "", []).label, "McDonald's");
   assert.equal(namedLayer("victoria park", { tags: { leisure: "park", name: "Victoria Park" }, types: "nwr" }, "", []).label, "Victoria Park");
@@ -92,7 +92,7 @@ test("layers found by name are labelled as OSM spells them", () => {
 });
 
 test("what's here: municipalities and neighbourhoods, not regions or counties (their outlines cost too much)", async () => {
-  const { makeFilter } = await import("../js/core/filters.js");
+  const { makeFilter } = await import("../js/map/core/filters.js");
   const bounds = makeFilter(["hereBounds"]);
   const b = (level, name = "X") => ({ type: "boundary", boundary: "administrative", admin_level: String(level), name });
   assert.ok(bounds(b(8, "Victoria"), "relation"));
@@ -102,7 +102,7 @@ test("what's here: municipalities and neighbourhoods, not regions or counties (t
 });
 
 test("what's here: a building, not the pieces it's drawn in 3D with", async () => {
-  const { makeFilter } = await import("../js/core/filters.js");
+  const { makeFilter } = await import("../js/map/core/filters.js");
   const rest = makeFilter(["hereRest"]);
   assert.ok(rest({ building: "yes", name: "British Columbia Parliament Buildings", office: "government" }, "relation"));
   assert.ok(!rest({ "building:part": "yes", height: "21", "roof:shape": "flat" }, "way"));
@@ -111,7 +111,7 @@ test("what's here: a building, not the pieces it's drawn in 3D with", async () =
 });
 
 test("what's here: not a country's land, a treaty or a country's defaults, whose boxes span the world", async () => {
-  const { makeFilter } = await import("../js/core/filters.js");
+  const { makeFilter } = await import("../js/map/core/filters.js");
   const rest = makeFilter(["hereRest"]);
   assert.ok(!rest({ type: "land_area", name: "France (terres)", admin_level: "2", land_area: "administrative" }, "relation"));
   assert.ok(!rest({ type: "treaty", name: "Organization of the Black Sea Economic Cooperation" }, "relation"));

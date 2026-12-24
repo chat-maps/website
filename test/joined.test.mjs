@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { throughPlugins, SKI_RUNS } from "./plugins.helper.mjs";
-import { joinPieces } from "../js/core/joined.js";
-import { summarize } from "../js/core/featureinfo.js";
+import { joinPieces } from "../js/map/core/joined.js";
+import { summarize } from "../js/map/core/featureinfo.js";
 
 const way = (id, props, ...coords) => ({ type: "Feature", properties: { "@type": "way", "@id": id, ...props }, geometry: { type: "LineString", coordinates: coords } });
 

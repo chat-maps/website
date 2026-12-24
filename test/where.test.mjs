@@ -1,9 +1,9 @@
-// Tests for js/core/where.js: filters on a layer's fields. Run: npm test
+// Tests for js/map/core/where.js: filters on a layer's fields. Run: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isFilter, filterTest, opsFor, describeFilter, addFilter } from "../js/core/where.js";
-import { withoutExcluded, emptySpec, pluginLayer } from "../js/core/spec.js";
-import { toDoc, fromDoc } from "../js/core/mapdoc.js";
+import { isFilter, filterTest, opsFor, describeFilter, addFilter } from "../js/map/core/where.js";
+import { withoutExcluded, emptySpec, pluginLayer } from "../js/map/core/spec.js";
+import { toDoc, fromDoc } from "../js/map/core/mapdoc.js";
 
 const money = (v) => `$${v / 1000}k`;
 const FIELDS = [
@@ -90,7 +90,7 @@ test("where: saved with the map, broken ones left out", () => {
 });
 
 // ---- filters asked for in the chat ----
-import { filterRequest } from "../js/core/where.js";
+import { filterRequest } from "../js/map/core/where.js";
 
 const HOUSE = [
   { key: "sheet.c3", label: "Date listed" },
@@ -184,7 +184,7 @@ test("filterRequest: not other messages", () => {
 });
 
 // ---- colour by a field, asked for in the chat ----
-import { colorRequest } from "../js/core/where.js";
+import { colorRequest } from "../js/map/core/where.js";
 
 test("colorRequest: a field to colour by, named after 'by'; several that fit are a choice; only fields that colour", () => {
   const COLOURS = HOUSE.map((f) => (f.type === "number" || f.classes ? { ...f, colorBy: f.label } : f));
@@ -201,7 +201,7 @@ test("colorRequest: a field to colour by, named after 'by'; several that fit are
 });
 
 // ---- hiding a value of a field whose classes come from the data ----
-import { fieldsFor, fitFields } from "../js/plugins/index.js";
+import { fieldsFor, fitFields } from "../js/map/plugins/index.js";
 
 test("filterRequest: 'drop amtrak' hides one operator of transit routes, and it stays hidden", () => {
   const layer = { id: "L1", label: "transit", tags: { type: "route", route: ["bus", "train"] }, types: "rel" };
@@ -238,8 +238,8 @@ test("filterRequest: 'exclude indian' hides a cuisine of restaurants", () => {
 });
 
 // ---- the editor's filter cards (chat-maps/website#168) ----
-import { filterCard, toggleValue, setMatch } from "../js/core/where.js";
-import { filterChoices } from "../js/plugins/index.js";
+import { filterCard, toggleValue, setMatch } from "../js/map/core/where.js";
+import { filterChoices } from "../js/map/plugins/index.js";
 
 const HAS = { key: "inside.has", prop: "_inside.has", label: "has", fit: true, multiple: true, missing: "none", none: "nothing mapped inside", classes: [] };
 const PARKS = [{ "_inside.has": "dog park;soccer field;playground" }, { "_inside.has": "dog park;playground" }, { "_inside.has": "soccer field" }, {}];

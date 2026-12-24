@@ -2,11 +2,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { holesOf, holeName, parOf, summaryOf, sizeOf, coursesOf } from "../js/plugins/golf/index.js";
-import { fieldsFor, enrichLayer } from "../js/plugins/index.js";
-import { prepareCatalog } from "../js/core/catalog.js";
-import { emptySpec } from "../js/core/spec.js";
-import { interpret } from "../js/core/interpret.js";
+import { holesOf, holeName, parOf, summaryOf, sizeOf, coursesOf } from "../js/map/plugins/golf/index.js";
+import { fieldsFor, enrichLayer } from "../js/map/plugins/index.js";
+import { prepareCatalog } from "../js/map/core/catalog.js";
+import { emptySpec } from "../js/map/core/spec.js";
+import { interpret } from "../js/map/core/interpret.js";
 
 const catalog = prepareCatalog(JSON.parse(readFileSync(new URL("../data/catalog.json", import.meta.url), "utf8")));
 let id = 0;

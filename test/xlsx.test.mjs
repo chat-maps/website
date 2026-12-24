@@ -1,7 +1,7 @@
-// Unit tests for js/core/xlsx.js. Run: npm test
+// Unit tests for js/map/core/xlsx.js. Run: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readXlsx, formatKind, excelDate } from "../js/core/xlsx.js";
+import { readXlsx, formatKind, excelDate } from "../js/map/core/xlsx.js";
 import { makeXlsx } from "./xlsx.helper.mjs";
 
 test("xlsx: sheets, shared strings, numbers, dates, money, percentages and links", async () => {

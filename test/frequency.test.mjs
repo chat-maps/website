@@ -1,9 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { prepareCatalog } from "../js/core/catalog.js";
-import { emptySpec, applyActions } from "../js/core/spec.js";
-import { parseRequest } from "../js/core/parse.js";
+import { prepareCatalog } from "../js/map/core/catalog.js";
+import { emptySpec, applyActions } from "../js/map/core/spec.js";
+import { parseRequest } from "../js/map/core/parse.js";
 
 const catalog = prepareCatalog(JSON.parse(readFileSync(new URL("../data/catalog.json", import.meta.url), "utf8")));
 

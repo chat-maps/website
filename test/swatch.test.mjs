@@ -2,7 +2,7 @@
 // its own colour, which nothing on the map is drawn in.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { swatchSVG, swatchColors } from "../js/core/svg.js";
+import { swatchSVG, swatchColors } from "../js/map/core/svg.js";
 
 const field = { key: "chain.kind", prop: "_chain.kind", classes: [{ value: "chain", color: "#7c3aed" }, { value: "local", color: "#f59e0b" }, { value: "independent", color: "#16a34a" }], missing: "unknown" };
 const at = (kind) => ({ type: "Feature", properties: { "_chain.kind": kind }, geometry: { type: "Point", coordinates: [0, 0] } });

@@ -1,12 +1,12 @@
-// How many each holds (js/plugins/capacity): sorting by a number field and
+// How many each holds (js/map/plugins/capacity): sorting by a number field and
 // its total in the layer's panel. Issue #6.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { enrichLayer, fitFields, fieldsFor } from "../js/plugins/index.js";
-import { layerSummary, sortItems } from "../js/core/layerbar.js";
-import { summarize } from "../js/core/featureinfo.js";
-import { capacityOf, kindFor } from "../js/plugins/capacity/index.js";
+import { enrichLayer, fitFields, fieldsFor } from "../js/map/plugins/index.js";
+import { layerSummary, sortItems } from "../js/map/core/layerbar.js";
+import { summarize } from "../js/map/core/featureinfo.js";
+import { capacityOf, kindFor } from "../js/map/plugins/capacity/index.js";
 
 let id = 0;
 const place = (tags, extra = {}) => ({ type: "Feature", geometry: { type: "Point", coordinates: [-80.5, 43.45] }, properties: { "@type": "node", "@id": ++id, ...tags, ...extra } });

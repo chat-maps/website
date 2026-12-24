@@ -3,13 +3,13 @@
 // two, not the tiles. Every key starts with its area's ("0a~": a part of the planet,
 // tools/goblin/areas.mjs, #346), and a block is a zstd frame of its own (an older
 // build's: with its part's dictionary). What the build and the reader share, and the reader.
-import { norm } from "../core/filters.js";
+import { norm } from "../map/core/filters.js";
 import { zstdDecoder } from "./zstd.js";
 import { unpack } from "./unpack.js";
 import { CELL } from "./codec.js";
 import { lonFromX, latFromY } from "../gob/mercator.js";
 
-// The decoder's wasm, beside this file: found from js/core/ too, where the page's bundle is
+// The decoder's wasm, beside this file: found from js/map/core/ too, where the page's bundle is
 // (tools/build.mjs BUNDLE_DIR).
 const ZSTD_WASM = new URL("../goblin/zstddec.wasm", import.meta.url);
 
@@ -552,8 +552,8 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch, decod
   return { index, cells, areasFor, search, searchColumns, plan, warm, traffic };
 }
 
-/** A names row as a feature for js/core/pins.js: its names, kind and address, at its
- *  point, or as a square of its size round it (so js/core/pins.js weighs a campus over a
+/** A names row as a feature for js/map/core/pins.js: its names, kind and address, at its
+ *  point, or as a square of its size round it (so js/map/core/pins.js weighs a campus over a
  *  building, and takes a neighbourhood's outline and its point for one place). */
 export function nameFeature(r) {
   const [k, v] = r.kind ? [r.kind.slice(0, r.kind.indexOf("=")), r.kind.slice(r.kind.indexOf("=") + 1)] : [];
@@ -569,7 +569,7 @@ export function nameFeature(r) {
   return { type: "Feature", properties, ...where, point: [x, y], geometry: { type: "Polygon", coordinates: [[[x - dx, y - dy], [x + dx, y - dy], [x + dx, y + dy], [x - dx, y + dy], [x - dx, y - dy]]] } };
 }
 
-/** An addr row as a feature for js/core/pins.js addressMatches. */
+/** An addr row as a feature for js/map/core/pins.js addressMatches. */
 export function addressFeature(r) {
   return { type: "Feature", properties: { "addr:housenumber": r.number, "addr:street": r.street, ...(r.city ? { "addr:city": r.city } : {}) }, geometry: { type: "Point", coordinates: [+r.x / E7, +r.y / E7] } };
 }

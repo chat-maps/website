@@ -18,7 +18,7 @@ const DATA = /files\.furfle\.com\/site\/goblin|openplanetdata\.com\/.*\.gob/;
 
 async function visit(ctx, url) {
   const page = await ctx.newPage();
-  // Requests from the page and its workers (the GOB is read in one: js/core/gobworker.js).
+  // Requests from the page and its workers (the GOB is read in one: js/map/core/gobworker.js).
   let bytes = 0, requests = 0;
   const tally = async (r) => { if (!DATA.test(r.url())) return; const z = await r.sizes().catch(() => null); requests++; bytes += z ? z.responseBodySize + z.responseHeadersSize : 0; };
   page.on("requestfinished", tally);

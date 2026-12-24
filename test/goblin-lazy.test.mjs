@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { encodeTile, decodeTile, Lazy, tagOf, tagsFor } from "../js/goblin/codec.js";
-import { matchRules } from "../js/core/rules.js";
+import { matchRules } from "../js/map/core/rules.js";
 
 const recs = [];
 for (let i = 0; i < 40; i++) {

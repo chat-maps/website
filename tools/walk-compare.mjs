@@ -1,5 +1,5 @@
 // Walking distances from pins, worked out on the GOB's ways and on the
-// basemap's OpenFreeMap tiles (js/core/ofmways.js), side by side: how far
+// basemap's OpenFreeMap tiles (js/map/core/ofmways.js), side by side: how far
 // apart they are, what each can't reach, and what each costs to read.
 // Issue #117: whether routing can move from the GOB to the tiles.
 //
@@ -8,9 +8,9 @@
 // For each pin, the same 300 points around it (seeded), each walked to on
 // both; differences are the tiles' distance less the GOB's.
 
-import { walkways } from "../js/core/data.js";
-import { ofmWalkways } from "../js/core/ofmways.js";
-import { buildGraph, distancesFrom, walkTo } from "../js/core/routing.js";
+import { walkways } from "../js/map/core/data.js";
+import { ofmWalkways } from "../js/map/core/ofmways.js";
+import { buildGraph, distancesFrom, walkTo } from "../js/map/core/routing.js";
 
 const PINS = [
   { name: "Kitchener, City Hall", at: [-80.4925, 43.4516] },

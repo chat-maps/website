@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { openNames } from "../js/goblin/names.js";
-import { geometryArea } from "../js/core/measure.js";
+import { geometryArea } from "../js/map/core/measure.js";
 import { goblin } from "./goblin.helper.mjs";
 
 test("goblin names: a row's area its shape's, a huge one's too, in eighths (#857)", async () => {

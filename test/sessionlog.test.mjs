@@ -1,7 +1,7 @@
-// Tests for js/core/sessionlog.js. Run: npm test
+// Tests for js/map/core/sessionlog.js. Run: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { logEvent, setContext, formatLog, clearLog, restoreLog } from "../js/core/sessionlog.js";
+import { logEvent, setContext, formatLog, clearLog, restoreLog } from "../js/map/core/sessionlog.js";
 
 test("formatLog includes context, multi-line entries and final state", () => {
   clearLog();

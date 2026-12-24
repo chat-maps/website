@@ -1,7 +1,7 @@
-// Tests for a map's picture in the maps list (js/core/thumb.js). Run: npm test
+// Tests for a map's picture in the maps list (js/map/core/thumb.js). Run: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { thumbProjector, drawThumb } from "../js/core/thumb.js";
+import { thumbProjector, drawThumb } from "../js/map/core/thumb.js";
 
 test("map picture: the box fills the picture's shape, centred, with a margin", () => {
   // A tall box in a wide picture: as tall as the picture less the margin, centred across.

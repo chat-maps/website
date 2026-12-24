@@ -1,16 +1,16 @@
 // Checks a name index's tiers table (goblin-rs names, tools/goblin-rs/src/names.rs) through
 // js/goblin/names.js as the browser reads it, against its local table's rows (every place
 // pins suggest, under its z10 cell): each group, worked out again here from those, keeps as
-// many places and as likely (js/core/pins.js placeScore and the QRank in its flags) as the
+// many places and as likely (js/map/core/pins.js placeScore and the QRank in its flags) as the
 // table's, at most 8 and 3 of a name; no group is missing or more; the table has no top table
 // beside it; and names.js likeliest finds a sample of groups' rows, by their cells and starts.
 // A z10 or z12 cell's group is there only if the local table has too many of its start in its z10
-// cell for js/core/namesearch.js to read (LOCAL_BLOCKS): one left out mustn't be such a one.
+// cell for js/map/core/namesearch.js to read (LOCAL_BLOCKS): one left out mustn't be such a one.
 //   node tools/goblin/sametiers.mjs NAMES_DIR
 import { readFileSync } from "node:fs";
 import { openNames, nameFeature, cellOf, likeliest, TIER_ZOOMS, tierLetters } from "../../js/goblin/names.js";
-import { placeScore } from "../../js/core/pins.js";
-import { LOCAL_BLOCKS } from "../../js/core/namesearch.js";
+import { placeScore } from "../../js/map/core/pins.js";
+import { LOCAL_BLOCKS } from "../../js/map/core/namesearch.js";
 
 const [dir] = process.argv.slice(2);
 if (!dir) throw new Error("usage: sametiers.mjs NAMES_DIR");

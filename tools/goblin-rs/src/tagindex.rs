@@ -55,7 +55,7 @@ pub const F: u32 = 8;
 /// France.)
 pub const LIST_KEYS: [(&str, &str); 4] = [("cuisine", "cuisine~"), ("healthcare:speciality", "healthcare:speciality~"), ("sport", "sport~"), ("vending", "vending~")];
 
-/// A list's parts, as js/core/rules.js's "~" match has them: split on ";", trimmed; none
+/// A list's parts, as js/map/core/rules.js's "~" match has them: split on ";", trimmed; none
 /// empty, none twice.
 pub fn parts(v: &str) -> Vec<&str> {
     let mut out: Vec<&str> = Vec::new();

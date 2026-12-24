@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-// A stand-in for js/core/gobworker.js: 600 named trails, each read in two
+// A stand-in for js/map/core/gobworker.js: 600 named trails, each read in two
 // pieces that don't meet, and a footway of the same name between them (as
 // Utah's ski runs: 1,582 names with loose ends, issue #282).
 const N = 600;
@@ -23,7 +23,7 @@ globalThis.Worker = class {
 };
 
 test("every named line's gaps are looked for, not the first 500 names' only (#282)", async () => {
-  const { fetchLayer } = await import("../js/core/data.js");
+  const { fetchLayer } = await import("../js/map/core/data.js");
   const r = await fetchLayer({ id: "L1", label: "trails", tags: { highway: "path" }, types: "w" }, [-0.1, -0.1, 1.6, 1.1]);
   assert.equal(new Set(asked).size, N);
   assert.equal(r.geojson.features.filter((f) => f.properties.highway === "footway").length, N, "every gap filled");

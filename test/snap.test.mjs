@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { snapLine, tileClass } from "../js/core/snap.js";
+import { snapLine, tileClass } from "../js/map/core/snap.js";
 
 // Way 886043876, a sidewalk in Kitchener: as the sidecar has it (its two ends), and as
 // OpenStreetMap does (the basemap's line).

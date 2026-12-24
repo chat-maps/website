@@ -1,5 +1,5 @@
 // Bench: sends the cases in tools/bench-cases.mjs through the app's own path
-// from message to map (js/core/interpret.js) and checks the resulting map.
+// from message to map (js/map/core/interpret.js) and checks the resulting map.
 //
 //   node tools/bench.mjs [filter] [--holdout] [--out results.json]
 //
@@ -7,10 +7,10 @@
 // cases instead (real messages; see tools/bench-cases.mjs): only the score.
 
 import { readFileSync, writeFileSync } from "node:fs";
-import { prepareCatalog, parseTagGuess } from "../js/core/catalog.js";
-import { emptySpec, featureToLayer, syncCounter, pluginLayer, layerKey } from "../js/core/spec.js";
-import { findPlaces } from "../js/core/places.js";
-import { interpret } from "../js/core/interpret.js";
+import { prepareCatalog, parseTagGuess } from "../js/map/core/catalog.js";
+import { emptySpec, featureToLayer, syncCounter, pluginLayer, layerKey } from "../js/map/core/spec.js";
+import { findPlaces } from "../js/map/core/places.js";
+import { interpret } from "../js/map/core/interpret.js";
 import { localPlacesFetch } from "./local-places.mjs";
 import { STARTS, CASES, HOLDOUT } from "./bench-cases.mjs";
 

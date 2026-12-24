@@ -1,11 +1,11 @@
-// Walking routes in the browser (js/core/routing.js) and walking distance
-// from pins (js/core/distance.js nearestWalk). Issue #58.
+// Walking routes in the browser (js/map/core/routing.js) and walking distance
+// from pins (js/map/core/distance.js nearestWalk). Issue #58.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildGraph, distancesFrom, walkTo, route, WALK_RULES } from "../js/core/routing.js";
-import { nearestWalk, distanceTo } from "../js/core/distance.js";
-import { matchRules } from "../js/core/rules.js";
+import { buildGraph, distancesFrom, walkTo, route, WALK_RULES } from "../js/map/core/routing.js";
+import { nearestWalk, distanceTo } from "../js/map/core/distance.js";
+import { matchRules } from "../js/map/core/rules.js";
 
 const near = (a, b, tol = 3) => assert.ok(Math.abs(a - b) <= tol, `${a} ≈ ${b}`);
 // About 111 m per 0.001° of latitude; at 43.45° N, about 80.7 m per 0.001° of longitude.
@@ -82,7 +82,7 @@ test("the panel's distance: walking, as the crow flies while it's worked out or 
   const w = nearestWalk(across, pins, [walk], walkTo);
   assert.equal(w.how, "walk");
   near(w.metres, 757, 4);
-  const { walkLine } = await import("../js/core/distance.js");
+  const { walkLine } = await import("../js/map/core/distance.js");
   const line = walkLine(pins, w);
   assert.deepEqual(line[0], [X(0), Y(0)], "from the pin");
   assert.deepEqual(line.at(-1), [X(0), Y(1)], "to the thing");

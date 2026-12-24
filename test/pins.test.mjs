@@ -1,12 +1,12 @@
-// Tests for pins (js/core/pins.js) and pinning by address in the chat. Run: npm test
+// Tests for pins (js/map/core/pins.js) and pinning by address in the chat. Run: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { makeFilter } from "../js/core/filters.js";
-import { parseAddress, addressPrefix, streetKey, addressMatches, houseNumbers, pinNameIn, pinTextIn, namedPins, pinsForName, nameSuggestions, pinRemoval, pinRename, pinAt, pinsSVG, pinsGeoJSON, suggestionLines, withAreaPlaces, crossingIn, crossingPins } from "../js/core/pins.js";
-import { prepareCatalog } from "../js/core/catalog.js";
-import { emptySpec, featureToLayer } from "../js/core/spec.js";
-import { interpret } from "../js/core/interpret.js";
+import { makeFilter } from "../js/map/core/filters.js";
+import { parseAddress, addressPrefix, streetKey, addressMatches, houseNumbers, pinNameIn, pinTextIn, namedPins, pinsForName, nameSuggestions, pinRemoval, pinRename, pinAt, pinsSVG, pinsGeoJSON, suggestionLines, withAreaPlaces, crossingIn, crossingPins } from "../js/map/core/pins.js";
+import { prepareCatalog } from "../js/map/core/catalog.js";
+import { emptySpec, featureToLayer } from "../js/map/core/spec.js";
+import { interpret } from "../js/map/core/interpret.js";
 import { localPlacesFetch } from "../tools/local-places.mjs";
 
 test("addresses in messages", () => {

@@ -1,8 +1,8 @@
-// Tests for filling gaps in a layer's named lines (js/core/gaps.js). Run: npm test
+// Tests for filling gaps in a layer's named lines (js/map/core/gaps.js). Run: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { looseEnds, gapFillers } from "../js/core/gaps.js";
-import { makeFilter } from "../js/core/filters.js";
+import { looseEnds, gapFillers } from "../js/map/core/gaps.js";
+import { makeFilter } from "../js/map/core/filters.js";
 
 const way = (id, name, coords, tags = {}) => ({ type: "Feature", geometry: { type: "LineString", coordinates: coords }, properties: { "@type": "way", "@id": id, name, ...tags } });
 

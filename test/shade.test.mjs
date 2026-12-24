@@ -1,7 +1,7 @@
 // Shaded areas (style.shade): choropleths, filled strongly, under the other layers.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildSVG, drawOrder, swatchSVG, swatchColors, SHADE_OPACITY, AREA_OPACITY, subRowKind } from "../js/core/svg.js";
+import { buildSVG, drawOrder, swatchSVG, swatchColors, SHADE_OPACITY, AREA_OPACITY, subRowKind } from "../js/map/core/svg.js";
 
 const square = (x, y, d = 0.2) => ({ type: "Polygon", coordinates: [[[x, y], [x + d, y], [x + d, y + d], [x, y + d], [x, y]]] });
 const style = (extra = {}) => ({ color: "#2563eb", width: 2, dash: false, fill: true, labels: false, visible: true, outline: true, ...extra });

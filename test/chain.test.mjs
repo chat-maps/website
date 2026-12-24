@@ -2,11 +2,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { chainsOf, nameKey } from "../js/plugins/chain/index.js";
-import { fieldsFor } from "../js/plugins/index.js";
-import { prepareCatalog } from "../js/core/catalog.js";
-import { emptySpec } from "../js/core/spec.js";
-import { interpret } from "../js/core/interpret.js";
+import { chainsOf, nameKey } from "../js/map/plugins/chain/index.js";
+import { fieldsFor } from "../js/map/plugins/index.js";
+import { prepareCatalog } from "../js/map/core/catalog.js";
+import { emptySpec } from "../js/map/core/spec.js";
+import { interpret } from "../js/map/core/interpret.js";
 
 const catalog = prepareCatalog(JSON.parse(readFileSync(new URL("../data/catalog.json", import.meta.url), "utf8")));
 let id = 0;

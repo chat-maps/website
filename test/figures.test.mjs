@@ -1,14 +1,14 @@
 // Figures from a source plugin's data, said in chat ("renters by
-// neighbourhood", "now median rent"): js/core/parse.js reads them from the
+// neighbourhood", "now median rent"): js/map/core/parse.js reads them from the
 // plugins' figures and figureLevels (here the census plugin's), and
-// applyActions (js/core/spec.js) adds or recolours the plugin's layer.
+// applyActions (js/map/core/spec.js) adds or recolours the plugin's layer.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { prepareCatalog } from "../js/core/catalog.js";
-import { emptySpec, applyActions } from "../js/core/spec.js";
-import { parseRequest } from "../js/core/parse.js";
-import census, { censusFields } from "../js/plugins/census/index.js";
+import { prepareCatalog } from "../js/map/core/catalog.js";
+import { emptySpec, applyActions } from "../js/map/core/spec.js";
+import { parseRequest } from "../js/map/core/parse.js";
+import census, { censusFields } from "../js/map/plugins/census/index.js";
 
 const catalog = prepareCatalog(JSON.parse(readFileSync(new URL("../data/catalog.json", import.meta.url), "utf8")));
 const say = (spec, text) => {

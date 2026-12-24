@@ -10,7 +10,7 @@ import { gzipSync } from "node:zlib";
 import { execFileSync } from "node:child_process";
 import { openGoblin } from "../js/goblin/index.js";
 import { murmur3, hashOf } from "../js/goblin/tags.js";
-import { matchRules } from "../js/core/rules.js";
+import { matchRules } from "../js/map/core/rules.js";
 import { TABLES } from "../js/sql/tables.js";
 import { goblin } from "./goblin.helper.mjs";
 import { boxOf } from "../js/goblin/tilesbin.js";

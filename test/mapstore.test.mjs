@@ -1,10 +1,10 @@
-// Tests for js/core/mapstore.js and session-log restore. Run: npm test
+// Tests for js/map/core/mapstore.js and session-log restore. Run: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createMapStore, memoryBackend, migrateLegacy } from "../js/core/mapstore.js";
-import { newId, idTime } from "../js/core/ids.js";
-import { toDoc } from "../js/core/mapdoc.js";
-import { logEvent, snapshotLog, restoreLog, formatLog, clearLog } from "../js/core/sessionlog.js";
+import { createMapStore, memoryBackend, migrateLegacy } from "../js/map/core/mapstore.js";
+import { newId, idTime } from "../js/map/core/ids.js";
+import { toDoc } from "../js/map/core/mapdoc.js";
+import { logEvent, snapshotLog, restoreLog, formatLog, clearLog } from "../js/map/core/sessionlog.js";
 
 const spec = {
   title: "KW", titleSet: true, places: ["Kitchener"], bbox: [-80.6, 43.4, -80.4, 43.5],
@@ -138,7 +138,7 @@ test("session log entries survive a reload", () => {
 });
 
 test("changedAgo", async () => {
-  const { changedAgo } = await import("../js/core/mapstore.js");
+  const { changedAgo } = await import("../js/map/core/mapstore.js");
   const now = Date.UTC(2026, 11, 9, 12);
   assert.equal(changedAgo(now - 5000, now), "just now");
   assert.equal(changedAgo(now - 5 * 60e3, now), "5 min ago");

@@ -2,7 +2,7 @@
 // only its kinds' pieces are read, not every one (js/goblin/kinds.js mayMatch). Run: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { makeFilter } from "../js/core/filters.js";
+import { makeFilter } from "../js/map/core/filters.js";
 import { kindKeysFor, kindsFor } from "../js/goblin/kinds.js";
 
 const layer = (l) => makeFilter(["layer", l]);

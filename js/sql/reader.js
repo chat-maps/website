@@ -3,13 +3,13 @@
 // the size of the shared buffer.
 import { openNames, areaSteps } from "../goblin/names.js";
 import { decodePool } from "../goblin/namesdecode.js";
-import { searchPlaces, describePlace, cutShort } from "../core/places.js";
-import { boundaryOf } from "../core/boundaries.js";
-import { rangeFetch } from "../core/rangefetch.js";
+import { searchPlaces, describePlace, cutShort } from "../map/core/places.js";
+import { boundaryOf } from "../map/core/boundaries.js";
+import { rangeFetch } from "../map/core/rangefetch.js";
 import { openGoblin, featureTag } from "../goblin/index.js";
-import { filterFor } from "../core/filters.js";
+import { filterFor } from "../map/core/filters.js";
 import { neat, toBin } from "./shapebin.js";
-import { labelPoint, geometryArea } from "../core/measure.js";
+import { labelPoint, geometryArea } from "../map/core/measure.js";
 import { qrankIn } from "../goblin/qrank.js";
 import { armsOf } from "./junctions.js";
 import { KEYS as KIND_KEYS } from "../goblin/kinds.js";
@@ -29,7 +29,7 @@ function withinBudget() {
   if (spent > budget) throw new Error(`over budget: this query has read ${mb(spent)}, over its ${mb(budget)} budget`);
 }
 const logged = (url, init) => (stopped ? Promise.reject(new Error("stopped")) : counted(fetch, url, init));
-// (Places' files a range at its own address: js/core/rangefetch.js.)
+// (Places' files a range at its own address: js/map/core/rangefetch.js.)
 const loggedRanges = (url, init) => counted(rangeFetch, url, init);
 // The map's data's reads: pois' query is one big read, so stopped at its next fetch past
 // the budget; and a query's reads still going once it's over (it failed, say) none of
@@ -301,7 +301,7 @@ function finish(scan, chunks) {
 }
 
 // pois: the map's data (a goblin sidecar, js/goblin/index.js) in a box, with a tag
-// (rules, js/core/rules.js: [{ amenity: "cafe" }]): every feature at once, one batch.
+// (rules, js/map/core/rules.js: [{ amenity: "cafe" }]): every feature at once, one batch.
 // kind: the tag's "key=value"; osm: "n123", "w45", "r6"; x and y: its point (a shape's,
 // its box's middle); tags, JSON; shape, its GeoJSON geometry; members, a relation's as JSON
 // ([{ osm: "n123", role: "platform" }, …]; [] for a node or a way).
@@ -785,7 +785,7 @@ async function placeId({ placeId: place }) {
 }
 
 // The place a search for a name finds first, or null; not one found by a word cut short
-// (within(geom, 'Europe'): European Business School, a campus; js/core/places.js cutShort):
+// (within(geom, 'Europe'): European Business School, a campus; js/map/core/places.js cutShort):
 // an error, saying what it would have been.
 async function placeCalled(place) {
   const found = (await searchPlaces(place, { limit: 1, fetch: loggedRanges }))[0];
@@ -794,7 +794,7 @@ async function placeCalled(place) {
 }
 
 // A place's outline, for within(): by OSM id ("r2062153"), or the place a search for its
-// name finds first (js/core/places.js, as the map's own search: "Kitchener" is Ontario's).
+// name finds first (js/map/core/places.js, as the map's own search: "Kitchener" is Ontario's).
 // An id the boundaries don't have, a relation's: its own shape, from the map's data (#799:
 // a park's, a lake's), if it's an area (a route has no inside).
 async function outline({ place }) {

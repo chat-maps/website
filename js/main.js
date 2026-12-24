@@ -1,57 +1,57 @@
-import { loadCatalog, resolveFeature } from "./core/catalog.js";
-import { neighbourCandidates } from "./core/boundaries.js";
-import { placement } from "./core/adjoin.js";
-import { namesBrands, withBrands, loadBrandLists } from "./core/brands.js";
-import { warmUp as warmData, warmLayer, fullShapes, NAMES_URL, usingGoblin, takeTraffic, takeReadTime, sessionDownloads, fetchLayer, mapCountries, fetchOutline, describeQuery, progressDetail, layersDetail, findNamed, fromNameIndex, thingsIn, boundariesIn, findAddress, namedFeatures, containersAt, mallAt, adminLevelOf, bytesFor, isLight, primeSize, sizeOf } from "./core/data.js";
-import { PIN_COLOR, pinsGeoJSON, pinAt, pinName, pinTextIn, addressPrefix, addressMatches, pinNameIn, nameSuggestions, suggestionLines, withAreaPlaces, crossingIn, crossingPins } from "./core/pins.js";
-import { summarize, summaryHTML, hitTest } from "./core/featureinfo.js";
-import { snapLine, tileClass } from "./core/snap.js";
-import { searchPlaces, findPlaces, describePlace, warmPlaces, NEARBY_KM } from "./core/places.js";
-import { placeSlot, placesFirst, layerSuggestions } from "./core/placeslot.js";
-import { interpret } from "./core/interpret.js";
-import { isUndo, isStartOver, isAllOfThem } from "./core/parse.js";
-import { mainBox, areaBox } from "./core/mainbox.js";
-import { boxPolygon, unionBox, clipToArea, outsideArea, areaOutline, insideOnly, featureInArea, inArea } from "./core/area.js";
-import { labelGeoJSON, labelColor, backdropAreas, labelText, mergeLines, ownColor } from "./core/labels.js";
-import { corridors, sideBySide } from "./core/bundle.js";
-import { joinPieces } from "./core/joined.js";
-import { markDirections } from "./core/direction.js";
-import { measure } from "./core/measure.js";
-import { createSampler, browserTileLoader, profile, profileSVG, TERRAIN_CREDIT, TERRAIN_URL } from "./core/elevation.js";
-import { steepShare, shading, STEEP_SHARE } from "./core/relief.js";
-import { byZoom, zoomFactor, ARROWS_FROM, ROUTES_FROM } from "./core/zoom.js";
-import { smallAreaMarkers, markerSize, marksSmallAreas, withAreaColours } from "./core/markers.js";
-import { LABEL_SIZE, featureRef, withoutExcluded, isStopLayer, routeStops, emptySpec, describeArea, describeLayer, setConcept, featureToLayer, syncCounter, isUnsure, alternativesFor, applyAlternative, applyActions, layerKey } from "./core/spec.js";
-import { filterTest, OP_WORDS, describeFilter, addFilter, filterCard, toggleValue, setMatch } from "./core/where.js";
-import { formatTags } from "./core/catalog.js";
-import { logEvent, setContext, captureErrors, formatLog, snapshotLog, restoreLog, clearLog } from "./core/sessionlog.js";
-import { openMapStore, migrateLegacy } from "./core/mapstore.js";
-import { mapRows, byPlace, filterMaps, RECENT_MAPS } from "./core/mapslist.js";
-import { drawThumb } from "./core/thumb.js";
-import { exportGeoJSON } from "./core/geojsonexport.js";
-import { newId, isId } from "./core/ids.js";
-import { mapHash as mapHashOf, readMapHash } from "./core/maphash.js";
-import { heatRadius, heatIntensity, heatColor, HEAT_OPACITY, pointOf } from "./core/heat.js";
-import { levelAt } from "./core/dots.js";
-import { buildSVG, legendSize, creditLines, creditsHeight, swatchSVG, layerKind, swatchColors, legendSubRows, fillOpacity, drawOrder, subRowKind } from "./core/svg.js";
-import { NUMBER_COLORS, applyStyleFields, applyLater, standIns, ownColoured, colorables, fieldByKey, pluginCredits, slopeOf, placesOfKind, fitFields, filterChoices, summaryLines, sourceChoices, emptyNote, restyleForSource, takeStepTimes } from "./plugins/index.js";
-import { createProgress } from "./core/progress.js";
-import { streetsNear } from "./core/streets.js";
-import { shareLink, isShareHash, specFromHash } from "./core/sharelink.js";
-import { askOf } from "./core/ask.js";
-import { setupSheet, showPane, refresh as refreshSheet, isNarrow, sheetCover } from "./core/sheet.js";
-import { layerSummary, sortItems, sizeSorts, bboxOf, pointOn, inBox, thingCount } from "./core/layerbar.js";
-import { nearestWalk, walkLine } from "./core/distance.js";
-import { startCenter } from "./core/start.js";
-import { buildGraph, distancesFrom, walkTo } from "./core/routing.js";
-import { ofmWalkways, OFM_GRAPH } from "./core/ofmways.js";
-import { offerKind, selfKind, cutThings, cutAreas, areaCandidates, offers, completedBy, findCandidates, placeCache, withoutNested, MIN_COMPLETED } from "./core/expand.js";
-import { formatLength, formatArea } from "./core/measure.js";
-import { offerFor, loadChoice, restOutline, isBig, BIG_BYTES, readParts, countOf, kmBetween, heldWith, cardOn } from "./core/parts.js";
-import { downtownOf, circlePart, circleOutline, resized, MIN_KM, MAX_KM } from "./core/downtown.js";
-import { forMap, fullProperties } from "./core/mapdata.js";
-import { coarseIn, withShapes, metresPerPixel } from "./core/coarse.js";
-import { nameSearch } from "./core/namesearch.js";
+import { loadCatalog, resolveFeature } from "./map/core/catalog.js";
+import { neighbourCandidates } from "./map/core/boundaries.js";
+import { placement } from "./map/core/adjoin.js";
+import { namesBrands, withBrands, loadBrandLists } from "./map/core/brands.js";
+import { warmUp as warmData, warmLayer, fullShapes, NAMES_URL, usingGoblin, takeTraffic, takeReadTime, sessionDownloads, fetchLayer, mapCountries, fetchOutline, describeQuery, progressDetail, layersDetail, findNamed, fromNameIndex, thingsIn, boundariesIn, findAddress, namedFeatures, containersAt, mallAt, adminLevelOf, bytesFor, isLight, primeSize, sizeOf } from "./map/core/data.js";
+import { PIN_COLOR, pinsGeoJSON, pinAt, pinName, pinTextIn, addressPrefix, addressMatches, pinNameIn, nameSuggestions, suggestionLines, withAreaPlaces, crossingIn, crossingPins } from "./map/core/pins.js";
+import { summarize, summaryHTML, hitTest } from "./map/core/featureinfo.js";
+import { snapLine, tileClass } from "./map/core/snap.js";
+import { searchPlaces, findPlaces, describePlace, warmPlaces, NEARBY_KM } from "./map/core/places.js";
+import { placeSlot, placesFirst, layerSuggestions } from "./map/core/placeslot.js";
+import { interpret } from "./map/core/interpret.js";
+import { isUndo, isStartOver, isAllOfThem } from "./map/core/parse.js";
+import { mainBox, areaBox } from "./map/core/mainbox.js";
+import { boxPolygon, unionBox, clipToArea, outsideArea, areaOutline, insideOnly, featureInArea, inArea } from "./map/core/area.js";
+import { labelGeoJSON, labelColor, backdropAreas, labelText, mergeLines, ownColor } from "./map/core/labels.js";
+import { corridors, sideBySide } from "./map/core/bundle.js";
+import { joinPieces } from "./map/core/joined.js";
+import { markDirections } from "./map/core/direction.js";
+import { measure } from "./map/core/measure.js";
+import { createSampler, browserTileLoader, profile, profileSVG, TERRAIN_CREDIT, TERRAIN_URL } from "./map/core/elevation.js";
+import { steepShare, shading, STEEP_SHARE } from "./map/core/relief.js";
+import { byZoom, zoomFactor, ARROWS_FROM, ROUTES_FROM } from "./map/core/zoom.js";
+import { smallAreaMarkers, markerSize, marksSmallAreas, withAreaColours } from "./map/core/markers.js";
+import { LABEL_SIZE, featureRef, withoutExcluded, isStopLayer, routeStops, emptySpec, describeArea, describeLayer, setConcept, featureToLayer, syncCounter, isUnsure, alternativesFor, applyAlternative, applyActions, layerKey } from "./map/core/spec.js";
+import { filterTest, OP_WORDS, describeFilter, addFilter, filterCard, toggleValue, setMatch } from "./map/core/where.js";
+import { formatTags } from "./map/core/catalog.js";
+import { logEvent, setContext, captureErrors, formatLog, snapshotLog, restoreLog, clearLog } from "./map/core/sessionlog.js";
+import { openMapStore, migrateLegacy } from "./map/core/mapstore.js";
+import { mapRows, byPlace, filterMaps, RECENT_MAPS } from "./map/core/mapslist.js";
+import { drawThumb } from "./map/core/thumb.js";
+import { exportGeoJSON } from "./map/core/geojsonexport.js";
+import { newId, isId } from "./map/core/ids.js";
+import { mapHash as mapHashOf, readMapHash } from "./map/core/maphash.js";
+import { heatRadius, heatIntensity, heatColor, HEAT_OPACITY, pointOf } from "./map/core/heat.js";
+import { levelAt } from "./map/core/dots.js";
+import { buildSVG, legendSize, creditLines, creditsHeight, swatchSVG, layerKind, swatchColors, legendSubRows, fillOpacity, drawOrder, subRowKind } from "./map/core/svg.js";
+import { NUMBER_COLORS, applyStyleFields, applyLater, standIns, ownColoured, colorables, fieldByKey, pluginCredits, slopeOf, placesOfKind, fitFields, filterChoices, summaryLines, sourceChoices, emptyNote, restyleForSource, takeStepTimes } from "./map/plugins/index.js";
+import { createProgress } from "./map/core/progress.js";
+import { streetsNear } from "./map/core/streets.js";
+import { shareLink, isShareHash, specFromHash } from "./map/core/sharelink.js";
+import { askOf } from "./map/core/ask.js";
+import { setupSheet, showPane, refresh as refreshSheet, isNarrow, sheetCover } from "./map/core/sheet.js";
+import { layerSummary, sortItems, sizeSorts, bboxOf, pointOn, inBox, thingCount } from "./map/core/layerbar.js";
+import { nearestWalk, walkLine } from "./map/core/distance.js";
+import { startCenter } from "./map/core/start.js";
+import { buildGraph, distancesFrom, walkTo } from "./map/core/routing.js";
+import { ofmWalkways, OFM_GRAPH } from "./map/core/ofmways.js";
+import { offerKind, selfKind, cutThings, cutAreas, areaCandidates, offers, completedBy, findCandidates, placeCache, withoutNested, MIN_COMPLETED } from "./map/core/expand.js";
+import { formatLength, formatArea } from "./map/core/measure.js";
+import { offerFor, loadChoice, restOutline, isBig, BIG_BYTES, readParts, countOf, kmBetween, heldWith, cardOn } from "./map/core/parts.js";
+import { downtownOf, circlePart, circleOutline, resized, MIN_KM, MAX_KM } from "./map/core/downtown.js";
+import { forMap, fullProperties } from "./map/core/mapdata.js";
+import { coarseIn, withShapes, metresPerPixel } from "./map/core/coarse.js";
+import { nameSearch } from "./map/core/namesearch.js";
 
 // Room around an area fitted to the map; on phones, above the sheet.
 const fitPadding = () => ({ top: 20, left: 20, right: 20, bottom: 20 + sheetCover() });
@@ -69,7 +69,7 @@ const el = (tag, attrs = {}, ...kids) => {
   return e;
 };
 
-// A row's bar of shares (a ski area's runs by colour: js/plugins/skiarea/).
+// A row's bar of shares (a ski area's runs by colour: js/map/plugins/skiarea/).
 const barEl = (bar) => {
   const total = bar.reduce((a, b) => a + b.n, 0);
   return el("span", { class: "mix" }, ...bar.map((b) => el("span", { style: `flex:${Math.round(b.n)};background:${b.color}`, title: `${b.label}: ${Math.round((100 * b.n) / total)}%` })));
@@ -77,7 +77,7 @@ const barEl = (bar) => {
 
 const state = {
   catalog: null,
-  brandLists: null, // a promise of data/brand-lists.json (js/core/brands.js), or of null
+  brandLists: null, // a promise of data/brand-lists.json (js/map/core/brands.js), or of null
   spec: emptySpec(),
   data: new Map(), // layerId -> GeoJSON FeatureCollection
   status: new Map(), // layerId -> string
@@ -85,15 +85,15 @@ const state = {
   busy: false,
   chat: [], // {who, text}: chat messages kept across reloads
   history: [], // {spec, text}: the map before each chat change, for undo (not kept across reloads)
-  fields: new Map(), // layer id -> the facts its plugins add (js/plugins/), as resolved for its area
-  mapId: null, // the open map's id (js/core/ids.js); in the address as #m=… once it's saved
+  fields: new Map(), // layer id -> the facts its plugins add (js/map/plugins/), as resolved for its area
+  mapId: null, // the open map's id (js/map/core/ids.js); in the address as #m=… once it's saved
   editing: null, // the id of the layer being edited (its ✎ on the legend, or Edit in its panel)
   inspecting: null, // the id of the layer in the panel right of the map (from the legend)
   sideTab: null, // what that panel shows: "layer", "pins" or "here" (or nothing: closed)
   here: null, // what's here (right-click): { at }, while its tab is open
 };
 
-// ---------- your maps (js/core/mapstore.js) ----------
+// ---------- your maps (js/map/core/mapstore.js) ----------
 // Every map is kept in this browser as you work, under its id. A map is
 // kept once there's something to keep: a layer, a pin or something said.
 // Saves are debounced; a view or log alone doesn't count as a change.
@@ -101,7 +101,7 @@ let store = null; // set in boot
 const lastSaved = { spec: null, chat: null }; // JSON of what was last saved; spec null: never saved
 let saveTimer = null;
 const worthKeeping = () => state.spec.layers.length > 0 || state.spec.pins?.length > 0 || state.chat.some((m) => m.who === "user");
-// The address's #m=…: the map's id and the view (js/core/maphash.js).
+// The address's #m=…: the map's id and the view (js/map/core/maphash.js).
 const mapHash = (id) => mapHashOf(id, currentView());
 // (Kept up to date as the map moves: each move saves the map, and saving sets it.)
 function saveNow() {
@@ -121,7 +121,7 @@ function saveNow() {
   store.save(state.mapId, parts).catch((e) => logEvent("error", `saving the map: ${e.message}`));
   if (location.hash !== mapHash(state.mapId) && !isShareHash(location.hash)) history.replaceState(null, "", location.pathname + location.search + mapHash(state.mapId));
 }
-// A small picture of the map for the maps list (js/core/thumb.js): its layers
+// A small picture of the map for the maps list (js/map/core/thumb.js): its layers
 // on its area, drawn again when they change (the spec, or a layer's data read
 // in) and as the map is saved, so as it's left too.
 const THUMB_W = 160, THUMB_H = 100;
@@ -130,7 +130,7 @@ function takeThumb() {
   if (state.busy) return null;
   const sig = JSON.stringify([state.spec.layers.map((l) => [l.id, l.style]), state.spec.pins, state.spec.bbox, [...state.data].map(([id, g]) => [id, g?.features?.length])]);
   if (thumb.id === state.mapId && thumb.sig === sig) return null;
-  // Framed on its places (their main parts: js/core/mainbox.js), else what's on it, else the view.
+  // Framed on its places (their main parts: js/map/core/mainbox.js), else what's on it, else the view.
   const places = state.spec.places.filter((p) => typeof p !== "string" && mainBox(p));
   const bounds = (places.length && unionBox(places.map(mainBox))) || dataBox() || viewBox();
   if (!bounds) return null;
@@ -229,7 +229,7 @@ async function showMaps() {
   if (!isNarrow()) search.focus(); // (not on phones: the keyboard would cover the list)
 }
 
-// Newest first, or by place (js/core/mapslist.js byPlace); kept across visits.
+// Newest first, or by place (js/map/core/mapslist.js byPlace); kept across visits.
 const MAPS_SORT = "chat-map:maps-sort";
 const mapsSort = () => { try { return localStorage.getItem(MAPS_SORT) === "place" ? "place" : "recent"; } catch { return "recent"; } };
 const setMapsSort = (v) => { try { localStorage.setItem(MAPS_SORT, v); } catch {} };
@@ -364,14 +364,14 @@ map.addControl(new maplibregl.ScaleControl(), "bottom-left");
 // Full attribution where there is room; MapLibre folds it into an "i" when
 // the map is under 640px wide. The basemap's credits come from its style;
 // added to them, the feeds whose timetables the drawn routes use, each
-// linked to its page (js/plugins/transit/gtfs.js feedPage). Remade when those change.
+// linked to its page (js/map/plugins/transit/gtfs.js feedPage). Remade when those change.
 let attribution = null;
 let creditsShown = null;
 let terrainUsed = false; // a height profile has been shown: credit Mapterhorn
 const steepShares = new Map(); // area box → share of it that's steep, or a promise of it (see checkRelief)
 function setCredits() {
   const parts = [];
-  // Plugins' sources (js/plugins/): the timetables behind the routes drawn.
+  // Plugins' sources (js/map/plugins/): the timetables behind the routes drawn.
   for (const c of pluginCredits(state.spec.layers.map((l) => ({ style: l.style, geojson: state.data.get(l.id) })))) {
     parts.push(`${escText(c.group)}: ${c.names.map((n) => (/^https?:\/\//i.test(n.url || "") ? `<a href="${escAttr(n.url)}" target="_blank" rel="noopener">${escText(n.name)}</a>` : escText(n.name))).join(", ")}`);
   }
@@ -395,7 +395,7 @@ let mapLoaded = false;
 const mapReady = new Promise((r) => map.on("load", () => r((mapLoaded = true))));
 
 // A layer's colour, as a MapLibre expression: its features' own where it's
-// drawn in them (a plugin field's class, js/plugins/; or each route's OSM
+// drawn in them (a plugin field's class, js/map/plugins/; or each route's OSM
 // colour, where valid), else its colour.
 function drawColor(style) {
   if (style.colorBy) return ["to-color", ["coalesce", ["get", "_c"], style.color]];
@@ -404,7 +404,7 @@ function drawColor(style) {
 }
 
 // Dots' size by zoom, as a MapLibre expression: none for a dot whose level
-// isn't shown at that zoom (fewer per dot zoomed in, js/core/dots.js).
+// isn't shown at that zoom (fewer per dot zoomed in, js/map/core/dots.js).
 function dotRadius(fc) {
   const size = (z) => Math.round((z <= 9 ? 1.2 : z >= 18 ? 4 : z <= 12 ? 1.2 + ((z - 9) * 0.5) / 3 : z <= 15 ? 1.7 + ((z - 12) * 1.1) / 3 : 2.8 + ((z - 15) * 1.2) / 3) * 100) / 100;
   const p = fc.features.find((f) => f.properties?.lvs)?.properties;
@@ -476,15 +476,15 @@ function renderMap() {
 
 // renderMap's layers, each source's data and its map layers.
 function drawLayers() {
-  // Shaded areas (choropleths) under the other layers (js/core/svg.js drawOrder).
+  // Shaded areas (choropleths) under the other layers (js/map/core/svg.js drawOrder).
   for (const l of drawOrder(state.spec.layers)) {
     const src = "u:" + l.id;
     const raw = state.data.get(l.id) || { type: "FeatureCollection", features: [] };
-    // Coloured by a plugin's field (js/plugins/): each feature's colour, width and order.
+    // Coloured by a plugin's field (js/map/plugins/): each feature's colour, width and order.
     applyStyleFields(raw, l.style, state.fields.get(l.id));
-    // Routes in their own colours share streets side by side (js/core/bundle.js).
+    // Routes in their own colours share streets side by side (js/map/core/bundle.js).
     const bundled = l.style.routeColors && !l.style.colorBy && l.tags.type === "route";
-    // (Only what the styles read: js/core/mapdata.js. featureAt finds the rest.)
+    // (Only what the styles read: js/map/core/mapdata.js. featureAt finds the rest.)
     const data = forMap(bundled ? bundledSource(raw) : raw);
     sendData(src, data, { add: true });
     const { color, width, dash, fill, visible, colorBy } = l.style;
@@ -495,16 +495,16 @@ function drawLayers() {
     const ranked = colorBy && fieldByKey(colorBy, state.fields.get(l.id))?.order === "classes";
     const sortKey = ranked ? { "line-sort-key": ["coalesce", ["get", "_rank"], 0] } : {};
     const widened = !!colorBy && raw.features.some((f) => f.properties._widen !== undefined);
-    // Sizes follow the zoom (js/core/zoom.js): f is the factor at a zoom.
+    // Sizes follow the zoom (js/map/core/zoom.js): f is the factor at a zoom.
     const lineWidthAt = (f) => (widened ? ["*", ["coalesce", ["get", "_widen"], 1], width * f] : width * f);
     // Zoomed out, the routes spread apart from one line (see corridors below).
     const offset = bundled ? { "line-offset": byZoom((f, z) => (z < ROUTES_FROM ? 0 : ["*", ["coalesce", ["get", "_slot"], 0], (width + 1) * f])) } : {};
     const vis = visible ? "visible" : "none";
-    // Parts of lines outside the area (js/core/area.js) are drawn thin and grey, as context.
-    // (Nor a run's route where its pieces draw it: js/plugins/pistes/runs.js markCoveredRoutes.)
+    // Parts of lines outside the area (js/map/core/area.js) are drawn thin and grey, as context.
+    // (Nor a run's route where its pieces draw it: js/map/plugins/pistes/runs.js markCoveredRoutes.)
     const inside = ["all", ["!=", ["get", "_outside"], true], ["!=", ["get", "_hidden"], true]];
     const isPoly = ["all", inside, ["match", ["geometry-type"], ["Polygon", "MultiPolygon"], true, false]];
-    // A heatmap (js/core/heat.js): its points as a density, so many per km² at
+    // A heatmap (js/map/core/heat.js): its points as a density, so many per km² at
     // every zoom; nothing else of the layer is drawn.
     if (l.style.heat) {
       const top = fieldByKey(l.style.heat, state.fields.get(l.id))?.top || 1000;
@@ -517,7 +517,7 @@ function drawLayers() {
       }, labelsBefore);
       continue;
     }
-    // Areas behind lines (ski runs' areas): filled only (js/core/labels.js backdropAreas).
+    // Areas behind lines (ski runs' areas): filled only (js/map/core/labels.js backdropAreas).
     const backdrop = backdropAreas(raw);
     // No border (l.style.outline false): areas filled only, if at all; with
     // neither, just their labels (and no dots for the small ones).
@@ -533,7 +533,7 @@ function drawLayers() {
       paint: { "fill-color": lineColor, "fill-opacity": fillOpacity(l.style) },
     }, labelsBefore);
     // Zoomed out, routes side by side are a tangle: one line per street
-    // instead, wider the more routes run on it (js/core/bundle.js). The
+    // instead, wider the more routes run on it (js/map/core/bundle.js). The
     // routes are still there, unseen, for the mouse to find.
     if (bundled) {
       const cs = `u:${l.id}:corridors`;
@@ -560,7 +560,7 @@ function drawLayers() {
       layout: { visibility: vis, "line-join": "round", "line-cap": "round" },
       paint: { "line-color": lineColor, "line-width": byZoom((f) => (widened ? ["+", lineWidthAt(f), 2.5] : width * f + 2.5)), ...offset },
     });
-    // Which way it goes (js/core/direction.js): lifts up, runs down, rivers, one-way roads.
+    // Which way it goes (js/map/core/direction.js): lifts up, runs down, rivers, one-way roads.
     if (l.style.arrows) {
       map.addLayer({
         id: `u:${l.id}:arrows`, type: "symbol", source: src, minzoom: ARROWS_FROM,
@@ -572,19 +572,19 @@ function drawLayers() {
       id: `u:${l.id}:pt`, type: "circle", source: src,
       filter: ["all", inside, ["match", ["geometry-type"], ["Point", "MultiPoint"], true, false]],
       layout: { visibility: vis },
-      // Dots (dot density, js/core/dots.js): many and small, unoutlined.
+      // Dots (dot density, js/map/core/dots.js): many and small, unoutlined.
       paint: l.style.dots
         ? { "circle-color": pointColor, "circle-radius": dotRadius(raw), "circle-opacity": 0.85 }
         : { "circle-color": pointColor, "circle-radius": byZoom((f) => width * f + 1.5), "circle-stroke-color": "#fff", "circle-stroke-width": 1 },
     }, labelsBefore);
-    // Areas too small to see at this zoom, as dots like the points (js/core/markers.js).
+    // Areas too small to see at this zoom, as dots like the points (js/map/core/markers.js).
     const mk = `u:${l.id}:markers`;
     const mdata = withAreaColours(markerSource(raw, l.style));
     sendData(mk, mdata, { add: true });
     map.addLayer({
       id: `u:${l.id}:mk`, type: "circle", source: mk,
       layout: { visibility: !fill && l.style.outline === false ? "none" : vis },
-      // Dots (dot density, js/core/dots.js): many and small, unoutlined.
+      // Dots (dot density, js/map/core/dots.js): many and small, unoutlined.
       paint: l.style.dots
         ? { "circle-color": pointColor, "circle-radius": dotRadius(raw), "circle-opacity": 0.85 }
         : { "circle-color": pointColor, "circle-radius": byZoom((f) => width * f + 1.5), "circle-stroke-color": "#fff", "circle-stroke-width": 1 },
@@ -605,7 +605,7 @@ function drawLayers() {
     const src = `u:${l.id}:labels`;
     sendData(src, data, { add: true });
     const vis = l.style.visible ? "visible" : "none";
-    // Stand-in names (js/plugins/within) in italics: not OpenStreetMap's names.
+    // Stand-in names (js/map/plugins/within) in italics: not OpenStreetMap's names.
     const text = { "text-field": ["get", "_text"], "text-font": ["case", ["has", "_standin"], ["literal", LABEL_ITALIC], ["literal", LABEL_FONT]], "text-size": l.style.labelSize || LABEL_SIZE, "text-max-width": 8 };
     const textColor = ownColoured(l.style) ? ["coalesce", ["get", "_lcolor"], labelColor(l.style.color)] : labelColor(l.style.color);
     const paint = { "text-color": textColor, "text-halo-color": "#fff", "text-halo-width": 1.5 };
@@ -656,7 +656,7 @@ function featureAt(point) {
   const box = [[point.x - 4, point.y - 4], [point.x + 4, point.y + 4]];
   const f = map.queryRenderedFeatures(box, { layers })[0];
   if (f && /:(label|linelabel|mk)$/.test(f.layer.id)) return refTarget(f);
-  // (The map has only what its styles read, js/core/mapdata.js: all its tags from the layer's data.)
+  // (The map has only what its styles read, js/map/core/mapdata.js: all its tags from the layer's data.)
   if (f) f.properties = fullProperties(state.data.get(f.layer.id.split(":")[1]), f.properties);
   if (f) return f;
   // In a backdrop area (a ski run's): the run in it.
@@ -731,7 +731,7 @@ function tagsHTML(f, pinned) {
 const FADED = 0.25;
 function highlight(f) {
   const target = f && /:(line|fill|pt)$/.test(f.layer.id) && f.properties["@id"] !== undefined ? f : null;
-  // A piece of a line split in OSM: every piece (js/core/joined.js).
+  // A piece of a line split in OSM: every piece (js/map/core/joined.js).
   const joined = target?.properties._joined;
   // Nothing hovered: the things the layer's list is filtered to, if it is.
   const set = !target && (hoverSet || listMatches);
@@ -853,7 +853,7 @@ function openTags(f, lngLat, pin) {
 
 // A lift's bottom station is its lower end: its heights at both ends say
 // which, and so whether it's a base lift. Then the panel and popups follow.
-// Heights for plugins (js/plugins/): Mapterhorn's, credited once used.
+// Heights for plugins (js/map/plugins/): Mapterhorn's, credited once used.
 async function heightAt(point, zoom) {
   sampler ||= createSampler(browserTileLoader());
   const h = await sampler.heightAt(point, zoom);
@@ -880,7 +880,7 @@ function laterFacts(l, changes) {
   }
 }
 
-// ---------- heights (js/core/elevation.js) ----------
+// ---------- heights (js/map/core/elevation.js) ----------
 // A clicked line's popup gets its height profile: a lift's rise, a run's
 // drop, else its climb and descent, and a chart. Tiles are fetched then.
 let sampler = null;
@@ -905,7 +905,7 @@ function lineToMeasure(f, lid) {
   return { key: groups.length === 1 ? `${lid} ${groups[0]}` : `${lid} ${ref(f)}`, line: len(rel) >= len(ways) ? rel : ways };
 }
 
-// A layer whose plugin gives it a slope (js/plugins/: lifts up, runs down):
+// A layer whose plugin gives it a slope (js/map/plugins/: lifts up, runs down):
 // its profiles drawn that way, whichever way their pieces were joined. Else
 // null: either way.
 const goesUp = (layer) => { const s = slopeOf(layer); return s ? s === "up" : null; };
@@ -959,7 +959,7 @@ addEventListener("keydown", (e) => {
 });
 
 // ---------- pins ----------
-// Places marked by hand (js/core/pins.js): numbered dots over everything, with
+// Places marked by hand (js/map/core/pins.js): numbered dots over everything, with
 // their labels. Hover one for its note; click it to edit or delete it.
 const PIN_LAYERS = ["walk:casing", "walk:line", "pins:dot", "pins:n", "pins:label"];
 const NO_WALK = { type: "FeatureCollection", features: [] };
@@ -1001,7 +1001,7 @@ function showPin(i) {
 // Right of the map, one thing at a time (issue #318): the layer or the pins
 // picked on the legend, or what's here, picked on the map; the last picked
 // replaces what was there. On phones, the layer's panel goes under the legend in
-// the sheet, and the pins and what's here in their own tabs (js/core/sheet.js).
+// the sheet, and the pins and what's here in their own tabs (js/map/core/sheet.js).
 function renderSide() {
   const pins = state.spec.pins || [];
   if (state.inspecting && !state.spec.layers.some((l) => l.id === state.inspecting)) state.inspecting = null;
@@ -1044,7 +1044,7 @@ function filteredLine(l) {
   return n ? el("div", { class: "lb-filtered" }, `${n.shown.toLocaleString("en")} of ${n.total.toLocaleString("en")} shown `, clearButton(l)) : null;
 }
 
-// ---------- a layer's panel (js/core/layerbar.js) ----------
+// ---------- a layer's panel (js/map/core/layerbar.js) ----------
 // What's on the layer, in sum, and a row per thing: hover one to light it
 // up on the map, click it to go there and open its popup.
 // Narrowing it is filtering it (its filters, below): the map, the list and exports. The search box only finds in the list.
@@ -1068,7 +1068,7 @@ function summaryOf(l) {
   return s;
 }
 
-// Fields a point layer may be drawn as a heatmap of (a field's `heat`, js/plugins/).
+// Fields a point layer may be drawn as a heatmap of (a field's `heat`, js/map/plugins/).
 const heatables = (l) => (layerKind(state.data.get(l.id)) === "point" ? (state.fields.get(l.id) || []).filter((f) => f.heat) : []);
 
 // A plugin's summary line; one with items (the sheet's rows not placed) opens
@@ -1103,7 +1103,7 @@ function renderLayerInfo(l) {
   const head = el("div", { class: "lb-head" }, swatch(l), el("strong", {}, l.label), el("span", { class: "spacer" }),
     el("button", { class: "icon", title: "close", onclick: () => inspect(null) }, "✕"));
   if (!s) return box.replaceChildren(head, el("div", { class: "lb-sum muted" }, state.status.get(l.id) || "loading…"));
-  // A heatmap (js/core/heat.js): what its colours mean and its plugins' totals; its points aren't worth listing.
+  // A heatmap (js/map/core/heat.js): what its colours mean and its plugins' totals; its points aren't worth listing.
   if (l.style.heat) {
     const [row] = legendSubRows(l.style, state.data.get(l.id), state.fields.get(l.id));
     return box.replaceChildren(head, el("div", { class: "lb-sum" },
@@ -1111,7 +1111,7 @@ function renderLayerInfo(l) {
       row ? el("div", { class: "muted" }, row.label) : null,
       ...summaryLines(l, state.data.get(l.id), state.fields.get(l.id) || []).map(summaryLine), filteredLine(l)), filterSection(l));
   }
-  // Dots (js/core/dots.js): shares of a count, said by its plugin; the dots themselves aren't worth counting or listing.
+  // Dots (js/map/core/dots.js): shares of a count, said by its plugin; the dots themselves aren't worth counting or listing.
   if (l.style.dots) {
     const shares = s.categories.length > 1 ? el("div", { class: "lb-stack", title: "the groups' shares" }, s.categories.map((c) => el("span", { style: `flex:${c.n};background:${c.color}`, title: c.label }))) : null;
     return box.replaceChildren(head, el("div", { class: "lb-sum" }, shares,
@@ -1145,7 +1145,7 @@ function renderLayerInfo(l) {
   const fields = state.fields.get(l.id) || [];
   for (const f of fields) if (f.sort && f.classes) sorts.push([`field:${f.key}`, f.sort]);
   if (s.categories.length > 1) sorts.push(["category", fieldByKey(l.style.colorBy, fields)?.label || "colour"]);
-  // With pins: nearest first, by default (js/core/distance.js).
+  // With pins: nearest first, by default (js/map/core/distance.js).
   const pins = state.spec.pins || [];
   if (pins.length) sorts.unshift(["pin", pins.length === 1 ? `closest to ${pinName(pins[0], 0)}` : "closest to a pin"]);
   if (!sorts.some(([v]) => v === listView.sort)) listView.sort = sorts[0][0];
@@ -1204,7 +1204,7 @@ function renderLayerRows(l, s) {
   list.replaceChildren(...rows);
 }
 
-// Walking distances from the pins (js/core/routing.js): the paths and
+// Walking distances from the pins (js/map/core/routing.js): the paths and
 // streets within WALK_MAX of a pin, searched outward from it once; the
 // layer's list is drawn again when it's done. By pin position.
 const WALK_MAX = 10000; // metres walked
@@ -1223,7 +1223,7 @@ function walkFrom(l, pin) {
     const keep = new Set((state.spec.pins || []).map((p) => `${p.lng},${p.lat}`));
     for (const key of walkCache.keys()) if (!keep.has(key)) walkCache.delete(key);
     const dy = (WALK_MAX + 300) / 111195, dx = dy / Math.cos((pin.lat * Math.PI) / 180);
-    // The basemap's tiles' paths and streets (js/core/ofmways.js), not the GOB's: issue #117.
+    // The basemap's tiles' paths and streets (js/map/core/ofmways.js), not the GOB's: issue #117.
     const p = ofmWalkways([pin.lng - dx, pin.lat - dy, pin.lng + dx, pin.lat + dy])
       .then(({ features }) => { const graph = buildGraph(features, OFM_GRAPH); return { graph, run: distancesFrom(graph, [pin.lng, pin.lat], { max: WALK_MAX }) }; })
       .catch((err) => { logEvent("error", `walking distances: ${err.message}`); return { failed: true }; })
@@ -1238,7 +1238,7 @@ function walkFrom(l, pin) {
   return null;
 }
 
-// Huge areas drawn from their coarse outlines (#905, js/core/coarse.js): their whole shapes
+// Huge areas drawn from their coarse outlines (#905, js/map/core/coarse.js): their whole shapes
 // for those in `box` (none: all) coarser than `pixel` metres, the layers measured again
 // and drawn.
 async function shapesIn(box, pixel = 0) {
@@ -1319,10 +1319,10 @@ function itemFeature(l, it) {
 // drawn afresh under the mouse (it follows the map), ends it.
 function hoverItem(l, it) {
   listHover = true;
-  // An area and the points of its name in it (js/core/layerbar.js): all of them.
+  // An area and the points of its name in it (js/map/core/layerbar.js): all of them.
   hoverSet = it.points ? refsSet(l, it.features, "hover") : null;
   highlight(hoverSet ? null : itemFeature(l, it));
-  // Sorted by the pins: the walk there, from the nearest (js/core/distance.js).
+  // Sorted by the pins: the walk there, from the nearest (js/map/core/distance.js).
   showWalk(listView.sort === "pin" ? walkLine(state.spec.pins || [], it._near) : null);
 }
 function endListHover() {
@@ -1472,8 +1472,8 @@ function offerFilters(choices, text) {
 // as a layer as spelt ("add parks", not "add paris"), else right after the
 // first place. Places to add to an area are those near it (within
 // NEARBY_KM of its box); with no area yet, the best known anywhere. The place picked is the one the message means
-// (js/core/interpret.js `picked`).
-// The name index, if one is given (?names=, js/core/data.js NAMES_URL): pins by name
+// (js/map/core/interpret.js `picked`).
+// The name index, if one is given (?names=, js/map/core/data.js NAMES_URL): pins by name
 // and address from it, not from the area's tiles (#334).
 const names = NAMES_URL ? nameSearch(NAMES_URL) : null;
 // The name index read ahead for the area (its pages), so a pin's suggestions wait for one read at most.
@@ -1837,7 +1837,7 @@ async function whatsHere(e) {
   const bbox = [a.lng, a.lat, b.lng, b.lat];
   const at = [e.lngLat.lng, e.lngLat.lat];
   // The one picked, drawn: a sidecar's road or path along the basemap's line of the same
-  // kind (js/core/snap.js), where there's one all the way.
+  // kind (js/map/core/snap.js), where there's one all the way.
   const snapped = new Map();
   const drawnAs = (f) => {
     if (!f || !usingGoblin() || !/LineString/.test(f.geometry?.type || "") || f.properties["@type"] !== "way") return f;
@@ -1954,7 +1954,7 @@ function corridorSource(fc) {
 const routesOpacity = (o) => ["step", ["zoom"], 0, ROUTES_FROM, o];
 
 // Label features, per loaded layer and map view: areas are labelled in the
-// part of them the map shows (js/core/labels.js), so labels move as you pan and zoom.
+// part of them the map shows (js/map/core/labels.js), so labels move as you pan and zoom.
 const labelCache = new WeakMap();
 const mapView = () => {
   const b = map.getBounds();
@@ -1976,7 +1976,7 @@ const markerCache = new WeakMap();
 function markerSource(fc, style) {
   const width = style.width;
   if (!fc || !marksSmallAreas(style)) return { type: "FeatureCollection", features: [] };
-  // (And the colouring: the dots carry their areas' colours, js/core/markers.js.)
+  // (And the colouring: the dots carry their areas' colours, js/map/core/markers.js.)
   const key = `${map.getZoom().toFixed(2)} ${width} ${style.colorBy} ${JSON.stringify(style.bins)}`;
   const hit = markerCache.get(fc);
   if (hit?.key === key) return hit.data;
@@ -1988,7 +1988,7 @@ function markerSource(fc, style) {
 // After a pan or zoom, label areas again for the new view, and work out
 // again which areas are too small to see.
 // The labelled layers' labels: [{ l, data }]. A stand-in name (a playground's
-// park: js/plugins/within) isn't said again where that park is labelled itself.
+// park: js/map/plugins/within) isn't said again where that park is labelled itself.
 function labelledLayers() {
   const labelled = state.spec.layers.filter((l) => l.style.labels).map((l) => ({ l, data: labelSource(state.data.get(l.id)) }));
   const own = new Set(labelled.filter(({ l }) => l.style.visible).flatMap(({ data }) => data.features.filter((f) => !f.properties._standin && f.properties._ref).map((f) => f.properties._ref)));
@@ -2052,7 +2052,7 @@ function setBusy(b, label = "", { fraction = null, detail = "" } = {}) {
   if (!mapIsEmpty()) $("#log .recent-maps")?.remove(); // (a throwaway no more)
   if (b) progress.show({ label, detail, fraction });
   else progress.hide();
-  // Saved at once, with its picture of what's been read (js/core/thumb.js): a
+  // Saved at once, with its picture of what's been read (js/map/core/thumb.js): a
   // tab closed straight after may not finish a save it starts as it goes.
   if (!b) saver.flush();
 }
@@ -2136,8 +2136,8 @@ const outlinesReading = new Map(); // osm -> promise, while its outline is read
 
 // A place's outline into state.outlines (null: its box).
 async function readOutline(p, busy) {
-  // The rest of a big place (js/core/parts.js): its outline less its
-  // parts'; a downtown circle (js/core/downtown.js): within its city's.
+  // The rest of a big place (js/map/core/parts.js): its outline less its
+  // parts'; a downtown circle (js/map/core/downtown.js): within its city's.
   if (p.rest || p.circle) {
     busy(true, `Loading ${p.name}`, { detail: "reading its outline…" });
     try { state.outlines.set(p.osm, await (p.rest ? restOutline(p.rest) : circleOutline(p.circle))); } catch (err) {
@@ -2166,7 +2166,7 @@ function areaGeometry() {
   return places.length ? places.map((p) => state.outlines.get(p.osm) || boxPolygon(p.bbox)) : null;
 }
 
-// ---------- hillshading (js/core/relief.js) ----------
+// ---------- hillshading (js/map/core/relief.js) ----------
 // On or off as the map says (spec.hillshade), else by how hilly the area is:
 // its share of steep ground, worked out once for each area box.
 function areaKey() {
@@ -2242,7 +2242,7 @@ const OUTSIDE_COLOR = "#6b7280"; // Tailwind gray-500; lighter under the scrim
 function renderArea() {
   const spec = state.spec;
   const area = areaGeometry();
-  // Its edge: one outline round places that overlap (js/core/area.js areaOutline).
+  // Its edge: one outline round places that overlap (js/map/core/area.js areaOutline).
   const data = { type: "FeatureCollection", features: area ? [{ type: "Feature", properties: {}, geometry: areaOutline(area) }] : [] };
   // A scrim over everything outside the area: what's there (the rest of a
   // route, the next town) stays visible but recedes.
@@ -2357,13 +2357,13 @@ function setupAreaSearch() {
 function refilter(l) {
   const routes = state.spec.layers.filter((r) => r.tags.type === "route" && r.style.visible && state.data.has(r.id));
   const only = l.style.onRoutes && isStopLayer(l) && routes.length ? routeStops(routes.map((r) => state.data.get(r.id))) : null;
-  // Its filters (js/core/where.js), on its fields' values.
+  // Its filters (js/map/core/where.js), on its fields' values.
   const fields = state.fields.get(l.id) || [];
   const keep = filterTest(l.where, fields);
-  // A filter on a size (js/plugins/size): every thing measured first, whole
+  // A filter on a size (js/map/plugins/size): every thing measured first, whole
   // (a trail in pieces, by its whole length), not only those already drawn.
   // Filtered: all of them joined first too, for how many things there are in
-  // all (the legend's "10 of 216": a trail in pieces is one, js/core/layerbar.js).
+  // all (the legend's "10 of 216": a trail in pieces is one, js/map/core/layerbar.js).
   let total = null;
   if (keep) {
     const all = joinPieces(withoutExcluded(state.data.get(l.id), l.exclude, only));
@@ -2374,11 +2374,11 @@ function refilter(l) {
   const shown = thingCount(insideOnly(fc).features);
   fc._count = { shown, total: total ?? shown };
   state.data.set(l.id, fc);
-  // Number fields' ranges, from the values drawn (js/plugins/index.js).
+  // Number fields' ranges, from the values drawn (js/map/plugins/index.js).
   if (state.fields.has(l.id)) state.fields.set(l.id, fitFields(state.fields.get(l.id), fc.features, l.style.bins));
   state.status.set(l.id, `${insideOnly(fc).features.length} features${fc._filtered ? ` · ${fc._filtered} filtered out` : ""}`);
 }
-// Set a layer's filters (js/core/where.js): undo-able; the loaded data is filtered again.
+// Set a layer's filters (js/map/core/where.js): undo-able; the loaded data is filtered again.
 function setWhere(l, where, what) {
   const before = structuredClone(state.spec);
   if (where.length) l.where = where; else delete l.where;
@@ -2392,7 +2392,7 @@ function setWhere(l, where, what) {
 
 // The layer's filters ("show only"), in its panel and only there (#171): a
 // card each that reads as a phrase, its controls by the kind of field
-// (js/core/where.js filterCard): values to pick as chips (open now, what a
+// (js/map/core/where.js filterCard): values to pick as chips (open now, what a
 // park has, cuisine), a number at least or at most, or blank / has a value.
 // The fields that break the layer down (field.breakdown) always have theirs,
 // so the breakdown is the filter; "+ Filter by…" adds one for the others.
@@ -2629,7 +2629,7 @@ async function fetchLayers(ids, { suggest = false, offerParts = false } = {}) {
       const area = await areaReady;
       state.data.set(id, area ? clipToArea(all, area) : all);
       state.fields.set(id, fields);
-      // More facts once drawn (base lifts from heights: js/plugins/lifts/index.js).
+      // More facts once drawn (base lifts from heights: js/map/plugins/lifts/index.js).
       later?.then((changes) => laterFacts(l, changes), (err) => logEvent("error", `${l.id} facts: ${err.message}`));
       refilter(l);
       const count = insideOnly(state.data.get(id)).features.length;
@@ -2762,7 +2762,7 @@ async function onSend() {
   $("#input").value = "";
   say("user", text);
   try {
-    // The parser (js/core/parse.js) reads the message into actions; applyActions
+    // The parser (js/map/core/parse.js) reads the message into actions; applyActions
     // carries them out.
     if (isUndo(text)) return await undo();
     // Starting over: a new map of the same area, with its own chat and
@@ -2843,7 +2843,7 @@ async function onSend() {
     const fields = (l) => state.fields.get(l.id) || [];
     const { changes: ch, by, reply, suggestions, pinChoices, filterChoices } = await interpret({ catalog: state.catalog, spec: state.spec, text, lookup, lookupPin, findAddress: addresses, fields, near: map.getCenter().toArray(), picked });
     // One place added to the area: inside it already, or apart from it with
-    // something better to add (js/core/adjoin.js)?
+    // something better to add (js/map/core/adjoin.js)?
     const apart = ch.placesChanged ? await checkAdded(before, ch) : null;
     if (JSON.stringify(before) !== JSON.stringify(state.spec)) state.history = [...state.history.slice(-29), { spec: before, text }];
     logEvent("parser", by === "parser" ? JSON.stringify(reply) : `not understood; suggested ${suggestions.map((c) => (c.remove ? `remove ${c.remove}` : c.edit ? `edit ${c.edit}` : c.name)).join(", ") || "nothing"}`);
@@ -2868,7 +2868,7 @@ async function onSend() {
     renderPanel();
     renderMap();
     // A new area and a new layer at once ("ski areas in chatel"): offers for the layer.
-    // "downtown calgary": its downtown offered first (js/core/downtown.js); the layers wait for it.
+    // "downtown calgary": its downtown offered first (js/map/core/downtown.js); the layers wait for it.
     downtownWanted = ch.downtown;
     if (ch.placesChanged) await refetchAll(ch.refetch, { offerParts: true });
     else if (ch.refetch.size && (await resolveArea({ later: true }))) await fetchLayers([...ch.refetch], { suggest: true, offerParts: true });
@@ -2955,7 +2955,7 @@ async function addConcept(cs, text) {
   }
 }
 
-// ---------- places to show cut things whole (js/core/expand.js) ----------
+// ---------- places to show cut things whole (js/map/core/expand.js) ----------
 // A layer whose runs or routes the area's outline cuts: the ski areas, or
 // neighbouring places, that would show them whole, offered in the chat.
 // Hover one (or tick it, on a phone) to see on the map what it adds.
@@ -2983,7 +2983,7 @@ async function suggestPlaces(l) {
   $("#log").append(note);
   $("#log").scrollTop = $("#log").scrollHeight;
   try {
-    // Routes: the area's neighbours, from the boundary file (js/core/boundaries.js);
+    // Routes: the area's neighbours, from the boundary file (js/map/core/boundaries.js);
     // else, or when it hasn't got the area's places, the places at the cut
     // routes' points, of the area's admin level, from the tiles.
     let cands = null;
@@ -3056,7 +3056,7 @@ function offerPlaces(l, things, cands, at) {
   postChoices([box], { at });
 }
 
-// ---------- a big place's parts (js/core/parts.js, issue #4) ----------
+// ---------- a big place's parts (js/map/core/parts.js, issue #4) ----------
 // A place that's a lot of map data (Toronto: 77 MB, read for every layer)
 // offers its parts before any layer reads it: a button for each set of parts
 // (former cities, wards), or for each compass sector where its only sets are
@@ -3086,7 +3086,7 @@ async function bigToOffer() {
 
 // The first big place in the area with parts to offer: offered, and the
 // layers held (true). Else false: read them. (Not for layers all light to read
-// there, js/core/data.js isLight: hospitals in Ontario.)
+// there, js/map/core/data.js isLight: hospitals in Ontario.)
 async function holdForParts(ids, suggest) {
   const layers = ids.map((id) => state.spec.layers.find((l) => l.id === id)).filter(Boolean);
   for (const p of state.spec.places) {
@@ -3232,7 +3232,7 @@ function offerParts(place, bytes, { choices, ready }, held) {
 }
 
 // ---------- downtown (issue #88) ----------
-// "downtown calgary": the area's city's downtown offered (js/core/downtown.js),
+// "downtown calgary": the area's city's downtown offered (js/map/core/downtown.js),
 // and the layers held for it (true). False: no place in the boundary file.
 async function holdForDowntown(ids, suggest) {
   downtownWanted = false;
@@ -3679,7 +3679,7 @@ function layerDetails(l, i) {
   }, [...new Set([l.conceptId, ...(l.candidates || [])])].filter(Boolean)
     .map((id) => el("option", { value: id, selected: id === l.conceptId }, state.catalog.byId.get(id)?.name || id)));
   if (!l.conceptId) conceptSel.prepend(el("option", { selected: true, value: "" }, l.conceptName || "Custom tags"));
-  // A plugin's layer (js/plugins/: features) isn't an OSM concept.
+  // A plugin's layer (js/map/plugins/: features) isn't an OSM concept.
   if (l.source) Object.assign(conceptSel, { disabled: true, title: `What this layer shows: ${describeQuery(l)}` });
   // `off`: a style that can't be on at the same time.
   const check = (label, key, title, off) => el("label", { title }, el("input", { type: "checkbox", checked: !!l.style[key], onchange: upd((e) => { l.style[key] = e.target.checked; if (off && e.target.checked) l.style[off] = false; }) }), ` ${label}`);
@@ -3723,14 +3723,14 @@ function layerDetails(l, i) {
       l.tags.type === "route" ? el("label", { title: "draw each route in its own colour, from OpenStreetMap" }, el("input", { type: "checkbox", checked: !!l.style.routeColors, onchange: upd((e) => { l.style.routeColors = e.target.checked; if (e.target.checked) l.style.colorBy = ""; }) }), " route colours") : null,
       isStopLayer(l) ? check("only the routes' stops", "onRoutes", "when the map has routes, show only their stops (from each route's stops in OpenStreetMap)") : null,
     ),
-    // A heatmap of a field (js/core/heat.js), for point layers with one to weigh by (census blocks: people).
+    // A heatmap of a field (js/map/core/heat.js), for point layers with one to weigh by (census blocks: people).
     heatables(l).length
       ? el("div", { class: "row" }, el("span", {}, "heatmap of"),
           el("select", { title: "draw the points as a density, so many per km²", onchange: upd((e) => { l.style.heat = e.target.value; }) },
             el("option", { value: "", selected: !l.style.heat }, "(dots)"),
             ...heatables(l).map((f) => el("option", { value: f.key, selected: l.style.heat === f.key }, f.label))))
       : null,
-    // Colours from a plugin's field (js/plugins/): difficulty, frequency, a census figure, a tag; one at a time.
+    // Colours from a plugin's field (js/map/plugins/): difficulty, frequency, a census figure, a tag; one at a time.
     colorables(l, state.fields.get(l.id)).length && !l.style.heat
       ? el("div", { class: "row" }, el("span", {}, "colour by"),
           el("select", { title: "colour them by one of these, a colour for each kind or range", onchange: upd((e) => { l.style.colorBy = e.target.value; if (e.target.value) l.style.routeColors = false; }) },
@@ -3991,7 +3991,7 @@ const loadImage = async (src) => {
 };
 
 // The map as a PNG at twice its size, layered as on screen: the basemap's
-// ground (with heatmaps, js/core/heat.js, read from the map's canvas too), our features, the basemap's labels, then our labels, pins, legend
+// ground (with heatmaps, js/map/core/heat.js, read from the map's canvas too), our features, the basemap's labels, then our labels, pins, legend
 // and credits (drawn as SVG). Made here, with a progress bar (a background
 // tab would stall the map's drawing), then shown in a preview to open,
 // download or copy.
@@ -4293,7 +4293,7 @@ async function boot() {
   // them read, or on their way.
   if (restored) readAhead(state.spec);
   if (!store.durable) say("sys", "This browser won't let the app keep maps, so this one lasts only until the tab is closed.", { keep: false });
-  setupSheet(map); // phones: the panel as a sheet over the map (js/core/sheet.js)
+  setupSheet(map); // phones: the panel as a sheet over the map (js/map/core/sheet.js)
   map.on("moveend", () => {
     refreshLabels();
     renderLegend(); // swatches: areas may have become dots, or shapes again
@@ -4314,7 +4314,7 @@ async function boot() {
     if (!restored) await recentMapsBox();
   }
   state.catalog = await catalog;
-  // Lists of brands by country (js/core/brands.js); without them, a layer leaves those brands out.
+  // Lists of brands by country (js/map/core/brands.js); without them, a layer leaves those brands out.
   state.brandLists = loadBrandLists().catch((err) => (logEvent("error", `brand lists: ${err.message}`), null));
   await mapReady;
   const opened = await openShareHash();

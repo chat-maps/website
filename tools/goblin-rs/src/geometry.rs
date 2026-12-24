@@ -18,7 +18,7 @@ pub enum Geom {
     GeometryCollection(Vec<Geom>),
 }
 
-/// js/core/measure.js geometryArea: square metres (spherical excess), outer rings less holes.
+/// js/map/core/measure.js geometryArea: square metres (spherical excess), outer rings less holes.
 pub fn geometry_area(g: &Geom) -> f64 {
     match g {
         Geom::Polygon(p) => polygons_area(std::iter::once(p)),
@@ -403,7 +403,7 @@ mod tests {
         }
     }
 
-    // js/core/measure.js geometryArea, to the bit (test/goblin-lakes.test.mjs: the same).
+    // js/map/core/measure.js geometryArea, to the bit (test/goblin-lakes.test.mjs: the same).
     #[test]
     fn areas_as_the_js() {
         let outer = vec![[-80.5411, 43.4512], [-80.5302, 43.4498], [-80.5287, 43.4583], [-80.5399, 43.4601], [-80.5411, 43.4512]];

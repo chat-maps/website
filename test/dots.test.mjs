@@ -1,17 +1,17 @@
-// Dot density (js/core/dots.js) and census figures as dots
-// (js/plugins/census/dots.js): placement, sets, chat words, legend, saved maps. Run: npm test
+// Dot density (js/map/core/dots.js) and census figures as dots
+// (js/map/plugins/census/dots.js): placement, sets, chat words, legend, saved maps. Run: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { makeDots, perDot, dotLevels, levelOf, levelAt, dotShown, perAt } from "../js/core/dots.js";
-import { inside } from "../js/core/scatter.js";
-import { DOT_SETS, setCounts, dotSetIn, dotFields, perDotText } from "../js/plugins/census/dots.js";
-import census, { censusSummary } from "../js/plugins/census/index.js";
-import { pluginLayer, emptySpec } from "../js/core/spec.js";
-import { fromDoc, toDoc } from "../js/core/mapdoc.js";
-import { legendSubRows, subRowKind, swatchSVG, swatchColors, buildSVG } from "../js/core/svg.js";
-import { prepareCatalog } from "../js/core/catalog.js";
-import { interpret } from "../js/core/interpret.js";
+import { makeDots, perDot, dotLevels, levelOf, levelAt, dotShown, perAt } from "../js/map/core/dots.js";
+import { inside } from "../js/map/core/scatter.js";
+import { DOT_SETS, setCounts, dotSetIn, dotFields, perDotText } from "../js/map/plugins/census/dots.js";
+import census, { censusSummary } from "../js/map/plugins/census/index.js";
+import { pluginLayer, emptySpec } from "../js/map/core/spec.js";
+import { fromDoc, toDoc } from "../js/map/core/mapdoc.js";
+import { legendSubRows, subRowKind, swatchSVG, swatchColors, buildSVG } from "../js/map/core/svg.js";
+import { prepareCatalog } from "../js/map/core/catalog.js";
+import { interpret } from "../js/map/core/interpret.js";
 import { localPlacesFetch } from "../tools/local-places.mjs";
 
 // A square about `km` across, its south-west corner at [x, y].
@@ -160,7 +160,7 @@ test("chat: another set as dots shows it instead on the dots layer, unless 'also
 });
 
 test("a dots layer's panel: how many of each group, quickly; its tens of thousands of dots aren't summed up one by one", async () => {
-  const { layerSummary } = await import("../js/core/layerbar.js");
+  const { layerSummary } = await import("../js/map/core/layerbar.js");
   const fields = Object.entries(dotFields("age")).map(([name, f]) => ({ ...f, key: `census.${name}`, prop: `_census.${name}` }));
   const g = ["0_14", "15_34", "35_64", "65plus"];
   // Named, as the app names them (the group: census nameOf), which made each its own item.

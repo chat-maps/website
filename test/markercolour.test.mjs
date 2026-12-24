@@ -3,7 +3,7 @@
 // not the layer's own colour.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { smallAreaMarkers } from "../js/core/markers.js";
+import { smallAreaMarkers } from "../js/map/core/markers.js";
 
 test("a small area's dot has its class's colour", () => {
   const square = [[0.1, 0.1], [0.1001, 0.1], [0.1001, 0.1001], [0.1, 0.1001], [0.1, 0.1]];
@@ -15,7 +15,7 @@ test("a small area's dot has its class's colour", () => {
 });
 
 test("dots worked out before the layer was coloured take its colours", async () => {
-  const { withAreaColours } = await import("../js/core/markers.js");
+  const { withAreaColours } = await import("../js/map/core/markers.js");
   const square = [[0.1, 0.1], [0.1001, 0.1], [0.1001, 0.1001], [0.1, 0.1001], [0.1, 0.1]];
   const area = { type: "Feature", properties: { "@type": "way", "@id": 2 }, geometry: { type: "Polygon", coordinates: [square] } };
   const dots = smallAreaMarkers({ type: "FeatureCollection", features: [area] }, ([x, y]) => [x * 1000, y * 1000], 20);

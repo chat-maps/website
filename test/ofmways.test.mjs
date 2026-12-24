@@ -3,10 +3,10 @@
 // apart (T-junctions without their point, crossings, tile edges).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { decodeTile, geometryLines } from "../js/core/mvt.js";
-import { walkable, tilesOver, clipToTile, tileWalkways, readTiles, OFM_GRAPH } from "../js/core/ofmways.js";
-import { buildGraph, distancesFrom, walkTo } from "../js/core/routing.js";
-import { tileStreets, nearStreets } from "../js/core/streets.js";
+import { decodeTile, geometryLines } from "../js/map/core/mvt.js";
+import { walkable, tilesOver, clipToTile, tileWalkways, readTiles, OFM_GRAPH } from "../js/map/core/ofmways.js";
+import { buildGraph, distancesFrom, walkTo } from "../js/map/core/routing.js";
+import { tileStreets, nearStreets } from "../js/map/core/streets.js";
 
 // ---- a small vector tile encoder, to make tiles to read ----
 const varint = (n, out) => { while (n > 127) { out.push((n % 128) | 128); n = Math.floor(n / 128); } out.push(n); return out; };

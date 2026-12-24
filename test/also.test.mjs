@@ -4,13 +4,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { prepareCatalog, formatTags } from "../js/core/catalog.js";
-import { emptySpec, applyActions, setConcept, setCustomTags, layerKey, describeLayer } from "../js/core/spec.js";
-import { parseRequest } from "../js/core/parse.js";
-import { layerFilter } from "../js/core/filters.js";
-import { describeQuery } from "../js/core/data.js";
-import { toDoc, fromDoc } from "../js/core/mapdoc.js";
-import { withBrands } from "../js/core/brands.js";
+import { prepareCatalog, formatTags } from "../js/map/core/catalog.js";
+import { emptySpec, applyActions, setConcept, setCustomTags, layerKey, describeLayer } from "../js/map/core/spec.js";
+import { parseRequest } from "../js/map/core/parse.js";
+import { layerFilter } from "../js/map/core/filters.js";
+import { describeQuery } from "../js/map/core/data.js";
+import { toDoc, fromDoc } from "../js/map/core/mapdoc.js";
+import { withBrands } from "../js/map/core/brands.js";
 
 const catalog = prepareCatalog(JSON.parse(readFileSync(new URL("../data/catalog.json", import.meta.url), "utf8")));
 // Brand lists by country (issue #7); these tests use France's, Canada's and the US's.

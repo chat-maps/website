@@ -1,15 +1,15 @@
 // Places suggested as you type the area in a chat message (issue #82):
-// where the place's name starts (js/core/placeslot.js), and the place picked
-// being the one the message means (js/core/interpret.js).
+// where the place's name starts (js/map/core/placeslot.js), and the place picked
+// being the one the message means (js/map/core/interpret.js).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { placeSlot, placesFirst, layerSuggestions } from "../js/core/placeslot.js";
+import { placeSlot, placesFirst, layerSuggestions } from "../js/map/core/placeslot.js";
 import { localPlacesFetch } from "../tools/local-places.mjs";
-import { prepareCatalog } from "../js/core/catalog.js";
-import { emptySpec } from "../js/core/spec.js";
-import { interpret } from "../js/core/interpret.js";
-import { searchPlaces, NEARBY_KM } from "../js/core/places.js";
+import { prepareCatalog } from "../js/map/core/catalog.js";
+import { emptySpec } from "../js/map/core/spec.js";
+import { interpret } from "../js/map/core/interpret.js";
+import { searchPlaces, NEARBY_KM } from "../js/map/core/places.js";
 
 const slot = (text) => {
   const s = placeSlot(text);

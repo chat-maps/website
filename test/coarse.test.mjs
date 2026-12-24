@@ -1,9 +1,9 @@
-// The map's huge areas as coarse outlines (js/core/coarse.js, #905): which want their shapes
+// The map's huge areas as coarse outlines (js/map/core/coarse.js, #905): which want their shapes
 // at a zoom, and their shapes put in; measured from their "@size" meanwhile.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { coarseIn, withShapes, metresPerPixel } from "../js/core/coarse.js";
-import { measure } from "../js/core/measure.js";
+import { coarseIn, withShapes, metresPerPixel } from "../js/map/core/coarse.js";
+import { measure } from "../js/map/core/measure.js";
 
 const square = (x, y, d) => ({ type: "Polygon", coordinates: [[[x, y], [x + d, y], [x + d, y + d], [x, y + d], [x, y]]] });
 const lake = () => ({ type: "Feature", properties: { "@type": "way", "@id": 9, "@coarse": 299, "@size": "123456789" }, geometry: square(-81, 43, 1) });

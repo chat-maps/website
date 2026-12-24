@@ -1,11 +1,11 @@
-// Sizes as fields (js/plugins/size): filtering a layer by area or length. Issue #239.
+// Sizes as fields (js/map/plugins/size): filtering a layer by area or length. Issue #239.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { enrichLayer, fitFields } from "../js/plugins/index.js";
-import { filterTest } from "../js/core/where.js";
-import { measure } from "../js/core/measure.js";
-import { joinPieces } from "../js/core/joined.js";
+import { enrichLayer, fitFields } from "../js/map/plugins/index.js";
+import { filterTest } from "../js/map/core/where.js";
+import { measure } from "../js/map/core/measure.js";
+import { joinPieces } from "../js/map/core/joined.js";
 
 let id = 0;
 const f = (geometry, tags = {}, type = "way", fid = ++id) => ({ type: "Feature", geometry, properties: { "@type": type, "@id": fid, ...tags } });

@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { shareLink, specFromHash, isShareHash } from "../js/core/sharelink.js";
-import { fromDoc, toDoc } from "../js/core/mapdoc.js";
+import { shareLink, specFromHash, isShareHash } from "../js/map/core/sharelink.js";
+import { fromDoc, toDoc } from "../js/map/core/mapdoc.js";
 
 const victoria = fromDoc(JSON.parse(readFileSync(new URL("./fixtures/maps/v1-victoria.json", import.meta.url))));
 const hashOf = (link) => link.slice(link.indexOf("#"));

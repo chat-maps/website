@@ -1,18 +1,18 @@
-// Tests for js/core/interpret.js: a message through to the changed map. Run: npm test
+// Tests for js/map/core/interpret.js: a message through to the changed map. Run: npm test
 import { localPlacesFetch } from "../tools/local-places.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { prepareCatalog } from "../js/core/catalog.js";
-import { emptySpec } from "../js/core/spec.js";
-import { interpret } from "../js/core/interpret.js";
-import { layerFilter } from "../js/core/data.js";
-import { describeLayer, applyActions } from "../js/core/spec.js";
+import { prepareCatalog } from "../js/map/core/catalog.js";
+import { emptySpec } from "../js/map/core/spec.js";
+import { interpret } from "../js/map/core/interpret.js";
+import { layerFilter } from "../js/map/core/data.js";
+import { describeLayer, applyActions } from "../js/map/core/spec.js";
 
 const catalog = prepareCatalog(JSON.parse(readFileSync(new URL("../data/catalog.json", import.meta.url), "utf8")));
 const noPlaces = async () => new Response("", { status: 404 });
 
-// Names in the area, as js/core/data.js findNamed would find them.
+// Names in the area, as js/map/core/data.js findNamed would find them.
 const NAMED = { walmart: { tags: { shop: "supermarket", brand: "Walmart" }, types: "nwr", count: 3 }, "victoria park": { tags: { leisure: "park", name: "Victoria Park" }, types: "nwr", count: 1 } };
 const chat = async (text) => {
   const asked = [];
@@ -334,7 +334,7 @@ test("uptown waterloo: Waterloo's downtown, not Chicago's Uptown and Waterloo (#
 });
 
 test("'cafes open now' after 'parks' adds cafes open now, not a filter on the parks (#102)", async () => {
-  const { fieldsFor } = await import("../js/plugins/index.js");
+  const { fieldsFor } = await import("../js/map/plugins/index.js");
   const fields = (l) => fieldsFor(l);
   const say = async (spec, text) => interpret({ catalog, spec, text, fetch: async () => new Response("", { status: 404 }), fields });
   const open = [{ field: "open.now", op: "in", value: ["open"] }];

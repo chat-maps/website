@@ -1,7 +1,7 @@
-// Tests for the address's #m=… with the view (js/core/maphash.js). Run: npm test
+// Tests for the address's #m=… with the view (js/map/core/maphash.js). Run: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mapHash, readMapHash } from "../js/core/maphash.js";
+import { mapHash, readMapHash } from "../js/map/core/maphash.js";
 
 test("maphash: a map's id and the view, as zoom/lat/lng", () => {
   assert.equal(mapHash("01abc", { center: [-83.555212345, 41.6639123], zoom: 11.23456 }), "#m=01abc&at=11.23/41.66391/-83.55521");

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Is a point inside an area (js/core/area.js inArea, with its band index), and
+// Is a point inside an area (js/map/core/area.js inArea, with its band index), and
 // relations' shapes from their members (js/gob/geometry.js areaGeometry,
 // collectionGeometry).
 
@@ -21,7 +21,7 @@ struct Part {
 }
 
 impl AreaIndex {
-    /// js/core/area.js areaIndex, of an area of one geometry.
+    /// js/map/core/area.js areaIndex, of an area of one geometry.
     pub fn new(g: &Geom) -> AreaIndex {
         let rings: Vec<&Vec<Pt>> = match g {
             Geom::Polygon(rs) => rs.iter().collect(),

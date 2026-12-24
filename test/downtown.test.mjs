@@ -1,8 +1,8 @@
-// Tests for js/core/downtown.js (issue #88). Run: npm test
+// Tests for js/map/core/downtown.js (issue #88). Run: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { downtownOf, circlePart, circleOutline, circleRing, resized, CIRCLE_KM, MIN_KM, MAX_KM } from "../js/core/downtown.js";
-import { nearestFirst, downtownCount, downtownKm2, downtownOrder, downtownPlan, isDowntownName, kmBetween, offerFor } from "../js/core/parts.js";
+import { downtownOf, circlePart, circleOutline, circleRing, resized, CIRCLE_KM, MIN_KM, MAX_KM } from "../js/map/core/downtown.js";
+import { nearestFirst, downtownCount, downtownKm2, downtownOrder, downtownPlan, isDowntownName, kmBetween, offerFor } from "../js/map/core/parts.js";
 
 const square = (x, y, d = 1) => ({ type: "Polygon", coordinates: [[[x, y], [x + d, y], [x + d, y + d], [x, y + d], [x, y]]] });
 const feature = (osm, name, geometry, extra = {}) => ({ type: "Feature", properties: { osm, name, ...extra }, geometry });

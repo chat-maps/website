@@ -1,7 +1,7 @@
-// Tests for the maps list and the recent maps offered on a new map (js/core/mapslist.js). Run: npm test
+// Tests for the maps list and the recent maps offered on a new map (js/map/core/mapslist.js). Run: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mapRows, RECENT_MAPS, regionOf, byPlace, filterMaps } from "../js/core/mapslist.js";
+import { mapRows, RECENT_MAPS, regionOf, byPlace, filterMaps } from "../js/map/core/mapslist.js";
 
 const now = Date.UTC(2026, 11, 17, 12);
 const meta = (id, title, area, ago) => ({ id, title, area, created: 0, updated: now - ago, rev: 1 });

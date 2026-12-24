@@ -1,7 +1,7 @@
-// Tests for ☰ → Export data (GeoJSON) (js/core/geojsonexport.js, #400). Run: npm test
+// Tests for ☰ → Export data (GeoJSON) (js/map/core/geojsonexport.js, #400). Run: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { exportGeoJSON, exportProps, OSM_CREDIT } from "../js/core/geojsonexport.js";
+import { exportGeoJSON, exportProps, OSM_CREDIT } from "../js/map/core/geojsonexport.js";
 
 const pt = (properties) => ({ type: "Feature", properties, geometry: { type: "Point", coordinates: [-80.5, 43.45] } });
 

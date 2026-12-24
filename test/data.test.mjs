@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { boundaryFiles } from "./boundaryfiles.mjs";
 
-// A stand-in for js/core/gobworker.js: the first query finds the archive replaced
+// A stand-in for js/map/core/gobworker.js: the first query finds the archive replaced
 // by a newer nightly build; after an open with fresh: true, queries work.
 const seen = [];
 globalThis.Worker = class {
@@ -20,7 +20,7 @@ globalThis.Worker = class {
 };
 
 test("a newer nightly build going live mid-session: queries other than layers (an outline here) reopen the archive and try again", async () => {
-  const { fetchOutline } = await import("../js/core/data.js");
+  const { fetchOutline } = await import("../js/map/core/data.js");
   const g = await fetchOutline({ osm: "r104981", bbox: [6.77, 46.2, 6.87, 46.29] }, { fetch: offline });
   assert.equal(g?.type, "Polygon");
   assert.deepEqual(seen, ["open", "tileCount", "query", "open fresh", "query"]);
@@ -41,7 +41,7 @@ const served = async (url, opts = {}) => {
 };
 
 test("an outline comes from the boundary file when it has the place, in a few small reads, without the tiles", async () => {
-  const { fetchOutline } = await import("../js/core/data.js");
+  const { fetchOutline } = await import("../js/map/core/data.js");
   const before = seen.length;
   const g = await fetchOutline({ osm: "r1", bbox: [0, 0, 1, 1] }, { fetch: served });
   assert.equal(g.type, "Polygon");
@@ -56,7 +56,7 @@ test("an outline comes from the boundary file when it has the place, in a few sm
 });
 
 test("a place the boundary file hasn't got, or a server without byte ranges: the tiles", async () => {
-  const { fetchOutline } = await import("../js/core/data.js");
+  const { fetchOutline } = await import("../js/map/core/data.js");
   const before = seen.length;
   assert.equal((await fetchOutline({ osm: "r999", bbox: [0, 0, 1, 1] }, { fetch: served }))?.type, "Polygon");
   assert.ok(seen.length > before, "read from the tiles");
@@ -67,7 +67,7 @@ test("a place the boundary file hasn't got, or a server without byte ranges: the
 });
 
 test("the progress line says when tiles come from the cache, not downloaded", async () => {
-  const { progressDetail } = await import("../js/core/data.js");
+  const { progressDetail } = await import("../js/map/core/data.js");
   const at = (done, bytes, downloaded, phase = "tiles") => progressDetail({ phase, done, total: 40, bytes, downloaded });
   assert.equal(at(0, 0, 0), "tile 0 of 40");
   // All in this browser already (a reload, the same nightly build): nothing downloaded.
@@ -81,7 +81,7 @@ test("the progress line says when tiles come from the cache, not downloaded", as
 });
 
 test("layers read at once: one progress line, their tiles summed, then their shapes", async () => {
-  const { combinedProgress, progressDetail } = await import("../js/core/data.js");
+  const { combinedProgress, progressDetail } = await import("../js/map/core/data.js");
   const p = (phase, done, total, bytes = 0, downloaded = 0) => ({ phase, done, total, bytes, downloaded });
   // Not whichever layer spoke last.
   assert.equal(progressDetail(combinedProgress([p("tiles", 140, 173, 3e6, 3e6), p("tiles", 30, 173, 1e6, 1e6), null], [null, null, null])), "tile 170 of 346 · 4.0 MB downloaded");
@@ -92,7 +92,7 @@ test("layers read at once: one progress line, their tiles summed, then their sha
 });
 
 test("layers read at once: their tiles, then what they're doing", async () => {
-  const { layersDetail } = await import("../js/core/data.js");
+  const { layersDetail } = await import("../js/map/core/data.js");
   const p = (done, total) => ({ phase: "tiles", done, total, bytes: 0, downloaded: 0 });
   // One still reading: its tiles count.
   assert.equal(layersDetail([p(173, 173), p(90, 173)], [null, null], ["joining gaps", true]), "tile 263 of 346");
@@ -104,7 +104,7 @@ test("layers read at once: their tiles, then what they're doing", async () => {
 });
 
 test("the session's downloads: added up, and told as they grow (#274)", async () => {
-  const { sessionDownloads, takeTraffic, count } = await import("../js/core/data.js");
+  const { sessionDownloads, takeTraffic, count } = await import("../js/map/core/data.js");
   let told = null;
   const before = sessionDownloads((t) => { told = t; });
   // Downloaded (one of them in 2 requests), from a cache, and the same piece twice in one query's reads: once.
@@ -119,7 +119,7 @@ test("the session's downloads: added up, and told as they grow (#274)", async ()
 });
 
 test("too large: over 150 tiles, and on the goblin sidecar over 100 MB too", async () => {
-  const { tooLarge } = await import("../js/core/data.js");
+  const { tooLarge } = await import("../js/map/core/data.js");
   assert.equal(tooLarge(85), false); // London
   assert.equal(tooLarge(173), true); // Utah, from the GOB
   assert.equal(tooLarge(173, 43e6), false); // Utah, from the goblin sidecar
@@ -128,7 +128,7 @@ test("too large: over 150 tiles, and on the goblin sidecar over 100 MB too", asy
 });
 
 test("a name's layer: of the kind it says (the park, not its station), else the commonest", async () => {
-  const { namedLayer } = await import("../js/core/data.js");
+  const { namedLayer } = await import("../js/map/core/data.js");
   const f = (type, props) => ({ properties: { "@type": type, "@id": 1, ...props } });
   const hits = [
     f("way", { leisure: "park", name: "Victoria Park" }),

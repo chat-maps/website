@@ -1,15 +1,15 @@
 // What an unnamed thing is inside, as a stand-in for its name
-// (js/plugins/within): a playground named after its park or school. Issue #158.
+// (js/map/plugins/within): a playground named after its park or school. Issue #158.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { enrichLayer, fitFields, applyLater, standIns } from "../js/plugins/index.js";
-import { layerSummary, sortItems } from "../js/core/layerbar.js";
-import { nearStreets } from "../js/core/streets.js";
-import { labelPoints } from "../js/core/labels.js";
-import { buildSVG } from "../js/core/svg.js";
-import { matchRules } from "../js/core/rules.js";
-import { summarize } from "../js/core/featureinfo.js";
+import { enrichLayer, fitFields, applyLater, standIns } from "../js/map/plugins/index.js";
+import { layerSummary, sortItems } from "../js/map/core/layerbar.js";
+import { nearStreets } from "../js/map/core/streets.js";
+import { labelPoints } from "../js/map/core/labels.js";
+import { buildSVG } from "../js/map/core/svg.js";
+import { matchRules } from "../js/map/core/rules.js";
+import { summarize } from "../js/map/core/featureinfo.js";
 
 let id = 0;
 const square = (x, y, d) => ({ type: "Polygon", coordinates: [[[x, y], [x + d, y], [x + d, y + d], [x, y + d], [x, y]]] });
@@ -114,7 +114,7 @@ test("in the SVG: in italics, and not where what it's named after is labelled to
   assert.doesNotMatch(both, /font-style="italic"/);
 });
 
-// Streets near points (js/core/streets.js streetsNearAll), from a fixed set of streets.
+// Streets near points (js/map/core/streets.js streetsNearAll), from a fixed set of streets.
 const KING = { type: "Feature", properties: { name: "King Street" }, geometry: { type: "LineString", coordinates: [[0.5, 0.5], [0.5, 0.6]] } };
 const streetsOf = (all) => async (points) => new Map(points.map((p, i) => [i, nearStreets(p, all)]).filter(([, s]) => s));
 
@@ -149,7 +149,7 @@ test("the rest are called by the streets they're near, unnamed parks too; listed
 });
 
 test("streets for many points: none read when that's too many tiles", async () => {
-  const { streetsNearAll } = await import("../js/core/streets.js");
+  const { streetsNearAll } = await import("../js/map/core/streets.js");
   let fetched = 0;
   const fetch = async () => (fetched++, new Response("", { status: 404 }));
   const far = Array.from({ length: 20 }, (_, i) => [i, i]);
@@ -189,7 +189,7 @@ test("a shop with no address in a mall is in the mall, with the mall's address (
 });
 
 test("a mall's name says it's a mall: \"Fairview Park mall\", but \"Stanley Park Mall\" as it is", async () => {
-  const { mallPhrase } = await import("../js/plugins/within/index.js");
+  const { mallPhrase } = await import("../js/map/plugins/within/index.js");
   assert.deepEqual(["Fairview Park", "Stanley Park Mall", "Market Square", "Conestoga", "St. Jacobs Outlets"].map(mallPhrase), ["Fairview Park mall", "Stanley Park Mall", "Market Square", "Conestoga mall", "St. Jacobs Outlets"]);
 });
 

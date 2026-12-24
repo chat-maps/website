@@ -29,7 +29,7 @@ const LIBS = [
   // Place search and places' outlines (chat-maps/data-places, from GitHub).
   { name: "@cldellow/places", file: "data-places.js", bundle: "@cldellow/places" },
   { name: "@photostructure/tz-lookup", file: "tz-lookup.js", bundle: "@photostructure/tz-lookup" },
-  // A UMD build that sets globalThis.flatgeobuf (js/plugins/census/index.js).
+  // A UMD build that sets globalThis.flatgeobuf (js/map/plugins/census/index.js).
   { name: "flatgeobuf", file: "flatgeobuf-geojson.min.js", copy: "dist/flatgeobuf-geojson.min.js" },
 ];
 

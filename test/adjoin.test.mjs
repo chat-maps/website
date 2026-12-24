@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { boundaryFiles } from "./boundaryfiles.mjs";
-import { placement, touches, shareInside, areaOf } from "../js/core/adjoin.js";
+import { placement, touches, shareInside, areaOf } from "../js/map/core/adjoin.js";
 
 // test/fixtures/boundaries-sample.fgb, served with byte ranges. Square (r1,
 // 0..1) and East (r4, 1..2) are neighbours in Region (r3, -1..3 × -1..2);

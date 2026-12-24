@@ -1,8 +1,8 @@
 // The SQL page's geometry functions (tables.js registers them), on GeoJSON as the tables
 // give it (geom: a point; pois' shape: a feature's own): metres and square metres as the
-// map measures them (js/core/measure.js), a centre, whether two shapes meet, many
+// map measures them (js/map/core/measure.js), a centre, whether two shapes meet, many
 // shapes as one, and a shape's convex hull.
-import { lineLength, geometryArea } from "../core/measure.js";
+import { lineLength, geometryArea } from "../map/core/measure.js";
 import { fromBin, intsOf } from "./shapebin.js";
 
 /** A GeoJSON string (or object, or a shape_bin's bytes) as a geometry, or null. */

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { boxesAround } from "../js/core/near.js";
+import { boxesAround } from "../js/map/core/near.js";
 
 test("boxesAround: one small box per cluster of points, covering the pad round each", () => {
   // Two lifts' ends at one resort, one far away: two boxes, not one round all.

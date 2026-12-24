@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { fromNameIndex } from "../js/core/data.js";
+import { fromNameIndex } from "../js/map/core/data.js";
 
 const bk = { type: "Feature", properties: { name: "Burger King", amenity: "fast_food" }, geometry: { type: "Point", coordinates: [-80.5, 43.4] } };
 

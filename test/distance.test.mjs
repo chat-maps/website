@@ -1,8 +1,8 @@
-// Distance from pins (js/core/distance.js), as the crow flies. Issue #6.
+// Distance from pins (js/map/core/distance.js), as the crow flies. Issue #6.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { distanceTo, nearestPin } from "../js/core/distance.js";
+import { distanceTo, nearestPin } from "../js/map/core/distance.js";
 
 const near = (a, b, tol = 2) => assert.ok(Math.abs(a - b) <= tol, `${a} ≈ ${b}`);
 // About 111 m per 0.001° of latitude; at 43.45° N, about 80.7 m per 0.001° of longitude.
@@ -33,7 +33,7 @@ test("the nearest pin, from the parts in the area", () => {
 });
 
 test("the panel's sort: nearest first, those it can't place last", async () => {
-  const { sortItems } = await import("../js/core/layerbar.js");
+  const { sortItems } = await import("../js/map/core/layerbar.js");
   const items = [{ name: "Far", d: 900 }, { name: "Near", d: 50 }, { name: "Unplaced", d: null }, { name: "Also near", d: 50 }];
   assert.deepEqual(sortItems(items, "pin", { nearOf: (i) => i.d }).map((i) => i.name), ["Also near", "Near", "Far", "Unplaced"]);
 });

@@ -1,6 +1,6 @@
-// For tests: a plugin that is a layer's source (js/plugins/: features), with
+// For tests: a plugin that is a layer's source (js/map/plugins/: features), with
 // three made-up areas in Victoria. Importing this adds it to PLUGINS.
-import { PLUGINS } from "../js/plugins/index.js";
+import { PLUGINS } from "../js/map/plugins/index.js";
 
 const square = (x, y, d = 0.01) => ({ type: "Polygon", coordinates: [[[x, y], [x + d, y], [x + d, y + d], [x, y + d], [x, y]]] });
 export const AREAS = [

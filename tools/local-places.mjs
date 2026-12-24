@@ -7,7 +7,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { PLACES } from "../js/core/places.js";
+import { PLACES } from "../js/map/core/places.js";
 
 const root = new URL("../", import.meta.url);
 
