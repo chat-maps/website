@@ -125,6 +125,9 @@ test("sql popular: order by popularity desc with a tag, the reader's order", () 
     assert.deepEqual(run(`select osm, popularity from pois where ${where} order by popularity desc limit 3`), [["n2", 60], ["n4", 31], ["n1", 5]], where);
     assert.equal(asks.find((q) => q.rules)?.biggest, "pop", where);
   }
+  // (An in's, as #880's by size: all its values at once.)
+  assert.deepEqual(run(`select osm, popularity from pois where tags ->> 'tourism' in ('museum', 'gallery') and within(geom, 'K') order by popularity desc limit 3`), [["n2", 60], ["n4", 31], ["n1", 5]]);
+  assert.equal(asks.find((q) => q.rules)?.biggest, "pop", "an in's");
   // (By size, as before; ascending, SQLite's.)
   run(`select osm from pois where tags ->> 'tourism' = 'museum' and within(geom, 'K') order by size_m2 desc limit 3`);
   assert.equal(asks.find((q) => q.rules).biggest, true);
