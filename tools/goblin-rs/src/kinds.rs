@@ -23,7 +23,7 @@
 // kinds.json's tree: the kinds under it, [first, last] (version 3, #442). at: from base (a
 // block's) or dirBase (a directory piece's), its own if it has them (a kind's top refs:
 // where its blocks and its directory start), else its list's (kinds.json's: 0). Level 0:
-// a block, gzipped records (big: their huge shapes, [type, id, "g"|"o", start in the tile
+// a block, gzipped records (big: their huge shapes, [type, id, "g"|"o"|"c" (its coarse outline, #905), start in the tile
 // pack, bytes]); else a piece of a directory, a gzipped JSON list of neighbouring refs a
 // level down. summary: of the records under it, as head columns (js/goblin/columns.js),
 // [types, themes, { key: entries }], of at most CAP_BLOCK (a block's) or CAP (a
