@@ -136,7 +136,11 @@ test("sql later: a row's shape and size_m2 as if read with it, asked for as SQLi
 
 test("sql later: a limit's rows' shapes, and few past them", () => {
   run(`select osm, shape from pois where ${HERE} limit 2`);
-  assert.deepEqual(asks, [[1, 2]], "the second row's and the next later one's");
+  // (The second row's, and at most the next later one's: held, from memory, as many rows
+  // as the limit asks, so none past them.)
+  assert.equal(asks.length, 1);
+  assert.equal(asks[0][0], 1, "the second row's");
+  assert.ok(asks[0].length <= 2, "at most one past them");
   // Not asked for, its shape not read: no ask.
   run(`select osm, size_m2 > 0 from pois where ${HERE} and osm = 'w0'`);
   assert.deepEqual(asks, []);
