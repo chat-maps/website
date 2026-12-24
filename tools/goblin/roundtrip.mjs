@@ -58,6 +58,12 @@ for (const t of index.tiles) {
     const r = byKey.get(`${type}/${id}`);
     if (!r) fail(`tile ${t.tip}: a huge shape of ${type}/${id}, not in its chunks`);
     const [b] = decodeTile(unz(bytes.subarray(end + off, end + off + length)));
+    // (Its coarse outline, #905: the build's own, a shape of the same type; not the sidecar's.)
+    if (kind === "c") {
+      const full = (head.big || []).find(([ty, i, k]) => ty === type && i === id && k !== "c");
+      if (!b.g || !full) fail(`tile ${t.tip}: ${type}/${id}: a coarse outline, ${b.g ? "but no shape" : "empty"}`);
+      continue;
+    }
     r[kind] = b.g;
     if (kind === "g" && b.sq !== undefined) r.sq = b.sq;
   }

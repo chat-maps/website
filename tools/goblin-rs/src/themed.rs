@@ -9,6 +9,8 @@
 // with BLOCK (bytes, 32 kB unless set; 0, none; #724), a theme of more than two blocks' bytes in blocks along a Hilbert curve, each
 // gzipped on its own, t.blocks their sizes and boxes: a small box reads the blocks it meets.
 //   goblin-rs themed SIDECAR_DIR OUTDIR   [JOBS, PART_MAX, KEYS=all, ROOT, BLOCK, QRANK]
+// TOL_C: a huge shape's coarse outline's error, in degrees (0.0026): each is written apart
+// beside it, kind "c" (#905), for a map zoomed out and a region's cut.
 // QRANK (as goblin-rs names takes it, qrank.rs): each record with a wikidata item its rank as
 // "@pop" (#869), and index.json's popularity "@pop", so pois' popularity is the record's own.
 // (CI reads the packs back with the browser's decoder, tools/goblin/roundtrip.mjs, #491.)
@@ -52,6 +54,12 @@ pub fn size_tag(tags: &mut Vec<(String, String)>, g: Option<&Geom>) {
             tags.push(("@size".to_string(), format!("{}", crate::jsmath::round(crate::geometry::geometry_area(g)) as u64)));
         }
     }
+}
+/// A huge shape's coarse outline's error (#905): TOL_C degrees (0.0026, ~290 m), as
+/// goblin-rs build's TOL_O; index.json says it in metres ("coarse").
+pub fn coarse_tol() -> f64 {
+    static T: std::sync::OnceLock<f64> = std::sync::OnceLock::new();
+    *T.get_or_init(|| std::env::var("TOL_C").ok().and_then(|v| v.parse().ok()).filter(|v: &f64| *v > 0.0).unwrap_or(2.6e-3))
 }
 pub fn is_big(g: &Geom) -> bool {
     let (n, lines) = points(g);
@@ -262,12 +270,25 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4]
     let mut had_big: FxHashSet<(u8, i64)> = FxHashSet::default();
     let mut big = String::from("[");
     let mut at = 0usize;
+    // (Each huge shape's coarse outline too, apart, as "c" (#905): its points within
+    // coarse_tol of it, for a map zoomed out, and a region's cut, to read it first.)
+    let ov = crate::lossy::Overview { on: true, tol: coarse_tol(), min: 0.0 };
     for r in &mut records {
-        for kind in ["g", "o"] {
-            let g = if kind == "g" { &r.g } else { &r.o };
-            let Some(g) = g.as_ref().filter(|g| is_big(g)) else { continue };
-            let sq = if kind == "g" { r.sq.clone() } else { None };
-            let one = Rec { t: r.t, id: r.id, tags: Vec::new(), p: r.p, b: None, tl: 0, pt: None, wz: None, ca: None, cl: None, g: Some(g.clone()), o: None, m: None, sq, pa: None, j: None };
+        let coarse = r.g.as_ref().filter(|g| is_big(g)).or(r.o.as_ref().filter(|g| is_big(g))).and_then(|g| crate::lossy::overview(g, &ov));
+        let mut parts: Vec<(&str, Geom, Option<_>)> = Vec::new();
+        if r.g.as_ref().is_some_and(is_big) {
+            parts.push(("g", r.g.take().unwrap(), r.sq.take()));
+        }
+        if r.o.as_ref().is_some_and(is_big) {
+            parts.push(("o", r.o.take().unwrap(), None));
+        }
+        if !parts.is_empty() {
+            if let Some(c) = coarse {
+                parts.push(("c", c, None));
+            }
+        }
+        for (kind, g, sq) in parts {
+            let one = Rec { t: r.t, id: r.id, tags: Vec::new(), p: r.p, b: None, tl: 0, pt: None, wz: None, ca: None, cl: None, g: Some(g), o: None, m: None, sq, pa: None, j: None };
             let b = gz(&encode(&[&one]));
             had_big.insert((r.t, r.id));
             if bigs.len() > 0 {
@@ -297,12 +318,6 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4]
             big.push(']');
             at += b.len();
             bigs.push(b);
-            if kind == "g" {
-                r.g = None;
-                r.sq = None;
-            } else {
-                r.o = None;
-            }
         }
     }
     big.push(']');
@@ -765,6 +780,9 @@ pub fn run(src: &str, out: &str) {
     }
     o.insert("themes".into(), THEMES.iter().map(|&t| Value::from(t)).collect());
     o.insert("kindKeys".into(), kind_keys_json(&kind_weights_all));
+    // (Its huge shapes' coarse outlines, "c": within this many metres of the shape, #905. A
+    // degree of latitude's, and the outline's ~10 m grid, lossy.rs coarse.)
+    o.insert("coarse".into(), serde_json::json!({ "kind": "c", "metres": (coarse_tol() * 111195.0 + 10.0).round() }));
     // (Its records' popularity is theirs, "@pop" (#869): the reader looks up none by area.)
     if crate::qrank::table().is_some() {
         o.insert("popularity".into(), "@pop".into());

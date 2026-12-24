@@ -406,6 +406,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     return { records: (await Promise.all(parts.map((p, i) => (p ? keptFrom(key(i), p) : [])))).flat(), bytes };
   };
   // A tile's huge shapes, read apart (goblin-rs themed): "w123" -> [{ kind, start, length }].
+  // (Its coarse outline, "c" (#905), not one of them: the list's .c, read only if asked.)
   const bigsOf = (t, head) => {
     if (!head.bigs) {
       head.bigs = new Map();
@@ -413,7 +414,9 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       for (const [type, id, kind, at, length, tags, bbox] of head.big || []) {
         const key = type + id;
         if (!head.bigs.has(key)) head.bigs.set(key, []);
-        head.bigs.get(key).push({ kind, start: end + at, length, type, id, tags, bbox });
+        const b = { kind, start: end + at, length, type, id, tags, bbox };
+        if (kind === "c") head.bigs.get(key).c = b;
+        else head.bigs.get(key).push(b);
       }
     }
     return head.bigs;
@@ -462,7 +465,8 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   // The huge shapes of the features in the head that will match: read now, with the
   // themes, not once those are read and decoded. (Heads of older sidecars have no tags.)
   // (lineal: not a route's or waterway's, which query's linked may not want.)
-  const bigsEarly = (bigs, filter, bbox, reads, lineal = true) => {
+  // (coarse: their coarse outlines, where they have one (#905), not the shapes.)
+  const bigsEarly = (bigs, filter, bbox, reads, lineal = true, coarse = false) => {
     const wanted = [];
     for (const parts of bigs.values()) {
       const { type, id, tags, bbox: b } = parts[0];
@@ -470,7 +474,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       if (!lineal && TYPES[type] === "relation" && LINEAL.has(tags.type)) continue;
       let keep = false;
       try { keep = filter(tags, TYPES[type], id); } catch {}
-      if (keep) wanted.push(...parts);
+      if (keep) wanted.push(...(coarse && parts.c ? [parts.c] : parts));
     }
     loadBigs(wanted, reads);
   };
@@ -658,7 +662,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   // (plan: what it would read of the tile's themes, { need, bytes }, not read.)
   // (noHuge: true, no huge shapes read early, beside the themes; "lineal", not routes' and
   // waterways', query's linked: those it keeps are read after.)
-  const loadFor = async (tip, filter, everything, names, exact, ways, reads, bbox, skip = 0, noHuge = false, fromColumns = null, plan = false, inBox = null) => {
+  const loadFor = async (tip, filter, everything, names, exact, ways, reads, bbox, skip = 0, noHuge = false, fromColumns = null, plan = false, inBox = null, coarse = false) => {
     const t = byTip.get(tip);
     if (fromColumns !== null) {
       // (The columns said; the head isn't read. Its huge shapes: only if a theme is.)
@@ -666,7 +670,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       if (!need) return { records: [], need: 0, big: null, bytes: 0 };
       if (plan) return { records: [], need, bytes: themeBytes(t, need, inBox) };
       // (Its huge shapes, read beside its themes.)
-      const bigs = t.big ? bigsFromColumns(t, reads).then((b) => { if (noHuge !== true) bigsEarly(b, filter, bbox, reads, !noHuge); return b; }) : null;
+      const bigs = t.big ? bigsFromColumns(t, reads).then((b) => { if (noHuge !== true) bigsEarly(b, filter, bbox, reads, !noHuge, coarse); return b; }) : null;
       const r = await loadThemes(t, need, reads, filter, inBox);
       return { records: r.records, need, big: await bigs };
     }
@@ -677,7 +681,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     need &= ~skip;
     if (plan) return { records: [], need, bytes: themeBytes(t, need, inBox) };
     const big = bigsOf(t, h.head);
-    if (need && noHuge !== true) bigsEarly(big, filter, bbox, reads, !noHuge);
+    if (need && noHuge !== true) bigsEarly(big, filter, bbox, reads, !noHuge, coarse);
     const r = await loadThemes(t, need, reads, filter, inBox);
     return { records: r.records, need, big };
   };
@@ -689,6 +693,8 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   // one kind, every theme's named areas, for query's `areas` ("what's this in?").
   const COPY_VERSIONS = [2, 3];
   const hasKinds = COPY_VERSIONS.includes(index.kinds?.version);
+  // (Its huge shapes' coarse outlines, #905: { kind: "c", metres: their error }, or none.)
+  const COARSE = index.coarse?.kind === "c" && Number.isFinite(index.coarse.metres) ? index.coarse : null;
   const hasAreas = useAreas && COPY_VERSIONS.includes(index.areas?.version);
   // A copy: { stem, pre (its pieces' cache keys': "k", "a"), dir (its index, once read) }.
   const KINDS = { stem: "kinds", pre: "k", dir: null }, AREAS = { stem: "areas", pre: "a", dir: null };
@@ -861,7 +867,9 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
           const big = new Map();
           for (const [type, id, kind, start, length, tol] of list) {
             if (!big.has(type + id)) big.set(type + id, []);
-            big.get(type + id).push({ kind, start, length, ...(tol !== undefined && { tol }) });
+            const b = { kind, start, length, ...(tol !== undefined && { tol }) };
+            if (kind === "c") big.get(type + id).c = b; // (as bigsOf's)
+            else big.get(type + id).push(b);
           }
           return { records, big };
         })));
@@ -1098,7 +1106,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
         ranges.push([body, t.chunks.reduce((n, c) => n + c, 0)]);
         for (const parts of bigsOf(t, head).values()) {
           const b = parts[0].bbox;
-          if (!b || intersects(b, bbox)) for (const p of parts) ranges.push([p.start, p.length]);
+          if (!b || intersects(b, bbox)) for (const p of parts.c ? [...parts, parts.c] : parts) ranges.push([p.start, p.length]);
         }
         onProgress?.({ phase: "heads", done: ++done, total: ts.length });
       }
@@ -1252,6 +1260,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
         const got = { g: r.g, o: r.o };
         for (const b of parts) got[b.kind] = await loadBig(b, reads);
         delete f.properties._ov;
+        delete f.properties["@coarse"];
         setShape(f, got.g, got.o, r.p);
       }
       // (Relations by the tiles of the query that kept them: their members read from those.)
@@ -1262,7 +1271,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       return { stats: { reads } };
     },
     // (popularity: "@pop" where the records carry theirs, #869: none to look up by area.)
-    info: { ...index.source, goblin: base, ...(index.popularity && { popularity: index.popularity }), tileCount: pieced ? index.tiles.count : index.tiles.length, size: pieced ? pieced.bytes : index.tiles.reduce((n, t) => n + t.bytes, 0), ...(region && { region: index.region }) },
+    info: { ...index.source, goblin: base, ...(index.popularity && { popularity: index.popularity }), ...(COARSE && { coarse: COARSE.metres }), tileCount: pieced ? index.tiles.count : index.tiles.length, size: pieced ? pieced.bytes : index.tiles.reduce((n, t) => n + t.bytes, 0), ...(region && { region: index.region }) },
     extent,
     tilesFor,
     tileBytes,
@@ -1369,6 +1378,9 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     // ("@coarse": that error, in metres), not the outline read whole.
     // shapes: false, a feature's huge shape isn't wanted (the SQL page, a query without
     // pois' shape): not read, its simplified outline or its point in its place (#537).
+    // coarseShapes: a huge shape's coarse outline in its place, where the build wrote them
+    // (#905: info.coarse, their error in metres): "@coarse" says so, and shapesFor reads
+    // the shape whole. (A map zoomed out: its countries without their every bay.)
     // tips: only these tiles (a Set of tips), from the tiles alone, not a copy (the SQL
     // page's first batch for a query with a limit: the tiles with the most matches).
     // themes: only these themes of them (bits; poi's pieces' too, to read them), as relation's.
@@ -1396,7 +1408,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     // tagsApart: each feature's tags as f.tags, the record's own object (not to be changed), its
     // properties only what's the reader's ("@type", "@id", …): no copy of each one's tags, for
     // the SQL page's tens of thousands of rows (#814).
-    async query({ tagged = null, bbox, boxes = null, filter, ring = false, everything = false, names = null, exact = false, ways = false, quick = false, plan = false, areas = false, coarse = null, shapes: wantShapes = true, members: wantMembers = false, tips = null, themes: onlyThemes = null, points = false, copy: mayCopy = true, later = false, linked = false, tagsApart = false, blocks = null, besides = false, onProgress, signal } = {}) {
+    async query({ tagged = null, bbox, boxes = null, filter, ring = false, everything = false, names = null, exact = false, ways = false, quick = false, plan = false, areas = false, coarse = null, shapes: wantShapes = true, coarseShapes = false, members: wantMembers = false, tips = null, themes: onlyThemes = null, points = false, copy: mayCopy = true, later = false, linked = false, tagsApart = false, blocks = null, besides = false, onProgress, signal } = {}) {
       if (region) {
         bbox = toRegion(bbox);
         if (boxes) boxes = boxes.map(toRegion).filter((b) => !empty(b));
@@ -1411,6 +1423,9 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       // boxes): only once their records say their points are in it. And a routes block
       // whose rows' points miss the box, not read, whatever its shapes reach: #724.)
       const byPoints = points && !ring;
+      // (coarseShapes: a huge shape's coarse outline, where the build has them (#905), not
+      // the shape: "@coarse" its error in metres; shapesFor reads the shape.)
+      const byCoarse = coarseShapes && !!COARSE && wantShapes && !quick;
       if (byPoints) within.points = within;
       const pieceReads = []; // (the tiles' pieces it read, if any)
       // (blocks: these of the by-kind copy, as refs, alone: biggest's, as tagged's.)
@@ -1500,7 +1515,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
           const at = next++;
           const t = tiles[at];
           signal?.throwIfAborted();
-          const got = await Promise.all(passes.map(([f, skip], i) => loadFor(t.tip, f, everything, names, exact, ways, stats.reads, bbox, skipOf(t) | skip, quick || !wantShapes || byPoints ? true : linked ? "lineal" : false, fromColumns?.[i].get(t.tip) ?? null, plan, within)));
+          const got = await Promise.all(passes.map(([f, skip], i) => loadFor(t.tip, f, everything, names, exact, ways, stats.reads, bbox, skipOf(t) | skip, quick || !wantShapes || byPoints ? true : linked ? "lineal" : false, fromColumns?.[i].get(t.tip) ?? null, plan, within, byCoarse)));
           const records = got.length === 1 ? got[0].records : got.flatMap((g) => g.records);
           const need = got.reduce((n, g) => n | (g.need ?? ~0), 0), bytes = got.reduce((n, g) => n + (g.bytes || 0), 0);
           const bigs = got.map((g) => g.big).filter(Boolean);
@@ -1524,6 +1539,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       const rels = []; // (#646: [feature, record] of relations whose shapes their members make)
       const out = [];
       const shapes = []; // [feature, the record, its huge shapes] to read
+      const coarseOnes = []; // [feature, the record, its coarse outline] (byCoarse)
       // (linked: the relations named as parents by what's kept in the box, and by those.)
       const lineal = (r) => r.t === "r" && LINEAL.has(tagOf(r, "type"));
       const keys = filter.keys || null;
@@ -1596,6 +1612,11 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
             setShape(f, null, r.o, r.p);
             f.properties["@coarse"] = Math.max(...huge.map((b) => b.tol));
             stats.coarse = (stats.coarse || 0) + 1;
+          } else if (huge && byCoarse && huge.c) {
+            // (Its coarse outline now, the shape when shapesFor asks: #905.)
+            coarseOnes.push([f, r, huge.c]);
+            deferred.set(f, { r, huge });
+            f.properties["@coarse"] = COARSE.metres;
           } else if (huge && later) { setShape(f, null, r.o, r.p); deferred.set(f, { r, huge }); f.properties["@later"] = 1; }
           else if (huge) shapes.push([f, r, huge]);
           else setShape(f, r.g, r.o, r.p);
@@ -1604,8 +1625,9 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
           out.push(f);
         }
       }
-      // Huge shapes, for the features that matched.
-      await loadBigs(shapes.flatMap(([, , huge]) => huge), stats.reads, 6);
+      // Huge shapes, for the features that matched (or their coarse outlines).
+      await loadBigs([...shapes.flatMap(([, , huge]) => huge), ...coarseOnes.map(([, , c]) => c)], stats.reads, 6);
+      for (const [f, r, c] of coarseOnes) setShape(f, await loadBig(c, stats.reads), r.o, r.p);
       let k = 0;
       await Promise.all(Array.from({ length: Math.min(6, shapes.length) }, async () => {
         while (k < shapes.length) {
