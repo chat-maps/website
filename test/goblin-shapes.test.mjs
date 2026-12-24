@@ -47,6 +47,18 @@ test("goblin: a tile's huge shapes are read together, not one request each", asy
     assert.deepEqual(none.features.map((f) => f.id).sort(), fc.features.map((f) => f.id).sort());
     for (const f of none.features) assert.equal(f.geometry.type, "Point", f.id);
     assert.ok(asked <= 2, `${asked} requests`);
+    // More than the cache keeps: held till they're used, not read again one at a time (now,
+    // or by shapesFor). (Read early beside the themes, then lost: once more, together.)
+    asked = 0;
+    const small = await (await openGoblin("base", { fetch, cacheSize: 4 })).query({ bbox: [w, s, e, n], filter: (t) => t.railway === "rail" });
+    assert.deepEqual(small.features, fc.features);
+    assert.ok(asked <= 4, `${asked} requests`);
+    const gl = await openGoblin("base", { fetch, cacheSize: 4 });
+    const left = await gl.query({ bbox: [w, s, e, n], filter: (t) => t.railway === "rail", later: true });
+    asked = 0;
+    await gl.shapesFor(left.features);
+    assert.deepEqual(left.features.map((f) => f.geometry), fc.features.map((f) => f.geometry));
+    assert.ok(asked <= 1, `${asked} requests`);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

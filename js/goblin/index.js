@@ -459,23 +459,29 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   // Huge shapes, several at once: those not read yet, neighbours (at most GAP apart)
   // in one request (#537), each then kept as loadBig would. Read `atOnce` requests at
   // a time (Infinity: all now); it's done when they're read.
+  // Resolves to a loadBig of what it read, held here till the caller's done: more of them
+  // than the cache keeps (1,024) were read again, one at a time (Ontario's lakes: 41 s, not 7).
   const loadBigs = async (list, reads, atOnce = Infinity) => {
-    const runs = [];
+    const runs = [], held = new Map(); // start -> its shape's promise
+    // (One that fails isn't: asked for again, it's tried again.)
+    const hold = (b, p) => { held.set(b.start, p); p.catch(() => { if (held.get(b.start) === p) held.delete(b.start); }); return p; };
+    for (const b of list) { const p = cache.get(`b${b.start}`); if (p) hold(b, p); }
     const unread = [...new Map(list.filter((b) => !cache.has(`b${b.start}`)).map((b) => [b.start, b])).values()].sort((a, b) => a.start - b.start);
     for (let a = 0; a < unread.length; a++) {
       let b = a;
       while (b + 1 < unread.length && unread[b + 1].start - (unread[b].start + unread[b].length) <= GAP) b++;
-      if (a === b) { const one = unread[a]; runs.push(() => loadBig(one, reads)); continue; }
-      runs.push(bigRun(unread.slice(a, b + 1), reads));
+      if (a === b) { const one = unread[a]; runs.push(() => hold(one, loadBig(one, reads))); continue; }
+      runs.push(bigRun(unread.slice(a, b + 1), reads, hold));
       a = b;
     }
     let k = 0;
     await Promise.all(Array.from({ length: Math.min(atOnce, runs.length) }, async () => {
       while (k < runs.length) await runs[k++]().catch(() => {});
     }));
+    return (b, reads) => held.get(b.start) || loadBig(b, reads);
   };
   // (Neighbouring huge shapes, `list`, in one request: when called.)
-  const bigRun = (list, reads) => () => {
+  const bigRun = (list, reads, hold) => () => {
     const start = list[0].start, length = list.at(-1).start + list.at(-1).length - start;
     const read = range(`shapes at ${start}`, start, length), run = [];
     read.then(({ fromCache }) => { if (fromCache) for (const r of run) r[2] = false; }, () => {});
@@ -483,7 +489,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       const from = s.start - start, r = [`${base}|b${s.start}`, s.length, true, run.length ? 0 : 1]; // (one request for the run)
       run.push(r);
       if (!reads.some((x) => x[0] === r[0])) reads.push(r);
-      cached(`b${s.start}`, async () => decodeTile(await gunzipBytes((await read).bytes.subarray(from, from + s.length)))[0].g).catch(() => {});
+      hold(s, cached(`b${s.start}`, async () => decodeTile(await gunzipBytes((await read).bytes.subarray(from, from + s.length)))[0].g));
     }
     return read;
   };
@@ -1331,11 +1337,11 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       const reads = [];
       const todo = features.map((f) => [f, deferred.get(f)]).filter(([, d]) => d);
       const huge = todo.filter(([, d]) => d.huge);
-      await loadBigs(huge.flatMap(([, d]) => d.huge), reads, MAX_REQUESTS);
+      const bigOf = await loadBigs(huge.flatMap(([, d]) => d.huge), reads, MAX_REQUESTS);
       for (const [f, { r, huge: parts }] of huge) {
         signal?.throwIfAborted();
         const got = { g: r.g, o: r.o };
-        for (const b of parts) got[b.kind] = await loadBig(b, reads);
+        for (const b of parts) got[b.kind] = await bigOf(b, reads);
         delete f.properties["@coarse"];
         setShape(f, got.g, got.o, r.p);
       }
@@ -1737,8 +1743,8 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       if (!tips) {
         const wide = COARSE && bbox ? widened(bbox, COARSE.metres) : null;
         const test = [...shapes.filter(([, r, huge]) => mayMiss(huge.c, r.b, bbox)).map(([f, , huge]) => [f, huge.c]), ...coarseOnes.filter(([, r, c]) => mayMiss(c, r.b, bbox)).map(([f, , c]) => [f, c])];
-        await loadBigs(test.map(([, c]) => c), stats.reads, MAX_REQUESTS);
-        for (const [f, c] of test) if (!reaches(await loadBig(c, stats.reads), wide)) far.add(f);
+        const bigOf = await loadBigs(test.map(([, c]) => c), stats.reads, MAX_REQUESTS);
+        for (const [f, c] of test) if (!reaches(await bigOf(c, stats.reads), wide)) far.add(f);
         if (far.size) {
           stats.far = far.size;
           for (const list of [shapes, coarseOnes]) list.splice(0, list.length, ...list.filter(([f]) => !far.has(f)));
@@ -1746,10 +1752,10 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
         }
       }
       // Huge shapes, for the features that matched (or their coarse outlines).
-      await loadBigs([...shapes.flatMap(([, , huge]) => huge), ...coarseOnes.map(([, , c]) => c)], stats.reads, MAX_REQUESTS);
+      const bigOf = await loadBigs([...shapes.flatMap(([, , huge]) => huge), ...coarseOnes.map(([, , c]) => c)], stats.reads, MAX_REQUESTS);
       // (An area's, or a line's with its length the build's, "@length", #948: else its shape's.)
       for (const [f, r, c, huge] of coarseOnes) {
-        const g = await loadBig(c, stats.reads);
+        const g = await bigOf(c, stats.reads);
         if (/Polygon$/.test(g?.type || "") || tagOf(r, "@length") !== undefined || !huge) setShape(f, g, r.o, r.p);
         else { deferred.delete(f); delete f.properties["@coarse"]; shapes.push([f, r, huge]); }
       }
@@ -1759,7 +1765,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
           const [f, r, huge] = shapes[k++];
           signal?.throwIfAborted();
           const got = { g: r.g, o: r.o };
-          for (const b of huge) got[b.kind] = await loadBig(b, stats.reads);
+          for (const b of huge) got[b.kind] = await bigOf(b, stats.reads);
           tally();
           setShape(f, got.g, got.o, r.p);
         }
