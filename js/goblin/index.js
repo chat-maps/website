@@ -870,11 +870,14 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
           const records = await cached(`${c.pre}b${at}|f${fid}`, async () => { const b = await got.get(`${c.pre}b${at}`); n = b.length; return decodeTile(b, keep, LAZY); }, (rs) => keptWeight(rs, n));
           progress(++done, total);
           const big = new Map();
-          for (const [type, id, kind, start, length, tol] of list) {
+          // (A coarse outline, #905: its bytes on its shape's entry, right after it; before
+          // #916, or apart from it, an entry "c" of its own.)
+          for (const [type, id, kind, start, length, tol, coarse] of list) {
             if (!big.has(type + id)) big.set(type + id, []);
-            const b = { kind, start, length, ...(tol !== undefined && { tol }) };
+            const b = { kind, start, length, ...(tol != null && { tol }) };
             if (kind === "c") big.get(type + id).c = b; // (as bigsOf's)
             else big.get(type + id).push(b);
+            if (coarse !== undefined) big.get(type + id).c = { kind: "c", start: start + length, length: coarse };
           }
           return { records, big };
         })));
