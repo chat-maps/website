@@ -2,7 +2,7 @@ import { loadCatalog, resolveFeature } from "./map/core/catalog.js";
 import { neighbourCandidates } from "./shared/boundaries.js";
 import { placement } from "./map/core/adjoin.js";
 import { namesBrands, withBrands, loadBrandLists } from "./map/core/brands.js";
-import { warmUp as warmData, warmLayer, fullShapes, NAMES_URL, usingGoblin, takeTraffic, takeReadTime, sessionDownloads, fetchLayer, mapCountries, fetchOutline, describeQuery, progressDetail, layersDetail, findNamed, fromNameIndex, thingsIn, boundariesIn, findAddress, namedFeatures, containersAt, mallAt, adminLevelOf, bytesFor, isLight, primeSize, sizeOf } from "./map/core/data.js";
+import { warmUp as warmData, warmLayer, fullShapes, NAMES_URL, usingGoblin, takeTraffic, takeReadTime, sessionDownloads, fetchLayer, mapCountries, fetchOutline, describeQuery, progressDetail, layersDetail, findNamed, fromNameIndex, thingsIn, boundariesIn, findAddress, namedFeatures, containersAt, mallAt, adminLevelOf, bytesFor, isLight, readsFor, primeSize, sizeOf } from "./map/core/data.js";
 import { PIN_COLOR, pinsGeoJSON, pinAt, pinName, pinTextIn, addressPrefix, addressMatches, pinNameIn, nameSuggestions, suggestionLines, withAreaPlaces, crossingIn, crossingPins } from "./map/core/pins.js";
 import { summarize, summaryHTML, hitTest } from "./map/core/featureinfo.js";
 import { snapLine, tileClass } from "./map/core/snap.js";
@@ -2638,7 +2638,7 @@ async function fetchLayers(ids, { suggest = false, offerParts = false } = {}) {
   const done = layers.map(() => 0);
   // Each one's latest progress: the line shows them all, summed, not whichever
   // spoke last (a jumping "tile M of N").
-  // And what each is doing after its tiles ("joining gaps"; true: reading them, null: done).
+  // And what each is doing after its tiles ("finding outlines"; true: reading them, null: done).
   const tiles = layers.map(() => null), shapes = layers.map(() => null), steps = layers.map(() => true);
   let left = n;
   const busy = (detail) => setBusy(true, n > 1 ? `Reading ${n} layers (${n - left} done)` : `Reading ${layers[0].label || layers[0].conceptName}`, { fraction: done.reduce((a, b) => a + b, 0) / n, detail });
@@ -2667,7 +2667,7 @@ async function fetchLayers(ids, { suggest = false, offerParts = false } = {}) {
         asked = withBrands(l, codes, lists);
         logEvent("data", `${l.id} brands: ${codes.join(", ") || "none, no country known"}`);
       }
-      // Drawn as read, while its gaps are joined and its facts looked up
+      // Drawn as read, while its facts are looked up
       // (issue #286); not when it's filtered or coloured by one of those facts.
       // (Plugins' layers use the area to read: they wait for it.)
       const early = l.source ? await areaReady : undefined;
@@ -3173,16 +3173,19 @@ async function holdForParts(ids, suggest) {
     try { offer = await offerFor(p.osm, { bytesFor }); } catch (err) { logEvent("error", `parts of ${p.osm}: ${err.stack || err.message}`); }
     logEvent("app", `${p.name}: ${Math.round(bytes / 1e6)} MB, big; sets: ${offer ? offer.choices.map((c) => c.label).join(", ") : "none"}`);
     if (!offer) continue;
-    offerParts(p, bytes, offer, { ids, suggest });
+    let reads = null;
+    try { reads = await readsFor(mainBox(p), layers); } catch (err) { logEvent("error", `reads in ${p.osm}: ${err.message}`); }
+    offerParts(p, { bytes, reads }, offer, { ids, suggest });
     return true;
   }
   return false;
 }
 
 // Shown at once; the choices' names and outlines come in as they're read (`ready`).
-function offerParts(place, bytes, { choices, ready }, held) {
+function offerParts(place, { bytes, reads }, { choices, ready }, held) {
   handOver(held);
-  const mb = Math.round(bytes / 1e6);
+  // (What the layers waiting read, where that's known (#983), not all of the place's.)
+  const size = reads === null ? `about ${Math.round(bytes / 1e6)} MB of map data, read for every layer` : `mapping this reads about ${Math.round(reads / 1e6)} MB of map data`;
   const box = el("div", { class: "msg sys choicebox parts-offer" });
   let parts = null; // the parts on the map, once a choice is opened
   const picked = new Set();
@@ -3208,7 +3211,7 @@ function offerParts(place, bytes, { choices, ready }, held) {
     picked.clear();
     drawParts(null);
     box.replaceChildren(
-      `${place.name} is big: about ${mb} MB of map data, read for every layer. Map all of it, or pick parts?`,
+      `${place.name} is big: ${size}. Map all of it, or pick parts?`,
       // (A boundary file with the parts summed up has names to show at once.)
       loading && !choices.some((c) => c.sample.length) ? el("div", { class: "muted" }, "Reading its parts…") : "",
       el("div", { class: "choices parts-sets" },

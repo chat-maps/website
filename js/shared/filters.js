@@ -123,7 +123,7 @@ const FILTERS = {
   containers: (level) => (tags, type) => type === "relation" && tags.boundary === "administrative" && String(tags.admin_level) === String(level),
   // Tags matching rules (js/shared/rules.js), for plugins' own queries (js/map/plugins/).
   rules: (rules) => matchRules(rules),
-  // Ways with one of these names, to fill gaps in a layer's named lines (js/map/core/gaps.js).
+  // Ways with one of these names. (Unused by the map since gaps are no longer joined, #983.)
   names: (names) => {
     const want = new Set(names);
     return (tags, type) => type === "way" && want.has(tags.name);

@@ -52,6 +52,3 @@ export function boxesOver(boxes, { max = MAX_BOXES } = {}) {
     if (out.size <= max || cell > 360) return [...out.values()];
   }
 }
-
-/** The box round `boxes`. */
-export const unionOf = (boxes) => [Math.min(...boxes.map((b) => b[0])), Math.min(...boxes.map((b) => b[1])), Math.max(...boxes.map((b) => b[2])), Math.max(...boxes.map((b) => b[3]))];
