@@ -283,8 +283,10 @@ async function townsOf({ towns: ids }) {
     // (The ids' width: the table's first key's, as its list of pages says: ["00000", size].)
     const width = names.index.tables.towns?.pages?.find((p) => Array.isArray(p))?.[0].length ?? 0;
     withinBudget();
+    // (Two blocks: an id that starts a block spans it and the one before, whose last key
+    // may be the same; asked for one, search gives none, and the town had no name.)
     await Promise.all(want.sort().map(async (id) => {
-      const key = id.padStart(width, "0"), r = await names.search("towns", key, { area: "", maxBlocks: 1 });
+      const key = id.padStart(width, "0"), r = await names.search("towns", key, { area: "", maxBlocks: 2 });
       const t = r.rows.find((x) => x.key === key);
       townName.set(id, [t?.name ?? "", t?.region ?? "", t?.country ?? ""]);
     }));
