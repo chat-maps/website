@@ -9,7 +9,8 @@ import { readFileSync, openSync, readSync } from "node:fs";
 import { zstdDecompressSync } from "node:zlib";
 import { isDeepStrictEqual } from "node:util";
 import { decodeTile, stored, FORMAT } from "../../js/goblin/codec.js";
-import { partsOf } from "../../js/goblin/parts.js";
+import { partsOf, partIndex } from "../../js/goblin/parts.js";
+import { headOf } from "../../js/goblin/heads.js";
 import { decodeRecords } from "./recbin.mjs";
 import { geometryArea, geometryLength } from "../../js/shared/measure.js";
 import { readIndex } from "./indexfile.mjs";
@@ -22,9 +23,14 @@ const index = readIndex(packs), sidecar = JSON.parse(readFileSync(`${src}/index.
 if (index.format !== FORMAT) throw new Error(`format ${index.format}: this reads ${FORMAT} only`);
 const parts = (index.parts ? partsOf(index.parts, "tiles") : [{ file: index.pack, start: 0 }]).map((p) => ({ ...p, fd: openSync(`${packs}/${p.file}`, "r") }));
 const read = (start, n) => {
-  const part = parts.findLast((p) => p.start <= start);
+  // (A tile too big for a part is cut into several, cellparts.)
   const buf = Buffer.alloc(n);
-  readSync(part.fd, buf, 0, n, start - part.start);
+  for (let at = 0; at < n;) {
+    const i = partIndex(parts, start + at), stop = Math.min(n, (parts[i + 1]?.start ?? Infinity) - start);
+    const got = readSync(parts[i].fd, buf, at, stop - at, start + at - parts[i].start);
+    if (!got) throw new Error(`${parts[i].file}: ends early`);
+    at += got;
+  }
   return buf;
 };
 // (As JSON, the same. Its keys sorted, most records' text is the same, a quick check; else as
@@ -40,6 +46,10 @@ const asPacked = (r) => {
   if (r.t === "r" && r.b) ownBox.set(`r/${r.id}`, r.b);
   return stored(r);
 };
+const outline = (at, length) => {
+  const i = partIndex(index.outlines.map((start) => ({ start })), at), from = at - index.outlines[i];
+  return readFileSync(`${packs}/outlines.${i}.pack`).subarray(from, from + length);
+};
 const sourceOf = (tip) => {
   const ext = sidecar.tileExt || "json.gz";
   const data = readFileSync(`${src}/tiles/${tip}.${ext}`);
@@ -53,7 +63,7 @@ for (const t of index.tiles) {
   const bytes = read(t.offset, t.bytes);
   let at = 0;
   const take = (m) => bytes.subarray(at, (at += m));
-  const head = JSON.parse(unz(take(t.head)).toString() || "{}");
+  const head = headOf(unz(take(t.head)).toString() || "{}");
   take(t.wayNames);
   // (poi in pieces, another theme in blocks, #724: each gzipped on its own.)
   const sizes = (m, i) => (i === 0 && t.pieces ? t.pieces : i && t.blocks?.[i]?.length ? t.blocks[i].map((b) => b[0]) : [m]);
@@ -64,7 +74,8 @@ for (const t of index.tiles) {
     const r = byKey.get(`${type}/${id}`);
     if (!r) fail(`tile ${t.tip}: a huge shape of ${type}/${id}, not in its chunks`);
     // (A negative off, #930: another tile's copy, from this tile's start.)
-    const [b] = decodeTile(unz(off < 0 ? read(t.offset + off, length) : bytes.subarray(end + off, end + off + length)));
+    // (An outline, #989: in the outlines' files.)
+    const [b] = decodeTile(unz(kind === "c" && index.outlines ? outline(off, length) : off < 0 ? read(t.offset + off, length) : bytes.subarray(end + off, end + off + length)));
     // (Its coarse outline, #905: the build's own, a shape of the same type; not the sidecar's.)
     if (kind === "c") {
       const full = (head.big || []).find(([ty, i, k]) => ty === type && i === id && k !== "c");

@@ -116,6 +116,8 @@ pub struct Converted {
     /// "big", then its "big" alone, so the writer makes only that again, if a huge shape is
     /// another tile's (the readers read the frames one after another, as one).
     pub head_pre: usize,
+    /// Its huge shapes' coarse outlines, for the writer to put with every tile's (#989).
+    pub outlines: Outlines,
 }
 
 /// A huge shape of a tile's, as its head lists it: [type, id, kind, at, length, tags, bbox],
@@ -139,6 +141,172 @@ pub fn big_start(offset: u64, end: u64, at: &Value) -> u64 {
     }
 }
 
+/// A tile's outlines (its huge shapes' coarse ones, #989), apart from it: their bytes, side
+/// by side in its "c" entries' order (their `at` from the first), and each's place in the
+/// order they're written in: its kind (its first, a boundary's with its admin_level), and
+/// where on the curve.
+#[derive(Default)]
+pub struct Outlines {
+    pub bytes: Vec<u8>,
+    pub order: Vec<(String, u64)>,
+}
+
+const DIGITS: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+
+/// zstd frames of `text` as it is, not compressed: another text of its length takes the same
+/// bytes, so one can be written over it.
+fn stored(text: &[u8]) -> Vec<u8> {
+    let mut out = Vec::new();
+    for part in text.chunks(1 << 16) {
+        out.extend_from_slice(&[0x28, 0xb5, 0x2f, 0xfd, 0xa0]); // (one segment, its size in four bytes)
+        out.extend_from_slice(&(part.len() as u32).to_le_bytes());
+        out.extend_from_slice(&((part.len() as u32) << 3 | 1).to_le_bytes()[..3]); // (the last block, raw)
+        out.extend_from_slice(part);
+    }
+    out
+}
+
+/// A head's last frames: where its outlines are (js/goblin/heads.js), and its end.
+fn outlines_frames(at: impl Iterator<Item = u64>) -> Vec<u8> {
+    let mut s = b",\"outlines\":\"".to_vec();
+    for a in at {
+        assert!(a < 1 << 36, "outlines: past what six digits say");
+        s.extend((0..6).rev().map(|i| DIGITS[(a >> (6 * i)) as usize & 63]));
+    }
+    s.extend_from_slice(b"\"}");
+    stored(&s)
+}
+
+/// A head's bytes after its first frame: its "big", and its outlines' places, not known yet.
+fn head_rest(list: &[(&BigEntry, i64)]) -> Vec<u8> {
+    let n = list.iter().filter(|(b, _)| b.kind == "c").count();
+    let mut out = crate::gzip::pack_with(format!(",\"big\":{}{}", big_json(list), if n > 0 { "" } else { "}" }).as_bytes(), crate::dicts::of("heads"));
+    if n > 0 {
+        out.extend(outlines_frames(std::iter::repeat_n(0, n)));
+    }
+    out
+}
+
+/// A tile's head, unpacked: js/goblin/heads.js headOf.
+pub fn read_head(bytes: &[u8]) -> Value {
+    let mut head: Value = serde_json::from_slice(&crate::gzip::unpack(bytes)).unwrap();
+    if let Some(Value::String(s)) = head.as_object_mut().unwrap().remove("outlines") {
+        let mut at = s.as_bytes().chunks(6).map(|d| d.iter().fold(0u64, |n, c| n * 64 + DIGITS.iter().position(|x| x == c).unwrap() as u64));
+        for b in head["big"].as_array_mut().unwrap() {
+            if b[2].as_str() == Some("c") {
+                b[3] = at.next().unwrap().into();
+            }
+        }
+    }
+    head
+}
+
+/// The outlines of every tile, as they come (outlines.tmp), each once; then sorted, written
+/// in parts, and the heads told where each is (finish).
+struct OutlinesFile {
+    dir: String,
+    tmp: std::io::BufWriter<std::fs::File>,
+    bytes: u64,
+    groups: FxHashMap<String, u32>,
+    /// Each: its kind's number, curve place, type, id; where it is in outlines.tmp, and length.
+    all: Vec<(u32, u64, u8, i64, u64, u32)>,
+    seen: FxHashMap<(u8, i64), (u32, u64)>,
+    /// Each tile's with any: its head's end, in the pack, and theirs in all.
+    tiles: Vec<(u64, Vec<u32>)>,
+}
+impl OutlinesFile {
+    fn new(dir: &str) -> OutlinesFile {
+        OutlinesFile { dir: dir.into(), tmp: std::io::BufWriter::new(std::fs::File::create(format!("{dir}/outlines.tmp")).unwrap()), bytes: 0, groups: FxHashMap::default(), all: Vec::new(), seen: FxHashMap::default(), tiles: Vec::new() }
+    }
+    /// A tile's, its head ending at `end` in the pack.
+    fn tile(&mut self, c: &Converted, end: u64) {
+        let mut list = Vec::new();
+        for (b, (group, m)) in c.bigs.iter().filter(|b| b.kind == "c").zip(&c.outlines.order) {
+            let bytes = &c.outlines.bytes[b.at..b.at + b.len];
+            let h = hash(bytes);
+            let i = match self.seen.get(&(b.t, b.id)) {
+                Some(&(i, was)) if was == h => i,
+                _ => {
+                    let n = self.groups.len() as u32;
+                    let g = *self.groups.entry(group.clone()).or_insert(n);
+                    self.all.push((g, *m, b.t, b.id, self.bytes, b.len as u32));
+                    self.tmp.write_all(bytes).unwrap();
+                    self.bytes += b.len as u64;
+                    let i = self.all.len() as u32 - 1;
+                    self.seen.insert((b.t, b.id), (i, h));
+                    i
+                }
+            };
+            list.push(i);
+        }
+        if !list.is_empty() {
+            self.tiles.push((end, list));
+        }
+    }
+    /// outlines.N.pack, of at most part_max each, and the heads in the packs (`parts`) told.
+    /// The starts of its parts.
+    fn finish(self, parts: &[(String, usize)], part_max: usize) -> Vec<u64> {
+        use rayon::prelude::*;
+        use std::os::unix::fs::FileExt;
+        drop(self.tmp.into_inner().unwrap());
+        let path = format!("{}/outlines.tmp", self.dir);
+        let mut names: Vec<(&String, u32)> = self.groups.iter().map(|(k, &n)| (k, n)).collect();
+        names.sort();
+        let mut rank = vec![0u32; names.len()];
+        for (i, (_, n)) in names.iter().enumerate() {
+            rank[*n as usize] = i as u32;
+        }
+        let all = &self.all;
+        let mut order: Vec<u32> = (0..all.len() as u32).collect();
+        order.par_sort_unstable_by_key(|&i| { let (g, m, t, id, at, _) = all[i as usize]; (rank[g as usize], m, t, id, at) });
+        let mut at = vec![0u64; all.len()];
+        let mut files: Vec<(u64, Vec<u32>)> = Vec::new();
+        let mut end = 0u64;
+        for &i in &order {
+            let len = all[i as usize].5 as u64;
+            if files.last().is_none_or(|(s, _)| end > *s && end + len - s > part_max as u64) {
+                files.push((end, Vec::new()));
+            }
+            files.last_mut().unwrap().1.push(i);
+            at[i as usize] = end;
+            end += len;
+        }
+        let tmp = std::fs::File::open(&path).unwrap();
+        files.par_iter().enumerate().for_each(|(n, (_, list))| {
+            let mut out = Vec::new();
+            for &i in list {
+                let from = out.len();
+                out.resize(from + all[i as usize].5 as usize, 0);
+                tmp.read_exact_at(&mut out[from..], all[i as usize].4).unwrap();
+            }
+            std::fs::write(format!("{}/outlines.{n}.pack", self.dir), out).unwrap();
+        });
+        std::fs::remove_file(&path).unwrap();
+        // (A head is whole in a part: only a tile of its own part is over part_max.)
+        self.tiles.par_chunks(256).for_each(|tiles| {
+            let mut open: Option<(usize, std::fs::File)> = None;
+            for (head_end, list) in tiles {
+                let frames = outlines_frames(list.iter().map(|&i| at[i as usize]));
+                let from = *head_end - frames.len() as u64;
+                let p = parts.partition_point(|p| p.1 as u64 <= from) - 1;
+                if open.as_ref().is_none_or(|o| o.0 != p) {
+                    open = Some((p, std::fs::OpenOptions::new().write(true).open(format!("{}/{}", self.dir, parts[p].0)).unwrap()));
+                }
+                open.as_ref().unwrap().1.write_all_at(&frames, from - parts[p].1 as u64).unwrap();
+            }
+        });
+        println!("outlines: {}, {:.2} MB in {} parts", all.len(), end as f64 / 1e6, files.len());
+        files.iter().map(|f| f.0).collect()
+    }
+}
+
+fn hash(b: &[u8]) -> u64 {
+    use std::hash::{Hash, Hasher};
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    b.hash(&mut h);
+    h.finish()
+}
+
 /// Huge shapes written so far (#930), by type, id and kind: where each is in the pack, its
 /// length and its bytes' hash.
 pub type Shared = FxHashMap<(u8, i64, &'static str), (usize, usize, u64)>;
@@ -147,18 +315,13 @@ pub type Shared = FxHashMap<(u8, i64, &'static str), (usize, usize, u64)>;
 /// already (the same bytes) not written again: its head's entry points at that one, its `at`
 /// from this tile's start (negative). Its head made again only then. Its own, in `shared`.
 pub fn share(c: &mut Converted, offset: usize, shared: &mut Shared) {
-    let gz = |b: &[u8]| crate::gzip::pack_with(b, crate::dicts::of("heads"));
     let body = c.bytes.len() - c.big;
-    let hash = |b: &[u8]| {
-        use std::hash::{Hash, Hasher};
-        let mut h = std::collections::hash_map::DefaultHasher::new();
-        b.hash(&mut h);
-        h.finish()
-    };
-    let hashes: Vec<u64> = c.bigs.iter().map(|b| hash(&c.bytes[body + b.at..body + b.at + b.len])).collect();
+    // (Not its outlines, "c": they're apart, OutlinesFile's to keep once.)
+    let own = |b: &BigEntry| b.kind != "c";
+    let hashes: Vec<u64> = c.bigs.iter().map(|b| if own(b) { hash(&c.bytes[body + b.at..body + b.at + b.len]) } else { 0 }).collect();
     let theirs: Vec<Option<usize>> = c.bigs.iter().zip(&hashes).map(|(b, h)| shared.get(&(b.t, b.id, b.kind)).filter(|s| s.1 == b.len && s.2 == *h).map(|s| s.0)).collect();
     if theirs.iter().all(Option::is_none) {
-        for (b, h) in c.bigs.iter().zip(&hashes) {
+        for (b, h) in c.bigs.iter().zip(&hashes).filter(|(b, _)| own(b)) {
             shared.insert((b.t, b.id, b.kind), (offset + body + b.at, b.len, *h));
         }
         return;
@@ -166,6 +329,7 @@ pub fn share(c: &mut Converted, offset: usize, shared: &mut Shared) {
     let mut at = 0usize;
     let list: Vec<(&BigEntry, i64)> = c.bigs.iter().zip(&theirs).map(|(b, t)| match t {
         Some(abs) => (b, *abs as i64 - offset as i64),
+        None if !own(b) => (b, 0),
         None => {
             let a = at;
             at += b.len;
@@ -173,13 +337,13 @@ pub fn share(c: &mut Converted, offset: usize, shared: &mut Shared) {
         }
     }).collect();
     let mut head = c.bytes[..c.head_pre].to_vec();
-    head.extend_from_slice(&gz(format!(",\"big\":{}}}", big_json(&list)).as_bytes()));
+    head.extend(head_rest(&list));
     let mut bytes = Vec::with_capacity(head.len() + body - c.head + at);
     bytes.extend_from_slice(&head);
     bytes.extend_from_slice(&c.bytes[c.head..body]);
     let end = offset + bytes.len();
     for ((b, h), t) in c.bigs.iter().zip(&hashes).zip(&theirs) {
-        if t.is_none() {
+        if t.is_none() && own(b) {
             shared.insert((b.t, b.id, b.kind), (offset + bytes.len(), b.len, *h));
             bytes.extend_from_slice(&c.bytes[body + b.at..body + b.at + b.len]);
         }
@@ -385,7 +549,9 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4]
     let mut had_big: FxHashSet<(u8, i64)> = FxHashSet::default();
     let mut at = 0usize;
     // (Each huge shape's coarse outline too, apart, as "c" (#905): its points within
-    // coarse_tol of it, for a map zoomed out, and a region's cut, to read it first.)
+    // coarse_tol of it, for a map zoomed out, and a region's cut, to read it first. Not in
+    // the tile: with every other tile's, #989.)
+    let mut outlines = Outlines::default();
     let ov = crate::lossy::Overview { tol: coarse_tol(), min: 0.0 };
     for r in &mut records {
         let coarse = r.g.as_ref().filter(|g| is_big(g)).or(r.o.as_ref().filter(|g| is_big(g))).and_then(|g| crate::lossy::overview(g, &ov));
@@ -423,6 +589,17 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4]
                 None => rest.push_str("null"),
             }
             rest.push(']');
+            if kind == "c" {
+                let [x, y] = r.b.map(|b| [(b[0] + b[2]) / 2.0, (b[1] + b[3]) / 2.0]).or(r.p).unwrap_or([0.0, 0.0]);
+                let mut group = crate::kinds::filed_kinds(r).swap_remove(0);
+                if group == "boundary=administrative" {
+                    group = format!("{group} {}", r.tag("admin_level").unwrap_or(""));
+                }
+                entries.push(BigEntry { t: r.t, id: r.id, kind, at: outlines.bytes.len(), len: b.len(), rest });
+                outlines.order.push((group, crate::kinds::curve(x, y)));
+                outlines.bytes.extend(b);
+                continue;
+            }
             entries.push(BigEntry { t: r.t, id: r.id, kind, at, len: b.len(), rest });
             at += b.len();
             bigs.push(b);
@@ -444,11 +621,11 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4]
     let bits: Vec<u32> = records.iter().map(|r| piece_of.get(&(r as *const Rec)).map_or(1 << theme_of(r), |&j| 1 | (1 << (PIECE + j)))).collect();
     let (head_json, tallies, strips) = head_and_tallies(&records, keys, Some(&bits));
     let tallies = crate::columns::encode_tallies(&tallies, |i| strips[i]);
-    let own: Vec<(&BigEntry, i64)> = entries.iter().map(|b| (b, b.at as i64)).collect();
+    let own: Vec<(&BigEntry, i64)> = entries.iter().map(|b| (b, if b.kind == "c" { 0 } else { b.at as i64 })).collect();
     let in_heads = crate::dicts::of("heads");
     let mut head = crate::gzip::pack_with(head_json.as_bytes(), in_heads);
     let head_pre = head.len();
-    head.extend_from_slice(&crate::gzip::pack_with(format!(",\"big\":{}}}", big_json(&own)).as_bytes(), in_heads));
+    head.extend(head_rest(&own));
     let encode_rs = |i: usize, rs: &[&Rec]| {
         if rs.is_empty() {
             return Vec::new();
@@ -560,7 +737,7 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4]
     for (i, c) in chunks.iter().enumerate() {
         sizes[i] = c.len();
     }
-    Converted { bytes, head: head.len(), way_names: names.len(), chunks: sizes, pieces: piece_bytes.iter().map(|p| p.len()).collect(), blocks, big: at, tallies, bounds: Vec::new(), rels: records.iter().filter(|r| r.t == 2).map(|r| (r.id, theme_of(r) as u8, rel_block.get(&r.id).copied().unwrap_or(0))).collect(), ids: [0u8, 1].map(|t| records.iter().filter(|r| r.t == t).map(|r| (r.id, theme_of(r) as u8, id_block.get(&(t, r.id)).copied().unwrap_or(0))).collect()), kind_weights, key_counts, bigs: entries, head_pre }
+    Converted { bytes, head: head.len(), way_names: names.len(), chunks: sizes, pieces: piece_bytes.iter().map(|p| p.len()).collect(), blocks, big: at, tallies, bounds: Vec::new(), rels: records.iter().filter(|r| r.t == 2).map(|r| (r.id, theme_of(r) as u8, rel_block.get(&r.id).copied().unwrap_or(0))).collect(), ids: [0u8, 1].map(|t| records.iter().filter(|r| r.t == t).map(|r| (r.id, theme_of(r) as u8, id_block.get(&(t, r.id)).copied().unwrap_or(0))).collect()), kind_weights, key_counts, bigs: entries, head_pre, outlines }
 }
 
 /// A JSON value as JSON.stringify writes what JSON.parse made of it.
@@ -738,6 +915,7 @@ pub fn run(src: &str, out: &str) {
     // written next are converted, so those waiting their turn stay few.
     let window = jobs * 16;
     let mut shared: Shared = FxHashMap::default();
+    let mut outlines = OutlinesFile::new(out);
     let next = AtomicUsize::new(0);
     let written = (Mutex::new(0usize), Condvar::new());
     let (tx, rx) = std::sync::mpsc::channel::<(usize, Converted)>();
@@ -780,6 +958,7 @@ pub fn run(src: &str, out: &str) {
                     parts.push((file, offset));
                 }
                 fh.write_all(&c.bytes).unwrap();
+                outlines.tile(&c, (offset + c.head) as u64);
                 if let Some(w) = tally_out.as_mut() {
                     w.tile(&c.tallies);
                 }
@@ -839,6 +1018,8 @@ pub fn run(src: &str, out: &str) {
         t_end = std::time::Instant::now();
     };
     lap("tiles written");
+    let outlines = outlines.finish(&parts, part_max);
+    lap("outlines written");
     if let Some(w) = tally_out {
         w.finish();
         lap("tallies");
@@ -934,6 +1115,9 @@ pub fn run(src: &str, out: &str) {
     // (Its huge shapes' coarse outlines, "c": within this many metres of the shape, #905. A
     // degree of latitude's, and the outline's ~10 m grid, lossy.rs coarse.)
     o.insert("coarse".into(), serde_json::json!({ "kind": "c", "metres": (coarse_tol() * 111195.0 + 10.0).round() }));
+    if !outlines.is_empty() {
+        o.insert("outlines".into(), outlines.into_iter().map(Value::from).collect());
+    }
     // (Its lines simplified, by up to this many metres: shared.rs, #933.)
     if let Some(m) = crate::shared::metres() {
         o.insert("simplified".into(), m.into());

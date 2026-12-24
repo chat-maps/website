@@ -15,6 +15,7 @@ import { needFromColumns, BIG, decodeBlock } from "./columns.js";
 import { decodeRoot } from "./kindsroot.js";
 import { KINDS_IN, KINDS_BITS, kindsFor, kindKeysFor, spansKeys } from "./kinds.js";
 import { decodeTiles, decodePiece, pieceBox, blockBox } from "./tilesbin.js";
+import { headOf } from "./heads.js";
 import { partsOf, partAt, partIndex } from "./parts.js";
 import { edgeMetres } from "./edge.js";
 import { relationShape, memberThemes } from "./assemble.js";
@@ -237,9 +238,17 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     if (!r.ok) throw new Error(`goblin: ${base}/${ownParts.file}: HTTP ${r.status}`);
     learnParts(partsOf(await r.json(), "tiles").map((p, i) => [i, p.start]));
   })());
+  // (The huge shapes' coarse outlines, #989: outlines.N.pack, numbered from past any pack's end.)
+  const OUTLINES = 2 ** 50, outlineParts = partsOf(index.outlines || [], "outlines");
   const range = async (what, start, length) => {
     const end = start + length, reads = [];
-    for (let at = start; at < end;) {
+    for (let at = start; at < end && start >= OUTLINES;) {
+      const i = partIndex(outlineParts, at - OUTLINES), part = outlineParts[i];
+      const stop = Math.min(end, i + 1 < outlineParts.length ? OUTLINES + outlineParts[i + 1].start : Infinity);
+      reads.push(rangeOf(what, part.file, at - OUTLINES - part.start, stop - at));
+      at = stop;
+    }
+    for (let at = start; at < end && start < OUTLINES;) {
       let part = parts[partIndex(parts, at)];
       // (None known before it: a visit that read no tile yet, the tag index's (#730), its
       // huge shapes in the tile pack.)
@@ -311,14 +320,14 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     if (!both) return cached(key, async () => {
       const { bytes, fromCache } = await range(`tile ${t.tip} head`, t.offset, t.head);
       if (fromCache) read[2] = false;
-      return { head: JSON.parse(new TextDecoder().decode(await gunzipBytes(bytes))) };
+      return { head: headOf(new TextDecoder().decode(await gunzipBytes(bytes))) };
     });
     const nread = [`${base}|${nkey}`, t.wayNames, true, 0]; // (the same request)
     reads.push(nread);
     const whole = range(`tile ${t.tip} head and way names`, t.offset, t.head + t.wayNames);
     whole.then(({ fromCache }) => { if (fromCache) read[2] = nread[2] = false; }, () => {});
     cached(nkey, async () => readWayNames(await gunzipBytes((await whole).bytes.subarray(t.head))));
-    return cached(key, async () => ({ head: JSON.parse(new TextDecoder().decode(await gunzipBytes((await whole).bytes.subarray(0, t.head)))) }));
+    return cached(key, async () => ({ head: headOf(new TextDecoder().decode(await gunzipBytes((await whole).bytes.subarray(0, t.head)))) }));
   };
   // Heads read ahead of a query: key -> the reads they made, not yet counted.
   const prefetched = new Map();
@@ -439,7 +448,8 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
         const key = type + id;
         if (!head.bigs.has(key)) head.bigs.set(key, []);
         // (A negative at, #930: another tile wrote it, from this tile's start.)
-        const b = { kind, start: at < 0 ? t.offset + at : end + at, length, type, id, tags, bbox };
+        // (An outline: in the outlines' files, #989; in the tile, before.)
+        const b = { kind, start: kind === "c" && outlineParts.length ? OUTLINES + at : at < 0 ? t.offset + at : end + at, length, type, id, tags, bbox };
         if (kind === "c") head.bigs.get(key).c = b;
         else if (LEFT.has(key)) continue; // (a region's cut hasn't it: its outline alone)
         else head.bigs.get(key).push(b);
@@ -917,12 +927,15 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
           const big = new Map();
           // (A coarse outline, #905: its bytes on its shape's entry, right after it; before
           // #916, or apart from it, an entry "c" of its own.)
-          for (const [type, id, kind, start, length, tol, coarse] of list) {
+          // (Or, #989, in the outlines' files: where, from the end of the one before.)
+          let next = OUTLINES;
+          for (const [type, id, kind, start, length, tol, coarse, step] of list) {
             if (!big.has(type + id)) big.set(type + id, []);
             const b = { kind, start, length, ...(tol != null && { tol }) };
             if (kind === "c") big.get(type + id).c = b; // (as bigsOf's)
             else big.get(type + id).push(b);
-            if (coarse !== undefined) big.get(type + id).c = { kind: "c", start: start + length, length: coarse };
+            if (step !== undefined) { next += step; big.get(type + id).c = { kind: "c", start: next, length: coarse }; next += coarse; }
+            else if (coarse !== undefined) big.get(type + id).c = { kind: "c", start: start + length, length: coarse };
           }
           return { records, big };
         })));

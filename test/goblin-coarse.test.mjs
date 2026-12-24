@@ -34,7 +34,9 @@ test("goblin coarse: a huge shape's coarse outline in its place, from the packs 
     const out = join(dir, "out");
     goblin(["themed", join(dir, "src"), out], { env: { ...process.env, JOBS: "1" }, stdio: "ignore" });
     goblin(["kinds", join(dir, "src"), out], { env: { ...process.env, JOBS: "1" }, stdio: "ignore" });
+    const asked = [];
     const fetch = async (url, opts) => {
+      asked.push(url.split("?")[0].slice("base/".length));
       const all = readFileSync(join(out, url.slice("base".length).split("?")[0]));
       const m = /^bytes=(\d+)-(\d+)$/.exec(opts?.headers?.Range || "");
       return m ? new Response(all.subarray(+m[1], +m[2] + 1), { status: 206 }) : new Response(all);
@@ -50,7 +52,10 @@ test("goblin coarse: a huge shape's coarse outline in its place, from the packs 
       assert.ok(Object.values(shapes).every((f) => f.properties["@coarse"] === undefined), "without coarseShapes: none");
       const g = await open();
       assert.equal(g.info.coarse, 299, "its error, in metres (0.0026° and the outline's grid)");
+      asked.length = 0;
       const fc = await g.query({ ...q, coarseShapes: true });
+      // (Side by side, in a file of their own, #989: one request, and none of the shapes'.)
+      assert.deepEqual(asked, copy ? ["tiles.pack", "kinds.0.pack", "outlines.0.pack"] : ["tiles.pack", "outlines.0.pack", "tiles.pack"]);
       assert.equal(fc.stats.reads.some(([label]) => /\|kb/.test(label)), copy, copy ? "read from the copy" : "from the packs alone");
       const read = fc.stats.reads.filter(([label]) => /\|b\d+$/.test(label)).reduce((n, r) => n + r[1], 0);
       const fullRead = full.stats.reads.filter(([label]) => /\|b\d+$/.test(label)).reduce((n, r) => n + r[1], 0);
