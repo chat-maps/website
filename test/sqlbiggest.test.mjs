@@ -135,10 +135,15 @@ test("sql biggest: order by size_m2 desc with a kind and a limit, the reader's o
   assert.deepEqual(run(`select osm, size_m2 from pois where ${HERE} order by size_m2 desc limit 3`), [["w2", 900], ["w4", 300], ["w1", 50]]);
   assert.equal(asks.filter((q) => q.rules).length, 1);
   assert.ok(asks.find((q) => q.rules).biggest, "asked for biggest");
-  // (Not without a limit, nor ascending, nor by another column: SQLite sorts, as ever.)
-  for (const order of ["size_m2 desc", "size_m2 limit 3", "size_m2 + 0 desc limit 3", "osm desc limit 3"]) {
+  // (Without a limit SQLite can say, the same: a condition of SQLite's own, so the limit
+  // isn't said, or no limit at all.)
+  assert.deepEqual(run(`select osm, size_m2 from pois where ${HERE} and length(osm) > 0 order by size_m2 desc limit 3`), [["w2", 900], ["w4", 300], ["w1", 50]]);
+  assert.ok(asks.find((q) => q.rules).biggest, "asked for biggest, with a condition of SQLite's");
+  assert.deepEqual(run(`select osm, size_m2 from pois where ${HERE} order by size_m2 desc`), [["w2", 900], ["w4", 300], ["w1", 50], ["w3", 10]]);
+  // (Not ascending, nor by another column: SQLite sorts, as ever.)
+  for (const order of ["size_m2 limit 3", "size_m2 + 0 desc limit 3", "osm desc limit 3"]) {
     const rows = run(`select osm, size_m2 from pois where ${HERE} order by ${order}`);
-    assert.ok(!asks.find((q) => q.rules).biggest, order);
+    assert.ok(!asks.find((q) => q.rules)?.biggest, order);
     assert.equal(rows.length, /limit/.test(order) ? 3 : 4, order);
   }
   assert.deepEqual(run(`select osm from pois where ${HERE} order by size_m2 limit 2`), [["w3"], ["w1"]]);

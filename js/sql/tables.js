@@ -1129,8 +1129,11 @@ export function installTables(sqlite3, db, ask, scans) {
           // the loop over a box's thousands of rows outside it: one an osm, ten a name, else
           // a box's (or a tag's) many.
           if (name === "pois") ii.$estimatedRows = BigInt(plan.some(([c, o]) => c === "osm" && o === "eq") ? 1 : plan.some(([c, o]) => c === "name" && o === "eq") ? 10 : 10000);
-          // pois' order by size_m2 desc, with a kind and a limit: in that order already, the
-          // biggest read first (#856: reader.js pois' biggest), not every row read and sorted.
+          // pois' order by size_m2 desc, with a kind: in that order already, the biggest read
+          // first (#856: reader.js pois' biggest), not every row read and sorted. A limit or
+          // not: SQLite says one only if every condition is ours, so with length(name) > 0,
+          // say, it's still there, and SQLite stops asking at it. (Its first rows: the
+          // limit's, if said, else 64; then twice as many each time.)
           // (Not with a tag's index or intersects(), whose reads are their own.)
           // (Or, no _tag, one has_tag() or tag_is of a kind's key with a value, #868: as
           // that kind, filter's.)
@@ -1148,7 +1151,7 @@ export function installTables(sqlite3, db, ask, scans) {
               } finally { wasm.pstack.restore(pv); }
             }
           }
-          if (name === "pois" && ii.$nOrderBy === 1 && (has.has("_tag") || byTag) && !tagIn && plan.some(([c]) => c === "limit") && !plan.some(([c, o]) => (o === "has_tag" && !byTag) || o === "intersects" || c === "osm")) {
+          if (name === "pois" && ii.$nOrderBy === 1 && (has.has("_tag") || byTag) && !tagIn && !plan.some(([c, o]) => (o === "has_tag" && !byTag) || o === "intersects" || c === "osm")) {
             const o = ii.nthOrderBy(0);
             if (cols[o.$iColumn] === "size_m2" && o.$desc) { ii.$orderByConsumed = 1; biggest = byTag ? "tag" : true; }
           }
