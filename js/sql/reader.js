@@ -6,7 +6,7 @@ import { decodePool } from "../goblin/namesdecode.js";
 import { searchPlaces, describePlace, cutShort } from "../core/places.js";
 import { boundaryOf } from "../core/boundaries.js";
 import { rangeFetch } from "../core/rangefetch.js";
-import { openGoblin } from "../goblin/index.js";
+import { openGoblin, featureTag } from "../goblin/index.js";
 import { filterFor } from "../core/filters.js";
 import { neat, toBin } from "./shapebin.js";
 import { labelPoint, geometryArea } from "../core/measure.js";
@@ -465,7 +465,7 @@ async function pois({ rules, anyKind = false, relation = null, tagged = null, bb
       return nextBiggest(scan);
     }
     const fc = await readMap((g, signal) => g.query({ ...read, signal }));
-    const unsure = fc.features.filter((f) => f.properties["@later"] && (f.tags || f.properties)["@size"] == null);
+    const unsure = fc.features.filter((f) => f.properties["@later"] && featureTag(f, "@size") == null);
     if (unsure.length) await readMap((g, signal) => g.shapesFor(unsure, { signal }));
     const sized = fc.features.map((f) => [sizeOf(f), f]).sort((a, b) => b[0] - a[0]).map(([, f]) => f);
     return { scan: 0, chunks: [poiChunk(sized, q)], fields, done: true, areas: n, read: n, unit: "box" };
@@ -584,7 +584,7 @@ async function readMap(read) {
   poisEpoch = epoch;
   // (A big cache: its 1024 pieces, oldest out first, and a query over Ontario pushed out
   // its own first reads: run again, it read 9.9 MB of its 13 again. Its memory: no more.)
-  goblin ||= openGoblin(goblinBase, { fetch: loggedMap, cacheSize: 16384 });
+  goblin ||= openGoblin(goblinBase, { fetch: loggedMap, cacheSize: 16384, lazy: true });
   goblin.catch(() => (goblin = null));
   const stop = new AbortController();
   try { return await read(await goblin, stop.signal); } finally { stop.abort(); poisEpoch = -1; withinBudget(); }
@@ -666,11 +666,11 @@ function anyKindOf(p, rule) {
 const isShaped = (f) => f.geometry && (f.geometry.type !== "Point" || f.properties["@type"] === "node");
 const POI_FIELDS = {
   // (Without a tag, anyKind: has_tag()'s tag or its first kind, anyKindOf, #748.)
-  kind: (f, { rules, anyKind }) => { if (anyKind) return anyKindOf(f.tags || f.properties, rules[0]); for (const key in rules[0]) return `${key}=${(f.tags || f.properties)[key]}`; },
-  name: (f) => (f.tags || f.properties).name ?? "",
+  kind: (f, { rules, anyKind }) => { if (anyKind) return anyKindOf(f.tags || f.properties, rules[0]); for (const key in rules[0]) return `${key}=${featureTag(f, key)}`; },
+  name: (f) => featureTag(f, "name") ?? "",
   osm: ({ properties: p }) => `${p["@type"][0]}${p["@id"]}`,
   // (popularity, as names' flags: its QRank << 2, 0 none; empty, no ranks to read.)
-  flags: (f, { ranks }) => { const w = /^\s*Q(\d+)\s*$/.exec((f.tags || f.properties).wikidata || ""); return ranks ? String((w ? ranks.get(+w[1]) || 0 : 0) << 2) : ""; },
+  flags: (f, { ranks }) => { const w = /^\s*Q(\d+)\s*$/.exec(featureTag(f, "wikidata") || ""); return ranks ? String((w ? ranks.get(+w[1]) || 0 : 0) << 2) : ""; },
   x: (f) => Math.round(pointFor(f)[0] * 1e7) || 0,
   y: (f) => Math.round(pointFor(f)[1] * 1e7) || 0,
   // (Not those the build or the reader put there: "@route", "@id". Most have none, apart.)
@@ -702,7 +702,7 @@ export const poiRows = (features, q) => features.map((f) => Object.fromEntries(q
 // else an area's outline's own; else the area the build kept for one it keeps no outline
 // of (a wood, a lake: "@area"); else its box's (a line's, a plain building's); a node's, 0.
 export function sizeOf(f) {
-  const g = f.geometry, p = f.properties, size = (f.tags || p)["@size"] ?? p["@size"];
+  const g = f.geometry, p = f.properties, size = featureTag(f, "@size") ?? p["@size"];
   if (size != null) return +size;
   if (g && /Polygon$/.test(g.type)) return geometryArea(g);
   if (p["@area"] != null) return p["@area"];
