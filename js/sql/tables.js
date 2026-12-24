@@ -874,6 +874,9 @@ export function installTables(sqlite3, db, ask, scans) {
       // (biggest by a tag of a kind's key, tags ->> 'natural' = 'water' (tag_is): as that
       // kind, the same records, its copy's in size order, #868.)
       if (biggest === "tag") { const { tags, ...rest } = c; c = { ...rest, kind: [{ op: "eq", v: tags[0].v }] }; }
+      // (biggest anywhere: the world's box, the copy's sizes say which blocks first. SQLite
+      // takes the rows in that order, so they must come in it.)
+      if (biggest && !bbox) bbox = [-180, -90, 180, 90];
       const plan = t.plan(c, bbox, ask, used);
       if (!plan) throw new Error(`${name} needs ${t.needs}`);
       // pois, within a place's outline or a shape: only the parts of its box the outline
@@ -1151,7 +1154,7 @@ export function installTables(sqlite3, db, ask, scans) {
           }
           // (colUsed: a bit a column, the last for any past 63; ours are fewer.)
           const usedBits = BigInt(ii.$colUsed);
-          ii.$idxNum = plans.push({ cons: plan, ours, used: cols.filter((_, k) => (usedBits >> BigInt(k)) & 1n), ...(biggest ? { biggest: true } : {}) }) - 1;
+          ii.$idxNum = plans.push({ cons: plan, ours, used: cols.filter((_, k) => (usedBits >> BigInt(k)) & 1n), ...(biggest ? { biggest } : {}) }) - 1;
           ii.dispose();
           return 0;
         },
