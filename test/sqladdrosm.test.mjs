@@ -1,15 +1,22 @@
-// The SQL page's addresses' osm and osm_all (#777): the address tables' rows with the ids of
-// the things each is, in an index whose index.json says addrids.
+// The SQL page's addresses' osm and kind (#777, #906): the address tables' rows with the ids
+// of the things each is, in an index whose index.json says addrids (and addrkinds: a row a
+// thing, with its kind).
 import test from "node:test";
 import assert from "node:assert/strict";
 import { textOf } from "../js/sql/tables.js";
-import { blockRows, cellCorner, ADDR_OSM_FIELDS, STREET_FIELDS, osmsOf } from "../js/goblin/names.js";
+import { blockRows, cellCorner, ADDR_OSM_FIELDS, ADDR_KIND_FIELDS, STREET_FIELDS } from "../js/goblin/names.js";
 
-test("addresses' osm is its first id, osm_all all of them, as OSM has them", () => {
+test("addresses' osm is its id as OSM has it (before #906, the first of its ids)", () => {
+  assert.equal(textOf("addresses", "osm", "w1a"), "w46");
   assert.equal(textOf("addresses", "osm", "w1a;n9"), "w46");
-  assert.equal(textOf("addresses", "osm_all", "w1a;n9"), '["w46","n9"]');
   assert.equal(textOf("addresses", "osm", ""), null);
-  assert.deepEqual(osmsOf(""), []);
+});
+
+test("address rows a thing each (#906): its id and kind after the city", () => {
+  const cell = "10/284/373", [cx, cy] = cellCorner(cell);
+  const text = `0\t${cell}|35 dekay street\t\t\tKitchener\tw1a\tbuilding=house\t10\t20\n0\t${cell}|35 dekay street\t\t\tKitchener\tn9\tentrance=main\t11\t21`;
+  const rows = blockRows(text, ADDR_KIND_FIELDS, "addrcell", "", ["number", "street", "city", "osm", "kind", "x", "y"], []);
+  assert.deepEqual(rows.map((r) => [r.number, r.street, r.osm, r.kind, +r.x / 100 - cx]), [["35", "Dekay Street", "w1a", "building=house", 10], ["35", "Dekay Street", "n9", "entrance=main", 11]]);
 });
 
 test("address rows with ids: the ids after the city; addrst's numbers each with theirs", () => {

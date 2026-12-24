@@ -37,9 +37,8 @@ export const TABLES = {
       ["number", "The house number, as text: <code>'35'</code>, <code>'12A'</code>.", "read"],
       ["street", "Its <code>addr:street</code>: <code>= 'Northlake Drive'</code> or <code>like 'northlake%'</code>.", "read"],
       ["city", "Its <code>addr:city</code>, when present."],
-      // TODO(Colin): draft help text, Claude's (#777): review.
-      ["osm", "TODO: The OSM feature with this address, as <code>'w2034991'</code> (way), <code>'r…'</code> (relation) or <code>'n…'</code> (node). Where a building and its entrance share an address, the building's. Join to <code>pois</code> with <code>p.osm = a.osm</code> (pois needs its own box)."],
-      ["osm_all", "TODO: Every OSM feature with this address within about 300 m, as a JSON array: ways first, then relations, then nodes. <code>osm</code> is its first."],
+      ["osm", "The OSM feature with this address, as <code>'w2034991'</code> (way), <code>'r…'</code> (relation) or <code>'n…'</code> (node). Join to <code>pois</code> with <code>p.osm = a.osm</code> (pois needs its own box)."],
+      ["kind", "What it is: <code>building=house</code>, <code>entrance=main</code>, <code>amenity=cafe</code>… A building and its entrance with the same address are two rows; <code>kind not like 'entrance=%'</code> leaves out the entrances."],
       ["town", "The city, town, village or hamlet it's in, or nearest to, computed by finding the administrative boundary that contains its lat/lon."],
       ["region", "Its town's region (OSM <code>admin_level</code> 4), in English where OSM has it."],
       ["country", "Its town's country (OSM <code>admin_level</code> 2), in English where OSM has it."],

@@ -37,15 +37,14 @@ export const NAME_TAGS = ["name", "alt_name", "loc_name", "short_name", "officia
 export const osmOf = (v) => (v ? `${v[0]}${parseInt(v.slice(1), 36)}` : null);
 export const STREET_FIELDS = ["street", "town", "numbers"];
 // An index's address rows with ids (#777: index.json's addrids): each with the ids of the
-// things it is ("w1a2b;n3c4": osmsOf) after its city; addrst's numbers each "35,120,-40,w1a2b".
+// things it is ("w1a2b;n3c4") after its city; addrst's numbers each "35,120,-40,w1a2b".
 export const ADDR_OSM_FIELDS = ["number", "street", "city", "osm", "x", "y"];
-/** An address's ids ("w1a2b;n3c4") as OSM has them (["w2034991", "n…"]): ways first, then
- *  relations, then nodes (a building's before its entrance's), each by id. */
-export const osmsOf = (v) => (v ? v.split(";").map(osmOf) : []);
-const fieldsOfTable = (table, towns, ids, addrIds) => {
+// And with each a thing's, with its kind (#906: addrkinds): its id and kind after its city.
+export const ADDR_KIND_FIELDS = ["number", "street", "city", "osm", "kind", "x", "y"];
+const fieldsOfTable = (table, towns, ids, addrIds, addrKinds) => {
   if (table === "towns") return TOWN_FIELDS;
   if (table === "addrst") return STREET_FIELDS;
-  const f = table === "addr" || table === "addrall" || table === "addrcell" ? (addrIds ? ADDR_OSM_FIELDS : ADDR_FIELDS) : table === "cross" ? CROSS_FIELDS : NAME_FIELDS;
+  const f = table === "addr" || table === "addrall" || table === "addrcell" ? (addrKinds ? ADDR_KIND_FIELDS : addrIds ? ADDR_OSM_FIELDS : ADDR_FIELDS) : table === "cross" ? CROSS_FIELDS : NAME_FIELDS;
   const withTown = towns ? [...f, "town"] : f;
   return ids && table === "names" ? [...withTown, ...ID_FIELDS] : withTown;
 };
@@ -292,7 +291,7 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch, decod
   namesTables(index);
   const areas = index.areas || [{ id: "", box: [-180, -90, 180, 90] }];
   const preOf = (id) => (id ? `${id}~` : "");
-  const fieldsOf = (table) => fieldsOfTable(table, !!index.tables.towns, !!index.tables.names?.ids, !!index.addrids);
+  const fieldsOf = (table) => fieldsOfTable(table, !!index.tables.towns, !!index.tables.names?.ids, !!index.addrids, !!index.addrkinds);
   const traffic = { bytes: 0, requests: 0 };
   const cache = new Map();
   // (zstd, or an older build's gzip: unpack.js, #845.)

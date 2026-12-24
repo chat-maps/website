@@ -209,6 +209,8 @@ async function search(q) {
   if (q.table === "addrst" && !names.index.tables.addrst) q = { ...q, table: "addrcell", prefix: "" };
   // (addresses' osm, of an index built before its rows had ids: #777.)
   if (q.table.startsWith("addr") && q.fields?.includes("osm") && !names.index.addrids) throw new Error("addresses: this name index has no osm ids (built before #777)");
+  // (And kind, of one built before its rows were a thing's each: #906.)
+  if (q.table.startsWith("addr") && q.fields?.includes("kind") && !names.index.addrkinds) throw new Error("addresses: this name index has no kinds (built before #906)");
   const pieces = piecesOf(q);
   const scan = { id: ++lastScan, table: q.table, fields: q.fields, pieces, at: 0, skip: 0, group: 1, from: spent, unit: q.cells ? "cell" : "area", units: q.cells ? q.cells.length : pieces.length };
   scans.set(scan.id, scan);
