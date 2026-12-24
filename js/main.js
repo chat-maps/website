@@ -1037,6 +1037,15 @@ function showSide(tab) {
 // (Phone or not decides where the panel's parts show.)
 matchMedia("(max-width: 760px)").addEventListener("change", () => renderSide());
 const inspect = (id) => { state.inspecting = id; if (id || state.sideTab === "layer") showSide("layer"); else renderSide(); };
+// A layer the chat added, else one it changed: its panel opened (the last, if several).
+// Not for a message that only removed layers, or moved the area.
+function inspectChanged(before) {
+  const old = new Map(before.layers.map((l) => [l.id, JSON.stringify(l)]));
+  const changed = state.spec.layers.filter((l) => old.get(l.id) !== JSON.stringify(l));
+  const added = changed.filter((l) => !old.has(l.id));
+  const l = (added.length ? added : changed).at(-1);
+  if (l) inspect(l.id);
+}
 // "show all ✕", by a filtered layer's count; "10 of 216 shown", where there's no count (heatmaps, dots).
 const clearButton = (l) => el("button", { class: "lb-clear", title: `show them all again (now: ${filtersText(l)})`, onclick: () => clearFilters(l) }, "show all ✕");
 function filteredLine(l) {
@@ -2869,6 +2878,7 @@ async function onSend() {
     for (const id of [...state.data.keys()]) if (!state.spec.layers.some((l) => l.id === id)) state.data.delete(id);
     renderPanel();
     renderMap();
+    inspectChanged(before);
     // A new area and a new layer at once ("ski areas in chatel"): offers for the layer.
     // "downtown calgary": its downtown offered first (js/map/core/downtown.js); the layers wait for it.
     downtownWanted = ch.downtown;
@@ -2950,6 +2960,7 @@ async function addConcept(cs, text) {
   say("sys", ch.notes.map((n) => `• ${n}`).join("\n"));
   renderPanel();
   renderMap();
+  inspectChanged(before);
   try {
     if (await resolveArea({ later: true })) await fetchLayers([...ch.refetch], { suggest: true, offerParts: true });
   } finally {
