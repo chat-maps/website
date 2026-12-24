@@ -225,14 +225,14 @@ async function goblinHere() {
     size: async (bbox, filters, over) => sized(g, bbox, filters, over),
     query: async ({ filter, area, ...q }) => {
       const fc = await g.query({ ...q, filter: filterFor(filter), ...hintsOf(filter) });
-      for (const f of fc.features) if (f.properties["@coarse"] !== undefined) coarse.set(`${f.properties["@type"]}/${f.properties["@id"]}`, f);
+      for (const f of fc.features) if (f.properties["@coarse"] !== undefined && !f.properties["@cut"]) coarse.set(`${f.properties["@type"]}/${f.properties["@id"]}`, f);
       return keepInArea(fc, area);
     },
     // (As js/goblin/worker.js's shapes.)
     shapes: async (refs) => {
       const fs = refs.map((r) => coarse.get(r)).filter(Boolean);
       await g.shapesFor(fs);
-      return Object.fromEntries(fs.map((f) => { const ref = `${f.properties["@type"]}/${f.properties["@id"]}`; coarse.delete(ref); return [ref, f.geometry]; }));
+      return Object.fromEntries(fs.filter((f) => f.properties["@coarse"] === undefined).map((f) => { const ref = `${f.properties["@type"]}/${f.properties["@id"]}`; coarse.delete(ref); return [ref, f.geometry]; }));
     },
     prefetch: (bbox) => g.prefetch(bbox),
     warm: async (q) => ({ stats: { reads: (await g.query({ ...q, filter: filterFor(q.filter), ...hintsOf(q.filter) })).stats.reads } }),

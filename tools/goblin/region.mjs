@@ -5,7 +5,9 @@
 // Then: node tools/serve.mjs 8000 --goblins DIR (OUT's folder), and /map?cut=/goblins/<name>.
 //
 // How: the reader (js/goblin/index.js cut) reads what any query in the box would: every
-// theme of every tile the box meets, and the huge shapes of what may be in it. Each range
+// theme of every tile the box meets, and the huge shapes of what may be in it: those whose
+// box meets it, less those whose coarse outline (#905) doesn't reach it, which the cut has
+// only the outline of (index.json's region.left). Each range
 // it reads is written where it is in the build's file. The files are sparse: what isn't
 // read is a hole, no disk. region.json says which ranges each file has.
 // The cut's index.json is the build's, without the head columns, the by-kind and
@@ -39,7 +41,7 @@ const rangeOf = (init) => {
 };
 
 /** Cuts `bbox` out of the build at `base` into the folder `out`, with the place index and
- *  boundaries (null for none): { files, bytes, tiles, outlines }. */
+ *  boundaries (null for none): { files, bytes, tiles, outlines, left }. */
 export async function cutRegion(base, bbox, out, { fetch: fetchFn = globalThis.fetch, places = PLACES, boundaries = BOUNDARIES, onProgress } = {}) {
   const r = await fetchFn(`${base}/index.json`);
   if (!r.ok) throw new Error(`region: ${base}/index.json: HTTP ${r.status}`);
@@ -72,7 +74,8 @@ export async function cutRegion(base, bbox, out, { fetch: fetchFn = globalThis.f
   };
   // The tiles alone: no head columns, no copies (they'd be read too, and aren't kept).
   const g = await openGoblin(base, { fetch: recording, columns: Infinity, kinds: Infinity, areas: false });
-  const { tiles } = await g.cut(bbox, onProgress);
+  // (left: huge shapes whose coarse outline misses the box, #905: that outline alone.)
+  const { tiles, left } = await g.cut(bbox, onProgress);
   // The tiles' list, whole, where it's a file of its own (2 MB for the planet): the reader
   // reads its pieces, but goblin-rs names it.
   if (index.tiles && !Array.isArray(index.tiles) && index.tiles.file) {
@@ -131,10 +134,10 @@ export async function cutRegion(base, bbox, out, { fetch: fetchFn = globalThis.f
   }
   // (Nor relations.bin, #685: the box's relations are in its tiles, found by a tag and the box.)
   const { columns, kinds, areas, relations, ...rest } = index;
-  const made = { ...rest, region: { bbox, of: base, made: new Date().toISOString() } };
+  const made = { ...rest, region: { bbox, of: base, made: new Date().toISOString(), ...(left.length && { left }) } };
   await writeFile(join(out, "index.json"), JSON.stringify(made));
   await writeFile(join(out, "region.json"), JSON.stringify({ of: base, bbox, source: index.source, ...(places && { places }), ...(boundaries && { boundaries }), bytes, files }, null, 1) + "\n");
-  return { files: Object.keys(files).length, bytes, tiles, outlines };
+  return { files: Object.keys(files).length, bytes, tiles, outlines, left: left.length };
 }
 
 const GOBLIN_RS = fileURLToPath(new URL("../goblin-rs/target/release/goblin-rs", import.meta.url));

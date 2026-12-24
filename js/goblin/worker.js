@@ -50,13 +50,13 @@ self.onmessage = async ({ data: m }) => {
       const fc = await goblin.query({ ...q, filter: filterFor(filter), ...hintsOf(filter), onProgress, signal: abort.signal });
       // (What each query read, for tools/goblin/profile.cjs.)
       console.debug(`goblin query ${JSON.stringify(filter).slice(0, 80)}: ${fc.stats.tiles} tiles, themes ${(fc.stats.themes >>> 0).toString(2).padStart(7, "0").split("").reverse().join("")}, ${(fc.stats.downloaded / 1e6).toFixed(2)} MB downloaded`);
-      for (const f of fc.features) if (f.properties["@coarse"] !== undefined) coarse.set(`${f.properties["@type"]}/${f.properties["@id"]}`, f);
+      for (const f of fc.features) if (f.properties["@coarse"] !== undefined && !f.properties["@cut"]) coarse.set(`${f.properties["@type"]}/${f.properties["@id"]}`, f);
       result = keepInArea(fc, area);
     } else if (m.op === "shapes") {
       const fs = m.refs.map((r) => coarse.get(r)).filter(Boolean);
       await goblin.shapesFor(fs);
       result = {};
-      for (const f of fs) {
+      for (const f of fs.filter((f) => f.properties["@coarse"] === undefined)) {
         const ref = `${f.properties["@type"]}/${f.properties["@id"]}`;
         coarse.delete(ref);
         result[ref] = f.geometry;
