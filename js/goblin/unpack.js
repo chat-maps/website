@@ -5,6 +5,7 @@
 // zstd's is synchronous and about 6x faster on a pack's blocks: thousands of streams in flight
 // at once had cost a planet-wide query seconds, and most of its garbage (#842).
 import { zstdDecoder } from "./zstd.js";
+import { zstdFrames } from "./frames.js";
 
 // (As names.js: "../goblin/", so a worker bundled into js/map/core/ finds it too.)
 const ZSTD_WASM = new URL("../goblin/zstddec.wasm", import.meta.url);
@@ -21,8 +22,14 @@ function zstd() {
   })().catch((err) => { decoder = null; throw err; }));
 }
 
-/** A piece's bytes, decompressed: a zstd frame's or gzip's. */
+/** A piece's bytes, decompressed: zstd frames' (one after another, #930) or gzip's. */
 export async function unpack(bytes) {
-  if (isZstd(bytes)) return (await zstd()).decode(bytes);
+  if (isZstd(bytes)) {
+    const z = await zstd(), frames = zstdFrames(bytes);
+    if (frames.length === 1) return z.decode(bytes);
+    const parts = frames.map((f) => z.decode(f)), out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+    parts.reduce((at, p) => (out.set(p, at), at + p.length), 0);
+    return out;
+  }
   return new Uint8Array(await new Response(new Response(bytes).body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
 }

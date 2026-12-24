@@ -412,7 +412,8 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       for (const [type, id, kind, at, length, tags, bbox] of head.big || []) {
         const key = type + id;
         if (!head.bigs.has(key)) head.bigs.set(key, []);
-        const b = { kind, start: end + at, length, type, id, tags, bbox };
+        // (A negative at, #930: another tile wrote it, from this tile's start.)
+        const b = { kind, start: at < 0 ? t.offset + at : end + at, length, type, id, tags, bbox };
         if (kind === "c") head.bigs.get(key).c = b;
         else if (LEFT.has(key)) continue; // (a region's cut hasn't it: its outline alone)
         else head.bigs.get(key).push(b);

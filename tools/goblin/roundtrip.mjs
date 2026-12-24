@@ -27,6 +27,10 @@ const read = (start, n) => {
   readSync(part.fd, buf, 0, n, start - part.start);
   return buf;
 };
+// (As JSON, the same. Its keys sorted, most records' text is the same, a quick check; else as
+// parsed, which any order of keys meets.)
+const sorted = (o) => { const out = {}; for (const k of Object.keys(o).sort()) out[k] = o[k]; return out; };
+const sameJson = (g, w) => { const a = JSON.stringify(sorted(g)), b = JSON.stringify(sorted(w)); return a === b || isDeepStrictEqual(JSON.parse(a), JSON.parse(b)); };
 const unz = (b) => (b.length ? unpackSync(b) : Buffer.alloc(0));
 // A relation's own box (its members', stops and all, wider than its shape's): a pack keeps it
 // with a huge shape, else gives its shape's, as stored does.
@@ -54,10 +58,12 @@ for (const t of index.tiles) {
   const sizes = (m, i) => (i === 0 && t.pieces ? t.pieces : i && t.blocks?.[i]?.length ? t.blocks[i].map((b) => b[0]) : [m]);
   const got = t.chunks.flatMap((m, i) => (!m ? [] : sizes(m, i).flatMap((p) => decodeTile(unz(take(p))))));
   const end = at, byKey = new Map(got.map((r) => [key(r), r]));
+  const huge = new Set((head.big || []).map(([ty, id]) => `${ty}/${id}`));
   for (const [type, id, kind, off, length] of head.big || []) {
     const r = byKey.get(`${type}/${id}`);
     if (!r) fail(`tile ${t.tip}: a huge shape of ${type}/${id}, not in its chunks`);
-    const [b] = decodeTile(unz(bytes.subarray(end + off, end + off + length)));
+    // (A negative off, #930: another tile's copy, from this tile's start.)
+    const [b] = decodeTile(unz(off < 0 ? read(t.offset + off, length) : bytes.subarray(end + off, end + off + length)));
     // (Its coarse outline, #905: the build's own, a shape of the same type; not the sidecar's.)
     if (kind === "c") {
       const full = (head.big || []).find(([ty, i, k]) => ty === type && i === id && k !== "c");
@@ -67,12 +73,13 @@ for (const t of index.tiles) {
     r[kind] = b.g;
     if (kind === "g" && b.sq !== undefined) r.sq = b.sq;
   }
+  ownBox.clear(); // (this tile's relations only: memory, the planet's are many)
   const want = sourceOf(t.tip);
   if (want.length !== got.length) fail(`tile ${t.tip}: ${got.length} records, the sidecar's ${want.length}`);
   for (const w of want) {
     const g = byKey.get(key(w));
     if (!g) fail(`tile ${t.tip}: ${key(w)} missing`);
-    if (!("p" in w) && (head.big || []).some(([ty, id]) => `${ty}/${id}` === key(w))) delete g.p; // (a huge shape's point, in its chunk)
+    if (!("p" in w) && huge.has(key(w))) delete g.p; // (a huge shape's point, in its chunk)
     // (A huge shape's area, the build's own tag (themed.rs size_tag, #856): its shape's, to
     // within the packs' rounding; then as the sidecar has it, without.)
     if (g.tags && "@size" in g.tags && !(w.tags && "@size" in w.tags)) {
@@ -91,7 +98,7 @@ for (const t of index.tiles) {
     if (g.b && isDeepStrictEqual(g.b, ownBox.get(key(w)))) g.b = w.b;
     // (A huge shape's box, in its chunk, to 1e-5°.)
     if (g.b && w.b && g.b.length === w.b.length && g.b.every((v, i) => Math.abs(v - w.b[i]) <= 1.01e-5)) g.b = w.b;
-    if (exact ? !isDeepStrictEqual(JSON.parse(JSON.stringify(g)), JSON.parse(JSON.stringify(w))) : !isDeepStrictEqual(g.tags, w.tags)) fail(`tile ${t.tip}: ${key(w)}\n  pack:    ${JSON.stringify(g).slice(0, 300)}\n  sidecar: ${JSON.stringify(w).slice(0, 300)}\n  keys differing: ${[...new Set([...Object.keys(g), ...Object.keys(w)])].filter((k) => JSON.stringify(g[k]) !== JSON.stringify(w[k])).map((k) => `${k}: ${JSON.stringify(g[k])} vs ${JSON.stringify(w[k])}`).join(", ")}`);
+    if (exact ? !sameJson(g, w) : !isDeepStrictEqual(g.tags, w.tags)) fail(`tile ${t.tip}: ${key(w)}\n  pack:    ${JSON.stringify(g).slice(0, 300)}\n  sidecar: ${JSON.stringify(w).slice(0, 300)}\n  keys differing: ${[...new Set([...Object.keys(g), ...Object.keys(w)])].filter((k) => JSON.stringify(g[k]) !== JSON.stringify(w[k])).map((k) => `${k}: ${JSON.stringify(g[k])} vs ${JSON.stringify(w[k])}`).join(", ")}`);
   }
   n++, (records += want.length);
 }
