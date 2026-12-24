@@ -98,7 +98,8 @@ fn units_of(t: &Value, pack: &PackParts) -> Vec<u64> {
     if big > 0 {
         let gz = pack.read(offset, u("head"));
         let head: Value = serde_json::from_slice(&crate::gzip::unpack(&gz)).unwrap();
-        let mut starts: Vec<u64> = head["big"].as_array().map(|l| l.iter().map(|b| at + b[3].as_u64().unwrap()).collect()).unwrap_or_default();
+        // (Its own: not one another tile wrote, #930, its at negative.)
+        let mut starts: Vec<u64> = head["big"].as_array().map(|l| l.iter().filter_map(|b| b[3].as_u64()).map(|a| at + a).collect()).unwrap_or_default();
         starts.push(at);
         starts.sort_unstable();
         starts.dedup();

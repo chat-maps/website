@@ -98,6 +98,104 @@ pub struct Converted {
     /// and in the rest (#789): for goblin-rs kinds, which copies the rest's too of a key
     /// with few there (WIDEN_MAX), so has_tag() of it, anywhere, is complete.
     pub key_counts: FxHashMap<String, [u64; 2]>,
+    /// Its huge shapes, as its head lists them, for the writer to keep each once (#930):
+    /// a shape another tile wrote already, its head pointing at that one.
+    pub bigs: Vec<BigEntry>,
+    /// Its head's first frame's bytes: its head is two zstd frames (#930), its JSON up to its
+    /// "big", then its "big" alone, so the writer makes only that again, if a huge shape is
+    /// another tile's (the readers read the frames one after another, as one).
+    pub head_pre: usize,
+}
+
+/// A huge shape of a tile's, as its head lists it: [type, id, kind, at, length, tags, bbox],
+/// `rest` its tags and box (",{…},[…]]"), `at` where its bytes are in the tile's.
+pub struct BigEntry {
+    pub t: u8,
+    pub id: i64,
+    pub kind: &'static str,
+    pub at: usize,
+    pub len: usize,
+    pub rest: String,
+}
+
+/// Where a huge shape is in the pack, its head's entry's `at` (b[3]): after its tile's themes
+/// (`end`), or, negative, from its tile's start (`offset`): another tile's, #930.
+pub fn big_start(offset: u64, end: u64, at: &Value) -> u64 {
+    match at.as_i64() {
+        Some(a) if a < 0 => offset.checked_add_signed(a).expect("a huge shape before the pack"),
+        Some(a) => end + a as u64,
+        None => end + at.as_f64().unwrap_or(0.0) as u64,
+    }
+}
+
+/// Huge shapes written so far (#930), by type, id and kind: where each is in the pack, its
+/// length and its bytes' hash.
+pub type Shared = FxHashMap<(u8, i64, &'static str), (usize, usize, u64)>;
+
+/// A converted tile, to be written at `offset`, with each huge shape that a tile before it wrote
+/// already (the same bytes) not written again: its head's entry points at that one, its `at`
+/// from this tile's start (negative). Its head made again only then. Its own, in `shared`.
+pub fn share(c: &mut Converted, offset: usize, shared: &mut Shared) {
+    let gz = crate::gzip::pack;
+    let body = c.bytes.len() - c.big;
+    let hash = |b: &[u8]| {
+        use std::hash::{Hash, Hasher};
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        b.hash(&mut h);
+        h.finish()
+    };
+    let hashes: Vec<u64> = c.bigs.iter().map(|b| hash(&c.bytes[body + b.at..body + b.at + b.len])).collect();
+    let theirs: Vec<Option<usize>> = c.bigs.iter().zip(&hashes).map(|(b, h)| shared.get(&(b.t, b.id, b.kind)).filter(|s| s.1 == b.len && s.2 == *h).map(|s| s.0)).collect();
+    if theirs.iter().all(Option::is_none) {
+        for (b, h) in c.bigs.iter().zip(&hashes) {
+            shared.insert((b.t, b.id, b.kind), (offset + body + b.at, b.len, *h));
+        }
+        return;
+    }
+    let mut at = 0usize;
+    let list: Vec<(&BigEntry, i64)> = c.bigs.iter().zip(&theirs).map(|(b, t)| match t {
+        Some(abs) => (b, *abs as i64 - offset as i64),
+        None => {
+            let a = at;
+            at += b.len;
+            (b, a as i64)
+        }
+    }).collect();
+    let mut head = c.bytes[..c.head_pre].to_vec();
+    head.extend_from_slice(&gz(format!(",\"big\":{}}}", big_json(&list)).as_bytes()));
+    let mut bytes = Vec::with_capacity(head.len() + body - c.head + at);
+    bytes.extend_from_slice(&head);
+    bytes.extend_from_slice(&c.bytes[c.head..body]);
+    let end = offset + bytes.len();
+    for ((b, h), t) in c.bigs.iter().zip(&hashes).zip(&theirs) {
+        if t.is_none() {
+            shared.insert((b.t, b.id, b.kind), (offset + bytes.len(), b.len, *h));
+            bytes.extend_from_slice(&c.bytes[body + b.at..body + b.at + b.len]);
+        }
+    }
+    debug_assert_eq!(bytes.len(), end - offset + at);
+    c.head = head.len();
+    c.big = at;
+    c.bytes = bytes;
+}
+
+/// A head's "big": its entries, each its `at` as given (#930: one from the tile's start, negative,
+/// where the bytes are another tile's).
+pub fn big_json(list: &[(&BigEntry, i64)]) -> String {
+    let mut big = String::from("[");
+    for (i, (b, at)) in list.iter().enumerate() {
+        if i > 0 {
+            big.push(',');
+        }
+        big.push('[');
+        json::string(&mut big, ["n", "w", "r"][b.t as usize]);
+        big.push_str(&format!(",{},", b.id));
+        json::string(&mut big, b.kind);
+        big.push_str(&format!(",{at},{}", b.len));
+        big.push_str(&b.rest);
+    }
+    big.push(']');
+    big
 }
 
 /// The themes the by-kind copy holds only some of (kinds.rs covers, #752): buildings,
@@ -266,9 +364,9 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4]
     let kind_weights = kind_weights(&records);
     let key_counts = key_counts(&records);
     let mut bigs: Vec<Vec<u8>> = Vec::new();
+    let mut entries: Vec<BigEntry> = Vec::new();
     // (Those with a huge shape, by type and id: their rows' points are their own, row_point.)
     let mut had_big: FxHashSet<(u8, i64)> = FxHashSet::default();
-    let mut big = String::from("[");
     let mut at = 0usize;
     // (Each huge shape's coarse outline too, apart, as "c" (#905): its points within
     // coarse_tol of it, for a map zoomed out, and a region's cut, to read it first.)
@@ -291,36 +389,29 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4]
             let one = Rec { t: r.t, id: r.id, tags: Vec::new(), p: r.p, b: None, tl: 0, pt: None, wz: None, ca: None, cl: None, g: Some(g), o: None, m: None, sq, pa: None, j: None };
             let b = gz(&encode(&[&one]));
             had_big.insert((r.t, r.id));
-            if bigs.len() > 0 {
-                big.push(',');
-            }
-            big.push('[');
-            json::string(&mut big, ["n", "w", "r"][r.t as usize]);
-            big.push_str(&format!(",{},", r.id));
-            json::string(&mut big, kind);
-            big.push_str(&format!(",{at},{},", b.len()));
+            let mut rest = String::from(",");
             let kv: Vec<(&str, &str)> = r.tags.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
-            json::object_of_strings(&mut big, &kv);
-            big.push(',');
+            json::object_of_strings(&mut rest, &kv);
+            rest.push(',');
             match &r.b {
                 Some(bb) => {
-                    big.push('[');
+                    rest.push('[');
                     for (i, x) in bb.iter().enumerate() {
                         if i > 0 {
-                            big.push(',');
+                            rest.push(',');
                         }
-                        json::num(&mut big, *x);
+                        json::num(&mut rest, *x);
                     }
-                    big.push(']');
+                    rest.push(']');
                 }
-                None => big.push_str("null"),
+                None => rest.push_str("null"),
             }
-            big.push(']');
+            rest.push(']');
+            entries.push(BigEntry { t: r.t, id: r.id, kind, at, len: b.len(), rest });
             at += b.len();
             bigs.push(b);
         }
     }
-    big.push(']');
     let mut parts: Vec<Vec<&Rec>> = THEMES.iter().map(|_| Vec::new()).collect();
     for r in &records {
         parts[theme_of(r)].push(r);
@@ -335,12 +426,12 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4]
     }
     parts[0] = pieces.iter().flatten().copied().collect();
     let bits: Vec<u32> = records.iter().map(|r| piece_of.get(&(r as *const Rec)).map_or(1 << theme_of(r), |&j| 1 | (1 << (PIECE + j)))).collect();
-    let (mut head_json, tallies, strips) = head_and_tallies(&records, keys, Some(&bits));
+    let (head_json, tallies, strips) = head_and_tallies(&records, keys, Some(&bits));
     let tallies = crate::columns::encode_tallies(&tallies, |i| strips[i]);
-    head_json.push_str(",\"big\":");
-    head_json.push_str(&big);
-    head_json.push('}');
-    let head = gz(head_json.as_bytes());
+    let own: Vec<(&BigEntry, i64)> = entries.iter().map(|b| (b, b.at as i64)).collect();
+    let mut head = gz(head_json.as_bytes());
+    let head_pre = head.len();
+    head.extend_from_slice(&gz(format!(",\"big\":{}}}", big_json(&own)).as_bytes()));
     let encode_rs = |rs: &[&Rec]| {
         if rs.is_empty() {
             return Vec::new();
@@ -435,7 +526,7 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4]
     for (i, c) in chunks.iter().enumerate() {
         sizes[i] = c.len();
     }
-    Converted { bytes, head: head.len(), way_names: names.len(), chunks: sizes, pieces: piece_bytes.iter().map(|p| p.len()).collect(), blocks, big: at, tallies, bounds: Vec::new(), rels: records.iter().filter(|r| r.t == 2).map(|r| (r.id, theme_of(r) as u8)).collect(), kind_weights, key_counts }
+    Converted { bytes, head: head.len(), way_names: names.len(), chunks: sizes, pieces: piece_bytes.iter().map(|p| p.len()).collect(), blocks, big: at, tallies, bounds: Vec::new(), rels: records.iter().filter(|r| r.t == 2).map(|r| (r.id, theme_of(r) as u8)).collect(), kind_weights, key_counts, bigs: entries, head_pre }
 }
 
 /// A JSON value as JSON.stringify writes what JSON.parse made of it.
@@ -604,6 +695,7 @@ pub fn run(src: &str, out: &str) {
     // a fifth of the planet's CPU idle.) At most `window` tiles ahead of the one
     // written next are converted, so those waiting their turn stay few.
     let window = jobs * 16;
+    let mut shared: Shared = FxHashMap::default();
     let next = AtomicUsize::new(0);
     let written = (Mutex::new(0usize), Condvar::new());
     let (tx, rx) = std::sync::mpsc::channel::<(usize, Converted)>();
@@ -635,7 +727,9 @@ pub fn run(src: &str, out: &str) {
         let mut k = 0;
         for (j, c) in rx {
             waiting.insert(j, c);
-            while let Some(c) = waiting.remove(&k) {
+            while let Some(mut c) = waiting.remove(&k) {
+                // (Its huge shapes that a tile before it has, not again, #930.)
+                share(&mut c, offset, &mut shared);
                 let last = parts.last().unwrap().1;
                 if offset > last && offset + c.bytes.len() - last > part_max {
                     fh.flush().unwrap();

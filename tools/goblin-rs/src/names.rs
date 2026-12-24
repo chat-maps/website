@@ -2815,7 +2815,9 @@ pub fn run(src: &str, out: &str) {
             if bbox.as_ref().is_some_and(|o| !meets(o)) {
                 continue;
             }
-            let (Some(ty), Some(id), Some(kind), Some(at), Some(len)) = (b[0].as_str(), b[1].as_u64(), b[2].as_str(), b[3].as_u64(), b[4].as_u64()) else { continue };
+            let (Some(ty), Some(id), Some(kind), Some(_), Some(len)) = (b[0].as_str(), b[1].as_u64(), b[2].as_str(), b[3].as_i64(), b[4].as_u64()) else { continue };
+            // (Where in the pack: another tile's, #930, where the head says so.)
+            let at = crate::themed::big_start(t.offset, end, &b[3]);
             if kind == "c" || left.contains(&format!("{ty}{id}")) {
                 continue;
             }
@@ -2830,7 +2832,7 @@ pub fn run(src: &str, out: &str) {
             if !huge_seen.lock().unwrap().insert(key) {
                 continue;
             }
-            let shape = tiledec::decode(&gunzip(&read(end + at, len)), &|_, _| true);
+            let shape = tiledec::decode(&gunzip(&read(at, len)), &|_, _| true);
             let refs: Vec<&Vec<Pt>> = match shape.recs.first().and_then(|r| r.g.as_ref()) {
                 Some(Geom::Lines(_, rs)) => rs.iter().collect(),
                 Some(Geom::Polygons(ps)) => ps.iter().flatten().collect(),

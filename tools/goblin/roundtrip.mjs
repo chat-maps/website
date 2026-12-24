@@ -57,7 +57,8 @@ for (const t of index.tiles) {
   for (const [type, id, kind, off, length] of head.big || []) {
     const r = byKey.get(`${type}/${id}`);
     if (!r) fail(`tile ${t.tip}: a huge shape of ${type}/${id}, not in its chunks`);
-    const [b] = decodeTile(unz(bytes.subarray(end + off, end + off + length)));
+    // (A negative off, #930: another tile's copy, from this tile's start.)
+    const [b] = decodeTile(unz(off < 0 ? read(t.offset + off, length) : bytes.subarray(end + off, end + off + length)));
     // (Its coarse outline, #905: the build's own, a shape of the same type; not the sidecar's.)
     if (kind === "c") {
       const full = (head.big || []).find(([ty, i, k]) => ty === type && i === id && k !== "c");

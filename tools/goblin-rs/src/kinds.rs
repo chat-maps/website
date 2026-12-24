@@ -430,7 +430,7 @@ fn split(c: &Ctx, ext: &str, k: usize, out: &mut [HashMap<u64, Vec<u8>>], sizes:
         let mut key = String::new();
         js_json(&mut key, &b[0]);
         js_json(&mut key, &b[1]);
-        bigs.entry(key).or_default().push(vec![b[0].clone(), b[1].clone(), b[2].clone(), Value::from(end + num(&b[3])), b[4].clone()]);
+        bigs.entry(key).or_default().push(vec![b[0].clone(), b[1].clone(), b[2].clone(), Value::from(crate::themed::big_start(offset, end, &b[3])), b[4].clone()]);
     }
     for (n, r0) in all.into_iter().enumerate() {
         let key = format!("\"{}\"{}", ["n", "w", "r"][r0.t as usize], r0.id);
