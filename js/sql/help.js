@@ -83,13 +83,13 @@ export const TABLES = {
       ["shape", "Its GeoJSON: point, line or outline. For <code>line_length()</code>, <code>area()</code>, <code>within(x.geom, n.shape)</code>, etc. For speed, prefer <code>geom</code> if you don't need the full shape."],
       ["members", "A relation's members, as JSON: <code>[{\"osm\": \"n123\", \"role\": \"platform\"}, …]</code>. Empty for nodes and ways. Use <code>json_each(members)</code> to join them."],
       ["parents", "The relations it's a member of, as JSON: <code>[\"r123\", …]</code>."],
-      ["junctions", "A road's, rail's or transit way's ends and the points it shares with another, as JSON: <code>[{\"osm\": \"n123\", \"index\": 3}, …]</code>. <code>index</code> is the point in its shape."],
+      ["junctions", "A road's, rail's or transit way's ends, the points it shares with another, and its tagged nodes (a stop sign, a gate), as JSON: <code>[{\"osm\": \"n123\", \"index\": 3}, …]</code>. <code>index</code> is the point in its shape."],
     ],
     examples: ["Waterloo's biggest parks", "ski runs in The Blue Mountains, by ski area and difficulty", "Waterloo's longest streets", "Paris cafés with outdoor seating"],
   },
   // (junctions: Claude's rough draft, for Colin to rewrite.)
   junctions: {
-    blurb: "Where roads, paths and railways meet or end. A row for each way leaving a junction: one where a way ends, two where it passes through.",
+    blurb: "Where roads, paths and railways meet or end, and the tagged nodes along them: stop signs, gates, crossings. A row for each way leaving one: one where a way ends, two where it passes through.",
     needs: "<b>Best with a tag and a box.</b> Like <code>pois</code>: <code>tags ->> 'highway' = 'residential'</code> (or <code>in ('primary', 'secondary')</code>, or <code>is not null</code> for any value) and <code>within(geom, ...)</code> or <code>lon</code>/<code>lat</code> ranges.<br>Can be used without a tag, will read every feature in the box limited only by the <a href=\"#\" data-go=\"budget\">read limit</a>.",
     cols: [
       ["node", "The junction's OSM node, <code>n123</code>. Its rows share it: <code>group by node</code> to count the ways out of it."],
@@ -108,7 +108,7 @@ export const TABLES = {
 // The tables in two groups: those looked up by a name (or a number) in the name index, and
 // those read from the map's data by a tag in a place. (The sidebar's sections, and Start here's.)
 const GROUP = { names: "By name…", addresses: "By name…", crossings: "By name…", pois: "By tag/place…", junctions: "By tag/place…" };
-const CARD = { names: "places by name", addresses: "house numbers", crossings: "street intersections", pois: "map features", junctions: "where ways meet" };
+const CARD = { names: "places by name", addresses: "house numbers", crossings: "street intersections", pois: "map features", junctions: "where ways meet or stop" };
 const NEEDS = { names: "needs a name", addresses: "needs a number or a box", crossings: "needs at least one street", pois: "best with a tag and a box", junctions: "best with a tag and a box" };
 const TAG = { read: ["k", "limits network data"], box: ["k", "limits network data"], has_tag: ["k", "limits network data"] };
 
