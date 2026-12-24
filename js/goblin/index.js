@@ -1472,7 +1472,11 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       const copyMay = mayCopy && !(areas && hasAreas) && hasKinds && !everything && !names && !quick && !tips && !anyKind;
       // (sure: the copy, the box's tiles not even listed: #869, copySure.)
       const sure = !given && !besides && copyMay && choosing && kindTiles === 0 && onlyThemes === null && await copySure(ringed || within, within, filter, pieceReads);
-      const boxTiles = given || sure ? [] : await listed(pieceReads);
+      // (tips, all already known: their tiles, the box's not listed. A relation by its id in
+      // a tile of zoom 0, a country's: its box the world's, every piece of the tiles' list,
+      // 9.6 MB of a planet's, read for the one tile it had.)
+      const known = tips && !quick && [...tips].every((tip) => byTip.has(tip)) ? [...tips].map((tip) => byTip.get(tip)).sort((x, y) => tileAt.get(x.tip) - tileAt.get(y.tip)).map((t) => ({ tip: t.tip, zoom: t.zoom, bytes: t.bytes })) : null;
+      const boxTiles = given || sure ? [] : known || await listed(pieceReads);
       const deepest = Math.max(...boxTiles.map((t) => t.zoom));
       // quick "deepest": the deepest tiles' alone, the quickest first answer (what's
       // small and near: the paths, shops and houses), before the tiles above them.
