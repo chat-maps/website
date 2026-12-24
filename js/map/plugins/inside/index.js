@@ -104,36 +104,67 @@ const isArea = (g) => g?.type === "Polygon" || g?.type === "MultiPolygon";
 
 /** What's inside each area: Map of feature -> [{ name, count }…], from the things found (features with tags in properties). */
 export function contentsOf(areas, found, kind) {
+  const steps = contentsSteps(areas, found, kind);
+  for (;;) { const { done, value } = steps.next(); if (done) return value; }
+}
+// The same, pausing (yield) every few hundred things or areas, for enrich to let the page
+// draw and answer: Ontario's 44,500 parks and 199,000 things are a second's work (#959).
+const STEP = 500;
+function* contentsSteps(areas, found, kind) {
   const tests = kind.contents.map((c, order) => ({ ...c, order, test: matchRules(c.rules) }));
   // In the table's order: what people look for first (a playground) before what's merely there (picnic tables).
-  const things = found.flatMap((f) => {
+  const things = [];
+  for (const [i, f] of found.entries()) {
+    if (i % STEP === 0) yield;
     const c = tests.find((t) => t.test(f.properties));
     const pt = c && pointFor(f.geometry);
-    return pt ? [{ f, pt, name: c.name(f.properties), count: !!c.count, order: c.order, ...(c.shop ? { shop: true } : {}) }] : [];
-  }).sort((a, b) => a.order - b.order);
+    if (pt) things.push({ f, pt, name: c.name(f.properties), count: !!c.count, order: c.order, ...(c.shop ? { shop: true } : {}) });
+  }
+  things.sort((a, b) => a.order - b.order);
+  yield;
   // By longitude, for each area's: only those in its box are tested against its outline
   // (Toronto's parks: 2,245 outlines, 10,877 things, 24 million tests otherwise).
-  const byX = things.map((t, i) => i).sort((i, j) => things[i].pt[0] - things[j].pt[0]);
-  const xs = byX.map((i) => things[i].pt[0]);
+  // (Their points as plain numbers, in that order: quicker to sort and go through.)
+  const lons = Float64Array.from(things, (t) => t.pt[0]);
+  const byX = Uint32Array.from(things, (t, i) => i).sort((i, j) => lons[i] - lons[j]);
+  const xs = Float64Array.from(byX, (i) => lons[i]), ys = Float64Array.from(byX, (i) => things[i].pt[1]);
   const first = (x) => { let lo = 0, hi = xs.length; while (lo < hi) { const mid = (lo + hi) >> 1; if (xs[mid] < x) lo = mid + 1; else hi = mid; } return lo; };
   const out = new Map();
-  for (const a of areas) {
+  for (const [i, a] of areas.entries()) {
+    if (i % STEP === 0) yield;
     if (!isArea(a.geometry)) continue;
     const outline = [a.geometry];
     let [w, s, e, n] = [Infinity, Infinity, -Infinity, -Infinity];
-    for (const p of (a.geometry.type === "Polygon" ? a.geometry.coordinates : a.geometry.coordinates.flat()).flat()) {
+    for (const ring of a.geometry.type === "Polygon" ? a.geometry.coordinates : a.geometry.coordinates.flat()) for (const p of ring) {
       if (p[0] < w) w = p[0]; if (p[0] > e) e = p[0]; if (p[1] < s) s = p[1]; if (p[1] > n) n = p[1];
     }
     const hits = [];
     for (let k = first(w); k < xs.length && xs[k] <= e; k++) {
+      if (ys[k] < s || ys[k] > n) continue;
       const i = byX[k], t = things[i];
-      if (t.pt[1] < s || t.pt[1] > n) continue;
       // (Not itself: a playground layer's playgrounds aren't each other's contents, but a park inside a park could be.)
       if (t.f !== a && t.f.properties["@id"] !== a.properties["@id"] && inArea(t.pt, outline)) hits.push(i);
     }
     out.set(a, hits.sort((i, j) => i - j).map((i) => things[i])); // (in the table's order, as before)
   }
   return out;
+}
+
+// Runs steps (a generator) to its end, SLICE ms at a time, the page's own work between: its value.
+// (By a message, not setTimeout: a background tab's timers run once a second.)
+const SLICE = 40;
+const pause = () => new Promise((r) => {
+  const { port1, port2 } = new MessageChannel();
+  port1.onmessage = () => { port1.close(); r(); };
+  port2.postMessage(0);
+});
+async function inSlices(steps, signal) {
+  for (;;) {
+    const until = performance.now() + SLICE;
+    do { const { done, value } = steps.next(); if (done) return value; } while (performance.now() < until);
+    await pause();
+    signal?.throwIfAborted();
+  }
 }
 
 // "playground · toilets · 2 tennis courts": each name once, how many where it says to count.
@@ -171,13 +202,13 @@ export default {
   busy: "finding what's inside each",
   appliesTo: (layer) => !!kindFor(layer),
   fields: (ctx = {}) => fields(kindFor(ctx.layer) || KINDS[0]),
-  async enrich(features, { bbox, layer, osm, set }) {
+  async enrich(features, { bbox, layer, osm, set, signal }) {
     const kind = kindFor(layer);
     const areas = features.filter((f) => isArea(f.geometry));
     if (!kind || !areas.length || !osm) return;
     const boxes = searchBox(areas, bbox);
     const found = boxes.length ? await osm(boxes, kind.contents.flatMap((c) => c.rules)) : [];
-    for (const [a, things] of contentsOf(areas, found, kind)) {
+    for (const [a, things] of await inSlices(contentsSteps(areas, found, kind), signal)) {
       set(a, "has", things.length ? [...new Set(things.map((t) => t.name))].join(";") : undefined);
       set(a, "inside", things.length ? (kind.describe || describe)(things) : undefined);
     }
