@@ -5,6 +5,7 @@ import sqlite3InitModule from "https://cdn.jsdelivr.net/npm/@sqlite.org/sqlite-w
 import { installTables } from "./tables.js";
 import { tagsRewritten } from "./tageq.js";
 import { asRun } from "./shapesql.js";
+import { resultCount } from "./sqltokens.js";
 
 const WAIT_MS = 120000;
 let port, ctrl, data, db;
@@ -128,6 +129,8 @@ onmessage = async ({ data: m }) => {
   try {
     const columns = [];
     const rows = [];
+    const n = resultCount(m.sql);
+    if (n > 1) throw new Error(`one query at a time: this has ${n} that give rows, and the page shows one result. To show them together, join them with union all (and a layer column, to tell them apart on the map)`);
     const { sql, names } = asRun(db, tagsRewritten(db, m.sql));
     db.exec({ sql, ...(m.bind ? { bind: m.bind } : {}), rowMode: "stmt", columnNames: columns, callback: (st) => { rows.push(rowOf(st.pointer)); } });
     out = { id: m.id, columns: names || columns, rows, scans };

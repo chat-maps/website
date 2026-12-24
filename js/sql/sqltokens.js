@@ -44,3 +44,16 @@ export function tokens(sql) {
 export const unquote = (s) => s.slice(1, -1).replaceAll(s[0] + s[0], s[0]);
 export const isWord = (k, ...ws) => k?.t === "word" && ws.includes(k.s.toUpperCase());
 export const isName = (k) => k?.t === "word" || k?.t === "ident";
+
+// How many of the SQL's statements give rows (they start with select, with or values): the
+// page shows one result, so more than one is refused (db.js), not run with all but the
+// first's rows lost.
+export function resultCount(sql) {
+  let n = 0, first = true;
+  for (const t of tokens(sql)) {
+    if (t.t === "op" && t.s === ";") { first = true; continue; }
+    if (first && t.t === "word" && /^(select|with|values)$/i.test(t.s)) n++;
+    first = false;
+  }
+  return n;
+}
