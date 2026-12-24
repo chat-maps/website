@@ -43,8 +43,10 @@ test("pois.plan: osm = 'r123' with no box, a relation by its id (#685); a kind o
   const k = TABLES.pois.plan({ osm: [{ op: "eq", v: "r9940" }], kind: [{ op: "eq", v: "route=bus" }] }, null, null, ["osm"]);
   assert.equal(k.relation, 9940);
   assert.deepEqual(k.rules, [{ route: "bus" }]);
-  // (Not a relation's, or with a box: as before.)
-  assert.equal(TABLES.pois.plan({ osm: [{ op: "eq", v: "w45" }] }, null, null, ["osm"]), null);
+  // (A way's or node's the same, #798: ways.bin, nodes.bin. With a box: as before.)
+  assert.deepEqual(TABLES.pois.plan({ osm: [{ op: "eq", v: "w45" }] }, null, null, ["osm"]).byId, { type: "way", id: 45 });
+  assert.deepEqual(TABLES.pois.plan({ osm: [{ op: "eq", v: "n7" }] }, null, null, ["osm"]).byId, { type: "node", id: 7 });
+  assert.equal(TABLES.pois.plan({ osm: [{ op: "eq", v: "w45" }], kind: [{ op: "eq", v: "amenity=cafe" }] }, [-80.5, 43.4, -80.4, 43.5], null, ["osm"]).byId, undefined);
   assert.equal(TABLES.pois.plan({ osm: [{ op: "eq", v: "r9940" }], kind: [{ op: "eq", v: "amenity=cafe" }] }, [-80.5, 43.4, -80.4, 43.5], null, ["osm"]).relation, undefined);
 });
 

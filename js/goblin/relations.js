@@ -11,6 +11,9 @@
 //   blocks, #724): only that block is read of the theme.
 // Every number a varint (7 bits a byte, low first; the top bit: more).
 // index.json says where: "relations": { file, root (its length), count, blocks, block }.
+// ways.bin and nodes.bin (#798): every way and node in the packs the same, theirs a poi
+// piece's place + 1 where they're in poi, with two levels: a top, then pages, each a
+// root as above (decodeTop). index.json: "ways", "nodes": { file, top, pages, count, blocks, block }.
 
 const varints = (bytes) => {
   const out = [];
@@ -36,6 +39,27 @@ export function decodeRelationsRoot(bytes, rootLength) {
     at += n[2 + 2 * i];
   }
   return { firsts, starts, lengths };
+}
+
+/** ways.bin's or nodes.bin's top (#798, goblin-rs relindex.rs Spill; gunzipped), `topLength`
+ * long -> { firsts, starts, lengths, blocksAt }: each page's first id, where it starts and
+ * its length, and where its blocks start (after every page, those of the pages before it).
+ * A page is a root as relations.bin's: decodeRelationsRoot(page, blocksAt[p]). */
+export function decodeTop(bytes, topLength) {
+  const n = varints(bytes);
+  const count = n[0], firsts = [], starts = [], lengths = [], totals = [];
+  let id = 0, at = topLength;
+  for (let i = 0; i < count; i++) {
+    id += n[1 + 3 * i];
+    firsts.push(id);
+    starts.push(at);
+    lengths.push(n[2 + 3 * i]);
+    totals.push(n[3 + 3 * i]);
+    at += n[2 + 3 * i];
+  }
+  const blocksAt = [];
+  for (const t of totals) { blocksAt.push(at); at += t; }
+  return { firsts, starts, lengths, blocksAt };
 }
 
 /** The block a relation would be in (its place in firsts), or -1: before them all. */

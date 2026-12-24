@@ -98,6 +98,9 @@ pub struct Converted {
     /// Its relations' ids and themes, for relations.bin (#685: relindex.rs).
     /// Its relations: id, theme, and block (0: the theme isn't in blocks; else its place + 1).
     pub rels: Vec<(i64, u8, u32)>,
+    /// Its nodes' and ways' the same, for nodes.bin and ways.bin (#798: relindex.rs Spill):
+    /// block, its place + 1 in a theme in blocks, or its piece's in poi; 0, neither.
+    pub ids: [Vec<(i64, u8, u32)>; 2],
     /// The weight (weight_of) of the records of each theme the by-kind copy leaves out
     /// (COVERABLE) that have each of its kinds' keys (KIND_KEYS), and of them all (the
     /// last): for goblin-rs kinds, which copies those of the rare keys too (#752).
@@ -467,6 +470,13 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4]
     // (Each relation's block, its place + 1, so relations.bin can say it: a lookup by id
     // reads that block, not its theme's every one.)
     let mut rel_block: FxHashMap<i64, u32> = FxHashMap::default();
+    // (And each node's and way's, for nodes.bin and ways.bin, #798; poi's, its piece's.)
+    let mut id_block: FxHashMap<(u8, i64), u32> = FxHashMap::default();
+    for (j, p) in pieces.iter().enumerate() {
+        for r in p.iter().filter(|r| r.t < 2) {
+            id_block.insert((r.t, r.id), j as u32 + 1);
+        }
+    }
     if block > 0 {
         for i in 1..parts.len() {
             if chunks[i].len() <= 2 * block {
@@ -500,8 +510,12 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4]
             }
             let mut bytes = Vec::new();
             for (j, rs) in out.iter().enumerate() {
-                for r in rs.iter().filter(|r| r.t == 2) {
-                    rel_block.insert(r.id, j as u32 + 1);
+                for r in rs.iter() {
+                    if r.t == 2 {
+                        rel_block.insert(r.id, j as u32 + 1);
+                    } else {
+                        id_block.insert((r.t, r.id), j as u32 + 1);
+                    }
                 }
                 let gz_of = crate::gzip::pack_with(&encode(rs), crate::dicts::of(THEMES[i]));
                 let mut bb = [f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY];
@@ -546,7 +560,7 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4]
     for (i, c) in chunks.iter().enumerate() {
         sizes[i] = c.len();
     }
-    Converted { bytes, head: head.len(), way_names: names.len(), chunks: sizes, pieces: piece_bytes.iter().map(|p| p.len()).collect(), blocks, big: at, tallies, bounds: Vec::new(), rels: records.iter().filter(|r| r.t == 2).map(|r| (r.id, theme_of(r) as u8, rel_block.get(&r.id).copied().unwrap_or(0))).collect(), kind_weights, key_counts, bigs: entries, head_pre }
+    Converted { bytes, head: head.len(), way_names: names.len(), chunks: sizes, pieces: piece_bytes.iter().map(|p| p.len()).collect(), blocks, big: at, tallies, bounds: Vec::new(), rels: records.iter().filter(|r| r.t == 2).map(|r| (r.id, theme_of(r) as u8, rel_block.get(&r.id).copied().unwrap_or(0))).collect(), ids: [0u8, 1].map(|t| records.iter().filter(|r| r.t == t).map(|r| (r.id, theme_of(r) as u8, id_block.get(&(t, r.id)).copied().unwrap_or(0))).collect()), kind_weights, key_counts, bigs: entries, head_pre }
 }
 
 /// A JSON value as JSON.stringify writes what JSON.parse made of it.
@@ -711,6 +725,8 @@ pub fn run(src: &str, out: &str) {
     // (Each tile's code, for relations.bin: relindex.rs.)
     let codes: Vec<u64> = index["tiles"].as_array().unwrap().iter().map(tile_code).collect();
     let mut rels: Vec<(i64, u64, u32)> = Vec::new();
+    // (Every node's and way's, #798: spilled by id beside the packs, relindex.rs.)
+    let mut spills = [crate::relindex::Spill::new(&format!("{out}/nodes.tmp")), crate::relindex::Spill::new(&format!("{out}/ways.tmp"))];
     // (Each tile's box, for its blocks': BLOCK, bytes a block (#724), 32 kB: a small box reads
     // about 40% less on Waterloo, for a build 8% bigger; 0, none.)
     let tile_boxes: Vec<[f64; 4]> = index["tiles"].as_array().unwrap().iter().map(|t| std::array::from_fn(|i| t["bbox"][i].as_f64().unwrap())).collect();
@@ -773,6 +789,9 @@ pub fn run(src: &str, out: &str) {
                     *at += c.bounds.len() as u64;
                 }
                 rels.extend(c.rels.iter().map(|&(id, theme, block)| (id, codes[k] * 8 + theme as u64, block)));
+                for (sp, ids) in spills.iter_mut().zip(&c.ids) {
+                    sp.tile(codes[k], ids);
+                }
                 let t: &mut Map<String, Value> = tiles[k].as_object_mut().unwrap();
                 t.insert("offset".into(), offset.into());
                 t.insert("head".into(), c.head.into());
@@ -880,7 +899,19 @@ pub fn run(src: &str, out: &str) {
     std::fs::write(format!("{out}/relations.bin"), &rel_bytes).unwrap();
     println!("relations: {} ({} in tiles), {:.2} MB in {} blocks", rel_index["count"], in_tiles, rel_bytes.len() as f64 / 1e6, rel_index["blocks"]);
     lap("relations written");
+    let mut by_id: Vec<(&str, Map<String, Value>)> = Vec::new();
+    for (sp, name) in spills.into_iter().zip(["nodes", "ways"]) {
+        let spilled = sp.bytes;
+        // (IDS_BLOCK and IDS_PAGE: ids a block and blocks a page, for a test's many pages.)
+        let ix = sp.encode(env_or("IDS_BLOCK", crate::relindex::IDS_BLOCK as f64) as usize, env_or("IDS_PAGE", crate::relindex::PAGE_BLOCKS as f64) as usize, &format!("{out}/{name}.bin"), &format!("{name}.bin"));
+        println!("{name}: {}, {:.2} MB in {} blocks, {} pages; {:.2} MB spilled", ix["count"], std::fs::metadata(format!("{out}/{name}.bin")).unwrap().len() as f64 / 1e6, ix["blocks"], ix["pages"], spilled as f64 / 1e6);
+        by_id.push((name, ix));
+    }
+    lap("nodes and ways written");
     let o = index.as_object_mut().unwrap();
+    for (name, ix) in by_id {
+        o.insert(name.into(), Value::Object(ix));
+    }
     o.insert("format".into(), "goblin-14".into());
     o.insert("relations".into(), Value::Object(rel_index));
     if parts.len() == 1 {

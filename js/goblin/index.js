@@ -18,7 +18,7 @@ import { decodeTiles, decodePiece, pieceBox, blockBox } from "./tilesbin.js";
 import { partsOf, partAt, partIndex } from "./parts.js";
 import { edgeMetres } from "./edge.js";
 import { relationShape, memberThemes } from "./assemble.js";
-import { decodeRelationsRoot, relationBlock, entryIn, tileOf } from "./relations.js";
+import { decodeRelationsRoot, decodeTop, relationBlock, entryIn, tileOf } from "./relations.js";
 import { decodeTagsRoot, decodeTagsPage, decodeTagsList, decodeTagsTable, tagsChunk, tagsIn, hashOf } from "./tags.js";
 import { tileBounds, bboxFromBox } from "../gob/mercator.js";
 import { labelPoint } from "../shared/measure.js";
@@ -1366,6 +1366,9 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     // Whether relation() can say (#685): builds before it, and a region's cut, have no
     // relations.bin.
     hasRelations: !!index.relations && !region,
+    // (And ways and nodes, every one, #798: ways.bin, nodes.bin.)
+    hasWays: !!index.ways && !region,
+    hasNodes: !!index.nodes && !region,
     // Whether query's tagged can say (#730): builds before the tag index have none.
     hasTags: !!TAGS,
     // A tag's records (value "*": any value), as the tag index counts them, as of the
@@ -1403,9 +1406,15 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     // A relation by its id, anywhere (#685): query's answer for its tile, the relation alone
     // (or none: no relation has the id), its reads with relations.bin's. relations.bin
     // (js/goblin/relations.js) says the tile: its root, then a block, read once each.
-    async relation(id, { shapes = true, members = false, signal } = {}) {
-      const rel = index.relations;
-      if (!rel || region) throw new Error("goblin: this build can't look up relations by id (no relations.bin)");
+    async relation(id, opts = {}) {
+      return this.byId("relation", id, opts);
+    },
+    // A relation, way or node by its id, anywhere (#685, #798), as relation: ways.bin and
+    // nodes.bin say a way's or node's tile, as relations.bin a relation's, through a page.
+    async byId(type, id, { shapes = true, members = false, signal } = {}) {
+      const file = { relation: "relations", way: "ways", node: "nodes" }[type];
+      const rel = index[file];
+      if (!rel || region) throw new Error(`goblin: this build can't look up ${file} by id (no ${file}.bin)`);
       const reads = [];
       const read = async (what, key, at, length) => {
         const fresh = !cache.has(key);
@@ -1417,9 +1426,17 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
           return gunzipBytes(r.bytes);
         });
       };
-      const root = decodeRelationsRoot(await read("relations root", "R", 0, rel.root), rel.root);
-      const b = relationBlock(root.firsts, id);
-      const entry = b < 0 ? null : entryIn(await read("relations", `R${b}`, root.starts[b], root.lengths[b]), root.firsts[b], id, !!rel.block);
+      // (relations.bin: its root; ways.bin and nodes.bin: their top, then a page, a root.)
+      const K = { relation: "R", way: "W", node: "N" }[type];
+      let root;
+      if (rel.top) {
+        const top = decodeTop(await read(`${file} top`, `${K}t`, 0, rel.top), rel.top);
+        const p = relationBlock(top.firsts, id);
+        root = p < 0 ? null : decodeRelationsRoot(await read(`${file} page`, `${K}p${p}`, top.starts[p], top.lengths[p]), top.blocksAt[p]);
+        if (root) root.key = `${K}p${p}.`;
+      } else root = decodeRelationsRoot(await read(`${file} root`, K, 0, rel.root), rel.root);
+      const b = root ? relationBlock(root.firsts, id) : -1;
+      const entry = b < 0 ? null : entryIn(await read(file, `${K}${root.key || ""}${b}`, root.starts[b], root.lengths[b]), root.firsts[b], id, !!rel.block);
       const none = (stats = {}) => ({ type: "FeatureCollection", features: [], stats: { ...stats, reads: [...reads, ...(stats.reads || [])] } });
       if (entry === null) return none();
       const { zoom, col, row, theme } = tileOf(entry.value);
@@ -1427,12 +1444,13 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       const mid = [(bbox[0] + bbox[2]) / 2, (bbox[1] + bbox[3]) / 2, (bbox[0] + bbox[2]) / 2, (bbox[1] + bbox[3]) / 2];
       const t = (await tileList((x) => intersects(x, mid), reads)).find((x) => x.zoom === zoom);
       if (!t) return none();
-      // (Its theme alone: poi's, every piece.)
-      const filter = (tags, type, rid) => type === "relation" && (rid === undefined || rid === id);
-      const themes = theme === 0 ? ~((1 << PIECE) - 2) : 1 << theme;
+      // (Its theme alone: poi's, every piece; a way's or node's, its piece, #798.)
+      const filter = (tags, t, rid) => t === type && (rid === undefined || rid === id);
+      const piece = type !== "relation" && theme === 0 && entry.block > 0 && t.pieces?.length >= entry.block ? entry.block - 1 : -1;
+      const themes = piece >= 0 ? 1 | (1 << (PIECE + piece)) : theme === 0 ? ~((1 << PIECE) - 2) : 1 << theme;
       // (Its block of the theme alone, where relations.bin says it: a theme in blocks, #724,
       // R4's routes 84 of them, 3.3 MB, for the one.)
-      const block = entry.block > 0 && t.blocks?.[theme]?.length >= entry.block ? [theme, entry.block - 1] : null;
+      const block = theme > 0 && entry.block > 0 && t.blocks?.[theme]?.length >= entry.block ? [theme, entry.block - 1] : null;
       const got = await this.query({ bbox, filter, tips: new Set([t.tip]), themes, shapes, members, signal, ...(block && { oneBlock: block }) });
       got.stats.reads = [...reads, ...got.stats.reads];
       for (const [, n, net, req = 1] of reads) { got.stats.bytes += n; if (net) { got.stats.downloaded += n; got.stats.requests += req; } }

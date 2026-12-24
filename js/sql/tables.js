@@ -299,12 +299,12 @@ export const TABLES = {
     // SQLite checks a like again, against the NULL), as SQLite
     // hands a table each of an in's values, for the SQL page's rewrites, tageq.js.)
     hidden: { shape_bin: "BLOB HIDDEN", _tag: "TEXT HIDDEN" },
-    // (osm: = only, a relation by its id, anywhere: plan.)
+    // (osm: = only, a relation, way or node by its id, anywhere: plan.)
     pushed: ["_tag", "osm"],
     // (= on name: tested after the read, not read by, #650.)
     tested: ["name"],
     id: ["osm", "kind"],
-    needs: "a tag and a box: tags ->> 'amenity' = 'cafe' (or has_tag(tags, 'amenity=cafe'), or has_tag(tags, 'amenity') for any value) and within(geom, 'Kitchener') or lon and lat ranges; or, without a tag, any box, if every feature in it fits the read budget: within(geom, :viewport); or a relation's id, anywhere: osm = 'r9940'; or a tag alone, anywhere. (intersects(shape, 'Seattle, WA') boxes it as within() does)",
+    needs: "a tag and a box: tags ->> 'amenity' = 'cafe' (or has_tag(tags, 'amenity=cafe'), or has_tag(tags, 'amenity') for any value) and within(geom, 'Kitchener') or lon and lat ranges; or, without a tag, any box, if every feature in it fits the read budget: within(geom, :viewport); or an id, anywhere: osm = 'r9940' (a relation's), 'w45' (a way's) or 'n12' (a node's); or a tag alone, anywhere. (intersects(shape, 'Seattle, WA') boxes it as within() does)",
     plan(c, bbox) {
       // (_tag's tags, as the kind the build files each under.)
       if (c._tag) { const { _tag, ...rest } = c; c = { ...rest, kind: _tag }; }
@@ -325,6 +325,12 @@ export const TABLES = {
       if (rel) {
         const p = this.plan(c, [0, 0, 0, 0]);
         return p && !p.error ? { ...p, relation: +String(rel.v).slice(1) } : p;
+      }
+      // A way or node the same (#798: ways.bin, nodes.bin), where the build has them.
+      const one = !bbox && c.osm?.find((x) => x.op === "eq" && /^[wn]\d+$/.test(String(x.v)));
+      if (one) {
+        const p = this.plan(c, [0, 0, 0, 0]);
+        return p && !p.error ? { ...p, byId: { type: String(one.v)[0] === "w" ? "way" : "node", id: +String(one.v).slice(1) } } : p;
       }
       // A tag of a kind's key, in a box too big to read every kind in (#755): as that kind,
       // the same records (a record has a kind for each kind key it has), but only the box's
@@ -1043,7 +1049,7 @@ export function installTables(sqlite3, db, ask, scans) {
       // The next batch, and which of its rows (j: row i, or with width 2, j = 2i + way) pass.
       cur.next = (scan) => {
         const limit = c.limit?.[0]?.v != null && !(whole && scan == null) ? +c.limit[0].v + (+c.offset?.[0]?.v || 0) : null;
-        const q = scan == null ? (plan.rules ? { rules: plan.rules, ...(plan.any ? { anyKind: true } : {}), ...(plan.costly ? { costly: true } : {}), ...(ring ? { ring: true } : {}), ...(plan.relation != null ? { relation: plan.relation } : {}), ...(plan.tagged ? { tagged: plan.tagged } : {}), ...(plan.alt ? { alt: plan.alt } : {}), ...(biggest ? { biggest: by || true } : {}), bbox, boxes, fields, later: true, ...(limit > 0 ? { limit, rank: shaped ? (shaped.fine ||= geo.cover(shaped.geometry, shaped.box, shaped.has, 64)).boxes : null } : {}) } : { table: plan.table, prefix: plan.prefix, bbox, cells: plan.cells, fields }) : { scan };
+        const q = scan == null ? (plan.rules ? { rules: plan.rules, ...(plan.any ? { anyKind: true } : {}), ...(plan.costly ? { costly: true } : {}), ...(ring ? { ring: true } : {}), ...(plan.relation != null ? { relation: plan.relation } : {}), ...(plan.byId ? { byId: plan.byId } : {}), ...(plan.tagged ? { tagged: plan.tagged } : {}), ...(plan.alt ? { alt: plan.alt } : {}), ...(biggest ? { biggest: by || true } : {}), bbox, boxes, fields, later: true, ...(limit > 0 ? { limit, rank: shaped ? (shaped.fine ||= geo.cover(shaped.geometry, shaped.box, shaped.has, 64)).boxes : null } : {}) } : { table: plan.table, prefix: plan.prefix, bbox, cells: plan.cells, fields }) : { scan };
         let b;
         try { b = ask(q); }
         catch (e) {
