@@ -11,8 +11,8 @@ import { placeSlot, placesFirst, layerSuggestions } from "./map/core/placeslot.j
 import { interpret } from "./map/core/interpret.js";
 import { isUndo, isStartOver, isAllOfThem } from "./map/core/parse.js";
 import { mainBox, areaBox } from "./map/core/mainbox.js";
-import { boxPolygon, unionBox, clipToArea, outsideArea, areaOutline, insideOnly, featureInArea, inArea } from "./shared/area.js";
-import { pause } from "./shared/pause.js";
+import { boxPolygon, unionBox, clipSteps, outsideArea, areaOutline, insideOnly, featureInArea, inArea } from "./shared/area.js";
+import { pause, inSlices } from "./shared/pause.js";
 import { labelGeoJSON, labelColor, backdropAreas, labelText, mergeLines, ownColor } from "./map/core/labels.js";
 import { corridors, sideBySide } from "./map/core/bundle.js";
 import { joinPieces } from "./map/core/joined.js";
@@ -2622,15 +2622,19 @@ async function fetchLayers(ids, { suggest = false, offerParts = false } = {}) {
       // (issue #286); not when it's filtered or coloured by one of those facts.
       // (Plugins' layers use the area to read: they wait for it.)
       const early = l.source ? await areaReady : undefined;
-      const onFirst = l.where?.length || l.style?.colorBy ? undefined : (fc) => areaReady.then((area) => {
-        if (state.spec !== spec || !spec.layers.includes(l) || state.status.get(id) !== "loading…") return;
-        state.data.set(id, area ? clipToArea(fc, area) : fc);
+      const onFirst = l.where?.length || l.style?.colorBy ? undefined : (fc) => areaReady.then(async (area) => {
+        const wanted = () => state.spec === spec && spec.layers.includes(l) && state.status.get(id) === "loading…";
+        if (!wanted()) return;
+        // (In slices, #972: asked again after, as it may be drawn whole, or gone, by then.)
+        const kept = area ? await inSlices(clipSteps(fc, area)) : fc;
+        if (!wanted()) return;
+        state.data.set(id, kept);
         refilter(l);
         renderMap();
       });
       const { geojson: all, stats, fields, later } = await fetchLayer(asked, spec.bbox, { onProgress, heightAt, area: early, onFirst });
       const area = await areaReady;
-      state.data.set(id, area ? clipToArea(all, area) : all);
+      state.data.set(id, area ? await inSlices(clipSteps(all, area)) : all);
       state.fields.set(id, fields);
       // More facts once drawn (base lifts from heights: js/map/plugins/lifts/index.js).
       later?.then((changes) => laterFacts(l, changes), (err) => logEvent("error", `${l.id} facts: ${err.message}`));
@@ -2639,6 +2643,7 @@ async function fetchLayers(ids, { suggest = false, offerParts = false } = {}) {
       // A plugin's layer with nothing here: why, if it says (census tracts: cities only).
       if (!count && emptyNote(l)) say("sys", `${l.id} (${l.label}): ${emptyNote(l)}`);
       logEvent("data", `${l.id} ${layerKey(l)}: ${count} features (${all.features.length} before keeping the area) in ${((performance.now() - t0) / 1000).toFixed(1)}s ${JSON.stringify(stats)}`);
+      await pause(); // (before it's drawn, #972)
     } catch (err) {
       state.status.set(id, "error");
       logEvent("error", err.stack || err.message);

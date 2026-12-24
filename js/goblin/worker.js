@@ -2,7 +2,8 @@
 // The goblin sidecar's reader (js/goblin/index.js) in a worker, as js/map/core/gobworker.js
 // is the GOB's, so reading and decoding its tiles doesn't hold up the page.
 // js/map/core/data.js sends { id, op, ... } and gets back { id, result }, { id, error }
-// or, while a query runs, { id, progress }.
+// or, while a query runs, { id, progress }. (Many features: some { id, part } before the
+// result, js/shared/pause.js postInParts.)
 //   open {url, bust}  -> { info, extent }
 //   tileCount {bbox}  -> how many tiles the box needs
 //   tileBytes {bbox}  -> how many bytes reading every theme of those tiles takes
@@ -21,6 +22,7 @@ import { hintsOf } from "./themes.js";
 import { filterFor } from "../shared/filters.js";
 import { keepInArea } from "../shared/area.js";
 import { planned, plannedBy, sized } from "./plan.js";
+import { postInParts } from "../shared/pause.js";
 import { toBrief, briefBuffers } from "../shared/brief.js";
 
 // (Room for every read's timing: it says which came from the browser's cache.)
@@ -73,7 +75,7 @@ self.onmessage = async ({ data: m }) => {
       const fc = await goblin.query({ ...m.q, filter: filterFor(m.q.filter), ...hintsOf(m.q.filter) });
       result = { stats: { reads: fc.stats.reads } };
     } else throw new Error(`unknown op ${m.op}`);
-    self.postMessage({ id: m.id, result }, buffers);
+    postInParts((msg, b) => self.postMessage(msg, b), m.id, result, buffers);
   } catch (err) {
     self.postMessage({ id: m.id, error: { name: err.name, message: err.message } });
   } finally {

@@ -14,6 +14,7 @@ import { cacheStore } from "./tilestore.js";
 import { enrichLayer, looksUp, virtualKeys, pluginsFor, placesOfKind, placesLike, sourcePlugin, describeSource } from "../plugins/index.js";
 import { mallPhrase } from "../plugins/within/index.js";
 import { fromBrief } from "../../shared/brief.js";
+import { joinParts } from "../../shared/pause.js";
 import { makeFilter, filterFor, norm } from "../../shared/filters.js";
 import { keepInArea, inArea } from "../../shared/area.js";
 import { looseEnds, gapFillers } from "./gaps.js";
@@ -246,8 +247,9 @@ async function goblinWorker() {
     const p = waiting.get(m.id);
     if (!p) return;
     if (m.progress) return p.onProgress?.(m.progress);
+    if (m.part) return void (p.parts ||= []).push(m.part);
     waiting.delete(m.id);
-    if (!m.error) p.resolve(m.result);
+    if (!m.error) p.resolve(joinParts(p.parts, m.result));
     else p.reject(Object.assign(new Error(m.error.message), { name: m.error.name }));
   };
   w.onerror = (e) => {
