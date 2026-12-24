@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// A big layer's shapes, sent to the map with the detail the zoom can show (js/map/core/detail.js).
+// A big layer's shapes, sent to the map with the detail the zoom can show (js/pages/detail.js).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { BIG, manyCorners, shapeAt, firstZoom, inDetail, sentDetail, moreDetail } from "../js/map/core/detail.js";
+import { BIG, manyCorners, shapeAt, firstZoom, inDetail, sentDetail, moreDetail } from "../js/pages/detail.js";
 
 const wobbly = (x, y, r, n = 2000) => Array.from({ length: n + 1 }, (_, i) => { const a = (2 * Math.PI * (i % n)) / n, k = r * (1 + 0.1 * Math.sin(a * 9) + 0.01 * Math.sin(a * 200)); return [x + k * Math.cos(a), y + k * Math.sin(a) * 0.64]; });
 const px = (zoom) => (512 * 2 ** zoom) / 360;

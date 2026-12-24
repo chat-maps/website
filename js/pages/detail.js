@@ -5,6 +5,8 @@
 // detail to see the whole layer at once, those too small to see as their box. Zoomed in,
 // only the shapes round the view that need more are sent again (moreDetail; js/main.js
 // detailView). The layer's own data (lists, areas, exports) is never changed.
+// The SQL page's map does the same with a big result (js/sqlpage/sql.js, #984): both pages
+// use it, so it's in js/pages, which imports from neither (test/layers.test.mjs).
 // Pure functions, no DOM.
 
 // Layers with fewer corners than this go as they are.

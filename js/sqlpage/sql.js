@@ -7,7 +7,7 @@ import { toCSV, toGeoJSON, shapeColumn } from "../sql/export.js";
 import { paramsOf, strayParamsOf, valueOf, isViewport, viewportBox, viewportText, viewportOf, viewportShape, linkHashOf } from "../sql/params.js";
 import { chartable, lineChart } from "./chart.js";
 import { layerColors, rowKnobs, DEFAULT, MAP_MAX, mapCut } from "./layers.js";
-import { manyCorners, firstZoom, inDetail, sentDetail, moreDetail } from "../map/core/detail.js";
+import { manyCorners, firstZoom, inDetail, sentDetail, moreDetail } from "../pages/detail.js";
 import { EXAMPLES, thumbOf } from "./examples.js";
 import { openHelp, elsewhere, HELP_URL } from "./help.js";
 import { osmUrl } from "./cells.js";
@@ -99,7 +99,7 @@ function start() {
   // run at once, is drawn once it has, not lost.)
   let onMap = { type: "FeatureCollection", features: [] };
   // (Big results, #984, as the main map's big layers: their shapes with only the detail to
-  // see them all at once, then more round the view as it moves (js/map/core/detail.js). The
+  // see them all at once, then more round the view as it moves (js/pages/detail.js). The
   // rows, the table and the downloads keep their whole shapes.)
   let detail = null; // what's been sent (sentDetail), and its features (fc)
   const forMap = (fc) => {
