@@ -7,7 +7,7 @@
 // Pure functions, no DOM.
 
 // Layers with fewer corners than this go as they are: sending one again as the map is
-// zoomed in would hold the page up for longer than it saves (Ontario's 46,000 parks: 245,000).
+// zoomed in would hold the page up for longer than it saves (parks in Ontario: 245,000).
 export const BIG = 500000;
 // How far, in the map's pixels at the detail's zoom, a line may be from where it was
 // (as MapLibre's own simplifying as it cuts its tiles).

@@ -10,7 +10,7 @@
 // and js/map/core/zoom.js). test/mapdata.test.mjs fails if one is read that isn't here.
 export const MAP_KEYS = new Set([
   "@id", "@type",
-  "_c", "_colour", "_op", "_size", "_dir", "_hidden", "_joined", "_kind", "_lcolor", "_lv", "_n", "_outside", "_rank", "_ref", "_slot", "_standin", "_text", "_w", "_widen",
+  "_c", "_colour", "_op", "_size", "_dir", "_from", "_hidden", "_joined", "_kind", "_lcolor", "_lv", "_n", "_outside", "_rank", "_ref", "_slot", "_standin", "_text", "_w", "_widen",
   "colour", "label", "n", "name", "picked", "row",
 ]);
 

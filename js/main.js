@@ -21,6 +21,7 @@ import { measure } from "./shared/measure.js";
 import { createSampler, browserTileLoader, profile, profileSVG, TERRAIN_CREDIT, TERRAIN_URL } from "./map/core/elevation.js";
 import { steepShare, shading, STEEP_SHARE } from "./map/core/relief.js";
 import { byZoom, zoomFactor, ARROWS_FROM, ROUTES_FROM } from "./map/core/zoom.js";
+import { thin, thins, SHOWN } from "./map/core/thin.js";
 import { smallAreaMarkers, markerSize, marksSmallAreas, withAreaColours } from "./map/core/markers.js";
 import { LABEL_SIZE, featureRef, withoutExcluded, isStopLayer, routeStops, emptySpec, describeArea, describeLayer, setConcept, featureToLayer, syncCounter, isUnsure, alternativesFor, applyAlternative, applyActions, layerKey } from "./map/core/spec.js";
 import { filterTest, OP_WORDS, describeFilter, addFilter, filterCard, toggleValue, setMatch } from "./map/core/where.js";
@@ -442,6 +443,14 @@ function layerSource(id, fc) {
   details.set(id, detailFor(details.get(id), map.getZoom()));
   return forMap(inDetail(fc, details.get(id)));
 }
+// Which of a crowded layer's dots show at which zoom (js/map/core/thin.js), worked out when
+// what's on the layer changes (its filters too: things are shared between those).
+const thinned = new Map(); // layer id -> the FeatureCollection it was last worked out for
+function thinLayer(id, fc) {
+  if (thinned.get(id) === fc) return;
+  thinned.set(id, fc);
+  thin(fc);
+}
 // Zoomed in: the big layers whose detail isn't enough there, again.
 function detailView() {
   for (const [id, was] of [...details]) {
@@ -485,6 +494,7 @@ function renderMap() {
     if (id.startsWith("u:") && !state.spec.layers.some((l) => id === "u:" + l.id || id === `u:${l.id}:labels` || id === `u:${l.id}:markers` || id === `u:${l.id}:corridors`)) {
       map.removeSource(id);
       sentData.delete(id);
+      thinned.delete(id.slice(2));
     }
   }
   renderPins();
@@ -503,6 +513,7 @@ function drawLayers() {
     // Routes in their own colours share streets side by side (js/map/core/bundle.js).
     const bundled = l.style.routeColors && !l.style.colorBy && l.tags.type === "route";
     // (Only what the styles read: js/map/core/mapdata.js. featureAt finds the rest.)
+    if (!bundled) thinLayer(l.id, raw);
     const data = bundled ? forMap(bundledSource(raw)) : layerSource(l.id, raw);
     sendData(src, data, { add: true });
     const { color, width, dash, fill, visible, colorBy } = l.style;
@@ -521,7 +532,9 @@ function drawLayers() {
     // Parts of lines outside the area (js/shared/area.js) are drawn thin and grey, as context.
     // (Nor a run's route where its pieces draw it: js/map/plugins/pistes/runs.js markCoveredRoutes.)
     const inside = ["all", ["!=", ["get", "_outside"], true], ["!=", ["get", "_hidden"], true]];
-    const isPoly = ["all", inside, ["match", ["geometry-type"], ["Polygon", "MultiPolygon"], true, false]];
+    // (Zoomed out, a crowded layer's dots nearly on top of one another: one of them.)
+    const shown = thins(l.style) ? ["all", inside, SHOWN] : inside;
+    const isPoly = ["all", shown, ["match", ["geometry-type"], ["Polygon", "MultiPolygon"], true, false]];
     // A heatmap (js/map/core/heat.js): its points as a density, so many per km² at
     // every zoom; nothing else of the layer is drawn.
     if (l.style.heat) {
@@ -565,7 +578,7 @@ function drawLayers() {
     }
     map.addLayer({
       id: `u:${l.id}:line`, type: "line", source: src,
-      filter: ["all", inside, ["match", ["geometry-type"], noBorder ? ["LineString", "MultiLineString"] : ["LineString", "MultiLineString", "Polygon", "MultiPolygon"], true, false]],
+      filter: ["all", shown, ["match", ["geometry-type"], noBorder ? ["LineString", "MultiLineString"] : ["LineString", "MultiLineString", "Polygon", "MultiPolygon"], true, false]],
       layout: { visibility: vis, "line-join": "round", "line-cap": "round", ...sortKey },
       // Shaded areas: thin white borders between them.
       paint: l.style.shade
@@ -588,7 +601,7 @@ function drawLayers() {
     }
     map.addLayer({
       id: `u:${l.id}:pt`, type: "circle", source: src,
-      filter: ["all", inside, ["match", ["geometry-type"], ["Point", "MultiPoint"], true, false]],
+      filter: ["all", shown, ["match", ["geometry-type"], ["Point", "MultiPoint"], true, false]],
       layout: { visibility: vis },
       // Dots (dot density, js/map/core/dots.js): many and small, unoutlined.
       paint: l.style.dots
@@ -600,7 +613,7 @@ function drawLayers() {
     const mdata = withAreaColours(markerSource(raw, l.style));
     sendData(mk, mdata, { add: true });
     map.addLayer({
-      id: `u:${l.id}:mk`, type: "circle", source: mk,
+      id: `u:${l.id}:mk`, type: "circle", source: mk, ...(thins(l.style) ? { filter: SHOWN } : {}),
       layout: { visibility: !fill && l.style.outline === false ? "none" : vis },
       // Dots (dot density, js/map/core/dots.js): many and small, unoutlined.
       paint: l.style.dots
@@ -2648,7 +2661,12 @@ async function fetchLayers(ids, { suggest = false, offerParts = false } = {}) {
         if (!wanted()) return;
         state.data.set(id, kept);
         refilter(l);
-        renderMap();
+        // (Which dots show, on a turn of its own, as below.)
+        await pause();
+        if (!wanted()) return;
+        thinLayer(id, state.data.get(id));
+        await pause();
+        if (wanted()) renderMap();
       });
       const { geojson: all, stats, fields, later } = await fetchLayer(asked, spec.bbox, { onProgress, heightAt, area: early, onFirst });
       const area = await areaReady;
@@ -2661,7 +2679,9 @@ async function fetchLayers(ids, { suggest = false, offerParts = false } = {}) {
       // A plugin's layer with nothing here: why, if it says (census tracts: cities only).
       if (!count && emptyNote(l)) say("sys", `${l.id} (${l.label}): ${emptyNote(l)}`);
       logEvent("data", `${l.id} ${layerKey(l)}: ${count} features (${all.features.length} before keeping the area) in ${((performance.now() - t0) / 1000).toFixed(1)}s ${JSON.stringify(stats)}`);
-      await pause(); // (before it's drawn, #972)
+      await pause(); // (before it's drawn, #972; and which of its dots show, worked out first)
+      if (state.data.has(id)) thinLayer(id, state.data.get(id));
+      await pause();
     } catch (err) {
       state.status.set(id, "error");
       logEvent("error", err.stack || err.message);
