@@ -72,6 +72,9 @@ const FORMAT = "goblin-14";
 const GAP = 32768; // (what a request costs, as REQUEST says)
 // A request, as bytes read, to say which of two ways reads less (query's choose).
 const REQUEST = 32768;
+// A box's tiles' list, unread, this long (its bytes, a request's cost with them): the by-kind
+// copy's cost looked at first, not the list read to compare them (copySure).
+const LONG_LIST = 262144;
 
 // bust: a fresh query string on every tile read, so none comes from a cache (for measuring).
 // A feature's geometry: its kept shape, else its coarse outline, else its label point.
@@ -132,7 +135,7 @@ async function inTurn(fn) {
 // kinds: a box of at least this many tiles reads the by-kind copy (js/goblin/kinds.js,
 // #333), where the sidecar has one and the query can; Infinity: never.
 // choose: and reading it is cheaper than the tiles (query's choose); false: whenever it can.
-export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cacheSize = 1024, cacheBytes = Infinity, bust = false, columns = COLUMN_TILES, kinds: kindTiles = KIND_TILES, areas: useAreas = true, choose: choosing = true, tilePieces = true, lazy = false } = {}) {
+export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cacheSize = 1024, cacheBytes = Infinity, bust = false, columns = COLUMN_TILES, kinds: kindTiles = KIND_TILES, longList = LONG_LIST, areas: useAreas = true, choose: choosing = true, tilePieces = true, lazy = false } = {}) {
   const res = await fetchFn(`${base}/index.json`);
   if (!res.ok) throw new Error(`goblin: ${base}/index.json: HTTP ${res.status}`);
   const index = await res.json();
@@ -1033,6 +1036,18 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     const byCopy = { bytes: copy.bytes + besides.bytes, requests: copy.requests + besides.requests };
     return { copy: cost(byCopy) < cost(tilesAll), costs: [byCopy, tilesAll] };
   };
+  // Whether the copy is the cheaper without the box's tiles listed to compare: it holds every
+  // theme the filter needs, and costs less than their list alone (its unread pieces, the
+  // least the tiles would take). France's museums: 3.4 MB of list and columns, to choose the
+  // copy. (Only for a long list: a city's is one small read, quicker than asking first.)
+  const copySure = async (wanted, within, filter, reads) => {
+    if (!pieced) return false;
+    const unread = pieces.filter((p) => !p.tiles && (!region || intersects(p.box, region)) && wanted(p.box));
+    const list = unread.reduce((n, p) => n + p.length, 0) + REQUEST;
+    if (list < longList || ~(await coverBits(filter)) & ((1 << THEMES.length) - 1)) return false;
+    const copy = await copyCost(KINDS, within, filter, reads).catch(() => null);
+    return !!copy && copy.bytes + copy.requests * REQUEST < list;
+  };
 
   // The pieces' list (pieced): each one's box, where it starts, its length, and (once
   // read) the promise of its tiles.
@@ -1279,8 +1294,9 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       }
       // (Relations by the tiles of the query that kept them: their members read from those.)
       const byTiles = new Map();
-      for (const [f, d] of todo) if (d.tiles) { if (!byTiles.has(d.tiles)) byTiles.set(d.tiles, []); byTiles.get(d.tiles).push([f, d.r]); }
-      for (const [tiles, rels] of byTiles) await assemble(rels, tiles, reads, signal);
+      // (tiles null: not listed yet, that query's listed() says; #869.)
+      for (const [f, d] of todo) { const k = d.tiles || d.listed; if (k) { if (!byTiles.has(k)) byTiles.set(k, []); byTiles.get(k).push([f, d.r]); } }
+      for (const [k, rels] of byTiles) await assemble(rels, typeof k === "function" ? await k(reads) : k, reads, signal);
       for (const [f] of todo) { deferred.delete(f); delete f.properties["@later"]; }
       return { stats: { reads } };
     },
@@ -1447,7 +1463,16 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       // (ring: a tile, or a piece of the tiles' list, by its box grown by its own size each
       // way: a piece's tiles are as big as it, or smaller.)
       const ringed = ring ? (b) => { const w = b[2] - b[0], h = b[3] - b[1]; return within([b[0] - w, b[1] - h, b[2] + w, b[3] + h]); } : null;
-      const boxTiles = given ? [] : boxes || ring ? (await tileList(ringed || within, pieceReads)).map((t) => ({ tip: t.tip, zoom: t.zoom, bytes: t.bytes })) : await tilesFor(bbox, pieceReads);
+      const listed = async (reads) => (boxes || ring ? (await tileList(ringed || within, reads)).map((t) => ({ tip: t.tip, zoom: t.zoom, bytes: t.bytes })) : await tilesFor(bbox, reads));
+      // (Not for a filter of no keys, every kind's, #724: the copy can't narrow it, and only
+      // choosing would read its index, 2.8 MB in a 400 m box of Waterloo.)
+      const anyKind = Array.isArray(filter?.keys) && !filter.keys.length && !filter.anyOf;
+      // (copy: false, the tiles alone: a has_tag() without a kind, whose plan of the copy
+      // would read much of its directory to say what it costs, #806.)
+      const copyMay = mayCopy && !(areas && hasAreas) && hasKinds && !everything && !names && !quick && !tips && !anyKind;
+      // (sure: the copy, the box's tiles not even listed: #869, copySure.)
+      const sure = !given && !besides && copyMay && choosing && kindTiles === 0 && onlyThemes === null && await copySure(ringed || within, within, filter, pieceReads);
+      const boxTiles = given || sure ? [] : await listed(pieceReads);
       const deepest = Math.max(...boxTiles.map((t) => t.zoom));
       // quick "deepest": the deepest tiles' alone, the quickest first answer (what's
       // small and near: the paths, shops and houses), before the tiles above them.
@@ -1456,26 +1481,21 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       // A copy, where the sidecar has one the query can read (the named areas', or a big
       // box's by-kind copy), if reading it is cheaper than the tiles (choose).
       const areasCopy = areas && hasAreas && !everything && !names && !tips;
-      // (Not for a filter of no keys, every kind's, #724: the copy can't narrow it, and only
-      // choosing would read its index, 2.8 MB in a 400 m box of Waterloo.)
-      const anyKind = Array.isArray(filter?.keys) && !filter.keys.length && !filter.anyOf;
-      // (copy: false, the tiles alone: a has_tag() without a kind, whose plan of the copy
-      // would read much of its directory to say what it costs, #806.)
       // (besides: the tiles for what the by-kind copy hasn't, as with it, but not the copy:
       // biggest reads it its own way.)
-      const kindsCopy = !!given || besides || mayCopy && !areasCopy && hasKinds && !everything && !names && !quick && !tips && !anyKind && inBox.length >= kindTiles;
+      const kindsCopy = !!given || besides || copyMay && inBox.length >= kindTiles;
       const chosen = [...pieceReads]; // (what choosing read, and the pieces)
       // (coarse: the copy's simplified outlines, where the tiles' are read whole: the copy.)
       // (A filter of alternatives, filter.anyOf: each by the copy or the tiles, whichever
       // reads less for it, not all by one. Ski areas in BC: winter_sports by the copy,
       // 44 kB not the tiles' 9.8 MB; site=piste, not a kind of the copy's, by the tiles,
       // 0.6 MB not the copy's 8 MB. #383.)
-      const parts = !given && !besides && kindsCopy && choosing && filter.anyOf?.length > 1 ? filter.anyOf : null;
+      const parts = !given && !besides && !sure && kindsCopy && choosing && filter.anyOf?.length > 1 ? filter.anyOf : null;
       // (The themes the copy holds for a filter: its own, and those it holds some of for
       // the filter's every kind key, #752. Read only where it's read: its index.)
       const kindBits = (f) => (kindsCopy ? coverBits(f) : KINDS_BITS);
       const each = parts ? await Promise.all(parts.map(async (p) => choose(KINDS, inBox, within, p, skipOf, await kindBits(p), quick, chosen, byCoarse))) : null;
-      const chose = given || besides ? { copy: true } : each ? { copy: each.some((c) => c.copy), parts: each.map((c) => c.copy), costs: each.map((c) => c.costs) }
+      const chose = given || besides || sure ? { copy: true } : each ? { copy: each.some((c) => c.copy), parts: each.map((c) => c.copy), costs: each.map((c) => c.costs) }
         : !(areasCopy || kindsCopy) ? null : !choosing || (areasCopy && coarse) ? { copy: true } : await choose(areasCopy ? AREAS : KINDS, inBox, within, filter, skipOf, areasCopy ? ~0 : await kindBits(filter), quick, chosen, byCoarse);
       const onlyAreas = areasCopy && chose.copy;
       const tiles = onlyAreas ? [] : inBox;
@@ -1628,7 +1648,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
           } else if (huge && later) { setShape(f, null, r.o, r.p); deferred.set(f, { r, huge }); f.properties["@later"] = 1; }
           else if (huge) shapes.push([f, r, huge]);
           else setShape(f, r.g, r.o, r.p);
-          if (assembled && later) { deferred.set(f, { r, tiles }); f.properties["@later"] = 1; }
+          if (assembled && later) { deferred.set(f, { r, tiles: sure ? null : tiles, listed }); f.properties["@later"] = 1; }
           else if (assembled) rels.push([f, r]);
           out.push(f);
         }
@@ -1652,8 +1672,10 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
           setShape(f, got.g, got.o, r.p);
         }
       }));
-      if (rels.length && tiles.length) {
-        await assemble(rels, tiles, stats.reads, signal);
+      // (Their members are in the box's tiles: listed now, if they weren't.)
+      const inTiles = rels.length && sure ? await listed(stats.reads) : tiles;
+      if (rels.length && inTiles.length) {
+        await assemble(rels, inTiles, stats.reads, signal);
         stats.assembled = rels.length;
         tally();
       }
