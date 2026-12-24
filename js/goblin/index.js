@@ -8,7 +8,7 @@
 //
 // openGoblin(base) answers like js/gob's archive: info, tilesFor(bbox), query({bbox, filter}).
 
-import { unpack } from "./unpack.js";
+import { unpack, loadDictionary } from "./unpack.js";
 import { decodeTile, codeArea, tagOf, tagsFor } from "./codec.js";
 import { THEMES, DESCRIPTIVE, PIECE, pieceBits, themesFor, readWayNames, themesWithWays } from "./themes.js";
 import { needFromColumns, BIG, decodeBlock } from "./columns.js";
@@ -270,7 +270,15 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     return { bytes, fromCache: !!e && e.transferSize === 0 && e.encodedBodySize > 0 };
   };
   // (A piece, decompressed: zstd, or an older build's gzip, unpack.js, #845.)
-  const gunzipBytes = unpack;
+  const readDict = async (id) => {
+    const r = await fetchFn(`${base}/dicts/${id}.zdict`);
+    if (!r.ok) throw new Error(`goblin: dictionary ${id}: HTTP ${r.status}`);
+    return new Uint8Array(await r.arrayBuffer());
+  };
+  const gunzipBytes = (bytes) => unpack(bytes, readDict);
+  // What a read's pieces' dictionary is (#931: index.json's `dictionaries`, by theme, "heads"
+  // and "kinds"), loaded beside it, not after. (If it fails, unpack's own try says.)
+  const readyDict = (name) => { const id = index.dictionaries?.[name]; if (id) loadDictionary(id, readDict).catch(() => {}); };
   // A tile's head (js/goblin/themes.js), then the themes `need` (bits) asks for,
   // neighbouring ones in one read.
   // Each loads what it's asked for, and adds to `reads` a [piece, bytes, downloaded?,
@@ -285,6 +293,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     const both = t.wayNames > 0 && !cache.has(key) && !cache.has(nkey);
     const read = [`${base}|${key}`, t.head, !cache.has(key)];
     reads.push(read);
+    readyDict("heads");
     if (!both) return cached(key, async () => {
       const { bytes, fromCache } = await range(`tile ${t.tip} head`, t.offset, t.head);
       if (fromCache) read[2] = false;
@@ -389,6 +398,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       }
       const start = unitAt(us, a), length = unitAt(us, b) + unitBytes(us, b) - start;
       const read = range(`tile ${t.tip} ${key(a)}-${key(b)}`, start, length);
+      for (let i = a; i <= b; i++) if (fetch[i]) readyDict(isPiece(i) ? "poi" : THEMES[Math.log2(unitBit(us, i))]);
       const run = [];
       read.then(({ fromCache }) => { if (fromCache) for (const r of run) r[2] = false; }, () => {});
       for (let i = a; i <= b; i++) {
@@ -807,6 +817,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       while (b + 1 < list.length && !cache.has(list[b + 1].key) && list[b + 1].at - (list[b].at + list[b].length) <= GAP && partAt(files, list[b + 1].at) === part) b++;
       const start = list[a].at, length = list[b].at + list[b].length - start;
       const got = kindRange(files, c.stem, start, length);
+      readyDict("kinds");
       const run = [];
       got.then(({ fromCache }) => { if (fromCache) for (const x of run) x[2] = false; }, () => {});
       runs?.push(list.slice(a, b + 1).map((x) => x.key));

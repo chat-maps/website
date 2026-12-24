@@ -29,3 +29,11 @@ export function zstdFrames(bytes) {
   }
   return out;
 }
+
+/** The id of the dictionary a frame was made with, as its header says. 0: none. */
+export function dictionaryOf(frame) {
+  const d = frame[4], n = [0, 1, 2, 4][d & 3];
+  let id = 0;
+  for (let i = n - 1, at = 5 + ((d >> 5) & 1 ? 0 : 1); i >= 0; i--) id = id * 256 + frame[at + i];
+  return id;
+}

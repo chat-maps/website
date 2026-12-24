@@ -35,10 +35,38 @@ pub fn pack(input: &[u8]) -> Vec<u8> {
     })
 }
 
-/// A piece's bytes, decompressed: zstd frames (pack's) or gzip members (an older build's).
+/// The same with a dictionary (dicts.rs of), or as pack without.
+pub fn pack_with(input: &[u8], dict: Option<usize>) -> Vec<u8> {
+    let Some(d) = dict else { return pack(input) };
+    thread_local! {
+        static C: std::cell::RefCell<Vec<Option<zstd::bulk::Compressor<'static>>>> = const { std::cell::RefCell::new(Vec::new()) };
+    }
+    C.with(|c| {
+        let mut c = c.borrow_mut();
+        c.resize_with(crate::dicts::all().len(), || None);
+        let c = c[d].get_or_insert_with(|| zstd::bulk::Compressor::with_dictionary(6, &crate::dicts::all()[d].2).unwrap());
+        c.include_contentsize(true).unwrap();
+        c.compress(input).unwrap()
+    })
+}
+
+/// A piece's bytes, decompressed: zstd frames (pack's, each with the dictionary it says, if
+/// any) or gzip members (an older build's).
 pub fn unpack(bytes: &[u8]) -> Vec<u8> {
     if bytes.starts_with(&[0x28, 0xb5, 0x2f, 0xfd]) {
-        return zstd::decode_all(bytes).unwrap();
+        let (mut out, mut at) = (Vec::new(), 0);
+        while at < bytes.len() {
+            let f = &bytes[at..at + zstd::zstd_safe::find_frame_compressed_size(&bytes[at..]).expect("a zstd frame")];
+            at += f.len();
+            match zstd::zstd_safe::get_dict_id_from_frame(f) {
+                None => out.append(&mut zstd::decode_all(f).unwrap()),
+                Some(id) => {
+                    let d = crate::dicts::by_id(id.get()).unwrap_or_else(|| panic!("no dictionary {id}: not in the packs' dicts/"));
+                    std::io::Read::read_to_end(&mut zstd::stream::read::Decoder::with_dictionary(f, d).unwrap(), &mut out).unwrap();
+                }
+            }
+        }
+        return out;
     }
     let mut out = Vec::new();
     std::io::Read::read_to_end(&mut flate2::read::MultiGzDecoder::new(bytes), &mut out).unwrap();

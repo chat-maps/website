@@ -13,7 +13,7 @@ import { partsOf } from "../../js/goblin/parts.js";
 import { decodeRecords } from "./recbin.mjs";
 import { geometryArea, geometryLength } from "../../js/shared/measure.js";
 import { readIndex } from "./indexfile.mjs";
-import { unpackSync } from "./unpack.mjs";
+import { unpackSync, dictsIn } from "./unpack.mjs";
 
 const [src, packs, mode] = process.argv.slice(2);
 if (!packs) throw new Error("usage: roundtrip.mjs SIDECAR PACKS [exact]");
@@ -31,7 +31,8 @@ const read = (start, n) => {
 // parsed, which any order of keys meets.)
 const sorted = (o) => { const out = {}; for (const k of Object.keys(o).sort()) out[k] = o[k]; return out; };
 const sameJson = (g, w) => { const a = JSON.stringify(sorted(g)), b = JSON.stringify(sorted(w)); return a === b || isDeepStrictEqual(JSON.parse(a), JSON.parse(b)); };
-const unz = (b) => (b.length ? unpackSync(b) : Buffer.alloc(0));
+const dicts = dictsIn(packs);
+const unz = (b) => (b.length ? unpackSync(b, dicts) : Buffer.alloc(0));
 // A relation's own box (its members', stops and all, wider than its shape's): a pack keeps it
 // with a huge shape, else gives its shape's, as stored does.
 const ownBox = new Map();
