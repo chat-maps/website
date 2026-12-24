@@ -57,23 +57,6 @@ test("goblin themes: a head's probes never rule out a theme that holds a match",
   assert.equal(themesFor(head, (t) => t.amenity === "school"), 0);
 });
 
-test("goblin themes: way names find the themes with a way of a name, and not those without", async () => {
-  const { THEMES, themeOf, wayNamesOf, readWayNames, themesWithWays } = await import("../js/goblin/themes.js");
-  const recs = [
-    { t: "w", id: 1, tags: { highway: "footway", name: "Iron Horse Trail" }, p: [0, 0] },
-    { t: "w", id: 2, tags: { "abandoned:highway": "footway", name: "Meadow Trail" }, p: [0, 0] },
-    { t: "n", id: 3, tags: { amenity: "cafe", name: "Walter Bean Trail" }, p: [0, 0] }, // a node: not a way
-    { t: "w", id: 4, tags: { building: "yes", name: "Grand River" }, p: [0, 0] },
-  ];
-  const parts = THEMES.map(() => []);
-  for (const r of recs) parts[themeOf(r)].push(r);
-  const lists = readWayNames(wayNamesOf(parts));
-  const bit = (r) => 1 << themeOf(r);
-  assert.equal(themesWithWays(lists, ["Iron Horse Trail"]), bit(recs[0]));
-  assert.equal(themesWithWays(lists, ["Meadow Trail", "Grand River"]), bit(recs[1]) | bit(recs[3]));
-  assert.equal(themesWithWays(lists, ["Walter Bean Trail", "iron horse trail"]), 0);
-});
-
 // The size a place's big-place check reads (js/map/core/parts.js): every theme's bytes,
 // not the huge shapes, read only for the features a query keeps (the planet's z0
 // tile has 35 MB of them, in every place's box: Waterloo came out "big").

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// The writing half of js/goblin/themes.js: themeOf, headOf (as JSON) and wayNamesOf,
+// The writing half of js/goblin/themes.js: themeOf and headOf (as JSON),
 // byte for byte; and js/shared/filters.js's norm, which headOf's name filters use. Its
 // comments say what each is.
 
@@ -126,36 +126,6 @@ fn quick_norm(s: &str) -> Option<String> {
         out.pop();
     }
     Some(out)
-}
-
-pub fn name_hash(s: &str) -> u32 {
-    let mut h: u32 = 2166136261;
-    for c in s.encode_utf16() {
-        h = (h ^ c as u32).wrapping_mul(16777619);
-    }
-    h
-}
-
-/// wayNamesOf: the records theme by theme.
-pub fn way_names_of(parts: &[Vec<&Rec>]) -> Vec<u8> {
-    let lists: Vec<Vec<u32>> = parts
-        .iter()
-        .map(|rs| {
-            let mut l: Vec<u32> = rs.iter().filter(|r| r.t == 1).filter_map(|r| r.tag("name")).map(name_hash).collect::<HashSet<u32>>().into_iter().collect();
-            l.sort_unstable();
-            l
-        })
-        .collect();
-    let mut out = Vec::new();
-    for l in &lists {
-        out.extend_from_slice(&(l.len() as u32).to_le_bytes());
-    }
-    for l in &lists {
-        for h in l {
-            out.extend_from_slice(&h.to_le_bytes());
-        }
-    }
-    out
 }
 
 /// JS's default sort: by UTF-16 code units.
