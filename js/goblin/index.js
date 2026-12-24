@@ -18,7 +18,7 @@ import { decodeTiles, decodePiece, pieceBox, blockBox } from "./tilesbin.js";
 import { partsOf, partAt, partIndex } from "./parts.js";
 import { edgeMetres } from "./edge.js";
 import { relationShape, memberThemes } from "./assemble.js";
-import { decodeRelationsRoot, relationBlock, codeIn, tileOf } from "./relations.js";
+import { decodeRelationsRoot, relationBlock, entryIn, tileOf } from "./relations.js";
 import { decodeTagsRoot, decodeTagsPage, decodeTagsList, decodeTagsTable, tagsChunk, tagsIn, hashOf } from "./tags.js";
 import { tileBounds, bboxFromBox } from "../gob/mercator.js";
 import { labelPoint } from "../shared/measure.js";
@@ -350,7 +350,9 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   // What reading a tile's themes takes (as loadThemes, without what's between them). inBox:
   // whether a box meets the query's (its blocks' that don't, not read: #724); null, all. Its
   // points: the same for a block's points' box, if it's a query by rows' points (query's).
-  const inUnit = (us, k, inBox) => !inBox || ((Number.isNaN(us[k * U + 5]) || inBox(boxAt(us, k * U + 5, BOX))) && (Number.isNaN(us[k * U + 9]) || !inBox.points || inBox.points(boxAt(us, k * U + 9, BOX))));
+  // (inBox.block: [theme, its block's place], only that one of the theme's blocks: a relation
+  // by its id, relations.bin's.)
+  const inUnit = (us, k, inBox) => !inBox || (inBox.block && us[k * U + 3] === inBox.block[0] ? us[k * U + 4] === inBox.block[1] : true) && ((Number.isNaN(us[k * U + 5]) || inBox(boxAt(us, k * U + 5, BOX))) && (Number.isNaN(us[k * U + 9]) || !inBox.points || inBox.points(boxAt(us, k * U + 9, BOX))));
   // (Whether a tile's part k is asked for: its theme bit in need, poi's own only by its pieces', and in the box.)
   const wantUnit = (t, us, k, need, inBox) => !!(need & unitBit(us, k)) && !(t.pieces && unitBit(us, k) === 1) && inUnit(us, k, inBox);
   const themeBytes = (t, need, inBox = null) => { const us = unitsOf(t); let n = 0; for (let k = 0; k < unitCount(us); k++) if (wantUnit(t, us, k, need, inBox)) n += unitBytes(us, k); return n; };
@@ -1376,10 +1378,10 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       };
       const root = decodeRelationsRoot(await read("relations root", "R", 0, rel.root), rel.root);
       const b = relationBlock(root.firsts, id);
-      const code = b < 0 ? null : codeIn(await read("relations", `R${b}`, root.starts[b], root.lengths[b]), root.firsts[b], id);
+      const entry = b < 0 ? null : entryIn(await read("relations", `R${b}`, root.starts[b], root.lengths[b]), root.firsts[b], id, !!rel.block);
       const none = (stats = {}) => ({ type: "FeatureCollection", features: [], stats: { ...stats, reads: [...reads, ...(stats.reads || [])] } });
-      if (code === null) return none();
-      const { zoom, col, row, theme } = tileOf(code);
+      if (entry === null) return none();
+      const { zoom, col, row, theme } = tileOf(entry.value);
       const bbox = bboxFromBox(tileBounds(zoom, col, row));
       const mid = [(bbox[0] + bbox[2]) / 2, (bbox[1] + bbox[3]) / 2, (bbox[0] + bbox[2]) / 2, (bbox[1] + bbox[3]) / 2];
       const t = (await tileList((x) => intersects(x, mid), reads)).find((x) => x.zoom === zoom);
@@ -1387,7 +1389,10 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       // (Its theme alone: poi's, every piece.)
       const filter = (tags, type, rid) => type === "relation" && (rid === undefined || rid === id);
       const themes = theme === 0 ? ~((1 << PIECE) - 2) : 1 << theme;
-      const got = await this.query({ bbox, filter, tips: new Set([t.tip]), themes, shapes, members, signal });
+      // (Its block of the theme alone, where relations.bin says it: a theme in blocks, #724,
+      // R4's routes 84 of them, 3.3 MB, for the one.)
+      const block = entry.block > 0 && t.blocks?.[theme]?.length >= entry.block ? [theme, entry.block - 1] : null;
+      const got = await this.query({ bbox, filter, tips: new Set([t.tip]), themes, shapes, members, signal, ...(block && { oneBlock: block }) });
       got.stats.reads = [...reads, ...got.stats.reads];
       for (const [, n, net, req = 1] of reads) { got.stats.bytes += n; if (net) { got.stats.downloaded += n; got.stats.requests += req; } }
       return got;
@@ -1442,7 +1447,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     // tagsApart: each feature's tags as f.tags, the record's own object (not to be changed), its
     // properties only what's the reader's ("@type", "@id", …): no copy of each one's tags, for
     // the SQL page's tens of thousands of rows (#814).
-    async query({ tagged = null, bbox, boxes = null, filter, ring = false, everything = false, names = null, exact = false, ways = false, quick = false, plan = false, areas = false, coarse = null, shapes: wantShapes = true, coarseShapes = false, members: wantMembers = false, tips = null, themes: onlyThemes = null, points = false, copy: mayCopy = true, later = false, linked = false, tagsApart = false, blocks = null, besides = false, onProgress, signal } = {}) {
+    async query({ tagged = null, bbox, boxes = null, filter, ring = false, everything = false, names = null, exact = false, ways = false, quick = false, plan = false, areas = false, coarse = null, shapes: wantShapes = true, coarseShapes = false, members: wantMembers = false, tips = null, themes: onlyThemes = null, points = false, copy: mayCopy = true, later = false, linked = false, tagsApart = false, blocks = null, besides = false, oneBlock = null, onProgress, signal } = {}) {
       if (region) {
         bbox = toRegion(bbox);
         if (boxes) boxes = boxes.map(toRegion).filter((b) => !empty(b));
@@ -1452,6 +1457,8 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
         }
       }
       const within = boxes ? meetsAny(boxes) : (b) => intersects(b, bbox);
+      // (oneBlock: [theme, its block's place], that one alone of the theme's blocks: relation's.)
+      if (oneBlock) within.block = oneBlock;
       // (points: only the features whose point, a row's on the SQL page, is in the box are
       // wanted, #779. Their huge shapes not read early, beside the themes (by their tags and
       // boxes): only once their records say their points are in it. And a routes block
