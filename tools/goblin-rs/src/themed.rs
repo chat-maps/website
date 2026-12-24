@@ -144,7 +144,7 @@ pub type Shared = FxHashMap<(u8, i64, &'static str), (usize, usize, u64)>;
 /// already (the same bytes) not written again: its head's entry points at that one, its `at`
 /// from this tile's start (negative). Its head made again only then. Its own, in `shared`.
 pub fn share(c: &mut Converted, offset: usize, shared: &mut Shared) {
-    let gz = crate::gzip::pack;
+    let gz = |b: &[u8]| crate::gzip::pack_with(b, crate::dicts::of("heads"));
     let body = c.bytes.len() - c.big;
     let hash = |b: &[u8]| {
         use std::hash::{Hash, Hasher};
@@ -442,18 +442,19 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4]
     let (head_json, tallies, strips) = head_and_tallies(&records, keys, Some(&bits));
     let tallies = crate::columns::encode_tallies(&tallies, |i| strips[i]);
     let own: Vec<(&BigEntry, i64)> = entries.iter().map(|b| (b, b.at as i64)).collect();
-    let mut head = gz(head_json.as_bytes());
+    let in_heads = crate::dicts::of("heads");
+    let mut head = crate::gzip::pack_with(head_json.as_bytes(), in_heads);
     let head_pre = head.len();
-    head.extend_from_slice(&gz(format!(",\"big\":{}}}", big_json(&own)).as_bytes()));
-    let encode_rs = |rs: &[&Rec]| {
+    head.extend_from_slice(&crate::gzip::pack_with(format!(",\"big\":{}}}", big_json(&own)).as_bytes(), in_heads));
+    let encode_rs = |i: usize, rs: &[&Rec]| {
         if rs.is_empty() {
             return Vec::new();
         }
         // (Whole tag sets: not key sets, nor the smaller of the two, #738.)
-        gz(&encode(rs))
+        crate::gzip::pack_with(&encode(rs), crate::dicts::of(THEMES[i]))
     };
-    let piece_bytes: Vec<Vec<u8>> = pieces.iter().map(|p| encode_rs(p)).collect();
-    let mut chunks: Vec<Vec<u8>> = parts.iter().enumerate().map(|(i, rs)| if i == 0 { piece_bytes.concat() } else { encode_rs(rs) }).collect();
+    let piece_bytes: Vec<Vec<u8>> = pieces.iter().map(|p| encode_rs(0, p)).collect();
+    let mut chunks: Vec<Vec<u8>> = parts.iter().enumerate().map(|(i, rs)| if i == 0 { piece_bytes.concat() } else { encode_rs(i, rs) }).collect();
     // A theme of more than two blocks' bytes in blocks (#724, BLOCK): its records along a
     // Hilbert curve over the tile, by their boxes' middles, cut by weight into as many as its
     // bytes are blocks; each gzipped on its own, with the box of its records' boxes. A small box reads those it meets.
@@ -502,7 +503,7 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4]
                 for r in rs.iter().filter(|r| r.t == 2) {
                     rel_block.insert(r.id, j as u32 + 1);
                 }
-                let gz_of = gz(&encode(rs));
+                let gz_of = crate::gzip::pack_with(&encode(rs), crate::dicts::of(THEMES[i]));
                 let mut bb = [f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY];
                 let mut pb = bb;
                 for r in rs {
@@ -907,6 +908,10 @@ pub fn run(src: &str, out: &str) {
         o.insert("simplified".into(), m.into());
     }
     crate::shared::report();
+    // (Its pieces' dictionaries' ids, by what they're for: dicts.rs, #931.)
+    if let Some(d) = crate::dicts::save(out) {
+        o.insert("dictionaries".into(), d);
+    }
     // (Its lines' points, in its blocks' points' boxes: halfway along them, #933, not their
     // middle points, as before.)
     o.insert("midway".into(), true.into());

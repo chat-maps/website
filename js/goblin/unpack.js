@@ -5,7 +5,7 @@
 // zstd's is synchronous and about 6x faster on a pack's blocks: thousands of streams in flight
 // at once had cost a planet-wide query seconds, and most of its garbage (#842).
 import { zstdDecoder } from "./zstd.js";
-import { zstdFrames } from "./frames.js";
+import { zstdFrames, dictionaryOf } from "./frames.js";
 
 // (As names.js: "../goblin/", so a worker bundled into js/map/core/ finds it too.)
 const ZSTD_WASM = new URL("../goblin/zstddec.wasm", import.meta.url);
@@ -22,12 +22,30 @@ function zstd() {
   })().catch((err) => { decoder = null; throw err; }));
 }
 
-/** A piece's bytes, decompressed: zstd frames' (one after another, #930) or gzip's. */
-export async function unpack(bytes) {
+const noDictionary = async (id) => { throw new Error(`goblin: a piece made with dictionary ${id}, which its build doesn't have`); };
+// The pieces' dictionaries (#931: goblin-rs dicts.rs), by the id a frame says (its content's,
+// so the same for any build), each loaded once.
+const dictionaries = new Map();
+/** A dictionary, ready for unpack: the decoder's handle to it. read(id): its bytes, from
+ *  beside the build's packs. Asked for with a piece's read, both come at once. */
+export function loadDictionary(id, read) {
+  if (!dictionaries.has(id)) {
+    dictionaries.set(id, (async () => {
+      const [z, bytes] = await Promise.all([zstd(), read(id)]);
+      return z.dictionary(bytes);
+    })().catch((err) => { dictionaries.delete(id); throw err; }));
+  }
+  return dictionaries.get(id);
+}
+
+/** A piece's bytes, decompressed: zstd frames' (one after another, #930) or gzip's.
+ *  read: loadDictionary's, for a build's that may have been made with one. */
+export async function unpack(bytes, read = noDictionary) {
   if (isZstd(bytes)) {
     const z = await zstd(), frames = zstdFrames(bytes);
-    if (frames.length === 1) return z.decode(bytes);
-    const parts = frames.map((f) => z.decode(f)), out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+    const dicts = await Promise.all(frames.map((f) => { const id = dictionaryOf(f); return id ? loadDictionary(id, read) : 0; }));
+    if (frames.length === 1) return z.decode(bytes, dicts[0]);
+    const parts = frames.map((f, i) => z.decode(f, dicts[i])), out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
     parts.reduce((at, p) => (out.set(p, at), at + p.length), 0);
     return out;
   }

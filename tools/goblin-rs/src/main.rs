@@ -35,6 +35,7 @@ mod bytes;
 mod codec;
 mod columns;
 mod crossings;
+mod dicts;
 mod geometry;
 mod gzip;
 mod hashes;
@@ -236,15 +237,21 @@ static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
+    if args.len() == 4 && args[1] == "dicts" {
+        return dicts::train(&args[2], &args[3]);
+    }
     if args.len() == 4 && args[1] == "themed" {
+        dicts::given();
         themed::run(&args[2], &args[3]);
         return;
     }
     if (4..=5).contains(&args.len()) && args[1] == "columns" {
+        dicts::of_packs(args.get(4).unwrap_or(&args[2]));
         columns::run(&args[2..]);
         return;
     }
     if args.len() == 4 && args[1] == "kinds" {
+        dicts::of_packs(&args[3]);
         kinds::run(&args[2], &args[3]);
         return;
     }
@@ -257,14 +264,17 @@ fn main() {
         return;
     }
     if args.len() == 4 && args[1] == "names" {
+        dicts::of_packs(&args[2]);
         names::run(&args[2], &args[3]);
         return;
     }
     if args.len() == 3 && args[1] == "cellparts" {
+        dicts::of_packs(&args[2]);
         cellparts::run(&args[2]);
         return;
     }
     if args.len() == 5 && args[1] == "hashes" {
+        dicts::of_packs(&args[2]);
         hashes::run(&args[2], &args[3], &args[4]);
         return;
     }
@@ -282,7 +292,7 @@ fn main() {
         std::process::exit(2);
     }
     if args.len() != 3 {
-        eprintln!("usage: goblin-rs GOB OUTDIR  (or: goblin-rs themed SIDECAR_DIR OUTDIR, or: goblin-rs columns SIDECAR_DIR OUT [PACKS], or: goblin-rs names SIDECAR_DIR OUTDIR, or: goblin-rs kinds SIDECAR_DIR GOBLIN_DIR, or: goblin-rs crossings GOB OUT.tsv, or: goblin-rs hashes PACKS_DIR NAMES_DIR OUT, or: goblin-rs cellparts GOBLIN_DIR, or: goblin-rs points GOB, or: goblin-rs bench)");
+        eprintln!("usage: goblin-rs GOB OUTDIR  (or: goblin-rs themed SIDECAR_DIR OUTDIR, or: goblin-rs columns SIDECAR_DIR OUT [PACKS], or: goblin-rs names SIDECAR_DIR OUTDIR, or: goblin-rs kinds SIDECAR_DIR GOBLIN_DIR, or: goblin-rs crossings GOB OUT.tsv, or: goblin-rs hashes PACKS_DIR NAMES_DIR OUT, or: goblin-rs cellparts GOBLIN_DIR, or: goblin-rs dicts SAMPLES OUT, or: goblin-rs points GOB, or: goblin-rs bench)");
         std::process::exit(2);
     }
     if std::env::var("ONLY").is_ok() {

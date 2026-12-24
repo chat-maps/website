@@ -90,6 +90,12 @@ export async function cutRegion(base, bbox, out, { fetch: fetchFn = globalThis.f
     if (!res.ok) throw new Error(`region: ${base}/${index.parts.file}: HTTP ${res.status}`);
     await keep(index.parts.file, 0, new Uint8Array(await res.arrayBuffer()));
   }
+  // (Its pieces' dictionaries, #931: all, 32 kB each.)
+  for (const id of new Set(Object.values(index.dictionaries || {}))) {
+    const res = await fetchFn(`${base}/dicts/${id}.zdict`);
+    if (!res.ok) throw new Error(`region: ${base}/dicts/${id}.zdict: HTTP ${res.status}`);
+    await keep(`dicts/${id}.zdict`, 0, new Uint8Array(await res.arrayBuffer()));
+  }
   if (places) {
     // (Not the whole index, 37 MB: the region's places alone, a few kB for a city.)
     const { bytes, name, pointer } = await regionIndex(bbox, { index: places, fetch: fetchFn });

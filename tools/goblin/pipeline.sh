@@ -31,6 +31,10 @@
 #             shared staying shared (#933, goblin-rs shared.rs; default 0.6; 0: as mapped).
 #             Its list of points, sidecar/simplified.bin, is a guessed 5 GB for the planet,
 #             and its scratch file 10-30 GB.
+#   DICTS     the packs' dictionaries (#931, goblin-rs dicts.rs): a set's name on
+#             files.furfle.com/site/goblin (default dicts-20261224a), a folder's path, or
+#             none. A new set is made with tools/goblin/dictsample.mjs, seldom: every
+#             piece's bytes change.
 #   PROFILE=1  each step's where-the-time-goes too, for the record: WORK/NAME.waits.txt, its
 #             threads' states every 2 s (running, or what they wait on: the disk, a lock),
 #             and with perf (linux-tools), WORK/NAME.prof.txt, its CPU's hottest functions
@@ -50,6 +54,7 @@ BOXES=$(node -e '
 ' "$REPO/tools/goblin/regions.json" "$REGION")
 mkdir -p "$WORK"
 export SIMPLIFY=${SIMPLIFY:-0.6} # (themed and kinds both read it.)
+DICTS=${DICTS:-dicts-20261224a}
 log() { echo "[$(date -u +%H:%M:%S)] $*"; }
 UPLOADER=${UPLOADER:-$(command -v rclone > /dev/null && echo rclone || echo aws)}
 if [ "${NO_UPLOAD:-}" != 1 ]; then
@@ -266,8 +271,18 @@ if ! has kinds 3 || ! has areas 2; then
   start_crossings
   if [ ! -s "$WORK/themed/index.json" ]; then
     find "$WORK/themed" -depth -delete 2>/dev/null || true
+    # (Its pieces' dictionaries, #931: published once, the same for each build.)
+    dicts=
+    if [ -d "$DICTS" ]; then dicts=$DICTS; elif [ "$DICTS" != none ]; then
+      dicts=$WORK/$DICTS from=https://files.furfle.com/site/goblin/$DICTS
+      mkdir -p "$dicts"
+      curl -sSfL --retry 3 -o "$dicts/index.json" "$from/index.json"
+      for id in $(node -p 'Object.values(JSON.parse(require("fs").readFileSync(process.argv[1])).dictionaries).join(" ")' "$dicts/index.json"); do
+        curl -sSfL --retry 3 -o "$dicts/$id.zdict" "$from/$id.zdict"
+      done
+    fi
     # (Its heads' tallies, #585: beside the packs, not uploaded, for the columns' exact counts.)
-    to "$WORK/themed.log" step themed env QRANK="$qrank" SIMPLIFY_GOB="$GOB" TALLIES="$WORK/tallies.bin" BOUNDARIES="$WORK/boundaries.bin" "$B" themed "$WORK/sidecar" "$WORK/themed"
+    to "$WORK/themed.log" step themed env QRANK="$qrank" DICTS="$dicts" SIMPLIFY_GOB="$GOB" TALLIES="$WORK/tallies.bin" BOUNDARIES="$WORK/boundaries.bin" "$B" themed "$WORK/sidecar" "$WORK/themed"
   fi
   # Its parts cut at the quadtree's cells, not by size (#432): before what reads them.
   if ! node -e 'process.exit(require(process.argv[1]).cut === "cells" ? 0 : 1)' "$(realpath "$WORK/themed/index.json")"; then
