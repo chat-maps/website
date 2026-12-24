@@ -23,8 +23,10 @@
 // kinds.json's tree: the kinds under it, [first, last] (version 3, #442). at: from base (a
 // block's) or dirBase (a directory piece's), its own if it has them (a kind's top refs:
 // where its blocks and its directory start), else its list's (kinds.json's: 0). Level 0:
-// a block, gzipped records (big: their huge shapes, [type, id, "g"|"o"|"c" (its coarse outline, #905), start in the tile
-// pack, bytes]); else a piece of a directory, a gzipped JSON list of neighbouring refs a
+// a block, gzipped records (big: their huge shapes, [type, id, "g"|"o", start in the tile
+// pack, bytes(, tol or null, its coarse outline's bytes)]: the outline, #905, written right
+// after the shape, its bytes on the shape's entry, not an entry of its own (fold_coarse); "c"
+// (start, bytes) where it isn't); else a piece of a directory, a gzipped JSON list of neighbouring refs a
 // level down. summary: of the records under it, as head columns (js/goblin/columns.js),
 // [types, themes, { key: entries }], of at most CAP_BLOCK (a block's) or CAP (a
 // directory's) values a key: past that, "some value"; written with the keys of the same
@@ -505,7 +507,7 @@ fn split(c: &Ctx, ext: &str, k: usize, out: &mut [HashMap<u64, Vec<u8>>], sizes:
             let mut rec = Vec::new();
             crate::recbin::write(&mut rec, &r);
             let weight = rec.len() as u32;
-            let big: Vec<Value> = huge.map_or(Vec::new(), |h| h.into_iter().map(Value::Array).collect());
+            let big: Vec<Value> = huge.map_or(Vec::new(), |h| fold_coarse(h).into_iter().map(Value::Array).collect());
             // (Filed under each of its kinds, #442.)
             for kind in if areas { vec![size_class(&bx)] } else { filed_kinds(&r) } {
                 let line = Line { kind, m, tile: k as u32, n: n as u32, bx, big: big.clone(), weight, most, pop, rec: rec.clone() };
@@ -743,6 +745,27 @@ fn merged(list: &[&Summary], cap: usize) -> Summary {
         cols.push((k.to_string(), m));
     }
     Summary(types, themes, cols)
+}
+
+/// A record's huge shapes' entries, each coarse outline's ("c") folded into the entry of the
+/// shape it's written right after, as its 7th field (its 6th, tol, null if it has none): a
+/// by-kind directory lists thousands of them, ~33 bytes of JSON each on their own (#916).
+fn fold_coarse(h: Vec<Vec<Value>>) -> Vec<Vec<Value>> {
+    let mut out: Vec<Vec<Value>> = Vec::with_capacity(h.len());
+    for e in h {
+        if e[2].as_str() == Some("c") {
+            let (start, len) = (e[3].as_u64(), e[4].clone());
+            if let Some(p) = out.iter_mut().find(|p| p[2].as_str() != Some("c") && p.len() <= 6 && p[3].as_u64().zip(p[4].as_u64()).map(|(s, n)| s + n) == start) {
+                if p.len() == 5 {
+                    p.push(Value::Null);
+                }
+                p.push(len);
+                continue;
+            }
+        }
+        out.push(e);
+    }
+    out
 }
 
 /// A ref: [bbox, at, length, summary, level, big(, base, dirBase(, names))].
@@ -1888,4 +1911,24 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
     std::fs::write(format!("{dir}/index.json"), s).unwrap();
     let mb = |n: f64| format!("{:.2} MB", n / 1e6);
     println!("{} kinds, {} blocks, {}; directories {}; {stem}.json {} ({} compressed)", names.len(), stats.blocks, mb(stats.block_bytes as f64), mb(stats.dir_bytes as f64), mb(utf16_len(&kj) as f64), mb(crate::gzip::pack(kj.as_bytes()).len() as f64));
+}
+
+#[cfg(test)]
+mod fold_tests {
+    use super::fold_coarse;
+    use serde_json::{json, Value};
+    fn rows(v: Value) -> Vec<Vec<Value>> {
+        v.as_array().unwrap().iter().map(|e| e.as_array().unwrap().clone()).collect()
+    }
+    #[test]
+    fn an_outline_right_after_its_shape_is_its_entrys_7th_field() {
+        let h = rows(json!([["w", 5, "g", 100, 40], ["w", 5, "c", 140, 7]]));
+        assert_eq!(fold_coarse(h), rows(json!([["w", 5, "g", 100, 40, null, 7]])));
+        // (With a tol, the areas copy's: after it. After a shape and its "o": the "o"'s.)
+        let h = rows(json!([["r", 9, "g", 0, 10, 3], ["r", 9, "o", 10, 20, 3], ["r", 9, "c", 30, 5, 3]]));
+        assert_eq!(fold_coarse(h), rows(json!([["r", 9, "g", 0, 10, 3], ["r", 9, "o", 10, 20, 3, 5]])));
+        // (Not right after one: an entry of its own, as before.)
+        let h = rows(json!([["w", 5, "g", 100, 40], ["w", 5, "c", 150, 7]]));
+        assert_eq!(fold_coarse(h.clone()), h);
+    }
 }
