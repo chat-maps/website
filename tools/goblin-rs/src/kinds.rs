@@ -1577,7 +1577,7 @@ pub fn run(src: &str, dir: &str) {
 
     // (Its records simplified as the packs' are.)
     assert_eq!(index["simplified"].as_f64(), crate::shared::metres(), "kinds: SIMPLIFY isn't what the packs were built with");
-    crate::shared::prepare(src, &ext, &ctx.tips);
+    crate::shared::open(src);
 
     // Pass 1: each worker's records by cell, in its own files (zstd frames, appended), a
     // copy's in its own TMP_DIR.

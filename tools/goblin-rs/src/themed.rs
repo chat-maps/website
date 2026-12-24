@@ -587,12 +587,17 @@ pub fn js_json(out: &mut String, v: &Value) {
 /// A tile's quadkey (js/goblin/tilesbin.js quadkey): a digit a zoom, its cell's place on a
 /// Hilbert curve in the cell above (#529), from its box's middle.
 /// A tile's zoom, column and row, from its bbox's middle (relindex.rs code).
-fn tile_code(t: &Value) -> u64 {
+/// A tile's zoom, column and row.
+fn tile_at(t: &Value) -> (u32, i64, i64) {
     let zoom = t["zoom"].as_u64().unwrap() as u32;
     let b: Vec<f64> = t["bbox"].as_array().unwrap().iter().map(|v| v.as_f64().unwrap()).collect();
     let x = crate::mercator::x_from_lon((b[0] + b[2]) / 2.0).round() as i64;
     let y = crate::mercator::y_from_lat((b[1] + b[3]) / 2.0).round() as i64;
-    crate::relindex::code(zoom, crate::mercator::column_from_x(x, zoom), crate::mercator::row_from_y(y, zoom))
+    (zoom, crate::mercator::column_from_x(x, zoom), crate::mercator::row_from_y(y, zoom))
+}
+fn tile_code(t: &Value) -> u64 {
+    let (zoom, col, row) = tile_at(t);
+    crate::relindex::code(zoom, col, row)
 }
 
 pub(crate) fn quadkey(t: &Value) -> String {
@@ -677,7 +682,7 @@ pub fn run(src: &str, out: &str) {
             s
         })
         .collect();
-    crate::shared::prepare(src, &ext, &tips);
+    crate::shared::prepare(src, &ext, index["source"]["guid"].as_str().unwrap_or(""), &index["tiles"].as_array().unwrap().iter().zip(&tips).map(|(t, tip)| { let (z, c, r) = tile_at(t); (tip.clone(), z, c, r) }).collect::<Vec<_>>());
     let mut parts: Vec<(String, usize)> = vec![("tiles.0.pack".into(), 0)];
     let mut fh = std::io::BufWriter::new(std::fs::File::create(format!("{out}/tiles.0.pack")).unwrap());
     let (mut offset, mut heads, mut big_bytes, mut way_name_bytes) = (0usize, 0usize, 0usize, 0usize);
