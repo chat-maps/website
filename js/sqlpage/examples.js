@@ -573,21 +573,21 @@ from n order by name`,
   select osm, name, lon, lat, geom, shape from pois
   where tags ->> 'leisure' = 'park' and name is not null and within(geom, 'Waterloo, Ontario')
 ), stop as (
-  select p.name as park, p.lon as plon, p.lat as plat, s.osm, s.name, s.lon, s.lat, s.geom
+  select p.osm as park_osm, p.name as park, p.lon as plon, p.lat as plat, s.osm, s.name, s.lon, s.lat, s.geom
   from park p, nearest('highway=bus_stop', p.geom) s
-), route as (
-  select distinct r.osm, json_extract(r.tags, '$.ref') as ref, r.shape
+), route as materialized (
+  select distinct s.osm as stop, json_extract(r.tags, '$.ref') as ref, r.shape
   from (select distinct osm from stop) s, pois r, json_each(r.members) m
   where r.tags ->> 'route' = 'bus' and within(r.geom, 'Region of Waterloo') and m.value ->> 'osm' = s.osm
 )
-select name, 'parks' as layer, shape from park
+select name, 'parks' as layer, osm as "group", shape from park
 union all
-select distinct name, 'nearest stops', geom from stop
+select name, 'nearest stops', park_osm, geom from stop
 union all
-select park || ' to ' || name, 'park to stop',
+select park || ' to ' || name, 'park to stop', park_osm,
   json_object('type', 'LineString', 'coordinates', json_array(json_array(plon, plat), json_array(lon, lat))) from stop
 union all
-select 'Route ' || ref, 'bus routes', shape from route`,
+select 'Route ' || r.ref, 'bus routes', s.park_osm, r.shape from stop s join route r on r.stop = s.osm`,
   },
   {
     label: "cafés in each of Kitchener's neighbourhoods, as bubbles",
@@ -635,15 +635,15 @@ from n order by per_km2 desc`,
     caption: "`outline(around(geom, 1000))` draws the circle that `within()` reads.",
     shows: "map",
     sql: `with lib as (
-  select name, geom from pois where tags ->> 'amenity' = 'library' and within(geom, 'Kitchener')
+  select osm, name, geom from pois where tags ->> 'amenity' = 'library' and within(geom, 'Kitchener')
 )
-select name, '1 km around' as layer, outline(around(geom, 1000)) as shape from lib
+select name, '1 km around' as layer, osm as "group", outline(around(geom, 1000)) as shape from lib
 union all
-select distinct s.name, 'schools within 1 km', s.geom
+select s.name, 'schools within 1 km', l.osm, s.geom
 from lib l, pois s
 where s.tags ->> 'amenity' = 'school' and within(s.geom, around(l.geom, 1000))
 union all
-select name, 'libraries', geom from lib`,
+select name, 'libraries', osm, geom from lib`,
   },
   {
     label: "Waterloo homes, coloured by how far they are from a bus stop",
