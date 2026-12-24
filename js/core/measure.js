@@ -61,12 +61,10 @@ export function measure(fc) {
   }
   const lengthOf = new Map(); // way -> its whole length
   for (const [k, parts] of byRef) {
-    // (A stream drawn from the basemap's tiles has no shape here either: its "@length".)
-    const len = parts.reduce((m, f) => m + geometryLength(f.geometry), 0) || parts.find((f) => f.properties["@length"])?.properties["@length"] || 0;
-    // (A lake drawn from the basemap's tiles has no shape here: its "@area", js/goblin.)
+    const len = parts.reduce((m, f) => m + geometryLength(f.geometry), 0);
     // (A coarse outline's, #905: its shape's, the build's "@size".)
     const size = parts[0].properties["@coarse"] !== undefined && +parts[0].properties["@size"];
-    const area = size || parts.reduce((m, f) => m + geometryArea(f.geometry), 0) || parts.find((f) => f.properties["@area"])?.properties["@area"] || 0;
+    const area = size || parts.reduce((m, f) => m + geometryArea(f.geometry), 0);
     if (len) { lengthOf.set(k, len); for (const f of parts) f.properties._length = len; }
     if (area) for (const f of parts) f.properties._area = area;
   }

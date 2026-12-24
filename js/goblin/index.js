@@ -3,9 +3,8 @@
 // instead of the GOB. A sidecar keeps every tagged feature's tags, IDs and its own
 // shape (#608): as mapped, on a ~1 m grid (#646; simplified to ~5 m before), buildings
 // squared where they fit, and below zoom 14 a big one's coarse outline too. (A sidecar
-// built with BASEMAP_IDS=1, as before #608, keeps only a label point and a bbox for what
-// the basemap's vector tiles draw, a plain building: its shape is drawn from the tiles,
-// picked out by ID, "@tile", for js/main.js.)
+// built with the basemap's IDs, before #608, kept only a label point and a bbox for what
+// the basemap's vector tiles drew: the map no longer draws those, #905.)
 //
 // openGoblin(base) answers like js/gob's archive: info, tilesFor(bbox), query({bbox, filter}).
 
@@ -35,9 +34,6 @@ const ROUTES = 1 << THEMES.indexOf("routes");
 const LINEAL = new Set(["route", "route_master", "waterway", "superroute"]);
 // The head columns' blocks, and their counts' (#523): their parts' stem, their cache keys'.
 const COLUMNS = { stem: "columns", pre: "c" }, COUNTS = { stem: "counts", pre: "q" };
-// openmaptiles: osm id * 10 + suffix. (Not 0, ways merged: a tile's buildings, or its
-// landuse, as one feature with one member's ID, which would draw them all.)
-const SUFFIX = { node: [1], way: [2], relation: [3] };
 
 const intersects = (a, b) => a[0] <= b[2] && a[2] >= b[0] && a[1] <= b[3] && a[3] >= b[1];
 // Whether a box meets any of `boxes`, quickly for thousands of them (a layer's
@@ -78,9 +74,7 @@ const GAP = 32768; // (what a request costs, as REQUEST says)
 const REQUEST = 32768;
 
 // bust: a fresh query string on every tile read, so none comes from a cache (for measuring).
-// A feature's geometry: its kept shape, else its coarse outline (for below zoom 14, or
-// its @wz, where the tiles leave small things out: "_ov", js/main.js), else its label
-// point (a lake drawn from the tiles from its @wz: a dot only before, js/main.js).
+// A feature's geometry: its kept shape, else its coarse outline, else its label point.
 // Whether any of `points` is within `tol` metres (and a little: the outline's and the
 // points' rounding) of the edge of `o` (in its box, so widened).
 function nearEdge(o, box, tol, points) {
@@ -117,7 +111,6 @@ const boxAt = (us, at, out) => { out[0] = us[at]; out[1] = us[at + 1]; out[2] = 
 const keptWeight = (rs, bytes) => 64 + bytes * RECORDS * (rs.of ? rs.length / rs.of : 1);
 
 function setShape(f, g, o, p) {
-  if (!g && o) f.properties._ov = true;
   f.geometry = g || o || { type: "Point", coordinates: p };
 }
 
@@ -1278,7 +1271,6 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
         signal?.throwIfAborted();
         const got = { g: r.g, o: r.o };
         for (const b of parts) got[b.kind] = await loadBig(b, reads);
-        delete f.properties._ov;
         delete f.properties["@coarse"];
         setShape(f, got.g, got.o, r.p);
       }
@@ -1432,7 +1424,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
         bbox = toRegion(bbox);
         if (boxes) boxes = boxes.map(toRegion).filter((b) => !empty(b));
         if (empty(bbox) || boxes?.length === 0) {
-          const stats = { themes: 0, tiles: 0, extraTiles: 0, bytes: 0, downloaded: 0, requests: 0, reads: [], incompleteRelations: 0, outsideRelations: 0, fromTiles: 0, outsideRegion: true };
+          const stats = { themes: 0, tiles: 0, extraTiles: 0, bytes: 0, downloaded: 0, requests: 0, reads: [], incompleteRelations: 0, outsideRelations: 0, outsideRegion: true };
           return plan ? { bytes: 0, themes: {}, stats: { ...stats, copyBytes: 0 } } : { type: "FeatureCollection", features: [], stats };
         }
       }
@@ -1484,7 +1476,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
         : !(areasCopy || kindsCopy) ? null : !choosing || (areasCopy && coarse) ? { copy: true } : await choose(areasCopy ? AREAS : KINDS, inBox, within, filter, skipOf, areasCopy ? ~0 : await kindBits(filter), quick, chosen, byCoarse);
       const onlyAreas = areasCopy && chose.copy;
       const tiles = onlyAreas ? [] : inBox;
-      const stats = { themes: 0, tiles: tiles.length, extraTiles: 0, bytes: 0, downloaded: 0, requests: 0, reads: chosen, incompleteRelations: 0, outsideRelations: 0, fromTiles: 0 };
+      const stats = { themes: 0, tiles: tiles.length, extraTiles: 0, bytes: 0, downloaded: 0, requests: 0, reads: chosen, incompleteRelations: 0, outsideRelations: 0 };
       // bytes, downloaded, requests: from reads (the part read here since the last count).
       let counted = 0;
       const tally = () => {
@@ -1598,21 +1590,8 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
           // Its parent relations' IDs, and a network way's junctions ([index, node ID] each, #646).
           if (r.pa) properties["@parents"] = r.pa;
           if (r.j) properties["@junctions"] = r.j;
-          // A plain building: its outline is the tiles' polygon under its point (js/core/outlines.js).
-          if (r.pt !== undefined) properties["@pt"] = r.pt;
-          // A lake: the zoom the tiles have it from (js/main.js draws it from them from then
-          // on), and its area, if it has no outline to measure.
-          if (r.wz !== undefined) properties["@wz"] = r.wz;
-          if (r.ca !== undefined) properties["@area"] = codeArea(r.ca);
-          if (r.cl !== undefined) properties["@length"] = codeArea(r.cl); // (a stream's, in metres)
-          if (r.tl) {
-            // The tiles' IDs for this feature, and for a relation its members too, but not
-            // its holes ("inner": a garden in a wood is no part of the wood).
-            const ids = SUFFIX[type].map((s) => r.id * 10 + s);
-            if (r.m) for (const [mt, mid, role] of r.m) if (role !== "inner") for (const s of SUFFIX[TYPES[mt]]) ids.push(mid * 10 + s);
-            properties["@tile"] = ids;
-            stats.fromTiles++;
-          }
+          // (A record's tl, pt, wz, ca and cl, of a build with the basemap's IDs before #608,
+          // aren't read: the map no longer draws from the basemap's tiles, #905.)
           const f = tagsApart ? new Row(`${type}/${r.id}`, properties, r) : { type: "Feature", id: `${type}/${r.id}`, properties, geometry: null };
           const huge = big?.size ? big.get(r.t + r.id) : undefined;
           // Its own point ("@point"), where its shape may be one read for it after: its huge

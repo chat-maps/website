@@ -9,8 +9,8 @@
 // Every property a style or a filter reads ("get" and "has" expressions, in js/main.js
 // and js/core/zoom.js). test/mapdata.test.mjs fails if one is read that isn't here.
 export const MAP_KEYS = new Set([
-  "@id", "@type", "@pt", "@wz",
-  "_c", "_colour", "_op", "_size", "_dir", "_hidden", "_joined", "_kind", "_lcolor", "_lv", "_n", "_outside", "_ov", "_rank", "_ref", "_slot", "_standin", "_text", "_w", "_widen",
+  "@id", "@type",
+  "_c", "_colour", "_op", "_size", "_dir", "_hidden", "_joined", "_kind", "_lcolor", "_lv", "_n", "_outside", "_rank", "_ref", "_slot", "_standin", "_text", "_w", "_widen",
   "colour", "label", "n", "name", "picked", "row",
 ]);
 

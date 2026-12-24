@@ -11,7 +11,7 @@ const ring = { type: "Polygon", coordinates: [[[-80.5, 43.4], [-80.4, 43.4], [-8
 const f = (type, geometry, more = {}) => ({ type: "Feature", properties: { building: "yes", "@type": type, "@id": 1, ...more }, geometry });
 
 test("pois.shape: a way's point stand-in is none; a node's point and a way's outline, theirs", () => {
-  const rows = poiRows([f("way", pt, { "@pt": 3 }), f("relation", pt), f("node", pt), f("way", ring)], q);
+  const rows = poiRows([f("way", pt), f("relation", pt), f("node", pt), f("way", ring)], q);
   assert.deepEqual(rows.map((r) => r.shape), ["", "", JSON.stringify(pt), JSON.stringify(ring)]);
   assert.deepEqual([rows[0].x, rows[0].y], [-805000000, 434000000]); // (its point, still: geom; 1e-7°, #805)
 });
@@ -37,12 +37,11 @@ test("pois.popularity (#596): its wikidata's rank from the name index's qrank.bi
   assert.deepEqual(poiRows([m("Q486358")], q).map((r) => r.flags), [""]);
 });
 
-test("pois.size_m2: an outline's area; else the area kept for it; else its box's; a node's 0", async () => {
+test("pois.size_m2: an outline's area; else its box's; a node's 0", async () => {
   const { sizeOf } = await import("../js/sql/reader.js");
   const sq = { type: "Polygon", coordinates: [[[0, 0], [0.01, 0], [0.01, 0.01], [0, 0.01], [0, 0]]] }; // (~1.11 km a side)
   const box = sizeOf({ geometry: pt, properties: { "@bbox": [0, 0, 0.01, 0.01] } });
   assert.ok(Math.abs(sizeOf({ geometry: sq, properties: {} }) - 1.236e6) < 0.01e6);
-  assert.equal(sizeOf({ geometry: pt, properties: { "@area": 5000, "@bbox": [0, 0, 1, 1] } }), 5000);
   assert.ok(Math.abs(box - 1.236e6) < 0.01e6);
   assert.equal(sizeOf({ geometry: pt, properties: {} }), 0);
   const [r] = poiRows([f("way", sq)], { ...q, fields: ["area"] });

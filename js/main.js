@@ -1,11 +1,10 @@
 import { loadCatalog, resolveFeature } from "./core/catalog.js";
-import { outlineBuildings, waiting, waitingIn } from "./core/outlines.js";
 import { neighbourCandidates } from "./core/boundaries.js";
 import { placement } from "./core/adjoin.js";
 import { namesBrands, withBrands, loadBrandLists } from "./core/brands.js";
 import { warmUp as warmData, warmLayer, fullShapes, NAMES_URL, usingGoblin, takeTraffic, takeReadTime, sessionDownloads, fetchLayer, mapCountries, fetchOutline, describeQuery, progressDetail, layersDetail, findNamed, fromNameIndex, thingsIn, boundariesIn, findAddress, namedFeatures, containersAt, mallAt, adminLevelOf, bytesFor, isLight, primeSize, sizeOf } from "./core/data.js";
 import { PIN_COLOR, pinsGeoJSON, pinAt, pinName, pinTextIn, addressPrefix, addressMatches, pinNameIn, nameSuggestions, suggestionLines, withAreaPlaces, crossingIn, crossingPins } from "./core/pins.js";
-import { summarize, summaryHTML, hitTest, inRing } from "./core/featureinfo.js";
+import { summarize, summaryHTML, hitTest } from "./core/featureinfo.js";
 import { snapLine, tileClass } from "./core/snap.js";
 import { searchPlaces, findPlaces, describePlace, warmPlaces, NEARBY_KM } from "./core/places.js";
 import { placeSlot, placesFirst, layerSuggestions } from "./core/placeslot.js";
@@ -20,7 +19,7 @@ import { markDirections } from "./core/direction.js";
 import { measure } from "./core/measure.js";
 import { createSampler, browserTileLoader, profile, profileSVG, TERRAIN_CREDIT, TERRAIN_URL } from "./core/elevation.js";
 import { steepShare, shading, STEEP_SHARE } from "./core/relief.js";
-import { byZoom, buildingOr, zoomFactor, ARROWS_FROM, ROUTES_FROM } from "./core/zoom.js";
+import { byZoom, zoomFactor, ARROWS_FROM, ROUTES_FROM } from "./core/zoom.js";
 import { smallAreaMarkers, markerSize, marksSmallAreas, withAreaColours } from "./core/markers.js";
 import { LABEL_SIZE, featureRef, withoutExcluded, isStopLayer, routeStops, emptySpec, describeArea, describeLayer, setConcept, featureToLayer, syncCounter, isUnsure, alternativesFor, applyAlternative, applyActions, layerKey } from "./core/spec.js";
 import { filterTest, OP_WORDS, describeFilter, addFilter, filterCard, toggleValue, setMatch } from "./core/where.js";
@@ -34,7 +33,7 @@ import { newId, isId } from "./core/ids.js";
 import { mapHash as mapHashOf, readMapHash } from "./core/maphash.js";
 import { heatRadius, heatIntensity, heatColor, HEAT_OPACITY, pointOf } from "./core/heat.js";
 import { levelAt } from "./core/dots.js";
-import { buildSVG, legendSize, creditLines, creditsHeight, swatchSVG, layerKind, swatchColors, legendSubRows, fillOpacity, drawOrder, subRowKind, fromTiles } from "./core/svg.js";
+import { buildSVG, legendSize, creditLines, creditsHeight, swatchSVG, layerKind, swatchColors, legendSubRows, fillOpacity, drawOrder, subRowKind } from "./core/svg.js";
 import { NUMBER_COLORS, applyStyleFields, applyLater, standIns, ownColoured, colorables, fieldByKey, pluginCredits, slopeOf, placesOfKind, fitFields, filterChoices, summaryLines, sourceChoices, emptyNote, restyleForSource, takeStepTimes } from "./plugins/index.js";
 import { createProgress } from "./core/progress.js";
 import { streetsNear } from "./core/streets.js";
@@ -45,7 +44,7 @@ import { layerSummary, sortItems, sizeSorts, bboxOf, pointOn, inBox, thingCount 
 import { nearestWalk, walkLine } from "./core/distance.js";
 import { startCenter } from "./core/start.js";
 import { buildGraph, distancesFrom, walkTo } from "./core/routing.js";
-import { ofmWalkways, OFM_GRAPH, readTiles, tilesOver, tileShapes } from "./core/ofmways.js";
+import { ofmWalkways, OFM_GRAPH } from "./core/ofmways.js";
 import { offerKind, selfKind, cutThings, cutAreas, areaCandidates, offers, completedBy, findCandidates, placeCache, withoutNested, MIN_COMPLETED } from "./core/expand.js";
 import { formatLength, formatArea } from "./core/measure.js";
 import { offerFor, loadChoice, restOutline, isBig, BIG_BYTES, readParts, countOf, kmBetween, heldWith, cardOn } from "./core/parts.js";
@@ -419,40 +418,6 @@ let highlighted = null; // the hovered thing, see highlight()
 let listHover = false; // highlighted from the layer's list, see hoverItem()
 let hoverSet = null; // what of it, when it's more than one thing: refsSet()
 let listMatches = null; // the things the layer's list is filtered to, highlighted while nothing's hovered: { base, refs, key }; see setListMatches()
-// The basemap tiles' shapes of a goblin layer's features ("@tile": their IDs in
-// the openmaptiles source), as fills and lines in the layer's colour: from zoom 14, but
-// a lake from its "@wz" in the water layer, which has it from then (js/goblin).
-const VT_FILLS = ["building", "water", "landuse", "landcover", "park", "aeroway"];
-const VT_LINES = ["transportation", "waterway", "aeroway", "boundary", "building", "water", "landuse", "landcover", "park"];
-function addTileShapes(l, raw, { vis, lineColor, width, fill }) {
-  if (!map.getSource("openmaptiles")) return;
-  const ids = new Set(), byZoom14 = new Map(); // (the water layer's: by the zoom they're drawn from)
-  for (const f of raw.features) {
-    const z = f.properties["@wz"] ?? 14;
-    for (const id of f.properties["@tile"] || []) {
-      ids.add(id);
-      if (!byZoom14.has(z)) byZoom14.set(z, new Set());
-      byZoom14.get(z).add(id);
-    }
-  }
-  if (!ids.size) return;
-  const poly = ["match", ["geometry-type"], ["Polygon", "MultiPolygon"], true, false];
-  // Each source layer's groups: [zoom, ids, the layer's id's suffix].
-  const groups = (sl) => (sl === "water" ? [...byZoom14].sort((a, b) => a[0] - b[0]).map(([z, s]) => [z, s, z === 14 ? "" : `:z${z}`]) : [[14, ids, ""]]);
-  for (const sl of VT_FILLS) for (const [z, s, k] of groups(sl)) {
-    map.addLayer({
-      id: `u:${l.id}:vt:${sl}${k}:fill`, type: "fill", source: "openmaptiles", minzoom: z, "source-layer": sl, filter: ["all", ["match", ["id"], [...s], true, false], poly],
-      layout: { visibility: fill ? vis : "none" }, paint: { "fill-color": lineColor, "fill-opacity": fillOpacity(l.style) },
-    }, labelsBefore);
-  }
-  for (const sl of VT_LINES) for (const [z, s, k] of groups(sl)) {
-    map.addLayer({
-      id: `u:${l.id}:vt:${sl}${k}:line`, type: "line", source: "openmaptiles", minzoom: z, "source-layer": sl, filter: ["match", ["id"], [...s], true, false],
-      layout: { visibility: vis, "line-join": "round", "line-cap": "round" }, paint: { "line-color": lineColor, "line-width": byZoom((f) => width * f) },
-    }, labelsBefore);
-  }
-}
-
 // The opacities a layer was drawn with (renderMap), to put back after a highlight.
 const drawnOpacity = new Map();
 // A source's data, sent to the map only if it isn't what was sent last: each
@@ -506,7 +471,6 @@ function renderMap() {
   }
   renderPins();
   if (listMatches && !tagPinned) highlight(null); // the list's filter, on the layers made afresh
-  outlineView(); // buildings in view still dots: their outlines (zoomed in)
   shapesView(); // huge areas in view drawn coarser than a pixel: their shapes
 }
 
@@ -538,9 +502,7 @@ function drawLayers() {
     const vis = visible ? "visible" : "none";
     // Parts of lines outside the area (js/core/area.js) are drawn thin and grey, as context.
     // (Nor a run's route where its pieces draw it: js/plugins/pistes/runs.js markCoveredRoutes.)
-    // (A goblin feature's coarse outline only below zoom 14, or a lake's "@wz", where the
-    // tiles don't draw it yet: js/goblin.)
-    const inside = ["all", ["!=", ["get", "_outside"], true], ["!=", ["get", "_hidden"], true], ["any", ["!=", ["get", "_ov"], true], ["<", ["zoom"], ["coalesce", ["get", "@wz"], 14]]]];
+    const inside = ["all", ["!=", ["get", "_outside"], true], ["!=", ["get", "_hidden"], true]];
     const isPoly = ["all", inside, ["match", ["geometry-type"], ["Polygon", "MultiPolygon"], true, false]];
     // A heatmap (js/core/heat.js): its points as a density, so many per km² at
     // every zoom; nothing else of the layer is drawn.
@@ -570,9 +532,6 @@ function drawLayers() {
       layout: { visibility: fill ? vis : "none" },
       paint: { "fill-color": lineColor, "fill-opacity": fillOpacity(l.style) },
     }, labelsBefore);
-    // Features read from a goblin sidecar (js/goblin, ?data=goblin) whose shapes
-    // the basemap's vector tiles hold: drawn from the tiles, picked out by ID.
-    addTileShapes(l, raw, { vis, lineColor, width, fill });
     // Zoomed out, routes side by side are a tangle: one line per street
     // instead, wider the more routes run on it (js/core/bundle.js). The
     // routes are still there, unseen, for the mouse to find.
@@ -611,13 +570,12 @@ function drawLayers() {
     }
     map.addLayer({
       id: `u:${l.id}:pt`, type: "circle", source: src,
-      // (A lake the tiles draw from its "@wz" (js/goblin), with no outline here: a dot only before.)
-      filter: ["all", inside, ["match", ["geometry-type"], ["Point", "MultiPoint"], true, false], ["any", ["!", ["has", "@wz"]], ["<", ["zoom"], ["get", "@wz"]]]],
+      filter: ["all", inside, ["match", ["geometry-type"], ["Point", "MultiPoint"], true, false]],
       layout: { visibility: vis },
       // Dots (dot density, js/core/dots.js): many and small, unoutlined.
       paint: l.style.dots
         ? { "circle-color": pointColor, "circle-radius": dotRadius(raw), "circle-opacity": 0.85 }
-        : { "circle-color": pointColor, "circle-radius": buildingOr(byZoom((f) => width * f + 1.5)), "circle-stroke-color": "#fff", "circle-stroke-width": ["case", ["has", "@pt"], 0, 1] },
+        : { "circle-color": pointColor, "circle-radius": byZoom((f) => width * f + 1.5), "circle-stroke-color": "#fff", "circle-stroke-width": 1 },
     }, labelsBefore);
     // Areas too small to see at this zoom, as dots like the points (js/core/markers.js).
     const mk = `u:${l.id}:markers`;
@@ -701,10 +659,6 @@ function featureAt(point) {
   // (The map has only what its styles read, js/core/mapdata.js: all its tags from the layer's data.)
   if (f) f.properties = fullProperties(state.data.get(f.layer.id.split(":")[1]), f.properties);
   if (f) return f;
-  // A shape drawn from the basemap's tiles (addTileShapes): its feature.
-  const vt = map.getStyle().layers.filter((l) => /^u:L\d+:vt:.+:fill$/.test(l.id)).map((l) => l.id);
-  const t = vt.length ? map.queryRenderedFeatures(box, { layers: vt })[0] : null;
-  if (t) return tileTarget(t);
   // In a backdrop area (a ski run's): the run in it.
   const backdrops = map.getStyle().layers.filter((l) => /^u:L\d+:backdrop$/.test(l.id)).map((l) => l.id);
   const area = backdrops.length ? map.queryRenderedFeatures(point, { layers: backdrops })[0] : null;
@@ -760,18 +714,6 @@ function refTarget(label) {
   if (!f) return null;
   const style = /Line/.test(f.geometry.type) ? "line" : /Polygon/.test(f.geometry.type) ? "fill" : "pt";
   return { ...f, layer: { id: `u:${lid}:${style}` } };
-}
-
-// A shape of the basemap's tiles stands for the feature whose "@tile" has its ID, as
-// drawn by the layer's fill.
-const featuresByTile = new WeakMap();
-function tileTarget(t) {
-  const lid = t.layer.id.split(":")[1];
-  const fc = state.data.get(lid);
-  if (!fc) return null;
-  if (!featuresByTile.has(fc)) featuresByTile.set(fc, new Map(fc.features.flatMap((f) => (f.properties["@tile"] || []).map((id) => [id, f]))));
-  const f = featuresByTile.get(fc).get(t.id);
-  return f ? { ...f, layer: { id: `u:${lid}:fill` } } : null;
 }
 
 const layerOf = (f) => state.spec.layers.find((l) => f.layer.id.startsWith(`u:${l.id}:`));
@@ -907,7 +849,6 @@ function openTags(f, lngLat, pin) {
   const layer = layerOf(f);
   tagPopup.getElement()?.querySelector(".fi-exclude")?.addEventListener("click", () => setExcluded(layer, f.properties, true));
   showProfile(f, layer);
-  if (pin && f.properties["@pt"] !== undefined) outlineClicked(f, pin);
 }
 
 // A lift's bottom station is its lower end: its heights at both ends say
@@ -1297,35 +1238,6 @@ function walkFrom(l, pin) {
   return null;
 }
 
-// Zoomed in on buildings still drawn as dots (too many tiles for the layer's query
-// to read their outlines: js/core/outlines.js), their outlines from the tiles in view.
-// Also once a layer is drawn: the map may have stopped moving before its data came
-// (opening a saved map zoomed in). Asked again while busy, it runs again after.
-let outlining = false, outlineAgain = false;
-async function outlineView() {
-  if (outlining) return void (outlineAgain = true);
-  if (map.getZoom() < 14) return;
-  const b = map.getBounds(), box = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()];
-  outlining = true;
-  try {
-    for (const l of state.spec.layers) {
-      const raw = state.data.get(l.id);
-      const these = raw ? waitingIn(raw.features, box) : [];
-      if (!these.length) continue;
-      await outlineIn(l, these, 16);
-    }
-  } catch (err) {
-    console.warn("building outlines:", err);
-  } finally {
-    outlining = false;
-    if (outlineAgain) {
-      outlineAgain = false;
-      outlineView();
-    }
-  }
-}
-map.on("moveend", outlineView);
-
 // Huge areas drawn from their coarse outlines (#905, js/core/coarse.js): their whole shapes
 // for those in `box` (none: all) coarser than `pixel` metres, the layers measured again
 // and drawn.
@@ -1359,32 +1271,6 @@ async function shapesView() {
   }
 }
 map.on("moveend", shapesView);
-
-// Outlines for a layer's buildings (outlineBuildings), at most maxTiles tiles: the
-// layer measured again (their areas) and drawn. -> whether any was found.
-async function outlineIn(l, features, maxTiles) {
-  const r = await outlineBuildings(features, { maxTiles });
-  const fc = state.data.get(l.id);
-  if (r.left === features.length || !fc) return false;
-  measure(fc);
-  sendData("u:" + l.id, forMap(fc));
-  return true;
-}
-
-// A building clicked while still a dot: its outline (one tile), so its popup has its area.
-async function outlineClicked(f, pin) {
-  const layer = layerOf(f), fc = layer && state.data.get(layer.id);
-  const ref = `${f.properties["@type"]}/${f.properties["@id"]}`;
-  const own = fc?.features.find((x) => `${x.properties["@type"]}/${x.properties["@id"]}` === ref);
-  if (!own || !waiting(own)) return;
-  try {
-    if (!(await outlineIn(layer, [own], 1))) return;
-  } catch (err) {
-    return console.warn("building outline:", err);
-  }
-  const key = `${f.layer.id} ${ref} ${pin}`;
-  if (shown === key && tagPopup.isOpen()) tagPopup.setHTML(tagsHTML({ ...f, properties: own.properties }, pin));
-}
 
 // "In view": the list follows the map.
 map.on("moveend", () => {
@@ -1950,69 +1836,11 @@ async function whatsHere(e) {
   herePopup.setLngLat(e.lngLat).setHTML(`<div class="muted">${SPIN}Looking up…</div>`).addTo(map);
   const bbox = [a.lng, a.lat, b.lng, b.lat];
   const at = [e.lngLat.lng, e.lngLat.lat];
-  // (A thing whose shape is the basemap's (a lake: "@tile", its IDs there) comes as a
-  // point, or a rough shape: under the click, it's the basemap's shape drawn there, as
-  // far as it's drawn.)
-  const drawn = new Map();
-  // (A plain building comes as a point inside it ("@pt"), maybe far from the click: its
-  // outline is the basemap's building under the click, and the lookup reaches all of it.)
-  let building = null;
-  for (const r of map.getSource("openmaptiles") ? map.queryRenderedFeatures([pt.x, pt.y]) : []) {
-    if (r.source !== "openmaptiles" || !/Polygon|LineString/.test(r.geometry?.type || "")) continue;
-    if (r.id !== undefined && !drawn.has(r.id)) drawn.set(r.id, r.geometry);
-    if (!/Polygon/.test(r.geometry.type)) continue;
-    if (!building && r.sourceLayer === "building") {
-      const polys = r.geometry.type === "Polygon" ? [r.geometry.coordinates] : r.geometry.coordinates;
-      building = polys.find((q) => inRing(at, q[0]) && !q.slice(1).some((h) => inRing(at, h))) || null;
-    }
-  }
-  if (building) {
-    const xs = building[0].map((c) => c[0]), ys = building[0].map((c) => c[1]);
-    const box = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
-    // (Not a block of buildings the size of a town, merged in the tiles.)
-    if (box[2] - box[0] < 0.01 && box[3] - box[1] < 0.01) {
-      bbox[0] = Math.min(bbox[0], box[0]); bbox[1] = Math.min(bbox[1], box[1]);
-      bbox[2] = Math.max(bbox[2], box[2]); bbox[3] = Math.max(bbox[3], box[3]);
-    } else building = null;
-  }
-  const shaped = (f) => {
-    if (building && f.properties["@pt"] !== undefined && f.geometry?.type === "Point" && inRing(f.geometry.coordinates, building[0])) {
-      return { ...f, geometry: { type: "Polygon", coordinates: building } };
-    }
-    if (!f.properties["@tile"]) return f;
-    const g = f.properties["@tile"].map((id) => drawn.get(id)).find(Boolean);
-    return g ? { ...f, geometry: g } : f;
-  };
-  // (And those the style doesn't draw (grass): the tiles have them all the same. Of a
-  // shape the tiles cut up, the piece under the click.)
-  const undrawn = (features) => {
-    const ids = [...new Set(features.flatMap((f) => f.properties["@tile"] || []))].filter((id) => !drawn.has(id));
-    if (!ids.length || !map.getSource("openmaptiles")) return;
-    const want = new Set(ids);
-    for (const sl of VT_FILLS) {
-      for (const r of map.querySourceFeatures("openmaptiles", { sourceLayer: sl, filter: ["in", ["id"], ["literal", ids]] })) {
-        if (!want.has(r.id) || !/Polygon/.test(r.geometry?.type || "")) continue;
-        const polys = r.geometry.type === "Polygon" ? [r.geometry.coordinates] : r.geometry.coordinates;
-        const q = polys.find((q) => inRing(at, q[0]) && !q.slice(1).some((h) => inRing(at, h)));
-        if (q) { drawn.set(r.id, { type: "Polygon", coordinates: q }); want.delete(r.id); }
-      }
-    }
-    // (A line: its pieces in the tiles, which hitTest measures from.)
-    const pieces = new Map();
-    for (const sl of ["transportation", "waterway", "aeroway"]) {
-      for (const r of map.querySourceFeatures("openmaptiles", { sourceLayer: sl, filter: ["in", ["id"], ["literal", [...want]]] })) {
-        if (!want.has(r.id) || !/LineString/.test(r.geometry?.type || "")) continue;
-        if (!pieces.has(r.id)) pieces.set(r.id, []);
-        pieces.get(r.id).push(...(r.geometry.type === "LineString" ? [r.geometry.coordinates] : r.geometry.coordinates));
-      }
-    }
-    for (const [id, lines] of pieces) drawn.set(id, { type: "MultiLineString", coordinates: lines });
-  };
   // The one picked, drawn: a sidecar's road or path along the basemap's line of the same
   // kind (js/core/snap.js), where there's one all the way.
   const snapped = new Map();
   const drawnAs = (f) => {
-    if (!f || !usingGoblin() || f.properties["@tile"] || !/LineString/.test(f.geometry?.type || "") || f.properties["@type"] !== "way") return f;
+    if (!f || !usingGoblin() || !/LineString/.test(f.geometry?.type || "") || f.properties["@type"] !== "way") return f;
     const cls = tileClass(f.properties);
     if (cls === undefined || !map.getSource("openmaptiles")) return f;
     if (!snapped.has(f.id)) {
@@ -2033,7 +1861,7 @@ async function whatsHere(e) {
     }
     return snapped.get(f.id);
   };
-  const hitsOf = (features) => { undrawn(features); return hitTest(features.map(shaped), screenProjector(), [pt.x, pt.y], { farTol }).slice(0, 15); };
+  const hitsOf = (features) => hitTest(features, screenProjector(), [pt.x, pt.y], { farTol }).slice(0, 15);
   // A pin at the feature picked (a point) or where clicked, named after it.
   const PIN_BUTTON = '<button class="small here-pin" title="Mark this spot on the map, with a note (a house to see, a hotel)">📍 Pin here</button>';
   // What's here first (quick); the boundaries around it when they come (slow).
@@ -4111,50 +3939,6 @@ function emptiestCorner(features, f) {
   return ["tl", "tr", "bl", "br"].map((c) => [c, score(c)]).sort((a, b) => a[1] - b[1])[0][0];
 }
 
-// The shapes the map draws from the basemap's tiles (addTileShapes) over `bounds` at
-// `zoom`, for buildSVG's `tiles`: the tiles MapLibre shows there (this 512-px source's
-// zoom is the map's, whole, to 14), from the map's own tile URL (so the browser's
-// cache has them), and each layer's features they're for. A feature with a tile
-// that can't be read is drawn from its own shape.
-async function pictureTileShapes(bounds, zoom) {
-  const z = Math.min(14, Math.max(0, Math.floor(zoom)));
-  const wanted = [];
-  for (const l of state.spec.layers) {
-    const fc = state.data.get(l.id);
-    if (!l.style.visible || !fc) continue;
-    // As addTileShapes: below 14, only the water layer's (lakes, from their "@wz").
-    const fs = fc.features.filter((f) => f.properties["@tile"] && zoom >= (f.properties["@wz"] ?? 14));
-    if (fs.length) wanted.push({ l, fs, ids: new Set(fs.flatMap((f) => f.properties["@tile"])) });
-  }
-  if (!wanted.length) return null;
-  const got = new Map(), failed = new Set();
-  const url = map.getSource("openmaptiles")?.tiles?.[0];
-  await readTiles(bounds, (bytes, x, y) => got.set(`${x}/${y}`, bytes), { zoom: z, tiles: url, onError: (x, y) => failed.add(`${x}/${y}`) });
-  const out = {};
-  for (const { l, fs, ids } of wanted) {
-    const want = (sl) => (zoom >= 14 || sl === "water" ? ids : null);
-    const tiles = [...got].map(([k, bytes]) => { const [x, y] = k.split("/").map(Number); return { x, y, ...tileShapes(bytes, x, y, z, want, { fills: VT_FILLS, lines: VT_LINES }) }; });
-    // A feature over a tile not read: its own shape.
-    const bad = new Set();
-    if (failed.size) for (const f of fs) {
-      if (!fromTiles(f, zoom)) continue;
-      const b = f.properties["@bbox"] || bboxOf([f]);
-      if (!b) continue;
-      const box = [Math.max(b[0], bounds[0]), Math.max(b[1], bounds[1]), Math.min(b[2], bounds[2]), Math.min(b[3], bounds[3])];
-      if (box[0] <= box[2] && box[1] <= box[3] && tilesOver(box, z).some(([x, y]) => failed.has(`${x}/${y}`))) bad.add(`${f.properties["@type"]}/${f.properties["@id"]}`);
-    }
-    // (Their shapes in the tiles that were read: not drawn twice.)
-    if (bad.size) {
-      const badIds = new Set(fs.filter((f) => bad.has(`${f.properties["@type"]}/${f.properties["@id"]}`)).flatMap((f) => f.properties["@tile"]));
-      const keep = new Set([...ids].filter((id) => !badIds.has(id)));
-      const want2 = (sl) => (zoom >= 14 || sl === "water" ? keep : null);
-      for (const t of tiles) Object.assign(t, tileShapes(got.get(`${t.x}/${t.y}`), t.x, t.y, z, want2, { fills: VT_FILLS, lines: VT_LINES }));
-    }
-    out[l.id] = { z, tiles, failed: bad };
-  }
-  return out;
-}
-
 // The map's layers, legend, pins and credits as SVG, at the map's size.
 function currentSVG(opts = {}) {
   const b = map.getBounds();
@@ -4226,8 +4010,6 @@ async function exportPNG() {
     step(0, "drawing the layers…");
     // (The picture's areas finer than its pixels, as the map's on screen: #905.)
     await shapesIn(f.bounds, metresPerPixel(opts.zoom, (f.bounds[1] + f.bounds[3]) / 2) / scale).catch((err) => console.warn("huge shapes:", err));
-    // Shapes from the basemap's tiles, as the map draws them (none if they can't be had).
-    opts.tiles = await pictureTileShapes(f.bounds, opts.zoom).catch((err) => (console.warn("picture: tile shapes:", err), null));
     const features = await svgImage("features");
     step(0.2, "drawing the basemap…");
     const ground = await loadImage(await basemapSnapshot(scale, false));

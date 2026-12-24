@@ -13,8 +13,7 @@ import { inArea } from "./area.js";
 
 const ref = (f) => `${f.properties["@type"]}/${f.properties["@id"]}`;
 const isLine = (f) => /LineString/.test(f.geometry?.type || "");
-// (Or a lake drawn from the basemap's tiles, its shape not here: js/goblin "@area".)
-const isArea = (f) => /Polygon/.test(f.geometry?.type || "") || f.properties?.["@area"] !== undefined;
+const isArea = (f) => /Polygon/.test(f.geometry?.type || "");
 const groupsOf = (f) => (f.properties._joined || "").trim().split(" ").filter(Boolean);
 const stripTags = (html) => html.replace(/<[^>]*>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
 
