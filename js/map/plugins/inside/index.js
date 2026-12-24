@@ -11,6 +11,7 @@ import { boxesOver } from "../../core/near.js";
 import { inArea } from "../../../shared/area.js";
 import { esc } from "../../core/featureinfo.js";
 import { matchRules } from "../../../shared/rules.js";
+import { inSlices } from "../../../shared/pause.js";
 
 // A pitch by its (first) sport: "tennis court", "soccer field"; "pitch" when it doesn't say.
 const COURTS = new Set(["tennis", "basketball", "volleyball", "beachvolleyball", "padel", "pickleball", "netball", "badminton", "squash", "handball"]);
@@ -148,23 +149,6 @@ function* contentsSteps(areas, found, kind) {
     out.set(a, hits.sort((i, j) => i - j).map((i) => things[i])); // (in the table's order, as before)
   }
   return out;
-}
-
-// Runs steps (a generator) to its end, SLICE ms at a time, the page's own work between: its value.
-// (By a message, not setTimeout: a background tab's timers run once a second.)
-const SLICE = 40;
-const pause = () => new Promise((r) => {
-  const { port1, port2 } = new MessageChannel();
-  port1.onmessage = () => { port1.close(); r(); };
-  port2.postMessage(0);
-});
-async function inSlices(steps, signal) {
-  for (;;) {
-    const until = performance.now() + SLICE;
-    do { const { done, value } = steps.next(); if (done) return value; } while (performance.now() < until);
-    await pause();
-    signal?.throwIfAborted();
-  }
 }
 
 // "playground · toilets · 2 tennis courts": each name once, how many where it says to count.
