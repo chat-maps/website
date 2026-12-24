@@ -299,6 +299,17 @@ export const TABLES = {
     plan(c, bbox) {
       // (_tag's tags, as the kind the build files each under.)
       if (c._tag) { const { _tag, ...rest } = c; c = { ...rest, kind: _tag }; }
+      // (_tag in (…), its values at once, #880: each value's rules, one read of them all, a
+      // feature that has any. Only biggest first takes them so, xBestIndex.)
+      const list = c.kind?.find((x) => x.op === "in");
+      if (list) {
+        const each = list.v.filter((v) => v != null).map((v) => this.plan({ ...c, kind: [{ op: "eq", v }] }, bbox));
+        if (!each.length) return { table: "pois", none: true, rules: [{}], need: [], test: null };
+        const bad = each.find((p) => !p || p.error);
+        if (bad !== undefined) return bad;
+        const kept = each.filter((p) => !p.none);
+        return { table: "pois", none: !kept.length, rules: kept.flatMap((p) => p.rules), need: [], test: null };
+      }
       // A relation by its id, anywhere (#685): no box needed. (With a box: the box's, as
       // any other; a kind or has_tag: as they'd say, of it.)
       const rel = !bbox && c.osm?.find((x) => x.op === "eq" && /^r\d+$/.test(String(x.v)));
@@ -562,6 +573,17 @@ export function installTables(sqlite3, db, ask, scans) {
   };
   const PTR = wasm.ptr?.size ?? wasm.ptrSizeof ?? 4;
   const argAt = (argv, k) => wasm.peekPtr(argv + k * PTR);
+  // An in's values at once (xBestIndex's sqlite3_vtab_in, its op "in"): its list, else null.
+  const inValues = (cons, argv) => {
+    const at = cons.findIndex(([, op]) => op === "in");
+    if (at < 0) return null;
+    const list = [], pp = wasm.pstack.pointer;
+    try {
+      const out = wasm.pstack.allocPtr(), pv = argAt(argv, at);
+      for (let rc = capi.sqlite3_vtab_in_first(pv, out); rc === 0 && wasm.peekPtr(out); rc = capi.sqlite3_vtab_in_next(pv, out)) list.push(capi.sqlite3_value_to_js(wasm.peekPtr(out)));
+    } finally { wasm.pstack.restore(pp); }
+    return list;
+  };
   const raw = (name, arity, fn) => {
     const ptr = wasm.installFunction("v(pip)", (pCtx, argc, argv) => {
       try { const v = fn(argv); if (v == null) X.sqlite3_result_null(pCtx); else X.sqlite3_result_double(pCtx, v); }
@@ -845,8 +867,9 @@ export function installTables(sqlite3, db, ask, scans) {
   }
   for (const [name, t] of Object.entries(TABLES)) {
     const types = { ...t.cols, ...t.hidden }, cols = Object.keys(types), cols_ = cols;
-    function filter(pCursor, idxNum, argc, argv) {
+    function filter(pCursor, idxNum, argc, argv, inList = null) {
       const vals = capi.sqlite3_values_to_js(argc, argv);
+      if (inList) vals[plans[idxNum].cons.findIndex(([, op]) => op === "in")] = inList;
       let c = {};
       const { cons, ours, used, biggest = false } = plans[idxNum];
       // (A tested column's is not null and <> (#855): the table's to test, row by row, not
@@ -1063,7 +1086,7 @@ export function installTables(sqlite3, db, ask, scans) {
         xBestIndex(pVtab, pIdx) {
           const ii = vtab.xIndexInfo(pIdx);
           const plan = [], ours = [];
-          let tagIn = false;
+          let tagIn = false, inAt = -1, inPlan = -1;
           // (A tested column's =: no limit taken with it, so a query by a name reads as it did.)
           const isTested = (c, i) => c.$usable && c.$op === capi.SQLITE_INDEX_CONSTRAINT_EQ && (t.tested || []).includes(cols[c.$iColumn]) && capi.sqlite3_vtab_collation(pIdx, i) === "BINARY";
           let anyTested = false;
@@ -1096,7 +1119,7 @@ export function installTables(sqlite3, db, ask, scans) {
             const tested = !pushed && !box && isTested(c, i);
             if (!box && !pushed && !tested) continue;
             // (_tag in (…), #868: SQLite's, a value at a time, so not in size order, biggest.)
-            if (col === "_tag" && capi.sqlite3_vtab_in(pIdx, i, -1)) tagIn = true;
+            if (col === "_tag" && capi.sqlite3_vtab_in(pIdx, i, -1)) { tagIn = true; inAt = i; inPlan = plan.length; }
             if (tested) {
               plan.push([col, op]);
               Object.assign(ii.nthConstraintUsage(i), { $argvIndex: plan.length, $omit: 1 });
@@ -1151,9 +1174,15 @@ export function installTables(sqlite3, db, ask, scans) {
               } finally { wasm.pstack.restore(pv); }
             }
           }
-          if (name === "pois" && ii.$nOrderBy === 1 && (has.has("_tag") || byTag) && !tagIn && !plan.some(([c, o]) => (o === "has_tag" && !byTag) || o === "intersects" || c === "osm")) {
+          if (name === "pois" && ii.$nOrderBy === 1 && (has.has("_tag") || byTag) && !plan.some(([c, o]) => (o === "has_tag" && !byTag) || o === "intersects" || c === "osm")) {
             const o = ii.nthOrderBy(0);
-            if (cols[o.$iColumn] === "size_m2" && o.$desc) { ii.$orderByConsumed = 1; biggest = byTag ? "tag" : true; }
+            // (An in's: its values at once, not one at a time, each in its own size order,
+            // #880: one read of them all, biggest first.)
+            if (cols[o.$iColumn] === "size_m2" && o.$desc && (!tagIn || capi.sqlite3_vtab_in(pIdx, inAt, 1))) {
+              ii.$orderByConsumed = 1;
+              biggest = byTag ? "tag" : true;
+              if (tagIn) plan[inPlan] = ["_tag", "in"];
+            }
           }
           // (colUsed: a bit a column, the last for any past 63; ours are fewer.)
           const usedBits = BigInt(ii.$colUsed);
@@ -1165,7 +1194,7 @@ export function installTables(sqlite3, db, ask, scans) {
           try {
             const cur = vtab.xCursor.get(pCursor);
             if (name === "pois") dedupFor(cur, idxNum, plans[idxNum].cons, capi.sqlite3_values_to_js(argc, argv));
-            filter(pCursor, idxNum, argc, argv);
+            filter(pCursor, idxNum, argc, argv, inValues(plans[idxNum].cons, argv));
             if (cur.dedup) fill(cur);
             return 0;
           } catch (e) { return failed(pCursor, e); }
