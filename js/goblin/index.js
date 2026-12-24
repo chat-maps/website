@@ -91,8 +91,6 @@ function nearEdge(o, box, tol, points) {
   return false;
 }
 
-// The query's records: tags made only when asked for (codec.js Lazy, #842).
-const LAZY = { lazy: true };
 // A tagsApart query's feature: its tags (f.tags) its record's, made when first asked for;
 // featureTag(f, key) reads one without.
 class Row {
@@ -125,7 +123,7 @@ async function inTurn(fn) {
 // kinds: a box of at least this many tiles reads the by-kind copy (js/goblin/kinds.js,
 // #333), where the sidecar has one and the query can; Infinity: never.
 // choose: and reading it is cheaper than the tiles (query's choose); false: whenever it can.
-export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cacheSize = 1024, bust = false, columns = COLUMN_TILES, kinds: kindTiles = KIND_TILES, areas: useAreas = true, choose: choosing = true, tilePieces = true } = {}) {
+export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cacheSize = 1024, bust = false, columns = COLUMN_TILES, kinds: kindTiles = KIND_TILES, areas: useAreas = true, choose: choosing = true, tilePieces = true, lazy = false } = {}) {
   const res = await fetchFn(`${base}/index.json`);
   if (!res.ok) throw new Error(`goblin: ${base}/index.json: HTTP ${res.status}`);
   const index = await res.json();
@@ -167,6 +165,9 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     if (!k) keeps.set(filter, (k = { id: ++filters, keep: Object.assign((tags, t, id) => filter(tags, TYPES[t], id), { keys: filter.keys || null }) }));
     return k;
   };
+  // lazy: a query's records with their tags made only when asked for (codec.js Lazy,
+  // #842), for the SQL page, which reads few of them; the map reads them all.
+  const LAZY = { lazy };
   const bustQ = () => (bust ? `?b=${Math.random().toString(36).slice(2)}` : "");
   // A range of the pack: { bytes, fromCache }. Each range has its own address (?r=…,
   // which the bucket ignores), so the browser's resource timing for it says whether
