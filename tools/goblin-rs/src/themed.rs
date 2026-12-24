@@ -790,9 +790,7 @@ pub fn run(src: &str, out: &str) {
                 }
                 rels.extend(c.rels.iter().map(|&(id, theme, block)| (id, codes[k] * 8 + theme as u64, block)));
                 for (sp, ids) in spills.iter_mut().zip(&c.ids) {
-                    for &(id, theme, block) in ids {
-                        sp.add(id, codes[k] * 8 + theme as u64, block);
-                    }
+                    sp.tile(codes[k], ids);
                 }
                 let t: &mut Map<String, Value> = tiles[k].as_object_mut().unwrap();
                 t.insert("offset".into(), offset.into());
@@ -903,9 +901,10 @@ pub fn run(src: &str, out: &str) {
     lap("relations written");
     let mut by_id: Vec<(&str, Map<String, Value>)> = Vec::new();
     for (sp, name) in spills.into_iter().zip(["nodes", "ways"]) {
+        let spilled = sp.bytes;
         // (IDS_BLOCK and IDS_PAGE: ids a block and blocks a page, for a test's many pages.)
         let ix = sp.encode(env_or("IDS_BLOCK", crate::relindex::IDS_BLOCK as f64) as usize, env_or("IDS_PAGE", crate::relindex::PAGE_BLOCKS as f64) as usize, &format!("{out}/{name}.bin"), &format!("{name}.bin"));
-        println!("{name}: {}, {:.2} MB in {} blocks, {} pages", ix["count"], std::fs::metadata(format!("{out}/{name}.bin")).unwrap().len() as f64 / 1e6, ix["blocks"], ix["pages"]);
+        println!("{name}: {}, {:.2} MB in {} blocks, {} pages; {:.2} MB spilled", ix["count"], std::fs::metadata(format!("{out}/{name}.bin")).unwrap().len() as f64 / 1e6, ix["blocks"], ix["pages"], spilled as f64 / 1e6);
         by_id.push((name, ix));
     }
     lap("nodes and ways written");

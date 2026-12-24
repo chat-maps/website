@@ -111,41 +111,56 @@ pub fn encode(rels: Vec<(i64, u64, u32)>, block: usize) -> (Vec<u8>, Map<String,
 //   of the pages before it, after every page.
 // index.json: "ways", "nodes": { file, top (its length), pages, count, blocks, block: true }.
 // Too many to hold while the tiles are written (the planet's ~1.5 billion): spilled to
-// files by id (Spill), each read and sorted in turn: 12 bytes an id, ~18 GB on the planet's
-// disk till they're written.
+// files by id (Spill), each read and sorted in turn. In a file, a tile's ids as a run: its
+// code and their count, then each by id, its gap from the one before (the first's from 0),
+// and its block * 8 + its theme: a few bytes an id, not the tile's code each.
 pub const IDS_BLOCK: usize = 8192;
 pub const PAGE_BLOCKS: usize = 1024;
 const BUCKET_BITS: u32 = 26;
 
-/// (id, code * 8 + theme, block)s, spilled to files by id (BUCKET_BITS of it a file).
+/// (id, code * 8 + theme, block)s, spilled to files by id (BUCKET_BITS of it a file), a
+/// tile's as a run in each.
 pub struct Spill {
     dir: String,
     files: std::collections::BTreeMap<u64, std::io::BufWriter<std::fs::File>>,
+    /// Bytes written, for the build's log.
+    pub bytes: u64,
 }
 impl Spill {
     pub fn new(dir: &str) -> Spill {
         let _ = std::fs::remove_dir_all(dir);
         std::fs::create_dir_all(dir).unwrap();
-        Spill { dir: dir.into(), files: Default::default() }
+        Spill { dir: dir.into(), files: Default::default(), bytes: 0 }
     }
-    /// (An id under 2^40, five bytes; its code * 8 + theme under 2^40 and its block under
-    /// 2^16, seven.)
-    pub fn add(&mut self, id: i64, c: u64, block: u32) {
+    /// A tile's (id, theme, block)s, its code `code`: a run in each file its ids are in.
+    pub fn tile(&mut self, code: u64, ids: &[(i64, u8, u32)]) {
         use std::io::Write;
-        assert!((0..1 << 40).contains(&id) && c < 1 << 40, "ids index: id {id}, code {c}");
-        let b = id as u64 >> BUCKET_BITS;
-        let dir = &self.dir;
-        let f = self.files.entry(b).or_insert_with(|| std::io::BufWriter::new(std::fs::File::create(format!("{dir}/{b}")).unwrap()));
-        let v = c << 16 | block.min(0xffff) as u64;
-        f.write_all(&(id as u64).to_le_bytes()[..5]).unwrap();
-        f.write_all(&v.to_le_bytes()[..7]).unwrap();
+        let mut ids: Vec<(i64, u8, u32)> = ids.to_vec();
+        ids.sort_unstable_by_key(|r| r.0);
+        let dir = self.dir.clone();
+        for run in ids.chunk_by(|a, b| a.0 >> BUCKET_BITS == b.0 >> BUCKET_BITS) {
+            assert!(run[0].0 >= 0, "ids index: id {}", run[0].0);
+            let mut out = Vec::with_capacity(run.len() * 4 + 16);
+            put(&mut out, code);
+            put(&mut out, run.len() as u64);
+            let mut prev = 0i64;
+            for &(id, theme, block) in run {
+                put(&mut out, (id - prev) as u64);
+                put(&mut out, block as u64 * 8 + theme as u64);
+                prev = id;
+            }
+            let b = run[0].0 as u64 >> BUCKET_BITS;
+            let f = self.files.entry(b).or_insert_with(|| std::io::BufWriter::new(std::fs::File::create(format!("{dir}/{b}")).unwrap()));
+            f.write_all(&out).unwrap();
+            self.bytes += out.len() as u64;
+        }
     }
     /// Writes `path` (its name in index.json: `file`) from them, IDS_BLOCK (block) an
     /// encoded block and PAGE_BLOCKS (page) a page; its files removed. What index.json says.
     pub fn encode(self, block: usize, page: usize, path: &str, file: &str) -> Map<String, Value> {
         use rayon::prelude::*;
         use std::io::Write;
-        let Spill { dir, files } = self;
+        let Spill { dir, files, .. } = self;
         let tmp = format!("{path}.blocks");
         let mut bw = std::io::BufWriter::new(std::fs::File::create(&tmp).unwrap());
         let mut heads: Vec<(i64, usize)> = Vec::new(); // each block's first id and length
@@ -171,9 +186,23 @@ impl Spill {
             let at = format!("{dir}/{b}");
             let bytes = std::fs::read(&at).unwrap();
             std::fs::remove_file(&at).unwrap();
-            let le = |x: &[u8]| x.iter().rev().fold(0u64, |v, &b| v << 8 | b as u64);
-            let mut v: Vec<(i64, u64, u32)> = bytes.par_chunks_exact(12).map(|x| { let w = le(&x[5..]); (le(&x[..5]) as i64, w >> 16, (w & 0xffff) as u32) }).collect();
+            // (Its runs: each a tile's code, its count, then each id's gap and block * 8 + theme.)
+            let n = varints(&bytes);
             drop(bytes);
+            let mut v: Vec<(i64, u64, u32)> = Vec::new();
+            let mut i = 0;
+            while i < n.len() {
+                let (code, count) = (n[i], n[i + 1] as usize);
+                i += 2;
+                let mut id = 0i64;
+                for _ in 0..count {
+                    id += n[i] as i64;
+                    let (block, theme) = (n[i + 1] / 8, n[i + 1] % 8);
+                    v.push((id, code * 8 + theme, block as u32));
+                    i += 2;
+                }
+            }
+            drop(n);
             // (By id, its deepest tile first, else its first: raw's, for relations.)
             v.par_sort_by(|a, b| a.0.cmp(&b.0).then((b.1 / 8 % 16).cmp(&(a.1 / 8 % 16))).then(a.1.cmp(&b.1)));
             v.dedup_by_key(|r| r.0);
@@ -266,10 +295,15 @@ mod tests {
         let d = dir.to_str().unwrap().to_string();
         let mut s = Spill::new(&format!("{d}/spill"));
         let want: Vec<(i64, u64, u32)> = vec![(1, code(12, 1, 2) * 8, 1), (3, code(12, 3, 3) * 8 + 4, 0), (5, code(12, 9, 9) * 8 + 5, 7), (8, code(10, 2, 2) * 8 + 6, 2), (13, code(12, 1, 1) * 8 + 1, 0), (1 << 30, code(14, 9000, 9000) * 8 + 4, 3), (900_000_000_001, code(0, 0, 0) * 8, 0)];
+        // (By tile, as themed writes them, a tile's ids in no order.)
+        let mut tiles: std::collections::BTreeMap<u64, Vec<(i64, u8, u32)>> = Default::default();
         for &(id, c, k) in want.iter().rev() {
-            s.add(id, c, k);
+            tiles.entry(c / 8).or_default().push((id, (c % 8) as u8, k));
         }
-        s.add(5, code(6, 1, 1) * 8 + 5, 1);
+        tiles.entry(code(6, 1, 1)).or_default().push((5, 5, 1));
+        for (c, ids) in &tiles {
+            s.tile(*c, ids);
+        }
         let path = format!("{d}/ways.bin");
         let m = s.encode(2, 2, &path, "ways.bin");
         assert_eq!((m["count"].as_u64(), m["blocks"].as_u64(), m["pages"].as_u64()), (Some(7), Some(4), Some(2)));
