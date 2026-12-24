@@ -38,7 +38,7 @@ export const TABLES = {
       ["street", "Its <code>addr:street</code>: <code>= 'Northlake Drive'</code> or <code>like 'northlake%'</code>.", "read"],
       ["city", "Its <code>addr:city</code>, when present."],
       ["osm", "The OSM feature with this address, as <code>'w2034991'</code> (way), <code>'r…'</code> (relation) or <code>'n…'</code> (node). Join to <code>pois</code> with <code>p.osm = a.osm</code> (pois needs its own box)."],
-      ["kind", "What it is: <code>building=house</code>, <code>entrance=main</code>, <code>amenity=cafe</code>… A building and its entrance with the same address are two rows; <code>kind not like 'entrance=%'</code> leaves out the entrances."],
+      ["kind", "What it is: <code>building=house</code>, <code>amenity=cafe</code>…; null for a bare address point."],
       ["town", "The city, town, village or hamlet it's in, or nearest to, computed by finding the administrative boundary that contains its lat/lon."],
       ["region", "Its town's region (OSM <code>admin_level</code> 4), in English where OSM has it."],
       ["country", "Its town's country (OSM <code>admin_level</code> 2), in English where OSM has it."],
