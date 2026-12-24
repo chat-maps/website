@@ -90,6 +90,28 @@ test("sql biggest: the biggest lakes first, as every lake sorted, from fewer of 
   }
 });
 
+test("sql biggest: two kinds at once (#880), the biggest of either first, each once", async () => {
+  const { dir, open } = build(true);
+  try {
+    const q = { rules: [{ natural: "water" }, { leisure: "park" }], bbox: [-82, 42, -79, 45], fields: ["osm", "area"], later: true };
+    forTests.use(await open({ kinds: 0, choose: false }));
+    const all = (await forTests.pois(q)).chunks[0];
+    const want = cells(all, "osm").map((osm, i) => [osm, +cells(all, "area")[i]]).sort((a, b) => b[1] - a[1]);
+    assert.equal(want.length, 800);
+    forTests.use(await open({ kinds: 0, choose: false }));
+    let res = await forTests.pois({ ...q, biggest: true, limit: 5 });
+    const got = [];
+    const take = (r) => { const c = r.chunks[0]; cells(c, "osm").forEach((osm, i) => osm && got.push([osm, +cells(c, "area")[i]])); };
+    take(res);
+    assert.ok(got.length >= 5);
+    while (!res.done) { res = await forTests.more({ scan: res.scan }); take(res); }
+    assert.deepEqual(got.map(([, s]) => s), want.map(([, s]) => s), "every lake and park, biggest first");
+    assert.equal(new Set(got.map(([osm]) => osm)).size, 800, "each once");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("sql biggest: without a by-kind copy, every row read, then in that order", async () => {
   const { dir, open } = build(false);
   try {
@@ -147,9 +169,17 @@ test("sql biggest: order by size_m2 desc with a kind and a limit, the reader's o
     assert.equal(rows.length, /limit/.test(order) ? 3 : 4, order);
   }
   assert.deepEqual(run(`select osm from pois where ${HERE} order by size_m2 limit 2`), [["w3"], ["w1"]]);
-  // (An in's, #868: a value at a time, so SQLite sorts.)
-  assert.deepEqual(run(`select osm, size_m2 from pois where tags ->> 'natural' in ('water', 'wetland') and within(geom, 'K') order by size_m2 desc limit 3`), [["w2", 900], ["w4", 300], ["w1", 50]]);
-  assert.ok(!asks.find((q) => q.rules).biggest, "an in's");
+  // (An in's, #880: its values at once, one read of them all, biggest first.)
+  for (const where of ["tags ->> 'natural' in ('water', 'wetland')", "(tags ->> 'natural' = 'water' or tags ->> 'natural' = 'wetland')"]) {
+    assert.deepEqual(run(`select osm, size_m2 from pois where ${where} and within(geom, 'K') order by size_m2 desc limit 3`), [["w2", 900], ["w4", 300], ["w1", 50]], where);
+    const q = asks.filter((x) => x.rules);
+    assert.equal(q.length, 1, `one read (${where})`);
+    assert.ok(q[0].biggest, `biggest (${where})`);
+    assert.deepEqual(q[0].rules, [{ natural: "water" }, { natural: "wetland" }], where);
+  }
+  // (Without the order: a value at a time, as before.)
+  run(`select osm from pois where tags ->> 'natural' in ('water', 'wetland') and within(geom, 'K')`);
+  assert.equal(asks.filter((x) => x.rules).length, 2, "an in's, a value at a time");
 });
 
 test("sql biggest: anywhere, by a kind key's tag, the world's biggest first, as that kind", () => {
