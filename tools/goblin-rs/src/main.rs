@@ -63,6 +63,7 @@ mod tagindex;
 mod records;
 mod simplify;
 mod square;
+mod qrank;
 mod themed;
 mod themes;
 mod tile;

@@ -75,6 +75,13 @@ for (const t of index.tiles) {
       const { "@size": _, ...rest } = g.tags;
       g.tags = rest;
     }
+    // (A record's popularity, the build's own tag with QRANK (qrank.rs pop_tag, #869): a
+    // rank, then as the sidecar has it, without.)
+    if (g.tags && "@pop" in g.tags && !(w.tags && "@pop" in w.tags)) {
+      if (!/^[1-9]\d{0,2}$/.test(g.tags["@pop"]) || !g.tags.wikidata) fail(`tile ${t.tip}: ${key(w)}: @pop ${g.tags["@pop"]}, wikidata ${g.tags.wikidata}`);
+      const { "@pop": _, ...rest } = g.tags;
+      g.tags = rest;
+    }
     if (g.b && isDeepStrictEqual(g.b, ownBox.get(key(w)))) g.b = w.b;
     // (A huge shape's box, in its chunk, to 1e-5°.)
     if (g.b && w.b && g.b.length === w.b.length && g.b.every((v, i) => Math.abs(v - w.b[i]) <= 1.01e-5)) g.b = w.b;

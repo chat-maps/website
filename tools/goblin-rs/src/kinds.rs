@@ -9,6 +9,7 @@
 // reads from the tiles, as ever: their heads or columns say which.) With COPY=areas, the
 // named-areas copy (#383); with COPY=both, both, from one read of the sidecar (TMP_DIR, if
 // set, a copy's with -kinds or -areas after it).
+// QRANK: its records' "@pop", as themed's (qrank.rs, #869).
 // SIDECAR_DIR: the tiles GOBLIN_DIR was made from (goblin-rs themed), read again here the
 // same way, so a block's records are the tiles' own. Writes into GOBLIN_DIR kinds.N.pack
 // and kinds.json, and lists them in its index.json ("kinds"). In two passes: the tiles'
@@ -460,6 +461,10 @@ fn split(c: &Ctx, ext: &str, k: usize, out: &mut [HashMap<u64, Vec<u8>>], sizes:
             // packs' records have it (themed.rs size_tag): the reader reads the shape apart.)
             if r.g.as_ref().is_some_and(is_big) || r.o.as_ref().is_some_and(is_big) {
                 size_tag(&mut r.tags, r.g.as_ref().or(r.o.as_ref()));
+            }
+            // (Its popularity, as the packs' records have it: themed.rs, #869.)
+            if let Some(q) = crate::qrank::table() {
+                crate::qrank::pop_tag(&mut r.tags, q);
             }
             let big_g = if r.g.as_ref().is_some_and(is_big) {
                 r.sq = None;

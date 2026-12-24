@@ -8,7 +8,9 @@
 // them there). Tiles in quadtree order (#432, js/goblin/tilesbin.js inTileOrder). goblin-14:
 // with BLOCK (bytes, 32 kB unless set; 0, none; #724), a theme of more than two blocks' bytes in blocks along a Hilbert curve, each
 // gzipped on its own, t.blocks their sizes and boxes: a small box reads the blocks it meets.
-//   goblin-rs themed SIDECAR_DIR OUTDIR   [JOBS, PART_MAX, KEYS=all, ROOT, BLOCK]
+//   goblin-rs themed SIDECAR_DIR OUTDIR   [JOBS, PART_MAX, KEYS=all, ROOT, BLOCK, QRANK]
+// QRANK (as goblin-rs names takes it, qrank.rs): each record with a wikidata item its rank as
+// "@pop" (#869), and index.json's popularity "@pop", so pois' popularity is the record's own.
 // (CI reads the packs back with the browser's decoder, tools/goblin/roundtrip.mjs, #491.)
 
 use crate::codec::{encode, Rec};
@@ -242,7 +244,12 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4]
     records.retain(|r| !shape_only(r));
     // (A huge shape the reader reads apart, #856: its area as a tag, of the shape it has once
     // read: g, else o. Before the tiles' keys are counted.)
+    // (And its popularity, with QRANK, #869: its wikidata item's rank, as "@pop".)
+    let q = crate::qrank::table();
     for r in &mut records {
+        if let Some(q) = q {
+            crate::qrank::pop_tag(&mut r.tags, q);
+        }
         if r.g.as_ref().is_some_and(is_big) || r.o.as_ref().is_some_and(is_big) {
             size_tag(&mut r.tags, r.g.as_ref().or(r.o.as_ref()));
         }
@@ -758,6 +765,10 @@ pub fn run(src: &str, out: &str) {
     }
     o.insert("themes".into(), THEMES.iter().map(|&t| Value::from(t)).collect());
     o.insert("kindKeys".into(), kind_keys_json(&kind_weights_all));
+    // (Its records' popularity is theirs, "@pop" (#869): the reader looks up none by area.)
+    if crate::qrank::table().is_some() {
+        o.insert("popularity".into(), "@pop".into());
+    }
     std::fs::write(format!("{out}/keycounts.json.zst"), key_counts_json(&key_counts_all)).unwrap();
     let mut s = String::new();
     js_json(&mut s, &index);
