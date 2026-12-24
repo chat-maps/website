@@ -425,7 +425,11 @@ export function osmSummary(tags) {
 // tag_is(tags, 'key'), no =: tags ->> 'key' is not null, 1 or 0 (#867).
 function tagIs(tags, t) {
   if (t == null) return null;
-  const o = tags == null ? null : JSON.parse(tags), [k, v] = tagOf(t);
+  const [k, v] = tagOf(t);
+  // (Its key nowhere in the text, and no escapes that could spell it: not there, with no
+  // JSON read. Most rows, for most keys.)
+  if (typeof tags === "string" && !tags.includes(JSON.stringify(String(k)).slice(1, -1)) && !tags.includes("\\")) return String(t).includes("=") ? null : 0;
+  const o = tags == null ? null : JSON.parse(tags);
   const x = o && typeof o === "object" && !Array.isArray(o) && Object.hasOwn(o, k) ? o[k] : null;
   if (!String(t).includes("=")) return +(x != null);
   if (tags == null) return null;

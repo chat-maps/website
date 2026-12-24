@@ -9,7 +9,19 @@ test("tagEqAsTagIs: tags ->> 'k' = 'v' (or ==, a $. path, an alias) as tag_is", 
   assert.equal(tagEqAsTagIs("select osm from pois where tags ->> 'amenity' = 'cafe'"), "select osm from pois where tag_is(tags, 'amenity=cafe')");
   assert.equal(tagEqAsTagIs("select * from pois p where p.tags->>'$.\"addr:street\"'=='King' and 1"), "select * from pois p where tag_is(p.tags, 'addr:street=King') and 1");
   assert.equal(tagEqAsTagIs("where not tags ->> '$.name' = 'O''Brien' or x"), "where not tag_is(tags, 'name=O''Brien') or x");
-  assert.equal(tagEqAsTagIs("select (tags ->> 'a' = 'b'), tags ->> 'c' = 'd' as e"), "select (tag_is(tags, 'a=b')), tag_is(tags, 'c=d') as e");
+  assert.equal(tagEqAsTagIs("select * from pois where (tags ->> 'a' = 'b') and tags ->> 'c' = 'd'"), "select * from pois where (tag_is(tags, 'a=b')) and tag_is(tags, 'c=d')");
+});
+
+// Only in a where or an on: elsewhere SQLite's ->> is quicker than tag_is (JSON read in JS).
+test("tagEqAsTagIs: only in a where or an on, not a select's columns", () => {
+  assert.equal(tagEqAsTagIs("select (tags ->> 'a' = 'b'), tags ->> 'c' = 'd' as e from pois"), "select (tags ->> 'a' = 'b'), tags ->> 'c' = 'd' as e from pois");
+  assert.equal(tagEqAsTagIs("select tags ->> 'a' = 'b' as x from pois where tags ->> 'c' = 'd' order by tags ->> 'e' = 'f'"), "select tags ->> 'a' = 'b' as x from pois where tag_is(tags, 'c=d') order by tags ->> 'e' = 'f'");
+  assert.equal(tagEqAsTagIs("select * from pois a join pois b on b.tags ->> 'k' = 'v' and b.osm = a.osm"), "select * from pois a join pois b on tag_is(b.tags, 'k=v') and b.osm = a.osm");
+  // (A CTE's where, and a subquery's in a where.)
+  assert.equal(tagEqAsTagIs("with x as (select tags ->> 'o' = 'y' as o from junctions where tags ->> 'h' = 'r') select * from x"), "with x as (select tags ->> 'o' = 'y' as o from junctions where tag_is(tags, 'h=r')) select * from x");
+  assert.equal(tagEqAsTagIs("select 1 from pois a where exists (select 1 from pois s where s.tags ->> 'h' is not null)"), "select 1 from pois a where exists (select 1 from pois s where tag_is(s.tags, 'h'))");
+  // (A case in the where: still the where's.)
+  assert.equal(tagEqAsTagIs("select 1 from pois where case when tags ->> 'a' = 'b' then 1 end"), "select 1 from pois where case when tag_is(tags, 'a=b') then 1 end");
 });
 
 test("tagEqAsTagIs: brackets, the value first, json_extract, is not null (#867)", () => {

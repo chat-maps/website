@@ -54,12 +54,15 @@ const isEq = (k) => k?.s === "=" || k?.s === "==";
 
 /** The SQL with each test of a tag's value (as above) as tag_is(tags, 'key=value'):
  *  value = 'v' (or 'v' = value); and value is not null (or notnull, not null) as
- *  tag_is(tags, 'key'), the key there with any value. */
+ *  tag_is(tags, 'key'), the key there with any value. Only in a where or an on, where a
+ *  table can take it: elsewhere (a select's columns, a case), SQLite's own ->> is quicker
+ *  than tag_is, which reads the tags' JSON in JS, each row. */
 export function tagEqAsTagIs(sql) {
   const ks = tokens(sql);
+  const inClause = clauses(ks);
   let out = "", from = 0;
   for (let i = 0; i < ks.length; i++) {
-    if (!beforeOk(ks[i - 1])) continue;
+    if (!inClause[i] || !beforeOk(ks[i - 1])) continue;
     let e = tagValue(ks, i), val = null, end;
     if (e && isEq(ks[e.end]) && ks[e.end + 1]?.t === "str") [val, end] = [ks[e.end + 1], e.end + 2];
     else if (e && isWord(ks[e.end], "IS") && isWord(ks[e.end + 1], "NOT") && isWord(ks[e.end + 2], "NULL")) end = e.end + 3;
@@ -74,6 +77,24 @@ export function tagEqAsTagIs(sql) {
     i = end - 1;
   }
   return out + sql.slice(from);
+}
+
+// Which tokens are in a where or an on (any bracket within it too): true at each.
+function clauses(ks) {
+  const out = new Array(ks.length).fill(false);
+  for (let i = 0; i < ks.length; i++) {
+    if (!isWord(ks[i], "WHERE", "ON")) continue;
+    let depth = 0, j = i + 1;
+    for (; j < ks.length; j++) {
+      const k = ks[j];
+      if (k.s === "(" || isWord(k, "CASE")) depth++;
+      else if (k.s === ")" || isWord(k, "END")) { if (depth === 0) break; depth--; }
+      else if (depth) continue;
+      else if (k.s === ";" || k.s === "," || isWord(k, ...ENDS)) break;
+    }
+    for (let k = i + 1; k < j; k++) out[k] = true;
+  }
+  return out;
 }
 
 // A where's or an on's own conditions, the ones and'd at its top (#867, #868): [from, to]

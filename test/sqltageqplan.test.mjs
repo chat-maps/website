@@ -161,3 +161,19 @@ test("tag_is: ->>'s =, NULL where the key isn't there", () => {
   assert.equal(tagIs(JSON.stringify({ a: null }), "a"), 0);
   assert.equal(tagIs(null, "amenity"), 0);
 });
+
+// tag_is skips reading the JSON when the key isn't in its text: the same answers as SQLite's
+// ->> all the same, a key inside a value or escaped in the text included.
+test("tag_is: as SQLite's ->>, its quick way included", () => {
+  const texts = [
+    JSON.stringify({ amenity: "cafe" }), JSON.stringify({ note: "shop here", amenity: "cafe" }), JSON.stringify({ name: "amenity" }),
+    '{"\\u0073hop":"bakery"}', JSON.stringify({ 'a"b': "x" }), JSON.stringify({ shop: null }), "{}", "[1,2]", "5", JSON.stringify({ oneway: "yes" }),
+  ];
+  const tests = ["shop=bakery", "shop", "amenity=cafe", "amenity", 'a"b=x', 'a"b', "oneway=yes", "oneway=no", "name=amenity"];
+  for (const t of texts) for (const x of tests) {
+    const [k, v] = x.split("=");
+    const path = `$."${k.replaceAll('"', '\\"')}"`;
+    const want = db.selectValue(v == null ? "select json_extract(?, ?) is not null" : "select json_extract(?, ?) = ?", v == null ? [t, path] : [t, path, v]);
+    assert.equal(tagIs(t, x), want ?? null, `${t} ${x}`);
+  }
+});
