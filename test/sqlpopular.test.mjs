@@ -28,6 +28,11 @@ for (let i = 0; i < 800; i++) {
   if (i % 10 !== 0) { tags.wikidata = `Q${q}`; csv.push(`Q${q},${Math.round(10 ** (1 + 6 * rand()))}`); }
   records.push({ t: "n", id: 1000 + i, tags, p: [-81.8 + 2.6 * rand(), 42.2 + 2.6 * rand()] });
 }
+// And buildings, one with a kind's key: the copy holds some of theirs (covers), none a museum.
+for (let i = 0; i < 200; i++) {
+  const x = -81.8 + 2.6 * rand(), y = 42.2 + 2.6 * rand(), d = 0.0002;
+  records.push({ t: "w", id: 5000 + i, tags: { building: "yes", ...(i ? {} : { power: "substation" }) }, g: { type: "Polygon", coordinates: [[[x, y], [x + d, y], [x + d, y + d], [x, y + d], [x, y]]] } });
+}
 
 const build = (qrank) => {
   const dir = mkdtempSync(join(tmpdir(), "popular-"));
@@ -40,7 +45,9 @@ const build = (qrank) => {
   goblin(["themed", join(dir, "src"), out], { env, stdio: "ignore" });
   // (Small blocks and pieces: many of each, as a country's are.)
   goblin(["kinds", join(dir, "src"), out], { env: { ...env, BLOCK_KB: "1", DIR_KB: "0.5", ROOT: "4", TOP: "4", CAP: "1", CAP_BLOCK: "1", CELL_MAX: "2000" }, stdio: "ignore" });
+  const asked = [];
   const fetch = async (url, opts) => {
+    asked.push(url.slice("base/".length).split("?")[0]);
     const all = readFileSync(join(out, url.slice("base".length).split("?")[0]));
     const m = /^bytes=(\d+)-(\d+)$/.exec(opts?.headers?.Range || "");
     return m ? new Response(all.subarray(+m[1], +m[2] + 1), { status: 206 }) : new Response(all);
@@ -48,7 +55,7 @@ const build = (qrank) => {
   let via = fetch;
   const open = async (o = {}) => { via = fetch; const g = await openGoblin("base", { fetch: (u, x) => via(u, x), ...o }); via = (u, x) => forTests.mapFetch(u, x); return g; };
   globalThis.fetch = fetch;
-  return { dir, open };
+  return { dir, open, asked };
 };
 const cells = (chunk, f) => new TextDecoder().decode(chunk.cols[f].bytes).split("\u0001");
 
@@ -80,6 +87,21 @@ test("sql popular: the most popular museums first, as every museum sorted, from 
     while (!res.done) { res = await forTests.more({ scan: res.scan }); take(res); }
     assert.deepEqual(got.map(([, p]) => p), want.map(([, p]) => p));
     assert.equal(new Set(got.map(([osm]) => osm)).size, 400);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("sql popular: a page's first query reads only the by-kind copy, no ranks and no tiles", async () => {
+  const { dir, asked } = build(true);
+  try {
+    const covers = JSON.parse(readFileSync(join(dir, "out/kinds.json"))).covers;
+    assert.ok(covers.buildings?.includes("power") && !covers.buildings.includes("tourism"), JSON.stringify(covers));
+    // (The map's data not opened yet: before, the name index's ranks were read for it.)
+    forTests.cold("base");
+    const res = await forTests.pois({ rules: [{ tourism: "museum" }], bbox: [-82, 42, -79, 45], fields: ["osm", "flags"], later: true, biggest: "pop", limit: 5 });
+    assert.ok(res.chunks[0].n >= 5);
+    assert.deepEqual([...new Set(asked)].filter((f) => f !== "index.json" && !f.startsWith("kinds.")), [], "no building's a museum, as the build says: no tiles asked");
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
