@@ -8,7 +8,7 @@
 
 import { openGob, DEFAULT_GOB_URL, GobChangedError } from "../../gob/index.js";
 import { openGoblin, shapesAnswer } from "../../goblin/index.js";
-import { hintsOf, themeOf, THEMES, PIECE } from "../../goblin/themes.js";
+import { hintsOf } from "../../goblin/themes.js";
 import { planned, plannedBy, sized } from "../../goblin/plan.js";
 import { cacheStore } from "./tilestore.js";
 import { enrichLayer, looksUp, virtualKeys, pluginsFor, placesOfKind, placesLike, sourcePlugin, describeSource } from "../plugins/index.js";
@@ -17,8 +17,6 @@ import { fromBrief } from "../../shared/brief.js";
 import { joinParts } from "../../shared/pause.js";
 import { makeFilter, filterFor, norm } from "../../shared/filters.js";
 import { keepInArea, inArea } from "../../shared/area.js";
-import { looseEnds, gapFillers } from "./gaps.js";
-import { boxesAround, unionOf } from "./near.js";
 import { buildingOutlines } from "./buildingrels.js";
 import { WALK_RULES } from "./routing.js";
 import { boundaryOf, parentsOf } from "../../shared/boundaries.js";
@@ -361,7 +359,7 @@ export function combinedProgress(tiles, shapes) {
 /**
  * The progress line for layers read at once: their tiles (combinedProgress)
  * while any still has some to read, or hasn't begun; then what those not done
- * are doing (`steps[i]`: "joining gaps"; null once done).
+ * are doing (`steps[i]`: "finding outlines"; null once done).
  */
 export function layersDetail(tiles, shapes, steps) {
   const reading = tiles.some((p, i) => steps[i] !== null && (!p || p.done < p.total));
@@ -711,8 +709,8 @@ export async function countryAt([x, y], countries, { signal, ...opts } = {}) {
  * (js/map/plugins/): { geojson, fields (as js/map/plugins/ resolves them), stats,
  * later: a promise of more facts, or null }. `heightAt` (point, zoom): for
  * plugins that use heights. `area`: the area's outline (js/shared/area.js), if known, for plugins that fit to it.
- * `onFirst(geojson)`: its features as read, to draw while its gaps are joined
- * and its plugins look things up (issue #286); not called when there's
+ * `onFirst(geojson)`: its features as read, to draw while
+ * its plugins look things up (issue #286); not called when there's
  * nothing to wait for, or when what's drawn would change (a filter on a
  * plugin's fact, ski areas drawn from their runs). Copies: the features
  * returned are others.
@@ -733,12 +731,12 @@ export async function fetchLayer(layer, bbox, { onProgress, signal, heightAt, ar
   };
   // Features with any of these house numbers, to place rows by address (js/map/plugins/sheet).
   const addresses = async (b, numbers) => (await query({ bbox: b, filter: ["address", numbers], signal, maxExtraTiles: 0 })).features;
-  // After its tiles, what it's doing (joining gaps, a plugin's lookups), for the progress line.
+  // After its tiles, what it's doing (outlines, a plugin's lookups), for the progress line.
   const onStep = (step) => onProgress?.({ phase: "step", step });
   // Places drawn otherwise as areas (a ski area that's a site=piste relation of its runs: js/map/plugins/skiareas.js).
   const shapes = !layer.source && placesLike(layer)?.shapes;
   const first = onFirst && !shapes && !virtualKeys(layer).length
-    ? (features, more) => { if (more || looksUp(layer)) onFirst({ type: "FeatureCollection", features: features.map((f) => ({ ...f, properties: { ...f.properties } })) }); }
+    ? (features) => { if (looksUp(layer)) onFirst({ type: "FeatureCollection", features: features.map((f) => ({ ...f, properties: { ...f.properties } })) }); }
     : null;
   const { stats, ...geojson } = await layerFeatures(layer, bbox, { onProgress, onStep, signal, heightAt, osm, addresses, area, first });
   if (shapes) { onStep("finding outlines"); geojson.features = await shapes(geojson.features, outlineOf); }
@@ -767,71 +765,6 @@ export async function walkways(bbox, { signal } = {}) {
   return (await query({ bbox, filter: ["rules", WALK_RULES], signal })).features;
 }
 
-// Gap filling: metres round a loose end looked in, and in at most this many boxes (small
-// ones: BC's ski runs, 35 boxes read 332 tiles, 187 boxes 143).
-const GAP_PAD = 5;
-const GAP_BOXES = 200;
-
-// The sidecar's themes (js/goblin/themes.js, as bits) gaps are looked for in: roads, and
-// the one most of the layer's own named lines are in (a river's, a ski run's). The others
-// have next to none: over twelve layers, the same ways joined but for a few round closed or
-// planned roads, and London's cycleways read half as much (#983).
-export function gapThemes(features, loose) {
-  const n = THEMES.map(() => 0);
-  for (const f of features) if (f.geometry?.type === "LineString" && loose.has(f.properties.name)) n[themeOf({ t: "w", tags: f.properties })]++;
-  const main = n.indexOf(Math.max(...n));
-  // (poi: its pieces by kind, too.)
-  return (1 << THEMES.indexOf("roads")) | (main ? 1 << main : 1 | (-1 << PIECE));
-}
-
-// The ways of `names` connected to the loose ends (js/map/core/gaps.js looseEnds),
-// however many ways on: looked for round the ends, then round the ways found
-// there, and so on, not in the whole box (Utah's ski runs: all of Utah, #282).
-// Kept to `bbox`, as the whole box's query was. Looked round further only from the
-// ways joined to a point looked round (joined ways share one), not from every way of a
-// name in the boxes, which are bigger than the points: a common name ("Raven") is on many
-// ways there. Nor from `own`, the layer's. (BC's ski runs: 19 rounds over 107 MB, 10.3 s;
-// now 8 over 30 MB, 2.9 s, the same ways joined.)
-async function nearLooseEnds(names, loose, bbox, signal, own = new Set(), themes = undefined) {
-  const key = (p) => `${p[0]},${p[1]}`;
-  const clip = (b) => [Math.max(b[0], bbox[0]), Math.max(b[1], bbox[1]), Math.min(b[2], bbox[2]), Math.min(b[3], bbox[3])];
-  let points = names.flatMap((n) => [...loose.get(n)].map((k) => k.split(",").map(Number)));
-  const seen = new Set(points.map(key));
-  const found = new Map();
-  const reached = new Set();
-  const waiting = new Map(); // point -> ways found there, not joined to one looked round (yet)
-  while (points.length) {
-    const boxes = boxesAround(points, GAP_PAD, { max: GAP_BOXES }).map(clip).filter((b) => b[0] <= b[2] && b[1] <= b[3]);
-    if (!boxes.length) break;
-    const fs = (await query({ bbox: unionOf(boxes), boxes, filter: ["names", names], signal, maxExtraTiles: 0, themes })).features;
-    const joined = [];
-    for (const f of fs) {
-      const id = `${f.properties["@type"]}/${f.properties["@id"]}`;
-      if (found.has(id) || own.has(id)) continue;
-      found.set(id, f);
-      if (f.geometry?.type !== "LineString") continue;
-      if (f.geometry.coordinates.some((p) => seen.has(key(p)))) joined.push(id);
-      else for (const p of f.geometry.coordinates) { const k = key(p); if (!waiting.has(k)) waiting.set(k, []); waiting.get(k).push(id); }
-    }
-    // Along the joined ways, and the ways found before that they join.
-    points = [];
-    while (joined.length) {
-      const id = joined.pop();
-      if (reached.has(id)) continue;
-      reached.add(id);
-      for (const p of found.get(id).geometry.coordinates) {
-        const k = key(p);
-        if (seen.has(k)) continue;
-        seen.add(k);
-        points.push(p);
-        joined.push(...(waiting.get(k) || []));
-        waiting.delete(k);
-      }
-    }
-  }
-  return [...found.values()];
-}
-
 // The layer's own features: from its plugin (js/map/plugins/: features), or the GOB.
 async function layerFeatures(layer, bbox, { onProgress, onStep, signal, heightAt, osm, addresses, area, first }) {
   if (!layer.source) {
@@ -839,21 +772,8 @@ async function layerFeatures(layer, bbox, { onProgress, onStep, signal, heightAt
     const fc = await query({ bbox, filter: layerQuery(layer), ...(coarseFor(layer) && { coarseShapes: true }), onProgress, signal });
     // Building relations as their outlines, not their members' lines (js/map/core/buildingrels.js).
     fc.features = buildingOutlines(fc.features);
-    // Gaps in its named lines, where OSM tags a stretch otherwise (a trail's
-    // asphalt stretch): ways of the same name that join two loose ends (js/map/core/gaps.js).
-    const loose = looseEnds(fc.features);
-    // (Every name's: looked for round its ends only, so 1,582 names in Utah cost
-    // about what 500 did, #282.)
-    const names = [...loose.keys()];
-    // Drawn now, if more is to come: gaps to join, or a plugin's lookups.
-    first?.(fc.features, names.length > 0);
-    if (names.length) {
-      onStep?.("joining gaps");
-      const own = new Set(fc.features.map((f) => `${f.properties["@type"]}/${f.properties["@id"]}`));
-      const fillers = gapFillers(fc.features, await nearLooseEnds(names, loose, bbox, signal, own, gapThemes(fc.features, loose)));
-      fc.features.push(...fillers);
-      if (fillers.length) fc.stats = { ...fc.stats, gapsFilled: fillers.length };
-    }
+    // Drawn now, if more is to come: a plugin's lookups.
+    first?.(fc.features);
     return fc;
   }
   const p = sourcePlugin(layer);

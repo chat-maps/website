@@ -63,7 +63,7 @@ pub fn query_keys(root: &Path) -> HashSet<String> {
             files.push(p.to_path_buf());
         }
     }
-    for p in ["js/map/plugins", "js/shared/filters.js", "js/shared/rules.js", "js/map/core/routing.js", "js/map/core/featureinfo.js", "js/map/core/gaps.js", "js/map/core/data.js"] {
+    for p in ["js/map/plugins", "js/shared/filters.js", "js/shared/rules.js", "js/map/core/routing.js", "js/map/core/featureinfo.js", "js/map/core/data.js"] {
         add(&root.join(p), &mut files);
     }
     let a = Regex::new(r#"["']([a-z][a-z0-9_:]*)["']\s*:"#).unwrap();

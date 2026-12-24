@@ -2638,7 +2638,7 @@ async function fetchLayers(ids, { suggest = false, offerParts = false } = {}) {
   const done = layers.map(() => 0);
   // Each one's latest progress: the line shows them all, summed, not whichever
   // spoke last (a jumping "tile M of N").
-  // And what each is doing after its tiles ("joining gaps"; true: reading them, null: done).
+  // And what each is doing after its tiles ("finding outlines"; true: reading them, null: done).
   const tiles = layers.map(() => null), shapes = layers.map(() => null), steps = layers.map(() => true);
   let left = n;
   const busy = (detail) => setBusy(true, n > 1 ? `Reading ${n} layers (${n - left} done)` : `Reading ${layers[0].label || layers[0].conceptName}`, { fraction: done.reduce((a, b) => a + b, 0) / n, detail });
@@ -2667,7 +2667,7 @@ async function fetchLayers(ids, { suggest = false, offerParts = false } = {}) {
         asked = withBrands(l, codes, lists);
         logEvent("data", `${l.id} brands: ${codes.join(", ") || "none, no country known"}`);
       }
-      // Drawn as read, while its gaps are joined and its facts looked up
+      // Drawn as read, while its facts are looked up
       // (issue #286); not when it's filtered or coloured by one of those facts.
       // (Plugins' layers use the area to read: they wait for it.)
       const early = l.source ? await areaReady : undefined;
