@@ -1037,11 +1037,13 @@ function showSide(tab) {
 // (Phone or not decides where the panel's parts show.)
 matchMedia("(max-width: 760px)").addEventListener("change", () => renderSide());
 const inspect = (id) => { state.inspecting = id; if (id || state.sideTab === "layer") showSide("layer"); else renderSide(); };
-// A layer the chat added, else one it changed: its panel opened (the last, if several).
-// Not for a message that only removed layers, or moved the area.
+// A layer the chat added, else one whose things it changed (its filters, what it is):
+// its panel opened (the last, if several). Not for its look alone ("make parks red",
+// "hide parks": its style), its name, a removal or the area.
 function inspectChanged(before) {
-  const old = new Map(before.layers.map((l) => [l.id, JSON.stringify(l)]));
-  const changed = state.spec.layers.filter((l) => old.get(l.id) !== JSON.stringify(l));
+  const what = ({ style, label, ...l }) => JSON.stringify(l);
+  const old = new Map(before.layers.map((l) => [l.id, what(l)]));
+  const changed = state.spec.layers.filter((l) => old.get(l.id) !== what(l));
   const added = changed.filter((l) => !old.has(l.id));
   const l = (added.length ? added : changed).at(-1);
   if (l) inspect(l.id);
