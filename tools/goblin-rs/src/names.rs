@@ -821,8 +821,95 @@ fn values_of<'a>(get: &dyn Fn(&str) -> Option<Cow<'a, str>>) -> (Vec<String>, Ve
     (values, tags_of)
 }
 
+/// Addresses a thing without its own can take (#714): the addressed buildings and the
+/// address points of a tile.
+struct Addressing<'a> {
+    /// (number, street, its outline, box, its id)
+    bldgs: Vec<(String, String, &'a Geom, [f64; 4], (u8, i64))>,
+    /// (number, street, lon, lat)
+    pts: Vec<(String, String, f64, f64)>,
+    /// Every building's outline (for checking a match, #714).
+    all: Vec<(&'a Geom, [f64; 4])>,
+    grid: FxHashMap<(i64, i64), (Vec<usize>, Vec<usize>)>,
+}
+/// How near an address point must be to be a thing's (in metres).
+const ADDR_NEAR_M: f64 = 20.0;
+pub static ADDR_STATS: [std::sync::atomic::AtomicUsize; 10] = [const { std::sync::atomic::AtomicUsize::new(0) }; 10];
+pub static ADDR_SAMPLES: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+fn addr_from() -> u8 {
+    static V: OnceLock<u8> = OnceLock::new();
+    *V.get_or_init(|| std::env::var("ADDR_FROM").ok().and_then(|v| v.parse().ok()).unwrap_or(0))
+}
+impl<'a> Addressing<'a> {
+    fn new(chunks: &'a [Tile]) -> Self {
+        let mut a = Addressing { bldgs: Vec::new(), pts: Vec::new(), all: Vec::new(), grid: FxHashMap::default() };
+        for (tile, r) in chunks.iter().flat_map(|t| t.recs.iter().map(move |r| (t, r))) {
+            if let Some(g) = r.g.as_ref().filter(|g| g.is_polygon() && tile.get(r, "building").is_some_and(|v| !v.is_empty() && v != "no")) {
+                a.all.push((g, box_of_geom(g)));
+            }
+            let (Some(h), Some(st)) = (tile.get(r, "addr:housenumber").filter(|v| !v.is_empty()), tile.get(r, "addr:street").filter(|v| !v.is_empty())) else { continue };
+            match (&r.g, r.p) {
+                (Some(g), _) if g.is_polygon() => {
+                    let b = box_of_geom(g);
+                    let k = a.bldgs.len();
+                    a.bldgs.push((h.into_owned(), st.into_owned(), g, b, (r.t, r.id)));
+                    for cx in (b[0] / GRID).floor() as i64..=(b[2] / GRID).floor() as i64 {
+                        for cy in (b[1] / GRID).floor() as i64..=(b[3] / GRID).floor() as i64 {
+                            a.grid.entry((cx, cy)).or_default().0.push(k);
+                        }
+                    }
+                }
+                (None, Some(p)) => {
+                    let k = a.pts.len();
+                    a.pts.push((h.into_owned(), st.into_owned(), p[0], p[1]));
+                    a.grid.entry(((p[0] / GRID).floor() as i64, (p[1] / GRID).floor() as i64)).or_default().1.push(k);
+                }
+                _ => {}
+            }
+        }
+        a
+    }
+    /// The address of the smallest addressed building the point is in (not the thing itself).
+    fn building(&self, x: f64, y: f64, own: (u8, i64)) -> Option<(&str, &str)> {
+        let cell = self.grid.get(&((x / GRID).floor() as i64, (y / GRID).floor() as i64))?;
+        cell.0.iter().map(|&k| &self.bldgs[k]).filter(|b| b.4 != own && in_area(x, y, b.2, &b.3))
+            .min_by(|a, b| ((a.3[2] - a.3[0]) * (a.3[3] - a.3[1])).total_cmp(&((b.3[2] - b.3[0]) * (b.3[3] - b.3[1]))))
+            .map(|b| (b.0.as_str(), b.1.as_str()))
+    }
+    /// The smallest building (any) a point is in: its index in all.
+    fn in_building(&self, x: f64, y: f64) -> Option<usize> {
+        (0..self.all.len()).filter(|&k| in_area(x, y, self.all[k].0, &self.all[k].1)).min_by(|&a, &b| {
+            let (p, q) = (self.all[a].1, self.all[b].1);
+            ((p[2] - p[0]) * (p[3] - p[1])).total_cmp(&((q[2] - q[0]) * (q[3] - q[1])))
+        })
+    }
+    /// The address points within ADDR_NEAR_M of the point: their (number, street), each once.
+    fn near(&self, x: f64, y: f64) -> Vec<(&str, &str)> {
+        self.near_at(x, y).into_iter().map(|(h, s, _, _)| (h, s)).collect()
+    }
+    fn near_at(&self, x: f64, y: f64) -> Vec<(&str, &str, f64, f64)> {
+        let (cx, cy) = ((x / GRID).floor() as i64, (y / GRID).floor() as i64);
+        let mut out: Vec<(&str, &str, f64, f64)> = Vec::new();
+        let c = (y * PI / 180.0).cos();
+        for dx in -1..=1 {
+            for dy in -1..=1 {
+                let Some(cell) = self.grid.get(&(cx + dx, cy + dy)) else { continue };
+                for &k in &cell.1 {
+                    let p = &self.pts[k];
+                    let d = jsmath::hypot((p.2 - x) * c, p.3 - y) * PI / 180.0 * R;
+                    if d <= ADDR_NEAR_M && !out.iter().any(|o| o.0 == p.0 && o.1 == p.1) {
+                        out.push((p.0.as_str(), p.1.as_str(), p.2, p.3));
+                    }
+                }
+            }
+        }
+        out
+    }
+}
+
 fn rows_of(chunks: &[Tile]) -> Rows {
     let wh = Where::new(chunks);
+    let addressing = if addr_from() > 0 { Some(Addressing::new(chunks)) } else { None };
     let mut out = Rows::default();
     // (The CJK names' words first, all of them from node in one go: one at a time, a round
     // trip each was most of what node cost, #809.)
@@ -890,6 +977,39 @@ fn rows_of(chunks: &[Tile]) -> Rows {
             let addr = match (truthy("addr:housenumber"), truthy("addr:street").or_else(|| truthy("addr:place"))) {
                 (Some(h), Some(s)) => address_of(&h, &s, TOWNS.get().and_then(|t| t.of(x, y).map(|i| t.street_first[i as usize])).unwrap_or(false)),
                 _ => String::new(),
+            };
+            // (#714: else its building's, or the one address point near it.)
+            let addr = match &addressing {
+                Some(a) if addr.is_empty() && ok => {
+                    use std::sync::atomic::Ordering::Relaxed;
+                    let sf = TOWNS.get().and_then(|t| t.of(x, y).map(|i| t.street_first[i as usize])).unwrap_or(false);
+                    let shop = get("shop").is_some() || get("amenity").is_some() || get("craft").is_some() || get("office").is_some();
+                    if shop { ADDR_STATS[0].fetch_add(1, Relaxed); }
+                    if let Some((h, s)) = a.building(p[0], p[1], (r.t, r.id)) {
+                        if shop { ADDR_STATS[1].fetch_add(1, Relaxed); }
+                        address_of(h, s, sf)
+                    } else {
+                        let near = a.near(p[0], p[1]);
+                        if shop {
+                            match near.len() { 0 => ADDR_STATS[2].fetch_add(1, Relaxed), 1 => ADDR_STATS[3].fetch_add(1, Relaxed), _ => ADDR_STATS[4].fetch_add(1, Relaxed) };
+                            if near.len() > 1 && near.iter().all(|n| n.1 == near[0].1) { ADDR_STATS[5].fetch_add(1, Relaxed); }
+                        }
+                        if shop && near.len() == 1 {
+                            // (Checking the match: the shop's building and the point's.)
+                            let at = a.near_at(p[0], p[1])[0];
+                            let (sb, pb) = (a.in_building(p[0], p[1]), a.in_building(at.2, at.3));
+                            let i = match (sb, pb) { (Some(x), Some(y)) if x == y => 6, (Some(_), Some(_)) => 7, (Some(_), None) => 8, (None, _) => 9 };
+                            let n = ADDR_STATS[i].fetch_add(1, Relaxed);
+                            if n % 400 == 7 {
+                                let d = jsmath::hypot((at.2 - p[0]) * (p[1] * PI / 180.0).cos(), at.3 - p[1]) * PI / 180.0 * R;
+                                let osm = format!("{}/{}", ["node", "way", "relation"][r.t as usize], r.id);
+                                ADDR_SAMPLES.lock().unwrap().push(format!("{}\t{osm}\t{}\t{} {}\t{d:.0} m\t{:.6},{:.6}", ["same building", "other building", "point in no building", "shop in no building"][i - 6], get("name").unwrap_or_default(), at.0, at.1, p[1], p[0]));
+                            }
+                        }
+                        if near.len() == 1 && addr_from() > 1 { address_of(near[0].0, near[0].1, sf) } else { String::new() }
+                    }
+                }
+                _ => addr,
             };
             let where_ = if ok && addr.is_empty() { clean(&wh.of(p[0], p[1])) } else { String::new() };
             // (Its box, for merge_lines: in 1e-5°.)
@@ -3309,6 +3429,12 @@ pub fn run(src: &str, out: &str) {
     }
     j.push_str("}}");
     std::fs::write(format!("{out}/index.json"), j).unwrap_or_else(|e| fail(&format!("names: {out}/index.json: {e}")));
+    if addr_from() > 0 {
+        let v: Vec<usize> = ADDR_STATS.iter().map(|a| a.load(std::sync::atomic::Ordering::Relaxed)).collect();
+        println!("addr from, one point near: same building {}, another building {}, the point in none {}, the shop in none {}", v[6], v[7], v[8], v[9]);
+        for l in ADDR_SAMPLES.lock().unwrap().iter() { println!("sample\t{l}"); }
+        println!("addr from (#714): {} shops without, {} in an addressed building; else {} no address point within {ADDR_NEAR_M} m, {} one, {} more ({} all on one street)", v[0], v[1], v[2], v[3], v[4], v[5]);
+    }
     println!("done in {:.0} s", t0.elapsed().as_secs_f64());
 }
 
