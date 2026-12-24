@@ -22,7 +22,7 @@ import { createSampler, browserTileLoader, profile, profileSVG, TERRAIN_CREDIT, 
 import { steepShare, shading, STEEP_SHARE } from "./map/core/relief.js";
 import { byZoom, zoomFactor, ARROWS_FROM, ROUTES_FROM } from "./map/core/zoom.js";
 import { thin, thins, SHOWN } from "./map/core/thin.js";
-import { smallAreaMarkers, markerSize, marksSmallAreas, withAreaColours } from "./map/core/markers.js";
+import { areaMarkers, dottedAt, DOTTED, markerSize, marksSmallAreas, withAreaColours } from "./map/core/markers.js";
 import { LABEL_SIZE, featureRef, withoutExcluded, isStopLayer, routeStops, emptySpec, describeArea, describeLayer, setConcept, featureToLayer, syncCounter, isUnsure, alternativesFor, applyAlternative, applyActions, layerKey } from "./map/core/spec.js";
 import { filterTest, OP_WORDS, describeFilter, addFilter, filterCard, toggleValue, setMatch } from "./map/core/where.js";
 import { formatTags } from "./map/core/catalog.js";
@@ -51,7 +51,7 @@ import { offerKind, selfKind, cutThings, cutAreas, areaCandidates, offers, compl
 import { formatLength, formatArea } from "./shared/measure.js";
 import { offerFor, loadChoice, restOutline, isBig, BIG_BYTES, readParts, countOf, kmBetween, heldWith, cardOn } from "./map/core/parts.js";
 import { downtownOf, circlePart, circleOutline, resized, MIN_KM, MAX_KM } from "./map/core/downtown.js";
-import { manyCorners, detailFor, inDetail } from "./map/core/detail.js";
+import { manyCorners, firstZoom, inDetail, sentDetail, moreDetail } from "./map/core/detail.js";
 import { forMap, fullProperties } from "./map/core/mapdata.js";
 import { coarseIn, withShapes, metresPerPixel } from "./map/core/coarse.js";
 import { nameSearch } from "./map/core/namesearch.js";
@@ -430,18 +430,21 @@ function sendData(id, data, { add = false } = {}) {
   const src = map.getSource(id);
   if (!src && !add) return;
   const json = JSON.stringify(data);
-  if (src && sentData.get(id) === json) return;
+  if (src && sentData.get(id) === json) return false;
   if (src) src.setData(data);
   else map.addSource(id, { type: "geojson", data });
   sentData.set(id, json);
+  return true;
 }
-// A layer's features for the map: a big one's with only the detail its zoom can show
-// (js/map/core/detail.js), and which zoom's that was.
-const details = new Map(); // layer id -> a zoom
-function layerSource(id, fc) {
-  if (!manyCorners(fc)) { details.delete(id); return forMap(fc); }
-  details.set(id, detailFor(details.get(id), map.getZoom()));
-  return forMap(inDetail(fc, details.get(id)));
+// A layer's features to the map: a big one's with only the detail to see all of it at once
+// (js/map/core/detail.js), and more round the view after (detailView).
+const details = new Map(); // layer id -> what's been sent of it (sentDetail)
+function sendLayer(id, fc, opts) {
+  const src = "u:" + id;
+  if (!manyCorners(fc)) { details.delete(id); return sendData(src, forMap(fc), opts); }
+  const zoom = firstZoom(fc);
+  if (sendData(src, forMap(inDetail(fc, zoom)), opts) || !details.has(id)) details.set(id, sentDetail(fc, zoom));
+  details.get(id).fc = fc; // (the same as was sent, if it's another: a filter put on and off)
 }
 // Which of a crowded layer's dots show at which zoom (js/map/core/thin.js), worked out when
 // what's on the layer changes (its filters too: things are shared between those).
@@ -451,12 +454,15 @@ function thinLayer(id, fc) {
   thinned.set(id, fc);
   thin(fc);
 }
-// Zoomed in: the big layers whose detail isn't enough there, again.
+// The big layers' shapes round the view that need more detail there.
 function detailView() {
-  for (const [id, was] of [...details]) {
-    const fc = state.data.get(id);
-    if (!fc || !map.getSource("u:" + id)) details.delete(id);
-    else if (detailFor(was, map.getZoom()) !== was) sendData("u:" + id, layerSource(id, fc));
+  const b = map.getBounds();
+  for (const [id, sent] of details) {
+    const fc = state.data.get(id), src = map.getSource("u:" + id);
+    if (!fc || !src) { details.delete(id); continue; }
+    if (fc !== sent.fc) continue; // (changed, and not drawn yet: renderMap's to send)
+    const update = moreDetail(fc, sent, [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()], map.getZoom());
+    if (update.length) src.updateData({ update });
   }
 }
 const sentData = new Map(); // source id -> its data as last sent, as JSON
@@ -514,8 +520,8 @@ function drawLayers() {
     const bundled = l.style.routeColors && !l.style.colorBy && l.tags.type === "route";
     // (Only what the styles read: js/map/core/mapdata.js. featureAt finds the rest.)
     if (!bundled) thinLayer(l.id, raw);
-    const data = bundled ? forMap(bundledSource(raw)) : layerSource(l.id, raw);
-    sendData(src, data, { add: true });
+    if (bundled) sendData(src, forMap(bundledSource(raw)), { add: true });
+    else sendLayer(l.id, raw, { add: true });
     const { color, width, dash, fill, visible, colorBy } = l.style;
     // Each route in its own OSM colour, where it has a valid one, or in its
     // class's colour, wider or on top as the class says (applyStyleFields).
@@ -613,7 +619,7 @@ function drawLayers() {
     const mdata = withAreaColours(markerSource(raw, l.style));
     sendData(mk, mdata, { add: true });
     map.addLayer({
-      id: `u:${l.id}:mk`, type: "circle", source: mk, ...(thins(l.style) ? { filter: SHOWN } : {}),
+      id: `u:${l.id}:mk`, type: "circle", source: mk, filter: thins(l.style) ? ["all", DOTTED, SHOWN] : DOTTED,
       layout: { visibility: !fill && l.style.outline === false ? "none" : vis },
       // Dots (dot density, js/map/core/dots.js): many and small, unoutlined.
       paint: l.style.dots
@@ -810,7 +816,7 @@ function drawHighlight(base, { line = null, point = null, marker = null }) {
     }
     else if (part === "hl") map.setFilter(id, mine && line ? line : none);
     else if (part === "hlpt") map.setFilter(id, mine && point ? point : none);
-    else if (part === "hlmk") map.setFilter(id, mine && marker ? marker : ["==", ["get", "_ref"], ""]);
+    else if (part === "hlmk") map.setFilter(id, mine && marker ? ["all", marker, DOTTED] : ["==", ["get", "_ref"], ""]);
   }
 }
 
@@ -1278,9 +1284,12 @@ async function shapesIn(box, pixel = 0) {
   const shapes = await fullShapes(refs);
   for (const l of state.spec.layers) {
     const fc = state.data.get(l.id);
-    if (!fc || !withShapes(fc, shapes)) continue;
-    measure(fc);
-    sendData("u:" + l.id, layerSource(l.id, fc));
+    const coarse = (fc?.features || []).filter((f) => f.properties?.["@coarse"] !== undefined);
+    if (!coarse.length || !withShapes(fc, shapes)) continue;
+    // (Areas: only those measured again. A line may be a piece of one: all of them.)
+    const now = new Set(coarse.filter((f) => f.properties["@coarse"] === undefined).map((f) => featureRef(f.properties)));
+    measure(coarse.some((f) => /Line/.test(f.geometry?.type)) ? fc : { features: fc.features.filter((f) => now.has(featureRef(f.properties))) });
+    if (!details.has(l.id)) sendLayer(l.id, fc); // (a big one's: detailView's, those in view)
   }
 }
 // Those in view, once their outlines are coarser than a pixel there.
@@ -2005,22 +2014,21 @@ function labelSource(fc) {
   return data;
 }
 
-// Dots for a layer's small areas, per loaded layer, zoom and line width.
+// Dots for a layer's small areas, per loaded layer and line width (each knows its zooms).
 const markerCache = new WeakMap();
 function markerSource(fc, style) {
   const width = style.width;
   if (!fc || !marksSmallAreas(style)) return { type: "FeatureCollection", features: [] };
   // (And the colouring: the dots carry their areas' colours, js/map/core/markers.js.)
-  const key = `${map.getZoom().toFixed(2)} ${width} ${style.colorBy} ${JSON.stringify(style.bins)}`;
+  const key = `${width} ${style.colorBy} ${JSON.stringify(style.bins)}`;
   const hit = markerCache.get(fc);
   if (hit?.key === key) return hit.data;
-  const data = smallAreaMarkers(fc, (c) => { const q = map.project(c); return [q.x, q.y]; }, markerSize(width));
+  const data = areaMarkers(fc, markerSize(width));
   markerCache.set(fc, { key, data });
   return data;
 }
 
-// After a pan or zoom, label areas again for the new view, and work out
-// again which areas are too small to see.
+// After a pan or zoom, label areas again for the new view.
 // The labelled layers' labels: [{ l, data }]. A stand-in name (a playground's
 // park: js/map/plugins/within) isn't said again where that park is labelled itself.
 function labelledLayers() {
@@ -2032,7 +2040,6 @@ function labelledLayers() {
 }
 
 function refreshLabels() {
-  for (const l of state.spec.layers) sendData(`u:${l.id}:markers`, withAreaColours(markerSource(state.data.get(l.id), l.style)));
   for (const { l, data } of labelledLayers()) sendData(`u:${l.id}:labels`, data);
 }
 
@@ -3621,7 +3628,7 @@ function offerChoices(layers) {
 
 // ---------- layers: the legend and its editor ----------
 // A swatch for a layer, as on the legend: its colour and what it draws.
-const swatchKind = (l) => { const fc = state.data.get(l.id); return layerKind(fc, markerSource(fc, l.style).features.length) || "area"; };
+const swatchKind = (l) => { const fc = state.data.get(l.id); return layerKind(fc, dottedAt(markerSource(fc, l.style), map.getZoom())) || "area"; };
 function swatch(l) {
   const span = el("span", { class: "swatch" });
   span.innerHTML = `<svg viewBox="0 0 18 18" width="18" height="18">${swatchSVG(swatchKind(l), l.style, swatchColors(l.style, state.data.get(l.id), state.fields.get(l.id)))}</svg>`;

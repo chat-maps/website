@@ -7,7 +7,7 @@
 // again. All of them are still in the layer: its count, its list, what's exported.
 // Pure functions, no DOM.
 
-import { markerSize } from "./markers.js";
+import { markerSize, dotOf } from "./markers.js";
 
 // Layers with fewer things than this show them all.
 export const MANY = 1000;
@@ -24,25 +24,6 @@ export const thins = (style) => !style?.colorBy && !style?.dots && !style?.heat 
 
 /** The map's filter for what shows at its zoom. */
 export const SHOWN = ["<=", ["coalesce", ["get", "_from"], 0], ["zoom"]];
-
-const mercator = (lat) => { const s = Math.sin((Math.max(-85, Math.min(85, lat)) * Math.PI) / 180); return 0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI); };
-
-// Where a shape's dot is and how big it is, from 0 to 1 across the world; null for a line.
-// (Kept: a layer's drawn as it's first read and again once whole.)
-const dots = new WeakMap();
-function dotOf(g) {
-  if (!dots.has(g)) dots.set(g, placeOf(g));
-  return dots.get(g);
-}
-function placeOf(g) {
-  if (g.type === "Point") return { x: (g.coordinates[0] + 180) / 360, y: mercator(g.coordinates[1]), size: 0 };
-  if (g.type !== "Polygon" && g.type !== "MultiPolygon") return null;
-  let w = Infinity, s = Infinity, e = -Infinity, n = -Infinity;
-  for (const r of g.type === "Polygon" ? [g.coordinates[0]] : g.coordinates.map((q) => q[0])) for (const [x, y] of r) { if (x < w) w = x; if (x > e) e = x; if (y < s) s = y; if (y > n) n = y; }
-  const top = mercator(n), bottom = mercator(s);
-  // (Its middle as markers.js has it.)
-  return { x: ((w + e) / 2 + 180) / 360, y: mercator((s + n) / 2), size: Math.max((e - w) / 360, bottom - top) };
-}
 
 // An order for things of one size that has nothing to do with where they are, the same each time.
 const shuffled = (id) => Math.imul(Math.imul(id ^ (id >>> 15), 0x2c1b3c6d) ^ (id >>> 12), 0x297a2d39) >>> 0;
