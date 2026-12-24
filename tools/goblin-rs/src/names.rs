@@ -3315,6 +3315,7 @@ pub fn run(src: &str, out: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::qrank::{qrank_of, read_qrank};
 
     #[test]
     fn address_rows_alike_merge_with_all_their_ids_ways_first() {
