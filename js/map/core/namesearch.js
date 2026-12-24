@@ -72,8 +72,15 @@ export function nameSearch(base, options) {
     },
     /** Reads ahead the pages for house number `number`, while its street isn't typed yet. */
     async warmAddress(number, { bbox, near } = {}) {
-      await inAreas(bbox, near, (ix, area) => ix.warm("addr", `${String(number).toLowerCase()} `, { area, maxPages: 4 }));
+      const n = String(number).toLowerCase(), ix = await open(), cells = addressCells(ix, bbox, near);
+      if (cells) await inAreas(bbox, near, (ix, area) => Promise.all(cells.map((c) => ix.warm("addrcell", `${c}|${n} `, { area, maxPages: 4 }))));
+      else if (ix.index.tables.addrall) await ix.warm("addrall", `${n} `, { area: "", maxPages: 4 });
+      else await inAreas(bbox, near, (ix, area) => ix.warm("addr", `${n} `, { area, maxPages: 4 }));
     },
+    /** How much of a street "pin <number> <street>" reads by (addresses' rows start so; the
+     *  rest is told apart from them): its first letter in a box of at most ADDR_CELLS cells,
+     *  else its first STREET_LETTERS (null: fewer said). */
+    addressStart: (street, bbox) => addressStart(street, bbox),
     /** Places called `name`, or with it as words in a longer name ("pin casa loma"), for
      *  js/map/core/pins.js pinsForName. */
     async named(name, { bbox, area = null }) {
@@ -127,13 +134,36 @@ export function nameSearch(base, options) {
     /** Places numbered `number` on a street starting as `street` does (by its first
      *  letter: js/map/core/pins.js addressMatches tells the rest), for "pin 35 dekay". */
     async addresses(number, street, { bbox, area = null }) {
-      const letter = [...plainStreet(street || "")][0];
-      if (!letter) return [];
-      const rows = await inAreas(bbox, null, async (ix, id) => (await ix.search("addr", `${String(number).toLowerCase()} ${letter}`, { area: id, maxBlocks: NAMED_BLOCKS, partial: true })).rows);
+      const n = String(number).toLowerCase(), start = addressStart(street, bbox);
+      if (!start) return [];
+      const ix = await open(), cells = addressCells(ix, bbox);
+      // A box's addresses by its cells (addrcell); a bigger one's, the planet's (addrall),
+      // with a few letters of the street. (An index without them: each area's, addr.)
+      const rows = cells ? await inAreas(bbox, null, async (ix, id) => (await Promise.all(cells.map((c) => ix.search("addrcell", `${c}|${n} ${start}`, { area: id, maxBlocks: NAMED_BLOCKS, partial: true })))).flatMap((r) => r.rows))
+        : ix.index.tables.addrall ? (await ix.search("addrall", `${n} ${start}`, { area: "", maxBlocks: NAMED_BLOCKS, partial: true })).rows
+        : await inAreas(bbox, null, async (ix, id) => (await ix.search("addr", `${n} ${start}`, { area: id, maxBlocks: NAMED_BLOCKS, partial: true })).rows);
       return rows.map(addressFeature).filter((f) => within(f, bbox, area));
     },
   };
 }
+
+// The most z10 cells a box's addresses are read by (addrcell, each cell's): a city's few
+// (a few kB), up to a region's (~250 km across: some hundreds of kB). A bigger box's are the
+// planet's (addrall), once STREET_LETTERS of the street are said: "1 m" is 3.9 MB of them,
+// "1 mai" 92 kB.
+export const ADDR_CELLS = 64, STREET_LETTERS = 3;
+const boxCellsOf = (bbox, near) => boxCells(bbox, near || [(bbox[0] + bbox[2]) / 2, (bbox[1] + bbox[3]) / 2], LOCAL_ZOOM);
+const addressStart = (street, bbox) => {
+  const s = [...plainStreet(street || "")];
+  const want = bbox && boxCellsOf(bbox).length <= ADDR_CELLS ? 1 : STREET_LETTERS;
+  return s.length >= want ? s.slice(0, want).join("") : null;
+};
+// A box's cells in the addrcell table, if it has one and the box isn't too big for it.
+const addressCells = (ix, bbox, near) => {
+  if (!ix.index.tables.addrcell || !bbox) return null;
+  const cells = boxCellsOf(bbox, near);
+  return cells.length <= ADDR_CELLS ? cells : null;
+};
 
 // An area's cells in the local table, if it has one and the area isn't too big for it.
 const localCells = (ix, bbox, near) => {

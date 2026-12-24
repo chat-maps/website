@@ -3,7 +3,7 @@
 // names.rs), through js/goblin/names.js as the browser reads them: the towns' ids in order,
 // all as wide; every address's and name's town one of them (or none); and each addrst row's
 // numbers, with their places, those of the addrcell rows of its street in its cell. With
-// TOWN="35 dekay street=Kitchener" (a key of the addr table, and a town's name): that
+// TOWN="35 dekay street=Kitchener" (a key of the addrall table, and a town's name): that
 // address's town.
 //   node tools/goblin/sametowns.mjs NAMES_DIR
 import { readFileSync } from "node:fs";
@@ -61,7 +61,7 @@ for (const { id: area } of ix.index.areas) {
 }
 if (process.env.TOWN) {
   const [key, name] = process.env.TOWN.split("=");
-  const rows = (await Promise.all(ix.index.areas.map((a) => ix.search("addr", key, { area: a.id })))).flatMap((r) => r.rows).filter((r) => r.key === key);
+  const rows = (await ix.search("addrall", key, { area: "" })).rows.filter((r) => r.key === key);
   const got = rows.map((r) => towns[parseInt(r.town, 36)]?.name ?? "(none)");
   if (!rows.length || got.some((n) => n !== name)) fail(`${key}: town ${got.join(", ") || "(no such address)"}, not ${name}`);
   else console.log(`${key}: ${name}`);

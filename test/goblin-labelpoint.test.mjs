@@ -37,7 +37,7 @@ test("goblin names: an L-shaped park's place is in it, not its box's middle (#58
     const at = (r) => [+r.x / 1e7, +r.y / 1e7];
     assert.ok(park, "the park found");
     assert.ok(inL(at(park)), `the park at ${at(park)}`);
-    const [addr] = (await ix.search("addr", "5 notch")).rows;
+    const [addr] = (await ix.search("addrall", "5 notch", { area: "" })).rows;
     assert.ok(addr, "its address found");
     assert.ok(inL(at(addr)), `its address at ${at(addr)}`);
   } finally {
