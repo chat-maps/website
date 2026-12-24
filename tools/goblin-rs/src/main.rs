@@ -51,6 +51,7 @@ mod recbin;
 mod relindex;
 mod tagindex;
 mod records;
+mod shared;
 mod simplify;
 mod square;
 mod qrank;

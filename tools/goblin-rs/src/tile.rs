@@ -537,6 +537,10 @@ impl Tile {
     pub fn node_xy(&self, i: usize) -> Option<(i32, i32)> {
         if self.has_pos[i] { Some((self.xs[i], self.ys[i])) } else { None }
     }
+    /// The same, in degrees.
+    pub fn node_point(&self, i: usize) -> Option<crate::geometry::Pt> {
+        self.node_xy(i).map(|(x, y)| [crate::mercator::lon_from_x(x as f64), crate::mercator::lat_from_y(y as f64)])
+    }
     pub fn is_area(&self, i: usize) -> bool {
         match self.relations.get(&(i as u32)) {
             Some(rel) => rel.area,
