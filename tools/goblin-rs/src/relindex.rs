@@ -97,6 +97,141 @@ pub fn encode(rels: Vec<(i64, u64, u32)>, block: usize) -> (Vec<u8>, Map<String,
     (bytes, m)
 }
 
+// ---------- ways.bin and nodes.bin (#798) ----------
+// Every way and node in the packs, by its id, as relations.bin's relations: each its id's
+// gap, its tile's code * 8 + its theme, then its block in that theme (its place + 1; 0, a
+// theme not in blocks), or, poi's, its piece (its place + 1). IDS_BLOCK of them a block.
+// Too many for one root (the planet's ways: ~130k blocks, a root of ~600 kB), so two
+// levels: a top, then pages, each a root as relations.bin's of PAGE_BLOCKS blocks.
+//   file: top, gzipped; its pages, each gzipped; then the blocks, each gzipped.
+//   top: the count of pages; then each page's first id (its gap from the one before's;
+//   the first's from 0), its length in the file, and its blocks' bytes together.
+//   page: as relations.bin's root: the count of its blocks, then each one's first id (its
+//   gap from the one before's, the first's from 0) and its length. Its blocks follow those
+//   of the pages before it, after every page.
+// index.json: "ways", "nodes": { file, top (its length), pages, count, blocks, block: true }.
+// Too many to hold while the tiles are written (the planet's ~1.5 billion): spilled to
+// files by id (Spill), each read and sorted in turn: 12 bytes an id, ~18 GB on the planet's
+// disk till they're written.
+pub const IDS_BLOCK: usize = 8192;
+pub const PAGE_BLOCKS: usize = 1024;
+const BUCKET_BITS: u32 = 26;
+
+/// (id, code * 8 + theme, block)s, spilled to files by id (BUCKET_BITS of it a file).
+pub struct Spill {
+    dir: String,
+    files: std::collections::BTreeMap<u64, std::io::BufWriter<std::fs::File>>,
+}
+impl Spill {
+    pub fn new(dir: &str) -> Spill {
+        let _ = std::fs::remove_dir_all(dir);
+        std::fs::create_dir_all(dir).unwrap();
+        Spill { dir: dir.into(), files: Default::default() }
+    }
+    /// (An id under 2^40, five bytes; its code * 8 + theme under 2^40 and its block under
+    /// 2^16, seven.)
+    pub fn add(&mut self, id: i64, c: u64, block: u32) {
+        use std::io::Write;
+        assert!((0..1 << 40).contains(&id) && c < 1 << 40, "ids index: id {id}, code {c}");
+        let b = id as u64 >> BUCKET_BITS;
+        let dir = &self.dir;
+        let f = self.files.entry(b).or_insert_with(|| std::io::BufWriter::new(std::fs::File::create(format!("{dir}/{b}")).unwrap()));
+        let v = c << 16 | block.min(0xffff) as u64;
+        f.write_all(&(id as u64).to_le_bytes()[..5]).unwrap();
+        f.write_all(&v.to_le_bytes()[..7]).unwrap();
+    }
+    /// Writes `path` (its name in index.json: `file`) from them, IDS_BLOCK (block) an
+    /// encoded block and PAGE_BLOCKS (page) a page; its files removed. What index.json says.
+    pub fn encode(self, block: usize, page: usize, path: &str, file: &str) -> Map<String, Value> {
+        use rayon::prelude::*;
+        use std::io::Write;
+        let Spill { dir, files } = self;
+        let tmp = format!("{path}.blocks");
+        let mut bw = std::io::BufWriter::new(std::fs::File::create(&tmp).unwrap());
+        let mut heads: Vec<(i64, usize)> = Vec::new(); // each block's first id and length
+        let mut count = 0usize;
+        let mut cur: Vec<(i64, u64, u32)> = Vec::new();
+        let flush = |cur: &mut Vec<(i64, u64, u32)>, bw: &mut std::io::BufWriter<std::fs::File>, heads: &mut Vec<(i64, usize)>| {
+            let mut raw = Vec::new();
+            let mut prev = cur[0].0;
+            for &(id, c, k) in cur.iter() {
+                put(&mut raw, (id - prev) as u64);
+                put(&mut raw, c);
+                put(&mut raw, k as u64);
+                prev = id;
+            }
+            let gz = crate::gzip::pack(&raw);
+            bw.write_all(&gz).unwrap();
+            heads.push((cur[0].0, gz.len()));
+            cur.clear();
+        };
+        for (b, mut f) in files {
+            f.flush().unwrap();
+            drop(f);
+            let at = format!("{dir}/{b}");
+            let bytes = std::fs::read(&at).unwrap();
+            std::fs::remove_file(&at).unwrap();
+            let le = |x: &[u8]| x.iter().rev().fold(0u64, |v, &b| v << 8 | b as u64);
+            let mut v: Vec<(i64, u64, u32)> = bytes.par_chunks_exact(12).map(|x| { let w = le(&x[5..]); (le(&x[..5]) as i64, w >> 16, (w & 0xffff) as u32) }).collect();
+            drop(bytes);
+            // (By id, its deepest tile first, else its first: raw's, for relations.)
+            v.par_sort_by(|a, b| a.0.cmp(&b.0).then((b.1 / 8 % 16).cmp(&(a.1 / 8 % 16))).then(a.1.cmp(&b.1)));
+            v.dedup_by_key(|r| r.0);
+            count += v.len();
+            for x in v {
+                cur.push(x);
+                if cur.len() == block {
+                    flush(&mut cur, &mut bw, &mut heads);
+                }
+            }
+        }
+        if !cur.is_empty() {
+            flush(&mut cur, &mut bw, &mut heads);
+        }
+        bw.flush().unwrap();
+        drop(bw);
+        let _ = std::fs::remove_dir_all(&dir);
+        // Its pages, then its top.
+        let mut pages: Vec<Vec<u8>> = Vec::new();
+        let mut top_raw = Vec::new();
+        put(&mut top_raw, heads.len().div_ceil(page) as u64);
+        let mut last_page = 0i64;
+        for hs in heads.chunks(page) {
+            let mut raw = Vec::new();
+            put(&mut raw, hs.len() as u64);
+            let mut last = 0i64;
+            for &(first, len) in hs {
+                put(&mut raw, (first - last) as u64);
+                put(&mut raw, len as u64);
+                last = first;
+            }
+            let gz = crate::gzip::pack(&raw);
+            put(&mut top_raw, (hs[0].0 - last_page) as u64);
+            put(&mut top_raw, gz.len() as u64);
+            put(&mut top_raw, hs.iter().map(|h| h.1 as u64).sum());
+            last_page = hs[0].0;
+            pages.push(gz);
+        }
+        let top = crate::gzip::pack(&top_raw);
+        let mut fw = std::io::BufWriter::new(std::fs::File::create(path).unwrap());
+        fw.write_all(&top).unwrap();
+        for p in &pages {
+            fw.write_all(p).unwrap();
+        }
+        std::io::copy(&mut std::fs::File::open(&tmp).unwrap(), &mut fw).unwrap();
+        fw.flush().unwrap();
+        std::fs::remove_file(&tmp).unwrap();
+        let mut m = Map::new();
+        m.insert("file".into(), file.into());
+        m.insert("top".into(), top.len().into());
+        m.insert("pages".into(), pages.len().into());
+        m.insert("count".into(), count.into());
+        m.insert("blocks".into(), heads.len().into());
+        m.insert("block".into(), true.into());
+        m
+    }
+}
+
 fn varints(b: &[u8]) -> Vec<u64> {
     let mut out = Vec::new();
     let (mut v, mut s) = (0u64, 0);
@@ -121,6 +256,51 @@ mod tests {
     }
     fn hex(b: &[u8]) -> String {
         b.iter().map(|x| format!("{x:02x}")).collect()
+    }
+
+    // ways.bin's two levels: 7 ids, blocks of 2, pages of 2 blocks: 4 blocks, 2 pages. w5
+    // in two tiles: its zoom 12's kept. Each found from the top down as the reader does.
+    #[test]
+    fn ids_paged() {
+        let dir = std::env::temp_dir().join(format!("ids-test-{}", std::process::id()));
+        let d = dir.to_str().unwrap().to_string();
+        let mut s = Spill::new(&format!("{d}/spill"));
+        let want: Vec<(i64, u64, u32)> = vec![(1, code(12, 1, 2) * 8, 1), (3, code(12, 3, 3) * 8 + 4, 0), (5, code(12, 9, 9) * 8 + 5, 7), (8, code(10, 2, 2) * 8 + 6, 2), (13, code(12, 1, 1) * 8 + 1, 0), (1 << 30, code(14, 9000, 9000) * 8 + 4, 3), (900_000_000_001, code(0, 0, 0) * 8, 0)];
+        for &(id, c, k) in want.iter().rev() {
+            s.add(id, c, k);
+        }
+        s.add(5, code(6, 1, 1) * 8 + 5, 1);
+        let path = format!("{d}/ways.bin");
+        let m = s.encode(2, 2, &path, "ways.bin");
+        assert_eq!((m["count"].as_u64(), m["blocks"].as_u64(), m["pages"].as_u64()), (Some(7), Some(4), Some(2)));
+        let bytes = std::fs::read(&path).unwrap();
+        let k = m["top"].as_u64().unwrap() as usize;
+        let t = varints(&gunzip(&bytes[..k]));
+        assert_eq!(t[0], 2);
+        let (pages_len, page_lens) = (t[2] + t[5], [t[2] as usize, t[5] as usize]);
+        let blocks_at = k + pages_len as usize;
+        let mut got = Vec::new();
+        let (mut p_at, mut b_at) = (k, blocks_at);
+        for (p, &plen) in page_lens.iter().enumerate() {
+            let r = varints(&gunzip(&bytes[p_at..p_at + plen]));
+            let mut first = 0i64;
+            for j in 0..r[0] as usize {
+                first += r[1 + 2 * j] as i64;
+                let len = r[2 + 2 * j] as usize;
+                let n = varints(&gunzip(&bytes[b_at..b_at + len]));
+                let mut id = first;
+                for e in n.chunks(3) {
+                    id += e[0] as i64;
+                    got.push((id, e[1], e[2] as u32));
+                }
+                b_at += len;
+            }
+            p_at += plen;
+            assert_eq!(b_at - blocks_at, (t[3] + if p == 1 { t[6] } else { 0 }) as usize);
+        }
+        assert_eq!(b_at, bytes.len());
+        assert_eq!(got, want);
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

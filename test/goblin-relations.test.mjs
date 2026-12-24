@@ -120,6 +120,37 @@ test("relations.bin: a relation in a theme in blocks, its block alone read", asy
   }
 });
 
+test("ways.bin and nodes.bin: every way and node by its id, through pages (#798)", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "ids-"));
+  try {
+    for (const pieces of [false, true]) {
+      // (Blocks of 4 ids, pages of 3 blocks: the cafés' 300 in 25 pages.)
+      const fetch = build(join(dir, `${pieces}`), pieces, { env: { IDS_BLOCK: "4", IDS_PAGE: "3" } });
+      const index = JSON.parse(readFileSync(join(dir, `${pieces}`, "out/index.json")));
+      assert.deepEqual(index.nodes, { file: "nodes.bin", top: index.nodes.top, pages: 25, count: 300, blocks: 75, block: true });
+      assert.equal(index.ways.count, 200);
+      const g = await openGoblin("base", { fetch });
+      assert.equal(g.hasWays && g.hasNodes, true);
+      for (const [type, list] of [["node", cafes], ["way", roads]]) {
+        for (const r of list) {
+          const fc = await g.byId(type, r.id);
+          assert.deepEqual(fc.features.map((f) => f.id), [`${type}/${r.id}`], `${type} ${r.id}`);
+          assert.equal(fc.features[0].properties.name, r.tags.name);
+        }
+        for (const id of [1, list.at(-1).id + 1, 1e12 - 1]) assert.deepEqual((await g.byId(type, id)).features, [], `${type} ${id}`);
+      }
+      // A café, in poi's pieces where there are several: its piece alone read.
+      const tile = Array.isArray(index.tiles) ? index.tiles.find((t) => t.pieces) : null;
+      const fc = await (await openGoblin("base", { fetch })).byId("node", cafes[150].id);
+      const read = new Set(fc.stats.reads.map(([k]) => /\|\d+:0\.(\d+)/.exec(k)?.[1]).filter(Boolean));
+      if (!pieces) assert.ok(tile?.pieces?.length > 1, `pieces: ${tile?.pieces}`);
+      if (tile?.pieces?.length > 1) assert.equal(read.size, 1, `pieces read: ${[...read]}`);
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("relations.bin: a build without one says it can't", async () => {
   const fetch = async () => new Response(JSON.stringify({ format: "goblin-14", tiles: [], pack: "tiles.pack" }));
   const g = await openGoblin("base", { fetch });

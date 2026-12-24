@@ -320,21 +320,26 @@ const TAG_FIRST = 8; // (blocks: a has_tag() with a limit, anywhere: its first r
 // their points (query's points), so a feature whose point is outside the box has no huge
 // shape read for it, nor its members' (#779): its row isn't kept. Nor a routes block whose
 // rows' points miss it (#724).
-async function pois({ rules, anyKind = false, relation = null, tagged = null, bbox, boxes, fields, ahead = false, limit = null, rank = null, ring = false, costly = false, alt = null, later: lazy = false, biggest = false }) {
+async function pois({ rules, anyKind = false, relation = null, byId = null, tagged = null, bbox, boxes, fields, ahead = false, limit = null, rank = null, ring = false, costly = false, alt = null, later: lazy = false, biggest = false }) {
   const filter = filterFor(["rules", rules]);
   // (Huge shapes and relations' shapes from their members: read only for the rows whose
   // shape SQLite reads (tables.js asks: laterRows), #860. Not for intersects(), which
   // keeps rows by their shapes.)
   const later = lazy && !ring && wantsShapes(fields);
   const shapes = { shapes: wantsShapes(fields), ...(later ? { later: true } : {}) };
-  // A relation by its id, anywhere (#685: js/goblin/index.js relation), if its tags pass.
-  if (relation != null && !bbox) {
-    const fc = await readMap((g, signal) => g.relation(relation, { shapes: wantsShapes(fields), members: fields.includes("members"), signal }));
+  // A relation by its id, anywhere (#685: js/goblin/index.js relation), if its tags pass;
+  // a way or node the same (#798: byId), where the build has ways.bin and nodes.bin.
+  if ((relation != null || byId) && !bbox) {
+    const { type, id } = byId || { type: "relation", id: relation };
+    const fc = await readMap((g, signal) => {
+      if (type !== "relation" && !(type === "way" ? g.hasWays : g.hasNodes)) throw new Error(`pois: this map's data can't find a ${type} by its id alone (it has no ${type}s.bin): a box too, within(geom, …)`);
+      return g.byId(type, id, { shapes: wantsShapes(fields), members: fields.includes("members"), signal });
+    });
     const tagsOf = (p) => Object.fromEntries(Object.entries(p).filter(([k]) => k[0] !== "@"));
-    const kept = fc.features.filter((f) => filter(tagsOf(f.properties), "relation", relation));
+    const kept = fc.features.filter((f) => filter(tagsOf(f.properties), type, id));
     const b = kept[0]?.properties["@bbox"];
     const ranks = fields.includes("flags") && b ? await ranksIn(b) : null;
-    return { scan: 0, chunks: [poiChunk(kept, { rules, anyKind, fields, ranks })], fields, done: true, areas: 1, read: 1, unit: "relation" };
+    return { scan: 0, chunks: [poiChunk(kept, { rules, anyKind, fields, ranks })], fields, done: true, areas: 1, read: 1, unit: type };
   }
   // A tag without a kind (#730: js/goblin/index.js query's tagged): the by-kind copy's
   // blocks the tag index says have it, anywhere (no box: the world's) or in the box.
@@ -810,7 +815,9 @@ async function outline({ place }) {
   if (!id && !found) throw new Error(`within: no place called "${place}"`);
   let f = await boundaryOf(id || found.osm, { fetch: loggedRanges });
   if (!f?.geometry && id?.[0] === "r") f = await relationOutline(id);
-  if (!f?.geometry) throw new Error(`within: no outline for "${place}"${found ? ` (${describePlace(found)})` : ""}${id ? ": only relations' ids, and ways' and nodes' only if they're places" : ""}`);
+  // (A way's, an area's: a park, a lake, a campus drawn as one closed way, #798.)
+  if (!f?.geometry && id?.[0] === "w") f = await wayOutline(id);
+  if (!f?.geometry) throw new Error(`within: no outline for "${place}"${found ? ` (${describePlace(found)})` : ""}${id ? ": only relations' and ways' ids, and nodes' only if they're places" : ""}`);
   const label = found ? describePlace(found) : `${f.properties?.name ?? id}`;
   return { outline: { osm: id || found.osm, label, geometry: f.geometry } };
 }
@@ -825,6 +832,16 @@ async function relationOutline(id) {
   const p = f.properties, what = p.type === "route" || p.route ? "a route" : p.type ? `a ${p.type} relation` : "a relation";
   const lines = /LineString$/.test(f.geometry?.type) && p.type !== "route" && !p.route && /multipolygon|boundary/.test(p.type || "");
   throw new Error(`within: ${id} is ${what}${lines ? " whose members don't close" : ""}, not an area: for what meets it, intersects(shape, (select shape from pois where osm = '${id}'))`);
+}
+
+// A way's own shape, as an outline (#798: ways.bin), as relationOutline: null if there's no
+// such way, or the build can't look one up; an error, one that isn't an area.
+async function wayOutline(id) {
+  const fc = await readMap((g, signal) => (g.hasWays ? g.byId("way", +id.slice(1), { shapes: true, signal }) : { features: [] }));
+  const f = fc.features[0];
+  if (!f) return null;
+  if (/Polygon$/.test(f.geometry?.type)) return f;
+  throw new Error(`within: ${id} is a line, not an area: for what meets it, intersects(shape, (select shape from pois where osm = '${id}'))`);
 }
 
 onmessage = async ({ data: m }) => {
