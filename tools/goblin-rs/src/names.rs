@@ -45,10 +45,11 @@
 //   street"): the street as written (if not as the key says it), its town, and its
 //   numbers, each with its place from the cell's corner ("35,120,-40 37,…"), for an address
 //   typed street first ("dekay street 35").
-// - Address rows with ids (#777, unless ADDR_OSM=0; index.json's addrids says so): each
-//   address row of addr, addrall and addrcell has, after its city, the ids of the things it
-//   stands for ("w1a2b;n3c4": ways first, then relations, then nodes, each by id; addresses
-//   alike within ~300 m being one row), and each of addrst's numbers its ("35,120,-40,w1a2b").
+// - Address rows with ids (#777, #906, unless ADDR_OSM=0; index.json's addrids and
+//   addrkinds say so): a row of addr, addrall and addrcell for each thing with an address,
+//   with, after its city, its id ("w1a2b") and kind ("building=house", as a name's, else an
+//   entrance's; "": none), and each of addrst's numbers its id ("35,120,-40,w1a2b"). Without
+//   ids, addresses alike within ~300 m are one row, as before.
 // - A towns table: the places called city, town, village or hamlet (a node each), keyed by
 //   their ids (base 36, all as wide: in that order), with name, place, point, region and
 //   country (#561: the administrative boundaries of admin_level 4 and 2 its point is in, the
@@ -142,7 +143,12 @@ const LOCAL_START: usize = 3;
 const _: () = assert!(TIER_ZOOMS[4] == LOCAL_ZOOM && TIER_ZOOMS[5] == LOCAL_ZOOM + 2);
 const _: () = assert!(tier_letters(LOCAL_ZOOM) == LOCAL_START && tier_letters(LOCAL_ZOOM + 2) == LOCAL_START);
 const TIER_SAME_NAME: usize = 3;
-const KIND_KEYS: [&str; 22] = ["amenity", "shop", "tourism", "leisure", "historic", "boundary", "railway", "aeroway", "natural", "water", "waterway", "landuse", "office", "craft", "healthcare", "place", "public_transport", "highway", "man_made", "building", "route", "route_master"];
+/// What a name's or address's thing is, "key=value" (#906): its first tag of osm_summary's
+/// keys (crate::kinds's, js/goblin/kinds.js KEYS, as the SQL page's osm_summary(tags)), else
+/// a route master's route_master (a bus line's name: "show the ixpress"); "" if none.
+fn kind_of<'a>(get: impl Fn(&str) -> Option<Cow<'a, str>>) -> String {
+    crate::kinds::KIND_KEYS.iter().chain(&["route_master"]).find_map(|k| get(k).map(|v| format!("{k}={}", clean(&v)))).unwrap_or_default()
+}
 const NAMES: [&str; 7] = ["name", "alt_name", "loc_name", "short_name", "official_name", "old_name", "brand"];
 const KEYS: char = '\u{1}';
 // A row's point, x and y: its cell of the map's data's grid (geometry.rs cell, ~0.6 m at
@@ -873,7 +879,7 @@ fn rows_of(chunks: &[Tile]) -> Rows {
         let (values, tags_of) = values_of(&get);
         if !values.is_empty() {
             let primary = clean(&truthy("name").or_else(|| truthy("brand")).map(|v| v.into_owned()).unwrap_or_else(|| values[0].clone()));
-            let kind = KIND_KEYS.iter().find_map(|k| get(k).map(|v| format!("{k}={}", clean(&v)))).unwrap_or_default();
+            let kind = kind_of(&get);
             let known = (truthy("wikidata").is_some() || truthy("wikipedia").is_some() || truthy("brand:wikidata").is_some()) as u32;
             let rank = QRANK.get().map_or(0, |q| truthy("wikidata").map_or(0, |w| crate::qrank::qrank_of(q, &w)));
             if rank > 0 {
@@ -923,10 +929,12 @@ fn rows_of(chunks: &[Tile]) -> Rows {
         if let (Some(hn), Some(street)) = (hn, street) {
             let (number, st, city) = (clean(&hn), clean(&street), clean(&get("addr:city").filter(|v| !v.is_empty()).unwrap_or_default()));
             let plain = norm(&street);
-            // (Its thing's id after ID_MARK, as a names row's: for the tables with ids, #777.)
+            // (Its thing's id after ID_MARK, as a names row's, and its kind after another: for
+            // the tables with ids, #777, #906. Its kind as a name's.)
             let osm = format!("{}{}", ["n", "w", "r"][r.t as usize], base36(r.id as usize));
+            let kind = kind_of(&get);
             for num in house_numbers(&hn) {
-                out.addrs.push(format!("{num} {plain}\t{number}\t{st}\t{city}\t{x}\t{y}{ID_MARK}{osm}"));
+                out.addrs.push(format!("{num} {plain}\t{number}\t{st}\t{city}\t{x}\t{y}{ID_MARK}{osm}{ID_MARK}{kind}"));
             }
         }
     }
@@ -948,23 +956,28 @@ const ID_MARK: char = '\x1e';
 fn addr_osm() -> bool {
     std::env::var("ADDR_OSM").as_deref() != Ok("0")
 }
-/// An address row (dedupe_addrs's) as the tables without ids have it: its ids left off.
+/// An address row as the tables without ids have it: its id and kind left off.
 fn plain_addr(r: &str) -> &str {
     &r[..r.find(ID_MARK).unwrap_or(r.len())]
 }
-/// An address row (dedupe_addrs's) with its ids as the tables have them: "w1a2b;n3c4",
-/// a field after its city ("35 king street\t35\tKing Street\tWaterloo\tw1a2b\tx\ty").
+/// An address row with its id and kind as the tables have them, fields after its city
+/// ("35 king street\t35\tKing Street\tWaterloo\tw1a2b\tbuilding=house\tx\ty").
 fn osm_addr(r: &str) -> String {
-    let (b, ids) = r.split_once(ID_MARK).unwrap_or((r, ""));
+    let (b, rest) = r.split_once(ID_MARK).unwrap_or((r, ""));
+    let (id, kind) = rest.split_once(ID_MARK).unwrap_or((rest, ""));
     let (x, _) = last_two_tabs(b);
-    format!("{}\t{ids}{}", &b[..x], &b[x..])
+    format!("{}\t{id}\t{kind}{}", &b[..x], &b[x..])
 }
-/// Things' ids ("w1a2b"), each once, in the order an address gives them: ways first, then
-/// relations, then nodes (a building's before its entrance's), each kind by id.
-fn sort_ids(ids: &mut Vec<String>) {
-    let rank = |s: &str| (match s.as_bytes()[0] { b'w' => 0, b'r' => 1, _ => 2 }, u64::from_str_radix(&s[1..], 36).unwrap_or(u64::MAX));
-    ids.sort_by_key(|s| rank(s));
-    ids.dedup();
+/// An area's address rows (sorted) as the tables have them (#906): with ids, a row for each
+/// thing with an address, as names has (each once: a number a thing gives twice, once);
+/// without, as before (dedupe's, the things alike within ~300 m one row).
+fn addr_rows(mut rows: Vec<String>, ids: bool) -> Vec<String> {
+    if ids {
+        rows.dedup();
+        rows.into_par_iter().map(|r| osm_addr(&r)).collect()
+    } else {
+        dedupe(rows.iter().map(|r| plain_addr(r).to_string()).collect())
+    }
 }
 /// A row without its town's id, and the id if it has one.
 fn split_town(r: &str) -> (&str, Option<&str>) {
@@ -1081,10 +1094,10 @@ fn dedupe(rows: Vec<String>) -> Vec<String> {
 /// (addrcell), its streets' (addrst), and spilled for addrall; with_ids, the rows osm_addr's,
 /// into the tables with ids.
 #[allow(clippy::too_many_arguments)]
-fn write_addrs(addrs: Vec<String>, with_ids: bool, pre: &str, cfg: &Cfg, no_kinds: &Kinds, addr_t: &mut Table, addrcell_t: Option<&mut Table>, addrst_t: Option<&mut Table>, spill: Option<String>) {
+fn write_addrs(addrs: Vec<String>, with_ids: bool, pre: &str, cfg: &Cfg, kinds: &Kinds, no_kinds: &Kinds, addr_t: &mut Table, addrcell_t: Option<&mut Table>, addrst_t: Option<&mut Table>, spill: Option<String>) {
     // (Their towns found here, beside the names' work, as add did.)
     let addrs = with_towns_each(addrs);
-    addr_t.add(pre, &addrs, no_kinds, cfg);
+    addr_t.add(pre, &addrs, kinds, cfg);
     if let Some(path) = spill {
         spill_rows(&path, &addrs);
     }
@@ -1102,65 +1115,11 @@ fn write_addrs(addrs: Vec<String>, with_ids: bool, pre: &str, cfg: &Cfg, no_kind
         let mut order: Vec<(u32, u32)> = cells.par_iter().enumerate().map(|(i, &(x, y))| (rank[format!("{LOCAL_ZOOM}/{x}/{y}|").as_str()], i as u32)).collect();
         drop(cells);
         order.par_sort_unstable();
-        t.add_with(pre, order.len(), |i| Cow::Owned(format!("{}{}", heads[order[i].0 as usize], addrs[order[i].1 as usize])), no_kinds, cfg);
+        t.add_with(pre, order.len(), |i| Cow::Owned(format!("{}{}", heads[order[i].0 as usize], addrs[order[i].1 as usize])), kinds, cfg);
     }
     if let Some(t) = addrst_t {
         t.add(pre, &street_rows(&addrs, with_ids), no_kinds, cfg);
     }
-}
-
-/// Address rows (sorted, each with its thing's id after ID_MARK) as dedupe keeps them, alike
-/// but for their place within ~300 m once: the same rows, each with the ids of all it
-/// stands for (sort_ids's order), "…\ty\x1ew1a2b;n3c4". (Its rows without their ids are
-/// dedupe's of the rows without ids: the ids sort after the point, so the same row is kept.)
-fn dedupe_addrs(rows: Vec<String>) -> Vec<String> {
-    // (In pieces cut where the head changes, on every core: as dedupe.)
-    fn head(r: &str) -> &str {
-        &r[..last_two_tabs(r).0]
-    }
-    let want = rows.len() / (rayon::current_num_threads() * 8).max(1) + 1;
-    let mut cuts = vec![0];
-    let mut at = want;
-    while at < rows.len() {
-        while at < rows.len() && head(&rows[at]) == head(&rows[at - 1]) {
-            at += 1;
-        }
-        if at < rows.len() {
-            cuts.push(at);
-        }
-        at += want;
-    }
-    cuts.push(rows.len());
-    // (Each row: the one it's merged into, itself if kept.)
-    let into: Vec<usize> = cuts
-        .par_windows(2)
-        .flat_map_iter(|w| {
-            let mut seen: FxHashMap<(i64, i64), usize> = FxHashMap::default();
-            let mut last: &str = "";
-            let rows = &rows;
-            (w[0]..w[1]).map(move |i| {
-                let r = &rows[i];
-                let (x, y) = last_two_tabs(r);
-                let (px, py) = e5(int(&r[x + 1..y]), int(&r[y + 1..]));
-                let k = (jsmath::round(px as f64 / 300.0) as i64, jsmath::round(py as f64 / 300.0) as i64);
-                if i == w[0] || last != &r[..x] {
-                    last = &r[..x];
-                    seen.clear();
-                }
-                *seen.entry(k).or_insert(i)
-            }).collect::<Vec<_>>()
-        })
-        .collect();
-    let mut ids: Vec<Vec<String>> = vec![Vec::new(); rows.len()];
-    for (i, r) in rows.iter().enumerate() {
-        if let Some((_, id)) = r.split_once(ID_MARK) {
-            ids[into[i]].extend(id.split(';').map(String::from));
-        }
-    }
-    rows.into_iter().zip(ids).enumerate().filter(|(i, _)| into[*i] == *i).map(|(_, (r, mut id))| {
-        sort_ids(&mut id);
-        format!("{}{ID_MARK}{}", plain_addr(&r), id.join(";"))
-    }).collect()
 }
 
 /// The namesall table's rows of an area's (sorted) names rows: its pins' rows keyed from
@@ -1393,6 +1352,14 @@ struct Kinds {
 fn count_kinds(count: &mut FxHashMap<String, usize>, rows: &[String]) {
     for r in rows {
         if let Some(k) = r.split('\t').nth(3).filter(|k| !k.is_empty()) {
+            *count.entry(k.to_string()).or_default() += 1;
+        }
+    }
+}
+/// The kinds of address rows (as rows_of makes them, "…y\x1ew1a2b\x1ebuilding=house").
+fn count_addr_kinds(count: &mut FxHashMap<String, usize>, rows: &[String]) {
+    for r in rows {
+        if let Some(k) = r.split(ID_MARK).nth(2).filter(|k| !k.is_empty()) {
             *count.entry(k.to_string()).or_default() += 1;
         }
     }
@@ -2060,21 +2027,14 @@ fn street_rows(addrs: &[String], with_ids: bool) -> Vec<String> {
         let (x, y) = (int(f[f.len() - 2]), int(f[f.len() - 1]));
         let k = format!("{LOCAL_ZOOM}/{}|{plain}", cell_of(lon_u(x), lat_u(y), LOCAL_ZOOM));
         let g = groups.entry(k).or_insert_with(|| (f[1].to_string(), Vec::new()));
-        g.1.push((num.to_string(), x, y, if with_ids { f[f.len() - 3].to_string() } else { String::new() }));
+        // (With ids, its thing's: the field before its kind.)
+        g.1.push((num.to_string(), x, y, if with_ids { f[f.len() - 4].to_string() } else { String::new() }));
     }
     let mut rows: Vec<String> = groups.into_par_iter().map(|(k, (street, mut nums))| {
         let lead = |n: &str| n[..n.find(|c: char| !c.is_ascii_digit()).unwrap_or(n.len())].parse::<u64>().unwrap_or(u64::MAX);
-        nums.sort_by(|a, b| lead(&a.0).cmp(&lead(&b.0)).then_with(|| a.0.cmp(&b.0)).then(a.1.cmp(&b.1)).then(a.2.cmp(&b.2)));
-        // (A number at a point once: with ids, all of theirs.)
-        nums.dedup_by(|b, a| {
-            let same = a.0 == b.0 && a.1 == b.1 && a.2 == b.2;
-            if same && with_ids {
-                let mut ids: Vec<String> = a.3.split(';').chain(b.3.split(';')).map(String::from).collect();
-                sort_ids(&mut ids);
-                a.3 = ids.join(";");
-            }
-            same
-        });
+        // (A number at a point once; with ids, a thing's: #906.)
+        nums.sort_by(|a, b| lead(&a.0).cmp(&lead(&b.0)).then_with(|| a.0.cmp(&b.0)).then(a.1.cmp(&b.1)).then(a.2.cmp(&b.2)).then_with(|| a.3.cmp(&b.3)));
+        nums.dedup();
         let bar = k.find('|').unwrap();
         let (cx, cy) = cell_corner(&k[..bar]);
         let street = if street == key_street(&k[bar + 1..]) { String::new() } else { street };
@@ -2403,8 +2363,13 @@ fn encode_fields(table: &str, r: &str, kinds: &Kinds) -> String {
             f[2] = "".into();
         }
         let (cx, cy) = cell_corner(&f[0][..bar]);
-        // (With ids, its point after them.)
-        let at = if addr_osm() { 5 } else { 4 };
+        // (With ids, its point after its id and kind, #906; its kind coded, as a name's.)
+        let at = if addr_osm() { 6 } else { 4 };
+        if addr_osm() {
+            if let Some(c) = kinds.code.get(f[5].as_ref()) {
+                f[5] = c.clone().into();
+            }
+        }
         f[at] = (int(&f[at]) - cx).to_string().into();
         f[at + 1] = (int(&f[at + 1]) - cy).to_string().into();
         return f.join("\t");
@@ -2416,6 +2381,11 @@ fn encode_fields(table: &str, r: &str, kinds: &Kinds) -> String {
         }
         if f[2] == key_street(&f[0][sp + 1..]) {
             f[2] = "".into();
+        }
+        if addr_osm() {
+            if let Some(c) = kinds.code.get(f[5].as_ref()) {
+                f[5] = c.clone().into();
+            }
         }
         return f.join("\t");
     }
@@ -3004,22 +2974,29 @@ pub fn run(src: &str, out: &str) {
     }
 
     let mut kinds = Kinds { list: None, code: FxHashMap::default() };
+    // (And the address rows' kinds, a list of their own: index.json's addrkinds, #906.)
+    let mut addr_kinds = Kinds { list: None, code: FxHashMap::default() };
     if multi {
         let sample: Vec<usize> = (0..tiles.len()).filter(|k| k % KIND_EVERY == 0).collect();
-        let counts: Vec<FxHashMap<String, usize>> = sample.par_iter().map(|&k| {
+        let counts: Vec<(FxHashMap<String, usize>, FxHashMap<String, usize>)> = sample.par_iter().map(|&k| {
             let rows = rows_of(&decode_tile(k));
-            let mut c = FxHashMap::default();
+            let (mut c, mut a) = (FxHashMap::default(), FxHashMap::default());
             count_kinds(&mut c, &rows.names);
             count_kinds(&mut c, &rows.lines);
-            c
+            count_addr_kinds(&mut a, &rows.addrs);
+            (c, a)
         }).collect();
-        let mut count = FxHashMap::default();
-        for c in counts {
+        let (mut count, mut acount) = (FxHashMap::default(), FxHashMap::default());
+        for (c, a) in counts {
             for (k, n) in c {
                 *count.entry(k).or_default() += n;
             }
+            for (k, n) in a {
+                *acount.entry(k).or_default() += n;
+            }
         }
         set_kinds(&mut kinds, count, 1);
+        set_kinds(&mut addr_kinds, acount, 1);
     }
 
     let cross_path = std::env::var("CROSSINGS").ok().filter(|v| !v.is_empty());
@@ -3114,20 +3091,22 @@ pub fn run(src: &str, out: &str) {
         let (addr_t, local_t, names_t) = (&mut *addr_t, &mut *local_t, &mut *names_t);
         let addrcell_t = addrcell_t.as_mut();
         let addrst_t = addrst_t.as_mut();
+        if addr_kinds.list.is_none() {
+            let mut count = FxHashMap::default();
+            count_addr_kinds(&mut count, &addrs);
+            set_kinds(&mut addr_kinds, count, KIND_MIN);
+        }
         let n = std::thread::scope(|scope| {
-        let (pre, cfg, no_kinds) = (&pre, &cfg, &no_kinds);
+        let (pre, cfg, no_kinds, addr_kinds) = (&pre, &cfg, &no_kinds, &addr_kinds);
         sort16(&mut addrs);
-        // (Each row once, with the ids of all it stands for: #777.)
-        let addrs = dedupe_addrs(addrs);
+        // (With their ids, #777, #906, unless ADDR_OSM=0: then as before.)
+        let ids = addr_osm();
+        let addrs = addr_rows(addrs, ids);
         step("addr rows", &mut ts);
-        // (An address's row has no kind: no kinds needed, nor yet worked out with no AREAS.)
         // (The area's rows kept for addrall too, once written.)
         let spill = addr_all.then(|| format!("{spill_dir}/{}.zst", area.id));
         scope.spawn(move || {
-            // (With their ids, #777, unless ADDR_OSM=0: then as before.)
-            let ids = addr_osm();
-            let rows: Vec<String> = addrs.into_iter().map(|r| if ids { osm_addr(&r) } else { plain_addr(&r).to_string() }).collect();
-            write_addrs(rows, ids, pre, cfg, no_kinds, addr_t, addrcell_t, addrst_t, spill);
+            write_addrs(addrs, ids, pre, cfg, addr_kinds, no_kinds, addr_t, addrcell_t, addrst_t, spill);
         });
         sort16(&mut lines);
         for r in merge_lines(&lines) {
@@ -3220,14 +3199,14 @@ pub fn run(src: &str, out: &str) {
     }
     // The three planet-wide tables merged side by side: each merge is mostly one thread's.
     let (addrall_t, tiers_t, namesall_t) = std::thread::scope(|s| {
-    let (no_kinds, kinds, cfg, built, local_full) = (&no_kinds, &kinds, &cfg, &built, &local_full);
+    let (no_kinds, kinds, addr_kinds, cfg, built, local_full) = (&no_kinds, &kinds, &addr_kinds, &cfg, &built, &local_full);
     let (spill_dir, tier_dir, all_dir) = (&spill_dir, &tier_dir, &all_dir);
     let addrall_t = s.spawn(move || addr_all.then(|| {
         let t = Instant::now();
         let mut table = Table::new("addrall", out);
         let chunk = env_usize("ADDR_ALL_CHUNK").map(|v| v as usize).unwrap_or(2_000_000).max(1);
         let files: Vec<String> = built.iter().map(|(id, _)| format!("{spill_dir}/{id}.zst")).collect();
-        merge_spilled(&files, chunk, |rows| table.add("", rows, no_kinds, cfg));
+        merge_spilled(&files, chunk, |rows| table.add("", rows, addr_kinds, cfg));
         std::fs::remove_dir_all(spill_dir).unwrap_or_else(|e| fail(&format!("names: {spill_dir}: {e}")));
         println!("addrall: merged {} areas in {:.0} s", files.len(), t.elapsed().as_secs_f64());
         table
@@ -3274,8 +3253,16 @@ pub fn run(src: &str, out: &str) {
         }
     }
     // (Its address rows with ids, #777: addrids.)
+    // (And each a thing's, with its kind, #906: addrkinds.)
     if addr_osm() {
-        j.push_str(",\"addrids\":true");
+        j.push_str(",\"addrids\":true,\"addrkinds\":[");
+        for (i, k) in addr_kinds.list.as_deref().unwrap_or_default().iter().enumerate() {
+            if i > 0 {
+                j.push(',');
+            }
+            json::string(&mut j, k);
+        }
+        j.push(']');
     }
     j.push_str(",\"areas\":[");
     for (i, (id, b)) in built.iter().enumerate() {
@@ -3324,27 +3311,25 @@ mod tests {
     use crate::qrank::{qrank_of, read_qrank};
 
     #[test]
-    fn address_rows_alike_merge_with_all_their_ids_ways_first() {
-        // (#777: a building, its entrance and another node 50 m off are one address, with all
-        // three ids; one 2 km off is another. Without ids, the same rows as dedupe's.)
-        // (In cells, ~0.44 m at 43.46°: 113 of them ~50 m, 4500 ~2 km.)
+    fn address_rows_a_thing_each_with_its_kind() {
+        // (#906: a building, its entrance and another node 50 m off are a row each, with their
+        // ids and kinds; a number one thing gives twice, once. Without ids, the rows as dedupe's:
+        // those within ~300 m one.) (In cells, ~0.44 m at 43.46°: 113 of them ~50 m.)
         let (x0, y) = to_u(-80.52, 43.46);
-        let r = |x: i64, id: &str| format!("35 king street\t35\tKing Street\tWaterloo\t{x}\t{y}{ID_MARK}{id}");
-        let mut rows = vec![r(x0, "n9"), r(x0 - 113, "w1a"), r(x0, "w2"), r(x0 + 4500, "n4")];
+        let r = |x: i64, id: &str, kind: &str| format!("35 king street\t35\tKing Street\tWaterloo\t{x}\t{y}{ID_MARK}{id}{ID_MARK}{kind}");
+        let mut rows = vec![r(x0, "n9", "entrance=main"), r(x0 - 113, "n1a", ""), r(x0, "w2", "building=house"), r(x0, "w2", "building=house")];
         sort16(&mut rows);
         let plain: Vec<String> = rows.iter().map(|r| plain_addr(r).to_string()).collect();
-        let got = dedupe_addrs(rows);
-        assert_eq!(got.iter().map(|r| plain_addr(r).to_string()).collect::<Vec<_>>(), dedupe(plain));
-        let with: Vec<String> = got.iter().map(|r| osm_addr(r)).collect();
-        assert_eq!(with, vec![
-            format!("35 king street\t35\tKing Street\tWaterloo\tn4\t{}\t{y}", x0 + 4500),
-            format!("35 king street\t35\tKing Street\tWaterloo\tw2;w1a;n9\t{x0}\t{y}"),
-        ]);
-        // (A street's numbers, with their ids, and without them as today.)
-        let st = street_rows(&with, true);
-        let st = st.join("\n");
-        assert!(st.contains(",w2;w1a;n9") && st.contains(",n4"), "{st}"); // (ways by id: w2 before w1a)
-        assert!(!street_rows(&got.iter().map(|r| plain_addr(r).to_string()).collect::<Vec<_>>(), false)[0].contains('w'));
+        assert_eq!(addr_rows(rows.clone(), false), dedupe(plain));
+        assert_eq!(addr_rows(rows.clone(), false).len(), 1);
+        let with = addr_rows(rows, true);
+        assert_eq!(with.len(), 3);
+        assert!(with.contains(&format!("35 king street\t35\tKing Street\tWaterloo\tw2\tbuilding=house\t{x0}\t{y}")), "{with:?}");
+        assert!(with.contains(&format!("35 king street\t35\tKing Street\tWaterloo\tn9\tentrance=main\t{x0}\t{y}")), "{with:?}");
+        assert!(with.contains(&format!("35 king street\t35\tKing Street\tWaterloo\tn1a\t\t{}\t{y}", x0 - 113)), "{with:?}");
+        // (A street's numbers: a thing's each, with its id; without ids, as before.)
+        let st = street_rows(&with, true).join("\n");
+        assert!(st.contains(",w2") && st.contains(",n9") && st.contains(",n1a") && !st.contains("building"), "{st}");
     }
 
     fn bnd(name: &str, w: f64, s: f64, e: f64, n: f64) -> Bnd {
