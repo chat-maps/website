@@ -2821,6 +2821,9 @@ pub fn run(src: &str, out: &str) {
     // so decode_tile has none): those its head lists as admin_level 4 or 2, each read once
     // (its overview if it has one), simplified.
     let huge_seen: std::sync::Mutex<FxHashSet<(String, u64)>> = std::sync::Mutex::new(FxHashSet::default());
+    // (A region's cut's huge shapes it has only the coarse outline of, missing its box (#905,
+    // tools/goblin/region.mjs): "w123", none of its towns in them.)
+    let left: FxHashSet<String> = index["region"]["left"].as_array().map(|a| a.iter().filter_map(|v| v.as_str().map(str::to_string)).collect()).unwrap_or_default();
     let huge_admins = |k: usize| -> Vec<Admin> {
         let t = &tiles[k];
         if t.big == 0 || t.head == 0 {
@@ -2843,6 +2846,9 @@ pub fn run(src: &str, out: &str) {
                 continue;
             }
             let (Some(ty), Some(id), Some(kind), Some(at), Some(len)) = (b[0].as_str(), b[1].as_u64(), b[2].as_str(), b[3].as_u64(), b[4].as_u64()) else { continue };
+            if kind == "c" || left.contains(&format!("{ty}{id}")) {
+                continue;
+            }
             let code = iso_code(&|k: &str| tags[k].as_str().map(str::to_string));
             let e = want.entry((ty.to_string(), id)).or_insert_with(|| (kind.to_string(), at, len, level, shown.clone(), code.clone()));
             if kind == "o" {

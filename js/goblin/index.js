@@ -23,6 +23,7 @@ import { decodeRelationsRoot, relationBlock, codeIn, tileOf } from "./relations.
 import { decodeTagsRoot, decodeTagsPage, decodeTagsList, decodeTagsTable, tagsChunk, tagsIn, hashOf } from "./tags.js";
 import { tileBounds, bboxFromBox } from "../gob/mercator.js";
 import { labelPoint } from "../core/measure.js";
+import { reaches, widened } from "./reach.js";
 
 const TYPES = { n: "node", w: "way", r: "relation" };
 const TILES_AT_ONCE = 32;
@@ -416,6 +417,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
         if (!head.bigs.has(key)) head.bigs.set(key, []);
         const b = { kind, start: end + at, length, type, id, tags, bbox };
         if (kind === "c") head.bigs.get(key).c = b;
+        else if (LEFT.has(key)) continue; // (a region's cut hasn't it: its outline alone)
         else head.bigs.get(key).push(b);
       }
     }
@@ -469,7 +471,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   const bigsEarly = (bigs, filter, bbox, reads, lineal = true, coarse = false) => {
     const wanted = [];
     for (const parts of bigs.values()) {
-      const { type, id, tags, bbox: b } = parts[0];
+      const { type, id, tags, bbox: b } = parts[0] || parts.c;
       if (!tags || (b && bbox && !intersects(b, bbox))) continue;
       if (!lineal && TYPES[type] === "relation" && LINEAL.has(tags.type)) continue;
       let keep = false;
@@ -693,6 +695,8 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   // one kind, every theme's named areas, for query's `areas` ("what's this in?").
   const COPY_VERSIONS = [2, 3];
   const hasKinds = COPY_VERSIONS.includes(index.kinds?.version);
+  // (A region's cut's huge shapes it hasn't, their coarse outlines missing its box: #592.)
+  const LEFT = new Set(index.region?.left || []);
   // (Its huge shapes' coarse outlines, #905: { kind: "c", metres: their error }, or none.)
   const COARSE = index.coarse?.kind === "c" && Number.isFinite(index.coarse.metres) ? index.coarse : null;
   const hasAreas = useAreas && COPY_VERSIONS.includes(index.areas?.version);
@@ -1096,7 +1100,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   // a query reads neighbours so (loadThemes, loadBigs).
   const cut = async (bbox, onProgress) => {
     const ts = await tileList((b) => intersects(b, bbox));
-    const ranges = [];
+    const ranges = [], left = [], near = COARSE ? widened(bbox, COARSE.metres) : bbox;
     let next = 0, done = 0;
     await Promise.all(Array.from({ length: Math.min(TILES_AT_ONCE, ts.length) }, async () => {
       while (next < ts.length) {
@@ -1105,9 +1109,17 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
         cache.delete(`${t.tip}h`); cache.delete(`${t.tip}n`);
         const body = t.offset + t.head + (t.wayNames || 0);
         ranges.push([body, t.chunks.reduce((n, c) => n + c, 0)]);
-        for (const parts of bigsOf(t, head).values()) {
+        for (const [key, parts] of bigsOf(t, head)) {
           const b = parts[0].bbox;
-          if (!b || intersects(b, bbox)) for (const p of parts.c ? [...parts, parts.c] : parts) ranges.push([p.start, p.length]);
+          if (b && !intersects(b, bbox)) continue;
+          // (Its coarse outline, where it has one, says whether it reaches the box: if not,
+          // that alone, and the cut says so (left). A country's, its box over the region's.)
+          if (parts.c && COARSE && !reaches(await loadBig(parts.c, []), near)) {
+            ranges.push([parts.c.start, parts.c.length]);
+            left.push(key);
+            continue;
+          }
+          for (const p of parts.c ? [...parts, parts.c] : parts) ranges.push([p.start, p.length]);
         }
         onProgress?.({ phase: "heads", done: ++done, total: ts.length });
       }
@@ -1127,7 +1139,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
         onProgress?.({ phase: "tiles", done: k, total: runs.length, bytes: read });
       }
     }));
-    return { tiles: ts.length, bytes: read };
+    return { tiles: ts.length, bytes: read, left: left.sort() };
   };
 
   // The columns' directory, read now: a query over a big box needs it first.
@@ -1163,7 +1175,8 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
             if (m.t === "r") { got.set(key, m); want(m); }
             else if (m.t === "n") got.set(key, m.p || m.g?.coordinates || null);
             else {
-              const b = !m.g && big?.get(key)?.find((x) => x.kind === "g");
+              // (Or its coarse outline, where a region's cut has that alone: #905.)
+              const b = !m.g && (big?.get(key)?.find((x) => x.kind === "g") || (LEFT.has(key) && big?.get(key)?.c));
               if (b) huge.push([key, b]); else got.set(key, m.g || null);
             }
           }
@@ -1608,6 +1621,13 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
           const away = byPoints && properties["@point"] && !within([properties["@point"][0], properties["@point"][1], properties["@point"][0], properties["@point"][1]]);
           if (away) { assembled = false; stats.away = (stats.away || 0) + 1; }
           if (huge && quick) { seen.delete(key); continue; } // (for the full answer)
+          // (A huge shape a region's cut left out, its coarse outline missing the cut's box:
+          // that outline, which is all there is.)
+          if (huge && !huge.length && huge.c && wantShapes && !byPoints) {
+            coarseOnes.push([f, r, huge.c, null]);
+            f.properties["@coarse"] = COARSE?.metres ?? 0;
+            f.properties["@cut"] = 1; // (no shape to read: js/core/coarse.js)
+          } else
           if (huge && (!wantShapes || away)) setShape(f, null, r.o, r.p);
           else if (huge && coarse && r.o && huge.every((b) => b.tol !== undefined) && !nearEdge(r.o, r.b || box, Math.max(...huge.map((b) => b.tol)), coarse)) {
             setShape(f, null, r.o, r.p);
@@ -1631,7 +1651,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       // (An area's only: a line's length is its shape's, and none is kept, as @size is.)
       for (const [f, r, c, huge] of coarseOnes) {
         const g = await loadBig(c, stats.reads);
-        if (/Polygon$/.test(g?.type || "")) setShape(f, g, r.o, r.p);
+        if (/Polygon$/.test(g?.type || "") || !huge) setShape(f, g, r.o, r.p);
         else { deferred.delete(f); delete f.properties["@coarse"]; shapes.push([f, r, huge]); }
       }
       let k = 0;

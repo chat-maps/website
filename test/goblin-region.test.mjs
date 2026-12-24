@@ -187,3 +187,46 @@ test("region: a cut ranks as the build did, from its name index's qrank.bin (#59
 test("region: a build's name index is its -names- one", () => {
   assert.equal(namesOf("https://files.furfle.com/site/goblin/planet-20261219"), "https://files.furfle.com/site/goblin/planet-names-20261219");
 });
+
+// A huge shape whose box meets a cut's but whose coarse outline (#905) doesn't reach it:
+// the cut has its outline alone, and says so (region.left); one it's inside, whole.
+test("region: a huge shape that misses the box, its coarse outline alone; one the box is in, whole", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "region-"));
+  try {
+    mkdirSync(join(dir, "src/tiles"), { recursive: true });
+    const n = 4000, box = (pts) => [Math.min(...pts.map((p) => p[0])), Math.min(...pts.map((p) => p[1])), Math.max(...pts.map((p) => p[0])), Math.max(...pts.map((p) => p[1]))];
+    // A thin lake from corner to corner of the tile, and a round one round the region.
+    const side = Array.from({ length: n / 2 }, (_, i) => [-82 + (3 * i) / (n / 2), 42 + (3 * i) / (n / 2) + 0.0001 * Math.sin(i)]);
+    const thin = [...side, ...side.map(([x, y]) => [x + 0.01, y]).reverse(), side[0]];
+    const round = Array.from({ length: n + 1 }, (_, i) => [-81.75 + 0.2 * Math.cos(((i % n) / n) * 2 * Math.PI), 44.75 + 0.1 * Math.sin(((i % n) / n) * 2 * Math.PI)]);
+    const lakes = [
+      { t: "w", id: 20, tags: { natural: "water", name: "Thin" }, p: thin[n / 4], b: box(thin), g: { type: "Polygon", coordinates: [thin] } },
+      { t: "w", id: 21, tags: { natural: "water", name: "Round" }, p: [-81.75, 44.75], b: box(round), g: { type: "Polygon", coordinates: [round] } },
+    ];
+    writeFileSync(join(dir, "src/tiles/1.json.gz"), gzipSync(JSON.stringify(lakes)));
+    writeFileSync(join(dir, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles: [{ tip: 1, zoom: 6, bbox: [-82, 42, -79, 45], features: lakes.length }] }));
+    goblin(["themed", join(dir, "src"), join(dir, "out")], { env: { ...process.env, JOBS: "1" }, stdio: "ignore" });
+    const build = await folderFetch(join(dir, "out"), "base");
+    const region = [-81.8, 44.7, -81.7, 44.8];
+    const r = await cutRegion("base", region, join(dir, "cut"), { fetch: build, places: null, boundaries: null });
+    assert.equal(r.left, 1);
+    const index = JSON.parse(readFileSync(join(dir, "cut/index.json")));
+    assert.deepEqual(index.region.left, ["w20"]);
+    // (Its bytes are kept here all the same: the cut reads ranges near each other as one, and
+    // these are a few kB apart. A planet's are MB.)
+    const cut = await openGoblin("base", { fetch: await folderFetch(join(dir, "cut"), "base") });
+    const fc = await cut.query({ bbox: region, filter: (t) => t.natural === "water" });
+    const by = Object.fromEntries(fc.features.map((f) => [f.properties.name, f]));
+    assert.equal(by.Round.properties["@coarse"], undefined, "the one round it: whole");
+    assert.equal(by.Round.geometry.coordinates[0].length, n + 1);
+    assert.equal(by.Thin.properties["@cut"], 1, "the other: its outline, all the cut has");
+    assert.ok(by.Thin.properties["@coarse"] > 0);
+    assert.ok(by.Thin.geometry.coordinates[0].length < 100);
+    await cut.shapesFor(fc.features);
+    assert.equal(by.Thin.properties["@cut"], 1);
+    // Its name index: built from the cut, past the shape it hasn't.
+    cutNames(join(dir, "cut"), region, { bin: goblinRs() });
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

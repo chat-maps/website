@@ -27,7 +27,8 @@ export function coarseIn(features, box, pixel = 0) {
   const out = new Set();
   for (const f of features || []) {
     const c = f.properties?.["@coarse"];
-    if (c === undefined || c <= pixel) continue;
+    // (Nor one a region's cut has only the outline of, "@cut": no shape to read, #592.)
+    if (c === undefined || c <= pixel || f.properties["@cut"]) continue;
     if (box) {
       const b = boxOf(f.geometry);
       if (b[0] > box[2] || b[2] < box[0] || b[1] > box[3] || b[3] < box[1]) continue;
