@@ -483,10 +483,14 @@ async function pois({ rules, anyKind = false, relation = null, tagged = null, bb
   // shapes huge and mostly outside a place's outline), the smallest of those with some rows
   // first (SOME_ROWS: a city's, 6 MB, is 200,000 rows to make for ten), the tiniest last. If
   // SQLite asks for more, the next few (morePois), not the whole box: over budget only if
-  // the rows it wants really are that far in. So a limit answers at once.
+  // the rows it wants really are that far in. So a limit answers at once. In a place's
+  // outline (rank, its cover), the tiles that meet it before any that don't (#953:
+  // Canada's box reaches well past it, and its smallest tiles are outside: 78,000 rows made for one).
   if (limit > 0 && costly && anyKind && !ahead) {
     const small = (t) => (t.bytes < SOME_ROWS ? 1 : 0);
-    const tiles = (await readMap((g) => g.tilesFor(bbox))).sort((a, b) => b.zoom - a.zoom || small(a) - small(b) || a.bytes - b.bytes).map((t) => t.tip);
+    const near = rank && new Set((await readMap((g) => g.tilesFor(bbox, undefined, rank))).map((t) => t.tip));
+    const far = (t) => (near && !near.has(t.tip) ? 1 : 0);
+    const tiles = (await readMap((g) => g.tilesFor(bbox))).sort((a, b) => far(a) - far(b) || b.zoom - a.zoom || small(a) - small(b) || a.bytes - b.bytes).map((t) => t.tip);
     const q = { rules, anyKind, bbox, boxes, fields, filter, ring, later, ranks: fields.includes("flags") ? await ranksIn(bbox) : null };
     const scan = { id: ++lastScan, pois: q, seen: new Set(), areas: boxes?.length || 1, tiles, at: 0, step: 1 };
     const features = await nextTiles(scan, 2 * limit);

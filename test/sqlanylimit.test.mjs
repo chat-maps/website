@@ -67,5 +67,16 @@ test("no tag, a big box, a limit: a few tiles read, the rows at once; without a 
     assert.ok(asks >= 2, `asked ${asks} times`);
     assert.equal(new Set(ids).size, ids.length);
     assert.equal(ids.length, 4 * 3000 + 50);
+    // (In a place's outline, rank its cover: a tile that meets it first, whichever it is; the
+    // others still read if asked for, every feature once.)
+    for (let k = 0; k < 4; k++) {
+      const [w, s] = quarters[k];
+      let r = await forTests.pois({ ...q, limit: 10, rank: [[w + 0.1, s + 0.1, w + 0.2, s + 0.2]] });
+      const got = osm(r.chunks[0]);
+      assert.ok(got.length && got.every((o) => Math.floor((+o.slice(1) - 1) / 10000) === k), `quarter ${k}'s tile first`);
+      while (!r.done) { r = await forTests.more({ scan: r.scan }); got.push(...osm(r.chunks[0])); }
+      assert.equal(new Set(got).size, 4 * 3000 + 50);
+      assert.equal(got.length, 4 * 3000 + 50);
+    }
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });

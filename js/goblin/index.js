@@ -1101,7 +1101,11 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   // What the sidecar holds: its data's extent, else (older ones) its tiles'.
   const whole = index.extent || pieced?.extent || index.tiles.reduce((a, t) => [Math.min(a[0], t.bbox[0]), Math.min(a[1], t.bbox[1]), Math.max(a[2], t.bbox[2]), Math.max(a[3], t.bbox[3])], [180, 90, -180, -90]);
   const extent = region ? toRegion(whole) : whole;
-  const tilesFor = async (bbox, reads) => (await tileList((b) => intersects(b, bbox), reads)).map((t) => ({ tip: t.tip, zoom: t.zoom, bytes: t.bytes }));
+  // (boxes: only those that meet one of them too, a place's outline's.)
+  const tilesFor = async (bbox, reads, boxes = null) => {
+    const near = boxes && meetsAny(boxes);
+    return (await tileList((b) => intersects(b, bbox) && (!near || near(b)), reads)).map((t) => ({ tip: t.tip, zoom: t.zoom, bytes: t.bytes }));
+  };
   // What reading every theme of a box's tiles takes: their heads, way names and
   // themes, not their huge shapes (read only for the features a query keeps).
   // The world's z0 tile alone has 35 MB of them, in every place's box.
