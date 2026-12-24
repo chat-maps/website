@@ -28,3 +28,18 @@ test("every named line's gaps are looked for, not the first 500 names' only (#28
   assert.equal(new Set(asked).size, N);
   assert.equal(r.geojson.features.filter((f) => f.properties.highway === "footway").length, N, "every gap filled");
 });
+
+test("gaps are looked for in the roads, and the theme most of the layer's own lines are in (#983)", async () => {
+  const { gapThemes } = await import("../js/map/core/data.js");
+  const { THEMES, PIECE } = await import("../js/goblin/themes.js");
+  const line = (tags) => ({ properties: { "@type": "way", name: "A", ...tags }, geometry: { type: "LineString", coordinates: [] } });
+  const bits = (...fs) => gapThemes(fs, new Map([["A", new Set()]]));
+  const roads = 1 << THEMES.indexOf("roads");
+  assert.equal(bits(line({ highway: "cycleway" })), roads);
+  assert.equal(bits(line({ highway: "cycleway" }), line({ highway: "path" }), line({ cycleway: "lane" })), roads);
+  assert.equal(bits(line({ waterway: "river" })), roads | 1 << THEMES.indexOf("land"));
+  // (poi: with its pieces by kind.)
+  assert.equal(bits(line({ "piste:type": "downhill" })), roads | 1 | (-1 << PIECE));
+  // (Another name's, with no loose ends: not counted.)
+  assert.equal(bits(line({ highway: "path" }), line({ waterway: "river", name: "B" }), line({ waterway: "river", name: "B" })), roads);
+});

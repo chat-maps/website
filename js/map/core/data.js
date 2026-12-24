@@ -8,7 +8,7 @@
 
 import { openGob, DEFAULT_GOB_URL, GobChangedError } from "../../gob/index.js";
 import { openGoblin, shapesAnswer } from "../../goblin/index.js";
-import { hintsOf } from "../../goblin/themes.js";
+import { hintsOf, themeOf, THEMES, PIECE } from "../../goblin/themes.js";
 import { planned, plannedBy, sized } from "../../goblin/plan.js";
 import { cacheStore } from "./tilestore.js";
 import { enrichLayer, looksUp, virtualKeys, pluginsFor, placesOfKind, placesLike, sourcePlugin, describeSource } from "../plugins/index.js";
@@ -772,6 +772,18 @@ export async function walkways(bbox, { signal } = {}) {
 const GAP_PAD = 5;
 const GAP_BOXES = 200;
 
+// The sidecar's themes (js/goblin/themes.js, as bits) gaps are looked for in: roads, and
+// the one most of the layer's own named lines are in (a river's, a ski run's). The others
+// have next to none: over twelve layers, the same ways joined but for a few round closed or
+// planned roads, and London's cycleways read half as much (#983).
+export function gapThemes(features, loose) {
+  const n = THEMES.map(() => 0);
+  for (const f of features) if (f.geometry?.type === "LineString" && loose.has(f.properties.name)) n[themeOf({ t: "w", tags: f.properties })]++;
+  const main = n.indexOf(Math.max(...n));
+  // (poi: its pieces by kind, too.)
+  return (1 << THEMES.indexOf("roads")) | (main ? 1 << main : 1 | (-1 << PIECE));
+}
+
 // The ways of `names` connected to the loose ends (js/map/core/gaps.js looseEnds),
 // however many ways on: looked for round the ends, then round the ways found
 // there, and so on, not in the whole box (Utah's ski runs: all of Utah, #282).
@@ -780,7 +792,7 @@ const GAP_BOXES = 200;
 // name in the boxes, which are bigger than the points: a common name ("Raven") is on many
 // ways there. Nor from `own`, the layer's. (BC's ski runs: 19 rounds over 107 MB, 10.3 s;
 // now 8 over 30 MB, 2.9 s, the same ways joined.)
-async function nearLooseEnds(names, loose, bbox, signal, own = new Set()) {
+async function nearLooseEnds(names, loose, bbox, signal, own = new Set(), themes = undefined) {
   const key = (p) => `${p[0]},${p[1]}`;
   const clip = (b) => [Math.max(b[0], bbox[0]), Math.max(b[1], bbox[1]), Math.min(b[2], bbox[2]), Math.min(b[3], bbox[3])];
   let points = names.flatMap((n) => [...loose.get(n)].map((k) => k.split(",").map(Number)));
@@ -791,7 +803,7 @@ async function nearLooseEnds(names, loose, bbox, signal, own = new Set()) {
   while (points.length) {
     const boxes = boxesAround(points, GAP_PAD, { max: GAP_BOXES }).map(clip).filter((b) => b[0] <= b[2] && b[1] <= b[3]);
     if (!boxes.length) break;
-    const fs = (await query({ bbox: unionOf(boxes), boxes, filter: ["names", names], signal, maxExtraTiles: 0 })).features;
+    const fs = (await query({ bbox: unionOf(boxes), boxes, filter: ["names", names], signal, maxExtraTiles: 0, themes })).features;
     const joined = [];
     for (const f of fs) {
       const id = `${f.properties["@type"]}/${f.properties["@id"]}`;
@@ -838,7 +850,7 @@ async function layerFeatures(layer, bbox, { onProgress, onStep, signal, heightAt
     if (names.length) {
       onStep?.("joining gaps");
       const own = new Set(fc.features.map((f) => `${f.properties["@type"]}/${f.properties["@id"]}`));
-      const fillers = gapFillers(fc.features, await nearLooseEnds(names, loose, bbox, signal, own));
+      const fillers = gapFillers(fc.features, await nearLooseEnds(names, loose, bbox, signal, own, gapThemes(fc.features, loose)));
       fc.features.push(...fillers);
       if (fillers.length) fc.stats = { ...fc.stats, gapsFilled: fillers.length };
     }
@@ -896,6 +908,14 @@ export async function isLight(bbox, layer) {
   if (layer.source) return true;
   const g = await getGob();
   return !!(g.queryPlan || g.queryBytes) && (await planOf(g, bbox, layer)).bytes < LIGHT_BYTES;
+}
+
+/** How many bytes reading these layers in a box takes (their queries' plans), or null where
+ *  that isn't known: no layers, or one of its own source (a plugin's). */
+export async function readsFor(bbox, layers) {
+  const g = await getGob();
+  if (!layers.length || layers.some((l) => l.source) || !(g.queryPlan || g.queryBytes)) return null;
+  return (await Promise.all(layers.map((l) => planOf(g, bbox, l)))).reduce((n, p) => n + p.bytes, 0);
 }
 
 /**
