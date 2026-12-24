@@ -330,6 +330,11 @@ test("goblin kinds: its root in binary, as kinds.root.json says it (#584)", () =
   // (A top ref with big refs: kept.)
   const big = { ...back, refs: back.refs.map((r, i) => (i === 1 ? [...r.slice(0, 5), [["r", 313289, "g", 6267165, 2270]], ...r.slice(6)] : r)) };
   assert.deepEqual(decodeRoot(encodeRoot(big)), big);
+  // (Its sizes' bound, #856, and its popularity's, #869: kept.)
+  for (const extra of [[900], [900, 47]]) {
+    const more = { ...back, refs: back.refs.map((r, i) => [...r, ...extra.map((v) => v + i)]) };
+    assert.deepEqual(decodeRoot(encodeRoot(more)), more);
+  }
   // (One it can't say: a top ref with a summary.)
   assert.ok(!binaryRoot({ ...root, refs: [[...root.refs[0].slice(0, 3), {}, ...root.refs[0].slice(4)]] }));
   assert.throws(() => decodeRoot(new Uint8Array([...encodeRoot(root), 0])), /left over/);

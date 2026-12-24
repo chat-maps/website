@@ -452,11 +452,14 @@ async function pois({ rules, anyKind = false, relation = null, tagged = null, bb
   // #856), as many as the limit at first, then twice as many each time SQLite asks for more:
   // the by-kind copy's blocks that may have the biggest read first (js/goblin/index.js
   // biggest). A copy that can't say: every row, then in that order, as SQLite would have
-  // made it (each's size the exact one, its shape read if that's what says).
+  // made it (each's size the exact one, its shape read if that's what says). biggest "pop":
+  // by popularity (order by popularity desc, #869), the same way, by the refs' "@pop"s.
   if (biggest && bbox && !ahead && !ring && !anyKind) {
-    const q = { rules, anyKind, bbox, boxes, fields, filter, later, ranks: fields.includes("flags") ? await ranksIn(bbox) : null };
+    const byPop = biggest === "pop";
+    const ranks = fields.includes("flags") || byPop ? await ranksIn(bbox) : null;
+    const q = { rules, anyKind, bbox, boxes, fields, filter, later, ranks: fields.includes("flags") ? ranks : null };
     const read = { bbox, ...(boxes ? { boxes } : {}), filter, points: true, tagsApart: true, ...shapes, members: fields.includes("members") };
-    const walk = await readMap((g, signal) => g.biggest({ ...read, signal }, sizeOf));
+    const walk = await readMap((g, signal) => g.biggest({ ...read, signal }, byPop ? popOf : sizeOf, byPop ? "pop" : "size"));
     const n = boxes?.length || 1;
     if (walk) {
       const scan = { id: ++lastScan, pois: q, walk, want: Math.max(1, +limit || 64), areas: n };
@@ -465,9 +468,9 @@ async function pois({ rules, anyKind = false, relation = null, tagged = null, bb
       return nextBiggest(scan);
     }
     const fc = await readMap((g, signal) => g.query({ ...read, signal }));
-    const unsure = fc.features.filter((f) => f.properties["@later"] && featureTag(f, "@size") == null);
+    const unsure = byPop ? [] : fc.features.filter((f) => f.properties["@later"] && featureTag(f, "@size") == null);
     if (unsure.length) await readMap((g, signal) => g.shapesFor(unsure, { signal }));
-    const sized = fc.features.map((f) => [sizeOf(f), f]).sort((a, b) => b[0] - a[0]).map(([, f]) => f);
+    const sized = fc.features.map((f) => [byPop ? popOf(f, ranks) : sizeOf(f), f]).sort((a, b) => b[0] - a[0]).map(([, f]) => f);
     return { scan: 0, chunks: [poiChunk(sized, q)], fields, done: true, areas: n, read: n, unit: "box" };
   }
   // Every feature in a big box with a limit (no tag, so no counts for densest): its tiles a
@@ -537,6 +540,14 @@ async function nextTiles(scan, want) {
     for (const f of fc.features) if (!scan.seen.has(f.id)) { scan.seen.add(f.id); features.push(f); }
   }
   return features;
+}
+// A row's popularity (pois' popularity): the build's "@pop" (#869), else its wikidata
+// item's in ranks (ranksIn's), 0 none.
+export function popOf(f, ranks = null) {
+  const pop = featureTag(f, "@pop");
+  if (pop != null) return +pop;
+  const w = /^\s*Q(\d+)\s*$/.exec(featureTag(f, "wikidata") || "");
+  return w && ranks ? ranks.get(+w[1]) || 0 : 0;
 }
 // biggest's next rows (scan.walk), scan.want of them, twice as many the next time.
 async function nextBiggest(scan) {
@@ -673,7 +684,7 @@ const POI_FIELDS = {
   osm: ({ properties: p }) => `${p["@type"][0]}${p["@id"]}`,
   // (popularity, as names' flags: its QRank << 2, 0 none; empty, no ranks to read. The
   // build's "@pop" where it has it, #869.)
-  flags: (f, { ranks }) => { const pop = featureTag(f, "@pop"); if (pop != null && ranks) return String(+pop << 2); const w = /^\s*Q(\d+)\s*$/.exec(featureTag(f, "wikidata") || ""); return ranks ? String((w ? ranks.get(+w[1]) || 0 : 0) << 2) : ""; },
+  flags: (f, { ranks }) => (ranks ? String(popOf(f, ranks) << 2) : ""),
   x: (f) => Math.round(pointFor(f)[0] * 1e7) || 0,
   y: (f) => Math.round(pointFor(f)[1] * 1e7) || 0,
   // (Not those the build or the reader put there: "@route", "@id". Most have none, apart.)
