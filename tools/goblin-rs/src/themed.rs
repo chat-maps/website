@@ -277,8 +277,13 @@ fn kind_keys_json(w: &KindWeights) -> Value {
     Value::Object(o)
 }
 
-/// A sidecar tile's records: binary (tileExt rec.zst, the build's: recbin.rs), or JSON.
+/// A sidecar tile's records as the packs have them: simplified, with SIMPLIFY (shared.rs).
 pub fn tile_records(src: &str, ext: &str, tip: &str) -> Vec<Rec> {
+    raw_records(src, ext, tip).into_iter().map(crate::shared::simplified).collect()
+}
+
+/// A sidecar tile's records: binary (tileExt rec.zst, the build's: recbin.rs), or JSON.
+pub fn raw_records(src: &str, ext: &str, tip: &str) -> Vec<Rec> {
     let raw = read_tile(src, ext, tip);
     if ext.starts_with("rec.") {
         return crate::recbin::decode(&raw);
@@ -581,13 +586,18 @@ pub fn js_json(out: &mut String, v: &Value) {
 
 /// A tile's quadkey (js/goblin/tilesbin.js quadkey): a digit a zoom, its cell's place on a
 /// Hilbert curve in the cell above (#529), from its box's middle.
-/// A tile's zoom, column and row, from its bbox's middle (relindex.rs code).
-fn tile_code(t: &Value) -> u64 {
+/// A tile's zoom, column and row, from its bbox's middle.
+fn tile_at(t: &Value) -> (u32, i64, i64) {
     let zoom = t["zoom"].as_u64().unwrap() as u32;
     let b: Vec<f64> = t["bbox"].as_array().unwrap().iter().map(|v| v.as_f64().unwrap()).collect();
     let x = crate::mercator::x_from_lon((b[0] + b[2]) / 2.0).round() as i64;
     let y = crate::mercator::y_from_lat((b[1] + b[3]) / 2.0).round() as i64;
-    crate::relindex::code(zoom, crate::mercator::column_from_x(x, zoom), crate::mercator::row_from_y(y, zoom))
+    (zoom, crate::mercator::column_from_x(x, zoom), crate::mercator::row_from_y(y, zoom))
+}
+/// The same as one number (relindex.rs code).
+fn tile_code(t: &Value) -> u64 {
+    let (zoom, col, row) = tile_at(t);
+    crate::relindex::code(zoom, col, row)
 }
 
 pub(crate) fn quadkey(t: &Value) -> String {
@@ -672,6 +682,7 @@ pub fn run(src: &str, out: &str) {
             s
         })
         .collect();
+    crate::shared::prepare(src, &ext, index["source"]["guid"].as_str().unwrap_or(""), &index["tiles"].as_array().unwrap().iter().zip(&tips).map(|(t, tip)| { let (z, c, r) = tile_at(t); (tip.clone(), z, c, r) }).collect::<Vec<_>>());
     let mut parts: Vec<(String, usize)> = vec![("tiles.0.pack".into(), 0)];
     let mut fh = std::io::BufWriter::new(std::fs::File::create(format!("{out}/tiles.0.pack")).unwrap());
     let (mut offset, mut heads, mut big_bytes, mut way_name_bytes) = (0usize, 0usize, 0usize, 0usize);
@@ -891,6 +902,14 @@ pub fn run(src: &str, out: &str) {
     // (Its huge shapes' coarse outlines, "c": within this many metres of the shape, #905. A
     // degree of latitude's, and the outline's ~10 m grid, lossy.rs coarse.)
     o.insert("coarse".into(), serde_json::json!({ "kind": "c", "metres": (coarse_tol() * 111195.0 + 10.0).round() }));
+    // (Its lines simplified, by up to this many metres: shared.rs, #933.)
+    if let Some(m) = crate::shared::metres() {
+        o.insert("simplified".into(), m.into());
+    }
+    crate::shared::report();
+    // (Its lines' points, in its blocks' points' boxes: halfway along them, #933, not their
+    // middle points, as before.)
+    o.insert("midway".into(), true.into());
     // (Its records' popularity is theirs, "@pop" (#869): the reader looks up none by area.)
     if crate::qrank::table().is_some() {
         o.insert("popularity".into(), "@pop".into());

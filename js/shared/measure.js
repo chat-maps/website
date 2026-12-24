@@ -117,8 +117,8 @@ const pointsOf = (g, out = []) => {
 // A point on the tile grid (js/goblin/codec.js toCell), as the build puts label points.
 const grid = (p) => fromCell(...toCell(p));
 /** A shape's label point (#582, goblin-rs geometry.rs label_point, to the bit): inside an
- *  area (the middle of the widest span of the scanline through its middle), on a line (its
- *  middle point), on the tile grid, as the build gives a feature that keeps no shape. Null:
+ *  area (the middle of the widest span of the scanline through its middle), on a line
+ *  (halfway along it), on the tile grid, as the build gives a feature that keeps no shape. Null:
  *  no points. */
 export function labelPoint(g) {
   if (g.type === "Point") return grid(g.coordinates);
@@ -140,7 +140,36 @@ export function labelPoint(g) {
     for (let i = 0; i + 1 < xs.length; i += 2) if (!best || xs[i + 1] - xs[i] > best[1] - best[0]) best = [xs[i], xs[i + 1]];
     if (best) return grid([(best[0] + best[1]) / 2, y]);
   }
+  const mid = midway(g);
+  if (mid) return mid;
   const pts = pointsOf(g);
   if (!pts.length) return null;
   return grid(pts[Math.floor(pts.length / 2)]);
+}
+// Halfway along a shape's lines, by length, one after another: not their middle point, which
+// a point more or fewer moves (#933). By their cells, whole numbers, so goblin-rs's (geometry.rs
+// midway) is the same to the bit; Mercator's lengths, near enough for a middle. Null: no line
+// with a length.
+function midway(g) {
+  const lines = [];
+  const take = (x) => {
+    if (x.type === "LineString") lines.push(x.coordinates.map(toCell));
+    else if (x.type === "MultiLineString") for (const l of x.coordinates) lines.push(l.map(toCell));
+    else if (x.type === "GeometryCollection") x.geometries.forEach(take);
+  };
+  take(g);
+  const len = ([ax, ay], [bx, by]) => Math.sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay));
+  let all = 0;
+  for (const l of lines) for (let i = 1; i < l.length; i++) all += len(l[i - 1], l[i]);
+  if (!all) return null;
+  let left = all / 2;
+  for (const l of lines) for (let i = 1; i < l.length; i++) {
+    const n = len(l[i - 1], l[i]);
+    if (n && left <= n) {
+      const [ax, ay] = l[i - 1], [bx, by] = l[i], t = left / n;
+      return fromCell(Math.round(ax + (bx - ax) * t), Math.round(ay + (by - ay) * t));
+    }
+    left -= n;
+  }
+  return null; // (never: the lengths add up to twice what's left)
 }

@@ -1483,7 +1483,9 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       // (coarseShapes: a huge shape's coarse outline, where the build has them (#905), not
       // the shape: "@coarse" its error in metres; shapesFor reads the shape.)
       const byCoarse = coarseShapes && !!COARSE && wantShapes && !quick;
-      if (byPoints) within.points = within;
+      // (Packs from before #933 have the boxes of their lines' middle points, not the points
+      // halfway along them, which rows have now: not used.)
+      if (byPoints && index.midway) within.points = within;
       const pieceReads = []; // (the tiles' pieces it read, if any)
       // (blocks: these of the by-kind copy, as refs, alone: biggest's, as tagged's.)
       const given = tagged ? (await taggedBlocks(tagged[0], tagged[1], pieceReads, tagged.length > 2 ? [tagged[2], tagged[3]] : null)).refs : blocks;

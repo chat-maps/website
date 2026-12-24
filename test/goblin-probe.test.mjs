@@ -85,6 +85,7 @@ test("probe: a shape's label point (#582), to the bit", async () => {
     shapes.push({ type: "MultiPolygon", coordinates: [[ring(cx, cy, r, 8)], [ring(cx + 3 * r, cy, r, 12)]] });
     shapes.push({ type: "LineString", coordinates: ring(cx, cy, r, 2 + Math.floor(rnd() * 9)).slice(0, -1) });
     shapes.push({ type: "MultiLineString", coordinates: [ring(cx, cy, r, 4), ring(cx, cy, r, 3)] });
+    shapes.push({ type: "GeometryCollection", geometries: [{ type: "Point", coordinates: [cx, cy] }, { type: "LineString", coordinates: ring(cx, cy, r, 5) }] });
   }
   same("labelPoint", shapes.map((g) => ["labelPoint", g]), labelPoint);
 });
