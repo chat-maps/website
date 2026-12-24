@@ -50,6 +50,7 @@ import { offerKind, selfKind, cutThings, cutAreas, areaCandidates, offers, compl
 import { formatLength, formatArea } from "./shared/measure.js";
 import { offerFor, loadChoice, restOutline, isBig, BIG_BYTES, readParts, countOf, kmBetween, heldWith, cardOn } from "./map/core/parts.js";
 import { downtownOf, circlePart, circleOutline, resized, MIN_KM, MAX_KM } from "./map/core/downtown.js";
+import { manyCorners, detailFor, inDetail } from "./map/core/detail.js";
 import { forMap, fullProperties } from "./map/core/mapdata.js";
 import { coarseIn, withShapes, metresPerPixel } from "./map/core/coarse.js";
 import { nameSearch } from "./map/core/namesearch.js";
@@ -433,6 +434,22 @@ function sendData(id, data, { add = false } = {}) {
   else map.addSource(id, { type: "geojson", data });
   sentData.set(id, json);
 }
+// A layer's features for the map: a big one's with only the detail its zoom can show
+// (js/map/core/detail.js), and which zoom's that was.
+const details = new Map(); // layer id -> a zoom
+function layerSource(id, fc) {
+  if (!manyCorners(fc)) { details.delete(id); return forMap(fc); }
+  details.set(id, detailFor(details.get(id), map.getZoom()));
+  return forMap(inDetail(fc, details.get(id)));
+}
+// Zoomed in: the big layers whose detail isn't enough there, again.
+function detailView() {
+  for (const [id, was] of [...details]) {
+    const fc = state.data.get(id);
+    if (!fc || !map.getSource("u:" + id)) details.delete(id);
+    else if (detailFor(was, map.getZoom()) !== was) sendData("u:" + id, layerSource(id, fc));
+  }
+}
 const sentData = new Map(); // source id -> its data as last sent, as JSON
 
 // A layer as the map has it or as it's asked for, comparable: keys in order, no undefined.
@@ -486,7 +503,7 @@ function drawLayers() {
     // Routes in their own colours share streets side by side (js/map/core/bundle.js).
     const bundled = l.style.routeColors && !l.style.colorBy && l.tags.type === "route";
     // (Only what the styles read: js/map/core/mapdata.js. featureAt finds the rest.)
-    const data = forMap(bundled ? bundledSource(raw) : raw);
+    const data = bundled ? forMap(bundledSource(raw)) : layerSource(l.id, raw);
     sendData(src, data, { add: true });
     const { color, width, dash, fill, visible, colorBy } = l.style;
     // Each route in its own OSM colour, where it has a valid one, or in its
@@ -1250,7 +1267,7 @@ async function shapesIn(box, pixel = 0) {
     const fc = state.data.get(l.id);
     if (!fc || !withShapes(fc, shapes)) continue;
     measure(fc);
-    sendData("u:" + l.id, forMap(fc));
+    sendData("u:" + l.id, layerSource(l.id, fc));
   }
 }
 // Those in view, once their outlines are coarser than a pixel there.
@@ -1265,6 +1282,7 @@ async function shapesView() {
     console.warn("huge shapes:", err);
   } finally {
     shaping = false;
+    detailView(); // (after: a layer just sent with its whole shapes had its detail then)
     if (shapeAgain) {
       shapeAgain = false;
       shapesView();
