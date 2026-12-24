@@ -459,7 +459,7 @@ export async function primeSize(bbox, layers, bigBytes) {
 // (A plain layer's huge areas: their coarse outlines, drawn as they are until the map is
 // zoomed in, fullShapes (#905). Not where a plugin may look inside them: only those that
 // apply to every layer, and need of its own things no more than a point (within: an
-// unnamed thing's) or a size (size: measure's, an outline's its "@size"); open: a point, its
+// unnamed thing's) or a size (size: measure's, an outline's its "@size", a line's its "@length", #948); open: a point, its
 // time zone's.)
 const COARSE_OK = new Set(["within", "size", "tags", "open"]);
 const coarseFor = (layer) => !layer.source && !virtualKeys(layer).length && !placesLike(layer)?.shapes && pluginsFor(layer).every((p) => COARSE_OK.has(p.id));

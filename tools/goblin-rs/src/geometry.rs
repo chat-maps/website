@@ -26,6 +26,27 @@ pub fn geometry_area(g: &Geom) -> f64 {
         _ => 0.0,
     }
 }
+/// js/shared/measure.js geometryLength: metres along a line's points (haversine), its
+/// pieces' added up; 0 for anything else. (To the metre as measure.js's: asin is the
+/// platform's, not JS's, a difference far below one.)
+pub fn geometry_length(g: &Geom) -> f64 {
+    const R: f64 = 6371008.8;
+    let rad = |d: f64| (d * std::f64::consts::PI) / 180.0;
+    let line = |pts: &Vec<Pt>| -> f64 {
+        let mut m = 0.0;
+        for w in pts.windows(2) {
+            let ([lon1, lat1], [lon2, lat2]) = (w[0], w[1]);
+            let a = crate::jsmath::sin(rad(lat2 - lat1) / 2.0).powi(2) + crate::jsmath::cos(rad(lat1)) * crate::jsmath::cos(rad(lat2)) * crate::jsmath::sin(rad(lon2 - lon1) / 2.0).powi(2);
+            m += 2.0 * R * a.sqrt().min(1.0).asin();
+        }
+        m
+    };
+    match g {
+        Geom::LineString(l) => line(l),
+        Geom::MultiLineString(ls) => ls.iter().map(line).sum(),
+        _ => 0.0,
+    }
+}
 /// geometry_area of a MultiPolygon of these (one: a Polygon's, the same bits), without one
 /// made of them.
 pub fn polygons_area<'a>(ps: impl Iterator<Item = &'a Vec<Vec<Pt>>>) -> f64 {

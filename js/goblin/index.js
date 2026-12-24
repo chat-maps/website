@@ -473,6 +473,9 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   // antimeridian, its box the world's width: the Alaska Maritime refuge's, in every query of
   // its latitudes.)
   // (No box known for it: not to say, as before.)
+  // (Whether the build measured a huge shape, so its coarse outline can stand in for it: an
+  // area's "@size", a line's "@length", #948. Tags as a head's, an object.)
+  const measured = (tags) => tags["@size"] !== undefined || tags["@length"] !== undefined;
   const mayMiss = (c, b, bbox) => !!(COARSE && c && b && bbox && !(b[0] >= bbox[0] && b[1] >= bbox[1] && b[2] <= bbox[2] && b[3] <= bbox[3]));
   const bigsEarly = (bigs, filter, bbox, reads, lineal = true, coarse = false) => {
     const wanted = [];
@@ -483,9 +486,9 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       let keep = false;
       try { keep = filter(tags, TYPES[type], id); } catch {}
       // (Its coarse outline alone, where it may not reach the box: query reads the shape
-      // once that says it does, #955. Else an area's outline, its "@size" says, the build's;
-      // a line's shape, as query reads, #948.)
-      if (keep) wanted.push(...(((coarse && tags["@size"] !== undefined) || mayMiss(parts.c, b, bbox)) && parts.c ? [parts.c] : parts));
+      // once that says it does, #955. Else an outline the build measured the shape of, its
+      // "@size" (an area's) or "@length" (a line's) says; else the shape, as query reads, #948.)
+      if (keep) wanted.push(...(((coarse && measured(tags)) || mayMiss(parts.c, b, bbox)) && parts.c ? [parts.c] : parts));
     }
     loadBigs(wanted, reads);
   };
@@ -1668,10 +1671,10 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
             setShape(f, null, r.o, r.p);
             f.properties["@coarse"] = Math.max(...huge.map((b) => b.tol));
             stats.coarse = (stats.coarse || 0) + 1;
-          } else if (huge && byCoarse && huge.c && tagOf(r, "@size") !== undefined) {
-            // (Its coarse outline now, the shape when shapesFor asks: #905. An area's only, as
-            // its "@size" says, the build's for every huge area: a line's outline would be read
-            // only to be put aside for its shape, its length its shape's, #948.)
+          } else if (huge && byCoarse && huge.c && (tagOf(r, "@size") !== undefined || tagOf(r, "@length") !== undefined)) {
+            // (Its coarse outline now, the shape when shapesFor asks: #905. One the build measured:
+            // an area's "@size" or a line's "@length", #948; else the outline would be read only
+            // to be put aside for the shape, which its size or length is measured from.)
             coarseOnes.push([f, r, huge.c, huge]);
             deferred.set(f, { r, huge });
             f.properties["@coarse"] = COARSE.metres;
@@ -1699,10 +1702,10 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       }
       // Huge shapes, for the features that matched (or their coarse outlines).
       await loadBigs([...shapes.flatMap(([, , huge]) => huge), ...coarseOnes.map(([, , c]) => c)], stats.reads, 6);
-      // (An area's only: a line's length is its shape's, and none is kept, as @size is.)
+      // (An area's, or a line's with its length the build's, "@length", #948: else its shape's.)
       for (const [f, r, c, huge] of coarseOnes) {
         const g = await loadBig(c, stats.reads);
-        if (/Polygon$/.test(g?.type || "") || !huge) setShape(f, g, r.o, r.p);
+        if (/Polygon$/.test(g?.type || "") || tagOf(r, "@length") !== undefined || !huge) setShape(f, g, r.o, r.p);
         else { deferred.delete(f); delete f.properties["@coarse"]; shapes.push([f, r, huge]); }
       }
       let k = 0;

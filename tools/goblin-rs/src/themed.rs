@@ -54,6 +54,13 @@ pub fn size_tag(tags: &mut Vec<(String, String)>, g: Option<&Geom>) {
             tags.push(("@size".to_string(), format!("{}", crate::jsmath::round(crate::geometry::geometry_area(g)) as u64)));
         }
     }
+    // (A huge line's length, in metres, #948: so a map can draw it from its coarse outline
+    // and still say how long it is, as @size an area's size.)
+    if let Some(g @ (Geom::LineString(_) | Geom::MultiLineString(_))) = g {
+        if !tags.iter().any(|(k, _)| k == "@length") {
+            tags.push(("@length".to_string(), format!("{}", crate::jsmath::round(crate::geometry::geometry_length(g)) as u64)));
+        }
+    }
 }
 /// A huge shape's coarse outline's error (#905): TOL_C degrees (0.0026, ~290 m);
 /// index.json says it in metres ("coarse").

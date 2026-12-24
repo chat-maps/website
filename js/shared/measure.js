@@ -61,7 +61,9 @@ export function measure(fc) {
   }
   const lengthOf = new Map(); // way -> its whole length
   for (const [k, parts] of byRef) {
-    const len = parts.reduce((m, f) => m + geometryLength(f.geometry), 0);
+    // (A coarse outline's length is short of its shape's: the build's "@length", #948.)
+    const built = parts[0].properties["@coarse"] !== undefined && +parts[0].properties["@length"];
+    const len = built || parts.reduce((m, f) => m + geometryLength(f.geometry), 0);
     // (A coarse outline's, #905: its shape's, the build's "@size".)
     const size = parts[0].properties["@coarse"] !== undefined && +parts[0].properties["@size"];
     const area = size || parts.reduce((m, f) => m + geometryArea(f.geometry), 0);

@@ -11,7 +11,7 @@ import { isDeepStrictEqual } from "node:util";
 import { decodeTile, stored, FORMAT } from "../../js/goblin/codec.js";
 import { partsOf } from "../../js/goblin/parts.js";
 import { decodeRecords } from "./recbin.mjs";
-import { geometryArea } from "../../js/shared/measure.js";
+import { geometryArea, geometryLength } from "../../js/shared/measure.js";
 import { readIndex } from "./indexfile.mjs";
 import { unpackSync } from "./unpack.mjs";
 
@@ -86,6 +86,14 @@ for (const t of index.tiles) {
       const shape = g.g || g.o, real = shape ? geometryArea(shape) : 0;
       if (!/Polygon$/.test(shape?.type || "") || Math.abs(+g.tags["@size"] - real) > 1e-3 * real + 1) fail(`tile ${t.tip}: ${key(w)}: @size ${g.tags["@size"]}, its shape's ${Math.round(real)} m²`);
       const { "@size": _, ...rest } = g.tags;
+      g.tags = rest;
+    }
+    // (A huge line's length, the build's own tag (themed.rs size_tag, #948): its shape's, to
+    // within the packs' rounding; then as the sidecar has it, without.)
+    if (g.tags && "@length" in g.tags && !(w.tags && "@length" in w.tags)) {
+      const shape = g.g || g.o, real = shape ? geometryLength(shape) : 0;
+      if (!/LineString$/.test(shape?.type || "") || Math.abs(+g.tags["@length"] - real) > 1e-3 * real + 1) fail(`tile ${t.tip}: ${key(w)}: @length ${g.tags["@length"]}, its shape's ${Math.round(real)} m`);
+      const { "@length": _, ...rest } = g.tags;
       g.tags = rest;
     }
     // (A record's popularity, the build's own tag with QRANK (qrank.rs pop_tag, #869): a
