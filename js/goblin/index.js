@@ -468,6 +468,12 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   // themes, not once those are read and decoded. (Heads of older sidecars have no tags.)
   // (lineal: not a route's or waterway's, which query's linked may not want.)
   // (coarse: their coarse outlines, where they have one (#905), not the shapes.)
+  // (Whether a huge shape's coarse outline is to say if it reaches `bbox`, #955: its box,
+  // not inside the query's, may meet it where the shape doesn't. One across the
+  // antimeridian, its box the world's width: the Alaska Maritime refuge's, in every query of
+  // its latitudes.)
+  // (No box known for it: not to say, as before.)
+  const mayMiss = (c, b, bbox) => !!(COARSE && c && b && bbox && !(b[0] >= bbox[0] && b[1] >= bbox[1] && b[2] <= bbox[2] && b[3] <= bbox[3]));
   const bigsEarly = (bigs, filter, bbox, reads, lineal = true, coarse = false) => {
     const wanted = [];
     for (const parts of bigs.values()) {
@@ -476,7 +482,9 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       if (!lineal && TYPES[type] === "relation" && LINEAL.has(tags.type)) continue;
       let keep = false;
       try { keep = filter(tags, TYPES[type], id); } catch {}
-      if (keep) wanted.push(...(coarse && parts.c ? [parts.c] : parts));
+      // (Its coarse outline alone, where it may not reach the box: query reads the shape
+      // once that says it does, #955.)
+      if (keep) wanted.push(...((coarse || mayMiss(parts.c, b, bbox)) && parts.c ? [parts.c] : parts));
     }
     loadBigs(wanted, reads);
   };
@@ -1666,6 +1674,20 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
           if (assembled && later) { deferred.set(f, { r, tiles: sure ? null : tiles, listed }); f.properties["@later"] = 1; }
           else if (assembled) rels.push([f, r]);
           out.push(f);
+        }
+      }
+      // (Those whose coarse outline doesn't reach the box, widened by its error: not kept,
+      // nor their shapes read, #955. Not a lookup of given tiles': a relation by its id.)
+      const far = new Set();
+      if (!tips) {
+        const wide = COARSE && bbox ? widened(bbox, COARSE.metres) : null;
+        const test = [...shapes.filter(([, r, huge]) => mayMiss(huge.c, r.b, bbox)).map(([f, , huge]) => [f, huge.c]), ...coarseOnes.filter(([, r, c]) => mayMiss(c, r.b, bbox)).map(([f, , c]) => [f, c])];
+        await loadBigs(test.map(([, c]) => c), stats.reads, 6);
+        for (const [f, c] of test) if (!reaches(await loadBig(c, stats.reads), wide)) far.add(f);
+        if (far.size) {
+          stats.far = far.size;
+          for (const list of [shapes, coarseOnes]) list.splice(0, list.length, ...list.filter(([f]) => !far.has(f)));
+          out.splice(0, out.length, ...out.filter((f) => !far.has(f)));
         }
       }
       // Huge shapes, for the features that matched (or their coarse outlines).

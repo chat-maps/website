@@ -9,6 +9,7 @@ import { gzipSync } from "node:zlib";
 import { boxOf } from "../js/goblin/tilesbin.js";
 import { openGoblin } from "../js/goblin/index.js";
 import { goblin } from "./goblin.helper.mjs";
+import { folderFetch } from "../tools/goblin/region.mjs";
 
 test("goblin: a tile's huge shapes are read together, not one request each", async () => {
   const dir = mkdtempSync(join(tmpdir(), "shapes-"));
@@ -46,6 +47,38 @@ test("goblin: a tile's huge shapes are read together, not one request each", asy
     assert.deepEqual(none.features.map((f) => f.id).sort(), fc.features.map((f) => f.id).sort());
     for (const f of none.features) assert.equal(f.geometry.type, "Point", f.id);
     assert.ok(asked <= 2, `${asked} requests`);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// A huge shape whose box meets the query's but whose coarse outline (#905) doesn't reach
+// it (#955: one across the antimeridian, its box the world's width): not kept, nor its
+// shape read. One the box crosses: whole.
+test("goblin: a huge shape whose box meets the query's but whose outline doesn't: not kept, nor read", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "shapes-"));
+  try {
+    const n = 4000;
+    // A thin lake from corner to corner of the tile.
+    const side = Array.from({ length: n / 2 }, (_, i) => [-82 + (3 * i) / (n / 2), 42 + (3 * i) / (n / 2) + 0.0001 * Math.sin(i)]);
+    const thin = [...side, ...side.map(([x, y]) => [x + 0.01, y]).reverse(), side[0]];
+    const lakes = [{ t: "w", id: 20, tags: { natural: "water", name: "Thin" }, p: thin[n / 4], b: [-82, 42, -78.99, 45], g: { type: "Polygon", coordinates: [thin] } }];
+    mkdirSync(join(dir, "src/tiles"), { recursive: true });
+    writeFileSync(join(dir, "src/tiles/1.json.gz"), gzipSync(JSON.stringify(lakes)));
+    writeFileSync(join(dir, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles: [{ tip: 1, zoom: 6, bbox: [-82, 42, -79, 45], features: lakes.length }] }));
+    const out = join(dir, "out");
+    goblin(["themed", join(dir, "src"), out], { env: { ...process.env, JOBS: "1" }, stdio: "ignore" });
+    const g = await openGoblin("base", { fetch: await folderFetch(out, "base") });
+    const water = (t) => t.natural === "water";
+    // (The top left corner: the lake runs bottom left to top right.)
+    const miss = await g.query({ bbox: [-81.8, 44.7, -81.7, 44.8], filter: water });
+    assert.equal(miss.features.length, 0, "its outline misses the box");
+    assert.equal(miss.stats.far, 1);
+    // (A build opened afresh: nothing of the other query's in its cache.)
+    const hit = await (await openGoblin("base", { fetch: await folderFetch(out, "base") })).query({ bbox: [-80.6, 43.3, -80.4, 43.5], filter: water });
+    assert.equal(hit.features.length, 1, "its outline crosses the box");
+    assert.equal(hit.features[0].geometry.coordinates[0].length, n + 1, "whole");
+    assert.ok(miss.stats.bytes < hit.stats.bytes / 2, `${miss.stats.bytes} bytes read, not ${hit.stats.bytes}: not its shape`);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
