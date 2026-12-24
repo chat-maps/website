@@ -109,9 +109,12 @@ use std::time::Instant;
 type Pt = [f64; 2];
 const PI: f64 = std::f64::consts::PI;
 
-// js/goblin/names.js's.
+// js/goblin/names.js's. NAMED_BLOCKS, LOCAL_BLOCKS: in its BLOCK_UNIT's blocks (names-8's,
+// about 8 KB), as the reader counts them (blocksFor): names-9's blocks, BLOCK, are 4 of them.
 const NAMED_BLOCKS: usize = 256;
-const BLOCK: usize = 8000;
+const BLOCK_UNIT: usize = 8000;
+const BLOCK_UNIT_MIN: usize = 6000;
+const BLOCK: usize = 32000;
 const PAGE_DEFAULT: usize = 1024;
 const TOP_ZOOMS: [u32; 3] = [8, 10, 12];
 // (The top rows' groups keep a cell's x and y in 14 bits each.)
@@ -136,7 +139,7 @@ const TIER_KEEP: usize = 8;
 // be one: a few blocks short (a search's first and last are part ones, and a part's last can
 // be short too), halved again to be safe.
 const LOCAL_BLOCKS: usize = 24;
-const TIER_LOCAL_CHARS: usize = (LOCAL_BLOCKS - 4) * BLOCK_MIN / 2;
+const TIER_LOCAL_CHARS: usize = (LOCAL_BLOCKS - 4) * BLOCK_UNIT_MIN / 2;
 // (The zooms whose groups that leaves out: the local table's and the finest, two up, whose
 // cells' parent is a local cell; their groups' starts as long as local_overflow's.)
 const LOCAL_START: usize = 3;
@@ -2413,9 +2416,10 @@ fn encode_fields(table: &str, r: &str, kinds: &Kinds) -> String {
 /// Where a block ends (#432): after a row, once it has BLOCK_MIN characters, where the row's
 /// hash says (block_ends: a chance of its length in BLOCK - BLOCK_MIN), and at BLOCK_MAX at
 /// the latest. By the rows, not by where the block began: so a row added or changed changes
-/// its block, and the next one or two, not every block after it. (About BLOCK on average.)
-const BLOCK_MIN: usize = 6000;
-const BLOCK_MAX: usize = 16000;
+/// its block, and the next one or two, not every block after it. (About BLOCK on average:
+/// names-9's 32 KB, 7% less than names-8's 8 KB, its searches reading a few kB more.)
+const BLOCK_MIN: usize = 24000;
+const BLOCK_MAX: usize = 64000;
 fn block_ends(text: &str) -> bool {
     ends_after(text, (BLOCK - BLOCK_MIN) as u64)
 }
@@ -3141,7 +3145,7 @@ pub fn run(src: &str, out: &str) {
                 }
                 a
             });
-        let mut unread: Vec<&str> = lone.iter().filter(|(_, &n)| n > NAMED_BLOCKS * BLOCK).map(|(k, _)| *k).collect();
+        let mut unread: Vec<&str> = lone.iter().filter(|(_, &n)| n > NAMED_BLOCKS * BLOCK_UNIT).map(|(k, _)| *k).collect();
         // (In the order names.mjs lists them: as first met.)
         // (Theirs only: rows of a key are side by side, sorted, so where its first is.)
         let first_at: FxHashMap<&str, usize> = unread.iter().map(|&k| (k, all.partition_point(|r| cmp16(&r[..r.find('\t').unwrap()], k) == Ordering::Less))).collect();
@@ -3234,7 +3238,7 @@ pub fn run(src: &str, out: &str) {
     (addrall_t.join().unwrap(), tiers_t.join().unwrap(), namesall_t.join().unwrap())
     });
     // (cells: its rows' points are cells of the map data's grid, #805; before, 1e-5°.)
-    let mut j = String::from("{\"format\":\"names-8\",\"cells\":true,\"source\":");
+    let mut j = format!("{{\"format\":\"names-9\",\"block\":{BLOCK},\"cells\":true,\"source\":");
     j.push_str(&serde_json::to_string(if index["source"].is_null() { &serde_json::Value::Null } else { &index["source"] }).unwrap());
     j.push_str(",\"sidecar\":");
     json::string(&mut j, &format);
