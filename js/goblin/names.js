@@ -324,9 +324,17 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch, decod
       }
     }
   };
+  // The part a table's offset is in: the last starting at or before it (by halves: a plan
+  // asks it of each of tens of thousands of blocks, and a table can have hundreds of parts).
+  const partIndex = (t, offset) => {
+    const ps = t.parts;
+    let lo = 0, hi = ps.length - 1, at = 0;
+    while (lo <= hi) { const m = (lo + hi) >> 1; if (ps[m].start <= offset) { at = m; lo = m + 1; } else hi = m - 1; }
+    return at;
+  };
+  const partAt = (t, offset) => t.parts[partIndex(t, offset)];
   const read = (t, offset, length) => {
-    let part = t.parts[0];
-    for (const p of t.parts) if (p.start <= offset) part = p;
+    const part = partAt(t, offset);
     const file = part.file, at = offset - part.start;
     const key = `${file}|${at}|${length}`;
     if (!cache.has(key)) {
@@ -359,7 +367,7 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch, decod
   };
   // Blocks side by side in the file read at once (one request for a run, not one each).
   const readRuns = (t, blocks) => {
-    const partOf = (o) => t.parts.reduce((at, p, i) => (p.start <= o ? i : at), 0);
+    const partOf = (o) => partIndex(t, o);
     const runs = [];
     for (const b of blocks) {
       const run = runs.at(-1);
@@ -389,7 +397,7 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch, decod
   const dicts = new Map(), dictBytes = new Map();
   // (Its bytes, unzipped, and their key: for a decoding worker, `decode`. null: none.)
   const dictBytesOf = (t, offset) => {
-    const dict = t.dict || t.parts.findLast((p) => p.start <= offset)?.dict;
+    const dict = t.dict || (t.parts[0].start <= offset ? partAt(t, offset).dict : undefined);
     if (!dict) return Promise.resolve(null);
     const key = `${t.parts[0].file}|${dict[0]}`;
     if (!dictBytes.has(key)) {
@@ -401,7 +409,7 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch, decod
   };
   const dictOf = (t, offset) => {
     if (decode) return dictBytesOf(t, offset); // (read ahead: decoded in a worker)
-    const dict = t.dict || t.parts.findLast((p) => p.start <= offset)?.dict;
+    const dict = t.dict || (t.parts[0].start <= offset ? partAt(t, offset).dict : undefined);
     if (!dict) return Promise.resolve(0);
     const key = `${t.parts[0].file}|${dict[0]}`;
     if (!dicts.has(key)) {
@@ -541,7 +549,7 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch, decod
     const t = index.tables[table];
     if (!t) return { blocks: 0, bytes: 0, fresh: 0 };
     const blocks = await blocksOf(t, preOf(areaOf(area)) + prefix);
-    const held = (b) => { let part = t.parts[0]; for (const p of t.parts) if (p.start <= b[1]) part = p; return cache.has(`${part.file}|${b[1] - part.start}|${b[2]}`); };
+    const held = (b) => { const part = partAt(t, b[1]); return cache.has(`${part.file}|${b[1] - part.start}|${b[2]}`); };
     return { blocks: blocks.length, bytes: blocks.reduce((n, b) => n + b[2], 0), fresh: blocks.reduce((n, b) => n + (held(b) ? 0 : b[2]), 0) };
   }
   /** Reads ahead an area's pages for keys starting with `prefix`, if at most `maxPages` (a level). */
