@@ -1634,7 +1634,7 @@ pub fn run(src: &str, dir: &str) {
         files.sort();
         let label = if copies.len() > 1 { format!(" ({stem})") } else { String::new() };
         eprintln!("split{label}: {:.0} MB in {} cells, the most {:.0} MB", cell_sizes.values().sum::<usize>() as f64 / 1e6, cell_sizes.len(), cell_sizes.values().max().copied().unwrap_or(0) as f64 / 1e6);
-        let f = Finish { areas, stem, tmp, dir, split_bits, jobs, part_max, keys: &keys, covers: &covers, started };
+        let f = Finish { areas, stem, tmp, dir, split_bits, jobs, part_max, keys: &keys, covers: &covers, packs: &ctx.parts, started };
         finish(&f, &mut index, cell_sizes, &outside, files);
     }
 }
@@ -1650,13 +1650,59 @@ struct Finish<'a> {
     part_max: u64,
     keys: &'a Option<std::collections::HashSet<String>>,
     covers: &'a [Vec<&'static str>; 7],
+    packs: &'a crate::packparts::PackParts,
     started: std::time::Instant,
+}
+
+/// The by-kind copy's huge shapes' coarse outlines again, outlines.N.pack (#989), in its
+/// blocks' order: a kind's side by side, so a map of a big place reads its in a few requests,
+/// not each beside its shape in the tile packs. Where a block's start is its list's last
+/// entry, ["", 0, "c", start, 0]; they follow on, in the list's order. (One of several kinds:
+/// with each.) The starts of its parts.
+fn outlines(order: &[usize], names: &[String], kinds: &mut FxHashMap<String, Kind>, packs: &crate::packparts::PackParts, dir: &str, part_max: u64) -> Vec<u64> {
+    let p = crate::Phase::start("outlines");
+    let mut at = 0u64;
+    let mut from: Vec<(u64, u64)> = Vec::new(); // (each's place in the tile packs, and length)
+    for &k in order {
+        for (_, big) in kinds.get_mut(&names[k]).unwrap().blocks.iter_mut() {
+            let start = at;
+            for e in big.iter() {
+                let n = |i: usize| e[i].as_u64().unwrap();
+                let one = if e[2].as_str() == Some("c") { (n(3), n(4)) } else if e.get(6).is_some() { (n(3) + n(4), n(6)) } else { continue };
+                from.push(one);
+                at += one.1;
+            }
+            if at > start {
+                big.push(serde_json::json!(["", 0, "c", start, 0]));
+            }
+        }
+    }
+    // (In parts of at most part_max, each read and written by a core.)
+    let mut parts: Vec<(u64, Vec<(u64, u64)>)> = Vec::new();
+    let mut at = 0u64;
+    for one in from {
+        if parts.last().is_none_or(|p| at + one.1 - p.0 > part_max && at > p.0) {
+            parts.push((at, Vec::new()));
+        }
+        parts.last_mut().unwrap().1.push(one);
+        at += one.1;
+    }
+    parts.par_iter().enumerate().for_each(|(i, (_, list))| {
+        let mut out = Vec::new();
+        for &(start, len) in list {
+            out.extend_from_slice(&packs.read(start, len));
+        }
+        std::fs::write(format!("{dir}/outlines.{i}.pack"), out).unwrap();
+    });
+    p.done();
+    println!("outlines: {}, {:.2} MB in {} parts", parts.iter().map(|p| p.1.len()).sum::<usize>(), at as f64 / 1e6, parts.len());
+    parts.iter().map(|p| p.0).collect()
 }
 
 /// Pass 2 and the pack, of one copy: its kinds.json (or areas.json) and its entry in
 /// index.json, written.
 fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outside: &FxHashMap<String, u64>, files: Vec<String>) {
-    let Finish { areas, stem, tmp, dir, split_bits, jobs, part_max, keys, covers, started } = *f;
+    let Finish { areas, stem, tmp, dir, split_bits, jobs, part_max, keys, covers, packs, started } = *f;
     let o = options(areas);
 
     // Pass 2: each kind's records in blocks, cell by cell, in Hilbert order (#529): the
@@ -1783,6 +1829,8 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
     let sums = File::open(format!("{tmp}/sums.tmp")).unwrap();
     let mut order: Vec<usize> = (0..names.len()).collect();
     order.sort_by(|&a, &b| js_cmp(&names[a], &names[b]));
+    // (Before the directories, whose blocks' lists say where they are.)
+    let outlines = if areas { Vec::new() } else { outlines(&order, &names, &mut kinds, packs, dir, part_max) };
     let mut all: Vec<Ref> = Vec::new();
     // (The tag index's blocks, in the pack's order, and each's number by kind: [kind][its block].)
     let mut tag_blocks: Vec<crate::tagindex::Block> = Vec::new();
@@ -1888,6 +1936,9 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
     let mut entry = Map::new();
     entry.insert("index".into(), format!("{stem}.json").into());
     entry.insert("version".into(), version.into());
+    if !outlines.is_empty() {
+        entry.insert("outlines".into(), Value::Array(outlines.iter().map(|&s| Value::from(s)).collect()));
+    }
     p.done();
     if !areas {
         let p = crate::Phase::start("tag index");

@@ -237,9 +237,17 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     if (!r.ok) throw new Error(`goblin: ${base}/${ownParts.file}: HTTP ${r.status}`);
     learnParts(partsOf(await r.json(), "tiles").map((p, i) => [i, p.start]));
   })());
+  // (The by-kind copy's outlines, #989: outlines.N.pack, numbered from past any pack's end.)
+  const OUTLINES = 2 ** 50, outlineParts = partsOf(index.kinds?.outlines || [], "outlines");
   const range = async (what, start, length) => {
     const end = start + length, reads = [];
-    for (let at = start; at < end;) {
+    for (let at = start; at < end && start >= OUTLINES;) {
+      const i = partIndex(outlineParts, at - OUTLINES), part = outlineParts[i];
+      const stop = Math.min(end, i + 1 < outlineParts.length ? OUTLINES + outlineParts[i + 1].start : Infinity);
+      reads.push(rangeOf(what, part.file, at - OUTLINES - part.start, stop - at));
+      at = stop;
+    }
+    for (let at = start; at < end && start < OUTLINES;) {
       let part = parts[partIndex(parts, at)];
       // (None known before it: a visit that read no tile yet, the tag index's (#730), its
       // huge shapes in the tile pack.)
@@ -911,12 +919,19 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
           const big = new Map();
           // (A coarse outline, #905: its bytes on its shape's entry, right after it; before
           // #916, or apart from it, an entry "c" of its own.)
+          // (Or all the block's outlines side by side, in the list's order, #989: its last
+          // entry says from where, "" its type.)
+          const own = list.at(-1)?.[0] === "" ? list.at(-1) : null;
+          let next = own && OUTLINES + own[3];
           for (const [type, id, kind, start, length, tol, coarse] of list) {
+            if (type === "") break;
             if (!big.has(type + id)) big.set(type + id, []);
             const b = { kind, start, length, ...(tol != null && { tol }) };
-            if (kind === "c") big.get(type + id).c = b; // (as bigsOf's)
-            else big.get(type + id).push(b);
-            if (coarse !== undefined) big.get(type + id).c = { kind: "c", start: start + length, length: coarse };
+            if (kind !== "c") big.get(type + id).push(b);
+            const c = kind === "c" ? b : coarse !== undefined ? { kind: "c", start: start + length, length: coarse } : null;
+            if (!c) continue;
+            if (own) { c.start = next; next += c.length; }
+            big.get(type + id).c = c; // (as bigsOf's)
           }
           return { records, big };
         })));
