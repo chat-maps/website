@@ -160,7 +160,7 @@ jobs:
           BOUNDARIES=out/boundaries.bin tools/goblin-rs/target/release/goblin-rs themed out/sc out/themed
           node tools/goblin/roundtrip.mjs out/sc out/themed exact
           node tools/goblin/relations.mjs out/sc out/themed
-      - name: Its name index, and its tables (addrall, addrcell, addrst, towns, tiers): addrcell's addresses addrall's, and no addr table, the towns as said, the tiers' groups as worked out again; in one area and two, small parts and pages; and none without QRANK
+      - name: Its name index, and its tables (addrall, addrcell, addrst, towns, tiers), addrcell's addresses addrall's, and no addr table, the towns as said, the tiers' groups as worked out again; in one area and two, small parts and pages; and none without QRANK
         run: |
           rs=tools/goblin-rs/target/release/goblin-rs
           export SIDECAR=out/sc # (the boundaries' shapes, #646)
