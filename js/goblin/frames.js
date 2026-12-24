@@ -29,3 +29,18 @@ export function zstdFrames(bytes) {
   }
   return out;
 }
+
+// A huge line's pieces' records (#961, goblin-rs themed line_pieces), each its lines and
+// where they were ("@at": runs of their indices, "0-120 900"): the shape, each line back in
+// its place. (A piece without "@at", an older build's: in turn.)
+export function joinPieces(recs, tagOf = (r, k) => r.tags?.[k]) {
+  const out = [];
+  let next = 0;
+  for (const r of recs) {
+    const g = r.g, ls = !g ? [] : g.type === "LineString" ? [g.coordinates] : g.coordinates;
+    const at = tagOf(r, "@at");
+    const ix = at ? String(at).split(" ").flatMap((run) => { const [a, b = a] = run.split("-").map(Number); return Array.from({ length: b - a + 1 }, (_, k) => a + k); }) : ls.map(() => next++);
+    ls.forEach((l, k) => { out[ix[k]] = l; });
+  }
+  return { type: "MultiLineString", coordinates: out.filter(Boolean) };
+}

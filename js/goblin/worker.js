@@ -10,12 +10,13 @@
 //   queryPlan {bbox, filter} -> the same, and by theme: { bytes, themes }
 //   query {q}         -> a FeatureCollection with stats; q.filter names the test
 //                        (js/shared/filters.js makeFilter); with q.area, only what's in it
-//   shapes {refs}     -> the whole shapes of features a query gave as coarse outlines
+//   shapes {refs, box} -> the whole shapes of features a query gave as coarse outlines
+//                        (a huge line's pieces in box, #961: { geometry, whole }, by ref)
 //                        (coarseShapes, #905): { "relation/123": geometry }, of those it has
 //   prefetch {bbox}   -> reads ahead what a query in the box will need first; no reply
 //   cancel            -> stop query `id`
 
-import { openGoblin } from "./index.js";
+import { openGoblin, shapesOut } from "./index.js";
 import { hintsOf } from "./themes.js";
 import { filterFor } from "../shared/filters.js";
 import { keepInArea } from "../shared/area.js";
@@ -54,13 +55,8 @@ self.onmessage = async ({ data: m }) => {
       result = keepInArea(fc, area);
     } else if (m.op === "shapes") {
       const fs = m.refs.map((r) => coarse.get(r)).filter(Boolean);
-      await goblin.shapesFor(fs);
-      result = {};
-      for (const f of fs.filter((f) => f.properties["@coarse"] === undefined)) {
-        const ref = `${f.properties["@type"]}/${f.properties["@id"]}`;
-        coarse.delete(ref);
-        result[ref] = f.geometry;
-      }
+      const { partial } = await goblin.shapesFor(fs, { box: m.box || null });
+      result = shapesOut(fs, partial, coarse);
     } else if (m.op === "warm") {
       // A query read ahead (js/map/core/data.js warmLayer): what it reads and keeps is the
       // cache's, for the same query soon after. Its answer isn't sent, only its reads.

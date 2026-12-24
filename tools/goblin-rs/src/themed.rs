@@ -11,6 +11,11 @@
 //   goblin-rs themed SIDECAR_DIR OUTDIR   [JOBS, PART_MAX, KEYS=all, ROOT, BLOCK, QRANK]
 // TOL_C: a huge shape's coarse outline's error, in degrees (0.0026): each is written apart
 // beside it, kind "c" (#905), for a map zoomed out and a region's cut.
+// LINE_PIECE: a huge line's shape in pieces of up to this many points (4000; 0, whole), and
+// LINE_PIECE_DEG degrees a side (0.05), #961:
+// its lines by place (line_pieces), each piece its own zstd frame, one after another (read
+// whole, the frames decoded and their lines put back where they were, "@at": the shape). Its coarse outline's "@pieces" tag lists them,
+// "length,w,s,e,n;..." (boxes rounded out to 1e-4°), so a map zoomed in reads those in view.
 // QRANK (as goblin-rs names takes it, qrank.rs): each record with a wikidata item its rank as
 // "@pop" (#869), and index.json's popularity "@pop", so pois' popularity is the record's own.
 // (CI reads the packs back with the browser's decoder, tools/goblin/roundtrip.mjs, #491.)
@@ -67,6 +72,77 @@ pub fn size_tag(tags: &mut Vec<(String, String)>, g: Option<&Geom>) {
 pub fn coarse_tol() -> f64 {
     static T: std::sync::OnceLock<f64> = std::sync::OnceLock::new();
     *T.get_or_init(|| std::env::var("TOL_C").ok().and_then(|v| v.parse().ok()).filter(|v: &f64| *v > 0.0).unwrap_or(2.6e-3))
+}
+/// A huge line's pieces (LINE_PIECE, #961): its lines by place, along a Hilbert curve over its
+/// box by their middle points, in runs of up to LINE_PIECE points (4000) and LINE_PIECE_DEG
+/// degrees a side (0.05), of LINE_PIECE_MIN points at least (200); each its lines in their
+/// order, with where they were ("@at": runs of their indices, "0-120 900"), so read whole they go
+/// back where they were. By place, not in order: a route's way back is on its way out's ways,
+/// so in the same piece, which zstd keeps once, and the pieces' boxes smaller (France's huge
+/// lines, simulated: +28% stored, a street-level view of bus routes reading a fifteenth). None if one run would hold them all (a line isn't cut).
+pub fn line_pieces(g: &Geom) -> Option<Vec<(Geom, String)>> {
+    static RULE: std::sync::OnceLock<(usize, f64, usize)> = std::sync::OnceLock::new();
+    let &(n, d, m) = RULE.get_or_init(|| {
+        let env = |k: &str| std::env::var(k).ok().and_then(|v| v.parse::<f64>().ok());
+        (env("LINE_PIECE").map_or(4000, |v| v as usize), env("LINE_PIECE_DEG").unwrap_or(0.05), env("LINE_PIECE_MIN").map_or(200, |v| v as usize))
+    });
+    let Geom::MultiLineString(lines) = g else { return None };
+    if n == 0 || lines.iter().map(Vec::len).sum::<usize>() < (n * 3 / 2).min(m * 3) {
+        return None;
+    }
+    let bbox = |pts: &mut dyn Iterator<Item = &[f64; 2]>| pts.fold([f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY], |b, p| [b[0].min(p[0]), b[1].min(p[1]), b[2].max(p[0]), b[3].max(p[1])]);
+    let union = |a: [f64; 4], b: [f64; 4]| [a[0].min(b[0]), a[1].min(b[1]), a[2].max(b[2]), a[3].max(b[3])];
+    let b = bbox(&mut lines.iter().flatten());
+    let f = |v: f64, lo: f64, hi: f64| if hi > lo { (((v - lo) / (hi - lo)).clamp(0.0, 1.0) * 65535.0) as u32 } else { 0 };
+    let mut order: Vec<usize> = (0..lines.len()).filter(|&i| !lines[i].is_empty()).collect();
+    order.sort_by_cached_key(|&i| { let m = lines[i][lines[i].len() / 2]; (crate::hilbert(f(m[0], b[0], b[2]), f(m[1], b[1], b[3])), i) });
+    // (A piece ends, once it has m points, before a line that would take it past n points or
+    // its box past d degrees a side: a coach route's 4000 points can span 300 km.)
+    let (mut groups, mut cur, mut pts, mut cb): (Vec<Vec<usize>>, Vec<usize>, usize, Option<[f64; 4]>) = (Vec::new(), Vec::new(), 0, None);
+    for i in order {
+        let lb = bbox(&mut lines[i].iter());
+        let nb = cb.map_or(lb, |c| union(c, lb));
+        if !cur.is_empty() && pts >= m && (pts + lines[i].len() > n || (nb[2] - nb[0]).max(nb[3] - nb[1]) > d) {
+            groups.push(std::mem::take(&mut cur));
+            pts = 0;
+            cb = None;
+        }
+        pts += lines[i].len();
+        cur.push(i);
+        cb = Some(cb.map_or(lb, |c| union(c, lb)));
+    }
+    if !cur.is_empty() {
+        groups.push(cur);
+    }
+    // (An empty line, if any: with the first piece, where it was.)
+    let empty: Vec<usize> = (0..lines.len()).filter(|&i| lines[i].is_empty()).collect();
+    if let Some(first) = groups.first_mut() {
+        first.extend(empty);
+    }
+    if groups.len() < 2 {
+        return None;
+    }
+    Some(groups.into_iter().map(|mut g| {
+        g.sort_unstable();
+        let mut runs: Vec<(usize, usize)> = Vec::new();
+        for &i in &g {
+            match runs.last_mut() {
+                Some(r) if r.1 + 1 == i => r.1 = i,
+                _ => runs.push((i, i)),
+            }
+        }
+        let at = runs.iter().map(|&(a, b)| if a == b { a.to_string() } else { format!("{a}-{b}") }).collect::<Vec<_>>().join(" ");
+        (Geom::MultiLineString(g.iter().map(|&i| lines[i].clone()).collect()), at)
+    }).collect())
+}
+/// A piece's box, rounded out to 1e-4° (as its "@pieces" says it).
+fn piece_box(g: &Geom) -> [f64; 4] {
+    let Geom::MultiLineString(lines) = g else { unreachable!() };
+    let b = lines.iter().flatten().fold([f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY], |b, p| [b[0].min(p[0]), b[1].min(p[1]), b[2].max(p[0]), b[3].max(p[1])]);
+    // (Out to 1e-4°: a hair further where the division falls short, so it holds every point.)
+    let lo = |v: f64| { let r = (v * 1e4).floor() / 1e4; if r > v { r - 1e-4 } else { r } };
+    let hi = |v: f64| { let r = (v * 1e4).ceil() / 1e4; if r < v { r + 1e-4 } else { r } };
+    [lo(b[0]), lo(b[1]), hi(b[2]), hi(b[3])]
 }
 pub fn is_big(g: &Geom) -> bool {
     let (n, lines) = points(g);
@@ -398,9 +474,25 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4]
                 parts.push(("c", c, None));
             }
         }
+        // (A huge line's pieces, #961: its shape's frames, listed on its coarse outline.)
+        let mut pieces_tag: Option<String> = None;
         for (kind, g, sq) in parts {
-            let one = Rec { t: r.t, id: r.id, tags: Vec::new(), p: r.p, b: None, tl: 0, pt: None, wz: None, ca: None, cl: None, g: Some(g), o: None, m: None, sq, pa: None, j: None };
-            let b = gz(&encode(&[&one]));
+            let rec = |g: Geom, tags: Vec<(String, String)>, sq| Rec { t: r.t, id: r.id, tags, p: r.p, b: None, tl: 0, pt: None, wz: None, ca: None, cl: None, g: Some(g), o: None, m: None, sq, pa: None, j: None };
+            let b = match (kind, line_pieces(&g)) {
+                ("g", Some(ps)) => {
+                    let (mut out, mut list) = (Vec::new(), Vec::new());
+                    for (p, at) in ps {
+                        let bx = piece_box(&p);
+                        let one = gz(&encode(&[&rec(p, vec![("@at".to_string(), at)], None)]));
+                        list.push(format!("{},{},{},{},{}", one.len(), bx[0], bx[1], bx[2], bx[3]));
+                        out.extend_from_slice(&one);
+                    }
+                    pieces_tag = Some(list.join(";"));
+                    out
+                }
+                ("c", _) => gz(&encode(&[&rec(g, pieces_tag.take().map(|v| vec![("@pieces".to_string(), v)]).unwrap_or_default(), sq)])),
+                _ => gz(&encode(&[&rec(g, Vec::new(), sq)])),
+            };
             had_big.insert((r.t, r.id));
             let mut rest = String::from(",");
             let kv: Vec<(&str, &str)> = r.tags.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
@@ -930,6 +1022,42 @@ mod relation_shape_tests {
     fn rec(t: u8, id: i64, tags: &[(&str, &str)], g: Option<Geom>) -> Rec {
         let tags = tags.iter().map(|&(k, v)| (k.to_string(), v.to_string())).collect();
         Rec { t, id, tags, p: Some([-80.5, 43.4]), b: None, tl: 0, pt: None, wz: None, ca: None, cl: None, g, o: None, m: None, sq: None, pa: None, j: None }
+    }
+    #[test]
+    fn a_huge_lines_pieces_are_runs_of_its_lines_and_each_its_own_frame() {
+        // (50 lines of 100 points, 0.25° east and then back west on the same ones: by place,
+        // pieces of 0.05° at most, each lines out and their way back, "@at" where they were.)
+        let line = |j: usize| (0..100).map(|i| [j as f64 * 0.01 + i as f64 * 0.0001, j as f64 * 0.0001]).collect::<Vec<_>>();
+        let out: Vec<_> = (0..25).map(line).collect();
+        let back: Vec<_> = (0..25).rev().map(|j| line(j).into_iter().rev().collect::<Vec<_>>()).collect();
+        let g = Geom::MultiLineString([out, back].concat());
+        let ps = super::line_pieces(&g).unwrap();
+        assert!(ps.len() >= 5, "{} pieces", ps.len());
+        // (Each line where "@at" says, and each way out with its way back.)
+        let Geom::MultiLineString(all) = &g else { panic!() };
+        let mut piece_of = vec![usize::MAX; all.len()];
+        for (k, (p, at)) in ps.iter().enumerate() {
+            let Geom::MultiLineString(ls) = p else { panic!() };
+            let ix: Vec<usize> = at.split(' ').flat_map(|r| { let (a, b) = r.split_once('-').unwrap_or((r, r)); a.parse::<usize>().unwrap()..=b.parse().unwrap() }).collect();
+            assert_eq!(ls.len(), ix.len());
+            for (l, &i) in ls.iter().zip(&ix) {
+                assert_eq!(l, &all[i]);
+                piece_of[i] = k;
+            }
+            let bx = super::piece_box(p);
+            assert!(ls.iter().flatten().all(|q| q[0] >= bx[0] && q[0] <= bx[2] && q[1] >= bx[1] && q[1] <= bx[3]));
+        }
+        assert!(piece_of.iter().all(|&k| k != usize::MAX), "every line in a piece");
+        // (Most: a cut between pieces may fall between the two, their middles a point apart.)
+        assert!((0..25).filter(|&j| piece_of[j] == piece_of[49 - j]).count() >= 20, "{piece_of:?}");
+        let small = |j: usize| (0..100).map(|i| [j as f64 * 0.0001 + i as f64 * 0.00001, 0.0]).collect::<Vec<_>>();
+        assert!(super::line_pieces(&Geom::MultiLineString((0..25).map(small).collect())).is_none(), "under 0.05° and 6000 points: whole");
+        assert!(super::line_pieces(&Geom::MultiLineString((0..5).map(line).collect())).is_none(), "under 600 points: whole");
+        assert!(super::line_pieces(&Geom::LineString(line(0))).is_none(), "one line: whole");
+        let (a, b) = (crate::gzip::pack(b"one"), crate::gzip::pack(b"two!"));
+        let both = [a.clone(), b.clone()].concat();
+        assert_eq!(crate::gzip::frames(&both), vec![&a[..], &b[..]]);
+        assert_eq!(crate::gzip::unpack(&both), b"onetwo!");
     }
     #[test]
     fn a_blocks_box_holds_its_records_on_its_tiles_scale() {

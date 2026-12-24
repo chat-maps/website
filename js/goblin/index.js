@@ -9,6 +9,7 @@
 // openGoblin(base) answers like js/gob's archive: info, tilesFor(bbox), query({bbox, filter}).
 
 import { unpack } from "./unpack.js";
+import { zstdFrames, joinPieces } from "./frames.js";
 import { decodeTile, codeArea, tagOf, tagsFor } from "./codec.js";
 import { THEMES, DESCRIPTIVE, PIECE, pieceBits, themesFor, readWayNames, themesWithWays } from "./themes.js";
 import { needFromColumns, BIG, decodeBlock } from "./columns.js";
@@ -115,6 +116,50 @@ const keptWeight = (rs, bytes) => 64 + bytes * RECORDS * (rs.of ? rs.length / rs
 
 function setShape(f, g, o, p) {
   f.geometry = g || o || { type: "Point", coordinates: p };
+}
+
+// A huge line in pieces (goblin-rs themed LINE_PIECE, #961): its shape's zstd frames, each a
+// run of its lines. Its coarse outline's "@pieces" lists them, "length,w,s,e,n;...": by a
+// coarse outline's geometry, [{ length, box }].
+const piecesOf = new WeakMap();
+const parsePieces = (v) => String(v).split(";").map((p) => { const [length, ...box] = p.split(",").map(Number); return { length, box }; });
+const linesOf = (g) => (!g ? [] : g.type === "LineString" ? [g.coordinates] : g.type === "MultiLineString" ? g.coordinates : []);
+const inBox = (p, b) => p[0] >= b[0] && p[0] <= b[2] && p[1] >= b[1] && p[1] <= b[3];
+const boxesMeet = (a, b) => a[0] <= b[2] && b[0] <= a[2] && a[1] <= b[3] && b[1] <= a[3];
+// shapesFor's answer, by "type/id": { geometry, whole } (whole false: a huge line's pieces in
+// the box, its coarse outline elsewhere, #961; it stays one of the coarse). js/goblin/worker.js's, js/map/core/data.js's.
+export function shapesOut(fs, partial, coarse) {
+  const out = {};
+  for (const f of fs) {
+    const ref = `${f.properties["@type"]}/${f.properties["@id"]}`;
+    const whole = f.properties["@coarse"] === undefined;
+    if (!whole && !partial.has(f)) continue;
+    if (whole) coarse.delete(ref);
+    out[ref] = { geometry: f.geometry, whole };
+  }
+  return out;
+}
+
+/** A huge line from the pieces read (their lines) and, outside their boxes, its coarse
+ *  outline: each run of it outside them, with a point more each end, so the two meet. */
+export function piecesWithCoarse(pieceLines, boxes, coarse) {
+  const out = [...pieceLines];
+  for (const l of linesOf(coarse)) {
+    const outside = l.map((p) => !boxes.some((b) => inBox(p, b)));
+    let run = null;
+    for (let i = 0; i < l.length; i++) {
+      if (outside[i]) {
+        if (!run) run = i > 0 ? [l[i - 1]] : [];
+        run.push(l[i]);
+      } else if (run) {
+        run.push(l[i]);
+        if (run.length >= 2) out.push(run);
+        run = null;
+      }
+    }
+    if (run?.length >= 2) out.push(run);
+  }
+  return { type: "MultiLineString", coordinates: out };
 }
 
 // At most this many of the map data's requests at once; the rest wait their turn. (A tag
@@ -271,6 +316,17 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   };
   // (A piece, decompressed: zstd, or an older build's gzip, unpack.js, #845.)
   const gunzipBytes = unpack;
+  // A huge shape's bytes, its geometry: a record's; frames back to back (a huge line in
+  // pieces, #961), each a record, their lines back where they were, the whole shape. (A coarse outline's
+  // pieces' list: piecesOf its geometry.)
+  const shapeOf = async (bytes) => {
+    const frames = bytes[0] === 0x28 && bytes[1] === 0xb5 && bytes[2] === 0x2f && bytes[3] === 0xfd ? zstdFrames(bytes) : [bytes];
+    const recs = await Promise.all(frames.map(async (f) => decodeTile(await gunzipBytes(f))[0]));
+    const g = recs.length === 1 ? recs[0].g : joinPieces(recs, tagOf);
+    const listed = recs.length === 1 && g && tagOf(recs[0], "@pieces");
+    if (listed) piecesOf.set(g, parsePieces(listed));
+    return g;
+  };
   // A tile's head (js/goblin/themes.js), then the themes `need` (bits) asks for,
   // neighbouring ones in one read.
   // Each loads what it's asked for, and adds to `reads` a [piece, bytes, downloaded?,
@@ -423,13 +479,15 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     }
     return head.bigs;
   };
+  // (A piece of a huge line, kind "p", #961: its own key, the shape's first starting where it does.)
+  const bigKey = (b) => `${b.kind === "p" ? "p" : "b"}${b.start}`;
   const loadBig = (b, reads) => {
-    const read = [`${base}|b${b.start}`, b.length, !cache.has(`b${b.start}`)];
+    const read = [`${base}|${bigKey(b)}`, b.length, !cache.has(bigKey(b))];
     if (!reads.some((r) => r[0] === read[0])) reads.push(read); // (not twice: read early, see loadFor)
-    return cached(`b${b.start}`, async () => {
+    return cached(bigKey(b), async () => {
       const { bytes, fromCache } = await range(`shape at ${b.start}`, b.start, b.length);
       if (fromCache) read[2] = false;
-      return decodeTile(await gunzipBytes(bytes))[0].g;
+      return shapeOf(bytes);
     });
   };
   // Huge shapes, several at once: those not read yet, neighbours (at most GAP apart)
@@ -437,7 +495,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   // a time (Infinity: all now); it's done when they're read.
   const loadBigs = async (list, reads, atOnce = Infinity) => {
     const runs = [];
-    const unread = [...new Map(list.filter((b) => !cache.has(`b${b.start}`)).map((b) => [b.start, b])).values()].sort((a, b) => a.start - b.start);
+    const unread = [...new Map(list.filter((b) => !cache.has(bigKey(b))).map((b) => [bigKey(b), b])).values()].sort((a, b) => a.start - b.start);
     for (let a = 0; a < unread.length; a++) {
       let b = a;
       while (b + 1 < unread.length && unread[b + 1].start - (unread[b].start + unread[b].length) <= GAP) b++;
@@ -456,10 +514,10 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     const read = range(`shapes at ${start}`, start, length), run = [];
     read.then(({ fromCache }) => { if (fromCache) for (const r of run) r[2] = false; }, () => {});
     for (const s of list) {
-      const from = s.start - start, r = [`${base}|b${s.start}`, s.length, true, run.length ? 0 : 1]; // (one request for the run)
+      const from = s.start - start, r = [`${base}|${bigKey(s)}`, s.length, true, run.length ? 0 : 1]; // (one request for the run)
       run.push(r);
       if (!reads.some((x) => x[0] === r[0])) reads.push(r);
-      cached(`b${s.start}`, async () => decodeTile(await gunzipBytes((await read).bytes.subarray(from, from + s.length)))[0].g).catch(() => {});
+      cached(bigKey(s), async () => shapeOf((await read).bytes.subarray(from, from + s.length))).catch(() => {});
     }
     return read;
   };
@@ -1301,10 +1359,41 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       };
     },
     // The shapes a query with later left out, of these of its features ("@later"): read
-    // and set, in place. (Others: as they are.) { stats: { reads } }.
-    async shapesFor(features, { signal } = {}) {
-      const reads = [];
-      const todo = features.map((f) => [f, deferred.get(f)]).filter(([, d]) => d);
+    // and set, in place. (Others: as they are.) { stats: { reads }, partial }.
+    // (box: a huge line in pieces (#961), drawn from its coarse outline: only its pieces
+    // that meet the box, and its coarse outline elsewhere, "@coarse" kept, until each piece
+    // is read; then its shape. partial: those of them it has some pieces of.)
+    async shapesFor(features, { signal, box = null } = {}) {
+      const reads = [], partial = new Set();
+      let todo = features.map((f) => [f, deferred.get(f)]).filter(([, d]) => d);
+      if (box) {
+        const pieced = [];
+        for (const t of todo) {
+          const [f, d] = t;
+          const g = d.huge?.length === 1 && d.huge[0].kind === "g" && d.huge.c && f.properties["@coarse"] !== undefined ? d.huge[0] : null;
+          const coarse = g && await loadBig(d.huge.c, reads).catch(() => null);
+          const list = coarse && piecesOf.get(coarse);
+          if (!list || list.reduce((n, p) => n + p.length, 0) !== g.length) continue;
+          d.coarse ||= coarse;
+          d.pieces ||= list.reduce((out, p) => { out.push({ kind: "p", start: (out.at(-1)?.start ?? g.start) + (out.at(-1)?.length ?? 0), length: p.length, box: p.box }); return out; }, []);
+          d.read ||= new Set();
+          const had = d.read.size;
+          d.pieces.forEach((p, i) => { if (boxesMeet(p.box, box)) d.read.add(i); });
+          // (Every piece: its shape, whole, as without. None more: as it was, not again.)
+          if (d.read.size < d.pieces.length) pieced.push([...t, d.read.size > had]);
+        }
+        const apart = new Set(pieced.map(([f]) => f));
+        todo = todo.filter(([f]) => !apart.has(f));
+        await loadBigs(pieced.flatMap(([, d]) => [...d.read].map((i) => d.pieces[i])), reads, 6);
+        for (const [f, d, more] of pieced) {
+          if (!more) continue;
+          signal?.throwIfAborted();
+          const read = [...d.read].sort((a, b) => a - b).map((i) => d.pieces[i]);
+          const lines = (await Promise.all(read.map((p) => loadBig(p, reads)))).flatMap(linesOf);
+          f.geometry = piecesWithCoarse(lines, read.map((p) => p.box), d.coarse);
+          partial.add(f);
+        }
+      }
       const huge = todo.filter(([, d]) => d.huge);
       await loadBigs(huge.flatMap(([, d]) => d.huge), reads, 6);
       for (const [f, { r, huge: parts }] of huge) {
@@ -1320,7 +1409,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       for (const [f, d] of todo) { const k = d.tiles || d.listed; if (k) { if (!byTiles.has(k)) byTiles.set(k, []); byTiles.get(k).push([f, d.r]); } }
       for (const [k, rels] of byTiles) await assemble(rels, typeof k === "function" ? await k(reads) : k, reads, signal);
       for (const [f] of todo) { deferred.delete(f); delete f.properties["@later"]; }
-      return { stats: { reads } };
+      return { stats: { reads }, partial };
     },
     // (popularity: "@pop" where the records carry theirs, #869: none to look up by area.)
     info: { ...index.source, goblin: base, ...(index.popularity && { popularity: index.popularity }), ...(COARSE && { coarse: COARSE.metres }), tileCount: pieced ? index.tiles.count : index.tiles.length, size: pieced ? pieced.bytes : index.tiles.reduce((n, t) => n + t.bytes, 0), ...(region && { region: index.region }) },

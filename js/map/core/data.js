@@ -7,7 +7,7 @@
 // matches. Where there are no workers (tests), it runs here.
 
 import { openGob, DEFAULT_GOB_URL, GobChangedError } from "../../gob/index.js";
-import { openGoblin } from "../../goblin/index.js";
+import { openGoblin, shapesOut } from "../../goblin/index.js";
 import { hintsOf } from "../../goblin/themes.js";
 import { planned, plannedBy, sized } from "../../goblin/plan.js";
 import { cacheStore } from "./tilestore.js";
@@ -188,7 +188,7 @@ async function openWithGoblin() {
       return { tiles, bytes, plans: big ? filters.map(() => ({ bytes, themes: {} })) : undefined };
     },
     query: async (q) => (inside(q.bbox) ? goblin.query(q) : (await gob()).query(q)),
-    shapes: (refs) => goblin.shapes(refs),
+    shapes: (refs, box) => goblin.shapes(refs, box),
     prefetch: (bbox) => inside(bbox) && goblin.prefetch(bbox),
     warm: async (q) => (inside(q.bbox) ? goblin.warm?.(q) : null),
   };
@@ -227,10 +227,10 @@ async function goblinHere() {
       return keepInArea(fc, area);
     },
     // (As js/goblin/worker.js's shapes.)
-    shapes: async (refs) => {
+    shapes: async (refs, box) => {
       const fs = refs.map((r) => coarse.get(r)).filter(Boolean);
-      await g.shapesFor(fs);
-      return Object.fromEntries(fs.filter((f) => f.properties["@coarse"] === undefined).map((f) => { const ref = `${f.properties["@type"]}/${f.properties["@id"]}`; coarse.delete(ref); return [ref, f.geometry]; }));
+      const { partial } = await g.shapesFor(fs, { box: box || null });
+      return shapesOut(fs, partial, coarse);
     },
     prefetch: (bbox) => g.prefetch(bbox),
     warm: async (q) => ({ stats: { reads: (await g.query({ ...q, filter: filterFor(q.filter), ...hintsOf(q.filter) })).stats.reads } }),
@@ -274,7 +274,7 @@ async function goblinWorker() {
     queryPlan: (bbox, filter) => call({ op: "queryPlan", bbox, filter }),
     size: (bbox, filters, over) => call({ op: "size", bbox, filters, over }),
     query: ({ onProgress, signal, ...q }) => reading(call({ op: "query", q }, { onProgress, signal })),
-    shapes: (refs) => reading(call({ op: "shapes", refs })),
+    shapes: (refs, box) => reading(call({ op: "shapes", refs, box })),
     prefetch: (bbox) => w.postMessage({ op: "prefetch", bbox }),
     warm: (q) => reading(call({ op: "warm", q })),
   };
@@ -744,11 +744,13 @@ export async function fetchLayer(layer, bbox, { onProgress, signal, heightAt, ar
 
 /**
  * The whole shapes of features a layer has as coarse outlines ("@coarse", #905), by
- * "type/id": { ref: geometry }, of those the reader still has (none from the GOB).
+ * "type/id": { ref: { geometry, whole } }, of those the reader still has (none from the GOB).
+ * (box: a huge line in pieces, #961, only those in it read: whole false, its geometry those
+ * pieces and its coarse outline elsewhere; asked again, more of it.)
  */
-export async function fullShapes(refs) {
+export async function fullShapes(refs, box = null) {
   const opened = await getGob();
-  return refs.length && opened.shapes ? opened.shapes(refs) : {};
+  return refs.length && opened.shapes ? opened.shapes(refs, box) : {};
 }
 
 /**

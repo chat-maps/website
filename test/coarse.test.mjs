@@ -27,9 +27,17 @@ test("coarse: measured from @size, then its shape's", () => {
   measure(fc);
   assert.equal(fc.features[0].properties._area, 123456789);
   const whole = square(-81, 43, 0.5);
-  assert.equal(withShapes(fc, { "way/9": whole, "way/11": square(0, 0, 1) }), 1, "only a coarse one");
+  assert.equal(withShapes(fc, { "way/9": { geometry: whole, whole: true }, "way/11": { geometry: square(0, 0, 1), whole: true } }), 1, "only a coarse one");
   assert.equal(fc.features[0].geometry, whole);
   assert.equal(fc.features[0].properties["@coarse"], undefined);
   measure(fc);
   assert.ok(Math.abs(fc.features[0].properties._area - 2.25e9) < 0.1e9, "its shape's");
+});
+
+test("coarse: a huge line's pieces in view, not whole (#961): drawn, still coarse", () => {
+  const f = { type: "Feature", properties: { "@type": "relation", "@id": 5, "@coarse": 299 }, geometry: { type: "LineString", coordinates: [[0, 0], [1, 1]] } };
+  const part = { type: "MultiLineString", coordinates: [[[0, 0], [0.5, 0.5]]] };
+  assert.equal(withShapes({ features: [f] }, { "relation/5": { geometry: part, whole: false } }), 1);
+  assert.equal(f.geometry, part);
+  assert.equal(f.properties["@coarse"], 299, "more of it, in another view");
 });

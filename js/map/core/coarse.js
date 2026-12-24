@@ -38,14 +38,16 @@ export function coarseIn(features, box, pixel = 0) {
   return [...out];
 }
 
-/** Their whole shapes ({ ref: geometry }) in `fc`'s features, in place: how many. */
+/** Their shapes ({ ref: { geometry, whole } }, js/map/core/data.js fullShapes) in `fc`'s
+ *  features, in place: how many. (Not whole, a huge line's pieces in view and its coarse
+ *  outline elsewhere, #961: "@coarse" kept, for more of it in another view.) */
 export function withShapes(fc, shapes) {
   let n = 0;
   for (const f of fc?.features || []) {
-    const g = f.properties?.["@coarse"] !== undefined && shapes[ref(f)];
-    if (!g) continue;
-    f.geometry = g;
-    delete f.properties["@coarse"];
+    const s = f.properties?.["@coarse"] !== undefined && shapes[ref(f)];
+    if (!s) continue;
+    f.geometry = s.geometry;
+    if (s.whole) delete f.properties["@coarse"];
     n++;
   }
   return n;

@@ -35,6 +35,21 @@ pub fn pack(input: &[u8]) -> Vec<u8> {
     })
 }
 
+/// zstd frames back to back (a huge line's pieces, #961), each on its own; anything else,
+/// itself alone.
+pub fn frames(bytes: &[u8]) -> Vec<&[u8]> {
+    if !bytes.starts_with(&[0x28, 0xb5, 0x2f, 0xfd]) {
+        return vec![bytes];
+    }
+    let (mut out, mut at) = (Vec::new(), 0);
+    while at < bytes.len() {
+        let n = zstd::zstd_safe::find_frame_compressed_size(&bytes[at..]).unwrap_or(bytes.len() - at).max(1);
+        out.push(&bytes[at..at + n]);
+        at += n;
+    }
+    out
+}
+
 /// A piece's bytes, decompressed: zstd frames (pack's) or gzip members (an older build's).
 pub fn unpack(bytes: &[u8]) -> Vec<u8> {
     if bytes.starts_with(&[0x28, 0xb5, 0x2f, 0xfd]) {

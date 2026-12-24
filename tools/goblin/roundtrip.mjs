@@ -14,6 +14,7 @@ import { decodeRecords } from "./recbin.mjs";
 import { geometryArea, geometryLength } from "../../js/shared/measure.js";
 import { readIndex } from "./indexfile.mjs";
 import { unpackSync } from "./unpack.mjs";
+import { zstdFrames, joinPieces } from "../../js/goblin/frames.js";
 
 const [src, packs, mode] = process.argv.slice(2);
 if (!packs) throw new Error("usage: roundtrip.mjs SIDECAR PACKS [exact]");
@@ -47,7 +48,8 @@ const sourceOf = (tip) => {
 };
 const key = (r) => `${r.t}/${r.id}`;
 const fail = (what) => { console.error(`differ: ${what}`); process.exit(1); };
-let n = 0, records = 0;
+let n = 0, records = 0, pieced = 0;
+const framed = new Map(); // (a huge shape's frames, by "type/id": its coarse outline's pieces, after)
 for (const t of index.tiles) {
   const bytes = read(t.offset, t.bytes);
   let at = 0;
@@ -63,11 +65,23 @@ for (const t of index.tiles) {
     const r = byKey.get(`${type}/${id}`);
     if (!r) fail(`tile ${t.tip}: a huge shape of ${type}/${id}, not in its chunks`);
     // (A negative off, #930: another tile's copy, from this tile's start.)
-    const [b] = decodeTile(unz(off < 0 ? read(t.offset + off, length) : bytes.subarray(end + off, end + off + length)));
+    const raw = off < 0 ? read(t.offset + off, length) : bytes.subarray(end + off, end + off + length);
+    // (A huge line in pieces, #961: a frame each, its lines; each back where it was, the shape.)
+    const frames = zstdFrames(new Uint8Array(raw.buffer, raw.byteOffset, raw.length)).map((f) => decodeTile(unz(Buffer.from(f)))[0]);
+    const b = frames.length === 1 ? frames[0] : { ...frames[0], tags: {}, g: joinPieces(frames) };
+    if (kind === "g") framed.set(`${type}/${id}`, frames);
     // (Its coarse outline, #905: the build's own, a shape of the same type; not the sidecar's.)
     if (kind === "c") {
       const full = (head.big || []).find(([ty, i, k]) => ty === type && i === id && k !== "c");
       if (!b.g || !full) fail(`tile ${t.tip}: ${type}/${id}: a coarse outline, ${b.g ? "but no shape" : "empty"}`);
+      // (Its shape's pieces, where it has them: their lengths the frames', each one's lines in its box.)
+      const listed = b.tags?.["@pieces"], frames = framed.get(`${type}/${id}`) || [];
+      if (listed || frames.length > 1) {
+        const ps = String(listed || "").split(";").map((x) => x.split(",").map(Number));
+        if (ps.length !== frames.length || ps.reduce((n, p) => n + p[0], 0) !== full[4]) fail(`tile ${t.tip}: ${type}/${id}: ${frames.length} pieces, its coarse outline lists ${listed ? ps.length : 0}`);
+        ps.forEach(([, w, s, e, n], i) => { for (const l of frames[i].g.coordinates) for (const [x, y] of typeof l[0] === "number" ? [l] : l) if (x < w || x > e || y < s || y > n) fail(`tile ${t.tip}: ${type}/${id}: piece ${i}'s point ${x},${y} outside its box`); });
+        pieced++;
+      }
       continue;
     }
     r[kind] = b.g;
@@ -110,4 +124,4 @@ for (const t of index.tiles) {
   }
   n++, (records += want.length);
 }
-console.log(`${n} tiles, ${records} records: as the sidecar's${exact ? ", exactly" : ""}`);
+console.log(`${n} tiles, ${records} records: as the sidecar's${exact ? ", exactly" : ""}${pieced ? `; ${pieced} huge lines in pieces` : ""}`);

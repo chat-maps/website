@@ -1244,7 +1244,8 @@ function walkFrom(l, pin) {
 async function shapesIn(box, pixel = 0) {
   const refs = [...new Set(state.spec.layers.flatMap((l) => coarseIn(state.data.get(l.id)?.features, box, pixel)))];
   if (!refs.length) return;
-  const shapes = await fullShapes(refs);
+  // (A huge line's pieces in the box alone, #961; the rest of it, its coarse outline.)
+  const shapes = await fullShapes(refs, box || null);
   for (const l of state.spec.layers) {
     const fc = state.data.get(l.id);
     if (!fc || !withShapes(fc, shapes)) continue;

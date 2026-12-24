@@ -2862,12 +2862,14 @@ pub fn run(src: &str, out: &str) {
             if !huge_seen.lock().unwrap().insert(key) {
                 continue;
             }
-            let shape = tiledec::decode(&gunzip(&read(at, len)), &|_, _| true);
-            let refs: Vec<&Vec<Pt>> = match shape.recs.first().and_then(|r| r.g.as_ref()) {
-                Some(Geom::Lines(_, rs)) => rs.iter().collect(),
+            // (In pieces, a huge line's, #961: each frame its own record, their lines together.)
+            let bytes = read(at, len);
+            let shapes: Vec<_> = crate::gzip::frames(&bytes).into_iter().map(|f| tiledec::decode(&gunzip(f), &|_, _| true)).collect();
+            let refs: Vec<&Vec<Pt>> = shapes.iter().flat_map(|shape| match shape.recs.first().and_then(|r| r.g.as_ref()) {
+                Some(Geom::Lines(_, rs)) => rs.iter().collect::<Vec<_>>(),
                 Some(Geom::Polygons(ps)) => ps.iter().flatten().collect(),
                 _ => Vec::new(),
-            };
+            }).collect();
             let m2: f64 = refs.iter().map(|r| ring_m2(r)).sum::<f64>().max(0.0);
             let rings: Vec<Vec<Pt>> = refs.iter().filter(|r| r.len() >= 4).map(|r| crate::simplify::ring(r, ADMIN_TOL_M).0).filter(|r| r.len() >= 4).collect();
             if !rings.is_empty() {
