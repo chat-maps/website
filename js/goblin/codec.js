@@ -543,5 +543,7 @@ export function decodeTile(bytes, keep = null, { lazy = false } = {}) {
     }
     if (keep) { if (!skipping) out.push(r); } else out[i] = r;
   }
+  // (Kept, how many there were: what share of the chunk they are, for a cache's estimate.)
+  if (keep) Object.defineProperty(out, "of", { value: count });
   return out;
 }
