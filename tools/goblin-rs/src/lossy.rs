@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Kept geometry, as mapped on the tile grid (geometry.rs CELL, ~0.6 m × cos(latitude); #646:
 // simplified to ~5 m before, then the ~1 m grid; buildings still squared where they fit), and
-// the coarse low-zoom outline (simplified: overview, its points but its ends on a grid 16
+// a huge shape's coarse outline (simplified: overview, its points but its ends on a grid 16
 // times coarser).
 
 use crate::geometry::{bbox_of, cell, from_cell, grid, Geom, Pt};
 use crate::jsmath::hypot;
 
+/// A coarse outline's simplifying: within tol (degrees), and a line under min both ways
+/// its ends alone. (themed.rs's huge shapes', #905.)
 pub struct Overview {
-    pub on: bool,
     pub tol: f64,
     pub min: f64,
 }

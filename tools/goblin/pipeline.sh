@@ -3,7 +3,7 @@
 #   tools/goblin/pipeline.sh REGION [NAME]
 # REGION is one of tools/goblin/regions.json; NAME (default REGION-YYYYMMDD, the GOB's
 # date) is where it goes: files.furfle.com/site/goblin/NAME/. Steps: the GOB (sliced,
-# the planet's whole, or an OpenPlanetData region's own: ontario-opd), the sidecar (every shape its own: IDS none, #608), its packs, their
+# the planet's whole, or an OpenPlanetData region's own: ontario-opd), the sidecar (every shape its own, #608), its packs, their
 # by-kind and named-areas copies (goblin-rs kinds, #333, #383), their head columns
 # (goblin-rs columns, #333), its street crossings
 # (goblin-rs crossings, #350), the name index (goblin-rs names, by the areas of
@@ -14,8 +14,6 @@
 # Any step that fails stops it, with a non-zero exit.
 #   WORK      where its files go (default goblin-work/REGION); a step whose output is
 #             there already isn't run again, so a failed run can carry on
-#   BASEMAP_IDS=1  as before #608: the basemap's IDs predicted (goblin-rs predict-ids), and
-#             the shapes the basemap has left out of the sidecar, for the map to draw from it
 #   NO_UPLOAD=1  stop before uploading (the sidecar and its name index both built)
 #   PACKS_ONLY=1 the packs alone: no crossings or name index, and only the packs (and the
 #             record) uploaded. The page pairs them with an earlier name index by its query
@@ -214,26 +212,11 @@ gob_checked() {
   log "the GOB's SHA-256: checked"
 }
 
-# The basemap's IDs: none (#608), every shape the sidecar's own. With BASEMAP_IDS=1,
-# predicted, as IDS.bin (an ids.json from before it is read as well: kept from an earlier
-# run, it's that run's).
-IDS=none
-if [ "${BASEMAP_IDS:-}" = 1 ]; then
-  IDS=$WORK/ids.bin
-  if [ ! -s "$IDS" ] && [ -s "$WORK/ids.json" ]; then IDS=$WORK/ids.json; fi
-  if [ ! -s "$IDS" ]; then
-    to "$WORK/ids.log" step ids "$B" predict-ids "$GOB" "$WORK/ids.part.bin"
-    mv "$WORK/ids.part.bin" "$IDS"
-  fi
-fi
-# (A sidecar or packs from an earlier run built the other way aren't used: their index says
-# tileIds if built with the basemap's IDs.)
+# (A sidecar or packs from an earlier run built with the basemap's IDs, before #608, aren't
+# used: their index says tileIds.)
 for f in "$WORK/sidecar/index.json" "$WORK/themed/index.json"; do
-  [ -s "$f" ] || continue
-  if grep -q '"tileIds"' "$f"; then had=ids; else had=none; fi
-  want=$([ "$IDS" = none ] && echo none || echo ids)
-  if [ "$had" != "$want" ]; then
-    echo "$f: built $([ "$had" = none ] && echo "without" || echo "with") the basemap's IDs; this run is $([ "$want" = none ] && echo "without (the default)" || echo "with (BASEMAP_IDS=1)"): use another WORK, or delete it" >&2
+  if [ -s "$f" ] && grep -q '"tileIds"' "$f"; then
+    echo "$f: built with the basemap's IDs, which the build no longer takes: use another WORK, or delete it" >&2
     exit 1
   fi
 done
@@ -273,7 +256,7 @@ if ! has kinds 3 || ! has areas 2; then
   # (The sidecar again if it's gone: the same GOB and IDs give the same one.)
   if [ ! -s "$WORK/sidecar/index.json" ]; then
     find "$WORK/sidecar" -depth -delete 2>/dev/null || true
-    to "$WORK/build.log" step build "$B" "$GOB" "$IDS" "$WORK/sidecar"
+    to "$WORK/build.log" step build "$B" "$GOB" "$WORK/sidecar"
   fi
   start_crossings
   if [ ! -s "$WORK/themed/index.json" ]; then
