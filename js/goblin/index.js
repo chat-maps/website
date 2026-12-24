@@ -670,6 +670,10 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     const { covers, keys } = await copyIndex(KINDS);
     const need = kindKeysFor(filter, keys);
     let bits = KINDS_BITS;
+    // (And addresses: only records with nothing but addr:* and source tags (goblin-rs
+    // themes theme_of), so none with a kind key. Not read for it: their tiles' directory
+    // alone, anywhere, is 9.6 MB.)
+    if (need?.size) bits |= 1 << THEMES.indexOf("addresses");
     if (need?.size) for (const [theme, held] of Object.entries(covers)) {
       const i = THEMES.indexOf(theme);
       if (i >= 0 && [...need].every((k) => held.includes(k))) bits |= 1 << i;
