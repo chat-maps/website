@@ -354,9 +354,9 @@ where tags ->> 'amenity' = 'fast_food' and within(geom, :viewport)`,
     || json_extract(h.tags, '$.addr:street') as address,
   h.osm, h.lon, h.lat
 from pois h
+left join nearest('highway=bus_stop', h.geom, 1, :metres) n
 where h.tags ->> 'addr:housenumber' is not null and within(h.geom, :place)
-  and not exists (select 1 from pois s
-    where s.tags ->> 'highway' = 'bus_stop' and within(s.geom, around(h.geom, :metres)))
+  and n.osm is null
 order by address`,
   },
   {
