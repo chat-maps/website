@@ -698,6 +698,8 @@ export function installTables(sqlite3, db, ask, scans) {
   // The plans xBestIndex made, by idxNum: { cons: [[column, op], …] in xFilter's argument
   // order, used: the columns the query reads }.
   const plans = [];
+  // (Each plan's fields to read, by its needs: filter.)
+  const fieldsKept = new WeakMap();
   // Towns' [name, region, country] by id (the reader's): for the town columns, kept a page.
   // A row's values the reader left for later (#860), read: its batch's, by row, kept on it
   // (a batch kept, a memo's or a held read's, keeps them): { b: the batch they came in, k:
@@ -802,23 +804,32 @@ export function installTables(sqlite3, db, ask, scans) {
     return { mem, text };
   }
   function hold(key, region, b) {
-    const h = { region, b, ...placed(b), grid: new Map() };
-    // (A grid of cells 1/64 of the region's larger side.)
+    const h = { region, b, ...placed(b), grid: [] };
+    // (A grid of cells 1/64 of the region's larger side, GRID a side, from its corner: a
+    // cell's rows at grid[i * GRID + j]. Numbers, not "i,j" strings: 14,000 lookups of 49
+    // cells each, a string and a Map lookup a cell, were a quarter of a query's time.)
     h.cell = Math.max(region[2] - region[0], region[3] - region[1]) / 64 || 1;
     for (let i = 0; i < b.n; i++) {
-      const k = `${Math.floor(b.cols.x[i] / E7 / h.cell)},${Math.floor(b.cols.y[i] / E7 / h.cell)}`;
-      (h.grid.get(k) || h.grid.set(k, []).get(k)).push(i);
+      const k = cellAt(h, b.cols.x[i] / E7, 0) * GRID + cellAt(h, b.cols.y[i] / E7, 1);
+      (h.grid[k] ||= []).push(i);
     }
     held.delete(key);
     held.set(key, h);
     for (const [k, old] of held) { if (held.size <= HELD) break; if (old.mem) wasm.dealloc(old.mem); held.delete(k); }
     return h;
   }
+  // A coordinate's cell along an axis (0: lon, 1: lat), from the region's corner. (A
+  // point on the region's far edge, or a box past it: the last cell, or the first.)
+  const GRID = 65;
+  const cellAt = (h, v, axis) => Math.min(GRID - 1, Math.max(0, Math.floor((v - h.region[axis]) / h.cell)));
   // The held rows whose point is in box.
   function heldIn(h, box) {
-    const out = [], c = h.cell, { x, y } = h.b.cols;
-    for (let i = Math.floor(box[0] / c); i <= Math.floor(box[2] / c); i++) for (let j = Math.floor(box[1] / c); j <= Math.floor(box[3] / c); j++)
-      for (const r of h.grid.get(`${i},${j}`) || []) { const px = x[r] / E7, py = y[r] / E7; if (px >= box[0] && px <= box[2] && py >= box[1] && py <= box[3]) out.push(r); }
+    const out = [], { x, y } = h.b.cols;
+    const i1 = cellAt(h, box[2], 0), j0 = cellAt(h, box[1], 1), j1 = cellAt(h, box[3], 1);
+    for (let i = cellAt(h, box[0], 0); i <= i1; i++) for (let j = j0; j <= j1; j++) {
+      const rows = h.grid[i * GRID + j];
+      if (rows) for (const r of rows) { const px = x[r] / E7, py = y[r] / E7; if (px >= box[0] && px <= box[2] && py >= box[1] && py <= box[3]) out.push(r); }
+    }
     return out.sort((a, b) => a - b);
   }
   // The held rows for this read (its key, its box), if any: at the second read of a key in
@@ -918,7 +929,16 @@ export function installTables(sqlite3, db, ask, scans) {
       // The = conditions the table checks: a value as SQLite has it in a TEXT column
       // (a number as text; NULL and '', which is NULL here, match nothing).
       const eqs = ours.map((k) => [cons[k][0], vals[k] == null ? null : vals[k] instanceof Uint8Array ? new TextDecoder().decode(vals[k]) : String(vals[k])]);
-      const fields = [...new Set([...used.flatMap(fieldsOf), ...plan.need, ...t.id, ...eqs.map(([col]) => col), ...nots.map(([col]) => col), ...(places.length || crossing.length ? ["x", "y"] : []), ...(crossing.length ? ["shape_bin"] : [])])];
+      // (The same for every read of this plan with the same needs: worked out once, with its
+      // JSON, not again for each of a join's 14,000 inner reads.)
+      const fkey = `${plan.need.join(",")}|${places.length || crossing.length ? 1 : 0}|${crossing.length ? 1 : 0}`;
+      const fcache = fieldsKept.get(plans[idxNum]) || fieldsKept.set(plans[idxNum], new Map()).get(plans[idxNum]);
+      let fk = fcache.get(fkey);
+      if (!fk) {
+        const f = [...new Set([...used.flatMap(fieldsOf), ...plan.need, ...t.id, ...eqs.map(([col]) => col), ...nots.map(([col]) => col), ...(places.length || crossing.length ? ["x", "y"] : []), ...(crossing.length ? ["shape_bin"] : [])])];
+        fcache.set(fkey, (fk = { fields: f, json: JSON.stringify(f) }));
+      }
+      const fields = fk.fields;
       const width = plan.width || 1;
       // (A row's column: with width 2, j = 2i + way, a and b swapped the other way round.)
       const valueOf = (b, j, col) => (width === 2 ? b.cols[j & 1 ? SWAP[col] || col : col][j >> 1] : b.cols[col][j]);
@@ -937,14 +957,19 @@ export function installTables(sqlite3, db, ask, scans) {
       Object.assign(cur, { batch: null, list: [], i: 0, width, cols: used });
       // (A new query: what this one has read, afresh.)
       if (!scans.length || seen.scans !== scans[0]) seen = { scans: scans[0] ?? null, boxes: [], counts: new Map(), cells: new Map() };
-      const hkey = plan.rules ? JSON.stringify([plan.rules, fields]) : null;
+      const hkey = plan.rules ? `[${JSON.stringify(plan.rules)},${fk.json}]` : null;
       cur.done = (!!bbox && (bbox[0] > bbox[2] || bbox[1] > bbox[3])) || eqs.some(([, v]) => v == null || v === "") || places.some((p) => p.empty) || crossesNull || !!plan.none;
       const ring = crossing.length > 0;
       if (cur.done) return;
       // (A cursor read again, for each row of a join, say: its log once, how many times.)
-      const log = { table: name, key: plan.prefix ?? (plan.tagged ? plan.tagged.join("=").replace(/=\*$/, "") : plan.any ? "every kind" : Object.entries(plan.rules[0])[0].join("=")), areas: 0, read: 0, places: places.map((p) => p.label), ...(crossing.length ? { crossing: crossing.map(([o]) => o.label) } : {}), times: 1 };
-      if (cur.log && scans.includes(cur.log) && cur.log.key === log.key && cur.log.places.join() === log.places.join() && String(cur.log.crossing) === String(log.crossing)) cur.log.times++;
-      else { cur.log = log; scans.push(log); }
+      const lkey = plan.prefix ?? (plan.tagged ? plan.tagged.join("=").replace(/=\*$/, "") : plan.any ? "every kind" : Object.entries(plan.rules[0])[0].join("="));
+      const lplaces = places.map((p) => p.label), lcrossing = crossing.length ? crossing.map(([o]) => o.label) : undefined;
+      if (cur.log && cur.log.key === lkey && scans.includes(cur.log) && cur.log.places.join() === lplaces.join() && String(cur.log.crossing) === String(lcrossing)) cur.log.times++;
+      else {
+        const log = { table: name, key: lkey, areas: 0, read: 0, places: lplaces, ...(lcrossing ? { crossing: lcrossing } : {}), times: 1 };
+        cur.log = log;
+        scans.push(log);
+      }
       if (!seen.scans) seen.scans = scans[0];
       // The same read as before but for its = values, kept (memoFor, above)? The = values
       // that don't decide the read (a tested column's; pois' osm in a box) are looked up;
@@ -984,11 +1009,21 @@ export function installTables(sqlite3, db, ask, scans) {
       // A join's inner read, held (above)?
       // (Not intersects(): held rows are found by their point. Nor biggest: in their order.)
       const h = hkey && bbox && !plan.tagged && !ring && !biggest ? holdFor(hkey, bbox, plan.rules, fields, bbox, plan.any) : null;
-      if (bbox && !h) seen.boxes.push({ key: hkey ?? log.key, box: bbox });
+      if (bbox && !h) seen.boxes.push({ key: hkey ?? lkey, box: bbox });
       if (h) {
         Object.assign(cur.log, { areas: 1, read: 1, unit: "box", held: true });
         Object.assign(cur, { batch: h.b, text: h.text, mem: 0, done: true, scan: null });
-        const inBox = heldIn(h, bbox).filter((i) => !places.length || keep(h.b, i));
+        const candidates = heldIn(h, bbox);
+        // (With a limit and nothing to keep, as many as it asks: exists (… within(s.geom,
+        // around(h.geom, 800))) wants one, and most have one near, the first tested.)
+        if (!mm) {
+          const want = c.limit?.[0]?.v != null ? +c.limit[0].v + (+c.offset?.[0]?.v || 0) : Infinity;
+          const list = [];
+          for (const i of candidates) { if (list.length >= want) break; if ((!places.length || keep(h.b, i)) && (!test || test(h.b, i))) list.push(i); }
+          cur.list = list;
+          return;
+        }
+        const inBox = candidates.filter((i) => !places.length || keep(h.b, i));
         // (Kept, its memory still the held read's: good while that's held.)
         const m = keepAs(h.b, h.text, 0, base ? inBox.filter((i) => base(h.b, i)) : inBox, { held: hkey, h });
         cur.list = m ? memoRows(m, freeEqs, valueOf) : inBox.filter((i) => !test || test(h.b, i));
