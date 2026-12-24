@@ -71,3 +71,22 @@ test("map picture: corners too close to see are left out, not the shape", () => 
   const end = [-80.45, 43.5];
   assert.deepEqual(drawnOf({ type: "LineString", coordinates: [[-80.5, 43.5], [-80.450001, 43.5], end] }).at(-1), P(end));
 });
+
+test("map picture: a crowded layer's lines and dots are thinner, a sparse one's aren't", () => {
+  const sizes = (features) => {
+    const { ctx } = recorder(), widths = new Set(), radii = new Set();
+    ctx.stroke = () => widths.add(ctx.lineWidth);
+    ctx.arc = (x, y, r) => radii.add(r);
+    drawThumb(ctx, { bounds: [-80.6, 43.4, -80.4, 43.6], width: 320, height: 200, layers: [{ geojson: { features }, style: { color: "#16a34a" } }] });
+    assert.ok(widths.size + radii.size === 1); // (one size for the whole layer)
+    return [...widths, ...radii][0];
+  };
+  const lines = (n) => Array.from({ length: n }, (_, i) => ({ properties: {}, geometry: { type: "LineString", coordinates: [[-80.58, 43.41 + (0.18 * i) / n], [-80.42, 43.41 + (0.18 * i) / n]] } }));
+  const dots = (n) => Array.from({ length: n }, (_, i) => ({ properties: {}, geometry: { type: "Point", coordinates: [-80.58 + 0.16 * ((i * 0.618) % 1), 43.41 + (0.18 * i) / n] } }));
+  assert.equal(sizes(lines(5)), 2.6);
+  assert.ok(sizes(lines(60)) < 2 && sizes(lines(60)) > 0.65);
+  assert.equal(sizes(lines(2000)), 0.65); // (no thinner than a quarter)
+  assert.equal(sizes(dots(20)), 3.2);
+  assert.ok(sizes(dots(5000)) < 2);
+  assert.equal(sizes([{ properties: {}, geometry: { type: "Point", coordinates: [10, 10] } }]), 3.2); // (off the picture)
+});

@@ -46,22 +46,48 @@ function* parts(g) {
   else if (type === "GeometryCollection") for (const x of g.geometries) yield* parts(x);
 }
 
-// (Corners less than this many pixels from the last one drawn are left out: they can't be
-// seen, and a country's nature reserves have a million.)
+// Rings or lines in pixels, without the corners less than STEP from the last one kept: they
+// can't be seen, and a country's nature reserves have a million.
 const STEP = 0.5;
-function trace(ctx, rings, P, close) {
-  for (const r of rings) {
-    let lx = 0, ly = 0, n = 0;
+function inPixels(rings, P, close) {
+  return rings.map((r) => {
+    const out = [];
+    let lx, ly;
     for (let i = 0; i < r.length; i++) {
       const [x, y] = P(r[i]);
-      if (!i) ctx.moveTo(x, y);
-      else if (Math.abs(x - lx) >= STEP || Math.abs(y - ly) >= STEP || (!close && i === r.length - 1)) ctx.lineTo(x, y);
-      else continue;
-      lx = x; ly = y; n++;
+      if (i && Math.abs(x - lx) < STEP && Math.abs(y - ly) < STEP && (close || i < r.length - 1)) continue;
+      out.push([lx = x, ly = y]);
     }
-    if (n === 1) ctx.lineTo(lx + STEP, ly); // (all of it smaller than that: a speck, still there)
+    if (out.length === 1) out.push([lx + STEP, ly]); // (all of it smaller than that: a speck, still there)
+    return out;
+  });
+}
+
+function trace(ctx, rings, close) {
+  for (const r of rings) {
+    r.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
     if (close) ctx.closePath();
   }
+}
+
+// How much thinner a layer's lines and dots are drawn, 1 to THINNEST: as many of London's
+// cycleways as there are, at their full width, are a solid blob. The picture's in cells;
+// how full the layer would make them, where most of it is, is brought down to FULL.
+const CELL = 16, FULL = 0.35, THINNEST = 0.25;
+function thinning(marks, width, height, lineWidth, dotSize) {
+  const cols = Math.ceil(width / CELL), ink = new Float64Array(cols * Math.ceil(height / CELL));
+  const add = (x, y, n) => { if (x >= 0 && y >= 0 && x < width && y < height) ink[Math.floor(y / CELL) * cols + Math.floor(x / CELL)] += n; };
+  for (const { kind, at, rings } of marks) {
+    if (kind === "point") { add(at[0], at[1], dotSize); continue; }
+    for (const r of rings) for (let i = 1; i < r.length; i++) {
+      const [ax, ay] = r[i - 1], [bx, by] = r[i], len = Math.hypot(bx - ax, by - ay), n = Math.ceil(len / CELL);
+      for (let k = 0; k < n; k++) add(ax + ((bx - ax) * (k + 0.5)) / n, ay + ((by - ay) * (k + 0.5)) / n, (len / n) * lineWidth);
+    }
+  }
+  let all = 0, crowded = 0;
+  for (const n of ink) { all += n; crowded += n * n; }
+  const full = all ? crowded / all / (CELL * CELL) : 0; // (the cells' fullness, each counted by its ink)
+  return Math.max(THINNEST, Math.min(1, FULL / full));
 }
 
 /**
@@ -79,7 +105,7 @@ export function drawThumb(ctx, { bounds, width, height, area = null, layers, pin
   const areas = (Array.isArray(area) ? area : [area]).filter(Boolean);
   if (areas.length) {
     ctx.beginPath();
-    for (const a of areas) for (const [, rings] of parts(a)) trace(ctx, rings, P, true);
+    for (const a of areas) for (const [, rings] of parts(a)) trace(ctx, inPixels(rings, P, true), true);
     ctx.fillStyle = AREA_FILL;
     ctx.fill("evenodd");
     ctx.strokeStyle = AREA_EDGE;
@@ -89,32 +115,33 @@ export function drawThumb(ctx, { bounds, width, height, area = null, layers, pin
   for (const l of layers) {
     if (l.style.visible === false || !l.geojson?.features) continue;
     const own = ownColoured(l.style);
+    const marks = [];
     for (const f of l.geojson.features) {
       const p = f.properties || {};
       if (p._hidden || p._outside) continue;
       const color = (own && ownColor(p)) || l.style.color;
-      for (const [kind, c] of parts(f.geometry)) {
-        ctx.beginPath();
-        if (kind === "point") {
-          const [x, y] = P(c);
-          ctx.arc(x, y, 1.6 * u, 0, 2 * Math.PI);
-          ctx.fillStyle = color;
-          ctx.fill();
-          continue;
-        }
-        trace(ctx, c, P, kind === "area");
-        if (kind === "area") {
-          if (l.style.fill !== false) {
-            ctx.globalAlpha = 0.45;
-            ctx.fillStyle = color;
-            ctx.fill("evenodd");
-            ctx.globalAlpha = 1;
-          }
-          ctx.lineWidth = 0.6 * u;
-        } else ctx.lineWidth = 1.3 * u;
-        ctx.strokeStyle = color;
-        ctx.stroke();
+      for (const [kind, c] of parts(f.geometry)) marks.push(kind === "point" ? { kind, color, at: P(c) } : { kind, color, rings: inPixels(c, P, kind === "area") });
+    }
+    const thin = thinning(marks, width, height, 1.3 * u, Math.PI * (1.6 * u) ** 2);
+    for (const { kind, color, at, rings } of marks) {
+      ctx.beginPath();
+      if (kind === "point") {
+        // (By its area, as a line by its width: half the ink, half the dot.)
+        ctx.arc(at[0], at[1], 1.6 * u * Math.sqrt(thin), 0, 2 * Math.PI);
+        ctx.fillStyle = color;
+        ctx.fill();
+        continue;
       }
+      trace(ctx, rings, kind === "area");
+      if (kind === "area" && l.style.fill !== false) {
+        ctx.globalAlpha = 0.45;
+        ctx.fillStyle = color;
+        ctx.fill("evenodd");
+        ctx.globalAlpha = 1;
+      }
+      ctx.lineWidth = (kind === "area" ? 0.6 : 1.3) * u * thin;
+      ctx.strokeStyle = color;
+      ctx.stroke();
     }
   }
   for (const pin of pins) {
