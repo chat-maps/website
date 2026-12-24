@@ -1,9 +1,9 @@
-// The SQL page's help (js/sql/help.js): its examples' labels, its tables' columns as
+// The SQL page's help (js/sqlpage/help.js): its examples' labels, its tables' columns as
 // tables.js has them, and what it marks as deciding what's read.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { EXAMPLES } from "../js/sql/examples.js";
-import { TABLES as HELP, PAGE_EXAMPLES, NEAREST, READS, readSpans } from "../js/sql/help.js";
+import { EXAMPLES } from "../js/sqlpage/examples.js";
+import { TABLES as HELP, PAGE_EXAMPLES, NEAREST, READS, readSpans } from "../js/sqlpage/help.js";
 import { TABLES, JUNCTIONS } from "../js/sql/tables.js";
 
 test("every example is on exactly one of the help's pages", () => {
@@ -88,15 +88,15 @@ test("examples: a label each, once; shows is map or chart; a map one selects a s
   }
 });
 
-test("the styling page names each column the map reads (js/sql/layers.js)", async () => {
-  const { STYLING } = await import("../js/sql/help.js");
-  const { KNOBS } = await import("../js/sql/layers.js");
+test("the styling page names each column the map reads (js/sqlpage/layers.js)", async () => {
+  const { STYLING } = await import("../js/sqlpage/help.js");
+  const { KNOBS } = await import("../js/sqlpage/layers.js");
   assert.deepEqual(STYLING.map(([c]) => c).sort(), ["layer", "color", ...Object.keys(KNOBS), "label"].sort());
 });
 
 test("every example that shows a map or chart has its picture (tools/sqlthumbs.mjs), each its own", async () => {
   const { existsSync } = await import("node:fs");
-  const { thumbOf } = await import("../js/sql/examples.js");
+  const { thumbOf } = await import("../js/sqlpage/examples.js");
   const pics = [...EXAMPLES, READS].filter((e) => e.shows).map(thumbOf);
   assert.equal(new Set(pics).size, pics.length);
   assert.deepEqual(pics.filter((p) => !existsSync(new URL(".." + p, import.meta.url))), []);
@@ -104,7 +104,7 @@ test("every example that shows a map or chart has its picture (tools/sqlthumbs.m
 });
 
 test("Try it's link opens the SQL page with the example in it: its query, its parameters, its budget", async () => {
-  const { tryUrl } = await import("../js/sql/help.js");
+  const { tryUrl } = await import("../js/sqlpage/help.js");
   for (const ex of EXAMPLES) {
     const url = new URL(tryUrl(ex), "https://x");
     assert.equal(url.pathname, "/sql");
@@ -117,6 +117,6 @@ test("Try it's link opens the SQL page with the example in it: its query, its pa
 
 test("the help as a page of its own (/sql/help) is made by help.js, as the modal is", async () => {
   const { readFileSync } = await import("node:fs");
-  assert.match(readFileSync(new URL("../sql/help.html", import.meta.url), "utf8"), /<script type="module" src="\/js\/sql\/helppage\.js"><\/script>/);
-  assert.match(readFileSync(new URL("../js/sql/helppage.js", import.meta.url), "utf8"), /renderHelpPage\(/);
+  assert.match(readFileSync(new URL("../sql/help.html", import.meta.url), "utf8"), /<script type="module" src="\/js\/sqlpage\/helppage\.js"><\/script>/);
+  assert.match(readFileSync(new URL("../js/sqlpage/helppage.js", import.meta.url), "utf8"), /renderHelpPage\(/);
 });

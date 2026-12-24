@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { chartable } from "../js/sql/chart.js";
+import { chartable } from "../js/sqlpage/chart.js";
 
 test("chartable: numbers by numbers, in order", () => {
   assert.deepEqual(chartable(["m", "pct"], [[50, 8], [100, 22], [150, 38]]), { x: 0, ys: [1] });

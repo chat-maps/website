@@ -95,8 +95,8 @@ test("the real site builds, and leaves out what .assetsignore lists", async () =
 test("the SQL page loads its hashed bundle, which starts its workers' bundles (#793)", async () => {
   const dir = site({
     ...FILES,
-    "sql.html": '<body>\n<script type="module" src="/js/sql/sql.js"></script>\n</body>\n',
-    "js/sql/sql.js": 'import { x } from "./tables.js";\nnew Worker(new URL("reader.js", import.meta.url), { type: "module" }); new Worker(new URL("db.js", import.meta.url), { type: "module" }); x();\n',
+    "sql.html": '<body>\n<script type="module" src="/js/sqlpage/sql.js"></script>\n</body>\n',
+    "js/sqlpage/sql.js": 'import { x } from "../sql/tables.js";\nnew Worker(new URL("../sql/reader.js", import.meta.url), { type: "module" }); new Worker(new URL("../sql/db.js", import.meta.url), { type: "module" }); x();\n',
     "js/sql/tables.js": "export const x = () => 1;\n",
     "js/sql/reader.js": 'import { pool } from "../goblin/namesdecode.js";\npool();\n',
     "js/sql/db.js": 'import sqlite from "https://cdn.example/sqlite.mjs";\nimport { x } from "./tables.js";\nsqlite(x);\n',
@@ -106,11 +106,11 @@ test("the SQL page loads its hashed bundle, which starts its workers' bundles (#
   const out = join(dir, "dist");
   const { written } = await buildSite({ root: dir, out });
   const file = (re) => { const f = written.find((w) => re.test(w)); assert.ok(f, String(re)); return f; };
-  const sql = file(/^js\/sql\/sql\.[A-Z0-9]+\.js$/), reader = file(/^js\/sql\/reader\.[A-Z0-9]+\.js$/), db = file(/^js\/sql\/db\.[A-Z0-9]+\.js$/), dec = file(/^js\/goblin\/namesdecoder\.[A-Z0-9]+\.js$/);
+  const sql = file(/^js\/sqlpage\/sql\.[A-Z0-9]+\.js$/), reader = file(/^js\/sql\/reader\.[A-Z0-9]+\.js$/), db = file(/^js\/sql\/db\.[A-Z0-9]+\.js$/), dec = file(/^js\/goblin\/namesdecoder\.[A-Z0-9]+\.js$/);
   assert.ok(readFileSync(join(out, "sql.html"), "utf8").includes(`<script type="module" src="/${sql}"></script>`));
   const code = (f) => readFileSync(join(out, f), "utf8");
-  assert.ok(code(sql).includes(`new URL("./${reader.split("/").pop()}",import.meta.url)`));
-  assert.ok(code(sql).includes(`new URL("./${db.split("/").pop()}",import.meta.url)`));
+  assert.ok(code(sql).includes(`new URL("../sql/${reader.split("/").pop()}",import.meta.url)`));
+  assert.ok(code(sql).includes(`new URL("../sql/${db.split("/").pop()}",import.meta.url)`));
   assert.ok(code(reader).includes(`new URL("../goblin/${dec.split("/").pop()}",import.meta.url)`));
   // (The decoder beside its wasm; SQLite from its CDN, not bundled.)
   assert.ok(code(dec).includes('new URL("zstddec.wasm",import.meta.url)'));

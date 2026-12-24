@@ -26,7 +26,7 @@ test("only db.js imports the rewrite", () => {
 });
 
 test("the rewrite adds only its contract's words to the examples", async () => {
-  const { EXAMPLES } = await import("../js/sql/examples.js");
+  const { EXAMPLES } = await import("../js/sqlpage/examples.js");
   const { tagEqAsTagIs, tagTestsAsTagCol } = await import("../js/sql/tageq.js");
   const { tokens } = await import("../js/sql/sqltokens.js");
   const ALLOWED = new Set(["tag_is", "_tag", "in", "and", "typeof"]);

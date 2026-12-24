@@ -1,7 +1,7 @@
-// The SQL page's result cells (js/sql/cells.js): which link to openstreetmap.org.
+// The SQL page's result cells (js/sqlpage/cells.js): which link to openstreetmap.org.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { osmUrl } from "../js/sql/cells.js";
+import { osmUrl } from "../js/sqlpage/cells.js";
 
 test("a value shaped like an OSM id links to it, in any column; nothing else", () => {
   assert.equal(osmUrl("w45"), "https://www.openstreetmap.org/way/45");

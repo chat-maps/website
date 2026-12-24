@@ -1,10 +1,10 @@
-// The SQL page's side and its requests' drawer (sql.html, js/sql/sql.js).
+// The SQL page's side and its requests' drawer (sql.html, js/sqlpage/sql.js).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const html = readFileSync(new URL("../sql.html", import.meta.url), "utf8");
-const js = readFileSync(new URL("../js/sql/sql.js", import.meta.url), "utf8");
+const js = readFileSync(new URL("../js/sqlpage/sql.js", import.meta.url), "utf8");
 
 test("the requests' drawer starts shut, and the page remembers it opened", () => {
   assert.match(html, /<button id="log-open"[^>]*aria-expanded="false"/);

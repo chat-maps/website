@@ -1,7 +1,7 @@
-// The SQL page's example pictures (js/sql/examples.js thumbOf): each example that shows
+// The SQL page's example pictures (js/sqlpage/examples.js thumbOf): each example that shows
 // a map or a chart, run on the page and its map (or chart) saved, 240 × 140, as
 // img/sql/ex/<its label's slug>.jpg. The help shows them by their examples; the strip
-// (js/sql/strip.js) by its cards'. Run again when the data or the styling changes.
+// (js/sqlpage/strip.js) by its cards'. Run again when the data or the styling changes.
 //
 //   node tools/sqlthumbs.mjs [label …]      (every such example, or those named)
 //
@@ -14,8 +14,8 @@ import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { join, extname, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
-import { EXAMPLES, thumbOf } from "../js/sql/examples.js";
-import { READS } from "../js/sql/help.js";
+import { EXAMPLES, thumbOf } from "../js/sqlpage/examples.js";
+import { READS } from "../js/sqlpage/help.js";
 
 const repo = fileURLToPath(new URL("..", import.meta.url));
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".wasm": "application/wasm" };

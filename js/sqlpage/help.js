@@ -6,7 +6,7 @@
 // pushed columns (tables.js), within(), has_tag(), nearest(), intersects(shape, …) on pois,
 // lon/lat ranges.
 import { thumbOf } from "./examples.js";
-import { linkHashOf } from "./params.js";
+import { linkHashOf } from "../sql/params.js";
 
 // Each table: its columns, [name, what it is, whether it decides what's read], and what a
 // query on it needs. (test/sqlhelp.test.mjs: the same columns as tables.js, and pushed ones.)
@@ -136,7 +136,7 @@ const FUNCTIONS = [
     ["osm_summary(tags)", "What a feature is, as one tag: <code>amenity=cafe</code>, <code>highway=residential</code>. When it has several, the one the planet build ranks first. A route master's is its <code>route_master</code>. NULL if it has none of those keys."],
   ]],
 ];
-// The map's styling columns (js/sql/layers.js): [column, what it does].
+// The map's styling columns (js/sqlpage/layers.js): [column, what it does].
 export const STYLING = [
   ["layer", "Groups rows: each value gets its own colour and a line in the legend. To draw several things at once, join one query per layer with <code>union all</code>."],
   ["color", "A row's own colour: <code>'green'</code>, <code>'#16a34a'</code>, any CSS colour. A layer takes the first one its rows give."],
@@ -264,7 +264,7 @@ export const PAGE_EXAMPLES = {
 
 const el = (tag, cls, html) => Object.assign(document.createElement(tag), { className: cls || "" }, html != null ? { innerHTML: html } : {});
 
-// The help as a page of its own (sql/help.html, js/sql/helppage.js): every page above, one
+// The help as a page of its own (sql/help.html, js/sqlpage/helppage.js): every page above, one
 // after another, each its section (/sql/help#pois). The same pages as the modal's, made by
 // the same code (pageParts): only their links go elsewhere. Ctrl-, shift- or middle-click a
 // help button or a link in the help, and it opens there.

@@ -7,7 +7,7 @@
 // _headers lets browsers keep those hashed files for good: a new build has new
 // names, and map.html itself is checked on every visit, so a page never mixes
 // code from two builds. Everything else is checked on every visit, as before.
-// The SQL page (sql.html) the same way (#793): its code (js/sql/sql.<hash>.js), its two
+// The SQL page (sql.html) the same way (#793): its code (js/sqlpage/sql.<hash>.js), its two
 // workers (js/sql/reader.<hash>.js, js/sql/db.<hash>.js) and the name index's decoders
 // (js/goblin/namesdecoder.<hash>.js, beside the zstd wasm it loads), each one file.
 // It also makes the SQL page cross-origin isolated: see below.
@@ -47,7 +47,7 @@ const SQL = [
   { entry: "js/goblin/namesdecoder.js" },
   { entry: "js/sql/reader.js", starts: [["js/goblin/namesdecode.js", 'new URL("namesdecoder.js", import.meta.url)', "js/goblin/namesdecoder.js"]] },
   { entry: "js/sql/db.js" },
-  { entry: "js/sql/sql.js", starts: [["js/sql/sql.js", 'new URL("reader.js", import.meta.url)', "js/sql/reader.js"], ["js/sql/sql.js", 'new URL("db.js", import.meta.url)', "js/sql/db.js"]] },
+  { entry: "js/sqlpage/sql.js", starts: [["js/sqlpage/sql.js", 'new URL("../sql/reader.js", import.meta.url)', "js/sql/reader.js"], ["js/sqlpage/sql.js", 'new URL("../sql/db.js", import.meta.url)', "js/sql/db.js"]] },
 ];
 
 // .assetsignore's patterns, the few forms it uses: "dir/", "path", "# comment".
@@ -130,10 +130,10 @@ export async function buildSite({ root = ROOT, out = join(root, "dist") } = {}) 
   writeFileSync(join(out, "_headers"), [
     "# Made by tools/build.mjs: these names change whenever their contents do.",
     ...written.flatMap((f) => [`/${f}`, "  Cache-Control: public, max-age=31536000, immutable"]),
-    // The SQL page (sql.html) and its workers' scripts (js/sql/, and the name index's
+    // The SQL page (sql.html), its scripts (js/sqlpage/) and its workers' (js/sql/, and the name index's
     // decoders): cross-origin isolated, so its workers can share memory and one wait on
     // another (js/sql/db.js).
-    ...["/sql", "/sql.html", "/js/sql/*", "/js/goblin/namesdecoder.js", ...sqlFiles.filter((f) => f.startsWith("js/goblin/namesdecoder.")).map((f) => `/${f}`)].flatMap((p) => [p, "  Cross-Origin-Opener-Policy: same-origin", "  Cross-Origin-Embedder-Policy: require-corp"]),
+    ...["/sql", "/sql.html", "/js/sql/*", "/js/sqlpage/*", "/js/goblin/namesdecoder.js", ...sqlFiles.filter((f) => f.startsWith("js/goblin/namesdecoder.")).map((f) => `/${f}`)].flatMap((p) => [p, "  Cross-Origin-Opener-Policy: same-origin", "  Cross-Origin-Embedder-Policy: require-corp"]),
     "",
   ].join("\n"));
   return { main, worker, written };
@@ -169,9 +169,9 @@ async function buildSql(common, out, outputs) {
   }
   const page = join(out, SQL_PAGE);
   const html = readFileSync(page, "utf8");
-  const tag = '<script type="module" src="/js/sql/sql.js"></script>';
-  if (html.split(tag).length !== 2) throw new Error(`build: ${SQL_PAGE} should load js/sql/sql.js exactly once, as ${tag}`);
-  writeFileSync(page, html.replace(tag, `<script type="module" src="/${made["js/sql/sql.js"]}"></script>`));
+  const tag = '<script type="module" src="/js/sqlpage/sql.js"></script>';
+  if (html.split(tag).length !== 2) throw new Error(`build: ${SQL_PAGE} should load js/sqlpage/sql.js exactly once, as ${tag}`);
+  writeFileSync(page, html.replace(tag, `<script type="module" src="/${made["js/sqlpage/sql.js"]}"></script>`));
   return files;
 }
 
