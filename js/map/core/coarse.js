@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// A layer's huge areas come as coarse outlines (js/goblin/index.js coarseShapes, #905:
+// A layer's huge areas, and lines (#948), come as coarse outlines (js/goblin/index.js coarseShapes, #905:
 // "@coarse", within that many metres of the shape): drawn as they are while that's less
 // than a pixel, their whole shapes read once it isn't (js/map/core/data.js fullShapes).
 
