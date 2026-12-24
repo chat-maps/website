@@ -1724,6 +1724,26 @@ fn admins_of(list: &[Town], admins: &[Admin]) -> Vec<([String; 2], bool)> {
             }
         }
     }
+    // Each region's country (#940): the one most of its outline's vertices (up to 32 of
+    // them, spread round it) are in; None, in none. A town outside every region takes the
+    // nearest only if it's of the town's own country: Budapest's, outside every region
+    // (Hungary has none at level 4), was Slovakia's Nitra.
+    let country_of: Vec<Option<u32>> = admins.par_iter().map(|a| {
+        if a.level != 0 {
+            return None;
+        }
+        let pts: Vec<&Pt> = a.bnd.rings.iter().flatten().collect();
+        let step = pts.len().div_ceil(32).max(1);
+        let mut votes: FxHashMap<u32, usize> = FxHashMap::default();
+        for p in pts.iter().step_by(step) {
+            for &n in grid.get(&cell(p[0], p[1])).map(|v| v.as_slice()).unwrap_or(&[]) {
+                if admins[n as usize].level == 1 && shapes[n as usize].contains(p[0], p[1]) {
+                    *votes.entry(n).or_default() += 1;
+                }
+            }
+        }
+        votes.into_iter().max_by(|a, b| a.1.cmp(&b.1).then(b.0.cmp(&a.0))).map(|v| v.0)
+    }).collect();
     list.par_iter().map(|t| {
         let (x, y) = (lon_u(t.x), lat_u(t.y));
         let (cx, cy) = cell(x, y);
@@ -1743,8 +1763,13 @@ fn admins_of(list: &[Town], admins: &[Admin]) -> Vec<([String; 2], bool)> {
         };
         let mut out: [String; 2] = Default::default();
         let mut street_first = false;
-        for (level, o) in out.iter_mut().enumerate() {
+        // (The country first: a region found by nearness must be of it.)
+        let mut country: Option<u32> = None;
+        for level in [1, 0] {
+            let o = &mut out[level];
             let here = |n: &u32| admins[*n as usize].level == level;
+            let name = |c: Option<u32>| c.map(|c| admins[c as usize].bnd.name.as_str());
+            let ours = |n: u32| level == 1 || country.is_none() || name(country_of[n as usize]) == name(country);
             let own = grid.get(&(cx, cy)).map(|v| v.as_slice()).unwrap_or(&[]);
             let inside = own.iter().filter(|n| here(n) && shapes[**n as usize].contains(x, y)).min_by(|a, b| admins[**a as usize].bnd.m2.total_cmp(&admins[**b as usize].bnd.m2).then(a.cmp(b)));
             let found = inside.copied().or_else(|| {
@@ -1753,7 +1778,7 @@ fn admins_of(list: &[Town], admins: &[Admin]) -> Vec<([String; 2], bool)> {
                 for i in -1..=1 {
                     for j in -1..=1 {
                         for &n in grid.get(&(cx + i, cy + j)).map(|v| v.as_slice()).unwrap_or(&[]) {
-                            if here(&n) && seen.insert(n) {
+                            if here(&n) && seen.insert(n) && ours(n) {
                                 let d = near(n);
                                 if d <= ADMIN_NEAR_M && best.is_none_or(|(b, bn)| d < b || (d == b && n < bn)) {
                                     best = Some((d, n));
@@ -1768,6 +1793,7 @@ fn admins_of(list: &[Town], admins: &[Admin]) -> Vec<([String; 2], bool)> {
                 let a = &admins[n as usize];
                 *o = a.bnd.name.clone();
                 if level == 1 {
+                    country = Some(n);
                     let code = if a.code.is_empty() { codes.get(a.bnd.name.as_str()).copied().unwrap_or("") } else { a.code.as_str() };
                     street_first = STREET_FIRST.contains(&code);
                 }
@@ -3424,9 +3450,9 @@ mod tests {
         let mut west = admin(0, "Westland", 0.0, 0.0, 1.0, 1.0);
         west.bnd.rings.push(vec![[0.4, 0.4], [0.6, 0.4], [0.6, 0.6], [0.4, 0.6], [0.4, 0.4]]);
         let towns = Towns::new(
-            vec![town("A", "town", 0.2, 0.2), town("B", "town", 1.5, 0.5), town("C", "village", 0.5, 0.5), town("D", "hamlet", 2.1, 0.5), town("E", "hamlet", 5.0, 5.0)],
+            vec![town("A", "town", 0.2, 0.2), town("B", "town", 1.5, 0.5), town("C", "village", 0.5, 0.5), town("D", "hamlet", 2.1, 0.5), town("E", "hamlet", 5.0, 5.0), town("F", "town", 1.0, 1.05)],
             Vec::new(),
-            vec![west, admin(0, "Eastland", 1.0, 0.0, 2.0, 1.0), admin(1, "Bothland", 0.0, 0.0, 2.0, 1.0)],
+            vec![west, admin(0, "Eastland", 1.0, 0.0, 2.0, 1.0), admin(1, "Bothland", 0.0, 0.0, 2.0, 1.0), admin(1, "Plainland", 0.0, 1.0, 2.0, 2.0)],
         );
         let of = |name: &str| {
             let i = towns.list.iter().position(|t| t.name == name).unwrap();
@@ -3439,6 +3465,8 @@ mod tests {
         // (About 11 km off the coast: the nearest; 450 km out: none.)
         assert_eq!(of("D"), ["Eastland".to_string(), "Bothland".into()]);
         assert_eq!(of("E"), [String::new(), String::new()]);
+        // (In a country with no regions, 5 km from another's: none, not the other's, #940.)
+        assert_eq!(of("F"), [String::new(), "Plainland".into()]);
         let (ax, ay) = to_u(0.2, 0.2);
         assert!(towns.rows().iter().any(|r| r.ends_with(&format!("\tA\ttown\t{ax}\t{ay}\tWestland\tBothland"))));
     }
