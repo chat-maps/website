@@ -230,3 +230,40 @@ test("region: a huge shape that misses the box, its coarse outline alone; one th
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+// A group's huge shape (#901: a treaty's, a collection's), round the region: its outline
+// alone, though it reaches the box; a lake as big, whole.
+test("region: a group relation's huge shape, its coarse outline alone, though it reaches the box", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "region-"));
+  try {
+    mkdirSync(join(dir, "src/tiles"), { recursive: true });
+    const n = 4000, box = (pts) => [Math.min(...pts.map((p) => p[0])), Math.min(...pts.map((p) => p[1])), Math.max(...pts.map((p) => p[0])), Math.max(...pts.map((p) => p[1]))];
+    // A thin lake from corner to corner of the tile, and a round one round the region.
+    const side = Array.from({ length: n / 2 }, (_, i) => [-82 + (3 * i) / (n / 2), 42 + (3 * i) / (n / 2) + 0.0001 * Math.sin(i)]);
+    const thin = [...side, ...side.map(([x, y]) => [x + 0.01, y]).reverse(), side[0]];
+    const round = Array.from({ length: n + 1 }, (_, i) => [-81.75 + 0.2 * Math.cos(((i % n) / n) * 2 * Math.PI), 44.75 + 0.1 * Math.sin(((i % n) / n) * 2 * Math.PI)]);
+    const lakes = [
+      { t: "r", id: 22, tags: { type: "collection", boundary: "political", name: "Cantons" }, p: [-81.75, 44.75], b: box(round), g: { type: "Polygon", coordinates: [round] }, m: [["w", 21, ""]] },
+      { t: "w", id: 21, tags: { natural: "water", name: "Round" }, p: [-81.75, 44.75], b: box(round), g: { type: "Polygon", coordinates: [round] } },
+    ];
+    writeFileSync(join(dir, "src/tiles/1.json.gz"), gzipSync(JSON.stringify(lakes)));
+    writeFileSync(join(dir, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles: [{ tip: 1, zoom: 6, bbox: [-82, 42, -79, 45], features: lakes.length }] }));
+    goblin(["themed", join(dir, "src"), join(dir, "out")], { env: { ...process.env, JOBS: "1" }, stdio: "ignore" });
+    const build = await folderFetch(join(dir, "out"), "base");
+    const region = [-81.8, 44.7, -81.7, 44.8];
+    const r = await cutRegion("base", region, join(dir, "cut"), { fetch: build, places: null, boundaries: null });
+    assert.equal(r.left, 1);
+    const index = JSON.parse(readFileSync(join(dir, "cut/index.json")));
+    assert.deepEqual(index.region.left, ["r22"]);
+    const cut = await openGoblin("base", { fetch: await folderFetch(join(dir, "cut"), "base") });
+    const fc = await cut.query({ bbox: region, filter: (t) => t.natural === "water" || t.type === "collection" });
+    const by = Object.fromEntries(fc.features.map((f) => [f.properties.name, f]));
+    assert.equal(by.Round.geometry.coordinates[0].length, n + 1, "the lake: whole");
+    assert.equal(by.Cantons.properties["@cut"], 1, "the group: its outline, all the cut has");
+    assert.ok(by.Cantons.geometry.coordinates[0].length < n / 10);
+    // Its name index: built from the cut, past the shape it hasn't.
+    cutNames(join(dir, "cut"), region, { bin: goblinRs() });
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

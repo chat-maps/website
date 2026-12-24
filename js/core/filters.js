@@ -76,7 +76,7 @@ export const norm = (s) => ` ${finals(String(s).normalize("NFKD").replace(ACCENT
 // members say it better. And ones that aren't a thing on the ground (a
 // country's land, a treaty, a country's default speeds and holidays), whose
 // boxes span the world: What's here read their shapes for every click (#269).
-const GROUPS = new Set(["network", "route_master", "superroute", "site", "group", "timezone_master", "collection", "watershed", "land_area", "defaults", "treaty"]);
+export const GROUPS = new Set(["network", "route_master", "superroute", "site", "group", "timezone_master", "collection", "watershed", "land_area", "defaults", "treaty"]);
 const isBoundary = (tags, type) => type === "relation" && (tags.type === "boundary" || tags.boundary !== undefined);
 
 const FILTERS = {

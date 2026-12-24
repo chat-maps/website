@@ -23,6 +23,7 @@ import { decodeRelationsRoot, relationBlock, codeIn, tileOf } from "./relations.
 import { decodeTagsRoot, decodeTagsPage, decodeTagsList, decodeTagsTable, tagsChunk, tagsIn, hashOf } from "./tags.js";
 import { tileBounds, bboxFromBox } from "../gob/mercator.js";
 import { labelPoint } from "../core/measure.js";
+import { GROUPS } from "../core/filters.js";
 import { reaches, widened } from "./reach.js";
 
 const TYPES = { n: "node", w: "way", r: "relation" };
@@ -1113,8 +1114,12 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
           const b = parts[0].bbox;
           if (b && !intersects(b, bbox)) continue;
           // (Its coarse outline, where it has one, says whether it reaches the box: if not,
-          // that alone, and the cut says so (left). A country's, its box over the region's.)
-          if (parts.c && COARSE && !reaches(await loadBig(parts.c, []), near)) {
+          // that alone, and the cut says so (left). A country's, its box over the region's.
+          // A group's, #901, outline alone too, whether it reaches or not: a treaty's, a time
+          // zone's, a route_master's, most of what a cut's huge shapes were. The map draws
+          // its members, not it, js/core/filters.js GROUPS.)
+          const group = parts[0].type === "r" && GROUPS.has(parts[0].tags?.type);
+          if (parts.c && COARSE && (group || !reaches(await loadBig(parts.c, []), near))) {
             ranges.push([parts.c.start, parts.c.length]);
             left.push(key);
             continue;
