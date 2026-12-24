@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { goblin } from "./goblin.helper.mjs";
-const { openGoblin } = await import("../js/goblin/index.js");
+const { openGoblin, shapesAnswer } = await import("../js/goblin/index.js");
 const { filterFor } = await import("../js/shared/filters.js");
 
 // A lake of 4000 points and a river of 4000 (huge shapes both), and a small pond.
@@ -82,8 +82,13 @@ test("goblin coarse: a huge shape's coarse outline in its place, from the packs 
       assert.equal(by.Pond.properties["@coarse"], undefined, "a shape not huge: its own, no outline");
       const size = (f) => (f.tags || f.properties)["@size"];
       assert.ok(size(shapes["Big Lake"]) > 0 && size(by["Big Lake"]) === size(shapes["Big Lake"]), `its size the build's, the same (${size(by["Big Lake"])})`);
-      await g.shapesFor(fc.features);
+      const waiting = new Map(fc.features.filter((f) => f.properties["@coarse"] !== undefined).map((f) => [`${f.properties["@type"]}/${f.properties["@id"]}`, f]));
+      const answer = shapesAnswer(fc.features, waiting, (await g.shapesFor(fc.features)).stats);
       assert.equal(points(by["Big Lake"].geometry), 4001, "shapesFor: the shape whole");
+      // (The map's answer, #980: the shapes, no longer waiting, and what reading them read, counted.)
+      assert.equal(answer.shapes[`${by["Big Lake"].properties["@type"]}/${by["Big Lake"].properties["@id"]}`], by["Big Lake"].geometry);
+      assert.equal(waiting.size, 0);
+      assert.ok(answer.stats.reads.some((r) => r[2] && r[1] > 0), "its reads, downloaded");
       assert.equal(points(by["Long River"].geometry), 4000, "shapesFor: the river's too");
       assert.equal(by["Big Lake"].properties["@coarse"], undefined);
     }
