@@ -107,6 +107,10 @@ export const featureTag = (f, key) => (f instanceof Row ? tagOf(f.rec, key) : (f
 // all of it within 11% of the heap they took. (Chrome's objects are smaller: less there.)
 const estimate = (v) => (v instanceof Uint8Array ? v.byteLength : 1024);
 const RECORDS = 6, COLUMN_BYTES = 22, PARSED = 4.4;
+// A tile's part's numbers (unitsOf): start, bytes, theme bit, theme, block (-1 none), its box,
+// its points' box (NaN, none). And a box of them, into an array used again (the tests keep none).
+const U = 13, BOX = [0, 0, 0, 0];
+const boxAt = (us, at, out) => { out[0] = us[at]; out[1] = us[at + 1]; out[2] = us[at + 2]; out[3] = us[at + 3]; return out; };
 // (A chunk's records a filter kept: their share of its bytes', as many as it had, so many times.)
 const keptWeight = (rs, bytes) => 64 + bytes * RECORDS * (rs.of ? rs.length / rs.of : 1);
 
@@ -324,70 +328,82 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   };
   // A tile's parts, in the order they're stored: each theme, or poi's pieces in its place
   // (goblin-10): [cache key, start, bytes, theme bit].
+  // (Each U numbers in one array a tile, not an array and a key and boxes a part: a planet
+  // query's tiles had 1.5 million, ~280 MB, #895. Their keys and boxes made as used.)
   const unitsOf = (t) => (t.units ||= (() => {
     const out = [];
     let at = t.offset + t.head + (t.wayNames || 0);
+    const box = (q) => { if (!q) out.push(NaN, NaN, NaN, NaN); else { const b = blockBox(t.bbox, q); out.push(b[0], b[1], b[2], b[3]); } };
+    const put = (n, bit, i, j, q = null, p = null) => { if (n > 0) { out.push(at, n, bit, i, j); box(q); box(p); } at += n; };
     t.chunks.forEach((n, i) => {
-      if (i === 0 && t.pieces) for (const [j, m] of t.pieces.entries()) { out.push([`${t.tip}:0.${j}`, at, m, 1 << (PIECE + j)]); at += m; }
+      if (i === 0 && t.pieces) t.pieces.forEach((m, j) => put(m, 1 << (PIECE + j), 0, j));
       // (A theme in blocks, #724: each its own unit, with its box, read if it meets the query's.)
       // (And a routes block's points' box: read if that meets it too,
       // for a query by rows' points.)
-      else if (i && t.blocks?.[i]?.length) for (const [j, [m, ...q]] of t.blocks[i].entries()) { out.push([`${t.tip}:${i}b${j}`, at, m, 1 << i, blockBox(t.bbox, q.slice(0, 4)), q.length > 4 ? blockBox(t.bbox, q.slice(4)) : null]); at += m; }
-      else { out.push([`${t.tip}:${i}`, at, n, 1 << i]); at += n; }
+      else if (i && t.blocks?.[i]?.length) t.blocks[i].forEach(([m, ...q], j) => put(m, 1 << i, i, j, q.slice(0, 4), q.length > 4 ? q.slice(4) : null));
+      else put(n, 1 << i, i, -1);
     });
-    return out.filter((u) => u[2] > 0);
+    return Float64Array.from(out);
   })());
+  // A tile's parts, by number: how many, and each one's cache key, start, bytes, theme bit.
+  const unitCount = (us) => us.length / U;
+  const unitKey = (t, us, k) => { const i = us[k * U + 3], j = us[k * U + 4], bit = us[k * U + 2]; return bit >= 1 << PIECE ? `${t.tip}:0.${j}` : j >= 0 ? `${t.tip}:${i}b${j}` : `${t.tip}:${i}`; };
+  const unitAt = (us, k) => us[k * U], unitBytes = (us, k) => us[k * U + 1], unitBit = (us, k) => us[k * U + 2];
   // What reading a tile's themes takes (as loadThemes, without what's between them). inBox:
   // whether a box meets the query's (its blocks' that don't, not read: #724); null, all. Its
   // points: the same for a block's points' box, if it's a query by rows' points (query's).
-  const inUnit = (u, inBox) => !inBox || ((!u[4] || inBox(u[4])) && (!u[5] || !inBox.points || inBox.points(u[5])));
-  const themeBytes = (t, need, inBox = null) => unitsOf(t).reduce((n, u) => n + (need & u[3] && !(t.pieces && u[3] === 1) && inUnit(u, inBox) ? u[2] : 0), 0);
+  const inUnit = (us, k, inBox) => !inBox || ((Number.isNaN(us[k * U + 5]) || inBox(boxAt(us, k * U + 5, BOX))) && (Number.isNaN(us[k * U + 9]) || !inBox.points || inBox.points(boxAt(us, k * U + 9, BOX))));
+  // (Whether a tile's part k is asked for: its theme bit in need, poi's own only by its pieces', and in the box.)
+  const wantUnit = (t, us, k, need, inBox) => !!(need & unitBit(us, k)) && !(t.pieces && unitBit(us, k) === 1) && inUnit(us, k, inBox);
+  const themeBytes = (t, need, inBox = null) => { const us = unitsOf(t); let n = 0; for (let k = 0; k < unitCount(us); k++) if (wantUnit(t, us, k, need, inBox)) n += unitBytes(us, k); return n; };
   // A theme bit asked for without its pieces' (a head's name filters, way names): all of them.
   const widen = (t, need) => (t.pieces && need & 1 ? need | pieceBits(t.pieces) : need);
   const loadThemes = async (t, need, reads, filter, inBox = null) => {
-    const units = unitsOf(t);
+    const us = unitsOf(t), count = unitCount(us);
+    const made = new Array(count), key = (k) => (made[k] ??= unitKey(t, us, k)); // (a part's key, made when used)
+    const idx = Array.from({ length: count }, (_, k) => k);
     const { id: fid, keep } = keepOf(filter);
     // (A chunk's records this filter keeps, from its bytes.)
     const keptFrom = (key, bytes) => { let n = 0; return cached(`${key}|f${fid}`, async () => { const b = await bytes; n = b.length; return decodeTile(b, keep, LAZY); }, (rs) => keptWeight(rs, n)); };
     // (A poi piece is asked for by its bit; poi's own says nothing, without one.)
-    const want = units.map((u) => !!(need & u[3]) && !(t.pieces && u[3] === 1) && inUnit(u, inBox));
-    const parts = units.map(([key], i) => (want[i] ? cache.get(key) : null));
-    units.forEach(([key, , n], i) => want[i] && parts[i] && reads.push([`${base}|${key}`, n, false]));
+    const want = idx.map((k) => wantUnit(t, us, k, need, inBox));
+    const parts = idx.map((i) => (want[i] ? cache.get(key(i)) : null));
+    idx.forEach((i) => want[i] && parts[i] && reads.push([`${base}|${key(i)}`, unitBytes(us, i), false]));
     // To read: those asked for and not read yet. And for a tile with a piece read
     // already (a second query that wants its poi), all the rest of its poi, as the next
     // queries will likely want more of it: in spans, over the few bytes read before.
-    const isPiece = (i) => units[i][3] >= 1 << PIECE;
-    const fetch = units.map(([key], i) => want[i] && !parts[i]);
-    const rest = t.pieces && fetch.some((f, i) => f && isPiece(i)) && units.some(([key], i) => isPiece(i) && cache.has(key));
-    if (rest) units.forEach(([key], i) => { if (isPiece(i) && !cache.has(key)) fetch[i] = true; });
+    const isPiece = (i) => unitBit(us, i) >= 1 << PIECE;
+    const fetch = idx.map((i) => want[i] && !parts[i]);
+    const rest = t.pieces && fetch.some((f, i) => f && isPiece(i)) && idx.some((i) => isPiece(i) && cache.has(key(i)));
+    if (rest) idx.forEach((i) => { if (isPiece(i) && !cache.has(key(i))) fetch[i] = true; });
     let bytes = 0;
-    for (let a = 0; a < units.length; a++) {
+    for (let a = 0; a < count; a++) {
       if (!fetch[a]) continue;
       // The run from a: those to read, and what's between them, if that's little.
       let b = a;
-      for (let c = a + 1; c < units.length; c++) {
-        if (cache.has(units[c][0]) && !(rest && isPiece(c))) break;
+      for (let c = a + 1; c < count; c++) {
+        if (cache.has(key(c)) && !(rest && isPiece(c))) break;
         if (!fetch[c]) continue;
-        if (units[c][1] - (units[b][1] + units[b][2]) > GAP) break;
+        if (unitAt(us, c) - (unitAt(us, b) + unitBytes(us, b)) > GAP) break;
         b = c;
       }
-      const start = units[a][1], length = units[b][1] + units[b][2] - start;
-      const read = range(`tile ${t.tip} ${units[a][0]}-${units[b][0]}`, start, length);
+      const start = unitAt(us, a), length = unitAt(us, b) + unitBytes(us, b) - start;
+      const read = range(`tile ${t.tip} ${key(a)}-${key(b)}`, start, length);
       const run = [];
       read.then(({ fromCache }) => { if (fromCache) for (const r of run) r[2] = false; }, () => {});
       for (let i = a; i <= b; i++) {
-        const [key, at, n] = units[i];
-        if (cache.has(key)) { run.push([`${base}|${key}+`, n, true, 0]); continue; } // (in the span, read before: again)
+        const k = key(i), at = unitAt(us, i), n = unitBytes(us, i);
+        if (cache.has(k)) { run.push([`${base}|${k}+`, n, true, 0]); continue; } // (in the span, read before: again)
         const from = at - start;
-        const p = cached(key, async () => gunzipBytes((await read).bytes.subarray(from, from + n)));
+        const p = cached(k, async () => gunzipBytes((await read).bytes.subarray(from, from + n)));
         if (want[i]) parts[i] = p;
-        run.push([`${base}|${key}`, n, true, run.length ? 0 : 1]); // (one request for the run)
+        run.push([`${base}|${k}`, n, true, run.length ? 0 : 1]); // (one request for the run)
       }
       reads.push(...run);
       bytes += length;
       a = b;
     }
-    return { records: (await Promise.all(parts.map((p, i) => (p ? keptFrom(units[i][0], p) : [])))).flat(), bytes };
+    return { records: (await Promise.all(parts.map((p, i) => (p ? keptFrom(key(i), p) : [])))).flat(), bytes };
   };
   // A tile's huge shapes, read apart (goblin-rs themed): "w123" -> [{ kind, start, length }].
   const bigsOf = (t, head) => {
@@ -974,11 +990,12 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   // What reading these themes of a tile takes, of what isn't read yet: { bytes, requests }.
   const themeCost = (t, need, inBox = null) => {
     let bytes = 0, requests = 0, end = -Infinity;
-    for (const u of unitsOf(t)) {
-      if (!(need & u[3]) || (t.pieces && u[3] === 1) || cache.has(u[0]) || !inUnit(u, inBox)) continue;
-      bytes += u[2];
-      if (u[1] - end > GAP) requests++; // (as loadThemes reads them: runs at most GAP apart)
-      end = u[1] + u[2];
+    const us = unitsOf(t);
+    for (let k = 0; k < unitCount(us); k++) {
+      if (!wantUnit(t, us, k, need, inBox) || cache.has(unitKey(t, us, k))) continue;
+      bytes += unitBytes(us, k);
+      if (unitAt(us, k) - end > GAP) requests++; // (as loadThemes reads them: runs at most GAP apart)
+      end = unitAt(us, k) + unitBytes(us, k);
     }
     return { bytes, requests: t.blocks ? requests : bytes ? 1 : 0 };
   };
@@ -1491,7 +1508,8 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
           planned += bytes;
           if (plan && need) {
             const u = byTip.get(t.tip);
-            for (const x of unitsOf(u)) { const [, , m, bit] = x; if (need & bit && !(u.pieces && bit === 1) && inUnit(x, within)) { const th = THEMES[bit >= 1 << PIECE ? 0 : Math.log2(bit)]; byTheme[th] = (byTheme[th] || 0) + m; } }
+            const us = unitsOf(u);
+            for (let k = 0; k < unitCount(us); k++) { const bit = unitBit(us, k); if (wantUnit(u, us, k, need, within)) { const th = THEMES[bit >= 1 << PIECE ? 0 : Math.log2(bit)]; byTheme[th] = (byTheme[th] || 0) + unitBytes(us, k); } }
           }
           stats.themes |= need;
           fromTiles[at] = { records, big };
