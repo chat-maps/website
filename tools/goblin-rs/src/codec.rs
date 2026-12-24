@@ -7,9 +7,10 @@ use crate::geometry::{Geom, Pt};
 use rustc_hash::FxHashMap;
 
 /// A sidecar record (tools/goblin/build.mjs): t 0 n, 1 w, 2 r; tl 0 none, 1 true, 2 "blob";
-/// pt, a building found in the tiles by its point: its size (tilepoint.rs);
-/// wz, ca: a lake's zoom in the tiles' water layer, and its area (area_code); wz 14 and ca
-/// or cl (a stream's length): a wood, wetland or stream, a dot until 14 (issue #234).
+/// pt, a building found in the tiles by its point: its size; wz, ca: a lake's zoom in the
+/// tiles' water layer, and its area (area_code); wz 14 and ca or cl (a stream's length): a
+/// wood, wetland or stream, a dot until 14 (issue #234). (tl, pt, wz, ca and cl: builds
+/// with the basemap's IDs alone, before #608; the build no longer takes them.)
 #[derive(Clone)]
 pub struct Rec {
     pub t: u8,

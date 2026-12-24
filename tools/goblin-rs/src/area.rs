@@ -177,14 +177,9 @@ fn point_in_ring(x: f64, y: f64, c: &[f64]) -> bool {
     inside
 }
 
-/// Polygons (outer ring, then holes) in GeoDesk units from member ways, and
-/// how many chains did not close.
-pub fn area_rings(outer_ways: &[Vec<f64>], inner_ways: &[Vec<f64>]) -> (Vec<Vec<Vec<f64>>>, usize) {
-    let (polys, open) = area_polys(outer_ways, inner_ways);
-    (polys.into_iter().map(|p| p.into_iter().map(|(r, _)| r).collect()).collect(), open)
-}
 
-/// area_rings, each ring with whether it is one closed way.
+/// Polygons (outer ring, then holes) in GeoDesk units from member ways, each ring with
+/// whether it is one closed way, and how many chains did not close.
 fn area_polys(outer_ways: &[Vec<f64>], inner_ways: &[Vec<f64>]) -> (Vec<Vec<(Vec<f64>, bool)>>, usize) {
     let (outer, oo, oc) = assemble_rings(outer_ways);
     let (inner, io, ic) = assemble_rings(inner_ways);

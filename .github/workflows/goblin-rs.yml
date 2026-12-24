@@ -1,9 +1,8 @@
-# The goblin build (tools/goblin-rs) on a GOB (Waterloo, 21 MB) and its basemap IDs
-# (goblin-rs predict-ids', with lakes' zooms: waterFrom), a fixture in R2,
+# The goblin build (tools/goblin-rs) on a GOB (Waterloo, 21 MB), a fixture in R2,
 # goblin-fixture-waterloo-2: its sidecar, its packs (goblin-11, read back with the browser's
 # decoder: tools/goblin/roundtrip.mjs), its name index, head columns, and by-kind and
 # named-areas copies, each built again in other ways that must give the same files (small
-# caches, IDS.bin, cells split, a pack in many parts). Its copies of the browser's
+# caches, cells split, a pack in many parts). Its copies of the browser's
 # functions are held to the browser's by test/goblin-probe.test.mjs (tests.yml), #491.
 
 name: Goblin build (goblin-rs)
@@ -92,37 +91,26 @@ jobs:
           mkdir -p out/fixture
           base=https://files.furfle.com/site/goblin/goblin-fixture-waterloo-2
           curl -sSf -o out/fixture/waterloo.gob $base/waterloo.gob
-          curl -sSf -o out/fixture/ids.json $base/ids.json
       - name: Build it
         run: |
-          tools/goblin-rs/target/release/goblin-rs out/fixture/waterloo.gob out/fixture/ids.json out/sc > out/sc.log
+          tools/goblin-rs/target/release/goblin-rs out/fixture/waterloo.gob out/sc > out/sc.log
           tail -3 out/sc.log
-      - name: The same from its IDs as IDS.bin (goblin-rs ids-bin), and as predict-ids writes it
-        run: |
-          tools/goblin-rs/target/release/goblin-rs ids-bin out/fixture/ids.json out/fixture/ids.bin
-          ls -l out/fixture/ids.json out/fixture/ids.bin
-          tools/goblin-rs/target/release/goblin-rs out/fixture/waterloo.gob out/fixture/ids.bin out/sc-bin > out/sc-bin.log
-          diff -r out/sc out/sc-bin
-          tools/goblin-rs/target/release/goblin-rs predict-ids out/fixture/waterloo.gob out/predicted.json > /dev/null
-          tools/goblin-rs/target/release/goblin-rs predict-ids out/fixture/waterloo.gob out/predicted.bin > /dev/null
-          tools/goblin-rs/target/release/goblin-rs ids-bin out/predicted.json out/predicted-from-json.bin
-          cmp out/predicted.bin out/predicted-from-json.bin
       - name: The same with a 4 MB point cache (a few tiles of points; evicting all the time)
         run: |
-          POINT_CACHE_MB=4 tools/goblin-rs/target/release/goblin-rs out/fixture/waterloo.gob out/fixture/ids.json out/rs-tiny > out/rs-tiny.log 2> out/rs-tiny.err
+          POINT_CACHE_MB=4 tools/goblin-rs/target/release/goblin-rs out/fixture/waterloo.gob out/rs-tiny > out/rs-tiny.log 2> out/rs-tiny.err
           grep 'point cache' out/rs-tiny.err
           grep 'point cache' out/rs-tiny.err | grep -q ' [1-9][0-9]* evicted'
           diff -r out/sc out/rs-tiny
       - name: The same with a 50 MB tile cache (a few of its decoded tiles; evicting all the time)
         run: |
-          TILE_CACHE_MB=50 EXPORT_CACHE_MB=0.05 MEMBER_CACHE_MB=0.05 tools/goblin-rs/target/release/goblin-rs out/fixture/waterloo.gob out/fixture/ids.json out/rs-tiles > out/rs-tiles.log 2> out/rs-tiles.err
+          TILE_CACHE_MB=50 EXPORT_CACHE_MB=0.05 MEMBER_CACHE_MB=0.05 tools/goblin-rs/target/release/goblin-rs out/fixture/waterloo.gob out/rs-tiles > out/rs-tiles.log 2> out/rs-tiles.err
           grep -E '^(tile|member) cache' out/rs-tiles.err
           grep 'tile cache' out/rs-tiles.err | grep -q ' [1-9][0-9]* evicted'
           grep 'member cache' out/rs-tiles.err | grep -q ' [1-9][0-9]* evicted'
           diff -r out/sc out/rs-tiles
       - name: The same with a 50 kB relation cache (a few relations' shapes; evicting all the time)
         run: |
-          REL_CACHE_MB=0.05 tools/goblin-rs/target/release/goblin-rs out/fixture/waterloo.gob out/fixture/ids.json out/rs-rels > out/rs-rels.log 2> out/rs-rels.err
+          REL_CACHE_MB=0.05 tools/goblin-rs/target/release/goblin-rs out/fixture/waterloo.gob out/rs-rels > out/rs-rels.log 2> out/rs-rels.err
           grep 'relation cache' out/rs-rels.err
           grep 'relation cache' out/rs-rels.err | grep -q ' [1-9][0-9]* evicted'
           diff -r out/sc out/rs-rels
@@ -130,24 +118,24 @@ jobs:
       - name: The same without the low-zoom tiles' members found first (PRE=0), and with them in batches of a few (#809)
         run: |
           grep -q 'low-zoom tiles 1-' out/sc.log
-          PRE=0 tools/goblin-rs/target/release/goblin-rs out/fixture/waterloo.gob out/fixture/ids.json out/rs-nopre > out/rs-nopre.log
+          PRE=0 tools/goblin-rs/target/release/goblin-rs out/fixture/waterloo.gob out/rs-nopre > out/rs-nopre.log
           ! grep -q 'low-zoom tiles' out/rs-nopre.log
           diff -r out/sc out/rs-nopre
-          PRE_REFS=50 tools/goblin-rs/target/release/goblin-rs out/fixture/waterloo.gob out/fixture/ids.json out/rs-batches > out/rs-batches.log
+          PRE_REFS=50 tools/goblin-rs/target/release/goblin-rs out/fixture/waterloo.gob out/rs-batches > out/rs-batches.log
           test "$(grep -c 'low-zoom tiles' out/rs-batches.log)" -gt 1
           diff -r out/sc out/rs-batches
-      - name: Without the basemap (IDS none, #608), every way's and relation's shape is ours, plain buildings' too, and nothing is drawn from the tiles
+      - name: Every way's and relation's shape is ours, plain buildings' too, and nothing is drawn from the basemap's tiles (#608), whose IDs the build no longer takes
         run: |
-          tools/goblin-rs/target/release/goblin-rs out/fixture/waterloo.gob none out/sc-own > out/sc-own.log
-          tail -1 out/sc-own.log
-          ! grep -q tileIds out/sc-own/index.json
+          ! grep -q tileIds out/sc/index.json
+          ! tools/goblin-rs/target/release/goblin-rs out/fixture/waterloo.gob none out/sc-ids 2> out/sc-ids.err
+          grep -q "basemap's IDs are gone" out/sc-ids.err
           node --input-type=module -e '
             import { readFileSync, readdirSync } from "node:fs";
             import { zstdDecompressSync } from "node:zlib";
             import { decodeRecords } from "./tools/goblin/recbin.mjs";
-            const dir = "out/sc-own/tiles";
+            const dir = "out/sc/tiles";
             // (None: only a relation the build says it has no shape for, its members missing.)
-            const shapeless = new Set(JSON.parse(readFileSync("out/sc-own/incomplete.json", "utf8")).filter((x) => !x.shape).map((x) => x.id));
+            const shapeless = new Set(JSON.parse(readFileSync("out/sc/incomplete.json", "utf8")).filter((x) => !x.shape).map((x) => x.id));
             let n = 0, drawn = 0, none = 0, buildings = 0;
             for (const f of readdirSync(dir)) for (const r of decodeRecords(zstdDecompressSync(readFileSync(`${dir}/${f}`)))) {
               n++;
@@ -158,8 +146,6 @@ jobs:
             console.log({ n, drawn, none, buildings });
             if (drawn || none || buildings < 200000) process.exit(1);
           '
-          tools/goblin-rs/target/release/goblin-rs themed out/sc-own out/themed-own
-          node tools/goblin/roundtrip.mjs out/sc-own out/themed-own
       - name: Its street crossings (#350), King St N & University Ave among them (the name index's cross table, below)
         run: |
           tools/goblin-rs/target/release/goblin-rs crossings out/fixture/waterloo.gob out/crossings.tsv
@@ -233,7 +219,7 @@ jobs:
       - name: A full disk stops the build at once
         run: |
           mkdir -p out/full && sudo mount -t tmpfs -o size=1m tmpfs out/full
-          if tools/goblin-rs/target/release/goblin-rs out/fixture/waterloo.gob out/fixture/ids.json out/full/rs > out/full.log 2>&1; then
+          if tools/goblin-rs/target/release/goblin-rs out/fixture/waterloo.gob out/full/rs > out/full.log 2>&1; then
             echo "the build succeeded on a full disk"; exit 1
           fi
           n=$(ls out/full/rs/tiles | wc -l); total=$(grep -o '^[0-9]* tiles' out/full.log | cut -d' ' -f1)

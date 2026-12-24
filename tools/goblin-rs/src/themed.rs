@@ -55,8 +55,8 @@ pub fn size_tag(tags: &mut Vec<(String, String)>, g: Option<&Geom>) {
         }
     }
 }
-/// A huge shape's coarse outline's error (#905): TOL_C degrees (0.0026, ~290 m), as
-/// goblin-rs build's TOL_O; index.json says it in metres ("coarse").
+/// A huge shape's coarse outline's error (#905): TOL_C degrees (0.0026, ~290 m);
+/// index.json says it in metres ("coarse").
 pub fn coarse_tol() -> f64 {
     static T: std::sync::OnceLock<f64> = std::sync::OnceLock::new();
     *T.get_or_init(|| std::env::var("TOL_C").ok().and_then(|v| v.parse().ok()).filter(|v: &f64| *v > 0.0).unwrap_or(2.6e-3))
@@ -272,7 +272,7 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4]
     let mut at = 0usize;
     // (Each huge shape's coarse outline too, apart, as "c" (#905): its points within
     // coarse_tol of it, for a map zoomed out, and a region's cut, to read it first.)
-    let ov = crate::lossy::Overview { on: true, tol: coarse_tol(), min: 0.0 };
+    let ov = crate::lossy::Overview { tol: coarse_tol(), min: 0.0 };
     for r in &mut records {
         let coarse = r.g.as_ref().filter(|g| is_big(g)).or(r.o.as_ref().filter(|g| is_big(g))).and_then(|g| crate::lossy::overview(g, &ov));
         let mut parts: Vec<(&str, Geom, Option<_>)> = Vec::new();

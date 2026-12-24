@@ -150,8 +150,6 @@ pub struct Tile {
     pub way_count: u32,
     pub exports: Vec<i32>,
     local: Vec<Str>,
-    /// Every feature's tags, read once (by keep_tags) for those that read them often.
-    kept: std::sync::OnceLock<Vec<Option<Tags>>>,
     /// What it holds on the heap, in bytes (about): see heap_bytes.
     heap: usize,
 }
@@ -474,7 +472,7 @@ pub fn decode_tile(bytes: Vec<u8>, bounds: &Box) -> Result<Tile, String> {
         + std::mem::size_of::<Str>() * local.capacity()
         + relations.capacity() * (std::mem::size_of::<(u32, Relation)>() + 1)
         + 10 * MALLOC;
-    Ok(Tile { bytes, ids, tags, xs, ys, geom, has_pos, area, relations, parents, nids, node_count: node_count as u32, way_count: (way_end - node_count) as u32, exports, local, kept: std::sync::OnceLock::new(), heap })
+    Ok(Tile { bytes, ids, tags, xs, ys, geom, has_pos, area, relations, parents, nids, node_count: node_count as u32, way_count: (way_end - node_count) as u32, exports, local, heap })
 }
 
 impl Tile {
@@ -525,23 +523,6 @@ impl Tile {
             }
             used += 4 + (ty & 2);
         }
-    }
-    /// Read every feature's tags now, and keep them, for kept_tags.
-    pub fn keep_tags(&self, g: &[Str]) {
-        self.kept.get_or_init(|| {
-            // (A shared table, read once: its features share it.)
-            let mut read: std::collections::HashMap<u32, Tags> = std::collections::HashMap::new();
-            (0..self.count())
-                .map(|i| {
-                    let at = self.tags[i];
-                    (at != NO_TAGS).then(|| read.entry(at).or_insert_with(|| read_tag_table(&mut ByteReader::new(&self.bytes, at as usize), g, &self.local)).clone())
-                })
-                .collect()
-        });
-    }
-    /// Feature i's tags, as keep_tags kept them.
-    pub fn kept_tags(&self, i: usize) -> &[(Str, Str)] {
-        self.kept.get().expect("keep_tags first")[i].as_ref().map_or(&[][..], |t| t.as_slice())
     }
     pub fn type_of(&self, i: usize) -> u8 {
         if i < self.node_count as usize {

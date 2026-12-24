@@ -1,21 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // The goblin sidecar build, from a local GOB: one file of records per GOB tile (binary,
-// recbin.rs; zstd), for goblin-rs themed, plus index.json. A tagged feature that the
-// basemap's vector tiles carry (by OSM ID, IDS: predict-ids') keeps only a label point and
-// bbox, to be highlighted from the tiles by ID; anything else keeps its geometry, rounded to
-// ~1 m and simplified to ~5 m. So do buildings, but a plain one: that keeps a point inside
-// it, to be drawn from the tiles' polygon under it (tilepoint.rs). A building's ring whose
-// corners are all right angles keeps them as such, its walls to 0.5 m (square.rs: its `sq`).
-// Relations keep their members as IDs. A lake in IDS.json's waterFrom keeps that zoom (wz);
-// a wood, wetland or stream the tiles have by ID keeps no coarse outline (#234), but its area
-// (ca) or a stream its length (cl). Relations whose shapes lack members are listed, biggest
-// first, in OUTDIR/incomplete.json. Other goblin-rs commands: themed, kinds, columns,
-// names, crossings, ids-bin, probe (below). IDS "none": nothing is drawn from the basemap,
-// so every feature keeps its shape, plain buildings too (#608).
-//   [EXTENT=w,s,e,n] [EXTRA=n] [JOBS=n] goblin-rs GOB IDS.json[,IDS2.json…]|none OUTDIR
+// recbin.rs; zstd), for goblin-rs themed, plus index.json. Every tagged feature keeps its
+// geometry, rounded to ~1 m and simplified to ~5 m (#608: none is drawn from the basemap's
+// tiles, whose IDs it once took). A building's ring whose corners are all right angles keeps
+// them as such, its walls to 0.5 m (square.rs: its `sq`). Relations keep their members as
+// IDs. Relations whose shapes lack members are listed, biggest first, in
+// OUTDIR/incomplete.json. Other goblin-rs commands: themed, kinds, columns, names,
+// crossings, probe (below).
+//   [EXTENT=w,s,e,n] [EXTRA=n] [JOBS=n] goblin-rs GOB OUTDIR
 //   goblin-rs points GOB   (the containment check's points: any outside every tile of theirs?)
-//   goblin-rs predict-ids GOB OUT.json [w,s,e,n…]   (IDS.json from the GOB: predict.rs)
-// Options: CONTAINERS=all, OVERVIEW=0, TOL_O, MIN_O, LIMIT, TIPS, JUNCTIONS=0;
+// Options: CONTAINERS=all, LIMIT, TIPS, JUNCTIONS=0;
 // TILE_CACHE_MB (decoded tiles kept, shared by the threads, in MB; default 2048), POINT_CACHE_MB (tiles' tagged points kept
 // for the containment check, in MB; default 1024), REL_CACHE_MB (relations' shapes kept,
 // for the tiles they're in, in MB; default 512), EXPORT_CACHE_MB (tiles' export tables, for
@@ -44,7 +38,6 @@ mod crossings;
 mod geometry;
 mod gzip;
 mod hashes;
-mod idsbin;
 mod jsmath;
 mod json;
 mod kinds;
@@ -52,11 +45,8 @@ mod keys;
 mod lossy;
 mod mercator;
 mod names;
-mod omt;
 mod packparts;
-mod planar;
 mod points;
-mod predict;
 mod recbin;
 mod relindex;
 mod tagindex;
@@ -69,7 +59,6 @@ mod themes;
 mod tile;
 mod junctions;
 mod tiledec;
-mod tilepoint;
 
 use archive::Archive;
 use build::{Ctx, Stats};
@@ -195,195 +184,6 @@ fn hilbert_order(gob: &Archive, tips: &[u32]) -> Vec<usize> {
     order.into_iter().map(|(_, i)| i).collect()
 }
 
-/// IDS.json (or several, together) as IDS.bin (idsbin.rs).
-fn ids_bin(paths: &str, out: &str) {
-    let (zoom, build_text, sets, water) = load_id_lists(paths);
-    let f = std::fs::File::create(out).unwrap_or_else(|e| panic!("{out}: {e}"));
-    write_ids_bin(std::io::BufWriter::new(f), zoom, &build_text, &sets, &water).unwrap_or_else(|e| panic!("{out}: {e}"));
-    println!("{} nodes, {} ways, {} relations; lakes: {} ways, {} relations", sets[0].len(), sets[1].len(), sets[2].len(), water[1].len(), water[2].len());
-}
-
-fn write_ids_bin<W: std::io::Write>(w: W, zoom: u64, build_text: &str, sets: &[Vec<u64>; 3], water: &build::Water) -> std::io::Result<W> {
-    let mut o = idsbin::Out::new(w, zoom, build_text)?;
-    for s in sets {
-        o.list(s.len() as u64)?;
-        for &id in s {
-            o.id(id)?;
-        }
-    }
-    for v in water {
-        o.list(v.len() as u64)?;
-        for &(id, z) in v {
-            o.id(id)?;
-            o.zoom(z)?;
-        }
-    }
-    o.finish()
-}
-
-/// The IDs in the basemap's tiles, as the build's sets (load_id_lists'). One IDS.bin goes
-/// straight into them, with no list of 8-byte IDs first (the planet's: 2 GB and more).
-fn load_ids(paths: &str) -> (u64, [build::IdSet; 3], build::Water) {
-    if paths == "none" {
-        return (0, Default::default(), build::Water::default());
-    }
-    if !paths.contains(',') && idsbin::is_bin(paths) {
-        let mut sets: [build::IdSet; 3] = Default::default();
-        let mut water = build::Water::default();
-        let (zoom, _) = idsbin::read(paths, |t, id| sets[t].push(id), &mut water);
-        for s in sets.iter_mut() {
-            s.shrink();
-        }
-        return (zoom, sets, water);
-    }
-    let (zoom, _, lists, water) = load_id_lists(paths);
-    (zoom, lists.map(|v| build::IdSet::from_sorted(&v)), water)
-}
-
-/// The IDs in the basemap's tiles (predict-ids' or tileids.mjs's files, IDS.json or IDS.bin,
-/// comma-separated), sorted: their zoom and build, and nodes, ways and relations; and their
-/// waterFrom, lakes' zooms by type, sorted by ID (the higher, if two files differ). JSON is
-/// read as a stream, straight into the arrays: for the planet the files are GBs, and a JSON
-/// tree of them many times that.
-fn load_id_lists(paths: &str) -> (u64, String, [Vec<u64>; 3], build::Water) {
-    let mut ids = Ids::default();
-    for p in paths.split(',') {
-        if idsbin::is_bin(p) {
-            let sets = &mut ids.sets;
-            (ids.zoom, ids.build) = idsbin::read(p, |t, id| sets[t].push(id), &mut ids.water);
-            continue;
-        }
-        let f = std::fs::File::open(p).unwrap_or_else(|e| panic!("{p}: {e}"));
-        let mut de = serde_json::Deserializer::from_reader(std::io::BufReader::with_capacity(1 << 20, f));
-        serde::Deserializer::deserialize_map(&mut de, &mut ids).unwrap_or_else(|e| panic!("{p}: {e}"));
-        de.end().unwrap_or_else(|e| panic!("{p}: {e}"));
-    }
-    for s in ids.sets.iter_mut() {
-        s.sort_unstable();
-        s.dedup();
-    }
-    for w in ids.water.iter_mut() {
-        // (By ID, the highest zoom last: that one kept.)
-        w.sort_unstable();
-        w.reverse();
-        w.dedup_by_key(|e| e.0);
-        w.reverse();
-    }
-    (ids.zoom, ids.build, ids.sets, ids.water)
-}
-
-#[derive(Default)]
-struct Ids {
-    zoom: u64,
-    build: String,
-    sets: [Vec<u64>; 3],
-    water: build::Water,
-}
-
-impl<'de> serde::de::Visitor<'de> for &mut Ids {
-    type Value = ();
-    fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
-        f.write_str("an object of zoom, node, way and relation")
-    }
-    fn visit_map<A: serde::de::MapAccess<'de>>(self, mut map: A) -> Result<(), A::Error> {
-        while let Some(k) = map.next_key::<String>()? {
-            match k.as_str() {
-                "zoom" => self.zoom = map.next_value()?,
-                "build" => self.build = map.next_value()?,
-                "node" => map.next_value_seed(Append(&mut self.sets[0]))?,
-                "way" => map.next_value_seed(Append(&mut self.sets[1]))?,
-                "relation" => map.next_value_seed(Append(&mut self.sets[2]))?,
-                "waterFrom" => map.next_value_seed(WaterFrom(&mut self.water))?,
-                _ => {
-                    map.next_value::<serde::de::IgnoredAny>()?;
-                }
-            }
-        }
-        Ok(())
-    }
-}
-
-/// An array of IDs, onto the end of a Vec.
-struct Append<'a>(&'a mut Vec<u64>);
-
-impl<'de> serde::de::DeserializeSeed<'de> for Append<'_> {
-    type Value = ();
-    fn deserialize<D: serde::Deserializer<'de>>(self, d: D) -> Result<(), D::Error> {
-        d.deserialize_seq(self)
-    }
-}
-
-impl<'de> serde::de::Visitor<'de> for Append<'_> {
-    type Value = ();
-    fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
-        f.write_str("an array of IDs")
-    }
-    fn visit_seq<A: serde::de::SeqAccess<'de>>(self, mut seq: A) -> Result<(), A::Error> {
-        if let Some(n) = seq.size_hint() {
-            self.0.reserve(n);
-        }
-        while let Some(id) = seq.next_element::<u64>()? {
-            self.0.push(id);
-        }
-        Ok(())
-    }
-}
-
-/// waterFrom: { way: [[id, zoom], …], relation: … }, onto the ends of the Vecs.
-struct WaterFrom<'a>(&'a mut build::Water);
-
-impl<'de> serde::de::DeserializeSeed<'de> for WaterFrom<'_> {
-    type Value = ();
-    fn deserialize<D: serde::Deserializer<'de>>(self, d: D) -> Result<(), D::Error> {
-        d.deserialize_map(self)
-    }
-}
-
-impl<'de> serde::de::Visitor<'de> for WaterFrom<'_> {
-    type Value = ();
-    fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
-        f.write_str("an object of node, way and relation")
-    }
-    fn visit_map<A: serde::de::MapAccess<'de>>(self, mut map: A) -> Result<(), A::Error> {
-        while let Some(k) = map.next_key::<String>()? {
-            let t = match k.as_str() {
-                "node" => 0,
-                "way" => 1,
-                "relation" => 2,
-                _ => {
-                    map.next_value::<serde::de::IgnoredAny>()?;
-                    continue;
-                }
-            };
-            map.next_value_seed(Pairs(&mut self.0[t]))?;
-        }
-        Ok(())
-    }
-}
-
-/// An array of [id, zoom], onto the end of a Vec.
-struct Pairs<'a>(&'a mut Vec<(u64, u8)>);
-
-impl<'de> serde::de::DeserializeSeed<'de> for Pairs<'_> {
-    type Value = ();
-    fn deserialize<D: serde::Deserializer<'de>>(self, d: D) -> Result<(), D::Error> {
-        d.deserialize_seq(self)
-    }
-}
-
-impl<'de> serde::de::Visitor<'de> for Pairs<'_> {
-    type Value = ();
-    fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
-        f.write_str("an array of [id, zoom]")
-    }
-    fn visit_seq<A: serde::de::SeqAccess<'de>>(self, mut seq: A) -> Result<(), A::Error> {
-        while let Some(e) = seq.next_element::<(u64, u8)>()? {
-            self.0.push(e);
-        }
-        Ok(())
-    }
-}
-
 /// A JS Date's JSON (ISO 8601, UTC, milliseconds).
 fn iso(ms: i64) -> String {
     let days = ms.div_euclid(86_400_000);
@@ -428,17 +228,13 @@ mod malloc {
 }
 
 // mimalloc, not glibc's malloc: threads free what others allocated (a tile one decoded,
-// another evicted), and glibc's arena lock had them waiting on each other (predict-ids:
-// a third of the CPU idle on 4 cores).
+// another evicted), and glibc's arena lock had them waiting on each other (a build: a third
+// of the CPU idle on 4 cores).
 #[global_allocator]
 static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
-    if args.len() >= 4 && args[1] == "predict-ids" {
-        predict::run(&args[2..]);
-        return;
-    }
     if args.len() == 4 && args[1] == "themed" {
         themed::run(&args[2], &args[3]);
         return;
@@ -475,23 +271,24 @@ fn main() {
         crossings::run(&args[2], &args[3]);
         return;
     }
-    if args.len() == 4 && args[1] == "ids-bin" {
-        ids_bin(&args[2], &args[3]);
-        return;
-    }
     if args.len() == 3 && args[1] == "points" {
         check_points(&args[2]);
         return;
     }
-    if args.len() != 4 {
-        eprintln!("usage: goblin-rs GOB IDS.json[,IDS2.json…]|none OUTDIR  (or: goblin-rs themed SIDECAR_DIR OUTDIR, or: goblin-rs columns SIDECAR_DIR OUT [PACKS], or: goblin-rs names SIDECAR_DIR OUTDIR, or: goblin-rs kinds SIDECAR_DIR GOBLIN_DIR, or: goblin-rs crossings GOB OUT.tsv, or: goblin-rs hashes PACKS_DIR NAMES_DIR OUT, or: goblin-rs cellparts GOBLIN_DIR, or: goblin-rs points GOB, or: goblin-rs predict-ids GOB OUT.json|OUT.bin [w,s,e,n…], or: goblin-rs ids-bin IDS.json[,IDS2.json…] OUT.bin, or: goblin-rs bench)");
+    // (The basemap's IDs, an argument before OUTDIR until #905: none now.)
+    if args.len() == 4 && (args[2] == "none" || args[2].ends_with(".json") || args[2].ends_with(".bin")) {
+        eprintln!("goblin-rs: the basemap's IDs are gone (#905): goblin-rs GOB OUTDIR");
+        std::process::exit(2);
+    }
+    if args.len() != 3 {
+        eprintln!("usage: goblin-rs GOB OUTDIR  (or: goblin-rs themed SIDECAR_DIR OUTDIR, or: goblin-rs columns SIDECAR_DIR OUT [PACKS], or: goblin-rs names SIDECAR_DIR OUTDIR, or: goblin-rs kinds SIDECAR_DIR GOBLIN_DIR, or: goblin-rs crossings GOB OUT.tsv, or: goblin-rs hashes PACKS_DIR NAMES_DIR OUT, or: goblin-rs cellparts GOBLIN_DIR, or: goblin-rs points GOB, or: goblin-rs bench)");
         std::process::exit(2);
     }
     if std::env::var("ONLY").is_ok() {
         eprintln!("goblin-rs: ONLY (a URL GOB's box) isn't supported: give a local GOB");
         std::process::exit(2);
     }
-    let (gob_path, ids_path, out_dir) = (&args[1], &args[2], &args[3]);
+    let (gob_path, out_dir) = (&args[1], &args[2]);
     malloc::tune();
     let extra_set = std::env::var("EXTRA").is_ok_and(|v| !v.is_empty());
     let jobs = match std::env::var("JOBS") {
@@ -509,12 +306,9 @@ fn main() {
     if jobs > 1 {
         println!("{jobs} threads");
     }
-    let (ids_zoom, in_tiles, water) = load_ids(ids_path);
-    malloc::trim();
     let point_mb = env_num("POINT_CACHE_MB", 1024.0);
     let points = points::PointCache::new((point_mb.max(0.0) * 1e6) as u64);
 
-    let ov = build_overview();
     let extra_max = if extra_set { env_num("EXTRA", f64::INFINITY) as usize } else { usize::MAX };
     if std::env::var("TILE_CACHE").is_ok_and(|v| !v.is_empty()) {
         eprintln!("goblin-rs: TILE_CACHE (a count of tiles) was the JS build's; here it is TILE_CACHE_MB");
@@ -523,8 +317,7 @@ fn main() {
     let tiles = build::TileCache::new((tile_mb.max(0.0) * 1e6) as u64);
     let rel_mb = env_num("REL_CACHE_MB", 512.0);
     let rels = build::RelCache::new((rel_mb.max(0.0) * 1e6) as u64);
-    let mut ctx = Ctx::new(&gob, in_tiles, water, points, tagged, ov, std::env::var("CONTAINERS").is_ok_and(|v| v == "all"), &tips, extra_max, tiles, rels);
-    ctx.basemap = ids_path != "none";
+    let mut ctx = Ctx::new(&gob, points, tagged, std::env::var("CONTAINERS").is_ok_and(|v| v == "all"), &tips, extra_max, tiles, rels);
     let n_tips = tips.len();
     // In the order of where they are; with EXTRA, the walk's: which tiles beyond the build's are read is first come.
     let order: Vec<usize> = if extra_set { (0..n_tips).collect() } else { hilbert_order(&gob, &tips) };
@@ -681,12 +474,6 @@ fn main() {
     idx.push_str(",\"timestamp\":");
     json::string(&mut idx, &iso(h.timestamp));
     idx.push('}');
-    // (IDS "none": no tile IDs, nothing drawn from the basemap.)
-    if ids_path != "none" {
-        idx.push_str(",\"tileIds\":{\"zoom\":");
-        json::int(&mut idx, ids_zoom);
-        idx.push_str(",\"scheme\":\"openmaptiles: osm id * 10 + (1 node, 2 way, 3 relation, 0 merged way)\"}");
-    }
     if let Ok(ext) = std::env::var("EXTENT") {
         if !ext.is_empty() {
             idx.push_str(",\"extent\":[");
@@ -711,13 +498,11 @@ fn main() {
     let rel_square = ctx.rel_square();
     let extra = ctx.extra.lock().unwrap().len();
     println!(
-        "{{\"containers\":{},\"features\":{},\"inTiles\":{},\"buildings\":{},\"kept\":{},\"points\":{},\"bytes\":{},\"relKept\":{},\"square\":{},\"squareTried\":{},\"relSquare\":{},\"relSquareTried\":{},\"relJoined\":{},\"waterOnly\":{},\"waterLate\":{},\"dots\":{},\"areaSquare\":{},\"routed\":{},\"extraTiles\":{},\"relIncomplete\":{},\"relNoShape\":{},\"junctions\":{},\"junctionsLost\":{}}}",
+        "{{\"containers\":{},\"features\":{},\"buildings\":{},\"kept\":{},\"bytes\":{},\"relKept\":{},\"square\":{},\"squareTried\":{},\"relSquare\":{},\"relSquareTried\":{},\"relJoined\":{},\"areaSquare\":{},\"routed\":{},\"extraTiles\":{},\"relIncomplete\":{},\"relNoShape\":{},\"junctions\":{},\"junctionsLost\":{}}}",
         stats.containers.load(Ordering::Relaxed),
         stats.features.load(Ordering::Relaxed),
-        stats.in_tiles.load(Ordering::Relaxed),
         stats.buildings.load(Ordering::Relaxed),
         stats.kept.load(Ordering::Relaxed),
-        stats.points.load(Ordering::Relaxed),
         stats.bytes.load(Ordering::Relaxed),
         ctx.rel_kept(),
         stats.square.load(Ordering::Relaxed),
@@ -725,9 +510,6 @@ fn main() {
         rel_square[0],
         rel_square[1],
         rel_square[2],
-        stats.water_only.load(Ordering::Relaxed),
-        stats.water_late.load(Ordering::Relaxed),
-        stats.dots.load(Ordering::Relaxed),
         build::AREA_SQUARE.load(Ordering::Relaxed),
         build::ROUTED.load(Ordering::Relaxed),
         extra,
@@ -886,9 +668,6 @@ fn zstd_as_node(raw: &[u8], level: i32) -> Vec<u8> {
     e.finish().unwrap()
 }
 
-fn build_overview() -> lossy::Overview {
-    lossy::Overview { on: std::env::var("OVERVIEW").map_or(true, |v| v != "0"), tol: env_num("TOL_O", 2.6e-4), min: env_num("MIN_O", 4e-4) }
-}
 
 /// JSON.stringify(worst, null, 1).
 fn incomplete_json(worst: &[build::Incomplete]) -> String {
@@ -923,84 +702,8 @@ fn incomplete_json(worst: &[build::Incomplete]) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{build, clean, hilbert, load_id_lists, load_ids, tagged, write_ids_bin};
+    use super::{clean, hilbert, tagged};
     use crate::tile::Str;
-
-    // Files of IDs, read together: sorted, without repeats, other keys skipped.
-    #[test]
-    fn ids_from_files() {
-        let dir = std::env::temp_dir().join(format!("goblin-ids-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
-        let a = dir.join("a.json");
-        let b = dir.join("b.json");
-        std::fs::write(&a, r#"{"zoom":14,"build":"predicted: \"x\"","node":[5,3,9007199254740993],"way":[],"relation":[7],"extra":{"k":[1,2]},"waterFrom":{"way":[[4,9],[2,12]],"relation":[[7,6]],"x":[1]}}"#).unwrap();
-        std::fs::write(&b, r#"{"node":[3,1],"way":[2],"relation":[7],"zoom":14,"waterFrom":{"relation":[[7,8]],"way":[[2,11]]}}"#).unwrap();
-        let (zoom, build_text, sets, water) = load_id_lists(&format!("{},{}", a.display(), b.display()));
-        std::fs::remove_dir_all(&dir).unwrap();
-        assert_eq!(zoom, 14);
-        assert_eq!(build_text, "predicted: \"x\"");
-        assert_eq!(sets, [vec![1, 3, 5, 9007199254740993], vec![2], vec![7]]);
-        // Lakes' zooms by ID, the higher of two.
-        assert_eq!(water, [vec![], vec![(2, 12), (4, 9)], vec![(7, 8)]]);
-        // None: none.
-        std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(&a, r#"{"zoom":14,"node":[],"way":[2],"relation":[]}"#).unwrap();
-        let (_, _, _, water) = load_id_lists(&a.display().to_string());
-        std::fs::remove_dir_all(&dir).unwrap();
-        assert_eq!(water, build::Water::default());
-    }
-
-    // IDS.bin: the same IDs, lakes and zoom as the IDS.json it's from, alone or with others,
-    // and as the build's sets; what isn't IDS.bin (cut short, out of order) refused.
-    #[test]
-    fn ids_bin_as_json() {
-        let dir = std::env::temp_dir().join(format!("goblin-idsbin-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
-        let (a, b, c) = (dir.join("a.json"), dir.join("b.json"), dir.join("a.bin"));
-        std::fs::write(&a, r#"{"zoom":13,"build":"predicted: x","node":[5,3,127,128,16383,16384,9007199254740993,18446744073709551615],"way":[0,1],"relation":[],"waterFrom":{"way":[[1,9],[0,12]],"relation":[[7,6]]}}"#).unwrap();
-        std::fs::write(&b, r#"{"node":[3,4],"way":[2],"relation":[7],"zoom":13,"waterFrom":{"way":[[1,11]]}}"#).unwrap();
-        let json = load_id_lists(&a.display().to_string());
-        let f = std::fs::File::create(&c).unwrap();
-        write_ids_bin(f, json.0, &json.1, &json.2, &json.3).unwrap();
-        assert_eq!(&std::fs::read(&c).unwrap()[..8], b"goblids1");
-        assert_eq!(load_id_lists(&c.display().to_string()), json);
-        // With another, as with the JSON.
-        assert_eq!(load_id_lists(&format!("{},{}", c.display(), b.display())).2, load_id_lists(&format!("{},{}", a.display(), b.display())).2);
-        assert_eq!(load_id_lists(&format!("{},{}", c.display(), b.display())).3, load_id_lists(&format!("{},{}", a.display(), b.display())).3);
-        // Straight into the sets.
-        let (zoom, sets, water) = load_ids(&c.display().to_string());
-        assert_eq!((zoom, &water), (13, &json.3));
-        for (t, ids) in json.2.iter().enumerate() {
-            for x in [0, 1, 2, 3, 4, 5, 6, 127, 128, 129, 16383, 16384, 9007199254740993, 9007199254740992, u64::MAX, u64::MAX - 1] {
-                assert_eq!(sets[t].contains(x), ids.contains(&x), "{t} {x}");
-            }
-        }
-        let whole = std::fs::read(&c).unwrap();
-        let cut = dir.join("cut.bin");
-        std::fs::write(&cut, &whole[..whole.len() - 1]).unwrap();
-        let cut = cut.display().to_string();
-        let longer = dir.join("longer.bin");
-        std::fs::write(&longer, [&whole[..], &[0]].concat()).unwrap();
-        let longer = longer.display().to_string();
-        let r1 = std::panic::catch_unwind(|| load_ids(&cut));
-        let r2 = std::panic::catch_unwind(|| load_ids(&longer));
-        let r3 = std::panic::catch_unwind(|| write_ids_bin(Vec::new(), 1, "", &[vec![2, 1], vec![], vec![]], &Default::default()));
-        std::fs::remove_dir_all(&dir).unwrap();
-        assert!(r1.is_err(), "cut short");
-        assert!(r2.is_err(), "longer");
-        assert!(r3.is_err(), "out of order");
-    }
-
-    // A set of IDs, 2 bytes each: the same answers as a sorted list's.
-    #[test]
-    fn id_set_as_a_list() {
-        let ids: Vec<u64> = vec![0, 1, 65535, 65536, 65537, 131072, 13_000_000_000, 9007199254740993];
-        let set = build::IdSet::from_sorted(&ids);
-        for x in [0, 1, 2, 65534, 65535, 65536, 65537, 65538, 131071, 131072, 131073, 13_000_000_000, 12_999_999_999, 9007199254740993, 9007199254740992, u64::MAX] {
-            assert_eq!(set.contains(x), ids.binary_search(&x).is_ok(), "{x}");
-        }
-        assert!(!build::IdSet::from_sorted(&[]).contains(0));
-    }
 
     // GeoDesk's marks on untagged nodes are no feature's tags, nor something inside an area.
     #[test]
