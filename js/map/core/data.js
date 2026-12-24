@@ -7,7 +7,7 @@
 // matches. Where there are no workers (tests), it runs here.
 
 import { openGob, DEFAULT_GOB_URL, GobChangedError } from "../../gob/index.js";
-import { openGoblin } from "../../goblin/index.js";
+import { openGoblin, shapesAnswer } from "../../goblin/index.js";
 import { hintsOf } from "../../goblin/themes.js";
 import { planned, plannedBy, sized } from "../../goblin/plan.js";
 import { cacheStore } from "./tilestore.js";
@@ -231,8 +231,7 @@ async function goblinHere() {
     // (As js/goblin/worker.js's shapes.)
     shapes: async (refs) => {
       const fs = refs.map((r) => coarse.get(r)).filter(Boolean);
-      await g.shapesFor(fs);
-      return Object.fromEntries(fs.filter((f) => f.properties["@coarse"] === undefined).map((f) => { const ref = `${f.properties["@type"]}/${f.properties["@id"]}`; coarse.delete(ref); return [ref, f.geometry]; }));
+      return shapesAnswer(fs, coarse, (await g.shapesFor(fs)).stats);
     },
     prefetch: (bbox) => g.prefetch(bbox),
     warm: async (q) => ({ stats: { reads: (await g.query({ ...q, filter: filterFor(q.filter), ...hintsOf(q.filter) })).stats.reads } }),
@@ -754,7 +753,9 @@ export async function fetchLayer(layer, bbox, { onProgress, signal, heightAt, ar
  */
 export async function fullShapes(refs) {
   const opened = await getGob();
-  return refs.length && opened.shapes ? opened.shapes(refs) : {};
+  if (!refs.length || !opened.shapes) return {};
+  // (Their reads counted, as a query's: the map data downloaded, #980.)
+  return count(await opened.shapes(refs)).shapes;
 }
 
 /**

@@ -129,6 +129,20 @@ async function inTurn(fn) {
   try { return await fn(); } finally { inFlight--; waitingTurn.shift()?.(); }
 }
 
+// A shapes answer (js/goblin/worker.js's, js/map/core/data.js's in the page): of features
+// shapesFor read, those now whole, by "type/id", taken from `coarse` (the features waiting
+// on theirs), and what it read, for the map's count of map data (#980).
+export function shapesAnswer(fs, coarse, stats) {
+  const shapes = {};
+  for (const f of fs) {
+    if (f.properties["@coarse"] !== undefined) continue;
+    const ref = `${f.properties["@type"]}/${f.properties["@id"]}`;
+    coarse.delete(ref);
+    shapes[ref] = f.geometry;
+  }
+  return { shapes, stats: { reads: stats?.reads || [] } };
+}
+
 // columns: a box of at least this many tiles reads the head columns (js/goblin/columns.js,
 // #333), where the sidecar has them, rather than its tiles' heads (by default every box:
 // on a phone, Utah's hospitals 3.0 s -> 2.6 s, cities a tie with less read); Infinity: never.
