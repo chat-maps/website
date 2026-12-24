@@ -580,11 +580,15 @@ async function poisKept(q) {
 export const forTests = { pois, more, laterRows, poisKept, answers, keepBytes(n) { KEEP_BYTES = n; }, tagMin(n) { TAG_MIN = n; }, mapFetch: (url, init) => loggedMap(url, init), spent: () => spent, readMap: (read) => readMap(read), use(g, b = Infinity) { answers.clear(); goblin = Promise.resolve(g); budget = b; spent = 0; epoch++; stopped = false; mapStop = new AbortController(); } };
 // The map's data, read for this query (its reads counted, and stopped once it's over
 // budget: signal).
+// The map data's cache, by its entries' size (#842): the planet's cafés, their chunks' bytes
+// and records and the head columns that chose them, are ~470 MB of it (as estimated: ~360 MB
+// measured in Node), so a second query over them reads and decodes none again.
+const CACHE_BYTES = 512 * 1048576;
 async function readMap(read) {
   poisEpoch = epoch;
   // (A big cache: its 1024 pieces, oldest out first, and a query over Ontario pushed out
   // its own first reads: run again, it read 9.9 MB of its 13 again. Its memory: no more.)
-  goblin ||= openGoblin(goblinBase, { fetch: loggedMap, cacheSize: 16384, lazy: true });
+  goblin ||= openGoblin(goblinBase, { fetch: loggedMap, cacheSize: Infinity, cacheBytes: CACHE_BYTES, lazy: true });
   goblin.catch(() => (goblin = null));
   const stop = new AbortController();
   try { return await read(await goblin, stop.signal); } finally { stop.abort(); poisEpoch = -1; withinBudget(); }
