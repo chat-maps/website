@@ -1337,7 +1337,7 @@ fn made(list: Vec<Line>, keys: Option<&HashSet<String>>, cap_block: usize, tags:
     }
     let tags = counted.into_iter().map(|((k, h), n)| (k.to_string(), h, n)).collect();
     // (Whole tag sets, #738: key sets were smaller for a quarter of the blocks, by little.)
-    let bytes = pack(&encode(&refs));
+    let bytes = crate::gzip::pack_with(&encode(&refs), crate::dicts::of("kinds"));
     let mut head = head_of(&recs, keys, None);
     head.push('}');
     let mut sum = Vec::new();
