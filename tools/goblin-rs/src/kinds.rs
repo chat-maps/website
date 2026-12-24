@@ -163,7 +163,7 @@ fn in_kinds(r: &Rec) -> bool {
 /// The kinds it's filed under: each of its kinds (kinds_of); one of a theme held in
 /// part (covers), those of the theme's covered keys alone (a road that's a bridge too,
 /// under seamark:type=bridge, not highway=primary: highway's are the tiles').
-fn filed_kinds(r: &Rec) -> Vec<String> {
+pub fn filed_kinds(r: &Rec) -> Vec<String> {
     let th = theme_of(r);
     if whole_theme(th) {
         return kinds_of(r);
@@ -194,7 +194,7 @@ fn size_class(b: &[f64; 4]) -> String {
 /// cell (its first 2k bits, a cell of k bits a side) is one run of it, as on a Morton
 /// curve, but a box's cells are in fewer runs (#529: parks in Ontario's box, 15 runs of
 /// blocks -> 13).
-fn curve(x: f64, y: f64) -> u64 {
+pub fn curve(x: f64, y: f64) -> u64 {
     let (mut xx, mut yy) = ((((x + 180.0) / 360.0) * 65535.0).floor() as i64, (((y + 90.0) / 180.0) * 65535.0).floor() as i64);
     let mut d = 0u64;
     let mut s = 1i64 << 15;
@@ -423,8 +423,7 @@ fn split(c: &Ctx, ext: &str, k: usize, out: &mut [HashMap<u64, Vec<u8>>], sizes:
     let head_len = num(&t["head"]) as usize;
     // (A read may span parts: a tile too big for one is cut across several, #534.)
     let buf = c.parts.read(offset, head_len as u64);
-    let head = crate::gzip::unpack(&buf);
-    let head: Value = serde_json::from_slice(&head).unwrap();
+    let head = crate::themed::read_head(&buf);
     let end = offset + head_len as u64 + num(&t["wayNames"]) + t["chunks"].as_array().unwrap().iter().map(num).sum::<u64>();
     let mut bigs: FxHashMap<String, Vec<Vec<Value>>> = FxHashMap::default();
     for b in head["big"].as_array().map(|a| a.as_slice()).unwrap_or(&[]) {
@@ -432,7 +431,7 @@ fn split(c: &Ctx, ext: &str, k: usize, out: &mut [HashMap<u64, Vec<u8>>], sizes:
         let mut key = String::new();
         js_json(&mut key, &b[0]);
         js_json(&mut key, &b[1]);
-        bigs.entry(key).or_default().push(vec![b[0].clone(), b[1].clone(), b[2].clone(), Value::from(crate::themed::big_start(offset, end, &b[3])), b[4].clone()]);
+        bigs.entry(key).or_default().push(vec![b[0].clone(), b[1].clone(), b[2].clone(), if b[2].as_str() == Some("c") { b[3].clone() } else { Value::from(crate::themed::big_start(offset, end, &b[3])) }, b[4].clone()]);
     }
     for (n, r0) in all.into_iter().enumerate() {
         let key = format!("\"{}\"{}", ["n", "w", "r"][r0.t as usize], r0.id);
@@ -748,24 +747,34 @@ fn merged(list: &[&Summary], cap: usize) -> Summary {
 }
 
 /// A record's huge shapes' entries, each coarse outline's ("c") folded into the entry of the
-/// shape it's written right after, as its 7th field (its 6th, tol, null if it has none): a
-/// by-kind directory lists thousands of them, ~33 bytes of JSON each on their own (#916).
+/// shape it's listed right after, as its 7th field (its 6th, tol, null if it has none): a
+/// by-kind directory lists thousands of them, ~33 bytes of JSON each on their own (#916). And
+/// its 8th where it is, in the outlines' files (#989); in a block's list, from the end of the
+/// outline before (outline_steps): 0, mostly.
 fn fold_coarse(h: Vec<Vec<Value>>) -> Vec<Vec<Value>> {
     let mut out: Vec<Vec<Value>> = Vec::with_capacity(h.len());
     for e in h {
         if e[2].as_str() == Some("c") {
-            let (start, len) = (e[3].as_u64(), e[4].clone());
-            if let Some(p) = out.iter_mut().find(|p| p[2].as_str() != Some("c") && p.len() <= 6 && p[3].as_u64().zip(p[4].as_u64()).map(|(s, n)| s + n) == start) {
-                if p.len() == 5 {
-                    p.push(Value::Null);
-                }
-                p.push(len);
-                continue;
+            let p = out.last_mut().expect("an outline after its shape");
+            if p.len() == 5 {
+                p.push(Value::Null);
             }
+            p.extend([e[4].clone(), e[3].clone()]);
+        } else {
+            out.push(e);
         }
-        out.push(e);
     }
     out
+}
+/// A block's list, its outlines' places each from the end of the one before (the first's from 0).
+fn outline_steps(list: &mut [Value]) {
+    let mut end = 0i64;
+    for e in list {
+        if let Some(at) = e.get(7).and_then(Value::as_i64) {
+            e[7] = (at - end).into();
+            end = at + e[6].as_i64().unwrap();
+        }
+    }
 }
 
 /// A ref: [bbox, at, length, summary, level, big(, base, dirBase(, names))].
@@ -1284,7 +1293,8 @@ impl Blocker<'_> {
 /// A block's records, encoded (whole tag sets) and gzipped, and its summary.
 fn made(list: Vec<Line>, keys: Option<&HashSet<String>>, cap_block: usize, tags: bool) -> Made {
     let bx = box_of(list.iter().map(|x| &x.bx));
-    let big: Vec<Value> = list.iter().flat_map(|x| x.big.iter().cloned()).collect();
+    let mut big: Vec<Value> = list.iter().flat_map(|x| x.big.iter().cloned()).collect();
+    outline_steps(&mut big);
     let kind = list[0].kind.clone();
     let most = crate::codec::area_code(list.iter().map(|x| x.most).fold(0.0, f64::max));
     let pop = list.iter().map(|x| x.pop).fold(0.0, f64::max) as u32;
@@ -1925,14 +1935,14 @@ mod fold_tests {
         v.as_array().unwrap().iter().map(|e| e.as_array().unwrap().clone()).collect()
     }
     #[test]
-    fn an_outline_right_after_its_shape_is_its_entrys_7th_field() {
-        let h = rows(json!([["w", 5, "g", 100, 40], ["w", 5, "c", 140, 7]]));
-        assert_eq!(fold_coarse(h), rows(json!([["w", 5, "g", 100, 40, null, 7]])));
+    fn an_outline_is_in_its_shapes_entry_from_the_one_before() {
+        let h = rows(json!([["w", 5, "g", 100, 40], ["w", 5, "c", 700, 7]]));
+        assert_eq!(fold_coarse(h), rows(json!([["w", 5, "g", 100, 40, null, 7, 700]])));
         // (With a tol, the areas copy's: after it. After a shape and its "o": the "o"'s.)
         let h = rows(json!([["r", 9, "g", 0, 10, 3], ["r", 9, "o", 10, 20, 3], ["r", 9, "c", 30, 5, 3]]));
-        assert_eq!(fold_coarse(h), rows(json!([["r", 9, "g", 0, 10, 3], ["r", 9, "o", 10, 20, 3, 5]])));
-        // (Not right after one: an entry of its own, as before.)
-        let h = rows(json!([["w", 5, "g", 100, 40], ["w", 5, "c", 150, 7]]));
-        assert_eq!(fold_coarse(h.clone()), h);
+        assert_eq!(fold_coarse(h), rows(json!([["r", 9, "g", 0, 10, 3], ["r", 9, "o", 10, 20, 3, 5, 30]])));
+        let mut list = vec![json!(["w", 5, "g", 100, 40, null, 7, 700]), json!(["w", 6, "g", 0, 40]), json!(["w", 7, "g", 9, 40, null, 5, 707]), json!(["w", 8, "g", 9, 40, null, 5, 20])];
+        super::outline_steps(&mut list);
+        assert_eq!(list, vec![json!(["w", 5, "g", 100, 40, null, 7, 700]), json!(["w", 6, "g", 0, 40]), json!(["w", 7, "g", 9, 40, null, 5, 0]), json!(["w", 8, "g", 9, 40, null, 5, -692])]);
     }
 }

@@ -555,8 +555,7 @@ pub fn run(args: &[String]) {
     let loose = std::sync::atomic::AtomicBool::new(tallies.is_none());
     let line_of = |i: usize, t: &Value| -> Vec<(String, String)> {
         let gz = read_at(t["offset"].as_u64().unwrap(), t["head"].as_u64().unwrap() as usize);
-        let raw = String::from_utf8(crate::gzip::unpack(&gz)).unwrap();
-        let head: Value = serde_json::from_str(&raw).unwrap();
+        let head = crate::themed::read_head(&gz);
         let tally = tallies.as_ref().and_then(|t| {
             let d = decode_tallies(&t.tile(i), &head);
             if d.is_none() {
