@@ -13,7 +13,7 @@
   "author": "",
   "license": "AGPL-3.0-only",
   "dependencies": {
-    "@cldellow/places": "^0.1.1",
+    "@cldellow/places": "^0.1.2",
     "@openstreetmap/id-tagging-schema": "^7.3.0",
     "@photostructure/tz-lookup": "11.8.0",
     "flatgeobuf": "4.7.0",
