@@ -253,6 +253,16 @@ start_crossings() {
 # Whether the packs' index lists a copy (kinds, areas): built already, and of this version
 # at least (the by-kind copy's 3: its kinds' names, #442).
 has() { [ -s "$WORK/themed/index.json" ] && node -e 'const c = require(process.argv[1])[process.argv[2]]; process.exit(c && (c.version || 0) >= +process.argv[3] ? 0 : 1)' "$(realpath "$WORK/themed/index.json")" "$1" "$2"; }
+
+# (QRank: hikeratlas/qrank's SQLite copy on GitHub, read as it is: much faster to
+# download than qrank.toolforge.org's CSV. A qrank.csv.gz or qrank.csv left from before
+# is used as it is. For themed and kinds, each record's "@pop" (#869), and the names.)
+qrank=$WORK/qrank.db
+for f in qrank.csv qrank.csv.gz; do [ -s "$qrank" ] || [ ! -s "$WORK/$f" ] || qrank=$WORK/$f; done
+if [ ! -s "$qrank" ]; then
+  step qrank curl -sSfL -o "$WORK/qrank.db.part" https://github.com/hikeratlas/qrank/releases/download/latest/qrank.db > "$WORK/qrank.log" 2>&1
+  mv "$WORK/qrank.db.part" "$qrank"
+fi
 if ! has kinds 3 || ! has areas 2; then
   # (Packs from before the copies, their tiles in tiles.bin already: the copies read the
   # index's tiles, so the packs are made again, the same, and their columns and tiles.bin.)
@@ -269,7 +279,7 @@ if ! has kinds 3 || ! has areas 2; then
   if [ ! -s "$WORK/themed/index.json" ]; then
     find "$WORK/themed" -depth -delete 2>/dev/null || true
     # (Its heads' tallies, #585: beside the packs, not uploaded, for the columns' exact counts.)
-    to "$WORK/themed.log" step themed env TALLIES="$WORK/tallies.bin" BOUNDARIES="$WORK/boundaries.bin" "$B" themed "$WORK/sidecar" "$WORK/themed"
+    to "$WORK/themed.log" step themed env QRANK="$qrank" TALLIES="$WORK/tallies.bin" BOUNDARIES="$WORK/boundaries.bin" "$B" themed "$WORK/sidecar" "$WORK/themed"
   fi
   # Its parts cut at the quadtree's cells, not by size (#432): before what reads them.
   if ! node -e 'process.exit(require(process.argv[1]).cut === "cells" ? 0 : 1)' "$(realpath "$WORK/themed/index.json")"; then
@@ -279,9 +289,9 @@ if ! has kinds 3 || ! has areas 2; then
   # packs (and listed in their index): before tiles.bin, as they read the index's tiles.
   # (Both from one read of the sidecar, COPY=both; one alone if the other's there already.)
   if ! has kinds 3 && ! has areas 2; then
-    to "$WORK/kinds.log" step kinds env COPY=both "$B" kinds "$WORK/sidecar" "$WORK/themed"
+    to "$WORK/kinds.log" step kinds env COPY=both QRANK="$qrank" "$B" kinds "$WORK/sidecar" "$WORK/themed"
   else
-    has kinds 3 || to "$WORK/kinds.log" step kinds "$B" kinds "$WORK/sidecar" "$WORK/themed"
+    has kinds 3 || to "$WORK/kinds.log" step kinds env QRANK="$qrank" "$B" kinds "$WORK/sidecar" "$WORK/themed"
     has areas 2 || to "$WORK/areacopy.log" step areacopy env COPY=areas "$B" kinds "$WORK/sidecar" "$WORK/themed"
   fi
 fi
@@ -377,15 +387,6 @@ fi
 if [ "${PACKS_ONLY:-}" != 1 ] && [ ! -s "$WORK/names/index.json" ]; then
   [ -s "$WORK/areas.json" ] || to "$WORK/areas.log" step areas node "$REPO/tools/goblin/areas.mjs" "$WORK/themed" "$WORK/areas.json"
   find "$WORK/names" -depth -delete 2>/dev/null || true
-  # (QRank: hikeratlas/qrank's SQLite copy on GitHub, read as it is: much faster to
-  # download than qrank.toolforge.org's CSV. A qrank.csv.gz or qrank.csv left from before
-  # is used as it is.)
-  qrank=$WORK/qrank.db
-  for f in qrank.csv qrank.csv.gz; do [ -s "$qrank" ] || [ ! -s "$WORK/$f" ] || qrank=$WORK/$f; done
-  if [ ! -s "$qrank" ]; then
-    step qrank curl -sSfL -o "$WORK/qrank.db.part" https://github.com/hikeratlas/qrank/releases/download/latest/qrank.db > "$WORK/qrank.log" 2>&1
-    mv "$WORK/qrank.db.part" "$qrank"
-  fi
   # (The boundaries' shapes, #646: themed's BOUNDARIES file, or
   # the whole sidecar for packs made before it.)
   bounds=(SIDECAR="$WORK/sidecar")

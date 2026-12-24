@@ -875,7 +875,7 @@ fn rows_of(chunks: &[Tile]) -> Rows {
             let primary = clean(&truthy("name").or_else(|| truthy("brand")).map(|v| v.into_owned()).unwrap_or_else(|| values[0].clone()));
             let kind = KIND_KEYS.iter().find_map(|k| get(k).map(|v| format!("{k}={}", clean(&v)))).unwrap_or_default();
             let known = (truthy("wikidata").is_some() || truthy("wikipedia").is_some() || truthy("brand:wikidata").is_some()) as u32;
-            let rank = QRANK.get().map_or(0, |q| truthy("wikidata").map_or(0, |w| qrank_of(q, &w)));
+            let rank = QRANK.get().map_or(0, |q| truthy("wikidata").map_or(0, |w| crate::qrank::qrank_of(q, &w)));
             if rank > 0 {
                 if let Some(q) = truthy("wikidata").and_then(|w| w.trim().strip_prefix('Q').and_then(|v| v.parse::<u32>().ok())) {
                     let (cx, cy) = cell_xy(p[0], p[1], QRANK_ZOOM);
@@ -2045,49 +2045,6 @@ fn write_qrank_cells(out: &str, mut list: Vec<(u32, u32, u8)>) -> String {
     j
 }
 
-/// QRANK's file: hikeratlas/qrank's SQLite copy (a table qrank(id, qrank): Q<id>'s QRank), or
-/// Wikimedia's qrank.csv.gz ("Entity,QRank", a line each; gzipped or not): each Q's views as
-/// tenths of a power of ten, by its number.
-fn read_qrank(path: &str) -> Vec<u8> {
-    let level = |n: f64| jsmath::round(10.0 * jsmath::log10(n.max(1.0))).clamp(0.0, 255.0) as u8;
-    let mut f = BufReader::new(std::fs::File::open(path).unwrap_or_else(|e| fail(&format!("QRANK={path}: {e}"))));
-    let head = f.fill_buf().map(|b| b.to_vec()).unwrap_or_default();
-    let mut q: Vec<u8> = Vec::new();
-    if head.starts_with(b"SQLite format 3\0") {
-        // (Immutable: no locks, nor checks that it changed; and one thread: no mutex
-        // around each value read, which was a third of its time.)
-        let uri = format!("file:{}?immutable=1", path.replace('%', "%25").replace('?', "%3f").replace('#', "%23"));
-        let db = rusqlite::Connection::open_with_flags(uri, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY | rusqlite::OpenFlags::SQLITE_OPEN_URI | rusqlite::OpenFlags::SQLITE_OPEN_NO_MUTEX).unwrap_or_else(|e| fail(&format!("QRANK={path}: {e}")));
-        let err = |e: rusqlite::Error| -> ! { fail(&format!("QRANK={path}: {e}")) };
-        let max: i64 = db.query_row("SELECT coalesce(max(id), 0) FROM qrank", [], |r| r.get(0)).unwrap_or_else(|e| err(e));
-        q.resize(max as usize + 1, 0);
-        let mut st = db.prepare("SELECT id, qrank FROM qrank").unwrap_or_else(|e| err(e));
-        let mut rows = st.query([]).unwrap_or_else(|e| err(e));
-        while let Some(r) = rows.next().unwrap_or_else(|e| err(e)) {
-            let (id, n): (i64, f64) = (r.get(0).unwrap_or_else(|e| err(e)), r.get(1).unwrap_or_else(|e| err(e)));
-            q[id as usize] = level(n);
-        }
-        return q;
-    }
-    let gz = head.starts_with(&[0x1f, 0x8b]);
-    let r: Box<dyn std::io::BufRead> = if gz { Box::new(BufReader::new(flate2::read::GzDecoder::new(f))) } else { Box::new(f) };
-    for (i, line) in r.lines().enumerate() {
-        let line = line.unwrap_or_else(|e| fail(&format!("QRANK={path}: {e}")));
-        let Some((id, n)) = line.split_once(',') else { continue };
-        let (Some(id), Ok(n)) = (id.strip_prefix('Q').and_then(|v| v.parse::<usize>().ok()), n.parse::<f64>()) else {
-            if i == 0 { continue } // (the header)
-            fail(&format!("QRANK={path}: line {}: {line:?}", i + 1));
-        };
-        if id >= q.len() {
-            q.resize(id + 1, 0);
-        }
-        q[id] = level(n);
-    }
-    q
-}
-fn qrank_of(q: &[u8], wikidata: &str) -> u32 {
-    wikidata.trim().strip_prefix('Q').and_then(|v| v.parse::<usize>().ok()).and_then(|i| q.get(i)).map_or(0, |&v| v as u32)
-}
 
 /// The addrst table's rows of an area's (sorted, deduped) address rows: a row per street per
 /// z10 cell, its numbers each with its place from the cell's corner.
@@ -2960,7 +2917,7 @@ pub fn run(src: &str, out: &str) {
     }
     if let Some(p) = qrank.filter(|p| p != "none") {
         let t = Instant::now();
-        let q = read_qrank(&p);
+        let q = crate::qrank::read_qrank(&p);
         println!("qrank: {} ids in {:.0} s", q.iter().filter(|&&v| v > 0).count(), t.elapsed().as_secs_f64());
         let _ = QRANK.set(q);
     }
@@ -3358,6 +3315,7 @@ pub fn run(src: &str, out: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::qrank::{qrank_of, read_qrank};
 
     #[test]
     fn address_rows_alike_merge_with_all_their_ids_ways_first() {

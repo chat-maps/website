@@ -513,9 +513,11 @@ async function pois({ rules, anyKind = false, relation = null, tagged = null, bb
 }
 // pois' popularity (#596): the name index's QRank by cell (qrank.bin), over the box and a
 // cell round it (a feature's cell there is its name row's point's: near the box's edge,
-// maybe the next). Its blocks kept, for the next query. Null: an index without one.
+// maybe the next). Its blocks kept, for the next query. Null: an index without one. A build
+// whose records carry their own ("@pop", #869): none read, an empty map (POI_FIELDS.flags).
 const qrankBlocks = new Map();
 async function ranksIn(bbox) {
+  if (goblin && (await goblin).info.popularity === "@pop") return new Map();
   const n = await names, qr = n.index.qrank;
   if (!qr) return null;
   const d = 360 / 2 ** qr.zoom, clamp = (v, a) => Math.max(-a, Math.min(a, v));
@@ -669,8 +671,9 @@ const POI_FIELDS = {
   kind: (f, { rules, anyKind }) => { if (anyKind) return anyKindOf(f.tags || f.properties, rules[0]); for (const key in rules[0]) return `${key}=${featureTag(f, key)}`; },
   name: (f) => featureTag(f, "name") ?? "",
   osm: ({ properties: p }) => `${p["@type"][0]}${p["@id"]}`,
-  // (popularity, as names' flags: its QRank << 2, 0 none; empty, no ranks to read.)
-  flags: (f, { ranks }) => { const w = /^\s*Q(\d+)\s*$/.exec(featureTag(f, "wikidata") || ""); return ranks ? String((w ? ranks.get(+w[1]) || 0 : 0) << 2) : ""; },
+  // (popularity, as names' flags: its QRank << 2, 0 none; empty, no ranks to read. The
+  // build's "@pop" where it has it, #869.)
+  flags: (f, { ranks }) => { const pop = featureTag(f, "@pop"); if (pop != null && ranks) return String(+pop << 2); const w = /^\s*Q(\d+)\s*$/.exec(featureTag(f, "wikidata") || ""); return ranks ? String((w ? ranks.get(+w[1]) || 0 : 0) << 2) : ""; },
   x: (f) => Math.round(pointFor(f)[0] * 1e7) || 0,
   y: (f) => Math.round(pointFor(f)[1] * 1e7) || 0,
   // (Not those the build or the reader put there: "@route", "@id". Most have none, apart.)

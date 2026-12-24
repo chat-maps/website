@@ -1220,7 +1220,8 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       for (const [f] of todo) { deferred.delete(f); delete f.properties["@later"]; }
       return { stats: { reads } };
     },
-    info: { ...index.source, goblin: base, tileCount: pieced ? index.tiles.count : index.tiles.length, size: pieced ? pieced.bytes : index.tiles.reduce((n, t) => n + t.bytes, 0), ...(region && { region: index.region }) },
+    // (popularity: "@pop" where the records carry theirs, #869: none to look up by area.)
+    info: { ...index.source, goblin: base, ...(index.popularity && { popularity: index.popularity }), tileCount: pieced ? index.tiles.count : index.tiles.length, size: pieced ? pieced.bytes : index.tiles.reduce((n, t) => n + t.bytes, 0), ...(region && { region: index.region }) },
     extent,
     tilesFor,
     tileBytes,
