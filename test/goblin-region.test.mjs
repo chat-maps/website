@@ -219,11 +219,10 @@ test("region: a huge shape that misses the box, its coarse outline alone; one th
     const by = Object.fromEntries(fc.features.map((f) => [f.properties.name, f]));
     assert.equal(by.Round.properties["@coarse"], undefined, "the one round it: whole");
     assert.equal(by.Round.geometry.coordinates[0].length, n + 1);
-    assert.equal(by.Thin.properties["@cut"], 1, "the other: its outline, all the cut has");
-    assert.ok(by.Thin.properties["@coarse"] > 0);
-    assert.ok(by.Thin.geometry.coordinates[0].length < 100);
-    await cut.shapesFor(fc.features);
-    assert.equal(by.Thin.properties["@cut"], 1);
+    // (The other, its outline all the cut has: that outline misses the box, so not kept,
+    // as the planet's query wouldn't, #955.)
+    assert.equal(by.Thin, undefined, "the other: its outline misses the box");
+    assert.equal(fc.stats.far, 1);
     // Its name index: built from the cut, past the shape it hasn't.
     cutNames(join(dir, "cut"), region, { bin: goblinRs() });
   } finally {
