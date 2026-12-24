@@ -12,6 +12,7 @@ import { interpret } from "./map/core/interpret.js";
 import { isUndo, isStartOver, isAllOfThem } from "./map/core/parse.js";
 import { mainBox, areaBox } from "./map/core/mainbox.js";
 import { boxPolygon, unionBox, clipToArea, outsideArea, areaOutline, insideOnly, featureInArea, inArea } from "./shared/area.js";
+import { pause } from "./shared/pause.js";
 import { labelGeoJSON, labelColor, backdropAreas, labelText, mergeLines, ownColor } from "./map/core/labels.js";
 import { corridors, sideBySide } from "./map/core/bundle.js";
 import { joinPieces } from "./map/core/joined.js";
@@ -2651,6 +2652,8 @@ async function fetchLayers(ids, { suggest = false, offerParts = false } = {}) {
     renderPanel();
     if ((suggest === true || suggest?.has?.(id)) && state.data.has(id)) suggestPlaces(l);
   }));
+  // (A turn for the page before the map is saved with its picture, #959: still busy.)
+  await pause();
 }
 
 // `suggest`, `offerParts`: see fetchLayers.

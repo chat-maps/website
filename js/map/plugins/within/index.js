@@ -51,6 +51,23 @@ const wantsOne = (f) => !text(f.properties.name) && !ownStandIn(f.properties) &&
 /** Whether a feature gets a stand-in from what it's in: as wantsOne, and not itself a kind of area that names others. */
 export const wantsContainer = (f) => wantsOne(f) && !isContainer(f.properties);
 
+// The areas ([{ box, … }]) whose box may hold a point, in their order: by cells of CELL
+// degrees, each with the areas whose box meets it, so a thing is tested against the few
+// near it, not all (Ontario: 44,000 parks, each against every mall, #959).
+const CELL = 0.25;
+function byCell(areas) {
+  const cells = new Map(), at = (v) => Math.floor(v / CELL);
+  for (const a of areas) {
+    const [w, s, e, n] = a.box;
+    for (let i = at(w); i <= at(e); i++) for (let j = at(s); j <= at(n); j++) {
+      const k = i * 4096 + j;
+      if (!cells.has(k)) cells.set(k, []);
+      cells.get(k).push(a);
+    }
+  }
+  return ([x, y]) => cells.get(at(x) * 4096 + at(y)) || [];
+}
+
 /**
  * The named area each thing is inside: Map of feature -> { name, kind, ref },
  * by CONTAINERS' order, then the smallest.
@@ -61,12 +78,13 @@ export function containersOf(things, found) {
     const c = isArea(f.geometry) && text(f.properties.name) && tests.find((t) => t.test(f.properties));
     return c ? [{ f, c, g: [f.geometry], size: areaOf(f.geometry), box: boxOf(f.geometry) }] : []; // g: one array, indexed once (issue #174)
   }).sort((a, b) => a.c.order - b.c.order || a.size - b.size);
+  const near = byCell(areas);
   const out = new Map();
   for (const t of things) {
     const pt = pointFor(t.geometry);
     if (!pt) continue;
     const [x, y] = pt;
-    const a = areas.find((a) => a.box[0] <= x && x <= a.box[2] && a.box[1] <= y && y <= a.box[3] && a.f.properties["@id"] !== t.properties["@id"] && inArea(pt, a.g));
+    const a = near(pt).find((a) => a.box[0] <= x && x <= a.box[2] && a.box[1] <= y && y <= a.box[3] && a.f.properties["@id"] !== t.properties["@id"] && inArea(pt, a.g));
     if (a) out.set(t, { name: text(a.f.properties.name), kind: a.c.kind, ref: ref(a.f) });
   }
   return out;
@@ -91,12 +109,13 @@ export function mallsOf(things, found) {
     .map((f) => ({ f, g: [f.geometry], size: areaOf(f.geometry), box: boxOf(f.geometry) })).sort((a, b) => a.size - b.size);
   const out = new Map();
   if (!malls.length) return out;
+  const near = byCell(malls);
   for (const t of things) {
     if (addressOf(t.properties) || isMall(t.properties) || isLine(t.geometry)) continue;
     const pt = pointFor(t.geometry);
     if (!pt) continue;
     const [x, y] = pt;
-    const m = malls.find((m) => m.box[0] <= x && x <= m.box[2] && m.box[1] <= y && y <= m.box[3] && m.f.properties["@id"] !== t.properties["@id"] && inArea(pt, m.g));
+    const m = near(pt).find((m) => m.box[0] <= x && x <= m.box[2] && m.box[1] <= y && y <= m.box[3] && m.f.properties["@id"] !== t.properties["@id"] && inArea(pt, m.g));
     if (m) out.set(t, { name: text(m.f.properties.name), ref: ref(m.f), address: addressOf(m.f.properties) });
   }
   return out;

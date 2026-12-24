@@ -157,6 +157,7 @@ import size from "./size/index.js";
 import chain from "./chain/index.js";
 import golf, { holes as golfHoles } from "./golf/index.js";
 import tags from "./tags/index.js";
+import { pause } from "../../shared/pause.js";
 
 // (sheet before file: a Google Sheet's link is a sheet, not a file.)
 // (tags last: any other plugin's field of a tag's name comes first, and wins: ownFieldsFirst.)
@@ -493,6 +494,8 @@ export function takeStepTimes() {
   return t;
 }
 
+const BIG_LAYER = 2000; // (features)
+
 /**
  * Run the layer's plugins over its features: facts in place, then the
  * layer's virtual tags kept to. Returns the features kept, the fields
@@ -502,7 +505,10 @@ export async function enrichLayer(features, layer, ctx) {
   const ps = pluginsFor(layer);
   const stats = {};
   const later = [];
+  // (Big layers: a turn for the page between plugins, and before what's drawn next, #959.)
+  const breathe = async () => { if (features.length >= BIG_LAYER) { await pause(); ctx.signal?.throwIfAborted(); } };
   for (const p of ps) {
+    await breathe();
     if (p.busy) ctx.onStep?.(p.busy);
     const t0 = performance.now();
     const r = (await p.enrich(features, { ...ctx, layer, set: setter(p.id) })) || {};
@@ -538,6 +544,7 @@ export async function enrichLayer(features, layer, ctx) {
       kept = kept.filter((f) => { const x = f.properties[key]; return Number.isFinite(x) && cmp(x); });
     }
   }
+  await breathe();
   return {
     features: kept,
     fields: fieldsFor(layer, ctx.bbox, kept),
