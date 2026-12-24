@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { smallAreaMarkers, markerSize } from "../js/map/core/markers.js";
+import { smallAreaMarkers, areaMarkers, dottedAt, markerSize } from "../js/map/core/markers.js";
 import { buildSVG } from "../js/map/core/svg.js";
 
 const sq = (x, y, d, id) => ({ type: "Feature", properties: { "@type": "way", "@id": id }, geometry: { type: "Polygon", coordinates: [[[x, y], [x + d, y], [x + d, y + d], [x, y + d], [x, y]]] } });
@@ -45,4 +45,17 @@ test("the legend goes in the corner asked for; at bottom right, above the credit
   const [xr] = at("tr"), [, yb] = at("bl"), [, ybr] = at("br");
   assert.ok(xr > 200 && yb > 200);
   assert.ok(ybr < yb); // clear of the credits
+});
+
+test("the map's dots, for every zoom at once: each till its area is about the dot's size", () => {
+  const at = (id, d) => sq(10, 50, d, id), px = (d, zoom) => (d / 360) * 512 * 2 ** zoom / Math.cos((50 * Math.PI) / 180);
+  const fc = { type: "FeatureCollection", features: [at(1, 1), at(2, 0.01), at(3, 0), { ...at(4, 1), properties: { _outside: true } }, { type: "Feature", properties: {}, geometry: { type: "Point", coordinates: [1, 1] } }, { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: [[0, 0], [1, 1]] } }, { type: "Feature", properties: {}, geometry: null }] };
+  const m = areaMarkers(fc, 20);
+  assert.deepEqual(m.features.map((f) => f.properties._ref), ["way/1", "way/2", "way/3"]);
+  const [big, small, none] = m.features.map((f) => f.properties._to);
+  assert.deepEqual(m.features[1].geometry.coordinates.map((x) => +x.toFixed(3)), [10.005, 50.005]);
+  for (const [d, to] of [[1, big], [0.01, small]]) assert.ok(px(d, to) > 13 && px(d, to) < 30, `${px(d, to)} px at ${to}`);
+  assert.equal(none, 30); // (no size at all: always)
+  assert.deepEqual([0, big - 1, big, small, 22].map((z) => dottedAt(m, z + 0.9)), [3, 3, 2, 1, 1]);
+  assert.equal(areaMarkers(null, 20).features.length, 0);
 });
