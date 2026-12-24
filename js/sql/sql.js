@@ -551,7 +551,7 @@ function showProvenance({ source, built }) {
   const at = new Date(source.timestamp);
   const date = Object.assign(document.createElement("span"), { textContent: `data as of ${at.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}` });
   const name = (u) => String(u).replace(/\/+$/, "").split("/").pop();
-  date.title = [`OpenStreetMap revision ${source.revision}`, `${source.timestamp.replace("T", " ").replace(".000Z", "Z")} (UTC)`, `build ${name(GOBLIN_URL)}, names ${name(NAMES_URL)}`].join("\n");
+  date.title = [`OpenStreetMap revision ${source.revision}`, `${source.timestamp.replace("T", " ").replace(/:\d\d(\.\d+)?Z$/, "")} UTC`, `build ${name(GOBLIN_URL)}, names ${name(NAMES_URL)}`].join("\n");
   box.replaceChildren(date);
   if (built?.commit) {
     const a = Object.assign(document.createElement("a"), { href: `https://github.com/chat-maps/website/commit/${built.commit}`, textContent: built.commit.slice(0, 7), target: "_blank", rel: "noopener" });
