@@ -62,3 +62,16 @@ test("nearest(): close by, the same as every one's distance, sorted", () => {
   const all = feats.filter((f) => f.tags.amenity === "cafe").map((f) => [f.tags.name, Math.hypot(f.lon, f.lat)]).sort((a, b) => a[1] - b[1]).slice(0, 25).map((x) => x[0]);
   assert.deepEqual(new Set(got), new Set(all));
 });
+
+// A query's cells kept for the next (a grid's rerun asked the reader for each again): the
+// same answers, no reads.
+test("nearest(): run again, its cells from the last run, no reads", () => {
+  const sql = "select osm, name, round(distance) from nearest('amenity=cafe', ?, 5, 2000) order by 3, 1";
+  const first = run(sql), n = asks;
+  assert.ok(n > 0);
+  assert.deepEqual(run(sql), first);
+  assert.equal(asks, 0);
+  // (Another kind's: read.)
+  run("select osm, name from nearest('amenity=hospital', ?, 1, 100000)");
+  assert.ok(asks > 0);
+});

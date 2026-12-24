@@ -795,7 +795,7 @@ export function installTables(sqlite3, db, ask, scans) {
   // the same rows). Held for later queries too, the last HELD.
   const HELD = 4, HOLD_ROWS = 200000;
   const held = new Map(); // key -> { region, b, text, grid, cell }
-  let seen = { scans: null, boxes: [], counts: new Map(), cells: new Map() }; // (this query's)
+  let seen = { scans: null, boxes: [], counts: new Map() }; // (this query's)
   const meets = (a, b) => a[0] <= b[2] && a[2] >= b[0] && a[1] <= b[3] && a[3] >= b[1];
   const holds = (outer, b) => b[0] >= outer[0] && b[2] <= outer[2] && b[1] >= outer[1] && b[3] <= outer[3];
   // A batch's text columns (and its shape_bin, first, on a multiple of 4: its starts in
@@ -963,7 +963,7 @@ export function installTables(sqlite3, db, ask, scans) {
       freeText(cur);
       Object.assign(cur, { batch: null, list: [], i: 0, width, cols: used });
       // (A new query: what this one has read, afresh.)
-      if (!scans.length || seen.scans !== scans[0]) seen = { scans: scans[0] ?? null, boxes: [], counts: new Map(), cells: new Map() };
+      if (!scans.length || seen.scans !== scans[0]) seen = { scans: scans[0] ?? null, boxes: [], counts: new Map() };
       const hkey = plan.rules ? `[${JSON.stringify(plan.rules)},${fk.json}]` : null;
       cur.done = (!!bbox && (bbox[0] > bbox[2] || bbox[1] > bbox[3])) || eqs.some(([, v]) => v == null || v === "") || places.some((p) => p.empty) || crossesNull || !!plan.none;
       const ring = crossing.length > 0;
@@ -1359,6 +1359,7 @@ export function installTables(sqlite3, db, ask, scans) {
   // doubled till the circle's box is at most NSPAN of them across (#858: a 100 km circle had
   // been tens of thousands of 1 km cells, a request each, 13 s; now a few).)
   const NCELL = 0.01, NSPAN = 8;
+  const ncells = new Map(), NKEPT = 12; // (key -> byCells' reader, oldest first)
   const boxAround = ([x, y], m) => { const dy = m / (R * rad), dx = dy / Math.max(0.01, Math.cos(y * rad)); return [x - dx, y - dy, x + dx, y + dy]; };
   function nearest(cur, idxNum, argc, argv) {
     const vals = capi.sqlite3_values_to_js(argc, argv), { cons, used } = nplans[idxNum];
@@ -1374,7 +1375,7 @@ export function installTables(sqlite3, db, ask, scans) {
     if (!pt || !k || plan.none) return;
     const fields = [...new Set([...used.filter((c) => c !== "distance").flatMap(fieldsOf), ...plan.need, "x", "y"])];
     const hkey = JSON.stringify([plan.rules, fields]);
-    if (!scans.length || seen.scans !== scans[0]) seen = { scans: scans[0] ?? null, boxes: [], counts: new Map(), cells: new Map() };
+    if (!scans.length || seen.scans !== scans[0]) seen = { scans: scans[0] ?? null, boxes: [], counts: new Map() };
     const log = { table: "nearest", key: Object.entries(plan.rules[0])[0].join("="), areas: 1, read: 1, unit: "circle", places: [`${max} m of a point`], times: 1 };
     if (cur.log && scans.includes(cur.log) && cur.log.key === log.key && cur.log.places.join() === log.places.join()) cur.log.times++;
     else { cur.log = log; scans.push(log); }
@@ -1387,8 +1388,17 @@ export function installTables(sqlite3, db, ask, scans) {
       for (let i = 0; i < b.n; i++) if (!plan.test || plan.test(b, i)) out.push({ b, i, p: [b.cols.x[i] / E7, b.cols.y[i] / E7] });
       return out;
     };
-    // (Each size's cells kept apart: level L, NCELL * 2^L degrees.)
-    const cellsAt = (L) => { const key = `${hkey}|${L}`; return seen.cells.get(key) || seen.cells.set(key, geo.byCells(get, NCELL * 2 ** L, new Map(), HOLD_ROWS)).get(key); };
+    // (Each size's cells kept apart: level L, NCELL * 2^L degrees. Kept for later queries
+    // too, the last NKEPT, as a join's held reads are: a grid's rerun, a few thousand
+    // points each nearest a few kinds, had asked the reader for every cell again.)
+    const cellsAt = (L) => {
+      const key = `${hkey}|${L}`;
+      let c = ncells.get(key);
+      if (c) ncells.delete(key); else c = geo.byCells(get, NCELL * 2 ** L, new Map(), HOLD_ROWS);
+      ncells.set(key, c);
+      for (const k of ncells.keys()) { if (ncells.size <= NKEPT) break; ncells.delete(k); }
+      return c;
+    };
     const read = (r) => {
       const box = boxAround(pt, r);
       if (h) { cur.log.held = true; return heldIn(h, box).filter((i) => !plan.test || plan.test(h.b, i)).map((i) => ({ b: h.b, i, p: [h.b.cols.x[i] / E7, h.b.cols.y[i] / E7] })); }
