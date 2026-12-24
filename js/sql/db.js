@@ -5,6 +5,7 @@ import sqlite3InitModule from "https://cdn.jsdelivr.net/npm/@sqlite.org/sqlite-w
 import { installTables } from "./tables.js";
 import { tagsRewritten } from "./tageq.js";
 import { asRun } from "./shapesql.js";
+import { resultCount } from "./sqltokens.js";
 
 const WAIT_MS = 120000;
 let port, ctrl, data, db;
@@ -108,6 +109,16 @@ function textOf(heap, at, len) {
   }
   return s;
 }
+// The database as it was opened, before each query: what an earlier one made (tables,
+// views, triggers, in main or temp) dropped, and what it attached detached. (The tables of
+// tables.js are eponymous: in no schema.)
+function fresh() {
+  for (const name of db.selectValues("select name from pragma_database_list where name not in ('main', 'temp')")) db.exec(`detach "${name.replaceAll('"', '""')}"`);
+  for (const schema of ["temp", "main"]) {
+    const made = db.selectArrays(`select type, name from ${schema}.sqlite_schema where type in ('view', 'trigger', 'table') and name not like 'sqlite\\_%' escape '\\' order by type = 'table'`);
+    for (const [type, name] of made) db.exec(`drop ${type} if exists ${schema}."${name.replaceAll('"', '""')}"`);
+  }
+}
 onmessage = async ({ data: m }) => {
   if (m.port) {
     port = m.port;
@@ -126,8 +137,11 @@ onmessage = async ({ data: m }) => {
   const t0 = performance.now();
   let out;
   try {
+    fresh();
     const columns = [];
     const rows = [];
+    const n = resultCount(m.sql);
+    if (n > 1) throw new Error(`one query at a time: this has ${n} that give rows, and the page shows one result. To show them together, join them with union all (and a layer column, to tell them apart on the map)`);
     const { sql, names } = asRun(db, tagsRewritten(db, m.sql));
     db.exec({ sql, ...(m.bind ? { bind: m.bind } : {}), rowMode: "stmt", columnNames: columns, callback: (st) => { rows.push(rowOf(st.pointer)); } });
     out = { id: m.id, columns: names || columns, rows, scans };
