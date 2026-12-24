@@ -51,7 +51,7 @@ import { offerKind, selfKind, cutThings, cutAreas, areaCandidates, offers, compl
 import { formatLength, formatArea } from "./shared/measure.js";
 import { offerFor, loadChoice, restOutline, isBig, BIG_BYTES, readParts, countOf, kmBetween, heldWith, cardOn } from "./map/core/parts.js";
 import { downtownOf, circlePart, circleOutline, resized, MIN_KM, MAX_KM } from "./map/core/downtown.js";
-import { manyCorners, firstZoom, inDetail, sentDetail, moreDetail } from "./map/core/detail.js";
+import { manyCorners, firstZoom, inDetail, sentDetail, moreDetail } from "./pages/detail.js";
 import { forMap, fullProperties } from "./map/core/mapdata.js";
 import { coarseIn, withShapes, metresPerPixel } from "./map/core/coarse.js";
 import { nameSearch } from "./map/core/namesearch.js";
@@ -437,7 +437,7 @@ function sendData(id, data, { add = false } = {}) {
   return true;
 }
 // A layer's features to the map: a big one's with only the detail to see all of it at once
-// (js/map/core/detail.js), and more round the view after (detailView).
+// (js/pages/detail.js), and more round the view after (detailView).
 const details = new Map(); // layer id -> what's been sent of it (sentDetail)
 function sendLayer(id, fc, opts) {
   const src = "u:" + id;
