@@ -2,9 +2,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { makeFilter } from "../js/map/core/filters.js";
+import { makeFilter } from "../js/shared/filters.js";
 import { parseAddress, addressPrefix, streetKey, addressMatches, pinNameIn, pinTextIn, namedPins, pinsForName, nameSuggestions, pinRemoval, pinRename, pinAt, pinsSVG, pinsGeoJSON, suggestionLines, withAreaPlaces, crossingIn, crossingPins } from "../js/map/core/pins.js";
-import { houseNumbers } from "../js/map/core/filters.js";
+import { houseNumbers } from "../js/shared/filters.js";
 import { prepareCatalog } from "../js/map/core/catalog.js";
 import { emptySpec, featureToLayer } from "../js/map/core/spec.js";
 import { interpret } from "../js/map/core/interpret.js";

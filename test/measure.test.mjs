@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { throughPlugins, popupRows, SKI_RUNS, LIFTS } from "./plugins.helper.mjs";
-import { lineLength, geometryArea, measure, formatLength, formatArea } from "../js/map/core/measure.js";
+import { lineLength, geometryArea, measure, formatLength, formatArea } from "../js/shared/measure.js";
 import { joinPieces } from "../js/map/core/joined.js";
 import { summarize } from "../js/map/core/featureinfo.js";
 

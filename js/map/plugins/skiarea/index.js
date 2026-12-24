@@ -8,8 +8,8 @@
 // vertical drop (from heights, once drawn); the panel sorts by any of them.
 
 import { boxesOver } from "../../core/near.js";
-import { inArea } from "../../core/area.js";
-import { lineLength } from "../../core/measure.js";
+import { inArea } from "../../../shared/area.js";
+import { lineLength } from "../../../shared/measure.js";
 import { DIFFICULTIES, inEurope, palette, NO_DIFFICULTY_COLOR } from "../pistes/runs.js";
 
 const ref = (f) => `${f.properties["@type"]}/${f.properties["@id"]}`;

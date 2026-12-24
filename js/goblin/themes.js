@@ -39,7 +39,7 @@ export const MIN_USES = 10;
 export const WORD = /^[a-z][a-z_]{0,39}(;[a-z][a-z_]{0,39})*$/;
 
 // ---------- way names ----------
-// The names filter (js/map/core/filters.js, for js/map/core/gaps.js) looks for ways by their
+// The names filter (js/shared/filters.js, for js/map/core/gaps.js) looks for ways by their
 // whole name, often hundreds of names at once: so many that per-theme Bloom filters (heads had them before #406) said yes
 // in nearly every theme. A tile also holds, apart from its head and read only for
 // that filter, each theme's way names as sorted 32-bit hashes: [count per theme,

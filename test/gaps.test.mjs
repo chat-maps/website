@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { looseEnds, gapFillers } from "../js/map/core/gaps.js";
-import { makeFilter } from "../js/map/core/filters.js";
+import { makeFilter } from "../js/shared/filters.js";
 
 const way = (id, name, coords, tags = {}) => ({ type: "Feature", geometry: { type: "LineString", coordinates: coords }, properties: { "@type": "way", "@id": id, name, ...tags } });
 

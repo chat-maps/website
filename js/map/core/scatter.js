@@ -4,7 +4,7 @@
 // later (#16). Seeded by the area's id: the same area always gets the same
 // points, so nothing moves between reloads.
 
-import { ringBox } from "./area.js";
+import { ringBox } from "../../shared/area.js";
 
 // A small, fast seeded random generator (mulberry32): numbers in [0, 1).
 export function seeded(seed) {

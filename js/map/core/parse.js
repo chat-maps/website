@@ -7,7 +7,7 @@
 
 import { spotThings, tokenize, stem, formatTags, GENERIC, search } from "./catalog.js";
 import { resolveColor, colorName } from "./colors.js";
-import { normalize } from "./places.js";
+import { normalize } from "../../shared/places.js";
 import { isStopLayer } from "./spec.js";
 import { faithTags } from "./faiths.js";
 import { figurePhrases, figureLevels } from "../plugins/index.js";
@@ -185,7 +185,7 @@ export function parseRequest(catalog, spec, text, places = []) {
   };
   const free = (i, n) => [...Array(n).keys()].every((k) => i + k < words.length && !kind[i + k]);
 
-  // Places, as spotted by the app (js/map/core/places.js).
+  // Places, as spotted by the app (js/shared/places.js).
   const label = (p) => `${p.name}${p.context ? `, ${p.context}` : ""}`;
   const placeHits = [];
   // The area's own places count as said too ("drop west vancouver"), and

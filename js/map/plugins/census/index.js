@@ -15,7 +15,7 @@
 
 import { scatter, seedOf } from "../../core/scatter.js";
 import { makeDots, dotLevels, levelOf } from "../../core/dots.js";
-import { featureInArea } from "../../core/area.js";
+import { featureInArea } from "../../../shared/area.js";
 import { DOT_SETS, setCounts, dotSetIn, dotFields, perDotText } from "./dots.js";
 const BASE = "https://files.furfle.com/census";
 const VERSION = "v1";

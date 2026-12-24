@@ -13,8 +13,8 @@ import { kindsOf, kindsFor, kindKeysFor, spansKeys, inKinds, KEYS } from "../js/
 
 // A copy made with fewer keys: without aerialway.
 const FEWER = KEYS.filter((k) => k !== "aerialway");
-import { matchRules } from "../js/map/core/rules.js";
-import { layerFilter } from "../js/map/core/filters.js";
+import { matchRules } from "../js/shared/rules.js";
+import { layerFilter } from "../js/shared/filters.js";
 import { goblin } from "./goblin.helper.mjs";
 import { unpackSync } from "../tools/goblin/unpack.mjs";
 

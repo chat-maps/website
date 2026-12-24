@@ -11,7 +11,7 @@ import { DIFFICULTIES, LABELS, palette, inEurope, NO_DIFFICULTY_COLOR, PISTE_COL
 import { SKI_AREAS } from "../skiareas.js";
 import { esc, humanize } from "../../core/featureinfo.js";
 import { boxesAround } from "../../core/near.js";
-import { inArea } from "../../core/area.js";
+import { inArea } from "../../../shared/area.js";
 import { boxOf, areaOf } from "../../core/adjoin.js";
 import { pointFor } from "../inside/index.js";
 

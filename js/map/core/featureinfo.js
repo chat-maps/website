@@ -2,7 +2,7 @@
 // it is, the few tags most worth reading first, then all its tags. Also
 // which features lie under a click, for "what's here?" (right-click).
 
-import { formatLength, formatArea } from "./measure.js";
+import { formatLength, formatArea } from "../../shared/measure.js";
 
 export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 export const link = (href, text) => (/^https?:\/\//i.test(href) ? `<a href="${esc(href)}" target="_blank" rel="noopener">${esc(text)}</a>` : esc(text));
@@ -181,7 +181,7 @@ export function summarize(props, { catalog, fields = [], colorBy = "" } = {}) {
     }
     if (label === "route") pluginRows("top");
   }
-  // Measured from the shape (js/map/core/measure.js). A line OSM has in pieces
+  // Measured from the shape (js/shared/measure.js). A line OSM has in pieces
   // (js/map/core/joined.js): the whole's length; the tags are this piece's.
   if (props._partOf) rows.push(["part of", esc(props._partOf), "the runs (or lines) with names this stretch joins up, in OpenStreetMap"]);
   const PIECES = "ways (and the route holding them) with this name that meet, highlighted together; the tags below are this piece's";

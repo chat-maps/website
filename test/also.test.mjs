@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { prepareCatalog, formatTags } from "../js/map/core/catalog.js";
 import { emptySpec, applyActions, setConcept, setCustomTags, layerKey, describeLayer } from "../js/map/core/spec.js";
 import { parseRequest } from "../js/map/core/parse.js";
-import { layerFilter } from "../js/map/core/filters.js";
+import { layerFilter } from "../js/shared/filters.js";
 import { describeQuery } from "../js/map/core/data.js";
 import { toDoc, fromDoc } from "../js/map/core/mapdoc.js";
 import { withBrands } from "../js/map/core/brands.js";

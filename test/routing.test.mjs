@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { buildGraph, distancesFrom, walkTo, route, WALK_RULES } from "../js/map/core/routing.js";
 import { nearestWalk, distanceTo } from "../js/map/core/distance.js";
-import { matchRules } from "../js/map/core/rules.js";
+import { matchRules } from "../js/shared/rules.js";
 
 const near = (a, b, tol = 3) => assert.ok(Math.abs(a - b) <= tol, `${a} ≈ ${b}`);
 // About 111 m per 0.001° of latitude; at 43.45° N, about 80.7 m per 0.001° of longitude.

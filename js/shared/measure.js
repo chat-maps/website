@@ -2,7 +2,7 @@
 // them), for the popup: a line's length, a whole run's (js/map/core/joined.js), an
 // area's size.
 
-import { toCell, fromCell } from "../../goblin/codec.js";
+import { toCell, fromCell } from "../goblin/codec.js";
 
 const R = 6371008.8; // mean Earth radius, m
 const rad = (d) => (d * Math.PI) / 180;

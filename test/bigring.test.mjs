@@ -2,7 +2,7 @@
 // stack: "add lake" in Kitchener failed with "Maximum call stack size exceeded".
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { featureInArea } from "../js/map/core/area.js";
+import { featureInArea } from "../js/shared/area.js";
 import { polygonLabelPoint } from "../js/map/core/labels.js";
 import { scatter } from "../js/map/core/scatter.js";
 

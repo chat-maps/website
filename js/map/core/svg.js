@@ -224,7 +224,7 @@ export function buildSVG({ title, subtitle = "", bounds, width, height, backgrou
   // Sizes for the map's zoom, as on screen (js/map/core/zoom.js); none given: as the layers say.
   const scale = zoom === null ? 1 : zoomFactor(zoom);
   const P = makeProjector(bounds, width, height);
-  // Parts of lines outside the area (_outside, see js/map/core/area.js) are drawn thin and grey.
+  // Parts of lines outside the area (_outside, see js/shared/area.js) are drawn thin and grey.
   const part = (l, outside) => l.geojson && { ...l.geojson, features: l.geojson.features.filter((f) => !!f.properties?._outside === outside) };
   const layers = all.map((l) => ({ ...l, geojson: part(l, false), outside: part(l, true) }));
   const parts = [

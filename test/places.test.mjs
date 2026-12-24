@@ -1,4 +1,4 @@
-// Tests for js/map/core/places.js: unit tests, plus checks against the real
+// Tests for js/shared/places.js: unit tests, plus checks against the real
 // index (named by the pointer in R2; see tools/local-places.mjs).
 // The search itself is data-places' (src/search.js), tested there: these are
 // the app's ranking and merging on top of it, describePlace, spotPlaces and
@@ -7,7 +7,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { localPlacesFetch } from "../tools/local-places.mjs";
-import { normalize, describePlace, mergeLookalikes, searchPlaces, findPlaces, spotPlaces, cutShort } from "../js/map/core/places.js";
+import { normalize, describePlace, mergeLookalikes, searchPlaces, findPlaces, spotPlaces, cutShort } from "../js/shared/places.js";
 
 test("normalize", () => {
   assert.equal(normalize("  Saint-Jérôme (Québec) "), "saint jerome quebec");
@@ -177,7 +177,7 @@ test("spotPlaces: after \"add\" or \"in\", a park or university by the start of 
 });
 
 test("the place index pointer is in this site's bucket", async () => {
-  const { PLACES } = await import("../js/map/core/places.js");
+  const { PLACES } = await import("../js/shared/places.js");
   const { PUBLIC } = await import("../tools/media.mjs");
   assert.equal(PLACES, `${PUBLIC}/site/places/latest.json`);
 });

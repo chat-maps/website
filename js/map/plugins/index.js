@@ -38,7 +38,7 @@
 //                 ctx.bbox: GeoJSON features, each with properties "@type"
 //                 (the plugin's id) and "@id" (unique in the plugin), and
 //                 whole geometry (the area is kept after, as for OSM layers);
-//                 ctx.area: the area's outline (js/map/core/area.js), when known,
+//                 ctx.area: the area's outline (js/shared/area.js), when known,
 //                 for what's fitted to it (census dots: how many per dot)
 //
 //   dotsIn(text)  a layer of dots a message asks for ("renters and owners
@@ -74,7 +74,7 @@
 // applies to it; after features, everything runs as for OSM layers.
 //
 // ctx: { bbox, layer, signal, osm(bbox or [bbox, ...], rules), addresses(bbox, numbers), heightAt(point, zoom), outlineOf(osm) }:
-// osm queries the GOB with js/map/core/rules.js rules; addresses, for features with
+// osm queries the GOB with js/shared/rules.js rules; addresses, for features with
 // any of those house numbers; outlineOf, a place's outline from the boundary
 // file ("r123": a (Multi)Polygon or null); heightAt and outlineOf may be missing (tests).
 //

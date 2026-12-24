@@ -5,13 +5,13 @@
 //   tileCount {bbox} -> how many tiles the box needs
 //   tileBytes {bbox} -> how many bytes (compressed) those tiles are
 //   query {q}      -> a FeatureCollection with stats; q.filter names the test
-//                     (js/map/core/filters.js makeFilter); with q.area, only what's in it
+//                     (js/shared/filters.js makeFilter); with q.area, only what's in it
 //   cancel         -> stop query `id`
 
 import { openGob, DEFAULT_GOB_URL, GobChangedError } from "../../gob/index.js";
 import { cacheStore } from "./tilestore.js";
-import { makeFilter } from "./filters.js";
-import { keepInArea } from "./area.js";
+import { makeFilter } from "../../shared/filters.js";
+import { keepInArea } from "../../shared/area.js";
 
 const store = cacheStore();
 let gobPromise = null;

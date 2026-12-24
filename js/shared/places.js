@@ -5,12 +5,12 @@
 // places in a chat message (spotPlaces, findPlaces). normalize is
 // data-places': how a query and a name are compared.
 
-import { normalize, searchPlaces as searchIndex, REGION_ABBR } from "../../lib/data-places.js";
+import { normalize, searchPlaces as searchIndex, REGION_ABBR } from "../lib/data-places.js";
 import { withRangeFetch, rangeFetch } from "./rangefetch.js";
 import { CUT } from "./cut.js";
 
-// (Each read at its own address, so they come at once: js/map/core/rangefetch.js.)
-// From a region's cut (js/map/core/cut.js), its index: its pointer names its file from where
+// (Each read at its own address, so they come at once: js/shared/rangefetch.js.)
+// From a region's cut (js/shared/cut.js), its index: its pointer names its file from where
 // the pointer is.
 // (One fetch, as data-places keeps an opened index by it.)
 const cutFetch = (u, init) => rangeFetch(new URL(u, CUT_PLACES).href, init);

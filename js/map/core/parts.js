@@ -1,10 +1,10 @@
-import { boundaryOf } from "./boundaries.js";
+import { boundaryOf } from "../../shared/boundaries.js";
 import polygonClipping from "../../lib/polygon-clipping.js";
 
 // A big place's parts (issue #4): Toronto is 77 MB of map data, read for
 // every layer, and a crowded map. When a place is that big, the chat offers
 // its parts instead (former cities, wards, neighbourhoods), picked on the
-// map. The boundary file (js/map/core/boundaries.js) has them: each town's
+// map. The boundary file (js/shared/boundaries.js) has them: each town's
 // `sets` of parts (an admin level below it, or the places drawn as areas in
 // it), and its `children` (London's boroughs are places themselves). Where a
 // place's only sets have too many parts to list (Chicago's 79 community

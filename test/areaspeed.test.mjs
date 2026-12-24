@@ -3,7 +3,7 @@
 // settled by one point, not by sampling it.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { clipToArea, featureInArea } from "../js/map/core/area.js";
+import { clipToArea, featureInArea } from "../js/shared/area.js";
 import { containersOf } from "../js/map/plugins/within/index.js";
 
 // A detailed outline: a circle of radius 1 round (0, 0), with 20,000 points.

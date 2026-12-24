@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { enrichLayer, fitFields } from "../js/map/plugins/index.js";
 import { filterTest } from "../js/map/core/where.js";
-import { measure } from "../js/map/core/measure.js";
+import { measure } from "../js/shared/measure.js";
 import { joinPieces } from "../js/map/core/joined.js";
 
 let id = 0;

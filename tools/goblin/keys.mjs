@@ -23,7 +23,7 @@ export function queryKeys() {
   // The code's own: object keys and property reads in its rules and filters.
   const files = [];
   const add = (p) => (statSync(p).isDirectory() ? readdirSync(p).forEach((f) => add(join(p, f))) : p.endsWith(".js") && files.push(p));
-  for (const p of ["js/map/plugins", "js/map/core/filters.js", "js/map/core/rules.js", "js/map/core/routing.js", "js/map/core/featureinfo.js", "js/map/core/gaps.js", "js/map/core/data.js"]) add(join(root, p));
+  for (const p of ["js/map/plugins", "js/shared/filters.js", "js/shared/rules.js", "js/map/core/routing.js", "js/map/core/featureinfo.js", "js/map/core/gaps.js", "js/map/core/data.js"]) add(join(root, p));
   for (const f of files) {
     const src = readFileSync(f, "utf8");
     for (const m of src.matchAll(/["']([a-z][a-z0-9_:]*)["']\s*:/g)) keys.add(m[1]);

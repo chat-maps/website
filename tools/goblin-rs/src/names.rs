@@ -511,7 +511,7 @@ fn mall_phrase(name: &str) -> String {
     if MALL_WORDS.is_match(name) { name.to_string() } else { format!("{name} mall") }
 }
 
-/// js/map/core/area.js inArea([x, y], [g]): its box, then an odd count of crossings over all its rings.
+/// js/shared/area.js inArea([x, y], [g]): its box, then an odd count of crossings over all its rings.
 fn in_area(x: f64, y: f64, g: &Geom, b: &[f64; 4]) -> bool {
     if x < b[0] || x > b[2] || y < b[1] || y > b[3] {
         return false;
@@ -792,7 +792,7 @@ fn keep_rec(strings: &[String], tags: &[(u32, tiledec::Val)]) -> bool {
     })
 }
 
-/// pins.js's "named" filter (js/map/core/filters.js): a place pins suggest.
+/// pins.js's "named" filter (js/shared/filters.js): a place pins suggest.
 fn suggestable(tile: &Tile, r: &Rec) -> bool {
     let get = |k: &str| tile.get(r, k);
     let truthy = |k: &str| get(k).is_some_and(|v| !v.is_empty());
@@ -3647,7 +3647,7 @@ pub fn probe() {
             "cellOf" => serde_json::json!(cell_of(n(1), n(2), n(3) as u32)),
             "placeScore" => serde_json::json!(place_score(n(1) as u32, &s(2), n(3) as i64, n(4) as i64, n(5) as i64)),
             "log10" => serde_json::json!(jsmath::log10(n(1))),
-            // (A GeoJSON geometry's, #582: js/map/core/measure.js labelPoint.)
+            // (A GeoJSON geometry's, #582: js/shared/measure.js labelPoint.)
             "labelPoint" => {
                 use crate::geometry::Geom as G;
                 fn pt(v: &serde_json::Value) -> [f64; 2] {

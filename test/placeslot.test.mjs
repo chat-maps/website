@@ -9,7 +9,7 @@ import { localPlacesFetch } from "../tools/local-places.mjs";
 import { prepareCatalog } from "../js/map/core/catalog.js";
 import { emptySpec } from "../js/map/core/spec.js";
 import { interpret } from "../js/map/core/interpret.js";
-import { searchPlaces, NEARBY_KM } from "../js/map/core/places.js";
+import { searchPlaces, NEARBY_KM } from "../js/shared/places.js";
 
 const slot = (text) => {
   const s = placeSlot(text);

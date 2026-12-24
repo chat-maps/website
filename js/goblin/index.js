@@ -21,8 +21,8 @@ import { relationShape, memberThemes } from "./assemble.js";
 import { decodeRelationsRoot, relationBlock, codeIn, tileOf } from "./relations.js";
 import { decodeTagsRoot, decodeTagsPage, decodeTagsList, decodeTagsTable, tagsChunk, tagsIn, hashOf } from "./tags.js";
 import { tileBounds, bboxFromBox } from "../gob/mercator.js";
-import { labelPoint } from "../map/core/measure.js";
-import { GROUPS } from "../map/core/filters.js";
+import { labelPoint } from "../shared/measure.js";
+import { GROUPS } from "../shared/filters.js";
 import { reaches, widened } from "./reach.js";
 
 const TYPES = { n: "node", w: "way", r: "relation" };
@@ -1110,7 +1110,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
           // that alone, and the cut says so (left). A country's, its box over the region's.
           // A group's, #901, outline alone too, whether it reaches or not: a treaty's, a time
           // zone's, a route_master's, most of what a cut's huge shapes were. The map draws
-          // its members, not it, js/map/core/filters.js GROUPS.)
+          // its members, not it, js/shared/filters.js GROUPS.)
           const group = parts[0].type === "r" && GROUPS.has(parts[0].tags?.type);
           if (parts.c && COARSE && (group || !reaches(await loadBig(parts.c, []), near))) {
             ranges.push([parts.c.start, parts.c.length]);

@@ -9,7 +9,7 @@
 
 import { parseRequest } from "./parse.js";
 import { tokenize } from "./catalog.js";
-import { normalize } from "./places.js";
+import { normalize } from "../../shared/places.js";
 import { emptySpec } from "./spec.js";
 
 // Words that move the map, as js/map/core/interpret.js MOVE_TO reads them.

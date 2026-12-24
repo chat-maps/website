@@ -4,10 +4,10 @@
 // place next to the area that holds it (Electoral Area A, for UBC from
 // Vancouver), or the smallest place holding both (Lucas County, for Oak
 // Openings from Toledo). Outlines, parents and neighbours come from the
-// boundary file (js/map/core/boundaries.js). Pure apart from those reads.
+// boundary file (js/shared/boundaries.js). Pure apart from those reads.
 
-import { boundaryOf } from "./boundaries.js";
-import { inArea } from "./area.js";
+import { boundaryOf } from "../../shared/boundaries.js";
+import { inArea } from "../../shared/area.js";
 
 // Outlines in the boundary file are simplified to about 10 m: places closer
 // than this (about 50 m) touch.

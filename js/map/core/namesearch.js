@@ -3,8 +3,8 @@
 // from a block or two of the index instead of every tile of the area. Each area of the
 // index the map's box touches (js/goblin/names.js areasFor) is searched, side by side.
 import { openNames, nameFeature, addressFeature, cellsOf, likeliest, tierKeys, boxCells, plainStreet, LOCAL_ZOOM, LOCAL_MAX, NAMED_BLOCKS } from "../../goblin/names.js";
-import { norm } from "./filters.js";
-import { inArea } from "./area.js";
+import { norm } from "../../shared/filters.js";
+import { inArea } from "../../shared/area.js";
 
 // Whether a feature from the index is in the box and the area, by its point (a square's middle).
 const within = (f, bbox, area) => {

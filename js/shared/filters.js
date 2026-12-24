@@ -3,7 +3,7 @@
 // workers (tests). A query names its test: ["layer", layer, virtualKeys],
 // ["named"], ["address", "35"]… (makeFilter).
 
-import { matchTags } from "../../gob/index.js";
+import { matchTags } from "../gob/index.js";
 import { matchRules } from "./rules.js";
 
 /**
@@ -121,7 +121,7 @@ const FILTERS = {
   // Places that could take in what a layer has cut (js/map/core/expand.js):
   // boundaries of one admin level. (A plugin's own kind, ski areas: "rules".)
   containers: (level) => (tags, type) => type === "relation" && tags.boundary === "administrative" && String(tags.admin_level) === String(level),
-  // Tags matching rules (js/map/core/rules.js), for plugins' own queries (js/map/plugins/).
+  // Tags matching rules (js/shared/rules.js), for plugins' own queries (js/map/plugins/).
   rules: (rules) => matchRules(rules),
   // Ways with one of these names, to fill gaps in a layer's named lines (js/map/core/gaps.js).
   names: (names) => {
@@ -139,7 +139,7 @@ const FILTERS = {
   // building drawn in 3D (building:part), only the building.
   hereBounds: () => (tags, type) => isBoundary(tags, type) && tags.boundary === "administrative" && +tags.admin_level >= 7 && interesting(tags),
   // The same boundaries and parks' (national parks, protected areas), for
-  // outlines read from the boundary file (js/map/core/boundaries.js).
+  // outlines read from the boundary file (js/shared/boundaries.js).
   hereAreas: () => (tags, type) => isBoundary(tags, type) && interesting(tags) && ((tags.boundary === "administrative" && +tags.admin_level >= 7) || ["national_park", "protected_area"].includes(tags.boundary)),
   hereRest: () => (tags, type) => !isBoundary(tags, type) && !GROUPS.has(tags.type) && (tags["building:part"] ?? "no") === "no" && interesting(tags),
 };

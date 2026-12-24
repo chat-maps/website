@@ -3,7 +3,7 @@
 // users get.
 
 import { applyActions } from "./spec.js";
-import { findPlaces, spotPlaces, normalize, DESTINATIONS } from "./places.js";
+import { findPlaces, spotPlaces, normalize, DESTINATIONS } from "../../shared/places.js";
 
 // Kinds of place that can share their name with a park in them.
 const NEIGHBOURHOODS = new Set(["district", "neighbourhood", "suburb", "quarter", "borough", "ward"]);

@@ -2,7 +2,7 @@
 // OpenMapTiles schema's `transportation_name` layer): to tell apart, in the
 // pin suggestions, places that have no address (issue #129): "near King
 // Street West & Weber Street East". The GOB lookup the suggestions come from
-// leaves streets out (js/map/core/filters.js `named`), and the tiles are small
+// leaves streets out (js/shared/filters.js `named`), and the tiles are small
 // and mostly in the browser's cache already, for the map.
 
 import { decodeTile, geometryLines } from "./mvt.js";

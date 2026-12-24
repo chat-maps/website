@@ -6,13 +6,13 @@
 // (js/map/core/data.js fetchOutline) are the fallback. What's here is the app's:
 // what to offer when routes run past an area's edge.
 
-import { BOUNDARIES, boundaryOf as boundaryOfFile, parentsOf as parentsOfFile, neighboursOf as neighboursOfFile } from "../../lib/data-places.js";
+import { BOUNDARIES, boundaryOf as boundaryOfFile, parentsOf as parentsOfFile, neighboursOf as neighboursOfFile } from "../lib/data-places.js";
 import { withRangeFetch } from "./rangefetch.js";
 import { CUT } from "./cut.js";
 
 export { BOUNDARIES };
-// (Each read at its own address, so they come at once: js/map/core/rangefetch.js. From a
-// region's cut, js/map/core/cut.js, its boundaries.)
+// (Each read at its own address, so they come at once: js/shared/rangefetch.js. From a
+// region's cut, js/shared/cut.js, its boundaries.)
 const using = (opts = {}) => withRangeFetch(CUT && !opts.base ? { ...opts, base: `${CUT}/boundaries/` } : opts);
 export const boundaryOf = (osm, opts) => boundaryOfFile(osm, using(opts));
 export const parentsOf = (osm, opts) => parentsOfFile(osm, using(opts));

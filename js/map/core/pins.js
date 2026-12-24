@@ -4,7 +4,7 @@
 // Addresses are found in the OSM data itself (addr:housenumber and
 // addr:street), so they never leave the browser.
 
-import { NAME_KEYS, norm, houseNumbers } from "./filters.js";
+import { NAME_KEYS, norm, houseNumbers } from "../../shared/filters.js";
 
 export const PIN_COLOR = "#111827"; // Tailwind gray-900: unlike any layer colour
 
@@ -488,7 +488,7 @@ const AREA_KINDS = new Set(["neighbourhood", "suburb", "quarter", "district", "b
 
 /**
  * Pin suggestions with the neighbourhoods of the area whose name starts as
- * typed, from the place index (`places`: js/map/core/places.js searchPlaces):
+ * typed, from the place index (`places`: js/shared/places.js searchPlaces):
  * there are those OSM maps only as a boundary, which the features the
  * suggestions come from leave out (issue #131: Victoria's Downtown). They
  * come first, as what a place's name most likely means ("pin james" in

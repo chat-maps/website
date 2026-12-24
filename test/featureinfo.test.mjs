@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fieldsFor } from "../js/map/plugins/index.js";
 import { summarize, titleOf, kindOf, hitTest } from "../js/map/core/featureinfo.js";
-import { interesting } from "../js/map/core/filters.js";
+import { interesting } from "../js/shared/filters.js";
 import { prepareCatalog } from "../js/map/core/catalog.js";
 
 const catalog = prepareCatalog(JSON.parse(readFileSync(new URL("../data/catalog.json", import.meta.url), "utf8")));
@@ -93,7 +93,7 @@ test("layers found by name are labelled as OSM spells them", () => {
 });
 
 test("what's here: municipalities and neighbourhoods, not regions or counties (their outlines cost too much)", async () => {
-  const { makeFilter } = await import("../js/map/core/filters.js");
+  const { makeFilter } = await import("../js/shared/filters.js");
   const bounds = makeFilter(["hereBounds"]);
   const b = (level, name = "X") => ({ type: "boundary", boundary: "administrative", admin_level: String(level), name });
   assert.ok(bounds(b(8, "Victoria"), "relation"));
@@ -103,7 +103,7 @@ test("what's here: municipalities and neighbourhoods, not regions or counties (t
 });
 
 test("what's here: a building, not the pieces it's drawn in 3D with", async () => {
-  const { makeFilter } = await import("../js/map/core/filters.js");
+  const { makeFilter } = await import("../js/shared/filters.js");
   const rest = makeFilter(["hereRest"]);
   assert.ok(rest({ building: "yes", name: "British Columbia Parliament Buildings", office: "government" }, "relation"));
   assert.ok(!rest({ "building:part": "yes", height: "21", "roof:shape": "flat" }, "way"));
@@ -112,7 +112,7 @@ test("what's here: a building, not the pieces it's drawn in 3D with", async () =
 });
 
 test("what's here: not a country's land, a treaty or a country's defaults, whose boxes span the world", async () => {
-  const { makeFilter } = await import("../js/map/core/filters.js");
+  const { makeFilter } = await import("../js/shared/filters.js");
   const rest = makeFilter(["hereRest"]);
   assert.ok(!rest({ type: "land_area", name: "France (terres)", admin_level: "2", land_area: "administrative" }, "relation"));
   assert.ok(!rest({ type: "treaty", name: "Organization of the Black Sea Economic Cooperation" }, "relation"));

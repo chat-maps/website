@@ -13,7 +13,7 @@
 // sees them.
 
 import { listingAddress, addressMatches, numbersOf } from "./pins.js";
-import { houseNumbers } from "./filters.js";
+import { houseNumbers } from "../../shared/filters.js";
 import { esc } from "./featureinfo.js";
 
 // ---- its columns ----

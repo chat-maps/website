@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { goblin } from "./goblin.helper.mjs";
 const { openGoblin } = await import("../js/goblin/index.js");
-const { filterFor } = await import("../js/map/core/filters.js");
+const { filterFor } = await import("../js/shared/filters.js");
 
 // A lake of 4000 points and a river of 4000 (huge shapes both), and a small pond.
 const circle = (x, y, r, n) => Array.from({ length: n + 1 }, (_, i) => [x + r * Math.cos((i % n) / n * 2 * Math.PI), y + 0.5 * r * Math.sin((i % n) / n * 2 * Math.PI)]);

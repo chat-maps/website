@@ -23,9 +23,9 @@ const FILES = {
   "js/main.js": 'import { go } from "./map/core/data.js";\ngo();\n',
   "js/map/core/data.js": 'export function go() { globalThis.worker = new URL("./gobworker.js", import.meta.url); globalThis.goblin = new URL("../../goblin/worker.js", import.meta.url); return import("./later.js"); }\n',
   "js/map/core/later.js": "export const later = 1;\n",
-  "js/map/core/gobworker.js": 'import { filter } from "./filters.js";\nself.onmessage = (e) => postMessage(filter(e.data));\n',
-  "js/map/core/filters.js": "export const filter = (x) => x;\n",
-  "js/goblin/worker.js": 'import { filter } from "../map/core/filters.js";\nself.onmessage = (e) => postMessage(filter(e.data));\n',
+  "js/map/core/gobworker.js": 'import { filter } from "../../shared/filters.js";\nself.onmessage = (e) => postMessage(filter(e.data));\n',
+  "js/shared/filters.js": "export const filter = (x) => x;\n",
+  "js/goblin/worker.js": 'import { filter } from "../shared/filters.js";\nself.onmessage = (e) => postMessage(filter(e.data));\n',
   "tools/build.mjs": "// not served\n",
   "package.json": "{}\n",
 };
@@ -66,7 +66,7 @@ test("a change to the code gives its bundle a new name; the same code, the same 
   assert.notEqual(a.main, c.main);
   assert.equal(a.worker, c.worker);
   // A change to the worker alone renames it, and so the page's bundle that names it.
-  const d = await built({ ...FILES, "js/map/core/filters.js": "export const filter = (x) => [x];\n" });
+  const d = await built({ ...FILES, "js/shared/filters.js": "export const filter = (x) => [x];\n" });
   assert.notEqual(a.worker, d.worker);
   assert.notEqual(a.main, d.main);
 });

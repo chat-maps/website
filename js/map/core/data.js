@@ -3,7 +3,7 @@
 //
 // The reader runs in a worker (js/map/core/gobworker.js): decoding a day's first
 // tiles takes seconds, which would freeze the page. Queries name their test
-// (js/map/core/filters.js) rather than pass a function, and get back only what
+// (js/shared/filters.js) rather than pass a function, and get back only what
 // matches. Where there are no workers (tests), it runs here.
 
 import { openGob, DEFAULT_GOB_URL, GobChangedError } from "../../gob/index.js";
@@ -13,21 +13,21 @@ import { planned, plannedBy, sized } from "../../goblin/plan.js";
 import { cacheStore } from "./tilestore.js";
 import { enrichLayer, looksUp, virtualKeys, pluginsFor, placesOfKind, placesLike, sourcePlugin, describeSource } from "../plugins/index.js";
 import { mallPhrase } from "../plugins/within/index.js";
-import { makeFilter, filterFor, norm } from "./filters.js";
-import { keepInArea, inArea } from "./area.js";
+import { makeFilter, filterFor, norm } from "../../shared/filters.js";
+import { keepInArea, inArea } from "../../shared/area.js";
 import { looseEnds, gapFillers } from "./gaps.js";
 import { boxesAround, unionOf } from "./near.js";
 import { buildingOutlines } from "./buildingrels.js";
 import { WALK_RULES } from "./routing.js";
-import { boundaryOf, parentsOf } from "./boundaries.js";
-import { CUT } from "./cut.js";
+import { boundaryOf, parentsOf } from "../../shared/boundaries.js";
+import { CUT } from "../../shared/cut.js";
 import { mainBox } from "./mainbox.js";
 import { countryOf } from "./brands.js";
 
 // A place's parents' ids, nearest first; [] if it has no boundary.
 const parentIds = async (osm, opts) => ((await parentsOf(osm, opts)) ?? []).map((p) => p.osm);
 
-export { layerFilter } from "./filters.js";
+export { layerFilter } from "../../shared/filters.js";
 
 let gobPromise = null;
 let reopen = false; // a newer nightly build went live: open it
@@ -35,7 +35,7 @@ let reopen = false; // a newer nightly build went live: open it
 // Open the archive once and keep it until a newer nightly build replaces it.
 // Stored data from older builds is deleted then. The result: { info,
 // tileCount(bbox), query({ bbox, filter: [name, ...args], area, onProgress,
-// signal, maxExtraTiles }) }; with `area` (js/map/core/area.js), only the features
+// signal, maxExtraTiles }) }; with `area` (js/shared/area.js), only the features
 // in it come back.
 export function getGob() {
   gobPromise ||= (GOBLIN ? openWithGoblin() : typeof Worker === "undefined" ? openHere() : openWorker()).catch((err) => {
@@ -148,7 +148,7 @@ export function takeTraffic() {
 // from it, the rest from the GOB. ?data=gob reads everything from the GOB.
 // ?goblin=<name> picks another sidecar (files.furfle.com/site/goblin/<name>); on a local
 // server, ?goblinurl=<url> too (a build served by tools/serve.mjs --goblins:
-// /goblins/<name>), or ?cut=<url> (js/map/core/cut.js). (Where there's no page, in tests, the GOB.)
+// /goblins/<name>), or ?cut=<url> (js/shared/cut.js). (Where there's no page, in tests, the GOB.)
 const params = typeof location !== "undefined" ? new URLSearchParams(location.search) : new URLSearchParams();
 const local = typeof location !== "undefined" && ["localhost", "127.0.0.1"].includes(location.hostname);
 const GOBLIN = typeof location !== "undefined" && params.get("data") !== "gob";
@@ -161,7 +161,7 @@ export const usingGoblin = () => GOBLIN;
 // or ?names=<name> (files.furfle.com/site/goblin/<name>), or none with ?names=none; on a
 // local server, ?namesurl=<url> too. (Where there's no page, in tests, none.)
 const NAMES = params.get("names") === "none" ? null : /^[a-z0-9-]+$/.test(params.get("names") || "") ? params.get("names") : typeof location !== "undefined" ? "planet-names-20261223b" : null;
-// (A region's cut, js/map/core/cut.js: its own, tools/goblin/region.mjs.)
+// (A region's cut, js/shared/cut.js: its own, tools/goblin/region.mjs.)
 export const NAMES_URL = CUT && !params.has("names") && !params.has("namesurl") ? `${CUT}/names` : local && params.get("namesurl") && !params.has("names") ? params.get("namesurl") : NAMES && `https://files.furfle.com/site/goblin/${NAMES}`;
 
 async function openWithGoblin() {
@@ -405,7 +405,7 @@ export const tooLarge = (tiles, bytes) => tiles > MAX_TILES && (bytes === undefi
 // the worker fewer before each query).
 const sizes = new WeakMap(); // archive -> Map(bbox (and layer) -> Promise of { tooBig, tiles, bytes, reads })
 
-/** A layer's query, as js/map/core/filters.js makeFilter takes it. */
+/** A layer's query, as js/shared/filters.js makeFilter takes it. */
 const layerQuery = (layer) => ["layer", layer, virtualKeys(layer)];
 
 // What the worker said of a box, per opened archive: its tiles, their bytes, a layer's
@@ -529,7 +529,7 @@ async function checkSize(bbox, what, layer = null) {
 /**
  * The outline of a place from the place index: its OSM boundary relation's
  * (Multi)Polygon, or a park's or ski area's way, or null when it has none
- * ("n…" places). From the boundary file (js/map/core/boundaries.js: any size,
+ * ("n…" places). From the boundary file (js/shared/boundaries.js: any size,
  * simplified to about 10 m); else assembled from the tiles, unless it's too
  * large or can't be. Callers fall back to the place's box. `fetch`: for the
  * boundary file (tests).
@@ -707,7 +707,7 @@ export async function countryAt([x, y], countries, { signal, ...opts } = {}) {
  * A layer's features in the box, with the facts its plugins add
  * (js/map/plugins/): { geojson, fields (as js/map/plugins/ resolves them), stats,
  * later: a promise of more facts, or null }. `heightAt` (point, zoom): for
- * plugins that use heights. `area`: the area's outline (js/map/core/area.js), if known, for plugins that fit to it.
+ * plugins that use heights. `area`: the area's outline (js/shared/area.js), if known, for plugins that fit to it.
  * `onFirst(geojson)`: its features as read, to draw while its gaps are joined
  * and its plugins look things up (issue #286); not called when there's
  * nothing to wait for, or when what's drawn would change (a filter on a
@@ -907,7 +907,7 @@ export async function thingsIn(bbox, { signal, quick = false } = {}) {
  * The boundaries around a small box worth knowing (municipalities down to
  * neighbourhoods) and the national parks and protected areas it's in, for
  * "what's here?", with their OSM tags. Found in the box's tiles (read for
- * thingsIn already); outlines from the boundary file (js/map/core/boundaries.js),
+ * thingsIn already); outlines from the boundary file (js/shared/boundaries.js),
  * a few small reads each. Boundaries it hasn't got (or too big to fetch
  * quickly) are put together from the tiles, which is slow; parks it hasn't
  * got are left out. Regions, counties and the like are left out, being
