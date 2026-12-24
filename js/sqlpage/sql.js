@@ -7,6 +7,7 @@ import { toCSV, toGeoJSON, shapeColumn } from "../sql/export.js";
 import { paramsOf, strayParamsOf, valueOf, isViewport, viewportBox, viewportText, viewportOf, viewportShape, linkHashOf } from "../sql/params.js";
 import { chartable, lineChart } from "./chart.js";
 import { layerColors, rowKnobs, DEFAULT, MAP_MAX, mapCut } from "./layers.js";
+import { manyCorners, firstZoom, inDetail, sentDetail, moreDetail } from "../map/core/detail.js";
 import { EXAMPLES, thumbOf } from "./examples.js";
 import { openHelp, elsewhere, HELP_URL } from "./help.js";
 import { osmUrl } from "./cells.js";
@@ -97,8 +98,26 @@ function start() {
   // (The rows' shapes last drawn: a query done before the map's style loaded, a link's
   // run at once, is drawn once it has, not lost.)
   let onMap = { type: "FeatureCollection", features: [] };
+  // (Big results, #984, as the main map's big layers: their shapes with only the detail to
+  // see them all at once, then more round the view as it moves (js/map/core/detail.js). The
+  // rows, the table and the downloads keep their whole shapes.)
+  let detail = null; // what's been sent (sentDetail), and its features (fc)
+  const forMap = (fc) => {
+    if (!manyCorners(fc)) { detail = null; return fc; }
+    const zoom = firstZoom(fc);
+    const sent = inDetail(fc, zoom);
+    detail = { ...sentDetail(fc, zoom), fc };
+    return sent;
+  };
+  map.on("moveend", () => {
+    const src = map.getSource("rows");
+    if (!detail || !src) return;
+    const b = map.getBounds();
+    const update = moreDetail(detail.fc, detail, [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()], map.getZoom());
+    if (update.length) src.updateData({ update });
+  });
   map.on("load", () => {
-    map.addSource("rows", { type: "geojson", data: onMap });
+    map.addSource("rows", { type: "geojson", data: forMap(onMap) });
     // (Areas, then lines and areas' edges, then points: each shape as what it is.)
     // (Multi- too: collect()'s.)
     const is = (...t) => ["in", ["geometry-type"], ["literal", t]];
@@ -485,7 +504,7 @@ function start() {
     // (Rows the map left out: said, on the status line.)
     if (features.length && mapCut(rows.length)) $("status").textContent += ` · ${mapCut(rows.length)}`;
     onMap = { type: "FeatureCollection", features };
-    map.getSource("rows")?.setData(onMap);
+    map.getSource("rows")?.setData(forMap(onMap));
     if (features.length && !keepView) {
       const b = new maplibregl.LngLatBounds();
       const walk = (c) => (typeof c[0] === "number" ? b.extend(c) : c.forEach(walk));
