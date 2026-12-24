@@ -847,5 +847,6 @@ onmessage = async ({ data: m }) => {
       answer({ error: stopped ? "stopped" : String(e?.message || e) });
     }
   };
-  try { names = await names; postMessage({ ready: true }); } catch (e) { postMessage({ error: String(e?.message || e) }); }
+  // (With the data's provenance: its OSM source and the commit it was built from.)
+  try { names = await names; postMessage({ ready: true, source: names.index.source ?? null, built: names.index.built ?? null }); } catch (e) { postMessage({ error: String(e?.message || e) }); }
 };

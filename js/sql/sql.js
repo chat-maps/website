@@ -248,7 +248,7 @@ function start() {
 
   let ready = 0, asked = 0;
   const go = () => { if (++ready === 2) { busy(false); $("run-label").textContent = "Run"; location.hash === "#bench" ? bench() : run(); } };
-  reader.addEventListener("message", ({ data: m }) => m.ready && go());
+  reader.addEventListener("message", ({ data: m }) => { if (m.ready) { showProvenance(m); go(); } });
   // Each query's answer, by id; one at a time (the page waits for each).
   const waiting = new Map();
   db.onmessage = ({ data: m }) => {
@@ -540,4 +540,22 @@ function start() {
     try { await navigator.clipboard.writeText(url); $("copy").textContent = "Copied"; } catch { prompt("The link:", url); }
     setTimeout(() => ($("copy").textContent = "Copy link"), 1500);
   });
+}
+
+// The data's provenance, at the header's right: "data as of 23 Dec 2026 · 7ac9876", its date
+// the OSM planet's (the name index's source), the commit linked to GitHub; hovering the date,
+// its revision and whole timestamp, and the builds read.
+function showProvenance({ source, built }) {
+  const box = $("prov");
+  if (!source?.timestamp) return;
+  const at = new Date(source.timestamp);
+  const date = Object.assign(document.createElement("span"), { textContent: `data as of ${at.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}` });
+  const name = (u) => String(u).replace(/\/+$/, "").split("/").pop();
+  date.title = [`OpenStreetMap revision ${source.revision}`, `${source.timestamp.replace("T", " ").replace(/:\d\d(\.\d+)?Z$/, "")} UTC`, `build ${name(GOBLIN_URL)}, names ${name(NAMES_URL)}`].join("\n");
+  box.replaceChildren(date);
+  if (built?.commit) {
+    const a = Object.assign(document.createElement("a"), { href: `https://github.com/chat-maps/website/commit/${built.commit}`, textContent: built.commit.slice(0, 7), target: "_blank", rel: "noopener" });
+    a.title = "The commit this data was built from";
+    box.append(" · ", a);
+  }
 }
