@@ -1331,7 +1331,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       const reads = [];
       const todo = features.map((f) => [f, deferred.get(f)]).filter(([, d]) => d);
       const huge = todo.filter(([, d]) => d.huge);
-      await loadBigs(huge.flatMap(([, d]) => d.huge), reads, 6);
+      await loadBigs(huge.flatMap(([, d]) => d.huge), reads, MAX_REQUESTS);
       for (const [f, { r, huge: parts }] of huge) {
         signal?.throwIfAborted();
         const got = { g: r.g, o: r.o };
@@ -1737,7 +1737,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       if (!tips) {
         const wide = COARSE && bbox ? widened(bbox, COARSE.metres) : null;
         const test = [...shapes.filter(([, r, huge]) => mayMiss(huge.c, r.b, bbox)).map(([f, , huge]) => [f, huge.c]), ...coarseOnes.filter(([, r, c]) => mayMiss(c, r.b, bbox)).map(([f, , c]) => [f, c])];
-        await loadBigs(test.map(([, c]) => c), stats.reads, 6);
+        await loadBigs(test.map(([, c]) => c), stats.reads, MAX_REQUESTS);
         for (const [f, c] of test) if (!reaches(await loadBig(c, stats.reads), wide)) far.add(f);
         if (far.size) {
           stats.far = far.size;
@@ -1746,7 +1746,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
         }
       }
       // Huge shapes, for the features that matched (or their coarse outlines).
-      await loadBigs([...shapes.flatMap(([, , huge]) => huge), ...coarseOnes.map(([, , c]) => c)], stats.reads, 6);
+      await loadBigs([...shapes.flatMap(([, , huge]) => huge), ...coarseOnes.map(([, , c]) => c)], stats.reads, MAX_REQUESTS);
       // (An area's, or a line's with its length the build's, "@length", #948: else its shape's.)
       for (const [f, r, c, huge] of coarseOnes) {
         const g = await loadBig(c, stats.reads);
