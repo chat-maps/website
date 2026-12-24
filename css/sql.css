@@ -212,3 +212,7 @@ body.help-page { display: block; height: auto; }
 .strip.shrunk .strip-name { display: none; }
 .strip.shrunk { display: flex; gap: 10px; align-items: center; }
 .strip.shrunk .strip-head { margin: 0; }
+/* Autocomplete (#500): a list under the cursor in the SQL box. */
+.ac { position: fixed; z-index: 50; margin: 0; padding: 2px 0; list-style: none; background: #fff; border: 1px solid #d1d5db; border-radius: 6px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12); max-width: 32em; max-height: 14em; overflow-y: auto; font: 13px/1.4 ui-monospace, monospace; }
+.ac li { padding: 2px 10px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ac li[aria-selected="true"] { background: #e0e7ff; }

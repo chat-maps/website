@@ -10,6 +10,8 @@ import { layerColors, rowKnobs, DEFAULT, MAP_MAX, mapCut } from "./layers.js";
 import { EXAMPLES, thumbOf } from "./examples.js";
 import { openHelp, elsewhere, HELP_URL } from "./help.js";
 import { osmUrl } from "./cells.js";
+import { contextAt, wordsFor, placeText, insert } from "./complete.js";
+import { searchPlaces, describePlace, cutShort } from "../core/places.js";
 import { STRIP, SHRUNK, stripIndex } from "./strip.js";
 const $ = (id) => document.getElementById(id);
 const BUDGET = 5; // (MB: the budget input's default, sql.html)
@@ -524,6 +526,7 @@ function start() {
   $("strip-open").addEventListener("click", () => shrink(!$("strip").classList.contains("shrunk")));
   $("sql").addEventListener("input", () => { showParams(); mark(); leftStrip(); });
   $("run").addEventListener("click", () => (running ? stop() : run()));
+  autocomplete($("sql"));
   $("sql").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); if (!$("run").disabled) run(); } });
   const hash = location.hash === "#bench" ? new URLSearchParams() : new URLSearchParams(location.hash.slice(1));
   // A visit with no query of its own: the strip's first, as load() has it (run once started).
@@ -539,5 +542,83 @@ function start() {
     const url = `${location.origin}${location.pathname}${location.search}${linkHash()}`;
     try { await navigator.clipboard.writeText(url); $("copy").textContent = "Copied"; } catch { prompt("The link:", url); }
     setTimeout(() => ($("copy").textContent = "Copy link"), 1500);
+  });
+}
+
+// Autocomplete (#500): what complete.js offers where the cursor is (a word, or a place in
+// within()'s quotes, from the map's place search), in a list under the cursor. Up and down
+// to choose, Enter or Tab to take it, Escape to close; a click takes it too.
+function autocomplete(ta) {
+  const box = Object.assign(document.createElement("ul"), { className: "ac", hidden: true });
+  box.setAttribute("role", "listbox");
+  document.body.append(box);
+  let items = [], at = 0, seq = 0, timer = 0;
+  const hide = () => { box.hidden = true; items = []; seq++; clearTimeout(timer); };
+  const pick = (i) => { at = i; [...box.children].forEach((li, j) => li.setAttribute("aria-selected", String(j === i))); box.children[i]?.scrollIntoView({ block: "nearest" }); };
+  // (The cursor's place on the page: a copy of the textarea's text up to it, its last spot.)
+  const caret = (pos) => {
+    const cs = getComputedStyle(ta), m = document.createElement("div");
+    for (const k of ["font", "lineHeight", "letterSpacing", "padding", "border", "boxSizing", "tabSize"]) m.style[k] = cs[k];
+    Object.assign(m.style, { position: "absolute", visibility: "hidden", whiteSpace: "pre-wrap", overflowWrap: "break-word", width: `${ta.offsetWidth}px`, top: "0", left: "-9999px" });
+    m.textContent = ta.value.slice(0, pos);
+    const dot = document.createElement("span");
+    dot.textContent = "\u200b";
+    m.append(dot);
+    document.body.append(m);
+    const r = ta.getBoundingClientRect(), x = r.left + dot.offsetLeft - ta.scrollLeft, y = r.top + dot.offsetTop - ta.scrollTop + dot.offsetHeight;
+    m.remove();
+    return [Math.min(x, r.right - 40), Math.min(y, r.bottom)];
+  };
+  const show = (list, ctx) => {
+    if (!list.length) return hide();
+    items = list.map((it) => ({ ...it, ctx }));
+    box.replaceChildren(...items.map((it, i) => {
+      const li = Object.assign(document.createElement("li"), { textContent: it.label });
+      li.setAttribute("role", "option");
+      li.addEventListener("mousedown", (e) => { e.preventDefault(); take(i); });
+      return li;
+    }));
+    const [x, y] = caret(ta.selectionStart);
+    Object.assign(box.style, { left: `${x}px`, top: `${y + 2}px` });
+    box.hidden = false;
+    pick(0);
+  };
+  const update = () => {
+    const pos = ta.selectionStart;
+    const ctx = pos === ta.selectionEnd ? contextAt(ta.value, pos) : null;
+    clearTimeout(timer);
+    const mine = ++seq;
+    if (ctx?.kind === "word" && ctx.prefix.length >= 2) return show(wordsFor(ctx.prefix, ta.value).map((w) => ({ label: w, text: w })), ctx);
+    if (ctx?.kind !== "place" || ctx.prefix.trim().length < 2) return hide();
+    timer = setTimeout(async () => {
+      const found = await searchPlaces(ctx.prefix, { limit: 6 }).catch(() => []);
+      if (mine === seq) show(found.map((p) => ({ label: describePlace(p), place: p })), ctx);
+    }, 150);
+  };
+  const take = async (i) => {
+    const it = items[i];
+    if (!it) return;
+    const before = ta.value;
+    hide();
+    const text = it.place ? await placeText(it.place, searchPlaces, cutShort) : it.text;
+    if (ta.value !== before) return; // (typed on meanwhile)
+    const { sql, pos } = insert(before, it.ctx, text);
+    ta.value = sql;
+    ta.setSelectionRange(pos, pos);
+    ta.focus();
+    ta.dispatchEvent(new Event("input"));
+    hide();
+  };
+  ta.addEventListener("input", update);
+  ta.addEventListener("click", update);
+  ta.addEventListener("blur", hide);
+  ta.addEventListener("scroll", hide);
+  addEventListener("resize", hide);
+  ta.addEventListener("keydown", (e) => {
+    if (box.hidden) return;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); pick((at + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length); }
+    else if ((e.key === "Enter" || e.key === "Tab") && !e.metaKey && !e.ctrlKey && !e.shiftKey) { e.preventDefault(); e.stopImmediatePropagation(); take(at); }
+    else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); hide(); }
+    else if (e.key === "ArrowLeft" || e.key === "ArrowRight" || e.key === "Home" || e.key === "End") hide();
   });
 }
