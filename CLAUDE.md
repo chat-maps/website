@@ -6,7 +6,7 @@ Colin drafts blog posts in the Claude docs UI. Claude can offer editorial sugges
 
 Claude's a lovely bot, but its writing is stilted. For markdown files intended for humans: if one already exists, Claude edits it only when asked, and only as asked. If one does not exist, Claude may start one from scratch, but must put a `> [!CAUTION]` notice at the top saying it was LLM-generated and not human-reviewed. Claude may keep editing files that still carry that notice; only a human removes it. Blog posts and CLAUDE.md follow their own sections.
 
-The SQL page's help text (the prose in the website repo's `js/sql/help.js`) is human-written in the same way: Claude edits it only when asked, and only as asked.
+The SQL page's help text (the prose in the website repo's `js/sqlpage/help.js`) is human-written in the same way: Claude edits it only when asked, and only as asked.
 
 # Issues and PRs
 
