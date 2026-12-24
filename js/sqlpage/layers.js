@@ -3,6 +3,8 @@
 // `color` column, a row's own colour (any CSS colour), over its layer's. Neither: DEFAULT.
 // And a row's own `opacity` (0 to 1: an area's fill, a line, a point), `size` (pixels: a
 // point's radius, a line's or an outline's width) and `label` (text by it on the map).
+// And its `group`: the rows with its group picked out together when one is pointed at, on
+// the map or in the table (a route and its stops), the rest faded.
 
 export const DEFAULT = "#2563eb";
 // (The first DEFAULT: one layer looks as no layer does.)
@@ -32,8 +34,8 @@ export function layerColors(columns, rows) {
 // (opacity's and size's bounds: a number outside them is the nearest; not a number, none.)
 export const KNOBS = { opacity: [0, 1], size: [0, 40] };
 
-/** Each row's opacity, size and label: { opacity: [n|null], size: [n|null], label: [s|null] }
- *  (null: none, the map's default). */
+/** Each row's opacity, size, label and group: { opacity: [n|null], size: [n|null],
+ *  label: [s|null], group: [s|null] } (null: none, the map's default). */
 export function rowKnobs(columns, rows) {
   const out = {};
   for (const [k, [lo, hi]] of Object.entries(KNOBS)) {
@@ -42,6 +44,9 @@ export function rowKnobs(columns, rows) {
   }
   const l = columns.indexOf("label");
   out.label = rows.map((r) => (l >= 0 && r[l] != null && String(r[l]).trim() ? String(r[l]) : null));
+  // (A group as text: 8 and '8' one group.)
+  const g = columns.indexOf("group");
+  out.group = rows.map((r) => (g >= 0 && r[g] != null && String(r[g]).trim() ? String(r[g]) : null));
   return out;
 }
 

@@ -43,7 +43,11 @@ test("opacity, size and label: a row's own; outside the bounds, the nearest; not
   assert.deepEqual(k.opacity, [0.6, 1, null, null]);
   assert.deepEqual(k.size, [12, 0, null, 8]);
   assert.deepEqual(k.label, ["Alpine", null, "7", null]);
-  assert.deepEqual(rowKnobs(["shape"], [["{}"]]), { opacity: [null], size: [null], label: [null] });
+  assert.deepEqual(rowKnobs(["shape"], [["{}"]]), { opacity: [null], size: [null], label: [null], group: [null] });
+});
+
+test("a row's group: as text, so 8 and '8' are one; empty, none", () => {
+  assert.deepEqual(rowKnobs(["group"], [[8], ["8"], ["r123"], [" "], [null]]).group, ["8", "8", "r123", null, null]);
 });
 
 test("past what the map draws, the status says so", () => {

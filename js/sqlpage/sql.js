@@ -104,6 +104,8 @@ function start() {
     const color = ["to-color", ["get", "_colour"], DEFAULT];
     // (And its opacity, size and label, where it has them: layers.js rowKnobs.)
     const op = (d) => ["coalesce", ["get", "_op"], d], size = (d) => ["coalesce", ["get", "_size"], d];
+    // (Their opacities as drawn, kept: a group pointed at fades the rest, light.)
+    faded = { "rows-fill": { "fill-opacity": op(0.15) }, "rows-line": { "line-opacity": ["case", area, 1, op(1)] }, rows: { "circle-opacity": op(1), "circle-stroke-opacity": op(1) }, "rows-label": { "text-opacity": 1 } };
     map.addLayer({ id: "rows-fill", type: "fill", source: "rows", filter: area, paint: { "fill-color": color, "fill-opacity": op(0.15) } });
     map.addLayer({ id: "rows-line", type: "line", source: "rows", filter: ["any", area, line], paint: { "line-color": color, "line-width": size(2), "line-opacity": ["case", area, 1, op(1)] } });
     map.addLayer({ id: "rows", type: "circle", source: "rows", filter: point, paint: { "circle-radius": size(6), "circle-color": color, "circle-opacity": op(1), "circle-stroke-color": "#fff", "circle-stroke-width": 2, "circle-stroke-opacity": op(1) } });
@@ -112,6 +114,11 @@ function start() {
     const lit = ["==", ["get", "row"], -1];
     map.addLayer({ id: "rows-lit-fill", type: "fill", source: "rows", filter: ["all", area, lit], paint: { "fill-color": color, "fill-opacity": 0.4 } });
     map.addLayer({ id: "rows-lit-line", type: "line", source: "rows", filter: ["all", ["any", area, line], lit], paint: { "line-color": LIT, "line-width": ["+", size(2), 3] } });
+    // (A row: in LIT, wider. A group: in its own colours, a little wider, the rest faded.)
+    litPaint = {
+      one: { "rows-lit-line": { "line-color": LIT, "line-width": ["+", size(2), 3] }, "rows-lit": { "circle-stroke-color": LIT, "circle-stroke-width": 3, "circle-radius": ["+", size(6), 3] } },
+      group: { "rows-lit-line": { "line-color": color, "line-width": ["+", size(2), 2] }, "rows-lit": { "circle-stroke-color": "#fff", "circle-stroke-width": 2, "circle-radius": ["+", size(6), 1] } },
+    };
     map.addLayer({ id: "rows-lit", type: "circle", source: "rows", filter: ["all", point, lit], paint: { "circle-radius": ["+", size(6), 3], "circle-color": color, "circle-stroke-color": LIT, "circle-stroke-width": 3 } });
     // A shape clicked: its row, in a popup and in the table. One for the click, of what's
     // under it (#802): a point, else a line or an area's edge, else the smallest area, so a
@@ -132,13 +139,18 @@ function start() {
       map.on("mouseenter", id, () => (map.getCanvas().style.cursor = "pointer"));
       map.on("mouseleave", id, () => (map.getCanvas().style.cursor = ""));
     }
+    // The shape under the pointer (a click's, pick): its row picked out, and its group's.
+    const under = (p) => {
+      const near = map.queryRenderedFeatures([[p.x - 3, p.y - 3], [p.x + 3, p.y + 3]], { layers: ["rows", "rows-line"] });
+      return pick(near.length ? near : map.queryRenderedFeatures(p, { layers: ["rows-fill"] }))?.properties.row ?? -1;
+    };
+    map.on("mousemove", (e) => { if (map.getLayer("rows")) light(under(e.point)); });
+    map.getCanvas().addEventListener("mouseleave", () => light(-1));
     {
       map.on("click", (e) => {
         if (!map.getLayer("rows")) return;
-        const { x, y } = e.point;
-        const near = map.queryRenderedFeatures([[x - 3, y - 3], [x + 3, y + 3]], { layers: ["rows", "rows-line"] });
-        const i = pick(near.length ? near : map.queryRenderedFeatures(e.point, { layers: ["rows-fill"] }))?.properties.row;
-        if (i == null || !shown) return;
+        const i = under(e.point);
+        if (i < 0 || !shown) return;
         const { columns, rows, drawn } = shown;
         const box = el("table", "pop");
         const row = (th, d, cls) => { const tr = el("tr", cls); tr.append(th, d); box.append(tr); };
@@ -159,13 +171,24 @@ function start() {
       });
     }
   });
-  let shown = null;
-  // (A row's shape, picked out on the map: its index, or -1 for none.)
+  let shown = null, faded = null, litPaint = null, lit = null;
+  // (A row's shape, picked out on the map: its index, or -1 for none. A row with a group:
+  // every row of its group, in its own colours, and the rest faded.)
+  const FADED = 0.12;
   const light = (i) => {
     if (!map.getLayer("rows-lit")) return;
+    const group = i >= 0 ? shown?.groups[i] ?? null : null;
+    const key = group != null ? `g${group}` : i;
+    if (key === lit) return;
+    lit = key;
+    const test = group != null ? ["==", ["get", "_group"], group] : ["==", ["get", "row"], i];
     for (const id of ["rows-lit-fill", "rows-lit-line", "rows-lit"]) {
       const f = map.getFilter(id);
-      map.setFilter(id, [...f.slice(0, -1), ["==", ["get", "row"], i]]);
+      map.setFilter(id, [...f.slice(0, -1), test]);
+    }
+    for (const [id, paint] of Object.entries(litPaint[group != null ? "group" : "one"])) for (const [k, v] of Object.entries(paint)) map.setPaintProperty(id, k, v);
+    for (const [id, paint] of Object.entries(faded)) {
+      for (const [k, v] of Object.entries(paint)) map.setPaintProperty(id, k, group != null ? ["case", test, v, FADED] : v);
     }
   };
   const cell = (v) => (typeof v === "number" && !Number.isInteger(v) ? +v.toFixed(5) : v ?? "");
@@ -470,13 +493,14 @@ function start() {
       let g = null;
       if (drawn >= 0 && geo(r[drawn])) { try { g = JSON.parse(r[drawn]); } catch {} }
       else if (drawn < 0 && x >= 0 && y >= 0 && r[x] != null && r[y] != null) g = { type: "Point", coordinates: [r[x], r[y]] };
-      if (g?.coordinates) features.push({ type: "Feature", properties: { row: i, _colour: colors[i], ...(knobs.opacity[i] != null && { _op: knobs.opacity[i] }), ...(knobs.size[i] != null && { _size: knobs.size[i] }), ...(knobs.label[i] != null && { _text: knobs.label[i] }) }, geometry: g });
+      if (g?.coordinates) features.push({ type: "Feature", properties: { row: i, _colour: colors[i], ...(knobs.opacity[i] != null && { _op: knobs.opacity[i] }), ...(knobs.size[i] != null && { _size: knobs.size[i] }), ...(knobs.label[i] != null && { _text: knobs.label[i] }), ...(knobs.group[i] != null && { _group: knobs.group[i] }) }, geometry: g });
     });
     // The legend: each layer's colour and name, where the rows have a layer column and shapes.
     const key = $("legend");
     key.replaceChildren(...(features.length ? legend : []).map(({ name, color: c }) => { const li = el("li", "", name); const dot = el("span", "swatch"); dot.style.background = c; li.prepend(dot); return li; }));
     key.hidden = !key.children.length;
-    shown = { columns, rows, drawn };
+    shown = { columns, rows, drawn, groups: knobs.group };
+    lit = null;
     // (Rows the map left out: said, on the status line.)
     if (features.length && mapCut(rows.length)) $("status").textContent += ` · ${mapCut(rows.length)}`;
     map.getSource("rows")?.setData({ type: "FeatureCollection", features });
