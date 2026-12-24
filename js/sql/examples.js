@@ -90,7 +90,8 @@ limit 5`,
   },
   {
     label: "public libraries in the Region of Waterloo",
-    sql: `select name, addr, town
+    shows: "map",
+    sql: `select name, addr, town, geom
 from names
 where name like '%public library%' and within(geom, 'Region of Waterloo')`,
   },
