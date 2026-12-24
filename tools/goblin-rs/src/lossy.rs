@@ -6,6 +6,7 @@
 
 use crate::geometry::{bbox_of, cell, from_cell, grid, Geom, Pt};
 use crate::jsmath::hypot;
+use rustc_hash::FxHashMap;
 
 /// A coarse outline's simplifying: within tol (degrees), and a line under min both ways
 /// its ends alone. (themed.rs's huge shapes', #905.)
@@ -118,7 +119,7 @@ pub fn overview(g: &Geom, o: &Overview) -> Option<Geom> {
     };
     match g {
         Geom::LineString(c) => Some(Geom::LineString(line(c, false, false).unwrap())),
-        Geom::MultiLineString(ls) => Some(Geom::MultiLineString(ls.iter().map(|l| line(l, false, false).unwrap()).collect())),
+        Geom::MultiLineString(ls) => Some(Geom::MultiLineString(chains(ls).iter().map(|l| line(l, false, false).unwrap()).collect())),
         Geom::Polygon(rs) => rings(rs, false).or_else(|| rings(rs, true)).map(Geom::Polygon),
         Geom::MultiPolygon(ps) => {
             let mut kept: Vec<Vec<Vec<Pt>>> = ps.iter().filter_map(|p| rings(p, false)).collect();
@@ -132,6 +133,84 @@ pub fn overview(g: &Geom, o: &Overview) -> Option<Geom> {
             if gs.is_empty() { None } else { Some(Geom::GeometryCollection(gs)) }
         }
         _ => None,
+    }
+}
+
+/// A line's parts joined end to end where just two of them meet (#948): a route's member
+/// ways, each else kept to its two ends in an outline, as the long runs they make. (Not
+/// through a point where three or more meet: a branch is its own run. Each part once, in
+/// order, turned round as need be.)
+fn chains(ls: &[Vec<Pt>]) -> Vec<Vec<Pt>> {
+    let key = |p: &Pt| (p[0].to_bits(), p[1].to_bits());
+    let mut at: FxHashMap<(u64, u64), Vec<usize>> = FxHashMap::default();
+    for (i, l) in ls.iter().enumerate() {
+        if l.len() >= 2 && key(&l[0]) != key(&l[l.len() - 1]) {
+            at.entry(key(&l[0])).or_default().push(i);
+            at.entry(key(&l[l.len() - 1])).or_default().push(i);
+        }
+    }
+    // The other part ending at p, if just two do.
+    let next = |p: &Pt, i: usize| -> Option<usize> {
+        match at.get(&key(p)).map(|v| v.as_slice()) {
+            Some([a, b]) if a != b => Some(if *a == i { *b } else { *a }),
+            _ => None,
+        }
+    };
+    let mut used = vec![false; ls.len()];
+    let mut out = Vec::new();
+    for i in 0..ls.len() {
+        if used[i] {
+            continue;
+        }
+        used[i] = true;
+        let mut run: std::collections::VecDeque<Pt> = ls[i].iter().copied().collect();
+        if ls[i].len() >= 2 && key(&ls[i][0]) != key(&ls[i][ls[i].len() - 1]) {
+            // Forwards from its end, then backwards from its start.
+            for fwd in [true, false] {
+                let mut j = i;
+                loop {
+                    let end = if fwd { *run.back().unwrap() } else { *run.front().unwrap() };
+                    let Some(k) = next(&end, j).filter(|&k| !used[k]) else { break };
+                    used[k] = true;
+                    let l = &ls[k];
+                    let along = key(&l[0]) == key(&end);
+                    let pts: Vec<Pt> = if along == fwd { l.clone() } else { l.iter().rev().copied().collect() };
+                    if fwd {
+                        run.extend(pts.into_iter().skip(1));
+                    } else {
+                        for p in pts.into_iter().rev().skip(1) {
+                            run.push_front(p);
+                        }
+                    }
+                    j = k;
+                }
+            }
+        }
+        out.push(run.into_iter().collect());
+    }
+    out
+}
+
+#[cfg(test)]
+mod chain_tests {
+    use super::chains;
+    #[test]
+    fn joins_end_to_end_turning_parts_round() {
+        // a→b, c←b (backwards), d→c... and a part before a: z→a.
+        let ls = vec![vec![[0.0, 0.0], [1.0, 0.0]], vec![[2.0, 0.0], [1.0, 0.0]], vec![[2.0, 0.0], [3.0, 0.0]], vec![[-1.0, 0.0], [0.0, 0.0]]];
+        assert_eq!(chains(&ls), vec![vec![[-1.0, 0.0], [0.0, 0.0], [1.0, 0.0], [2.0, 0.0], [3.0, 0.0]]]);
+    }
+    #[test]
+    fn stops_where_three_meet() {
+        let ls = vec![vec![[0.0, 0.0], [1.0, 0.0]], vec![[1.0, 0.0], [2.0, 0.0]], vec![[1.0, 0.0], [1.0, 1.0]]];
+        assert_eq!(chains(&ls).len(), 3);
+    }
+    #[test]
+    fn a_loop_once() {
+        let ls = vec![vec![[0.0, 0.0], [1.0, 0.0]], vec![[1.0, 0.0], [1.0, 1.0]], vec![[1.0, 1.0], [0.0, 0.0]]];
+        let c = chains(&ls);
+        assert_eq!(c.len(), 1);
+        assert_eq!(c[0].len(), 4);
     }
 }
 
