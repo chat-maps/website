@@ -19,8 +19,10 @@ const minor = (f) => MINOR.has(f.properties.highway);
  */
 export function looseEnds(features) {
   const ends = new Map(); // name -> Map point -> count
+  const lines = new Map(); // name -> its lines (gone through once a name, not every feature)
   for (const f of features) {
     const line = lineOf(f), name = nameOf(f);
+    if (line && name) { if (!lines.has(name)) lines.set(name, []); lines.get(name).push(line); }
     if (!line || !name || f.properties["@type"] !== "way" || line.length < 2) continue;
     if (!ends.has(name)) ends.set(name, new Map());
     const m = ends.get(name);
@@ -30,7 +32,7 @@ export function looseEnds(features) {
   const out = new Map();
   for (const [name, m] of ends) {
     const inner = new Set();
-    for (const f of features) if (nameOf(f) === name && lineOf(f)) for (const p of lineOf(f).slice(1, -1)) inner.add(pt(p));
+    for (const line of lines.get(name)) for (const p of line.slice(1, -1)) inner.add(pt(p));
     const loose = new Set([...m].filter(([k, n]) => n === 1 && !inner.has(k)).map(([k]) => k));
     if (loose.size >= 2) out.set(name, loose);
   }
