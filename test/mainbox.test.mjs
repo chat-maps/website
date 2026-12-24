@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mainBox, areaBox } from "../js/core/mainbox.js";
-import MAIN from "../js/core/mainboxes.js";
+import { mainBox, areaBox } from "../js/map/core/mainbox.js";
+import MAIN from "../js/map/core/mainboxes.js";
 
 // Tokyo's whole box, from the place index: to the Ogasawara islands.
 const tokyo = { osm: "r1543125", name: "東京都", bbox: [135.85369, 20.21458, 154.20554, 35.89842] };

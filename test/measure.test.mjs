@@ -1,9 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { throughPlugins, popupRows, SKI_RUNS, LIFTS } from "./plugins.helper.mjs";
-import { lineLength, geometryArea, measure, formatLength, formatArea } from "../js/core/measure.js";
-import { joinPieces } from "../js/core/joined.js";
-import { summarize } from "../js/core/featureinfo.js";
+import { lineLength, geometryArea, measure, formatLength, formatArea } from "../js/map/core/measure.js";
+import { joinPieces } from "../js/map/core/joined.js";
+import { summarize } from "../js/map/core/featureinfo.js";
 
 const near = (a, b, tol = 0.005) => assert.ok(Math.abs(a - b) / b < tol, `${a} ≉ ${b}`);
 

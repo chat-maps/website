@@ -1,11 +1,11 @@
-// Number fields (js/plugins/index.js): coloured by ranges worked out from the values drawn.
+// Number fields (js/map/plugins/index.js): coloured by ranges worked out from the values drawn.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import "./sourceplugin.helper.mjs";
-import { quantileBreaks, fitFields, classOf, classesPresent, applyStyleFields, colorables, fieldPalette, NO_DATA, NUMBER_COLORS, numberShown } from "../js/plugins/index.js";
-import { fetchLayer } from "../js/core/data.js";
-import { pluginLayer } from "../js/core/spec.js";
-import { summarize } from "../js/core/featureinfo.js";
+import { quantileBreaks, fitFields, classOf, classesPresent, applyStyleFields, colorables, fieldPalette, NO_DATA, NUMBER_COLORS, numberShown } from "../js/map/plugins/index.js";
+import { fetchLayer } from "../js/map/core/data.js";
+import { pluginLayer } from "../js/map/core/spec.js";
+import { summarize } from "../js/map/core/featureinfo.js";
 
 const field = (extra = {}) => { const f = { type: "number", key: "t.x", prop: "_t.x", label: "x", ...extra }; f.shown = (v) => numberShown(f, v); return f; };
 const feats = (values) => values.map((x, i) => ({ type: "Feature", properties: { "@id": i, ...(x === undefined ? {} : { "_t.x": x }) }, geometry: null }));

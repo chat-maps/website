@@ -358,7 +358,7 @@ details.lb-plugin summary { color: inherit; font-size: inherit; }
 .lb-list .v { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 12px; text-align: right; white-space: nowrap; }
 .lb-list .v:empty { display: none; }
 .lb-list .v .base { display: block; font-size: 11px; }
-/* A bar of shares: a ski area's runs by colour (js/plugins/skiarea/). */
+/* A bar of shares: a ski area's runs by colour (js/map/plugins/skiarea/). */
 .mix { display: flex; height: 5px; margin: 3px 0 1px; border-radius: 3px; overflow: hidden; max-width: 160px; }
 .mix > span { min-width: 2px; }
 .tagpop .mix { max-width: none; height: 7px; margin: 2px 0 4px; }

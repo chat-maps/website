@@ -2,10 +2,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { prepareCatalog } from "../js/core/catalog.js";
-import { emptySpec } from "../js/core/spec.js";
-import { interpret } from "../js/core/interpret.js";
-import { fieldsFor } from "../js/plugins/index.js";
+import { prepareCatalog } from "../js/map/core/catalog.js";
+import { emptySpec } from "../js/map/core/spec.js";
+import { interpret } from "../js/map/core/interpret.js";
+import { fieldsFor } from "../js/map/plugins/index.js";
 
 const catalog = prepareCatalog(JSON.parse(readFileSync(new URL("../data/catalog.json", import.meta.url), "utf8")));
 const say = async (spec, text) => interpret({ catalog, spec, text, fetch: async () => new Response("", { status: 404 }), fields: (l) => fieldsFor(l) });

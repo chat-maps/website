@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// The goblin sidecar's reader (js/goblin/index.js) in a worker, as js/core/gobworker.js
+// The goblin sidecar's reader (js/goblin/index.js) in a worker, as js/map/core/gobworker.js
 // is the GOB's, so reading and decoding its tiles doesn't hold up the page.
-// js/core/data.js sends { id, op, ... } and gets back { id, result }, { id, error }
+// js/map/core/data.js sends { id, op, ... } and gets back { id, result }, { id, error }
 // or, while a query runs, { id, progress }.
 //   open {url, bust}  -> { info, extent }
 //   tileCount {bbox}  -> how many tiles the box needs
@@ -9,7 +9,7 @@
 //   queryBytes {bbox, filter} -> how many a query would read (its plan, js/goblin/index.js)
 //   queryPlan {bbox, filter} -> the same, and by theme: { bytes, themes }
 //   query {q}         -> a FeatureCollection with stats; q.filter names the test
-//                        (js/core/filters.js makeFilter); with q.area, only what's in it
+//                        (js/map/core/filters.js makeFilter); with q.area, only what's in it
 //   shapes {refs}     -> the whole shapes of features a query gave as coarse outlines
 //                        (coarseShapes, #905): { "relation/123": geometry }, of those it has
 //   prefetch {bbox}   -> reads ahead what a query in the box will need first; no reply
@@ -17,8 +17,8 @@
 
 import { openGoblin } from "./index.js";
 import { hintsOf } from "./themes.js";
-import { filterFor } from "../core/filters.js";
-import { keepInArea } from "../core/area.js";
+import { filterFor } from "../map/core/filters.js";
+import { keepInArea } from "../map/core/area.js";
 import { planned, plannedBy, sized } from "./plan.js";
 
 // (Room for every read's timing: it says which came from the browser's cache.)
@@ -62,7 +62,7 @@ self.onmessage = async ({ data: m }) => {
         result[ref] = f.geometry;
       }
     } else if (m.op === "warm") {
-      // A query read ahead (js/core/data.js warmLayer): what it reads and keeps is the
+      // A query read ahead (js/map/core/data.js warmLayer): what it reads and keeps is the
       // cache's, for the same query soon after. Its answer isn't sent, only its reads.
       const fc = await goblin.query({ ...m.q, filter: filterFor(m.q.filter), ...hintsOf(m.q.filter) });
       result = { stats: { reads: fc.stats.reads } };

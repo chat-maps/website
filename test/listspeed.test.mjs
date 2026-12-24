@@ -4,9 +4,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { prepareCatalog } from "../js/core/catalog.js";
-import { kindOf } from "../js/core/featureinfo.js";
-import { sortItems } from "../js/core/layerbar.js";
+import { prepareCatalog } from "../js/map/core/catalog.js";
+import { kindOf } from "../js/map/core/featureinfo.js";
+import { sortItems } from "../js/map/core/layerbar.js";
 
 const catalog = prepareCatalog(JSON.parse(readFileSync(new URL("../data/catalog.json", import.meta.url), "utf8")));
 

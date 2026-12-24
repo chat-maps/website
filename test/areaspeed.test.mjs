@@ -3,8 +3,8 @@
 // settled by one point, not by sampling it.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { clipToArea, featureInArea } from "../js/core/area.js";
-import { containersOf } from "../js/plugins/within/index.js";
+import { clipToArea, featureInArea } from "../js/map/core/area.js";
+import { containersOf } from "../js/map/plugins/within/index.js";
 
 // A detailed outline: a circle of radius 1 round (0, 0), with 20,000 points.
 const ring = (n, r = 1, [cx, cy] = [0, 0]) => {

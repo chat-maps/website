@@ -14,7 +14,7 @@
 //
 // Also writes tools/brands/countries.tsv, "<osm>\t<code>" for each of these
 // boundaries, so the app can tell a map's country from its places' parents
-// (data/brand-lists.json, js/core/brands.js).
+// (data/brand-lists.json, js/map/core/brands.js).
 
 import { writeFileSync } from "node:fs";
 import { DuckDBInstance } from "@duckdb/node-api";

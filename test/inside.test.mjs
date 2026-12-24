@@ -1,12 +1,12 @@
-// What's inside an area, gathered onto it (js/plugins/inside): a park's
+// What's inside an area, gathered onto it (js/map/plugins/inside): a park's
 // playground, toilets and pitches; a playground's equipment. Issue #6.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { enrichLayer, fitFields, fieldsFor } from "../js/plugins/index.js";
-import { layerSummary } from "../js/core/layerbar.js";
-import { matchRules } from "../js/core/rules.js";
-import { kindFor, pitchName, describe } from "../js/plugins/inside/index.js";
+import { enrichLayer, fitFields, fieldsFor } from "../js/map/plugins/index.js";
+import { layerSummary } from "../js/map/core/layerbar.js";
+import { matchRules } from "../js/map/core/rules.js";
+import { kindFor, pitchName, describe } from "../js/map/plugins/inside/index.js";
 
 let id = 0;
 const square = (x, y, d) => ({ type: "Polygon", coordinates: [[[x, y], [x + d, y], [x + d, y + d], [x, y + d], [x, y]]] });
@@ -95,8 +95,8 @@ test("a park's contents in words aren't a filter: its \"has\" is", async () => {
 });
 
 test("fixed classes filter too: a lift's base or mid-mountain", async () => {
-  const { filterTest } = await import("../js/core/where.js");
-  const lifts = (await import("../js/plugins/lifts/index.js")).default;
+  const { filterTest } = await import("../js/map/core/where.js");
+  const lifts = (await import("../js/map/plugins/lifts/index.js")).default;
   const base = { ...lifts.fields.base, key: "lifts.base", prop: "_lifts.base" };
   const only = (value) => filterTest([{ field: base.key, op: "in", value: [value] }], [base]);
   assert.equal(only(true)({ "_lifts.base": true }), true);
@@ -114,6 +114,6 @@ test("what's inside a mall: how many shops and the commonest kinds, then food an
 });
 
 test("a shop's kind as said: no \"variety store shop\"", async () => {
-  const { shopName } = await import("../js/plugins/inside/index.js");
+  const { shopName } = await import("../js/map/plugins/inside/index.js");
   assert.deepEqual([shopName({ shop: "variety_store" }), shopName({ shop: "clothes" }), shopName({ shop: "supermarket" })], ["variety store", "clothes shop", "supermarket"]);
 });

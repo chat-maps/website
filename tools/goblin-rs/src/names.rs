@@ -76,7 +76,7 @@
 //   planet's. Every area's as one table, its keys with no area's (as addrall's): each
 //   area's 8 kept in a file of OUTDIR/tiers.tmp, then the planet's 8 of theirs. Of a z10 or
 //   z12 cell, only the groups of a start the local table has too many of in its z10 cell to
-//   read (local_overflow): the reader reads those zooms' only then (js/core/namesearch.js
+//   read (local_overflow): the reader reads those zooms' only then (js/map/core/namesearch.js
 //   like), so the rest were 70% of the table and never read.
 // - A namesall table: every area's pins as one, keys with no area's (as addrall's), each
 //   under its name from its first word only (not its later words' keys), then its street
@@ -130,7 +130,7 @@ const fn tier_rank(z: u32) -> u32 {
     match z { 2 => 45, 4 => 40, 6 => 35, _ => 0 }
 }
 const TIER_KEEP: usize = 8;
-// js/core/namesearch.js's LOCAL_BLOCKS: the most blocks the reader reads of a local cell for
+// js/map/core/namesearch.js's LOCAL_BLOCKS: the most blocks the reader reads of a local cell for
 // what's typed, before it turns to the tiers. A start of a cell with more of the local table's
 // rows than this (characters of them as written out: as many as their blocks hold, or more) may
 // be one: a few blocks short (a search's first and last are part ones, and a part's last can
@@ -503,7 +503,7 @@ fn range_of(s: &str) -> Option<(&str, &str)> {
     Some((&s[..a_end], rest))
 }
 
-// ---------- where a place is (names.mjs whereFinder, js/core/streets.js nearStreets) ----------
+// ---------- where a place is (names.mjs whereFinder, js/map/core/streets.js nearStreets) ----------
 
 static STREET_HW: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^(motorway|trunk|primary|secondary|tertiary)(_link)?$|^(residential|unclassified|living_street|service)$").unwrap());
 static MALL_WORDS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i-u)\b(mall|centre|center|plaza|square|shops|shoppes|market|galleria|outlets?|place|commons|crossing|town centre|marketplace|arcade)\b").unwrap());
@@ -511,7 +511,7 @@ fn mall_phrase(name: &str) -> String {
     if MALL_WORDS.is_match(name) { name.to_string() } else { format!("{name} mall") }
 }
 
-/// js/core/area.js inArea([x, y], [g]): its box, then an odd count of crossings over all its rings.
+/// js/map/core/area.js inArea([x, y], [g]): its box, then an odd count of crossings over all its rings.
 fn in_area(x: f64, y: f64, g: &Geom, b: &[f64; 4]) -> bool {
     if x < b[0] || x > b[2] || y < b[1] || y > b[3] {
         return false;
@@ -670,7 +670,7 @@ const R: f64 = 6371008.8;
 const NEAR_M: f64 = 150.0;
 const MEET_M: f64 = 20.0;
 
-/// js/core/distance.js distanceTo, for a line's geometry.
+/// js/map/core/distance.js distanceTo, for a line's geometry.
 fn distance_to(o: Pt, g: &Geom) -> f64 {
     let kx = (PI / 180.0) * R * jsmath::cos((o[1] * PI) / 180.0);
     let ky = (PI / 180.0) * R;
@@ -792,7 +792,7 @@ fn keep_rec(strings: &[String], tags: &[(u32, tiledec::Val)]) -> bool {
     })
 }
 
-/// pins.js's "named" filter (js/core/filters.js): a place pins suggest.
+/// pins.js's "named" filter (js/map/core/filters.js): a place pins suggest.
 fn suggestable(tile: &Tile, r: &Rec) -> bool {
     let get = |k: &str| tile.get(r, k);
     let truthy = |k: &str| get(k).is_some_and(|v| !v.is_empty());
@@ -3647,7 +3647,7 @@ pub fn probe() {
             "cellOf" => serde_json::json!(cell_of(n(1), n(2), n(3) as u32)),
             "placeScore" => serde_json::json!(place_score(n(1) as u32, &s(2), n(3) as i64, n(4) as i64, n(5) as i64)),
             "log10" => serde_json::json!(jsmath::log10(n(1))),
-            // (A GeoJSON geometry's, #582: js/core/measure.js labelPoint.)
+            // (A GeoJSON geometry's, #582: js/map/core/measure.js labelPoint.)
             "labelPoint" => {
                 use crate::geometry::Geom as G;
                 fn pt(v: &serde_json::Value) -> [f64; 2] {

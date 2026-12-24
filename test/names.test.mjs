@@ -1,4 +1,4 @@
-// The name index (goblin-rs names, js/goblin/names.js, js/core/namesearch.js, #334):
+// The name index (goblin-rs names, js/goblin/names.js, js/map/core/namesearch.js, #334):
 // built from a small packed sidecar, read back by byte range.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -16,8 +16,8 @@ const cell = (lon, lat) => toCell([lon, lat]);
 const grid = (lon, lat) => fromCell(...cell(lon, lat)).map((v) => Math.round(v * 1e7) / 1e7);
 const e7 = (lon, lat) => grid(lon, lat).map((v) => Math.round(v * 1e7));
 import { cellOf, nameKeys, namesTables, entriesOf } from "../js/goblin/names.js";
-import { nameSearch } from "../js/core/namesearch.js";
-import { nameSuggestions, pinsForName, addressMatches, suggestionLines } from "../js/core/pins.js";
+import { nameSearch } from "../js/map/core/namesearch.js";
+import { nameSuggestions, pinsForName, addressMatches, suggestionLines } from "../js/map/core/pins.js";
 import { goblin } from "./goblin.helper.mjs";
 import { unpackSync } from "../tools/goblin/unpack.mjs";
 
@@ -548,7 +548,7 @@ test("names: where two streets meet, by the words said, either way round; the mo
 // isn't done. So like() must read those zooms of the tiers only then, as names.rs counts.
 test("names: the tiers' z10 and z12 cells, as names.rs builds them for like()", async () => {
   const rs = readFileSync(new URL("../tools/goblin-rs/src/names.rs", import.meta.url), "utf8");
-  const { LOCAL_BLOCKS } = await import("../js/core/namesearch.js");
+  const { LOCAL_BLOCKS } = await import("../js/map/core/namesearch.js");
   const { LOCAL_ZOOM, LOCAL_MAX, TOP_ZOOMS, cellsOf, boxCells } = await import("../js/goblin/names.js");
   assert.equal(+/const LOCAL_BLOCKS: usize = (\d+);/.exec(rs)[1], LOCAL_BLOCKS);
   assert.equal(+/const LOCAL_ZOOM: u32 = (\d+);/.exec(rs)[1], LOCAL_ZOOM);

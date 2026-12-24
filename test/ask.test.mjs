@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { askOf, MAX_ASK } from "../js/core/ask.js";
+import { askOf, MAX_ASK } from "../js/map/core/ask.js";
 
 test("/map?q=… carries a request to run", () => {
   assert.equal(askOf("?q=parks+and+schools+in+Guelph%2C+ON"), "parks and schools in Guelph, ON");

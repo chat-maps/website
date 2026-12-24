@@ -1,13 +1,13 @@
-// Any OSM tag as a field to colour by and filter on (issue #374): js/plugins/tags.
+// Any OSM tag as a field to colour by and filter on (issue #374): js/map/plugins/tags.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { prepareCatalog } from "../js/core/catalog.js";
-import { emptySpec } from "../js/core/spec.js";
-import { interpret } from "../js/core/interpret.js";
-import { fieldsFor, fitFields, filterChoices, colorables, fieldByKey, classesOf } from "../js/plugins/index.js";
-import { filterTest } from "../js/core/where.js";
-import { keysOf } from "../js/plugins/tags/index.js";
+import { prepareCatalog } from "../js/map/core/catalog.js";
+import { emptySpec } from "../js/map/core/spec.js";
+import { interpret } from "../js/map/core/interpret.js";
+import { fieldsFor, fitFields, filterChoices, colorables, fieldByKey, classesOf } from "../js/map/plugins/index.js";
+import { filterTest } from "../js/map/core/where.js";
+import { keysOf } from "../js/map/plugins/tags/index.js";
 
 const catalog = prepareCatalog(JSON.parse(readFileSync(new URL("../data/catalog.json", import.meta.url), "utf8")));
 

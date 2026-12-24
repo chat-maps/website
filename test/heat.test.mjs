@@ -1,12 +1,12 @@
-// Heatmaps (js/core/heat.js): a point layer drawn as a density of a field,
+// Heatmaps (js/map/core/heat.js): a point layer drawn as a density of a field,
 // so many per km² at every zoom; its legend, saved maps and PNG half.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { heatRadius, heatIntensity, heatTop, niceCeil, groundRadius, HEAT_RADIUS_M, MIN_PX } from "../js/core/heat.js";
-import { legendSubRows, drawOrder, buildSVG, swatchSVG } from "../js/core/svg.js";
-import { fitFields, applyStyleFields } from "../js/plugins/index.js";
-import { fromDoc, toDoc } from "../js/core/mapdoc.js";
-import { pluginLayer } from "../js/core/spec.js";
+import { heatRadius, heatIntensity, heatTop, niceCeil, groundRadius, HEAT_RADIUS_M, MIN_PX } from "../js/map/core/heat.js";
+import { legendSubRows, drawOrder, buildSVG, swatchSVG } from "../js/map/core/svg.js";
+import { fitFields, applyStyleFields } from "../js/map/plugins/index.js";
+import { fromDoc, toDoc } from "../js/map/core/mapdoc.js";
+import { pluginLayer } from "../js/map/core/spec.js";
 
 // A MapLibre interpolate expression's value at an integer zoom stop.
 const at = (expr, z) => expr[expr.indexOf(z, 3) + 1];

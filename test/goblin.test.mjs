@@ -74,7 +74,7 @@ test("goblin themes: way names find the themes with a way of a name, and not tho
   assert.equal(themesWithWays(lists, ["Walter Bean Trail", "iron horse trail"]), 0);
 });
 
-// The size a place's big-place check reads (js/core/parts.js): every theme's bytes,
+// The size a place's big-place check reads (js/map/core/parts.js): every theme's bytes,
 // not the huge shapes, read only for the features a query keeps (the planet's z0
 // tile has 35 MB of them, in every place's box: Waterloo came out "big").
 test("goblin: a box's bytes are its tiles' heads, way names and themes, not their huge shapes", async () => {

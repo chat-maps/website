@@ -1,11 +1,11 @@
-// The census plugin (js/plugins/census/): fields made from the files' own
+// The census plugin (js/map/plugins/census/): fields made from the files' own
 // descriptions (manifest.json; a cut of it in test/fixtures/census/).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import census, { censusFields, censusSummary } from "../js/plugins/census/index.js";
-import { fromDoc, toDoc } from "../js/core/mapdoc.js";
-import { pluginLayer } from "../js/core/spec.js";
+import census, { censusFields, censusSummary } from "../js/map/plugins/census/index.js";
+import { fromDoc, toDoc } from "../js/map/core/mapdoc.js";
+import { pluginLayer } from "../js/map/core/spec.js";
 
 const manifest = JSON.parse(readFileSync(new URL("./fixtures/census/manifest-ct.json", import.meta.url), "utf8"));
 const fields = censusFields(manifest.files["census-2021-ct.fgb"].fields);

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildingOutlines } from "../js/core/buildingrels.js";
-import { backdropAreas } from "../js/core/labels.js";
+import { buildingOutlines } from "../js/map/core/buildingrels.js";
+import { backdropAreas } from "../js/map/core/labels.js";
 
 const sq = (x, y, s) => [[x, y], [x + s, y], [x + s, y + s], [x, y + s], [x, y]];
 const feat = (type, id, props, geometry) => ({ type: "Feature", properties: { "@type": type, "@id": id, ...props }, geometry });

@@ -1,12 +1,12 @@
-// Layers whose features come from a plugin (js/plugins/: features), not the GOB.
+// Layers whose features come from a plugin (js/map/plugins/: features), not the GOB.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { testSource, VICTORIA } from "./sourceplugin.helper.mjs";
-import { fetchLayer, describeQuery } from "../js/core/data.js";
-import { pluginsFor, sourcePlugin, fieldsFor } from "../js/plugins/index.js";
-import { pluginLayer, layerKey, describeLayer, setCustomTags, emptySpec, applyActions } from "../js/core/spec.js";
+import { fetchLayer, describeQuery } from "../js/map/core/data.js";
+import { pluginsFor, sourcePlugin, fieldsFor } from "../js/map/plugins/index.js";
+import { pluginLayer, layerKey, describeLayer, setCustomTags, emptySpec, applyActions } from "../js/map/core/spec.js";
 import { readFileSync } from "node:fs";
-import { prepareCatalog } from "../js/core/catalog.js";
+import { prepareCatalog } from "../js/map/core/catalog.js";
 
 const catalog = prepareCatalog(JSON.parse(readFileSync(new URL("../data/catalog.json", import.meta.url), "utf8")));
 const areas = (extra = {}) => pluginLayer({ plugin: "testsource", level: "da", ...extra }, { label: "renters" }, []);
@@ -63,13 +63,13 @@ test("the chat's edits leave a plugin layer alone, and an OSM layer added beside
 });
 
 test("a plugin feature's popup doesn't link to OpenStreetMap", async () => {
-  const { summarize } = await import("../js/core/featureinfo.js");
+  const { summarize } = await import("../js/map/core/featureinfo.js");
   assert.equal(summarize({ "@type": "testsource", "@id": "A1", _area: 1e5 }, { fields: [] }).osm, null);
   assert.deepEqual(summarize({ "@type": "way", "@id": 5 }, { fields: [] }).osm, { type: "way", id: 5 });
 });
 
 test("a popup shows the figure its layer is coloured by first, even one the plugin doesn't show in popups", async () => {
-  const { summarize } = await import("../js/core/featureinfo.js");
+  const { summarize } = await import("../js/map/core/featureinfo.js");
   const fields = [
     { key: "t.a", prop: "_t.a", label: "a", popup: "top" },
     { key: "t.b", prop: "_t.b", label: "b", popup: false },
@@ -80,7 +80,7 @@ test("a popup shows the figure its layer is coloured by first, even one the plug
 });
 
 test("plugin hooks for the panel: summary lines over the features drawn, source choices with a choice, a note when empty", async () => {
-  const { summaryLines, sourceChoices, emptyNote } = await import("../js/plugins/index.js");
+  const { summaryLines, sourceChoices, emptyNote } = await import("../js/map/plugins/index.js");
   const l = areas();
   testSource.summary = (fs, { colorBy }) => [{ text: `${fs.length} drawn${colorBy ? ` by ${colorBy.key}` : ""}` }, { text: "" }];
   testSource.sourceChoices = () => [{ key: "level", label: "areas", choices: [{ value: "da", label: "DAs" }, { value: "ct", label: "CTs" }] }, { key: "year", label: "year", choices: [{ value: 2021, label: "2021" }] }];

@@ -2,8 +2,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { prepareCatalog, resolveFeature, parseTagGuess, formatTags, spotThings } from "../js/core/catalog.js";
-import { applyActions, emptySpec, featureToLayer, isUnsure, describeLayer, alternativesFor, applyAlternative, setConcept } from "../js/core/spec.js";
+import { prepareCatalog, resolveFeature, parseTagGuess, formatTags, spotThings } from "../js/map/core/catalog.js";
+import { applyActions, emptySpec, featureToLayer, isUnsure, describeLayer, alternativesFor, applyAlternative, setConcept } from "../js/map/core/spec.js";
 
 const catalog = prepareCatalog(JSON.parse(readFileSync(new URL("../data/catalog.json", import.meta.url), "utf8")));
 
@@ -263,7 +263,7 @@ test("an add for what the map already shows is skipped", () => {
 });
 
 test("a concept's colour hint: parks in green, unless a layer is green already or a colour is said", async () => {
-  const { resolveColor, DEFAULT_COLORS } = await import("../js/core/colors.js");
+  const { resolveColor, DEFAULT_COLORS } = await import("../js/map/core/colors.js");
   const green = resolveColor("green");
   const parks = (used, color) => featureToLayer(catalog, { phrase: "parks", osm: "leisure=park", color }, used).style.color;
   assert.equal(parks([]), green);

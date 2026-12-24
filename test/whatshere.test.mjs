@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { boundaryFiles } from "./boundaryfiles.mjs";
 
-// A stand-in for js/core/gobworker.js. The box's tiles hold boundary
+// A stand-in for js/map/core/gobworker.js. The box's tiles hold boundary
 // relations r1 (in the boundary file), r5 (a ward it hasn't got) and r6 (a
 // protected area it hasn't got).
 const queries = [];
@@ -37,7 +37,7 @@ const served = async (url, opts = {}) => {
 };
 
 test("what's here: boundaries found in the box's tiles with their OSM tags, outlines from the boundary file; the rest from the tiles", async () => {
-  const { boundariesIn } = await import("../js/core/data.js");
+  const { boundariesIn } = await import("../js/map/core/data.js");
   queries.length = 0;
   const fs = await boundariesIn([0.4, 0.4, 0.41, 0.41], { fetch: served });
   const byId = Object.fromEntries(fs.map((f) => [f.id, f]));
@@ -55,7 +55,7 @@ test("what's here: boundaries found in the box's tiles with their OSM tags, outl
 });
 
 test("what's here: the boundary file unreadable, boundaries come from the tiles as before", async () => {
-  const { boundariesIn } = await import("../js/core/data.js");
+  const { boundariesIn } = await import("../js/map/core/data.js");
   queries.length = 0;
   const fs = await boundariesIn([0.4, 0.4, 0.41, 0.41], { fetch: async () => { throw new Error("offline"); } });
   assert.deepEqual(fs.map((f) => f.id), ["relation/1"]);

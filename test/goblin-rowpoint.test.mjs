@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { openGoblin } from "../js/goblin/index.js";
-import { matchRules } from "../js/core/rules.js";
+import { matchRules } from "../js/map/core/rules.js";
 import { goblin } from "./goblin.helper.mjs";
 globalThis.onmessage = null; // (reader.js is a worker: it sets its own)
 const { poiRows } = await import("../js/sql/reader.js");

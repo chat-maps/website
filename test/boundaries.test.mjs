@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { boundaryOf, neighbourCandidates } from "../js/core/boundaries.js";
+import { boundaryOf, neighbourCandidates } from "../js/map/core/boundaries.js";
 import { boundaryFiles } from "./boundaryfiles.mjs";
 
 // The boundary file (issue #67) from test/fixtures, with byte ranges: Square

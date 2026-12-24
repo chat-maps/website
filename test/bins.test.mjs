@@ -1,14 +1,14 @@
-// Tests for how a layer coloured by a number cuts it into ranges: js/plugins/index.js
-// (equalBreaks, fitFields), js/core/bins.js (the chat), js/core/spec.js, js/core/mapdoc.js. Run: npm test
+// Tests for how a layer coloured by a number cuts it into ranges: js/map/plugins/index.js
+// (equalBreaks, fitFields), js/map/core/bins.js (the chat), js/map/core/spec.js, js/map/core/mapdoc.js. Run: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { equalBreaks, fitFields } from "../js/plugins/index.js";
-import { binsRequest } from "../js/core/bins.js";
-import { prepareCatalog } from "../js/core/catalog.js";
-import { emptySpec } from "../js/core/spec.js";
-import { interpret } from "../js/core/interpret.js";
-import { toDoc, fromDoc } from "../js/core/mapdoc.js";
+import { equalBreaks, fitFields } from "../js/map/plugins/index.js";
+import { binsRequest } from "../js/map/core/bins.js";
+import { prepareCatalog } from "../js/map/core/catalog.js";
+import { emptySpec } from "../js/map/core/spec.js";
+import { interpret } from "../js/map/core/interpret.js";
+import { toDoc, fromDoc } from "../js/map/core/mapdoc.js";
 
 test("equal steps are a tidy width over the values", () => {
   assert.deepEqual(equalBreaks([0, 17, 55, 100]), { start: 0, tops: [20, 40, 60, 80, 100] });

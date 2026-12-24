@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // The writing half of js/goblin/themes.js: themeOf, headOf (as JSON) and wayNamesOf,
-// byte for byte; and js/core/filters.js's norm, which headOf's name filters use. Its
+// byte for byte; and js/map/core/filters.js's norm, which headOf's name filters use. Its
 // comments say what each is.
 
 use crate::codec::Rec;
@@ -58,7 +58,7 @@ static APOS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"['’`]").unwrap())
 static NOT_WORD: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[^\p{L}\p{M}\p{N}]+").unwrap());
 
 /// Korean's final consonants (U+11A8 to U+11C2) as the initial ones they are when the next
-/// syllable starts, a double one as two (js/core/filters.js HANGUL_FINALS): left decomposed,
+/// syllable starts, a double one as two (js/map/core/filters.js HANGUL_FINALS): left decomposed,
 /// each step typed is then the start of the whole (서, 성, 서우, 서울: #580).
 const HANGUL_FINALS: [&str; 27] = ["ᄀ", "ᄁ", "ᄀᄉ", "ᄂ", "ᄂᄌ", "ᄂᄒ", "ᄃ", "ᄅ", "ᄅᄀ", "ᄅᄆ", "ᄅᄇ", "ᄅᄉ", "ᄅᄐ", "ᄅᄑ", "ᄅᄒ", "ᄆ", "ᄇ", "ᄇᄉ", "ᄉ", "ᄊ", "ᄋ", "ᄌ", "ᄎ", "ᄏ", "ᄐ", "ᄑ", "ᄒ"];
 fn hangul_finals(s: &str) -> String {
@@ -72,7 +72,7 @@ fn hangul_finals(s: &str) -> String {
     out
 }
 
-/// js/core/filters.js's norm, but for its padding spaces (words trims them anyway).
+/// js/map/core/filters.js's norm, but for its padding spaces (words trims them anyway).
 pub fn norm(s: &str) -> String {
     quick_norm(s).unwrap_or_else(|| slow_norm(s))
 }

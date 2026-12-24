@@ -22,9 +22,9 @@ Both use the sources as they are: no build needed while working.
 What Cloudflare serves is `dist/`, made by `tools/build.mjs` when `npm ci` runs
 (`npm run build` reruns it; not in git): the repo's files, minus those
 `.assetsignore` lists, with the map's code bundled and minified into
-`js/core/main.<hash>.js` (plus `chunk.<hash>.js` for code loaded with
+`js/map/main.<hash>.js` (plus `chunk.<hash>.js` for code loaded with
 `import()`), which `map.html` is rewritten to load, and the worker that reads
-OSM data the same way (`js/core/gobworker.<hash>.js`). Those hashed files are
+OSM data the same way (`js/map/gobworker.<hash>.js`). Those hashed files are
 cached for good (`dist/_headers`); everything else, `map.html` included, is
 checked on every visit, so a new deploy reaches everyone on their next visit.
 `node tools/serve.mjs 8000 dist` serves the build.
@@ -53,42 +53,42 @@ checked on every visit, so a new deploy reaches everyone on their next visit.
 
 `js/main.js` is the page's entry point (the UI); the rest of `js/` is in four folders:
 
-- `js/core/`: the app itself.
-- `js/plugins/`: facts that layers get from elsewhere (GTFS frequencies, piste
+- `js/map/core/`: the app itself.
+- `js/map/plugins/`: facts that layers get from elsewhere (GTFS frequencies, piste
   colours, base lifts), or a layer's features when they aren't in
   OpenStreetMap (a layer with `source` instead of tags: census areas, built
   in [chat-maps/data-census](https://github.com/chat-maps/data-census); a
   Google Sheet's rows placed by address), one folder per
-  plugin; `js/plugins/index.js` lists them and says what a plugin is.
+  plugin; `js/map/plugins/index.js` lists them and says what a plugin is.
 - `js/gob/`: the GOB reader.
 - `js/lib/`: third-party code the browser runs (polygon-clipping, tz-lookup, flatgeobuf), made from `node_modules` by `tools/deps.mjs` when `npm ci` runs, one self-contained ES module each. Not in git: to change a version, change `package.json`.
 
 The files:
 
 - `js/gob/`: self-contained GOB reader. It has its own [README](js/gob/README.md).
-- `js/core/data.js`: the app's adapter to the reader (layer → filter → GeoJSON).
-  The reader runs in a worker (`js/core/gobworker.js`) so decoding tiles doesn't
-  freeze the page; queries name their test (`js/core/filters.js`) and get back
+- `js/map/core/data.js`: the app's adapter to the reader (layer → filter → GeoJSON).
+  The reader runs in a worker (`js/map/core/gobworker.js`) so decoding tiles doesn't
+  freeze the page; queries name their test (`js/map/core/filters.js`) and get back
   only the features that match (and that are in the area, when asked).
-- `js/core/tilestore.js`: keeps downloaded map data in browser storage (Cache Storage) for the current nightly build.
-- `js/core/catalog.js`, `data/catalog.json`: phrase → OSM tags.
-- `js/core/places.js`: place search as you type, over a
+- `js/map/core/tilestore.js`: keeps downloaded map data in browser storage (Cache Storage) for the current nightly build.
+- `js/map/core/catalog.js`, `data/catalog.json`: phrase → OSM tags.
+- `js/map/core/places.js`: place search as you type, over a
   static index of ~543k places: one file in the R2 bucket, read with range
   requests ([chat-maps/prefixshards](https://github.com/chat-maps/prefixshards), our own small MIT library, bundled into `js/lib/` like the others), which the
   pointer `site/places/latest.json` in the bucket names. Tests and the bench download it once into `out/`
-  (`tools/local-places.mjs`). It and the boundary file (`js/core/boundaries.js`)
+  (`tools/local-places.mjs`). It and the boundary file (`js/map/core/boundaries.js`)
   are built from OSM (#1) in
   [chat-maps/data-places](https://github.com/chat-maps/data-places), whose
   README describes both formats; their line format and FlatGeobuf reader
   come from that repo too (a dependency, bundled into `js/lib/`), so the app
   and the builder agree.
-- `js/core/area.js`: which features fall inside the area.
-- `js/core/labels.js`: where feature names go, on the map and in PNG exports.
-- `js/core/bundle.js`: routes that share a street, drawn side by side.
-- `js/core/parse.js`: a rule-based reader for short requests ("parks and schools
+- `js/map/core/area.js`: which features fall inside the area.
+- `js/map/core/labels.js`: where feature names go, on the map and in PNG exports.
+- `js/map/core/bundle.js`: routes that share a street, drawn side by side.
+- `js/map/core/parse.js`: a rule-based reader for short requests ("parks and schools
   in Guelph", "remove the schools"), or nothing when any word is unaccounted
   for.
-- `js/core/interpret.js`: a chat message + the map → the changed map (parser,
+- `js/map/core/interpret.js`: a chat message + the map → the changed map (parser,
   then actions, then place lookup; suggestions when not understood). The app
   and the bench both use it.
 - `tools/bench.mjs`, `tools/bench-cases.mjs`: ~150 test requests, plus a
@@ -96,7 +96,7 @@ The files:
   `interpret`, each checked on the resulting map; scores by category.
   `node tools/bench.mjs [--holdout]`. `tools/log-cases.mjs` turns a session
   log into case skeletons, every third one for the held-out set.
-- `js/plugins/transit/gtfs.js`: how
+- `js/map/plugins/transit/gtfs.js`: how
   often transit routes run, from GTFS timetables, for "frequent transit" and
   "bus routes by frequency". The data is built in
   [chat-maps/data-transit](https://github.com/chat-maps/data-transit) (its
@@ -120,15 +120,15 @@ The files:
 - `about.html`: what Chat Maps is, who makes it, data sources, terms and privacy (linked from the header).
 - `img/`: the logo (`logo.svg`, a chat bubble with a map pin) and its PNG
   favicons; sketches of other ideas are in `design/`.
-- `js/core/colors.js`: Tailwind's colour palette: default layer colours and colour
+- `js/map/core/colors.js`: Tailwind's colour palette: default layer colours and colour
   names in requests ("dark green", "emerald-600", "brown").
-- `js/core/spec.js`, `js/core/svg.js`, `js/main.js`: map spec, the exported picture (drawn as SVG, then made a PNG over the basemap), UI.
-- `js/core/sheet.js`: the phone layout: the map fills the screen and the panel is
+- `js/map/core/spec.js`, `js/map/core/svg.js`, `js/main.js`: map spec, the exported picture (drawn as SVG, then made a PNG over the basemap), UI.
+- `js/map/core/sheet.js`: the phone layout: the map fills the screen and the panel is
   a sheet over it (the chat box; drag up for Chat, Layers and Pins tabs).
-- `js/core/mapdoc.js`, `js/persist.js`, `js/core/sharelink.js`: saved maps (see
+- `js/map/core/mapdoc.js`, `js/persist.js`, `js/map/core/sharelink.js`: saved maps (see
   below); the session in localStorage is one, and so is a share link
   (`#map=1.…`, the map compressed into the URL).
-- `js/core/pins.js`: pins, for places you're weighing up: "pin 35 Dekay St" (the
+- `js/map/core/pins.js`: pins, for places you're weighing up: "pin 35 Dekay St" (the
   address is found in the OSM data itself, `addr:*` tags), "pin kaufman
   lofts" (by name) or "Pin here" in the right-click popup. While there are
   pins, a panel right of the map lists them, with their names and notes to
@@ -137,7 +137,7 @@ The files:
 
 ## Saved maps
 
-A saved map is a small versioned document (`js/core/mapdoc.js`): the title, the
+A saved map is a small versioned document (`js/map/core/mapdoc.js`): the title, the
 places (OSM ids), per layer its OSM tags, element types, style and
 excluded features, and the pins. Not the data, which is read again (an old map shows
 today's OSM), and not the editor's working state (which layers "it" means,

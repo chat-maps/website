@@ -11,7 +11,7 @@ import { isDeepStrictEqual } from "node:util";
 import { decodeTile, stored, FORMAT } from "../../js/goblin/codec.js";
 import { partsOf } from "../../js/goblin/parts.js";
 import { decodeRecords } from "./recbin.mjs";
-import { geometryArea } from "../../js/core/measure.js";
+import { geometryArea } from "../../js/map/core/measure.js";
 import { readIndex } from "./indexfile.mjs";
 import { unpackSync } from "./unpack.mjs";
 

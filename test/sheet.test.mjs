@@ -1,16 +1,16 @@
-// Tests for js/plugins/sheet: a Google Sheet's rows as a layer. Run: npm test
+// Tests for js/map/plugins/sheet: a Google Sheet's rows as a layer. Run: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import sheet, { sheetSource, titleFrom, readTable, placeRows, sheetFields, loadSheet } from "../js/plugins/sheet/index.js";
-import { readXlsx } from "../js/core/xlsx.js";
-import { listingAddress } from "../js/core/pins.js";
-import { prepareCatalog } from "../js/core/catalog.js";
-import { emptySpec } from "../js/core/spec.js";
-import { interpret } from "../js/core/interpret.js";
-import { toDoc, fromDoc } from "../js/core/mapdoc.js";
-import { enrichLayer, fitFields, summaryLines, colorables, pluginCredits } from "../js/plugins/index.js";
-import { summarize } from "../js/core/featureinfo.js";
+import sheet, { sheetSource, titleFrom, readTable, placeRows, sheetFields, loadSheet } from "../js/map/plugins/sheet/index.js";
+import { readXlsx } from "../js/map/core/xlsx.js";
+import { listingAddress } from "../js/map/core/pins.js";
+import { prepareCatalog } from "../js/map/core/catalog.js";
+import { emptySpec } from "../js/map/core/spec.js";
+import { interpret } from "../js/map/core/interpret.js";
+import { toDoc, fromDoc } from "../js/map/core/mapdoc.js";
+import { enrichLayer, fitFields, summaryLines, colorables, pluginCredits } from "../js/map/plugins/index.js";
+import { summarize } from "../js/map/core/featureinfo.js";
 import { makeXlsx } from "./xlsx.helper.mjs";
 
 // A made-up shortlist, laid out like a real one: a title row, then the header.
@@ -213,7 +213,7 @@ test("sheet: the layer's features, fields, popup, panel lines and credit", async
   // Found in the area's box but outside its outline: said, not drawn.
   r.features[2].properties._outside = true;
   assert.equal(summaryLines(layer, { features: r.features }, fields)[0].text, "2 of 5 rows on the map · 1 just outside the area");
-  // Left out by the layer's filters (js/core/where.js): said as that, not as outside.
+  // Left out by the layer's filters (js/map/core/where.js): said as that, not as outside.
   assert.equal(summaryLines(layer, { features: r.features.filter((f) => !f.properties._outside), _filtered: 1 }, fields)[0].text, "2 of 5 rows on the map · 1 filtered out");
   const credits = pluginCredits([{ style: { visible: true }, geojson: { features: r.features }, source }]);
   assert.deepEqual(credits.flatMap((g) => g.names.map((n) => n.name)), ["House hunt - Listings (Google Sheets)"]);

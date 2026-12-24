@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // has_tag(tags, 'vending~cheese') (#874): a part of a ;-list value, as the map's rules' ~
-// (js/core/rules.js): vending=cheese, vending=milk;cheese and vending= eggs ; cheese, not
+// (js/map/core/rules.js): vending=cheese, vending=milk;cheese and vending= eggs ; cheese, not
 // vending=cheesecake. Anywhere, by the tag index's "vending~" (goblin-rs tagindex.rs
 // LIST_KEYS): its blocks only, not every vending machine's; vending=cheese's own list as
 // exact as before. A key that isn't a list key's: every value's blocks, the rows tested.

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { headAndTallies, headOf, themeOf, themesFor } from "../js/goblin/themes.js";
 import { columnsOf, needFromColumns } from "../js/goblin/columns.js";
-import { layerFilter } from "../js/core/filters.js";
+import { layerFilter } from "../js/map/core/filters.js";
 
 // The theme bits a filter needs, from a head's columns, as js/goblin/index.js asks.
 function fromColumns(head, filter, all) {

@@ -1,8 +1,8 @@
 // Tests for things that may be a name ("ski areas", "burger king"): found
-// only where that's most of a name (js/core/data.js mostlyNamed). Run: npm test
+// only where that's most of a name (js/map/core/data.js mostlyNamed). Run: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mostlyNamed } from "../js/core/data.js";
+import { mostlyNamed } from "../js/map/core/data.js";
 
 test("a thing that may be a name: only where it's most of the name", () => {
   // Whistler: a sign at a ski hill, found for "ski areas in whistler" over the ski areas.

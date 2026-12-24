@@ -1,12 +1,12 @@
-// Ski areas' runs and lifts, gathered onto them (js/plugins/skiarea).
+// Ski areas' runs and lifts, gathered onto them (js/map/plugins/skiarea).
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { enrichLayer, fitFields } from "../js/plugins/index.js";
-import { layerSummary, sortItems } from "../js/core/layerbar.js";
-import { summarize } from "../js/core/featureinfo.js";
-import { matchRules } from "../js/core/rules.js";
-import { colourOf, mixBar } from "../js/plugins/skiarea/index.js";
+import { enrichLayer, fitFields } from "../js/map/plugins/index.js";
+import { layerSummary, sortItems } from "../js/map/core/layerbar.js";
+import { summarize } from "../js/map/core/featureinfo.js";
+import { matchRules } from "../js/map/core/rules.js";
+import { colourOf, mixBar } from "../js/map/plugins/skiarea/index.js";
 
 let id = 0;
 const square = (x, y, d) => ({ type: "Polygon", coordinates: [[[x, y], [x + d, y], [x + d, y + d], [x, y + d], [x, y]]] });
@@ -33,7 +33,7 @@ test("difficulty as the colour resorts mark it, by region", () => {
 test("runs by colour and lifts by kind, inside each area", async () => {
   const big = feature(square(X, Y, 0.05), { name: "Big Resort", landuse: "winter_sports" });
   const small = feature(square(X + 0.1, Y, 0.02), { name: "Small Hill", landuse: "winter_sports" });
-  big.properties._area = 2.1e7; // as measured once drawn (js/core/measure.js)
+  big.properties._area = 2.1e7; // as measured once drawn (js/map/core/measure.js)
   const others = [
     // A blue run in two pieces (one name), 1.1 km each.
     line([[X + 0.01, Y + 0.01], [X + 0.01, Y + 0.02]], { "piste:type": "downhill", "piste:difficulty": "easy", name: "Les Combes" }),

@@ -1,9 +1,9 @@
 // The site as Cloudflare serves it, in dist/ (not in git: .gitignore): every
 // file of the repo that's part of the site (.assetsignore lists those that
 // aren't), plus the map page's code bundled into one file whose name is a hash
-// of its contents (js/core/main.<hash>.js), which map.html is rewritten to load,
-// and the workers that read map data the same way (js/core/gobworker.<hash>.js,
-// js/core/goblinworker.<hash>.js for the goblin sidecar).
+// of its contents (js/map/main.<hash>.js), which map.html is rewritten to load,
+// and the workers that read map data the same way (js/map/gobworker.<hash>.js,
+// js/map/goblinworker.<hash>.js for the goblin sidecar).
 // _headers lets browsers keep those hashed files for good: a new build has new
 // names, and map.html itself is checked on every visit, so a page never mixes
 // code from two builds. Everything else is checked on every visit, as before.
@@ -26,15 +26,15 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 
-// The bundles sit in js/core/, beside the sources, so that a URL the code
-// makes from import.meta.url still finds its file.
-export const BUNDLE_DIR = "js/core";
+// The bundles sit in js/map/, one folder below js/ as the sources there are, so that a URL
+// the code makes from import.meta.url still finds its file (../goblin/zstddec.wasm).
+export const BUNDLE_DIR = "js/map";
 const ENTRY = "js/main.js";
 // The workers that read map data, each bundled on its own; data.js starts each
 // with its `url`, which the build points at the bundle.
 const WORKERS = [
-  { entry: "js/core/gobworker.js", url: 'new URL("./gobworker.js", import.meta.url)' },
-  { entry: "js/goblin/worker.js", url: 'new URL("../goblin/worker.js", import.meta.url)' },
+  { entry: "js/map/core/gobworker.js", url: 'new URL("./gobworker.js", import.meta.url)' },
+  { entry: "js/goblin/worker.js", url: 'new URL("../../goblin/worker.js", import.meta.url)' },
 ];
 const PAGE = "map.html";
 // The SQL page's bundles, in the order built: each worker before the code that starts it
@@ -96,10 +96,10 @@ export async function buildSite({ root = ROOT, out = join(root, "dist") } = {}) 
   const pointAtWorker = {
     name: "worker-name",
     setup(b) {
-      b.onLoad({ filter: /[\\/]js[\\/]core[\\/]data\.js$/ }, async (args) => {
+      b.onLoad({ filter: /[\\/]js[\\/]map[\\/]core[\\/]data\.js$/ }, async (args) => {
         let code = readFileSync(args.path, "utf8");
         WORKERS.forEach((w, i) => {
-          if (code.split(w.url).length !== 2) throw new Error(`build: js/core/data.js should start its worker exactly once, as ${w.url}`);
+          if (code.split(w.url).length !== 2) throw new Error(`build: js/map/core/data.js should start its worker exactly once, as ${w.url}`);
           code = code.replace(w.url, `new URL("./${names[i]}", import.meta.url)`);
         });
         return { contents: code, loader: "js" };

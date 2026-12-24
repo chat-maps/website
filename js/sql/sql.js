@@ -2,7 +2,7 @@
 // log of every request the index's reader made. SQLite runs in one worker (db.js), the
 // reader in another (reader.js); they share memory, which needs the page cross-origin
 // isolated: _headers (tools/build.mjs) says so for the page and its workers.
-// ?names=planet-names-YYYYMMDD: another build's name index (as js/core/data.js).
+// ?names=planet-names-YYYYMMDD: another build's name index (as js/map/core/data.js).
 import { toCSV, toGeoJSON, shapeColumn } from "./export.js";
 import { paramsOf, strayParamsOf, valueOf, isViewport, viewportBox, viewportText, viewportOf, viewportShape, linkHashOf } from "./params.js";
 import { chartable, lineChart } from "./chart.js";
@@ -27,11 +27,11 @@ const BENCH = [
 
 const named = (k, d) => (/^[a-z0-9-]+$/.test(new URLSearchParams(location.search).get(k) || "") ? new URLSearchParams(location.search).get(k) : d);
 const NAMES = named("names", "planet-names-20261223b");
-// The map's data (a goblin sidecar), for pois: the map's own (js/core/data.js GOBLIN_URL).
+// The map's data (a goblin sidecar), for pois: the map's own (js/map/core/data.js GOBLIN_URL).
 // The requests' drawer, opened (localStorage): shut unless so.
 const LOG_OPEN = "sql-log-open";
 const GOBLIN = named("goblin", "planet-20261223b");
-// On a local server, as the map (js/core/data.js): ?goblinurl= and ?namesurl=, a build
+// On a local server, as the map (js/map/core/data.js): ?goblinurl= and ?namesurl=, a build
 // tools/serve.mjs --goblins serves (/goblins/<name>), in place of a name's (tools/bench/ours.mjs).
 const localUrl = (k) => {
   const v = ["localhost", "127.0.0.1"].includes(location.hostname) && new URLSearchParams(location.search).get(k);

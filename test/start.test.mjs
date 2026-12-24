@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { startCenter, HOME } from "../js/core/start.js";
+import { startCenter, HOME } from "../js/map/core/start.js";
 import { nearOf } from "../worker/index.js";
 
 test("a new map opens at the page's guess (issue #338), else Kitchener-Waterloo", () => {

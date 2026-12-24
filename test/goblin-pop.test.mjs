@@ -12,7 +12,7 @@ globalThis.onmessage = null; // (reader.js is a worker: it sets its own)
 globalThis.postMessage = () => {};
 const { openGoblin } = await import("../js/goblin/index.js");
 const { poiChunk } = await import("../js/sql/reader.js");
-const { filterFor } = await import("../js/core/filters.js");
+const { filterFor } = await import("../js/map/core/filters.js");
 
 const records = [
   { t: "n", id: 1, tags: { tourism: "museum", name: "Famous", wikidata: "Q42" }, p: [-80.5, 43.5] },

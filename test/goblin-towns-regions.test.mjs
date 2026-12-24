@@ -8,8 +8,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { openNames, nameFeature } from "../js/goblin/names.js";
-import { pinLabelFor } from "../js/core/pins.js";
-import { summarize } from "../js/core/featureinfo.js";
+import { pinLabelFor } from "../js/map/core/pins.js";
+import { summarize } from "../js/map/core/featureinfo.js";
 import { goblin } from "./goblin.helper.mjs";
 
 test("goblin names: a town's region and country", async () => {

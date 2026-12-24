@@ -1,10 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { fieldsFor } from "../js/plugins/index.js";
-import { layerSummary, sortItems, sizeSorts, bboxOf, pointOn, thingCount } from "../js/core/layerbar.js";
-import { joinPieces } from "../js/core/joined.js";
-import { measure } from "../js/core/measure.js";
-import { titleOf } from "../js/core/featureinfo.js";
+import { fieldsFor } from "../js/map/plugins/index.js";
+import { layerSummary, sortItems, sizeSorts, bboxOf, pointOn, thingCount } from "../js/map/core/layerbar.js";
+import { joinPieces } from "../js/map/core/joined.js";
+import { measure } from "../js/map/core/measure.js";
+import { titleOf } from "../js/map/core/featureinfo.js";
 import { throughPlugins, SKI_RUNS, LIFTS } from "./plugins.helper.mjs";
 
 const line = (id, props, coords, type = "way") => ({ type: "Feature", properties: { "@type": type, "@id": id, ...props }, geometry: { type: "LineString", coordinates: coords } });
@@ -47,7 +47,7 @@ test("a row's facts: an address and opening hours, a lift's capacity", async () 
     point(1, { name: "Library", "addr:housenumber": "85", "addr:street": "Queen St", opening_hours: "Mo-Fr 10:00-20:00", website: "https://example.org" }, [0, 0]),
   ));
   assert.deepEqual(Object.fromEntries(s.items.map((i) => [i.name, i.facts])).Library, ["85 Queen St", "Mo-Fr 10:00-20:00"]);
-  // A lift's, from its plugin's rows (js/plugins/lifts/).
+  // A lift's, from its plugin's rows (js/map/plugins/lifts/).
   const lift = line(2, { name: "Super Châtel", aerialway: "gondola", "aerialway:capacity": "2400", "aerialway:duration": "6" }, [[0, 0], [0, 0.01]]);
   const { fields } = await throughPlugins([lift], LIFTS);
   assert.deepEqual(layerSummary(fc(lift), {}, { fields }).items[0].facts, ["2,400 people an hour", "6 min"]);
@@ -79,14 +79,14 @@ test("bbox and a point on a feature", () => {
 });
 
 test("sorting by name skips a leading article: the, a, an, la, le, les, des, l'", async () => {
-  const { sortName } = await import("../js/core/layerbar.js");
+  const { sortName } = await import("../js/map/core/layerbar.js");
   const items = ["Les Combes", "L'Écureuil", "La Belette", "The Commons", "Barbossine", "Leiche", "Lac Vert", "Des Moines"].map((name) => ({ name }));
   assert.deepEqual(sortItems(items, "name").map((i) => i.name), ["Barbossine", "La Belette", "Les Combes", "The Commons", "L'Écureuil", "Lac Vert", "Leiche", "Des Moines"]);
   assert.equal(sortName("La"), "La"); // a name that's only an article stays
 });
 
 test("in view: any of it inside the box, the parts outside the area not counted", async () => {
-  const { inBox } = await import("../js/core/layerbar.js");
+  const { inBox } = await import("../js/map/core/layerbar.js");
   const it = { features: [line(1, {}, [[0, 0], [1, 1]]), line(1, { _outside: true }, [[1, 1], [5, 5]])] };
   assert.equal(inBox(it, [0.5, 0.5, 2, 2]), true);
   assert.equal(inBox({ ...it }, [3, 3, 6, 6]), false);

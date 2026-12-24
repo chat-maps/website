@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { norm } from "../js/core/filters.js";
+import { norm } from "../js/map/core/filters.js";
 
 // tools/goblin-rs/src/themes.rs's norm_tests: the same.
 test("norm: accents go from Latin, Greek and Cyrillic; other scripts keep their marks (issue #335)", () => {

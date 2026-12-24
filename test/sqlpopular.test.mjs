@@ -16,7 +16,7 @@ const { openGoblin } = await import("../js/goblin/index.js");
 const { forTests, popOf } = await import("../js/sql/reader.js");
 const { tagsRewritten } = await import("../js/sql/tageq.js");
 const { installTables } = await import("../js/sql/tables.js");
-const { filterFor } = await import("../js/core/filters.js");
+const { filterFor } = await import("../js/map/core/filters.js");
 
 // 400 museums over a few degrees, most with a wikidata item of some rank, and as many parks.
 let seed = 11;

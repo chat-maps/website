@@ -12,8 +12,8 @@ globalThis.onmessage = null; // (reader.js is a worker: it sets its own)
 globalThis.postMessage = () => {};
 const { openGoblin } = await import("../js/goblin/index.js");
 const { sizeOf, poiChunk } = await import("../js/sql/reader.js");
-const { geometryArea } = await import("../js/core/measure.js");
-const { filterFor } = await import("../js/core/filters.js");
+const { geometryArea } = await import("../js/map/core/measure.js");
+const { filterFor } = await import("../js/map/core/filters.js");
 
 // A lake of 4000 points and a river of 4000 (huge shapes both), a small pond, and a lake
 // mapped as a line.

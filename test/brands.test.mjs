@@ -1,12 +1,12 @@
 // Brand lists per country (issue #7): a layer's "@grocery-brands" becomes
-// the brands of the map's countries (js/core/brands.js).
+// the brands of the map's countries (js/map/core/brands.js).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { countryOf, withBrands, namesBrands } from "../js/core/brands.js";
-import { mapCountries } from "../js/core/data.js";
-import { layerFilter } from "../js/core/filters.js";
-import { parentsOf } from "../js/core/boundaries.js";
+import { countryOf, withBrands, namesBrands } from "../js/map/core/brands.js";
+import { mapCountries } from "../js/map/core/data.js";
+import { layerFilter } from "../js/map/core/filters.js";
+import { parentsOf } from "../js/map/core/boundaries.js";
 import { boundaryFiles } from "./boundaryfiles.mjs";
 
 const lists = {

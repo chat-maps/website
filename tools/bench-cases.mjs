@@ -21,7 +21,7 @@
 //        message that isn't understood).
 
 // Layers are given as [label, OSM tags]; they get ids L1, L2… and the app's
-// default colours in order: L1 red, L2 blue, L3 green (js/core/colors.js).
+// default colours in order: L1 red, L2 blue, L3 green (js/map/core/colors.js).
 export const STARTS = {
   city: { places: ["Kitchener"], layers: [] },
   view: { places: [], layers: [] },
@@ -50,7 +50,7 @@ export const CASES = [
   c("add", "city", "restaurants", { add: ["amenity=restaurant"] }),
   c("add", "city", "pubs and bars", { add: ["amenity=pub", "amenity=bar"] }),
   c("add", "city", "churches", { add: ["amenity=place_of_worship"] }),
-  // A faith narrows the thing after it (js/core/faiths.js), not a layer of its own (#10).
+  // A faith narrows the thing after it (js/map/core/faiths.js), not a layer of its own (#10).
   c("add", "city", "catholic churches", { add: ["amenity=place_of_worship religion=christian denomination=roman_catholic"] }),
   c("add", "city", "anglican churches", { add: ["amenity=place_of_worship denomination=anglican"] }),
   c("add", "city", "mosques and catholic churches", { add: ["amenity=place_of_worship religion=muslim", "amenity=place_of_worship denomination=catholic"] }),
@@ -258,7 +258,7 @@ export const CASES = [
   c("add", "city", "pizza", { add: ["amenity=restaurant cuisine=pizza"] }),
   c("add", "city", "where can i swim", { add: ["leisure=swimming_pool / leisure=sports_centre sport=swimming"] }),
   c("add", "city", "animal hospitals", { add: ["amenity=veterinary"] }),
-  // ---- census figures (js/plugins/census) ----
+  // ---- census figures (js/map/plugins/census) ----
   c("census", "city", "renters by neighbourhood", { add: ["@census.hh_renter level=da"] }),
   c("census", "city", "median income", { add: ["@census.hh_income_median level=da"] }),
   c("census", "city", "population density", { add: ["@census.density level=points"] }),
@@ -273,7 +273,7 @@ export const CASES = [
   c("census", "census", "colour it by median rent instead", { replace: { L1: "@census.rent_median level=ct" } }),
   c("census", "census", "now show immigrants", { replace: { L1: "@census.immigrants" } }),
   c("census", "census", "remove the census tracts", { remove: ["L1"] }),
-  // ---- census figures as dots (js/plugins/census/dots.js) ----
+  // ---- census figures as dots (js/map/plugins/census/dots.js) ----
   c("census", "city", "renters and owners as dots", { add: ["@census.dot level=dots set=tenure"] }),
   c("census", "city", "dot density map of how people get to work", { add: ["@census.dot level=dots set=commute"] }),
   c("census", "city", "show age groups as dots", { add: ["@census.dot level=dots set=age"] }),

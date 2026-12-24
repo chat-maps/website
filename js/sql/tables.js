@@ -50,7 +50,7 @@
 // query that stops early (limit, exists) reads only as far as it needs.
 // SQLite asks for rows synchronously; `ask` must answer at once (db.js: it waits on the
 // reader worker). Each read is logged to `scans`.
-import { norm } from "../core/filters.js";
+import { norm } from "../map/core/filters.js";
 import { plainStreet, cellOf, LOCAL_ZOOM, NAME_TAGS, osmOf } from "../goblin/names.js";
 import * as geo from "./geometry.js";
 import { SHAPE_TYPES, neat, fromBin, intsOf, shapeType, lineLengthOf, meetsOf, hullPointsOf, binCollection } from "./shapebin.js";
@@ -262,7 +262,7 @@ export const TABLES = {
     // pair under each of its names, so one street is enough; with both, read under the one
     // with less to read (the reader says which). (Its rows: j = 2i, a crossing as read, and
     // 2i + 1, the other way round: as read under a's, the other way round under b's.)
-    // Before: a pair one row, under the first word of one of its names (js/core/namesearch.js
+    // Before: a pair one row, under the first word of one of its names (js/map/core/namesearch.js
     // crossings): so both are needed to know which, and the row comes both ways round.
     plan(c, bbox, ask) {
       if (!c.a && !c.b) return null;
@@ -386,7 +386,7 @@ function tagOf(t) {
 }
 // A value that's one value (not any, nor a part).
 const exactValue = (v) => v !== "*" && !String(v).startsWith("~");
-// A list's parts, as js/core/rules.js's ~ has them (and the tag index's, tagindex.rs parts).
+// A list's parts, as js/map/core/rules.js's ~ has them (and the tag index's, tagindex.rs parts).
 const partsOf = (v) => String(v).split(";").map((s) => s.trim());
 // A has_tag()'s tag into a rule (one value a key): whether the two can't both hold (none).
 // (Two parts of one key, vending~milk and vending~cheese: one rule can't say both.)

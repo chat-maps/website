@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { loadChoice, boxOf, partSets, countOf, listable, centreOf, sectors, sampleNames, offerFor, busiest, restOf, restOutline, isBig, MAX_LISTED } from "../js/core/parts.js";
+import { loadChoice, boxOf, partSets, countOf, listable, centreOf, sectors, sampleNames, offerFor, busiest, restOf, restOutline, isBig, MAX_LISTED } from "../js/map/core/parts.js";
 
 const square = (x, y, d = 1) => ({ type: "Polygon", coordinates: [[[x, y], [x + d, y], [x + d, y + d], [x, y + d], [x, y]]] });
 const feature = (osm, name, geometry, extra = {}) => ({ type: "Feature", properties: { osm, name, ...extra }, geometry });
@@ -285,13 +285,13 @@ test("offerFor with summaries: compass groups' outlines read meanwhile, and All 
 });
 
 test("an open card isn't answered by other buttons: it stays, its layers still waiting", async () => {
-  const { cardOn } = await import("../js/core/parts.js");
+  const { cardOn } = await import("../js/map/core/parts.js");
   // ("parks in Toronto", then a message that posts buttons, used to read all of Toronto.)
   assert.equal(cardOn("choices"), "stay");
 });
 
 test("an open card holds layers while its place is the area, and lets them go when the map moves on", async () => {
-  const { cardOn } = await import("../js/core/parts.js");
+  const { cardOn } = await import("../js/map/core/parts.js");
   const toronto = { osm: "r324211", name: "Toronto" };
   const guelph = { osm: "r7486171", name: "Guelph" };
   assert.equal(cardOn("layers", { place: toronto, places: [toronto] }), "hold");
@@ -303,7 +303,7 @@ test("an open card holds layers while its place is the area, and lets them go wh
 });
 
 test("layers waiting for a card gather, with those to suggest places for", async () => {
-  const { heldWith } = await import("../js/core/parts.js");
+  const { heldWith } = await import("../js/map/core/parts.js");
   const a = heldWith({ ids: ["L1"], suggest: true }, ["L2"], false);
   assert.deepEqual(a.ids, ["L1", "L2"]);
   assert.deepEqual([...a.suggest], ["L1"]);

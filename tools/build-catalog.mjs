@@ -16,7 +16,7 @@
 //     list of brands built from data (tools/brands/brand-lists.mjs:
 //     convenience stores that are grocers, chemists that are pharmacies),
 //     kept by name in the catalog and filled in when a layer is fetched, with
-//     the brands of the map's countries (js/core/brands.js, issue #7)
+//     the brands of the map's countries (js/map/core/brands.js, issue #7)
 //
 // Also writes data/brand-lists.json: { countries: { "r2202162": "FR", … },
 // "@grocery-brands": { "FR": [qid, …], … }, … }: the boundaries with an

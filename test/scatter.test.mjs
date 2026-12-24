@@ -1,9 +1,9 @@
-// Points spread over an area's shape (js/core/scatter.js), and census blocks
-// read as outlines, their people spread over them (js/plugins/census/). Run: npm test
+// Points spread over an area's shape (js/map/core/scatter.js), and census blocks
+// read as outlines, their people spread over them (js/map/plugins/census/). Run: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { scatter, inside, seedOf } from "../js/core/scatter.js";
-import { spreadBlock } from "../js/plugins/census/index.js";
+import { scatter, inside, seedOf } from "../js/map/core/scatter.js";
+import { spreadBlock } from "../js/map/plugins/census/index.js";
 
 // A square about `km` across at Victoria's latitude, with a square hole in the middle if asked.
 const square = (km, hole = 0) => {

@@ -1,11 +1,11 @@
-// Places of interest by kind in the layer's panel (js/plugins/poi): restaurants
+// Places of interest by kind in the layer's panel (js/map/plugins/poi): restaurants
 // by cuisine, places of worship by religion, pitches by sport. Issue #6.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { enrichLayer, fitFields, fieldsFor, classOf } from "../js/plugins/index.js";
-import { layerSummary, sortItems } from "../js/core/layerbar.js";
-import { kindFor } from "../js/plugins/poi/index.js";
+import { enrichLayer, fitFields, fieldsFor, classOf } from "../js/map/plugins/index.js";
+import { layerSummary, sortItems } from "../js/map/core/layerbar.js";
+import { kindFor } from "../js/map/plugins/poi/index.js";
 
 let id = 0;
 const place = (tags) => ({ type: "Feature", geometry: { type: "Point", coordinates: [-80.5, 43.45] }, properties: { "@type": "node", "@id": ++id, ...tags } });
@@ -83,10 +83,10 @@ test("the breakdown counts the places listed, not every one drawn", async () => 
   assert.equal(p.s.unnamed, 10);
 });
 
-// The layer's panel: a breakdown's chips are its filter (js/main.js filterSection, js/core/where.js), counted over the whole layer.
+// The layer's panel: a breakdown's chips are its filter (js/main.js filterSection, js/map/core/where.js), counted over the whole layer.
 test("a breakdown's chips filter to the things they count", async () => {
-  const { filterChoices } = await import("../js/plugins/index.js");
-  const { filterTest } = await import("../js/core/where.js");
+  const { filterChoices } = await import("../js/map/plugins/index.js");
+  const { filterTest } = await import("../js/map/core/where.js");
   const r = await enrichLayer([
     place({ name: "Ennio's", amenity: "restaurant", cuisine: "pizza;italian" }),
     place({ name: "Trattoria", amenity: "restaurant", cuisine: "italian" }),

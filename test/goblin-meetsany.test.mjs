@@ -1,5 +1,5 @@
 // js/goblin/index.js meetsAny: whether a box meets any of many (a lookup's boxes,
-// js/core/near.js), by a grid: the same answer as checking each.
+// js/map/core/near.js), by a grid: the same answer as checking each.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { meetsAny } from "../js/goblin/index.js";

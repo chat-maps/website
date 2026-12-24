@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { MAP_KEYS, forMap, fullProperties } from "../js/core/mapdata.js";
+import { MAP_KEYS, forMap, fullProperties } from "../js/map/core/mapdata.js";
 
 // The app's own scripts (not js/lib's), where map styles are made.
 const root = new URL("../js/", import.meta.url).pathname;
@@ -18,7 +18,7 @@ test("mapdata: every property a style reads goes to the map", () => {
   for (const file of scripts()) {
     const src = readFileSync(file, "utf8");
     for (const [, op, key] of src.matchAll(/\["(get|has)",\s*"([^"]+)"/g)) {
-      assert.ok(MAP_KEYS.has(key), `${file}: ["${op}", "${key}"] reads a property js/core/mapdata.js MAP_KEYS leaves out`);
+      assert.ok(MAP_KEYS.has(key), `${file}: ["${op}", "${key}"] reads a property js/map/core/mapdata.js MAP_KEYS leaves out`);
     }
     // A key worked out as the app runs can't be checked: name it, or add it to MAP_KEYS by hand.
     const dynamic = src.match(/\["(get|has)",\s*[^"\s]/);

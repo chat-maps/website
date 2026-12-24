@@ -6,7 +6,7 @@
 // at once had cost a planet-wide query seconds, and most of its garbage (#842).
 import { zstdDecoder } from "./zstd.js";
 
-// (As names.js: "../goblin/", so a worker bundled into js/core/ finds it too.)
+// (As names.js: "../goblin/", so a worker bundled into js/map/core/ finds it too.)
 const ZSTD_WASM = new URL("../goblin/zstddec.wasm", import.meta.url);
 const isZstd = (b) => b.length >= 4 && b[0] === 0x28 && b[1] === 0xb5 && b[2] === 0x2f && b[3] === 0xfd;
 

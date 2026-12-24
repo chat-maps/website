@@ -4,8 +4,8 @@ import { gzipSync } from "node:zlib";
 import { encodeTile, decodeTile, areaCode, codeArea } from "../js/goblin/codec.js";
 import { openGoblin } from "../js/goblin/index.js";
 import { themedFetch, onCells } from "./goblin.helper.mjs";
-import { geometryArea, measure } from "../js/core/measure.js";
-import { layerSummary } from "../js/core/layerbar.js";
+import { geometryArea, measure } from "../js/map/core/measure.js";
+import { layerSummary } from "../js/map/core/layerbar.js";
 
 const ring = [[-80.5276, 43.488], [-80.5239, 43.488], [-80.5239, 43.4903], [-80.5276, 43.4903], [-80.5276, 43.488]];
 const lakes = [

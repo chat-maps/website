@@ -21,8 +21,8 @@ import { relationShape, memberThemes } from "./assemble.js";
 import { decodeRelationsRoot, relationBlock, codeIn, tileOf } from "./relations.js";
 import { decodeTagsRoot, decodeTagsPage, decodeTagsList, decodeTagsTable, tagsChunk, tagsIn, hashOf } from "./tags.js";
 import { tileBounds, bboxFromBox } from "../gob/mercator.js";
-import { labelPoint } from "../core/measure.js";
-import { GROUPS } from "../core/filters.js";
+import { labelPoint } from "../map/core/measure.js";
+import { GROUPS } from "../map/core/filters.js";
 import { reaches, widened } from "./reach.js";
 
 const TYPES = { n: "node", w: "way", r: "relation" };
@@ -37,7 +37,7 @@ const COLUMNS = { stem: "columns", pre: "c" }, COUNTS = { stem: "counts", pre: "
 
 const intersects = (a, b) => a[0] <= b[2] && a[2] >= b[0] && a[1] <= b[3] && a[3] >= b[1];
 // Whether a box meets any of `boxes`, quickly for thousands of them (a layer's
-// lookups round each of its things, js/core/near.js): by a grid of GRID degrees, each
+// lookups round each of its things, js/map/core/near.js): by a grid of GRID degrees, each
 // box filed under the cells it covers (one over too many: checked for every box).
 const GRID = 0.1, GRID_MAX = 64;
 export function meetsAny(boxes) {
@@ -271,7 +271,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   // A tile's head (js/goblin/themes.js), then the themes `need` (bits) asks for,
   // neighbouring ones in one read.
   // Each loads what it's asked for, and adds to `reads` a [piece, bytes, downloaded?,
-  // requests] for it (js/core/data.js adds them up for the timer).
+  // requests] for it (js/map/core/data.js adds them up for the timer).
   // With its way names, in the same read: they're small (some KB), and a later query
   // that needs them (the gap filling after a layer's) then needn't wait for a read.
   const loadHead = (t, reads) => {
@@ -457,7 +457,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     }
     return read;
   };
-  // reads: [piece, bytes, downloaded?, requests], for js/core/data.js to add up.
+  // reads: [piece, bytes, downloaded?, requests], for js/map/core/data.js to add up.
   // The huge shapes of the features in the head that will match: read now, with the
   // themes, not once those are read and decoded. (Heads of older sidecars have no tags.)
   // (lineal: not a route's or waterway's, which query's linked may not want.)
@@ -1110,7 +1110,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
           // that alone, and the cut says so (left). A country's, its box over the region's.
           // A group's, #901, outline alone too, whether it reaches or not: a treaty's, a time
           // zone's, a route_master's, most of what a cut's huge shapes were. The map draws
-          // its members, not it, js/core/filters.js GROUPS.)
+          // its members, not it, js/map/core/filters.js GROUPS.)
           const group = parts[0].type === "r" && GROUPS.has(parts[0].tags?.type);
           if (parts.c && COARSE && (group || !reaches(await loadBig(parts.c, []), near))) {
             ranges.push([parts.c.start, parts.c.length]);
@@ -1377,7 +1377,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     // (js/goblin/themes.js hintsOf). quick: what's quick to read, for a first answer
     // (What's here, #269): not the routes of the tiles above the deepest ones (long
     // routes, megabytes of them in a city), nor the features with huge shapes.
-    // boxes: smaller boxes in `bbox` to keep to (js/core/near.js): only their tiles
+    // boxes: smaller boxes in `bbox` to keep to (js/map/core/near.js): only their tiles
     // are read, each once, and only what's in one of them kept.
     // plan: what it would read, not read: { bytes (its themes' and the copy's blocks,
     // not huge shapes), stats } (what it reads to say: heads or columns, directories).
@@ -1515,7 +1515,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
         ? await Promise.all(passes.map(([f, skip]) => needsFromColumns(unread, f, stats.reads, skip, plan))) : null;
       report();
       // In the tiles' order, not the order their reads finish: the same query, the
-      // same answer (a layer's first 500 loose ends, js/core/data.js, #277).
+      // same answer (a layer's first 500 loose ends, js/map/core/data.js, #277).
       const fromTiles = new Array(tiles.length);
       let next = 0, planned = 0;
       const byTheme = {}; // (plan: its bytes by theme, poi's pieces as poi)
@@ -1610,7 +1610,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
           if (huge && !huge.length && huge.c && wantShapes && !byPoints) {
             coarseOnes.push([f, r, huge.c, null]);
             f.properties["@coarse"] = COARSE?.metres ?? 0;
-            f.properties["@cut"] = 1; // (no shape to read: js/core/coarse.js)
+            f.properties["@cut"] = 1; // (no shape to read: js/map/core/coarse.js)
           } else
           if (huge && (!wantShapes || away)) setShape(f, null, r.o, r.p);
           else if (huge && coarse && r.o && huge.every((b) => b.tol !== undefined) && !nearEdge(r.o, r.b || box, Math.max(...huge.map((b) => b.tol)), coarse)) {

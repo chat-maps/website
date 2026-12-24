@@ -1,16 +1,16 @@
-// Tests for data files at a URL: CSV, JSON and GeoJSON (js/plugins/file, js/core/csv.js, js/core/table.js). Run: npm test
+// Tests for data files at a URL: CSV, JSON and GeoJSON (js/map/plugins/file, js/map/core/csv.js, js/map/core/table.js). Run: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import file, { fileSource, titleFromUrl, readFile, loadFile, MAX_BYTES } from "../js/plugins/file/index.js";
-import { parseCsv, separatorOf } from "../js/core/csv.js";
-import { placeRows } from "../js/core/table.js";
-import { sourceIn, enrichLayer, fitFields, summaryLines, colorables, pluginCredits } from "../js/plugins/index.js";
-import { prepareCatalog } from "../js/core/catalog.js";
-import { emptySpec } from "../js/core/spec.js";
-import { interpret } from "../js/core/interpret.js";
-import { toDoc, fromDoc } from "../js/core/mapdoc.js";
-import { summarize } from "../js/core/featureinfo.js";
+import file, { fileSource, titleFromUrl, readFile, loadFile, MAX_BYTES } from "../js/map/plugins/file/index.js";
+import { parseCsv, separatorOf } from "../js/map/core/csv.js";
+import { placeRows } from "../js/map/core/table.js";
+import { sourceIn, enrichLayer, fitFields, summaryLines, colorables, pluginCredits } from "../js/map/plugins/index.js";
+import { prepareCatalog } from "../js/map/core/catalog.js";
+import { emptySpec } from "../js/map/core/spec.js";
+import { interpret } from "../js/map/core/interpret.js";
+import { toDoc, fromDoc } from "../js/map/core/mapdoc.js";
+import { summarize } from "../js/map/core/featureinfo.js";
 
 const catalog = prepareCatalog(JSON.parse(readFileSync(new URL("../data/catalog.json", import.meta.url), "utf8")));
 const place = (table, found = []) => placeRows(table, found, { id: "file", src: "x" });
