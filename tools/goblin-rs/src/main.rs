@@ -246,7 +246,7 @@ fn main() {
         return;
     }
     if (4..=5).contains(&args.len()) && args[1] == "columns" {
-        dicts::of_packs(args.get(4).unwrap_or(&args[2]));
+        dicts::of_packs(&args[2]);
         columns::run(&args[2..]);
         return;
     }
