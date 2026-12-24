@@ -467,7 +467,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   // The huge shapes of the features in the head that will match: read now, with the
   // themes, not once those are read and decoded. (Heads of older sidecars have no tags.)
   // (lineal: not a route's or waterway's, which query's linked may not want.)
-  // (coarse: their coarse outlines, where they have one (#905), not the shapes.)
+  // (coarse: their coarse outlines, where they have one (#905), not the shapes: an area's.)
   // (Whether a huge shape's coarse outline is to say if it reaches `bbox`, #955: its box,
   // not inside the query's, may meet it where the shape doesn't. One across the
   // antimeridian, its box the world's width: the Alaska Maritime refuge's, in every query of
@@ -483,8 +483,9 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       let keep = false;
       try { keep = filter(tags, TYPES[type], id); } catch {}
       // (Its coarse outline alone, where it may not reach the box: query reads the shape
-      // once that says it does, #955.)
-      if (keep) wanted.push(...((coarse || mayMiss(parts.c, b, bbox)) && parts.c ? [parts.c] : parts));
+      // once that says it does, #955. Else an area's outline, its "@size" says, the build's;
+      // a line's shape, as query reads, #948.)
+      if (keep) wanted.push(...(((coarse && tags["@size"] !== undefined) || mayMiss(parts.c, b, bbox)) && parts.c ? [parts.c] : parts));
     }
     loadBigs(wanted, reads);
   };
@@ -1667,8 +1668,10 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
             setShape(f, null, r.o, r.p);
             f.properties["@coarse"] = Math.max(...huge.map((b) => b.tol));
             stats.coarse = (stats.coarse || 0) + 1;
-          } else if (huge && byCoarse && huge.c) {
-            // (Its coarse outline now, the shape when shapesFor asks: #905.)
+          } else if (huge && byCoarse && huge.c && tagOf(r, "@size") !== undefined) {
+            // (Its coarse outline now, the shape when shapesFor asks: #905. An area's only, as
+            // its "@size" says, the build's for every huge area: a line's outline would be read
+            // only to be put aside for its shape, its length its shape's, #948.)
             coarseOnes.push([f, r, huge.c, huge]);
             deferred.set(f, { r, huge });
             f.properties["@coarse"] = COARSE.metres;

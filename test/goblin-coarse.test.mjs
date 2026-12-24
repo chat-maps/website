@@ -55,6 +55,9 @@ test("goblin coarse: a huge shape's coarse outline in its place, from the packs 
       const read = fc.stats.reads.filter(([label]) => /\|b\d+$/.test(label)).reduce((n, r) => n + r[1], 0);
       const fullRead = full.stats.reads.filter(([label]) => /\|b\d+$/.test(label)).reduce((n, r) => n + r[1], 0);
       assert.ok(read > 0 && read < fullRead * 0.6, `its outlines read, not its shapes (${read} bytes, the shapes' ${fullRead})`);
+      // (The lake's outline and the river's shape: not the river's outline too, #948.)
+      const labels = (q) => new Set(q.stats.reads.filter(([label]) => /\|b\d+$/.test(label)).map(([label]) => label)).size;
+      assert.equal(labels(fc), labels(full), "as many huge reads as without outlines: the river's outline not read");
       const by = byName(fc);
       // (A line: its shape, its length its own.)
       assert.equal(by["Long River"].properties["@coarse"], undefined);
