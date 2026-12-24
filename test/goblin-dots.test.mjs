@@ -23,13 +23,3 @@ test("codec: a dot until 14, with its area or length's code, back", async () => 
   assert.deepEqual(decodeTile(encodeTile(recs.slice(4))), want.slice(4));
 });
 
-test("a stream as a dot keeps its length; a wood its area, as an area", () => {
-  const f = (id, props) => ({ type: "Feature", properties: { "@type": "way", "@id": id, name: `n${id}`, ...props }, geometry: { type: "Point", coordinates: [-80.5, 43.5] } });
-  const fc = measure({ type: "FeatureCollection", features: [f(1, { "@length": codeArea(180), "@wz": 14 }), f(2, { "@area": codeArea(300), "@wz": 14 })] });
-  assert.equal(fc.features[0].properties._length, codeArea(180));
-  assert.equal(fc.features[0].properties._area, undefined);
-  assert.equal(fc.features[1].properties._area, codeArea(300));
-  const s = layerSummary(fc);
-  assert.equal(s.length, codeArea(180));
-  assert.equal(s.area, codeArea(300));
-});

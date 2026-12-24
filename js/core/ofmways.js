@@ -103,32 +103,6 @@ export function tileWalkways(bytes, x, y, z = OFM_ZOOM) {
   return out;
 }
 
-/**
- * A tile's shapes of the features with these IDs (js/main.js addTileShapes draws
- * them), in lng/lat, as they are in the tile (into its buffer: draw them clipped to
- * it). `ids(layer)`: the IDs wanted from a source layer, or none. -> { fills: the rings
- * of the `fills` layers' polygons, outlines: of the `lines` layers' polygons, lines:
- * their lines } (rings as the tiles have them: outer ones clockwise on screen, holes not)
- */
-export function tileShapes(bytes, x, y, z, ids, { fills, lines }) {
-  const layers = decodeTile(bytes, [...new Set([...fills, ...lines])]);
-  const k = 2 ** z;
-  const out = { fills: [], outlines: [], lines: [] };
-  for (const [name, layer] of Object.entries(layers)) {
-    const want = ids(name);
-    if (!want?.size) continue;
-    const size = layer.extent;
-    const ll = ([px, py]) => [((x + px / size) / k) * 360 - 180, (Math.atan(Math.sinh(Math.PI * (1 - (2 * (y + py / size)) / k))) * 180) / Math.PI];
-    for (const f of layer.features) {
-      if (f.id === undefined || !want.has(f.id) || f.type < 2) continue;
-      const rings = geometryLines(f.geometry).map((l) => l.map(ll));
-      if (f.type === 3 && fills.includes(name)) out.fills.push(...rings);
-      if (lines.includes(name)) out[f.type === 3 ? "outlines" : "lines"].push(...rings);
-    }
-  }
-  return out;
-}
-
 let tilejson = null;
 const template = (fetchFn) => (tilejson ??= fetchFn(OFM_TILEJSON).then((r) => {
   if (!r.ok) throw new Error(`OpenFreeMap: TileJSON HTTP ${r.status}`);

@@ -717,13 +717,11 @@ function pointFor({ properties: p, geometry: g }) {
 export const poiRows = (features, q) => features.map((f) => Object.fromEntries(q.fields.map((k) => [k, POI_FIELDS[k](f, q)])));
 // pois' size_m2: the best the map's data has, in m². The build's, for a huge shape (read
 // apart: "@size", #856), so a row has it before its shape is read, and the same after;
-// else an area's outline's own; else the area the build kept for one it keeps no outline
-// of (a wood, a lake: "@area"); else its box's (a line's, a plain building's); a node's, 0.
+// else an area's outline's own; else its box's (a line's); a node's, 0.
 export function sizeOf(f) {
   const g = f.geometry, p = f.properties, size = featureTag(f, "@size") ?? p["@size"];
   if (size != null) return +size;
   if (g && /Polygon$/.test(g.type)) return geometryArea(g);
-  if (p["@area"] != null) return p["@area"];
   const b = p["@bbox"];
   return b ? geometryArea({ type: "Polygon", coordinates: [[[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]], [b[0], b[1]]]] }) : 0;
 }

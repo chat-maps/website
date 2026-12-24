@@ -42,24 +42,3 @@ test("a lake's area code: the smallest k with 2^(k/16) at least its square metre
   assert.deepEqual([areaCode(geometryArea(lake)), areaCode(geometryArea(two))], [315, 325]);
 });
 
-test("goblin: a lake drawn from the tiles has its zoom, and its area without a shape", async () => {
-  // (goblin-14, themed's, the one format read: #785.)
-  const { fetch } = await themedFetch([{ tip: 1, zoom: 12, bbox: [-81, 43, -80, 44], records: lakes }]);
-  const fc = await (await openGoblin("base", { fetch })).query({ bbox: [-81, 43, -80, 44], filter: (t) => t.natural === "water" });
-  const byId = Object.fromEntries(fc.features.map((f) => [f.id, f]));
-  const four = byId["way/39945896"];
-  assert.equal(four.properties["@wz"], 9);
-  assert.equal(four.properties["@area"], codeArea(290));
-  assert.equal(four.geometry.type, "Point"); // (drawn from the tiles; a dot only before zoom 9: js/main.js)
-  assert.equal(four.properties._ov, undefined);
-  assert.equal(byId["way/41"].properties["@wz"], 12);
-  assert.equal(byId["way/41"].properties._ov, true);
-  assert.equal(byId["way/41"].properties["@area"], undefined);
-  assert.equal(byId["relation/7"].properties["@area"], 1);
-  // Measured: its area from the sidecar; the other's from its outline. Both areas in the layer's panel.
-  measure(fc);
-  assert.equal(four.properties._area, codeArea(290));
-  assert.equal(byId["way/41"].properties._area, geometryArea(byId["way/41"].geometry));
-  const s = layerSummary(fc);
-  assert.equal(s.items.find((i) => i.name === "Four Wells Lake").area, codeArea(290));
-});

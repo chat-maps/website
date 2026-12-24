@@ -10,7 +10,6 @@ import { openGob, DEFAULT_GOB_URL, GobChangedError } from "../gob/index.js";
 import { openGoblin } from "../goblin/index.js";
 import { hintsOf } from "../goblin/themes.js";
 import { planned, plannedBy, sized } from "../goblin/plan.js";
-import { withOutlines } from "./outlines.js";
 import { cacheStore } from "./tilestore.js";
 import { enrichLayer, looksUp, virtualKeys, pluginsFor, placesOfKind, placesLike, sourcePlugin, describeSource } from "../plugins/index.js";
 import { mallPhrase } from "../plugins/within/index.js";
@@ -188,8 +187,7 @@ async function openWithGoblin() {
       const big = tiles > (over.tiles ?? Infinity) || bytes >= (over.bytes ?? Infinity);
       return { tiles, bytes, plans: big ? filters.map(() => ({ bytes, themes: {} })) : undefined };
     },
-    // (Plain buildings come as points: their outlines are the basemap's, js/core/outlines.js.)
-    query: async (q) => (inside(q.bbox) ? withOutlines(await goblin.query(q), { signal: q.signal }) : (await gob()).query(q)),
+    query: async (q) => (inside(q.bbox) ? goblin.query(q) : (await gob()).query(q)),
     shapes: (refs) => goblin.shapes(refs),
     prefetch: (bbox) => inside(bbox) && goblin.prefetch(bbox),
     warm: async (q) => (inside(q.bbox) ? goblin.warm?.(q) : null),

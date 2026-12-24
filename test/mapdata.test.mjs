@@ -27,7 +27,7 @@ test("mapdata: every property a style reads goes to the map", () => {
 });
 
 test("mapdata: the map gets only those; a hovered one finds the rest", () => {
-  const route = { type: "Feature", id: "relation/1", properties: { "@type": "relation", "@id": 1, name: "iXpress", operator: "GRT", _colour: "#f00", "@tile": [13] }, geometry: { type: "LineString", coordinates: [[0, 0], [1, 1]] } };
+  const route = { type: "Feature", id: "relation/1", properties: { "@type": "relation", "@id": 1, name: "iXpress", operator: "GRT", _colour: "#f00" }, geometry: { type: "LineString", coordinates: [[0, 0], [1, 1]] } };
   const outside = { ...route, properties: { ...route.properties, _outside: true, note: "beyond" } };
   const csv = { type: "Feature", properties: { label: "a", rows: 3 }, geometry: { type: "Point", coordinates: [0, 0] } };
   const fc = { type: "FeatureCollection", features: [route, outside, csv] };

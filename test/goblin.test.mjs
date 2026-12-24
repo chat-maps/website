@@ -14,16 +14,14 @@ const tile = [
 // (goblin-14, themed's, the one format read: #785.)
 const { fetch } = await themedFetch([{ tip: 1, zoom: 12, bbox: [-81, 43, -80, 44], records: tile }]);
 
-test("goblin: tags, kept geometry, and the tiles' IDs for the rest", async () => {
+test("goblin: tags and kept geometry; the basemap's IDs none (#905)", async () => {
   const g = await openGoblin("base", { fetch });
   assert.deepEqual(g.extent, [-81, 43, -80, 44]);
   const fc = await g.query({ bbox: [-80.7, 43.2, -80.4, 43.5], filter: () => true });
   const byId = Object.fromEntries(fc.features.map((f) => [f.id, f]));
-  assert.deepEqual(byId["node/5"].properties["@tile"], [51]);
-  assert.deepEqual(byId["way/7"].properties["@tile"], [72]); // (not 70: merged ways, js/goblin/index.js SUFFIX)
   assert.equal(byId["way/8"].geometry.type, "LineString");
-  assert.equal(byId["way/8"].properties["@tile"], undefined);
-  assert.deepEqual(byId["relation/9"].properties["@tile"], [93, 112]); // (its member way 11, not merged ways; not its hole, 12)
+  // (A record of a build before #608, drawn from the basemap's tiles: its point, no IDs.)
+  for (const id of ["node/5", "way/7", "relation/9"]) assert.equal(byId[id].properties["@tile"], undefined);
   assert.equal(byId["relation/9"].properties["@members"], undefined); // (unless asked for: a route has thousands)
   const asked = await g.query({ bbox: [-80.7, 43.2, -80.4, 43.5], filter: () => true, members: true });
   const askedBy = Object.fromEntries(asked.features.map((f) => [f.id, f]));
