@@ -94,8 +94,11 @@ function start() {
   const viewNow = () => linkView || viewportBox(map.getBounds().toArray().flat());
   // (A link's or an example's :viewport, "w,s,e,n": the map there, and that box used.)
   const viewTo = (text) => { const box = viewportOf(text); if (box) { linkView = box; map.fitBounds([box.slice(0, 2), box.slice(2)], { duration: 0 }); } return !!box; };
+  // (The rows' shapes last drawn: a query done before the map's style loaded, a link's
+  // run at once, is drawn once it has, not lost.)
+  let onMap = { type: "FeatureCollection", features: [] };
   map.on("load", () => {
-    map.addSource("rows", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+    map.addSource("rows", { type: "geojson", data: onMap });
     // (Areas, then lines and areas' edges, then points: each shape as what it is.)
     // (Multi- too: collect()'s.)
     const is = (...t) => ["in", ["geometry-type"], ["literal", t]];
@@ -481,7 +484,8 @@ function start() {
     shown = { columns, rows, drawn };
     // (Rows the map left out: said, on the status line.)
     if (features.length && mapCut(rows.length)) $("status").textContent += ` · ${mapCut(rows.length)}`;
-    map.getSource("rows")?.setData({ type: "FeatureCollection", features });
+    onMap = { type: "FeatureCollection", features };
+    map.getSource("rows")?.setData(onMap);
     if (features.length && !keepView) {
       const b = new maplibregl.LngLatBounds();
       const walk = (c) => (typeof c[0] === "number" ? b.extend(c) : c.forEach(walk));
