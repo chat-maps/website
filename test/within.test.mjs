@@ -174,6 +174,9 @@ test("a shop with no address in a mall is in the mall, with the mall's address (
   ];
   const layer = { tags: { shop: ["chemist", "shoes", "clothes"] } };
   const r = await enrichLayer(things, layer, { bbox: [0, 0, 1, 1], osm: osmOf([mall]), streets: async () => new Map() });
+  // (Once it's drawn: nothing drawn needs it.)
+  assert.ok(r.features.every((f) => f.properties["_within.mall"] === undefined));
+  applyLater({ features: r.features }, await r.later);
   const fields = fitFields(r.fields, r.features);
   const s = layerSummary({ type: "FeatureCollection", features: r.features }, {}, { fields });
   const facts = Object.fromEntries(s.items.map((i) => [i.name, i.facts[0] || ""]));
@@ -186,6 +189,27 @@ test("a shop with no address in a mall is in the mall, with the mall's address (
   assert.deepEqual(s.items.find((i) => i.name === "Shoppers Drug Mart").facts, ["in Fairview Park mall"]);
   // Named after the mall: "in" once.
   assert.equal(summarize(r.features[3].properties, { fields }).rows.filter((x) => x[0] === "in").length, 1);
+});
+
+test("a layer doesn't wait for its malls; one of the malls and streets failing leaves the other's facts", async () => {
+  const layer = { tags: { shop: "chemist" } };
+  const mall = feature(square(0, 0, 0.01), { shop: "mall", name: "Fairview Park" });
+  const shop = () => point(0.005, 0.005, { shop: "chemist", name: "Drug Mart" });
+  let answer;
+  const slow = (b, rules) => (rules[0].shop === "mall" ? new Promise((r) => (answer = () => r([mall]))) : Promise.resolve([]));
+  const r = await enrichLayer([shop()], layer, { bbox: [0, 0, 1, 1], osm: slow }); // (hangs, if it waited)
+  answer();
+  applyLater({ features: r.features }, await r.later);
+  assert.equal(r.features[0].properties["_within.mall"], "Fairview Park");
+  // The streets fail, then the malls.
+  const things = () => [shop(), point(0.5005, 0.55, { shop: "chemist" })];
+  const a = await enrichLayer(things(), layer, { bbox: [0, 0, 1, 1], osm: osmOf([mall]), streets: async () => { throw new Error("no tiles"); } });
+  applyLater({ features: a.features }, await a.later);
+  assert.equal(a.features[0].properties["_within.mall"], "Fairview Park");
+  const noMalls = async (b, rules) => { if (rules.length === 1 && rules[0].shop === "mall") throw new Error("no malls"); return []; };
+  const b = await enrichLayer(things(), layer, { bbox: [0, 0, 1, 1], osm: noMalls, streets: streetsOf([KING]) });
+  applyLater({ features: b.features }, await b.later);
+  assert.equal(b.features[1].properties["_within.near"], "King Street");
 });
 
 test("a mall's name says it's a mall: \"Fairview Park mall\", but \"Stanley Park Mall\" as it is", async () => {

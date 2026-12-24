@@ -144,22 +144,31 @@ export default {
     // Malls: a kind of their own, fewer than all the named areas round them.)
     const near = (fs, rules, opts) => (fs.length && osm ? osm(boxesAround(fs.map((f) => pointFor(f.geometry)), MARGIN), rules, opts) : []);
     // (Only whether each is in them: a huge one's simplified outline, unless one's near its edge.)
-    const [some, malls] = await Promise.all([near(things, NAMED_RULES, { areas: true, coarse: things.map((f) => pointFor(f.geometry)) }), near(others, NAMED_MALLS)]);
-    const found = [...new Map([...some, ...malls].map((f) => [ref(f), f])).values()];
+    const found = await near(things, NAMED_RULES, { areas: true, coarse: things.map((f) => pointFor(f.geometry)) });
     const inside = containersOf(things, found);
     for (const [t, c] of inside) {
       set(t, "in", c.name);
       set(t, "kind", c.kind);
       set(t, "ref", c.ref);
     }
-    for (const [t, m] of mallsOf(placeless, found)) {
-      if (m.address) set(t, "mallAddress", m.address);
+    // Once the layer is drawn: what the map doesn't draw, only its list and popups say.
+    // The malls (Ontario's parks: 631 malls looked in, for 10 parks, #959).
+    const inMalls = async () => {
+      const malls = await near(others, NAMED_MALLS);
+      const all = [...new Map([...found, ...malls].map((f) => [ref(f), f])).values()];
       // (Not said again where it's named after the mall: "Fairview Park", in Fairview Park.)
-      if (inside.get(t)?.ref !== m.ref) set(t, "mall", m.name);
-    }
-    // The rest by their streets, once the layer is drawn (the basemap's tiles round them).
+      return [...mallsOf(placeless, all)].map(([t, m]) => [ref(t), { ...(m.address ? { mallAddress: m.address } : {}), ...(inside.get(t)?.ref !== m.ref ? { mall: m.name } : {}) }]);
+    };
+    // The rest by their streets (the basemap's tiles round them).
     const rest = features.filter((f) => wantsOne(f) && !inside.has(f));
-    const later = rest.length ? streets(rest.map((f) => pointFor(f.geometry)), { signal }).then((near) => new Map([...near].map(([i, s]) => [ref(rest[i]), { near: s.replace(/^near /, "") }])), () => new Map()) : null;
+    const byStreets = async () => [...await streets(rest.map((f) => pointFor(f.geometry)), { signal })].map(([i, s]) => [ref(rest[i]), { near: s.replace(/^near /, "") }]);
+    const looks = [...(osm && placeless.length ? [inMalls()] : []), ...(rest.length ? [byStreets()] : [])];
+    // (Each without the other, if one fails. A thing may have both.)
+    const later = looks.length ? Promise.allSettled(looks).then((rs) => {
+      const facts = new Map();
+      for (const r of rs) for (const [k, f] of r.value || []) facts.set(k, { ...facts.get(k), ...f });
+      return facts;
+    }) : null;
     return { stats: { within: found.length }, ...(later ? { later } : {}) };
   },
 };
