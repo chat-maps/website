@@ -195,7 +195,10 @@ function multiPolygonInArea(polygons, area) {
   let total = 0, inside = 0;
   for (const rings of polygons) {
     const size = ringSize(rings[0]);
-    const share = shareInside(rings, area) ?? (inArea(rings[0][0], area) ? 1 : 0);
+    // (A part far from the area's outline, as polygonInArea's: wholly in or out, one point
+    // says which, not hundreds of samples. A park's hundreds of islands, #174's again.)
+    const far = rings[0]?.length && !edgesNear(ringBox(rings[0]), area);
+    const share = far ? (inArea(rings[0][0], area) ? 1 : 0) : shareInside(rings, area) ?? (inArea(rings[0][0], area) ? 1 : 0);
     total += size;
     inside += size * share;
   }
