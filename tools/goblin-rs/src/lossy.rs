@@ -90,7 +90,10 @@ pub fn overview(g: &Geom, o: &Overview) -> Option<Geom> {
         let (a, b) = (grid(c[0]), grid(c[c.len() - 1]));
         return if a[0] == b[0] && a[1] == b[1] { None } else { Some(Geom::LineString(vec![a, b])) };
     }
-    let line = |pts: &[Pt], ring: bool| -> Option<Vec<Pt>> {
+    // (small: a ring smaller than tol, a dot, kept whole: only when every ring of the shape is
+    // one, so that it has an outline still. Else dropped, #950: a forest's thousand holes, a
+    // country's islets, under a pixel wherever the outline is drawn.)
+    let line = |pts: &[Pt], ring: bool, small: bool| -> Option<Vec<Pt>> {
         let sp = simplify(pts, o.tol);
         let mut out: Vec<Pt> = Vec::new();
         for (i, &[x, y]) in sp.iter().enumerate() {
@@ -103,25 +106,59 @@ pub fn overview(g: &Geom, o: &Overview) -> Option<Geom> {
         if !ring || out.len() >= 4 {
             return Some(out);
         }
+        if !small {
+            return None;
+        }
         let full = round(pts);
         if full.len() >= 4 { Some(full) } else { None }
     };
-    let rings = |rs: &Vec<Vec<Pt>>| -> Option<Vec<Vec<Pt>>> {
-        let out: Vec<Option<Vec<Pt>>> = rs.iter().map(|r| line(r, true)).collect();
+    let rings = |rs: &Vec<Vec<Pt>>, small: bool| -> Option<Vec<Vec<Pt>>> {
+        let out: Vec<Option<Vec<Pt>>> = rs.iter().map(|r| line(r, true, small)).collect();
         if out[0].is_some() { Some(out.into_iter().flatten().collect()) } else { None }
     };
     match g {
-        Geom::LineString(c) => Some(Geom::LineString(line(c, false).unwrap())),
-        Geom::MultiLineString(ls) => Some(Geom::MultiLineString(ls.iter().map(|l| line(l, false).unwrap()).collect())),
-        Geom::Polygon(rs) => rings(rs).map(Geom::Polygon),
+        Geom::LineString(c) => Some(Geom::LineString(line(c, false, false).unwrap())),
+        Geom::MultiLineString(ls) => Some(Geom::MultiLineString(ls.iter().map(|l| line(l, false, false).unwrap()).collect())),
+        Geom::Polygon(rs) => rings(rs, false).or_else(|| rings(rs, true)).map(Geom::Polygon),
         Geom::MultiPolygon(ps) => {
-            let ps: Vec<Vec<Vec<Pt>>> = ps.iter().filter_map(rings).collect();
-            if ps.is_empty() { None } else { Some(Geom::MultiPolygon(ps)) }
+            let mut kept: Vec<Vec<Vec<Pt>>> = ps.iter().filter_map(|p| rings(p, false)).collect();
+            if kept.is_empty() {
+                kept = ps.iter().filter_map(|p| rings(p, true)).collect();
+            }
+            if kept.is_empty() { None } else { Some(Geom::MultiPolygon(kept)) }
         }
         Geom::GeometryCollection(gs) => {
             let gs: Vec<Geom> = gs.iter().filter_map(|g| overview(g, o)).collect();
             if gs.is_empty() { None } else { Some(Geom::GeometryCollection(gs)) }
         }
         _ => None,
+    }
+}
+
+#[cfg(test)]
+mod overview_tests {
+    use super::{overview, Overview};
+    use crate::geometry::Geom;
+    // A ring round (x, y), r degrees across, of n points.
+    fn ring(x: f64, y: f64, r: f64, n: usize) -> Vec<[f64; 2]> {
+        (0..=n).map(|i| { let a = (i % n) as f64 / n as f64 * std::f64::consts::TAU; [x + r * a.cos(), y + r * a.sin()] }).collect()
+    }
+    fn rings(g: &Geom) -> Vec<usize> {
+        match g {
+            Geom::Polygon(rs) => vec![rs.len()],
+            Geom::MultiPolygon(ps) => ps.iter().map(|p| p.len()).collect(),
+            _ => vec![],
+        }
+    }
+    #[test]
+    fn rings_smaller_than_its_error_dropped_but_a_shape_keeps_one() {
+        let o = Overview { tol: 0.0026, min: 0.0 };
+        // A lake, 0.2° across, with a 10 m hole and a 1 km one; and a 10 m islet beside it.
+        let lake = vec![ring(0.0, 0.0, 0.1, 400), ring(0.02, 0.0, 0.00005, 12), ring(-0.02, 0.0, 0.005, 40)];
+        let g = Geom::MultiPolygon(vec![lake.clone(), vec![ring(0.3, 0.0, 0.00005, 12)]]);
+        assert_eq!(rings(&overview(&g, &o).unwrap()), vec![2], "the small hole and the islet dropped; the big hole kept");
+        // A shape every ring of which is small: its ring kept whole, as before, so it has an outline.
+        let tiny = Geom::Polygon(vec![ring(0.0, 0.0, 0.00005, 12)]);
+        assert_eq!(rings(&overview(&tiny, &o).unwrap()), vec![1]);
     }
 }
