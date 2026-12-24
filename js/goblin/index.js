@@ -100,6 +100,16 @@ class Row {
 /** A feature's tag: a tagsApart one's, its tags made or not; else its properties'. */
 export const featureTag = (f, key) => (f instanceof Row ? tagOf(f.rec, key) : (f.tags || f.properties)[key]);
 
+// A cache entry's size, roughly, in bytes: bytes, their length; what's decoded from bytes,
+// so many times theirs (decompressed), else 1 kB. As measured in Node (#842), on the planet's
+// cafés, bakeries and libraries: records 5.8-6.6 times their chunk's bytes, a block of the
+// head columns 18-25 times, the kinds' directories (JSON) 4.2-4.5 times; the estimate of
+// all of it within 11% of the heap they took. (Chrome's objects are smaller: less there.)
+const estimate = (v) => (v instanceof Uint8Array ? v.byteLength : 1024);
+const RECORDS = 6, COLUMN_BYTES = 22, PARSED = 4.4;
+// (A chunk's records a filter kept: their share of its bytes', as many as it had, so many times.)
+const keptWeight = (rs, bytes) => 64 + bytes * RECORDS * (rs.of ? rs.length / rs.of : 1);
+
 function setShape(f, g, o, p) {
   if (!g && o) f.properties._ov = true;
   f.geometry = g || o || { type: "Point", coordinates: p };
@@ -123,7 +133,7 @@ async function inTurn(fn) {
 // kinds: a box of at least this many tiles reads the by-kind copy (js/goblin/kinds.js,
 // #333), where the sidecar has one and the query can; Infinity: never.
 // choose: and reading it is cheaper than the tiles (query's choose); false: whenever it can.
-export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cacheSize = 1024, bust = false, columns = COLUMN_TILES, kinds: kindTiles = KIND_TILES, areas: useAreas = true, choose: choosing = true, tilePieces = true, lazy = false } = {}) {
+export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cacheSize = 1024, cacheBytes = Infinity, bust = false, columns = COLUMN_TILES, kinds: kindTiles = KIND_TILES, areas: useAreas = true, choose: choosing = true, tilePieces = true, lazy = false } = {}) {
   const res = await fetchFn(`${base}/index.json`);
   if (!res.ok) throw new Error(`goblin: ${base}/index.json: HTTP ${res.status}`);
   const index = await res.json();
@@ -145,14 +155,21 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   // A query's features with shapes it left for later (query's later): { r (its record),
   // huge (its huge shapes) or tiles (the query's, its members read from) }.
   const deferred = new WeakMap();
-  const cached = (key, make) => {
+  // At most cacheSize entries, and about cacheBytes of them (#842: a planet-wide query's
+  // chunks are many and small; held by count, they pushed out what the next query needed,
+  // its own first chunks too). The least lately used go first. An entry's size, once made:
+  // weigh(value), else a guess (estimate).
+  const weights = new Map();
+  let weight = 0;
+  const drop = (key) => { cache.delete(key); weight -= weights.get(key) || 0; weights.delete(key); };
+  const trim = () => { while (cache.size && (cache.size > cacheSize || weight > cacheBytes)) drop(cache.keys().next().value); };
+  const cached = (key, make, weigh = estimate) => {
     let p = cache.get(key);
-    if (!p) {
-      p = make();
-      p.catch(() => cache.delete(key));
-      cache.set(key, p);
-      while (cache.size > cacheSize) cache.delete(cache.keys().next().value);
-    }
+    if (p) { cache.delete(key); cache.set(key, p); return p; }
+    p = make();
+    cache.set(key, p);
+    p.then((v) => { if (cache.get(key) !== p) return; const w = weigh(v); weights.set(key, w); weight += w; trim(); }, () => { if (cache.get(key) === p) drop(key); });
+    trim();
     return p;
   };
   // A query's filter, as decodeTile's keep (a record's shape made only if kept, #344), and
@@ -331,7 +348,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     const units = unitsOf(t);
     const { id: fid, keep } = keepOf(filter);
     // (A chunk's records this filter keeps, from its bytes.)
-    const keptFrom = (key, bytes) => cached(`${key}|f${fid}`, async () => decodeTile(await bytes, keep, LAZY));
+    const keptFrom = (key, bytes) => { let n = 0; return cached(`${key}|f${fid}`, async () => { const b = await bytes; n = b.length; return decodeTile(b, keep, LAZY); }, (rs) => keptWeight(rs, n)); };
     // (A poi piece is asked for by its bit; poi's own says nothing, without one.)
     const want = units.map((u) => !!(need & u[3]) && !(t.pieces && u[3] === 1) && inUnit(u, inBox));
     const parts = units.map(([key], i) => (want[i] ? cache.get(key) : null));
@@ -553,15 +570,17 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
         const read = [`${base}|${pre}${list[i]}`, length, true, i === a ? 1 : 0];
         run.push(read);
         reads.push(read);
+        let size = 0;
         out.set(list[i], cached(`${pre}${list[i]}`, async () => {
-          const bytes = (await r).subarray(at - start, at - start + length);
+          const bytes = await gunzipBytes((await r).subarray(at - start, at - start + length));
+          size = bytes.length;
           const m = new Map();
-          for (const [k, tile, entries] of decodeBlock(await gunzipBytes(bytes))) {
+          for (const [k, tile, entries] of decodeBlock(bytes)) {
             if (!m.has(k)) m.set(k, new Map());
             m.get(k).set(tile, entries);
           }
           return m;
-        }));
+        }, () => size * COLUMN_BYTES));
       }
       a = b;
     }
@@ -755,7 +774,8 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
         const read = [`${base}|${key}`, at - (i > a ? list[i - 1].at + list[i - 1].length : at) + n, true, i === a ? 1 : 0];
         run.push(read);
         reads.push(read);
-        out.set(key, cached(key, async () => decode(await gunzipBytes((await got).bytes.subarray(at - start, at - start + n)))));
+        let size = 0;
+        out.set(key, cached(key, async () => { const b = await gunzipBytes((await got).bytes.subarray(at - start, at - start + n)); size = b.length; return decode(b); }, (v) => (v instanceof Uint8Array ? v.byteLength : size * PARSED)));
       }
       a = b;
     }
@@ -819,7 +839,8 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
         const got = kindReads(c, files, blocks.map(([, at, length]) => ({ key: `${c.pre}b${at}`, at, length })), (bytes) => bytes, reads);
         const { id: fid, keep } = keepOf(filter);
         out.push(Promise.all(blocks.map(async ([, at, , , , list]) => {
-          const records = await cached(`${c.pre}b${at}|f${fid}`, async () => decodeTile(await got.get(`${c.pre}b${at}`), keep, LAZY));
+          let n = 0;
+          const records = await cached(`${c.pre}b${at}|f${fid}`, async () => { const b = await got.get(`${c.pre}b${at}`); n = b.length; return decodeTile(b, keep, LAZY); }, (rs) => keptWeight(rs, n));
           progress(++done, total);
           const big = new Map();
           for (const [type, id, kind, start, length, tol] of list) {
