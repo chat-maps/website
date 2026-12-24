@@ -2725,8 +2725,8 @@ pub fn run(src: &str, out: &str) {
     let t0 = Instant::now();
     let index: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(format!("{src}/index.json")).unwrap_or_else(|e| fail(&format!("{src}/index.json: {e}")))).unwrap_or_else(|e| fail(&format!("{src}/index.json: {e}")));
     let format = index["format"].as_str().unwrap_or("").to_string();
-    if format != "goblin-14" {
-        fail(&format!("{src}: format {format}: goblin-14 only (#785)"));
+    if format != "goblin-14" && format != "goblin-15" {
+        fail(&format!("{src}: format {format}: goblin-14 and -15 only (#785)"));
     }
     let parts: Vec<(String, u64)> = match (&crate::packparts::parts_value(src, &index), &index["pack"]) {
         (serde_json::Value::Array(ps), _) => ps.iter().enumerate().map(|(i, p)| match p {

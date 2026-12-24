@@ -51,6 +51,13 @@ pub fn polygons_area<'a>(ps: impl Iterator<Item = &'a Vec<Vec<Pt>>>) -> f64 {
     ps.fold(0.0, poly)
 }
 
+/// A ring's area, m².
+pub fn ring_area(r: &[Pt]) -> f64 {
+    const R: f64 = 6371008.8;
+    let s: f64 = r.windows(2).map(|w| (w[1][0] - w[0][0]).to_radians() * (2.0 + w[0][1].to_radians().sin() + w[1][1].to_radians().sin())).sum();
+    (s * R * R / 2.0).abs()
+}
+
 pub fn round7(v: f64) -> f64 {
     jsmath::round(v * 1e7) / 1e7
 }

@@ -89,6 +89,49 @@ fn q(p: &Pt) -> (i64, i64) {
     crate::geometry::cell(p)
 }
 
+/// The coarse grid (#933), in cells: 4, ~2.4 m × cos(latitude).
+pub const COARSE: i64 = 4;
+/// A ring under this many m² keeps the fine grid: on the coarse one, a fifth of those of 100
+/// to 500 m² had their area more than 10% off (#933).
+const COARSE_M2: f64 = 500.0;
+/// LAND_GRID=4: land's big areas and its waterways on the coarse grid (#933); unset, or 1, all
+/// of it on the fine one, as goblin-14 has it.
+pub fn land_grid() -> bool {
+    static L: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *L.get_or_init(|| match std::env::var("LAND_GRID").as_deref() {
+        Err(_) | Ok("" | "1") => false,
+        Ok("4") => true,
+        Ok(v) => panic!("LAND_GRID={v}: 1 or 4"),
+    })
+}
+/// A cell's place on the coarse grid: the nearest, halves up (>> is floor, as the JS's).
+#[inline]
+pub fn to_coarse(v: i64) -> i64 {
+    (v + COARSE / 2) >> COARSE.trailing_zeros()
+}
+/// Which of a record's lines go on the coarse grid.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Coarse {
+    None,
+    /// Its rings of COARSE_M2 or more, each by itself: a small hole keeps the fine grid, as
+    /// the small thing in it does.
+    Rings,
+    /// Those, and its lines (a waterway's).
+    All,
+}
+/// Land's (themes.rs), but for what's small or thin and beside what's not land: barriers,
+/// power and man_made.
+pub fn coarse_of(r: &Rec) -> Coarse {
+    let has = |k: &str| r.tag(k).is_some_and(|v| !v.is_empty());
+    if !land_grid() || crate::themes::theme_of(r) != 4 || has("barrier") || has("power") {
+        return Coarse::None;
+    }
+    if has("waterway") {
+        return Coarse::All;
+    }
+    if has("natural") || has("landuse") || has("water") { Coarse::Rings } else { Coarse::None }
+}
+
 #[derive(Default)]
 pub struct Writer(pub Vec<u8>);
 
@@ -242,9 +285,36 @@ struct State {
     /// The record's square rings, and its next line's.
     sq: Option<Vec<Ring>>,
     li: usize,
+    /// The record's lines that go on the coarse grid.
+    coarse: Coarse,
 }
 
 impl State {
+    /// Is this line (a ring: a polygon's) one for the coarse grid?
+    fn is_coarse(&self, pts: &[Pt], ring: bool) -> bool {
+        match (self.coarse, ring) {
+            (Coarse::None, _) => false,
+            (Coarse::All, false) => true,
+            (_, false) => false,
+            (_, true) => crate::geometry::ring_area(pts) >= COARSE_M2,
+        }
+    }
+    /// A line's points on the coarse grid: each from the last, in its cells.
+    fn coarse_points(&mut self, pts: &[Pt]) {
+        for p in pts {
+            let (x, y) = q(p);
+            let (x, y) = (to_coarse(x), to_coarse(y));
+            self.s[COORDS].sv(x - to_coarse(self.cx));
+            self.s[COORDS].sv(y - to_coarse(self.cy));
+            self.cx = x * COARSE;
+            self.cy = y * COARSE;
+            if self.first {
+                self.first = false;
+                self.px = self.cx;
+                self.py = self.cy;
+            }
+        }
+    }
     fn coord(&mut self, c: &Pt) {
         let (x, y) = q(c);
         self.s[COORDS].sv(x - self.cx);
@@ -257,7 +327,7 @@ impl State {
             self.py = y;
         }
     }
-    fn line(&mut self, pts: &[Pt]) {
+    fn line(&mut self, pts: &[Pt], ring: bool) {
         let square = match self.sq.as_ref().and_then(|sq| sq.get(self.li)) {
             Some(Ring::Square(v)) => Some(v.clone()),
             _ => None,
@@ -289,6 +359,12 @@ impl State {
         let n = pts.len();
         let closed = n > 1 && q(&pts[0]) == q(&pts[n - 1]);
         let k = if closed { n - 1 } else { n };
+        if self.is_coarse(pts, ring) {
+            // (2 without 4: on the coarse grid, #933.)
+            self.s[SHAPE].uv((k * 8 + 2 + if closed { 1 } else { 0 }) as u64);
+            self.coarse_points(&pts[..k]);
+            return;
+        }
         self.s[SHAPE].uv((k * 8 + if closed { 1 } else { 0 }) as u64);
         for p in &pts[..k] {
             self.coord(p);
@@ -302,18 +378,18 @@ impl State {
             }
             Geom::LineString(l) => {
                 self.s[SHAPE].u8(1);
-                self.line(l);
+                self.line(l, false);
             }
             Geom::Polygon(ls) | Geom::MultiLineString(ls) => {
                 self.s[SHAPE].u8(if matches!(g, Geom::Polygon(_)) { 2 } else { 4 });
                 self.s[SHAPE].uv(ls.len() as u64);
                 for l in ls {
-                    self.line(l);
+                    self.line(l, matches!(g, Geom::Polygon(_)));
                 }
             }
             Geom::MultiPoint(l) => {
                 self.s[SHAPE].u8(3);
-                self.line(l);
+                self.line(l, false);
             }
             Geom::MultiPolygon(ps) => {
                 self.s[SHAPE].u8(5);
@@ -321,7 +397,7 @@ impl State {
                 for p in ps {
                     self.s[SHAPE].uv(p.len() as u64);
                     for l in p {
-                        self.line(l);
+                        self.line(l, true);
                     }
                 }
             }
@@ -336,19 +412,25 @@ impl State {
     }
 }
 
-/// encodeTile(records).
+/// encodeTile(records), each record's lines on the grid its tags say (coarse_of).
 pub fn encode(records: &[&Rec]) -> Vec<u8> {
+    encode_as(records, &coarse_of)
+}
+/// With which of a record's lines go on the coarse grid given (a huge shape's record, apart,
+/// has no tags to say).
+pub fn encode_as(records: &[&Rec], coarse: &dyn Fn(&Rec) -> Coarse) -> Vec<u8> {
     let water = records.iter().any(|r| r.wz.is_some());
     let links = records.iter().any(|r| r.pa.is_some() || r.j.is_some());
     let mut lw = Writer::default();
     let (mut last_pa, mut last_node) = (0i64, 0i64);
     let dict = Dict::new(records);
-    let mut st = State { s: Default::default(), px: 0, py: 0, cx: 0, cy: 0, first: false, sq: None, li: 0 };
+    let mut st = State { s: Default::default(), px: 0, py: 0, cx: 0, cy: 0, first: false, sq: None, li: 0, coarse: Coarse::None };
     let mut nums = Writer::default(); // (whole tag sets) the values stream: the numbers
     let mut last_id = [0i64; 3];
     for (i, r) in records.iter().enumerate() {
         let t = r.t as usize;
         let has_b = r.b.is_some() && r.g.is_none();
+        st.coarse = coarse(r);
         st.s[FLAGS].u8(r.t | if has_b { 4 } else { 0 } | (if r.pt.is_some() { 3 } else { r.tl } << 3) | if r.g.is_some() { 32 } else { 0 } | if r.o.is_some() { 64 } else { 0 } | if r.m.is_some() { 128 } else { 0 });
         st.s[IDS].sv(r.id - last_id[t]);
         last_id[t] = r.id;
@@ -511,5 +593,39 @@ mod tests {
         let hex = |b: &[u8]| b.iter().map(|b| format!("{b:02x}")).collect::<String>();
         assert_eq!(hex(&plain), "0011086275696c64696e67037965730f6275696c64696e673a6c6576656c7310616464723a686f7573656e756d6265720b616464723a737472656574044b696e670330303703726566022d3303656c6503312e3504756e69740331324101780179017a103130303030303030303030303030303003020002020002030004060703070709090b0b0d0d000e000f11040404040c110000000001010000020206020000010203040c00ffff99a6eaafe3019fe9a70ee2abca08008c288f1d008f1d00");
         assert_eq!(["0", "7", "999999999999999", "", "007", "-3", "1.5", "12A", "1000000000000000", "+1", " 1"].map(number), [Some(0), Some(7), Some(999999999999999), None, None, None, None, None, None, None, None]);
+    }
+
+    // The coarse grid (#933), byte for byte as the browser reads it (test/goblin-landgrid.test.mjs:
+    // the same bytes): a big ring and its small hole, a stream, then a point after them.
+    #[test]
+    fn coarse_lines_and_back() {
+        use crate::geometry::{cell, from_cell};
+        let at = |x: i64, y: i64| from_cell(-15_000_000 + x, 8_100_001 + y);
+        let tags = |k: &str, v: &str| vec![(k.to_string(), v.to_string())];
+        let rec = |t: u8, id: i64, tags, p, g| Rec { t, id, tags, p, b: None, tl: 0, pt: None, wz: None, ca: None, cl: None, g, o: None, m: None, sq: None, pa: None, j: None };
+        let big = vec![at(1, 1), at(203, 2), at(201, 198), at(-2, 197), at(1, 1)];
+        let hole = vec![at(50, 50), at(61, 51), at(59, 62), at(50, 50)];
+        let rs = [
+            rec(1, 1, tags("landuse", "forest"), None, Some(Geom::Polygon(vec![big.clone(), hole.clone()]))),
+            rec(1, 2, tags("waterway", "stream"), None, Some(Geom::LineString(vec![at(5, 5), at(11, 6), at(30, 9)]))),
+            rec(0, 3, tags("natural", "tree"), Some(at(7, 3)), None),
+        ];
+        let which = |r: &Rec| match r.id { 1 => Coarse::Rings, 2 => Coarse::All, _ => Coarse::None };
+        let bytes = encode_as(&rs.iter().collect::<Vec<_>>(), &which);
+        let hex = bytes.iter().map(|b| format!("{b:02x}")).collect::<String>();
+        let snap = |l: &[Pt]| -> Vec<Pt> { l.iter().map(|p| { let (x, y) = cell(p); from_cell(4 * to_coarse(x), 4 * to_coarse(y)) }).collect() };
+        for skip in [false, true] {
+            // (And the first two read past: the point still right.)
+            let t = crate::tiledec::decode(&bytes, &|s, t| !skip || t.iter().any(|(k, _)| s[*k as usize] == "natural"));
+            assert_eq!(t.recs.last().unwrap().p, Some(at(7, 3)));
+            if !skip {
+                match &t.recs[0].g { Some(crate::tiledec::Geom::Lines(_, r)) => assert_eq!(r, &vec![snap(&big), hole.clone()]), _ => panic!("a polygon") }
+                match &t.recs[1].g { Some(crate::tiledec::Geom::Line(_, l)) => assert_eq!(l, &snap(match &rs[1].g { Some(Geom::LineString(l)) => l, _ => unreachable!() })), _ => panic!("a line") }
+            }
+        }
+        assert_eq!(hex, "0006076c616e6475736506666f726573740877617465727761790673747265616d076e61747572616c04747265650301000201020401040603030303000200061b00212100020206000102060702022319011adfe1c903d298f70166000162630064a902160203161b1b04000a02");
+        // On the coarse grid already: the same bytes again.
+        let again = Rec { g: Some(Geom::Polygon(vec![snap(&big), hole])), ..rs[0].clone() };
+        assert_eq!(encode_as(&[&again], &which), encode_as(&[&rs[0]], &which));
     }
 }

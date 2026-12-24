@@ -8,9 +8,10 @@
 import { readFileSync, openSync, readSync } from "node:fs";
 import { zstdDecompressSync } from "node:zlib";
 import { isDeepStrictEqual } from "node:util";
-import { decodeTile, stored, FORMAT } from "../../js/goblin/codec.js";
+import { decodeTile, stored, toCell, toCoarse, fromCell, COARSE, FORMATS } from "../../js/goblin/codec.js";
 import { partsOf } from "../../js/goblin/parts.js";
 import { decodeRecords } from "./recbin.mjs";
+import { themeOf, THEMES } from "../../js/goblin/themes.js";
 import { geometryArea } from "../../js/shared/measure.js";
 import { readIndex } from "./indexfile.mjs";
 import { unpackSync } from "./unpack.mjs";
@@ -19,7 +20,18 @@ const [src, packs, mode] = process.argv.slice(2);
 if (!packs) throw new Error("usage: roundtrip.mjs SIDECAR PACKS [exact]");
 const exact = mode === "exact";
 const index = readIndex(packs), sidecar = JSON.parse(readFileSync(`${src}/index.json`, "utf8"));
-if (index.format !== FORMAT) throw new Error(`format ${index.format}: this reads ${FORMAT} only`);
+if (!FORMATS.includes(index.format)) throw new Error(`format ${index.format}: this reads ${FORMATS.join(" and ")} only`);
+// goblin-15 (#933): a line on the coarse grid is the sidecar's own on it, point for point.
+// Which are is the build's to say (codec.rs coarse_of): here, any land's line may be, whole.
+const onCoarse = (l) => l.map((p) => fromCell(...toCell(p).map((v) => COARSE * toCoarse(v))));
+let coarseLines = 0;
+const likePack = (got, want) => {
+  if (!Array.isArray(want) || isDeepStrictEqual(got, want)) return want;
+  if (Array.isArray(want[0]?.[0])) return want.map((x, i) => likePack(got?.[i], x));
+  const snapped = Array.isArray(want[0]) ? onCoarse(want) : want;
+  if (isDeepStrictEqual(got, snapped)) { coarseLines++; return snapped; }
+  return want;
+};
 const parts = (index.parts ? partsOf(index.parts, "tiles") : [{ file: index.pack, start: 0 }]).map((p) => ({ ...p, fd: openSync(`${packs}/${p.file}`, "r") }));
 const read = (start, n) => {
   const part = parts.findLast((p) => p.start <= start);
@@ -78,7 +90,7 @@ for (const t of index.tiles) {
     // within the packs' rounding; then as the sidecar has it, without.)
     if (g.tags && "@size" in g.tags && !(w.tags && "@size" in w.tags)) {
       const shape = g.g || g.o, real = shape ? geometryArea(shape) : 0;
-      if (!/Polygon$/.test(shape?.type || "") || Math.abs(+g.tags["@size"] - real) > 1e-3 * real + 1) fail(`tile ${t.tip}: ${key(w)}: @size ${g.tags["@size"]}, its shape's ${Math.round(real)} m²`);
+      if (!/Polygon$/.test(shape?.type || "") || Math.abs(+g.tags["@size"] - real) > (index.format === "goblin-15" ? 5e-3 : 1e-3) * real + 1) fail(`tile ${t.tip}: ${key(w)}: @size ${g.tags["@size"]}, its shape's ${Math.round(real)} m²`);
       const { "@size": _, ...rest } = g.tags;
       g.tags = rest;
     }
@@ -92,8 +104,15 @@ for (const t of index.tiles) {
     if (g.b && isDeepStrictEqual(g.b, ownBox.get(key(w)))) g.b = w.b;
     // (A huge shape's box, in its chunk, to 1e-5°.)
     if (g.b && w.b && g.b.length === w.b.length && g.b.every((v, i) => Math.abs(v - w.b[i]) <= 1.01e-5)) g.b = w.b;
+    if (index.format === "goblin-15" && THEMES[themeOf(w)] === "land") {
+      for (const k of ["g", "o"]) if (w[k]?.coordinates && g[k]?.coordinates) w[k] = { ...w[k], coordinates: likePack(g[k].coordinates, w[k].coordinates) };
+      // (Its box: its shape's, as moved.)
+      if (w.g) w.b = stored(w).b;
+      // (A huge shape's box, in its chunk, is the sidecar's.)
+      if (g.b && w.b && g.b.every((v, i) => Math.abs(v - w.b[i]) <= 3e-5)) g.b = w.b;
+    }
     if (exact ? !isDeepStrictEqual(JSON.parse(JSON.stringify(g)), JSON.parse(JSON.stringify(w))) : !isDeepStrictEqual(g.tags, w.tags)) fail(`tile ${t.tip}: ${key(w)}\n  pack:    ${JSON.stringify(g).slice(0, 300)}\n  sidecar: ${JSON.stringify(w).slice(0, 300)}\n  keys differing: ${[...new Set([...Object.keys(g), ...Object.keys(w)])].filter((k) => JSON.stringify(g[k]) !== JSON.stringify(w[k])).map((k) => `${k}: ${JSON.stringify(g[k])} vs ${JSON.stringify(w[k])}`).join(", ")}`);
   }
   n++, (records += want.length);
 }
-console.log(`${n} tiles, ${records} records: as the sidecar's${exact ? ", exactly" : ""}`);
+console.log(`${n} tiles, ${records} records: as the sidecar's${exact ? ", exactly" : ""}${coarseLines ? `, but ${coarseLines} lines on the coarse grid` : ""}`);

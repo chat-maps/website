@@ -15,7 +15,7 @@
 // "@pop" (#869), and index.json's popularity "@pop", so pois' popularity is the record's own.
 // (CI reads the packs back with the browser's decoder, tools/goblin/roundtrip.mjs, #491.)
 
-use crate::codec::{encode, Rec};
+use crate::codec::{coarse_of, encode, encode_as, Rec};
 use crate::geometry::Geom;
 use crate::json;
 use crate::keys::query_keys;
@@ -385,9 +385,10 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4]
                 parts.push(("c", c, None));
             }
         }
+        let coarse = coarse_of(r);
         for (kind, g, sq) in parts {
             let one = Rec { t: r.t, id: r.id, tags: Vec::new(), p: r.p, b: None, tl: 0, pt: None, wz: None, ca: None, cl: None, g: Some(g), o: None, m: None, sq, pa: None, j: None };
-            let b = gz(&encode(&[&one]));
+            let b = gz(&encode_as(&[&one], &|_| coarse));
             had_big.insert((r.t, r.id));
             let mut rest = String::from(",");
             let kv: Vec<(&str, &str)> = r.tags.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
@@ -855,7 +856,8 @@ pub fn run(src: &str, out: &str) {
     println!("relations: {} ({} in tiles), {:.2} MB in {} blocks", rel_index["count"], in_tiles, rel_bytes.len() as f64 / 1e6, rel_index["blocks"]);
     lap("relations written");
     let o = index.as_object_mut().unwrap();
-    o.insert("format".into(), "goblin-14".into());
+    // (goblin-15: goblin-14, and lines on the coarse grid, #933, LAND_GRID.)
+    o.insert("format".into(), if crate::codec::land_grid() { "goblin-15" } else { "goblin-14" }.into());
     o.insert("relations".into(), Value::Object(rel_index));
     if parts.len() == 1 {
         std::fs::rename(format!("{out}/tiles.0.pack"), format!("{out}/tiles.pack")).unwrap();

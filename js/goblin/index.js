@@ -9,7 +9,7 @@
 // openGoblin(base) answers like js/gob's archive: info, tilesFor(bbox), query({bbox, filter}).
 
 import { unpack } from "./unpack.js";
-import { decodeTile, codeArea, tagOf, tagsFor } from "./codec.js";
+import { decodeTile, codeArea, tagOf, tagsFor, FORMATS } from "./codec.js";
 import { THEMES, DESCRIPTIVE, PIECE, pieceBits, themesFor, readWayNames, themesWithWays } from "./themes.js";
 import { needFromColumns, BIG, decodeBlock } from "./columns.js";
 import { decodeRoot } from "./kindsroot.js";
@@ -64,9 +64,9 @@ export function meetsAny(boxes) {
 }
 
 const gunzip = (res) => new Response(res.body.pipeThrough(new DecompressionStream("gzip")));
-// The one format read (#785): goblin-rs themed's, goblin-14: themed packs, codec.js version
-// 11, themes in blocks each with its box (t.blocks, #724). Older builds don't open.
-const FORMAT = "goblin-14";
+// The formats read (#785, codec.js FORMATS): goblin-rs themed's, goblin-14: themed packs,
+// codec.js version 11, themes in blocks each with its box (t.blocks, #724); and goblin-15,
+// that with land on a coarser grid (#933). Older builds don't open.
 // Pieces not asked for between two that are, at most this many bytes: read too, in the
 // same request (and kept), rather than two requests.
 const GAP = 32768; // (what a request costs, as REQUEST says)
@@ -144,7 +144,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     if (!r.ok) throw new Error(`goblin: ${base}/${index.tiles.file}: HTTP ${r.status}`);
     index.tiles = decodeTiles(new Uint8Array(await gunzip(r).arrayBuffer()));
   }
-  if (index.format !== FORMAT) throw new Error(`goblin: ${base} is ${index.format || "goblin-0"}: this reader opens ${FORMAT} only (a build since 2026-12-21d, #785)`);
+  if (!FORMATS.includes(index.format)) throw new Error(`goblin: ${base} is ${index.format || "goblin-0"}: this reader opens ${FORMATS.join(" and ")} only (a build since 2026-12-21d, #785)`);
   // The tiles known (all of them, but for the pieces not read yet), and each one's place
   // in the list (the head columns', below).
   const byTip = new Map(), tileAt = new Map();

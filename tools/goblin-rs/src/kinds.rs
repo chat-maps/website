@@ -1504,8 +1504,10 @@ pub fn run(src: &str, dir: &str) {
     let cover_max = env_num("COVER_MAX").filter(|v| !v.is_nan()).unwrap_or(0.02);
     let read_index = |d: &str| -> Value { serde_json::from_str(&std::fs::read_to_string(format!("{d}/index.json")).unwrap_or_else(|e| panic!("{d}/index.json: {e}"))).unwrap() };
     let mut index = read_index(dir);
-    if index["format"].as_str() != Some("goblin-14") {
-        panic!("kinds: {dir}: format {}: goblin-14 only (#785)", index["format"]);
+    // (goblin-15: land on the coarse grid, #933; its copies' too, with the same LAND_GRID.)
+    let want = if crate::codec::land_grid() { "goblin-15" } else { "goblin-14" };
+    if index["format"].as_str() != Some(want) {
+        panic!("kinds: {dir}: format {}: {want} only, with LAND_GRID as it is (#785, #933)", index["format"]);
     }
     let Some(tiles) = index["tiles"].as_array().cloned() else { panic!("kinds: {dir}: its tiles in tiles.bin: list them in index.json") };
     // (Which of the roads', buildings' and small points' kinds it holds too, #752.)

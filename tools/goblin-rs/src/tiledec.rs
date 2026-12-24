@@ -335,6 +335,27 @@ impl Coords<'_, '_> {
                 square_corners(f, angle, &d, STEP)
             };
         }
+        if mostly {
+            // (2 without 4: on the coarse grid, #933, its points in its cells.)
+            use crate::codec::{to_coarse, COARSE};
+            let mut c = Vec::with_capacity(if closed { k + 1 } else { k });
+            for _ in 0..k {
+                *self.cx = COARSE * (to_coarse(*self.cx) + self.coords.sv());
+                *self.cy = COARSE * (to_coarse(*self.cy) + self.coords.sv());
+                if self.first {
+                    self.first = false;
+                    *self.px = *self.cx;
+                    *self.py = *self.cy;
+                }
+                if !self.skipping {
+                    c.push(from_cell(*self.cx, *self.cy));
+                }
+            }
+            if closed && !self.skipping {
+                c.push(c[0]);
+            }
+            return c;
+        }
         let mut c = Vec::with_capacity(if closed { k + 1 } else { k });
         for _ in 0..k {
             let p = self.coord();

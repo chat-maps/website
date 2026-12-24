@@ -43,13 +43,17 @@
 //           Polygon or MultiLineString its count of lines, for a MultiPolygon its count of
 //           polygons and each one's of rings, for a GeometryCollection its count and each.
 //           A line is k × 8 + bits: 1, closed (its last point, the first again, left out);
-//           4, square; 4 and 2, mostly square (below).
+//           4, square; 4 and 2, mostly square (below); 2 without 4, on the coarse grid (below).
 //   coords  each point from the last written, label points too (zigzag x, y); a record
 //           with a shape takes its box from it
 //   members each's type + 3 × its role (a string), and its ID from the last member's
 //   links   its count of parents (pa) and each's ID from the last parent's in the tile
 //           (zigzag); a way's then its count of junctions (j), each one's index from its
 //           last junction's (or 0), and its node's ID from the last junction's node's
+//
+// A line on the coarse grid (goblin-15, #933: land's big areas and waterways, codec.rs
+// coarse_of): its points are whole cells 4 times as big (COARSE, ~2.4 m × cos(latitude)),
+// each from the last written's place on that grid (toCoarse: the nearest, halves up).
 //
 // A building's ring can be "square": every corner a right angle (tools/goblin-rs
 // square.rs fits it). In the shapes, its angle, 0 to 89 whole degrees anticlockwise from
@@ -80,6 +84,8 @@
 import { lonFromX, latFromY } from "../gob/mercator.js";
 
 export const CODEC = 11, FORMAT = "goblin-14"; // what goblin-rs themed writes
+// The formats read: goblin-15, with LAND_GRID=4, is goblin-14 with lines on the coarse grid too.
+export const FORMATS = [FORMAT, "goblin-15"];
 
 const TYPES = ["n", "w", "r"];
 const GEOMS = ["Point", "LineString", "Polygon", "MultiPoint", "MultiLineString", "MultiPolygon", "GeometryCollection"];
@@ -90,6 +96,9 @@ const MAP_WIDTH = 4294967294.9999;
 export const CELL = 64, EIGHTH = 8;
 const gx = (lon) => (lon * MAP_WIDTH) / 360;
 const gy = (lat) => (Math.log(Math.tan(((lat + 90) * Math.PI) / 360)) * MAP_WIDTH) / (Math.PI * 2);
+// The coarse grid, in cells, and a cell's place on it.
+export const COARSE = 4;
+export const toCoarse = (v) => (v + COARSE / 2) >> 2;
 export const toCell = ([lon, lat]) => [Math.round(gx(lon) / CELL), Math.round(gy(lat) / CELL)];
 export const fromCell = (x, y) => [lonFromX(x * CELL), latFromY(y * CELL)];
 export const toEighth = ([lon, lat]) => [Math.round(gx(lon) / EIGHTH), Math.round(gy(lat) / EIGHTH)];
@@ -446,6 +455,14 @@ export function decodeTile(bytes, keep = null, { lazy = false } = {}) {
   let skipping = false;
   const coord = () => {
     cx += coords.sv(); cy += coords.sv();
+    return placed();
+  };
+  // (A coarse line's: from the last, on the coarse grid.)
+  const coarse = () => {
+    cx = COARSE * (toCoarse(cx) + coords.sv()); cy = COARSE * (toCoarse(cy) + coords.sv());
+    return placed();
+  };
+  const placed = () => {
     if (first) { first = false; px = cx; py = cy; }
     if (skipping) return null;
     if (cx < w) w = cx; if (cx > e) e = cx; if (cy < s) s = cy; if (cy > n) n = cy;
@@ -466,9 +483,10 @@ export function decodeTile(bytes, keep = null, { lazy = false } = {}) {
       const f = fromEighth(cx * EIGHTH + rx, cy * EIGHTH + ry);
       return corners(mostly ? mostlyRing(f, angle, k, head, d) : squareCorners(f, angle, d, STEP11));
     }
-    if (skipping) { for (let i = 0; i < k; i++) coord(); return null; }
+    const point = u & 2 ? coarse : coord;
+    if (skipping) { for (let i = 0; i < k; i++) point(); return null; }
     const c = new Array(closed ? k + 1 : k);
-    for (let i = 0; i < k; i++) c[i] = coord();
+    for (let i = 0; i < k; i++) c[i] = point();
     if (closed) c[k] = [c[0][0], c[0][1]];
     return c;
   };
