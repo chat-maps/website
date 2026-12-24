@@ -842,6 +842,26 @@ function drawnOpacityOf(id, prop) {
   return drawnOpacity.get(k);
 }
 
+// A hover is sticky (#987): kept while the pointer is a few px further from the thing
+// than it takes to hover it, as it slips between routes side by side, or the map,
+// redrawn for the highlight, a moment finds nothing; and let go only once nothing has
+// been under the pointer for a moment. A click's is what's under it.
+const HOVER_KEEP_PX = 10, HOVER_LET_GO_MS = 100;
+let hoveredF = null, letGo = null;
+const sameThing = (a, b) => a && b && a.layer.id === b.layer.id && a.properties["@type"] === b.properties["@type"] && String(a.properties["@id"]) === String(b.properties["@id"]);
+// What a hover at `point` is of: a feature, null (nothing) or undefined (the last, kept a
+// moment, and nothing to change).
+function hoveredAt(point) {
+  let f = featureAt(point);
+  if (!f && hoveredF && map.getLayer(hoveredF.layer.id)) {
+    const p = HOVER_KEEP_PX, box = [[point.x - p, point.y - p], [point.x + p, point.y + p]];
+    if (map.queryRenderedFeatures(box, { layers: [hoveredF.layer.id] }).some((g) => sameThing(g, hoveredF))) f = hoveredF;
+  }
+  if (f) { clearTimeout(letGo); letGo = null; hoveredF = f; return f; }
+  if (!hoveredF) return null;
+  if (!letGo) letGo = setTimeout(() => { letGo = null; hoveredF = null; if (!tagPinned) { highlight(null); tagPopup.remove(); map.getCanvas().style.cursor = ""; } }, HOVER_LET_GO_MS);
+  return undefined;
+}
 function showTags(e, pin) {
   // While a big place's parts are being picked, the map picks them.
   if (partsOffer?.picking && map.getLayer("parts:fill")) {
@@ -857,7 +877,8 @@ function showTags(e, pin) {
     if (pin) focusPinCard(pi);
     return;
   }
-  const f = featureAt(e.point);
+  const f = pin ? featureAt(e.point) : hoveredAt(e.point);
+  if (f === undefined) return; // (a hover lost a moment ago: kept, for now)
   if (!tagPinned || pin) highlight(f);
   map.getCanvas().style.cursor = f ? "pointer" : "";
   if (!f) {
@@ -986,7 +1007,7 @@ async function showProfile(f, layer) {
 }
 map.on("mousemove", (e) => showTags(e, false));
 map.on("click", (e) => showTags(e, true));
-map.on("mouseout", () => tagPinned || (tagPopup.remove(), highlight(null)));
+map.on("mouseout", () => { clearTimeout(letGo); letGo = null; hoveredF = null; tagPinned || (tagPopup.remove(), highlight(null)); });
 addEventListener("keydown", (e) => {
   if (e.key === "Escape" && tagPopup.isOpen()) {
     tagPopup.remove();
