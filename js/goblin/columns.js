@@ -173,7 +173,13 @@ export function needFromColumns(filter, entriesOf, all, keys) {
   const walk = (i, types, themes, ntypes, nthemes) => {
     if (!types || !themes || (need & themes) === themes || calls > MAX_CALLS) return;
     if (i < lists.length) {
-      for (const [v, ty, th, nty = ty, nth = th] of lists[i]) { values[i] = v; walk(i + 1, types & ty, themes & th, ntypes & nty, nthemes & nth); }
+      // (Index loops, not destructuring: a planet-wide query walks millions of entries, #842.)
+      const list = lists[i];
+      for (let j = 0; j < list.length; j++) {
+        const e = list[j], ty = e[1], th = e[2];
+        values[i] = e[0];
+        walk(i + 1, types & ty, themes & th, ntypes & (e[3] === undefined ? ty : e[3]), nthemes & (e[4] === undefined ? th : e[4]));
+      }
       return;
     }
     if (named && i === lists.length) {

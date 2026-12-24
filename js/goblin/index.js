@@ -10,7 +10,7 @@
 // openGoblin(base) answers like js/gob's archive: info, tilesFor(bbox), query({bbox, filter}).
 
 import { unpack } from "./unpack.js";
-import { decodeTile, codeArea } from "./codec.js";
+import { decodeTile, codeArea, tagOf, tagsFor } from "./codec.js";
 import { THEMES, DESCRIPTIVE, PIECE, pieceBits, themesFor, readWayNames, themesWithWays } from "./themes.js";
 import { needFromColumns, BIG, decodeBlock } from "./columns.js";
 import { decodeRoot } from "./kindsroot.js";
@@ -91,6 +91,17 @@ function nearEdge(o, box, tol, points) {
   return false;
 }
 
+// The query's records: tags made only when asked for (codec.js Lazy, #842).
+const LAZY = { lazy: true };
+// A tagsApart query's feature: its tags (f.tags) its record's, made when first asked for;
+// featureTag(f, key) reads one without.
+class Row {
+  constructor(id, properties, rec) { this.type = "Feature"; this.id = id; this.properties = properties; this.geometry = null; this.rec = rec; }
+  get tags() { return this.rec.tags; }
+}
+/** A feature's tag: a tagsApart one's, its tags made or not; else its properties'. */
+export const featureTag = (f, key) => (f instanceof Row ? tagOf(f.rec, key) : (f.tags || f.properties)[key]);
+
 function setShape(f, g, o, p) {
   if (!g && o) f.properties._ov = true;
   f.geometry = g || o || { type: "Point", coordinates: p };
@@ -152,7 +163,8 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   let filters = 0;
   const keepOf = (filter) => {
     let k = keeps.get(filter);
-    if (!k) keeps.set(filter, (k = { id: ++filters, keep: (tags, t, id) => filter(tags, TYPES[t], id) }));
+    // (keys: those it reads, so a record's tags needn't be made to ask it, #842.)
+    if (!k) keeps.set(filter, (k = { id: ++filters, keep: Object.assign((tags, t, id) => filter(tags, TYPES[t], id), { keys: filter.keys || null }) }));
     return k;
   };
   const bustQ = () => (bust ? `?b=${Math.random().toString(36).slice(2)}` : "");
@@ -318,7 +330,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     const units = unitsOf(t);
     const { id: fid, keep } = keepOf(filter);
     // (A chunk's records this filter keeps, from its bytes.)
-    const keptFrom = (key, bytes) => cached(`${key}|f${fid}`, async () => decodeTile(await bytes, keep));
+    const keptFrom = (key, bytes) => cached(`${key}|f${fid}`, async () => decodeTile(await bytes, keep, LAZY));
     // (A poi piece is asked for by its bit; poi's own says nothing, without one.)
     const want = units.map((u) => !!(need & u[3]) && !(t.pieces && u[3] === 1) && inUnit(u, inBox));
     const parts = units.map(([key], i) => (want[i] ? cache.get(key) : null));
@@ -801,7 +813,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
         const got = kindReads(c, files, blocks.map(([, at, length]) => ({ key: `${c.pre}b${at}`, at, length })), (bytes) => bytes, reads);
         const { id: fid, keep } = keepOf(filter);
         out.push(Promise.all(blocks.map(async ([, at, , , , list]) => {
-          const records = await cached(`${c.pre}b${at}|f${fid}`, async () => decodeTile(await got.get(`${c.pre}b${at}`), keep));
+          const records = await cached(`${c.pre}b${at}|f${fid}`, async () => decodeTile(await got.get(`${c.pre}b${at}`), keep, LAZY));
           progress(++done, total);
           const big = new Map();
           for (const [type, id, kind, start, length, tol] of list) {
@@ -1409,7 +1421,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       const byKind = kindsCopy && chose.copy;
       // What the copy reads, and the tiles: the parts each was chosen for (else the whole
       // filter, by one). The tiles read, for the copy's, only the themes it leaves out.
-      const anyOf = (fs) => (fs.length === 1 ? fs[0] : Object.assign((...a) => fs.some((f) => f(...a)), { keys: [...new Set(fs.flatMap((f) => f.keys || []))], anyOf: fs }));
+      const anyOf = (fs) => (fs.length === 1 ? fs[0] : Object.assign((...a) => fs.some((f) => f(...a)), { keys: fs.every((f) => Array.isArray(f.keys)) ? [...new Set(fs.flatMap((f) => f.keys))] : undefined, anyOf: fs }));
       const mixed = each && each.some((c) => c.copy) && each.some((c) => !c.copy);
       const copyF = mixed ? anyOf(parts.filter((_, i) => each[i].copy)) : byKind ? filter : null;
       const tileF = mixed ? anyOf(parts.filter((_, i) => !each[i].copy)) : byKind ? null : filter;
@@ -1465,7 +1477,8 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       const out = [];
       const shapes = []; // [feature, the record, its huge shapes] to read
       // (linked: the relations named as parents by what's kept in the box, and by those.)
-      const lineal = (r) => r.t === "r" && LINEAL.has(r.tags.type);
+      const lineal = (r) => r.t === "r" && LINEAL.has(tagOf(r, "type"));
+      const keys = filter.keys || null;
       let named = null;
       if (linked) {
         named = new Set();
@@ -1473,7 +1486,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
         for (const { records } of loaded) {
           for (const r of records) {
             const box = r.b || (r.p && [r.p[0], r.p[1], r.p[0], r.p[1]]);
-            if (!box || !within(box) || !filter(r.tags, TYPES[r.t], r.id)) continue;
+            if (!box || !within(box) || !filter(tagsFor(r, keys), TYPES[r.t], r.id)) continue;
             if (r.t === "r") rels.set(r.id, r);
             if (!lineal(r)) for (const id of r.pa || []) named.add(id);
           }
@@ -1492,7 +1505,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
           const type = TYPES[r.t];
           const key = r.id * 4 + (r.t === "n" ? 0 : r.t === "w" ? 1 : 2);
           if (seen.has(key)) continue;
-          if (!filter(r.tags, type, r.id)) continue;
+          if (!filter(tagsFor(r, keys), type, r.id)) continue;
           if (named && lineal(r) && !named.has(r.id)) { stats.unlinked++; continue; }
           seen.add(key);
           const properties = tagsApart ? { "@type": type, "@id": r.id } : { ...r.tags, "@type": type, "@id": r.id };
@@ -1517,8 +1530,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
             properties["@tile"] = ids;
             stats.fromTiles++;
           }
-          const f = { type: "Feature", id: `${type}/${r.id}`, properties, geometry: null };
-          if (tagsApart) f.tags = r.tags;
+          const f = tagsApart ? new Row(`${type}/${r.id}`, properties, r) : { type: "Feature", id: `${type}/${r.id}`, properties, geometry: null };
           const huge = big?.size ? big.get(r.t + r.id) : undefined;
           // Its own point ("@point"), where its shape may be one read for it after: its huge
           // shapes', or its members' (#646, those in the tiles read, so near the box). Its

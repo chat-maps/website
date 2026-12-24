@@ -18,9 +18,11 @@ const test = (want) => {
 /** A test of tags from rules: (tags) => boolean. */
 export function matchRules(rules) {
   const compiled = rules.map((r) => Object.entries(r).map(([k, w]) => [k, test(w)]));
-  const match = (tags) => compiled.some((r) => r.every(([k, t]) => t(tags[k])));
+  // (Index loops: it's asked of every record a query reads, #842.)
+  const every = (r, tags) => { for (let j = 0; j < r.length; j++) if (!r[j][1](tags[r[j][0]])) return false; return true; };
+  const match = (tags) => { for (let i = 0; i < compiled.length; i++) if (every(compiled[i], tags)) return true; return false; };
   match.keys = [...new Set(rules.flatMap((r) => Object.keys(r)))]; // (the keys it reads: js/goblin/columns.js)
   // (Its rules, one by one: what it matches, one of them does. js/goblin/kinds.js kindsFor.)
-  if (rules.length > 1) match.anyOf = compiled.map((r, i) => Object.assign((tags) => r.every(([k, t]) => t(tags[k])), { keys: Object.keys(rules[i]) }));
+  if (rules.length > 1) match.anyOf = compiled.map((r, i) => Object.assign((tags) => every(r, tags), { keys: Object.keys(rules[i]) }));
   return match;
 }
