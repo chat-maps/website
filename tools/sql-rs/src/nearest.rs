@@ -159,6 +159,9 @@ impl crate::vtab::Table for Nearest {
         if k == 0.0 {
             return Ok(());
         }
+        let mut far = String::new();
+        crate::shapes::num(&mut far, most);
+        e.log.lock().unwrap().asked("nearest", what.clone(), vec![far + " m of a point"], Vec::new());
         let mut r = most.min(250.0);
         let mut found: Vec<(f64, Row)> = Vec::new();
         loop {

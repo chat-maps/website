@@ -341,6 +341,9 @@ impl crate::vtab::Table for Which {
             }
         }
         q.bbox = b.0;
+        let key = [&q.first, &q.second].into_iter().flatten().map(|a| a.0.as_str()).collect::<Vec<_>>().join(" ");
+        let places = q.places.iter().map(|p| p.label.clone()).chain(b.0.map(|_| "a box".into())).collect();
+        e.log.lock().unwrap().asked(self.name().to_str().unwrap_or(""), if key.is_empty() { "all".into() } else { key }, places, Vec::new());
         c.scan = plan(e.names()?, self, q)?;
         c.fill(e, self)
     }

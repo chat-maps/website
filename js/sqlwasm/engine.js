@@ -63,6 +63,11 @@ export function openEngine(module, read) {
         return { columns, rows };
       } finally { x.free(p); }
     },
+    /** What the last query, answered or not, asked of each table: [{ table, key, places, crossing, rows, times }]. */
+    asked() {
+      const p = x.asked() >>> 0;
+      try { return JSON.parse(dec.decode(heap().subarray(p + 4, p + 4 + new DataView(x.memory.buffer).getUint32(p, true)))); } finally { x.free(p); }
+    },
     /** Its memory now, bytes. */
     get memory() { return x.memory.buffer.byteLength; },
   };

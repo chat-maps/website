@@ -29,6 +29,7 @@ mod few;
 mod junctions;
 mod kinds;
 mod lately;
+pub mod log;
 mod named;
 mod names;
 mod nearest;
@@ -64,6 +65,11 @@ impl Sql {
     /// Bytes read from the network, and from the cache; None: from a disk.
     pub fn spent(&self) -> Option<(u64, u64)> {
         self.1.spent()
+    }
+
+    /// What the last query asked of each table (whether or not it had an answer).
+    pub fn asked(&self) -> Vec<log::Line> {
+        self.2.log.lock().unwrap().lines.clone()
     }
 
     /// The database as it was opened: what a query made (tables, views, triggers) dropped, and

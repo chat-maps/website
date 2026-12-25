@@ -232,7 +232,9 @@ impl crate::vtab::Table for Junctions {
         if place.is_none() && b.0.is_none() {
             return Err(NEEDS.into());
         }
-        for (tags, by) in asked.each() {
+        let each = asked.each();
+        e.asks("junctions", crate::log::key_of(&each), b.0.is_some(), place.as_deref(), None);
+        for (tags, by) in each {
             let a = read(e, tags, b.0, place.clone())?;
             let sel = node.as_ref().map(|n| {
                 let by = a.by_node.get_or_init(|| {

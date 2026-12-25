@@ -569,6 +569,8 @@ pub fn list<T>(out: &mut String, of: &[T], one: impl Fn(&mut String, &T)) {
 
 /// within()'s and intersects()' place, whatever it was given as.
 pub struct Place {
+    /// What it's called: its name, or what it is.
+    pub label: String,
     pub bbox: [f64; 4],
     /// What a point has to be in, any of them.
     inside: Vec<Outline>,
@@ -602,7 +604,15 @@ impl Place {
             Shape::Many(gs) => gs.iter().filter_map(|g| match g { Shape::Polygon(r) => Some(Outline::new(r)), Shape::Polygons(ps) => Some(Outline::new(&ps.concat())), _ => None }).collect(),
             _ => Vec::new(),
         };
-        Some(Place { bbox, inside, circle, more, shape, prepared: Default::default() })
+        let label = match circle {
+            Some((_, m)) => {
+                let mut s = String::new();
+                num(&mut s, m);
+                s + " m of a point"
+            }
+            None => "a shape".into(),
+        };
+        Some(Place { label, bbox, inside, circle, more, shape, prepared: Default::default() })
     }
     pub fn has(&self, p: Pt) -> bool {
         match self.circle {
