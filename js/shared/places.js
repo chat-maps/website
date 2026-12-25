@@ -13,9 +13,10 @@ import { CUT } from "./cut.js";
 // From a region's cut (js/shared/cut.js), its index: its pointer names its file from where
 // the pointer is.
 // (One fetch, as data-places keeps an opened index by it.)
-const cutFetch = (u, init) => rangeFetch(new URL(u, CUT_PLACES).href, init);
-const search = (query, { index = CUT_PLACES || PLACES, ...opts } = {}) => searchIndex(query, CUT && index === CUT_PLACES && !opts.fetch
-  ? { ...opts, index, fetch: cutFetch }
+const cutFetches = new WeakMap();
+const cutFetch = (f) => cutFetches.get(f) || cutFetches.set(f, (u, init) => f(new URL(u, CUT_PLACES).href, init)).get(f);
+const search = (query, { index = CUT_PLACES || PLACES, ...opts } = {}) => searchIndex(query, CUT && index === CUT_PLACES
+  ? { ...opts, index, fetch: cutFetch(opts.fetch || rangeFetch) }
   : withRangeFetch({ ...opts, index }));
 
 export { normalize };
