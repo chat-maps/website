@@ -63,6 +63,38 @@ test("has_tag anywhere: a key with few strays copied whole, answered; one mostly
     assert.ok((await both({ surface: "paved" }, ["surface", "paved"], 5)).length >= 5);
     await assert.rejects(both({ surface: "paved" }, ["surface", "paved"], 20), /needs a box .*With the limit: 10 found in the tag index, of the 20 asked for/);
     await assert.rejects(both({ surface: "asphalt" }, ["surface", "asphalt"], 1), /With the limit: 0 found/);
+    // In a box (#1035): a tag the index has whole by whichever reads less, the index not even
+    // needing the tiles listed; the same rows. One it hasn't, by the tiles, whatever they cost.
+    const box = [-80.6, 43.3, -80.45, 43.45];
+    const inBox = async (rule, tagged, dear, more = {}) => {
+      const urls = [];
+      forTests.tilesDear(...dear);
+      forTests.use(await openGoblin("base", { fetch: (u, o) => { urls.push(u); return fetch(u, o); } }));
+      const { chunks: [c] } = await forTests.pois({ rules: [rule], anyKind: true, tagged, bbox: box, fields: ["osm"], ...more });
+      return { osm: c.n ? new TextDecoder().decode(c.cols.osm.bytes).split("\u0001").sort() : [], tags: urls.some((u) => /\/tags\.(\d+\.)?bin/.test(u)), tiles: urls.some((u) => /\/(tiles|columns)\.(\d+\.)?(pack|bin)/.test(u)) };
+    };
+    try {
+      const tiles = await inBox({ brand: "Joe" }, ["brand", "Joe"], [Infinity, Infinity]);
+      assert.deepEqual([tiles.tags, tiles.tiles], [false, true]);
+      assert.ok(tiles.osm.includes("w5002") && tiles.osm.length > 50 && tiles.osm.length < 201);
+      const first = await inBox({ brand: "Joe" }, ["brand", "Joe"], [0, Infinity]);
+      assert.deepEqual(first, { osm: tiles.osm, tags: true, tiles: false });
+      assert.deepEqual((await inBox({ brand: "Joe" }, ["brand", "Joe"], [Infinity, 0])).osm, tiles.osm);
+      const paved = await inBox({ surface: "*" }, ["surface", "*"], [Infinity, Infinity]);
+      assert.ok(paved.osm.length > 100);
+      for (const dear of [[0, Infinity], [Infinity, 0], [0, 0]]) assert.deepEqual((await inBox({ surface: "*" }, ["surface", "*"], dear)).osm, paved.osm);
+      // (A ring, intersects()'s: by the tiles, as the index's are by their points.)
+      assert.equal((await inBox({ brand: "Joe" }, ["brand", "Joe"], [0, 0], { ring: true })).tags, false);
+    } finally { forTests.tilesDear(); }
+    // (What the index says it needs is what it reads, what's between its blocks too.)
+    let got = 0;
+    const g2 = await openGoblin("base", { fetch: async (u, o) => { const r = await fetch(u, o); if (/\/kinds\.(\d+\.)?pack/.test(u)) got += (await r.clone().arrayBuffer()).byteLength; return r; } });
+    const tagged = { tagged: ["surface", "paved"], bbox: box, filter: (t) => t.surface === "paved", shapes: false };
+    const said = (await g2.query({ ...tagged, plan: true })).bytes;
+    assert.equal(got, 0);
+    await g2.query(tagged);
+    assert.ok(got > 0);
+    assert.equal(said, got);
     // (A kind's query: the building not in it, filed under "~", not a kind's.)
     forTests.use(await openGoblin("base", { fetch }));
     const { chunks: [c] } = await forTests.pois({ rules: [{ amenity: "cafe" }], bbox: [-82, 42, -76, 46], fields: ["osm"] });
