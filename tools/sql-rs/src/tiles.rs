@@ -2,7 +2,7 @@
 //! The map's data (js/goblin/index.js): the tiles in a box, what each one's head says may have
 //! the tags asked for, and those records, decoded.
 use crate::geometry::{self, Pt};
-use crate::host::{Host, Want as Read};
+use crate::host::{Host, Once, Want as Read};
 use crate::tiledec::{self, Geom, Rec, Tile, Val};
 use crate::unpack::{unpack, Dicts};
 use crate::shapes::Place;
@@ -12,18 +12,18 @@ use serde::Deserialize;
 use serde_json::{value::RawValue, Value};
 use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, Mutex};
 
 const THEMES: usize = 7;
 const ROUTES: usize = 6;
 
 /// A tag asked for: a key, and any value, one, or a part of a ;-list (has_tag's *, value, ~part).
-#[derive(Clone, PartialEq, Debug)]
+#[derive(Clone, PartialEq, Eq, Hash, Debug)]
 pub struct Tag {
     pub key: String,
     pub want: Want,
 }
-#[derive(Clone, PartialEq, Debug)]
+#[derive(Clone, PartialEq, Eq, Hash, Debug)]
 pub enum Want {
     Any,
     Is(String),
@@ -122,7 +122,7 @@ struct Head<'a> {
 #[derive(Deserialize)]
 struct Probe<'a>(#[serde(borrow)] HashMap<S<'a>, S<'a>>, #[serde(borrow)] Vec<S<'a>>, u32, u64, u64);
 
-type Bigs = HashMap<(u8, i64), Arc<Vec<Big>>>;
+pub type Bigs = HashMap<(u8, i64), Arc<Vec<Big>>>;
 /// A huge shape, kept apart from its tile's records: 'g' its shape, 'o' its outline.
 pub struct Big {
     kind: u8,
@@ -140,7 +140,7 @@ struct Part {
 }
 
 #[derive(Clone)]
-struct TileAt {
+pub struct TileAt {
     /// Its place among the pack's tiles.
     i: u64,
     offset: u64,
@@ -150,7 +150,7 @@ struct TileAt {
     parts: Vec<Vec<Part>>,
     pieces: bool,
     big: u64,
-    bbox: [f64; 4],
+    pub bbox: [f64; 4],
 }
 impl TileAt {
     fn end(&self) -> u64 {
@@ -196,20 +196,18 @@ fn type_of(t: &str) -> Option<u8> {
     ["n", "w", "r"].iter().position(|x| *x == t).map(|t| t as u8)
 }
 
-/// The records of a tile's part with the tags, whose own box meets `bbox` and point is in `points`.
-fn rows_of(raw: &[u8], tags: &[Tag], bigs: &Bigs, bbox: &[f64; 4], points: &[f64; 4]) -> Vec<Row> {
-    let tile = Arc::new(tiledec::decode(raw, &|s: &[String], had: &[(u32, Val)]| tags.iter().all(|t| had.iter().any(|(k, v)| s[*k as usize] == t.key && match v {
+/// Whether a record has the tags, by a tile's strings and its own.
+pub fn has(tags: &[Tag]) -> impl Fn(&[String], &[(u32, Val)]) -> bool + '_ {
+    |s, had| tags.iter().all(|t| had.iter().any(|(k, v)| s[*k as usize] == t.key && match v {
         Val::S(i) => t.fits(&s[*i as usize]),
         Val::N(n) => t.fits(&n.to_string()),
-    }))));
+    }))
+}
+/// The records of a tile's part with the tags, whose own box meets `bbox` and point is in `points`.
+pub fn rows_of(raw: &[u8], tags: &[Tag], bigs: &Bigs, bbox: &[f64; 4], points: &[f64; 4]) -> Vec<Row> {
+    let tile = Arc::new(tiledec::decode(raw, &has(tags)));
     // (A box none: an empty shape.)
-    (0..tile.recs.len()).filter(|&at| box_of(&tile.recs[at]).is_some_and(|b| meets(&b, bbox))).filter_map(|at| {
-        let r = &tile.recs[at];
-        let huge = bigs.get(&(r.t, r.id)).cloned();
-        let [x, y] = point_of(r, huge.as_deref()).map(|v| jsmath::round(v * 1e7) as i32);
-        let row = Row { tile: tile.clone(), at, x, y, huge };
-        row.in_box(&ANYWHERE, points).then_some(row)
-    }).collect()
+    (0..tile.recs.len()).filter_map(|at| Row::of(&tile, at, bigs).filter(|r| r.fits(bbox, points))).collect()
 }
 
 /// A row of pois: a record, and where it's shown.
@@ -224,6 +222,17 @@ pub struct Row {
     pub huge: Option<Arc<Vec<Big>>>,
 }
 impl Row {
+    pub fn of(tile: &Arc<Tile>, at: usize, bigs: &Bigs) -> Option<Row> {
+        let r = &tile.recs[at];
+        box_of(r)?;
+        let huge = bigs.get(&(r.t, r.id)).cloned();
+        let [x, y] = point_of(r, huge.as_deref()).map(|v| jsmath::round(v * 1e7) as i32);
+        Some(Row { tile: tile.clone(), at, x, y, huge })
+    }
+    /// Whether its own box meets `bbox` and its point is in `points`.
+    pub fn fits(&self, bbox: &[f64; 4], points: &[f64; 4]) -> bool {
+        self.in_box(&ANYWHERE, points) && box_of(self.rec()).is_some_and(|b| meets(&b, bbox))
+    }
     pub fn rec(&self) -> &Rec {
         &self.tile.recs[self.at]
     }
@@ -257,6 +266,8 @@ impl Area {
 /// than this, without listing them.
 const TILES_MOST: usize = 24;
 const PIECES_MOST: usize = 4;
+/// Tiles held at once, of a region's cut: more are gone through some at a time.
+const SCAN_MOST: usize = 8;
 /// (About how many tiles a piece lists, at most, and bytes a query reads of each.)
 const PIECE_TILES: usize = 100;
 const TILE_BYTES: u64 = 60_000;
@@ -277,20 +288,20 @@ pub struct Data {
     kind_keys: HashMap<String, kinds::Keys>,
     /// The by-kind copy's root: its file, and it, once read.
     kinds: Option<String>,
-    root: OnceLock<Res<kinds::Root>>,
+    root: Once<kinds::Root>,
     columns: Option<columns::Columns>,
     /// Huge shapes read before they're asked for, by where they are.
     ahead: Mutex<HashMap<u64, Vec<u8>>>,
     last_may: Mutex<Option<(Vec<u64>, Vec<Tag>, Option<Vec<bool>>)>>,
     tags: Option<TagParts>,
-    tags_root: OnceLock<Res<tagindex::Root>>,
+    tags_root: Once<tagindex::Root>,
     lists: Mutex<HashMap<u64, Arc<Vec<TileAt>>>>,
     /// The tags asked for before, and (from the second time on) each tile's rows with them: a
     /// join's inner table is asked for the same tags in a box after a box.
     asked: Mutex<Vec<Asked>>,
     /// Where each node, way and relation is, by its id; of a region's cut, which has no such files, them all.
     ids: [Option<Ids>; 3],
-    all: OnceLock<Res<HashMap<(u8, i64), Row>>>,
+    all: Once<HashMap<(u8, i64), Row>>,
 }
 struct Asked {
     tags: Vec<Tag>,
@@ -323,7 +334,7 @@ impl Data {
             (cell, at - len, len)
         }).collect();
         let (kinds, tag_parts) = i.kinds.filter(|_| i.region.is_none()).map_or((None, None), |k| (k.root, k.tags));
-        Ok(Data { host, dicts: Dicts::default(), zoom, file: i.tiles.pieces.file, pieces, starts, kinds, columns: i.columns.and_then(|c| c.columns()).filter(|_| i.region.is_none()), ahead: Default::default(), last_may: Mutex::new(None), tags: tag_parts, tags_root: OnceLock::new(), region: i.region, themes: i.themes, kind_keys: i.kind_keys, root: OnceLock::new(), lists: Default::default(), asked: Default::default(), ids: [i.nodes, i.ways, i.relations], all: OnceLock::new() })
+        Ok(Data { host, dicts: Dicts::default(), zoom, file: i.tiles.pieces.file, pieces, starts, kinds, columns: i.columns.and_then(|c| c.columns()).filter(|_| i.region.is_none()), ahead: Default::default(), last_may: Mutex::new(None), tags: tag_parts, tags_root: Once::default(), region: i.region, themes: i.themes, kind_keys: i.kind_keys, root: Once::default(), lists: Default::default(), asked: Default::default(), ids: [i.nodes, i.ways, i.relations], all: Once::default() })
     }
 
     /// These ranges of the pack ([start, bytes]), unpacked: read together, each across its parts
@@ -406,11 +417,11 @@ impl Data {
     pub fn by_id(&self, t: u8, id: i64) -> Res<Option<Row>> {
         if self.region.is_some() {
             // (Small enough to read whole, once.)
-            let all = self.all.get_or_init(|| {
+            let all = self.all.get(|| {
                 let rows = self.query(&[], Area { bbox: ANYWHERE, outline: None, ring: false }, ANYWHERE)?;
                 Ok(rows.into_iter().map(|r| ((r.rec().t, r.rec().id), r)).collect())
             });
-            return Ok(all.as_ref().map_err(Clone::clone)?.get(&(t, id)).cloned());
+            return Ok(all?.get(&(t, id)).cloned());
         }
         let stem = ["nodes", "ways", "relations"][t as usize];
         let ids = self.ids[t as usize].as_ref().ok_or_else(|| format!("this map's data can't find {stem} by their ids alone"))?;
@@ -449,7 +460,7 @@ impl Data {
                 return Ok(Some(rows));
             }
         }
-        let root = self.root.get_or_init(|| kinds::Root::read(&unpack(&*self.host, &self.dicts, &self.host.read(file, 0, None)?)?)).as_ref().map_err(Clone::clone)?;
+        let root = self.root.get(|| kinds::Root::read(&unpack(&*self.host, &self.dicts, &self.host.read(file, 0, None)?)?))?;
         // (A tag with one value first: fewer kinds.)
         let has = |t: &&Tag| root.has_all(t, &self.themes, &self.kind_keys);
         let Some(by) = tags.iter().filter(has).find(|t| matches!(t.want, Want::Is(_))).or_else(|| tags.iter().find(has)) else {
@@ -481,7 +492,7 @@ impl Data {
             return Ok(None); // (Its root alone is most of it.)
         }
         let read = |list: &[(u64, u64)]| self.unpacked_of("tags", &ix.parts, list);
-        let root = self.tags_root.get_or_init(|| tagindex::Root::read(&read(&[(0, ix.root)])?[0], ix.root)).as_ref().map_err(Clone::clone)?;
+        let root = self.tags_root.get(|| tagindex::Root::read(&read(&[(0, ix.root)])?[0], ix.root))?;
         let mut best: Option<Vec<u64>> = None;
         for t in tags {
             if let Some(b) = root.blocks(t, |s| Ok(read(&[s])?.remove(0)))? {
@@ -498,7 +509,7 @@ impl Data {
         if at.iter().map(|b| b.0.1).sum::<u64>() > most {
             return Ok(None);
         }
-        let starts = &self.root.get_or_init(|| kinds::Root::read(&unpack(&*self.host, &self.dicts, &self.host.read(file, 0, None)?)?)).as_ref().map_err(Clone::clone)?.starts;
+        let starts = &self.root.get(|| kinds::Root::read(&unpack(&*self.host, &self.dicts, &self.host.read(file, 0, None)?)?))?.starts;
         let got = self.unpacked_of("kinds", starts, &at.iter().map(|b| b.0).collect::<Vec<_>>())?;
         let found: Vec<Vec<Row>> = at.par_iter().zip(got).map(|(b, raw)| rows_of(&raw, tags, &bigs_of(&b.1), &area.bbox, points)).collect();
         Ok(Some(once(found.into_iter().flatten())))
@@ -528,6 +539,15 @@ impl Data {
         Ok(may)
     }
     fn heads_then_parts(&self, tiles: &[TileAt], tags: &[Tag], area: &Area, points: &[f64; 4]) -> Res<Vec<Vec<Row>>> {
+        let rows: Vec<(usize, Vec<Row>)> = self.parts_of(tiles, tags, area)?.into_par_iter().map(|(i, bigs, raw)| (i, rows_of(&raw, tags, &bigs, &area.bbox, points))).collect();
+        let mut out = vec![Vec::new(); tiles.len()];
+        for (i, r) in rows {
+            out[i].extend(r);
+        }
+        Ok(out)
+    }
+    /// Of these tiles, the parts that may have what's wanted: which tile's, its huge shapes, its bytes.
+    pub fn parts_of(&self, tiles: &[TileAt], tags: &[Tag], area: &Area) -> Res<Vec<(usize, Arc<Bigs>, Vec<u8>)>> {
         let heads = self.unpacked(&tiles.iter().map(|t| (t.offset, t.head)).collect::<Vec<_>>())?;
         // (A key whose value a head left out: maybe.)
         let may = |p: &Probe| tags.iter().all(|t| match p.0.get(&S(Cow::Borrowed(&t.key))) {
@@ -538,16 +558,23 @@ impl Data {
             let head: Head = parse("a tile's head", &raw)?;
             let need = head.probes.iter().filter(|p| may(p)).fold(0, |m, p| m | p.3);
             let parts = if need == 0 { Vec::new() } else { t.wanted(need, area) };
-            Ok((if parts.is_empty() { HashMap::new() } else { self.bigs(t, &head)? }, parts))
+            Ok((Arc::new(if parts.is_empty() { HashMap::new() } else { self.bigs(t, &head)? }), parts))
         }).collect::<Res<Vec<_>>>()?;
         let each: Vec<(usize, (u64, u64))> = wanted.iter().enumerate().flat_map(|(i, w)| w.1.iter().map(move |&p| (i, p))).collect();
         let got = self.unpacked(&each.iter().map(|e| e.1).collect::<Vec<_>>())?;
-        let rows: Vec<(usize, Vec<Row>)> = each.par_iter().zip(got).map(|(&(i, _), raw)| (i, rows_of(&raw, tags, &wanted[i].0, &area.bbox, points))).collect();
-        let mut out = vec![Vec::new(); tiles.len()];
-        for (i, r) in rows {
-            out[i].extend(r);
+        Ok(each.iter().zip(got).map(|(&(i, _), raw)| (i, wanted[i].0.clone(), raw)).collect())
+    }
+    /// The tiles of an area, if it's one to go through some at a time (scan.rs): a region's cut's,
+    /// on disk, and more than a few.
+    pub fn scanned(&self, area: Area) -> Res<Option<(Area, Vec<TileAt>)>> {
+        let Some(r) = self.region.as_ref().filter(|_| self.kinds.is_none() && !area.ring) else { return Ok(None) };
+        let (a, b) = (area.bbox, r.bbox);
+        let area = Area { bbox: [a[0].max(b[0]), a[1].max(b[1]), a[2].min(b[2]), a[3].min(b[3])], ..area };
+        if area.bbox[0] > area.bbox[2] || area.bbox[1] > area.bbox[3] {
+            return Ok(None);
         }
-        Ok(out)
+        let tiles = self.tiles(&area)?;
+        Ok((tiles.len() > SCAN_MOST).then_some((area, tiles)))
     }
 
     fn bigs(&self, t: &TileAt, head: &Head) -> Res<Bigs> {

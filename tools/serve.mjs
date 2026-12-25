@@ -24,7 +24,7 @@ const isolated = args.includes("--isolated");
 if (isolated) args.splice(args.indexOf("--isolated"), 1);
 const root = args[1] ? join(repo, args[1], "/") : repo; // dist: the build
 const port = Number(args[0]) || 8000;
-const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".jpg": "image/jpeg", ".xml": "application/xml", ".webmanifest": "application/manifest+json" };
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".wasm": "application/wasm", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".jpg": "image/jpeg", ".xml": "application/xml", ".webmanifest": "application/manifest+json" };
 const isFile = (p) => stat(p).then((s) => s.isFile(), () => false);
 
 // A cut's ranges, by its folder (region.json files: file -> [[start, length]]), or null.

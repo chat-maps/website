@@ -50,10 +50,14 @@ const SQL = [
   { entry: "js/goblin/namesdecoder.js" },
   { entry: "js/sql/reader.js", starts: [["js/goblin/namesdecode.js", 'new URL("namesdecoder.js", import.meta.url)', "js/goblin/namesdecoder.js"]] },
   { entry: "js/sql/db.js" },
-  { entry: "js/sqlpage/sql.js", starts: [["js/sqlpage/sql.js", 'new URL("../sql/reader.js", import.meta.url)', "js/sql/reader.js"], ["js/sqlpage/sql.js", 'new URL("../sql/db.js", import.meta.url)', "js/sql/db.js"]] },
+  { entry: "js/sqlwasm/reads.js" },
+  { entry: "js/sqlwasm/db.js" },
+  { entry: "js/sqlpage/sql.js", starts: [["js/sqlpage/sql.js", 'new URL("../sqlwasm/reads.js", import.meta.url)', "js/sqlwasm/reads.js"], ["js/sqlpage/sql.js", 'new URL("../sqlwasm/db.js", import.meta.url)', "js/sqlwasm/db.js"], ["js/sqlpage/sql.js", 'new URL("../sql/reader.js", import.meta.url)', "js/sql/reader.js"], ["js/sqlpage/sql.js", 'new URL("../sql/db.js", import.meta.url)', "js/sql/db.js"]] },
 ];
 // Files it loads as they are, each copied to a name with its hash: the page or bundles name that.
 const SQL_CSS = "css/sql.css", ZSTD = "js/goblin/zstddec.wasm";
+// The Rust engine (?engine=rust), where tools/sql-rs/wasm.sh has made it.
+const ENGINE = "js/sqlwasm/furfle_sql.wasm";
 
 // .assetsignore's patterns, the few forms it uses: "dir/", "path", "# comment".
 export function ignored(root) {
@@ -138,7 +142,7 @@ export async function buildSite({ root = ROOT, out = join(root, "dist") } = {}) 
     // The SQL page (sql.html), its scripts (js/sqlpage/) and its workers' (js/sql/, and the name index's
     // decoders): cross-origin isolated, so its workers can share memory and one wait on
     // another (js/sql/db.js).
-    ...["/sql", "/sql.html", "/js/sql/*", "/js/sqlpage/*", "/js/goblin/namesdecoder.js", ...sqlFiles.filter((f) => f.startsWith("js/goblin/namesdecoder.")).map((f) => `/${f}`)].flatMap((p) => [p, "  Cross-Origin-Opener-Policy: same-origin", "  Cross-Origin-Embedder-Policy: require-corp"]),
+    ...["/sql", "/sql.html", "/js/sql/*", "/js/sqlwasm/*", "/js/sqlpage/*", "/js/goblin/namesdecoder.js", ...sqlFiles.filter((f) => f.startsWith("js/goblin/namesdecoder.")).map((f) => `/${f}`)].flatMap((p) => [p, "  Cross-Origin-Opener-Policy: same-origin", "  Cross-Origin-Embedder-Policy: require-corp"]),
     "",
   ].join("\n"));
   return { main, worker, written };
@@ -154,7 +158,7 @@ async function buildSql(common, out, outputs) {
     files.push(to);
     return to;
   };
-  const css = hashed(SQL_CSS), zstd = hashed(ZSTD), nameOf = (path) => path.split("/").pop();
+  const css = hashed(SQL_CSS), zstd = hashed(ZSTD), engine = existsSync(join(root, ENGINE)) ? hashed(ENGINE) : ENGINE, nameOf = (path) => path.split("/").pop();
   for (const b of SQL) {
     const dir = b.entry.slice(0, b.entry.lastIndexOf("/"));
     const starts = b.starts || [];
@@ -165,9 +169,9 @@ async function buildSql(common, out, outputs) {
           const path = relative(root, args.path).split(sep).join("/");
           const mine = starts.filter(([f]) => f === path);
           let code = readFileSync(args.path, "utf8");
-          const wasm = `${nameOf(ZSTD)}", import.meta.url)`;
-          if (!mine.length && !code.includes(wasm)) return undefined;
-          code = code.replaceAll(wasm, `${nameOf(zstd)}", import.meta.url)`);
+          const wasms = [[ZSTD, zstd], [ENGINE, engine]].map((w) => w.map((f) => `${nameOf(f)}", import.meta.url)`));
+          if (!mine.length && !wasms.some(([w]) => code.includes(w))) return undefined;
+          for (const [w, to] of wasms) code = code.replaceAll(w, to);
           for (const [, url, worker] of mine) {
             if (code.split(url).length !== 2) throw new Error(`build: ${path} should start its worker exactly once, as ${url}`);
             // (From the bundle's folder, where import.meta.url then is.)

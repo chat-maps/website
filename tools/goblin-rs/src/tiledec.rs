@@ -168,6 +168,10 @@ const STREAMS: usize = 9; // flags, ids, sets, vals, pts, boxes, shape, coords, 
 
 /// decodeTile(bytes, keep): keep(tile's strings, a record's tags), or every record.
 pub fn decode(bytes: &[u8], keep: &dyn Fn(&[String], &[(u32, Val)]) -> bool) -> Tile {
+    decode_as(bytes, keep, true)
+}
+/// The same; shapes: whether to make them (else a record is its id, tags and links).
+pub fn decode_as(bytes: &[u8], keep: &dyn Fn(&[String], &[(u32, Val)]) -> bool, shapes: bool) -> Tile {
     let mut h = Rd { b: bytes, p: 0 };
     let head = h.u8();
     assert!(head & KEYSETS == 0, "goblin: a tile in key sets: no build since #786 writes them (#785)");
@@ -246,7 +250,7 @@ pub fn decode(bytes: &[u8], keep: &dyn Fn(&[String], &[(u32, Val)]) -> bool) -> 
             }
         }
         let skipping = !keep(&strings, &tags);
-        let mut c = Coords { coords: &mut coords, shape: &mut shape, cx: &mut cx, cy: &mut cy, px: &mut px, py: &mut py, first: false, skipping };
+        let mut c = Coords { coords: &mut coords, shape: &mut shape, cx: &mut cx, cy: &mut cy, px: &mut px, py: &mut py, first: false, skipping: skipping || !shapes };
         let mut rec = Rec { t: t as u8, id: last_id[t], tags: Vec::new(), p: None, g: None, o: None, b: None, ca: None, #[cfg(feature = "one-query")] links: Links::default() };
         if f & 32 != 0 {
             c.first = true;
@@ -279,7 +283,7 @@ pub fn decode(bytes: &[u8], keep: &dyn Fn(&[String], &[(u32, Val)]) -> bool) -> 
             }
         }
         if f & 64 != 0 {
-            let mut c = Coords { coords: &mut coords, shape: &mut shape, cx: &mut cx, cy: &mut cy, px: &mut px, py: &mut py, first: false, skipping };
+            let mut c = Coords { coords: &mut coords, shape: &mut shape, cx: &mut cx, cy: &mut cy, px: &mut px, py: &mut py, first: false, skipping: skipping || !shapes };
             rec.o = c.geom();
         }
         if f & 128 != 0 {
@@ -381,7 +385,7 @@ impl Coords<'_, '_> {
                 square_corners(f, angle, &d, STEP)
             };
         }
-        let mut c = Vec::with_capacity(if closed { k + 1 } else { k });
+        let mut c = Vec::with_capacity(if self.skipping { 0 } else if closed { k + 1 } else { k });
         for _ in 0..k {
             let p = self.coord();
             if !self.skipping {
@@ -413,6 +417,171 @@ impl Coords<'_, '_> {
             _ => panic!("goblin: geometry type {ty}"),
         };
         if self.skipping { None } else { Some(g) }
+    }
+}
+
+/// A record that's in `safe`, whatever its shape: its type, id, and place among the tile's.
+/// (Read for tools/sql-rs alone, as all below.)
+#[cfg(feature = "one-query")]
+#[derive(Clone, Copy)]
+pub struct Id {
+    pub t: u8,
+    pub id: i64,
+    pub at: u32,
+}
+
+/// A tile's records with the tags, as ids alone, where all that's asked is which are in an area
+/// that `safe` (a box of cells) is inside: nothing made of their tags or shapes. Those whose
+/// coordinates may leave it (or that have none) aren't sure: to be read as decode does.
+#[cfg(feature = "one-query")]
+pub fn ids(bytes: &[u8], all: bool, keep: &dyn Fn(&[String], &[(u32, Val)]) -> bool, safe: &[i64; 4]) -> Vec<(Id, bool)> {
+    let mut h = Rd { b: bytes, p: 0 };
+    let head = h.u8();
+    assert!(head & KEYSETS == 0, "goblin: a tile in key sets");
+    let n = h.uv() as usize;
+    let mut strings = Vec::with_capacity(if all { 0 } else { n });
+    for _ in 0..n {
+        let k = h.uv() as usize;
+        if !all {
+            strings.push(String::from_utf8_lossy(&bytes[h.p..h.p + k]).into_owned());
+        }
+        h.p += k;
+    }
+    // Each set: how many of its values are numbers, and whether its records are wanted (None: by those).
+    let ns = h.uv() as usize;
+    let mut sets: Vec<(Vec<(u32, u32)>, u32, Option<bool>)> = Vec::with_capacity(ns);
+    for _ in 0..ns {
+        let (k, mut nums, mut set) = (h.uv(), 0, Vec::new());
+        for _ in 0..k {
+            let (key, v) = (h.uv() as u32, h.uv() as u32);
+            nums += (v == 0) as u32;
+            if !all {
+                set.push((key, v));
+            }
+        }
+        let wanted = if all { Some(true) } else if nums == 0 { Some(keep(&strings, &tags_of(&set, &[]))) } else { None };
+        sets.push((set, nums, wanted));
+    }
+    let count = h.uv() as usize;
+    let mut lengths = [0usize; STREAMS];
+    for l in lengths.iter_mut() {
+        *l = h.uv() as usize;
+    }
+    if head & LINKS != 0 {
+        h.uv();
+    }
+    let mut start = h.p;
+    let [mut flags, mut ids, mut sets_s, mut vals, mut pts, mut boxes, mut shape, mut coords, _]: [Rd; STREAMS] = lengths.map(|l| {
+        start += l;
+        Rd { b: bytes, p: start - l }
+    });
+    let mut out = Vec::with_capacity(if all { count } else { 0 });
+    let mut last_id = [0i64; 3];
+    let (mut px, mut py, mut cx, mut cy) = (0i64, 0i64, 0i64, 0i64);
+    let mut nums = Vec::new();
+    for at in 0..count {
+        let f = flags.u8();
+        let t = (f & 3) as usize;
+        last_id[t] += ids.sv();
+        let (set, n, wanted) = &sets[sets_s.uv() as usize];
+        nums.clear();
+        nums.extend((0..*n).map(|_| vals.uv()));
+        let wanted = wanted.unwrap_or_else(|| keep(&strings, &tags_of(set, &nums)));
+        // (Its coordinates, summed: the next ones are from them. The box of all it says of where it is.)
+        let mut r = Reach { b: [i64::MAX, i64::MAX, i64::MIN, i64::MIN], x: cx, y: cy, first: None };
+        if f & 32 != 0 {
+            r.geom(&mut shape, &mut coords);
+            if let Some(p) = r.first {
+                (px, py) = p;
+            }
+        } else {
+            px += pts.sv();
+            py += pts.sv();
+            (r.x, r.y) = (px, py);
+            r.to(px, py, 0);
+            if f & 4 != 0 {
+                let (w, s, e, n) = (boxes.sv(), boxes.sv(), boxes.sv(), boxes.sv());
+                r.to(px - w, py - s, 0);
+                r.to(px + e, py + n, 0);
+            }
+        }
+        let tl = (f >> 3) & 3;
+        if tl == 3 || head & WATER != 0 && tl == 1 {
+            boxes.uv();
+        }
+        if f & 64 != 0 {
+            r.geom(&mut shape, &mut coords);
+        }
+        (cx, cy) = (r.x, r.y);
+        if wanted {
+            let sure = r.b[0] <= r.b[2] && r.b[0] >= safe[0] && r.b[1] >= safe[1] && r.b[2] <= safe[2] && r.b[3] <= safe[3];
+            out.push((Id { t: t as u8, id: last_id[t], at: at as u32 }, sure));
+        }
+    }
+    out
+}
+/// A record's tags, of its set and its numbers, as decode has them.
+#[cfg(feature = "one-query")]
+fn tags_of(set: &[(u32, u32)], nums: &[u64]) -> Vec<(u32, Val)> {
+    let mut tags: Vec<(u32, Val)> = Vec::with_capacity(set.len());
+    let mut put = |k: u32, v: Val| if let Some(e) = tags.iter_mut().find(|(kk, _)| *kk == k) { e.1 = v } else { tags.push((k, v)) };
+    set.iter().for_each(|&(k, v)| put(k, Val::S(v.wrapping_sub(1))));
+    set.iter().filter(|s| s.1 == 0).zip(nums).for_each(|(&(k, _), &n)| put(k, Val::N(n)));
+    tags
+}
+/// Coordinates read past, and the box they're in.
+#[cfg(feature = "one-query")]
+struct Reach {
+    b: [i64; 4],
+    x: i64,
+    y: i64,
+    first: Option<(i64, i64)>,
+}
+#[cfg(feature = "one-query")]
+impl Reach {
+    #[inline]
+    fn to(&mut self, x: i64, y: i64, by: i64) {
+        self.b = [self.b[0].min(x - by), self.b[1].min(y - by), self.b[2].max(x + by), self.b[3].max(y + by)];
+    }
+    #[inline]
+    fn coord(&mut self, coords: &mut Rd) {
+        self.x += coords.sv();
+        self.y += coords.sv();
+        self.first.get_or_insert((self.x, self.y));
+        self.to(self.x, self.y, 0);
+    }
+    fn line(&mut self, shape: &mut Rd, coords: &mut Rd) {
+        let u = shape.uv();
+        let k = (u / 8) as usize;
+        if u & 4 == 0 {
+            (0..k).for_each(|_| self.coord(coords));
+            return;
+        }
+        // (Square, as Coords::line reads it: no corner is further from the first than its walls
+        // are long together. A tenth of a metre each, STEP; a cell is 0.6 m, and 12 times less
+        // where a metre is most stretched, at 85 degrees: so 2 cells each.)
+        shape.uv();
+        let mut m = k.saturating_sub(2);
+        if u & 2 != 0 {
+            let free = (shape.uv() / 2) as usize;
+            (0..free).for_each(|_| { shape.uv(); });
+            m = k - 1 + free;
+        }
+        self.coord(coords);
+        coords.sv();
+        coords.sv();
+        let far: u64 = (0..m).map(|_| coords.sv().unsigned_abs()).sum();
+        self.to(self.x, self.y, 2 * far as i64 + 2);
+    }
+    fn geom(&mut self, shape: &mut Rd, coords: &mut Rd) {
+        match shape.u8() {
+            0 => self.coord(coords),
+            1 | 3 => self.line(shape, coords),
+            2 | 4 => (0..shape.uv()).for_each(|_| self.line(shape, coords)),
+            5 => (0..shape.uv()).for_each(|_| (0..shape.uv()).for_each(|_| self.line(shape, coords))),
+            6 => (0..shape.uv()).for_each(|_| self.geom(shape, coords)),
+            ty => panic!("goblin: geometry type {ty}"),
+        }
     }
 }
 

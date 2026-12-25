@@ -4,3 +4,5 @@ data/transit/
 out/
 js/lib/
 dist/
+js/sqlwasm/*.wasm
+js/sqlwasm/*.wasm.key

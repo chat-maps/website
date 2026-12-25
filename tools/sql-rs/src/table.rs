@@ -3,7 +3,10 @@
 //! lat say what to read. What the JS engine has and this doesn't yet is an error that says so,
 //! never a different answer.
 use crate::geometry::{geometry_area, Pt};
-use crate::host::Host;
+use crate::lately::Lately;
+use crate::scan::{Made, Scan};
+use rustc_hash::FxHashMap;
+use crate::host::{Host, Once};
 use crate::names::Names;
 use crate::outline;
 use crate::shapes::{list, metres, num, Place, Shape as Any};
@@ -32,20 +35,54 @@ const TAG: c_int = 12;
 const NEEDS: &str = "pois needs a tag, a box or both: tags ->> 'amenity' = 'cafe', within(geom, 'Kitchener'), lon and lat ranges. Or an id: osm = 'r9940'";
 /// (Tags, a box of points, within()'s place, intersects()'.)
 type Key = (Vec<Tag>, Option<[u64; 4]>, Option<String>, Option<String>);
-const SCANS_KEPT: usize = 8;
 const IDS_AT_ONCE: usize = 16;
 const GIVEN_KEPT: usize = 8_000_000;
 
+/// A read's rows, and which are whose: a join may ask it for each of many ids.
+pub struct Found {
+    rows: Arc<Vec<Row>>,
+    by_id: OnceLock<FxHashMap<(u8, i64), u32>>,
+    by_name: OnceLock<FxHashMap<String, Vec<u32>>>,
+}
+impl Found {
+    fn named(&self, name: &str) -> Vec<Row> {
+        let by = self.by_name.get_or_init(|| {
+            let mut m: FxHashMap<String, Vec<u32>> = FxHashMap::default();
+            for (i, r) in self.rows.iter().enumerate() {
+                if let Some(n) = r.tile.get(r.rec(), "name") {
+                    match m.get_mut(&*n) {
+                        Some(v) => v.push(i as u32),
+                        None => drop(m.insert(n.into_owned(), vec![i as u32])),
+                    }
+                }
+            }
+            m
+        });
+        by.get(name).into_iter().flatten().map(|&i| self.rows[i as usize].clone()).collect()
+    }
+    fn of(&self, ids: &[String]) -> Vec<Row> {
+        let by = self.by_id.get_or_init(|| self.rows.iter().enumerate().map(|(i, r)| ((r.rec().t, r.rec().id), i as u32)).collect());
+        ids.iter().filter_map(|id| by.get(&id_of(id)?)).map(|&i| self.rows[i as usize].clone()).collect()
+    }
+}
+/// An id's type and number, as pois' osm says them.
+fn id_of(osm: &str) -> Option<(u8, i64)> {
+    let (t, id) = (LETTER.iter().position(|l| osm.starts_with(l))?, osm.get(1..)?.parse::<i64>().ok()?);
+    (is_osm(osm) && osm[1..] == id.to_string()).then_some((t as u8, id))
+}
+
 pub struct Engine {
     host: Arc<dyn Host>,
-    data: OnceLock<Res<Data>>,
-    places: OnceLock<Res<Places>>,
+    data: Once<Data>,
+    places: Once<Places>,
     outlines: Mutex<HashMap<String, Arc<Place>>>,
     /// Places given as shapes, and how many characters of them: asked again row by row.
     given: Mutex<(HashMap<String, Arc<Place>>, usize)>,
     /// The last reads' rows: a join's inner table is asked the same again, a row at a time.
-    kept: Mutex<Vec<(Key, Arc<Vec<Row>>)>>,
-    names: OnceLock<Res<Names>>,
+    kept: Lately<Key, Arc<Found>>,
+    /// What this query has gone through by a Scan, which keeps nothing: asked again, its rows are kept.
+    scanned: Mutex<Vec<Key>>,
+    names: Once<Names>,
     limited: AtomicBool,
     pub arms: crate::junctions::Kept,
     pub near: crate::nearest::Kept,
@@ -53,12 +90,12 @@ pub struct Engine {
 
 impl Engine {
     pub fn new(host: Arc<dyn Host>) -> Engine {
-        Engine { host, data: OnceLock::new(), places: OnceLock::new(), outlines: Default::default(), given: Default::default(), kept: Default::default(), names: OnceLock::new(), limited: AtomicBool::new(false), arms: Default::default(), near: Default::default() }
+        Engine { host, data: Once::default(), places: Once::default(), outlines: Default::default(), given: Default::default(), kept: Default::default(), scanned: Default::default(), names: Once::default(), limited: AtomicBool::new(false), arms: Default::default(), near: Default::default() }
     }
 
     /// The name index, read at the first asking.
     pub fn names(&self) -> Res<&Names> {
-        self.names.get_or_init(|| Names::open(self.host.clone())).as_ref().map_err(Clone::clone)
+        self.names.get(|| Names::open(self.host.clone()))
     }
     /// Whether the query may stop before its last row (a limit, exists): so read a little at a time.
     pub fn limited(&self) -> bool {
@@ -66,22 +103,24 @@ impl Engine {
     }
     pub fn starts(&'static self, sql: &str) {
         let s = sql.to_lowercase();
+        self.scanned.lock().unwrap().clear();
         self.limited.store(["limit", "exists"].iter().any(|w| s.contains(w)), Relaxed);
         // (The map's index read while SQLite takes the SQL, and beside a place's outline.)
         if ["pois", "junctions", "nearest"].iter().any(|t| s.contains(t)) {
+            #[cfg(not(target_arch = "wasm32"))]
             std::thread::spawn(|| self.data().is_ok());
         }
     }
 
     /// The map's data, its index read at the first asking.
     pub fn data(&self) -> Res<&Data> {
-        self.data.get_or_init(|| Data::open(self.host.clone())).as_ref().map_err(Clone::clone)
+        self.data.get(|| Data::open(self.host.clone()))
     }
 
     /// The place a name finds: its OSM id.
     fn place_id(&self, place: &str) -> Res<Option<(String, String)>> {
         let h = &*self.host;
-        Ok(self.places.get_or_init(|| Places::open(h)).as_ref()?.called(h, place)?.map(|p| (p.osm.clone(), p.describe())))
+        Ok(self.places.get(|| Places::open(h))?.called(h, place)?.map(|p| (p.osm.clone(), p.describe())))
     }
 
     /// within()'s place (js/sql/reader.js outline): an OSM id's outline, or a name's.
@@ -146,16 +185,19 @@ impl Engine {
 
     /// A feature by its OSM id. None: there's none, or it's no id.
     fn by_id(&self, osm: &str) -> Res<Option<Row>> {
-        let (Some(t), Ok(id)) = (LETTER.iter().position(|l| osm.starts_with(l)), osm.get(1..).unwrap_or("").parse::<i64>()) else { return Ok(None) };
-        if !is_osm(osm) || osm[1..] != id.to_string() {
-            return Ok(None);
-        }
-        self.data()?.by_id(t as u8, id)
+        id_of(osm).map_or(Ok(None), |(t, id)| self.data()?.by_id(t, id))
     }
 
     /// The features with these ids: a few looked up at a time, each being a read after a read.
     fn by_ids(&self, ids: &[String]) -> Res<Vec<Row>> {
         let mut out = Vec::new();
+        if cfg!(target_arch = "wasm32") {
+            // (No threads there: one by one.)
+            for id in ids {
+                out.extend(self.by_id(id)?);
+            }
+            return Ok(out);
+        }
         for some in ids.chunks(IDS_AT_ONCE) {
             let got: Vec<_> = std::thread::scope(|s| {
                 let at: Vec<_> = some[1..].iter().map(|id| s.spawn(move || self.by_id(id))).collect();
@@ -169,16 +211,35 @@ impl Engine {
         Ok(out)
     }
 
-    fn rows(&self, tags: Vec<Tag>, bbox: Option<[f64; 4]>, place: Option<String>, reach: Option<String>) -> Res<Arc<Vec<Row>>> {
-        let key: Key = (tags, bbox.map(|b| b.map(f64::to_bits)), place, reach);
-        if let Some((_, rows)) = self.kept.lock().unwrap().iter().find(|(k, _)| *k == key) {
-            return Ok(rows.clone());
+    /// The first asking of what's too much to hold, or None.
+    fn scan(&self, tags: &[Tag], by: &Option<String>, bbox: Option<[f64; 4]>, place: &Option<String>) -> Res<Option<Scan>> {
+        let key: Key = (tags.to_vec(), bbox.map(|b| b.map(f64::to_bits)), place.clone(), None);
+        if self.kept.has(&key) || self.scanned.lock().unwrap().contains(&key) {
+            return Ok(None);
         }
+        let (b, o) = self.within(bbox, place.as_deref())?;
+        let scan = Scan::new(self.data()?, tags.to_vec(), by.clone(), Area { bbox: b, outline: o, ring: false }, b)?;
+        if scan.is_some() {
+            self.scanned.lock().unwrap().push(key);
+        }
+        Ok(scan)
+    }
+    /// The box that a box and a place leave, and the place.
+    fn within(&self, bbox: Option<[f64; 4]>, place: Option<&str>) -> Res<([f64; 4], Option<Arc<Place>>)> {
         let mut b = bbox.unwrap_or([-180.0, -90.0, 180.0, 90.0]);
-        let o = key.2.as_deref().map(|p| self.outline(p)).transpose()?;
+        let o = place.map(|p| self.outline(p)).transpose()?;
         if let Some(o) = &o {
             b = [b[0].max(o.bbox[0]), b[1].max(o.bbox[1]), b[2].min(o.bbox[2]), b[3].min(o.bbox[3])];
         }
+        Ok((b, o))
+    }
+
+    fn rows(&self, tags: Vec<Tag>, bbox: Option<[f64; 4]>, place: Option<String>, reach: Option<String>) -> Res<Arc<Found>> {
+        let key: Key = (tags, bbox.map(|b| b.map(f64::to_bits)), place, reach);
+        if let Some(found) = self.kept.get(&key) {
+            return Ok(found);
+        }
+        let (b, o) = self.within(bbox, key.2.as_deref())?;
         let to = key.3.as_deref().map(|p| self.outline(p).map_err(|e| e.replacen("within:", "intersects:", 1))).transpose()?;
         let area = match &to {
             Some(t) => Area { bbox: t.bbox, outline: Some(t.clone()), ring: true },
@@ -192,13 +253,10 @@ impl Engine {
         if let Some(t) = &to {
             rows = self.reaching(rows, t)?;
         }
-        let rows = Arc::new(rows);
-        let mut kept = self.kept.lock().unwrap();
-        if kept.len() >= SCANS_KEPT {
-            kept.remove(0);
-        }
-        kept.push((key, rows.clone()));
-        Ok(rows)
+        let n = rows.len();
+        let found = Arc::new(Found { rows: Arc::new(rows), by_id: OnceLock::new(), by_name: OnceLock::new() });
+        self.kept.put(key, found.clone(), n);
+        Ok(found)
     }
 
     /// Those of the rows whose shapes meet a place; with no shape, whose points are in it.
@@ -395,6 +453,8 @@ pub struct Cursor {
     seen: std::collections::HashSet<(u8, i64)>,
     read: usize,
     i: usize,
+    /// Or one gone through, not held.
+    scan: Option<Box<Scan>>,
 }
 impl Cursor {
     /// On to a row that's there, and new.
@@ -445,6 +505,8 @@ impl crate::vtab::Table for Pois {
                 SHAPE if op == INTERSECTS && !plan.contains('i') => ('i', true),
                 TAGS if op == HAS_TAG => ('h', true),
                 OSM if eq && binary(info, i) && !plan.contains(['o', 'O']) => (if take_in(info, i) { 'O' } else { 'o' }, false),
+                // (SQLite tests it too: an exists' or a join's, found among the rows kept.)
+                0 if eq && binary(info, i) && !plan.contains('n') && ffi::sqlite3_vtab_in(info, i as c_int, -1) == 0 => ('n', false),
                 TAG if eq && binary(info, i) => (if take_in(info, i) { 'T' } else { 't' }, true),
                 _ => continue,
             };
@@ -461,7 +523,8 @@ impl crate::vtab::Table for Pois {
             ii.estimatedRows = 1;
             return plan;
         }
-        let k = 1.0 + plan.len() as f64;
+        let named = plan.contains('n');
+        let k = (1 + plan.len() - named as usize) as f64;
         ii.estimatedCost = match (tag, place) {
             (true, true) => 100.0 / k,
             (false, true) => 1e6 / k,
@@ -469,12 +532,17 @@ impl crate::vtab::Table for Pois {
             _ => 1e12,
         };
         ii.estimatedRows = 10000;
+        // (Cheaper with a name, so that a join looks its rows up by it.)
+        if named && place {
+            ii.estimatedCost /= 4.0;
+            ii.estimatedRows = 100;
+        }
         plan
     }
 
     unsafe fn filter(self, e: &'static Engine, c: &mut Cursor, _: c_int, plan: &[u8], args: &[Value]) -> Res<()> {
         *c = Cursor::default();
-        let (mut asked, mut place, mut reach, mut id) = (Tagged::default(), None, None, None);
+        let (mut asked, mut place, mut reach, mut id, mut name) = (Tagged::default(), None, None, None, None);
         let mut b = Bounds::default();
         for (l, &v) in plan.iter().zip(args) {
             // (= NULL: no rows.)
@@ -486,12 +554,13 @@ impl crate::vtab::Table for Pois {
                 b'i' => reach = text(v),
                 b'o' => id = text(v).map(|v| vec![v]),
                 b'O' => id = Some(each_in(v)),
+                b'n' => name = Some(v).filter(|&v| ffi::sqlite3_value_type(v) == ffi::SQLITE_TEXT).and_then(|v| text(v)).filter(|n| !n.is_empty()),
                 b't' | b'h' | b'T' => asked.and(*l, v),
                 _ => b.and(*l, v),
             }
         }
-        if let Some(ids) = id.filter(|_| place.is_none() && reach.is_none() && b.0.is_none()) {
-            let rows = e.by_ids(&ids)?;
+        if let Some(ids) = id.as_ref().filter(|_| place.is_none() && reach.is_none() && b.0.is_none()) {
+            let rows = e.by_ids(ids)?;
             for (tags, by) in asked.each() {
                 let has = |r: &Row| tags.iter().all(|t| r.tile.get(r.rec(), &t.key).is_some_and(|v| t.fits(&v)));
                 c.reads.push((Arc::new(rows.iter().filter(|r| has(r)).cloned().collect()), by));
@@ -502,25 +571,55 @@ impl crate::vtab::Table for Pois {
         if asked.none() && place.is_none() && reach.is_none() && b.0.is_none() {
             return Err(NEEDS.into());
         }
-        for (tags, by) in asked.each() {
-            c.reads.push((e.rows(tags, b.0, place.clone(), reach.clone())?, by));
+        let each = asked.each();
+        if let ([(tags, by)], None) = (&each[..], &reach) {
+            if let Some(mut s) = e.scan(tags, by, b.0, &place)? {
+                s.settle(e)?;
+                c.scan = Some(Box::new(s));
+                return Ok(());
+            }
+        }
+        for (tags, by) in each {
+            let found = e.rows(tags, b.0, place.clone(), reach.clone())?;
+            c.reads.push((match (&id, &name) {
+                (Some(ids), _) => Arc::new(found.of(ids)),
+                (_, Some(n)) => Arc::new(found.named(n)),
+                _ => found.rows.clone(),
+            }, by));
         }
         c.settle();
         Ok(())
     }
-    fn next(self, _: &'static Engine, c: &mut Cursor) -> Res<()> {
+    fn next(self, e: &'static Engine, c: &mut Cursor) -> Res<()> {
+        if let Some(s) = &mut c.scan {
+            s.step();
+            return s.settle(e);
+        }
         c.i += 1;
         c.settle();
         Ok(())
     }
     fn eof(self, c: &Cursor) -> bool {
-        c.read >= c.reads.len()
+        c.scan.as_ref().map_or(c.read >= c.reads.len(), |s| s.done())
     }
     fn rowid(self, c: &Cursor) -> i64 {
+        if let Some(s) = &c.scan {
+            return s.id().id * 4 + s.id().t as i64;
+        }
         let r = c.reads[c.read].0[c.i].rec();
         r.id * 4 + r.t as i64
     }
     unsafe fn column(self, e: &'static Engine, c: &mut Cursor, ctx: Ctx, col: c_int) -> Res<()> {
+        if let Some(s) = &mut c.scan {
+            match col {
+                TAG => result_said(ctx, s.by.as_deref().unwrap_or("")),
+                OSM => result_text(ctx, &format!("{}{}", LETTER[s.id().t as usize], s.id().id)),
+                // (name, tags and popularity.)
+                0 | 2 | 3 => return pois_column(e, s.row(Made::Tags), ctx, col),
+                _ => return pois_column(e, s.row(Made::All), ctx, col),
+            }
+            return Ok(());
+        }
         let (rows, read_by) = &c.reads[c.read];
         if col == TAG {
             result_said(ctx, read_by.as_deref().unwrap_or(""));

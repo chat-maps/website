@@ -81,8 +81,10 @@ function start() {
   // (The workers first: they load while the map is made, #1002.)
   const ctrl = new SharedArrayBuffer(16), data = new SharedArrayBuffer(4 << 20);
   const { port1, port2 } = new MessageChannel();
-  const reader = new Worker(new URL("../sql/reader.js", import.meta.url), { type: "module" });
-  const db = new Worker(new URL("../sql/db.js", import.meta.url), { type: "module" });
+  // (?engine=rust: tools/sql-rs as WASM, in place of js/sql, till it's the only one, #1056.)
+  const rust = new URLSearchParams(location.search).get("engine") === "rust";
+  const reader = rust ? new Worker(new URL("../sqlwasm/reads.js", import.meta.url), { type: "module" }) : new Worker(new URL("../sql/reader.js", import.meta.url), { type: "module" });
+  const db = rust ? new Worker(new URL("../sqlwasm/db.js", import.meta.url), { type: "module" }) : new Worker(new URL("../sql/db.js", import.meta.url), { type: "module" });
   for (const [w, who] of [[reader, "The index's reader"], [db, "SQLite"]]) w.addEventListener("error", (e) => { $("status").textContent = `${who} didn't start: ${e.message || "an error"}`; });
   reader.postMessage({ port: port1, ctrl, data, base: NAMES_URL, goblin: GOBLIN_URL }, [port1]);
   db.postMessage({ port: port2, ctrl, data }, [port2]);

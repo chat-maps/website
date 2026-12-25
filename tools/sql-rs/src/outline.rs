@@ -127,6 +127,15 @@ impl Outline {
         let at = |y: f64| (((y - self.s) / self.h).floor().max(0.0) as usize).min(n);
         self.has([b[0], b[1]]) || self.bands[at(b[1])..=at(b[3])].iter().flatten().any(|&e| crosses(&self.edges[e as usize], b)) || self.flat.iter().any(|e| crosses(e, b))
     }
+    /// Whether all of a box is inside: a corner is, and no edge reaches it.
+    pub fn holds(&self, b: &[f64; 4]) -> bool {
+        if b[0] < self.bbox[0] || b[2] > self.bbox[2] || b[1] < self.bbox[1] || b[3] > self.bbox[3] {
+            return false;
+        }
+        let n = self.bands.len() - 1;
+        let at = |y: f64| (((y - self.s) / self.h).floor().max(0.0) as usize).min(n);
+        self.has([b[0], b[1]]) && !self.bands[at(b[1])..=at(b[3])].iter().flatten().any(|&e| crosses(&self.edges[e as usize], b)) && !self.flat.iter().any(|e| crosses(e, b))
+    }
     /// Even-odd, as GeoJSON's rings and holes.
     pub fn has(&self, [x, y]: Pt) -> bool {
         let b = (y - self.s) / self.h;
@@ -168,6 +177,8 @@ mod tests {
         assert!(!o.meets(&[5.1, 5.1, 9.0, 9.0])); // in its box, not in it
         assert!(o.meets(&[3.0, 0.0, 4.0, 1.0])); // all inside
         assert!(!o.meets(&[-1.0, -1.0, 1.0, 1.0])); // all in the hole
+        assert!(o.holds(&[3.0, 0.0, 4.0, 1.0]) && !o.holds(&[5.0, 4.9, 9.0, 9.0]));
+        assert!(!o.holds(&[-1.0, -1.0, 1.0, 1.0]) && !o.holds(&[-3.0, -3.0, 3.0, 3.0])); // the hole, and round it
         // (A side that's level, and nothing else of it in the box: a strip's two.)
         let o = Outline::new(&[vec![[0.0, 0.0], [10.0, 0.0], [10.0, 1.0], [0.0, 1.0], [0.0, 0.0]]]);
         assert!(o.meets(&[4.0, -1.0, 5.0, 2.0]));

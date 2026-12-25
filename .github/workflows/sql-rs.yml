@@ -18,6 +18,7 @@ on:
       - "tools/goblin-rs/src/square.rs"
       - "tools/goblin-rs/src/tiledec.rs"
       - "js/sql/**"
+      - "js/sqlwasm/**"
       - "js/goblin/**"
       - ".github/workflows/sql-rs.yml"
   push:
@@ -33,6 +34,7 @@ on:
       - "tools/goblin-rs/src/square.rs"
       - "tools/goblin-rs/src/tiledec.rs"
       - "js/sql/**"
+      - "js/sqlwasm/**"
       - "js/goblin/**"
       - ".github/workflows/sql-rs.yml"
 
@@ -77,6 +79,11 @@ jobs:
             echo "$f: $(tail -1 $f.log)"
           done
           exit $bad
+      - name: The same as WASM (the SQL page's), on the cut
+        run: |
+          tools/sql-rs/wasm.sh
+          cd tools/sql-rs
+          node wasm.mjs ../../out/cut ../../js/sqlwasm/furfle_sql.wasm corpus.sql geometry.sql names.sql junctions.sql
       - name: And live, by id
         run: node tools/sql-rs/compare.mjs live tools/sql-rs/ids.sql | cut -c1-600
         shell: bash
