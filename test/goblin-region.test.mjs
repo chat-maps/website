@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { deflateRawSync, gzipSync } from "node:zlib";
 import { openGoblin } from "../js/goblin/index.js";
 import { openNames } from "../js/goblin/names.js";
-import { cutRegion, cutNames, cutQrank, namesOf, folderFetch, merge } from "../tools/goblin/region.mjs";
+import { cutRegion, cutNames, cutQrank, namesOf, folderFetch, merge, partBoxes, outlineMeets } from "../tools/goblin/region.mjs";
 import { searchPlaces } from "../js/lib/data-places.js";
 import { goblin, goblinRs } from "./goblin.helper.mjs";
 
@@ -179,6 +179,67 @@ test("region: a cut ranks as the build did, from its name index's qrank.bin (#59
     assert.equal(await cutQrank("names://c", region, join(dir, "x.csv"), { fetch: await folderFetch(join(cut, "names"), "names://c") }), 1);
     goblin(["names", join(dir, "out"), join(dir, "no-qrank")], { env: { ...process.env, QRANK: "none", AREAS: "", CROSSINGS: "" }, stdio: "ignore" });
     assert.equal(await cutQrank("names://n", region, join(dir, "y.csv"), { fetch: await folderFetch(join(dir, "no-qrank"), "names://n") }), null);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("region: a place's outline's boxes, those that overlap made one; whether a box meets it", () => {
+  const sq = (w, s, e, n) => [[[w, s], [e, s], [e, n], [w, n], [w, s]]];
+  // (Two islands whose boxes overlap, a third that overlaps their one box, and one apart.)
+  const g = { type: "MultiPolygon", coordinates: [sq(0, 0, 2, 2), sq(1, 1, 3, 3), sq(2.5, -1, 4, 0.5), sq(10, 10, 11, 11)] };
+  assert.deepEqual(partBoxes(g), [[0, -1, 4, 3], [10, 10, 11, 11]]);
+  const meets = outlineMeets(g);
+  assert.equal(meets([3.5, 2, 3.9, 2.9]), false, "in the boxes, not the outline");
+  assert.equal(meets([1.5, 1.5, 1.6, 1.6]), true, "inside it");
+  assert.equal(meets([10.5, 9, 12, 10.5]), true, "across its edge");
+});
+
+// A place's cut (--place): an L whose box has a tile it misses, and an island far off.
+test("region: a place's cut, the tiles its outline meets, each part's box its own", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "region-place-"));
+  try {
+    mkdirSync(join(dir, "src/tiles"), { recursive: true });
+    const at = { A: [-80.6, 43.3], B: [-80.4, 43.3], C: [-80.6, 43.5], E: [-80.4, 43.5], F: [10, 50] };
+    const tiles = [], all = {};
+    Object.entries(at).forEach(([k, [x, y]], i) => {
+      const fs = parks(1000 * (i + 1), x + 0.05, y + 0.05).map((f) => ({ ...f, tags: { ...f.tags, name: `${k} park ${f.id}` } }));
+      all[k] = fs.map((f) => `way/${f.id}`).sort();
+      writeFileSync(join(dir, `src/tiles/${i + 1}.json.gz`), gzipSync(JSON.stringify(fs)));
+      tiles.push({ tip: i + 1, zoom: 12, bbox: [x, y, x + 0.2, y + 0.2], features: fs.length });
+    });
+    writeFileSync(join(dir, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles }));
+    goblin(["themed", join(dir, "src"), join(dir, "out")], { env: { ...process.env, JOBS: "1" }, stdio: "ignore" });
+    const build = await folderFetch(join(dir, "out"), "base");
+    const L = [[[-80.59, 43.31], [-80.41, 43.31], [-80.41, 43.52], [-80.21, 43.52], [-80.21, 43.69], [-80.59, 43.69], [-80.59, 43.31]]];
+    const island = [[[10.05, 50.05], [10.15, 50.05], [10.15, 50.15], [10.05, 50.05]]];
+    const outline = { type: "MultiPolygon", coordinates: [L, island] };
+    const r = await cutRegion("base", null, join(dir, "cut"), { fetch: build, places: null, boundaries: null, outline, place: { osm: "r1", name: "Ell" } });
+    assert.equal(r.tiles, 4, "not B's");
+    const index = JSON.parse(readFileSync(join(dir, "cut/index.json")));
+    assert.deepEqual(index.region.boxes, [[-80.59, 43.31, -80.21, 43.69], [10.05, 50.05, 10.15, 50.15]]);
+    assert.deepEqual(index.region.bbox, [-80.59, 43.31, 10.15, 50.15]);
+    assert.deepEqual(index.region.place, { osm: "r1", name: "Ell" });
+    assert.equal(index.region.tiles.length, 4);
+    // (folderFetch: a range the cut hasn't is an error, so B's tile is never read.)
+    const cut = await openGoblin("base", { fetch: await folderFetch(join(dir, "cut"), "base") });
+    const whole = await openGoblin("base", { fetch: build });
+    const park = { filter: (t) => t.leisure === "park" };
+    const world = [-180, -90, 180, 90];
+    const want = ids(await whole.query({ boxes: index.region.boxes, bbox: world, ...park })).filter((id) => !all.B.includes(id));
+    assert.ok(want.length > 400);
+    assert.deepEqual(ids(await cut.query({ bbox: world, ...park })), want);
+    assert.deepEqual(ids(await cut.query({ bbox: [-80.39, 43.31, -80.21, 43.49], ...park })), [], "B's tile, in the boxes, not the cut");
+    assert.deepEqual(ids(await cut.query({ bbox: [0, 0, 5, 5], ...park })), [], "between the parts");
+    assert.deepEqual(ids(await cut.query({ bbox: [10, 50, 10.2, 50.2], ...park })), all.F.filter((id) => want.includes(id)));
+    // Its name index: of the cut's tiles alone, in either part.
+    cutNames(join(dir, "cut"), index.region.boxes, { bin: goblinRs() });
+    const names = await folderFetch(join(dir, "cut", "names"), "names://x");
+    const ix = await openNames("names://x", { fetch: async (u, init) => (String(u).startsWith("file:") ? new Response(readFileSync(new URL(u))) : names(u, init)) });
+    const found = async (q) => (await ix.search("names", q, { maxBlocks: 1e9 })).rows.map((x) => x.name);
+    assert.ok((await found("f park")).length > 0);
+    assert.ok((await found("e park")).length > 0);
+    assert.deepEqual(await found("b park"), []);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

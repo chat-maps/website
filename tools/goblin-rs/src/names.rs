@@ -26,7 +26,8 @@
 // fields as encode_row writes them (fewer bytes, read back the same).
 // Its environment: AREAS=areas.json (tools/goblin/areas.mjs), AREAS_ONLY=3,10 (of them,
 // only these, by their place in the list), BBOX=west,south,east,north (only the tiles that
-// touch it), CROSSINGS=crossings.tsv, JOBS, PART_MAX=bytes (a table's file in parts of at
+// touch it; a place's cut, tools/goblin/region.mjs --place, several, by ";": those that touch
+// one, of the cut's own, its index's region.tiles), CROSSINGS=crossings.tsv, JOBS, PART_MAX=bytes (a table's file in parts of at
 // most this, default 4e6: Cloudflare's cache, missing a range, reads its file from the start
 // up to it, #339), PAGE=n (entries a list holds; fewer, to test lists of lists), QRANK.
 // The browser's functions it uses (norm, nameKeys, placeScore, ...) are copied here as
@@ -2813,13 +2814,21 @@ pub fn run(src: &str, out: &str) {
         out
     };
 
-    let bbox: Option<[f64; 4]> = std::env::var("BBOX").ok().filter(|v| !v.is_empty()).map(|v| {
-        let b: Vec<f64> = v.split(',').map(|x| x.trim().parse::<f64>().unwrap_or(f64::NAN)).collect();
-        if b.len() != 4 || b.iter().any(|x| !x.is_finite()) {
-            fail(&format!("BBOX={v}: want west,south,east,north"));
-        }
-        [b[0], b[1], b[2], b[3]]
+    let boxes: Option<Vec<[f64; 4]>> = std::env::var("BBOX").ok().filter(|v| !v.is_empty()).map(|v| {
+        v.split(';').map(|one| {
+            let b: Vec<f64> = one.split(',').map(|x| x.trim().parse::<f64>().unwrap_or(f64::NAN)).collect();
+            if b.len() != 4 || b.iter().any(|x| !x.is_finite()) {
+                fail(&format!("BBOX={v}: want west,south,east,north (or several, by ;)"));
+            }
+            [b[0], b[1], b[2], b[3]]
+        }).collect()
     });
+    // (All of them's box: for what's tested against one, the crossings and boundaries.)
+    let bbox: Option<[f64; 4]> = boxes.as_ref().map(|bs| bs.iter().fold([f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY], |a, b| [a[0].min(b[0]), a[1].min(b[1]), a[2].max(b[2]), a[3].max(b[3])]));
+    let meets_boxes = |o: &[f64; 4]| boxes.as_ref().is_none_or(|bs| bs.iter().any(|b| o[0] <= b[2] && o[2] >= b[0] && o[1] <= b[3] && o[3] >= b[1]));
+    // (A place's cut has only the tiles its outline meets: where each starts in the pack.)
+    let kept: Option<FxHashSet<u64>> = index["region"]["tiles"].as_array().map(|a| a.iter().filter_map(|v| v.as_u64()).collect());
+    let wanted_tile = |k: usize| meets_boxes(&tiles[k].bbox) && kept.as_ref().is_none_or(|s| s.contains(&tiles[k].offset));
     // A tile's regions and countries among its huge shapes (#561; read apart from its records,
     // so decode_tile has none): those its head lists as admin_level 4 or 2, each read once
     // (its overview if it has one), simplified.
@@ -2845,7 +2854,7 @@ pub fn run(src: &str, out: &str) {
             // (With BBOX, not one that misses it: no town in the box is in it, and a region's
             // cut, tools/goblin/region.mjs, hasn't its shape.)
             let meets = |o: &[f64; 4]| b[6].as_array().map(|v| v.iter().filter_map(|x| x.as_f64()).collect::<Vec<_>>()).filter(|v| v.len() == 4).is_none_or(|v| v[0] <= o[2] && v[2] >= o[0] && v[1] <= o[3] && v[3] >= o[1]);
-            if bbox.as_ref().is_some_and(|o| !meets(o)) {
+            if boxes.as_ref().is_some_and(|bs| !bs.iter().any(|o| meets(o))) {
                 continue;
             }
             let (Some(ty), Some(id), Some(kind), Some(_), Some(len)) = (b[0].as_str(), b[1].as_u64(), b[2].as_str(), b[3].as_i64(), b[4].as_u64()) else { continue };
@@ -2909,7 +2918,7 @@ pub fn run(src: &str, out: &str) {
     }
     let touches = |b: &[f64; 4], c: &[f64; 4]| b[0] <= c[2] && b[2] >= c[0] && b[1] <= c[3] && b[3] >= c[1];
     for a in areas.iter_mut() {
-        a.tiles = (0..tiles.len()).filter(|&k| touches(&tiles[k].bbox, &a.bx) && bbox.is_none_or(|b| touches(&tiles[k].bbox, &b))).collect();
+        a.tiles = (0..tiles.len()).filter(|&k| touches(&tiles[k].bbox, &a.bx) && wanted_tile(k)).collect();
     }
     if !areas.iter().any(|a| !a.tiles.is_empty()) {
         fail(&format!("{src}: no tiles in {}", if bbox.is_some() { format!("BBOX={}", std::env::var("BBOX").unwrap()) } else { "the areas".into() }));
@@ -2936,7 +2945,7 @@ pub fn run(src: &str, out: &str) {
         let t = Instant::now();
         let touches = |b: &[f64; 4], c: &[f64; 4]| b[0] <= c[2] && b[2] >= c[0] && b[1] <= c[3] && b[3] >= c[1];
         let seen = std::sync::Mutex::new(FxHashSet::default());
-        let got: Vec<(Vec<Town>, Vec<Bnd>, Vec<Admin>)> = (0..tiles.len()).into_par_iter().filter(|&k| bbox.is_none_or(|b| touches(&tiles[k].bbox, &b))).map(|k| {
+        let got: Vec<(Vec<Town>, Vec<Bnd>, Vec<Admin>)> = (0..tiles.len()).into_par_iter().filter(|&k| wanted_tile(k)).map(|k| {
             let (a, b, mut c) = towns_of(&decode_tile(k), &seen);
             c.extend(huge_admins(k));
             (a, b, c)
