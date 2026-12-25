@@ -459,10 +459,10 @@ export async function primeSize(bbox, layers, bigBytes) {
  *  cache. Not a box too large. */
 // (A layer's huge areas and lines: their coarse outlines, drawn as they are until the map
 // is zoomed in, fullShapes (#905). Not where a plugin may look inside them: only those that
-// need of its own things their tags (transit, poi, capacity, #949), no more than a point
+// need of its own things their tags (transit, poi, numbers, #949), no more than a point
 // (within: an unnamed thing's; open: its time zone's; chain: how far apart two are) or a
 // size (size: measure's, an outline's its "@size", a line's its "@length", #948).)
-const COARSE_OK = new Set(["within", "size", "tags", "open", "transit", "poi", "capacity", "chain"]);
+const COARSE_OK = new Set(["within", "size", "tags", "open", "transit", "poi", "numbers", "chain"]);
 export const coarseFor = (layer) => !layer.source && !virtualKeys(layer).length && !placesLike(layer)?.shapes && pluginsFor(layer).every((p) => COARSE_OK.has(p.id));
 
 export async function warmLayer(layer, bbox) {

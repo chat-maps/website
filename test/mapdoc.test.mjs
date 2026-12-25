@@ -142,7 +142,14 @@ test("v3: a layer from a plugin keeps its source; one from a plugin this app lac
 test("v2 maps open as they did; an older app refuses v3 maps rather than dropping their plugin layers", () => {
   const v2 = fixtures.find(([f]) => f === "v2-chatel.json")[1];
   assert.deepEqual(toDoc(fromDoc(v2)), { ...v2, v: DOC_VERSION });
-  assert.equal(DOC_VERSION, 3);
+  assert.ok(DOC_VERSION >= 3);
+});
+
+test("v3 maps' capacity filters and colours open as the numbers plugin's (v4)", () => {
+  const v3 = fixtures.find(([f]) => f === "v3-car-parks.json")[1];
+  const l = toDoc(fromDoc(v3)).layers[0];
+  assert.equal(l.style.colorBy, "numbers.capacity");
+  assert.deepEqual(l.where, [{ field: "numbers.capacity", op: ">=", value: 100 }]);
 });
 
 test("shaded areas (style.shade) are kept when on, and not written when off", () => {

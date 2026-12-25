@@ -1,0 +1,100 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// OpenStreetMap tags that are numbers, as number fields: a peak's elevation, a car park's
+// spaces. Each tag is a row of NUMBERS, not a plugin of its own: how to read it, and the
+// words for it ("highest", "spaces"). A layer gets a row's field once enough of what's drawn
+// has a number for it (as the tags plugin finds its keys), or where the row's kinds say it
+// belongs before anything is read (car parks: capacity). Its panel can then sort by it,
+// filter on it and colour by it; it's in the popup, and first under a thing's name.
+//
+// (Numbers worked out rather than tagged, a ski area's vertical or a thing's size, are
+// their plugins': js/map/plugins/skiarea, size.)
+
+/** A count: "12", "1,200"; null for anything else ("~20", "yes", "10;4"). */
+export function countOf(v) {
+  const m = /^\s*(\d{1,3}(?:,\d{3})+|\d+)\s*$/.exec(String(v ?? ""));
+  return m ? Number(m[1].replace(/,/g, "")) : null;
+}
+
+/** Metres: "3954", "3,954", "3954.5", "3954 m"; feet as OSM's wiki allows them, "12972'" or
+ *  "12972 ft", in metres; null for anything else ("~3000", "3954;3950"). */
+export function metresOf(v) {
+  const m = /^\s*(-?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)\s*(m|ft|')?\s*$/i.exec(String(v ?? ""));
+  if (!m) return null;
+  const n = Number(m[1].replace(/,/g, ""));
+  return m[2] && m[2] !== "m" && m[2] !== "M" ? Math.round(n * 0.3048 * 10) / 10 : n;
+}
+
+const whole = (v) => Math.round(v).toLocaleString("en");
+
+// Capacity's words by what holds it (shares are of OpenStreetMap's features of that kind
+// with capacity, worldwide: taginfo). Issue #6.
+export const CAPACITY_KINDS = [
+  { match: { amenity: "bicycle_parking" }, one: "space", many: "spaces", why: "capacity: how many bikes it holds; about three quarters of bike parking says" },
+  { match: { amenity: "parking" }, one: "space", many: "spaces", why: "capacity: how many cars it holds" },
+  { match: { amenity: "charging_station" }, one: "charging point", many: "charging points", why: "capacity: how many vehicles can charge at once; about three quarters of charging stations say" },
+  { match: { leisure: "stadium" }, one: "seat", many: "seats", why: "capacity: how many people it seats" },
+];
+
+// A layer that asks for exactly these tags ({ amenity: "parking" }, not a list of kinds).
+const asks = (layer, match) => Object.entries(match).every(([k, v]) => [].concat(layer?.tags?.[k] ?? []).length === 1 && [].concat(layer.tags[k])[0] === v);
+/** Capacity's words for a layer: its kind's, or null. */
+export const capacityKindFor = (layer) => CAPACITY_KINDS.find((k) => asks(layer, k.match)) || null;
+
+/**
+ * The tags read as numbers. A row: key (the tag), name (its field's), label, why, parse
+ * (the tag's text -> a number or null), the field's own words (format, sort, total), and
+ * kinds: the layers it's on before anything is read ([{ tags }]). words(layer): the field
+ * for a layer, where its words depend on what the layer shows.
+ */
+export const NUMBERS = [
+  {
+    key: "ele", name: "elevation", kinds: [{ natural: "peak" }, { natural: "volcano" }, { natural: "saddle" }],
+    words: () => ({ label: "elevation", why: "ele: its height above sea level, in metres", format: (v) => `${whole(v)} m`, sort: "highest" }),
+    parse: metresOf,
+  },
+  {
+    key: "capacity", name: "capacity", kinds: CAPACITY_KINDS.map((k) => k.match),
+    words: (layer) => {
+      const k = capacityKindFor(layer);
+      if (!k) return { label: "capacity", why: "capacity: how many it holds", format: whole, sort: "biggest capacity" };
+      return { label: "capacity", why: k.why, format: (v) => `${whole(v)} ${v === 1 ? k.one : k.many}`, sort: `most ${k.many}`, total: k.many };
+    },
+    parse: countOf,
+  },
+];
+
+// As the tags plugin: on at least MIN_SHARE of what's drawn, and MIN_COUNT.
+export const MIN_SHARE = 0.05, MIN_COUNT = 3;
+
+/** The rows these features have numbers for, enough of them. */
+export function rowsOf(features) {
+  const need = Math.max(MIN_COUNT, Math.ceil(features.length * MIN_SHARE));
+  return NUMBERS.filter((r) => { let n = 0; for (const f of features) if (r.parse(f.properties?.[r.key]) !== null && ++n >= need) return true; return false; });
+}
+const kindOf = (r, layer) => r.kinds.some((m) => asks(layer, m));
+
+const field = (r, layer) => {
+  const w = r.words(layer);
+  return { ...w, popup: "top", type: "number", fact: true, colorBy: `colour by ${w.label}`, colorByWhy: `lowest ${w.label} light, highest dark` };
+};
+
+export default {
+  id: "numbers",
+  name: "Numbers from tags",
+  appliesTo: (layer) => !!layer?.tags,
+  // With the features: the rows they have numbers for, and the layer's kind's; without: its
+  // kind's; with no layer (a field looked up by name): that row's.
+  fields: (ctx = {}) => {
+    const rows = ctx.features ? NUMBERS.filter((r) => rowsOf(ctx.features).includes(r) || kindOf(r, ctx.layer))
+      : ctx.layer ? NUMBERS.filter((r) => kindOf(r, ctx.layer))
+      : NUMBERS.filter((r) => r.name === ctx.name);
+    return Object.fromEntries(rows.map((r) => [r.name, field(r, ctx.layer)]));
+  },
+  // Every row's number kept (whichever rows end up fields: the features decide).
+  enrich(features, { set }) {
+    for (const f of features) for (const r of NUMBERS) {
+      const v = r.parse(f.properties?.[r.key]);
+      set(f, r.name, v === null ? undefined : v);
+    }
+  },
+};
