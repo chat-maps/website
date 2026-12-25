@@ -506,10 +506,22 @@ pub fn run(args: &[String]) {
     let block = std::env::var("BLOCK_KB").ok().and_then(|v| v.parse::<f64>().ok()).filter(|&v| v != 0.0).unwrap_or(64.0) as usize * 1024;
     let part_max = std::env::var("PART_MAX").ok().and_then(|v| v.parse::<f64>().ok()).filter(|&v| v != 0.0).unwrap_or(4e6) as usize;
     let mut index: Value = serde_json::from_str(&std::fs::read_to_string(format!("{dir}/index.json")).unwrap()).unwrap();
-    let Some(tiles) = index["tiles"].as_array() else {
-        eprintln!("goblin-rs columns: its tiles in tiles.bin: want them listed in index.json, as goblin-rs themed writes them");
-        std::process::exit(2);
+    // Its tiles: [number, offset, head length] each, numbered by their place in index.tiles.
+    // (COLUMNS_TILES: a file of them, as JSON, for some of a build's tiles, by the build's
+    // numbers, in order: a region's cut's, #1057, whose index lists the build's tiles in
+    // tiles.bin, and has the region's alone.)
+    let listed: Vec<(u32, u64, u64)> = match std::env::var("COLUMNS_TILES").ok().filter(|p| !p.is_empty()) {
+        Some(p) => serde_json::from_str::<Vec<(u32, u64, u64)>>(&std::fs::read_to_string(&p).unwrap()).unwrap(),
+        None => match index["tiles"].as_array() {
+            Some(ts) => ts.iter().enumerate().map(|(i, t)| (i as u32, t["offset"].as_u64().unwrap(), t["head"].as_u64().unwrap())).collect(),
+            None => {
+                eprintln!("goblin-rs columns: its tiles in tiles.bin: want them listed in index.json, as goblin-rs themed writes them, or in COLUMNS_TILES");
+                std::process::exit(2);
+            }
+        },
     };
+    assert!(listed.windows(2).all(|w| w[0].0 < w[1].0), "columns: COLUMNS_TILES in the build's order");
+    let tiles = &listed;
     // (Its pack in parts, or one tiles.pack: [file, start].)
     let packed: Vec<(String, u64)> = if let Some(ps) = index["parts"].as_array() {
         ps.iter()
@@ -539,7 +551,7 @@ pub fn run(args: &[String]) {
     let tallies = std::env::var("TALLIES").ok().filter(|p| !p.is_empty()).and_then(|p| {
         let t = TalliesFile::open(&p);
         match &t {
-            Some(t) if t.tiles() == tiles.len() => {}
+            Some(t) if t.tiles() == tiles.len() && std::env::var("COLUMNS_TILES").map_or(true, |p| p.is_empty()) => {}
             Some(t) => {
                 eprintln!("goblin-rs columns: {p} has {} tiles, not {}: no exact counts", t.tiles(), tiles.len());
                 return None;
@@ -549,8 +561,8 @@ pub fn run(args: &[String]) {
         t
     });
     let loose = std::sync::atomic::AtomicBool::new(tallies.is_none());
-    let line_of = |i: usize, t: &Value| -> Vec<(String, String)> {
-        let gz = read_at(t["offset"].as_u64().unwrap(), t["head"].as_u64().unwrap() as usize);
+    let line_of = |i: usize, &(num, offset, head_len): &(u32, u64, u64)| -> Vec<(String, String)> {
+        let gz = read_at(offset, head_len as usize);
         let head = crate::themed::read_head(&gz);
         let tally = tallies.as_ref().and_then(|t| {
             let d = decode_tallies(&t.tile(i), &head);
@@ -574,7 +586,7 @@ pub fn run(args: &[String]) {
             let mut line = String::from("[");
             json::string(&mut line, k.strip_suffix(COUNTS).unwrap_or(&k));
             line.push(',');
-            line.push_str(&i.to_string());
+            line.push_str(&num.to_string());
             line.push(',');
             line.push_str(v);
             line.push(']');
@@ -587,7 +599,7 @@ pub fn run(args: &[String]) {
             })
             .collect()
     };
-    let head_bytes: u64 = tiles.iter().map(|t| t["head"].as_u64().unwrap()).sum();
+    let head_bytes: u64 = tiles.iter().map(|t| t.2).sum();
     let mut by_key: FxHashMap<String, KeyLines> = FxHashMap::default();
     const CHUNK: usize = 1024;
     let p = crate::Phase::start("heads read");
@@ -600,7 +612,7 @@ pub fn run(args: &[String]) {
                     None => by_key.entry(k).or_insert(KeyLines { text: String::new(), lines: Vec::new() }),
                 };
                 e.text.push_str(&line);
-                e.lines.push(((c * CHUNK + j) as u32, u32::try_from(line.len()).unwrap()));
+                e.lines.push((tiles[c * CHUNK + j].0, u32::try_from(line.len()).unwrap()));
             }
         }
     }
