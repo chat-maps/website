@@ -5,7 +5,7 @@
 
 What a planet build with `tools/goblin/pipeline.sh planet` costs, step by step, so a later build can be compared with it. Times and peak memory are from the build's `steps.log`; the rest from its other logs.
 
-Each build's record (`tools/goblin/baseline.sh`: its logs, index files, output sizes, machine and commit) is uploaded beside it, as `NAME-baseline`: https://files.furfle.com/site/goblin/planet-YYYYMMDD-baseline/.
+Each build's record (`tools/goblin/baseline.sh`: its logs, index files, output sizes, machine and commit) is uploaded to `goblin-baselines/NAME`: https://files.furfle.com/site/goblin-baselines/planet-YYYYMMDD/.
 
 ## 2026-12-24c: the packs alone: id files in parts, a bigger by-kind copy, no way names
 
@@ -22,7 +22,7 @@ All steps are compared with 2026-12-24b.
 - **Code:** commit `f61bc69`, with uncommitted changes (`dirty`).
 - **Input:** the planet GOB downloaded beforehand (72.9 GB).
 - **Total:** 2 h 47 min of steps, without the name index. The packs' upload, 6 min 22 s, ran beside the name index; checking them again on the rerun that uploaded their index, 1 min 51 s.
-- **Its files:** https://files.furfle.com/site/goblin/planet-20261224c-baseline/
+- **Its files:** https://files.furfle.com/site/goblin-baselines/planet-20261224c/
 
 | Step | Time | Peak memory | 2026-12-24b | What it made |
 |---|---:|---:|---:|---|
@@ -104,7 +104,7 @@ All steps are compared with 2026-12-24a.
 - **Code:** commit `a962635`. The packs' index says the working tree had uncommitted changes (`dirty`), so the code that ran may not be exactly that commit. It's from before PR 992, so the packs still have their way names (161 MB).
 - **Input:** the planet GOB already in WORK (72.9 GB), so the gob step took 8 s.
 - **Total:** 2 h 17 min of steps, then 1 min 20 s of upload after them (the packs' 6 min 32 s ran beside names). It finished at 02:12 by the pipeline's clock.
-- **Its files:** https://files.furfle.com/site/goblin/planet-20261224b-baseline/
+- **Its files:** https://files.furfle.com/site/goblin-baselines/planet-20261224b/
 
 | Step | Time | Peak memory | 2026-12-24a | What it made |
 |---|---:|---:|---:|---|
@@ -189,7 +189,7 @@ All steps are compared with 2026-12-23b. The input differs as well as the code, 
 - **Code:** commit `4212b63`. The packs' index says the working tree had uncommitted changes (`dirty`), so the code that ran may not be exactly that commit.
 - **Input:** the planet GOB already in WORK (its file dated 2026-12-24, 72.9 GB), so the gob step took 24 s.
 - **Total:** 1 h 38 min of steps, then 1 min 40 s of upload after them (the packs' 7 min 0 s ran beside names). It finished at 15:15 by the pipeline's clock.
-- **Its files:** https://files.furfle.com/site/goblin/planet-20261224a-baseline/
+- **Its files:** https://files.furfle.com/site/goblin-baselines/planet-20261224a/
 
 | Step | Time | Peak memory | 2026-12-23b | What it made |
 |---|---:|---:|---:|---|
@@ -253,7 +253,7 @@ All steps are compared with 2026-12-23a.
 - **Code:** commit `7ac9876`.
 - **Input:** the planet GOB already in WORK (its file dated 2026-12-23), so no gob step.
 - **Total:** 1 h 24 min of steps, then 1 min 34 s of upload after them (the packs' 6 min 35 s ran beside names). Start to finish: 22:09 to 23:36.
-- **Its files:** https://files.furfle.com/site/goblin/planet-20261223b-baseline/
+- **Its files:** https://files.furfle.com/site/goblin-baselines/planet-20261223b/
 
 | Step | Time | Peak memory | 2026-12-23a | What it made |
 |---|---:|---:|---:|---|
@@ -315,7 +315,7 @@ All steps are compared with 2026-12-22b.
 - **Code:** commit `8ed6eb9`.
 - **Input:** the planet GOB already in WORK (its file dated 2026-12-23).
 - **Total:** 2 h 49 min of steps, then 1 min 42 s of upload after them (the packs' 6 min 47 s ran beside names). Start to finish: 15:06 to 18:01.
-- **Its files:** https://files.furfle.com/site/goblin/planet-20261223a-baseline/
+- **Its files:** https://files.furfle.com/site/goblin-baselines/planet-20261223a/
 
 | Step | Time | Peak memory | 2026-12-22b | What it made |
 |---|---:|---:|---:|---|
@@ -371,7 +371,7 @@ All steps are compared with 2026-12-22a.
 - **Code:** commit `98c8171`.
 - **Input:** the planet GOB already in WORK (its file dated 2026-12-23).
 - **Total:** 2 h 7 min of steps, then 1 min 44 s of upload after them (the packs' 6 min 48 s ran beside names). Start to finish: 03:10 to 05:20.
-- **Its files:** https://files.furfle.com/site/goblin/planet-20261222b-baseline/
+- **Its files:** https://files.furfle.com/site/goblin-baselines/planet-20261222b/
 
 | Step | Time | Peak memory | 2026-12-22a | What it made |
 |---|---:|---:|---:|---|
@@ -426,7 +426,7 @@ Pack steps are compared with 2026-12-21d. The name index, crossings, areas and q
 - **Code:** commit `a650c2a`.
 - **Input:** the planet GOB already in WORK (its file dated 2026-12-22).
 - **Total:** 1 h 55 min of steps, then 1 min 39 s of upload after them (the packs' 7 min ran beside names). Start to finish: 21:56 to 23:54.
-- **Its files:** https://files.furfle.com/site/goblin/planet-20261222a-baseline/
+- **Its files:** https://files.furfle.com/site/goblin-baselines/planet-20261222a/
 
 | Step | Time | Peak memory | Before | What it made |
 |---|---:|---:|---:|---|
@@ -473,7 +473,7 @@ Compared with 2026-12-21c, and its build step with 2026-12-21b's, below.
 - **Code:** commit `dda6cb3`.
 - **Input:** the planet GOB of 2026-12-21, already in WORK.
 - **Total:** 1 h 33 min of steps, then 6 min 37 s of upload, and a second upload pass of 1 min 52 s that sent nothing.
-- **Its files:** https://files.furfle.com/site/goblin/planet-20261221d-baseline/
+- **Its files:** https://files.furfle.com/site/goblin-baselines/planet-20261221d/
 
 | Step | Time | Peak memory | 2026-12-21c | What it made |
 |---|---:|---:|---:|---|
@@ -515,7 +515,7 @@ Compared with 2026-12-21b, below.
 - **Code:** commit `a8f1623`.
 - **Input:** 2026-12-21b's sidecar, still in WORK: the build step wasn't run.
 - **Total:** 45 min 53 s of steps, then 6 min 38 s of upload after them (with no name index to build beside).
-- **Its files:** https://files.furfle.com/site/goblin/planet-20261221c-baseline/
+- **Its files:** https://files.furfle.com/site/goblin-baselines/planet-20261221c/
 
 | Step | Time | Peak memory | 2026-12-21b | What it made |
 |---|---:|---:|---:|---|
@@ -544,7 +544,7 @@ Compared with 2026-12-21a, below.
 - **Code:** main after PR 716 for the steps; the record's own run was at commit `36bcb7f`.
 - **Input:** the planet GOB of 2026-12-21, downloaded by vm-setup.sh: the gob step only checked its SHA-256.
 - **Total:** 2 h 9 min of steps (2026-12-21a: 1 h 49 min), then 1 min 26 s of upload after them (the packs' 6 min 23 s ran beside names). The run stopped at the end on a false SHA-256 failure, fixed by PR 732, and its record on goblin-rs's missing cargo, fixed by PR 733; both re-run steps are left out.
-- **Its files:** https://files.furfle.com/site/goblin/planet-20261221b-baseline/
+- **Its files:** https://files.furfle.com/site/goblin-baselines/planet-20261221b/
 
 | Step | Time | Peak memory | 2026-12-21a | What it made |
 |---|---:|---:|---:|---|
@@ -597,7 +597,7 @@ Compared with 2026-12-20a, below.
 - **Code:** commit `8a35df5`: main at PR 694, plus the names change that became PR 697.
 - **Input:** the planet GOB of 2026-12-20, already on disk: the gob step only checked its SHA-256.
 - **Total:** 1 h 49 min of steps, then 1 min 22 s of upload after them (the packs' 4 min 8 s ran beside names). From start to end it took 2 h 49 min: themed was restarted, and the steps had about 38 min of gaps between them. 2026-12-20a: 2 h 53 min.
-- **Its files:** https://files.furfle.com/site/goblin/planet-20261221a-baseline/
+- **Its files:** https://files.furfle.com/site/goblin-baselines/planet-20261221a/
 
 | Step | Time | Peak memory | 2026-12-20a | What it made |
 |---|---:|---:|---:|---|
@@ -655,7 +655,7 @@ Compared with 2026-12-20, below.
 - **Code:** commit `a5760f2`.
 - **Input:** the planet GOB of 2026-12-20, 72.8 GB (the same one).
 - **Total:** 2 h 53 min to build, then 1 min 24 s of upload after it (the packs' 5 min 28 s ran beside the names step). 2026-12-20: 1 h 28 min.
-- **Its files:** https://files.furfle.com/site/goblin/planet-20261220a-baseline/
+- **Its files:** https://files.furfle.com/site/goblin-baselines/planet-20261220a/
 
 | Step | Time | Peak memory | 2026-12-20 | What it made |
 |---|---:|---:|---:|---|
@@ -709,13 +709,13 @@ In the packs: roads 10.3 GB, land 9.7 GB (6.0 GB before: it now also holds relat
 
 The first planet with every shape its own (IDS none, #608, PR 615): buildings, woods and streams keep their own outlines in place of borrowing the basemap's, so there's no `ids` step, and the packs are a quarter bigger. The name index files each crossing under both streets (#575), and its rows carry their OSM ids (#564). It also writes `qrank.bin` (#596), skips border lines for towns' countries (#583), and places ways at their label points (#582). The head columns' counts are exact (#585, `tallies.bin`). The packs upload with rclone while the name index builds (PR 622).
 
-Compared with planet-20261219, which isn't written up here; its record is at https://files.furfle.com/site/goblin/planet-20261219-baseline/.
+Compared with planet-20261219, which isn't written up here; its record is at https://files.furfle.com/site/goblin-baselines/planet-20261219/.
 
 - **Machine:** the same: 8 cores (AMD EPYC Genoa), 15 GB of memory, no swap. Its disk: 242 GB of 301 GB used after the build.
 - **Code:** commit `c87e282`.
 - **Input:** the planet GOB of 2026-12-20, 72.8 GB.
 - **Total:** 1 h 28 min to build, then 1 min 24 s of upload after it (the packs' 3 min 56 s ran beside the names step). planet-20261219: 1 h 58 min, then 21 min.
-- **Its files:** https://files.furfle.com/site/goblin/planet-20261220-baseline/
+- **Its files:** https://files.furfle.com/site/goblin-baselines/planet-20261220/
 
 | Step | Time | Peak memory | planet-20261219 | What it made |
 |---|---:|---:|---:|---|
@@ -771,7 +771,7 @@ A newer planet GOB, built with the name index's towns (#490), its tiers table in
 - **Code:** commit `c3fccc7`.
 - **Input:** the planet GOB of 2026-12-19, 72.8 GB.
 - **Total:** 1 h 49 min to build, then 22 min to upload.
-- **Its files:** https://files.furfle.com/site/goblin/planet-20261218c-baseline/
+- **Its files:** https://files.furfle.com/site/goblin-baselines/planet-20261218c/
 
 | Step | Time | Peak memory | 18b | What it made |
 |---|---:|---:|---:|---|
@@ -826,7 +826,7 @@ The same GOB as the baseline below, built again with the memory fixes (#448, #44
 - **Code:** commit `fed1826`.
 - **Input:** the same planet GOB, 72.8 GB.
 - **Total:** 1 h 38 min to build, then 15 min to upload.
-- **Its files:** https://files.furfle.com/site/goblin/planet-20261218b-baseline/
+- **Its files:** https://files.furfle.com/site/goblin-baselines/planet-20261218b/
 
 | Step | Time | Peak memory | Baseline | What it made |
 |---|---:|---:|---:|---|
