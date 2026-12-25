@@ -1,11 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// tools/goblin/simplify.mjs (and js/goblin/edge.js's segmentMetres), byte for byte: a huge
-// area's outline simplified (Douglas-Peucker) to fit beside its record, and how far it may
-// be from the outline (#383). Its comments say why.
+// A region's or country's ring simplified (Douglas-Peucker), for the name index
+// (names.rs), and how far it may be from the ring.
 
-use crate::geometry::{Geom, Pt};
+use crate::geometry::Pt;
 use crate::jsmath;
-use crate::themed::is_big;
 
 const M: f64 = 111320.0;
 
@@ -58,62 +56,4 @@ pub(crate) fn ring(r: &[Pt], tol: f64) -> (Vec<Pt>, f64) {
         }
     }
     (at.iter().map(|&i| r[i]).collect(), err)
-}
-
-fn grid(r: &[Pt]) -> Vec<Pt> {
-    let mut out: Vec<Pt> = Vec::new();
-    for [x, y] in r {
-        let p = [jsmath::round(x * 1e5) / 1e5, jsmath::round(y * 1e5) / 1e5];
-        if out.last().is_none_or(|l| l[0] != p[0] || l[1] != p[1]) {
-            out.push(p);
-        }
-    }
-    out
-}
-
-/// g (a Polygon or MultiPolygon) simplified till it isn't huge: (g, tol: its error, whole
-/// metres, rounded up), from 10 metres, doubling; or None.
-pub fn simplified(g: &Geom) -> Option<(Geom, i64)> {
-    if !matches!(g, Geom::Polygon(_) | Geom::MultiPolygon(_)) {
-        return None;
-    }
-    let mut tol = 10.0;
-    while tol < 1e6 {
-        let mut err: f64 = 0.0;
-        let mut one = |rs: &[Vec<Pt>]| -> Option<Vec<Vec<Pt>>> {
-            let mut out: Vec<Vec<Pt>> = Vec::new();
-            for r in rs {
-                let (s, e) = ring(r, tol);
-                let mut q = grid(&s);
-                if q.len() < 4 {
-                    q = grid(r);
-                }
-                if q.len() < 4 {
-                    err = err.max(tol).max(10.0);
-                    if out.is_empty() {
-                        return None;
-                    }
-                    continue;
-                }
-                err = err.max(e + 1.0);
-                out.push(q);
-            }
-            Some(out)
-        };
-        let out = match g {
-            Geom::Polygon(rs) => one(rs).map(Geom::Polygon),
-            Geom::MultiPolygon(ps) => Some(Geom::MultiPolygon(ps.iter().filter_map(|p| one(p)).collect())),
-            _ => unreachable!(),
-        };
-        let out = match out {
-            Some(Geom::Polygon(c)) if !c.is_empty() => Geom::Polygon(c),
-            Some(Geom::MultiPolygon(c)) if !c.is_empty() => Geom::MultiPolygon(c),
-            _ => return None,
-        };
-        if !is_big(&out) {
-            return Some((out, err.ceil() as i64));
-        }
-        tol *= 2.0;
-    }
-    None
 }

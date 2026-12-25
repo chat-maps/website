@@ -79,4 +79,6 @@ test("a relation holding only part of a run doesn't shorten it (Les Combes, Châ
   measure(joinPieces({ features: [rel, a, b] }));
   near(a.properties._wholeLength, 2224);
   assert.equal((await popupRows({ aerialway: "chair_lift", "aerialway:duration": "5,50" }, LIFTS)).duration, "5.5 min");
+  assert.equal((await popupRows({ aerialway: "gondola", "aerialway:duration": "5:30", "aerialway:occupancy": "8" }, LIFTS)).duration, "5.5 min");
+  assert.equal((await popupRows({ aerialway: "gondola", "aerialway:occupancy": "8" }, LIFTS)).seats, "8 per cabin");
 });

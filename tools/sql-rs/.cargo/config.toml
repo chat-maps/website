@@ -1,0 +1,3 @@
+# (SQLite as the SQL page's own build has it: sqrt() and the like, and median().)
+[env]
+LIBSQLITE3_FLAGS = "-DSQLITE_ENABLE_MATH_FUNCTIONS -DSQLITE_ENABLE_PERCENTILE -DSQLITE_DQS=0"

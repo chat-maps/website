@@ -26,6 +26,11 @@ export function metresOf(v) {
 
 // A length as the chat may say it ("3000 m", "10,000 feet"): each unit's metres (js/map/core/where.js).
 const METRES = { m: 1, metre: 1, metres: 1, meter: 1, meters: 1, ft: 0.3048, foot: 0.3048, feet: 0.3048, "'": 0.3048 };
+/** A rating's stars: "4", "3.5", "4S" (superior: 4); null for anything else. */
+export function starsOf(v) {
+  const m = /^\s*([1-7](?:\.5)?)\s*S?\s*$/i.exec(String(v ?? ""));
+  return m ? Number(m[1]) : null;
+}
 const whole = (v) => Math.round(v).toLocaleString("en");
 
 // Capacity's words by what holds it (shares are of OpenStreetMap's features of that kind
@@ -48,12 +53,14 @@ export const capacityKindFor = (layer) => CAPACITY_KINDS.find((k) => asks(layer,
  * chat's filters, units: a number's units, each in the field's own, and says: other words
  * that name it with a number, "higher than 3000"; bare: a number said alone is its, "peaks over
  * 3000"), and
- * kinds: the layers it's on before anything is read ([{ tags }]). words(layer): the field
+ * kinds: the layers it's on before anything is read ([{ tags }]); not: keys of layers it's never on.
+ * words(layer): the field
  * for a layer, where its words depend on what the layer shows.
  */
 export const NUMBERS = [
   {
-    key: "ele", name: "elevation", kinds: [{ natural: "peak" }, { natural: "volcano" }, { natural: "saddle" }],
+    // (Not for buildings: their ground's elevation, as Tokyo's buildings have it, isn't news.)
+    key: "ele", name: "elevation", kinds: [{ natural: "peak" }, { natural: "volcano" }, { natural: "saddle" }], not: ["building"],
     words: () => ({ label: "elevation", why: "ele: its height above sea level, in metres", format: (v) => `${whole(v)} m`, sort: "highest", bare: true, units: METRES, says: ["high", "higher", "highest", "tall", "taller", "altitude"] }),
     parse: metresOf,
   },
@@ -65,6 +72,34 @@ export const NUMBERS = [
       return { label: "capacity", why: k.why, format: (v) => `${whole(v)} ${v === 1 ? k.one : k.many}`, sort: `most ${k.many}`, total: k.many, bare: true, units: { [k.one]: 1, [k.many]: 1 } };
     },
     parse: countOf,
+  },
+  // (From a sample of three regions, each on 10%+ of some kind of thing: apartments' storeys
+  // 77%, cities' population 89%, steps' count 19%, benches' seats 19%, hotels' stars 10%.
+  // Storeys has no kinds: buildings are of many, and get it from what's drawn.)
+  {
+    key: "building:levels", name: "storeys", kinds: [],
+    words: () => ({ label: "storeys", why: "building:levels: its storeys above ground", format: (v) => `${whole(v)} ${v === 1 ? "storey" : "storeys"}`, sort: "most storeys", bare: true, units: { storey: 1, storeys: 1, story: 1, stories: 1, floor: 1, floors: 1, level: 1, levels: 1 }, says: ["tall", "taller", "tallest"] }),
+    parse: countOf,
+  },
+  {
+    key: "population", name: "population", kinds: [{ place: "city" }, { place: "town" }, { place: "village" }],
+    words: () => ({ label: "population", why: "population: how many people live there, as last counted", format: (v) => `${whole(v)} ${v === 1 ? "person" : "people"}`, sort: "biggest", bare: true, units: { people: 1, residents: 1, inhabitants: 1 }, says: ["big", "bigger", "biggest", "larger"] }),
+    parse: countOf,
+  },
+  {
+    key: "step_count", name: "steps", kinds: [{ highway: "steps" }],
+    words: () => ({ label: "steps", why: "step_count: how many steps", format: (v) => `${whole(v)} ${v === 1 ? "step" : "steps"}`, sort: "most steps", bare: true, units: { step: 1, steps: 1 } }),
+    parse: countOf,
+  },
+  {
+    key: "seats", name: "seats", kinds: [{ amenity: "bench" }],
+    words: () => ({ label: "seats", why: "seats: how many people it seats", format: (v) => `${whole(v)} ${v === 1 ? "seat" : "seats"}`, sort: "most seats", bare: true, units: { seat: 1, seats: 1, seater: 1, people: 1 } }),
+    parse: countOf,
+  },
+  {
+    key: "stars", name: "stars", kinds: [{ tourism: "hotel" }],
+    words: () => ({ label: "stars", why: "stars: its official rating", format: (v) => `${v} ${v === 1 ? "star" : "stars"}`, sort: "most stars", bare: true, units: { star: 1, stars: 1, "-star": 1 } }),
+    parse: starsOf,
   },
 ];
 
@@ -87,13 +122,15 @@ export default {
   id: "numbers",
   name: "Numbers from tags",
   appliesTo: (layer) => !!layer?.tags,
-  // With the features: the rows they have numbers for, and the layer's kind's; without: its
-  // kind's; with no layer (a field looked up by name): that row's.
+  // With the features: the rows enough of them have numbers for, and the layer's kind's where
+  // any has one (none: no sort, filter or colour that says nothing, where a region doesn't tag
+  // it); without: its kind's; with no layer (a field looked up by name): that row's.
   fields: (ctx = {}) => {
-    const rows = ctx.features ? NUMBERS.filter((r) => rowsOf(ctx.features).includes(r) || kindOf(r, ctx.layer))
+    const any = (r) => ctx.features.some((f) => r.parse(f.properties?.[r.key]) !== null);
+    const rows = ctx.features ? NUMBERS.filter((r) => rowsOf(ctx.features).includes(r) || (kindOf(r, ctx.layer) && any(r)))
       : ctx.layer ? NUMBERS.filter((r) => kindOf(r, ctx.layer))
       : NUMBERS.filter((r) => r.name === ctx.name);
-    return Object.fromEntries(rows.map((r) => [r.name, field(r, ctx.layer)]));
+    return Object.fromEntries(rows.filter((r) => !(r.not || []).some((k) => k in (ctx.layer?.tags || {}))).map((r) => [r.name, field(r, ctx.layer)]));
   },
   // Every row's number kept (whichever rows end up fields: the features decide).
   enrich(features, { set }) {

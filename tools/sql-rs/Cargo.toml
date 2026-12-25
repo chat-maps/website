@@ -1,0 +1,28 @@
+[package]
+name = "furfle-sql"
+version = "0.0.0"
+edition = "2021"
+license = "AGPL-3.0-only"
+description = "The SQL page's engine in Rust (issue 1056): one for the CLI now, the page later. Not finished."
+
+[features]
+default = ["one-query"]
+one-query = [] # (goblin-rs's files that this shares, for one query's few points)
+
+[dependencies]
+flate2 = "1"
+libm = "0.2"
+rayon = "1"
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "http2", "rustls-tls-native-roots"] }
+rusqlite = { version = "0.44", features = ["bundled"] }
+rustc-hash = "2"
+ryu-js = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["raw_value"] }
+unicode-normalization = "0.1"
+zstd = "0.13"
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+strip = "debuginfo"
