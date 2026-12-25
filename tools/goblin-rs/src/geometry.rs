@@ -100,15 +100,21 @@ fn lat_of_cell(y: i64) -> f64 {
 /// guess at its row (Cells::guess); others are worked out. The same answer either way: every
 /// cell's latitude gives back its own row (cells_round_trip).
 fn cell_y(lat: f64) -> i64 {
+    cell_y_and(lat).0
+}
+/// cell_y's, and the latitude's y in cells: its row itself where it's a cell's own (then a
+/// cell's row is what it rounds to however near), else y_from_lat's, as cell_y rounds it.
+pub fn cell_y_and(lat: f64) -> (i64, f64) {
     let c = cells();
     if let Some(g) = c.guess(lat) {
         for i in [g, g - 1, g + 1] {
             if (0..CELL_LATS as i64).contains(&i) && c.lat[i as usize].to_bits() == lat.to_bits() {
-                return i - CELLS_HALF;
+                return (i - CELLS_HALF, (i - CELLS_HALF) as f64);
             }
         }
     }
-    jsmath::round(y_from_lat(lat) / CELL) as i64
+    let y = y_from_lat(lat) / CELL;
+    (jsmath::round(y) as i64, y)
 }
 
 /// The cells' rows a side of the equator: GeoDesk's ys are within ±2^31.
