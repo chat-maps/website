@@ -258,10 +258,8 @@ test("a tag in one place or another: each place's read by its tag, the rows as i
   }
 });
 
-test("no or of places: a tag's = as before; a part of a list, has_tag's still", () => {
+test("no or of places: a tag's = as before", () => {
   assert.equal(tagTestsAsTagCol(`select 1 from pois where tags ->> 'a' = 'b' and (name = 'x' or name = 'y') and within(geom, 'K')`), `select 1 from pois where tags ->> 'a' = 'b' and (name = 'x' or name = 'y') and within(geom, 'K')`);
-  const part = `select 1 from pois where has_tag(tags, 'a~b') and (within(geom, 'K') or within(geom, 'L'))`;
-  assert.equal(tagTestsAsTagCol(part), part);
 });
 
 test("_tag read by none: an error, not no rows", () => {
@@ -273,4 +271,16 @@ test("_tag of a key that's no kind's (brand): the tag index's, as has_tag's (#10
   const big = [-95, 41, -74, 57];
   assert.deepEqual(TABLES.pois.plan({ _tag: [{ op: "eq", v: "brand=X" }] }, big), TABLES.pois.plan({ tags: [{ op: "has_tag", v: "brand=X" }] }, big));
   assert.deepEqual(TABLES.pois.plan({ _tag: [{ op: "eq", v: "brand=X" }] }, big).tagged, ["brand", "X"]);
+});
+
+test("a part of a list in one place or another (#1028): each place's read by it, as has_tag's", async () => {
+  const { TABLES } = await import("../js/sql/tables.js");
+  const big = [-95, 41, -74, 57];
+  // (One key a kind's, one not.)
+  for (const [n, tag] of ["sport~skiing", "vending~cheese"].entries()) {
+    assert.deepEqual(TABLES.pois.plan({ _tag: [{ op: "eq", v: tag }] }, big), TABLES.pois.plan({ tags: [{ op: "has_tag", v: tag }] }, big));
+    ran(`select osm from pois where has_tag(tags, '${tag}') and (within(geom, 'PA${n}') or within(geom, 'PB${n}'))`);
+    const [k, v] = [tag.split("~")[0], `~${tag.split("~")[1]}`];
+    assert.ok(reads.length > 0 && reads.every((q) => q.rules.length === 1 && q.rules[0][k] === v), JSON.stringify(reads.map((q) => q.rules)));
+  }
 });

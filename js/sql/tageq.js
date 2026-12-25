@@ -146,13 +146,15 @@ function conditions(ks) {
   });
 }
 
-// has_tag([alias.]tags, 'key=value') or 'key', all of tokens x to y: { from, to (the tags
-// column's), tag }, or null (a part of a list, 'key~part', has no _tag).
+// has_tag([alias.]tags, 'key=value'), 'key' or 'key~part' (a part of a list), all of tokens
+// x to y: { from, to (the tags column's), tag }, or null.
 function hasTagTest(ks, x, y) {
   if (!isWord(ks[x], "HAS_TAG") || ks[x + 1]?.s !== "(" || closes(ks, x + 1) !== y - 1) return null;
   const [t, comma, tag] = ks.slice(y - 4, y - 1), n = y - x;
   if (!isTags(t) || comma.s !== "," || tag.t !== "str" || !(n === 6 || (n === 8 && isName(ks[x + 2]) && ks[x + 3].s === "."))) return null;
-  const s = unquote(tag.s), at = s.indexOf("="), key = at < 0 ? s : s.slice(0, at);
+  const s = unquote(tag.s);
+  if (/^[^=~]+~./.test(s)) return { from: x + 2, to: y - 4, tag: s };
+  const at = s.indexOf("="), key = at < 0 ? s : s.slice(0, at);
   if (!key || !plainKey(key) || (at >= 0 && !plainValue(s.slice(at + 1)))) return null;
   return { from: x + 2, to: y - 4, tag: at < 0 ? `${key}=*` : s };
 }
@@ -175,7 +177,7 @@ function tagTests(sql, ks, a, b) {
   let param = null, many = parts.length > 1;
   for (let [x, y] of parts) {
     while (ks[x]?.s === "(" && closes(ks, x) === y - 1) { x++; y--; }
-    // (has_tag(tags, 'key=value') or 'key', alone: as value = or is not null, #1028.)
+    // (has_tag(tags, 'key=value'), 'key' or 'key~part', alone: as value = or is not null, #1028.)
     const h = parts.length === 1 && hasTagTest(ks, x, y);
     if (h) return { col: sql.slice(ks[h.from].at, ks[h.to].end), tags: [h.tag], many: false };
     let e = tagValue(ks, x), vals = null, any = false;

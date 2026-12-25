@@ -310,9 +310,10 @@ export const TABLES = {
     needs: "a tag and a box: tags ->> 'amenity' = 'cafe' (or has_tag(tags, 'amenity=cafe'), or has_tag(tags, 'amenity') for any value) and within(geom, 'Kitchener') or lon and lat ranges; or, without a tag, any box, if every feature in it fits the read budget: within(geom, :viewport); or an id, anywhere: osm = 'r9940' (a relation's), 'w45' (a way's) or 'n12' (a node's); or a tag alone, anywhere. (intersects(shape, 'Seattle, WA') boxes it as within() does)",
     plan(c, bbox) {
       // (_tag's tags, as the kind the build files each under. Without a box, or of a key that's
-      // no kind's (brand, #1028), its =, as has_tag's: the tag index's, as the test alone is
-      // read, #1021.)
-      if (c._tag?.every((x) => x.op === "eq" && (!bbox || (x.v != null && !KIND_KEYS.includes(tagOf(x.v)[0]))))) { const { _tag, ...rest } = c; c = { ...rest, tags: [...(rest.tags || []), ..._tag.map(({ v }) => ({ op: "has_tag", v }))] }; }
+      // no kind's (brand, #1028), or a part of a list (vending~cheese), its =, as has_tag's:
+      // the tag index's, as the test alone is read, #1021.)
+      const asHas = (v) => { const [k, x] = tagOf(v); return !KIND_KEYS.includes(k) || x.startsWith("~"); };
+      if (c._tag?.every((x) => x.op === "eq" && (!bbox || (x.v != null && asHas(x.v))))) { const { _tag, ...rest } = c; c = { ...rest, tags: [...(rest.tags || []), ..._tag.map(({ v }) => ({ op: "has_tag", v }))] }; }
       else if (c._tag) { const { _tag, ...rest } = c; c = { ...rest, kind: _tag }; }
       // (_tag in (…), its values at once, #880: each value's rules, one read of them all, a
       // feature that has any. Only biggest first takes them so, xBestIndex.)
