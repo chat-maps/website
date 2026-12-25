@@ -960,7 +960,7 @@ function lineToMeasure(f, lid) {
   const longest = (fs) => mergeLines(partsOf(fs)).reduce((a, b) => (len(b) > len(a) ? b : a), []);
   const rel = longest(mine.filter((x) => x.properties["@type"] === "relation"));
   const ways = longest(mine.filter((x) => x.properties["@type"] !== "relation"));
-  return { key: groups.length === 1 ? `${lid} ${groups[0]}` : `${lid} ${ref(f)}`, line: len(rel) >= len(ways) ? rel : ways };
+  return { key: groups.length === 1 ? `${lid} ${groups[0]}` : `${lid} ${ref(f)}`, line: len(rel) >= len(ways) ? rel : ways, coarse: coarseIn(mine) };
 }
 
 // A layer whose plugin gives it a slope (js/map/plugins/: lifts up, runs down):
@@ -972,12 +972,18 @@ function orient(pr, layer) {
   if (!pr || up === null || (pr.end > pr.start) === up) return pr;
   return { ...pr, d: pr.d.map((d) => pr.length - d).reverse(), h: [...pr.h].reverse(), start: pr.end, end: pr.start, climb: pr.descent, descent: pr.climb };
 }
-// A line's profile, measured once (its tiles fetched then).
+// A line's profile, measured once (its tiles fetched then), along its whole shape: a coarse
+// outline (#905) can be a few hundred metres off it, up the side of its valley (#949).
 function profileOf(f, lid) {
-  const { key, line } = lineToMeasure(f, lid);
+  const { key, line, coarse } = lineToMeasure(f, lid);
   if (line.length < 2) return Promise.resolve(null);
   sampler ||= createSampler(browserTileLoader());
-  if (!profiles.has(key)) profiles.set(key, profile(line, sampler).catch((err) => { logEvent("error", `heights: ${err.message}`); return null; }));
+  const whole = async () => {
+    if (!coarse.length) return line;
+    await wholeShapes(coarse);
+    return lineToMeasure(f, lid).line;
+  };
+  if (!profiles.has(key)) profiles.set(key, whole().then((l) => profile(l, sampler)).catch((err) => { logEvent("error", `heights: ${err.message}`); return null; }));
   return profiles.get(key);
 }
 
@@ -1310,8 +1316,9 @@ function walkFrom(l, pin) {
 // Huge areas drawn from their coarse outlines (#905, js/map/core/coarse.js): their whole shapes
 // for those in `box` (none: all) coarser than `pixel` metres, the layers measured again
 // and drawn.
-async function shapesIn(box, pixel = 0) {
-  const refs = [...new Set(state.spec.layers.flatMap((l) => coarseIn(state.data.get(l.id)?.features, box, pixel)))];
+const shapesIn = (box, pixel = 0) => wholeShapes([...new Set(state.spec.layers.flatMap((l) => coarseIn(state.data.get(l.id)?.features, box, pixel)))]);
+// The whole shapes of these ("type/id"), in every layer that has them.
+async function wholeShapes(refs) {
   if (!refs.length) return;
   const shapes = await fullShapes(refs);
   for (const l of state.spec.layers) {
