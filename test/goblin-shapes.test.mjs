@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { boxOf } from "../js/goblin/tilesbin.js";
-import { openGoblin } from "../js/goblin/index.js";
+import { openGoblin, keepOnly } from "../js/goblin/index.js";
 import { goblin } from "./goblin.helper.mjs";
 import { folderFetch } from "../tools/goblin/region.mjs";
 
@@ -94,4 +94,16 @@ test("goblin: a huge shape whose box meets the query's but whose outline doesn't
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test("goblin: what's dropped from a long list of results, in place (#1010)", () => {
+  // (Longer than a call's arguments can be, in Node or a browser's worker.)
+  const list = Array.from({ length: 500000 }, (_, i) => i), same = list;
+  keepOnly(list, (i) => i % 1000 !== 7);
+  assert.equal(list, same);
+  assert.equal(list.length, 499500);
+  assert.deepEqual(list.slice(5, 9), [5, 6, 8, 9]);
+  assert.equal(list.at(-1), 499999);
+  keepOnly(list, () => false);
+  assert.deepEqual(list, []);
 });

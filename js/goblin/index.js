@@ -133,6 +133,14 @@ async function inTurn(fn) {
   try { return await fn(); } finally { inFlight--; waitingTurn.shift()?.(); }
 }
 
+/** A list with only what `keep` takes, in place. (Not splice with the rest as arguments: a
+ *  call takes only so many, about 63,000 in a Chromium worker, #1010.) */
+export function keepOnly(list, keep) {
+  let n = 0;
+  for (const x of list) if (keep(x)) list[n++] = x;
+  list.length = n;
+}
+
 // A shapes answer (js/goblin/worker.js's, js/map/core/data.js's in the page): of features
 // shapesFor read, those now whole, by "type/id", taken from `coarse` (the features waiting
 // on theirs), and what it read, for the map's count of map data (#980).
@@ -1754,8 +1762,8 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
         for (const [f, c] of test) if (!reaches(await bigOf(c, stats.reads), wide)) far.add(f);
         if (far.size) {
           stats.far = far.size;
-          for (const list of [shapes, coarseOnes]) list.splice(0, list.length, ...list.filter(([f]) => !far.has(f)));
-          out.splice(0, out.length, ...out.filter((f) => !far.has(f)));
+          for (const list of [shapes, coarseOnes]) keepOnly(list, ([f]) => !far.has(f));
+          keepOnly(out, (f) => !far.has(f));
         }
       }
       // Huge shapes, for the features that matched (or their coarse outlines).
