@@ -872,6 +872,10 @@ pub fn run(src: &str, out: &str) {
         })
         .collect();
     crate::shared::prepare(src, &ext, index["source"]["guid"].as_str().unwrap_or(""), &index["tiles"].as_array().unwrap().iter().zip(&tips).map(|(t, tip)| { let (z, c, r) = tile_at(t); (tip.clone(), z, c, r) }).collect::<Vec<_>>());
+    // (SIMPLIFY_ONLY=1: simplified.bin alone, then stop: to time and check it by itself.)
+    if std::env::var("SIMPLIFY_ONLY").is_ok_and(|v| v == "1") {
+        return;
+    }
     let mut parts: Vec<(String, usize)> = vec![("tiles.0.pack".into(), 0)];
     let mut fh = std::io::BufWriter::new(std::fs::File::create(format!("{out}/tiles.0.pack")).unwrap());
     let (mut offset, mut heads, mut big_bytes) = (0usize, 0usize, 0usize);
