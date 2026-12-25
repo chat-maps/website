@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //! The build's head columns (js/goblin/columns.js): each tile's values of a key, all the tiles'
-//! side by side. Of many tiles, which may have a tag, without reading each one's head.
+//! side by side. Which parts of which tiles may have a tag, without reading each one's head.
 use crate::tiles::Tag;
 use crate::{host::Want, Res};
 use serde::Deserialize;
 use serde_json::Value;
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, HashMap};
+use std::sync::{Arc, Mutex};
 
 #[derive(Deserialize)]
 pub struct Said {
@@ -17,12 +18,21 @@ struct Pieces {
 }
 /// Its directory: of each piece, the first line's key and tile, its first block's number and
 /// place in the packs, and its own bytes, in `file`.
-#[derive(Deserialize, Clone)]
+#[derive(Deserialize)]
 pub struct Columns {
     file: String,
     pub parts: Vec<u64>,
     root: Vec<(String, u64, u64, u64, u64)>,
+    /// Its pieces read before: their lines.
+    #[serde(skip)]
+    pieces: Mutex<HashMap<usize, Arc<Vec<Line>>>>,
 }
+/// Where a key's column starts, or goes on from a tile: [key, tile, at, bytes].
+type Line = (String, u64, u64, u64);
+/// The tiles' huge shapes' column (js/goblin/columns.js BIG): no OSM key.
+const BIG: &str = "\0big";
+/// A huge shape, as a tile's head lists it: its feature's type and id, its kind, where it is and its length.
+pub type Huge = (u8, i64, String, i64, usize);
 impl Said {
     pub fn columns(self) -> Option<Columns> {
         self.pieces.map(|p| p.columns).filter(|c| !c.root.is_empty())
@@ -60,25 +70,49 @@ fn last<T>(list: &[T], key: &str, tile: u64, at: impl Fn(&T) -> (&str, u64)) -> 
 }
 
 impl Columns {
-    /// Which of these tiles (by their numbers) may have records with all the tags: None, it
-    /// can't say. (blocks: these ranges of the columns' packs, unpacked; read: files' bytes.)
-    pub fn may(&self, tiles: &[u64], tags: &[Tag], read: impl Fn(&[Want]) -> Res<Vec<Vec<u8>>>, blocks: impl Fn(&[(u64, u64)]) -> Res<Vec<Vec<u8>>>) -> Res<Option<Vec<bool>>> {
+    /// Which parts of these tiles (by their numbers) may have records with all the tags, as theme
+    /// bits: None, it can't say. (blocks: these ranges of the columns' packs, unpacked; read: files' bytes.)
+    pub fn needs(&self, tiles: &[u64], tags: &[Tag], read: impl Fn(&[Want]) -> Res<Vec<Vec<u8>>>, blocks: impl Fn(&[(u64, u64)]) -> Res<Vec<Vec<u8>>>) -> Res<Option<Vec<u64>>> {
         // (Keys in ASCII: in the same order whatever sorted them.)
         let tags: Vec<&Tag> = tags.iter().filter(|t| t.key.is_ascii() && !DESCRIPTIVE.iter().any(|d| t.key.starts_with(d))).collect();
         if tags.is_empty() {
             return Ok(None);
         }
-        let mut pieces: BTreeMap<usize, Vec<(String, u64, u64, u64)>> = BTreeMap::new(); // [key, tile, at, bytes]
-        let piece = |t: &Tag, tile| last(&self.root, &t.key, tile, |r| (&r.0, r.1));
-        for t in &tags {
-            for &tile in tiles {
-                pieces.entry(piece(t, tile)).or_default();
-            }
+        let mut can: Vec<HashMap<u64, u64>> = vec![HashMap::new(); tags.len()];
+        for raw in blocks(&self.blocks(&tags.iter().map(|t| &*t.key).collect::<Vec<_>>(), tiles, read)?)? {
+            // (Which tags are of the key, and of its strings, those that fit.)
+            let mut of: Vec<(usize, Vec<bool>)> = Vec::new();
+            lines(&raw, |x| match x {
+                Item::Key(key, strings) => of = tags.iter().enumerate().filter(|(_, t)| t.key.as_bytes() == key).map(|(i, t)| (i, strings.iter().map(|s| t.fits(&String::from_utf8_lossy(s))).collect())).collect(),
+                Item::Entry(tile, e) => for (i, ok) in &of {
+                    let need = match &e {
+                        Entry::Kept(s, themes) if *s == 1 || *s > 1 && ok.get(*s as usize - 2) == Some(&true) => *themes,
+                        Entry::Json(v) if v.is_empty() => u64::MAX,
+                        Entry::Json(v) => v.iter().filter(|e| match e.first() { Some(Value::Null) => false, Some(Value::String(s)) => tags[*i].fits(s), _ => true })
+                            .fold(0, |m, e| m | e.get(2).and_then(Value::as_u64).unwrap_or(u64::MAX)),
+                        _ => 0,
+                    };
+                    *can[*i].entry(tile).or_default() |= need;
+                },
+                Item::Huge(..) => {}
+            })?;
         }
+        // (Parts with some record of each: maybe not one of them all.)
+        Ok(Some(tiles.iter().map(|i| can.iter().fold(u64::MAX, |m, c| m & c.get(i).copied().unwrap_or(0))).collect()))
+    }
+    /// The blocks with these keys' lines for these tiles.
+    pub fn blocks(&self, keys: &[&str], tiles: &[u64], read: impl Fn(&[Want]) -> Res<Vec<Vec<u8>>>) -> Res<Vec<(u64, u64)>> {
+        let piece = |k: &str, tile| last(&self.root, k, tile, |r| (&r.0, r.1));
+        let mut pieces: BTreeMap<usize, Arc<Vec<Line>>> = BTreeMap::new();
+        let mut held = self.pieces.lock().unwrap();
+        let mut want: Vec<usize> = keys.iter().flat_map(|k| tiles.iter().map(move |&t| piece(k, t))).collect();
+        want.sort_unstable();
+        want.dedup();
+        let new: Vec<usize> = want.iter().copied().filter(|i| !held.contains_key(i)).collect();
         let starts: Vec<u64> = self.root.iter().scan(0, |at, r| { *at += r.4; Some(*at - r.4) }).collect();
-        let raw = read(&pieces.keys().map(|&i| Want { file: self.file.clone(), at: starts[i], n: Some(self.root[i].4 as usize) }).collect::<Vec<_>>())?;
-        for ((&i, lines), raw) in pieces.iter_mut().zip(raw) {
-            let (mut r, mut at) = (Rd(&raw), self.root[i].3);
+        let raw = read(&new.iter().map(|&i| Want { file: self.file.clone(), at: starts[i], n: Some(self.root[i].4 as usize) }).collect::<Vec<_>>())?;
+        for (&i, raw) in new.iter().zip(raw) {
+            let (mut r, mut at, mut lines) = (Rd(&raw), self.root[i].3, Vec::new());
             while !r.0.is_empty() {
                 let key = String::from_utf8_lossy(r.s()?).into_owned();
                 let mut tile = 0;
@@ -92,31 +126,45 @@ impl Columns {
             if lines.is_empty() {
                 return Err(format!("{}: an empty piece", self.file));
             }
+            held.insert(i, Arc::new(lines));
         }
-        let block = |t: &Tag, tile| {
-            let lines = &pieces[&piece(t, tile)];
-            let l = &lines[last(lines, &t.key, tile, |l| (&l.0, l.1))];
+        pieces.extend(want.into_iter().map(|i| (i, held[&i].clone())));
+        let mut list: Vec<(u64, u64)> = keys.iter().flat_map(|k| tiles.iter().map(|&tile| {
+            let lines = &pieces[&piece(k, tile)];
+            let l = &lines[last(lines, k, tile, |l| (&l.0, l.1))];
             (l.2, l.3)
-        };
-        let mut list: Vec<(u64, u64)> = tags.iter().flat_map(|t| tiles.iter().map(|&i| block(t, i))).collect();
+        }).collect::<Vec<_>>()).collect();
         list.sort_unstable();
         list.dedup();
-        let mut can: Vec<HashSet<u64>> = vec![HashSet::new(); tags.len()];
-        for raw in blocks(&list)? {
-            fits(&raw, &tags, &mut can)?;
-        }
-        Ok(Some(tiles.iter().map(|i| can.iter().all(|c| c.contains(i))).collect()))
+        Ok(list)
+    }
+    /// The blocks with these tiles' huge shapes: for `huge`, once read.
+    pub fn huge_blocks(&self, tiles: &[u64], read: impl Fn(&[Want]) -> Res<Vec<Vec<u8>>>) -> Res<Vec<(u64, u64)>> {
+        self.blocks(&[BIG], tiles, read)
     }
 }
+/// The huge shapes a block lists, by their tiles' numbers.
+pub fn huge(raw: &[u8], out: &mut HashMap<u64, Vec<Huge>>) -> Res<()> {
+    lines(raw, |x| if let Item::Huge(tile, h) = x { out.entry(tile).or_default().push(h) })
+}
 
-/// A block's tiles with a value that fits each tag, or one it doesn't keep, added to `can`.
-fn fits(raw: &[u8], tags: &[&Tag], can: &mut [HashSet<u64>]) -> Res<()> {
+enum Entry {
+    /// Which value (0: none of the key; 1: one, not kept; else 2 and its string's place), and the themes with it.
+    Kept(u64, u64),
+    Json(Vec<Vec<Value>>),
+}
+/// What a block has, in order: a key and its strings, then its tiles' entries, or huge shapes.
+enum Item<'a> {
+    Key(&'a [u8], &'a [&'a [u8]]),
+    Entry(u64, Entry),
+    Huge(u64, Huge),
+}
+fn lines(raw: &[u8], mut each: impl FnMut(Item)) -> Res<()> {
     let mut r = Rd(raw);
     while !r.0.is_empty() {
         let key = r.s()?;
         let strings = (0..r.u()?).map(|_| r.s()).collect::<Res<Vec<_>>>()?;
-        // (Which tags are of the key, and of its strings, those that fit.)
-        let of: Vec<(usize, Vec<bool>)> = tags.iter().enumerate().filter(|(_, t)| t.key.as_bytes() == key).map(|(i, t)| (i, strings.iter().map(|s| t.fits(&String::from_utf8_lossy(s))).collect())).collect();
+        each(Item::Key(key, &strings));
         let mut tile = 0;
         for _ in 0..r.u()? {
             let d = r.u()?;
@@ -124,35 +172,39 @@ fn fits(raw: &[u8], tags: &[&Tag], can: &mut [HashSet<u64>]) -> Res<()> {
             match d % 4 {
                 0 => {
                     for _ in 0..r.u()? {
-                        let (s, types, _) = (r.u()?, r.u()?, r.u()?);
+                        let (s, types, themes) = (r.u()?, r.u()?, r.u()?);
                         if types % 2 == 1 {
                             (r.u()?, r.u()?);
                         }
-                        // (0: none of the key; 1: a value, not kept.)
-                        for (i, ok) in &of {
-                            if s == 1 || s > 1 && ok.get(s as usize - 2) == Some(&true) {
-                                can[*i].insert(tile);
-                            }
-                        }
+                        each(Item::Entry(tile, Entry::Kept(s, themes)));
                     }
                 }
                 1 => for _ in 0..r.u()? { r.u()?; },
-                // (The huge shapes'.)
                 3 => for _ in 0..r.u()? {
-                    let (_, _, kind, _, _) = (r.u()?, r.u()?, r.u()?, r.u()?, r.u()?);
+                    let (t, id, kind, at, len) = (r.u()?, r.u()?, r.u()?, r.u()?, r.u()?);
                     for _ in 0..r.u()? { (r.u()?, r.u()?); }
                     if kind % 2 == 1 { for _ in 0..4 { r.u()?; } }
+                    let kind = strings.get(kind as usize / 2).map(|k| String::from_utf8_lossy(k).into_owned()).ok_or("the head columns: a huge shape of no kind")?;
+                    each(Item::Huge(tile, (t as u8, id as i64, kind, at as i64, len as usize)));
                 },
                 _ => {
-                    let v: Vec<Vec<Value>> = serde_json::from_slice(r.s()?).unwrap_or_default();
-                    for (i, _) in &of {
-                        if v.is_empty() || v.iter().any(|e| match e.first() { Some(Value::Null) => false, Some(Value::String(s)) => tags[*i].fits(s), _ => true }) {
-                            can[*i].insert(tile);
+                    let raw = r.s()?;
+                    if key == BIG.as_bytes() {
+                        // (As a head has them: one before its tile, say.)
+                        for h in shapes(raw)? {
+                            each(Item::Huge(tile, h));
                         }
+                    } else {
+                        each(Item::Entry(tile, Entry::Json(serde_json::from_slice(raw).unwrap_or_default())));
                     }
                 }
             }
         }
     }
     Ok(())
+}
+/// A head's list of its huge shapes.
+pub fn shapes(raw: &[u8]) -> Res<Vec<Huge>> {
+    Ok(serde_json::from_slice::<Vec<Vec<Value>>>(raw).map_err(|e| format!("a tile's huge shapes: {e}"))?.into_iter()
+        .filter_map(|b| Some((["n", "w", "r"].iter().position(|t| Some(*t) == b[0].as_str()).unwrap_or(0) as u8, b[1].as_i64()?, b[2].as_str()?.into(), b[3].as_i64().unwrap_or(0), b[4].as_u64()? as usize))).collect())
 }

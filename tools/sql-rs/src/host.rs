@@ -35,6 +35,9 @@ impl<T> Default for Once<T> {
     }
 }
 impl<T> Once<T> {
+    pub fn has(&self) -> bool {
+        self.0.get().is_some()
+    }
     pub fn get(&self, make: impl FnOnce() -> Res<T>) -> Res<&T> {
         if let Some(v) = self.0.get() {
             return Ok(v);
