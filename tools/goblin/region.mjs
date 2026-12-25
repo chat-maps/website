@@ -27,7 +27,7 @@
 // reads it for pins): the planet's is 24 GB, sorted by name. Without the build's street
 // crossings (no "king and university"). Its ranks the build's, from its name index's
 // qrank.bin (#596: cutQrank), where it has one; else QRANK's file, or none.
-import { mkdir, open, writeFile, readFile } from "node:fs/promises";
+import { mkdir, open, writeFile, readFile, appendFile, rm } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -47,9 +47,54 @@ const rangeOf = (init) => {
   return /^bytes=(\d+)-(\d+)$/.exec(v || "");
 };
 
+// (Retried: a dropped connection, a 5xx or 429, or a range answered with the whole file
+// (#742), up to TRIES times, waiting 1 s, 2 s, 4 s... between.)
+const TRIES = 6;
+export function retrying(fetchFn, { tries = TRIES, wait = (n) => 1000 * 2 ** n, log = (m) => process.stderr.write(`\n${m}\n`) } = {}) {
+  return async (url, init) => {
+    for (let n = 0; ; n++) {
+      let why;
+      try {
+        const res = await fetchFn(url, init);
+        if (res.status < 500 && res.status !== 429 && !(rangeOf(init) && res.status === 200)) return res;
+        why = `HTTP ${res.status}`;
+        await res.body?.cancel().catch(() => {});
+      } catch (e) {
+        why = e.cause?.code || e.message;
+      }
+      if (n + 1 >= tries) throw new Error(`region: ${url}: ${why}, ${tries} times`);
+      log(`region: ${url}: ${why}; again in ${wait(n) / 1000} s`);
+      await new Promise((r) => setTimeout(r, wait(n)));
+    }
+  };
+}
+
+// Ranges of a file, sorted, none touching: add one, and whether one is all in them.
+class Ranges {
+  list = [];
+  add(s, l) {
+    let e = s + l, i = 0;
+    while (i < this.list.length && this.list[i][0] + this.list[i][1] < s) i++;
+    let j = i;
+    while (j < this.list.length && this.list[j][0] <= e) { s = Math.min(s, this.list[j][0]); e = Math.max(e, this.list[j][0] + this.list[j][1]); j++; }
+    this.list.splice(i, j - i, [s, e - s]);
+  }
+  has(s, l) {
+    let lo = 0, hi = this.list.length - 1;
+    while (lo <= hi) {
+      const m = (lo + hi) >> 1, [a, n] = this.list[m];
+      if (a + n < s + l) lo = m + 1;
+      else if (a > s) hi = m - 1;
+      else return true;
+    }
+    return false;
+  }
+}
+
 /** Cuts `bbox` out of the build at `base` into the folder `out`, with the place index and
  *  boundaries (null for none): { files, bytes, tiles, outlines, left }. */
-export async function cutRegion(base, bbox, out, { fetch: fetchFn = globalThis.fetch, places = PLACES, boundaries = BOUNDARIES, outline = null, place = null, onProgress } = {}) {
+export async function cutRegion(base, bbox, out, { fetch: plainFetch = globalThis.fetch, places = PLACES, boundaries = BOUNDARIES, outline = null, place = null, onProgress, retry = {} } = {}) {
+  const fetchFn = retry ? retrying(plainFetch, retry) : plainFetch;
   // (A place's: its outline's parts' boxes, and bbox theirs.)
   const boxes = outline ? partBoxes(outline) : null;
   if (boxes) bbox = unionOf(boxes);
@@ -58,23 +103,73 @@ export async function cutRegion(base, bbox, out, { fetch: fetchFn = globalThis.f
   const index = await r.json();
   if (index.region) throw new Error(`region: ${base} is a region's cut already`);
   await mkdir(out, { recursive: true });
+  // Resumable: each range written is noted in OUT/.cut-progress, a line apiece once it's in
+  // its file (a crash of the process loses none; of the machine, maybe the last few), so a
+  // cut stopped part way, run again, reads what it has from the disk. Not over a cut of
+  // another build. Done, it goes: region.json says the same.
+  const journal = join(out, ".cut-progress");
+  const had = new Map(); // file -> Ranges
+  const whole = new Set();
+  const note = (file, s, l, all) => { if (!had.has(file)) had.set(file, new Ranges()); had.get(file).add(s, l); if (all) whole.add(file); };
+  const of = { of: base, guid: index.source?.guid ?? null };
+  const lines = await readFile(journal, "utf8").then((t) => t.split("\n"), () => null);
+  if (lines) {
+    const head = (() => { try { return JSON.parse(lines[0]); } catch { return null; } })();
+    if (head?.of !== of.of || head?.guid !== of.guid) throw new Error(`region: ${out} is part of a cut of ${head?.of ?? "another build"}: remove it, or cut to another folder`);
+    for (const l of lines.slice(1)) { try { const [f, a, n, all] = JSON.parse(l); note(f, a, n, all); } catch {} }
+  } else {
+    const done = await readFile(join(out, "region.json"), "utf8").then(JSON.parse, () => null);
+    if (done && (done.of !== of.of || done.source?.guid !== of.guid)) throw new Error(`region: ${out} holds a cut of ${done.of}: remove it, or cut to another folder`);
+    await writeFile(journal, JSON.stringify(of) + "\n");
+    // (A cut done before: its ranges, from region.json.)
+    if (done) for (const [f, list] of Object.entries(done.files)) for (const [a, n] of list) { note(f, a, n, false); await appendFile(journal, JSON.stringify([f, a, n]) + "\n"); }
+  }
+  const fromDisk = async (file, s, l) => {
+    const h = await open(join(out, file), "r");
+    try { const b = new Uint8Array(l); await h.read(b, 0, l, s); return b; } finally { await h.close(); }
+  };
   const kept = new Map(); // file -> [[start, length]]
   const handles = new Map();
   const handle = async (file) => {
     if (!handles.has(file)) handles.set(file, (async () => { const p = join(out, file); await mkdir(dirname(p), { recursive: true }); await writeFile(p, "", { flag: "a" }); return open(p, "r+"); })());
     return handles.get(file);
   };
-  const keep = async (file, start, bytes) => {
-    await (await handle(file)).write(bytes, 0, bytes.length, start);
+  const keep = async (file, start, bytes, all = false) => {
+    if (!had.get(file)?.has(start, bytes.length) || (all && !whole.has(file))) {
+      await (await handle(file)).write(bytes, 0, bytes.length, start);
+      note(file, start, bytes.length, all);
+      await appendFile(journal, JSON.stringify([file, start, bytes.length, ...(all ? [true] : [])]) + "\n");
+    }
     if (!kept.has(file)) kept.set(file, []);
     kept.get(file).push([start, bytes.length]);
+  };
+  // A whole file of the build's (its tiles' list, parts, a dictionary): from the disk if a run
+  // before had it.
+  const wholeFile = async (file) => {
+    if (whole.has(file)) {
+      const h = await handle(file);
+      const { size } = await h.stat();
+      kept.set(file, [...(kept.get(file) || []), [0, size]]);
+      return;
+    }
+    const res = await fetchFn(`${base}/${file}`);
+    if (!res.ok) throw new Error(`region: ${base}/${file}: HTTP ${res.status}`);
+    await keep(file, 0, new Uint8Array(await res.arrayBuffer()), true);
   };
   // Where each file read goes in the cut: the build's at its top, the boundaries' in theirs.
   const mounts = [[`${base}/`, ""], ...(boundaries ? [[boundaries, "boundaries/"]] : [])];
   const recording = async (url, init) => {
-    const res = await fetchFn(url, init);
     const range = rangeOf(init);
     const mount = mounts.find(([m]) => String(url).startsWith(m));
+    if (range && mount) {
+      const file = mount[1] + String(url).slice(mount[0].length).split("?")[0], s = Number(range[1]), l = Number(range[2]) - s + 1;
+      if (had.get(file)?.has(s, l)) {
+        const bytes = await fromDisk(file, s, l);
+        await keep(file, s, bytes);
+        return new Response(bytes, { status: 206 });
+      }
+    }
+    const res = await fetchFn(url, init);
     if (!res.ok || !range || !mount) return res;
     const bytes = new Uint8Array(await res.arrayBuffer());
     const start = Number(range[1]), length = Number(range[2]) - start + 1;
@@ -85,27 +180,16 @@ export async function cutRegion(base, bbox, out, { fetch: fetchFn = globalThis.f
   // The tiles alone: no head columns, no copies (they'd be read too, and aren't kept).
   const g = await openGoblin(base, { fetch: recording, columns: Infinity, kinds: Infinity, areas: false });
   // (left: huge shapes whose coarse outline misses the box, #905: that outline alone.)
-  const { tiles, left, starts } = await g.cut(bbox, onProgress, boxes ? { boxes, meets: outlineMeets(outline) } : {});
+  const meets = outline ? outlineMeets(outline) : null;
+  const { tiles, left, starts } = await g.cut(bbox, onProgress, boxes ? { boxes, meets } : {});
   // The tiles' list, whole, where it's a file of its own (2 MB for the planet): the reader
   // reads its pieces, but goblin-rs names it.
-  if (index.tiles && !Array.isArray(index.tiles) && index.tiles.file) {
-    const res = await fetchFn(`${base}/${index.tiles.file}`);
-    if (!res.ok) throw new Error(`region: ${base}/${index.tiles.file}: HTTP ${res.status}`);
-    await keep(index.tiles.file, 0, new Uint8Array(await res.arrayBuffer()));
-  }
+  if (index.tiles && !Array.isArray(index.tiles) && index.tiles.file) await wholeFile(index.tiles.file);
   // And the pack's parts' starts, where they're a file of their own (#584: tiles.parts.json):
   // the reader has its tiles' from their pieces, goblin-rs names reads them all.
-  if (index.parts?.file) {
-    const res = await fetchFn(`${base}/${index.parts.file}`);
-    if (!res.ok) throw new Error(`region: ${base}/${index.parts.file}: HTTP ${res.status}`);
-    await keep(index.parts.file, 0, new Uint8Array(await res.arrayBuffer()));
-  }
+  if (index.parts?.file) await wholeFile(index.parts.file);
   // (Its pieces' dictionaries, #931: all, 32 kB each.)
-  for (const id of new Set(Object.values(index.dictionaries || {}))) {
-    const res = await fetchFn(`${base}/dicts/${id}.zdict`);
-    if (!res.ok) throw new Error(`region: ${base}/dicts/${id}.zdict: HTTP ${res.status}`);
-    await keep(`dicts/${id}.zdict`, 0, new Uint8Array(await res.arrayBuffer()));
-  }
+  for (const id of new Set(Object.values(index.dictionaries || {}))) await wholeFile(`dicts/${id}.zdict`);
   if (places) {
     // (Not the whole index, 37 MB: the region's places alone, a few kB for a city.)
     const { bytes, name, pointer } = await regionIndex(bbox, { index: places, fetch: fetchFn });
@@ -130,13 +214,17 @@ export async function cutRegion(base, bbox, out, { fetch: fetchFn = globalThis.f
     try {
       for (const b of boxes || [bbox]) {
         const rect = { minX: b[0], minY: b[1], maxX: b[2], maxY: b[3] };
-        for await (const f of globalThis.flatgeobuf.deserialize(`${boundaries}${pointer.fgb}`, { rect })) ids.add(f.properties.osm);
+        for await (const f of globalThis.flatgeobuf.deserialize(`${boundaries}${pointer.fgb}`, { rect })) {
+          // (A place's: only those whose box meets its outline, not just its parts' boxes.)
+          if (meets && !meets(boxOf(f.geometry))) continue;
+          ids.add(f.properties.osm);
+        }
       }
     } finally { globalThis.fetch = real; }
     // Each as the app looks it up: its line of the id index, then its bytes.
     let k = 0;
     const list = [...ids];
-    await Promise.all(Array.from({ length: 8 }, async () => {
+    await Promise.all(Array.from({ length: 32 }, async () => {
       while (k < list.length) {
         const id = list[k++];
         await boundaryOf(id, { fetch: recording, base: boundaries });
@@ -157,9 +245,11 @@ export async function cutRegion(base, bbox, out, { fetch: fetchFn = globalThis.f
   const made = { ...rest, region: { bbox, ...(boxes && { boxes, tiles: starts }), ...(place && { place }), of: base, made: new Date().toISOString(), ...(left.length && { left }) } };
   await writeFile(join(out, "index.json"), JSON.stringify(made));
   await writeFile(join(out, "region.json"), JSON.stringify({ of: base, bbox, ...(boxes && { boxes }), ...(place && { place }), source: index.source, ...(places && { places }), ...(boundaries && { boundaries }), bytes, files }, null, 1) + "\n");
+  await rm(journal, { force: true });
   return { files: Object.keys(files).length, bytes, tiles, outlines, left: left.length, bbox, boxes };
 }
 
+const boxOf = (g) => { const ps = []; const walk = (c) => (typeof c[0] === "number" ? ps.push(c) : c.forEach(walk)); walk(g.type === "GeometryCollection" ? g.geometries.map((x) => x.coordinates) : g.coordinates); return unionOf(ps.map(([x, y]) => [x, y, x, y])); };
 const unionOf = (bs) => bs.reduce((a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])], [Infinity, Infinity, -Infinity, -Infinity]);
 const overlap = (a, b) => a[0] <= b[2] && a[2] >= b[0] && a[1] <= b[3] && a[3] >= b[1];
 const polygonsOf = (g) => (g.type === "Polygon" ? [g.coordinates] : g.type === "MultiPolygon" ? g.coordinates : g.type === "GeometryCollection" ? g.geometries.flatMap(polygonsOf) : []);
