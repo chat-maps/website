@@ -37,3 +37,6 @@ select * from nearest('cafe', '{"type":"Point","coordinates":[-80.52,43.46]}')
 select * from nearest('amenity=cafe', null)
 
 select name from nearest('amenity=cafe', '{"type":"Point","coordinates":[-80.52,43.46]}', -1)
+
+-- (A join by node, each side's tags an in.)
+select r.node, r.way, t.way from junctions r join junctions t using (node) where r.tags ->> 'highway' in ('primary', 'secondary', 'tertiary', 'residential') and within(r.geom, 'Canada') and t.tags ->> 'highway' in ('cycleway', 'path', 'footway') and within(t.geom, 'Canada')

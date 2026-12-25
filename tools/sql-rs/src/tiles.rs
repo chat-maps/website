@@ -18,12 +18,12 @@ const THEMES: usize = 7;
 const ROUTES: usize = 6;
 
 /// A tag asked for: a key, and any value, one, or a part of a ;-list (has_tag's *, value, ~part).
-#[derive(Clone, PartialEq, Debug)]
+#[derive(Clone, PartialEq, Eq, Hash, Debug)]
 pub struct Tag {
     pub key: String,
     pub want: Want,
 }
-#[derive(Clone, PartialEq, Debug)]
+#[derive(Clone, PartialEq, Eq, Hash, Debug)]
 pub enum Want {
     Any,
     Is(String),

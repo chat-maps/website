@@ -3,7 +3,9 @@
 //! lat say what to read. What the JS engine has and this doesn't yet is an error that says so,
 //! never a different answer.
 use crate::geometry::{geometry_area, Pt};
+use crate::lately::Lately;
 use crate::scan::{Made, Scan};
+use rustc_hash::FxHashMap;
 use crate::host::{Host, Once};
 use crate::names::Names;
 use crate::outline;
@@ -33,9 +35,25 @@ const TAG: c_int = 12;
 const NEEDS: &str = "pois needs a tag, a box or both: tags ->> 'amenity' = 'cafe', within(geom, 'Kitchener'), lon and lat ranges. Or an id: osm = 'r9940'";
 /// (Tags, a box of points, within()'s place, intersects()'.)
 type Key = (Vec<Tag>, Option<[u64; 4]>, Option<String>, Option<String>);
-const SCANS_KEPT: usize = 8;
 const IDS_AT_ONCE: usize = 16;
 const GIVEN_KEPT: usize = 8_000_000;
+
+/// A read's rows, and which are whose: a join may ask it for each of many ids.
+pub struct Found {
+    rows: Arc<Vec<Row>>,
+    by_id: OnceLock<FxHashMap<(u8, i64), u32>>,
+}
+impl Found {
+    fn of(&self, ids: &[String]) -> Vec<Row> {
+        let by = self.by_id.get_or_init(|| self.rows.iter().enumerate().map(|(i, r)| ((r.rec().t, r.rec().id), i as u32)).collect());
+        ids.iter().filter_map(|id| by.get(&id_of(id)?)).map(|&i| self.rows[i as usize].clone()).collect()
+    }
+}
+/// An id's type and number, as pois' osm says them.
+fn id_of(osm: &str) -> Option<(u8, i64)> {
+    let (t, id) = (LETTER.iter().position(|l| osm.starts_with(l))?, osm.get(1..)?.parse::<i64>().ok()?);
+    (is_osm(osm) && osm[1..] == id.to_string()).then_some((t as u8, id))
+}
 
 pub struct Engine {
     host: Arc<dyn Host>,
@@ -45,7 +63,7 @@ pub struct Engine {
     /// Places given as shapes, and how many characters of them: asked again row by row.
     given: Mutex<(HashMap<String, Arc<Place>>, usize)>,
     /// The last reads' rows: a join's inner table is asked the same again, a row at a time.
-    kept: Mutex<Vec<(Key, Arc<Vec<Row>>)>>,
+    kept: Lately<Key, Arc<Found>>,
     /// What this query has gone through by a Scan, which keeps nothing: asked again, its rows are kept.
     scanned: Mutex<Vec<Key>>,
     names: Once<Names>,
@@ -151,11 +169,7 @@ impl Engine {
 
     /// A feature by its OSM id. None: there's none, or it's no id.
     fn by_id(&self, osm: &str) -> Res<Option<Row>> {
-        let (Some(t), Ok(id)) = (LETTER.iter().position(|l| osm.starts_with(l)), osm.get(1..).unwrap_or("").parse::<i64>()) else { return Ok(None) };
-        if !is_osm(osm) || osm[1..] != id.to_string() {
-            return Ok(None);
-        }
-        self.data()?.by_id(t as u8, id)
+        id_of(osm).map_or(Ok(None), |(t, id)| self.data()?.by_id(t, id))
     }
 
     /// The features with these ids: a few looked up at a time, each being a read after a read.
@@ -184,7 +198,7 @@ impl Engine {
     /// The first asking of what's too much to hold, or None.
     fn scan(&self, tags: &[Tag], by: &Option<String>, bbox: Option<[f64; 4]>, place: &Option<String>) -> Res<Option<Scan>> {
         let key: Key = (tags.to_vec(), bbox.map(|b| b.map(f64::to_bits)), place.clone(), None);
-        if self.kept.lock().unwrap().iter().any(|(k, _)| *k == key) || self.scanned.lock().unwrap().contains(&key) {
+        if self.kept.has(&key) || self.scanned.lock().unwrap().contains(&key) {
             return Ok(None);
         }
         let (b, o) = self.within(bbox, place.as_deref())?;
@@ -204,10 +218,10 @@ impl Engine {
         Ok((b, o))
     }
 
-    fn rows(&self, tags: Vec<Tag>, bbox: Option<[f64; 4]>, place: Option<String>, reach: Option<String>) -> Res<Arc<Vec<Row>>> {
+    fn rows(&self, tags: Vec<Tag>, bbox: Option<[f64; 4]>, place: Option<String>, reach: Option<String>) -> Res<Arc<Found>> {
         let key: Key = (tags, bbox.map(|b| b.map(f64::to_bits)), place, reach);
-        if let Some((_, rows)) = self.kept.lock().unwrap().iter().find(|(k, _)| *k == key) {
-            return Ok(rows.clone());
+        if let Some(found) = self.kept.get(&key) {
+            return Ok(found);
         }
         let (b, o) = self.within(bbox, key.2.as_deref())?;
         let to = key.3.as_deref().map(|p| self.outline(p).map_err(|e| e.replacen("within:", "intersects:", 1))).transpose()?;
@@ -223,13 +237,10 @@ impl Engine {
         if let Some(t) = &to {
             rows = self.reaching(rows, t)?;
         }
-        let rows = Arc::new(rows);
-        let mut kept = self.kept.lock().unwrap();
-        if kept.len() >= SCANS_KEPT {
-            kept.remove(0);
-        }
-        kept.push((key, rows.clone()));
-        Ok(rows)
+        let n = rows.len();
+        let found = Arc::new(Found { rows: Arc::new(rows), by_id: OnceLock::new() });
+        self.kept.put(key, found.clone(), n);
+        Ok(found)
     }
 
     /// Those of the rows whose shapes meet a place; with no shape, whose points are in it.
@@ -523,8 +534,8 @@ impl crate::vtab::Table for Pois {
                 _ => b.and(*l, v),
             }
         }
-        if let Some(ids) = id.filter(|_| place.is_none() && reach.is_none() && b.0.is_none()) {
-            let rows = e.by_ids(&ids)?;
+        if let Some(ids) = id.as_ref().filter(|_| place.is_none() && reach.is_none() && b.0.is_none()) {
+            let rows = e.by_ids(ids)?;
             for (tags, by) in asked.each() {
                 let has = |r: &Row| tags.iter().all(|t| r.tile.get(r.rec(), &t.key).is_some_and(|v| t.fits(&v)));
                 c.reads.push((Arc::new(rows.iter().filter(|r| has(r)).cloned().collect()), by));
@@ -544,7 +555,11 @@ impl crate::vtab::Table for Pois {
             }
         }
         for (tags, by) in each {
-            c.reads.push((e.rows(tags, b.0, place.clone(), reach.clone())?, by));
+            let found = e.rows(tags, b.0, place.clone(), reach.clone())?;
+            c.reads.push((match &id {
+                Some(ids) => Arc::new(found.of(ids)),
+                None => found.rows.clone(),
+            }, by));
         }
         c.settle();
         Ok(())

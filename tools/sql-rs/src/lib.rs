@@ -27,6 +27,7 @@ pub mod web;
 mod columns;
 mod junctions;
 mod kinds;
+mod lately;
 mod named;
 mod names;
 mod nearest;

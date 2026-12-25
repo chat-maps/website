@@ -134,3 +134,10 @@ select osm, shape, size_m2 from pois where tags ->> 'boundary' is not null and w
 select osm, geom, size_m2 from pois where tags ->> 'type' = 'route' and lon < -80.4
 
 select osm, geom, size_m2, shape from pois where tags ->> 'natural' is not null and lat > 43
+
+-- (A join by id, in a place.)
+select a.osm, b.osm from pois a, pois b where a.tags ->> 'highway' = 'bus_stop' and within(a.geom, 'Canada') and b.tags ->> 'highway' = 'bus_stop' and within(b.geom, 'Canada') and b.osm = a.osm
+
+select r.osm, m.value ->> 'osm', s.name from pois r, json_each(r.members) m, pois s where r.tags ->> 'type' is not null and within(r.geom, 'Canada') and s.tags ->> 'highway' is not null and within(s.geom, 'Canada') and s.osm = m.value ->> 'osm'
+
+select osm, name from pois where osm in ('n1', 'x', 'w0', 'n01', 'r5', '') and tags ->> 'highway' is not null and within(geom, 'Canada')

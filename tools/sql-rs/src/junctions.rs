@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //! junctions (js/sql/junctions.js, tables.js): a row for each arm of a way at each of its
 //! junctions, of the ways with a tag, or every way, in a box.
+use crate::lately::Lately;
 use crate::geometry::Pt;
 use crate::jsmath::{cos, hypot, round};
 use crate::shapes::{R, RAD};
@@ -12,7 +13,7 @@ use crate::Res;
 use rusqlite::ffi;
 use std::collections::{HashMap, HashSet};
 use std::ffi::{c_int, CStr};
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, OnceLock};
 
 const NEEDS: &str = "junctions needs a box: within(geom, 'Kitchener') or lon and lat ranges, best with a tag: tags ->> 'highway' = 'residential' (or has_tag(tags, 'highway') for any value). Without a tag, every way in the box, if that fits the read budget";
 /// How far along its way an arm's bearing is taken, at least, where the way goes that far.
@@ -86,12 +87,12 @@ fn arms_of(way: usize, junctions: &[(u32, i64)], c: &[Pt], out: &mut Vec<Arm>) {
 type Key = (Vec<Tag>, Option<[u64; 4]>, Option<String>);
 /// The last reads: a join's inner table is asked the same again, but for its node.
 #[derive(Default)]
-pub struct Kept(Mutex<Vec<(Key, Arc<Arms>)>>);
+pub struct Kept(Lately<Key, Arc<Arms>>);
 
 fn read(e: &'static Engine, tags: Vec<Tag>, bbox: Option<[f64; 4]>, place: Option<String>) -> Res<Arc<Arms>> {
     let key: Key = (tags, bbox.map(|b| b.map(f64::to_bits)), place);
-    if let Some((_, a)) = e.arms.0.lock().unwrap().iter().find(|(k, _)| *k == key) {
-        return Ok(a.clone());
+    if let Some(a) = e.arms.0.get(&key) {
+        return Ok(a);
     }
     let mut b = bbox.unwrap_or([-180.0, -90.0, 180.0, 90.0]);
     let o = key.2.as_deref().map(|p| e.outline(p)).transpose()?;
@@ -119,12 +120,10 @@ fn read(e: &'static Engine, tags: Vec<Tag>, bbox: Option<[f64; 4]>, place: Optio
         }
         Ok(out)
     }).collect::<Res<Vec<_>>>()?.into_iter().flatten().collect();
+    let arms: Vec<Arm> = arms;
+    let n = ways.len() + arms.len();
     let a = Arc::new(Arms { ways, arms, by_node: OnceLock::new() });
-    let mut kept = e.arms.0.lock().unwrap();
-    if kept.len() >= 8 {
-        kept.remove(0);
-    }
-    kept.push((key, a.clone()));
+    e.arms.0.put(key, a.clone(), n);
     Ok(a)
 }
 
@@ -149,8 +148,14 @@ impl Cursor {
         while self.read < self.reads.len() {
             match self.arm().map(|a| a.way) {
                 None => {
-                    let ways = &self.reads[self.read].0.ways;
-                    self.seen.extend(ways.iter().filter(|_| self.reads.len() > 1).map(|w| w.rec().id));
+                    let (a, sel, _) = &self.reads[self.read];
+                    let id = |w: usize| a.ways[w].rec().id;
+                    match sel {
+                        _ if self.read + 1 == self.reads.len() => {}
+                        // (A node's: its own ways, not all of them for each node a join asks for.)
+                        Some(s) => self.seen.extend(s.iter().map(|&j| id(a.arms[j as usize].way))),
+                        None => self.seen.extend((0..a.ways.len()).map(id)),
+                    }
                     (self.read, self.i) = (self.read + 1, 0);
                 }
                 // (A way of two of the tags: its arms once.)
