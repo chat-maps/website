@@ -21,9 +21,11 @@ mod tiledec;
 pub mod host;
 pub mod live;
 mod columns;
+mod junctions;
 mod kinds;
 mod named;
 mod names;
+mod nearest;
 mod outline;
 mod places;
 mod shapes;
@@ -32,6 +34,7 @@ mod tagindex;
 pub mod tagsql;
 mod tiles;
 mod unpack;
+mod vtab;
 
 use rusqlite::types::Value;
 
@@ -63,14 +66,10 @@ impl Sql {
         }
         self.2.starts(sql);
         let said = |e: rusqlite::Error| {
-            let m = match e {
+            match e {
                 rusqlite::Error::SqliteFailure(_, Some(m)) => m,
                 rusqlite::Error::SqlInputError { msg, .. } => msg,
                 e => e.to_string(),
-            };
-            match m.strip_prefix("no such table: ") {
-                Some(t @ ("junctions" | "nearest")) => format!("{t}: not in the Rust engine yet"),
-                _ => m,
             }
         };
         // (tags ->> 'amenity' = 'cafe' as a condition pois is handed: tagsql.rs. The first that

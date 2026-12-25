@@ -12,8 +12,11 @@ select name, kind, town from names where name like 'conestoga%' and kind = 'amen
 
 select count(*), count(distinct osm) from names where name like 'w%' and within(geom, 'Kitchener')
 
--- (Not alias = 'UW' or name = '…': two things of a name at one point, one of which the JS drops.)
-select name, osm from names where alias = 'UW' or name = 'Waterloo Park'
+select name, osm from names where alias = 'UW' or name = 'University of Waterloo'
+
+select name, osm, lon from names where alias like 'ixpress%' or name = 'iXpress University to Conestoga Station'
+
+select name, alias, osm from names where alias like 'tim hort%' or name like 'tim%'
 
 select name, osm from names where name = 'Café Pyrus' or name like 'cafe p%'
 

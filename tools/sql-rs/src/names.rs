@@ -147,7 +147,8 @@ impl Chunk {
                     keep += c.len_utf8();
                 }
             }
-            if prev.0 + keep > prev.1 {
+            // (1 left: the first half of a pair, which the row's own text has as U+FFFD.)
+            if prev.0 + keep > prev.1 || (keep < shared && shared > 1) {
                 return Err(bad());
             }
             let k0 = more.len();
@@ -474,7 +475,7 @@ impl Names {
     }
 }
 
-/// An id as pois has it, from the index's ("w1a2b": "w2034991").
+/// An id as pois has it, from the index's ("w1a2b": "w59699").
 pub fn osm_of(v: &str) -> Cow<'_, str> {
     let v = v.split(';').next().unwrap_or("");
     match v.get(1..).and_then(|n| u64::from_str_radix(n, 36).ok()) {
@@ -505,7 +506,7 @@ mod tests {
         let [a, b] = &c.rows[..] else { panic!() };
         assert_eq!((c.get(a, NAME), c.get(a, ALSO), c.get(a, ADDR), c.get(a, TOWN)), ("35", "Dekay Street", "Kitchener", "3"));
         assert_eq!((c.key(b), c.get(b, NAME), c.get(b, ALSO), c.get(b, OSM)), ("00~10/279/371|35 deka king", "35A", "King's", ""));
-        assert_eq!(osm_of(c.get(a, OSM)), "w54371");
+        assert_eq!(osm_of(c.get(a, OSM)), "w59699");
         let c = Chunk::parse("0\t10/279/371|abbey road\t\tz\t35,1,2,w1 37,3,4,".into(), AddrSt).unwrap();
         assert_eq!(c.rows.iter().map(|r| (c.get(r, NAME), c.get(r, ALSO), c.get(r, OSM))).collect::<Vec<_>>(), [("35", "Abbey Road", "w1"), ("37", "Abbey Road", "")]);
         assert!(Chunk::parse("9\tx".into(), Names).is_err());

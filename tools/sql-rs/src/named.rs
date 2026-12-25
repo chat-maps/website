@@ -3,13 +3,14 @@
 //! rows, found by the start of a name, a house number and a street, or a box.
 use crate::names::{self, cell_box, cell_of, norm, osm_of, Chunk, Entry, Names, Row, Table};
 use crate::shapes::Place;
-use crate::table::{caught, result_error, result_text, ret, text, alloc, find_function, Engine, WITHIN};
+use crate::table::Engine;
+use crate::vtab::{bounds, result_said, result_text, text, Bounds, Ctx, Value, EQ, LIKE, WITHIN};
 use crate::Res;
 use rusqlite::ffi;
 use std::collections::HashSet;
-use std::ffi::{c_char, c_int, c_void, CStr};
+use std::ffi::{c_int, CStr};
 use std::hash::{Hash, Hasher};
-use std::sync::{Arc, OnceLock};
+use std::sync::Arc;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Which {
@@ -22,16 +23,6 @@ use Which::*;
 enum Col { Name, Also, AlsoKey, Osm, Kind, Addr, Town(usize), Popularity, Size, Lon, Lat, Geom }
 use Col::*;
 impl Which {
-    pub fn name(self) -> &'static CStr {
-        match self { Names => c"names", Addresses => c"addresses", Crossings => c"crossings" }
-    }
-    fn schema(self) -> &'static CStr {
-        match self {
-            Names => c"CREATE TABLE x(name TEXT, alias TEXT, alias_key TEXT, osm TEXT, kind TEXT, addr TEXT, town TEXT, region TEXT, country TEXT, popularity INTEGER, size_m2 REAL, lon REAL, lat REAL, geom TEXT)",
-            Addresses => c"CREATE TABLE x(number TEXT, street TEXT, city TEXT, osm TEXT, kind TEXT, town TEXT, region TEXT, country TEXT, lon REAL, lat REAL, geom TEXT)",
-            Crossings => c"CREATE TABLE x(a TEXT, b TEXT, town TEXT, region TEXT, country TEXT, lon REAL, lat REAL, geom TEXT)",
-        }
-    }
     fn cols(self) -> &'static [Col] {
         match self {
             Names => &[Name, Also, AlsoKey, Osm, Kind, Addr, Town(0), Town(1), Town(2), Popularity, Size, Lon, Lat, Geom],
@@ -262,23 +253,18 @@ fn plan(n: &Names, w: Which, q: Asked) -> Res<Option<Scan>> {
 
 // ---- SQLite's side
 
-#[repr(C)]
-struct Vt {
-    base: ffi::sqlite3_vtab,
-    e: *const Engine,
-    w: Which,
-}
-/// (What a module is given: the engine, and which of its tables.)
-pub struct Given(pub &'static Engine, pub Which);
-#[repr(C)]
-struct Cursor {
-    base: ffi::sqlite3_vtab_cursor,
+pub struct Cursor {
     scan: Option<Scan>,
     rows: Vec<(Arc<Chunk>, u32)>,
     i: usize,
     /// Rows whose towns are known, and how many to ask of next.
     towns: usize,
     ahead: usize,
+}
+impl Default for Cursor {
+    fn default() -> Cursor {
+        Cursor { scan: None, rows: Vec::new(), i: 0, towns: 0, ahead: 64 }
+    }
 }
 impl Cursor {
     fn fill(&mut self, e: &Engine, w: Which) -> Res<()> {
@@ -291,155 +277,115 @@ impl Cursor {
     }
 }
 
-unsafe extern "C" fn connect(db: *mut ffi::sqlite3, aux: *mut c_void, _: c_int, _: *const *const c_char, out: *mut *mut ffi::sqlite3_vtab, _: *mut *mut c_char) -> c_int {
-    let g = &*(aux as *const Given);
-    let rc = ffi::sqlite3_declare_vtab(db, g.1.schema().as_ptr());
-    if rc == ffi::SQLITE_OK {
-        *out = Box::into_raw(Box::new(Vt { base: std::mem::zeroed(), e: g.0, w: g.1 })) as *mut ffi::sqlite3_vtab;
+impl crate::vtab::Table for Which {
+    type Cursor = Cursor;
+    fn name(self) -> &'static CStr {
+        match self { Names => c"names", Addresses => c"addresses", Crossings => c"crossings" }
     }
-    rc
-}
-unsafe extern "C" fn disconnect(vt: *mut ffi::sqlite3_vtab) -> c_int {
-    drop(Box::from_raw(vt as *mut Vt));
-    ffi::SQLITE_OK
-}
-unsafe extern "C" fn open(_: *mut ffi::sqlite3_vtab, out: *mut *mut ffi::sqlite3_vtab_cursor) -> c_int {
-    *out = Box::into_raw(Box::new(Cursor { base: std::mem::zeroed(), scan: None, rows: Vec::new(), i: 0, towns: 0, ahead: 64 })) as *mut ffi::sqlite3_vtab_cursor;
-    ffi::SQLITE_OK
-}
-unsafe extern "C" fn close(c: *mut ffi::sqlite3_vtab_cursor) -> c_int {
-    drop(Box::from_raw(c as *mut Cursor));
-    ffi::SQLITE_OK
-}
-
-/// The plan: a letter for each argument filter gets. a the first column's =, A its like, b and
-/// B the second's, w within, x and X lon at least and at most, y and Y lat.
-unsafe extern "C" fn best_index(vt: *mut ffi::sqlite3_vtab, info: *mut ffi::sqlite3_index_info) -> c_int {
-    let w = (*(vt as *mut Vt)).w;
-    let ii = &mut *info;
-    let of = |i: usize| (&*ii.aConstraint.add(i), ii.aConstraintUsage.add(i));
-    const EQ: c_int = ffi::SQLITE_INDEX_CONSTRAINT_EQ as c_int;
-    const LIKE: c_int = ffi::SQLITE_INDEX_CONSTRAINT_LIKE as c_int;
-    let mut plan = String::new();
-    // (='s first: with one, a like of the same column is SQLite's to check, as any past the first.)
-    for likes in [false, true] {
-        for i in 0..ii.nConstraint as usize {
-            let (c, u) = of(i);
-            if c.usable == 0 {
-                continue;
-            }
-            let op = c.op as c_int;
-            let up = op == ffi::SQLITE_INDEX_CONSTRAINT_GE as c_int || op == ffi::SQLITE_INDEX_CONSTRAINT_GT as c_int;
-            let down = op == ffi::SQLITE_INDEX_CONSTRAINT_LE as c_int || op == ffi::SQLITE_INDEX_CONSTRAINT_LT as c_int;
-            let (l, ours) = match (c.iColumn, usize::try_from(c.iColumn).ok().and_then(|k| w.cols().get(k))) {
-                (0, _) if op == EQ && !likes && !plan.contains('a') => ('a', false),
-                (1, _) if op == EQ && !likes && !plan.contains('b') => ('b', false),
-                (0, _) if op == LIKE && likes && w != Addresses && !plan.contains(['a', 'A']) => ('A', true),
-                (1, _) if op == LIKE && likes && !plan.contains(['b', 'B']) => ('B', true),
-                (_, Some(Geom)) if op == WITHIN && !likes => ('w', true),
-                (_, Some(Lon)) if up && !likes => ('x', false),
-                (_, Some(Lon)) if down && !likes => ('X', false),
-                (_, Some(Lat)) if up && !likes => ('y', false),
-                (_, Some(Lat)) if down && !likes => ('Y', false),
-                _ => continue,
-            };
-            plan.push(l);
-            (*u).argvIndex = plan.len() as c_int;
-            (*u).omit = ours as u8;
+    fn schema(self) -> &'static CStr {
+        match self {
+            Names => c"CREATE TABLE x(name TEXT, alias TEXT, alias_key TEXT, osm TEXT, kind TEXT, addr TEXT, town TEXT, region TEXT, country TEXT, popularity INTEGER, size_m2 REAL, lon REAL, lat REAL, geom TEXT)",
+            Addresses => c"CREATE TABLE x(number TEXT, street TEXT, city TEXT, osm TEXT, kind TEXT, town TEXT, region TEXT, country TEXT, lon REAL, lat REAL, geom TEXT)",
+            Crossings => c"CREATE TABLE x(a TEXT, b TEXT, town TEXT, region TEXT, country TEXT, lon REAL, lat REAL, geom TEXT)",
         }
     }
-    let enough = match w {
-        Addresses => plan.contains(['a', 'w', 'x', 'X', 'y', 'Y']),
-        _ => plan.contains(['a', 'A', 'b', 'B']),
-    };
-    ii.estimatedCost = if enough { 100.0 / (1.0 + plan.len() as f64) } else { 1e12 };
-    ii.idxNum = (w == Addresses && ii.colUsed & 0b10100 != 0) as c_int;
-    ii.idxStr = alloc(&plan);
-    ii.needToFreeIdxStr = 1;
-    ffi::SQLITE_OK
-}
-unsafe extern "C" fn filter(cur: *mut ffi::sqlite3_vtab_cursor, more: c_int, plan_: *const c_char, _: c_int, argv: *mut *mut ffi::sqlite3_value) -> c_int {
-    let c = &mut *(cur as *mut Cursor);
-    let vt = &*(c.base.pVtab as *mut Vt);
-    let e = &*vt.e;
-    (c.scan, c.i, c.towns, c.ahead) = (None, 0, 0, 64);
-    c.rows.clear();
-    let r = caught(|| {
-        let mut q = Asked { more: more != 0, ..Default::default() };
-        for (i, l) in CStr::from_ptr(plan_).to_bytes().iter().enumerate() {
-            let v = *argv.add(i);
+    fn takes(self, op: c_int) -> bool {
+        op == WITHIN
+    }
+
+    /// a the first column's =, A its like, b and B the second's, w within, and Bounds'.
+    unsafe fn plan(self, info: *mut ffi::sqlite3_index_info) -> String {
+        let ii = &mut *info;
+        let mut plan = String::new();
+        // (='s first: with one, a like of the same column is SQLite's to check, as any past the first.)
+        for likes in [false, true] {
+            for i in 0..ii.nConstraint as usize {
+                let c = &*ii.aConstraint.add(i);
+                if c.usable == 0 {
+                    continue;
+                }
+                let op = c.op as c_int;
+                let (up, down) = bounds(op);
+                let (l, ours) = match (c.iColumn, usize::try_from(c.iColumn).ok().and_then(|k| self.cols().get(k))) {
+                    (0, _) if op == EQ && !likes && !plan.contains('a') => ('a', false),
+                    (1, _) if op == EQ && !likes && !plan.contains('b') => ('b', false),
+                    (0, _) if op == LIKE && likes && self != Addresses && !plan.contains(['a', 'A']) => ('A', true),
+                    (1, _) if op == LIKE && likes && !plan.contains(['b', 'B']) => ('B', true),
+                    (_, Some(Geom)) if op == WITHIN && !likes => ('w', true),
+                    (_, Some(Lon)) if up && !likes => ('x', false),
+                    (_, Some(Lon)) if down && !likes => ('X', false),
+                    (_, Some(Lat)) if up && !likes => ('y', false),
+                    (_, Some(Lat)) if down && !likes => ('Y', false),
+                    _ => continue,
+                };
+                plan.push(l);
+                let u = &mut *ii.aConstraintUsage.add(i);
+                u.argvIndex = plan.len() as c_int;
+                u.omit = ours as u8;
+            }
+        }
+        let enough = match self {
+            Addresses => plan.contains(['a', 'w', 'x', 'X', 'y', 'Y']),
+            _ => plan.contains(['a', 'A', 'b', 'B']),
+        };
+        ii.estimatedCost = if enough { 100.0 / (1.0 + plan.len() as f64) } else { 1e12 };
+        ii.idxNum = (self == Addresses && ii.colUsed & 0b10100 != 0) as c_int;
+        plan
+    }
+
+    unsafe fn filter(self, e: &'static Engine, c: &mut Cursor, more: c_int, letters: &[u8], args: &[Value]) -> Res<()> {
+        *c = Cursor::default();
+        let (mut q, mut b) = (Asked { more: more != 0, ..Default::default() }, Bounds::default());
+        for (l, &v) in letters.iter().zip(args) {
             // (= or like NULL: nothing.)
             let Some(s) = text(v) else { return Ok(()) };
             match l {
                 b'a' | b'A' => q.first = Some((s, *l == b'A')),
                 b'b' | b'B' => q.second = Some((s, *l == b'B')),
                 b'w' => q.places.push(e.outline(&s)?),
-                _ => {
-                    let b = q.bbox.get_or_insert([-180.0, -90.0, 180.0, 90.0]);
-                    // (Text, after every number: SQLite's to test.)
-                    if ffi::sqlite3_value_numeric_type(v) == ffi::SQLITE_TEXT {
-                        continue;
-                    }
-                    let n = ffi::sqlite3_value_double(v);
-                    match l {
-                        b'x' => b[0] = b[0].max(n),
-                        b'y' => b[1] = b[1].max(n),
-                        b'X' => b[2] = b[2].min(n),
-                        _ => b[3] = b[3].min(n),
-                    }
-                }
+                _ => b.and(*l, v),
             }
         }
-        c.scan = plan(e.names()?, vt.w, q)?;
-        c.fill(e, vt.w)
-    });
-    ret(c.base.pVtab, r)
-}
-unsafe extern "C" fn next(cur: *mut ffi::sqlite3_vtab_cursor) -> c_int {
-    let c = &mut *(cur as *mut Cursor);
-    let vt = &*(c.base.pVtab as *mut Vt);
-    c.i += 1;
-    let r = caught(|| c.fill(&*vt.e, vt.w));
-    ret(c.base.pVtab, r)
-}
-unsafe extern "C" fn eof(cur: *mut ffi::sqlite3_vtab_cursor) -> c_int {
-    let c = &*(cur as *mut Cursor);
-    (c.i >= c.rows.len()) as c_int
-}
-/// By what a row is, not where: SQLite drops a row that an or's other side had, by its rowid.
-unsafe extern "C" fn rowid(cur: *mut ffi::sqlite3_vtab_cursor, out: *mut i64) -> c_int {
-    let c = &*(cur as *mut Cursor);
-    let w = (*(c.base.pVtab as *mut Vt)).w;
-    let (k, i) = &c.rows[c.i];
-    let r = &k.rows[*i as usize];
-    let (a, b) = (k.get(r, names::NAME), k.get(r, names::ALSO));
-    let swapped = c.scan.as_ref().is_some_and(|s| s.swapped);
-    *out = match w {
-        // (A thing's, under each of its names: an or of two of them has both.)
-        Names => hash((a, k.get(r, names::OSM), b, r.x, r.y)),
-        _ if swapped => hash((b, a, r.x, r.y)),
-        _ => hash((a, b, r.x, r.y)),
-    } as i64;
-    ffi::SQLITE_OK
-}
-unsafe extern "C" fn column(cur: *mut ffi::sqlite3_vtab_cursor, ctx: *mut ffi::sqlite3_context, col: c_int) -> c_int {
-    let c = &mut *(cur as *mut Cursor);
-    let vt = &*(c.base.pVtab as *mut Vt);
-    let done = caught(|| {
-        let n = (*vt.e).names()?;
+        q.bbox = b.0;
+        c.scan = plan(e.names()?, self, q)?;
+        c.fill(e, self)
+    }
+    fn next(self, e: &'static Engine, c: &mut Cursor) -> Res<()> {
+        c.i += 1;
+        c.fill(e, self)
+    }
+    fn eof(self, c: &Cursor) -> bool {
+        c.i >= c.rows.len()
+    }
+    /// By what a row is, not where in a read: an or is a read for each side, and SQLite tells
+    /// which rows both had by their rowids, so those are ours to get right.
+    fn rowid(self, c: &Cursor) -> i64 {
+        let (k, i) = &c.rows[c.i];
+        let r = &k.rows[*i as usize];
+        let (a, b) = (k.get(r, names::NAME), k.get(r, names::ALSO));
+        (match self {
+            // (A thing at a point is one row to an or, whichever of its names each side found it by:
+            // alias = 'UW' or name = 'University of Waterloo'.)
+            Names if k.get(r, names::OSM).is_empty() => hash((a, k.get(r, names::KIND), r.x, r.y)),
+            Names => hash((k.get(r, names::OSM), r.x, r.y)),
+            _ if c.scan.as_ref().is_some_and(|s| s.swapped) => hash((b, a, r.x, r.y)),
+            _ => hash((a, b, r.x, r.y)),
+        }) as i64
+    }
+    unsafe fn column(self, e: &'static Engine, c: &mut Cursor, ctx: Ctx, col: c_int) -> Res<()> {
+        let n = e.names()?;
         let swapped = c.scan.as_ref().is_some_and(|s| s.swapped);
         let (k, i) = &c.rows[c.i];
         let r = &k.rows[*i as usize];
-        // ('': NULL.)
-        let say = |s: &str| if s.is_empty() { ffi::sqlite3_result_null(ctx) } else { result_text(ctx, s) };
+        let say = |s: &str| result_said(ctx, s);
         let of = |f| k.get(r, f);
-        match vt.w.cols()[col as usize] {
+        match self.cols()[col as usize] {
             Name => say(of(if swapped { names::ALSO } else { names::NAME })),
-            Also if vt.w == Names && of(names::ALSO).is_empty() => say(of(names::NAME)),
+            Also if self == Names && of(names::ALSO).is_empty() => say(of(names::NAME)),
             Also => say(of(if swapped { names::NAME } else { names::ALSO })),
             AlsoKey => say(of(names::TAGGED).parse::<usize>().ok().and_then(|i| names::NAME_TAGS.get(i)).unwrap_or(&"")),
             Osm => say(&osm_of(of(names::OSM))),
-            Kind => say(if of(names::KIND).is_empty() { "" } else { n.kind(if vt.w == Names { Table::Names } else { Table::AddrAll }, of(names::KIND)) }),
+            Kind => say(if of(names::KIND).is_empty() { "" } else { n.kind(if self == Names { Table::Names } else { Table::AddrAll }, of(names::KIND)) }),
             Addr => say(of(names::ADDR)),
             Town(part) => {
                 if c.i >= c.towns {
@@ -466,45 +412,5 @@ unsafe extern "C" fn column(cur: *mut ffi::sqlite3_vtab_cursor, ctx: *mut ffi::s
             Geom => result_text(ctx, &crate::table::point_json(r.x, r.y)),
         }
         Ok(())
-    });
-    if let Err(e) = done {
-        result_error(ctx, &e);
-        return ffi::SQLITE_ERROR;
     }
-    ffi::SQLITE_OK
-}
-type Func = unsafe extern "C" fn(*mut ffi::sqlite3_context, c_int, *mut *mut ffi::sqlite3_value);
-unsafe extern "C" fn find(vt: *mut ffi::sqlite3_vtab, n: c_int, name: *const c_char, f: *mut Option<Func>, arg: *mut *mut c_void) -> c_int {
-    // (within() alone: the rest are pois'.)
-    if CStr::from_ptr(name).to_bytes().eq_ignore_ascii_case(b"within") { find_function(vt, n, name, f, arg) } else { 0 }
-}
-
-struct Module(ffi::sqlite3_module);
-// SAFETY: functions and nulls, never written after it's made.
-unsafe impl Sync for Module {}
-unsafe impl Send for Module {}
-/// The three tables, on a connection.
-/// # Safety
-/// `db` is open.
-pub unsafe fn add(db: *mut ffi::sqlite3, e: &'static Engine) -> c_int {
-    static MODULE: OnceLock<Module> = OnceLock::new();
-    let m = MODULE.get_or_init(|| Module(ffi::sqlite3_module {
-        iVersion: 1,
-        xConnect: Some(connect),
-        xBestIndex: Some(best_index),
-        xDisconnect: Some(disconnect),
-        xOpen: Some(open),
-        xClose: Some(close),
-        xFilter: Some(filter),
-        xNext: Some(next),
-        xEof: Some(eof),
-        xColumn: Some(column),
-        xRowid: Some(rowid),
-        xFindFunction: Some(find),
-        ..std::mem::zeroed()
-    }));
-    [Names, Addresses, Crossings].into_iter().fold(0, |rc, w| {
-        let g: &'static Given = Box::leak(Box::new(Given(e, w)));
-        rc | ffi::sqlite3_create_module_v2(db, w.name().as_ptr(), &m.0, g as *const Given as *mut c_void, None)
-    })
 }

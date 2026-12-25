@@ -10,11 +10,14 @@ use crate::shapes::{list, metres, num, Place, Shape as Any};
 use crate::places::Index as Places;
 use crate::tiledec::{self, Geom, Links};
 use crate::tiles::{plain, Area, Data, Row, Tag, Want};
+use crate::vtab::{binary, bounds, caught, each_in, result_error, result_said, result_text, take_in, text, Bounds, Ctx, Value, EQ, HAS_TAG, INTERSECTS, WITHIN};
+use crate::junctions::Junctions;
+use crate::named::Which;
+use crate::nearest::Nearest;
 use crate::Res;
 use rusqlite::ffi;
 use std::collections::HashMap;
-use std::ffi::{c_char, c_int, c_void, CStr};
-use std::panic::{catch_unwind, AssertUnwindSafe};
+use std::ffi::{c_int, c_void, CStr};
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 use std::sync::{Arc, Mutex, OnceLock};
 
@@ -26,11 +29,6 @@ const GEOM: c_int = 7;
 const SHAPE: c_int = 8;
 const TAG: c_int = 12;
 const NEEDS: &str = "pois needs a tag, a box or both: tags ->> 'amenity' = 'cafe', within(geom, 'Kitchener'), lon and lat ranges. (An id alone, osm = 'r9940': not in the Rust engine yet)";
-// (xFindFunction's: conditions of our own, xBestIndex's operators.)
-pub const WITHIN: c_int = ffi::SQLITE_INDEX_CONSTRAINT_FUNCTION as c_int;
-const HAS_TAG: c_int = WITHIN + 1;
-const INTERSECTS: c_int = WITHIN + 2;
-
 /// (Tags, a box of points, within()'s place, intersects()'.)
 type Key = (Vec<Tag>, Option<[u64; 4]>, Option<String>, Option<String>);
 const SCANS_KEPT: usize = 8;
@@ -47,11 +45,13 @@ pub struct Engine {
     kept: Mutex<Vec<(Key, Arc<Vec<Row>>)>>,
     names: OnceLock<Res<Names>>,
     limited: AtomicBool,
+    pub arms: crate::junctions::Kept,
+    pub near: crate::nearest::Kept,
 }
 
 impl Engine {
     pub fn new(host: Arc<dyn Host>) -> Engine {
-        Engine { host, data: OnceLock::new(), places: OnceLock::new(), outlines: Default::default(), given: Default::default(), kept: Default::default(), names: OnceLock::new(), limited: AtomicBool::new(false) }
+        Engine { host, data: OnceLock::new(), places: OnceLock::new(), outlines: Default::default(), given: Default::default(), kept: Default::default(), names: OnceLock::new(), limited: AtomicBool::new(false), arms: Default::default(), near: Default::default() }
     }
 
     /// The name index, read at the first asking.
@@ -167,7 +167,7 @@ impl Engine {
     }
 
     /// A row's shape, read now if it's kept apart. None: it has only a point.
-    fn shape(&self, r: &Row) -> Res<Option<Shape<'_>>> {
+    pub fn shape(&self, r: &Row) -> Res<Option<Shape<'_>>> {
         let rec = r.rec();
         let osm = || format!("{}{}", LETTER[rec.t as usize], rec.id);
         if let Some(h) = &r.huge {
@@ -206,12 +206,12 @@ impl Engine {
 }
 
 /// A row's shape: its record's own (true: its outline), or one read apart.
-enum Shape<'a> {
+pub enum Shape<'a> {
     Row(Row, bool, std::marker::PhantomData<&'a ()>),
     Read(Box<Geom>),
 }
 impl Shape<'_> {
-    fn geom(&self) -> &Geom {
+    pub fn geom(&self) -> &Geom {
         match self {
             Shape::Row(r, false, _) => r.rec().g.as_ref().unwrap(),
             Shape::Row(r, true, _) => r.rec().o.as_ref().unwrap(),
@@ -220,7 +220,7 @@ impl Shape<'_> {
     }
 }
 
-const LETTER: [&str; 3] = ["n", "w", "r"];
+pub const LETTER: [&str; 3] = ["n", "w", "r"];
 fn is_osm(s: &str) -> bool {
     s.len() > 1 && s.starts_with(['n', 'w', 'r']) && s[1..].bytes().all(|b| b.is_ascii_digit())
 }
@@ -283,7 +283,7 @@ fn string(out: &mut String, s: &str) {
 
 /// tags as JSON.stringify writes them: without the build's own (@size), and keys that are whole
 /// numbers first, in order, as a JS object has them.
-fn tags_json(r: &Row) -> String {
+pub fn tags_json(r: &Row) -> String {
     let s = &r.tile.strings;
     let index = |k: &str| (k == "0" || !k.starts_with('0')).then(|| k.parse::<u32>().ok().filter(|n| *n < u32::MAX && k.as_bytes()[0] != b'+')).flatten();
     let mut tags: Vec<_> = r.rec().tags.iter().map(|(k, v)| (s[*k as usize].as_str(), v)).filter(|(k, _)| !k.starts_with('@')).collect();
@@ -339,14 +339,8 @@ fn links_json(r: &Row, col: c_int, shape: Option<Shape>) -> String {
 
 // ---- SQLite's side
 
-#[repr(C)]
-struct Table {
-    base: ffi::sqlite3_vtab,
-    e: *const Engine,
-}
-#[repr(C)]
-struct Cursor {
-    base: ffi::sqlite3_vtab_cursor,
+#[derive(Default)]
+pub struct Cursor {
     /// Each read's rows (an in's: one a value), and the tag they were read by.
     reads: Vec<(Arc<Vec<Row>>, Option<String>)>,
     /// Rows of a read that an earlier one had.
@@ -370,253 +364,179 @@ impl Cursor {
     }
 }
 
-pub unsafe fn alloc(s: &str) -> *mut c_char {
-    let n = s.len();
-    let p = ffi::sqlite3_malloc(n as c_int + 1) as *mut u8;
-    if !p.is_null() {
-        std::ptr::copy_nonoverlapping(s.as_ptr(), p, n);
-        *p.add(n) = 0;
+#[derive(Clone, Copy)]
+struct Pois;
+impl crate::vtab::Table for Pois {
+    type Cursor = Cursor;
+    fn name(self) -> &'static CStr {
+        c"pois"
     }
-    p as *mut c_char
-}
-pub fn caught<T>(f: impl FnOnce() -> Res<T>) -> Res<T> {
-    catch_unwind(AssertUnwindSafe(f)).unwrap_or_else(|_| Err("the engine failed: a bug, or data it can't read".into()))
-}
-pub unsafe fn ret(vt: *mut ffi::sqlite3_vtab, r: Res<()>) -> c_int {
-    match r {
-        Ok(()) => ffi::SQLITE_OK,
-        Err(e) => {
-            ffi::sqlite3_free((*vt).zErrMsg as *mut c_void);
-            (*vt).zErrMsg = alloc(&e);
-            ffi::SQLITE_ERROR
-        }
+    fn schema(self) -> &'static CStr {
+        SCHEMA
     }
-}
-pub unsafe fn text(v: *mut ffi::sqlite3_value) -> Option<String> {
-    if ffi::sqlite3_value_type(v) == ffi::SQLITE_NULL {
-        return None;
+    fn takes(self, _: c_int) -> bool {
+        true
     }
-    let p = ffi::sqlite3_value_text(v);
-    let n = ffi::sqlite3_value_bytes(v) as usize;
-    Some(if p.is_null() { String::new() } else { String::from_utf8_lossy(std::slice::from_raw_parts(p, n)).into_owned() })
-}
-pub unsafe fn result_text(ctx: *mut ffi::sqlite3_context, s: &str) {
-    ffi::sqlite3_result_text(ctx, s.as_ptr() as *const c_char, s.len() as c_int, ffi::SQLITE_TRANSIENT());
-}
-pub unsafe fn result_error(ctx: *mut ffi::sqlite3_context, s: &str) {
-    ffi::sqlite3_result_error(ctx, s.as_ptr() as *const c_char, s.len() as c_int);
-}
-
-unsafe extern "C" fn connect(db: *mut ffi::sqlite3, aux: *mut c_void, _: c_int, _: *const *const c_char, out: *mut *mut ffi::sqlite3_vtab, _: *mut *mut c_char) -> c_int {
-    let rc = ffi::sqlite3_declare_vtab(db, SCHEMA.as_ptr());
-    if rc == ffi::SQLITE_OK {
-        *out = Box::into_raw(Box::new(Table { base: std::mem::zeroed(), e: aux as *const Engine })) as *mut ffi::sqlite3_vtab;
-    }
-    rc
-}
-unsafe extern "C" fn disconnect(vt: *mut ffi::sqlite3_vtab) -> c_int {
-    drop(Box::from_raw(vt as *mut Table));
-    ffi::SQLITE_OK
-}
-unsafe extern "C" fn open(_: *mut ffi::sqlite3_vtab, out: *mut *mut ffi::sqlite3_vtab_cursor) -> c_int {
-    *out = Box::into_raw(Box::new(Cursor { base: std::mem::zeroed(), reads: Vec::new(), seen: Default::default(), read: 0, i: 0 })) as *mut ffi::sqlite3_vtab_cursor;
-    ffi::SQLITE_OK
-}
-unsafe extern "C" fn close(c: *mut ffi::sqlite3_vtab_cursor) -> c_int {
-    drop(Box::from_raw(c as *mut Cursor));
-    ffi::SQLITE_OK
-}
-
-/// The plan: a letter for each argument filter gets. t a tag (_tag =), T an in of them, h
-/// has_tag, w within, i intersects, x and X lon at least and at most, y and Y lat.
-unsafe extern "C" fn best_index(_: *mut ffi::sqlite3_vtab, info: *mut ffi::sqlite3_index_info) -> c_int {
-    let ii = &mut *info;
-    let n = ii.nConstraint as usize;
-    let mut plan = String::new();
-    for i in 0..n {
-        let c = &*ii.aConstraint.add(i);
-        if c.usable == 0 {
-            continue;
-        }
-        let op = c.op as c_int;
-        let (up, down) = (op == ffi::SQLITE_INDEX_CONSTRAINT_GE as c_int || op == ffi::SQLITE_INDEX_CONSTRAINT_GT as c_int, op == ffi::SQLITE_INDEX_CONSTRAINT_LE as c_int || op == ffi::SQLITE_INDEX_CONSTRAINT_LT as c_int);
-        let eq = op == ffi::SQLITE_INDEX_CONSTRAINT_EQ as c_int;
-        let binary = || CStr::from_ptr(ffi::sqlite3_vtab_collation(info, i as c_int)).to_bytes().eq_ignore_ascii_case(b"binary");
-        let (l, ours) = match c.iColumn {
-            LON if up || (eq && !plan.contains('x')) => ('x', false),
-            LON if down => ('X', false),
-            LAT if up || (eq && !plan.contains('y')) => ('y', false),
-            LAT if down => ('Y', false),
-            GEOM if op == WITHIN && !plan.contains('w') => ('w', true),
-            SHAPE if op == INTERSECTS && !plan.contains('i') => ('i', true),
-            TAGS if op == HAS_TAG => ('h', true),
-            TAG if eq && binary() => {
-                let many = ffi::sqlite3_vtab_in(info, i as c_int, -1) != 0;
-                if many {
-                    ffi::sqlite3_vtab_in(info, i as c_int, 1);
-                }
-                (if many { 'T' } else { 't' }, true)
+    /// t a tag (_tag =), T an in of them, h has_tag, w within, i intersects, and Bounds'.
+    unsafe fn plan(self, info: *mut ffi::sqlite3_index_info) -> String {
+        let ii = &mut *info;
+        let mut plan = String::new();
+        for i in 0..ii.nConstraint as usize {
+            let c = &*ii.aConstraint.add(i);
+            if c.usable == 0 {
+                continue;
             }
-            _ => continue,
+            let op = c.op as c_int;
+            let ((up, down), eq) = (bounds(op), op == EQ);
+            let (l, ours) = match c.iColumn {
+                LON if up || (eq && !plan.contains('x')) => ('x', false),
+                LON if down => ('X', false),
+                LAT if up || (eq && !plan.contains('y')) => ('y', false),
+                LAT if down => ('Y', false),
+                GEOM if op == WITHIN && !plan.contains('w') => ('w', true),
+                SHAPE if op == INTERSECTS && !plan.contains('i') => ('i', true),
+                TAGS if op == HAS_TAG => ('h', true),
+                TAG if eq && binary(info, i) => (if take_in(info, i) { 'T' } else { 't' }, true),
+                _ => continue,
+            };
+            plan.push(l);
+            let u = &mut *ii.aConstraintUsage.add(i);
+            u.argvIndex = plan.len() as c_int;
+            u.omit = ours as u8;
+        }
+        let tag = plan.contains(['t', 'T', 'h']);
+        let place = plan.contains(['w', 'i', 'x', 'X', 'y', 'Y']);
+        let k = 1.0 + plan.len() as f64;
+        ii.estimatedCost = match (tag, place) {
+            (true, true) => 100.0 / k,
+            (false, true) => 1e6 / k,
+            (true, false) => 1e9,
+            _ => 1e12,
         };
-        plan.push(l);
-        let u = &mut *ii.aConstraintUsage.add(i);
-        u.argvIndex = plan.len() as c_int;
-        u.omit = ours as u8;
+        ii.estimatedRows = 10000;
+        plan
     }
-    let tag = plan.contains(['t', 'T', 'h']);
-    let place = plan.contains(['w', 'i', 'x', 'X', 'y', 'Y']);
-    let k = 1.0 + plan.len() as f64;
-    ii.estimatedCost = match (tag, place) {
-        (true, true) => 100.0 / k,
-        (false, true) => 1e6 / k,
-        (true, false) => 1e9,
-        _ => 1e12,
-    };
-    ii.estimatedRows = 10000;
-    ii.idxStr = alloc(&plan);
-    ii.needToFreeIdxStr = 1;
-    ffi::SQLITE_OK
-}
 
-unsafe extern "C" fn filter(cur: *mut ffi::sqlite3_vtab_cursor, _: c_int, plan: *const c_char, _: c_int, argv: *mut *mut ffi::sqlite3_value) -> c_int {
-    let c = &mut *(cur as *mut Cursor);
-    let vt = c.base.pVtab;
-    let e = &*(*(vt as *mut Table)).e;
-    c.reads.clear();
-    c.seen.clear();
-    (c.read, c.i) = (0, 0);
-    let plan = CStr::from_ptr(plan).to_string_lossy();
-    let r = caught(|| {
-        let (mut tags, mut each, mut read_by) = (Vec::new(), None::<Vec<String>>, None);
-        let (mut b, mut boxed, mut place, mut reach) = ([-180.0, -90.0, 180.0, 90.0f64], false, None, None);
-        for (i, l) in plan.chars().enumerate() {
-            let v = *argv.add(i);
+    unsafe fn filter(self, e: &'static Engine, c: &mut Cursor, _: c_int, plan: &[u8], args: &[Value]) -> Res<()> {
+        *c = Cursor::default();
+        let (mut asked, mut place, mut reach) = (Tagged::default(), None, None);
+        let mut b = Bounds::default();
+        for (l, &v) in plan.iter().zip(args) {
             // (= NULL: no rows.)
-            if ffi::sqlite3_value_type(v) == ffi::SQLITE_NULL && l != 'T' {
+            if ffi::sqlite3_value_type(v) == ffi::SQLITE_NULL && *l != b'T' {
                 return Ok(());
             }
             match l {
-                't' | 'h' => {
-                    let s = text(v).unwrap_or_default();
-                    tags.push(Tag::parse(&s));
-                    if l == 't' {
-                        read_by = Some(s);
-                    }
-                }
-                'T' => {
-                    let (mut p, mut vals) = (std::ptr::null_mut(), Vec::new());
-                    let mut rc = ffi::sqlite3_vtab_in_first(v, &mut p);
-                    while rc == ffi::SQLITE_OK && !p.is_null() {
-                        vals.extend(text(p));
-                        rc = ffi::sqlite3_vtab_in_next(v, &mut p);
-                    }
-                    each = Some(match each {
-                        None => vals,
-                        Some(was) => was.into_iter().filter(|v| vals.contains(v)).collect(),
-                    });
-                }
-                'w' => place = text(v),
-                'i' => reach = text(v),
-                _ => {
-                    // (A number, or text SQLite's compare puts after every number: its to test.)
-                    boxed = true;
-                    if ffi::sqlite3_value_numeric_type(v) == ffi::SQLITE_TEXT {
-                        continue;
-                    }
-                    let n = ffi::sqlite3_value_double(v);
-                    match l {
-                        'x' => b[0] = b[0].max(n),
-                        'y' => b[1] = b[1].max(n),
-                        'X' => b[2] = b[2].min(n),
-                        _ => b[3] = b[3].min(n),
-                    }
-                }
+                b'w' => place = text(v),
+                b'i' => reach = text(v),
+                b't' | b'h' | b'T' => asked.and(*l, v),
+                _ => b.and(*l, v),
             }
         }
-        let bbox = boxed.then_some(b);
-        if tags.is_empty() && each.is_none() && place.is_none() && reach.is_none() && !boxed {
+        if asked.none() && place.is_none() && reach.is_none() && b.0.is_none() {
             return Err(NEEDS.into());
         }
-        match each {
-            None => c.reads.push((e.rows(tags, bbox, place, reach)?, read_by)),
-            Some(vals) => {
-                for v in vals {
-                    let mut tags = tags.clone();
-                    tags.push(Tag::parse(&v));
-                    c.reads.push((e.rows(tags, bbox, place.clone(), reach.clone())?, Some(v)));
-                }
-            }
+        for (tags, by) in asked.each() {
+            c.reads.push((e.rows(tags, b.0, place.clone(), reach.clone())?, by));
         }
         c.settle();
         Ok(())
-    });
-    ret(vt, r)
-}
-unsafe extern "C" fn next(cur: *mut ffi::sqlite3_vtab_cursor) -> c_int {
-    let c = &mut *(cur as *mut Cursor);
-    c.i += 1;
-    c.settle();
-    ffi::SQLITE_OK
-}
-unsafe extern "C" fn eof(cur: *mut ffi::sqlite3_vtab_cursor) -> c_int {
-    let c = &*(cur as *mut Cursor);
-    (c.read >= c.reads.len()) as c_int
-}
-unsafe extern "C" fn rowid(cur: *mut ffi::sqlite3_vtab_cursor, out: *mut i64) -> c_int {
-    let c = &*(cur as *mut Cursor);
-    let r = c.reads[c.read].0[c.i].rec();
-    *out = r.id * 4 + r.t as i64;
-    ffi::SQLITE_OK
-}
-unsafe extern "C" fn column(cur: *mut ffi::sqlite3_vtab_cursor, ctx: *mut ffi::sqlite3_context, col: c_int) -> c_int {
-    let c = &*(cur as *mut Cursor);
-    let e = &*(*(c.base.pVtab as *mut Table)).e;
-    let (rows, read_by) = &c.reads[c.read];
-    let r = &rows[c.i];
-    let rec = r.rec();
-    let done = caught(|| {
-        match col {
-            0 => match r.tile.get(rec, "name").filter(|n| !n.is_empty()) {
-                Some(n) => result_text(ctx, &n),
-                None => ffi::sqlite3_result_null(ctx),
-            },
-            1 => result_text(ctx, &format!("{}{}", LETTER[rec.t as usize], rec.id)),
-            2 => result_text(ctx, &tags_json(r)),
-            3 => ffi::sqlite3_result_int64(ctx, r.tile.get(rec, "@pop").and_then(|v| v.parse().ok()).unwrap_or(0)),
-            4 => ffi::sqlite3_result_double(ctx, e.size(r)?),
-            5 => ffi::sqlite3_result_double(ctx, r.x as f64 / 1e7),
-            6 => ffi::sqlite3_result_double(ctx, r.y as f64 / 1e7),
-            7 => result_text(ctx, &point_json(r.x, r.y)),
-            8 => match e.shape(r)? {
-                Some(g) => {
-                    let mut s = String::new();
-                    geojson(&mut s, g.geom());
-                    result_text(ctx, &s);
-                }
-                None if rec.t == 0 => {
-                    let mut s = String::new();
-                    geojson(&mut s, &Geom::Point(rec.p.unwrap_or([0.0, 0.0])));
-                    result_text(ctx, &s);
-                }
-                None => ffi::sqlite3_result_null(ctx),
-            },
-            9 | 10 => result_text(ctx, &links_json(r, col, None)),
-            11 => result_text(ctx, &links_json(r, col, if rec.links.junctions.is_empty() { None } else { e.shape(r)? })),
-            _ => match read_by {
-                Some(t) => result_text(ctx, t),
-                None => ffi::sqlite3_result_null(ctx),
-            },
-        }
-        Ok(())
-    });
-    if let Err(e) = done {
-        result_error(ctx, &e);
-        return ffi::SQLITE_ERROR;
     }
-    ffi::SQLITE_OK
+    fn next(self, _: &'static Engine, c: &mut Cursor) -> Res<()> {
+        c.i += 1;
+        c.settle();
+        Ok(())
+    }
+    fn eof(self, c: &Cursor) -> bool {
+        c.read >= c.reads.len()
+    }
+    fn rowid(self, c: &Cursor) -> i64 {
+        let r = c.reads[c.read].0[c.i].rec();
+        r.id * 4 + r.t as i64
+    }
+    unsafe fn column(self, e: &'static Engine, c: &mut Cursor, ctx: Ctx, col: c_int) -> Res<()> {
+        let (rows, read_by) = &c.reads[c.read];
+        if col == TAG {
+            result_said(ctx, read_by.as_deref().unwrap_or(""));
+            return Ok(());
+        }
+        pois_column(e, &rows[c.i], ctx, col)
+    }
 }
 
+/// The tags a plan's letters say: t a tag (_tag =), T an in of them, h has_tag.
+#[derive(Default)]
+pub struct Tagged {
+    tags: Vec<Tag>,
+    in_: Option<Vec<String>>,
+    by: Option<String>,
+}
+impl Tagged {
+    pub unsafe fn and(&mut self, letter: u8, v: Value) {
+        if letter == b'T' {
+            let vals = each_in(v);
+            self.in_ = Some(match self.in_.take() {
+                None => vals,
+                Some(was) => was.into_iter().filter(|v| vals.contains(v)).collect(),
+            });
+            return;
+        }
+        let s = text(v).unwrap_or_default();
+        self.tags.push(Tag::parse(&s));
+        if letter == b't' {
+            self.by = Some(s);
+        }
+    }
+    pub fn none(&self) -> bool {
+        self.tags.is_empty() && self.in_.is_none()
+    }
+    /// Each read's (an in's: one a value), and the tag it's by.
+    pub fn each(self) -> Vec<(Vec<Tag>, Option<String>)> {
+        match self.in_ {
+            None => vec![(self.tags, self.by)],
+            Some(vals) => vals.into_iter().map(|v| {
+                let mut tags = self.tags.clone();
+                tags.push(Tag::parse(&v));
+                (tags, Some(v))
+            }).collect(),
+        }
+    }
+}
+
+/// A feature's column, by pois' schema.
+pub unsafe fn pois_column(e: &Engine, r: &Row, ctx: Ctx, col: c_int) -> Res<()> {
+    let rec = r.rec();
+    match col {
+        0 => match r.tile.get(rec, "name").filter(|n| !n.is_empty()) {
+            Some(n) => result_text(ctx, &n),
+            None => ffi::sqlite3_result_null(ctx),
+        },
+        1 => result_text(ctx, &format!("{}{}", LETTER[rec.t as usize], rec.id)),
+        2 => result_text(ctx, &tags_json(r)),
+        3 => ffi::sqlite3_result_int64(ctx, r.tile.get(rec, "@pop").and_then(|v| v.parse().ok()).unwrap_or(0)),
+        4 => ffi::sqlite3_result_double(ctx, e.size(r)?),
+        5 => ffi::sqlite3_result_double(ctx, r.x as f64 / 1e7),
+        6 => ffi::sqlite3_result_double(ctx, r.y as f64 / 1e7),
+        7 => result_text(ctx, &point_json(r.x, r.y)),
+        8 => match e.shape(r)? {
+            Some(g) => {
+                let mut s = String::new();
+                geojson(&mut s, g.geom());
+                result_text(ctx, &s);
+            }
+            None if rec.t == 0 => {
+                let mut s = String::new();
+                geojson(&mut s, &Geom::Point(rec.p.unwrap_or([0.0, 0.0])));
+                result_text(ctx, &s);
+            }
+            None => ffi::sqlite3_result_null(ctx),
+        },
+        9 | 10 => result_text(ctx, &links_json(r, col, None)),
+        11 => result_text(ctx, &links_json(r, col, if rec.links.junctions.is_empty() { None } else { e.shape(r)? })),
+        _ => ffi::sqlite3_result_null(ctx),
+    }
+    Ok(())
+}
 /// The GeoJSON of a point in 1e-7 degrees.
 pub fn point_json(x: i32, y: i32) -> String {
     let mut s = String::from("{\"type\":\"Point\",\"coordinates\":[");
@@ -627,7 +547,7 @@ pub fn point_json(x: i32, y: i32) -> String {
     s
 }
 /// A point's GeoJSON as [lon, lat].
-fn point_of(geom: &str) -> Option<Pt> {
+pub fn point_of(geom: &str) -> Option<Pt> {
     let xy = |c: &str| { let (x, y) = c.split_once(',')?; Some([x.parse().ok()?, y.parse().ok()?]) };
     if let Some(p) = geom.strip_prefix("{\"type\":\"Point\",\"coordinates\":[").and_then(|g| g.strip_suffix("]}")).and_then(xy) {
         return Some(p);
@@ -637,7 +557,7 @@ fn point_of(geom: &str) -> Option<Pt> {
 }
 
 // The same tests row by row, where the table doesn't take them as conditions.
-unsafe extern "C" fn within_fn(ctx: *mut ffi::sqlite3_context, _: c_int, argv: *mut *mut ffi::sqlite3_value) {
+pub unsafe extern "C" fn within_fn(ctx: *mut ffi::sqlite3_context, _: c_int, argv: *mut *mut ffi::sqlite3_value) {
     let e = &*(ffi::sqlite3_user_data(ctx) as *const Engine);
     let (geom, place) = (text(*argv), text(*argv.add(1)));
     let r = caught(|| match (geom.as_deref().and_then(point_of), place) {
@@ -649,7 +569,7 @@ unsafe extern "C" fn within_fn(ctx: *mut ffi::sqlite3_context, _: c_int, argv: *
         Err(e) => result_error(ctx, &e),
     }
 }
-unsafe extern "C" fn has_tag_fn(ctx: *mut ffi::sqlite3_context, _: c_int, argv: *mut *mut ffi::sqlite3_value) {
+pub unsafe extern "C" fn has_tag_fn(ctx: *mut ffi::sqlite3_context, _: c_int, argv: *mut *mut ffi::sqlite3_value) {
     // (tag_is: its value as it is, no * nor ~.)
     let exact = !ffi::sqlite3_user_data(ctx).is_null();
     let (Some(tags), Some(tag)) = (text(*argv), text(*argv.add(1))) else { return ffi::sqlite3_result_null(ctx) };
@@ -751,7 +671,7 @@ unsafe extern "C" fn outline_fn(ctx: *mut ffi::sqlite3_context, _: c_int, argv: 
         None => Ok(None),
     }));
 }
-unsafe extern "C" fn intersects_fn(ctx: *mut ffi::sqlite3_context, _: c_int, argv: *mut *mut ffi::sqlite3_value) {
+pub unsafe extern "C" fn intersects_fn(ctx: *mut ffi::sqlite3_context, _: c_int, argv: *mut *mut ffi::sqlite3_value) {
     let e = &*(ffi::sqlite3_user_data(ctx) as *const Engine);
     let (Some(g), Some(place)) = (shape_at(*argv).filter(Any::real), text(*argv.add(1))) else { return ffi::sqlite3_result_null(ctx) };
     match caught(|| Ok(e.outline(&place).map_err(|e| e.replacen("within:", "intersects:", 1))?.meets(&g))) {
@@ -788,66 +708,22 @@ unsafe extern "C" fn collect_final(ctx: *mut ffi::sqlite3_context) {
     result(ctx, caught(|| Ok(Any::collect(gs).map(|g| g.json()))));
 }
 
-type Func = unsafe extern "C" fn(*mut ffi::sqlite3_context, c_int, *mut *mut ffi::sqlite3_value);
-pub unsafe extern "C" fn find_function(vt: *mut ffi::sqlite3_vtab, n: c_int, name: *const c_char, f: *mut Option<Func>, arg: *mut *mut c_void) -> c_int {
-    if n != 2 {
-        return 0;
-    }
-    let name = CStr::from_ptr(name).to_bytes().to_ascii_lowercase();
-    match &name[..] {
-        b"within" => {
-            *f = Some(within_fn);
-            *arg = (*(vt as *mut Table)).e as *mut c_void;
-            WITHIN
-        }
-        b"intersects" => {
-            *f = Some(intersects_fn);
-            *arg = (*(vt as *mut Table)).e as *mut c_void;
-            INTERSECTS
-        }
-        b"has_tag" | b"tag_is" => {
-            *f = Some(has_tag_fn);
-            *arg = if name == b"tag_is" { 1 as *mut c_void } else { std::ptr::null_mut() };
-            HAS_TAG
-        }
-        _ => 0,
-    }
-}
-
-static MODULE: OnceLock<Module> = OnceLock::new();
-struct Module(ffi::sqlite3_module);
-// SAFETY: functions and nulls, never written after it's made.
-unsafe impl Sync for Module {}
-unsafe impl Send for Module {}
-
+type Func = unsafe extern "C" fn(Ctx, c_int, *mut Value);
 /// pois and its functions, on a connection. The engine lasts as long as the process.
 pub fn add(db: &rusqlite::Connection, e: &'static Engine) -> Res<()> {
-    let m = MODULE.get_or_init(|| {
-        // SAFETY: a module of nulls is one with no methods.
-        let mut m: ffi::sqlite3_module = unsafe { std::mem::zeroed() };
-        m.iVersion = 1;
-        m.xConnect = Some(connect);
-        m.xBestIndex = Some(best_index);
-        m.xDisconnect = Some(disconnect);
-        m.xOpen = Some(open);
-        m.xClose = Some(close);
-        m.xFilter = Some(filter);
-        m.xNext = Some(next);
-        m.xEof = Some(eof);
-        m.xColumn = Some(column);
-        m.xRowid = Some(rowid);
-        m.xFindFunction = Some(find_function);
-        Module(m)
-    });
     let e_ = e;
     let e = e as *const Engine as *mut c_void;
     let det = ffi::SQLITE_UTF8 | ffi::SQLITE_DETERMINISTIC;
-    // SAFETY: the engine and the module are static, and each function reads only the arguments it's registered with.
+    // SAFETY: the engine is static, and each function reads only the arguments it's registered with.
     unsafe {
         let db = db.handle();
         let func = |name: &CStr, n: c_int, data: *mut c_void, f: Func| ffi::sqlite3_create_function_v2(db, name.as_ptr(), n, det, data, Some(f), None, None, None);
-        let mut rc = ffi::sqlite3_create_module_v2(db, c"pois".as_ptr(), &m.0, e, None);
-        rc |= crate::named::add(db, e_);
+        let mut rc = crate::vtab::add(db, e_, Pois);
+        for w in [Which::Names, Which::Addresses, Which::Crossings] {
+            rc |= crate::vtab::add(db, e_, w);
+        }
+        rc |= crate::vtab::add(db, e_, Junctions);
+        rc |= crate::vtab::add(db, e_, Nearest);
         rc |= func(c"within", 2, e, within_fn);
         rc |= func(c"has_tag", 2, std::ptr::null_mut(), has_tag_fn);
         rc |= func(c"tag_is", 2, 1 as *mut c_void, has_tag_fn);
