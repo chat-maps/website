@@ -1077,16 +1077,16 @@ pub fn run(src: &str, out: &str) {
         lap("boundaries written");
     }
     let in_tiles = rels.len();
-    let (rel_bytes, rel_index) = crate::relindex::encode(rels, crate::relindex::BLOCK);
-    std::fs::write(format!("{out}/relations.bin"), &rel_bytes).unwrap();
-    println!("relations: {} ({} in tiles), {:.2} MB in {} blocks", rel_index["count"], in_tiles, rel_bytes.len() as f64 / 1e6, rel_index["blocks"]);
+    // (In parts, #743's as tags.bin's: of at most part_max, PART_MAX.)
+    let (rel_index, rel_size) = crate::relindex::write(rels, crate::relindex::BLOCK, out, part_max);
+    println!("relations: {} ({} in tiles), {:.2} MB in {} blocks, {} parts", rel_index["count"], in_tiles, rel_size as f64 / 1e6, rel_index["blocks"], rel_index["parts"].as_array().unwrap().len());
     lap("relations written");
     let mut by_id: Vec<(&str, Map<String, Value>)> = Vec::new();
     for (sp, name) in spills.into_iter().zip(["nodes", "ways"]) {
         let spilled = sp.bytes;
         // (IDS_BLOCK and IDS_PAGE: ids a block and blocks a page, for a test's many pages.)
-        let ix = sp.encode(env_or("IDS_BLOCK", crate::relindex::IDS_BLOCK as f64) as usize, env_or("IDS_PAGE", crate::relindex::PAGE_BLOCKS as f64) as usize, &format!("{out}/{name}.bin"), &format!("{name}.bin"));
-        println!("{name}: {}, {:.2} MB in {} blocks, {} pages; {:.2} MB spilled", ix["count"], std::fs::metadata(format!("{out}/{name}.bin")).unwrap().len() as f64 / 1e6, ix["blocks"], ix["pages"], spilled as f64 / 1e6);
+        let (ix, size) = sp.encode(env_or("IDS_BLOCK", crate::relindex::IDS_BLOCK as f64) as usize, env_or("IDS_PAGE", crate::relindex::PAGE_BLOCKS as f64) as usize, out, name, part_max);
+        println!("{name}: {}, {:.2} MB in {} blocks, {} pages, {} parts; {:.2} MB spilled", ix["count"], size as f64 / 1e6, ix["blocks"], ix["pages"], ix["parts"].as_array().unwrap().len(), spilled as f64 / 1e6);
         by_id.push((name, ix));
     }
     lap("nodes and ways written");

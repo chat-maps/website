@@ -161,6 +161,15 @@ export function shapesAnswer(fs, coarse, stats) {
 // kinds: a box of at least this many tiles reads the by-kind copy (js/goblin/kinds.js,
 // #333), where the sidecar has one and the query can; Infinity: never.
 // choose: and reading it is cheaper than the tiles (query's choose); false: whenever it can.
+// A piece of a file in parts (STEM.N.bin, each piece in one: tags.bin's, #743; relations.bin's,
+// ways.bin's and nodes.bin's), its offset `at` in them as one, `starts` each one's start:
+// [its part's file, where it is in it].
+function inParts(stem, starts, at) {
+  let lo = 0, hi = starts.length - 1;
+  while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (starts[mid] <= at) lo = mid; else hi = mid - 1; }
+  return [`${stem}.${lo}.bin`, at - starts[lo]];
+}
+
 export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cacheSize = 1024, cacheBytes = Infinity, bust = false, columns = COLUMN_TILES, kinds: kindTiles = KIND_TILES, longList = LONG_LIST, longDirectory = LONG_DIRECTORY, areas: useAreas = true, choose: choosing = true, tilePieces = true, lazy = false } = {}) {
   const res = await fetchFn(`${base}/index.json`);
   if (!res.ok) throw new Error(`goblin: ${base}/index.json: HTTP ${res.status}`);
@@ -956,11 +965,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   // (Version 2, #743: in parts, tags.N.bin, each piece in one.)
   const TAGS = hasKinds && index.kinds?.tags?.version === 2 && !index.region ? index.kinds.tags : null;
   // A piece's file, and where it is in it.
-  const tagsAt = (at) => {
-    let lo = 0, hi = TAGS.parts.length - 1;
-    while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (TAGS.parts[mid] <= at) lo = mid; else hi = mid - 1; }
-    return [`tags.${lo}.bin`, at - TAGS.parts[lo]];
-  };
+  const tagsAt = (at) => inParts("tags", TAGS.parts, at);
   // A piece of tags.bin, gunzipped, cached; its read in reads.
   const tagsRead = (reads, what, key, at, length) => {
     const entry = [`${base}|${what} ${at}`, length, !cache.has(key)];
@@ -1444,7 +1449,10 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
         const entry = [`${base}|${what} ${at}`, length, fresh];
         reads.push(entry);
         return cached(key, async () => {
-          const r = await rangeOf(what, rel.file, at, length);
+          // (In parts, relations.N.bin…: the build's since its ways.bin, 1 GB, came whole
+          // for a range, as tags.bin's did, #743. Before: one file.)
+          const [f, inFile] = rel.parts ? inParts(file, rel.parts, at) : [rel.file, at];
+          const r = await rangeOf(what, f, inFile, length);
           if (r.fromCache) entry[2] = false;
           return gunzipBytes(r.bytes);
         });

@@ -16,8 +16,12 @@
 //!   its block in that theme (themed's BLOCK, #724: its place + 1; 0, a theme not in
 //!   blocks), so a lookup reads that block, not the theme's every one.
 //! Every number a varint (7 bits a byte, low first; the top bit: more).
-//! index.json says where: "relations": { file, root (its length), count, blocks, block:
+//! index.json says where: "relations": { parts, root (its length), count, blocks, block:
 //! true }. (Without block, an older build's: two numbers a relation, no block.)
+//! In parts (#743's, as tags.bin's), relations.0.bin, relations.1.bin…, of at most themed's PART_MAX
+//! (Parts), cut between pieces (the root, each page, each block): `parts`, each one's
+//! start, its offsets above in the parts as one. (Before: one file, `file`. Cloudflare
+//! keeps no file over 512 MB, and sent the planet's ways.bin, 1 GB, whole for a range.)
 
 use serde_json::{Map, Value};
 
@@ -71,8 +75,56 @@ pub fn raw(mut rels: Vec<(i64, u64, u32)>, block: usize) -> (Vec<u8>, Vec<Vec<u8
     (root, blocks, rels.len())
 }
 
-/// The file's bytes, and what index.json says of it (raw's rels).
-pub fn encode(rels: Vec<(i64, u64, u32)>, block: usize) -> (Vec<u8>, Map<String, Value>) {
+/// Pieces into parts, DIR/STEM.0.bin, STEM.1.bin…, each at most `max` bytes (a piece bigger
+/// than that, a part of its own), a piece in one part; and each part's start, the pieces'
+/// offsets as one file. Removes STEM.bin and every STEM.N.bin there first, an earlier build's.
+pub struct Parts {
+    dir: String,
+    stem: String,
+    max: usize,
+    w: Option<std::io::BufWriter<std::fs::File>>,
+    len: usize,
+    at: u64,
+    pub starts: Vec<u64>,
+}
+impl Parts {
+    pub fn new(dir: &str, stem: &str, max: usize) -> Parts {
+        let _ = std::fs::remove_file(format!("{dir}/{stem}.bin"));
+        for i in 0.. {
+            if std::fs::remove_file(format!("{dir}/{stem}.{i}.bin")).is_err() {
+                break;
+            }
+        }
+        Parts { dir: dir.into(), stem: stem.into(), max, w: None, len: 0, at: 0, starts: Vec::new() }
+    }
+    pub fn add(&mut self, piece: &[u8]) {
+        use std::io::Write;
+        if self.w.is_none() || (self.len > 0 && self.len + piece.len() > self.max) {
+            if let Some(mut w) = self.w.take() {
+                w.flush().unwrap();
+            }
+            let i = self.starts.len();
+            self.w = Some(std::io::BufWriter::new(std::fs::File::create(format!("{}/{}.{i}.bin", self.dir, self.stem)).unwrap()));
+            self.starts.push(self.at);
+            self.len = 0;
+        }
+        self.w.as_mut().unwrap().write_all(piece).unwrap();
+        self.len += piece.len();
+        self.at += piece.len() as u64;
+    }
+    /// Each part's start; its size in all.
+    pub fn finish(mut self) -> (Vec<u64>, u64) {
+        use std::io::Write;
+        if let Some(mut w) = self.w.take() {
+            w.flush().unwrap();
+        }
+        (self.starts, self.at)
+    }
+}
+
+/// Its pieces' bytes, in order (the root, then each block), and what index.json says of it
+/// but its parts (raw's rels).
+pub fn encode(rels: Vec<(i64, u64, u32)>, block: usize) -> (Vec<Vec<u8>>, Map<String, Value>) {
     let (first_gaps, raw_blocks, count) = raw(rels, block);
     let blocks: Vec<Vec<u8>> = { use rayon::prelude::*; raw_blocks.par_iter().map(|b| crate::gzip::pack(b)).collect() };
     // (The root: the count, then each block's first id's gap and its length, gzipped.)
@@ -84,17 +136,26 @@ pub fn encode(rels: Vec<(i64, u64, u32)>, block: usize) -> (Vec<u8>, Map<String,
         put(&mut root, b.len() as u64);
     }
     let root = crate::gzip::pack(&root);
-    let mut bytes = root.clone();
-    for b in &blocks {
-        bytes.extend_from_slice(b);
-    }
     let mut m = Map::new();
-    m.insert("file".into(), "relations.bin".into());
     m.insert("root".into(), root.len().into());
     m.insert("count".into(), count.into());
     m.insert("blocks".into(), blocks.len().into());
     m.insert("block".into(), true.into());
-    (bytes, m)
+    let mut pieces = vec![root];
+    pieces.extend(blocks);
+    (pieces, m)
+}
+
+/// relations.N.bin into `dir`: what index.json says of them, and their size.
+pub fn write(rels: Vec<(i64, u64, u32)>, block: usize, dir: &str, part_max: usize) -> (Map<String, Value>, u64) {
+    let (pieces, mut m) = encode(rels, block);
+    let mut parts = Parts::new(dir, "relations", part_max);
+    for p in &pieces {
+        parts.add(p);
+    }
+    let (starts, size) = parts.finish();
+    m.insert("parts".into(), starts.into());
+    (m, size)
 }
 
 // ---------- ways.bin and nodes.bin (#798) ----------
@@ -109,7 +170,9 @@ pub fn encode(rels: Vec<(i64, u64, u32)>, block: usize) -> (Vec<u8>, Map<String,
 //   page: as relations.bin's root: the count of its blocks, then each one's first id (its
 //   gap from the one before's, the first's from 0) and its length. Its blocks follow those
 //   of the pages before it, after every page.
-// index.json: "ways", "nodes": { file, top (its length), pages, count, blocks, block: true }.
+// index.json: "ways", "nodes": { parts, top (its length), pages, count, blocks, block: true }.
+// In parts as relations.bin's: ways.N.bin, nodes.N.bin, cut between the top, each page and
+// each block.
 // Too many to hold while the tiles are written (the planet's ~1.5 billion): spilled to
 // files by id (Spill), each read and sorted in turn. In a file, a tile's ids as a run: its
 // code and their count, then each by id, its gap from the one before (the first's from 0),
@@ -155,13 +218,14 @@ impl Spill {
             self.bytes += out.len() as u64;
         }
     }
-    /// Writes `path` (its name in index.json: `file`) from them, IDS_BLOCK (block) an
-    /// encoded block and PAGE_BLOCKS (page) a page; its files removed. What index.json says.
-    pub fn encode(self, block: usize, page: usize, path: &str, file: &str) -> Map<String, Value> {
+    /// Writes DIR/STEM.N.bin (Parts, at most part_max each) from them, IDS_BLOCK (block) an
+    /// encoded block and PAGE_BLOCKS (page) a page; its files removed. What index.json
+    /// says, and their size.
+    pub fn encode(self, block: usize, page: usize, dir_out: &str, stem: &str, part_max: usize) -> (Map<String, Value>, u64) {
         use rayon::prelude::*;
         use std::io::Write;
         let Spill { dir, files, .. } = self;
-        let tmp = format!("{path}.blocks");
+        let tmp = format!("{dir_out}/{stem}.blocks");
         let mut bw = std::io::BufWriter::new(std::fs::File::create(&tmp).unwrap());
         let mut heads: Vec<(i64, usize)> = Vec::new(); // each block's first id and length
         let mut count = 0usize;
@@ -242,22 +306,32 @@ impl Spill {
             pages.push(gz);
         }
         let top = crate::gzip::pack(&top_raw);
-        let mut fw = std::io::BufWriter::new(std::fs::File::create(path).unwrap());
-        fw.write_all(&top).unwrap();
+        let mut parts = Parts::new(dir_out, stem, part_max);
+        parts.add(&top);
         for p in &pages {
-            fw.write_all(p).unwrap();
+            parts.add(p);
         }
-        std::io::copy(&mut std::fs::File::open(&tmp).unwrap(), &mut fw).unwrap();
-        fw.flush().unwrap();
+        // (The blocks, from where they were spilled: each by its length.)
+        {
+            use std::io::Read;
+            let mut br = std::io::BufReader::new(std::fs::File::open(&tmp).unwrap());
+            let mut buf = Vec::new();
+            for &(_, len) in &heads {
+                buf.resize(len, 0);
+                br.read_exact(&mut buf).unwrap();
+                parts.add(&buf);
+            }
+        }
         std::fs::remove_file(&tmp).unwrap();
+        let (starts, size) = parts.finish();
         let mut m = Map::new();
-        m.insert("file".into(), file.into());
+        m.insert("parts".into(), starts.into());
         m.insert("top".into(), top.len().into());
         m.insert("pages".into(), pages.len().into());
         m.insert("count".into(), count.into());
         m.insert("blocks".into(), heads.len().into());
         m.insert("block".into(), true.into());
-        m
+        (m, size)
     }
 }
 
@@ -304,10 +378,19 @@ mod tests {
         for (c, ids) in &tiles {
             s.tile(*c, ids);
         }
-        let path = format!("{d}/ways.bin");
-        let m = s.encode(2, 2, &path, "ways.bin");
+        // (Parts of 1 byte: each piece a part of its own.)
+        std::fs::write(format!("{d}/ways.bin"), b"an earlier build's").unwrap();
+        let (m, size) = s.encode(2, 2, &d, "ways", 1);
         assert_eq!((m["count"].as_u64(), m["blocks"].as_u64(), m["pages"].as_u64()), (Some(7), Some(4), Some(2)));
-        let bytes = std::fs::read(&path).unwrap();
+        assert!(!std::path::Path::new(&format!("{d}/ways.bin")).exists());
+        let starts: Vec<u64> = m["parts"].as_array().unwrap().iter().map(|v| v.as_u64().unwrap()).collect();
+        assert_eq!(starts.len(), 1 + 2 + 4);
+        let mut bytes = Vec::new();
+        for (i, &st) in starts.iter().enumerate() {
+            assert_eq!(st as usize, bytes.len());
+            bytes.extend(std::fs::read(format!("{d}/ways.{i}.bin")).unwrap());
+        }
+        assert_eq!(bytes.len() as u64, size);
         let k = m["top"].as_u64().unwrap() as usize;
         let t = varints(&gunzip(&bytes[..k]));
         assert_eq!(t[0], 2);
@@ -362,7 +445,8 @@ mod tests {
         assert_eq!(hex(&root), "020306");
         assert_eq!(hex(&blocks[0]), "0090050004e4c6801400");
         assert_eq!(hex(&blocks[1]), "00e685c00103b7843d0601");
-        let (bytes, m) = encode(sample(), 2);
+        let (pieces, m) = encode(sample(), 2);
+        let bytes = pieces.concat();
         assert_eq!((m["count"].as_u64(), m["blocks"].as_u64(), m["block"].as_bool()), (Some(4), Some(2), Some(true)));
         let k = m["root"].as_u64().unwrap() as usize;
         let r = varints(&gunzip(&bytes[..k]));
@@ -371,5 +455,27 @@ mod tests {
         assert_eq!(k + l0 + l1, bytes.len());
         assert_eq!(gunzip(&bytes[k..k + l0]), blocks[0]);
         assert_eq!(gunzip(&bytes[k + l0..]), blocks[1]);
+    }
+
+    // Pieces into parts: a piece in one part, a new one where it wouldn't fit, one bigger
+    // than a part alone; an earlier build's parts, more than these, gone.
+    #[test]
+    fn parts_cut_between_pieces() {
+        let dir = std::env::temp_dir().join(format!("parts-test-{}", std::process::id()));
+        let d = dir.to_str().unwrap().to_string();
+        std::fs::create_dir_all(&d).unwrap();
+        for i in 0..6 {
+            std::fs::write(format!("{d}/x.{i}.bin"), b"old").unwrap();
+        }
+        let mut p = Parts::new(&d, "x", 10);
+        for piece in [&b"aaaa"[..], b"bbbb", b"cc", b"dddddddddddddd", b"e"] {
+            p.add(piece);
+        }
+        let (starts, size) = p.finish();
+        assert_eq!((starts, size), (vec![0, 10, 24], 25));
+        let got: Vec<Vec<u8>> = (0..3).map(|i| std::fs::read(format!("{d}/x.{i}.bin")).unwrap()).collect();
+        assert_eq!(got, vec![b"aaaabbbbcc".to_vec(), b"dddddddddddddd".to_vec(), b"e".to_vec()]);
+        assert!(!std::path::Path::new(&format!("{d}/x.3.bin")).exists());
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 }
