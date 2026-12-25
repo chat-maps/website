@@ -7,6 +7,87 @@ What a planet build with `tools/goblin/pipeline.sh planet` costs, step by step, 
 
 Each build's record (`tools/goblin/baseline.sh`: its logs, index files, output sizes, machine and commit) is uploaded beside it, as `NAME-baseline`: https://files.furfle.com/site/goblin/planet-YYYYMMDD-baseline/.
 
+## 2026-12-24c: the packs alone: id files in parts, a bigger by-kind copy, no way names
+
+The packs alone: the name index's step was stopped part way, and the pages pair these packs with planet-names-20261224b's. On a planet a day newer than 2026-12-24b's (OSM revision 125202, from 125178), so its sizes compare code with code only roughly. The changes to the build since 2026-12-24b:
+- `relations.bin`, `ways.bin` and `nodes.bin` in 4 MB parts, as `tags.bin` (PR 1013): Cloudflare keeps no file over 512 MB, and once sent the whole 1 GB `ways.bin` for a range.
+- The by-kind copy holds more: some values of common keys (cycleways, steps, bus stops, traffic signals, street lamps, bike lanes), every railway and public transport feature, gates, power, sidewalks and rarer building types (PR 1011); and parents and junctions (PR 1008).
+- The tiles' way names dropped (PR 992).
+
+Not in it: PRs 1024 and 1026, which make the build faster, not different.
+
+All steps are compared with 2026-12-24b.
+
+- **Machine:** a fresh CPX42 (8 shared vCPUs, AMD EPYC Genoa), 15 GB of memory, no swap. Its disk: 224 GB of 301 GB used at the end. Slower than 2026-12-24b's: one core took 0.39-0.42 s for the trig check, against 0.31-0.33 s.
+- **Code:** commit `f61bc69`, with uncommitted changes (`dirty`).
+- **Input:** the planet GOB downloaded beforehand (72.9 GB).
+- **Total:** 2 h 47 min of steps, without the name index. The packs' upload, 6 min 22 s, ran beside the name index; checking them again on the rerun that uploaded their index, 1 min 51 s.
+- **Its files:** https://files.furfle.com/site/goblin/planet-20261224c-baseline/
+
+| Step | Time | Peak memory | 2026-12-24b | What it made |
+|---|---:|---:|---:|---|
+| gob | 20 s | 0.0 GB | 8 s, 0.0 GB | the planet GOB, already there |
+| qrank | 6 s | 0.0 GB | 5 s, 0.0 GB | QRank's SQLite copy, downloaded |
+| build | 49 min 6 s | **13.8 GB** | 37 min 41 s, 13.9 GB | the sidecar |
+| crossings | 5 min 7 s | 3.0 GB | 4 min 24 s, 2.9 GB | crossings.tsv, beside themed |
+| themed | 1 h 6 min 35 s | 10.8 GB | 50 min 59 s, 10.5 GB | packs: 59,240 tiles, 42.9 GB; ways.bin and nodes.bin: 1.4 GB in 361 parts |
+| cellparts | 55 s | 1.8 GB | 30 s, 1.8 GB | the packs' parts, cut at cells |
+| kinds | 43 min 6 s | **12.4 GB** | 21 min 48 s, 12.9 GB | the by-kind copy: 20.9 GB, and the named-areas copy: 2.5 GB; tags.bin: 0.89 GB in 226 parts |
+| columns | 1 min 8 s | 7.2 GB | 35 s, 7.0 GB | head columns |
+| tilesbin | 8 s | 1.0 GB | 5 s, 1.1 GB | tiles.bin, in pieces |
+| kindspieces | 6 s | 0.8 GB | 4 s, 0.8 GB | the by-kind directory, in pieces |
+| areas | 4 s | 0.3 GB | 2 s, 0.3 GB | areas for the name index |
+| names | stopped | | 24 min 58 s, 12.5 GB | none |
+| upload | 6 min 22 s | | 6 min 32 s | the packs, with rclone, beside names |
+
+Every step logged 0.0 cores of steal time.
+
+themed's parts: simplification logged 24 min in all (1,469 s, from 1,323 s); ways and nodes 3 min 9 s (189 s, from 120 s).
+
+kinds' parts:
+
+| Part of kinds | Time | 2026-12-24b |
+|---|---:|---:|
+| split (its log's clock at the last tile) | 23 min 43 s | 13 min 9 s |
+| the by-kind copy: trees and directories | 284.1 s | 128.4 s |
+| the by-kind copy: pack written | 48.7 s | 29.4 s |
+| tag index | 46.9 s | 24.6 s |
+| the named-areas copy: trees and directories | 17.6 s | 10.9 s |
+| the named-areas copy: pack written | 5.1 s | 3.5 s |
+
+### What it made
+
+| | Files | Size | 2026-12-24b |
+|---|---:|---:|---:|
+| Sidecar | 32,699 | 69.3 GB | 31,519, 65.9 GB |
+| … its packs | | 42.9 GB | 43.0 GB |
+| … the by-kind copy | | 20.9 GB | 17.5 GB |
+| … tags.bin | | 0.89 GB | 0.75 GB |
+| … the named-areas copy | | 2.5 GB | 2.5 GB |
+| … ways.bin and nodes.bin | | 1.4 GB | 1.4 GB |
+| … huge shapes' coarse outlines | | 0.36 GB | 0.36 GB |
+
+The packs by part, from themed's log:
+
+| Part | Size | 2026-12-24b |
+|---|---:|---:|
+| huge shapes | 4.51 GB | 4.51 GB |
+| roads | 11.69 GB | 11.69 GB |
+| land | 10.84 GB | 10.84 GB |
+| buildings | 8.98 GB | 8.97 GB |
+| poi | 3.47 GB | 3.47 GB |
+| routes | 1.65 GB | 1.65 GB |
+| heads | 0.59 GB | 0.59 GB |
+| addresses | 0.59 GB | 0.59 GB |
+| points | 0.56 GB | 0.56 GB |
+| way names | none | 0.16 GB |
+
+### Worth watching
+
+- **The by-kind copy is 3.4 GB (19%) bigger,** for what it now holds, and the tag index 0.14 GB. The packs lost the way names' 0.16 GB.
+- **kinds took twice as long** (43 min, from 22 min): its split 80% longer, its trees and directories 2.2 times. PR 1026 puts the trees and directories on every core.
+- **Everything else took 20-30% longer,** about as much slower as this machine's one core was (build 30%, themed 31%). The same build on 2026-12-24b's machine would say how much is the code.
+
 ## 2026-12-24b: simplified lines, huge shapes once, theme dictionaries, ways and nodes by id
 
 A full build, name index included, without PROFILE, on the same planet as 2026-12-24a (OSM revision 125178), so its sizes compare code with code. The changes to the build since 2026-12-24a:

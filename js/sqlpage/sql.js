@@ -33,7 +33,7 @@ const NAMES = named("names", "planet-names-20261224b");
 // The map's data (a goblin sidecar), for pois: the map's own (js/map/core/data.js GOBLIN_URL).
 // The requests' drawer, opened (localStorage): shut unless so.
 const LOG_OPEN = "sql-log-open";
-const GOBLIN = named("goblin", "planet-20261224b");
+const GOBLIN = named("goblin", "planet-20261224c");
 // On a local server, as the map (js/map/core/data.js): ?goblinurl= and ?namesurl=, a build
 // tools/serve.mjs --goblins serves (/goblins/<name>), in place of a name's (tools/bench/ours.mjs).
 const localUrl = (k) => {
