@@ -303,11 +303,15 @@ export const TABLES = {
     pushed: ["_tag", "osm"],
     // (= on name: tested after the read, not read by, #650.)
     tested: ["name"],
-    id: ["osm", "kind"],
+    // (A feature a row: osm alone, so SQLite's split of an or (MULTI-INDEX OR) has each once,
+    // as it tells rows apart by rowid. Not its kind, the tag a read found it by.)
+    id: ["osm"],
     needs: "a tag and a box: tags ->> 'amenity' = 'cafe' (or has_tag(tags, 'amenity=cafe'), or has_tag(tags, 'amenity') for any value) and within(geom, 'Kitchener') or lon and lat ranges; or, without a tag, any box, if every feature in it fits the read budget: within(geom, :viewport); or an id, anywhere: osm = 'r9940' (a relation's), 'w45' (a way's) or 'n12' (a node's); or a tag alone, anywhere. (intersects(shape, 'Seattle, WA') boxes it as within() does)",
     plan(c, bbox) {
-      // (_tag's tags, as the kind the build files each under.)
-      if (c._tag) { const { _tag, ...rest } = c; c = { ...rest, kind: _tag }; }
+      // (_tag's tags, as the kind the build files each under. Without a box, its =, as
+      // has_tag's: the tag index's, anywhere, as the test alone is read, #1021.)
+      if (c._tag && !bbox && c._tag.every((x) => x.op === "eq")) { const { _tag, ...rest } = c; c = { ...rest, tags: [...(rest.tags || []), ..._tag.map(({ v }) => ({ op: "has_tag", v }))] }; }
+      else if (c._tag) { const { _tag, ...rest } = c; c = { ...rest, kind: _tag }; }
       // (_tag in (…), its values at once, #880: each value's rules, one read of them all, a
       // feature that has any. Only biggest first takes them so, xBestIndex.)
       const list = c.kind?.find((x) => x.op === "in");
@@ -1195,7 +1199,7 @@ export function installTables(sqlite3, db, ask, scans) {
           const has = new Set(plan.filter(([c]) => t.pushed.includes(c)).map(([c]) => c));
           // A plan with what the table needs, cheap; without, dear (xFilter then says
           // what's missing), so SQLite takes any other first.
-          const enough = name === "pois" ? plan.some(([c, o]) => BOX.includes(c) || c === "geom" || c === "shape" || (c === "osm" && o === "eq") || (c === "tags" && o === "has_tag")) : name === "crossings" ? has.has("a") || has.has("b") : name === "addresses" ? plan.some(([c, o]) => (c === "number" && o === "eq") || BOX.includes(c) || c === "geom") : has.size > 0;
+          const enough = name === "pois" ? plan.some(([c, o]) => BOX.includes(c) || c === "geom" || c === "shape" || (c === "osm" && o === "eq") || (c === "tags" && o === "has_tag") || (c === "_tag" && o === "eq")) : name === "crossings" ? has.has("a") || has.has("b") : name === "addresses" ? plan.some(([c, o]) => (c === "number" && o === "eq") || BOX.includes(c) || c === "geom") : has.size > 0;
           // (pois with a box but no tag: every kind, if the box is small: dearer than with
           // one, so a join reads a tag's when it can.)
           const anyKind = name === "pois" && !has.has("_tag") && !plan.some(([c, o]) => c === "tags" && o === "has_tag");
