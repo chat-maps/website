@@ -93,6 +93,9 @@ test("one run of unknown words in a plain request is a name to look up", () => {
   const king = parseRequest(catalog, three(), "show burger king", [{ name: "King", context: "Ontario, Canada", osm: "r1", said: "king" }]);
   assert.deepEqual(king.area, ["King, Ontario, Canada"]);
   assert.deepEqual(king.alsoName, { name: "burger king", color: "", area: [] });
+  // Words that are together one thing: a kind first (#1023). Not one said twice.
+  assert.equal(parseRequest(catalog, emptySpec(), "bus routes").alsoName.kind, true);
+  assert.equal(parseRequest(catalog, emptySpec(), "pizza pizza").alsoName.kind, undefined);
   assert.equal(parseRequest(catalog, emptySpec(), "parks and schools").alsoName, undefined);
   assert.equal(parseRequest(catalog, three(), "show home depot").alsoName.name, "home depot");
   assert.equal(parseRequest(catalog, emptySpec(), "parks, schools").alsoName, undefined);

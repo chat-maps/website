@@ -296,6 +296,13 @@ test("things side by side tried as a name are marked as maybe one; unknown words
   assert.deepEqual(seen, [["bike lanes", true], ["walmarts", false], ["walmart", false]]);
 });
 
+test("the lookup is told which maybe-names are a kind of thing too (#1023)", async () => {
+  const seen = [];
+  const lookup = async (name, spec, opts) => (seen.push([name, !!opts?.kind]), null);
+  for (const text of ["bus routes", "burger king"]) await interpret({ catalog, spec: emptySpec(), text, fetch: noPlaces, lookup });
+  assert.deepEqual(seen, [["bus routes", true], ["burger king", false]]);
+});
+
 test("downtown: the area's downtown, not a name to look for (#88)", async () => {
   const spec = emptySpec();
   const asked = [];

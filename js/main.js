@@ -2873,7 +2873,7 @@ async function onSend() {
       return await (offered.items[0].remove ? removeLayer : addConcept)(offered.items, offered.text);
     }
     // Features by name, in the current area ("show the ixpress").
-    const lookup = async (name, spec, { maybe = false, like } = {}) => {
+    const lookup = async (name, spec, { maybe = false, kind = false, like } = {}) => {
       // (Its box is enough to know a big place: its outline only to look in.)
       if (!spec || !(await resolveArea({ later: maybe }))) return null;
       // Things that might be a name ("bike lanes"): not looked for in a big
@@ -2889,7 +2889,7 @@ async function onSend() {
       // area. Else the tiles, for a name that surely is one: an index built before routes
       // were (#406) hasn't the ixpress. Not for a maybe the index has none of (fromNameIndex).
       if (names) {
-        const got = await fromNameIndex(name, () => names.named(name, { bbox: state.spec.bbox, area }), { maybe, like, onError: (err) => logEvent("error", `name index: ${err.message}`) });
+        const got = await fromNameIndex(name, () => names.named(name, { bbox: state.spec.bbox, area }), { maybe, kind, like, onError: (err) => logEvent("error", `name index: ${err.message}`) });
         namesRead(`“${name}”: ${got.found} features of that name`);
         if (got.layer) return got.layer;
         if (!got.scanTiles) {
@@ -2903,7 +2903,7 @@ async function onSend() {
         logEvent("app", `"${name}": not looked for as a name in the map's tiles (the area is too big to read whole)`);
         return null;
       }
-      return findNamed(name, state.spec.bbox, { area, mostly: maybe, like });
+      return findNamed(name, state.spec.bbox, { area, mostly: maybe, kind, like });
     };
     // A place to pin by name, from the name index (#334): else as "show …" looks.
     const lookupPin = names ? async (name, spec) => {
