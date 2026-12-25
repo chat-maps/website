@@ -311,7 +311,7 @@ impl Data {
     pub fn open(host: Arc<dyn Host>) -> Res<Data> {
         let i: Index = parse("index.json", &host.read("index.json", 0, None)?)?;
         if i.format != "goblin-14" {
-            return Err(format!("index.json: format {}: this reads goblin-14", i.format));
+            return Err(format!("index.json: format {}: this reads goblin-14 (newer data than furfle-sql: update it)", i.format));
         }
         let starts = parse(&i.parts.file, &host.read(&i.parts.file, 0, None)?)?;
         let zoom = i.tiles.pieces.zoom;

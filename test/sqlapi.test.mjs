@@ -1,20 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// SQL from code and a terminal (#726): tools/sql/index.mjs and cli.mjs, on a region's cut in
-// a folder and on a build read over HTTP: the same answers.
+// The JS engine from code (#726): tools/sql/index.mjs, on a region's cut in a folder and on a
+// build read over HTTP: the same answers. (From a terminal: tools/sql-rs, its own tests.)
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, existsSync, readdirSync } from "node:fs";
 import { createServer } from "node:http";
-import { execFile } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
-import { fileURLToPath } from "node:url";
 import { cutRegion, cutNames, folderFetch } from "../tools/goblin/region.mjs";
-import { openSql, toCSV } from "../tools/sql/index.mjs";
+import { openSql } from "../tools/sql/index.mjs";
 import { goblin, goblinRs, cellFile } from "./goblin.helper.mjs";
 
-const CLI = fileURLToPath(new URL("../tools/sql/cli.mjs", import.meta.url));
 const REGION = [-80.6, 43.3, -80.4, 43.5];
 const boxOf = ([w, s, e, n]) => JSON.stringify({ type: "Polygon", coordinates: [[[w, s], [e, s], [e, n], [w, n], [w, s]]] });
 // 40 cafés in the region, 30 far from it.
@@ -22,7 +19,7 @@ const cafes = (id, lon, lat, n) => Array.from({ length: n }, (_, i) => ({ t: "n"
 let dir, cut, server, url, asked = 0, live = "";
 
 before(async () => {
-  dir = mkdtempSync(join(tmpdir(), "sqlcli-"));
+  dir = mkdtempSync(join(tmpdir(), "sqlapi-"));
   cut = join(dir, "cut");
   mkdirSync(join(dir, "src/tiles"), { recursive: true });
   const tiles = [{ tip: 1, zoom: 12, bbox: REGION, rs: cafes(1, -80.55, 43.35, 40) }, { tip: 2, zoom: 12, bbox: [10, 50, 10.2, 50.2], rs: cafes(1001, 10.05, 50.05, 30) }];
@@ -55,10 +52,6 @@ before(async () => {
 after(async () => { server?.closeAllConnections(); server?.close(); if (dir) rmSync(dir, { recursive: true, force: true }); });
 
 const CAFES = "select osm, name, geom from pois where tags ->> 'amenity' = :kind and within(geom, :box) order by osm";
-const cli = (args, input) => new Promise((done) => {
-  const p = execFile(process.execPath, [CLI, ...args], (e, out, err) => done({ code: e?.code ?? 0, out, err }));
-  p.stdin.end(input ?? "");
-});
 
 test("sql api: a cut and the build it's of, the same rows; the cut with nothing asked of a server", async () => {
   const params = { kind: "cafe", box: boxOf(REGION) };
@@ -156,26 +149,6 @@ test("sql api: the live build as the site says; its reads kept for the next run,
   before = asked;
   assert.equal((await run({ goblin: "planet-1", names: "planet-names-2" })).kept, first.bytes);
   assert.equal(asked, before);
-});
-
-test("sql cli: csv, json, geojson; a query from stdin; errors on stderr, exit 1", async () => {
-  const args = ["--cut", cut, "--param", "kind=cafe", "--param", `box=${boxOf(REGION)}`];
-  const q = `${CAFES} limit 2`;
-  const [csv, json, geo, stdin, bad, format, none, noShape] = await Promise.all([
-    cli([...args, q]), cli([...args, "--format", "json", q]), cli([...args, "--format", "geojson", q]), cli([...args, "-"], q),
-    cli(["--cut", cut, "select nope"]), cli(["--format", "xml", "select 1"]), cli([]), cli(["--cut", cut, "--format", "geojson", "select 1 as a"]),
-  ]);
-  const rows = json.out.trim().split("\n").map((l) => JSON.parse(l));
-  assert.deepEqual(rows.map((r) => r.osm), ["n1", "n10"]);
-  assert.equal(csv.out, toCSV(["osm", "name", "geom"], rows.map((r) => [r.osm, r.name, r.geom])));
-  assert.equal(stdin.out, csv.out);
-  assert.match(csv.err, /^2 rows · [\d.]+ s · [\d.]+ MB read\n$/);
-  const fc = JSON.parse(geo.out);
-  assert.deepEqual(fc.features.map((f) => [f.properties.name, f.geometry.type]), [["Café 1", "Point"], ["Café 10", "Point"]]);
-  for (const [r, why] of [[bad, /^no such column: nope\n$/], [format, /csv, json or geojson/], [none, /^usage:/], [noShape, /no shapes/]]) {
-    assert.deepEqual([r.code, r.out], [1, ""]);
-    assert.match(r.err, why);
-  }
 });
 
 test("sql api: a live build in a format this checkout can't read: update it; one asked for by name, its own error", async () => {
