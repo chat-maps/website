@@ -337,13 +337,27 @@ export function clipToArea(fc, area) {
   const steps = clipSteps(fc, area);
   for (;;) { const { done, value } = steps.next(); if (done) return value; }
 }
-/** The same, pausing (yield) every so many features, for the page to run in slices (js/shared/pause.js, #972). */
+/** The features that belong to `area`, pausing as clipSteps does. */
+export function* keepSteps(features, area) {
+  const kept = [];
+  let i = 0;
+  for (const f of features) {
+    if (++i % 100 === 0) yield;
+    if (featureInArea(f, area)) kept.push(f);
+  }
+  return kept;
+}
+
+/**
+ * The same, pausing (yield) every so many features, for the page to run in slices
+ * (js/shared/pause.js, #972). fc.inArea: they're only what belongs to it already (keepSteps).
+ */
 export function* clipSteps(fc, area) {
   const features = [];
   let i = 0;
   for (const f of fc.features) {
     if (++i % 100 === 0) yield;
-    if (!featureInArea(f, area)) continue;
+    if (!fc.inArea && !featureInArea(f, area)) continue;
     const lines = f.geometry && lineParts(f.geometry);
     if (!lines) {
       features.push(f);
