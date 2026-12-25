@@ -577,17 +577,32 @@ export function mostlyNamed(name, props) {
 }
 
 /**
+ * Of the features `name` is most of the name of, those that may be what's meant. With
+ * `kind`, the words are a kind of thing too, which is what's meant ("bus routes": not the
+ * three collections called "TTC … Bus Routes"; "golf course": not only those with it in
+ * their names, #1023), unless a chain is called just that ("beer store": The Beer Store):
+ * CHAIN or more, and nothing else of nearly that name.
+ */
+const CHAIN = 5;
+export function likelyNamed(name, features, { kind = false } = {}) {
+  const fs = features.filter((f) => mostlyNamed(name, f.properties));
+  if (!kind) return fs;
+  const bare = (s) => norm(s).trim().replace(/^the /, "");
+  return fs.length >= CHAIN && fs.every((f) => bare(f.properties.name || "") === bare(name)) ? fs : [];
+}
+
+/**
  * Features in the box whose name contains `name` as whole words ("ixpress",
  * "victoria park"), as tags for a layer showing them: the commonest kind of
  * matching feature (e.g. type=route route=bus) and their exact names. Null if
  * none match. With `area`, only matches in it. With `mostly`, only features
- * `name` is most of the name of (mostlyNamed). With `like` (tag sets, as the
+ * `name` is most of the name of (likelyNamed, with `kind`). With `like` (tag sets, as the
  * catalog's), matches of those kinds first.
  */
-export async function findNamed(name, bbox, { area = null, signal, mostly = false, like = null } = {}) {
+export async function findNamed(name, bbox, { area = null, signal, mostly = false, kind = false, like = null } = {}) {
   await checkSize(bbox, "This area");
   let { features: hits } = await query({ bbox, filter: ["name", name], area, signal });
-  if (mostly) hits = hits.filter((f) => mostlyNamed(name, f.properties));
+  if (mostly) hits = likelyNamed(name, hits, { kind });
   if (!hits.length) return null;
   return namedLayer(name, hits, { like });
 }
@@ -595,13 +610,13 @@ export async function findNamed(name, bbox, { area = null, signal, mostly = fals
 /**
  * Features named `name` from the name index (`search`: its named(), for the area), as
  * findNamed's answer: { found, layer, scanTiles }. found: how many it has (for a maybe,
- * those `name` is most of the name of: mostlyNamed); layer: namedLayer's, if any; scanTiles:
+ * likelyNamed's, with `kind`); layer: namedLayer's, if any; scanTiles:
  * whether to look in the area's tiles instead. Yes if the index failed, or has none of a
  * name that surely is one ("show the ixpress": an index built before routes were, #406);
  * not for a maybe ("bus routes"), which the tiles nearly never have either: reading every
  * theme of Kitchener's tiles to find none was ~7 MB of "bus routes in kitchener"'s 13 MB.
  */
-export async function fromNameIndex(name, search, { maybe = false, like = null, onError = () => {} } = {}) {
+export async function fromNameIndex(name, search, { maybe = false, kind = false, like = null, onError = () => {} } = {}) {
   let fs;
   try {
     fs = await search();
@@ -609,7 +624,7 @@ export async function fromNameIndex(name, search, { maybe = false, like = null, 
     onError(err);
     return { found: 0, layer: null, scanTiles: true };
   }
-  if (maybe) fs = fs.filter((f) => mostlyNamed(name, f.properties));
+  if (maybe) fs = likelyNamed(name, fs, { kind });
   if (fs.length) return { found: fs.length, layer: namedLayer(name, fs, { like }), scanTiles: false };
   return { found: 0, layer: null, scanTiles: !maybe };
 }

@@ -160,18 +160,18 @@ export async function interpret(opts) {
   // are set first ("show mcdonalds in Victoria, BC").
   // `maybe`: things side by side tried as a name first ("bike lanes"),
   // which the app may skip (js/main.js: a big place not yet offered its parts).
-  const findName = async (name, area, { maybe = false, like } = {}) => {
+  const findName = async (name, area, { maybe = false, kind = false, like } = {}) => {
     if (!lookup) return null;
     if (area.length) {
       applyActions(catalog, spec, { area, actions: [] }, text);
       await setPlaces();
     }
-    return lookup(name, spec, { maybe, like });
+    return lookup(name, spec, { maybe, kind, like });
   };
   // Maybe a name ("burger king"): if features in the area have it, show those.
   if (parsed?.alsoName) {
-    const { name, color, area } = parsed.alsoName;
-    const found = await findName(name, area, { maybe: true });
+    const { name, color, area, kind } = parsed.alsoName;
+    const found = await findName(name, area, { maybe: true, kind });
     if (found) parsed = { area, actions: [{ op: "add", what: name, found: forLayer(found), color }] };
     else delete parsed.alsoName;
   }

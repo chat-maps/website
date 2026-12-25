@@ -636,6 +636,8 @@ export function parseRequest(catalog, spec, text, places = []) {
   // it first (`alsoName`), and uses the things if nothing has that name. A
   // place right after a thing counts too ("burger" + King, Ontario); if the
   // name is found, that place isn't the area (`area` in alsoName: without it).
+  // `kind`: the words are together one thing the catalog knows ("bus routes"), so they
+  // name a chain at most ("beer store": The Beer Store), #1023.
   const adds = actions.filter((a) => a.op === "add");
   const first = kind.findIndex((k) => k?.thing);
   let last = kind.findLastIndex((k) => k?.thing);
@@ -645,7 +647,7 @@ export function parseRequest(catalog, spec, text, places = []) {
   if (together && span.every((w, j) => kind[first + j]?.thing || kind[first + j]?.place)) {
     const inSpan = new Set(span.map((w, j) => kind[first + j]?.place).filter(Boolean));
     const rest = area.filter((a) => ![...inSpan].some((p) => label(p) === a));
-    return { area, actions, alsoName: { name: span.join(" "), color: adds.find((a) => a.color)?.color || "", area: rest }, ...(downtown ? { downtown } : {}) };
+    return { area, actions, alsoName: { name: span.join(" "), color: adds.find((a) => a.color)?.color || "", area: rest, ...(span.every((w, j) => kind[first + j] === kind[first]) && { kind: true }) }, ...(downtown ? { downtown } : {}) };
   }
   return { area, actions, ...(downtown ? { downtown } : {}) };
 }
