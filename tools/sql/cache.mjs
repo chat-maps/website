@@ -5,8 +5,8 @@
 //
 // Kept as they are: a build's files (goblin/<name>/…), and the places' and boundaries' with
 // a hash in their name, never changed once published. places/latest.json and
-// boundaries/boundaries.json, which name the last, are asked for each time (by ETag). Nothing
-// else is kept. Deleted: builds that aren't live (`live`), the places' and boundaries' files
+// boundaries/boundaries.json, which name the last, are asked for again (by ETag) after an
+// hour. Nothing else is kept. Deleted: builds that aren't live (`live`), the places' and boundaries' files
 // those no longer name, and past `limit` bytes, what was used longest ago.
 //
 // Never why a query fails: a cache that can't be read or written is as one with nothing in it.
@@ -15,11 +15,13 @@ import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 
 export const CACHE_FILE = join(process.env.XDG_CACHE_HOME || join(homedir(), ".cache"), "furfle", "sql.db");
-const VERSION = 1; // (the tables': another's are made again)
-const HOUR = 3600; // (a range's last use, written at most this often)
+const VERSION = 2; // (the tables': another's are made again)
+export const HOUR = 3600; // (seconds: a pointer isn't asked for again sooner; nor a range's last use written)
 const HASHED = /^(places|boundaries)\/[^/]*-[0-9a-f]{12,}\.[a-z]+$/;
 const POINTERS = new Set(["places/latest.json", "boundaries/boundaries.json"]);
 const now = () => Math.floor(Date.now() / 1000);
+/** Whether a time (seconds) is in the last hour. (Not to come: a clock put back.) */
+export const isRecent = (t) => t != null && t <= now() && now() - t < HOUR;
 
 // (Node 22 warns that its SQLite is experimental, on stderr, each run.)
 function sqlite() {
@@ -36,7 +38,7 @@ function opened(file) {
     if (db.prepare("pragma user_version").get().user_version !== VERSION) {
       db.exec(`begin immediate;
         drop table if exists files; drop table if exists ranges; drop table if exists bytes;
-        create table files (id integer primary key, path text not null unique, size integer, etag text);
+        create table files (id integer primary key, path text not null unique, size integer, etag text, checked integer);
         create table ranges (id integer primary key, file integer not null, start integer not null, len integer not null, used integer not null, unique (file, start, len));
         create table bytes (id integer primary key, data blob not null);
         pragma user_version = ${VERSION}; commit`);
@@ -103,8 +105,8 @@ export function cachedFetch(fetchFn, { file = CACHE_FILE, site, limit, live = nu
   const about = (path) => {
     let f = known.get(path);
     if (!f) {
-      const r = db.prepare("select id, size, etag from files where path = ?").get(path);
-      f = { id: null, size: null, etag: null, ...r, ranges: r ? db.prepare("select start, len, id, used from ranges where file = ?").all(r.id).map((x) => [x.start, x.start + x.len, x.id, x.used]) : [] };
+      const r = db.prepare("select id, size, etag, checked from files where path = ?").get(path);
+      f = { id: null, size: null, etag: null, checked: null, ...r, ranges: r ? db.prepare("select start, len, id, used from ranges where file = ?").all(r.id).map((x) => [x.start, x.start + x.len, x.id, x.used]) : [] };
       known.set(path, f);
     }
     return f;
@@ -162,7 +164,7 @@ export function cachedFetch(fetchFn, { file = CACHE_FILE, site, limit, live = nu
     if (!bytes.length || bytes.length > limit || Date.now() < noWrites) return;
     tried((db) => {
       all(() => {
-        db.prepare("insert into files (path, size, etag) values (?, ?, ?) on conflict (path) do update set size = coalesce(excluded.size, size), etag = excluded.etag").run(path, size, etag);
+        db.prepare("insert into files (path, size, etag, checked) values (?, ?, ?, ?) on conflict (path) do update set size = coalesce(excluded.size, size), etag = excluded.etag, checked = excluded.checked").run(path, size, etag, etag ? now() : null);
         const { id } = db.prepare("select id from files where path = ?").get(path);
         // (A file asked for by its ETag, changed.)
         if (etag) for (const r of db.prepare("select id from ranges where file = ?").all(id)) for (const t of ["bytes", "ranges"]) db.prepare(`delete from ${t} where id = ?`).run(r.id);
@@ -179,10 +181,13 @@ export function cachedFetch(fetchFn, { file = CACHE_FILE, site, limit, live = nu
   const headerOf = (init) => new Headers(init?.headers).get("range");
   const answer = ({ bytes, start, size }, m) => new Response(bytes, { status: m ? 206 : 200, headers: { "x-kept": "1", "content-length": String(bytes.length), ...(m && { "content-range": `bytes ${start}-${start + bytes.length - 1}/${size ?? "*"}` }) } });
 
-  // A pointer: asked for, by the ETag of the one kept; and the files it no longer names, deleted.
+  // A pointer: the one kept, if it was asked for in the last hour; else asked for, by its
+  // ETag; and the files it no longer names, deleted.
   async function pointer(path, url, init) {
-    const etag = tried(() => about(path).etag);
+    const { etag, checked } = tried(() => about(path)) || {};
+    if (isRecent(checked)) { const got = read(path, null); if (got) return answer(got, null); }
     const res = await fetchFn(url, etag ? { ...init, headers: { ...Object.fromEntries(new Headers(init?.headers)), "if-none-match": etag } } : init);
+    if (res.status === 304) tried((db) => { db.prepare("update files set checked = ? where path = ?").run(now(), path); about(path).checked = now(); });
     if (res.status === 304) { const got = read(path, null); return got ? answer(got, null) : fetchFn(url, init); }
     if (res.status !== 200) return res;
     const bytes = new Uint8Array(await res.arrayBuffer()), sent = res.headers.get("etag");

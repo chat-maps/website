@@ -3,7 +3,7 @@
 // a folder and on a build read over HTTP: the same answers.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, existsSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, existsSync, readdirSync } from "node:fs";
 import { createServer } from "node:http";
 import { execFile } from "node:child_process";
 import { tmpdir } from "node:os";
@@ -116,7 +116,11 @@ test("sql api: the live build as the site says; its reads kept for the next run,
   let before = asked;
   const again = await run({}, { budget: 1e-9 }); // (nothing read from the network: no budget needed)
   assert.deepEqual([again.rows, again.bytes, again.requests, again.kept], [first.rows, 0, 0, first.bytes]);
-  assert.equal(asked - before, 1, "live.js alone");
+  assert.equal(asked - before, 0, "not even which build is live, asked less than an hour ago");
+  // (Which was live, asked `ago` seconds ago.)
+  const LIVE_FILE = join(dir, "cache/live.json");
+  const askedAgo = (ago) => writeFileSync(LIVE_FILE, JSON.stringify({ ...JSON.parse(readFileSync(LIVE_FILE)), at: Math.floor(Date.now() / 1000) - ago }));
+  assert.deepEqual(readdirSync(join(dir, "cache")).filter((f) => f.startsWith("live")), ["live.json"]);
   // (What's kept isn't in a plan either: a tag with no kind, planned before it's read.)
   const any = "select osm from pois where has_tag(tags, 'amenity=cafe') and within(geom, :box) order by osm";
   const tag = async (budget) => { const sql = await openSql({ site: `${url}/site`, live: `${url}/live.js`, cacheFile: join(dir, "cache/tag.db") }); try { return await sql.query(any, { params, budget }); } finally { await sql.close(); } };
@@ -129,6 +133,10 @@ test("sql api: the live build as the site says; its reads kept for the next run,
   assert.deepEqual([(await run({ cache: 0 })).bytes, (await run({ cache: 0 })).kept], [first.bytes, 0]);
   // A new build live: read, and the last one's deleted.
   says(2);
+  askedAgo(3500);
+  assert.equal((await run()).build, "planet-1");
+  assert.equal((await run({ cache: 0 })).build, "planet-2", "nothing kept: asked");
+  askedAgo(3700);
   const next = await run();
   assert.deepEqual([next.build, next.rows, next.bytes, next.kept], ["planet-2", first.rows, first.bytes, 0]);
   const { DatabaseSync } = await import("node:sqlite");
@@ -137,8 +145,11 @@ test("sql api: the live build as the site says; its reads kept for the next run,
   db.close();
   // (An older one, asked for by name: read, kept.)
   assert.deepEqual([(await run({ goblin: "planet-1" })).build, (await run({ goblin: "planet-1", names: "planet-names-2" })).bytes], ["planet-1", 0]);
-  // The site not saying: this checkout's own names, nothing deleted.
+  // The site not saying: its last answer; none, this checkout's own names.
   live = "";
+  askedAgo(9999);
+  assert.deepEqual([(await run()).build, JSON.parse(readFileSync(LIVE_FILE)).live], ["planet-2", ["planet-2", "planet-names-2"]], "its last answer, however old");
+  writeFileSync(LIVE_FILE, "{ half");
   const { LIVE_GOBLIN } = await import("../js/shared/live.js");
   await assert.rejects(run(), /HTTP 404/);
   assert.match(LIVE_GOBLIN, /^planet-/);

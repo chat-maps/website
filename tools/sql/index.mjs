@@ -8,10 +8,10 @@
 //   const { columns, rows } = await sql.query("select … where name = :name", { params: { name: "…" }, budget: 5 });
 //   await sql.close();
 import { Worker, MessageChannel } from "node:worker_threads";
-import { resolve } from "node:path";
-import { readFile } from "node:fs/promises";
+import { dirname, join, resolve } from "node:path";
+import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { LIVE_GOBLIN, LIVE_NAMES } from "../../js/shared/live.js";
-import { CACHE_FILE } from "./cache.mjs";
+import { CACHE_FILE, isRecent } from "./cache.mjs";
 import { paramsOf, strayParamsOf } from "../../js/sql/params.js";
 
 const SITE = "https://files.furfle.com/site"; // (the bucket: its builds in goblin/)
@@ -20,8 +20,22 @@ const BUDGET = 5; // (MB, as the page's)
 const CACHE = 1024; // (MB)
 
 // The builds the site reads now ([goblin, names]), by its own js/shared/live.js, its names
-// taken as text (#1049): this checkout's may be older. null: it can't say.
-async function liveNow(url) {
+// taken as text (#1049): this checkout's may be older. Its answer's kept in `file` (null: it
+// isn't) and used for an hour; past that, only if the site can't say.
+// { live, sure: not that old one }; live null: neither can say.
+async function liveNow(url, file) {
+  const last = file && await readFile(file, "utf8").then(JSON.parse).then((x) => (x.url === url && Array.isArray(x.live) && x.live.length === 2 && x.live.every((n) => /^[a-z0-9-]+$/.test(n)) ? x : null)).catch(() => null);
+  if (isRecent(last?.at)) return { live: last.live, sure: true };
+  const live = await liveSaid(url);
+  if (!live) return { live: last?.live ?? null, sure: false };
+  if (file) {
+    // (Whole or not at all: another run may be reading it.)
+    const part = `${file}.${process.pid}.${Math.random().toString(36).slice(2)}`;
+    await mkdir(dirname(file), { recursive: true, mode: 0o700 }).then(() => writeFile(part, JSON.stringify({ url, at: Math.floor(Date.now() / 1000), live }))).then(() => rename(part, file)).catch(() => {});
+  }
+  return { live, sure: true };
+}
+async function liveSaid(url) {
   try {
     const res = await fetch(url, { signal: AbortSignal.timeout(5000) }), text = res.ok ? await res.text() : "";
     const named = (k) => new RegExp(`^export const ${k} = "([a-z0-9-]+)";`, "m").exec(text)?.[1];
@@ -39,7 +53,7 @@ export { toCSV, toGeoJSON } from "../../js/sql/export.js";
  *  cacheFile (tools/sql/cache.mjs). (site, live: where the builds and the live ones' names
  *  are, for tests.) */
 export async function openSql({ cut = null, goblin = null, names = null, cache = CACHE, cacheFile = CACHE_FILE, site = SITE, live = LIVE } = {}) {
-  const now = !cut && (!goblin || !names) ? await liveNow(live) : null;
+  const { live: now, sure } = !cut && (!goblin || !names) ? await liveNow(live, cache > 0 ? join(dirname(cacheFile), "live.json") : null) : {};
   const follows = !cut && !goblin;
   goblin ||= now?.[0] || LIVE_GOBLIN;
   names ||= now?.[1] || LIVE_NAMES;
@@ -50,7 +64,7 @@ export async function openSql({ cut = null, goblin = null, names = null, cache =
   const box = dir ? JSON.parse(await readFile(`${dir}/region.json`, "utf8").catch(() => { throw new Error(`not a region's cut (no region.json): ${cut}`); })).bbox : null;
   const ctrl = new SharedArrayBuffer(16), data = new SharedArrayBuffer(4 << 20);
   const { port1, port2 } = new MessageChannel();
-  const start = (file) => new Worker(new URL("worker.mjs", import.meta.url), { workerData: { module: new URL(`../../js/sql/${file}`, import.meta.url).href, cut: dir, cache: dir || !(cache > 0) ? null : { file: cacheFile, site, limit: cache * 1048576, live: now && [...now, goblin, names] } } });
+  const start = (file) => new Worker(new URL("worker.mjs", import.meta.url), { workerData: { module: new URL(`../../js/sql/${file}`, import.meta.url).href, cut: dir, cache: dir || !(cache > 0) ? null : { file: cacheFile, site, limit: cache * 1048576, live: sure ? [...now, goblin, names] : null } } });
   const reader = start("reader.js"), db = start("db.js");
   const close = () => Promise.all([reader.terminate(), db.terminate()]).then(() => {});
   let fail;

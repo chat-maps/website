@@ -89,11 +89,19 @@ test("sql cache: the pointers asked for by their ETag; what they no longer name,
   const s = served(files);
   let f = open(s, file);
   await get(f, L); await get(f, a); await get(f, "goblin/b1/x");
+  // (Asked for less than an hour ago: not again. Then by its ETag, which counts as asked.)
+  const hourAgo = () => { const db = new DatabaseSync(file); db.exec("update files set checked = checked - 3700 where checked is not null"); db.close(); };
+  s.asked.length = 0;
   f = open(s, file);
-  assert.deepEqual(await get(f, L), { status: 200, bytes: files[L].bytes, kept: true });
-  assert.equal(s.asked.at(-1), `${L} "1"`);
+  for (let i = 0; i < 2; i++) assert.deepEqual(await get(f, L), { status: 200, bytes: files[L].bytes, kept: true });
+  assert.deepEqual(s.asked, []);
+  hourAgo();
+  for (let i = 0; i < 2; i++) { f = open(s, file); assert.deepEqual(await get(f, L), { status: 200, bytes: files[L].bytes, kept: true }); }
+  assert.deepEqual(s.asked, [`${L} "1"`]);
   assert.equal((await get(f, a)).kept, true);
   files[L] = { bytes: text(`{"url":"${SITE}/${b}","more":1}`), etag: '"2"' };
+  hourAgo();
+  f = open(s, file);
   assert.deepEqual(await get(f, L), { status: 200, bytes: files[L].bytes, kept: false });
   await get(f, b);
   f = open(s, file);
