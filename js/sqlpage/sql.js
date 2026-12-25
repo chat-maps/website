@@ -325,7 +325,7 @@ function start() {
     return new Promise((resolve) => waiting.set(id, resolve));
   }
   const ms = (t) => `${Math.round(t)} ms`;
-  const split = ({ indexMs, handoverMs, sqliteMs }) => `index ${ms(indexMs)}, handing over ${ms(handoverMs)}, SQLite ${ms(sqliteMs)}`;
+  const split = ({ indexMs, handoverMs, sqliteMs }) => `index ${ms(indexMs)}${handoverMs === undefined ? "" : `, handing over ${ms(handoverMs)}`}, SQLite ${ms(sqliteMs)}`;
 
   // Its named parameters (:place): a box each, under the query; what's typed, kept by
   // name while the query changes (and in a link). Enter in one runs it.
@@ -419,8 +419,10 @@ function start() {
       $("out").replaceChildren();
       return;
     }
+    // (The Rust engine says the rows each gave, the JS one the areas it read.)
+    const much = (x) => (x.rows !== undefined ? `${x.rows.toLocaleString()} row${x.rows === 1 ? "" : "s"}` : `${x.read < x.areas ? `${x.read} of ` : ""}${x.areas} ${x.unit || "area"}${x.areas === 1 ? "" : x.unit === "box" ? "es" : "s"}`);
     // Details: what each table read, a line each (where, and the place within() took), then the time's split.
-    const read = (m.scans || []).map((x) => `${x.table} ${x.key}${x.via === "addrall" || x.via === "addrcell" || x.via === "addrst" ? ` (${x.via})` : ""}: ${x.read < x.areas ? `${x.read} of ` : ""}${x.areas} ${x.unit || "area"}${x.areas === 1 ? "" : x.unit === "box" ? "es" : "s"}${x.places?.length ? `, in ${x.places.join(" and ")}` : ""}${x.crossing?.length ? `, crossing ${x.crossing.join(" and ")}` : ""}${x.times > 1 ? `, ${x.times} times` : ""}${x.held ? " (from memory)" : ""}`);
+    const read = (m.scans || []).map((x) => `${x.table} ${x.key}${x.via === "addrall" || x.via === "addrcell" || x.via === "addrst" ? ` (${x.via})` : ""}: ${much(x)}${x.places?.length ? `, in ${x.places.join(" and ")}` : ""}${x.crossing?.length ? `, crossing ${x.crossing.join(" and ")}` : ""}${x.times > 1 ? `, ${x.times.toLocaleString()} times` : ""}${x.held ? " (from memory)" : ""}`);
     const lines = [...new Set(read), `${ms(m.ms)}: ${split(m.timing)}`];
     // The status: one line (rows, time, bytes); the rest under Details.
     const head = () => `${m.error ? (/^over budget/.test(m.error) ? "Over budget" : "Error") : `${m.rows.length} row${m.rows.length === 1 ? "" : "s"}`} · ${(m.ms / 1000).toFixed(1)} s · ${readText(m.reads)}`;

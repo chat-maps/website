@@ -5,6 +5,7 @@
 use crate::geometry::{geometry_area, Pt};
 use crate::few::{self, By, Few, Way};
 use crate::lately::Lately;
+use crate::log::{key_of, Log};
 use crate::scan::{Made, Scan};
 use rustc_hash::FxHashMap;
 use crate::host::{Host, Once};
@@ -20,7 +21,7 @@ use crate::named::Which;
 use crate::nearest::Nearest;
 use crate::Res;
 use rusqlite::ffi;
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 use std::ffi::{c_int, c_void, CStr};
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 use std::sync::{Arc, Mutex, OnceLock};
@@ -36,6 +37,7 @@ const TAG: c_int = 12;
 const NEEDS: &str = "pois needs a tag, a box or both: tags ->> 'amenity' = 'cafe', within(geom, 'Kitchener'), lon and lat ranges. Or an id: osm = 'r9940'";
 /// (Tags, a box of points, within()'s place, intersects()'.)
 type Key = (Vec<Tag>, Option<[u64; 4]>, Option<String>, Option<String>);
+const CALLED_KEPT: usize = 4;
 const IDS_AT_ONCE: usize = 16;
 const GIVEN_KEPT: usize = 8_000_000;
 
@@ -94,13 +96,16 @@ pub struct Engine {
     sorted: Lately<FewKey, Sorted>,
     names: Once<Names>,
     limited: AtomicBool,
+    pub log: Mutex<Log>,
+    /// The last few places asked for in it, and their names.
+    called: Mutex<VecDeque<(String, String)>>,
     pub arms: crate::junctions::Kept,
     pub near: crate::nearest::Kept,
 }
 
 impl Engine {
     pub fn new(host: Arc<dyn Host>) -> Engine {
-        Engine { host, data: Once::default(), places: Once::default(), outlines: Default::default(), given: Default::default(), kept: Default::default(), scanned: Default::default(), few: Default::default(), sorted: Default::default(), names: Once::default(), limited: AtomicBool::new(false), arms: Default::default(), near: Default::default() }
+        Engine { host, data: Once::default(), places: Once::default(), outlines: Default::default(), given: Default::default(), kept: Default::default(), scanned: Default::default(), few: Default::default(), sorted: Default::default(), names: Once::default(), limited: AtomicBool::new(false), log: Default::default(), called: Default::default(), arms: Default::default(), near: Default::default() }
     }
 
     /// The name index, read at the first asking.
@@ -114,6 +119,7 @@ impl Engine {
     pub fn starts(&'static self, sql: &str) {
         let s = sql.to_lowercase();
         self.scanned.lock().unwrap().clear();
+        *self.log.lock().unwrap() = Log::default();
         self.limited.store(["limit", "exists"].iter().any(|w| s.contains(w)), Relaxed);
         // (The map's index read while SQLite takes the SQL, and beside a place's outline.)
         if ["pois", "junctions", "nearest"].iter().any(|t| s.contains(t)) {
@@ -131,6 +137,29 @@ impl Engine {
     fn place_id(&self, place: &str) -> Res<Option<(String, String)>> {
         let h = &*self.host;
         Ok(self.places.get(|| Places::open(h))?.called(h, place)?.map(|p| (p.osm.clone(), p.describe())))
+    }
+
+    /// A read begins: what a table is asked, for the query's log.
+    pub fn asks(&self, table: &'static str, key: String, bbox: bool, place: Option<&str>, reach: Option<&str>) {
+        let called = |p: &str| {
+            let mut had = self.called.lock().unwrap();
+            if let Some(c) = had.iter().find(|c| c.0 == p) {
+                return c.1.clone();
+            }
+            // (One it can't find: the read's to say.)
+            let Ok(o) = self.outline(p) else { return p.to_string() };
+            if had.len() >= CALLED_KEPT {
+                had.pop_front();
+            }
+            had.push_back((p.into(), o.label.clone()));
+            o.label.clone()
+        };
+        let mut places: Vec<String> = place.map(called).into_iter().collect();
+        if bbox {
+            places.push("a box".into());
+        }
+        let crossing = reach.map(called).into_iter().collect();
+        self.log.lock().unwrap().asked(table, key, places, crossing);
     }
 
     /// within()'s place (js/sql/reader.js outline): an OSM id's outline, or a name's.
@@ -155,11 +184,11 @@ impl Engine {
             return Ok(o.clone());
         }
         let is_id = is_osm(&k);
-        let (id, label) = if is_id {
-            (k.clone(), String::new())
+        let (id, label, named) = if is_id {
+            (k.clone(), String::new(), String::new())
         } else {
             let (id, label) = self.place_id(place).map_err(|e| format!("within: {e}"))?.ok_or_else(|| format!("within: no place called \"{place}\""))?;
-            (id, format!(" ({label})"))
+            (id, format!(" ({label})"), label)
         };
         let own = || if is_id && !id.starts_with('n') { self.own_outline(&id) } else { Ok(None) };
         let o = match outline::by_id(&*self.host, &id) {
@@ -168,7 +197,9 @@ impl Engine {
             // (A cut hasn't every place's outline: maybe the feature itself.)
             Err(e) => Some(own()?.ok_or_else(|| format!("within: {e}"))?),
         }.ok_or_else(|| format!("within: no outline for \"{place}\"{label}{}", if is_id { ": only relations' and ways' ids, and nodes' only if they're places" } else { "" }))?;
-        let o = Arc::new(Place::new(o).ok_or("within: an outline that isn't an area")?);
+        let mut o = Place::new(o).ok_or("within: an outline that isn't an area")?;
+        o.label = if is_id { id } else { named };
+        let o = Arc::new(o);
         self.outlines.lock().unwrap().insert(k, o.clone());
         Ok(o)
     }
@@ -636,6 +667,7 @@ impl crate::vtab::Table for Pois {
             }
         }
         if let Some(ids) = id.as_ref().filter(|_| place.is_none() && reach.is_none() && b.0.is_none()) {
+            e.asks("pois", if ids.len() == 1 { "by its id".into() } else { "by their ids".into() }, false, None, None);
             let rows = e.by_ids(ids)?;
             for (tags, by) in asked.each() {
                 let has = |r: &Row| tags.iter().all(|t| r.tile.get(r.rec(), &t.key).is_some_and(|v| t.fits(&v)));
@@ -648,6 +680,7 @@ impl crate::vtab::Table for Pois {
             return Err(NEEDS.into());
         }
         let each = asked.each();
+        e.asks("pois", key_of(&each), b.0.is_some(), place.as_deref(), reach.as_deref());
         let by = [None, Some(By::Size), Some(By::Popularity)][order as usize];
         if (limit.is_some() || by.is_some() && e.limited()) && reach.is_none() && id.is_none() && name.is_none() {
             if let Some(f) = e.few(&each, b.0, &place, by, limit)? {

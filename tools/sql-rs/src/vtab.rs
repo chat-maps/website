@@ -47,6 +47,9 @@ struct Of<T> {
 #[repr(C)]
 struct Cur<C> {
     base: ffi::sqlite3_vtab_cursor,
+    /// Its read's line in the query's log, and the rows it's given.
+    line: Option<usize>,
+    rows: u64,
     c: C,
 }
 
@@ -161,10 +164,19 @@ unsafe extern "C" fn disconnect<T: Table>(vt: *mut ffi::sqlite3_vtab) -> c_int {
     ffi::SQLITE_OK
 }
 unsafe extern "C" fn open<T: Table>(_: *mut ffi::sqlite3_vtab, out: *mut *mut ffi::sqlite3_vtab_cursor) -> c_int {
-    *out = Box::into_raw(Box::new(Cur { base: std::mem::zeroed(), c: T::Cursor::default() })) as *mut ffi::sqlite3_vtab_cursor;
+    *out = Box::into_raw(Box::new(Cur { base: std::mem::zeroed(), line: None, rows: 0, c: T::Cursor::default() })) as *mut ffi::sqlite3_vtab_cursor;
     ffi::SQLITE_OK
 }
+/// A read's rows, to the log: it's over.
+unsafe fn tell<T: Table>(c: *mut ffi::sqlite3_vtab_cursor) {
+    let (of, cur) = (both::<T>(c).0, &mut *(c as *mut Cur<T::Cursor>));
+    if let Some(line) = cur.line.take() {
+        of.e.log.lock().unwrap().gave(line, cur.rows);
+    }
+    cur.rows = 0;
+}
 unsafe extern "C" fn close<T: Table>(c: *mut ffi::sqlite3_vtab_cursor) -> c_int {
+    tell::<T>(c);
     drop(Box::from_raw(c as *mut Cur<T::Cursor>));
     ffi::SQLITE_OK
 }
@@ -180,9 +192,12 @@ unsafe extern "C" fn best_index<T: Table>(vt: *mut ffi::sqlite3_vtab, info: *mut
     }))
 }
 unsafe extern "C" fn filter<T: Table>(cur: *mut ffi::sqlite3_vtab_cursor, num: c_int, plan: *const c_char, n: c_int, argv: *mut Value) -> c_int {
+    tell::<T>(cur);
     let (of, c) = both::<T>(cur);
     let args = if n > 0 { std::slice::from_raw_parts(argv, n as usize) } else { &[] };
-    ret((*cur).pVtab, caught(|| of.t.filter(of.e, c, num, CStr::from_ptr(plan).to_bytes(), args)))
+    let r = caught(|| of.t.filter(of.e, c, num, CStr::from_ptr(plan).to_bytes(), args));
+    (*(cur as *mut Cur<T::Cursor>)).line = of.e.log.lock().unwrap().take();
+    ret((*cur).pVtab, r)
 }
 unsafe extern "C" fn next<T: Table>(cur: *mut ffi::sqlite3_vtab_cursor) -> c_int {
     let (of, c) = both::<T>(cur);
@@ -190,7 +205,10 @@ unsafe extern "C" fn next<T: Table>(cur: *mut ffi::sqlite3_vtab_cursor) -> c_int
 }
 unsafe extern "C" fn eof<T: Table>(cur: *mut ffi::sqlite3_vtab_cursor) -> c_int {
     let (of, c) = both::<T>(cur);
-    of.t.eof(c) as c_int
+    // (Asked once a row.)
+    let done = of.t.eof(c);
+    (*(cur as *mut Cur<T::Cursor>)).rows += !done as u64;
+    done as c_int
 }
 unsafe extern "C" fn rowid<T: Table>(cur: *mut ffi::sqlite3_vtab_cursor, out: *mut i64) -> c_int {
     let (of, c) = both::<T>(cur);

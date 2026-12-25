@@ -100,6 +100,15 @@ pub unsafe extern "C" fn query(p: *mut u8) -> *mut u8 {
     std::ptr::copy_nonoverlapping(out.as_ptr(), to.add(4), out.len());
     to
 }
+/// What the last query asked of each table, to be freed: JSON, log.rs's lines.
+#[no_mangle]
+pub extern "C" fn asked() -> *mut u8 {
+    let out = SQL.with_borrow(|s| serde_json::to_vec(&s.as_ref().map_or(Vec::new(), Sql::asked)).unwrap_or_default());
+    let to = alloc(out.len());
+    // SAFETY: alloc's, of that length.
+    unsafe { std::ptr::copy_nonoverlapping(out.as_ptr(), to.add(4), out.len()) };
+    to
+}
 fn answer(ask: &[u8]) -> Res<Vec<u8>> {
     #[derive(serde::Deserialize)]
     struct Ask {
