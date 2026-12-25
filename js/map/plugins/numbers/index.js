@@ -24,6 +24,8 @@ export function metresOf(v) {
   return m[2] && m[2] !== "m" && m[2] !== "M" ? Math.round(n * 0.3048 * 10) / 10 : n;
 }
 
+// A length as the chat may say it ("3000 m", "10,000 feet"): each unit's metres (js/map/core/where.js).
+const METRES = { m: 1, metre: 1, metres: 1, meter: 1, meters: 1, ft: 0.3048, foot: 0.3048, feet: 0.3048, "'": 0.3048 };
 const whole = (v) => Math.round(v).toLocaleString("en");
 
 // Capacity's words by what holds it (shares are of OpenStreetMap's features of that kind
@@ -42,14 +44,17 @@ export const capacityKindFor = (layer) => CAPACITY_KINDS.find((k) => asks(layer,
 
 /**
  * The tags read as numbers. A row: key (the tag), name (its field's), label, why, parse
- * (the tag's text -> a number or null), the field's own words (format, sort, total), and
+ * (the tag's text -> a number or null), the field's own words (format, sort, total; for the
+ * chat's filters, units: a number's units, each in the field's own, and says: other words
+ * that name it with a number, "higher than 3000"; bare: a number said alone is its, "peaks over
+ * 3000"), and
  * kinds: the layers it's on before anything is read ([{ tags }]). words(layer): the field
  * for a layer, where its words depend on what the layer shows.
  */
 export const NUMBERS = [
   {
     key: "ele", name: "elevation", kinds: [{ natural: "peak" }, { natural: "volcano" }, { natural: "saddle" }],
-    words: () => ({ label: "elevation", why: "ele: its height above sea level, in metres", format: (v) => `${whole(v)} m`, sort: "highest" }),
+    words: () => ({ label: "elevation", why: "ele: its height above sea level, in metres", format: (v) => `${whole(v)} m`, sort: "highest", bare: true, units: METRES, says: ["high", "higher", "highest", "tall", "taller", "altitude"] }),
     parse: metresOf,
   },
   {
@@ -57,7 +62,7 @@ export const NUMBERS = [
     words: (layer) => {
       const k = capacityKindFor(layer);
       if (!k) return { label: "capacity", why: "capacity: how many it holds", format: whole, sort: "biggest capacity" };
-      return { label: "capacity", why: k.why, format: (v) => `${whole(v)} ${v === 1 ? k.one : k.many}`, sort: `most ${k.many}`, total: k.many };
+      return { label: "capacity", why: k.why, format: (v) => `${whole(v)} ${v === 1 ? k.one : k.many}`, sort: `most ${k.many}`, total: k.many, bare: true, units: { [k.one]: 1, [k.many]: 1 } };
     },
     parse: countOf,
   },
