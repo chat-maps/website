@@ -723,10 +723,10 @@ export async function countryAt([x, y], countries, { signal, ...opts } = {}) {
 /**
  * A layer's features in the box, with the facts its plugins add
  * (js/map/plugins/): { geojson, fields (as js/map/plugins/ resolves them), stats,
- * later: a promise of more facts, or null }. `heightAt` (point, zoom): for
+ * later: promises of more facts }. `heightAt` (point, zoom): for
  * plugins that use heights. `area`: the area's outline (js/shared/area.js), if known, for plugins that fit to it.
- * `cut`: a promise of it (or null): a layer whose plugins look things up is first cut to
- * what's in it (peaks in Canada: 20,551 of the 57,978 in its box), and says so (inArea).
+ * `cut`: a promise of it (or null): a layer is cut to what's in it before its plugins look
+ * things up (peaks in Canada: 20,551 of the 57,978 in its box), and says so (inArea).
  * `onFirst(geojson)`: its features as read, to draw while
  * its plugins look things up (issue #286); not called when there's
  * nothing to wait for, or when what's drawn would change (a filter on a
@@ -756,15 +756,15 @@ export async function fetchLayer(layer, bbox, { onProgress, signal, heightAt, ar
   const { stats, ...geojson } = await layerFeatures(layer, bbox, { onProgress, onStep, signal, heightAt, osm, addresses, area });
   if (shapes) { onStep("finding outlines"); geojson.features = await shapes(geojson.features, outlineOf); }
   let read = {}; // (how many there were before the cut)
-  if (!layer.source && looksUp(layer)) {
+  if (!layer.source) {
     const within = await cut;
     if (within) {
       read = { read: geojson.features.length };
       geojson.features = await inSlices(keepSteps(geojson.features, within), signal);
       geojson.inArea = true;
     }
-    // Drawn now, as more is to come: the plugins' lookups.
-    if (onFirst && !shapes && !virtualKeys(layer).length) onFirst({ ...geojson, features: geojson.features.map((f) => ({ ...f, properties: { ...f.properties } })) });
+    // Drawn now, if more is to come: the plugins' lookups.
+    if (onFirst && looksUp(layer) && !shapes && !virtualKeys(layer).length) onFirst({ ...geojson, features: geojson.features.map((f) => ({ ...f, properties: { ...f.properties } })) });
   }
   const r = await enrichLayer(geojson.features, layer, { bbox, signal, osm, heightAt, onStep, outlineOf });
   geojson.features = r.features;

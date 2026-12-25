@@ -10,7 +10,8 @@
 //   fields        what it adds, described once (below), or (ctx) => that
 //   enrich(features, ctx)     adds the facts; may return { stats, later }:
 //                 later, a promise of more facts once the layer is drawn
-//                 (Map of feature ref -> { field: value })
+//                 (Map of feature ref -> { field: value }), or an array of
+//                 them, each added as it comes
 //   busy          what enrich is doing, for the progress line, if it takes a
 //                 while (it reads more of the map: "finding where lifts arrive")
 //   credit(features)          [{ group, name, url? }] for the facts used
@@ -505,7 +506,7 @@ const BIG_LAYER = 2000; // (features)
 /**
  * Run the layer's plugins over its features: facts in place, then the
  * layer's virtual tags kept to. Returns the features kept, the fields
- * (resolved for the area), stats, and a promise of later facts (or null).
+ * (resolved for the area), stats, and promises of later facts ([[ref, { prop: value }]] each).
  */
 export async function enrichLayer(features, layer, ctx) {
   const ps = pluginsFor(layer);
@@ -520,8 +521,9 @@ export async function enrichLayer(features, layer, ctx) {
     const r = (await p.enrich(features, { ...ctx, layer, set: setter(p.id) })) || {};
     stepTimes.set(p.name, (stepTimes.get(p.name) || 0) + performance.now() - t0);
     Object.assign(stats, r.stats || {});
-    if (r.later) later.push(r.later.then((m) => [p.id, m]));
+    for (const l of [r.later || []].flat()) later.push(l.then((m) => [...m].map(([k, facts]) => [k, Object.fromEntries(Object.entries(facts).map(([name, v]) => [prop(`${p.id}.${name}`), v]))])));
   }
+  for (const l of later) l.catch(() => {}); // (whoever adds them says if one fails)
   // Number and fitted fields read from the feature's own properties: kept like enrich's.
   for (const p of ps) for (const f of fieldsOf(p, { bbox: ctx.bbox, layer })) {
     if (!(isNumberField(f) || isFitField(f)) || !f.value) continue;
@@ -555,7 +557,7 @@ export async function enrichLayer(features, layer, ctx) {
     features: kept,
     fields: fieldsFor(layer, ctx.bbox, kept),
     stats,
-    later: later.length ? Promise.all(later).then((rs) => rs.flatMap(([id, m]) => [...m].map(([r, facts]) => [r, Object.fromEntries(Object.entries(facts).map(([k, v]) => [prop(`${id}.${k}`), v]))]))) : null,
+    later,
   };
 }
 

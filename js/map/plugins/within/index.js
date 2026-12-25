@@ -17,6 +17,7 @@ import { matchRules } from "../../../shared/rules.js";
 import { pointFor } from "../inside/index.js";
 import { streetsNearAll } from "../../core/streets.js";
 import { boxesAround } from "../../core/near.js";
+import { inSlices, pause } from "../../../shared/pause.js";
 
 // Best first: a park or a school says where a thing is better than a
 // shopping centre does, and that better than a subdivision (landuse=residential
@@ -73,6 +74,11 @@ function byCell(areas) {
  * by CONTAINERS' order, then the smallest.
  */
 export function containersOf(things, found) {
+  const steps = containerSteps(things, found);
+  for (;;) { const { done, value } = steps.next(); if (done) return value; }
+}
+/** The same, pausing (yield) as it goes, for the page to run in slices (js/shared/pause.js). */
+function* containerSteps(things, found) {
   const tests = CONTAINERS.map((c, order) => ({ ...c, order, test: matchRules(c.rules) }));
   const areas = found.flatMap((f) => {
     const c = isArea(f.geometry) && text(f.properties.name) && tests.find((t) => t.test(f.properties));
@@ -80,7 +86,9 @@ export function containersOf(things, found) {
   }).sort((a, b) => a.c.order - b.c.order || a.size - b.size);
   const near = byCell(areas);
   const out = new Map();
+  let i = 0;
   for (const t of things) {
+    if (++i % 20 === 0) yield;
     const pt = pointFor(t.geometry);
     if (!pt) continue;
     const [x, y] = pt;
@@ -129,7 +137,6 @@ const WHY = "the named park, school or other area it's in: it has no name of its
 export default {
   id: "within",
   name: "What it's in",
-  busy: "finding what each is in",
   // Layers from OpenStreetMap (not a plugin's own features: census areas, a sheet's rows).
   appliesTo: (layer) => !!layer?.tags && !layer.source,
   fields: () => ({
@@ -150,7 +157,9 @@ export default {
     return typeof p["_within.near"] === "string" ? { name: `near ${p["_within.near"]}`, near: true } : null;
   },
   // streets: streetsNearAll's stand-in, for tests.
-  async enrich(features, { osm, set, signal, streets = streetsNearAll }) {
+  // All of it once the layer is drawn: only its names wait for it, and it may take far
+  // longer than the layer (peaks in Canada: 17 s, of 24).
+  enrich(features, { osm, signal, streets = streetsNearAll }) {
     const things = features.filter(wantsContainer);
     // (And those with no address, named or not, for the mall they may be in.)
     const placeless = features.filter((f) => !addressOf(f.properties) && !isLine(f.geometry) && pointFor(f.geometry));
@@ -161,33 +170,29 @@ export default {
     const others = placeless.filter((f) => !named.has(f));
     // (Containers: only named areas, the sidecar's named-areas copy where it has one, #383.
     // Malls: a kind of their own, fewer than all the named areas round them.)
-    const near = (fs, rules, opts) => (fs.length && osm ? osm(boxesAround(fs.map((f) => pointFor(f.geometry)), MARGIN), rules, opts) : []);
+    const near = async (fs, rules, opts) => (fs.length && osm ? osm(boxesAround(fs.map((f) => pointFor(f.geometry)), MARGIN), rules, opts) : []);
     // (Only whether each is in them: a huge one's simplified outline, unless one's near its edge.)
-    const found = await near(things, NAMED_RULES, { areas: true, coarse: things.map((f) => pointFor(f.geometry)) });
-    const inside = containersOf(things, found);
-    for (const [t, c] of inside) {
-      set(t, "in", c.name);
-      set(t, "kind", c.kind);
-      set(t, "ref", c.ref);
-    }
-    // Once the layer is drawn: what the map doesn't draw, only its list and popups say.
+    const containers = near(things, NAMED_RULES, { areas: true, coarse: things.map((f) => pointFor(f.geometry)) })
+      .then(async (found) => { await pause(); return { found, inside: await inSlices(containerSteps(things, found), signal) }; });
+    const names = containers.then(({ inside }) => new Map([...inside].map(([t, c]) => [ref(t), { in: c.name, kind: c.kind, ref: c.ref }])));
+    // (If that fails, the malls and streets are still looked for.)
+    const known = containers.catch(() => ({ found: [], inside: new Map() }));
     // The malls (Ontario's parks: 631 malls looked in, for 10 parks, #959).
     const inMalls = async () => {
-      const malls = await near(others, NAMED_MALLS);
+      const [{ found, inside }, malls] = await Promise.all([known, near(others, NAMED_MALLS)]);
       const all = [...new Map([...found, ...malls].map((f) => [ref(f), f])).values()];
       // (Not said again where it's named after the mall: "Fairview Park", in Fairview Park.)
       return [...mallsOf(placeless, all)].map(([t, m]) => [ref(t), { ...(m.address ? { mallAddress: m.address } : {}), ...(inside.get(t)?.ref !== m.ref ? { mall: m.name } : {}) }]);
     };
     // The rest by their streets (the basemap's tiles round them).
-    const rest = features.filter((f) => wantsOne(f) && !inside.has(f));
-    const byStreets = async () => [...await streets(rest.map((f) => pointFor(f.geometry)), { signal })].map(([i, s]) => [ref(rest[i]), { near: s.replace(/^near /, "") }]);
-    const looks = [...(osm && placeless.length ? [inMalls()] : []), ...(rest.length ? [byStreets()] : [])];
-    // (Each without the other, if one fails. A thing may have both.)
-    const later = looks.length ? Promise.allSettled(looks).then((rs) => {
-      const facts = new Map();
-      for (const r of rs) for (const [k, f] of r.value || []) facts.set(k, { ...facts.get(k), ...f });
-      return facts;
-    }) : null;
-    return { stats: { within: found.length }, ...(later ? { later } : {}) };
+    const unnamed = features.filter(wantsOne);
+    const byStreets = async () => {
+      const { inside } = await known;
+      const rest = unnamed.filter((f) => !inside.has(f));
+      if (!rest.length) return [];
+      return [...await streets(rest.map((f) => pointFor(f.geometry)), { signal })].map(([i, s]) => [ref(rest[i]), { near: s.replace(/^near /, "") }]);
+    };
+    // (Each as it comes, and without the others if one fails.)
+    return { later: [...(osm && things.length ? [names] : []), ...(osm && placeless.length ? [inMalls()] : []), ...(unnamed.length ? [byStreets()] : [])] };
   },
 };

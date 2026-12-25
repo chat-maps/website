@@ -62,10 +62,10 @@ test("the lifts plugin: its own query for ways of arriving, then heights once dr
   assert.ok(covers([6.85, 46.27], 0.0009) && covers([6.84, 46.26], 0.0009));
   assert.ok(asked[0].bbox.every((b) => b[2] - b[0] < 0.02 && b[3] - b[1] < 0.02));
   assert.equal(drawnDown.properties["_lifts.base"], false); // from how OSM draws it
-  assert.deepEqual(await r.later, [["way/3", { "_lifts.base": true }]]); // then from heights
+  assert.deepEqual(await r.later[0], [["way/3", { "_lifts.base": true }]]); // then from heights
   assert.equal(r.stats.arrivals, 1);
   // Without heights (tests, or none to be had): no later facts.
-  assert.equal((await enrichLayer([lift(4, "X", [[6.85, 46.27], [6.84, 46.26]])], { tags: { aerialway: "chair_lift" } }, { bbox: [6.83, 46.25, 6.86, 46.28], osm })).later, null);
+  assert.deepEqual((await enrichLayer([lift(4, "X", [[6.85, 46.27], [6.84, 46.26]])], { tags: { aerialway: "chair_lift" } }, { bbox: [6.83, 46.25, 6.86, 46.28], osm })).later, []);
 });
 
 test("the panel counts base and mid-mountain lifts, and lists base lifts first", () => {
