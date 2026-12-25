@@ -230,19 +230,39 @@ impl Spill {
         let mut heads: Vec<(i64, usize)> = Vec::new(); // each block's first id and length
         let mut count = 0usize;
         let mut cur: Vec<(i64, u64, u32)> = Vec::new();
-        let flush = |cur: &mut Vec<(i64, u64, u32)>, bw: &mut std::io::BufWriter<std::fs::File>, heads: &mut Vec<(i64, usize)>| {
-            let mut raw = Vec::new();
-            let mut prev = cur[0].0;
-            for &(id, c, k) in cur.iter() {
-                put(&mut raw, (id - prev) as u64);
-                put(&mut raw, c);
-                put(&mut raw, k as u64);
-                prev = id;
+        // (Blocks wait, PENDING of them at most (~50 MB), to be packed on every core and
+        // written in their order: one at a time, packing them was one core's two minutes on the
+        // planet, the rest idle.)
+        const PENDING: usize = 256;
+        let mut pending: Vec<Vec<(i64, u64, u32)>> = Vec::new();
+        let pack = |pending: &mut Vec<Vec<(i64, u64, u32)>>, bw: &mut std::io::BufWriter<std::fs::File>, heads: &mut Vec<(i64, usize)>| {
+            let packed: Vec<(i64, Vec<u8>)> = pending
+                .par_iter()
+                .map(|cur| {
+                    let mut raw = Vec::new();
+                    let mut prev = cur[0].0;
+                    for &(id, c, k) in cur.iter() {
+                        put(&mut raw, (id - prev) as u64);
+                        put(&mut raw, c);
+                        put(&mut raw, k as u64);
+                        prev = id;
+                    }
+                    (cur[0].0, crate::gzip::pack(&raw))
+                })
+                .collect();
+            for (first, gz) in packed {
+                bw.write_all(&gz).unwrap();
+                heads.push((first, gz.len()));
             }
-            let gz = crate::gzip::pack(&raw);
-            bw.write_all(&gz).unwrap();
-            heads.push((cur[0].0, gz.len()));
-            cur.clear();
+            pending.clear();
+        };
+        let mut flush = |cur: &mut Vec<(i64, u64, u32)>, bw: &mut std::io::BufWriter<std::fs::File>, heads: &mut Vec<(i64, usize)>, last: bool| {
+            if !cur.is_empty() {
+                pending.push(std::mem::replace(cur, Vec::with_capacity(block)));
+            }
+            if pending.len() >= PENDING || (last && !pending.is_empty()) {
+                pack(&mut pending, bw, heads);
+            }
         };
         for (b, mut f) in files {
             f.flush().unwrap();
@@ -274,13 +294,11 @@ impl Spill {
             for x in v {
                 cur.push(x);
                 if cur.len() == block {
-                    flush(&mut cur, &mut bw, &mut heads);
+                    flush(&mut cur, &mut bw, &mut heads, false);
                 }
             }
         }
-        if !cur.is_empty() {
-            flush(&mut cur, &mut bw, &mut heads);
-        }
+        flush(&mut cur, &mut bw, &mut heads, true);
         bw.flush().unwrap();
         drop(bw);
         let _ = std::fs::remove_dir_all(&dir);

@@ -958,7 +958,9 @@ const TOWN_MARK: char = '\x1f';
 const ID_MARK: char = '\x1e';
 /// Whether the address tables' rows have their things' ids (#777): ADDR_OSM=0, not (as before).
 fn addr_osm() -> bool {
-    std::env::var("ADDR_OSM").as_deref() != Ok("0")
+    // (Read once: asked for every row, the environment's lookup was 2% of the step.)
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("ADDR_OSM").as_deref() != Ok("0"))
 }
 /// An address row as the tables without ids have it: its id and kind left off.
 fn plain_addr(r: &str) -> &str {
