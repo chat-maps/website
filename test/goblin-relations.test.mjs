@@ -69,7 +69,7 @@ test("relations.bin: each relation by its id, its tile's own theme alone read", 
     for (const pieces of [false, true]) {
       const fetch = build(join(dir, `${pieces}`), pieces);
       const index = JSON.parse(readFileSync(join(dir, `${pieces}`, "out/index.json")));
-      assert.deepEqual(index.relations, { file: "relations.bin", root: index.relations.root, count: 4, blocks: 1, block: true });
+      assert.deepEqual(index.relations, { parts: [0], root: index.relations.root, count: 4, blocks: 1, block: true });
       assert.equal(Array.isArray(index.tiles), !pieces);
       const g = await openGoblin("base", { fetch });
       assert.equal(g.hasRelations, true);
@@ -120,14 +120,27 @@ test("relations.bin: a relation in a theme in blocks, its block alone read", asy
   }
 });
 
-test("ways.bin and nodes.bin: every way and node by its id, through pages (#798)", async () => {
+test("ways.bin and nodes.bin: every way and node by its id, through pages (#798), in parts", async () => {
   const dir = mkdtempSync(join(tmpdir(), "ids-"));
   try {
-    for (const pieces of [false, true]) {
-      // (Blocks of 4 ids, pages of 3 blocks: the cafés' 300 in 25 pages.)
-      const fetch = build(join(dir, `${pieces}`), pieces, { env: { IDS_BLOCK: "4", IDS_PAGE: "3" } });
-      const index = JSON.parse(readFileSync(join(dir, `${pieces}`, "out/index.json")));
-      assert.deepEqual(index.nodes, { file: "nodes.bin", top: index.nodes.top, pages: 25, count: 300, blocks: 75, block: true });
+    // (And a build's from before parts: each one file, `file`, the parts as one.)
+    for (const [pieces, whole] of [[false, false], [true, false], [false, true]]) {
+      // (Blocks of 4 ids, pages of 3 blocks: the cafés' 300 in 25 pages. Parts of at most
+      // 200 bytes: many, each piece in one.)
+      const out = join(dir, `${pieces}${whole}`, "out");
+      const fetch = build(join(dir, `${pieces}${whole}`), pieces, { env: { IDS_BLOCK: "4", IDS_PAGE: "3", PART_MAX: "200" } });
+      let index = JSON.parse(readFileSync(join(out, "index.json")));
+      assert.deepEqual(index.nodes, { parts: index.nodes.parts, top: index.nodes.top, pages: 25, count: 300, blocks: 75, block: true });
+      assert.ok(index.nodes.parts.length > 5 && index.ways.parts.length > 5, `${index.nodes.parts.length} parts`);
+      if (whole) {
+        for (const stem of ["nodes", "ways", "relations"]) {
+          const { parts, ...rest } = index[stem];
+          writeFileSync(join(out, `${stem}.bin`), Buffer.concat(parts.map((_, i) => readFileSync(join(out, `${stem}.${i}.bin`)))));
+          parts.forEach((_, i) => rmSync(join(out, `${stem}.${i}.bin`)));
+          index[stem] = { file: `${stem}.bin`, ...rest };
+        }
+        writeFileSync(join(out, "index.json"), JSON.stringify(index));
+      }
       assert.equal(index.ways.count, 200);
       const g = await openGoblin("base", { fetch });
       assert.equal(g.hasWays && g.hasNodes, true);
