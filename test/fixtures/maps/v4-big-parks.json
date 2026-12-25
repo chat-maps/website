@@ -1,0 +1,41 @@
+{
+ "v": 4,
+ "title": "Big parks",
+ "places": [
+  {
+   "osm": "r2221062",
+   "name": "Victoria",
+   "context": "British Columbia, Canada",
+   "bbox": [
+    -123.398,
+    48.403,
+    -123.322,
+    48.45
+   ]
+  }
+ ],
+ "layers": [
+  {
+   "id": "L1",
+   "label": "parks",
+   "tags": {
+    "leisure": "park"
+   },
+   "types": "nwr",
+   "where": [
+    {
+     "field": "size.area",
+     "op": ">=",
+     "value": 50
+    },
+    {
+     "field": "size.area",
+     "op": "<",
+     "value": 200
+    }
+   ],
+   "concept": "x/parks",
+   "about": "Parks"
+  }
+ ]
+}

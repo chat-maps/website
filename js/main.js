@@ -929,7 +929,12 @@ function laterFacts(l, changes) {
   // Drawn in them: draw again; else only the panels change.
   const field = l.style.colorBy && fieldByKey(l.style.colorBy, state.fields.get(l.id));
   if (field && changes.some(([, c]) => field.prop in c)) renderMap();
-  else setCredits(); // (whose facts they are: a timetable's feed)
+  else {
+    setCredits(); // (whose facts they are: a timetable's feed)
+    // (Named by them: an unnamed playground's park, js/map/plugins/within.)
+    labelCache.delete(fc);
+    if (l.style.labels) refreshLabels();
+  }
   renderPanel();
   // Its popup, open, with them (a timetable's "loading…" no more).
   if (shownAt && tagPopup.isOpen() && layerOf(shownAt.f) === l) {
@@ -2699,8 +2704,10 @@ async function fetchLayers(ids, { suggest = false, offerParts = false } = {}) {
       // (issue #286); not when it's filtered or coloured by one of those facts.
       // (Plugins' layers use the area to read: they wait for it.)
       const early = l.source ? await areaReady : undefined;
+      let read = false; // (drawn whole from then on)
       const onFirst = l.where?.length || l.style?.colorBy ? undefined : (fc) => areaReady.then(async (area) => {
-        const wanted = () => state.spec === spec && spec.layers.includes(l) && state.status.get(id) === "loading…";
+        // (read: not its status, which refilter sets: it was never drawn early, #976.)
+        const wanted = () => !read && state.spec === spec && spec.layers.includes(l);
         if (!wanted()) return;
         // (In slices, #972: asked again after, as it may be drawn whole, or gone, by then.)
         const kept = area ? await inSlices(clipSteps(fc, area)) : fc;
@@ -2714,17 +2721,18 @@ async function fetchLayers(ids, { suggest = false, offerParts = false } = {}) {
         await pause();
         if (wanted()) renderMap();
       });
-      const { geojson: all, stats, fields, later } = await fetchLayer(asked, spec.bbox, { onProgress, heightAt, area: early, onFirst });
+      const { geojson: all, stats, fields, later } = await fetchLayer(asked, spec.bbox, { onProgress, heightAt, area: early, cut: areaReady, onFirst });
+      read = true;
       const area = await areaReady;
       state.data.set(id, area ? await inSlices(clipSteps(all, area)) : all);
       state.fields.set(id, fields);
       // More facts once drawn (base lifts from heights: js/map/plugins/lifts/index.js).
-      later?.then((changes) => laterFacts(l, changes), (err) => logEvent("error", `${l.id} facts: ${err.message}`));
+      for (const more of later) more.then(async (changes) => { await pause(); laterFacts(l, changes); }).catch((err) => logEvent("error", `${l.id} facts: ${err.message}`));
       refilter(l);
       const count = insideOnly(state.data.get(id)).features.length;
       // A plugin's layer with nothing here: why, if it says (census tracts: cities only).
       if (!count && emptyNote(l)) say("sys", `${l.id} (${l.label}): ${emptyNote(l)}`);
-      logEvent("data", `${l.id} ${layerKey(l)}: ${count} features (${all.features.length} before keeping the area) in ${((performance.now() - t0) / 1000).toFixed(1)}s ${JSON.stringify(stats)}`);
+      logEvent("data", `${l.id} ${layerKey(l)}: ${count} features (${stats.read ?? all.features.length} before keeping the area) in ${((performance.now() - t0) / 1000).toFixed(1)}s ${JSON.stringify(stats)}`);
       await pause(); // (before it's drawn, #972; and which of its dots show, worked out first)
       if (state.data.has(id)) thinLayer(id, state.data.get(id));
       await pause();

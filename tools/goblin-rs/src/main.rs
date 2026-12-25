@@ -32,10 +32,12 @@ mod area;
 mod build;
 mod cellparts;
 mod bytes;
+mod churn;
 mod codec;
 mod columns;
 mod crossings;
 mod dicts;
+mod edit;
 mod geometry;
 mod gzip;
 mod hashes;
@@ -282,6 +284,14 @@ fn main() {
         hashes::run(&args[2], &args[3], &args[4]);
         return;
     }
+    if args.len() == 5 && args[1] == "edit" {
+        edit::run(&args[2], &args[3], &args[4]);
+        return;
+    }
+    if args.len() >= 4 && args[1] == "churn" {
+        churn::run(&args[2], &args[3..]);
+        return;
+    }
     if args.len() == 4 && args[1] == "crossings" {
         crossings::run(&args[2], &args[3]);
         return;
@@ -296,7 +306,7 @@ fn main() {
         std::process::exit(2);
     }
     if args.len() != 3 {
-        eprintln!("usage: goblin-rs GOB OUTDIR  (or: goblin-rs themed SIDECAR_DIR OUTDIR, or: goblin-rs columns SIDECAR_DIR OUT [PACKS], or: goblin-rs names SIDECAR_DIR OUTDIR, or: goblin-rs kinds SIDECAR_DIR GOBLIN_DIR, or: goblin-rs crossings GOB OUT.tsv, or: goblin-rs hashes PACKS_DIR NAMES_DIR OUT, or: goblin-rs cellparts GOBLIN_DIR, or: goblin-rs dicts SAMPLES OUT, or: goblin-rs points GOB, or: goblin-rs bench)");
+        eprintln!("usage: goblin-rs GOB OUTDIR  (or: goblin-rs themed SIDECAR_DIR OUTDIR, or: goblin-rs columns SIDECAR_DIR OUT [PACKS], or: goblin-rs names SIDECAR_DIR OUTDIR, or: goblin-rs kinds SIDECAR_DIR GOBLIN_DIR, or: goblin-rs crossings GOB OUT.tsv, or: goblin-rs hashes PACKS_DIR NAMES_DIR OUT, or: goblin-rs edit SIDECAR_DIR OUTDIR EDIT, or: goblin-rs churn WORK WORK..., or: goblin-rs cellparts GOBLIN_DIR, or: goblin-rs dicts SAMPLES OUT, or: goblin-rs points GOB, or: goblin-rs bench)");
         std::process::exit(2);
     }
     let (gob_path, out_dir) = (&args[1], &args[2]);
