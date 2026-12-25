@@ -22,6 +22,8 @@ pub mod host;
 pub mod live;
 mod columns;
 mod kinds;
+mod named;
+mod names;
 mod outline;
 mod places;
 mod shapes;
@@ -39,7 +41,7 @@ pub struct Answer {
     pub columns: Vec<String>,
     pub rows: Vec<Vec<Value>>,
 }
-pub struct Sql(rusqlite::Connection, std::sync::Arc<dyn host::Host>);
+pub struct Sql(rusqlite::Connection, std::sync::Arc<dyn host::Host>, &'static table::Engine);
 
 impl Sql {
     pub fn open(host: std::sync::Arc<dyn host::Host>) -> Res<Sql> {
@@ -47,9 +49,7 @@ impl Sql {
         // (For the process's life: SQLite holds it by its address.)
         let engine: &'static table::Engine = Box::leak(Box::new(table::Engine::new(host.clone())));
         table::add(&db, engine)?;
-        // (Its index read while SQLite takes the SQL, and beside a place's outline.)
-        std::thread::spawn(|| engine.data().is_ok());
-        Ok(Sql(db, host))
+        Ok(Sql(db, host, engine))
     }
     /// Bytes read from the network, and from the cache; None: from a disk.
     pub fn spent(&self) -> Option<(u64, u64)> {
@@ -61,6 +61,7 @@ impl Sql {
         if tagsql::result_count(sql) > 1 {
             return Err("one query at a time: this has more than one select".into());
         }
+        self.2.starts(sql);
         let said = |e: rusqlite::Error| {
             let m = match e {
                 rusqlite::Error::SqliteFailure(_, Some(m)) => m,
@@ -68,7 +69,7 @@ impl Sql {
                 e => e.to_string(),
             };
             match m.strip_prefix("no such table: ") {
-                Some(t @ ("names" | "addresses" | "crossings" | "junctions" | "nearest")) => format!("{t}: not in the Rust engine yet (pois is)"),
+                Some(t @ ("junctions" | "nearest")) => format!("{t}: not in the Rust engine yet"),
                 _ => m,
             }
         };

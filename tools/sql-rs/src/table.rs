@@ -4,6 +4,7 @@
 //! never a different answer.
 use crate::geometry::{geometry_area, Pt};
 use crate::host::Host;
+use crate::names::Names;
 use crate::outline;
 use crate::shapes::{list, metres, num, Place, Shape as Any};
 use crate::places::Index as Places;
@@ -14,6 +15,7 @@ use rusqlite::ffi;
 use std::collections::HashMap;
 use std::ffi::{c_char, c_int, c_void, CStr};
 use std::panic::{catch_unwind, AssertUnwindSafe};
+use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 use std::sync::{Arc, Mutex, OnceLock};
 
 const SCHEMA: &CStr = c"CREATE TABLE x(name TEXT, osm TEXT, tags TEXT, popularity INTEGER, size_m2 REAL, lon REAL, lat REAL, geom TEXT, shape TEXT, members TEXT, parents TEXT, junctions TEXT, _tag TEXT HIDDEN)";
@@ -25,7 +27,7 @@ const SHAPE: c_int = 8;
 const TAG: c_int = 12;
 const NEEDS: &str = "pois needs a tag, a box or both: tags ->> 'amenity' = 'cafe', within(geom, 'Kitchener'), lon and lat ranges. (An id alone, osm = 'r9940': not in the Rust engine yet)";
 // (xFindFunction's: conditions of our own, xBestIndex's operators.)
-const WITHIN: c_int = ffi::SQLITE_INDEX_CONSTRAINT_FUNCTION as c_int;
+pub const WITHIN: c_int = ffi::SQLITE_INDEX_CONSTRAINT_FUNCTION as c_int;
 const HAS_TAG: c_int = WITHIN + 1;
 const INTERSECTS: c_int = WITHIN + 2;
 
@@ -43,11 +45,30 @@ pub struct Engine {
     given: Mutex<(HashMap<String, Arc<Place>>, usize)>,
     /// The last reads' rows: a join's inner table is asked the same again, a row at a time.
     kept: Mutex<Vec<(Key, Arc<Vec<Row>>)>>,
+    names: OnceLock<Res<Names>>,
+    limited: AtomicBool,
 }
 
 impl Engine {
     pub fn new(host: Arc<dyn Host>) -> Engine {
-        Engine { host, data: OnceLock::new(), places: OnceLock::new(), outlines: Default::default(), given: Default::default(), kept: Default::default() }
+        Engine { host, data: OnceLock::new(), places: OnceLock::new(), outlines: Default::default(), given: Default::default(), kept: Default::default(), names: OnceLock::new(), limited: AtomicBool::new(false) }
+    }
+
+    /// The name index, read at the first asking.
+    pub fn names(&self) -> Res<&Names> {
+        self.names.get_or_init(|| Names::open(self.host.clone())).as_ref().map_err(Clone::clone)
+    }
+    /// Whether the query may stop before its last row (a limit, exists): so read a little at a time.
+    pub fn limited(&self) -> bool {
+        self.limited.load(Relaxed)
+    }
+    pub fn starts(&'static self, sql: &str) {
+        let s = sql.to_lowercase();
+        self.limited.store(["limit", "exists"].iter().any(|w| s.contains(w)), Relaxed);
+        // (The map's index read while SQLite takes the SQL, and beside a place's outline.)
+        if ["pois", "junctions", "nearest"].iter().any(|t| s.contains(t)) {
+            std::thread::spawn(|| self.data().is_ok());
+        }
     }
 
     /// The map's data, its index read at the first asking.
@@ -62,7 +83,7 @@ impl Engine {
     }
 
     /// within()'s place (js/sql/reader.js outline): an OSM id's outline, or a name's.
-    fn outline(&self, place: &str) -> Res<Arc<Place>> {
+    pub fn outline(&self, place: &str) -> Res<Arc<Place>> {
         if place.starts_with('{') {
             let mut given = self.given.lock().unwrap();
             if let Some(p) = given.0.get(place) {
@@ -349,7 +370,7 @@ impl Cursor {
     }
 }
 
-unsafe fn alloc(s: &str) -> *mut c_char {
+pub unsafe fn alloc(s: &str) -> *mut c_char {
     let n = s.len();
     let p = ffi::sqlite3_malloc(n as c_int + 1) as *mut u8;
     if !p.is_null() {
@@ -358,10 +379,10 @@ unsafe fn alloc(s: &str) -> *mut c_char {
     }
     p as *mut c_char
 }
-fn caught<T>(f: impl FnOnce() -> Res<T>) -> Res<T> {
+pub fn caught<T>(f: impl FnOnce() -> Res<T>) -> Res<T> {
     catch_unwind(AssertUnwindSafe(f)).unwrap_or_else(|_| Err("the engine failed: a bug, or data it can't read".into()))
 }
-unsafe fn ret(vt: *mut ffi::sqlite3_vtab, r: Res<()>) -> c_int {
+pub unsafe fn ret(vt: *mut ffi::sqlite3_vtab, r: Res<()>) -> c_int {
     match r {
         Ok(()) => ffi::SQLITE_OK,
         Err(e) => {
@@ -371,7 +392,7 @@ unsafe fn ret(vt: *mut ffi::sqlite3_vtab, r: Res<()>) -> c_int {
         }
     }
 }
-unsafe fn text(v: *mut ffi::sqlite3_value) -> Option<String> {
+pub unsafe fn text(v: *mut ffi::sqlite3_value) -> Option<String> {
     if ffi::sqlite3_value_type(v) == ffi::SQLITE_NULL {
         return None;
     }
@@ -379,10 +400,10 @@ unsafe fn text(v: *mut ffi::sqlite3_value) -> Option<String> {
     let n = ffi::sqlite3_value_bytes(v) as usize;
     Some(if p.is_null() { String::new() } else { String::from_utf8_lossy(std::slice::from_raw_parts(p, n)).into_owned() })
 }
-unsafe fn result_text(ctx: *mut ffi::sqlite3_context, s: &str) {
+pub unsafe fn result_text(ctx: *mut ffi::sqlite3_context, s: &str) {
     ffi::sqlite3_result_text(ctx, s.as_ptr() as *const c_char, s.len() as c_int, ffi::SQLITE_TRANSIENT());
 }
-unsafe fn result_error(ctx: *mut ffi::sqlite3_context, s: &str) {
+pub unsafe fn result_error(ctx: *mut ffi::sqlite3_context, s: &str) {
     ffi::sqlite3_result_error(ctx, s.as_ptr() as *const c_char, s.len() as c_int);
 }
 
@@ -566,14 +587,7 @@ unsafe extern "C" fn column(cur: *mut ffi::sqlite3_vtab_cursor, ctx: *mut ffi::s
             4 => ffi::sqlite3_result_double(ctx, e.size(r)?),
             5 => ffi::sqlite3_result_double(ctx, r.x as f64 / 1e7),
             6 => ffi::sqlite3_result_double(ctx, r.y as f64 / 1e7),
-            7 => {
-                let mut s = String::from("{\"type\":\"Point\",\"coordinates\":[");
-                num(&mut s, r.x as f64 / 1e7);
-                s.push(',');
-                num(&mut s, r.y as f64 / 1e7);
-                s.push_str("]}");
-                result_text(ctx, &s);
-            }
+            7 => result_text(ctx, &point_json(r.x, r.y)),
             8 => match e.shape(r)? {
                 Some(g) => {
                     let mut s = String::new();
@@ -603,6 +617,15 @@ unsafe extern "C" fn column(cur: *mut ffi::sqlite3_vtab_cursor, ctx: *mut ffi::s
     ffi::SQLITE_OK
 }
 
+/// The GeoJSON of a point in 1e-7 degrees.
+pub fn point_json(x: i32, y: i32) -> String {
+    let mut s = String::from("{\"type\":\"Point\",\"coordinates\":[");
+    num(&mut s, x as f64 / 1e7);
+    s.push(',');
+    num(&mut s, y as f64 / 1e7);
+    s.push_str("]}");
+    s
+}
 /// A point's GeoJSON as [lon, lat].
 fn point_of(geom: &str) -> Option<Pt> {
     let xy = |c: &str| { let (x, y) = c.split_once(',')?; Some([x.parse().ok()?, y.parse().ok()?]) };
@@ -766,7 +789,7 @@ unsafe extern "C" fn collect_final(ctx: *mut ffi::sqlite3_context) {
 }
 
 type Func = unsafe extern "C" fn(*mut ffi::sqlite3_context, c_int, *mut *mut ffi::sqlite3_value);
-unsafe extern "C" fn find_function(vt: *mut ffi::sqlite3_vtab, n: c_int, name: *const c_char, f: *mut Option<Func>, arg: *mut *mut c_void) -> c_int {
+pub unsafe extern "C" fn find_function(vt: *mut ffi::sqlite3_vtab, n: c_int, name: *const c_char, f: *mut Option<Func>, arg: *mut *mut c_void) -> c_int {
     if n != 2 {
         return 0;
     }
@@ -816,6 +839,7 @@ pub fn add(db: &rusqlite::Connection, e: &'static Engine) -> Res<()> {
         m.xFindFunction = Some(find_function);
         Module(m)
     });
+    let e_ = e;
     let e = e as *const Engine as *mut c_void;
     let det = ffi::SQLITE_UTF8 | ffi::SQLITE_DETERMINISTIC;
     // SAFETY: the engine and the module are static, and each function reads only the arguments it's registered with.
@@ -823,6 +847,7 @@ pub fn add(db: &rusqlite::Connection, e: &'static Engine) -> Res<()> {
         let db = db.handle();
         let func = |name: &CStr, n: c_int, data: *mut c_void, f: Func| ffi::sqlite3_create_function_v2(db, name.as_ptr(), n, det, data, Some(f), None, None, None);
         let mut rc = ffi::sqlite3_create_module_v2(db, c"pois".as_ptr(), &m.0, e, None);
+        rc |= crate::named::add(db, e_);
         rc |= func(c"within", 2, e, within_fn);
         rc |= func(c"has_tag", 2, std::ptr::null_mut(), has_tag_fn);
         rc |= func(c"tag_is", 2, 1 as *mut c_void, has_tag_fn);
