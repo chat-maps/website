@@ -29,8 +29,9 @@ const all = (table, area) => ix.search(table, "", { area, maxBlocks: 1e9 }).then
 const towns = await all("towns", "");
 if (!towns.length) fail("no towns");
 const width = towns[0]?.key.length;
-towns.forEach((t, i) => { if (t.key !== i.toString(36).padStart(width, "0")) fail(`towns: ${t.key} in place ${i}`); });
-const known = (id) => id === "" || (/^[0-9a-z]+$/.test(id) && parseInt(id, 36) < towns.length);
+towns.forEach((t, i) => { if (!/^[0-9a-z]+$/.test(t.key) || t.key.length !== width || (i && t.key <= towns[i - 1].key)) fail(`towns: ${t.key} in place ${i}`); });
+const ids = new Set(towns.map((t) => t.key));
+const known = (id) => id === "" || (id[0] !== "0" && ids.has(id.padStart(width, "0")));
 
 for (const { id: area } of ix.index.areas) {
   const cells = await all("addrcell", area), streets = await all("addrst", area), names = await all("names", area);
@@ -62,7 +63,7 @@ for (const { id: area } of ix.index.areas) {
 if (process.env.TOWN) {
   const [key, name] = process.env.TOWN.split("=");
   const rows = (await ix.search("addrall", key, { area: "" })).rows.filter((r) => r.key === key);
-  const got = rows.map((r) => towns[parseInt(r.town, 36)]?.name ?? "(none)");
+  const got = rows.map((r) => towns.find((t) => r.town && t.key === r.town.padStart(width, "0"))?.name ?? "(none)");
   if (!rows.length || got.some((n) => n !== name)) fail(`${key}: town ${got.join(", ") || "(no such address)"}, not ${name}`);
   else console.log(`${key}: ${name}`);
 }
