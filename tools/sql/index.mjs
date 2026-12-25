@@ -10,6 +10,7 @@
 import { Worker, MessageChannel } from "node:worker_threads";
 import { dirname, join, resolve } from "node:path";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
 import { LIVE_GOBLIN, LIVE_NAMES } from "../../js/shared/live.js";
 import { CACHE_FILE, isRecent } from "./cache.mjs";
 import { paramsOf, strayParamsOf } from "../../js/sql/params.js";
@@ -47,7 +48,8 @@ async function liveSaid(url) {
 export { toCSV, toGeoJSON } from "../../js/sql/export.js";
 
 /** The engine, open: { source, box, build, query, close }. goblin and names: a build's name
- *  or URL (else the live ones, as the site says); cut: a cut's folder, in their place.
+ *  or URL (else the live ones, as the site says); cut: a cut's folder, in their place (one
+ *  with no name index, --no-names: only names, addresses and crossings can't be asked for).
  *  source: the data's; box: a cut's [w, s, e, n], else null; build: the build read.
  *  cache: the most MB of the live data to keep on disk between runs (0: none), in
  *  cacheFile (tools/sql/cache.mjs). (site, live: where the builds and the live ones' names
@@ -75,10 +77,14 @@ export async function openSql({ cut = null, goblin = null, names = null, cache =
   reader.on("message", (m) => { if (m.request?.kept) read.kept += m.request.bytes; else if (m.request) { read.bytes += m.request.bytes; read.requests++; } });
   const ready = (w) => new Promise((yes, no) => { const on = (m) => { if (m.ready) { w.off("message", on); yes(m); } else if (m.error) no(new Error(m.error)); }; w.on("message", on); });
   const started = Promise.all([ready(reader), ready(db)]);
-  reader.postMessage({ port: port1, ctrl, data, base: dir ? "http://localhost/cut/names" : urlOf(names), goblin: dir ? "http://localhost/cut" : urlOf(goblin) }, [port1]);
+  reader.postMessage({ port: port1, ctrl, data, base: !dir ? urlOf(names) : existsSync(join(dir, "names/index.json")) ? "http://localhost/cut/names" : null, goblin: dir ? "http://localhost/cut" : urlOf(goblin) }, [port1]);
   db.postMessage({ port: port2, ctrl, data }, [port2]);
   let source;
-  try { [{ source }] = await Promise.race([started, failed]); } catch (e) { await close(); e.message = plainer(e.message); throw e; }
+  try {
+    [{ source }] = await Promise.race([started, failed]);
+    // (No name index to say: the map's data does.)
+    if (dir) source ??= JSON.parse(await readFile(`${dir}/index.json`, "utf8")).source ?? null;
+  } catch (e) { await close(); e.message = plainer(e.message); throw e; }
 
   let id = 0, last = Promise.resolve();
   const run = async (sql, { params = {}, budget = dir ? Infinity : BUDGET } = {}) => {
