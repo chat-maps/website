@@ -62,7 +62,7 @@ export function layerFilter(layer, virtual = []) {
   const keys = [...new Set([...Object.keys(plain), ...tests.map(([k]) => k), ...(layer.not || []).flatMap(Object.keys), ...(layer.also || []).flatMap(Object.keys)])];
   // (And where it has others: what it matches, its tags or one of them do, the tests and
   // `not` aside. js/goblin/kinds.js kindsFor.)
-  const anyOf = others.length ? [Object.assign((...a) => tagged(...a), { keys: Object.keys(plain), requires: tagged.requires }), ...others.map((m, i) => Object.assign((...a) => m(...a), { keys: Object.keys(layer.also[i]) }))] : undefined;
+  const anyOf = others.length ? [Object.assign((...a) => tagged(...a), { keys: Object.keys(plain), requires: tagged.requires }), ...others.map((m, i) => Object.assign((...a) => m(...a), { keys: Object.keys(layer.also[i]), requires: m.requires }))] : undefined;
   // (requires: what a match must have, tagged's, where nothing else can match.)
   const withKeys = (f) => Object.assign(f, { keys }, anyOf ? { anyOf } : { requires: tagged.requires });
   const match = not.length ? (tags, type, fid) => any(tags, type, fid) && !leftOut(tags) : any;

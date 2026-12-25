@@ -13,7 +13,7 @@ import { decodeTile, codeArea, tagOf, tagsFor } from "./codec.js";
 import { THEMES, DESCRIPTIVE, PIECE, pieceBits, themesFor } from "./themes.js";
 import { needFromColumns, BIG, decodeBlock } from "./columns.js";
 import { decodeRoot } from "./kindsroot.js";
-import { KINDS_IN, KINDS_BITS, kindsFor, kindKeysFor, spansKeys } from "./kinds.js";
+import { KINDS_IN, KINDS_BITS, kindsFor, kindKeysFor, coveredBy, spansKeys } from "./kinds.js";
 import { decodeTiles, decodePiece, pieceBox, blockBox } from "./tilesbin.js";
 import { headOf } from "./heads.js";
 import { partsOf, partAt, partIndex } from "./parts.js";
@@ -780,7 +780,8 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     // France's museums needn't ask every tile's buildings.)
     const all = index.kindKeys;
     if (need?.size) for (const [i, theme] of THEMES.entries()) {
-      if ([...need].every((k) => covers[theme]?.includes(k) || (all && !Object.hasOwn(all[theme]?.keys || {}, k)))) bits |= 1 << i;
+      const held = covers[theme] || [];
+      if (coveredBy(filter, keys, held, (k) => held.includes(k) || (all && !Object.hasOwn(all[theme]?.keys || {}, k)))) bits |= 1 << i;
     }
     return bits;
   };
