@@ -1192,7 +1192,9 @@ export function installTables(sqlite3, db, ask, scans) {
             const col = cols[c.$iColumn], op = c.$op === WITHIN ? "within" : c.$op === HAS_TAG ? "has_tag" : c.$op === INTERSECTS ? "intersects" : OPS[c.$op];
             if (!c.$usable || !op) continue;
             const box = (BOX.includes(col) && (op === "ge" || op === "le")) || (col === "geom" && op === "within") || ((col === "shape" || col === "shape_bin") && op === "intersects");
-            const pushed = (t.pushed.includes(col) && (op === "eq" || (op === "like" && !(name === "pois" && (col === "osm" || col === "_tag"))))) || (col === "tags" && op === "has_tag");
+            // (Not addresses' number like: its plan reads by a number's =, not a like, so
+            // SQLite's to check, any pattern ('%-%', #1036). A box still decides the read.)
+            const pushed = (t.pushed.includes(col) && (op === "eq" || (op === "like" && !(name === "pois" && (col === "osm" || col === "_tag")) && !(name === "addresses" && col === "number")))) || (col === "tags" && op === "has_tag");
             // (= on a column that doesn't decide the read, but that the table can test after
             // it as SQLite would: ours too, so a join's kept read is looked up by it, #650.)
             const tested = !pushed && !box && isTested(c, i);

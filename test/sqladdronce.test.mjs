@@ -56,3 +56,9 @@ test("addresses by number: as tagged (the table's =), a range's too (#1019), eac
   assert.deepEqual(rows("select number, lon from addresses where number = '35' and within(geom, 'K') order by 2"), [["35", -80.52], ["35", -80.51]]);
   assert.deepEqual(rows("select number from addresses where number in ('54-56', '35') and within(geom, 'K') order by 1"), [["35"], ["35"], ["54-56"]]);
 });
+
+test("addresses: number like, any pattern, as SQLite's (#1036)", () => {
+  assert.deepEqual(rows("select number from addresses where number like '%-%' and within(geom, 'K')"), [["54-56"]]);
+  assert.deepEqual(rows("select number from addresses where number like '4%' and within(geom, 'K')"), [["404;406"]]);
+  assert.deepEqual(rows("select number from addresses where (number like '%;%' or number like '%-%') and within(geom, 'K') order by 1"), [["404;406"], ["54-56"]]);
+});
