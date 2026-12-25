@@ -53,12 +53,14 @@ export const capacityKindFor = (layer) => CAPACITY_KINDS.find((k) => asks(layer,
  * chat's filters, units: a number's units, each in the field's own, and says: other words
  * that name it with a number, "higher than 3000"; bare: a number said alone is its, "peaks over
  * 3000"), and
- * kinds: the layers it's on before anything is read ([{ tags }]). words(layer): the field
+ * kinds: the layers it's on before anything is read ([{ tags }]); not: keys of layers it's never on.
+ * words(layer): the field
  * for a layer, where its words depend on what the layer shows.
  */
 export const NUMBERS = [
   {
-    key: "ele", name: "elevation", kinds: [{ natural: "peak" }, { natural: "volcano" }, { natural: "saddle" }],
+    // (Not for buildings: their ground's elevation, as Tokyo's buildings have it, isn't news.)
+    key: "ele", name: "elevation", kinds: [{ natural: "peak" }, { natural: "volcano" }, { natural: "saddle" }], not: ["building"],
     words: () => ({ label: "elevation", why: "ele: its height above sea level, in metres", format: (v) => `${whole(v)} m`, sort: "highest", bare: true, units: METRES, says: ["high", "higher", "highest", "tall", "taller", "altitude"] }),
     parse: metresOf,
   },
@@ -128,7 +130,7 @@ export default {
     const rows = ctx.features ? NUMBERS.filter((r) => rowsOf(ctx.features).includes(r) || (kindOf(r, ctx.layer) && any(r)))
       : ctx.layer ? NUMBERS.filter((r) => kindOf(r, ctx.layer))
       : NUMBERS.filter((r) => r.name === ctx.name);
-    return Object.fromEntries(rows.map((r) => [r.name, field(r, ctx.layer)]));
+    return Object.fromEntries(rows.filter((r) => !(r.not || []).some((k) => k in (ctx.layer?.tags || {}))).map((r) => [r.name, field(r, ctx.layer)]));
   },
   // Every row's number kept (whichever rows end up fields: the features decide).
   enrich(features, { set }) {

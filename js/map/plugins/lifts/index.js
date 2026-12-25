@@ -39,7 +39,7 @@ export default {
     seats: { label: "seats", why: "aerialway:occupancy", popup: "top", type: "number", value: (p) => countOf(p["aerialway:occupancy"]),
       format: (v, p) => (p ? `${v} ${PER[p.aerialway] || "each"}` : `${v} seats`), sort: "most seats", units: { seat: 1, seats: 1, "seater": 1, person: 1 } },
     vertical: { label: "vertical", why: "aerialway:difference: how far it climbs", popup: "top", type: "number", value: (p) => metresOf(p["aerialway:difference"]),
-      format: (v) => `${Math.round(v).toLocaleString("en")} m`, sort: "biggest climb", units: { m: 1, metres: 1, meters: 1, ft: 0.3048, feet: 0.3048 } },
+      format: (v) => `${Math.round(v).toLocaleString("en")} m`, units: { m: 1, metres: 1, meters: 1, ft: 0.3048, feet: 0.3048 } },
     comfort: { label: "comfort", why: "aerialway:bubble, aerialway:heating, aerialway:detachable", popup: "top",
       value: (p) => [p["aerialway:bubble"] === "yes" && "bubble", p["aerialway:heating"] === "yes" && "heated seats", p["aerialway:detachable"] === "yes" && "detachable"].filter(Boolean).join(", "),
       format: esc },

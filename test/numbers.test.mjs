@@ -151,3 +151,8 @@ test("the chat: \"buildings over 10 storeys\", \"towns over 10,000\", \"4-star h
   assert.deepEqual(ask(towns, "towns over 10,000 people"), [{ field: "numbers.population", op: ">", value: 10000 }]);
   assert.deepEqual(ask(towns, "towns with a population over 10,000"), [{ field: "numbers.population", op: ">", value: 10000 }]);
 });
+
+test("no elevation on buildings (Tokyo's have their ground's)", async () => {
+  const { fields } = await panel({ tags: { building: "apartments" } }, [1, 2, 3].map((i) => place({ building: "apartments", ele: "30", "building:levels": String(i) })));
+  assert.deepEqual(fields.filter((x) => x.plugin === "numbers").map((x) => x.key), ["numbers.storeys"]);
+});
