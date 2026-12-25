@@ -295,9 +295,10 @@ export const TABLES = {
   pois: {
     cols: { name: "TEXT", osm: "TEXT", tags: "TEXT", popularity: "INTEGER", size_m2: "REAL", lon: "REAL", lat: "REAL", geom: "TEXT", shape: "TEXT", members: "TEXT", parents: "TEXT", junctions: "TEXT" },
     // (shape, as whole numbers: for the shape functions, shapebin.js. Not in select *.)
-    // (_tag, #868: no column of OSM's, NULL if selected; = or in a tag, 'key=value' (not like:
-    // SQLite checks a like again, against the NULL), as SQLite
-    // hands a table each of an in's values, for the SQL page's rewrites, tageq.js.)
+    // (_tag, #868: no column of OSM's; = or in a tag, 'key=value' (not like), as SQLite
+    // hands a table each of an in's values, for the SQL page's rewrites, tageq.js. Its value:
+    // the tag the row was read by, as SQLite may test it again (each side of an or of places,
+    // #1028: NULL had dropped every row); read by none, an error, not a wrong answer.)
     hidden: { shape_bin: "BLOB HIDDEN", _tag: "TEXT HIDDEN" },
     // (osm: = only, a relation, way or node by its id, anywhere: plan.)
     pushed: ["_tag", "osm"],
@@ -308,9 +309,10 @@ export const TABLES = {
     id: ["osm"],
     needs: "a tag and a box: tags ->> 'amenity' = 'cafe' (or has_tag(tags, 'amenity=cafe'), or has_tag(tags, 'amenity') for any value) and within(geom, 'Kitchener') or lon and lat ranges; or, without a tag, any box, if every feature in it fits the read budget: within(geom, :viewport); or an id, anywhere: osm = 'r9940' (a relation's), 'w45' (a way's) or 'n12' (a node's); or a tag alone, anywhere. (intersects(shape, 'Seattle, WA') boxes it as within() does)",
     plan(c, bbox) {
-      // (_tag's tags, as the kind the build files each under. Without a box, its =, as
-      // has_tag's: the tag index's, anywhere, as the test alone is read, #1021.)
-      if (c._tag && !bbox && c._tag.every((x) => x.op === "eq")) { const { _tag, ...rest } = c; c = { ...rest, tags: [...(rest.tags || []), ..._tag.map(({ v }) => ({ op: "has_tag", v }))] }; }
+      // (_tag's tags, as the kind the build files each under. Without a box, or of a key that's
+      // no kind's (brand, #1028), its =, as has_tag's: the tag index's, as the test alone is
+      // read, #1021.)
+      if (c._tag?.every((x) => x.op === "eq" && (!bbox || (x.v != null && !KIND_KEYS.includes(tagOf(x.v)[0]))))) { const { _tag, ...rest } = c; c = { ...rest, tags: [...(rest.tags || []), ..._tag.map(({ v }) => ({ op: "has_tag", v }))] }; }
       else if (c._tag) { const { _tag, ...rest } = c; c = { ...rest, kind: _tag }; }
       // (_tag in (…), its values at once, #880: each value's rules, one read of them all, a
       // feature that has any. Only biggest first takes them so, xBestIndex.)
@@ -599,6 +601,13 @@ export function installTables(sqlite3, db, ask, scans) {
   const PTR = wasm.ptr?.size ?? wasm.ptrSizeof ?? 4;
   const argAt = (argv, k) => wasm.peekPtr(argv + k * PTR);
   // An in's values at once (xBestIndex's sqlite3_vtab_in, its op "in"): its list, else null.
+  // _tag's value, for xColumn: the tag its cursor's rows were read by.
+  const tagResult = (pCtx, tag) => {
+    if (tag == null) capi.sqlite3_result_error(pCtx, "this query can't be read by its tag: write it another way (a union all, say)", -1);
+    else capi.sqlite3_result_js(pCtx, tag);
+  };
+  // (Of an in's values taken at once, the first: any of them passes the in.)
+  const tagRead = (cons, vals) => { const v = vals[cons.findIndex(([col]) => col === "_tag")]; return Array.isArray(v) ? v.find((x) => x != null) : v; };
   const inValues = (cons, argv) => {
     const at = cons.findIndex(([, op]) => op === "in");
     if (at < 0) return null;
@@ -908,6 +917,7 @@ export function installTables(sqlite3, db, ask, scans) {
       if (inList) vals[plans[idxNum].cons.findIndex(([, op]) => op === "in")] = inList;
       let c = {};
       const { cons, ours, used, biggest = false, by = null } = plans[idxNum];
+      vtab.xCursor.get(pCursor).tag = tagRead(cons, vals);
       // (A tested column's is not null and <> (#855): the table's to test, row by row, not
       // the plan's. A value there, '' (NULL here) or not, and not the one <>'d.)
       const nots = [];
@@ -1327,7 +1337,7 @@ export function installTables(sqlite3, db, ask, scans) {
             X.sqlite3_result_text(pCtx, scratchAt, pointInto(b, cols.x[i], cols.y[i]), -1);
             return;
           }
-          if (k === "_tag") { X.sqlite3_result_null(pCtx); return; }
+          if (k === "_tag") { tagResult(pCtx, c.tag); return; }
           if (k === "shape_bin") {
             const s = c.text[k], from = s ? s.starts[i] : 0, n = s ? s.starts[i + 1] - from : 0;
             if (n) X.sqlite3_result_blob(pCtx, s.at + 4 * from, 4 * n, -1); else X.sqlite3_result_null(pCtx);
@@ -1555,26 +1565,34 @@ export function installTables(sqlite3, db, ask, scans) {
     const keep = (lon, lat) => lon >= bbox[0] && lon <= bbox[2] && lat >= bbox[1] && lat <= bbox[3] && places.every((p) => p.has([lon, lat]));
     // (Rows: a typed array of [batch, way, node's text at, its length, lon, lat, is_end,
     // forward, bearing], ROW wide; the batches' text and the nodes', in SQLite's memory.)
-    const out = [], batches = [], nodes = [], ways = [];
-    let nodeLen = 0;
-    for (let b = ask({ rules: plan.rules, ...(plan.any ? { anyKind: true } : {}), ...(plan.costly ? { costly: true } : {}), bbox, boxes, fields }), first = true; ; first = false) {
-      if (first) Object.assign(cur.log, { areas: b.areas, read: b.read, unit: b.unit });
-      const k = batches.push({ b }) - 1;
-      for (let i = 0; i < b.n; i++) {
-        if (plan.test && !plan.test(b, i)) continue;
-        for (const [id, lon, lat, end, fwd, bearing] of JSON.parse(b.cols.arms[i] || "[]")) {
-          if (!keep(lon, lat)) continue;
-          const t = `n${id}`;
-          out.push(k, i, nodeLen, t.length, lon, lat, end, fwd, bearing);
-          nodes.push(t);
-          if (ids) ways.push(b.cols.osm[i]);
-          nodeLen += t.length;
+    const read = (fields, log = null) => {
+      // (Read with its ways' ids: kept, whoever asked, as a held read is another query's too.)
+      const ids = fields.includes("osm");
+      const out = [], batches = [], nodes = [], ways = [];
+      let nodeLen = 0;
+      for (let b = ask({ rules: plan.rules, ...(plan.any ? { anyKind: true } : {}), ...(plan.costly ? { costly: true } : {}), bbox, boxes, fields }), first = true; ; first = false) {
+        if (first && log) Object.assign(log, { areas: b.areas, read: b.read, unit: b.unit });
+        const k = batches.push({ b }) - 1;
+        for (let i = 0; i < b.n; i++) {
+          if (plan.test && !plan.test(b, i)) continue;
+          for (const [id, lon, lat, end, fwd, bearing] of JSON.parse(b.cols.arms[i] || "[]")) {
+            if (!keep(lon, lat)) continue;
+            const t = `n${id}`;
+            out.push(k, i, nodeLen, t.length, lon, lat, end, fwd, bearing);
+            nodes.push(t);
+            if (ids) ways.push(b.cols.osm[i]);
+            nodeLen += t.length;
+          }
         }
+        if (b.done) break;
+        b = ask({ scan: b.scan });
       }
-      if (b.done) break;
-      b = ask({ scan: b.scan });
-    }
+      return { out, batches, nodes, ways };
+    };
+    const { out, batches, nodes, ways } = read(fields, cur.log);
     const rows = Float64Array.from(out);
+    // (Its rows' ways, if not read with it: rowIdsOf.)
+    rows.readWays = () => read([...new Set([...plan.need, "arms", "osm"])]);
     rows.batches = batches;
     rows.nodes = nodes;
     rows.ways = ways;
@@ -1604,6 +1622,28 @@ export function installTables(sqlite3, db, ask, scans) {
     cur.rows = rows;
     pick(cur, c.node);
   }
+  // junctions' rows' rowids: by what each is, its node, way and arm, not its place in its
+  // read, which SQLite's split of an or (each side a read) took for a row it had had (#1028:
+  // 6,874 of Kitchener's or Waterloo's 11,079 arms). Only asked for then: so the ways' ids
+  // are read then, if they weren't.
+  function rowIdsOf(rows) {
+    if (rows.ids) return rows.ids;
+    let ways = rows.ways;
+    if (!ways.length) {
+      const again = rows.readWays();
+      // (The same rows in the same order: else no way to tell which is whose.)
+      const same = again.out.length === rows.length && again.nodes.every((n, j) => n === rows.nodes[j] && [4, 5, 6, 7, 8].every((f) => again.out[j * ROW + f] === rows[j * ROW + f]));
+      if (!same) throw new Error("junctions: read twice, two answers: run it again");
+      ways = again.ways;
+    }
+    // (A way through one node twice, the same way out: told apart by which it is.)
+    const times = new Map();
+    return (rows.ids = rows.nodes.map((n, j) => {
+      const k = [n, ways[j], ...rows.subarray(j * ROW + 6, j * ROW + ROW)].join("\t"), t = times.get(k) || 0;
+      times.set(k, t + 1);
+      return rowIdOf(`${k}\t${t}`);
+    }));
+  }
   // _tag in (…) (tageq.js: an or of tags, or an in), its values at once (xBestIndex's
   // sqlite3_vtab_in): each value's read, one after the other. Of two keys, a way two of
   // them have (a platform's highway=footway and railway=platform): its arms once, by its
@@ -1612,6 +1652,7 @@ export function installTables(sqlite3, db, ask, scans) {
     const { cons } = jplans[idxNum], vals = capi.sqlite3_values_to_js(argc, argv);
     const at = cons.findIndex(([, op]) => op === "in");
     unpin(cur);
+    cur.tag = tagRead(cons, vals);
     if (at < 0) { cur.parts = []; junctions(cur, idxNum, vals); return; }
     const list = [], pp = wasm.pstack.pointer;
     try {
@@ -1619,6 +1660,7 @@ export function installTables(sqlite3, db, ask, scans) {
       for (let rc = capi.sqlite3_vtab_in_first(pv, out); rc === 0 && wasm.peekPtr(out); rc = capi.sqlite3_vtab_in_next(pv, out)) list.push(capi.sqlite3_value_to_js(wasm.peekPtr(out)));
     } finally { wasm.pstack.restore(pp); }
     const keys = new Set(list.map((v) => (v == null ? null : String(v).split("=")[0])));
+    cur.tag = list.find((v) => v != null);
     const ids = keys.size > 1, seen = new Set(), parts = [];
     for (const v of list) {
       junctions(cur, idxNum, vals.map((x, i) => (i === at ? v : x)), ids);
@@ -1712,7 +1754,7 @@ export function installTables(sqlite3, db, ask, scans) {
         if (k === "lon" || k === "lat" || k === "bearing") { X.sqlite3_result_double(pCtx, r[o + (k === "lon" ? 4 : k === "lat" ? 5 : 8)]); return; }
         if (k === "is_end" || k === "forward") { X.sqlite3_result_int(pCtx, r[o + (k === "is_end" ? 6 : 7)]); return; }
         if (k === "node") { X.sqlite3_result_text(pCtx, r.nodeAt + r[o + 2], r[o + 3], -1); return; }
-        if (k === "_tag") { X.sqlite3_result_null(pCtx); return; }
+        if (k === "_tag") { tagResult(pCtx, c.tag); return; }
         if (k === "geom") {
           const n = enc.encodeInto(`{"type":"Point","coordinates":[${r[o + 4]},${r[o + 5]}]}`, scratch()).written;
           X.sqlite3_result_text(pCtx, scratchAt, n, -1);
@@ -1723,7 +1765,10 @@ export function installTables(sqlite3, db, ask, scans) {
         const at = t ? t.starts[i] : 0, n = t ? t.starts[i + 1] - 1 - at : 0;
         if (n > 0) X.sqlite3_result_text(pCtx, t.at + at, n, -1); else X.sqlite3_result_null(pCtx);
       },
-      xRowid(pCursor, ppRowid) { vtab.xRowid(ppRowid, vtab.xCursor.get(pCursor).i); },
+      xRowid(pCursor, ppRowid) {
+        const c = vtab.xCursor.get(pCursor);
+        try { vtab.xRowid(ppRowid, rowIdsOf(c.rows)[c.sel ? c.sel[c.i] : c.i]); return 0; } catch (e) { return nfailed(pCursor, e); }
+      },
       // within(geom, …), and has_tag(tags, …) (tag_is too, tageq.js): ours, so xBestIndex sees them.
       xFindFunction(pVtab, nArg, zName, ppFunc, ppArg) {
         const f = nArg === 2 ? wasm.cstrToJs(zName).toLowerCase() : "";

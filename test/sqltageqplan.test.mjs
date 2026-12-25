@@ -232,3 +232,45 @@ test("tag_is: as SQLite's ->>, its quick way included", () => {
     assert.equal(tagIs(t, x), want ?? null, `${t} ${x}`);
   }
 });
+
+// An or of places (#1028): SQLite reads each side by itself, and tests the tag again.
+test("a tag in one place or another: each place's read by its tag, the rows as in each", () => {
+  const conds = [
+    [`tags ->> 'amenity' = 'cafe'`, ["amenity=cafe"]],
+    [`tags ->> 'leisure' is not null`, ["leisure=*"]],
+    [`has_tag(tags, 'amenity=cafe')`, ["amenity=cafe"]],
+    [`has_tag(pois.tags, 'leisure')`, ["leisure=*"]],
+    [`tags ->> 'amenity' in ('cafe', 'library')`, ["amenity=cafe", "amenity=library"]],
+    [`(tags ->> 'amenity' = 'cafe' or tags ->> 'craft' is not null)`, ["amenity=cafe", "craft=*"]],
+  ];
+  for (const [n, [cond, tags]] of conds.entries()) {
+    // (Two boxes that overlap: what's in both, once.)
+    const A = `(lon between -80.6 and -80.4855 and lat between 43.3 and ${43.5 + n / 1000})`, B = `(lon between -80.4905 and -80.3 and lat between 43.3 and ${43.5 + n / 1000})`;
+    for (const places of [`(${A} or ${B})`, `(within(geom, 'OA${n}') or within(geom, 'OB${n}'))`]) {
+      for (const sql of [`select osm from pois where ${cond} and ${places} order by osm`, `select osm from pois where ${places} and ${cond} order by osm`]) {
+        const got = ran(sql);
+        // (Every feature's in a box, or the other: the places' tests off, plain SQLite's rows.)
+        assert.deepEqual(got, rows(`select osm from ref pois where ${cond} order by osm`), sql);
+        assert.ok(got.length > 0);
+        assert.ok(reads.every((q) => tags.includes(Object.entries(q.rules[0]).map((e) => e.join("="))[0])), `${sql}: ${JSON.stringify(reads.map((q) => q.rules))}`);
+      }
+    }
+  }
+});
+
+test("no or of places: a tag's = as before; a part of a list, has_tag's still", () => {
+  assert.equal(tagTestsAsTagCol(`select 1 from pois where tags ->> 'a' = 'b' and (name = 'x' or name = 'y') and within(geom, 'K')`), `select 1 from pois where tags ->> 'a' = 'b' and (name = 'x' or name = 'y') and within(geom, 'K')`);
+  const part = `select 1 from pois where has_tag(tags, 'a~b') and (within(geom, 'K') or within(geom, 'L'))`;
+  assert.equal(tagTestsAsTagCol(part), part);
+});
+
+test("_tag read by none: an error, not no rows", () => {
+  assert.throws(() => rows(`select _tag from pois where tag_is(tags, 'amenity=cafe') and within(geom, 'N')`), /can't be read by its tag/);
+});
+
+test("_tag of a key that's no kind's (brand): the tag index's, as has_tag's (#1028)", async () => {
+  const { TABLES } = await import("../js/sql/tables.js");
+  const big = [-95, 41, -74, 57];
+  assert.deepEqual(TABLES.pois.plan({ _tag: [{ op: "eq", v: "brand=X" }] }, big), TABLES.pois.plan({ tags: [{ op: "has_tag", v: "brand=X" }] }, big));
+  assert.deepEqual(TABLES.pois.plan({ _tag: [{ op: "eq", v: "brand=X" }] }, big).tagged, ["brand", "X"]);
+});

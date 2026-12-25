@@ -63,3 +63,22 @@ test("junctions: a join's inner or, each outer row afresh", () => {
   const sql = `select a.way, count(*) from junctions a join junctions b on b.node = a.node and (b.tags ->> 'highway' = 'footway' or b.tags ->> 'railway' = 'platform') and within(b.geom, 'JJ') where a.tags ->> 'highway' = 'primary' and within(a.geom, 'JJ') group by a.way`;
   assert.deepEqual(ran(sql), rows(`select a.way, count(*) from ref a join ref b on b.node = a.node and (b.tags ->> 'highway' = 'footway' or b.tags ->> 'railway' = 'platform') where a.tags ->> 'highway' = 'primary' group by a.way`));
 });
+
+test("junctions in one place or another, #1028: every row once, read by its tags", () => {
+  // (Each arm on one side of -80.4995, or, node 1's and w0's, in both boxes.)
+  const west = "(lon between -80.6 and -80.4995 and lat between 43.3 and 43.6)", east = "(lon between -80.5005 and -80.3 and lat between 43.3 and 43.6)", far = "(lon between -80.4995 and -80.3 and lat between 43.3 and 43.6)";
+  for (const cond of [`tags ->> 'highway' = 'footway'`, `has_tag(tags, 'railway')`, `tags ->> 'highway' in ('footway', 'primary')`, `(tags ->> 'highway' = 'footway' or tags ->> 'railway' = 'platform')`]) for (const place of [`(${west} or ${east})`, `(${west} or ${far})`, `(${far} or ${west})`]) {
+    const sql = `select node, way from junctions where ${cond} and ${place} order by node, way`, want = rows(`select node, way from ref where ${cond} order by node, way`);
+    assert.deepEqual(ran(sql), want, sql);
+    assert.ok(reads.every((q) => Object.keys(q.rules[0]).length), sql);
+    // (No way's id asked for, by the query: the rowids', read for them.)
+    assert.deepEqual(ran(sql.replace("node, way", "count(*)").replace(" order by node, way", "")), [[want.length]], sql);
+  }
+});
+
+test("junctions: an or of two keys' tags after one of them alone, its read held: a way with both, once", () => {
+  ran(`select node, way from junctions where tags ->> 'highway' in ('footway', 'primary') and within(geom, 'H')`);
+  ran(`select node, way from junctions where tags ->> 'railway' in ('platform') and within(geom, 'H')`);
+  const cond = `(tags ->> 'highway' = 'footway' or tags ->> 'railway' = 'platform')`;
+  assert.deepEqual(ran(`select node, way from junctions where ${cond} and within(geom, 'H') order by node, way`), rows(`select node, way from ref where ${cond} order by node, way`));
+});

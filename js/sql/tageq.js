@@ -146,6 +146,17 @@ function conditions(ks) {
   });
 }
 
+// has_tag([alias.]tags, 'key=value') or 'key', all of tokens x to y: { from, to (the tags
+// column's), tag }, or null (a part of a list, 'key~part', has no _tag).
+function hasTagTest(ks, x, y) {
+  if (!isWord(ks[x], "HAS_TAG") || ks[x + 1]?.s !== "(" || closes(ks, x + 1) !== y - 1) return null;
+  const [t, comma, tag] = ks.slice(y - 4, y - 1), n = y - x;
+  if (!isTags(t) || comma.s !== "," || tag.t !== "str" || !(n === 6 || (n === 8 && isName(ks[x + 2]) && ks[x + 3].s === "."))) return null;
+  const s = unquote(tag.s), at = s.indexOf("="), key = at < 0 ? s : s.slice(0, at);
+  if (!key || !plainKey(key) || (at >= 0 && !plainValue(s.slice(at + 1)))) return null;
+  return { from: x + 2, to: y - 4, tag: at < 0 ? `${key}=*` : s };
+}
+
 // A condition's tags, if it's only tests of one table's tags' values: value = 'v' ('v' =
 // value), value in ('v', …), value is not null (#1021: 'key=*'), or'd; or value = :param. { col: the tags column's text, tags:
 // ['key=value', …], many: whether an in or an or (one = is tagEqAsTagIs's) } or { col,
@@ -164,6 +175,9 @@ function tagTests(sql, ks, a, b) {
   let param = null, many = parts.length > 1;
   for (let [x, y] of parts) {
     while (ks[x]?.s === "(" && closes(ks, x) === y - 1) { x++; y--; }
+    // (has_tag(tags, 'key=value') or 'key', alone: as value = or is not null, #1028.)
+    const h = parts.length === 1 && hasTagTest(ks, x, y);
+    if (h) return { col: sql.slice(ks[h.from].at, ks[h.to].end), tags: [h.tag], many: false };
     let e = tagValue(ks, x), vals = null, any = false;
     if (e && isEq(ks[e.end]) && e.end + 2 === y && ks[e.end + 1].t === "str") vals = [ks[e.end + 1]];
     else if (e && notNullAt(ks, e.end) === y) any = true;
@@ -189,6 +203,24 @@ function tagTests(sql, ks, a, b) {
   }
   return { col, tags, many };
 }
+// The subqueries with an or of places among their conditions (#1028: within(geom, 'A') or
+// within(geom, 'B')), by the bracket they're in. SQLite reads each side of an or by itself,
+// and hands it a column's other tests (_tag's) but not a function's (tag_is's): so a tag
+// read with one is best its _tag, or each side reads everything in its place.
+function placeOrs(ks, conds) {
+  const out = new Set();
+  for (const [a, b, scope] of conds) {
+    let d = 0, or = false, place = false;
+    for (let k = a; k < b; k++) {
+      if (ks[k].s === "(" || isWord(ks[k], "CASE")) d++;
+      else if (ks[k].s === ")" || isWord(ks[k], "END")) d--;
+      else if (!d && isWord(ks[k], "OR")) or = true;
+      else if (isWord(ks[k], "WITHIN", "INTERSECTS", "LON", "LAT")) place = true;
+    }
+    if (or && place) out.add(scope);
+  }
+  return out;
+}
 // The token that closes the bracket at i.
 function closes(ks, i) {
   for (let d = 0, k = i; k < ks.length; k++) { if (ks[k].s === "(") d++; else if (ks[k].s === ")" && --d === 0) return k; }
@@ -197,7 +229,7 @@ function closes(ks, i) {
 const lit = (s) => `'${s.replaceAll("'", "''")}'`;
 
 /** The SQL with each of a where's or an on's own conditions that tests only a table's tags'
- *  values, in (…), or'd, or = a parameter, as that table's _tag in (…) (pois' and
+ *  values, in (…), or'd, or = a parameter (or any, beside an or of places, #1028), as that table's _tag in (…) (pois' and
  *  junctions', tables.js, #867): SQLite hands a table each of an in's values, so it reads
  *  each tag's. (Not a table with no _tag: a CTE's tags, say. The SQL then won't prepare,
  *  and the page runs it without these, tagEqAsTagIs alone.) */
@@ -206,11 +238,11 @@ export function tagTestsAsTagCol(sql) {
   let out = "", from = 0;
   // (One a table: SQLite hands a table an in's values one at a time, one in's. A second,
   // its tag_is or SQLite's. A table: its column's text in a subquery, its where and ons.)
-  const done = new Set();
-  for (const [a, b, scope] of conditions(ks)) {
+  const done = new Set(), conds = conditions(ks), split = placeOrs(ks, conds);
+  for (const [a, b, scope] of conds) {
     if (a >= b) continue;
     const t = tagTests(sql, ks, a, b);
-    if (!t || (t.tags && !t.many)) continue;
+    if (!t || (t.tags && !t.many && !split.has(scope))) continue;
     const col = t.col.replace(/(^|\.)\s*("?)tags\2\s*$/i, "$1_tag");
     const which = `${scope} ${col.replace(/\s+/g, "").toLowerCase()}`;
     if (done.has(which)) continue;
