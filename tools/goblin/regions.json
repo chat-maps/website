@@ -1,5 +1,6 @@
 {
   "_": "The extracts tools/goblin/pipeline.sh builds: boxes [west, south, east, north] whose GOB tiles it slices. null: the whole planet. A string: an OpenPlanetData region (ISO 3166-2, its GOB downloaded as it is: tools/goblin/fetch-planet.sh).",
+  "waterloo": [[-80.86, 43.06, -80.15, 43.84]],
   "ontario": [[-95.2, 41.6, -74.3, 57]],
   "canada": [
     [-139.1, 48.2, -114, 60],

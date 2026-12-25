@@ -59,7 +59,7 @@ export function encodeRoot(root) {
   const sized = refs.length > 0 && refs[0].length >= 10, popular = refs.length > 0 && refs[0].length === 11;
   const json = new TextEncoder().encode(JSON.stringify({ ...rest, ...(Object.keys(big).length && { big }), ...(sized && { most: true }), ...(popular && { pop: true }) }));
   put(json.length);
-  out.push(...json);
+  for (const b of json) out.push(b); // (not push(...json): more arguments than a call takes, when it's long)
   const gaps = parts.map((s, i) => s - (i ? parts[i - 1] : 0)), most = Math.max(0, ...gaps);
   put(parts.length); put(most);
   for (const g of gaps) put(most - g);

@@ -14,9 +14,9 @@ import { cacheStore } from "./tilestore.js";
 import { enrichLayer, looksUp, virtualKeys, pluginsFor, placesOfKind, placesLike, sourcePlugin, describeSource } from "../plugins/index.js";
 import { mallPhrase } from "../plugins/within/index.js";
 import { fromBrief } from "../../shared/brief.js";
-import { joinParts } from "../../shared/pause.js";
+import { inSlices, joinParts } from "../../shared/pause.js";
 import { makeFilter, filterFor, norm } from "../../shared/filters.js";
-import { keepInArea, inArea } from "../../shared/area.js";
+import { keepInArea, keepSteps, inArea } from "../../shared/area.js";
 import { buildingOutlines } from "./buildingrels.js";
 import { WALK_RULES } from "./routing.js";
 import { boundaryOf, parentsOf } from "../../shared/boundaries.js";
@@ -725,13 +725,15 @@ export async function countryAt([x, y], countries, { signal, ...opts } = {}) {
  * (js/map/plugins/): { geojson, fields (as js/map/plugins/ resolves them), stats,
  * later: a promise of more facts, or null }. `heightAt` (point, zoom): for
  * plugins that use heights. `area`: the area's outline (js/shared/area.js), if known, for plugins that fit to it.
+ * `cut`: a promise of it (or null): a layer whose plugins look things up is first cut to
+ * what's in it (peaks in Canada: 20,551 of the 57,978 in its box), and says so (inArea).
  * `onFirst(geojson)`: its features as read, to draw while
  * its plugins look things up (issue #286); not called when there's
  * nothing to wait for, or when what's drawn would change (a filter on a
  * plugin's fact, ski areas drawn from their runs). Copies: the features
  * returned are others.
  */
-export async function fetchLayer(layer, bbox, { onProgress, signal, heightAt, area = null, onFirst } = {}) {
+export async function fetchLayer(layer, bbox, { onProgress, signal, heightAt, area = null, cut = null, onFirst } = {}) {
   // One box, or several (js/map/core/near.js boxesAround): the goblin sidecar reads
   // only theirs; the GOB, the box round them all.
   // (areas: only named areas are wanted: the sidecar's named-areas copy has them, #383.)
@@ -751,14 +753,22 @@ export async function fetchLayer(layer, bbox, { onProgress, signal, heightAt, ar
   const onStep = (step) => onProgress?.({ phase: "step", step });
   // Places drawn otherwise as areas (a ski area that's a site=piste relation of its runs: js/map/plugins/skiareas.js).
   const shapes = !layer.source && placesLike(layer)?.shapes;
-  const first = onFirst && !shapes && !virtualKeys(layer).length
-    ? (features) => { if (looksUp(layer)) onFirst({ type: "FeatureCollection", features: features.map((f) => ({ ...f, properties: { ...f.properties } })) }); }
-    : null;
-  const { stats, ...geojson } = await layerFeatures(layer, bbox, { onProgress, onStep, signal, heightAt, osm, addresses, area, first });
+  const { stats, ...geojson } = await layerFeatures(layer, bbox, { onProgress, onStep, signal, heightAt, osm, addresses, area });
   if (shapes) { onStep("finding outlines"); geojson.features = await shapes(geojson.features, outlineOf); }
+  let read = {}; // (how many there were before the cut)
+  if (!layer.source && looksUp(layer)) {
+    const within = await cut;
+    if (within) {
+      read = { read: geojson.features.length };
+      geojson.features = await inSlices(keepSteps(geojson.features, within), signal);
+      geojson.inArea = true;
+    }
+    // Drawn now, as more is to come: the plugins' lookups.
+    if (onFirst && !shapes && !virtualKeys(layer).length) onFirst({ ...geojson, features: geojson.features.map((f) => ({ ...f, properties: { ...f.properties } })) });
+  }
   const r = await enrichLayer(geojson.features, layer, { bbox, signal, osm, heightAt, onStep, outlineOf });
   geojson.features = r.features;
-  return { geojson, fields: r.fields, later: r.later, stats: { ...stats, ...r.stats } };
+  return { geojson, fields: r.fields, later: r.later, stats: { ...stats, ...read, ...r.stats } };
 }
 
 /**
@@ -782,14 +792,12 @@ export async function walkways(bbox, { signal } = {}) {
 }
 
 // The layer's own features: from its plugin (js/map/plugins/: features), or the GOB.
-async function layerFeatures(layer, bbox, { onProgress, onStep, signal, heightAt, osm, addresses, area, first }) {
+async function layerFeatures(layer, bbox, { onProgress, onStep, signal, heightAt, osm, addresses, area }) {
   if (!layer.source) {
     await checkSize(bbox, "This area", layer);
     const fc = await query({ bbox, filter: layerQuery(layer), ...(coarseFor(layer) && { coarseShapes: true }), onProgress, signal });
     // Building relations as their outlines, not their members' lines (js/map/core/buildingrels.js).
     fc.features = buildingOutlines(fc.features);
-    // Drawn now, if more is to come: a plugin's lookups.
-    first?.(fc.features);
     return fc;
   }
   const p = sourcePlugin(layer);

@@ -1,0 +1,57 @@
+{
+ "v": 5,
+ "title": "High peaks, big parks",
+ "places": [
+  {
+   "osm": "r1",
+   "name": "Rockies",
+   "context": "Canada",
+   "bbox": [
+    -120,
+    52,
+    -118,
+    54
+   ]
+  }
+ ],
+ "layers": [
+  {
+   "id": "L1",
+   "label": "peaks",
+   "tags": {
+    "natural": "peak"
+   },
+   "types": "nwr",
+   "style": {
+    "colorBy": "numbers.elevation"
+   },
+   "where": [
+    {
+     "field": "numbers.elevation",
+     "op": ">=",
+     "value": 3000
+    }
+   ],
+   "concept": "x/peaks",
+   "about": "Peaks"
+  },
+  {
+   "id": "L2",
+   "label": "parks",
+   "tags": {
+    "leisure": "park"
+   },
+   "types": "nwr",
+   "style": {},
+   "where": [
+    {
+     "field": "size.area",
+     "op": ">=",
+     "value": 0.5
+    }
+   ],
+   "concept": "x/parks",
+   "about": "Parks"
+  }
+ ]
+}

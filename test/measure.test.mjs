@@ -19,8 +19,11 @@ test("readable lengths and areas", () => {
   assert.equal(formatLength(1234), "1.2 km");
   assert.equal(formatLength(23456), "23 km");
   assert.equal(formatArea(850), "850 m²");
-  assert.equal(formatArea(23000), "2.3 ha");
+  assert.equal(formatArea(9800), "9,800 m²");
+  assert.equal(formatArea(23000), "0.023 km²");
+  assert.equal(formatArea(250000), "0.25 km²");
   assert.equal(formatArea(4.1e6), "4.1 km²");
+  assert.equal(formatArea(1234e6), "1,234 km²");
 });
 
 const way = (id, props, ...coords) => ({ type: "Feature", properties: { "@type": "way", "@id": id, ...props }, geometry: { type: "LineString", coordinates: coords } });
@@ -51,7 +54,7 @@ test("the popup: lift facts, run facts, length and area", async () => {
   assert.equal(run.grooming, "groomed");
   assert.equal(run.length, "2.1 km · 3 pieces in OpenStreetMap");
   assert.equal(run.pieces, undefined);
-  assert.equal(rows({ leisure: "park", name: "Victoria Park", _area: 23000 }).area, "2.3 ha");
+  assert.equal(rows({ leisure: "park", name: "Victoria Park", _area: 23000 }).area, "0.023 km²");
 });
 
 test("the popup: a lift's climb and comforts; an unnamed shared stretch names its runs", async () => {

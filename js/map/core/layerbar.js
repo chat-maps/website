@@ -92,7 +92,7 @@ export function layerSummary(fc, style = {}, { catalog, fields = [] } = {}) {
     // A plugin's fact may stand in for one of these (open now for the hours), where it has one.
     const own = fields.filter((f) => f.fact).map((f) => [f, factOf(f, p)]);
     const replaced = new Set(own.filter(([f, v]) => v && f.replacesFact).map(([f]) => f.replacesFact));
-    // One may take in its size too (a ski area's hectares, after its runs and lifts), in place of the size column.
+    // One may take in its size too (a ski area's km², after its runs and lifts), in place of the size column.
     const sized = own.find(([f, v]) => v && f.replacesSize);
     if (sized && area) sized[1] = `${sized[1]} · ${formatArea(area)}`;
     const facts = [...new Set([...own.map(([, v]) => v), ...FACTS.filter((l) => !replaced.has(l)).map((l) => rows.find((r) => r[0] === l)).filter(Boolean).map((r) => stripTags(r[1]))])].filter((x) => x && x !== "no data").slice(0, 2);
