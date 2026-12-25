@@ -1275,17 +1275,22 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     if (!rels.length || !tiles.length) return;
     const got = new Map(); // "w123": a shape, "n1": a point, "r5": a relation's record
     let ask = new Set(), themes = 0;
-    const want = (r) => { themes |= memberThemes(r.tags); for (const [t, id] of r.m || []) if (!got.has(t + id)) ask.add(t + id); };
+    // (Only the tiles that meet a relation's box, which its members are in (a few metres
+    // more, for rounding), not all the query's: peaks in Canada, one of them a relation of
+    // two nodes, read its 6,673 tiles for them. One without a box: all.)
+    const boxes = [];
+    const near = (t) => { const b = byTip.get(t.tip).bbox; return boxes.some((x) => !x || intersects(b, x)); };
+    const want = (r) => { boxes.push(r.b ? widened(r.b, 5) : null); themes |= memberThemes(r.tags); for (const [t, id] of r.m || []) if (!got.has(t + id)) ask.add(t + id); };
     for (const [, r] of rels) want(r);
     for (let level = 0; level < 3 && ask.size; level++) {
       const keys = ask;
       ask = new Set();
       const filter = (tags, type, id) => keys.has(type[0] + id);
-      const huge = [];
+      const huge = [], around = tiles.filter(near);
       let k = 0;
-      await Promise.all(Array.from({ length: Math.min(TILES_AT_ONCE, tiles.length) }, async () => {
-        while (k < tiles.length) {
-          const t = tiles[k++];
+      await Promise.all(Array.from({ length: Math.min(TILES_AT_ONCE, around.length) }, async () => {
+        while (k < around.length) {
+          const t = around[k++];
           signal?.throwIfAborted();
           // (Only the themes its members are likely in: #646.)
           const tt = byTip.get(t.tip);
