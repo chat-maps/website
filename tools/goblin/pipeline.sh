@@ -4,7 +4,7 @@
 # REGION is one of tools/goblin/regions.json; NAME (default REGION-YYYYMMDD, the GOB's
 # date) is where it goes: files.furfle.com/site/goblin/NAME/. Steps: the GOB (sliced,
 # the planet's whole, or an OpenPlanetData region's own: ontario-opd), the sidecar (every shape its own, #608), its packs, their
-# by-kind and named-areas copies (goblin-rs kinds, #333, #383), their head columns
+# by-kind copy (goblin-rs kinds, #333), their head columns
 # (goblin-rs columns, #333), its street crossings
 # (goblin-rs crossings, #350), the name index (goblin-rs names, by the areas of
 # tools/goblin/areas.mjs, with the crossings and Wikimedia's QRank, from hikeratlas/qrank's copy, in WORK/qrank.db), upload. The name index goes
@@ -244,8 +244,8 @@ start_crossings() {
   trap '[ -z "$CROSS" ] || tree_kill "$CROSS"' EXIT
 }
 
-# Whether the packs' index lists a copy (kinds, areas): built already, and of this version
-# at least (the by-kind copy's 3: its kinds' names, #442).
+# Whether the packs' index lists a copy (kinds): built already, and of this version at
+# least (3: its kinds' names, #442).
 has() { [ -s "$WORK/themed/index.json" ] && node -e 'const c = require(process.argv[1])[process.argv[2]]; process.exit(c && (c.version || 0) >= +process.argv[3] ? 0 : 1)' "$(realpath "$WORK/themed/index.json")" "$1" "$2"; }
 
 # (QRank: hikeratlas/qrank's SQLite copy on GitHub, read as it is: much faster to
@@ -257,11 +257,11 @@ if [ ! -s "$qrank" ]; then
   step qrank curl -sSfL -o "$WORK/qrank.db.part" https://github.com/hikeratlas/qrank/releases/download/latest/qrank.db > "$WORK/qrank.log" 2>&1
   mv "$WORK/qrank.db.part" "$qrank"
 fi
-if ! has kinds 3 || ! has areas 2; then
-  # (Packs from before the copies, their tiles in tiles.bin already: the copies read the
+if ! has kinds 3; then
+  # (Packs from before the copy, their tiles in tiles.bin already: the copy reads the
   # index's tiles, so the packs are made again, the same, and their columns and tiles.bin.)
   if [ -s "$WORK/themed/index.json" ] && ! node -e 'process.exit(Array.isArray(require(process.argv[1]).tiles) ? 0 : 1)' "$(realpath "$WORK/themed/index.json")"; then
-    log "packs without the by-kind and named-areas copies (or older ones): making them again"
+    log "packs without the by-kind copy (or an older one): making them again"
     find "$WORK/themed" -depth -delete
   fi
   # (The sidecar again if it's gone: the same GOB and IDs give the same one.)
@@ -289,17 +289,11 @@ if ! has kinds 3 || ! has areas 2; then
   if ! node -e 'process.exit(require(process.argv[1]).cut === "cells" ? 0 : 1)' "$(realpath "$WORK/themed/index.json")"; then
     step cellparts "$B" cellparts "$WORK/themed" > "$WORK/cellparts.log" 2>&1
   fi
-  # The by-kind copy (#333) and the named-areas copy (#383), from the sidecar, beside the
-  # packs (and listed in their index): before tiles.bin, as they read the index's tiles.
-  # (Both from one read of the sidecar, COPY=both; one alone if the other's there already.)
-  if ! has kinds 3 && ! has areas 2; then
-    to "$WORK/kinds.log" step kinds env COPY=both QRANK="$qrank" "$B" kinds "$WORK/sidecar" "$WORK/themed"
-  else
-    has kinds 3 || to "$WORK/kinds.log" step kinds env QRANK="$qrank" "$B" kinds "$WORK/sidecar" "$WORK/themed"
-    has areas 2 || to "$WORK/areacopy.log" step areacopy env COPY=areas "$B" kinds "$WORK/sidecar" "$WORK/themed"
-  fi
+  # The by-kind copy (#333), from the sidecar, beside the packs (and listed in their
+  # index): before tiles.bin, as it reads the index's tiles.
+  to "$WORK/kinds.log" step kinds env QRANK="$qrank" "$B" kinds "$WORK/sidecar" "$WORK/themed"
 fi
-# (DROP_SIDECAR=1: the copies were its last readers, the name index reading the boundaries
+# (DROP_SIDECAR=1: the copy was its last reader, the name index reading the boundaries
 # from themed's file, #666. Without that file, it's dropped after the name index, below.)
 [ "${DROP_SIDECAR:-}" != 1 ] || [ ! -s "$WORK/boundaries.bin" ] || find "$WORK/sidecar" -depth -delete 2>/dev/null || true
 

@@ -5,7 +5,7 @@
 // reads, js/goblin/kinds.js kindKeysFor, says which pieces): kinds.root.bin, gzipped
 // (js/goblin/kindsroot.js, #584).
 // kinds.json stays, for older readers. In place, its index.json's `kinds` given `root`.
-// A copy without kind names (before version 3, or the named-areas copy) is left as it is.
+// A copy without kind names (before version 3) is left as it is.
 //   node tools/goblin/kindspieces.mjs GOBLIN_DIR
 import { readFileSync, writeFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";

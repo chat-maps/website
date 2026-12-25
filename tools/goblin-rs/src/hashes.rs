@@ -6,8 +6,8 @@
 //                       pieces in the order they're stored (head, way names, each theme,
 //                       poi's pieces in its place, huge shapes): js/goblin/tilesbin.js quadkey
 //   names/TABLE.bin     each block of the name index's table, in order: 8 bytes of its hash
-//   kinds.bin, areas.bin  each block, then each directory piece, of the by-kind and
-//                       named-areas copies, as their trees list them: 8 bytes each
+//   kinds.bin           each block, then each directory piece, of the by-kind copy, as
+//                       its tree lists them: 8 bytes each
 // (A hash: sha256's first 8 bytes, hex in tiles.tsv.zst.)
 //   goblin-rs hashes PACKS_DIR NAMES_DIR OUT
 // On all cores: files hashed side by side, and pieces part by part (a part's file read once).
@@ -363,12 +363,11 @@ pub fn run(packs: &str, names: &str, out: &str) {
     }
 
     p.done();
-    // The copies' blocks and directory pieces (js/goblin/index.js fromKinds' tree).
-    for stem in ["kinds", "areas"] {
-        let p = crate::Phase::start(format!("hashes: {stem}"));
-        let Some(file) = index.get(stem).and_then(|c| c.get("index")).and_then(|f| f.as_str()) else { continue };
+    // The by-kind copy's blocks and directory pieces (js/goblin/index.js fromKinds' tree).
+    if let Some(file) = index.get("kinds").and_then(|c| c.get("index")).and_then(|f| f.as_str()) {
+        let p = crate::Phase::start("hashes: kinds");
         let dir = read_json(&packs.join(file));
-        let parts = parts_of(&dir["parts"], stem);
+        let parts = parts_of(&dir["parts"], "kinds");
         let (mut blocks, mut dirs) = (Vec::new(), Vec::new());
         // (Directory pieces read as the tree is walked; the blocks hashed after, side by side.)
         fn visit(refs: &Value, base: (u64, u64), packs: &Path, parts: &[(String, u64)], blocks: &mut Vec<(u64, u64)>, dirs: &mut Vec<[u8; 8]>) {
@@ -391,9 +390,9 @@ pub fn run(packs: &str, names: &str, out: &str) {
         let mut all = hash_ranges(packs, &parts, &blocks);
         let nb = all.len();
         all.extend(&dirs);
-        std::fs::write(out.join(format!("{stem}.bin")), all.concat()).unwrap();
+        std::fs::write(out.join("kinds.bin"), all.concat()).unwrap();
         p.done();
-        println!("hashes: {stem}: {nb} blocks, {} directory pieces", dirs.len());
+        println!("hashes: kinds: {nb} blocks, {} directory pieces", dirs.len());
     }
     // Every file, by its path from the folder above both.
     let p = crate::Phase::start("hashes: every file");

@@ -198,7 +198,6 @@ async function openWithGoblin() {
 // ?goblincolumns=N: a box of N tiles or more reads the head columns (#333), for trying
 // thresholds; 0 for every box, none for never.
 // ?goblinkinds=N: the same for the by-kind copy (js/goblin/kinds.js).
-// ?goblinareas=none: not the named-areas copy (what a plugin's "what's it in?" reads, #383).
 // ?goblinchoose=none: a copy whenever a query can read it, not only where it's cheaper
 // than the tiles (js/goblin/index.js query's choose).
 function goblinColumns() {
@@ -206,7 +205,6 @@ function goblinColumns() {
   const out = {};
   if (at("goblincolumns") !== undefined) out.columns = at("goblincolumns");
   if (at("goblinkinds") !== undefined) out.kinds = at("goblinkinds");
-  if (params.get("goblinareas") === "none") out.areas = false;
   if (params.get("goblinchoose") === "none") out.choose = false;
   return out;
 }
@@ -736,15 +734,13 @@ export async function countryAt([x, y], countries, { signal, ...opts } = {}) {
 export async function fetchLayer(layer, bbox, { onProgress, signal, heightAt, area = null, cut = null, onFirst } = {}) {
   // One box, or several (js/map/core/near.js boxesAround): the goblin sidecar reads
   // only theirs; the GOB, the box round them all.
-  // (areas: only named areas are wanted: the sidecar's named-areas copy has them, #383.)
-  // (coarse: points whether each is in an area is all that's wanted: js/goblin/index.js.)
   // (brief: tags; points with only those tags are wanted, js/shared/brief.js. The GOB's
   // reader, and one not in a worker, give them whole.)
-  const osm = async (b, rules, { areas = false, coarse = null, brief = null } = {}) => {
+  const osm = async (b, rules, { brief = null } = {}) => {
     const boxes = Array.isArray(b[0]) ? b : null;
     if (boxes && !boxes.length) return [];
     const bbox = boxes ? [Math.min(...boxes.map((x) => x[0])), Math.min(...boxes.map((x) => x[1])), Math.max(...boxes.map((x) => x[2])), Math.max(...boxes.map((x) => x[3]))] : b;
-    const fc = await query({ bbox, ...(boxes ? { boxes } : {}), ...(areas ? { areas } : {}), ...(coarse ? { coarse } : {}), ...(brief ? { brief } : {}), filter: ["rules", rules], signal, maxExtraTiles: 0 });
+    const fc = await query({ bbox, ...(boxes ? { boxes } : {}), ...(brief ? { brief } : {}), filter: ["rules", rules], signal, maxExtraTiles: 0 });
     return fc.brief ? fromBrief(fc.brief) : fc.features;
   };
   // Features with any of these house numbers, to place rows by address (js/map/plugins/sheet).
