@@ -6,7 +6,7 @@
 # the machine's speed and CPUs before and after the build (pipeline.sh: bench.*.txt, cpuinfo.*.txt);
 # with an index.json listing them, as upload needs.
 #   tools/goblin/baseline.sh WORK OUT [NAME]   (NAME: the build's, for its index.json)
-# tools/goblin/pipeline.sh runs it last, and uploads OUT as NAME-baseline.
+# tools/goblin/pipeline.sh runs it last, and uploads OUT to goblin-baselines/NAME.
 set -euo pipefail
 
 WORK=${1:?usage: baseline.sh WORK OUT [NAME]}

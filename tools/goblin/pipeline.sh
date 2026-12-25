@@ -10,7 +10,8 @@
 # tools/goblin/areas.mjs, with the crossings and Wikimedia's QRank, from hikeratlas/qrank's copy, in WORK/qrank.db), upload. The name index goes
 # to NAME with "names-" after the region (planet-20261216: planet-names-20261216).
 # Last, the build's record (tools/goblin/baseline.sh: its steps' times and memory, logs,
-# indexes and sizes) in WORK/baseline, uploaded to NAME-baseline.
+# indexes and sizes) in WORK/baseline, uploaded to
+# files.furfle.com/site/goblin-baselines/NAME/.
 # Any step that fails stops it, with a non-zero exit.
 #   WORK      where its files go (default goblin-work/REGION); a step whose output is
 #             there already isn't run again, so a failed run can carry on
@@ -433,13 +434,14 @@ grep -E "^upload: [0-9]+ s" "$WORK/upload.log" || true
 # Their index.json last: the packs', then the name index's.
 up_index "$WORK/themed" "$NAME"
 [ "${PACKS_ONLY:-}" = 1 ] || up_index "$WORK/names" "$NAMES_NAME"
-# The build's record, with the uploads' times: beside the build, as NAME-baseline (one
+# The build's record, with the uploads' times: in goblin-baselines/, beside goblin/, so that
+# goblin/ lists only the builds (one
 # there already, from a run before this one finished, is replaced).
 machine_end
 "$REPO/tools/goblin/baseline.sh" "$WORK" "$WORK/baseline" "$NAME"
-s3_up "$WORK/baseline" "$NAME-baseline"
+BUCKET=$BUCKET-baselines s3_up "$WORK/baseline" "$NAME"
 if [ "${PACKS_ONLY:-}" = 1 ]; then
-  log "done: https://files.furfle.com/site/goblin/$NAME/ (open it with ?goblin=$NAME&names= an earlier name index); its record: $NAME-baseline/"
+  log "done: https://files.furfle.com/site/goblin/$NAME/ (open it with ?goblin=$NAME&names= an earlier name index); its record: https://files.furfle.com/site/goblin-baselines/$NAME/"
 else
-  log "done: https://files.furfle.com/site/goblin/$NAME/ and $NAMES_NAME/ (open them with ?goblin=$NAME&names=$NAMES_NAME); its record: $NAME-baseline/"
+  log "done: https://files.furfle.com/site/goblin/$NAME/ and $NAMES_NAME/ (open them with ?goblin=$NAME&names=$NAMES_NAME); its record: https://files.furfle.com/site/goblin-baselines/$NAME/"
 fi
