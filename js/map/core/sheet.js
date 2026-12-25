@@ -206,7 +206,9 @@ export function setupSheet(map) {
   new ResizeObserver(() => document.documentElement.style.setProperty("--sheet-h", `${NARROW.matches ? $("#panel").offsetHeight : 0}px`)).observe($("#panel"));
   // The on-screen keyboard (iOS keeps the page's height and overlays it): lift the sheet over it.
   const vv = globalThis.visualViewport;
-  vv?.addEventListener("resize", () => document.documentElement.style.setProperty("--kb", `${Math.max(0, innerHeight - vv.height - vv.offsetTop)}px`));
+  // (scroll too: the browser may slide the view down to the box typed in after it shrinks.)
+  const aboveKeyboard = () => document.documentElement.style.setProperty("--kb", `${Math.max(0, innerHeight - vv.height - vv.offsetTop)}px`);
+  for (const type of ["resize", "scroll"]) vv?.addEventListener(type, aboveKeyboard);
   // New messages: the last one shows on the peeking sheet; choices to pick open the chat.
   new MutationObserver((records) => {
     refresh();
