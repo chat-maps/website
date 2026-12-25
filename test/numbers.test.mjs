@@ -115,3 +115,44 @@ test("a saved map's capacity colour and filter: numbers.capacity (mapdoc 3 -> 4)
   assert.equal(doc.layers[0].style.colorBy, "numbers.capacity");
   assert.equal(doc.layers[0].where[0].field, "numbers.capacity");
 });
+
+test("a kind's row up front, but not once nothing drawn has it (a region that doesn't tag it)", async () => {
+  const fs = [1, 2, 3].map((i) => place({ name: `P${i}`, natural: "peak" }));
+  const { fields } = await panel({ tags: { natural: "peak" } }, fs);
+  assert.equal(fields.find((x) => x.key === "numbers.elevation"), undefined, "no 'highest' sort or filter that says nothing");
+  const one = await panel({ tags: { natural: "peak" } }, [...fs, place({ name: "Robson", natural: "peak", ele: "3954" })]);
+  assert.ok(one.fields.some((x) => x.key === "numbers.elevation"), "one is enough for a peaks layer");
+});
+
+test("storeys, population, steps, seats and stars", async () => {
+  const has = async (layer, tags) => (await panel(layer, tags.map((t, i) => place({ name: `X${i}`, ...layer.tags, ...t })))).fields;
+  const blds = await has({ tags: { building: "apartments" } }, [{ "building:levels": "12" }, { "building:levels": "3" }, { "building:levels": "1" }]);
+  const st = blds.find((x) => x.key === "numbers.storeys");
+  assert.equal(st.sort, "most storeys");
+  assert.equal(st.format(1), "1 storey");
+  const cities = await has({ tags: { place: "city" } }, [{ population: "583,000" }]);
+  assert.equal(cities.find((x) => x.key === "numbers.population").format(583000), "583,000 people");
+  const steps = await has({ tags: { highway: "steps" } }, [{ step_count: "42" }]);
+  assert.equal(steps.find((x) => x.key === "numbers.steps").sort, "most steps");
+  const benches = await has({ tags: { amenity: "bench" } }, [{ seats: "3" }]);
+  assert.equal(benches.find((x) => x.key === "numbers.seats").format(3), "3 seats");
+  const { starsOf } = await import("../js/map/plugins/numbers/index.js");
+  assert.deepEqual(["4", "3.5", "4S", "five", "9"].map(starsOf), [4, 3.5, 4, null, null]);
+});
+
+test("the chat: \"buildings over 10 storeys\", \"towns over 10,000\", \"4-star hotels\" aside", async () => {
+  const { filterRequest } = await import("../js/map/core/where.js");
+  const ask = (layer, t) => filterRequest(t, [{ layer, fields: fieldsFor(layer) }])?.where || null;
+  const blds = { id: "L1", label: "apartment buildings", tags: { building: "apartments" } };
+  // (Storeys has no kind: it's a field once read. With it:)
+  const withStoreys = [{ layer: blds, fields: (await panel(blds.tags && { tags: blds.tags }, [1, 2, 3].map((i) => place({ building: "apartments", "building:levels": String(i * 5) })))).fields }];
+  assert.deepEqual(filterRequest("only those over 10 storeys", withStoreys).where, [{ field: "numbers.storeys", op: ">", value: 10 }]);
+  const towns = { id: "L2", label: "towns", tags: { place: "town" } };
+  assert.deepEqual(ask(towns, "towns over 10,000 people"), [{ field: "numbers.population", op: ">", value: 10000 }]);
+  assert.deepEqual(ask(towns, "towns with a population over 10,000"), [{ field: "numbers.population", op: ">", value: 10000 }]);
+});
+
+test("no elevation on buildings (Tokyo's have their ground's)", async () => {
+  const { fields } = await panel({ tags: { building: "apartments" } }, [1, 2, 3].map((i) => place({ building: "apartments", ele: "30", "building:levels": String(i) })));
+  assert.deepEqual(fields.filter((x) => x.plugin === "numbers").map((x) => x.key), ["numbers.storeys"]);
+});

@@ -23,7 +23,7 @@ const FACTS = ["route", "every", "address", "hours", "website", "phone", "capaci
 // A field's value as a fact: a ;-list's items in words ("Pizza, Italian").
 const factOf = (f, p) => {
   const v = f.value ? f.value(p) : p[f.prop];
-  if (f.type === "number") return Number.isFinite(v) ? f.shown(v) : "";
+  if (f.type === "number") return Number.isFinite(v) ? f.shown(v, p) : "";
   return f.fit ? splitValues(f, v).map(humanize).join(", ") : v === undefined || v === null ? "" : String(v);
 };
 // Whether a thing's value(s) for a field include this class value.

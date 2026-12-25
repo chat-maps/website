@@ -100,3 +100,9 @@ test("tags: yes green, no red, and the other values' colours none of theirs", ()
   assert.notEqual(col.designated, col.yes);
   assert.ok(![col.yes, col.no, col.designated].includes(col.permissive), col.permissive);
 });
+
+test("copies of a key aren't fields of their own: brand:en, brand:wikipedia, source_ref (language:en is)", async () => {
+  const { keysOf } = await import("../js/map/plugins/tags/index.js");
+  const fs = [1, 2, 3, 4].map((i) => ({ properties: { brand: `B${i % 2}`, "brand:en": `E${i % 2}`, "brand:wikipedia": `en:B${i % 2}`, source_ref: `s${i % 2}`, "language:en": i % 2 ? "yes" : "no" } }));
+  assert.deepEqual(keysOf(fs, { tags: { amenity: "school" } }).sort(), ["brand", "language:en"]);
+});

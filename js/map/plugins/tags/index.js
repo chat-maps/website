@@ -24,7 +24,10 @@ const SKIP = /^(?:name|alt_name|old_name|official_name|short_name|loc_name|int_n
 export const COMMON = ["operator", "operator:type", "denomination", "religion", "cuisine", "brand", "network", "sport", "surface", "access", "fee", "wheelchair", "isced:level", "school", "healthcare", "shop", "amenity", "leisure", "landuse", "building", "highway", "bicycle", "foot", "lit", "smoothness", "condition", "material", "species", "genus", "leaf_type", "leaf_cycle", "information", "parking", "covered", "outdoor_seating", "takeaway", "delivery", "diet:vegetarian", "diet:vegan", "drive_through", "internet_access", "toilets", "seasonal", "theatre:genre", "museum", "artwork_type", "historic", "heritage", "tourism", "attraction", "playground", "dog", "lanes", "maxspeed", "oneway", "service", "railway", "usage", "electrified", "gauge", "power", "voltage", "generator:source", "plant:source"];
 export const MIN_SHARE = 0.05, MIN_COUNT = 3;
 
-const usable = (k) => typeof k === "string" && k && !k.startsWith("_") && !k.startsWith("@") && !k.includes(".") && !SKIP.test(k);
+// Copies of another key, in a language ("brand:en", "brand:zh-Hans") or as its links
+// ("brand:wikipedia"), and where it came from: as many kinds as the key, no more.
+const COPY = /^(?!language:).*:(?:[a-z]{2}(?:-[A-Za-z]{2,4})?|wikipedia|wikidata)$|^source_ref$/;
+const usable = (k) => typeof k === "string" && k && !k.startsWith("_") && !k.startsWith("@") && !k.includes(".") && !SKIP.test(k) && !COPY.test(k);
 
 /** A key's field: its values, as a ;-list. */
 const field = (k) => ({
