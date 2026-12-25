@@ -81,12 +81,20 @@ impl Sql {
             Some(st) => st,
             None => self.0.prepare(sql).map_err(said)?,
         };
-        for (name, v) in params {
-            for sign in [":", "@", "$"] {
-                if let Some(i) = st.parameter_index(&format!("{sign}{name}")).map_err(said)? {
-                    st.raw_bind_parameter(i, v).map_err(said)?;
-                }
+        // (Each given a value, by name: one that has none would be null, and find nothing.)
+        let named: Vec<String> = (1..=st.parameter_count()).map(|i| st.parameter_name(i).unwrap_or("?").to_string()).collect();
+        if let Some(n) = named.iter().find(|n| !n.starts_with(':')) {
+            return Err(format!("parameters are written :name, not {n}"));
+        }
+        let mut missing = Vec::new();
+        for (i, n) in named.iter().enumerate() {
+            match params.iter().rev().find(|(name, _)| *name == n[1..]) {
+                Some((_, v)) => st.raw_bind_parameter(i + 1, v).map_err(said)?,
+                None => missing.push(n.as_str()),
             }
+        }
+        if !missing.is_empty() {
+            return Err(format!("no value for {}", missing.join(", ")));
         }
         let columns: Vec<String> = st.column_names().into_iter().map(String::from).collect();
         let n = columns.len();

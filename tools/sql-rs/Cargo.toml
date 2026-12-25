@@ -3,7 +3,7 @@ name = "furfle-sql"
 version = "0.0.0"
 edition = "2021"
 license = "AGPL-3.0-only"
-description = "The SQL page's engine in Rust (issue 1056): one for the CLI now, the page later. Not finished."
+description = "SQL over OpenStreetMap, from a terminal: the live planet, or a region's cut on disk (issue 1056)."
 
 [features]
 default = ["one-query"]

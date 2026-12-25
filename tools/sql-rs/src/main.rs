@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-//! The SQL page's queries from a terminal, over a region's cut, as tools/sql/cli.mjs prints them.
+//! The SQL page's queries from a terminal (#726, #1056): on the live planet, or on a region's cut.
+//!   cargo install --path tools/sql-rs     (from the checkout; then furfle-sql "select …" anywhere)
 use furfle_sql::{host::{Cut, Host}, live::Live, Answer, Res, Sql};
 use std::sync::Arc;
 use rusqlite::types::Value;
@@ -37,6 +38,7 @@ fn json(a: &Answer) -> String {
                 Value::Integer(n) if n.unsigned_abs() > (1 << 53) - 1 => format!("\"{n}\""),
                 Value::Real(n) if !n.is_finite() => "null".into(),
                 Value::Text(s) => quoted(s),
+                Value::Blob(_) => format!("[{}]", shown(v)),
                 v => shown(v),
             };
             match each.iter_mut().find(|(k, _)| k == c) {
