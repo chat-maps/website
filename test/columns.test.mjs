@@ -113,3 +113,22 @@ test("columns: each value's count is its records', and true and null theirs too 
     assert.deepEqual(entries, counted.get(k)[0]);
   }
 });
+
+test("columns: a name alone reads only the themes that may have one (#1057)", () => {
+  const records = [
+    { t: "n", id: 1, tags: { amenity: "cafe", name: "Bean" } }, { t: "n", id: 2, tags: { amenity: "bench" } },
+    { t: "w", id: 3, tags: { building: "yes" } }, { t: "w", id: 4, tags: { highway: "residential", name: "Main Street" } },
+    { t: "w", id: 5, tags: { natural: "wood" } }, { t: "n", id: 6, tags: { "addr:housenumber": "5" } },
+  ];
+  const head = headOf(records), all = allOf(records);
+  const named = records.filter((r) => r.tags.name).reduce((m, r) => m | (1 << themeOf(r)), 0);
+  assert.notEqual(named, all[1]);
+  for (const tags of [{ name: "Bean" }, { name: "*" }, { name: "Bean", amenity: "cafe" }, { name: "*", highway: "*" }]) {
+    const f = layerFilter({ tags }), h = themesFor(head, f), c = fromColumns(head, f, all);
+    assert.equal(c & h, h, JSON.stringify(tags));
+    assert.equal(c & ~named, 0, JSON.stringify(tags));
+  }
+  // A tile with nothing named: nothing.
+  const plain = records.filter((r) => !r.tags.name);
+  assert.equal(fromColumns(headOf(plain), layerFilter({ tags: { name: "Bean" } }), allOf(plain)), 0);
+});

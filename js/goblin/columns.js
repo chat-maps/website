@@ -138,7 +138,8 @@ export const MAX_CALLS = 20000;
  *  Never less than the head would need: a record's values are one combination, and
  *  its theme and type are in each of their entries. */
 export function needFromColumns(filter, entriesOf, all, keys) {
-  // (name: from the other keys' named bits, last; its own column isn't read.)
+  // (name: from the other keys' named bits, last, and only where its own column, if read, says
+  // some may have one: alone, there are no others' to say, and it was every theme.)
   const named = keys.includes("name");
   keys = [...keys.filter((k) => k !== "name"), ...(named ? ["name"] : [])];
   const lists = [];
@@ -197,7 +198,9 @@ export function needFromColumns(filter, entriesOf, all, keys) {
       if (hit || unsure) { need |= themes; break; }
     }
   };
-  walk(0, all[0], all[1], all[0], all[1]);
+  const own = named ? entriesOf("name") : undefined;
+  const mayBe = (i) => (own ? own.reduce((m, e) => (e[0] === null ? m : m | e[i]), 0) : all[i - 1]);
+  walk(0, all[0], all[1], mayBe(1), mayBe(2));
   if (listed || calls > MAX_CALLS) return null;
   if (missing.size) return { missing: [...missing] };
   return { need };

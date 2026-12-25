@@ -1257,7 +1257,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
         onProgress?.({ phase: "tiles", done: k, total: runs.length, bytes: read });
       }
     }));
-    return { tiles: ts.length, bytes: read, left: left.sort(), starts: ts.map((t) => t.offset).sort((a, b) => a - b), bigs: seen };
+    return { tiles: ts.length, bytes: read, left: left.sort(), starts: ts.map((t) => t.offset).sort((a, b) => a - b), heads: ts.map((t) => [t.at, t.offset, t.head]).sort((a, b) => a[0] - b[0]), bigs: seen };
   };
 
   // What a region's cut keeps of the huge shapes its by-kind copy's blocks list (#1059: their

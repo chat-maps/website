@@ -3,7 +3,7 @@
 // rebuild. Writes columns.N.pack and columns.pieces.bin into OUT and, there, an index.json that
 // lists them (the sidecar's own, with "columns" added; its packs stay where they are:
 // PACKS, the path from OUT to them, as the index's base sees it).
-//   goblin-rs columns SIDECAR_DIR OUT [PACKS]   [BLOCK_KB, PART_MAX, DIR_PIECE]
+//   goblin-rs columns SIDECAR_DIR OUT [PACKS]   [BLOCK_KB, PART_MAX, DIR_PIECE, TALLIES, COLUMNS_TILES]
 // The pack: lines [key, tile (its place in index.tiles), entries], sorted by key and then
 // tile, in gzip members of about BLOCK_KB (of the lines as JSON, default 64), each in binary
 // (#551, encode_block; js/goblin/columns.js decodeBlock; index.json's columns.binary: 1). Its directory: per member, its
@@ -523,7 +523,7 @@ pub fn run(args: &[String]) {
     assert!(listed.windows(2).all(|w| w[0].0 < w[1].0), "columns: COLUMNS_TILES in the build's order");
     let tiles = &listed;
     // (Its pack in parts, or one tiles.pack: [file, start].)
-    let packed: Vec<(String, u64)> = if let Some(ps) = index["parts"].as_array() {
+    let packed: Vec<(String, u64)> = if let Some(ps) = crate::packparts::parts_value(dir, &index).as_array() {
         ps.iter()
             .enumerate()
             .map(|(i, p)| match p.as_u64() {
@@ -551,7 +551,7 @@ pub fn run(args: &[String]) {
     let tallies = std::env::var("TALLIES").ok().filter(|p| !p.is_empty()).and_then(|p| {
         let t = TalliesFile::open(&p);
         match &t {
-            Some(t) if t.tiles() == tiles.len() && std::env::var("COLUMNS_TILES").map_or(true, |p| p.is_empty()) => {}
+            Some(t) if t.tiles() == tiles.len() => {}
             Some(t) => {
                 eprintln!("goblin-rs columns: {p} has {} tiles, not {}: no exact counts", t.tiles(), tiles.len());
                 return None;
