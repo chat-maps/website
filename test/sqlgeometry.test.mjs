@@ -88,6 +88,31 @@ test("cover: a triangle's half of its box, every point inside it covered", () =>
     assert.ok(c.boxes.some((b) => x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3]), `${x},${y}`);
 });
 
+test("cover: a cell an edge only clips the corner of is in it (#1064)", () => {
+  const tri = { type: "Polygon", coordinates: [[[0, 16], [0, 10.95], [10.95, 0], [16, 0], [0, 16]]] };
+  let seed = 11;
+  const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const inside = (ring) => ([x, y]) => {
+    let odd = false;
+    for (let i = 1; i < ring.length; i++) { const [a, b] = ring[i - 1], [c, d] = ring[i]; if (b > y !== d > y && x < ((c - a) * (y - b)) / (d - b) + a) odd = !odd; }
+    return odd;
+  };
+  const shapes = [tri];
+  for (let t = 0; t < 40; t++) {
+    const ring = Array.from({ length: 9 }, (_, i) => { const r = 3 + 5 * rand(), a = (i / 9) * 2 * Math.PI; return [8 + r * Math.cos(a), 8 + r * Math.sin(a)]; });
+    shapes.push({ type: "Polygon", coordinates: [[...ring, ring[0]]] });
+  }
+  for (const g of shapes) {
+    const ring = g.coordinates[0], has = inside(ring), { boxes } = cover(g, [0, 0, 16, 16], has);
+    for (let i = 1; i < ring.length; i++) for (let k = 0; k <= 2000; k++) {
+      // (Points along each edge, a hair to either side: those inside.)
+      const [a, b] = ring[i - 1], [c, d] = ring[i], x = a + ((c - a) * k) / 2000, y = b + ((d - b) * k) / 2000;
+      for (const e of [-1e-4, 1e-4]) for (const f of [-1e-4, 1e-4])
+        if (has([x + e, y + f])) assert.ok(boxes.some((q) => x + e >= q[0] && x + e <= q[2] && y + f >= q[1] && y + f <= q[3]), `${x + e},${y + f}`);
+    }
+  }
+});
+
 test("nearest: the k nearest, as a search of everything finds them, none past max", async () => {
   const { nearest } = await import("../js/sql/geometry.js");
   const dist = ([x1, y1], [x2, y2]) => Math.hypot(x2 - x1, y2 - y1) * 111195;
