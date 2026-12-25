@@ -10,7 +10,7 @@
 
 import { unpack, loadDictionary } from "./unpack.js";
 import { decodeTile, codeArea, tagOf, tagsFor } from "./codec.js";
-import { THEMES, DESCRIPTIVE, PIECE, pieceBits, themesFor } from "./themes.js";
+import { THEMES, PIECE, pieceBits, themesFor } from "./themes.js";
 import { needFromColumns, BIG, decodeBlock } from "./columns.js";
 import { decodeRoot } from "./kindsroot.js";
 import { KINDS_IN, KINDS_BITS, kindsFor, kindKeysFor, coveredBy, spansKeys } from "./kinds.js";
@@ -677,10 +677,9 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   const needsFromColumns = async (tiles, filter, reads, skip = 0, plan = false) => {
     const columns = new Map(); // key -> tile -> entries
     // The keys the filter says it reads, at once; then any others it reads, as found.
-    // (A key heads never keep the values of, as name: its column says only where it's
-    // found. Not read: "maybe, with any value, or without it", everywhere.)
-    const maybe = (t) => { const [types, themes] = allOf(byTip.get(t.tip)); return [[true, types, themes], [null, types, themes]]; };
-    const load = (keys) => Promise.all(keys.map(async (k) => columns.set(k, DESCRIPTIVE.test(k) ? new Map(tiles.map((t) => [t.tip, maybe(t)])) : await loadColumn(k, tiles, reads))));
+    // (A key heads never keep the values of, as brand: its column says only where it's
+    // found, true and null. Read all the same: a brand's tiles' themes, not all of them.)
+    const load = (keys) => Promise.all(keys.map(async (k) => columns.set(k, await loadColumn(k, tiles, reads))));
     if (Array.isArray(filter.keys)) await load(filter.keys.filter((k) => typeof k === "string"));
     for (;;) {
       const missing = new Set();

@@ -92,3 +92,36 @@ test("goblin columns: in binary, the huge shapes' with their tags and boxes", as
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+// A descriptive key's column (brand, operator, addr:*: heads keep no values for them) says where
+// the key is found: a query on it reads those themes, not every theme the tile has.
+test("goblin columns: a descriptive key's column, where it's found, not everywhere", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "coldesc-"));
+  try {
+    mkdirSync(join(dir, "src/tiles"), { recursive: true });
+    const rs = [];
+    for (let i = 0; i < 40; i++) rs.push({ t: "n", id: 100 + i, tags: { amenity: "cafe", brand: `Brand ${i % 3}` }, p: [-81 + i * 0.02, 43.1] });
+    for (let i = 0; i < 40; i++) rs.push({ t: "w", id: 200 + i, tags: { highway: "residential", name: `Street ${i}` }, p: [-81 + i * 0.02, 43.5], g: { type: "LineString", coordinates: [[-81 + i * 0.02, 43.5], [-80.99 + i * 0.02, 43.51]] } });
+    for (let i = 0; i < 40; i++) rs.push({ t: "w", id: 300 + i, tags: { building: "house" }, p: [-81 + i * 0.02, 43.8], g: { type: "Polygon", coordinates: [[[-81 + i * 0.02, 43.8], [-80.999 + i * 0.02, 43.8], [-80.999 + i * 0.02, 43.801], [-81 + i * 0.02, 43.8]]] } });
+    writeFileSync(join(dir, "src/tiles/1.json.gz"), gzipSync(JSON.stringify(rs)));
+    writeFileSync(join(dir, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles: [{ tip: 1, zoom: 6, bbox: [-82, 42, -79, 45], features: rs.length }] }));
+    const out = join(dir, "out");
+    goblin(["themed", join(dir, "src"), out], { env: { ...process.env, JOBS: "1" }, stdio: "ignore" });
+    goblin(["columns", out, out], { stdio: "ignore" });
+    const fetch = async (url, opts) => {
+      const all = readFileSync(join(out, url.slice("base".length).split("?")[0]));
+      const m = /^bytes=(\d+)-(\d+)$/.exec(opts?.headers?.Range || "");
+      return m ? new Response(all.subarray(+m[1], +m[2] + 1), { status: 206 }) : new Response(all);
+    };
+    const q = { bbox: [-82, 42, -79, 45], filter: Object.assign((t) => t.brand === "Brand 1", { keys: ["brand"] }), shapes: false };
+    const themes = (r) => new Set(r.stats.reads.map(([k]) => k.split("|")[1]).filter((k) => /^\d+:\d/.test(k)).map((k) => k.split(":")[1].replace(/[b.].*$/, "")));
+    const byCols = await (await openGoblin("base", { fetch, columns: 0, kinds: Infinity })).query(q);
+    const byHeads = await (await openGoblin("base", { fetch, columns: Infinity, kinds: Infinity })).query(q);
+    assert.deepEqual(byCols.features.map((f) => f.id).sort(), byHeads.features.map((f) => f.id).sort());
+    assert.ok(byCols.features.length > 10);
+    assert.deepEqual([...themes(byCols)], [...themes(byHeads)], "the themes the heads say, only");
+    assert.equal(themes(byCols).size, 1, "the cafés' theme");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
