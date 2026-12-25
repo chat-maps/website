@@ -4,6 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { coarseIn, withShapes, metresPerPixel } from "../js/map/core/coarse.js";
 import { measure } from "../js/shared/measure.js";
+import { coarseFor } from "../js/map/core/data.js";
 
 const square = (x, y, d) => ({ type: "Polygon", coordinates: [[[x, y], [x + d, y], [x + d, y + d], [x, y + d], [x, y]]] });
 const lake = () => ({ type: "Feature", properties: { "@type": "way", "@id": 9, "@coarse": 299, "@size": "123456789" }, geometry: square(-81, 43, 1) });
@@ -32,4 +33,13 @@ test("coarse: measured from @size, then its shape's", () => {
   assert.equal(fc.features[0].properties["@coarse"], undefined);
   measure(fc);
   assert.ok(Math.abs(fc.features[0].properties._area - 2.25e9) < 0.1e9, "its shape's");
+});
+
+test("coarse: the layers that take outlines, by what their plugins need of a shape (#949)", () => {
+  const takes = (tags, more) => coarseFor({ id: "L1", tags, ...more });
+  // Tags alone, or a point: transit, capacity, poi, chain.
+  for (const tags of [{ type: "route", route: "train" }, { type: "route", route: "hiking" }, { amenity: "parking" }, { leisure: "pitch" }, { shop: "supermarket" }]) assert.ok(takes(tags), JSON.stringify(tags));
+  // What's inside them, or their ends.
+  for (const tags of [{ leisure: "park" }, { leisure: "golf_course" }, { landuse: "winter_sports" }, { "piste:type": "downhill" }, { aerialway: "gondola" }]) assert.ok(!takes(tags), JSON.stringify(tags));
+  assert.ok(!takes({}, { source: { plugin: "census" } }));
 });

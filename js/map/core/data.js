@@ -456,13 +456,13 @@ export async function primeSize(bbox, layers, bigBytes) {
  *  reads sent back (counted, as a query's). A fetchLayer of it soon after (js/main.js: a
  *  map opened again, while the basemap loads) then finds what it reads and keeps in the
  *  cache. Not a box too large. */
-// (A plain layer's huge areas: their coarse outlines, drawn as they are until the map is
-// zoomed in, fullShapes (#905). Not where a plugin may look inside them: only those that
-// apply to every layer, and need of its own things no more than a point (within: an
-// unnamed thing's) or a size (size: measure's, an outline's its "@size", a line's its "@length", #948); open: a point, its
-// time zone's.)
-const COARSE_OK = new Set(["within", "size", "tags", "open"]);
-const coarseFor = (layer) => !layer.source && !virtualKeys(layer).length && !placesLike(layer)?.shapes && pluginsFor(layer).every((p) => COARSE_OK.has(p.id));
+// (A layer's huge areas and lines: their coarse outlines, drawn as they are until the map
+// is zoomed in, fullShapes (#905). Not where a plugin may look inside them: only those that
+// need of its own things their tags (transit, poi, capacity, #949), no more than a point
+// (within: an unnamed thing's; open: its time zone's; chain: how far apart two are) or a
+// size (size: measure's, an outline's its "@size", a line's its "@length", #948).)
+const COARSE_OK = new Set(["within", "size", "tags", "open", "transit", "poi", "capacity", "chain"]);
+export const coarseFor = (layer) => !layer.source && !virtualKeys(layer).length && !placesLike(layer)?.shapes && pluginsFor(layer).every((p) => COARSE_OK.has(p.id));
 
 export async function warmLayer(layer, bbox) {
   if (layer.source) return;
