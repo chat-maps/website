@@ -179,7 +179,7 @@ const COMPARE = [
   [String.raw`(?:at\s+least|min(?:imum)?|no\s+less\s+than|not\s+less\s+than|>=|≥)\s*${NUM}`, [[">=", 1]]],
   [String.raw`(?:at\s+most|max(?:imum)?|no\s+more\s+than|not\s+more\s+than|up\s+to|<=|≤)\s*${NUM}`, [["<=", 1]]],
   [String.raw`(?:since|from)\s+${NUM}`, [[">=", 1]]],
-  [String.raw`(?:more\s+than|over|above|greater\s+than|bigger\s+than|larger\s+than|higher\s+than|taller\s+than|after|newer\s+than|>)\s*${NUM}`, [[">", 1]]],
+  [String.raw`(?:more\s+than|over|above|greater\s+than|bigger\s+than|larger\s+than|higher\s+than|taller\s+than|longer\s+than|after|newer\s+than|>)\s*${NUM}`, [[">", 1]]],
   [String.raw`(?:less\s+than|fewer\s+than|under|below|lower\s+than|smaller\s+than|shorter\s+than|cheaper\s+than|before|older\s+than|<)\s*${NUM}`, [["<", 1]]],
 ].map(([re, ops]) => [new RegExp(re, "iu"), ops]);
 const EXACT = new RegExp(String.raw`(?:^|[^\p{L}\d.$])${NUM}`, "iu");
@@ -196,7 +196,7 @@ const unitsRe = (field) => {
 export function inUnits(clause, field) {
   const re = unitsRe(field);
   if (!re) return clause;
-  return clause.replace(re, (_, n, u) => String(Math.round(Number(n.replace(/,/g, "")) * field.units[Object.keys(field.units).find((k) => k.toLowerCase() === u.toLowerCase())] * 10) / 10));
+  return clause.replace(re, (_, n, u) => String(Number((Number(n.replace(/,/g, "")) * field.units[Object.keys(field.units).find((k) => k.toLowerCase() === u.toLowerCase())]).toPrecision(6))));
 }
 const saidWith = (clause, field) => { const re = unitsRe(field); return !!re && re.test(clause); };
 
@@ -278,7 +278,7 @@ export function fieldsNamed(clause, fields) {
 function clauseFilters(clause, fields, layerWords = []) {
   // (A number field's classes are its colours' ranges, not values to name.)
   const conds = (f) => (f.type === "number" ? numberCondition(clause, f) : f.classes?.length ? classCondition(clause, f) : null) || hasCondition(clause);
-  // (The layer's own name isn't a field's: "no fill for ski areas" isn't area (ha). Once
+  // (The layer's own name isn't a field's: "no fill for ski areas" isn't area (km²). Once
   // each, so "ski areas with an area" still is.)
   const left = [...layerWords];
   const unnamed = (clause.match(/[\p{L}\p{N}]+/gu) || []).filter((w) => { const i = left.indexOf(stem(w)); if (i < 0) return true; left.splice(i, 1); return false; }).join(" ");

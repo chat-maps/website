@@ -104,7 +104,7 @@
 //                 for ("hours": open now says what the hours mean now)
 //   replacesSize  where it has a value, the thing's size goes after it in
 //                 its fact, not in the panel's size column (a ski area's
-//                 hectares, so its runs, lifts and vertical have the room)
+//                 area, so its runs, lifts and vertical have the room)
 //
 // A field with classes "fit" reads a tag's text with value(props); its
 // classes aren't fixed: fitFields makes one for each of the `top` (8)
@@ -129,7 +129,7 @@
 //   type          "number"
 //   format(v)     the number as plain text, for popups and the legend's
 //                 ranges ("$62k"); else rounded to 3 digits, then unit
-//   unit          after the number when there's no format ("%", " ha")
+//   unit          after the number when there's no format ("%", " km²")
 //   sort          a sort by it in the layer's panel, biggest first ("most spaces")
 //   total         the panel adds it up over everything drawn, named or not:
 //                 the word after the sum ("spaces": "1,240 spaces · 85 of
