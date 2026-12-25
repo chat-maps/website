@@ -1,3 +1,5 @@
-# (SQLite as the SQL page's own build has it: sqrt() and the like, and median().)
+# (SQLite as the SQL page's own build has it: sqrt() and the like, and median(). The second, its
+# WASM build's flags, which has the first of those itself.)
 [env]
 LIBSQLITE3_FLAGS = "-DSQLITE_ENABLE_MATH_FUNCTIONS -DSQLITE_ENABLE_PERCENTILE -DSQLITE_DQS=0"
+SQLITE_WASM_RS_FLAGS = "-DSQLITE_ENABLE_PERCENTILE -DSQLITE_DQS=0"

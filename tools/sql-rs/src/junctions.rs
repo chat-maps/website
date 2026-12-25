@@ -7,12 +7,11 @@ use crate::shapes::{R, RAD};
 use crate::table::{pois_column, Engine, Shape, Tagged};
 use crate::tiledec::{self, Geom};
 use crate::tiles::{Area, Row, Tag};
-use crate::vtab::{binary, bounds, result_text, take_in, text, Bounds, Ctx, Value, EQ, HAS_TAG, WITHIN};
+use crate::vtab::{hash, binary, bounds, result_text, take_in, text, Bounds, Ctx, Value, EQ, HAS_TAG, WITHIN};
 use crate::Res;
 use rusqlite::ffi;
 use std::collections::{HashMap, HashSet};
 use std::ffi::{c_int, CStr};
-use std::hash::{Hash, Hasher};
 use std::sync::{Arc, Mutex, OnceLock};
 
 const NEEDS: &str = "junctions needs a box: within(geom, 'Kitchener') or lon and lat ranges, best with a tag: tags ->> 'highway' = 'residential' (or has_tag(tags, 'highway') for any value). Without a tag, every way in the box, if that fits the read budget";
@@ -253,9 +252,7 @@ impl crate::vtab::Table for Junctions {
     }
     fn rowid(self, c: &Cursor) -> i64 {
         let Some(a) = c.arm() else { return 0 };
-        let mut h = rustc_hash::FxHasher::default();
-        (a.node, c.reads[c.read].0.ways[a.way].rec().id, a.end, a.forward, a.bearing.to_bits(), a.nth).hash(&mut h);
-        h.finish() as i64
+        hash((a.node, c.reads[c.read].0.ways[a.way].rec().id, a.end, a.forward, a.bearing.to_bits(), a.nth)) as i64
     }
     unsafe fn column(self, e: &'static Engine, c: &mut Cursor, ctx: Ctx, col: c_int) -> Res<()> {
         let Some(a) = c.arm() else { return Ok(()) };

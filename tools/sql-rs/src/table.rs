@@ -69,6 +69,7 @@ impl Engine {
         self.limited.store(["limit", "exists"].iter().any(|w| s.contains(w)), Relaxed);
         // (The map's index read while SQLite takes the SQL, and beside a place's outline.)
         if ["pois", "junctions", "nearest"].iter().any(|t| s.contains(t)) {
+            #[cfg(not(target_arch = "wasm32"))]
             std::thread::spawn(|| self.data().is_ok());
         }
     }
@@ -156,6 +157,13 @@ impl Engine {
     /// The features with these ids: a few looked up at a time, each being a read after a read.
     fn by_ids(&self, ids: &[String]) -> Res<Vec<Row>> {
         let mut out = Vec::new();
+        if cfg!(target_arch = "wasm32") {
+            // (No threads there: one by one.)
+            for id in ids {
+                out.extend(self.by_id(id)?);
+            }
+            return Ok(out);
+        }
         for some in ids.chunks(IDS_AT_ONCE) {
             let got: Vec<_> = std::thread::scope(|s| {
                 let at: Vec<_> = some[1..].iter().map(|id| s.spawn(move || self.by_id(id))).collect();

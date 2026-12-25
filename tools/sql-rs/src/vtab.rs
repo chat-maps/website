@@ -127,6 +127,14 @@ pub unsafe fn each_in(v: Value) -> Vec<String> {
     }
     vals
 }
+/// What tells a row from the others: 64 bits on every platform (rustc-hash's are 32 in WASM, where
+/// two of a city's addresses were taken for one).
+pub fn hash(v: impl std::hash::Hash) -> u64 {
+    use std::hash::Hasher;
+    let mut h = std::hash::DefaultHasher::new();
+    v.hash(&mut h);
+    h.finish()
+}
 /// Whether condition `i` compares as SQLite does unless told otherwise.
 pub unsafe fn binary(info: *mut ffi::sqlite3_index_info, i: usize) -> bool {
     CStr::from_ptr(ffi::sqlite3_vtab_collation(info, i as c_int)).to_bytes().eq_ignore_ascii_case(b"binary")

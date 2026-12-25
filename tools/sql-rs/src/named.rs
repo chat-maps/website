@@ -4,12 +4,11 @@
 use crate::names::{self, cell_box, cell_of, norm, osm_of, Chunk, Entry, Names, Row, Table};
 use crate::shapes::Place;
 use crate::table::Engine;
-use crate::vtab::{bounds, result_said, result_text, text, Bounds, Ctx, Value, EQ, LIKE, WITHIN};
+use crate::vtab::{hash, bounds, result_said, result_text, text, Bounds, Ctx, Value, EQ, LIKE, WITHIN};
 use crate::Res;
 use rusqlite::ffi;
 use std::collections::HashSet;
 use std::ffi::{c_int, CStr};
-use std::hash::{Hash, Hasher};
 use std::sync::Arc;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -92,11 +91,6 @@ struct Scan {
     bbox: Option<[f64; 4]>,
     /// Rows once each: a name under each of its words that match, an address under each of its numbers.
     once: Option<HashSet<u64>>,
-}
-fn hash(v: impl Hash) -> u64 {
-    let mut h = rustc_hash::FxHasher::default();
-    v.hash(&mut h);
-    h.finish()
 }
 impl Scan {
     fn keeps(&self, w: Which, c: &Chunk, r: &Row) -> bool {

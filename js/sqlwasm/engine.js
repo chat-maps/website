@@ -1,0 +1,79 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// The SQL engine in Rust (tools/sql-rs, src/web.rs), as WASM: a query in, its rows out. It asks
+// for the files' bytes it needs as it runs, and waits for them: read is a call that returns.
+
+const enc = new TextEncoder(), dec = new TextDecoder();
+
+/** The engine, of its module: { query }. read(wants): the bytes of each [file, at, n (null: all
+ *  of it)], in order, as Uint8Arrays; what it throws is the query's error. */
+export function openEngine(module, read) {
+  let x;
+  const heap = () => new Uint8Array(x.memory.buffer);
+  // (A buffer of its own, after 4 bytes of its length: alloc's. Taken by who it's given to.)
+  const give = (n, fill) => { const p = x.alloc(n) >>> 0; fill(heap().subarray(p + 4, p + 4 + n)); return p; };
+  function answer(ptr, len) {
+    let got;
+    try {
+      got = read(JSON.parse(dec.decode(heap().subarray(ptr, ptr + len))));
+    } catch (e) {
+      const said = enc.encode(String(e?.message ?? e));
+      return give(1 + said.length, (b) => { b[0] = 0; b.set(said, 1); });
+    }
+    return give(got.reduce((n, g) => n + 4 + g.length, 1), (b) => {
+      const v = new DataView(b.buffer, b.byteOffset);
+      b[0] = 1;
+      let at = 1 + 4 * got.length;
+      got.forEach((g, i) => { v.setUint32(1 + 4 * i, g.length, true); b.set(g, at); at += g.length; });
+    });
+  }
+  x = new WebAssembly.Instance(module, { furfle: {
+    read: (ptr, len) => answer(ptr >>> 0, len),
+    now: () => Date.now(),
+    zone: (ms) => -60 * new Date(ms).getTimezoneOffset(),
+    random: (ptr, len) => { for (let i = 0; i < len; i += 65536) crypto.getRandomValues(heap().subarray((ptr >>> 0) + i, (ptr >>> 0) + Math.min(len, i + 65536))); },
+  } }).exports;
+
+  return {
+    /** A query's { columns, rows (arrays: a number, a BigInt past 2^53, a string, null, a
+     *  Uint8Array) }. params: by name, without the colon. */
+    query(sql, params = {}) {
+      const ask = enc.encode(JSON.stringify({ sql, params }));
+      const p = x.query(give(ask.length, (b) => b.set(ask))) >>> 0;
+      try {
+        const v = new DataView(x.memory.buffer), n = v.getUint32(p, true), bytes = heap();
+        if (!bytes[p + 4]) throw new Error(dec.decode(bytes.subarray(p + 5, p + 4 + n)));
+        const wide = v.getUint32(p + 5, true), long = v.getUint32(p + 9, true);
+        let at = p + 13;
+        const value = () => {
+          const t = bytes[at++];
+          if (t === 0) return null;
+          if (t < 3) {
+            at += 8;
+            if (t === 2) return v.getFloat64(at - 8, true);
+            const hi = v.getInt32(at - 4, true), n = hi * 4294967296 + v.getUint32(at - 8, true);
+            return Number.isSafeInteger(n) ? n : v.getBigInt64(at - 8, true);
+          }
+          const len = v.getUint32(at, true);
+          at += 4 + len;
+          return t === 3 ? textOf(bytes, at - len, len) : bytes.slice(at - len, at);
+        };
+        const row = () => { const r = new Array(wide); for (let i = 0; i < wide; i++) r[i] = value(); return r; };
+        const columns = row(), rows = new Array(long);
+        for (let i = 0; i < long; i++) rows[i] = row();
+        return { columns, rows };
+      } finally { x.free(p); }
+    },
+    /** Its memory now, bytes. */
+    get memory() { return x.memory.buffer.byteLength; },
+  };
+}
+// A short text a character at a time, if ASCII: quicker than TextDecoder up to 16 bytes or so.
+function textOf(bytes, at, len) {
+  if (len > 16) return dec.decode(bytes.subarray(at, at + len));
+  let s = "";
+  for (let k = at; k < at + len; k++) {
+    if (bytes[k] > 127) return dec.decode(bytes.subarray(at, at + len));
+    s += String.fromCharCode(bytes[k]);
+  }
+  return s;
+}

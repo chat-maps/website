@@ -20,7 +20,10 @@ mod tiledec;
 
 pub mod host;
 pub mod ids;
+#[cfg(not(target_arch = "wasm32"))]
 pub mod live;
+#[cfg(target_arch = "wasm32")]
+pub mod web;
 mod columns;
 mod junctions;
 mod kinds;
