@@ -303,7 +303,9 @@ export const TABLES = {
     pushed: ["_tag", "osm"],
     // (= on name: tested after the read, not read by, #650.)
     tested: ["name"],
-    id: ["osm", "kind"],
+    // (A feature a row: osm alone, so SQLite's split of an or (MULTI-INDEX OR) has each once,
+    // as it tells rows apart by rowid. Not its kind, the tag a read found it by.)
+    id: ["osm"],
     needs: "a tag and a box: tags ->> 'amenity' = 'cafe' (or has_tag(tags, 'amenity=cafe'), or has_tag(tags, 'amenity') for any value) and within(geom, 'Kitchener') or lon and lat ranges; or, without a tag, any box, if every feature in it fits the read budget: within(geom, :viewport); or an id, anywhere: osm = 'r9940' (a relation's), 'w45' (a way's) or 'n12' (a node's); or a tag alone, anywhere. (intersects(shape, 'Seattle, WA') boxes it as within() does)",
     plan(c, bbox) {
       // (_tag's tags, as the kind the build files each under. Without a box, its =, as

@@ -18,6 +18,9 @@ for (let i = 0; i < 90; i++) {
   if (i % 9 === 4) tags.microbrewery = "yes";
   feats.push({ osm: `w${i}`, lon: -80.5 + (i % 30) * 0.001, lat: 43.4 + Math.floor(i / 30) * 0.001, tags });
 }
+// (Every kind's read: a feature's kind its rule's key's, if it has it, else its first tag's,
+// as reader.js kindOf.)
+const kindOf = (tags, rules) => { const k = rules.flatMap((r) => Object.keys(r)).find((x) => tags[x] != null) ?? Object.keys(tags)[0]; return k && `${k}=${tags[k]}`; };
 function batch(rows, fields) {
   const cols = {}, text = {}, enc = new TextEncoder();
   for (const f of fields) {
@@ -41,7 +44,7 @@ installTables(sqlite3, db, (q) => {
   const [w, s, e, n] = q.bbox || [-180, -90, 180, 90]; // (a tag alone, anywhere: no box)
   // (A tag's read: its kind that tag, as the by-kind copy files it.)
   const [rk, rv] = Object.entries(q.rules[0])[0] || [];
-  const out = feats.filter((f) => f.lon >= w && f.lon <= e && f.lat >= s && f.lat <= n && q.rules.some((r) => Object.entries(r).every(([k, v]) => f.tags[k] != null && (v === "*" || f.tags[k] === v)))).map((f) => ({ ...f, kind: rk && !q.anyKind ? `${rk}=${f.tags[rk]}` : Object.entries(f.tags).map(([k, v]) => `${k}=${v}`)[0] }));
+  const out = feats.filter((f) => f.lon >= w && f.lon <= e && f.lat >= s && f.lat <= n && q.rules.some((r) => Object.entries(r).every(([k, v]) => f.tags[k] != null && (v === "*" || f.tags[k] === v)))).map((f) => ({ ...f, kind: rk && !q.anyKind ? `${rk}=${f.tags[rk]}` : kindOf(f.tags, q.rules) }));
   return batch(out, q.fields);
 }, []);
 db.exec("create table ref(osm text, tags text)");
@@ -125,6 +128,15 @@ test("a value of *, ~… or '', or a key with ~: as SQLite's, not as a tag", () 
     feats.splice(-odd.length);
     db.exec("delete from ref where osm like 'n%'");
   }
+});
+
+test("an or SQLite splits itself (has_tag, MULTI-INDEX OR): each feature once, by its osm", () => {
+  const sql = `select osm from pois where (has_tag(tags, 'craft') or has_tag(tags, 'leisure')) and within(geom, 'S') order by osm`;
+  const plan = db.exec({ sql: "explain query plan " + tagsRewritten(db, sql), rowMode: "array", returnValue: "resultRows" }).map((r) => r[3]).join(" ");
+  assert.match(plan, /MULTI-INDEX OR/);
+  const got = ran(sql);
+  assert.deepEqual(got, rows(`select osm from ref where (tags ->> 'craft' is not null or tags ->> 'leisure' is not null) order by osm`));
+  assert.ok(got.length > 0);
 });
 
 test("an or of tag tests with no box: each read anywhere, as the test alone is (#1021)", () => {
