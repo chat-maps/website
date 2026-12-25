@@ -1,16 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// A goblin pack's parts cut at the quadtree's cells, not every PART_MAX bytes (#432): a
-// cell's tiles (side by side: themed writes them in the quadtree's order, on a Hilbert curve) are a part of
-// their own if they fit in PART_MAX, else its own tile is one, and each of its four cells
-// is cut the same way. So a tile that grows changes its own part, not every part after it,
-// and two builds' parts can be compared, uploaded, by what's in them.
+// A goblin pack's parts cut where its tiles' places say, not every PART_MAX bytes (#432):
+// tiles side by side (themed writes them in the quadtree's order, on a Hilbert curve) share
+// a part of at most PART_MAX, which ends, past half full, before the tile whose quadkey's
+// hash is lowest. So a tile that grows changes its own part and seldom another, not every
+// part after it, and two builds' parts can be compared, uploaded, by what's in them.
+// (Till #1103, a part was a cell's tiles, or a quarter of it if they didn't fit: 1.65 MB on
+// average, 26,065 for the planet.)
 // A tile bigger than PART_MAX is cut too (#534), between its pieces (head, way names, each
 // theme, poi's pieces) and its huge shapes, as many as fit in a part: a cold read anywhere
 // in a part is then quick (#339). (A piece or shape bigger than PART_MAX is a part alone.)
 // The pack's bytes stay where they are in the whole (its tiles' offsets): only its files
 // and index.json's `parts` change. In place, a part at a time (the old ones deleted once
-// read): the disk it needs is a part's. Then index.json says `cut: "cells"`.
-//   goblin-rs cellparts GOBLIN_DIR   [PART_MAX, default 4e6]
+// read): the disk it needs is a part's. Then index.json says `cut: "hash"`.
+//   goblin-rs cellparts GOBLIN_DIR   [PART_MAX, default 8e6]
 // (Was tools/goblin/cellparts.mjs.)
 
 use crate::packparts::PackParts;
@@ -18,41 +20,32 @@ use crate::themed::{js_json, quadkey};
 use serde_json::{Map, Value};
 use std::io::Write;
 
-/// Where a pack is cut at cells (js/goblin/parts.js cellCuts, as was): its tiles' sizes and
-/// quadkeys -> each part's [from, to) of them.
-pub fn cell_cuts(sizes: &[u64], keys: &[String], max: u64) -> Vec<(usize, usize)> {
-    let mut sum = vec![0u64];
-    for &n in sizes {
-        sum.push(sum.last().unwrap() + n);
-    }
+/// Where a pack is cut between its tiles: their sizes and quadkeys -> each part's
+/// [from, to) of them. Of the tiles a part could end before (half full or more, and at most
+/// `max`), the one whose quadkey's hash is lowest: its place alone, so two builds' cuts soon
+/// meet again after a tile that changed. (A tile bigger than `max` has a part of its own.)
+pub fn tile_groups(sizes: &[u64], keys: &[String], max: u64) -> Vec<(usize, usize)> {
+    let hashes: Vec<u32> = keys.iter().map(|k| xxhash_rust::xxh32::xxh32(k.as_bytes(), 0)).collect();
     let mut cuts = Vec::new();
-    fn walk(a: usize, b: usize, k: &str, sum: &[u64], keys: &[String], max: u64, cuts: &mut Vec<(usize, usize)>) {
-        if a == b {
-            return;
-        }
-        if sum[b] - sum[a] <= max || b - a == 1 {
-            cuts.push((a, b));
-            return;
-        }
-        let mut i = a;
-        if keys[i] == k {
-            cuts.push((i, i + 1)); // (the cell's own tile)
-            i += 1;
-        }
-        for d in ['0', '1', '2', '3'] {
-            let sub = format!("{k}{d}");
-            let mut j = i;
-            while j < b && keys[j].starts_with(&sub) {
-                j += 1;
+    let mut from = 0usize;
+    while from < sizes.len() {
+        let (mut to, mut bytes) = (from + 1, sizes[from]);
+        let mut best: Option<usize> = None;
+        while to < sizes.len() {
+            if bytes >= max / 2 && best.is_none_or(|b| hashes[to] < hashes[b]) {
+                best = Some(to);
             }
-            walk(i, j, &sub, sum, keys, max, cuts);
-            i = j;
+            if bytes + sizes[to] > max {
+                break;
+            }
+            bytes += sizes[to];
+            to += 1;
         }
-        if i != b {
-            panic!("cellparts: the tiles of cell \"{k}\" aren't all in it");
-        }
+        // (All the rest, if they fit; or as many as do, if the next is too big for half.)
+        let end = if to == sizes.len() { to } else { best.unwrap_or(to) };
+        cuts.push((from, end));
+        from = end;
     }
-    walk(0, sizes.len(), "", &sum, keys, max, &mut cuts);
     cuts
 }
 
@@ -111,7 +104,7 @@ fn units_of(t: &Value, pack: &PackParts) -> Vec<u64> {
 }
 
 pub fn run(dir: &str) {
-    let part_max = std::env::var("PART_MAX").ok().filter(|v| !v.is_empty()).map_or(4e6, |v| v.parse::<f64>().unwrap_or_else(|_| panic!("PART_MAX={v}"))) as u64;
+    let part_max = std::env::var("PART_MAX").ok().filter(|v| !v.is_empty()).map_or(8e6, |v| v.parse::<f64>().unwrap_or_else(|_| panic!("PART_MAX={v}"))) as u64;
     let text = std::fs::read_to_string(format!("{dir}/index.json")).unwrap_or_else(|e| panic!("cellparts: {dir}/index.json: {e}"));
     let index: Value = serde_json::from_str(&text).unwrap();
     let Some(tiles) = index["tiles"].as_array() else { panic!("cellparts: {dir}: its tiles in tiles.bin: list them in index.json (cellparts runs before tilesbin)") };
@@ -130,10 +123,10 @@ pub fn run(dir: &str) {
     let first = tiles.first().map_or(0, |t| num(t, "offset"));
     let base = old.list.first().map_or(0, |p| p.1);
     let total = tiles.last().map_or(0, |t| num(t, "offset") + num(t, "bytes"));
-    // The new parts' starts: at cells, and inside a tile too big for one.
+    // The new parts' starts: between tiles, and inside a tile too big for one.
     let mut starts: Vec<u64> = Vec::new();
     let mut split = 0usize;
-    for (a, b) in if tiles.is_empty() { Vec::new() } else { cell_cuts(&sizes, &keys, part_max) } {
+    for (a, b) in tile_groups(&sizes, &keys, part_max) {
         let t = &tiles[a];
         let at = num(t, "offset") - first + base;
         starts.push(at);
@@ -209,7 +202,7 @@ pub fn run(dir: &str) {
         }
     }
     o.insert("parts".into(), starts.iter().map(|&s| Value::from(s)).collect());
-    o.insert("cut".into(), "cells".into());
+    o.insert("cut".into(), "hash".into());
     let mut s = String::new();
     js_json(&mut s, &Value::Object(o));
     std::fs::write(format!("{dir}/index.json"), s).unwrap();
@@ -230,28 +223,43 @@ pub fn run(dir: &str) {
 mod tests {
     use super::*;
 
-    #[test]
-    fn cells() {
-        let keys: Vec<String> = ["", "0", "00", "01", "1", "2", "20", "21", "3"].iter().map(|s| s.to_string()).collect();
-        let sizes = [5, 3, 3, 3, 4, 2, 6, 6, 1];
-        assert_eq!(cell_cuts(&sizes, &keys, 100), vec![(0, 9)]);
-        // (The world's tile, then cells 0, 1, 2 and 3; cell 2's own and its cells, apart.)
-        let ten = vec![(0, 1), (1, 4), (4, 5), (5, 6), (6, 7), (7, 8), (8, 9)];
-        assert_eq!(cell_cuts(&sizes, &keys, 10), ten);
-        // A tile bigger than any part: its own.
-        assert_eq!(cell_cuts(&[50], &["0".to_string()], 10), vec![(0, 1)]);
-        // One that grows: its cell's parts change, no other's (by size, all after it would).
-        let grown: Vec<u64> = sizes.iter().enumerate().map(|(i, &n)| if i == 7 { 7 } else { n }).collect();
-        assert_eq!(cell_cuts(&grown, &keys, 10), ten);
-        let more: Vec<u64> = sizes.iter().enumerate().map(|(i, &n)| if i == 2 { 6 } else { n }).collect();
-        assert_eq!(cell_cuts(&more, &keys, 10), (0..9).map(|i| (i, i + 1)).collect::<Vec<_>>());
+    /// Tiles in a row at zoom 6, of 1 to 100 bytes.
+    fn row(n: u64) -> (Vec<u64>, Vec<String>) {
+        (0..n).map(|i| (1 + i * 7919 % 100, format!("{}{}{}{}{}{}", i >> 10 & 3, i >> 8 & 3, i >> 6 & 3, i >> 4 & 3, i >> 2 & 3, i & 3))).unzip()
     }
 
     #[test]
-    #[should_panic(expected = "aren't all in it")]
-    fn cells_out_of_order() {
-        let keys: Vec<String> = ["", "1", "0"].iter().map(|s| s.to_string()).collect();
-        cell_cuts(&[1, 1, 1], &keys, 1);
+    fn groups() {
+        let keys: Vec<String> = ["", "0", "00", "01"].iter().map(|s| s.to_string()).collect();
+        assert_eq!(tile_groups(&[], &[], 10), vec![]);
+        assert_eq!(tile_groups(&[1, 1, 1, 1], &keys, 100), vec![(0, 4)]);
+        // A tile bigger than any part: its own.
+        assert_eq!(tile_groups(&[1, 50, 1, 1], &keys, 10), vec![(0, 1), (1, 2), (2, 4)]);
+        // Every tile once, in order; none too full; each but the last ended half full, or as
+        // the next tile didn't fit.
+        let (sizes, keys) = row(4096);
+        let cuts = tile_groups(&sizes, &keys, 1000);
+        assert_eq!((cuts[0].0, cuts.last().unwrap().1), (0, 4096));
+        assert!(cuts.windows(2).all(|w| w[0].1 == w[1].0));
+        let bytes = |c: &(usize, usize)| sizes[c.0..c.1].iter().sum::<u64>();
+        assert!(cuts.iter().all(|c| bytes(c) <= 1000));
+        assert!(cuts[..cuts.len() - 1].iter().all(|c| bytes(c) >= 500));
+    }
+
+    #[test]
+    fn a_tile_that_grows_changes_few_groups() {
+        let (sizes, keys) = row(4096);
+        let was: std::collections::HashSet<_> = tile_groups(&sizes, &keys, 1000).into_iter().collect();
+        let changed: Vec<usize> = (0..4096)
+            .map(|i| {
+                let mut s = sizes.clone();
+                s[i] += s[i] / 10 + 1;
+                tile_groups(&s, &keys, 1000).iter().filter(|c| !was.contains(c)).count()
+            })
+            .collect();
+        // (Of 270 or so.)
+        assert!(changed.iter().sum::<usize>() < 4096 * 3 / 2, "{} on average", changed.iter().sum::<usize>() as f64 / 4096.0);
+        assert!(*changed.iter().max().unwrap() < 20, "{} at most", changed.iter().max().unwrap());
     }
 
     #[test]

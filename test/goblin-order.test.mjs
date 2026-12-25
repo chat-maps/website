@@ -1,4 +1,4 @@
-// A sidecar's tiles in the quadtree's order, and its pack cut at its cells (#432): so two
+// A sidecar's tiles in the quadtree's order, and its pack cut by their places (#432): so two
 // builds' packs differ where their tiles do (js/goblin/tilesbin.js inTileOrder, goblin-rs
 // themed; goblin-rs cellparts, its cuts tested in its own unit tests).
 import { test } from "node:test";
@@ -25,7 +25,7 @@ test("tiles: in the quadtree's order, each before the tiles in it", () => {
   inTileOrder(grid).forEach((t, i, l) => i && assert.equal(Math.abs(t.col - l[i - 1].col) + Math.abs(t.row - l[i - 1].row), 1));
 });
 
-test("pack parts: themed's in the quadtree's order, cut at its cells, read the same", async () => {
+test("pack parts: themed's in the quadtree's order, cut between them, read the same", async () => {
   const dir = mkdtempSync(join(tmpdir(), "cellparts-"));
   try {
     // Four zoom-6 tiles of places, listed out of order.
@@ -43,11 +43,11 @@ test("pack parts: themed's in the quadtree's order, cut at its cells, read the s
     for (const out of [whole, cut]) goblin(["themed", join(dir, "src"), out], { env: { ...process.env, JOBS: "1", PART_MAX: "1e9" } });
     const index = JSON.parse(readFileSync(join(cut, "index.json")));
     assert.deepEqual(index.tiles.map((t) => t.tip), [2, 4, 1, 3], "in the quadtree's order");
-    // Parts of a tile each, at most: each cell its own.
+    // Parts of a tile each, at most: no two fit in one.
     const max = Math.max(...index.tiles.map((t) => t.bytes));
     goblin(["cellparts", cut], { env: { ...process.env, PART_MAX: String(max) }, stdio: "ignore" });
     const after = JSON.parse(readFileSync(join(cut, "index.json")));
-    assert.equal(after.cut, "cells");
+    assert.equal(after.cut, "hash");
     assert.deepEqual(after.parts, index.tiles.map((t) => t.offset));
     assert.deepEqual(readdirSync(cut).filter((f) => f.endsWith(".pack")).sort(), ["tiles.0.pack", "tiles.1.pack", "tiles.2.pack", "tiles.3.pack"]);
     assert.deepEqual(after.tiles, index.tiles);

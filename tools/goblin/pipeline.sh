@@ -285,8 +285,8 @@ if ! has kinds 3; then
     # (Its heads' tallies, #585: beside the packs, not uploaded, for the columns' exact counts.)
     to "$WORK/themed.log" step themed env QRANK="$qrank" DICTS="$dicts" SIMPLIFY_GOB="$GOB" TALLIES="$WORK/tallies.bin" BOUNDARIES="$WORK/boundaries.bin" "$B" themed "$WORK/sidecar" "$WORK/themed"
   fi
-  # Its parts cut at the quadtree's cells, not by size (#432): before what reads them.
-  if ! node -e 'process.exit(require(process.argv[1]).cut === "cells" ? 0 : 1)' "$(realpath "$WORK/themed/index.json")"; then
+  # Its parts cut where its tiles' places say, not by size (#432): before what reads them.
+  if ! node -e 'process.exit(require(process.argv[1]).cut === "hash" ? 0 : 1)' "$(realpath "$WORK/themed/index.json")"; then
     step cellparts "$B" cellparts "$WORK/themed" > "$WORK/cellparts.log" 2>&1
   fi
   # The by-kind copy (#333), from the sidecar, beside the packs (and listed in their
