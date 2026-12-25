@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { deflateRawSync, gzipSync } from "node:zlib";
 import { openGoblin } from "../js/goblin/index.js";
 import { openNames } from "../js/goblin/names.js";
-import { cutRegion, cutNames, cutQrank, namesOf, folderFetch, merge, partBoxes, outlineMeets } from "../tools/goblin/region.mjs";
+import { cutRegion, cutNames, cutQrank, namesOf, folderFetch, merge, partBoxes, outlineMeets, retrying } from "../tools/goblin/region.mjs";
 import { searchPlaces } from "../js/lib/data-places.js";
 import { goblin, goblinRs } from "./goblin.helper.mjs";
 
@@ -240,6 +240,66 @@ test("region: a place's cut, the tiles its outline meets, each part's box its ow
     assert.ok((await found("f park")).length > 0);
     assert.ok((await found("e park")).length > 0);
     assert.deepEqual(await found("b park"), []);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("region: a fetch retried after a dropped connection, a 5xx, or a range answered whole; not after a 404", async () => {
+  const quiet = { wait: () => 0, log: () => {} };
+  let n = 0;
+  const flaky = retrying(async () => { n++; if (n === 1) throw new TypeError("fetch failed"); if (n === 2) return new Response("", { status: 503 }); if (n === 3) return new Response("whole"); return new Response("part", { status: 206 }); }, quiet);
+  assert.equal(await (await flaky("u", { headers: { Range: "bytes=0-3" } })).text(), "part");
+  assert.equal(n, 4);
+  let m = 0;
+  const missing = retrying(async () => { m++; return new Response("", { status: 404 }); }, quiet);
+  assert.equal((await missing("u")).status, 404);
+  assert.equal(m, 1);
+  await assert.rejects(retrying(async () => { throw new TypeError("fetch failed"); }, { ...quiet, tries: 3 })("u"), /3 times/);
+});
+
+// A cut stopped part way (here, the network gone after some reads) and run again: it reads
+// what it has from the disk, and comes out as one done at once.
+test("region: a cut stopped part way, run again, carries on from what it has", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "region-resume-"));
+  try {
+    mkdirSync(join(dir, "src/tiles"), { recursive: true });
+    const tiles = [];
+    [[-80.6, 43.3], [-80.4, 43.3], [-80.6, 43.5], [-80.4, 43.5]].forEach(([x, y], i) => {
+      writeFileSync(join(dir, `src/tiles/${i + 1}.json.gz`), gzipSync(JSON.stringify(parks(1000 * (i + 1), x + 0.05, y + 0.05))));
+      tiles.push({ tip: i + 1, zoom: 12, bbox: [x, y, x + 0.2, y + 0.2], features: 200 });
+    });
+    writeFileSync(join(dir, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles }));
+    goblin(["themed", join(dir, "src"), join(dir, "out")], { env: { ...process.env, JOBS: "1" }, stdio: "ignore" });
+    const build = await folderFetch(join(dir, "out"), "base");
+    const region = [-80.6, 43.3, -80.2, 43.7];
+    const opts = { places: null, boundaries: null, retry: null };
+    let ranges = 0;
+    const counting = (f) => async (u, init) => { if (init?.headers?.Range) ranges++; return f(u, init); };
+    await cutRegion("base", region, join(dir, "once"), { ...opts, fetch: counting(build) });
+    const all = ranges;
+    assert.ok(all >= 4, `${all} ranges`);
+    // (Gone after half its reads.)
+    ranges = 0;
+    const dying = async (u, init) => { if (init?.headers?.Range && ranges >= all / 2) throw new TypeError("fetch failed"); return counting(build)(u, init); };
+    await assert.rejects(cutRegion("base", region, join(dir, "cut"), { ...opts, fetch: dying }));
+    // (Its other reads, under way when one failed, finish.)
+    await new Promise((r) => setTimeout(r, 100));
+    assert.ok(readFileSync(join(dir, "cut/.cut-progress"), "utf8").split("\n").length > 2);
+    ranges = 0;
+    await cutRegion("base", region, join(dir, "cut"), { ...opts, fetch: counting(build) });
+    assert.ok(ranges < all, `${ranges} of ${all} ranges read again`);
+    assert.throws(() => statSync(join(dir, "cut/.cut-progress")));
+    const strip = (f) => { const j = JSON.parse(readFileSync(f)); return j.files; };
+    assert.deepEqual(strip(join(dir, "cut/region.json")), strip(join(dir, "once/region.json")));
+    for (const f of Object.keys(strip(join(dir, "once/region.json")))) assert.deepEqual(readFileSync(join(dir, "cut", f)), readFileSync(join(dir, "once", f)), f);
+    // And run once more, done: nothing read by range at all.
+    ranges = 0;
+    await cutRegion("base", region, join(dir, "cut"), { ...opts, fetch: counting(build) });
+    assert.equal(ranges, 0);
+    // (Not over a cut of another build.)
+    writeFileSync(join(dir, "other.json"), "");
+    await assert.rejects(cutRegion("base", region, join(dir, "cut"), { ...opts, fetch: async (u, init) => (String(u).endsWith("/index.json") ? new Response(JSON.stringify({ ...JSON.parse(readFileSync(join(dir, "out/index.json"))), source: { guid: "h" } })) : build(u, init)) }), /holds a cut of/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
