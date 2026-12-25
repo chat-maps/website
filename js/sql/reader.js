@@ -200,6 +200,10 @@ function cellBox(cell) {
   const lat = (yy) => (Math.atan(Math.sinh(Math.PI * (1 - (2 * yy) / k))) * 180) / Math.PI;
   return [(x / k) * 360 - 180, lat(y + 1), ((x + 1) / k) * 360 - 180, lat(y)];
 }
+// (A region's cut may have no name index: its map's data is read all the same.)
+function needNames() {
+  if (!names) throw new Error("names, addresses and crossings need a name index, and this region's cut has none (made with --no-names): make the cut again without --no-names, into the same folder, to add it");
+}
 function piecesOf({ table, prefix, bbox, cells }) {
   if (!names.index.tables[table]) throw new Error(`this name index has no ${table} table (an older build?)`);
   const all = names.index.areas || [{ id: "", box: [-180, -90, 180, 90] }];
@@ -208,6 +212,7 @@ function piecesOf({ table, prefix, bbox, cells }) {
   return all.filter((a) => meets(a.box, bbox)).map((a) => ({ area: a.id, prefix }));
 }
 async function search(q) {
+  needNames();
   // (An index without addrst, built before it: the cells' addresses, tables.js's test
   // keeping the street's.)
   if (q.table === "addrst" && !names.index.tables.addrst) q = { ...q, table: "addrcell", prefix: "" };
@@ -274,6 +279,7 @@ function skipped(chunks, skip) {
 // if so, which of the prefixes said has less to read in the areas `bbox` touches (the
 // first's, with only one said). ({ crossUnder: [a, b], bbox } -> { both, pick: 0 or 1 }.)
 async function crossUnder({ crossUnder: prefixes, bbox }) {
+  needNames();
   const both = !!names.index.tables.cross?.both;
   if (!both || prefixes.length < 2) return { both, pick: 0 };
   const areas = piecesOf({ table: "cross", prefix: "", bbox }).map((p) => p.area);
@@ -577,7 +583,7 @@ const qrankBlocks = new Map();
 async function ranksIn(bbox) {
   // (Opened to say, if it isn't yet: a page's first query read all of France's ranks, 8.6 MB.)
   if ((await readMap((g) => g.info.popularity)) === "@pop") return new Map();
-  const n = await names, qr = n.index.qrank;
+  const n = await names, qr = n?.index.qrank;
   if (!qr) return null;
   const d = 360 / 2 ** qr.zoom, clamp = (v, a) => Math.max(-a, Math.min(a, v));
   return qrankIn(namesBase, qr, [clamp(bbox[0] - d, 180), clamp(bbox[1] - d, 85), clamp(bbox[2] + d, 180), clamp(bbox[3] + d, 85)], { fetch: logged, blocks: qrankBlocks });
@@ -895,7 +901,7 @@ onmessage = async ({ data: m }) => {
   ctrl = new Int32Array(m.ctrl);
   // (Its blocks decoded on other cores: js/goblin/namesdecode.js.)
   namesBase = m.base;
-  names = openNames(m.base, { fetch: keeps(logged), decode: decodePool() });
+  names = m.base ? openNames(m.base, { fetch: keeps(logged), decode: decodePool() }) : null; // (null: none)
   goblinBase = m.goblin;
   port.onmessage = async ({ data: q }) => {
     if (q.next) return chunk();
@@ -916,5 +922,5 @@ onmessage = async ({ data: m }) => {
     }
   };
   // (With the data's provenance: its OSM source and the commit it was built from.)
-  try { names = await names; postMessage({ ready: true, source: names.index.source ?? null, built: names.index.built ?? null }); } catch (e) { postMessage({ error: String(e?.message || e) }); }
+  try { names = await names; postMessage({ ready: true, source: names?.index.source ?? null, built: names?.index.built ?? null }); } catch (e) { postMessage({ error: String(e?.message || e) }); }
 };

@@ -3,7 +3,7 @@
 // build read over HTTP: the same answers. (From a terminal: tools/sql-rs, its own tests.)
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, existsSync, readdirSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, existsSync, readdirSync, cpSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -93,6 +93,26 @@ test("sql api: queries at once wait their turn, an error is its own query's; par
 test("sql api: a cut's places, by name, from its own place index", async () => {
   const sql = await openSql({ cut });
   try { assert.deepEqual((await sql.query("select osm_id('Kitchener'), osm_id('Berlin')")).rows, [["r1", null]]); } finally { await sql.close(); }
+});
+
+test("sql api: a cut with no name index: its map's data and places, and what needs names says so", async () => {
+  const bare = join(dir, "bare");
+  cpSync(cut, bare, { recursive: true, filter: (f) => f !== join(cut, "names") });
+  const params = { kind: "cafe", box: boxOf(REGION) };
+  const [sql, whole] = await Promise.all([openSql({ cut: bare }), openSql({ cut })]);
+  try {
+    assert.equal(sql.source.guid, "g");
+    for (const q of [CAFES, "select osm, popularity from pois where tags ->> 'amenity' = :kind and within(geom, :box) order by popularity desc, osm limit 3", "select osm_id('Kitchener'), count(*) from pois where tags ->> 'amenity' = :kind and within(geom, :box)"])
+      assert.deepEqual((await sql.query(q, { params })).rows, (await whole.query(q, { params })).rows, q);
+    for (const q of ["select name from names where name like 'café%'", "select * from addresses where number = '5' and street = 'King Street'", "select * from crossings where a like 'king%' and b like 'weber%'"])
+      await assert.rejects(sql.query(q), /need a name index, and this region's cut has none/, q);
+    // (And goes on after one.)
+    assert.equal((await sql.query(CAFES, { params })).rows.length, 40);
+  } finally { await Promise.all([sql.close(), whole.close()]); }
+  // Added after: there.
+  cutNames(bare, REGION, { bin: goblinRs() });
+  const again = await openSql({ cut: bare });
+  try { assert.deepEqual((await again.query("select count(*) from names where name like 'café%'")).rows, [[40]]); } finally { await again.close(); }
 });
 
 test("sql api: the live build as the site says; its reads kept for the next run, free (#1049)", async () => {
