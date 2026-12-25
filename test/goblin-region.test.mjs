@@ -5,12 +5,12 @@ import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { deflateRawSync, gzipSync } from "node:zlib";
+import { gzipSync } from "node:zlib";
 import { openGoblin } from "../js/goblin/index.js";
 import { openNames } from "../js/goblin/names.js";
 import { cutRegion, cutNames, cutQrank, namesOf, folderFetch, merge, partBoxes, outlineMeets, retrying } from "../tools/goblin/region.mjs";
 import { searchPlaces } from "../js/lib/data-places.js";
-import { goblin, goblinRs } from "./goblin.helper.mjs";
+import { goblin, goblinRs, cellFile } from "./goblin.helper.mjs";
 
 // Parks in two tiles: one in the region, one far from it.
 const parks = (id, lon, lat) => Array.from({ length: 200 }, (_, i) => {
@@ -18,24 +18,6 @@ const parks = (id, lon, lat) => Array.from({ length: 200 }, (_, i) => {
   return { t: "w", id: id + i, tags: { leisure: "park", name: `Park ${id + i}` }, p: [x + 0.001, y + 0.001], b: [x, y, x + 0.002, y + 0.002], g: { type: "Polygon", coordinates: [[[x, y], [x + 0.002, y], [x + 0.002, y + 0.002], [x, y + 0.002], [x, y]]] } };
 });
 const ids = (fc) => fc.features.map((f) => f.id).sort();
-
-// A data-places cell file (its src/cells.js) of these place lines, all in the one cell of
-// zoom 0, as data-places' build writes it.
-function cellFile(lines) {
-  const uints = (...vs) => vs.flatMap((v) => { const b = []; for (; v >= 0x80; v = Math.floor(v / 0x80)) b.push((v % 0x80) | 0x80); b.push(v); return b; });
-  const rows = lines.map((l) => l.split("\t"));
-  const columns = [rows.length, ...rows.map((r) => r.length)];
-  for (let i = 0; i < Math.max(...rows.map((r) => r.length)); i++) for (const r of rows) if (i < r.length) columns.push(r[i]);
-  const blob = deflateRawSync(columns.join("\n"));
-  const meta = Buffer.from(JSON.stringify({ format: "place-cells-1", maxZoom: 0, index: { format: "places-1", source: "osm", timestamp: "t" } }));
-  const dir = deflateRawSync(Buffer.from(uints(1, 0, blob.length)));
-  const head = Buffer.alloc(16);
-  head.write("PCEL");
-  head.writeUInt32LE(1, 4);
-  head.writeUInt32LE(meta.length, 8);
-  head.writeUInt32LE(dir.length, 12);
-  return Buffer.concat([head, meta, dir, blob]);
-}
 
 // Files by URL, by range too, as the bucket serves them.
 const host = (files, other) => async (url, init) => {
