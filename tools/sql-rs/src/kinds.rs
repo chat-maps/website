@@ -117,10 +117,18 @@ impl Root {
         })
     }
 
+    fn pick(&self, t: &Tag, area: &Area) -> Vec<usize> {
+        let (from, to) = (format!("{}=", t.key), format!("{}>", t.key));
+        (0..self.refs.len()).filter(|&i| area.meets(&self.refs[i].bbox) && self.said.ends.get(i).is_none_or(|(a, b)| *a < to && *b >= from)).collect()
+    }
+    /// The pieces `refs` reads: where each starts, and its length.
+    pub fn picked(&self, t: &Tag, area: &Area) -> Vec<(u64, u64)> {
+        self.pick(t, area).into_iter().map(|i| self.pieces[i]).collect()
+    }
     /// The root's refs in the area with a tag's kinds, and those kinds' places among its names.
     pub fn refs(&self, t: &Tag, tags: &[Tag], area: &Area, read: impl Fn(&[host::Want]) -> Res<Vec<Vec<u8>>>) -> Res<(Vec<Ref>, Vec<u64>)> {
-        let (from, to) = (format!("{}=", t.key), format!("{}>", t.key));
-        let pick: Vec<usize> = (0..self.refs.len()).filter(|&i| area.meets(&self.refs[i].bbox) && self.said.ends.get(i).is_none_or(|(a, b)| *a < to && *b >= from)).collect();
+        let from = format!("{}=", t.key);
+        let pick = self.pick(t, area);
         let want: Vec<_> = pick.iter().map(|&i| host::Want { file: self.said.file.clone(), at: self.pieces[i].0, n: Some(self.pieces[i].1 as usize) }).collect();
         let (mut refs, mut kinds) = (Vec::new(), Vec::new());
         for (i, raw) in pick.into_iter().zip(read(&want)?) {
