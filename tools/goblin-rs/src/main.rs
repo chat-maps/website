@@ -560,12 +560,15 @@ fn main() {
         ld(&st.built_ns) as f64 / 1e9
     );
     eprintln!(
-        "point cache ({point_mb} MB): {} hits, {} misses, {} evicted, {:.0} MB at most, {entries} tiles ({:.0} MB) at the end",
+        "point cache ({point_mb} MB): {} hits, {} misses, {} evicted, {:.0} MB at most, {entries} tiles ({:.0} MB) at the end; {} of {} ways' points worked out ({} not on the tile grid)",
         ld(&st.hits),
         ld(&st.misses),
         ld(&st.evictions),
         ld(&st.peak_bytes) as f64 / 1e6,
-        held as f64 / 1e6
+        held as f64 / 1e6,
+        ld(&points::WAYS_MADE),
+        ld(&points::WAYS),
+        ld(&points::WAYS_ODD)
     );
     let ts = &ctx.tiles.stats;
     let (held_tiles, held_bytes) = ctx.tiles.len();

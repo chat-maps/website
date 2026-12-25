@@ -13,7 +13,7 @@ use crate::codec::Ring;
 use crate::lossy::{lossy, lossy_geometry, round};
 use crate::square::{fit_ring, LIMIT};
 use crate::mercator::bbox_from_box;
-use crate::points::{gob_box, points_of, tiles_over, Grid, PointCache, PAD};
+use crate::points::{gob_box, tiles_over, Grid, PointCache, PAD};
 use crate::tile::{coords_of, decode_tile, MemberRef, Str, Tile, NODE, RELATION, WAY};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
@@ -204,7 +204,7 @@ impl<'a> Ctx<'a> {
     /// A tile's tagged points, by cell. (Its tile kept too: built in the order of
     /// where they are, a neighbour's is wanted again soon, to build it.)
     fn grid(&self, tip: u32) -> Arc<Grid> {
-        self.points.get(tip, &|| Grid::new(&self.load(tip).map_or_else(Vec::new, |t| points_of(&t, &self.strings, &self.tagged))))
+        self.points.get(tip, &|| self.load(tip).map_or_else(|| Grid::new(&[]), |t| Grid::of(&t, &self.strings, &self.tagged)))
     }
 
     /// Anything tagged inside (but not on its outline)? `me`: its own point's
@@ -225,14 +225,14 @@ impl<'a> Ctx<'a> {
             !(k == me || x < w || x > e || y < s || y > n || corners.contains(&(key(x), key(y)))) && index.get_or_insert_with(|| AreaIndex::new(g)).contains(x, y)
         };
         // Its own tile first, then those cached, then the rest.
-        let mut found = self.grid(tip).any(bb, &mut inside);
+        let mut found = self.grid(tip).any(bb, &|| self.load(tip).expect("build: a tile with points gone"), &mut inside);
         let mut beyond = false;
         if !found {
             let mut tips = tiles_over(self.gob, &gob_box(bb, PAD), &|t| t != tip && self.ours.contains(&t));
             tips.sort_by_key(|&t| !self.points.contains(t));
             for t in tips {
                 beyond = true;
-                if self.grid(t).any(bb, &mut inside) {
+                if self.grid(t).any(bb, &|| self.load(t).expect("build: a tile with points gone"), &mut inside) {
                     found = true;
                     break;
                 }

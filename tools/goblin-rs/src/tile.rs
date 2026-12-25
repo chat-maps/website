@@ -554,6 +554,32 @@ impl Tile {
         }
         Some(coords_of(self.xs[i], self.ys[i], &self.bytes[self.geom[i] as usize..]))
     }
+    /// The box of way_coords' points, and how many: (min x, min y, max x, max y). Read off
+    /// its bytes without keeping them, but for a way with a point at the south edge, which
+    /// north_edge may move: from way_coords then.
+    pub fn way_box(&self, i: usize) -> Option<(usize, [f64; 4])> {
+        if self.geom[i] == 0 {
+            return None;
+        }
+        let mut r = ByteReader::new(&self.bytes, self.geom[i] as usize);
+        let n = r.varint() as usize;
+        let (mut x, mut y) = (self.xs[i] as i64, self.ys[i] as i64);
+        let (mut w, mut s, mut e, mut nn) = (i64::MAX, i64::MAX, i64::MIN, i64::MIN);
+        for _ in 0..n {
+            x += r.svarint();
+            y += r.svarint();
+            if y == i32::MIN as i64 {
+                let c = self.way_coords(i)?;
+                let mut b = [f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY];
+                for p in c.chunks_exact(2) {
+                    b = [b[0].min(p[0]), b[1].min(p[1]), b[2].max(p[0]), b[3].max(p[1])];
+                }
+                return Some((n, b));
+            }
+            (w, s, e, nn) = (w.min(x), s.min(y), e.max(x), nn.max(y));
+        }
+        Some((n, [w as f64, s as f64, e as f64, nn as f64]))
+    }
     /// The same as the tile holds them, to keep (way_coords's from coords_of): its first
     /// point, and its bytes (a count, then each point's deltas, varints).
     pub fn way_geom(&self, i: usize) -> Option<(i32, i32, std::boxed::Box<[u8]>)> {
