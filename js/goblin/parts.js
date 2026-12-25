@@ -23,5 +23,5 @@ export function partIndex(parts, at) {
 /** The part holding the pack's byte `at`: the last that starts at or before it. */
 export const partAt = (parts, at) => parts[partIndex(parts, at)];
 
-// Each part at most this many bytes, by default (goblin-rs themed, kinds and columns: PART_MAX).
+// Each part at most this many bytes, by default (goblin-rs themed, kinds and columns: PART_MAX; the tile packs, cellparts, twice that).
 export const PART_MAX = 4e6;
