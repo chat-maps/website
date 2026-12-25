@@ -3,12 +3,12 @@
 // circles when zoomed out (the United States' 54,000 cafés, one blob), so drawn as their
 // density there (a heatmap, or, for a result with its own colours, small dots), the circles
 // from denseZoom on. Where that is: the zoom at which a typical point's tile (the median
-// point's, its 256 px) holds at most PER_TILE of them: twice as many 6 px circles as fit in
-// it apart, as a city's homes overlap a little at its own zoom. So a country's cafés turn
-// to circles at a city's zoom, a city's addresses near a street's, and a few thousand
-// spread out never are density at all.
+// point's, its 256 px) holds at most PER_TILE of them: four times as many 6 px circles as
+// fit in it apart (800 kept Waterloo's addresses a heatmap a zoom too long). So a
+// country's cafés turn to circles at a city's zoom, a city's addresses near a street's,
+// and a few thousand spread out never are density at all.
 
-export const PER_TILE = 800;
+export const PER_TILE = 1600;
 export const MIN_POINTS = 2000; // (fewer: circles at every zoom)
 const MAX_ZOOM = 16;
 
