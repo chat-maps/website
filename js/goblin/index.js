@@ -1143,6 +1143,15 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   const regionBoxes = index.region?.boxes || null;
   const inRegion = regionBoxes ? meetsAny(regionBoxes) : region ? (b) => intersects(b, region) : null;
   const regionTiles = index.region?.tiles ? new Set(index.region.tiles) : null;
+  // A query's box and boxes, cut to a region's: null where none of it's left.
+  // (A place's cut: the query's boxes, each cut to each of the outline's parts'.)
+  const clipped = (bbox, boxes) => {
+    if (!region) return { bbox, boxes };
+    if (regionBoxes) boxes = (boxes || [bbox]).flatMap((q) => regionBoxes.map((r) => [Math.max(q[0], r[0]), Math.max(q[1], r[1]), Math.min(q[2], r[2]), Math.min(q[3], r[3])]));
+    bbox = toRegion(bbox);
+    if (boxes) boxes = boxes.map(toRegion).filter((b) => !empty(b));
+    return empty(bbox) || boxes?.length === 0 ? null : { bbox, boxes };
+  };
   const tileList = async (wanted, reads = []) => {
     const within = inRegion ? (b) => inRegion(b) && wanted(b) : wanted;
     const kept = regionTiles ? (t) => regionTiles.has(t.offset) && within(t.bbox) : (t) => within(t.bbox);
@@ -1310,7 +1319,13 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     // of its members: as tagged's, only its own shape.) by "pop": the most popular first
     // (#869), size(f) its popularity, the refs' pop their bound, each row's exact as it is.
     async biggest({ bbox, boxes = null, filter, signal, ...rest }, size, by = "size") {
-      if (!hasKinds || region || !filter || (Array.isArray(filter.keys) && !filter.keys.length && !filter.anyOf)) return null;
+      // (A region's cut: by its own copy, where it has one, #1058, its box cut to the region's.)
+      if (region) {
+        const c = clipped(bbox, boxes);
+        if (!c) return { async next() { return { features: [], done: true }; } };
+        ({ bbox, boxes } = c);
+      }
+      if (!hasKinds || !filter || (Array.isArray(filter.keys) && !filter.keys.length && !filter.anyOf)) return null;
       const within = boxes ? meetsAny(boxes) : (b) => intersects(b, bbox);
       const reads = [];
       const { files, refs, want } = await copyRefs(within, filter, reads);
@@ -1556,11 +1571,9 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     // the SQL page's tens of thousands of rows (#814).
     async query({ tagged = null, bbox, boxes = null, filter, ring = false, everything = false, names = null, quick = false, plan = false, shapes: wantShapes = true, coarseShapes = false, members: wantMembers = false, tips = null, themes: onlyThemes = null, points = false, copy: mayCopy = true, later = false, linked = false, tagsApart = false, blocks = null, besides = false, oneBlock = null, onProgress, signal } = {}) {
       if (region) {
-        // (A place's cut: the query's boxes, each cut to each of the outline's parts'.)
-        if (regionBoxes) boxes = (boxes || [bbox]).flatMap((q) => regionBoxes.map((r) => [Math.max(q[0], r[0]), Math.max(q[1], r[1]), Math.min(q[2], r[2]), Math.min(q[3], r[3])]));
-        bbox = toRegion(bbox);
-        if (boxes) boxes = boxes.map(toRegion).filter((b) => !empty(b));
-        if (empty(bbox) || boxes?.length === 0) {
+        const c = clipped(bbox, boxes);
+        if (c) ({ bbox, boxes } = c);
+        else {
           const stats = { themes: 0, tiles: 0, extraTiles: 0, bytes: 0, downloaded: 0, requests: 0, reads: [], incompleteRelations: 0, outsideRelations: 0, outsideRegion: true };
           return plan ? { bytes: 0, themes: {}, stats: { ...stats, copyBytes: 0 } } : { type: "FeatureCollection", features: [], stats };
         }
