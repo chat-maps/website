@@ -42,8 +42,24 @@ const GIVEN_KEPT: usize = 8_000_000;
 pub struct Found {
     rows: Arc<Vec<Row>>,
     by_id: OnceLock<FxHashMap<(u8, i64), u32>>,
+    by_name: OnceLock<FxHashMap<String, Vec<u32>>>,
 }
 impl Found {
+    fn named(&self, name: &str) -> Vec<Row> {
+        let by = self.by_name.get_or_init(|| {
+            let mut m: FxHashMap<String, Vec<u32>> = FxHashMap::default();
+            for (i, r) in self.rows.iter().enumerate() {
+                if let Some(n) = r.tile.get(r.rec(), "name") {
+                    match m.get_mut(&*n) {
+                        Some(v) => v.push(i as u32),
+                        None => drop(m.insert(n.into_owned(), vec![i as u32])),
+                    }
+                }
+            }
+            m
+        });
+        by.get(name).into_iter().flatten().map(|&i| self.rows[i as usize].clone()).collect()
+    }
     fn of(&self, ids: &[String]) -> Vec<Row> {
         let by = self.by_id.get_or_init(|| self.rows.iter().enumerate().map(|(i, r)| ((r.rec().t, r.rec().id), i as u32)).collect());
         ids.iter().filter_map(|id| by.get(&id_of(id)?)).map(|&i| self.rows[i as usize].clone()).collect()
@@ -238,7 +254,7 @@ impl Engine {
             rows = self.reaching(rows, t)?;
         }
         let n = rows.len();
-        let found = Arc::new(Found { rows: Arc::new(rows), by_id: OnceLock::new() });
+        let found = Arc::new(Found { rows: Arc::new(rows), by_id: OnceLock::new(), by_name: OnceLock::new() });
         self.kept.put(key, found.clone(), n);
         Ok(found)
     }
@@ -489,6 +505,8 @@ impl crate::vtab::Table for Pois {
                 SHAPE if op == INTERSECTS && !plan.contains('i') => ('i', true),
                 TAGS if op == HAS_TAG => ('h', true),
                 OSM if eq && binary(info, i) && !plan.contains(['o', 'O']) => (if take_in(info, i) { 'O' } else { 'o' }, false),
+                // (SQLite tests it too: an exists' or a join's, found among the rows kept.)
+                0 if eq && binary(info, i) && !plan.contains('n') && ffi::sqlite3_vtab_in(info, i as c_int, -1) == 0 => ('n', false),
                 TAG if eq && binary(info, i) => (if take_in(info, i) { 'T' } else { 't' }, true),
                 _ => continue,
             };
@@ -505,7 +523,8 @@ impl crate::vtab::Table for Pois {
             ii.estimatedRows = 1;
             return plan;
         }
-        let k = 1.0 + plan.len() as f64;
+        let named = plan.contains('n');
+        let k = (1 + plan.len() - named as usize) as f64;
         ii.estimatedCost = match (tag, place) {
             (true, true) => 100.0 / k,
             (false, true) => 1e6 / k,
@@ -513,12 +532,17 @@ impl crate::vtab::Table for Pois {
             _ => 1e12,
         };
         ii.estimatedRows = 10000;
+        // (Cheaper with a name, so that a join looks its rows up by it.)
+        if named && place {
+            ii.estimatedCost /= 4.0;
+            ii.estimatedRows = 100;
+        }
         plan
     }
 
     unsafe fn filter(self, e: &'static Engine, c: &mut Cursor, _: c_int, plan: &[u8], args: &[Value]) -> Res<()> {
         *c = Cursor::default();
-        let (mut asked, mut place, mut reach, mut id) = (Tagged::default(), None, None, None);
+        let (mut asked, mut place, mut reach, mut id, mut name) = (Tagged::default(), None, None, None, None);
         let mut b = Bounds::default();
         for (l, &v) in plan.iter().zip(args) {
             // (= NULL: no rows.)
@@ -530,6 +554,7 @@ impl crate::vtab::Table for Pois {
                 b'i' => reach = text(v),
                 b'o' => id = text(v).map(|v| vec![v]),
                 b'O' => id = Some(each_in(v)),
+                b'n' => name = Some(v).filter(|&v| ffi::sqlite3_value_type(v) == ffi::SQLITE_TEXT).and_then(|v| text(v)).filter(|n| !n.is_empty()),
                 b't' | b'h' | b'T' => asked.and(*l, v),
                 _ => b.and(*l, v),
             }
@@ -556,9 +581,10 @@ impl crate::vtab::Table for Pois {
         }
         for (tags, by) in each {
             let found = e.rows(tags, b.0, place.clone(), reach.clone())?;
-            c.reads.push((match &id {
-                Some(ids) => Arc::new(found.of(ids)),
-                None => found.rows.clone(),
+            c.reads.push((match (&id, &name) {
+                (Some(ids), _) => Arc::new(found.of(ids)),
+                (_, Some(n)) => Arc::new(found.named(n)),
+                _ => found.rows.clone(),
             }, by));
         }
         c.settle();

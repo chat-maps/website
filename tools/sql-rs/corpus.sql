@@ -141,3 +141,12 @@ select a.osm, b.osm from pois a, pois b where a.tags ->> 'highway' = 'bus_stop' 
 select r.osm, m.value ->> 'osm', s.name from pois r, json_each(r.members) m, pois s where r.tags ->> 'type' is not null and within(r.geom, 'Canada') and s.tags ->> 'highway' is not null and within(s.geom, 'Canada') and s.osm = m.value ->> 'osm'
 
 select osm, name from pois where osm in ('n1', 'x', 'w0', 'n01', 'r5', '') and tags ->> 'highway' is not null and within(geom, 'Canada')
+
+-- (By a name, of the rows kept: a join's and an exists'.)
+select a.osm, s.osm from pois a, pois s where a.tags ->> 'addr:street' is not null and within(a.geom, 'Canada') and s.tags ->> 'highway' is not null and within(s.geom, 'Canada') and s.name = a.tags ->> 'addr:street'
+
+select a.osm from pois a where a.tags ->> 'addr:street' is not null and within(a.geom, 'Canada') and not exists (select 1 from pois s where s.tags ->> 'highway' is not null and intersects(s.shape, 'Canada') and s.name = a.tags ->> 'addr:street')
+
+select osm, name from pois where name in ('King Street East', 'Tim Hortons', '') and tags ->> 'highway' is not null and within(geom, 'Canada')
+
+select a.osm, b.osm from pois a, pois b where a.tags ->> 'amenity' is not null and within(a.geom, 'Canada') and b.tags ->> 'amenity' is not null and within(b.geom, 'Canada') and b.name = a.tags ->> 'capacity'
