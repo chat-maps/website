@@ -1,0 +1,7 @@
+# Built for x86-64-v3 (AVX2, FMA, BMI2: any x86 server since ~2015, the build's VMs and
+# GitHub's runners among them), where floor and round are instructions, not calls to libm.
+# The same files as without it. Cargo reads this from the folder it's run in, so build
+# from here (not with --manifest-path from elsewhere). On an older CPU the binary stops
+# with "illegal instruction": build it there with RUSTFLAGS= (empty) instead.
+[target.x86_64-unknown-linux-gnu]
+rustflags = ["-C", "target-cpu=x86-64-v3"]

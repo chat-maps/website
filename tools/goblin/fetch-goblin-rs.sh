@@ -16,7 +16,8 @@ build() {
     [ -s "$HOME/.cargo/env" ] || { log "Rust (rustup)"; curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal --no-modify-path > /dev/null; }
     . "$HOME/.cargo/env"
   fi
-  cargo build --release --locked --quiet --manifest-path "$REPO/tools/goblin-rs/Cargo.toml"
+  # (From its folder: its .cargo/config.toml, the CPU it's built for, is read from there.)
+  (cd "$REPO/tools/goblin-rs" && cargo build --release --locked --quiet)
   exit 0
 }
 

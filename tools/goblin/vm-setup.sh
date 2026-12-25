@@ -97,7 +97,7 @@ fi
 
 if [ "$PREBUILT" = 0 ]; then
   log "goblin-rs"
-  as_user "cd '$REPO_DIR' && cargo build --release --locked --quiet --manifest-path tools/goblin-rs/Cargo.toml"
+  as_user "cd '$REPO_DIR/tools/goblin-rs' && cargo build --release --locked --quiet"
 fi
 
 log "done. Next: aws configure (R2's keys, for uploads: rclone reads them too), then:"
