@@ -1,12 +1,13 @@
 // A region's cut of a build (#592): what the map needs to answer anything in a box,
 // copied to a folder of the files' own layout, read as they are.
-//   node tools/goblin/region.mjs BUILD w,s,e,n OUT
-//   node tools/goblin/region.mjs BUILD --place "United States" OUT   (or Q30, or r148838)
+//   node tools/goblin/region.mjs [BUILD] w,s,e,n OUT
+//   node tools/goblin/region.mjs [BUILD] --place "United States" OUT   (or Q30, or r148838)
 // A place's cut: of its outline's parts' boxes (those that overlap made one: index.json's
 // region.boxes), the tiles its outline meets (region.tiles, where each starts in the pack),
 // not every tile of its box: Canada's is 973 MB, not 1,655. Its place index is of all the
 // boxes' one box.
-// BUILD: a build's URL (https://files.furfle.com/site/goblin/planet-20261219) or its name.
+// BUILD: a build's URL (https://files.furfle.com/site/goblin/planet-20261219) or its name; left
+// out, the live one (js/shared/live.js).
 // Then: node tools/serve.mjs 8000 --goblins DIR (OUT's folder), and /map?cut=/goblins/<name>.
 //
 // How: the reader (js/goblin/index.js cut) reads what any query in the box would: every
@@ -27,7 +28,6 @@
 // crossings (no "king and university"). Its ranks the build's, from its name index's
 // qrank.bin (#596: cutQrank), where it has one; else QRANK's file, or none.
 import { mkdir, open, writeFile, readFile } from "node:fs/promises";
-import { existsSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -37,7 +37,7 @@ import { regionIndex } from "@cldellow/places/region";
 import { PLACES } from "../../js/shared/places.js";
 import { qrankIn } from "../../js/goblin/qrank.js";
 import { reaches } from "../../js/goblin/reach.js";
-import { LIVE_NAMES } from "../../js/shared/live.js";
+import { LIVE_GOBLIN, LIVE_NAMES } from "../../js/shared/live.js";
 
 const BUILDS = "https://files.furfle.com/site/goblin";
 
@@ -207,8 +207,9 @@ const GOBLIN_RS = fileURLToPath(new URL("../goblin-rs/target/release/goblin-rs",
 
 /** A cut's own name index, in OUT/names: goblin-rs names on its tiles in `bbox` (built
  *  first if it isn't: cargo). qrank: QRank's file (goblin-rs names QRANK), or "none". */
-export function cutNames(out, bbox, { qrank = "none", bin = process.env.GOBLIN_RS || GOBLIN_RS, stdio = "ignore" } = {}) {
-  if (bin === GOBLIN_RS && !existsSync(bin)) execFileSync("cargo", ["build", "--release", "--locked", "--quiet", "--manifest-path", fileURLToPath(new URL("../goblin-rs/Cargo.toml", import.meta.url))], { stdio: ["ignore", "ignore", "inherit"] });
+export function cutNames(out, bbox, { qrank = "none", bin = process.env.GOBLIN_RS || GOBLIN_RS, stdio = ["ignore", "ignore", "inherit"] } = {}) {
+  // (Built each time, which does nothing if it's up to date: an old one can't read a newer cut.)
+  if (bin === GOBLIN_RS) execFileSync("cargo", ["build", "--release", "--locked", "--quiet", "--manifest-path", fileURLToPath(new URL("../goblin-rs/Cargo.toml", import.meta.url))], { stdio: ["ignore", "ignore", "inherit"] });
   // (A place's cut: its boxes, each "w,s,e,n", by ";".)
   const boxes = typeof bbox[0] === "number" ? [bbox] : bbox;
   execFileSync(bin, ["names", out, join(out, "names")], { stdio, env: { ...process.env, BBOX: boxes.map((b) => b.join(",")).join(";"), QRANK: qrank, AREAS: "", CROSSINGS: "" } });
@@ -274,11 +275,12 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const at = args.indexOf("--place");
   const placeName = at >= 0 ? args[at + 1] : null;
   const plain = args.filter((a, i) => a !== "--no-names" && (at < 0 || (i !== at && i !== at + 1)));
-  const [build, ...more] = plain;
+  // (BUILD left out: the live one, js/shared/live.js.)
+  const [build, ...more] = plain.length === (placeName ? 1 : 2) ? [LIVE_GOBLIN, ...plain] : plain;
   const out = placeName ? more[0] : more[1];
   let bbox = placeName ? null : more[0]?.split(",").map(Number);
   if (!build || !out || (placeName ? more.length !== 1 : more.length !== 2 || bbox?.length !== 4 || bbox.some((n) => !Number.isFinite(n)))) {
-    console.error("usage: node tools/goblin/region.mjs BUILD (w,s,e,n | --place NAME|Q30|r148838) OUT [--no-names]   (QRANK=file: QRank's, for the name index, if not the build's; NAMES=url: a name index for its ranks, if not the live one, js/shared/live.js)");
+    console.error("usage: node tools/goblin/region.mjs [BUILD] (w,s,e,n | --place NAME|Q30|r148838) OUT [--no-names]   (BUILD: the live one if left out; QRANK=file: QRank's, for the name index, if not the build's; NAMES=url: a name index for its ranks, if not the live one, js/shared/live.js)");
     process.exit(2);
   }
   const base = /^https?:/.test(build) ? build.replace(/\/$/, "") : `${BUILDS}/${build}`;
