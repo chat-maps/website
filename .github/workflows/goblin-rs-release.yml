@@ -48,7 +48,9 @@ jobs:
       - name: Rust
         run: command -v cargo || { curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal; echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"; }
       - name: Build
-        run: cargo build --release --locked --manifest-path tools/goblin-rs/Cargo.toml
+        # (From its folder: its .cargo/config.toml, the CPU it's built for, is read from there.)
+        run: cargo build --release --locked
+        working-directory: tools/goblin-rs
       - name: Upload
         env:
           GH_TOKEN: ${{ github.token }}

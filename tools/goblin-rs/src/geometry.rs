@@ -100,6 +100,20 @@ fn lat_of_cell(y: i64) -> f64 {
 /// guess at its row (Cells::guess); others are worked out. The same answer either way: every
 /// cell's latitude gives back its own row (cells_round_trip).
 fn cell_y(lat: f64) -> i64 {
+    // The guess's row, where its y is clear of a row's edge: no table read (a cache miss)
+    // and, for a latitude that isn't a cell's own (every point the build reads from the
+    // GOB), no tan and ln. The guess is within 3e-6 of a cell of y_from_lat's inside the
+    // map (guess_as_y_from_lat), so it rounds as that does. (Faster only where floor is
+    // an instruction, not a call: .cargo/config.toml's x86-64-v3. With it, the build is
+    // an eighth faster on Ontario; either alone, no faster.)
+    const EDGE: f64 = 0.02;
+    if lat.abs() < 85.06 {
+        if let Some(y) = cells().guess_y(lat) {
+            if (y - y.floor() - 0.5).abs() > EDGE {
+                return (y + 0.5).floor() as i64;
+            }
+        }
+    }
     cell_y_and(lat).0
 }
 /// cell_y's, and the latitude's y in cells: its row itself where it's a cell's own (then a
@@ -135,6 +149,11 @@ struct Cells {
 impl Cells {
     #[inline]
     fn guess(&self, lat: f64) -> Option<i64> {
+        self.guess_y(lat).map(|y| y.round() as i64 + CELLS_HALF)
+    }
+    /// A latitude's y, in cells, about as y_from_lat has it.
+    #[inline]
+    fn guess_y(&self, lat: f64) -> Option<f64> {
         let at = (lat + 90.0) / GUESS_STEP;
         if !(at >= 0.0 && at < (GUESSES - 1) as f64) {
             return None;
@@ -147,7 +166,7 @@ impl Cells {
         let t = at - k as f64;
         let u = 1.0 - t;
         let y = (1.0 + 2.0 * t) * u * u * f0 + t * t * (3.0 - 2.0 * t) * f1 + GUESS_STEP * (t * u * u * d0 - t * t * u * d1);
-        Some((y / CELL).round() as i64 + CELLS_HALF)
+        Some(y / CELL)
     }
 }
 static CELLS: std::sync::OnceLock<Cells> = std::sync::OnceLock::new();
@@ -452,6 +471,25 @@ mod tests {
         for y in [CELLS_HALF + 1, -CELLS_HALF - 1, 1 << 30] {
             assert_eq!(lat_of_cell(y).to_bits(), lat_from_y(y as f64 * CELL).to_bits());
         }
+    }
+
+    // cell_y's guess: within a thousandth of EDGE of y_from_lat's row, and cell_y the
+    // formula's row, for every seventh 1e-7 of a degree inside the map (243 million
+    // latitudes, as the build's are: ~5 s on 4 cores).
+    #[test]
+    fn guess_as_y_from_lat() {
+        use rayon::prelude::*;
+        let n: i64 = 850_600_000;
+        let (worst, bad) = (0..=2 * n / 7)
+            .into_par_iter()
+            .map(|j| {
+                let lat = (7 * j - n) as f64 / 1e7;
+                let want = y_from_lat(lat) / CELL;
+                ((cells().guess_y(lat).unwrap() - want).abs(), (cell_y(lat) != jsmath::round(want) as i64) as usize)
+            })
+            .reduce(|| (0.0, 0), |a, b| (a.0.max(b.0), a.1 + b.1));
+        assert_eq!(bad, 0);
+        assert!(worst < 2e-5, "{worst}");
     }
 
     // js/shared/measure.js geometryArea, to the bit (test/goblin-lakes.test.mjs: the same).
