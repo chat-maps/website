@@ -14,6 +14,7 @@ import { osmUrl } from "./cells.js";
 import { STRIP, SHRUNK, stripIndex } from "./strip.js";
 import { rowsTable } from "./rows.js";
 import { denseZoom } from "./density.js";
+import { LIVE_GOBLIN, LIVE_NAMES } from "../shared/live.js";
 const $ = (id) => document.getElementById(id);
 const BUDGET = 5; // (MB: the budget input's default, sql.html)
 // (The outline of the shape of the row under the pointer, sql.js light.)
@@ -29,11 +30,11 @@ const BENCH = [
 ];
 
 const named = (k, d) => (/^[a-z0-9-]+$/.test(new URLSearchParams(location.search).get(k) || "") ? new URLSearchParams(location.search).get(k) : d);
-const NAMES = named("names", "planet-names-20261224b");
+const NAMES = named("names", LIVE_NAMES);
 // The map's data (a goblin sidecar), for pois: the map's own (js/map/core/data.js GOBLIN_URL).
 // The requests' drawer, opened (localStorage): shut unless so.
 const LOG_OPEN = "sql-log-open";
-const GOBLIN = named("goblin", "planet-20261224c");
+const GOBLIN = named("goblin", LIVE_GOBLIN);
 // On a local server, as the map (js/map/core/data.js): ?goblinurl= and ?namesurl=, a build
 // tools/serve.mjs --goblins serves (/goblins/<name>), in place of a name's (tools/bench/ours.mjs).
 const localUrl = (k) => {
