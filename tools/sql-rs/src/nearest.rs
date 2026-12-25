@@ -105,7 +105,7 @@ impl crate::vtab::Table for Nearest {
         false
     }
     /// The arguments: t the tag, p the point, k how many, m metres.
-    unsafe fn plan(self, info: *mut ffi::sqlite3_index_info) -> String {
+    unsafe fn plan(self, _: &'static Engine, info: *mut ffi::sqlite3_index_info) -> String {
         let ii = &mut *info;
         let (mut plan, mut usable) = (String::new(), true);
         for i in 0..ii.nConstraint as usize {

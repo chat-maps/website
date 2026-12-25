@@ -288,7 +288,7 @@ impl crate::vtab::Table for Which {
     }
 
     /// a the first column's =, A its like, b and B the second's, w within, and Bounds'.
-    unsafe fn plan(self, info: *mut ffi::sqlite3_index_info) -> String {
+    unsafe fn plan(self, _: &'static Engine, info: *mut ffi::sqlite3_index_info) -> String {
         let ii = &mut *info;
         let mut plan = String::new();
         // (='s first: with one, a like of the same column is SQLite's to check, as any past the first.)

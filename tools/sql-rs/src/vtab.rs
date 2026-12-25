@@ -22,7 +22,7 @@ pub trait Table: Copy + 'static {
     /// The arguments wanted of the conditions, a letter each.
     /// # Safety
     /// SQLite's xBestIndex's.
-    unsafe fn plan(self, info: *mut ffi::sqlite3_index_info) -> String;
+    unsafe fn plan(self, e: &'static Engine, info: *mut ffi::sqlite3_index_info) -> String;
     /// # Safety
     /// The arguments are the plan's.
     unsafe fn filter(self, e: &'static Engine, c: &mut Self::Cursor, num: c_int, plan: &[u8], args: &[Value]) -> Res<()>;
@@ -172,8 +172,8 @@ unsafe fn both<'a, T: Table>(cur: *mut ffi::sqlite3_vtab_cursor) -> (Of<T>, &'a 
     ((*((*cur).pVtab as *mut Vt<T>)).of, &mut (*(cur as *mut Cur<T::Cursor>)).c)
 }
 unsafe extern "C" fn best_index<T: Table>(vt: *mut ffi::sqlite3_vtab, info: *mut ffi::sqlite3_index_info) -> c_int {
-    let t = (*(vt as *mut Vt<T>)).of.t;
-    let r = caught(|| Ok(t.plan(info)));
+    let of = (*(vt as *mut Vt<T>)).of;
+    let r = caught(|| Ok(of.t.plan(of.e, info)));
     ret(vt, r.map(|plan| {
         (*info).idxStr = alloc(&plan);
         (*info).needToFreeIdxStr = 1;
