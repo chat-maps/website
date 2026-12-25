@@ -240,6 +240,20 @@ test("region: a fetch retried after a dropped connection, a 5xx, or a range answ
   await assert.rejects(retrying(async () => { throw new TypeError("fetch failed"); }, { ...quiet, tries: 3 })("u"), /3 times/);
 });
 
+test("region: a read that stalls, before its headers or in its body, is given up after its idle time and tried again", async () => {
+  const quiet = { wait: () => 0, log: () => {}, idle: 50 };
+  let n = 0;
+  const stalls = retrying(async (u, init) => {
+    n++;
+    if (n === 1) return new Promise((_, no) => init.signal.addEventListener("abort", () => no(init.signal.reason)));
+    if (n === 2) return new Response(new ReadableStream({ start(c) { c.enqueue(new Uint8Array([1])); } }), { status: 206 });
+    return new Response(new ReadableStream({ async start(c) { for (let i = 0; i < 4; i++) { await new Promise((r) => setTimeout(r, 30)); c.enqueue(new Uint8Array([i])); } c.close(); } }), { status: 206 });
+  }, quiet);
+  // (The third: slow, 120 ms in all, but never 50 ms without a byte.)
+  assert.deepEqual([...new Uint8Array(await (await stalls("u", { headers: { Range: "bytes=0-3" } })).arrayBuffer())], [0, 1, 2, 3]);
+  assert.equal(n, 3);
+});
+
 // A cut stopped part way (here, the network gone after some reads) and run again: it reads
 // what it has from the disk, and comes out as one done at once.
 test("region: a cut stopped part way, run again, carries on from what it has", async () => {

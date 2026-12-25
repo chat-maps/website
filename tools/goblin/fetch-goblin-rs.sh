@@ -24,7 +24,12 @@ build() {
 tree=$(git -C "$REPO" rev-parse HEAD:tools/goblin-rs 2> /dev/null) || build
 git -C "$REPO" diff --quiet HEAD -- tools/goblin-rs 2> /dev/null || build
 [ "$(cat "$OUT/goblin-rs.tree" 2> /dev/null)" = "$tree" ] && [ -x "$OUT/goblin-rs" ] && exit 0
-case "$(uname -m)" in x86_64) arch=x86_64 ;; aarch64) arch=aarch64 ;; *) build ;; esac
+case "$(uname -s)-$(uname -m)" in
+  Linux-x86_64) arch=x86_64 ;; Linux-aarch64) arch=aarch64 ;;
+  Darwin-arm64) arch=darwin-aarch64 ;; Darwin-x86_64) arch=darwin-x86_64 ;;
+  *) build ;;
+esac
+sha256check() { if command -v sha256sum > /dev/null; then sha256sum -c --quiet "$1"; else shasum -a 256 -c --quiet "$1"; fi; }
 command -v zstd > /dev/null || build
 
 name=goblin-rs-$tree-$arch.zst
@@ -32,7 +37,7 @@ url=${GOBLIN_RS_BASE:-https://github.com/chat-maps/website/releases/download/gob
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 if curl -fsSL --retry 3 -o "$tmp/$name" "$url" && curl -fsSL --retry 3 -o "$tmp/$name.sha256" "$url.sha256" \
-  && (cd "$tmp" && sha256sum -c --quiet "$name.sha256") && zstd -q -d "$tmp/$name" -o "$tmp/goblin-rs" && chmod +x "$tmp/goblin-rs" \
+  && (cd "$tmp" && sha256check "$name.sha256") && zstd -q -d "$tmp/$name" -o "$tmp/goblin-rs" && chmod +x "$tmp/goblin-rs" \
   && { "$tmp/goblin-rs" 2>&1 || true; } | grep -q '^usage: goblin-rs'; then # (it runs here: this glibc, this CPU; its usage exits 2)
   mkdir -p "$OUT"
   mv "$tmp/goblin-rs" "$OUT/goblin-rs"

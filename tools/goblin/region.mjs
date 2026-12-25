@@ -27,8 +27,11 @@
 // reads it for pins): the planet's is 24 GB, sorted by name. Without the build's street
 // crossings (no "king and university"). Its ranks the build's, from its name index's
 // qrank.bin (#596: cutQrank), where it has one; else QRANK's file, or none.
-import { mkdir, open, writeFile, readFile, appendFile, rm } from "node:fs/promises";
-import { execFileSync } from "node:child_process";
+import { mkdir, open, writeFile, readFile, appendFile, rm, rename, chmod } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import zlib from "node:zlib";
+import { execFileSync, spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { openGoblin } from "../../js/goblin/index.js";
@@ -47,20 +50,44 @@ const rangeOf = (init) => {
   return /^bytes=(\d+)-(\d+)$/.exec(v || "");
 };
 
-// (Retried: a dropped connection, a 5xx or 429, or a range answered with the whole file
-// (#742), up to TRIES times, waiting 1 s, 2 s, 4 s... between.)
-const TRIES = 6;
-export function retrying(fetchFn, { tries = TRIES, wait = (n) => 1000 * 2 ** n, log = (m) => process.stderr.write(`\n${m}\n`) } = {}) {
+// (Retried: a dropped connection, a 5xx or 429, a range answered with the whole file (#742),
+// or IDLE ms with no byte (a connection that stalls: Node's own limit is 5 minutes), up to
+// TRIES times, waiting 1 s, 2 s, 4 s... between. Its body read whole, so a stall in it is
+// one too.)
+const TRIES = 6, IDLE = 30000;
+export function retrying(fetchFn, { tries = TRIES, idle = IDLE, wait = (n) => 1000 * 2 ** n, log = (m) => process.stderr.write(`\n${m}\n`) } = {}) {
   return async (url, init) => {
     for (let n = 0; ; n++) {
       let why;
+      const stop = new AbortController();
+      let timer;
+      const quiet = () => { clearTimeout(timer); timer = setTimeout(() => stop.abort(new Error(`nothing for ${idle / 1000} s`)), idle); };
       try {
-        const res = await fetchFn(url, init);
-        if (res.status < 500 && res.status !== 429 && !(rangeOf(init) && res.status === 200)) return res;
+        quiet();
+        const signal = init?.signal ? AbortSignal.any([init.signal, stop.signal]) : stop.signal;
+        const res = await fetchFn(url, { ...init, signal });
+        if (res.status < 500 && res.status !== 429 && !(rangeOf(init) && res.status === 200)) {
+          const parts = [];
+          if (res.body) {
+            const reader = res.body.getReader();
+            const gone = new Promise((_, no) => stop.signal.addEventListener("abort", () => no(stop.signal.reason), { once: true }));
+            for (;;) {
+              const { done, value } = await Promise.race([reader.read(), gone]);
+              if (done) break;
+              parts.push(value);
+              quiet();
+            }
+          }
+          clearTimeout(timer);
+          return new Response(res.body ? new Blob(parts) : null, { status: res.status, statusText: res.statusText, headers: res.headers });
+        }
+        clearTimeout(timer);
         why = `HTTP ${res.status}`;
         await res.body?.cancel().catch(() => {});
       } catch (e) {
-        why = e.cause?.code || e.message;
+        clearTimeout(timer);
+        if (init?.signal?.aborted) throw e;
+        why = stop.signal.aborted ? stop.signal.reason.message : e.cause?.code || e.message;
       }
       if (n + 1 >= tries) throw new Error(`region: ${url}: ${why}, ${tries} times`);
       log(`region: ${url}: ${why}; again in ${wait(n) / 1000} s`);
@@ -295,11 +322,61 @@ export async function placeOutline(place, { fetch: fetchFn = globalThis.fetch } 
 
 const GOBLIN_RS = fileURLToPath(new URL("../goblin-rs/target/release/goblin-rs", import.meta.url));
 
-/** A cut's own name index, in OUT/names: goblin-rs names on its tiles in `bbox` (built
- *  first if it isn't: cargo). qrank: QRank's file (goblin-rs names QRANK), or "none". */
+const GOBLIN_RS_DIR = fileURLToPath(new URL("../goblin-rs", import.meta.url));
+const RELEASE = "https://github.com/chat-maps/website/releases/download/goblin-rs-bin";
+// (The release's names for this machine: .github/workflows/goblin-rs-release.yml.)
+const PLATFORMS = { "linux-x64": "x86_64", "linux-arm64": "aarch64", "darwin-arm64": "darwin-aarch64", "darwin-x64": "darwin-x86_64" };
+const runs = (bin) => /^usage: goblin-rs/m.test(`${spawnSync(bin, [], { encoding: "utf8" }).stderr || ""}`);
+
+/** The goblin-rs to run (GOBLIN_RS, else tools/goblin-rs/target/release/goblin-rs), as
+ *  tools/goblin/fetch-goblin-rs.sh puts it there, with no Rust needed: the release's
+ *  prebuilt one for this checkout's tools/goblin-rs (its git tree, as committed) and this
+ *  machine (Linux or macOS, x86-64 or ARM), its SHA-256 checked and run once; else built
+ *  with cargo, which does nothing if it's up to date (an old one can't read a newer cut). */
+export async function findGoblinRs({ fetch: fetchFn = globalThis.fetch, base = process.env.GOBLIN_RS_BASE || RELEASE, log = (m) => console.log(m) } = {}) {
+  if (process.env.GOBLIN_RS) return process.env.GOBLIN_RS;
+  const git = (...a) => spawnSync("git", ["-C", GOBLIN_RS_DIR, ...a], { encoding: "utf8" });
+  const tree = git("rev-parse", "HEAD:tools/goblin-rs").stdout?.trim() || null;
+  const clean = tree && git("diff", "--quiet", "HEAD", "--", ".").status === 0;
+  const platform = PLATFORMS[`${process.platform}-${process.arch}`];
+  const marker = `${GOBLIN_RS}.tree`;
+  let why = !tree ? "not a git checkout" : !clean ? "tools/goblin-rs has local changes" : !platform ? `none for ${process.platform} ${process.arch}` : !zlib.zstdDecompressSync ? `Node ${process.version} can't unpack it (22.15 or later can)` : null;
+  if (!why) {
+    if ((await readFile(marker, "utf8").catch(() => "")).trim() === tree && existsSync(GOBLIN_RS)) return GOBLIN_RS;
+    const name = `goblin-rs-${tree}-${platform}.zst`;
+    try {
+      const get = retrying(fetchFn);
+      const [packed, sum] = await Promise.all([`${base}/${name}`, `${base}/${name}.sha256`].map(async (u) => {
+        const res = await get(u);
+        if (!res.ok) throw new Error(`HTTP ${res.status} for ${u}`);
+        return new Uint8Array(await res.arrayBuffer());
+      }));
+      const want = new TextDecoder().decode(sum).trim().split(/\s+/)[0];
+      if (createHash("sha256").update(packed).digest("hex") !== want) throw new Error(`${name}: its SHA-256 isn't the release's`);
+      await mkdir(dirname(GOBLIN_RS), { recursive: true });
+      const tmp = `${GOBLIN_RS}.part`;
+      await writeFile(tmp, zlib.zstdDecompressSync(packed));
+      await chmod(tmp, 0o755);
+      if (!runs(tmp)) throw new Error(`${name} doesn't run here`);
+      await rename(tmp, GOBLIN_RS);
+      await writeFile(marker, tree + "\n");
+      log(`goblin-rs: prebuilt (${tree.slice(0, 12)}, ${platform})`);
+      return GOBLIN_RS;
+    } catch (e) {
+      why = e.message;
+    }
+  }
+  await rm(marker, { force: true });
+  if (spawnSync("cargo", ["--version"]).status !== 0) throw new Error(`goblin-rs: no prebuilt one (${why}), and no cargo to build it: install Rust (https://rustup.rs), or cut with --no-names`);
+  log(`goblin-rs: building it (no prebuilt one: ${why})`);
+  // (From its folder: its .cargo/config.toml, the CPU it's built for, is read from there.)
+  execFileSync("cargo", ["build", "--release", "--locked", "--quiet"], { cwd: GOBLIN_RS_DIR, stdio: ["ignore", "ignore", "inherit"] });
+  return GOBLIN_RS;
+}
+
+/** A cut's own name index, in OUT/names: goblin-rs names (bin: findGoblinRs's) on its tiles
+ *  in `bbox`. qrank: QRank's file (goblin-rs names QRANK), or "none". */
 export function cutNames(out, bbox, { qrank = "none", bin = process.env.GOBLIN_RS || GOBLIN_RS, stdio = ["ignore", "ignore", "inherit"] } = {}) {
-  // (Built each time, which does nothing if it's up to date: an old one can't read a newer cut.)
-  if (bin === GOBLIN_RS) execFileSync("cargo", ["build", "--release", "--locked", "--quiet", "--manifest-path", fileURLToPath(new URL("../goblin-rs/Cargo.toml", import.meta.url))], { stdio: ["ignore", "ignore", "inherit"] });
   // (A place's cut: its boxes, each "w,s,e,n", by ";".)
   const boxes = typeof bbox[0] === "number" ? [bbox] : bbox;
   execFileSync(bin, ["names", out, join(out, "names")], { stdio, env: { ...process.env, BBOX: boxes.map((b) => b.join(",")).join(";"), QRANK: qrank, AREAS: "", CROSSINGS: "" } });
@@ -393,6 +470,6 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     if (n != null) qrank = file;
     console.log(n == null ? `${names}: no qrank.bin, so no QRank (QRANK=file for one)` : `QRank: ${n} wikidata ranks from ${names}`);
   }
-  if (!noNames) cutNames(out, r.boxes || bbox, { qrank });
+  if (!noNames) cutNames(out, r.boxes || bbox, { qrank, bin: await findGoblinRs() });
   console.log(`${out}: ${r.tiles} tiles, ${r.outlines} outlines, ${(r.bytes / 1e6).toFixed(1)} MB in ${r.files} files${noNames ? "" : ", and a name index"}, ${((Date.now() - t) / 1e3).toFixed(0)} s`);
 }
