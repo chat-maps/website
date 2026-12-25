@@ -95,6 +95,15 @@ impl Areas {
     fn of(&self, c: Cell) -> u32 {
         self.0[z12(key(c))]
     }
+    /// Whether all of a box ([w, s, e, n], a cell wider each side: near's) is in area `a`:
+    /// then so are all a record's points in it. (No for a box over more than 8 × 8 zoom-12
+    /// tiles: not worth looking.)
+    fn holds(&self, b: &[f64; 4], a: u32) -> bool {
+        let ((w, s), (e, n)) = (cell(&[b[0], b[1]]), cell(&[b[2], b[3]]));
+        let (lo, hi) = (key((w - 1, s.min(n) - 1)), key((e + 1, s.max(n) + 1)));
+        let ((x0, y0), (x1, y1)) = ((z12(lo) & 4095, z12(lo) >> 12), (z12(hi) & 4095, z12(hi) >> 12));
+        x1 >= x0 && y1 >= y0 && x1 - x0 < 8 && y1 - y0 < 8 && (y0..=y1).all(|y| self.0[y << 12 | x0..=y << 12 | x1].iter().all(|&t| t == a))
+    }
 }
 
 /// A line's points in one area, one after another.
@@ -593,6 +602,9 @@ pub fn prepare(src: &str, ext: &str, guid: &str, tiles: &[(String, u32, i64, i64
         let mut out: FxHashMap<u32, Vec<u8>> = FxHashMap::default();
         // (A run once, however many of the tile's lines have it: a road's routes.)
         let mut seen: FxHashSet<(u32, u128)> = FxHashSet::default();
+        // (A record wholly in this tile's area has nothing for others': not made into runs.)
+        let mine = |r: &Rec| r.b.is_some_and(|b| areas.holds(&b, k as u32));
+        let records = |k: usize, f: &mut dyn FnMut(u32, Run, &[Cell])| crate::themed::raw_records(src, ext, &tiles[k].0).iter().filter(|r| !crate::themed::shape_only(r) && !mine(r)).for_each(|r| runs(r, m, &areas, f));
         records(k, &mut |a, kind, c| if a != k as u32 && a != NONE {
             let b = out.entry(a).or_default();
             let from = b.len();
@@ -619,7 +631,10 @@ pub fn prepare(src: &str, ext: &str, guid: &str, tiles: &[(String, u32, i64, i64
     let mut file = std::fs::File::create(&tmp).unwrap_or_else(|e| panic!("{tmp}: {e}"));
     file.write_all(MAGIC).unwrap();
     file.write_all(&m.to_bits().to_le_bytes()).unwrap();
-    let out = Mutex::new((std::io::BufWriter::new(file), 16u64, Vec::<(u32, u64)>::new()));
+    // (Written in the areas' order, whichever core finishes first: the same file every run.
+    // An area done early waits, in `ready`, for those before it.)
+    struct Out { w: std::io::BufWriter<std::fs::File>, at: u64, dir: Vec<(u32, u64)>, next: usize, ready: std::collections::BTreeMap<usize, (Vec<u8>, Vec<(u32, u64)>)> }
+    let out = Mutex::new(Out { w: std::io::BufWriter::new(file), at: 16, dir: Vec::new(), next: 0, ready: Default::default() });
     let (points, gone, most) = (AtomicUsize::new(0), AtomicUsize::new(0), AtomicUsize::new(0));
     each(n, &|k| {
         let mut a = Area::default();
@@ -636,12 +651,19 @@ pub fn prepare(src: &str, ext: &str, guid: &str, tiles: &[(String, u32, i64, i64
             chunk(t, &mut bytes);
         }
         let mut o = out.lock().unwrap();
-        o.0.write_all(&bytes).unwrap();
-        let at = o.1;
-        o.1 += bytes.len() as u64;
-        o.2.extend(dir.into_iter().map(|(t, i)| (t, at + i)));
+        o.ready.insert(k, (bytes, dir));
+        loop {
+            let next = o.next;
+            let Some((bytes, dir)) = o.ready.remove(&next) else { break };
+            o.w.write_all(&bytes).unwrap();
+            let at = o.at;
+            o.at += bytes.len() as u64;
+            o.dir.extend(dir.into_iter().map(|(t, i)| (t, at + i)));
+            o.next += 1;
+        }
     });
-    let (mut w, end, mut dir) = out.into_inner().unwrap();
+    let Out { mut w, at: end, mut dir, ready, .. } = out.into_inner().unwrap();
+    assert!(ready.is_empty());
     dir.sort_unstable();
     for (t, at) in &dir {
         w.write_all(&t.to_le_bytes()).unwrap();
