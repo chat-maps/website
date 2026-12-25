@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // A goblin sidecar (goblin-rs's tiles: binary records, recbin.rs, or JSON) as "goblin-14": a
 // pack of tiles read by byte range, in parts of at most PART_MAX bytes, each tile a head
-// (js/goblin/themes.js), its way names, its records theme by theme (poi in pieces,
+// (js/goblin/themes.js), its records theme by theme (poi in pieces,
 // poi_pieces: t.pieces their sizes), then its huge shapes one by one, each part gzipped on
 // its own (js/goblin/codec.js, version 11). Its square and mostly-square rings (a building's,
 // r.sq) are kept as such; the rest are written as they are, on the tile grid (the build put
@@ -20,7 +20,7 @@ use crate::geometry::Geom;
 use crate::json;
 use crate::keys::query_keys;
 use crate::records::Parser;
-use crate::themes::{head_and_tallies, poi_pieces, theme_of, way_names_of, PIECE, THEMES};
+use crate::themes::{head_and_tallies, poi_pieces, theme_of, PIECE, THEMES};
 use rustc_hash::{FxHashMap, FxHashSet};
 use serde_json::{Map, Value};
 use std::collections::{BTreeMap, HashSet};
@@ -84,7 +84,6 @@ pub fn is_big(g: &Geom) -> bool {
 pub struct Converted {
     pub bytes: Vec<u8>,
     pub head: usize,
-    pub way_names: usize,
     pub chunks: [usize; 7],
     pub pieces: Vec<usize>,
     /// Each theme's blocks (#724, BLOCK): [size, box, points' box] each, on blocks_box's scale;
@@ -723,10 +722,8 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4]
             chunks[i] = bytes;
         }
     }
-    let names = gz(&way_names_of(&parts));
-    let mut bytes = Vec::with_capacity(head.len() + names.len() + chunks.iter().map(|c| c.len()).sum::<usize>() + at);
+    let mut bytes = Vec::with_capacity(head.len() + chunks.iter().map(|c| c.len()).sum::<usize>() + at);
     bytes.extend_from_slice(&head);
-    bytes.extend_from_slice(&names);
     for c in &chunks {
         bytes.extend_from_slice(c);
     }
@@ -737,7 +734,7 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4]
     for (i, c) in chunks.iter().enumerate() {
         sizes[i] = c.len();
     }
-    Converted { bytes, head: head.len(), way_names: names.len(), chunks: sizes, pieces: piece_bytes.iter().map(|p| p.len()).collect(), blocks, big: at, tallies, bounds: Vec::new(), rels: records.iter().filter(|r| r.t == 2).map(|r| (r.id, theme_of(r) as u8, rel_block.get(&r.id).copied().unwrap_or(0))).collect(), ids: [0u8, 1].map(|t| records.iter().filter(|r| r.t == t).map(|r| (r.id, theme_of(r) as u8, id_block.get(&(t, r.id)).copied().unwrap_or(0))).collect()), kind_weights, key_counts, bigs: entries, head_pre, outlines }
+    Converted { bytes, head: head.len(), chunks: sizes, pieces: piece_bytes.iter().map(|p| p.len()).collect(), blocks, big: at, tallies, bounds: Vec::new(), rels: records.iter().filter(|r| r.t == 2).map(|r| (r.id, theme_of(r) as u8, rel_block.get(&r.id).copied().unwrap_or(0))).collect(), ids: [0u8, 1].map(|t| records.iter().filter(|r| r.t == t).map(|r| (r.id, theme_of(r) as u8, id_block.get(&(t, r.id)).copied().unwrap_or(0))).collect()), kind_weights, key_counts, bigs: entries, head_pre, outlines }
 }
 
 /// A JSON value as JSON.stringify writes what JSON.parse made of it.
@@ -877,7 +874,7 @@ pub fn run(src: &str, out: &str) {
     crate::shared::prepare(src, &ext, index["source"]["guid"].as_str().unwrap_or(""), &index["tiles"].as_array().unwrap().iter().zip(&tips).map(|(t, tip)| { let (z, c, r) = tile_at(t); (tip.clone(), z, c, r) }).collect::<Vec<_>>());
     let mut parts: Vec<(String, usize)> = vec![("tiles.0.pack".into(), 0)];
     let mut fh = std::io::BufWriter::new(std::fs::File::create(format!("{out}/tiles.0.pack")).unwrap());
-    let (mut offset, mut heads, mut big_bytes, mut way_name_bytes) = (0usize, 0usize, 0usize, 0usize);
+    let (mut offset, mut heads, mut big_bytes) = (0usize, 0usize, 0usize);
     let mut per_theme = [0usize; 7];
     let mut kind_weights_all: KindWeights = [[0; crate::kinds::KIND_KEYS.len() + 1]; 7];
     let mut key_counts_all: FxHashMap<String, [u64; 2]> = FxHashMap::default();
@@ -974,7 +971,8 @@ pub fn run(src: &str, out: &str) {
                 let t: &mut Map<String, Value> = tiles[k].as_object_mut().unwrap();
                 t.insert("offset".into(), offset.into());
                 t.insert("head".into(), c.head.into());
-                t.insert("wayNames".into(), c.way_names.into());
+                // (None since #983: the field stays, for the tools that skip them.)
+                t.insert("wayNames".into(), 0.into());
                 t.insert("chunks".into(), c.chunks.iter().map(|&n| Value::from(n)).collect());
                 if !c.pieces.is_empty() {
                     t.insert("pieces".into(), c.pieces.iter().map(|&n| Value::from(n)).collect());
@@ -984,7 +982,6 @@ pub fn run(src: &str, out: &str) {
                 }
                 t.insert("big".into(), c.big.into());
                 t.insert("bytes".into(), c.bytes.len().into());
-                way_name_bytes += c.way_names;
                 big_bytes += c.big;
                 offset += c.bytes.len();
                 heads += c.head;
@@ -1141,7 +1138,7 @@ pub fn run(src: &str, out: &str) {
     lap("index.json written");
     let mb = |n: usize| format!("{:.2} MB", n as f64 / 1e6);
     let themes: Vec<String> = THEMES.iter().zip(per_theme).map(|(n, b)| format!("{n} {}", mb(b))).collect();
-    println!("{} tiles, {}: heads {}, way names {}, huge shapes {}; {}", tips.len(), mb(offset), mb(heads), mb(way_name_bytes), mb(big_bytes), themes.join(", "));
+    println!("{} tiles, {}: heads {}, huge shapes {}; {}", tips.len(), mb(offset), mb(heads), mb(big_bytes), themes.join(", "));
 }
 
 #[cfg(test)]
