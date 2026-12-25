@@ -1855,6 +1855,8 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
     // (The tag index's blocks, in the pack's order, and each's number by kind: [kind][its block].)
     let mut tag_blocks: Vec<crate::tagindex::Block> = Vec::new();
     let mut numbers: Vec<Vec<u32>> = vec![Vec::new(); names.len()];
+    // (Every block, where it is in the pack, for the cuts' list: write_cut, #1060.)
+    let mut cut_rows: Vec<CutRow> = Vec::new();
     // (Each kind's tree on all cores, 256 kinds at a time; their directories held till
     // the pack is written, ~2% of it.)
     let tree = |k: usize| {
@@ -1896,6 +1898,9 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
                     let big = &kind.blocks[seq].1;
                     tag_blocks.push(crate::tagindex::Block { at: pack.offset, len: d.len, big: if big.is_empty() { String::new() } else { let mut s = String::new(); js_json(&mut s, &Value::Array(big.clone())); s } });
                 }
+                if !areas {
+                    cut_rows.push(CutRow { bx: kind.blocks[seq].0, at: pack.offset, len: d.len, kind: i as u32, k: k as u32, seq: seq as u32, most: d.most, pop: d.pop, sum_at: d.sum_at, sum_len: d.sum_len });
+                }
                 pack.append_block(d.at, d.len);
             }
             let dir_base = pack.offset;
@@ -1915,8 +1920,14 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
     p.done();
     let p = crate::Phase::start(format!("{stem}: pack written"));
     let parts = pack.write(&blocks, &tmp);
-    std::fs::remove_dir_all(&tmp).unwrap();
     p.done();
+    let cut = (!areas).then(|| {
+        let p = crate::Phase::start(format!("{stem}: the cuts' list"));
+        let m = write_cut(&format!("{dir}/{stem}.cut.bin"), cut_rows, &|k, seq| &kinds[&names[k as usize]].blocks[seq as usize].1, &sums);
+        p.done();
+        m
+    });
+    std::fs::remove_dir_all(&tmp).unwrap();
     let p = crate::Phase::start(format!("{stem}: {stem}.json"));
     // (Version 3: its kinds' names, #442; the named areas', 2.)
     let version = if areas { 2 } else { 3 };
@@ -1963,6 +1974,9 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
     let mut entry = Map::new();
     entry.insert("index".into(), format!("{stem}.json").into());
     entry.insert("version".into(), version.into());
+    if let Some(m) = cut {
+        entry.insert("cut".into(), m);
+    }
     p.done();
     if !areas {
         let p = crate::Phase::start("tag index");
@@ -1990,6 +2004,125 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
     std::fs::write(format!("{dir}/index.json"), s).unwrap();
     let mb = |n: f64| format!("{:.2} MB", n / 1e6);
     println!("{} kinds, {} blocks, {}; directories {}; {stem}.json {} ({} compressed)", names.len(), stats.blocks, mb(stats.block_bytes as f64), mb(stats.dir_bytes as f64), mb(utf16_len(&kj) as f64), mb(crate::gzip::pack(kj.as_bytes()).len() as f64));
+}
+
+// ---------- the cuts' list (#1060) ----------
+// kinds.cut.bin: every block of the by-kind copy, for a region's cut (tools/goblin/region.mjs)
+// to find the ones that meet it without walking each kind's tree (whose pieces' boxes are
+// big: a city met 3,863 of its bottom pieces, 92 MB, and kept 0.2% of what they said). Its
+// blocks' refs, as a bottom piece has them but each whole: at from 0, base [0, 0], names
+// [kind, kind] (kinds.json's kinds). In order of size class (z, as a tile as wide as the
+// block's box: the widest first), then place (curve, of its box's centre), in pieces of
+// CUT_KB (64) of JSON, compressed as the pack's. The live site never reads it.
+//   "GKC1", u32 n, then n of [f32 w, s, e, n (rounded out), u32 bytes], then the pieces.
+// (u32s little-endian. A piece starts where the one before ends, the first after the list.)
+struct CutRow {
+    bx: [f64; 4],
+    at: u64,
+    len: u64,
+    kind: u32,
+    k: u32,
+    seq: u32,
+    most: u32,
+    pop: u32,
+    sum_at: u64,
+    sum_len: u32,
+}
+fn cut_class(b: &[f64; 4]) -> u32 {
+    let side = (b[2] - b[0]).max((b[3] - b[1]) * 2.0).max(1e-9);
+    ((360.0 / side).log2().floor()).clamp(0.0, 14.0) as u32
+}
+/// f32s that hold the box: each side rounded out.
+fn box32(b: &[f64; 4]) -> [f32; 4] {
+    let out = |v: f64, up: bool| {
+        let f = v as f32;
+        let wrong = if up { (f as f64) < v } else { (f as f64) > v };
+        if !wrong {
+            f
+        } else if up {
+            f32::from_bits(if f >= 0.0 { f.to_bits() + 1 } else { f.to_bits() - 1 })
+        } else {
+            f32::from_bits(if f > 0.0 { f.to_bits() - 1 } else if f == 0.0 { 0x8000_0001 } else { f.to_bits() + 1 })
+        }
+    };
+    [out(b[0], false), out(b[1], false), out(b[2], true), out(b[3], true)]
+}
+fn write_cut<'a>(file: &str, mut rows: Vec<CutRow>, big: &(dyn Fn(u32, u32) -> &'a Vec<Value> + Sync), sums: &File) -> Value {
+    let cut_kb = env_or("CUT_KB", 64.0) * 1024.0;
+    rows.par_sort_by_cached_key(|r| (cut_class(&r.bx), curve((r.bx[0] + r.bx[2]) / 2.0, (r.bx[1] + r.bx[3]) / 2.0), r.at));
+    let json = |r: &CutRow| {
+        let mut b = vec![0u8; r.sum_len as usize];
+        sums.read_exact_at(&mut b, r.sum_at).unwrap();
+        let rf = Ref { bx: r.bx, at: r.at, len: r.len, sum: dec_summary(&b), level: 0, big: big(r.k, r.seq).clone(), base: Some((0, 0)), names: Some((r.kind, r.kind)), most: r.most, pop: r.pop };
+        let mut s = String::new();
+        ref_json(&mut s, &rf, true, false);
+        s
+    };
+    // (Where the pieces are cut: by their JSON's size, then each made on every core.)
+    let sizes: Vec<usize> = rows.par_iter().map(|r| json(r).len() + 1).collect();
+    let mut cuts = Vec::new();
+    let (mut from, mut size) = (0usize, 0.0);
+    for (i, n) in sizes.iter().enumerate() {
+        size += *n as f64;
+        if size >= cut_kb {
+            cuts.push(from..i + 1);
+            (from, size) = (i + 1, 0.0);
+        }
+    }
+    if from < rows.len() {
+        cuts.push(from..rows.len());
+    }
+    let pieces: Vec<([f64; 4], Vec<u8>)> = cuts
+        .into_par_iter()
+        .map(|c| {
+            let list = &rows[c];
+            let mut s = String::from("[");
+            for (i, r) in list.iter().enumerate() {
+                if i > 0 {
+                    s.push(',');
+                }
+                s.push_str(&json(r));
+            }
+            s.push(']');
+            (box_of(list.iter().map(|r| &r.bx)), pack(s.as_bytes()))
+        })
+        .collect();
+    let mut out = BufWriter::new(File::create(file).unwrap());
+    out.write_all(b"GKC1").unwrap();
+    out.write_all(&(pieces.len() as u32).to_le_bytes()).unwrap();
+    for (bx, bytes) in &pieces {
+        for v in box32(bx) {
+            out.write_all(&v.to_le_bytes()).unwrap();
+        }
+        out.write_all(&(bytes.len() as u32).to_le_bytes()).unwrap();
+    }
+    let mut total = 8 + 20 * pieces.len() as u64;
+    for (_, bytes) in &pieces {
+        out.write_all(bytes).unwrap();
+        total += bytes.len() as u64;
+    }
+    out.flush().unwrap();
+    println!("cuts' list: {} blocks in {} pieces, {:.2} MB", rows.len(), pieces.len(), total as f64 / 1e6);
+    let name = file.rsplit('/').next().unwrap();
+    serde_json::json!({ "file": name, "version": 1, "pieces": pieces.len(), "bytes": total })
+}
+
+#[cfg(test)]
+mod cut_tests {
+    use super::*;
+    #[test]
+    fn a_box_rounded_out_holds_the_box() {
+        for b in [[-80.123456789, 43.987654321, -80.0000001, 44.1], [0.1, -0.1, 179.99999999, 85.0511287], [-0.0, 0.0, 1e-12, -1e-12]] {
+            let q = box32(&b);
+            assert!((q[0] as f64) <= b[0] && (q[1] as f64) <= b[1] && (q[2] as f64) >= b[2] && (q[3] as f64) >= b[3], "{b:?} {q:?}");
+        }
+    }
+    #[test]
+    fn the_widest_first() {
+        assert_eq!(cut_class(&[-180.0, -90.0, 180.0, 90.0]), 0);
+        assert_eq!(cut_class(&[-80.6, 43.3, -80.2, 43.6]), 9);
+        assert_eq!(cut_class(&[0.0, 0.0, 0.0, 0.0]), 14);
+    }
 }
 
 #[cfg(test)]
