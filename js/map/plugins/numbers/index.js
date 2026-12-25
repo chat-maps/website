@@ -53,7 +53,8 @@ export const capacityKindFor = (layer) => CAPACITY_KINDS.find((k) => asks(layer,
  * chat's filters, units: a number's units, each in the field's own, and says: other words
  * that name it with a number, "higher than 3000"; bare: a number said alone is its, "peaks over
  * 3000"), and
- * kinds: the layers it's on before anything is read ([{ tags }]); not: keys of layers it's never on.
+ * kinds: the layers it's on before anything is read ([{ tags }]); not: keys of layers it's never on;
+ * fact(layer): whether it's the first fact under a thing's name (else always).
  * words(layer): the field
  * for a layer, where its words depend on what the layer shows.
  */
@@ -77,7 +78,8 @@ export const NUMBERS = [
   // 77%, cities' population 89%, steps' count 19%, benches' seats 19%, hotels' stars 10%.
   // Storeys has no kinds: buildings are of many, and get it from what's drawn.)
   {
-    key: "building:levels", name: "storeys", kinds: [],
+    // (The first fact only for buildings: a shop in its building's outline isn't news for its "1 storey".)
+    key: "building:levels", name: "storeys", kinds: [], fact: (layer) => "building" in (layer?.tags || {}),
     words: () => ({ label: "storeys", why: "building:levels: its storeys above ground", format: (v) => `${whole(v)} ${v === 1 ? "storey" : "storeys"}`, sort: "most storeys", bare: true, units: { storey: 1, storeys: 1, story: 1, stories: 1, floor: 1, floors: 1, level: 1, levels: 1 }, says: ["tall", "taller", "tallest"] }),
     parse: countOf,
   },
@@ -115,7 +117,7 @@ const kindOf = (r, layer) => r.kinds.some((m) => asks(layer, m));
 
 const field = (r, layer) => {
   const w = r.words(layer);
-  return { ...w, popup: "top", type: "number", fact: true, colorBy: `colour by ${w.label}`, colorByWhy: `lowest ${w.label} light, highest dark` };
+  return { ...w, popup: "top", type: "number", fact: r.fact ? r.fact(layer) : true, colorBy: `colour by ${w.label}`, colorByWhy: `lowest ${w.label} light, highest dark` };
 };
 
 export default {

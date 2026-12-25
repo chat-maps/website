@@ -162,3 +162,12 @@ test("a plugin's row and the popup's own of the same name: once (population)", a
   const { fields } = await panel({ tags: { place: "town" } }, fs);
   assert.deepEqual(summarize(fs[0].properties, { fields }).rows.filter((r) => r[0] === "population").map((r) => r[1]), ["1,000 people"]);
 });
+
+test("storeys: the first fact on buildings, not on shops in their building's outline", async () => {
+  const shops = [1, 2, 3].map((i) => place({ name: `S${i}`, shop: "convenience", building: "retail", "building:levels": "1", opening_hours: "24/7" }));
+  const s = await panel({ tags: { shop: "convenience" } }, shops);
+  assert.ok(s.fields.some((x) => x.key === "numbers.storeys"), "still a sort and filter");
+  assert.ok(!s.s.items[0].facts.includes("1 storey"));
+  const b = await panel({ tags: { building: "retail" } }, shops);
+  assert.equal(b.s.items[0].facts[0], "1 storey");
+});
