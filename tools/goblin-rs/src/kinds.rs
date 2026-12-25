@@ -2049,7 +2049,7 @@ fn summary_from(v: &Value) -> Summary {
     Summary(a[0].as_i64().unwrap(), a[1].as_i64().unwrap(), cols)
 }
 pub fn cut_run(dir: &str) {
-    let o = options(false);
+    let o = options();
     let input: Value = serde_json::from_slice(&std::fs::read(format!("{dir}/kinds.cut.in.json")).unwrap()).unwrap();
     let start = input["start"].as_u64().unwrap();
     let names = input["kinds"].as_array().unwrap();
