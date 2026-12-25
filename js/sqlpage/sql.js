@@ -11,6 +11,7 @@ import { manyCorners, firstZoom, inDetail, sentDetail, moreDetail } from "../pag
 import { EXAMPLES, thumbOf } from "./examples.js";
 import { openHelp, elsewhere, HELP_URL } from "./help.js";
 import { osmUrl } from "./cells.js";
+import { tagLinks } from "../shared/taglinks.js";
 import { STRIP, SHRUNK, stripIndex } from "./strip.js";
 import { rowsTable } from "./rows.js";
 import { denseZoom } from "./density.js";
@@ -183,15 +184,21 @@ function start() {
         if (i == null || !shown) return;
         const { columns, rows, drawn } = shown;
         const box = el("table", "pop");
+        // (A value's links clickable, as in the map's popups: a website, a Wikidata item.)
+        const linked = (key, v) => {
+          const d = td(key, v), parts = typeof v === "string" && !d.querySelector("a") ? tagLinks(key, v) : [];
+          if (parts.some((p) => p.href)) d.replaceChildren(...parts.map(({ text, href }) => (href ? Object.assign(el("a", "", text), { href, target: "_blank", rel: "noopener" }) : text)));
+          return d;
+        };
         const row = (th, d, cls) => { const tr = el("tr", cls); tr.append(th, d); box.append(tr); };
         columns.forEach((c, k) => {
           if (k === drawn) return;
           // (A JSON object, as tags are, not GeoJSON: a row for each of its keys, under the column's name.)
           const o = jsonObject(rows[i][k]);
-          if (!o) return row(el("th", "", c), td(c, rows[i][k]));
+          if (!o) return row(el("th", "", c), linked(c, rows[i][k]));
           const keys = Object.keys(o).sort();
           row(el("th", "", c), el("td", "pop-n", keys.length ? `${keys.length} key${keys.length === 1 ? "" : "s"}` : "none"));
-          for (const key of keys) row(el("th", "pop-key", key), td(key, typeof o[key] === "string" ? o[key] : JSON.stringify(o[key])), "pop-sub");
+          for (const key of keys) row(el("th", "pop-key", key), linked(key, typeof o[key] === "string" ? o[key] : JSON.stringify(o[key])), "pop-sub");
         });
         new maplibregl.Popup({ maxWidth: "360px", focusAfterOpen: false }).setLngLat(e.lngLat).setDOMContent(box).addTo(map);
         shownTable?.pick(i);
