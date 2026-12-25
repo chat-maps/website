@@ -182,10 +182,13 @@ fn stays(r: &Rec, c: &[Cell], closed: bool, what: What, m: f64) -> bool {
 /// A point's cell, and those it's within `by` cells of being in: a node halfway between two
 /// may be in either once rounded.
 fn near(p: &Pt, by: f64, f: &mut dyn FnMut(Cell)) {
-    use crate::mercator::{x_from_lon, y_from_lat};
-    let c = cell(p);
+    use crate::mercator::x_from_lon;
+    // (Its y once: cell_y_and's, which cell's is.)
+    let x = x_from_lon(p[0]) / CELL;
+    let (cy, y) = crate::geometry::cell_y_and(p[1]);
+    let c = (crate::jsmath::round(x) as i64, cy);
+    debug_assert_eq!(c, cell(p));
     f(c);
-    let (x, y) = (x_from_lon(p[0]) / CELL, y_from_lat(p[1]) / CELL);
     let mut last = c;
     for (dx, dy) in [(-by, -by), (-by, by), (by, by), (by, -by)] {
         let d = ((x + dx + 0.5).floor() as i64, (y + dy + 0.5).floor() as i64);
@@ -222,30 +225,13 @@ fn read_runs(b: &[u8], f: &mut dyn FnMut(Run, &[Cell])) {
     }
 }
 
-/// One area's points: what lines say of each, then which go.
+/// The points lines say things of (SIMPLIFY_CHECK's): what each line says of each.
 #[derive(Default)]
 struct Area {
     /// A cell's points either side, hashed, its lowest bit 1; 0: pinned.
     at: FxHashMap<u64, u64>,
-    /// The runs, as written, to go through again.
-    runs: Vec<u8>,
-    /// Those seen (a road's, again as its routes'): a hash of each.
-    seen: FxHashSet<u128>,
 }
 impl Area {
-    fn add(&mut self, kind: Run, c: &[Cell]) {
-        let from = self.runs.len();
-        if c.len() > 1 {
-            write_run(&mut self.runs, kind, c);
-            if !self.seen.insert(xxhash_rust::xxh3::xxh3_128(&self.runs[from..])) {
-                return self.runs.truncate(from);
-            }
-        }
-        self.see(kind, c);
-        if kind == Run::Pins || c.len() < 3 {
-            self.runs.truncate(from);
-        }
-    }
     fn see(&mut self, kind: Run, c: &[Cell]) {
         let n = c.len();
         for i in 0..n {
@@ -261,33 +247,98 @@ impl Area {
             self.at.entry(key(c[i])).and_modify(|x| if *x != v { *x = 0 }).or_insert(v);
         }
     }
-    /// The cells whose points go, in order.
-    fn dropped(&self, m: f64) -> Vec<u64> {
-        let mut out = Vec::new();
-        read_runs(&self.runs, &mut |kind, c| {
-            let n = c.len();
-            let mut keep: Vec<bool> = c.iter().map(|&c| self.at[&key(c)] == 0).collect();
-            if keep.iter().all(|k| *k) {
+}
+
+/// A run's points that go, given those that stay whatever (keep), into out: Douglas-Peucker
+/// between those that stay, the same whichever line it's read from.
+fn run_dropped(kind: Run, c: &[Cell], mut keep: Vec<bool>, m: f64, out: &mut Vec<u64>) {
+    let n = c.len();
+    if keep.iter().all(|k| *k) {
+        return;
+    }
+    // (From a pinned point, or with none the least cell: the same whichever line has it.)
+    let start = if kind == Run::Closed { keep.iter().position(|&k| k).unwrap_or_else(|| (0..n).min_by_key(|&i| key(c[i])).unwrap()) } else { 0 };
+    let end = if kind == Run::Closed { n } else { n - 1 };
+    let at = |i: usize| (start + i) % n;
+    let mut from = 0;
+    for i in 1..=end {
+        if keep[at(i)] || i == end {
+            if i > from + 1 {
+                stretch(&(from..=i).map(at).collect::<Vec<_>>(), c, m, &mut keep);
+            }
+            from = i;
+        }
+    }
+    out.extend((0..n).filter(|&i| !keep[i]).map(|i| key(c[i])));
+}
+
+/// Area's, sorted, not hashed (the second pass's: the same points go). Its runs' cells one
+/// after another; each point seen as (its cell, its points either side hashed or 0 pinned,
+/// where it is in those cells or NOWHERE), all sorted by cell once, so each cell's say is
+/// worked out in one sweep and written back to where its points are.
+#[derive(Default)]
+struct Sorted {
+    cells: Vec<Cell>,
+    runs: Vec<(u32, u32, Run)>,
+    pts: Vec<(u64, u64, u32)>,
+    seen: FxHashSet<u128>,
+}
+const NOWHERE: u32 = u32::MAX;
+impl Sorted {
+    fn add(&mut self, kind: Run, c: &[Cell]) {
+        let n = c.len();
+        if n > 1 {
+            // (A run as Area has it once: its kind and cells, which its bytes are.)
+            let mut h = xxhash_rust::xxh3::Xxh3::new();
+            h.update(&[kind as u8]);
+            for &(x, y) in c {
+                h.update(&x.to_le_bytes());
+                h.update(&y.to_le_bytes());
+            }
+            if !self.seen.insert(h.digest128()) {
                 return;
             }
-            // (From a pinned point, or with none the least cell: the same whichever line has it.)
-            let start = if kind == Run::Closed { keep.iter().position(|&k| k).unwrap_or_else(|| (0..n).min_by_key(|&i| key(c[i])).unwrap()) } else { 0 };
-            let end = if kind == Run::Closed { n } else { n - 1 };
-            let at = |i: usize| (start + i) % n;
-            let mut from = 0;
-            for i in 1..=end {
-                if keep[at(i)] || i == end {
-                    if i > from + 1 {
-                        stretch(&(from..=i).map(at).collect::<Vec<_>>(), c, m, &mut keep);
-                    }
-                    from = i;
-                }
+        }
+        let kept = kind != Run::Pins && n >= 3;
+        let base = self.cells.len() as u32;
+        if kept {
+            self.cells.extend_from_slice(c);
+            self.runs.push((base, n as u32, kind));
+        }
+        for i in 0..n {
+            let at = if kept { base + i as u32 } else { NOWHERE };
+            let ends = kind == Run::Open && (i == 0 || i == n - 1);
+            if kind == Run::Pins || ends || at_edge(c[i]) {
+                self.pts.push((key(c[i]), 0, at));
+                continue;
             }
-            out.extend((0..n).filter(|&i| !keep[i]).map(|i| key(c[i])));
-        });
+            let (a, b) = (key(c[(i + n - 1) % n]), key(c[(i + 1) % n]));
+            let mut h = rustc_hash::FxHasher::default();
+            (a.min(b), a.max(b)).hash(&mut h);
+            self.pts.push((key(c[i]), h.finish() | 1, at));
+        }
+    }
+    /// How many points (cells), and the cells whose points go, in order.
+    fn dropped(mut self, m: f64) -> (usize, Vec<u64>) {
+        self.pts.sort_unstable_by_key(|p| p.0);
+        let mut keep = vec![false; self.cells.len()];
+        let mut points = 0;
+        for g in self.pts.chunk_by(|a, b| a.0 == b.0) {
+            points += 1;
+            let stays = g[0].1 == 0 || g.iter().any(|p| p.1 != g[0].1);
+            if stays {
+                g.iter().filter(|p| p.2 != NOWHERE).for_each(|p| keep[p.2 as usize] = true);
+            }
+        }
+        drop(std::mem::take(&mut self.pts));
+        let mut out = Vec::new();
+        for &(at, n, kind) in &self.runs {
+            let (at, n) = (at as usize, n as usize);
+            run_dropped(kind, &self.cells[at..at + n], keep[at..at + n].to_vec(), m, &mut out);
+        }
         out.sort_unstable();
         out.dedup();
-        out
+        (points, out)
     }
 }
 
@@ -637,13 +688,12 @@ pub fn prepare(src: &str, ext: &str, guid: &str, tiles: &[(String, u32, i64, i64
     let out = Mutex::new(Out { w: std::io::BufWriter::new(file), at: 16, dir: Vec::new(), next: 0, ready: Default::default() });
     let (points, gone, most) = (AtomicUsize::new(0), AtomicUsize::new(0), AtomicUsize::new(0));
     each(n, &|k| {
-        let mut a = Area::default();
+        let mut a = Sorted::default();
         records(k, &mut |to, kind, c| if to == k as u32 { a.add(kind, c) });
         spill.each(k, &mut |kind, c| a.add(kind, c));
-        points.fetch_add(a.at.len(), Ordering::Relaxed);
-        most.fetch_max(a.at.len(), Ordering::Relaxed);
-        let d = a.dropped(m);
-        drop(a);
+        let (seen, d) = a.dropped(m);
+        points.fetch_add(seen, Ordering::Relaxed);
+        most.fetch_max(seen, Ordering::Relaxed);
         gone.fetch_add(d.len(), Ordering::Relaxed);
         let (mut bytes, mut dir) = (Vec::new(), Vec::new());
         for t in d.chunk_by(|a, b| z12(*a) == z12(*b)) {
@@ -781,13 +831,13 @@ mod tests {
     /// What prepare writes, each area told every tile's runs in it.
     fn dropped(recs: &[Rec], pins: &[Cell], tiles: &[(u32, i64, i64)]) -> Dropped {
         let areas = Areas::new(tiles);
-        let mut all: Vec<Area> = tiles.iter().map(|_| Area::default()).collect();
+        let mut all: Vec<Sorted> = tiles.iter().map(|_| Sorted::default()).collect();
         recs.iter().for_each(|r| runs(r, 0.6, &areas, &mut |a, k, c| all[a as usize].add(k, c)));
         pins.iter().map(|c| (c.0 + AT, c.1 + AT)).for_each(|c| all[areas.of(c) as usize].add(Run::Pins, &[c]));
         let mut b = MAGIC.to_vec();
         b.extend(0.6f64.to_bits().to_le_bytes());
         let mut dir = Vec::new();
-        for t in all.iter().map(|a| a.dropped(0.6)).collect::<Vec<_>>().iter().flat_map(|d| d.chunk_by(|a, b| z12(*a) == z12(*b))) {
+        for t in all.into_iter().map(|a| a.dropped(0.6).1).collect::<Vec<_>>().iter().flat_map(|d| d.chunk_by(|a, b| z12(*a) == z12(*b))) {
             dir.push((z12(t[0]) as u32, b.len() as u64));
             chunk(t, &mut b);
         }
