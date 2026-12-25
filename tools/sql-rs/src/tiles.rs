@@ -2,7 +2,7 @@
 //! The map's data (js/goblin/index.js): the tiles in a box, what each one's head says may have
 //! the tags asked for, and those records, decoded.
 use crate::geometry::{self, Pt};
-use crate::host::{Host, Want as Read};
+use crate::host::{Host, Once, Want as Read};
 use crate::tiledec::{self, Geom, Rec, Tile, Val};
 use crate::unpack::{unpack, Dicts};
 use crate::shapes::Place;
@@ -12,7 +12,7 @@ use serde::Deserialize;
 use serde_json::{value::RawValue, Value};
 use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, Mutex};
 
 const THEMES: usize = 7;
 const ROUTES: usize = 6;
@@ -277,20 +277,20 @@ pub struct Data {
     kind_keys: HashMap<String, kinds::Keys>,
     /// The by-kind copy's root: its file, and it, once read.
     kinds: Option<String>,
-    root: OnceLock<Res<kinds::Root>>,
+    root: Once<kinds::Root>,
     columns: Option<columns::Columns>,
     /// Huge shapes read before they're asked for, by where they are.
     ahead: Mutex<HashMap<u64, Vec<u8>>>,
     last_may: Mutex<Option<(Vec<u64>, Vec<Tag>, Option<Vec<bool>>)>>,
     tags: Option<TagParts>,
-    tags_root: OnceLock<Res<tagindex::Root>>,
+    tags_root: Once<tagindex::Root>,
     lists: Mutex<HashMap<u64, Arc<Vec<TileAt>>>>,
     /// The tags asked for before, and (from the second time on) each tile's rows with them: a
     /// join's inner table is asked for the same tags in a box after a box.
     asked: Mutex<Vec<Asked>>,
     /// Where each node, way and relation is, by its id; of a region's cut, which has no such files, them all.
     ids: [Option<Ids>; 3],
-    all: OnceLock<Res<HashMap<(u8, i64), Row>>>,
+    all: Once<HashMap<(u8, i64), Row>>,
 }
 struct Asked {
     tags: Vec<Tag>,
@@ -323,7 +323,7 @@ impl Data {
             (cell, at - len, len)
         }).collect();
         let (kinds, tag_parts) = i.kinds.filter(|_| i.region.is_none()).map_or((None, None), |k| (k.root, k.tags));
-        Ok(Data { host, dicts: Dicts::default(), zoom, file: i.tiles.pieces.file, pieces, starts, kinds, columns: i.columns.and_then(|c| c.columns()).filter(|_| i.region.is_none()), ahead: Default::default(), last_may: Mutex::new(None), tags: tag_parts, tags_root: OnceLock::new(), region: i.region, themes: i.themes, kind_keys: i.kind_keys, root: OnceLock::new(), lists: Default::default(), asked: Default::default(), ids: [i.nodes, i.ways, i.relations], all: OnceLock::new() })
+        Ok(Data { host, dicts: Dicts::default(), zoom, file: i.tiles.pieces.file, pieces, starts, kinds, columns: i.columns.and_then(|c| c.columns()).filter(|_| i.region.is_none()), ahead: Default::default(), last_may: Mutex::new(None), tags: tag_parts, tags_root: Once::default(), region: i.region, themes: i.themes, kind_keys: i.kind_keys, root: Once::default(), lists: Default::default(), asked: Default::default(), ids: [i.nodes, i.ways, i.relations], all: Once::default() })
     }
 
     /// These ranges of the pack ([start, bytes]), unpacked: read together, each across its parts
@@ -406,11 +406,11 @@ impl Data {
     pub fn by_id(&self, t: u8, id: i64) -> Res<Option<Row>> {
         if self.region.is_some() {
             // (Small enough to read whole, once.)
-            let all = self.all.get_or_init(|| {
+            let all = self.all.get(|| {
                 let rows = self.query(&[], Area { bbox: ANYWHERE, outline: None, ring: false }, ANYWHERE)?;
                 Ok(rows.into_iter().map(|r| ((r.rec().t, r.rec().id), r)).collect())
             });
-            return Ok(all.as_ref().map_err(Clone::clone)?.get(&(t, id)).cloned());
+            return Ok(all?.get(&(t, id)).cloned());
         }
         let stem = ["nodes", "ways", "relations"][t as usize];
         let ids = self.ids[t as usize].as_ref().ok_or_else(|| format!("this map's data can't find {stem} by their ids alone"))?;
@@ -449,7 +449,7 @@ impl Data {
                 return Ok(Some(rows));
             }
         }
-        let root = self.root.get_or_init(|| kinds::Root::read(&unpack(&*self.host, &self.dicts, &self.host.read(file, 0, None)?)?)).as_ref().map_err(Clone::clone)?;
+        let root = self.root.get(|| kinds::Root::read(&unpack(&*self.host, &self.dicts, &self.host.read(file, 0, None)?)?))?;
         // (A tag with one value first: fewer kinds.)
         let has = |t: &&Tag| root.has_all(t, &self.themes, &self.kind_keys);
         let Some(by) = tags.iter().filter(has).find(|t| matches!(t.want, Want::Is(_))).or_else(|| tags.iter().find(has)) else {
@@ -481,7 +481,7 @@ impl Data {
             return Ok(None); // (Its root alone is most of it.)
         }
         let read = |list: &[(u64, u64)]| self.unpacked_of("tags", &ix.parts, list);
-        let root = self.tags_root.get_or_init(|| tagindex::Root::read(&read(&[(0, ix.root)])?[0], ix.root)).as_ref().map_err(Clone::clone)?;
+        let root = self.tags_root.get(|| tagindex::Root::read(&read(&[(0, ix.root)])?[0], ix.root))?;
         let mut best: Option<Vec<u64>> = None;
         for t in tags {
             if let Some(b) = root.blocks(t, |s| Ok(read(&[s])?.remove(0)))? {
@@ -498,7 +498,7 @@ impl Data {
         if at.iter().map(|b| b.0.1).sum::<u64>() > most {
             return Ok(None);
         }
-        let starts = &self.root.get_or_init(|| kinds::Root::read(&unpack(&*self.host, &self.dicts, &self.host.read(file, 0, None)?)?)).as_ref().map_err(Clone::clone)?.starts;
+        let starts = &self.root.get(|| kinds::Root::read(&unpack(&*self.host, &self.dicts, &self.host.read(file, 0, None)?)?))?.starts;
         let got = self.unpacked_of("kinds", starts, &at.iter().map(|b| b.0).collect::<Vec<_>>())?;
         let found: Vec<Vec<Row>> = at.par_iter().zip(got).map(|(b, raw)| rows_of(&raw, tags, &bigs_of(&b.1), &area.bbox, points)).collect();
         Ok(Some(once(found.into_iter().flatten())))

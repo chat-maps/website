@@ -122,6 +122,7 @@ fn answer(ask: &[u8]) -> Res<Vec<u8>> {
             Some(s) => s,
             None => sql.insert(Sql::open(Arc::new(Page))?),
         };
+        sql.fresh()?;
         let a = sql.query(&ask.sql, &params)?;
         let mut out = vec![1];
         let long = |out: &mut Vec<u8>, t: u8, b: &[u8]| {

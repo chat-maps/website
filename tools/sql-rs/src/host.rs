@@ -3,6 +3,7 @@
 //! page's worker, with reads of its own. Here: a region's cut (tools/goblin/region.mjs) on disk.
 use crate::Res;
 use std::collections::HashMap;
+use std::sync::{Mutex, OnceLock};
 
 /// A file, and which of its bytes: `n` from `at`, or (None) all of it.
 #[derive(Clone, Debug)]
@@ -22,6 +23,28 @@ pub trait Host: Send + Sync {
     /// What it has read: bytes from the network, and from its cache.
     fn spent(&self) -> Option<(u64, u64)> {
         None
+    }
+}
+
+/// What's read once, at the first asking, by whoever asks first: the others wait. A failure
+/// isn't kept (a query stopped, or over its budget, isn't the next one's error).
+pub struct Once<T>(OnceLock<T>, Mutex<()>);
+impl<T> Default for Once<T> {
+    fn default() -> Self {
+        Once(OnceLock::new(), Mutex::new(()))
+    }
+}
+impl<T> Once<T> {
+    pub fn get(&self, make: impl FnOnce() -> Res<T>) -> Res<&T> {
+        if let Some(v) = self.0.get() {
+            return Ok(v);
+        }
+        let _one = self.1.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(v) = self.0.get() {
+            return Ok(v);
+        }
+        let v = make()?;
+        Ok(self.0.get_or_init(|| v))
     }
 }
 
@@ -72,5 +95,18 @@ impl Cut {
             f.seek(SeekFrom::Start(at)).and_then(|_| f.read_exact(&mut b)).map_err(fail)?;
         }
         Ok(b)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_failure_is_not_kept_and_what_worked_is() {
+        let once = Once::default();
+        assert_eq!(once.get(|| Err("stopped".into())), Err("stopped".into()));
+        assert_eq!(once.get(|| Ok(1)), Ok(&1));
+        assert_eq!(once.get(|| Err("not asked again".into())), Ok(&1));
     }
 }

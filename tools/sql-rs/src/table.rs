@@ -3,7 +3,7 @@
 //! lat say what to read. What the JS engine has and this doesn't yet is an error that says so,
 //! never a different answer.
 use crate::geometry::{geometry_area, Pt};
-use crate::host::Host;
+use crate::host::{Host, Once};
 use crate::names::Names;
 use crate::outline;
 use crate::shapes::{list, metres, num, Place, Shape as Any};
@@ -38,14 +38,14 @@ const GIVEN_KEPT: usize = 8_000_000;
 
 pub struct Engine {
     host: Arc<dyn Host>,
-    data: OnceLock<Res<Data>>,
-    places: OnceLock<Res<Places>>,
+    data: Once<Data>,
+    places: Once<Places>,
     outlines: Mutex<HashMap<String, Arc<Place>>>,
     /// Places given as shapes, and how many characters of them: asked again row by row.
     given: Mutex<(HashMap<String, Arc<Place>>, usize)>,
     /// The last reads' rows: a join's inner table is asked the same again, a row at a time.
     kept: Mutex<Vec<(Key, Arc<Vec<Row>>)>>,
-    names: OnceLock<Res<Names>>,
+    names: Once<Names>,
     limited: AtomicBool,
     pub arms: crate::junctions::Kept,
     pub near: crate::nearest::Kept,
@@ -53,12 +53,12 @@ pub struct Engine {
 
 impl Engine {
     pub fn new(host: Arc<dyn Host>) -> Engine {
-        Engine { host, data: OnceLock::new(), places: OnceLock::new(), outlines: Default::default(), given: Default::default(), kept: Default::default(), names: OnceLock::new(), limited: AtomicBool::new(false), arms: Default::default(), near: Default::default() }
+        Engine { host, data: Once::default(), places: Once::default(), outlines: Default::default(), given: Default::default(), kept: Default::default(), names: Once::default(), limited: AtomicBool::new(false), arms: Default::default(), near: Default::default() }
     }
 
     /// The name index, read at the first asking.
     pub fn names(&self) -> Res<&Names> {
-        self.names.get_or_init(|| Names::open(self.host.clone())).as_ref().map_err(Clone::clone)
+        self.names.get(|| Names::open(self.host.clone()))
     }
     /// Whether the query may stop before its last row (a limit, exists): so read a little at a time.
     pub fn limited(&self) -> bool {
@@ -76,13 +76,13 @@ impl Engine {
 
     /// The map's data, its index read at the first asking.
     pub fn data(&self) -> Res<&Data> {
-        self.data.get_or_init(|| Data::open(self.host.clone())).as_ref().map_err(Clone::clone)
+        self.data.get(|| Data::open(self.host.clone()))
     }
 
     /// The place a name finds: its OSM id.
     fn place_id(&self, place: &str) -> Res<Option<(String, String)>> {
         let h = &*self.host;
-        Ok(self.places.get_or_init(|| Places::open(h)).as_ref()?.called(h, place)?.map(|p| (p.osm.clone(), p.describe())))
+        Ok(self.places.get(|| Places::open(h))?.called(h, place)?.map(|p| (p.osm.clone(), p.describe())))
     }
 
     /// within()'s place (js/sql/reader.js outline): an OSM id's outline, or a name's.

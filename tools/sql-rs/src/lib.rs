@@ -63,12 +63,59 @@ impl Sql {
         self.1.spent()
     }
 
-    /// The rows of the SQL's one statement that has any.
+    /// The database as it was opened: what a query made (tables, views, triggers) dropped, and
+    /// what it attached detached. (The tables of table.rs are eponymous: in no schema.)
+    pub fn fresh(&self) -> Res<()> {
+        let db = &self.0;
+        let named = |sql: &str| -> rusqlite::Result<Vec<(String, String)>> { db.prepare(sql)?.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?.collect() };
+        let quoted = |n: &str| format!("\"{}\"", n.replace('"', "\"\""));
+        let all = || -> rusqlite::Result<()> {
+            if !db.is_autocommit() {
+                db.execute_batch("rollback")?;
+            }
+            for (_, n) in named("select '', name from pragma_database_list where name not in ('main', 'temp')")? {
+                db.execute_batch(&format!("detach {}", quoted(&n)))?;
+            }
+            for schema in ["temp", "main"] {
+                for (t, n) in named(&format!("select type, name from {schema}.sqlite_schema where type in ('view', 'trigger', 'table') and name not like 'sqlite\\_%' escape '\\' order by type = 'table'"))? {
+                    db.execute_batch(&format!("drop {t} if exists {schema}.{}", quoted(&n)))?;
+                }
+            }
+            Ok(())
+        };
+        all().map_err(|e| e.to_string())
+    }
+
+    /// The rows of the SQL's one statement that has any; the others, run in their order.
     pub fn query(&self, sql: &str, params: &[(String, Value)]) -> Res<Answer> {
-        if tagsql::result_count(sql) > 1 {
-            return Err("one query at a time: this has more than one select".into());
+        let n = tagsql::result_count(sql);
+        if n > 1 {
+            return Err(format!("one query at a time: this has {n} that give rows. To show them together, join them with union all (and a layer column, to tell them apart on the map)"));
         }
         self.2.starts(sql);
+        // (A statement ends at a semicolon, but those inside a trigger's begin … end: not whole yet.)
+        let (mut from, mut last) = (0, None);
+        let ends: Vec<usize> = tagsql::tokens(sql).iter().filter(|t| t.t == tagsql::K::Op && t.s == ";").map(|t| t.end).chain([sql.len()]).collect();
+        for (i, &end) in ends.iter().enumerate() {
+            let one = &sql[from..end];
+            if tagsql::tokens(one).iter().all(|t| t.s == ";") && (last.is_some() || i + 1 < ends.len()) {
+                continue;
+            }
+            match self.one(one, params) {
+                Err(e) if e == "incomplete input" && i + 1 < ends.len() => continue,
+                a => {
+                    let a = a?;
+                    if last.is_none() || !a.columns.is_empty() {
+                        last = Some(a);
+                    }
+                }
+            }
+            from = end;
+        }
+        last.ok_or_else(|| "SQL is empty or comment only".into())
+    }
+
+    fn one(&self, sql: &str, params: &[(String, Value)]) -> Res<Answer> {
         let said = |e: rusqlite::Error| {
             match e {
                 rusqlite::Error::SqliteFailure(_, Some(m)) => m,

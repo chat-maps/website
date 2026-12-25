@@ -36,6 +36,14 @@ fn csv_with_its_quotes_and_nulls() {
     assert_eq!(out(&["select 1 a, 'x,\"y\"' b, null c, 1.5 d, 2.0 e"]), "a,b,c,d,e\r\n1,\"x,\"\"y\"\"\",,1.5,2\r\n");
     assert_eq!(out(&["select 1 a where 0"]), "a\r\n");
     // (SQLite built as .cargo/config.toml says.)
+    // Several statements: the rows of the one that has any.
+    for sql in [
+        "create temp view v as select 1 a; select a from v;",
+        "create table t(a); create trigger g after insert on t begin update t set a = a + 1; end; insert into t values (0); select a from t; -- done",
+        "select 1 a; drop table if exists t; ;",
+    ] {
+        assert_eq!(out(&[sql]), "a\r\n1\r\n", "{sql}");
+    }
     assert_eq!(out(&["select sqrt(16) a, median(column1) b from (values (1), (5), (3))"]), "a,b\r\n4,3\r\n");
 }
 #[test]

@@ -96,12 +96,15 @@ test("the SQL page loads its hashed bundle, which starts its workers' bundles (#
   const dir = site({
     ...FILES,
     "sql.html": '<head>\n<link rel="stylesheet" href="/css/sql.css">\n</head>\n<body>\n<script type="module" src="/js/sqlpage/sql.js"></script>\n</body>\n',
-    "js/sqlpage/sql.js": 'import { x } from "../sql/tables.js";\nnew Worker(new URL("../sql/reader.js", import.meta.url), { type: "module" }); new Worker(new URL("../sql/db.js", import.meta.url), { type: "module" }); x();\n',
+    "js/sqlpage/sql.js": 'import { x } from "../sql/tables.js";\nnew Worker(new URL("../sql/reader.js", import.meta.url), { type: "module" }); new Worker(new URL("../sql/db.js", import.meta.url), { type: "module" }); new Worker(new URL("../sqlwasm/reads.js", import.meta.url)); new Worker(new URL("../sqlwasm/db.js", import.meta.url)); x();\n',
     "css/sql.css": "body { margin: 0 }\n",
     "js/goblin/zstddec.wasm": "wasm",
     "js/sql/tables.js": "export const x = () => 1;\n",
     "js/sql/reader.js": 'import { pool } from "../goblin/namesdecode.js";\npool();\n',
     "js/sql/db.js": 'import sqlite from "https://cdn.example/dist/index.mjs";\nimport { x } from "./tables.js";\nsqlite(x);\n',
+    "js/sqlwasm/reads.js": "postMessage(1);\n",
+    "js/sqlwasm/db.js": 'postMessage(String(new URL("furfle_sql.wasm", import.meta.url)));\n',
+    "js/sqlwasm/furfle_sql.wasm": "engine",
     "js/goblin/namesdecode.js": 'export const pool = () => new Worker(new URL("namesdecoder.js", import.meta.url), { type: "module" });\n',
     "js/goblin/namesdecoder.js": 'const wasm = new URL("zstddec.wasm", import.meta.url);\nself.onmessage = () => postMessage(String(wasm));\n',
   });
@@ -114,6 +117,10 @@ test("the SQL page loads its hashed bundle, which starts its workers' bundles (#
   assert.ok(code(sql).includes(`new URL("../sql/${reader.split("/").pop()}",import.meta.url)`));
   assert.ok(code(sql).includes(`new URL("../sql/${db.split("/").pop()}",import.meta.url)`));
   assert.ok(code(reader).includes(`new URL("../goblin/${dec.split("/").pop()}",import.meta.url)`));
+  // The Rust engine's (?engine=rust), and its wasm.
+  const reads = file(/^js\/sqlwasm\/reads\.[A-Z0-9]+\.js$/), rust = file(/^js\/sqlwasm\/db\.[A-Z0-9]+\.js$/), engine = file(/^js\/sqlwasm\/furfle_sql\.[A-Z0-9]{8}\.wasm$/);
+  for (const f of [reads, rust]) assert.ok(code(sql).includes(`new URL("../sqlwasm/${f.split("/").pop()}",import.meta.url)`), f);
+  assert.ok(code(rust).includes(`new URL("${engine.split("/").pop()}",import.meta.url)`));
   // (The decoder beside its wasm; SQLite from its CDN, not bundled.)
   const css = file(/^css\/sql\.[A-Z0-9]{8}\.css$/), zstd = file(/^js\/goblin\/zstddec\.[A-Z0-9]{8}\.wasm$/);
   assert.ok(code(dec).includes(`new URL("${zstd.split("/").pop()}",import.meta.url)`));

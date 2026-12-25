@@ -1,0 +1,182 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// The SQL page's worker that reads files' bytes for the Rust engine (db.js, which waits):
+// what's asked for together, at once, near ranges as one; within the query's budget; each
+// request told to the page as js/sql/reader.js tells it ({ started }, { request }, { settled }).
+import { rangeFetch } from "../shared/rangefetch.js";
+
+// Bytes between two ranges that are cheaper read than asked for apart (as live.rs).
+const GAP = 32768;
+const SITE = "https://files.furfle.com/site";
+const mb = (b) => (b < 1048576 ? `${Math.round(b / 1024)} kB` : `${(b / 1048576).toFixed(b < 10485760 ? 1 : 0)} MB`);
+
+let port, ctrl, data, goblin, names, pending = null, sent = 0, rid = 0;
+// The query's: a read left from the one before is none of its own.
+let epoch = 0, spent = 0, budget = Infinity, stop = new AbortController();
+
+const urlOf = (file) => (/^(places|boundaries)\//.test(file) ? `${SITE}/${file}` : file.startsWith("names/") ? names + file.slice(5) : `${goblin}/${file}`);
+function spend(n) {
+  if (spent + n > budget) throw new Error(`over budget: this query needs at least ${mb(spent + n)}, over its ${mb(budget)} budget`);
+  spent += n;
+}
+
+// The bytes [a, b) of a file, or (b null) all of it.
+async function get(file, a, b, signal = stop.signal) {
+  const mine = epoch, id = ++rid, t0 = performance.now(), url = urlOf(file), range = b === null ? "" : `bytes=${a}-${b - 1}`;
+  const say = (m) => { if (mine === epoch) postMessage(m); };
+  say({ started: { id } });
+  let told = false;
+  try {
+    const res = await rangeFetch(url, { signal, ...(range ? { headers: { Range: range } } : {}) });
+    if (range && res.status === 200) { res.body?.cancel().catch(() => {}); throw new Error(`the server sent the whole of ${url}, not the range asked for: run the query again`); }
+    if (!res.ok) throw new Error(`${file}: HTTP ${res.status}`);
+    const tell = (bytes) => { told = true; say({ request: { id, url, range, bytes, ms: performance.now() - t0 } }); };
+    const len = Number(res.headers.get("content-length")) || 0;
+    if (len) tell(len);
+    const body = new Uint8Array(await res.arrayBuffer());
+    if (range && body.length !== b - a) throw new Error(`${file}: ${body.length} bytes, not the ${b - a} asked for`);
+    // (No length: compressed as it was sent; its size as sent, the browser's timing says.)
+    const seen = timingOf(res.url || url, body.length);
+    if (!len) tell((await seen)?.encodedBodySize || body.length);
+    seen.then((t) => say({ settled: { id, bytes: len || t?.encodedBodySize || body.length, cached: !!t && t.transferSize === 0 && t.decodedBodySize > 0 } }));
+    return { body, sent: len || body.length };
+  } catch (e) {
+    // (Told of, so counted as begun: then settled, or the page would wait for it.)
+    say({ settled: { id, bytes: 0, failed: true } });
+    throw signal.aborted && !told ? new Error("stopped") : e;
+  }
+}
+
+// Files read whole, once: a query's, else kept (the name index's header, read as the page opens).
+const early = new Map();
+
+// What's been read, kept for the queries after, and free: a file's ranges, by their start.
+// Past KEEP, those used longest ago go, to nine tenths of it.
+const KEEP = 128 << 20;
+const kept = new Map();
+let held = 0, uses = 0;
+function after(list, at) {
+  let lo = 0, hi = list.length;
+  while (lo < hi) { const m = (lo + hi) >> 1; if (list[m].a <= at) lo = m + 1; else hi = m; }
+  return lo;
+}
+function had(file, a, b) {
+  const list = kept.get(file) || [];
+  // (The last two that start by there: ranges are as they were asked for, seldom nested.)
+  for (let i = after(list, a) - 1, n = 0; i >= 0 && n < 2; i--, n++) {
+    const k = list[i];
+    if (b <= k.a + k.body.length) { k.used = ++uses; return k.body.subarray(a - k.a, b - k.a); }
+  }
+  return null;
+}
+function keep(file, a, body) {
+  const list = kept.get(file) || kept.set(file, []).get(file);
+  list.splice(after(list, a), 0, { a, body, used: ++uses });
+  held += body.length;
+  if (held <= KEEP) return;
+  for (const [, x] of [...kept].flatMap(([f, l]) => l.map((x) => [f, x])).sort((x, y) => x[1].used - y[1].used)) {
+    if (held <= KEEP * 0.9) break;
+    held -= x.body.length;
+    x.body = null;
+  }
+  for (const [f, l] of kept) kept.set(f, l.filter((x) => x.body));
+}
+
+async function readAll(wants) {
+  const mine = stop, out = new Array(wants.length), runs = [], whole = new Map();
+  const by = new Map();
+  wants.forEach(([file, at, n], i) => {
+    if (n === null) whole.set(file, [...(whole.get(file) || []), i]);
+    else if (!(out[i] = had(file, at, at + n))) (by.get(file) || by.set(file, []).get(file)).push([at, at + n, i]);
+  });
+  for (const [file, each] of by) {
+    let last = null;
+    for (const [a, b, i] of each.sort((x, y) => x[0] - y[0])) {
+      if (last && a <= last.b + GAP) { last.b = Math.max(last.b, b); last.of.push([i, a, b]); }
+      else runs.push(last = { file, a, b, of: [[i, a, b]] });
+    }
+  }
+  spend(runs.reduce((n, r) => n + r.b - r.a, 0));
+  await Promise.all([
+    ...runs.map(async (r) => {
+      const { body } = await get(r.file, r.a, r.b);
+      keep(r.file, r.a, body);
+      for (const [i, a, b] of r.of) out[i] = body.subarray(a - r.a, b - r.a);
+    }),
+    ...[...whole].map(async ([file, of]) => {
+      const first = early.get(file);
+      early.delete(file);
+      const { body, sent: n } = (await first?.catch(() => null)) || (await get(file, 0, null));
+      if (!first) spend(n);
+      for (const i of of) out[i] = body;
+    }),
+  ]);
+  if (mine.signal.aborted) throw new Error("stopped");
+  const all = new Uint8Array(out.reduce((n, b) => n + 4 + b.length, 0)), lens = new DataView(all.buffer);
+  let at = 4 * out.length;
+  out.forEach((b, i) => { lens.setUint32(4 * i, b.length, true); all.set(b, at); at += b.length; });
+  return all;
+}
+
+// The answer, a chunk the size of the shared buffer at a time.
+function answer(bytes, failed = false) { pending = bytes; sent = 0; Atomics.store(ctrl, 3, failed ? 1 : 0); chunk(); }
+function chunk() {
+  const n = Math.min(data.length, pending.length - sent);
+  data.set(pending.subarray(sent, sent + n));
+  sent += n;
+  const more = sent < pending.length;
+  if (!more) pending = null;
+  Atomics.store(ctrl, 1, n);
+  Atomics.store(ctrl, 2, more ? 1 : 0);
+  Atomics.store(ctrl, 0, 1);
+  Atomics.notify(ctrl, 0);
+}
+
+onmessage = async ({ data: m }) => {
+  if (m.stop) return stop.abort();
+  ({ port, goblin } = m);
+  names = m.base;
+  data = new Uint8Array(m.data);
+  ctrl = new Int32Array(m.ctrl);
+  port.onmessage = async ({ data: q }) => {
+    if (q.next) return chunk();
+    if (q.begin) { stop.abort(); epoch++; spent = 0; stop = new AbortController(); budget = q.budget ?? Infinity; return answer(new Uint8Array(0)); }
+    try {
+      if (stop.signal.aborted) throw new Error("stopped");
+      answer(await readAll(q.wants));
+    } catch (e) {
+      // (One failed: its others, no more.)
+      const stopped = stop.signal.aborted;
+      stop.abort();
+      answer(new TextEncoder().encode(stopped ? "stopped" : String(e?.message || e)), true);
+    }
+  };
+  // (With the data's provenance: its OSM source and the commit it was built from.)
+  try {
+    const got = get("names/index.json", 0, null, new AbortController().signal);
+    early.set("names/index.json", got);
+    const { source, built } = JSON.parse(new TextDecoder().decode((await got).body));
+    postMessage({ ready: true, source: source ?? null, built: built ?? null });
+  } catch (e) { postMessage({ error: String(e?.message || e) }); }
+};
+
+// A request's resource timing, once the browser has it (soon after its body is read; none in
+// a second: null): one not yet taken, of its address and its body's size if one has.
+const taken = new WeakSet(), waiters = new Set();
+new PerformanceObserver(() => { for (const w of [...waiters]) w(); }).observe({ type: "resource" });
+performance.setResourceTimingBufferSize?.(20000);
+function timingOf(url, read) {
+  const find = () => {
+    const es = performance.getEntriesByName(new URL(url, self.location.href).href).filter((e) => !taken.has(e));
+    const e = es.find((x) => x.decodedBodySize === read) || es[0] || null;
+    if (e) taken.add(e);
+    return e;
+  };
+  const e = find();
+  if (e) return Promise.resolve(e);
+  return new Promise((resolve) => {
+    const done = (e) => { clearTimeout(late); waiters.delete(w); resolve(e); };
+    const w = () => { const e = find(); if (e) done(e); };
+    const late = setTimeout(() => done(find()), 1000);
+    waiters.add(w);
+  });
+}
