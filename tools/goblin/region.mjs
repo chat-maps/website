@@ -405,26 +405,29 @@ export function outlineMeets(outline, { grid = 1024 } = {}) {
   const cw = (e - w) / grid, ch = (n - s) / grid;
   const col = (x) => Math.max(0, Math.min(grid - 1, Math.floor((x - w) / cw))), row = (y) => Math.max(0, Math.min(grid - 1, Math.floor((y - s) / ch)));
   const edge = new Uint8Array(grid * grid), inside = new Uint8Array(grid * grid);
-  const crossings = Array.from({ length: grid }, () => []);
-  for (const poly of polys) for (const ring of poly) for (let i = 0; i + 1 < ring.length; i++) {
-    const [x0, y0] = ring[i], [x1, y1] = ring[i + 1];
-    const k = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0) / cw, Math.abs(y1 - y0) / ch)));
-    for (let j = 0; j < k; j++) {
-      const ax = x0 + ((x1 - x0) * j) / k, ay = y0 + ((y1 - y0) * j) / k, bx = x0 + ((x1 - x0) * (j + 1)) / k, by = y0 + ((y1 - y0) * (j + 1)) / k;
-      for (let r = row(Math.min(ay, by)); r <= row(Math.max(ay, by)); r++) for (let c = col(Math.min(ax, bx)); c <= col(Math.max(ax, bx)); c++) edge[r * grid + c] = 1;
+  for (const poly of polys) {
+    // (Each polygon's own even-odd: two that overlap are inside where they do.)
+    const crossings = Array.from({ length: grid }, () => []);
+    for (const ring of poly) for (let i = 0; i + 1 < ring.length; i++) {
+      const [x0, y0] = ring[i], [x1, y1] = ring[i + 1];
+      const k = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0) / cw, Math.abs(y1 - y0) / ch)));
+      for (let j = 0; j < k; j++) {
+        const ax = x0 + ((x1 - x0) * j) / k, ay = y0 + ((y1 - y0) * j) / k, bx = x0 + ((x1 - x0) * (j + 1)) / k, by = y0 + ((y1 - y0) * (j + 1)) / k;
+        for (let r = row(Math.min(ay, by)); r <= row(Math.max(ay, by)); r++) for (let c = col(Math.min(ax, bx)); c <= col(Math.max(ax, bx)); c++) edge[r * grid + c] = 1;
+      }
+      // (Where it crosses each row's middle: even-odd, holes and all.)
+      const lo = Math.min(y0, y1), hi = Math.max(y0, y1);
+      for (let r = Math.max(0, Math.ceil((lo - s) / ch - 0.5)); r < grid; r++) {
+        const y = s + (r + 0.5) * ch;
+        if (y >= hi) break;
+        if (y >= lo) crossings[r].push(x0 + ((y - y0) * (x1 - x0)) / (y1 - y0));
+      }
     }
-    // (Where it crosses each row's middle: even-odd, holes and all.)
-    const lo = Math.min(y0, y1), hi = Math.max(y0, y1);
-    for (let r = Math.max(0, Math.ceil((lo - s) / ch - 0.5)); r < grid; r++) {
-      const y = s + (r + 0.5) * ch;
-      if (y >= hi) break;
-      if (y >= lo) crossings[r].push(x0 + ((y - y0) * (x1 - x0)) / (y1 - y0));
-    }
+    crossings.forEach((xs, r) => {
+      xs.sort((a, b) => a - b);
+      for (let i = 0; i + 1 < xs.length; i += 2) for (let c = Math.max(0, Math.ceil((xs[i] - w) / cw - 0.5)); c < grid && w + (c + 0.5) * cw < xs[i + 1]; c++) inside[r * grid + c] = 1;
+    });
   }
-  crossings.forEach((xs, r) => {
-    xs.sort((a, b) => a - b);
-    for (let i = 0; i + 1 < xs.length; i += 2) for (let c = Math.max(0, Math.ceil((xs[i] - w) / cw - 0.5)); c < grid && w + (c + 0.5) * cw < xs[i + 1]; c++) inside[r * grid + c] = 1;
-  });
   // (Sums over the grid, to count a box's cells of each.)
   const sums = (a) => { const t = new Int32Array((grid + 1) * (grid + 1)); for (let r = 0; r < grid; r++) for (let c = 0; c < grid; c++) t[(r + 1) * (grid + 1) + c + 1] = a[r * grid + c] + t[r * (grid + 1) + c + 1] + t[(r + 1) * (grid + 1) + c] - t[r * (grid + 1) + c]; return t; };
   const solid = sums(inside.map((v, i) => v && !edge[i])), crossed = sums(edge);
