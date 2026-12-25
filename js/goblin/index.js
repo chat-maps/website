@@ -260,6 +260,16 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   })());
   // (The huge shapes' coarse outlines, #989: outlines.N.pack, numbered from past any pack's end.)
   const OUTLINES = 2 ** 50, outlineParts = partsOf(index.outlines || [], "outlines");
+  // Whether a range would be answered from what's kept on disk (a fetch with `kept`, #1049:
+  // tools/sql/cache.mjs; the page's has none): a plan doesn't count it. inPack: of the pack.
+  const onDisk = (file, at, length) => !!fetchFn.kept?.(`${base}/${file}`, { headers: { Range: `bytes=${at}-${at + length - 1}` } });
+  const inPack = (start, length) => {
+    if (!fetchFn.kept) return false;
+    if (start >= OUTLINES) { const p = partAt(outlineParts, start - OUTLINES); return onDisk(p.file, start - OUTLINES - p.start, length); }
+    const p = parts[partIndex(parts, start)], next = p && known.get(p.i + 1);
+    // (Its part's end not known, or past it: as if not.)
+    return !!p && p.start <= start && (next ? start + length <= next.start : p.i + 1 >= partsCount) && onDisk(p.file, start - p.start, length);
+  };
   const range = async (what, start, length) => {
     const end = start + length, reads = [];
     for (let at = start; at < end && start >= OUTLINES;) {
@@ -389,7 +399,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   const inUnit = (us, k, inBox) => !inBox || (inBox.block && us[k * U + 3] === inBox.block[0] ? us[k * U + 4] === inBox.block[1] : true) && ((Number.isNaN(us[k * U + 5]) || inBox(boxAt(us, k * U + 5, BOX))) && (Number.isNaN(us[k * U + 9]) || !inBox.points || inBox.points(boxAt(us, k * U + 9, BOX))));
   // (Whether a tile's part k is asked for: its theme bit in need, poi's own only by its pieces', and in the box.)
   const wantUnit = (t, us, k, need, inBox) => !!(need & unitBit(us, k)) && !(t.pieces && unitBit(us, k) === 1) && inUnit(us, k, inBox);
-  const themeBytes = (t, need, inBox = null) => { const us = unitsOf(t); let n = 0; for (let k = 0; k < unitCount(us); k++) if (wantUnit(t, us, k, need, inBox)) n += unitBytes(us, k); return n; };
+  const themeBytes = (t, need, inBox = null) => { const us = unitsOf(t); let n = 0; for (let k = 0; k < unitCount(us); k++) if (wantUnit(t, us, k, need, inBox) && !inPack(unitAt(us, k), unitBytes(us, k))) n += unitBytes(us, k); return n; };
   // A theme bit asked for without its pieces' (a head's): all of them.
   const widen = (t, need) => (t.pieces && need & 1 ? need | pieceBits(t.pieces) : need);
   const loadThemes = async (t, need, reads, filter, inBox = null) => {
@@ -917,6 +927,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   const fromKinds = async (within, filter, reads, progress, plan = false, c = KINDS, given = null) => {
     const { files, refs, want } = given ? { files: (await copyIndex(c)).files, refs: given, want: null } : await copyRefs(c, within, filter, reads);
     let done = 0, total = 0, planned = 0;
+    const keptBlock = (at, length) => { if (!fetchFn.kept) return false; const f = partAt(files, at); return onDisk(f.file, at - f.start, length); };
     // refs -> [promise of [{ records, big }]], in their order, however their reads finish
     // (the same query, the same answer).
     const visit = (refs) => {
@@ -929,9 +940,9 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
         const list = [...blocks].sort((a, b) => a[1] - b[1]);
         list.forEach(([, at, length], i) => {
           const last = i && list[i - 1], gap = last ? at - (last[1] + last[2]) : Infinity;
-          planned += length + (gap <= GAP && partAt(files, at) === partAt(files, last[1]) ? Math.max(0, gap) : 0);
+          if (!keptBlock(at, length)) planned += length + (gap <= GAP && partAt(files, at) === partAt(files, last[1]) ? Math.max(0, gap) : 0);
         });
-      } else if (plan) for (const r of blocks) planned += r[2];
+      } else if (plan) for (const r of blocks) if (!keptBlock(r[1], r[2])) planned += r[2];
       if (blocks.length && !plan) {
         total += blocks.length;
         progress(done, total);
@@ -1435,7 +1446,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       const { root, list } = await tagList(key, value, reads);
       const some = slice ? list.slice(slice[0], slice[1]) : list;
       // (Its pages as read, in runs: what's between them too.)
-      const runs = pageRuns(root, pagesOf(root, some));
+      const runs = pageRuns(root, pagesOf(root, some)).filter((r) => { const [file, at] = tagsAt(r.at); return !onDisk(file, at, r.length); });
       return { blocks: list.length, these: some.length, pages: runs.reduce((n, r) => n + r.pages.length, 0), requests: runs.length, pageBytes: runs.reduce((n, r) => n + r.length, 0) };
     },
     // Whether the tag index has every feature with the key (#789: tags.bin's outside 0):

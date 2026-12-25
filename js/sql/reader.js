@@ -29,6 +29,9 @@ function withinBudget() {
   if (spent > budget) throw new Error(`over budget: this query has read ${mb(spent)}, over its ${mb(budget)} budget`);
 }
 const logged = (url, init) => (stopped ? Promise.reject(new Error("stopped")) : counted(fetch, url, init));
+// (What's kept on disk, tools/sql/cache.mjs's, is free, in a plan too: #1049. The page's own
+// fetch keeps nothing.)
+const keeps = (f) => (fetch.kept ? Object.assign(f, { kept: fetch.kept }) : f);
 // (Places' files a range at its own address: js/shared/rangefetch.js.)
 const loggedRanges = (url, init) => counted(rangeFetch, url, init);
 // The map's data's reads: pois' query is one big read, so stopped at its next fetch past
@@ -43,7 +46,7 @@ const loggedMap = (url, init) => {
   if (poisEpoch !== epoch) return Promise.reject(new Error("that query is over"));
   withinBudget();
   const r = /^bytes=(\d+)-(\d+)$/.exec(init?.headers?.Range || "");
-  const want = r ? +r[2] - +r[1] + 1 : 0, mine = epoch;
+  const want = r && !fetch.kept?.(url, init) ? +r[2] - +r[1] + 1 : 0, mine = epoch;
   if (want && spent + held + want > budget) throw new Error(`over budget: this query needs at least ${mb(spent + held + want)}, over its ${mb(budget)} budget`);
   held += want;
   return counted(fetch, url, { ...init, signal: mapStop.signal }, true).finally(() => { if (mine === epoch) held -= want; });
@@ -71,9 +74,10 @@ async function counted(fetchFn, url, init, ranged = false) {
     say({ settled: { id, bytes: 0, failed: true } });
     throw new Error(`the server sent the whole of ${String(url).replace(/\?.*/, "")}, not the range asked for: run the query again`);
   }
-  const len = res.headers.get("content-length");
-  const note = (bytes) => { if (mine === epoch) spent += bytes; say({ request: { id, url: String(url), range, bytes, ms: performance.now() - t0 } }); };
+  const len = res.headers.get("content-length"), kept = res.headers.get("x-kept") === "1";
+  const note = (bytes) => { if (mine === epoch && !kept) spent += bytes; say({ request: { id, url: String(url), range, bytes, kept, ms: performance.now() - t0 } }); };
   const settle = async (bytes, read) => {
+    if (kept) return say({ settled: { id, bytes, cached: true } });
     const t = await timingOf(res.url || String(url), read);
     say({ settled: { id, bytes, cached: !!t && t.transferSize === 0 && t.decodedBodySize > 0 } });
   };
@@ -338,10 +342,11 @@ async function wholeTag(rule) {
 // What reading a tag's blocks by the index would take, wherever they are: bytes, their pages
 // read to say; or Infinity, those not read, if they and 100 bytes a block (gzipped, at
 // least) are over `most`.
+const atLeast = (p) => p.pageBytes + (p.pageBytes ? 100 * p.these : 0); // (pages all read or kept: their blocks may be too, the plan says)
 async function indexNeeds([k, v], bbox, boxes, filter, most) {
   return readMap(async (g, signal) => {
     const p = await g.tagPlan(k, v);
-    if (p.pageBytes + 100 * p.these > most) return Infinity;
+    if (atLeast(p) > most) return Infinity;
     return (await g.query({ tagged: [k, v], bbox, ...(boxes ? { boxes } : {}), filter, shapes: false, plan: true, signal })).bytes;
   }).catch((e) => { if (/over budget/.test(e?.message)) throw e; return Infinity; });
 }
@@ -468,7 +473,7 @@ async function pois({ rules, anyKind = false, relation = null, byId = null, tagg
       // (A block: 100 bytes at least, gzipped. Seamarks anywhere: 38,305 blocks, refused
       // here, not after 4.5 MB of pages say they're 69 MB.)
       const p = await g.tagPlan(k, v, slice);
-      over(p.pageBytes + 100 * p.these);
+      over(atLeast(p));
       const q = { tagged: slice ? [k, v, ...slice] : tagged, bbox: bbox || [-180, -90, 180, 90], ...(boxes ? { boxes } : {}), filter, tagsApart: true, ...shapes, members: fields.includes("members"), signal };
       over((await g.query({ ...q, plan: true })).bytes);
       return g.query(q);
@@ -654,7 +659,7 @@ async function readMap(read) {
   poisEpoch = epoch;
   // (A big cache: its 1024 pieces, oldest out first, and a query over Ontario pushed out
   // its own first reads: run again, it read 9.9 MB of its 13 again. Its memory: no more.)
-  goblin ||= openGoblin(goblinBase, { fetch: loggedMap, cacheSize: Infinity, cacheBytes: CACHE_BYTES, lazy: true });
+  goblin ||= openGoblin(goblinBase, { fetch: keeps(loggedMap), cacheSize: Infinity, cacheBytes: CACHE_BYTES, lazy: true });
   goblin.catch(() => (goblin = null));
   const stop = new AbortController();
   try { return await read(await goblin, stop.signal); } finally { stop.abort(); poisEpoch = -1; withinBudget(); }
@@ -890,7 +895,7 @@ onmessage = async ({ data: m }) => {
   ctrl = new Int32Array(m.ctrl);
   // (Its blocks decoded on other cores: js/goblin/namesdecode.js.)
   namesBase = m.base;
-  names = openNames(m.base, { fetch: logged, decode: decodePool() });
+  names = openNames(m.base, { fetch: keeps(logged), decode: decodePool() });
   goblinBase = m.goblin;
   port.onmessage = async ({ data: q }) => {
     if (q.next) return chunk();

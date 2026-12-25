@@ -3,7 +3,7 @@
 // a folder and on a build read over HTTP: the same answers.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, existsSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, existsSync, readdirSync } from "node:fs";
 import { createServer } from "node:http";
 import { execFile } from "node:child_process";
 import { tmpdir } from "node:os";
@@ -19,7 +19,7 @@ const REGION = [-80.6, 43.3, -80.4, 43.5];
 const boxOf = ([w, s, e, n]) => JSON.stringify({ type: "Polygon", coordinates: [[[w, s], [e, s], [e, n], [w, n], [w, s]]] });
 // 40 cafés in the region, 30 far from it.
 const cafes = (id, lon, lat, n) => Array.from({ length: n }, (_, i) => ({ t: "n", id: id + i, tags: { amenity: "cafe", name: `Café ${id + i}` }, p: [lon + (i % 10) * 0.005, lat + Math.floor(i / 10) * 0.005] }));
-let dir, cut, server, url, asked = 0;
+let dir, cut, server, url, asked = 0, live = "";
 
 before(async () => {
   dir = mkdtempSync(join(tmpdir(), "sqlcli-"));
@@ -41,11 +41,13 @@ before(async () => {
   // (The whole build, by range, as the bucket serves it; its name index the cut's.)
   server = createServer((req, res) => {
     asked++;
-    const path = new URL(req.url, "http://x").pathname, file = path.startsWith("/names/") ? join(cut, path) : join(dir, "out", path);
+    const path = new URL(req.url, "http://x").pathname, site = /^\/site\/goblin\/planet-(names-)?\d+(\/.*)$/.exec(path);
+    if (path === "/live.js") return res.writeHead(200).end(live);
+    const file = site ? (site[1] ? join(cut, "names", site[2]) : join(dir, "out", site[2])) : path.startsWith("/names/") ? join(cut, path) : join(dir, "out", path);
     if (!existsSync(file)) return res.writeHead(404).end();
     const all = readFileSync(file), m = /^bytes=(\d+)-(\d+)$/.exec(req.headers.range || "");
     const part = m ? all.subarray(+m[1], +m[2] + 1) : all;
-    res.writeHead(m ? 206 : 200, { "content-length": part.length }).end(part);
+    res.writeHead(m ? 206 : 200, { "content-length": part.length, ...(m && { "content-range": `bytes ${m[1]}-${+m[1] + part.length - 1}/${all.length}` }) }).end(part);
   });
   await new Promise((ok) => server.listen(0, "127.0.0.1", ok));
   url = `http://127.0.0.1:${server.address().port}`;
@@ -100,6 +102,62 @@ test("sql api: a cut's places, by name, from its own place index", async () => {
   try { assert.deepEqual((await sql.query("select osm_id('Kitchener'), osm_id('Berlin')")).rows, [["r1", null]]); } finally { await sql.close(); }
 });
 
+test("sql api: the live build as the site says; its reads kept for the next run, free (#1049)", async () => {
+  const says = (n) => { live = `// (…)\nexport const LIVE_GOBLIN = "planet-${n}";\nexport const LIVE_NAMES = "planet-names-${n}";\n`; };
+  const params = { kind: "cafe", box: boxOf(REGION) }, cacheFile = join(dir, "cache/sql.db");
+  const run = async (opts = {}, q = {}) => {
+    const sql = await openSql({ site: `${url}/site`, live: `${url}/live.js`, cacheFile, ...opts });
+    try { return { build: sql.build, ...(await sql.query(CAFES, { params, ...q })) }; } finally { await sql.close(); }
+  };
+  says(1);
+  const first = await run();
+  assert.deepEqual([first.build, first.rows.length, first.kept], ["planet-1", 40, 0]);
+  assert.ok(first.bytes > 0);
+  let before = asked;
+  const again = await run({}, { budget: 1e-9 }); // (nothing read from the network: no budget needed)
+  assert.deepEqual([again.rows, again.bytes, again.requests, again.kept], [first.rows, 0, 0, first.bytes]);
+  assert.equal(asked - before, 0, "not even which build is live, asked less than an hour ago");
+  // (Which was live, asked `ago` seconds ago.)
+  const LIVE_FILE = join(dir, "cache/live.json");
+  const askedAgo = (ago) => writeFileSync(LIVE_FILE, JSON.stringify({ ...JSON.parse(readFileSync(LIVE_FILE)), at: Math.floor(Date.now() / 1000) - ago }));
+  assert.deepEqual(readdirSync(join(dir, "cache")).filter((f) => f.startsWith("live")), ["live.json"]);
+  // (What's kept isn't in a plan either: a tag with no kind, planned before it's read.)
+  const any = "select osm from pois where has_tag(tags, 'amenity=cafe') and within(geom, :box) order by osm";
+  const tag = async (budget) => { const sql = await openSql({ site: `${url}/site`, live: `${url}/live.js`, cacheFile: join(dir, "cache/tag.db") }); try { return await sql.query(any, { params, budget }); } finally { await sql.close(); } };
+  await assert.rejects(tag(1e-9), /over budget/);
+  const planned = await tag(5);
+  assert.equal(planned.rows.length, 40);
+  const free = await tag(1e-9);
+  assert.deepEqual([free.rows, free.bytes], [planned.rows, 0]);
+  // (Not kept: read again.)
+  assert.deepEqual([(await run({ cache: 0 })).bytes, (await run({ cache: 0 })).kept], [first.bytes, 0]);
+  // A new build live: read, and the last one's deleted.
+  says(2);
+  askedAgo(3500);
+  assert.equal((await run()).build, "planet-1");
+  assert.equal((await run({ cache: 0 })).build, "planet-2", "nothing kept: asked");
+  askedAgo(3700);
+  const next = await run();
+  assert.deepEqual([next.build, next.rows, next.bytes, next.kept], ["planet-2", first.rows, first.bytes, 0]);
+  const { DatabaseSync } = await import("node:sqlite");
+  const db = new DatabaseSync(cacheFile);
+  assert.deepEqual(db.prepare("select distinct substr(path, 1, instr(substr(path, 8), '/') + 6) as b from files order by 1").all().map((r) => r.b), ["goblin/planet-2", "goblin/planet-names-2"]);
+  db.close();
+  // (An older one, asked for by name: read, kept.)
+  assert.deepEqual([(await run({ goblin: "planet-1" })).build, (await run({ goblin: "planet-1", names: "planet-names-2" })).bytes], ["planet-1", 0]);
+  // The site not saying: its last answer; none, this checkout's own names.
+  live = "";
+  askedAgo(9999);
+  assert.deepEqual([(await run()).build, JSON.parse(readFileSync(LIVE_FILE)).live], ["planet-2", ["planet-2", "planet-names-2"]], "its last answer, however old");
+  writeFileSync(LIVE_FILE, "{ half");
+  const { LIVE_GOBLIN } = await import("../js/shared/live.js");
+  await assert.rejects(run(), /HTTP 404/);
+  assert.match(LIVE_GOBLIN, /^planet-/);
+  before = asked;
+  assert.equal((await run({ goblin: "planet-1", names: "planet-names-2" })).kept, first.bytes);
+  assert.equal(asked, before);
+});
+
 test("sql cli: csv, json, geojson; a query from stdin; errors on stderr, exit 1", async () => {
   const args = ["--cut", cut, "--param", "kind=cafe", "--param", `box=${boxOf(REGION)}`];
   const q = `${CAFES} limit 2`;
@@ -118,4 +176,18 @@ test("sql cli: csv, json, geojson; a query from stdin; errors on stderr, exit 1"
     assert.deepEqual([r.code, r.out], [1, ""]);
     assert.match(r.err, why);
   }
+});
+
+test("sql api: a live build in a format this checkout can't read: update it; one asked for by name, its own error", async () => {
+  live = 'export const LIVE_GOBLIN = "planet-3";\nexport const LIVE_NAMES = "planet-names-3";\n';
+  const index = join(dir, "out/index.json"), was = readFileSync(index);
+  writeFileSync(index, JSON.stringify({ ...JSON.parse(was), format: "goblin-99" }));
+  const fails = async (opts) => {
+    const sql = await openSql({ site: `${url}/site`, live: `${url}/live.js`, cache: 0, ...opts });
+    try { return (await sql.query(CAFES, { params: { kind: "cafe", box: boxOf(REGION) } }).catch((e) => e)).message; } finally { await sql.close(); }
+  };
+  try {
+    assert.match(await fails({}), /^the live data \(planet-3, planet-names-3\) is in a newer format than this checkout reads: update it/);
+    assert.match(await fails({ goblin: "planet-3" }), /^goblin: .* is goblin-99/);
+  } finally { writeFileSync(index, was); }
 });
