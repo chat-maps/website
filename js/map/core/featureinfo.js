@@ -109,6 +109,11 @@ const ROWS = [
     const parts = [p["addr:unit"] ? `Unit ${p["addr:unit"]}` : null, street, p["addr:city"]].filter(Boolean);
     return street ? esc(parts.join(", ")) : null;
   }],
+  // (A chain's shop's own name, "King & Weber"; an artwork's artist; a defibrillator's spot.)
+  ["branch", (p, t) => p.branch && !String(t || "").includes(p.branch) && esc(p.branch)],
+  ["artist", (p) => p.artist_name && esc(p.artist_name)],
+  ["where", (p) => p["defibrillator:location"] && esc(p["defibrillator:location"])],
+  ["inscription", (p) => p.inscription && esc(p.inscription)],
   ["hours", (p) => p.opening_hours && esc(p.opening_hours)],
   ["cuisine", (p) => p.cuisine && esc(p.cuisine.split(";").map(humanize).join(", "))],
   ["website", (p) => { const w = p.website || p["contact:website"]; return w && link(w, w.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "")); }],
@@ -136,6 +141,8 @@ const DERIVED = {
   route: "from the from, via and to tags",
   address: "from the addr:* tags",
   hours: "opening_hours",
+  artist: "artist_name",
+  where: "defibrillator:location",
   website: (p) => !p.website && "contact:website",
   phone: (p) => !p.phone && "contact:phone",
   routes: "route_ref",
@@ -157,6 +164,8 @@ export function summarize(props, { catalog, fields = [], colorBy = "" } = {}) {
   const title = titleOf(props._name ? { ...p, _name: props._name } : p);
   const kind = kindName(catalog, p);
   const rows = [];
+  // (A plugin's row and one of these of the same name, "population": the plugin's.)
+  const own = new Set(), fixed = new WeakSet();
   // Plugins' facts (js/map/plugins/): a row each where shown, after the route
   // row ("top") or at the end.
   const pluginRows = (where) => {
@@ -167,17 +176,19 @@ export function summarize(props, { catalog, fields = [], colorBy = "" } = {}) {
       const v = f.value ? f.value(props) : props[f.prop];
       // A number field: its number, or "no data" (js/map/plugins/index.js).
       const n = f.shown ? f.shown(v, props) : null;
-      if (n !== null) { rows.push(f.why ? [f.label, esc(n), f.why] : [f.label, esc(n)]); continue; }
+      if (n !== null) { own.add(f.label); rows.push(f.why ? [f.label, esc(n), f.why] : [f.label, esc(n)]); continue; }
       if (v === undefined || v === null || v === "") continue;
       const html = f.format ? f.format(v, props) : (() => { const c = f.classes?.find((c) => c.value === v); return c ? esc(c.text || c.label) : esc(v); })();
-      if (html) rows.push(f.why ? [f.label, html, f.why] : [f.label, html]);
+      if (html) { own.add(f.label); rows.push(f.why ? [f.label, html, f.why] : [f.label, html]); }
     }
   };
   for (const [label, fn] of ROWS) {
     const v = fn(p, title);
     if (v) {
       const from = typeof DERIVED[label] === "function" ? DERIVED[label](p) : DERIVED[label];
-      rows.push(from ? [label, v, from] : [label, v]);
+      const row = from ? [label, v, from] : [label, v];
+      fixed.add(row);
+      rows.push(row);
     }
     if (label === "route") pluginRows("top");
   }
@@ -193,7 +204,7 @@ export function summarize(props, { catalog, fields = [], colorBy = "" } = {}) {
   if (props._area) rows.push(["area", formatArea(props._area), `measured from its shape${isOsm ? " in OpenStreetMap" : ""}`]);
   pluginRows("end");
   const tags = Object.entries(p).sort(([a], [b]) => a.localeCompare(b));
-  return { title, kind, rows, tags, osm: isOsm && id ? { type, id } : null };
+  return { title, kind, rows: rows.filter((r) => !(fixed.has(r) && own.has(r[0]))), tags, osm: isOsm && id ? { type, id } : null };
 }
 
 /** The popup's HTML. `head`: an optional line above it (e.g. the layer). */

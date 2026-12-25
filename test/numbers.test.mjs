@@ -156,3 +156,9 @@ test("no elevation on buildings (Tokyo's have their ground's)", async () => {
   const { fields } = await panel({ tags: { building: "apartments" } }, [1, 2, 3].map((i) => place({ building: "apartments", ele: "30", "building:levels": String(i) })));
   assert.deepEqual(fields.filter((x) => x.plugin === "numbers").map((x) => x.key), ["numbers.storeys"]);
 });
+
+test("a plugin's row and the popup's own of the same name: once (population)", async () => {
+  const fs = [1, 2, 3].map((i) => place({ name: `T${i}`, place: "town", population: String(1000 * i) }));
+  const { fields } = await panel({ tags: { place: "town" } }, fs);
+  assert.deepEqual(summarize(fs[0].properties, { fields }).rows.filter((r) => r[0] === "population").map((r) => r[1]), ["1,000 people"]);
+});
