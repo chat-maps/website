@@ -13,6 +13,7 @@ use serde_json::{value::RawValue, Value};
 use std::borrow::Cow;
 use crate::few::{By, Left};
 use std::collections::{VecDeque, HashMap, HashSet};
+use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 use std::sync::{Arc, Mutex};
 
 const THEMES: usize = 7;
@@ -278,11 +279,13 @@ const PIECES_MOST: usize = 4;
 const SCAN_MOST: usize = 8;
 /// A request, as bytes read; and what's this near is read as one (js/goblin/index.js REQUEST, GAP).
 const REQUEST: u64 = 32_768;
-/// (The copy's root, as it's stored.)
+/// (The copy's root, as it's stored. The page reads it as it opens.)
 const ROOT_BYTES: u64 = 47_000;
 /// A join's boxes: rows held of a box this wide or more round them, in degrees, and not of one wider.
 const HOLD: f64 = 0.02;
 const HOLD_MOST: f64 = 1.0;
+/// (A box that took no more than this to read: two requests, and little in them.)
+const CHEAP: u64 = 100_000;
 /// (About how many tiles a piece lists, at most.)
 const PIECE_TILES: usize = 100;
 const BLOCK_BYTES: u64 = 5_000;
@@ -316,6 +319,8 @@ pub struct Data {
     huge: Mutex<HashMap<u64, Arc<Bigs>>>,
     /// What's been read of the tiles, the copy and its pieces, by where it starts: free to read again.
     seen: [Mutex<HashSet<u64>>; 3],
+    /// And what they've cost to read, in all.
+    taken: AtomicU64,
     tags: Option<TagParts>,
     tags_root: Once<tagindex::Root>,
     lists: Mutex<HashMap<u64, Arc<Vec<TileAt>>>>,
@@ -331,7 +336,17 @@ struct Asked {
     ring: bool,
     tiles: Arc<Mutex<HashMap<u64, Arc<Vec<Row>>>>>,
     /// (Not of a region's cut, on disk: rows of a box round one asked for.)
-    boxes: Arc<Mutex<Vec<([f64; 4], Arc<Vec<Row>>)>>>,
+    boxes: Arc<Mutex<Held>>,
+}
+/// Rows by the box they're all of those in, and how wide the next box is at least, in degrees.
+struct Held {
+    boxes: Vec<([f64; 4], Arc<Vec<Row>>)>,
+    wide: f64,
+}
+impl Default for Held {
+    fn default() -> Held {
+        Held { boxes: Vec::new(), wide: HOLD }
+    }
 }
 const ASKED_KEPT: usize = 4;
 const HELD_ROWS: usize = 400_000;
@@ -360,7 +375,7 @@ impl Data {
             (cell, at - len, len)
         }).collect();
         let (kinds, tag_parts) = i.kinds.filter(|_| i.region.is_none()).map_or((None, None), |k| (k.root, k.tags));
-        Ok(Data { host, dicts: Dicts::default(), zoom, file: i.tiles.pieces.file, pieces, starts, kinds, columns: i.columns.and_then(|c| c.columns()).filter(|_| i.region.is_none()), ahead: Default::default(), needs: Default::default(), huge: Default::default(), seen: Default::default(), tags: tag_parts, tags_root: Once::default(), region: i.region, themes: i.themes, kind_keys: i.kind_keys, root: Once::default(), lists: Default::default(), asked: Default::default(), ids: [i.nodes, i.ways, i.relations], all: Once::default() })
+        Ok(Data { host, dicts: Dicts::default(), zoom, file: i.tiles.pieces.file, pieces, starts, kinds, columns: i.columns.and_then(|c| c.columns()).filter(|_| i.region.is_none()), ahead: Default::default(), needs: Default::default(), huge: Default::default(), seen: Default::default(), taken: AtomicU64::new(0), tags: tag_parts, tags_root: Once::default(), region: i.region, themes: i.themes, kind_keys: i.kind_keys, root: Once::default(), lists: Default::default(), asked: Default::default(), ids: [i.nodes, i.ways, i.relations], all: Once::default() })
     }
 
     /// These ranges of the pack ([start, bytes]), unpacked: read together, each across its parts
@@ -384,6 +399,7 @@ impl Data {
             of.push(first..want.len());
         }
         let got = self.host.read_all(&want)?;
+        self.dicts.ready(&*self.host, of.iter().map(|r| &got[r.start][..]))?;
         of.into_par_iter().map(|r| match &got[r] {
             [one] => unpack(&*self.host, &self.dicts, one),
             many => unpack(&*self.host, &self.dicts, &many.concat()),
@@ -453,29 +469,34 @@ impl Data {
 
     /// The rows in a box, from those held of one round it, read now if none is: a join asks for a
     /// box after a box, each near the last. None: too big to.
-    fn held(&self, boxes: &Mutex<Vec<([f64; 4], Arc<Vec<Row>>)>>, tags: &[Tag], area: &Area, points: &[f64; 4]) -> Res<Option<Vec<Row>>> {
+    fn held(&self, held: &Mutex<Held>, tags: &[Tag], area: &Area, points: &[f64; 4]) -> Res<Option<Vec<Row>>> {
         let b = &area.bbox;
         let wide = (b[2] - b[0]).max(b[3] - b[1]);
         if wide > HOLD_MOST / 2.0 {
             return Ok(None);
         }
-        let mut boxes = boxes.lock().unwrap();
+        let mut held = held.lock().unwrap();
         let of = |rows: &[Row]| Some(rows.iter().filter(|r| r.in_box(b, points)).cloned().collect());
-        if let Some((_, rows)) = boxes.iter().find(|h| b[0] >= h.0[0] && b[1] >= h.0[1] && b[2] <= h.0[2] && b[3] <= h.0[3]) {
+        if let Some((_, rows)) = held.boxes.iter().find(|h| b[0] >= h.0[0] && b[1] >= h.0[1] && b[2] <= h.0[2] && b[3] <= h.0[3]) {
             return Ok(of(rows));
         }
-        let size = HOLD * 2f64.powi((wide / HOLD).log2().ceil().max(0.0) as i32);
+        let size = held.wide * 2f64.powi((wide / held.wide).log2().ceil().max(0.0) as i32);
+        let before = self.taken.load(Relaxed);
         let round = [(b[0] / size).floor() * size, (b[1] / size).floor() * size, (b[2] / size).ceil() * size, (b[3] / size).ceil() * size];
         let near = Area { bbox: round, outline: None, ring: area.ring };
         let rows = match self.by_kind(tags, &near, &ANYWHERE)? {
             Some(rows) => rows,
             None => once(self.in_tiles(&self.tiles(&near)?, tags, &near, &ANYWHERE)?.into_iter().flatten()),
         };
-        if boxes.iter().map(|h| h.1.len()).sum::<usize>() > HELD_ROWS {
-            boxes.clear();
+        // (Little to read: the next, a bigger one, not a request for each.)
+        if self.taken.load(Relaxed) - before <= CHEAP {
+            held.wide = (size * 2.0).min(HOLD_MOST);
+        }
+        if held.boxes.iter().map(|h| h.1.len()).sum::<usize>() > HELD_ROWS {
+            held.boxes.clear();
         }
         let found = of(&rows);
-        boxes.push((round, Arc::new(rows)));
+        held.boxes.push((round, Arc::new(rows)));
         Ok(found)
     }
 
@@ -524,7 +545,7 @@ impl Data {
             Some(tiles) => {
                 let parts = self.parts_wanted(&tiles, tags, area)?;
                 let cost = self.cost(TILES, &parts.concat());
-                if cost <= if self.root.has() { REQUEST } else { ROOT_BYTES + 2 * REQUEST } {
+                if cost <= if self.root.has() || cfg!(target_arch = "wasm32") { REQUEST } else { ROOT_BYTES + 2 * REQUEST } {
                     return Ok(None);
                 }
                 cost
@@ -626,6 +647,7 @@ impl Data {
         n
     }
     fn saw(&self, of: usize, list: &[(u64, u64)]) {
+        self.taken.fetch_add(self.cost(of, list), Relaxed);
         self.seen[of].lock().unwrap().extend(list.iter().map(|r| r.0));
     }
     fn pieces_in(&self, area: &Area) -> usize {

@@ -46,8 +46,29 @@ async function get(file, a, b, signal = stop.signal) {
   }
 }
 
-// Files read whole, once: a query's, else kept (the name index's header, read as the page opens).
+// Files read whole, once: a query's, else kept (those read as the page opens, below).
 const early = new Map();
+// Files' starts on their way, read as the page opens: how much of each, and the promise of it.
+const coming = new Map();
+
+// What nearly any query reads first, each once the one before says where it is: read as the page
+// opens, not one after another by the first query. (One failed: the query reads it itself.)
+function ahead() {
+  const none = new AbortController().signal;
+  const json = (file) => { const got = get(file, 0, null, none); early.set(file, got); return got.then((r) => JSON.parse(new TextDecoder().decode(r.body))); };
+  const start = (file, n) => { const got = get(file, 0, n, none).then(({ body }) => keep(file, 0, body)); got.catch(() => {}); coming.set(file, { n, got }); };
+  const whole = (file) => { const got = get(file, 0, null, none); got.catch(() => {}); early.set(file, got); };
+  json("index.json").then((i) => {
+    if (i.parts?.file) whole(i.parts.file);
+    if (i.region) return;
+    const pieces = i.tiles?.pieces;
+    if (pieces?.list?.[0]?.length === 1) start(pieces.file, pieces.list[0][0]); // (the shallow tiles', in any box)
+    if (i.kinds?.root) whole(i.kinds.root);
+    if (i.dictionaries?.kinds) whole(`dicts/${i.dictionaries.kinds}.zdict`);
+  }).catch(() => {});
+  json("places/latest.json").then((p) => start(`places/${p.url.split("/").pop()}`, 16384)).catch(() => {});
+  json("boundaries/boundaries.json").catch(() => {});
+}
 
 // What's been read, kept for the queries after, and free: a file's ranges, by their start.
 // Past KEEP, those used longest ago go, to nine tenths of it.
@@ -84,6 +105,7 @@ function keep(file, a, body) {
 async function readAll(wants) {
   const mine = stop, out = new Array(wants.length), runs = [], whole = new Map();
   const by = new Map();
+  await Promise.all(wants.map(([file, at, n]) => { const c = n !== null && coming.get(file); return c && at + n <= c.n && c.got.catch(() => {}); }));
   wants.forEach(([file, at, n], i) => {
     if (n === null) whole.set(file, [...(whole.get(file) || []), i]);
     else if (!(out[i] = had(file, at, at + n))) (by.get(file) || by.set(file, []).get(file)).push([at, at + n, i]);
@@ -150,6 +172,7 @@ onmessage = async ({ data: m }) => {
       answer(new TextEncoder().encode(stopped ? "stopped" : String(e?.message || e)), true);
     }
   };
+  ahead();
   // (With the data's provenance: its OSM source and the commit it was built from.)
   try {
     const got = get("names/index.json", 0, null, new AbortController().signal);
