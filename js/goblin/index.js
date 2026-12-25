@@ -922,7 +922,15 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       refs = refs.filter((r) => given || (named(r, want) && within(r[0]) && mightHave(r[3], filter)));
       const out = [];
       const blocks = refs.filter((r) => r[4] === 0);
-      if (plan) for (const r of blocks) planned += r[2];
+      // (The tag index's: with what's between those read together, as kindReads has them,
+      // #1035: half as much again, a tag's blocks being far apart in the copy.)
+      if (plan && given) {
+        const list = [...blocks].sort((a, b) => a[1] - b[1]);
+        list.forEach(([, at, length], i) => {
+          const last = i && list[i - 1], gap = last ? at - (last[1] + last[2]) : Infinity;
+          planned += length + (gap <= GAP && partAt(files, at) === partAt(files, last[1]) ? Math.max(0, gap) : 0);
+        });
+      } else if (plan) for (const r of blocks) planned += r[2];
       if (blocks.length && !plan) {
         total += blocks.length;
         progress(done, total);
@@ -1401,6 +1409,12 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     hasTags: !!TAGS,
     // A tag's records (value "*": any value), as the tag index counts them, as of the
     // build: { records, blocks, bytes (of the copy's, to read them) }.
+    // What listing a box's (or its boxes') tiles would read first: the list's pieces that
+    // aren't read yet, bytes. Reads nothing.
+    listNeeds(bbox, boxes = null) {
+      const meets = boxes ? meetsAny(boxes) : (b) => intersects(b, bbox);
+      return pieced ? pieces.reduce((n, p) => n + (!p.tiles && meets(p.box) ? p.length : 0), 0) : 0;
+    },
     // What reading a tag's blocks (slice: [start, end] of them) would read first, its
     // index's pages not read yet, before their blocks' lengths are known: { blocks (all of
     // the tag's), these (the slice's), pages, pageBytes }. (A key alone, anywhere, can be thousands of pages.)

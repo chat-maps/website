@@ -314,12 +314,38 @@ const MAX_AHEAD = 4 * 1048576; // (bytes)
 let TAG_MIN = 2 * 1048576; // (a kind's read under it: not the index's, its pages alone a few hundred kB)
 const KIND_TILES = 64; // (a kind and another key's tag in a box of more tiles: the index, #789)
 const SOME_ROWS = 32768; // (bytes: a tile's, some thousand rows, read first for a limit with no tag)
+// (A tag the index has whole, #1035. Where listing the box's tiles alone reads LIST_DEAR or
+// more, France's, the index first: read if the tag's pages need at most RARE_PAGES and its
+// blocks RARE_BLOCKS. Elsewhere the tiles are priced first, for little; the index, whose
+// root alone is 1 MB, only looked at if they need TILES_DEAR or more.)
+let LIST_DEAR = 1048576, TILES_DEAR = 6 * 1048576;
+const RARE_PAGES = 524288, RARE_BLOCKS = 3 * 1048576;
 const TAG_FIRST = 8; // (blocks: a has_tag() with a limit, anywhere: its first read, #730)
 // ring: the rows whose shape meets the box, not only those whose point is in it (#719,
 // crosses(): js/goblin/index.js query's ring), the tiles round the box's too. Without: by
 // their points (query's points), so a feature whose point is outside the box has no huge
 // shape read for it, nor its members' (#779): its row isn't kept. Nor a routes block whose
 // rows' points miss it (#724).
+// Of a rule's tags, one the tag index has every feature with, the likeliest to be fewest
+// (pois, below): { stats: the index's of its keys (null: no index), tag: [key, value] or null }.
+async function wholeTag(rule) {
+  const stats = await readMap((g) => (g.hasTags ? g.tagKeys(Object.keys(rule)) : null));
+  if (!stats) return { stats, tag: null };
+  const fewest = ([k, v]) => (v === "*" ? stats[k].records : stats[k].records / Math.max(1, stats[k].values));
+  const [tag = null] = Object.entries(rule).filter(([k]) => stats[k]?.outside === 0).sort((a, b) => fewest(a) - fewest(b));
+  return { stats, tag };
+}
+// What reading a tag's blocks by the index would take, wherever they are: bytes, their pages
+// read to say; or Infinity, those not read, if they and 100 bytes a block (gzipped, at
+// least) are over `most`.
+async function indexNeeds([k, v], bbox, boxes, filter, most) {
+  return readMap(async (g, signal) => {
+    const p = await g.tagPlan(k, v);
+    if (p.pageBytes + 100 * p.these > most) return Infinity;
+    return (await g.query({ tagged: [k, v], bbox, ...(boxes ? { boxes } : {}), filter, shapes: false, plan: true, signal })).bytes;
+  }).catch((e) => { if (/over budget/.test(e?.message)) throw e; return Infinity; });
+}
+
 async function pois({ rules, anyKind = false, relation = null, byId = null, tagged = null, bbox, boxes, fields, ahead = false, limit = null, rank = null, ring = false, costly = false, alt = null, later: lazy = false, biggest = false }) {
   const filter = filterFor(["rules", rules]);
   // (Huge shapes and relations' shapes from their members: read only for the rows whose
@@ -380,10 +406,24 @@ async function pois({ rules, anyKind = false, relation = null, byId = null, tagg
   // round Paris, before a byte of the answer, #806. The tiles alone: a plan of under 1 MB
   // for all of France, a read about the same (Paris's: 39 MB, the copy's 38), and the
   // plan's cost is the read's, so what an error says it needs is enough.)
-  let tilesNeed = Infinity, tilesOnly = false;
-  if (tagged && anyKind && bbox && !ahead) {
+  // (But of a tag the index has every feature with, whichever reads less, #1035: cheese
+  // vending machines, 3.2 MB for the world's by the index; France's tiles 26 MB, 4 to say so.)
+  let tilesNeed = Infinity, tilesOnly = false, byIndex = false;
+  let whole = null;
+  const wholeOf = async () => (whole ||= await wholeTag(rules[0] || {}));
+  const mayIndex = tagged && anyKind && bbox && !ahead && !ring;
+  if (mayIndex && await readMap((g) => g.listNeeds(bbox, boxes)) >= LIST_DEAR) {
+    const { tag } = await wholeOf();
+    if (tag) byIndex = await indexNeeds(tag, bbox, boxes, filter, RARE_PAGES) <= Math.min(RARE_BLOCKS, budget - spent);
+  }
+  if (tagged && anyKind && bbox && !ahead && !byIndex) {
     const p = await readMap((g, signal) => g.query({ bbox, ...(boxes ? { boxes } : {}), filter, points: true, shapes: false, plan: true, copy: false, signal })).catch((e) => { if (/over budget/.test(e?.message)) throw e; return null; });
-    if (p && spent + p.bytes <= budget) { tagged = null; tilesOnly = true; }
+    if (p && mayIndex && p.bytes >= TILES_DEAR && (await wholeOf()).tag) {
+      const most = Math.min(p.bytes, budget - spent);
+      byIndex = await indexNeeds(whole.tag, bbox, boxes, filter, most / 8) < most;
+    }
+    if (byIndex) tilesNeed = p.bytes;
+    else if (p && spent + p.bytes <= budget) { tagged = null; tilesOnly = true; }
     else if (p) {
       tilesNeed = p.bytes;
       // (Over, the tiles alone: the copy for its themes may fit, if the rest of the tiles
@@ -407,12 +447,9 @@ async function pois({ rules, anyKind = false, relation = null, byId = null, tagg
   // till they have the rows; refused only if they have fewer.
   let short = null;
   if (tagged && anyKind && !ahead) {
-    const rule = rules[0] || {};
-    const stats = await readMap((g) => (g.hasTags ? g.tagKeys(Object.keys(rule)) : null));
+    const { stats, tag } = await wholeOf();
     if (stats) {
-      const fewest = ([k, v]) => (v === "*" ? stats[k].records : stats[k].records / Math.max(1, stats[k].values));
-      const whole = Object.entries(rule).filter(([k]) => stats[k]?.outside === 0).sort((a, b) => fewest(a) - fewest(b));
-      if (whole.length) tagged = whole[0];
+      if (tag) tagged = tag;
       else {
         const [k] = tagged;
         const why = `the tag index doesn't have every feature with ${k}: some roads, buildings or points have it, and only their tiles do`;
@@ -606,7 +643,7 @@ async function poisKept(q) {
   return res;
 }
 // (For tests: pois() on this map's data and budget, without the worker's messages.)
-export const forTests = { pois, more, laterRows, poisKept, answers, keepBytes(n) { KEEP_BYTES = n; }, keep(n) { KEEP = n; }, forget() { answers.clear(); keptBytes = 0; }, tagMin(n) { TAG_MIN = n; }, mapFetch: (url, init) => loggedMap(url, init), spent: () => spent, readMap: (read) => readMap(read), cold(base) { this.use(null); goblin = null; goblinBase = base; }, use(g, b = Infinity) { answers.clear(); goblin = Promise.resolve(g); budget = b; spent = 0; epoch++; stopped = false; mapStop = new AbortController(); } };
+export const forTests = { pois, more, laterRows, poisKept, answers, keepBytes(n) { KEEP_BYTES = n; }, keep(n) { KEEP = n; }, forget() { answers.clear(); keptBytes = 0; }, tagMin(n) { TAG_MIN = n; }, tilesDear(list = 1048576, tiles = 6 * 1048576) { LIST_DEAR = list; TILES_DEAR = tiles; }, mapFetch: (url, init) => loggedMap(url, init), spent: () => spent, readMap: (read) => readMap(read), cold(base) { this.use(null); goblin = null; goblinBase = base; }, use(g, b = Infinity) { answers.clear(); goblin = Promise.resolve(g); budget = b; spent = 0; epoch++; stopped = false; mapStop = new AbortController(); } };
 // The map's data, read for this query (its reads counted, and stopped once it's over
 // budget: signal).
 // The map data's cache: about this much memory (#842, js/goblin/index.js estimate), not so

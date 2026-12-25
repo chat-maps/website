@@ -20,7 +20,7 @@ const { forTests } = await import("../js/sql/reader.js");
 // mostly on roads (not: refused).
 const records = [];
 const at = (i) => [-80.6 + (i % 20) * 0.01, 43.3 + Math.floor(i / 20) * 0.01];
-for (let i = 0; i < 200; i++) records.push({ t: "n", id: i + 1, tags: { amenity: "cafe", brand: "Joe", ...(i < 10 ? { surface: "paved" } : {}) }, p: at(i) });
+for (let i = 0; i < 200; i++) records.push({ t: "n", id: i + 1, tags: { amenity: "cafe", brand: "Joe", ...(i < 10 ? { surface: "paved" } : {}), ...(i % 99 === 0 ? { wifi: "slow" } : {}) }, p: at(i) });
 const square = (x, y) => ({ type: "Polygon", coordinates: [[[x, y], [x + 0.0001, y], [x + 0.0001, y + 0.0001], [x, y]]] });
 records.push({ t: "w", id: 5002, tags: { building: "yes", brand: "Joe" }, p: [-80.5, 43.4], b: [-80.5, 43.4, -80.4999, 43.4001], g: square(-80.5, 43.4) });
 for (let i = 0; i < 300; i++) { const [x, y] = at(i); records.push({ t: "w", id: 6000 + i, tags: { highway: "service", surface: "asphalt" }, g: { type: "LineString", coordinates: [[x, y], [x + 0.001, y]] } }); }
@@ -63,6 +63,39 @@ test("has_tag anywhere: a key with few strays copied whole, answered; one mostly
     assert.ok((await both({ surface: "paved" }, ["surface", "paved"], 5)).length >= 5);
     await assert.rejects(both({ surface: "paved" }, ["surface", "paved"], 20), /needs a box .*With the limit: 10 found in the tag index, of the 20 asked for/);
     await assert.rejects(both({ surface: "asphalt" }, ["surface", "asphalt"], 1), /With the limit: 0 found/);
+    // In a box (#1035): a tag the index has whole by whichever reads less, the index not even
+    // needing the tiles listed; the same rows. One it hasn't, by the tiles, whatever they cost.
+    const box = [-80.6, 43.3, -80.45, 43.45];
+    const inBox = async (rule, tagged, dear, more = {}) => {
+      const urls = [];
+      forTests.tilesDear(...dear);
+      forTests.use(await openGoblin("base", { fetch: (u, o) => { urls.push(u); return fetch(u, o); } }));
+      const { chunks: [c] } = await forTests.pois({ rules: [rule], anyKind: true, tagged, bbox: box, fields: ["osm"], ...more });
+      return { osm: c.n ? new TextDecoder().decode(c.cols.osm.bytes).split("\u0001").sort() : [], tags: urls.some((u) => /\/tags\.(\d+\.)?bin/.test(u)), tiles: urls.some((u) => /\/(tiles|columns)\.(\d+\.)?(pack|bin)/.test(u)) };
+    };
+    try {
+      const tiles = await inBox({ brand: "Joe" }, ["brand", "Joe"], [Infinity, Infinity]);
+      assert.deepEqual([tiles.tags, tiles.tiles], [false, true]);
+      assert.ok(tiles.osm.includes("w5002") && tiles.osm.length > 50 && tiles.osm.length < 201);
+      const first = await inBox({ brand: "Joe" }, ["brand", "Joe"], [0, Infinity]);
+      assert.deepEqual(first, { osm: tiles.osm, tags: true, tiles: false });
+      assert.deepEqual((await inBox({ brand: "Joe" }, ["brand", "Joe"], [Infinity, 0])).osm, tiles.osm);
+      const paved = await inBox({ surface: "*" }, ["surface", "*"], [Infinity, Infinity]);
+      assert.ok(paved.osm.length > 100);
+      for (const dear of [[0, Infinity], [Infinity, 0], [0, 0]]) assert.deepEqual((await inBox({ surface: "*" }, ["surface", "*"], dear)).osm, paved.osm);
+      // (A ring, intersects()'s: by the tiles, as the index's are by their points.)
+      assert.equal((await inBox({ brand: "Joe" }, ["brand", "Joe"], [0, 0], { ring: true })).tags, false);
+    } finally { forTests.tilesDear(); }
+    // (What the index says it needs is what it reads, what's between its blocks too.)
+    let got = 0;
+    const g2 = await openGoblin("base", { fetch: async (u, o) => { const r = await fetch(u, o); if (/\/kinds\.(\d+\.)?pack/.test(u)) got += (await r.clone().arrayBuffer()).byteLength; return r; } });
+    const tagged = { tagged: ["wifi", "slow"], bbox: box, filter: (t) => t.wifi === "slow", shapes: false };
+    const said = (await g2.query({ ...tagged, plan: true })).bytes;
+    assert.equal(got, 0);
+    await g2.query(tagged);
+    assert.ok(got > 0);
+    assert.equal(said, got);
+    assert.ok(said > (await g2.tagCount("wifi", "slow")).bytes, "blocks apart, read as one");
     // (A kind's query: the building not in it, filed under "~", not a kind's.)
     forTests.use(await openGoblin("base", { fetch }));
     const { chunks: [c] } = await forTests.pois({ rules: [{ amenity: "cafe" }], bbox: [-82, 42, -76, 46], fields: ["osm"] });
