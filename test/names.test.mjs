@@ -148,7 +148,9 @@ test("names: addresses by number and the street's first letter", async () => {
   const at = async (number, street) => addressMatches(await search.addresses(number, street, { bbox }), { number, street }).map((p) => p.label);
   assert.deepEqual(await at("35", "dekay"), ["35 Dekay Street"]);
   assert.deepEqual(await at("35", "Dekay St"), ["35 Dekay Street"]);
-  assert.deepEqual(await at("55", "queen street n"), ["55 Queen Street North"]); // in a range
+  // (A range, 54-56: its ends, not what's between, #1019.)
+  assert.deepEqual(await at("56", "queen street n"), ["56 Queen Street North"]);
+  assert.deepEqual(await at("55", "queen street n"), []);
   assert.deepEqual(await at("36", "dekay"), []);
   assert.equal(cellOf([-80.54, 43.47]), "70/93");
 });
@@ -269,9 +271,11 @@ test("names: rows written short, read back whole: kinds as numbers, places from 
   const { likeliest } = await import("../js/goblin/names.js");
   const row = (await likeliest(ix, [`8/${cellOf([-80.542, 43.4699], 8)}`], "dan")).find((r) => r.name === "Dana Porter Library"); // (the tiers table's)
   assert.deepEqual([row.x, row.y, row.kind], [...e7(-80.542, 43.4699).map(String), "amenity=library"]);
-  const dekay = (await ix.search("addrall", "35 dekay", { area: "" })).rows[0], queen = (await ix.search("addrall", "55 queen", { area: "" })).rows[0];
+  const dekay = (await ix.search("addrall", "35 dekay", { area: "" })).rows[0], queen = (await ix.search("addrall", "56 queen", { area: "" })).rows[0];
   assert.deepEqual([dekay.number, dekay.street, dekay.city], ["35", "Dekay Street", "Kitchener"]);
   assert.deepEqual([queen.number, queen.street], ["54-56", "Queen Street North"]); // a range: its number as tagged
+  // (A range's ends and itself, not what's between, #1019.)
+  for (const [q, has] of [["54 queen", true], ["54-56 queen", true], ["55 queen", false]]) assert.equal((await ix.search("addrall", q, { area: "" })).rows.some((r) => r.number === "54-56"), has, q);
   assert.ok(!addr.includes("Dekay Street") && addr.includes("54-56"));
 });
 

@@ -477,14 +477,15 @@ fn house_numbers(value: &str) -> Vec<String> {
     for part in parts {
         if let Some((a, b)) = range_of(&part) {
             let (a, b) = (a.parse::<f64>().unwrap(), b.parse::<f64>().unwrap());
+            // (A range promises only its ends, #1019: those, and itself as tagged. Not
+            // what's between: 2-16 is often one side of a street.)
             if b > a && b - a <= 50.0 {
-                let mut n = a;
-                while n <= b {
+                for n in [a, b] {
                     let mut s = String::new();
                     json::num(&mut s, n);
                     out.push(s);
-                    n += 1.0;
                 }
+                out.push(part.chars().filter(|&c| !js_ws(c)).collect());
                 continue;
             }
         }
