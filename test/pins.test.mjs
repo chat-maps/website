@@ -300,7 +300,8 @@ test("house numbers: one, a list, a range", () => {
   assert.deepEqual(houseNumbers("12B"), ["12b"]);
   assert.deepEqual(houseNumbers("404,406,408"), ["404", "406", "408"]);
   assert.deepEqual(houseNumbers("404; 406"), ["404", "406"]);
-  assert.deepEqual(houseNumbers("404-408"), ["404", "405", "406", "407", "408"]);
+  assert.deepEqual(houseNumbers("404-408"), ["404", "408", "404-408"]); // (its ends, not 405-407, #1019)
+  assert.deepEqual(houseNumbers("404 - 408; 410"), ["404", "408", "404-408", "410"]);
   assert.deepEqual(houseNumbers("1-9999"), ["1-9999"]); // not a range anyone means
 });
 

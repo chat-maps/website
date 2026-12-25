@@ -9,13 +9,14 @@ import { matchRules } from "./rules.js";
 /**
  * The house numbers an addr:housenumber value stands for, as typed but
  * lower case: "35", "12B" → ["12b"], "404,406,408" or "404;406" (a list),
- * "404-408" (a range: every number, at most 50).
+ * "404-408" (a range, at most 50: its ends and itself, "404", "408", "404-408", #1019;
+ * not what's between, which it doesn't promise).
  */
 export function houseNumbers(value) {
   const out = [];
   for (const part of String(value ?? "").toLowerCase().split(/\s*[,;]\s*/)) {
     const range = /^(\d+)\s*-\s*(\d+)$/.exec(part);
-    if (range && +range[2] > +range[1] && +range[2] - +range[1] <= 50) for (let n = +range[1]; n <= +range[2]; n++) out.push(String(n));
+    if (range && +range[2] > +range[1] && +range[2] - +range[1] <= 50) out.push(String(+range[1]), String(+range[2]), part.replace(/\s+/g, ""));
     else if (part) out.push(part.replace(/\s+/g, ""));
   }
   return out;
