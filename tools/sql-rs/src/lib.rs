@@ -19,6 +19,7 @@ mod square;
 mod tiledec;
 
 pub mod host;
+pub mod ids;
 pub mod live;
 mod columns;
 mod junctions;

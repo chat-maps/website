@@ -6,7 +6,7 @@ use crate::host::{Host, Want as Read};
 use crate::tiledec::{self, Geom, Rec, Tile, Val};
 use crate::unpack::{unpack, Dicts};
 use crate::shapes::Place;
-use crate::{columns, jsmath, kinds, mercator, tagindex, Res};
+use crate::{columns, ids::Ids, jsmath, kinds, mercator, tagindex, Res};
 use rayon::prelude::*;
 use serde::Deserialize;
 use serde_json::{value::RawValue, Value};
@@ -65,6 +65,12 @@ struct Index {
     parts: Parts,
     #[serde(default)]
     region: Option<Region>,
+    #[serde(default)]
+    nodes: Option<Ids>,
+    #[serde(default)]
+    ways: Option<Ids>,
+    #[serde(default)]
+    relations: Option<Ids>,
 }
 #[derive(Deserialize)]
 struct Tiles {
@@ -282,6 +288,9 @@ pub struct Data {
     /// The tags asked for before, and (from the second time on) each tile's rows with them: a
     /// join's inner table is asked for the same tags in a box after a box.
     asked: Mutex<Vec<Asked>>,
+    /// Where each node, way and relation is, by its id; of a region's cut, which has no such files, them all.
+    ids: [Option<Ids>; 3],
+    all: OnceLock<Res<HashMap<(u8, i64), Row>>>,
 }
 struct Asked {
     tags: Vec<Tag>,
@@ -314,7 +323,7 @@ impl Data {
             (cell, at - len, len)
         }).collect();
         let (kinds, tag_parts) = i.kinds.filter(|_| i.region.is_none()).map_or((None, None), |k| (k.root, k.tags));
-        Ok(Data { host, dicts: Dicts::default(), zoom, file: i.tiles.pieces.file, pieces, starts, kinds, columns: i.columns.and_then(|c| c.columns()).filter(|_| i.region.is_none()), ahead: Default::default(), last_may: Mutex::new(None), tags: tag_parts, tags_root: OnceLock::new(), region: i.region, themes: i.themes, kind_keys: i.kind_keys, root: OnceLock::new(), lists: Default::default(), asked: Default::default() })
+        Ok(Data { host, dicts: Dicts::default(), zoom, file: i.tiles.pieces.file, pieces, starts, kinds, columns: i.columns.and_then(|c| c.columns()).filter(|_| i.region.is_none()), ahead: Default::default(), last_may: Mutex::new(None), tags: tag_parts, tags_root: OnceLock::new(), region: i.region, themes: i.themes, kind_keys: i.kind_keys, root: OnceLock::new(), lists: Default::default(), asked: Default::default(), ids: [i.nodes, i.ways, i.relations], all: OnceLock::new() })
     }
 
     /// These ranges of the pack ([start, bytes]), unpacked: read together, each across its parts
@@ -329,7 +338,7 @@ impl Data {
             while pos < at + n {
                 let i = starts.partition_point(|&s| s <= pos).max(1) - 1;
                 let stop = (at + n).min(starts.get(i + 1).copied().unwrap_or(u64::MAX));
-                want.push(Read { file: format!("{stem}.{i}.{}", if stem == "tags" { "bin" } else { "pack" }), at: pos - starts[i], n: Some((stop - pos) as usize) });
+                want.push(Read { file: format!("{stem}.{i}.{}", if ["tags", "nodes", "ways", "relations"].contains(&stem) { "bin" } else { "pack" }), at: pos - starts[i], n: Some((stop - pos) as usize) });
                 pos = stop;
             }
             of.push(first..want.len());
@@ -391,6 +400,38 @@ impl Data {
             }
         };
         Ok(once(found.into_iter().flatten()))
+    }
+
+    /// A node (0), way (1) or relation (2) by its id, wherever it is. None: there's none.
+    pub fn by_id(&self, t: u8, id: i64) -> Res<Option<Row>> {
+        if self.region.is_some() {
+            // (Small enough to read whole, once.)
+            let all = self.all.get_or_init(|| {
+                let rows = self.query(&[], Area { bbox: ANYWHERE, outline: None, ring: false }, ANYWHERE)?;
+                Ok(rows.into_iter().map(|r| ((r.rec().t, r.rec().id), r)).collect())
+            });
+            return Ok(all.as_ref().map_err(Clone::clone)?.get(&(t, id)).cloned());
+        }
+        let stem = ["nodes", "ways", "relations"][t as usize];
+        let ids = self.ids[t as usize].as_ref().ok_or_else(|| format!("this map's data can't find {stem} by their ids alone"))?;
+        let Some(f) = ids.find(id as u64, |r| Ok(self.unpacked_of(stem, &ids.parts, &[r])?.remove(0)))? else { return Ok(None) };
+        let b = tile_box(f.zoom, f.col, f.row);
+        let [x, y] = [(b[0] + b[2]) / 2.0, (b[1] + b[3]) / 2.0];
+        let area = Area { bbox: [x, y, x, y], outline: None, ring: false };
+        let Some(tile) = self.tiles(&area)?.into_iter().find(|t| t.bbox == b) else { return Ok(None) };
+        let mut at = tile.offset + tile.head + tile.way_names;
+        let mut parts = Vec::new();
+        for (th, ps) in tile.parts.iter().enumerate() {
+            for (j, p) in ps.iter().enumerate() {
+                if th == f.theme && p.n > 0 && (f.part == 0 || ps.len() < f.part || f.part == j + 1) {
+                    parts.push((at, p.n));
+                }
+                at += p.n;
+            }
+        }
+        let bigs = if tile.big > 0 { self.bigs(&tile, &parse("a tile's head", &self.unpacked(&[(tile.offset, tile.head)])?[0])?)? } else { HashMap::new() };
+        let got = self.unpacked(&parts)?;
+        Ok(got.iter().flat_map(|raw| rows_of(raw, &[], &bigs, &ANYWHERE, &ANYWHERE)).find(|r| r.rec().t == t && r.rec().id == id))
     }
 
     /// The rows by the by-kind copy, if it has them all and the area's big enough; else None.
@@ -609,6 +650,9 @@ fn point_of(r: &Rec, huge: Option<&Vec<Big>>) -> Pt {
     r.g.as_ref().or(r.o.as_ref()).and_then(label_of).or(r.p).or_else(middle).unwrap_or([0.0, 0.0])
 }
 
+fn tile_box(zoom: u32, col: i64, row: i64) -> [f64; 4] {
+    mercator::bbox_from_box(&mercator::tile_bounds(zoom, col, row)).map(|v| jsmath::round(v * 1e5) / 1e5)
+}
 /// A piece of the tile list (js/goblin/tilesbin.js decodePiece, with its packs' parts).
 fn tiles_of(b: &[u8]) -> Option<Vec<TileAt>> {
     let mut p = 0;
@@ -656,7 +700,7 @@ fn tiles_of(b: &[u8]) -> Option<Vec<TileAt>> {
         v[0] = (0..k).map(|_| Part { n: get(), ..Part::default() }).collect();
         v
     }).collect();
-    let boxes: Vec<[f64; 4]> = (0..n).map(|i| mercator::bbox_from_box(&mercator::tile_bounds(zooms[i], cols[i], rows[i])).map(|v| jsmath::round(v * 1e5) / 1e5)).collect();
+    let boxes: Vec<[f64; 4]> = (0..n).map(|i| tile_box(zooms[i], cols[i], rows[i])).collect();
     let blocks: Vec<Vec<u64>> = (1..themes).map(|_| (0..n).map(|_| get()).collect()).collect();
     for (i, parts) in parts.iter_mut().enumerate() {
         for th in 1..themes {
