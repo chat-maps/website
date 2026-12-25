@@ -183,8 +183,6 @@ const LEVEL: i32 = 6;
 // (The addrst table's: its rows' numbers and places ("1,3279,1650 2,…") a sixth smaller
 // at 15, the other tables' 2-3%; as quick to read.)
 const ADDRST_LEVEL: i32 = 15;
-const KIND_MIN: usize = 20;
-const KIND_EVERY: usize = 20;
 
 // ---------- JS's string semantics ----------
 
@@ -1336,24 +1334,25 @@ fn sort16(v: &mut [String]) {
     v.par_sort_unstable_by(|a, b| cmp16(a, b));
 }
 
-/// The kinds of the most names, commonest first (at most 36²), and their codes.
+/// Kinds written as numbers (base 36), each its place in a list that's the same for every
+/// build (#1072): not counted from the build's own rows, commonest first, as before, when an
+/// edit that had two kinds swap places changed every block with either.
 struct Kinds {
-    list: Option<Vec<String>>,
+    list: Vec<String>,
     code: FxHashMap<String, String>,
 }
-fn count_kinds(count: &mut FxHashMap<String, usize>, rows: &[String]) {
-    for r in rows {
-        if let Some(k) = r.split('\t').nth(3).filter(|k| !k.is_empty()) {
-            *count.entry(k.to_string()).or_default() += 1;
-        }
-    }
-}
-/// The kinds of address rows (as rows_of makes them, "…y\x1ew1a2b\x1ebuilding=house").
-fn count_addr_kinds(count: &mut FxHashMap<String, usize>, rows: &[String]) {
-    for r in rows {
-        if let Some(k) = r.split(ID_MARK).nth(2).filter(|k| !k.is_empty()) {
-            *count.entry(k.to_string()).or_default() += 1;
-        }
+/// The names' kinds and the address rows' (index.json's kinds, addrkinds). A kind on neither
+/// is written in full, which reads back the same: a new one needn't be added, and costs a
+/// few bytes a block. To add some, put them at the end: a line moved or taken out changes
+/// every block with that kind, or one after it. (Made from the planet builds' own lists of
+/// December 2026, commonest first. Without a list at all, Ontario's name index is 4.1%
+/// bigger; with its own counts, 0.1%.)
+const NAME_KINDS: &str = include_str!("namekinds.txt");
+const ADDR_KINDS: &str = include_str!("addrkinds.txt");
+impl Kinds {
+    fn of(list: &str) -> Kinds {
+        let list: Vec<String> = list.lines().map(String::from).collect();
+        Kinds { code: list.iter().enumerate().map(|(i, k)| (k.clone(), base36(i))).collect(), list }
     }
 }
 fn base36(mut n: usize) -> String {
@@ -1369,14 +1368,6 @@ fn base36(mut n: usize) -> String {
     s.reverse();
     String::from_utf8(s).unwrap()
 }
-fn set_kinds(kinds: &mut Kinds, count: FxHashMap<String, usize>, min: usize) {
-    let mut list: Vec<(String, usize)> = count.into_iter().filter(|(_, n)| *n >= min).collect();
-    list.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| js_cmp(&a.0, &b.0)));
-    list.truncate(36 * 36);
-    kinds.code = list.iter().enumerate().map(|(i, (k, _))| (k.clone(), base36(i))).collect();
-    kinds.list = Some(list.into_iter().map(|(k, _)| k).collect());
-}
-
 // ---------- towns and QRank (Rust only) ----------
 
 /// Whether a boundary's tags are an area's (#583): not a border line, a relation of a type
@@ -2998,31 +2989,9 @@ pub fn run(src: &str, out: &str) {
         let _ = TOWNS.set(towns);
     }
 
-    let mut kinds = Kinds { list: None, code: FxHashMap::default() };
+    let kinds = Kinds::of(NAME_KINDS);
     // (And the address rows' kinds, a list of their own: index.json's addrkinds, #906.)
-    let mut addr_kinds = Kinds { list: None, code: FxHashMap::default() };
-    if multi {
-        let sample: Vec<usize> = (0..tiles.len()).filter(|k| k % KIND_EVERY == 0).collect();
-        let counts: Vec<(FxHashMap<String, usize>, FxHashMap<String, usize>)> = sample.par_iter().map(|&k| {
-            let rows = rows_of(&decode_tile(k));
-            let (mut c, mut a) = (FxHashMap::default(), FxHashMap::default());
-            count_kinds(&mut c, &rows.names);
-            count_kinds(&mut c, &rows.lines);
-            count_addr_kinds(&mut a, &rows.addrs);
-            (c, a)
-        }).collect();
-        let (mut count, mut acount) = (FxHashMap::default(), FxHashMap::default());
-        for (c, a) in counts {
-            for (k, n) in c {
-                *count.entry(k).or_default() += n;
-            }
-            for (k, n) in a {
-                *acount.entry(k).or_default() += n;
-            }
-        }
-        set_kinds(&mut kinds, count, 1);
-        set_kinds(&mut addr_kinds, acount, 1);
-    }
+    let addr_kinds = Kinds::of(ADDR_KINDS);
 
     let cross_path = std::env::var("CROSSINGS").ok().filter(|v| !v.is_empty());
     std::fs::create_dir_all(out).unwrap_or_else(|e| fail(&format!("names: {out}: {e}")));
@@ -3051,7 +3020,7 @@ pub fn run(src: &str, out: &str) {
     let mut qranks: Vec<(u32, u32, u8)> = Vec::new();
     // (Every area's starts of local cells with too many rows to read: the tiers' groups kept.)
     let mut local_full: FxHashSet<String> = FxHashSet::default();
-    let no_kinds = Kinds { list: None, code: FxHashMap::default() };
+    let no_kinds = Kinds::of("");
     for (ai, area) in areas.iter().enumerate() {
         if area.tiles.is_empty() {
             println!("area {}: no tiles", area.id);
@@ -3117,11 +3086,6 @@ pub fn run(src: &str, out: &str) {
         let (local_t, names_t) = (&mut *local_t, &mut *names_t);
         let addrcell_t = addrcell_t.as_mut();
         let addrst_t = addrst_t.as_mut();
-        if addr_kinds.list.is_none() {
-            let mut count = FxHashMap::default();
-            count_addr_kinds(&mut count, &addrs);
-            set_kinds(&mut addr_kinds, count, KIND_MIN);
-        }
         let n = std::thread::scope(|scope| {
         let (pre, cfg, no_kinds, addr_kinds) = (&pre, &cfg, &no_kinds, &addr_kinds);
         sort16(&mut addrs);
@@ -3146,11 +3110,6 @@ pub fn run(src: &str, out: &str) {
         sort16(&mut names);
         let all = with_towns(dedupe(names));
         step("names sorted", &mut ts);
-        if kinds.list.is_none() {
-            let mut count = FxHashMap::default();
-            count_kinds(&mut count, &all);
-            set_kinds(&mut kinds, count, KIND_MIN);
-        }
         let lone: FxHashMap<&str, usize> = all
             .par_iter()
             .fold(FxHashMap::default, |mut m: FxHashMap<&str, usize>, r| {
@@ -3264,29 +3223,11 @@ pub fn run(src: &str, out: &str) {
     j.push_str(",\"sidecar\":");
     json::string(&mut j, &format);
     j.push_str(",\"kinds\":");
-    match &kinds.list {
-        None => j.push_str("null"),
-        Some(l) => {
-            j.push('[');
-            for (i, k) in l.iter().enumerate() {
-                if i > 0 {
-                    j.push(',');
-                }
-                json::string(&mut j, k);
-            }
-            j.push(']');
-        }
-    }
+    j.push_str(&serde_json::to_string(&kinds.list).unwrap());
     // (Its address rows with ids, #777: addrids.)
     // (And each a thing's, with its kind, #906: addrkinds.)
-    j.push_str(",\"addrids\":true,\"addrkinds\":[");
-    for (i, k) in addr_kinds.list.as_deref().unwrap_or_default().iter().enumerate() {
-        if i > 0 {
-            j.push(',');
-        }
-        json::string(&mut j, k);
-    }
-    j.push(']');
+    j.push_str(",\"addrids\":true,\"addrkinds\":");
+    j.push_str(&serde_json::to_string(&addr_kinds.list).unwrap());
     j.push_str(",\"areas\":[");
     for (i, (id, b)) in built.iter().enumerate() {
         if i > 0 {

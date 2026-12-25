@@ -260,9 +260,9 @@ const written = (dir, table) => blocksWritten(dir, table).map((b) => b[1]).join(
 
 test("names: rows written short, read back whole: kinds as numbers, places from their cell, addresses from their key", async () => {
   const index = indexOf(out);
-  assert.ok(index.kinds.includes("amenity=cafe") && !index.kinds.includes("amenity=library"), "a common kind gets a number, a rare one doesn't");
+  assert.ok(index.kinds.includes("amenity=cafe") && index.kinds.includes("amenity=library"), "kinds get numbers");
   const names = written(out, "names"), local = written(out, "local"), addr = written(out, "addrall");
-  assert.ok(!names.includes("amenity=cafe") && names.includes("amenity=library"));
+  assert.ok(!names.includes("amenity=cafe") && !names.includes("amenity=library"));
   const [lib] = await search.like("dana p", { bbox, near });
   assert.deepEqual([lib.properties.amenity, lib.geometry.coordinates], ["library", grid(-80.542, 43.4699)]);
   const libX = String(cell(-80.542, 43.4699)[0]);
@@ -277,6 +277,26 @@ test("names: rows written short, read back whole: kinds as numbers, places from 
   // (A range's ends and itself, not what's between, #1019.)
   for (const [q, has] of [["54 queen", true], ["54-56 queen", true], ["55 queen", false]]) assert.equal((await ix.search("addrall", q, { area: "" })).rows.some((r) => r.number === "54-56"), has, q);
   assert.ok(!addr.includes("Dekay Street") && addr.includes("54-56"));
+});
+
+test("names: kinds' numbers are the same whatever a build has, and a kind with none reads back (#1072)", async () => {
+  const { openNames } = await import("../js/goblin/names.js");
+  const place = (id, name, amenity) => ({ t: "n", id, tags: { name, amenity, "addr:housenumber": String(id), "addr:street": "Main Street" }, p: [-80.5 + id * 1e-3, 43.45] });
+  const build = (kinds) => sidecar(kinds.map((k, i) => place(i + 1, `Place ${"abcdef"[i]}`, k)));
+  // More cafés than bars, then more bars than cafés (one café now a bar).
+  const a = build(["cafe", "cafe", "bar", "quokka_sanctuary"]), b = build(["cafe", "bar", "bar", "quokka_sanctuary"]);
+  for (const list of ["kinds", "addrkinds"]) {
+    assert.deepEqual(indexOf(a)[list], indexOf(b)[list], list);
+    assert.equal(new Set(indexOf(a)[list]).size, indexOf(a)[list].length, `${list}: each once`);
+    assert.ok(indexOf(a)[list].every((k) => /^[^=\t]+=[^\t]+$/.test(k)), `${list}: key=value (a number has no "=")`);
+    assert.ok(!indexOf(a)[list].includes("amenity=quokka_sanctuary"));
+  }
+  for (const [table, key] of [["names", "place"], ["addrall", ""]]) {
+    assert.ok(written(a, table).includes("amenity=quokka_sanctuary") && !written(a, table).includes("amenity=cafe"), table);
+    const ix = await openNames("https://x.test/names", { fetch: fileFetch(a) });
+    const rows = key ? (await ix.search(table, key)).rows : (await Promise.all([1, 2, 3, 4].map((n) => ix.search(table, `${n} main`, { area: "" })))).flatMap((r) => r.rows);
+    assert.deepEqual([...new Set(rows.map((r) => r.kind))].sort(), ["amenity=bar", "amenity=cafe", "amenity=quokka_sanctuary"], table);
+  }
 });
 
 test("names: a names row says which tag its name is from, and its thing's id; the other tables, neither (#564)", async () => {
