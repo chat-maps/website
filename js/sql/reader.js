@@ -585,26 +585,28 @@ async function morePois(scan) {
   const rest = fc.features.filter((f) => !scan.seen.has(f.id));
   return { scan: scan.id, chunks: [poiChunk(rest, scan.pois)], fields, done: true, areas: scan.areas, read: scan.areas, unit: "box" };
 }
-// The last few whole answers of pois(), by what was asked: a query run again with another
+// The last whole answers of pois(), by what was asked: a query run again with another
 // select, group by or order, its rows and columns the same, has them at once, not made again
-// (72,000 roads: ~170 ms, #814). Big ones only: a join asks for thousands of small ones.
-const KEEP = 4, KEEP_ROWS = 2000;
+// (72,000 roads: ~170 ms, #814). Small ones too: a join's, one for each of its first table's
+// rows (homes round each of Waterloo's 19 stations: 120 of a rerun's 160 ms, made again).
+let KEEP = 256;
 let KEEP_BYTES = 64 * 1048576; // (all of them)
 const answers = new Map(); // what was asked -> { res, bytes }, the last used last
+let keptBytes = 0;
 async function poisKept(q) {
   const key = JSON.stringify(q), was = answers.get(key);
   if (was) { answers.delete(key); answers.set(key, was); return was.res; }
   const res = await pois(q);
-  if (!res.done || !(res.chunks?.[0].n >= KEEP_ROWS)) return res;
+  if (!res.done || !res.chunks?.[0]) return res;
   const bytes = Object.values(res.chunks[0].cols).reduce((n, c) => n + (c.byteLength ?? c.bytes.length + c.starts.byteLength), 0);
   if (bytes > KEEP_BYTES) return res;
   answers.set(key, { res, bytes });
-  let all = [...answers.values()].reduce((n, a) => n + a.bytes, 0);
-  for (const [k, a] of answers) { if (answers.size <= KEEP && all <= KEEP_BYTES) break; answers.delete(k); all -= a.bytes; }
+  keptBytes += bytes;
+  for (const [k, a] of answers) { if (answers.size <= KEEP && keptBytes <= KEEP_BYTES) break; answers.delete(k); keptBytes -= a.bytes; }
   return res;
 }
 // (For tests: pois() on this map's data and budget, without the worker's messages.)
-export const forTests = { pois, more, laterRows, poisKept, answers, keepBytes(n) { KEEP_BYTES = n; }, tagMin(n) { TAG_MIN = n; }, mapFetch: (url, init) => loggedMap(url, init), spent: () => spent, readMap: (read) => readMap(read), cold(base) { this.use(null); goblin = null; goblinBase = base; }, use(g, b = Infinity) { answers.clear(); goblin = Promise.resolve(g); budget = b; spent = 0; epoch++; stopped = false; mapStop = new AbortController(); } };
+export const forTests = { pois, more, laterRows, poisKept, answers, keepBytes(n) { KEEP_BYTES = n; }, keep(n) { KEEP = n; }, forget() { answers.clear(); keptBytes = 0; }, tagMin(n) { TAG_MIN = n; }, mapFetch: (url, init) => loggedMap(url, init), spent: () => spent, readMap: (read) => readMap(read), cold(base) { this.use(null); goblin = null; goblinBase = base; }, use(g, b = Infinity) { answers.clear(); goblin = Promise.resolve(g); budget = b; spent = 0; epoch++; stopped = false; mapStop = new AbortController(); } };
 // The map's data, read for this query (its reads counted, and stopped once it's over
 // budget: signal).
 // The map data's cache: about this much memory (#842, js/goblin/index.js estimate), not so

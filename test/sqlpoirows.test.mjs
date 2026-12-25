@@ -64,28 +64,42 @@ test("pois' rows: the same with the tags apart, every field; the build's own mar
   });
 });
 
-test("poisKept: a big answer again at once; another's fields, box or tag, or a small one's, read", async () => {
+test("poisKept: an answer again at once, big or small; another's fields, box or tag, read", async () => {
   await withGoblin(async (g) => {
     let n = 0;
     forTests.use({ ...g, query: (o) => (n++, g.query(o)) });
+    forTests.forget();
     const q = { rules: [{ amenity: "bench" }], bbox, fields: ["osm", "x", "y"] };
     const a = await forTests.poisKept(q);
     assert.equal(a.chunks[0].n, 2500);
     const was = n;
     assert.equal(await forTests.poisKept({ ...q }), a);
     assert.equal(n, was);
-    for (const other of [{ fields: ["osm", "x", "y", "name"] }, { bbox: [-80.6, 43.3, -80.3, 43.59] }, { rules: [{ highway: "*" }] }, { rules: [{ highway: "*" }] }]) { const at = n; await forTests.poisKept({ ...q, ...other }); assert.ok(n > at, JSON.stringify(other)); }
-    assert.equal(forTests.answers.size, 3);
-    // (Four at most, the least lately asked for gone.)
+    for (const other of [{ fields: ["osm", "x", "y", "name"] }, { bbox: [-80.6, 43.3, -80.3, 43.59] }, { rules: [{ highway: "*" }] }]) { const at = n; await forTests.poisKept({ ...q, ...other }); assert.ok(n > at, JSON.stringify(other)); }
+    assert.equal(forTests.answers.size, 4);
+    // (A small one's too, as a join asks: homes round a station.)
+    const small = { ...q, bbox: [-80.523, 43.47, -80.52, 43.473] };
+    const s1 = await forTests.poisKept(small);
+    assert.ok(s1.chunks[0].n < 100, String(s1.chunks[0].n));
+    const at = n;
+    assert.equal(await forTests.poisKept({ ...small }), s1);
+    assert.equal(n, at);
+    // (So many at most, the least lately asked for gone.)
+    forTests.keep(3);
     await forTests.poisKept(q);
     for (const s of [43.58, 43.57]) await forTests.poisKept({ ...q, bbox: [-80.6, 43.3, -80.3, s] });
-    assert.equal(forTests.answers.size, 4);
+    assert.equal(forTests.answers.size, 3);
     assert.equal(await forTests.poisKept(q), a);
+    const gone = n;
+    await forTests.poisKept(small);
+    assert.ok(n > gone);
+    forTests.keep(256);
     // (Nor more than so many bytes.)
     forTests.use(g);
     forTests.keepBytes(1000);
     await forTests.poisKept(q);
-    assert.equal(forTests.answers.size, 0);
+    assert.ok(!forTests.answers.has(JSON.stringify(q)));
     forTests.keepBytes(64 * 1048576);
+    forTests.forget();
   });
 });
