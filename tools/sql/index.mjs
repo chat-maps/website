@@ -24,7 +24,7 @@ export { toCSV, toGeoJSON } from "../../js/sql/export.js";
  *  cut's [w, s, e, n], else null. */
 export async function openSql({ cut = null, goblin = LIVE_GOBLIN, names = LIVE_NAMES } = {}) {
   const dir = cut && resolve(cut);
-  const box = dir ? JSON.parse(await readFile(`${dir}/region.json`, "utf8")).bbox : null;
+  const box = dir ? JSON.parse(await readFile(`${dir}/region.json`, "utf8").catch(() => { throw new Error(`not a region's cut (no region.json): ${cut}`); })).bbox : null;
   const ctrl = new SharedArrayBuffer(16), data = new SharedArrayBuffer(4 << 20);
   const { port1, port2 } = new MessageChannel();
   const start = (file) => new Worker(new URL("worker.mjs", import.meta.url), { workerData: { module: new URL(`../../js/sql/${file}`, import.meta.url).href, cut: dir } });

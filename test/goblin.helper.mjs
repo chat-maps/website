@@ -2,6 +2,7 @@
 // once a test file (cargo's own lock keeps test files building it at once in step; a no-op
 // when it's built), or GOBLIN_RS: a goblin-rs built already.
 import { execFileSync } from "node:child_process";
+import { deflateRawSync } from "node:zlib";
 
 const root = new URL("..", import.meta.url).pathname;
 let bin = process.env.GOBLIN_RS;
@@ -47,4 +48,21 @@ export async function onCells(r) {
   const { toCell, fromCell } = await import("../js/goblin/codec.js");
   const on = (p) => fromCell(...toCell(p));
   return { ...r, ...(r.p && { p: on(r.p) }), ...(r.b && { b: [...on(r.b.slice(0, 2)), ...on(r.b.slice(2))] }) };
+}
+// A data-places cell file (its src/cells.js) of these place lines, all in the one cell of
+// zoom 0, as data-places' build writes it.
+export function cellFile(lines) {
+  const uints = (...vs) => vs.flatMap((v) => { const b = []; for (; v >= 0x80; v = Math.floor(v / 0x80)) b.push((v % 0x80) | 0x80); b.push(v); return b; });
+  const rows = lines.map((l) => l.split("\t"));
+  const columns = [rows.length, ...rows.map((r) => r.length)];
+  for (let i = 0; i < Math.max(...rows.map((r) => r.length)); i++) for (const r of rows) if (i < r.length) columns.push(r[i]);
+  const blob = deflateRawSync(columns.join("\n"));
+  const meta = Buffer.from(JSON.stringify({ format: "place-cells-1", maxZoom: 0, index: { format: "places-1", source: "osm", timestamp: "t" } }));
+  const dir = deflateRawSync(Buffer.from(uints(1, 0, blob.length)));
+  const head = Buffer.alloc(16);
+  head.write("PCEL");
+  head.writeUInt32LE(1, 4);
+  head.writeUInt32LE(meta.length, 8);
+  head.writeUInt32LE(dir.length, 12);
+  return Buffer.concat([head, meta, dir, blob]);
 }

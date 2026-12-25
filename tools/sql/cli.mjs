@@ -35,7 +35,7 @@ async function main() {
     const r = await sql.query(text, { params, ...(o.budget && { budget: +o.budget }) });
     const out = FORMATS[o.format](r);
     await new Promise((done, no) => process.stdout.write(out, (e) => (e ? no(e) : done())));
-    note(`${r.rows.length} row${r.rows.length === 1 ? "" : "s"} · ${(r.ms / 1000).toFixed(1)} s · ${(r.bytes / 1e6).toFixed(1)} MB read${sql.box ? ` · only what's in the cut: ${sql.box.join(",")}` : ""}`);
+    note(`${r.rows.length} row${r.rows.length === 1 ? "" : "s"} · ${(r.ms / 1000).toFixed(1)} s · ${(r.bytes / 1e6).toFixed(1)} MB read`);
   } finally { await sql.close(); }
 }
 main().catch((e) => { note(e.message); process.exitCode = 1; });
