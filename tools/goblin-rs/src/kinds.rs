@@ -1260,6 +1260,10 @@ impl Pack {
     }
 }
 /// The disk's space under a file's bytes given back (they read as zeros after), if it can.
+/// (Linux's alone: elsewhere, a macOS build for region cuts, kept.)
+#[cfg(not(target_os = "linux"))]
+fn punch(_f: &File, _at: u64, _len: u64) {}
+#[cfg(target_os = "linux")]
 fn punch(f: &File, at: u64, len: u64) {
     extern "C" {
         fn fallocate(fd: i32, mode: i32, offset: i64, len: i64) -> i32;

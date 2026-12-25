@@ -1,14 +1,20 @@
-# Prebuilt goblin-rs binaries for tools/goblin/fetch-goblin-rs.sh (vm-setup.sh, pipeline.sh),
-# so a new VM needn't install Rust and build it. Each is named for the git tree of
-# tools/goblin-rs it was built from (git rev-parse HEAD:tools/goblin-rs): a checkout whose
-# goblin-rs is the same finds it, whatever else changed. On the release goblin-rs-bin, as
-# goblin-rs-TREE-ARCH.zst and its .sha256; the last 20 trees' kept.
+# Prebuilt goblin-rs binaries for tools/goblin/fetch-goblin-rs.sh (vm-setup.sh, pipeline.sh)
+# and region cuts (tools/goblin/region.mjs, on a machine of anyone's: Linux or macOS), so
+# neither needs Rust. Each is named for the git tree of tools/goblin-rs it was built from
+# (git rev-parse HEAD:tools/goblin-rs): a checkout whose goblin-rs is the same finds it,
+# whatever else changed. On the release goblin-rs-bin, as goblin-rs-TREE-ARCH.zst (Linux)
+# or goblin-rs-TREE-darwin-ARCH.zst (macOS), stripped, and its .sha256; the last 20 trees'
+# kept. On a pull request, built only: nothing uploaded.
 
 name: goblin-rs binaries
 
 on:
   push:
     branches: [main]
+    paths:
+      - "tools/goblin-rs/**"
+      - ".github/workflows/goblin-rs-release.yml"
+  pull_request:
     paths:
       - "tools/goblin-rs/**"
       - ".github/workflows/goblin-rs-release.yml"
@@ -23,6 +29,7 @@ concurrency:
 
 jobs:
   release:
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - name: The release, if it's not there
@@ -35,13 +42,19 @@ jobs:
 
   build:
     needs: release
+    if: always() && (needs.release.result == 'success' || needs.release.result == 'skipped')
     strategy:
+      fail-fast: false
       matrix:
         include:
           - runner: ubuntu-22.04
             arch: x86_64
           - runner: ubuntu-22.04-arm
             arch: aarch64
+          - runner: macos-15
+            arch: darwin-aarch64
+          - runner: macos-15-intel
+            arch: darwin-x86_64
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
@@ -51,19 +64,28 @@ jobs:
         # (From its folder: its .cargo/config.toml, the CPU it's built for, is read from there.)
         run: cargo build --release --locked
         working-directory: tools/goblin-rs
-      - name: Upload
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Pack
+        # (Stripped: its debug info, for profiling a planet build, is most of it. 93 MB, 9 stripped.)
         run: |
           tree=$(git rev-parse HEAD:tools/goblin-rs)
           name=goblin-rs-$tree-${{ matrix.arch }}.zst
-          command -v zstd > /dev/null || sudo apt-get install -y -qq zstd
-          zstd -q -19 -T0 tools/goblin-rs/target/release/goblin-rs -o "$name"
-          sha256sum "$name" > "$name.sha256"
-          gh release upload goblin-rs-bin "$name" "$name.sha256" --repo "$GITHUB_REPOSITORY" --clobber
+          cp tools/goblin-rs/target/release/goblin-rs goblin-rs
+          strip goblin-rs
+          ./goblin-rs 2>&1 | grep -q '^usage: goblin-rs'
+          command -v zstd > /dev/null || { if command -v brew > /dev/null; then brew install -q zstd; else sudo apt-get install -y -qq zstd; fi; }
+          zstd -q -19 -T0 goblin-rs -o "$name"
+          if command -v sha256sum > /dev/null; then sha256sum "$name"; else shasum -a 256 "$name"; fi > "$name.sha256"
+          ls -l goblin-rs "$name"
+          echo "name=$name" >> "$GITHUB_ENV"
+      - name: Upload
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload goblin-rs-bin "$name" "$name.sha256" --repo "$GITHUB_REPOSITORY" --clobber
 
   prune:
     needs: build
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - name: Keep the last 20 trees'
