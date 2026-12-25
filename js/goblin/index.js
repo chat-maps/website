@@ -1555,6 +1555,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     // properties only what's the reader's ("@type", "@id", …): no copy of each one's tags, for
     // the SQL page's tens of thousands of rows (#814).
     async query({ tagged = null, bbox, boxes = null, filter, ring = false, everything = false, names = null, quick = false, plan = false, shapes: wantShapes = true, coarseShapes = false, members: wantMembers = false, tips = null, themes: onlyThemes = null, points = false, copy: mayCopy = true, later = false, linked = false, tagsApart = false, blocks = null, besides = false, oneBlock = null, onProgress, signal } = {}) {
+      const box = bbox, asked = boxes ? meetsAny(boxes) : (b) => intersects(b, box); // (before a cut's own)
       if (region) {
         // (A place's cut: the query's boxes, each cut to each of the outline's parts'.)
         if (regionBoxes) boxes = (boxes || [bbox]).flatMap((q) => regionBoxes.map((r) => [Math.max(q[0], r[0]), Math.max(q[1], r[1]), Math.min(q[2], r[2]), Math.min(q[3], r[3])]));
@@ -1746,8 +1747,9 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
           let assembled = r.t === "r" && r.m && !r.g && !r.o && !huge && wantShapes && !quick;
           if ((huge || assembled) && (r.o || r.p || r.b)) properties["@point"] = !r.g && r.o && !huge?.some((b) => b.kind === "o") ? labelPoint(r.o) : r.p || [(r.b[0] + r.b[2]) / 2, (r.b[1] + r.b[3]) / 2];
           // (points: a feature whose point is outside the box isn't wanted, #779: not its huge
-          // shapes, nor its members' read for its shape. Its outline or point, as without.)
-          const away = byPoints && properties["@point"] && !within([properties["@point"][0], properties["@point"][1], properties["@point"][0], properties["@point"][1]]);
+          // shapes, nor its members' read for its shape. Its outline or point, as without. The box
+          // asked for, not cut to a region's: a river that reaches in, its point outside, has one.)
+          const away = byPoints && properties["@point"] && !asked([properties["@point"][0], properties["@point"][1], properties["@point"][0], properties["@point"][1]]);
           if (away) { assembled = false; stats.away = (stats.away || 0) + 1; }
           if (huge && quick) { seen.delete(key); continue; } // (for the full answer)
           // (A huge shape a region's cut left out, its coarse outline missing the cut's box:

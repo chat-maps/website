@@ -22,16 +22,18 @@ use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 use std::sync::{Arc, Mutex, OnceLock};
 
 const SCHEMA: &CStr = c"CREATE TABLE x(name TEXT, osm TEXT, tags TEXT, popularity INTEGER, size_m2 REAL, lon REAL, lat REAL, geom TEXT, shape TEXT, members TEXT, parents TEXT, junctions TEXT, _tag TEXT HIDDEN)";
+const OSM: c_int = 1;
 const TAGS: c_int = 2;
 const LON: c_int = 5;
 const LAT: c_int = 6;
 const GEOM: c_int = 7;
 const SHAPE: c_int = 8;
 const TAG: c_int = 12;
-const NEEDS: &str = "pois needs a tag, a box or both: tags ->> 'amenity' = 'cafe', within(geom, 'Kitchener'), lon and lat ranges. (An id alone, osm = 'r9940': not in the Rust engine yet)";
+const NEEDS: &str = "pois needs a tag, a box or both: tags ->> 'amenity' = 'cafe', within(geom, 'Kitchener'), lon and lat ranges. Or an id: osm = 'r9940'";
 /// (Tags, a box of points, within()'s place, intersects()'.)
 type Key = (Vec<Tag>, Option<[u64; 4]>, Option<String>, Option<String>);
 const SCANS_KEPT: usize = 8;
+const IDS_AT_ONCE: usize = 16;
 const GIVEN_KEPT: usize = 8_000_000;
 
 pub struct Engine {
@@ -110,13 +112,61 @@ impl Engine {
             let (id, label) = self.place_id(place).map_err(|e| format!("within: {e}"))?.ok_or_else(|| format!("within: no place called \"{place}\""))?;
             (id, format!(" ({label})"))
         };
-        let o = outline::by_id(&*self.host, &id).map_err(|e| format!("within: {e}"))?.ok_or_else(|| match is_id && !id.starts_with('n') {
-            true => format!("within: no outline for \"{place}\" in the boundaries: a relation's or way's own shape isn't in the Rust engine yet"),
-            false => format!("within: no outline for \"{place}\"{label}"),
-        })?;
+        let own = || if is_id && !id.starts_with('n') { self.own_outline(&id) } else { Ok(None) };
+        let o = match outline::by_id(&*self.host, &id) {
+            Ok(Some(o)) => Some(o),
+            Ok(None) => own()?,
+            // (A cut hasn't every place's outline: maybe the feature itself.)
+            Err(e) => Some(own()?.ok_or_else(|| format!("within: {e}"))?),
+        }.ok_or_else(|| format!("within: no outline for \"{place}\"{label}{}", if is_id { ": only relations' and ways' ids, and nodes' only if they're places" } else { "" }))?;
         let o = Arc::new(Place::new(o).ok_or("within: an outline that isn't an area")?);
         self.outlines.lock().unwrap().insert(k, o.clone());
         Ok(o)
+    }
+
+    /// A relation's or way's own shape as a place, if it's an area (js/sql/reader.js
+    /// relationOutline, wayOutline). None: there's no such feature, or a cut has it without its shape.
+    fn own_outline(&self, id: &str) -> Res<Option<Any>> {
+        let Some(row) = self.by_id(id)? else { return Ok(None) };
+        let r = row.rec();
+        let shape = self.shape(&row)?.and_then(|s| any_of(s.geom()));
+        if matches!(shape, Some(Any::Polygon(_) | Any::Polygons(_))) || shape.is_none() && row.huge.is_some() {
+            return Ok(shape);
+        }
+        let ty = row.tile.get(r, "type").unwrap_or_default();
+        let what = match r.t {
+            1 => "a line".into(),
+            _ if ty == "route" || row.tile.get(r, "route").is_some() => "a route".into(),
+            _ if ["multipolygon", "boundary"].contains(&&*ty) => format!("a {ty} relation whose members don't close"),
+            _ if ty.is_empty() => "a relation".into(),
+            _ => format!("a {ty} relation"),
+        };
+        Err(format!("within: {id} is {what}, not an area: for what meets it, intersects(shape, (select shape from pois where osm = '{id}'))"))
+    }
+
+    /// A feature by its OSM id. None: there's none, or it's no id.
+    fn by_id(&self, osm: &str) -> Res<Option<Row>> {
+        let (Some(t), Ok(id)) = (LETTER.iter().position(|l| osm.starts_with(l)), osm.get(1..).unwrap_or("").parse::<i64>()) else { return Ok(None) };
+        if !is_osm(osm) || osm[1..] != id.to_string() {
+            return Ok(None);
+        }
+        self.data()?.by_id(t as u8, id)
+    }
+
+    /// The features with these ids: a few looked up at a time, each being a read after a read.
+    fn by_ids(&self, ids: &[String]) -> Res<Vec<Row>> {
+        let mut out = Vec::new();
+        for some in ids.chunks(IDS_AT_ONCE) {
+            let got: Vec<_> = std::thread::scope(|s| {
+                let at: Vec<_> = some[1..].iter().map(|id| s.spawn(move || self.by_id(id))).collect();
+                let first = some.first().map(|id| self.by_id(id));
+                first.into_iter().chain(at.into_iter().map(|t| t.join().unwrap_or_else(|_| Err("a lookup by id failed".into())))).collect()
+            });
+            for r in got {
+                out.extend(r?);
+            }
+        }
+        Ok(out)
     }
 
     fn rows(&self, tags: Vec<Tag>, bbox: Option<[f64; 4]>, place: Option<String>, reach: Option<String>) -> Res<Arc<Vec<Row>>> {
@@ -169,7 +219,6 @@ impl Engine {
     /// A row's shape, read now if it's kept apart. None: it has only a point.
     pub fn shape(&self, r: &Row) -> Res<Option<Shape<'_>>> {
         let rec = r.rec();
-        let osm = || format!("{}{}", LETTER[rec.t as usize], rec.id);
         if let Some(h) = &r.huge {
             // (One a region's cut hasn't: null, as the JS engine has it.)
             if h.is_empty() {
@@ -184,9 +233,8 @@ impl Engine {
                 }
             }
         }
-        if rec.g.is_none() && rec.o.is_none() && rec.t == 2 && !rec.links.members.is_empty() {
-            return Err(format!("the shape of {}, made from its members: not in the Rust engine yet", osm()));
-        }
+        // (A relation the build could make no shape of, as its members don't close: none. The JS
+        // engine gives what lines it finds in the tiles it read, which may be a few of them.)
         let which = if rec.g.is_some() { Some(false) } else { rec.o.as_ref().map(|_| true) };
         Ok(which.map(|o| Shape::Row(r.clone(), o, std::marker::PhantomData)))
     }
@@ -396,6 +444,7 @@ impl crate::vtab::Table for Pois {
                 GEOM if op == WITHIN && !plan.contains('w') => ('w', true),
                 SHAPE if op == INTERSECTS && !plan.contains('i') => ('i', true),
                 TAGS if op == HAS_TAG => ('h', true),
+                OSM if eq && binary(info, i) && !plan.contains(['o', 'O']) => (if take_in(info, i) { 'O' } else { 'o' }, false),
                 TAG if eq && binary(info, i) => (if take_in(info, i) { 'T' } else { 't' }, true),
                 _ => continue,
             };
@@ -406,6 +455,12 @@ impl crate::vtab::Table for Pois {
         }
         let tag = plan.contains(['t', 'T', 'h']);
         let place = plan.contains(['w', 'i', 'x', 'X', 'y', 'Y']);
+        // (By its id: only with no place, whose rows are read once for a join's every id.)
+        if !place && plan.contains(['o', 'O']) {
+            ii.estimatedCost = 10.0;
+            ii.estimatedRows = 1;
+            return plan;
+        }
         let k = 1.0 + plan.len() as f64;
         ii.estimatedCost = match (tag, place) {
             (true, true) => 100.0 / k,
@@ -419,19 +474,30 @@ impl crate::vtab::Table for Pois {
 
     unsafe fn filter(self, e: &'static Engine, c: &mut Cursor, _: c_int, plan: &[u8], args: &[Value]) -> Res<()> {
         *c = Cursor::default();
-        let (mut asked, mut place, mut reach) = (Tagged::default(), None, None);
+        let (mut asked, mut place, mut reach, mut id) = (Tagged::default(), None, None, None);
         let mut b = Bounds::default();
         for (l, &v) in plan.iter().zip(args) {
             // (= NULL: no rows.)
-            if ffi::sqlite3_value_type(v) == ffi::SQLITE_NULL && *l != b'T' {
+            if ffi::sqlite3_value_type(v) == ffi::SQLITE_NULL && !b"TO".contains(l) {
                 return Ok(());
             }
             match l {
                 b'w' => place = text(v),
                 b'i' => reach = text(v),
+                b'o' => id = text(v).map(|v| vec![v]),
+                b'O' => id = Some(each_in(v)),
                 b't' | b'h' | b'T' => asked.and(*l, v),
                 _ => b.and(*l, v),
             }
+        }
+        if let Some(ids) = id.filter(|_| place.is_none() && reach.is_none() && b.0.is_none()) {
+            let rows = e.by_ids(&ids)?;
+            for (tags, by) in asked.each() {
+                let has = |r: &Row| tags.iter().all(|t| r.tile.get(r.rec(), &t.key).is_some_and(|v| t.fits(&v)));
+                c.reads.push((Arc::new(rows.iter().filter(|r| has(r)).cloned().collect()), by));
+            }
+            c.settle();
+            return Ok(());
         }
         if asked.none() && place.is_none() && reach.is_none() && b.0.is_none() {
             return Err(NEEDS.into());
