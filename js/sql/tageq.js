@@ -51,6 +51,17 @@ function tagValue(ks, i) {
   return { start: i, end: t + 3, key: keyOf(ks[t + 2].s), from: i, to: t };
 }
 const isEq = (k) => k?.s === "=" || k?.s === "==";
+// A key and a value tables.js reads as themselves (#1021): pois' tags say * for any value
+// and ~ for a part of a ;-list (has_tag, tagOf), and want a value. So a key with = or ~ in
+// it, and a value that's '', '*' or starts with ~, stay as SQLite's ->>.
+const plainKey = (k) => k != null && !/[=~]/.test(k);
+const plainValue = (v) => v !== "" && v !== "*" && !v.startsWith("~");
+// value is not null (or not null, notnull), at token j: the token after, or -1.
+function notNullAt(ks, j) {
+  if (isWord(ks[j], "IS") && isWord(ks[j + 1], "NOT") && isWord(ks[j + 2], "NULL")) return j + 3;
+  if (isWord(ks[j], "NOT") && isWord(ks[j + 1], "NULL")) return j + 2;
+  return isWord(ks[j], "NOTNULL") ? j + 1 : -1;
+}
 
 /** The SQL with each test of a tag's value (as above) as tag_is(tags, 'key=value'):
  *  value = 'v' (or 'v' = value); and value is not null (or notnull, not null) as
@@ -65,12 +76,10 @@ export function tagEqAsTagIs(sql) {
     if (!inClause[i] || !beforeOk(ks[i - 1])) continue;
     let e = tagValue(ks, i), val = null, end;
     if (e && isEq(ks[e.end]) && ks[e.end + 1]?.t === "str") [val, end] = [ks[e.end + 1], e.end + 2];
-    else if (e && isWord(ks[e.end], "IS") && isWord(ks[e.end + 1], "NOT") && isWord(ks[e.end + 2], "NULL")) end = e.end + 3;
-    else if (e && isWord(ks[e.end], "NOT") && isWord(ks[e.end + 1], "NULL")) end = e.end + 2;
-    else if (e && isWord(ks[e.end], "NOTNULL")) end = e.end + 1;
+    else if (e && notNullAt(ks, e.end) > 0) end = notNullAt(ks, e.end);
     else if (ks[i].t === "str" && isEq(ks[i + 1]) && (e = tagValue(ks, i + 2))) [val, end] = [ks[i], e.end];
     else continue;
-    if (!afterOk(ks[end]) || e.key == null || e.key.includes("=")) continue;
+    if (!afterOk(ks[end]) || !plainKey(e.key) || (val && !plainValue(unquote(val.s)))) continue;
     const tag = (val ? `${e.key}=${unquote(val.s)}` : e.key).replaceAll("'", "''");
     out += sql.slice(from, ks[i].at) + `tag_is(${sql.slice(ks[e.from].at, ks[e.to].end)}, '${tag}')`;
     from = ks[end - 1].end;
@@ -138,7 +147,7 @@ function conditions(ks) {
 }
 
 // A condition's tags, if it's only tests of one table's tags' values: value = 'v' ('v' =
-// value), value in ('v', …), or'd; or value = :param. { col: the tags column's text, tags:
+// value), value in ('v', …), value is not null (#1021: 'key=*'), or'd; or value = :param. { col: the tags column's text, tags:
 // ['key=value', …], many: whether an in or an or (one = is tagEqAsTagIs's) } or { col,
 // param: its text, key }; or null.
 function tagTests(sql, ks, a, b) {
@@ -155,8 +164,9 @@ function tagTests(sql, ks, a, b) {
   let param = null, many = parts.length > 1;
   for (let [x, y] of parts) {
     while (ks[x]?.s === "(" && closes(ks, x) === y - 1) { x++; y--; }
-    let e = tagValue(ks, x), vals = null;
+    let e = tagValue(ks, x), vals = null, any = false;
     if (e && isEq(ks[e.end]) && e.end + 2 === y && ks[e.end + 1].t === "str") vals = [ks[e.end + 1]];
+    else if (e && notNullAt(ks, e.end) === y) any = true;
     else if (e && isEq(ks[e.end]) && e.end + 2 === y && ks[e.end + 1].t === "param" && parts.length === 1) param = ks[e.end + 1].s;
     else if (ks[x].t === "str" && isEq(ks[x + 1]) && (e = tagValue(ks, x + 2)) && e.end === y) vals = [ks[x]];
     else if (e && isWord(ks[e.end], "IN") && ks[e.end + 1]?.s === "(" && ks[y - 1].s === ")" && closes(ks, e.end + 1) === y - 1) {
@@ -168,12 +178,14 @@ function tagTests(sql, ks, a, b) {
       if (!vals.length) return null;
       many = true;
     } else return null;
-    if (!e || e.key == null || e.key.includes("=")) return null;
+    if (!e || !plainKey(e.key) || vals?.some((v) => !plainValue(unquote(v.s)))) return null;
     const c = sql.slice(ks[e.from].at, ks[e.to].end);
     if (col != null && c !== col) return null;
     col = c;
     if (param) return { col, param, key: e.key };
-    for (const v of vals) tags.push(`${e.key}=${unquote(v.s)}`);
+    // (Is not null: the key with any value, #1021.)
+    if (any) tags.push(`${e.key}=*`);
+    else for (const v of vals) tags.push(`${e.key}=${unquote(v.s)}`);
   }
   return { col, tags, many };
 }

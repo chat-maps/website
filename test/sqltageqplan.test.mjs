@@ -86,6 +86,9 @@ const MANY = [
   // (A brewery with both: once.)
   [`(tags ->> 'craft' = 'brewery' or 'yes' = tags ->> 'microbrewery')`, ["craft=brewery", "microbrewery=yes"]],
   [`(tags ->> 'craft' in ('brewery') or json_extract(tags, '$.leisure') in ('park', 'pitch'))`, ["craft=brewery", "leisure=park", "leisure=pitch"]],
+  // (Is not null: the key with any value, #1021. A park with a brewery: once.)
+  [`(tags ->> 'amenity' = 'townhall' or tags ->> 'leisure' is not null)`, ["amenity=townhall", "leisure=*"]],
+  [`(tags ->> 'craft' is not null or (tags ->> 'leisure') notnull or json_extract(tags, '$.microbrewery') not null)`, ["craft=*", "leisure=*", "microbrewery=*"]],
 ];
 for (const [n, [cond, tags]] of MANY.entries()) {
   test(`${cond}: as SQLite's, a read a tag, each feature once`, () => {
@@ -98,6 +101,46 @@ for (const [n, [cond, tags]] of MANY.entries()) {
   });
 }
 
+// A key or value pois' tags read as something else (#1021): '*' any value, '~x' a part of a
+// ;-list, '' none, a key with ~ in it. Left as SQLite's ->>, alone or or'd.
+test("a value of *, ~… or '', or a key with ~: as SQLite's, not as a tag", () => {
+  const odd = [{ amenity: "*" }, { shop: "~x" }, { amenity: "" }, { "a~b": "1" }, { vending: "milk;cheese" }];
+  for (const [i, tags] of odd.entries()) {
+    const f = { osm: `n${i}`, lon: -80.5, lat: 43.45, tags };
+    feats.push(f);
+    db.exec({ sql: "insert into ref values (?, ?)", bind: [f.osm, JSON.stringify(tags)] });
+  }
+  try {
+    for (const [n, cond] of [
+      `tags ->> 'amenity' = '*'`, `(tags ->> 'amenity' = '*' or tags ->> 'leisure' = 'park')`,
+      `(tags ->> 'shop' = '~x' or tags ->> 'leisure' = 'park')`, `(tags ->> 'vending' = '~cheese' or tags ->> 'leisure' = 'park')`,
+      `(tags ->> 'amenity' = '' or tags ->> 'leisure' = 'park')`, `tags ->> 'a~b' is not null`, `(tags ->> 'a~b' is not null or tags ->> 'leisure' = 'park')`,
+    ].entries()) {
+      const sql = `select osm from pois where ${cond} and within(geom, 'O${n}') order by osm`;
+      // (Its first test, the odd one: as it was.)
+      assert.ok(tagsRewritten(db, sql).includes(cond.replace(/^\(/, "").split(" or ")[0]), sql);
+      assert.deepEqual(ran(sql), rows(refOf(sql)), sql);
+    }
+  } finally {
+    feats.splice(-odd.length);
+    db.exec("delete from ref where osm like 'n%'");
+  }
+});
+
+test("an or of tag tests with no box: each read anywhere, as the test alone is (#1021)", () => {
+  for (const [n, cond] of [
+    `(tags ->> 'amenity' = 'townhall' or tags ->> 'amenity' = 'cafe')`,
+    `(tags ->> 'craft' is not null or tags ->> 'microbrewery' is not null)`,
+  ].entries()) {
+    const sql = `select osm from pois where ${cond} order by osm`;
+    assert.match(tagsRewritten(db, sql), /_tag in/);
+    const got = ran(sql);
+    assert.deepEqual(got, rows(refOf(sql)), sql);
+    assert.ok(got.length > 0);
+    assert.ok(reads.length > 0 && reads.every((q) => q.bbox == null), JSON.stringify(reads.map((q) => q.bbox)));
+  }
+});
+
 test("= a parameter: as SQLite's, read as its tag; a number, as SQLite's (none)", () => {
   const sql = `select osm from pois where tags ->> 'amenity' = :v and within(geom, 'P') order by osm`;
   assert.deepEqual(ran(sql, { ":v": "library" }), rows(refOf(sql), { ":v": "library" }));
@@ -109,7 +152,7 @@ test("= a parameter: as SQLite's, read as its tag; a number, as SQLite's (none)"
 test("not, or with something else, a select's column: left as they are, as SQLite's", () => {
   for (const sql of [
     `select osm from pois where not tags ->> 'amenity' in ('townhall', 'cafe') and within(geom, 'K') order by osm`,
-    `select osm from pois where (tags ->> 'amenity' = 'townhall' or tags ->> 'leisure' is not null) and within(geom, 'K') order by osm`,
+    `select osm from pois where (tags ->> 'amenity' = 'townhall' or tags ->> 'leisure' is null) and within(geom, 'K') order by osm`,
     `select osm, tags ->> 'amenity' in ('townhall', 'cafe') from pois where within(geom, 'K') order by osm`,
   ]) {
     assert.equal(tagTestsAsTagCol(sql), sql);
