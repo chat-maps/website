@@ -2,6 +2,7 @@
 //! The build's by-kind copy (js/goblin/kindsroot.js, and index.js copyRefs and fromKinds): its
 //! records again, each kind's (amenity=cafe) side by side. In a big area, far less to read than
 //! every tile. A tree: a root's refs, each a box, a range of kinds and what's under it.
+use crate::few::By;
 use crate::geometry::from_cell;
 use crate::tiles::{Area, Tag, Want};
 use crate::{host, Res};
@@ -45,6 +46,9 @@ pub struct Ref {
     base: u64,
     dirs: u64,
     names: Option<(u64, u64)>,
+    /// The most its rows' size_m2 can be, as an area code, and their popularity, if the build says.
+    pub most: Option<u32>,
+    pub pop: Option<u64>,
 }
 
 struct Rd<'a>(&'a [u8]);
@@ -68,6 +72,10 @@ impl Rd<'_> {
 }
 
 impl Root {
+    /// Whether every ref says the most its rows have.
+    pub fn says(&self, by: By) -> bool {
+        match by { By::Size => self.said.most, By::Popularity => self.said.pop }
+    }
     pub fn read(raw: &[u8]) -> Res<Root> {
         let mut r = Rd(raw);
         let n = r.u()? as usize;
@@ -87,11 +95,10 @@ impl Root {
             end = at + len as i64;
             let lo = last + r.s()?;
             last = lo + r.u()? as i64;
-            for _ in 0..said.most as u8 + said.pop as u8 {
-                r.u()?;
-            }
+            let most = said.most.then(|| r.u()).transpose()?.map(|k| k as u32);
+            let pop = said.pop.then(|| r.u()).transpose()?;
             let at = at as u64 + if level > 0 { dirs } else { base };
-            Ok(Ref { bbox: [w, s, e, n], at, len, level, big: Value::Null, summary: Value::Null, base, dirs, names: Some((lo as u64, last as u64)) })
+            Ok(Ref { bbox: [w, s, e, n], at, len, level, big: Value::Null, summary: Value::Null, base, dirs, names: Some((lo as u64, last as u64)), most, pop })
         }).collect::<Res<Vec<_>>>()?;
         let mut at = 0;
         let pieces = (0..r.u()?).map(|_| { let n = r.u()?; at += n; Ok((at - n, n)) }).collect::<Res<_>>()?;
@@ -163,7 +170,7 @@ impl Ref {
             let level = n(r.get(4))?;
             let names = r.get(8).and_then(|v| Some((v.get(0)?.as_u64()?, v.get(1)?.as_u64()?)));
             let at = r.get(1)?.as_i64()? + if level > 0 { dirs } else { base } as i64;
-            Some(Ref { bbox: bbox.try_into().ok()?, at: at as u64, len: n(r.get(2))?, level, base, dirs, names, summary: r[3].take(), big: r[5].take() })
+            Some(Ref { bbox: bbox.try_into().ok()?, at: at as u64, len: n(r.get(2))?, level, base, dirs, names, most: n(r.get(9)).map(|k| k as u32), pop: n(r.get(10)), summary: r[3].take(), big: r[5].take() })
         };
         let refs = list.into_iter().map(read).collect::<Option<Vec<_>>>().ok_or("the by-kind copy: a list this can't read")?;
         Ok(refs.into_iter().filter(|r| r.may(tags, kinds, area)).collect())

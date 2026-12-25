@@ -126,3 +126,21 @@ select name, osm from names where name = 'Main Street' and within(geom, 'Vermont
 select name from names where name like 'springfield%' and kind = 'place=city' order by name, osm
 
 select x.name, p.osm from names x join pois p on p.osm = x.osm and p.tags ->> 'amenity' = 'library' and within(p.geom, 'Guelph') where x.name like '%library%' and within(x.geom, 'Guelph')
+
+-- (The most first, and any few: read till there are enough.)
+select size_m2 from pois where tags ->> 'natural' = 'water' and within(geom, 'Canada') order by size_m2 desc limit 10
+
+select popularity from pois where tags ->> 'tourism' = 'museum' and within(geom, 'France') order by popularity desc limit 10
+
+select size_m2 from pois where tags ->> 'leisure' in ('park', 'nature_reserve') and within(geom, 'Ontario') and length(name) > 0 order by size_m2 desc limit 20
+
+select count(*) from (select osm from pois where within(geom, 'England') limit 10)
+
+select count(distinct osm) from (select osm from pois where has_tag(tags, 'cuisine=ramen') limit 50)
+
+-- (By the rarer of two tags.)
+select osm from pois where tags ->> 'route' = 'bus' and has_tag(tags, 'network=TCL') and within(geom, 'France')
+
+select a.name, (select max(p.size_m2) from pois p where p.tags ->> 'leisure' = 'park' and within(p.geom, a.shape)) as biggest from pois a where a.tags ->> 'boundary' = 'administrative' and has_tag(a.tags, 'admin_level=10') and within(a.geom, 'Kitchener')
+
+select osm from pois where tags ->> 'amenity' = 'cafe' and exists (select 1 from pois s where s.tags ->> 'highway' = 'bus_stop' and within(s.geom, around(pois.geom, 100))) and within(geom, 'Kitchener')

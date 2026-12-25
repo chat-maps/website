@@ -3,6 +3,7 @@
 //! lat say what to read. What the JS engine has and this doesn't yet is an error that says so,
 //! never a different answer.
 use crate::geometry::{geometry_area, Pt};
+use crate::few::{self, By, Few, Way};
 use crate::lately::Lately;
 use crate::scan::{Made, Scan};
 use rustc_hash::FxHashMap;
@@ -38,6 +39,13 @@ type Key = (Vec<Tag>, Option<[u64; 4]>, Option<String>, Option<String>);
 const IDS_AT_ONCE: usize = 16;
 const GIVEN_KEPT: usize = 8_000_000;
 
+/// What a read that may stop early, or a sorted one, was asked: each tag-list, a box, a place, an order.
+type FewKey = (Vec<(Vec<Tag>, Option<String>)>, Option<[u64; 4]>, Option<String>, Option<By>);
+type Sorted = Arc<(Arc<Vec<Row>>, Vec<Option<String>>)>;
+/// (About what one holds, for how many are kept.)
+const FEW_ROWS: usize = 10_000;
+const LIMIT: c_int = ffi::SQLITE_INDEX_CONSTRAINT_LIMIT;
+const OFFSET: c_int = ffi::SQLITE_INDEX_CONSTRAINT_OFFSET;
 /// A read's rows, and which are whose: a join may ask it for each of many ids.
 pub struct Found {
     rows: Arc<Vec<Row>>,
@@ -82,6 +90,8 @@ pub struct Engine {
     kept: Lately<Key, Arc<Found>>,
     /// What this query has gone through by a Scan, which keeps nothing: asked again, its rows are kept.
     scanned: Mutex<Vec<Key>>,
+    few: Lately<FewKey, Arc<Mutex<Few>>>,
+    sorted: Lately<FewKey, Sorted>,
     names: Once<Names>,
     limited: AtomicBool,
     pub arms: crate::junctions::Kept,
@@ -90,7 +100,7 @@ pub struct Engine {
 
 impl Engine {
     pub fn new(host: Arc<dyn Host>) -> Engine {
-        Engine { host, data: Once::default(), places: Once::default(), outlines: Default::default(), given: Default::default(), kept: Default::default(), scanned: Default::default(), names: Once::default(), limited: AtomicBool::new(false), arms: Default::default(), near: Default::default() }
+        Engine { host, data: Once::default(), places: Once::default(), outlines: Default::default(), given: Default::default(), kept: Default::default(), scanned: Default::default(), few: Default::default(), sorted: Default::default(), names: Once::default(), limited: AtomicBool::new(false), arms: Default::default(), near: Default::default() }
     }
 
     /// The name index, read at the first asking.
@@ -224,6 +234,54 @@ impl Engine {
         }
         Ok(scan)
     }
+    /// A read that may stop early (few.rs), or None. (The same asked again: as far as it had read.)
+    fn few(&self, each: &[(Vec<Tag>, Option<String>)], bbox: Option<[f64; 4]>, place: &Option<String>, by: Option<By>, limit: Option<usize>) -> Res<Option<Arc<Mutex<Few>>>> {
+        let key: FewKey = (each.to_vec(), bbox.map(|b| b.map(f64::to_bits)), place.clone(), by);
+        if let Some(f) = self.few.get(&key).filter(|f| !f.lock().unwrap().broken) {
+            return Ok(Some(f));
+        }
+        let (b, o) = self.within(bbox, place.as_deref())?;
+        if b[0] > b[2] || b[1] > b[3] {
+            return Ok(None);
+        }
+        let area = Area { bbox: b, outline: o, ring: false };
+        let mut ways = Vec::new();
+        for (tags, said) in each {
+            let Some((left, kinds)) = self.data()?.few(tags, &area, by)? else { return Ok(None) };
+            ways.push(Way { tags: tags.clone(), said: said.clone(), kinds, left });
+        }
+        let f = Arc::new(Mutex::new(Few::new(ways, area, b, by, limit)));
+        self.few.put(key, f.clone(), FEW_ROWS);
+        Ok(Some(f))
+    }
+    /// All the rows, the most first, and the tag each was read by.
+    fn sorted(&self, each: Vec<(Vec<Tag>, Option<String>)>, bbox: Option<[f64; 4]>, place: &Option<String>, by: By, said: &mut Option<Vec<Option<String>>>) -> Res<Arc<Vec<Row>>> {
+        use rayon::prelude::*;
+        let key: FewKey = (each.clone(), bbox.map(|b| b.map(f64::to_bits)), place.clone(), Some(by));
+        let had = match self.sorted.get(&key) {
+            Some(had) => had,
+            None => {
+                let (mut seen, mut all) = (rustc_hash::FxHashSet::default(), Vec::new());
+                for (i, (tags, _)) in each.iter().enumerate() {
+                    let found = self.rows(tags.clone(), bbox, place.clone(), None)?;
+                    all.extend(found.rows.iter().filter(|r| each.len() == 1 || seen.insert((r.rec().t, r.rec().id))).map(|r| (r.clone(), i)));
+                }
+                if by == By::Size {
+                    let unsure: Vec<Row> = all.iter().filter(|r| !r.0.size_at_most().1).map(|r| r.0.clone()).collect();
+                    self.data()?.bigs_ahead(&unsure)?;
+                }
+                let most = |r: &Row| if by == By::Size { self.size(r) } else { Ok(few::popularity(r) as f64) };
+                let mut all = all.into_par_iter().map(|(r, i)| Ok((most(&r)?, r, i))).collect::<Res<Vec<_>>>()?;
+                all.par_sort_by(|a, b| b.0.total_cmp(&a.0));
+                let of = all.iter().map(|a| each[a.2].1.clone()).collect();
+                let had: Sorted = Arc::new((Arc::new(all.into_iter().map(|a| a.1).collect()), of));
+                self.sorted.put(key, had.clone(), had.1.len());
+                had
+            }
+        };
+        *said = Some(had.1.clone());
+        Ok(had.0.clone())
+    }
     /// The box that a box and a place leave, and the place.
     fn within(&self, bbox: Option<[f64; 4]>, place: Option<&str>) -> Res<([f64; 4], Option<Arc<Place>>)> {
         let mut b = bbox.unwrap_or([-180.0, -90.0, 180.0, 90.0]);
@@ -297,7 +355,7 @@ impl Engine {
         Ok(which.map(|o| Shape::Row(r.clone(), o, std::marker::PhantomData)))
     }
 
-    fn size(&self, r: &Row) -> Res<f64> {
+    pub fn size(&self, r: &Row) -> Res<f64> {
         let rec = r.rec();
         let own = r.tile.get(rec, "@size").is_some();
         if !own && r.huge.is_some() {
@@ -455,6 +513,11 @@ pub struct Cursor {
     i: usize,
     /// Or one gone through, not held.
     scan: Option<Box<Scan>>,
+    /// Or one that may stop early, and whether it has a row at i.
+    few: Option<Arc<Mutex<Few>>>,
+    more: bool,
+    /// Rows by size or popularity, of an in's values: the tag each was read by.
+    said: Option<Vec<Option<String>>>,
 }
 impl Cursor {
     /// On to a row that's there, and new.
@@ -486,9 +549,13 @@ impl crate::vtab::Table for Pois {
         true
     }
     /// t a tag (_tag =), T an in of them, h has_tag, w within, i intersects, and Bounds'.
-    unsafe fn plan(self, info: *mut ffi::sqlite3_index_info) -> String {
+    unsafe fn plan(self, e: &'static Engine, info: *mut ffi::sqlite3_index_info) -> String {
         let ii = &mut *info;
         let mut plan = String::new();
+        // (A limit is said only if every condition is taken: those that aren't ours, for SQLite
+        // to test as it would. Not with an order that isn't kept: all the rows, then.)
+        let by = self.by(e, ii);
+        let limited = (ii.nOrderBy == 0 || by.is_some()) && (0..ii.nConstraint as usize).any(|i| (*ii.aConstraint.add(i)).op as c_int == LIMIT && (*ii.aConstraint.add(i)).usable != 0);
         for i in 0..ii.nConstraint as usize {
             let c = &*ii.aConstraint.add(i);
             if c.usable == 0 {
@@ -497,6 +564,8 @@ impl crate::vtab::Table for Pois {
             let op = c.op as c_int;
             let ((up, down), eq) = (bounds(op), op == EQ);
             let (l, ours) = match c.iColumn {
+                _ if op == LIMIT => if limited { ('l', false) } else { continue },
+                _ if op == OFFSET => if limited { ('k', false) } else { continue },
                 LON if up || (eq && !plan.contains('x')) => ('x', false),
                 LON if down => ('X', false),
                 LAT if up || (eq && !plan.contains('y')) => ('y', false),
@@ -508,6 +577,7 @@ impl crate::vtab::Table for Pois {
                 // (SQLite tests it too: an exists' or a join's, found among the rows kept.)
                 0 if eq && binary(info, i) && !plan.contains('n') && ffi::sqlite3_vtab_in(info, i as c_int, -1) == 0 => ('n', false),
                 TAG if eq && binary(info, i) => (if take_in(info, i) { 'T' } else { 't' }, true),
+                _ if limited => ('k', false),
                 _ => continue,
             };
             plan.push(l);
@@ -523,8 +593,12 @@ impl crate::vtab::Table for Pois {
             ii.estimatedRows = 1;
             return plan;
         }
+        if let Some(by) = by {
+            ii.orderByConsumed = 1;
+            ii.idxNum = if by == By::Size { 1 } else { 2 };
+        }
         let named = plan.contains('n');
-        let k = (1 + plan.len() - named as usize) as f64;
+        let k = 1.0 + plan.chars().filter(|c| !"nlk".contains(*c)).count() as f64;
         ii.estimatedCost = match (tag, place) {
             (true, true) => 100.0 / k,
             (false, true) => 1e6 / k,
@@ -540,16 +614,18 @@ impl crate::vtab::Table for Pois {
         plan
     }
 
-    unsafe fn filter(self, e: &'static Engine, c: &mut Cursor, _: c_int, plan: &[u8], args: &[Value]) -> Res<()> {
+    unsafe fn filter(self, e: &'static Engine, c: &mut Cursor, order: c_int, plan: &[u8], args: &[Value]) -> Res<()> {
         *c = Cursor::default();
         let (mut asked, mut place, mut reach, mut id, mut name) = (Tagged::default(), None, None, None, None);
-        let mut b = Bounds::default();
+        let (mut b, mut limit) = (Bounds::default(), None);
         for (l, &v) in plan.iter().zip(args) {
             // (= NULL: no rows.)
-            if ffi::sqlite3_value_type(v) == ffi::SQLITE_NULL && !b"TO".contains(l) {
+            if ffi::sqlite3_value_type(v) == ffi::SQLITE_NULL && !b"TOlk".contains(l) {
                 return Ok(());
             }
             match l {
+                b'l' => limit = usize::try_from(ffi::sqlite3_value_int64(v)).ok(),
+                b'k' => {}
                 b'w' => place = text(v),
                 b'i' => reach = text(v),
                 b'o' => id = text(v).map(|v| vec![v]),
@@ -572,6 +648,19 @@ impl crate::vtab::Table for Pois {
             return Err(NEEDS.into());
         }
         let each = asked.each();
+        let by = [None, Some(By::Size), Some(By::Popularity)][order as usize];
+        if (limit.is_some() || by.is_some() && e.limited()) && reach.is_none() && id.is_none() && name.is_none() {
+            if let Some(f) = e.few(&each, b.0, &place, by, limit)? {
+                c.more = f.lock().unwrap().at(e, 0)?;
+                c.few = Some(f);
+                return Ok(());
+            }
+        }
+        if by.is_some() {
+            c.reads.push((e.sorted(each, b.0, &place, by.unwrap(), &mut c.said)?, None));
+            c.settle();
+            return Ok(());
+        }
         if let ([(tags, by)], None) = (&each[..], &reach) {
             if let Some(mut s) = e.scan(tags, by, b.0, &place)? {
                 s.settle(e)?;
@@ -596,18 +685,25 @@ impl crate::vtab::Table for Pois {
             return s.settle(e);
         }
         c.i += 1;
+        if let Some(f) = &c.few {
+            c.more = f.lock().unwrap().at(e, c.i)?;
+            return Ok(());
+        }
         c.settle();
         Ok(())
     }
     fn eof(self, c: &Cursor) -> bool {
+        if c.few.is_some() {
+            return !c.more;
+        }
         c.scan.as_ref().map_or(c.read >= c.reads.len(), |s| s.done())
     }
     fn rowid(self, c: &Cursor) -> i64 {
         if let Some(s) = &c.scan {
             return s.id().id * 4 + s.id().t as i64;
         }
-        let r = c.reads[c.read].0[c.i].rec();
-        r.id * 4 + r.t as i64
+        let of = |r: &Row| r.rec().id * 4 + r.rec().t as i64;
+        c.few.as_ref().map_or_else(|| of(&c.reads[c.read].0[c.i]), |f| of(&f.lock().unwrap().rows[c.i].0))
     }
     unsafe fn column(self, e: &'static Engine, c: &mut Cursor, ctx: Ctx, col: c_int) -> Res<()> {
         if let Some(s) = &mut c.scan {
@@ -620,7 +716,17 @@ impl crate::vtab::Table for Pois {
             }
             return Ok(());
         }
+        if let Some(f) = &c.few {
+            let f = f.lock().unwrap();
+            let (r, way) = &f.rows[c.i];
+            if col == TAG {
+                result_said(ctx, f.said(*way));
+                return Ok(());
+            }
+            return pois_column(e, r, ctx, col);
+        }
         let (rows, read_by) = &c.reads[c.read];
+        let read_by = c.said.as_ref().map_or(read_by, |s| &s[c.i]);
         if col == TAG {
             result_said(ctx, read_by.as_deref().unwrap_or(""));
             return Ok(());
@@ -668,6 +774,34 @@ impl Tagged {
     }
 }
 
+impl Pois {
+    /// The order asked for, if it's one to read in: a query's with a limit (SQLite sorts others,
+    /// and a region's cut's, whose rows are gone through and not held).
+    unsafe fn by(self, e: &Engine, ii: &ffi::sqlite3_index_info) -> Option<By> {
+        if ii.nOrderBy != 1 || !e.limited() || (*ii.aOrderBy).desc == 0 || e.data().is_ok_and(|d| d.is_cut()) {
+            return None;
+        }
+        // (By a tag's kinds: with none, or by an id, a name or what it meets, SQLite sorts.)
+        let (mut tag, mut other) = (false, false);
+        for i in 0..ii.nConstraint as usize {
+            let c = &*ii.aConstraint.add(i);
+            let op = c.op as c_int;
+            if c.usable != 0 {
+                tag |= c.iColumn == TAG && op == EQ || c.iColumn == TAGS && op == HAS_TAG;
+                other |= (c.iColumn == OSM || c.iColumn == 0) && op == EQ || op == INTERSECTS;
+            }
+        }
+        if !tag || other {
+            return None;
+        }
+        match (*ii.aOrderBy).iColumn {
+            3 => Some(By::Popularity),
+            4 => Some(By::Size),
+            _ => None,
+        }
+    }
+}
+
 /// A feature's column, by pois' schema.
 pub unsafe fn pois_column(e: &Engine, r: &Row, ctx: Ctx, col: c_int) -> Res<()> {
     let rec = r.rec();
@@ -678,7 +812,7 @@ pub unsafe fn pois_column(e: &Engine, r: &Row, ctx: Ctx, col: c_int) -> Res<()> 
         },
         1 => result_text(ctx, &format!("{}{}", LETTER[rec.t as usize], rec.id)),
         2 => result_text(ctx, &tags_json(r)),
-        3 => ffi::sqlite3_result_int64(ctx, r.tile.get(rec, "@pop").and_then(|v| v.parse().ok()).unwrap_or(0)),
+        3 => ffi::sqlite3_result_int64(ctx, few::popularity(r)),
         4 => ffi::sqlite3_result_double(ctx, e.size(r)?),
         5 => ffi::sqlite3_result_double(ctx, r.x as f64 / 1e7),
         6 => ffi::sqlite3_result_double(ctx, r.y as f64 / 1e7),

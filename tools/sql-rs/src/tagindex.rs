@@ -87,7 +87,8 @@ impl Root {
 
     /// The blocks that may have a tag, by their numbers; None: it can't say, not all the key's
     /// records being in the copy. (read: a piece of the index, unpacked.)
-    pub fn blocks(&self, t: &Tag, read: impl Fn(Span) -> Res<Vec<u8>>) -> Res<Option<Vec<u64>>> {
+    /// (some: those it has, then, if not all.)
+    pub fn blocks(&self, t: &Tag, some: bool, read: impl Fn(Span) -> Res<Vec<u8>>) -> Res<Option<Vec<u64>>> {
         // (Of a list's part: its key's own list of parts, if it has one; else any value.)
         let parts = format!("{}~", t.key);
         let (key, value) = match &t.want {
@@ -97,7 +98,7 @@ impl Root {
         };
         // (A key it hasn't: nothing says that it's nowhere.)
         let (Some(k), Some(whole)) = (self.keys.get(key), self.keys.get(&t.key)) else { return Ok(None) };
-        if k.outside > 0 || whole.outside > 0 {
+        if !some && (k.outside > 0 || whole.outside > 0) {
             return Ok(None);
         }
         let Some(value) = value else { return Rd(&read(k.blocks)?).blocks().map(Some) };

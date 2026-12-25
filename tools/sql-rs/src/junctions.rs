@@ -180,7 +180,7 @@ impl crate::vtab::Table for Junctions {
         op == WITHIN || op == HAS_TAG
     }
     /// n node =, t, T and h tags (Tagged), w within, and Bounds'.
-    unsafe fn plan(self, info: *mut ffi::sqlite3_index_info) -> String {
+    unsafe fn plan(self, _: &'static Engine, info: *mut ffi::sqlite3_index_info) -> String {
         let ii = &mut *info;
         let mut plan = String::new();
         for i in 0..ii.nConstraint as usize {

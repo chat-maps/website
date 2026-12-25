@@ -25,6 +25,7 @@ pub mod live;
 #[cfg(target_arch = "wasm32")]
 pub mod web;
 mod columns;
+mod few;
 mod junctions;
 mod kinds;
 mod lately;

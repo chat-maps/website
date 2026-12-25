@@ -11,7 +11,8 @@ use rayon::prelude::*;
 use serde::Deserialize;
 use serde_json::{value::RawValue, Value};
 use std::borrow::Cow;
-use std::collections::{HashMap, HashSet};
+use crate::few::{By, Left};
+use std::collections::{VecDeque, HashMap, HashSet};
 use std::sync::{Arc, Mutex};
 
 const THEMES: usize = 7;
@@ -233,6 +234,10 @@ impl Row {
     pub fn fits(&self, bbox: &[f64; 4], points: &[f64; 4]) -> bool {
         self.in_box(&ANYWHERE, points) && box_of(self.rec()).is_some_and(|b| meets(&b, bbox))
     }
+    /// Its size_m2, and whether that's it: else at most it, its shape to be read to say.
+    pub fn size_at_most(&self) -> (f64, bool) {
+        (jsmath::round(tiledec::size_of(&self.tile, self.rec())), self.huge.is_none() || self.tile.get(self.rec(), "@size").is_some())
+    }
     pub fn rec(&self) -> &Rec {
         &self.tile.recs[self.at]
     }
@@ -265,6 +270,8 @@ impl Area {
 /// An area of more tiles than this is read from the by-kind copy; of more of the list's pieces
 /// than this, without listing them.
 const TILES_MOST: usize = 24;
+/// (Of one of a kind's values: read from the copy in an area of more than this.)
+const CITY_TILES: usize = 8;
 const PIECES_MOST: usize = 4;
 /// Tiles held at once, of a region's cut: more are gone through some at a time.
 const SCAN_MOST: usize = 8;
@@ -272,6 +279,10 @@ const SCAN_MOST: usize = 8;
 const PIECE_TILES: usize = 100;
 const TILE_BYTES: u64 = 60_000;
 const BLOCK_BYTES: u64 = 5_000;
+/// (Of the copy to read, at least, before the tag index is looked at too: its root is 1 MB.)
+const ASK: u64 = 1_000_000;
+/// (A tile of fewer bytes than this has few rows: for a limit, not the first read.)
+const SOME_ROWS: u64 = 32_768;
 /// (The most bytes to read by the tag index of what the copy's kinds find too.)
 const RARE: u64 = 2_000_000;
 
@@ -339,6 +350,9 @@ impl Data {
 
     /// These ranges of the pack ([start, bytes]), unpacked: read together, each across its parts
     /// if it's in more than one.
+    pub fn is_cut(&self) -> bool {
+        self.region.is_some()
+    }
     fn unpacked(&self, ranges: &[(u64, u64)]) -> Res<Vec<Vec<u8>>> {
         self.unpacked_of("tiles", &self.starts, ranges)
     }
@@ -385,9 +399,6 @@ impl Data {
             return Ok(Vec::new());
         }
         let area = Area { bbox, ..area };
-        if let Some(rows) = self.by_kind(tags, &area, &points)? {
-            return Ok(rows);
-        }
         let kept = {
             let mut asked = self.asked.lock().unwrap();
             let had = asked.iter().find(|a| a.tags == tags && a.ring == area.ring).map(|a| a.tiles.clone());
@@ -399,6 +410,10 @@ impl Data {
             }
             had
         };
+        // (Asked again, for another box: a join's, whose tiles' rows are kept, not the copy's.)
+        if let Some(rows) = self.by_kind(tags, &area, &points, if kept.is_some() { TILES_MOST } else { CITY_TILES })? {
+            return Ok(rows);
+        }
         let tiles = self.tiles(&area)?;
         let found = match kept {
             None => self.in_tiles(&tiles, tags, &area, &points)?,
@@ -446,13 +461,16 @@ impl Data {
     }
 
     /// The rows by the by-kind copy, if it has them all and the area's big enough; else None.
-    fn by_kind(&self, tags: &[Tag], area: &Area, points: &[f64; 4]) -> Res<Option<Vec<Row>>> {
-        let Some(file) = &self.kinds else { return Ok(None) };
-        let near = self.pieces.iter().filter(|(cell, ..)| cell.is_none_or(|c| area.tile(&c))).count();
-        let tiles = if near > PIECES_MOST { near * PIECE_TILES } else { self.tiles(area)?.len() };
-        if tiles <= TILES_MOST {
+    fn by_kind(&self, tags: &[Tag], area: &Area, points: &[f64; 4], most: usize) -> Res<Option<Vec<Row>>> {
+        if self.kinds.is_none() {
             return Ok(None);
         }
+        let near = self.tiles_in(area)?;
+        if near <= most {
+            return Ok(None);
+        }
+        // (A city's: only for one value of a kind's key, and while that's less than its tiles.)
+        let city = near <= TILES_MOST;
         // (Everywhere: what's rare is found by the index sooner than by going down the copy.)
         let anywhere = area.outline.is_none() && area.bbox == ANYWHERE;
         if anywhere {
@@ -460,42 +478,153 @@ impl Data {
                 return Ok(Some(rows));
             }
         }
-        let root = self.root.get(|| kinds::Root::read(&unpack(&*self.host, &self.dicts, &self.host.read(file, 0, None)?)?))?;
+        let root = self.kinds_root()?;
         // (A tag with one value first: fewer kinds.)
         let has = |t: &&Tag| root.has_all(t, &self.themes, &self.kind_keys);
         let Some(by) = tags.iter().filter(has).find(|t| matches!(t.want, Want::Is(_))).or_else(|| tags.iter().find(has)) else {
             if anywhere {
                 return self.by_index(tags, area, points, u64::MAX);
             }
+            if city {
+                return Ok(None);
+            }
             let tiles = self.tiles(area)?;
             let may = self.may(&tiles, tags)?.map_or(tiles.len(), |m| m.iter().filter(|m| **m).count());
             return self.by_index(tags, area, points, may as u64 * TILE_BYTES);
         };
-        let (mut refs, kinds) = root.refs(by, tags, area, |w| self.host.read_all(w)?.iter().map(|b| unpack(&*self.host, &self.dicts, b)).collect())?;
-        let mut blocks = Vec::new();
+        if city && !matches!(by.want, Want::Is(_)) {
+            return Ok(None);
+        }
+        let (mut refs, kinds) = self.refs(root, by, tags, area)?;
+        let (mut blocks, mut ask) = (Vec::new(), tags.len() > 1 && self.tags.is_some());
         while !refs.is_empty() {
             let (dirs, own): (Vec<_>, Vec<_>) = refs.into_iter().partition(|r| r.level > 0);
             blocks.extend(own);
-            let got = self.unpacked_of("kinds", &root.starts, &dirs.iter().map(|r| (r.at, r.len)).collect::<Vec<_>>())?;
-            refs = dirs.par_iter().zip(got).map(|(r, raw)| r.under(&raw, tags, &kinds, area)).collect::<Res<Vec<_>>>()?.concat();
+            if city && dirs.iter().chain(&blocks).map(|r| r.len).sum::<u64>() > near as u64 * TILE_BYTES / 2 {
+                return Ok(None);
+            }
+            // (Another of the tags may be in far fewer: a town's buses, of all a country's.)
+            if ask && dirs.iter().chain(&blocks).map(|r| r.len).sum::<u64>() > ASK {
+                ask = false;
+                if let Some(rows) = self.by_rarer(by, tags, area, points)? {
+                    return Ok(Some(rows));
+                }
+            }
+            refs = self.refs_under(&dirs.iter().collect::<Vec<_>>(), tags, &kinds, area)?.concat();
         }
-        let got = self.unpacked_of("kinds", &root.starts, &blocks.iter().map(|r| (r.at, r.len)).collect::<Vec<_>>())?;
-        let found: Vec<Vec<Row>> = blocks.par_iter().zip(got).map(|(r, raw)| rows_of(&raw, tags, &bigs_of(&r.big), &area.bbox, points)).collect();
+        let found = self.blocks_rows(&blocks.iter().map(|r| ((r.at, r.len), &r.big)).collect::<Vec<_>>(), tags, area, points)?;
         Ok(Some(once(found.into_iter().flatten())))
+    }
+    fn kinds_root(&self) -> Res<&kinds::Root> {
+        let file = self.kinds.as_ref().ok_or("this map's data has no by-kind copy")?;
+        self.root.get(|| kinds::Root::read(&unpack(&*self.host, &self.dicts, &self.host.read(file, 0, None)?)?))
+    }
+    fn index_root(&self, ix: &TagParts) -> Res<&tagindex::Root> {
+        self.tags_root.get(|| tagindex::Root::read(&self.unpacked_of("tags", &ix.parts, &[(0, ix.root)])?[0], ix.root))
+    }
+    fn refs(&self, root: &kinds::Root, by: &Tag, tags: &[Tag], area: &Area) -> Res<(Vec<kinds::Ref>, Vec<u64>)> {
+        root.refs(by, tags, area, |w| self.host.read_all(w)?.iter().map(|b| unpack(&*self.host, &self.dicts, b)).collect())
+    }
+    /// What's under each of these refs of the copy's lists, of what may be wanted.
+    pub fn refs_under(&self, dirs: &[&kinds::Ref], tags: &[Tag], kinds: &[u64], area: &Area) -> Res<Vec<Vec<kinds::Ref>>> {
+        let got = self.unpacked_of("kinds", &self.kinds_root()?.starts, &dirs.iter().map(|r| (r.at, r.len)).collect::<Vec<_>>())?;
+        dirs.par_iter().zip(got).map(|(r, raw)| r.under(&raw, tags, kinds, area)).collect()
+    }
+    /// The rows of the copy's blocks (where each is, and its huge shapes).
+    pub fn blocks_rows(&self, blocks: &[((u64, u64), &Value)], tags: &[Tag], area: &Area, points: &[f64; 4]) -> Res<Vec<Vec<Row>>> {
+        let got = self.unpacked_of("kinds", &self.kinds_root()?.starts, &blocks.iter().map(|b| b.0).collect::<Vec<_>>())?;
+        Ok(blocks.par_iter().zip(got).map(|(b, raw)| rows_of(&raw, tags, &bigs_of(b.1), &area.bbox, points)).collect())
+    }
+    /// Where blocks are, and their huge shapes, by their numbers in the tag index.
+    pub fn indexed(&self, blocks: &[u64]) -> Res<Vec<((u64, u64), Value)>> {
+        let ix = self.tags.as_ref().ok_or("this map's data has no tag index")?;
+        let root = self.index_root(ix)?;
+        let pages = root.pages(blocks);
+        let got = self.unpacked_of("tags", &ix.parts, &pages.iter().map(|p| p.1).collect::<Vec<_>>())?;
+        Ok(pages.par_iter().zip(got).map(|(p, raw)| root.on(p.0, &raw, blocks)).collect::<Res<Vec<_>>>()?.concat())
+    }
+    /// About how many tiles an area has (counted, if they're few).
+    fn tiles_in(&self, area: &Area) -> Res<usize> {
+        let near = self.pieces.iter().filter(|(cell, ..)| cell.is_none_or(|c| area.tile(&c))).count();
+        Ok(if near > PIECES_MOST { near * PIECE_TILES } else { self.tiles(area)?.len() })
+    }
+    /// Whether all of a box is sure to be in the area.
+    pub fn all_in(&self, area: &Area, b: &[f64; 4]) -> bool {
+        let a = &area.bbox;
+        b[0] >= a[0] && b[1] >= a[1] && b[2] <= a[2] && b[3] <= a[3] && area.outline.as_ref().is_none_or(|o| o.holds(b))
+    }
+    /// What few.rs is to read for these tags in an area, a little at a time; None: all at once,
+    /// as query does (a small area, a region's cut, or an order the build doesn't say).
+    pub fn few(&self, tags: &[Tag], area: &Area, by: Option<By>) -> Res<Option<(VecDeque<Left>, Vec<u64>)>> {
+        if self.region.is_some() || area.ring || by.is_some() && tags.is_empty() {
+            return Ok(None);
+        }
+        let list = |l: Vec<Left>| Ok(Some((VecDeque::from(l), Vec::new())));
+        if !tags.is_empty() {
+            if self.kinds.is_none() || self.tiles_in(area)? <= TILES_MOST {
+                return Ok(None);
+            }
+            let root = self.kinds_root()?;
+            let has = |t: &&Tag| root.has_all(t, &self.themes, &self.kind_keys);
+            let one = tags.iter().filter(has).find(|t| matches!(t.want, Want::Is(_))).or_else(|| tags.iter().find(has));
+            let anywhere = area.outline.is_none() && area.bbox == ANYWHERE;
+            if let (Some(ix), true, None) = (&self.tags, anywhere && (tags.len() > 1 || one.is_none()), by) {
+                let index = self.index_root(ix)?;
+                let read = |s| Ok(self.unpacked_of("tags", &ix.parts, &[s])?.remove(0));
+                let mut best: Option<Vec<u64>> = None;
+                for t in tags {
+                    if let Some(b) = index.blocks(t, false, read)? {
+                        best = best.filter(|had| had.len() <= b.len()).or(Some(b));
+                    }
+                }
+                if let Some(b) = best {
+                    return list(vec![Left::Blocks(b.into())]);
+                }
+                // (Not all of any's: those there are, and only if they're too few, the rest.)
+                if one.is_none() {
+                    let some = index.blocks(&tags[0], true, read)?.unwrap_or_default();
+                    return list(vec![Left::Blocks(some.into()), Left::Whole]);
+                }
+            }
+            match one {
+                Some(t) if by.is_none_or(|by| root.says(by)) => {
+                    let (refs, kinds) = self.refs(root, t, tags, area)?;
+                    return Ok(Some((refs.into_iter().map(Left::Ref).collect(), kinds)));
+                }
+                _ if by.is_some() || anywhere => return Ok(None),
+                _ => {}
+            }
+        }
+        let mut tiles = self.tiles(area)?;
+        if !tags.is_empty() {
+            let Some(may) = self.may(&tiles, tags)? else { return Ok(None) };
+            let mut may = may.into_iter();
+            tiles.retain(|_| may.next().unwrap());
+        }
+        if tiles.len() < 2 {
+            return Ok(None);
+        }
+        // (The deepest first, whose features are the everyday ones: a shallow tile's are a sea's
+        // ferries and cables. The smallest of those with some rows; the tiniest last.)
+        tiles.sort_by_cached_key(|t| {
+            let n = t.end() - t.offset;
+            (!self.all_in(area, &t.bbox), ((t.bbox[2] - t.bbox[0]) * 1e5) as i64, n < SOME_ROWS, n)
+        });
+        list(tiles.into_iter().map(|t| Left::Tile(Box::new(t))).collect())
     }
 
     /// The rows by the tag index: the by-kind copy's blocks with the tag that's in fewest, if it
     /// has all of one's and they're at most this many bytes; else None.
     fn by_index(&self, tags: &[Tag], area: &Area, points: &[f64; 4], most: u64) -> Res<Option<Vec<Row>>> {
-        let (Some(ix), Some(file)) = (&self.tags, &self.kinds) else { return Ok(None) };
+        let Some(ix) = self.tags.as_ref().filter(|_| self.kinds.is_some()) else { return Ok(None) };
         if most < ix.root * 3 / 2 {
             return Ok(None); // (Its root alone is most of it.)
         }
         let read = |list: &[(u64, u64)]| self.unpacked_of("tags", &ix.parts, list);
-        let root = self.tags_root.get(|| tagindex::Root::read(&read(&[(0, ix.root)])?[0], ix.root))?;
+        let root = self.index_root(ix)?;
         let mut best: Option<Vec<u64>> = None;
         for t in tags {
-            if let Some(b) = root.blocks(t, |s| Ok(read(&[s])?.remove(0)))? {
+            if let Some(b) = root.blocks(t, false, |s| Ok(read(&[s])?.remove(0)))? {
                 if best.as_ref().is_none_or(|had| b.len() < had.len()) {
                     best = Some(b);
                 }
@@ -503,15 +632,29 @@ impl Data {
         }
         // (Before their pages are read: about what a block is.)
         let Some(blocks) = best.filter(|b| (b.len() as u64).saturating_mul(BLOCK_BYTES) <= most) else { return Ok(None) };
-        let pages = root.pages(&blocks);
-        let got = read(&pages.iter().map(|p| p.1).collect::<Vec<_>>())?;
-        let at = pages.par_iter().zip(got).map(|(p, raw)| root.on(p.0, &raw, &blocks)).collect::<Res<Vec<_>>>()?.concat();
+        self.by_blocks(&blocks, tags, area, points, most)
+    }
+    /// By another tag than the one whose every record the copy has, if it's in under a quarter of
+    /// that one's blocks: the index then has all there are of both, whatever else has the tag.
+    fn by_rarer(&self, by: &Tag, tags: &[Tag], area: &Area, points: &[f64; 4]) -> Res<Option<Vec<Row>>> {
+        let Some(ix) = &self.tags else { return Ok(None) };
+        let root = self.index_root(ix)?;
+        let read = |s| Ok(self.unpacked_of("tags", &ix.parts, &[s])?.remove(0));
+        let Some(all) = root.blocks(by, true, read)? else { return Ok(None) };
+        let mut best: Option<Vec<u64>> = None;
+        for t in tags.iter().filter(|t| *t != by) {
+            if let Some(b) = root.blocks(t, true, read)?.filter(|b| b.len() * 4 < best.as_ref().map_or(all.len(), |h| h.len() * 4)) {
+                best = Some(b);
+            }
+        }
+        best.map_or(Ok(None), |b| self.by_blocks(&b, tags, area, points, u64::MAX))
+    }
+    fn by_blocks(&self, blocks: &[u64], tags: &[Tag], area: &Area, points: &[f64; 4], most: u64) -> Res<Option<Vec<Row>>> {
+        let at = self.indexed(blocks)?;
         if at.iter().map(|b| b.0.1).sum::<u64>() > most {
             return Ok(None);
         }
-        let starts = &self.root.get(|| kinds::Root::read(&unpack(&*self.host, &self.dicts, &self.host.read(file, 0, None)?)?))?.starts;
-        let got = self.unpacked_of("kinds", starts, &at.iter().map(|b| b.0).collect::<Vec<_>>())?;
-        let found: Vec<Vec<Row>> = at.par_iter().zip(got).map(|(b, raw)| rows_of(&raw, tags, &bigs_of(&b.1), &area.bbox, points)).collect();
+        let found = self.blocks_rows(&at.iter().map(|b| (b.0, &b.1)).collect::<Vec<_>>(), tags, area, points)?;
         Ok(Some(once(found.into_iter().flatten())))
     }
 
