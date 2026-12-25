@@ -1,0 +1,39 @@
+{
+ "v": 4,
+ "title": "High peaks",
+ "places": [
+  {
+   "osm": "r1",
+   "name": "Rockies",
+   "context": "Canada",
+   "bbox": [
+    -120,
+    52,
+    -118,
+    54
+   ]
+  }
+ ],
+ "layers": [
+  {
+   "id": "L1",
+   "label": "peaks",
+   "tags": {
+    "natural": "peak"
+   },
+   "types": "nwr",
+   "style": {
+    "colorBy": "numbers.elevation"
+   },
+   "where": [
+    {
+     "field": "numbers.elevation",
+     "op": ">=",
+     "value": 3000
+    }
+   ],
+   "concept": "x/peaks",
+   "about": "Peaks"
+  }
+ ]
+}

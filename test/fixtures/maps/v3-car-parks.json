@@ -1,0 +1,38 @@
+{
+ "v": 3,
+ "title": "Big car parks",
+ "places": [
+  {
+   "osm": "r2221062",
+   "name": "Victoria",
+   "context": "British Columbia, Canada",
+   "bbox": [
+    -123.398,
+    48.403,
+    -123.322,
+    48.45
+   ]
+  }
+ ],
+ "layers": [
+  {
+   "id": "L1",
+   "label": "car parks",
+   "tags": {
+    "amenity": "parking"
+   },
+   "style": {
+    "colorBy": "capacity.capacity"
+   },
+   "where": [
+    {
+     "field": "capacity.capacity",
+     "op": ">=",
+     "value": 100
+    }
+   ],
+   "concept": "x/car-parks",
+   "about": "Car parks"
+  }
+ ]
+}

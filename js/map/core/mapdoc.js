@@ -22,7 +22,7 @@ import { emptySpec, syncCounter } from "./spec.js";
 import { fieldByKey, sourcePlugin, binsOf } from "../plugins/index.js";
 import { isFilter } from "./where.js";
 
-export const DOC_VERSION = 3;
+export const DOC_VERSION = 4;
 
 // UPGRADES[n] turns a version-n document into version n + 1.
 const UPGRADES = {
@@ -33,7 +33,19 @@ const UPGRADES = {
   // 3: layers from plugins, with `source` instead of tags. Nothing to change;
   // the bump is so that an older app says to reload instead of dropping them.
   2: (doc) => ({ ...doc, v: 3 }),
+  // 4: capacity a row of the numbers plugin's (js/map/plugins/numbers): its field
+  // capacity.capacity is numbers.capacity, in a colour and a filter.
+  3: (doc) => ({ ...doc, v: 4, layers: Array.isArray(doc.layers) ? doc.layers.map(renamed({ "capacity.capacity": "numbers.capacity" })) : doc.layers }),
 };
+// A layer with its fields' keys renamed (style.colorBy, where's fields).
+function renamed(keys) {
+  const to = (k) => (typeof k === "string" && keys[k]) || k;
+  return (l) => (!isObj(l) ? l : {
+    ...l,
+    ...(isObj(l.style) && "colorBy" in l.style ? { style: { ...l.style, colorBy: to(l.style.colorBy) } } : {}),
+    ...(Array.isArray(l.where) ? { where: l.where.map((w) => (isObj(w) ? { ...w, field: to(w.field) } : w)) } : {}),
+  });
+}
 
 const STYLE_DEFAULTS = { color: "#2563eb", width: 2, dash: false, fill: true, labels: false, visible: true, routeColors: false, colorBy: "", arrows: false, outline: true };
 const isObj = (x) => x !== null && typeof x === "object" && !Array.isArray(x);

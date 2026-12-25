@@ -151,7 +151,7 @@ import file from "./file/index.js";
 import poi from "./poi/index.js";
 import inside from "./inside/index.js";
 import within from "./within/index.js";
-import capacity from "./capacity/index.js";
+import numbers from "./numbers/index.js";
 import open from "./open/index.js";
 import skiarea from "./skiarea/index.js";
 import size from "./size/index.js";
@@ -162,7 +162,7 @@ import { pause } from "../../shared/pause.js";
 
 // (sheet before file: a Google Sheet's link is a sheet, not a file.)
 // (tags last: any other plugin's field of a tag's name comes first, and wins: ownFieldsFirst.)
-export const PLUGINS = [transit, pistes, lifts, census, poi, inside, within, capacity, open, chain, golf, golfHoles, skiarea, size, sheet, file, tags];
+export const PLUGINS = [transit, pistes, lifts, census, poi, inside, within, numbers, open, chain, golf, golfHoles, skiarea, size, sheet, file, tags];
 const pluginById = (id) => PLUGINS.find((p) => p.id === id);
 
 /** The property a field's facts are kept in: "_transit.freq". */
