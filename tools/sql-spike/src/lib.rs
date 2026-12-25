@@ -32,6 +32,7 @@ use geometry::Pt;
 use rayon::prelude::*;
 use serde_json::Value;
 use std::collections::HashMap;
+use std::sync::{Arc, Mutex};
 use tiledec::{Geom, Rec, Tile};
 
 /// All the engine asks of what it runs in: a file's bytes (n: None, all of them), waited for.
@@ -41,8 +42,28 @@ pub trait Host: Sync {
     /// What's reached, for TIMES.
     fn lap(&self, _what: &str) {}
 }
-fn json(h: &dyn Host, file: &str) -> Value {
-    serde_json::from_slice(&h.read(file, 0, None)).unwrap_or_else(|e| panic!("{file}: {e}"))
+/// What's kept from one query to the next, as the JS engine keeps it: files parsed, tile lists
+/// and tiles' heads. (Not the tiles' records: each query reads its own.)
+struct Kept<K, V>(Mutex<Option<HashMap<K, Arc<V>>>>);
+impl<K: std::hash::Hash + Eq, V> Kept<K, V> {
+    const fn new() -> Self {
+        Kept(Mutex::new(None))
+    }
+    fn get(&self, k: K, make: impl FnOnce() -> V) -> Arc<V> {
+        if let Some(v) = self.0.lock().unwrap().get_or_insert_default().get(&k) {
+            return v.clone();
+        }
+        let v = Arc::new(make());
+        self.0.lock().unwrap().get_or_insert_default().insert(k, v.clone());
+        v
+    }
+}
+static FILES: Kept<String, Value> = Kept::new();
+static LISTS: Kept<u64, Vec<TileAt>> = Kept::new();
+static HEADS: Kept<u64, Value> = Kept::new();
+
+fn json(h: &dyn Host, file: &str) -> Arc<Value> {
+    FILES.get(file.into(), || serde_json::from_slice(&h.read(file, 0, None)).unwrap_or_else(|e| panic!("{file}: {e}")))
 }
 
 /// Gzip, or one or more zstd frames of one dictionary.
@@ -131,6 +152,7 @@ fn inside(p: &Pt, polys: &Polygons) -> bool {
 
 // ---------- the tile list (js/goblin/tilesbin.js) ----------
 
+#[derive(Clone)]
 struct TileAt {
     offset: u64,
     head: u64,
@@ -291,7 +313,8 @@ pub fn run(h: &dyn Host, place: &str, key: &str, value: &str, how: &str) -> Stri
         let whole = p.as_array().unwrap().len() == 1;
         let bytes = n(if whole { 0 } else { 2 });
         if whole || meets(&mercator::bbox_from_box(&mercator::tile_bounds(zoom, n(0) as i64, n(1) as i64)), &bx) {
-            tiles.extend(tiles_of(&unpack(&h.read(file, at, Some(bytes as usize)), &[])).into_iter().filter(|t| meets(&t.bbox, &bx)));
+            let list = LISTS.get(at, || tiles_of(&unpack(&h.read(file, at, Some(bytes as usize)), &[])));
+            tiles.extend(list.iter().filter(|t| meets(&t.bbox, &bx)).cloned());
         }
         at += bytes;
     }
@@ -313,8 +336,7 @@ pub fn run(h: &dyn Host, place: &str, key: &str, value: &str, how: &str) -> Stri
     let dicts: Vec<std::sync::OnceLock<Vec<u8>>> = names.iter().map(|_| Default::default()).collect();
     // Each tile's head says which of its parts can have the tag; those, decoded.
     let find = |t: &TileAt| {
-        let raw = unpack(&pack(t.offset, t.head), &heads);
-        let head: Value = serde_json::from_slice(&raw).unwrap();
+        let head = HEADS.get(t.offset, || serde_json::from_slice(&unpack(&pack(t.offset, t.head), &heads)).unwrap());
         let need = head["probes"].as_array().unwrap().iter()
             .filter(|p| p[0].get(key).map_or_else(|| p[1].as_array().unwrap().iter().any(|k| k == key), |v| v == value))
             .fold(0, |m, p| m | p[3].as_u64().unwrap());
