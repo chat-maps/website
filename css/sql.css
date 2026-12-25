@@ -41,6 +41,14 @@ pre.md { font-size: 11px; background: #f9fafb; padding: 8px; overflow: auto; }
 
 /* A row picked on the map, in the table; and its popup's. */
 #out tr.picked td { background: #dbeafe; }
+/* A table of many rows (rows.js): its columns' widths fixed, a wider value cut short; the
+   spacers in place of the rows not drawn. */
+table.fixed { table-layout: fixed; }
+table.fixed td, table.fixed th { overflow: hidden; text-overflow: ellipsis; }
+tr.spacer td { padding: 0; border: 0; }
+/* (A phone: such a table scrolls in a box of its own, not the page, so the map below it isn't
+   a million pixels down.) */
+@media (max-width: 800px) { #out:has(table.fixed) { max-height: 70vh; } }
 table.pop { border-collapse: collapse; font-size: 12px; }
 table.pop th { position: static; background: none; text-align: left; padding: 1px 8px 1px 0; color: #555; font-weight: 500; vertical-align: top; }
 table.pop td { padding: 1px 0; word-break: break-word; }

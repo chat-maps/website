@@ -12,6 +12,7 @@ import { EXAMPLES, thumbOf } from "./examples.js";
 import { openHelp, elsewhere, HELP_URL } from "./help.js";
 import { osmUrl } from "./cells.js";
 import { STRIP, SHRUNK, stripIndex } from "./strip.js";
+import { rowsTable } from "./rows.js";
 const $ = (id) => document.getElementById(id);
 const BUDGET = 5; // (MB: the budget input's default, sql.html)
 // (The outline of the shape of the row under the pointer, sql.js light.)
@@ -183,14 +184,13 @@ function start() {
           for (const key of keys) row(el("th", "pop-key", key), td(key, typeof o[key] === "string" ? o[key] : JSON.stringify(o[key])), "pop-sub");
         });
         new maplibregl.Popup({ maxWidth: "360px", focusAfterOpen: false }).setLngLat(e.lngLat).setDOMContent(box).addTo(map);
-        const tr = $("out").querySelectorAll("tr")[i + 1];
-        $("out").querySelectorAll("tr.picked").forEach((t) => t.classList.remove("picked"));
-        if (tr) { tr.classList.add("picked"); tr.scrollIntoView({ block: "nearest" }); }
+        shownTable?.pick(i);
         e.preventDefault();
       });
     }
   });
   let shown = null;
+  let shownTable = null; // (rows.js: the result's table, its rows picked from the map)
   // (A row's shape, picked out on the map: its index, or -1 for none.)
   const light = (i) => {
     if (!map.getLayer("rows-lit")) return;
@@ -448,19 +448,15 @@ function start() {
   }
 
   function show(columns, rows, { keepView = false } = {}) {
-    const t = document.createElement("table");
-    const head = document.createElement("tr");
-    head.append(...columns.map((c) => el("th", "", c)));
-    t.append(head);
+    // Every row (rows.js: of many, those in view drawn), scrolled with the side, or on a
+    // phone in a box of its own (sql.css): whichever scrolls, else the page.
+    const scrolls = (e) => e.scrollHeight > e.clientHeight && getComputedStyle(e).overflowY !== "visible";
+    shownTable = rowsTable(columns, rows, { cell: (c, v) => td(c, v, typeof v === "number" ? "n" : ""), scroller: () => [$("out"), $("side")].find(scrolls) || null });
+    const t = shownTable.table;
     // (Hovering a row picks out its shape on the map.)
-    t.addEventListener("mouseover", (e) => { const tr = e.target.closest("tr"); light(tr && tr.rowIndex > 0 ? tr.rowIndex - 1 : -1); });
+    t.addEventListener("mouseover", (e) => { const tr = e.target.closest("tr[data-i]"); light(tr ? Number(tr.dataset.i) : -1); });
     t.addEventListener("mouseleave", () => light(-1));
-    for (const row of rows.slice(0, 500)) {
-      const tr = document.createElement("tr");
-      tr.append(...row.map((v, k) => td(columns[k], v, typeof v === "number" ? "n" : "")));
-      t.append(tr);
-    }
-    // Downloads: all its rows (not only the 500 shown), as CSV, and as GeoJSON if it has shapes.
+    // Downloads: all its rows, as CSV, and as GeoJSON if it has shapes.
     const down = $("downloads");
     down.replaceChildren("· ");
     const save = (label, name, type, text) => {
@@ -479,7 +475,8 @@ function start() {
     // A chart, where the rows are its shape (chart.js: numbers by numbers, in order).
     const shape = chartable(columns, rows);
     if (!rows.length) down.replaceChildren();
-    $("out").replaceChildren(...(shape ? [lineChart(columns, rows, shape)] : []), t, ...(rows.length > 500 ? [el("p", "", `(the first 500 of ${rows.length})`)] : []));
+    $("out").replaceChildren(...(shape ? [lineChart(columns, rows, shape)] : []), t);
+    shownTable.start();
     // On the map: the first column of GeoJSON shapes (shape before geom: a feature's own
     // over its point), else lon and lat. Each its row's (row: its index), the first MAP_MAX.
     const geo = (v) => typeof v === "string" && v.startsWith('{"type":"');

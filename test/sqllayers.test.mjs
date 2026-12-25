@@ -53,6 +53,6 @@ test("opacity, size and label: a row's own; outside the bounds, the nearest; not
 
 test("past what the map draws, the status says so", () => {
   assert.equal(mapCut(MAP_MAX), null);
-  assert.equal(mapCut(MAP_MAX + 1), "map: the first 20,000");
+  assert.equal(mapCut(MAP_MAX + 1), "map: the first 250,000");
   assert.ok(MAP_MAX >= 15000); // (Waterloo's every home, its example's)
 });

@@ -47,6 +47,8 @@ export function rowKnobs(columns, rows) {
 }
 
 // The map draws a result's first MAP_MAX rows; past that, the status says so (sql.js).
-export const MAP_MAX = 20000;
+// (232,502, the United States' restaurants: drawn within 5 s of the result, the page 0.3-0.4
+// GB, #1014.)
+export const MAP_MAX = 250000;
 /** What the status adds for a result of n rows: null, or that the map has only some. */
 export const mapCut = (n) => (n > MAP_MAX ? `map: the first ${MAP_MAX.toLocaleString("en")}` : null);
