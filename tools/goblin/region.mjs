@@ -212,7 +212,7 @@ export async function cutRegion(base, bbox, out, { fetch: plainFetch = globalThi
   const g = await openGoblin(base, { fetch: recording, columns: Infinity, kinds: Infinity });
   // (left: huge shapes whose coarse outline misses the box, #905: that outline alone.)
   const meets = outline ? outlineMeets(outline) : null;
-  const { tiles, left, starts } = await g.cut(bbox, onProgress, boxes ? { boxes, meets } : {});
+  let { tiles, left, starts, bigs } = await g.cut(bbox, onProgress, boxes ? { boxes, meets } : {});
   // The tiles' list, whole, where it's a file of its own (2 MB for the planet): the reader
   // reads its pieces, but goblin-rs names it.
   if (index.tiles && !Array.isArray(index.tiles) && index.tiles.file) await wholeFile(index.tiles.file);
@@ -266,7 +266,7 @@ export async function cutRegion(base, bbox, out, { fetch: plainFetch = globalThi
   // The by-kind copy (#1060): its blocks that meet the region, from the build's list for cuts
   // (kinds.cut.bin), kept where the build has them, and trees over them made here (goblin-rs
   // kindscut, as the build makes its own). A build before it, or without goblin-rs: none.
-  const copy = goblinRs && index.kinds?.cut && index.kinds.root ? await cutCopy(base, index, out, { fetchFn, recording, inCut: meets || ((b) => overlap(b, bbox)), bin: goblinRs, onProgress }) : null;
+  const copy = goblinRs && index.kinds?.cut && index.kinds.root ? await cutCopy(base, index, out, { fetchFn, recording, inCut: meets || ((b) => overlap(b, bbox)), bin: goblinRs, onProgress, reader: g, bbox, boxes, done: bigs }) : null;
   for (const h of handles.values()) await (await h).close();
   // (The copy's files made here: whole, so a rerun's journal has them as they are.)
   if (copy) for (const [file, size] of copy.made) kept.set(file, [[0, size]]);
@@ -279,11 +279,13 @@ export async function cutRegion(base, bbox, out, { fetch: plainFetch = globalThi
   // (Nor relations.bin, #685, nor ways.bin and nodes.bin, #798: the box's are in its tiles,
   // found by a tag and the box.)
   const { columns, kinds, relations, ways, nodes, ...rest } = index;
+  // (The huge shapes kept as their outline alone: the tiles', and the copy's blocks'.)
+  if (copy) left = [...new Set([...left, ...copy.left])].sort();
   const made = { ...rest, ...(copy && { kinds: { version: 3, root: copy.root } }), region: { bbox, ...(boxes && { boxes, tiles: starts }), ...(place && { place }), of: base, made: new Date().toISOString(), ...(left.length && { left }) } };
   await writeFile(join(out, "index.json"), JSON.stringify(made));
   await writeFile(join(out, "region.json"), JSON.stringify({ of: base, bbox, ...(boxes && { boxes }), ...(place && { place }), source: index.source, ...(places && { places }), ...(boundaries && { boundaries }), bytes, files }, null, 1) + "\n");
   await rm(journal, { force: true });
-  return { files: Object.keys(files).length, bytes, tiles, outlines, left: left.length, bbox, boxes, ...(copy && { copy: { blocks: copy.blocks, kinds: copy.kinds } }) };
+  return { files: Object.keys(files).length, bytes, tiles, outlines, left: left.length, bbox, boxes, ...(copy && { copy: { blocks: copy.blocks, kinds: copy.kinds, shapes: copy.shapes, shapeBytes: copy.shapeBytes } }) };
 }
 
 const GAP = 32768, RUN_MAX = 4 << 20;
@@ -303,7 +305,7 @@ const each32 = async (list, fn) => { let k = 0; await Promise.all(Array.from({ l
 /** A cut's by-kind copy (#1060): { root, blocks, kinds, made: [[file, size]] }. inCut(box):
  *  whether a block's box meets the region. recording: cutRegion's fetch, that keeps the
  *  ranges it reads. */
-async function cutCopy(base, index, out, { fetchFn, recording, inCut, bin, onProgress }) {
+async function cutCopy(base, index, out, { fetchFn, recording, inCut, bin, onProgress, reader, bbox, boxes, done: tilesKept }) {
   const range = async (file, at, length, f = fetchFn) => {
     const r = await f(`${base}/${file}`, { headers: { Range: `bytes=${at}-${at + length - 1}` } });
     if (r.status !== 206) throw new Error(`region: ${base}/${file}: HTTP ${r.status}`);
@@ -350,6 +352,10 @@ async function cutCopy(base, index, out, { fetchFn, recording, inCut, bin, onPro
     await range(f.file, a - f.start, e - a, recording);
     onProgress?.({ phase: "copy", done: ++done, total: runs.length });
   });
+  // Their huge shapes (#1059): a block meets the region, but some of its rows may not, and their
+  // shapes may be in no tile the cut has. Kept as the tiles' are, or their outline alone (left).
+  const bigs = await reader.cutBigs(entries.map((r) => r[5] || []), { bbox, boxes, done: tilesKept });
+  onProgress?.({ phase: "copy's huge shapes", done: bigs.shapes, total: bigs.shapes });
   // Its trees, as the build makes them, its kinds numbered anew (in the build's order).
   const cutId = new Map(ids.map((k, i) => [k, i]));
   const start = root.parts.at(-1) + 2 ** 34; // (past the build's last part, whatever its size)
@@ -362,7 +368,7 @@ async function cutCopy(base, index, out, { fetchFn, recording, inCut, bin, onPro
   await rm(join(out, "kinds.json"));
   const made = [`kinds.${root.parts.length}.pack`, "kinds.pieces.bin", rootFile];
   const size = async (f) => { const h = await open(join(out, f), "r"); try { return (await h.stat()).size; } finally { await h.close(); } };
-  return { root: rootFile, blocks: entries.length, kinds: ids.length, made: await Promise.all(made.map(async (f) => [f, await size(f)])) };
+  return { root: rootFile, blocks: entries.length, kinds: ids.length, left: bigs.left, shapes: bigs.shapes, shapeBytes: bigs.bytes, made: await Promise.all(made.map(async (f) => [f, await size(f)])) };
 }
 
 const boxOf = (g) => { const ps = []; const walk = (c) => (typeof c[0] === "number" ? ps.push(c) : c.forEach(walk)); walk(g.type === "GeometryCollection" ? g.geometries.map((x) => x.coordinates) : g.coordinates); return unionOf(ps.map(([x, y]) => [x, y, x, y])); };
