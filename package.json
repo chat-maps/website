@@ -7,7 +7,7 @@
     "blog": "node tools/blog.mjs",
     "serve": "node tools/serve.mjs",
     "build": "node tools/build.mjs",
-    "postinstall": "node tools/deps.mjs && node tools/build.mjs"
+    "postinstall": "node tools/deps.mjs && node tools/sql-rs/engine.mjs && node tools/build.mjs"
   },
   "keywords": [],
   "author": "",
