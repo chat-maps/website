@@ -763,10 +763,11 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     if (!r.ok) throw new Error(`goblin: ${file}: HTTP ${r.status}`);
     // (keys: the ones its kinds are of, js/goblin/kinds.js KEYS; the named-areas copy, with
     // no kinds, has none.)
-    // (A root in binary, kinds.root.bin: js/goblin/kindsroot.js. kinds.root.json: builds
-    // before 2026-12-23, when the binary root couldn't say their boxes; #785.)
+    // (A root in binary, kinds.root.bin: js/goblin/kindsroot.js. Not kinds.root.json, builds
+    // before 2026-12-23's, #785. Without a root, its index, JSON.)
     // (covers: the themes it holds some of, by the keys it holds them for, #752: coverBits.)
-    const { parts, refs, kinds = null, keys = null, covers = {}, file: piecesFile, ends, lengths } = root?.endsWith(".bin") ? decodeRoot(new Uint8Array(await gunzip(r).arrayBuffer())) : await r.json();
+    if (root && !root.endsWith(".bin")) throw new Error(`goblin: ${root}: a root in JSON, from a build before 2026-12-23; this reads kinds.root.bin only (#785)`);
+    const { parts, refs, kinds = null, keys = null, covers = {}, file: piecesFile, ends, lengths } = root ? decodeRoot(new Uint8Array(await gunzip(r).arrayBuffer())) : await r.json();
     if (!root) return { files: partsOf(parts, c.stem), refs, kinds, keys, covers };
     let at = 0;
     const pieces = lengths.map((length) => { const p = { at, length, got: null }; at += length; return p; });
