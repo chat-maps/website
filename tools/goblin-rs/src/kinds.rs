@@ -137,16 +137,17 @@ fn whole_theme(th: usize) -> bool {
 /// tiles for these either, if it asks for no other value of the key (js/goblin/kinds.js
 /// coveredBy).
 static COVERS: std::sync::OnceLock<[Vec<String>; 7]> = std::sync::OnceLock::new();
-const COVER_ALWAYS: [&str; 4] = ["railway", "public_transport", "barrier", "power"];
+// (crossing: a crossing's kind, for highway=crossing crossing=marked: js coveredBy.)
+const COVER_ALWAYS: [&str; 5] = ["railway", "public_transport", "barrier", "power", "crossing"];
 const BIKE_LANES: &[&str] = &["lane", "track", "opposite_lane", "opposite_track"];
 /// Of these keys, every value but the common ones ("building!yes" in the list): the building
 /// types that are each at most 0.5% of the planet's buildings by weight (a sample of
 /// 2026-12-24's). Fixed, not each build's own, so that a build's kinds are the last one's.
 const COVER_BUT: [(&str, &[&str]); 1] = [("building", &["yes", "house", "residential", "detached", "apartments", "garage", "shed"])];
 const COVER_VALUES: [(&str, &[&str]); 6] = [
-    ("highway", &["cycleway", "steps", "pedestrian", "bus_stop", "traffic_signals", "street_lamp"]),
-    ("footway", &["sidewalk"]),
-    ("cycleway", BIKE_LANES),
+    ("highway", &["cycleway", "steps", "pedestrian", "bus_stop", "traffic_signals", "street_lamp", "crossing"]),
+    ("footway", &["sidewalk", "crossing"]),
+    ("cycleway", &["lane", "track", "opposite_lane", "opposite_track", "crossing"]),
     ("cycleway:both", BIKE_LANES),
     ("cycleway:left", BIKE_LANES),
     ("cycleway:right", BIKE_LANES),
