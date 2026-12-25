@@ -11,37 +11,60 @@ import { Worker, MessageChannel } from "node:worker_threads";
 import { resolve } from "node:path";
 import { readFile } from "node:fs/promises";
 import { LIVE_GOBLIN, LIVE_NAMES } from "../../js/shared/live.js";
+import { CACHE_FILE } from "./cache.mjs";
 import { paramsOf, strayParamsOf } from "../../js/sql/params.js";
 
-const BUILDS = "https://files.furfle.com/site/goblin";
+const SITE = "https://files.furfle.com/site"; // (the bucket: its builds in goblin/)
+const LIVE = "https://www.furfle.com/js/shared/live.js";
 const BUDGET = 5; // (MB, as the page's)
-const urlOf = (b) => (/^https?:/.test(b) ? b.replace(/\/+$/, "") : `${BUILDS}/${b}`);
+const CACHE = 1024; // (MB)
+
+// The builds the site reads now ([goblin, names]), by its own js/shared/live.js, its names
+// taken as text (#1049): this checkout's may be older. null: it can't say.
+async function liveNow(url) {
+  try {
+    const res = await fetch(url, { signal: AbortSignal.timeout(5000) }), text = res.ok ? await res.text() : "";
+    const named = (k) => new RegExp(`^export const ${k} = "([a-z0-9-]+)";`, "m").exec(text)?.[1];
+    const both = [named("LIVE_GOBLIN"), named("LIVE_NAMES")];
+    return both.every(Boolean) ? both : null;
+  } catch { return null; }
+}
 
 export { toCSV, toGeoJSON } from "../../js/sql/export.js";
 
-/** The engine, open: { source, box, query, close }. goblin and names: a build's name or URL
- *  (else the live ones); cut: a cut's folder, in their place. source: the data's; box: a
- *  cut's [w, s, e, n], else null. */
-export async function openSql({ cut = null, goblin = LIVE_GOBLIN, names = LIVE_NAMES } = {}) {
+/** The engine, open: { source, box, build, query, close }. goblin and names: a build's name
+ *  or URL (else the live ones, as the site says); cut: a cut's folder, in their place.
+ *  source: the data's; box: a cut's [w, s, e, n], else null; build: the build read.
+ *  cache: the most MB of the live data to keep on disk between runs (0: none), in
+ *  cacheFile (tools/sql/cache.mjs). (site, live: where the builds and the live ones' names
+ *  are, for tests.) */
+export async function openSql({ cut = null, goblin = null, names = null, cache = CACHE, cacheFile = CACHE_FILE, site = SITE, live = LIVE } = {}) {
+  const now = !cut && (!goblin || !names) ? await liveNow(live) : null;
+  const follows = !cut && !goblin;
+  goblin ||= now?.[0] || LIVE_GOBLIN;
+  names ||= now?.[1] || LIVE_NAMES;
+  const urlOf = (b) => (/^https?:/.test(b) ? b.replace(/\/+$/, "") : `${site}/goblin/${b}`);
+  // (A build's format this checkout's too old for.)
+  const plainer = (message) => (follows && /this reader opens|unknown format/.test(message) ? `the live data (${goblin}, ${names}) is in a newer format than this checkout reads: update it (${message})` : message);
   const dir = cut && resolve(cut);
   const box = dir ? JSON.parse(await readFile(`${dir}/region.json`, "utf8").catch(() => { throw new Error(`not a region's cut (no region.json): ${cut}`); })).bbox : null;
   const ctrl = new SharedArrayBuffer(16), data = new SharedArrayBuffer(4 << 20);
   const { port1, port2 } = new MessageChannel();
-  const start = (file) => new Worker(new URL("worker.mjs", import.meta.url), { workerData: { module: new URL(`../../js/sql/${file}`, import.meta.url).href, cut: dir } });
+  const start = (file) => new Worker(new URL("worker.mjs", import.meta.url), { workerData: { module: new URL(`../../js/sql/${file}`, import.meta.url).href, cut: dir, cache: dir || !(cache > 0) ? null : { file: cacheFile, site, limit: cache * 1048576, live: now && [...now, goblin, names] } } });
   const reader = start("reader.js"), db = start("db.js");
   const close = () => Promise.all([reader.terminate(), db.terminate()]).then(() => {});
   let fail;
   const failed = new Promise((_, no) => { fail = no; });
   failed.catch(() => {});
   for (const w of [reader, db]) { w.on("error", fail); w.on("exit", () => fail(new Error("closed"))); }
-  let read = { bytes: 0, requests: 0 };
-  reader.on("message", (m) => { if (m.request) { read.bytes += m.request.bytes; read.requests++; } });
+  let read = { bytes: 0, requests: 0, kept: 0 };
+  reader.on("message", (m) => { if (m.request?.kept) read.kept += m.request.bytes; else if (m.request) { read.bytes += m.request.bytes; read.requests++; } });
   const ready = (w) => new Promise((yes, no) => { const on = (m) => { if (m.ready) { w.off("message", on); yes(m); } else if (m.error) no(new Error(m.error)); }; w.on("message", on); });
   const started = Promise.all([ready(reader), ready(db)]);
   reader.postMessage({ port: port1, ctrl, data, base: dir ? "http://localhost/cut/names" : urlOf(names), goblin: dir ? "http://localhost/cut" : urlOf(goblin) }, [port1]);
   db.postMessage({ port: port2, ctrl, data }, [port2]);
   let source;
-  try { [{ source }] = await Promise.race([started, failed]); } catch (e) { await close(); throw e; }
+  try { [{ source }] = await Promise.race([started, failed]); } catch (e) { await close(); e.message = plainer(e.message); throw e; }
 
   let id = 0, last = Promise.resolve();
   const run = async (sql, { params = {}, budget = dir ? Infinity : BUDGET } = {}) => {
@@ -49,18 +72,18 @@ export async function openSql({ cut = null, goblin = LIVE_GOBLIN, names = LIVE_N
     if (stray.length) throw new Error(`parameters are written :name, not ${stray[0]}`);
     const names = paramsOf(sql), missing = names.filter((n) => params[n.slice(1)] === undefined);
     if (missing.length) throw new Error(`no value for ${missing.join(", ")}`);
-    read = { bytes: 0, requests: 0 };
+    read = { bytes: 0, requests: 0, kept: 0 };
     const mine = ++id;
     const answer = new Promise((yes) => { const on = (m) => { if (m.id === mine) { db.off("message", on); yes(m); } }; db.on("message", on); });
     db.postMessage({ id: mine, sql, budget: budget * 1048576, ...(names.length && { bind: Object.fromEntries(names.map((n) => [n, params[n.slice(1)]])) }) });
     const m = await Promise.race([answer, failed]);
-    if (m.error) throw Object.assign(new Error(m.error), { overBudget: /^over budget/.test(m.error) });
+    if (m.error) throw Object.assign(new Error(plainer(m.error)), { overBudget: /^over budget/.test(m.error) });
     return { columns: m.columns, rows: m.rows, ms: m.ms, ...read };
   };
   return {
-    source, box, close,
-    /** A query's rows: { columns, rows (arrays), ms, bytes, requests }. budget: MB it may
-     *  read (5; a cut's, no limit). One at a time: others wait their turn. */
+    source, box, build: dir ? null : goblin, close,
+    /** A query's rows: { columns, rows (arrays), ms, bytes, requests, kept }. budget: MB
+     *  it may read from the network (5; a cut's, no limit); kept: bytes read from the cache, free. One at a time: others wait their turn. */
     query(sql, opts) { const r = last.then(() => run(sql, opts)); last = r.catch(() => {}); return r; },
   };
 }

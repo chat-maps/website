@@ -557,7 +557,9 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch, decod
     const t = index.tables[table];
     if (!t) return { blocks: 0, bytes: 0, fresh: 0 };
     const blocks = await blocksOf(t, preOf(areaOf(area)) + prefix);
-    const held = (b) => { const part = partAt(t, b[1]); return cache.has(`${part.file}|${b[1] - part.start}|${b[2]}`); };
+    const held = (b) => { const part = partAt(t, b[1]); const at = b[1] - part.start;
+      // (Or kept on disk, by a fetch with `kept`: tools/sql/cache.mjs, #1049.)
+      return cache.has(`${part.file}|${at}|${b[2]}`) || !!fetchFn.kept?.(`${base}/${part.file}`, { headers: { Range: `bytes=${at}-${at + b[2] - 1}` } }); };
     return { blocks: blocks.length, bytes: blocks.reduce((n, b) => n + b[2], 0), fresh: blocks.reduce((n, b) => n + (held(b) ? 0 : b[2]), 0) };
   }
   /** Reads ahead an area's pages for keys starting with `prefix`, if at most `maxPages` (a level). */

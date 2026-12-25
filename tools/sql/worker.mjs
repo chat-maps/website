@@ -1,14 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // The SQL page's workers (js/sql/reader.js, db.js, js/goblin/namesdecoder.js) as they are, in
 // Node's worker threads (#726): what they use of a browser's that Node hasn't, given them
-// here, then the worker's own module. workerData: { module (its URL), cut (a folder, or null) }.
+// here, then the worker's own module. workerData: { module (its URL), cut (a folder, or null),
+// cache (cachedFetch's options, tools/sql/cache.mjs, or null) }.
 import { parentPort, workerData, Worker as Thread } from "node:worker_threads";
 import { registerHooks } from "node:module";
 import { open, readFile } from "node:fs/promises";
 import { join, normalize, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { cachedFetch } from "./cache.mjs";
 
-const { module, cut } = workerData;
+const { module, cut, cache } = workerData;
 
 // (SQLite's own build, from node_modules: the one the page reads from jsdelivr.)
 const SQLITE = import.meta.resolve("@sqlite.org/sqlite-wasm");
@@ -22,8 +24,8 @@ globalThis.self = globalThis;
 globalThis.sqlite3ApiConfig = { warn() {}, error() {} };
 globalThis.location = new URL(cut ? `${HOST}?cut=/cut` : HOST);
 const have = cut ? JSON.parse(await readFile(join(cut, "region.json"), "utf8")).files : null;
-const web = globalThis.fetch;
-globalThis.fetch = async (url, init) => {
+const web = cache ? cachedFetch(globalThis.fetch, cache) : globalThis.fetch;
+globalThis.fetch = Object.assign(async (url, init) => {
   const u = new URL(url, HOST);
   if (u.protocol === "file:") return new Response(await readFile(fileURLToPath(u)), { headers: { "content-type": u.pathname.endsWith(".wasm") ? "application/wasm" : "application/octet-stream" } });
   if (u.origin !== location.origin) {
@@ -32,7 +34,7 @@ globalThis.fetch = async (url, init) => {
     return web(url, init);
   }
   return fromCut(decodeURIComponent(u.pathname.replace(/^\/cut\//, "")), new Headers(init?.headers).get("range"));
-};
+}, { kept: web.kept });
 // As tools/serve.mjs --goblins: a range the cut hasn't is refused, not its file's holes.
 async function fromCut(name, range) {
   const file = normalize(join(cut, name));
@@ -57,7 +59,7 @@ globalThis.postMessage = (m, transfer) => parentPort.postMessage(m, transfer);
 globalThis.onmessage = null;
 globalThis.Worker = class {
   constructor(url) {
-    this.thread = new Thread(new URL(import.meta.url), { workerData: { module: String(url), cut } });
+    this.thread = new Thread(new URL(import.meta.url), { workerData: { module: String(url), cut, cache } });
     this.thread.on("message", (data) => this.onmessage?.({ data }));
     this.thread.on("error", (e) => this.onerror?.(e));
   }
