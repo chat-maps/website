@@ -240,7 +240,9 @@ export const TABLES = {
     needs: "a house number (number = '35'), or a box: within(geom, 'Kitchener') or lon and lat ranges",
     plan(c, bbox, ask, used = []) {
       const eq = c.number?.find((x) => x.op === "eq");
-      const n = eq ? key(eq.v) : null;
+      // (Its key as the names build writes it, houseNumbers': lower case, no spaces; not a
+      // name's norm, which makes 54-56 "54 56", #1019.)
+      const n = eq ? String(eq.v).toLowerCase().replace(/\s+/g, "") || null : null;
       const st = c.street ? startOf(c.street, plainStreet) : null;
       const test = st?.check ? (b, i) => plainStreet(b.cols.street[i]).startsWith(st.prefix) : null;
       const need = st?.check ? ["street"] : [];
@@ -1116,10 +1118,13 @@ export function installTables(sqlite3, db, ask, scans) {
       for (;;) {
         while (cur.i >= cur.list.length && !cur.done) { cur.list = cur.next(cur.scan); cur.i = 0; }
         // (_tag in, #868: a feature an earlier of its values had, not again.)
+        // (addresses: an address a row, #1019: its id's, not again in the read either.)
         const d = cur.dedup;
         if (!d || cur.i >= cur.list.length) return;
-        const j = cur.list[cur.i], osm = cur.batch.cols.osm?.[cur.width === 2 ? j >> 1 : j];
-        if (osm == null || !d.seen.has(osm)) { if (osm != null) d.now.add(osm); return; }
+        // (The row let through already, asked again: still it.)
+        if (d.at === cur.list && d.i === cur.i) return;
+        const j = cur.list[cur.i], k = d.keyOf(cur.batch, cur.width === 2 ? j >> 1 : j);
+        if (k == null || !(d.seen.has(k) || (d.within && d.now.has(k)))) { if (k != null) d.now.add(k); Object.assign(d, { at: cur.list, i: cur.i }); return; }
         cur.i++;
       }
     }
@@ -1127,13 +1132,16 @@ export function installTables(sqlite3, db, ask, scans) {
     // order, the rest the same. A feature with two of them (a brewery's craft=brewery and
     // microbrewery=yes): once, as the test is. (The same query's values again, from the
     // first: a join's next row, afresh.)
+    // addresses the same (#1019): an address with a list or a range of numbers is a row a
+    // number in the index (each found by it), one in a read, or in number in (…)'s.
     function dedupFor(cur, idxNum, cons, vals) {
-      const at = cons.findIndex(([col, op]) => col === "_tag" && op === "eq");
-      if (at < 0) { cur.dedup = null; return; }
-      const sig = JSON.stringify([idxNum, vals.filter((_, i) => i !== at)]), v = String(vals[at]);
+      const within = name === "addresses";
+      const at = cons.findIndex(([col, op]) => col === (within ? "number" : "_tag") && op === "eq");
+      if (at < 0 && !within) { cur.dedup = null; return; }
+      const sig = JSON.stringify([idxNum, vals.filter((_, i) => i !== at)]), v = at < 0 ? "" : String(vals[at]);
       const d = cur.dedup;
-      if (d && d.sig === sig && v > d.last) { for (const x of d.now) d.seen.add(x); Object.assign(d, { last: v, now: new Set() }); }
-      else cur.dedup = { sig, last: v, seen: new Set(), now: new Set() };
+      if (at >= 0 && d && d.sig === sig && v > d.last) { for (const x of d.now) d.seen.add(x); Object.assign(d, { last: v, now: new Set() }); }
+      else cur.dedup = { sig, last: v, seen: new Set(), now: new Set(), within, keyOf: within ? (b, i) => t.id.map((f) => b.cols[f]?.[i] ?? "").join("\t") : (b, i) => b.cols.osm?.[i] };
     }
     // (Its errors as the query's: in the table's zErrMsg, which SQLite reports.)
     function failed(pCursor, e) {
@@ -1267,7 +1275,7 @@ export function installTables(sqlite3, db, ask, scans) {
         xFilter(pCursor, idxNum, idxStr, argc, argv) {
           try {
             const cur = vtab.xCursor.get(pCursor);
-            if (name === "pois") dedupFor(cur, idxNum, plans[idxNum].cons, capi.sqlite3_values_to_js(argc, argv));
+            if (name === "pois" || name === "addresses") dedupFor(cur, idxNum, plans[idxNum].cons, capi.sqlite3_values_to_js(argc, argv));
             filter(pCursor, idxNum, argc, argv, inValues(plans[idxNum].cons, argv));
             if (cur.dedup) fill(cur);
             return 0;
