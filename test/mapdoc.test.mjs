@@ -152,6 +152,11 @@ test("v3 maps' capacity filters and colours open as the numbers plugin's (v4)", 
   assert.deepEqual(l.where, [{ field: "numbers.capacity", op: ">=", value: 100 }]);
 });
 
+test("v4 maps' area filters in hectares open in km² (v5)", () => {
+  const v4 = fixtures.find(([f]) => f === "v4-big-parks.json")[1];
+  assert.deepEqual(toDoc(fromDoc(v4)).layers[0].where, [{ field: "size.area", op: ">=", value: 0.5 }, { field: "size.area", op: "<", value: 2 }]);
+});
+
 test("shaded areas (style.shade) are kept when on, and not written when off", () => {
   const spec = fromDoc({ v: 3, layers: [{ id: "L1", tags: { landuse: "residential" }, style: { shade: true } }, { id: "L2", tags: { leisure: "park" } }] });
   assert.deepEqual(spec.layers.map((l) => l.style.shade), [true, undefined]);

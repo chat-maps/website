@@ -99,11 +99,14 @@ export function formatLength(m) {
   return `${m < 10000 ? (m / 1000).toFixed(1) : Math.round(m / 1000)} km`;
 }
 
-/** "850 m²", "2.3 ha", "4.1 km²". */
+/** "850 m²", "0.023 km²", "4.1 km²". */
 export function formatArea(m2) {
-  if (m2 < 10000) return `${Math.round(m2 / 10) * 10 || Math.round(m2)} m²`;
-  if (m2 < 1e6) return `${(m2 / 10000).toFixed(m2 < 1e5 ? 1 : 0)} ha`;
-  return `${(m2 / 1e6).toFixed(m2 < 1e7 ? 1 : 0)} km²`;
+  // (In km², but m² for what's under 10,000 m², a block's lot or a building, which would
+  // be a row of zeros: #1065. Two digits that count under 1 km², one decimal under 10.)
+  if (m2 < 10000) return `${(Math.round(m2 / 10) * 10 || Math.round(m2)).toLocaleString("en")} m²`;
+  const k = m2 / 1e6;
+  if (k < 1) return `${Number(k.toPrecision(2))} km²`;
+  return `${k < 10 ? k.toFixed(1) : Math.round(k).toLocaleString("en")} km²`;
 }
 
 const pointsOf = (g, out = []) => {
