@@ -4,10 +4,29 @@
 use crate::Res;
 use std::collections::HashMap;
 
-pub trait Host: Send + Sync {
-    /// A file's bytes: `n` from `at`, or (None) all of it.
-    fn read(&self, file: &str, at: u64, n: Option<usize>) -> Res<Vec<u8>>;
+/// A file, and which of its bytes: `n` from `at`, or (None) all of it.
+#[derive(Clone, Debug)]
+pub struct Want {
+    pub file: String,
+    pub at: u64,
+    pub n: Option<usize>,
 }
+
+pub trait Host: Send + Sync {
+    /// Each one's bytes, in order: asked for together, so that a host far from them can be too.
+    fn read_all(&self, want: &[Want]) -> Res<Vec<Vec<u8>>>;
+
+    fn read(&self, file: &str, at: u64, n: Option<usize>) -> Res<Vec<u8>> {
+        Ok(self.read_all(&[Want { file: file.into(), at, n }])?.remove(0))
+    }
+    /// What it has read: bytes from the network, and from its cache.
+    fn spent(&self) -> Option<(u64, u64)> {
+        None
+    }
+}
+
+/// (What a cut says of bytes it hasn't.)
+pub const NOT_IN_CUT: &str = "aren't in the region's cut";
 
 pub struct Cut {
     dir: String,
@@ -27,13 +46,19 @@ impl Cut {
     }
 }
 impl Host for Cut {
-    fn read(&self, file: &str, at: u64, n: Option<usize>) -> Res<Vec<u8>> {
+    fn read_all(&self, want: &[Want]) -> Res<Vec<Vec<u8>>> {
+        use rayon::prelude::*;
+        want.par_iter().map(|w| self.one(&w.file, w.at, w.n)).collect()
+    }
+}
+impl Cut {
+    fn one(&self, file: &str, at: u64, n: Option<usize>) -> Res<Vec<u8>> {
         let path = format!("{}/{file}", self.dir);
         let fail = |e: std::io::Error| format!("{path}: {e}");
         let Some(n) = n else { return std::fs::read(&path).map_err(fail) };
         if let Some(have) = self.have.get(file) {
             if !have.iter().any(|&(s, l)| s <= at && at + n as u64 <= s + l) {
-                return Err(format!("{file}: bytes {at} to {} aren't in the region's cut", at + n as u64));
+                return Err(format!("{file}: bytes {at} to {} {NOT_IN_CUT}", at + n as u64));
             }
         }
         let mut b = vec![0; n];

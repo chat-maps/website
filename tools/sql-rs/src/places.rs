@@ -136,7 +136,8 @@ pub struct Index {
 impl Index {
     pub fn open(h: &dyn Host) -> Res<Index> {
         let p: serde_json::Value = serde_json::from_slice(&h.read("places/latest.json", 0, None)?).map_err(|e| format!("places/latest.json: {e}"))?;
-        let file = format!("places/{}", p["url"].as_str().ok_or("places/latest.json: no url")?);
+        // (Beside the pointer, whether it says so in full or not.)
+        let file = format!("places/{}", p["url"].as_str().and_then(|u| u.rsplit('/').next()).ok_or("places/latest.json: no url")?);
         let head = h.read(&file, 0, Some(16))?;
         let n = |i: usize| u32::from_le_bytes(head[i..i + 4].try_into().unwrap()) as usize;
         if &head[..4] != b"PSHD" || n(4) != 1 {

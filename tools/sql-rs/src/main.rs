@@ -1,13 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //! The SQL page's queries from a terminal, over a region's cut, as tools/sql/cli.mjs prints them.
-use furfle_sql::{host::Cut, Answer, Res, Sql};
+use furfle_sql::{host::{Cut, Host}, live::Live, Answer, Res, Sql};
+use std::sync::Arc;
 use rusqlite::types::Value;
 use std::io::{Read, Write};
 
-const USAGE: &str = "usage: furfle-sql --cut DIR [options] \"select …\"     (or - : the query from stdin)
-  --cut DIR             a region's cut on disk (the live planet: not yet)
+const USAGE: &str = "usage: furfle-sql [options] \"select …\"     (or - : the query from stdin)
+  --cut DIR             a region's cut on disk, not the live planet
   --format csv|json     (csv; json: an object a line)
-  --param name=value    a value for :name (again for each)";
+  --param name=value    a value for :name (again for each)
+  --budget MB           the most to read from the network (5)
+  --cache MB            the most to keep on disk between runs (1024; 0: nothing kept)";
 
 fn shown(v: &Value) -> String {
     match v {
@@ -58,6 +61,7 @@ fn value_of(s: &str) -> Value {
 }
 
 fn run() -> Res<()> {
+    let (mut budget, mut keep) = (5.0, 1024.0);
     let (mut cut, mut format, mut params, mut sql) = (None, "csv".to_string(), Vec::new(), None);
     let mut args = std::env::args().skip(1);
     while let Some(a) = args.next() {
@@ -73,6 +77,8 @@ fn run() -> Res<()> {
             }
             "--cut" => cut = Some(value()?),
             "--format" => format = value()?,
+            "--budget" => budget = value()?.parse().ok().filter(|n: &f64| *n > 0.0).ok_or("--budget: a number of MB")?,
+            "--cache" => keep = value()?.parse().ok().filter(|n: &f64| *n >= 0.0).ok_or("--cache: a number of MB")?,
             "--param" => {
                 let p = value()?;
                 let (k, v) = p.split_once('=').filter(|(k, _)| !k.is_empty()).ok_or(format!("--param: name=value, not {p}"))?;
@@ -83,7 +89,7 @@ fn run() -> Res<()> {
             _ => return Err(USAGE.into()),
         }
     }
-    let (mut sql, cut) = (sql.ok_or(USAGE)?, cut.ok_or("the live planet: not yet, only a region's cut (--cut DIR)")?);
+    let mut sql = sql.ok_or(USAGE)?;
     if sql == "-" {
         sql.clear();
         std::io::stdin().read_to_string(&mut sql).map_err(|e| e.to_string())?;
@@ -94,12 +100,23 @@ fn run() -> Res<()> {
         f => return Err(format!("--format: csv or json, not {f}")),
     };
     let t = std::time::Instant::now();
-    let a = Sql::open(Box::new(Cut::open(&cut)?))?.query(&sql, &params)?;
+    let host: Arc<dyn Host> = match cut {
+        Some(dir) => Arc::new(Cut::open(&dir)?),
+        None => Arc::new(Live::open((budget * 1048576.0) as u64, (keep * 1048576.0) as u64)?),
+    };
+    let engine = Sql::open(host)?;
+    let a = engine.query(&sql, &params)?;
     match std::io::stdout().write_all(write(&a).as_bytes()) {
         Err(e) if e.kind() != std::io::ErrorKind::BrokenPipe => return Err(e.to_string()),
         _ => {}
     }
-    eprintln!("{} row{} · {:.2} s", a.rows.len(), if a.rows.len() == 1 { "" } else { "s" }, t.elapsed().as_secs_f64());
+    let mb = |n: u64| format!("{:.1} MB", n as f64 / 1e6);
+    let read = match engine.spent() {
+        None => String::new(),
+        Some((n, 0)) => format!(" · {} read", mb(n)),
+        Some((n, kept)) => format!(" · {} read, {} from the cache", mb(n), mb(kept)),
+    };
+    eprintln!("{} row{} · {:.2} s{read}", a.rows.len(), if a.rows.len() == 1 { "" } else { "s" }, t.elapsed().as_secs_f64());
     Ok(())
 }
 fn main() {

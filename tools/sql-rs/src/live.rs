@@ -1,0 +1,475 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+//! The live planet's files (files.furfle.com), as tools/sql/index.mjs and cache.mjs read them:
+//! what's asked for together in as few requests as is worth it, within a budget, and kept on
+//! disk: in the same file as the Node CLI's, each using what the other has read.
+use crate::host::{Host, Want};
+use crate::Res;
+use rusqlite::{params, Connection, OptionalExtension};
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering::Relaxed};
+use std::sync::{Mutex, OnceLock};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+
+const SITE: &str = "https://files.furfle.com/site";
+const LIVE: &str = "https://www.furfle.com/js/shared/live.js";
+/// (The build this was written for: where the site can't say, and never has.)
+const LIVE_JS: &str = include_str!("../../../js/shared/live.js");
+const VERSION: i64 = 2; // (the cache's tables', cache.mjs)
+const HOUR: i64 = 3600;
+/// Bytes between two ranges that are cheaper read than asked for apart.
+const GAP: u64 = 32768;
+const AT_ONCE: usize = 24;
+const POINTERS: [&str; 2] = ["places/latest.json", "boundaries/boundaries.json"];
+
+fn now() -> i64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64)
+}
+fn recent(t: Option<i64>) -> bool {
+    t.is_some_and(|t| t <= now() && now() - t < HOUR)
+}
+fn mb(b: u64) -> String {
+    let m = b as f64 / 1048576.0;
+    if m < 1.0 { format!("{} kB", (b as f64 / 1024.0).round()) } else if m < 10.0 { format!("{m:.1} MB") } else { format!("{m:.0} MB") }
+}
+
+pub struct Live {
+    build: String,
+    cache: Option<Cache>,
+    http: OnceLock<Res<reqwest::blocking::Client>>,
+    budget: u64,
+    spent: AtomicU64,
+    kept: AtomicU64,
+}
+
+impl Live {
+    /// budget: the most bytes a run may read from the network; keep: the most to keep on disk.
+    pub fn open(budget: u64, keep: u64) -> Res<Live> {
+        let mut l = Live { build: String::new(), cache: None, http: OnceLock::new(), budget, spent: AtomicU64::new(0), kept: AtomicU64::new(0) };
+        let dir = cache_dir().filter(|_| keep > 0);
+        let (live, sure) = l.live_now(dir.as_deref().map(|d| d.join("live.json")));
+        l.build = live[0].clone();
+        l.cache = dir.map(|d| Cache { file: d.join("sql.db"), limit: keep, live: sure.then_some(live), db: Mutex::new(None) });
+        Ok(l)
+    }
+
+    /// The builds the site reads now, asked for once an hour; whether that's sure.
+    fn live_now(&self, file: Option<PathBuf>) -> ([String; 2], bool) {
+        #[derive(serde::Deserialize, serde::Serialize)]
+        struct Said {
+            url: String,
+            at: i64,
+            live: [String; 2],
+        }
+        let named = |js: &str, k: &str| {
+            let v = js.split(&format!("export const {k} = \"")).nth(1)?.split('"').next()?;
+            (!v.is_empty() && v.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')).then(|| v.to_string())
+        };
+        let both = |js: &str| Some([named(js, "LIVE_GOBLIN")?, named(js, "LIVE_NAMES")?]);
+        let last = file.as_ref().and_then(|f| serde_json::from_slice::<Said>(&std::fs::read(f).ok()?).ok()).filter(|s| s.url == LIVE && s.live.iter().all(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')));
+        if let Some(l) = last.as_ref().filter(|l| recent(Some(l.at))) {
+            return (l.live.clone(), true);
+        }
+        let said = self.http().ok().and_then(|h| h.get(LIVE).timeout(Duration::from_secs(5)).send().ok()?.error_for_status().ok()?.text().ok()).and_then(|js| both(&js));
+        match said {
+            Some(live) => {
+                if let Some(f) = file {
+                    // (Whole or not at all: another run may be reading it.)
+                    let part = f.with_extension(format!("{}.part", std::process::id()));
+                    let s = serde_json::to_vec(&Said { url: LIVE.into(), at: now(), live: live.clone() }).unwrap_or_default();
+                    let _ = make_dir(&f).and_then(|_| std::fs::write(&part, s)).and_then(|_| std::fs::rename(&part, &f));
+                }
+                (live, true)
+            }
+            None => (last.map(|l| l.live).or_else(|| both(LIVE_JS)).unwrap_or_default(), false),
+        }
+    }
+
+    fn http(&self) -> Res<&reqwest::blocking::Client> {
+        // (Made at the first request: a run answered from the cache does without.)
+        self.http.get_or_init(|| reqwest::blocking::Client::builder().timeout(Duration::from_secs(60)).connect_timeout(Duration::from_secs(15)).build().map_err(|e| e.to_string())).as_ref().map_err(Clone::clone)
+    }
+
+    /// A file's path in the bucket: the build's, or the places' and boundaries', which are their own.
+    fn path(&self, file: &str) -> String {
+        if file.starts_with("places/") || file.starts_with("boundaries/") { file.into() } else { format!("goblin/{}/{file}", self.build) }
+    }
+
+    /// One request, tried again if the network or the server fails it.
+    fn get(&self, path: &str, span: Option<(u64, u64)>, etag: Option<&str>) -> Res<Got> {
+        let http = self.http()?;
+        let mut wait = Duration::from_millis(250);
+        for tries in 0.. {
+            let mut r = http.get(format!("{SITE}/{path}"));
+            if let Some((a, b)) = span {
+                r = r.header("range", format!("bytes={a}-{}", b - 1));
+            }
+            if let Some(e) = etag {
+                r = r.header("if-none-match", e);
+            }
+            let said = r.send().and_then(|r| {
+                let (status, head) = (r.status().as_u16(), r.headers().clone());
+                Ok((status, head, r.bytes()?.to_vec()))
+            });
+            let e = match said {
+                Ok((status, head, bytes)) => {
+                    let of = |k: &str| head.get(k).and_then(|v| v.to_str().ok()).map(String::from);
+                    match (status, span) {
+                        (304, _) if etag.is_some() => return Ok(Got { bytes: None, size: None, etag: None }),
+                        (200, None) => return Ok(Got { size: Some(bytes.len() as u64), bytes: Some(bytes), etag: of("etag") }),
+                        (206, Some((a, b))) if bytes.len() as u64 == b - a && of("content-range").is_some_and(|c| c.starts_with(&format!("bytes {a}-"))) => {
+                            return Ok(Got { bytes: Some(bytes), size: of("content-range").and_then(|c| c.split('/').nth(1)?.parse().ok()), etag: None });
+                        }
+                        (500.. | 429 | 408, _) => format!("HTTP {status}"),
+                        _ => return Err(format!("{path}: HTTP {status}{}", if status == 206 { ", not the bytes asked for" } else { "" })),
+                    }
+                }
+                Err(e) => e.without_url().to_string(),
+            };
+            if tries >= 3 {
+                return Err(format!("{path}: {e}"));
+            }
+            std::thread::sleep(wait);
+            wait *= 3;
+        }
+        unreachable!()
+    }
+
+    /// `n` more bytes from the network: an error if that's over the budget.
+    fn spend(&self, n: u64) -> Res<()> {
+        let all = self.spent.load(Relaxed) + n;
+        if all > self.budget {
+            return Err(format!("over budget: this query needs at least {}, over its {} budget", mb(all), mb(self.budget)));
+        }
+        self.spent.fetch_add(n, Relaxed);
+        Ok(())
+    }
+
+    /// A pointer: the one kept, if it was asked for in the last hour; else by its ETag.
+    fn pointer(&self, path: &str) -> Res<Vec<u8>> {
+        let had = self.cache.as_ref().and_then(|c| c.whole(path));
+        if let Some((b, _, at)) = &had {
+            if recent(*at) {
+                self.kept.fetch_add(b.len() as u64, Relaxed);
+                return Ok(b.clone());
+            }
+        }
+        let got = self.get(path, None, had.as_ref().and_then(|h| h.1.as_deref()))?;
+        let c = self.cache.as_ref();
+        match (got.bytes, had) {
+            (Some(b), _) => {
+                self.spent.fetch_add(b.len() as u64, Relaxed);
+                if let (Some(c), Some(e)) = (c, &got.etag) {
+                    c.point(path, &b, e);
+                }
+                Ok(b)
+            }
+            (None, Some((b, ..))) => {
+                if let Some(c) = c {
+                    c.checked(path);
+                }
+                Ok(b)
+            }
+            _ => Err(format!("{path}: HTTP 304")),
+        }
+    }
+}
+
+struct Got {
+    bytes: Option<Vec<u8>>,
+    size: Option<u64>,
+    etag: Option<String>,
+}
+
+/// Ranges to ask for: near ones, one. (Each [start, end), and which wants it has.)
+type Run = (String, Option<(u64, u64)>, Vec<usize>);
+fn runs(want: Vec<(usize, String, Option<(u64, u64)>)>) -> Vec<Run> {
+    let mut by: BTreeMap<String, Vec<(usize, Option<(u64, u64)>)>> = BTreeMap::new();
+    for (i, path, span) in want {
+        by.entry(path).or_default().push((i, span));
+    }
+    let mut out: Vec<Run> = Vec::new();
+    for (path, mut each) in by {
+        each.sort_by_key(|e| e.1);
+        let first = out.len();
+        for (i, span) in each {
+            match (out[first..].last_mut(), span) {
+                (Some((_, Some(last), of)), Some((a, b))) if a <= last.1 + GAP => {
+                    last.1 = last.1.max(b);
+                    of.push(i);
+                }
+                (Some((_, None, of)), None) => of.push(i),
+                _ => out.push((path.clone(), span, vec![i])),
+            }
+        }
+    }
+    out
+}
+
+impl Host for Live {
+    fn read_all(&self, want: &[Want]) -> Res<Vec<Vec<u8>>> {
+        let mut out: Vec<Option<Vec<u8>>> = vec![None; want.len()];
+        let mut left = Vec::new();
+        for (i, w) in want.iter().enumerate() {
+            let path = self.path(&w.file);
+            if POINTERS.contains(&path.as_str()) && w.n.is_none() {
+                out[i] = Some(self.pointer(&path)?);
+            } else {
+                left.push((i, path, w.n.map(|n| (w.at, w.at + n as u64))));
+            }
+        }
+        if let Some(c) = &self.cache {
+            let got = c.read(&left);
+            left = left.into_iter().zip(got).filter_map(|(l, b)| match b {
+                Some(b) => {
+                    self.kept.fetch_add(b.len() as u64, Relaxed);
+                    out[l.0] = Some(b);
+                    None
+                }
+                None => Some(l),
+            }).collect();
+        }
+        if !left.is_empty() {
+            let runs = runs(left);
+            self.spend(runs.iter().filter_map(|r| r.1).map(|(a, b)| b - a).sum())?;
+            let (next, got) = (AtomicUsize::new(0), Mutex::new(Vec::new()));
+            std::thread::scope(|s| {
+                for _ in 0..runs.len().min(AT_ONCE) {
+                    s.spawn(|| loop {
+                        let i = next.fetch_add(1, Relaxed);
+                        let Some((path, span, _)) = runs.get(i) else { break };
+                        let r = self.get(path, *span, None);
+                        // (One failed: no more.)
+                        if r.is_err() {
+                            next.store(runs.len(), Relaxed);
+                        }
+                        got.lock().unwrap().push((i, r));
+                    });
+                }
+            });
+            let mut keep = Vec::new();
+            for (i, r) in got.into_inner().unwrap() {
+                let (path, span, of) = &runs[i];
+                let (r, start) = (r?, span.map_or(0, |s| s.0));
+                let bytes = r.bytes.unwrap_or_default();
+                if span.is_none() {
+                    self.spend(bytes.len() as u64)?;
+                }
+                for &w in of {
+                    let at = (want[w].at - start) as usize;
+                    out[w] = Some(want[w].n.map_or_else(|| bytes.clone(), |n| bytes[at..at + n].to_vec()));
+                }
+                keep.push((path.clone(), start, bytes, r.size));
+            }
+            if let Some(c) = &self.cache {
+                c.keep(&keep);
+            }
+        }
+        out.into_iter().map(|b| b.ok_or_else(|| "a read that didn't come back".to_string())).collect()
+    }
+    fn spent(&self) -> Option<(u64, u64)> {
+        Some((self.spent.load(Relaxed), self.kept.load(Relaxed)))
+    }
+}
+
+fn cache_dir() -> Option<PathBuf> {
+    let set = |k: &str| std::env::var_os(k).filter(|v| !v.is_empty()).map(PathBuf::from);
+    let base = set("XDG_CACHE_HOME").or_else(|| set("HOME").or_else(|| set("USERPROFILE")).map(|h| h.join(".cache")))?;
+    Some(base.join("furfle"))
+}
+fn make_dir(file: &Path) -> std::io::Result<()> {
+    let Some(dir) = file.parent() else { return Ok(()) };
+    let mut b = std::fs::DirBuilder::new();
+    b.recursive(true);
+    #[cfg(unix)]
+    std::os::unix::fs::DirBuilderExt::mode(&mut b, 0o700);
+    b.create(dir)
+}
+
+/// The cache (tools/sql/cache.mjs, whose file and tables these are). Never why a query fails:
+/// one that can't be read or written is as one with nothing in it.
+struct Cache {
+    file: PathBuf,
+    limit: u64,
+    /// The builds that are live: others' files are deleted. None: not sure.
+    live: Option<[String; 2]>,
+    /// (None: not opened yet. Some(None): it can't be.)
+    db: Mutex<Option<Option<Connection>>>,
+}
+type Sq<T> = rusqlite::Result<T>;
+const DROP: [&str; 3] = [
+    "delete from bytes where id in (select id from ranges where file in (select id from gone))",
+    "delete from ranges where file in (select id from gone)",
+    "delete from files where id in (select id from gone)",
+];
+
+impl Cache {
+    fn with<T>(&self, f: impl Fn(&mut Connection) -> Sq<T>) -> Option<T> {
+        let mut db = self.db.lock().unwrap();
+        for again in [false, true] {
+            let c = db.get_or_insert_with(|| self.open().ok());
+            match f(c.as_mut()?) {
+                Ok(v) => return Some(v),
+                // (Damaged, or no database: made again, once.)
+                Err(rusqlite::Error::SqliteFailure(e, _)) if !again && matches!(e.code, rusqlite::ErrorCode::DatabaseCorrupt | rusqlite::ErrorCode::NotADatabase) => {
+                    *db = None;
+                    self.remove();
+                }
+                Err(_) => return None,
+            }
+        }
+        None
+    }
+    fn remove(&self) {
+        for end in ["", "-wal", "-shm"] {
+            let mut f = self.file.clone().into_os_string();
+            f.push(end);
+            let _ = std::fs::remove_file(f);
+        }
+    }
+    fn open(&self) -> Sq<Connection> {
+        let _ = make_dir(&self.file);
+        match self.opened() {
+            Err(rusqlite::Error::SqliteFailure(e, _)) if matches!(e.code, rusqlite::ErrorCode::DatabaseCorrupt | rusqlite::ErrorCode::NotADatabase) => {
+                self.remove();
+                self.opened()
+            }
+            r => r,
+        }
+    }
+    fn opened(&self) -> Sq<Connection> {
+        let mut db = Connection::open(&self.file)?;
+        db.busy_timeout(Duration::from_secs(2))?;
+        if db.query_row("pragma user_version", [], |r| r.get::<_, i64>(0))? != VERSION {
+            db.execute_batch(&format!(
+                "pragma auto_vacuum = incremental; pragma journal_mode = wal;
+                begin immediate;
+                drop table if exists files; drop table if exists ranges; drop table if exists bytes;
+                create table files (id integer primary key, path text not null unique, size integer, etag text, checked integer);
+                create table ranges (id integer primary key, file integer not null, start integer not null, len integer not null, used integer not null, unique (file, start, len));
+                create table bytes (id integer primary key, data blob not null);
+                pragma user_version = {VERSION}; commit"
+            ))?;
+        }
+        db.execute_batch("pragma synchronous = normal; create temp table gone (id integer primary key)")?;
+        if let Some(live) = &self.live {
+            let keep = live.iter().map(|b| format!("goblin/{b}/")).collect::<Vec<_>>();
+            drop_files(&mut db, "path like 'goblin/%' and substr(path, 1, length(?1)) <> ?1 and substr(path, 1, length(?2)) <> ?2", params![keep[0], keep[1]])?;
+        }
+        Ok(db)
+    }
+
+    /// Each of these, if all of it is kept: across several ranges, where they meet.
+    fn read(&self, want: &[(usize, String, Option<(u64, u64)>)]) -> Vec<Option<Vec<u8>>> {
+        self.with(|db| {
+            let t = now();
+            let (mut out, mut used) = (Vec::with_capacity(want.len()), Vec::new());
+            {
+                let mut file = db.prepare_cached("select id, size from files where path = ?")?;
+                // (The range before the start that reaches furthest: ranges are as they were asked for, seldom nested.)
+                let mut near = db.prepare_cached("select id, start, len, used from ranges where file = ?1 and start <= ?2 and start + len > ?2 order by start + len desc limit 1")?;
+                let mut data = db.prepare_cached("select data from bytes where id = ?")?;
+                let mut files = std::collections::HashMap::new();
+                for (_, path, span) in want {
+                    if !files.contains_key(path) {
+                        files.insert(path.clone(), file.query_row([path], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, Option<i64>>(1)?))).optional()?);
+                    }
+                    let Some((id, size)) = files[path] else { out.push(None); continue };
+                    let Some((from, to)) = span.map(|(a, b)| (a as i64, b as i64)).or(size.map(|n| (0, n))) else { out.push(None); continue };
+                    let mut b = Vec::with_capacity((to - from) as usize);
+                    while from + (b.len() as i64) < to {
+                        let at = from + b.len() as i64;
+                        let Some((r, start, len, last)) = near.query_row(params![id, at], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?, r.get::<_, i64>(2)?, r.get::<_, i64>(3)?))).optional()? else { break };
+                        let full = data.query_row([r], |d| {
+                            let d = d.get_ref(0)?.as_blob()?;
+                            if d.len() as i64 != len {
+                                return Ok(false);
+                            }
+                            b.extend_from_slice(&d[(at - start) as usize..(to.min(start + len) - start) as usize]);
+                            Ok(true)
+                        }).optional()?;
+                        if full != Some(true) {
+                            break;
+                        }
+                        if t - last > HOUR {
+                            used.push(r);
+                        }
+                    }
+                    out.push((b.len() as i64 == to - from).then_some(b));
+                }
+            }
+            if !used.is_empty() {
+                // (Its use not noted: still an answer.)
+                let _ = db.execute("update ranges set used = ? where id in (select value from json_each(?))", params![t, serde_json::to_string(&used).unwrap_or_default()]);
+            }
+            Ok(out)
+        }).unwrap_or_else(|| vec![None; want.len()])
+    }
+
+    fn keep(&self, got: &[(String, u64, Vec<u8>, Option<u64>)]) {
+        self.with(|db| {
+            let tx = db.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
+            for (path, start, bytes, size) in got.iter().filter(|g| !g.2.is_empty() && g.2.len() as u64 <= self.limit) {
+                let id: i64 = tx.query_row("insert into files (path, size) values (?, ?) on conflict (path) do update set size = coalesce(excluded.size, size) returning id", params![path, size.map(|n| n as i64)], |r| r.get(0))?;
+                if tx.execute("insert or ignore into ranges (file, start, len, used) values (?, ?, ?, ?)", params![id, *start as i64, bytes.len() as i64, now()])? > 0 {
+                    tx.execute("insert into bytes (id, data) values (?, ?)", params![tx.last_insert_rowid(), bytes])?;
+                }
+            }
+            tx.commit()?;
+            self.evict(db)
+        });
+    }
+    /// Past the limit, to nine tenths of it: what was used longest ago first.
+    fn evict(&self, db: &mut Connection) -> Sq<()> {
+        let all: i64 = db.query_row("select coalesce(sum(len), 0) from ranges", [], |r| r.get(0))?;
+        if all as u64 <= self.limit {
+            return Ok(());
+        }
+        let over = all - (self.limit as f64 * 0.9) as i64;
+        let tx = db.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
+        tx.execute_batch("delete from gone")?;
+        tx.execute("insert into gone select id from (select id, sum(len) over (order by used, id) - len as before from ranges) where before < ?", [over])?;
+        tx.execute_batch("delete from bytes where id in (select id from gone); delete from ranges where id in (select id from gone)")?;
+        tx.commit()?;
+        db.execute_batch("pragma incremental_vacuum")
+    }
+
+    /// All of a file: its bytes, ETag, and when it was last asked for.
+    fn whole(&self, path: &str) -> Option<(Vec<u8>, Option<String>, Option<i64>)> {
+        self.with(|db| db.query_row("select data, etag, checked from files f join ranges r on r.file = f.id and start = 0 and len = size join bytes b on b.id = r.id where path = ?", [path], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?))).optional()).flatten()
+    }
+    fn checked(&self, path: &str) {
+        self.with(|db| db.execute("update files set checked = ? where path = ?", params![now(), path]));
+    }
+    /// A pointer's new answer, in place of its old one's; the files it no longer names, deleted.
+    fn point(&self, path: &str, bytes: &[u8], etag: &str) {
+        let dir = &path[..path.find('/').map_or(0, |i| i + 1)];
+        let text = String::from_utf8_lossy(bytes);
+        self.with(|db| {
+            let tx = db.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
+            let id: i64 = tx.query_row("insert into files (path, size, etag, checked) values (?, ?, ?, ?) on conflict (path) do update set size = excluded.size, etag = excluded.etag, checked = excluded.checked returning id", params![path, bytes.len() as i64, etag, now()], |r| r.get(0))?;
+            tx.execute("delete from bytes where id in (select id from ranges where file = ?)", [id])?;
+            tx.execute("delete from ranges where file = ?", [id])?;
+            tx.execute("insert into ranges (file, start, len, used) values (?, 0, ?, ?)", params![id, bytes.len() as i64, now()])?;
+            tx.execute("insert into bytes (id, data) values (?, ?)", params![tx.last_insert_rowid(), bytes])?;
+            tx.commit()?;
+            drop_files(db, "substr(path, 1, length(?1)) = ?1 and path <> ?2 and instr(?3, substr(path, length(?1) + 1)) = 0", params![dir, path, text])
+        });
+    }
+}
+
+/// The files `which` says, deleted, and the disk they took given back.
+fn drop_files(db: &mut Connection, which: &str, p: &[&dyn rusqlite::ToSql]) -> Sq<()> {
+    let any: bool = db.query_row(&format!("select exists (select 1 from files where {which})"), p, |r| r.get(0))?;
+    if !any {
+        return Ok(());
+    }
+    let tx = db.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
+    tx.execute_batch("delete from gone")?;
+    tx.execute(&format!("insert into gone select id from files where {which}"), p)?;
+    for d in DROP {
+        tx.execute_batch(d)?;
+    }
+    tx.commit()?;
+    db.execute_batch("pragma incremental_vacuum")
+}

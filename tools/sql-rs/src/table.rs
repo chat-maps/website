@@ -3,10 +3,11 @@
 //! lat say what to read. What the JS engine has and this doesn't yet is an error that says so,
 //! never a different answer.
 use crate::geometry::{geometry_area, Pt};
+use crate::host::Host;
 use crate::outline::{self, Outline};
 use crate::places::Index as Places;
 use crate::tiledec::{self, Geom, Links};
-use crate::tiles::{plain, Data, Row, Tag, Want};
+use crate::tiles::{plain, Area, Data, Row, Tag, Want};
 use crate::Res;
 use rusqlite::ffi;
 use std::collections::HashMap;
@@ -29,7 +30,8 @@ type Key = (Vec<Tag>, Option<[u64; 4]>, Option<String>);
 const SCANS_KEPT: usize = 8;
 
 pub struct Engine {
-    data: Data,
+    host: Arc<dyn Host>,
+    data: OnceLock<Res<Data>>,
     places: OnceLock<Res<Places>>,
     outlines: Mutex<HashMap<String, Arc<Outline>>>,
     /// The last reads' rows: a join's inner table is asked the same again, a row at a time.
@@ -37,13 +39,18 @@ pub struct Engine {
 }
 
 impl Engine {
-    pub fn new(data: Data) -> Engine {
-        Engine { data, places: OnceLock::new(), outlines: Default::default(), kept: Default::default() }
+    pub fn new(host: Arc<dyn Host>) -> Engine {
+        Engine { host, data: OnceLock::new(), places: OnceLock::new(), outlines: Default::default(), kept: Default::default() }
+    }
+
+    /// The map's data, its index read at the first asking.
+    pub fn data(&self) -> Res<&Data> {
+        self.data.get_or_init(|| Data::open(self.host.clone())).as_ref().map_err(Clone::clone)
     }
 
     /// The place a name finds: its OSM id.
     fn place_id(&self, place: &str) -> Res<Option<(String, String)>> {
-        let h = &*self.data.host;
+        let h = &*self.host;
         Ok(self.places.get_or_init(|| Places::open(h)).as_ref()?.called(h, place)?.map(|p| (p.osm.clone(), p.describe())))
     }
 
@@ -63,7 +70,7 @@ impl Engine {
             let (id, label) = self.place_id(place).map_err(|e| format!("within: {e}"))?.ok_or_else(|| format!("within: no place called \"{place}\""))?;
             (id, format!(" ({label})"))
         };
-        let o = outline::by_id(&*self.data.host, &id).map_err(|e| format!("within: {e}"))?.ok_or_else(|| match is_id && !id.starts_with('n') {
+        let o = outline::by_id(&*self.host, &id).map_err(|e| format!("within: {e}"))?.ok_or_else(|| match is_id && !id.starts_with('n') {
             true => format!("within: no outline for \"{place}\" in the boundaries: a relation's or way's own shape isn't in the Rust engine yet"),
             false => format!("within: no outline for \"{place}\"{label}"),
         })?;
@@ -82,7 +89,7 @@ impl Engine {
         if let Some(o) = &o {
             b = [b[0].max(o.bbox[0]), b[1].max(o.bbox[1]), b[2].min(o.bbox[2]), b[3].min(o.bbox[3])];
         }
-        let mut rows = self.data.query(&key.0, b)?;
+        let mut rows = self.data()?.query(&key.0, Area { bbox: b, outline: o.clone() })?;
         if let Some(o) = &o {
             use rayon::prelude::*;
             rows = rows.into_par_iter().filter(|r| o.has([r.x as f64 / 1e7, r.y as f64 / 1e7])).collect();
@@ -105,11 +112,11 @@ impl Engine {
             if h.is_empty() {
                 return Ok(None);
             }
-            if let Some(g) = self.data.big(r, b'g')? {
+            if let Some(g) = self.data()?.big(r, b'g')? {
                 return Ok(Some(Shape::Read(Box::new(g))));
             }
             if rec.g.is_none() {
-                if let Some(g) = self.data.big(r, b'o')? {
+                if let Some(g) = self.data()?.big(r, b'o')? {
                     return Ok(Some(Shape::Read(Box::new(g))));
                 }
             }

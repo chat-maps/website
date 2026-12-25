@@ -19,9 +19,13 @@ mod square;
 mod tiledec;
 
 pub mod host;
+pub mod live;
+mod columns;
+mod kinds;
 mod outline;
 mod places;
 mod table;
+mod tagindex;
 pub mod tagsql;
 mod tiles;
 mod unpack;
@@ -34,15 +38,21 @@ pub struct Answer {
     pub columns: Vec<String>,
     pub rows: Vec<Vec<Value>>,
 }
-pub struct Sql(rusqlite::Connection);
+pub struct Sql(rusqlite::Connection, std::sync::Arc<dyn host::Host>);
 
 impl Sql {
-    pub fn open(host: Box<dyn host::Host>) -> Res<Sql> {
+    pub fn open(host: std::sync::Arc<dyn host::Host>) -> Res<Sql> {
         let db = rusqlite::Connection::open_in_memory().map_err(|e| e.to_string())?;
         // (For the process's life: SQLite holds it by its address.)
-        let engine = Box::leak(Box::new(table::Engine::new(tiles::Data::open(host)?)));
+        let engine: &'static table::Engine = Box::leak(Box::new(table::Engine::new(host.clone())));
         table::add(&db, engine)?;
-        Ok(Sql(db))
+        // (Its index read while SQLite takes the SQL, and beside a place's outline.)
+        std::thread::spawn(|| engine.data().is_ok());
+        Ok(Sql(db, host))
+    }
+    /// Bytes read from the network, and from the cache; None: from a disk.
+    pub fn spent(&self) -> Option<(u64, u64)> {
+        self.1.spent()
     }
 
     /// The rows of the SQL's one statement that has any.

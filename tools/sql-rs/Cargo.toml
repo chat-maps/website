@@ -13,6 +13,7 @@ one-query = [] # (goblin-rs's files that this shares, for one query's few points
 flate2 = "1"
 libm = "0.2"
 rayon = "1"
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "http2", "rustls-tls-native-roots"] }
 rusqlite = { version = "0.44", features = ["bundled"] }
 rustc-hash = "2"
 ryu-js = "1"

@@ -10,11 +10,13 @@ use zstd::dict::DecoderDictionary;
 pub struct Dicts(Mutex<HashMap<u32, Arc<DecoderDictionary<'static>>>>);
 impl Dicts {
     fn get(&self, h: &dyn Host, id: u32) -> Res<Arc<DecoderDictionary<'static>>> {
-        if let Some(d) = self.0.lock().unwrap().get(&id) {
+        // (Held while it's read: others wait for it, not each read it.)
+        let mut had = self.0.lock().unwrap();
+        if let Some(d) = had.get(&id) {
             return Ok(d.clone());
         }
         let d = Arc::new(DecoderDictionary::copy(&h.read(&format!("dicts/{id}.zdict"), 0, None)?));
-        self.0.lock().unwrap().insert(id, d.clone());
+        had.insert(id, d.clone());
         Ok(d)
     }
 }

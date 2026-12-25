@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Each query of corpus.sql through the JS engine and this one: the same rows, or (both) an error.
-//   node tools/sql-rs/compare.mjs CUT [corpus.sql] [--time]
+//   node tools/sql-rs/compare.mjs CUT|live [corpus.sql] [--time]
 import { readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -10,15 +10,16 @@ const here = (f) => fileURLToPath(new URL(f, import.meta.url));
 const args = process.argv.slice(2), time = args.includes("--time");
 const [cut, file = here("corpus.sql")] = args.filter((a) => a !== "--time");
 const queries = readFileSync(file, "utf8").split(/\n\s*\n/).map((q) => q.replace(/^--.*\n?/gm, "").trim()).filter(Boolean);
-const js = await openSql({ cut });
+const live = cut === "live", BUDGET = 60; // (MB a query: more than a cut's few places need)
+const js = await openSql(live ? {} : { cut });
 const line = ({ columns, rows }) => rows.map((r) => JSON.stringify(Object.fromEntries(columns.map((c, i) => [c, r[i]])), (_, v) => (typeof v === "bigint" ? String(v) : v)));
 let bad = 0;
 for (const q of queries) {
   let want, wrong;
   const t = performance.now();
-  try { want = line(await js.query(q)); } catch (e) { wrong = e.message; }
+  try { want = line(await js.query(q, live ? { budget: BUDGET } : {})); } catch (e) { wrong = e.message; }
   const t1 = performance.now();
-  const p = spawnSync(here("target/release/furfle-sql"), ["--cut", cut, "--format", "json", q], { encoding: "utf8", maxBuffer: 2 ** 30 });
+  const p = spawnSync(here("target/release/furfle-sql"), [...(live ? ["--budget", String(BUDGET)] : ["--cut", cut]), "--format", "json", q], { encoding: "utf8", maxBuffer: 2 ** 30 });
   const t2 = performance.now();
   let said;
   if (wrong !== undefined || p.status) {
