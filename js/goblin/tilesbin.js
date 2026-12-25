@@ -83,8 +83,8 @@ export function decodeTiles(bytes) {
   };
   const version = get();
   // (Before #818 each piece had a version by what's in it: 2, no routes blocks with their points'
-  // boxes; 1, no blocks at all, nor their counts. planet-20261222a's: 725 and 2 of its 1,087.)
-  if (!(version >= 1 && version <= TILES_BIN)) throw new Error(`tiles.bin: version ${version}: this reads 1 to ${TILES_BIN} (#785)`);
+  // boxes; 1, no blocks at all. planet-20261224c's are all 3, #785: those, no more.)
+  if (version !== TILES_BIN) throw new Error(`tiles.bin: version ${version}: this reads ${TILES_BIN} only (a build since 2026-12-23, #785)`);
   const n = get(), themes = get();
   const tiles = Array.from({ length: n }, () => ({}));
   let tip = 0;
@@ -103,10 +103,10 @@ export function decodeTiles(bytes) {
     if (counts[i]) { t.pieces = Array.from({ length: counts[i] }, get); t.chunks[0] = t.pieces.reduce((a, c) => a + c, 0); }
   });
   const nb = [];
-  if (version > 1) for (let i = 1; i < themes; i++) tiles.forEach((t, k) => { (nb[k] ||= [])[i] = get(); });
+  for (let i = 1; i < themes; i++) tiles.forEach((t, k) => { (nb[k] ||= [])[i] = get(); });
   tiles.forEach((t, k) => {
     if (!nb[k]?.some(Boolean)) return;
-    t.blocks = Array.from({ length: themes }, (_, i) => Array.from({ length: (i && nb[k][i]) || 0 }, () => Array.from({ length: i === ROUTES && version === 3 ? 9 : 5 }, get)));
+    t.blocks = Array.from({ length: themes }, (_, i) => Array.from({ length: (i && nb[k][i]) || 0 }, () => Array.from({ length: i === ROUTES ? 9 : 5 }, get)));
   });
   let offset = 0;
   tiles.forEach((t, i) => {

@@ -162,16 +162,15 @@ test("tiles.bin: a box reads only its pieces, the same tiles", async () => {
   }
 });
 
-test("tiles.bin: versions 1 and 2, as planet-20261222a's pieces without routes blocks are", () => {
-  // (As now written: a version, then at the end each tile's count of blocks a theme, 0s here.)
-  const tiles = piecesTiles().map((t) => ({ ...t, chunks: t.chunks.map((c, i) => (i === 6 ? 0 : c)) }));
+test("tiles.bin: version 3 only; 1, 2 (builds before 2026-12-23) and 4, refused (#785)", () => {
+  const tiles = piecesTiles();
   let offset = 0;
   for (const t of tiles) { t.offset = offset; t.bytes = t.head + t.chunks.reduce((a, c) => a + c, 0); offset += t.bytes; }
   const now = encodeTiles(tiles, 7);
-  const v2 = Uint8Array.from(now), v1 = now.slice(0, -6 * tiles.length);
-  v2[0] = 2; v1[0] = 1;
-  assert.deepEqual(decodeTiles(v2), tiles);
-  assert.deepEqual(decodeTiles(v1), tiles);
-  v2[0] = 4;
-  assert.throws(() => decodeTiles(v2), /version 4/);
+  assert.equal(now[0], 3);
+  for (const v of [1, 2, 4]) {
+    const b = Uint8Array.from(now);
+    b[0] = v;
+    assert.throws(() => decodeTiles(b), new RegExp(`version ${v}: this reads 3 only`));
+  }
 });
