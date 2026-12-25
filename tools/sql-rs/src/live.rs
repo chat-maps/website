@@ -34,7 +34,8 @@ fn mb(b: u64) -> String {
 }
 
 pub struct Live {
-    build: String,
+    /// The map's data, and the name index.
+    builds: [String; 2],
     cache: Option<Cache>,
     http: OnceLock<Res<reqwest::blocking::Client>>,
     budget: u64,
@@ -45,10 +46,10 @@ pub struct Live {
 impl Live {
     /// budget: the most bytes a run may read from the network; keep: the most to keep on disk.
     pub fn open(budget: u64, keep: u64) -> Res<Live> {
-        let mut l = Live { build: String::new(), cache: None, http: OnceLock::new(), budget, spent: AtomicU64::new(0), kept: AtomicU64::new(0) };
+        let mut l = Live { builds: Default::default(), cache: None, http: OnceLock::new(), budget, spent: AtomicU64::new(0), kept: AtomicU64::new(0) };
         let dir = cache_dir().filter(|_| keep > 0);
         let (live, sure) = l.live_now(dir.as_deref().map(|d| d.join("live.json")));
-        l.build = live[0].clone();
+        l.builds = live.clone();
         l.cache = dir.map(|d| Cache { file: d.join("sql.db"), limit: keep, live: sure.then_some(live), db: Mutex::new(None) });
         Ok(l)
     }
@@ -92,7 +93,10 @@ impl Live {
 
     /// A file's path in the bucket: the build's, or the places' and boundaries', which are their own.
     fn path(&self, file: &str) -> String {
-        if file.starts_with("places/") || file.starts_with("boundaries/") { file.into() } else { format!("goblin/{}/{file}", self.build) }
+        if file.starts_with("places/") || file.starts_with("boundaries/") { file.into() } else { match file.strip_prefix("names/") {
+            Some(f) => format!("goblin/{}/{f}", self.builds[1]),
+            None => format!("goblin/{}/{file}", self.builds[0]),
+        } }
     }
 
     /// One request, tried again if the network or the server fails it.
