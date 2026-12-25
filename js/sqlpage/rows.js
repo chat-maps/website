@@ -5,6 +5,8 @@
 // all of them as one table. Its columns as wide as its first rows made them (WIDTH_ROWS),
 // then fixed: a value wider than its column cut short with an ellipsis, not the table
 // changing shape as it scrolls. Its rows all one height, as they are: one line each.
+// Its header kept at the top of the view as it scrolls, any size (stick): not CSS's sticky,
+// which keeps it within #out, which scrolls only across.
 
 export const PLAIN = 1000;
 export const OVER = 15;
@@ -41,15 +43,45 @@ export function rowsTable(columns, rows, { cell, scroller = () => null }) {
   };
   const drawn = new Map(); // index -> its <tr>, those drawn
   const row = (i) => drawn.get(i) || null;
+  // (Where the view is: the scroller's box, within the window's.)
+  const view = () => {
+    const s = scroller();
+    const r = s ? s.getBoundingClientRect() : { top: 0, bottom: innerHeight };
+    return [Math.max(0, r.top), Math.min(innerHeight, r.bottom)];
+  };
+  // The header at the view's top while the table's under it, its cells moved down as far
+  // as its last row.
+  let moved = 0;
+  const stick = () => {
+    const [t] = view();
+    const r = table.getBoundingClientRect(), hh = head.getBoundingClientRect().height;
+    const by = Math.round(Math.max(0, Math.min(t - r.top, r.height - 2 * hh)));
+    if (by === moved) return;
+    moved = by;
+    for (const th of head.children) th.style.transform = by ? `translateY(${by}px)` : "";
+  };
+  let update = () => {};
+  let queued = false;
+  // (Any scroll on the page, whichever box: one capturing them all; gone with the table.)
+  const later = () => {
+    if (!table.isConnected) { removeEventListener("scroll", later, true); removeEventListener("resize", later); return; }
+    if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; update(); stick(); }); }
+  };
+  const listen = () => {
+    stick();
+    addEventListener("scroll", later, { passive: true, capture: true });
+    addEventListener("resize", later);
+  };
   if (rows.length <= PLAIN) {
     rows.forEach((_, i) => { const tr = make(i); drawn.set(i, tr); body.append(tr); });
     const pick = (i) => {
       for (const tr of body.querySelectorAll("tr.picked")) tr.classList.remove("picked");
       picked = i;
       const tr = row(i);
-      if (tr) { tr.classList.add("picked"); tr.scrollIntoView({ block: "nearest" }); }
+      // (Clear of the header: sql.css's scroll-margin.)
+      if (tr) { tr.classList.add("picked"); tr.style.scrollMarginTop = `${head.getBoundingClientRect().height}px`; tr.scrollIntoView({ block: "nearest" }); }
     };
-    return { table, pick, row, start() {} };
+    return { table, pick, row, start: listen };
   }
   // Many: the spacers, and what's drawn between them.
   const spacer = () => { const tr = document.createElement("tr"); tr.className = "spacer"; tr.append(Object.assign(document.createElement("td"), { colSpan: columns.length })); return tr; };
@@ -73,23 +105,11 @@ export function rowsTable(columns, rows, { cell, scroller = () => null }) {
     above.firstChild.style.height = `${first * height}px`;
     below.firstChild.style.height = `${(rows.length - end) * height}px`;
   };
-  // (Where the view is: the scroller's box, within the window's.)
-  const view = () => {
-    const s = scroller();
-    const r = s ? s.getBoundingClientRect() : { top: 0, bottom: innerHeight };
-    return [Math.max(0, r.top), Math.min(innerHeight, r.bottom)];
-  };
-  const update = () => {
+  update = () => {
     if (!table.isConnected || !height) return;
     const top0 = above.getBoundingClientRect().top;
     const [t, b] = view();
     place(...rowsInView(t - top0, b - top0, height, rows.length));
-  };
-  let queued = false;
-  // (Any scroll on the page, whichever box: one capturing them all; gone with the table.)
-  const later = () => {
-    if (!table.isConnected) { removeEventListener("scroll", later, true); removeEventListener("resize", later); return; }
-    if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; update(); }); }
   };
   body.append(above, below);
   /** Once in the page: its widths and its rows' height measured, then only what's in view. */
@@ -107,15 +127,15 @@ export function rowsTable(columns, rows, { cell, scroller = () => null }) {
     // (Measured again: fixed, a row may be a little shorter or taller.)
     height = row(0).getBoundingClientRect().height || height;
     update();
-    addEventListener("scroll", later, { passive: true, capture: true });
-    addEventListener("resize", later);
+    listen();
   };
   const pick = (i) => {
     for (const tr of body.querySelectorAll("tr.picked")) tr.classList.remove("picked");
     picked = i;
     if (i < 0 || !height) return;
     // (Out of view: scrolled to, it in the middle.)
-    const [t, b] = view();
+    const [t0, b] = view();
+    const t = t0 + head.getBoundingClientRect().height; // (clear of the header)
     const at = above.getBoundingClientRect().top + i * height;
     if (at < t || at + height > b) {
       const by = at - (t + b) / 2 + height / 2;
