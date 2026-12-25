@@ -23,8 +23,9 @@ export const KINDS_BITS = [...KINDS_IN].reduce((b, i) => b | (1 << i), 0) | (((1
 // catalog's layers' own keys (playground=swing, traffic_calming=hump): without them, each
 // read every kind's piece of the copy's directory, 2 MB in a city, for 0.7% more copy.
 export const KEYS = ["amenity", "shop", "tourism", "leisure", "office", "craft", "healthcare", "club", "historic", "sport", "emergency", "public_transport", "man_made", "military", "landuse", "natural", "waterway", "boundary", "route", "aeroway", "piste:type", "golf", "power", "barrier", "aerialway", "building", "geological", "highway", "place", "railway", "telecom", "water", "site", "playground", "attraction", "traffic_calming", "education", "restriction", "indoor", "seamark:type", "advertising", "manhole", "climbing", "entrance", "industrial", "cycleway", "disc_golf", "roller_coaster", "traffic_sign", "area:highway", "cemetery", "residential", "ceremonial_gate", "pipeline", "allotments", "community_centre", "animal", "memorial", "elevator", "junction", "marker", "utility", "police", "crossing", "ford"];
-/** The keys a copy's kinds are of: KEYS, which say what a thing is, and a street's bike lanes by its sides. */
-export const COPY_KEYS = [...KEYS, "cycleway:both", "cycleway:left", "cycleway:right"];
+/** The keys a copy's kinds are of: KEYS, which say what a thing is, a street's bike lanes by
+ *  its sides, and a footway's kind (last: coveredBy). */
+export const COPY_KEYS = [...KEYS, "cycleway:both", "cycleway:left", "cycleway:right", "footway"];
 export function kindsOf(r, keys = COPY_KEYS) {
   const out = [];
   for (const k of keys) if (k in r.tags) out.push(`${k}=${r.tags[k]}`);
@@ -111,16 +112,22 @@ export function kindKeysFor(filter, keys = COPY_KEYS) {
   return S.length && !mayMatch(filter, Object.fromEntries(S.map((k) => [k, []]))) ? new Set(S) : null;
 }
 
-/** Whether a copy holds every record of a theme that a query with this filter matches: each
- *  of the keys whose kinds it reads (kindKeysFor) is one `whole(k)` says the copy holds
- *  all of the theme's of, or one it holds by value, in `covers` ("highway=cycleway", #993), and
- *  the filter wants none but those values. */
+/** Whether a copy holds every record of a theme that a query with this filter matches.
+ *  `covers`: what it holds of the theme, by its kinds: a key ("railway"), a value of one
+ *  ("highway=cycleway", #993), or every value but some ("building!yes"). `whole(k)`: whether
+ *  it holds all of the theme's with the key. Each key whose kinds the query reads
+ *  (kindKeysFor) must be held so, or be wanted only in values held; or just the last of
+ *  them, where every match has it: that one's kinds are where they're found (kindsFor):
+ *  highway=footway footway=sidewalk, by footway=sidewalk. */
 export function coveredBy(filter, keys, covers, whole) {
   if (Array.isArray(filter?.anyOf)) return filter.anyOf.every((part) => coveredBy(part, keys, covers, whole));
-  const need = kindKeysFor(filter, keys);
-  if (!need?.size) return false;
-  const values = (k) => (filter.requires && Object.hasOwn(filter.requires, k) ? filter.requires[k] : null);
-  return [...need].every((k) => whole(k) || values(k)?.every((v) => covers.includes(`${k}=${v}`)));
+  const need = [...(kindKeysFor(filter, keys) || [])];
+  if (!need.length) return false;
+  const valued = (k, v) => covers.includes(`${k}=${v}`) || (covers.some((c) => c.startsWith(`${k}!`)) && !covers.includes(`${k}!${v}`));
+  const requires = (k) => !!filter.requires && Object.hasOwn(filter.requires, k);
+  const held = (k) => whole(k) || (requires(k) && !!filter.requires[k]?.every((v) => valued(k, v)));
+  const last = need.at(-1);
+  return need.every(held) || (requires(last) && held(last));
 }
 
 /** Whether a sorted run of kinds' names, first to last, may have one of these keys'. */

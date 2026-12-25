@@ -101,7 +101,7 @@ test("goblin kinds: the kinds a filter reads", () => {
 });
 
 test("a theme held by value: covered only where the filter wants those values alone (#993)", () => {
-  const covers = ["railway", "highway=cycleway", "highway=steps", "cycleway:left=lane"], whole = (k) => covers.includes(k);
+  const covers = ["railway", "highway=cycleway", "highway=steps", "cycleway:left=lane", "footway=sidewalk", "building!yes", "building!house"], whole = (k) => covers.includes(k);
   const covered = (l) => coveredBy(makeFilter(["layer", l]), COPY_KEYS, covers, whole);
   assert.ok(covered({ tags: { highway: "cycleway" } }));
   assert.ok(covered({ tags: { highway: ["cycleway", "steps"] } }));
@@ -111,6 +111,15 @@ test("a theme held by value: covered only where the filter wants those values al
   assert.ok(!covered({ tags: { highway: "*" } }), "any value");
   assert.ok(!covered({ tags: { highway: "cycleway" }, also: [{ highway: "path" }] }), "one of several it hasn't");
   assert.ok(!covered({ tags: { surface: "gravel" } }), "no kind's key");
+  assert.ok(covered({ tags: { building: "church" } }), "none of the values it hasn't");
+  assert.ok(!covered({ tags: { building: ["church", "house"] } }));
+  assert.ok(!covered({ tags: { building: "*" } }));
+  // (By the last of its keys: that kind has them all.)
+  const sidewalks = { tags: { highway: "footway", footway: "sidewalk" } };
+  assert.ok(covered(sidewalks));
+  assert.deepEqual([...kindsFor(makeFilter(["layer", sidewalks]), ["footway=crossing", "footway=sidewalk", "highway=footway"])], [1]);
+  assert.ok(!covered({ tags: { highway: "footway" } }));
+  assert.ok(!covered({ tags: { highway: "footway" }, not: [{ footway: "sidewalk" }] }));
   assert.ok(coveredBy(matchRules([{ highway: ["steps"] }]), COPY_KEYS, covers, whole));
   assert.ok(!coveredBy(matchRules([{ highway: { not: ["path"] } }]), COPY_KEYS, covers, whole));
 });

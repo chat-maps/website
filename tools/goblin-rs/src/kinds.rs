@@ -105,15 +105,16 @@ fn utf16_len(s: &str) -> usize {
 /// kinds.json for the reader.
 pub(crate) const KIND_KEYS: [&str; 65] = ["amenity", "shop", "tourism", "leisure", "office", "craft", "healthcare", "club", "historic", "sport", "emergency", "public_transport", "man_made", "military", "landuse", "natural", "waterway", "boundary", "route", "aeroway", "piste:type", "golf", "power", "barrier", "aerialway", "building", "geological", "highway", "place", "railway", "telecom", "water", "site", "playground", "attraction", "traffic_calming", "education", "restriction", "indoor", "seamark:type", "advertising", "manhole", "climbing", "entrance", "industrial", "cycleway", "disc_golf", "roller_coaster", "traffic_sign", "area:highway", "cemetery", "residential", "ceremonial_gate", "pipeline", "allotments", "community_centre", "animal", "memorial", "elevator", "junction", "marker", "utility", "police", "crossing", "ford"];
 /// js/goblin/kinds.js COPY_KEYS: the keys the copy's kinds are of: KIND_KEYS, which say
-/// what a thing is, and a street's bike lanes by its sides.
-pub(crate) const COPY_KEYS: [&str; KIND_KEYS.len() + 3] = {
-    let mut out = [""; KIND_KEYS.len() + 3];
+/// what a thing is, and a street's bike lanes by its sides, and a footway's kind (last, so
+/// that highway=footway footway=sidewalk reads footway=sidewalk's kind: js coveredBy).
+pub(crate) const COPY_KEYS: [&str; KIND_KEYS.len() + 4] = {
+    let mut out = [""; KIND_KEYS.len() + 4];
     let mut i = 0;
     while i < KIND_KEYS.len() {
         out[i] = KIND_KEYS[i];
         i += 1;
     }
-    [out[i], out[i + 1], out[i + 2]] = ["cycleway:both", "cycleway:left", "cycleway:right"];
+    [out[i], out[i + 1], out[i + 2], out[i + 3]] = ["cycleway:both", "cycleway:left", "cycleway:right", "footway"];
     out
 };
 /// A record's kinds: each of COPY_KEYS it has (#442), "~" if none.
@@ -131,15 +132,20 @@ fn whole_theme(th: usize) -> bool {
 /// A query whose kinds are all of these reads none of that theme's tiles: the seamarks
 /// on bridges, buildings and beacons, not every road, building and small point in the
 /// box. Set once, in run; none for the named areas' copy, or from a themed before it.
-/// And whatever their weight, COVER_ALWAYS's keys, and COVER_VALUES's values of a key too
+/// And whatever their weight, COVER_ALWAYS's keys, and COVER_VALUES's and COVER_BUT's values of a key too
 /// common to hold ("highway=cycleway" in the list, #993): a query reads none of the theme's
 /// tiles for these either, if it asks for no other value of the key (js/goblin/kinds.js
 /// coveredBy).
 static COVERS: std::sync::OnceLock<[Vec<String>; 7]> = std::sync::OnceLock::new();
-const COVER_ALWAYS: [&str; 2] = ["railway", "public_transport"];
+const COVER_ALWAYS: [&str; 4] = ["railway", "public_transport", "barrier", "power"];
 const BIKE_LANES: &[&str] = &["lane", "track", "opposite_lane", "opposite_track"];
-const COVER_VALUES: [(&str, &[&str]); 5] = [
+/// Of these keys, every value but the common ones ("building!yes" in the list): the building
+/// types that are each at most 0.5% of the planet's buildings by weight (a sample of
+/// 2026-12-24's). Fixed, not each build's own, so that a build's kinds are the last one's.
+const COVER_BUT: [(&str, &[&str]); 1] = [("building", &["yes", "house", "residential", "detached", "apartments", "garage", "shed"])];
+const COVER_VALUES: [(&str, &[&str]); 6] = [
     ("highway", &["cycleway", "steps", "pedestrian", "bus_stop", "traffic_signals", "street_lamp"]),
+    ("footway", &["sidewalk"]),
     ("cycleway", BIKE_LANES),
     ("cycleway:both", BIKE_LANES),
     ("cycleway:left", BIKE_LANES),
@@ -160,6 +166,8 @@ fn covers_of(index: &Value, cover_max: f64) -> [Vec<String>; 7] {
             } else if w > 0.0 {
                 let values = COVER_VALUES.iter().filter(|(of, _)| *of == k).flat_map(|(_, vs)| *vs);
                 out[th].extend(values.map(|v| format!("{k}={v}")));
+                let but = COVER_BUT.iter().filter(|(of, _)| *of == k).flat_map(|(_, vs)| *vs);
+                out[th].extend(but.map(|v| format!("{k}!{v}")));
             }
         }
     }
@@ -184,9 +192,20 @@ fn widened(r: &Rec) -> bool {
 fn covered(th: usize) -> &'static [String] {
     COVERS.get().map_or(&[], |c| c[th].as_slice())
 }
-/// Of a covered key, or value.
+/// Of a covered key, or value: "key", "key=value", or none of its "key!value"s if it has any.
 fn covers_tag(cov: &[String], k: &str, v: &str) -> bool {
-    cov.iter().any(|c| c == k || c.strip_prefix(k).and_then(|c| c.strip_prefix('=')) == Some(v))
+    let (mut but, mut not) = (false, false);
+    for c in cov {
+        let Some(rest) = c.strip_prefix(k) else { continue };
+        if rest.is_empty() || rest.strip_prefix('=') == Some(v) {
+            return true;
+        }
+        if let Some(x) = rest.strip_prefix('!') {
+            but = true;
+            not |= x == v;
+        }
+    }
+    but && !not
 }
 fn in_kinds(r: &Rec) -> bool {
     let th = theme_of(r);
