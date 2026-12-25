@@ -7,9 +7,20 @@ import { ARRIVAL_RULES, ARRIVAL_RADIUS, arrivalsAtEnds, isBase, liftEnds } from 
 import { SKI_AREAS } from "../skiareas.js";
 import { boxesAround } from "../../core/near.js";
 import { esc } from "../../core/featureinfo.js";
+import { countOf, metresOf } from "../numbers/index.js";
 
 const ref = (f) => `${f.properties["@type"]}/${f.properties["@id"]}`;
 const WHY = "a car park, bus stop or station by its bottom station";
+// Seats per what, by kind of lift.
+const PER = { chair_lift: "per chair", gondola: "per cabin", cable_car: "per cabin", mixed_lift: "per chair or cabin" };
+/** A ride's minutes: "6", "5,50" (a decimal comma), "5.5", "5:30" (5½); null for anything else. */
+export function minutesOf(v) {
+  const s = String(v ?? "").trim();
+  let m = /^(\d+(?:[.,]\d+)?)$/.exec(s);
+  if (m) return Number(m[1].replace(",", "."));
+  m = /^(\d+):([0-5]\d)$/.exec(s);
+  return m ? Number(m[1]) + Number(m[2]) / 60 : null;
+}
 
 export default {
   id: "lifts",
@@ -19,15 +30,16 @@ export default {
   slope: "up",
   places: SKI_AREAS,
   fields: {
-    // From the lift's own aerialway:* tags, at the top of its popup.
-    duration: { label: "duration", why: "aerialway:duration", popup: "top", value: (p) => p["aerialway:duration"],
-      format: (d) => esc(/^\d+([.,]\d+)?$/.test(d) ? `${Number(d.replace(",", "."))} min` : d) }, // ("5,50": a decimal comma)
-    capacity: { label: "capacity", why: "aerialway:capacity", popup: "top", value: (p) => p["aerialway:capacity"],
-      format: (c) => esc(/^\d+$/.test(c) ? `${Number(c).toLocaleString("en")} people an hour` : c) },
-    seats: { label: "seats", why: "aerialway:occupancy", popup: "top", value: (p) => p["aerialway:occupancy"],
-      format: (o, p) => esc(`${o} ${{ chair_lift: "per chair", gondola: "per cabin", cable_car: "per cabin", mixed_lift: "per chair or cabin" }[p.aerialway] || "each"}`) },
-    vertical: { label: "vertical", why: "aerialway:difference: how far it climbs", popup: "top", value: (p) => p["aerialway:difference"],
-      format: (d) => esc(/^\d+(\.\d+)?$/.test(d) ? `${d} m` : d) },
+    // From the lift's own aerialway:* tags, at the top of its popup: numbers, to sort and
+    // filter by ("quickest" is the panel's other way round: longest ride first).
+    duration: { label: "duration", why: "aerialway:duration", popup: "top", type: "number", value: (p) => minutesOf(p["aerialway:duration"]),
+      format: (v) => `${Math.round(v * 10) / 10} min`, sort: "longest ride", units: { min: 1, mins: 1, minute: 1, minutes: 1 } },
+    capacity: { label: "capacity", why: "aerialway:capacity", popup: "top", type: "number", value: (p) => countOf(p["aerialway:capacity"]),
+      format: (v) => `${v.toLocaleString("en")} people an hour`, sort: "most people an hour", units: { "people an hour": 1, "people per hour": 1, people: 1 } },
+    seats: { label: "seats", why: "aerialway:occupancy", popup: "top", type: "number", value: (p) => countOf(p["aerialway:occupancy"]),
+      format: (v, p) => (p ? `${v} ${PER[p.aerialway] || "each"}` : `${v} seats`), sort: "most seats", units: { seat: 1, seats: 1, "seater": 1, person: 1 } },
+    vertical: { label: "vertical", why: "aerialway:difference: how far it climbs", popup: "top", type: "number", value: (p) => metresOf(p["aerialway:difference"]),
+      format: (v) => `${Math.round(v).toLocaleString("en")} m`, sort: "biggest climb", units: { m: 1, metres: 1, meters: 1, ft: 0.3048, feet: 0.3048 } },
     comfort: { label: "comfort", why: "aerialway:bubble, aerialway:heating, aerialway:detachable", popup: "top",
       value: (p) => [p["aerialway:bubble"] === "yes" && "bubble", p["aerialway:heating"] === "yes" && "heated seats", p["aerialway:detachable"] === "yes" && "detachable"].filter(Boolean).join(", "),
       format: esc },

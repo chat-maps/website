@@ -126,7 +126,7 @@
 // about as many features in each (quantiles), plus "no data"; or, as the
 // layer's style.bins says ({ method: "equal" }), ranges of the same width.
 //   type          "number"
-//   format(v)     the number as plain text, for popups and the legend's
+//   format(v, props)  the number as plain text, for popups and the legend's
 //                 ranges ("$62k"); else rounded to 3 digits, then unit
 //   unit          after the number when there's no format ("%", " km²")
 //   sort          a sort by it in the layer's panel, biggest first ("most spaces")
@@ -209,7 +209,7 @@ export const NO_DATA = { value: "none", label: "no data", color: "#c8c8c8" };
 const OTHER_COLOR = "#8b8b8b";
 const isNumberField = (f) => f?.type === "number";
 const DIGITS = new Intl.NumberFormat("en", { maximumSignificantDigits: 3 });
-const numberText = (f, v) => (f.format ? String(f.format(v)) : `${DIGITS.format(v)}${f.unit || ""}`);
+const numberText = (f, v, props) => (f.format ? String(f.format(v, props)) : `${DIGITS.format(v)}${f.unit || ""}`);
 
 /**
  * Ranges with about as many of the values in each: the top of each range,
@@ -370,9 +370,9 @@ export function fitFields(fields, features, bins) {
 }
 
 /** A number field's value as text for a popup ("no data" for none); null for other fields. */
-export function numberShown(field, v) {
+export function numberShown(field, v, props) {
   if (!isNumberField(field)) return null;
-  return Number.isFinite(v) ? numberText(field, v) : NO_DATA.label;
+  return Number.isFinite(v) ? numberText(field, v, props) : NO_DATA.label;
 }
 
 /** A plugin's fields, for an area: [{ key, prop, plugin, name, ...description }]. */
@@ -385,7 +385,8 @@ function fieldsOf(p, ctx = {}) {
     // (d.prop: a field read straight from the features' properties, an OSM tag's: js/map/plugins/tags.)
     const f = { ...d, classes, ...(fit ? { fit, missing: "none" } : {}), key: `${p.id}.${name}`, prop: d.prop || prop(`${p.id}.${name}`), plugin: p.id, name };
     // A number field's value as text for popups: shown(v), "no data" for none.
-    if (isNumberField(f)) f.shown = (v) => numberShown(f, v);
+    // (With the thing's tags where there's a thing, a popup's or a fact's; not for the legend's ranges.)
+    if (isNumberField(f)) f.shown = (v, props) => numberShown(f, v, props);
     return f;
   });
 }
