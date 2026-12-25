@@ -25,6 +25,8 @@ for (let c = 0; c < 30; c++) for (let r = 0; r < 30; r++) {
   if (r === 15 && c === 15) {
     const ways = [id++, id++];
     ways.forEach((w, i) => recs.push({ t: "w", id: w, tags: { highway: "footway" }, g: { type: "LineString", coordinates: [[x + 0.002 * (i + 1), y], [x + 0.002 * (i + 1), y + 0.001]] } }));
+    // (And a site of that site, its shape its members' members'.)
+    recs.push({ t: "r", id: 8, tags: { type: "site", amenity: "theatre", name: "A Site's" }, p: [x + 0.003, y + 0.0005], b: [x + 0.002, y, x + 0.005, y + 0.001], m: [["r", 7, ""]] });
     recs.push({ t: "r", id: 7, tags: { type: "site", amenity: "arts_centre", name: "A Site" }, p: [x + 0.003, y + 0.0005], b: [x + 0.002, y, x + 0.005, y + 0.001], m: ways.map((w) => ["w", w, ""]) });
   }
   tiles.push({ tip: tiles.length + 1, zoom: 12, bbox, recs });
@@ -55,7 +57,7 @@ test("goblin copy: a query it holds all of, the box's tiles not listed, but for 
       const fc = await g.query({ bbox, filter: filterFor(["rules", [tags]]), ...q });
       const first = [...asked].filter((f) => /^(tiles|columns)\./.test(f));
       if (q.later) await g.shapesFor(fc.features);
-      return { tiles: first, features: fc.features.map((f) => JSON.stringify(f)).sort() };
+      return { fc, tiles: first, features: fc.features.map((f) => JSON.stringify(f)).sort() };
     };
     const museum = { tourism: "museum" }, site = { amenity: "arts_centre" };
     const was = await run(museum, Infinity), now = await run(museum, 0);
@@ -69,6 +71,13 @@ test("goblin copy: a query it holds all of, the box's tiles not listed, but for 
       assert.match(b.features[0], /"geometry":\{"type":"(Multi|Geometry)/);
       assert.deepEqual(b.features, a.features);
       if (q.later) assert.deepEqual(b.tiles, [], "listed only for its shape");
+    }
+    // Its members looked for in the tiles its box meets, not all 900 of the query's.
+    for (const tags of [site, { amenity: "theatre" }]) {
+      const { fc } = await run(tags, 0);
+      const read = new Set(fc.stats.reads.map(([k]) => /\|(\d+)\D/.exec(k)?.[1]).filter(Boolean));
+      assert.equal(fc.features[0].geometry.type, "MultiLineString");
+      assert.ok(read.size >= 1 && read.size <= 4, `${read.size} tiles read`);
     }
     // Buildings, not the copy's: from the tiles.
     assert.deepEqual((await run({ building: "yes" }, 0)).features.length, 900);
