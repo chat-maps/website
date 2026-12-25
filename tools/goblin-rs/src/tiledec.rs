@@ -104,6 +104,19 @@ pub struct Rec {
     pub b: Option<[f64; 4]>,
     /// A lake's area (codec.js areaCode), the JS's r.ca.
     pub ca: Option<u32>,
+    /// (Read for tools/sql-rs alone.)
+    #[cfg(feature = "one-query")]
+    pub links: Links,
+}
+
+/// What a record is joined to: a relation's members (type, id, role's string), the relations
+/// it's in, a network way's junctions (index, node id): the JS's r.m, r.pa, r.j.
+#[cfg(feature = "one-query")]
+#[derive(Default)]
+pub struct Links {
+    pub members: Vec<(u8, i64, u32)>,
+    pub parents: Vec<i64>,
+    pub junctions: Vec<(u64, i64)>,
 }
 
 pub struct Tile {
@@ -195,6 +208,8 @@ pub fn decode(bytes: &[u8], keep: &dyn Fn(&[String], &[(u32, Val)]) -> bool) -> 
         st.push(Rd { b: bytes, p: start });
         start += l;
     }
+    #[cfg(feature = "one-query")]
+    let (mut links, mut last_parent, mut last_node) = (Rd { b: bytes, p: start }, 0i64, 0i64);
     let [mut flags, mut ids, mut sets_s, mut vals, mut pts, mut boxes, mut shape, mut coords, mut members]: [Rd; STREAMS] = st.try_into().ok().unwrap();
     let mut recs = Vec::new();
     let mut last_id = [0i64; 3];
@@ -232,7 +247,7 @@ pub fn decode(bytes: &[u8], keep: &dyn Fn(&[String], &[(u32, Val)]) -> bool) -> 
         }
         let skipping = !keep(&strings, &tags);
         let mut c = Coords { coords: &mut coords, shape: &mut shape, cx: &mut cx, cy: &mut cy, px: &mut px, py: &mut py, first: false, skipping };
-        let mut rec = Rec { t: t as u8, id: last_id[t], tags: Vec::new(), p: None, g: None, o: None, b: None, ca: None };
+        let mut rec = Rec { t: t as u8, id: last_id[t], tags: Vec::new(), p: None, g: None, o: None, b: None, ca: None, #[cfg(feature = "one-query")] links: Links::default() };
         if f & 32 != 0 {
             c.first = true;
             rec.g = c.geom();
@@ -269,9 +284,40 @@ pub fn decode(bytes: &[u8], keep: &dyn Fn(&[String], &[(u32, Val)]) -> bool) -> 
         }
         if f & 128 != 0 {
             let k = members.uv();
+            #[cfg(not(feature = "one-query"))]
             for _ in 0..k {
                 members.uv();
                 members.sv();
+            }
+            #[cfg(feature = "one-query")]
+            {
+                let mut last = 0;
+                for _ in 0..k {
+                    let tr = members.uv();
+                    last += members.sv();
+                    if !skipping {
+                        rec.links.members.push(((tr % 3) as u8, last, (tr / 3) as u32));
+                    }
+                }
+            }
+        }
+        #[cfg(feature = "one-query")]
+        if head & LINKS != 0 {
+            for _ in 0..links.uv() {
+                last_parent += links.sv();
+                if !skipping {
+                    rec.links.parents.push(last_parent);
+                }
+            }
+            if t == 1 {
+                let mut index = 0;
+                for _ in 0..links.uv() {
+                    index += links.uv();
+                    last_node += links.sv();
+                    if !skipping {
+                        rec.links.junctions.push((index, last_node));
+                    }
+                }
             }
         }
         if !skipping {

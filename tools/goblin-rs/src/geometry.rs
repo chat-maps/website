@@ -89,6 +89,10 @@ pub fn from_cell(x: i64, y: i64) -> Pt {
 
 /// lat_from_y(y * CELL), from a table of every cell's (Cells): the same bits.
 fn lat_of_cell(y: i64) -> f64 {
+    // (One query's few points, tools/sql-rs: the table takes 0.5 s to fill in.)
+    if cfg!(feature = "one-query") {
+        return lat_from_y(y as f64 * CELL);
+    }
     match usize::try_from(y + CELLS_HALF) {
         Ok(i) if i < CELL_LATS => cells().lat[i],
         _ => lat_from_y(y as f64 * CELL),
@@ -100,6 +104,11 @@ fn lat_of_cell(y: i64) -> f64 {
 /// guess at its row (Cells::guess); others are worked out. The same answer either way: every
 /// cell's latitude gives back its own row (cells_round_trip).
 fn cell_y(lat: f64) -> i64 {
+    if cfg!(feature = "one-query") {
+        // (As js/goblin/codec.js toCell, tan and log as V8's.)
+        let y = jsmath::log(libm::tan((lat + 90.0) * std::f64::consts::PI / 360.0)) * crate::mercator::MAP_WIDTH / (std::f64::consts::PI * 2.0);
+        return jsmath::round(y / CELL) as i64;
+    }
     // The guess's row, where its y is clear of a row's edge: no table read (a cache miss)
     // and, for a latitude that isn't a cell's own (every point the build reads from the
     // GOB), no tan and ln. The guess is within 3e-6 of a cell of y_from_lat's inside the
