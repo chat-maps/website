@@ -13,6 +13,7 @@ import { openHelp, elsewhere, HELP_URL } from "./help.js";
 import { osmUrl } from "./cells.js";
 import { STRIP, SHRUNK, stripIndex } from "./strip.js";
 import { rowsTable } from "./rows.js";
+import { denseZoom } from "./density.js";
 const $ = (id) => document.getElementById(id);
 const BUDGET = 5; // (MB: the budget input's default, sql.html)
 // (The outline of the shape of the row under the pointer, sql.js light.)
@@ -138,6 +139,8 @@ function start() {
     const op = (d) => ["coalesce", ["get", "_op"], d], size = (d) => ["coalesce", ["get", "_size"], d];
     map.addLayer({ id: "rows-fill", type: "fill", source: "rows", filter: area, paint: { "fill-color": color, "fill-opacity": op(0.15) } });
     map.addLayer({ id: "rows-line", type: "line", source: "rows", filter: ["any", area, line], paint: { "line-color": color, "line-width": size(2), "line-opacity": ["case", area, 1, op(1)] } });
+    // (A big result's points as their density when zoomed out: density() says from where.)
+    map.addLayer({ id: "rows-heat", type: "heatmap", source: "rows", filter: point, layout: { visibility: "none" }, paint: { "heatmap-color": ["interpolate", ["linear"], ["heatmap-density"], 0, "rgba(37,99,235,0)", 0.08, "rgba(147,197,253,0.55)", 0.3, "rgba(96,165,250,0.8)", 0.6, "#2563eb", 1, "#1e3a8a"] } });
     map.addLayer({ id: "rows", type: "circle", source: "rows", filter: point, paint: { "circle-radius": size(6), "circle-color": color, "circle-opacity": op(1), "circle-stroke-color": "#fff", "circle-stroke-width": 2, "circle-stroke-opacity": op(1) } });
     map.addLayer({ id: "rows-label", type: "symbol", source: "rows", filter: ["has", "_text"], layout: { "text-field": ["get", "_text"], "text-font": ["Noto Sans Regular"], "text-size": 12, "text-offset": ["case", point, ["literal", [0, 1.2]], ["literal", [0, 0]]], "text-anchor": ["case", point, "top", "center"], "text-max-width": 10 }, paint: { "text-color": "#111827", "text-halo-color": "#fff", "text-halo-width": 1.5 } });
     // The row under the pointer in the table: its shape, picked out over the rest (none: -1).
@@ -145,6 +148,7 @@ function start() {
     map.addLayer({ id: "rows-lit-fill", type: "fill", source: "rows", filter: ["all", area, lit], paint: { "fill-color": color, "fill-opacity": 0.4 } });
     map.addLayer({ id: "rows-lit-line", type: "line", source: "rows", filter: ["all", ["any", area, line], lit], paint: { "line-color": LIT, "line-width": ["+", size(2), 3] } });
     map.addLayer({ id: "rows-lit", type: "circle", source: "rows", filter: ["all", point, lit], paint: { "circle-radius": ["+", size(6), 3], "circle-color": color, "circle-stroke-color": LIT, "circle-stroke-width": 3 } });
+    density(...shownDensity);
     // A shape clicked: its row, in a popup and in the table. One for the click, of what's
     // under it (#802): a point, else a line or an area's edge, else the smallest area, so a
     // park drawn over what's in it doesn't take every click.
@@ -168,6 +172,11 @@ function start() {
       map.on("click", (e) => {
         if (!map.getLayer("rows")) return;
         const { x, y } = e.point;
+        // (Its density, zoomed out: a click on it zooms in towards its circles.)
+        if (heat && map.getZoom() < dense - 0.5 && map.queryRenderedFeatures([[x - 12, y - 12], [x + 12, y + 12]], { layers: ["rows"] }).length) {
+          map.easeTo({ center: e.lngLat, zoom: Math.min(dense, map.getZoom() + 3) });
+          return;
+        }
         const near = map.queryRenderedFeatures([[x - 3, y - 3], [x + 3, y + 3]], { layers: ["rows", "rows-line"] });
         const i = pick(near.length ? near : map.queryRenderedFeatures(e.point, { layers: ["rows-fill"] }))?.properties.row;
         if (i == null || !shown) return;
@@ -189,6 +198,26 @@ function start() {
       });
     }
   });
+  // A big result's points (density.js): as density up to the zoom they're circles from, `dense`
+  // (null: circles at every zoom); a result with its own colours as small dots, else a
+  // heatmap, which can't tell them apart. (Its own sizes, kept: circles, as it asked.)
+  let dense = null, heat = false, shownDensity = [null, false];
+  const density = (zoom, coloured) => {
+    [dense, heat] = [zoom, zoom != null && !coloured];
+    if (!map.getLayer("rows")) return;
+    const op = ["coalesce", ["get", "_op"], 1], size = ["coalesce", ["get", "_size"], 6];
+    const fade = (from, to) => (zoom == null ? to : ["interpolate", ["linear"], ["zoom"], zoom - 1, from, zoom, to]);
+    map.setLayoutProperty("rows-heat", "visibility", heat ? "visible" : "none");
+    if (heat) {
+      map.setPaintProperty("rows-heat", "heatmap-opacity", ["interpolate", ["linear"], ["zoom"], zoom - 1, 0.9, zoom, 0]);
+      map.setPaintProperty("rows-heat", "heatmap-radius", ["interpolate", ["exponential", 1.5], ["zoom"], 0, 2, zoom, 8]);
+      map.setPaintProperty("rows-heat", "heatmap-intensity", ["interpolate", ["exponential", 2], ["zoom"], 0, 0.1, zoom, 1]);
+    }
+    map.setPaintProperty("rows", "circle-opacity", fade(heat ? 0 : op, op));
+    map.setPaintProperty("rows", "circle-stroke-opacity", fade(0, op));
+    map.setPaintProperty("rows", "circle-radius", fade(heat ? 0 : 1.5, size));
+    map.setPaintProperty("rows", "circle-stroke-width", fade(0, 2));
+  };
   let shown = null;
   let shownTable = null; // (rows.js: the result's table, its rows picked from the map)
   // (A row's shape, picked out on the map: its index, or -1 for none.)
@@ -503,6 +532,12 @@ function start() {
     if (features.length && mapCut(rows.length)) $("status").textContent += ` · ${mapCut(rows.length)}`;
     onMap = { type: "FeatureCollection", features };
     map.getSource("rows")?.setData(forMap(onMap));
+    // (Its points: as density when zoomed out, if there are many close together.)
+    const pts = [];
+    for (const f of features) { const g = f.geometry; if (g.type === "Point") pts.push(g.coordinates); else if (g.type === "MultiPoint" && g.coordinates.length) pts.push(g.coordinates[0]); }
+    const coloured = colors.some((c, i) => i < MAP_MAX && c !== DEFAULT), sized = knobs.size.some((v) => v != null);
+    shownDensity = [coloured && sized ? null : denseZoom(pts), coloured];
+    density(...shownDensity);
     if (features.length && !keepView) {
       const b = new maplibregl.LngLatBounds();
       const walk = (c) => (typeof c[0] === "number" ? b.extend(c) : c.forEach(walk));
