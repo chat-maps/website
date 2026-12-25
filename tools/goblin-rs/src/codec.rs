@@ -32,6 +32,35 @@ pub struct Rec {
     pub pa: Option<Vec<u64>>,
     /// A network way's junctions (#646): (its point's index in g's line or first ring, node ID).
     pub j: Option<Vec<(u32, u64)>>,
+    /// g's and o's points as cells, where their reader had them so (recbin::decode_cells):
+    /// a list for each line, numbered as sq is, to save working each point's cell out from
+    /// its degrees again (a tenth of themed). Never written, and only a help: a line is
+    /// read from here when its list is as long as the line is, else worked out (cells_of).
+    /// Whoever changes or moves g or o changes or moves these with it, or takes them away.
+    pub gc: Option<Vec<Vec<Cell>>>,
+    pub oc: Option<Vec<Vec<Cell>>>,
+}
+
+/// A point in whole cells of the tile grid.
+pub type Cell = (i64, i64);
+
+/// A line's cells: its record's (Rec::gc, oc: `have`, its line `li`) if they're there for
+/// every point, else worked out.
+pub fn cells_of<'a>(pts: &[Pt], have: Option<&'a [Vec<Cell>]>, li: usize) -> std::borrow::Cow<'a, [Cell]> {
+    match line_cells(pts, have, li) {
+        Some(c) => std::borrow::Cow::Borrowed(c),
+        None => std::borrow::Cow::Owned(pts.iter().map(crate::geometry::cell).collect()),
+    }
+}
+/// The list for line `li`, if it's there for every point. (CELLS_CHECK=1: each against its
+/// point's cell worked out, to try a change to who moves them; a debug build checks always.)
+fn line_cells<'a>(pts: &[Pt], have: Option<&'a [Vec<Cell>]>, li: usize) -> Option<&'a [Cell]> {
+    let c = have?.get(li).filter(|c| !c.is_empty() && c.len() == pts.len())?;
+    static CHECK: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    if cfg!(debug_assertions) || *CHECK.get_or_init(|| std::env::var("CELLS_CHECK").is_ok_and(|v| v == "1")) {
+        assert!(c.iter().zip(pts).all(|(c, p)| *c == crate::geometry::cell(p)), "a record's cells aren't its points'");
+    }
+    Some(c)
 }
 
 /// A building's ring as the build kept it (its record's sq: 0, 1 or [angle, numbers…]).
@@ -242,6 +271,8 @@ struct State {
     /// The record's square rings, and its next line's.
     sq: Option<Vec<Ring>>,
     li: usize,
+    /// The shape's next line, as Rec::gc and oc number them.
+    ci: usize,
 }
 
 impl State {
@@ -257,12 +288,14 @@ impl State {
             self.py = y;
         }
     }
-    fn line(&mut self, pts: &[Pt]) {
+    fn line(&mut self, pts: &[Pt], cells: Option<&[Vec<Cell>]>) {
         let square = match self.sq.as_ref().and_then(|sq| sq.get(self.li)) {
             Some(Ring::Square(v)) => Some(v.clone()),
             _ => None,
         };
         self.li += 1;
+        let ci = self.ci;
+        self.ci += 1;
         if let Some(sq) = square {
             // A mostly-square ring's [-(angle + 1), head…, numbers…], a square one's [angle, numbers…].
             let (mostly, nh) = if sq[0] < 0 { (true, 1 + (sq[1] >> 1) as usize) } else { (false, 0) };
@@ -287,6 +320,24 @@ impl State {
             return;
         }
         let n = pts.len();
+        // (Its cells as its record has them, where it has every point's: not worked out again.)
+        if let Some(c) = line_cells(pts, cells, ci) {
+            let closed = n > 1 && c[0] == c[n - 1];
+            let k = if closed { n - 1 } else { n };
+            self.s[SHAPE].uv((k * 8 + if closed { 1 } else { 0 }) as u64);
+            let (mut cx, mut cy) = (self.cx, self.cy);
+            for &(x, y) in &c[..k] {
+                self.s[COORDS].sv(x - cx);
+                self.s[COORDS].sv(y - cy);
+                (cx, cy) = (x, y);
+            }
+            if self.first && k > 0 {
+                self.first = false;
+                (self.px, self.py) = c[0];
+            }
+            (self.cx, self.cy) = (cx, cy);
+            return;
+        }
         let closed = n > 1 && q(&pts[0]) == q(&pts[n - 1]);
         let k = if closed { n - 1 } else { n };
         self.s[SHAPE].uv((k * 8 + if closed { 1 } else { 0 }) as u64);
@@ -294,7 +345,7 @@ impl State {
             self.coord(p);
         }
     }
-    fn geom(&mut self, g: &Geom) {
+    fn geom(&mut self, g: &Geom, cells: Option<&[Vec<Cell>]>) {
         match g {
             Geom::Point(c) => {
                 self.s[SHAPE].u8(0);
@@ -302,18 +353,18 @@ impl State {
             }
             Geom::LineString(l) => {
                 self.s[SHAPE].u8(1);
-                self.line(l);
+                self.line(l, cells);
             }
             Geom::Polygon(ls) | Geom::MultiLineString(ls) => {
                 self.s[SHAPE].u8(if matches!(g, Geom::Polygon(_)) { 2 } else { 4 });
                 self.s[SHAPE].uv(ls.len() as u64);
                 for l in ls {
-                    self.line(l);
+                    self.line(l, cells);
                 }
             }
             Geom::MultiPoint(l) => {
                 self.s[SHAPE].u8(3);
-                self.line(l);
+                self.line(l, cells);
             }
             Geom::MultiPolygon(ps) => {
                 self.s[SHAPE].u8(5);
@@ -321,7 +372,7 @@ impl State {
                 for p in ps {
                     self.s[SHAPE].uv(p.len() as u64);
                     for l in p {
-                        self.line(l);
+                        self.line(l, cells);
                     }
                 }
             }
@@ -329,7 +380,7 @@ impl State {
                 self.s[SHAPE].u8(6);
                 self.s[SHAPE].uv(gs.len() as u64);
                 for x in gs {
-                    self.geom(x);
+                    self.geom(x, cells);
                 }
             }
         }
@@ -343,7 +394,7 @@ pub fn encode(records: &[&Rec]) -> Vec<u8> {
     let mut lw = Writer::default();
     let (mut last_pa, mut last_node) = (0i64, 0i64);
     let dict = Dict::new(records);
-    let mut st = State { s: Default::default(), px: 0, py: 0, cx: 0, cy: 0, first: false, sq: None, li: 0 };
+    let mut st = State { s: Default::default(), px: 0, py: 0, cx: 0, cy: 0, first: false, sq: None, li: 0, ci: 0 };
     let mut nums = Writer::default(); // (whole tag sets) the values stream: the numbers
     let mut last_id = [0i64; 3];
     for (i, r) in records.iter().enumerate() {
@@ -385,7 +436,8 @@ pub fn encode(records: &[&Rec]) -> Vec<u8> {
                 st.first = true;
                 st.sq = r.sq.clone();
                 st.li = 0;
-                st.geom(g);
+                st.ci = 0;
+                st.geom(g, r.gc.as_deref());
                 st.first = false;
                 st.sq = None;
             }
@@ -395,7 +447,8 @@ pub fn encode(records: &[&Rec]) -> Vec<u8> {
             st.s[BOXES].uv(r.wz.map_or(0, |wz| 1 + (wz as u64 - 6) + 9 * size(r)));
         }
         if let Some(o) = &r.o {
-            st.geom(o);
+            st.ci = 0;
+            st.geom(o, r.oc.as_deref());
         }
         if links {
             let pa = r.pa.as_deref().unwrap_or(&[]);
@@ -464,7 +517,7 @@ mod tests {
     #[test]
     fn lakes_as_the_js() {
         let tags = |k: &str, v: &str| vec![(k.to_string(), v.to_string())];
-        let rec = |t: u8, id: i64, tags: Vec<(String, String)>, p: Pt, b: Option<[f64; 4]>, wz: Option<u8>, ca: Option<u32>, o: Option<Geom>| Rec { t, id, tags, p: Some(p), b, tl: 1, pt: None, wz, ca, cl: None, g: None, o, m: None, sq: None, pa: None, j: None };
+        let rec = |t: u8, id: i64, tags: Vec<(String, String)>, p: Pt, b: Option<[f64; 4]>, wz: Option<u8>, ca: Option<u32>, o: Option<Geom>| Rec { t, id, tags, p: Some(p), b, tl: 1, pt: None, wz, ca, cl: None, g: None, o, m: None, sq: None, pa: None, j: None, gc: None, oc: None };
         let ring = vec![[-80.5276, 43.488], [-80.5239, 43.488], [-80.5239, 43.4903], [-80.5276, 43.4903], [-80.5276, 43.488]];
         let rs = [
             rec(1, 39945896, tags("natural", "water"), [-80.52521, 43.48916], Some([-80.52758, 43.48802, -80.52394, 43.49029]), Some(9), Some(290), None),
@@ -488,9 +541,9 @@ mod tests {
         let tags = |k: &str, v: &str| vec![(k.to_string(), v.to_string())];
         let line = Geom::LineString(vec![[-80.52, 43.47], [-80.51, 43.47], [-80.5, 43.48]]);
         let rs = [
-            Rec { t: 1, id: 8112706, tags: tags("highway", "tertiary"), p: None, b: None, tl: 0, pt: None, wz: None, ca: None, cl: None, g: Some(line.clone()), o: None, m: None, sq: None, pa: Some(vec![6910483, 13657767]), j: Some(vec![(0, 3734406049), (2, 12304932212)]) },
-            Rec { t: 1, id: 8112707, tags: tags("highway", "service"), p: None, b: None, tl: 0, pt: None, wz: None, ca: None, cl: None, g: Some(line), o: None, m: None, sq: None, pa: None, j: Some(vec![(0, 12304932212), (1, 1129336642)]) },
-            Rec { t: 0, id: 9407970235, tags: tags("highway", "bus_stop"), p: Some([-80.52, 43.47]), b: None, tl: 0, pt: None, wz: None, ca: None, cl: None, g: None, o: None, m: None, sq: None, pa: Some(vec![6910483]), j: None },
+            Rec { t: 1, id: 8112706, tags: tags("highway", "tertiary"), p: None, b: None, tl: 0, pt: None, wz: None, ca: None, cl: None, g: Some(line.clone()), o: None, m: None, sq: None, pa: Some(vec![6910483, 13657767]), j: Some(vec![(0, 3734406049), (2, 12304932212)]), gc: None, oc: None },
+            Rec { t: 1, id: 8112707, tags: tags("highway", "service"), p: None, b: None, tl: 0, pt: None, wz: None, ca: None, cl: None, g: Some(line), o: None, m: None, sq: None, pa: None, j: Some(vec![(0, 12304932212), (1, 1129336642)]), gc: None, oc: None },
+            Rec { t: 0, id: 9407970235, tags: tags("highway", "bus_stop"), p: Some([-80.52, 43.47]), b: None, tl: 0, pt: None, wz: None, ca: None, cl: None, g: None, o: None, m: None, sq: None, pa: Some(vec![6910483]), j: None, gc: None, oc: None },
         ];
         let hex = encode(&rs.iter().collect::<Vec<_>>()).iter().map(|b| format!("{b:02x}")).collect::<String>();
         assert_eq!(hex, "080407686967687761790874657274696172790773657276696365086275735f73746f700301000201000301000403030a03000200041a002521210084a9de0702f6ee918c46000102000001180118bfa3a80ec6c4cc08901d00901d92289f3a9128901d00901d922802a6c8cb06a8d2b7060200c28eb4e91b02a6e7beed3f0002000001e3b8f0a15301a7d2b706");
@@ -500,7 +553,7 @@ mod tests {
     // (test/goblin-grid.test.mjs: the same records and bytes).
     #[test]
     fn numbers_as_the_js() {
-        let rec = |id: i64, tags: &[(&str, &str)], p: Pt| Rec { t: if id > 2 { 0 } else { 1 }, id, tags: tags.iter().map(|&(k, v)| (k.to_string(), v.to_string())).collect(), p: Some(p), b: None, tl: 0, pt: None, wz: None, ca: None, cl: None, g: None, o: None, m: None, sq: None, pa: None, j: None };
+        let rec = |id: i64, tags: &[(&str, &str)], p: Pt| Rec { t: if id > 2 { 0 } else { 1 }, id, tags: tags.iter().map(|&(k, v)| (k.to_string(), v.to_string())).collect(), p: Some(p), b: None, tl: 0, pt: None, wz: None, ca: None, cl: None, g: None, o: None, m: None, sq: None, pa: None, j: None, gc: None, oc: None };
         let rs = [
             rec(1, &[("building", "yes"), ("building:levels", "3")], [-80.5, 43.4]),
             rec(2, &[("building", "yes"), ("building:levels", "4")], [-80.5, 43.41]),

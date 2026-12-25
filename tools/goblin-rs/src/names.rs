@@ -3743,6 +3743,8 @@ pub fn probe() {
                         o: None,
                         m: None,
                         sq: None,
+                        gc: None,
+                        oc: None,
                         pa: None,
                         j: None,
                     })

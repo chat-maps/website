@@ -243,6 +243,9 @@ struct Reader<'a> {
     v2: bool,
     /// Those of the shape read last: (its list, first corner in eighths, corners), to make once sq is read.
     squares: Vec<(usize, i64, i64, usize)>,
+    /// The shape being read's lines' cells (Rec::gc), if they're wanted: a list a line,
+    /// empty for one not written in cells (or squared).
+    cells: Option<Vec<Vec<crate::codec::Cell>>>,
 }
 impl Reader<'_> {
     fn byte(&mut self) -> u8 {
@@ -312,9 +315,15 @@ impl Reader<'_> {
                     let k = if kind == 2 { r.uv() as usize } else { 0 };
                     r.squares.push((li - 1, ex, ey, k));
                 }
+                if let (Some(c), true) = (&mut r.cells, ty != 0) {
+                    c.push(Vec::new());
+                }
                 return Vec::new();
             }
-            (0..n)
+            // (Its cells too, if wanted and it's in cells: a point alone isn't a line.)
+            let mut cs = Vec::with_capacity(if r.cells.is_some() && s == 3 && ty != 0 { n as usize } else { 0 });
+            let keep = cs.capacity() > 0;
+            let v = (0..n)
                 .map(|_| {
                     if s == 2 {
                         return [r.f64(), r.f64()];
@@ -322,12 +331,19 @@ impl Reader<'_> {
                     px += r.sv();
                     py += r.sv();
                     if s == 3 {
+                        if keep {
+                            cs.push((px, py));
+                        }
                         return from_cell(px, py);
                     }
                     let k = SCALES[s as usize];
                     [px as f64 / k, py as f64 / k]
                 })
-                .collect()
+                .collect();
+            if let (Some(c), true) = (&mut r.cells, ty != 0) {
+                c.push(cs);
+            }
+            v
         };
         match ty {
             0 => Geom::Point(pts(self)[0]),
@@ -404,14 +420,24 @@ pub fn write(out: &mut Vec<u8>, r: &Rec) {
 
 /// A record's type and ID, from write's bytes.
 pub fn type_and_id(b: &[u8]) -> (u8, u64) {
-    let mut r = Reader { b, i: 1, v2: true, squares: Vec::new() };
+    let mut r = Reader { b, i: 1, v2: true, squares: Vec::new(), cells: None };
     (b[0], r.uv())
 }
 
 /// Bytes (recbin.mjs encodeRecords's, or Rec::write_bin's) -> the records.
 pub fn decode(b: &[u8]) -> Vec<Rec> {
+    decode_as(b, false)
+}
+/// decode's, each with its shapes' points as cells too (Rec::gc, oc), for who'd else work
+/// them out again: themed. (Twice the points' memory while the records are held.)
+pub fn decode_cells(b: &[u8]) -> Vec<Rec> {
+    decode_as(b, true)
+}
+fn decode_as(b: &[u8], cells: bool) -> Vec<Rec> {
     assert!(b.starts_with(MAGIC) || b.starts_with(MAGIC_1), "recbin: not a records file");
-    let mut r = Reader { b, i: MAGIC.len(), v2: b.starts_with(MAGIC), squares: Vec::new() };
+    let mut r = Reader { b, i: MAGIC.len(), v2: b.starts_with(MAGIC), squares: Vec::new(), cells: None };
+    // (A shape's cells, read: none if no line of it had any.)
+    let got = |r: &mut Reader| r.cells.take().filter(|c| c.iter().any(|l| !l.is_empty()));
     let n = r.uv() as usize;
     let mut out = Vec::with_capacity(n);
     for _ in 0..n {
@@ -422,7 +448,7 @@ pub fn decode(b: &[u8]) -> Vec<Rec> {
         let tl = r.byte();
         let k = r.uv();
         let tags = (0..k).map(|_| (r.str(), r.str())).collect();
-        let mut rec = Rec { t, id, tags, p: None, b: None, tl, pt: None, wz: None, ca: None, cl: None, g: None, o: None, m: None, sq: None, pa: None, j: None };
+        let mut rec = Rec { t, id, tags, p: None, b: None, tl, pt: None, wz: None, ca: None, cl: None, g: None, o: None, m: None, sq: None, pa: None, j: None, gc: None, oc: None };
         if has("b") {
             rec.b = Some(r.nums::<4>());
         }
@@ -443,11 +469,15 @@ pub fn decode(b: &[u8]) -> Vec<Rec> {
         }
         r.squares.clear();
         if has("g") {
+            r.cells = cells.then(Vec::new);
             rec.g = Some(r.geom());
+            rec.gc = got(&mut r);
         }
         let squares = std::mem::take(&mut r.squares);
         if has("o") {
+            r.cells = cells.then(Vec::new);
             rec.o = Some(r.geom());
+            rec.oc = got(&mut r);
             assert!(r.squares.is_empty(), "recbin: a squared ring in o");
         }
         if has("m") {
@@ -520,6 +550,8 @@ mod tests {
             sq: Some(vec![Ring::Plain, Ring::Square(vec![30, -60])]),
             pa: Some(vec![3, 10]),
             j: Some(vec![(0, 99), (2, 7)]),
+            gc: None,
+            oc: None,
         };
         let mut a = MAGIC.to_vec();
         uv(&mut a, 1);
@@ -605,4 +637,40 @@ mod tests {
         geom(&mut old, &sample().0);
         assert!(same(decode(&old)[0].g.as_ref().unwrap(), &sample().0));
     }
+    // decode_cells: the same records as decode, each line's cells its points' (and none for
+    // a squared ring, a point, or a shape not written in cells), by sq's numbers.
+    #[test]
+    fn cells_as_points() {
+        use crate::geometry::{cell, grid};
+        let on = |ps: &[[f64; 2]]| -> Vec<Pt> { ps.iter().map(|&p| grid(p)).collect() };
+        let ring = on(&[[-80.52, 43.47], [-80.51, 43.47], [-80.51, 43.48], [-80.52, 43.47]]);
+        let line = on(&[[-80.5, 43.4], [-80.4, 43.5], [-80.3, 43.45]]);
+        let off = vec![[-80.123456789, 43.1], [1.0 / 3.0, 43.2]];
+        let rec = |g: Geom, o: Option<Geom>| Rec { t: 1, id: 1, tags: vec![("k".into(), "v".into())], p: None, b: None, tl: 0, pt: None, wz: None, ca: None, cl: None, g: Some(g), o, m: None, sq: None, pa: None, j: None, gc: None, oc: None };
+        let recs = [
+            rec(Geom::MultiPolygon(vec![vec![ring.clone(), ring.clone()], vec![ring.clone()]]), Some(Geom::LineString(line.clone()))),
+            rec(Geom::GeometryCollection(vec![Geom::Point(line[0]), Geom::MultiPoint(line.clone()), Geom::Polygon(vec![ring.clone()])]), None),
+            rec(Geom::LineString(off.clone()), Some(Geom::MultiLineString(vec![line.clone(), line.clone()]))),
+        ];
+        let mut b = MAGIC.to_vec();
+        uv(&mut b, recs.len() as u64);
+        recs.iter().for_each(|r| write(&mut b, r));
+        let (plain, with) = (decode(&b), decode_cells(&b));
+        let cs = |l: &[Pt]| -> Vec<crate::codec::Cell> { l.iter().map(cell).collect() };
+        assert!(plain.iter().all(|r| r.gc.is_none() && r.oc.is_none()));
+        assert_eq!(with[0].gc, Some(vec![cs(&ring), cs(&ring), cs(&ring)]));
+        assert_eq!(with[0].oc, Some(vec![cs(&line)]));
+        // (The point isn't a line: the multipoint is the first.)
+        assert_eq!(with[1].gc, Some(vec![cs(&line), cs(&ring)]));
+        // (Not on the grid: not written in cells, so none.)
+        assert_eq!(with[2].gc, None);
+        assert_eq!(with[2].oc, Some(vec![cs(&line), cs(&line)]));
+        for (p, w) in plain.iter().zip(&with) {
+            let (mut a, mut c) = (Vec::new(), Vec::new());
+            write(&mut a, p);
+            write(&mut c, w);
+            assert_eq!(a, c);
+        }
+    }
+
 }

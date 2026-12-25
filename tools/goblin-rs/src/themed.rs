@@ -450,9 +450,16 @@ pub fn tile_records(src: &str, ext: &str, tip: &str) -> Vec<Rec> {
 
 /// A sidecar tile's records: binary (tileExt rec.zst, the build's: recbin.rs), or JSON.
 pub fn raw_records(src: &str, ext: &str, tip: &str) -> Vec<Rec> {
+    records_as(src, ext, tip, false)
+}
+/// raw_records', with their shapes' points as cells too (Rec::gc): themed's own reads.
+pub fn raw_records_cells(src: &str, ext: &str, tip: &str) -> Vec<Rec> {
+    records_as(src, ext, tip, true)
+}
+fn records_as(src: &str, ext: &str, tip: &str, cells: bool) -> Vec<Rec> {
     let raw = read_tile(src, ext, tip);
     if ext.starts_with("rec.") {
-        return crate::recbin::decode(&raw);
+        return if cells { crate::recbin::decode_cells(&raw) } else { crate::recbin::decode(&raw) };
     }
     Parser::new(&raw).records().unwrap_or_else(|e| panic!("{src}/tiles/{tip}.{ext}: {e}"))
 }
@@ -554,20 +561,21 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4]
     let ov = crate::lossy::Overview { tol: coarse_tol(), min: 0.0 };
     for r in &mut records {
         let coarse = r.g.as_ref().filter(|g| is_big(g)).or(r.o.as_ref().filter(|g| is_big(g))).and_then(|g| crate::lossy::overview(g, &ov));
-        let mut parts: Vec<(&str, Geom, Option<_>)> = Vec::new();
+        let mut parts: Vec<(&str, Geom, Option<_>, Option<_>)> = Vec::new();
         if r.g.as_ref().is_some_and(is_big) {
-            parts.push(("g", r.g.take().unwrap(), r.sq.take()));
+            parts.push(("g", r.g.take().unwrap(), r.sq.take(), r.gc.take()));
         }
         if r.o.as_ref().is_some_and(is_big) {
-            parts.push(("o", r.o.take().unwrap(), None));
+            parts.push(("o", r.o.take().unwrap(), None, r.oc.take()));
         }
         if !parts.is_empty() {
             if let Some(c) = coarse {
-                parts.push(("c", c, None));
+                parts.push(("c", c, None, None));
             }
         }
-        for (kind, g, sq) in parts {
-            let one = Rec { t: r.t, id: r.id, tags: Vec::new(), p: r.p, b: None, tl: 0, pt: None, wz: None, ca: None, cl: None, g: Some(g), o: None, m: None, sq, pa: None, j: None };
+        // (Each shape's cells go with it, Rec::gc: its own, now the one record's g.)
+        for (kind, g, sq, gc) in parts {
+            let one = Rec { t: r.t, id: r.id, tags: Vec::new(), p: r.p, b: None, tl: 0, pt: None, wz: None, ca: None, cl: None, g: Some(g), o: None, m: None, sq, pa: None, j: None, gc, oc: None };
             let b = gz(&encode(&[&one]));
             had_big.insert((r.t, r.id));
             let mut rest = String::from(",");
@@ -934,7 +942,7 @@ pub fn run(src: &str, out: &str) {
                         w = written.1.wait(w).unwrap();
                     }
                 }
-                let recs = tile_records(src, ext, &tips[k]);
+                let recs: Vec<Rec> = raw_records_cells(src, ext, &tips[k]).into_iter().map(crate::shared::simplified).collect();
                 let b = if want_bounds { crate::names::boundaries_bin(&recs) } else { Vec::new() };
                 let mut c = convert(recs, keys.as_ref(), tile_boxes[k], block);
                 c.bounds = b;
@@ -1150,7 +1158,7 @@ mod relation_shape_tests {
     use super::*;
     fn rec(t: u8, id: i64, tags: &[(&str, &str)], g: Option<Geom>) -> Rec {
         let tags = tags.iter().map(|&(k, v)| (k.to_string(), v.to_string())).collect();
-        Rec { t, id, tags, p: Some([-80.5, 43.4]), b: None, tl: 0, pt: None, wz: None, ca: None, cl: None, g, o: None, m: None, sq: None, pa: None, j: None }
+        Rec { t, id, tags, p: Some([-80.5, 43.4]), b: None, tl: 0, pt: None, wz: None, ca: None, cl: None, g, o: None, m: None, sq: None, pa: None, j: None, gc: None, oc: None }
     }
     #[test]
     fn a_blocks_box_holds_its_records_on_its_tiles_scale() {

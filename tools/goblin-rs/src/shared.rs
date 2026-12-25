@@ -131,7 +131,7 @@ fn runs(r: &Rec, m: f64, areas: &Areas, f: &mut dyn FnMut(u32, Run, &[Cell])) {
                 // (Decoded, its corners aren't quite where they were.)
                 pts.iter().for_each(|p| near(p, 0.3, &mut |c| f(areas.of(c), Run::Pins, &[c])));
             }
-            let (mut c, closed) = cells(pts);
+            let (mut c, closed) = cells(pts, if is_g { r.gc.as_deref() } else { r.oc.as_deref() }, li);
             let n = c.len();
             if n == 0 {
                 return;
@@ -145,7 +145,7 @@ fn runs(r: &Rec, m: f64, areas: &Areas, f: &mut dyn FnMut(u32, Run, &[Cell])) {
             if closed {
                 // (From where it comes into an area.)
                 let s = (0..n).find(|&i| at[i] != at[(i + n - 1) % n]).unwrap();
-                c.rotate_left(s);
+                c.to_mut().rotate_left(s);
                 at.rotate_left(s);
             }
             let mut i = 0;
@@ -394,13 +394,16 @@ fn cell_metres(y: i64) -> f64 {
 }
 
 /// A line's cells, and whether it's closed (then without its last, its first again).
-fn cells(pts: &[Pt]) -> (Vec<Cell>, bool) {
-    let mut c: Vec<Cell> = pts.iter().map(cell).collect();
+/// (Read from its record's, Rec::gc or oc `have`, line `li`, where they're there.)
+fn cells<'a>(pts: &[Pt], have: Option<&'a [Vec<Cell>]>, li: usize) -> (std::borrow::Cow<'a, [Cell]>, bool) {
+    use std::borrow::Cow;
+    let c = crate::codec::cells_of(pts, have, li);
     let closed = c.len() > 2 && c[0] == c[c.len() - 1];
-    if closed {
-        c.pop();
+    if !closed {
+        return (c, false);
     }
-    (c, closed)
+    // (Its record's own aren't copied to leave the last off: looked at as far as it.)
+    (match c { Cow::Borrowed(b) => Cow::Borrowed(&b[..b.len() - 1]), Cow::Owned(mut v) => { v.pop(); Cow::Owned(v) } }, true)
 }
 
 /// A building's points all stay.
@@ -527,8 +530,10 @@ impl Dropped {
         let whole = is_stiff(r);
         for is_g in [true, false] {
             let Some(mut g) = (if is_g { r.g.take() } else { r.o.take() }) else { continue };
+            // (Its cells, Rec::gc: a line's that loses points loses them there too.)
+            let mut have = if is_g { r.gc.take() } else { r.oc.take() };
             each_line_mut(&mut g, &mut |li, pts, what| {
-                let (c, closed) = cells(pts);
+                let (c, closed) = cells(pts, have.as_deref(), li);
                 let n = c.len();
                 let gone = self.of(&c);
                 BEFORE.fetch_add(n, Ordering::Relaxed);
@@ -552,12 +557,23 @@ impl Dropped {
                 if closed {
                     out.push(out[0]);
                 }
+                // (Its cells, if they were its record's: those left, its first again if closed.)
+                let left = matches!(c, std::borrow::Cow::Borrowed(_)).then(|| {
+                    let mut left: Vec<Cell> = c.iter().zip(&gone).filter(|(_, g)| !**g).map(|(c, _)| *c).collect();
+                    if closed {
+                        left.push(left[0]);
+                    }
+                    left
+                });
+                if let (Some(left), Some(l)) = (left, have.as_mut().and_then(|h| h.get_mut(li))) {
+                    *l = left;
+                }
                 *pts = out;
             });
             if is_g {
-                r.g = Some(g);
+                (r.g, r.gc) = (Some(g), have);
             } else {
-                r.o = Some(g);
+                (r.o, r.oc) = (Some(g), have);
             }
         }
         r.sq = sq;
@@ -645,7 +661,7 @@ pub fn prepare(src: &str, ext: &str, guid: &str, tiles: &[(String, u32, i64, i64
     let areas = Areas::new(&tiles.iter().map(|t| (t.1, t.2, t.3)).collect::<Vec<_>>());
     let spill = Spill::new(&format!("{src}/simplified.tmp"), tiles.len());
     let n = tiles.len();
-    let records = |k: usize, f: &mut dyn FnMut(u32, Run, &[Cell])| crate::themed::raw_records(src, ext, &tiles[k].0).iter().filter(|r| !crate::themed::shape_only(r)).for_each(|r| runs(r, m, &areas, f));
+    let records = |k: usize, f: &mut dyn FnMut(u32, Run, &[Cell])| crate::themed::raw_records_cells(src, ext, &tiles[k].0).iter().filter(|r| !crate::themed::shape_only(r)).for_each(|r| runs(r, m, &areas, f));
 
     // 1. From each tile, what it has in others' areas; and the GOB's nodes.
     let nodes = AtomicU64::new(0);
@@ -655,7 +671,7 @@ pub fn prepare(src: &str, ext: &str, guid: &str, tiles: &[(String, u32, i64, i64
         let mut seen: FxHashSet<(u32, u128)> = FxHashSet::default();
         // (A record wholly in this tile's area has nothing for others': not made into runs.)
         let mine = |r: &Rec| r.b.is_some_and(|b| areas.holds(&b, k as u32));
-        let records = |k: usize, f: &mut dyn FnMut(u32, Run, &[Cell])| crate::themed::raw_records(src, ext, &tiles[k].0).iter().filter(|r| !crate::themed::shape_only(r) && !mine(r)).for_each(|r| runs(r, m, &areas, f));
+        let records = |k: usize, f: &mut dyn FnMut(u32, Run, &[Cell])| crate::themed::raw_records_cells(src, ext, &tiles[k].0).iter().filter(|r| !crate::themed::shape_only(r) && !mine(r)).for_each(|r| runs(r, m, &areas, f));
         records(k, &mut |a, kind, c| if a != k as u32 && a != NONE {
             let b = out.entry(a).or_default();
             let from = b.len();
@@ -822,7 +838,7 @@ mod tests {
         c.iter().map(|&(x, y)| from_cell(x + AT, y + AT)).collect()
     }
     fn way(id: i64, g: Geom, tags: &[(&str, &str)]) -> Rec {
-        Rec { t: 1, id, tags: tags.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect(), p: None, b: None, tl: 0, pt: None, wz: None, ca: None, cl: None, g: Some(g), o: None, m: None, sq: None, pa: None, j: None }
+        Rec { t: 1, id, tags: tags.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect(), p: None, b: None, tl: 0, pt: None, wz: None, ca: None, cl: None, g: Some(g), o: None, m: None, sq: None, pa: None, j: None, gc: None, oc: None }
     }
     fn done(recs: &[Rec], pins: &[Cell]) -> Vec<Vec<Cell>> {
         let d = dropped(recs, pins, &[(0, 0, 0)]);
