@@ -87,7 +87,7 @@ test("vertical drop, once heights come: highest station or run end to lowest", a
   const heightAt = async ([, lat]) => 1000 + (lat - Y) * 10000;
   const { later } = await panel([area], others, heightAt);
   assert.equal(area.properties["_skiarea.summary"], "1 run · 4.3 km · 1 lift", "before the heights");
-  const facts = new Map(await later).get(`way/${area.properties["@id"]}`);
+  const facts = new Map((await Promise.all(later)).flat()).get(`way/${area.properties["@id"]}`);
   assert.equal(Math.round(facts["_skiarea.vertical"]), 380);
   assert.equal(facts["_skiarea.drop"], "380 m, from 1,020 m to 1,400 m");
   assert.equal(facts["_skiarea.summary"], "1 run · 4.3 km · 1 lift · 380 m vertical");
