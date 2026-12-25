@@ -59,3 +59,26 @@ select osm, name, tags from pois where tags ->> 'heritage' = '1' and within(geom
 select osm, name, tags from pois where tags ->> 'fountain' is not null and within(geom, 'Switzerland')
 
 select osm, name, size_m2 from pois where tags ->> 'wetland' = 'bog' and within(geom, 'Wales')
+
+-- (Places whose shapes are read where they reach, #719.)
+select osm, name from pois where tags ->> 'route' = 'bus' and intersects(shape, 'Guelph')
+
+select osm, name from pois where tags ->> 'boundary' = 'administrative' and intersects(shape, 'Guelph')
+
+select osm, name, geom from pois where tags ->> 'waterway' = 'river' and intersects(shape, 'Hamilton, Ontario')
+
+select osm, name from pois where tags ->> 'leisure' = 'park' and intersects(shape, 'Toronto')
+
+select osm, name from pois where tags ->> 'route' = 'train' and intersects(shape, 'Ontario')
+
+select osm, name from pois where tags ->> 'boundary' = 'national_park' and intersects(shape, 'Alberta')
+
+select osm, name, area(shape) from pois where tags ->> 'natural' = 'water' and tags ->> 'name' is not null and intersects(shape, 'Muskoka')
+
+select b.osm, count(*) from pois b, pois a where b.tags ->> 'aeroway' = 'aerodrome' and within(b.geom, 'Toronto') and a.tags ->> 'aeroway' = 'runway' and within(a.geom, b.shape) group by 1
+
+select osm, line_length(shape) from pois where tags ->> 'route' = 'ferry' and intersects(shape, 'Vancouver')
+
+select sum(line_length(shape)), sum(road_length(shape)), count(*) from pois where tags ->> 'highway' = 'motorway' and within(geom, 'Toronto')
+
+select area(outline('Ontario')), centroid(outline('Ontario')), area(hull(outline('Canada')))

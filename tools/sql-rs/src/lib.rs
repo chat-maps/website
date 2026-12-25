@@ -24,6 +24,7 @@ mod columns;
 mod kinds;
 mod outline;
 mod places;
+mod shapes;
 mod table;
 mod tagindex;
 pub mod tagsql;

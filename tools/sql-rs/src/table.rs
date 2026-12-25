@@ -4,14 +4,15 @@
 //! never a different answer.
 use crate::geometry::{geometry_area, Pt};
 use crate::host::Host;
-use crate::outline::{self, Outline};
+use crate::outline;
+use crate::shapes::{list, metres, num, Place, Shape as Any};
 use crate::places::Index as Places;
 use crate::tiledec::{self, Geom, Links};
 use crate::tiles::{plain, Area, Data, Row, Tag, Want};
 use crate::Res;
 use rusqlite::ffi;
 use std::collections::HashMap;
-use std::ffi::{c_char, c_int, c_void, CStr, CString};
+use std::ffi::{c_char, c_int, c_void, CStr};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::{Arc, Mutex, OnceLock};
 
@@ -20,27 +21,33 @@ const TAGS: c_int = 2;
 const LON: c_int = 5;
 const LAT: c_int = 6;
 const GEOM: c_int = 7;
+const SHAPE: c_int = 8;
 const TAG: c_int = 12;
 const NEEDS: &str = "pois needs a tag, a box or both: tags ->> 'amenity' = 'cafe', within(geom, 'Kitchener'), lon and lat ranges. (An id alone, osm = 'r9940': not in the Rust engine yet)";
 // (xFindFunction's: conditions of our own, xBestIndex's operators.)
 const WITHIN: c_int = ffi::SQLITE_INDEX_CONSTRAINT_FUNCTION as c_int;
 const HAS_TAG: c_int = WITHIN + 1;
+const INTERSECTS: c_int = WITHIN + 2;
 
-type Key = (Vec<Tag>, Option<[u64; 4]>, Option<String>);
+/// (Tags, a box of points, within()'s place, intersects()'.)
+type Key = (Vec<Tag>, Option<[u64; 4]>, Option<String>, Option<String>);
 const SCANS_KEPT: usize = 8;
+const GIVEN_KEPT: usize = 8_000_000;
 
 pub struct Engine {
     host: Arc<dyn Host>,
     data: OnceLock<Res<Data>>,
     places: OnceLock<Res<Places>>,
-    outlines: Mutex<HashMap<String, Arc<Outline>>>,
+    outlines: Mutex<HashMap<String, Arc<Place>>>,
+    /// Places given as shapes, and how many characters of them: asked again row by row.
+    given: Mutex<(HashMap<String, Arc<Place>>, usize)>,
     /// The last reads' rows: a join's inner table is asked the same again, a row at a time.
     kept: Mutex<Vec<(Key, Arc<Vec<Row>>)>>,
 }
 
 impl Engine {
     pub fn new(host: Arc<dyn Host>) -> Engine {
-        Engine { host, data: OnceLock::new(), places: OnceLock::new(), outlines: Default::default(), kept: Default::default() }
+        Engine { host, data: OnceLock::new(), places: OnceLock::new(), outlines: Default::default(), given: Default::default(), kept: Default::default() }
     }
 
     /// The map's data, its index read at the first asking.
@@ -55,9 +62,21 @@ impl Engine {
     }
 
     /// within()'s place (js/sql/reader.js outline): an OSM id's outline, or a name's.
-    fn outline(&self, place: &str) -> Res<Arc<Outline>> {
+    fn outline(&self, place: &str) -> Res<Arc<Place>> {
         if place.starts_with('{') {
-            return Err("within: around() and shapes aren't in the Rust engine yet: a place's name or OSM id".into());
+            let mut given = self.given.lock().unwrap();
+            if let Some(p) = given.0.get(place) {
+                return Ok(p.clone());
+            }
+            if let Some(p) = Any::parse(place).and_then(Place::new) {
+                if given.1 + place.len() > GIVEN_KEPT {
+                    *given = Default::default();
+                }
+                given.1 += place.len();
+                let p = Arc::new(p);
+                given.0.insert(place.into(), p.clone());
+                return Ok(p);
+            }
         }
         let k = place.trim().to_lowercase();
         if let Some(o) = self.outlines.lock().unwrap().get(&k) {
@@ -74,13 +93,13 @@ impl Engine {
             true => format!("within: no outline for \"{place}\" in the boundaries: a relation's or way's own shape isn't in the Rust engine yet"),
             false => format!("within: no outline for \"{place}\"{label}"),
         })?;
-        let o = Arc::new(o);
+        let o = Arc::new(Place::new(o).ok_or("within: an outline that isn't an area")?);
         self.outlines.lock().unwrap().insert(k, o.clone());
         Ok(o)
     }
 
-    fn rows(&self, tags: Vec<Tag>, bbox: Option<[f64; 4]>, place: Option<String>) -> Res<Arc<Vec<Row>>> {
-        let key: Key = (tags, bbox.map(|b| b.map(f64::to_bits)), place);
+    fn rows(&self, tags: Vec<Tag>, bbox: Option<[f64; 4]>, place: Option<String>, reach: Option<String>) -> Res<Arc<Vec<Row>>> {
+        let key: Key = (tags, bbox.map(|b| b.map(f64::to_bits)), place, reach);
         if let Some((_, rows)) = self.kept.lock().unwrap().iter().find(|(k, _)| *k == key) {
             return Ok(rows.clone());
         }
@@ -89,10 +108,18 @@ impl Engine {
         if let Some(o) = &o {
             b = [b[0].max(o.bbox[0]), b[1].max(o.bbox[1]), b[2].min(o.bbox[2]), b[3].min(o.bbox[3])];
         }
-        let mut rows = self.data()?.query(&key.0, Area { bbox: b, outline: o.clone() })?;
+        let to = key.3.as_deref().map(|p| self.outline(p).map_err(|e| e.replacen("within:", "intersects:", 1))).transpose()?;
+        let area = match &to {
+            Some(t) => Area { bbox: t.bbox, outline: Some(t.clone()), ring: true },
+            None => Area { bbox: b, outline: o.clone(), ring: false },
+        };
+        let mut rows = self.data()?.query(&key.0, area, b)?;
         if let Some(o) = &o {
             use rayon::prelude::*;
             rows = rows.into_par_iter().filter(|r| o.has([r.x as f64 / 1e7, r.y as f64 / 1e7])).collect();
+        }
+        if let Some(t) = &to {
+            rows = self.reaching(rows, t)?;
         }
         let rows = Arc::new(rows);
         let mut kept = self.kept.lock().unwrap();
@@ -101,6 +128,21 @@ impl Engine {
         }
         kept.push((key, rows.clone()));
         Ok(rows)
+    }
+
+    /// Those of the rows whose shapes meet a place; with no shape, whose points are in it.
+    fn reaching(&self, rows: Vec<Row>, place: &Place) -> Res<Vec<Row>> {
+        use rayon::prelude::*;
+        self.data()?.bigs_ahead(&rows)?;
+        let hit = rows.par_iter().map(|r| {
+            let at = [r.x as f64 / 1e7, r.y as f64 / 1e7];
+            Ok(match self.shape(r)? {
+                Some(g) => any_of(g.geom()).is_some_and(|g| place.meets(&g)),
+                None if r.rec().t == 0 => place.meets(&Any::Point(at)),
+                None => place.has(at),
+            })
+        }).collect::<Res<Vec<bool>>>()?;
+        Ok(rows.into_iter().zip(hit).filter(|r| r.1).map(|r| r.0).collect())
     }
 
     /// A row's shape, read now if it's kept apart. None: it has only a point.
@@ -162,9 +204,17 @@ fn is_osm(s: &str) -> bool {
     s.len() > 1 && s.starts_with(['n', 'w', 'r']) && s[1..].bytes().all(|b| b.is_ascii_digit())
 }
 
-/// A number as JS writes it.
-fn num(out: &mut String, v: f64) {
-    out.push_str(ryu_js::Buffer::new().format(v));
+/// A row's shape as shapes.rs has them, its numbers as the shape column's.
+fn any_of(g: &Geom) -> Option<Any> {
+    Some(match g {
+        Geom::Point(p) => Any::Point(*p),
+        Geom::Line(tiledec::LINESTRING, l) => Any::Line(l.clone()),
+        Geom::Line(_, l) => Any::Points(l.clone()),
+        Geom::Lines(tiledec::POLYGON, l) => Any::Polygon(l.clone()),
+        Geom::Lines(_, l) => Any::Lines(l.clone()),
+        Geom::Polygons(l) => Any::Polygons(l.clone()),
+        Geom::Collection(gs) => Any::Many(gs.iter().filter_map(any_of).collect()),
+    }.neat())
 }
 fn coord(out: &mut String, p: &Pt) {
     let e7 = |v: f64| crate::jsmath::round(v * 1e7) / 1e7;
@@ -172,16 +222,6 @@ fn coord(out: &mut String, p: &Pt) {
     num(out, e7(p[0]));
     out.push(',');
     num(out, e7(p[1]));
-    out.push(']');
-}
-fn list<T>(out: &mut String, of: &[T], one: impl Fn(&mut String, &T)) {
-    out.push('[');
-    for (i, x) in of.iter().enumerate() {
-        if i > 0 {
-            out.push(',');
-        }
-        one(out, x);
-    }
     out.push(']');
 }
 /// A shape as GeoJSON, its numbers to 7 decimals (js/sql/shapebin.js neat).
@@ -367,7 +407,7 @@ unsafe extern "C" fn close(c: *mut ffi::sqlite3_vtab_cursor) -> c_int {
 }
 
 /// The plan: a letter for each argument filter gets. t a tag (_tag =), T an in of them, h
-/// has_tag, w within, x and X lon at least and at most, y and Y lat.
+/// has_tag, w within, i intersects, x and X lon at least and at most, y and Y lat.
 unsafe extern "C" fn best_index(_: *mut ffi::sqlite3_vtab, info: *mut ffi::sqlite3_index_info) -> c_int {
     let ii = &mut *info;
     let n = ii.nConstraint as usize;
@@ -387,6 +427,7 @@ unsafe extern "C" fn best_index(_: *mut ffi::sqlite3_vtab, info: *mut ffi::sqlit
             LAT if up || (eq && !plan.contains('y')) => ('y', false),
             LAT if down => ('Y', false),
             GEOM if op == WITHIN && !plan.contains('w') => ('w', true),
+            SHAPE if op == INTERSECTS && !plan.contains('i') => ('i', true),
             TAGS if op == HAS_TAG => ('h', true),
             TAG if eq && binary() => {
                 let many = ffi::sqlite3_vtab_in(info, i as c_int, -1) != 0;
@@ -403,7 +444,7 @@ unsafe extern "C" fn best_index(_: *mut ffi::sqlite3_vtab, info: *mut ffi::sqlit
         u.omit = ours as u8;
     }
     let tag = plan.contains(['t', 'T', 'h']);
-    let place = plan.contains(['w', 'x', 'X', 'y', 'Y']);
+    let place = plan.contains(['w', 'i', 'x', 'X', 'y', 'Y']);
     let k = 1.0 + plan.len() as f64;
     ii.estimatedCost = match (tag, place) {
         (true, true) => 100.0 / k,
@@ -427,7 +468,7 @@ unsafe extern "C" fn filter(cur: *mut ffi::sqlite3_vtab_cursor, _: c_int, plan: 
     let plan = CStr::from_ptr(plan).to_string_lossy();
     let r = caught(|| {
         let (mut tags, mut each, mut read_by) = (Vec::new(), None::<Vec<String>>, None);
-        let (mut b, mut boxed, mut place) = ([-180.0, -90.0, 180.0, 90.0f64], false, None);
+        let (mut b, mut boxed, mut place, mut reach) = ([-180.0, -90.0, 180.0, 90.0f64], false, None, None);
         for (i, l) in plan.chars().enumerate() {
             let v = *argv.add(i);
             // (= NULL: no rows.)
@@ -455,6 +496,7 @@ unsafe extern "C" fn filter(cur: *mut ffi::sqlite3_vtab_cursor, _: c_int, plan: 
                     });
                 }
                 'w' => place = text(v),
+                'i' => reach = text(v),
                 _ => {
                     // (A number, or text SQLite's compare puts after every number: its to test.)
                     boxed = true;
@@ -472,16 +514,16 @@ unsafe extern "C" fn filter(cur: *mut ffi::sqlite3_vtab_cursor, _: c_int, plan: 
             }
         }
         let bbox = boxed.then_some(b);
-        if tags.is_empty() && each.is_none() && place.is_none() && !boxed {
+        if tags.is_empty() && each.is_none() && place.is_none() && reach.is_none() && !boxed {
             return Err(NEEDS.into());
         }
         match each {
-            None => c.reads.push((e.rows(tags, bbox, place)?, read_by)),
+            None => c.reads.push((e.rows(tags, bbox, place, reach)?, read_by)),
             Some(vals) => {
                 for v in vals {
                     let mut tags = tags.clone();
                     tags.push(Tag::parse(&v));
-                    c.reads.push((e.rows(tags, bbox, place.clone())?, Some(v)));
+                    c.reads.push((e.rows(tags, bbox, place.clone(), reach.clone())?, Some(v)));
                 }
             }
         }
@@ -618,9 +660,109 @@ unsafe extern "C" fn osm_id_fn(ctx: *mut ffi::sqlite3_context, _: c_int, argv: *
         Err(e) => result_error(ctx, &e),
     }
 }
-unsafe extern "C" fn not_yet(ctx: *mut ffi::sqlite3_context, _: c_int, _: *mut *mut ffi::sqlite3_value) {
-    let name = CStr::from_ptr(ffi::sqlite3_user_data(ctx) as *const c_char).to_string_lossy();
-    result_error(ctx, &format!("{name}(): not in the Rust engine yet"));
+/// A shape given to a function, or null.
+unsafe fn shape_at(v: *mut ffi::sqlite3_value) -> Option<Any> {
+    text(v).and_then(|s| Any::parse(&s))
+}
+unsafe fn number(ctx: *mut ffi::sqlite3_context, v: Option<f64>) {
+    match v {
+        Some(v) => ffi::sqlite3_result_double(ctx, v),
+        None => ffi::sqlite3_result_null(ctx),
+    }
+}
+unsafe fn result(ctx: *mut ffi::sqlite3_context, v: Res<Option<String>>) {
+    match v {
+        Ok(Some(s)) => result_text(ctx, &s),
+        Ok(None) => ffi::sqlite3_result_null(ctx),
+        Err(e) => result_error(ctx, &e),
+    }
+}
+/// line_length, road_length, area: which, the function's own data.
+unsafe extern "C" fn measure_fn(ctx: *mut ffi::sqlite3_context, _: c_int, argv: *mut *mut ffi::sqlite3_value) {
+    let which = ffi::sqlite3_user_data(ctx) as usize;
+    let g = shape_at(*argv);
+    match caught(|| Ok(g.map(|g| match which { 0 => g.length(), 1 => g.road_length(), _ => g.area() }))) {
+        Ok(v) => number(ctx, v),
+        Err(e) => result_error(ctx, &e),
+    }
+}
+unsafe extern "C" fn centroid_fn(ctx: *mut ffi::sqlite3_context, _: c_int, argv: *mut *mut ffi::sqlite3_value) {
+    let g = shape_at(*argv);
+    result(ctx, caught(|| Ok(g.and_then(|g| g.centroid()).map(|p| Any::Point(p).json()))));
+}
+unsafe extern "C" fn hull_fn(ctx: *mut ffi::sqlite3_context, _: c_int, argv: *mut *mut ffi::sqlite3_value) {
+    let g = shape_at(*argv);
+    result(ctx, caught(|| Ok(g.and_then(|g| g.hull()).map(|g| g.json()))));
+}
+/// A point given to distance() or dwithin(), quickly; else its shape.
+unsafe fn point_at(v: *mut ffi::sqlite3_value) -> Option<Pt> {
+    text(v).as_deref().and_then(point_of)
+}
+unsafe extern "C" fn distance_fn(ctx: *mut ffi::sqlite3_context, n: c_int, argv: *mut *mut ffi::sqlite3_value) {
+    let most = (n == 3).then(|| *argv.add(2));
+    if most.is_some_and(|m| ffi::sqlite3_value_type(m) == ffi::SQLITE_NULL) {
+        return ffi::sqlite3_result_null(ctx);
+    }
+    let most = most.map(|m| ffi::sqlite3_value_double(m));
+    let is = |d: f64| most.map_or(d, |m| (d <= m) as u8 as f64);
+    if let (Some(a), Some(b)) = (point_at(*argv), point_at(*argv.add(1))) {
+        return number(ctx, Some(is(metres(&a, &b))));
+    }
+    let (Some(a), Some(b)) = (shape_at(*argv), shape_at(*argv.add(1))) else { return ffi::sqlite3_result_null(ctx) };
+    match caught(|| Ok(match most { Some(m) => a.dwithin(&b, m).map(|w| w as u8 as f64), None => a.distance(&b) })) {
+        Ok(v) => number(ctx, v),
+        Err(e) => result_error(ctx, &e),
+    }
+}
+unsafe extern "C" fn around_fn(ctx: *mut ffi::sqlite3_context, _: c_int, argv: *mut *mut ffi::sqlite3_value) {
+    match point_at(*argv).filter(|_| ffi::sqlite3_value_type(*argv.add(1)) != ffi::SQLITE_NULL) {
+        Some(p) => result_text(ctx, &Any::Around(p, ffi::sqlite3_value_double(*argv.add(1))).json()),
+        None => ffi::sqlite3_result_null(ctx),
+    }
+}
+unsafe extern "C" fn outline_fn(ctx: *mut ffi::sqlite3_context, _: c_int, argv: *mut *mut ffi::sqlite3_value) {
+    let e = &*(ffi::sqlite3_user_data(ctx) as *const Engine);
+    let place = text(*argv);
+    result(ctx, caught(|| match place {
+        Some(p) => Ok(e.outline(&p).map_err(|e| e.replacen("within:", "outline:", 1))?.outline().map(|g| g.json())),
+        None => Ok(None),
+    }));
+}
+unsafe extern "C" fn intersects_fn(ctx: *mut ffi::sqlite3_context, _: c_int, argv: *mut *mut ffi::sqlite3_value) {
+    let e = &*(ffi::sqlite3_user_data(ctx) as *const Engine);
+    let (Some(g), Some(place)) = (shape_at(*argv).filter(Any::real), text(*argv.add(1))) else { return ffi::sqlite3_result_null(ctx) };
+    match caught(|| Ok(e.outline(&place).map_err(|e| e.replacen("within:", "intersects:", 1))?.meets(&g))) {
+        Ok(v) => ffi::sqlite3_result_int(ctx, v as c_int),
+        Err(e) => result_error(ctx, &e),
+    }
+}
+/// What a feature is, in a word (js/sql/tables.js osmSummary): the first of its tags that's a kind's.
+unsafe extern "C" fn summary_fn(ctx: *mut ffi::sqlite3_context, _: c_int, argv: *mut *mut ffi::sqlite3_value) {
+    static KEYS: OnceLock<Vec<&str>> = OnceLock::new();
+    // (js/goblin/kinds.js's own list.)
+    let keys = KEYS.get_or_init(|| {
+        let list = include_str!("../../../js/goblin/kinds.js").split("export const KEYS = [").nth(1).and_then(|l| l.split(']').next()).unwrap_or("");
+        list.split('"').skip(1).step_by(2).chain(["route_master"]).collect()
+    });
+    let tags: Option<serde_json::Value> = text(*argv).and_then(|t| serde_json::from_str(&t).ok());
+    let found = tags.as_ref().and_then(|t| keys.iter().find_map(|k| Some((k, t.get(k).filter(|v| !v.is_null())?))));
+    result(ctx, Ok(found.map(|(k, v)| format!("{k}={}", v.as_str().map_or_else(|| v.to_string(), String::from)))));
+}
+/// collect(shape): a group's shapes as one, gathered in what SQLite keeps for the group.
+unsafe extern "C" fn collect_step(ctx: *mut ffi::sqlite3_context, _: c_int, argv: *mut *mut ffi::sqlite3_value) {
+    let at = ffi::sqlite3_aggregate_context(ctx, size_of::<*mut Vec<Any>>() as c_int) as *mut *mut Vec<Any>;
+    if at.is_null() {
+        return ffi::sqlite3_result_error_nomem(ctx);
+    }
+    if (*at).is_null() {
+        *at = Box::into_raw(Box::default());
+    }
+    (**at).extend(shape_at(*argv));
+}
+unsafe extern "C" fn collect_final(ctx: *mut ffi::sqlite3_context) {
+    let at = ffi::sqlite3_aggregate_context(ctx, 0) as *mut *mut Vec<Any>;
+    let gs = if at.is_null() || (*at).is_null() { Vec::new() } else { *Box::from_raw(std::mem::replace(&mut *at, std::ptr::null_mut())) };
+    result(ctx, caught(|| Ok(Any::collect(gs).map(|g| g.json()))));
 }
 
 type Func = unsafe extern "C" fn(*mut ffi::sqlite3_context, c_int, *mut *mut ffi::sqlite3_value);
@@ -634,6 +776,11 @@ unsafe extern "C" fn find_function(vt: *mut ffi::sqlite3_vtab, n: c_int, name: *
             *f = Some(within_fn);
             *arg = (*(vt as *mut Table)).e as *mut c_void;
             WITHIN
+        }
+        b"intersects" => {
+            *f = Some(intersects_fn);
+            *arg = (*(vt as *mut Table)).e as *mut c_void;
+            INTERSECTS
         }
         b"has_tag" | b"tag_is" => {
             *f = Some(has_tag_fn);
@@ -680,10 +827,19 @@ pub fn add(db: &rusqlite::Connection, e: &'static Engine) -> Res<()> {
         rc |= func(c"has_tag", 2, std::ptr::null_mut(), has_tag_fn);
         rc |= func(c"tag_is", 2, 1 as *mut c_void, has_tag_fn);
         rc |= func(c"osm_id", 1, e, osm_id_fn);
-        for name in ["area", "around", "centroid", "hull", "intersects", "osm_summary", "outline", "road_length", "distance", "dwithin"] {
-            let name = CString::new(name).unwrap().into_raw();
-            rc |= func(CStr::from_ptr(name), -1, name as *mut c_void, not_yet);
+        for (which, name) in [c"line_length", c"road_length", c"area"].into_iter().enumerate() {
+            rc |= func(name, 1, which as *mut c_void, measure_fn);
         }
+        let none = std::ptr::null_mut();
+        rc |= func(c"centroid", 1, none, centroid_fn);
+        rc |= func(c"hull", 1, none, hull_fn);
+        rc |= func(c"distance", 2, none, distance_fn);
+        rc |= func(c"dwithin", 3, none, distance_fn);
+        rc |= func(c"around", 2, none, around_fn);
+        rc |= func(c"outline", 1, e, outline_fn);
+        rc |= func(c"intersects", 2, e, intersects_fn);
+        rc |= func(c"osm_summary", 1, none, summary_fn);
+        rc |= ffi::sqlite3_create_function_v2(db, c"collect".as_ptr(), 1, det, none, None, Some(collect_step), Some(collect_final), None);
         if rc != ffi::SQLITE_OK {
             return Err(format!("SQLite: {rc}"));
         }
