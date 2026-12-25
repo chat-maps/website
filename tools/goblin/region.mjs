@@ -1,6 +1,11 @@
 // A region's cut of a build (#592): what the map needs to answer anything in a box,
 // copied to a folder of the files' own layout, read as they are.
 //   node tools/goblin/region.mjs BUILD w,s,e,n OUT
+//   node tools/goblin/region.mjs BUILD --place "United States" OUT   (or Q30, or r148838)
+// A place's cut: of its outline's parts' boxes (those that overlap made one: index.json's
+// region.boxes), the tiles its outline meets (region.tiles, where each starts in the pack),
+// not every tile of its box: Canada's is 973 MB, not 1,655. Its place index is of all the
+// boxes' one box.
 // BUILD: a build's URL (https://files.furfle.com/site/goblin/planet-20261219) or its name.
 // Then: node tools/serve.mjs 8000 --goblins DIR (OUT's folder), and /map?cut=/goblins/<name>.
 //
@@ -27,10 +32,11 @@ import { execFileSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { openGoblin } from "../../js/goblin/index.js";
-import { boundaryOf, BOUNDARIES } from "../../js/lib/data-places.js";
+import { boundaryOf, searchPlaces, BOUNDARIES } from "../../js/lib/data-places.js";
 import { regionIndex } from "@cldellow/places/region";
 import { PLACES } from "../../js/shared/places.js";
 import { qrankIn } from "../../js/goblin/qrank.js";
+import { reaches } from "../../js/goblin/reach.js";
 
 const BUILDS = "https://files.furfle.com/site/goblin";
 
@@ -42,7 +48,10 @@ const rangeOf = (init) => {
 
 /** Cuts `bbox` out of the build at `base` into the folder `out`, with the place index and
  *  boundaries (null for none): { files, bytes, tiles, outlines, left }. */
-export async function cutRegion(base, bbox, out, { fetch: fetchFn = globalThis.fetch, places = PLACES, boundaries = BOUNDARIES, onProgress } = {}) {
+export async function cutRegion(base, bbox, out, { fetch: fetchFn = globalThis.fetch, places = PLACES, boundaries = BOUNDARIES, outline = null, place = null, onProgress } = {}) {
+  // (A place's: its outline's parts' boxes, and bbox theirs.)
+  const boxes = outline ? partBoxes(outline) : null;
+  if (boxes) bbox = unionOf(boxes);
   const r = await fetchFn(`${base}/index.json`);
   if (!r.ok) throw new Error(`region: ${base}/index.json: HTTP ${r.status}`);
   const index = await r.json();
@@ -75,7 +84,7 @@ export async function cutRegion(base, bbox, out, { fetch: fetchFn = globalThis.f
   // The tiles alone: no head columns, no copies (they'd be read too, and aren't kept).
   const g = await openGoblin(base, { fetch: recording, columns: Infinity, kinds: Infinity, areas: false });
   // (left: huge shapes whose coarse outline misses the box, #905: that outline alone.)
-  const { tiles, left } = await g.cut(bbox, onProgress);
+  const { tiles, left, starts } = await g.cut(bbox, onProgress, boxes ? { boxes, meets: outlineMeets(outline) } : {});
   // The tiles' list, whole, where it's a file of its own (2 MB for the planet): the reader
   // reads its pieces, but goblin-rs names it.
   if (index.tiles && !Array.isArray(index.tiles) && index.tiles.file) {
@@ -114,20 +123,23 @@ export async function cutRegion(base, bbox, out, { fetch: fetchFn = globalThis.f
     // The outlines the box meets, by the file's spatial index (flatgeobuf's reader, as the
     // census plugin's: it reads with the global fetch).
     await import("../../js/lib/flatgeobuf-geojson.min.js");
-    const ids = [];
+    const ids = new Set();
     const real = globalThis.fetch;
     globalThis.fetch = recording;
     try {
-      const rect = { minX: bbox[0], minY: bbox[1], maxX: bbox[2], maxY: bbox[3] };
-      for await (const f of globalThis.flatgeobuf.deserialize(`${boundaries}${pointer.fgb}`, { rect })) ids.push(f.properties.osm);
+      for (const b of boxes || [bbox]) {
+        const rect = { minX: b[0], minY: b[1], maxX: b[2], maxY: b[3] };
+        for await (const f of globalThis.flatgeobuf.deserialize(`${boundaries}${pointer.fgb}`, { rect })) ids.add(f.properties.osm);
+      }
     } finally { globalThis.fetch = real; }
     // Each as the app looks it up: its line of the id index, then its bytes.
     let k = 0;
+    const list = [...ids];
     await Promise.all(Array.from({ length: 8 }, async () => {
-      while (k < ids.length) {
-        const id = ids[k++];
+      while (k < list.length) {
+        const id = list[k++];
         await boundaryOf(id, { fetch: recording, base: boundaries });
-        onProgress?.({ phase: "outlines", done: ++outlines, total: ids.length });
+        onProgress?.({ phase: "outlines", done: ++outlines, total: list.length });
       }
     }));
   }
@@ -141,10 +153,53 @@ export async function cutRegion(base, bbox, out, { fetch: fetchFn = globalThis.f
   // (Nor relations.bin, #685, nor ways.bin and nodes.bin, #798: the box's are in its tiles,
   // found by a tag and the box.)
   const { columns, kinds, areas, relations, ways, nodes, ...rest } = index;
-  const made = { ...rest, region: { bbox, of: base, made: new Date().toISOString(), ...(left.length && { left }) } };
+  const made = { ...rest, region: { bbox, ...(boxes && { boxes, tiles: starts }), ...(place && { place }), of: base, made: new Date().toISOString(), ...(left.length && { left }) } };
   await writeFile(join(out, "index.json"), JSON.stringify(made));
-  await writeFile(join(out, "region.json"), JSON.stringify({ of: base, bbox, source: index.source, ...(places && { places }), ...(boundaries && { boundaries }), bytes, files }, null, 1) + "\n");
-  return { files: Object.keys(files).length, bytes, tiles, outlines, left: left.length };
+  await writeFile(join(out, "region.json"), JSON.stringify({ of: base, bbox, ...(boxes && { boxes }), ...(place && { place }), source: index.source, ...(places && { places }), ...(boundaries && { boundaries }), bytes, files }, null, 1) + "\n");
+  return { files: Object.keys(files).length, bytes, tiles, outlines, left: left.length, bbox, boxes };
+}
+
+const unionOf = (bs) => bs.reduce((a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])], [Infinity, Infinity, -Infinity, -Infinity]);
+const overlap = (a, b) => a[0] <= b[2] && a[2] >= b[0] && a[1] <= b[3] && a[3] >= b[1];
+const polygonsOf = (g) => (g.type === "Polygon" ? [g.coordinates] : g.type === "MultiPolygon" ? g.coordinates : g.type === "GeometryCollection" ? g.geometries.flatMap(polygonsOf) : []);
+
+/** An outline's parts' boxes (a polygon's each), those that overlap made one, till none do:
+ *  the islands of an arctic archipelago one box, Alaska's Aleutians either side of 180°
+ *  two. */
+export function partBoxes(outline) {
+  let boxes = polygonsOf(outline).map((p) => unionOf(p[0].map(([x, y]) => [x, y, x, y])));
+  for (let merged = true; merged;) {
+    merged = false;
+    const out = [];
+    for (const b of boxes) {
+      const i = out.findIndex((o) => overlap(o, b));
+      if (i < 0) out.push(b);
+      else { out[i] = unionOf([out[i], b]); merged = true; }
+    }
+    boxes = out;
+  }
+  return boxes.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+}
+
+/** Whether a box meets an outline (js/goblin/reach.js): each part tested only where its box
+ *  meets the box. */
+export function outlineMeets(outline) {
+  const parts = polygonsOf(outline).map((p) => ({ box: unionOf(p[0].map(([x, y]) => [x, y, x, y])), g: { type: "Polygon", coordinates: p } }));
+  return (b) => parts.some((p) => overlap(p.box, b) && reaches(p.g, b));
+}
+
+/** A place's outline, by its name (data-places' best match), Wikidata id (Q30) or OSM
+ *  relation (r148838): its boundary's GeoJSON feature. */
+export async function placeOutline(place, { fetch: fetchFn = globalThis.fetch } = {}) {
+  let id = /^[rQ]\d+$/.test(place) ? place : null;
+  if (!id) {
+    const [best] = await searchPlaces(place, { fetch: fetchFn });
+    if (!best) throw new Error(`region: no place "${place}"`);
+    id = best.osm;
+  }
+  const f = await boundaryOf(id, { fetch: fetchFn });
+  if (!f?.geometry || !polygonsOf(f.geometry).length) throw new Error(`region: ${place} (${id}) has no outline`);
+  return f;
 }
 
 const GOBLIN_RS = fileURLToPath(new URL("../goblin-rs/target/release/goblin-rs", import.meta.url));
@@ -153,7 +208,9 @@ const GOBLIN_RS = fileURLToPath(new URL("../goblin-rs/target/release/goblin-rs",
  *  first if it isn't: cargo). qrank: QRank's file (goblin-rs names QRANK), or "none". */
 export function cutNames(out, bbox, { qrank = "none", bin = process.env.GOBLIN_RS || GOBLIN_RS, stdio = "ignore" } = {}) {
   if (bin === GOBLIN_RS && !existsSync(bin)) execFileSync("cargo", ["build", "--release", "--locked", "--quiet", "--manifest-path", fileURLToPath(new URL("../goblin-rs/Cargo.toml", import.meta.url))], { stdio: ["ignore", "ignore", "inherit"] });
-  execFileSync(bin, ["names", out, join(out, "names")], { stdio, env: { ...process.env, BBOX: bbox.join(","), QRANK: qrank, AREAS: "", CROSSINGS: "" } });
+  // (A place's cut: its boxes, each "w,s,e,n", by ";".)
+  const boxes = typeof bbox[0] === "number" ? [bbox] : bbox;
+  execFileSync(bin, ["names", out, join(out, "names")], { stdio, env: { ...process.env, BBOX: boxes.map((b) => b.join(",")).join(";"), QRANK: qrank, AREAS: "", CROSSINGS: "" } });
 }
 
 /** The ranks a build's name index (at `namesBase`) gave the wikidata in `bbox`, from its
@@ -213,16 +270,28 @@ export async function folderFetch(dir, base = "region") {
 if (import.meta.url === `file://${process.argv[1]}`) {
   const args = process.argv.slice(2);
   const noNames = args.includes("--no-names");
-  const [build, box, out] = args.filter((a) => a !== "--no-names");
-  const bbox = box?.split(",").map(Number);
-  if (!build || !out || bbox?.length !== 4 || bbox.some((n) => !Number.isFinite(n))) {
-    console.error("usage: node tools/goblin/region.mjs BUILD w,s,e,n OUT [--no-names]   (QRANK=file: QRank's, for the name index, if not the build's; NAMES=url: the build's name index, if not BUILD's -names-)");
+  const at = args.indexOf("--place");
+  const placeName = at >= 0 ? args[at + 1] : null;
+  const plain = args.filter((a, i) => a !== "--no-names" && (at < 0 || (i !== at && i !== at + 1)));
+  const [build, ...more] = plain;
+  const out = placeName ? more[0] : more[1];
+  let bbox = placeName ? null : more[0]?.split(",").map(Number);
+  if (!build || !out || (placeName ? more.length !== 1 : more.length !== 2 || bbox?.length !== 4 || bbox.some((n) => !Number.isFinite(n)))) {
+    console.error("usage: node tools/goblin/region.mjs BUILD (w,s,e,n | --place NAME|Q30|r148838) OUT [--no-names]   (QRANK=file: QRank's, for the name index, if not the build's; NAMES=url: the build's name index, if not BUILD's -names-)");
     process.exit(2);
   }
   const base = /^https?:/.test(build) ? build.replace(/\/$/, "") : `${BUILDS}/${build}`;
   const t = Date.now();
-  const r = await cutRegion(base, bbox, out, { onProgress: ({ phase, done, total }) => process.stderr.write(`\r${phase}: ${done}/${total}   `) });
+  let outline = null, place = null;
+  if (placeName) {
+    const f = await placeOutline(placeName);
+    outline = f.geometry;
+    place = { osm: f.properties.osm, name: f.properties.name };
+    console.log(`${placeName}: ${place.name} (${place.osm})`);
+  }
+  const r = await cutRegion(base, bbox, out, { outline, place, onProgress: ({ phase, done, total }) => process.stderr.write(`\r${phase}: ${done}/${total}   `) });
   process.stderr.write("\n");
+  bbox = r.bbox;
   let qrank = process.env.QRANK || "none";
   if (!noNames && !process.env.QRANK) {
     // (The build's own ranks, from its name index: #596.)
@@ -231,6 +300,6 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     if (n != null) qrank = file;
     console.log(n == null ? `${names}: no qrank.bin, so no QRank (QRANK=file for one)` : `QRank: ${n} wikidata ranks from ${names}`);
   }
-  if (!noNames) cutNames(out, bbox, { qrank });
+  if (!noNames) cutNames(out, r.boxes || bbox, { qrank });
   console.log(`${out}: ${r.tiles} tiles, ${r.outlines} outlines, ${(r.bytes / 1e6).toFixed(1)} MB in ${r.files} files${noNames ? "" : ", and a name index"}, ${((Date.now() - t) / 1e3).toFixed(0)} s`);
 }
