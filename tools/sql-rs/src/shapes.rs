@@ -614,6 +614,10 @@ impl Place {
     pub fn near(&self, b: &[f64; 4]) -> bool {
         !apart(b, &self.bbox) && (self.circle.is_some() || self.more || self.inside.iter().any(|o| o.meets(b)))
     }
+    /// Whether every point of a box is in it (as has() says): sure of it, or false.
+    pub fn holds(&self, b: &[f64; 4]) -> bool {
+        self.circle.is_none() && self.inside.iter().any(|o| o.holds(b))
+    }
     /// Its outline, as a shape: a circle's of 64 sides; None: nothing is in it, a point's or line's.
     pub fn outline(&self) -> Option<Shape> {
         if let Some(([x, y], m)) = self.circle {

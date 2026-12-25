@@ -122,7 +122,7 @@ struct Head<'a> {
 #[derive(Deserialize)]
 struct Probe<'a>(#[serde(borrow)] HashMap<S<'a>, S<'a>>, #[serde(borrow)] Vec<S<'a>>, u32, u64, u64);
 
-type Bigs = HashMap<(u8, i64), Arc<Vec<Big>>>;
+pub type Bigs = HashMap<(u8, i64), Arc<Vec<Big>>>;
 /// A huge shape, kept apart from its tile's records: 'g' its shape, 'o' its outline.
 pub struct Big {
     kind: u8,
@@ -140,7 +140,7 @@ struct Part {
 }
 
 #[derive(Clone)]
-struct TileAt {
+pub struct TileAt {
     /// Its place among the pack's tiles.
     i: u64,
     offset: u64,
@@ -150,7 +150,7 @@ struct TileAt {
     parts: Vec<Vec<Part>>,
     pieces: bool,
     big: u64,
-    bbox: [f64; 4],
+    pub bbox: [f64; 4],
 }
 impl TileAt {
     fn end(&self) -> u64 {
@@ -196,20 +196,18 @@ fn type_of(t: &str) -> Option<u8> {
     ["n", "w", "r"].iter().position(|x| *x == t).map(|t| t as u8)
 }
 
-/// The records of a tile's part with the tags, whose own box meets `bbox` and point is in `points`.
-fn rows_of(raw: &[u8], tags: &[Tag], bigs: &Bigs, bbox: &[f64; 4], points: &[f64; 4]) -> Vec<Row> {
-    let tile = Arc::new(tiledec::decode(raw, &|s: &[String], had: &[(u32, Val)]| tags.iter().all(|t| had.iter().any(|(k, v)| s[*k as usize] == t.key && match v {
+/// Whether a record has the tags, by a tile's strings and its own.
+pub fn has(tags: &[Tag]) -> impl Fn(&[String], &[(u32, Val)]) -> bool + '_ {
+    |s, had| tags.iter().all(|t| had.iter().any(|(k, v)| s[*k as usize] == t.key && match v {
         Val::S(i) => t.fits(&s[*i as usize]),
         Val::N(n) => t.fits(&n.to_string()),
-    }))));
+    }))
+}
+/// The records of a tile's part with the tags, whose own box meets `bbox` and point is in `points`.
+pub fn rows_of(raw: &[u8], tags: &[Tag], bigs: &Bigs, bbox: &[f64; 4], points: &[f64; 4]) -> Vec<Row> {
+    let tile = Arc::new(tiledec::decode(raw, &has(tags)));
     // (A box none: an empty shape.)
-    (0..tile.recs.len()).filter(|&at| box_of(&tile.recs[at]).is_some_and(|b| meets(&b, bbox))).filter_map(|at| {
-        let r = &tile.recs[at];
-        let huge = bigs.get(&(r.t, r.id)).cloned();
-        let [x, y] = point_of(r, huge.as_deref()).map(|v| jsmath::round(v * 1e7) as i32);
-        let row = Row { tile: tile.clone(), at, x, y, huge };
-        row.in_box(&ANYWHERE, points).then_some(row)
-    }).collect()
+    (0..tile.recs.len()).filter_map(|at| Row::of(&tile, at, bigs).filter(|r| r.fits(bbox, points))).collect()
 }
 
 /// A row of pois: a record, and where it's shown.
@@ -224,6 +222,17 @@ pub struct Row {
     pub huge: Option<Arc<Vec<Big>>>,
 }
 impl Row {
+    pub fn of(tile: &Arc<Tile>, at: usize, bigs: &Bigs) -> Option<Row> {
+        let r = &tile.recs[at];
+        box_of(r)?;
+        let huge = bigs.get(&(r.t, r.id)).cloned();
+        let [x, y] = point_of(r, huge.as_deref()).map(|v| jsmath::round(v * 1e7) as i32);
+        Some(Row { tile: tile.clone(), at, x, y, huge })
+    }
+    /// Whether its own box meets `bbox` and its point is in `points`.
+    pub fn fits(&self, bbox: &[f64; 4], points: &[f64; 4]) -> bool {
+        self.in_box(&ANYWHERE, points) && box_of(self.rec()).is_some_and(|b| meets(&b, bbox))
+    }
     pub fn rec(&self) -> &Rec {
         &self.tile.recs[self.at]
     }
@@ -257,6 +266,8 @@ impl Area {
 /// than this, without listing them.
 const TILES_MOST: usize = 24;
 const PIECES_MOST: usize = 4;
+/// Tiles held at once, of a region's cut: more are gone through some at a time.
+const SCAN_MOST: usize = 8;
 /// (About how many tiles a piece lists, at most, and bytes a query reads of each.)
 const PIECE_TILES: usize = 100;
 const TILE_BYTES: u64 = 60_000;
@@ -528,6 +539,15 @@ impl Data {
         Ok(may)
     }
     fn heads_then_parts(&self, tiles: &[TileAt], tags: &[Tag], area: &Area, points: &[f64; 4]) -> Res<Vec<Vec<Row>>> {
+        let rows: Vec<(usize, Vec<Row>)> = self.parts_of(tiles, tags, area)?.into_par_iter().map(|(i, bigs, raw)| (i, rows_of(&raw, tags, &bigs, &area.bbox, points))).collect();
+        let mut out = vec![Vec::new(); tiles.len()];
+        for (i, r) in rows {
+            out[i].extend(r);
+        }
+        Ok(out)
+    }
+    /// Of these tiles, the parts that may have what's wanted: which tile's, its huge shapes, its bytes.
+    pub fn parts_of(&self, tiles: &[TileAt], tags: &[Tag], area: &Area) -> Res<Vec<(usize, Arc<Bigs>, Vec<u8>)>> {
         let heads = self.unpacked(&tiles.iter().map(|t| (t.offset, t.head)).collect::<Vec<_>>())?;
         // (A key whose value a head left out: maybe.)
         let may = |p: &Probe| tags.iter().all(|t| match p.0.get(&S(Cow::Borrowed(&t.key))) {
@@ -538,16 +558,23 @@ impl Data {
             let head: Head = parse("a tile's head", &raw)?;
             let need = head.probes.iter().filter(|p| may(p)).fold(0, |m, p| m | p.3);
             let parts = if need == 0 { Vec::new() } else { t.wanted(need, area) };
-            Ok((if parts.is_empty() { HashMap::new() } else { self.bigs(t, &head)? }, parts))
+            Ok((Arc::new(if parts.is_empty() { HashMap::new() } else { self.bigs(t, &head)? }), parts))
         }).collect::<Res<Vec<_>>>()?;
         let each: Vec<(usize, (u64, u64))> = wanted.iter().enumerate().flat_map(|(i, w)| w.1.iter().map(move |&p| (i, p))).collect();
         let got = self.unpacked(&each.iter().map(|e| e.1).collect::<Vec<_>>())?;
-        let rows: Vec<(usize, Vec<Row>)> = each.par_iter().zip(got).map(|(&(i, _), raw)| (i, rows_of(&raw, tags, &wanted[i].0, &area.bbox, points))).collect();
-        let mut out = vec![Vec::new(); tiles.len()];
-        for (i, r) in rows {
-            out[i].extend(r);
+        Ok(each.iter().zip(got).map(|(&(i, _), raw)| (i, wanted[i].0.clone(), raw)).collect())
+    }
+    /// The tiles of an area, if it's one to go through some at a time (scan.rs): a region's cut's,
+    /// on disk, and more than a few.
+    pub fn scanned(&self, area: Area) -> Res<Option<(Area, Vec<TileAt>)>> {
+        let Some(r) = self.region.as_ref().filter(|_| self.kinds.is_none() && !area.ring) else { return Ok(None) };
+        let (a, b) = (area.bbox, r.bbox);
+        let area = Area { bbox: [a[0].max(b[0]), a[1].max(b[1]), a[2].min(b[2]), a[3].min(b[3])], ..area };
+        if area.bbox[0] > area.bbox[2] || area.bbox[1] > area.bbox[3] {
+            return Ok(None);
         }
-        Ok(out)
+        let tiles = self.tiles(&area)?;
+        Ok((tiles.len() > SCAN_MOST).then_some((area, tiles)))
     }
 
     fn bigs(&self, t: &TileAt, head: &Head) -> Res<Bigs> {

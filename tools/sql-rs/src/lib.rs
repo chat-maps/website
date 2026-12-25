@@ -32,6 +32,7 @@ mod names;
 mod nearest;
 mod outline;
 mod places;
+mod scan;
 mod shapes;
 mod table;
 mod tagindex;

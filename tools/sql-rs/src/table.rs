@@ -3,6 +3,7 @@
 //! lat say what to read. What the JS engine has and this doesn't yet is an error that says so,
 //! never a different answer.
 use crate::geometry::{geometry_area, Pt};
+use crate::scan::{Made, Scan};
 use crate::host::{Host, Once};
 use crate::names::Names;
 use crate::outline;
@@ -45,6 +46,8 @@ pub struct Engine {
     given: Mutex<(HashMap<String, Arc<Place>>, usize)>,
     /// The last reads' rows: a join's inner table is asked the same again, a row at a time.
     kept: Mutex<Vec<(Key, Arc<Vec<Row>>)>>,
+    /// What this query has gone through by a Scan, which keeps nothing: asked again, its rows are kept.
+    scanned: Mutex<Vec<Key>>,
     names: Once<Names>,
     limited: AtomicBool,
     pub arms: crate::junctions::Kept,
@@ -53,7 +56,7 @@ pub struct Engine {
 
 impl Engine {
     pub fn new(host: Arc<dyn Host>) -> Engine {
-        Engine { host, data: Once::default(), places: Once::default(), outlines: Default::default(), given: Default::default(), kept: Default::default(), names: Once::default(), limited: AtomicBool::new(false), arms: Default::default(), near: Default::default() }
+        Engine { host, data: Once::default(), places: Once::default(), outlines: Default::default(), given: Default::default(), kept: Default::default(), scanned: Default::default(), names: Once::default(), limited: AtomicBool::new(false), arms: Default::default(), near: Default::default() }
     }
 
     /// The name index, read at the first asking.
@@ -66,6 +69,7 @@ impl Engine {
     }
     pub fn starts(&'static self, sql: &str) {
         let s = sql.to_lowercase();
+        self.scanned.lock().unwrap().clear();
         self.limited.store(["limit", "exists"].iter().any(|w| s.contains(w)), Relaxed);
         // (The map's index read while SQLite takes the SQL, and beside a place's outline.)
         if ["pois", "junctions", "nearest"].iter().any(|t| s.contains(t)) {
@@ -177,16 +181,35 @@ impl Engine {
         Ok(out)
     }
 
+    /// The first asking of what's too much to hold, or None.
+    fn scan(&self, tags: &[Tag], by: &Option<String>, bbox: Option<[f64; 4]>, place: &Option<String>) -> Res<Option<Scan>> {
+        let key: Key = (tags.to_vec(), bbox.map(|b| b.map(f64::to_bits)), place.clone(), None);
+        if self.kept.lock().unwrap().iter().any(|(k, _)| *k == key) || self.scanned.lock().unwrap().contains(&key) {
+            return Ok(None);
+        }
+        let (b, o) = self.within(bbox, place.as_deref())?;
+        let scan = Scan::new(self.data()?, tags.to_vec(), by.clone(), Area { bbox: b, outline: o, ring: false }, b)?;
+        if scan.is_some() {
+            self.scanned.lock().unwrap().push(key);
+        }
+        Ok(scan)
+    }
+    /// The box that a box and a place leave, and the place.
+    fn within(&self, bbox: Option<[f64; 4]>, place: Option<&str>) -> Res<([f64; 4], Option<Arc<Place>>)> {
+        let mut b = bbox.unwrap_or([-180.0, -90.0, 180.0, 90.0]);
+        let o = place.map(|p| self.outline(p)).transpose()?;
+        if let Some(o) = &o {
+            b = [b[0].max(o.bbox[0]), b[1].max(o.bbox[1]), b[2].min(o.bbox[2]), b[3].min(o.bbox[3])];
+        }
+        Ok((b, o))
+    }
+
     fn rows(&self, tags: Vec<Tag>, bbox: Option<[f64; 4]>, place: Option<String>, reach: Option<String>) -> Res<Arc<Vec<Row>>> {
         let key: Key = (tags, bbox.map(|b| b.map(f64::to_bits)), place, reach);
         if let Some((_, rows)) = self.kept.lock().unwrap().iter().find(|(k, _)| *k == key) {
             return Ok(rows.clone());
         }
-        let mut b = bbox.unwrap_or([-180.0, -90.0, 180.0, 90.0]);
-        let o = key.2.as_deref().map(|p| self.outline(p)).transpose()?;
-        if let Some(o) = &o {
-            b = [b[0].max(o.bbox[0]), b[1].max(o.bbox[1]), b[2].min(o.bbox[2]), b[3].min(o.bbox[3])];
-        }
+        let (b, o) = self.within(bbox, key.2.as_deref())?;
         let to = key.3.as_deref().map(|p| self.outline(p).map_err(|e| e.replacen("within:", "intersects:", 1))).transpose()?;
         let area = match &to {
             Some(t) => Area { bbox: t.bbox, outline: Some(t.clone()), ring: true },
@@ -403,6 +426,8 @@ pub struct Cursor {
     seen: std::collections::HashSet<(u8, i64)>,
     read: usize,
     i: usize,
+    /// Or one gone through, not held.
+    scan: Option<Box<Scan>>,
 }
 impl Cursor {
     /// On to a row that's there, and new.
@@ -510,25 +535,50 @@ impl crate::vtab::Table for Pois {
         if asked.none() && place.is_none() && reach.is_none() && b.0.is_none() {
             return Err(NEEDS.into());
         }
-        for (tags, by) in asked.each() {
+        let each = asked.each();
+        if let ([(tags, by)], None) = (&each[..], &reach) {
+            if let Some(mut s) = e.scan(tags, by, b.0, &place)? {
+                s.settle(e)?;
+                c.scan = Some(Box::new(s));
+                return Ok(());
+            }
+        }
+        for (tags, by) in each {
             c.reads.push((e.rows(tags, b.0, place.clone(), reach.clone())?, by));
         }
         c.settle();
         Ok(())
     }
-    fn next(self, _: &'static Engine, c: &mut Cursor) -> Res<()> {
+    fn next(self, e: &'static Engine, c: &mut Cursor) -> Res<()> {
+        if let Some(s) = &mut c.scan {
+            s.step();
+            return s.settle(e);
+        }
         c.i += 1;
         c.settle();
         Ok(())
     }
     fn eof(self, c: &Cursor) -> bool {
-        c.read >= c.reads.len()
+        c.scan.as_ref().map_or(c.read >= c.reads.len(), |s| s.done())
     }
     fn rowid(self, c: &Cursor) -> i64 {
+        if let Some(s) = &c.scan {
+            return s.id().id * 4 + s.id().t as i64;
+        }
         let r = c.reads[c.read].0[c.i].rec();
         r.id * 4 + r.t as i64
     }
     unsafe fn column(self, e: &'static Engine, c: &mut Cursor, ctx: Ctx, col: c_int) -> Res<()> {
+        if let Some(s) = &mut c.scan {
+            match col {
+                TAG => result_said(ctx, s.by.as_deref().unwrap_or("")),
+                OSM => result_text(ctx, &format!("{}{}", LETTER[s.id().t as usize], s.id().id)),
+                // (name, tags and popularity.)
+                0 | 2 | 3 => return pois_column(e, s.row(Made::Tags), ctx, col),
+                _ => return pois_column(e, s.row(Made::All), ctx, col),
+            }
+            return Ok(());
+        }
         let (rows, read_by) = &c.reads[c.read];
         if col == TAG {
             result_said(ctx, read_by.as_deref().unwrap_or(""));
