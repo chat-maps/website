@@ -41,6 +41,10 @@ import { PLACES } from "../../js/shared/places.js";
 import { qrankIn } from "../../js/goblin/qrank.js";
 import { reaches } from "../../js/goblin/reach.js";
 import { LIVE_GOBLIN, LIVE_NAMES } from "../../js/shared/live.js";
+import { decodeRoot } from "../../js/goblin/kindsroot.js";
+import { unpack } from "../../js/goblin/unpack.js";
+import { partsOf, partAt } from "../../js/goblin/parts.js";
+import { writePieces } from "./kindspieces.mjs";
 
 const BUILDS = "https://files.furfle.com/site/goblin";
 
@@ -120,7 +124,7 @@ class Ranges {
 
 /** Cuts `bbox` out of the build at `base` into the folder `out`, with the place index and
  *  boundaries (null for none): { files, bytes, tiles, outlines, left }. */
-export async function cutRegion(base, bbox, out, { fetch: plainFetch = globalThis.fetch, places = PLACES, boundaries = BOUNDARIES, outline = null, place = null, onProgress, retry = {} } = {}) {
+export async function cutRegion(base, bbox, out, { fetch: plainFetch = globalThis.fetch, places = PLACES, boundaries = BOUNDARIES, outline = null, place = null, onProgress, retry = {}, goblinRs = null } = {}) {
   const fetchFn = retry ? retrying(plainFetch, retry) : plainFetch;
   // (A place's: its outline's parts' boxes, and bbox theirs.)
   const boxes = outline ? partBoxes(outline) : null;
@@ -259,7 +263,13 @@ export async function cutRegion(base, bbox, out, { fetch: plainFetch = globalThi
       }
     }));
   }
+  // The by-kind copy (#1060): its blocks that meet the region, from the build's list for cuts
+  // (kinds.cut.bin), kept where the build has them, and trees over them made here (goblin-rs
+  // kindscut, as the build makes its own). A build before it, or without goblin-rs: none.
+  const copy = goblinRs && index.kinds?.cut && index.kinds.root ? await cutCopy(base, index, out, { fetchFn, recording, inCut: meets || ((b) => overlap(b, bbox)), bin: goblinRs, onProgress }) : null;
   for (const h of handles.values()) await (await h).close();
+  // (The copy's files made here: whole, so a rerun's journal has them as they are.)
+  if (copy) for (const [file, size] of copy.made) kept.set(file, [[0, size]]);
   const files = {};
   let bytes = 0;
   for (const [file, list] of [...kept].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
@@ -269,11 +279,90 @@ export async function cutRegion(base, bbox, out, { fetch: plainFetch = globalThi
   // (Nor relations.bin, #685, nor ways.bin and nodes.bin, #798: the box's are in its tiles,
   // found by a tag and the box.)
   const { columns, kinds, areas, relations, ways, nodes, ...rest } = index;
-  const made = { ...rest, region: { bbox, ...(boxes && { boxes, tiles: starts }), ...(place && { place }), of: base, made: new Date().toISOString(), ...(left.length && { left }) } };
+  const made = { ...rest, ...(copy && { kinds: { version: 3, root: copy.root } }), region: { bbox, ...(boxes && { boxes, tiles: starts }), ...(place && { place }), of: base, made: new Date().toISOString(), ...(left.length && { left }) } };
   await writeFile(join(out, "index.json"), JSON.stringify(made));
   await writeFile(join(out, "region.json"), JSON.stringify({ of: base, bbox, ...(boxes && { boxes }), ...(place && { place }), source: index.source, ...(places && { places }), ...(boundaries && { boundaries }), bytes, files }, null, 1) + "\n");
   await rm(journal, { force: true });
-  return { files: Object.keys(files).length, bytes, tiles, outlines, left: left.length, bbox, boxes };
+  return { files: Object.keys(files).length, bytes, tiles, outlines, left: left.length, bbox, boxes, ...(copy && { copy: { blocks: copy.blocks, kinds: copy.kinds } }) };
+}
+
+const GAP = 32768, RUN_MAX = 4 << 20;
+// Runs of [at, length] (sorted), neighbours at most GAP apart, at most RUN_MAX, within one part.
+const runsOf = (list, partOf = () => 0) => {
+  const runs = [];
+  for (const [at, length] of [...list].sort((a, b) => a[0] - b[0])) {
+    const last = runs.at(-1);
+    if (last && at - last[1] <= GAP && at + length - last[0] <= RUN_MAX && partOf(at) === partOf(last[0])) last[1] = Math.max(last[1], at + length);
+    else runs.push([at, at + length]);
+  }
+  return runs;
+};
+// 32 at once.
+const each32 = async (list, fn) => { let k = 0; await Promise.all(Array.from({ length: 32 }, async () => { while (k < list.length) { const i = k++; await fn(list[i], i); } })); };
+
+/** A cut's by-kind copy (#1060): { root, blocks, kinds, made: [[file, size]] }. inCut(box):
+ *  whether a block's box meets the region. recording: cutRegion's fetch, that keeps the
+ *  ranges it reads. */
+async function cutCopy(base, index, out, { fetchFn, recording, inCut, bin, onProgress }) {
+  const range = async (file, at, length, f = fetchFn) => {
+    const r = await f(`${base}/${file}`, { headers: { Range: `bytes=${at}-${at + length - 1}` } });
+    if (r.status !== 206) throw new Error(`region: ${base}/${file}: HTTP ${r.status}`);
+    return new Uint8Array(await r.arrayBuffer());
+  };
+  // The list's directory, then its pieces that meet the region, then their entries that do.
+  const list = index.kinds.cut.file;
+  const head = await range(list, 0, 8);
+  const n = new DataView(head.buffer, head.byteOffset).getUint32(4, true);
+  const dir = new DataView((await range(list, 8, 20 * n)).buffer);
+  let at = 8 + 20 * n;
+  const pieces = [];
+  for (let i = 0; i < n; i++) {
+    const box = [0, 1, 2, 3].map((j) => dir.getFloat32(20 * i + 4 * j, true)), length = dir.getUint32(20 * i + 16, true);
+    if (inCut(box)) pieces.push([at, length]);
+    at += length;
+  }
+  const entries = [];
+  await each32(runsOf(pieces), async ([a, e]) => {
+    const bytes = await range(list, a, e - a);
+    for (const [p, length] of pieces) if (p >= a && p + length <= e) for (const r of JSON.parse(new TextDecoder().decode(await unpack(bytes.subarray(p - a, p - a + length))))) if (inCut(r[0])) entries.push(r);
+  });
+  // The root: the pack's parts, the copy's keys, and its kinds' names (in its pieces, a top ref's
+  // apiece: those of the kinds kept).
+  const root = decodeRoot(zlib.gunzipSync(new Uint8Array(await (await fetchFn(`${base}/${index.kinds.root}`)).arrayBuffer())));
+  const ids = [...new Set(entries.map((r) => r[8][0]))].sort((a, b) => a - b);
+  const want = new Set(ids);
+  let p = 0;
+  const tops = root.refs.map((r, i) => { const x = { at: p, length: root.lengths[i], lo: r[8][0], hi: r[8][1] }; p += x.length; return x; }).filter((t) => ids.some((k) => k >= t.lo && k <= t.hi));
+  const names = new Map();
+  await each32(runsOf(tops.map((t) => [t.at, t.length])), async ([a, e]) => {
+    const bytes = await range(root.file, a, e - a);
+    for (const t of tops) if (t.at >= a && t.at + t.length <= e) {
+      const [, kinds] = JSON.parse(zlib.gunzipSync(bytes.subarray(t.at - a, t.at - a + t.length)));
+      kinds.forEach((name, j) => { if (want.has(t.lo + j)) names.set(t.lo + j, name); });
+    }
+  });
+  // The blocks, kept where the build has them (by recording: a rerun reads them from the disk).
+  const files = partsOf(root.parts, "kinds");
+  const runs = runsOf(entries.map((r) => [r[1], r[2]]), (x) => partAt(files, x));
+  let done = 0;
+  await each32(runs, async ([a, e]) => {
+    const f = partAt(files, a);
+    await range(f.file, a - f.start, e - a, recording);
+    onProgress?.({ phase: "copy", done: ++done, total: runs.length });
+  });
+  // Its trees, as the build makes them, its kinds numbered anew (in the build's order).
+  const cutId = new Map(ids.map((k, i) => [k, i]));
+  const start = root.parts.at(-1) + 2 ** 34; // (past the build's last part, whatever its size)
+  const input = join(out, "kinds.cut.in.json");
+  await writeFile(input, JSON.stringify({ start, parts: root.parts, kinds: ids.map((k) => names.get(k)), keys: root.keys, covers: root.covers, entries: entries.map((r) => { const c = cutId.get(r[8][0]); return [...r.slice(0, 8), [c, c], ...r.slice(9)]; }) }));
+  execFileSync(bin, ["kindscut", out], { stdio: ["ignore", "ignore", "inherit"] });
+  await rm(input);
+  const { root: rootFile } = writePieces(out);
+  // (Not kinds.json: the reader reads the root and its pieces alone.)
+  await rm(join(out, "kinds.json"));
+  const made = [`kinds.${root.parts.length}.pack`, "kinds.pieces.bin", rootFile];
+  const size = async (f) => { const h = await open(join(out, f), "r"); try { return (await h.stat()).size; } finally { await h.close(); } };
+  return { root: rootFile, blocks: entries.length, kinds: ids.length, made: await Promise.all(made.map(async (f) => [f, await size(f)])) };
 }
 
 const boxOf = (g) => { const ps = []; const walk = (c) => (typeof c[0] === "number" ? ps.push(c) : c.forEach(walk)); walk(g.type === "GeometryCollection" ? g.geometries.map((x) => x.coordinates) : g.coordinates); return unionOf(ps.map(([x, y]) => [x, y, x, y])); };
@@ -438,16 +527,16 @@ export async function folderFetch(dir, base = "region") {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const args = process.argv.slice(2);
-  const noNames = args.includes("--no-names");
+  const noNames = args.includes("--no-names"), noCopy = args.includes("--no-copy");
   const at = args.indexOf("--place");
   const placeName = at >= 0 ? args[at + 1] : null;
-  const plain = args.filter((a, i) => a !== "--no-names" && (at < 0 || (i !== at && i !== at + 1)));
+  const plain = args.filter((a, i) => a !== "--no-names" && a !== "--no-copy" && (at < 0 || (i !== at && i !== at + 1)));
   // (BUILD left out: the live one, js/shared/live.js.)
   const [build, ...more] = plain.length === (placeName ? 1 : 2) ? [LIVE_GOBLIN, ...plain] : plain;
   const out = placeName ? more[0] : more[1];
   let bbox = placeName ? null : more[0]?.split(",").map(Number);
   if (!build || !out || (placeName ? more.length !== 1 : more.length !== 2 || bbox?.length !== 4 || bbox.some((n) => !Number.isFinite(n)))) {
-    console.error("usage: node tools/goblin/region.mjs [BUILD] (w,s,e,n | --place NAME|Q30|r148838) OUT [--no-names]   (BUILD: the live one if left out; QRANK=file: QRank's, for the name index, if not the build's; NAMES=url: a name index for its ranks, if not the live one, js/shared/live.js)");
+    console.error("usage: node tools/goblin/region.mjs [BUILD] (w,s,e,n | --place NAME|Q30|r148838) OUT [--no-names] [--no-copy]   (BUILD: the live one if left out; QRANK=file: QRank's, for the name index, if not the build's; NAMES=url: a name index for its ranks, if not the live one, js/shared/live.js)");
     process.exit(2);
   }
   const base = /^https?:/.test(build) ? build.replace(/\/$/, "") : `${BUILDS}/${build}`;
@@ -459,7 +548,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     place = { osm: f.properties.osm, name: f.properties.name };
     console.log(`${placeName}: ${place.name} (${place.osm})`);
   }
-  const r = await cutRegion(base, bbox, out, { outline, place, onProgress: ({ phase, done, total }) => process.stderr.write(`\r${phase}: ${done}/${total}   `) });
+  const bin = noNames && noCopy ? null : await findGoblinRs();
+  const r = await cutRegion(base, bbox, out, { outline, place, goblinRs: noCopy ? null : bin, onProgress: ({ phase, done, total }) => process.stderr.write(`\r${phase}: ${done}/${total}   `) });
   process.stderr.write("\n");
   bbox = r.bbox;
   let qrank = process.env.QRANK || "none";
@@ -470,6 +560,6 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     if (n != null) qrank = file;
     console.log(n == null ? `${names}: no qrank.bin, so no QRank (QRANK=file for one)` : `QRank: ${n} wikidata ranks from ${names}`);
   }
-  if (!noNames) cutNames(out, r.boxes || bbox, { qrank, bin: await findGoblinRs() });
-  console.log(`${out}: ${r.tiles} tiles, ${r.outlines} outlines, ${(r.bytes / 1e6).toFixed(1)} MB in ${r.files} files${noNames ? "" : ", and a name index"}, ${((Date.now() - t) / 1e3).toFixed(0)} s`);
+  if (!noNames) cutNames(out, r.boxes || bbox, { qrank, bin });
+  console.log(`${out}: ${r.tiles} tiles, ${r.outlines} outlines, ${(r.bytes / 1e6).toFixed(1)} MB in ${r.files} files${r.copy ? `, the by-kind copy's ${r.copy.blocks} blocks of ${r.copy.kinds} kinds` : ""}${noNames ? "" : ", and a name index"}, ${((Date.now() - t) / 1e3).toFixed(0)} s`);
 }
