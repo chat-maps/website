@@ -132,25 +132,23 @@ fn whole_theme(th: usize) -> bool {
 /// A query whose kinds are all of these reads none of that theme's tiles: the seamarks
 /// on bridges, buildings and beacons, not every road, building and small point in the
 /// box. Set once, in run; none for the named areas' copy, or from a themed before it.
-/// And whatever their weight, COVER_ALWAYS's keys, and COVER_VALUES's and COVER_BUT's values of a key too
-/// common to hold ("highway=cycleway" in the list, #993): a query reads none of the theme's
-/// tiles for these either, if it asks for no other value of the key (js/goblin/kinds.js
+/// And whatever their weight, COVER_ALWAYS's keys; and of COVER_BUT's, too common to hold, every
+/// value but the common ones ("highway!residential" in the list, #993): a query for the
+/// others, highway=cycleway, reads none of the theme's tiles either (js/goblin/kinds.js
 /// coveredBy).
 static COVERS: std::sync::OnceLock<[Vec<String>; 7]> = std::sync::OnceLock::new();
-// (crossing: a crossing's kind, for highway=crossing crossing=marked: js coveredBy.)
-const COVER_ALWAYS: [&str; 5] = ["railway", "public_transport", "barrier", "power", "crossing"];
-const BIKE_LANES: &[&str] = &["lane", "track", "opposite_lane", "opposite_track"];
-/// Of these keys, every value but the common ones ("building!yes" in the list): the building
-/// types that are each at most 0.5% of the planet's buildings by weight (a sample of
-/// 2026-12-24's). Fixed, not each build's own, so that a build's kinds are the last one's.
-const COVER_BUT: [(&str, &[&str]); 1] = [("building", &["yes", "house", "residential", "detached", "apartments", "garage", "shed"])];
-const COVER_VALUES: [(&str, &[&str]); 6] = [
-    ("highway", &["cycleway", "steps", "pedestrian", "bus_stop", "traffic_signals", "street_lamp", "crossing"]),
-    ("footway", &["sidewalk", "crossing"]),
-    ("cycleway", &["lane", "track", "opposite_lane", "opposite_track", "crossing"]),
-    ("cycleway:both", BIKE_LANES),
-    ("cycleway:left", BIKE_LANES),
-    ("cycleway:right", BIKE_LANES),
+const COVER_ALWAYS: [&str; 7] = ["railway", "public_transport", "barrier", "power", "crossing", "cycleway", "footway"];
+/// (Each value left out is at least 0.5% of the planet's buildings by weight, or 2% of its
+/// roads or small points, in a sample of 2026-12-24's: but the sides' "separate", which says
+/// there's no lane. Fixed, not each build's own, so that a build's kinds are the last one's.
+/// test/catalogcopy.test.mjs: which of the map's layers still read the tiles.)
+const COVER_BUT: [(&str, &[&str]); 6] = [
+    ("building", &["yes", "house", "residential", "detached", "apartments", "garage", "shed"]),
+    ("highway", &["residential", "service", "unclassified", "track", "footway", "path", "tertiary", "secondary", "primary"]),
+    ("natural", &["tree"]),
+    ("cycleway:both", &["no", "separate"]),
+    ("cycleway:left", &["no", "separate"]),
+    ("cycleway:right", &["no", "separate"]),
 ];
 fn covers_of(index: &Value, cover_max: f64) -> [Vec<String>; 7] {
     let mut out: [Vec<String>; 7] = Default::default();
@@ -165,8 +163,6 @@ fn covers_of(index: &Value, cover_max: f64) -> [Vec<String>; 7] {
             if w > 0.0 && (w <= cover_max * total || COVER_ALWAYS.contains(&k)) {
                 out[th].push(k.into());
             } else if w > 0.0 {
-                let values = COVER_VALUES.iter().filter(|(of, _)| *of == k).flat_map(|(_, vs)| *vs);
-                out[th].extend(values.map(|v| format!("{k}={v}")));
                 let but = COVER_BUT.iter().filter(|(of, _)| *of == k).flat_map(|(_, vs)| *vs);
                 out[th].extend(but.map(|v| format!("{k}!{v}")));
             }
@@ -193,20 +189,23 @@ fn widened(r: &Rec) -> bool {
 fn covered(th: usize) -> &'static [String] {
     COVERS.get().map_or(&[], |c| c[th].as_slice())
 }
-/// Of a covered key, or value: "key", "key=value", or none of its "key!value"s if it has any.
+/// Whether a theme's covers hold a tag: its key's in them, or some of its "key!value"s are,
+/// and not this one.
 fn covers_tag(cov: &[String], k: &str, v: &str) -> bool {
-    let (mut but, mut not) = (false, false);
+    let mut but = false;
     for c in cov {
-        let Some(rest) = c.strip_prefix(k) else { continue };
-        if rest.is_empty() || rest.strip_prefix('=') == Some(v) {
-            return true;
-        }
-        if let Some(x) = rest.strip_prefix('!') {
-            but = true;
-            not |= x == v;
+        match c.strip_prefix(k) {
+            Some("") => return true,
+            Some(rest) if rest.starts_with('!') => {
+                if &rest[1..] == v {
+                    return false;
+                }
+                but = true;
+            }
+            _ => {}
         }
     }
-    but && !not
+    but
 }
 fn in_kinds(r: &Rec) -> bool {
     let th = theme_of(r);

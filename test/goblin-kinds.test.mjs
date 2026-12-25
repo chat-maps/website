@@ -100,8 +100,8 @@ test("goblin kinds: the kinds a filter reads", () => {
   assert.ok(!spansKeys(["leisure=park", "shop=mall"], new Set(["amenity", "~"].slice(0, 1))));
 });
 
-test("a theme held by value: covered only where the filter wants those values alone (#993)", () => {
-  const covers = ["railway", "highway=cycleway", "highway=steps", "cycleway:left=lane", "footway=sidewalk", "building!yes", "building!house"], whole = (k) => covers.includes(k);
+test("a key held but for its common values: covered only where the filter wants none of those (#993)", () => {
+  const covers = ["railway", "highway!path", "highway!footway", "cycleway:left!no", "footway", "building!yes", "building!house"], whole = (k) => covers.includes(k);
   const covered = (l) => coveredBy(makeFilter(["layer", l]), COPY_KEYS, covers, whole);
   assert.ok(covered({ tags: { highway: "cycleway" } }));
   assert.ok(covered({ tags: { highway: ["cycleway", "steps"] } }));
@@ -200,7 +200,7 @@ test("goblin kinds: the same features as the tiles alone", async () => {
     assert.ok(k.covers.roads.includes("junction") && !k.covers.roads.includes("highway"), JSON.stringify(k.covers));
     assert.ok(!k.kinds.includes("highway=primary") && k.kinds.includes("junction=roundabout"));
     // (A value of highway it holds, #993: no road tiles read either.)
-    assert.ok(k.covers.roads.includes("highway=pedestrian"), JSON.stringify(k.covers));
+    assert.ok(k.covers.roads.includes("highway!primary"), JSON.stringify(k.covers));
     {
       const squares = matchRules([{ highway: "pedestrian" }]);
       [a, b] = await both({ bbox, filter: squares });

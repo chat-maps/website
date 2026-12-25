@@ -113,9 +113,9 @@ export function kindKeysFor(filter, keys = COPY_KEYS) {
 }
 
 /** Whether a copy holds every record of a theme that a query with this filter matches.
- *  `covers`: what it holds of the theme, by its kinds: a key ("railway"), a value of one
- *  ("highway=cycleway", #993), or every value but some ("building!yes"). `whole(k)`: whether
- *  it holds all of the theme's with the key. Each key whose kinds the query reads
+ *  `covers`: what it holds of the theme, by its kinds: a key ("railway"), or every value of
+ *  one but some ("highway!residential", #993). `whole(k)`: whether it holds all of the
+ *  theme's with the key. Each key whose kinds the query reads
  *  (kindKeysFor) must be held so, or be wanted only in values held; or just the last of
  *  them, where every match has it: that one's kinds are where they're found (kindsFor):
  *  highway=footway footway=sidewalk, by footway=sidewalk. */
@@ -123,7 +123,7 @@ export function coveredBy(filter, keys, covers, whole) {
   if (Array.isArray(filter?.anyOf)) return filter.anyOf.every((part) => coveredBy(part, keys, covers, whole));
   const need = [...(kindKeysFor(filter, keys) || [])];
   if (!need.length) return false;
-  const valued = (k, v) => covers.includes(`${k}=${v}`) || (covers.some((c) => c.startsWith(`${k}!`)) && !covers.includes(`${k}!${v}`));
+  const valued = (k, v) => covers.some((c) => c.startsWith(`${k}!`)) && !covers.includes(`${k}!${v}`);
   const requires = (k) => !!filter.requires && Object.hasOwn(filter.requires, k);
   const held = (k) => whole(k) || (requires(k) && !!filter.requires[k]?.every((v) => valued(k, v)));
   const last = need.at(-1);
