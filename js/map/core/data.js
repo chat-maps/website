@@ -21,6 +21,7 @@ import { buildingOutlines } from "./buildingrels.js";
 import { WALK_RULES } from "./routing.js";
 import { boundaryOf, parentsOf } from "../../shared/boundaries.js";
 import { CUT } from "../../shared/cut.js";
+import { LIVE_GOBLIN, LIVE_NAMES } from "../../shared/live.js";
 import { mainBox } from "./mainbox.js";
 import { countryOf } from "./brands.js";
 
@@ -155,12 +156,12 @@ const GOBLIN = typeof location !== "undefined" && params.get("data") !== "gob";
 // (As a whole URL: the worker's own is another, js/goblin/worker.js.)
 const GOBLIN_URL = CUT || (local && params.get("goblinurl") && !params.has("goblin")
   ? new URL(params.get("goblinurl"), location.href).href.replace(/\/+$/, "")
-  : `https://files.furfle.com/site/goblin/${/^[a-z0-9-]+$/.test(params.get("goblin") || "") ? params.get("goblin") : "planet-20261224c"}`);
+  : `https://files.furfle.com/site/goblin/${/^[a-z0-9-]+$/.test(params.get("goblin") || "") ? params.get("goblin") : LIVE_GOBLIN}`);
 export const usingGoblin = () => GOBLIN;
 // A name index (goblin-rs names, #334) for pins by name and address: the planet's,
 // or ?names=<name> (files.furfle.com/site/goblin/<name>), or none with ?names=none; on a
 // local server, ?namesurl=<url> too. (Where there's no page, in tests, none.)
-const NAMES = params.get("names") === "none" ? null : /^[a-z0-9-]+$/.test(params.get("names") || "") ? params.get("names") : typeof location !== "undefined" ? "planet-names-20261224b" : null;
+const NAMES = params.get("names") === "none" ? null : /^[a-z0-9-]+$/.test(params.get("names") || "") ? params.get("names") : typeof location !== "undefined" ? LIVE_NAMES : null;
 // (A region's cut, js/shared/cut.js: its own, tools/goblin/region.mjs.)
 export const NAMES_URL = CUT && !params.has("names") && !params.has("namesurl") ? `${CUT}/names` : local && params.get("namesurl") && !params.has("names") ? params.get("namesurl") : NAMES && `https://files.furfle.com/site/goblin/${NAMES}`;
 

@@ -37,6 +37,7 @@ import { regionIndex } from "@cldellow/places/region";
 import { PLACES } from "../../js/shared/places.js";
 import { qrankIn } from "../../js/goblin/qrank.js";
 import { reaches } from "../../js/goblin/reach.js";
+import { LIVE_NAMES } from "../../js/shared/live.js";
 
 const BUILDS = "https://files.furfle.com/site/goblin";
 
@@ -277,7 +278,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const out = placeName ? more[0] : more[1];
   let bbox = placeName ? null : more[0]?.split(",").map(Number);
   if (!build || !out || (placeName ? more.length !== 1 : more.length !== 2 || bbox?.length !== 4 || bbox.some((n) => !Number.isFinite(n)))) {
-    console.error("usage: node tools/goblin/region.mjs BUILD (w,s,e,n | --place NAME|Q30|r148838) OUT [--no-names]   (QRANK=file: QRank's, for the name index, if not the build's; NAMES=url: the build's name index, if not BUILD's -names-)");
+    console.error("usage: node tools/goblin/region.mjs BUILD (w,s,e,n | --place NAME|Q30|r148838) OUT [--no-names]   (QRANK=file: QRank's, for the name index, if not the build's; NAMES=url: a name index for its ranks, if not the live one, js/shared/live.js)");
     process.exit(2);
   }
   const base = /^https?:/.test(build) ? build.replace(/\/$/, "") : `${BUILDS}/${build}`;
@@ -295,7 +296,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   let qrank = process.env.QRANK || "none";
   if (!noNames && !process.env.QRANK) {
     // (The build's own ranks, from its name index: #596.)
-    const names = process.env.NAMES || namesOf(base), file = join(out, "qrank.csv");
+    const names = process.env.NAMES || `${BUILDS}/${LIVE_NAMES}`, file = join(out, "qrank.csv");
     const n = await cutQrank(names, bbox, file);
     if (n != null) qrank = file;
     console.log(n == null ? `${names}: no qrank.bin, so no QRank (QRANK=file for one)` : `QRank: ${n} wikidata ranks from ${names}`);
