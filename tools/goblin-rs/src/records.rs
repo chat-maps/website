@@ -345,6 +345,17 @@ impl<'a> Parser<'a> {
                 }
                 // (Its parents' IDs, as goblin-rs build gives them: for tests' records.)
                 "pa" => r.pa = Some(p.list(|p| Ok(p.int()? as u64))?),
+                // (And its junctions, [index, node ID] each: the same.)
+                "j" => {
+                    r.j = Some(p.list(|p| {
+                        p.eat(b'[')?;
+                        let i = p.int()? as u32;
+                        p.eat(b',')?;
+                        let id = p.int()? as u64;
+                        p.eat(b']')?;
+                        Ok((i, id))
+                    })?)
+                }
                 _ => p.skip()?,
             }
             Ok(())
