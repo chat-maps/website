@@ -20,7 +20,7 @@ const { forTests } = await import("../js/sql/reader.js");
 // mostly on roads (not: refused).
 const records = [];
 const at = (i) => [-80.6 + (i % 20) * 0.01, 43.3 + Math.floor(i / 20) * 0.01];
-for (let i = 0; i < 200; i++) records.push({ t: "n", id: i + 1, tags: { amenity: "cafe", brand: "Joe", ...(i < 10 ? { surface: "paved" } : {}) }, p: at(i) });
+for (let i = 0; i < 200; i++) records.push({ t: "n", id: i + 1, tags: { amenity: "cafe", brand: "Joe", ...(i < 10 ? { surface: "paved" } : {}), ...(i % 99 === 0 ? { wifi: "slow" } : {}) }, p: at(i) });
 const square = (x, y) => ({ type: "Polygon", coordinates: [[[x, y], [x + 0.0001, y], [x + 0.0001, y + 0.0001], [x, y]]] });
 records.push({ t: "w", id: 5002, tags: { building: "yes", brand: "Joe" }, p: [-80.5, 43.4], b: [-80.5, 43.4, -80.4999, 43.4001], g: square(-80.5, 43.4) });
 for (let i = 0; i < 300; i++) { const [x, y] = at(i); records.push({ t: "w", id: 6000 + i, tags: { highway: "service", surface: "asphalt" }, g: { type: "LineString", coordinates: [[x, y], [x + 0.001, y]] } }); }
@@ -89,12 +89,13 @@ test("has_tag anywhere: a key with few strays copied whole, answered; one mostly
     // (What the index says it needs is what it reads, what's between its blocks too.)
     let got = 0;
     const g2 = await openGoblin("base", { fetch: async (u, o) => { const r = await fetch(u, o); if (/\/kinds\.(\d+\.)?pack/.test(u)) got += (await r.clone().arrayBuffer()).byteLength; return r; } });
-    const tagged = { tagged: ["surface", "paved"], bbox: box, filter: (t) => t.surface === "paved", shapes: false };
+    const tagged = { tagged: ["wifi", "slow"], bbox: box, filter: (t) => t.wifi === "slow", shapes: false };
     const said = (await g2.query({ ...tagged, plan: true })).bytes;
     assert.equal(got, 0);
     await g2.query(tagged);
     assert.ok(got > 0);
     assert.equal(said, got);
+    assert.ok(said > (await g2.tagCount("wifi", "slow")).bytes, "blocks apart, read as one");
     // (A kind's query: the building not in it, filed under "~", not a kind's.)
     forTests.use(await openGoblin("base", { fetch }));
     const { chunks: [c] } = await forTests.pois({ rules: [{ amenity: "cafe" }], bbox: [-82, 42, -76, 46], fields: ["osm"] });
