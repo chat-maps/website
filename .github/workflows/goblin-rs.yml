@@ -1,7 +1,7 @@
 # The goblin build (tools/goblin-rs) on a GOB (Waterloo, 21 MB), a fixture in R2,
 # goblin-fixture-waterloo-2: its sidecar, its packs (goblin-11, read back with the browser's
-# decoder: tools/goblin/roundtrip.mjs), its name index, head columns, and by-kind and
-# named-areas copies, each built again in other ways that must give the same files (small
+# decoder: tools/goblin/roundtrip.mjs), its name index, head columns, and by-kind
+# copy, each built again in other ways that must give the same files (small
 # caches, cells split, a pack in many parts). Its copies of the browser's
 # functions are held to the browser's by test/goblin-probe.test.mjs (tests.yml), #491.
 
@@ -188,24 +188,17 @@ jobs:
           ls out/columns/columns.pieces.bin out/columns/counts.pieces.bin && ! ls out/columns/columns.json
           BLOCK_KB=4 PART_MAX=20000 tools/goblin-rs/target/release/goblin-rs columns out/themed out/columns2 ../themed
           ls out/columns2/columns.1.pack
-      - name: Its by-kind and named-areas copies (also with cells split, in small blocks, directories and parts)
+      - name: Its by-kind copy (also with cells split, in small blocks, directories and parts)
         run: |
           rs=tools/goblin-rs/target/release/goblin-rs
-          for copy in kinds areas; do
-            for w in one cells small; do cp -r out/themed out/$copy-$w; done
-            export COPY=$copy
-            $rs kinds out/sc out/$copy-one
-            # (Its cells, coarse or fine, and split again past CELL_MAX: the same copy.)
-            SPLIT_BITS=4 CELL_MAX=1e5 $rs kinds out/sc out/$copy-cells 2> out/$copy-cells.err
-            grep 'split again' out/$copy-cells.err
-            diff -r out/$copy-one out/$copy-cells
-            BLOCK_KB=2 DIR_KB=0.3 ROOT=2 TOP=2 CAP=1 CAP_BLOCK=1 PART_MAX=20000 $rs kinds out/sc out/$copy-small
-            ls out/$copy-small/$copy.1.pack
-          done
-          # (Both from one read of the sidecar, COPY=both: the same as the by-kind copy, then the named areas'.)
-          cp -r out/themed out/both && COPY=both $rs kinds out/sc out/both
-          cp -r out/kinds-one out/kinds-then-areas && COPY=areas $rs kinds out/sc out/kinds-then-areas
-          diff -r out/kinds-then-areas out/both
+          for w in one cells small; do cp -r out/themed out/kinds-$w; done
+          $rs kinds out/sc out/kinds-one
+          # (Its cells, coarse or fine, and split again past CELL_MAX: the same copy.)
+          SPLIT_BITS=4 CELL_MAX=1e5 $rs kinds out/sc out/kinds-cells 2> out/kinds-cells.err
+          grep 'split again' out/kinds-cells.err
+          diff -r out/kinds-one out/kinds-cells
+          BLOCK_KB=2 DIR_KB=0.3 ROOT=2 TOP=2 CAP=1 CAP_BLOCK=1 PART_MAX=20000 $rs kinds out/sc out/kinds-small
+          ls out/kinds-small/kinds.1.pack
       - name: Its name index and by-kind copy from a pack in many parts, with few files open at once (the planet's has thousands)
         run: |
           PART_MAX=20000 tools/goblin-rs/target/release/goblin-rs themed out/sc out/themed-parts > /dev/null

@@ -168,11 +168,8 @@ export default {
     // named container; the rest only a mall.
     const named = new Set(things);
     const others = placeless.filter((f) => !named.has(f));
-    // (Containers: only named areas, the sidecar's named-areas copy where it has one, #383.
-    // Malls: a kind of their own, fewer than all the named areas round them.)
-    const near = async (fs, rules, opts) => (fs.length && osm ? osm(boxesAround(fs.map((f) => pointFor(f.geometry)), MARGIN), rules, opts) : []);
-    // (Only whether each is in them: a huge one's simplified outline, unless one's near its edge.)
-    const containers = near(things, NAMED_RULES, { areas: true, coarse: things.map((f) => pointFor(f.geometry)) })
+    const near = async (fs, rules) => (fs.length && osm ? osm(boxesAround(fs.map((f) => pointFor(f.geometry)), MARGIN), rules) : []);
+    const containers = near(things, NAMED_RULES)
       .then(async (found) => { await pause(); return { found, inside: await inSlices(containerSteps(things, found), signal) }; });
     const names = containers.then(({ inside }) => new Map([...inside].map(([t, c]) => [ref(t), { in: c.name, kind: c.kind, ref: c.ref }])));
     // (If that fails, the malls and streets are still looked for.)

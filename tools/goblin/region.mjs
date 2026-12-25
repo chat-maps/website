@@ -16,8 +16,8 @@
 // only the outline of (index.json's region.left). Each range
 // it reads is written where it is in the build's file. The files are sparse: what isn't
 // read is a hole, no disk. region.json says which ranges each file has.
-// The cut's index.json is the build's, without the head columns, the by-kind and
-// named-areas copies and the relation index (a query reads the tiles, which say the same), and with `region`:
+// The cut's index.json is the build's, without the head columns, the by-kind
+// copy and the relation index (a query reads the tiles, which say the same), and with `region`:
 // the reader then cuts a query's box to it.
 // With them (js/shared/cut.js): a place index of the places whose box meets the box (places/:
 // data-places' regionIndex builds it from the published cell file, read by range), and of
@@ -205,7 +205,7 @@ export async function cutRegion(base, bbox, out, { fetch: plainFetch = globalThi
     return new Response(bytes, { status: 206, headers: res.headers });
   };
   // The tiles alone: no head columns, no copies (they'd be read too, and aren't kept).
-  const g = await openGoblin(base, { fetch: recording, columns: Infinity, kinds: Infinity, areas: false });
+  const g = await openGoblin(base, { fetch: recording, columns: Infinity, kinds: Infinity });
   // (left: huge shapes whose coarse outline misses the box, #905: that outline alone.)
   const meets = outline ? outlineMeets(outline) : null;
   const { tiles, left, starts } = await g.cut(bbox, onProgress, boxes ? { boxes, meets } : {});
@@ -268,7 +268,7 @@ export async function cutRegion(base, bbox, out, { fetch: plainFetch = globalThi
   }
   // (Nor relations.bin, #685, nor ways.bin and nodes.bin, #798: the box's are in its tiles,
   // found by a tag and the box.)
-  const { columns, kinds, areas, relations, ways, nodes, ...rest } = index;
+  const { columns, kinds, relations, ways, nodes, ...rest } = index;
   const made = { ...rest, region: { bbox, ...(boxes && { boxes, tiles: starts }), ...(place && { place }), of: base, made: new Date().toISOString(), ...(left.length && { left }) } };
   await writeFile(join(out, "index.json"), JSON.stringify(made));
   await writeFile(join(out, "region.json"), JSON.stringify({ of: base, bbox, ...(boxes && { boxes }), ...(place && { place }), source: index.source, ...(places && { places }), ...(boundaries && { boundaries }), bytes, files }, null, 1) + "\n");
