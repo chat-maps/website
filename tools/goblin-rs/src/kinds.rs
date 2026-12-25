@@ -552,11 +552,6 @@ fn split(c: &Ctx, ext: &str, k: usize, out: &mut [HashMap<u64, Vec<u8>>], sizes:
             let Some(bx) = bx else { continue };
             let m = curve((bx[0] + bx[2]) / 2.0, (bx[1] + bx[3]) / 2.0);
             let cell = m / 4u64.pow(16 - c.split_bits);
-            // (Its parents and junctions not copied, as ever; but a road's, a building's or a
-            // small point's are, #752: the tiles' copy of it isn't read for them.)
-            if areas || whole_theme(theme_of(&r)) {
-                (r.pa, r.j) = (None, None);
-            }
             let mut rec = Vec::new();
             crate::recbin::write(&mut rec, &r);
             let weight = rec.len() as u32;

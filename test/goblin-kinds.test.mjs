@@ -37,6 +37,12 @@ for (let i = 0; i < 100; i++) records.push({ t: "w", id: 7001 + i, tags: { highw
 records.push({ t: "w", id: 7500, tags: { highway: "primary", junction: "roundabout" }, g: { type: "LineString", coordinates: [[-80.1, 43.7], [-80.09, 43.7], [-80.09, 43.71], [-80.1, 43.7]] } });
 // Cafés that are parks too: filed under both kinds (#442).
 for (let i = 0; i < 5; i++) records.push({ t: "n", id: 6001 + i, tags: { amenity: "cafe", leisure: "park", type: "multipolygon", name: `Park Café ${i}` }, p: [-79 + i * 0.5, 44.5] });
+// Things in relations, and a park that shares points with a path (#1007).
+const LINKED = [
+  { t: "n", id: 8001, tags: { amenity: "cafe", name: "Mall Café" }, p: [-80.2, 44.1], pa: [31, 77] },
+  { t: "w", id: 8002, tags: { leisure: "park", name: "Path Park" }, g: { type: "Polygon", coordinates: [[[-80.2, 44.2], [-80.19, 44.2], [-80.19, 44.21], [-80.2, 44.21], [-80.2, 44.2]]] }, pa: [77], j: [[0, 9001], [2, 9003]] },
+];
+records.push(...LINKED);
 
 test("goblin kinds: what it holds, filed under which kind", () => {
   assert.deepEqual(kindsOf({ tags: { amenity: "cafe", shop: "bakery" } }), ["amenity=cafe", "shop=bakery"]);
@@ -167,6 +173,14 @@ test("goblin kinds: the same features as the tiles alone", async () => {
       assert.ok(b.stats.kinds, `${key}=${v}: by kind`);
       assert.deepEqual(ids(b), ids(a), `${key}=${v}`);
       assert.ok(ids(a).length > 0);
+    }
+    // Its parents and junctions, as the tiles have them (#1007).
+    for (const r of LINKED) {
+      const [k, v] = Object.entries(r.tags)[0];
+      for (const fc of await both({ bbox, filter: (t) => t[k] === v })) {
+        const { properties } = fc.features.find((f) => f.properties["@id"] === r.id);
+        assert.deepEqual([properties["@parents"], properties["@junctions"]], [r.pa, r.j], `${r.tags.name}, ${fc.stats.kinds ? "the copy" : "the tiles"}`);
+      }
     }
     // Named parks, from a road too; a small box; several small boxes.
     const parks = (t) => t.leisure === "park" && !!t.name;
