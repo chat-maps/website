@@ -76,6 +76,9 @@ const REQUEST = 32768;
 // A box's tiles' list, unread, this long (its bytes, a request's cost with them): the by-kind
 // copy's cost looked at first, not the list read to compare them (copySure).
 const LONG_LIST = 262144;
+// The by-kind copy's directory: so many bytes of its pieces unread, and what the tiles would
+// take is asked first (choose).
+const LONG_DIRECTORY = 500e3;
 
 // bust: a fresh query string on every tile read, so none comes from a cache (for measuring).
 // A feature's geometry: its kept shape, else its coarse outline, else its label point.
@@ -150,7 +153,7 @@ export function shapesAnswer(fs, coarse, stats) {
 // kinds: a box of at least this many tiles reads the by-kind copy (js/goblin/kinds.js,
 // #333), where the sidecar has one and the query can; Infinity: never.
 // choose: and reading it is cheaper than the tiles (query's choose); false: whenever it can.
-export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cacheSize = 1024, cacheBytes = Infinity, bust = false, columns = COLUMN_TILES, kinds: kindTiles = KIND_TILES, longList = LONG_LIST, areas: useAreas = true, choose: choosing = true, tilePieces = true, lazy = false } = {}) {
+export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cacheSize = 1024, cacheBytes = Infinity, bust = false, columns = COLUMN_TILES, kinds: kindTiles = KIND_TILES, longList = LONG_LIST, longDirectory = LONG_DIRECTORY, areas: useAreas = true, choose: choosing = true, tilePieces = true, lazy = false } = {}) {
   const res = await fetchFn(`${base}/index.json`);
   if (!res.ok) throw new Error(`goblin: ${base}/index.json: HTTP ${res.status}`);
   const index = await res.json();
@@ -773,6 +776,13 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     }
     return bits;
   };
+  // The pieces of a copy's directory a query reads: in `within`, of its keys (or null: any).
+  const pickPieces = (dir, within, keys) => dir.refs.map((r, i) => i).filter((i) => within(dir.refs[i][0]) && (!keys || spansKeys(dir.ends[i], keys)));
+  // The bytes of them not read yet.
+  const unreadPieces = async (c, within, filter) => {
+    const dir = await copyIndex(c);
+    return dir.pieces ? pickPieces(dir, within, kindKeysFor(filter, dir.keys)).reduce((n, i) => n + (dir.pieces[i].got ? 0 : dir.pieces[i].length), 0) : 0;
+  };
   // A query's top refs of a copy, and its kinds (kindsOfQuery's, in the copy's names):
   // { files, refs, want }. With a root, only the top refs in `within` whose kinds it may
   // read (kindKeysFor), their pieces read now if they aren't (neighbours, at most GAP
@@ -781,7 +791,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     const dir = await copyIndex(c);
     if (!dir.pieces) return { files: dir.files, refs: dir.refs, want: kindsOfQuery(dir.kinds, filter, dir.keys) };
     const keys = kindKeysFor(filter, dir.keys);
-    const pick = dir.refs.map((r, i) => i).filter((i) => within(dir.refs[i][0]) && (!keys || spansKeys(dir.ends[i], keys)));
+    const pick = pickPieces(dir, within, keys);
     const unread = pick.filter((i) => !dir.pieces[i].got);
     for (let a = 0; a < unread.length; a++) {
       let b = a;
@@ -1060,21 +1070,26 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   // either. (On the planet, Toronto's parks: 5 MB of the copy's directory before a block,
   // its top a tree over many kinds, their summaries capped; the tiles 1.8 MB. Ontario's
   // hospitals: the copy, 2.4 MB in 19 requests, not the tiles' 16 MB in 766.)
+  // (Saying what the copy takes can itself read megabytes of its directory: Waterloo's
+  // addresses, of no kind, 751 of its 894 pieces, 3 MB, for the tiles to win (#1000). So of
+  // a lot, the tiles' first, and the tiles if it's over half of what the copy could save.)
   // (coarse: as the query's, coarseShapes: the huge shapes it reads early their outlines.)
   const choose = async (c, tiles, within, filter, skipOf, inCopy, quick, reads, coarse = false) => {
-    const [copy, needs] = await Promise.all([
-      copyCost(c, within, filter, reads).catch(() => null),
-      (async () => {
-        const unread = tiles.filter((t) => !cache.has(`${t.tip}h`));
-        const fromColumns = index.columns && unread.length >= columns ? await needsFromColumns(unread, filter, reads, 0, true) : null;
-        return Promise.all(tiles.map(async (t) => (await loadFor(t.tip, filter, false, reads, null, skipOf(t), quick, fromColumns?.get(t.tip) ?? null, true, within, coarse)).need));
-      })(),
-    ]);
     const cost = (x) => x.bytes + x.requests * REQUEST;
+    const needed = (async () => {
+      const unread = tiles.filter((t) => !cache.has(`${t.tip}h`));
+      const fromColumns = index.columns && unread.length >= columns ? await needsFromColumns(unread, filter, reads, 0, true) : null;
+      return Promise.all(tiles.map(async (t) => (await loadFor(t.tip, filter, false, reads, null, skipOf(t), quick, fromColumns?.get(t.tip) ?? null, true, within, coarse)).need));
+    })();
+    needed.catch(() => {}); // (thrown where it's awaited)
+    const directory = await unreadPieces(c, within, filter).catch(() => 0);
+    const costOfCopy = () => copyCost(c, within, filter, reads).catch(() => null);
+    const early = directory < longDirectory ? costOfCopy() : null;
+    const needs = await needed;
     const sum = (rest) => tiles.reduce((a, t, i) => { const x = themeCost(byTip.get(t.tip), needs[i] & rest, within); return { bytes: a.bytes + x.bytes, requests: a.requests + x.requests }; }, { bytes: 0, requests: 0 });
-    const tilesAll = sum(~0);
+    const tilesAll = sum(~0), besides = sum(~inCopy);
+    const copy = early ? await early : directory * 2 > cost(tilesAll) - cost(besides) ? null : await costOfCopy();
     if (!copy) return { copy: false, costs: [null, tilesAll] };
-    const besides = sum(~inCopy);
     const byCopy = { bytes: copy.bytes + besides.bytes, requests: copy.requests + besides.requests };
     return { copy: cost(byCopy) < cost(tilesAll), costs: [byCopy, tilesAll] };
   };
