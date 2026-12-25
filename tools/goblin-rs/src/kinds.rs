@@ -1851,15 +1851,22 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
     let tree = |k: usize| {
         let kind = &kinds[&names[k]];
         let mut stats = Stats::default();
-        let mut refs = Vec::new();
+        // (Each block's place, then its summary read back from sums.tmp: a read apiece,
+        // all over a file the planet's memory doesn't hold, so on every core. One at a
+        // time, a big kind's kept one core waiting on the disk while the rest sat idle.)
+        let mut ats = Vec::with_capacity(kind.blocks.len());
         let mut at = 0u64;
-        for (seq, (bx, big)) in kind.blocks.iter().enumerate() {
-            let d = &done[k][seq];
+        for d in &done[k] {
+            ats.push(at);
             stats.blocks += 1;
             stats.block_bytes += d.len;
-            refs.push(Ref { bx: *bx, at, len: d.len, sum: { let mut b = vec![0u8; d.sum_len as usize]; sums.read_exact_at(&mut b, d.sum_at).unwrap(); dec_summary(&b) }, level: 0, big: big.clone(), base: None, names: None, most: d.most, pop: d.pop });
             at += d.len;
         }
+        let refs: Vec<Ref> = kind.blocks.par_iter().zip(&done[k]).zip(ats).map(|(((bx, big), d), at)| {
+            let mut b = vec![0u8; d.sum_len as usize];
+            sums.read_exact_at(&mut b, d.sum_at).unwrap();
+            Ref { bx: *bx, at, len: d.len, sum: dec_summary(&b), level: 0, big: big.clone(), base: None, names: None, most: d.most, pop: d.pop }
+        }).collect();
         let mut dirs: Vec<Vec<u8>> = Vec::new();
         let mut dir_at = 0u64;
         let top = tree_of(refs, &o, o.root, |b: &[u8]| { dirs.push(b.to_vec()); let a = dir_at; dir_at += b.len() as u64; a }, &mut stats);
