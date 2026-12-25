@@ -22,7 +22,7 @@ import { emptySpec, syncCounter } from "./spec.js";
 import { fieldByKey, sourcePlugin, binsOf } from "../plugins/index.js";
 import { isFilter } from "./where.js";
 
-export const DOC_VERSION = 4;
+export const DOC_VERSION = 5;
 
 // UPGRADES[n] turns a version-n document into version n + 1.
 const UPGRADES = {
@@ -36,7 +36,13 @@ const UPGRADES = {
   // 4: capacity a row of the numbers plugin's (js/map/plugins/numbers): its field
   // capacity.capacity is numbers.capacity, in a colour and a filter.
   3: (doc) => ({ ...doc, v: 4, layers: Array.isArray(doc.layers) ? doc.layers.map(renamed({ "capacity.capacity": "numbers.capacity" })) : doc.layers }),
+  // 5: size's area in km², not hectares (#1065): its filters' numbers a hundredth.
+  4: (doc) => ({ ...doc, v: 5, layers: Array.isArray(doc.layers) ? doc.layers.map(scaled("size.area", 0.01)) : doc.layers }),
 };
+// A layer with a field's filter numbers times `by` (its unit changed).
+const scaled = (key, by) => (l) => (!isObj(l) || !Array.isArray(l.where) ? l : {
+  ...l, where: l.where.map((w) => (isObj(w) && w.field === key && Number.isFinite(w.value) ? { ...w, value: Math.round(w.value * by * 1e9) / 1e9 } : w)),
+});
 // A layer with its fields' keys renamed (style.colorBy, where's fields).
 function renamed(keys) {
   const to = (k) => (typeof k === "string" && keys[k]) || k;
