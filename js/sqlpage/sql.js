@@ -74,6 +74,15 @@ if (!crossOriginIsolated) $("status").textContent = "This page needs to share me
 else start();
 
 function start() {
+  // (The workers first: they load while the map is made, #1002.)
+  const ctrl = new SharedArrayBuffer(16), data = new SharedArrayBuffer(4 << 20);
+  const { port1, port2 } = new MessageChannel();
+  const reader = new Worker(new URL("../sql/reader.js", import.meta.url), { type: "module" });
+  const db = new Worker(new URL("../sql/db.js", import.meta.url), { type: "module" });
+  for (const [w, who] of [[reader, "The index's reader"], [db, "SQLite"]]) w.addEventListener("error", (e) => { $("status").textContent = `${who} didn't start: ${e.message || "an error"}`; });
+  reader.postMessage({ port: port1, ctrl, data, base: NAMES_URL, goblin: GOBLIN_URL }, [port1]);
+  db.postMessage({ port: port2, ctrl, data }, [port2]);
+
   const map = new maplibregl.Map({ container: "map", style: "https://tiles.openfreemap.org/styles/positron", center: [-80.52, 43.46], zoom: 11, attributionControl: false });
   // Its credits (#803): on a desktop's layout, always shown; on a phone's (css/sql.css, 800
   // px), MapLibre's own, folded into an ⓘ button on a narrow map. Made again when the
@@ -208,14 +217,6 @@ function start() {
     if (url) d.replaceChildren(Object.assign(el("a", "", v), { href: url, target: "_blank", rel: "noopener" }));
     return d;
   };
-
-  const ctrl = new SharedArrayBuffer(16), data = new SharedArrayBuffer(4 << 20);
-  const { port1, port2 } = new MessageChannel();
-  const reader = new Worker(new URL("../sql/reader.js", import.meta.url), { type: "module" });
-  const db = new Worker(new URL("../sql/db.js", import.meta.url), { type: "module" });
-  for (const [w, who] of [[reader, "The index's reader"], [db, "SQLite"]]) w.addEventListener("error", (e) => { $("status").textContent = `${who} didn't start: ${e.message || "an error"}`; });
-  reader.postMessage({ port: port1, ctrl, data, base: NAMES_URL, goblin: GOBLIN_URL }, [port1]);
-  db.postMessage({ port: port2, ctrl, data }, [port2]);
 
   // A query's reads: their count and bytes, and of those the browser's cache answered
   // (cached), once each has settled (open: those yet to). done: called as the last settles.
