@@ -8,8 +8,8 @@
 // them there). Tiles in quadtree order (#432, js/goblin/tilesbin.js inTileOrder). goblin-14:
 // with BLOCK (bytes, 32 kB unless set; 0, none; #724), a theme of more than two blocks' bytes in blocks along a Hilbert curve, each
 // gzipped on its own, t.blocks their sizes and boxes: a small box reads the blocks it meets.
-//   goblin-rs themed SIDECAR_DIR OUTDIR   [JOBS, PART_MAX, KEYS=all, ROOT, BLOCK, QRANK]
-// TOL_C: a huge shape's coarse outline's error, in degrees (0.0026): each is written apart
+//   goblin-rs themed SIDECAR_DIR OUTDIR   [JOBS, PART_MAX, ROOT, BLOCK, QRANK]
+// TOL_C, a huge shape's coarse outline's error, in degrees (0.0026): each is written apart
 // beside it, kind "c" (#905), for a map zoomed out and a region's cut.
 // QRANK (as goblin-rs names takes it, qrank.rs): each record with a wikidata item its rank as
 // "@pop" (#869), and index.json's popularity "@pop", so pois' popularity is the record's own.
@@ -62,11 +62,11 @@ pub fn size_tag(tags: &mut Vec<(String, String)>, g: Option<&Geom>) {
         }
     }
 }
-/// A huge shape's coarse outline's error (#905): TOL_C degrees (0.0026, ~290 m);
-/// index.json says it in metres ("coarse").
+/// A huge shape's coarse outline's error (#905): TOL_C degrees (~290 m); index.json says it in
+/// metres ("coarse").
+pub const TOL_C: f64 = 2.6e-3;
 pub fn coarse_tol() -> f64 {
-    static T: std::sync::OnceLock<f64> = std::sync::OnceLock::new();
-    *T.get_or_init(|| std::env::var("TOL_C").ok().and_then(|v| v.parse().ok()).filter(|v: &f64| *v > 0.0).unwrap_or(2.6e-3))
+    TOL_C
 }
 pub fn is_big(g: &Geom) -> bool {
     let (n, lines) = points(g);
@@ -850,7 +850,7 @@ pub fn run(src: &str, out: &str) {
     let mut index: Value = serde_json::from_str(&std::fs::read_to_string(format!("{src}/index.json")).unwrap()).unwrap();
     let ext = index.get("tileExt").and_then(|e| e.as_str()).unwrap_or("json.gz").to_string();
     let root = std::env::var("ROOT").map(std::path::PathBuf::from).unwrap_or_else(|_| crate::keys::checkout());
-    let keys = if std::env::var("KEYS").is_ok_and(|v| v == "all") { None } else { Some(query_keys(&root)) };
+    let keys = Some(query_keys(&root));
     // (4 MB: a cold read anywhere in a part is quick, #339; js/goblin/parts.js PART_MAX.)
     let part_max = env_or("PART_MAX", 4e6) as usize;
     let jobs = (env_or("JOBS", std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1) as f64) as usize).max(1);

@@ -79,13 +79,10 @@ pub struct Junctions {
 }
 
 impl Junctions {
-    /// None: JUNCTIONS=0, or the GOB has no way node IDs.
+    /// None: the GOB has no way node IDs.
     /// (And each tile, decoded, offered to `feed`: build::Feed, #809, so the low-zoom tiles'
     /// members are found without decoding their tiles again.)
     pub fn find(gob: &Archive, tips: &[u32], strings: &[Str], feed: Option<&crate::build::Feed>) -> Option<Junctions> {
-        if std::env::var("JUNCTIONS").is_ok_and(|v| v == "0") {
-            return None;
-        }
         let (seen, shared, ways_seen, tagged) = (Bits::new(MAX_NODE), Bits::new(MAX_NODE), Bits::new(MAX_WAY), Bits::new(MAX_NODE));
         let ways = AtomicUsize::new(0);
         let with_ids = AtomicUsize::new(0);

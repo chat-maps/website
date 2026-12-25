@@ -51,7 +51,7 @@ pub fn query_keys(root: &Path) -> HashSet<String> {
         }
     }
     let catalog = root.join("data/catalog.json");
-    let text = std::fs::read_to_string(&catalog).unwrap_or_else(|e| panic!("{}: {e} (goblin-rs looks where it was built, then 4 folders up from itself; or KEYS=all)", catalog.display()));
+    let text = std::fs::read_to_string(&catalog).unwrap_or_else(|e| panic!("{}: {e} (goblin-rs looks where it was built, then 4 folders up from itself)", catalog.display()));
     walk(&serde_json::from_str(&text).unwrap(), &key, &mut keys);
     let mut files = Vec::new();
     fn add(p: &Path, files: &mut Vec<std::path::PathBuf>) {

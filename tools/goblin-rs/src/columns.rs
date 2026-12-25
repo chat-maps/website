@@ -503,10 +503,6 @@ fn js_cmp(a: &str, b: &str) -> std::cmp::Ordering {
 pub fn run(args: &[String]) {
     let (dir, out) = (&args[0], &args[1]);
     let packs = args.get(2).map(String::as_str).unwrap_or("");
-    if std::env::var("HEADS").is_ok() {
-        eprintln!("goblin-rs columns: no HEADS (its heads are read from the packs)");
-        std::process::exit(2);
-    }
     let block = std::env::var("BLOCK_KB").ok().and_then(|v| v.parse::<f64>().ok()).filter(|&v| v != 0.0).unwrap_or(64.0) as usize * 1024;
     let part_max = std::env::var("PART_MAX").ok().and_then(|v| v.parse::<f64>().ok()).filter(|&v| v != 0.0).unwrap_or(4e6) as usize;
     let mut index: Value = serde_json::from_str(&std::fs::read_to_string(format!("{dir}/index.json")).unwrap()).unwrap();

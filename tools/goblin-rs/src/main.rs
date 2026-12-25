@@ -7,9 +7,9 @@
 // IDs. Relations whose shapes lack members are listed, biggest first, in
 // OUTDIR/incomplete.json. Other goblin-rs commands: themed, kinds, columns, names,
 // crossings, probe (below).
-//   [EXTENT=w,s,e,n] [EXTRA=n] [JOBS=n] goblin-rs GOB OUTDIR
+//   [EXTRA=n] [JOBS=n] goblin-rs GOB OUTDIR
 //   goblin-rs points GOB   (the containment check's points: any outside every tile of theirs?)
-// Options: CONTAINERS=all, LIMIT, TIPS, JUNCTIONS=0;
+// Options: LIMIT, TIPS;
 // TILE_CACHE_MB (decoded tiles kept, shared by the threads, in MB; default 2048), POINT_CACHE_MB (tiles' tagged points kept
 // for the containment check, in MB; default 1024), REL_CACHE_MB (relations' shapes kept,
 // for the tiles they're in, in MB; default 512), EXPORT_CACHE_MB (tiles' export tables, for
@@ -295,10 +295,6 @@ fn main() {
         eprintln!("usage: goblin-rs GOB OUTDIR  (or: goblin-rs themed SIDECAR_DIR OUTDIR, or: goblin-rs columns SIDECAR_DIR OUT [PACKS], or: goblin-rs names SIDECAR_DIR OUTDIR, or: goblin-rs kinds SIDECAR_DIR GOBLIN_DIR, or: goblin-rs crossings GOB OUT.tsv, or: goblin-rs hashes PACKS_DIR NAMES_DIR OUT, or: goblin-rs cellparts GOBLIN_DIR, or: goblin-rs dicts SAMPLES OUT, or: goblin-rs points GOB, or: goblin-rs bench)");
         std::process::exit(2);
     }
-    if std::env::var("ONLY").is_ok() {
-        eprintln!("goblin-rs: ONLY (a URL GOB's box) isn't supported: give a local GOB");
-        std::process::exit(2);
-    }
     let (gob_path, out_dir) = (&args[1], &args[2]);
     malloc::tune();
     let extra_set = std::env::var("EXTRA").is_ok_and(|v| !v.is_empty());
@@ -321,14 +317,11 @@ fn main() {
     let points = points::PointCache::new((point_mb.max(0.0) * 1e6) as u64);
 
     let extra_max = if extra_set { env_num("EXTRA", f64::INFINITY) as usize } else { usize::MAX };
-    if std::env::var("TILE_CACHE").is_ok_and(|v| !v.is_empty()) {
-        eprintln!("goblin-rs: TILE_CACHE (a count of tiles) was the JS build's; here it is TILE_CACHE_MB");
-    }
     let tile_mb = env_num("TILE_CACHE_MB", 2048.0);
     let tiles = build::TileCache::new((tile_mb.max(0.0) * 1e6) as u64);
     let rel_mb = env_num("REL_CACHE_MB", 512.0);
     let rels = build::RelCache::new((rel_mb.max(0.0) * 1e6) as u64);
-    let mut ctx = Ctx::new(&gob, points, tagged, std::env::var("CONTAINERS").is_ok_and(|v| v == "all"), &tips, extra_max, tiles, rels);
+    let mut ctx = Ctx::new(&gob, points, tagged, &tips, extra_max, tiles, rels);
     let n_tips = tips.len();
     // In the order of where they are; with EXTRA, the walk's: which tiles beyond the build's are read is first come.
     let order: Vec<usize> = if extra_set { (0..n_tips).collect() } else { hilbert_order(&gob, &tips) };
@@ -485,18 +478,6 @@ fn main() {
     idx.push_str(",\"timestamp\":");
     json::string(&mut idx, &iso(h.timestamp));
     idx.push('}');
-    if let Ok(ext) = std::env::var("EXTENT") {
-        if !ext.is_empty() {
-            idx.push_str(",\"extent\":[");
-            for (n, v) in ext.split(',').enumerate() {
-                if n > 0 {
-                    idx.push(',');
-                }
-                json::num(&mut idx, v.trim().parse().unwrap_or(f64::NAN));
-            }
-            idx.push(']');
-        }
-    }
     idx.push_str(",\"tiles\":[");
     idx.push_str(&index.join(","));
     idx.push_str("]}");
