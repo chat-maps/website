@@ -27,8 +27,8 @@ pub fn get<'a>(tags: &'a Tags, k: &str) -> Option<&'a str> {
 fn is_building(t: &Tags) -> bool {
     get(t, "building").is_some() || get(t, "building:part").is_some()
 }
-fn may_contain(t: &Tags, all: bool) -> bool {
-    all || get(t, "name").is_some_and(|v| !v.is_empty()) || matches!(get(t, "leisure"), Some("park") | Some("playground"))
+fn may_contain(t: &Tags) -> bool {
+    get(t, "name").is_some_and(|v| !v.is_empty()) || matches!(get(t, "leisure"), Some("park") | Some("playground"))
 }
 
 /// A number as a set key, as its JS string is (-0 and 0 alike).
@@ -42,7 +42,6 @@ pub struct Ctx<'a> {
     /// Each tile's tagged points, for is_container.
     pub points: PointCache,
     tagged: fn(&crate::tile::Tags) -> bool,
-    pub all_containers: bool,
     pub ours: HashSet<u32>,
     pub extra: Mutex<HashSet<u32>>,
     pub extra_max: usize,
@@ -95,13 +94,12 @@ impl Stats {
 
 
 impl<'a> Ctx<'a> {
-    pub fn new(gob: &'a Archive, points: PointCache, tagged: fn(&crate::tile::Tags) -> bool, all_containers: bool, tips: &[u32], extra_max: usize, tiles: TileCache, rels: RelCache) -> Ctx<'a> {
+    pub fn new(gob: &'a Archive, points: PointCache, tagged: fn(&crate::tile::Tags) -> bool, tips: &[u32], extra_max: usize, tiles: TileCache, rels: RelCache) -> Ctx<'a> {
         Ctx {
             gob,
             strings: gob.meta.strings.iter().map(|s| Str::global(s)).collect(),
             points,
             tagged,
-            all_containers,
             ours: tips.iter().copied().collect(),
             extra: Mutex::new(HashSet::new()),
             extra_max,
@@ -1271,7 +1269,7 @@ pub fn tile_records(ctx: &Ctx, stats: &Stats, tip: u32, clean: &dyn Fn(&crate::t
             rec.set("b");
             rec.p = Some(label_point(&g));
             rec.set("p");
-            if may_contain(&rec.tags, ctx.all_containers) && ctx.is_container(&g, 1e15 + id as f64, tip) {
+            if may_contain(&rec.tags) && ctx.is_container(&g, 1e15 + id as f64, tip) {
                 if is_building(&rec.tags) {
                     let k = if plain { unsquared(&g, true) } else { building_geometry(&g, None) };
                     stats.count_way(&k);

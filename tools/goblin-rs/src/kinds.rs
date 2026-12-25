@@ -4,7 +4,7 @@
 // read by byte range, so "hospitals in Ontario" reads the hospitals, not every tile's poi.
 // And the roads, buildings and small points with a kind's key too rare in their theme
 // to read its tiles for (covers, #752), filed under those keys' kinds alone. Needs
-// themed's index.json kindKeys; COVER_MAX: how rare (0.02 of the theme's weight; 0: none).
+// themed's index.json kindKeys; COVER_MAX: how rare (0.02 of the theme's weight).
 // Huge shapes aren't copied: a block points at the tile pack's. (The other themes a query
 // reads from the tiles, as ever: their heads or columns say which.) With COPY=areas, the
 // named-areas copy (#383); with COPY=both, both, from one read of the sidecar (TMP_DIR, if
@@ -31,12 +31,12 @@
 // [types, themes, { key: entries }], of at most CAP_BLOCK (a block's) or CAP (a
 // directory's) values a key: past that, "some value"; written with the keys of the same
 // entries together. A kind's tree: up to ROOT refs.
-//   goblin-rs kinds SIDECAR_DIR GOBLIN_DIR   [COPY=areas|both, COVER_MAX, JOBS, PART_MAX, KEYS=all,
-//   SPLIT_BITS, CELL_MAX, AHEAD_MB, TMP_DIR; BLOCK_KB, CELL_BITS, DIR_KB, ROOT, TOP, CAP, CAP_BLOCK]
+//   goblin-rs kinds SIDECAR_DIR GOBLIN_DIR   [COPY=areas|both, JOBS, PART_MAX,
+//   SPLIT_BITS, CELL_MAX, TMP_DIR; BLOCK_KB, CELL_BITS, DIR_KB, ROOT, TOP, CAP, CAP_BLOCK]
 // Blocks and directory pieces are compressed as the pack is (zstd, gzip.rs pack). A cell is
 // split in four past CELL_MAX bytes (1e9) of its records as written
 // here: it bounds memory only, as each kind's records come in the same order either way. Cells
-// are blocked a few at once, on all cores (AHEAD_MB of their records), each one's blocks
+// are blocked a few at once, on all cores (AHEAD of their records), each one's blocks
 // encoded on all cores. (So SPLIT_BITS is 8 by default: the planet's cells under CELL_MAX,
 // its biggest 4.3 GB at 6.)
 // GOBLIN_DIR's tiles must be listed in its index.json (goblin-rs themed's), not tiles.bin.
@@ -1188,11 +1188,11 @@ impl Pack {
     /// Its parts, from blocks.tmp and what's held. blocks.tmp is in the cells' order, the pack
     /// in the kinds': read where the pack has them, its small blocks are reads all over a file
     /// bigger than memory (the planet's, all threads waiting on the disk). So it's read through
-    /// once, in order, each block to the bucket (BUCKET_MB of parts, in order) its part is in,
+    /// once, in order, each block to the bucket (BUCKET, 512 MB, of parts, in order) its part is in,
     /// and what's read is let go (the disk's space too); then a bucket at a time, held, its
     /// parts written on all cores.
     fn write(self, blocks: &File, tmp: &str) -> Vec<(String, u64)> {
-        let bucket_max = (env_or("BUCKET_MB", 512.0) * (1u64 << 20) as f64) as u64;
+        let bucket_max = BUCKET;
         let mut part_bucket = vec![0usize; self.parts.len()];
         let (mut b, mut start) = (0, 0u64);
         for (p, (_, at)) in self.parts.iter().enumerate() {
@@ -1467,6 +1467,11 @@ struct Tags {
     key_names: Vec<String>,
     held: Vec<Vec<u8>>,
 }
+// (Each the build's measured choice: France's by-kind copy, peak 3.9 GB in 212 s at AHEAD,
+// 2.2 GB but 236 s at 512 MB; a bucket of parts; the rare keys' share of a theme, #752.)
+const AHEAD: usize = 1536 << 20;
+const BUCKET: u64 = 512 << 20;
+const COVER_MAX: f64 = 0.02;
 const BUCKETS: u32 = 64;
 const BUCKET_BYTES: usize = 4 << 20;
 /// The tag index's buckets read at once (their files, zstd; each row read is 36 bytes held).
@@ -1582,8 +1587,8 @@ pub fn run(src: &str, dir: &str) {
     let split_bits = env_num("SPLIT_BITS").map_or(8, |v| v as u32);
     let jobs = (env_or("JOBS", std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1) as f64) as usize).max(1);
     let part_max = env_or("PART_MAX", 4e6) as u64;
-    let keys = if std::env::var("KEYS").is_ok_and(|v| v == "all") { None } else { Some(query_keys(&crate::keys::checkout())) };
-    let cover_max = env_num("COVER_MAX").filter(|v| !v.is_nan()).unwrap_or(0.02);
+    let keys = Some(query_keys(&crate::keys::checkout()));
+    let cover_max = COVER_MAX;
     let read_index = |d: &str| -> Value { serde_json::from_str(&std::fs::read_to_string(format!("{d}/index.json")).unwrap_or_else(|e| panic!("{d}/index.json: {e}"))).unwrap() };
     let mut index = read_index(dir);
     if index["format"].as_str() != Some("goblin-14") {
@@ -1722,11 +1727,11 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
     // cells on `jobs` threads at once, each one's blocks made and encoded by its thread
     // (a block is one cell's records, CELL_BITS a side: of one or more SPLIT_BITS cells),
     // written to blocks.tmp as they're done (their offsets kept), then numbered in the
-    // cells' order. At most AHEAD_MB of cells' records read at once (and one, whatever its
+    // cells' order. At most AHEAD (1.5 GB) of cells' records read at once (and one, whatever its
     // size): France's peak, at 1.5 GB, is 3.9 GB, in 212 s (at 512 MB: 2.2 GB, but 236 s,
     // its 727 MB cell read alone while the other threads wait).
     let cell_max = env_or("CELL_MAX", 1e9) as usize;
-    let ahead_max = (env_or("AHEAD_MB", 1536.0) * (1u64 << 20) as f64) as usize;
+    let ahead_max = AHEAD;
     let mut kinds: FxHashMap<String, Kind> = FxHashMap::default();
     let mut names: Vec<String> = Vec::new(); // (kind ids -> names)
     let mut done: Vec<Vec<Done>> = Vec::new();
