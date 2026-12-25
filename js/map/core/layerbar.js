@@ -19,7 +19,7 @@ const stripTags = (html) => html.replace(/<[^>]*>/g, "").replace(/&lt;/g, "<").r
 
 // The facts worth a line under a row's name, the first two it has: plugins'
 // fields marked `fact` (a restaurant's cuisine) first, then these.
-const FACTS = ["route", "every", "address", "hours", "website", "phone", "capacity", "duration", "operator"];
+const FACTS = ["route", "every", "branch", "artist", "where", "address", "hours", "website", "phone", "capacity", "duration", "operator"];
 // A field's value as a fact: a ;-list's items in words ("Pizza, Italian").
 const factOf = (f, p) => {
   const v = f.value ? f.value(p) : p[f.prop];

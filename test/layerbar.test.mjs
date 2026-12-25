@@ -139,3 +139,10 @@ test("sorted by size as most things are: largest, though a few are lines (issue 
   assert.deepEqual(sortItems(mixed, "area").map((i) => i.name), ["b", "a", "l"]);
   assert.deepEqual(sortItems(mixed, "length").map((i) => i.name), ["l", "b", "a"]);
 });
+
+test("a chain's branch, an artwork's artist and a defibrillator's spot come first under the name", () => {
+  const facts = (props) => layerSummary(fc(point(1, { name: "X", ...props }, [0, 0])), {}, { fields: [] }).items[0].facts;
+  assert.deepEqual(facts({ amenity: "fast_food", brand: "Tim Hortons", branch: "King & Weber", "addr:housenumber": "1", "addr:street": "King St" }), ["King & Weber", "1 King St"]);
+  assert.deepEqual(facts({ tourism: "artwork", artist_name: "Jane Doe", inscription: "To the river" }), ["Jane Doe"], "the inscription in the popup only");
+  assert.deepEqual(facts({ emergency: "defibrillator", "defibrillator:location": "in the lobby" }), ["in the lobby"]);
+});
