@@ -41,6 +41,8 @@ pre.md { font-size: 11px; background: #f9fafb; padding: 8px; overflow: auto; }
 
 /* A row picked on the map, in the table; and its popup's. */
 #out tr.picked td { background: #dbeafe; }
+/* Its header kept at the view's top by rows.js (stick), over the rows. */
+#out th { position: relative; z-index: 1; box-shadow: inset 0 -1px #e5e7eb; }
 /* A table of many rows (rows.js): its columns' widths fixed, a wider value cut short; the
    spacers in place of the rows not drawn. */
 table.fixed { table-layout: fixed; }
