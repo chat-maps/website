@@ -297,6 +297,18 @@ test("goblin kinds: its directory in pieces, read as a query needs them (#506)",
       if (filter.keys?.length === 1 && filter.keys[0] !== "amenity") assert.ok(read > 0 && read < all, `${filter.keys}: ${read} of ${all}`);
       if (!filter.keys) assert.equal(read, all);
     }
+    // (Choosing the copy or the tiles: a long directory isn't read to say what the copy takes,
+    // where it's over half of what the copy could save, #1000: residential roads, of no
+    // kind, the tiles' alone. The same answer.)
+    const roads = matchRules([{ highway: "residential" }]);
+    const pieces = (fc) => fc.stats.reads.filter(([k]) => k.startsWith("base|kroot ")).length;
+    const ask = async (longDirectory) => (await openGoblin("base", { fetch, kinds: 0, longDirectory })).query({ bbox: [-80.5, 43.39, -80.48, 43.42], filter: roads });
+    const [read, not] = [await ask(Infinity), await ask(0)];
+    assert.ok(pieces(read) > 0 && pieces(not) === 0, `${pieces(read)} pieces, ${pieces(not)}`);
+    assert.equal(not.stats.chose.copy, false);
+    assert.equal(not.stats.chose.costs[0], null);
+    assert.deepEqual(ids(not), ids(read));
+    assert.ok(ids(not).length > 0);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
