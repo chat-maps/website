@@ -1273,6 +1273,9 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     }
   };
   return {
+    // What most queries read first, read now (the by-kind copy's root): for a page to start
+    // before its first query (js/sql/reader.js warm, #998). Its failure is the query's to see.
+    warm() { return hasKinds ? copyIndex(KINDS).then(() => {}, () => {}) : Promise.resolve(); },
     // A query's features biggest first (#856), by size(f): pois' size_m2 (js/sql/reader.js
     // sizeOf), exact for each it gives. q: query's (a kind's: the by-kind copy's, whose refs
     // say the most their rows' can be). { next(n, signal) -> { features, done } }: the next n

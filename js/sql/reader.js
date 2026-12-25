@@ -40,7 +40,8 @@ let epoch = 0, poisEpoch = -1;
 // headers come, #806: Italy's has_tag, 15 MB of a 5 MB budget, before a row.)
 let held = 0;
 const loggedMap = (url, init) => {
-  if (poisEpoch !== epoch) return Promise.reject(new Error("that query is over"));
+  // (Or before the first query: warm's.)
+  if (poisEpoch !== epoch && epoch !== 0) return Promise.reject(new Error("that query is over"));
   withinBudget();
   const r = /^bytes=(\d+)-(\d+)$/.exec(init?.headers?.Range || "");
   const want = r ? +r[2] - +r[1] + 1 : 0, mine = epoch;
@@ -617,7 +618,7 @@ async function readMap(read) {
   poisEpoch = epoch;
   // (A big cache: its 1024 pieces, oldest out first, and a query over Ontario pushed out
   // its own first reads: run again, it read 9.9 MB of its 13 again. Its memory: no more.)
-  goblin ||= openGoblin(goblinBase, { fetch: loggedMap, cacheSize: Infinity, cacheBytes: CACHE_BYTES, lazy: true });
+  goblin ||= openGoblin(goblinBase, mapOptions());
   goblin.catch(() => (goblin = null));
   const stop = new AbortController();
   try { return await read(await goblin, stop.signal); } finally { stop.abort(); poisEpoch = -1; withinBudget(); }
@@ -846,6 +847,21 @@ async function wayOutline(id) {
   throw new Error(`within: ${id} is a line, not an area: for what meets it, intersects(shape, (select shape from pois where osm = '${id}'))`);
 }
 
+// What a first query waits for, whatever it is, started as the page opens, at once (#998):
+// the place index (its pointer, latest.json, read afresh each time, and its header), the
+// boundaries' (boundaries.json and their id index), and the map's data (its index.json and
+// the by-kind copy's root). Each opened as a query opens it, so the query has it: by the same
+// fetch (data-places keeps what it's opened by its fetch). Before the first query (epoch 0):
+// reads that run on into it are none of its.
+function warm() {
+  const quiet = () => {};
+  searchPlaces("zz", { limit: 1, fetch: loggedRanges }).catch(quiet);
+  boundaryOf("r1", { fetch: loggedRanges }).catch(quiet);
+  goblin ||= openGoblin(goblinBase, mapOptions());
+  goblin.then((g) => epoch === 0 && g.warm(), () => (goblin = null));
+}
+const mapOptions = () => ({ fetch: loggedMap, cacheSize: Infinity, cacheBytes: CACHE_BYTES, lazy: true });
+
 onmessage = async ({ data: m }) => {
   if (m.stop) { stopped = true; mapStop.abort(); return; }
   ({ port, ctrl, data } = m);
@@ -855,6 +871,7 @@ onmessage = async ({ data: m }) => {
   namesBase = m.base;
   names = openNames(m.base, { fetch: logged, decode: decodePool() });
   goblinBase = m.goblin;
+  warm();
   port.onmessage = async ({ data: q }) => {
     if (q.next) return chunk();
     try {
