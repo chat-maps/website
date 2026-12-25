@@ -10,7 +10,7 @@ import { gzipSync } from "node:zlib";
 import { execFileSync } from "node:child_process";
 import { openGoblin } from "../js/goblin/index.js";
 import { layerFilter } from "../js/shared/filters.js";
-import { cutRegion, folderFetch } from "../tools/goblin/region.mjs";
+import { cutRegion, folderFetch, outlineMeets } from "../tools/goblin/region.mjs";
 import { goblin, goblinRs } from "./goblin.helper.mjs";
 
 const square = (x, y, d) => ({ type: "Polygon", coordinates: [[[x, y], [x + d, y], [x + d, y + d], [x, y + d], [x, y]]] });
@@ -63,6 +63,51 @@ test("region: a cut's by-kind copy, the region's blocks only, read as the build'
     const r2 = await cutRegion("base", region, cut, { fetch: async (u, init) => { if (/kinds\.\d+\.pack/.test(u)) asked++; return build(u, init); }, places: null, boundaries: null, goblinRs: goblinRs() });
     assert.equal(r2.copy.blocks, r.copy.blocks);
     assert.equal(asked, 0, "no block read again");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// A place's cut whose copy block holds a huge park in a tile the cut hasn't (#1059): its box in
+// the cut's boxes, its tile outside the outline, its block (one for the kind) meeting the outline.
+test("region: a cut's copy keeps the huge shapes its blocks list, or their outline alone", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "region-copy-big-"));
+  try {
+    mkdirSync(join(dir, "src/tiles"), { recursive: true });
+    const at = { A: [-80.6, 43.3], B: [-80.4, 43.3], C: [-80.6, 43.5], E: [-80.4, 43.5] };
+    const tiles = [];
+    const circle = (cx, cy, r) => { const c = []; for (let i = 0; i < 3000; i++) { const a = (2 * Math.PI * i) / 3000; c.push([Math.round((cx + r * Math.cos(a)) * 1e6) / 1e6, Math.round((cy + 0.7 * r * Math.sin(a)) * 1e6) / 1e6]); } c.push(c[0]); return c; };
+    Object.entries(at).forEach(([k, [x, y]], i) => {
+      const fs = [0, 1, 2].map((j) => ({ t: "w", id: 100 * (i + 1) + j, tags: { leisure: "park", name: `${k} park ${j}` }, g: square(x + 0.05 + 0.03 * j, y + 0.05, 0.01) }));
+      // (B's: a huge park, and one far bigger, whose coarse outline reaches nowhere near the L.)
+      if (k === "B") fs.push({ t: "r", id: 7001, tags: { type: "multipolygon", leisure: "park", name: "Big B Park" }, p: [x + 0.1, y + 0.1], b: [x + 0.05, y + 0.065, x + 0.15, y + 0.135], g: { type: "Polygon", coordinates: [circle(x + 0.1, y + 0.1, 0.05)] } });
+      writeFileSync(join(dir, `src/tiles/${i + 1}.json.gz`), gzipSync(JSON.stringify(fs)));
+      tiles.push({ tip: i + 1, zoom: 12, bbox: [x, y, x + 0.2, y + 0.2], features: fs.length });
+    });
+    writeFileSync(join(dir, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles }));
+    const out = join(dir, "out");
+    goblin(["themed", join(dir, "src"), out], { env: { ...process.env, JOBS: "1" }, stdio: "ignore" });
+    goblin(["kinds", join(dir, "src"), out], { env: { ...process.env, CUT_KB: "0.5" }, stdio: "ignore" });
+    execFileSync("node", [new URL("../tools/goblin/kindspieces.mjs", import.meta.url).pathname, out], { stdio: "ignore" });
+    const L = [[[-80.59, 43.31], [-80.41, 43.31], [-80.41, 43.52], [-80.21, 43.52], [-80.21, 43.69], [-80.59, 43.69], [-80.59, 43.31]]];
+    const outline = { type: "Polygon", coordinates: L };
+    const cutDir = join(dir, "cut");
+    const r = await cutRegion("base", null, cutDir, { fetch: await folderFetch(out, "base"), places: null, boundaries: null, outline, place: { osm: "r1", name: "Ell" }, goblinRs: goblinRs() });
+    assert.equal(r.tiles, 3, "not B's");
+    const index = JSON.parse(readFileSync(join(cutDir, "index.json")));
+    const park = { boxes: index.region.boxes, bbox: index.region.bbox, filter: layerFilter({ tags: { leisure: "park" } }) };
+    // (folderFetch: a range the cut hasn't is an error.)
+    const cut = await openGoblin("cut", { fetch: await folderFetch(cutDir, "cut") });
+    const whole = await openGoblin("base", { fetch: await folderFetch(out, "base") });
+    const got = await cut.query(park), want = await whole.query(park);
+    assert.ok(got.stats.kinds, "by the copy");
+    const big = (fc) => fc.features.find((f) => f.id === "relation/7001");
+    assert.ok(big(want) && big(got), "the huge park, from the copy");
+    const meets = outlineMeets(outline);
+    const boxOf = (g) => { let b = [180, 90, -180, -90]; JSON.stringify(g.coordinates, (k, v) => { if (Array.isArray(v) && typeof v[0] === "number") b = [Math.min(b[0], v[0]), Math.min(b[1], v[1]), Math.max(b[2], v[0]), Math.max(b[3], v[1])]; return v; }); return b; };
+    const inL = (fc) => fc.features.filter((f) => meets(boxOf(f.geometry))).map((f) => `${f.id} ${JSON.stringify(f.geometry).length}`).sort();
+    assert.deepEqual(inL(got), inL(want), "in the outline, the same, shapes and all");
+    assert.ok(r.copy.shapes >= 1, "the copy's huge shapes, kept");
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
