@@ -56,9 +56,19 @@ test("churn: an edit's build against the one it was edited from", () => {
     const out = goblin(["churn", base, same, renamed, moved]).toString();
     const row = (n) => out.split("\n").find((l) => l.startsWith(`${n} `)).split(/\s+/);
     assert.match(out, /^same: the same, every file$/m);
-    const [, files, , changed, pieces] = row("same");
-    assert.deepEqual([files.split("/")[0], changed, pieces], ["0", "0", "0"]);
-    for (const n of ["renamed", "moved"]) assert.equal(row(n)[3], "1", `${n}: one tile`);
+    const [, files, , fresh, changed, pieces] = row("same");
+    assert.deepEqual([files.split("/")[0], +fresh, changed, pieces], ["0", 0, "0", "0"]);
+    for (const n of ["renamed", "moved"]) {
+      const [, , mb, fresh, tiles] = row(n);
+      assert.equal(tiles, "1", `${n}: one tile`);
+      assert.ok(+fresh > 0 && +fresh <= +mb + 0.05, `${n}: ${fresh} MB new of ${mb}`);
+    }
+    // A tile gone: the other's file as it was, and one fewer listed.
+    goblin(["edit", src, join(dir, "fewer"), "drop-tile"], { stdio: "ignore" });
+    assert.equal(JSON.parse(readFileSync(join(dir, "fewer/index.json"), "utf8")).tiles.length, 1);
+    // A town added beside a café.
+    goblin(["edit", src, join(dir, "town"), "add-town"], { stdio: "ignore" });
+    assert.deepEqual([1, 2].flatMap((t) => tile(join(dir, "town"), t)).filter((r) => r.tags.place).map((r) => r.tags), [{ place: "hamlet", name: "Quokkaville" }]);
     assert.match(out, /tiles' pieces: .*poi 1/);
     assert.match(out, /tiles' pieces: .*roads 1/);
   } finally {

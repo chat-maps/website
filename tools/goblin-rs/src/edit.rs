@@ -18,7 +18,7 @@ use std::path::Path;
 use std::sync::Mutex;
 
 /// Each edit, and what it does.
-const EDITS: [(&str, &str); 13] = [
+const EDITS: [(&str, &str); 17] = [
     ("same", "nothing: the tile written again (nothing may change)"),
     ("rename-place", "a café or restaurant renamed"),
     ("retag-place", "a café made a restaurant, or the other way"),
@@ -32,6 +32,11 @@ const EDITS: [(&str, &str); 13] = [
     ("add-building", "a building added"),
     ("delete-building", "a building deleted"),
     ("rename-route", "a bus route renamed"),
+    // (What a whole build numbers, ranks or lists: an edit here may move more than itself.)
+    ("add-town", "a hamlet added, where a café or restaurant is"),
+    ("new-kind", "a place added, of a kind nothing else has"),
+    ("move-boundary", "a point of a municipality's boundary moved ~5 m, in all that share it"),
+    ("drop-tile", "the tile with the fewest features gone (an empty one, if there is)"),
 ];
 
 fn tag<'a>(r: &'a Rec, k: &str) -> Option<&'a str> {
@@ -58,10 +63,20 @@ fn a_bend(r: &Rec) -> Option<Pt> {
     let at = |i: usize| r.j.as_ref().is_some_and(|j| j.iter().any(|x| x.0 as usize == i));
     (2..l.len().saturating_sub(2)).find(|&i| !at(i)).map(|i| l[i])
 }
+/// A boundary's first ring's middle point.
+fn a_corner(r: &Rec) -> Option<Pt> {
+    let ring = match &r.g {
+        Some(Geom::Polygon(p)) => p.first()?,
+        Some(Geom::MultiPolygon(ps)) => ps.first()?.first()?,
+        _ => return None,
+    };
+    ring.get(ring.len() / 2).copied()
+}
 /// Whether an edit can be of this thing.
 fn fits(edit: &str, r: &Rec) -> bool {
     match edit {
-        "same" | "rename-place" | "move-place" | "delete-place" | "add-place" | "retag-place" => a_place(r),
+        "same" | "rename-place" | "move-place" | "delete-place" | "add-place" | "retag-place" | "add-town" | "new-kind" => a_place(r),
+        "move-boundary" => r.t == 2 && tag(r, "boundary") == Some("administrative") && tag(r, "admin_level") == Some("8") && a_corner(r).is_some(),
         "rename-street" => a_street(r),
         "retag-street" => a_street(r) && tag(r, "surface").is_none(),
         "move-street" => a_street(r) && a_bend(r).is_some(),
@@ -131,10 +146,15 @@ fn apply(edit: &str, records: &mut Vec<Rec>, i: usize) {
                 *q = p;
             }
         }
-        "add-place" => {
+        "add-place" | "add-town" | "new-kind" => {
             let mut r = records[i].clone();
             r.id = NEW_ID;
-            r.tags = vec![("amenity".into(), "cafe".into()), ("name".into(), "Quokka Coffee".into())];
+            let (k, v, name) = match edit {
+                "add-town" => ("place", "hamlet", "Quokkaville"),
+                "new-kind" => ("amenity", "aquokka_sanctuary", "Quokka Sanctuary"),
+                _ => ("amenity", "cafe", "Quokka Coffee"),
+            };
+            r.tags = vec![(k.into(), v.into()), ("name".into(), name.into())];
             records.insert(i + 1, r);
             apply("move-place", records, i + 1);
         }
@@ -170,6 +190,28 @@ fn save(path: &str, records: &[Rec]) {
     std::fs::write(path, zstd::encode_all(&out[..], 3).unwrap()).unwrap_or_else(|e| panic!("{path}: {e}"));
 }
 
+fn link(from: &str, to: &str) {
+    if std::fs::hard_link(from, to).is_err() {
+        std::fs::copy(from, to).unwrap_or_else(|e| panic!("{from}: {e}"));
+    }
+}
+
+/// The sidecar without its tile of the fewest features (the deepest of them).
+fn drop_tile(src: &str, out: &str, ext: &str, mut index: serde_json::Value) {
+    std::fs::create_dir_all(format!("{out}/tiles")).unwrap();
+    let tiles = index["tiles"].as_array_mut().unwrap();
+    let n = |t: &serde_json::Value, k: &str| t[k].as_u64().unwrap_or(0);
+    let i = (0..tiles.len()).min_by_key(|&i| (n(&tiles[i], "features"), std::cmp::Reverse(n(&tiles[i], "zoom")))).unwrap_or_else(|| fail("no tiles"));
+    let gone = tiles.remove(i);
+    for t in tiles.iter() {
+        let f = format!("tiles/{}.{ext}", t["tip"]);
+        let _ = std::fs::remove_file(format!("{out}/{f}"));
+        link(&format!("{src}/{f}"), &format!("{out}/{f}"));
+    }
+    std::fs::write(format!("{out}/index.json"), index.to_string()).unwrap();
+    println!("drop-tile: tile {} (zoom {}, {} features)", gone["tip"], gone["zoom"], gone["features"]);
+}
+
 fn fail(m: &str) -> ! {
     eprintln!("edit: {m}");
     std::process::exit(2);
@@ -195,6 +237,10 @@ pub fn run(src: &str, out: &str, what: &str) {
     }
     let tips: Vec<String> = index["tiles"].as_array().unwrap().iter().map(|t| t["tip"].to_string()).collect();
 
+    if edit == "drop-tile" {
+        return drop_tile(src, out, ext, index.clone());
+    }
+
     // The thing: of all it could be, the first by its ID's hash (or the nth).
     let mut found: Vec<(u64, u8, i64, usize)> = tips
         .par_iter()
@@ -212,7 +258,7 @@ pub fn run(src: &str, out: &str, what: &str) {
     std::fs::create_dir_all(format!("{out}/tiles")).unwrap();
     // (Its home tile's as it is now, to say what it was, and for a street's point.)
     let was = crate::themed::raw_records(src, ext, &tips[home]).into_iter().find(|r| picked(r)).unwrap();
-    let bend = (edit == "move-street").then(|| cell(&a_bend(&was).unwrap()));
+    let bend = matches!(edit, "move-street" | "move-boundary").then(|| cell(&a_bend(&was).or_else(|| a_corner(&was)).unwrap()));
     let near = bend.map(|c| from_cell(c.0, c.1));
     let touched = Mutex::new((FxHashSet::default(), 0usize));
     tips.par_iter().for_each(|tip| {
@@ -235,9 +281,7 @@ pub fn run(src: &str, out: &str, what: &str) {
             t.1 += n;
         } else {
             let _ = std::fs::remove_file(&to);
-            if std::fs::hard_link(&from, &to).is_err() {
-                std::fs::copy(&from, &to).unwrap_or_else(|e| panic!("{from}: {e}"));
-            }
+            link(&from, &to);
         }
     });
     for f in std::fs::read_dir(src).unwrap().map(|f| f.unwrap()) {
