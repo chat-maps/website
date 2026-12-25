@@ -155,5 +155,7 @@ export function filterFor(spec) {
   if (f) made.delete(key); else f = makeFilter(spec);
   made.set(key, f);
   if (made.size > 32) made.delete(made.keys().next().value);
+  // (Its spec, as data: a worker makes the same filter of it, js/goblin/tilescan.js.)
+  if (!Object.hasOwn(f, "spec")) Object.defineProperty(f, "spec", { value: spec });
   return f;
 }

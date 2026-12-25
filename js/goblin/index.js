@@ -9,7 +9,7 @@
 // openGoblin(base) answers like js/gob's archive: info, tilesFor(bbox), query({bbox, filter}).
 
 import { unpack, loadDictionary } from "./unpack.js";
-import { decodeTile, codeArea, tagOf, tagsFor } from "./codec.js";
+import { decodeTile, recordsOf, codeArea, tagOf, tagsFor } from "./codec.js";
 import { THEMES, DESCRIPTIVE, PIECE, pieceBits, themesFor } from "./themes.js";
 import { needFromColumns, BIG, decodeBlock } from "./columns.js";
 import { decodeRoot } from "./kindsroot.js";
@@ -150,7 +150,9 @@ export function shapesAnswer(fs, coarse, stats) {
 // kinds: a box of at least this many tiles reads the by-kind copy (js/goblin/kinds.js,
 // #333), where the sidecar has one and the query can; Infinity: never.
 // choose: and reading it is cheaper than the tiles (query's choose); false: whenever it can.
-export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cacheSize = 1024, cacheBytes = Infinity, bust = false, columns = COLUMN_TILES, kinds: kindTiles = KIND_TILES, longList = LONG_LIST, areas: useAreas = true, choose: choosing = true, tilePieces = true, lazy = false } = {}) {
+// scan: with lazy, a tile's records scanned elsewhere (js/goblin/tilescan.js scanPool, other
+// cores), as numbers: scan(bytes, filter spec) -> codec.js scanTile's; null, here.
+export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cacheSize = 1024, cacheBytes = Infinity, bust = false, columns = COLUMN_TILES, kinds: kindTiles = KIND_TILES, longList = LONG_LIST, areas: useAreas = true, choose: choosing = true, tilePieces = true, lazy = false, scan = null } = {}) {
   const res = await fetchFn(`${base}/index.json`);
   if (!res.ok) throw new Error(`goblin: ${base}/index.json: HTTP ${res.status}`);
   const index = await res.json();
@@ -202,6 +204,9 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   // lazy: a query's records with their tags made only when asked for (codec.js Lazy,
   // #842), for the SQL page, which reads few of them; the map reads them all.
   const LAZY = { lazy };
+  // A tile's records a filter keeps, lazily: scanned by `scan` (js/goblin/tilescan.js, on other
+  // cores) where it's given and the filter says what it is as data (its spec), else here.
+  const keptOf = async (bytes, filter, keep) => (lazy && scan && filter.spec ? recordsOf(await scan(bytes, filter.spec), bytes) : decodeTile(bytes, keep, LAZY));
   const bustQ = () => (bust ? `?b=${Math.random().toString(36).slice(2)}` : "");
   // A range of the pack: { bytes, fromCache }. Each range has its own address (?r=…,
   // which the bucket ignores), so the browser's resource timing for it says whether
@@ -378,7 +383,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     const idx = Array.from({ length: count }, (_, k) => k);
     const { id: fid, keep } = keepOf(filter);
     // (A chunk's records this filter keeps, from its bytes.)
-    const keptFrom = (key, bytes) => { let n = 0; return cached(`${key}|f${fid}`, async () => { const b = await bytes; n = b.length; return decodeTile(b, keep, LAZY); }, (rs) => keptWeight(rs, n)); };
+    const keptFrom = (key, bytes) => { let n = 0; return cached(`${key}|f${fid}`, async () => { const b = await bytes; n = b.length; return keptOf(b, filter, keep); }, (rs) => keptWeight(rs, n)); };
     // (A poi piece is asked for by its bit; poi's own says nothing, without one.)
     const want = idx.map((k) => wantUnit(t, us, k, need, inBox));
     const parts = idx.map((i) => (want[i] ? cache.get(key(i)) : null));
@@ -902,7 +907,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
         const { id: fid, keep } = keepOf(filter);
         out.push(Promise.all(blocks.map(async ([, at, , , , list]) => {
           let n = 0;
-          const records = await cached(`${c.pre}b${at}|f${fid}`, async () => { const b = await got.get(`${c.pre}b${at}`); n = b.length; return decodeTile(b, keep, LAZY); }, (rs) => keptWeight(rs, n));
+          const records = await cached(`${c.pre}b${at}|f${fid}`, async () => { const b = await got.get(`${c.pre}b${at}`); n = b.length; return keptOf(b, filter, keep); }, (rs) => keptWeight(rs, n));
           progress(++done, total);
           const big = new Map();
           // (A coarse outline, #905: its bytes on its shape's entry, right after it; before

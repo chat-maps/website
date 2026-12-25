@@ -333,205 +333,180 @@ export function encodeTile(records) {
 // without; tagsFor(r, keys) makes an object of only those (a filter's, its keys).
 // A set is one array, [key, value, key, value, …], a number's value null: the record's
 // numbers fill those in, in order. (One object a set, as each is kept with its records.)
-// Lazy, its keys and values are the tile's strings' numbers (a value's + 1; 0, a number),
-// each string decoded when first read (Strings): a count(*) of cafés reads no names.
 function objectOf(kv, nums) {
   const t = {};
   for (let j = 0, k = 0; j < kv.length; j += 2) t[kv[j]] = kv[j + 1] ?? nums[k++];
   return t;
 }
 const DEC = new TextDecoder();
-// (A lazy tile's strings, and its sets' tags once made, for those with no numbers: the
-// same object for all their records, as a whole decode has it.)
-class Strings {
-  constructor(bytes, at) { this.bytes = bytes; this.at = at; this.got = new Array(at.length / 2); this.objs = []; }
-  get(i) { return (this.got[i] ??= DEC.decode(this.bytes.subarray(this.at[2 * i], this.at[2 * i + 1]))); }
-  tags(kv, nums) {
-    const t = {};
-    for (let j = 0, k = 0; j < kv.length; j += 2) t[this.get(kv[j])] = kv[j + 1] ? this.get(kv[j + 1] - 1) : nums[k++];
-    return t;
-  }
-}
-/** A record with its tags made only when asked for (decodeTile's lazy). */
-export class Lazy {
-  constructor(t, id, kv, nums, st, si) { this.t = t; this.id = id; this.kv = kv; this.nums = nums; this.st = st; this.si = si; this.own = null; }
-  get tags() { return (this.own ??= this.nums ? this.st.tags(this.kv, this.nums) : (this.st.objs[this.si] ??= this.st.tags(this.kv, null))); }
-  set tags(v) { this.own = v; }
-}
-/** A record's tag (undefined: none), its tags made or not. */
-export function tagOf(r, key) {
-  if (!(r instanceof Lazy) || r.own) return r.tags[key];
-  const { kv, st } = r;
-  for (let j = 0, k = 0; j < kv.length; j += 2) {
-    const v = kv[j + 1];
-    if (st.get(kv[j]) === key) return v ? st.get(v - 1) : r.nums[k];
-    if (!v) k++;
-  }
-  return undefined;
-}
-/** Its tags, or (keys given, its tags not yet made) an object of only those it has. */
-export function tagsFor(r, keys) {
-  if (!keys || !(r instanceof Lazy) || r.own) return r.tags;
-  const t = {};
-  for (const k of keys) { const v = tagOf(r, k); if (v !== undefined) t[k] = v; }
-  return t;
-}
 
-/** A tile's (or chunk's) records. keep(tags, type, id): if given, only the records it
- *  keeps, the others' shapes read past without being made (most of a query's, #344);
- *  with keep.keys, the keys it reads, it's shown only those.
- *  lazy: records as Lazy, their tags made only when asked for (#842). */
-export function decodeTile(bytes, keep = null, { lazy = false } = {}) {
-  const reader = (start) => {
-    const r = { p: start };
-    // (Most are one or two bytes: those read with integer math, the rest as before.)
-    r.uv = () => {
-      const c = bytes[r.p];
-      if (c < 128) { r.p++; return c; }
-      const d = bytes[r.p + 1];
-      if (d < 128) { r.p += 2; return (c & 127) | (d << 7); }
-      let v = 0, s = 1, x;
-      do { x = bytes[r.p++]; v += (x & 127) * s; s *= 128; } while (x & 128);
-      return v;
-    };
-    r.sv = () => { const v = r.uv(); return v < 0x80000000 ? (v >>> 1) ^ -(v & 1) : v % 2 ? -(v + 1) / 2 : v / 2; };
-    r.u8 = () => bytes[r.p++];
-    return r;
+// A stream of a tile's bytes from `start`: its varints (uv, sv) and bytes (u8), at r.p.
+const reader = (bytes, start) => {
+  const r = { p: start };
+  // (Most are one or two bytes: those read with integer math, the rest as before.)
+  r.uv = () => {
+    const c = bytes[r.p];
+    if (c < 128) { r.p++; return c; }
+    const d = bytes[r.p + 1];
+    if (d < 128) { r.p += 2; return (c & 127) | (d << 7); }
+    let v = 0, s = 1, x;
+    do { x = bytes[r.p++]; v += (x & 127) * s; s *= 128; } while (x & 128);
+    return v;
   };
-  const h = reader(0);
-  const head = h.u8(), water = head & WATER, links = head & LINKS;
-  if (head & KEYSETS) throw new Error("goblin: a tile in key sets: no build since #786 writes them (#785)");
-  // (Lazy: where each string is, decoded when read.)
-  const nStrings = h.uv();
-  const strings = lazy ? null : new Array(nStrings);
-  const at = lazy ? new Uint32Array(2 * nStrings) : null;
-  for (let i = 0; i < nStrings; i++) {
-    const k = h.uv();
-    if (lazy) { at[2 * i] = h.p; at[2 * i + 1] = h.p + k; } else strings[i] = DEC.decode(bytes.subarray(h.p, h.p + k));
-    h.p += k;
+  r.sv = () => { const v = r.uv(); return v < 0x80000000 ? (v >>> 1) ^ -(v & 1) : v % 2 ? -(v + 1) / 2 : v / 2; };
+  r.u8 = () => bytes[r.p++];
+  return r;
+};
+
+// A tile's shapes: read from its shape and coordinates streams, the coordinates each the
+// last's plus a step (cx, cy; px, py the first of the last shape's, a point record's start).
+// skipping: read past, nothing made (a record not kept: its coordinates still summed, as
+// the next ones are from them). measuring: read past as skipping, but its box summed (w, s,
+// e, n): a record scanTile keeps, its shape made only when it's asked for (Lazy).
+class Shapes {
+  constructor(shape, coords) {
+    this.shape = shape; this.coords = coords;
+    this.cx = 0; this.cy = 0; this.px = 0; this.py = 0;
+    this.w = Infinity; this.s = Infinity; this.e = -Infinity; this.n = -Infinity;
+    this.first = false; this.skipping = false; this.measuring = false;
   }
-  const st = lazy ? new Strings(bytes, at) : null;
-  const str = lazy ? (i) => st.get(i) : (i) => strings[i];
-  const sets = new Array(h.uv());
-  const numbers = new Array(sets.length).fill(0); // (how many values each set leaves to its records)
-  const objs = lazy ? null : new Array(sets.length).fill(null); // (not lazy: a set's tags, made once)
-  for (let i = 0; i < sets.length; i++) {
-    const k = h.uv();
-    const kv = new Array(2 * k);
-    for (let j = 0; j < k; j++) {
-      const key = h.uv(), v = h.uv();
-      kv[2 * j] = lazy ? key : strings[key];
-      kv[2 * j + 1] = lazy ? v : v ? strings[v - 1] : null;
-      if (!v) numbers[i]++;
-    }
-    sets[i] = kv;
+  start() { this.w = this.s = Infinity; this.e = this.n = -Infinity; this.first = true; }
+  coord() {
+    this.cx += this.coords.sv(); this.cy += this.coords.sv();
+    const cx = this.cx, cy = this.cy;
+    if (this.first) { this.first = false; this.px = cx; this.py = cy; }
+    if (this.skipping && !this.measuring) return null;
+    if (cx < this.w) this.w = cx; if (cx > this.e) this.e = cx; if (cy < this.s) this.s = cy; if (cy > this.n) this.n = cy;
+    return this.skipping ? null : fromCell(cx, cy);
   }
-  const shown = keep?.keys || null;
-  const count = h.uv();
-  const lengths = STREAMS.map(() => h.uv());
-  if (links) h.uv(); // (the links stream's length: it comes last)
-  const S = {};
-  let start = h.p;
-  STREAMS.forEach((k, i) => { S[k] = reader(start); start += lengths[i]; });
-  const L = links ? reader(start) : null;
-  let lastPa = 0, lastNode = 0;
-  const { flags, ids, vals, pts, boxes, shape, coords, members } = S;
-  const out = keep ? [] : new Array(count);
-  const SKIPPED = {}; // (a record not kept: what's read for it, thrown away)
-  const lastId = [0, 0, 0];
-  let px = 0, py = 0, cx = 0, cy = 0;
-  let w, s, e, n, first; // while reading a record's shape: its box, and whether it has a coordinate yet
-  // skipping: a record not kept, its shape read past (its coordinates still summed, as
-  // the next ones are from them), nothing made.
-  let skipping = false;
-  const coord = () => {
-    cx += coords.sv(); cy += coords.sv();
-    if (first) { first = false; px = cx; py = cy; }
-    if (skipping) return null;
-    if (cx < w) w = cx; if (cx > e) e = cx; if (cy < s) s = cy; if (cy > n) n = cy;
-    return fromCell(cx, cy);
-  };
-  const corners = (c) => { for (const p of c) { const [x, y] = toCell(p); if (x < w) w = x; if (x > e) e = x; if (y < s) s = y; if (y > n) n = y; } return c; };
-  const line = () => {
+  corners(c) {
+    for (const p of c) { const [x, y] = toCell(p); if (x < this.w) this.w = x; if (x > this.e) this.e = x; if (y < this.s) this.s = y; if (y > this.n) this.n = y; }
+    return c;
+  }
+  line() {
+    const shape = this.shape, coords = this.coords;
     const u = shape.uv(), closed = u & 1, k = Math.floor(u / 8);
     if (u & 4) {
       const angle = shape.uv(), mostly = u & 2;
       const head = [];
       if (mostly) { head.push(shape.uv()); for (let i = 0, nf = Math.floor(head[0] / 2); i < nf; i++) head.push(shape.uv()); }
-      coord();
+      this.coord();
       const rx = coords.sv(), ry = coords.sv();
       const m = mostly ? k - 1 + Math.floor(head[0] / 2) : k - 2, d = new Array(m);
       for (let i = 0; i < m; i++) d[i] = coords.sv();
-      if (skipping) return null;
-      const f = fromEighth(cx * EIGHTH + rx, cy * EIGHTH + ry);
-      return corners(mostly ? mostlyRing(f, angle, k, head, d) : squareCorners(f, angle, d, STEP11));
+      if (this.skipping && !this.measuring) return null;
+      const f = fromEighth(this.cx * EIGHTH + rx, this.cy * EIGHTH + ry);
+      const c = this.corners(mostly ? mostlyRing(f, angle, k, head, d) : squareCorners(f, angle, d, STEP11));
+      return this.skipping ? null : c;
     }
-    if (skipping) { for (let i = 0; i < k; i++) coord(); return null; }
+    if (this.skipping) { for (let i = 0; i < k; i++) this.coord(); return null; }
     const c = new Array(closed ? k + 1 : k);
-    for (let i = 0; i < k; i++) c[i] = coord();
+    for (let i = 0; i < k; i++) c[i] = this.coord();
     if (closed) c[k] = [c[0][0], c[0][1]];
     return c;
-  };
-  const geom = () => {
+  }
+  geom() {
+    const shape = this.shape;
     const type = GEOMS[shape.u8()];
     switch (type) {
-      case "Point": return { type, coordinates: coord() };
-      case "LineString": case "MultiPoint": return { type, coordinates: line() };
-      case "Polygon": case "MultiLineString": { const k = shape.uv(), c = new Array(k); for (let i = 0; i < k; i++) c[i] = line(); return { type, coordinates: c }; }
-      case "MultiPolygon": { const k = shape.uv(), c = new Array(k); for (let i = 0; i < k; i++) { const j = shape.uv(), rings = new Array(j); for (let r = 0; r < j; r++) rings[r] = line(); c[i] = rings; } return { type, coordinates: c }; }
-      case "GeometryCollection": { const k = shape.uv(), g = new Array(k); for (let i = 0; i < k; i++) g[i] = geom(); return { type, geometries: g }; }
+      case "Point": return { type, coordinates: this.coord() };
+      case "LineString": case "MultiPoint": return { type, coordinates: this.line() };
+      case "Polygon": case "MultiLineString": { const k = shape.uv(), c = new Array(k); for (let i = 0; i < k; i++) c[i] = this.line(); return { type, coordinates: c }; }
+      case "MultiPolygon": { const k = shape.uv(), c = new Array(k); for (let i = 0; i < k; i++) { const j = shape.uv(), rings = new Array(j); for (let r = 0; r < j; r++) rings[r] = this.line(); c[i] = rings; } return { type, coordinates: c }; }
+      case "GeometryCollection": { const k = shape.uv(), g = new Array(k); for (let i = 0; i < k; i++) g[i] = this.geom(); return { type, geometries: g }; }
     }
     throw new Error(`goblin: geometry type ${type}`);
-  };
+  }
+}
+
+// A tile's head: its strings (where each is: at, two numbers a string), its tag sets (kv:
+// [key, value, …] as strings' numbers, a value's + 1, 0 a number; setAt: where each set's
+// starts in it, and its end), how many records, and its streams.
+function headOf(bytes) {
+  const h = reader(bytes, 0);
+  const head = h.u8(), water = head & WATER, links = head & LINKS;
+  if (head & KEYSETS) throw new Error("goblin: a tile in key sets: no build since #786 writes them (#785)");
+  const nStrings = h.uv();
+  const at = new Uint32Array(2 * nStrings);
+  for (let i = 0; i < nStrings; i++) { const k = h.uv(); at[2 * i] = h.p; at[2 * i + 1] = h.p + k; h.p += k; }
+  const nSets = h.uv();
+  const setAt = new Uint32Array(nSets + 1), numbers = new Uint16Array(nSets);
+  const kvs = [];
+  for (let i = 0; i < nSets; i++) {
+    setAt[i] = kvs.length;
+    const k = h.uv();
+    for (let j = 0; j < k; j++) { const key = h.uv(), v = h.uv(); kvs.push(key, v); if (!v) numbers[i]++; }
+  }
+  setAt[nSets] = kvs.length;
+  const count = h.uv();
+  const lengths = STREAMS.map(() => h.uv());
+  if (links) h.uv(); // (the links stream's length: it comes last)
+  const starts = {};
+  let start = h.p;
+  STREAMS.forEach((k, i) => { starts[k] = start; start += lengths[i]; });
+  return { water, links, at, kv: Uint32Array.from(kvs), setAt, numbers, count, starts, linksAt: start };
+}
+
+/** A tile's (or chunk's) records. keep(tags, type, id): if given, only the records it
+ *  keeps, the others' shapes read past without being made (most of a query's, #344);
+ *  with keep.keys, the keys it reads, it's shown only those.
+ *  lazy: records as Lazy, their tags and shapes made only when asked for (#842, #999):
+ *  recordsOf(scanTile(…)), as a pool of workers may scan them (js/goblin/tilescan.js). */
+export function decodeTile(bytes, keep = null, { lazy = false } = {}) {
+  if (lazy) return recordsOf(scanTile(bytes, keep), bytes);
+  const { water, links, at, kv, setAt, numbers, count, starts, linksAt } = headOf(bytes);
+  const strings = new Array(at.length / 2);
+  for (let i = 0; i < strings.length; i++) strings[i] = DEC.decode(bytes.subarray(at[2 * i], at[2 * i + 1]));
+  const sets = new Array(numbers.length);
+  for (let i = 0; i < sets.length; i++) {
+    const set = new Array(setAt[i + 1] - setAt[i]);
+    for (let j = setAt[i], q = 0; j < setAt[i + 1]; j += 2, q += 2) { set[q] = strings[kv[j]]; set[q + 1] = kv[j + 1] ? strings[kv[j + 1] - 1] : null; }
+    sets[i] = set;
+  }
+  const objs = new Array(sets.length).fill(null); // (a set's tags, made once)
+  const S = {};
+  for (const k of STREAMS) S[k] = reader(bytes, starts[k]);
+  const L = links ? reader(bytes, linksAt) : null;
+  const sh = new Shapes(S.shape, S.coords);
+  let lastPa = 0, lastNode = 0;
+  const { flags, ids, vals, pts, boxes, members } = S;
+  const out = keep ? [] : new Array(count);
+  const SKIPPED = {}; // (a record not kept: what's read for it, thrown away)
+  const lastId = [0, 0, 0];
   for (let i = 0; i < count; i++) {
     const f = flags.u8(), t = f & 3;
     const id = (lastId[t] += ids.sv());
     const si = S.sets.uv(), set = sets[si];
     let nums = null;
     if (numbers[si]) { nums = new Array(numbers[si]); for (let j = 0; j < nums.length; j++) nums[j] = String(vals.uv()); }
-    let r;
-    if (lazy) {
-      r = new Lazy(TYPES[t], id, set, nums, st, si);
-      skipping = !!keep && !keep(tagsFor(r, shown), TYPES[t], id);
-    } else {
-      // (A set with no numbers: one object for all its records.)
-      const tags = nums ? objectOf(set, nums) : (objs[si] ??= objectOf(set, null));
-      skipping = !!keep && !keep(tags, TYPES[t], id);
-      r = { t: TYPES[t], id, tags };
-    }
-    if (skipping) r = SKIPPED;
+    // (A set with no numbers: one object for all its records.)
+    const tags = nums ? objectOf(set, nums) : (objs[si] ??= objectOf(set, null));
+    const skipping = !!keep && !keep(tags, TYPES[t], id);
+    let r = skipping ? SKIPPED : { t: TYPES[t], id, tags };
+    sh.skipping = skipping;
     if (f & 32) {
-      w = s = Infinity; e = n = -Infinity; first = true;
-      r.g = geom();
-      first = false;
-      if (w <= e) r.b = [...fromCell(w, s), ...fromCell(e, n)];
+      sh.start();
+      r.g = sh.geom();
+      sh.first = false;
+      if (sh.w <= sh.e) r.b = [...fromCell(sh.w, sh.s), ...fromCell(sh.e, sh.n)];
     } else {
-      px += pts.sv(); py += pts.sv();
-      cx = px; cy = py;
-      if (!skipping) r.p = fromCell(px, py);
-      if (f & 4) { const bw = boxes.sv(), bs = boxes.sv(), be = boxes.sv(), bn = boxes.sv(); if (!skipping) r.b = [...fromCell(px - bw, py - bs), ...fromCell(px + be, py + bn)]; }
+      sh.px += pts.sv(); sh.py += pts.sv();
+      sh.cx = sh.px; sh.cy = sh.py;
+      if (!skipping) r.p = fromCell(sh.px, sh.py);
+      if (f & 4) { const bw = boxes.sv(), bs = boxes.sv(), be = boxes.sv(), bn = boxes.sv(); if (!skipping) r.b = [...fromCell(sh.px - bw, sh.py - bs), ...fromCell(sh.px + be, sh.py + bn)]; }
     }
     const tl = (f >> 3) & 3;
     if (tl === 3) r.pt = boxes.uv();
     else if (tl) r.tl = tl === 2 ? "blob" : true;
     if (water && tl === 1) {
       const v = boxes.uv();
-      if (v) {
-        r.wz = 6 + ((v - 1) % 9);
-        const sz = Math.floor((v - 1) / 9);
-        if (sz) { if (sz % 2) r.ca = (sz - 1) / 2; else r.cl = (sz - 2) / 2; }
-      }
+      if (v) waterOf(r, v);
     }
-    if (f & 64) r.o = geom();
+    if (f & 64) r.o = sh.geom();
     if (f & 128) {
       const k = members.uv();
       if (skipping) for (let j = 0; j < k; j++) { members.uv(); members.sv(); }
-      else {
-        const m = new Array(k);
-        let last = 0;
-        for (let j = 0; j < k; j++) { const tr = members.uv(); last += members.sv(); m[j] = [TYPES[tr % 3], last, str(Math.floor(tr / 3))]; }
-        r.m = m;
-      }
+      else r.m = membersAt(members, k, (q) => strings[q]);
     }
     if (links) {
       const np = L.uv();
@@ -546,4 +521,222 @@ export function decodeTile(bytes, keep = null, { lazy = false } = {}) {
   // (Kept, how many there were: what share of the chunk they are, for a cache's estimate.)
   if (keep) Object.defineProperty(out, "of", { value: count });
   return out;
+}
+// A lake's zoom, and its area or length (boxes' number v), on a record.
+function waterOf(r, v) {
+  r.wz = 6 + ((v - 1) % 9);
+  const sz = Math.floor((v - 1) / 9);
+  if (sz) { if (sz % 2) r.ca = (sz - 1) / 2; else r.cl = (sz - 2) / 2; }
+}
+// A relation's k members, [type, id, role] each, from the members stream.
+function membersAt(members, k, str) {
+  const m = new Array(k);
+  let last = 0;
+  for (let j = 0; j < k; j++) { const tr = members.uv(); last += members.sv(); m[j] = [TYPES[tr % 3], last, str(Math.floor(tr / 3))]; }
+  return m;
+}
+
+// ---------- scanning: kept records as numbers (#999) ----------
+// What scanTile says of each record it keeps, F numbers in its recs: its type and id, its
+// tag set and where its numbers start (in nums), its point and box (NaN: none), where its
+// shape and outline are in the streams and the coordinates then (NaN: none), where its
+// members are, its links and what they're summed from, and its tl and boxes' number.
+const F = 24;
+const R_T = 0, R_ID = 1, R_SET = 2, R_NUMS = 3, R_P = 4, R_B = 6, R_G = 10, R_O = 14, R_M = 18, R_L = 19, R_PA = 20, R_NODE = 21, R_TL = 22, R_V = 23;
+// A record's tags as a keep sees them: only keys' (its filter's), or all.
+function shownTags(st, kv, a, z, nums, n0, keys) {
+  const t = {};
+  if (keys) {
+    for (const key of keys) {
+      for (let j = a, k = n0; j < z; j += 2) {
+        const v = kv[j + 1];
+        if (st.get(kv[j]) === key) { t[key] = v ? st.get(v - 1) : String(nums[k]); break; }
+        if (!v) k++;
+      }
+    }
+    return t;
+  }
+  for (let j = a, k = n0; j < z; j += 2) { const v = kv[j + 1]; t[st.get(kv[j])] = v ? st.get(v - 1) : String(nums[k++]); }
+  return t;
+}
+/** A tile's records `keep` keeps, as numbers (transferable: a worker's, js/goblin/tilescan.js):
+ *  { n, of, recs: Float64Array(n * F), nums: Float64Array, head }, head the tile's (headOf).
+ *  Their shapes are read past, their boxes measured; recordsOf makes them records. */
+export function scanTile(bytes, keep = null) {
+  const head = headOf(bytes);
+  const { water, links, kv, setAt, numbers, count, starts, linksAt } = head;
+  const st = new Strings(bytes, head.at);
+  const shown = keep?.keys || null;
+  const S = {};
+  for (const k of STREAMS) S[k] = reader(bytes, starts[k]);
+  const L = links ? reader(bytes, linksAt) : null;
+  const sh = new Shapes(S.shape, S.coords);
+  const { flags, ids, vals, pts, boxes, members } = S;
+  let recs = new Float64Array(F * Math.min(count, 64)), nums = new Float64Array(64), n = 0, nn = 0;
+  const lastId = [0, 0, 0];
+  let lastPa = 0, lastNode = 0;
+  const mark = (o, on) => {
+    if (!on) { recs[o] = recs[o + 1] = recs[o + 2] = recs[o + 3] = NaN; return; }
+    recs[o] = S.shape.p; recs[o + 1] = S.coords.p; recs[o + 2] = sh.cx; recs[o + 3] = sh.cy;
+  };
+  for (let i = 0; i < count; i++) {
+    const f = flags.u8(), t = f & 3;
+    const id = (lastId[t] += ids.sv());
+    const si = S.sets.uv(), k = numbers[si];
+    const n0 = nn;
+    if (k) {
+      if (nn + k > nums.length) { const m = new Float64Array(Math.max(2 * nums.length, nn + k)); m.set(nums); nums = m; }
+      for (let j = 0; j < k; j++) nums[nn++] = vals.uv();
+    }
+    const kept = !keep || keep(shownTags(st, kv, setAt[si], setAt[si + 1], nums, n0, shown), TYPES[t], id);
+    if (!kept) nn = n0;
+    if (kept && F * (n + 1) > recs.length) { const m = new Float64Array(2 * recs.length); m.set(recs); recs = m; }
+    const o = F * n;
+    sh.skipping = true; sh.measuring = kept;
+    if (kept) { recs[o + R_T] = t; recs[o + R_ID] = id; recs[o + R_SET] = si; recs[o + R_NUMS] = n0; recs[o + R_P] = recs[o + R_P + 1] = NaN; for (let j = 0; j < 4; j++) recs[o + R_B + j] = NaN; }
+    if (f & 32) {
+      if (kept) mark(o + R_G, true);
+      sh.start();
+      sh.geom();
+      sh.first = false;
+      if (kept && sh.w <= sh.e) { const a = fromCell(sh.w, sh.s), b = fromCell(sh.e, sh.n); recs[o + R_B] = a[0]; recs[o + R_B + 1] = a[1]; recs[o + R_B + 2] = b[0]; recs[o + R_B + 3] = b[1]; }
+    } else {
+      if (kept) mark(o + R_G, false);
+      sh.px += pts.sv(); sh.py += pts.sv();
+      sh.cx = sh.px; sh.cy = sh.py;
+      if (kept) { const p = fromCell(sh.px, sh.py); recs[o + R_P] = p[0]; recs[o + R_P + 1] = p[1]; }
+      if (f & 4) {
+        const bw = boxes.sv(), bs = boxes.sv(), be = boxes.sv(), bn = boxes.sv();
+        if (kept) { const a = fromCell(sh.px - bw, sh.py - bs), b = fromCell(sh.px + be, sh.py + bn); recs[o + R_B] = a[0]; recs[o + R_B + 1] = a[1]; recs[o + R_B + 2] = b[0]; recs[o + R_B + 3] = b[1]; }
+      }
+    }
+    const tl = (f >> 3) & 3;
+    let v = NaN;
+    if (tl === 3) v = boxes.uv();
+    else if (water && tl === 1) v = boxes.uv();
+    if (f & 64) { if (kept) mark(o + R_O, true); sh.measuring = false; sh.geom(); } else if (kept) mark(o + R_O, false);
+    if (kept) { recs[o + R_TL] = tl; recs[o + R_V] = v; recs[o + R_M] = f & 128 ? members.p : NaN; recs[o + R_L] = links ? L.p : NaN; recs[o + R_PA] = lastPa; recs[o + R_NODE] = lastNode; }
+    if (f & 128) { const km = members.uv(); for (let j = 0; j < km; j++) { members.uv(); members.sv(); } }
+    if (links) {
+      const np = L.uv();
+      for (let j = 0; j < np; j++) lastPa += L.sv();
+      if (t === 1) { const nj = L.uv(); for (let j = 0; j < nj; j++) { L.uv(); lastNode += L.sv(); } }
+    }
+    if (kept) n++;
+  }
+  sh.skipping = sh.measuring = false;
+  return { n, of: count, recs: recs.subarray(0, F * n), nums: nums.subarray(0, nn), head };
+}
+
+// (A tile's strings, decoded when first read, and its sets' tags once made, for those with
+// no numbers: the same object for all their records, as a whole decode has it.)
+class Strings {
+  constructor(bytes, at) { this.bytes = bytes; this.at = at; this.got = new Array(at.length / 2); this.objs = []; }
+  get(i) { return (this.got[i] ??= DEC.decode(this.bytes.subarray(this.at[2 * i], this.at[2 * i + 1]))); }
+}
+// What a scanned tile's records share: its bytes, strings, sets and numbers, and its
+// streams, to read a shape, members or links from where they are.
+class Scanned {
+  constructor(bytes, scan) {
+    const { head } = scan;
+    this.bytes = bytes; this.head = head; this.recs = scan.recs; this.nums = scan.nums;
+    this.st = new Strings(bytes, head.at);
+  }
+  tags(si, n0) {
+    const { kv, setAt, numbers } = this.head;
+    if (!numbers[si] && this.st.objs[si]) return this.st.objs[si];
+    const t = {};
+    for (let j = setAt[si], k = n0; j < setAt[si + 1]; j += 2) { const v = kv[j + 1]; t[this.st.get(kv[j])] = v ? this.st.get(v - 1) : String(this.nums[k++]); }
+    if (!numbers[si]) this.st.objs[si] = t;
+    return t;
+  }
+  tag(si, n0, key) {
+    const { kv, setAt } = this.head;
+    for (let j = setAt[si], k = n0; j < setAt[si + 1]; j += 2) {
+      const v = kv[j + 1];
+      if (this.st.get(kv[j]) === key) return v ? this.st.get(v - 1) : String(this.nums[k]);
+      if (!v) k++;
+    }
+    return undefined;
+  }
+  geomAt(o) {
+    const r = this.recs;
+    const sh = new Shapes(reader(this.bytes, r[o]), reader(this.bytes, r[o + 1]));
+    sh.cx = r[o + 2]; sh.cy = r[o + 3];
+    return sh.geom();
+  }
+  membersAt(o) {
+    const m = reader(this.bytes, this.recs[o + R_M]);
+    return membersAt(m, m.uv(), (q) => this.st.get(q));
+  }
+  linksAt(o, t) {
+    const L = reader(this.bytes, this.recs[o + R_L]);
+    let lastPa = this.recs[o + R_PA], lastNode = this.recs[o + R_NODE];
+    let pa, j;
+    const np = L.uv();
+    if (np) { pa = new Array(np); for (let q = 0; q < np; q++) pa[q] = (lastPa += L.sv()); }
+    if (t === 1) {
+      const nj = L.uv();
+      if (nj) { j = new Array(nj); let li = 0; for (let q = 0; q < nj; q++) { li += L.uv(); j[q] = [li, (lastNode += L.sv())]; } }
+    }
+    return { pa, j };
+  }
+}
+/** A scanned tile's records (scanTile's, here or a worker's, of these bytes), as Lazy. */
+export function recordsOf(scan, bytes) {
+  const tile = new Scanned(bytes, scan);
+  const out = new Array(scan.n);
+  for (let i = 0; i < scan.n; i++) out[i] = new Lazy(tile, F * i);
+  Object.defineProperty(out, "of", { value: scan.of });
+  return out;
+}
+const UNSET = Symbol("unset");
+/** A record whose tags, point, box, shape, outline, members and links are made only when
+ *  asked for (decodeTile's lazy, recordsOf), from its tile's numbers (scanTile's). A query's
+ *  tiles hold many more than its box: their boxes known, the rest not made (#842, #999). */
+export class Lazy {
+  constructor(tile, at) {
+    this.tile = tile; this.at = at; this.own = null;
+    this.t = TYPES[tile.recs[at + R_T]]; this.id = tile.recs[at + R_ID];
+    this._p = UNSET; this._b = UNSET; this._g = UNSET; this._o = UNSET; this._m = UNSET; this._links = null;
+  }
+  get tags() { return (this.own ??= this.tile.tags(this.tile.recs[this.at + R_SET], this.tile.recs[this.at + R_NUMS])); }
+  set tags(v) { this.own = v; }
+  get p() {
+    if (this._p === UNSET) { const r = this.tile.recs, o = this.at + R_P; this._p = Number.isNaN(r[o]) ? undefined : [r[o], r[o + 1]]; }
+    return this._p;
+  }
+  set p(v) { this._p = v; }
+  get b() {
+    if (this._b === UNSET) { const r = this.tile.recs, o = this.at + R_B; this._b = Number.isNaN(r[o]) ? undefined : [r[o], r[o + 1], r[o + 2], r[o + 3]]; }
+    return this._b;
+  }
+  set b(v) { this._b = v; }
+  get g() { if (this._g === UNSET) this._g = Number.isNaN(this.tile.recs[this.at + R_G]) ? undefined : this.tile.geomAt(this.at + R_G); return this._g; }
+  set g(v) { this._g = v; }
+  get o() { if (this._o === UNSET) this._o = Number.isNaN(this.tile.recs[this.at + R_O]) ? undefined : this.tile.geomAt(this.at + R_O); return this._o; }
+  set o(v) { this._o = v; }
+  get m() { if (this._m === UNSET) this._m = Number.isNaN(this.tile.recs[this.at + R_M]) ? undefined : this.tile.membersAt(this.at); return this._m; }
+  set m(v) { this._m = v; }
+  get pa() { return this.linked().pa; }
+  get j() { return this.linked().j; }
+  linked() { return (this._links ??= Number.isNaN(this.tile.recs[this.at + R_L]) ? {} : this.tile.linksAt(this.at, this.tile.recs[this.at + R_T])); }
+  get pt() { const r = this.tile.recs; return r[this.at + R_TL] === 3 ? r[this.at + R_V] : undefined; }
+  get tl() { const tl = this.tile.recs[this.at + R_TL]; return tl === 2 ? "blob" : tl === 1 ? true : undefined; }
+  get wz() { return this.water().wz; }
+  get ca() { return this.water().ca; }
+  get cl() { return this.water().cl; }
+  water() { const r = this.tile.recs, v = r[this.at + R_V]; const w = {}; if (this.tile.head.water && r[this.at + R_TL] === 1 && v) waterOf(w, v); return w; }
+}
+/** A record's tag (undefined: none), its tags made or not. */
+export function tagOf(r, key) {
+  if (!(r instanceof Lazy) || r.own) return r.tags[key];
+  return r.tile.tag(r.tile.recs[r.at + R_SET], r.tile.recs[r.at + R_NUMS], key);
+}
+/** Its tags, or (keys given, its tags not yet made) an object of only those it has. */
+export function tagsFor(r, keys) {
+  if (!keys || !(r instanceof Lazy) || r.own) return r.tags;
+  const t = {};
+  for (const k of keys) { const v = tagOf(r, k); if (v !== undefined) t[k] = v; }
+  return t;
 }

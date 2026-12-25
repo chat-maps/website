@@ -3,6 +3,7 @@
 // the size of the shared buffer.
 import { openNames, areaSteps } from "../goblin/names.js";
 import { decodePool } from "../goblin/namesdecode.js";
+import { scanPool } from "../goblin/tilescan.js";
 import { searchPlaces, describePlace, cutShort } from "../shared/places.js";
 import { boundaryOf } from "../shared/boundaries.js";
 import { rangeFetch } from "../shared/rangefetch.js";
@@ -613,11 +614,13 @@ export const forTests = { pois, more, laterRows, poisKept, answers, keepBytes(n)
 // many entries, of whatever size. (The planet's cafés, their chunks' bytes and records and
 // the head columns that chose them, are ~700 MB: more than this.)
 const CACHE_BYTES = 256 * 1048576;
+let scanner; // (js/goblin/tilescan.js: made with the map's data, once)
 async function readMap(read) {
   poisEpoch = epoch;
   // (A big cache: its 1024 pieces, oldest out first, and a query over Ontario pushed out
   // its own first reads: run again, it read 9.9 MB of its 13 again. Its memory: no more.)
-  goblin ||= openGoblin(goblinBase, { fetch: loggedMap, cacheSize: Infinity, cacheBytes: CACHE_BYTES, lazy: true });
+  // (Its tiles scanned on other cores, #999: js/goblin/tilescan.js.)
+  goblin ||= openGoblin(goblinBase, { fetch: loggedMap, cacheSize: Infinity, cacheBytes: CACHE_BYTES, lazy: true, scan: (scanner ??= scanPool()) });
   goblin.catch(() => (goblin = null));
   const stop = new AbortController();
   try { return await read(await goblin, stop.signal); } finally { stop.abort(); poisEpoch = -1; withinBudget(); }

@@ -8,8 +8,9 @@
 // names, and map.html itself is checked on every visit, so a page never mixes
 // code from two builds. Everything else is checked on every visit, as before.
 // The SQL page (sql.html) the same way (#793): its code (js/sqlpage/sql.<hash>.js), its two
-// workers (js/sql/reader.<hash>.js, js/sql/db.<hash>.js) and the name index's decoders
-// (js/goblin/namesdecoder.<hash>.js, beside the zstd wasm it loads), each one file.
+// workers (js/sql/reader.<hash>.js, js/sql/db.<hash>.js), the name index's decoders
+// (js/goblin/namesdecoder.<hash>.js, beside the zstd wasm it loads) and the map data's tile
+// scanners (js/goblin/tilescanner.<hash>.js, #999), each one file.
 // It also makes the SQL page cross-origin isolated: see below.
 //
 // Runs after deps.mjs, from `npm ci` / `npm install` (package.json
@@ -45,7 +46,8 @@ const PAGE = "map.html";
 const SQL_PAGE = "sql.html";
 const SQL = [
   { entry: "js/goblin/namesdecoder.js" },
-  { entry: "js/sql/reader.js", starts: [["js/goblin/namesdecode.js", 'new URL("namesdecoder.js", import.meta.url)', "js/goblin/namesdecoder.js"]] },
+  { entry: "js/goblin/tilescanner.js" },
+  { entry: "js/sql/reader.js", starts: [["js/goblin/namesdecode.js", 'new URL("namesdecoder.js", import.meta.url)', "js/goblin/namesdecoder.js"], ["js/goblin/tilescan.js", 'new URL("tilescanner.js", import.meta.url)', "js/goblin/tilescanner.js"]] },
   { entry: "js/sql/db.js" },
   { entry: "js/sqlpage/sql.js", starts: [["js/sqlpage/sql.js", 'new URL("../sql/reader.js", import.meta.url)', "js/sql/reader.js"], ["js/sqlpage/sql.js", 'new URL("../sql/db.js", import.meta.url)', "js/sql/db.js"]] },
 ];
@@ -133,7 +135,7 @@ export async function buildSite({ root = ROOT, out = join(root, "dist") } = {}) 
     // The SQL page (sql.html), its scripts (js/sqlpage/) and its workers' (js/sql/, and the name index's
     // decoders): cross-origin isolated, so its workers can share memory and one wait on
     // another (js/sql/db.js).
-    ...["/sql", "/sql.html", "/js/sql/*", "/js/sqlpage/*", "/js/goblin/namesdecoder.js", ...sqlFiles.filter((f) => f.startsWith("js/goblin/namesdecoder.")).map((f) => `/${f}`)].flatMap((p) => [p, "  Cross-Origin-Opener-Policy: same-origin", "  Cross-Origin-Embedder-Policy: require-corp"]),
+    ...["/sql", "/sql.html", "/js/sql/*", "/js/sqlpage/*", "/js/goblin/namesdecoder.js", "/js/goblin/tilescanner.js", ...sqlFiles.filter((f) => f.startsWith("js/goblin/namesdecoder.") || f.startsWith("js/goblin/tilescanner.")).map((f) => `/${f}`)].flatMap((p) => [p, "  Cross-Origin-Opener-Policy: same-origin", "  Cross-Origin-Embedder-Policy: require-corp"]),
     "",
   ].join("\n"));
   return { main, worker, written };
