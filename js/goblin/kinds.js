@@ -23,7 +23,9 @@ export const KINDS_BITS = [...KINDS_IN].reduce((b, i) => b | (1 << i), 0) | (((1
 // catalog's layers' own keys (playground=swing, traffic_calming=hump): without them, each
 // read every kind's piece of the copy's directory, 2 MB in a city, for 0.7% more copy.
 export const KEYS = ["amenity", "shop", "tourism", "leisure", "office", "craft", "healthcare", "club", "historic", "sport", "emergency", "public_transport", "man_made", "military", "landuse", "natural", "waterway", "boundary", "route", "aeroway", "piste:type", "golf", "power", "barrier", "aerialway", "building", "geological", "highway", "place", "railway", "telecom", "water", "site", "playground", "attraction", "traffic_calming", "education", "restriction", "indoor", "seamark:type", "advertising", "manhole", "climbing", "entrance", "industrial", "cycleway", "disc_golf", "roller_coaster", "traffic_sign", "area:highway", "cemetery", "residential", "ceremonial_gate", "pipeline", "allotments", "community_centre", "animal", "memorial", "elevator", "junction", "marker", "utility", "police", "crossing", "ford"];
-export function kindsOf(r, keys = KEYS) {
+/** The keys a copy's kinds are of: KEYS, which say what a thing is, and a street's bike lanes by its sides. */
+export const COPY_KEYS = [...KEYS, "cycleway:both", "cycleway:left", "cycleway:right"];
+export function kindsOf(r, keys = COPY_KEYS) {
   const out = [];
   for (const k of keys) if (k in r.tags) out.push(`${k}=${r.tags[k]}`);
   return out.length ? out : ["~"];
@@ -58,8 +60,8 @@ const kindsCache = new WeakMap(); // filter -> names -> keys -> answer
  *  of the last of them it has, k=v: so only those kinds are read, and of them only the
  *  ones it may match in, k's value v, the keys of S after k without one, any other key
  *  anything. A filter of several (anyOf: rules, or a layer's tags and `also`): the kinds
- *  of each, together. (keys: the copy's, its KEYS.) */
-export function kindsFor(filter, names, keys = KEYS) {
+ *  of each, together. (keys: the copy's, its COPY_KEYS.) */
+export function kindsFor(filter, names, keys = COPY_KEYS) {
   if (!Array.isArray(filter?.keys)) return null;
   let byNames = kindsCache.get(filter);
   if (!byNames) kindsCache.set(filter, (byNames = new WeakMap()));
@@ -94,7 +96,7 @@ export function kindsFor(filter, names, keys = KEYS) {
 /** Of KEYS, the ones whose kinds a query with this filter may read, as kindsFor would
  *  say (a kind of another key, it says, isn't read): a Set, or null where it can't say
  *  (it reads them all). For a copy's root (#506): which of its pieces' kinds to read. */
-export function kindKeysFor(filter, keys = KEYS) {
+export function kindKeysFor(filter, keys = COPY_KEYS) {
   if (!Array.isArray(filter?.keys)) return null;
   if (Array.isArray(filter.anyOf)) {
     const out = new Set();
@@ -107,6 +109,18 @@ export function kindKeysFor(filter, keys = KEYS) {
   }
   const S = keys.filter((k) => filter.keys.includes(k));
   return S.length && !mayMatch(filter, Object.fromEntries(S.map((k) => [k, []]))) ? new Set(S) : null;
+}
+
+/** Whether a copy holds every record of a theme that a query with this filter matches: each
+ *  of the keys whose kinds it reads (kindKeysFor) is one `whole(k)` says the copy holds
+ *  all of the theme's of, or one it holds by value, in `covers` ("highway=cycleway", #993), and
+ *  the filter wants none but those values. */
+export function coveredBy(filter, keys, covers, whole) {
+  if (Array.isArray(filter?.anyOf)) return filter.anyOf.every((part) => coveredBy(part, keys, covers, whole));
+  const need = kindKeysFor(filter, keys);
+  if (!need?.size) return false;
+  const values = (k) => (filter.requires && Object.hasOwn(filter.requires, k) ? filter.requires[k] : null);
+  return [...need].every((k) => whole(k) || values(k)?.every((v) => covers.includes(`${k}=${v}`)));
 }
 
 /** Whether a sorted run of kinds' names, first to last, may have one of these keys'. */

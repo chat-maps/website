@@ -9,11 +9,12 @@ import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { openGoblin } from "../js/goblin/index.js";
 import { binaryRoot, encodeRoot, decodeRoot } from "../js/goblin/kindsroot.js";
-import { kindsOf, kindsFor, kindKeysFor, spansKeys, inKinds, KEYS } from "../js/goblin/kinds.js";
+import { kindsOf, kindsFor, kindKeysFor, coveredBy, spansKeys, inKinds, KEYS, COPY_KEYS } from "../js/goblin/kinds.js";
 
 // A copy made with fewer keys: without aerialway.
 const FEWER = KEYS.filter((k) => k !== "aerialway");
 import { matchRules } from "../js/shared/rules.js";
+import { makeFilter } from "../js/shared/filters.js";
 import { layerFilter } from "../js/shared/filters.js";
 import { goblin } from "./goblin.helper.mjs";
 import { unpackSync } from "../tools/goblin/unpack.mjs";
@@ -99,6 +100,21 @@ test("goblin kinds: the kinds a filter reads", () => {
   assert.ok(!spansKeys(["leisure=park", "shop=mall"], new Set(["amenity", "~"].slice(0, 1))));
 });
 
+test("a theme held by value: covered only where the filter wants those values alone (#993)", () => {
+  const covers = ["railway", "highway=cycleway", "highway=steps", "cycleway:left=lane"], whole = (k) => covers.includes(k);
+  const covered = (l) => coveredBy(makeFilter(["layer", l]), COPY_KEYS, covers, whole);
+  assert.ok(covered({ tags: { highway: "cycleway" } }));
+  assert.ok(covered({ tags: { highway: ["cycleway", "steps"] } }));
+  assert.ok(covered({ tags: { railway: "*" } }), "a key held whole, any value");
+  assert.ok(covered({ tags: { highway: "cycleway" }, also: [{ "cycleway:left": "lane" }] }));
+  assert.ok(!covered({ tags: { highway: ["cycleway", "path"] } }), "a value it hasn't");
+  assert.ok(!covered({ tags: { highway: "*" } }), "any value");
+  assert.ok(!covered({ tags: { highway: "cycleway" }, also: [{ highway: "path" }] }), "one of several it hasn't");
+  assert.ok(!covered({ tags: { surface: "gravel" } }), "no kind's key");
+  assert.ok(coveredBy(matchRules([{ highway: ["steps"] }]), COPY_KEYS, covers, whole));
+  assert.ok(!coveredBy(matchRules([{ highway: { not: ["path"] } }]), COPY_KEYS, covers, whole));
+});
+
 test("goblin kinds: the same features as the tiles alone", async () => {
   const dir = mkdtempSync(join(tmpdir(), "kinds-"));
   try {
@@ -113,15 +129,15 @@ test("goblin kinds: the same features as the tiles alone", async () => {
     goblin(["kinds", join(dir, "src"), out], { env: { ...process.env, BLOCK_KB: "2", DIR_KB: "0.3", ROOT: "2", TOP: "2", CAP: "1", CAP_BLOCK: "1", CELL_MAX: "2000" }, stdio: "ignore" });
     const k = JSON.parse(readFileSync(join(out, "kinds.json")));
     assert.equal(k.version, 3);
-    assert.deepEqual(k.keys, KEYS, "the keys its kinds are of, for the reader");
-    assert.deepEqual(k.kinds, [...KINDS.map(([a, b]) => `${a}=${b}`), "junction=roundabout"].sort(), "and a road's rare kind's (#752)");
+    assert.deepEqual(k.keys, COPY_KEYS, "the keys its kinds are of, for the reader");
+    assert.deepEqual(k.kinds, [...KINDS.map(([a, b]) => `${a}=${b}`), "highway=pedestrian", "junction=roundabout"].sort(), "and a road's rare kind's (#752), and a held value's (#993)");
     const kindsEntry = JSON.parse(readFileSync(join(out, "index.json"))).kinds;
     assert.deepEqual(kindsEntry, { index: "kinds.json", version: 3, tags: { parts: [0], root: kindsEntry.tags.root, version: 2 } }, "and the tag index, #730");
     // (Its refs' summaries list the keys with values, and the kinds', alone: the rest, after, #442.)
     for (const r of k.refs) {
       const [, , own, groups, rest] = r[3];
       assert.ok(Array.isArray(rest), "the rest's entries");
-      for (const [k, entries] of [...Object.entries(own), ...groups.flatMap(([ks, e]) => ks.map((x) => [x, e]))]) assert.ok(KEYS.includes(k) || entries.some((e) => typeof e[0] === "string"), k);
+      for (const [k, entries] of [...Object.entries(own), ...groups.flatMap(([ks, e]) => ks.map((x) => [x, e]))]) assert.ok(COPY_KEYS.includes(k) || entries.some((e) => typeof e[0] === "string"), k);
     }
     assert.ok(k.refs.length <= 2, "the top of a tree over the kinds'");
     assert.ok(k.refs.some((r) => r[4] >= 3), "and of directories of directories");
@@ -174,6 +190,16 @@ test("goblin kinds: the same features as the tiles alone", async () => {
     // (not highway=primary), so its query reads no road tiles.
     assert.ok(k.covers.roads.includes("junction") && !k.covers.roads.includes("highway"), JSON.stringify(k.covers));
     assert.ok(!k.kinds.includes("highway=primary") && k.kinds.includes("junction=roundabout"));
+    // (A value of highway it holds, #993: no road tiles read either.)
+    assert.ok(k.covers.roads.includes("highway=pedestrian"), JSON.stringify(k.covers));
+    {
+      const squares = matchRules([{ highway: "pedestrian" }]);
+      [a, b] = await both({ bbox, filter: squares });
+      assert.ok(b.stats.kinds && ids(b).length);
+      assert.deepEqual(ids(b), ids(a));
+      const p = await (await openGoblin("base", { fetch, kinds: 0, choose: false })).query({ bbox, filter: squares, plan: true });
+      assert.deepEqual(Object.keys(p.themes), [], "no tiles' themes");
+    }
     {
       const rounds = matchRules([{ junction: "roundabout" }]);
       [a, b] = await both({ bbox, filter: rounds });
@@ -228,7 +254,7 @@ test("goblin kinds: the same features as the tiles alone", async () => {
     // Chosen: the copy or the tiles, whichever reads less of what isn't read yet.
     // (Named parks: a road among them, the tiles' theme, read either way: the tiles.)
     const cost = (x) => x.bytes + x.requests * 32768;
-    for (const [q, copy] of [[{ bbox, filter: (t) => t.natural === "peak" }, true], [{ bbox: box, filter: (t) => !!t.amenity }, true], [{ bbox, filter: parks }, false]]) {
+    for (const [q, copy] of [[{ bbox, filter: matchRules([{ natural: "peak" }]) }, true], [{ bbox: box, filter: (t) => !!t.amenity }, true], [{ bbox, filter: parks }, false]]) {
       const r = await (await openGoblin("base", { fetch, kinds: 0 })).query(q);
       const [byCopy, byTiles] = r.stats.chose.costs;
       assert.equal(r.stats.chose.copy, copy, JSON.stringify(r.stats.chose));
@@ -271,7 +297,7 @@ test("goblin kinds: its directory in pieces, read as a query needs them (#506)",
     // (Its boxes in cells, rounded out: kindsroot.js.)
     assert.deepEqual(r.refs.map((x) => x.slice(1)), whole.refs.map((x) => [...x.slice(1, 3), null, ...x.slice(4)]));
     r.refs.forEach((x, i) => { const b = whole.refs[i][0]; assert.ok(x[0][0] <= b[0] && x[0][1] <= b[1] && x[0][2] >= b[2] && x[0][3] >= b[3], `${x[0]} holds ${b}`); });
-    assert.deepEqual(r.keys, KEYS);
+    assert.deepEqual(r.keys, COPY_KEYS);
     const asked = [];
     const fetch = async (url, opts) => {
       const file = url.slice("base/".length).split("?")[0];
@@ -305,7 +331,7 @@ test("goblin kinds: its directory in pieces, read as a query needs them (#506)",
 test("goblin kinds: its root in binary, as kinds.root.json says it (#584)", () => {
   const ref = (box, at, length, level, base, dirBase, names) => [box, at, length, null, level, [], base, dirBase, names];
   const root = {
-    version: 3, keys: KEYS, file: "kinds.pieces.bin", count: 9,
+    version: 3, keys: COPY_KEYS, file: "kinds.pieces.bin", count: 9,
     parts: [0, 300123, 600001, 899999],
     refs: [ref([-82.12345, 42, -76.5, 46.00001], 0, 1500, 2, 12, 40, [0, 3]), ref([-180, -90, 180, 90], 1500, 70000, 3, 0, 0, [3, 3]), ref([-79.1, 43.2, -79, 43.3], 900000, 12, 1, 5, 7, [4, 8])],
     ends: [["amenity=cafe", "amenity=pub"], ["natural=peak", "natural=peak"], ["shop=*", "tourism=zoo"]],

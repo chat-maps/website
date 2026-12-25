@@ -17,7 +17,7 @@
 // (GOBLIN_DIR/kinds.tmp by default), then cell by cell, in Hilbert order (#529), each kind's in
 // order, in blocks (where one ends: past 3/4 of BLOCK_KB, where a record's hash says, #432).
 // kinds.json: { version: 3, parts: [{ file, start }] (as written, the starts alone:
-// js/goblin/parts.js), kinds: their names, in order, keys: KIND_KEYS, refs }: the top of a tree over the
+// js/goblin/parts.js), kinds: their names, in order, keys: COPY_KEYS, refs }: the top of a tree over the
 // kinds' trees (TOP refs at most), in the kinds' order. (COPY=areas: version 2, no kinds.)
 // A ref: [bbox, at, length, summary, level, big(, base, dirBase(, names))]. names, in
 // kinds.json's tree: the kinds under it, [first, last] (version 3, #442). at: from base (a
@@ -104,9 +104,21 @@ fn utf16_len(s: &str) -> usize {
 /// js/goblin/kinds.js KEYS: OSM's primary-feature keys and a few more (#383), written in
 /// kinds.json for the reader.
 pub(crate) const KIND_KEYS: [&str; 65] = ["amenity", "shop", "tourism", "leisure", "office", "craft", "healthcare", "club", "historic", "sport", "emergency", "public_transport", "man_made", "military", "landuse", "natural", "waterway", "boundary", "route", "aeroway", "piste:type", "golf", "power", "barrier", "aerialway", "building", "geological", "highway", "place", "railway", "telecom", "water", "site", "playground", "attraction", "traffic_calming", "education", "restriction", "indoor", "seamark:type", "advertising", "manhole", "climbing", "entrance", "industrial", "cycleway", "disc_golf", "roller_coaster", "traffic_sign", "area:highway", "cemetery", "residential", "ceremonial_gate", "pipeline", "allotments", "community_centre", "animal", "memorial", "elevator", "junction", "marker", "utility", "police", "crossing", "ford"];
-/// A record's kinds: each of KIND_KEYS it has (#442), "~" if none.
+/// js/goblin/kinds.js COPY_KEYS: the keys the copy's kinds are of: KIND_KEYS, which say
+/// what a thing is, and a street's bike lanes by its sides.
+pub(crate) const COPY_KEYS: [&str; KIND_KEYS.len() + 3] = {
+    let mut out = [""; KIND_KEYS.len() + 3];
+    let mut i = 0;
+    while i < KIND_KEYS.len() {
+        out[i] = KIND_KEYS[i];
+        i += 1;
+    }
+    [out[i], out[i + 1], out[i + 2]] = ["cycleway:both", "cycleway:left", "cycleway:right"];
+    out
+};
+/// A record's kinds: each of COPY_KEYS it has (#442), "~" if none.
 fn kinds_of(r: &Rec) -> Vec<String> {
-    let out: Vec<String> = KIND_KEYS.iter().filter_map(|k| r.tag(k).map(|v| format!("{k}={v}"))).collect();
+    let out: Vec<String> = COPY_KEYS.iter().filter_map(|k| r.tag(k).map(|v| format!("{k}={v}"))).collect();
     if out.is_empty() { vec!["~".into()] } else { out }
 }
 /// The themes it holds whole: poi, land and routes.
@@ -119,19 +131,35 @@ fn whole_theme(th: usize) -> bool {
 /// A query whose kinds are all of these reads none of that theme's tiles: the seamarks
 /// on bridges, buildings and beacons, not every road, building and small point in the
 /// box. Set once, in run; none for the named areas' copy, or from a themed before it.
-static COVERS: std::sync::OnceLock<[Vec<&'static str>; 7]> = std::sync::OnceLock::new();
-fn covers_of(index: &Value, cover_max: f64) -> [Vec<&'static str>; 7] {
-    let mut out: [Vec<&'static str>; 7] = Default::default();
+/// And whatever their weight, COVER_ALWAYS's keys, and COVER_VALUES's values of a key too
+/// common to hold ("highway=cycleway" in the list, #993): a query reads none of the theme's
+/// tiles for these either, if it asks for no other value of the key (js/goblin/kinds.js
+/// coveredBy).
+static COVERS: std::sync::OnceLock<[Vec<String>; 7]> = std::sync::OnceLock::new();
+const COVER_ALWAYS: [&str; 2] = ["railway", "public_transport"];
+const BIKE_LANES: &[&str] = &["lane", "track", "opposite_lane", "opposite_track"];
+const COVER_VALUES: [(&str, &[&str]); 5] = [
+    ("highway", &["cycleway", "steps", "pedestrian", "bus_stop", "traffic_signals", "street_lamp"]),
+    ("cycleway", BIKE_LANES),
+    ("cycleway:both", BIKE_LANES),
+    ("cycleway:left", BIKE_LANES),
+    ("cycleway:right", BIKE_LANES),
+];
+fn covers_of(index: &Value, cover_max: f64) -> [Vec<String>; 7] {
+    let mut out: [Vec<String>; 7] = Default::default();
     for th in crate::themed::COVERABLE {
         let t = &index["kindKeys"][crate::themes::THEMES[th]];
         let total = t["total"].as_f64().unwrap_or(0.0);
-        if total <= 0.0 {
+        if total <= 0.0 || cover_max <= 0.0 {
             continue;
         }
-        for k in KIND_KEYS {
+        for k in COPY_KEYS {
             let w = t["keys"][k].as_f64().unwrap_or(0.0);
-            if w > 0.0 && w <= cover_max * total {
-                out[th].push(k);
+            if w > 0.0 && (w <= cover_max * total || COVER_ALWAYS.contains(&k)) {
+                out[th].push(k.into());
+            } else if w > 0.0 {
+                let values = COVER_VALUES.iter().filter(|(of, _)| *of == k).flat_map(|(_, vs)| *vs);
+                out[th].extend(values.map(|v| format!("{k}={v}")));
             }
         }
     }
@@ -153,12 +181,19 @@ fn widen_of(dir: &str, widen_max: f64) -> FxHashSet<String> {
 fn widened(r: &Rec) -> bool {
     WIDEN.get().is_some_and(|w| !w.is_empty() && r.tags.iter().any(|(k, _)| w.contains(k.as_str())))
 }
-fn covered(th: usize) -> &'static [&'static str] {
+fn covered(th: usize) -> &'static [String] {
     COVERS.get().map_or(&[], |c| c[th].as_slice())
+}
+/// Of a covered key, or value.
+fn covers_tag(cov: &[String], k: &str, v: &str) -> bool {
+    cov.iter().any(|c| c == k || c.strip_prefix(k).and_then(|c| c.strip_prefix('=')) == Some(v))
 }
 fn in_kinds(r: &Rec) -> bool {
     let th = theme_of(r);
-    whole_theme(th) || covered(th).iter().any(|k| r.tag(k).is_some()) || widened(r)
+    whole_theme(th) || widened(r) || {
+        let cov = covered(th);
+        COPY_KEYS.iter().any(|k| r.tag(k).is_some_and(|v| covers_tag(cov, k, v)))
+    }
 }
 /// The kinds it's filed under: each of its kinds (kinds_of); one of a theme held in
 /// part (covers), those of the theme's covered keys alone (a road that's a bridge too,
@@ -169,7 +204,7 @@ pub fn filed_kinds(r: &Rec) -> Vec<String> {
         return kinds_of(r);
     }
     let cov = covered(th);
-    let out: Vec<String> = KIND_KEYS.iter().filter(|k| cov.contains(k)).filter_map(|k| r.tag(k).map(|v| format!("{k}={v}"))).collect();
+    let out: Vec<String> = COPY_KEYS.iter().filter_map(|k| r.tag(k).filter(|v| covers_tag(cov, k, v)).map(|v| format!("{k}={v}"))).collect();
     if out.is_empty() { vec!["~".into()] } else { out }
 }
 
@@ -572,7 +607,7 @@ fn compact_json(out: &mut String, s: &Summary, rest: bool) {
     let mut with;
     let s = if rest {
         with = s.clone();
-        for k in KIND_KEYS {
+        for k in COPY_KEYS {
             if !s.2.iter().any(|(x, _)| x == k) {
                 with.2.push((k.to_string(), vec![E(V::N, [s.0, s.1, s.0, s.1])]));
             }
@@ -582,8 +617,8 @@ fn compact_json(out: &mut String, s: &Summary, rest: bool) {
         s
     };
     // (rest: the keys of no value but "some value", not written: their bits, after.)
-    // (But the kinds' keys, KIND_KEYS: a ref without one is passed over.)
-    let unlisted = |k: &str, es: &[E]| rest && !KIND_KEYS.contains(&k) && es.iter().all(|e| !matches!(e.0, V::S(_)));
+    // (But the kinds' keys, COPY_KEYS: a ref without one is passed over.)
+    let unlisted = |k: &str, es: &[E]| rest && !COPY_KEYS.contains(&k) && es.iter().all(|e| !matches!(e.0, V::S(_)));
     let mut some = [0i64; 4];
     let mut any = false;
     let mut same: Vec<(String, Vec<&str>)> = Vec::new();
@@ -1321,7 +1356,7 @@ fn made(list: Vec<Line>, keys: Option<&HashSet<String>>, cap_block: usize, tags:
                 if k.starts_with('@') {
                     continue;
                 }
-                let here = if KIND_KEYS.contains(&k.as_str()) && {
+                let here = if COPY_KEYS.contains(&k.as_str()) && {
                     own.clear();
                     own.push_str(k);
                     own.push('=');
@@ -1548,7 +1583,7 @@ pub fn run(src: &str, dir: &str) {
     for th in crate::themed::COVERABLE.into_iter().filter(|_| kinds_too) {
         let t = &index["kindKeys"][crate::themes::THEMES[th]];
         let total = t["total"].as_f64().unwrap_or(0.0);
-        let held: f64 = covers[th].iter().map(|k| t["keys"][*k].as_f64().unwrap_or(0.0)).sum();
+        let held: f64 = covers[th].iter().map(|k| t["keys"][k.as_str()].as_f64().unwrap_or(0.0)).sum();
         if total > 0.0 {
             eprintln!("covers: {}: {} keys, at most {:.1}% of its weight ({}), {:.1}% in all", crate::themes::THEMES[th], covers[th].len(), 100.0 * cover_max, covers[th].join(" "), 100.0 * held / total);
         }
@@ -1659,7 +1694,7 @@ struct Finish<'a> {
     jobs: usize,
     part_max: u64,
     keys: &'a Option<std::collections::HashSet<String>>,
-    covers: &'a [Vec<&'static str>; 7],
+    covers: &'a [Vec<String>; 7],
     started: std::time::Instant,
 }
 
@@ -1861,9 +1896,9 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
         kj.push(':');
         js_json(&mut kj, &Value::Array(order.iter().map(|&k| Value::String(names[k].clone())).collect()));
         kj.push(',');
-        // (And the keys they're of, KIND_KEYS: the reader's, js/goblin/kinds.js, from here.)
+        // (And the keys they're of, COPY_KEYS: the reader's, js/goblin/kinds.js, from here.)
         kj.push_str("\"keys\":");
-        js_json(&mut kj, &Value::Array(KIND_KEYS.iter().map(|k| Value::String(k.to_string())).collect()));
+        js_json(&mut kj, &Value::Array(COPY_KEYS.iter().map(|k| Value::String(k.to_string())).collect()));
         kj.push(',');
         // (And the themes it holds some of, by the keys it holds them for, #752: covers.)
         let mut cv = Map::new();

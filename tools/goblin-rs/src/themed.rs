@@ -101,7 +101,7 @@ pub struct Converted {
     /// block, its place + 1 in a theme in blocks, or its piece's in poi; 0, neither.
     pub ids: [Vec<(i64, u8, u32)>; 2],
     /// The weight (weight_of) of the records of each theme the by-kind copy leaves out
-    /// (COVERABLE) that have each of its kinds' keys (KIND_KEYS), and of them all (the
+    /// (COVERABLE) that have each of its kinds' keys (COPY_KEYS), and of them all (the
     /// last): for goblin-rs kinds, which copies those of the rare keys too (#752).
     pub kind_weights: KindWeights,
     /// Each key's records: in the themes the by-kind copy holds whole (poi, land, routes)
@@ -375,17 +375,17 @@ pub fn big_json(list: &[(&BigEntry, i64)]) -> String {
 /// The themes the by-kind copy holds only some of (kinds.rs covers, #752): buildings,
 /// points and roads. (addresses: none has a kind's key, else it's poi.)
 pub const COVERABLE: [usize; 3] = [1, 3, 5];
-pub type KindWeights = [[u64; crate::kinds::KIND_KEYS.len() + 1]; 7];
+pub type KindWeights = [[u64; crate::kinds::COPY_KEYS.len() + 1]; 7];
 fn kind_weights(records: &[Rec]) -> KindWeights {
-    let mut w: KindWeights = [[0; crate::kinds::KIND_KEYS.len() + 1]; 7];
+    let mut w: KindWeights = [[0; crate::kinds::COPY_KEYS.len() + 1]; 7];
     for r in records {
         let th = theme_of(r);
         if !COVERABLE.contains(&th) {
             continue;
         }
         let n = crate::themes::weight_of(r) as u64;
-        w[th][crate::kinds::KIND_KEYS.len()] += n;
-        for (i, k) in crate::kinds::KIND_KEYS.iter().enumerate() {
+        w[th][crate::kinds::COPY_KEYS.len()] += n;
+        for (i, k) in crate::kinds::COPY_KEYS.iter().enumerate() {
             if r.tag(k).is_some() {
                 w[th][i] += n;
             }
@@ -428,12 +428,12 @@ fn key_counts_json(c: &FxHashMap<String, [u64; 2]>) -> Vec<u8> {
 fn kind_keys_json(w: &KindWeights) -> Value {
     let mut o = Map::new();
     for th in COVERABLE {
-        let total = w[th][crate::kinds::KIND_KEYS.len()];
+        let total = w[th][crate::kinds::COPY_KEYS.len()];
         if total == 0 {
             continue;
         }
         let mut keys = Map::new();
-        for (i, k) in crate::kinds::KIND_KEYS.iter().enumerate() {
+        for (i, k) in crate::kinds::COPY_KEYS.iter().enumerate() {
             if w[th][i] > 0 {
                 keys.insert((*k).into(), w[th][i].into());
             }
@@ -880,7 +880,7 @@ pub fn run(src: &str, out: &str) {
     let mut fh = std::io::BufWriter::new(std::fs::File::create(format!("{out}/tiles.0.pack")).unwrap());
     let (mut offset, mut heads, mut big_bytes) = (0usize, 0usize, 0usize);
     let mut per_theme = [0usize; 7];
-    let mut kind_weights_all: KindWeights = [[0; crate::kinds::KIND_KEYS.len() + 1]; 7];
+    let mut kind_weights_all: KindWeights = [[0; crate::kinds::COPY_KEYS.len() + 1]; 7];
     let mut key_counts_all: FxHashMap<String, [u64; 2]> = FxHashMap::default();
     // (Its heads' tallies, #585: TALLIES, for goblin-rs columns' exact counts. Beside the
     // packs' folder, not in it: not uploaded.)
