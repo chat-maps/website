@@ -335,11 +335,19 @@ export function roadLength(g) {
  *  next to each other as one box. */
 export function cover(g, [w, s, e, n], has, k = 16) {
   const dx = (e - w) / k || 1e-9, dy = (n - s) / k || 1e-9, on = new Uint8Array(k * k);
-  const mark = (x, y) => { const i = Math.min(k - 1, Math.max(0, Math.floor((x - w) / dx))), j = Math.min(k - 1, Math.max(0, Math.floor((y - s) / dy))); on[j * k + i] = 1; };
+  // (Each edge row by row, every cell it crosses there: points along it skipped a cell whose
+  // corner it clips, and the places in that, #1064. A cell on its line, both sides: EDGE.)
+  const EDGE = 1e-6, at = (v) => Math.min(k - 1, Math.max(0, Math.floor(v)));
   const { polys } = partsOf(g);
   for (const rings of polys) for (const r of rings) for (let a = 1; a < r.length; a++) {
-    const [x0, y0] = r[a - 1], [x1, y1] = r[a], steps = Math.ceil(Math.max(Math.abs(x1 - x0) / dx, Math.abs(y1 - y0) / dy) * 2) || 1;
-    for (let t = 0; t <= steps; t++) mark(x0 + ((x1 - x0) * t) / steps, y0 + ((y1 - y0) * t) / steps);
+    // (In cells, from the lower end up.)
+    const p = r[a - 1][1] <= r[a][1] ? a - 1 : a, q = 2 * a - 1 - p;
+    const x0 = (r[p][0] - w) / dx, y0 = (r[p][1] - s) / dy, x1 = (r[q][0] - w) / dx, y1 = (r[q][1] - s) / dy;
+    const xAt = (y) => (y <= y0 ? x0 : y >= y1 ? x1 : x0 + ((x1 - x0) * (y - y0)) / (y1 - y0));
+    for (let j = at(y0 - EDGE), last = at(y1 + EDGE); j <= last; j++) {
+      const flat = y1 - y0 < EDGE, u = flat ? x0 : xAt(j), v = flat ? x1 : xAt(j + 1);
+      for (let i = at(Math.min(u, v) - EDGE), to = at(Math.max(u, v) + EDGE); i <= to; i++) on[j * k + i] = 1;
+    }
   }
   const out = [];
   for (let j = 0; j < k; j++) {
