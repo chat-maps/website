@@ -95,11 +95,13 @@ test("the real site builds, and leaves out what .assetsignore lists", async () =
 test("the SQL page loads its hashed bundle, which starts its workers' bundles (#793)", async () => {
   const dir = site({
     ...FILES,
-    "sql.html": '<body>\n<script type="module" src="/js/sqlpage/sql.js"></script>\n</body>\n',
+    "sql.html": '<head>\n<link rel="stylesheet" href="/css/sql.css">\n</head>\n<body>\n<script type="module" src="/js/sqlpage/sql.js"></script>\n</body>\n',
     "js/sqlpage/sql.js": 'import { x } from "../sql/tables.js";\nnew Worker(new URL("../sql/reader.js", import.meta.url), { type: "module" }); new Worker(new URL("../sql/db.js", import.meta.url), { type: "module" }); x();\n',
+    "css/sql.css": "body { margin: 0 }\n",
+    "js/goblin/zstddec.wasm": "wasm",
     "js/sql/tables.js": "export const x = () => 1;\n",
     "js/sql/reader.js": 'import { pool } from "../goblin/namesdecode.js";\npool();\n',
-    "js/sql/db.js": 'import sqlite from "https://cdn.example/sqlite.mjs";\nimport { x } from "./tables.js";\nsqlite(x);\n',
+    "js/sql/db.js": 'import sqlite from "https://cdn.example/dist/index.mjs";\nimport { x } from "./tables.js";\nsqlite(x);\n',
     "js/goblin/namesdecode.js": 'export const pool = () => new Worker(new URL("namesdecoder.js", import.meta.url), { type: "module" });\n',
     "js/goblin/namesdecoder.js": 'const wasm = new URL("zstddec.wasm", import.meta.url);\nself.onmessage = () => postMessage(String(wasm));\n',
   });
@@ -113,10 +115,18 @@ test("the SQL page loads its hashed bundle, which starts its workers' bundles (#
   assert.ok(code(sql).includes(`new URL("../sql/${db.split("/").pop()}",import.meta.url)`));
   assert.ok(code(reader).includes(`new URL("../goblin/${dec.split("/").pop()}",import.meta.url)`));
   // (The decoder beside its wasm; SQLite from its CDN, not bundled.)
-  assert.ok(code(dec).includes('new URL("zstddec.wasm",import.meta.url)'));
-  assert.ok(code(db).includes("https://cdn.example/sqlite.mjs"));
+  const css = file(/^css\/sql\.[A-Z0-9]{8}\.css$/), zstd = file(/^js\/goblin\/zstddec\.[A-Z0-9]{8}\.wasm$/);
+  assert.ok(code(dec).includes(`new URL("${zstd.split("/").pop()}",import.meta.url)`));
+  assert.equal(code(css), "body { margin: 0 }\n");
+  assert.equal(code(zstd), "wasm");
+  // (Its stylesheet by its hashed name; what its workers load asked for with the page, #1002.)
+  const html = code("sql.html");
+  assert.ok(html.includes(`<link rel="stylesheet" href="/${css}">`) && !html.includes("/css/sql.css"));
+  for (const f of [reader, db, dec]) assert.ok(html.includes(`<link rel="modulepreload" href="/${f}">`), f);
+  for (const u of [`/${zstd}`, "https://cdn.example/dist/sqlite3.wasm"]) assert.ok(html.includes(`<link rel="preload" as="fetch" crossorigin href="${u}">`), u);
+  assert.ok(code(db).includes("https://cdn.example/dist/index.mjs"));
   // Kept for good, and the decoder's bundle cross-origin isolated as the rest of js/sql/.
   const headers = code("_headers");
-  for (const f of [sql, reader, db, dec]) assert.ok(headers.includes(`/${f}\n  Cache-Control: public, max-age=31536000, immutable`), f);
+  for (const f of [sql, reader, db, dec, css, zstd]) assert.ok(headers.includes(`/${f}\n  Cache-Control: public, max-age=31536000, immutable`), f);
   assert.ok(headers.includes(`/${dec}\n  Cross-Origin-Opener-Policy: same-origin\n  Cross-Origin-Embedder-Policy: require-corp`));
 });

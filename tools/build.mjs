@@ -9,7 +9,9 @@
 // code from two builds. Everything else is checked on every visit, as before.
 // The SQL page (sql.html) the same way (#793): its code (js/sqlpage/sql.<hash>.js), its two
 // workers (js/sql/reader.<hash>.js, js/sql/db.<hash>.js) and the name index's decoders
-// (js/goblin/namesdecoder.<hash>.js, beside the zstd wasm it loads), each one file.
+// (js/goblin/namesdecoder.<hash>.js, beside the zstd wasm it loads), each one file. Its
+// stylesheet and that wasm have hashed names too, and sql.html says early what its workers
+// will load (#1002).
 // It also makes the SQL page cross-origin isolated: see below.
 //
 // Runs after deps.mjs, from `npm ci` / `npm install` (package.json
@@ -20,6 +22,7 @@
 //   node tools/build.mjs [out]      (default dist/)
 
 import { build as esbuild } from "esbuild";
+import { createHash } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -49,6 +52,8 @@ const SQL = [
   { entry: "js/sql/db.js" },
   { entry: "js/sqlpage/sql.js", starts: [["js/sqlpage/sql.js", 'new URL("../sql/reader.js", import.meta.url)', "js/sql/reader.js"], ["js/sqlpage/sql.js", 'new URL("../sql/db.js", import.meta.url)', "js/sql/db.js"]] },
 ];
+// Files it loads as they are, each copied to a name with its hash: the page or bundles name that.
+const SQL_CSS = "css/sql.css", ZSTD = "js/goblin/zstddec.wasm";
 
 // .assetsignore's patterns, the few forms it uses: "dir/", "path", "# comment".
 export function ignored(root) {
@@ -142,6 +147,14 @@ export async function buildSite({ root = ROOT, out = join(root, "dist") } = {}) 
 // The SQL page's bundles (SQL), and sql.html made to load its; the files written.
 async function buildSql(common, out, outputs) {
   const root = common.absWorkingDir, made = {}, files = [];
+  const hashed = (path) => {
+    const bytes = readFileSync(join(root, path)), dot = path.lastIndexOf(".");
+    const to = `${path.slice(0, dot)}.${createHash("sha256").update(bytes).digest("hex").slice(0, 8).toUpperCase()}${path.slice(dot)}`;
+    writeFileSync(join(out, to), bytes);
+    files.push(to);
+    return to;
+  };
+  const css = hashed(SQL_CSS), zstd = hashed(ZSTD), nameOf = (path) => path.split("/").pop();
   for (const b of SQL) {
     const dir = b.entry.slice(0, b.entry.lastIndexOf("/"));
     const starts = b.starts || [];
@@ -151,8 +164,10 @@ async function buildSql(common, out, outputs) {
         p.onLoad({ filter: /\.js$/ }, async (args) => {
           const path = relative(root, args.path).split(sep).join("/");
           const mine = starts.filter(([f]) => f === path);
-          if (!mine.length) return undefined;
           let code = readFileSync(args.path, "utf8");
+          const wasm = `${nameOf(ZSTD)}", import.meta.url)`;
+          if (!mine.length && !code.includes(wasm)) return undefined;
+          code = code.replaceAll(wasm, `${nameOf(zstd)}", import.meta.url)`);
           for (const [, url, worker] of mine) {
             if (code.split(url).length !== 2) throw new Error(`build: ${path} should start its worker exactly once, as ${url}`);
             // (From the bundle's folder, where import.meta.url then is.)
@@ -171,7 +186,17 @@ async function buildSql(common, out, outputs) {
   const html = readFileSync(page, "utf8");
   const tag = '<script type="module" src="/js/sqlpage/sql.js"></script>';
   if (html.split(tag).length !== 2) throw new Error(`build: ${SQL_PAGE} should load js/sqlpage/sql.js exactly once, as ${tag}`);
-  writeFileSync(page, html.replace(tag, `<script type="module" src="/${made["js/sqlpage/sql.js"]}"></script>`));
+  const sheet = `<link rel="stylesheet" href="/${SQL_CSS}">`;
+  if (html.split(sheet).length !== 2) throw new Error(`build: ${SQL_PAGE} should load ${SQL_CSS} exactly once, as ${sheet}`);
+  // What its workers will load, asked for with the page, not once its code has run: their
+  // code, and the wasm of the zstd decoder and of SQLite (beside the module db.js imports).
+  const sqlite = /from "(https:[^"]*\/)index\.mjs"/.exec(readFileSync(join(root, "js/sql/db.js"), "utf8"));
+  const early = [
+    ...["js/sql/reader.js", "js/sql/db.js", "js/goblin/namesdecoder.js"].map((f) => `<link rel="modulepreload" href="/${made[f]}">`),
+    ...[`/${zstd}`, ...(sqlite ? [`${sqlite[1]}sqlite3.wasm`] : [])].map((u) => `<link rel="preload" as="fetch" crossorigin href="${u}">`),
+  ];
+  writeFileSync(page, html.replace(tag, `<script type="module" src="/${made["js/sqlpage/sql.js"]}"></script>`)
+    .replace(sheet, [...early, `<link rel="stylesheet" href="/${css}">`].join("\n")));
   return files;
 }
 
