@@ -64,8 +64,9 @@
 //   its place's CAP_KM2: not a province of the same name). A row's town: the smallest
 //   town's area it's in; else (outside every one: a township's farms) the town it's
 //   nearest as a share of how far that town's name reaches (reach: a city's 20 km, a
-//   hamlet's 1.5 km), else the nearest. Ids in the order of their z12 cells' Morton codes:
-//   a town's neighbours' rows are near its own. What a suggestion says of it (in, near, how
+//   hamlet's 1.5 km), else the nearest. Its id: from its place and its OSM ID
+//   (town_number, #1084), so a town added or deleted leaves the others', and their rows, as
+//   they were; a town's neighbours' rows are near its own. What a suggestion says of it (in, near, how
 //   far) is the reader's to work out.
 // - A tiers table in place of the top table: for each map cell at TIER_ZOOMS (z2, a
 //   quarter of the planet, to z12, a town) and the start of a name's key (TIER_LETTERS of
@@ -995,7 +996,7 @@ fn town_id(r: &str) -> String {
     let t = TOWNS.get().unwrap();
     let r = body(r);
     let (x, y) = last_two_tabs(r);
-    t.of(int(&r[x + 1..y]), int(&r[y + 1..])).map(|i| base36(i as usize)).unwrap_or_default()
+    t.of(int(&r[x + 1..y]), int(&r[y + 1..])).map(|i| t.code(i)).unwrap_or_default()
 }
 /// Rows with their towns' ids put on (with a towns table), each found for itself: for rows
 /// at points of their own (addresses), with nothing more held.
@@ -1021,7 +1022,7 @@ fn with_towns(mut rows: Vec<String>) -> Vec<String> {
     let mut points: Vec<(i64, i64)> = rows.par_iter().map(|r| point(r)).collect();
     points.par_sort_unstable();
     points.dedup();
-    let ids: Vec<String> = points.par_iter().map(|&(x, y)| t.of(x, y).map(|i| base36(i as usize)).unwrap_or_default()).collect();
+    let ids: Vec<String> = points.par_iter().map(|&(x, y)| t.of(x, y).map(|i| t.code(i)).unwrap_or_default()).collect();
     rows.par_iter_mut().for_each(|r| {
         let id = &ids[points.binary_search(&point(r)).unwrap()];
         r.reserve_exact(TOWN_MARK.len_utf8() + id.len());
@@ -1379,6 +1380,8 @@ fn an_area(ty: Option<&str>) -> bool {
 
 /// A place node a row may be said to be in.
 struct Town {
+    /// Its node's ID in OSM.
+    id: i64,
     name: String,
     place: &'static str,
     x: i64,
@@ -1431,12 +1434,13 @@ fn address_of(number: &str, street: &str, street_first: bool) -> String {
 const TOWN_GRID: f64 = 0.1; // degrees
 struct Towns {
     list: Vec<Town>,
+    /// Each one's number (numbered), in order.
+    numbers: Vec<u64>,
     /// Each town's region and country (#561): their names, "" none.
     admins: Vec<[String; 2]>,
     /// Whether each town's country puts the street first in an address (#713).
     street_first: Vec<bool>,
     grid: FxHashMap<(i32, i32), Vec<u32>>,
-    width: usize,
     shapes: Vec<Shape>,
     shape_grid: FxHashMap<(i32, i32), Vec<u32>>,
 }
@@ -1577,21 +1581,48 @@ fn town_cell(x: i64, y: i64) -> (i32, i32) {
 fn town_cell_of(lon: f64, lat: f64) -> (i32, i32) {
     (libm::floor(lon / TOWN_GRID) as i32, libm::floor(lat / TOWN_GRID) as i32)
 }
-/// A point's z12 cell's Morton code (its x's and y's bits interleaved).
-fn morton(x: i64, y: i64) -> u64 {
-    let (cx, cy) = cell_xy(lon_u(x), lat_u(y), 12);
-    let spread = |v: u64| (0..12).fold(0u64, |a, i| a | ((v >> i) & 1) << (2 * i));
-    spread(cy as u64) << 1 | spread(cx as u64)
+/// A town's number (#1084), which its rows have and the towns table is keyed by: its z15
+/// cell's place on the curve (its column's and row's bits interleaved), so that neighbours'
+/// are near, times TOWN_IDS, plus its node's ID, less whole TOWN_IDSs. So it's the town's
+/// own: another added or deleted doesn't change it. (Its place among them all, as before,
+/// was every later town's, and so nearly every row's, to change.) One whose number an
+/// earlier ID has takes the next free (0.4% of the planet's, up to 7 on: only those can
+/// change with another). (TOWN_IDS: as many as TOWN_DIGITS digits of base 36
+/// have room for. Against five digits, the planet's before, seven are 1.5% of the index.)
+const TOWN_ZOOM: u32 = 15;
+const TOWN_IDS: u64 = 72;
+const TOWN_DIGITS: usize = 7;
+fn town_number(t: &Town) -> u64 {
+    let (cx, cy) = cell_xy(lon_u(t.x), lat_u(t.y), TOWN_ZOOM);
+    let spread = |v: u64| (0..TOWN_ZOOM).fold(0u64, |a, i| a | ((v >> i) & 1) << (2 * i));
+    (spread(cy as u64) << 1 | spread(cx as u64)) * TOWN_IDS + t.id.rem_euclid(TOWN_IDS as i64) as u64
+}
+/// The towns in their numbers' order, and the numbers.
+fn numbered(mut list: Vec<Town>) -> (Vec<Town>, Vec<u64>) {
+    // (One in two tiles, or mapped twice at a point: once.)
+    let same = |t: &Town| (t.x, t.y, t.name.clone(), t.place);
+    list.par_sort_by_cached_key(|t| (same(t), t.id));
+    list.dedup_by(|a, b| same(a) == same(b));
+    // (By ID: one mapped later doesn't take an older one's.)
+    list.par_sort_by_key(|t| t.id);
+    let mut taken = FxHashSet::default();
+    let mut with: Vec<(u64, Town)> = list.into_iter().map(|t| {
+        let mut n = town_number(&t);
+        while !taken.insert(n) {
+            n += 1;
+        }
+        (n, t)
+    }).collect();
+    with.par_sort_unstable_by_key(|t| t.0);
+    with.into_iter().map(|(n, t)| (t, n)).unzip()
 }
 impl Towns {
-    fn new(mut list: Vec<Town>, mut bnds: Vec<Bnd>, admins: Vec<Admin>) -> Self {
-        list.par_sort_unstable_by(|a, b| morton(a.x, a.y).cmp(&morton(b.x, b.y)).then_with(|| a.name.cmp(&b.name)).then(a.place.cmp(b.place)).then(a.x.cmp(&b.x)).then(a.y.cmp(&b.y)));
-        list.dedup_by(|a, b| a.name == b.name && a.place == b.place && a.x == b.x && a.y == b.y);
+    fn new(list: Vec<Town>, mut bnds: Vec<Bnd>, admins: Vec<Admin>) -> Self {
+        let (list, numbers) = numbered(list);
         let mut grid: FxHashMap<(i32, i32), Vec<u32>> = FxHashMap::default();
         for (i, t) in list.iter().enumerate() {
             grid.entry(town_cell(t.x, t.y)).or_default().push(i as u32);
         }
-        let width = base36(list.len().saturating_sub(1)).len();
         // Each town's area: of the boundaries of its name round it, the smallest (no bigger
         // than its CAP_KM2); a boundary, the area of one town (the first, by place, then id).
         bnds.par_sort_unstable_by(|a, b| a.name.cmp(&b.name).then(a.m2.total_cmp(&b.m2)).then_with(|| a.bbox.iter().zip(&b.bbox).fold(Ordering::Equal, |o, (p, q)| o.then(p.total_cmp(q)))));
@@ -1642,7 +1673,7 @@ impl Towns {
             }
         }
         let (admins, street_first) = admins_of(&list, &admins).into_iter().unzip();
-        Towns { list, admins, street_first, grid, width, shapes, shape_grid }
+        Towns { list, numbers, admins, street_first, grid, shapes, shape_grid }
     }
     /// A point's town: of those whose name reaches it, the nearest as a share of its reach;
     /// else the nearest within FAR_M; else none.
@@ -1681,10 +1712,14 @@ impl Towns {
         };
         best(reach("city"), true).or_else(|| best(FAR_M, false))
     }
-    /// The towns table's rows: id (base 36, `width` wide), name, place, point (its cell), region,
+    /// A town's number, as a row has it.
+    fn code(&self, i: u32) -> String {
+        base36(self.numbers[i as usize] as usize)
+    }
+    /// The towns table's rows: number (base 36, TOWN_DIGITS wide), name, place, point (its cell), region,
     /// country.
     fn rows(&self) -> Vec<String> {
-        self.list.iter().zip(&self.admins).enumerate().map(|(i, (t, [r, c]))| format!("{:0>w$}\t{}\t{}\t{}\t{}\t{r}\t{c}", base36(i), t.name, t.place, t.x, t.y, w = self.width)).collect()
+        self.list.iter().zip(&self.admins).enumerate().map(|(i, (t, [r, c]))| format!("{:0>w$}\t{}\t{}\t{}\t{}\t{r}\t{c}", self.code(i as u32), t.name, t.place, t.x, t.y, w = TOWN_DIGITS)).collect()
     }
 }
 /// Each town's region and country (#561): of each level's outlines, the smallest its point
@@ -1969,7 +2004,7 @@ fn towns_of(chunks: &[Tile], seen: &std::sync::Mutex<FxHashSet<(String, [u64; 4]
             continue;
         }
         let (x, y) = to_u(p[0], p[1]);
-        out.push(Town { name, place, x, y });
+        out.push(Town { id: r.id, name, place, x, y });
     }
     (out, bnds, admins)
 }
@@ -2048,7 +2083,7 @@ fn street_rows(addrs: &[String]) -> Vec<String> {
         let (cx, cy) = cell_corner(&k[..bar]);
         let street = if street == key_street(&k[bar + 1..]) { String::new() } else { street };
         let mid = &nums[nums.len() / 2];
-        let town = TOWNS.get().and_then(|t| t.of(mid.1, mid.2)).map(|i| base36(i as usize)).unwrap_or_default();
+        let town = TOWNS.get().and_then(|t| t.of(mid.1, mid.2).map(|i| t.code(i))).unwrap_or_default();
         let list: Vec<String> = nums.iter().map(|(n, x, y, id)| format!("{n},{},{},{id}", x - cx, y - cy)).collect();
         format!("{k}\t{street}\t{town}\t{}", list.join(" "))
     }).collect();
@@ -3335,7 +3370,9 @@ mod tests {
     }
     fn town(name: &str, place: &'static str, x: f64, y: f64) -> Town {
         let (x, y) = to_u(x, y);
-        Town { name: name.into(), place, x, y }
+        // (An ID of its own: from its name.)
+        let id = name.bytes().fold(7i64, |a, b| (a * 31 + b as i64) % 1_000_003);
+        Town { id, name: name.into(), place, x, y }
     }
     fn name_of(t: &Towns, x: f64, y: f64) -> Option<String> {
         let (x, y) = to_u(x, y);
@@ -3349,6 +3386,35 @@ mod tests {
         let s = Shape::new(0, &b);
         assert!(s.contains(0.2, 0.2) && s.contains(0.9, 0.5));
         assert!(!s.contains(0.5, 0.5) && !s.contains(1.2, 0.5) && !s.contains(0.5, -0.1));
+    }
+
+    /// (#1084.)
+    #[test]
+    fn a_town_s_number_is_its_own() {
+        let at = |id, name: &str, x: f64| Town { id, ..town(name, "hamlet", x, 43.45) };
+        let codes = |list: Vec<Town>| -> FxHashMap<String, String> {
+            let t = Towns::new(list, Vec::new(), Vec::new());
+            assert!(t.numbers.windows(2).all(|w| w[0] < w[1]));
+            assert!(t.rows().iter().all(|r| r.find('\t') == Some(TOWN_DIGITS)));
+            (0..t.list.len()).map(|i| (t.list[i].name.clone(), t.code(i as u32))).collect()
+        };
+        let old = || vec![at(5, "A", -80.5), at(6, "B", -80.4), at(7, "C", 151.2), at(8, "D", -80.5)];
+        let before = codes(old());
+        assert_eq!(before.len(), 4);
+        // One more, before most of them on the curve; and one of A's cell whose ID would give
+        // it A's number: the later ID's the next free, A's as it was.
+        let mut list = old();
+        list.insert(0, at(900, "E", -120.0));
+        list.insert(0, at(5 + TOWN_IDS as i64, "F", -80.5));
+        let after = codes(list);
+        assert_eq!(after.len(), 6);
+        assert!(before.iter().all(|(n, c)| after[n] == *c));
+        // One in two tiles: once.
+        let mut twice = old();
+        twice.extend(old());
+        assert_eq!(codes(twice), before);
+        // The last cell's last number: no wider than the rest.
+        assert!(base36(((1u64 << (2 * TOWN_ZOOM)) * TOWN_IDS + 100) as usize).len() <= TOWN_DIGITS);
     }
 
     #[test]
