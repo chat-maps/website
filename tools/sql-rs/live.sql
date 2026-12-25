@@ -38,6 +38,7 @@ select osm, name from pois where tags ->> 'wikidata' = 'Q243'
 
 select osm, name, geom from pois where tags ->> 'amenity' = 'cafe' and tags ->> 'brand' = 'Second Cup'
 
+-- differs: a key nothing has is an error to the JS engine, and no rows here
 select osm, name from pois where tags ->> 'no_such_key' = 'x'
 
 select osm, name from pois where tags ->> 'diplomatic' = 'consulate' and within(geom, 'Ontario')
@@ -59,3 +60,69 @@ select osm, name, tags from pois where tags ->> 'heritage' = '1' and within(geom
 select osm, name, tags from pois where tags ->> 'fountain' is not null and within(geom, 'Switzerland')
 
 select osm, name, size_m2 from pois where tags ->> 'wetland' = 'bog' and within(geom, 'Wales')
+
+-- (Places whose shapes are read where they reach, #719.)
+select osm, name from pois where tags ->> 'route' = 'bus' and intersects(shape, 'Guelph')
+
+select osm, name from pois where tags ->> 'boundary' = 'administrative' and intersects(shape, 'Guelph')
+
+select osm, name, geom from pois where tags ->> 'waterway' = 'river' and intersects(shape, 'Hamilton, Ontario')
+
+select osm, name from pois where tags ->> 'leisure' = 'park' and intersects(shape, 'Toronto')
+
+select osm, name from pois where tags ->> 'route' = 'train' and intersects(shape, 'Ontario')
+
+select osm, name from pois where tags ->> 'boundary' = 'national_park' and intersects(shape, 'Alberta')
+
+select osm, name, area(shape) from pois where tags ->> 'natural' = 'water' and tags ->> 'name' is not null and intersects(shape, 'Muskoka')
+
+select b.osm, count(*) from pois b, pois a where b.tags ->> 'aeroway' = 'aerodrome' and within(b.geom, 'Toronto') and a.tags ->> 'aeroway' = 'runway' and within(a.geom, b.shape) group by 1
+
+select osm, line_length(shape) from pois where tags ->> 'route' = 'ferry' and intersects(shape, 'Vancouver')
+
+select sum(line_length(shape)), sum(road_length(shape)), count(*) from pois where tags ->> 'highway' = 'motorway' and within(geom, 'Toronto')
+
+select area(outline('Ontario')), centroid(outline('Ontario')), area(hull(outline('Canada')))
+
+-- names, addresses and crossings.
+select * from names where name = 'Tim Hortons' and within(geom, 'Toronto')
+
+select region, count(*) n from names where name = 'Tim Hortons' and country = 'Canada' group by 1 order by n desc, 1
+
+select name, alias, alias_key, osm, kind, town, region, country from names where alias = 'MoMA'
+
+select name, osm, town, country, popularity from names where name like 'eiffel tower%' order by popularity desc, osm
+
+select name, osm from names where name like '%public library%' and within(geom, 'Ohio')
+
+select name, osm, country from names where name = '東京タワー' or name = 'Σταθμός Λαρίσης' or name like 'münchen haupt%'
+
+select * from addresses where number = '10' and street = 'Downing Street'
+
+select number, street, city, osm, kind from addresses where number = '221B' and street like 'baker%'
+
+select number, street, osm from addresses where street = 'Queen Street West' and within(geom, 'Toronto')
+
+select kind, count(*) from addresses where within(geom, 'Guelph') group by 1
+
+select number, street, town from addresses where number = '1600' and within(geom, 'Washington, District of Columbia')
+
+select number from addresses where number = '10' and within(geom, 'Ontario')
+
+select * from crossings where a like 'king%' and b like 'weber%' and within(geom, 'Waterloo, Ontario')
+
+select a, b, town, region from crossings where a = 'King Street West' and within(geom, 'Toronto')
+
+select a, b, geom from crossings where b like 'yonge%' and within(geom, 'Toronto')
+
+select a, b, town, country from crossings where a = 'Hollywood Boulevard' and b = 'Vine Street'
+
+select a, b from crossings where (a like 'queen%' or b like 'queen%') and within(geom, 'Guelph') order by a, b
+
+select a from crossings
+
+select name, osm from names where name = 'Main Street' and within(geom, 'Vermont') limit 5
+
+select name from names where name like 'springfield%' and kind = 'place=city' order by name, osm
+
+select x.name, p.osm from names x join pois p on p.osm = x.osm and p.tags ->> 'amenity' = 'library' and within(p.geom, 'Guelph') where x.name like '%library%' and within(x.geom, 'Guelph')

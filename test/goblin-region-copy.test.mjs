@@ -54,6 +54,19 @@ test("region: a cut's by-kind copy, the region's blocks only, read as the build'
       assert.ok(ids(b).length > 0);
       assert.deepEqual(ids(b), ids(a), JSON.stringify(q.bbox));
     }
+    // Biggest first (#1058): by the cut's copy, as the build's in the region, not null.
+    globalThis.onmessage ??= null; // (reader.js is a worker: it sets its own)
+    globalThis.postMessage ??= () => {};
+    const { sizeOf } = await import("../js/sql/reader.js");
+    for (const q of [{ bbox: region, filter: layerFilter({ tags: { leisure: "park" } }) }, { bbox: [-90, 30, -80.2, 43.6], filter: layerFilter({ tags: { leisure: "park" } }) }]) {
+      const inRegion = { ...q, bbox: [Math.max(q.bbox[0], region[0]), Math.max(q.bbox[1], region[1]), Math.min(q.bbox[2], region[2]), Math.min(q.bbox[3], region[3])], points: true };
+      const walk = await part.biggest({ ...q, points: true }, sizeOf);
+      assert.ok(walk, "a walk on the cut");
+      const want = (await all.query(inRegion)).features.map((f) => [sizeOf(f), f.id]).sort((x, y) => y[0] - x[0]).slice(0, 5);
+      const got = (await walk.next(5)).features.map((f) => [sizeOf(f), f.id]);
+      assert.deepEqual(got.map(([n]) => n), want.map(([n]) => n), "the same sizes, biggest first");
+    }
+    assert.deepEqual((await (await part.biggest({ bbox: [0, 0, 1, 1], filter: layerFilter({ tags: { leisure: "park" } }) }, sizeOf)).next(5)).features, [], "outside the region");
     // (Its blocks are the build's: the cut's copy reads the region's alone.)
     const fullBlocks = JSON.parse(readFileSync(join(out, "kinds.json"))).refs.length;
     assert.ok(r.copy.blocks < 900 && fullBlocks > 0);

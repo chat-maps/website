@@ -3,9 +3,12 @@
 // which features lie under a click, for "what's here?" (right-click).
 
 import { formatLength, formatArea } from "../../shared/measure.js";
+import { tagLinks } from "../../shared/taglinks.js";
 
 export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 export const link = (href, text) => (/^https?:\/\//i.test(href) ? `<a href="${esc(href)}" target="_blank" rel="noopener">${esc(text)}</a>` : esc(text));
+// A tag's value, its links clickable.
+const valueHTML = (k, v) => tagLinks(k, v).map(({ text, href }) => (href ? link(href, text) : esc(text))).join("");
 export const humanize = (v) => { const s = String(v).replace(/_/g, " "); return s.charAt(0).toUpperCase() + s.slice(1); };
 
 /**
@@ -116,7 +119,7 @@ const ROWS = [
   ["inscription", (p) => p.inscription && esc(p.inscription)],
   ["hours", (p) => p.opening_hours && esc(p.opening_hours)],
   ["cuisine", (p) => p.cuisine && esc(p.cuisine.split(";").map(humanize).join(", "))],
-  ["website", (p) => { const w = p.website || p["contact:website"]; return w && link(w, w.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "")); }],
+  ["website", (p) => { const w = p.website || p["contact:website"]; return w && link(tagLinks("website", w)[0].href || w, w.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "")); }],
   ["phone", (p) => { const t = p.phone || p["contact:phone"]; return t && `<a href="tel:${esc(t.replace(/[^\d+]/g, ""))}">${esc(t)}</a>`; }],
   ["ref", (p, t) => p.ref && !String(t || "").includes(p.ref) && esc(p.ref)],
   ["routes", (p) => p.route_ref && esc(p.route_ref.replace(/;/g, ", "))],
@@ -133,6 +136,7 @@ const ROWS = [
   ["access", (p) => p.access && p.access !== "yes" && esc(p.access)],
   ["wheelchair", (p) => p.wheelchair && esc(p.wheelchair)],
   ["wikipedia", (p) => p.wikipedia && wikiLink(p.wikipedia)],
+  ["wikidata", (p) => p.wikidata && valueHTML("wikidata", p.wikidata)],
 ];
 
 // Rows that aren't one OSM tag under its own name: where they come from,
@@ -213,7 +217,7 @@ export function summaryHTML(s, { head = "", openTags = false } = {}) {
   const kind = s.title && s.kind && s.kind !== s.title ? `<div class="fi-kind">${esc(s.kind)}</div>` : "";
   const rows = s.rows.map(([k, v, from]) => `<tr><th${from ? ` class="derived" title="${esc(from)}"` : ""}>${esc(k)}</th><td>${v}</td></tr>`).join("");
   const osm = s.osm ? link(`https://www.openstreetmap.org/${s.osm.type}/${s.osm.id}`, `${s.osm.type} ${s.osm.id}`) : "";
-  const tags = s.tags.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join("");
+  const tags = s.tags.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${valueHTML(k, v)}</td></tr>`).join("");
   return `${head ? `<div class="fi-layer">${head}</div>` : ""}<div class="fi-title">${esc(title)}</div>${kind}`
     + (rows ? `<table class="fi-rows">${rows}</table>` : "")
     + `<details class="fi-tags"${openTags ? " open" : ""}><summary>all tags (${s.tags.length}) ${osm}</summary><table>${tags}</table></details>`;

@@ -5,12 +5,37 @@
 //
 // A file changed is one to upload: not at that path in BASE with those bytes. A piece (a
 // tile's theme, a block) changed is one BASE has nowhere: a block that only moved isn't.
+// "new" is the bytes BASE has nowhere, in any file: about what an edit has to cost, however
+// its files are cut. Its files' MB far above it: big files for small changes. Itself far
+// above what the edit says: something a whole build numbers, ranks or lists has moved.
 
 use serde_json::Value;
-use std::collections::{BTreeMap, HashMap};
-use std::path::Path;
+use std::collections::{BTreeMap, HashMap, HashSet};
+use rayon::prelude::*;
+use std::path::{Path, PathBuf};
+
+/// A file's bytes in runs of ~100, cut where the bytes say (a rolling hash), so that a run
+/// moved is the same run: each one's hash and length.
+fn runs(path: &Path) -> Vec<(u64, u32)> {
+    let b = std::fs::read(path).unwrap_or_else(|e| panic!("churn: {}: {e}", path.display()));
+    let (mut out, mut from, mut h) = (Vec::new(), 0, 0u64);
+    for (i, &x) in b.iter().enumerate() {
+        // (The last 64 bytes, each one's say shifted out after them.)
+        h = (h << 1).wrapping_add((x as u64 + 1).wrapping_mul(0x9e37_79b9_7f4a_7c15));
+        let n = i + 1 - from;
+        if n >= 1024 || n >= 32 && h >> 58 == 0 {
+            out.push((xxhash_rust::xxh3::xxh3_64(&b[from..=i]), n as u32));
+            from = i + 1;
+        }
+    }
+    if from < b.len() {
+        out.push((xxhash_rust::xxh3::xxh3_64(&b[from..]), (b.len() - from) as u32));
+    }
+    out
+}
 
 struct Build {
+    work: PathBuf,
     name: String,
     /// Path -> its sha256 and size.
     files: BTreeMap<String, (String, u64)>,
@@ -80,7 +105,7 @@ fn read(work: &str) -> Build {
             lists.push((name, vec![k[key].to_string()]));
         }
     }
-    Build { name: work.file_name().unwrap().to_string_lossy().into_owned(), files, tiles, blocks, lists }
+    Build { work: work.to_path_buf(), name: work.file_name().unwrap().to_string_lossy().into_owned(), files, tiles, blocks, lists }
 }
 
 /// How many of b's are none of a's (each of a's taken once).
@@ -98,7 +123,8 @@ fn new_in<T: Eq + std::hash::Hash>(a: impl Iterator<Item = T>, b: impl Iterator<
 }
 
 struct Diff {
-    files: Vec<(String, u64)>,
+    /// Each changed: its bytes, and how many of them are new.
+    files: Vec<(String, u64, u64)>,
     gone: usize,
     tiles: usize,
     pieces: BTreeMap<&'static str, usize>,
@@ -106,8 +132,11 @@ struct Diff {
     lists: Vec<String>,
 }
 
-fn diff(a: &Build, b: &Build) -> Diff {
-    let files = b.files.iter().filter(|(p, (sha, _))| a.files.get(*p).is_none_or(|f| f.0 != *sha)).map(|(p, (_, n))| (p.clone(), *n)).collect();
+fn diff(a: &Build, b: &Build, had: &HashSet<u64>) -> Diff {
+    let files = b.files.iter().filter(|(p, (sha, _))| a.files.get(*p).is_none_or(|f| f.0 != *sha)).collect::<Vec<_>>()
+        .into_par_iter()
+        .map(|(p, (_, n))| (p.clone(), *n, runs(&b.work.join(p)).iter().filter(|r| !had.contains(&r.0)).map(|r| r.1 as u64).sum()))
+        .collect();
     let gone = a.files.keys().filter(|p| !b.files.contains_key(*p)).count();
     let (mut tiles, mut pieces) = (0, BTreeMap::new());
     let none = Vec::new();
@@ -144,17 +173,18 @@ fn mb(n: u64) -> String {
 
 pub fn run(base: &str, works: &[String]) {
     let a = read(base);
+    let had: HashSet<u64> = a.files.keys().collect::<Vec<_>>().into_par_iter().flat_map_iter(|p| runs(&a.work.join(p)).into_iter().map(|r| r.0)).collect();
     let total: u64 = a.files.values().map(|f| f.1).sum();
     let count = |d: &Diff, f: &dyn Fn(&str) -> bool| d.blocks.iter().filter(|(n, _)| f(n)).fold((0, 0), |s, (_, x)| (s.0 + x.0, s.1 + x.1));
     println!("from {} ({} files, {} MB), what changed:", a.name, a.files.len(), mb(total));
-    println!("{:20} {:>9} {:>9} {:>6} {:>8} {:>12} {:>12}", "", "files", "MB", "tiles", "pieces", "by-kind", "names");
-    let diffs: Vec<(Build, Diff)> = works.iter().map(|w| { let b = read(w); let d = diff(&a, &b); (b, d) }).collect();
+    println!("{:20} {:>9} {:>9} {:>9} {:>6} {:>8} {:>12} {:>12}", "", "files", "MB", "new", "tiles", "pieces", "by-kind", "names");
+    let diffs: Vec<(Build, Diff)> = works.iter().map(|w| { let b = read(w); let d = diff(&a, &b, &had); (b, d) }).collect();
     let of = |x: (usize, usize)| format!("{}/{}", x.0, x.1);
     for (b, d) in &diffs {
         let size: u64 = d.files.iter().map(|f| f.1).sum();
         let copies = count(d, &|n| !n.starts_with("names'"));
         let names = count(d, &|n| n.starts_with("names'"));
-        println!("{:20} {:>9} {:>9} {:>6} {:>8} {:>12} {:>12}", b.name, of((d.files.len(), b.files.len())), mb(size), d.tiles, d.pieces.values().sum::<usize>(), of(copies), of(names));
+        println!("{:20} {:>9} {:>9} {:>9} {:>6} {:>8} {:>12} {:>12}", b.name, of((d.files.len(), b.files.len())), mb(size), format!("{:.3}", d.files.iter().map(|f| f.2).sum::<u64>() as f64 / 1e6), d.tiles, d.pieces.values().sum::<usize>(), of(copies), of(names));
     }
     for (b, d) in &diffs {
         println!("\n{}:{}", b.name, if d.files.is_empty() && d.gone == 0 { " the same, every file" } else { "" });
@@ -172,9 +202,9 @@ pub fn run(base: &str, works: &[String]) {
             println!("  files gone: {}", d.gone);
         }
         let mut files = d.files.clone();
-        files.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
-        for (p, n) in files.iter().take(12) {
-            println!("  {:>9} MB  {p}", format!("{:.3}", *n as f64 / 1e6));
+        files.sort_by(|a, b| b.2.cmp(&a.2).then(b.1.cmp(&a.1)).then(a.0.cmp(&b.0)));
+        for (p, n, new) in files.iter().take(12) {
+            println!("  {:>9} MB, {:>9} new  {p}", format!("{:.3}", *n as f64 / 1e6), format!("{:.3}", *new as f64 / 1e6));
         }
         if files.len() > 12 {
             println!("  and {} files more, {} MB", files.len() - 12, mb(files[12..].iter().map(|f| f.1).sum()));

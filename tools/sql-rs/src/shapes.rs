@@ -1,0 +1,644 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+//! The geometry functions (js/sql/geometry.js), on GeoJSON as the tables give it: the same
+//! sums in the same order, so the same answers.
+use crate::geometry::{polygons_area, Pt};
+use crate::jsmath::{self, hypot, round};
+use crate::outline::Outline;
+use serde::de::{Deserialize, Deserializer, SeqAccess, Visitor};
+use std::collections::HashMap;
+use std::f64::consts::PI;
+
+pub const R: f64 = 6371008.8;
+pub const RAD: f64 = PI / 180.0;
+
+// (jsmath's are for a lon's and lat's angles alone; past those, a circle's.)
+fn sin(x: f64) -> f64 {
+    if x.abs() < 2.3 { jsmath::sin(x) } else { libm::sin(x) }
+}
+fn cos(x: f64) -> f64 {
+    if x.abs() < 2.3 { jsmath::cos(x) } else { libm::cos(x) }
+}
+
+#[derive(Clone, Debug)]
+pub enum Shape {
+    Point(Pt),
+    Points(Vec<Pt>),
+    Line(Vec<Pt>),
+    Lines(Vec<Vec<Pt>>),
+    Polygon(Vec<Vec<Pt>>),
+    Polygons(Vec<Vec<Vec<Pt>>>),
+    Many(Vec<Shape>),
+    /// around()'s: its middle, and metres.
+    Around(Pt, f64),
+    /// Something else with a type: none of it a shape.
+    Other,
+}
+
+/// Coordinates, however deep.
+enum Nest {
+    N(f64),
+    P(Pt),
+    L(Vec<Pt>),
+    M(Vec<Nest>),
+}
+impl<'de> Deserialize<'de> for Nest {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Nest, D::Error> {
+        struct V;
+        impl<'de> Visitor<'de> for V {
+            type Value = Nest;
+            fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+                f.write_str("coordinates")
+            }
+            fn visit_f64<E>(self, v: f64) -> Result<Nest, E> {
+                Ok(Nest::N(v))
+            }
+            fn visit_i64<E>(self, v: i64) -> Result<Nest, E> {
+                Ok(Nest::N(v as f64))
+            }
+            fn visit_u64<E>(self, v: u64) -> Result<Nest, E> {
+                Ok(Nest::N(v as f64))
+            }
+            fn visit_seq<A: SeqAccess<'de>>(self, mut s: A) -> Result<Nest, A::Error> {
+                match s.next_element()? {
+                    None => Ok(Nest::M(Vec::new())),
+                    Some(Nest::N(x)) => {
+                        let y: f64 = s.next_element()?.ok_or_else(|| serde::de::Error::custom("a point of one number"))?;
+                        while s.next_element::<serde::de::IgnoredAny>()?.is_some() {}
+                        Ok(Nest::P([x, y]))
+                    }
+                    Some(Nest::P(p)) => {
+                        let mut l = vec![p];
+                        while let Some(p) = s.next_element::<Nest>()? {
+                            match p {
+                                Nest::P(p) => l.push(p),
+                                _ => return Err(serde::de::Error::custom("a line of more than points")),
+                            }
+                        }
+                        Ok(Nest::L(l))
+                    }
+                    Some(first) => {
+                        let mut l = vec![first];
+                        while let Some(x) = s.next_element()? {
+                            l.push(x);
+                        }
+                        Ok(Nest::M(l))
+                    }
+                }
+            }
+        }
+        d.deserialize_any(V)
+    }
+}
+impl Nest {
+    fn point(self) -> Option<Pt> {
+        if let Nest::P(p) = self { Some(p) } else { None }
+    }
+    fn line(self) -> Option<Vec<Pt>> {
+        match self {
+            Nest::L(l) => Some(l),
+            Nest::M(l) if l.is_empty() => Some(Vec::new()),
+            _ => None,
+        }
+    }
+    fn each<T>(self, of: impl Fn(Nest) -> Option<T>) -> Option<Vec<T>> {
+        if let Nest::M(l) = self { l.into_iter().map(of).collect() } else { None }
+    }
+}
+#[derive(serde::Deserialize)]
+struct Said {
+    #[serde(rename = "type")]
+    ty: String,
+    coordinates: Option<Nest>,
+    geometries: Option<Vec<Said>>,
+    metres: Option<f64>,
+}
+impl Said {
+    fn shape(self) -> Option<Shape> {
+        let c = self.coordinates;
+        Some(match self.ty.as_str() {
+            "Point" => Shape::Point(c?.point()?),
+            "MultiPoint" => Shape::Points(c?.line()?),
+            "LineString" => Shape::Line(c?.line()?),
+            "MultiLineString" => Shape::Lines(c?.each(Nest::line)?),
+            "Polygon" => Shape::Polygon(c?.each(Nest::line)?),
+            "MultiPolygon" => Shape::Polygons(c?.each(|p| p.each(Nest::line))?),
+            "GeometryCollection" => Shape::Many(self.geometries.unwrap_or_default().into_iter().filter_map(Said::shape).collect()),
+            "Around" => Shape::Around(c?.point()?, self.metres?),
+            _ => Shape::Other,
+        })
+    }
+}
+
+/// A shape's own points, lines and areas, whatever it's made of.
+#[derive(Default)]
+struct Parts<'a> {
+    points: Vec<Pt>,
+    lines: Vec<&'a Vec<Pt>>,
+    polys: Vec<&'a Vec<Vec<Pt>>>,
+}
+type Seg = [f64; 4];
+impl<'a> Parts<'a> {
+    fn add(&mut self, g: &'a Shape) {
+        match g {
+            Shape::Point(p) => self.points.push(*p),
+            Shape::Points(l) => self.points.extend(l),
+            Shape::Line(l) => self.lines.push(l),
+            Shape::Lines(l) => self.lines.extend(l),
+            Shape::Polygon(p) => self.polys.push(p),
+            Shape::Polygons(p) => self.polys.extend(p),
+            Shape::Many(gs) => gs.iter().for_each(|g| self.add(g)),
+            Shape::Around(..) | Shape::Other => {}
+        }
+    }
+    fn of(g: &'a Shape) -> Parts<'a> {
+        let mut p = Parts::default();
+        p.add(g);
+        p
+    }
+    /// Its lines, then its areas' rings.
+    fn all(&self) -> impl Iterator<Item = &'a Vec<Pt>> + '_ {
+        self.lines.iter().copied().chain(self.polys.iter().flat_map(|p| p.iter()))
+    }
+    fn bbox(&self) -> [f64; 4] {
+        let mut b = NO_BOX;
+        self.points.iter().chain(self.all().flatten()).for_each(|p| widen(&mut b, p));
+        b
+    }
+    fn segs(&self) -> Vec<Seg> {
+        self.all().flat_map(|l| l.windows(2).map(|w| [w[0][0], w[0][1], w[1][0], w[1][1]])).collect()
+    }
+    fn vertices(&self) -> impl Iterator<Item = &Pt> {
+        self.points.iter().chain(self.lines.iter().copied().flatten()).chain(self.polys.iter().filter_map(|p| p.first()).flatten())
+    }
+}
+pub const NO_BOX: [f64; 4] = [f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY];
+fn widen(b: &mut [f64; 4], p: &Pt) {
+    *b = [b[0].min(p[0]), b[1].min(p[1]), b[2].max(p[0]), b[3].max(p[1])];
+}
+fn apart(a: &[f64; 4], b: &[f64; 4]) -> bool {
+    a[0] > b[2] || b[0] > a[2] || a[1] > b[3] || b[1] > a[3]
+}
+fn degrees(d: f64) -> f64 {
+    (d * PI) / 180.0
+}
+/// Metres between two points along a line (js/shared/measure.js lineLength's).
+fn step(a: &Pt, b: &Pt) -> f64 {
+    let h = sin(degrees(b[1] - a[1]) / 2.0).powi(2) + cos(degrees(a[1])) * cos(degrees(b[1])) * sin(degrees(b[0] - a[0]) / 2.0).powi(2);
+    2.0 * R * libm::asin(h.sqrt().min(1.0))
+}
+fn line_metres(l: &[Pt]) -> f64 {
+    l.windows(2).fold(0.0, |m, w| m + step(&w[0], &w[1]))
+}
+/// Metres between two points (js/sql/tables.js metresBetween: its sums in another order).
+pub fn metres(a: &Pt, b: &Pt) -> f64 {
+    let h = sin(((b[1] - a[1]) * RAD) / 2.0).powi(2) + cos(a[1] * RAD) * cos(b[1] * RAD) * sin(((b[0] - a[0]) * RAD) / 2.0).powi(2);
+    2.0 * R * libm::asin(h.sqrt().min(1.0))
+}
+/// A point's place in or out of rings, even-odd.
+fn in_poly([x, y]: &Pt, rings: &[Vec<Pt>]) -> bool {
+    let mut odd = false;
+    for r in rings {
+        for i in 0..r.len() {
+            let ([xi, yi], [xj, yj]) = (r[i], r[if i == 0 { r.len() - 1 } else { i - 1 }]);
+            odd ^= (yi > *y) != (yj > *y) && *x < ((xj - xi) * (y - yi)) / (yj - yi) + xi;
+        }
+    }
+    odd
+}
+/// Whether two segments meet (touching counts).
+fn cross(s: &Seg, t: &Seg) -> bool {
+    let (a, b, c, d) = ([s[0], s[1]], [s[2], s[3]], [t[0], t[1]], [t[2], t[3]]);
+    let o = |p: Pt, q: Pt, r: Pt| {
+        let v = (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
+        if v > 0.0 { 1 } else if v < 0.0 { -1 } else { 0 }
+    };
+    let on = |p: Pt, q: Pt, r: Pt| p[0].min(q[0]) <= r[0] && r[0] <= p[0].max(q[0]) && p[1].min(q[1]) <= r[1] && r[1] <= p[1].max(q[1]);
+    let (o1, o2, o3, o4) = (o(a, b, c), o(a, b, d), o(c, d, a), o(c, d, b));
+    o1 != o2 && o3 != o4 || o1 == 0 && on(a, b, c) || o2 == 0 && on(a, b, d) || o3 == 0 && on(c, d, a) || o4 == 0 && on(c, d, b)
+}
+fn seg_box(s: &Seg) -> [f64; 4] {
+    [s[0].min(s[2]), s[1].min(s[3]), s[0].max(s[2]), s[1].max(s[3])]
+}
+
+/// A shape ready to test others against: its areas in bands, its edges (and points, edges of
+/// one spot) by where they are up and down.
+pub struct Prepared {
+    pub bbox: [f64; 4],
+    polys: Vec<Outline>,
+    vertices: Vec<Pt>,
+    segs: Vec<Seg>,
+    bands: Vec<Vec<u32>>,
+}
+impl Prepared {
+    pub fn new(g: &Shape) -> Prepared {
+        let p = Parts::of(g);
+        let bbox = p.bbox();
+        let mut segs = p.segs();
+        segs.extend(p.points.iter().map(|q| [q[0], q[1], q[0], q[1]]));
+        let mut out = Prepared { bbox, polys: p.polys.iter().map(|r| Outline::new(r)).collect(), vertices: p.vertices().copied().collect(), bands: vec![Vec::new(); (segs.len() / 4).clamp(1, 1024)], segs };
+        for k in 0..out.segs.len() {
+            let b = seg_box(&out.segs[k]);
+            for i in out.at(b[1])..=out.at(b[3]) {
+                out.bands[i].push(k as u32);
+            }
+        }
+        out
+    }
+    fn at(&self, y: f64) -> usize {
+        let h = (self.bbox[3] - self.bbox[1]) / self.bands.len() as f64;
+        if h > 0.0 { (((y - self.bbox[1]) / h).max(0.0) as usize).min(self.bands.len() - 1) } else { 0 }
+    }
+    fn near<'a>(&'a self, s: &Seg) -> impl Iterator<Item = &'a Seg> {
+        let b = seg_box(s);
+        let bands = if b[1] > self.bbox[3] || b[3] < self.bbox[1] { &[][..] } else { &self.bands[self.at(b[1])..=self.at(b[3])] };
+        bands.iter().flatten().map(|&k| &self.segs[k as usize]).filter(move |t| !apart(&b, &seg_box(t)))
+    }
+    /// Whether a shape meets it: shares a point, crosses, or one is (partly) in the other.
+    pub fn meets(&self, g: &Shape) -> bool {
+        let a = Parts::of(g);
+        let b = a.bbox();
+        if apart(&b, &self.bbox) {
+            return false;
+        }
+        let inside = |b: &[f64; 4], p: &Pt| p[0] >= b[0] && p[0] <= b[2] && p[1] >= b[1] && p[1] <= b[3];
+        a.vertices().any(|v| self.polys.iter().any(|q| q.has(*v)))
+            || !a.polys.is_empty() && self.vertices.iter().any(|v| inside(&b, v) && a.polys.iter().any(|r| in_poly(v, r)))
+            || a.segs().iter().any(|s| self.near(s).any(|t| cross(s, t)))
+            // (A point of one on the other's edge, or the same as one of its points.)
+            || a.points.iter().any(|p| { let s = [p[0], p[1], p[0], p[1]]; self.near(&s).any(|t| cross(&s, t)) })
+    }
+}
+
+impl Shape {
+    pub fn parse(s: &str) -> Option<Shape> {
+        serde_json::from_str::<Said>(s).ok()?.shape()
+    }
+    /// Whether it's one within() has a place of, or intersects() a shape.
+    pub fn real(&self) -> bool {
+        !matches!(self, Shape::Around(..) | Shape::Other)
+    }
+    pub fn bbox(&self) -> [f64; 4] {
+        Parts::of(self).bbox()
+    }
+    pub fn any_point(&self, mut f: impl FnMut(&Pt) -> bool) -> bool {
+        let p = Parts::of(self);
+        let any = p.points.iter().chain(p.all().flatten()).any(&mut f);
+        any
+    }
+    /// Metres along a line, or round an area's rings.
+    pub fn length(&self) -> f64 {
+        let p = Parts::of(self);
+        p.lines.iter().fold(0.0, |m, l| m + line_metres(l)) + p.polys.iter().fold(0.0, |m, rings| m + rings.iter().fold(0.0, |k, r| k + line_metres(r)))
+    }
+    /// Square metres of an area, less its holes.
+    pub fn area(&self) -> f64 {
+        polygons_area(Parts::of(self).polys.into_iter())
+    }
+    /// An area's centre, else its lines' by length, else its points' mean.
+    pub fn centroid(&self) -> Option<Pt> {
+        let g = Parts::of(self);
+        let (mut x, mut y, mut w) = (0.0, 0.0, 0.0);
+        let before = |r: &[Pt], i: usize| r[if i == 0 { r.len() - 1 } else { i - 1 }];
+        let sign = |r: &[Pt]| {
+            let a = (0..r.len()).fold(0.0, |a, i| { let (j, i) = (before(r, i), r[i]); a + (j[0] * i[1] - i[0] * j[1]) }) / 2.0;
+            if a < 0.0 { -1.0 } else { 1.0 }
+        };
+        let mut ring = |r: &[Pt], s: f64| {
+            for i in 0..r.len() {
+                let ([x0, y0], [x1, y1]) = (before(r, i), r[i]);
+                let k = (x0 * y1 - x1 * y0) * s;
+                x += (x0 + x1) * k;
+                y += (y0 + y1) * k;
+                w += 3.0 * k;
+            }
+        };
+        for p in &g.polys {
+            for (i, r) in p.iter().enumerate() {
+                ring(r, if i == 0 { sign(r) } else { -sign(r) });
+            }
+        }
+        if w == 0.0 {
+            for s in g.lines.iter().flat_map(|l| l.windows(2)) {
+                let k = step(&s[0], &s[1]);
+                x += ((s[0][0] + s[1][0]) / 2.0) * k;
+                y += ((s[0][1] + s[1][1]) / 2.0) * k;
+                w += k;
+            }
+        }
+        if w == 0.0 {
+            for p in &g.points {
+                x += p[0];
+                y += p[1];
+                w += 1.0;
+            }
+        }
+        if w == 0.0 {
+            if let Some(p) = g.lines.first().and_then(|l| l.first()) {
+                ([x, y], w) = (*p, 1.0);
+            }
+        }
+        let six = |v: f64| format!("{v:.6}").parse().unwrap_or(v);
+        (w != 0.0 && !w.is_nan()).then(|| [six(x / w), six(y / w)])
+    }
+    pub fn meets(&self, b: &Shape) -> bool {
+        !apart(&self.bbox(), &b.bbox()) && Prepared::new(b).meets(self)
+    }
+    /// Metres between two shapes at their nearest, in local metres about their middle.
+    pub fn distance(&self, b: &Shape) -> Option<f64> {
+        let (p, q) = (Parts::of(self), Parts::of(b));
+        let segs = |p: &Parts| -> Vec<Seg> {
+            p.points.iter().map(|p| [p[0], p[1], p[0], p[1]]).chain(p.all().flat_map(|l| match l[..] {
+                [p] => vec![[p[0], p[1], p[0], p[1]]],
+                _ => l.windows(2).map(|w| [w[0][0], w[0][1], w[1][0], w[1][1]]).collect(),
+            })).collect()
+        };
+        let (sa, sb) = (segs(&p), segs(&q));
+        if sa.is_empty() || sb.is_empty() {
+            return None;
+        }
+        if self.meets(b) {
+            return Some(0.0);
+        }
+        let (ba, bb) = (p.bbox(), q.bbox());
+        let lat0 = (ba[1].min(bb[1]) + ba[3].max(bb[3])) / 2.0;
+        let (kx, ky) = (111320.0 * cos((lat0 * PI) / 180.0), 110540.0);
+        let xy = |l: Vec<Seg>| -> Vec<Seg> { l.into_iter().map(|s| [s[0] * kx, s[1] * ky, s[2] * kx, s[3] * ky]).collect() };
+        let to = |x: f64, y: f64, s: &Seg| {
+            let (dx, dy) = (s[2] - s[0], s[3] - s[1]);
+            let l = dx * dx + dy * dy;
+            let t = if l != 0.0 { (((x - s[0]) * dx + (y - s[1]) * dy) / l).clamp(0.0, 1.0) } else { 0.0 };
+            hypot(x - s[0] - t * dx, y - s[1] - t * dy)
+        };
+        let (pa, pb) = (xy(sa), xy(sb));
+        let boxes: Vec<_> = pb.iter().map(seg_box).collect();
+        let mut best = f64::INFINITY;
+        for s in &pa {
+            let b = seg_box(s);
+            for (t, c) in pb.iter().zip(&boxes) {
+                // (Further off than the best already, by a metre in case of rounding: not it.)
+                let (dx, dy) = ((c[0] - b[2]).max(b[0] - c[2]), (c[1] - b[3]).max(b[1] - c[3]));
+                if dx.max(dy) > best + 1.0 {
+                    continue;
+                }
+                best = best.min(to(s[0], s[1], t)).min(to(s[2], s[3], t)).min(to(t[0], t[1], s)).min(to(t[2], t[3], s));
+            }
+        }
+        Some(best)
+    }
+    pub fn dwithin(&self, b: &Shape, m: f64) -> Option<bool> {
+        let (ba, bb) = (self.bbox(), b.bbox());
+        if !ba[0].is_finite() || !bb[0].is_finite() {
+            return None;
+        }
+        let lat = ba[1].abs().max(ba[3].abs()).max(bb[1].abs()).max(bb[3].abs());
+        let (dy, dx) = (m / 110540.0, m / (111320.0 * cos((lat.min(89.9) * PI) / 180.0).max(0.01)));
+        if ba[0] > bb[2] + dx || bb[0] > ba[2] + dx || ba[1] > bb[3] + dy || bb[1] > ba[3] + dy {
+            return Some(false);
+        }
+        self.distance(b).map(|d| d <= m)
+    }
+    /// The smallest convex area holding all of it.
+    pub fn hull(&self) -> Option<Shape> {
+        let mut ps: Vec<Pt> = Parts::of(self).vertices().copied().collect();
+        ps.sort_unstable_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+        ps.dedup();
+        match ps[..] {
+            [] => return None,
+            [p] => return Some(Shape::Point(p)),
+            _ => {}
+        }
+        let turn = |o: Pt, a: Pt, b: Pt| (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+        let half = |out: &mut Vec<Pt>, ps: &mut dyn Iterator<Item = &Pt>| {
+            let from = out.len();
+            for p in ps {
+                while out.len() >= from + 2 && turn(out[out.len() - 2], out[out.len() - 1], *p) <= 0.0 {
+                    out.pop();
+                }
+                out.push(*p);
+            }
+            out.pop();
+        };
+        let mut ring = Vec::new();
+        half(&mut ring, &mut ps.iter());
+        half(&mut ring, &mut ps.iter().rev());
+        if ring.len() < 3 {
+            return Some(Shape::Line(vec![ps[0], ps[ps.len() - 1]]));
+        }
+        ring.push(ring[0]);
+        Some(Shape::Polygon(vec![ring]))
+    }
+    /// Metres along a road's lines, a stretch drawn twice side by side counted once
+    /// (js/sql/geometry.js roadLength, which says how).
+    pub fn road_length(&self) -> f64 {
+        const STEP: f64 = 10.0;
+        const TWIN_MAX: f64 = 40.0;
+        struct Piece { x: f64, y: f64, ux: f64, uy: f64, m: f64, line: usize, len: f64 }
+        let twin_cos = cos((30.0 * PI) / 180.0);
+        let g = Parts::of(self);
+        let Some([lon0, lat0]) = g.all().next().and_then(|l| l.first()).copied() else { return 0.0 };
+        let (kx, ky) = (111320.0 * cos((lat0 * PI) / 180.0), 110540.0);
+        let mut pieces = Vec::new();
+        for (line, l) in g.all().enumerate() {
+            for w in l.windows(2) {
+                let (x0, y0, x1, y1) = ((w[0][0] - lon0) * kx, (w[0][1] - lat0) * ky, (w[1][0] - lon0) * kx, (w[1][1] - lat0) * ky);
+                let d = hypot(x1 - x0, y1 - y0);
+                if d == 0.0 {
+                    continue;
+                }
+                let n = (d / STEP).ceil();
+                let m = step(&w[0], &w[1]) / n;
+                for k in 0..n as usize {
+                    let t = (k as f64 + 0.5) / n;
+                    pieces.push(Piece { x: x0 + (x1 - x0) * t, y: y0 + (y1 - y0) * t, ux: (x1 - x0) / d, uy: (y1 - y0) / d, m, line, len: d / n });
+                }
+            }
+        }
+        let cell = |p: &Piece| ((p.x / TWIN_MAX).floor() as i64, (p.y / TWIN_MAX).floor() as i64);
+        let mut grid: HashMap<(i64, i64), Vec<&Piece>> = HashMap::new();
+        for p in &pieces {
+            grid.entry(cell(p)).or_default().push(p);
+        }
+        let mut twins = Vec::new();
+        pieces.iter().fold(0.0, |total, p| {
+            let (cx, cy) = cell(p);
+            twins.clear();
+            for q in (-1..=1).flat_map(|i| (-1..=1).map(move |j| (cx + i, cy + j))).filter_map(|c| grid.get(&c)).flatten() {
+                if q.line == p.line || twins.contains(&q.line) || (p.ux * q.ux + p.uy * q.uy).abs() < twin_cos {
+                    continue;
+                }
+                let (dx, dy) = (q.x - p.x, q.y - p.y);
+                let (along, across) = ((dx * p.ux + dy * p.uy).abs(), (dy * p.ux - dx * p.uy).abs());
+                if along < (p.len + q.len) / 2.0 - 0.5 && across <= TWIN_MAX {
+                    twins.push(q.line);
+                }
+            }
+            total + p.m / (1 + twins.len()) as f64
+        })
+    }
+    /// Shapes as one: all of a kind, a Multi of it; else a collection.
+    pub fn collect(gs: Vec<Shape>) -> Option<Shape> {
+        if gs.is_empty() {
+            return None;
+        }
+        let mut p = Parts::default();
+        gs.iter().for_each(|g| p.add(g));
+        let kinds = !p.points.is_empty() as u8 + !p.lines.is_empty() as u8 + !p.polys.is_empty() as u8;
+        Some(if kinds > 1 {
+            Shape::Many(gs)
+        } else if !p.polys.is_empty() {
+            Shape::Polygons(p.polys.into_iter().cloned().collect())
+        } else if !p.lines.is_empty() {
+            Shape::Lines(p.lines.into_iter().cloned().collect())
+        } else {
+            Shape::Points(p.points)
+        })
+    }
+    /// As GeoJSON.
+    pub fn json(&self) -> String {
+        let mut out = String::new();
+        self.write(&mut out);
+        out
+    }
+    fn write(&self, o: &mut String) {
+        let line = |o: &mut String, l: &Vec<Pt>| list(o, l, coord);
+        let lines = |o: &mut String, l: &Vec<Vec<Pt>>| list(o, l, line);
+        let (ty, of) = match self {
+            Shape::Point(_) => ("Point", "coordinates"),
+            Shape::Points(_) => ("MultiPoint", "coordinates"),
+            Shape::Line(_) => ("LineString", "coordinates"),
+            Shape::Lines(_) => ("MultiLineString", "coordinates"),
+            Shape::Polygon(_) => ("Polygon", "coordinates"),
+            Shape::Polygons(_) => ("MultiPolygon", "coordinates"),
+            Shape::Many(_) => ("GeometryCollection", "geometries"),
+            Shape::Around(..) => ("Around", "coordinates"),
+            Shape::Other => ("Other", "coordinates"),
+        };
+        o.push_str(&format!("{{\"type\":\"{ty}\",\"{of}\":"));
+        match self {
+            Shape::Point(p) => { coord(o, p) }
+            Shape::Points(l) => { line(o, l) }
+            Shape::Line(l) => { line(o, l) }
+            Shape::Lines(l) => { lines(o, l) }
+            Shape::Polygon(l) => { lines(o, l) }
+            Shape::Polygons(l) => { list(o, l, lines) }
+            Shape::Many(l) => { list(o, l, |o, g| g.write(o)) }
+            Shape::Around(p, m) => { coord(o, p); o.push_str(",\"metres\":"); num(o, *m) }
+            Shape::Other => { o.push_str("[]") }
+        }
+        o.push('}');
+    }
+    /// Its numbers to 7 decimals, as the tables have them.
+    pub fn neat(mut self) -> Shape {
+        fn each(g: &mut Shape) {
+            let p = |p: &mut Pt| *p = p.map(|v| round(v * 1e7) / 1e7);
+            match g {
+                Shape::Point(q) => p(q),
+                Shape::Points(l) | Shape::Line(l) => l.iter_mut().for_each(p),
+                Shape::Lines(l) | Shape::Polygon(l) => l.iter_mut().flatten().for_each(p),
+                Shape::Polygons(l) => l.iter_mut().flatten().flatten().for_each(p),
+                Shape::Many(l) => l.iter_mut().for_each(each),
+                _ => {}
+            }
+        }
+        each(&mut self);
+        self
+    }
+}
+
+/// A number as JS writes it (JSON.stringify: one that isn't a number, null).
+pub fn num(out: &mut String, v: f64) {
+    if v.is_finite() { out.push_str(ryu_js::Buffer::new().format(v)) } else { out.push_str("null") }
+}
+fn coord(out: &mut String, p: &Pt) {
+    out.push('[');
+    num(out, p[0]);
+    out.push(',');
+    num(out, p[1]);
+    out.push(']');
+}
+pub fn list<T>(out: &mut String, of: &[T], one: impl Fn(&mut String, &T)) {
+    out.push('[');
+    for (i, x) in of.iter().enumerate() {
+        if i > 0 {
+            out.push(',');
+        }
+        one(out, x);
+    }
+    out.push(']');
+}
+
+/// within()'s and intersects()' place, whatever it was given as.
+pub struct Place {
+    pub bbox: [f64; 4],
+    /// What a point has to be in, any of them.
+    inside: Vec<Outline>,
+    circle: Option<(Pt, f64)>,
+    shape: Shape,
+    /// (Lines or points too, for intersects(): its areas aren't all there is of it.)
+    more: bool,
+    prepared: std::sync::OnceLock<Prepared>,
+}
+impl Place {
+    /// None: not one (Around with no metres, or something else).
+    pub fn new(shape: Shape) -> Option<Place> {
+        let circle = match shape {
+            Shape::Around(p, m) => Some((p, m)),
+            Shape::Other => return None,
+            _ => None,
+        };
+        let parts = Parts::of(&shape);
+        let bbox = match circle {
+            Some(([x, y], m)) => {
+                let (dx, dy) = spread(y, m);
+                [x - dx, y - dy, x + dx, y + dy]
+            }
+            None => parts.bbox(),
+        };
+        let more = !parts.points.is_empty() || !parts.lines.is_empty();
+        let inside = match &shape {
+            // (A shape's areas together, even-odd; a collection's each its own.)
+            Shape::Polygon(r) => vec![Outline::new(r)],
+            Shape::Polygons(ps) => vec![Outline::new(&ps.concat())],
+            Shape::Many(gs) => gs.iter().filter_map(|g| match g { Shape::Polygon(r) => Some(Outline::new(r)), Shape::Polygons(ps) => Some(Outline::new(&ps.concat())), _ => None }).collect(),
+            _ => Vec::new(),
+        };
+        Some(Place { bbox, inside, circle, more, shape, prepared: Default::default() })
+    }
+    pub fn has(&self, p: Pt) -> bool {
+        match self.circle {
+            Some((c, m)) => metres(&p, &c) <= m,
+            None => self.inside.iter().any(|o| o.has(p)),
+        }
+    }
+    /// Whether anything in a box may be in it, or touch it.
+    pub fn near(&self, b: &[f64; 4]) -> bool {
+        !apart(b, &self.bbox) && (self.circle.is_some() || self.more || self.inside.iter().any(|o| o.meets(b)))
+    }
+    /// Its outline, as a shape: a circle's of 64 sides; None: nothing is in it, a point's or line's.
+    pub fn outline(&self) -> Option<Shape> {
+        if let Some(([x, y], m)) = self.circle {
+            let (dx, dy) = spread(y, m);
+            let six = |v: f64| round(v * 1e6) / 1e6;
+            return Some(Shape::Polygon(vec![(0..65).map(|i| { let t = ((i % 64) as f64 / 64.0) * 2.0 * PI; [six(x + dx * cos(t)), six(y + dy * sin(t))] }).collect()]));
+        }
+        matches!(self.shape, Shape::Polygon(_) | Shape::Polygons(_) | Shape::Many(_)).then(|| self.shape.clone().neat())
+    }
+    /// Whether a shape meets it (js/sql/tables.js meetsPlace).
+    pub fn meets(&self, g: &Shape) -> bool {
+        if apart(&g.bbox(), &self.bbox) {
+            return false;
+        }
+        if !matches!(g, Shape::Many(_)) && g.any_point(|p| self.has(*p)) {
+            return true;
+        }
+        self.prepared.get_or_init(|| match self.circle {
+            Some(_) => Prepared::new(&self.outline().unwrap_or(Shape::Other)),
+            None => Prepared::new(&self.shape),
+        }).meets(g)
+    }
+}
+/// Degrees of lon and lat that metres are, at a latitude.
+fn spread(y: f64, m: f64) -> (f64, f64) {
+    let dy = m / (R * RAD);
+    (dy / cos(y * RAD).max(0.01), dy)
+}

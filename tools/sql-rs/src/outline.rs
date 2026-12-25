@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //! A place's outline (data-places' boundaries.js and fgb.js: the boundary file, by id), and
 //! whether a point is in it (js/sql/tables.js prepare, inside).
-use crate::{geometry::Pt, host::Host, Res};
+use crate::{geometry::Pt, host::Host, shapes::Shape, Res};
 
 pub struct Outline {
     pub bbox: [f64; 4],
@@ -38,25 +38,26 @@ impl<'a> Table<'a> {
     fn at(&self, p: usize) -> Option<Table<'a>> {
         Some(Table(self.0, p + self.u32(p)?))
     }
-    /// Every ring of a (Multi)Polygon.
-    fn rings(&self, out: &mut Vec<Vec<Pt>>) -> Option<()> {
+    fn shape(&self) -> Option<Shape> {
         let (n, p) = self.vec(7)?;
         if n > 0 {
-            return (0..n).try_for_each(|k| self.at(p + 4 * k)?.rings(out));
+            return (0..n).map(|k| self.at(p + 4 * k)?.rings()).collect::<Option<_>>().map(Shape::Polygons);
         }
+        self.rings().map(Shape::Polygon)
+    }
+    fn rings(&self) -> Option<Vec<Vec<Pt>>> {
         let ((n, p), (ends, e)) = (self.vec(1)?, self.vec(0)?);
         let pts = (0..n / 2).map(|k| Some([self.f64(p + 16 * k)?, self.f64(p + 16 * k + 8)?])).collect::<Option<Vec<Pt>>>()?;
         if ends == 0 {
-            out.push(pts);
-            return Some(());
+            return Some(vec![pts]);
         }
-        let mut start = 0;
+        let (mut start, mut out) = (0, Vec::new());
         for k in 0..ends {
             let end = self.u32(e + 4 * k)?;
             out.push(pts.get(start..end)?.to_vec());
             start = end;
         }
-        Some(())
+        Some(out)
     }
 }
 
@@ -65,7 +66,7 @@ fn absent(e: String, osm: &str) -> String {
 }
 
 /// An OSM id's outline, or None: the boundary file hasn't it.
-pub fn by_id(h: &dyn Host, osm: &str) -> Res<Option<Outline>> {
+pub fn by_id(h: &dyn Host, osm: &str) -> Res<Option<Shape>> {
     #[derive(serde::Deserialize)]
     #[serde(rename_all = "camelCase")]
     struct Pointer {
@@ -83,10 +84,8 @@ pub fn by_id(h: &dyn Host, osm: &str) -> Res<Option<Outline>> {
     let Some(line) = page.lines().map(|l| l.split('\t').collect::<Vec<_>>()).find(|l| l[0] == osm && l.len() > 2) else { return Ok(None) };
     let (at, n) = (line[1].parse().map_err(|_| "boundary index")?, line[2].parse().map_err(|_| "boundary index")?);
     let f = h.read(&format!("boundaries/{}", b.fgb), at, Some(n)).map_err(|e| absent(e, osm))?;
-    let mut rings = Vec::new();
-    let read = (|| { let root = Table(&f, 0).at(0)?; root.at(root.field(0)?)?.rings(&mut rings) })();
-    read.ok_or_else(|| format!("the boundary file: {osm} doesn't read"))?;
-    Ok(Some(Outline::new(&rings)))
+    let read = (|| { let root = Table(&f, 0).at(0)?; root.at(root.field(0)?)?.shape() })();
+    read.map(Some).ok_or_else(|| format!("the boundary file: {osm} doesn't read"))
 }
 
 impl Outline {

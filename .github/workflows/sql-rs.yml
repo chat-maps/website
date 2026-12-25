@@ -1,0 +1,82 @@
+# The SQL engine in Rust (tools/sql-rs, #1056): its unit tests, and its answers beside the
+# JS engine's, query by query (compare.mjs), on a cut of Kitchener and Waterloo from the
+# live build (about 32 MB, made here), and ids.sql on the live build itself, over HTTP.
+# A query that should differ says why in its file.
+
+name: SQL in Rust (sql-rs)
+
+on:
+  pull_request:
+    paths:
+      - "tools/sql-rs/**"
+      - "tools/sql/**"
+      - "tools/goblin/region.mjs"
+      - "tools/goblin-rs/src/codec.rs"
+      - "tools/goblin-rs/src/geometry.rs"
+      - "tools/goblin-rs/src/jsmath.rs"
+      - "tools/goblin-rs/src/mercator.rs"
+      - "tools/goblin-rs/src/square.rs"
+      - "tools/goblin-rs/src/tiledec.rs"
+      - "js/sql/**"
+      - "js/goblin/**"
+      - ".github/workflows/sql-rs.yml"
+  push:
+    branches: [main]
+    paths:
+      - "tools/sql-rs/**"
+      - "tools/sql/**"
+      - "tools/goblin/region.mjs"
+      - "tools/goblin-rs/src/codec.rs"
+      - "tools/goblin-rs/src/geometry.rs"
+      - "tools/goblin-rs/src/jsmath.rs"
+      - "tools/goblin-rs/src/mercator.rs"
+      - "tools/goblin-rs/src/square.rs"
+      - "tools/goblin-rs/src/tiledec.rs"
+      - "js/sql/**"
+      - "js/goblin/**"
+      - ".github/workflows/sql-rs.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sql-rs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  same:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            tools/sql-rs/target
+          key: sql-rs-${{ hashFiles('tools/sql-rs/Cargo.lock') }}
+          restore-keys: sql-rs-
+      - run: cargo build --release --locked
+        working-directory: tools/sql-rs
+      - name: Its unit tests
+        run: cargo test --release --locked
+        working-directory: tools/sql-rs
+      - name: The cut
+        run: node tools/goblin/region.mjs -80.62,43.35,-80.37,43.53 out/cut 2> cut.err || { tr '\r' '\n' < cut.err | tail -20; exit 1; }
+      - name: The same answers as the JS engine, on the cut
+        run: |
+          bad=0
+          for f in corpus geometry names junctions; do
+            node tools/sql-rs/compare.mjs out/cut tools/sql-rs/$f.sql > $f.log 2>&1 || { bad=1; grep -A4 '✗' $f.log | cut -c1-600; }
+            echo "$f: $(tail -1 $f.log)"
+          done
+          exit $bad
+      - name: And live, by id
+        run: node tools/sql-rs/compare.mjs live tools/sql-rs/ids.sql | cut -c1-600
+        shell: bash

@@ -7,7 +7,7 @@ use std::io::{Read, Write};
 
 const USAGE: &str = "usage: furfle-sql [options] \"select …\"     (or - : the query from stdin)
   --cut DIR             a region's cut on disk, not the live planet
-  --format csv|json     (csv; json: an object a line)
+  --format csv|json|geojson   (csv; json: an object a line)
   --param name=value    a value for :name (again for each)
   --budget MB           the most to read from the network (5)
   --cache MB            the most to keep on disk between runs (1024; 0: nothing kept)";
@@ -46,6 +46,80 @@ fn json(a: &Answer) -> String {
         }
         format!("{{{}}}\n", each.iter().map(|(k, v)| format!("{}:{v}", quoted(k))).collect::<Vec<_>>().join(","))
     }).collect()
+}
+/// JSON as JS writes it once it's parsed it: numbers, and keys that are whole numbers first.
+fn as_js(out: &mut String, v: &serde_json::Value) {
+    use serde_json::Value as J;
+    match v {
+        J::Number(n) => out.push_str(ryu_js::Buffer::new().format(n.as_f64().unwrap_or(0.0))),
+        J::Array(l) => {
+            out.push('[');
+            for (i, v) in l.iter().enumerate() {
+                if i > 0 {
+                    out.push(',');
+                }
+                as_js(out, v);
+            }
+            out.push(']');
+        }
+        J::Object(o) => {
+            let index = |k: &str| k.parse::<u32>().ok().filter(|n| *n < u32::MAX && n.to_string() == k);
+            let mut each: Vec<_> = o.iter().collect();
+            each.sort_by_key(|(k, _)| index(k).map_or(u64::MAX, u64::from));
+            out.push('{');
+            for (i, (k, v)) in each.into_iter().enumerate() {
+                if i > 0 {
+                    out.push(',');
+                }
+                out.push_str(&serde_json::to_string(k).unwrap_or_default());
+                out.push(':');
+                as_js(out, v);
+            }
+            out.push('}');
+        }
+        v => out.push_str(&v.to_string()),
+    }
+}
+/// Rows as a GeoJSON FeatureCollection (js/sql/export.js toGeoJSON): each's shape its shape
+/// column, else its first GeoJSON one, else its lon and lat.
+fn geojson(a: &Answer) -> Res<String> {
+    use serde_json::{json, Map, Value as J};
+    let is_geo = |v: &Value| matches!(v, Value::Text(s) if s.starts_with("{\"type\":\""));
+    let cols: Vec<usize> = (0..a.columns.len()).filter(|&k| a.rows.iter().any(|r| is_geo(&r[k]))).collect();
+    let shape = cols.iter().find(|&&k| a.columns[k] == "shape").or(cols.first()).copied();
+    let at = |name: &str| a.columns.iter().position(|c| c == name);
+    let lon_lat = at("lon").zip(at("lat"));
+    if shape.is_none() && lon_lat.is_none() {
+        return Err("no shapes: geojson needs a geom or shape column, or lon and lat".into());
+    }
+    let parse = |s: &str| serde_json::from_str::<J>(s).ok();
+    let plain = |v: &Value| match v {
+        Value::Null => J::Null,
+        Value::Integer(n) if n.unsigned_abs() > (1 << 53) - 1 => json!(n.to_string()),
+        Value::Integer(n) => json!(n),
+        Value::Real(n) => json!(n),
+        Value::Text(s) if s.starts_with('{') => parse(s).unwrap_or_else(|| json!(s)),
+        Value::Text(s) => json!(s),
+        Value::Blob(b) => json!(b),
+    };
+    let mut out = String::from("{\"type\":\"FeatureCollection\",\"features\":[");
+    for (i, r) in a.rows.iter().enumerate() {
+        let geometry = match (shape, lon_lat) {
+            (Some(k), _) => match &r[k] { Value::Text(s) if is_geo(&r[k]) => parse(s).unwrap_or_default(), _ => J::Null },
+            (None, Some((x, y))) if r[x] != Value::Null && r[y] != Value::Null => json!({ "type": "Point", "coordinates": [plain(&r[x]), plain(&r[y])] }),
+            _ => J::Null,
+        };
+        let mut properties = Map::new();
+        for (k, v) in r.iter().enumerate().filter(|(k, v)| Some(*k) != shape && !is_geo(v)) {
+            properties.insert(a.columns[k].clone(), plain(v));
+        }
+        if i > 0 {
+            out.push(',');
+        }
+        as_js(&mut out, &json!({ "type": "Feature", "geometry": geometry, "properties": properties }));
+    }
+    out.push_str("]}\n");
+    Ok(out)
 }
 /// A parameter's value (js/sql/params.js valueOf): none, null; 12 or -1.5, a number; else text.
 fn value_of(s: &str) -> Value {
@@ -94,10 +168,11 @@ fn run() -> Res<()> {
         sql.clear();
         std::io::stdin().read_to_string(&mut sql).map_err(|e| e.to_string())?;
     }
-    let write = match format.as_str() {
-        "csv" => csv,
-        "json" => json,
-        f => return Err(format!("--format: csv or json, not {f}")),
+    let write: fn(&Answer) -> Res<String> = match format.as_str() {
+        "csv" => |a| Ok(csv(a)),
+        "json" => |a| Ok(json(a)),
+        "geojson" => geojson,
+        f => return Err(format!("--format: csv, json or geojson, not {f}")),
     };
     let t = std::time::Instant::now();
     let host: Arc<dyn Host> = match cut {
@@ -106,7 +181,7 @@ fn run() -> Res<()> {
     };
     let engine = Sql::open(host)?;
     let a = engine.query(&sql, &params)?;
-    match std::io::stdout().write_all(write(&a).as_bytes()) {
+    match std::io::stdout().write_all(write(&a)?.as_bytes()) {
         Err(e) if e.kind() != std::io::ErrorKind::BrokenPipe => return Err(e.to_string()),
         _ => {}
     }

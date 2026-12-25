@@ -23,7 +23,7 @@ REGION=${REGION:-waterloo}
 WORK=${WORK:-goblin-work/churn-$REGION}
 JOBS=${JOBS:-4}
 B=$REPO/tools/goblin-rs/target/release/goblin-rs
-[ $# -gt 0 ] || set -- same rename-place retag-place move-place delete-place add-place rename-street retag-street move-street retag-building add-building delete-building rename-route
+[ $# -gt 0 ] || set -- same rename-place retag-place move-place delete-place add-place rename-street retag-street move-street retag-building add-building delete-building rename-route add-town new-kind move-boundary drop-tile
 mkdir -p "$WORK/base"
 WORK=$(cd "$WORK" && pwd)
 base=$WORK/base
