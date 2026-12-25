@@ -5,6 +5,10 @@ edition = "2021"
 license = "AGPL-3.0-only"
 description = "The goblin sidecar build and its conversion"
 
+[features]
+# (tools/sql-rs's, which shares some of these files: no tables a single query wouldn't repay.)
+one-query = []
+
 [dependencies]
 flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
 crc32c = "0.6"

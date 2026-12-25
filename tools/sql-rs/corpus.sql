@@ -1,0 +1,136 @@
+-- Queries that both engines must answer alike (compare.mjs), over a cut of Kitchener.
+-- One each paragraph. Without an order by, rows are compared as a set.
+
+select * from pois where tags ->> 'amenity' = 'cafe' and within(geom, 'Kitchener')
+
+select * from pois where tags ->> 'leisure' = 'park' and within(geom, 'Kitchener')
+
+select * from pois where tags ->> 'natural' = 'water' and within(geom, 'Kitchener')
+
+select * from pois where tags ->> 'highway' = 'primary' and within(geom, 'Kitchener')
+
+select * from pois where tags ->> 'route' = 'bus' and within(geom, 'Kitchener')
+
+select * from pois where tags ->> 'boundary' is not null and within(geom, 'Kitchener')
+
+select * from pois where tags ->> 'type' = 'multipolygon' and within(geom, 'Kitchener')
+
+select * from pois where tags ->> 'type' = 'restriction' and within(geom, 'Kitchener')
+
+select osm, name, size_m2, popularity, lon, lat, geom from pois where tags ->> 'building' = 'yes' and within(geom, 'Kitchener')
+
+select osm, tags, size_m2, geom from pois where tags ->> 'building' is not null and within(geom, 'Waterloo')
+
+select osm, shape, junctions, parents from pois where tags ->> 'highway' is not null and within(geom, 'Kitchener')
+
+select osm, tags, geom, size_m2 from pois where tags ->> 'highway' in ('footway', 'cycleway', 'path') and within(geom, 'Kitchener')
+
+select osm, name from pois where tags ->> 'shop' is not null and within(geom, 'Kitchener')
+
+select osm, name from pois where (tags ->> 'amenity' = 'cafe' or tags ->> 'shop' = 'coffee') and within(geom, 'Kitchener')
+
+select osm, name from pois where (tags ->> 'amenity' = 'restaurant' or tags ->> 'cuisine' is not null) and within(geom, 'Kitchener')
+
+select osm, name from pois where tags ->> 'amenity' in ('bar', 'pub') and (within(geom, 'Kitchener') or within(geom, 'Waterloo'))
+
+select tags ->> 'amenity' kind, count(*) n, avg(size_m2) from pois where tags ->> 'amenity' is not null and within(geom, 'Kitchener') group by 1 order by 2 desc, 1
+
+select name, count(*) n from pois where tags ->> 'amenity' = 'fast_food' and within(geom, 'Kitchener') group by name having n > 1 order by n desc, name
+
+select osm, name, size_m2 from pois where tags ->> 'leisure' = 'park' and within(geom, 'Kitchener') order by size_m2 desc, osm limit 20
+
+select osm, name, popularity from pois where tags ->> 'amenity' = 'school' and within(geom, 'Kitchener') order by popularity desc, osm limit 20
+
+select osm, name from pois where tags ->> 'amenity' = 'place_of_worship' and tags ->> 'religion' = 'christian' and within(geom, 'Kitchener')
+
+select osm, name from pois where has_tag(tags, 'cuisine~pizza') and within(geom, 'Kitchener')
+
+select osm, name from pois where has_tag(tags, 'amenity') and has_tag(tags, 'name') and within(geom, 'Kitchener')
+
+select osm, name, tags from pois where tags ->> 'brand' = 'Tim Hortons' and within(geom, 'Kitchener')
+
+select osm, tags from pois where tags ->> 'addr:street' = 'King Street East' and within(geom, 'Kitchener')
+
+select osm, tags from pois where json_extract(tags, '$.shop') = 'car_repair' and within(geom, 'Kitchener')
+
+select osm, name from pois where 'cafe' = tags ->> 'amenity' and within(geom, 'Kitchener')
+
+select osm, name from pois where tags ->> 'amenity' = 'cafe' and tags ->> 'amenity' = 'bar' and within(geom, 'Kitchener')
+
+select osm, name from pois where tags ->> 'amenity' = 'cafe' and lon between -80.50 and -80.48 and lat between 43.44 and 43.46
+
+select osm, tags, geom, size_m2, shape from pois where lon > -80.495 and lon < -80.490 and lat > 43.450 and lat < 43.454
+
+select osm, name from pois where tags ->> 'amenity' = 'cafe' and within(geom, 'Kitchener') and lat > 43.45
+
+select osm, name from pois where tags ->> 'amenity' = 'cafe' and within(geom, 'r2062153')
+
+select osm, name from pois where tags ->> 'amenity' = 'cafe' and within(geom, 'kitchener, ontario')
+
+select osm, name from pois where tags ->> 'amenity' = 'cafe' and within(geom, 'waterloo on')
+
+select osm, name from pois where tags ->> 'amenity' = 'cafe' and within(geom, 'Cambridge')
+
+select osm, name from pois where tags ->> 'amenity' = 'cafe' and within(geom, 'the Kitchener')
+
+select osm, name from pois where tags ->> 'amenity' = 'cafe' and name like 'tim%' and within(geom, 'Kitchener')
+
+select osm, name from pois where tags ->> 'amenity' = 'cafe' and name is null and within(geom, 'Kitchener')
+
+select osm, name from pois where tags ->> 'amenity' = 'cafe' and name = 'Starbucks' and within(geom, 'Kitchener')
+
+select count(*) from pois where tags ->> 'amenity' = 'cafe' and tags ->> 'wheelchair' = 'yes' and within(geom, 'Kitchener')
+
+select count(*), count(distinct osm), sum(size_m2), min(lon), max(lat) from pois where tags ->> 'landuse' is not null and within(geom, 'Kitchener')
+
+select a.osm, b.osm from pois a join pois b on a.name = b.name and a.osm < b.osm where a.tags ->> 'amenity' = 'cafe' and b.tags ->> 'amenity' = 'cafe' and within(a.geom, 'Kitchener') and within(b.geom, 'Kitchener')
+
+select a.osm, (select count(*) from pois b where b.tags ->> 'highway' = 'bus_stop' and b.lon between a.lon - 0.002 and a.lon + 0.002 and b.lat between a.lat - 0.002 and a.lat + 0.002) stops from pois a where a.tags ->> 'amenity' = 'school' and within(a.geom, 'Kitchener')
+
+with c as (select * from pois where tags ->> 'amenity' = 'cafe' and within(geom, 'Kitchener')) select name, tags ->> 'opening_hours' h from c where h is not null
+
+select m.value ->> 'role' role, count(*) from pois, json_each(members) m where tags ->> 'type' = 'restriction' and within(geom, 'Kitchener') group by 1 order by 1
+
+select osm_id('Kitchener'), osm_id('kitchener, ontario'), osm_id('Waterloo'), osm_id('w12'), osm_id('no such place at all')
+
+select osm, name from pois where not (tags ->> 'amenity' = 'cafe') and tags ->> 'cuisine' = 'coffee_shop' and within(geom, 'Kitchener')
+
+select osm, case when tags ->> 'takeaway' = 'yes' then 1 else 0 end t from pois where tags ->> 'amenity' = 'cafe' and within(geom, 'Kitchener')
+
+select osm from pois where tags ->> 'amenity' = 'it''s' and within(geom, 'Kitchener')
+
+select osm, name from pois where tags ->> 'amenity' = 'cafe' and within(geom, 'Nowhere Such Place')
+
+select osm, name from pois where tags ->> 'amenity' = 'cafe' and within(geom, 'Kitch')
+
+select osm from pois
+
+select nope from pois where tags ->> 'amenity' = 'cafe'
+
+select osm, tag_is(tags, 'amenity=cafe') a, has_tag(tags, 'amenity=cafe') b, tag_is(tags, 'amenity') c, has_tag(tags, 'cuisine~pizza') d from pois where tags ->> 'cuisine' is not null and within(geom, 'Kitchener')
+
+select osm from pois where tags ->> 'cuisine' = 'coffee_shop' and (tags ->> 'amenity' = 'cafe') is not true and within(geom, 'Kitchener')
+
+select osm, name, size_m2, shape from pois where tags ->> 'leisure' is not null and within(geom, 'Waterloo')
+
+select osm, name, size_m2, geom from pois where tags ->> 'landuse' is not null and within(geom, 'Waterloo')
+
+select osm, geom, size_m2, tags from pois where tags ->> 'waterway' is not null and within(geom, 'Kitchener')
+
+select osm, shape from pois where tags ->> 'waterway' is not null and within(geom, 'Kitchener')
+
+select osm, geom, size_m2 from pois where tags ->> 'boundary' = 'administrative' and lon between -81 and -80 and lat between 43 and 44
+
+select osm, shape from pois where tags ->> 'boundary' = 'administrative' and lon between -81 and -80 and lat between 43 and 44
+
+select osm, geom, size_m2, tags from pois where tags ->> 'type' is not null and lon between -81 and -80 and lat between 43 and 44
+
+select a.osm, b.osm from pois a join pois b on b.tags ->> 'amenity' = 'bench' and within(b.geom, a.osm) where a.tags ->> 'leisure' = 'park' and within(a.geom, 'Kitchener')
+
+select p.osm, c.osm from pois p left join pois c on c.tags ->> 'amenity' = p.tags ->> 'amenity' and c.osm <> p.osm and within(c.geom, 'Kitchener') where p.tags ->> 'amenity' = 'library' and within(p.geom, 'Kitchener')
+
+select osm, shape, size_m2 from pois where tags ->> 'boundary' is not null and within(geom, 'Waterloo')
+
+select osm, geom, size_m2 from pois where tags ->> 'type' = 'route' and lon < -80.4
+
+select osm, geom, size_m2, shape from pois where tags ->> 'natural' is not null and lat > 43

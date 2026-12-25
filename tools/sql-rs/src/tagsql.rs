@@ -1,0 +1,509 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+//! The tag rewrite (js/sql/tageq.js, sqltokens.js): SQL in, SQL out, the same rows.
+//! tags ->> 'key' = 'value' as tag_is(tags, 'key=value'), which SQLite hands pois as a condition;
+//! an in or an or of them as _tag in (…). Anything it doesn't understand: left as it is.
+use std::collections::HashSet;
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum K {
+    Word,
+    Ident,
+    Str,
+    Num,
+    Param,
+    Op,
+}
+#[derive(Clone, Copy, Debug)]
+pub struct Token<'a> {
+    pub t: K,
+    pub s: &'a str,
+    pub at: usize,
+    pub end: usize,
+}
+
+pub fn tokens(sql: &str) -> Vec<Token<'_>> {
+    let b = sql.as_bytes();
+    let mut out = Vec::new();
+    let mut i = 0;
+    let name = |c: u8| c.is_ascii_alphanumeric() || c == b'_';
+    let find = |from: usize, what: &str| sql[from.min(sql.len())..].find(what).map(|n| from + n);
+    while i < b.len() {
+        let (c, at) = (sql[i..].chars().next().unwrap(), i);
+        if c.is_whitespace() || c == '\u{feff}' {
+            i += c.len_utf8();
+            continue;
+        }
+        if sql[i..].starts_with("--") {
+            i = find(i, "\n").map_or(b.len(), |n| n + 1);
+            continue;
+        }
+        if sql[i..].starts_with("/*") {
+            i = find(i + 2, "*/").map_or(b.len(), |n| n + 2);
+            continue;
+        }
+        let t = match c {
+            '\'' | '"' | '`' | '[' => {
+                let close = if c == '[' { "]" } else { &sql[i..i + 1] };
+                i += 1;
+                loop {
+                    let Some(n) = find(i, close) else { i = b.len(); break };
+                    i = n + 1;
+                    if close != "]" && sql[i..].starts_with(close) {
+                        i += 1;
+                        continue;
+                    }
+                    break;
+                }
+                if c == '\'' { K::Str } else { K::Ident }
+            }
+            'A'..='Z' | 'a'..='z' | '_' => {
+                while i < b.len() && (name(b[i]) || b[i] == b'$') {
+                    i += 1;
+                }
+                K::Word
+            }
+            _ if c.is_ascii_digit() || (c == '.' && b.get(i + 1).is_some_and(u8::is_ascii_digit)) => {
+                while i < b.len() && (b[i].is_ascii_digit() || b[i] == b'.') {
+                    i += 1;
+                }
+                if b.get(i).is_some_and(|c| *c | 32 == b'e') {
+                    let sign = matches!(b.get(i + 1), Some(b'+' | b'-')) as usize;
+                    if b.get(i + 1 + sign).is_some_and(u8::is_ascii_digit) {
+                        i += 1 + sign;
+                        while i < b.len() && b[i].is_ascii_digit() {
+                            i += 1;
+                        }
+                    }
+                }
+                K::Num
+            }
+            '?' | ':' | '@' | '$' => {
+                i += 1;
+                while i < b.len() && name(b[i]) {
+                    i += 1;
+                }
+                K::Param
+            }
+            _ => {
+                i += ["->>", "->", "||", "==", "!=", "<>", "<=", ">=", "<<", ">>"].iter().find(|o| sql[i..].starts_with(**o)).map_or(c.len_utf8(), |o| o.len());
+                K::Op
+            }
+        };
+        out.push(Token { t, s: &sql[at..i], at, end: i });
+    }
+    out
+}
+
+pub fn unquote(s: &str) -> String {
+    let q = &s[..1];
+    s.get(1..s.len() - 1).unwrap_or("").replace(&q.repeat(2), q)
+}
+fn is_word(k: Option<&Token>, ws: &[&str]) -> bool {
+    k.is_some_and(|k| k.t == K::Word && ws.iter().any(|w| w.eq_ignore_ascii_case(k.s)))
+}
+fn is(k: Option<&Token>, s: &str) -> bool {
+    k.is_some_and(|k| k.s == s)
+}
+fn is_name(k: Option<&Token>) -> bool {
+    k.is_some_and(|k| matches!(k.t, K::Word | K::Ident))
+}
+fn is_tags(k: Option<&Token>) -> bool {
+    k.is_some_and(|k| match k.t {
+        K::Word => k.s.eq_ignore_ascii_case("tags"),
+        K::Ident => k.s.starts_with('"') && unquote(k.s).eq_ignore_ascii_case("tags"),
+        _ => false,
+    })
+}
+
+/// How many of the SQL's statements give rows.
+pub fn result_count(sql: &str) -> usize {
+    let (mut n, mut first) = (0, true);
+    for t in tokens(sql) {
+        if t.s == ";" && t.t == K::Op {
+            first = true;
+            continue;
+        }
+        n += (first && is_word(Some(&t), &["select", "with", "values"])) as usize;
+        first = false;
+    }
+    n
+}
+
+/// The key ->> names, if a label: 'name', '$.name', '$."addr:street"'.
+fn key_of(s: &str) -> Option<String> {
+    let s = unquote(s);
+    if !s.starts_with('$') {
+        return Some(s);
+    }
+    let r = s.strip_prefix("$.")?;
+    if let Some(q) = r.strip_prefix('"').and_then(|q| q.strip_suffix('"')) {
+        return (!q.contains('"')).then(|| q.into());
+    }
+    let plain = r.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_') && r.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_');
+    plain.then(|| r.into())
+}
+
+/// A tag's value as the SQL says it: the token after it, its key, the tags column's tokens.
+struct Value {
+    end: usize,
+    key: Option<String>,
+    from: usize,
+    to: usize,
+}
+fn tag_value(ks: &[Token], i: usize) -> Option<Value> {
+    if is(ks.get(i), "(") {
+        let e = tag_value(ks, i + 1)?;
+        return is(ks.get(e.end), ")").then(|| Value { end: e.end + 1, ..e });
+    }
+    let col = |j: usize| {
+        if is_tags(ks.get(j)) {
+            Some(j)
+        } else {
+            (is_name(ks.get(j)) && is(ks.get(j + 1), ".") && is_tags(ks.get(j + 2))).then_some(j + 2)
+        }
+    };
+    if is_word(ks.get(i), &["json_extract"]) && is(ks.get(i + 1), "(") {
+        let t = col(i + 2)?;
+        let path = ks.get(t + 2)?;
+        if !is(ks.get(t + 1), ",") || path.t != K::Str || !is(ks.get(t + 3), ")") || !unquote(path.s).starts_with('$') {
+            return None;
+        }
+        return Some(Value { end: t + 4, key: key_of(path.s), from: i + 2, to: t });
+    }
+    let t = col(i)?;
+    let k = ks.get(t + 2)?;
+    (is(ks.get(t + 1), "->>") && k.t == K::Str).then(|| Value { end: t + 3, key: key_of(k.s), from: i, to: t })
+}
+fn is_eq(k: Option<&Token>) -> bool {
+    is(k, "=") || is(k, "==")
+}
+fn is_str(k: Option<&Token>) -> bool {
+    k.is_some_and(|k| k.t == K::Str)
+}
+/// (pois' tags say * for any value and ~ for a part of a list: a key or a value with those stays ->>'s.)
+fn plain_key(k: &Option<String>) -> Option<&str> {
+    k.as_deref().filter(|k| !k.contains(['=', '~']))
+}
+fn plain_value(v: &str) -> bool {
+    !v.is_empty() && v != "*" && !v.starts_with('~')
+}
+fn not_null_at(ks: &[Token], j: usize) -> Option<usize> {
+    if is_word(ks.get(j), &["is"]) && is_word(ks.get(j + 1), &["not"]) && is_word(ks.get(j + 2), &["null"]) {
+        return Some(j + 3);
+    }
+    if is_word(ks.get(j), &["not"]) && is_word(ks.get(j + 1), &["null"]) {
+        return Some(j + 2);
+    }
+    is_word(ks.get(j), &["notnull"]).then_some(j + 1)
+}
+
+// (What may come before and after a test: nothing in it binds tighter than =.)
+const BEFORE: &[&str] = &["where", "on", "and", "or", "not", "when", "then", "else", "select", "having", "case", "distinct", "all"];
+const AFTER: &[&str] = &["and", "or", "then", "when", "else", "end", "group", "order", "limit", "having", "window", "union", "except", "intersect", "as", "from", "join", "inner", "left", "right", "full", "cross", "natural", "where", "on"];
+const ENDS: &[&str] = &["group", "order", "limit", "having", "window", "union", "except", "intersect", "join", "inner", "left", "right", "full", "cross", "natural", "where", "on", "returning"];
+fn op_in(k: Option<&Token>, ops: &[&str], words: &[&str]) -> bool {
+    k.is_none_or(|k| k.t == K::Op && ops.contains(&k.s)) || is_word(k, words)
+}
+fn opens(k: &Token) -> bool {
+    k.s == "(" || is_word(Some(k), &["case"])
+}
+fn shuts(k: &Token) -> bool {
+    k.s == ")" || is_word(Some(k), &["end"])
+}
+fn clause_ends(k: &Token) -> bool {
+    k.s == ";" || k.s == "," || is_word(Some(k), ENDS)
+}
+
+/// Which tokens are in a where or an on (any bracket within it too).
+fn clauses(ks: &[Token]) -> Vec<bool> {
+    let mut out = vec![false; ks.len()];
+    for i in 0..ks.len() {
+        if !is_word(ks.get(i), &["where", "on"]) {
+            continue;
+        }
+        let mut depth = 0;
+        for j in i + 1..ks.len() {
+            if opens(&ks[j]) {
+                depth += 1;
+            } else if shuts(&ks[j]) {
+                if depth == 0 {
+                    break;
+                }
+                depth -= 1;
+            } else if depth == 0 && clause_ends(&ks[j]) {
+                break;
+            }
+            out[j] = true;
+        }
+    }
+    out
+}
+
+/// Each test of a tag's value in a where or an on, as tag_is(tags, 'key=value'), or 'key' for is not null.
+pub fn tag_eq_as_tag_is(sql: &str) -> String {
+    let ks = tokens(sql);
+    let within = clauses(&ks);
+    let (mut out, mut from, mut i) = (String::new(), 0, 0);
+    while i < ks.len() {
+        let test = (|| {
+            if !within[i] || !op_in(i.checked_sub(1).map(|p| &ks[p]), &["(", ","], BEFORE) {
+                return None;
+            }
+            let (e, val, end) = match tag_value(&ks, i) {
+                Some(e) if is_eq(ks.get(e.end)) && is_str(ks.get(e.end + 1)) => { let at = e.end; (e, Some(at + 1), at + 2) }
+                Some(e) if not_null_at(&ks, e.end).is_some() => { let end = not_null_at(&ks, e.end)?; (e, None, end) }
+                _ if is_str(ks.get(i)) && is_eq(ks.get(i + 1)) => { let e = tag_value(&ks, i + 2)?; let end = e.end; (e, Some(i), end) }
+                _ => return None,
+            };
+            let key = plain_key(&e.key)?;
+            let val = val.map(|v| unquote(ks[v].s));
+            if !op_in(ks.get(end), &[")", ",", ";"], AFTER) || val.as_deref().is_some_and(|v| !plain_value(v)) {
+                return None;
+            }
+            let tag = val.map_or(key.to_string(), |v| format!("{key}={v}"));
+            Some((format!("tag_is({}, {})", &sql[ks[e.from].at..ks[e.to].end], lit(&tag)), end))
+        })();
+        let Some((text, end)) = test else { i += 1; continue };
+        out += &sql[from..ks[i].at];
+        out += &text;
+        from = ks[end - 1].end;
+        i = end;
+    }
+    out + &sql[from..]
+}
+
+fn closes(ks: &[Token], i: usize) -> Option<usize> {
+    let mut d = 0;
+    for (k, t) in ks.iter().enumerate().skip(i) {
+        if t.s == "(" {
+            d += 1;
+        } else if t.s == ")" {
+            d -= 1;
+            if d == 0 {
+                return Some(k);
+            }
+        }
+    }
+    None
+}
+
+/// A where's or an on's own conditions, and'd at its top: token spans, and the bracket each is in.
+fn conditions(ks: &[Token]) -> Vec<(usize, usize, Option<usize>)> {
+    let (mut open, mut scope_at) = (Vec::new(), Vec::new());
+    for (i, k) in ks.iter().enumerate() {
+        scope_at.push(open.last().copied());
+        if k.s == "(" {
+            open.push(i);
+        } else if k.s == ")" {
+            open.pop();
+        }
+    }
+    let mut out = Vec::new();
+    for i in 0..ks.len() {
+        if !is_word(ks.get(i), &["where", "on"]) {
+            continue;
+        }
+        let (mut depth, mut between, mut from, mut j) = (0, 0, i + 1, i + 1);
+        while j < ks.len() {
+            let k = &ks[j];
+            if opens(k) {
+                depth += 1;
+            } else if shuts(k) {
+                if depth == 0 {
+                    break;
+                }
+                depth -= 1;
+            } else if depth == 0 {
+                if clause_ends(k) {
+                    break;
+                } else if is_word(Some(k), &["between"]) {
+                    between += 1;
+                } else if is_word(Some(k), &["and"]) {
+                    if between > 0 {
+                        between -= 1;
+                    } else {
+                        out.push((from, j, scope_at[i]));
+                        from = j + 1;
+                    }
+                }
+            }
+            j += 1;
+        }
+        out.push((from, j, scope_at[i]));
+    }
+    out.into_iter().map(|(a, b, scope)| { let (a, b) = unwrapped(ks, a, b); (a, b, scope) }).collect()
+}
+/// A span without the brackets around all of it.
+fn unwrapped(ks: &[Token], mut a: usize, mut b: usize) -> (usize, usize) {
+    while a < b && is(ks.get(a), "(") && closes(ks, a) == Some(b - 1) {
+        a += 1;
+        b -= 1;
+    }
+    (a, b)
+}
+
+enum Tests {
+    Tags { col: String, tags: Vec<String>, many: bool },
+    Param { col: String, param: String, key: String },
+}
+
+fn has_tag_test(ks: &[Token], x: usize, y: usize) -> Option<(usize, usize, String)> {
+    let n = y.checked_sub(x)?;
+    if !is_word(ks.get(x), &["has_tag"]) || !is(ks.get(x + 1), "(") || closes(ks, x + 1) != Some(y - 1) || !(n == 6 || (n == 8 && is_name(ks.get(x + 2)) && is(ks.get(x + 3), "."))) {
+        return None;
+    }
+    if !is_tags(ks.get(y - 4)) || !is(ks.get(y - 3), ",") || !is_str(ks.get(y - 2)) {
+        return None;
+    }
+    let s = unquote(ks[y - 2].s);
+    let at = s.find(['=', '~']);
+    if at.is_some_and(|at| at > 0 && s[at..].starts_with('~') && s.len() > at + 1) {
+        return Some((x + 2, y - 4, s));
+    }
+    let (key, val) = s.split_once('=').map_or((s.as_str(), None), |(k, v)| (k, Some(v)));
+    if key.is_empty() || key.contains('~') || val.is_some_and(|v| !plain_value(v)) {
+        return None;
+    }
+    let tag = if val.is_some() { s.clone() } else { format!("{key}=*") };
+    Some((x + 2, y - 4, tag))
+}
+
+/// A condition's tags, if it's only tests of one table's tags' values.
+fn tag_tests(sql: &str, ks: &[Token], a: usize, b: usize) -> Option<Tests> {
+    let (mut parts, mut d, mut from) = (Vec::new(), 0, a);
+    for k in a..b {
+        if opens(&ks[k]) {
+            d += 1;
+        } else if shuts(&ks[k]) {
+            d -= 1;
+        } else if d == 0 && is_word(ks.get(k), &["or"]) {
+            parts.push((from, k));
+            from = k + 1;
+        }
+    }
+    parts.push((from, b));
+    let one = parts.len() == 1;
+    let (mut col, mut tags, mut many) = (None::<String>, Vec::new(), !one);
+    for (x, y) in parts {
+        let (x, y) = unwrapped(ks, x, y);
+        if x >= y {
+            return None;
+        }
+        if one {
+            if let Some((from, to, tag)) = has_tag_test(ks, x, y) {
+                return Some(Tests::Tags { col: sql[ks[from].at..ks[to].end].into(), tags: vec![tag], many: false });
+            }
+        }
+        let (mut vals, mut any, mut param) = (Vec::new(), false, None);
+        let e = match tag_value(ks, x) {
+            Some(e) => {
+                if is_eq(ks.get(e.end)) && e.end + 2 == y && is_str(ks.get(e.end + 1)) {
+                    vals.push(e.end + 1);
+                } else if not_null_at(ks, e.end) == Some(y) {
+                    any = true;
+                } else if one && is_eq(ks.get(e.end)) && e.end + 2 == y && ks[e.end + 1].t == K::Param {
+                    param = Some(ks[e.end + 1].s.to_string());
+                } else if is_word(ks.get(e.end), &["in"]) && is(ks.get(e.end + 1), "(") && closes(ks, e.end + 1) == Some(y - 1) {
+                    let mut k = e.end + 2;
+                    while k < y - 1 {
+                        if !is_str(ks.get(k)) || !(is(ks.get(k + 1), ",") || k + 1 == y - 1) {
+                            return None;
+                        }
+                        vals.push(k);
+                        k += 2;
+                    }
+                    if vals.is_empty() {
+                        return None;
+                    }
+                    many = true;
+                } else {
+                    return None;
+                }
+                e
+            }
+            None => {
+                let e = tag_value(ks, x + 2).filter(|e| is_str(ks.get(x)) && is_eq(ks.get(x + 1)) && e.end == y)?;
+                vals.push(x);
+                e
+            }
+        };
+        let key = plain_key(&e.key)?;
+        let vals: Vec<String> = vals.into_iter().map(|v| unquote(ks[v].s)).collect();
+        if vals.iter().any(|v| !plain_value(v)) {
+            return None;
+        }
+        let c = &sql[ks[e.from].at..ks[e.to].end];
+        if col.as_deref().is_some_and(|was| was != c) {
+            return None;
+        }
+        col = Some(c.into());
+        if let Some(param) = param {
+            return Some(Tests::Param { col: c.into(), param, key: key.into() });
+        }
+        if any {
+            tags.push(format!("{key}=*"));
+        }
+        tags.extend(vals.iter().map(|v| format!("{key}={v}")));
+    }
+    Some(Tests::Tags { col: col?, tags, many })
+}
+
+/// The subqueries with an or of places among their conditions (within(geom, 'A') or within(geom, 'B')).
+fn place_ors(ks: &[Token], conds: &[(usize, usize, Option<usize>)]) -> HashSet<Option<usize>> {
+    conds.iter().filter(|&&(a, b, _)| {
+        let (mut d, mut or, mut place) = (0, false, false);
+        for k in &ks[a.min(b)..b] {
+            if opens(k) {
+                d += 1;
+            } else if shuts(k) {
+                d -= 1;
+            } else if d == 0 && is_word(Some(k), &["or"]) {
+                or = true;
+            } else if is_word(Some(k), &["within", "intersects", "lon", "lat"]) {
+                place = true;
+            }
+        }
+        or && place
+    }).map(|c| c.2).collect()
+}
+fn lit(s: &str) -> String {
+    format!("'{}'", s.replace('\'', "''"))
+}
+
+/// Each condition that tests only a table's tags' values, in (…), or'd, or = a parameter, as
+/// that table's _tag in (…): SQLite hands a table each of an in's values.
+pub fn tag_tests_as_tag_col(sql: &str) -> String {
+    let ks = tokens(sql);
+    let (mut out, mut from) = (String::new(), 0);
+    let conds = conditions(&ks);
+    let split = place_ors(&ks, &conds);
+    let mut done = HashSet::new();
+    for (a, b, scope) in conds {
+        if a >= b {
+            continue;
+        }
+        let Some(t) = tag_tests(sql, &ks, a, b) else { continue };
+        if matches!(&t, Tests::Tags { many: false, .. }) && !split.contains(&scope) {
+            continue;
+        }
+        let (Tests::Tags { col, .. } | Tests::Param { col, .. }) = &t;
+        // ([alias.]tags: its last word, as _tag.)
+        let end = col.trim_end().trim_end_matches('"').len() - 4;
+        let start = if col[..end].ends_with('"') { end - 1 } else { end };
+        let col = format!("{}_tag", &col[..start]);
+        if !done.insert((scope, col.split_whitespace().collect::<String>().to_lowercase())) {
+            continue;
+        }
+        let to = match t {
+            Tests::Param { param, key, .. } => format!("({col} = {} || {param} and typeof({param}) = 'text')", lit(&format!("{key}="))),
+            Tests::Tags { tags, .. } => {
+                let mut seen = HashSet::new();
+                format!("{col} in ({})", tags.iter().filter(|t| seen.insert(*t)).map(|t| lit(t)).collect::<Vec<_>>().join(", "))
+            }
+        };
+        out += &sql[from..ks[a].at];
+        out += &to;
+        from = ks[b - 1].end;
+    }
+    out + &sql[from..]
+}
