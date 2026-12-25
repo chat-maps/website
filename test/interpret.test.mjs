@@ -364,6 +364,27 @@ test("'cafes open now' after 'parks' adds cafes open now, not a filter on the pa
   assert.deepEqual(parks.layers.map((l) => [l.label, l.where || []]), [["parks", open]]);
 });
 
+test("'peaks over 3000 m' adds peaks with an elevation filter; said later, filters them", async () => {
+  const { fieldsFor } = await import("../js/map/plugins/index.js");
+  const fields = (l) => fieldsFor(l);
+  const say = async (spec, text) => interpret({ catalog, spec, text, fetch: async () => new Response("", { status: 404 }), fields });
+  const el = (op, value) => ({ field: "numbers.elevation", op, value });
+  for (const [text, where] of [
+    ["peaks over 3000 m", [el(">", 3000)]],
+    ["peaks higher than 3000", [el(">", 3000)]],
+    ["peaks above 10,000 feet", [el(">", 3048)]],
+    ["peaks 2000 m or more", [el(">=", 2000)]],
+  ]) {
+    const spec = emptySpec();
+    await say(spec, text);
+    assert.deepEqual(spec.layers.map((l) => [l.label, l.where || []]), [["peaks", where]], text);
+  }
+  const spec = emptySpec();
+  await say(spec, "peaks");
+  await say(spec, "only those over 3000");
+  assert.deepEqual(spec.layers.map((l) => [l.label, l.where || []]), [["peaks", [el(">", 3000)]]]);
+});
+
 test("a park, university or ski area after 'show' or 'add' is shown, not made the area, unless said as a place", async () => {
   const KITCHENER = [-80.48, 43.43];
   const MCLENNAN = { tags: { leisure: "park", name: "McLennan Park" }, types: "nwr", count: 1 };

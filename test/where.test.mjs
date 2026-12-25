@@ -317,3 +317,25 @@ test("a filter asked: the layer named most, and its name isn't a field ('no fill
   assert.equal(filterRequest("ski areas over 100 ha", layers, ["L10"]).layer, "L8");
   assert.deepEqual(filterRequest("only ski areas with an area", layers, ["L10"]).where, [{ field: "size.area", op: "set" }]);
 });
+
+test("a number field's units and other words: \"peaks over 3000 m\", \"higher than\", \"10,000 feet\"", async () => {
+  const { fieldsFor } = await import("../js/map/plugins/index.js");
+  const layer = { id: "L1", label: "peaks", tags: { natural: "peak" } };
+  const fields = fieldsFor(layer);
+  const ask = (t) => filterRequest(t, [{ layer, fields }])?.where || null;
+  const el = (op, value) => ({ field: "numbers.elevation", op, value });
+  assert.deepEqual(ask("peaks over 3000 m"), [el(">", 3000)], "m: metres, not millions");
+  assert.deepEqual(ask("peaks over 3000"), [el(">", 3000)], "no field named: its one bare number field (not size's)");
+  assert.deepEqual(ask("peaks higher than 3000"), [el(">", 3000)]);
+  assert.deepEqual(ask("peaks taller than 9000 ft"), [el(">", 2743.2)]);
+  assert.deepEqual(ask("only peaks above 10,000 feet"), [el(">", 3048)]);
+  assert.deepEqual(ask("peaks between 2000 and 3000 m"), [el(">=", 2000), el("<=", 3000)]);
+  assert.notDeepEqual(ask("peaks over 5 mi"), [el(">", 5)], "a unit not its own: not elevation");
+  assert.equal(ask("high peaks"), null, "its words alone, no number: no filter");
+  // Car parks: "over 100 spaces", and over 100 alone.
+  const parks = { id: "L2", label: "car parks", tags: { amenity: "parking" } };
+  const pf = fieldsFor(parks);
+  const cap = [{ field: "numbers.capacity", op: ">", value: 100 }];
+  assert.deepEqual(filterRequest("car parks with more than 100 spaces", [{ layer: parks, fields: pf }]).where, cap);
+  assert.deepEqual(filterRequest("car parks over 100", [{ layer: parks, fields: pf }]).where, cap);
+});

@@ -179,16 +179,30 @@ const COMPARE = [
   [String.raw`(?:at\s+least|min(?:imum)?|no\s+less\s+than|not\s+less\s+than|>=|≥)\s*${NUM}`, [[">=", 1]]],
   [String.raw`(?:at\s+most|max(?:imum)?|no\s+more\s+than|not\s+more\s+than|up\s+to|<=|≤)\s*${NUM}`, [["<=", 1]]],
   [String.raw`(?:since|from)\s+${NUM}`, [[">=", 1]]],
-  [String.raw`(?:more\s+than|over|above|greater\s+than|bigger\s+than|larger\s+than|higher\s+than|after|newer\s+than|>)\s*${NUM}`, [[">", 1]]],
-  [String.raw`(?:less\s+than|fewer\s+than|under|below|lower\s+than|smaller\s+than|cheaper\s+than|before|older\s+than|<)\s*${NUM}`, [["<", 1]]],
+  [String.raw`(?:more\s+than|over|above|greater\s+than|bigger\s+than|larger\s+than|higher\s+than|taller\s+than|after|newer\s+than|>)\s*${NUM}`, [[">", 1]]],
+  [String.raw`(?:less\s+than|fewer\s+than|under|below|lower\s+than|smaller\s+than|shorter\s+than|cheaper\s+than|before|older\s+than|<)\s*${NUM}`, [["<", 1]]],
 ].map(([re, ops]) => [new RegExp(re, "iu"), ops]);
 const EXACT = new RegExp(String.raw`(?:^|[^\p{L}\d.$])${NUM}`, "iu");
 // The opposite of each op, for "hide": hide under 1M is at least 1M.
 const FLIP = { ">=": "<", "<=": ">", ">": "<=", "<": ">=", blank: "set", set: "blank" };
 
+// A field's units (field.units: { word: factor }) said after a number, as a pattern: the
+// longest first ("metres" before "m").
+const unitsRe = (field) => {
+  const us = Object.keys(field?.units || {}).sort((a, b) => b.length - a.length);
+  return us.length ? new RegExp(String.raw`(\d[\d,]*(?:\.\d+)?|\.\d+)\s*(${us.map(esc).join("|")})(?![\p{L}\d])`, "giu") : null;
+};
+/** A clause with the field's units said turned into its own ("10,000 feet": "3048"). */
+export function inUnits(clause, field) {
+  const re = unitsRe(field);
+  if (!re) return clause;
+  return clause.replace(re, (_, n, u) => String(Math.round(Number(n.replace(/,/g, "")) * field.units[Object.keys(field.units).find((k) => k.toLowerCase() === u.toLowerCase())] * 10) / 10));
+}
+const saidWith = (clause, field) => { const re = unitsRe(field); return !!re && re.test(clause); };
+
 /** The numbers condition in a clause (its field's own numbers, "Assessed price 2026", aside): ops, or null. */
 function numberCondition(clause, field) {
-  let c = clause;
+  let c = inUnits(clause, field);
   for (const n of String(field.label).match(/\d+/g) || []) c = c.replace(new RegExp(`(?<![\\d.,])${n}(?![\\d.,])`, "g"), " ");
   for (const [re, ops] of COMPARE) {
     const m = re.exec(c);
@@ -244,7 +258,10 @@ const VAGUE = new Set(["yes", "no", "y", "n", "true", "false", "none", "other", 
  */
 export function fieldsNamed(clause, fields) {
   const said = new Set(wordsOf(clause));
-  const hits = fields.map((f) => ({ f, got: labelWords(f.label).filter((w) => said.has(w)) })).filter((h) => h.got.length);
+  // (With a number: a number field's other words, and its units, name it too: "higher than 3000", "3000 m".)
+  const numeric = new RegExp(NUM, "iu").test(clause);
+  const also = (f) => (numeric && f.type === "number" ? [...new Set((f.says || []).flatMap(wordsOf))].filter((w) => said.has(w)).concat(saidWith(clause, f) ? ["#unit"] : []) : []);
+  const hits = fields.map((f) => ({ f, got: [...labelWords(f.label).filter((w) => said.has(w)), ...also(f)] })).filter((h) => h.got.length);
   const best = Math.max(0, ...hits.map((h) => h.got.length));
   const top = hits.filter((h) => h.got.length === best);
   // A tie goes to the one whose own number is said too ("assessed price 2026").
@@ -278,6 +295,15 @@ function clauseFilters(clause, fields, layerWords = []) {
     if (suits.length) fit = suits;
   }
   if (fit.length) return fit;
+  // No field named, a comparison ("peaks over 3000"): the layer's one number field that says
+  // a number alone is its (bare), unless the number has a unit that isn't one of its ("over 5 km").
+  const nums = fields.filter((f) => f.type === "number" && f.bare);
+  if (nums.length === 1 && COMPARE.some(([re]) => re.test(clause))) {
+    const f = nums[0], c = inUnits(clause, f);
+    const other = new RegExp(String.raw`\d(?:[\d,]*\.?\d*)\s*(?!(?:and|or|to)\b)\p{L}`, "iu").test(c.replace(/\b(?:k|m|mil|million|thousand)\b(?=\s*(?:$|[^\p{L}]))/giu, ""));
+    const conds = other ? null : numberCondition(clause, f);
+    if (conds) return [{ field: f, conds }];
+  }
   // No field named: a category's value alone ("only townhouses"), not in
   // the layer's name ("hide the houses" isn't Building Type: House).
   const own = new Set(layerWords);
@@ -293,6 +319,16 @@ function clauseFilters(clause, fields, layerWords = []) {
   const most = Math.max(0, ...byClass.map(covered));
   const best = byClass.length > 1 ? byClass.filter((x) => covered(x) === most) : byClass;
   return best.length ? best : null;
+}
+
+/** A message without a number filter's own words (its comparison, its number and units, the
+ *  field's other words): what's left asks for the thing ("peaks over 3000 m in Jasper": "peaks
+ *  in Jasper"). */
+export function withoutNumberWords(text, field) {
+  let t = inUnits(String(text), field);
+  for (const [re] of COMPARE) t = t.replace(new RegExp(re.source, "giu"), " ");
+  for (const w of field.says || []) t = t.replace(new RegExp(String.raw`(?<![\p{L}])${esc(w)}(?![\p{L}])`, "giu"), " ");
+  return t.replace(/\s+/g, " ").trim();
 }
 
 // Blank or not: "without a date sold", "with a garage".

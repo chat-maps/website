@@ -12,7 +12,7 @@ import { parseRequest } from "./parse.js";
 import { resolveColor } from "./colors.js";
 import { parseAddress, addressMatches, pinRemoval, pinRename, pinNameIn, pinsForName } from "./pins.js";
 import { sourceIn, labelFor, dotsIn, fieldsFor } from "../plugins/index.js";
-import { filterRequest, colorRequest, colourByAt } from "./where.js";
+import { filterRequest, colorRequest, colourByAt, withoutNumberWords } from "./where.js";
 import { binsRequest } from "./bins.js";
 
 /**
@@ -314,7 +314,10 @@ function filterOnNew(catalog, spec, text) {
     const said = [field?.label, ...(field?.classes || []).filter((c) => [].concat(w.value).includes(c.value)).map((c) => c.label)];
     for (const t of said) for (const word of String(t || "").toLowerCase().match(/[\p{L}\p{N}]+/gu) || []) drop.add(word);
   }
-  const rest = (String(text).match(/[\p{L}\p{N}]+|[^\p{L}\p{N}]+/gu) || []).filter((t) => !drop.has(t.toLowerCase())).join("").replace(/\s+/g, " ").trim();
+  // (A number's comparison, the number and its units: "over 3000 m".)
+  let left = String(text);
+  for (const w of f.where) { const field = fs.find((x) => x.key === w.field); if (field?.type === "number" && typeof w.value === "number") left = withoutNumberWords(left, field); }
+  const rest = (left.match(/[\p{L}\p{N}]+|[^\p{L}\p{N}]+/gu) || []).filter((t) => !drop.has(t.toLowerCase())).join("").replace(/\s+/g, " ").trim();
   return rest && rest !== text.trim() ? { rest } : null;
 }
 

@@ -136,6 +136,11 @@
 //   fact          its number, formatted, is the first fact under a name
 //   bins          how many ranges at most (5)
 //   colors        colours from low to high (else NUMBER_COLORS)
+//   units         { word: factor }: units the chat's filters may give its numbers in, each
+//                 times factor in the field's own ("10,000 feet": metres; js/map/core/where.js)
+//   says          other words that name it when said with a number ("higher than 3000")
+//   bare          a comparison with no field named is of it ("peaks over 3000"), where
+//                 it is the layer's only such field
 //   heat          { label: "people per km²" }: a point layer may be drawn as a
 //                 heatmap weighted by it (style.heat, js/map/core/heat.js);
 //                 fitFields adds `top`, the density for the top colour
