@@ -905,6 +905,24 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     while (a < b) { const m = (a + b) >> 1; if (want[m] < lo) a = m + 1; else b = m; }
     return a < want.length && want[a] <= hi;
   };
+  // A copy block's huge shapes (its ref's big list): key -> [parts], and .c, its coarse outline.
+  // (A coarse outline, #905: its bytes on its shape's entry, right after it; before #916, or
+  // apart from it, an entry "c" of its own. Or, #989, in the outlines' files: where, from the
+  // end of the one before.) (A region's cut's LEFT, its outline alone: as bigsOf.)
+  const blockBigs = (list) => {
+    const big = new Map();
+    let next = OUTLINES;
+    for (const [type, id, kind, start, length, , coarse, step] of list) {
+      const key = type + id;
+      if (!big.has(key)) big.set(key, []);
+      const b = { kind, start, length };
+      if (kind === "c") big.get(key).c = b; // (as bigsOf's)
+      else if (!LEFT.has(key)) big.get(key).push(b);
+      if (step !== undefined) { next += step; big.get(key).c = { kind: "c", start: next, length: coarse }; next += coarse; }
+      else if (coarse !== undefined) big.get(key).c = { kind: "c", start: start + length, length: coarse };
+    }
+    return big;
+  };
   // (given: its blocks, as refs, the tag index's (taggedBlocks), not its directories'.)
   const fromKinds = async (within, filter, reads, progress, plan = false, given = null) => {
     const { files, refs, want } = given ? { files: (await copyIndex()).files, refs: given, want: null } : await copyRefs(within, filter, reads);
@@ -934,20 +952,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
           let n = 0;
           const records = await cached(`kb${at}|f${fid}`, async () => { const b = await got.get(`kb${at}`); n = b.length; return decodeTile(b, keep, LAZY); }, (rs) => keptWeight(rs, n));
           progress(++done, total);
-          const big = new Map();
-          // (A coarse outline, #905: its bytes on its shape's entry, right after it; before
-          // #916, or apart from it, an entry "c" of its own.)
-          // (Or, #989, in the outlines' files: where, from the end of the one before.)
-          let next = OUTLINES;
-          for (const [type, id, kind, start, length, , coarse, step] of list) {
-            if (!big.has(type + id)) big.set(type + id, []);
-            const b = { kind, start, length };
-            if (kind === "c") big.get(type + id).c = b; // (as bigsOf's)
-            else big.get(type + id).push(b);
-            if (step !== undefined) { next += step; big.get(type + id).c = { kind: "c", start: next, length: coarse }; next += coarse; }
-            else if (coarse !== undefined) big.get(type + id).c = { kind: "c", start: start + length, length: coarse };
-          }
-          return { records, big };
+          return { records, big: blockBigs(list) };
         })));
       }
       const dirs = refs.filter((r) => r[4] > 0);
@@ -1207,7 +1212,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   const cut = async (bbox, onProgress, { boxes = null, meets = null } = {}) => {
     const inBoxes = boxes ? meetsAny(boxes) : (b) => intersects(b, bbox);
     const ts = (await tileList((b) => intersects(b, bbox) && inBoxes(b))).filter((t) => !meets || meets(t.bbox));
-    const ranges = [], left = [];
+    const ranges = [], left = [], seen = new Set();
     const nears = (boxes || [bbox]).map((b) => (COARSE ? widened(b, COARSE.metres) : b));
     const reachesAny = (g) => nears.some((b) => reaches(g, b));
     let next = 0, done = 0;
@@ -1221,6 +1226,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
         for (const [key, parts] of bigsOf(t, head)) {
           const b = parts[0].bbox;
           if (b && !inBoxes(b)) continue;
+          seen.add(key);
           // (Its coarse outline, where it has one, says whether it reaches the box: if not,
           // that alone, and the cut says so (left). A country's, its box over the region's.
           // A group's, #901, outline alone too, whether it reaches or not: a treaty's, a time
@@ -1252,7 +1258,45 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
         onProgress?.({ phase: "tiles", done: k, total: runs.length, bytes: read });
       }
     }));
-    return { tiles: ts.length, bytes: read, left: left.sort(), starts: ts.map((t) => t.offset).sort((a, b) => a - b) };
+    return { tiles: ts.length, bytes: read, left: left.sort(), starts: ts.map((t) => t.offset).sort((a, b) => a - b), bigs: seen };
+  };
+
+  // What a region's cut keeps of the huge shapes its by-kind copy's blocks list (#1059: their
+  // big lists, `lists`), as cut keeps its tiles': each one's shape, or, where its coarse outline
+  // doesn't reach the region, that alone (left: the cut's index.json says so). Read through
+  // the fetch, not kept here. { left, bytes }. (done: those cut kept for the tiles already.)
+  const cutBigs = async (lists, { bbox, boxes = null, done = new Set() } = {}) => {
+    const all = new Map();
+    for (const list of lists) for (const [key, parts] of blockBigs(list)) if (!all.has(key) && !done.has(key)) all.set(key, parts);
+    const nears = (boxes || [bbox]).map((b) => (COARSE ? widened(b, COARSE.metres) : b));
+    const reachesAny = (g) => nears.some((b) => reaches(g, b));
+    const ranges = [], left = [];
+    const keys = [...all.keys()];
+    // (Their coarse outlines, neighbours in one request, TILES_AT_ONCE at a time.)
+    const outline = COARSE ? await loadBigs(keys.map((key) => all.get(key).c).filter(Boolean), [], TILES_AT_ONCE) : null;
+    let k = 0;
+    await Promise.all(Array.from({ length: Math.min(TILES_AT_ONCE, keys.length) }, async () => {
+      while (k < keys.length) {
+        const key = keys[k++], parts = all.get(key);
+        if (parts.c && COARSE && !reachesAny(await outline(parts.c, []))) {
+          ranges.push([parts.c.start, parts.c.length]);
+          left.push(key);
+          continue;
+        }
+        for (const p of parts.c ? [...parts, parts.c] : parts) ranges.push([p.start, p.length]);
+      }
+    }));
+    const runs = [];
+    for (const [s, l] of ranges.filter(([, l]) => l > 0).sort((a, b) => a[0] - b[0])) {
+      const last = runs.at(-1);
+      if (last && s - (last[0] + last[1]) <= GAP) last[1] = Math.max(last[1], s + l - last[0]);
+      else runs.push([s, l]);
+    }
+    let r = 0, bytes = 0;
+    await Promise.all(Array.from({ length: Math.min(TILES_AT_ONCE, runs.length) }, async () => {
+      while (r < runs.length) { const [s, l] = runs[r++]; await range("a cut's huge shapes", s, l); bytes += l; }
+    }));
+    return { left: left.sort(), bytes, shapes: all.size };
   };
 
   // The columns' directory, read now: a query over a big box needs it first.
@@ -1413,6 +1457,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     extent,
     tilesFor,
     tileBytes,
+    cutBigs,
     cut,
     // A key's counts (#523) in the tiles `bbox` (or `boxes`) meets: per tile, { tip, zoom,
     // bbox, entries ([value, types, themes]: js/goblin/columns.js), counts (each entry's) },
