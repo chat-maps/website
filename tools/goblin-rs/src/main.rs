@@ -257,6 +257,10 @@ fn main() {
         kinds::run(&args[2], &args[3]);
         return;
     }
+    if args.len() == 3 && args[1] == "kindscut" {
+        kinds::cut_run(&args[2]);
+        return;
+    }
     if args.len() == 2 && args[1] == "bench" {
         bench::run();
         return;

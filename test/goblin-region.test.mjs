@@ -177,6 +177,20 @@ test("region: a place's outline's boxes, those that overlap made one; whether a 
   assert.equal(meets([10.5, 9, 12, 10.5]), true, "across its edge");
 });
 
+test("region: an outline through its raster says what the exact test does (#1060)", () => {
+  // (A ring with a hole, a part over it, a thin one, and a long-edged triangle.)
+  const ring = (cx, cy, r, k) => { const p = []; for (let i = 0; i <= k; i++) { const a = (2 * Math.PI * (i % k)) / k; p.push([cx + r * Math.cos(a) * (1 + 0.3 * Math.sin(5 * a)), cy + r * Math.sin(a)]); } return p; };
+  const g = { type: "MultiPolygon", coordinates: [[ring(0, 0, 4, 400), ring(0.5, 0, 1.5, 100).reverse()], [ring(0.5, 0, 0.7, 50)], [[[5, -3], [9, -2.99], [9, -2.9], [5, -3]]], [[[-9, 5], [9, 6], [-9, 7], [-9, 5]]]] };
+  const fast = outlineMeets(g, { grid: 64 }), exact = outlineMeets(g, { grid: 0 });
+  let seed = 1;
+  const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < 5000; i++) {
+    const d = [0.001, 0.05, 0.5, 3][i % 4], x = -10 + rand() * 20, y = -10 + rand() * 20;
+    const b = [x, y, x + d * rand(), y + d * rand()];
+    assert.equal(fast(b), exact(b), JSON.stringify(b));
+  }
+});
+
 // A place's cut (--place): an L whose box has a tile it misses, and an island far off.
 test("region: a place's cut, the tiles its outline meets, each part's box its own", async () => {
   const dir = mkdtempSync(join(tmpdir(), "region-place-"));

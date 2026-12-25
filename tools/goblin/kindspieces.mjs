@@ -12,37 +12,46 @@ import { gzipSync } from "node:zlib";
 import { readIndex, writeIndex } from "./indexfile.mjs";
 import { encodeRoot } from "../../js/goblin/kindsroot.js";
 
-const [dir] = process.argv.slice(2);
-if (!dir) throw new Error("usage: node tools/goblin/kindspieces.mjs GOBLIN_DIR");
-const index = readIndex(dir);
-const c = index.kinds;
-if (c?.version !== 3) {
-  console.log(`kindspieces: ${dir}: no by-kind copy with kind names (version 3): left as it is`);
-  process.exit(0);
+/** A by-kind copy's kinds.json (in `dir`, version 3) in pieces: kinds.pieces.bin and
+ *  kinds.root.bin written beside it. { root, pieces, bytes, rootBytes, whole }. */
+export function writePieces(dir, indexFile = "kinds.json") {
+  const whole = JSON.parse(readFileSync(`${dir}/${indexFile}`, "utf8"));
+  const { refs, kinds } = whole;
+  // (A top ref: [box, at, length, summary, level, big, base, dirBase, [first, last] of the names].)
+  const bufs = refs.map((r) => {
+    const [lo, hi] = r[8];
+    return gzipSync(JSON.stringify([r[3], kinds.slice(lo, hi + 1)]), { level: 9 });
+  });
+  const file = "kinds.pieces.bin";
+  writeFileSync(`${dir}/${file}`, Buffer.concat(bufs));
+  const rootJson = {
+    version: whole.version,
+    parts: whole.parts,
+    ...(whole.keys && { keys: whole.keys }),
+    ...(whole.covers && { covers: whole.covers }),
+    file,
+    count: kinds.length,
+    refs: refs.map((r) => [...r.slice(0, 3), null, ...r.slice(4)]),
+    ends: refs.map((r) => [kinds[r[8][0]], kinds[r[8][1]]]),
+    lengths: bufs.map((b) => b.length),
+  };
+  const root = "kinds.root.bin";
+  const rootBytes = gzipSync(encodeRoot(rootJson), { level: 9 });
+  writeFileSync(`${dir}/${root}`, rootBytes);
+  return { root, pieces: refs.length, bytes: bufs.reduce((n, b) => n + b.length, 0), rootBytes: rootBytes.length, whole };
 }
-const whole = JSON.parse(readFileSync(`${dir}/${c.index}`, "utf8"));
-const { refs, kinds } = whole;
-// (A top ref: [box, at, length, summary, level, big, base, dirBase, [first, last] of the names].)
-const bufs = refs.map((r) => {
-  const [lo, hi] = r[8];
-  return gzipSync(JSON.stringify([r[3], kinds.slice(lo, hi + 1)]), { level: 9 });
-});
-const file = "kinds.pieces.bin";
-writeFileSync(`${dir}/${file}`, Buffer.concat(bufs));
-const rootJson = {
-  version: whole.version,
-  parts: whole.parts,
-  ...(whole.keys && { keys: whole.keys }),
-  ...(whole.covers && { covers: whole.covers }),
-  file,
-  count: kinds.length,
-  refs: refs.map((r) => [...r.slice(0, 3), null, ...r.slice(4)]),
-  ends: refs.map((r) => [kinds[r[8][0]], kinds[r[8][1]]]),
-  lengths: bufs.map((b) => b.length),
-};
-const root = "kinds.root.bin";
-const rootBytes = gzipSync(encodeRoot(rootJson), { level: 9 });
-writeFileSync(`${dir}/${root}`, rootBytes);
-writeIndex(dir, { ...index, kinds: { ...c, root } });
-const kb = (n) => `${(n / 1e3).toFixed(0)} kB`;
-console.log(`kindspieces: ${refs.length} pieces, ${kb(bufs.reduce((n, b) => n + b.length, 0))} in all; ${root} ${kb(rootBytes.length)}; ${c.index} ${kb(gzipSync(JSON.stringify(whole)).length)} gzipped`);
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const [dir] = process.argv.slice(2);
+  if (!dir) throw new Error("usage: node tools/goblin/kindspieces.mjs GOBLIN_DIR");
+  const index = readIndex(dir);
+  const c = index.kinds;
+  if (c?.version !== 3) {
+    console.log(`kindspieces: ${dir}: no by-kind copy with kind names (version 3): left as it is`);
+    process.exit(0);
+  }
+  const { root, pieces, bytes, rootBytes, whole } = writePieces(dir, c.index);
+  writeIndex(dir, { ...index, kinds: { ...c, root } });
+  const kb = (n) => `${(n / 1e3).toFixed(0)} kB`;
+  console.log(`kindspieces: ${pieces} pieces, ${kb(bytes)} in all; ${root} ${kb(rootBytes)}; ${c.index} ${kb(gzipSync(JSON.stringify(whole)).length)} gzipped`);
+}

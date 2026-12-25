@@ -823,7 +823,7 @@ fn ref_json(out: &mut String, r: &Ref, written: bool, rest: bool) {
     }
     if written {
         out.push_str(&format!(",{}", r.most));
-        if crate::qrank::table().is_some() {
+        if crate::qrank::table().is_some() || CUT_POP.load(Ordering::Relaxed) {
             out.push_str(&format!(",{}", r.pop));
         }
     }
@@ -2018,6 +2018,101 @@ fn write_cut<'a>(file: &str, mut rows: Vec<CutRow>, big: &(dyn Fn(u32, u32) -> &
     println!("cuts' list: {} blocks in {} pieces, {:.2} MB", rows.len(), pieces.len(), total as f64 / 1e6);
     let name = file.rsplit('/').next().unwrap();
     serde_json::json!({ "file": name, "version": 1, "pieces": pieces.len(), "bytes": total })
+}
+
+// ---------- a region's cut's trees (#1060) ----------
+// `goblin-rs kindscut CUT`: the by-kind copy's trees for a region's cut (tools/goblin/region.mjs),
+// from the blocks of the build's it kept (kinds.cut.bin's entries: CUT/kinds.cut.in.json, { start,
+// parts, kinds, keys, covers, entries }, their names [k, k] in its own kinds), made as the
+// build's are (tree_of), their directories in one more part of the pack (CUT/kinds.N.pack, from
+// start: past the build's), and CUT/kinds.json over them. The blocks stay where the build has
+// them, so a query reads the same blocks the live site does.
+static CUT_POP: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+fn summary_from(v: &Value) -> Summary {
+    let a = v.as_array().expect("a summary");
+    assert!(a.len() == 4, "kindscut: a block's summary, as compact_json writes it without rest");
+    let entries = |es: &Value| -> Vec<E> {
+        es.as_array().unwrap().iter().map(|e| {
+            let e = e.as_array().unwrap();
+            let val = match &e[0] { Value::String(s) => V::S(s.clone()), Value::Bool(true) => V::T, _ => V::N };
+            let n: Vec<i64> = e[1..].iter().map(|x| x.as_i64().unwrap()).collect();
+            E(val, if n.len() == 2 { [n[0], n[1], n[0], n[1]] } else { [n[0], n[1], n[2], n[3]] })
+        }).collect()
+    };
+    let mut cols: Vec<(String, Vec<E>)> = a[2].as_object().unwrap().iter().map(|(k, es)| (k.clone(), entries(es))).collect();
+    for g in a[3].as_array().unwrap() {
+        let es = entries(&g[1]);
+        for k in g[0].as_array().unwrap() {
+            cols.push((k.as_str().unwrap().to_string(), es.clone()));
+        }
+    }
+    Summary(a[0].as_i64().unwrap(), a[1].as_i64().unwrap(), cols)
+}
+pub fn cut_run(dir: &str) {
+    let o = options();
+    let input: Value = serde_json::from_slice(&std::fs::read(format!("{dir}/kinds.cut.in.json")).unwrap()).unwrap();
+    let start = input["start"].as_u64().unwrap();
+    let names = input["kinds"].as_array().unwrap();
+    let mut by_kind: Vec<Vec<Ref>> = vec![Vec::new(); names.len()];
+    let num = |v: &Value| v.as_f64().unwrap();
+    for e in input["entries"].as_array().unwrap() {
+        let e = e.as_array().unwrap();
+        if e.len() > 10 {
+            CUT_POP.store(true, Ordering::Relaxed);
+        }
+        let b = e[0].as_array().unwrap();
+        let k = e[8][0].as_u64().unwrap() as usize;
+        by_kind[k].push(Ref {
+            bx: [num(&b[0]), num(&b[1]), num(&b[2]), num(&b[3])],
+            at: e[1].as_u64().unwrap(),
+            len: e[2].as_u64().unwrap(),
+            sum: summary_from(&e[3]),
+            level: 0,
+            big: e[5].as_array().unwrap().clone(),
+            base: None,
+            names: None,
+            most: e.get(9).and_then(|v| v.as_u64()).unwrap_or(0) as u32,
+            pop: e.get(10).and_then(|v| v.as_u64()).unwrap_or(0) as u32,
+        });
+    }
+    // (Each kind's blocks in the build's order: where they are in its pack.)
+    let mut part: Vec<u8> = Vec::new();
+    let mut stats = Stats::default();
+    let mut all: Vec<Ref> = Vec::new();
+    for (k, mut refs) in by_kind.into_iter().enumerate() {
+        if refs.is_empty() {
+            continue;
+        }
+        refs.sort_by_key(|r| r.at);
+        let top = tree_of(refs, &o, o.root, |b: &[u8]| { let a = start + part.len() as u64; part.extend_from_slice(b); a }, &mut stats);
+        for mut r in top {
+            r.base = Some((0, 0));
+            r.names = Some((k as u32, k as u32));
+            all.push(r);
+        }
+    }
+    let top = tree_of(all, &o, o.top, |b: &[u8]| { let a = start + part.len() as u64; part.extend_from_slice(b); a }, &mut stats);
+    let mut parts: Vec<Value> = input["parts"].as_array().unwrap().clone();
+    parts.push(start.into());
+    std::fs::write(format!("{dir}/kinds.{}.pack", parts.len() - 1), &part).unwrap();
+    let mut kj = String::from("{\"version\":3,\"parts\":");
+    js_json(&mut kj, &Value::Array(parts));
+    for k in ["kinds", "keys", "covers"] {
+        if !input[k].is_null() {
+            kj.push_str(&format!(",\"{k}\":"));
+            js_json(&mut kj, &input[k]);
+        }
+    }
+    kj.push_str(",\"refs\":[");
+    for (i, r) in top.iter().enumerate() {
+        if i > 0 {
+            kj.push(',');
+        }
+        ref_json(&mut kj, r, true, true);
+    }
+    kj.push_str("]}");
+    std::fs::write(format!("{dir}/kinds.json"), &kj).unwrap();
+    println!("kindscut: {} kinds, their directories {:.2} MB, kinds.json {:.2} MB", names.len(), part.len() as f64 / 1e6, kj.len() as f64 / 1e6);
 }
 
 #[cfg(test)]
