@@ -254,7 +254,7 @@ test("goblin kinds: the same features as the tiles alone", async () => {
     // Chosen: the copy or the tiles, whichever reads less of what isn't read yet.
     // (Named parks: a road among them, the tiles' theme, read either way: the tiles.)
     const cost = (x) => x.bytes + x.requests * 32768;
-    for (const [q, copy] of [[{ bbox, filter: matchRules([{ natural: "peak" }]) }, true], [{ bbox: box, filter: (t) => !!t.amenity }, true], [{ bbox, filter: parks }, false]]) {
+    for (const [q, copy] of [[{ bbox, filter: matchRules([{ natural: "peak" }]) }, true], [{ bbox: box, filter: matchRules([{ amenity: "*" }]) }, true], [{ bbox, filter: parks }, false]]) {
       const r = await (await openGoblin("base", { fetch, kinds: 0 })).query(q);
       const [byCopy, byTiles] = r.stats.chose.costs;
       assert.equal(r.stats.chose.copy, copy, JSON.stringify(r.stats.chose));
@@ -264,8 +264,9 @@ test("goblin kinds: the same features as the tiles alone", async () => {
       assert.deepEqual(ids(r), ids(a));
     }
     // A filter of alternatives (anyOf), each by whichever reads less for it (#383): the
-    // peaks by the copy, the named parks by the tiles; the same as either alone would find.
-    const mixed = matchRules([{ natural: "peak" }, { leisure: "park", name: "*" }]);
+    // peaks by the copy, the main roads, which it hasn't, by the tiles; the same as either
+    // alone would find.
+    const mixed = matchRules([{ natural: "peak" }, { highway: "primary" }]);
     const r = await (await openGoblin("base", { fetch, kinds: 0 })).query({ bbox, filter: mixed });
     assert.deepEqual(r.stats.chose.parts, [true, false], JSON.stringify(r.stats.chose));
     assert.ok(r.stats.kinds);
