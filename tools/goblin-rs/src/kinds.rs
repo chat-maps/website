@@ -1324,10 +1324,16 @@ impl Blocker<'_> {
     fn finish(mut self) -> Vec<Made> {
         self.lists.extend(self.cur.drain().map(|(_, (list, _))| list).filter(|l| !l.is_empty()));
         let (keys, cap, tags) = (self.keys, self.o.cap_block, self.tags);
-        // (Every line's ends, of its blocks', any kind's: a coarse twin keeps a point that's one,
-        // #1197, so a line that ends on another, in another block, still meets it.)
-        let ends: FxHashSet<(u64, u64)> = self.lists.par_iter().map(|list| line_ends(&records_of(list))).reduce(FxHashSet::default, |mut a, b| { a.extend(b); a });
-        self.lists.into_par_iter().map(|list| made(list, keys, cap, tags, &ends)).collect()
+        // (Every line's ends, of its cell's blocks, any kind's: a coarse twin keeps a point that's
+        // one, #1197, so a line that ends on another, in another block, still meets it. By cell,
+        // CELL_BITS, as blocks are: a unit is one or several, as SPLIT_BITS says.)
+        let bits = self.o.cell_bits;
+        let cell_of = |list: &Vec<Line>| list[0].m / 4u64.pow(16 - bits);
+        let mut ends: FxHashMap<u64, FxHashSet<(u64, u64)>> = FxHashMap::default();
+        for (c, e) in self.lists.par_iter().map(|list| (cell_of(list), line_ends(&records_of(list)))).collect::<Vec<_>>() {
+            ends.entry(c).or_default().extend(e);
+        }
+        self.lists.into_par_iter().map(|list| { let e = &ends[&cell_of(&list)]; made(list, keys, cap, tags, e) }).collect()
     }
 }
 /// A block's tags for the tag index: (key, value's hash, records) each. Of its records'
@@ -1437,7 +1443,7 @@ fn made(list: Vec<Line>, keys: Option<&HashSet<String>>, cap_block: usize, tags:
 /// A block's records with coarse lines (#1197), for a map zoomed out to read in its place, as
 /// a huge shape's coarse outline (themed.rs, #905): each line simplified within tol degrees,
 /// keeping its ends, its junctions, the points it shares with another of the block's lines,
-/// and where any line of its unit ends (`ends`, Blocker finish), so lines that met still meet
+/// and where any line of its cell ends (`ends`, Blocker finish), so lines that met still meet
 /// (js/map/core/joined.js). One made simpler gets "@length", its whole length (themed.rs
 /// size_tag, #948). None: no line made simpler.
 fn coarse_twin(recs: &[Rec], tol: f64, ends: &FxHashSet<(u64, u64)>) -> Option<Vec<Rec>> {
