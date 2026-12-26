@@ -77,8 +77,12 @@ pub fn run(name: &str, args: impl Iterator<Item = String>) -> Res<()> {
                 params.push(param(&value()?).map_err(|e| format!("--param: {e}"))?);
             }
             f if f.starts_with("--") => return Err(format!("{f}?\n{}", usage())),
-            _ if sql.is_none() => sql = Some(a),
-            _ => return Err(usage()),
+            _ => match &mut sql {
+                None => sql = Some(a),
+                // (.schema pois, with no quotes.)
+                Some(s) if s.starts_with('.') => *s += &format!(" {a}"),
+                Some(_) => return Err(usage()),
+            },
         }
     }
     // (None, on a terminal: a prompt, for one after another.)

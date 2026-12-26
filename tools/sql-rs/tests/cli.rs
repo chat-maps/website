@@ -69,6 +69,8 @@ fn geojson_by_a_shape_or_by_lon_and_lat() {
 fn a_table_and_what_there_is() {
     assert_eq!(out(&["--format", "table", "select 'n1' osm, 5 n union all select 'n234', 10"]), "osm    n\n────  ──\nn1     5\nn234  10\n");
     assert!(out(&[".tables"]).contains("pois") && out(&[".schema", ]).contains("popularity") && out(&["--help"]).contains(".schema"));
+    assert_eq!(out(&[".schema", "pois"]), out(&[".schema pois"]));
+    assert_eq!(err(&[".schema", "poi"]), "no such table: poi. Did you mean pois?\n");
     assert_eq!(err(&[".schema poi"]), "no such table: poi. Did you mean pois?\n");
 }
 /// (Rows are printed as they come: those before an error too.)
