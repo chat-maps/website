@@ -132,6 +132,10 @@ impl Part {
         if made <= self.made {
             return;
         }
+        if self.ids.is_empty() {
+            self.made = made;
+            return;
+        }
         let tile = Arc::new(self.at(&self.ids, made == Made::All));
         self.rows = (0..tile.recs.len()).filter_map(|at| if made == Made::All { Row::of(&tile, at, &self.bigs) } else { Some(Row { tile: tile.clone(), at, x: 0, y: 0, huge: None }) }).collect();
         assert!(self.rows.len() == self.ids.len(), "a tile's records, read again, aren't those they were");
