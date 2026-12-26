@@ -8,7 +8,7 @@ use std::io::{Read, Write};
 
 const USAGE: &str = "[options] \"select …\"     (or - : the query from stdin)
   --cut DIR             a region's cut on disk, not the live planet
-  --format csv|json|geojson   (csv; json: an object a line)
+  --format csv|tsv|json|geojson   (csv; json: an object a line)
   --param name=value    a value for :name (again for each)
   --budget MB           the most to read from the network (5)
   --cache MB            the most to keep on disk between runs (1024; 0: nothing kept)";
@@ -26,6 +26,12 @@ fn csv(a: &Answer) -> String {
     let field = |s: String| if s.contains([',', '"', '\r', '\n']) { format!("\"{}\"", s.replace('"', "\"\"")) } else { s };
     let head = a.columns.iter().map(|c| field(c.clone())).collect::<Vec<_>>().join(",");
     std::iter::once(head).chain(a.rows.iter().map(|r| r.iter().map(|v| field(shown(v))).collect::<Vec<_>>().join(","))).map(|l| l + "\r\n").collect()
+}
+/// (No quotes: a tab or a line's end in a value is a space, so a row is always a line, and its
+/// columns are what cut, awk and sort take them for.)
+fn tsv(a: &Answer) -> String {
+    let line = |l: Vec<String>| l.iter().map(|s| s.replace("\r\n", " ").replace(['\t', '\r', '\n'], " ")).collect::<Vec<_>>().join("\t") + "\n";
+    std::iter::once(line(a.columns.clone())).chain(a.rows.iter().map(|r| line(r.iter().map(shown).collect()))).collect()
 }
 fn json(a: &Answer) -> String {
     let quoted = |s: &str| serde_json::to_string(s).unwrap_or_default();
@@ -174,9 +180,10 @@ pub fn run(name: &str, args: impl Iterator<Item = String>) -> Res<()> {
     }
     let write: fn(&Answer) -> Res<String> = match format.as_str() {
         "csv" => |a| Ok(csv(a)),
+        "tsv" => |a| Ok(tsv(a)),
         "json" => |a| Ok(json(a)),
         "geojson" => geojson,
-        f => return Err(format!("--format: csv, json or geojson, not {f}")),
+        f => return Err(format!("--format: csv, tsv, json or geojson, not {f}")),
     };
     let t = std::time::Instant::now();
     let host: Arc<dyn Host> = match cut {
