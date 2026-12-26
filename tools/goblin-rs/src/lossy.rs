@@ -23,14 +23,35 @@ fn coarse(p: Pt) -> Pt {
 }
 
 pub fn simplify(pts: &[Pt], tol: f64) -> Vec<Pt> {
-    let n = pts.len();
-    if n < 3 {
+    if pts.len() < 3 {
         return pts.to_vec();
     }
+    let keep = kept(pts, tol, |_| false);
+    (0..pts.len()).filter(|&k| keep[k]).map(|k| pts[k]).collect()
+}
+
+/// Which of a line's points simplify (Douglas-Peucker, within tol degrees) keeps: its ends,
+/// and those `fixed` says, whatever their error, the stretches between them simplified one
+/// by one (a coarse line's, #1197: a point another line shares, so they still meet there).
+pub fn kept(pts: &[Pt], tol: f64, fixed: impl Fn(usize) -> bool) -> Vec<bool> {
+    let n = pts.len();
     let mut keep = vec![false; n];
+    if n == 0 {
+        return keep;
+    }
     keep[0] = true;
     keep[n - 1] = true;
-    let mut stack = vec![(0usize, n - 1)];
+    for k in 1..n.saturating_sub(1) {
+        keep[k] = fixed(k);
+    }
+    let mut stack: Vec<(usize, usize)> = Vec::new();
+    let mut a = 0;
+    for b in 1..n {
+        if keep[b] {
+            stack.push((a, b));
+            a = b;
+        }
+    }
     while let Some((a, b)) = stack.pop() {
         let [ax, ay] = pts[a];
         let dx = pts[b][0] - ax;
@@ -52,7 +73,7 @@ pub fn simplify(pts: &[Pt], tol: f64) -> Vec<Pt> {
             stack.push((best, b));
         }
     }
-    (0..n).filter(|&k| keep[k]).map(|k| pts[k]).collect()
+    keep
 }
 
 pub fn round(pts: &[Pt]) -> Vec<Pt> {
