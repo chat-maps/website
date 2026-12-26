@@ -264,23 +264,23 @@ test("cut: a huge shape that misses the box, its coarse outline alone; one the b
 
 // A group's huge shape (#901: a treaty's, a collection's), round the region: its outline
 // alone, though it reaches the box; a lake as big, whole.
-test("cut: a group relation's huge shape, its coarse outline alone, though it reaches the box", () => within(async (dir, serve) => {
+test("cut: a group relation's huge shape, as any other's: whole if it reaches the box, else its coarse outline alone", () => within(async (dir, serve) => {
   const n = 4000, box = (pts) => [Math.min(...pts.map((p) => p[0])), Math.min(...pts.map((p) => p[1])), Math.max(...pts.map((p) => p[0])), Math.max(...pts.map((p) => p[1]))];
-  // A thin lake from corner to corner of the tile, and a round one round the region.
+  // A thin shape from corner to corner of the tile, and a round one round the region.
   const side = Array.from({ length: n / 2 }, (_, i) => [-82 + (3 * i) / (n / 2), 42 + (3 * i) / (n / 2) + 0.0001 * Math.sin(i)]);
   const thin = [...side, ...side.map(([x, y]) => [x + 0.01, y]).reverse(), side[0]];
   const round = Array.from({ length: n + 1 }, (_, i) => [-81.75 + 0.2 * Math.cos(((i % n) / n) * 2 * Math.PI), 44.75 + 0.1 * Math.sin(((i % n) / n) * 2 * Math.PI)]);
   const lakes = [
     { t: "r", id: 22, tags: { type: "collection", boundary: "political", name: "Cantons" }, p: [-81.75, 44.75], b: box(round), g: { type: "Polygon", coordinates: [round] }, m: [["w", 21, ""]] },
+    { t: "r", id: 23, tags: { type: "superroute", name: "Far" }, p: [-80.5, 43.5], b: box(thin), g: { type: "Polygon", coordinates: [thin] }, m: [["w", 21, ""]] },
     { t: "w", id: 21, tags: { natural: "water", name: "Round" }, p: [-81.75, 44.75], b: box(round), g: { type: "Polygon", coordinates: [round] } },
   ];
   const out = await built(dir, [tileOf(lakes, 5, 8, 11)]), region = [-81.8, 44.7, -81.7, 44.8], at = join(dir, "cut");
   await (await serve(out)).cut(region, at);
-  assert.deepEqual(json(at, "index.json").region.left, ["r22"]);
+  assert.deepEqual(json(at, "index.json").region.left, ["r23"]);
   const cut = await openGoblin("base", { fetch: await folderFetch(at, "base") });
-  const fc = await cut.query({ bbox: region, filter: (t) => t.natural === "water" || t.type === "collection" });
+  const fc = await cut.query({ bbox: region, filter: (t) => t.natural === "water" || ["collection", "superroute"].includes(t.type) });
   const by = Object.fromEntries(fc.features.map((f) => [f.properties.name, f]));
   assert.equal(by.Round.geometry.coordinates[0].length, n + 1, "the lake: whole");
-  assert.equal(by.Cantons.properties["@cut"], 1, "the group: its outline, all the cut has");
-  assert.ok(by.Cantons.geometry.coordinates[0].length < n / 10);
+  assert.equal(by.Cantons.geometry.coordinates[0].length, n + 1, "the group: whole too");
 }));

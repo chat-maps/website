@@ -34,8 +34,6 @@ const USAGE: &str = "usage: furfle cut PLACE [FOLDER]
   --no-names  without its name index: smaller and sooner, with no search by name
   --build B   a build other than the live one: its name, or its URL (and --names, its name index's)
 Stopped part way, run it again: it goes on from where it was.";
-/// Relations that only group others: a treaty, a route_master (js/shared/filters.js GROUPS).
-const GROUPS: [&str; 11] = ["network", "route_master", "superroute", "site", "group", "timezone_master", "collection", "watershed", "land_area", "defaults", "treaty"];
 
 /// Where a cut is of: a box, or a place's outline and its parts' boxes.
 pub struct Region {
@@ -80,7 +78,6 @@ pub struct Bigs {
 const OUTLINES: u64 = 1 << 50;
 #[derive(Default)]
 struct Big {
-    group: bool,
     shapes: Vec<(u64, u64)>,
     coarse: Option<(u64, u64)>,
 }
@@ -97,8 +94,8 @@ impl Bigs {
             each_run(r.0, &b)
         })
     }
-    /// Each one's shape kept, or, where its coarse outline doesn't reach the region (or it only
-    /// groups others: the map draws its members, not it), that alone: those, sorted.
+    /// Each one's shape kept, or, where its coarse outline doesn't reach the region, that
+    /// alone: those, sorted.
     fn keep(&self, to: &Folder, region: &Region, dicts: &Dicts, all: &[(String, Big)]) -> Res<Vec<String>> {
         let near: Vec<Box4> = region.boxes.iter().map(|b| widened(*b, self.metres.unwrap_or(0.0))).collect();
         // (By where each is: some tiles' are the same.)
@@ -117,7 +114,7 @@ impl Bigs {
         let hits = hits.into_inner().unwrap();
         let (mut left, mut want) = (BTreeSet::new(), Vec::new());
         for (key, b) in all {
-            if self.metres.is_some() && b.coarse.is_some_and(|c| b.group || !hits.contains(&c.0)) {
+            if self.metres.is_some() && b.coarse.is_some_and(|c| !hits.contains(&c.0)) {
                 left.insert(key.clone());
             } else {
                 want.extend(&b.shapes);
@@ -193,7 +190,7 @@ fn bigs_of(t: &TileAt, head: &[u8], region: &Region, outlined: bool) -> Res<Vec<
                     continue;
                 }
                 place.insert(key.clone(), out.len());
-                out.push((key, Big { group: ty == "r" && b[5]["type"].as_str().is_some_and(|t| GROUPS.contains(&t)), ..Big::default() }));
+                out.push((key, Big::default()));
                 out.len() - 1
             }
         };
