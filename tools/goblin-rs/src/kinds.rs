@@ -828,8 +828,10 @@ struct Ref<'a> {
     most: u32,
     /// The most its pois' popularity is (#869), written at [10] with QRANK: its "@pop"s'.
     pop: u32,
-    /// A block's coarse twin's bytes (#1197), right after its own, written at [11]; 0, none.
-    coarse: u64,
+    /// A block's coarse twin (#1197): where (from the same base as at) and its bytes, written
+    /// at [11] as [at, bytes]; bytes 0, none. (A kind's twins are after all its blocks, so a
+    /// query reading them reads no block between, as a run of reads at most GAP apart would.)
+    coarse: (u64, u64),
 }
 fn ref_json(out: &mut String, r: &Ref, written: bool, rest: bool) {
     out.push_str("[[");
@@ -868,11 +870,11 @@ fn ref_json(out: &mut String, r: &Ref, written: bool, rest: bool) {
         out.push_str(&format!(",{}", r.most));
         if crate::qrank::table().is_some() || CUT_POP.load(Ordering::Relaxed) {
             out.push_str(&format!(",{}", r.pop));
-        } else if r.coarse > 0 {
+        } else if r.coarse.1 > 0 {
             out.push_str(",null");
         }
-        if r.coarse > 0 {
-            out.push_str(&format!(",{}", r.coarse));
+        if r.coarse.1 > 0 {
+            out.push_str(&format!(",[{},{}]", r.coarse.0, r.coarse.1));
         }
     }
     out.push(']');
@@ -932,7 +934,7 @@ impl<'a> Piece<'a> {
         let len = bytes.len() as u64;
         let most = list.iter().map(|r| r.most).max().unwrap();
         let pop = list.iter().map(|r| r.pop).max().unwrap();
-        Piece { bytes, r: Ref { bx: box_of(list.iter().map(|r| &r.bx)), at: 0, len, sum, level, big: &[], base, names, most, pop, coarse: 0 } }
+        Piece { bytes, r: Ref { bx: box_of(list.iter().map(|r| &r.bx)), at: 0, len, sum, level, big: &[], base, names, most, pop, coarse: (0, 0) } }
     }
 }
 impl<'r, W: FnMut(&[u8]) -> u64> Tree<'_, 'r, W> {
@@ -1065,7 +1067,8 @@ struct Kind {
 struct Done {
     at: u64,
     len: u64,
-    /// Its coarse twin's bytes (#1197), right after it; 0, none.
+    /// Its coarse twin's bytes (#1197), right after it in blocks.tmp (in the pack, after its kind's
+    /// blocks); 0, none.
     coarse: u64,
     most: u32,
     pop: u32,
@@ -1258,7 +1261,7 @@ struct Made {
     bx: [f64; 4],
     big: Vec<Value>,
     bytes: Vec<u8>,
-    /// Its coarse twin (#1197, coarse_twin), packed, or empty: written right after it.
+    /// Its coarse twin (#1197, coarse_twin), packed, or empty.
     coarse: Vec<u8>,
     sum: Vec<u8>,
     /// The most its pois' size can be, as an area code.
@@ -1919,6 +1922,7 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
         let kind = &kinds[&names[k]];
         let mut stats = Stats::default();
         // (Each block's place; its summary, from sums.tmp, only as its piece is made.)
+        // (Its blocks, then their coarse twins, #1197: each twin's place after them all.)
         let mut ats = Vec::with_capacity(kind.blocks.len());
         let mut at = 0u64;
         for d in &done[k] {
@@ -1927,11 +1931,12 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
             stats.block_bytes += d.len + d.coarse;
             stats.twins += (d.coarse > 0) as u64;
             stats.twin_bytes += d.coarse;
-            at += d.len + d.coarse;
+            at += d.len;
         }
+        let twin_ats: Vec<u64> = done[k].iter().map(|d| { let a = at; at += d.coarse; a }).collect();
         let get = |i: usize| {
             let ((bx, big), d) = (&kind.blocks[i], &done[k][i]);
-            Ref { bx: *bx, at: ats[i], len: d.len, sum: summary(d), level: 0, big, base: None, names: None, most: d.most, pop: d.pop, coarse: d.coarse }
+            Ref { bx: *bx, at: ats[i], len: d.len, sum: summary(d), level: 0, big, base: None, names: None, most: d.most, pop: d.pop, coarse: (twin_ats[i], d.coarse) }
         };
         let mut dirs: Vec<Vec<u8>> = Vec::new();
         let mut dir_at = 0u64;
@@ -1953,8 +1958,17 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
                 numbers[k].push(tag_blocks.len() as u32);
                 let big = &kind.blocks[seq].1;
                 tag_blocks.push(crate::tagindex::Block { at: pack.offset, len: d.len, big: if big.is_empty() { String::new() } else { let mut s = String::new(); js_json_list(&mut s, big); s } });
-                cut_rows.push(CutRow { at: pack.offset, kind: i as u32, seq: seq as u32 });
-                pack.append_block(d.at, d.len + d.coarse);
+                cut_rows.push(CutRow { at: pack.offset, twin: 0, kind: i as u32, seq: seq as u32 });
+                pack.append_block(d.at, d.len);
+            }
+            // (Their coarse twins, after them, as tree placed them; each where its block's row says.)
+            let rows = cut_rows.len() - kind.blocks.len();
+            for seq in 0..kind.blocks.len() {
+                let d = &done[k][seq];
+                if d.coarse > 0 {
+                    cut_rows[rows + seq].twin = pack.offset;
+                    pack.append_block(d.at + d.len, d.coarse);
+                }
             }
             let dir_base = pack.offset;
             for b in dirs {
@@ -1980,7 +1994,7 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
         };
         let full = |r: &CutRow| {
             let ((bx, big), d) = block(r);
-            Ref { bx: *bx, at: r.at, len: d.len, sum: summary(d), level: 0, big, base: Some((0, 0)), names: Some((r.kind, r.kind)), most: d.most, pop: d.pop, coarse: d.coarse }
+            Ref { bx: *bx, at: r.at, len: d.len, sum: summary(d), level: 0, big, base: Some((0, 0)), names: Some((r.kind, r.kind)), most: d.most, pop: d.pop, coarse: (r.twin, d.coarse) }
         };
         let m = write_cut(dir, env_or("PART_MAX", 8e6) as usize, cut_rows, |r| block(r).0.0, full);
         p.done();
@@ -2018,7 +2032,7 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
         }
         // (A top ref that's a block (a kind of one block, a small cut's) without its coarse twin,
         // #1197: the root's refs say no more than they did, kindsroot.js; it's read whole.)
-        ref_json(&mut kj, &Ref { coarse: 0, ..r.clone() }, true, true);
+        ref_json(&mut kj, &Ref { coarse: (0, 0), ..r.clone() }, true, true);
     }
     kj.push_str("]}");
     std::fs::write(format!("{dir}/kinds.json"), &kj).unwrap();
@@ -2076,6 +2090,8 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
 // planet's, 714 MB, was once sent whole for a range, being over Cloudflare's 512 MB.)
 struct CutRow {
     at: u64,
+    /// (Its block's coarse twin's place, #1197, if it has one.)
+    twin: u64,
     /// (Its kind's place in kinds.json, and its place among the kind's blocks.)
     kind: u32,
     seq: u32,
@@ -2200,8 +2216,8 @@ pub fn cut_run(dir: &str) {
             names: None,
             most: e.get(9).and_then(|v| v.as_u64()).unwrap_or(0) as u32,
             pop: e.get(10).and_then(|v| v.as_u64()).unwrap_or(0) as u32,
-            // (Its coarse twin, #1197: the cut copied it, right after the block.)
-            coarse: e.get(11).and_then(|v| v.as_u64()).unwrap_or(0),
+            // (Its coarse twin, #1197: [at, bytes], where the cut copied it, as the build had it.)
+            coarse: e.get(11).and_then(|v| Some((v[0].as_u64()?, v[1].as_u64()?))).unwrap_or((0, 0)),
         });
     }
     let build_root = std::fs::read(format!("{dir}/tags.root.in")).ok();
@@ -2245,7 +2261,7 @@ pub fn cut_run(dir: &str) {
         }
         // (A top ref that's a block (a kind of one block, a small cut's) without its coarse twin,
         // #1197: the root's refs say no more than they did, kindsroot.js; it's read whole.)
-        ref_json(&mut kj, &Ref { coarse: 0, ..r.clone() }, true, true);
+        ref_json(&mut kj, &Ref { coarse: (0, 0), ..r.clone() }, true, true);
     }
     kj.push_str("]}");
     std::fs::write(format!("{dir}/kinds.json"), &kj).unwrap();

@@ -1,7 +1,7 @@
-// Coarse lines (#1197): a by-kind copy's block of lines has a coarse twin right after it, its
-// length on the block's ref ([11]), its lines simplified within the build's coarse error
-// (themed.rs TOL_C, ~290 m) and "@length" their whole length; a region's cut copies each twin
-// where it was, trimmed as its block is. (Not on a top ref: kinds.json's, the root's, say no
+// Coarse lines (#1197): a by-kind copy's block of lines has a coarse twin, after its kind's
+// blocks, its place and bytes on the block's ref ([11]: [at, bytes]), its lines simplified within
+// the build's coarse error (themed.rs TOL_C, ~290 m) and "@length" their whole length; a
+// region's cut copies each twin where it was, trimmed as its block is. (Not on a top ref: kinds.json's, the root's, say no
 // more than they did, so a small cut's, its blocks all top refs, say none. A copy's reader
 // reads no twin yet.)
 import { test } from "node:test";
@@ -25,7 +25,7 @@ for (let i = 0; i < 60; i++) {
 }
 const byId = new Map(records.map((r) => [r.id, r]));
 
-// The copy's blocks, from its top refs down through its directories: { at, len, coarse }.
+// The copy's blocks, from its top refs down through its directories: { at, len, twin: { at, len } }.
 function blocksOf(dir, starts, top) {
   const dict = dictsIn(dir);
   const read = (at, n) => {
@@ -38,7 +38,7 @@ function blocksOf(dir, starts, top) {
   const walk = (refs, [B, D]) => {
     for (const r of refs) {
       const b = r[6] ?? B, d = r[7] ?? D, at = (r[4] ? d : b) + r[1];
-      if (r[4] === 0) out.push({ at, len: r[2], coarse: r[11] ?? 0 });
+      if (r[4] === 0) out.push({ at, len: r[2], twin: r[11] && { at: b + r[11][0], len: r[11][1] } });
       else walk(JSON.parse(new TextDecoder().decode(unpackSync(read(at, r[2]), dict))), [b, d]);
     }
   };
@@ -48,10 +48,10 @@ function blocksOf(dir, starts, top) {
 const starting = (parts) => parts.map((p) => (typeof p === "number" ? p : p.start));
 
 function twinsHold({ out, read, dict }, twinOf = null) {
-  const twins = (twinOf ? out.map((b) => ({ ...b, coarse: twinOf.get(b.at) ?? 0 })) : out).filter((b) => b.coarse > 0);
+  const twins = (twinOf ? out.map((b) => ({ ...b, twin: twinOf.get(b.at) })) : out).filter((b) => b.twin);
   assert.ok(twins.length > 1, `twins: ${twins.length} of ${out.length} blocks`);
   for (const b of twins) {
-    const full = decodeTile(unpackSync(read(b.at, b.len), dict)), coarse = decodeTile(unpackSync(read(b.at + b.len, b.coarse), dict));
+    const full = decodeTile(unpackSync(read(b.at, b.len), dict)), coarse = decodeTile(unpackSync(read(b.twin.at, b.twin.len), dict));
     assert.deepEqual(coarse.map((r) => r.id), full.map((r) => r.id));
     for (const [i, r] of coarse.entries()) {
       const was = full[i].g.coordinates, now = r.g.coordinates;
@@ -77,13 +77,16 @@ test("coarse lines: a block of lines has a coarse twin after it, and a cut keeps
     assert.ok(whole.refs.every((r) => r.length <= 11), "no top ref says its twin");
     const blocks = blocksOf(out, starting(whole.parts), whole.refs);
     twinsHold(blocks);
+    // (A kind's twins after its blocks: none between two of its blocks.)
+    const ends = blocks.out.map((b) => [b.at, b.at + b.len]), twins = blocks.out.filter((b) => b.twin).map((b) => b.twin.at);
+    assert.ok(twins.every((t) => ends.every(([a, z]) => t < a || t >= z)) && Math.min(...twins) >= Math.max(...ends.map(([, z]) => z)), "twins after the blocks");
     // (A cut of half of them: its own trees over the blocks it keeps, each twin with its block.)
     c = await cutter(out);
     const cut = join(dir, "cut");
     await c.cut([-82.1, 41.9, -80.1, 43.9], cut, "--no-names");
     const root = decodeRoot(unpackSync(readFileSync(join(cut, "kinds.root.bin"))));
     assert.ok(root.refs.every((r) => r[4] === 0), "a small cut: its blocks its top refs");
-    const twinOf = new Map(blocks.out.map((b) => [b.at, b.coarse]));
+    const twinOf = new Map(blocks.out.map((b) => [b.at, b.twin]));
     const kept = blocksOf(cut, root.parts, root.refs);
     assert.ok(kept.out.length < blocks.out.length && kept.out.every((b) => twinOf.has(b.at)), "the build's blocks, some");
     twinsHold(kept, twinOf);
@@ -92,3 +95,4 @@ test("coarse lines: a block of lines has a coarse twin after it, and a cut keeps
     rmSync(dir, { recursive: true, force: true });
   }
 });
+

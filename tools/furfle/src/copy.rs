@@ -103,11 +103,12 @@ pub fn keep(trimmer: &Trimmer, index: &Value, bigs: &Bigs, say: &(dyn Fn(&str, u
         Ok(())
     })?;
     // The blocks, kept where the build has them.
-    // (And each one's coarse twin, #1197, right after it: trimmed as it is.)
+    // (And each one's coarse twin, #1197, [at, bytes]: where the build has it, trimmed as its block is.)
+    let twin = |r: &Value| r.get(11).and_then(|c| Some((c[0].as_u64()?, c[1].as_u64()?)));
     let blocks = entries
         .iter()
-        .filter_map(|r| Some((r[1].as_u64()?, r[2].as_u64()?, r.get(11).and_then(|c| c.as_u64()).unwrap_or(0), !region.holds(&four(&r[0])))))
-        .flat_map(|(at, len, coarse, edge)| std::iter::once((at, len, edge)).chain((coarse > 0).then_some((at + len, coarse, edge))))
+        .filter_map(|r| Some((r[1].as_u64()?, r[2].as_u64()?, twin(r), !region.holds(&four(&r[0])))))
+        .flat_map(|(at, len, twin, edge)| std::iter::once((at, len, edge)).chain(twin.map(|(a, n)| (a, n, edge))))
         .collect();
     let done = std::sync::atomic::AtomicUsize::new(0);
     let empty = trimmer.keep("kinds", &root.parts, blocks, |x| part_at(&root.parts, x), |_, of| say("copy", done.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1, of))?;
