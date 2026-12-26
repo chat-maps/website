@@ -106,7 +106,7 @@ use std::borrow::Cow;
 use std::cmp::Ordering;
 use std::fmt::Write as _;
 use std::io::{BufRead, BufReader, Read, Write};
-use std::sync::{Arc, LazyLock, OnceLock};
+use std::sync::{Arc, LazyLock, Mutex, OnceLock};
 use std::time::Instant;
 
 type Pt = [f64; 2];
@@ -1180,11 +1180,11 @@ fn dedupe(rows: Vec<String>) -> Vec<String> {
 /// (addrcell), its streets' (addrst), and spilled for addrall; the rows osm_addr's,
 /// into the tables with ids.
 #[allow(clippy::too_many_arguments)]
-fn write_addrs(addrs: Vec<String>, pre: &str, cfg: &Cfg, kinds: &Kinds, no_kinds: &Kinds, addrcell_t: Option<&mut Table>, addrst_t: Option<&mut Table>, spill: Option<String>) {
+fn write_addrs(addrs: Vec<String>, pre: &str, cfg: &Cfg, kinds: &Kinds, no_kinds: &Kinds, addrcell_t: Option<&mut Table>, addrst_t: Option<&mut Table>, spill: Option<(String, &Mutex<Vec<Spill>>)>) {
     // (Their towns found here, beside the names' work, as add did.)
     let addrs = with_towns_each(addrs);
-    if let Some(path) = spill {
-        spill_rows(&path, &addrs);
+    if let Some((path, spills)) = spill {
+        spills.lock().unwrap().push(spill_rows(&path, &addrs));
     }
     let cells: Vec<(i64, i64)> = addrs.par_iter().map(|r| row_cell(r)).collect();
     // (The same rows under their cells: addrcell. Not a copy of them, each with its
@@ -1234,11 +1234,15 @@ fn all_rows(all: &[String]) -> Vec<String> {
     out
 }
 
-/// An area's sorted address rows, a line each, zstd-compressed: for addrall, later.
-fn spill_rows(path: &str, rows: &[String]) {
-    // (A frame of 64Ki rows at a time, compressed on every core: one zstd stream reads them
-    // all as one.)
-    const FRAME: usize = 1 << 16;
+/// An area's sorted rows on disk, for a table of them all, later: in frames of SPILL_ROWS, each
+/// a line a row, zstd-compressed; of each, its first row, and where it is.
+struct Spill {
+    path: String,
+    frames: Vec<(String, u64, usize)>,
+}
+const SPILL_ROWS: usize = 4096;
+fn spill_rows(path: &str, rows: &[String]) -> Spill {
+    let bad = |e: std::io::Error| -> ! { fail(&format!("names: {path}: {e}")) };
     let frame = |rows: &[String]| -> Vec<u8> {
         let mut text = Vec::with_capacity(rows.iter().map(|r| r.len() + 1).sum());
         for r in rows {
@@ -1249,81 +1253,161 @@ fn spill_rows(path: &str, rows: &[String]) {
         // (Level 1: read back once, then deleted.)
         zstd::bulk::compress(&text, 1).unwrap()
     };
-    let mut w = std::io::BufWriter::new(std::fs::File::create(path).unwrap_or_else(|e| fail(&format!("names: {path}: {e}"))));
-    // (No rows: a frame all the same, an empty file being no zstd stream.)
-    if rows.is_empty() {
-        w.write_all(&frame(&[])).unwrap_or_else(|e| fail(&format!("names: {path}: {e}")));
-    }
-    for some in rows.chunks(FRAME * 32) {
-        for f in some.par_chunks(FRAME).map(frame).collect::<Vec<_>>() {
-            w.write_all(&f).unwrap_or_else(|e| fail(&format!("names: {path}: {e}")));
+    let mut w = std::io::BufWriter::new(std::fs::File::create(path).unwrap_or_else(|e| bad(e)));
+    let (mut frames, mut at) = (Vec::new(), 0u64);
+    for some in rows.chunks(SPILL_ROWS * 256) {
+        let made: Vec<Vec<u8>> = some.par_chunks(SPILL_ROWS).map(frame).collect();
+        for (f, rows) in made.iter().zip(some.chunks(SPILL_ROWS)) {
+            w.write_all(f).unwrap_or_else(|e| bad(e));
+            frames.push((rows[0].clone(), at, f.len()));
+            at += f.len() as u64;
         }
     }
-    w.flush().unwrap_or_else(|e| fail(&format!("names: {path}: {e}")));
+    w.flush().unwrap_or_else(|e| bad(e));
+    Spill { path: path.to_string(), frames }
 }
 
-/// The spilled areas' rows as one sorted list (as sort16 would sort them all), `chunk`
-/// rows at a time to `add`: the next chunk merged on a thread of its own while `add` has
-/// this one (merging is one thread's work; add's blocks are compressed on every core).
-fn merge_spilled(files: &[String], chunk: usize, mut add: impl FnMut(Vec<String>)) {
-    std::thread::scope(|s| {
-        let (tx, rx) = std::sync::mpsc::sync_channel::<Vec<String>>(1);
-        s.spawn(move || merge_spilled_into(files, chunk, |rows| tx.send(rows).unwrap()));
-        for rows in rx {
-            add(rows);
+/// The spilled areas' rows as one sorted list (as sort16 would sort them all), some at a time
+/// to `take`: those not taken yet and more, and whether they're the last. It says how many it
+/// took; the rest are given again.
+///
+/// The frames are read in the order of their first rows, MERGE_FRAMES at a time: every row
+/// before the first of the next frame is then held, and those are merged, on every core, a
+/// stretch of the order each. (One thread merging lines was most of the planet's merges.)
+///
+/// An address's rows aren't quite sorted: those alike in their first four fields are in their
+/// points' order, though their ids come first (addr_rows). So they're never cut between, and a
+/// file's rows are merged as one run, in its order: as one thread merging the files would.
+fn merge_spilled(spills: &[Spill], mut take: impl FnMut(&[&str], bool) -> usize) {
+    const MERGE_FRAMES: usize = 256;
+    use std::os::unix::fs::FileExt;
+    /// A frame's text, and each of its rows: where it starts, and the last one's end.
+    struct Frame {
+        text: String,
+        at: Vec<u32>,
+    }
+    impl Frame {
+        fn row(&self, i: usize) -> &str {
+            &self.text[self.at[i] as usize..self.at[i + 1] as usize - 1]
         }
-    });
-}
-fn merge_spilled_into(files: &[String], chunk: usize, mut send: impl FnMut(Vec<String>)) {
-    struct Head(String, usize);
-    impl PartialEq for Head {
-        fn eq(&self, o: &Self) -> bool {
-            self.cmp(o) == Ordering::Equal
+        /// How many of its rows are before this one.
+        fn before(&self, row: &str) -> usize {
+            let (mut lo, mut hi) = (0, self.at.len() - 1);
+            while lo < hi {
+                let mid = (lo + hi) / 2;
+                if cmp16(self.row(mid), row) == Ordering::Less { lo = mid + 1 } else { hi = mid }
+            }
+            lo
         }
     }
-    impl Eq for Head {}
-    impl PartialOrd for Head {
-        fn partial_cmp(&self, o: &Self) -> Option<Ordering> {
-            Some(self.cmp(o))
-        }
+    /// Where a row's like it (above) begin: its first four fields, and the tab after them.
+    fn mark(row: &str) -> &str {
+        &row[..row.bytes().enumerate().filter(|(_, b)| *b == b'\t').nth(3).expect("names: a spilled row's fields").0 + 1]
     }
-    // (Reversed: BinaryHeap pops the greatest, and the least is wanted first.)
-    impl Ord for Head {
-        fn cmp(&self, o: &Self) -> Ordering {
-            cmp16(&o.0, &self.0).then(o.1.cmp(&self.1))
-        }
-    }
-    let mut readers: Vec<_> = files
-        .iter()
-        .map(|p| {
-            let f = std::fs::File::open(p).unwrap_or_else(|e| fail(&format!("names: {p}: {e}")));
-            BufReader::with_capacity(1 << 17, zstd::stream::read::Decoder::new(f).unwrap()).lines()
-        })
-        .collect();
-    let next = |readers: &mut Vec<_>, i: usize| -> Option<Head> {
-        let r: &mut std::io::Lines<_> = &mut readers[i];
-        r.next().map(|l: std::io::Result<String>| Head(l.unwrap_or_else(|e| fail(&format!("names: {}: {e}", files[i]))), i))
+    let files: Vec<std::fs::File> = spills.iter().map(|s| std::fs::File::open(&s.path).unwrap_or_else(|e| fail(&format!("names: {}: {e}", s.path)))).collect();
+    let mut order: Vec<(&str, usize, u64, usize)> = spills.iter().enumerate().flat_map(|(i, s)| s.frames.iter().map(move |(first, at, len)| (first.as_str(), i, *at, *len))).collect();
+    order.par_sort_unstable_by(|a, b| cmp16(mark(a.0), mark(b.0)).then((a.1, a.2).cmp(&(b.1, b.2))));
+    let read = |&(_, i, at, len): &(&str, usize, u64, usize)| -> Frame {
+        let bad = |e: std::io::Error| -> ! { fail(&format!("names: {}: {e}", spills[i].path)) };
+        let mut z = vec![0u8; len];
+        files[i].read_exact_at(&mut z, at).unwrap_or_else(|e| bad(e));
+        let text = String::from_utf8(zstd::stream::decode_all(&z[..]).unwrap_or_else(|e| bad(e))).expect("names: a spilled row not UTF-8");
+        let mut at = Vec::with_capacity(SPILL_ROWS + 1);
+        at.push(0);
+        at.extend(text.bytes().enumerate().filter(|(_, b)| *b == b'\n').map(|(i, _)| i as u32 + 1));
+        Frame { text, at }
     };
-    let mut heap = std::collections::BinaryHeap::new();
-    for i in 0..readers.len() {
-        if let Some(h) = next(&mut readers, i) {
-            heap.push(h);
+    // The frames with rows not merged yet, and each one's first; and rows merged, not taken
+    // yet: (their frame, by its number, and their place there), in the frames kept for them.
+    let mut open: Vec<(u32, usize)> = Vec::new();
+    let mut kept: FxHashMap<u32, Frame> = FxHashMap::default();
+    let mut rows: Vec<(u32, u32)> = Vec::new();
+    for from in (0..order.len()).step_by(MERGE_FRAMES) {
+        let to = order.len().min(from + MERGE_FRAMES);
+        let got: Vec<Frame> = order[from..to].par_iter().map(read).collect();
+        for (i, f) in (from..).zip(got) {
+            kept.insert(i as u32, f);
+            open.push((i as u32, 0));
         }
-    }
-    let mut rows = Vec::with_capacity(chunk.min(1 << 20));
-    while let Some(mut top) = heap.peek_mut() {
-        // (The next of its file put in its place: one sift, not a pop's and a push's.)
-        match next(&mut readers, top.1) {
-            Some(h) => rows.push(std::mem::replace(&mut *top, h).0),
-            None => rows.push(std::collections::binary_heap::PeekMut::pop(top).0),
+        let last = to == order.len();
+        // (Each open frame's rows before the next frame's first.)
+        let ends: Vec<usize> = open.par_iter().map(|(f, _)| { let f = &kept[f]; if last { f.at.len() - 1 } else { f.before(mark(order[to].0)) } }).collect();
+        // (Those, by file, in its order: file, frame, its number, from, to.)
+        let mut runs: Vec<(usize, &Frame, u32, usize, usize)> = open.iter().zip(&ends).filter(|((_, a), b)| a < b).map(|((f, a), b)| (order[*f as usize].1, &kept[f], *f, *a, *b)).collect();
+        runs.sort_unstable_by_key(|r| (r.0, r.2));
+        // (The stretches, cut at rows of the frames', evenly: a few a core.)
+        let mut some: Vec<&str> = runs.iter().flat_map(|(_, f, _, a, b)| (*a..*b).step_by(SPILL_ROWS / 4).map(|i| mark(f.row(i)))).collect();
+        some.par_sort_unstable_by(|a, b| cmp16(a, b));
+        let n = (rayon::current_num_threads() * 4).min(some.len()).max(1);
+        let marks: Vec<&str> = (1..n).map(|i| some[i * some.len() / n]).collect();
+        let merged: Vec<Vec<(u32, u32)>> = (0..n).into_par_iter().map(|k| {
+            // (Its part of each run: from its mark to the next. The least first: a heap of them.)
+            struct Head<'a>(&'a str, usize);
+            impl PartialEq for Head<'_> {
+                fn eq(&self, o: &Self) -> bool {
+                    self.cmp(o) == Ordering::Equal
+                }
+            }
+            impl Eq for Head<'_> {}
+            impl PartialOrd for Head<'_> {
+                fn partial_cmp(&self, o: &Self) -> Option<Ordering> {
+                    Some(self.cmp(o))
+                }
+            }
+            // (Reversed: BinaryHeap has the greatest first, and the least is wanted.)
+            impl Ord for Head<'_> {
+                fn cmp(&self, o: &Self) -> Ordering {
+                    cmp16(o.0, self.0).then(o.1.cmp(&self.1))
+                }
+            }
+            // (Each file's: its frames' in order, the one it's at first.)
+            let at = |f: &Frame, mark: &str, a: usize, b: usize| f.before(mark).clamp(a, b);
+            let mut files: Vec<std::collections::VecDeque<(&Frame, u32, usize, usize)>> = runs.chunk_by(|a, b| a.0 == b.0).map(|frames| {
+                frames.iter().map(|&(_, f, id, a, b)| {
+                    (f, id, if k > 0 { at(f, marks[k - 1], a, b) } else { a }, marks.get(k).map_or(b, |m| at(f, m, a, b)))
+                }).filter(|p| p.2 < p.3).collect()
+            }).collect();
+            let mut out = Vec::with_capacity(files.iter().flatten().map(|p| p.3 - p.2).sum());
+            let mut heap: std::collections::BinaryHeap<Head> = files.iter().enumerate().filter_map(|(i, f)| f.front().map(|p| Head(p.0.row(p.2), i))).collect();
+            while let Some(mut top) = heap.peek_mut() {
+                let file = &mut files[top.1];
+                let p = file.front_mut().unwrap();
+                out.push((p.1, p.2 as u32));
+                p.2 += 1;
+                if p.2 == p.3 {
+                    file.pop_front();
+                }
+                match file.front() {
+                    Some(p) => top.0 = p.0.row(p.2),
+                    None => { std::collections::binary_heap::PeekMut::pop(top); }
+                }
+            }
+            out
+        }).collect();
+        drop((runs, some, marks));
+        for m in merged {
+            rows.extend(m);
         }
-        if rows.len() == chunk {
-            send(std::mem::replace(&mut rows, Vec::with_capacity(chunk.min(1 << 20))));
+        for ((_, a), b) in open.iter_mut().zip(ends) {
+            *a = b.max(*a);
         }
+        let texts: Vec<&str> = rows.par_iter().map(|&(f, i)| kept[&f].row(i as usize)).collect();
+        let took = take(&texts, last);
+        drop(texts);
+        rows.drain(..took);
+        // (The frames let go of whose rows are all merged and taken.)
+        open.retain(|(f, a)| *a < kept[f].at.len() - 1);
+        let used: FxHashSet<u32> = rows.iter().map(|r| r.0).chain(open.iter().map(|o| o.0)).collect();
+        kept.retain(|f, _| used.contains(f));
     }
-    if !rows.is_empty() {
-        send(rows);
-    }
+}
+/// merge_spilled's rows, `chunk` at a time to `add`.
+fn merge_chunks(spills: &[Spill], chunk: usize, mut add: impl FnMut(&[&str])) {
+    merge_spilled(spills, |rows, last| {
+        let n = if last { rows.len() } else { rows.len() - rows.len() % chunk };
+        rows[..n].chunks(chunk).for_each(&mut add);
+        n
+    });
 }
 
 /// names.mjs mergeLines: a line's pieces near each other as one row per SPAN square. (lines:
@@ -1652,6 +1736,17 @@ impl Shape {
         }
         Shape { town, bbox: b.bbox, m2: b.m2, band, pts, at, of }
     }
+    /// Its edges that may be within d degrees of latitude y (some twice, some not), to `each`.
+    fn edges_near(&self, y: f64, d: f64, mut each: impl FnMut(Pt, Pt)) {
+        if y + d < self.bbox[1] || y - d > self.bbox[3] {
+            return;
+        }
+        let n = self.at.len() - 1;
+        let band = |y: f64| (((y - self.bbox[1]) / self.band) as usize).min(n - 1);
+        for &e in &self.of[self.at[band(y - d)] as usize..self.at[band(y + d) + 1] as usize] {
+            each(self.pts.get(e as usize), self.pts.get(e as usize + 1));
+        }
+    }
     /// Is (x, y) (degrees) inside: even-odd, of its band's edges.
     fn contains(&self, x: f64, y: f64) -> bool {
         if x < self.bbox[0] || x > self.bbox[2] || y < self.bbox[1] || y > self.bbox[3] {
@@ -1891,17 +1986,22 @@ fn admins_of(list: &[Town], admins: &[Admin]) -> Vec<([String; 2], bool)> {
         let (x, y) = (lon_u(t.x), lat_u(t.y));
         let (cx, cy) = cell(x, y);
         let k = libm::cos(y * PI / 180.0).max(0.05);
-        let near = |n: u32| -> f64 {
+        // (How far its outline is, if within m: of the edges in the bands of latitude that near
+        // alone. Looking at each of a country's was minutes for the planet's towns in none.)
+        let near = |n: u32, m: f64| -> f64 {
+            let s = &shapes[n as usize];
+            let within = m / 111320.0 * (1.0 + 1e-9);
             let mut best = f64::INFINITY;
-            for r in &admins[n as usize].bnd.rings {
-                for w in r.windows(2) {
-                    let (ax, ay, bx, by) = ((w[0][0] - x) * k, w[0][1] - y, (w[1][0] - x) * k, w[1][1] - y);
-                    let (dx, dy) = (bx - ax, by - ay);
-                    let len = dx * dx + dy * dy;
-                    let s = if len > 0.0 { (-(ax * dx + ay * dy) / len).clamp(0.0, 1.0) } else { 0.0 };
-                    best = best.min((ax + s * dx).hypot(ay + s * dy) * 111320.0);
+            s.edges_near(y, within, |a, b| {
+                let (ax, ay, bx, by) = ((a[0] - x) * k, a[1] - y, (b[0] - x) * k, b[1] - y);
+                if ax.min(bx) > within || ax.max(bx) < -within {
+                    return;
                 }
-            }
+                let (dx, dy) = (bx - ax, by - ay);
+                let len = dx * dx + dy * dy;
+                let s = if len > 0.0 { (-(ax * dx + ay * dy) / len).clamp(0.0, 1.0) } else { 0.0 };
+                best = best.min((ax + s * dx).hypot(ay + s * dy) * 111320.0);
+            });
             best
         };
         let mut out: [String; 2] = Default::default();
@@ -1922,7 +2022,7 @@ fn admins_of(list: &[Town], admins: &[Admin]) -> Vec<([String; 2], bool)> {
                     for j in -1..=1 {
                         for &n in grid.get(&(cx + i, cy + j)).map(|v| v.as_slice()).unwrap_or(&[]) {
                             if here(&n) && seen.insert(n) && ours(n) {
-                                let d = near(n);
+                                let d = near(n, best.map_or(ADMIN_NEAR_M, |b| b.0));
                                 if d <= ADMIN_NEAR_M && best.is_none_or(|(b, bn)| d < b || (d == b && n < bn)) {
                                     best = Some((d, n));
                                 }
@@ -2358,15 +2458,15 @@ fn tier_pick(list: Vec<(f64, &str)>) -> Vec<(f64, &str)> {
 
 /// The tiers table's rows, from every area's (spilled by tier_rows, sorted): each group's
 /// TIER_KEEP likeliest of all, without their scores, in order, `chunk` rows at a time to `add`.
-fn tier_merge(files: &[String], full: &FxHashSet<String>, chunk: usize, mut add: impl FnMut(&[String])) {
-    let kept = |group: &[String]| -> Vec<String> {
-        if !tier_kept(key_of(&group[0]), full) {
+fn tier_merge(spills: &[Spill], full: &FxHashSet<String>, chunk: usize, mut add: impl FnMut(&[String])) {
+    let kept = |group: &[&str]| -> Vec<String> {
+        if !tier_kept(key_of(group[0]), full) {
             return Vec::new();
         }
         // (A row as "key\tscore\trest": as tier_pick takes it, its score cut out.)
         let (scores, rows): (Vec<f64>, Vec<String>) = group.iter().map(|r| {
             let t = key_of(r).len();
-            let t2 = r[t + 1..].find('\t').unwrap() + t + 1;
+            let t2 = key_of(&r[t + 1..]).len() + t + 1;
             (r[t + 1..t2].parse::<f64>().unwrap(), format!("{}{}", &r[..t], &r[t2..]))
         }).unzip();
         let mut kept: Vec<String> = tier_pick(scores.into_iter().zip(rows.iter().map(|r| r.as_str())).collect()).into_iter().map(|(_, r)| r.to_string()).collect();
@@ -2374,26 +2474,18 @@ fn tier_merge(files: &[String], full: &FxHashSet<String>, chunk: usize, mut add:
         kept
     };
     let mut out: Vec<String> = Vec::new();
-    // (The rows read, their whole groups' picked on every core; the last group's, which may go
-    // on in the next, kept for it.)
-    let mut held: Vec<String> = Vec::new();
-    let mut groups = |rows: &[String]| {
-        for rows in rows.par_chunk_by(|a, b| key_of(a) == key_of(b)).map(kept).collect::<Vec<_>>() {
+    merge_spilled(spills, |rows, last| {
+        // (Whole groups' picked, on every core; the last, which may go on, left for the next.)
+        let n = if last { rows.len() } else { rows.iter().rposition(|r| key_of(r) != key_of(rows[rows.len() - 1])).map_or(0, |i| i + 1) };
+        for rows in rows[..n].par_chunk_by(|a, b| key_of(a) == key_of(b)).map(kept).collect::<Vec<_>>() {
             out.extend(rows);
             if out.len() >= chunk {
                 add(&out);
                 out.clear();
             }
         }
-    };
-    merge_spilled(files, 1 << 16, |mut rows| {
-        held.append(&mut rows);
-        let last = key_of(held.last().unwrap());
-        let from = held.iter().rposition(|r| key_of(r) != last).map_or(0, |i| i + 1);
-        groups(&held[..from]);
-        held.drain(..from);
+        n
     });
-    groups(&held);
     if !out.is_empty() {
         add(&out);
     }
@@ -2438,8 +2530,8 @@ impl Table {
     /// An area's rows, in parts of their own: its blocks compressed side by side, written in order. (No
     /// dictionary: a part's, ~15 kB and a read of its own, saved ~450 bytes a block, and a
     /// search reads a few of a part's blocks.)
-    fn add(&mut self, pre: &str, rows: &[String], kinds: &Kinds, cfg: &Cfg) {
-        self.add_with(pre, rows.len(), |i| ("", rows[i].as_str()), kinds, cfg);
+    fn add(&mut self, pre: &str, rows: &[impl AsRef<str> + Sync], kinds: &Kinds, cfg: &Cfg) {
+        self.add_with(pre, rows.len(), |i| ("", rows[i].as_ref()), kinds, cfg);
     }
     /// As add, of n rows, each in two: a head its key starts with (its cell's), and the rest.
     fn add_with<'a>(&mut self, pre: &str, n: usize, rows: impl Fn(usize) -> (&'a str, &'a str) + Sync, kinds: &Kinds, cfg: &Cfg) {
@@ -2509,22 +2601,6 @@ fn list_json(list: &[(String, u64, u64)]) -> String {
     j
 }
 
-fn push_int(out: &mut String, v: i64) {
-    let mut b = [0u8; 20];
-    let (mut i, mut n) = (b.len(), v.unsigned_abs());
-    loop {
-        i -= 1;
-        b[i] = b'0' + (n % 10) as u8;
-        n /= 10;
-        if n == 0 {
-            break;
-        }
-    }
-    if v < 0 {
-        out.push('-');
-    }
-    out.push_str(std::str::from_utf8(&b[i..]).unwrap());
-}
 /// encodeRow: a row (its head and the rest) as written, put on out (its kind's code; a local
 /// row's place from its cell's corner; an address's number and street, unless its key says
 /// them). Its key's length, as written.
@@ -2604,8 +2680,8 @@ fn encode_fields(out: &mut String, table: &str, head: &str, r: &str, kinds: &Kin
             out.push('\t');
         }
         match from {
-            Some((at, (cx, _))) if i == at => push_int(out, int(v) - cx),
-            Some((at, (_, cy))) if i == at + 1 => push_int(out, int(v) - cy),
+            Some((at, (cx, _))) if i == at => json::signed(out, int(v) - cx),
+            Some((at, (_, cy))) if i == at + 1 => json::signed(out, int(v) - cy),
             _ => out.push_str(v),
         }
     }
@@ -2726,13 +2802,13 @@ fn line_of(out: &mut String, key: &str, prev: &str, full: &str) {
         if c.len_utf16() == 2 && d.len_utf16() == 2 && (c as u32 - 0x10000) >> 10 == (d as u32 - 0x10000) >> 10 {
             n += 1;
             byte += c.len_utf8();
-            push_int(out, n as i64);
+            json::signed(out, n as i64);
             out.push_str("\t\u{fffd}");
             out.push_str(&full[byte..]);
             return;
         }
     }
-    push_int(out, n as i64);
+    json::signed(out, n as i64);
     out.push('\t');
     out.push_str(&full[byte..]);
 }
@@ -2994,7 +3070,8 @@ pub fn run(src: &str, out: &str) {
     let read = |off: u64, n: u64| -> Vec<u8> { pack.read(off, n) };
     // A tile's records, of every chunk (poi's in pieces: each apart), those with a name or a
     // house number (none other is read for anything).
-    let decode_tile = |k: usize, keep: &dyn Fn(&[String], &[(u32, tiledec::Val)]) -> bool| -> Vec<Tile> {
+    // (want: whether a chunk's worth decoding, from its bytes.)
+    let decode_tile = |k: usize, want: &dyn Fn(&[u8]) -> bool, keep: &dyn Fn(&[String], &[(u32, tiledec::Val)]) -> bool| -> Vec<Tile> {
         let t = &tiles[k];
         let mut at = t.offset + t.head + t.way_names;
         let mut out = Vec::new();
@@ -3008,7 +3085,9 @@ pub fn run(src: &str, out: &str) {
                     continue;
                 }
                 let raw = crate::gzip::unpack(&read(start, m));
-                out.push(tiledec::decode(&raw, keep));
+                if want(&raw) {
+                    out.push(tiledec::decode(&raw, keep));
+                }
             }
         }
         out
@@ -3146,12 +3225,27 @@ pub fn run(src: &str, out: &str) {
         let touches = |b: &[f64; 4], c: &[f64; 4]| b[0] <= c[2] && b[2] >= c[0] && b[1] <= c[3] && b[3] >= c[1];
         let seen = std::sync::Mutex::new(FxHashSet::default());
         let got: Vec<(Vec<Town>, Vec<Bnd>, Vec<Admin>)> = (0..tiles.len()).into_par_iter().filter(|&k| wanted_tile(k)).map(|k| {
-            // (Those of them that are a place or a boundary: towns_of's.)
+            // (Those of them that are a place or a boundary, towns_of's; and most chunks have none:
+            // no such tag among their strings.)
+            let want = |raw: &[u8]| {
+                let mut has = [false; 4];
+                tiledec::strings(raw).any(|s| {
+                    match s {
+                        b"place" => has[0] = true,
+                        b"city" | b"town" | b"village" | b"hamlet" => has[1] = true,
+                        b"boundary" => has[2] = true,
+                        b"administrative" => has[3] = true,
+                        _ => return false,
+                    }
+                    has[0] && has[1] || has[2] && has[3]
+                })
+            };
             let keep = |strings: &[String], tags: &[(u32, tiledec::Val)]| tags.iter().any(|(k, _)| matches!(strings[*k as usize].as_str(), "place" | "boundary")) && keep_rec(strings, tags);
-            let (a, b, mut c) = towns_of(&decode_tile(k, &keep), &seen);
+            let (a, b, mut c) = towns_of(&decode_tile(k, &want, &keep), &seen);
             c.extend(huge_admins(k));
             (a, b, c)
         }).collect();
+        let read_s = t.elapsed().as_secs_f64();
         // (#646: the boundaries' shapes, the packs keeping none: from goblin-rs themed's
         // BOUNDARIES file, or from the sidecar itself, SIDECAR=dir.)
         let bounds_file = std::env::var("BOUNDARIES").ok().filter(|v| !v.is_empty());
@@ -3213,9 +3307,10 @@ pub fn run(src: &str, out: &str) {
         let n_bnds = bnds.len();
         let n_admins = [0, 1].map(|l| admins.iter().filter(|a| a.level == l).count());
         let admin_points: usize = admins.iter().map(|a| a.bnd.rings.iter().map(|r| r.len()).sum::<usize>()).sum();
+        let bounds_s = t.elapsed().as_secs_f64();
         let towns = Towns::new(list, bnds, admins);
         let with = [0, 1].map(|l| towns.admins.iter().filter(|a| !a[l].is_empty()).count());
-        println!("towns: {}, {} with their areas (of {n_bnds} boundaries), {} with a region (of {}), {} with a country (of {}; {admin_points} points), in {:.0} s", towns.list.len(), towns.shapes.len(), with[0], n_admins[0], with[1], n_admins[1], t.elapsed().as_secs_f64());
+        println!("towns: {}, {} with their areas (of {n_bnds} boundaries), {} with a region (of {}), {} with a country (of {}; {admin_points} points), in {:.0} s (tiles {read_s:.1} s, boundaries {:.1} s, matched {:.1} s)", towns.list.len(), towns.shapes.len(), with[0], n_admins[0], with[1], n_admins[1], t.elapsed().as_secs_f64(), bounds_s - read_s, t.elapsed().as_secs_f64() - bounds_s);
         let _ = TOWNS.set(towns);
     }
 
@@ -3248,6 +3343,9 @@ pub fn run(src: &str, out: &str) {
     let (names_t, local_t) = (&mut names_t[0], &mut local_t[0]);
     let mut built: Vec<(String, [f64; 4])> = Vec::new();
     let mut qranks: Vec<(u32, u32, u8)> = Vec::new();
+    // (Each area's rows spilled for the planet-wide tables.)
+    let addr_spills: Mutex<Vec<Spill>> = Mutex::new(Vec::new());
+    let (mut tier_spills, mut all_spills): (Vec<Spill>, Vec<Spill>) = (Vec::new(), Vec::new());
     // (Every area's starts of local cells with too many rows to read: the tiers' groups kept.)
     let mut local_full: FxHashSet<String> = FxHashSet::default();
     let no_kinds = Kinds::of("");
@@ -3269,7 +3367,7 @@ pub fn run(src: &str, out: &str) {
                 s.spawn(|_| loop {
                     let j = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
                     let Some(&i) = by_size.get(j) else { break };
-                    let mut r = rows_of(&decode_tile(area.tiles[i], &keep_rec));
+                    let mut r = rows_of(&decode_tile(area.tiles[i], &|_| true, &keep_rec));
                     if multi {
                         r.names.retain(|x| row_in(&area.bx, x, 8));
                         r.addrs.retain(|x| row_in(&area.bx, x, 4));
@@ -3311,7 +3409,7 @@ pub fn run(src: &str, out: &str) {
         let addrs = addr_rows(addrs);
         step("addr rows", &mut ts);
         // (The area's rows kept for addrall too, once written.)
-        let spill = addr_all.then(|| format!("{spill_dir}/{}.zst", area.id));
+        let spill = addr_all.then(|| (format!("{spill_dir}/{}.zst", area.id), &addr_spills));
         scope.spawn(move || {
             write_addrs(addrs, pre, cfg, addr_kinds, no_kinds, addrcell_t, addrst_t, spill);
         });
@@ -3359,9 +3457,9 @@ pub fn run(src: &str, out: &str) {
             done(rows);
         });
         {
-            spill_rows(&format!("{tier_dir}/{}.zst", area.id), &tier_rows(&all));
+            tier_spills.push(spill_rows(&format!("{tier_dir}/{}.zst", area.id), &tier_rows(&all)));
             step("tier rows", &mut ts);
-            spill_rows(&format!("{all_dir}/{}.zst", area.id), &all_rows(&all));
+            all_spills.push(spill_rows(&format!("{all_dir}/{}.zst", area.id), &all_rows(&all)));
             step("namesall rows", &mut ts);
         }
         // top: per cell and first 3 letters, the 8 likeliest, at most 3 of a name.
@@ -3394,16 +3492,16 @@ pub fn run(src: &str, out: &str) {
     if cross_files.is_some() {
         std::fs::remove_dir_all(&cross_dir).unwrap_or_else(|e| fail(&format!("names: {cross_dir}: {e}")));
     }
-    // The three planet-wide tables merged side by side: each merge is mostly one thread's.
+    // The three planet-wide tables merged side by side.
     let (addrall_t, tiers_t, namesall_t) = std::thread::scope(|s| {
-    let (no_kinds, kinds, addr_kinds, cfg, built, local_full) = (&no_kinds, &kinds, &addr_kinds, &cfg, &built, &local_full);
+    let (kinds, addr_kinds, cfg, local_full) = (&kinds, &addr_kinds, &cfg, &local_full);
     let (spill_dir, tier_dir, all_dir) = (&spill_dir, &tier_dir, &all_dir);
     let addrall_t = s.spawn(move || addr_all.then(|| {
         let t = Instant::now();
         let mut table = Table::new("addrall", out);
         let chunk = env_usize("ADDR_ALL_CHUNK").map(|v| v as usize).unwrap_or(2_000_000).max(1);
-        let files: Vec<String> = built.iter().map(|(id, _)| format!("{spill_dir}/{id}.zst")).collect();
-        merge_spilled(&files, chunk, |rows| { table.add("", &rows, addr_kinds, cfg); drop_rows(rows) });
+        let files = addr_spills.into_inner().unwrap();
+        merge_chunks(&files, chunk, |rows| table.add("", rows, addr_kinds, cfg));
         std::fs::remove_dir_all(spill_dir).unwrap_or_else(|e| fail(&format!("names: {spill_dir}: {e}")));
         println!("addrall: merged {} areas in {:.0} s", files.len(), t.elapsed().as_secs_f64());
         table
@@ -3411,7 +3509,7 @@ pub fn run(src: &str, out: &str) {
     let tiers_t = s.spawn(move || Some({
         let t = Instant::now();
         let mut table = Table::new("tiers", out);
-        let files: Vec<String> = built.iter().map(|(id, _)| format!("{tier_dir}/{id}.zst")).collect();
+        let files = tier_spills;
         let chunk = env_usize("ADDR_ALL_CHUNK").map(|v| v as usize).unwrap_or(2_000_000).max(1);
         tier_merge(&files, local_full, chunk, |rows| table.add("", rows, kinds, cfg));
         std::fs::remove_dir_all(tier_dir).unwrap_or_else(|e| fail(&format!("names: {tier_dir}: {e}")));
@@ -3422,8 +3520,8 @@ pub fn run(src: &str, out: &str) {
         let t = Instant::now();
         let mut table = Table::new("namesall", out);
         let chunk = env_usize("ADDR_ALL_CHUNK").map(|v| v as usize).unwrap_or(2_000_000).max(1);
-        let files: Vec<String> = built.iter().map(|(id, _)| format!("{all_dir}/{id}.zst")).collect();
-        merge_spilled(&files, chunk, |rows| { table.add("", &rows, kinds, cfg); drop_rows(rows) });
+        let files = all_spills;
+        merge_chunks(&files, chunk, |rows| table.add("", rows, kinds, cfg));
         std::fs::remove_dir_all(all_dir).unwrap_or_else(|e| fail(&format!("names: {all_dir}: {e}")));
         println!("namesall: {} rows, from {} areas in {:.0} s", table.rows, files.len(), t.elapsed().as_secs_f64());
         table
@@ -3810,6 +3908,83 @@ mod tests {
         assert!(tier_kept("0/0/0|queen|2/1/1", &full));
     }
 
+    /// A made-up area's spilled rows: sorted, but those alike in their first four fields in
+    /// their points' order, as addr_rows leaves them.
+    fn made_up_rows(seed: u64, n: usize, keys: usize) -> Vec<String> {
+        let mut s = seed;
+        let mut rnd = move |n: usize| { s = s.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407); ((s >> 33) as usize) % n };
+        let mut rows: Vec<String> = (0..n).map(|_| {
+            // (Some keys past U+FFFF: UTF-16's order isn't UTF-8's.)
+            let c = ["a", "é", "\u{ff21}", "\u{1f600}"][rnd(4)];
+            format!("{} {c}street\t{}\tStreet\tTown\t{}\t{}", rnd(keys), rnd(3), rnd(1000), rnd(1000))
+        }).collect();
+        sort16(&mut rows);
+        let like = |r: &str| r.match_indices('\t').nth(3).unwrap().0;
+        rows.chunk_by_mut(|a, b| a[..like(a)] == b[..like(b)]).for_each(|g| { let n = g.len(); g.rotate_left(rnd(n)) });
+        rows
+    }
+    #[test]
+    fn spilled_rows_merge_as_one_thread_would() {
+        let dir = std::env::temp_dir().join(format!("goblin-merge-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        // (None; an empty area's; one's; many small ones'; few keys, so long runs alike, over
+        // frames' ends; and more frames than are read at once.)
+        for (t, areas) in [vec![], vec![(0, 5)], vec![(9000, 50)], vec![(300, 40); 40], vec![(20000, 1), (15000, 2), (0, 1), (9000, 3)], vec![(150_000, 90_000); 9]].into_iter().enumerate() {
+            let all: Vec<Vec<String>> = areas.iter().enumerate().map(|(i, &(n, keys))| made_up_rows((t * 100 + i) as u64 + 1, n, keys)).collect();
+            let spills: Vec<Spill> = all.iter().enumerate().map(|(i, rows)| spill_rows(dir.join(format!("{t}-{i}")).to_str().unwrap(), rows)).collect();
+            // (The least of the areas' next rows, the first area's of two the same.)
+            let mut want: Vec<&str> = Vec::new();
+            let mut at = vec![0; all.len()];
+            while let Some(i) = (0..all.len()).filter(|&i| at[i] < all[i].len()).min_by(|&a, &b| cmp16(&all[a][at[a]], &all[b][at[b]])) {
+                want.push(&all[i][at[i]]);
+                at[i] += 1;
+            }
+            for chunk in [7, 5000, 10_000_000] {
+                let (mut n, mut short) = (0, false);
+                merge_chunks(&spills, chunk, |rows| {
+                    assert!(!short && rows.len() <= chunk, "only the last chunk is short");
+                    short = rows.len() < chunk;
+                    assert!(rows == &want[n..n + rows.len()], "case {t}, chunk {chunk}, from row {n}");
+                    n += rows.len();
+                });
+                assert_eq!(n, want.len());
+            }
+        }
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+    #[test]
+    fn the_edges_near_a_latitude_have_the_nearest() {
+        let mut s = 7u64;
+        let mut rnd = move || { s = s.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407); (s >> 33) as f64 / (1u64 << 31) as f64 };
+        let mut found = 0;
+        for _ in 0..200 {
+            let n = 4 + (rnd() * 3000.0) as usize;
+            let r = 0.05 + rnd() * 3.0;
+            let mut ring: Vec<Pt> = (0..n).map(|i| { let a = i as f64 / n as f64 * 2.0 * PI; let r = r * (0.7 + 0.3 * rnd()); [10.0 + r * a.cos(), 50.0 + r * a.sin()] }).collect();
+            ring.push(ring[0]);
+            let far = |y: f64, x: f64, a: Pt, b: Pt| {
+                let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
+                let len = dx * dx + dy * dy;
+                let t = if len > 0.0 { (((x - a[0]) * dx + (y - a[1]) * dy) / len).clamp(0.0, 1.0) } else { 0.0 };
+                (a[0] + t * dx - x).hypot(a[1] + t * dy - y)
+            };
+            let bbox = ring.iter().fold([f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY], |b, p| [b[0].min(p[0]), b[1].min(p[1]), b[2].max(p[0]), b[3].max(p[1])]);
+            let shape = Shape::new(0, &Bnd { name: String::new(), rings: vec![ring.clone()], bbox, m2: 0.0 });
+            for _ in 0..50 {
+                let (x, y) = (10.0 + (rnd() - 0.5) * 8.0, 50.0 + (rnd() - 0.5) * 8.0);
+                let all = ring.windows(2).map(|w| far(y, x, w[0], w[1])).fold(f64::INFINITY, f64::min);
+                let mut near = f64::INFINITY;
+                shape.edges_near(y, 0.45, |a, b| near = near.min(far(y, x, a, b)));
+                if all <= 0.45 {
+                    found += 1;
+                    assert_eq!(near, all);
+                } else {
+                    assert!(near > 0.45);
+                }
+            }
+        }
+        assert!(found > 500);
+    }
     #[test]
     fn tiers_of_two_areas_are_the_likeliest_of_both() {
         let dir = std::env::temp_dir().join(format!("tiers-{}", std::process::id()));
@@ -3824,8 +3999,7 @@ mod tests {
         let a = area(&[("Union A", 60), ("Union B", 59), ("Union C", 50), ("Union D", 49), ("Union E", 48)]);
         let b = area(&[("Union F", 58), ("Union G", 57), ("Union H", 47), ("Union I", 46), ("Union J", 45)]);
         let files: Vec<String> = ["a", "b"].iter().map(|n| dir.join(format!("{n}.zst")).to_str().unwrap().to_string()).collect();
-        spill_rows(&files[0], &a);
-        spill_rows(&files[1], &b);
+        let files = [spill_rows(&files[0], &a), spill_rows(&files[1], &b)];
         let mut out = Vec::new();
         tier_merge(&files, &FxHashSet::default(), 3, |rows| out.extend(rows.iter().cloned()));
         std::fs::remove_dir_all(&dir).unwrap();

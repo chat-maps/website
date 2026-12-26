@@ -166,6 +166,16 @@ impl Rd<'_> {
 
 const STREAMS: usize = 9; // flags, ids, sets, vals, pts, boxes, shape, coords, members
 
+/// A tile's strings (its tags' keys and values), as they are, without decoding it.
+pub fn strings(bytes: &[u8]) -> impl Iterator<Item = &[u8]> {
+    let mut h = Rd { b: bytes, p: 1 };
+    let n = h.uv();
+    (0..n).map(move |_| {
+        let k = h.uv() as usize;
+        h.p += k;
+        &bytes[h.p - k..h.p]
+    })
+}
 /// decodeTile(bytes, keep): keep(tile's strings, a record's tags), or every record.
 pub fn decode(bytes: &[u8], keep: &dyn Fn(&[String], &[(u32, Val)]) -> bool) -> Tile {
     decode_as(bytes, keep, true)

@@ -274,6 +274,8 @@ impl Area {
         self.meets(&[b[0] - w, b[1] - h, b[2] + w, b[3] + h])
     }
 }
+/// Lookups by id that have read this little of a cut's tiles: never worth its whole tile list.
+const LOOKED_FEW: u64 = 4 << 20;
 /// An area of more tiles than this is read from the by-kind copy; of more of the list's pieces
 /// than this, without listing them. (Of fewer: whichever's less to read.)
 const TILES_MOST: usize = 24;
@@ -333,9 +335,12 @@ pub struct Data {
     /// The tags asked for before, and (from the second time on) each tile's rows with them: a
     /// join's inner table is asked for the same tags in a box after a box.
     asked: Mutex<Vec<Asked>>,
-    /// Where each node, way and relation is, by its id; of a region's cut, which has no such files, them all.
+    /// Where each node, way and relation is, by its id; of a region's cut without such files, them all.
     ids: [Option<Ids>; 3],
     all: Once<HashMap<(u8, i64), Row>>,
+    /// What the lookups by id have read of a cut's tiles, and what all there is of them takes.
+    looked: AtomicU64,
+    whole: Once<u64>,
 }
 struct Asked {
     tags: Vec<Tag>,
@@ -381,7 +386,7 @@ impl Data {
             (cell, at - len, len)
         }).collect();
         let (kinds, tag_parts) = i.kinds.map_or((None, None), |k| (k.root, k.tags));
-        Ok(Data { host, dicts: Dicts::default(), zoom, file: i.tiles.pieces.file, pieces, starts, kinds, columns: i.columns.and_then(|c| c.columns()), ahead: Default::default(), needs: Default::default(), huge: Default::default(), seen: Default::default(), taken: AtomicU64::new(0), tags: tag_parts, tags_root: Once::default(), region: i.region, themes: i.themes, kind_keys: i.kind_keys, root: Once::default(), lists: Default::default(), asked: Default::default(), ids: [i.nodes, i.ways, i.relations], all: Once::default() })
+        Ok(Data { host, dicts: Dicts::default(), zoom, file: i.tiles.pieces.file, pieces, starts, kinds, columns: i.columns.and_then(|c| c.columns()), ahead: Default::default(), needs: Default::default(), huge: Default::default(), seen: Default::default(), taken: AtomicU64::new(0), tags: tag_parts, tags_root: Once::default(), region: i.region, themes: i.themes, kind_keys: i.kind_keys, root: Once::default(), lists: Default::default(), asked: Default::default(), ids: [i.nodes, i.ways, i.relations], all: Once::default(), looked: AtomicU64::new(0), whole: Once::default() })
     }
 
     /// Whether it's a region's cut without the by-kind copy (one from a build before it).
@@ -519,8 +524,12 @@ impl Data {
 
     /// A node (0), way (1) or relation (2) by its id, wherever it is. None: there's none.
     pub fn by_id(&self, t: u8, id: i64) -> Res<Option<Row>> {
-        if self.region.is_some() {
-            // (Small enough to read whole, once.)
+        // (A region's cut without them, from before #1053: read whole, once. And one asked for so
+        // many, a join's, that they've read as much as that would.)
+        if self.region.is_some() && (self.ids.iter().any(|i| i.is_none()) || self.looked.load(Relaxed) > LOOKED_FEW && self.looked.load(Relaxed) > *self.whole.get(|| {
+            let anywhere = Area { bbox: self.had_of(ANYWHERE), outline: None, ring: false };
+            Ok(self.tiles(&anywhere)?.iter().flat_map(|t| t.parts.iter().flatten()).map(|p| p.n).sum())
+        })?) {
             let all = self.all.get(|| {
                 let rows = self.query(&[], Area { bbox: ANYWHERE, outline: None, ring: false }, ANYWHERE)?;
                 Ok(rows.into_iter().map(|r| ((r.rec().t, r.rec().id), r)).collect())
@@ -544,9 +553,10 @@ impl Data {
                 at += p.n;
             }
         }
+        self.looked.fetch_add(parts.iter().map(|p| p.1).sum(), Relaxed);
         let bigs = self.huge_of(std::slice::from_ref(&tile))?.remove(0);
         let got = self.unpacked(&parts)?;
-        Ok(got.iter().flat_map(|raw| rows_of(raw, &[], &bigs, &ANYWHERE, &ANYWHERE)).find(|r| r.rec().t == t && r.rec().id == id))
+        Ok(got.iter().flat_map(|raw| rows_of(raw, &[], &bigs, &self.had_of(ANYWHERE), &ANYWHERE)).find(|r| r.rec().t == t && r.rec().id == id))
     }
 
     /// The rows by the by-kind copy, if it has them all and the area's big enough; else None.

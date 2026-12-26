@@ -86,6 +86,19 @@ test("region: a cut's by-kind copy, the region's blocks only, read as the build'
       const want = records.filter(inside).map((r) => `${r.t}${r.id}`);
       assert.ok(want.length > 0 && want.every((id) => hers.some(([osm]) => osm === id)), `${want} of ${hers}`);
       assert.ok(reads.includes("tags.0.bin") && reads.some((f) => /^kinds\.\d+\.pack$/.test(f)), reads.join(" "));
+      // Its features by their OSM ids (#1053), by files of its own: as its tiles have them.
+      assert.ok(["ways", "nodes", "relations"].every((k) => index[k].parts.every((_, i) => files[`${k}.${i}.bin`])) && !existsSync(join(cut, "ids.in.json")));
+      const every = engine.query("select osm, name, tags, lon, lat from pois where lon between -180 and 180 order by osm").rows;
+      assert.ok(index.ways.count + index.nodes.count + index.relations.count >= every.length);
+      const some = [...every.filter((_, i) => i % Math.ceil(every.length / 40) === 0), ...every.filter(([osm]) => osm === "w7001")];
+      reads.length = 0;
+      for (const row of some) assert.deepEqual(engine.query(`select osm, name, tags, lon, lat from pois where osm = '${row[0]}'`).rows, [row]);
+      assert.ok(reads.some((f) => /^(ways|nodes|relations)\.0\.bin$/.test(f)), "by the cut's ids");
+      // (One its tiles have, but outside the region: not the cut's.)
+      const had = new Set(every.map(([osm]) => osm)), outside = records.map((r) => `${r.t}${r.id}`).filter((osm) => !had.has(osm)).slice(0, 200);
+      assert.ok(outside.length === 200);
+      assert.deepEqual(engine.query(`select osm from pois where osm in (${outside.map((osm) => `'${osm}'`)})`).rows, []);
+      assert.deepEqual(engine.query("select osm from pois where osm in ('w999999999', 'n999999999', 'r999999999')").rows, []);
     } finally { await sql.close(); }
     // (Its blocks are the build's: the cut's copy reads the region's alone.)
     const fullBlocks = JSON.parse(readFileSync(join(out, "kinds.json"))).refs.length;
