@@ -47,6 +47,11 @@ fn csv_with_its_quotes_and_nulls() {
     assert_eq!(out(&["select sqrt(16) a, median(column1) b from (values (1), (5), (3))"]), "a,b\r\n4,3\r\n");
 }
 #[test]
+fn tsv_a_line_a_row_with_no_quotes() {
+    let q = "select 'a\"b,c' \"x\ty\", 'one' || char(13, 10) || 'two' || char(9) || 'three' || char(10) b, null c, 0.5 d, '{\"n\":\"a\\\\b\"}' e";
+    assert_eq!(out(&["--format", "tsv", q]), "x y\tb\tc\td\te\na\"b,c\tone two three \t\t0.5\t{\"n\":\"a\\\\b\"}\n");
+}
+#[test]
 fn json_an_object_a_line() {
     assert_eq!(
         out(&["--format", "json", "select 1 a, 'é\"' b, null c, 9007199254740993 d, x'0102' e, 1e400 f union all select 2, '', 0.5, 3, x'', 4"]),
@@ -85,7 +90,7 @@ fn errors_on_stderr_and_exit_1() {
     assert!(err(&[]).starts_with("usage: furfle-sql"));
     assert!(err(&["select 1", "select 2"]).starts_with("usage: furfle-sql"));
     assert!(err(&["--nope", "select 1"]).starts_with("--nope?"));
-    assert_eq!(err(&["--format", "xml", "select 1"]), "--format: csv, json or geojson, not xml\n");
+    assert_eq!(err(&["--format", "xml", "select 1"]), "--format: csv, tsv, json or geojson, not xml\n");
     assert_eq!(err(&["--budget", "x", "select 1"]), "--budget: a number of MB\n");
     assert!(err(&["--cut", "/no/such", "select 1"]).contains("not a region's cut"));
 }
