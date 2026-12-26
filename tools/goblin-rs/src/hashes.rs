@@ -330,7 +330,7 @@ pub fn run(packs: &str, names: &str, out: &str) {
     if ni_path.exists() {
         let ni = read_json(&ni_path);
         std::fs::create_dir_all(out.join("names")).unwrap();
-        let six = ["names-6", "names-7", "names-8", "names-9"].iter().any(|f| ni["format"] == *f);
+        let six = ["names-6", "names-7", "names-8", "names-9", "names-10"].iter().any(|f| ni["format"] == *f);
         for (name, t) in ni["tables"].as_object().unwrap() {
             let (parts, mut list) = if six {
                 let Some(starts) = t.get("starts").and_then(|s| s.as_array()) else { continue };

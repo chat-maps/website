@@ -304,6 +304,8 @@ pub struct Names {
     kinds: Vec<String>,
     addr_kinds: Vec<String>,
     pub area_steps: f64,
+    /// Its blocks by columns (names-10).
+    columns: bool,
     town_width: usize,
     dicts: Dicts,
     lists: Mutex<HashMap<(Table, u64), Arc<Vec<Entry>>>>,
@@ -352,8 +354,8 @@ impl Names {
         }
         let f: Format = serde_json::from_slice(&b).map_err(|e| format!("the name index: {e}"))?;
         let steps = match &f.format[..] {
-            "names-8" | "names-9" => 8.0,
-            f => return Err(format!("the name index: unknown format {f}: this reads names-8 and names-9")),
+            "names-8" | "names-9" | "names-10" => 8.0,
+            f => return Err(format!("the name index: unknown format {f}: this reads names-8 to names-10")),
         };
         let mut ix: Index = serde_json::from_slice(&b).map_err(|e| format!("the name index: {e}"))?;
         let old = !ix.cells || !ix.addrids || ix.addrkinds.is_empty() || ix.tables.get("names").is_none_or(|t| !t.ids) || !ix.tables.contains_key("towns") || ix.tables.get("cross").is_some_and(|t| !t.both);
@@ -370,7 +372,7 @@ impl Names {
         }
         let areas = if ix.areas.is_empty() { vec![Area { id: String::new(), bbox: [-180.0, -90.0, 180.0, 90.0] }] } else { ix.areas.into_iter().map(|a| Area { id: a.id, bbox: a.bbox }).collect() };
         let town_width = tables.get("towns").and_then(|t: &Listing| t.pages.first()).map_or(0, |p| p.key.len());
-        Ok(Names { host, tables, areas, kinds: ix.kinds, addr_kinds: ix.addrkinds, area_steps: steps, town_width, dicts: Dicts::default(), lists: Default::default(), chunks: Default::default(), towns: Default::default() })
+        Ok(Names { host, tables, areas, kinds: ix.kinds, addr_kinds: ix.addrkinds, area_steps: steps, columns: f.format == "names-10", town_width, dicts: Dicts::default(), lists: Default::default(), chunks: Default::default(), towns: Default::default() })
     }
 
     fn table(&self, t: Table) -> Res<&Listing> {
@@ -421,7 +423,8 @@ impl Names {
             let each: Vec<&Entry> = left.iter().map(|&i| &blocks[i]).collect();
             let bytes = self.host.read_all(&self.wants(t, l, &each))?;
             let got = bytes.into_par_iter().map(|b| {
-                let text = String::from_utf8(unpack(&*self.host, &self.dicts, &b)?).map_err(|_| "the name index: a block that isn't text")?;
+                let b = unpack(&*self.host, &self.dicts, &b)?;
+                let text = if self.columns { crate::blockcols::decode(&b) } else { String::from_utf8(b).ok() }.ok_or("the name index: a block that isn't one")?;
                 Ok(Arc::new(Chunk::parse(text, t)?))
             }).collect::<Res<Vec<_>>>()?;
             let mut k = self.chunks.lock().unwrap();

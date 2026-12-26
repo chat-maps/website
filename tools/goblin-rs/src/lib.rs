@@ -29,6 +29,7 @@
 mod archive;
 mod bench;
 mod area;
+mod blockcols;
 mod build;
 mod cellparts;
 mod bytes;
