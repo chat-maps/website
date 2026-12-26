@@ -78,6 +78,20 @@ function kindName(catalog, p) {
   return p[k] === "yes" ? humanize(k) : humanize(p[k]);
 }
 
+// Is the ref a word of the name ("7" in "7 King", not in "17 King"), case aside? By search,
+// not a RegExp made for each: a layer's summary asks it of every route, and those took a
+// third of a second for France's 1,500 train routes.
+const WORD_CHAR = /[\p{L}\p{N}]/u;
+function refInName(ref, name) {
+  const r = ref.toLowerCase(), n = name.toLowerCase();
+  if (!r) return false;
+  for (let at = n.indexOf(r); at >= 0; at = n.indexOf(r, at + 1)) {
+    const before = String.fromCodePoint(n.codePointAt(at - 1) ?? 32), after = n.slice(at + r.length).codePointAt(0);
+    if ((at === 0 || !WORD_CHAR.test(before)) && (after === undefined || !WORD_CHAR.test(String.fromCodePoint(after)))) return true;
+  }
+  return false;
+}
+
 /**
  * The feature's title: "7 · King" for routes; else its name, brand or ref.
  * A name a plugin gave it (_name: a ski run's, even down a road) comes first.
@@ -87,8 +101,7 @@ export function titleOf(p) {
   const { name, ref } = p;
   if (ref && name) {
     if (p.type !== "route" && !p.highway) return name;
-    const inName = new RegExp(`(^|[^\\p{L}\\p{N}])${ref.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^\\p{L}\\p{N}]|$)`, "iu").test(name);
-    return inName ? name : `${ref} · ${name}`;
+    return refInName(ref, name) ? name : `${ref} · ${name}`;
   }
   return name || p.brand || ref || p["addr:housename"] || (p["addr:housenumber"] && p["addr:street"] ? `${p["addr:housenumber"]} ${p["addr:street"]}` : null) || p.operator || null;
 }

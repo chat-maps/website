@@ -919,6 +919,21 @@ async function heightAt(point, zoom) {
   return h;
 }
 
+// A layer's later facts that came together, as one: each batch redraws its panel (France's
+// train routes: three at once, a third of a second each).
+const laterPending = new Map(); // layer -> Map(ref -> facts)
+function laterFactsSoon(l, changes) {
+  let by = laterPending.get(l);
+  if (!by) {
+    laterPending.set(l, (by = new Map()));
+    pause().then(() => {
+      laterPending.delete(l);
+      laterFacts(l, [...by]);
+    }).catch((err) => logEvent("error", `${l.id} facts: ${err.message}`));
+  }
+  for (const [ref, c] of changes) by.set(ref, { ...by.get(ref), ...c });
+}
+
 // A plugin's facts that came later, onto the layer's features as drawn now.
 function laterFacts(l, changes) {
   const fc = state.data.get(l.id);
@@ -2324,20 +2339,28 @@ function toggleShading() {
 const SCRIM_OPACITY = 0.6;
 const OUTSIDE_COLOR = "#6b7280"; // Tailwind gray-500; lighter under the scrim
 
+// The outline the map has: sent again only when it changes (France's is 48k points, for
+// MapLibre to cut into tiles each time).
+let drawnOutline;
 function renderArea() {
   const spec = state.spec;
   const area = areaGeometry();
   // Its edge: one outline round places that overlap (js/shared/area.js areaOutline).
-  const data = { type: "FeatureCollection", features: area ? [{ type: "Feature", properties: {}, geometry: areaOutline(area) }] : [] };
+  const outline = area ? areaOutline(area) : null;
+  const data = { type: "FeatureCollection", features: area ? [{ type: "Feature", properties: {}, geometry: outline }] : [] };
   // A scrim over everything outside the area: what's there (the rest of a
   // route, the next town) stays visible but recedes.
-  const outside = { type: "FeatureCollection", features: area ? [{ type: "Feature", properties: {}, geometry: outsideArea(area) }] : [] };
+  const outside = () => ({ type: "FeatureCollection", features: area ? [{ type: "Feature", properties: {}, geometry: outsideArea(area) }] : [] });
   if (map.getSource("area")) {
-    map.getSource("area").setData(data);
-    map.getSource("outside").setData(outside);
+    if (outline !== drawnOutline) {
+      map.getSource("area").setData(data);
+      map.getSource("outside").setData(outside());
+      drawnOutline = outline;
+    }
   } else if (mapLoaded) {
     map.addSource("area", { type: "geojson", data });
-    map.addSource("outside", { type: "geojson", data: outside });
+    map.addSource("outside", { type: "geojson", data: outside() });
+    drawnOutline = outline;
     map.addLayer({ id: "scrim", type: "fill", source: "outside", paint: { "fill-color": "#fff", "fill-opacity": SCRIM_OPACITY } }, labelsBefore);
     map.addLayer({ id: "area", type: "line", source: "area", paint: { "line-color": "#333", "line-width": 1.5, "line-opacity": 0.6, "line-dasharray": [4, 2] } }, labelsBefore);
   }
@@ -2727,7 +2750,7 @@ async function fetchLayers(ids, { suggest = false, offerParts = false } = {}) {
       state.data.set(id, area ? await inSlices(clipSteps(all, area)) : all);
       state.fields.set(id, fields);
       // More facts once drawn (base lifts from heights: js/map/plugins/lifts/index.js).
-      for (const more of later) more.then(async (changes) => { await pause(); laterFacts(l, changes); }).catch((err) => logEvent("error", `${l.id} facts: ${err.message}`));
+      for (const more of later) more.then((changes) => laterFactsSoon(l, changes)).catch((err) => logEvent("error", `${l.id} facts: ${err.message}`));
       refilter(l);
       const count = insideOnly(state.data.get(id)).features.length;
       // A plugin's layer with nothing here: why, if it says (census tracts: cities only).

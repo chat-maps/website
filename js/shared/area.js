@@ -39,15 +39,21 @@ export function areaOutline(area) {
  * over the map to dim what lies outside. (Holes for the places one by one
  * would overlap where they do, which renders differently at each zoom.)
  */
+// (Per outline: the map redraws its area often, and France's takes a fifth of a second.)
+const outsideCache = new WeakMap();
 export function outsideArea(area) {
   const world = [[[-180, -85], [180, -85], [180, 85], [-180, 85], [-180, -85]]];
   const outline = areaOutline(area);
+  if (outsideCache.has(outline)) return outsideCache.get(outline);
+  let outside;
   try {
-    return { type: "MultiPolygon", coordinates: polygonClipping.difference(world, ...outline.coordinates.map((p) => [p])) };
+    outside = { type: "MultiPolygon", coordinates: polygonClipping.difference(world, ...outline.coordinates.map((p) => [p])) };
   } catch (err) {
     console.warn("Couldn't cut the area out of the world:", err);
-    return { type: "Polygon", coordinates: [world[0], ...outline.coordinates.map((p) => p[0])] };
+    outside = { type: "Polygon", coordinates: [world[0], ...outline.coordinates.map((p) => p[0])] };
   }
+  outsideCache.set(outline, outside);
+  return outside;
 }
 
 /** Union of [w, s, e, n] boxes. */
