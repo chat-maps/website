@@ -1489,6 +1489,7 @@ pub fn add(db: &rusqlite::Connection, e: &'static Engine) -> Res<()> {
         }
         rc |= crate::vtab::add(db, e_, Junctions);
         rc |= crate::vtab::add(db, e_, Nearest);
+        rc |= crate::vtab::add(db, e_, crate::meta::Meta);
         rc |= func(c"within", 2, e, within_fn);
         rc |= func(c"has_tag", 2, std::ptr::null_mut(), has_tag_fn);
         rc |= func(c"tag_is", 2, 1 as *mut c_void, has_tag_fn);

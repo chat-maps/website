@@ -6,7 +6,7 @@ use crate::host::{Host, Once, Want as Read};
 use crate::tiledec::{self, Geom, Rec, Tile, Val};
 use crate::unpack::{unpack, Dicts};
 use crate::shapes::Place;
-use crate::{columns, ids::Ids, jsmath, kinds, mercator, tagindex, Res};
+use crate::{columns, ids::Ids, jsmath, kinds, mercator, meta, tagindex, Res};
 use rayon::prelude::*;
 use serde::Deserialize;
 use serde_json::{value::RawValue, Value};
@@ -16,6 +16,8 @@ use std::collections::{VecDeque, HashMap, HashSet};
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 use std::sync::{Arc, Mutex};
 
+/// The data's format this reads.
+pub const FORMAT: &str = "goblin-14";
 const THEMES: usize = 7;
 const ROUTES: usize = 6;
 
@@ -79,6 +81,10 @@ struct Index {
     ways: Option<Ids>,
     #[serde(default)]
     relations: Option<Ids>,
+    #[serde(default)]
+    source: meta::Source,
+    #[serde(default)]
+    built: Option<meta::Built>,
 }
 #[derive(Deserialize)]
 struct Coarse {
@@ -118,6 +124,8 @@ struct Region {
     tiles: Option<HashSet<u64>>,
     #[serde(default)]
     left: HashSet<String>,
+    #[serde(flatten)]
+    cut: meta::Cut,
 }
 
 // (A string of a head's JSON, borrowed where it has no escapes.)
@@ -377,6 +385,8 @@ pub struct Data {
     whole: Once<u64>,
     outlines: Vec<u64>,
     coarse: Option<f64>,
+    source: meta::Source,
+    built: meta::Built,
 }
 struct Asked {
     tags: Vec<Tag>,
@@ -409,8 +419,8 @@ fn parse<'a, T: Deserialize<'a>>(what: &str, b: &'a [u8]) -> Res<T> {
 impl Data {
     pub fn open(host: Arc<dyn Host>) -> Res<Data> {
         let i: Index = parse("index.json", &host.read("index.json", 0, None)?)?;
-        if i.format != "goblin-14" {
-            return Err(format!("index.json: format {}: this reads goblin-14 (newer data than furfle-sql: update it)", i.format));
+        if i.format != FORMAT {
+            return Err(format!("index.json: format {}: this reads {FORMAT} (newer data than furfle-sql: update it)", i.format));
         }
         let starts = parse(&i.parts.file, &host.read(&i.parts.file, 0, None)?)?;
         let zoom = i.tiles.pieces.zoom;
@@ -422,7 +432,11 @@ impl Data {
             (cell, at - len, len)
         }).collect();
         let (kinds, tag_parts) = i.kinds.map_or((None, None), |k| (k.root, k.tags));
-        Ok(Data { host, dicts: Dicts::default(), zoom, file: i.tiles.pieces.file, pieces, starts, kinds, columns: i.columns.and_then(|c| c.columns()), ahead: Default::default(), needs: Default::default(), huge: Default::default(), seen: Default::default(), taken: AtomicU64::new(0), tags: tag_parts, tags_root: Once::default(), region: i.region, themes: i.themes, kind_keys: i.kind_keys, root: Once::default(), lists: Default::default(), asked: Default::default(), ids: [i.nodes, i.ways, i.relations], all: Once::default(), looked: AtomicU64::new(0), whole: Once::default(), outlines: i.outlines, coarse: i.coarse.map(|c| c.metres) })
+        Ok(Data { host, dicts: Dicts::default(), zoom, file: i.tiles.pieces.file, pieces, starts, kinds, columns: i.columns.and_then(|c| c.columns()), ahead: Default::default(), needs: Default::default(), huge: Default::default(), seen: Default::default(), taken: AtomicU64::new(0), tags: tag_parts, tags_root: Once::default(), region: i.region, themes: i.themes, kind_keys: i.kind_keys, root: Once::default(), lists: Default::default(), asked: Default::default(), ids: [i.nodes, i.ways, i.relations], all: Once::default(), looked: AtomicU64::new(0), whole: Once::default(), outlines: i.outlines, coarse: i.coarse.map(|c| c.metres), source: i.source, built: i.built.unwrap_or_default() })
+    }
+    /// What its index says of the data: its source, its build, and a region's cut's own, with its box.
+    pub fn about(&self) -> (&meta::Source, &meta::Built, Option<&meta::Cut>, Option<[f64; 4]>) {
+        (&self.source, &self.built, self.region.as_ref().map(|r| &r.cut), self.region.as_ref().map(|r| r.bbox))
     }
 
     /// Whether it's a region's cut without the by-kind copy (one from a build before it).

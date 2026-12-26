@@ -154,23 +154,46 @@ pub fn count_as_sum(sql: &str) -> Option<String> {
 }
 
 /// The same of a count for each value of some tags: select tags ->> 'a', count(*) from pois where …
-/// group by 1, its rows counted by the tags it reads. Only where a row that stands for many, all
-/// with the same of those, gives the same: counts, plain functions, and tags that it's grouped by.
+/// group by 1, its rows counted by the tags it reads. Of count(tags ->> 'b') and count(distinct …)
+/// too, by themselves or beside those, and of select distinct tags ->> 'a' (#1218). name is a tag's.
+/// Only where a row that stands for many, all with the same of those, gives the same: counts, plain
+/// functions, and tags that it's grouped by.
 /// (What it reads of a row besides, the table says: table.rs EACH.) None: it's not so.
 pub fn counts_by_tags(sql: &str) -> Option<String> {
     const FUNCTIONS: &[&str] = &["within", "intersects", "has_tag", "tag_is", "json_extract", "coalesce", "ifnull", "nullif", "iif", "lower", "upper", "length", "substr", "substring", "trim", "ltrim", "rtrim", "replace", "instr", "abs", "round", "cast"];
-    const WORDS: &[&str] = &["and", "or", "in", "not", "where", "by", "having", "when", "then", "else", "case", "between", "like", "glob", "is", "limit", "offset", "select"];
-    const NOT: &[&str] = &["over", "window", "union", "except", "intersect", "values", "exists", "random", "distinct", "filter", "join", "collate", "rowid", "oid", "_rowid_", "name", "osm", "popularity", "size_m2", "members", "parents", "junctions"];
+    const WORDS: &[&str] = &["and", "or", "in", "not", "where", "by", "having", "when", "then", "else", "case", "between", "like", "glob", "is", "limit", "offset", "select", "distinct"];
+    const NOT: &[&str] = &["over", "window", "union", "except", "intersect", "values", "exists", "random", "filter", "join", "collate", "rowid", "oid", "_rowid_", "osm", "popularity", "size_m2", "members", "parents", "junctions"];
+    // (Each row's own: asked of a where, at most.)
+    const OWN: &[&str] = &["lat", "lon", "geom", "shape"];
     let ks = tokens(sql);
     let ks = &ks[..ks.iter().rposition(|k| k.s != ";")? + 1];
-    let count = |i: usize| is_word(ks.get(i), &["count"]) && is(ks.get(i + 1), "(") && ks.get(i + 2).is_some_and(|k| k.s == "1" || k.s == "*") && is(ks.get(i + 3), ")");
     let named = |k: &Token, l: &[&str]| is_name(Some(k)) && l.iter().any(|w| k.s.trim_matches(['"', '`', '[', ']']).eq_ignore_ascii_case(w));
     if !is_word(ks.first(), &["select"]) || ks.iter().filter(|k| is_word(Some(k), &["select"])).count() != 1 {
         return None;
     }
+    // Its totals: count(*), count(this), count(distinct this), min(this) and max(this).
+    #[derive(PartialEq)]
+    enum Total { Rows, Has, AsIs }
+    let mut totals: Vec<(usize, usize, Total)> = Vec::new();
+    for i in (0..ks.len()).filter(|&i| is_word(ks.get(i), &["count", "min", "max"]) && is(ks.get(i + 1), "(")) {
+        let end = closes(ks, i + 1)?;
+        let mut depth = 0;
+        let many = ks[i + 2..end].iter().any(|k| { depth += opens(k) as i32 - shuts(k) as i32; depth == 0 && k.s == "," });
+        if many || end == i + 2 || totals.last().is_some_and(|t| i < t.1) {
+            return None;
+        }
+        let what = match ks[i + 2].s {
+            _ if !is_word(ks.get(i), &["count"]) || is_word(ks.get(i + 2), &["distinct"]) => Total::AsIs,
+            "1" | "*" if end == i + 3 => Total::Rows,
+            _ => Total::Has,
+        };
+        totals.push((i, end, what));
+    }
+    let distinct = is_word(ks.get(1), &["distinct"]);
     let odd = (0..ks.len()).any(|i| {
         let k = &ks[i];
-        k.s == ";" && k.t == K::Op || named(k, NOT) || is(ks.get(i + 1), "(") && is_name(Some(k)) && !count(i) && !is_word(Some(k), FUNCTIONS) && !is_word(Some(k), WORDS)
+        k.s == ";" && k.t == K::Op || named(k, NOT) || is(ks.get(i + 1), "(") && is_name(Some(k)) && !totals.iter().any(|t| t.0 == i) && !is_word(Some(k), FUNCTIONS) && !is_word(Some(k), WORDS)
+            || is_word(Some(k), &["distinct"]) && i != 1 && !totals.iter().any(|t| t.0 + 2 == i)
     });
     // Its clauses, each from its word to the next: select, from, where, group, having, order, limit.
     let mut depth = 0;
@@ -182,12 +205,35 @@ pub fn counts_by_tags(sql: &str) -> Option<String> {
         }
     }
     let clause = |w: &str| at.iter().position(|&i| is_word(ks.get(i), &[w])).map(|n| (at[n] + 1, at.get(n + 1).copied().unwrap_or(ks.len())));
-    let (from, group) = (clause("from")?, clause("group")?);
+    let (from, group, filter) = (clause("from")?, clause("group"), clause("where").unwrap_or((0, 0)));
     let table = &ks[from.0..from.1];
     let alias = match table.len() { 1 => true, 2 => is_name(table.last()), 3 => is_word(table.get(1), &["as"]) && is_name(table.last()), _ => false };
     // (An or's rows SQLite may tell apart by their ids.)
-    let or = clause("where").is_some_and(|(a, b)| ks[a..b].iter().any(|k| is_word(Some(k), &["or"])));
-    if odd || or || !alias || !is_word(table.first(), &["pois"]) || !is_word(ks.get(group.0), &["by"]) {
+    let or = ks[filter.0..filter.1].iter().any(|k| is_word(Some(k), &["or"]));
+    if odd || or || !alias || !is_word(table.first(), &["pois"]) || group.is_some_and(|g| !is_word(ks.get(g.0), &["by"])) {
+        return None;
+    }
+    let asked = |i: usize| i < filter.0 || i >= filter.1;
+    // (By itself: totals alone, of more than its rows. Distinct: none; and a limit of it, in no
+    // order, needn't read every row.)
+    let kind = match (group.is_some(), distinct) {
+        (true, false) => totals.iter().any(|t| t.2 != Total::AsIs || is_word(ks.get(t.0), &["count"])),
+        (false, false) => totals.iter().any(|t| t.2 != Total::Rows) && clause("having").is_none(),
+        (false, true) => totals.is_empty() && (clause("limit").is_none() || clause("order").is_some()),
+        _ => false,
+    };
+    // Its tags that are said: where each starts, its key, and its column's words. And pois' name.
+    let tags: Vec<(usize, Value)> = (0..ks.len()).filter_map(|i| Some((i, tag_value(ks, i)?))).collect();
+    let names: Vec<usize> = (0..ks.len()).filter(|&i| named(&ks[i], &["name"]) && !is_str(ks.get(i))).collect();
+    let start = |i: usize| if is(ks.get(i.wrapping_sub(1)), ".") && is_name(ks.get(i.wrapping_sub(2))) { i - 2 } else { i };
+    // (One that's an alias, or a condition of its own, isn't that.)
+    let plain_name = |&i: &usize| {
+        let before = start(i).checked_sub(1).map(|b| &ks[b]);
+        asked(i) && !is(ks.get(i + 1), "(") && before.is_some_and(|k| k.t == K::Op && k.s != ")" || is_word(Some(k), BEFORE) || is_word(Some(k), &["by", "in", "like", "glob", "between", "is"]))
+    };
+    let tag_of = |i: usize| tags.iter().any(|(_, v)| (v.from..=v.to).contains(&i));
+    let own = (0..ks.len()).any(|i| asked(i) && (named(&ks[i], OWN) || is_tags(ks.get(i)) && !tag_of(i)));
+    if !kind || own || !names.iter().all(plain_name) {
         return None;
     }
     let list = |(a, b): (usize, usize)| {
@@ -203,11 +249,14 @@ pub fn counts_by_tags(sql: &str) -> Option<String> {
         out
     };
     // What it's grouped by: columns by their place or name, or as they are.
-    let columns = list(clause("select")?);
+    let columns = list(clause("select").map(|(a, b)| (a + distinct as usize, b))?);
+    if columns.iter().any(|c| is(ks.get(c.1 - 1), "*")) || distinct && tags.is_empty() && names.is_empty() {
+        return None;
+    }
     let mut by = Vec::new();
-    for (a, b) in list((group.0 + 1, group.1)) {
+    for (a, b) in group.map_or(Vec::new(), |g| list((g.0 + 1, g.1))) {
         let k = &ks[a];
-        by.push(if b != a + 1 {
+        by.push(if b != a + 1 || names.contains(&a) {
             (a, b)
         } else if k.t == K::Num {
             *columns.get(k.s.parse::<usize>().ok()?.checked_sub(1)?)?
@@ -215,17 +264,55 @@ pub fn counts_by_tags(sql: &str) -> Option<String> {
             *columns.iter().find(|c| c.1 > c.0 + 1 && !is(ks.get(c.1 - 2), ".") && !is(ks.get(c.1 - 2), "->>") && named(&ks[c.1 - 1], &[k.s.trim_matches(['"', '`', '[', ']'])]))?
         });
     }
-    // (Its tags: those that are all of one it's by. Any other's value is one of many.)
-    let keys = |(a, b): (usize, usize)| (a..b).filter_map(|i| tag_value(ks, i)).map(|v| v.key).collect::<Vec<_>>();
-    let sure: Vec<_> = by.iter().filter_map(|&(a, b)| tag_value(ks, a).filter(|v| v.end == b || is_word(ks.get(v.end), &["as"]) || v.end + 1 == b && is_name(ks.get(v.end)))).map(|v| v.key).collect();
+    if distinct {
+        by = columns.clone();
+    }
+    // (Its tags: those that are all of one it's by. Any other's value is one of many, but in a total.)
+    const NAME: &str = "name as pois has it";
+    let whole = |end: usize, b: usize| end == b || is_word(ks.get(end), &["as"]) || end + 1 == b && is_name(ks.get(end));
+    let sure: Vec<String> = by.iter().filter_map(|&(a, b)| {
+        let tag = tags.iter().find(|(i, _)| *i == a).filter(|(_, v)| whole(v.end, b)).and_then(|(_, v)| v.key.clone());
+        tag.or_else(|| names.iter().find(|&&i| start(i) == a && whole(i + 1, b)).map(|_| NAME.into()))
+    }).collect();
     let rest = columns.iter().copied().filter(|c| !by.contains(c)).chain(clause("having")).chain(clause("order"));
-    if rest.flat_map(keys).any(|k| k.is_none() || !sure.contains(&k)) {
+    let said = |i: usize| totals.iter().any(|t| t.0 < i && i < t.1);
+    let unsure = rest.into_iter().any(|(a, b)| {
+        tags.iter().any(|(i, v)| (a..b).contains(i) && !said(*i) && v.key.as_ref().is_none_or(|k| !sure.contains(k))) || names.iter().any(|&i| (a..b).contains(&i) && !said(i) && !sure.iter().any(|s| s == NAME))
+    });
+    if unsure || tags.iter().any(|(i, v)| asked(*i) && v.key.is_none()) {
         return None;
     }
+    // (A count of no rows is 0, a sum of none null.)
+    let sum = |of: &str| if group.is_some() { format!("sum({of})") } else { format!("coalesce(sum({of}), 0)") };
+    let mut edits: Vec<(usize, usize, String)> = Vec::new();
+    for &i in &names {
+        let at = start(i);
+        edits.push((ks[at].at, ks[i].end, format!("nullif({}tags ->> 'name', '')", &sql[ks[at].at..ks[i].at])));
+    }
+    for (a, b, what) in &totals {
+        match what {
+            Total::Rows => edits.push((ks[*a].at, ks[*b].end, sum("_count"))),
+            // (Round what it's of, which may have edits of its own.)
+            Total::Has => {
+                let whole = sum("case when (\0) is not null then _count else 0 end");
+                let (l, r) = whole.split_once('\0')?;
+                edits.push((ks[*a].at, ks[a + 1].end, l.into()));
+                edits.push((ks[*b].at, ks[*b].end, r.into()));
+            }
+            Total::AsIs => {}
+        }
+    }
+    // (In an order: that of the counts is any.)
+    if distinct && clause("order").is_none() {
+        let end = ks.last()?.end;
+        edits.push((end, end, format!(" order by {}", (1..=columns.len()).map(|n| n.to_string()).collect::<Vec<_>>().join(", "))));
+    }
+    edits.sort_by_key(|e| e.0);
     let (mut out, mut done) = (String::new(), 0);
-    for i in (0..ks.len()).filter(|&i| count(i)) {
-        out += &format!("{}sum(_count)", &sql[done..ks[i].at]);
-        done = ks[i + 3].end;
+    for (at, end, to) in edits {
+        out += &sql[done..at];
+        out += &to;
+        done = end;
     }
     Some(out + &sql[done..])
 }
@@ -905,6 +992,11 @@ mod tests {
             ("select p.tags ->> 'a' k, COUNT(*) AS n from pois p group by K having count(*) > 5 order by count(*) desc, k limit 5", "select p.tags ->> 'a' k, sum(_count) AS n from pois p group by K having sum(_count) > 5 order by sum(_count) desc, k limit 5"),
             ("select lower(tags ->> 'a') as l, count(*) * 2 from pois where within(geom, 'a or b') group by l", "select lower(tags ->> 'a') as l, sum(_count) * 2 from pois where within(geom, 'a or b') group by l"),
             ("select count(*) from pois group by tags ->> 'a', tags ->> 'b' order by tags ->> 'b'", "select sum(_count) from pois group by tags ->> 'a', tags ->> 'b' order by tags ->> 'b'"),
+            ("select name n, count(*) from pois group by name order by p.name", "select nullif(tags ->> 'name', '') n, sum(_count) from pois group by nullif(tags ->> 'name', '') order by nullif(p.tags ->> 'name', '')"),
+            ("select tags ->> 'a', count(tags ->> 'b') from pois group by 1", "select tags ->> 'a', sum(case when (tags ->> 'b') is not null then _count else 0 end) from pois group by 1"),
+            ("select count(*), count(p.name), count(distinct tags ->> 'b'), max(tags ->> 'c') from pois p where lat > 1", "select coalesce(sum(_count), 0), coalesce(sum(case when (nullif(p.tags ->> 'name', '')) is not null then _count else 0 end), 0), count(distinct tags ->> 'b'), max(tags ->> 'c') from pois p where lat > 1"),
+            ("select distinct tags ->> 'a', name from pois where lat > 1; ", "select distinct tags ->> 'a', nullif(tags ->> 'name', '') from pois where lat > 1 order by 1, 2; "),
+            ("select distinct tags ->> 'a' a from pois order by a limit 5", "select distinct tags ->> 'a' a from pois order by a limit 5"),
         ] {
             assert_eq!(counts_by_tags(q).as_deref(), Some(to), "{q}");
         }
@@ -915,7 +1007,21 @@ mod tests {
             "select tags ->> 'a', count(*) from pois group by 1 order by tags ->> 'b'",
             "select tags ->> 'a', count(*) from pois",
             "select tags ->> 'a', count(*), avg(lat) from pois group by 1",
-            "select tags ->> 'a', count(tags ->> 'b') from pois group by 1",
+            "select tags ->> 'a', count(tags ->> 'b'), tags ->> 'b' from pois group by 1",
+            "select tags ->> 'a', name, count(*) from pois group by 1",
+            "select lower(tags ->> 'a') as name, count(*) from pois group by name",
+            "select lower(tags ->> 'a') name, count(*) from pois group by 1",
+            "select count(name) from pois where name like 'x%'",
+            "select tags ->> 'a', max(lat, 5), count(*) from pois group by 1",
+            "select tags ->> 'a', min(lat) from pois group by 1",
+            "select tags, count(*) from pois group by 1",
+            "select tags ->> 'a', count(tags) from pois group by 1",
+            "select distinct tags ->> 'a' from pois limit 5",
+            "select distinct tags ->> 'a', lat from pois",
+            "select distinct tags ->> 'a' from pois order by tags ->> 'b'",
+            "select distinct * from pois",
+            "select distinct tags ->> 'a', count(*) from pois group by 1",
+            "select count(*) from pois",
             "select tags ->> 'a', count(distinct lat) from pois group by 1",
             "select tags ->> 'a', count(*), group_concat('x') from pois group by 1",
             "select tags ->> 'a', count(*), sum(1) from pois group by 1",

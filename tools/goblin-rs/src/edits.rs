@@ -6,27 +6,42 @@
 //!                                                       (URL: fetched, AT_ONCE range requests at a time)
 //!   goblin-rs edits overlay OUT DIFF.osc.gz...          what OSM's hourly diffs change, in order
 //!   goblin-rs edits get FILE[,OVERLAY] n1 w2 r3         an object's entry: the overlay's first
+//!   goblin-rs edits train TABLE OUT.dict                the blocks' dictionary, from a table (once: src/edits.dict)
 //!
 //! base reads the PBF as a stream (nothing stored: a GitHub runner can), from stdin or URL, keeping every way and
 //! relation and the nodes with tags (no record is an untagged node: Ontario's 4.0 million node
 //! records all have tags). INDEX: its index.json: the PBF's replication timestamp and sequence,
 //! the counts.
 //!
-//! The file ("edits-1"): MAGIC, then blocks, each a u32 (its bytes) and a zstd frame of: a type
+//! The file ("edits-2"): MAGIC, a u32 and that many bytes of zstd dictionary, then blocks, each a
+//! u32 (its bytes) and a zstd frame, compressed with the dictionary, of: a type
 //! (0 node, 1 way, 2 relation), varint n, the first id and n - 1 gaps (varints), n varints of
 //! seconds since EPOCH, n varints of version * 2 + deleted (an overlay's deletions; a base has
 //! none). Ascending by type, then id, across blocks. Then a u32 0, a zstd frame of each block's
-//! type, first id, last id, offset and count (varints), its offset (u64) and MAGIC.
+//! type, first id, last id, offset and count (varints; no dictionary), its offset (u64) and MAGIC.
+//! ("edits-1": MAGIC1, no dictionary, frames without one. Still read.)
+//! The dictionary is the one built in (DICT, from `edits train`), copied into each file so a file
+//! always decodes on its own, whatever goblin-rs is built with later.
 //! An overlay's entry, where it has one, is the object's; else the base's.
 use std::collections::BTreeMap;
 use std::fs::File;
 use std::io::{BufRead, BufReader, BufWriter, Read, Seek, SeekFrom, Write};
 use std::sync::mpsc;
 
-pub const MAGIC: &[u8; 8] = b"GOEDITS1";
+pub const MAGIC: &[u8; 8] = b"GOEDITS2";
+pub const MAGIC1: &[u8; 8] = b"GOEDITS1";
+/// The blocks' zstd dictionary: 16 KB, trained once (`edits train`) on a spread sample of
+/// planet-20261221's blocks. 128-entry blocks are 11% smaller with it (planet-261214's table:
+/// 2.83 GB, not 3.17), and decode no slower; on a sample, one trained a week earlier did as well
+/// (2.740 GB against 2.736), so it needn't be retrained each week, and bigger ones did no better.
+pub const DICT: &[u8] = include_bytes!("edits.dict");
 /// 2004-01-01: before OSM's first edit.
 pub const EPOCH: i64 = 1_072_915_200;
-const BLOCK: usize = 8192;
+/// Entries a block: small, as the build looks up its records in pack order, all over the table.
+/// For Ontario's 12.8 million records against the planet's table: 1.75 million decodes of these,
+/// 9 s on a core (8192: 974 thousand, but 158 s); the table 3.17 GB, 2.83 with DICT (8192: 2.14 GB). Readers take
+/// any count (a block has its own), so older tables still read.
+const BLOCK: usize = 128;
 const LEVEL: i32 = 6;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -103,6 +118,7 @@ pub fn decode_block(b: &[u8]) -> Result<Vec<Entry>, String> {
 /// threads and written in order.
 pub struct Writer<W: Write> {
     out: W,
+    z: zstd::bulk::Compressor<'static>,
     at: u64,
     block: Vec<Entry>,
     last: Option<(u8, u64)>,
@@ -112,7 +128,12 @@ pub struct Writer<W: Write> {
 impl<W: Write> Writer<W> {
     pub fn new(mut out: W) -> std::io::Result<Self> {
         out.write_all(MAGIC)?;
-        Ok(Writer { out, at: MAGIC.len() as u64, block: Vec::with_capacity(BLOCK), last: None, index: Vec::new(), counts: [0; 3] })
+        out.write_all(&(DICT.len() as u32).to_le_bytes())?;
+        out.write_all(DICT)?;
+        let mut z = zstd::bulk::Compressor::with_dictionary(LEVEL, DICT)?;
+        z.include_checksum(false)?;
+        z.include_dictid(false)?;
+        Ok(Writer { out, z, at: (MAGIC.len() + 4 + DICT.len()) as u64, block: Vec::with_capacity(BLOCK), last: None, index: Vec::new(), counts: [0; 3] })
     }
     pub fn push(&mut self, e: Entry) -> Result<(), String> {
         if let Some(l) = self.last {
@@ -135,7 +156,7 @@ impl<W: Write> Writer<W> {
         if self.block.is_empty() {
             return Ok(());
         }
-        let z = zstd::bulk::compress(&encode_block(&self.block), LEVEL)?;
+        let z = self.z.compress(&encode_block(&self.block))?;
         let (f, l) = (self.block[0], self.block[self.block.len() - 1]);
         self.index.push((f.t, f.id, l.id, self.at, self.block.len() as u64));
         self.out.write_all(&(z.len() as u32).to_le_bytes())?;
@@ -167,14 +188,36 @@ impl<W: Write> Writer<W> {
     }
 }
 
+/// Its blocks' decoder: the file's dictionary, if it has one (edits-2), after its MAGIC.
+pub struct Blocks(zstd::bulk::Decompressor<'static>);
+impl Blocks {
+    /// From a file's start, past its MAGIC and dictionary.
+    pub fn open<R: Read>(r: &mut R) -> Result<Blocks, String> {
+        let mut m = [0u8; 8];
+        r.read_exact(&mut m).map_err(|e| e.to_string())?;
+        if &m == MAGIC1 {
+            return Ok(Blocks(zstd::bulk::Decompressor::new().map_err(|e| e.to_string())?));
+        }
+        if &m != MAGIC {
+            return Err("edits: not an edits table".into());
+        }
+        let mut n = [0u8; 4];
+        r.read_exact(&mut n).map_err(|e| e.to_string())?;
+        let mut d = vec![0; u32::from_le_bytes(n) as usize];
+        r.read_exact(&mut d).map_err(|e| e.to_string())?;
+        Ok(Blocks(zstd::bulk::Decompressor::with_dictionary(&d).map_err(|e| e.to_string())?))
+    }
+    /// One block's frame, decoded.
+    pub fn decode(&mut self, z: &[u8]) -> Result<Vec<Entry>, String> {
+        let n = zstd::zstd_safe::get_frame_content_size(z).ok().flatten().ok_or("edits: a block without its size")?;
+        decode_block(&self.0.decompress(z, n as usize).map_err(|e| e.to_string())?)
+    }
+}
+
 /// A table's blocks, read in order: the whole file, as the build reads it.
 pub fn read_all<R: Read>(r: R, mut each: impl FnMut(Entry) -> Result<(), String>) -> Result<(), String> {
     let mut r = BufReader::with_capacity(1 << 20, r);
-    let mut m = [0u8; 8];
-    r.read_exact(&mut m).map_err(|e| e.to_string())?;
-    if &m != MAGIC {
-        return Err("edits: not an edits-1 file".into());
-    }
+    let mut blocks = Blocks::open(&mut r)?;
     let mut len = [0u8; 4];
     loop {
         r.read_exact(&mut len).map_err(|e| e.to_string())?;
@@ -184,8 +227,7 @@ pub fn read_all<R: Read>(r: R, mut each: impl FnMut(Entry) -> Result<(), String>
         }
         let mut z = vec![0; n];
         r.read_exact(&mut z).map_err(|e| e.to_string())?;
-        let b = zstd::stream::decode_all(&z[..]).map_err(|e| e.to_string())?;
-        for e in decode_block(&b)? {
+        for e in blocks.decode(&z)? {
             each(e)?;
         }
     }
@@ -194,12 +236,13 @@ pub fn read_all<R: Read>(r: R, mut each: impl FnMut(Entry) -> Result<(), String>
 /// One object's entry, by the file's index: its block alone read.
 pub fn lookup(path: &str, t: u8, id: u64) -> Result<Option<Entry>, String> {
     let mut f = File::open(path).map_err(|e| format!("{path}: {e}"))?;
+    let mut blocks = Blocks::open(&mut f).map_err(|e| format!("{path}: {e}"))?;
     let len = f.metadata().map_err(|e| e.to_string())?.len();
     let mut tail = [0u8; 16];
     f.seek(SeekFrom::Start(len - 16)).map_err(|e| e.to_string())?;
     f.read_exact(&mut tail).map_err(|e| e.to_string())?;
-    if &tail[8..] != MAGIC {
-        return Err(format!("{path}: not an edits-1 file"));
+    if &tail[8..] != MAGIC && &tail[8..] != MAGIC1 {
+        return Err(format!("{path}: not an edits table"));
     }
     let index_at = u64::from_le_bytes(tail[..8].try_into().unwrap());
     let read = |f: &mut File, at: u64| -> Result<Vec<u8>, String> {
@@ -208,9 +251,9 @@ pub fn lookup(path: &str, t: u8, id: u64) -> Result<Option<Entry>, String> {
         f.read_exact(&mut n).map_err(|e| e.to_string())?;
         let mut z = vec![0; u32::from_le_bytes(n) as usize];
         f.read_exact(&mut z).map_err(|e| e.to_string())?;
-        zstd::stream::decode_all(&z[..]).map_err(|e| e.to_string())
+        Ok(z)
     };
-    let ix = read(&mut f, index_at)?;
+    let ix = zstd::stream::decode_all(&read(&mut f, index_at)?[..]).map_err(|e| e.to_string())?;
     let mut at = 0;
     for _ in 0..get(&ix, &mut at)? {
         let bt = ix[at];
@@ -220,7 +263,7 @@ pub fn lookup(path: &str, t: u8, id: u64) -> Result<Option<Entry>, String> {
         let off = get(&ix, &mut at)?;
         let _n = get(&ix, &mut at)?;
         if bt == t && (first..=last).contains(&id) {
-            return Ok(decode_block(&read(&mut f, off)?)?.into_iter().find(|e| e.id == id));
+            return Ok(blocks.decode(&read(&mut f, off)?)?.into_iter().find(|e| e.id == id));
         }
     }
     Ok(None)
@@ -517,13 +560,39 @@ fn base(out: &str, index: &str, url: Option<&str>) -> Result<(), String> {
     }
     let counts = writer.join().map_err(|_| "edits: the writer panicked")??;
     let ix = serde_json::json!({
-        "format": "edits-1",
+        "format": "edits-2",
         "source": source,
         "replication": { "timestamp": rep_time.map(|t| format_time(t)), "sequence": rep_seq },
         "nodes": counts[0], "ways": counts[1], "relations": counts[2],
     });
     std::fs::write(index, serde_json::to_string_pretty(&ix).unwrap() + "\n").map_err(|e| format!("{index}: {e}"))?;
     eprintln!("edits: {} nodes with tags, {} ways, {} relations; replication {:?} (sequence {:?})", counts[0], counts[1], counts[2], rep_time.map(format_time), rep_seq);
+    Ok(())
+}
+
+/// A dictionary for the blocks, DICT_SIZE bytes, from a spread sample of a table's (every 97th,
+/// re-blocked as the writer blocks them): DICT's source. Run once; its result is src/edits.dict.
+fn train(table: &str, out: &str) -> Result<(), String> {
+    const DICT_SIZE: usize = 16 << 10;
+    let (mut block, mut k, mut samples): (Vec<Entry>, usize, Vec<Vec<u8>>) = (Vec::new(), 0, Vec::new());
+    let mut take = |b: &[Entry], k: &mut usize| {
+        *k += 1;
+        if *k % 97 == 50 {
+            samples.push(encode_block(b));
+        }
+    };
+    read_all(File::open(table).map_err(|e| format!("{table}: {e}"))?, |e| {
+        if block.first().is_some_and(|f| f.t != e.t) || block.len() == BLOCK {
+            take(&block, &mut k);
+            block.clear();
+        }
+        block.push(e);
+        Ok(())
+    })?;
+    take(&block, &mut k);
+    let d = zstd::dict::from_samples(&samples, DICT_SIZE).map_err(|e| e.to_string())?;
+    std::fs::write(out, &d).map_err(|e| format!("{out}: {e}"))?;
+    eprintln!("edits: a {} byte dictionary from {} of {k} blocks", d.len(), samples.len());
     Ok(())
 }
 
@@ -556,6 +625,7 @@ pub fn run(args: &[String]) {
     let r = match args.first().map(|s| s.as_str()) {
         Some("base") if (3..=4).contains(&args.len()) => base(&args[1], &args[2], args.get(3).map(|s| s.as_str())),
         Some("overlay") if args.len() >= 3 => overlay(&args[1], &args[2..]),
+        Some("train") if args.len() == 3 => train(&args[1], &args[2]),
         Some("get") if args.len() >= 3 => (|| {
             let files: Vec<&str> = args[1].split(',').collect();
             for want in &args[2..] {
@@ -575,7 +645,7 @@ pub fn run(args: &[String]) {
             }
             Ok(())
         })(),
-        _ => Err("usage: goblin-rs edits base OUT INDEX [URL] (or < planet.osm.pbf) | overlay OUT DIFF.osc.gz... | get FILE[,OVERLAY] n1 w2 r3".into()),
+        _ => Err("usage: goblin-rs edits base OUT INDEX [URL] (or < planet.osm.pbf) | overlay OUT DIFF.osc.gz... | get FILE[,OVERLAY] n1 w2 r3 | train TABLE OUT.dict".into()),
     };
     if let Err(e) = r {
         eprintln!("{e}");

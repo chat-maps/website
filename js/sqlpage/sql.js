@@ -89,7 +89,7 @@ function start() {
   const db = new Worker(new URL("../sqlwasm/db.js", import.meta.url), { type: "module" });
   for (const [w, who] of [[reader, "The index's reader"], [db, "SQLite"]]) w.addEventListener("error", (e) => { $("status").textContent = `${who} didn't start: ${e.message || "an error"}`; });
   reader.postMessage({ port: port1, ctrl, data, base: NAMES_URL, goblin: GOBLIN_URL }, [port1]);
-  db.postMessage({ port: port2, ctrl, data }, [port2]);
+  db.postMessage({ port: port2, ctrl, data, build: GOBLIN_URL.split("/").pop() }, [port2]);
 
   const map = new maplibregl.Map({ container: "map", style: "https://tiles.openfreemap.org/styles/positron", center: [-80.52, 43.46], zoom: 11, attributionControl: false });
   // Its credits (#803): on a desktop's layout, always shown; on a phone's (css/sql.css, 800

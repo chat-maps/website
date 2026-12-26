@@ -23,6 +23,9 @@ before(async () => {
   dir = mkdtempSync(join(tmpdir(), "sqlapi-"));
   cut = join(dir, "cut");
   const out = await built(dir, [{ tip: 1, zoom: 8, bbox: gridBox(8, 70, 93), records: cafes(1, -80.55, 43.35, 40) }, { tip: 2, zoom: 8, bbox: gridBox(8, 135, 86), records: cafes(1001, 10.05, 50.05, 30) }]);
+  // (A real build's index says where its data's from: the table meta.)
+  const index = JSON.parse(readFileSync(join(out, "index.json"), "utf8"));
+  writeFileSync(join(out, "index.json"), JSON.stringify({ ...index, source: { ...index.source, revision: 125226, timestamp: "2026-12-26T01:00:00.000Z" }, built: { commit: "abc123", dirty: false } }));
   const c = await cutter(out, { places: ["r1\tKitchener\t8\tOntario, Canada\t-80.56,43.37,0.16,0.11\t40\t50"] });
   try { await c.cut(REGION, cut); } finally { c.close(); }
   // (The whole build, by range, as the bucket serves it; its name index the cut's.)
@@ -78,6 +81,21 @@ test("sql api: queries at once wait their turn, an error is its own query's; par
     assert.deepEqual((await web.query("select 2")).rows, [[2]]);
   } finally { await web.close(); }
   await assert.rejects(openSql({ cut: join(dir, "src") }), /not a region's cut/);
+});
+
+test("sql api: meta, a row of the data itself: a build's, and a cut's own", async () => {
+  const meta = async (sql) => { const { columns, rows } = await sql.query("select * from meta"); assert.equal(rows.length, 1); return Object.fromEntries(columns.map((c, i) => [c, rows[0][i]])); };
+  const same = { osm_timestamp: "2026-12-26T01:00:00.000Z", osm_revision: 125226, build_commit: "abc123", format: "goblin-14" };
+  const web = await openSql({ goblin: url, names: `${url}/names`, cache: 0 }), local = await openSql({ cut });
+  try {
+    assert.deepEqual(await meta(web), { ...same, build: url.split("/").pop(), region: null, region_osm: null, region_bbox: null, cut_made: null });
+    const { build, cut_made, ...rest } = await meta(local), { region } = JSON.parse(readFileSync(join(cut, "index.json"), "utf8"));
+    assert.deepEqual(rest, { ...same, region: null, region_osm: null, region_bbox: REGION.join(",") });
+    assert.deepEqual([build, cut_made], [region.of.split("/").pop(), region.made]);
+    assert.ok(build && Math.abs(Date.now() - Date.parse(cut_made)) < 600000);
+    // (With a table's rows: once each.)
+    assert.deepEqual((await local.query("select count(*), min(date(m.osm_timestamp)) from pois p, meta m where p.tags ->> 'amenity' = 'cafe'")).rows, [[40, "2026-12-26"]]);
+  } finally { await web.close(); await local.close(); }
 });
 
 test("sql api: a cut's places, by name, from its own place index", async () => {

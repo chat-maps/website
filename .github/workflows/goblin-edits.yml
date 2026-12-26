@@ -1,5 +1,5 @@
 # The edits table (#1188): each OSM object's last edit and version, from OSM's weekly planet
-# PBF (goblin-rs edits base, which fetches it itself, nothing stored: 139 MB out of 96 GB in),
+# PBF (goblin-rs edits base, which fetches it itself, nothing stored: 2.8 GB out of 96 GB in),
 # to the chat-maps R2 bucket at site/goblin-edits/planet-YYYYMMDD/: edits.bin, then its
 # index.json, last, so a build never sees it name a file not there yet. A build catches it up to
 # its GOB with OSM's hourly diffs (tools/goblin/edits-catchup.sh).
