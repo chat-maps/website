@@ -6,7 +6,7 @@
 use crate::codec::Rec;
 use crate::json;
 use regex::Regex;
-use rustc_hash::FxHashMap;
+use rustc_hash::{FxHashMap, FxHashSet};
 use std::collections::HashSet;
 use std::sync::LazyLock;
 use unicode_normalization::UnicodeNormalization;
@@ -213,20 +213,11 @@ pub fn js_cmp(a: &str, b: &str) -> std::cmp::Ordering {
 /// caller adds the big list): `{"probes":[…]`, no names' Bloom filters (#406). bits: each record's theme bits,
 /// if not its theme's alone. A probe: [kept, stripped, types, themes, its records' count] (#523).
 pub fn head_of(records: &[Rec], keys: Option<&HashSet<String>>, bits: Option<&[u32]>) -> String {
-    head_and_tallies(records, keys, bits).0
-}
-
-/// head_of, and its probes' tallies (#585, js/goblin/themes.js headAndTallies): of each probe,
-/// in the head's order, how many of its records have each key it strips, in its stripped keys'
-/// order; None where every one has each (or it strips none). Not in the head (a sixth of its
-/// bytes): tallies.bin (themed's TALLIES), for goblin-rs columns' counts. And how many keys
-/// each strips (for columns::encode_tallies).
-pub fn head_and_tallies(records: &[Rec], keys: Option<&HashSet<String>>, bits: Option<&[u32]>) -> (String, Vec<Option<Vec<u32>>>, Vec<usize>) {
     let themes: Vec<u8> = records.iter().map(|r| theme_of(r) as u8).collect();
     head_of_themes(records, &themes, keys, bits)
 }
 /// The same, each record's theme given.
-pub fn head_of_themes(records: &[Rec], themes: &[u8], keys: Option<&HashSet<String>>, bits: Option<&[u32]>) -> (String, Vec<Option<Vec<u32>>>, Vec<usize>) {
+pub fn head_of_themes(records: &[Rec], themes: &[u8], keys: Option<&HashSet<String>>, bits: Option<&[u32]>) -> String {
     // Each key and each tag there is, once, by number, so what's asked of one is worked out once.
     let mut key_no: FxHashMap<&str, u32> = FxHashMap::default();
     let mut key_list: Vec<&str> = Vec::new();
@@ -260,7 +251,7 @@ pub fn head_of_themes(records: &[Rec], themes: &[u8], keys: Option<&HashSet<Stri
     let can: Vec<bool> = key_list.iter().map(|k| !DESCRIPTIVE.is_match(k) && keys.is_none_or(|s| s.contains(*k))).collect();
     let keep: Vec<bool> = tag_list.iter().map(|&(k, v, n)| can[k as usize] && (n >= MIN_USES || WORD.is_match(v))).collect();
     // Probes in first-made order: [kept as JSON, stripped keys, types, themes, records].
-    let mut probes: Vec<(String, FxHashMap<u32, u32>, u8, u32, u32)> = Vec::new();
+    let mut probes: Vec<(String, FxHashSet<u32>, u8, u32, u32)> = Vec::new();
     // (By its theme, then its kept tags.)
     let mut probe_at: FxHashMap<Box<[u32]>, usize> = FxHashMap::default();
     let (mut kept, mut at): (Vec<u32>, usize) = (Vec::new(), 0);
@@ -277,28 +268,25 @@ pub fn head_of_themes(records: &[Rec], themes: &[u8], keys: Option<&HashSet<Stri
                 let mut kj = String::new();
                 json::object_of_strings(&mut kj, &kept[1..].iter().map(|&t| (key_list[tag_list[t as usize].0 as usize], tag_list[t as usize].1)).collect::<Vec<_>>());
                 probe_at.insert(kept[..].into(), probes.len());
-                probes.push((kj, FxHashMap::default(), 0, 0, 0));
+                probes.push((kj, FxHashSet::default(), 0, 0, 0));
                 probes.len() - 1
             }
         };
         let p = &mut probes[at];
-        for &t in of.iter().filter(|&&t| !keep[t as usize]) {
-            *p.1.entry(tag_list[t as usize].0).or_default() += 1;
-        }
+        p.1.extend(of.iter().filter(|&&t| !keep[t as usize]).map(|&t| tag_list[t as usize].0));
         p.2 |= 1 << r.t;
         p.3 |= bits.map_or(1 << themes[i], |b| b[i]);
         p.4 += 1;
     }
     let mut out = String::from("{\"probes\":[");
-    let (mut tallies, mut strips) = (Vec::with_capacity(probes.len()), Vec::with_capacity(probes.len()));
-    for (n, (kj, has, types, th, count)) in probes.into_iter().enumerate() {
+    for (n, (kj, stripped, types, th, count)) in probes.into_iter().enumerate() {
         if n > 0 {
             out.push(',');
         }
         out.push('[');
         out.push_str(&kj);
         out.push_str(",[");
-        let mut stripped: Vec<u32> = has.keys().copied().collect();
+        let mut stripped: Vec<u32> = stripped.into_iter().collect();
         stripped.sort_by_key(|&k| place[k as usize]);
         for (j, k) in stripped.iter().enumerate() {
             if j > 0 {
@@ -307,11 +295,9 @@ pub fn head_of_themes(records: &[Rec], themes: &[u8], keys: Option<&HashSet<Stri
             json::string(&mut out, key_list[*k as usize]);
         }
         out.push_str(&format!("],{types},{th},{count}]"));
-        tallies.push(stripped.iter().any(|k| has[k] < count).then(|| stripped.iter().map(|k| has[k]).collect()));
-        strips.push(stripped.len());
     }
     out.push(']');
-    (out, tallies, strips)
+    out
 }
 
 #[cfg(test)]

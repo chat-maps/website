@@ -65,7 +65,7 @@ test("goblin columns: in binary, the huge shapes' with their tags and boxes", as
     goblin(["themed", join(dir, "src"), small], { env: { ...process.env, JOBS: "1" } });
     goblin(["columns", small, small], { env: { ...process.env, BLOCK_KB: "0.001", DIR_PIECE: "16" }, stdio: "ignore" });
     const pieces = JSON.parse(readFileSync(join(small, "index.json"))).columns.pieces.columns;
-    assert.ok(!existsSync(join(small, "columns.json")) && !existsSync(join(small, "counts.json")));
+    assert.ok(!existsSync(join(small, "columns.json")));
     assert.ok(pieces.root.length >= 4, `${pieces.root.length} pieces`);
     const asked = [];
     const fetchSmall = async (url, opts) => {

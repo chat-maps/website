@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { headAndTallies, headOf, themeOf, themesFor } from "../js/goblin/themes.js";
+import { headOf, themeOf, themesFor } from "../js/goblin/themes.js";
 import { columnsOf, needFromColumns } from "../js/goblin/columns.js";
 import { layerFilter } from "../js/shared/filters.js";
 
@@ -73,45 +73,23 @@ test("columns: a named thing of a kind, as exactly as the head", () => {
   assert.equal(fromColumns(headOf(named), f, allOf(named)), 1 << themeOf(named[2]));
 });
 
-test("columns: each value's count is its records', and true and null theirs too (#585)", async () => {
-  const { columnsAndCounts } = await import("../js/goblin/columns.js");
+test("columns: each kept value, true and null are there just when a record has it so", async () => {
   const { sampleRecords } = await import("./columns.helper.mjs");
-  const records = sampleRecords(400);
-  const { head, tallies } = headAndTallies(records);
-  assert.deepEqual(head, headOf(records));
+  const records = sampleRecords(400), head = headOf(records), cols = columnsOf(head);
   assert.equal(head.probes.reduce((n, p) => n + p[4], 0), records.length);
-  const counted = columnsAndCounts(head, tallies);
-  assert.ok(counted.size > 5);
-  for (const [k, [entries, counts]] of counted) {
-    assert.equal(counts.length, entries.length, k);
-    const exact = (v) => records.filter((r) => r.tags[k] === v).length;
-    const kept = entries.map((e, i) => [e[0], counts[i]]).filter(([v]) => typeof v === "string");
-    for (const [v, n] of kept) assert.equal(n, exact(v), `${k}=${v}`);
-    // (true: of a value not kept; null: without the key; exactly, #585.)
-    const at = (v) => counts[entries.findIndex((e) => e[0] === v)] ?? 0;
-    const keptValues = new Set(kept.map(([v]) => v));
-    assert.equal(at(true), records.filter((r) => k in r.tags && !keptValues.has(r.tags[k])).length, `${k}: true`);
-    assert.equal(at(null), records.filter((r) => !(k in r.tags)).length, `${k}: null`);
-    assert.equal(counts.reduce((a, b) => a + b, 0), records.length, k);
+  assert.ok(cols.size > 5);
+  for (const [k, entries] of cols) {
+    const kept = new Set(entries.map((e) => e[0]).filter((v) => typeof v === "string"));
+    for (const v of kept) assert.ok(records.some((r) => r.tags[k] === v), `${k}=${v}`);
+    // (true: a value not kept; null: without the key.)
+    const has = (v) => entries.some((e) => e[0] === v);
+    assert.equal(has(true), records.some((r) => k in r.tags && !kept.has(r.tags[k])), `${k}: true`);
+    if (records.some((r) => !(k in r.tags))) assert.ok(has(null), `${k}: null`);
   }
   // (sport: "Ice Hockey" kept, used often enough; each "Ice Hockey N" stripped.)
-  const [sp, spCounts] = counted.get("sport");
-  assert.deepEqual(sp.map((e) => e[0]).sort(), ["Ice Hockey", null, true].sort());
-  assert.equal(spCounts[sp.findIndex((e) => e[0] === "Ice Hockey")], records.filter((r) => r.tags.sport === "Ice Hockey").length);
-  assert.equal(spCounts[sp.findIndex((e) => e[0] === true)], records.filter((r) => /\d/.test(r.tags.sport || "")).length);
-  // Without its tallies (#585): true and null each count all the probe's records, as before.
-  const loose = columnsAndCounts(head);
-  for (const [k, [entries, counts]] of loose) {
-    assert.deepEqual(entries, counted.get(k)[0], k);
-    assert.ok(counts.reduce((a, b) => a + b, 0) >= records.length, k);
-  }
-  assert.ok(tallies.some((t) => t), "some probe's stripped keys aren't all its records'");
-  // An older head's probes haven't counts: no counts, the same entries.
-  const old = { probes: head.probes.map((p) => p.slice(0, 4)) };
-  for (const [k, [entries, counts]] of columnsAndCounts(old)) {
-    assert.equal(counts, null);
-    assert.deepEqual(entries, counted.get(k)[0]);
-  }
+  assert.deepEqual(cols.get("sport").map((e) => e[0]).sort(), ["Ice Hockey", null, true].sort());
+  // An older head's probes haven't their records' counts: the same entries.
+  assert.deepEqual(columnsOf({ probes: head.probes.map((p) => p.slice(0, 4)) }), cols);
 });
 
 test("columns: a name alone reads only the themes that may have one (#1057)", () => {

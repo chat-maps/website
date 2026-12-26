@@ -282,8 +282,7 @@ if ! has kinds 3; then
         curl -sSfL --retry 3 -o "$dicts/$id.zdict" "$from/$id.zdict"
       done
     fi
-    # (Its heads' tallies, #585: beside the packs, not uploaded, for the columns' exact counts.)
-    to "$WORK/themed.log" step themed env QRANK="$qrank" DICTS="$dicts" SIMPLIFY_GOB="$GOB" TALLIES="$WORK/tallies.bin" BOUNDARIES="$WORK/boundaries.bin" "$B" themed "$WORK/sidecar" "$WORK/themed"
+    to "$WORK/themed.log" step themed env QRANK="$qrank" DICTS="$dicts" SIMPLIFY_GOB="$GOB" BOUNDARIES="$WORK/boundaries.bin" "$B" themed "$WORK/sidecar" "$WORK/themed"
   fi
   # Its parts cut where its tiles' places say, not by size (#432): before what reads them.
   if ! node -e 'process.exit(require(process.argv[1]).cut === "hash" ? 0 : 1)' "$(realpath "$WORK/themed/index.json")"; then
@@ -299,7 +298,7 @@ fi
 
 # The head columns, from the packs' heads, beside them (and listed in their index).
 if ! node -e 'process.exit(require(process.argv[1]).columns ? 0 : 1)' "$(realpath "$WORK/themed/index.json")"; then
-  step columns env TALLIES="$WORK/tallies.bin" "$B" columns "$WORK/themed" "$WORK/themed" > "$WORK/columns.log" 2>&1
+  step columns "$B" columns "$WORK/themed" "$WORK/themed" > "$WORK/columns.log" 2>&1
 fi
 
 # (Crossings: started above, or now if the packs and copies were there already.)

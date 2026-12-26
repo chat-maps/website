@@ -90,8 +90,6 @@ pub struct Converted {
     /// empty: the theme in one (poi's: its pieces, never blocks).
     pub blocks: [Vec<(usize, [u8; 4], [u8; 4])>; 7],
     pub big: usize,
-    /// Its head's tallies (#585), as tallies.bin keeps them: columns::encode_tallies.
-    pub tallies: Vec<u8>,
     /// Its admin boundaries' shapes, for names (BOUNDARIES: names.rs boundaries_bin).
     pub bounds: Vec<u8>,
     /// Its relations' ids and themes, for relations.bin (#685: relindex.rs).
@@ -626,8 +624,7 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4]
     for (j, p) in pieces.iter().enumerate() {
         p.iter().for_each(|&i| bits[i] = 1 | (1 << (PIECE + j)));
     }
-    let (head_json, tallies, strips) = head_of_themes(&records, &themes, keys, Some(&bits));
-    let tallies = crate::columns::encode_tallies(&tallies, |i| strips[i]);
+    let head_json = head_of_themes(&records, &themes, keys, Some(&bits));
     let own: Vec<(&BigEntry, i64)> = entries.iter().map(|b| (b, if b.kind == "c" { 0 } else { b.at as i64 })).collect();
     let in_heads = crate::dicts::of("heads");
     let mut head = crate::gzip::pack_with(head_json.as_bytes(), in_heads);
@@ -741,7 +738,7 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4]
         sizes[i] = c.len();
     }
     let ids_of = |t: u8| records.iter().zip(themes.iter().zip(&block_of)).filter(|(r, _)| r.t == t).map(|(r, (&th, &b))| (r.id, th, b)).collect();
-    Converted { bytes, head: head.len(), chunks: sizes, pieces: piece_bytes.iter().map(|p| p.len()).collect(), blocks, big: at, tallies, bounds: Vec::new(), rels: ids_of(2), ids: [ids_of(0), ids_of(1)], kind_weights, key_counts, bigs: entries, head_pre, outlines }
+    Converted { bytes, head: head.len(), chunks: sizes, pieces: piece_bytes.iter().map(|p| p.len()).collect(), blocks, big: at, bounds: Vec::new(), rels: ids_of(2), ids: [ids_of(0), ids_of(1)], kind_weights, key_counts, bigs: entries, head_pre, outlines }
 }
 
 /// A JSON value as JSON.stringify writes what JSON.parse made of it.
@@ -889,9 +886,6 @@ pub fn run(src: &str, out: &str) {
     let mut per_theme = [0usize; 7];
     let mut kind_weights_all: KindWeights = [[0; crate::kinds::COPY_KEYS.len() + 1]; 7];
     let mut key_counts_all: FxHashMap<String, [u64; 2]> = FxHashMap::default();
-    // (Its heads' tallies, #585: TALLIES, for goblin-rs columns' exact counts. Beside the
-    // packs' folder, not in it: not uploaded.)
-    let mut tally_out = std::env::var("TALLIES").ok().filter(|p| !p.is_empty()).map(|p| crate::columns::TalliesFile::write(&p));
     // (Its admin boundaries' shapes, BOUNDARIES (#646), for names: so it needn't read the
     // whole sidecar for them. Beside the packs too.)
     let bounds_path = std::env::var("BOUNDARIES").ok().filter(|p| !p.is_empty());
@@ -967,9 +961,6 @@ pub fn run(src: &str, out: &str) {
                 }
                 fh.write_all(&c.bytes).unwrap();
                 outlines.tile(&c, (offset + c.head) as u64);
-                if let Some(w) = tally_out.as_mut() {
-                    w.tile(&c.tallies);
-                }
                 if let Some((w, _, at)) = bounds_tmp.as_mut() {
                     w.write_all(&c.bounds).unwrap();
                     bounds_at[was[k]] = (*at, c.bounds.len() as u64);
@@ -1029,10 +1020,6 @@ pub fn run(src: &str, out: &str) {
     crate::shared::let_go();
     let outlines = outlines.finish(&parts, part_max);
     lap("outlines written");
-    if let Some(w) = tally_out {
-        w.finish();
-        lap("tallies");
-    }
     if let Some(p) = &bounds_path {
         // (In the sidecar index's order, each tile's bbox, length and boundaries.)
         let mut order: Vec<usize> = (0..tips.len()).collect();

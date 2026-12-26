@@ -10,18 +10,9 @@
 // and theme bits of those of them that may have a name ([value, types, themes,
 // named types, named themes]), as a filter for named things (name=*) reads beside
 // another key: a head keeps no names, only whether a probe's records may have one.
-//
-// Each entry's count (#523), from a head's probes' (older heads haven't them: no counts):
-// of a value, how many records have it, exactly; of true and of null, how many may (a key
-// a probe strips: its records, some with a value, some without, counted in both). Written
-// apart from the columns, as they are (goblin-rs columns: counts.N.pack, its directory
-// counts.json, index.json's columns.counts): lines [key, tile, counts], as many as the
-// tile's entries of the key, in their order. (Apart, so a query that doesn't ask for them
-// reads none: beside the entries, they'd make a key's reads, and the directory every
-// big box reads whole, a third again as big.)
 
-/** A block of a columns.N.pack or counts.N.pack, gunzipped: its lines, [key, tile, entries
- *  (or counts, or the huge shapes')]. In binary (#551, goblin-rs columns encode_block,
+/** A block of a columns.N.pack, gunzipped: its lines, [key, tile, entries (or the huge
+ *  shapes')]. In binary (#551, goblin-rs columns encode_block,
  *  which says how). */
 export function decodeBlock(bytes) {
   const dec = new TextDecoder();
@@ -46,9 +37,6 @@ export function decodeBlock(bytes) {
           if (tn % 2) e.push(uv(), uv());
           v[i] = e;
         }
-      } else if (how === 1) {
-        v = new Array(uv());
-        for (let i = 0; i < v.length; i++) v[i] = uv();
       } else if (how === 3) {
         v = new Array(uv());
         const sv = () => { const n = uv(); return n % 2 ? -(n + 1) / 2 : n / 2; };
@@ -75,54 +63,34 @@ const TYPE_BITS = [[1, "node"], [2, "way"], [4, "relation"]];
  *  themes)], as above). One pass over the probes: a key's "without it" is from the
  *  probes' groups (by types, themes and a name) it isn't in every probe of. */
 export function columnsOf(head) {
-  return new Map([...columnsAndCounts(head)].map(([k, [entries]]) => [k, entries]));
-}
-
-/** As columnsOf, with the entries' counts: key -> [entries, counts], counts null where
- *  the head's probes haven't any (older heads). tallies (#585): its probes', as
- *  headAndTallies gives them (js/goblin/themes.js): then true's and null's are exact. */
-export function columnsAndCounts(head, tallies = null) {
-  const counted = head.probes.every((p) => typeof p[4] === "number");
-  const groups = new Map(); // "types,themes,named" -> [types, themes, named, probes, records]
-  const cols = new Map(); // key -> { values: Map value -> entry, in: Map group -> [probes, records] with the key }
-  const add = (c, v, types, themes, named, n) => {
+  const groups = new Map(); // "types,themes,named" -> [types, themes, named, probes]
+  const cols = new Map(); // key -> { values: Map value -> entry, in: Map group -> probes with the key }
+  const add = (c, v, types, themes, named) => {
     let e = c.values.get(v);
-    if (!e) c.values.set(v, (e = [v, 0, 0, 0, 0, 0]));
+    if (!e) c.values.set(v, (e = [v, 0, 0, 0, 0]));
     e[1] |= types; e[2] |= themes;
     if (named) { e[3] |= types; e[4] |= themes; }
-    e[5] += n;
   };
-  head.probes.forEach(([kept, stripped, types, themes, n = 0], i) => {
-    const has = tallies?.[i];
+  for (const [kept, stripped, types, themes] of head.probes) {
     const named = "name" in kept || stripped.includes("name");
     const g = `${types},${themes},${named}`;
     let group = groups.get(g);
-    if (!group) groups.set(g, (group = [types, themes, named, 0, 0]));
+    if (!group) groups.set(g, (group = [types, themes, named, 0]));
     group[3]++;
-    group[4] += n;
     const col = (k) => {
       let c = cols.get(k);
       if (!c) cols.set(k, (c = { values: new Map(), in: new Map() }));
-      const i = c.in.get(g) || [0, 0];
-      c.in.set(g, [i[0] + 1, i[1] + n]);
+      c.in.set(g, (c.in.get(g) || 0) + 1);
       return c;
     };
-    for (const k in kept) add(col(k), kept[k], types, themes, named, n);
-    // (Stripped from some of the probe's records: maybe a value, maybe none. Each counts all
-    // the probe's records; with its tallies (#585), exactly.)
-    stripped.forEach((k, j) => {
-      const c = col(k), t = has ? has[j] : n;
-      add(c, true, types, themes, named, t); add(c, null, types, themes, named, tallies ? n - t : n);
-    });
-  });
+    for (const k in kept) add(col(k), kept[k], types, themes, named);
+    // (Stripped from some of the probe's records: maybe a value, maybe none.)
+    for (const k of stripped) { const c = col(k); add(c, true, types, themes, named); add(c, null, types, themes, named); }
+  }
   const out = new Map();
   for (const [k, c] of cols) {
-    for (const [g, [types, themes, named, probes, records]] of groups) {
-      const [p, r] = c.in.get(g) || [0, 0];
-      if (p < probes) add(c, null, types, themes, named, records - r);
-    }
-    const es = [...c.values.values()];
-    out.set(k, [es.map((e) => (e[3] === e[1] && e[4] === e[2] ? e.slice(0, 3) : e.slice(0, 5))), counted ? es.map((e) => e[5]) : null]);
+    for (const [g, [types, themes, named, probes]] of groups) if ((c.in.get(g) || 0) < probes) add(c, null, types, themes, named);
+    out.set(k, [...c.values.values()].map((e) => (e[3] === e[1] && e[4] === e[2] ? e.slice(0, 3) : e)));
   }
   return out;
 }
