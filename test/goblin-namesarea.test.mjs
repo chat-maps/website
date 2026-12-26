@@ -37,7 +37,7 @@ test("goblin names: a row's area its shape's, a huge one's too, in eighths (#857
       return m ? new Response(bytes.subarray(+m[1], +m[2] + 1), { status: 206 }) : new Response(bytes);
     };
     const ix = await openNames("names://x", { fetch });
-    assert.equal(ix.index.format, "names-9");
+    assert.equal(ix.index.format, "names-10");
     const row = async (q) => (await ix.search("names", q, { maxBlocks: 1e9 })).rows.find((r) => r.name.toLowerCase().startsWith(q));
     // (Rows as search gives them: log2 of m², in eighths.)
     const m2 = async (q) => { const r = await row(q); assert.ok(r, q); return +r.area ? 2 ** +r.area : 0; };

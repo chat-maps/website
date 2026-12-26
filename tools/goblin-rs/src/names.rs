@@ -23,7 +23,8 @@
 // point is in, an area's rows side by side, each with its own lone words.
 // A row: its key, then tab-separated fields (js/goblin/names.js FIELDS); in a block,
 // a key is written as the characters it shares with the one before, then the rest, and the
-// fields as encode_row writes them (fewer bytes, read back the same).
+// fields as encode_row writes them (fewer bytes, read back the same). A block's text is
+// written by columns (names-10, #1152: blockcols.rs).
 // Its environment: AREAS=areas.json (tools/goblin/areas.mjs), AREAS_ONLY=3,10 (of them,
 // only these, by their place in the list), BBOX=west,south,east,north (only the tiles that
 // touch it; a place's cut, tools/goblin/region.mjs --place, several, by ";": those that touch
@@ -182,11 +183,8 @@ fn lat_u(y: i64) -> f64 {
     crate::geometry::from_cell(0, y)[1]
 }
 const GRID: f64 = 0.002;
-// (6: on its ~8 KB blocks, as small as 9, within 0.1%, and twice as quick to write.)
-const LEVEL: i32 = 6;
-// (The addrst table's: its rows' numbers and places ("1,3279,1650 2,…") a sixth smaller
-// at 15, the other tables' 2-3%; as quick to read.)
-const ADDRST_LEVEL: i32 = 15;
+// (15: 3% smaller than at 9, and 1% bigger than at 19, on names-10's blocks; as quick to read.)
+const LEVEL: i32 = 15;
 
 // ---------- JS's string semantics ----------
 
@@ -2542,8 +2540,7 @@ impl Table {
         }
         self.new_part(); // (an area's blocks in parts of their own)
         let name = self.name;
-        let level = if name == "addrst" { ADDRST_LEVEL } else { LEVEL };
-        blocks_of(name, n, rows, pre, kinds, level, |first, buf| {
+        blocks_of(name, n, rows, pre, kinds, LEVEL, |first, buf| {
             let (o, n) = self.put(&buf, cfg);
             self.blocks.push((first, o, n));
         });
@@ -2777,7 +2774,7 @@ fn blocks_of<'a>(name: &str, n: usize, rows: impl Fn(usize) -> (&'a str, &'a str
                     text.push_str(&l.text[if i == 0 { 0 } else { l.rows[i - 1].0 as usize }..l.rows[to - 1].0 as usize]);
                     at += to - i;
                 }
-                (first, c.compress(text.as_bytes()).unwrap())
+                (first, c.compress(&crate::blockcols::encode(name, &text)).unwrap())
             })
             .collect();
         for (first, buf) in blocks {
@@ -3604,7 +3601,7 @@ pub fn run(src: &str, out: &str) {
     (addrall_t.join().unwrap(), tiers_t.join().unwrap(), namesall_t.join().unwrap())
     });
     // (cells: its rows' points are cells of the map data's grid, #805; before, 1e-5°.)
-    let mut j = format!("{{\"format\":\"names-9\",\"block\":{BLOCK},\"cells\":true,\"source\":");
+    let mut j = format!("{{\"format\":\"names-10\",\"block\":{BLOCK},\"cells\":true,\"source\":");
     j.push_str(&serde_json::to_string(if index["source"].is_null() { &serde_json::Value::Null } else { &index["source"] }).unwrap());
     j.push_str(",\"sidecar\":");
     json::string(&mut j, &format);

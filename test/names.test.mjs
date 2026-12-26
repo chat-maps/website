@@ -6,6 +6,7 @@ import { mkdtempSync, writeFileSync, readFileSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { blockText } from "../js/goblin/blockcols.js";
 import { gzipSync, zstdDecompressSync, zstdCompressSync } from "node:zlib";
 import { execFileSync } from "node:child_process";
 import { encodeTile, toCell, fromCell } from "../js/goblin/codec.js";
@@ -96,7 +97,7 @@ test("names: keys from each word on; a name written without spaces, from each wo
 
 test("names: built in blocks and pages, every row found again", async () => {
   const index = indexOf(out);
-  assert.equal(index.format, "names-9");
+  assert.equal(index.format, "names-10");
   assert.equal(index.cells, true);
   assert.ok(index.tables.names.pages.length > 1, "more than one page of blocks");
   // Every street called "Street 1…": 1, 10-19, 100-199, 1000-1999, 10000-19999.
@@ -244,7 +245,7 @@ const bytesAt = (dir, t, [, offset, length]) => {
   const part = t.parts.findLast((p) => p.start <= offset);
   return readFileSync(join(dir, part.file)).subarray(offset - part.start, offset - part.start + length);
 };
-// A table's blocks as written: [first key, text, its part], down its lists, each with its part's dictionary.
+// A table's blocks as written (their text, from their columns): [first key, text, its part], down its lists, each with its part's dictionary.
 const blocksWritten = (dir, table) => {
   const t = indexOf(dir).tables[table];
   let list = t.pages;
@@ -252,7 +253,7 @@ const blocksWritten = (dir, table) => {
   return list.map((b) => {
     const part = t.parts.findLast((p) => p.start <= b[1]);
     const dictionary = part.dict ? unpackSync(bytesAt(dir, t, [null, ...part.dict])) : undefined;
-    return [b[0], zstdDecompressSync(bytesAt(dir, t, b), dictionary ? { dictionary } : {}).toString(), part];
+    return [b[0], blockText(zstdDecompressSync(bytesAt(dir, t, b), dictionary ? { dictionary } : {})), part];
   });
 };
 // A table's rows as written, all its blocks' text.

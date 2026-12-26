@@ -5,6 +5,8 @@
 #![allow(dead_code)] // (goblin-rs's files, more than a query needs.)
 
 // (The builder's own decoder: one reader of the format in Rust.)
+#[path = "../../goblin-rs/src/blockcols.rs"]
+mod blockcols;
 #[path = "../../goblin-rs/src/codec.rs"]
 mod codec;
 #[path = "../../goblin-rs/src/geometry.rs"]

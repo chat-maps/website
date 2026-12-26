@@ -6,6 +6,7 @@
 import { norm } from "../shared/filters.js";
 import { zstdDecoder } from "./zstd.js";
 import { unpack } from "./unpack.js";
+import { blockText } from "./blockcols.js";
 import { CELL } from "./codec.js";
 import { lonFromX, latFromY } from "../gob/mercator.js";
 
@@ -212,7 +213,7 @@ export const entriesOf = (list) => {
   return list.slice(1).map(([k, n]) => [k, (at += n) - n, n]);
 };
 /** How many steps a power of two a names row's area is in (names-8: eighths, #857). */
-export const areaSteps = (index) => (index.format === "names-8" || index.format === "names-9" ? 8 : 1);
+export const areaSteps = (index) => (["names-8", "names-9", "names-10"].includes(index.format) ? 8 : 1);
 // The blocks a search's maxBlocks counts: names-8's, of about BLOCK_UNIT characters. An index
 // says its own (names-9's index.json `block`: 32000), and a search reads as many characters'
 // worth of its blocks: so the limits the callers give (LOCAL_BLOCKS, TIER_BLOCKS, NAMED_BLOCKS)
@@ -224,7 +225,7 @@ export const blocksFor = (index, maxBlocks) => (maxBlocks === Infinity ? Infinit
 /** A names-6 index's tables as names-5's: each part's file and start, and its top list's
  *  entries [first key, offset, length] (once: the index, changed, given back). */
 export function namesTables(index) {
-  if (!["names-6", "names-7", "names-8", "names-9"].includes(index.format)) return index;
+  if (!["names-6", "names-7", "names-8", "names-9", "names-10"].includes(index.format)) return index;
   for (const [name, t] of Object.entries(index.tables)) {
     if (t.parts) continue;
     let start = 0;
@@ -244,10 +245,11 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch } = {}
   const res = await fetchFn(`${base}/index.json`);
   if (!res.ok) throw new Error(`names: ${base}/index.json: HTTP ${res.status}`);
   const index = await res.json();
-  if (!["names-4", "names-5", "names-6", "names-7", "names-8", "names-9"].includes(index.format)) throw new Error(`names: ${base}: unknown format ${index.format}`);
+  if (!["names-4", "names-5", "names-6", "names-7", "names-8", "names-9", "names-10"].includes(index.format)) throw new Error(`names: ${base}: unknown format ${index.format}`);
   // (names-6: a table's parts as their starts, each from the one before, and its lists as
   // their first's offset then [first key, length] each: read as names-5's.)
-  const six = ["names-6", "names-7", "names-8", "names-9"].includes(index.format);
+  const six = ["names-6", "names-7", "names-8", "names-9", "names-10"].includes(index.format);
+  // (names-10: as names-9's, its blocks by columns: blockcols.js.)
   // (names-9: as names-8's, its blocks bigger, about 32 KB (index.json `block`): blocksFor.)
   // (names-8: a row's area, log2 of its real m², in eighths (AREA_STEPS); before, of its box's,
   // whole. A row search gives has it as log2, either way: nameFeature's.)
@@ -369,7 +371,7 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch } = {}
     }
     return dicts.get(key);
   };
-  const unzstd = async (t, block) => { const [z, d, bytes] = await Promise.all([decoder(), dictOf(t, block[1]), read(t, block[1], block[2])]); return new TextDecoder().decode(z.decode(bytes, d)); };
+  const unzstd = async (t, block) => { const [z, d, bytes] = await Promise.all([decoder(), dictOf(t, block[1]), read(t, block[1], block[2])]); const text = z.decode(bytes, d); return index.format === "names-10" ? blockText(text) : new TextDecoder().decode(text); };
   // A block's rows, as written (goblin-rs names): a common kind as its
   // number in index.kinds (base 36), a local or top row's place from its cell's corner,
   // an address's number and street left out when its key says them.
