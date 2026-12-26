@@ -6,7 +6,7 @@
 // pushed columns (tables.js), within(), has_tag(), nearest(), intersects(shape, …) on pois,
 // lon/lat ranges.
 import { thumbOf } from "./examples.js";
-import { linkHashOf } from "../sql/params.js";
+import { linkHashOf } from "./params.js";
 
 // Each table: its columns, [name, what it is, whether it decides what's read], and what a
 // query on it needs. (test/sqlhelp.test.mjs: the same columns as tables.js, and pushed ones.)

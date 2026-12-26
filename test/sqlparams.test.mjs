@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { paramsOf, strayParamsOf, valueOf, isViewport, viewportBox, viewportText, viewportOf, viewportShape, linkHashOf } from "../js/sql/params.js";
+import { paramsOf, strayParamsOf, valueOf, isViewport, viewportBox, viewportText, viewportOf, viewportShape, linkHashOf } from "../js/sqlpage/params.js";
 
 test("paramsOf: each name once, in order; not in strings or comments; :place only, @place and $place stray", () => {
   const sql = "select * from t where a = :place and b = @n and c = :place -- :not\n and d = ':no' and e = $x /* :nor */ and f = :m";

@@ -9,9 +9,11 @@ import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { execFileSync } from "node:child_process";
 import { openGoblin } from "../js/goblin/index.js";
+import { boxOf } from "../js/goblin/tilesbin.js";
 import { layerFilter } from "../js/shared/filters.js";
 import { cutRegion, folderFetch, outlineMeets } from "../tools/goblin/region.mjs";
-import { goblin, goblinRs } from "./goblin.helper.mjs";
+import { openSql } from "../tools/sql/index.mjs";
+import { goblin, goblinRs, published } from "./goblin.helper.mjs";
 
 const square = (x, y, d) => ({ type: "Polygon", coordinates: [[[x, y], [x + d, y], [x + d, y + d], [x, y + d], [x, y]]] });
 const records = [];
@@ -28,11 +30,11 @@ test("region: a cut's by-kind copy, the region's blocks only, read as the build'
   try {
     mkdirSync(join(dir, "src/tiles"), { recursive: true });
     writeFileSync(join(dir, "src/tiles/1.json.gz"), gzipSync(JSON.stringify(records)));
-    writeFileSync(join(dir, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles: [{ tip: 1, zoom: 6, bbox: [-83, 41, -75, 47], features: records.length }] }));
+    writeFileSync(join(dir, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles: [{ tip: 1, zoom: 5, bbox: boxOf(5, 8, 11), features: records.length }] }));
     const out = join(dir, "out");
     goblin(["themed", join(dir, "src"), out], { env: { ...process.env, JOBS: "1" }, stdio: "ignore" });
     goblin(["kinds", join(dir, "src"), out], { env: { ...process.env, BLOCK_KB: "1", DIR_KB: "0.3", ROOT: "2", TOP: "2", CUT_KB: "0.5" }, stdio: "ignore" });
-    execFileSync("node", [new URL("../tools/goblin/kindspieces.mjs", import.meta.url).pathname, out], { stdio: "ignore" });
+    await published(out);
     const region = [-80.5, 43.0, -79.0, 44.0];
     const cut = join(dir, "cut");
     const r = await cutRegion("base", region, cut, { fetch: await folderFetch(out, "base"), places: null, boundaries: null, goblinRs: goblinRs() });
@@ -54,19 +56,15 @@ test("region: a cut's by-kind copy, the region's blocks only, read as the build'
       assert.ok(ids(b).length > 0);
       assert.deepEqual(ids(b), ids(a), JSON.stringify(q.bbox));
     }
-    // Biggest first (#1058): by the cut's copy, as the build's in the region, not null.
-    globalThis.onmessage ??= null; // (reader.js is a worker: it sets its own)
-    globalThis.postMessage ??= () => {};
-    const { sizeOf } = await import("../js/sql/reader.js");
-    for (const q of [{ bbox: region, filter: layerFilter({ tags: { leisure: "park" } }) }, { bbox: [-90, 30, -80.2, 43.6], filter: layerFilter({ tags: { leisure: "park" } }) }]) {
-      const inRegion = { ...q, bbox: [Math.max(q.bbox[0], region[0]), Math.max(q.bbox[1], region[1]), Math.min(q.bbox[2], region[2]), Math.min(q.bbox[3], region[3])], points: true };
-      const walk = await part.biggest({ ...q, points: true }, sizeOf);
-      assert.ok(walk, "a walk on the cut");
-      const want = (await all.query(inRegion)).features.map((f) => [sizeOf(f), f.id]).sort((x, y) => y[0] - x[0]).slice(0, 5);
-      const got = (await walk.next(5)).features.map((f) => [sizeOf(f), f.id]);
-      assert.deepEqual(got.map(([n]) => n), want.map(([n]) => n), "the same sizes, biggest first");
-    }
-    assert.deepEqual((await (await part.biggest({ bbox: [0, 0, 1, 1], filter: layerFilter({ tags: { leisure: "park" } }) }, sizeOf)).next(5)).features, [], "outside the region");
+    // Biggest first (#1058): by the cut's copy, as every one in the region sorted.
+    const sql = await openSql({ cut });
+    try {
+      const all = "create temp table a as select size_m2 from pois where tags ->> 'leisure' = 'park'; ", top = (t) => `select size_m2 from ${t} order by size_m2 desc limit 5`;
+      const { rows } = await sql.query(top("pois where tags ->> 'leisure' = 'park'"));
+      assert.equal(rows.length, 5);
+      assert.deepEqual(rows, (await sql.query(all + top("a"))).rows);
+      assert.deepEqual((await sql.query(top("pois where tags ->> 'leisure' = 'park' and lon between 0 and 1 and lat between 0 and 1"))).rows, [], "outside the region");
+    } finally { await sql.close(); }
     // (Its blocks are the build's: the cut's copy reads the region's alone.)
     const fullBlocks = JSON.parse(readFileSync(join(out, "kinds.json"))).refs.length;
     assert.ok(r.copy.blocks < 900 && fullBlocks > 0);

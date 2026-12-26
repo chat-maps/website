@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-//! The geometry functions (js/sql/geometry.js), on GeoJSON as the tables give it: the same
-//! sums in the same order, so the same answers.
+//! The geometry functions, on GeoJSON as the tables give it. Their sums'
+//! order is the map's JavaScript's: the same answers, to the bit.
 use crate::geometry::{polygons_area, Pt};
 use crate::jsmath::{self, hypot, round};
 use crate::outline::Outline;
@@ -189,7 +189,7 @@ fn step(a: &Pt, b: &Pt) -> f64 {
 fn line_metres(l: &[Pt]) -> f64 {
     l.windows(2).fold(0.0, |m, w| m + step(&w[0], &w[1]))
 }
-/// Metres between two points (js/sql/tables.js metresBetween: its sums in another order).
+/// Metres between two points (js/shared's sums, in another order).
 pub fn metres(a: &Pt, b: &Pt) -> f64 {
     let h = sin(((b[1] - a[1]) * RAD) / 2.0).powi(2) + cos(a[1] * RAD) * cos(b[1] * RAD) * sin(((b[0] - a[0]) * RAD) / 2.0).powi(2);
     2.0 * R * libm::asin(h.sqrt().min(1.0))
@@ -427,8 +427,9 @@ impl Shape {
         ring.push(ring[0]);
         Some(Shape::Polygon(vec![ring]))
     }
-    /// Metres along a road's lines, a stretch drawn twice side by side counted once
-    /// (js/sql/geometry.js roadLength, which says how).
+    /// Metres along a road's lines, a stretch drawn twice side by side counted once:
+    /// its pieces of about STEP metres, one running alongside another of its lines (near parallel,
+    /// overlapping it along the road, TWIN_MAX metres across at most) a half; two, a third.
     pub fn road_length(&self) -> f64 {
         const STEP: f64 = 10.0;
         const TWIN_MAX: f64 = 40.0;
@@ -637,7 +638,7 @@ impl Place {
         }
         matches!(self.shape, Shape::Polygon(_) | Shape::Polygons(_) | Shape::Many(_)).then(|| self.shape.clone().neat())
     }
-    /// Whether a shape meets it (js/sql/tables.js meetsPlace).
+    /// Whether a shape meets it.
     pub fn meets(&self, g: &Shape) -> bool {
         if apart(&g.bbox(), &self.bbox) {
             return false;

@@ -38,7 +38,7 @@ select osm, name from pois where tags ->> 'wikidata' = 'Q243'
 
 select osm, name, geom from pois where tags ->> 'amenity' = 'cafe' and tags ->> 'brand' = 'Second Cup'
 
--- differs: a key nothing has is an error to the JS engine, and no rows here
+-- A key nothing has: no rows
 select osm, name from pois where tags ->> 'no_such_key' = 'x'
 
 select osm, name from pois where tags ->> 'diplomatic' = 'consulate' and within(geom, 'Ontario')

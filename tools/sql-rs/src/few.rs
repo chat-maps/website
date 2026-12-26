@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //! A read that may stop before its last row: a limit's, any rows it wants a few blocks or tiles
 //! at a time; or order by size_m2 (or popularity) desc's, the most first, by what the by-kind
-//! copy's refs say is the most of any under each (js/sql/reader.js nextTiles, js/goblin/index.js
-//! biggest). It keeps the rows it has given: asked the same again, it gives those first.
+//! copy's refs say is the most of any under each.
+//! It keeps the rows it has given: asked the same again, it gives those first.
 use crate::kinds::Ref;
 use crate::table::Engine;
 use crate::tiles::{rows_of, Area, Data, Row, Tag, TileAt};

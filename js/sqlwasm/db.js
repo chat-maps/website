@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // The SQL page's worker that runs the Rust engine (tools/sql-rs, as WASM). The bytes it asks
 // for, reads.js reads: asked over a port, then waited for on shared memory (Atomics.wait,
-// which a page can't, a worker can), chunk by chunk. Speaks to the page as js/sql/db.js does.
+// which a page can't, a worker can), chunk by chunk.
 import { openEngine } from "./engine.js";
 
 const WAIT_MS = 120000;

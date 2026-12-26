@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-//! The tag rewrite (js/sql/tageq.js, sqltokens.js): SQL in, SQL out, the same rows.
+//! The tag rewrite: SQL in, SQL out, the same rows.
 //! tags ->> 'key' = 'value' as tag_is(tags, 'key=value'), which SQLite hands pois as a condition;
 //! an in or an or of them as _tag in (…). Anything it doesn't understand: left as it is.
 use std::collections::HashSet;

@@ -82,7 +82,7 @@ fn as_js(out: &mut String, v: &serde_json::Value) {
         v => out.push_str(&v.to_string()),
     }
 }
-/// Rows as a GeoJSON FeatureCollection (js/sql/export.js toGeoJSON): each's shape its shape
+/// Rows as a GeoJSON FeatureCollection (js/sqlpage/export.js toGeoJSON): each's shape its shape
 /// column, else its first GeoJSON one, else its lon and lat.
 fn geojson(a: &Answer) -> Res<String> {
     use serde_json::{json, Map, Value as J};
@@ -123,7 +123,7 @@ fn geojson(a: &Answer) -> Res<String> {
     out.push_str("]}\n");
     Ok(out)
 }
-/// A parameter's value (js/sql/params.js valueOf): none, null; 12 or -1.5, a number; else text.
+/// A parameter's value (js/sqlpage/params.js valueOf): none, null; 12 or -1.5, a number; else text.
 fn value_of(s: &str) -> Value {
     if s.is_empty() {
         return Value::Null;

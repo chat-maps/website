@@ -1,19 +1,16 @@
 // A huge shape's area as the build's "@size" tag (#856: tools/goblin-rs/src/themed.rs
-// size_tag), in the packs and in the by-kind copy, so pois' size_m2 (js/sql/reader.js
-// sizeOf) is the same before its shape is read and after. A line's has none.
+// size_tag), in the packs and in the by-kind copy, so pois' size_m2 needs
+// no shape read. A line's has none.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
+import { openGoblin } from "../js/goblin/index.js";
+import { geometryArea } from "../js/shared/measure.js";
+import { filterFor } from "../js/shared/filters.js";
 import { goblin } from "./goblin.helper.mjs";
-globalThis.onmessage = null; // (reader.js is a worker: it sets its own)
-globalThis.postMessage = () => {};
-const { openGoblin } = await import("../js/goblin/index.js");
-const { sizeOf, poiChunk } = await import("../js/sql/reader.js");
-const { geometryArea } = await import("../js/shared/measure.js");
-const { filterFor } = await import("../js/shared/filters.js");
 
 // A lake of 4000 points and a river of 4000 (huge shapes both), a small pond, and a lake
 // mapped as a line.
@@ -53,15 +50,12 @@ test("goblin size: a huge shape's area in the packs and the copy, the same befor
       assert.ok(big.tags["@size"], `its area as a tag (${copy ? "the copy" : "the packs"})`);
       assert.equal(by["Long River"].tags["@size"], undefined, "a line's: none");
       assert.equal(by.Pond.tags["@size"], undefined, "a shape not huge: none, its own shape there");
-      const before = sizeOf(big);
+      const before = +big.tags["@size"];
       await g.shapesFor([big, by["Long River"]]);
       assert.equal(big.geometry.coordinates[0].length, 4001, "the whole shape, read");
-      assert.equal(sizeOf(big), before, "size_m2 the same after");
+      assert.equal(+big.tags["@size"], before, "its area the same after");
       const real = geometryArea(big.geometry);
       assert.ok(Math.abs(real - before) / real < 1e-4, `the shape's area, near enough (${before} vs ${real})`);
-      // (Not in pois' tags.)
-      const chunk = poiChunk([big], { fields: ["tags"] });
-      assert.ok(!new TextDecoder().decode(chunk.cols.tags.bytes).includes("@size"));
     }
   } finally {
     rmSync(dir, { recursive: true, force: true });

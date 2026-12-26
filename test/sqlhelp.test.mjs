@@ -1,10 +1,9 @@
-// The SQL page's help (js/sqlpage/help.js): its examples' labels, its tables' columns as
-// tables.js has them, and what it marks as deciding what's read.
+// The SQL page's help (js/sqlpage/help.js): its examples' labels, and what it marks as
+// deciding what's read. (Its tables' columns: test/sqltables.test.mjs.)
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { EXAMPLES } from "../js/sqlpage/examples.js";
-import { TABLES as HELP, PAGE_EXAMPLES, NEAREST, READS, readSpans } from "../js/sqlpage/help.js";
-import { TABLES, JUNCTIONS } from "../js/sql/tables.js";
+import { PAGE_EXAMPLES, NEAREST, READS, readSpans } from "../js/sqlpage/help.js";
 
 test("every example is on exactly one of the help's pages", () => {
   const pages = [...Object.values(PAGE_EXAMPLES).flat(), NEAREST.example];
@@ -16,15 +15,6 @@ test("every example is on exactly one of the help's pages", () => {
 test("every example the help names is one (renamed, it would drop out of the help unsaid)", () => {
   const labels = new Set(EXAMPLES.map((e) => e.label));
   assert.deepEqual([...Object.values(PAGE_EXAMPLES).flat(), NEAREST.example].filter((l) => !labels.has(l)), []);
-});
-
-test("the help's tables have tables.js's columns, and mark its pushed ones", () => {
-  for (const [t, d] of Object.entries({ ...TABLES, junctions: JUNCTIONS })) {
-    const cols = HELP[t].cols.flatMap(([c]) => c.split(/,\s*/));
-    assert.deepEqual(cols.sort(), Object.keys(d.cols).sort(), t);
-    // (Not a hidden column's: pois' _tag, the page's own, #868.)
-    assert.deepEqual(HELP[t].cols.filter((c) => c[2] === "read").map((c) => c[0]).sort(), d.pushed.filter((c) => !(c in (d.hidden || {}))).sort(), t);
-  }
 });
 
 const marked = (sql) => readSpans(sql).map(([a, b]) => sql.slice(a, b));

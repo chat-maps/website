@@ -1,7 +1,7 @@
 // The name index's QRank by cell (#596, goblin-rs names write_qrank_cells): qrank.bin, in
 // compressed blocks of [cell delta, id delta, rank] varints, each block listed in index.json's
 // qrank ([first cell, last cell, offset, bytes, entries]). A cell is z10's x * 2^10 + y.
-// For region cuts (tools/goblin/region.mjs) and pois' popularity (js/sql/reader.js).
+// For region cuts (tools/goblin/region.mjs).
 import { cellOf } from "./names.js";
 import { unpack } from "./unpack.js";
 

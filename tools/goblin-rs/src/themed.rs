@@ -46,7 +46,7 @@ fn points(g: &Geom) -> (usize, usize) {
     }
 }
 /// A record whose huge shape the reader reads apart (#856): its area as an "@size" tag,
-/// whole m², so pois' size_m2 needs no shape (js/sql/reader.js sizeOf). Only an area's: a
+/// whole m², so pois' size_m2 needs no shape. Only an area's: a
 /// line's size_m2 is its box's, as ever.
 pub fn size_tag(tags: &mut Vec<(String, String)>, g: Option<&Geom>) {
     if let Some(g @ (Geom::Polygon(_) | Geom::MultiPolygon(_))) = g {
@@ -503,8 +503,8 @@ pub fn blocks_box(tile: [f64; 4], b: [f64; 4]) -> [u8; 4] {
     [q(b[0], tile[0], tile[2], false), q(b[1], tile[1], tile[3], false), q(b[2], tile[0], tile[2], true), q(b[3], tile[1], tile[3], true)]
 }
 
-/// A record's row's point, as the SQL page's pois has it (js/sql/reader.js poiRows, its
-/// "@point" from js/goblin/index.js query, #773): with a huge shape (big), its outline's
+/// A record's row's point, as the SQL page's pois has it (tools/sql-rs/src/tiles.rs
+/// point_of; js/goblin/index.js query's "@point", #773): with a huge shape (big), its outline's
 /// label point if it has one, else its own; a relation whose shape its members make, its
 /// own; else its shape's (a point's own), its outline's, or its own. Its own: p, else its
 /// box's middle. None: no point at all.

@@ -309,7 +309,7 @@ mod curve_tests {
 }
 
 /// codec.js boxOf: a shape's box on the codec's grid, if it has points.
-/// The most a record's pois' size_m2 (js/sql/reader.js sizeOf) can be, as the reader has it
+/// The most a record's pois' size_m2 (tools/sql-rs/src/tiles.rs) can be, as the reader has it
 /// or once it has read its shape (#856): a little over, for the reader's shapes are its
 /// cells' and its sums are its own. Its area, an area's ("@size", else its shape's); else
 /// the most of what the reader may take for it: its lake's area code's, its box's, its

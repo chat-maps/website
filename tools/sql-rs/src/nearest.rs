@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-//! nearest(tag, point [, k [, metres]]) (js/sql/tables.js): the k features of a tag nearest a
+//! nearest(tag, point [, k [, metres]]): the k features of a tag nearest a
 //! point, nearest first, none further than metres. Looks within 250 m, then twice as far and
 //! twice again, till it has k in the circle: then no other is nearer.
 use crate::geometry::Pt;

@@ -1,23 +1,32 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // The SQL page's worker that reads files' bytes for the Rust engine (db.js, which waits):
 // what's asked for together, at once, near ranges as one; within the query's budget; each
-// request told to the page as js/sql/reader.js tells it ({ started }, { request }, { settled }).
+// request told to the page: { started }, then { request } once its size is known, then
+// { settled }. (tools/sql's too, whose fetch may answer from a disk: fetch.kept(url, init)
+// says it would, and its answer has x-kept. That's free.)
 import { rangeFetch } from "../shared/rangefetch.js";
 
 // Bytes between two ranges that are cheaper read than asked for apart (as live.rs).
 const GAP = 32768;
 const SITE = "https://files.furfle.com/site";
+const NO_NAMES = "names, addresses and crossings need a name index, and this region's cut has none (made with --no-names): make the cut again without --no-names, into the same folder, to add it";
 const mb = (b) => (b < 1048576 ? `${Math.round(b / 1024)} kB` : `${(b / 1048576).toFixed(b < 10485760 ? 1 : 0)} MB`);
 
 let port, ctrl, data, goblin, names, pending = null, sent = 0, rid = 0;
 // The query's: a read left from the one before is none of its own.
 let epoch = 0, spent = 0, budget = Infinity, stop = new AbortController();
 
-const urlOf = (file) => (/^(places|boundaries)\//.test(file) ? `${SITE}/${file}` : file.startsWith("names/") ? names + file.slice(5) : `${goblin}/${file}`);
+const urlOf = (file) => {
+  if (names === null && file.startsWith("names/")) throw new Error(NO_NAMES);
+  return /^(places|boundaries)\//.test(file) ? `${SITE}/${file}` : file.startsWith("names/") ? names + file.slice(5) : `${goblin}/${file}`;
+};
 function spend(n) {
   if (spent + n > budget) throw new Error(`over budget: this query needs at least ${mb(spent + n)}, over its ${mb(budget)} budget`);
   spent += n;
 }
+
+const rangeOf = (a, b) => (b === null ? {} : { headers: { Range: `bytes=${a}-${b - 1}` } });
+const free = (file, a, b) => !!fetch.kept?.(urlOf(file), rangeOf(a, b));
 
 // The bytes [a, b) of a file, or (b null) all of it.
 async function get(file, a, b, signal = stop.signal) {
@@ -26,14 +35,20 @@ async function get(file, a, b, signal = stop.signal) {
   say({ started: { id } });
   let told = false;
   try {
-    const res = await rangeFetch(url, { signal, ...(range ? { headers: { Range: range } } : {}) });
+    const res = await rangeFetch(url, { signal, ...rangeOf(a, b) });
     if (range && res.status === 200) { res.body?.cancel().catch(() => {}); throw new Error(`the server sent the whole of ${url}, not the range asked for: run the query again`); }
     if (!res.ok) throw new Error(`${file}: HTTP ${res.status}`);
-    const tell = (bytes) => { told = true; say({ request: { id, url, range, bytes, ms: performance.now() - t0 } }); };
+    const kept = res.headers.get("x-kept") === "1";
+    const tell = (bytes) => { told = true; say({ request: { id, url, range, bytes, kept, ms: performance.now() - t0 } }); };
     const len = Number(res.headers.get("content-length")) || 0;
     if (len) tell(len);
     const body = new Uint8Array(await res.arrayBuffer());
     if (range && body.length !== b - a) throw new Error(`${file}: ${body.length} bytes, not the ${b - a} asked for`);
+    if (kept) {
+      if (!told) tell(body.length);
+      say({ settled: { id, bytes: body.length, cached: true } });
+      return { body, sent: 0 };
+    }
     // (No length: compressed as it was sent; its size as sent, the browser's timing says.)
     const seen = timingOf(res.url || url, body.length);
     if (!len) tell((await seen)?.encodedBodySize || body.length);
@@ -117,7 +132,7 @@ async function readAll(wants) {
       else runs.push(last = { file, a, b, of: [[i, a, b]] });
     }
   }
-  spend(runs.reduce((n, r) => n + r.b - r.a, 0));
+  spend(runs.reduce((n, r) => n + (free(r.file, r.a, r.b) ? 0 : r.b - r.a), 0));
   await Promise.all([
     ...runs.map(async (r) => {
       const { body } = await get(r.file, r.a, r.b);
@@ -172,7 +187,8 @@ onmessage = async ({ data: m }) => {
       answer(new TextEncoder().encode(stopped ? "stopped" : String(e?.message || e)), true);
     }
   };
-  ahead();
+  if (!m.lazy) ahead(); // (tools/sql's reads only what a query does: its bytes, the same every run.)
+  if (names === null) return postMessage({ ready: true, source: null, built: null });
   // (With the data's provenance: its OSM source and the commit it was built from.)
   try {
     const got = get("names/index.json", 0, null, new AbortController().signal);

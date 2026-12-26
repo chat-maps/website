@@ -8,10 +8,9 @@
 // names, and map.html itself is checked on every visit, so a page never mixes
 // code from two builds. Everything else is checked on every visit, as before.
 // The SQL page (sql.html) the same way (#793): its code (js/sqlpage/sql.<hash>.js), its two
-// workers (js/sql/reader.<hash>.js, js/sql/db.<hash>.js) and the name index's decoders
-// (js/goblin/namesdecoder.<hash>.js, beside the zstd wasm it loads), each one file. Its
-// stylesheet and that wasm have hashed names too, and sql.html says early what its workers
-// will load (#1002).
+// workers (js/sqlwasm/reads.<hash>.js, js/sqlwasm/db.<hash>.js), each one file. Its
+// stylesheet and engine (js/sqlwasm/furfle_sql.<hash>.wasm) have hashed names too, and
+// sql.html says early what its workers will load (#1002).
 // It also makes the SQL page cross-origin isolated: see below.
 //
 // Runs after deps.mjs, from `npm ci` / `npm install` (package.json
@@ -43,20 +42,16 @@ const PAGE = "map.html";
 // The SQL page's bundles, in the order built: each worker before the code that starts it
 // (`starts`: the file and the URL it starts it by, as written, which the build points at the
 // worker's bundle, from where that bundle sits). Each sits in its entry's folder: the
-// URLs the code makes from import.meta.url (the zstd wasm, ../goblin/zstddec.wasm from
-// js/sql/) still find their files.
+// URLs the code makes from import.meta.url still find their files.
 const SQL_PAGE = "sql.html";
 const SQL = [
-  { entry: "js/goblin/namesdecoder.js" },
-  { entry: "js/sql/reader.js", starts: [["js/goblin/namesdecode.js", 'new URL("namesdecoder.js", import.meta.url)', "js/goblin/namesdecoder.js"]] },
-  { entry: "js/sql/db.js" },
   { entry: "js/sqlwasm/reads.js" },
   { entry: "js/sqlwasm/db.js" },
-  { entry: "js/sqlpage/sql.js", starts: [["js/sqlpage/sql.js", 'new URL("../sqlwasm/reads.js", import.meta.url)', "js/sqlwasm/reads.js"], ["js/sqlpage/sql.js", 'new URL("../sqlwasm/db.js", import.meta.url)', "js/sqlwasm/db.js"], ["js/sqlpage/sql.js", 'new URL("../sql/reader.js", import.meta.url)', "js/sql/reader.js"], ["js/sqlpage/sql.js", 'new URL("../sql/db.js", import.meta.url)', "js/sql/db.js"]] },
+  { entry: "js/sqlpage/sql.js", starts: [["js/sqlpage/sql.js", 'new URL("../sqlwasm/reads.js", import.meta.url)', "js/sqlwasm/reads.js"], ["js/sqlpage/sql.js", 'new URL("../sqlwasm/db.js", import.meta.url)', "js/sqlwasm/db.js"]] },
 ];
 // Files it loads as they are, each copied to a name with its hash: the page or bundles name that.
-const SQL_CSS = "css/sql.css", ZSTD = "js/goblin/zstddec.wasm";
-// The Rust engine, where tools/sql-rs/engine.mjs or wasm.sh has put it.
+const SQL_CSS = "css/sql.css";
+// The engine (tools/sql-rs), where engine.mjs or wasm.sh there has put it.
 const ENGINE = "js/sqlwasm/furfle_sql.wasm";
 
 // .assetsignore's patterns, the few forms it uses: "dir/", "path", "# comment".
@@ -139,10 +134,10 @@ export async function buildSite({ root = ROOT, out = join(root, "dist") } = {}) 
   writeFileSync(join(out, "_headers"), [
     "# Made by tools/build.mjs: these names change whenever their contents do.",
     ...written.flatMap((f) => [`/${f}`, "  Cache-Control: public, max-age=31536000, immutable"]),
-    // The SQL page (sql.html), its scripts (js/sqlpage/) and its workers' (js/sql/, and the name index's
-    // decoders): cross-origin isolated, so its workers can share memory and one wait on
-    // another (js/sql/db.js).
-    ...["/sql", "/sql.html", "/js/sql/*", "/js/sqlwasm/*", "/js/sqlpage/*", "/js/goblin/namesdecoder.js", ...sqlFiles.filter((f) => f.startsWith("js/goblin/namesdecoder.")).map((f) => `/${f}`)].flatMap((p) => [p, "  Cross-Origin-Opener-Policy: same-origin", "  Cross-Origin-Embedder-Policy: require-corp"]),
+    // The SQL page (sql.html), its scripts (js/sqlpage/) and its workers' (js/sqlwasm/):
+    // cross-origin isolated, so its workers can share memory and one wait on another
+    // (js/sqlwasm/db.js).
+    ...["/sql", "/sql.html", "/js/sqlwasm/*", "/js/sqlpage/*"].flatMap((p) => [p, "  Cross-Origin-Opener-Policy: same-origin", "  Cross-Origin-Embedder-Policy: require-corp"]),
     "",
   ].join("\n"));
   return { main, worker, written };
@@ -158,7 +153,7 @@ async function buildSql(common, out, outputs) {
     files.push(to);
     return to;
   };
-  const css = hashed(SQL_CSS), zstd = hashed(ZSTD), engine = existsSync(join(root, ENGINE)) ? hashed(ENGINE) : ENGINE, nameOf = (path) => path.split("/").pop();
+  const css = hashed(SQL_CSS), engine = existsSync(join(root, ENGINE)) ? hashed(ENGINE) : ENGINE, nameOf = (path) => path.split("/").pop();
   for (const b of SQL) {
     const dir = b.entry.slice(0, b.entry.lastIndexOf("/"));
     const starts = b.starts || [];
@@ -169,9 +164,9 @@ async function buildSql(common, out, outputs) {
           const path = relative(root, args.path).split(sep).join("/");
           const mine = starts.filter(([f]) => f === path);
           let code = readFileSync(args.path, "utf8");
-          const wasms = [[ZSTD, zstd], [ENGINE, engine]].map((w) => w.map((f) => `${nameOf(f)}", import.meta.url)`));
-          if (!mine.length && !wasms.some(([w]) => code.includes(w))) return undefined;
-          for (const [w, to] of wasms) code = code.replaceAll(w, to);
+          const [wasm, hashedWasm] = [ENGINE, engine].map((f) => `${nameOf(f)}", import.meta.url)`);
+          if (!mine.length && !code.includes(wasm)) return undefined;
+          code = code.replaceAll(wasm, hashedWasm);
           for (const [, url, worker] of mine) {
             if (code.split(url).length !== 2) throw new Error(`build: ${path} should start its worker exactly once, as ${url}`);
             // (From the bundle's folder, where import.meta.url then is.)
@@ -194,7 +189,7 @@ async function buildSql(common, out, outputs) {
   if (html.split(sheet).length !== 2) throw new Error(`build: ${SQL_PAGE} should load ${SQL_CSS} exactly once, as ${sheet}`);
   // What its workers will load, asked for with the page, not once its code has run: their
   // code. (Not the engine's wasm: Safari downloads one still on its way again, 1.7 MB, to
-  // save others about 60 ms. Nor ?engine=js's: few ask for it.)
+  // save others about 60 ms.)
   const early = ["js/sqlwasm/reads.js", "js/sqlwasm/db.js"].map((f) => `<link rel="modulepreload" href="/${made[f]}">`);
   writeFileSync(page, html.replace(tag, `<script type="module" src="/${made["js/sqlpage/sql.js"]}"></script>`)
     .replace(sheet, [...early, `<link rel="stylesheet" href="/${css}">`].join("\n")));

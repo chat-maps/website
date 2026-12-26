@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-//! junctions (js/sql/junctions.js, tables.js): a row for each arm of a way at each of its
+//! junctions: a row for each arm of a way at each of its
 //! junctions, of the ways with a tag, or every way, in a box.
 use crate::lately::Lately;
 use crate::geometry::Pt;

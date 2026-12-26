@@ -1,6 +1,6 @@
 // The tag index (#730): tags.bin, written by goblin-rs kinds (tagindex.rs), read by
-// js/goblin/tags.js and js/goblin/index.js query's tagged; the SQL page's has_tag()
-// without a kind (js/sql/tables.js pois).
+// js/goblin/tags.js and js/goblin/index.js query's tagged. (The SQL page's
+// has_tag(): tools/sql-rs/src/tagindex.rs, test/sqltables.test.mjs.)
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from "node:fs";
@@ -11,7 +11,6 @@ import { execFileSync } from "node:child_process";
 import { openGoblin } from "../js/goblin/index.js";
 import { murmur3, hashOf } from "../js/goblin/tags.js";
 import { matchRules } from "../js/shared/rules.js";
-import { TABLES } from "../js/sql/tables.js";
 import { goblin } from "./goblin.helper.mjs";
 import { boxOf } from "../js/goblin/tilesbin.js";
 
@@ -125,23 +124,6 @@ test("tags.bin: a tag's features, anywhere, from the copy's blocks that have it"
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
-});
-
-test("SQL pois: has_tag() without a kind, by the tag index, anywhere or in a big box", () => {
-  const plan = (c, bbox = null) => TABLES.pois.plan(c, bbox);
-  const tag = (v) => ({ op: "has_tag", v });
-  assert.deepEqual(plan({ tags: [tag("website=https://mcdonalds.com/")] }).tagged, ["website", "https://mcdonalds.com/"]);
-  assert.deepEqual(plan({ tags: [tag("toilets:menstrual_products")] }).tagged, ["toilets:menstrual_products", "*"]);
-  // (Of several, the first with a value; all of them in the rule. In a big box, of keys
-  // that aren't a kind's: of one, the kind's, #755, test/sqlanykind.test.mjs.)
-  const p = plan({ tags: [tag("changing_table"), tag("brand=Tim Hortons")] }, [-80, 43, -79, 44]);
-  assert.deepEqual([p.tagged, p.rules, p.any], [["brand", "Tim Hortons"], [{ changing_table: "*", brand: "Tim Hortons" }], true]);
-  assert.equal(plan({ tags: [tag("a=1"), tag("a=2")] }).none, true);
-  // A small box: every kind, as before; a kind: the kind's, as before.
-  assert.equal(plan({ tags: [tag("amenity=toilets")] }, [-80.5, 43.45, -80.499, 43.451]).tagged, undefined);
-  assert.equal(plan({ kind: [{ op: "eq", v: "amenity=toilets" }], tags: [tag("changing_table")] }, [-80, 43, -79, 44]).tagged, undefined);
-  // No tag and no box: still needs one.
-  assert.equal(plan({}), null);
 });
 
 test("tags.bin: a tag's huge shapes, from the tile pack, its parts' starts not read yet", async () => {
