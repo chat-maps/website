@@ -63,3 +63,37 @@ test("a tag's huge shape, whole, no tile read before it", async () => {
     assert.deepEqual(rows, [["w9001", 4001]]);
   } finally { await lake.close(); }
 });
+
+// What it reads (each on an engine just opened, with nothing kept): in requests and bytes.
+const reads = async (q) => {
+  const fresh = await openSql({ goblin: build.url, names: `${build.url}/names`, cache: 0 });
+  try { return await fresh.query(q, { budget: 100 }); } finally { await fresh.close(); }
+};
+
+test("a rare tag reads less than a common one, and neither a request a block (#757)", async () => {
+  const of = (tag) => reads(`select count(*) from pois where has_tag(tags, '${tag}')`);
+  const few = await of("toilets:menstrual_products=yes"), many = await of("amenity=toilets");
+  assert.ok(few.bytes < many.bytes / 2, `${few.bytes} of ${many.bytes} bytes`);
+  // (400 of them, in blocks of 2 kB and parts of 300 bytes.)
+  assert.ok(many.requests < 400, `${many.requests} requests`);
+});
+
+test("one relation, way or node by its id reads its own block, not its tile", async () => {
+  const all = await reads("select count(*), max(length(shape)) from pois where tags ->> 'route' = 'bus'");
+  for (const id of ["r3060", "w3", "n3300"]) {
+    const one = await reads(`select osm, shape from pois where osm = '${id}'`);
+    assert.equal(one.rows[0][0], id);
+    assert.ok(one.bytes < all.bytes / 2, `${id}: ${one.bytes} of ${all.bytes} bytes`);
+  }
+});
+
+test("a huge shape reaching into the box, its point outside: not a row, nor read (#779)", async () => {
+  const [cx, cy] = records.find((r) => r.t === "w" && r.id === 9001).p;
+  const box = (x0, x1, shape = "length(shape)") => `select osm, ${shape} from pois where tags ->> 'natural' = 'water' and lon between ${cx + x0} and ${cx + x1} and lat between ${cy - 0.2} and ${cy + 0.2}`;
+  const shore = await reads(box(0.3, 0.7)), middle = await reads(box(-0.2, 0.2));
+  assert.deepEqual(shore.rows, []);
+  assert.equal(middle.rows[0][0], "w9001");
+  // (The middle's box, without its shape: what the shore's reads, and with it, kilobytes more.)
+  const bare = await reads(box(-0.2, 0.2, "1"));
+  assert.ok(Math.abs(shore.bytes - bare.bytes) < 200 && middle.bytes - bare.bytes > 3000, `${shore.bytes}, ${bare.bytes} and ${middle.bytes} bytes`);
+});

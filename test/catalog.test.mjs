@@ -273,3 +273,15 @@ test("a concept's colour hint: parks in green, unless a layer is green already o
   // Without a hint: the next default colour, as before.
   assert.equal(featureToLayer(catalog, { phrase: "schools", osm: "amenity=school" }, []).style.color, DEFAULT_COLORS[0]);
 });
+
+test("lakes: natural=water with water=lake, or with no water= (most lakes in OSM), not ponds or rivers", async () => {
+  const { layerFilter } = await import("../js/shared/filters.js");
+  const cat = prepareCatalog(JSON.parse(readFileSync(new URL("../data/catalog.json", import.meta.url), "utf8")));
+  const spec = emptySpec();
+  applyActions(cat, spec, { actions: [{ op: "add", what: "lakes" }] });
+  const [l] = spec.layers;
+  assert.equal(l.conceptId, "x/lakes");
+  const f = layerFilter(l);
+  assert.deepEqual([{ natural: "water" }, { natural: "water", water: "lake" }, { natural: "water", water: "pond" }, { natural: "water", water: "river" }].map((t) => f(t, "way")), [true, true, false, false]);
+  assert.equal(formatTags(l.tags, 3, l.not, l.also), "natural=water water=lake|none");
+});

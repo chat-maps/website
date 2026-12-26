@@ -4,7 +4,7 @@ import { placement } from "./map/core/adjoin.js";
 import { namesBrands, withBrands, loadBrandLists } from "./map/core/brands.js";
 import { warmUp as warmData, warmLayer, fullShapes, NAMES_URL, usingGoblin, takeTraffic, takeReadTime, sessionDownloads, fetchLayer, mapCountries, fetchOutline, describeQuery, progressDetail, layersDetail, findNamed, fromNameIndex, thingsIn, boundariesIn, findAddress, namedFeatures, containersAt, mallAt, adminLevelOf, bytesFor, isLight, readsFor, primeSize, sizeOf } from "./map/core/data.js";
 import { PIN_COLOR, pinsGeoJSON, pinAt, pinName, pinTextIn, addressPrefix, addressMatches, pinNameIn, nameSuggestions, suggestionLines, withAreaPlaces, crossingIn, crossingPins } from "./map/core/pins.js";
-import { summarize, summaryHTML, hitTest } from "./map/core/featureinfo.js";
+import { summarize, summaryHTML, hitTest, headingOf } from "./map/core/featureinfo.js";
 import { snapLine, tileClass } from "./map/core/snap.js";
 import { searchPlaces, findPlaces, describePlace, warmPlaces, NEARBY_KM } from "./shared/places.js";
 import { placeSlot, placesFirst, layerSuggestions } from "./map/core/placeslot.js";
@@ -1873,7 +1873,7 @@ function hereHTML(hits, sel) {
   const list = hits.length > 1
     ? `<ol class="here-list">${hits.map((f, i) => {
         const s = summarize(f.properties, { catalog: state.catalog });
-        const t = s.title || s.kind || "Unnamed";
+        const t = headingOf(s);
         const k = s.title && s.kind ? ` <span>${escapeHTML(s.kind)}</span>` : "";
         return `<li${i === sel ? ' class="sel"' : ""} data-i="${i}">${escapeHTML(t)}${k}</li>`;
       }).join("")}</ol>`
@@ -1971,7 +1971,7 @@ async function whatsHere(e) {
     // At the click: the one picked, and how many more are listed beside the map.
     const s = hits[i] && summarize(hits[i].properties, { catalog: state.catalog });
     const more = hits.length > 1 ? ` <span class="muted">+${hits.length - 1} more</span>` : "";
-    herePopup.setHTML(hits[i] ? `<button class="here-label" title="What’s here: the list">${escapeHTML(s.title || s.kind || "Unnamed")}${more}</button>` : '<span class="muted">Nothing here</span>');
+    herePopup.setHTML(hits[i] ? `<button class="here-label" title="What’s here: the list">${escapeHTML(headingOf(s))}${more}</button>` : '<span class="muted">Nothing here</span>');
     herePopup.getElement()?.querySelector(".here-label")?.addEventListener("click", () => { showSide("here"); showPane("here"); });
     card.querySelectorAll(".here-list li").forEach((li) => li.addEventListener("click", () => { selId = hits[+li.dataset.i].id; render(); }));
     card.querySelector(".here-pin")?.addEventListener("click", async () => {

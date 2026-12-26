@@ -17,35 +17,41 @@ const POINTY: [&str; 16] = ["tree", "shrub", "crossing", "street_lamp", "traffic
 const PLACE_KEYS: [&str; 15] = ["amenity", "shop", "tourism", "leisure", "office", "craft", "healthcare", "club", "historic", "sport", "emergency", "public_transport", "man_made", "military", "landuse"];
 const LAND: [&str; 8] = ["landuse", "natural", "waterway", "water", "landcover", "barrier", "power", "man_made"];
 
-/// JS truthiness of a tag: there and not "".
-fn truthy(r: &Rec, k: &str) -> bool {
-    r.tag(k).is_some_and(|v| !v.is_empty())
-}
-
 pub fn theme_of(r: &Rec) -> usize {
-    let has = |k: &str| r.tag(k).is_some();
-    if r.t == 2 {
-        let ty = r.tag("type");
-        if matches!(ty, Some("route" | "route_master" | "boundary" | "network")) || truthy(r, "boundary") {
-            return 6;
+    // (One look at each tag, for all that's asked of them: themeOf's questions, in its order.)
+    let (mut kin, mut building, mut place, mut name, mut pointy, mut road, mut land, mut address) = (false, false, false, false, false, false, false, true);
+    for (k, v) in &r.tags {
+        let (k, some) = (k.as_str(), !v.is_empty());
+        match k {
+            "type" => kin |= matches!(v.as_str(), "route" | "route_master" | "boundary" | "network"),
+            "boundary" => kin |= some,
+            "building" | "building:part" => building |= some,
+            "name" => name |= some,
+            "highway" | "railway" | "aeroway" => road |= some,
+            "public_transport" => (road, place) = (road || some, true),
+            _ => {
+                place = place || PLACE_KEYS.contains(&k);
+                land = land || LAND.contains(&k);
+            }
         }
+        pointy = pointy || r.t == 0 && POINTY.contains(&v.as_str());
+        address = address && (k.starts_with("addr:") || k == "source");
     }
-    if truthy(r, "building") || truthy(r, "building:part") {
-        return if PLACE_KEYS.iter().any(|k| has(k)) { 0 } else { 1 };
+    if r.t == 2 && kin {
+        6
+    } else if building {
+        if place { 0 } else { 1 }
+    } else if pointy && !name {
+        3
+    } else if road {
+        5
+    } else if land {
+        4
+    } else if address {
+        2
+    } else {
+        0
     }
-    if r.t == 0 && !truthy(r, "name") && r.tags.iter().any(|(_, v)| POINTY.contains(&v.as_str())) {
-        return 3;
-    }
-    if truthy(r, "highway") || truthy(r, "railway") || truthy(r, "aeroway") || truthy(r, "public_transport") {
-        return 5;
-    }
-    if LAND.iter().any(|k| has(k)) {
-        return 4;
-    }
-    if r.tags.iter().all(|(k, _)| k.starts_with("addr:") || k == "source") {
-        return 2;
-    }
-    0
 }
 
 static DESCRIPTIVE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^(addr:|name|alt_name|old_name|official_name|short_name|loc_name|source|check_date|opening_hours|note|description|website|phone|email|wikidata|wikipedia|ref|operator|brand|survey|fixme|start_date|height|level|gtfs|network:wikidata|operator:wikidata|brand:wikidata|building:levels)").unwrap());
@@ -155,29 +161,32 @@ fn points_of(g: &Option<crate::geometry::Geom>) -> usize {
     }
     g.as_ref().map_or(0, n)
 }
-pub(crate) fn weight_of(r: &Rec) -> usize {
-    let mut n = 16 + 8 * (points_of(&r.g) + points_of(&r.o));
-    for (k, v) in &r.tags {
-        n += k.encode_utf16().count() + v.encode_utf16().count();
-    }
-    n
+/// A record's weight: its tags' (tags_weight) and its shapes'.
+pub(crate) fn weight_of(r: &Rec, tags: usize) -> usize {
+    16 + 8 * (points_of(&r.g) + points_of(&r.o)) + tags
 }
-/// A tile's poi records (by index into `records`), in pieces, as poiPieces.
-pub fn poi_pieces(records: &[&Rec]) -> Vec<Vec<usize>> {
+pub(crate) fn tags_weight(r: &Rec) -> usize {
+    // (In UTF-16's units, JS's: a character's first byte is one, a four-byte one's two.)
+    let units = |s: &str| s.bytes().map(|b| (b & 0xc0 != 0x80) as usize + (b >= 0xf0) as usize).sum::<usize>();
+    r.tags.iter().map(|(k, v)| units(k) + units(v)).sum()
+}
+/// A tile's poi records, those `of` them (by index into `records`), in pieces, as poiPieces.
+/// weights: every record's.
+pub fn poi_pieces(records: &[Rec], of: &[usize], weights: &[usize]) -> Vec<Vec<usize>> {
     let mut kinds: FxHashMap<String, Vec<usize>> = FxHashMap::default();
-    for (i, r) in records.iter().enumerate() {
-        kinds.entry(kind_of(r)).or_default().push(i);
+    for &i in of {
+        kinds.entry(kind_of(&records[i])).or_default().push(i);
     }
     let mut sorted: Vec<&String> = kinds.keys().collect();
     sorted.sort_by(|a, b| js_cmp(a, b));
-    let total: usize = records.iter().map(|r| weight_of(r)).sum();
+    let total: usize = of.iter().map(|&i| weights[i]).sum();
     let min = PIECE_WEIGHT.max(total.div_ceil(MAX_PIECES - 1));
     let mut pieces = Vec::new();
     let (mut cur, mut w) = (Vec::new(), 0);
     for k in sorted {
         for &i in &kinds[k] {
             cur.push(i);
-            w += weight_of(records[i]);
+            w += weights[i];
         }
         if w >= min {
             pieces.push(std::mem::take(&mut cur));
@@ -191,94 +200,120 @@ pub fn poi_pieces(records: &[&Rec]) -> Vec<Vec<usize>> {
 }
 
 pub fn js_cmp(a: &str, b: &str) -> std::cmp::Ordering {
-    a.encode_utf16().cmp(b.encode_utf16())
+    // (As their bytes, but where they first differ by a character past U+D7FF, whose units may
+    // be a pair, 0xD800 to 0xDFFF.)
+    match a.bytes().zip(b.bytes()).find(|(x, y)| x != y) {
+        Some((x, y)) if x.max(y) >= 0xed => a.encode_utf16().cmp(b.encode_utf16()),
+        Some((x, y)) => x.cmp(&y),
+        None => a.len().cmp(&b.len()),
+    }
 }
 
 /// headOf(records, { keys, bits }) as JSON.stringify writes it, without the closing brace (the
 /// caller adds the big list): `{"probes":[…]`, no names' Bloom filters (#406). bits: each record's theme bits,
 /// if not its theme's alone. A probe: [kept, stripped, types, themes, its records' count] (#523).
 pub fn head_of(records: &[Rec], keys: Option<&HashSet<String>>, bits: Option<&[u32]>) -> String {
-    let themes: Vec<usize> = records.iter().map(theme_of).collect();
-    // (Counted by JS's own key, `${k}=${v}`, one buffer reused to look it up.)
-    let mut uses: FxHashMap<String, u32> = FxHashMap::default();
-    let mut kv = String::new();
-    let kv_of = |k: &str, v: &str, kv: &mut String| {
-        kv.clear();
-        kv.push_str(k);
-        kv.push('=');
-        kv.push_str(v);
-    };
-    for r in records {
-        for (k, v) in &r.tags {
-            kv_of(k, v, &mut kv);
-            match uses.get_mut(kv.as_str()) {
-                Some(n) => *n += 1,
-                None => {
-                    uses.insert(kv.clone(), 1);
-                }
-            }
-        }
+    let themes: Vec<u8> = records.iter().map(|r| theme_of(r) as u8).collect();
+    head_of_themes(records, &themes, keys, bits)
+}
+/// The same, each record's theme given.
+pub fn head_of_themes(records: &[Rec], themes: &[u8], keys: Option<&HashSet<String>>, bits: Option<&[u32]>) -> String {
+    // Each key and each tag there is, once, by number, so what's asked of one is worked out once.
+    let mut key_no: FxHashMap<&str, u32> = FxHashMap::default();
+    let mut key_list: Vec<&str> = Vec::new();
+    let mut tag_no: FxHashMap<(u32, &str), u32> = FxHashMap::default();
+    // (Its key's number, its value, its uses.)
+    let mut tag_list: Vec<(u32, &str, u32)> = Vec::new();
+    let mut tags: Vec<u32> = Vec::with_capacity(records.iter().map(|r| r.tags.len()).sum());
+    for (k, v) in records.iter().flat_map(|r| &r.tags) {
+        let k = *key_no.entry(k).or_insert_with(|| {
+            key_list.push(k);
+            key_list.len() as u32 - 1
+        });
+        let t = *tag_no.entry((k, v)).or_insert_with(|| {
+            tag_list.push((k, v, 0));
+            tag_list.len() as u32 - 1
+        });
+        tag_list[t as usize].2 += 1;
+        tags.push(t);
     }
-    let mut keyable: FxHashMap<&str, bool> = FxHashMap::default();
-    // Probes in first-made order: [kept as JSON, stripped keys (first-seen order, and as a set), types, themes, records].
-    let mut probes: Vec<(String, Vec<&str>, FxHashSet<&str>, u8, u32, u32)> = Vec::new();
-    let mut probe_at: FxHashMap<String, usize> = FxHashMap::default();
+    // (Counted by JS's own key, `${k}=${v}`: two tags may have the same, where a key has a "=".)
+    if key_list.iter().any(|k| k.contains('=')) {
+        let mut uses: FxHashMap<String, u32> = FxHashMap::default();
+        tag_list.iter().for_each(|&(k, v, n)| *uses.entry(format!("{}={v}", key_list[k as usize])).or_default() += n);
+        tag_list.iter_mut().for_each(|t| t.2 = uses[&format!("{}={}", key_list[t.0 as usize], t.1)]);
+    }
+    // Each key's place in JS's order, and whether a probe may have it.
+    let mut in_order: Vec<u32> = (0..key_list.len() as u32).collect();
+    in_order.sort_by(|&a, &b| js_cmp(key_list[a as usize], key_list[b as usize]));
+    let mut place = vec![0u32; key_list.len()];
+    in_order.iter().enumerate().for_each(|(i, &k)| place[k as usize] = i as u32);
+    let can: Vec<bool> = key_list.iter().map(|k| !DESCRIPTIVE.is_match(k) && keys.is_none_or(|s| s.contains(*k))).collect();
+    let keep: Vec<bool> = tag_list.iter().map(|&(k, v, n)| can[k as usize] && (n >= MIN_USES || WORD.is_match(v))).collect();
+    // Probes in first-made order: [kept as JSON, stripped keys, types, themes, records].
+    let mut probes: Vec<(String, FxHashSet<u32>, u8, u32, u32)> = Vec::new();
+    // (By its theme, then its kept tags.)
+    let mut probe_at: FxHashMap<Box<[u32]>, usize> = FxHashMap::default();
+    let (mut kept, mut at): (Vec<u32>, usize) = (Vec::new(), 0);
     for (i, r) in records.iter().enumerate() {
-        let mut ks: Vec<&(String, String)> = r.tags.iter().collect();
-        ks.sort_by(|a, b| js_cmp(&a.0, &b.0));
-        let mut kept: Vec<(&str, &str)> = Vec::new();
-        let mut stripped: Vec<&str> = Vec::new();
-        for (k, v) in ks {
-            let can = *keyable.entry(k.as_str()).or_insert_with(|| !DESCRIPTIVE.is_match(k) && keys.is_none_or(|s| s.contains(k)));
-            if can && (WORD.is_match(v) || {
-                kv_of(k, v, &mut kv);
-                uses[kv.as_str()] >= MIN_USES
-            }) {
-                kept.push((k, v));
-            } else {
-                stripped.push(k);
-            }
-        }
-        let mut kj = String::new();
-        json::object_of_strings(&mut kj, &kept);
-        let key = format!("{}{}", themes[i], kj);
-        let at = match probe_at.get(&key) {
+        let of = &mut tags[at..at + r.tags.len()];
+        at += r.tags.len();
+        of.sort_by_key(|&t| place[tag_list[t as usize].0 as usize]);
+        kept.clear();
+        kept.push(themes[i] as u32);
+        kept.extend(of.iter().filter(|&&t| keep[t as usize]));
+        let at = match probe_at.get(&kept[..]) {
             Some(&at) => at,
             None => {
-                probe_at.insert(key, probes.len());
-                probes.push((kj, Vec::new(), FxHashSet::default(), 0, 0, 0));
+                let mut kj = String::new();
+                json::object_of_strings(&mut kj, &kept[1..].iter().map(|&t| (key_list[tag_list[t as usize].0 as usize], tag_list[t as usize].1)).collect::<Vec<_>>());
+                probe_at.insert(kept[..].into(), probes.len());
+                probes.push((kj, FxHashSet::default(), 0, 0, 0));
                 probes.len() - 1
             }
         };
         let p = &mut probes[at];
-        for k in stripped {
-            if p.2.insert(k) {
-                p.1.push(k);
-            }
-        }
-        p.3 |= 1 << r.t;
-        p.4 |= bits.map_or(1 << themes[i], |b| b[i]);
-        p.5 += 1;
+        p.1.extend(of.iter().filter(|&&t| !keep[t as usize]).map(|&t| tag_list[t as usize].0));
+        p.2 |= 1 << r.t;
+        p.3 |= bits.map_or(1 << themes[i], |b| b[i]);
+        p.4 += 1;
     }
     let mut out = String::from("{\"probes\":[");
-    for (n, (kj, mut stripped, _, types, th, count)) in probes.into_iter().enumerate() {
+    for (n, (kj, stripped, types, th, count)) in probes.into_iter().enumerate() {
         if n > 0 {
             out.push(',');
         }
         out.push('[');
         out.push_str(&kj);
         out.push_str(",[");
-        stripped.sort_by(|a, b| js_cmp(a, b));
+        let mut stripped: Vec<u32> = stripped.into_iter().collect();
+        stripped.sort_by_key(|&k| place[k as usize]);
         for (j, k) in stripped.iter().enumerate() {
             if j > 0 {
                 out.push(',');
             }
-            json::string(&mut out, k);
+            json::string(&mut out, key_list[*k as usize]);
         }
         out.push_str(&format!("],{types},{th},{count}]"));
     }
     out.push(']');
     out
+}
+
+#[cfg(test)]
+mod order_tests {
+    use super::*;
+    #[test]
+    fn js_order_and_weight() {
+        let all = ["", "a", "ab", "b", "é", "\u{7ff}", "\u{800}", "\u{d7ff}", "\u{e000}", "\u{ffff}", "\u{10000}", "😀", "a😀", "a\u{e000}", "a\u{fffd}b", "日本", "日"];
+        for a in all {
+            for b in all {
+                assert_eq!(js_cmp(a, b), a.encode_utf16().cmp(b.encode_utf16()), "{a:?} {b:?}");
+            }
+            let r = Rec { t: 0, id: 1, tags: vec![(a.into(), "x".into())], p: None, b: None, tl: 0, pt: None, wz: None, ca: None, cl: None, g: None, o: None, m: None, sq: None, pa: None, j: None };
+            assert_eq!(tags_weight(&r), a.encode_utf16().count() + 1);
+        }
+    }
 }
 
 #[cfg(test)]
