@@ -9,6 +9,37 @@
 
 import { labelText } from "./labels.js";
 
+// Numbers for [x, y] points, by open addressing over their coordinates' bits: a Map of Maps
+// with float keys took 3 s for France's rivers' 3 million points.
+class PointNumbers {
+  constructor(expected = 0) { this.grow(2 ** Math.max(16, Math.ceil(Math.log2(expected * 2 + 1)))); this.size = 0; }
+  grow(cap) {
+    const [xs, ys, ids] = [this.xs, this.ys, this.ids];
+    this.cap = cap; this.xs = new Float64Array(cap); this.ys = new Float64Array(cap); this.ids = new Int32Array(cap).fill(-1);
+    if (ids) for (let i = 0; i < ids.length; i++) if (ids[i] >= 0) this.place(xs[i], ys[i], ids[i]);
+  }
+  slot(x, y) {
+    const bits = PointNumbers.bits;
+    PointNumbers.f[0] = x; PointNumbers.f[1] = y;
+    let h = Math.imul(bits[0] ^ Math.imul(bits[1], 0x9e3779b1), 0x85ebca6b) ^ Math.imul(bits[2] ^ Math.imul(bits[3], 0xc2b2ae35), 0x27d4eb2f);
+    h ^= h >>> 15;
+    const mask = this.cap - 1;
+    for (let i = h & mask; ; i = (i + 1) & mask) if (this.ids[i] < 0 || (this.xs[i] === x && this.ys[i] === y)) return i;
+  }
+  place(x, y, id) { const i = this.slot(x, y); this.xs[i] = x; this.ys[i] = y; this.ids[i] = id; }
+  of(p) {
+    // (-0 is 0, as a Map key is.)
+    const x = p[0] + 0, y = p[1] + 0;
+    const i = this.slot(x, y);
+    if (this.ids[i] >= 0) return this.ids[i];
+    if (this.size * 2 >= this.cap) { this.grow(this.cap * 2); return this.of(p); }
+    this.xs[i] = x; this.ys[i] = y; this.ids[i] = this.size;
+    return this.size++;
+  }
+}
+PointNumbers.f = new Float64Array(2);
+PointNumbers.bits = new Int32Array(PointNumbers.f.buffer);
+
 const lineParts = (g) => (g?.type === "LineString" ? [g.coordinates] : g?.type === "MultiLineString" ? g.coordinates : null);
 
 /**
@@ -27,37 +58,80 @@ export function joinPieces(fc) {
   const feats = (fc?.features || []).filter((f) => lineParts(f.geometry) && labelText(f.properties));
   for (const f of fc?.features || []) if (f.properties) { delete f.properties._joined; delete f.properties._pieces; delete f.properties._partOf; }
   const parent = feats.map((_, i) => i);
-  const find = (i) => (parent[i] === i ? i : (parent[i] = find(parent[i])));
+  const find = (i) => {
+    let r = i;
+    while (parent[r] !== r) r = parent[r];
+    while (parent[i] !== r) { const next = parent[i]; parent[i] = r; i = next; }
+    return r;
+  };
   const union = (a, b) => { parent[find(a)] = find(b); };
   const ref = (f) => `${f.properties["@type"]}/${f.properties["@id"]}`;
-  const pt = (p) => `${p[0]},${p[1]}`;
   const isRelation = (f) => f.properties["@type"] === "relation";
+  // Points, names and names with their _join, by number: keys of a name and a point are
+  // name * 2^27 + point. (As "name, x,y" text, France's rivers, 50,000 ways, took 12 s.)
+  const SHIFT = 2 ** 27;
+  // Each named line's points, numbered once, when first asked (a layer of relations alone,
+  // without bridges, never asks).
+  let numbered = null, pointsOf = null;
+  const number = () => {
+    if (numbered) return;
+    let total = 0;
+    for (const f of feats) for (const l of lineParts(f.geometry)) total += l.length;
+    numbered = new PointNumbers(total);
+    pointsOf = feats.map((f) => lineParts(f.geometry).map((l) => Int32Array.from(l, pointNo)));
+  };
+  const pointNo = (p) => numbered.of(p);
+  const numbers = new Map();
+  const numberOf = (text) => {
+    let n = numbers.get(text);
+    if (n === undefined) numbers.set(text, (n = numbers.size));
+    return n;
+  };
+  const nameNo = feats.map((f) => numberOf(`n\u0000${labelText(f.properties)}`));
   // (What follows by points only where it can join something: a layer of route relations
   // alone, France's 1,500 train routes, had every point keyed thrice for nothing.)
   const hasWays = feats.some((f) => !isRelation(f));
+  // By point: a feature there and its key (name, or name and _join), in arrays; others
+  // there, of other keys, in a Map by key * 2^27 + point (where rivers of two names meet).
+  const byPoint = () => {
+    const feat = new Int32Array(numbered.size).fill(-1), keyOf = new Int32Array(numbered.size), more = new Map();
+    return {
+      get: (p, key) => (feat[p] >= 0 && keyOf[p] === key ? feat[p] : more.get(key * SHIFT + p)),
+      set: (p, key, i) => {
+        if (feat[p] < 0 || keyOf[p] === key) { feat[p] = i; keyOf[p] = key; } else more.set(key * SHIFT + p, i);
+      },
+    };
+  };
+  if (hasWays) number();
   // A relation's every point, by name: for the pieces on its line.
-  const onRelation = new Map();
+  const onRelation = hasWays ? byPoint() : null;
   feats.forEach((f, i) => {
     if (!hasWays || !isRelation(f)) return;
-    for (const l of lineParts(f.geometry)) for (const p of l) onRelation.set(`${labelText(f.properties)}\u0000${pt(p)}`, i);
+    for (const l of pointsOf[i]) for (const p of l) onRelation.set(p, nameNo[i], i);
   });
-  const seen = new Map(); // name, _join, and a point or the way -> first feature
+  const seen = new Map(); // a way's or relation's ref (by name and _join) -> first feature
+  const seenAt = hasWays ? byPoint() : null; // name and _join, and a point -> first feature
+  const lastSeen = hasWays ? new Int32Array(numbered.size).fill(-1) : null; // a point -> the last feature through it
   feats.forEach((f, i) => {
-    const name = labelText(f.properties);
     if (isRelation(f)) {
       const j = seen.get(`r\u0000${ref(f)}`); // parts of the relation cut at the outline
       if (j === undefined) seen.set(`r\u0000${ref(f)}`, i); else union(i, j);
       return;
     }
-    const ends = [...new Set(lineParts(f.geometry).flat().map(pt))]; // every point: pieces may meet mid-way
-    const key = `${name}\u0000${f.properties._join ?? ""}`;
-    for (const k of [ref(f), ...ends]) {
-      const j = seen.get(`${key}\u0000${k}`);
-      if (j === undefined) seen.set(`${key}\u0000${k}`, i);
+    const key = numberOf(`j\u0000${labelText(f.properties)}\u0000${f.properties._join ?? ""}`);
+    const k = `${key}\u0000${ref(f)}`;
+    const j = seen.get(k);
+    if (j === undefined) seen.set(k, i); else union(i, j);
+    // Every point (each once): pieces may meet mid-way.
+    const ends = [];
+    for (const l of pointsOf[i]) for (const p of l) if (lastSeen[p] !== i) { lastSeen[p] = i; ends.push(p); }
+    for (const e of ends) {
+      const j = seenAt.get(e, key);
+      if (j === undefined) seenAt.set(e, key, i);
       else union(i, j);
     }
     for (const e of ends) {
-      const r = onRelation.get(`${name}\u0000${e}`);
+      const r = onRelation.get(e, nameNo[i]);
       if (r !== undefined) union(i, r);
     }
   });
@@ -79,17 +153,17 @@ export function joinPieces(fc) {
   for (const f of fc?.features || []) {
     const parts = lineParts(f.geometry);
     if (!parts || labelText(f.properties) || f.properties?.type === "route") continue;
+    number();
     const b = bridges.get(ref(f)) || { parts: [], ends: [] };
     b.parts.push(f);
-    for (const l of parts) b.ends.push(pt(l[0]), pt(l.at(-1)));
+    for (const l of parts) b.ends.push(pointNo(l[0]), pointNo(l.at(-1)));
     bridges.set(ref(f), b);
   }
-  const at = new Map(); // point -> named lines through it (none to look up: no bridges)
-  if (bridges.size) feats.forEach((f, i) => {
-    for (const l of lineParts(f.geometry)) for (const p of l) {
-      if (!at.has(pt(p))) at.set(pt(p), []);
-      at.get(pt(p)).push(i);
-    }
+  // Named lines through each point a bridge ends at (only those: the rest aren't asked).
+  const at = new Map();
+  for (const b of bridges.values()) for (const e of [b.ends[0], b.ends.at(-1)]) at.set(e, []);
+  if (at.size) feats.forEach((f, i) => {
+    for (const l of pointsOf[i]) for (const p of l) at.get(p)?.push(i);
   });
   const bridging = []; // [a named line it's part of, its parts]
   for (const b of bridges.values()) {
