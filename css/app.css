@@ -1,6 +1,8 @@
 * { box-sizing: border-box; }
 :root { --line: #e3e3e0; --muted: #6b6b68; --accent: #2f6fbf; --bg: #fafaf8; }
 html, body { margin: 0; height: 100%; font: 14px/1.4 system-ui, sans-serif; color: #222; }
+/* No pinching the page to zoom it, on a phone: only the map zooms (its own gestures). */
+html { touch-action: pan-x pan-y; }
 body { display: grid; grid-template-columns: 360px 1fr; }
 input, select, textarea, button { font: inherit; color: inherit; }
 input, select, textarea { border: 1px solid #ccc; border-radius: 6px; padding: 4px 7px; background: #fff; }
