@@ -58,13 +58,22 @@ impl Bits {
 }
 
 /// Whether a node's tags make it a junction (#768): any but GeoDesk's own (geodesk:*).
-pub fn is_tagged(tags: &[(Str, Str)]) -> bool {
-    tags.iter().any(|(k, _)| !k.starts_with("geodesk:"))
+pub fn is_tag(k: &str) -> bool {
+    !k.starts_with("geodesk:")
+}
+#[cfg(test)]
+fn is_tagged(tags: &[(Str, Str)]) -> bool {
+    tags.iter().any(|(k, _)| is_tag(k))
 }
 
 /// Node IDs past this are not counted (the planet's are below 2^34 for years yet).
 const MAX_NODE: u64 = 1 << 36;
 const MAX_WAY: u64 = 1 << 33;
+
+/// A key is_network looks at.
+fn network_key(k: &str) -> bool {
+    matches!(k, "highway" | "railway" | "aerialway" | "public_transport" | "route")
+}
 
 /// A road, rail or transit way (#646's network ways).
 pub fn is_network(tags: &[(Str, Str)]) -> bool {
@@ -94,12 +103,15 @@ impl Junctions {
                 f.offer(tip, &t, strings);
             }
             for i in 0..t.node_count as usize {
-                if t.tags(i, strings).is_some_and(|tags| is_tagged(&tags)) {
+                if t.any_key(i, strings, is_tag) {
                     tagged.set(t.ids[i]);
                 }
             }
             for i in t.node_count as usize..(t.node_count + t.way_count) as usize {
                 debug_assert_eq!(t.type_of(i), WAY);
+                if !t.any_key(i, strings, network_key) {
+                    continue;
+                }
                 let Some(tags): Option<Tags> = t.tags(i, strings) else { continue };
                 if !is_network(&tags) {
                     continue;

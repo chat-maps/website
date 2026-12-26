@@ -41,7 +41,7 @@ pub struct Ctx<'a> {
     pub strings: Vec<Str>,
     /// Each tile's tagged points, for is_container.
     pub points: PointCache,
-    tagged: fn(&crate::tile::Tags) -> bool,
+    tag: fn(&str) -> bool,
     pub ours: HashSet<u32>,
     pub extra: Mutex<HashSet<u32>>,
     pub extra_max: usize,
@@ -60,6 +60,8 @@ pub struct Ctx<'a> {
     pub junctions: Option<crate::junctions::Junctions>,
     /// The low-zoom tiles' members, while they're built (Pre).
     pub pre: std::sync::RwLock<Option<Arc<Pre>>>,
+    /// Whether there's one (asked for every member: without the lock).
+    pub pre_on: std::sync::atomic::AtomicBool,
 }
 
 #[derive(Clone)]
@@ -94,12 +96,12 @@ impl Stats {
 
 
 impl<'a> Ctx<'a> {
-    pub fn new(gob: &'a Archive, points: PointCache, tagged: fn(&crate::tile::Tags) -> bool, tips: &[u32], extra_max: usize, tiles: TileCache, rels: RelCache) -> Ctx<'a> {
+    pub fn new(gob: &'a Archive, points: PointCache, tag: fn(&str) -> bool, tips: &[u32], extra_max: usize, tiles: TileCache, rels: RelCache) -> Ctx<'a> {
         Ctx {
             gob,
             strings: gob.meta.strings.iter().map(|s| Str::global(s)).collect(),
             points,
-            tagged,
+            tag,
             ours: tips.iter().copied().collect(),
             extra: Mutex::new(HashSet::new()),
             extra_max,
@@ -110,6 +112,7 @@ impl<'a> Ctx<'a> {
             incomplete: Mutex::new(HashMap::new()),
             junctions: None,
             pre: std::sync::RwLock::new(None),
+            pre_on: std::sync::atomic::AtomicBool::new(false),
         }
     }
 
@@ -121,10 +124,13 @@ impl<'a> Ctx<'a> {
                 return *e;
             }
         }
-        let ex = u32::try_from(tip).ok().and_then(|t| {
-            self.exports.get(t, &|| {
-                let t = self.get_tile(tip)?;
-                Some(exports_of(&t))
+        let t = u32::try_from(tip).ok()?;
+        let ex = EXPORTS.with(|r| {
+            recent(r, t, || {
+                self.exports.get(t, &|| {
+                    let t = self.get_tile(tip)?;
+                    Some(exports_of(&t))
+                })
             })
         })?;
         if tex < 0 {
@@ -173,6 +179,9 @@ impl<'a> Ctx<'a> {
     }
 
     fn pre(&self) -> Option<Arc<Pre>> {
+        if !self.pre_on.load(Ordering::Acquire) {
+            return None;
+        }
         self.pre.read().unwrap().clone()
     }
 
@@ -191,7 +200,7 @@ impl<'a> Ctx<'a> {
 
     fn exported(&self, tip: i64) -> Option<Arc<Members>> {
         let t = u32::try_from(tip).ok()?;
-        self.members.get(t, &|| self.get_tile(tip).map(|t| Members::of(&t, &self.strings)))
+        MEMBERS.with(|r| recent(r, t, || self.members.get(t, &|| self.get_tile(tip).map(|t| Members::of(&t, &self.strings)))))
     }
 
     fn load(&self, tip: u32) -> Option<Arc<Tile>> {
@@ -202,7 +211,7 @@ impl<'a> Ctx<'a> {
     /// A tile's tagged points, by cell. (Its tile kept too: built in the order of
     /// where they are, a neighbour's is wanted again soon, to build it.)
     fn grid(&self, tip: u32) -> Arc<Grid> {
-        self.points.get(tip, &|| self.load(tip).map_or_else(|| Grid::new(&[]), |t| Grid::of(&t, &self.strings, &self.tagged)))
+        self.points.get(tip, &|| self.load(tip).map_or_else(|| Grid::new(&[]), |t| Grid::of(&t, &self.strings, self.tag)))
     }
 
     /// Anything tagged inside (but not on its outline)? `me`: its own point's
@@ -276,6 +285,38 @@ impl<'a> Ctx<'a> {
         let km = crate::jsmath::round(across * 111.0);
         inc.insert(id, Incomplete { id, name, tag, missing: res.incomplete, clipped: res.clipped, shape: res.geometry.is_some(), km });
     }
+}
+
+/// The last few a thread asked a TileCache for, kept by it: a tile's features ask for the
+/// same few neighbours' again and again, each time the one lock all the threads share. One in
+/// 64 asks the cache anyway, so that what's in use here isn't its least recently used.
+struct Recent<T> {
+    /// (None: no such tile, as the cache said.)
+    held: [Option<(u32, Option<Arc<T>>)>; 8],
+    asked: u32,
+}
+type RecentCell<T> = std::cell::RefCell<Recent<T>>;
+thread_local! {
+    static EXPORTS: RecentCell<Exports> = const { std::cell::RefCell::new(Recent { held: [const { None }; 8], asked: 0 }) };
+    static MEMBERS: RecentCell<Members> = const { std::cell::RefCell::new(Recent { held: [const { None }; 8], asked: 0 }) };
+}
+fn recent<T>(r: &RecentCell<T>, tip: u32, get: impl FnOnce() -> Option<Arc<T>>) -> Option<Arc<T>> {
+    let at = tip as usize % 8;
+    {
+        let mut r = r.borrow_mut();
+        r.asked = r.asked.wrapping_add(1);
+        if r.asked % 64 != 0 {
+            if let Some((t, v)) = &r.held[at] {
+                if *t == tip {
+                    return v.clone();
+                }
+            }
+        }
+    }
+    // (Not borrowed while it's made, which may ask for others.)
+    let v = get();
+    r.borrow_mut().held[at] = Some((tip, v.clone()));
+    v
 }
 
 #[derive(Default)]
@@ -1019,7 +1060,22 @@ fn take(foreign: &dyn Fn(i64, i64) -> Option<Found>, strings: &[Str], st: &mut W
     }
 }
 
-/// One record's JSON, its keys in the JS's order.
+/// A field's flag: its place in recbin::FIELDS.
+#[inline(always)]
+fn field(k: &str) -> u64 {
+    1 << match k {
+        "b" => 0,
+        "p" => 1,
+        "g" => 6,
+        "m" => 8,
+        "sq" => 9,
+        "pa" => 10,
+        "j" => 11,
+        _ => unreachable!("not a field the build sets: {k}"),
+    }
+}
+
+/// One record, as write_bin writes it.
 struct Rec {
     t: char,
     id: u64,
@@ -1027,7 +1083,8 @@ struct Rec {
     m: Option<Vec<(char, Option<u64>, Str)>>,
     b: Option<[f64; 4]>,
     p: Option<[f64; 2]>,
-    order: Vec<&'static str>, // keys after t, id, tags, as set
+    /// The fields set, as recbin's flags (a bit each, by its place in FIELDS).
+    set: u64,
     g: Option<Arc<Geom>>,
     sq: Option<Vec<Ring>>,
     /// Its parent relations' IDs, in order (#646).
@@ -1038,7 +1095,7 @@ struct Rec {
 
 impl Rec {
     fn new(t: char, id: u64, tags: Tags) -> Rec {
-        Rec { t, id, tags, m: None, b: None, p: None, order: Vec::new(), g: None, sq: None, pa: None, j: None }
+        Rec { t, id, tags, m: None, b: None, p: None, set: 0, g: None, sq: None, pa: None, j: None }
     }
     /// A kept shape (build.mjs keepBuilding): g, and sq if any ring is square.
     fn keep(&mut self, k: &Kept) {
@@ -1049,20 +1106,18 @@ impl Rec {
             self.set("sq");
         }
     }
+    #[inline(always)]
     fn set(&mut self, k: &'static str) {
-        if !self.order.contains(&k) {
-            self.order.push(k);
-        }
+        self.set |= field(k);
     }
     /// The record as tools/goblin/recbin.mjs writes it (recbin.rs): the fields set, its
     /// tags in a JS object's order. (None of the basemap's now, #905: no tl, pt, wz, ca, cl
     /// or o, and tl's byte 0.)
     fn write_bin(&self, out: &mut Vec<u8>) {
-        let on = |k: &str| self.order.contains(&k);
+        let on = |k: &str| self.set & field(k) != 0;
         out.push(match self.t { 'n' => 0, 'w' => 1, _ => 2 });
         recbin::uv(out, self.id);
-        let flags = recbin::FIELDS.iter().enumerate().filter(|(_, k)| on(k)).fold(0u64, |f, (i, _)| f | 1 << i);
-        recbin::uv(out, flags);
+        recbin::uv(out, self.set);
         out.push(0); // (tl)
         let keys = json::key_order(self.tags.iter().map(|(k, _)| &**k));
         recbin::uv(out, keys.len() as u64);
@@ -1260,10 +1315,11 @@ pub fn tile_records(ctx: &Ctx, stats: &Stats, tip: u32, clean: &dyn Fn(&crate::t
             }
             let network = ctx.junctions.is_some() && crate::junctions::is_network(&raw);
             // (Option A: another way with a point on the network, its junctions there too.)
-            let other = !network && ctx.junctions.as_ref().is_some_and(|jn| tile.way_node_ids(i).is_some_and(|ids| jn.touches(&ids)));
+            let ids = ctx.junctions.as_ref().and_then(|_| tile.way_node_ids(i));
+            let other = !network && ctx.junctions.as_ref().is_some_and(|jn| ids.as_ref().is_some_and(|ids| jn.touches(ids)));
             let c0 = if network || other { Some(c.clone()) } else { None };
             // (Neither it nor a network area with a junction, a pedestrian square or a station, is squared.)
-            let plain = ctx.junctions.as_ref().is_some_and(|jn| tile.way_node_ids(i).is_some_and(|ids| keeps_points(jn, &ids, network)));
+            let plain = other || (network && ctx.junctions.as_ref().is_some_and(|jn| ids.as_ref().is_some_and(|ids| keeps_points(jn, ids, true))));
             let g = way_geometry(c, tile.is_area(i));
             rec.b = Some(bbox_of(&g));
             rec.set("b");
@@ -1296,9 +1352,9 @@ pub fn tile_records(ctx: &Ctx, stats: &Stats, tip: u32, clean: &dyn Fn(&crate::t
             }
             route_of(ctx, &mut rec, &tile, i);
             if let (Some(jn), Some(c0), Some(g)) = (&ctx.junctions, &c0, &rec.g) {
-                if let Some(ids) = tile.way_node_ids(i) {
-                    let js = if network { jn.of(&ids) } else { jn.of_other(&ids) };
-                    if let Some(j) = junctions_of(js, &ids, c0, g, !network) {
+                if let Some(ids) = &ids {
+                    let js = if network { jn.of(ids) } else { jn.of_other(ids) };
+                    if let Some(j) = junctions_of(js, ids, c0, g, !network) {
                         if !j.is_empty() {
                             rec.j = Some(j);
                             rec.set("j");
@@ -1377,6 +1433,13 @@ pub fn tile_records(ctx: &Ctx, stats: &Stats, tip: u32, clean: &dyn Fn(&crate::t
 mod tests {
     use super::*;
     use crate::mercator::Box;
+
+    #[test]
+    fn fields_as_recbin_has_them() {
+        for k in ["b", "p", "g", "m", "sq", "pa", "j"] {
+            assert_eq!(recbin::FIELDS[field(k).trailing_zeros() as usize], k);
+        }
+    }
 
     #[test]
     fn a_way_on_the_network_keeps_its_points_unsquared() {
