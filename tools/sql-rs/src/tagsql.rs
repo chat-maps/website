@@ -323,6 +323,7 @@ fn closes(ks: &[Token], i: usize) -> Option<usize> {
 }
 
 /// A where's or an on's own conditions, and'd at its top: token spans, and the bracket each is in.
+/// (With an or beside its ands, it's one: a or b and c is a or (b and c).)
 fn conditions(ks: &[Token]) -> Vec<(usize, usize, Option<usize>)> {
     let (mut open, mut scope_at) = (Vec::new(), Vec::new());
     for (i, k) in ks.iter().enumerate() {
@@ -339,6 +340,7 @@ fn conditions(ks: &[Token]) -> Vec<(usize, usize, Option<usize>)> {
             continue;
         }
         let (mut depth, mut between, mut from, mut j) = (0, 0, i + 1, i + 1);
+        let (first, mut or) = (out.len(), false);
         while j < ks.len() {
             let k = &ks[j];
             if opens(k) {
@@ -351,6 +353,8 @@ fn conditions(ks: &[Token]) -> Vec<(usize, usize, Option<usize>)> {
             } else if depth == 0 {
                 if clause_ends(k) {
                     break;
+                } else if is_word(Some(k), &["or"]) {
+                    or = true;
                 } else if is_word(Some(k), &["between"]) {
                     between += 1;
                 } else if is_word(Some(k), &["and"]) {
@@ -363,6 +367,10 @@ fn conditions(ks: &[Token]) -> Vec<(usize, usize, Option<usize>)> {
                 }
             }
             j += 1;
+        }
+        if or {
+            out.truncate(first);
+            from = i + 1;
         }
         out.push((from, j, scope_at[i]));
     }
@@ -744,6 +752,23 @@ mod tests {
             assert_eq!(simplify_as_handed(q).as_deref(), to, "{q}");
         }
     }
+
+    #[test]
+    fn an_or_beside_an_and_is_not_split_by_it() {
+        const OR: &str = "tags ->> 'a' = 'b' or tags ->> 'a' = 'c'";
+        for (q, split) in [
+            (format!("select 1 from pois where {OR} and lat > 1"), false),
+            (format!("select 1 from pois where lat > 1 and {OR}"), false),
+            (format!("select 1 from pois where lat between 1 and 2 and {OR}"), false),
+            (format!("select 1 from x join pois on {OR} and lat > 1 where x.a = 1"), false),
+            (format!("select 1 from pois where ({OR}) and lat > 1"), true),
+            (format!("select 1 from pois where {OR}"), true),
+            (format!("select 1 from x join pois on {OR} where x.a = 1 and x.b = 2"), true),
+        ] {
+            assert_eq!(tag_tests_as_tag_col(&q, true).contains("_tag in"), split, "{q}");
+        }
+    }
+
     #[test]
     fn a_hidden_column_is_of_its_own_select() {
         let to = |q: &str| tag_tests_as_tag_col(q, true);
