@@ -29,7 +29,7 @@
 import { openGoblin, shapesAnswer } from "./index.js";
 import { hintsOf } from "./themes.js";
 import { filterFor } from "../shared/filters.js";
-import { keepInArea, featureInArea, markSplits, clipped } from "../shared/area.js";
+import { keepInArea, featureInArea, splitParts, clipped } from "../shared/area.js";
 import { joinsOf } from "../shared/joined.js";
 import { measuresOf } from "../shared/measure.js";
 import { planned, plannedBy, sized } from "./plan.js";
@@ -51,6 +51,26 @@ const areaFor = (id, signal) => new Promise((resolve, reject) => {
   areas.set(id, { resolve });
   signal.addEventListener("abort", () => reject(signal.reason ?? new DOMException("cancelled", "AbortError")), { once: true });
 });
+
+// A layer kept to its area as it's read (#1145): each feature tested once its shape is set
+// (js/goblin/index.js onShape), or once the area comes, if after; kept(features): those in
+// it, in their order, each line's parts in and out on it as _split (js/shared/area.js
+// splitParts, takeSplits) — as featureInArea and markSplits would, after.
+function keeper() {
+  let within, waiting = [];
+  const parts = new Map(); // feature -> its parts (undefined: not a line), if it's in the area
+  const test = (f) => { if (featureInArea(f, within)) parts.set(f, splitParts(f.geometry, within)); };
+  return {
+    onShape: (f) => (within === undefined ? waiting.push(f) : within && test(f)),
+    set: (area) => { within = area ?? null; if (within) for (const f of waiting) test(f); waiting = null; },
+    kept: (features) => features.filter((f) => {
+      if (!parts.has(f)) return false;
+      const p = parts.get(f);
+      if (p !== undefined) f._split = p;
+      return true;
+    }),
+  };
+}
 
 self.onmessage = async ({ data: m }) => {
   if (m.op === "cancel") return running.get(m.id)?.abort();
@@ -76,14 +96,18 @@ self.onmessage = async ({ data: m }) => {
       running.set(m.id, abort);
       const onProgress = (progress) => self.postMessage({ id: m.id, progress });
       const { filter, area, brief, waitArea, ...q } = m.q;
-      const fc = await goblin.query({ ...q, filter: filterFor(filter), ...hintsOf(filter), onProgress, signal: abort.signal });
+      // (waitArea: each feature kept to the area, and its lines split, as it's read, keeper.)
+      const keep = waitArea ? keeper() : null;
+      const areaComes = keep && areaFor(m.id, abort.signal);
+      areaComes?.then(keep.set, () => {});
+      const fc = await goblin.query({ ...q, filter: filterFor(filter), ...hintsOf(filter), onProgress, ...(keep && { onShape: keep.onShape }), signal: abort.signal });
       // (What each query read, for tools/goblin/profile.cjs.)
       console.debug(`goblin query ${JSON.stringify(filter).slice(0, 80)}: ${fc.stats.tiles} tiles, themes ${(fc.stats.themes >>> 0).toString(2).padStart(7, "0").split("").reverse().join("")}, ${(fc.stats.downloaded / 1e6).toFixed(2)} MB downloaded`);
       for (const f of fc.features) if (f.properties["@coarse"] !== undefined && !f.properties["@cut"]) coarse.set(`${f.properties["@type"]}/${f.properties["@id"]}`, f);
       if (waitArea) {
-        const within = await areaFor(m.id, abort.signal);
+        const within = await areaComes;
         const buildingRels = fc.features.some((f) => f.properties["@type"] === "relation" && f.properties.type === "building");
-        result = within && !buildingRels ? { ...fc, features: markSplits(fc.features.filter((f) => featureInArea(f, within)), within), inArea: true, read: fc.features.length } : fc;
+        result = within && !buildingRels ? { ...fc, features: keep.kept(fc.features), inArea: true, read: fc.features.length } : fc;
         // (Joined once they're sent, while the page runs the layer's plugins: on copies, as
         // joinPieces sets properties, cut as clipSteps will, js/shared/area.js clipped.)
         const kept = result.inArea ? result.features : null;
