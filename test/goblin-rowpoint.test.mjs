@@ -1,6 +1,6 @@
-// A row's point (the SQL page's lon and lat) is the same with its shape asked for or not:
-// a relation's shape made from its members (#646) is of those in the tiles read, near the
-// box, so its label point moved with the box; it's the record's own ("@point").
+// A row's point (the SQL page's lon and lat) is the same with its shape asked for or not,
+// whatever the box: a relation the build made no shape of is its own point (#1090; its shape
+// was once made of its members in the tiles read, so its label point moved with the box).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from "node:fs";
@@ -38,7 +38,7 @@ test("a row's point: the same with its shape or without, whatever box", async ()
     };
     for (const bbox of [[-81, 43, -76, 46], [-80.95, 43.4, -80.85, 43.6]]) {
       const without = await point(bbox, false), withShape = await point(bbox, true);
-      assert.notEqual(withShape.type, "Point", "its shape, from its members");
+      assert.equal(withShape.type, "Point", "no shape from its members (#1090)");
       assert.deepEqual(withShape.at, without.at, `${bbox}`);
       assert.deepEqual(without.at, [-803000003, 435000014], "its own point, on the grid (#805)");
     }
