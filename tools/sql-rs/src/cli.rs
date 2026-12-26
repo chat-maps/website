@@ -74,8 +74,12 @@ pub fn run(name: &str, args: impl Iterator<Item = String>) -> Res<()> {
                 params.push((k.trim_start_matches(':').to_string(), value_of(v)));
             }
             f if f.starts_with("--") => return Err(format!("{f}?\n{}", usage())),
-            _ if sql.is_none() => sql = Some(a),
-            _ => return Err(usage()),
+            _ => match &mut sql {
+                None => sql = Some(a),
+                // (.schema pois, with no quotes.)
+                Some(s) if s.starts_with('.') => *s += &format!(" {a}"),
+                Some(_) => return Err(usage()),
+            },
         }
     }
     let mut sql = sql.ok_or_else(usage)?;
