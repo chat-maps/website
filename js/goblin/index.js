@@ -819,7 +819,11 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   // them, else its list's. Here, from 0, and its bases the ones for the refs under it.)
   // (names: a ref's kinds, [first, last] of the copy's names, where it says.)
   // (After them, the most its rows' size (area(shape)'s most) and popularity can be, #856, #869: the SQL page's.)
-  const from = (list, [base, dirBase]) => list.map(([box, at, length, summary, level, big, b, d, names]) => { b ??= base; d ??= dirBase; return [box, (level ? d : b) + at, length, summary, level, big, [b, d], names ?? undefined]; });
+  // (And a block's coarse twin, #1197, [at, bytes] from the block's base: [8] here, [at, bytes]
+  // from 0, or none. A kind's twins are after its blocks.)
+  const from = (list, [base, dirBase]) => list.map(([box, at, length, summary, level, big, b, d, names, , , twin]) => { b ??= base; d ??= dirBase; return [box, (level ? d : b) + at, length, summary, level, big, [b, d], names ?? undefined, twin ? [b + twin[0], twin[1]] : null]; });
+  // A block's range to read: its coarse twin's (#1197), where it has one and coarse lines will do.
+  const blockRange = (r, coarse) => (coarse && r[8] ? { key: `kc${r[1]}`, at: r[8][0], length: r[8][1] } : { key: `kb${r[1]}`, at: r[1], length: r[2] });
   // Whether a ref may have the kinds a query reads (js/goblin/kinds.js kindsFor: in
   // order, or null: any): one of them in its range of names, if it has one.
   const kindsOfQuery = (kinds, filter, keys) => {
@@ -851,7 +855,9 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     }
     return big;
   };
-  const fromKinds = async (within, filter, reads, progress, plan = false) => {
+  // (coarse: a block's coarse twin where it has one, #1197: its lines coarse, their records with
+  // "@length"; each block's { records, big, full }, full: the block itself, for shapesFor.)
+  const fromKinds = async (within, filter, reads, progress, plan = false, coarse = false) => {
     const { files, refs, want } = await copyRefs(within, filter, reads);
     let done = 0, total = 0, planned = 0;
     // refs -> [promise of [{ records, big }]], in their order, however their reads finish
@@ -860,16 +866,17 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       refs = refs.filter((r) => named(r, want) && within(r[0]) && mightHave(r[3], filter));
       const out = [];
       const blocks = refs.filter((r) => r[4] === 0);
-      if (plan) for (const r of blocks) planned += r[2];
+      if (plan) for (const r of blocks) planned += blockRange(r, coarse).length;
       if (blocks.length && !plan) {
         total += blocks.length;
         progress(done, total);
-        const got = kindReads(files, blocks.map(([, at, length]) => ({ key: `kb${at}`, at, length })), (bytes) => bytes, reads);
+        const got = kindReads(files, blocks.map((r) => blockRange(r, coarse)), (bytes) => bytes, reads);
         const { id: fid, keep } = keepOf(filter);
-        out.push(Promise.all(blocks.map(async ([, at, , , , list]) => {
-          const records = await cached(`kb${at}|f${fid}`, async () => decodeTile(await got.get(`kb${at}`), keep));
+        out.push(Promise.all(blocks.map(async (r) => {
+          const { key } = blockRange(r, coarse), [, at, length, , , list] = r;
+          const records = await cached(`${key}|f${fid}`, async () => decodeTile(await got.get(key), keep));
           progress(++done, total);
-          return { records, big: blockBigs(list) };
+          return { records, big: blockBigs(list), ...(key[1] === "c" && { full: { files, at, length } }) };
         })));
       }
       const dirs = refs.filter((r) => r[4] > 0);
@@ -887,25 +894,25 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   // What a query would read of a copy that isn't read yet: { bytes, requests }. Its
   // directory as far as it's read already; below a piece that isn't, nothing more is
   // counted (it's at least what's said). (Blocks read together as kindReads does.)
-  const copyCost = async (within, filter, reads) => {
+  const copyCost = async (within, filter, reads, coarse = false) => {
     const { refs, want } = await copyRefs(within, filter, reads);
     let bytes = 0, requests = 0;
     const blocks = [];
     const walk = async (list) => {
       for (const r of list) {
         if (!named(r, want) || !within(r[0]) || !mightHave(r[3], filter)) continue;
-        const key = `k${r[4] ? "d" : "b"}${r[1]}`;
-        if (!r[4]) { if (!cache.has(key)) blocks.push(r); continue; }
+        const key = r[4] ? `kd${r[1]}` : blockRange(r, coarse).key;
+        if (!r[4]) { if (!cache.has(key)) blocks.push(blockRange(r, coarse)); continue; }
         if (cache.has(key)) { const got = await cache.get(key).catch(() => null); if (got) { await walk(from(got, r[6])); continue; } }
         bytes += r[2];
         requests++;
       }
     };
     await walk(from(refs, [0, 0]));
-    blocks.sort((a, b) => a[1] - b[1]);
+    blocks.sort((a, b) => a.at - b.at);
     for (let i = 0; i < blocks.length; i++) {
-      bytes += blocks[i][2];
-      if (!i || blocks[i][1] - (blocks[i - 1][1] + blocks[i - 1][2]) > GAP) requests++;
+      bytes += blocks[i].length;
+      if (!i || blocks[i].at - (blocks[i - 1].at + blocks[i - 1].length) > GAP) requests++;
     }
     return { bytes, requests };
   };
@@ -941,7 +948,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     })();
     needed.catch(() => {}); // (thrown where it's awaited)
     const directory = await unreadPieces(within, filter).catch(() => 0);
-    const costOfCopy = () => copyCost(within, filter, reads).catch(() => null);
+    const costOfCopy = () => copyCost(within, filter, reads, coarse).catch(() => null);
     const early = directory < longDirectory ? costOfCopy() : null;
     const needs = await needed;
     const sum = (rest) => tiles.reduce((a, t, i) => { const x = themeCost(byTip.get(t.tip), needs[i] & rest, within); return { bytes: a.bytes + x.bytes, requests: a.requests + x.requests }; }, { bytes: 0, requests: 0 });
@@ -1049,13 +1056,26 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     async shapesFor(features, { signal } = {}) {
       const reads = [];
       const todo = features.map((f) => [f, deferred.get(f)]).filter(([, d]) => d);
-      const bigOf = await loadBigs(todo.flatMap(([, d]) => d.huge), reads, MAX_REQUESTS);
-      for (const [f, { r, huge }] of todo) {
+      const bigOf = await loadBigs(todo.flatMap(([, d]) => d.huge || []), reads, MAX_REQUESTS);
+      // (Lines from coarse twins, #1197: their blocks, each read once, its records by type and id.)
+      const blocks = new Map();
+      for (const [, d] of todo) if (d.full && !blocks.has(d.full.at)) blocks.set(d.full.at, d.full);
+      const byFile = new Map();
+      for (const b of blocks.values()) { if (!byFile.has(b.files)) byFile.set(b.files, []); byFile.get(b.files).push({ key: `kb${b.at}`, at: b.at, length: b.length }); }
+      const got = new Map();
+      for (const [files, list] of byFile) for (const [k, v] of kindReads(files, list, (bytes) => bytes, reads)) got.set(k, v);
+      const recordsOf = (at) => cached(`kb${at}|all`, async () => new Map(decodeTile(await got.get(`kb${at}`)).map((r) => [r.t + r.id, r])));
+      for (const [f, { r, huge, full }] of todo) {
         signal?.throwIfAborted();
-        const got = { g: r.g, o: r.o };
-        for (const b of huge) got[b.kind] = await bigOf(b, reads);
+        if (full) {
+          const whole = (await recordsOf(full.at)).get(r.t + r.id);
+          if (whole) setShape(f, whole.g, whole.o, whole.p ?? r.p);
+        } else {
+          const got = { g: r.g, o: r.o };
+          for (const b of huge) got[b.kind] = await bigOf(b, reads);
+          setShape(f, got.g, got.o, r.p);
+        }
         delete f.properties["@coarse"];
-        setShape(f, got.g, got.o, r.p);
         deferred.delete(f);
       }
       return { stats: { reads } };
@@ -1154,7 +1174,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       let kindDone = 0, kindTotal = 0, tileDone = 0;
       const report = () => { tally(); done = kindDone + tileDone; progressTotal = kindTotal + tiles.length; progress(); };
       const copyProgress = (d, n) => { kindDone = d; kindTotal = n; report(); };
-      const fromCopy = byKind ? fromKinds(within, copyF, stats.reads, copyProgress, plan) : null;
+      const fromCopy = byKind ? fromKinds(within, copyF, stats.reads, copyProgress, plan, byCoarse) : null;
       fromCopy?.catch(() => {});
       if (chose) stats.chose = chose;
       if (byKind) stats.kinds = true;
@@ -1221,7 +1241,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
         }
         stats.unlinked = 0;
       }
-      for (const { records, big } of loaded) {
+      for (const { records, big, full } of loaded) {
         for (const r of records) {
           // (Its box first: a small box's tiles hold many more than it.)
           const box = r.b || (r.p && [r.p[0], r.p[1], r.p[0], r.p[1]]); // (none: an empty shape)
@@ -1255,7 +1275,15 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
             deferred.set(f, { r, huge });
             f.properties["@coarse"] = COARSE.metres;
           } else if (huge) shapes.push([f, r, huge]);
-          else setShape(f, r.g, r.o, r.p || (r.b && [(r.b[0] + r.b[2]) / 2, (r.b[1] + r.b[3]) / 2]));
+          else {
+            setShape(f, r.g, r.o, r.p || (r.b && [(r.b[0] + r.b[2]) / 2, (r.b[1] + r.b[3]) / 2]));
+            // (A line from a block's coarse twin, #1197: coarse, as a huge line's outline is, its
+            // "@length" the build's; its shape, when shapesFor asks, its block's.)
+            if (full && r.tags["@length"] !== undefined && /LineString$/.test(r.g?.type || "")) {
+              f.properties["@coarse"] = COARSE.metres;
+              deferred.set(f, { r, full });
+            }
+          }
           out.push(f);
         }
       }
