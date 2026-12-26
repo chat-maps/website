@@ -2,7 +2,7 @@
 // each kind's tree has it, in pieces whose boxes hold their blocks', the widest first.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
@@ -29,10 +29,10 @@ test("goblin kinds: the cuts' list, every block once, as its kind's tree has it"
     writeFileSync(join(dir, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles: [{ tip: 1, zoom: 6, bbox: [-82, 42, -76, 47], features: records.length }] }));
     const out = join(dir, "out");
     goblin(["themed", join(dir, "src"), out], { env: { ...process.env, JOBS: "1" }, stdio: "ignore" });
-    goblin(["kinds", join(dir, "src"), out], { env: { ...process.env, BLOCK_KB: "1", DIR_KB: "0.3", ROOT: "2", TOP: "2", CUT_KB: "0.5" }, stdio: "ignore" });
+    goblin(["kinds", join(dir, "src"), out], { env: { ...process.env, BLOCK_KB: "1", DIR_KB: "0.3", ROOT: "2", TOP: "2", CUT_KB: "0.5", PART_MAX: "2000" }, stdio: "ignore" });
     const index = JSON.parse(readFileSync(join(out, "index.json")));
     const cut = index.kinds.cut;
-    assert.equal(cut.file, "kinds.cut.bin");
+    assert.equal(cut.version, 2);
     const kj = JSON.parse(readFileSync(join(out, "kinds.json")));
     const files = partsOf(kj.parts, "kinds");
     const at = (start, length) => { const f = partAt(files, start); return readFileSync(join(out, f.file)).subarray(start - f.start, start - f.start + length); };
@@ -47,17 +47,24 @@ test("goblin kinds: the cuts' list, every block once, as its kind's tree has it"
     };
     await walk(kj.refs, [0, 0], null);
     // The list.
-    const bytes = readFileSync(join(out, cut.file));
+    // (In parts of at most PART_MAX, but one that's a piece alone: each where index.json says.)
+    const parts = cut.parts.map((_, i) => readFileSync(join(out, `kinds.cut.${i}.bin`)));
+    assert.ok(parts.length > 1 && !existsSync(join(out, `kinds.cut.${parts.length}.bin`)) && !existsSync(join(out, "kinds.cut.bin")));
+    assert.deepEqual(cut.parts, parts.map((_, i) => parts.slice(0, i).reduce((k, b) => k + b.length, 0)));
+    const bytes = Buffer.concat(parts);
     assert.equal(bytes.subarray(0, 4).toString(), "GKC1");
     const n = bytes.readUInt32LE(4);
     assert.equal(n, cut.pieces);
     assert.ok(n > 2, "in pieces");
     let p = 8 + 20 * n;
+    assert.ok(parts[0].length >= p, "its directory in the first part");
     const listed = [];
     let last = -1;
     for (let i = 0; i < n; i++) {
       const box = [0, 1, 2, 3].map((j) => bytes.readFloatLE(8 + 20 * i + 4 * j)), len = bytes.readUInt32LE(8 + 20 * i + 16);
       const entries = JSON.parse(new TextDecoder().decode(await unpack(bytes.subarray(p, p + len))));
+      const f = partAt(cut.parts.map((start, k) => ({ start, end: start + parts[k].length })), p);
+      assert.ok(p + len <= f.end, "a piece in one part");
       p += len;
       for (const r of entries) {
         assert.ok(holds(box, r[0]), "its piece's box holds it");

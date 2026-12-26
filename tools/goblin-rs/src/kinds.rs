@@ -1842,7 +1842,7 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
     p.done();
     let cut = {
         let p = crate::Phase::start("kinds: the cuts' list");
-        let m = write_cut(&format!("{dir}/kinds.cut.bin"), cut_rows, &|k, seq| &kinds[&names[k as usize]].blocks[seq as usize].1, &sums);
+        let m = write_cut(dir, env_or("PART_MAX", 8e6) as usize, cut_rows, &|k, seq| &kinds[&names[k as usize]].blocks[seq as usize].1, &sums);
         p.done();
         m
     };
@@ -1920,7 +1920,7 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
 }
 
 // ---------- the cuts' list (#1060) ----------
-// kinds.cut.bin: every block of the by-kind copy, for a region's cut (tools/goblin/region.mjs)
+// kinds.cut.N.bin: every block of the by-kind copy, for a region's cut (tools/goblin/region.mjs)
 // to find the ones that meet it without walking each kind's tree (whose pieces' boxes are
 // big: a city met 3,863 of its bottom pieces, 92 MB, and kept 0.2% of what they said). Its
 // blocks' refs, as a bottom piece has them but each whole: at from 0, base [0, 0], names
@@ -1929,6 +1929,9 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
 // CUT_KB (64) of JSON, compressed as the pack's. The live site never reads it.
 //   "GKC1", u32 n, then n of [f32 w, s, e, n (rounded out), u32 bytes], then the pieces.
 // (u32s little-endian. A piece starts where the one before ends, the first after the list.)
+// In parts, as relations.bin's (relindex.rs Parts), of at most PART_MAX (8 MB), the list in the
+// first: index.json's kinds.cut.parts, each one's start. (Before, one file, kinds.cut.bin: the
+// planet's, 714 MB, was once sent whole for a range, being over Cloudflare's 512 MB.)
 struct CutRow {
     bx: [f64; 4],
     at: u64,
@@ -1960,7 +1963,7 @@ fn box32(b: &[f64; 4]) -> [f32; 4] {
     };
     [out(b[0], false), out(b[1], false), out(b[2], true), out(b[3], true)]
 }
-fn write_cut<'a>(file: &str, mut rows: Vec<CutRow>, big: &(dyn Fn(u32, u32) -> &'a Vec<Value> + Sync), sums: &File) -> Value {
+fn write_cut<'a>(dir: &str, part_max: usize, mut rows: Vec<CutRow>, big: &(dyn Fn(u32, u32) -> &'a Vec<Value> + Sync), sums: &File) -> Value {
     let cut_kb = env_or("CUT_KB", 64.0) * 1024.0;
     rows.par_sort_by_cached_key(|r| (cut_class(&r.bx), curve((r.bx[0] + r.bx[2]) / 2.0, (r.bx[1] + r.bx[3]) / 2.0), r.at));
     let json = |r: &CutRow| {
@@ -2000,29 +2003,27 @@ fn write_cut<'a>(file: &str, mut rows: Vec<CutRow>, big: &(dyn Fn(u32, u32) -> &
             (box_of(list.iter().map(|r| &r.bx)), pack(s.as_bytes()))
         })
         .collect();
-    let mut out = BufWriter::new(File::create(file).unwrap());
-    out.write_all(b"GKC1").unwrap();
-    out.write_all(&(pieces.len() as u32).to_le_bytes()).unwrap();
+    let mut list = b"GKC1".to_vec();
+    list.extend((pieces.len() as u32).to_le_bytes());
     for (bx, bytes) in &pieces {
         for v in box32(bx) {
-            out.write_all(&v.to_le_bytes()).unwrap();
+            list.extend(v.to_le_bytes());
         }
-        out.write_all(&(bytes.len() as u32).to_le_bytes()).unwrap();
+        list.extend((bytes.len() as u32).to_le_bytes());
     }
-    let mut total = 8 + 20 * pieces.len() as u64;
+    let mut out = crate::relindex::Parts::new(dir, "kinds.cut", part_max);
+    out.add(&list);
     for (_, bytes) in &pieces {
-        out.write_all(bytes).unwrap();
-        total += bytes.len() as u64;
+        out.add(bytes);
     }
-    out.flush().unwrap();
-    println!("cuts' list: {} blocks in {} pieces, {:.2} MB", rows.len(), pieces.len(), total as f64 / 1e6);
-    let name = file.rsplit('/').next().unwrap();
-    serde_json::json!({ "file": name, "version": 1, "pieces": pieces.len(), "bytes": total })
+    let (parts, total) = out.finish();
+    println!("cuts' list: {} blocks in {} pieces, {} parts, {:.2} MB", rows.len(), pieces.len(), parts.len(), total as f64 / 1e6);
+    serde_json::json!({ "parts": parts, "version": 2, "pieces": pieces.len(), "bytes": total })
 }
 
 // ---------- a region's cut's trees (#1060) ----------
 // `goblin-rs kindscut CUT`: the by-kind copy's trees for a region's cut (tools/goblin/region.mjs),
-// from the blocks of the build's it kept (kinds.cut.bin's entries: CUT/kinds.cut.in.json, { start,
+// from the blocks of the build's it kept (kinds.cut.N.bin's entries: CUT/kinds.cut.in.json, { start,
 // parts, kinds, keys, covers, entries }, their names [k, k] in its own kinds), made as the
 // build's are (tree_of), their directories in one more part of the pack (CUT/kinds.N.pack, from
 // start: past the build's), and CUT/kinds.json over them. The blocks stay where the build has

@@ -147,7 +147,7 @@ test("goblin kinds: the same features as the tiles alone", async () => {
     assert.deepEqual(k.keys, COPY_KEYS, "the keys its kinds are of, for the reader");
     assert.deepEqual(k.kinds, [...KINDS.map(([a, b]) => `${a}=${b}`), "highway=pedestrian", "junction=roundabout"].sort(), "and a road's rare kind's (#752), and a held value's (#993)");
     const kindsEntry = JSON.parse(readFileSync(join(out, "index.json"))).kinds;
-    assert.deepEqual(kindsEntry, { index: "kinds.json", version: 3, tags: { parts: [0], root: kindsEntry.tags.root, version: 2 }, cut: { file: "kinds.cut.bin", version: 1, pieces: kindsEntry.cut.pieces, bytes: kindsEntry.cut.bytes } }, "and the tag index, #730, and the cuts' list, #1060");
+    assert.deepEqual(kindsEntry, { index: "kinds.json", version: 3, tags: { parts: [0], root: kindsEntry.tags.root, version: 2 }, cut: { parts: [0], version: 2, pieces: kindsEntry.cut.pieces, bytes: kindsEntry.cut.bytes } }, "and the tag index, #730, and the cuts' list, #1060");
     // (Its refs' summaries list the keys with values, and the kinds', alone: the rest, after, #442.)
     for (const r of k.refs) {
       const [, , own, groups, rest] = r[3];

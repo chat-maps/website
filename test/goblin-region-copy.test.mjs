@@ -33,7 +33,7 @@ test("region: a cut's by-kind copy, the region's blocks only, read as the build'
     writeFileSync(join(dir, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles: [{ tip: 1, zoom: 5, bbox: boxOf(5, 8, 11), features: records.length }] }));
     const out = join(dir, "out");
     goblin(["themed", join(dir, "src"), out], { env: { ...process.env, JOBS: "1" }, stdio: "ignore" });
-    goblin(["kinds", join(dir, "src"), out], { env: { ...process.env, BLOCK_KB: "1", DIR_KB: "0.3", ROOT: "2", TOP: "2", CUT_KB: "0.5" }, stdio: "ignore" });
+    goblin(["kinds", join(dir, "src"), out], { env: { ...process.env, BLOCK_KB: "1", DIR_KB: "0.3", ROOT: "2", TOP: "2", CUT_KB: "0.5", PART_MAX: "8000" }, stdio: "ignore" });
     await published(out);
     const region = [-80.5, 43.0, -79.0, 44.0];
     const cut = join(dir, "cut");
@@ -74,6 +74,17 @@ test("region: a cut's by-kind copy, the region's blocks only, read as the build'
     const r2 = await cutRegion("base", region, cut, { fetch: async (u, init) => { if (/kinds\.\d+\.pack/.test(u)) asked++; return build(u, init); }, places: null, boundaries: null, goblinRs: goblinRs() });
     assert.equal(r2.copy.blocks, r.copy.blocks);
     assert.equal(asked, 0, "no block read again");
+    // From a build with the list as one file (planet-20261225a): the same copy.
+    const built = JSON.parse(readFileSync(join(out, "index.json"))), { parts } = built.kinds.cut;
+    assert.ok(parts.length > 1, "the list in parts");
+    const names = parts.map((_, i) => join(out, `kinds.cut.${i}.bin`));
+    writeFileSync(join(out, "kinds.cut.bin"), Buffer.concat(names.map((f) => readFileSync(f))));
+    for (const f of names) rmSync(f);
+    built.kinds.cut = { file: "kinds.cut.bin", version: 1 };
+    writeFileSync(join(out, "index.json"), JSON.stringify(built));
+    const old = join(dir, "cut-old");
+    await cutRegion("base", region, old, { fetch: await folderFetch(out, "base"), places: null, boundaries: null, goblinRs: goblinRs() });
+    for (const f of ["kinds.root.bin", "kinds.pieces.bin"]) assert.deepEqual(readFileSync(join(old, f)), readFileSync(join(cut, f)), f);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
