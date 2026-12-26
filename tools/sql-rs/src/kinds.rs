@@ -49,7 +49,7 @@ pub struct Ref {
     base: u64,
     dirs: u64,
     names: Option<(u64, u64)>,
-    /// The most its rows' size_m2 can be, as an area code, and their popularity, if the build says.
+    /// The most its rows' area can be, as an area code, and their popularity, if the build says.
     pub most: Option<u32>,
     pub pop: Option<u64>,
 }
@@ -77,7 +77,7 @@ impl Rd<'_> {
 impl Root {
     /// Whether every ref says the most its rows have.
     pub fn says(&self, by: By) -> bool {
-        match by { By::Size | By::Area => self.said.most, By::Popularity => self.said.pop }
+        match by { By::Area => self.said.most, By::Popularity => self.said.pop }
     }
     pub fn read(raw: &[u8]) -> Res<Root> {
         let mut r = Rd(raw);

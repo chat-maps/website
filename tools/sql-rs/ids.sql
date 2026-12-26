@@ -1,15 +1,15 @@
 -- By id alone.
-select osm, name, tags, popularity, size_m2, lon, lat, shape, members, parents, junctions from pois where osm = 'r9940'
+select osm, name, tags, popularity, area(shape), lon, lat, shape, members, parents, junctions from pois where osm = 'r9940'
 
-select osm, name, tags, size_m2, lon, lat, shape, parents, junctions from pois where osm = 'w4004742'
+select osm, name, tags, area(shape), lon, lat, shape, parents, junctions from pois where osm = 'w4004742'
 
-select osm, name, tags, size_m2, lon, lat, geom, shape, parents from pois where osm in ('n1363947712', 'w16999129', 'r1205151', 'w1') order by osm
+select osm, name, tags, area(shape), lon, lat, geom, shape, parents from pois where osm in ('n1363947712', 'w16999129', 'r1205151', 'w1') order by osm
 
 -- One that's no id: no row
 select osm from pois where osm in ('r9940', 'r15772243x')
 
 -- A country: its shape kept apart.
-select osm, name, size_m2, lon, lat, length(shape) from pois where osm = 'r2202162'
+select osm, name, area(shape), lon, lat, length(shape) from pois where osm = 'r2202162'
 
 select osm, name from pois where osm = 'r9940' and tags ->> 'amenity' = 'cafe'
 

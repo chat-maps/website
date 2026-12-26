@@ -12,7 +12,7 @@
 //   codec.js fromCell), rounded out, from the one before's, its at
 //   from the one before's end, its length, level, base and dirBase, and its names' first
 //   from the one before's last and how many after, and, where the JSON says `most`, the most
-//   its pois' size_m2 can be, as an area code: #856; and where it says `pop`, the most its
+//   its pois' size can be, as an area code: #856; and where it says `pop`, the most its
 //   pois' popularity is: #869), and each piece's length.
 // A top ref as the root has it: [box, at, length, null (its summary, in its piece), level,
 // big, base, dirBase, [first, last] of the names(, most(, pop))]. Its box, read back, holds the one written,

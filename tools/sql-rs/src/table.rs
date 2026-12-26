@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //! pois as a table of SQLite's: its conditions on tags, within() and lon and
 //! lat say what to read.
-use crate::geometry::{geometry_area, Pt};
+use crate::geometry::Pt;
 use crate::few::{self, By, Few, Way};
 use crate::lately::Lately;
 use crate::log::{key_of, Log};
@@ -14,7 +14,7 @@ use crate::shapes::{list, metres, num, Place, Shape as Any};
 use crate::places::Index as Places;
 use crate::outline::Square;
 use crate::tiledec::{self, Geom, Links, Rec};
-use crate::tiles::{box_of, Big, plain, Area, Data, Row, Tag, Want};
+use crate::tiles::{box_of, Big, Area, Data, Row, Tag, Want};
 use crate::vtab::{binary, bounds, placed, with_number, unsaid, caught, each_in, result_error, result_said, result_text, take_in, text, Bounds, Ctx, Value, EQ, HAS_TAG, INTERSECTS, LIKE, WITHIN};
 use crate::junctions::Junctions;
 use crate::named::Which;
@@ -26,28 +26,31 @@ use std::ffi::{c_int, c_void, CStr};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::Relaxed};
 use std::sync::{Arc, Mutex, OnceLock};
 
-const SCHEMA: &CStr = c"CREATE TABLE x(name TEXT, osm TEXT, tags TEXT, popularity INTEGER, size_m2 REAL, lon REAL, lat REAL, geom TEXT, shape TEXT, members TEXT, parents TEXT, junctions TEXT, _tag TEXT HIDDEN, _place TEXT HIDDEN, _reach TEXT HIDDEN, _count INTEGER HIDDEN, _shape TEXT HIDDEN, _shape_bin HIDDEN, _area HIDDEN, _t0 HIDDEN, _t1 HIDDEN, _t2 HIDDEN, _t3 HIDDEN, _t4 HIDDEN, _t5 HIDDEN, _t6 HIDDEN, _t7 HIDDEN)";
+const SCHEMA: &CStr = c"CREATE TABLE x(name TEXT, osm TEXT, tags TEXT, popularity INTEGER, lon REAL, lat REAL, geom TEXT, shape TEXT, members TEXT, parents TEXT, junctions TEXT, _tag TEXT HIDDEN, _place TEXT HIDDEN, _reach TEXT HIDDEN, _count INTEGER HIDDEN, _shape TEXT HIDDEN, _shape_bin HIDDEN, _area HIDDEN, _t0 HIDDEN, _t1 HIDDEN, _t2 HIDDEN, _t3 HIDDEN, _t4 HIDDEN, _t5 HIDDEN, _t6 HIDDEN, _t7 HIDDEN)";
 const OSM: c_int = 1;
 const TAGS: c_int = 2;
-const LON: c_int = 5;
-const LAT: c_int = 6;
-const GEOM: c_int = 7;
-const SHAPE: c_int = 8;
-const TAG: c_int = 12;
-const PLACE: c_int = 13;
-const REACH: c_int = 14;
+const LON: c_int = 4;
+const LAT: c_int = 5;
+const GEOM: c_int = 6;
+const SHAPE: c_int = 7;
+const MEMBERS: c_int = 8;
+const PARENTS: c_int = 9;
+const JUNCTIONS: c_int = 10;
+const TAG: c_int = 11;
+const PLACE: c_int = 12;
+const REACH: c_int = 13;
 /// How many rows it stands for: 1, but in a count (Engine's counts).
-const COUNT: c_int = 15;
+const COUNT: c_int = 14;
 /// Its shape, for simplify() alone: a huge one with a coarse outline not read, but where simplify
 /// finds it (HELD, and its place in Engine's held).
-const HANDED: c_int = 16;
+const HANDED: c_int = 15;
 const HELD: &str = "\u{1}held:";
 /// Its shape, for the other shape functions: Any::bytes.
-const SHAPE_AS_BYTES: c_int = 17;
+const SHAPE_AS_BYTES: c_int = 16;
 /// area(shape) (hidden.rs).
-const AREA: c_int = 18;
+pub const AREA: c_int = 17;
 /// The first of the _t columns, a tag's value each: of Engine::keys' keys (hidden.rs).
-const VALUES: c_int = 19;
+const VALUES: c_int = 18;
 /// (A plan's, that SQLite tests rows by a column that isn't one of those.)
 const TESTED: c_int = 4;
 /// (An error for lib.rs alone: a count to be asked again as it was written.)
@@ -432,16 +435,11 @@ impl Engine {
                     let found = self.rows(tags.clone(), bbox, place.clone(), None)?;
                     all.extend(found.rows.iter().filter(|r| each.len() == 1 || seen.insert((r.rec().t, r.rec().id))).map(|r| (r.clone(), i)));
                 }
-                if by == By::Size {
-                    let unsure: Vec<Row> = all.iter().filter(|r| !r.0.size_at_most().1).map(|r| r.0.clone()).collect();
-                    self.data()?.bigs_ahead(&unsure)?;
-                }
                 if by == By::Area {
                     let unsure: Vec<Row> = all.iter().filter(|r| self.area_told(&r.0).is_none()).map(|r| r.0.clone()).collect();
                     self.data()?.bigs_ahead(&unsure)?;
                 }
                 let most = |r: &Row| match by {
-                    By::Size => self.size(r),
                     By::Area => self.area_of(r).map(few::or_least),
                     By::Popularity => Ok(few::popularity(r) as f64),
                 };
@@ -598,19 +596,6 @@ impl Engine {
         Ok(d.big(&h, b'g', usize::MAX)?.and_then(|g| any_of(&g)).map(|g| g.simplify(m)))
     }
 
-    pub fn size(&self, r: &Row) -> Res<f64> {
-        let rec = r.rec();
-        let own = r.tile.get(rec, "@size").is_some();
-        // (A huge line, by its length: no area, so not read to see.)
-        if !own && r.huge.is_some() && r.tile.get(rec, "@length").is_none() {
-            if let Some(s) = self.shape(r)? {
-                if s.geom().is_polygon() {
-                    return Ok(crate::jsmath::round(plain(s.geom()).map_or(0.0, |g| geometry_area(&g))));
-                }
-            }
-        }
-        Ok(crate::jsmath::round(tiledec::size_of(&r.tile, rec)))
-    }
     /// area(shape), if it takes no reading (None: it does): of a huge shape, the area the build
     /// measured, in whole m², or a line's 0. (Some(None): null, as there's no shape.)
     pub fn area_told(&self, r: &Row) -> Option<Option<f64>> {
@@ -751,12 +736,12 @@ fn links_json(r: &Row, col: c_int, shape: Option<Shape>) -> String {
     let (rec, mut out) = (r.rec(), String::new());
     let Links { members, parents, junctions } = &rec.links;
     match col {
-        9 => list(&mut out, members, |o, (t, id, role)| {
+        MEMBERS => list(&mut out, members, |o, (t, id, role)| {
             o.push_str(&format!("{{\"osm\":\"{}{id}\",\"role\":", LETTER[*t as usize % 3]));
             string(o, &r.tile.strings[*role as usize]);
             o.push('}');
         }),
-        10 => list(&mut out, parents, |o, id| o.push_str(&format!("\"r{id}\""))),
+        PARENTS => list(&mut out, parents, |o, id| o.push_str(&format!("\"r{id}\""))),
         _ => {
             let pts = match shape.as_ref().map(Shape::geom) {
                 Some(Geom::Line(tiledec::LINESTRING, l)) => Some(l),
@@ -925,7 +910,7 @@ impl crate::vtab::Table for Pois {
         // (Those near another's row are found among a place's, in no order: SQLite's to sort.)
         if let Some(by) = by.filter(|_| !plan.contains('c')) {
             ii.orderByConsumed = 1;
-            ii.idxNum |= match by { By::Size => 1, By::Popularity => 2, By::Area => 3 };
+            ii.idxNum |= match by { By::Popularity => 1, By::Area => 2 };
         }
         let named = plan.contains('n');
         let k = 1.0 + plan.chars().filter(|c| !"nNlk".contains(*c)).count() as f64;
@@ -988,7 +973,7 @@ impl crate::vtab::Table for Pois {
         e.asks("pois", key_of(&each), !all && b.0.is_some(), place.as_deref(), reach.as_deref());
         c.asked = Asked::new(&each, !all && (b.0.is_some() || place.is_some() || reach.is_some()), "tags ->> 'amenity' = 'cafe'");
         c.limit = limit;
-        let by = [None, Some(By::Size), Some(By::Popularity), Some(By::Area)][(order & !TESTED) as usize];
+        let by = [None, Some(By::Popularity), Some(By::Area)][(order & !TESTED) as usize];
         read(e, c, each, by, limit, b.0, (place, reach), (id, name, has_name), near).map_err(|err| c.advise(e, err))
     }
     fn next(self, e: &'static Engine, c: &mut Cursor) -> Res<()> {
@@ -1202,7 +1187,6 @@ impl Pois {
         }
         match (*ii.aOrderBy).iColumn {
             3 => Some(By::Popularity),
-            4 => Some(By::Size),
             AREA => Some(By::Area),
             _ => None,
         }
@@ -1239,12 +1223,11 @@ pub unsafe fn pois_column(e: &Engine, r: &Row, ctx: Ctx, col: c_int) -> Res<()> 
         1 => result_text(ctx, &format!("{}{}", LETTER[rec.t as usize], rec.id)),
         2 => result_text(ctx, &tags_json(r)),
         3 => ffi::sqlite3_result_int64(ctx, few::popularity(r)),
-        4 => ffi::sqlite3_result_double(ctx, e.size(r)?),
-        5 => ffi::sqlite3_result_double(ctx, r.x as f64 / 1e7),
-        6 => ffi::sqlite3_result_double(ctx, r.y as f64 / 1e7),
-        7 => result_text(ctx, &point_json(r.x, r.y)),
+        LON => ffi::sqlite3_result_double(ctx, r.x as f64 / 1e7),
+        LAT => ffi::sqlite3_result_double(ctx, r.y as f64 / 1e7),
+        GEOM => result_text(ctx, &point_json(r.x, r.y)),
         // (A point is 6 letters or more: [0,0],)
-        8 | HANDED => match e.shape_start(r, match e.brief.load(Relaxed) { 0 => usize::MAX, most => most / 6 + 1 })? {
+        SHAPE | HANDED => match e.shape_start(r, match e.brief.load(Relaxed) { 0 => usize::MAX, most => most / 6 + 1 })? {
             Some(g) => {
                 let mut s = String::new();
                 match e.brief.load(Relaxed) {
@@ -1271,8 +1254,8 @@ pub unsafe fn pois_column(e: &Engine, r: &Row, ctx: Ctx, col: c_int) -> Res<()> 
             }
         }
         AREA => number(ctx, e.area_of(r)?),
-        9 | 10 => result_text(ctx, &links_json(r, col, None)),
-        11 => result_text(ctx, &links_json(r, col, if rec.links.junctions.is_empty() { None } else { e.shape(r)? })),
+        MEMBERS | PARENTS => result_text(ctx, &links_json(r, col, None)),
+        JUNCTIONS => result_text(ctx, &links_json(r, col, if rec.links.junctions.is_empty() { None } else { e.shape(r)? })),
         _ => ffi::sqlite3_result_null(ctx),
     }
     Ok(())

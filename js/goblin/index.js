@@ -818,7 +818,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   // (A ref's at is from a base, a block's or a directory piece's: its own, if it has
   // them, else its list's. Here, from 0, and its bases the ones for the refs under it.)
   // (names: a ref's kinds, [first, last] of the copy's names, where it says.)
-  // (After them, the most its rows' size_m2 and popularity can be, #856, #869: the SQL page's.)
+  // (After them, the most its rows' size (area(shape)'s most) and popularity can be, #856, #869: the SQL page's.)
   const from = (list, [base, dirBase]) => list.map(([box, at, length, summary, level, big, b, d, names]) => { b ??= base; d ??= dirBase; return [box, (level ? d : b) + at, length, summary, level, big, [b, d], names ?? undefined]; });
   // Whether a ref may have the kinds a query reads (js/goblin/kinds.js kindsFor: in
   // order, or null: any): one of them in its range of names, if it has one.

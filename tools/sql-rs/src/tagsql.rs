@@ -162,7 +162,7 @@ pub fn count_as_sum(sql: &str) -> Option<String> {
 pub fn counts_by_tags(sql: &str) -> Option<String> {
     const FUNCTIONS: &[&str] = &["within", "intersects", "has_tag", "tag_is", "json_extract", "coalesce", "ifnull", "nullif", "iif", "lower", "upper", "length", "substr", "substring", "trim", "ltrim", "rtrim", "replace", "instr", "abs", "round", "cast"];
     const WORDS: &[&str] = &["and", "or", "in", "not", "where", "by", "having", "when", "then", "else", "case", "between", "like", "glob", "is", "limit", "offset", "select", "distinct"];
-    const NOT: &[&str] = &["over", "window", "union", "except", "intersect", "values", "exists", "random", "filter", "join", "collate", "rowid", "oid", "_rowid_", "osm", "popularity", "size_m2", "members", "parents", "junctions"];
+    const NOT: &[&str] = &["over", "window", "union", "except", "intersect", "values", "exists", "random", "filter", "join", "collate", "rowid", "oid", "_rowid_", "osm", "popularity", "members", "parents", "junctions"];
     // (Each row's own: asked of a where, at most.)
     const OWN: &[&str] = &["lat", "lon", "geom", "shape"];
     let ks = tokens(sql);
@@ -1119,7 +1119,7 @@ mod tests {
 
     #[test]
     fn shapes_only_handed_back() {
-        for q in ["select * from pois where osm = 'r1'", "select name, shape from pois order by size_m2 desc limit 10;", "select p.name, p.shape as s, n.name from pois p join names n on n.osm = p.osm", "select name, \"shape\" x, area_m2 from pois", "select name from pois"] {
+        for q in ["select * from pois where osm = 'r1'", "select name, shape from pois order by _area desc limit 10;", "select p.name, p.shape as s, n.name from pois p join names n on n.osm = p.osm", "select name, \"shape\" x, area_m2 from pois", "select name from pois"] {
             assert!(shapes_only_given(q), "{q}");
         }
         for q in ["select area(shape) from pois", "select shape from pois where length(shape) > 5", "select shape s from pois order by s", "select shape || '' from pois", "select distinct shape from pois", "select * from pois order by 9", "select * from pois order by name, 9 desc", "select * from (select * from pois)", "select shape from pois union select 1", "create table t as select * from pois", "select (shape) from pois", "select * from pois p join names n on intersects(p.shape, n.geom)", "with x as (select 1) select * from pois", "select count(*) from pois group by shape", "select 1; select * from pois"] {

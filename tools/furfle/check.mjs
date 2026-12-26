@@ -31,7 +31,7 @@ await Promise.all(PLACES.map(async ({ name, where, ask, names }) => {
   await run("cut", where, join(dir, name));
   const both = async (q) => Promise.all([run("sql", "--format", "json", "--budget", "40", q), run("sql", "--format", "json", "--cut", join(dir, name), q)]);
   for (const [box, tags] of ask) for (const tag of tags) {
-    const [live, cut] = await both(`select osm, lon, lat, size_m2, tags from pois where ${box} and has_tag(tags, '${tag}') order by osm`);
+    const [live, cut] = await both(`select osm, lon, lat, area(shape), tags from pois where ${box} and has_tag(tags, '${tag}') order by osm`);
     assert.ok(live.length, `${name}: ${tag}: none, so nothing's checked`);
     assert.equal(cut, live, `${name}: ${tag}`);
     console.log(`${name}: ${tag}: ${live.split("\n").length - 1}, the same`);
