@@ -1,0 +1,94 @@
+# furfle (tools/furfle): one program that makes region cuts and asks them, or the live planet, in
+# SQL. Its unit tests, and it end to end on the live build (check.mjs). On main, it's also
+# published, for Linux and macOS, x86-64 and ARM, on the release "furfle": always the newest, at
+# links that don't change:
+#   https://github.com/chat-maps/website/releases/download/furfle/furfle-linux-x86_64
+# On a pull request, built for Linux alone (macOS runners are few and slow): nothing uploaded.
+
+name: furfle
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "tools/furfle/**"
+      - "tools/sql-rs/**"
+      - "tools/goblin-rs/**"
+      - ".github/workflows/furfle.yml"
+  pull_request:
+    paths:
+      - "tools/furfle/**"
+      - "tools/sql-rs/**"
+      - "tools/goblin-rs/**"
+      - ".github/workflows/furfle.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: furfle-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            tools/furfle/target
+          key: furfle-unit-${{ hashFiles('tools/furfle/Cargo.lock') }}
+      - name: Its unit tests
+        # (From its folder: its .cargo/config.toml is read from there.)
+        run: cargo test --locked
+        working-directory: tools/furfle
+
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        for: ${{ fromJSON(github.event_name == 'pull_request' && '["linux-x86_64", "linux-arm64"]' || '["linux-x86_64", "linux-arm64", "macos-arm64", "macos-x86_64"]') }}
+    runs-on: ${{ fromJSON('{"linux-x86_64":"ubuntu-22.04", "linux-arm64":"ubuntu-22.04-arm", "macos-arm64":"macos-15", "macos-x86_64":"macos-15-intel"}')[matrix.for] }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Rust
+        run: command -v cargo || { curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal; echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"; }
+      - name: Build
+        run: cargo build --release --locked && cp target/release/furfle "furfle-${{ matrix.for }}" && ls -l "furfle-${{ matrix.for }}"
+        working-directory: tools/furfle
+      - name: Cuts, and the same answers from them as from the live planet
+        run: node tools/furfle/check.mjs "tools/furfle/furfle-${{ matrix.for }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: furfle-${{ matrix.for }}
+          path: tools/furfle/furfle-${{ matrix.for }}
+
+  # (Once all four are built and checked: the release's are of one commit.)
+  release:
+    needs: [unit, build]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - name: Upload
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release view furfle > /dev/null 2>&1 ||
+            gh release create furfle --prerelease --target "$GITHUB_SHA" --title "furfle" --notes "Built by .github/workflows/furfle.yml."
+          sha256sum furfle-* > SHA256SUMS
+          gh release upload furfle furfle-* SHA256SUMS --clobber
