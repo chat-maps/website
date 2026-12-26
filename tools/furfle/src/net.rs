@@ -39,6 +39,24 @@ impl Ranges {
     pub fn has(&self, s: u64, n: u64) -> bool {
         self.0.range(..=s).next_back().is_some_and(|(_, &e)| s + n <= e)
     }
+    /// Whether it has any of a range; and what of one it hasn't.
+    pub fn meets(&self, s: u64, n: u64) -> bool {
+        self.0.range(..s + n).next_back().is_some_and(|(_, &e)| e > s)
+    }
+    fn missing(&self, s: u64, n: u64) -> Vec<(u64, u64)> {
+        let (mut at, mut out) = (s, Vec::new());
+        let before = self.0.range(..s).next_back().into_iter();
+        for (&a, &e) in before.chain(self.0.range(s..s + n)) {
+            if a > at {
+                out.push((at, a - at));
+            }
+            at = at.max(e);
+        }
+        if at < s + n {
+            out.push((at, s + n - at));
+        }
+        out
+    }
     pub fn bytes(&self) -> u64 {
         self.0.iter().map(|(s, e)| e - s).sum()
     }
@@ -239,12 +257,16 @@ impl Folder {
         files.insert(name.into(), f.clone());
         Ok(f)
     }
-    /// Bytes of a file of the build's, kept where they are in it.
+    /// Bytes of a file of the build's, kept where they are in it. (What's there already stays as it
+    /// is: a piece trimmed, among what's read with its neighbours.)
     pub fn keep(&self, file: &str, at: u64, b: &[u8], whole: bool) -> Res<()> {
         let n = b.len() as u64;
         let there = { let s = self.state.lock().unwrap(); s.had.get(file).is_some_and(|h| h.has(at, n)) && (!whole || s.whole.contains(file)) };
         if !there {
-            write_at(&*self.file(file)?, b, at).map_err(|e| format!("{}/{file}: {e}", self.out.display()))?;
+            let new = if whole { vec![(at, n)] } else { self.state.lock().unwrap().had.get(file).map_or_else(|| vec![(at, n)], |h| h.missing(at, n)) };
+            for (a, n) in new {
+                write_at(&*self.file(file)?, &b[(a - at) as usize..(a + n - at) as usize], a).map_err(|e| format!("{}/{file}: {e}", self.out.display()))?;
+            }
         }
         let mut s = self.state.lock().unwrap();
         if !there {
@@ -258,13 +280,39 @@ impl Folder {
         s.kept.entry(file.into()).or_default().add(at, n);
         Ok(())
     }
-    /// A range of a file, kept: from the disk, if a run before had it.
+    /// The same, over what's there: a run of them with some trimmed. Zeros are left as holes.
+    pub fn replace(&self, file: &str, at: u64, b: &[u8]) -> Res<()> {
+        const PAGE: u64 = 4096;
+        let n = b.len() as u64;
+        let had = self.state.lock().unwrap().had.get(file).is_some_and(|h| h.meets(at, n));
+        let f = self.file(file)?;
+        let (mut from, mut p) = (at, at);
+        while p < at + n {
+            let next = ((p / PAGE + 1) * PAGE).min(at + n);
+            // (Not the last page: the file's as long as its range.)
+            if !had && next < at + n && b[(p - at) as usize..(next - at) as usize].iter().all(|c| *c == 0) {
+                write_at(&f, &b[(from - at) as usize..(p - at) as usize], from).map_err(|e| format!("{}/{file}: {e}", self.out.display()))?;
+                from = next;
+            }
+            p = next;
+        }
+        write_at(&f, &b[(from - at) as usize..], from).map_err(|e| format!("{}/{file}: {e}", self.out.display()))?;
+        let mut s = self.state.lock().unwrap();
+        s.journal.write_all((json!([file, at, n]).to_string() + "\n").as_bytes()).map_err(|e| format!("{}: {e}", self.out.display()))?;
+        s.had.entry(file.into()).or_default().add(at, n);
+        s.kept.entry(file.into()).or_default().add(at, n);
+        Ok(())
+    }
+    /// A range of a file: from the disk, if a run before had it.
+    pub fn read(&self, file: &str, at: u64, n: u64) -> Res<Vec<u8>> {
+        if self.state.lock().unwrap().had.get(file).is_some_and(|h| h.has(at, n)) {
+            return self.from_disk(file, at, n);
+        }
+        self.net.get(file, Some((at, n)))
+    }
+    /// The same, kept.
     pub fn range(&self, file: &str, at: u64, n: u64) -> Res<Vec<u8>> {
-        let b = if self.state.lock().unwrap().had.get(file).is_some_and(|h| h.has(at, n)) {
-            self.from_disk(file, at, n)?
-        } else {
-            self.net.get(file, Some((at, n)))?
-        };
+        let b = self.read(file, at, n)?;
         self.keep(file, at, &b, false)?;
         Ok(b)
     }

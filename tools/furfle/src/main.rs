@@ -8,6 +8,7 @@ mod net;
 mod outlines;
 mod placeindex;
 mod reach;
+mod trim;
 
 const USAGE: &str = "usage: furfle cut PLACE [FOLDER]     a region of the planet, on your disk
        furfle sql \"select …\"           what's in it (--cut FOLDER), or anywhere, live

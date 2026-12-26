@@ -131,6 +131,9 @@ impl Said {
     }
 }
 
+/// What a shape's bytes start with.
+const BYTES: &[u8; 4] = b"\0shp";
+
 /// A shape's own points, lines and areas, whatever it's made of.
 #[derive(Default)]
 struct Parts<'a> {
@@ -496,7 +499,96 @@ impl Shape {
             Shape::Points(p.points)
         })
     }
-    /// As GeoJSON.
+    /// Its type, as GeoJSON says it.
+    pub fn type_name(&self) -> &'static str {
+        match self {
+            Shape::Point(_) => "Point",
+            Shape::Points(_) => "MultiPoint",
+            Shape::Line(_) => "LineString",
+            Shape::Lines(_) => "MultiLineString",
+            Shape::Polygon(_) => "Polygon",
+            Shape::Polygons(_) => "MultiPolygon",
+            Shape::Many(_) => "GeometryCollection",
+            Shape::Around(..) | Shape::Other => "",
+        }
+    }
+    /// A table's shape as bytes, for the shape functions: pois' _shape_bin. i32s: its type, how many it
+    /// has (points, or lines, or …), and each of those the same way, a point's numbers in 1e-7 degrees.
+    pub fn bytes(&self) -> Vec<u8> {
+        fn n(o: &mut Vec<u8>, v: usize) {
+            o.extend((v as i32).to_le_bytes());
+        }
+        fn point(o: &mut Vec<u8>, p: &Pt) {
+            p.iter().for_each(|v| o.extend((round(v * 1e7) as i32).to_le_bytes()));
+        }
+        fn each<T>(o: &mut Vec<u8>, l: &[T], of: impl Fn(&mut Vec<u8>, &T)) {
+            n(o, l.len());
+            l.iter().for_each(|x| of(o, x));
+        }
+        fn line(o: &mut Vec<u8>, l: &Vec<Pt>) {
+            each(o, l, point);
+        }
+        fn lines(o: &mut Vec<u8>, l: &Vec<Vec<Pt>>) {
+            each(o, l, line);
+        }
+        fn put(o: &mut Vec<u8>, g: &Shape) {
+            match g {
+                Shape::Point(p) => { n(o, 1); point(o, p) }
+                Shape::Points(l) => { n(o, 2); line(o, l) }
+                Shape::Line(l) => { n(o, 3); line(o, l) }
+                Shape::Lines(l) => { n(o, 4); lines(o, l) }
+                Shape::Polygon(l) => { n(o, 5); lines(o, l) }
+                Shape::Polygons(l) => { n(o, 6); each(o, l, lines) }
+                Shape::Many(l) => { n(o, 7); each(o, l, put) }
+                Shape::Around(..) | Shape::Other => n(o, 8),
+            }
+        }
+        let mut out = BYTES.to_vec();
+        put(&mut out, self);
+        out
+    }
+    /// The shape that bytes() has, or None: it's something else.
+    pub fn from_bytes(b: &[u8]) -> Option<Shape> {
+        struct Read<'a>(&'a [u8]);
+        impl Read<'_> {
+            fn n(&mut self) -> Option<i32> {
+                let (n, rest) = self.0.split_first_chunk::<4>()?;
+                self.0 = rest;
+                Some(i32::from_le_bytes(*n))
+            }
+            fn point(&mut self) -> Option<Pt> {
+                Some([self.n()? as f64 / 1e7, self.n()? as f64 / 1e7])
+            }
+            // (No more than there are bytes for.)
+            fn each<T>(&mut self, of: impl Fn(&mut Self) -> Option<T>) -> Option<Vec<T>> {
+                let n = usize::try_from(self.n()?).ok().filter(|n| *n <= self.0.len() / 4)?;
+                let mut out = Vec::with_capacity(n);
+                for _ in 0..n {
+                    out.push(of(self)?);
+                }
+                Some(out)
+            }
+            fn line(&mut self) -> Option<Vec<Pt>> {
+                self.each(Self::point)
+            }
+            fn lines(&mut self) -> Option<Vec<Vec<Pt>>> {
+                self.each(Self::line)
+            }
+            fn shape(&mut self) -> Option<Shape> {
+                Some(match self.n()? {
+                    1 => Shape::Point(self.point()?),
+                    2 => Shape::Points(self.line()?),
+                    3 => Shape::Line(self.line()?),
+                    4 => Shape::Lines(self.lines()?),
+                    5 => Shape::Polygon(self.lines()?),
+                    6 => Shape::Polygons(self.each(Self::lines)?),
+                    7 => Shape::Many(self.each(Self::shape)?),
+                    _ => Shape::Other,
+                })
+            }
+        }
+        Read(b.strip_prefix(BYTES)?).shape()
+    }
     /// It with fewer corners, none of those left out more than `m` metres from the line without
     /// them (Douglas and Peucker's). Of an area, parts and holes less than that across are left
     /// out, but never all of it: its biggest part stays, at least a triangle.
@@ -530,6 +622,7 @@ impl Shape {
             g => g,
         }
     }
+    /// As GeoJSON.
     pub fn json(&self) -> String {
         let mut out = String::new();
         self.write(&mut out);
@@ -714,6 +807,14 @@ impl Place {
         };
         Some(Place { label, bbox, inside, circle, more, shape, prepared: Default::default() })
     }
+    /// Any of these, as one place: areas (a circle isn't). None: there are none, or one's a circle.
+    pub fn any(each: &[std::sync::Arc<Place>]) -> Option<Place> {
+        if each.iter().any(|p| p.circle.is_some()) {
+            return None;
+        }
+        let shape = Shape::Many(each.iter().flat_map(|p| match &p.shape { Shape::Many(gs) => gs.clone(), g => vec![g.clone()] }).collect());
+        Some(Place { label: each.iter().map(|p| &*p.label).collect::<Vec<_>>().join(" or "), ..Place::new(shape)? }).filter(|_| !each.is_empty())
+    }
     pub fn has(&self, p: Pt) -> bool {
         match self.circle {
             Some((c, m)) => metres(&p, &c) <= m,
@@ -729,9 +830,21 @@ impl Place {
         self.circle.is_none() && self.inside.iter().any(|o| o.holds(b))
     }
     /// How much of each square of a grid is in it (Outline's squares), or None: not known.
+    /// (Split in four till a part is all in or all out, as Outline's are.)
     pub fn squares(&self, xs: &[f64], ys: &[f64]) -> Option<Vec<Square>> {
-        if self.circle.is_some() {
-            return None;
+        if let Some((c, m)) = &self.circle {
+            let (nx, ny) = (xs.len() - 1, ys.len() - 1);
+            let (mut out, mut left) = (vec![Square::Some; nx * ny], vec![[0, 0, nx, ny]]);
+            while let Some([x0, y0, x1, y1]) = left.pop() {
+                let of = in_circle(c, *m, &[xs[x0], ys[y0], xs[x1], ys[y1]]);
+                if of != Square::Some {
+                    (y0..y1).for_each(|y| out[y * nx + x0..y * nx + x1].fill(of));
+                } else if x1 - x0 > 1 || y1 - y0 > 1 {
+                    let (x, y) = ((x0 + x1).div_ceil(2), (y0 + y1).div_ceil(2));
+                    left.extend([[x0, y0, x, y], [x, y0, x1, y], [x0, y, x, y1], [x, y, x1, y1]].into_iter().filter(|p| p[0] < p[2] && p[1] < p[3]));
+                }
+            }
+            return Some(out);
         }
         self.inside.iter().map(|o| o.squares(xs, ys)).reduce(|mut a, b| {
             // (In any of them is in it.)
@@ -765,6 +878,26 @@ impl Place {
             None => Prepared::new(&self.shape),
         }).meets(g)
     }
+}
+/// How much of a box is within metres of a point, as metres() says: sure of it, or Some.
+fn in_circle(c: &Pt, m: f64, b: &[f64; 4]) -> Square {
+    // (For the sums' rounding.)
+    const NEAR: f64 = 0.01;
+    let far = (b[0] - c[0]).abs().max((b[2] - c[0]).abs());
+    // (Past half way round, further is nearer.)
+    if far > 180.0 {
+        return Square::Some;
+    }
+    // Along a parallel, a point's distance rises with its lon's from c's; along a meridian it
+    // falls to one latitude and rises past it: the furthest of a box is a corner...
+    let to = |dx: f64, y: f64| metres(c, &[c[0] + dx, y]);
+    if to(far, b[1]).max(to(far, b[3])) + NEAR <= m {
+        return Square::All;
+    }
+    // ...and the nearest is on the side (or the meridian of c, if that crosses it) nearest c.
+    let near = (b[0] - c[0]).max(c[0] - b[2]).max(0.0);
+    let lat = libm::atan2(libm::sin(c[1] * RAD), libm::cos(c[1] * RAD) * libm::cos(near * RAD)) / RAD;
+    if to(near, lat.clamp(b[1], b[3])) - NEAR > m { Square::None } else { Square::Some }
 }
 /// Degrees of lon and lat that metres are, at a latitude.
 fn spread(y: f64, m: f64) -> (f64, f64) {
@@ -812,5 +945,26 @@ mod tests {
             assert!(matches!(Shape::Line(lake.clone()).simplify(m), Shape::Line(l) if l.len() == 5001));
         }
         assert!(matches!(Shape::Many(vec![Shape::Point([1.0, 2.0]), Shape::Line(lake)]).simplify(1000.0), Shape::Many(l) if matches!(&l[..], [Shape::Point(_), Shape::Line(l)] if l.len() < 200)));
+    }
+
+    #[test]
+    fn a_shape_as_bytes_is_the_shape_its_json_is() {
+        for s in [
+            r#"{"type":"Point","coordinates":[-80.4912345,43.4500001]}"#,
+            r#"{"type":"MultiPoint","coordinates":[[1,2],[179.9999999,-85]]}"#,
+            r#"{"type":"LineString","coordinates":[[-1e-7,1e-7],[0,0]]}"#,
+            r#"{"type":"MultiLineString","coordinates":[[[1,2],[3,4]],[[5,6],[7,8.1234567]]]}"#,
+            r#"{"type":"Polygon","coordinates":[[[0,0],[3,0],[3,3],[0,0]],[[1,1],[2,1],[2,2],[1,1]]]}"#,
+            r#"{"type":"MultiPolygon","coordinates":[[[[0,0],[3,0],[3,3],[0,0]],[[1,1],[2,1],[2,2],[1,1]]],[[[7,7],[8,7],[8,8],[7,7]]]]}"#,
+            r#"{"type":"GeometryCollection","geometries":[{"type":"Point","coordinates":[1,2]},{"type":"LineString","coordinates":[[1,2],[3,4]]}]}"#,
+        ] {
+            let g = Shape::parse(s).unwrap();
+            let b = g.bytes();
+            assert_eq!(Shape::from_bytes(&b).unwrap().json(), s);
+            assert!(s.contains(&format!("{{\"type\":\"{}\"", g.type_name())));
+            // (Cut short, it's none; nor is anything else.)
+            assert!((0..b.len()).all(|n| Shape::from_bytes(&b[..n]).is_none()));
+        }
+        assert!(Shape::from_bytes(b"{}").is_none() && Shape::from_bytes(&[]).is_none());
     }
 }

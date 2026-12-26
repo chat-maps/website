@@ -98,13 +98,13 @@ pub fn unquote(s: &str) -> String {
     let q = &s[..1];
     s.get(1..s.len() - 1).unwrap_or("").replace(&q.repeat(2), q)
 }
-fn is_word(k: Option<&Token>, ws: &[&str]) -> bool {
+pub fn is_word(k: Option<&Token>, ws: &[&str]) -> bool {
     k.is_some_and(|k| k.t == K::Word && ws.iter().any(|w| w.eq_ignore_ascii_case(k.s)))
 }
 fn is(k: Option<&Token>, s: &str) -> bool {
     k.is_some_and(|k| k.s == s)
 }
-fn is_name(k: Option<&Token>) -> bool {
+pub fn is_name(k: Option<&Token>) -> bool {
     k.is_some_and(|k| matches!(k.t, K::Word | K::Ident))
 }
 fn is_tags(k: Option<&Token>) -> bool {
@@ -210,13 +210,13 @@ fn key_of(s: &str) -> Option<String> {
 }
 
 /// A tag's value as the SQL says it: the token after it, its key, the tags column's tokens.
-struct Value {
-    end: usize,
-    key: Option<String>,
-    from: usize,
-    to: usize,
+pub struct Value {
+    pub end: usize,
+    pub key: Option<String>,
+    pub from: usize,
+    pub to: usize,
 }
-fn tag_value(ks: &[Token], i: usize) -> Option<Value> {
+pub fn tag_value(ks: &[Token], i: usize) -> Option<Value> {
     if is(ks.get(i), "(") {
         let e = tag_value(ks, i + 1)?;
         return is(ks.get(e.end), ")").then(|| Value { end: e.end + 1, ..e });
@@ -354,6 +354,7 @@ fn closes(ks: &[Token], i: usize) -> Option<usize> {
 }
 
 /// A where's or an on's own conditions, and'd at its top: token spans, and the bracket each is in.
+/// (With an or beside its ands, it's one: a or b and c is a or (b and c).)
 fn conditions(ks: &[Token]) -> Vec<(usize, usize, Option<usize>)> {
     let (mut open, mut scope_at) = (Vec::new(), Vec::new());
     for (i, k) in ks.iter().enumerate() {
@@ -370,6 +371,7 @@ fn conditions(ks: &[Token]) -> Vec<(usize, usize, Option<usize>)> {
             continue;
         }
         let (mut depth, mut between, mut from, mut j) = (0, 0, i + 1, i + 1);
+        let (first, mut or) = (out.len(), false);
         while j < ks.len() {
             let k = &ks[j];
             if opens(k) {
@@ -382,6 +384,8 @@ fn conditions(ks: &[Token]) -> Vec<(usize, usize, Option<usize>)> {
             } else if depth == 0 {
                 if clause_ends(k) {
                     break;
+                } else if is_word(Some(k), &["or"]) {
+                    or = true;
                 } else if is_word(Some(k), &["between"]) {
                     between += 1;
                 } else if is_word(Some(k), &["and"]) {
@@ -394,6 +398,10 @@ fn conditions(ks: &[Token]) -> Vec<(usize, usize, Option<usize>)> {
                 }
             }
             j += 1;
+        }
+        if or {
+            out.truncate(first);
+            from = i + 1;
         }
         out.push((from, j, scope_at[i]));
     }
@@ -552,6 +560,43 @@ fn place_test<'a>(sql: &str, ks: &[Token<'a>], a: usize, b: usize) -> Option<(St
     let whole = is_word(ks.get(a), &["within", "intersects"]) && is(ks.get(a + 1), "(") && is(ks.get(b - 1), ")") && is(ks.get(b - 3), ",") && matches!(ks[b - 2].t, K::Str | K::Param);
     let named = n == 6 || n == 8 && is_name(ks.get(a + 2)) && is(ks.get(a + 3), ".");
     (whole && named && is_word(Some(of), &[arg])).then(|| (format!("{}{col}", &sql[ks[a + 2].at..of.at]), ks[b - 2].s))
+}
+/// Each condition that's only an or of places, within(geom, 'A') or within(geom, 'B'), as one place:
+/// _place = '["A","B"]' (Engine::outline's). Else SQLite reads each's rows, and keeps the ids of
+/// all of them to tell those in two.
+pub fn places_as_one(sql: &str) -> String {
+    let ks = tokens(sql);
+    let (mut out, mut from, mut done) = (String::new(), 0, HashSet::new());
+    for (a, b, scope) in conditions(&ks) {
+        let (mut parts, mut d, mut at) = (Vec::new(), 0, a);
+        for k in a..b {
+            d += opens(&ks[k]) as i32 - shuts(&ks[k]) as i32;
+            if d == 0 && is_word(ks.get(k), &["or"]) {
+                parts.push((at, k));
+                at = k + 1;
+            }
+        }
+        if parts.is_empty() {
+            continue;
+        }
+        parts.push((at, b));
+        // (Each a name or an id: a shape, or a circle, is asked for as it is.)
+        let each: Option<Vec<(String, String)>> = parts.into_iter().map(|(x, y)| {
+            let (x, y) = unwrapped(&ks, x, y);
+            let (col, place) = place_test(sql, &ks, x, y)?;
+            let place = place.starts_with('\'').then(|| unquote(place))?;
+            (col.ends_with("_place") && !place.trim_start().starts_with(['{', '['])).then_some((col, place))
+        }).collect();
+        let Some(each) = each else { continue };
+        let col = &each[0].0;
+        if each.iter().any(|e| e.0 != *col) || !is_ours(&ks, a, scope, col) || !done.insert((scope, col.clone())) {
+            continue;
+        }
+        let places: Vec<&String> = each.iter().map(|e| &e.1).collect();
+        out += &format!("{}{col} = {}", &sql[from..ks[a].at], lit(&serde_json::to_string(&places).unwrap_or_default()));
+        from = ks[b - 1].end;
+    }
+    out + &sql[from..]
 }
 /// Whether a column of a condition's ("tags", "p.tags") is of pois or junctions, which have _tag and
 /// _place. (Else SQLite takes them for those of a select it's in: other rows' altogether.)
@@ -775,6 +820,47 @@ mod tests {
             assert_eq!(simplify_as_handed(q).as_deref(), to, "{q}");
         }
     }
+
+    #[test]
+    fn an_or_beside_an_and_is_not_split_by_it() {
+        const OR: &str = "tags ->> 'a' = 'b' or tags ->> 'a' = 'c'";
+        for (q, split) in [
+            (format!("select 1 from pois where {OR} and lat > 1"), false),
+            (format!("select 1 from pois where lat > 1 and {OR}"), false),
+            (format!("select 1 from pois where lat between 1 and 2 and {OR}"), false),
+            (format!("select 1 from x join pois on {OR} and lat > 1 where x.a = 1"), false),
+            (format!("select 1 from pois where ({OR}) and lat > 1"), true),
+            (format!("select 1 from pois where {OR}"), true),
+            (format!("select 1 from x join pois on {OR} where x.a = 1 and x.b = 2"), true),
+        ] {
+            assert_eq!(tag_tests_as_tag_col(&q, true).contains("_tag in"), split, "{q}");
+        }
+    }
+
+    #[test]
+    fn an_or_of_places_is_one_place() {
+        for (q, to) in [
+            ("select 1 from pois where within(geom, 'A') or within(geom, 'B''s')", "select 1 from pois where _place = '[\"A\",\"B''s\"]'"),
+            ("select 1 from pois p where (within(p.geom, 'A') or (within(p.geom, 'r5'))) and lat > 3", "select 1 from pois p where (p._place = '[\"A\",\"r5\"]') and lat > 3"),
+        ] {
+            assert_eq!(places_as_one(q), to);
+        }
+        for q in [
+            "select 1 from pois where within(geom, 'A')",
+            "select 1 from pois where within(geom, 'A') or lat > 3",
+            "select 1 from pois where within(geom, 'A') or within(geom, :b)",
+            "select 1 from pois where within(geom, 'A') or within(geom, '{\"type\":\"Point\"}')",
+            "select 1 from pois where within(geom, 'A') or intersects(shape, 'B')",
+            "select 1 from pois where not within(geom, 'A') or within(geom, 'B')",
+            "select 1 from pois where within(geom, 'A') or within(geom, 'B') and lat > 3",
+            "select 1 from names where within(geom, 'A') or within(geom, 'B')",
+            "select 1 from pois a, pois b where within(a.geom, 'A') or within(b.geom, 'B')",
+            "select within(geom, 'A') or within(geom, 'B') from pois",
+        ] {
+            assert_eq!(places_as_one(q), q);
+        }
+    }
+
     #[test]
     fn shapes_only_handed_back() {
         for q in ["select * from pois where osm = 'r1'", "select name, shape from pois order by size_m2 desc limit 10;", "select p.name, p.shape as s, n.name from pois p join names n on n.osm = p.osm", "select name, \"shape\" x, area_m2 from pois", "select name from pois"] {

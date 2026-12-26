@@ -20,6 +20,7 @@ mod square;
 #[path = "../../goblin-rs/src/tiledec.rs"]
 pub mod tiledec;
 
+pub mod hidden;
 pub mod host;
 pub mod ids;
 #[cfg(not(target_arch = "wasm32"))]
@@ -155,6 +156,9 @@ impl Sql {
     }
 
     fn one(&self, sql: &str, params: &[(String, Value)]) -> Res<Answer> {
+        // (In one place or another: a read of both, not one of each.)
+        let places = tagsql::places_as_one(sql);
+        let sql = if places != sql && self.0.prepare(&places).is_ok() { &places } else { sql };
         // (A count of many rows, not a row at a time: but where SQLite wants to see them.)
         if let Some(sum) = tagsql::count_as_sum(sql) {
             self.2.counts.store(true, Relaxed);
@@ -182,14 +186,20 @@ impl Sql {
         let [both, col] = [true, false].map(|places| tagsql::tag_eq_as_tag_is(&tagsql::tag_tests_as_tag_col(sql, places)));
         let tries = [both, col, tagsql::tag_eq_as_tag_is(sql), sql.to_string()];
         // (And simplify(shape, …) as of the hidden _shape: its columns' names as it was written.)
-        let handed = tries.iter().filter_map(|s| Some((tagsql::simplify_as_handed(s)?, s))).find_map(|(to, s)| self.0.prepare(&to).ok().zip(self.0.prepare(s).ok()));
-        let (mut st, named_by) = match handed {
-            Some((st, was)) => (st, Some(was)),
-            None => (match tries.iter().find_map(|s| self.0.prepare(s).ok()) {
-                Some(st) => st,
-                None => self.0.prepare(sql).map_err(said)?,
-            }, None),
+        let handed = tries.iter().filter_map(|s| Some((tagsql::simplify_as_handed(s)?, s))).find_map(|(to, s)| Some((self.0.prepare(&to).ok()?, Some(self.0.prepare(s).ok()?), to)));
+        let as_is = || tries.iter().find_map(|s| Some((self.0.prepare(s).ok()?, None, s.clone())));
+        let (mut st, named_by, asked) = match handed.or_else(as_is) {
+            Some(st) => st,
+            None => (self.0.prepare(sql).map_err(said)?, None, sql.to_string()),
         };
+        let columns: Vec<String> = named_by.as_ref().unwrap_or(&st).column_names().into_iter().map(String::from).collect();
+        // (What it asks of tags and shapes, with no JSON between: hidden.rs. Its columns called as they were.)
+        if let Some((sql, keys)) = hidden::hidden(&asked) {
+            if let Some(quick) = self.0.prepare(&sql).ok().filter(|q| q.column_count() == columns.len()) {
+                self.2.keys(keys);
+                st = quick;
+            }
+        }
         // (Each given a value, by name: one that has none would be null, and find nothing.)
         let named: Vec<String> = (1..=st.parameter_count()).map(|i| st.parameter_name(i).unwrap_or("?").to_string()).collect();
         if let Some(n) = named.iter().find(|n| !n.starts_with(':')) {
@@ -205,7 +215,6 @@ impl Sql {
         if !missing.is_empty() {
             return Err(format!("no value for {}", missing.join(", ")));
         }
-        let columns: Vec<String> = named_by.as_ref().unwrap_or(&st).column_names().into_iter().map(String::from).collect();
         let n = columns.len();
         let mut out = Vec::new();
         let mut rows = st.raw_query();
