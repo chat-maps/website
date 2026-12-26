@@ -12,8 +12,9 @@ use crate::names::Names;
 use crate::outline;
 use crate::shapes::{list, metres, num, Place, Shape as Any};
 use crate::places::Index as Places;
-use crate::tiledec::{self, Geom, Links};
-use crate::tiles::{Big, plain, Area, Data, Row, Tag, Want};
+use crate::outline::Square;
+use crate::tiledec::{self, Geom, Links, Rec};
+use crate::tiles::{box_of, Big, plain, Area, Data, Row, Tag, Want};
 use crate::vtab::{binary, bounds, placed, with_number, caught, each_in, result_error, result_said, result_text, take_in, text, Bounds, Ctx, Value, EQ, HAS_TAG, INTERSECTS, LIKE, WITHIN};
 use crate::junctions::Junctions;
 use crate::named::Which;
@@ -329,13 +330,13 @@ impl Engine {
     }
 
     /// The first asking of what's too much to hold, or None.
-    fn scan(&self, tags: &[Tag], by: &Option<String>, bbox: Option<[f64; 4]>, place: &Option<String>) -> Res<Option<(Scan, Key)>> {
-        let key: Key = (tags.to_vec(), bbox.map(|b| b.map(f64::to_bits)), place.clone(), None);
+    fn scan(&self, tags: &[Tag], by: &Option<String>, bbox: Option<[f64; 4]>, place: &Option<String>, reach: &Option<String>) -> Res<Option<(Scan, Key)>> {
+        let key: Key = (tags.to_vec(), bbox.map(|b| b.map(f64::to_bits)), place.clone(), reach.clone());
         if self.kept.has(&key) || self.scanned.lock().unwrap().iter().any(|k| k.0 == key) {
             return Ok(None);
         }
-        let (b, o) = self.within(bbox, place.as_deref())?;
-        let scan = Scan::new(self.data()?, tags.to_vec(), by.clone(), Area { bbox: Area::round(b), outline: o, ring: false }, b)?;
+        let Some((area, b)) = self.area(bbox, place, reach)? else { return Ok(None) };
+        let scan = Scan::new(self.data()?, tags.to_vec(), by.clone(), area, b)?;
         Ok(scan.map(|s| {
             self.scanned.lock().unwrap().push((key.clone(), false));
             (s, key)
@@ -343,11 +344,26 @@ impl Engine {
     }
     /// The same place's scan, of only the rows a test of the name may let through: None, all of
     /// one the tag index or the copy has, or few tiles' (as the scan they'd be of was).
-    fn scan_named(&self, tags: &[Tag], by: &Option<String>, bbox: Option<[f64; 4]>, place: &Option<String>, want: Want) -> Res<Option<Scan>> {
+    fn scan_named(&self, tags: &[Tag], by: &Option<String>, bbox: Option<[f64; 4]>, (place, reach): (&Option<String>, &Option<String>), want: Want) -> Res<Option<Scan>> {
         let mut tags = tags.to_vec();
         tags.push(Tag { key: "name".into(), want });
+        let Some((area, b)) = self.area(bbox, place, reach)? else { return Ok(None) };
+        Scan::new(self.data()?, tags, by.clone(), area, b)
+    }
+    /// Where a scan's rows are, and the box of their points. None: in a place and reaching another.
+    fn area(&self, bbox: Option<[f64; 4]>, place: &Option<String>, reach: &Option<String>) -> Res<Option<(Area, [f64; 4])>> {
         let (b, o) = self.within(bbox, place.as_deref())?;
-        Scan::new(self.data()?, tags, by.clone(), Area { bbox: Area::round(b), outline: o, ring: false }, b)
+        Ok(match reach {
+            None => Some((Area { bbox: Area::round(b), outline: o, ring: false }, b)),
+            Some(_) if o.is_some() => None,
+            Some(p) => {
+                let to = self.reached(p)?;
+                Some((Area { bbox: to.bbox, outline: Some(to), ring: true }, b))
+            }
+        })
+    }
+    fn reached(&self, place: &str) -> Res<Arc<Place>> {
+        self.outline(place).map_err(|e| e.replacen("within:", "intersects:", 1))
     }
     /// A Scan at its end: of few enough rows, the next query to ask the same keeps them.
     fn gone_through(&self, (scan, key): &(Scan, Key)) {
@@ -420,7 +436,7 @@ impl Engine {
             return Ok(found);
         }
         let (b, o) = self.within(bbox, key.2.as_deref())?;
-        let to = key.3.as_deref().map(|p| self.outline(p).map_err(|e| e.replacen("within:", "intersects:", 1))).transpose()?;
+        let to = key.3.as_deref().map(|p| self.reached(p)).transpose()?;
         let area = match &to {
             Some(t) => Area { bbox: t.bbox, outline: Some(t.clone()), ring: true },
             None => Area { bbox: Area::round(b), outline: o.clone(), ring: false },
@@ -440,36 +456,51 @@ impl Engine {
     }
 
     /// Those of the rows whose shapes meet a place; with no shape, whose points are in it.
-    fn reaching(&self, rows: Vec<Row>, place: &Place) -> Res<Vec<Row>> {
+    pub fn reaching(&self, rows: Vec<Row>, place: &Place) -> Res<Vec<Row>> {
         use rayon::prelude::*;
         self.data()?.bigs_ahead(&rows)?;
         let hit = rows.par_iter().map(|r| {
-            let at = [r.x as f64 / 1e7, r.y as f64 / 1e7];
-            Ok(match self.shape(r)? {
-                Some(g) => any_of(g.geom()).is_some_and(|g| place.meets(&g)),
-                None if r.rec().t == 0 => place.meets(&Any::Point(at)),
-                None => place.has(at),
-            })
+            // (Most by a point of theirs, in it; or by their boxes, no edge of it near.)
+            if let (Some(g), None) = (&r.rec().g, &r.huge) {
+                if first_of(g).is_some_and(|p| place.has(p.map(|v| crate::jsmath::round(v * 1e7) / 1e7))) {
+                    return Ok(true);
+                }
+                if box_of(r.rec()).is_some_and(|b| b[0] <= b[2] && place.told(&b) == Square::None) {
+                    return Ok(false);
+                }
+            }
+            self.reaches(r.rec(), r.huge.as_ref(), [r.x as f64 / 1e7, r.y as f64 / 1e7], place)
         }).collect::<Res<Vec<bool>>>()?;
         Ok(rows.into_iter().zip(hit).filter(|r| r.1).map(|r| r.0).collect())
     }
+    /// Whether a record's shape meets a place; with none, whether its point is in it.
+    pub fn reaches(&self, rec: &Rec, huge: Option<&Arc<Vec<Big>>>, at: Pt, place: &Place) -> Res<bool> {
+        let left = huge.is_some_and(|h| h.is_empty());
+        let read = self.apart(rec, huge)?;
+        Ok(match read.as_ref().or(rec.g.as_ref()).or(rec.o.as_ref()).filter(|_| !left) {
+            Some(g) => any_of(g).is_some_and(|g| place.meets(&g)),
+            None if rec.t == 0 => place.meets(&Any::Point(at)),
+            None => place.has(at),
+        })
+    }
 
+    /// A record's shape kept apart, read now: a huge one, or its outline. None: there's none.
+    fn apart(&self, rec: &Rec, huge: Option<&Arc<Vec<Big>>>) -> Res<Option<Geom>> {
+        let Some(h) = huge.filter(|h| !h.is_empty()) else { return Ok(None) };
+        match self.data()?.big(h, b'g')? {
+            None if rec.g.is_none() => self.data()?.big(h, b'o'),
+            g => Ok(g),
+        }
+    }
     /// A row's shape, read now if it's kept apart. None: it has only a point.
     pub fn shape(&self, r: &Row) -> Res<Option<Shape<'_>>> {
         let rec = r.rec();
-        if let Some(h) = &r.huge {
-            // (One a region's cut hasn't: null.)
-            if h.is_empty() {
-                return Ok(None);
-            }
-            if let Some(g) = self.data()?.big(h, b'g')? {
-                return Ok(Some(Shape::Read(Box::new(g))));
-            }
-            if rec.g.is_none() {
-                if let Some(g) = self.data()?.big(h, b'o')? {
-                    return Ok(Some(Shape::Read(Box::new(g))));
-                }
-            }
+        // (One a region's cut hasn't: null.)
+        if r.huge.as_ref().is_some_and(|h| h.is_empty()) {
+            return Ok(None);
+        }
+        if let Some(g) = self.apart(rec, r.huge.as_ref())? {
+            return Ok(Some(Shape::Read(Box::new(g))));
         }
         // (A relation the build could make no shape of, as its members don't close: none, its
         // point its geom, #1090.)
@@ -534,6 +565,16 @@ fn is_osm(s: &str) -> bool {
     s.len() > 1 && s.starts_with(['n', 'w', 'r']) && s[1..].bytes().all(|b| b.is_ascii_digit())
 }
 
+/// A point of a shape's: of an area's, its outside's.
+fn first_of(g: &Geom) -> Option<Pt> {
+    match g {
+        Geom::Point(p) => Some(*p),
+        Geom::Line(_, l) => l.first().copied(),
+        Geom::Lines(_, l) => l.first()?.first().copied(),
+        Geom::Polygons(l) => l.first()?.first()?.first().copied(),
+        Geom::Collection(_) => None,
+    }
+}
 /// A row's shape as shapes.rs has them, its numbers as the shape column's.
 fn any_of(g: &Geom) -> Option<Any> {
     Some(match g {
@@ -929,12 +970,12 @@ fn read(e: &'static Engine, c: &mut Cursor, each: Vec<(Vec<Tag>, Option<String>)
         c.settle();
         return Ok(());
     }
-    if let ([(tags, by)], None) = (&each[..], &reach) {
-        if let Some(mut s) = e.scan(tags, by, bbox, &place)? {
+    if let [(tags, by)] = &each[..] {
+        if let Some(mut s) = e.scan(tags, by, bbox, &place, &reach)? {
             // (Those with another name, or none, not made for SQLite to pass over. This once: the
             // next name of a join's is found among the rows, kept. So its key says nothing of them.)
             if let Some(want) = name.clone().map(Want::Is).or(has_name.then_some(Want::Any)) {
-                if let Some(named) = e.scan_named(tags, by, bbox, &place, want)? {
+                if let Some(named) = e.scan_named(tags, by, bbox, (&place, &reach), want)? {
                     s.0 = named;
                     s.1 .0.push(Tag { key: "name".into(), want: Want::Part(String::new()) });
                 }
