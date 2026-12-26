@@ -3,6 +3,7 @@
 //! dropped before the next. A row is its id alone till the query asks for a column that takes
 //! more: then its tags, or its shape too, are made, and the batches after come with them.
 use crate::table::Engine;
+use crate::outline::Square;
 use crate::tiledec::{self, Id};
 use crate::tiles::{has, rows_of, Area, Bigs, Data, Row, Tag, TileAt};
 use crate::{geometry, Res};
@@ -55,6 +56,66 @@ struct Part {
 const SHARDS: usize = 64;
 /// Cells in from a box's edge that are sure to be in it (a tile's is rounded, and a label's point).
 const EDGE: i64 = 8;
+/// A tile's width in squares of its grid (Judge).
+const SQUARES: i64 = 32;
+
+/// What a record's box of cells says of it.
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Fits {
+    Yes,
+    No,
+    /// To be read, to tell.
+    Maybe,
+}
+/// A tile's records told by their boxes alone, where they can be: in what's asked for, or not.
+struct Judge {
+    /// The box asked for.
+    most: [i64; 4],
+    /// The place's squares, if there's one: a grid from its south-west cell, 1 << shift cells a
+    /// square, nx to a row; as wide again as the tile on each side (a shape reaches past it).
+    grid: Option<([i64; 2], u32, i64, Vec<Square>)>,
+    unknown: bool,
+}
+impl Judge {
+    fn new(area: &Area, p: &[f64; 4], tile: &[f64; 4]) -> Judge {
+        let cells = |b: &[f64; 4]| { let ((w, s), (e, n)) = (geometry::cell(&[b[0], b[1]]), geometry::cell(&[b[2], b[3]])); [w, s, e, n] };
+        let a = &area.bbox;
+        let most = cells(&[a[0].max(p[0]), a[1].max(p[1]), a[2].min(p[2]), a[3].min(p[3])]);
+        let Some(o) = &area.outline else { return Judge { most, grid: None, unknown: false } };
+        let tile = cells(tile);
+        let (w, h) = ((tile[2] - tile[0]).max(1), (tile[3] - tile[1]).max(1));
+        let shift = ((w / SQUARES).max(1) as u64).ilog2();
+        let from = [tile[0] - w, tile[1] - h];
+        let lines = |n: i64| (3 * n >> shift) + 1;
+        let (nx, ny) = (lines(w), lines(h));
+        let xs: Vec<f64> = (0..=nx).map(|i| geometry::from_cell(from[0] + (i << shift), 0)[0]).collect();
+        let ys: Vec<f64> = (0..=ny).map(|i| geometry::from_cell(0, from[1] + (i << shift))[1]).collect();
+        let grid = o.squares(&xs, &ys).map(|s| (from, shift, nx, s));
+        Judge { most, unknown: grid.is_none(), grid }
+    }
+    fn fits(&self, b: Option<[i64; 4]>) -> Fits {
+        let (Some(b), m) = (b, &self.most) else { return Fits::Maybe };
+        let b = [b[0] - EDGE, b[1] - EDGE, b[2] + EDGE, b[3] + EDGE];
+        if b[0] > m[2] || b[1] > m[3] || b[2] < m[0] || b[3] < m[1] {
+            return Fits::No;
+        }
+        let boxed = b[0] >= m[0] && b[1] >= m[1] && b[2] <= m[2] && b[3] <= m[3];
+        let Some((from, shift, nx, squares)) = &self.grid else { return if boxed && !self.unknown { Fits::Yes } else { Fits::Maybe } };
+        let [x0, y0, x1, y1] = [b[0] - from[0], b[1] - from[1], b[2] - from[0], b[3] - from[1]].map(|v| v >> shift);
+        if x0 < 0 || y0 < 0 || x1 >= *nx || y1 >= squares.len() as i64 / nx {
+            return Fits::Maybe;
+        }
+        let first = squares[(y0 * nx + x0) as usize];
+        if first == Square::Some || (x0, y0) != (x1, y1) && (y0..=y1).any(|y| squares[(y * nx + x0) as usize..=(y * nx + x1) as usize].iter().any(|s| *s != first)) {
+            return Fits::Maybe;
+        }
+        match first {
+            Square::None => Fits::No,
+            _ if boxed => Fits::Yes,
+            _ => Fits::Maybe,
+        }
+    }
+}
 
 impl Part {
     /// Its records at these places among the tile's, in order.
@@ -92,6 +153,13 @@ impl Scan {
     }
     pub fn step(&mut self) {
         self.i += 1;
+    }
+    /// How many rows there are from here on before settle next has to be asked; and past them.
+    pub fn left(&self) -> usize {
+        self.parts[self.part].ids.len() - self.i
+    }
+    pub fn pass(&mut self) {
+        self.i = self.parts[self.part].ids.len();
     }
     /// On to a row that's there, reading more if need be.
     pub fn settle(&mut self, e: &'static Engine) -> Res<()> {
@@ -155,7 +223,9 @@ impl Reader {
         // (Few to begin with: a limit may end it, and ids alone may not do.)
         let tiles = &self.tiles[self.next..self.tiles.len().min(self.next + self.most)];
         let s = &*self;
-        let mut parts: Vec<Part> = d.parts_of(tiles, &s.tags, &s.area)?.into_par_iter().map(|(i, bigs, raw)| s.read(&tiles[i], bigs, raw)).collect();
+        let raws = d.parts_of(tiles, &s.tags, &s.area)?;
+        let judges: Vec<Judge> = tiles.par_iter().map(|t| Judge::new(&s.area, &s.points, &t.bbox)).collect();
+        let mut parts: Vec<Part> = raws.into_par_iter().map(|(i, bigs, raw)| s.read(&judges[i], bigs, raw)).collect();
         s.once(&mut parts);
         self.next += tiles.len();
         self.most = (self.most * 2).min(4 * rayon::current_num_threads()).max(8);
@@ -164,47 +234,27 @@ impl Reader {
         Ok(parts)
     }
 
-    /// A part's ids, of those wanted; its rows, where they had to be made to tell, or will be asked for.
-    fn read(&self, tile: &TileAt, bigs: Arc<Bigs>, raw: Vec<u8>) -> Part {
+    /// A part's ids, of those wanted; its rows too, if they'll be asked for.
+    fn read(&self, judge: &Judge, bigs: Arc<Bigs>, raw: Vec<u8>) -> Part {
         let mut p = Part { raw, bigs, ids: Vec::new(), rows: Vec::new(), made: Made::Ids };
         let fits = |r: &Row| r.fits(&self.area.bbox, &self.points) && self.area.outline.as_ref().is_none_or(|o| o.has([r.x as f64 / 1e7, r.y as f64 / 1e7]));
-        let Some(safe) = self.inside(&tile.bbox).filter(|_| self.made != Made::All) else {
+        if self.made == Made::All {
             p.rows = rows_of(&p.raw, &self.tags, &p.bigs, &self.area.bbox, &self.points).into_iter().filter(fits).collect();
             p.ids = p.rows.iter().map(|r| Id { t: r.rec().t, id: r.rec().id, at: u32::MAX }).collect();
             p.made = Made::All;
             return p;
-        };
-        let got = tiledec::ids(&p.raw, self.tags.is_empty(), &has(&self.tags), &safe);
-        // (Those that may be past the tile's edge: by where they are.)
-        let unsure: Vec<Id> = got.iter().filter(|g| !g.1).map(|g| g.0).collect();
+        }
+        let got = tiledec::ids(&p.raw, self.tags.is_empty(), &has(&self.tags), |b| judge.fits(b));
+        // (Those their boxes don't tell of: by where they are.)
+        let unsure: Vec<Id> = got.iter().filter(|g| g.1 == Fits::Maybe).map(|g| g.0).collect();
         let mut fit = Vec::new();
         if !unsure.is_empty() {
             let tile = Arc::new(p.at(&unsure, true));
             fit = (0..tile.recs.len()).map(|at| Row::of(&tile, at, &p.bigs).is_some_and(|r| fits(&r))).collect();
         }
         let mut fit = fit.into_iter();
-        p.ids = got.into_iter().filter(|g| g.1 || fit.next().unwrap_or(false)).map(|g| g.0).collect();
+        p.ids = got.into_iter().filter(|g| g.1 == Fits::Yes || g.1 == Fits::Maybe && fit.next().unwrap_or(false)).map(|g| g.0).collect();
         p
-    }
-
-    /// If all of a tile is wanted: a box of cells that are, wider than the tile where what's round
-    /// it is wanted too (a shape reaches past its tile), but for those at the edge of what is.
-    fn inside(&self, b: &[f64; 4]) -> Option<[i64; 4]> {
-        let (a, p) = (&self.area.bbox, &self.points);
-        let most = [a[0].max(p[0]), a[1].max(p[1]), a[2].min(p[2]), a[3].min(p[3])];
-        if b[0] < most[0] || b[1] < most[1] || b[2] > most[2] || b[3] > most[3] {
-            return None;
-        }
-        let safe = match &self.area.outline {
-            None => most,
-            Some(o) => {
-                let (w, h) = (b[2] - b[0], b[3] - b[1]);
-                let wide = [(b[0] - w).max(most[0]), (b[1] - h).max(most[1]), (b[2] + w).min(most[2]), (b[3] + h).min(most[3])];
-                [wide, *b].into_iter().find(|b| o.holds(b))?
-            }
-        };
-        let ((w, s), (e, n)) = (geometry::cell(&[safe[0], safe[1]]), geometry::cell(&[safe[2], safe[3]]));
-        Some([w + EDGE, s + EDGE, e - EDGE, n - EDGE])
     }
 
     /// Without those there've been: the first of each stays.
@@ -240,5 +290,46 @@ impl Reader {
             let mut n = 0..;
             p.rows.retain(|_| !gone.contains(&n.next().unwrap()));
         });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::shapes::{Place, Shape};
+
+    #[test]
+    fn a_box_of_cells_told_is_as_its_points_are() {
+        // (A diamond with a hole, and tiles over its edges, its hole and past it.)
+        let rings = vec![vec![[-80.0, 43.0], [-79.0, 44.0], [-80.0, 45.0], [-81.0, 44.0], [-80.0, 43.0]], vec![[-80.1, 43.9], [-79.9, 43.9], [-79.9, 44.1], [-80.1, 44.1], [-80.1, 43.9]]];
+        let place = Arc::new(Place::new(Shape::Polygon(rings)).unwrap());
+        let points = [-80.6, 43.2, -70.0, 50.0];
+        let mut told = [0; 3];
+        for outline in [None, Some(place)] {
+            let area = Area { bbox: Area::round(points), outline, ring: false };
+            for (x, y) in (0..12).flat_map(|x| (0..12).map(move |y| (x, y))) {
+                let (x, y) = (-81.2 + x as f64 * 0.2, 42.9 + y as f64 * 0.2);
+                let tile = [x, y, x + 0.2, y + 0.2];
+                let judge = Judge::new(&area, &points, &tile);
+                let (w, s) = geometry::cell(&[x, y]);
+                for i in 0..400i64 {
+                    // (Boxes of many sizes, some past the tile.)
+                    let (dx, dy, size) = (i * 7919 % 50_000 - 5_000, i * 104_729 % 60_000 - 5_000, 1 << (i % 15));
+                    let b = [w + dx, s + dy, w + dx + size, s + dy + size];
+                    let fits = judge.fits(Some(b));
+                    told[fits as usize] += 1;
+                    let is = |x: i64, y: i64| {
+                        let p = geometry::from_cell(x, y);
+                        p[0] >= points[0] && p[1] >= points[1] && p[0] <= points[2] && p[1] <= points[3] && area.outline.as_ref().is_none_or(|o| o.has(p))
+                    };
+                    for (x, y) in [(b[0], b[1]), (b[2], b[1]), (b[0], b[3]), (b[2], b[3]), (b[0] + size / 2, b[1] + size / 2)] {
+                        assert!(fits == Fits::Maybe || (fits == Fits::Yes) == is(x, y), "{b:?} {fits:?}");
+                    }
+                }
+                assert_eq!(judge.fits(None), Fits::Maybe);
+            }
+        }
+        // (Most of them, by their boxes alone.)
+        assert!(told[0] > 30_000 && told[1] > 30_000 && told[2] < 30_000, "{told:?}");
     }
 }

@@ -29,6 +29,10 @@ pub trait Table: Copy + 'static {
     fn next(self, e: &'static Engine, c: &mut Self::Cursor) -> Res<()>;
     fn eof(self, c: &Self::Cursor) -> bool;
     fn rowid(self, c: &Self::Cursor) -> i64;
+    /// How many rows the one it's at stands for.
+    fn stands_for(self, _: &Self::Cursor) -> u64 {
+        1
+    }
     /// # Safety
     /// SQLite's xColumn's.
     unsafe fn column(self, e: &'static Engine, c: &mut Self::Cursor, ctx: Ctx, col: c_int) -> Res<()>;
@@ -221,7 +225,10 @@ unsafe extern "C" fn eof<T: Table>(cur: *mut ffi::sqlite3_vtab_cursor) -> c_int 
     let (of, c) = both::<T>(cur);
     // (Asked once a row.)
     let done = of.t.eof(c);
-    (*(cur as *mut Cur<T::Cursor>)).rows += !done as u64;
+    if !done {
+        let n = of.t.stands_for(c);
+        (*(cur as *mut Cur<T::Cursor>)).rows += n;
+    }
     done as c_int
 }
 unsafe extern "C" fn rowid<T: Table>(cur: *mut ffi::sqlite3_vtab_cursor, out: *mut i64) -> c_int {

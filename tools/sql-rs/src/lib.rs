@@ -48,6 +48,7 @@ pub mod tiles;
 pub mod unpack;
 mod vtab;
 
+use std::sync::atomic::Ordering::Relaxed;
 use rusqlite::types::Value;
 
 pub type Res<T> = Result<T, String>;
@@ -129,6 +130,20 @@ impl Sql {
     }
 
     fn one(&self, sql: &str, params: &[(String, Value)]) -> Res<Answer> {
+        // (A count of many rows, not a row at a time: but where SQLite wants to see them.)
+        if let Some(sum) = tagsql::count_as_sum(sql) {
+            self.2.counts.store(true, Relaxed);
+            let a = self.asked_as(&sum, params);
+            self.2.counts.store(false, Relaxed);
+            match a {
+                Ok(a) => return Ok(Answer { columns: self.0.prepare(sql).map_err(|e| e.to_string())?.column_names().into_iter().map(String::from).collect(), ..a }),
+                Err(e) if e != table::EACH => return Err(e),
+                Err(_) => self.2.starts(sql),
+            }
+        }
+        self.asked_as(sql, params)
+    }
+    fn asked_as(&self, sql: &str, params: &[(String, Value)]) -> Res<Answer> {
         let said = |e: rusqlite::Error| {
             match e {
                 rusqlite::Error::SqliteFailure(_, Some(m)) => m,

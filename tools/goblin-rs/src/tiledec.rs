@@ -147,7 +147,12 @@ impl Rd<'_> {
     }
     #[inline]
     fn uv(&mut self) -> u64 {
-        let (mut v, mut s) = (0u64, 0u32);
+        // (Most are of a byte or two.)
+        let c = self.u8();
+        if c & 128 == 0 {
+            return c as u64;
+        }
+        let (mut v, mut s) = ((c & 127) as u64, 7u32);
         loop {
             let c = self.u8();
             v |= ((c & 127) as u64) << s;
@@ -160,7 +165,7 @@ impl Rd<'_> {
     #[inline]
     fn sv(&mut self) -> i64 {
         let v = self.uv();
-        if v % 2 == 1 { -(((v - 1) / 2) as i64) - 1 } else { (v / 2) as i64 }
+        (v >> 1) as i64 ^ -((v & 1) as i64)
     }
 }
 
@@ -471,11 +476,11 @@ pub struct Id {
     pub at: u32,
 }
 
-/// A tile's records with the tags, as ids alone, where all that's asked is which are in an area
-/// that `safe` (a box of cells) is inside: nothing made of their tags or shapes. Those whose
-/// coordinates may leave it (or that have none) aren't sure: to be read as decode does.
+/// A tile's records with the tags, as ids alone, where all that's asked is which are in an area:
+/// nothing made of their tags or shapes. Each with what `of` says of the box of cells it's in
+/// (None: it has no coordinates).
 #[cfg(feature = "one-query")]
-pub fn ids(bytes: &[u8], all: bool, keep: &dyn Fn(&[String], &[(u32, Val)]) -> bool, safe: &[i64; 4]) -> Vec<(Id, bool)> {
+pub fn ids<T>(bytes: &[u8], all: bool, keep: &dyn Fn(&[String], &[(u32, Val)]) -> bool, of: impl Fn(Option<[i64; 4]>) -> T) -> Vec<(Id, T)> {
     let mut h = Rd { b: bytes, p: 0 };
     let head = h.u8();
     assert!(head & KEYSETS == 0, "goblin: a tile in key sets");
@@ -555,8 +560,7 @@ pub fn ids(bytes: &[u8], all: bool, keep: &dyn Fn(&[String], &[(u32, Val)]) -> b
         }
         (cx, cy) = (r.x, r.y);
         if wanted {
-            let sure = r.b[0] <= r.b[2] && r.b[0] >= safe[0] && r.b[1] >= safe[1] && r.b[2] <= safe[2] && r.b[3] <= safe[3];
-            out.push((Id { t: t as u8, id: last_id[t], at: at as u32 }, sure));
+            out.push((Id { t: t as u8, id: last_id[t], at: at as u32 }, of((r.b[0] <= r.b[2]).then_some(r.b))));
         }
     }
     out
@@ -595,7 +599,17 @@ impl Reach {
         let u = shape.uv();
         let k = (u / 8) as usize;
         if u & 4 == 0 {
-            (0..k).for_each(|_| self.coord(coords));
+            // (Most of what a count reads: in registers, not each written back.)
+            let (mut x, mut y, [mut w, mut s, mut e, mut n]) = (self.x, self.y, self.b);
+            for i in 0..k {
+                x += coords.sv();
+                y += coords.sv();
+                if i == 0 {
+                    self.first.get_or_insert((x, y));
+                }
+                (w, s, e, n) = (w.min(x), s.min(y), e.max(x), n.max(y));
+            }
+            (self.x, self.y, self.b) = (x, y, [w, s, e, n]);
             return;
         }
         // (Square, as Coords::line reads it: no corner is further from the first than its walls

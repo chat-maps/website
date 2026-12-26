@@ -129,6 +129,30 @@ pub fn result_count(sql: &str) -> usize {
     n
 }
 
+/// A count of pois' rows as the sum of its _count, a row of which may stand for many: of SQL that is
+/// select count(1) from pois where …, with nothing in it but conditions of the functions pois
+/// takes, or None. (Not with an or, whose rows SQLite tells apart itself; and random() is a
+/// condition with no column.)
+pub fn count_as_sum(sql: &str) -> Option<String> {
+    let ks = tokens(sql);
+    let end = ks.iter().rposition(|k| k.s != ";")? + 1;
+    let ks = &ks[..end];
+    let is = |i: usize, w: &str| ks.get(i).is_some_and(|k| k.t != K::Str && k.s.eq_ignore_ascii_case(w));
+    if !(is(0, "select") && is(1, "count") && is(2, "(") && (is(3, "1") || is(3, "*")) && is(4, ")")) {
+        return None;
+    }
+    let from = if is(5, "as") { 7 } else { 5 };
+    if !(is(from, "from") && is(from + 1, "pois") && is(from + 2, "where")) {
+        return None;
+    }
+    const FUNCTIONS: &[&str] = &["within", "intersects", "has_tag", "tag_is", "and", "in", "where"];
+    const NOT: &[&str] = &["select", "or", "group", "order", "limit", "having", "window", "union", "except", "intersect", "values", "exists", "random", "case"];
+    let rest = &ks[from + 2..];
+    let odd = rest.iter().any(|k| k.s == ";" && k.t == K::Op || is_word(Some(k), NOT))
+        || rest.windows(2).any(|w| w[1].s == "(" && w[1].t == K::Op && matches!(w[0].t, K::Word | K::Ident) && !is_word(Some(&w[0]), FUNCTIONS));
+    (!odd).then(|| format!("{}coalesce(sum(_count), 0){}", &sql[..ks[1].at], &sql[ks[4].end..]))
+}
+
 /// Whether it's one select of one table that a limit may end at any row: none sorted, grouped or
 /// counted, which take them all. (SQLite says a limit only where it hands over every condition too.)
 pub fn stops_early(sql: &str) -> bool {
@@ -606,6 +630,28 @@ pub fn tag_tests_as_tag_col(sql: &str, places: bool) -> String {
 mod tests {
     use super::*;
 
+    #[test]
+    fn a_count_as_a_sum_only_where_each_row_is_just_counted() {
+        let sum = |s: &str| count_as_sum(s);
+        assert_eq!(sum("select count(1) from pois where lat > 1;").unwrap(), "select coalesce(sum(_count), 0) from pois where lat > 1;");
+        assert_eq!(sum("SELECT COUNT(*) AS n FROM pois WHERE within(geom, 'a or b') and lon between :w and 3").unwrap(), "SELECT coalesce(sum(_count), 0) AS n FROM pois WHERE within(geom, 'a or b') and lon between :w and 3");
+        for s in [
+            "select count(1) from pois",
+            "select count(name) from pois where lat > 1",
+            "select count(1), 2 from pois where lat > 1",
+            "select count(1) from pois p where lat > 1",
+            "select count(1) from pois, names where lat > 1",
+            "select count(1) from pois where lat > 1 or lon > 1",
+            "select count(1) from pois where lat > 1 and random() > 0",
+            "select count(1) from pois where lat > 1 and \"random\"() > 0",
+            "select count(1) from pois where lat > 1 group by name",
+            "select count(1) from pois where lat > (select 1)",
+            "select count(1) from pois where lat > 1 limit 0",
+            "select count(1) from pois where lat > 1; select 2",
+        ] {
+            assert_eq!(sum(s), None, "{s}");
+        }
+    }
     #[test]
     fn a_limit_ends_one_plain_select() {
         for (q, stops) in [

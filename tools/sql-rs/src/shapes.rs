@@ -3,7 +3,7 @@
 //! order is the map's JavaScript's: the same answers, to the bit.
 use crate::geometry::{polygons_area, Pt};
 use crate::jsmath::{self, hypot, round};
-use crate::outline::Outline;
+use crate::outline::{Outline, Square};
 use serde::de::{Deserialize, Deserializer, SeqAccess, Visitor};
 use std::collections::HashMap;
 use std::f64::consts::PI;
@@ -628,6 +628,21 @@ impl Place {
     /// Whether every point of a box is in it (as has() says): sure of it, or false.
     pub fn holds(&self, b: &[f64; 4]) -> bool {
         self.circle.is_none() && self.inside.iter().any(|o| o.holds(b))
+    }
+    /// How much of each square of a grid is in it (Outline's squares), or None: not known.
+    pub fn squares(&self, xs: &[f64], ys: &[f64]) -> Option<Vec<Square>> {
+        if self.circle.is_some() {
+            return None;
+        }
+        self.inside.iter().map(|o| o.squares(xs, ys)).reduce(|mut a, b| {
+            // (In any of them is in it.)
+            a.iter_mut().zip(b).for_each(|(a, b)| *a = match (*a, b) {
+                (Square::All, _) | (_, Square::All) => Square::All,
+                (Square::None, Square::None) => Square::None,
+                _ => Square::Some,
+            });
+            a
+        })
     }
     /// Its outline, as a shape: a circle's of 64 sides; None: nothing is in it, a point's or line's.
     pub fn outline(&self) -> Option<Shape> {
