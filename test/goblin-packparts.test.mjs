@@ -12,7 +12,7 @@ import { boxOf } from "../js/goblin/tilesbin.js";
 import { openGoblin } from "../js/goblin/index.js";
 import { BIG, decodeBlock } from "../js/goblin/columns.js";
 import { goblin } from "./goblin.helper.mjs";
-import { unpackSync } from "../tools/goblin/unpack.mjs";
+import { unpackSync } from "../tools/goblin/pack.mjs";
 
 const fetchIn = (out) => async (url, opts) => {
   const all = readFileSync(join(out, url.slice("base".length).split("?")[0]));

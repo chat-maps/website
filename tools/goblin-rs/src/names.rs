@@ -2277,7 +2277,7 @@ fn towns_of(chunks: &[Tile], seen: &std::sync::Mutex<FxHashSet<(String, [u64; 4]
 // power of ten), by where they are, so that a region's cut (tools/furfle) reads
 // its own few kB instead of QRank's 350 MB, and ranks as the build did. Entries (cell, Q,
 // rank), the cell a z10 one (its x << 10 | y), sorted by cell then Q, one per cell and Q,
-// in blocks of QRANK_BLOCK, each gzipped on its own: in each, unsigned LEB128 varints, per
+// in blocks of QRANK_BLOCK, each packed on its own: in each, unsigned LEB128 varints, per
 // entry its cell from the one before (the first from 0), its Q from the one before in the
 // same cell (else from 0), then its rank, a byte. index.json's qrank: { file, zoom,
 // entries, blocks: [[first cell, last cell, offset, bytes, entries], …] }.
@@ -2305,13 +2305,13 @@ fn write_qrank_cells(out: &str, mut list: Vec<(u32, u32, u8)>) -> String {
             b.push(rank);
             (cell, q) = (k, id);
         }
-        (c[0].0, c[c.len() - 1].0, crate::gzip::pack(&b), c.len())
+        (c[0].0, c[c.len() - 1].0, crate::pack::pack(&b), c.len())
     }).collect();
     let mut file = Vec::new();
     let mut j = format!("{{\"file\":\"qrank.bin\",\"zoom\":{QRANK_ZOOM},\"entries\":{},\"blocks\":[", list.len());
-    for (i, (first, last, gz, n)) in blocks.iter().enumerate() {
-        let _ = write!(j, "{}[{first},{last},{},{},{n}]", if i > 0 { "," } else { "" }, file.len(), gz.len());
-        file.extend_from_slice(gz);
+    for (i, (first, last, bytes, n)) in blocks.iter().enumerate() {
+        let _ = write!(j, "{}[{first},{last},{},{},{n}]", if i > 0 { "," } else { "" }, file.len(), bytes.len());
+        file.extend_from_slice(bytes);
     }
     j.push_str("]}");
     std::fs::write(format!("{out}/qrank.bin"), &file).unwrap_or_else(|e| fail(&format!("names: {out}/qrank.bin: {e}")));
@@ -2589,7 +2589,7 @@ impl Table {
         loop {
             let mut up = Vec::new();
             for chunk in list.chunks(cfg.page) {
-                let (o, n) = self.put(&crate::gzip::pack(list_json(chunk).as_bytes()), cfg);
+                let (o, n) = self.put(&crate::pack::pack(list_json(chunk).as_bytes()), cfg);
                 up.push((chunk[0].0.clone(), o, n));
             }
             list = up;
@@ -3119,8 +3119,8 @@ pub fn run(src: &str, out: &str) {
         }).collect(),
         serde_json::Value::Object(e) => {
             let file = e["file"].as_str().unwrap();
-            let gz = std::fs::read(format!("{src}/{file}")).unwrap_or_else(|e| fail(&format!("{src}/{file}: {e}")));
-            tiles_bin(&crate::gzip::unpack(&gz))
+            let packed = std::fs::read(format!("{src}/{file}")).unwrap_or_else(|e| fail(&format!("{src}/{file}: {e}")));
+            tiles_bin(&crate::pack::unpack(&packed))
         }
         _ => fail(&format!("{src}: no tiles")),
     };
@@ -3136,7 +3136,7 @@ pub fn run(src: &str, out: &str) {
         let mut at = t.offset + t.head + t.way_names;
         let mut out = Vec::new();
         for (i, &n) in t.chunks.iter().enumerate() {
-            // (poi's pieces, another theme's blocks (#724): each gzipped on its own.)
+            // (poi's pieces, another theme's blocks (#724): each packed on its own.)
             let sizes = if i == 0 { t.pieces.clone().unwrap_or_else(|| vec![n]) } else { t.blocks.get(i).filter(|b| !b.is_empty()).cloned().unwrap_or_else(|| vec![n]) };
             for m in sizes {
                 let start = at;
@@ -3144,7 +3144,7 @@ pub fn run(src: &str, out: &str) {
                 if m == 0 {
                     continue;
                 }
-                let raw = crate::gzip::unpack(&read(start, m));
+                let raw = crate::pack::unpack(&read(start, m));
                 if want(&raw) {
                     out.push(tiledec::decode(&raw, keep));
                 }
@@ -3193,12 +3193,12 @@ pub fn run(src: &str, out: &str) {
             }
             let t = &tiles[k];
             if !apart.is_empty() && t.big > 0 && t.head > 0 {
-                let head: serde_json::Value = serde_json::from_slice(&crate::gzip::unpack(&read(t.offset, t.head))).unwrap_or_else(|e| fail(&format!("names: tile {k}'s head: {e}")));
+                let head: serde_json::Value = serde_json::from_slice(&crate::pack::unpack(&read(t.offset, t.head))).unwrap_or_else(|e| fail(&format!("names: tile {k}'s head: {e}")));
                 let end = t.offset + t.head + t.way_names + t.chunks.iter().sum::<u64>();
                 for b in head["big"].as_array().map_or(&[][..], |v| v) {
                     let (Some("w"), Some(id), Some("g"), Some(len)) = (b[0].as_str(), b[1].as_u64(), b[2].as_str(), b[4].as_u64()) else { continue };
                     let Some(name) = apart.get(&id).filter(|_| !left.contains(&format!("w{id}"))) else { continue };
-                    let shape = tiledec::decode(&crate::gzip::unpack(&read(crate::themed::big_start(t.offset, end, &b[3]), len)), &|_, _| true);
+                    let shape = tiledec::decode(&crate::pack::unpack(&read(crate::themed::big_start(t.offset, end, &b[3]), len)), &|_, _| true);
                     if let Some(l) = line(shape.recs.into_iter().next().and_then(|r| r.g)) {
                         out.push((name.clone(), l));
                     }
@@ -3216,8 +3216,8 @@ pub fn run(src: &str, out: &str) {
         if t.big == 0 || t.head == 0 {
             return Vec::new();
         }
-        let gunzip = crate::gzip::unpack;
-        let head: serde_json::Value = serde_json::from_slice(&gunzip(&read(t.offset, t.head))).unwrap_or_else(|e| fail(&format!("names: tile {k}'s head: {e}")));
+        let unpack = crate::pack::unpack;
+        let head: serde_json::Value = serde_json::from_slice(&unpack(&read(t.offset, t.head))).unwrap_or_else(|e| fail(&format!("names: tile {k}'s head: {e}")));
         let end = t.offset + t.head + t.way_names + t.chunks.iter().sum::<u64>();
         // ((type, id) -> [kind, at, length, level, name], an overview over its whole shape.)
         let mut want: FxHashMap<(String, u64), (String, u64, u64, usize, String, String)> = FxHashMap::default();
@@ -3249,7 +3249,7 @@ pub fn run(src: &str, out: &str) {
             if !huge_seen.lock().unwrap().insert(key) {
                 continue;
             }
-            let shape = tiledec::decode(&gunzip(&read(at, len)), &|_, _| true);
+            let shape = tiledec::decode(&unpack(&read(at, len)), &|_, _| true);
             let refs: Vec<&Vec<Pt>> = match shape.recs.first().and_then(|r| r.g.as_ref()) {
                 Some(Geom::Lines(_, rs)) => rs.iter().collect(),
                 Some(Geom::Polygons(ps)) => ps.iter().flatten().collect(),
@@ -4146,7 +4146,7 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("q.csv.gz");
         let csv = b"Entity,QRank\nQ64,1000000\nQ3,10\n";
-        std::fs::write(&path, crate::gzip::gzip(csv)).unwrap();
+        std::fs::write(&path, crate::pack::gzip(csv)).unwrap();
         let q = read_qrank(path.to_str().unwrap());
         // (Or not gzipped: the same; or hikeratlas/qrank's SQLite copy.)
         let plain = dir.join("q.csv");

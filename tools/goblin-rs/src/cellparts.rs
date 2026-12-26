@@ -89,8 +89,8 @@ fn units_of(t: &Value, pack: &PackParts) -> Vec<u64> {
     // The huge shapes, after the themes: where each begins, by the head's list of them.
     let big = u("big");
     if big > 0 {
-        let gz = pack.read(offset, u("head"));
-        let head: Value = serde_json::from_slice(&crate::gzip::unpack(&gz)).unwrap();
+        let packed = pack.read(offset, u("head"));
+        let head: Value = serde_json::from_slice(&crate::pack::unpack(&packed)).unwrap();
         // (Its own: not one another tile wrote, #930, its at negative.)
         let mut starts: Vec<u64> = head["big"].as_array().map(|l| l.iter().filter_map(|b| b[3].as_u64()).map(|a| at + a).collect()).unwrap_or_default();
         starts.push(at);

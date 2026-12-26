@@ -20,7 +20,7 @@
 import { parseArgs } from "node:util";
 
 import { ACCOUNT } from "../worker/index.js";
-import { unpackSync } from "./goblin/unpack.mjs";
+import { unpackSync } from "./goblin/pack.mjs";
 
 const DATABASE = "bd23c00b-edba-4660-9ca7-f49790c4f896"; // chat-map-misses (wrangler.jsonc)
 const { values: o } = parseArgs({ options: { after: { type: "string" }, since: { type: "string" }, until: { type: "string" }, limit: { type: "string" } } });

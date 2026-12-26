@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // The by-kind copy's root (tools/goblin/kindspieces.mjs, #506) in binary (#584): its parts'
 // starts and its top refs, the most of kinds.root.json (on the planet 31 of its 40 kB,
-// gzipped), as unsigned LEB128 varints (signed ones zigzagged); the rest as JSON before
-// them. Gzipped, kinds.root.bin:
+// packed), as unsigned LEB128 varints (signed ones zigzagged); the rest as JSON before
+// them. Packed, kinds.root.bin:
 //   the JSON's length and the JSON (version, keys, file, count, ends: all but parts, refs
 //   and lengths; and big, the few top refs' big refs that have them, by the ref's place
 //   in refs), the parts' starts (how many, the most one is from the one before, then
@@ -45,7 +45,7 @@ const cellsBox = ([w, s, e, n]) => [lonOf(w), latOf(s), lonOf(e), latOf(n)];
 /** Whether a root (kinds.root.json's object) can be written so: its refs as above. */
 export const binaryRoot = (root) => Array.isArray(root.parts) && root.parts.every((p) => typeof p === "number") && root.refs.every((r) => (r.length === 9 || (r.length >= 10 && r.length <= 11 && r.slice(9).every(Number.isSafeInteger))) && r.length === root.refs[0].length && r[3] === null && Array.isArray(r[5]) && r[0].every(Number.isFinite));
 
-/** kinds.root.json's object -> its bytes, before gzip. */
+/** kinds.root.json's object -> its bytes, before packing. */
 export function encodeRoot(root) {
   if (!binaryRoot(root)) throw new Error("kinds root: not one binary can say");
   const out = [];
@@ -81,7 +81,7 @@ export function encodeRoot(root) {
   return Uint8Array.from(out);
 }
 
-/** Its bytes (gunzipped) -> kinds.root.json's object, as encodeRoot took it. */
+/** Its bytes (unpacked) -> kinds.root.json's object, as encodeRoot took it. */
 export function decodeRoot(bytes) {
   let at = 0;
   const get = () => {

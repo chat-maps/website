@@ -11,7 +11,7 @@
 // named types, named themes]), as a filter for named things (name=*) reads beside
 // another key: a head keeps no names, only whether a probe's records may have one.
 
-/** A block of a columns.N.pack, gunzipped: its lines, [key, tile, entries (or the huge
+/** A block of a columns.N.pack, unpacked: its lines, [key, tile, entries (or the huge
  *  shapes')]. In binary (#551, goblin-rs columns encode_block,
  *  which says how). */
 export function decodeBlock(bytes) {

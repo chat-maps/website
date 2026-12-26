@@ -1,8 +1,13 @@
-// A goblin build's compressed piece, decompressed in Node (#845): zstd frames (goblin-rs's
-// now) or gzip (older builds', and the .gz files beside them). The page's is js/goblin/unpack.js.
-import { gunzipSync, zstdDecompressSync } from "node:zlib";
+// A goblin build's packed pieces in Node (#845): zstd, as goblin-rs's pack.rs. packSync for the
+// small files the tools write (#1190); unpackSync reads zstd frames, or gzip (older builds',
+// and the .gz files beside them, until #1190 drops them). The page's is js/goblin/unpack.js.
+import { gunzipSync, zstdCompressSync, zstdDecompressSync, constants } from "node:zlib";
 import { readFileSync } from "node:fs";
 import { zstdFrames, dictionaryOf } from "../../js/goblin/frames.js";
+
+/** A small file read whole on a visit (tiles.bin and its pieces, the by-kind copy's root and
+ *  pieces), packed: zstd at level 19, as goblin-rs pack.rs pack_small. */
+export const packSync = (bytes) => zstdCompressSync(bytes, { params: { [constants.ZSTD_c_compressionLevel]: 19, [constants.ZSTD_c_contentSizeFlag]: 1 } });
 
 /** The dictionaries beside a build's packs (#931), for unpackSync: id -> bytes. */
 export function dictsIn(packs) {

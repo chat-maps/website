@@ -90,7 +90,7 @@ pub fn train(samples: &str, out: &str) {
             at += 8 + n;
         }
         // (Of a build with dictionaries of its own, or another's: dictsample.mjs unpacks them.)
-        let raw: Vec<Vec<u8>> = frames.par_iter().map(|f| crate::gzip::unpack(f)).collect();
+        let raw: Vec<Vec<u8>> = frames.par_iter().map(|f| crate::pack::unpack(f)).collect();
         let d = zstd::dict::from_samples(&raw, 32_000).unwrap();
         let id = u32::from_le_bytes(d[4..8].try_into().unwrap());
         std::fs::write(format!("{out}/{id}.zdict"), &d).unwrap();

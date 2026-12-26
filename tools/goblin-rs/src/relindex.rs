@@ -8,7 +8,7 @@
 //! keeps one across tiles in each, the same), the deepest's (the smallest to read), else
 //! the first's. And its theme (themes.rs theme_of), so only that theme of the tile is read.
 //!
-//! The file: its root, gzipped, then its blocks, each gzipped, one after another.
+//! The file: its root, packed, then its blocks, each packed, one after another.
 //!   root: the count of blocks; then each block's first id (as its gap from the one
 //!   before's; the first's from 0) and its length in the file.
 //!   block: its relations', in id order: each its id's gap from the one before (the
@@ -49,7 +49,7 @@ pub fn uncode(c: u64) -> (u32, i64, i64) {
     (zoom, (n % (1u64 << zoom)) as i64, (n >> zoom) as i64)
 }
 
-/// The root's and the blocks' bytes, before gzip, for these (id, code * 8 + theme, block)s:
+/// The root's and the blocks' bytes, before packing, for these (id, code * 8 + theme, block)s:
 /// in any order, a relation maybe in several tiles. And how many relations.
 pub fn raw(mut rels: Vec<(i64, u64, u32)>, block: usize) -> (Vec<u8>, Vec<Vec<u8>>, usize) {
     // (By id, its deepest tile first, else its first: stable.)
@@ -126,8 +126,8 @@ impl Parts {
 /// but its parts (raw's rels).
 pub fn encode(rels: Vec<(i64, u64, u32)>, block: usize) -> (Vec<Vec<u8>>, Map<String, Value>) {
     let (first_gaps, raw_blocks, count) = raw(rels, block);
-    let blocks: Vec<Vec<u8>> = { use rayon::prelude::*; raw_blocks.par_iter().map(|b| crate::gzip::pack(b)).collect() };
-    // (The root: the count, then each block's first id's gap and its length, gzipped.)
+    let blocks: Vec<Vec<u8>> = { use rayon::prelude::*; raw_blocks.par_iter().map(|b| crate::pack::pack(b)).collect() };
+    // (The root: the count, then each block's first id's gap and its length, packed.)
     let gaps = varints(&first_gaps);
     let mut root = Vec::new();
     put(&mut root, gaps[0]);
@@ -135,7 +135,7 @@ pub fn encode(rels: Vec<(i64, u64, u32)>, block: usize) -> (Vec<Vec<u8>>, Map<St
         put(&mut root, *g);
         put(&mut root, b.len() as u64);
     }
-    let root = crate::gzip::pack(&root);
+    let root = crate::pack::pack(&root);
     let mut m = Map::new();
     m.insert("root".into(), root.len().into());
     m.insert("count".into(), count.into());
@@ -164,7 +164,7 @@ pub fn write(rels: Vec<(i64, u64, u32)>, block: usize, dir: &str, part_max: usiz
 // theme not in blocks), or, poi's, its piece (its place + 1). IDS_BLOCK of them a block.
 // Too many for one root (the planet's ways: ~130k blocks, a root of ~600 kB), so two
 // levels: a top, then pages, each a root as relations.bin's of PAGE_BLOCKS blocks.
-//   file: top, gzipped; its pages, each gzipped; then the blocks, each gzipped.
+//   file: top, packed; its pages, each packed; then the blocks, each packed.
 //   top: the count of pages; then each page's first id (its gap from the one before's;
 //   the first's from 0), its length in the file, and its blocks' bytes together.
 //   page: as relations.bin's root: the count of its blocks, then each one's first id (its
@@ -209,7 +209,7 @@ pub fn cut_run(dir: &str) {
             out
         }).collect();
         let got: Vec<Vec<(u8, i64)>> = parts.par_iter().map(|&(_, _, _, at, n)| {
-            crate::tiledec::decode_as(&crate::gzip::unpack(&pack.read(at, n)), &|_, _| true, false).recs.iter().map(|r| (r.t, r.id)).collect()
+            crate::tiledec::decode_as(&crate::pack::unpack(&pack.read(at, n)), &|_, _| true, false).recs.iter().map(|r| (r.t, r.id)).collect()
         }).collect();
         let mut ids: Vec<[Vec<(i64, u8, u32)>; 2]> = vec![Default::default(); some.len()];
         for (&(i, th, part, ..), recs) in parts.iter().zip(&got) {
@@ -310,12 +310,12 @@ impl Spill {
                         put(&mut raw, k as u64);
                         prev = id;
                     }
-                    (cur[0].0, crate::gzip::pack(&raw))
+                    (cur[0].0, crate::pack::pack(&raw))
                 })
                 .collect();
-            for (first, gz) in packed {
-                bw.write_all(&gz).unwrap();
-                heads.push((first, gz.len()));
+            for (first, block) in packed {
+                bw.write_all(&block).unwrap();
+                heads.push((first, block.len()));
             }
             pending.clear();
         };
@@ -385,14 +385,14 @@ impl Spill {
                 put(&mut raw, len as u64);
                 last = first;
             }
-            let gz = crate::gzip::pack(&raw);
+            let page = crate::pack::pack(&raw);
             put(&mut top_raw, (hs[0].0 - last_page) as u64);
-            put(&mut top_raw, gz.len() as u64);
+            put(&mut top_raw, page.len() as u64);
             put(&mut top_raw, hs.iter().map(|h| h.1 as u64).sum());
             last_page = hs[0].0;
-            pages.push(gz);
+            pages.push(page);
         }
-        let top = crate::gzip::pack(&top_raw);
+        let top = crate::pack::pack(&top_raw);
         let mut parts = Parts::new(dir_out, stem, part_max);
         parts.add(&top);
         for p in &pages {
@@ -441,9 +441,7 @@ fn varints(b: &[u8]) -> Vec<u64> {
 mod tests {
     use super::*;
 
-    fn gunzip(b: &[u8]) -> Vec<u8> {
-        crate::gzip::unpack(b)
-    }
+    use crate::pack::unpack;
     fn hex(b: &[u8]) -> String {
         b.iter().map(|x| format!("{x:02x}")).collect()
     }
@@ -479,19 +477,19 @@ mod tests {
         }
         assert_eq!(bytes.len() as u64, size);
         let k = m["top"].as_u64().unwrap() as usize;
-        let t = varints(&gunzip(&bytes[..k]));
+        let t = varints(&unpack(&bytes[..k]));
         assert_eq!(t[0], 2);
         let (pages_len, page_lens) = (t[2] + t[5], [t[2] as usize, t[5] as usize]);
         let blocks_at = k + pages_len as usize;
         let mut got = Vec::new();
         let (mut p_at, mut b_at) = (k, blocks_at);
         for (p, &plen) in page_lens.iter().enumerate() {
-            let r = varints(&gunzip(&bytes[p_at..p_at + plen]));
+            let r = varints(&unpack(&bytes[p_at..p_at + plen]));
             let mut first = 0i64;
             for j in 0..r[0] as usize {
                 first += r[1 + 2 * j] as i64;
                 let len = r[2 + 2 * j] as usize;
-                let n = varints(&gunzip(&bytes[b_at..b_at + len]));
+                let n = varints(&unpack(&bytes[b_at..b_at + len]));
                 let mut id = first;
                 for e in n.chunks(3) {
                     id += e[0] as i64;
@@ -536,12 +534,12 @@ mod tests {
         let bytes = pieces.concat();
         assert_eq!((m["count"].as_u64(), m["blocks"].as_u64(), m["block"].as_bool()), (Some(4), Some(2), Some(true)));
         let k = m["root"].as_u64().unwrap() as usize;
-        let r = varints(&gunzip(&bytes[..k]));
+        let r = varints(&unpack(&bytes[..k]));
         assert_eq!((r[0], r[1], r[3]), (2, 3, 6));
         let (l0, l1) = (r[2] as usize, r[4] as usize);
         assert_eq!(k + l0 + l1, bytes.len());
-        assert_eq!(gunzip(&bytes[k..k + l0]), blocks[0]);
-        assert_eq!(gunzip(&bytes[k + l0..]), blocks[1]);
+        assert_eq!(unpack(&bytes[k..k + l0]), blocks[0]);
+        assert_eq!(unpack(&bytes[k + l0..]), blocks[1]);
     }
 
     // Pieces into parts: a piece in one part, a new one where it wouldn't fit, one bigger

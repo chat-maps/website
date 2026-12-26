@@ -21,17 +21,17 @@
 // kinds.json's tree: the kinds under it, [first, last] (version 3, #442). at: from base (a
 // block's) or dirBase (a directory piece's), its own if it has them (a kind's top refs:
 // where its blocks and its directory start), else its list's (kinds.json's: 0). Level 0:
-// a block, gzipped records (big: their huge shapes, [type, id, "g"|"o", start in the tile
+// a block, packed records (big: their huge shapes, [type, id, "g"|"o", start in the tile
 // pack, bytes(, null, its coarse outline's bytes)]: the outline, #905, written right
 // after the shape, its bytes on the shape's entry, not an entry of its own (fold_coarse); "c"
-// (start, bytes) where it isn't); else a piece of a directory, a gzipped JSON list of neighbouring refs a
+// (start, bytes) where it isn't); else a piece of a directory, a packed JSON list of neighbouring refs a
 // level down. summary: of the records under it, as head columns (js/goblin/columns.js),
 // [types, themes, { key: entries }], of at most CAP_BLOCK (a block's) or CAP (a
 // directory's) values a key: past that, "some value"; written with the keys of the same
 // entries together. A kind's tree: up to ROOT refs.
 //   goblin-rs kinds SIDECAR_DIR GOBLIN_DIR   [JOBS, PART_MAX,
 //   SPLIT_BITS, CELL_MAX, TMP_DIR; BLOCK_KB, CELL_BITS, DIR_KB, ROOT, TOP, CAP, CAP_BLOCK]
-// Blocks and directory pieces are compressed as the pack is (zstd, gzip.rs pack). A cell is
+// Blocks and directory pieces are compressed as the pack is (zstd, pack.rs pack). A cell is
 // split in four past CELL_MAX bytes (1e9) of its records as written
 // here: it bounds memory only, as each kind's records come in the same order either way. Cells
 // are blocked a few at once, on all cores (AHEAD of their records), each one's blocks
@@ -41,7 +41,7 @@
 
 use crate::codec::{encode, Rec};
 use crate::geometry::Geom;
-use crate::gzip::pack;
+use crate::pack::pack;
 use crate::json;
 use crate::jsmath;
 use crate::keys::query_keys;
@@ -169,7 +169,7 @@ fn covers_of(index: &Value, cover_max: f64) -> [Vec<String>; 7] {
 static WIDEN: std::sync::OnceLock<FxHashSet<String>> = std::sync::OnceLock::new();
 fn widen_of(dir: &str, widen_max: f64) -> FxHashSet<String> {
     let Ok(z) = std::fs::read(format!("{dir}/keycounts.json.zst")).or_else(|_| std::fs::read(format!("{dir}/keycounts.json.gz"))) else { return FxHashSet::default() };
-    let text = crate::gzip::unpack(&z);
+    let text = crate::pack::unpack(&z);
     let counts: Value = serde_json::from_slice(&text).unwrap();
     let f = |v: &Value| v.as_f64().unwrap_or(0.0);
     counts.as_object().unwrap().iter().filter(|(_, n)| f(&n[1]) <= widen_max * f(&n[0])).map(|(k, _)| k.clone()).collect()
@@ -1355,7 +1355,7 @@ fn counted<'a>(recs: impl Iterator<Item = (u8, Vec<(&'a str, Cow<'a, str>)>)>, k
     }
     counted.into_iter().map(|((k, h), n)| (k.to_string(), h, n)).collect()
 }
-/// A block's records, encoded (whole tag sets) and gzipped, and its summary.
+/// A block's records, encoded (whole tag sets) and packed, and its summary.
 fn made(list: Vec<Line>, keys: Option<&HashSet<String>>, cap_block: usize, tags: bool) -> Made {
     let bx = box_of(list.iter().map(|x| &x.bx));
     let mut big: Vec<Value> = list.iter().flat_map(|x| x.big.iter().cloned()).collect();
@@ -1373,7 +1373,7 @@ fn made(list: Vec<Line>, keys: Option<&HashSet<String>>, cap_block: usize, tags:
     let refs: Vec<&Rec> = recs.iter().collect();
     let tags = if tags { counted(recs.iter().map(|r| (r.t, r.tags.iter().map(|(k, v)| (k.as_str(), Cow::Borrowed(v.as_str()))).collect())), &kind) } else { Vec::new() };
     // (Whole tag sets, #738: key sets were smaller for a quarter of the blocks, by little.)
-    let bytes = crate::gzip::pack_with(&encode(&refs), crate::dicts::of("kinds"));
+    let bytes = crate::pack::pack_with(&encode(&refs), crate::dicts::of("kinds"));
     let mut head = head_of(&recs, keys, None);
     head.push('}');
     let mut sum = Vec::new();
@@ -1948,7 +1948,7 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
     js_json(&mut s, &index);
     std::fs::write(format!("{dir}/index.json"), s).unwrap();
     let mb = |n: f64| format!("{:.2} MB", n / 1e6);
-    println!("{} kinds, {} blocks, {}; directories {}; kinds.json {} ({} compressed)", names.len(), stats.blocks, mb(stats.block_bytes as f64), mb(stats.dir_bytes as f64), mb(utf16_len(&kj) as f64), mb(crate::gzip::pack(kj.as_bytes()).len() as f64));
+    println!("{} kinds, {} blocks, {}; directories {}; kinds.json {} ({} compressed)", names.len(), stats.blocks, mb(stats.block_bytes as f64), mb(stats.dir_bytes as f64), mb(utf16_len(&kj) as f64), mb(crate::pack::pack(kj.as_bytes()).len() as f64));
 }
 
 // ---------- the cuts' list (#1060) ----------
@@ -2093,7 +2093,7 @@ pub fn cut_run(dir: &str) {
         });
     }
     let build_root = std::fs::read(format!("{dir}/tags.root.in")).ok();
-    let tags = build_root.map(|b| cut_tags(dir, &input, &by_kind, &crate::tagindex::outside(&crate::gzip::unpack(&b))));
+    let tags = build_root.map(|b| cut_tags(dir, &input, &by_kind, &crate::tagindex::outside(&crate::pack::unpack(&b))));
     // (Each kind's blocks in the build's order: where they are in its pack.)
     let mut part: Vec<u8> = Vec::new();
     let mut stats = Stats::default();
@@ -2157,7 +2157,7 @@ fn cut_tags(dir: &str, input: &Value, by_kind: &[Vec<Ref>], outside: &FxHashMap<
             let i = starts.partition_point(|&s| s <= r.at) - 1;
             let (f, mut b) = (format!("{dir}/kinds.{i}.pack"), vec![0u8; r.len as usize]);
             File::open(&f).and_then(|h| h.read_exact_at(&mut b, r.at - starts[i])).unwrap_or_else(|e| panic!("{f}: {e}"));
-            let tile = crate::tiledec::decode_as(&crate::gzip::unpack(&b), &|_, _| true, false);
+            let tile = crate::tiledec::decode_as(&crate::pack::unpack(&b), &|_, _| true, false);
             let said = |v: &crate::tiledec::Val| match v {
                 crate::tiledec::Val::S(i) => Cow::Borrowed(tile.strings[*i as usize].as_str()),
                 crate::tiledec::Val::N(n) => Cow::Owned(n.to_string()),

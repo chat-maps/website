@@ -20,7 +20,7 @@ import { cellOf, nameKeys, namesTables, entriesOf } from "../js/goblin/names.js"
 import { nameSearch } from "../js/map/core/namesearch.js";
 import { nameSuggestions, pinsForName, addressMatches, suggestionLines } from "../js/map/core/pins.js";
 import { goblin } from "./goblin.helper.mjs";
-import { unpackSync } from "../tools/goblin/unpack.mjs";
+import { unpackSync } from "../tools/goblin/pack.mjs";
 
 // A sidecar of one tile round Waterloo, its records in one theme. (opts.pieces: the poi in that many pieces, each gzipped apart; opts.tiles: more tiles' records, in order.)
 function sidecar(records, env = {}, { pieces = 0, tiles = [] } = {}) {

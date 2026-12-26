@@ -20,4 +20,4 @@ const rest = (i) => JSON.parse(JSON.stringify({ ...i, tiles: null })); // (not r
 const after = readIndex(dir);
 if (!isDeepStrictEqual(rest(index), rest(after)) || after.tiles.length !== index.tiles.length) throw new Error("tilesbin: the index's round trip differs");
 const mb = (n) => `${(n / 1e6).toFixed(2)} MB`;
-console.log(`${after.tiles.length} tiles: index.json ${mb(was)} -> ${mb(statSync(`${dir}/index.json`).size)}, and tiles.bin ${mb(statSync(`${dir}/tiles.bin`).size)} (gzipped)`);
+console.log(`${after.tiles.length} tiles: index.json ${mb(was)} -> ${mb(statSync(`${dir}/index.json`).size)}, and tiles.bin ${mb(statSync(`${dir}/tiles.bin`).size)} (packed)`);

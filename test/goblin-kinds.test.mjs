@@ -17,7 +17,7 @@ import { matchRules } from "../js/shared/rules.js";
 import { makeFilter } from "../js/shared/filters.js";
 import { layerFilter } from "../js/shared/filters.js";
 import { goblin } from "./goblin.helper.mjs";
-import { unpackSync } from "../tools/goblin/unpack.mjs";
+import { unpackSync } from "../tools/goblin/pack.mjs";
 
 // Things spread over a few degrees (several of the copy's cells): places, peaks, a few
 // roads and buildings (left out of the copy), and a road that's a park (the tiles').

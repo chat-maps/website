@@ -40,7 +40,6 @@ mod crossings;
 mod dicts;
 mod edit;
 mod geometry;
-mod gzip;
 mod hashes;
 mod jsmath;
 mod json;
@@ -49,6 +48,7 @@ mod keys;
 mod lossy;
 mod mercator;
 mod names;
+pub mod pack;
 mod packparts;
 mod points;
 mod recbin;
@@ -411,10 +411,10 @@ pub fn main(args: Vec<String>) {
         let t_tile = Instant::now();
         {
             let (bytes, from, count) = build::tile_records(&ctx, &stats, tip, &clean);
-            let gz = zstd_as_node(&bytes[from..], zstd_level);
+            let packed = zstd_as_node(&bytes[from..], zstd_level);
             drop(bytes);
-            std::fs::write(format!("{out_dir}/tiles/{tip}.rec.zst"), &gz).unwrap();
-            stats.bytes.fetch_add(gz.len() as u64, Ordering::Relaxed);
+            std::fs::write(format!("{out_dir}/tiles/{tip}.rec.zst"), &packed).unwrap();
+            stats.bytes.fetch_add(packed.len() as u64, Ordering::Relaxed);
             let info = gob.info[&tip];
             let mut e = String::from("{\"tip\":");
             json::int(&mut e, tip as u64);
@@ -428,7 +428,7 @@ pub fn main(args: Vec<String>) {
                 json::num(&mut e, r5(*v));
             }
             e.push_str("],\"bytes\":");
-            json::int(&mut e, gz.len() as u64);
+            json::int(&mut e, packed.len() as u64);
             e.push_str(",\"features\":");
             json::int(&mut e, count as u64);
             e.push('}');
@@ -440,7 +440,7 @@ pub fn main(args: Vec<String>) {
                     *w = (secs, info.zoom as u8, [(b[0] + b[2]) / 2.0, (b[1] + b[3]) / 2.0]);
                 }
             }
-            if std::env::var("TILE_LOG").is_ok() { eprintln!("TILE {tip} z{} {:.3}s gob {} feats {count} out {}", info.zoom, secs, gob.tiles[&tip].size, gz.len()); }
+            if std::env::var("TILE_LOG").is_ok() { eprintln!("TILE {tip} z{} {:.3}s gob {} feats {count} out {}", info.zoom, secs, gob.tiles[&tip].size, packed.len()); }
             if let Ok(m) = std::env::var("STOP_AFTER") { if stats.done.load(Ordering::Relaxed) + 1 >= m.parse::<usize>().unwrap() { eprintln!("STOP at {:.1}s", started.elapsed().as_secs_f64()); std::process::exit(0); } }
             let read = gob_done.fetch_add(gob.tiles[&tip].size as u64, Ordering::Relaxed) + gob.tiles[&tip].size as u64;
             let done = stats.done.fetch_add(1, Ordering::Relaxed) + 1;

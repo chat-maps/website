@@ -118,5 +118,5 @@ impl<'a> Trimmer<'a> {
         Ok(d)
     }
 }
-/// (The packs' own: goblin-rs gzip.rs.)
+/// (The packs' own: goblin-rs pack.rs.)
 const LEVEL: i32 = 6;

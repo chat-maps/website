@@ -10,7 +10,7 @@ import { boxOf } from "../js/goblin/tilesbin.js";
 import { goblin } from "./goblin.helper.mjs";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { unpackSync } from "../tools/goblin/unpack.mjs";
+import { unpackSync } from "../tools/goblin/pack.mjs";
 
 // Four zoom-6 tiles of places; `edit`: one place's name in tile 3 changed.
 function build(dir, edit) {
