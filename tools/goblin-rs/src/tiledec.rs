@@ -776,7 +776,8 @@ mod tests {
             for most in 1..whole.len() + 3 {
                 let some = points(&first_shape(&b, most).unwrap());
                 let n = most.min(whole.len());
-                assert!(some.len() >= n && some.len() <= (n + 1).min(whole.len()) && some[..n] == whole[..n], "{most}: {} of {}", some.len(), whole.len());
+                // (A ring cut short is closed again; and each has its first point once more, not counted.)
+                assert!(some.len() >= n && some.len() <= (n + 3).min(whole.len()) && some[..n] == whole[..n], "{most}: {} of {}", some.len(), whole.len());
             }
         }
     }
