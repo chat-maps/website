@@ -626,6 +626,62 @@ pub fn tag_tests_as_tag_col(sql: &str, places: bool) -> String {
     out + &sql[from..]
 }
 
+/// Of a token in a select's list: the bracket the select is in, and the end of its from (where
+/// is_ours looks back from). None: it's in no list, or that of a select with no from.
+fn list_of(ks: &[Token], i: usize) -> Option<(Option<usize>, usize)> {
+    const PARTS: &[&str] = &["select", "from", "where", "on", "group", "order", "limit", "having", "window", "union", "except", "intersect", "values"];
+    let (mut d, mut select, mut scope) = (0, None, None);
+    for j in (0..i).rev() {
+        match ks[j].s {
+            ")" => d += 1,
+            "(" if d > 0 => d -= 1,
+            // (A bracket round it: a function's, or once the select's found, the select's.)
+            "(" if select.is_some() => {
+                scope = Some(j);
+                break;
+            }
+            ";" if d == 0 => break,
+            _ if d == 0 && select.is_none() && is_word(ks.get(j), PARTS) => {
+                if !is_word(ks.get(j), &["select"]) {
+                    return None;
+                }
+                select = Some(j);
+            }
+            _ => {}
+        }
+    }
+    let (mut d, mut from) = (0, false);
+    for (j, k) in ks.iter().enumerate().skip(select? + 1) {
+        if d == 0 && (k.s == ")" || k.s == ";" || is_word(Some(k), PARTS) && !is_word(Some(k), &["from", "on"])) {
+            return from.then_some((scope, j));
+        }
+        d += (k.s == "(") as i32 - (k.s == ")") as i32;
+        from |= d == 0 && is_word(Some(k), &["from"]);
+    }
+    from.then_some((scope, ks.len()))
+}
+/// Each simplify(shape, …) in a select's list, of pois' own shape, as simplify(_shape, …): a
+/// huge shape handed over unread. None: there's none. (Not in an order by, where shape may be a
+/// name the list gives.)
+pub fn simplify_as_handed(sql: &str) -> Option<String> {
+    let ks = tokens(sql);
+    let (mut out, mut from) = (String::new(), 0);
+    for i in 0..ks.len() {
+        if !is_word(ks.get(i), &["simplify"]) || !is(ks.get(i + 1), "(") {
+            continue;
+        }
+        let col = if is_name(ks.get(i + 2)) && is(ks.get(i + 3), ".") { i + 4 } else { i + 2 };
+        if !is_word(ks.get(col), &["shape"]) || !is(ks.get(col + 1), ",") {
+            continue;
+        }
+        let Some((scope, end)) = list_of(&ks, i) else { continue };
+        if is_ours(&ks, end, scope, &sql[ks[i + 2].at..ks[col].end]) {
+            out += &format!("{}_shape", &sql[from..ks[col].at]);
+            from = ks[col].end;
+        }
+    }
+    (from > 0).then(|| out + &sql[from..])
+}
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -669,6 +725,25 @@ mod tests {
         }
     }
 
+    #[test]
+    fn simplifys_shape_is_handed_over_only_where_its_pois_own() {
+        for (q, to) in [
+            ("select name, simplify(shape, 500) as shape from pois where osm = 'r1'", Some("select name, simplify(_shape, 500) as shape from pois where osm = 'r1'")),
+            ("select area(Simplify( p.shape , :m)) from names n join pois p on p.osm = n.osm", Some("select area(Simplify( p._shape , :m)) from names n join pois p on p.osm = n.osm")),
+            ("select 1 from (select simplify(shape, 5), simplify(\"P\".shape, 6) from pois p) x", Some("select 1 from (select simplify(_shape, 5), simplify(\"P\"._shape, 6) from pois p) x")),
+            ("select simplify(shape, 5) from x union all select simplify(shape, 5) from pois", Some("select simplify(shape, 5) from x union all select simplify(_shape, 5) from pois")),
+            ("with x as (select shape from pois) select simplify(shape, 5) from x", None),
+            ("select (select simplify(shape, 5) from x) from pois", None),
+            ("select simplify(x.shape, 5) from pois p, x", None),
+            ("select simplify(shape, 5) from x where 1 in (select 1 from pois)", None),
+            ("select shape from pois where area(simplify(shape, 5)) > 1", None),
+            ("select geom as shape from pois order by simplify(shape, 5)", None),
+            ("select simplify(geom, 5), simplify(collect(shape), 5), 'simplify(shape, 5)' from pois", None),
+            ("select simplify(shape, 5)", None),
+        ] {
+            assert_eq!(simplify_as_handed(q).as_deref(), to, "{q}");
+        }
+    }
     #[test]
     fn a_hidden_column_is_of_its_own_select() {
         let to = |q: &str| tag_tests_as_tag_col(q, true);

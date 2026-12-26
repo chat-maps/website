@@ -253,6 +253,21 @@ test("geometry: lengths, areas, distances, and what's made of shapes", async () 
   assert.deepEqual(await shape(`hull(${values(pt(0, 0), pt(2, 0), pt(1, 1), pt(2, 2), pt(0, 2))})`), square(0, 0, 2));
   assert.deepEqual(await shape(values(beside, through)), { type: "MultiLineString", coordinates: [beside.coordinates, through.coordinates] });
   assert.deepEqual(await shape(values(beside, pt(1, 1))), { type: "GeometryCollection", geometries: [beside, pt(1, 1)] });
+  // simplify: no corner further off than asked; an area never gone, a hole or a part too small for it is.
+  const bent = line([0, 0], [0.005, 0.0001], [0.01, 0]); // (11 m)
+  assert.deepEqual(await shape(`simplify(${j(bent)}, 10)`), bent);
+  assert.deepEqual(await shape(`simplify(${j(bent)}, 12)`), line([0, 0], [0.01, 0]));
+  assert.deepEqual(await shape(`simplify(${j(holed)}, 100)`), holed);
+  assert.deepEqual(await shape(`simplify(${j(holed)}, 230)`), sq);
+  assert.equal((await shape(`simplify(${j(sq)}, 1e6)`)).coordinates[0].length, 4);
+  const parts = { type: "MultiPolygon", coordinates: [square(1, 1, 0.001).coordinates, sq.coordinates] };
+  assert.deepEqual(await shape(`simplify(${j(parts)}, 200)`), { type: "MultiPolygon", coordinates: [sq.coordinates] });
+  assert.deepEqual(await shape(`simplify(${j({ type: "GeometryCollection", geometries: [bent, pt(1, 1)] })}, 12)`), { type: "GeometryCollection", geometries: [line([0, 0], [0.01, 0]), pt(1, 1)] });
+  assert.deepEqual(await shape(`simplify(${j(pt(1, 1))}, 1e6)`), pt(1, 1));
+  assert.deepEqual(await rows("select simplify(null, 5), simplify('x', 5), simplify(around('{\"type\":\"Point\",\"coordinates\":[0,0]}', 5), 9) = around('{\"type\":\"Point\",\"coordinates\":[0,0]}', 5)"), [[null, null, 1]]);
+  // (Of pois' own shape, however it's come by: the same.)
+  const R = `tags ->> 'natural' = 'water' and ${BOX}`;
+  assert.deepEqual(await rows(`select osm, simplify(shape, 20) from pois where ${R} order by osm`), await rows(`with x as (select osm, shape from pois where ${R}) select osm, simplify(shape, 20) from x order by osm`));
   // A circle's outline: 64 sides, just inside within().
   const c = await shape(`outline(around(${j(pt(-80.5, 43.45))}, 500))`);
   assert.deepEqual([c.type, c.coordinates[0].length], ["Polygon", 65]);
