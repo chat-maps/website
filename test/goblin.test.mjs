@@ -22,11 +22,6 @@ test("goblin: tags and kept geometry; the basemap's IDs none (#905)", async () =
   assert.equal(byId["way/8"].geometry.type, "LineString");
   // (A record of a build before #608, drawn from the basemap's tiles: its point, no IDs.)
   for (const id of ["node/5", "way/7", "relation/9"]) assert.equal(byId[id].properties["@tile"], undefined);
-  assert.equal(byId["relation/9"].properties["@members"], undefined); // (unless asked for: a route has thousands)
-  const asked = await g.query({ bbox: [-80.7, 43.2, -80.4, 43.5], filter: () => true, members: true });
-  const askedBy = Object.fromEntries(asked.features.map((f) => [f.id, f]));
-  assert.deepEqual(askedBy["relation/9"].properties["@members"], [["w", 11, "outer"], ["w", 12, "inner"]]); // (the SQL page's pois.members, #588)
-  assert.equal(askedBy["way/8"].properties["@members"], undefined);
   const cafes = await g.query({ bbox: [-80.7, 43.2, -80.4, 43.5], filter: (t) => t.amenity === "cafe" });
   assert.equal(cafes.features.length, 1);
   const away = await g.query({ bbox: [-80.45, 43.2, -80.4, 43.25], filter: () => true });

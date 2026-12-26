@@ -81,9 +81,6 @@ test("region: a cut's head columns, of its tiles by the build's numbers, read as
     asked.length = 0;
     await (await open()).query({ bbox: region, filter: filterOf({ amenity: "pub" }) });
     assert.ok(asked.some((u) => u.includes("columns.")) && !asked.some((u) => /tiles\.\d+\.pack/.test(u)), asked.join(" "));
-    // Its counts: the region's tiles', none exact.
-    const counts = async (g) => (await g.counts({ key: "surface", bbox: region })).map(({ tip, entries, counts }) => [tip, entries, counts]);
-    assert.deepEqual(await counts(await open()), await counts(all));
     // Again, over itself: the same.
     const before = readFileSync(join(cut, "columns.0.pack"));
     await go();

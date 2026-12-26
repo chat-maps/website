@@ -93,13 +93,6 @@ test("pack parts: a sidecar in small parts reads as one in a single pack", async
     assert.deepEqual(Object.fromEntries(amenity[2].map((e, i) => [e[0], counts[i]])), { cafe: 100, hospital: 100, null: 100 });
     const ids = (fc) => fc.features.map((f) => f.id).sort();
     const bbox = boxOf(5, 8, 11).map((v, i) => v + (i < 2 ? -1 : 1));
-    // The page's counts (the SQL page's pois, with a limit): each tile's, as written, in parts too.
-    for (const out of [one, small]) {
-      const tiles = await (await openGoblin("base", { fetch: fetchIn(out) })).counts({ key: "amenity", bbox });
-      assert.equal(tiles.length, 4);
-      assert.ok(tiles.every((t) => t.exact));
-      for (const t of tiles) assert.deepEqual(Object.fromEntries(t.entries.map((e, i) => [e[0], t.counts[i]])), { cafe: 100, hospital: 100, null: 100 });
-    }
     for (const [opts, filter] of [[{ kinds: 0 }, (t) => t.amenity === "hospital"], [{ columns: 0, kinds: Infinity }, (t) => t.amenity === "cafe"], [{ columns: Infinity, kinds: Infinity }, (t) => t.building === "yes"]]) {
       const a = await (await openGoblin("base", { fetch: fetchIn(one), ...opts })).query({ bbox, filter });
       const b = await (await openGoblin("base", { fetch: fetchIn(small), ...opts })).query({ bbox, filter });

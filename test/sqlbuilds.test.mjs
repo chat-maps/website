@@ -1,0 +1,65 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// The SQL engine's lookups on a build in small blocks, pages and parts, as the planet's are at
+// its size: a feature by its id (relations.bin, ways.bin and nodes.bin, #685, #798), and those
+// with a tag, anywhere (tags.bin, #730).
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import { openSql } from "../tools/sql/index.mjs";
+import { boxOf } from "../js/goblin/tilesbin.js";
+import { served } from "./goblin.helper.mjs";
+
+// Four zoom-6 tiles: cafés (some with outdoor seating, some bakeries too), toilets, things of
+// no kind of the copy's with a ref each (a key of many values), streets and routes; in the
+// third a lake of 4000 points, its shape kept apart.
+const tiles = [0, 1, 2, 3].map((k) => {
+  const [w, s, e, n] = boxOf(6, 17 + (k % 2), 23 + (k >> 1)), records = [];
+  const at = (i) => [w + ((i % 20) + 0.5) * (e - w) / 20, s + (Math.floor(i / 20) + 0.5) * (n - s) / 20];
+  for (let i = 0; i < 300; i++) {
+    const tags = i % 3 === 0 ? { amenity: "cafe", ...(i % 2 && { outdoor_seating: "yes" }), ...(i % 5 === 0 && { shop: "bakery" }) }
+      : i % 3 === 1 ? { amenity: "toilets", ...(i % 50 === 1 && { "toilets:menstrual_products": "yes" }) } : { survey_point: "yes", ref: `SP-${k}-${i}` };
+    records.push({ t: "n", id: k * 1000 + i + 1, tags, p: at(i) });
+  }
+  const line = (i) => { const [x, y] = at(i); return { type: "LineString", coordinates: [[x, y], [x + 0.01, y + 0.01]] }; };
+  for (let i = 0; i < 100; i++) records.push({ t: "w", id: k * 1000 + i + 1, tags: { highway: "residential", name: `Street ${k} ${i}` }, g: line(i) });
+  for (let i = 0; i < 60; i++) records.push({ t: "r", id: k * 1000 + i + 1, tags: { type: "route", route: "bus", ref: `${k} ${i}` }, g: line(i), b: [...line(i).coordinates[0], ...line(i).coordinates[1]], m: [["w", i + 1, ""]] });
+  if (k === 2) {
+    const [cx, cy] = [(w + e) / 2, (s + n) / 2], ring = Array.from({ length: 4001 }, (_, i) => [cx + 0.5 * Math.cos((i % 4000) / 2000 * Math.PI), cy + 0.5 * Math.sin((i % 4000) / 2000 * Math.PI)]);
+    records.push({ t: "w", id: 9001, tags: { natural: "water", name: "Lake" }, p: [cx, cy], b: [cx - 0.5, cy - 0.5, cx + 0.5, cy + 0.5], g: { type: "Polygon", coordinates: [ring] } });
+  }
+  return { tip: k + 1, zoom: 6, bbox: [w, s, e, n], records };
+});
+const records = tiles.flatMap((t) => t.records), osm = (r) => r.t + r.id;
+let build, sql;
+before(async () => {
+  build = await served(tiles, { env: { BLOCK: "2000", BLOCK_KB: "2", CELL_MAX: "2000", IDS_BLOCK: "4", IDS_PAGE: "3", TAGS_PAGE: "2", PART_MAX: "300" } });
+  sql = await openSql({ goblin: build.url, names: `${build.url}/names`, cache: 0 });
+});
+after(async () => { await sql?.close(); build?.close(); });
+const found = async (where) => (await sql.query(`select osm from pois where ${where}`, { budget: 100 })).rows.flat().sort();
+
+test("the build is in parts, its ids in pages (the few relations, in one)", async () => {
+  const index = await (await fetch(`${build.url}/index.json`)).json();
+  for (const [what, parts] of [["nodes", index.nodes.parts], ["ways", index.ways.parts], ["tags", index.kinds.tags.parts]]) assert.ok(parts.length > 3, `${what}: ${parts.length} parts`);
+  assert.ok(index.nodes.pages > 10 && index.nodes.count === 1200, JSON.stringify(index.nodes));
+});
+
+test("every node, way and relation by its id; an id of none, none", async () => {
+  const ids = records.map(osm).sort();
+  assert.deepEqual(await found(`osm in (${ids.map((id) => `'${id}'`).join(",")})`), ids);
+  for (const id of ["n1", "n3300", "w1", "w9001", "r3060", "r1"]) assert.deepEqual(await found(`osm = '${id}'`), [id]);
+  assert.deepEqual(await found("osm in ('n301', 'n999999999999', 'w101', 'r61', 'r10000000000000')"), []);
+});
+
+test("the features with a tag, anywhere", async () => {
+  for (const [k, v] of [["outdoor_seating", "yes"], ["toilets:menstrual_products", "yes"], ["shop", "bakery"], ["survey_point", "yes"], ["ref", "SP-0-2"], ["ref", "SP-3-299"], ["amenity", "cafe"], ["amenity", "toilets"], ["ref", "SP-0-1"], ["nope", "yes"]]) {
+    assert.deepEqual(await found(`has_tag(tags, '${k}=${v}')`), records.filter((r) => r.tags[k] === v).map(osm).sort(), `${k}=${v}`);
+  }
+});
+
+test("a tag's huge shape, whole, no tile read before it", async () => {
+  const lake = await openSql({ goblin: build.url, names: `${build.url}/names`, cache: 0 });
+  try {
+    const { rows } = await lake.query("select osm, json_array_length(shape, '$.coordinates[0]') from pois where tags ->> 'natural' = 'water'", { budget: 100 });
+    assert.deepEqual(rows, [["w9001", 4001]]);
+  } finally { await lake.close(); }
+});
