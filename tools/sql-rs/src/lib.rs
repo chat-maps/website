@@ -36,6 +36,7 @@ mod junctions;
 mod kinds;
 mod lately;
 pub mod log;
+mod meta;
 mod named;
 mod names;
 mod nearest;

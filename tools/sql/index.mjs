@@ -80,7 +80,7 @@ export async function openSql({ cut = null, goblin = null, names = null, cache =
   const ready = (w) => new Promise((yes, no) => { const on = (m) => { if (m.ready) { w.off("message", on); yes(m); } else if (m.error) no(new Error(m.error)); }; w.on("message", on); });
   const started = Promise.all([ready(reader), ready(db)]);
   reader.postMessage({ port: port1, ctrl, data, base: !dir ? urlOf(names) : existsSync(join(dir, "names/index.json")) ? "http://localhost/cut/names" : null, goblin: dir ? "http://localhost/cut" : urlOf(goblin), lazy: true }, [port1]);
-  db.postMessage({ port: port2, ctrl, data }, [port2]);
+  db.postMessage({ port: port2, ctrl, data, build: dir ? null : urlOf(goblin).split("/").pop() }, [port2]);
   let source;
   try {
     [{ source }] = await Promise.race([started, failed]);
