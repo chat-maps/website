@@ -442,14 +442,21 @@ export function* clipSteps(fc, area) {
       continue;
     }
     const known = splits.get(f.geometry);
-    const parts = known?.area === area ? known.parts : splitParts(f.geometry, area);
-    if (!parts) features.push(f);
-    else {
-      if (parts.inside.length) features.push({ ...f, geometry: { type: "MultiLineString", coordinates: parts.inside } });
-      features.push({ ...f, properties: { ...f.properties, _outside: true }, geometry: { type: "MultiLineString", coordinates: parts.outside } });
-    }
+    const pieces = clipped(f, known?.area === area ? known.parts : splitParts(f.geometry, area));
+    if (known?.area === area) for (const x of pieces) read.add(x.geometry);
+    features.push(...pieces);
   }
   return { ...fc, features };
+}
+
+/** A line feature as clipSteps cuts it, by its parts (splitParts): itself, or its part inside
+ *  and its part outside (_outside: true). (Also the worker's, for the join, #1145.) */
+export function clipped(f, parts) {
+  if (!parts) return [f];
+  const out = [];
+  if (parts.inside.length) out.push({ ...f, geometry: { type: "MultiLineString", coordinates: parts.inside } });
+  out.push({ ...f, properties: { ...f.properties, _outside: true }, geometry: { type: "MultiLineString", coordinates: parts.outside } });
+  return out;
 }
 
 /** A line's (or lines') parts inside and outside the area, as clipSteps cuts them; null when
@@ -470,6 +477,11 @@ export function splitParts(g, area) {
 // and splits a layer's features where it reads them, #1145). A plugin that gives a feature
 // another shape, or another area, and clipSteps works them out again.
 const splits = new WeakMap();
+// The shapes that came from the worker, as it had them (and their parts cut by its splits):
+// what it joined was these (js/shared/joined.js presetJoins).
+const read = new WeakSet();
+/** Is this shape the worker's, as it read and split it? */
+export const fromReader = (g) => read.has(g);
 /** In the worker: each line's parts (splitParts) on it, as _split, to go with it to the page. */
 export function markSplits(features, area) {
   for (const f of features) {
@@ -481,6 +493,7 @@ export function markSplits(features, area) {
 /** On the page: the parts markSplits put on features, for clipSteps, taken off them. */
 export function takeSplits(features, area) {
   for (const f of features) {
+    if (f.geometry) read.add(f.geometry);
     if (!("_split" in f)) continue;
     if (f.geometry) splits.set(f.geometry, { area, parts: f._split });
     delete f._split;

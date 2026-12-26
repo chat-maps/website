@@ -7,7 +7,8 @@
 // "a;b") are one too, though they don't touch: the Iron Horse Trail's unnamed bridge
 // and crossings aren't on a layer of named trails.
 
-import { labelText } from "./labels.js";
+import { labelText } from "./labeltext.js";
+import { fromReader } from "./area.js";
 
 // Numbers for [x, y] points, by open addressing over their coordinates' bits: a Map of Maps
 // with float keys took 3 s for France's rivers' 3 million points.
@@ -55,6 +56,8 @@ const lineParts = (g) => (g?.type === "LineString" ? [g.coordinates] : g?.type =
 const sameRun = (p, q) => labelText(p) === labelText(q) && (p._join == null || q._join == null || p._join === q._join);
 
 export function joinPieces(fc) {
+  const pre = presets.get(fc?.features);
+  if (pre && fits(pre, fc.features)) return applyJoins(fc, pre);
   const feats = (fc?.features || []).filter((f) => lineParts(f.geometry) && labelText(f.properties));
   for (const f of fc?.features || []) if (f.properties) { delete f.properties._joined; delete f.properties._pieces; delete f.properties._partOf; }
   const parent = feats.map((_, i) => i);
@@ -205,3 +208,43 @@ export function joinPieces(fc) {
   }
   return fc;
 }
+
+// Joins worked out where the layer was read (js/goblin/worker.js, #1145), by the features
+// they're for: used while those are what joinPieces would join them by (keyOf), the same
+// shapes (js/shared/area.js fromReader) in the same order; else joinPieces works them out.
+const presets = new WeakMap();
+// What joinPieces reads of a feature, but its shape.
+const keyOf = (f) => {
+  const p = f.properties || {};
+  return `${p["@type"]}/${p["@id"]}|${p._outside ? 1 : 0}|${labelText(p)}|${p._join ?? ""}|${p.type === "route" ? 1 : 0}|${p["@route"] ?? ""}`;
+};
+const fits = (pre, features) => pre.keys.length === features.length && features.every((f, i) => keyOf(f) === pre.keys[i] && (!lineParts(f.geometry) || fromReader(f.geometry)));
+function applyJoins(fc, { joined, pieces, partOf }) {
+  fc.features.forEach((f, i) => {
+    const p = f.properties;
+    if (!p) return;
+    delete p._joined; delete p._pieces; delete p._partOf;
+    if (joined[i] != null) p._joined = joined[i];
+    if (pieces[i] != null) p._pieces = pieces[i];
+    if (partOf[i] != null) p._partOf = partOf[i];
+  });
+  return fc;
+}
+
+/** In the worker: a layer's joins (joinPieces, on these features, which it changes), to send. */
+export function joinsOf(features) {
+  joinPieces({ features });
+  return {
+    keys: features.map(keyOf),
+    joined: features.map((f) => f.properties?._joined ?? null),
+    pieces: features.map((f) => f.properties?._pieces ?? null),
+    partOf: features.map((f) => f.properties?._partOf ?? null),
+  };
+}
+
+/** On the page: the worker's joins (joinsOf) for these features, for joinPieces. */
+export function presetJoins(fc, joins) {
+  if (joins && fc?.features) presets.set(fc.features, joins);
+  return fc;
+}
+

@@ -1,5 +1,5 @@
 // Lengths and areas of features, measured from their shapes (OSM doesn't tag
-// them), for the popup: a line's length, a whole run's (js/map/core/joined.js), an
+// them), for the popup: a line's length, a whole run's (js/shared/joined.js), an
 // area's size.
 
 import { toCell, fromCell } from "../goblin/codec.js";
@@ -45,7 +45,7 @@ export function geometryArea(g) {
 
 /**
  * Sets _length (m) on lines and _area (m²) on areas; a line that's a piece
- * of a joined whole (js/map/core/joined.js _joined) also gets _wholeLength, the
+ * of a joined whole (js/shared/joined.js _joined) also gets _wholeLength, the
  * whole's: its route relation's or its pieces' together, the longer.
  * Parts of a way cut at the area's outline count once, whole.
  */

@@ -1,7 +1,7 @@
 // A layer's panel (right of the map, like the pins): what's on it, in sum
 // (how many, how long, by difficulty or frequency), and a row per thing,
 // to find one and see it on the map. A thing is what hover treats as one:
-// a run in pieces is one row (js/map/core/joined.js), a bus route's two directions
+// a run in pieces is one row (js/shared/joined.js), a bus route's two directions
 // are one row. Unnamed things are counted, not listed (a layer of benches).
 
 import { labelText, standInText, backdropAreas, ownColor, polygonLabelPoint } from "./labels.js";
@@ -31,7 +31,7 @@ const has = (v, want) => (Array.isArray(v) ? v.includes(want) : v === want);
 
 /**
  * How many things these features are, as the list counts them: pieces of a
- * line joined up (js/map/core/joined.js _joined) are one, and so are the parts of
+ * line joined up (js/shared/joined.js _joined) are one, and so are the parts of
  * a way cut at the area's outline. (A stretch two joined things share counts
  * in neither on its own.)
  */

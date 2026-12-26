@@ -8,7 +8,7 @@
 // each run gets a slot (… -1, 0, +1 …), which the map turns into a sideways
 // shift in pixels (MapLibre's line-offset).
 
-import { PointNumbers } from "./joined.js";
+import { PointNumbers } from "../../shared/joined.js";
 
 // One route, whichever direction: both relations of route 7 count once, and
 // lettered variants (GO 30, 30A, 30B…) share a place, as one service.
