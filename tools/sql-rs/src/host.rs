@@ -26,6 +26,8 @@ pub trait Host: Send + Sync {
     fn local(&self) -> bool {
         false
     }
+    /// A query begins: what's read, and its budget, are from here on.
+    fn begins(&self) {}
     /// The name of the build it reads, if it knows (a region's cut says its own).
     fn build(&self) -> Option<String> {
         None

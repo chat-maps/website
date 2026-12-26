@@ -23,7 +23,7 @@ use crate::Res;
 use rusqlite::ffi;
 use std::collections::{HashMap, VecDeque};
 use std::ffi::{c_int, c_void, CStr};
-use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::Relaxed};
 use std::sync::{Arc, Mutex, OnceLock};
 
 const SCHEMA: &CStr = c"CREATE TABLE x(name TEXT, osm TEXT, tags TEXT, popularity INTEGER, lon REAL, lat REAL, geom TEXT, shape TEXT, members TEXT, parents TEXT, junctions TEXT, _tag TEXT HIDDEN, _place TEXT HIDDEN, _reach TEXT HIDDEN, _count INTEGER HIDDEN, _shape TEXT HIDDEN, _shape_bin HIDDEN, _area HIDDEN, _t0 HIDDEN, _t1 HIDDEN, _t2 HIDDEN, _t3 HIDDEN, _t4 HIDDEN, _t5 HIDDEN, _t6 HIDDEN, _t7 HIDDEN)";
@@ -172,6 +172,8 @@ pub struct Engine {
     held: Mutex<Vec<(Arc<Vec<Big>>, String)>>,
     /// Whether shapes only handed back may be outlines (lib.rs given).
     pub givens: AtomicBool,
+    /// Shapes only handed back needn't be more than this many letters: a table shows no more. 0: all.
+    pub brief: AtomicUsize,
     /// Of the last answer with outlines: whose each was, and its huge shapes, its whole one among them.
     handed: Mutex<HashMap<String, Arc<Vec<Big>>>>,
     pub log: Mutex<Log>,
@@ -184,7 +186,7 @@ pub struct Engine {
 
 impl Engine {
     pub fn new(host: Arc<dyn Host>) -> Engine {
-        Engine { host, data: Once::default(), places: Once::default(), outlines: Default::default(), given: Default::default(), kept: Default::default(), held: Default::default(), givens: AtomicBool::new(false), handed: Default::default(), scanned: Default::default(), few: Default::default(), sorted: Default::default(), names: Once::default(), counts: AtomicBool::new(false), limited: AtomicBool::new(false), stops: AtomicBool::new(false), log: Default::default(), keys: Default::default(), called: Default::default(), arms: Default::default(), near: Default::default() }
+        Engine { host, data: Once::default(), places: Once::default(), outlines: Default::default(), given: Default::default(), kept: Default::default(), held: Default::default(), givens: AtomicBool::new(false), brief: AtomicUsize::new(0), handed: Default::default(), scanned: Default::default(), few: Default::default(), sorted: Default::default(), names: Once::default(), counts: AtomicBool::new(false), limited: AtomicBool::new(false), stops: AtomicBool::new(false), log: Default::default(), keys: Default::default(), called: Default::default(), arms: Default::default(), near: Default::default() }
     }
 
     /// The name index, read at the first asking.
@@ -508,7 +510,7 @@ impl Engine {
     /// Whether a record's shape meets a place; with none, whether its point is in it.
     pub fn reaches(&self, rec: &Rec, huge: Option<&Arc<Vec<Big>>>, at: Pt, place: &Place) -> Res<bool> {
         let left = huge.is_some_and(|h| h.is_empty());
-        let read = self.apart(rec, huge)?;
+        let read = self.apart(rec, huge, usize::MAX)?;
         Ok(match read.as_ref().or(rec.g.as_ref()).or(rec.o.as_ref()).filter(|_| !left) {
             Some(g) => any_of(g).is_some_and(|g| place.meets(&g)),
             None if rec.t == 0 => place.meets(&Any::Point(at)),
@@ -517,21 +519,25 @@ impl Engine {
     }
 
     /// A record's shape kept apart, read now: a huge one, or its outline. None: there's none.
-    fn apart(&self, rec: &Rec, huge: Option<&Arc<Vec<Big>>>) -> Res<Option<Geom>> {
+    fn apart(&self, rec: &Rec, huge: Option<&Arc<Vec<Big>>>, most: usize) -> Res<Option<Geom>> {
         let Some(h) = huge.filter(|h| !h.is_empty()) else { return Ok(None) };
-        match self.data()?.big(h, b'g')? {
-            None if rec.g.is_none() => self.data()?.big(h, b'o'),
+        match self.data()?.big(h, b'g', most)? {
+            None if rec.g.is_none() => self.data()?.big(h, b'o', most),
             g => Ok(g),
         }
     }
     /// A row's shape, read now if it's kept apart. None: it has only a point.
     pub fn shape(&self, r: &Row) -> Res<Option<Shape<'_>>> {
+        self.shape_start(r, usize::MAX)
+    }
+    /// The same, or if it's kept apart no more than its first so many points.
+    fn shape_start(&self, r: &Row, most: usize) -> Res<Option<Shape<'_>>> {
         let rec = r.rec();
         // (One a region's cut hasn't: null.)
         if r.huge.as_ref().is_some_and(|h| h.is_empty()) {
             return Ok(None);
         }
-        if let Some(g) = self.apart(rec, r.huge.as_ref())? {
+        if let Some(g) = self.apart(rec, r.huge.as_ref(), most)? {
             return Ok(Some(Shape::Read(Box::new(g))));
         }
         // (A relation the build could make no shape of, as its members don't close: none, its
@@ -587,7 +593,7 @@ impl Engine {
                 return Ok(any_of(&g).map(|g| g.simplify(m - c)));
             }
         }
-        Ok(d.big(&h, b'g')?.and_then(|g| any_of(&g)).map(|g| g.simplify(m)))
+        Ok(d.big(&h, b'g', usize::MAX)?.and_then(|g| any_of(&g)).map(|g| g.simplify(m)))
     }
 
     /// area(shape), if it takes no reading (None: it does): of a huge shape, the area the build
@@ -1187,6 +1193,19 @@ impl Pois {
     }
 }
 
+/// A line's or an area's first points, no more than so many.
+fn starts(g: &Geom, most: usize) -> Option<Geom> {
+    fn some(l: &[Vec<Pt>], left: &mut usize) -> Vec<Vec<Pt>> {
+        l.iter().map_while(|l| (*left > 0).then(|| { let n = l.len().min(*left); *left -= n; l[..n].to_vec() })).collect()
+    }
+    let mut left = most;
+    Some(match g {
+        Geom::Line(w, l) => Geom::Line(*w, l[..l.len().min(most)].to_vec()),
+        Geom::Lines(w, l) => Geom::Lines(*w, some(l, &mut left)),
+        Geom::Polygons(l) => Geom::Polygons(l.iter().map_while(|p| (left > 0).then(|| some(p, &mut left))).collect()),
+        _ => return None,
+    })
+}
 /// A feature's column, by pois' schema.
 pub unsafe fn pois_column(e: &Engine, r: &Row, ctx: Ctx, col: c_int) -> Res<()> {
     let rec = r.rec();
@@ -1207,10 +1226,14 @@ pub unsafe fn pois_column(e: &Engine, r: &Row, ctx: Ctx, col: c_int) -> Res<()> 
         LON => ffi::sqlite3_result_double(ctx, r.x as f64 / 1e7),
         LAT => ffi::sqlite3_result_double(ctx, r.y as f64 / 1e7),
         GEOM => result_text(ctx, &point_json(r.x, r.y)),
-        SHAPE | HANDED => match e.shape(r)? {
+        // (A point is 6 letters or more: [0,0],)
+        SHAPE | HANDED => match e.shape_start(r, match e.brief.load(Relaxed) { 0 => usize::MAX, most => most / 6 + 1 })? {
             Some(g) => {
                 let mut s = String::new();
-                geojson(&mut s, g.geom());
+                match e.brief.load(Relaxed) {
+                    0 => geojson(&mut s, g.geom()),
+                    most => geojson(&mut s, starts(g.geom(), most / 6 + 1).as_ref().unwrap_or(g.geom())),
+                }
                 result_text(ctx, &s);
             }
             None if rec.t == 0 => {
@@ -1479,4 +1502,24 @@ pub fn add(db: &rusqlite::Connection, e: &'static Engine) -> Res<()> {
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod brief {
+    use super::*;
+    #[test]
+    fn a_shape_begun_begins_as_the_whole_of_it() {
+        let line = |n: usize, x: f64| (0..n).map(|i| [x + i as f64, 1.0]).collect::<Vec<Pt>>();
+        let text = |g: &Geom| { let mut s = String::new(); geojson(&mut s, g); s };
+        for g in [Geom::Line(0, line(500, 0.0)), Geom::Lines(1, vec![line(3, 0.0), line(900, 5.0), line(9, 7.0)]), Geom::Polygons(vec![vec![line(4, 0.0), line(5, 2.0)], vec![line(800, 3.0)]]), Geom::Line(0, line(2, 0.0))] {
+            let whole = text(&g);
+            for most in [1, 40, 100, 1000] {
+                let begun = text(&starts(&g, most / 6 + 1).unwrap());
+                let n = most.min(whole.len());
+                assert!(begun.len() >= n && begun[..n] == whole[..n], "{most}: {begun}");
+                assert!(begun.len() <= whole.len());
+            }
+        }
+        assert!(starts(&Geom::Point([0.0, 0.0]), 5).is_none());
+    }
 }

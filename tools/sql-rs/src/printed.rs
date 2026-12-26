@@ -30,6 +30,11 @@ const GAP: usize = 2;
 /// What's printed waits no longer than this for more.
 const WAIT: Duration = Duration::from_millis(100);
 
+/// How much of a value a table this wide could show, in letters (some take no width).
+pub fn shows(wide: usize) -> usize {
+    4 * (wide + LEAST)
+}
+
 pub struct Printer<W: Write> {
     to: W,
     format: Format,
@@ -60,7 +65,7 @@ impl<W: Write> Rows for Printer<W> {
         if let (Format::Table, Some(wide)) = (self.format, self.wide) {
             for v in &mut r {
                 if let Value::Text(s) = v {
-                    if let Some((at, _)) = s.char_indices().nth(4 * (wide + LEAST)) {
+                    if let Some((at, _)) = s.char_indices().nth(shows(wide)) {
                         *s = s[..at].into();
                     }
                 }
@@ -205,7 +210,7 @@ fn short(s: &str, wide: usize) -> (String, usize) {
     let n = out.width();
     (out, n)
 }
-fn shown(v: &Value) -> String {
+pub fn shown(v: &Value) -> String {
     match v {
         Value::Null => String::new(),
         Value::Integer(n) => n.to_string(),

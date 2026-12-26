@@ -121,6 +121,11 @@ impl Sql {
         TABLES.iter().filter(|t| is_named(ks, t)).flat_map(|t| self.names_of(&format!("select name from pragma_table_info('{t}')"))).collect()
     }
 
+    /// Every table's.
+    pub fn column_names(&self) -> Vec<String> {
+        TABLES.iter().flat_map(|t| self.names_of(&format!("select name from pragma_table_info('{t}')"))).collect()
+    }
+
     /// An error, and what to write instead, if that's likely plain.
     pub(crate) fn explained(&self, sql: &str, e: String) -> String {
         match self.instead(sql, &e) {

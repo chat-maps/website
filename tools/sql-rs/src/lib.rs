@@ -30,6 +30,8 @@ pub mod cli;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod printed;
 #[cfg(not(target_arch = "wasm32"))]
+pub mod prompt;
+#[cfg(not(target_arch = "wasm32"))]
 pub mod live;
 #[cfg(target_arch = "wasm32")]
 pub mod web;
@@ -83,7 +85,8 @@ impl Rows for Answer {
         true
     }
 }
-pub struct Sql(rusqlite::Connection, std::sync::Arc<dyn host::Host>, &'static table::Engine);
+/// (The last: how many letters of a shape are wanted, brief().)
+pub struct Sql(rusqlite::Connection, std::sync::Arc<dyn host::Host>, &'static table::Engine, std::sync::atomic::AtomicUsize);
 
 /// Whether shapes are only handed back, but for what's asked of a hidden column instead (hidden.rs).
 fn only_given(sql: &str) -> bool {
@@ -96,7 +99,16 @@ impl Sql {
         // (For the process's life: SQLite holds it by its address.)
         let engine: &'static table::Engine = Box::leak(Box::new(table::Engine::new(host.clone())));
         table::add(&db, engine)?;
-        Ok(Sql(db, host, engine))
+        Ok(Sql(db, host, engine, Default::default()))
+    }
+    /// How many letters of a shape are wanted, where it's only handed back: a table on a terminal
+    /// shows no more. 0: all of it.
+    pub fn brief(&self, letters: usize) {
+        self.3.store(letters, Relaxed);
+    }
+    /// What stops a query partway, from another thread.
+    pub fn stopper(&self) -> rusqlite::InterruptHandle {
+        self.0.get_interrupt_handle()
     }
     /// Bytes read from the network, and from the cache; None: from a disk.
     pub fn spent(&self) -> Option<(u64, u64)> {
@@ -251,6 +263,9 @@ impl Sql {
         if self.2.givens.load(Relaxed) && ![&asked, &ran].into_iter().any(|s| tagsql::shapes_only_given(s)) {
             self.2.givens.store(false, Relaxed);
         }
+        // (The start of each shape, if that's all that's shown, and it's nothing else's too.)
+        let brief = [&asked, &ran].into_iter().any(|s| tagsql::shapes_only_given(s));
+        self.2.brief.store(if brief { self.3.load(Relaxed) } else { 0 }, Relaxed);
         // (Each given a value, by name: one that has none would be null, and find nothing.)
         let named: Vec<String> = (1..=st.parameter_count()).map(|i| st.parameter_name(i).unwrap_or("?").to_string()).collect();
         if let Some(n) = named.iter().find(|n| !n.starts_with(':')) {

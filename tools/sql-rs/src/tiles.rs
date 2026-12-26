@@ -1001,13 +1001,14 @@ impl Data {
     }
 
     /// Of a row's huge shapes, its shape ('g') or outline ('o'), read now. None: it has none.
-    pub fn big(&self, huge: &[Big], kind: u8) -> Res<Option<Geom>> {
+    /// (most: how many of its points are wanted, from its first.)
+    pub fn big(&self, huge: &[Big], kind: u8, most: usize) -> Res<Option<Geom>> {
         let Some(b) = huge.iter().find(|b| b.kind == kind) else { return Ok(None) };
         let ahead = self.ahead.lock().unwrap().get(&b.at).cloned();
         if let Some(packed) = ahead {
-            return first(&unpack(&*self.host, &self.dicts, &packed)?);
+            return Ok(tiledec::first_shape(&unpack(&*self.host, &self.dicts, &packed)?, most));
         }
-        first(&self.unpacked(&[(b.at, b.len as u64)])?[0])
+        Ok(tiledec::first_shape(&self.unpacked(&[(b.at, b.len as u64)])?[0], most))
     }
     /// A huge shape's coarse outline, and how far it may be from it, in metres. None: it has none.
     pub fn coarse(&self, huge: &[Big]) -> Res<Option<(Geom, f64)>> {
