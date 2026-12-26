@@ -74,21 +74,25 @@ export function inArea([x, y], area) {
   return false;
 }
 
-// Per area, per geometry: its box and its edges sorted into horizontal
+// Per area, per polygon: its box and its edges sorted into horizontal
 // bands, so a point is tested against the few edges level with it rather
 // than a city outline's thousands (the area test runs for every feature).
+// (Per polygon, not per geometry: France's MultiPolygon, its overseas parts with it, has a box
+// from 50°S to 51°N, so the mainland had a tenth of the bands, each with thousands of edges.)
+const polygonsOf = (g) => (g.type === "Polygon" ? [g.coordinates] : g.type === "MultiPolygon" ? g.coordinates : []);
 const BANDS = 256;
+// (Finer for a detailed outline: a band per 16 of its points, up to 4096: a country's coast.)
+const bandsFor = (points) => Math.max(1, Math.min(4096, Math.max(BANDS, points >> 4), points));
 const areaIndexCache = new WeakMap();
 function areaIndex(area) {
   let index = areaIndexCache.get(area);
   if (index) return index;
-  index = area.flatMap((g) => {
-    const rings = g.type === "Polygon" ? g.coordinates : g.type === "MultiPolygon" ? g.coordinates.flat() : [];
+  index = area.flatMap(polygonsOf).map((rings) => {
     const pts = rings.flat();
-    if (!pts.length) return [];
+    if (!pts.length) return null;
     const [w, s, e, n] = ringBox(pts); // no spread: rings can have 100k+ points
     // (No more bands than points: a park's few edges, thousands of parks.)
-    const count = Math.min(BANDS, pts.length);
+    const count = bandsFor(pts.length);
     const h = (n - s) / count || 1;
     const bands = Array.from({ length: count }, () => []);
     const band = (y) => Math.min(count - 1, Math.floor((y - s) / h));
@@ -100,8 +104,8 @@ function areaIndex(area) {
         for (let b = band(Math.min(yi, yj)); b <= band(Math.max(yi, yj)); b++) bands[b].push(xi, yi, xj, yj);
       }
     }
-    return [{ w, e, s, n, h, bands }];
-  });
+    return { w, e, s, n, h, bands };
+  }).filter(Boolean);
   areaIndexCache.set(area, index);
   return index;
 }
@@ -248,17 +252,17 @@ function crossing(p, q, a, b) {
   return t > 0 && t < 1 && u >= 0 && u <= 1 ? t : null;
 }
 
-// Per area: its outline's edges, and for each geometry its box and its
+// Per area: its outline's edges, and for each polygon its box and its
 // edges sorted into horizontal bands, so a segment is tested against the few
-// edges level with it rather than all of a city outline's thousands.
+// edges level with it rather than all of a city outline's thousands. (Per polygon, as
+// areaIndex's.)
 const edgeIndexCache = new WeakMap();
 function edgeIndex(area) {
   let index = edgeIndexCache.get(area);
   if (index) return index;
   const edges = [];
   const geoms = [];
-  for (const g of area) {
-    const rings = g.type === "Polygon" ? g.coordinates : g.type === "MultiPolygon" ? g.coordinates.flat() : [];
+  for (const rings of area.flatMap(polygonsOf)) {
     const first = edges.length;
     let w = Infinity, e = -Infinity, s = Infinity, n = -Infinity;
     for (const ring of rings) {
@@ -266,9 +270,10 @@ function edgeIndex(area) {
       for (const [x, y] of ring) { w = Math.min(w, x); e = Math.max(e, x); s = Math.min(s, y); n = Math.max(n, y); }
     }
     if (edges.length === first) continue;
-    const h = (n - s) / BANDS || 1;
-    const bands = Array.from({ length: BANDS }, () => []);
-    const band = (y) => Math.max(0, Math.min(BANDS - 1, Math.floor((y - s) / h)));
+    const count = bandsFor(edges.length - first);
+    const h = (n - s) / count || 1;
+    const bands = Array.from({ length: count }, () => []);
+    const band = (y) => Math.max(0, Math.min(count - 1, Math.floor((y - s) / h)));
     for (let k = first; k < edges.length; k++) {
       const [[, ya], [, yb]] = edges[k];
       for (let b = band(Math.min(ya, yb)); b <= band(Math.max(ya, yb)); b++) bands[b].push(k);
