@@ -14,6 +14,8 @@ pub struct Root {
     keys: HashMap<String, Key>,
 }
 struct Key {
+    records: u64,
+    values: u64,
     /// Its records the copy doesn't hold.
     outside: u64,
     bits: u32,
@@ -77,14 +79,18 @@ impl Root {
         let keys = (0..r.u()?).map(|_| {
             let n = r.u()?;
             let name = String::from_utf8_lossy(r.bytes(n)?).into_owned();
-            let (_records, outside, _values, bits, b, t, v) = (r.u()?, r.u()?, r.u()?, r.u()?, r.u()?, r.u()?, r.u()?);
-            let k = Key { outside, bits: bits as u32, blocks: (at, b), table: (t > 0).then_some((at + b, t)), chunks: (at + b + t, v.checked_sub(t).ok_or("the tag index: cut short")?) };
+            let (records, outside, values, bits, b, t, v) = (r.u()?, r.u()?, r.u()?, r.u()?, r.u()?, r.u()?, r.u()?);
+            let k = Key { records, values, outside, bits: bits as u32, blocks: (at, b), table: (t > 0).then_some((at + b, t)), chunks: (at + b + t, v.checked_sub(t).ok_or("the tag index: cut short")?) };
             at += b + v;
             Ok((name, k))
         }).collect::<Res<_>>()?;
         Ok(Root { page, pages, keys })
     }
 
+    /// Every key, and how many records and values it has.
+    pub fn keys(&self) -> Vec<(&str, u64, u64)> {
+        self.keys.iter().map(|(k, v)| (k.as_str(), v.records + v.outside, v.values)).collect()
+    }
     /// Whether the copy has every record with a tag's key, and some have it here.
     pub fn has_all(&self, t: &Tag) -> bool {
         self.keys.get(&t.key).is_some_and(|k| k.outside == 0)
