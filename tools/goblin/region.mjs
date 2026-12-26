@@ -4,8 +4,8 @@
 //   node tools/goblin/region.mjs [BUILD] --place "United States" OUT   (or Q30, or r148838)
 // A place's cut: of its outline's parts' boxes (those that overlap made one: index.json's
 // region.boxes), the tiles its outline meets (region.tiles, where each starts in the pack),
-// not every tile of its box: Canada's is 973 MB, not 1,655. Its place index is of all the
-// boxes' one box.
+// not every tile of its box: Canada's is 973 MB, not 1,655. Its place index is of
+// those boxes.
 // BUILD: a build's URL (https://files.furfle.com/site/goblin/planet-20261219) or its name; left
 // out, the live one (js/shared/live.js).
 // Then: node tools/serve.mjs 8000 --goblins DIR (OUT's folder), and /map?cut=/goblins/<name>.
