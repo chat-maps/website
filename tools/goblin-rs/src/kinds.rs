@@ -318,7 +318,7 @@ mod curve_tests {
 }
 
 /// codec.js boxOf: a shape's box on the codec's grid, if it has points.
-/// The most a record's pois' size_m2 (tools/sql-rs/src/tiles.rs) can be, as the reader has it
+/// The most a record's pois' size (tools/sql-rs/src/tiles.rs) can be, as the reader has it
 /// or once it has read its shape (#856): a little over, for the reader's shapes are its
 /// cells' and its sums are its own. Its area, an area's ("@size", else its shape's); else
 /// the most of what the reader may take for it: its lake's area code's, its box's, its
@@ -359,7 +359,7 @@ struct Line {
     big: Vec<Value>,
     /// rec's length: what a block's records are weighed by.
     weight: u32,
-    /// The most its pois' size_m2 can be (most_size).
+    /// The most its pois' size can be (most_size).
     most: f64,
     /// Its popularity: its "@pop" (qrank.rs, #869), 0 none.
     pop: f64,
@@ -824,7 +824,7 @@ struct Ref<'a> {
     base: Option<(u64, u64)>,
     /// (kinds.json's tree, version 3: its kinds, [first, last].)
     names: Option<(u32, u32)>,
-    /// The most its pois' size_m2 can be (#856): codec.rs area_code's, written at [9].
+    /// The most its pois' size can be (#856): codec.rs area_code's, written at [9].
     most: u32,
     /// The most its pois' popularity is (#869), written at [10] with QRANK: its "@pop"s'.
     pop: u32,
@@ -1247,7 +1247,7 @@ struct Made {
     big: Vec<Value>,
     bytes: Vec<u8>,
     sum: Vec<u8>,
-    /// The most its pois' size_m2 can be, as an area code.
+    /// The most its pois' size can be, as an area code.
     most: u32,
     /// The most its pois' popularity is ("@pop", #869).
     pop: u32,

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //! A read that may stop before its last row: a limit's, any rows it wants a few blocks or tiles
-//! at a time; or order by size_m2 (area(shape), popularity) desc's, the most first, by what the by-kind
+//! at a time; or order by area(shape) (or popularity) desc's, the most first, by what the by-kind
 //! copy's refs say is the most of any under each.
 //! It keeps the rows it has given: asked the same again, it gives those first.
 use crate::kinds::Ref;
@@ -13,9 +13,8 @@ use std::collections::VecDeque;
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub enum By {
-    Size,
     Popularity,
-    /// area(shape)'s: a size_m2 is never much less, so what's said of the most of those holds.
+    /// area(shape)'s: at most what the copy says is its rows' most, of their sizes (tiledec size_of).
     Area,
 }
 /// What's still to read: a ref of the copy's (its kinds: Few's), blocks by their numbers in the
@@ -168,7 +167,7 @@ impl Few {
                 d.bigs_ahead(&ask.iter().map(|&i| self.rated[i].row.clone()).collect::<Vec<_>>())?;
                 for i in ask {
                     let row = &self.rated[i].row;
-                    self.rated[i].most = if by == Some(By::Area) { or_least(e.area_of(row)?) } else { e.size(row)? };
+                    self.rated[i].most = or_least(e.area_of(row)?);
                     self.rated[i].sure = true;
                 }
             }
@@ -196,8 +195,7 @@ impl Few {
                     if self.fits(&row) && self.seen.insert((row.rec().t, row.rec().id)) {
                         let (most, sure) = match by {
                             Some(By::Popularity) => (popularity(&row) as f64, true),
-                            Some(By::Area) => e.area_told(&row).map_or_else(|| (row.size_at_most().0, false), |a| (or_least(a), true)),
-                            _ => row.size_at_most(),
+                            _ => e.area_told(&row).map_or_else(|| (row.size_at_most(), false), |a| (or_least(a), true)),
                         };
                         self.rated.push(Rated { most, sure, row, way });
                     }

@@ -1,5 +1,5 @@
 // A huge shape's area as the build's "@size" tag (#856: tools/goblin-rs/src/themed.rs
-// size_tag), in the packs and in the by-kind copy, so pois' size_m2 needs
+// size_tag), in the packs and in the by-kind copy, so pois' area(shape) needs
 // no shape read. A line's has none.
 import test from "node:test";
 import assert from "node:assert/strict";

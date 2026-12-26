@@ -1,12 +1,13 @@
 -- Queries of the live planet, for compare.mjs live: big places, tags anywhere, tags that aren't kinds.
 
-select osm, name, geom, size_m2, tags from pois where tags ->> 'amenity' = 'cafe' and within(geom, 'Ontario')
+select osm, name, geom, area(shape), tags from pois where tags ->> 'amenity' = 'cafe' and within(geom, 'Ontario')
 
+-- differs: no size_m2 (#1208)
 select * from pois where tags ->> 'amenity' = 'embassy' and within(geom, 'Canada')
 
 select osm, name, shape from pois where tags ->> 'aeroway' = 'aerodrome' and within(geom, 'Ontario')
 
-select count(*), sum(size_m2) from pois where tags ->> 'leisure' = 'golf_course' and within(geom, 'Ohio')
+select count(*), sum(area(shape)) from pois where tags ->> 'leisure' = 'golf_course' and within(geom, 'Ohio')
 
 select osm, name, geom from pois where tags ->> 'tourism' in ('museum', 'gallery') and within(geom, 'Switzerland')
 
@@ -14,7 +15,7 @@ select osm, name, popularity from pois where tags ->> 'tourism' = 'zoo' and tags
 
 select osm, name from pois where tags ->> 'amenity' = 'cafe' and tags ->> 'cuisine' = 'ice_cream' and within(geom, 'Denmark')
 
-select osm, name, geom, size_m2 from pois where tags ->> 'natural' = 'peak' and lat between 45 and 48 and lon between 5 and 11
+select osm, name, geom, area(shape) from pois where tags ->> 'natural' = 'peak' and lat between 45 and 48 and lon between 5 and 11
 
 select osm, name from pois where tags ->> 'railway' = 'station' and within(geom, 'Ontario')
 
@@ -28,7 +29,7 @@ select osm, name, geom, tags from pois where tags ->> 'vending' = 'cheese'
 
 select osm from pois where has_tag(tags, 'vending~cheese')
 
-select osm, name, geom, size_m2 from pois where tags ->> 'brand:wikidata' = 'Q175106' and within(geom, 'Alberta')
+select osm, name, geom, area(shape) from pois where tags ->> 'brand:wikidata' = 'Q175106' and within(geom, 'Alberta')
 
 select osm, name, geom from pois where tags ->> 'brand' = 'Tim Hortons' and within(geom, 'Quebec')
 
@@ -59,7 +60,7 @@ select osm, name, tags from pois where tags ->> 'heritage' = '1' and within(geom
 
 select osm, name, tags from pois where tags ->> 'fountain' is not null and within(geom, 'Switzerland')
 
-select osm, name, size_m2 from pois where tags ->> 'wetland' = 'bog' and within(geom, 'Wales')
+select osm, name, area(shape) from pois where tags ->> 'wetland' = 'bog' and within(geom, 'Wales')
 
 -- (Places whose shapes are read where they reach, #719.)
 select osm, name from pois where tags ->> 'route' = 'bus' and intersects(shape, 'Guelph')
@@ -128,11 +129,11 @@ select name from names where name like 'springfield%' and kind = 'place=city' or
 select x.name, p.osm from names x join pois p on p.osm = x.osm and p.tags ->> 'amenity' = 'library' and within(p.geom, 'Guelph') where x.name like '%library%' and within(x.geom, 'Guelph')
 
 -- (The most first, and any few: read till there are enough.)
-select size_m2 from pois where tags ->> 'natural' = 'water' and within(geom, 'Canada') order by size_m2 desc limit 10
+select area(shape) from pois where tags ->> 'natural' = 'water' and within(geom, 'Canada') order by area(shape) desc limit 10
 
 select popularity from pois where tags ->> 'tourism' = 'museum' and within(geom, 'France') order by popularity desc limit 10
 
-select size_m2 from pois where tags ->> 'leisure' in ('park', 'nature_reserve') and within(geom, 'Ontario') and length(name) > 0 order by size_m2 desc limit 20
+select area(shape) from pois where tags ->> 'leisure' in ('park', 'nature_reserve') and within(geom, 'Ontario') and length(name) > 0 order by area(shape) desc limit 20
 
 select count(*) from (select osm from pois where within(geom, 'England') limit 10)
 
@@ -141,6 +142,6 @@ select count(distinct osm) from (select osm from pois where has_tag(tags, 'cuisi
 -- (By the rarer of two tags.)
 select osm from pois where tags ->> 'route' = 'bus' and has_tag(tags, 'network=TCL') and within(geom, 'France')
 
-select a.name, (select max(p.size_m2) from pois p where p.tags ->> 'leisure' = 'park' and within(p.geom, a.shape)) as biggest from pois a where a.tags ->> 'boundary' = 'administrative' and has_tag(a.tags, 'admin_level=10') and within(a.geom, 'Kitchener')
+select a.name, (select max(area(p.shape)) from pois p where p.tags ->> 'leisure' = 'park' and within(p.geom, a.shape)) as biggest from pois a where a.tags ->> 'boundary' = 'administrative' and has_tag(a.tags, 'admin_level=10') and within(a.geom, 'Kitchener')
 
 select osm from pois where tags ->> 'amenity' = 'cafe' and exists (select 1 from pois s where s.tags ->> 'highway' = 'bus_stop' and within(s.geom, around(pois.geom, 100))) and within(geom, 'Kitchener')

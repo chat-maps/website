@@ -62,15 +62,15 @@ test("region: a cut's by-kind copy, the region's blocks only, read as the build'
     // Biggest first (#1058): by the cut's copy, as every one in the region sorted.
     const sql = await openSql({ cut });
     try {
-      const all = "create temp table a as select size_m2 from pois where tags ->> 'leisure' = 'park'; ", top = (t) => `select size_m2 from ${t} order by size_m2 desc limit 5`;
+      const all = "create temp table a as select area(shape) a from pois where tags ->> 'leisure' = 'park'; ", top = (t) => `select area(shape) a from ${t} order by a desc limit 5`;
       const { rows } = await sql.query(top("pois where tags ->> 'leisure' = 'park'"));
       assert.equal(rows.length, 5);
-      assert.deepEqual(rows, (await sql.query(all + top("a"))).rows);
+      assert.deepEqual(rows, (await sql.query(`${all}select a from a order by a desc limit 5`)).rows);
       assert.deepEqual((await sql.query(top("pois where tags ->> 'leisure' = 'park' and lon between 0 and 1 and lat between 0 and 1"))).rows, [], "outside the region");
       // A block in the copy's root itself, as a small cut's are: its huge shapes too.
       assert.ok(decodeRoot(unpackSync(readFileSync(join(cut, "kinds.root.bin")))).refs.some((r) => r[4] === 0 && r[5].some((b) => b[1] === 7001)), "the garden's, in the root");
       assert.deepEqual(Object.keys(index.kindKeys).sort(), ["buildings", "points", "roads"]);
-      const garden = await sql.query("select osm, json_array_length(shape, '$.coordinates[0]') from pois where tags ->> 'leisure' = 'garden' order by size_m2 desc limit 5");
+      const garden = await sql.query("select osm, json_array_length(shape, '$.coordinates[0]') from pois where tags ->> 'leisure' = 'garden' order by area(shape) desc limit 5");
       assert.deepEqual(garden.rows.map((r) => r.map(String)), [["w7001", "3001"]]);
       // Its tag index (#1053), of its own blocks: a tag of no kind, anywhere, as the records have it.
       const { files } = JSON.parse(readFileSync(join(cut, "region.json")));
@@ -185,7 +185,7 @@ test("region: a cut has no neighbours, however it's read", async () => {
       assert.equal(await count(`${any} and tags ->> '${k}' || '' = '${v}'`), of(k, v), `${k}=${v}, by the tiles`);
     }
     // (By its id: one kept, one gone.)
-    const by = async (s, ids) => (await s.query(`select osm, name, tags, size_m2, lon, lat, shape, members, parents from pois where osm in (${ids.map((i) => `'${i}'`)}) order by osm`)).rows;
+    const by = async (s, ids) => (await s.query(`select osm, name, tags, area(shape), lon, lat, shape, members, parents from pois where osm in (${ids.map((i) => `'${i}'`)}) order by osm`)).rows;
     const mine = want.map((r) => `${r.t}${r.id}`);
     assert.deepEqual(await by(sql, mine), await by(whole, mine));
     assert.deepEqual(await by(sql, linked.filter((r) => !meets(r)).slice(0, 5).map((r) => `${r.t}${r.id}`)), []);

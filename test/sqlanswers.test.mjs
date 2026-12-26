@@ -128,7 +128,7 @@ test("over budget: what it needs, and what to add to the query", async () => {
 });
 
 test("biggest and most popular first: for a limit, fewer bytes than them all, and the same rows", async () => {
-  for (const by of ["size_m2", "popularity", "area(shape)"]) {
+  for (const by of ["popularity", "area(shape)"]) {
     const q = `select osm, ${by} from pois where tags ->> 'natural' = 'water' and ${ALL}`;
     const all = await fresh((s) => s.query(q, { budget: 100 })), top = await fresh((s) => s.query(`${q} order by ${by} desc limit 5`, { budget: 100 }));
     assert.equal(all.rows.length, 600);
@@ -144,12 +144,10 @@ test("biggest and most popular first: for a limit, fewer bytes than them all, an
 test("no by-kind copy, and no ranks: the same order from the tiles, popularity 0", async () => {
   const plain = await served([tiles[0]], { kinds: false }), s = await openSql({ goblin: plain.url, names: `${plain.url}/names`, cache: 0 });
   try {
-    const q = `select size_m2, popularity from pois where tags ->> 'natural' = 'water' and ${ALL}`, all = await rows(s, q);
+    const q = `select area(shape), popularity from pois where tags ->> 'natural' = 'water' and ${ALL}`, all = await rows(s, q);
     assert.equal(all.length, 150);
-    assert.deepEqual((await rows(s, `${q} order by size_m2 desc limit 9`)).map((r) => r[0]), all.map((r) => r[0]).sort((x, y) => y - x).slice(0, 9));
+    assert.deepEqual((await rows(s, `${q} order by area(shape) desc limit 9`)).map((r) => r[0]), all.map((r) => r[0]).sort((x, y) => y - x).slice(0, 9));
     assert.ok(all.every(([, p]) => !p));
-    const area = q.replace("size_m2, popularity", "area(shape)"), areas = (await rows(s, area)).map((r) => r[0]);
-    assert.deepEqual((await rows(s, `${area} order by area(shape) desc limit 9`)).map((r) => r[0]), areas.sort((x, y) => y - x).slice(0, 9));
     assert.equal((await rows(s, `${q} order by popularity desc limit 9`)).length, 9);
   } finally { await s.close(); plain.close(); }
 });
@@ -216,10 +214,9 @@ test("a node, a way and a relation of one number: three rows, their names, membe
   assert.deepEqual(await ids(one, "osm = 'w7' and lon between -81.4 and -81.3 and lat between 43.2 and 43.3"), []);
 });
 
-test("one with no shape of its own: none, its size its box's; intersects goes by its point", async () => {
-  const [[shape, size, x]] = await rows(one, "select shape, size_m2, lon from pois where osm = 'w9'"), side = 0.002 * 111195;
-  assert.equal(shape, null);
-  assert.ok(Math.abs(size - side ** 2 * Math.cos(43.45 * Math.PI / 180)) / size < 0.02, String(size));
+test("one with no shape of its own: none, nor an area; intersects goes by its point", async () => {
+  const [[shape, area, x]] = await rows(one, "select shape, area(shape), lon from pois where osm = 'w9'");
+  assert.deepEqual([shape, area], [null, null]);
   assert.ok(Math.abs(x + 80.45) < 1e-5);
   const at = (d) => `tags ->> 'building' = 'yes' and intersects(shape, ${j(square(-80.46 + d, 43.44, 0.02))})`;
   assert.deepEqual([await ids(one, at(0)), await ids(one, at(0.1))], [["w9"], []]);
