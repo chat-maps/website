@@ -13,7 +13,9 @@ function ask(msg) {
     for (;;) {
       Atomics.store(ctrl, 0, 0);
       port.postMessage(msg);
-      if (Atomics.wait(ctrl, 0, 0, WAIT_MS) === "timed-out") throw new Error("the index took too long");
+      // (Woken with no answer: by the answer before's notify, late, this one being asked for
+      // already. Taken for it, the bytes before were read again: rows left out, or a crash.)
+      while (!Atomics.load(ctrl, 0)) if (Atomics.wait(ctrl, 0, 0, WAIT_MS) === "timed-out") throw new Error("the index took too long");
       parts.push(data.slice(0, Atomics.load(ctrl, 1)));
       if (!Atomics.load(ctrl, 2)) break;
       msg = { next: true };
