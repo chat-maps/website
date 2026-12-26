@@ -274,7 +274,7 @@ export async function cutRegion(base, bbox, out, { fetch: plainFetch = globalThi
   const { columns, kinds, relations, ways, nodes, ...rest } = index;
   // (The huge shapes kept as their outline alone: the tiles', and the copy's blocks'.)
   if (copy) left = [...new Set([...left, ...copy.left])].sort();
-  const made = { ...rest, ...(copy && { kinds: { version: 3, root: copy.root } }), region: { bbox, ...(boxes && { boxes, tiles: starts }), ...(place && { place }), of: base, made: new Date().toISOString(), ...(left.length && { left }) } };
+  const made = { ...rest, ...(copy && { kinds: { version: 3, root: copy.root, ...(copy.tags && { tags: copy.tags }) } }), region: { bbox, ...(boxes && { boxes, tiles: starts }), ...(place && { place }), of: base, made: new Date().toISOString(), ...(left.length && { left }) } };
   const writeIndex = () => writeFile(join(out, "index.json"), JSON.stringify(made));
   await writeIndex();
   const cols = goblinRs && columns && heads.length ? await cutColumns(out, heads, goblinRs, onProgress) : null;
@@ -331,7 +331,7 @@ const runsOf = (list, partOf = () => 0) => {
 // 32 at once.
 const each32 = async (list, fn) => { let k = 0; await Promise.all(Array.from({ length: 32 }, async () => { while (k < list.length) { const i = k++; await fn(list[i], i); } })); };
 
-/** A cut's by-kind copy (#1060): { root, blocks, kinds, made: [[file, size]] }. inCut(box):
+/** A cut's by-kind copy (#1060): { root, tags, blocks, kinds, made: [[file, size]] }. inCut(box):
  *  whether a block's box meets the region. recording: cutRegion's fetch, that keeps the
  *  ranges it reads. */
 async function cutCopy(base, index, out, { fetchFn, recording, inCut, bin, onProgress, reader, bbox, boxes, done: tilesKept }) {
@@ -392,15 +392,20 @@ async function cutCopy(base, index, out, { fetchFn, recording, inCut, bin, onPro
   const cutId = new Map(ids.map((k, i) => [k, i]));
   const start = root.parts.at(-1) + 2 ** 34; // (past the build's last part, whatever its size)
   const input = join(out, "kinds.cut.in.json");
-  await writeFile(input, JSON.stringify({ start, parts: root.parts, kinds: ids.map((k) => names.get(k)), keys: root.keys, covers: root.covers, entries: entries.map((r) => { const c = cutId.get(r[8][0]); return [...r.slice(0, 8), [c, c], ...r.slice(9)]; }) }));
+  await writeFile(input, JSON.stringify({ start, dictionaries: index.dictionaries, parts: root.parts, kinds: ids.map((k) => names.get(k)), keys: root.keys, covers: root.covers, entries: entries.map((r) => { const c = cutId.get(r[8][0]); return [...r.slice(0, 8), [c, c], ...r.slice(9)]; }) }));
+  // (And their tag index, #1053, made there of the blocks; from the build's, only its root, 1 MB of
+  // the planet's 900: what each key has outside the copy.)
+  const tagRoot = join(out, "tags.root.in"), { tags: said } = index.kinds;
+  if (said?.parts) await writeFile(tagRoot, await range("tags.0.bin", 0, said.root));
   execFileSync(bin, ["kindscut", out], { stdio: ["ignore", "ignore", "inherit"] });
   await rm(input);
-  const { root: rootFile } = writePieces(out);
+  await rm(tagRoot, { force: true });
+  const { root: rootFile, whole: { tags } } = writePieces(out);
   // (Not kinds.json: the reader reads the root and its pieces alone.)
   await rm(join(out, "kinds.json"));
-  const made = [`kinds.${root.parts.length}.pack`, "kinds.pieces.bin", rootFile];
+  const made = [`kinds.${root.parts.length}.pack`, "kinds.pieces.bin", rootFile, ...(tags?.parts || []).map((_, i) => `tags.${i}.bin`)];
   const size = async (f) => { const h = await open(join(out, f), "r"); try { return (await h.stat()).size; } finally { await h.close(); } };
-  return { root: rootFile, blocks: entries.length, kinds: ids.length, left: bigs.left, shapes: bigs.shapes, shapeBytes: bigs.bytes, made: await Promise.all(made.map(async (f) => [f, await size(f)])) };
+  return { root: rootFile, tags, blocks: entries.length, kinds: ids.length, left: bigs.left, shapes: bigs.shapes, shapeBytes: bigs.bytes, made: await Promise.all(made.map(async (f) => [f, await size(f)])) };
 }
 
 const boxOf = (g) => { const ps = []; const walk = (c) => (typeof c[0] === "number" ? ps.push(c) : c.forEach(walk)); walk(g.type === "GeometryCollection" ? g.geometries.map((x) => x.coordinates) : g.coordinates); return unionOf(ps.map(([x, y]) => [x, y, x, y])); };

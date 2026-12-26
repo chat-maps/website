@@ -296,6 +296,44 @@ pub fn encode(blocks: &[Block], mut sections: Vec<Section>, part_max: usize) -> 
     (parts, m)
 }
 
+/// Each key's records that the copy doesn't hold, by an index's root (unpacked): for a region's
+/// cut's index (kinds.rs cut_tags), whose blocks can't say.
+pub fn outside(root: &[u8]) -> rustc_hash::FxHashMap<String, u64> {
+    let mut at = 0;
+    let mut u = |skip: usize| {
+        at += skip;
+        let (mut v, mut s) = (0u64, 0);
+        loop {
+            let b = root[at];
+            at += 1;
+            v |= ((b & 127) as u64) << s;
+            s += 7;
+            if b < 128 {
+                return (v, at);
+            }
+        }
+    };
+    let [version, _, _, blocks, page] = std::array::from_fn(|_| u(0).0);
+    assert!(version == VERSION, "tags.bin: version {version}: this reads {VERSION}");
+    for _ in 0..blocks.div_ceil(page) {
+        u(0);
+    }
+    let mut out = rustc_hash::FxHashMap::default();
+    for _ in 0..u(0).0 {
+        let (n, from) = u(0);
+        let name = String::from_utf8_lossy(&root[from..from + n as usize]).into_owned();
+        u(n as usize); // (its records)
+        let more = u(0).0;
+        for _ in 0..5 {
+            u(0);
+        }
+        if more > 0 {
+            out.insert(name, more);
+        }
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -386,6 +386,10 @@ impl Data {
     pub fn had_of(&self, b: [f64; 4]) -> [f64; 4] {
         self.region.as_ref().map_or(b, |r| [b[0].max(r.bbox[0]), b[1].max(r.bbox[1]), b[2].min(r.bbox[2]), b[3].min(r.bbox[3])])
     }
+    /// Whether an area is all there is.
+    fn anywhere(&self, area: &Area) -> bool {
+        area.outline.is_none() && !area.ring && area.bbox == self.had_of(ANYWHERE)
+    }
     /// Whether a region's cut has a huge shape's coarse outline alone.
     fn left(&self, t: u8, id: i64) -> bool {
         self.region.as_ref().is_some_and(|r| r.left.contains(&format!("{}{id}", ["n", "w", "r"][t as usize % 3])))
@@ -560,7 +564,7 @@ impl Data {
         };
         let small = most < u64::MAX;
         // (Everywhere: what's rare is found by the index sooner than by going down the copy.)
-        let anywhere = area.outline.is_none() && area.bbox == ANYWHERE;
+        let anywhere = self.anywhere(area);
         if anywhere {
             if let Some(rows) = self.by_index(tags, area, points, RARE)? {
                 return Ok(Some(rows));
@@ -689,7 +693,7 @@ impl Data {
             let root = self.kinds_root()?;
             let has = |t: &&Tag| root.has_all(t, &self.themes, &self.kind_keys);
             let one = tags.iter().filter(has).find(|t| matches!(t.want, Want::Is(_))).or_else(|| tags.iter().find(has));
-            let anywhere = area.outline.is_none() && area.bbox == ANYWHERE;
+            let anywhere = self.anywhere(area);
             if let (Some(ix), true, None) = (&self.tags, anywhere && (tags.len() > 1 || one.is_none()), by) {
                 let index = self.index_root(ix)?;
                 let read = |s| Ok(self.unpacked_of("tags", &ix.parts, &[s])?.remove(0));
@@ -866,7 +870,8 @@ impl Data {
         Ok(each.iter().zip(got).map(|(&(i, _), raw)| (i, bigs[&i].clone(), raw)).collect())
     }
     /// The tiles of an area, if it's one to go through some at a time (scan.rs): a region's cut's,
-    /// on disk, and more than a few. (Not by a tag the by-kind copy has all of: that's far less to read.)
+    /// on disk, and more than a few. (Not by a tag the by-kind copy has all of,
+    /// by its kinds or the tag index: that's less to read.)
     pub fn scanned(&self, tags: &[Tag], area: Area) -> Res<Option<(Area, Vec<TileAt>)>> {
         if self.region.is_none() || area.ring {
             return Ok(None);
@@ -883,6 +888,12 @@ impl Data {
             let root = self.kinds_root()?;
             if tags.iter().any(|t| root.has_all(t, &self.themes, &self.kind_keys)) {
                 return Ok(None);
+            }
+            if let Some(ix) = &self.tags {
+                let index = self.index_root(ix)?;
+                if tags.iter().any(|t| index.has_all(t)) {
+                    return Ok(None);
+                }
             }
         }
         Ok(Some((area, tiles)))
