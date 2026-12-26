@@ -466,20 +466,53 @@ fn place_ors(ks: &[Token], conds: &[(usize, usize, Option<usize>)]) -> HashSet<O
         or && place
     }).map(|c| c.2).collect()
 }
+/// The subqueries with an or among their conditions, but one that's only of a table's tags.
+fn with_ors(sql: &str, ks: &[Token], conds: &[(usize, usize, Option<usize>)]) -> HashSet<Option<usize>> {
+    conds.iter().filter(|&&(a, b, _)| {
+        let mut d = 0;
+        let or = ks[a.min(b)..b].iter().any(|k| {
+            d += opens(k) as i32 - shuts(k) as i32;
+            d == 0 && is_word(Some(k), &["or"])
+        });
+        or && tag_tests(sql, ks, a, b).is_none()
+    }).map(|c| c.2).collect()
+}
+/// A condition that's within([alias.]geom, 'a place' or a parameter), or intersects([alias.]shape, …):
+/// its column to be, and the place.
+fn place_test<'a>(sql: &str, ks: &[Token<'a>], a: usize, b: usize) -> Option<(String, &'a str)> {
+    let n = b.checked_sub(a)?;
+    let of = ks.get(b.checked_sub(4)?)?;
+    let (arg, col) = if is_word(ks.get(a), &["within"]) { ("geom", "_place") } else { ("shape", "_reach") };
+    let whole = is_word(ks.get(a), &["within", "intersects"]) && is(ks.get(a + 1), "(") && is(ks.get(b - 1), ")") && is(ks.get(b - 3), ",") && matches!(ks[b - 2].t, K::Str | K::Param);
+    let named = n == 6 || n == 8 && is_name(ks.get(a + 2)) && is(ks.get(a + 3), ".");
+    (whole && named && is_word(Some(of), &[arg])).then(|| (format!("{}{col}", &sql[ks[a + 2].at..of.at]), ks[b - 2].s))
+}
 fn lit(s: &str) -> String {
     format!("'{}'", s.replace('\'', "''"))
 }
 
 /// Each condition that tests only a table's tags' values, in (…), or'd, or = a parameter, as
 /// that table's _tag in (…): SQLite hands a table each of an in's values.
-pub fn tag_tests_as_tag_col(sql: &str) -> String {
+/// places: and where there's an or besides, within(geom, 'A') as _place = 'A' and intersects(shape, 'A') as _reach = 'A', and has_tag's too:
+/// SQLite reads such an or a side at a time, each handed what's asked of columns, but not of functions
+/// (though it had counted on them: the place was lost, and the planet read, or nothing).
+pub fn tag_tests_as_tag_col(sql: &str, places: bool) -> String {
     let ks = tokens(sql);
     let (mut out, mut from) = (String::new(), 0);
     let conds = conditions(&ks);
-    let split = place_ors(&ks, &conds);
+    let ors = if places { with_ors(sql, &ks, &conds) } else { HashSet::new() };
+    let mut split = place_ors(&ks, &conds);
+    split.extend(&ors);
     let mut done = HashSet::new();
     for (a, b, scope) in conds {
         if a >= b {
+            continue;
+        }
+        if let Some((col, place)) = place_test(sql, &ks, a, b).filter(|_| ors.contains(&scope)) {
+            if done.insert((scope, col.split_whitespace().collect::<String>().to_lowercase())) {
+                out += &format!("{}{col} = {place}", &sql[from..ks[a].at]);
+                from = ks[b - 1].end;
+            }
             continue;
         }
         let Some(t) = tag_tests(sql, &ks, a, b) else { continue };

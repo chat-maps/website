@@ -262,6 +262,22 @@ test("joins by a name or an id, each row's: as SQLite's, the inner table downloa
   assert.ok(b.asked.length - asked < 10, `${b.asked.length - asked} requests`);
 });
 
+// (SQLite may read an or a side at a time, each without what within, intersects or has_tag ask: #1133.)
+test("an or beside a place: each side keeps the place and the tag; as SQLite's", async () => {
+  const P = j(square(-80.51, 43.39, 0.02)), Q = j(square(-80.495, 43.39, 0.03)), IN = `within(geom, ${P})`, MEETS = `intersects(shape, ${P})`, road = "tags ->> 'highway' = 'residential'";
+  const sides = ["name = 'St 4' or name = 'St 5'", "name = 'St 4' or osm = 'w2010'", "name = 'St 4' and tags ->> 'highway' = 'tertiary' or name = 'St 7' and has_tag(tags, 'highway')", `name = 'St 4' or name = 'St 25' and within(geom, ${Q})`, "name = 'St 4' or lat > 43.402 and lat < 43.4035"];
+  for (const or of sides) for (const at of [IN, MEETS, `${IN} and ${MEETS}`, `${IN} and within(geom, ${Q})`]) for (const tag of ["", ` and ${road}`, " and has_tag(tags, 'highway')"]) {
+    await same(`select osm from pois where ${at}${tag} and (${or}) order by osm`, false);
+    await same(`select osm from pois where (${or}) and ${at}${tag} order by osm`, !at.includes("and"));
+  }
+  await same(`select a.osm, b.osm from pois a join pois b on within(b.geom, ${P}) and b.${road} and (b.name = a.name or b.name = 'St 4') where a.tags ->> 'amenity' = 'fast_food' and within(a.geom, ${P}) order by 1, 2`);
+  assert.deepEqual(await rows(one, "select osm from pois where within(geom, :p) and (name = 'St 4' and has_tag(tags, 'amenity') or name = 'King Street' and has_tag(tags, 'highway')) order by 1", { p: JSON.stringify(square(-80.51, 43.39, 0.06)) }), [["n1002"], ["w7"]]);
+  // (The place kept: no more is read for two kinds in it than it all.)
+  const read = (q) => fresh(async (s) => { const from = a.asked.length; await rows(s, q); return a.asked.length - from; });
+  const spot = j(square(west + 0.1, south + 0.1, 0.05));
+  assert.ok(await read(`select osm from pois where within(geom, ${spot}) and (tags ->> 'amenity' = 'cafe' and name = 'x' or tags ->> 'highway' = 'service' and name = 'y')`) <= await read(`select osm from pois where within(geom, ${spot}) and tags ->> 'amenity' in ('cafe', 'x')`) + 4);
+});
+
 // Every kind of shape against every other: by a check of its own, edge by edge.
 test("intersects and distance: every kind of shape against every other, either way round", async () => {
   const p = () => [+(rnd() * 10).toFixed(2), +(rnd() * 10).toFixed(2)], ps = (n) => Array.from({ length: n }, p);

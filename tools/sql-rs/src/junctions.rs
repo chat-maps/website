@@ -8,7 +8,7 @@ use crate::shapes::{R, RAD};
 use crate::table::{pois_column, Asked, Engine, Shape, Tagged};
 use crate::tiledec::{self, Geom};
 use crate::tiles::{Area, Row, Tag};
-use crate::vtab::{hash, binary, bounds, result_text, take_in, text, Bounds, Ctx, Value, EQ, HAS_TAG, WITHIN};
+use crate::vtab::{hash, placed, result_said, binary, bounds, result_text, take_in, text, Bounds, Ctx, Value, EQ, HAS_TAG, WITHIN};
 use crate::Res;
 use rusqlite::ffi;
 use std::collections::{HashMap, HashSet};
@@ -129,6 +129,8 @@ fn read(e: &'static Engine, tags: Vec<Tag>, bbox: Option<[f64; 4]>, place: Optio
 
 #[derive(Default)]
 pub struct Cursor {
+    /// Its place, as asked: _place's value, which SQLite may test again.
+    place: Option<String>,
     /// Each read's (an in's: one a value): its arms, which of them, and the tag it's by.
     reads: Vec<(Arc<Arms>, Option<Vec<u32>>, Option<String>)>,
     /// Ways an earlier read had, and this one's.
@@ -174,7 +176,7 @@ impl crate::vtab::Table for Junctions {
         c"junctions"
     }
     fn schema(self) -> &'static CStr {
-        c"CREATE TABLE x(node TEXT, lon REAL, lat REAL, geom TEXT, way TEXT, name TEXT, tags TEXT, is_end INTEGER, forward INTEGER, bearing REAL, _tag TEXT HIDDEN)"
+        c"CREATE TABLE x(node TEXT, lon REAL, lat REAL, geom TEXT, way TEXT, name TEXT, tags TEXT, is_end INTEGER, forward INTEGER, bearing REAL, _tag TEXT HIDDEN, _place TEXT HIDDEN)"
     }
     fn takes(self, op: c_int) -> bool {
         op == WITHIN || op == HAS_TAG
@@ -183,6 +185,7 @@ impl crate::vtab::Table for Junctions {
     unsafe fn plan(self, _: &'static Engine, info: *mut ffi::sqlite3_index_info) -> String {
         let ii = &mut *info;
         let mut plan = String::new();
+        let placed = placed(ii, 11);
         for i in 0..ii.nConstraint as usize {
             let c = &*ii.aConstraint.add(i);
             if c.usable == 0 {
@@ -196,7 +199,8 @@ impl crate::vtab::Table for Junctions {
                 1 if down => ('X', false),
                 2 if up => ('y', false),
                 2 if down => ('Y', false),
-                3 if op == WITHIN && !plan.contains('w') => ('w', true),
+                3 if op == WITHIN && !plan.contains('w') && !placed => ('w', true),
+                11 if op == EQ && binary(info, i) && !plan.contains('w') => ('w', true),
                 6 if op == HAS_TAG => ('h', true),
                 10 if op == EQ && binary(info, i) => (if take_in(info, i) { 'T' } else { 't' }, true),
                 _ => continue,
@@ -224,7 +228,7 @@ impl crate::vtab::Table for Junctions {
             }
             match l {
                 b'n' => node = text(v),
-                b'w' => place = text(v),
+                b'w' => { place = text(v); c.place = place.clone() }
                 b't' | b'h' | b'T' => asked.and(*l, v),
                 _ => b.and(*l, v),
             }
@@ -263,6 +267,10 @@ impl crate::vtab::Table for Junctions {
         hash((a.node, c.reads[c.read].0.ways[a.way].rec().id, a.end, a.forward, a.bearing.to_bits(), a.nth)) as i64
     }
     unsafe fn column(self, e: &'static Engine, c: &mut Cursor, ctx: Ctx, col: c_int) -> Res<()> {
+        if col == 11 {
+            result_said(ctx, c.place.as_deref().unwrap_or(""));
+            return Ok(());
+        }
         let Some(a) = c.arm() else { return Ok(()) };
         let (arms, _, by) = &c.reads[c.read];
         let way = |col| pois_column(e, &arms.ways[a.way], ctx, col);
@@ -277,7 +285,7 @@ impl crate::vtab::Table for Junctions {
             7 => ffi::sqlite3_result_int(ctx, a.end as c_int),
             8 => ffi::sqlite3_result_int(ctx, a.forward as c_int),
             9 => ffi::sqlite3_result_double(ctx, a.bearing),
-            _ => crate::vtab::result_said(ctx, by.as_deref().unwrap_or("")),
+            _ => result_said(ctx, by.as_deref().unwrap_or("")),
         }
         Ok(())
     }

@@ -152,6 +152,10 @@ pub fn hash(v: impl std::hash::Hash) -> u64 {
 pub unsafe fn binary(info: *mut ffi::sqlite3_index_info, i: usize) -> bool {
     CStr::from_ptr(ffi::sqlite3_vtab_collation(info, i as c_int)).to_bytes().eq_ignore_ascii_case(b"binary")
 }
+/// Whether there's a condition _place = (column `at`): taken before any within's (or _reach, before an intersects'), as it has no value of its own.
+pub unsafe fn placed(ii: &ffi::sqlite3_index_info, at: c_int) -> bool {
+    (0..ii.nConstraint as usize).map(|i| &*ii.aConstraint.add(i)).any(|c| c.usable != 0 && c.iColumn == at && c.op as c_int == EQ)
+}
 /// A condition that's an in: its values at once.
 pub unsafe fn take_in(info: *mut ffi::sqlite3_index_info, i: usize) -> bool {
     let many = ffi::sqlite3_vtab_in(info, i as c_int, -1) != 0;

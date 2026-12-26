@@ -134,8 +134,9 @@ impl Sql {
         };
         // (tags ->> 'amenity' = 'cafe' as a condition pois is handed: tagsql.rs. The first that
         // SQLite takes: _tag is pois' alone, not a subquery's of it.)
-        let col = tagsql::tag_tests_as_tag_col(sql);
-        let tries = [tagsql::tag_eq_as_tag_is(&col), tagsql::tag_eq_as_tag_is(sql), sql.to_string()];
+        // (_place, pois' and junctions'; _reach, pois'.)
+        let [both, col] = [true, false].map(|places| tagsql::tag_eq_as_tag_is(&tagsql::tag_tests_as_tag_col(sql, places)));
+        let tries = [both, col, tagsql::tag_eq_as_tag_is(sql), sql.to_string()];
         let mut st = match tries.iter().find_map(|s| self.0.prepare(s).ok()) {
             Some(st) => st,
             None => self.0.prepare(sql).map_err(said)?,
