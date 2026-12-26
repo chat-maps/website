@@ -149,7 +149,7 @@ impl Junctions {
         let (seen, shared, ways_seen, tagged) = (Bits::new(MAX_NODE), Bits::new(MAX_NODE), Bits::new(MAX_WAY), Bits::new(MAX_NODE));
         let ways = AtomicUsize::new(0);
         let with_ids = AtomicUsize::new(0);
-        tips.par_iter().for_each(|&tip| {
+        let look = |tip: u32| {
             let Some(info) = gob.info.get(&tip) else { return };
             let Ok(bytes) = gob.tile_bytes(tip) else { return };
             let Ok(t) = decode_tile(bytes, &info.bounds) else { return };
@@ -187,7 +187,17 @@ impl Junctions {
                     }
                 }
             }
-        });
+        };
+        // (With a feed, a zoom at a time, the lowest first: a relation's tile before most of its
+        // members', which are deeper. In the tiles' own order, 20,000 of the planet's had
+        // gone by before something in them was wanted, to be decoded again.)
+        let mut by_zoom: std::collections::BTreeMap<u32, Vec<u32>> = std::collections::BTreeMap::new();
+        for &tip in tips {
+            by_zoom.entry(if feed.is_some() { gob.info.get(&tip).map_or(0, |i| i.zoom) } else { 0 }).or_default().push(tip);
+        }
+        for tips in by_zoom.values() {
+            tips.par_iter().for_each(|&tip| look(tip));
+        }
         if with_ids.load(Ordering::Relaxed) == 0 {
             println!("junctions: none (the GOB has no way node IDs)");
             return None;
