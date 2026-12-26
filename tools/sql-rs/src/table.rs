@@ -317,10 +317,11 @@ impl Engine {
             return Ok(Some(f));
         }
         let (b, o) = self.within(bbox, place.as_deref())?;
-        if b[0] > b[2] || b[1] > b[3] {
+        let bbox = self.data()?.had_of(b);
+        if bbox[0] > bbox[2] || bbox[1] > bbox[3] {
             return Ok(None);
         }
-        let area = Area { bbox: b, outline: o, ring: false };
+        let area = Area { bbox, outline: o, ring: false };
         let mut ways = Vec::new();
         for (tags, said) in each {
             let Some((left, kinds)) = self.data()?.few(tags, &area, by)? else { return Ok(None) };
@@ -874,9 +875,9 @@ impl Tagged {
 
 impl Pois {
     /// The order asked for, if it's one to read in: a query's with a limit (SQLite sorts others,
-    /// and a region's cut's, whose rows are gone through and not held).
+    /// and a region's cut's of tiles alone, whose rows are gone through and not held).
     unsafe fn by(self, e: &Engine, ii: &ffi::sqlite3_index_info) -> Option<By> {
-        if ii.nOrderBy != 1 || !e.limited() || (*ii.aOrderBy).desc == 0 || e.data().is_ok_and(|d| d.is_cut()) {
+        if ii.nOrderBy != 1 || !e.limited() || (*ii.aOrderBy).desc == 0 || e.data().is_ok_and(|d| d.tiles_alone()) {
             return None;
         }
         // (By a tag's kinds: with none, or by an id, a name or what it meets, SQLite sorts.)

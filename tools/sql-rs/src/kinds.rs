@@ -26,6 +26,9 @@ struct Said {
     most: bool,
     #[serde(default)]
     pop: bool,
+    /// The huge shapes of the refs that are blocks themselves (a small cut's), by the ref's place.
+    #[serde(default)]
+    big: HashMap<usize, Value>,
 }
 pub struct Root {
     said: Said,
@@ -81,11 +84,11 @@ impl Root {
         let n = r.u()? as usize;
         let (json, rest) = r.0.split_at_checked(n).ok_or("kinds.root.bin: cut short")?;
         r.0 = rest;
-        let said: Said = serde_json::from_slice(json).map_err(|e| format!("kinds.root.bin: {e}"))?;
+        let mut said: Said = serde_json::from_slice(json).map_err(|e| format!("kinds.root.bin: {e}"))?;
         let (n, most, mut at) = (r.u()?, r.u()?, 0);
         let starts = (0..n).map(|_| { at += most - r.u()?; Ok(at) }).collect::<Res<_>>()?;
         let (mut b, mut end, mut last) = ([0i64; 4], 0i64, 0i64);
-        let refs = (0..r.u()?).map(|_| {
+        let refs = (0..r.u()?).map(|i| {
             for v in &mut b {
                 *v += r.s()?;
             }
@@ -98,7 +101,7 @@ impl Root {
             let most = said.most.then(|| r.u()).transpose()?.map(|k| k as u32);
             let pop = said.pop.then(|| r.u()).transpose()?;
             let at = at as u64 + if level > 0 { dirs } else { base };
-            Ok(Ref { bbox: [w, s, e, n], at, len, level, big: Value::Null, summary: Value::Null, base, dirs, names: Some((lo as u64, last as u64)), most, pop })
+            Ok(Ref { bbox: [w, s, e, n], at, len, level, big: said.big.remove(&(i as usize)).unwrap_or(Value::Null), summary: Value::Null, base, dirs, names: Some((lo as u64, last as u64)), most, pop })
         }).collect::<Res<Vec<_>>>()?;
         let mut at = 0;
         let pieces = (0..r.u()?).map(|_| { let n = r.u()?; at += n; Ok((at - n, n)) }).collect::<Res<_>>()?;

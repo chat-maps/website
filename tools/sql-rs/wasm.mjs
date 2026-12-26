@@ -31,9 +31,12 @@ for (const f of files) for (const part of readFileSync(f, "utf8").split(/\n\s*\n
   } catch (e) { got = `error: ${e.message}`; }
   const p = spawnSync(fileURLToPath(new URL("target/release/furfle-sql", import.meta.url)), ["--cut", cut, "--format", "json", q], { encoding: "utf8", maxBuffer: 2 ** 30 });
   const want = p.status ? `error: ${p.stderr.trim()}` : p.stdout;
-  if (got === want) continue;
+  const [a, b] = [got, want].map((s) => s.split("\n"));
+  // (With no order asked for, any: what an engine has read before says what's least to read next.)
+  if (!/order by/i.test(q)) { a.sort(); b.sort(); }
+  if (a.join("\n") === b.join("\n")) continue;
   bad++;
-  const [a, b] = [got, want].map((s) => s.split("\n")), i = a.findIndex((l, i) => l !== b[i]);
+  const i = a.findIndex((l, i) => l !== b[i]);
   console.log(`✗ ${q.replace(/\s+/g, " ").slice(0, 150)}\n    wasm   ${a[i]?.slice(0, 300)}\n    native ${b[i]?.slice(0, 300)}`);
 }
 console.log(`${n} queries, ${bad} different · ${(ours / 1000).toFixed(1)} s in WASM, ${(engine.memory / 1048576).toFixed(0)} MB`);

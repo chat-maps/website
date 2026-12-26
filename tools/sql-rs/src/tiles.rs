@@ -183,12 +183,12 @@ fn once(rows: impl Iterator<Item = Row>) -> Vec<Row> {
     rows.filter(|r| { let r = r.rec(); seen.insert((r.t, r.id)) }).collect()
 }
 /// A by-kind block's huge shapes: [[type, id, kind, where in the tiles' pack, bytes, …], …].
-fn bigs_of(list: &Value) -> Bigs {
+fn bigs_of(list: &Value, left: impl Fn(u8, i64) -> bool) -> Bigs {
     let mut out: HashMap<(u8, i64), Vec<Big>> = HashMap::new();
     for b in list.as_array().into_iter().flatten() {
         let (Some(t), Some(id), Some(kind), Some(at), Some(len)) = (b[0].as_str().and_then(type_of), b[1].as_i64(), b[2].as_str(), b[3].as_u64(), b[4].as_u64()) else { continue };
         let to = out.entry((t, id)).or_default();
-        if kind != "c" {
+        if kind != "c" && !left(t, id) {
             to.push(Big { kind: kind.as_bytes()[0], at, len: len as usize });
         }
     }
@@ -335,7 +335,7 @@ struct Asked {
     tags: Vec<Tag>,
     ring: bool,
     tiles: Arc<Mutex<HashMap<u64, Arc<Vec<Row>>>>>,
-    /// (Not of a region's cut, on disk: rows of a box round one asked for.)
+    /// (Not of a region's cut of tiles alone: rows of a box round one asked for.)
     boxes: Arc<Mutex<Held>>,
 }
 /// Rows by the box they're all of those in, and how wide the next box is at least, in degrees.
@@ -374,15 +374,24 @@ impl Data {
             at += len;
             (cell, at - len, len)
         }).collect();
-        let (kinds, tag_parts) = i.kinds.filter(|_| i.region.is_none()).map_or((None, None), |k| (k.root, k.tags));
-        Ok(Data { host, dicts: Dicts::default(), zoom, file: i.tiles.pieces.file, pieces, starts, kinds, columns: i.columns.and_then(|c| c.columns()).filter(|_| i.region.is_none()), ahead: Default::default(), needs: Default::default(), huge: Default::default(), seen: Default::default(), taken: AtomicU64::new(0), tags: tag_parts, tags_root: Once::default(), region: i.region, themes: i.themes, kind_keys: i.kind_keys, root: Once::default(), lists: Default::default(), asked: Default::default(), ids: [i.nodes, i.ways, i.relations], all: Once::default() })
+        let (kinds, tag_parts) = i.kinds.map_or((None, None), |k| (k.root, k.tags));
+        Ok(Data { host, dicts: Dicts::default(), zoom, file: i.tiles.pieces.file, pieces, starts, kinds, columns: i.columns.and_then(|c| c.columns()), ahead: Default::default(), needs: Default::default(), huge: Default::default(), seen: Default::default(), taken: AtomicU64::new(0), tags: tag_parts, tags_root: Once::default(), region: i.region, themes: i.themes, kind_keys: i.kind_keys, root: Once::default(), lists: Default::default(), asked: Default::default(), ids: [i.nodes, i.ways, i.relations], all: Once::default() })
     }
 
+    /// Whether it's a region's cut without the by-kind copy (one from a build before it).
+    pub fn tiles_alone(&self) -> bool {
+        self.region.is_some() && self.kinds.is_none()
+    }
+    /// What of a box a region's cut has: what meets its box, no more. (A feature's own point may be outside it.)
+    pub fn had_of(&self, b: [f64; 4]) -> [f64; 4] {
+        self.region.as_ref().map_or(b, |r| [b[0].max(r.bbox[0]), b[1].max(r.bbox[1]), b[2].min(r.bbox[2]), b[3].min(r.bbox[3])])
+    }
+    /// Whether a region's cut has a huge shape's coarse outline alone.
+    fn left(&self, t: u8, id: i64) -> bool {
+        self.region.as_ref().is_some_and(|r| r.left.contains(&format!("{}{id}", ["n", "w", "r"][t as usize % 3])))
+    }
     /// These ranges of the pack ([start, bytes]), unpacked: read together, each across its parts
     /// if it's in more than one.
-    pub fn is_cut(&self) -> bool {
-        self.region.is_some()
-    }
     fn unpacked(&self, ranges: &[(u64, u64)]) -> Res<Vec<Vec<u8>>> {
         self.unpacked_of("tiles", &self.starts, ranges)
     }
@@ -423,9 +432,7 @@ impl Data {
 
     /// Every feature with all of these tags whose point is in `points`, of those in the area, once each.
     pub fn query(&self, tags: &[Tag], area: Area, points: [f64; 4]) -> Res<Vec<Row>> {
-        // (A region's cut: what meets its box, no more. A feature's own point may be outside it.)
-        let b = area.bbox;
-        let bbox = self.region.as_ref().map_or(b, |r| [b[0].max(r.bbox[0]), b[1].max(r.bbox[1]), b[2].min(r.bbox[2]), b[3].min(r.bbox[3])]);
+        let bbox = self.had_of(area.bbox);
         if bbox[0] > bbox[2] || bbox[1] > bbox[3] {
             return Ok(Vec::new());
         }
@@ -442,7 +449,7 @@ impl Data {
             had
         };
         let kept = match kept {
-            Some((_, boxes)) if self.region.is_none() => {
+            Some((_, boxes)) if !self.tiles_alone() => {
                 if let Some(rows) = self.held(&boxes, tags, &area, &points)? {
                     return Ok(rows);
                 }
@@ -628,7 +635,7 @@ impl Data {
         let list: Vec<_> = blocks.iter().map(|b| b.0).collect();
         self.saw(COPY, &list);
         let got = self.unpacked_of("kinds", &self.kinds_root()?.starts, &list)?;
-        Ok(blocks.par_iter().zip(got).map(|(b, raw)| rows_of(&raw, tags, &bigs_of(b.1), &area.bbox, points)).collect())
+        Ok(blocks.par_iter().zip(got).map(|(b, raw)| rows_of(&raw, tags, &bigs_of(b.1, |t, id| self.left(t, id)), &area.bbox, points)).collect())
     }
     /// Where blocks are, and their huge shapes, by their numbers in the tag index.
     pub fn indexed(&self, blocks: &[u64]) -> Res<Vec<((u64, u64), Value)>> {
@@ -669,9 +676,9 @@ impl Data {
         b[0] >= a[0] && b[1] >= a[1] && b[2] <= a[2] && b[3] <= a[3] && area.outline.as_ref().is_none_or(|o| o.holds(b))
     }
     /// What few.rs is to read for these tags in an area, a little at a time; None: all at once,
-    /// as query does (a small area, a region's cut, or an order the build doesn't say).
+    /// as query does (a small area, a region's cut with no tag or no copy, or an order the build doesn't say).
     pub fn few(&self, tags: &[Tag], area: &Area, by: Option<By>) -> Res<Option<(VecDeque<Left>, Vec<u64>)>> {
-        if self.region.is_some() || area.ring || by.is_some() && tags.is_empty() {
+        if self.region.is_some() && (tags.is_empty() || self.kinds.is_none()) || area.ring || by.is_some() && tags.is_empty() {
             return Ok(None);
         }
         let list = |l: Vec<Left>| Ok(Some((VecDeque::from(l), Vec::new())));
@@ -859,16 +866,26 @@ impl Data {
         Ok(each.iter().zip(got).map(|(&(i, _), raw)| (i, bigs[&i].clone(), raw)).collect())
     }
     /// The tiles of an area, if it's one to go through some at a time (scan.rs): a region's cut's,
-    /// on disk, and more than a few.
-    pub fn scanned(&self, area: Area) -> Res<Option<(Area, Vec<TileAt>)>> {
-        let Some(r) = self.region.as_ref().filter(|_| self.kinds.is_none() && !area.ring) else { return Ok(None) };
-        let (a, b) = (area.bbox, r.bbox);
-        let area = Area { bbox: [a[0].max(b[0]), a[1].max(b[1]), a[2].min(b[2]), a[3].min(b[3])], ..area };
+    /// on disk, and more than a few. (Not by a tag the by-kind copy has all of: that's far less to read.)
+    pub fn scanned(&self, tags: &[Tag], area: Area) -> Res<Option<(Area, Vec<TileAt>)>> {
+        if self.region.is_none() || area.ring {
+            return Ok(None);
+        }
+        let area = Area { bbox: self.had_of(area.bbox), ..area };
         if area.bbox[0] > area.bbox[2] || area.bbox[1] > area.bbox[3] {
             return Ok(None);
         }
         let tiles = self.tiles(&area)?;
-        Ok((tiles.len() > SCAN_MOST).then_some((area, tiles)))
+        if tiles.len() <= SCAN_MOST {
+            return Ok(None);
+        }
+        if self.kinds.is_some() && !tags.is_empty() {
+            let root = self.kinds_root()?;
+            if tags.iter().any(|t| root.has_all(t, &self.themes, &self.kind_keys)) {
+                return Ok(None);
+            }
+        }
+        Ok(Some((area, tiles)))
     }
 
     fn bigs(&self, t: &TileAt, list: Vec<columns::Huge>) -> Bigs {
@@ -876,7 +893,7 @@ impl Data {
         for (ty, id, kind, at, len) in list {
             let to = out.entry((ty, id)).or_default();
             // (Its coarse outline: the map's. And one a region's cut hasn't.)
-            if kind == "c" || self.region.as_ref().is_some_and(|r| r.left.contains(&format!("{}{id}", ["n", "w", "r"][ty as usize % 3]))) {
+            if kind == "c" || self.left(ty, id) {
                 continue;
             }
             // (A negative at: another tile wrote it, from this tile's start.)
