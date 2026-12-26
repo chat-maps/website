@@ -11,7 +11,12 @@
 //   queryPlan {bbox, filter} -> the same, and by theme: { bytes, themes }
 //   query {q}         -> a FeatureCollection with stats; q.filter names the test
 //                        (js/shared/filters.js makeFilter); with q.area, only what's in it;
-//                        with q.brief (tags), { brief, stats }: js/shared/brief.js
+//                        with q.brief (tags), { brief, stats }: js/shared/brief.js;
+//                        with q.waitArea, a layer's: its building relations as outlines
+//                        (js/map/core/buildingrels.js), then, once `area` comes, only those
+//                        in it, each line with its parts in and out (_split, #1145):
+//                        { ..., outlined, inArea, read (how many before) }
+//   area {area}       -> the area query `id` waits for (null: none); no reply
 //   shapes {refs}     -> the whole shapes of features a query gave as coarse outlines
 //                        (coarseShapes, #905): { shapes: { "relation/123": geometry }, of
 //                        those it has, stats: { reads } }
@@ -21,7 +26,8 @@
 import { openGoblin, shapesAnswer } from "./index.js";
 import { hintsOf } from "./themes.js";
 import { filterFor } from "../shared/filters.js";
-import { keepInArea } from "../shared/area.js";
+import { keepInArea, featureInArea, markSplits } from "../shared/area.js";
+import { buildingOutlines } from "../map/core/buildingrels.js";
 import { planned, plannedBy, sized } from "./plan.js";
 import { postInParts } from "../shared/pause.js";
 import { toBrief, briefBuffers } from "../shared/brief.js";
@@ -33,9 +39,23 @@ const running = new Map(); // id -> AbortController
 // (A query's features with a coarse outline (#905), by "type/id": the reader's own, which
 // shapesFor knows; the page's are copies. Until their shapes are asked for.)
 const coarse = new Map();
+// The areas queries wait for (q.waitArea), by id: what came, or who's waiting.
+const areas = new Map(); // id -> { area } | { resolve }
+const areaFor = (id, signal) => new Promise((resolve, reject) => {
+  const had = areas.get(id);
+  if (had && "area" in had) return resolve(had.area);
+  areas.set(id, { resolve });
+  signal.addEventListener("abort", () => reject(signal.reason ?? new DOMException("cancelled", "AbortError")), { once: true });
+});
 
 self.onmessage = async ({ data: m }) => {
   if (m.op === "cancel") return running.get(m.id)?.abort();
+  if (m.op === "area") {
+    const had = areas.get(m.id);
+    if (had?.resolve) had.resolve(m.area);
+    else areas.set(m.id, { area: m.area });
+    return;
+  }
   if (m.op === "prefetch") return goblinPromise?.then((g) => g.prefetch(m.bbox), () => {});
   try {
     if (m.op === "open") goblinPromise ||= openGoblin(m.url, { bust: m.bust, ...(m.columns !== undefined && { columns: m.columns }), ...(m.kinds !== undefined && { kinds: m.kinds }), ...(m.choose !== undefined && { choose: m.choose }) }).catch((err) => { goblinPromise = null; throw err; });
@@ -51,12 +71,17 @@ self.onmessage = async ({ data: m }) => {
       const abort = new AbortController();
       running.set(m.id, abort);
       const onProgress = (progress) => self.postMessage({ id: m.id, progress });
-      const { filter, area, brief, ...q } = m.q;
+      const { filter, area, brief, waitArea, ...q } = m.q;
       const fc = await goblin.query({ ...q, filter: filterFor(filter), ...hintsOf(filter), onProgress, signal: abort.signal });
       // (What each query read, for tools/goblin/profile.cjs.)
       console.debug(`goblin query ${JSON.stringify(filter).slice(0, 80)}: ${fc.stats.tiles} tiles, themes ${(fc.stats.themes >>> 0).toString(2).padStart(7, "0").split("").reverse().join("")}, ${(fc.stats.downloaded / 1e6).toFixed(2)} MB downloaded`);
       for (const f of fc.features) if (f.properties["@coarse"] !== undefined && !f.properties["@cut"]) coarse.set(`${f.properties["@type"]}/${f.properties["@id"]}`, f);
-      result = keepInArea(fc, area);
+      if (waitArea) {
+        const outlined = buildingOutlines(fc.features);
+        const within = await areaFor(m.id, abort.signal);
+        result = { ...fc, features: outlined, outlined: true };
+        if (within) result = { ...result, features: markSplits(outlined.filter((f) => featureInArea(f, within)), within), inArea: true, read: outlined.length };
+      } else result = keepInArea(fc, area);
       if (brief) {
         result = { brief: toBrief(result.features, brief), stats: result.stats };
         buffers = briefBuffers(result.brief);
@@ -75,5 +100,6 @@ self.onmessage = async ({ data: m }) => {
     self.postMessage({ id: m.id, error: { name: err.name, message: err.message } });
   } finally {
     running.delete(m.id);
+    areas.delete(m.id);
   }
 };

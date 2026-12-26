@@ -16,7 +16,7 @@ import { mallPhrase } from "../plugins/within/index.js";
 import { fromBrief } from "../../shared/brief.js";
 import { inSlices, joinParts } from "../../shared/pause.js";
 import { makeFilter, filterFor, norm } from "../../shared/filters.js";
-import { keepInArea, keepSteps, inArea } from "../../shared/area.js";
+import { keepInArea, keepSteps, inArea, takeSplits } from "../../shared/area.js";
 import { buildingOutlines } from "./buildingrels.js";
 import { WALK_RULES } from "./routing.js";
 import { boundaryOf, parentsOf } from "../../shared/boundaries.js";
@@ -220,7 +220,7 @@ async function goblinHere() {
     queryBytes: async (bbox, filter) => planned(g, bbox, filter),
     queryPlan: async (bbox, filter) => plannedBy(g, bbox, filter),
     size: async (bbox, filters, over) => sized(g, bbox, filters, over),
-    query: async ({ filter, area, ...q }) => {
+    query: async ({ filter, area, cut, ...q }) => { // (cut: the page keeps to it, fetchLayer)
       const fc = await g.query({ ...q, filter: filterFor(filter), ...hintsOf(filter) });
       for (const f of fc.features) if (f.properties["@coarse"] !== undefined && !f.properties["@cut"]) coarse.set(`${f.properties["@type"]}/${f.properties["@id"]}`, f);
       return keepInArea(fc, area);
@@ -252,11 +252,12 @@ async function goblinWorker() {
     for (const p of waiting.values()) p.reject(new Error(`goblin worker: ${e.message || "failed"}`));
     waiting.clear();
   };
-  const call = (msg, { onProgress, signal } = {}) => new Promise((resolve, reject) => {
+  const call = (msg, { onProgress, signal, onId } = {}) => new Promise((resolve, reject) => {
     signal?.throwIfAborted();
     const id = ++next;
     waiting.set(id, { resolve, reject, onProgress });
     w.postMessage({ id, ...msg });
+    onId?.(id);
     signal?.addEventListener("abort", () => {
       if (!waiting.delete(id)) return;
       w.postMessage({ id, op: "cancel" });
@@ -272,7 +273,16 @@ async function goblinWorker() {
     queryBytes: (bbox, filter) => call({ op: "queryBytes", bbox, filter }),
     queryPlan: (bbox, filter) => call({ op: "queryPlan", bbox, filter }),
     size: (bbox, filters, over) => call({ op: "size", bbox, filters, over }),
-    query: ({ onProgress, signal, ...q }) => reading(call({ op: "query", q }, { onProgress, signal })),
+    // (cut: the area, when it comes, for the worker to keep the layer to and split its lines
+    // at, #1145: { ..., inArea } then, the splits for clipSteps.)
+    query: ({ onProgress, signal, cut, ...q }) => {
+      if (!cut) return reading(call({ op: "query", q }, { onProgress, signal }));
+      const onId = (id) => cut.then((area) => w.postMessage({ op: "area", id, area: area ?? null }), () => w.postMessage({ op: "area", id, area: null }));
+      return reading(call({ op: "query", q: { ...q, waitArea: true } }, { onProgress, signal, onId }).then(async (fc) => {
+        if (fc.inArea) takeSplits(fc.features, await cut);
+        return fc;
+      }));
+    },
     shapes: (refs) => reading(call({ op: "shapes", refs })),
     prefetch: (bbox) => w.postMessage({ op: "prefetch", bbox }),
     warm: (q) => reading(call({ op: "warm", q })),
@@ -283,7 +293,7 @@ async function openHere() {
   const store = cacheStore();
   const gob = await openGob(DEFAULT_GOB_URL, { store });
   store?.prune(gob.info.guid).catch(() => {});
-  return { info: gob.info, tileCount: async (bbox) => gob.tilesFor(bbox).length, tileBytes: async (bbox) => gob.tilesFor(bbox).reduce((n, t) => n + t.bytes, 0), query: async ({ filter, area, ...q }) => keepInArea(await gob.query({ ...q, filter: makeFilter(filter) }), area) };
+  return { info: gob.info, tileCount: async (bbox) => gob.tilesFor(bbox).length, tileBytes: async (bbox) => gob.tilesFor(bbox).reduce((n, t) => n + t.bytes, 0), query: async ({ filter, area, cut, ...q }) => keepInArea(await gob.query({ ...q, filter: makeFilter(filter) }), area) };
 }
 
 let worker = null;
@@ -323,7 +333,7 @@ async function openWorker() {
     info,
     tileCount: (bbox) => call({ op: "tileCount", bbox }),
     tileBytes: (bbox) => call({ op: "tileBytes", bbox }),
-    query: ({ onProgress, signal, ...q }) => call({ op: "query", q }, { onProgress, signal }),
+    query: ({ onProgress, signal, cut, ...q }) => call({ op: "query", q }, { onProgress, signal }),
   };
 }
 
@@ -749,16 +759,19 @@ export async function fetchLayer(layer, bbox, { onProgress, signal, heightAt, ar
   const onStep = (step) => onProgress?.({ phase: "step", step });
   // Places drawn otherwise as areas (a ski area that's a site=piste relation of its runs: js/map/plugins/skiareas.js).
   const shapes = !layer.source && placesLike(layer)?.shapes;
-  const { stats, ...geojson } = await layerFeatures(layer, bbox, { onProgress, onStep, signal, heightAt, osm, addresses, area });
+  // (The worker keeps them to the area as it reads them, unless they're made into outlines first.)
+  const { stats, ...geojson } = await layerFeatures(layer, bbox, { onProgress, onStep, signal, heightAt, osm, addresses, area, cut: shapes ? null : cut });
   if (shapes) { onStep("finding outlines"); geojson.features = await shapes(geojson.features, outlineOf); }
   let read = {}; // (how many there were before the cut)
   if (!layer.source) {
     const within = await cut;
     if (within) {
-      read = { read: geojson.features.length };
-      geojson.features = await inSlices(keepSteps(geojson.features, within), signal);
+      // (Kept by the worker that read them, #1145; else here.)
+      read = { read: geojson.read ?? geojson.features.length };
+      if (!geojson.inArea) geojson.features = await inSlices(keepSteps(geojson.features, within), signal);
       geojson.inArea = true;
     }
+    delete geojson.read;
     // Drawn now, if more is to come: the plugins' lookups.
     if (onFirst && looksUp(layer) && !shapes && !virtualKeys(layer).length) onFirst({ ...geojson, features: geojson.features.map((f) => ({ ...f, properties: { ...f.properties } })) });
   }
@@ -788,12 +801,14 @@ export async function walkways(bbox, { signal } = {}) {
 }
 
 // The layer's own features: from its plugin (js/map/plugins/: features), or the GOB.
-async function layerFeatures(layer, bbox, { onProgress, onStep, signal, heightAt, osm, addresses, area }) {
+async function layerFeatures(layer, bbox, { onProgress, onStep, signal, heightAt, osm, addresses, area, cut }) {
   if (!layer.source) {
     await checkSize(bbox, "This area", layer);
-    const fc = await query({ bbox, filter: layerQuery(layer), ...(coarseFor(layer) && { coarseShapes: true }), onProgress, signal });
+    // (cut: the goblin worker keeps them to it, #1145: fetchLayer.)
+    const fc = await query({ bbox, filter: layerQuery(layer), ...(coarseFor(layer) && { coarseShapes: true }), onProgress, signal, ...(cut && { cut }) });
     // Building relations as their outlines, not their members' lines (js/map/core/buildingrels.js).
-    fc.features = buildingOutlines(fc.features);
+    if (!fc.outlined) fc.features = buildingOutlines(fc.features);
+    delete fc.outlined;
     return fc;
   }
   const p = sourcePlugin(layer);
