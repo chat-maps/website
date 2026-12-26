@@ -20,12 +20,12 @@ use crate::geometry::Geom;
 use crate::json;
 use crate::keys::query_keys;
 use crate::records::Parser;
-use crate::themes::{head_and_tallies, poi_pieces, theme_of, PIECE, THEMES};
-use rustc_hash::{FxHashMap, FxHashSet};
+use crate::themes::{head_of_themes, poi_pieces, tags_weight, theme_of, weight_of, PIECE, THEMES};
+use rustc_hash::FxHashMap;
 use serde_json::{Map, Value};
 use std::collections::{BTreeMap, HashSet};
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::{Condvar, Mutex};
+use std::sync::{Condvar, LazyLock, Mutex};
 use std::io::{Read, Write};
 
 const BIG: usize = 20000;
@@ -376,27 +376,30 @@ pub fn big_json(list: &[(&BigEntry, i64)]) -> String {
 /// points and roads. (addresses: none has a kind's key, else it's poi.)
 pub const COVERABLE: [usize; 3] = [1, 3, 5];
 pub type KindWeights = [[u64; crate::kinds::COPY_KEYS.len() + 1]; 7];
-fn kind_weights(records: &[Rec]) -> KindWeights {
+/// (themes: each record's; tags: their tags' weights.)
+fn kind_weights(records: &[Rec], themes: &[u8], tags: &[usize]) -> KindWeights {
+    static AT: LazyLock<FxHashMap<&str, usize>> = LazyLock::new(|| crate::kinds::COPY_KEYS.iter().enumerate().map(|(i, k)| (*k, i)).collect());
+    let at = &*AT;
     let mut w: KindWeights = [[0; crate::kinds::COPY_KEYS.len() + 1]; 7];
-    for r in records {
-        let th = theme_of(r);
+    for ((r, &th), &tags) in records.iter().zip(themes).zip(tags) {
+        let th = th as usize;
         if !COVERABLE.contains(&th) {
             continue;
         }
-        let n = crate::themes::weight_of(r) as u64;
+        let n = weight_of(r, tags) as u64;
         w[th][crate::kinds::COPY_KEYS.len()] += n;
-        for (i, k) in crate::kinds::COPY_KEYS.iter().enumerate() {
-            if r.tag(k).is_some() {
+        for (k, _) in &r.tags {
+            if let Some(&i) = at.get(k.as_str()) {
                 w[th][i] += n;
             }
         }
     }
     w
 }
-fn key_counts(records: &[Rec]) -> FxHashMap<String, [u64; 2]> {
+fn key_counts(records: &[Rec], themes: &[u8]) -> FxHashMap<String, [u64; 2]> {
     let mut out: FxHashMap<String, [u64; 2]> = FxHashMap::default();
-    for r in records {
-        let side = if matches!(theme_of(r), 0 | 4 | 6) { 0 } else { 1 };
+    for (r, th) in records.iter().zip(themes) {
+        let side = if matches!(th, 0 | 4 | 6) { 0 } else { 1 };
         for (k, _) in &r.tags {
             match out.get_mut(k.as_str()) {
                 Some(c) => c[side] += 1,
@@ -457,11 +460,15 @@ pub fn raw_records(src: &str, ext: &str, tip: &str) -> Vec<Rec> {
     Parser::new(&raw).records().unwrap_or_else(|e| panic!("{src}/tiles/{tip}.{ext}: {e}"))
 }
 
-fn read_tile(src: &str, ext: &str, tip: &str) -> Vec<u8> {
+pub fn read_tile(src: &str, ext: &str, tip: &str) -> Vec<u8> {
     let path = format!("{src}/tiles/{tip}.{ext}");
     let file = std::fs::read(&path).unwrap_or_else(|e| panic!("{path}: {e}"));
     if ext.ends_with(".zst") {
-        zstd::decode_all(&file[..]).unwrap()
+        // (Into one buffer of its size, which its frame says; else as it grows.)
+        match zstd::zstd_safe::get_frame_content_size(&file) {
+            Ok(Some(n)) if zstd::zstd_safe::find_frame_compressed_size(&file) == Ok(file.len()) => zstd::bulk::decompress(&file, n as usize).unwrap_or_else(|e| panic!("{path}: {e}")),
+            _ => zstd::decode_all(&file[..]).unwrap(),
+        }
     } else {
         let mut out = Vec::new();
         flate2::read::GzDecoder::new(&file[..]).read_to_end(&mut out).unwrap();
@@ -524,6 +531,7 @@ pub fn row_point(r: &Rec, big: bool) -> Option<[f64; 2]> {
         (None, None) => own(),
     }
 }
+
 fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4], block: usize) -> Converted {
     let gz = crate::gzip::pack;
     records.retain(|r| !shape_only(r));
@@ -540,19 +548,21 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4]
         }
     }
     // (Before their huge shapes are taken off: a whole record's weight.)
-    let kind_weights = kind_weights(&records);
-    let key_counts = key_counts(&records);
+    let themes: Vec<u8> = records.iter().map(|r| theme_of(r) as u8).collect();
+    let tag_weights: Vec<usize> = records.iter().map(tags_weight).collect();
+    let kind_weights = kind_weights(&records, &themes, &tag_weights);
+    let key_counts = key_counts(&records, &themes);
     let mut bigs: Vec<Vec<u8>> = Vec::new();
     let mut entries: Vec<BigEntry> = Vec::new();
-    // (Those with a huge shape, by type and id: their rows' points are their own, row_point.)
-    let mut had_big: FxHashSet<(u8, i64)> = FxHashSet::default();
+    // (Those with a huge shape: their rows' points are their own, row_point.)
+    let mut had_big = vec![false; records.len()];
     let mut at = 0usize;
     // (Each huge shape's coarse outline too, apart, as "c" (#905): its points within
     // coarse_tol of it, for a map zoomed out, and a region's cut, to read it first. Not in
     // the tile: with every other tile's, #989.)
     let mut outlines = Outlines::default();
     let ov = crate::lossy::Overview { tol: coarse_tol(), min: 0.0 };
-    for r in &mut records {
+    for (i, r) in records.iter_mut().enumerate() {
         let coarse = r.g.as_ref().filter(|g| is_big(g)).or(r.o.as_ref().filter(|g| is_big(g))).and_then(|g| crate::lossy::overview(g, &ov));
         let mut parts: Vec<(&str, Geom, Option<_>)> = Vec::new();
         if r.g.as_ref().is_some_and(is_big) {
@@ -569,7 +579,7 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4]
         for (kind, g, sq) in parts {
             let one = Rec { t: r.t, id: r.id, tags: Vec::new(), p: r.p, b: None, tl: 0, pt: None, wz: None, ca: None, cl: None, g: Some(g), o: None, m: None, sq, pa: None, j: None };
             let b = gz(&encode(&[&one]));
-            had_big.insert((r.t, r.id));
+            had_big[i] = true;
             let mut rest = String::from(",");
             let kv: Vec<(&str, &str)> = r.tags.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
             json::object_of_strings(&mut rest, &kv);
@@ -604,33 +614,32 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4]
             bigs.push(b);
         }
     }
-    let mut parts: Vec<Vec<&Rec>> = THEMES.iter().map(|_| Vec::new()).collect();
-    for r in &records {
-        parts[theme_of(r)].push(r);
+    // (Each theme's records, by their places.)
+    let weights: Vec<usize> = records.iter().zip(&tag_weights).map(|(r, &w)| weight_of(r, w)).collect();
+    let mut parts: Vec<Vec<usize>> = THEMES.iter().map(|_| Vec::new()).collect();
+    for (i, &th) in themes.iter().enumerate() {
+        parts[th as usize].push(i);
     }
     // The poi in pieces (themes.rs poi_pieces), and each record's theme bits, its piece's with poi's.
-    let pieces: Vec<Vec<&Rec>> = if parts[0].is_empty() { Vec::new() } else { poi_pieces(&parts[0]).iter().map(|p| p.iter().map(|&i| parts[0][i]).collect()).collect() };
-    let mut piece_of: FxHashMap<*const Rec, usize> = FxHashMap::default();
+    let pieces: Vec<Vec<usize>> = if parts[0].is_empty() { Vec::new() } else { poi_pieces(&records, &parts[0], &weights) };
+    let mut bits: Vec<u32> = themes.iter().map(|&th| 1 << th).collect();
     for (j, p) in pieces.iter().enumerate() {
-        for r in p {
-            piece_of.insert(*r as *const Rec, j);
-        }
+        p.iter().for_each(|&i| bits[i] = 1 | (1 << (PIECE + j)));
     }
-    parts[0] = pieces.iter().flatten().copied().collect();
-    let bits: Vec<u32> = records.iter().map(|r| piece_of.get(&(r as *const Rec)).map_or(1 << theme_of(r), |&j| 1 | (1 << (PIECE + j)))).collect();
-    let (head_json, tallies, strips) = head_and_tallies(&records, keys, Some(&bits));
+    let (head_json, tallies, strips) = head_of_themes(&records, &themes, keys, Some(&bits));
     let tallies = crate::columns::encode_tallies(&tallies, |i| strips[i]);
     let own: Vec<(&BigEntry, i64)> = entries.iter().map(|b| (b, if b.kind == "c" { 0 } else { b.at as i64 })).collect();
     let in_heads = crate::dicts::of("heads");
     let mut head = crate::gzip::pack_with(head_json.as_bytes(), in_heads);
     let head_pre = head.len();
     head.extend(head_rest(&own));
-    let encode_rs = |i: usize, rs: &[&Rec]| {
+    let encode_rs = |i: usize, rs: &[usize]| {
         if rs.is_empty() {
             return Vec::new();
         }
+        let rs: Vec<&Rec> = rs.iter().map(|&i| &records[i]).collect();
         // (Whole tag sets: not key sets, nor the smaller of the two, #738.)
-        crate::gzip::pack_with(&encode(rs), crate::dicts::of(THEMES[i]))
+        crate::gzip::pack_with(&encode(&rs), crate::dicts::of(THEMES[i]))
     };
     let piece_bytes: Vec<Vec<u8>> = pieces.iter().map(|p| encode_rs(0, p)).collect();
     let mut chunks: Vec<Vec<u8>> = parts.iter().enumerate().map(|(i, rs)| if i == 0 { piece_bytes.concat() } else { encode_rs(i, rs) }).collect();
@@ -643,39 +652,37 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4]
     // route's box meets most boxes, its point few (a small box with no tag, in France: its
     // routes 34 MB -> 6, the map's by their boxes 34 -> 40).
     let mut blocks: [Vec<(usize, [u8; 4], [u8; 4])>; 7] = Default::default();
-    // (Each relation's block, its place + 1, so relations.bin can say it: a lookup by id
-    // reads that block, not its theme's every one.)
-    let mut rel_block: FxHashMap<i64, u32> = FxHashMap::default();
-    // (And each node's and way's, for nodes.bin and ways.bin, #798; poi's, its piece's.)
-    let mut id_block: FxHashMap<(u8, i64), u32> = FxHashMap::default();
+    // (Each record's block, its place + 1: a relation's, so relations.bin can say it: a
+    // lookup by id reads that block, not its theme's every one. And each node's and way's, for
+    // nodes.bin and ways.bin, #798; poi's, its piece's.)
+    let mut block_of = vec![0u32; records.len()];
     for (j, p) in pieces.iter().enumerate() {
-        for r in p.iter().filter(|r| r.t < 2) {
-            id_block.insert((r.t, r.id), j as u32 + 1);
-        }
+        p.iter().filter(|&&i| records[i].t < 2).for_each(|&i| block_of[i] = j as u32 + 1);
     }
     if block > 0 {
         for i in 1..parts.len() {
             if chunks[i].len() <= 2 * block {
                 continue;
             }
-            let mut rs = parts[i].clone();
             let by_point = i == 6;
-            let key = |r: &Rec| {
-                let b = box_of(r).unwrap_or([tile[0], tile[1], tile[0], tile[1]]);
-                let c = match by_point.then(|| row_point(r, had_big.contains(&(r.t, r.id)))).flatten() {
+            let key = |r: usize, b: Option<[f64; 4]>| {
+                let b = b.unwrap_or([tile[0], tile[1], tile[0], tile[1]]);
+                let c = match by_point.then(|| row_point(&records[r], had_big[r])).flatten() {
                     Some(p) => p,
                     None => [(b[0] + b[2]) / 2.0, (b[1] + b[3]) / 2.0],
                 };
                 let f = |v: f64, lo: f64, hi: f64| (((v - lo) / (hi - lo)).clamp(0.0, 1.0) * 65535.0) as u32;
                 crate::hilbert(f(c[0], tile[0], tile[2]), f(c[1], tile[1], tile[3]))
             };
-            rs.sort_by_cached_key(|r| key(r));
+            // (Each with its box, and its place on the curve.)
+            let mut rs: Vec<(u64, usize, Option<[f64; 4]>)> = parts[i].iter().map(|&r| { let b = box_of(&records[r]); (key(r, b), r, b) }).collect();
+            rs.sort_by_key(|r| r.0);
             let n = chunks[i].len().div_ceil(block);
-            let total: usize = rs.iter().map(|r| crate::themes::weight_of(r)).sum();
+            let total: usize = rs.iter().map(|r| weights[r.1]).sum();
             let (mut out, mut cur, mut w, mut done) = (Vec::new(), Vec::new(), 0usize, 0usize);
             for r in rs {
+                w += weights[r.1];
                 cur.push(r);
-                w += crate::themes::weight_of(r);
                 if w * n >= total * (done + 1) && done + 1 < n {
                     out.push(std::mem::take(&mut cur));
                     done += 1;
@@ -686,39 +693,38 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4]
             }
             let mut bytes = Vec::new();
             for (j, rs) in out.iter().enumerate() {
-                for r in rs.iter() {
-                    if r.t == 2 {
-                        rel_block.insert(r.id, j as u32 + 1);
-                    } else {
-                        id_block.insert((r.t, r.id), j as u32 + 1);
-                    }
-                }
-                let gz_of = crate::gzip::pack_with(&encode(rs), crate::dicts::of(THEMES[i]));
+                rs.iter().for_each(|r| block_of[r.1] = j as u32 + 1);
+                let gz_of = crate::gzip::pack_with(&encode(&rs.iter().map(|r| &records[r.1]).collect::<Vec<_>>()), crate::dicts::of(THEMES[i]));
                 let mut bb = [f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY];
                 let mut pb = bb;
-                for r in rs {
-                    if let Some(b) = box_of(r) {
+                for &(_, at, b) in rs {
+                    let r = &records[at];
+                    if let Some(b) = b {
                         bb = [bb[0].min(b[0]), bb[1].min(b[1]), bb[2].max(b[2]), bb[3].max(b[3])];
                     }
                     // (Every point its row might have, row_point's and the others, so one
                     // a little off isn't lost: its own, its shape's, its outline's. None:
                     // anywhere.)
-                    let mut pts: Vec<[f64; 2]> = row_point(r, had_big.contains(&(r.t, r.id))).into_iter().collect();
-                    pts.extend(r.p.or(r.b.map(|b| [(b[0] + b[2]) / 2.0, (b[1] + b[3]) / 2.0])));
-                    pts.extend(r.g.as_ref().map(crate::geometry::label_point));
-                    pts.extend(r.o.as_ref().map(crate::geometry::label_point));
-                    if pts.is_empty() {
-                        pts = vec![[f64::NEG_INFINITY; 2], [f64::INFINITY; 2]];
+                    // (row_point's is one of these: but for a point's shape, as it is, a label
+                    // point, each worked out once.)
+                    let mut pts = [
+                        r.p.or(r.b.map(|b| [(b[0] + b[2]) / 2.0, (b[1] + b[3]) / 2.0])),
+                        r.g.as_ref().map(crate::geometry::label_point),
+                        r.o.as_ref().map(crate::geometry::label_point),
+                        match r.g { Some(Geom::Point(p)) if !had_big[at] => Some(p), _ => None },
+                    ];
+                    if pts.iter().all(Option::is_none) {
+                        pts = [Some([f64::NEG_INFINITY; 2]), Some([f64::INFINITY; 2]), None, None];
                     }
+                    debug_assert!(row_point(r, had_big[at]).is_none_or(|p| pts.contains(&Some(p))));
                     const E: f64 = 1e-4;
-                    for [x, y] in pts {
+                    for [x, y] in pts.into_iter().flatten() {
                         pb = [pb[0].min(x - E), pb[1].min(y - E), pb[2].max(x + E), pb[3].max(y + E)];
                     }
                 }
                 blocks[i].push((gz_of.len(), blocks_box(tile, bb), blocks_box(tile, pb)));
                 bytes.extend_from_slice(&gz_of);
             }
-            parts[i] = out.concat();
             chunks[i] = bytes;
         }
     }
@@ -734,7 +740,8 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4]
     for (i, c) in chunks.iter().enumerate() {
         sizes[i] = c.len();
     }
-    Converted { bytes, head: head.len(), chunks: sizes, pieces: piece_bytes.iter().map(|p| p.len()).collect(), blocks, big: at, tallies, bounds: Vec::new(), rels: records.iter().filter(|r| r.t == 2).map(|r| (r.id, theme_of(r) as u8, rel_block.get(&r.id).copied().unwrap_or(0))).collect(), ids: [0u8, 1].map(|t| records.iter().filter(|r| r.t == t).map(|r| (r.id, theme_of(r) as u8, id_block.get(&(t, r.id)).copied().unwrap_or(0))).collect()), kind_weights, key_counts, bigs: entries, head_pre, outlines }
+    let ids_of = |t: u8| records.iter().zip(themes.iter().zip(&block_of)).filter(|(r, _)| r.t == t).map(|(r, (&th, &b))| (r.id, th, b)).collect();
+    Converted { bytes, head: head.len(), chunks: sizes, pieces: piece_bytes.iter().map(|p| p.len()).collect(), blocks, big: at, tallies, bounds: Vec::new(), rels: ids_of(2), ids: [ids_of(0), ids_of(1)], kind_weights, key_counts, bigs: entries, head_pre, outlines }
 }
 
 /// A JSON value as JSON.stringify writes what JSON.parse made of it.
@@ -904,7 +911,7 @@ pub fn run(src: &str, out: &str) {
     let codes: Vec<u64> = index["tiles"].as_array().unwrap().iter().map(tile_code).collect();
     let mut rels: Vec<(i64, u64, u32)> = Vec::new();
     // (Every node's and way's, #798: spilled by id beside the packs, relindex.rs.)
-    let mut spills = [crate::relindex::Spill::new(&format!("{out}/nodes.tmp")), crate::relindex::Spill::new(&format!("{out}/ways.tmp"))];
+    let mut spills = [crate::relindex::Spill::new(&format!("{out}/nodes.tmp"), crate::relindex::NODE_BITS), crate::relindex::Spill::new(&format!("{out}/ways.tmp"), crate::relindex::WAY_BITS)];
     // (Each tile's box, for its blocks': BLOCK, bytes a block (#724), 32 kB: a small box reads
     // about 40% less on Waterloo, for a build 8% bigger; 0, none.)
     let tile_boxes: Vec<[f64; 4]> = index["tiles"].as_array().unwrap().iter().map(|t| std::array::from_fn(|i| t["bbox"][i].as_f64().unwrap())).collect();
@@ -1019,6 +1026,7 @@ pub fn run(src: &str, out: &str) {
         t_end = std::time::Instant::now();
     };
     lap("tiles written");
+    crate::shared::let_go();
     let outlines = outlines.finish(&parts, part_max);
     lap("outlines written");
     if let Some(w) = tally_out {
