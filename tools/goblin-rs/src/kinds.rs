@@ -46,13 +46,15 @@ use crate::json;
 use crate::jsmath;
 use crate::keys::query_keys;
 use crate::themed::{is_big, js_json, js_json_list, size_tag, tile_records_some};
-use crate::themes::{head_of, js_cmp, theme_of};
+use crate::themes::{head_of, js_cmp, theme_of, theme_of_tags};
 use rayon::prelude::*;
 use rustc_hash::{FxHashMap, FxHashSet};
 use serde_json::{Map, Value};
+use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 use std::fs::File;
 use std::io::{BufReader, BufWriter, Read, Write};
+use std::os::unix::fs::FileExt;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{LazyLock, Mutex};
 
@@ -216,8 +218,11 @@ fn in_kinds(t: u8, tags: &[(&str, &str)]) -> bool {
 /// road that's a bridge too, under seamark:type=bridge, not highway=primary: highway's are
 /// the tiles'). Each as its key's place in COPY_KEYS, and its tag's in the record's. None: "~".
 fn filed(r: &Rec) -> Vec<(usize, usize)> {
-    let th = theme_of(r);
-    let mut out: Vec<(usize, usize)> = r.tags.iter().enumerate().filter_map(|(at, (k, v))| copy_key(k).filter(|&i| whole_theme(th) || holds(th, i, v)).map(|i| (i, at))).collect();
+    filed_at(theme_of(r), r.tags.iter().map(|(k, v)| (k.as_str(), v.as_str())))
+}
+/// The same, by its theme and tags.
+fn filed_at<'a>(th: usize, tags: impl Iterator<Item = (&'a str, &'a str)>) -> Vec<(usize, usize)> {
+    let mut out: Vec<(usize, usize)> = tags.enumerate().filter_map(|(at, (k, v))| copy_key(k).filter(|&i| whole_theme(th) || holds(th, i, v)).map(|i| (i, at))).collect();
     out.sort_unstable();
     out
 }
@@ -1305,6 +1310,51 @@ impl Blocker<'_> {
         self.lists.into_par_iter().map(|list| made(list, keys, cap, tags)).collect()
     }
 }
+/// A block's tags for the tag index: (key, value's hash, records) each. Of its records'
+/// (type and) tags.
+fn counted<'a>(recs: impl Iterator<Item = (u8, Vec<(&'a str, Cow<'a, str>)>)>, kind: &str) -> Vec<(String, u32, u32)> {
+    // (Each record's tags in one block of its: a kind's key's tag, leisure=park, in its own
+    // kind's, so a tag's blocks are of its kind, in a run in the pack, #758; any other in
+    // its first kind's, filed_kinds's in the pack's order.)
+    // (A value as its hash, tagindex.rs's: values with one are one there.)
+    let mut counted: FxHashMap<(&'a str, u32), u32> = FxHashMap::default();
+    // (Its kind's key, by its place in COPY_KEYS, and its value; "~", none.)
+    let own = kind.split_once('=').map(|(k, v)| (copy_key(k).unwrap(), v));
+    // (Each key's place in the kinds' order, JS's of "key=value"s.)
+    static PLACE: LazyLock<Vec<usize>> = LazyLock::new(|| {
+        let mut at: Vec<usize> = (0..COPY_KEYS.len()).collect();
+        at.sort_by(|&a, &b| js_cmp(&format!("{}=", COPY_KEYS[a]), &format!("{}=", COPY_KEYS[b])));
+        let mut place = vec![0; at.len()];
+        at.iter().enumerate().for_each(|(p, &i)| place[i] = p);
+        place
+    });
+    for (t, tags) in recs {
+        let of = || tags.iter().map(|(k, v)| (*k, &**v));
+        let filed = filed_at(theme_of_tags(t, of()), of());
+        let first = filed.iter().min_by_key(|f| PLACE[f.0]).map(|&(i, at)| (i, &*tags[at].1)) == own;
+        for (at, (k, v)) in tags.iter().enumerate() {
+            // (Not the build's own, "@route", "@size": not in pois' tags, so not has_tag()'s.)
+            if k.starts_with('@') {
+                continue;
+            }
+            let here = match filed.iter().find(|f| f.1 == at) {
+                Some(&(i, _)) => Some((i, &**v)) == own,
+                None => first,
+            };
+            if here {
+                *counted.entry((*k, crate::tagindex::murmur3(v.as_bytes(), 0))).or_default() += 1;
+                // (A list key's each part too, under its "key~" (#874): has_tag(tags,
+                // 'vending~cheese') reads the blocks of vending=cheese and of milk;cheese.)
+                if let Some(&(_, parts_key)) = crate::tagindex::LIST_KEYS.iter().find(|(lk, _)| lk == k) {
+                    for part in crate::tagindex::parts(v) {
+                        *counted.entry((parts_key, crate::tagindex::murmur3(part.as_bytes(), 0))).or_default() += 1;
+                    }
+                }
+            }
+        }
+    }
+    counted.into_iter().map(|((k, h), n)| (k.to_string(), h, n)).collect()
+}
 /// A block's records, encoded (whole tag sets) and gzipped, and its summary.
 fn made(list: Vec<Line>, keys: Option<&HashSet<String>>, cap_block: usize, tags: bool) -> Made {
     let bx = box_of(list.iter().map(|x| &x.bx));
@@ -1321,48 +1371,7 @@ fn made(list: Vec<Line>, keys: Option<&HashSet<String>>, cap_block: usize, tags:
     drop(list);
     let recs = crate::recbin::decode(&bin);
     let refs: Vec<&Rec> = recs.iter().collect();
-    // (Each record's tags in one block of its: a kind's key's tag, leisure=park, in its own
-    // kind's, so a tag's blocks are of its kind, in a run in the pack, #758; any other in
-    // its first kind's, filed_kinds's in the pack's order.)
-    // (A value as its hash, tagindex.rs's: values with one are one there.)
-    let mut counted: FxHashMap<(&str, u32), u32> = FxHashMap::default();
-    if tags {
-        // (Its kind's key, by its place in COPY_KEYS, and its value; "~", none.)
-        let own = kind.split_once('=').map(|(k, v)| (copy_key(k).unwrap(), v));
-        // (Each key's place in the kinds' order, JS's of "key=value"s.)
-        static PLACE: LazyLock<Vec<usize>> = LazyLock::new(|| {
-            let mut at: Vec<usize> = (0..COPY_KEYS.len()).collect();
-            at.sort_by(|&a, &b| js_cmp(&format!("{}=", COPY_KEYS[a]), &format!("{}=", COPY_KEYS[b])));
-            let mut place = vec![0; at.len()];
-            at.iter().enumerate().for_each(|(p, &i)| place[i] = p);
-            place
-        });
-        for r in &recs {
-            let filed = filed(r);
-            let first = filed.iter().min_by_key(|f| PLACE[f.0]).map(|&(i, at)| (i, r.tags[at].1.as_str())) == own;
-            for (at, (k, v)) in r.tags.iter().enumerate() {
-                // (Not the build's own, "@route", "@size": not in pois' tags, so not has_tag()'s.)
-                if k.starts_with('@') {
-                    continue;
-                }
-                let here = match filed.iter().find(|f| f.1 == at) {
-                    Some(&(i, _)) => Some((i, v.as_str())) == own,
-                    None => first,
-                };
-                if here {
-                    *counted.entry((k.as_str(), crate::tagindex::murmur3(v.as_bytes(), 0))).or_default() += 1;
-                    // (A list key's each part too, under its "key~" (#874): has_tag(tags,
-                    // 'vending~cheese') reads the blocks of vending=cheese and of milk;cheese.)
-                    if let Some(&(_, parts_key)) = crate::tagindex::LIST_KEYS.iter().find(|(lk, _)| lk == k) {
-                        for part in crate::tagindex::parts(v) {
-                            *counted.entry((parts_key, crate::tagindex::murmur3(part.as_bytes(), 0))).or_default() += 1;
-                        }
-                    }
-                }
-            }
-        }
-    }
-    let tags = counted.into_iter().map(|((k, h), n)| (k.to_string(), h, n)).collect();
+    let tags = if tags { counted(recs.iter().map(|r| (r.t, r.tags.iter().map(|(k, v)| (k.as_str(), Cow::Borrowed(v.as_str()))).collect())), &kind) } else { Vec::new() };
     // (Whole tag sets, #738: key sets were smaller for a quarter of the blocks, by little.)
     let bytes = crate::gzip::pack_with(&encode(&refs), crate::dicts::of("kinds"));
     let mut head = head_of(&recs, keys, None);
@@ -2034,11 +2043,14 @@ fn write_cut<'a>(dir: &str, part_max: usize, mut rows: Vec<CutRow>, bx: impl Fn(
 
 // ---------- a region's cut's trees (#1060) ----------
 // `goblin-rs kindscut CUT`: the by-kind copy's trees for a region's cut (tools/goblin/region.mjs),
-// from the blocks of the build's it kept (kinds.cut.N.bin's entries: CUT/kinds.cut.in.json, { start,
+// from the blocks of the build's it kept (kinds.cut.N.bin's entries: CUT/kinds.cut.in.json, { start, dictionaries,
 // parts, kinds, keys, covers, entries }, their names [k, k] in its own kinds), made as the
 // build's are (tree_of), their directories in one more part of the pack (CUT/kinds.N.pack, from
 // start: past the build's), and CUT/kinds.json over them. The blocks stay where the build has
 // them, so a query reads the same blocks the live site does.
+// And their tag index (tagindex.rs), CUT/tags.N.bin, of those blocks alone, numbered in their
+// order: every tag's, from the blocks read. What a key has outside the copy is the build's to say:
+// its own index's root, CUT/tags.root.in; without it, no index. kinds.json's `tags`: as index.json's.
 static CUT_POP: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 fn summary_from(v: &Value) -> Summary<'_> {
     let a = v.as_array().expect("a summary");
@@ -2055,6 +2067,7 @@ fn summary_from(v: &Value) -> Summary<'_> {
 pub fn cut_run(dir: &str) {
     let o = options();
     let input: Value = serde_json::from_slice(&std::fs::read(format!("{dir}/kinds.cut.in.json")).unwrap()).unwrap();
+    crate::dicts::of_cut(&input, dir);
     let start = input["start"].as_u64().unwrap();
     let names = input["kinds"].as_array().unwrap();
     let mut by_kind: Vec<Vec<Ref>> = vec![Vec::new(); names.len()];
@@ -2079,6 +2092,8 @@ pub fn cut_run(dir: &str) {
             pop: e.get(10).and_then(|v| v.as_u64()).unwrap_or(0) as u32,
         });
     }
+    let build_root = std::fs::read(format!("{dir}/tags.root.in")).ok();
+    let tags = build_root.map(|b| cut_tags(dir, &input, &by_kind, &crate::tagindex::outside(&crate::gzip::unpack(&b))));
     // (Each kind's blocks in the build's order: where they are in its pack.)
     let mut part: Vec<u8> = Vec::new();
     let mut stats = Stats::default();
@@ -2107,6 +2122,10 @@ pub fn cut_run(dir: &str) {
             js_json(&mut kj, &input[k]);
         }
     }
+    if let Some(m) = tags {
+        kj.push_str(",\"tags\":");
+        js_json(&mut kj, &Value::Object(m));
+    }
     kj.push_str(",\"refs\":[");
     for (i, r) in top.iter().enumerate() {
         if i > 0 {
@@ -2118,6 +2137,49 @@ pub fn cut_run(dir: &str) {
     std::fs::write(format!("{dir}/kinds.json"), &kj).unwrap();
     println!("kindscut: {} kinds, their directories {:.2} MB, kinds.json {:.2} MB", names.len(), part.len() as f64 / 1e6, kj.len() as f64 / 1e6);
 }
+
+/// A cut's tag index: its files written, and what index.json says of them.
+fn cut_tags(dir: &str, input: &Value, by_kind: &[Vec<Ref>], outside: &FxHashMap<String, u64>) -> Map<String, Value> {
+    // (What the build's copy holds of each theme, as run says it: a record's kinds are by it.)
+    let mut covers: [Vec<String>; 7] = Default::default();
+    for (th, c) in covers.iter_mut().enumerate() {
+        *c = input["covers"][crate::themes::THEMES[th]].as_array().map_or(Vec::new(), |l| l.iter().map(|k| k.as_str().unwrap().into()).collect());
+    }
+    let _ = HELD.set(held_of(&covers));
+    let names = input["kinds"].as_array().unwrap();
+    let mut blocks: Vec<(&Ref, &str)> = by_kind.iter().zip(names).flat_map(|(refs, n)| refs.iter().map(|r| (r, n.as_str().unwrap()))).collect();
+    blocks.sort_unstable_by_key(|b| b.0.at);
+    let starts: Vec<u64> = input["parts"].as_array().unwrap().iter().map(|p| p.as_u64().unwrap()).collect();
+    let mut tags = Tags::new(format!("{dir}/tags.tmp"));
+    // (Some at a time, each on every core: a block's bytes, unpacked, its records' tags.)
+    for (c, some) in blocks.chunks(CUT_TAGS_AT_ONCE).enumerate() {
+        let made: Vec<_> = some.par_iter().map(|(r, kind)| {
+            let i = starts.partition_point(|&s| s <= r.at) - 1;
+            let (f, mut b) = (format!("{dir}/kinds.{i}.pack"), vec![0u8; r.len as usize]);
+            File::open(&f).and_then(|h| h.read_exact_at(&mut b, r.at - starts[i])).unwrap_or_else(|e| panic!("{f}: {e}"));
+            let tile = crate::tiledec::decode_as(&crate::gzip::unpack(&b), &|_, _| true, false);
+            let said = |v: &crate::tiledec::Val| match v {
+                crate::tiledec::Val::S(i) => Cow::Borrowed(tile.strings[*i as usize].as_str()),
+                crate::tiledec::Val::N(n) => Cow::Owned(n.to_string()),
+            };
+            counted(tile.recs.iter().map(|r| (r.t, r.tags.iter().map(|(k, v)| (tile.strings[*k as usize].as_str(), said(v))).collect())), kind)
+        }).collect();
+        for (i, t) in made.into_iter().enumerate() {
+            tags.add(0, (c * CUT_TAGS_AT_ONCE + i) as u32, t);
+        }
+    }
+    let n = blocks.len() as u32;
+    let sections = tags.sections(&[(0..n).map(|i| (0, i)).collect()], &[(0..n).collect()], outside);
+    let list: Vec<crate::tagindex::Block> = blocks.iter().map(|(r, _)| crate::tagindex::Block { at: r.at, len: r.len, big: if r.big.is_empty() { String::new() } else { let mut s = String::new(); js_json_list(&mut s, r.big); s } }).collect();
+    let keys = sections.len();
+    let (parts, m) = crate::tagindex::encode(&list, sections, env_or("PART_MAX", 4e6) as usize);
+    for (i, p) in parts.iter().enumerate() {
+        std::fs::write(format!("{dir}/tags.{i}.bin"), p).unwrap();
+    }
+    println!("kindscut: tag index: {keys} keys, {n} blocks, {:.2} MB", parts.iter().map(|p| p.len()).sum::<usize>() as f64 / 1e6);
+    m
+}
+const CUT_TAGS_AT_ONCE: usize = 4096;
 
 #[cfg(test)]
 mod cut_tests {

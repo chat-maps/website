@@ -100,7 +100,7 @@ fn read(e: &'static Engine, tags: Vec<Tag>, bbox: Option<[f64; 4]>, place: Optio
         b = [b[0].max(o.bbox[0]), b[1].max(o.bbox[1]), b[2].min(o.bbox[2]), b[3].min(o.bbox[3])];
     }
     // (Every way whose box meets it, wherever its own point is: a junction in it is on one of those.)
-    let area = Area { bbox: b, outline: o.clone(), ring: false };
+    let area = Area { bbox: Area::round(b), outline: o.clone(), ring: false };
     let ways: Vec<Row> = e.data()?.query(&key.0, area, [-180.0, -90.0, 180.0, 90.0])?.into_iter().filter(|r| r.rec().t == 1 && !r.rec().links.junctions.is_empty()).collect();
     e.data()?.bigs_ahead(&ways)?;
     use rayon::prelude::*;

@@ -39,15 +39,21 @@ export function areaOutline(area) {
  * over the map to dim what lies outside. (Holes for the places one by one
  * would overlap where they do, which renders differently at each zoom.)
  */
+// (Per outline: the map redraws its area often, and France's takes a fifth of a second.)
+const outsideCache = new WeakMap();
 export function outsideArea(area) {
   const world = [[[-180, -85], [180, -85], [180, 85], [-180, 85], [-180, -85]]];
   const outline = areaOutline(area);
+  if (outsideCache.has(outline)) return outsideCache.get(outline);
+  let outside;
   try {
-    return { type: "MultiPolygon", coordinates: polygonClipping.difference(world, ...outline.coordinates.map((p) => [p])) };
+    outside = { type: "MultiPolygon", coordinates: polygonClipping.difference(world, ...outline.coordinates.map((p) => [p])) };
   } catch (err) {
     console.warn("Couldn't cut the area out of the world:", err);
-    return { type: "Polygon", coordinates: [world[0], ...outline.coordinates.map((p) => p[0])] };
+    outside = { type: "Polygon", coordinates: [world[0], ...outline.coordinates.map((p) => p[0])] };
   }
+  outsideCache.set(outline, outside);
+  return outside;
 }
 
 /** Union of [w, s, e, n] boxes. */
@@ -171,17 +177,30 @@ function coversArea(rings, area) {
 // Whether any of the area's edges comes within a box: when none does, the
 // box (and all in it) is wholly inside the area or wholly outside it.
 function edgesNear([w, s, e, n], area) {
-  const { edges, geoms } = edgeIndex(area);
+  const { geoms, flat } = edgeIndex(area);
   for (const g of geoms) {
     if (e < g.w || w > g.e || n < g.s || s > g.n) continue;
-    for (let b = g.band(s); b <= g.band(n); b++) {
+    const b1 = g.band(n);
+    for (let b = g.band(s); b <= b1; b++) {
       for (const k of g.bands[b]) {
-        const [[xa, ya], [xb, yb]] = edges[k];
-        if (Math.max(xa, xb) >= w && Math.min(xa, xb) <= e && Math.max(ya, yb) >= s && Math.min(ya, yb) <= n) return true;
+        const o = k * 4, xa = flat[o], ya = flat[o + 1], xb = flat[o + 2], yb = flat[o + 3];
+        if ((xa >= w || xb >= w) && (xa <= e || xb <= e) && (ya >= s || yb >= s) && (ya <= n || yb <= n)) return true;
       }
     }
   }
   return false;
+}
+
+// Any point of the lines in the area? By their box first: one no part of the area's comes
+// near is out; one no edge comes into is wholly in or out, as its first point is. (A train
+// route across Spain was its every point against France's 91 polygons, #1124's query.)
+function linesInArea(lines, area) {
+  const pts = lines.flat();
+  if (!pts.length) return false;
+  const [w, s, e, n] = ringBox(pts);
+  if (!areaIndex(area).some((g) => !(e < g.w || w > g.e || n < g.s || s > g.n))) return false;
+  if (!edgesNear([w, s, e, n], area)) return inArea(pts[0], area);
+  return pts.some((p) => inArea(p, area));
 }
 
 function polygonInArea(rings, area) {
@@ -227,9 +246,9 @@ export function featureInArea(feature, area) {
       return inArea(g.coordinates, area);
     case "MultiPoint":
     case "LineString":
-      return g.coordinates.some((p) => inArea(p, area));
+      return linesInArea([g.coordinates], area);
     case "MultiLineString":
-      return g.coordinates.some((line) => line.some((p) => inArea(p, area)));
+      return linesInArea(g.coordinates, area);
     case "Polygon":
       return polygonInArea(g.coordinates, area);
     case "MultiPolygon":
@@ -239,17 +258,6 @@ export function featureInArea(feature, area) {
     default:
       return false;
   }
-}
-
-// Where segment p→q crosses segment a→b, as a fraction of p→q (or null).
-function crossing(p, q, a, b) {
-  const r = [q[0] - p[0], q[1] - p[1]];
-  const s = [b[0] - a[0], b[1] - a[1]];
-  const d = r[0] * s[1] - r[1] * s[0];
-  if (d === 0) return null;
-  const t = ((a[0] - p[0]) * s[1] - (a[1] - p[1]) * s[0]) / d;
-  const u = ((a[0] - p[0]) * r[1] - (a[1] - p[1]) * r[0]) / d;
-  return t > 0 && t < 1 && u >= 0 && u <= 1 ? t : null;
 }
 
 // Per area: its outline's edges, and for each polygon its box and its
@@ -280,7 +288,11 @@ function edgeIndex(area) {
     }
     geoms.push({ w, e, s, n, h, bands, band });
   }
-  index = { edges, geoms };
+  // (Flat too, for splitLine: [xa, ya, xb, yb] an edge; and a mark per edge, for testing
+  // one that spans several bands once a segment without a Set each.)
+  const flat = new Float64Array(edges.length * 4);
+  edges.forEach(([[xa, ya], [xb, yb]], k) => flat.set([xa, ya, xb, yb], k * 4));
+  index = { edges, geoms, flat, marks: new Uint32Array(edges.length), mark: 0 };
   edgeIndexCache.set(area, index);
   return index;
 }
@@ -290,44 +302,67 @@ function edgeIndex(area) {
  * area's outline: { inside: [line…], outside: [line…] }.
  */
 export function splitLine(coords, area) {
-  const { edges, geoms } = edgeIndex(area);
+  const index = edgeIndex(area);
   const out = { inside: [], outside: [] };
   if (!coords.length) return out;
   let inside = inArea(coords[0], area);
   let run = [coords[0]];
   const finish = () => run.length > 1 && out[inside ? "inside" : "outside"].push(run);
-  for (let i = 1; i < coords.length; i++) {
-    const [p, q] = [coords[i - 1], coords[i]];
-    const ts = [];
-    const [lo, hi] = p[1] < q[1] ? [p[1], q[1]] : [q[1], p[1]];
-    const [left, right] = p[0] < q[0] ? [p[0], q[0]] : [q[0], p[0]];
-    for (const g of geoms) {
-      if (right < g.w || left > g.e || hi < g.s || lo > g.n) continue;
-      const b0 = g.band(lo), b1 = g.band(hi);
-      // An edge across several bands is in each: tested once.
-      const seen = b0 === b1 ? null : new Set();
-      for (let b = b0; b <= b1; b++) {
-        for (const k of g.bands[b]) {
-          if (seen) {
-            if (seen.has(k)) continue;
-            seen.add(k);
-          }
-          const t = crossing(p, q, edges[k][0], edges[k][1]);
-          if (t !== null) ts.push(t);
-        }
+  const ts = [];
+  for (let c = 0; c < coords.length - 1; c += STRETCH) {
+    const end = Math.min(coords.length - 1, c + STRETCH);
+    // A stretch with no edge of the outline near: none of its segments crosses it (most of
+    // a route's, away from the border).
+    if (!edgesNear(ringBox(coords.slice(c, end + 1)), area)) {
+      for (let i = c + 1; i <= end; i++) run.push(coords[i]);
+      continue;
+    }
+    for (let i = c + 1; i <= end; i++) {
+      const p = coords[i - 1], q = coords[i];
+      ts.length = 0;
+      crossings(p, q, index, ts);
+      for (const t of ts.sort((x, y) => x - y)) {
+        const x = [p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])];
+        run.push(x);
+        finish();
+        inside = !inside;
+        run = [x];
       }
+      run.push(q);
     }
-    for (const t of ts.sort((x, y) => x - y)) {
-      const x = [p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])];
-      run.push(x);
-      finish();
-      inside = !inside;
-      run = [x];
-    }
-    run.push(q);
   }
   finish();
   return out;
+}
+
+// Segments a line's tested in at once, for edges near (splitLine).
+const STRETCH = 32;
+
+// Where segment p→q crosses the outline's edges, as fractions of p→q, into ts: as crossing,
+// over the edges level with it, each once.
+function crossings(p, q, index, ts) {
+  const { geoms, flat, marks } = index;
+  const px = p[0], py = p[1], rx = q[0] - px, ry = q[1] - py;
+  const lo = Math.min(py, q[1]), hi = Math.max(py, q[1]), left = Math.min(px, q[0]), right = Math.max(px, q[0]);
+  const mark = (index.mark = (index.mark + 1) >>> 0 || 1);
+  for (const g of geoms) {
+    if (right < g.w || left > g.e || hi < g.s || lo > g.n) continue;
+    const b1 = g.band(hi);
+    for (let b = g.band(lo); b <= b1; b++) {
+      for (const k of g.bands[b]) {
+        if (marks[k] === mark) continue;
+        marks[k] = mark;
+        const o = k * 4, ax = flat[o], ay = flat[o + 1], bx = flat[o + 2], by = flat[o + 3];
+        if ((ax < left && bx < left) || (ax > right && bx > right) || (ay < lo && by < lo) || (ay > hi && by > hi)) continue;
+        const sx = bx - ax, sy = by - ay;
+        const d = rx * sy - ry * sx;
+        if (d === 0) continue;
+        const t = ((ax - px) * sy - (ay - py) * sx) / d;
+        const u = ((ax - px) * ry - (ay - py) * rx) / d;
+        if (t > 0 && t < 1 && u >= 0 && u <= 1) ts.push(t);
+      }
+    }
+  }
 }
 
 const lineParts = (g) => (g.type === "LineString" ? [g.coordinates] : g.type === "MultiLineString" ? g.coordinates : null);

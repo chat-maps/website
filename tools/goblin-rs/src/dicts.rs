@@ -18,7 +18,10 @@ pub fn all() -> &'static [Dict] {
 }
 
 fn load(index: &str, dir: &str) -> Vec<Dict> {
-    let v: serde_json::Value = serde_json::from_slice(&std::fs::read(index).unwrap_or_else(|e| panic!("{index}: {e}"))).unwrap();
+    listed(&serde_json::from_slice(&std::fs::read(index).unwrap_or_else(|e| panic!("{index}: {e}"))).unwrap(), dir)
+}
+/// Those a JSON's `dictionaries` lists, in a folder.
+fn listed(v: &serde_json::Value, dir: &str) -> Vec<Dict> {
     let Some(list) = v["dictionaries"].as_object() else { return Vec::new() };
     let mut out: Vec<Dict> = list
         .iter()
@@ -43,6 +46,11 @@ pub fn given() {
 /// Those of packs already built, for what reads them or adds to them.
 pub fn of_packs(packs: &str) {
     let _ = DICTS.set(load(&format!("{packs}/index.json"), &format!("{packs}/dicts")));
+}
+
+/// Those of a region's cut being made, its index.json not there yet: what its packs' says.
+pub fn of_cut(said: &serde_json::Value, packs: &str) {
+    let _ = DICTS.set(listed(said, &format!("{packs}/dicts")));
 }
 
 /// Beside the packs; and index.json's `dictionaries`: name -> id. None: there are none.
