@@ -80,7 +80,7 @@ impl Part {
 
 impl Scan {
     pub fn new(d: &Data, tags: Vec<Tag>, by: Option<String>, area: Area, points: [f64; 4]) -> Res<Option<Scan>> {
-        let Some((area, tiles)) = d.scanned(area)? else { return Ok(None) };
+        let Some((area, tiles)) = d.scanned(&tags, area)? else { return Ok(None) };
         let reader = Reader { tags, area, points, tiles, next: 0, most: rayon::current_num_threads(), made: Made::Ids, seen: (0..SHARDS).map(|_| Mutex::default()).collect() };
         Ok(Some(Scan { by, reader: Some(reader), ahead: None, made: Made::Ids, parts: Vec::new(), part: 0, i: 0, had: 0 }))
     }

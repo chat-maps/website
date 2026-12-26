@@ -119,8 +119,10 @@ select osm, geom, size_m2, tags from pois where tags ->> 'waterway' is not null 
 
 select osm, shape from pois where tags ->> 'waterway' is not null and within(geom, 'Kitchener')
 
+-- differs: a cut's by-kind copy has a few boundaries over its edge that are in none of its tiles
 select osm, geom, size_m2 from pois where tags ->> 'boundary' = 'administrative' and lon between -81 and -80 and lat between 43 and 44
 
+-- differs: a cut's by-kind copy has a few boundaries over its edge that are in none of its tiles
 select osm, shape from pois where tags ->> 'boundary' = 'administrative' and lon between -81 and -80 and lat between 43 and 44
 
 select osm, geom, size_m2, tags from pois where tags ->> 'type' is not null and lon between -81 and -80 and lat between 43 and 44

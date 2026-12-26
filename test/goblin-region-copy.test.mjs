@@ -6,9 +6,10 @@ import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { gzipSync } from "node:zlib";
+import { gunzipSync, gzipSync } from "node:zlib";
 import { execFileSync } from "node:child_process";
 import { openGoblin } from "../js/goblin/index.js";
+import { decodeRoot } from "../js/goblin/kindsroot.js";
 import { boxOf } from "../js/goblin/tilesbin.js";
 import { layerFilter } from "../js/shared/filters.js";
 import { cutRegion, folderFetch, outlineMeets } from "../tools/goblin/region.mjs";
@@ -23,6 +24,11 @@ for (let i = 0; i < 900; i++) {
   records.push({ t: "n", id: i + 1, tags: { amenity: ["cafe", "cafe", "library", "bench"][i % 4], name: `Place ${i}` }, p: [x + 0.0005, y + 0.0005] });
   if (i % 50 === 0) records.push({ t: "n", id: 5000 + i, tags: { amenity: "observatory" }, p: [x + 0.01, y + 0.01] });
 }
+// (A huge shape, kept apart from its record.)
+records.push({ t: "w", id: 7001, tags: { leisure: "garden", name: "Big Garden" }, p: [-79.7, 43.5], b: [-79.8, 43.43, -79.6, 43.57], g: { type: "Polygon", coordinates: [Array.from({ length: 3001 }, (_, i) => { const a = (2 * Math.PI * (i % 3000)) / 3000; return [-79.7 + 0.1 * Math.cos(a), 43.5 + 0.07 * Math.sin(a)].map((v) => Math.round(v * 1e6) / 1e6); })] } });
+// (One of each other theme, or a build says nothing of their keys, and SQL doesn't take the copy to have every park.)
+records.push({ t: "w", id: 8001, tags: { building: "yes" }, g: square(-79.9, 43.3, 0.001) }, { t: "n", id: 8002, tags: { natural: "tree" }, p: [-79.9, 43.31] },
+  { t: "w", id: 8003, tags: { highway: "residential" }, g: { type: "LineString", coordinates: [[-79.9, 43.32], [-79.89, 43.32]] } });
 const ids = (fc) => fc.features.map((f) => f.id).sort();
 
 test("region: a cut's by-kind copy, the region's blocks only, read as the build's is", async () => {
@@ -64,6 +70,11 @@ test("region: a cut's by-kind copy, the region's blocks only, read as the build'
       assert.equal(rows.length, 5);
       assert.deepEqual(rows, (await sql.query(all + top("a"))).rows);
       assert.deepEqual((await sql.query(top("pois where tags ->> 'leisure' = 'park' and lon between 0 and 1 and lat between 0 and 1"))).rows, [], "outside the region");
+      // A block in the copy's root itself, as a small cut's are: its huge shapes too.
+      assert.ok(decodeRoot(gunzipSync(readFileSync(join(cut, "kinds.root.bin")))).refs.some((r) => r[4] === 0 && r[5].some((b) => b[1] === 7001)), "the garden's, in the root");
+      assert.deepEqual(Object.keys(index.kindKeys).sort(), ["buildings", "points", "roads"]);
+      const garden = await sql.query("select osm, json_array_length(shape, '$.coordinates[0]') from pois where tags ->> 'leisure' = 'garden' order by size_m2 desc limit 5");
+      assert.deepEqual(garden.rows.map((r) => r.map(String)), [["w7001", "3001"]]);
     } finally { await sql.close(); }
     // (Its blocks are the build's: the cut's copy reads the region's alone.)
     const fullBlocks = JSON.parse(readFileSync(join(out, "kinds.json"))).refs.length;

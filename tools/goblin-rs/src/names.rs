@@ -106,7 +106,7 @@ use std::borrow::Cow;
 use std::cmp::Ordering;
 use std::fmt::Write as _;
 use std::io::{BufRead, BufReader, Read, Write};
-use std::sync::{LazyLock, OnceLock};
+use std::sync::{Arc, LazyLock, OnceLock};
 use std::time::Instant;
 
 type Pt = [f64; 2];
@@ -152,8 +152,10 @@ const TIER_SAME_NAME: usize = 3;
 /// What a name's or address's thing is, "key=value" (#906): its first tag of osm_summary's
 /// keys (crate::kinds's, js/goblin/kinds.js KEYS, as the SQL page's osm_summary(tags)), else
 /// a route master's route_master (a bus line's name: "show the ixpress"); "" if none.
-fn kind_of<'a>(get: impl Fn(&str) -> Option<Cow<'a, str>>) -> String {
-    crate::kinds::KIND_KEYS.iter().chain(&["route_master"]).find_map(|k| get(k).map(|v| format!("{k}={}", clean(&v)))).unwrap_or_default()
+fn kind_of(tile: &Tile, r: &Rec) -> String {
+    // (Its first of the keys, by their order: its tags' looked up, not each key looked for.)
+    static AT: LazyLock<FxHashMap<&str, usize>> = LazyLock::new(|| crate::kinds::KIND_KEYS.iter().chain(&["route_master"]).enumerate().map(|(i, k)| (*k, i)).collect());
+    r.tags.iter().filter_map(|(k, _)| { let k = tile.strings[*k as usize].as_str(); AT.get(k).map(|&i| (i, k)) }).min().and_then(|(_, k)| tile.get(r, k).map(|v| format!("{k}={}", clean(&v)))).unwrap_or_default()
 }
 const NAMES: [&str; 7] = ["name", "alt_name", "loc_name", "short_name", "official_name", "old_name", "brand"];
 const KEYS: char = '\u{1}';
@@ -212,7 +214,8 @@ fn clean(v: &str) -> String {
     js_trim(&out).to_string()
 }
 fn utf16_len(s: &str) -> usize {
-    s.chars().map(char::len_utf16).sum()
+    // (A character's bytes but its continuations, and one more past U+FFFF: quick, a byte at a time.)
+    s.bytes().map(|b| (b & 0xc0 != 0x80) as usize + (b >= 0xf0) as usize).sum()
 }
 /// JS's string order (UTF-16 code units), quickly: UTF-8's byte order but where one is in
 /// U+E000–U+FFFF and the other past U+FFFF.
@@ -244,18 +247,11 @@ fn name_keys(v: &str) -> Vec<String> {
     if t.is_empty() {
         return Vec::new();
     }
-    if CJK.is_match(&t) {
+    if !t.is_ascii() && CJK.is_match(&t) {
         return segment(&t);
     }
-    let ws: Vec<&str> = t.split(' ').collect();
-    let mut out: Vec<String> = Vec::with_capacity(ws.len());
-    for i in 0..ws.len() {
-        let k = ws[i..].join(" ");
-        if !out.contains(&k) {
-            out.push(k);
-        }
-    }
-    out
+    // (Each shorter than the one before: none twice.)
+    std::iter::once(0).chain(t.match_indices(' ').map(|(i, _)| i + 1)).map(|i| t[i..].to_string()).collect()
 }
 
 // Intl.Segmenter("ja"), as names.js uses it: a node process per thread, a line each way.
@@ -312,22 +308,23 @@ fn segment_all(ts: &[String]) -> Vec<Vec<String>> {
         })
     })
 }
-/// nameKeys(v)'s first, of each v of vals (those with CJK in them: their words Intl.Segmenter's,
-/// each distinct one asked for once; the rest, v itself as norm has it).
-fn first_keys<'a>(vals: impl Iterator<Item = &'a str>) -> FxHashMap<&'a str, Option<String>> {
-    let mut seen: FxHashSet<&str> = FxHashSet::default();
-    let mut cjk: Vec<(&str, String)> = Vec::new();
-    for v in vals {
-        if seen.insert(v) {
-            let t = norm(v);
-            if !t.is_empty() && CJK.is_match(&t) {
-                cjk.push((v, t));
-            }
-        }
-    }
-    let ts: Vec<String> = cjk.iter().map(|(_, t)| t.clone()).collect();
+/// nameKeys(v)'s first, of each v of vals with CJK in it (their words Intl.Segmenter's, each
+/// distinct one asked for once; the rest's, v itself as norm has it).
+fn first_keys<'a>(vals: impl ParallelIterator<Item = &'a str>) -> FxHashMap<&'a str, Option<String>> {
+    let seen: FxHashSet<&str> = vals
+        .filter(|v| !v.is_ascii())
+        .fold(FxHashSet::default, |mut m, v| { m.insert(v); m })
+        .reduce(FxHashSet::default, |a, b| {
+            let (mut a, b) = if a.len() < b.len() { (b, a) } else { (a, b) };
+            a.extend(b);
+            a
+        });
+    let (cjk, ts): (Vec<&str>, Vec<String>) = seen.into_par_iter().filter_map(|v| {
+        let t = norm(v);
+        (!t.is_empty() && CJK.is_match(&t)).then_some((v, t))
+    }).unzip();
     let got: Vec<Vec<String>> = ts.par_chunks(4096).flat_map_iter(segment_all).collect();
-    cjk.into_iter().zip(got).map(|((v, _), ks)| (v, ks.into_iter().next())).collect()
+    cjk.into_iter().zip(got).map(|(v, ks)| (v, ks.into_iter().next())).collect()
 }
 fn segment(t: &str) -> Vec<String> {
     SEG.with(|s| {
@@ -367,6 +364,20 @@ fn key_street(k: &str) -> String {
         at_start = js_ws(c);
     }
     out
+}
+
+/// Whether a street is key_street(k), without making it.
+fn is_key_street(street: &str, k: &str) -> bool {
+    let mut s = street.chars();
+    let mut at_start = true;
+    for c in k.chars() {
+        let same = if at_start && !js_ws(c) { c.to_uppercase().all(|u| s.next() == Some(u)) } else { s.next() == Some(c) };
+        if !same {
+            return false;
+        }
+        at_start = js_ws(c);
+    }
+    s.next().is_none()
 }
 
 /// cellCorner("z/x/y"): its west and south, as a row's x and y: whole cells, a map cell
@@ -832,6 +843,15 @@ fn values_of<'a>(get: &dyn Fn(&str) -> Option<Cow<'a, str>>) -> (Vec<String>, Ve
     (values, tags_of)
 }
 
+/// A names row of a key, with room for its town's mark (with_towns), no more.
+fn keyed(key: &str, row: &str) -> String {
+    let mut s = String::with_capacity(key.len() + 1 + row.len() + TOWN_MARK.len_utf8() + TOWN_DIGITS);
+    s.push_str(key);
+    s.push('\t');
+    s.push_str(row);
+    s
+}
+
 fn rows_of(chunks: &[Tile]) -> Rows {
     let wh = Where::new(chunks);
     let mut out = Rows::default();
@@ -841,7 +861,15 @@ fn rows_of(chunks: &[Tile]) -> Rows {
     {
         let mut seen: FxHashSet<String> = FxHashSet::default();
         for (tile, r) in chunks.iter().flat_map(|t| t.recs.iter().map(move |r| (t, r))) {
+            // (None of ASCII alone has any.)
+            let is_name = |k: u32| NAMES.contains(&tile.strings[k as usize].as_str());
+            if !r.tags.iter().any(|(k, v)| matches!(v, tiledec::Val::S(i) if !tile.strings[*i as usize].is_ascii()) && is_name(*k)) {
+                continue;
+            }
             for v in values_of(&|k: &str| tile.get(r, k)).0 {
+                if v.is_ascii() {
+                    continue;
+                }
                 let t = norm(&v);
                 if !t.is_empty() && CJK.is_match(&t) && seen.insert(t.clone()) {
                     cjk.push(t);
@@ -854,8 +882,10 @@ fn rows_of(chunks: &[Tile]) -> Rows {
         cjk.into_iter().zip(got).collect()
     };
     let name_keys = |v: &str| {
-        let t = norm(v);
-        match words.get(&t) {
+        if v.is_ascii() || words.is_empty() {
+            return name_keys(v);
+        }
+        match words.get(&norm(v)) {
             Some(ks) => ks.clone(),
             None => name_keys(v),
         }
@@ -884,7 +914,7 @@ fn rows_of(chunks: &[Tile]) -> Rows {
         let (values, tags_of) = values_of(&get);
         if !values.is_empty() {
             let primary = clean(&truthy("name").or_else(|| truthy("brand")).map(|v| v.into_owned()).unwrap_or_else(|| values[0].clone()));
-            let kind = kind_of(&get);
+            let kind = kind_of(tile, r);
             let known = (truthy("wikidata").is_some() || truthy("wikipedia").is_some() || truthy("brand:wikidata").is_some()) as u32;
             let rank = QRANK.get().map_or(0, |q| truthy("wikidata").map_or(0, |w| crate::qrank::qrank_of(q, &w)));
             if rank > 0 {
@@ -923,7 +953,7 @@ fn rows_of(chunks: &[Tile]) -> Rows {
                         }
                     } else {
                         for key in &keys {
-                            out.names.push(format!("{key}\t{row}"));
+                            out.names.push(keyed(key, &row));
                         }
                     }
                 }
@@ -937,7 +967,7 @@ fn rows_of(chunks: &[Tile]) -> Rows {
             // (Its thing's id after ID_MARK, as a names row's, and its kind after another: for
             // the tables with ids, #777, #906. Its kind as a name's.)
             let osm = format!("{}{}", ["n", "w", "r"][r.t as usize], base36(r.id as usize));
-            let kind = kind_of(&get);
+            let kind = kind_of(tile, r);
             for num in house_numbers(&hn) {
                 out.addrs.push(format!("{num} {plain}\t{number}\t{st}\t{city}\t{x}\t{y}{ID_MARK}{osm}{ID_MARK}{kind}"));
             }
@@ -979,7 +1009,7 @@ fn split_town(r: &str) -> (&str, Option<&str>) {
     }
 }
 fn body(r: &str) -> &str {
-    match r.find([TOWN_MARK, ID_MARK]) {
+    match r.bytes().position(|b| b == TOWN_MARK as u8 || b == ID_MARK as u8) {
         Some(i) => &r[..i],
         None => r,
     }
@@ -1032,6 +1062,61 @@ fn with_towns(mut rows: Vec<String>) -> Vec<String> {
     rows
 }
 
+/// A row up to its first tab: its key. (A byte at a time: str's find starts slowly, for what's a
+/// few bytes off.)
+fn key_of(r: &str) -> &str {
+    &r[..r.bytes().position(|b| b == b'\t').expect("names: a row without a tab")]
+}
+/// A row's first N tab-separated fields.
+fn fields<const N: usize>(r: &str) -> [&str; N] {
+    let mut f = [""; N];
+    let (mut n, mut from) = (0, 0);
+    for (i, b) in r.bytes().enumerate() {
+        if b == b'\t' {
+            f[n] = &r[from..i];
+            n += 1;
+            from = i + 1;
+            if n == N {
+                return f;
+            }
+        }
+    }
+    assert!(n + 1 == N, "names: {} of a row's {N} fields: {r:?}", n + 1);
+    f[n] = &r[from..];
+    f
+}
+/// A names row's fields: key, name, also, kind, flags, area, addr, where, x, y (its marks with it).
+fn name_fields(r: &str) -> [&str; 10] {
+    fields(r)
+}
+/// Rows let go of, on every core.
+fn drop_rows(rows: Vec<String>) {
+    rows.into_par_iter().for_each(drop);
+}
+/// The rows of each z10 cell side by side, not made: the cells' heads ("10/x/y|"), sorted, and
+/// each row's (its cell's place in them, its own), sorted. A row's head and the row, sorted, are
+/// its cell's head sorted, then the row: as rows are. (cell: a row's, or none: left out.)
+fn by_cell(n: usize, cell: impl Fn(usize) -> Option<(i64, i64)> + Sync) -> (Vec<String>, Vec<(u32, u32)>) {
+    let cells: Vec<(u32, u32, u32)> = (0..n).into_par_iter().filter_map(|i| cell(i).map(|(x, y)| (x as u32, y as u32, i as u32))).collect();
+    let set = cells.par_iter().fold(FxHashSet::default, |mut m, c| { m.insert((c.0, c.1)); m }).reduce(FxHashSet::default, |a, b| {
+        let (mut a, b) = if a.len() < b.len() { (b, a) } else { (a, b) };
+        a.extend(b);
+        a
+    });
+    let mut heads: Vec<(String, (u32, u32))> = set.into_iter().map(|(x, y)| (format!("{LOCAL_ZOOM}/{x}/{y}|"), (x, y))).collect();
+    heads.par_sort_unstable();
+    let rank: FxHashMap<(u32, u32), u32> = heads.iter().enumerate().map(|(i, h)| (h.1, i as u32)).collect();
+    let mut order: Vec<(u32, u32)> = cells.par_iter().map(|&(x, y, i)| (rank[&(x, y)], i)).collect();
+    drop(cells);
+    order.par_sort_unstable();
+    (heads.into_iter().map(|h| h.0).collect(), order)
+}
+/// A names or address row's z10 cell.
+fn row_cell(r: &str) -> (i64, i64) {
+    let (x, y) = last_two_tabs(r);
+    cell_xy(lon_u(int(&r[x + 1..y])), lat_u(int(&r[y + 1..])), LOCAL_ZOOM)
+}
+
 /// The last two tab-separated fields' starts: (x's tab, y's tab).
 fn last_two_tabs(r: &str) -> (usize, usize) {
     let y = r.rfind('\t').unwrap();
@@ -1039,8 +1124,17 @@ fn last_two_tabs(r: &str) -> (usize, usize) {
     (x, y)
 }
 fn int(s: &str) -> i64 {
-    let s = body(s);
-    s.parse::<i64>().unwrap_or_else(|_| panic!("names: not a whole number: {s:?}"))
+    let b = s.as_bytes();
+    let from = (b.first() == Some(&b'-')) as usize;
+    let mut n = 0i64;
+    let mut i = from;
+    while i < b.len() && b[i].is_ascii_digit() {
+        n = n * 10 + (b[i] - b'0') as i64;
+        i += 1;
+    }
+    // (Its row's marks may follow it.)
+    assert!((from + 1..=from + 18).contains(&i) && b.get(i).is_none_or(|&c| c == TOWN_MARK as u8 || c == ID_MARK as u8), "names: not a whole number: {s:?}");
+    if from == 1 { -n } else { n }
 }
 
 /// names.mjs dedupe: of sorted rows, those alike but for their place within ~300 m, once.
@@ -1079,7 +1173,7 @@ fn dedupe(rows: Vec<String>) -> Vec<String> {
             }).collect::<Vec<_>>()
         })
         .collect();
-    rows.into_iter().zip(keep).filter(|(_, k)| *k).map(|(r, _)| r).collect()
+    rows.into_par_iter().zip(keep).filter(|(_, k)| *k).map(|(r, _)| r).collect()
 }
 
 /// An area's address rows (sorted, deduped) into its address tables: addr, its cells'
@@ -1092,47 +1186,38 @@ fn write_addrs(addrs: Vec<String>, pre: &str, cfg: &Cfg, kinds: &Kinds, no_kinds
     if let Some(path) = spill {
         spill_rows(&path, &addrs);
     }
+    let cells: Vec<(i64, i64)> = addrs.par_iter().map(|r| row_cell(r)).collect();
     // (The same rows under their cells: addrcell. Not a copy of them, each with its
-    // cell, but their order, made as the blocks are: #461. A row's cell and the row,
-    // sorted, are its cell's "zoom/x/y|" sorted, then the row: as addrs are.)
+    // cell, but their order, made as the blocks are: #461.)
     if let Some(t) = addrcell_t {
-        let cells: Vec<(i64, i64)> = addrs.par_iter().map(|r| {
-            let (x, y) = last_two_tabs(r);
-            cell_xy(lon_u(int(&r[x + 1..y])), lat_u(int(&r[y + 1..])), LOCAL_ZOOM)
-        }).collect();
-        let mut heads: Vec<String> = cells.iter().copied().collect::<FxHashSet<_>>().into_iter().map(|(x, y)| format!("{LOCAL_ZOOM}/{x}/{y}|")).collect();
-        sort16(&mut heads);
-        let rank: FxHashMap<&str, u32> = heads.iter().enumerate().map(|(i, h)| (h.as_str(), i as u32)).collect();
-        let mut order: Vec<(u32, u32)> = cells.par_iter().enumerate().map(|(i, &(x, y))| (rank[format!("{LOCAL_ZOOM}/{x}/{y}|").as_str()], i as u32)).collect();
-        drop(cells);
-        order.par_sort_unstable();
-        t.add_with(pre, order.len(), |i| Cow::Owned(format!("{}{}", heads[order[i].0 as usize], addrs[order[i].1 as usize])), kinds, cfg);
+        let (heads, order) = by_cell(addrs.len(), |i| Some(cells[i]));
+        t.add_with(pre, order.len(), |i| (heads[order[i].0 as usize].as_str(), addrs[order[i].1 as usize].as_str()), kinds, cfg);
     }
     if let Some(t) = addrst_t {
-        t.add(pre, &street_rows(&addrs), no_kinds, cfg);
+        t.add(pre, &street_rows(&addrs, &cells), no_kinds, cfg);
     }
+    drop_rows(addrs);
 }
 
 /// The namesall table's rows of an area's (sorted) names rows: its pins' rows keyed from
 /// the start of a name, that key then its street (an address's, its number left off), sorted.
 fn all_rows(all: &[String]) -> Vec<String> {
+    let pin = |f: &[&str; 10]| f[4].parse::<u32>().unwrap_or(0) & 2 != 0;
     // (The value a row is keyed from: its also, else its primary.)
-    fn value(r: &str) -> &str {
-        let f: Vec<&str> = r.splitn(4, '\t').collect();
+    fn value_of<'a>(f: &[&'a str; 10]) -> &'a str {
         if f[2].is_empty() { f[1] } else { f[2] }
     }
-    let flag2 = |r: &str| r.split('\t').nth(4).and_then(|v| v.parse::<u32>().ok()).unwrap_or(0) & 2 != 0;
     // (A name's first key once, not once a row: CJK names' from node, a name with k words
     // in k rows here.)
-    let firsts = first_keys(all.iter().filter(|r| flag2(r)).map(|r| value(r)));
+    let firsts = first_keys(all.par_iter().map(|r| name_fields(r)).filter(|f| pin(f)).map(|f| value_of(&f)));
     let mut out: Vec<String> = all
         .par_iter()
         .filter_map(|r| {
-            let f: Vec<&str> = r.split('\t').collect();
-            if f[4].parse::<u32>().unwrap_or(0) & 2 == 0 {
+            let f = name_fields(r);
+            if !pin(&f) {
                 return None;
             }
-            let v = if f[2].is_empty() { f[1] } else { f[2] };
+            let v = value_of(&f);
             let first = match firsts.get(v) {
                 Some(k) => k.as_deref() == Some(f[0]),
                 None => { let t = norm(v); !t.is_empty() && t == f[0] } // (nameKeys' first: all of it)
@@ -1141,7 +1226,7 @@ fn all_rows(all: &[String]) -> Vec<String> {
                 return None;
             }
             let street = f[6].split_once(' ').map(|(_, s)| norm(s).trim().to_string()).unwrap_or_default();
-            let tab = r.find('\t').unwrap();
+            let tab = f[0].len();
             Some(if street.is_empty() { r.clone() } else { format!("{} {street}{}", f[0], &r[tab..]) })
         })
         .collect();
@@ -1161,7 +1246,8 @@ fn spill_rows(path: &str, rows: &[String]) {
             text.extend_from_slice(r.as_bytes());
             text.push(b'\n');
         }
-        zstd::bulk::compress(&text, 3).unwrap()
+        // (Level 1: read back once, then deleted.)
+        zstd::bulk::compress(&text, 1).unwrap()
     };
     let mut w = std::io::BufWriter::new(std::fs::File::create(path).unwrap_or_else(|e| fail(&format!("names: {path}: {e}"))));
     // (No rows: a frame all the same, an empty file being no zstd stream.)
@@ -1179,12 +1265,12 @@ fn spill_rows(path: &str, rows: &[String]) {
 /// The spilled areas' rows as one sorted list (as sort16 would sort them all), `chunk`
 /// rows at a time to `add`: the next chunk merged on a thread of its own while `add` has
 /// this one (merging is one thread's work; add's blocks are compressed on every core).
-fn merge_spilled(files: &[String], chunk: usize, mut add: impl FnMut(&[String])) {
+fn merge_spilled(files: &[String], chunk: usize, mut add: impl FnMut(Vec<String>)) {
     std::thread::scope(|s| {
         let (tx, rx) = std::sync::mpsc::sync_channel::<Vec<String>>(1);
         s.spawn(move || merge_spilled_into(files, chunk, |rows| tx.send(rows).unwrap()));
         for rows in rx {
-            add(&rows);
+            add(rows);
         }
     });
 }
@@ -1211,7 +1297,7 @@ fn merge_spilled_into(files: &[String], chunk: usize, mut send: impl FnMut(Vec<S
         .iter()
         .map(|p| {
             let f = std::fs::File::open(p).unwrap_or_else(|e| fail(&format!("names: {p}: {e}")));
-            BufReader::new(zstd::stream::read::Decoder::new(f).unwrap()).lines()
+            BufReader::with_capacity(1 << 17, zstd::stream::read::Decoder::new(f).unwrap()).lines()
         })
         .collect();
     let next = |readers: &mut Vec<_>, i: usize| -> Option<Head> {
@@ -1225,13 +1311,14 @@ fn merge_spilled_into(files: &[String], chunk: usize, mut send: impl FnMut(Vec<S
         }
     }
     let mut rows = Vec::with_capacity(chunk.min(1 << 20));
-    while let Some(Head(row, i)) = heap.pop() {
-        rows.push(row);
+    while let Some(mut top) = heap.peek_mut() {
+        // (The next of its file put in its place: one sift, not a pop's and a push's.)
+        match next(&mut readers, top.1) {
+            Some(h) => rows.push(std::mem::replace(&mut *top, h).0),
+            None => rows.push(std::collections::binary_heap::PeekMut::pop(top).0),
+        }
         if rows.len() == chunk {
             send(std::mem::replace(&mut rows, Vec::with_capacity(chunk.min(1 << 20))));
-        }
-        if let Some(h) = next(&mut readers, i) {
-            heap.push(h);
         }
     }
     if !rows.is_empty() {
@@ -1239,7 +1326,8 @@ fn merge_spilled_into(files: &[String], chunk: usize, mut send: impl FnMut(Vec<S
     }
 }
 
-/// names.mjs mergeLines: a line's pieces near each other as one row per SPAN square.
+/// names.mjs mergeLines: a line's pieces near each other as one row per SPAN square. (lines:
+/// sorted, so a line's pieces, alike as far as their addr, are side by side.)
 fn merge_lines(lines: &[String]) -> Vec<String> {
     struct Piece<'a> {
         row: &'a str,
@@ -1247,27 +1335,27 @@ fn merge_lines(lines: &[String]) -> Vec<String> {
         y: i64,
         b: [i64; 4],
     }
-    let mut order: Vec<Vec<Piece>> = Vec::new();
-    let mut groups: FxHashMap<&str, usize> = FxHashMap::default();
-    // (Rows read, and each line's pieces joined, on every core; out in the lines' order.)
-    let pieces: Vec<(&str, Piece)> = lines.par_iter().map(|r| {
-        let tabs: Vec<usize> = r.match_indices('\t').map(|(i, _)| i).collect();
-        let n = tabs.len() + 1; // fields
-        let field = |i: usize| -> &str {
-            let a = if i == 0 { 0 } else { tabs[i - 1] + 1 };
-            let b = if i == n - 1 { r.len() } else { tabs[i] };
-            &r[a..b]
-        };
-        (&r[..tabs[6]], Piece { row: &r[..tabs[n - 5]], x: int(field(n - 6)), y: int(field(n - 5)), b: [int(field(n - 4)), int(field(n - 3)), int(field(n - 2)), int(field(n - 1))] })
-    }).collect();
-    for (k, p) in pieces {
-        let g = *groups.entry(k).or_insert_with(|| {
-            order.push(Vec::new());
-            order.len() - 1
-        });
-        order[g].push(p);
-    }
-    order.into_par_iter().flat_map_iter(|mut ps| {
+    let piece = |r: &str| -> (usize, [i64; 6]) {
+        // (Its row's end, and its last six fields: x, y, its box.)
+        let mut ends = [r.len(); 7];
+        for i in 1..7 {
+            ends[i] = r[..ends[i - 1]].rfind('\t').unwrap();
+        }
+        (ends[4], std::array::from_fn(|i| int(&r[ends[6 - i] + 1..ends[5 - i]])))
+    };
+    // (Alike through their 7th tab.)
+    let same = |a: &String, b: &String| {
+        let mut tabs = 0;
+        a.bytes().zip(b.bytes()).take_while(|(x, y)| x == y).any(|(x, _)| {
+            tabs += (x == b'\t') as u32;
+            tabs == 7
+        })
+    };
+    lines.par_chunk_by(same).flat_map_iter(|ls| {
+        let mut ps: Vec<Piece> = ls.iter().map(|r| {
+            let (end, n) = piece(r);
+            Piece { row: &r[..end], x: n[0], y: n[1], b: [n[2], n[3], n[4], n[5]] }
+        }).collect();
         let mut out = Vec::new();
         ps.sort_by_key(|p| p.b[0]);
         let mut up: Vec<usize> = (0..ps.len()).collect();
@@ -1331,8 +1419,23 @@ fn merge_lines(lines: &[String]) -> Vec<String> {
     }).collect()
 }
 
-fn sort16(v: &mut [String]) {
-    v.par_sort_unstable_by(|a, b| cmp16(a, b));
+/// In cmp16's order. (By their first 8 bytes, held beside each, then the rest: most rows told
+/// apart without being read.)
+fn sort16(v: &mut Vec<String>) {
+    // (cmp16 is bytes' order but that U+E000–U+FFFF's first, ee and ef, come after f0–f4.)
+    let head = |s: &str| -> u64 {
+        let b = s.as_bytes();
+        let mut h = [0u8; 8];
+        let n = b.len().min(8);
+        h[..n].copy_from_slice(&b[..n]);
+        for c in &mut h {
+            *c = match *c { 0xee | 0xef => *c + 0x10, 0xf0..=0xf4 => *c - 2, c => c };
+        }
+        u64::from_be_bytes(h)
+    };
+    let mut keyed: Vec<(u64, String)> = std::mem::take(v).into_par_iter().map(|s| (head(&s), s)).collect();
+    keyed.par_sort_unstable_by(|a, b| a.0.cmp(&b.0).then_with(|| cmp16(&a.1, &b.1)));
+    *v = keyed.into_par_iter().map(|(_, s)| s).collect();
 }
 
 /// Kinds written as numbers (base 36), each its place in a list that's the same for every
@@ -1432,6 +1535,13 @@ fn address_of(number: &str, street: &str, street_first: bool) -> String {
     if street_first { format!("{st} {n}") } else { format!("{n} {st}") }
 }
 const TOWN_GRID: f64 = 0.1; // degrees
+/// A town as a point's is looked for: its place in the list, its point, its reach.
+struct Near {
+    n: u32,
+    lon: f64,
+    lat: f64,
+    reach: f64,
+}
 struct Towns {
     list: Vec<Town>,
     /// Each one's number (numbered), in order.
@@ -1440,7 +1550,9 @@ struct Towns {
     admins: Vec<[String; 2]>,
     /// Whether each town's country puts the street first in an address (#713).
     street_first: Vec<bool>,
-    grid: FxHashMap<(i32, i32), Vec<u32>>,
+    /// The cities, the towns, and the rest, each by cell (town_cell): apart, as a city's name
+    /// reaches further.
+    grids: [FxHashMap<(i32, i32), Vec<Near>>; 3],
     shapes: Vec<Shape>,
     shape_grid: FxHashMap<(i32, i32), Vec<u32>>,
 }
@@ -1673,7 +1785,11 @@ impl Towns {
             }
         }
         let (admins, street_first) = admins_of(&list, &admins).into_iter().unzip();
-        Towns { list, numbers, admins, street_first, grid, shapes, shape_grid }
+        let mut grids: [FxHashMap<(i32, i32), Vec<Near>>; 3] = Default::default();
+        for (i, t) in list.iter().enumerate() {
+            grids[rank(t.place).min(2)].entry(town_cell(t.x, t.y)).or_default().push(Near { n: i as u32, lon: lon_u(t.x), lat: lat_u(t.y), reach: reach(t.place) });
+        }
+        Towns { list, numbers, admins, street_first, grids, shapes, shape_grid }
     }
     /// A point's town: of those whose name reaches it, the nearest as a share of its reach;
     /// else the nearest within FAR_M; else none.
@@ -1691,26 +1807,38 @@ impl Towns {
         let (lon, lat) = (lon_u(x), lat_u(y));
         let k = libm::cos(lat * PI / 180.0).max(0.05);
         let (cx, cy) = town_cell(x, y);
-        let look = |m: f64| -> (i32, i32) { (((m / (111320.0 * k)) / TOWN_GRID).ceil().min(60.0) as i32, ((m / 110540.0) / TOWN_GRID).ceil() as i32) };
-        let dist = |t: &Town| ((lon_u(t.x) - lon) * 111320.0 * k).hypot((lat_u(t.y) - lat) * 110540.0);
-        let best = |m: f64, share: bool| -> Option<u32> {
+        // (The cells either side a town nearer than m may be in.)
+        let look = |m: f64| -> (i32, i32) { (((m / (111320.0 * k)) / TOWN_GRID + 1e-9).ceil().min(60.0) as i32, ((m / 110540.0) / TOWN_GRID + 1e-9).ceil() as i32) };
+        // The nearest of a grid's towns within m, as a share of its reach or of m.
+        let near = |best: &mut Option<(f64, u32)>, grid: &FxHashMap<(i32, i32), Vec<Near>>, m: f64, share: bool| {
             let (dx, dy) = look(m);
-            let mut best: Option<(f64, u32)> = None;
             for i in -dx..=dx {
                 for j in -dy..=dy {
-                    for &n in self.grid.get(&(cx + i, cy + j)).map(|v| v.as_slice()).unwrap_or(&[]) {
-                        let t = &self.list[n as usize];
-                        let d = dist(t);
-                        let v = if share { d / reach(t.place) } else { d / m };
-                        if v < 1.0 && best.is_none_or(|(b, bn)| v < b || (v == b && n < bn)) {
-                            best = Some((v, n));
+                    for t in grid.get(&(cx + i, cy + j)).map(|v| v.as_slice()).unwrap_or(&[]) {
+                        let (a, b) = ((t.lon - lon) * 111320.0 * k, (t.lat - lat) * 110540.0);
+                        let of = if share { t.reach } else { m };
+                        // (As far as the longer of its sides at least: most, too far by that.)
+                        if a.abs().max(b.abs()) / of > best.map_or(1.0, |(b, _)| b) * (1.0 + 1e-12) {
+                            continue;
+                        }
+                        let v = a.hypot(b) / of;
+                        if v < 1.0 && best.is_none_or(|(b, bn)| v < b || (v == b && t.n < bn)) {
+                            *best = Some((v, t.n));
                         }
                     }
                 }
             }
-            best.map(|b| b.1)
         };
-        best(reach("city"), true).or_else(|| best(FAR_M, false))
+        let mut best = None;
+        for (g, m) in self.grids.iter().zip(["city", "town", "village"].map(reach)).rev() {
+            near(&mut best, g, m, true);
+        }
+        if best.is_none() {
+            for g in &self.grids {
+                near(&mut best, g, FAR_M, false);
+            }
+        }
+        best.map(|b| b.1)
     }
     /// A town's number, as a row has it.
     fn code(&self, i: u32) -> String {
@@ -2060,32 +2188,50 @@ fn write_qrank_cells(out: &str, mut list: Vec<(u32, u32, u8)>) -> String {
 /// The addrst table's rows of an area's (sorted, deduped) address rows: a row per street per
 /// z10 cell, its numbers each with its place from the cell's corner.
 /// With ids (the rows osm_addr's), each number's: "35,dx,dy,w1a2b;n3c4" (#777).
-fn street_rows(addrs: &[String]) -> Vec<String> {
-    let mut groups: FxHashMap<String, (String, Vec<(String, i64, i64, String)>)> = FxHashMap::default();
-    for r in addrs {
-        let tab = r.find('\t').unwrap();
-        let key = &r[..tab];
-        let sp = key.find(' ').unwrap();
-        let (num, plain) = (&key[..sp], &key[sp + 1..]);
-        let f: Vec<&str> = r[tab + 1..].split('\t').collect();
-        let (x, y) = (int(f[f.len() - 2]), int(f[f.len() - 1]));
-        let k = format!("{LOCAL_ZOOM}/{}|{plain}", cell_of(lon_u(x), lat_u(y), LOCAL_ZOOM));
-        let g = groups.entry(k).or_insert_with(|| (f[1].to_string(), Vec::new()));
-        // (Its thing's id: the field before its kind.)
-        g.1.push((num.to_string(), x, y, f[f.len() - 4].to_string()));
-    }
-    let mut rows: Vec<String> = groups.into_par_iter().map(|(k, (street, mut nums))| {
+/// (cells: each row's z10 cell.)
+fn street_rows(addrs: &[String], cells: &[(i64, i64)]) -> Vec<String> {
+    let plain = |i: u32| {
+        let key = key_of(&addrs[i as usize]);
+        &key[key.bytes().position(|b| b == b' ').unwrap() + 1..]
+    };
+    // (A street's in a cell side by side, in the rows' order: by its cell, its name's hash,
+    // then the name.)
+    let mut order: Vec<((i64, i64), u64, u32)> = (0..addrs.len() as u32).into_par_iter().map(|i| {
+        use std::hash::BuildHasher;
+        (cells[i as usize], rustc_hash::FxBuildHasher.hash_one(plain(i)), i)
+    }).collect();
+    order.par_sort_unstable_by(|a, b| (a.0, a.1).cmp(&(b.0, b.1)).then_with(|| plain(a.2).cmp(plain(b.2))).then(a.2.cmp(&b.2)));
+    let mut rows: Vec<String> = order.par_chunk_by(|a, b| (a.0, a.1) == (b.0, b.1) && plain(a.2) == plain(b.2)).map(|group| {
+        let mut street = "";
+        // (Each number, its point and its thing's id; and its town's, if the row has it.)
+        let mut nums: Vec<(&str, i64, i64, &str, Option<&str>)> = group.iter().enumerate().map(|(n, e)| {
+            let (r, town) = split_town(&addrs[e.2 as usize]);
+            // (key, number, street, city, id, kind, x, y)
+            let f: [&str; 8] = fields(r);
+            if n == 0 {
+                street = f[2];
+            }
+            (&f[0][..f[0].find(' ').unwrap()], int(f[6]), int(f[7]), f[4], town)
+        }).collect();
         let lead = |n: &str| n[..n.find(|c: char| !c.is_ascii_digit()).unwrap_or(n.len())].parse::<u64>().unwrap_or(u64::MAX);
         // (A number at a point once; with ids, a thing's: #906.)
-        nums.sort_by(|a, b| lead(&a.0).cmp(&lead(&b.0)).then_with(|| a.0.cmp(&b.0)).then(a.1.cmp(&b.1)).then(a.2.cmp(&b.2)).then_with(|| a.3.cmp(&b.3)));
-        nums.dedup();
-        let bar = k.find('|').unwrap();
-        let (cx, cy) = cell_corner(&k[..bar]);
-        let street = if street == key_street(&k[bar + 1..]) { String::new() } else { street };
+        nums.sort_by(|a, b| lead(a.0).cmp(&lead(b.0)).then_with(|| (a.0, a.1, a.2, a.3).cmp(&(b.0, b.1, b.2, b.3))));
+        nums.dedup_by(|a, b| (a.0, a.1, a.2, a.3) == (b.0, b.1, b.2, b.3));
+        let ((x, y), plain) = (group[0].0, plain(group[0].2));
+        let cell = format!("{LOCAL_ZOOM}/{x}/{y}");
+        let (cx, cy) = cell_corner(&cell);
+        let street = if is_key_street(street, plain) { "" } else { street };
         let mid = &nums[nums.len() / 2];
-        let town = TOWNS.get().and_then(|t| t.of(mid.1, mid.2).map(|i| t.code(i))).unwrap_or_default();
-        let list: Vec<String> = nums.iter().map(|(n, x, y, id)| format!("{n},{},{},{id}", x - cx, y - cy)).collect();
-        format!("{k}\t{street}\t{town}\t{}", list.join(" "))
+        let town = match mid.4 {
+            Some(t) => t.to_string(),
+            None => TOWNS.get().and_then(|t| t.of(mid.1, mid.2).map(|i| t.code(i))).unwrap_or_default(),
+        };
+        let mut row = format!("{cell}|{plain}\t{street}\t{town}\t");
+        for (i, (n, x, y, id, _)) in nums.iter().enumerate() {
+            let _ = write!(row, "{}{n},{},{},{id}", if i > 0 { " " } else { "" }, x - cx, y - cy);
+        }
+        row.shrink_to_fit();
+        row
     }).collect();
     sort16(&mut rows);
     rows
@@ -2094,74 +2240,78 @@ fn street_rows(addrs: &[String]) -> Vec<String> {
 /// The tiers table's rows of an area's name rows (sorted), each with its score after its
 /// key ("key\tscore\trow…"): each group's TIER_KEEP likeliest (tier_pick).
 fn tier_rows(all: &[String]) -> Vec<String> {
-    let flags_of = |f: &[&str]| f[4].parse::<u32>().unwrap_or(0);
-    // (A group by its zoom's place in TIER_ZOOMS, its cell, and its start: the row's key up
-    // to its TIER_LETTERS, by where it is in that row. 32 bytes an entry.)
-    let mut entries: Vec<(u64, u32, f64, u32)> = all.par_iter().enumerate().flat_map_iter(|(i, r)| {
-        let f: Vec<&str> = r.split('\t').collect();
-        let mut v = Vec::new();
-        if flags_of(&f) & 2 == 0 || f[0].contains('|') || f[0].chars().count() < 3 {
-            return v;
-        }
-        let (x, y) = (int(f[8]), int(f[9]));
-        let score = tier_score(flags_of(&f), f[3], int(f[5]), x, y);
-        for (zi, z) in TIER_ZOOMS.iter().enumerate() {
-            if flags_of(&f) >> 2 < tier_rank(*z) {
-                continue;
-            }
-            let (cx, cy) = cell_xy(lon_u(x), lat_u(y), *z);
-            let len: usize = f[0].chars().take(tier_letters(*z)).map(char::len_utf8).sum();
-            v.push(((zi as u64) << 60 | (cx as u64) << 30 | cy as u64, len as u32, score, i as u32));
-        }
-        v
+    const LETTERS: [usize; 3] = [3, 4, 5];
+    const { assert!(TIER_ZOOMS[5] == 12 && tier_letters(2) == 5 && tier_letters(6) == 4 && tier_letters(12) == 3) };
+    fn start(r: &str, letters: usize) -> &str {
+        let key = key_of(r);
+        key.char_indices().nth(letters).map_or(key, |(i, _)| &key[..i])
+    }
+    // (Rows are sorted, so a start's are side by side: each row's start of each length by its
+    // number among them, not its letters.)
+    let starts: [Vec<u32>; 3] = LETTERS.map(|l| {
+        let new: Vec<bool> = (0..all.len()).into_par_iter().map(|i| i > 0 && start(&all[i], l) != start(&all[i - 1], l)).collect();
+        new.iter().scan(0u32, |n, &b| { *n += b as u32; Some(*n) }).collect()
+    });
+    let score = |f: &[&str; 10]| tier_score(f[4].parse().unwrap_or(0), f[3], int(f[5]), int(f[8]), int(f[9]));
+    // (An entry: its zoom's place in TIER_ZOOMS, its cell, its start, its row.)
+    let mut entries: Vec<u128> = all.par_iter().enumerate().flat_map_iter(|(i, r)| {
+        let f = name_fields(r);
+        let flags = f[4].parse::<u32>().unwrap_or(0);
+        let some = !(flags & 2 == 0 || f[0].contains('|') || f[0].chars().count() < 3);
+        // (A cell's parents' x and y: its own, less their last bits.)
+        let (cx, cy) = if some { cell_xy(lon_u(int(f[8])), lat_u(int(f[9])), 12) } else { (0, 0) };
+        let starts = &starts;
+        TIER_ZOOMS.iter().enumerate().filter(move |(_, z)| some && flags >> 2 >= tier_rank(**z)).map(move |(zi, &z)| {
+            let s = starts[LETTERS.iter().position(|&l| l == tier_letters(z)).unwrap()][i];
+            (zi as u128) << 88 | ((cx >> (12 - z)) as u128) << 76 | ((cy >> (12 - z)) as u128) << 64 | (s as u128) << 32 | i as u128
+        })
     }).collect();
-    // (Rows are sorted, so a start's are side by side: a group is its cell and the key, as
-    // far as its length, of its first row.)
-    entries.par_sort_unstable_by(|a, b| a.0.cmp(&b.0).then_with(|| all[a.3 as usize][..a.1 as usize].cmp(&all[b.3 as usize][..b.1 as usize])).then(a.3.cmp(&b.3)));
-    let start = |e: &(u64, u32, f64, u32)| &all[e.3 as usize][..e.1 as usize];
-    let mut rows: Vec<String> = entries.par_chunk_by(|a, b| a.0 == b.0 && start(a) == start(b)).flat_map_iter(|group| {
-        let c = group[0].0;
-        let z = TIER_ZOOMS[(c >> 60) as usize];
-        let (cx, cy) = (((c >> 30) & 0x3fff_ffff) as i64, (c & 0x3fff_ffff) as i64);
-        let g = format!("{}/{}/{}|{}|{z}/{cx}/{cy}", z - 2, cx >> 2, cy >> 2, start(&group[0]));
-        let list: Vec<(f64, &str)> = group.iter().map(|e| (e.2, all[e.3 as usize].as_str())).collect();
-        tier_pick(list).into_iter().map(|(score, r)| format!("{g}\t{score}{}", &r[r.find('\t').unwrap()..])).collect::<Vec<_>>()
+    entries.par_sort_unstable();
+    drop(starts);
+    let mut rows: Vec<String> = entries.par_chunk_by(|a, b| a >> 32 == b >> 32).flat_map_iter(|group| {
+        let c = group[0] >> 64;
+        let z = TIER_ZOOMS[(c >> 24) as usize];
+        let (cx, cy) = ((c >> 12 & 0xfff) as i64, (c & 0xfff) as i64);
+        let g = format!("{}/{}/{}|{}|{z}/{cx}/{cy}", z - 2, cx >> 2, cy >> 2, start(&all[group[0] as u32 as usize], tier_letters(z)));
+        let list: Vec<(f64, &str)> = group.iter().map(|&e| { let r = all[e as u32 as usize].as_str(); (score(&name_fields(r)), r) }).collect();
+        tier_pick(list).into_iter().map(move |(score, r)| {
+            let rest = &r[r.find('\t').unwrap()..];
+            let mut s = String::with_capacity(g.len() + 24 + rest.len());
+            let _ = write!(s, "{g}\t{score}{rest}");
+            s
+        })
     }).collect();
     sort16(&mut rows);
     rows
 }
 
-/// The starts ("10/284/373|kin") of the local table's rows (an area's, sorted) whose
-/// rows in their cell are more than TIER_LOCAL_CHARS: those the reader may find too many of
-/// to read in the local table, and look for in the tiers.
-fn local_overflow(local: &[String]) -> Vec<String> {
-    let mut out = Vec::new();
-    let mut cur: Option<(&str, usize)> = None;
-    for r in local {
-        let bar = r.find('|').unwrap();
-        let tab = bar + r[bar..].find('\t').unwrap();
-        let key = &r[bar + 1..tab];
-        let Some(len) = key.char_indices().nth(LOCAL_START - 1).map(|(i, c)| i + c.len_utf8()) else { continue };
-        let g = &r[..bar + 1 + len];
-        // (A start's rows are side by side: they're sorted.)
-        match &mut cur {
-            Some((k, n)) if *k == g => *n += body(r).len() + 1,
-            _ => {
-                if let Some((k, n)) = cur.take() {
-                    if n > TIER_LOCAL_CHARS {
-                        out.push(k.to_string());
-                    }
-                }
-                cur = Some((g, body(r).len() + 1));
+/// The starts ("10/284/373|kin") of the local table's rows (an area's, as by_cell has them:
+/// all's, sorted, under their cells' heads) whose rows in their cell are more than
+/// TIER_LOCAL_CHARS: those the reader may find too many of to read in the local table, and
+/// look for in the tiers.
+fn local_overflow(heads: &[String], order: &[(u32, u32)], all: &[String]) -> Vec<String> {
+    order.par_chunk_by(|a, b| a.0 == b.0).flat_map_iter(|cell| {
+        let head = heads[cell[0].0 as usize].as_str();
+        let mut out = Vec::new();
+        let mut cur: (&str, usize) = ("", 0);
+        let mut done = |(start, n): (&str, usize)| {
+            if n > TIER_LOCAL_CHARS {
+                out.push(format!("{head}{start}"));
             }
+        };
+        for &(_, i) in cell {
+            let r = all[i as usize].as_str();
+            let key = key_of(r);
+            let Some(len) = key.char_indices().nth(LOCAL_START - 1).map(|(i, c)| i + c.len_utf8()) else { continue };
+            // (A start's rows are side by side: they're sorted.)
+            if cur.0 != &key[..len] {
+                done(std::mem::replace(&mut cur, (&key[..len], 0)));
+            }
+            cur.1 += head.len() + body(r).len() + 1;
         }
-    }
-    if let Some((k, n)) = cur {
-        if n > TIER_LOCAL_CHARS {
-            out.push(k.to_string());
-        }
-    }
-    out
+        done(cur);
+        out
+    }).collect()
 }
 
 /// Whether the tiers table keeps a group ("parent|start|cell"): every one but a z10 or z12
@@ -2183,71 +2333,67 @@ fn tier_score(flags: u32, kind: &str, area: i64, x: i64, y: i64) -> f64 {
 /// A group's likeliest (score, row: its key, a tab, the rest): TIER_KEEP at most, and
 /// TIER_SAME_NAME of a name (its also, else its name), the likeliest first, then the
 /// shortest name, then by name.
-fn tier_pick(mut list: Vec<(f64, &str)>) -> Vec<(f64, &str)> {
-    let name = |r: &str| -> String {
-        let f: Vec<&str> = r.splitn(4, '\t').collect();
-        (if f[2].is_empty() { f[1] } else { f[2] }).to_string()
-    };
-    let mut named: Vec<(f64, String, &str)> = list.drain(..).map(|(s, r)| (s, name(r), r)).collect();
-    named.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(Ordering::Equal).then_with(|| utf16_len(&a.1).cmp(&utf16_len(&b.1))).then_with(|| js_cmp(&a.1, &b.1)).then_with(|| cmp16(a.2, b.2)));
-    let mut seen: FxHashMap<String, usize> = FxHashMap::default();
-    let mut kept = Vec::new();
-    for (s, n, r) in named {
-        let k = seen.entry(n).or_default();
-        if *k == TIER_SAME_NAME {
-            continue;
-        }
-        *k += 1;
-        kept.push((s, r));
-        if kept.len() == TIER_KEEP {
-            break;
+fn tier_pick(list: Vec<(f64, &str)>) -> Vec<(f64, &str)> {
+    if list.len() == 1 {
+        return list;
+    }
+    fn name(r: &str) -> &str {
+        let mut f = r.split('\t').skip(1);
+        let (name, also) = (f.next().unwrap(), f.next().unwrap());
+        if also.is_empty() { name } else { also }
+    }
+    let mut named: Vec<(f64, &str, &str)> = list.into_iter().map(|(s, r)| (s, name(r), r)).collect();
+    named.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(Ordering::Equal).then_with(|| utf16_len(a.1).cmp(&utf16_len(b.1))).then_with(|| js_cmp(a.1, b.1)).then_with(|| cmp16(a.2, b.2)));
+    let mut kept: Vec<(f64, &str, &str)> = Vec::with_capacity(TIER_KEEP);
+    for e in named {
+        if kept.iter().filter(|k| k.1 == e.1).count() < TIER_SAME_NAME {
+            kept.push(e);
+            if kept.len() == TIER_KEEP {
+                break;
+            }
         }
     }
-    kept
+    kept.into_iter().map(|(s, _, r)| (s, r)).collect()
 }
 
 /// The tiers table's rows, from every area's (spilled by tier_rows, sorted): each group's
 /// TIER_KEEP likeliest of all, without their scores, in order, `chunk` rows at a time to `add`.
 fn tier_merge(files: &[String], full: &FxHashSet<String>, chunk: usize, mut add: impl FnMut(&[String])) {
-    let mut out: Vec<String> = Vec::new();
-    let mut group: Vec<String> = Vec::new();
-    let key = |r: &str| r[..r.find('\t').unwrap()].to_string();
-    let flush = |group: &mut Vec<String>, out: &mut Vec<String>| {
-        if group.is_empty() {
-            return;
-        }
-        if !tier_kept(&key(&group[0]), full) {
-            group.clear();
-            return;
+    let kept = |group: &[String]| -> Vec<String> {
+        if !tier_kept(key_of(&group[0]), full) {
+            return Vec::new();
         }
         // (A row as "key\tscore\trest": as tier_pick takes it, its score cut out.)
-        let rows: Vec<String> = group.iter().map(|r| {
-            let t = r.find('\t').unwrap();
+        let (scores, rows): (Vec<f64>, Vec<String>) = group.iter().map(|r| {
+            let t = key_of(r).len();
             let t2 = r[t + 1..].find('\t').unwrap() + t + 1;
-            format!("{}{}", &r[..t], &r[t2..])
-        }).collect();
-        let scores: Vec<f64> = group.iter().map(|r| {
-            let t = r.find('\t').unwrap();
-            r[t + 1..].split('\t').next().unwrap().parse().unwrap()
-        }).collect();
+            (r[t + 1..t2].parse::<f64>().unwrap(), format!("{}{}", &r[..t], &r[t2..]))
+        }).unzip();
         let mut kept: Vec<String> = tier_pick(scores.into_iter().zip(rows.iter().map(|r| r.as_str())).collect()).into_iter().map(|(_, r)| r.to_string()).collect();
-        sort16(&mut kept);
-        out.extend(kept);
-        group.clear();
+        kept.sort_unstable_by(|a, b| cmp16(a, b));
+        kept
     };
-    merge_spilled(files, 1 << 16, |rows| {
-        for r in rows {
-            if group.first().is_some_and(|g| key(g) != key(r)) {
-                flush(&mut group, &mut out);
-                if out.len() >= chunk {
-                    add(&out);
-                    out.clear();
-                }
+    let mut out: Vec<String> = Vec::new();
+    // (The rows read, their whole groups' picked on every core; the last group's, which may go
+    // on in the next, kept for it.)
+    let mut held: Vec<String> = Vec::new();
+    let mut groups = |rows: &[String]| {
+        for rows in rows.par_chunk_by(|a, b| key_of(a) == key_of(b)).map(kept).collect::<Vec<_>>() {
+            out.extend(rows);
+            if out.len() >= chunk {
+                add(&out);
+                out.clear();
             }
-            group.push(r.clone());
         }
+    };
+    merge_spilled(files, 1 << 16, |mut rows| {
+        held.append(&mut rows);
+        let last = key_of(held.last().unwrap());
+        let from = held.iter().rposition(|r| key_of(r) != last).map_or(0, |i| i + 1);
+        groups(&held[..from]);
+        held.drain(..from);
     });
-    flush(&mut group, &mut out);
+    groups(&held);
     if !out.is_empty() {
         add(&out);
     }
@@ -2293,22 +2439,21 @@ impl Table {
     /// dictionary: a part's, ~15 kB and a read of its own, saved ~450 bytes a block, and a
     /// search reads a few of a part's blocks.)
     fn add(&mut self, pre: &str, rows: &[String], kinds: &Kinds, cfg: &Cfg) {
-        self.add_with(pre, rows.len(), |i| Cow::Borrowed(rows[i].as_str()), kinds, cfg);
+        self.add_with(pre, rows.len(), |i| ("", rows[i].as_str()), kinds, cfg);
     }
-    /// As add, of n rows made when asked (not all held at once).
-    fn add_with<'a>(&mut self, pre: &str, n: usize, rows: impl Fn(usize) -> Cow<'a, str> + Sync, kinds: &Kinds, cfg: &Cfg) {
+    /// As add, of n rows, each in two: a head its key starts with (its cell's), and the rest.
+    fn add_with<'a>(&mut self, pre: &str, n: usize, rows: impl Fn(usize) -> (&'a str, &'a str) + Sync, kinds: &Kinds, cfg: &Cfg) {
         self.rows += n;
-        let blocks = blocks_of(self.name, n, rows, pre, kinds);
-        if blocks.is_empty() {
+        if n == 0 {
             return;
         }
         self.new_part(); // (an area's blocks in parts of their own)
-        let level = if self.name == "addrst" { ADDRST_LEVEL } else { LEVEL };
-        let bufs: Vec<Vec<u8>> = blocks.par_iter().map_init(|| zstd::bulk::Compressor::new(level).unwrap(), |c, (_, text, _)| c.compress(text.as_bytes()).unwrap()).collect();
-        for ((first, _, _), buf) in blocks.iter().zip(bufs) {
+        let name = self.name;
+        let level = if name == "addrst" { ADDRST_LEVEL } else { LEVEL };
+        blocks_of(name, n, rows, pre, kinds, level, |first, buf| {
             let (o, n) = self.put(&buf, cfg);
-            self.blocks.push((first.clone(), o, n));
-        }
+            self.blocks.push((first, o, n));
+        });
     }
     /// Pages of blocks (list_json), and lists of them while more than PAGE / 8: index.json has the top one.
     fn finish(mut self, cfg: &Cfg) -> String {
@@ -2364,194 +2509,232 @@ fn list_json(list: &[(String, u64, u64)]) -> String {
     j
 }
 
-/// encodeRow: a row as written (its kind's code; a local or top row's place from its cell's
-/// corner; an address's number and street, unless its key says them).
-fn encode_row(table: &str, r: &str, kinds: &Kinds) -> String {
+fn push_int(out: &mut String, v: i64) {
+    let mut b = [0u8; 20];
+    let (mut i, mut n) = (b.len(), v.unsigned_abs());
+    loop {
+        i -= 1;
+        b[i] = b'0' + (n % 10) as u8;
+        n /= 10;
+        if n == 0 {
+            break;
+        }
+    }
+    if v < 0 {
+        out.push('-');
+    }
+    out.push_str(std::str::from_utf8(&b[i..]).unwrap());
+}
+/// encodeRow: a row (its head and the rest) as written, put on out (its kind's code; a local
+/// row's place from its cell's corner; an address's number and street, unless its key says
+/// them). Its key's length, as written.
+fn encode_row(out: &mut String, table: &str, head: &str, r: &str, kinds: &Kinds) -> usize {
+    let key = head.len() + key_of(r).len();
+    out.push_str(head);
     if table == "towns" || table == "addrst" {
-        return r.to_string(); // (as made: no kind, no town to add)
+        out.push_str(r); // (as made: no kind, no town to add)
+        return key;
     }
     let (r, known) = split_town(r);
     let (r, ids) = split_ids(r);
-    let row = encode_fields(table, r, kinds);
-    let row = match (TOWNS.get(), known) {
-        (Some(_), Some(id)) => format!("{row}\t{id}"),
-        // (Its town from its own point, before the cell's corner is taken from it.)
-        (Some(_), None) => format!("{row}\t{}", town_id(r)),
-        (None, _) => row,
-    };
-    match ids {
-        Some(ids) if table == "names" => format!("{row}\t{}\t{}", &ids[..1], &ids[1..]),
-        _ => row,
+    encode_fields(out, table, head, r, kinds);
+    if TOWNS.get().is_some() {
+        out.push('\t');
+        match known {
+            Some(id) => out.push_str(id),
+            // (Its town from its own point, before the cell's corner is taken from it.)
+            None => out.push_str(&town_id(r)),
+        }
     }
+    if let Some(ids) = ids.filter(|_| table == "names") {
+        for s in ["\t", &ids[..1], "\t", &ids[1..]] {
+            out.push_str(s);
+        }
+    }
+    key
 }
-fn encode_fields(table: &str, r: &str, kinds: &Kinds) -> String {
-    let mut f: Vec<std::borrow::Cow<str>> = r.split('\t').map(std::borrow::Cow::Borrowed).collect();
-    if table == "cross" {
-        let (a, b) = f[0].split_once('|').unwrap();
-        let (a, b) = (key_street(a), key_street(b));
-        if f[1] == a {
-            f[1] = "".into();
+fn encode_fields(out: &mut String, table: &str, head: &str, r: &str, kinds: &Kinds) {
+    // (Its table's rows' fields.)
+    let mut f = [""; 10];
+    let n = match table {
+        "cross" => { f[..5].copy_from_slice(&fields::<5>(r)); 5 }
+        "addrcell" | "addrall" => { f[..8].copy_from_slice(&fields::<8>(r)); 8 }
+        _ => { f = name_fields(r); 10 }
+    };
+    let key = f[0];
+    let kind = |v| kinds.code.get(v).map_or(v, |c| c.as_str());
+    // (Where its x is, if from its cell's corner, and the corner.)
+    let mut from: Option<(usize, (i64, i64))> = None;
+    let cell = || cell_corner(&head[..head.len() - 1]);
+    match table {
+        "cross" => {
+            let (a, b) = key.split_once('|').unwrap();
+            if is_key_street(f[1], a) {
+                f[1] = "";
+            }
+            if is_key_street(f[2], b) {
+                f[2] = "";
+            }
         }
-        if f[2] == b {
-            f[2] = "".into();
+        "addrcell" | "addrall" => {
+            let sp = key.find(' ').unwrap();
+            if f[1] == &key[..sp] {
+                f[1] = "";
+            }
+            if is_key_street(f[2], &key[sp + 1..]) {
+                f[2] = "";
+            }
+            f[5] = kind(f[5]);
+            // (With ids, its point after its id and kind, #906.)
+            if table == "addrcell" {
+                from = Some((6, cell()));
+            }
         }
-        return f.join("\t");
-    }
-    if table == "addrcell" {
-        let bar = f[0].find('|').unwrap();
-        let sp = f[0][bar..].find(' ').unwrap() + bar;
-        if f[1] == f[0][bar + 1..sp] {
-            f[1] = "".into();
-        }
-        if f[2] == key_street(&f[0][sp + 1..]) {
-            f[2] = "".into();
-        }
-        let (cx, cy) = cell_corner(&f[0][..bar]);
-        // (With ids, its point after its id and kind, #906; its kind coded, as a name's.)
-        let at = 6;
-        if let Some(c) = kinds.code.get(f[5].as_ref()) {
-            f[5] = c.clone().into();
-        }
-        f[at] = (int(&f[at]) - cx).to_string().into();
-        f[at + 1] = (int(&f[at + 1]) - cy).to_string().into();
-        return f.join("\t");
-    }
-    if table == "addr" || table == "addrall" {
-        let sp = f[0].find(' ').unwrap();
-        if f[1] == f[0][..sp] {
-            f[1] = "".into();
-        }
-        if f[2] == key_street(&f[0][sp + 1..]) {
-            f[2] = "".into();
-        }
-        if let Some(c) = kinds.code.get(f[5].as_ref()) {
-            f[5] = c.clone().into();
-        }
-        return f.join("\t");
-    }
-    if !f[3].is_empty() {
-        if let Some(c) = kinds.code.get(f[3].as_ref()) {
-            f[3] = c.clone().into();
+        _ => {
+            f[3] = kind(f[3]);
+            match table {
+                "tiers" => from = Some((8, cell_corner(&key[key.rfind('|').unwrap() + 1..]))),
+                "local" => from = Some((8, cell())),
+                _ => {}
+            }
         }
     }
-    if table == "tiers" {
-        let (cx, cy) = cell_corner(&f[0][f[0].rfind('|').unwrap() + 1..]);
-        f[8] = (int(&f[8]) - cx).to_string().into();
-        f[9] = (int(&f[9]) - cy).to_string().into();
+    for (i, v) in f[..n].iter().enumerate() {
+        if i > 0 {
+            out.push('\t');
+        }
+        match from {
+            Some((at, (cx, _))) if i == at => push_int(out, int(v) - cx),
+            Some((at, (_, cy))) if i == at + 1 => push_int(out, int(v) - cy),
+            _ => out.push_str(v),
+        }
     }
-    if table == "local" || table == "top" {
-        let (cx, cy) = cell_corner(&f[0][..f[0].find('|').unwrap()]);
-        f[8] = (int(&f[8]) - cx).to_string().into();
-        f[9] = (int(&f[9]) - cy).to_string().into();
-    }
-    f.join("\t")
 }
 
-/// A table's blocks of an area's rows: (first key, text, text's length in UTF-16) each. A
+/// A table's blocks of an area's rows, in order, to put: each one's first key, and its text compressed. A
 /// key as the characters it shares with the one before (in UTF-16 units, as JS counts:
 /// a split pair's low half is written as U+FFFD, as Buffer.from writes it), then the rest.
 /// Where a block ends (#432): after a row, once it has BLOCK_MIN characters, where the row's
-/// hash says (block_ends: a chance of its length in BLOCK - BLOCK_MIN), and at BLOCK_MAX at
+/// hash says (ends_after: a chance of its length in BLOCK - BLOCK_MIN), and at BLOCK_MAX at
 /// the latest. By the rows, not by where the block began: so a row added or changed changes
 /// its block, and the next one or two, not every block after it. (About BLOCK on average:
 /// names-9's 32 KB, 7% less than names-8's 8 KB, its searches reading a few kB more.)
 const BLOCK_MIN: usize = 24000;
 const BLOCK_MAX: usize = 64000;
-fn block_ends(text: &str) -> bool {
-    ends_after(text, (BLOCK - BLOCK_MIN) as u64)
-}
 /// Whether a block may end after this text, one in about `every` UTF-16 units' worth
 /// (xxHash32, seed 0, of its UTF-8). The kinds copy's blocks' too.
 pub fn ends_after(text: &str, every: u64) -> bool {
     (xxhash_rust::xxh32::xxh32(text.as_bytes(), 0) as u64) * every < (utf16_len(text) as u64) << 32
 }
 
-/// (rows: the i-th of n, borrowed or made when asked: #461.)
-fn blocks_of<'a>(name: &str, n: usize, rows: impl Fn(usize) -> Cow<'a, str> + Sync, pre: &str, kinds: &Kinds) -> Vec<(String, String, usize)> {
-    let key = |i: usize| {
-        let r = rows(i);
-        format!("{pre}{}", &r[..r.find('\t').unwrap()])
+/// (rows: the i-th of n, its head and the rest: #461.)
+fn blocks_of<'a>(name: &str, n: usize, rows: impl Fn(usize) -> (&'a str, &'a str) + Sync, pre: &str, kinds: &Kinds, level: i32, mut put: impl FnMut(String, Vec<u8>)) {
+    // Some rows' lines, each after a newline and as it follows the row before, and of each: where
+    // it ends, its length, its length as a block's first (it follows nothing), and whether a
+    // block may end after it, where the rows say, not every BLOCK (#432).
+    struct Lines {
+        text: String,
+        rows: Vec<(u32, u32, u32, bool)>,
+    }
+    const LINES: usize = 4096;
+    // (So many at a time worked out on every core, then their blocks: the rows' text not all
+    // held twice.)
+    const AT_ONCE: usize = LINES * 256;
+    let lines = |from: usize| -> Lines {
+        let mut out = Lines { text: String::new(), rows: Vec::with_capacity(LINES) };
+        let (mut full, mut prev, mut prev_key) = (String::new(), String::new(), 0);
+        if from > 0 {
+            prev.push_str(pre);
+            let (head, r) = rows(from - 1);
+            prev.push_str(head);
+            prev.push_str(key_of(r));
+            prev_key = prev.len();
+        }
+        for i in from..n.min(from + LINES) {
+            full.clear();
+            full.push_str(pre);
+            let (head, r) = rows(i);
+            let key = pre.len() + encode_row(&mut full, name, head, r, kinds);
+            out.text.push('\n');
+            let at = out.text.len();
+            line_of(&mut out.text, &full[..key], &prev[..prev_key], &full);
+            out.rows.push((out.text.len() as u32, utf16_len(&out.text[at..]) as u32, 2 + utf16_len(&full) as u32, ends_after(&full, (BLOCK - BLOCK_MIN) as u64)));
+            std::mem::swap(&mut full, &mut prev);
+            prev_key = key;
+        }
+        out
     };
-    let full = |i: usize| format!("{pre}{}", encode_row(name, &rows(i), kinds));
-    // Each row's line as it follows the one before (worked out on every core), and its
-    // length; a block's first follows nothing: worked out again where blocks are cut, in
-    // order, by lengths alone.
-    // Whether a block may end after it, too: where the rows say, not every BLOCK (#432).
-    let (lines, ends): (Vec<(String, usize)>, Vec<bool>) = (0..n)
-        .into_par_iter()
-        .map(|i| {
-            let f = full(i);
-            let l = line_of(&key(i), &if i == 0 { String::new() } else { key(i - 1) }, &f);
-            let n = utf16_len(&l);
-            ((l, n), block_ends(&f))
-        })
-        .unzip();
-    let mut cuts: Vec<(usize, usize, String)> = Vec::new(); // [from, to), the first's line
+    // (The lines held: those of blocks not yet made, from the row held_from on.)
+    let mut held: std::collections::VecDeque<Lines> = Default::default();
+    let mut held_from = 0usize;
     let (mut raw, mut from) = (0usize, 0usize);
-    let mut first = String::new();
-    for (i, (_, len)) in lines.iter().enumerate() {
-        let len = if raw == 0 {
-            from = i;
-            first = line_of(&key(i), "", &full(i));
-            utf16_len(&first)
-        } else {
-            *len
-        };
-        raw += len + 1;
-        if raw >= BLOCK_MAX || (raw >= BLOCK_MIN && ends[i]) {
-            cuts.push((from, i + 1, std::mem::take(&mut first)));
-            raw = 0;
+    for start in (0..n).step_by(AT_ONCE) {
+        let end = n.min(start + AT_ONCE);
+        let made: Vec<Lines> = (start..end).into_par_iter().step_by(LINES).map(lines).collect();
+        let mut cuts: Vec<(usize, usize)> = Vec::new(); // [from, to)
+        for (i, &(_, len, first, ends)) in (start..).zip(made.iter().flat_map(|l| &l.rows)) {
+            if raw == 0 {
+                from = i;
+            }
+            raw += if raw == 0 { first } else { len } as usize + 1;
+            if raw >= BLOCK_MAX || (raw >= BLOCK_MIN && ends) {
+                cuts.push((from, i + 1));
+                raw = 0;
+            }
+        }
+        held.extend(made);
+        if end == n && raw > 0 {
+            cuts.push((from, n));
+        }
+        let blocks: Vec<(String, Vec<u8>)> = cuts
+            .par_iter()
+            .map_init(|| zstd::bulk::Compressor::new(level).unwrap(), |c, &(a, b)| {
+                let mut text = format!("0\t{pre}");
+                let (head, r) = rows(a);
+                let key = pre.len() + encode_row(&mut text, name, head, r, kinds);
+                let first = text[2..2 + key].to_string();
+                let mut at = a + 1;
+                while at < b {
+                    let (l, i) = (&held[(at - held_from) / LINES], (at - held_from) % LINES);
+                    let to = (i + b - at).min(l.rows.len());
+                    text.push_str(&l.text[if i == 0 { 0 } else { l.rows[i - 1].0 as usize }..l.rows[to - 1].0 as usize]);
+                    at += to - i;
+                }
+                (first, c.compress(text.as_bytes()).unwrap())
+            })
+            .collect();
+        for (first, buf) in blocks {
+            put(first, buf);
+        }
+        let keep = if raw > 0 { from } else { end };
+        while held_from + LINES <= keep && !held.is_empty() {
+            held.pop_front();
+            held_from += LINES;
         }
     }
-    if raw > 0 {
-        cuts.push((from, lines.len(), first));
-    }
-    // (Each block's lines its own, let go of as it's put together: the rows' text held once.)
-    let mut lines = lines;
-    let mut parts = Vec::with_capacity(cuts.len());
-    for (a, _, first) in cuts.into_iter().rev() {
-        parts.push((a, lines.split_off(a), first));
-    }
-    parts.reverse();
-    parts
-        .into_par_iter()
-        .map(|(a, ls, first)| {
-            let mut text = first;
-            for (l, _) in ls.into_iter().skip(1) {
-                text.push('\n');
-                text.push_str(&l);
-            }
-            let n16 = utf16_len(&text);
-            (key(a), text, n16)
-        })
-        .collect()
 }
 
-/// A row's line in a block: the UTF-16 units its key shares with the one before, and the
-/// rest (inside a pair: from its char on, the pair's first half as U+FFFD).
-fn line_of(key: &str, prev: &str, full: &str) -> String {
-    let (mut n, mut byte, mut half) = (0usize, 0usize, false);
-    let mut pc = prev.chars();
-    for c in key.chars() {
-        match pc.next() {
-            Some(d) if d == c => {
-                n += c.len_utf16();
-                byte += c.len_utf8();
-            }
-            Some(d) if c.len_utf16() == 2 && d.len_utf16() == 2 && (c as u32 - 0x10000) >> 10 == (d as u32 - 0x10000) >> 10 => {
-                n += 1;
-                half = true;
-                break;
-            }
-            _ => break,
+/// A row's line in a block, put on out: the UTF-16 units its key shares with the one before, and
+/// the rest (inside a pair: from its char on, the pair's first half as U+FFFD).
+fn line_of(out: &mut String, key: &str, prev: &str, full: &str) {
+    let mut byte = key.bytes().zip(prev.bytes()).take_while(|(a, b)| a == b).count();
+    while !key.is_char_boundary(byte) || !prev.is_char_boundary(byte) {
+        byte -= 1;
+    }
+    let mut n = utf16_len(&key[..byte]);
+    if let (Some(c), Some(d)) = (key[byte..].chars().next(), prev[byte..].chars().next()) {
+        if c.len_utf16() == 2 && d.len_utf16() == 2 && (c as u32 - 0x10000) >> 10 == (d as u32 - 0x10000) >> 10 {
+            n += 1;
+            byte += c.len_utf8();
+            push_int(out, n as i64);
+            out.push_str("\t\u{fffd}");
+            out.push_str(&full[byte..]);
+            return;
         }
     }
-    if half {
-        let c = full[byte..].chars().next().unwrap();
-        format!("{n}\t\u{fffd}{}", &full[byte + c.len_utf8()..])
-    } else {
-        format!("{n}\t{}", &full[byte..])
-    }
+    push_int(out, n as i64);
+    out.push('\t');
+    out.push_str(&full[byte..]);
 }
 
 // ---------- the sidecar ----------
@@ -2675,16 +2858,22 @@ fn row_in(b: &[f64; 4], r: &str, at: usize) -> bool {
 
 /// The cross table's rows (names.mjs's crossings), kept small (the planet's are many): each
 /// name once, (key, as written), and a pair of them at a point (its cell), the first's key first.
-struct Crossings {
-    names: Vec<(String, String)>,
-    pairs: Vec<(i64, i64, u32, u32)>,
-}
-
-/// A crossings file's lines (zstd-compressed if it ends .zst).
-fn crossing_lines(path: &str) -> impl Iterator<Item = String> + '_ {
-    let file = std::fs::File::open(path).unwrap_or_else(|e| fail(&format!("CROSSINGS={path}: {e}")));
-    let r: Box<dyn Read> = if path.ends_with(".zst") { Box::new(zstd::stream::read::Decoder::new(file).unwrap()) } else { Box::new(file) };
-    BufReader::with_capacity(1 << 20, r).lines().map(move |l| l.unwrap_or_else(|e| fail(&format!("CROSSINGS={path}: {e}"))))
+/// A crossings file's text (zstd-compressed if it ends .zst), a stretch of whole lines at a
+/// time to `f`.
+fn crossing_lines(path: &str, mut f: impl FnMut(&str)) {
+    let bad = |e: &dyn std::fmt::Display| -> ! { fail(&format!("CROSSINGS={path}: {e}")) };
+    let file = std::fs::File::open(path).unwrap_or_else(|e| bad(&e));
+    let mut r: Box<dyn Read> = if path.ends_with(".zst") { Box::new(zstd::stream::read::Decoder::new(file).unwrap()) } else { Box::new(file) };
+    let mut text = Vec::new();
+    loop {
+        let got = r.by_ref().take(64 << 20).read_to_end(&mut text).unwrap_or_else(|e| bad(&e));
+        let end = if got == 0 { text.len() } else { text.iter().rposition(|&b| b == b'\n').map_or(0, |i| i + 1) };
+        f(std::str::from_utf8(&text[..end]).unwrap_or_else(|e| bad(&e)));
+        if got == 0 {
+            break;
+        }
+        text.drain(..end);
+    }
 }
 /// A crossing's line's point (its cell), and its names; None for one outside bbox.
 fn crossing_at<'a>(path: &str, line: &'a str, bbox: Option<[f64; 4]>) -> Option<(i64, i64, std::str::Split<'a, char>)> {
@@ -2704,58 +2893,62 @@ fn crossing_at<'a>(path: &str, line: &'a str, bbox: Option<[f64; 4]>) -> Option<
 fn split_crossings(path: &str, bbox: Option<[f64; 4]>, areas: &[Area], dir: &str) -> Vec<String> {
     std::fs::create_dir_all(dir).unwrap_or_else(|e| fail(&format!("names: {dir}: {e}")));
     let files: Vec<String> = areas.iter().map(|a| format!("{dir}/{}.zst", a.id)).collect();
-    let mut ws: Vec<_> = files.iter().map(|f| zstd::stream::write::Encoder::new(std::io::BufWriter::new(std::fs::File::create(f).unwrap_or_else(|e| fail(&format!("names: {f}: {e}")))), 1).unwrap()).collect();
-    for line in crossing_lines(path) {
-        if line.is_empty() {
-            continue;
-        }
-        let Some((x, y, _)) = crossing_at(path, &line, bbox) else { continue };
-        let (lng, lat) = (lon_u(x), lat_u(y));
-        for (a, w) in areas.iter().zip(ws.iter_mut()) {
-            if in_box(&a.bx, lng, lat) {
-                w.write_all(line.as_bytes()).and_then(|_| w.write_all(b"\n")).unwrap_or_else(|e| fail(&format!("names: {dir}: {e}")));
+    let mut ws: Vec<_> = files.iter().map(|f| std::fs::File::create(f).unwrap_or_else(|e| fail(&format!("names: {f}: {e}")))).collect();
+    crossing_lines(path, |text| {
+        let lines: Vec<&str> = text.lines().filter(|l| !l.is_empty()).collect();
+        let at: Vec<Option<(f64, f64)>> = lines.par_iter().map(|l| crossing_at(path, l, bbox).map(|(x, y, _)| (lon_u(x), lat_u(y)))).collect();
+        // (A frame each: one zstd stream reads them all as one. No lines: a frame all the same,
+        // an empty file being no zstd stream.)
+        areas.par_iter().zip(&mut ws).for_each(|(a, w)| {
+            let mut some = String::new();
+            for (l, _) in lines.iter().zip(&at).filter(|(_, p)| p.is_some_and(|(lng, lat)| in_box(&a.bx, lng, lat))) {
+                some.push_str(l);
+                some.push('\n');
             }
-        }
-    }
-    for w in ws {
-        w.finish().and_then(|mut w| w.flush()).unwrap_or_else(|e| fail(&format!("names: {dir}: {e}")));
-    }
+            w.write_all(&zstd::bulk::compress(some.as_bytes(), 1).unwrap()).unwrap_or_else(|e| fail(&format!("names: {dir}: {e}")));
+        });
+    });
     files
 }
 
-fn read_crossings(path: &str, bbox: Option<[f64; 4]>) -> Crossings {
-    let mut c = Crossings { names: Vec::new(), pairs: Vec::new() };
-    let mut ids: FxHashMap<String, u32> = FxHashMap::default();
-    let mut at: Vec<u32> = Vec::new();
-    for line in crossing_lines(path) {
-        if line.is_empty() {
-            continue;
-        }
-        let Some((x, y, f)) = crossing_at(path, &line, bbox) else { continue };
-        at.clear();
-        for v in f {
-            let id = match ids.get(v) {
-                Some(&id) => id,
-                None => {
-                    let id = c.names.len() as u32;
-                    c.names.push((norm(v), clean(v)));
-                    ids.insert(v.to_string(), id);
-                    id
+/// The cross table's rows of a crossings file (an area's box's, if one is given), not sorted.
+fn cross_rows(path: &str, bbox: Option<[f64; 4]>, area: Option<&[f64; 4]>) -> Vec<String> {
+    let mut out = Vec::new();
+    crossing_lines(path, |text| {
+        let lines: Vec<&str> = text.lines().filter(|l| !l.is_empty()).collect();
+        out.par_extend(lines.par_chunks(4096).flat_map_iter(|lines| {
+            let mut rows = Vec::new();
+            // (Each name's key and the name, cleaned.)
+            let mut names: FxHashMap<&str, (String, String)> = FxHashMap::default();
+            for line in lines {
+                let Some((x, y, f)) = crossing_at(path, line, bbox) else { continue };
+                if area.is_some_and(|a| !in_box(a, lon_u(x), lat_u(y))) {
+                    continue;
                 }
-            };
-            let k = &c.names[id as usize].0;
-            if !k.is_empty() && !k.contains('|') && !at.iter().any(|&o| c.names[o as usize].0 == *k) {
-                at.push(id);
+                for v in f.clone() {
+                    names.entry(v).or_insert_with(|| (norm(v), clean(v)));
+                }
+                let mut at: Vec<&(String, String)> = Vec::new();
+                for v in f {
+                    let e = &names[v];
+                    if !e.0.is_empty() && !e.0.contains('|') && !at.iter().any(|o| o.0 == e.0) {
+                        at.push(e);
+                    }
+                }
+                at.sort_by(|a, b| cmp16(&a.0, &b.0));
+                // (Both ways round, #575: a pair under each street's first word, so one street
+                // finds every crossing it has; index.json's cross says so, both.)
+                for (i, &(ka, da)) in at.iter().enumerate() {
+                    for &(kb, db) in &at[i + 1..] {
+                        rows.push(format!("{ka}|{kb}\t{da}\t{db}\t{x}\t{y}"));
+                        rows.push(format!("{kb}|{ka}\t{db}\t{da}\t{x}\t{y}"));
+                    }
+                }
             }
-        }
-        at.sort_by(|&a, &b| cmp16(&c.names[a as usize].0, &c.names[b as usize].0));
-        for i in 0..at.len() {
-            for j in i + 1..at.len() {
-                c.pairs.push((x, y, at[i], at[j]));
-            }
-        }
-    }
-    c
+            rows
+        }));
+    });
+    out
 }
 
 fn env_usize(k: &str) -> Option<f64> {
@@ -2801,7 +2994,7 @@ pub fn run(src: &str, out: &str) {
     let read = |off: u64, n: u64| -> Vec<u8> { pack.read(off, n) };
     // A tile's records, of every chunk (poi's in pieces: each apart), those with a name or a
     // house number (none other is read for anything).
-    let decode_tile = |k: usize| -> Vec<Tile> {
+    let decode_tile = |k: usize, keep: &dyn Fn(&[String], &[(u32, tiledec::Val)]) -> bool| -> Vec<Tile> {
         let t = &tiles[k];
         let mut at = t.offset + t.head + t.way_names;
         let mut out = Vec::new();
@@ -2815,7 +3008,7 @@ pub fn run(src: &str, out: &str) {
                     continue;
                 }
                 let raw = crate::gzip::unpack(&read(start, m));
-                out.push(tiledec::decode(&raw, &keep_rec));
+                out.push(tiledec::decode(&raw, keep));
             }
         }
         out
@@ -2953,7 +3146,9 @@ pub fn run(src: &str, out: &str) {
         let touches = |b: &[f64; 4], c: &[f64; 4]| b[0] <= c[2] && b[2] >= c[0] && b[1] <= c[3] && b[3] >= c[1];
         let seen = std::sync::Mutex::new(FxHashSet::default());
         let got: Vec<(Vec<Town>, Vec<Bnd>, Vec<Admin>)> = (0..tiles.len()).into_par_iter().filter(|&k| wanted_tile(k)).map(|k| {
-            let (a, b, mut c) = towns_of(&decode_tile(k), &seen);
+            // (Those of them that are a place or a boundary: towns_of's.)
+            let keep = |strings: &[String], tags: &[(u32, tiledec::Val)]| tags.iter().any(|(k, _)| matches!(strings[*k as usize].as_str(), "place" | "boundary")) && keep_rec(strings, tags);
+            let (a, b, mut c) = towns_of(&decode_tile(k, &keep), &seen);
             c.extend(huge_admins(k));
             (a, b, c)
         }).collect();
@@ -3074,7 +3269,7 @@ pub fn run(src: &str, out: &str) {
                 s.spawn(|_| loop {
                     let j = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
                     let Some(&i) = by_size.get(j) else { break };
-                    let mut r = rows_of(&decode_tile(area.tiles[i]));
+                    let mut r = rows_of(&decode_tile(area.tiles[i], &keep_rec));
                     if multi {
                         r.names.retain(|x| row_in(&area.bx, x, 8));
                         r.addrs.retain(|x| row_in(&area.bx, x, 4));
@@ -3095,27 +3290,15 @@ pub fn run(src: &str, out: &str) {
         println!("area {}: read {} tiles in {:.0} s", area.id, area.tiles.len(), t1.elapsed().as_secs_f64());
         let step = |what: &str, t: &mut Instant| { println!("  {what}: {:.1} s", t.elapsed().as_secs_f64()); *t = Instant::now(); };
         let mut ts = Instant::now();
-        let crossings = cross_path.as_ref().map(|p| match &cross_files {
-            Some(files) => read_crossings(&files[ai], None),
-            None => read_crossings(p, bbox),
-        });
-        if let (Some(c), Some(t)) = (&crossings, cross_t.as_mut()) {
-            let mut rows: Vec<String> = c
-                .pairs
-                .par_iter()
-                .filter(|p| !multi || in_box(&area.bx, lon_u(p.0), lat_u(p.1)))
-                // (Both ways round, #575: a pair under each street's first word, so one street
-                // finds every crossing it has; index.json's cross says so, both.)
-                .flat_map_iter(|&(x, y, a, b)| {
-                    let ((ka, da), (kb, db)) = (&c.names[a as usize], &c.names[b as usize]);
-                    [format!("{ka}|{kb}\t{da}\t{db}\t{x}\t{y}"), format!("{kb}|{ka}\t{db}\t{da}\t{x}\t{y}")]
-                })
-                .collect();
+        if let (Some(p), Some(t)) = (&cross_path, cross_t.as_mut()) {
+            let mut rows = match &cross_files {
+                Some(files) => cross_rows(&files[ai], None, Some(&area.bx)),
+                None => cross_rows(p, bbox, multi.then_some(&area.bx)),
+            };
             sort16(&mut rows);
             t.add(&pre, &dedupe(rows), &no_kinds, &cfg);
             step("cross rows", &mut ts);
         }
-        drop(crossings);
         // Each table written (its blocks compressed) while the next
         // one's rows are worked out: four files, the same bytes as one after another.
         let (local_t, names_t) = (&mut *local_t, &mut *names_t);
@@ -3133,22 +3316,21 @@ pub fn run(src: &str, out: &str) {
             write_addrs(addrs, pre, cfg, addr_kinds, no_kinds, addrcell_t, addrst_t, spill);
         });
         sort16(&mut lines);
-        for r in merge_lines(&lines) {
+        names.par_extend(merge_lines(&lines).into_par_iter().flat_map_iter(|r| {
             let t = r.find('\t').unwrap();
-            let rest = &r[t..];
-            for k in r[..t].split(KEYS) {
-                names.push(format!("{k}{rest}"));
-            }
-        }
-        drop(lines);
+            r[..t].split(KEYS).map(|k| keyed(k, &r[t + 1..])).collect::<Vec<_>>()
+        }));
+        drop_rows(lines);
         step("lines merged", &mut ts);
         sort16(&mut names);
-        let all = with_towns(dedupe(names));
+        let all = Arc::new(with_towns(dedupe(names)));
+        // (Let go of by the last of the tables written from it, on every core.)
+        let done = |all: Arc<Vec<String>>| if let Ok(rows) = Arc::try_unwrap(all) { drop_rows(rows) };
         step("names sorted", &mut ts);
         let lone: FxHashMap<&str, usize> = all
             .par_iter()
             .fold(FxHashMap::default, |mut m: FxHashMap<&str, usize>, r| {
-                let k = &r[..r.find('\t').unwrap()];
+                let k = key_of(r);
                 if !k.contains(' ') {
                     *m.entry(k).or_default() += utf16_len(body(r)) + 1;
                 }
@@ -3163,27 +3345,19 @@ pub fn run(src: &str, out: &str) {
         let mut unread: Vec<&str> = lone.iter().filter(|(_, &n)| n > NAMED_BLOCKS * BLOCK_UNIT).map(|(k, _)| *k).collect();
         // (In the order names.mjs lists them: as first met.)
         // (Theirs only: rows of a key are side by side, sorted, so where its first is.)
-        let first_at: FxHashMap<&str, usize> = unread.iter().map(|&k| (k, all.partition_point(|r| cmp16(&r[..r.find('\t').unwrap()], k) == Ordering::Less))).collect();
+        let first_at: FxHashMap<&str, usize> = unread.iter().map(|&k| (k, all.partition_point(|r| cmp16(key_of(r), k) == Ordering::Less))).collect();
         unread.sort_by_key(|k| first_at[k]);
-        // (Its own, so that `all` can be taken apart for the names table's rows.)
-        let unread: Vec<String> = unread.into_iter().map(String::from).collect();
-        drop(first_at);
-        drop(lone);
-        let unread_set: FxHashSet<&str> = unread.iter().map(String::as_str).collect();
-        let flags_of = |f: &[&str]| f[4].parse::<u32>().unwrap_or(0);
-        let mut local: Vec<String> = all.par_iter().filter_map(|r| {
-            let f: Vec<&str> = r.split('\t').collect();
-            if flags_of(&f) & 2 == 0 {
-                return None;
-            }
-            let (x, y) = (lon_u(int(f[f.len() - 2])), lat_u(int(f[f.len() - 1])));
-            Some(format!("{LOCAL_ZOOM}/{}|{r}", cell_of(x, y, LOCAL_ZOOM)))
-        }).collect();
-        sort16(&mut local);
-        local_full.extend(local_overflow(&local));
+        let unread_set: FxHashSet<&str> = unread.iter().copied().collect();
+        // (Not copies of them, each with its cell, but their order: by_cell.)
+        let (heads, order) = by_cell(all.len(), |i| (name_fields(&all[i])[4].parse::<u32>().unwrap_or(0) & 2 != 0).then(|| row_cell(&all[i])));
+        local_full.extend(local_overflow(&heads, &order, &all));
         step("local rows", &mut ts);
         let kinds = &kinds;
-        scope.spawn(move || local_t.add(pre, &local, kinds, cfg));
+        let rows = all.clone();
+        scope.spawn(move || {
+            local_t.add_with(pre, order.len(), |i| (heads[order[i].0 as usize].as_str(), rows[order[i].1 as usize].as_str()), kinds, cfg);
+            done(rows);
+        });
         {
             spill_rows(&format!("{tier_dir}/{}.zst", area.id), &tier_rows(&all));
             step("tier rows", &mut ts);
@@ -3197,16 +3371,20 @@ pub fn run(src: &str, out: &str) {
             name_keys(v).first().map(|k| k.as_str()) != Some(f[0])
         };
         // (On every core: each with a segmenter of its own, for later words in CJK.)
-        // (`all` itself, not a copy: the area's biggest rows held once, #461.)
+        // (Their places in `all`, not copies: the area's biggest rows held once, #461.)
         let all_n = all.len();
-        let name_rows: Vec<String> = all.into_par_iter().filter(|r| !unread_set.contains(&r[..r.find('\t').unwrap()]) || !later(r)).collect();
+        let name_rows: Vec<u32> = (0..all_n as u32).into_par_iter().filter(|&i| {
+            let r = all[i as usize].as_str();
+            !unread_set.contains(key_of(r)) || !later(r)
+        }).collect();
         if !unread.is_empty() {
-            println!("names {}: {} rows of later words left out: {}", area.id, all_n - name_rows.len(), unread.iter().take(30).map(String::as_str).collect::<Vec<_>>().join(", "));
+            println!("names {}: {} rows of later words left out: {}", area.id, all_n - name_rows.len(), unread.iter().take(30).copied().collect::<Vec<_>>().join(", "));
         }
         let n = name_rows.len();
-        drop(unread_set);
+        drop((unread_set, unread, lone, first_at));
         step("names rows", &mut ts);
-        names_t.add(pre, &name_rows, kinds, cfg);
+        names_t.add_with(pre, n, |i| ("", all[name_rows[i] as usize].as_str()), kinds, cfg);
+        done(all);
         n
         });
         step("written", &mut ts);
@@ -3225,7 +3403,7 @@ pub fn run(src: &str, out: &str) {
         let mut table = Table::new("addrall", out);
         let chunk = env_usize("ADDR_ALL_CHUNK").map(|v| v as usize).unwrap_or(2_000_000).max(1);
         let files: Vec<String> = built.iter().map(|(id, _)| format!("{spill_dir}/{id}.zst")).collect();
-        merge_spilled(&files, chunk, |rows| table.add("", rows, addr_kinds, cfg));
+        merge_spilled(&files, chunk, |rows| { table.add("", &rows, addr_kinds, cfg); drop_rows(rows) });
         std::fs::remove_dir_all(spill_dir).unwrap_or_else(|e| fail(&format!("names: {spill_dir}: {e}")));
         println!("addrall: merged {} areas in {:.0} s", files.len(), t.elapsed().as_secs_f64());
         table
@@ -3245,7 +3423,7 @@ pub fn run(src: &str, out: &str) {
         let mut table = Table::new("namesall", out);
         let chunk = env_usize("ADDR_ALL_CHUNK").map(|v| v as usize).unwrap_or(2_000_000).max(1);
         let files: Vec<String> = built.iter().map(|(id, _)| format!("{all_dir}/{id}.zst")).collect();
-        merge_spilled(&files, chunk, |rows| table.add("", rows, kinds, cfg));
+        merge_spilled(&files, chunk, |rows| { table.add("", &rows, kinds, cfg); drop_rows(rows) });
         std::fs::remove_dir_all(all_dir).unwrap_or_else(|e| fail(&format!("names: {all_dir}: {e}")));
         println!("namesall: {} rows, from {} areas in {:.0} s", table.rows, files.len(), t.elapsed().as_secs_f64());
         table
@@ -3323,8 +3501,60 @@ mod tests {
         assert!(with.contains(&format!("35 king street\t35\tKing Street\tWaterloo\tn9\tentrance=main\t{x0}\t{y}")), "{with:?}");
         assert!(with.contains(&format!("35 king street\t35\tKing Street\tWaterloo\tn1a\t\t{}\t{y}", x0 - 113)), "{with:?}");
         // (A street's numbers: a thing's each, with its id; without ids, as before.)
-        let st = street_rows(&with).join("\n");
+        let st = street_rows(&with, &with.iter().map(|r| row_cell(r)).collect::<Vec<_>>()).join("\n");
         assert!(st.contains(",w2") && st.contains(",n9") && st.contains(",n1a") && !st.contains("building"), "{st}");
+    }
+
+    /// The nearest town as a share of its reach, else within FAR_M: as looking at every one says.
+    #[test]
+    fn a_point_s_town_as_every_town_says() {
+        let mut seed = 7u64;
+        let mut rnd = move || {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            (seed >> 33) as f64 / (1u64 << 31) as f64
+        };
+        // (Round the equator, far north, and the grid's edges; some far apart, some a few m.)
+        for (lon, lat, wide) in [(-80.5, 43.4, 0.8), (25.0, 70.0, 3.0), (0.0, 0.0, 0.3), (10.05, 50.05, 6.0)] {
+            let list: Vec<Town> = (0..600).map(|i| {
+                let place = TOWN_PLACES[[0, 1, 1, 2, 2, 2, 3, 3, 3, 3][(rnd() * 10.0) as usize]];
+                let mut t = town(&format!("T{i}"), place, lon + (rnd() - 0.5) * wide, lat + (rnd() - 0.5) * wide / 2.0);
+                t.id = i;
+                t
+            }).collect();
+            let towns = Towns::new(list, Vec::new(), Vec::new());
+            for _ in 0..3000 {
+                let (x, y) = to_u(lon + (rnd() - 0.5) * wide * 1.5, lat + (rnd() - 0.5) * wide * 0.75);
+                let k = libm::cos(lat_u(y) * PI / 180.0).max(0.05);
+                let near = |share: bool| towns.list.iter().enumerate().map(|(i, t)| {
+                    let d = ((lon_u(t.x) - lon_u(x)) * 111320.0 * k).hypot((lat_u(t.y) - lat_u(y)) * 110540.0);
+                    (d / if share { reach(t.place) } else { FAR_M }, i as u32)
+                }).filter(|v| v.0 < 1.0).min_by(|a, b| a.partial_cmp(b).unwrap()).map(|v| v.1);
+                assert_eq!(towns.of(x, y), near(true).or_else(|| near(false)));
+            }
+        }
+    }
+
+    #[test]
+    fn rows_sorted_and_written_as_js_would() {
+        let mut v: Vec<String> = ["b", "a", "", "a\u{ffff}", "a\u{10000}", "a\u{e000}b", "\u{1f600}", "\u{ff21}", "\u{fb01}x", "aaaaaaaab", "aaaaaaaa", "aaaaaaaa\u{ff21}", "aaaaaaaa\u{1f600}", "aaaaaaa\u{ff21}", "aaaaaaa\u{1f600}", "é", "日本"].map(String::from).to_vec();
+        let mut want = v.clone();
+        want.sort_by(|a, b| a.encode_utf16().cmp(b.encode_utf16()));
+        sort16(&mut v);
+        assert_eq!(v, want);
+        for k in ["king street", "élan  way", "ßa ŉb", "日本 x", "", " a"] {
+            let s = key_street(k);
+            assert!(is_key_street(&s, k), "{k}");
+            for other in [format!("{s}x"), s.to_lowercase() + "!", format!("x{s}")] {
+                assert!(!is_key_street(&other, k), "{other}");
+            }
+        }
+        let line = |key: &str, prev: &str| { let mut o = String::new(); line_of(&mut o, key, prev, &format!("{key}\trest")); o };
+        assert_eq!(line("abc", "abd"), "2\tc\trest");
+        assert_eq!(line("abc", "ab"), "2\tc\trest");
+        assert_eq!(line("é", "è"), "0\té\trest"); // (alike but in their second byte)
+        assert_eq!(line("a\u{1f600}b", "a\u{1f601}"), "2\t\u{fffd}b\trest"); // (half a pair)
+        assert_eq!(line("a\u{1f600}b", "a\u{1f600}c"), "3\tb\trest");
+        assert_eq!((utf16_len("aé日\u{1f600}"), int("-12\u{1e}w5"), int("305"), int("0\u{1f}")), (5, -12, 305, 0));
     }
 
     fn bnd(name: &str, w: f64, s: f64, e: f64, n: f64) -> Bnd {
@@ -3507,7 +3737,7 @@ mod tests {
             format!("37 dekay street\t37\tDekay Street\t\tn2\t\t{x2}\t{y2}"),
             format!("9 dekay street\t9\tDekay St\t\tw3\tbuilding=house\t{x3}\t{y3}"),
         ];
-        let out = street_rows(&rows);
+        let out = street_rows(&rows, &rows.iter().map(|r| row_cell(r)).collect::<Vec<_>>());
         assert_eq!(out.len(), 1);
         let f: Vec<&str> = out[0].split('\t').collect();
         let cell = cell_of(-80.5, 43.45, LOCAL_ZOOM);
@@ -3563,12 +3793,12 @@ mod tests {
     #[test]
     fn tiers_keep_z10_and_z12_cells_only_where_local_has_too_many_to_read() {
         // (A local cell's rows, sorted: "kin" more than TIER_LOCAL_CHARS of them, "que" few.)
-        let row = |k: &str, i: usize| format!("10/284/373|{k}\tPlace {i}\t\t2\t2\t0\t\t\t100\t200");
+        let row = |k: &str, i: usize| format!("{k}\tPlace {i}\t\t2\t2\t0\t\t\t100\t200");
         let mut local: Vec<String> = (0..TIER_LOCAL_CHARS / 30).map(|i| row(&format!("king {i:05}"), i)).collect();
         local.extend((0..5).map(|i| row(&format!("queen {i}"), i)));
         local.push(row("q", 0));
         sort16(&mut local);
-        let full: FxHashSet<String> = local_overflow(&local).into_iter().collect();
+        let full: FxHashSet<String> = local_overflow(&["10/284/373|".to_string()], &(0..local.len() as u32).map(|i| (0, i)).collect::<Vec<_>>(), &local).into_iter().collect();
         assert_eq!(full, ["10/284/373|kin".to_string()].into_iter().collect());
         // A z12 cell of it (its parent), the z10 cell itself; another start; a coarser zoom.
         assert!(tier_kept("10/284/373|kin|12/1137/1493", &full));
