@@ -8,7 +8,6 @@
 // each run gets a slot (… -1, 0, +1 …), which the map turns into a sideways
 // shift in pixels (MapLibre's line-offset).
 
-const ptKey = (p) => `${p[0]},${p[1]}`;
 
 // One route, whichever direction: both relations of route 7 count once, and
 // lettered variants (GO 30, 30A, 30B…) share a place, as one service.
@@ -36,34 +35,34 @@ function partsOf(g) {
  */
 export function sideBySide(fc) {
   const features = fc?.features || [];
-
-  const routesOn = routesBySegment(features);
+  const { segs, routesOn } = segmentsOf(features);
 
   // One order for all routes everywhere, so they keep their sides from block
-  // to block (not the fewest crossings, but simple and steady).
-  const order = new Map([...new Set(features.filter(isLine).map((f) => routeKey(f.properties)))].sort(byRef).map((r, i) => [r, i]));
-  const slotCache = new Map(); // segment key -> Map(route -> slot)
+  // to block (not the fewest crossings, but simple and steady): their numbers (segmentsOf).
+  const slotCache = new Map(); // segment -> Map(route -> slot)
   const slotOf = (k, r) => {
-    if (!slotCache.has(k)) {
-      const rs = [...routesOn.get(k)].sort((a, b) => order.get(a) - order.get(b));
-      slotCache.set(k, new Map(rs.map((x, i) => [x, i - (rs.length - 1) / 2])));
+    if (routesOn.get(k).size === 1) return 0; // (most: a route alone on its street)
+    let slots = slotCache.get(k);
+    if (!slots) {
+      const rs = [...routesOn.get(k)].sort((a, b) => a - b);
+      slotCache.set(k, (slots = new Map(rs.map((x, i) => [x, i - (rs.length - 1) / 2]))));
     }
-    return slotCache.get(k).get(r);
+    return slots.get(r);
   };
 
   const out = [];
   for (const f of features) {
-    if (!isLine(f)) {
+    const line = segs.get(f);
+    if (!line) {
       out.push(f);
       continue;
     }
-    const r = routeKey(f.properties);
-    for (const part of partsOf(f.geometry)) {
+    partsOf(f.geometry).forEach((part, p) => {
+      const { keys, forward } = line.parts[p];
       let run = null;
       for (let i = 1; i < part.length; i++) {
-        const [k, forward] = segKey(part[i - 1], part[i]);
-        const s = slotOf(k, r);
-        const slot = forward ? s : -s || 0;
+        const s = slotOf(keys[i - 1], line.route);
+        const slot = forward[i - 1] ? s : -s || 0;
         if (run && run.slot === slot) run.coords.push(part[i]);
         else {
           if (run) out.push(piece(f, run));
@@ -71,7 +70,7 @@ export function sideBySide(fc) {
         }
       }
       if (run) out.push(piece(f, run));
-    }
+    });
   }
   return { type: "FeatureCollection", features: out };
 }
@@ -86,17 +85,19 @@ export function sideBySide(fc) {
  */
 export function corridors(fc) {
   const features = (fc?.features || []).filter(isLine);
-  const routesOn = routesBySegment(features);
+  const { segs, routesOn } = segmentsOf(fc?.features || []); // (route numbers: byRef's order)
   const colourOf = new Map();
-  for (const f of features) colourOf.set(routeKey(f.properties), f.properties.colour ?? f.properties._colour ?? "");
+  for (const f of features) colourOf.set(segs.get(f).route, f.properties.colour ?? f.properties._colour ?? "");
   const done = new Set();
   const out = [];
   const flush = (run) => run && out.push({ type: "Feature", properties: { _n: run.n, ...(run.colour ? { _colour: run.colour } : {}) }, geometry: { type: "LineString", coordinates: run.coords } });
   for (const f of features) {
-    for (const part of partsOf(f.geometry)) {
+    const line = segs.get(f);
+    partsOf(f.geometry).forEach((part, p) => {
+      const { keys } = line.parts[p];
       let run = null;
       for (let i = 1; i < part.length; i++) {
-        const [k] = segKey(part[i - 1], part[i]);
+        const k = keys[i - 1];
         if (done.has(k)) {
           flush(run);
           run = null;
@@ -104,7 +105,7 @@ export function corridors(fc) {
         }
         done.add(k);
         const rs = routesOn.get(k);
-        const colour = mostCommon([...rs].sort(byRef).map((r) => colourOf.get(r)));
+        const colour = rs.size === 1 ? colourOf.get(rs.values().next().value) : mostCommon([...rs].sort((a, b) => a - b).map((r) => colourOf.get(r)));
         if (run && run.n === rs.size && run.colour === colour) run.coords.push(part[i]);
         else {
           flush(run);
@@ -112,7 +113,7 @@ export function corridors(fc) {
         }
       }
       flush(run);
-    }
+    });
   }
   return { type: "FeatureCollection", features: out };
 }
@@ -128,29 +129,59 @@ function mostCommon(xs) {
 
 const isLine = (f) => !f.properties?._outside && partsOf(f.geometry).length > 0;
 
-// A segment's key is its two ends in a fixed order, which is also the
-// direction "left" and "right" are measured in, so every route agrees on
-// which side is which. [key, whether a→b is that order]
-function segKey(a, b) {
-  const ka = ptKey(a), kb = ptKey(b);
-  return ka < kb ? [`${ka} ${kb}`, true] : [`${kb} ${ka}`, false];
-}
-
-// Which routes use each segment: segment key -> Set of route keys.
-function routesBySegment(features) {
-  const routesOn = new Map();
-  for (const f of features) {
-    if (!isLine(f)) continue;
-    const r = routeKey(f.properties);
-    for (const part of partsOf(f.geometry)) {
-      for (let i = 1; i < part.length; i++) {
-        const [k] = segKey(part[i - 1], part[i]);
-        if (!routesOn.has(k)) routesOn.set(k, new Set());
-        routesOn.get(k).add(r);
-      }
+// The routes' segments, worked out once for a layer's features (sideBySide and corridors
+// both): each line's route (a number, in byRef's order of their keys) and, per part, its
+// segments' keys and directions; and which routes use each segment.
+// A segment's key is its two ends' numbers in a fixed order: their "x,y" text's, which is
+// also the direction "left" and "right" are measured in, so every route agrees on which
+// side is which. (Numbers, not the text: France's train routes, a million segments, took
+// seconds as strings. Up to 2^26 points a layer.)
+const segmentsCache = new WeakMap();
+function segmentsOf(features) {
+  let had = segmentsCache.get(features);
+  // (Unless a shape was swapped in since: js/map/core/coarse.js withShapes, in place.)
+  if (had && features.every((f) => !had.segs.has(f) || had.segs.get(f).geometry === f.geometry)) return had;
+  const lines = features.filter(isLine);
+  const routes = [...new Set(lines.map((f) => routeKey(f.properties)))].sort(byRef);
+  const routeNo = new Map(routes.map((r, i) => [r, i]));
+  const ids = new Map(); // x -> Map(y -> point number)
+  const texts = []; // point number -> its "x,y"
+  const pointNo = (p) => {
+    let ys = ids.get(p[0]);
+    if (!ys) ids.set(p[0], (ys = new Map()));
+    let id = ys.get(p[1]);
+    if (id === undefined) {
+      ys.set(p[1], (id = texts.length));
+      texts.push(`${p[0]},${p[1]}`);
     }
+    return id;
+  };
+  const segs = new Map(); // feature -> { route, parts: [{ keys, forward }] }
+  const routesOn = new Map(); // segment key -> Set of route numbers
+  for (const f of lines) {
+    const route = routeNo.get(routeKey(f.properties));
+    const parts = partsOf(f.geometry).map((part) => {
+      const keys = new Float64Array(Math.max(0, part.length - 1));
+      const forward = new Uint8Array(keys.length);
+      let a = part.length ? pointNo(part[0]) : 0;
+      for (let i = 1; i < part.length; i++) {
+        const b = pointNo(part[i]);
+        const fwd = texts[a] < texts[b];
+        const k = fwd ? a * 2 ** 26 + b : b * 2 ** 26 + a;
+        keys[i - 1] = k;
+        forward[i - 1] = fwd ? 1 : 0;
+        let rs = routesOn.get(k);
+        if (!rs) routesOn.set(k, (rs = new Set()));
+        rs.add(route);
+        a = b;
+      }
+      return { keys, forward };
+    });
+    segs.set(f, { route, parts, geometry: f.geometry });
   }
-  return routesOn;
+  had = { segs, routesOn };
+  segmentsCache.set(features, had);
+  return had;
 }
 
 const piece = (f, run) => ({
