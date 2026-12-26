@@ -54,11 +54,12 @@ pub fn keep(to: &Folder, index: &Value, region: &Region, dicts: &Dicts, bigs: &B
     let (kinds, net) = (&index["kinds"], &to.net);
     let (Some(root_file), false) = (kinds["root"].as_str(), kinds["cut"].is_null()) else { return Ok(None) };
     // The list's directory, then its pieces that meet the region, then their entries that do.
-    // (In parts; a build before #1119, one file.)
-    let one = kinds["cut"]["file"].as_str();
-    let lists = if one.is_some() { vec![0] } else { starts(&kinds["cut"]["parts"]) };
+    let lists = starts(&kinds["cut"]["parts"]);
+    if lists.is_empty() {
+        return Err("this build is older than this program cuts (its by-kind copy's list for cuts is one file, #1119)".into());
+    }
     let listed = |at: u64, n: u64| -> Res<Vec<u8>> {
-        let parts = in_parts(&lists, (at, n)).into_iter().map(|(i, at, n)| net.get(&one.map_or_else(|| format!("kinds.cut.{i}.bin"), String::from), Some((at, n)))).collect::<Res<Vec<_>>>()?;
+        let parts = in_parts(&lists, (at, n)).into_iter().map(|(i, at, n)| net.get(&format!("kinds.cut.{i}.bin"), Some((at, n)))).collect::<Res<Vec<_>>>()?;
         Ok(parts.concat())
     };
     let n = u32::from_le_bytes(listed(0, 8)?[4..8].try_into().unwrap()) as u64;

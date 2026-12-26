@@ -179,7 +179,11 @@ impl Folder {
         let mut s = State { had: HashMap::new(), whole: HashSet::new(), kept: BTreeMap::new(), journal: File::options().append(true).create(true).open(&path).map_err(fail)? };
         let said = std::fs::read_to_string(&path).map_err(fail)?;
         let mine = |of: &Value, id: &Value| of.as_str() == Some(&net.base) && id == guid;
-        let other = |of: &Value| format!("{} has a cut of {}: remove it, or cut to another folder", out.display(), of.as_str().unwrap_or("another build"));
+        let named = |url: &str| url.rsplit('/').next().unwrap_or(url).to_string();
+        let other = |of: &Value| match of.as_str() {
+            Some(of) if of != net.base => format!("{} has a cut of {}, and this is {}: remove it, cut to another folder, or go on with that one (--build {})", out.display(), named(of), named(&net.base), if of.starts_with(SITE) { named(of) } else { of.into() }),
+            _ => format!("{} has a cut of another build: remove it, or cut to another folder", out.display()),
+        };
         if said.is_empty() {
             let done = std::fs::read(out.join("region.json")).ok().and_then(|b| serde_json::from_slice::<Value>(&b).ok());
             if let Some(d) = done.as_ref().filter(|d| !mine(&d["of"], &d["source"]["guid"])) {

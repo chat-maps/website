@@ -310,7 +310,8 @@ fn cut(o: Options) -> Res<()> {
     for p in pieces["list"].as_array().into_iter().flatten().filter_map(|p| p.as_array()) {
         let n = p.last().and_then(|n| n.as_u64()).unwrap_or(0);
         let cell = (p.len() == 3).then(|| mercator::bbox_from_box(&mercator::tile_bounds(zoom, p[0].as_i64().unwrap_or(0), p[1].as_i64().unwrap_or(0))));
-        if cell.is_none_or(|c| region.meets(&c)) {
+        // (Any of its box: a reader asks for those, whatever of them the outline meets.)
+        if cell.is_none_or(|c| meet(&c, &region.bbox)) {
             list.push((at, n));
         }
         at += n;
@@ -435,7 +436,7 @@ fn cut(o: Options) -> Res<()> {
     to.done();
     if o.names {
         progress("names", 0, 1);
-        let ranks = ranks(&to.net, &region.boxes, &out)?;
+        let ranks = ranks(&to.net, &region.bbox, &out)?;
         let boxes: Vec<String> = region.boxes.iter().map(|b| b.map(|v| v.to_string()).join(",")).collect();
         step(&["names", &folder, &out.join("names").to_string_lossy()], &[("BBOX", &boxes.join(";")), ("QRANK", &ranks), ("AREAS", ""), ("CROSSINGS", "tiles")])?;
     }
@@ -446,7 +447,7 @@ fn cut(o: Options) -> Res<()> {
     if let Some(c) = &copy {
         eprintln!("({} blocks of its copy by kind.)", c.blocks);
     }
-    println!("Ask it: furfle sql --cut {folder} \"select tags ->> 'name' from pois where has_tag(tags, 'amenity', 'cafe') limit 5\"");
+    println!("Ask it: furfle sql --cut {folder} \"select tags ->> 'name' from pois where has_tag(tags, 'amenity=cafe') limit 5\"");
     Ok(())
 }
 
@@ -492,10 +493,11 @@ fn osm_ids(to: &Folder, tiles: &[TileAt]) -> Res<Map<String, Value>> {
     Ok(ids)
 }
 
-/// The ranks the build's name index gave the Wikidata items in the region (js/goblin/qrank.js:
-/// only its blocks of the region's cells read), as goblin-rs names reads QRank's file: that file,
-/// or "none".
-fn ranks(net: &Net, boxes: &[Box4], out: &Path) -> Res<String> {
+/// The ranks the build's name index gave the Wikidata items in a box (js/goblin/qrank.js:
+/// only its blocks of the box's cells read), as goblin-rs names reads QRank's file: that file,
+/// or "none". (All the region's box, not its parts' alone: what reaches into one may have its own
+/// point outside it.)
+fn ranks(net: &Net, b: &Box4, out: &Path) -> Res<String> {
     let said = net.json("names/index.json")?;
     let q = &said["qrank"];
     let (Some(file), Some(zoom)) = (q["file"].as_str(), q["zoom"].as_u64()) else { return Ok("none".into()) };
@@ -504,11 +506,11 @@ fn ranks(net: &Net, boxes: &[Box4], out: &Path) -> Res<String> {
         let r = lat.clamp(-85.0, 85.0).to_radians();
         [(lon + 180.0) / 360.0, (1.0 - (r.tan() + 1.0 / r.cos()).ln() / std::f64::consts::PI) / 2.0].map(|v| ((v * n as f64).floor().max(0.0) as u64).min(n - 1))
     };
-    // (Each box's columns and rows; a cell is its column * n + its row.)
-    let cells: Vec<[u64; 4]> = boxes.iter().map(|b| { let ([x0, y1], [x1, y0]) = (cell(b[0], b[1]), cell(b[2], b[3])); [x0, y0, x1, y1] }).collect();
+    // (Its columns and rows; a cell is its column * n + its row.)
+    let ([x0, y1], [x1, y0]) = (cell(b[0], b[1]), cell(b[2], b[3]));
     let blocks: Vec<(u64, u64)> = q["blocks"].as_array().into_iter().flatten().filter_map(|b| {
         let (first, last) = (b[0].as_u64()?, b[1].as_u64()?);
-        let near = cells.iter().any(|c| (c[0].max(first / n)..=c[2].min(last / n)).any(|x| x * n + c[1] <= last && x * n + c[3] >= first));
+        let near = (x0.max(first / n)..=x1.min(last / n)).any(|x| x * n + y0 <= last && x * n + y1 >= first);
         near.then_some((b[2].as_u64()?, b[3].as_u64()?))
     }).collect();
     let (ranks, dicts) = (Mutex::new(std::collections::BTreeMap::<u64, u8>::new()), Dicts::default());
@@ -527,7 +529,7 @@ fn ranks(net: &Net, boxes: &[Box4], out: &Path) -> Res<String> {
             let (&rank, rest) = b.split_first().ok_or_else(short)?;
             b = rest;
             let (x, y) = (cell / n, cell % n);
-            if cells.iter().any(|c| x >= c[0] && x <= c[2] && y >= c[1] && y <= c[3]) {
+            if x >= x0 && x <= x1 && y >= y0 && y <= y1 {
                 let mut ranks = ranks.lock().unwrap();
                 let had = ranks.entry(id).or_default();
                 *had = rank.max(*had);
