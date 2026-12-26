@@ -399,8 +399,9 @@ fn main() {
     let build_one = |tip: u32| -> String {
         let t_tile = Instant::now();
         {
-            let (bytes, count) = build::tile_records(&ctx, &stats, tip, &clean);
-            let gz = zstd_as_node(&bytes, zstd_level);
+            let (bytes, from, count) = build::tile_records(&ctx, &stats, tip, &clean);
+            let gz = zstd_as_node(&bytes[from..], zstd_level);
+            drop(bytes);
             std::fs::write(format!("{out_dir}/tiles/{tip}.rec.zst"), &gz).unwrap();
             stats.bytes.fetch_add(gz.len() as u64, Ordering::Relaxed);
             let info = gob.info[&tip];

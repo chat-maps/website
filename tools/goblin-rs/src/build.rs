@@ -140,7 +140,7 @@ impl<'a> Ctx<'a> {
     }
 
     pub fn rel_kept(&self) -> usize {
-        self.rels.lru.lock().unwrap().seen.len()
+        self.rels.lru.lock().unwrap().made
     }
 
     /// Building relations' rings: square, tried, joined (of ways together).
@@ -348,14 +348,16 @@ struct RelLru {
     by_stamp: BTreeMap<u64, u64>,
     stamp: u64,
     bytes: u64,
-    /// Every relation made, and their rings' counts (Kept.n).
-    seen: HashSet<u64>,
+    /// Every relation made (bits: the planet's 16 million were 0.3 GB as a HashSet), how
+    /// many, and their rings' counts (Kept.n).
+    seen: crate::junctions::Bits,
+    made: usize,
     n: [u64; 3],
 }
 
 impl RelCache {
     pub fn new(budget: u64) -> RelCache {
-        let lru = RelLru { map: HashMap::new(), by_stamp: BTreeMap::new(), stamp: 0, bytes: 0, seen: HashSet::new(), n: [0; 3] };
+        let lru = RelLru { map: HashMap::new(), by_stamp: BTreeMap::new(), stamp: 0, bytes: 0, seen: crate::junctions::Bits::new(1 << 33), made: 0, n: [0; 3] };
         RelCache { lru: Mutex::new(lru), budget, hits: AtomicU64::new(0), misses: AtomicU64::new(0), evictions: AtomicU64::new(0), peak_bytes: AtomicU64::new(0) }
     }
 
@@ -382,7 +384,8 @@ impl RelCache {
         if let Some(e) = l.map.get(&id) {
             return e.0.clone();
         }
-        if l.seen.insert(id) {
+        if !l.seen.set(id) {
+            l.made += 1;
             if let Some(k) = &k {
                 for i in 0..3 {
                     l.n[i] += k.n[i];
@@ -1292,10 +1295,12 @@ fn route_of(ctx: &Ctx, rec: &mut Rec, tile: &Arc<Tile>, i: usize) {
 const TYPES: [char; 3] = ['n', 'w', 'r'];
 
 
-/// One tile's records as JSON, and how many.
-pub fn tile_records(ctx: &Ctx, stats: &Stats, tip: u32, clean: &dyn Fn(&crate::tile::Tags) -> Option<Tags>) -> (Vec<u8>, usize) {
+/// One tile's records (recbin's), where in the bytes they start, and how many.
+pub fn tile_records(ctx: &Ctx, stats: &Stats, tip: u32, clean: &dyn Fn(&crate::tile::Tags) -> Option<Tags>) -> (Vec<u8>, usize, usize) {
     let tile = ctx.load(tip).expect("a build tile");
-    let mut body: Vec<u8> = Vec::new();
+    // (Room first for the magic and the count, written once it's known: no second copy.)
+    const HEAD: usize = 4 + 10;
+    let mut body: Vec<u8> = vec![0; HEAD];
     let mut count = 0;
     for i in 0..tile.count() {
         let Some(raw) = tile.tags(i, &ctx.strings) else { continue };
@@ -1423,10 +1428,11 @@ pub fn tile_records(ctx: &Ctx, stats: &Stats, tip: u32, clean: &dyn Fn(&crate::t
         rec.write_bin(&mut body);
         count += 1;
     }
-    let mut out = recbin::MAGIC.to_vec();
-    recbin::uv(&mut out, count as u64);
-    out.extend_from_slice(&body);
-    (out, count)
+    let mut head = recbin::MAGIC.to_vec();
+    recbin::uv(&mut head, count as u64);
+    let from = HEAD - head.len();
+    body[from..HEAD].copy_from_slice(&head);
+    (body, from, count)
 }
 
 #[cfg(test)]
