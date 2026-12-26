@@ -16,10 +16,10 @@
 // only the outline of (index.json's region.left). Each range
 // it reads is written where it is in the build's file. The files are sparse: what isn't
 // read is a hole, no disk. region.json says which ranges each file has.
-// The cut's index.json is the build's, without the relation index (a query reads the tiles,
-// which say the same), and with `region`: the reader then cuts a query's box to it. Its by-kind
-// copy and head columns (#1057) are made here, by goblin-rs, of the cut's own (cutCopy,
-// cutColumns); without goblin-rs (--no-names --no-copy), it has neither.
+// The cut's index.json is the build's, with `region`: the reader then cuts a query's box to it. Its by-kind
+// copy, head columns (#1057) and files of where each OSM id is (#1053) are made here, by
+// goblin-rs, of the cut's own (cutCopy, cutColumns, cutIds); without goblin-rs (--no-names
+// --no-copy), it has none.
 // With them (js/shared/cut.js): a place index of the places whose box meets the box (places/:
 // data-places' regionIndex builds it from the published cell file, read by range), and of
 // the boundary file (boundaries/) the outlines the box meets (its own
@@ -45,6 +45,7 @@ import { LIVE_GOBLIN, LIVE_NAMES } from "../../js/shared/live.js";
 import { decodeRoot } from "../../js/goblin/kindsroot.js";
 import { unpack } from "../../js/goblin/unpack.js";
 import { partsOf, partAt } from "../../js/goblin/parts.js";
+import { cellOf } from "../../js/goblin/tilesbin.js";
 import { writePieces } from "./kindspieces.mjs";
 
 const BUILDS = "https://files.furfle.com/site/goblin";
@@ -213,7 +214,7 @@ export async function cutRegion(base, bbox, out, { fetch: plainFetch = globalThi
   const g = await openGoblin(base, { fetch: recording, columns: Infinity, kinds: Infinity });
   // (left: huge shapes whose coarse outline misses the box, #905: that outline alone.)
   const meets = outline ? outlineMeets(outline) : null;
-  let { tiles, left, starts, heads, bigs } = await g.cut(bbox, onProgress, boxes ? { boxes, meets } : {});
+  let { tiles, left, starts, heads, tileParts, bigs } = await g.cut(bbox, onProgress, boxes ? { boxes, meets } : {});
   // The tiles' list, whole, where it's a file of its own (2 MB for the planet): the reader
   // reads its pieces, but goblin-rs names it.
   if (index.tiles && !Array.isArray(index.tiles) && index.tiles.file) await wholeFile(index.tiles.file);
@@ -269,8 +270,7 @@ export async function cutRegion(base, bbox, out, { fetch: plainFetch = globalThi
   // kindscut, as the build makes its own). A build before it, or without goblin-rs: none.
   const copy = goblinRs && byKind && index.kinds?.cut && index.kinds.root ? await cutCopy(base, index, out, { fetchFn, recording, inCut: meets || ((b) => overlap(b, bbox)), bin: goblinRs, onProgress, reader: g, bbox, boxes, done: bigs }) : null;
   for (const h of handles.values()) await (await h).close();
-  // (Nor relations.bin, #685, nor ways.bin and nodes.bin, #798: the box's are in its tiles,
-  // found by a tag and the box.)
+  // (Not the build's relations.bin, #685, nor ways.bin and nodes.bin, #798: its own, of its tiles.)
   const { columns, kinds, relations, ways, nodes, ...rest } = index;
   // (The huge shapes kept as their outline alone: the tiles', and the copy's blocks'.)
   if (copy) left = [...new Set([...left, ...copy.left])].sort();
@@ -282,8 +282,13 @@ export async function cutRegion(base, bbox, out, { fetch: plainFetch = globalThi
     made.columns = cols.columns;
     await writeIndex();
   }
+  const ids = goblinRs && tileParts.length ? await cutIds(out, tileParts, goblinRs, onProgress) : null;
+  if (ids) {
+    Object.assign(made, ids.ids);
+    await writeIndex();
+  }
   // (The files made here: whole, so a rerun's journal has them as they are.)
-  for (const [file, size] of [...(copy?.made || []), ...(cols?.made || [])]) kept.set(file, [[0, size]]);
+  for (const [file, size] of [...(copy?.made || []), ...(cols?.made || []), ...(ids?.made || [])]) kept.set(file, [[0, size]]);
   const files = {};
   let bytes = 0;
   for (const [file, list] of [...kept].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
@@ -330,6 +335,21 @@ const runsOf = (list, partOf = () => 0) => {
 };
 // 32 at once.
 const each32 = async (list, fn) => { let k = 0; await Promise.all(Array.from({ length: 32 }, async () => { while (k < list.length) { const i = k++; await fn(list[i], i); } })); };
+
+/** Where each of a cut's features is, by its OSM id (#1053), as the live build's files say: made
+ *  by goblin-rs cutids from its tiles (tileParts: js/goblin/index.js cut's). { ids: index.json's
+ *  relations, ways and nodes, made: [[file, size]] }. */
+async function cutIds(out, tileParts, bin, onProgress) {
+  onProgress?.({ phase: "ids", done: 0, total: 1 });
+  const input = join(out, "ids.in.json"), said = join(out, "ids.json");
+  await writeFile(input, JSON.stringify(tileParts.map(([zoom, box, at, parts]) => [zoom, ...cellOf(zoom, box), at, parts])));
+  execFileSync(bin, ["cutids", out], { stdio: ["ignore", "ignore", "inherit"] });
+  const ids = JSON.parse(await readFile(said, "utf8")), made = [];
+  for (const f of [input, said]) await rm(f);
+  for (const [name, { parts }] of Object.entries(ids)) for (const i of parts.keys()) made.push([`${name}.${i}.bin`, (await stat(join(out, `${name}.${i}.bin`))).size]);
+  onProgress?.({ phase: "ids", done: 1, total: 1 });
+  return { ids, made };
+}
 
 /** A cut's by-kind copy (#1060): { root, tags, blocks, kinds, made: [[file, size]] }. inCut(box):
  *  whether a block's box meets the region. recording: cutRegion's fetch, that keeps the

@@ -179,6 +179,65 @@ pub fn write(rels: Vec<(i64, u64, u32)>, block: usize, dir: &str, part_max: usiz
 // and its block * 8 + its theme: a few bytes an id, not the tile's code each.
 pub const IDS_BLOCK: usize = 8192;
 pub const PAGE_BLOCKS: usize = 1024;
+/// `goblin-rs cutids CUT`: a region's cut's relations.N.bin, ways.N.bin and nodes.N.bin
+/// (tools/goblin/region.mjs), as a build's, of its own tiles' records: CUT/ids.in.json lists the
+/// tiles, [zoom, column, row, where its first theme starts in the pack, [each theme's parts'
+/// lengths]]. CUT/ids.json: what index.json says of them.
+pub fn cut_run(dir: &str) {
+    use rayon::prelude::*;
+    type Tile = (u32, i64, i64, u64, Vec<Vec<u64>>);
+    let json = |f: &str| std::fs::read(format!("{dir}/{f}")).unwrap_or_else(|e| panic!("{dir}/{f}: {e}"));
+    let index: Value = serde_json::from_slice(&json("index.json")).unwrap();
+    let tiles: Vec<Tile> = serde_json::from_slice(&json("ids.in.json")).unwrap();
+    let pack = crate::packparts::PackParts::of_index(dir, &index).expect("cutids: a packed sidecar only");
+    let part_max = std::env::var("PART_MAX").ok().and_then(|v| v.parse().ok()).unwrap_or(4_000_000);
+    let mut rels: Vec<(i64, u64, u32)> = Vec::new();
+    let mut spills = [Spill::new(&format!("{dir}/nodes.tmp"), NODE_BITS), Spill::new(&format!("{dir}/ways.tmp"), WAY_BITS)];
+    // (Some tiles at a time, their parts on every core: ids alone are kept of them.)
+    for some in tiles.chunks(64) {
+        let parts: Vec<(usize, u8, u32, u64, u64)> = some.iter().enumerate().flat_map(|(i, t)| {
+            let mut at = t.3;
+            let mut out = Vec::new();
+            for (th, ps) in t.4.iter().enumerate() {
+                for (j, &n) in ps.iter().enumerate() {
+                    if n > 0 {
+                        out.push((i, th as u8, if ps.len() > 1 { j as u32 + 1 } else { 0 }, at, n));
+                    }
+                    at += n;
+                }
+            }
+            out
+        }).collect();
+        let got: Vec<Vec<(u8, i64)>> = parts.par_iter().map(|&(_, _, _, at, n)| {
+            crate::tiledec::decode_as(&crate::gzip::unpack(&pack.read(at, n)), &|_, _| true, false).recs.iter().map(|r| (r.t, r.id)).collect()
+        }).collect();
+        let mut ids: Vec<[Vec<(i64, u8, u32)>; 2]> = vec![Default::default(); some.len()];
+        for (&(i, th, part, ..), recs) in parts.iter().zip(&got) {
+            for &(t, id) in recs {
+                match t {
+                    2 => rels.push((id, code(some[i].0, some[i].1, some[i].2) * 8 + th as u64, part)),
+                    _ => ids[i][t as usize].push((id, th, part)),
+                }
+            }
+        }
+        for (t, ids) in some.iter().zip(&ids) {
+            for (s, ids) in spills.iter_mut().zip(ids) {
+                s.tile(code(t.0, t.1, t.2), ids);
+            }
+        }
+    }
+    let mut out = Map::new();
+    let (m, mut size) = write(rels, BLOCK, dir, part_max);
+    out.insert("relations".into(), Value::Object(m));
+    for (s, name) in spills.into_iter().zip(["nodes", "ways"]) {
+        let (m, n) = s.encode(IDS_BLOCK, PAGE_BLOCKS, dir, name, part_max);
+        size += n;
+        out.insert(name.into(), Value::Object(m));
+    }
+    println!("cutids: {} tiles, {:.2} MB", tiles.len(), size as f64 / 1e6);
+    std::fs::write(format!("{dir}/ids.json"), Value::Object(out).to_string()).unwrap();
+}
+
 /// An id's bits below its file's number: the planet's nodes in some 200 files, its ways,
 /// nearly every id of them, in some 350 (of up to 4 million each).
 pub const NODE_BITS: u32 = 26;
