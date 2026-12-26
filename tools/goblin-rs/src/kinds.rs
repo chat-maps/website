@@ -1324,7 +1324,10 @@ impl Blocker<'_> {
     fn finish(mut self) -> Vec<Made> {
         self.lists.extend(self.cur.drain().map(|(_, (list, _))| list).filter(|l| !l.is_empty()));
         let (keys, cap, tags) = (self.keys, self.o.cap_block, self.tags);
-        self.lists.into_par_iter().map(|list| made(list, keys, cap, tags)).collect()
+        // (Every line's ends, of its blocks', any kind's: a coarse twin keeps a point that's one,
+        // #1197, so a line that ends on another, in another block, still meets it.)
+        let ends: FxHashSet<(u64, u64)> = self.lists.par_iter().map(|list| line_ends(&records_of(list))).reduce(FxHashSet::default, |mut a, b| { a.extend(b); a });
+        self.lists.into_par_iter().map(|list| made(list, keys, cap, tags, &ends)).collect()
     }
 }
 /// A block's tags for the tag index: (key, value's hash, records) each. Of its records'
@@ -1373,26 +1376,53 @@ fn counted<'a>(recs: impl Iterator<Item = (u8, Vec<(&'a str, Cow<'a, str>)>)>, k
     counted.into_iter().map(|((k, h), n)| (k.to_string(), h, n)).collect()
 }
 /// A block's records, encoded (whole tag sets) and packed, and its summary.
-fn made(list: Vec<Line>, keys: Option<&HashSet<String>>, cap_block: usize, tags: bool) -> Made {
+/// A block's records, as its lines hold them.
+fn records_of(list: &[Line]) -> Vec<Rec> {
+    let mut bin = crate::recbin::MAGIC.to_vec();
+    crate::recbin::uv(&mut bin, list.len() as u64);
+    for x in list {
+        bin.extend_from_slice(&x.rec);
+    }
+    crate::recbin::decode(&bin)
+}
+/// Where its records' lines end (each part's first and last point), as point_key has them.
+fn line_ends(recs: &[Rec]) -> FxHashSet<(u64, u64)> {
+    let mut out = FxHashSet::default();
+    for r in recs {
+        for l in r.g.as_ref().map(twin_lines).unwrap_or_default() {
+            if let (Some(a), Some(b)) = (l.first(), l.last()) {
+                out.insert(point_key(a));
+                out.insert(point_key(b));
+            }
+        }
+    }
+    out
+}
+fn point_key(p: &crate::geometry::Pt) -> (u64, u64) {
+    (p[0].to_bits(), p[1].to_bits())
+}
+fn twin_lines(g: &Geom) -> Vec<&Vec<crate::geometry::Pt>> {
+    match g {
+        Geom::LineString(l) => vec![l],
+        Geom::MultiLineString(ls) => ls.iter().collect(),
+        _ => Vec::new(),
+    }
+}
+fn made(list: Vec<Line>, keys: Option<&HashSet<String>>, cap_block: usize, tags: bool, ends: &FxHashSet<(u64, u64)>) -> Made {
     let bx = box_of(list.iter().map(|x| &x.bx));
     let mut big: Vec<Value> = list.iter().flat_map(|x| x.big.iter().cloned()).collect();
     outline_steps(&mut big);
     let kind = list[0].kind.clone();
     let most = crate::codec::area_code(list.iter().map(|x| x.most).fold(0.0, f64::max));
     let pop = list.iter().map(|x| x.pop).fold(0.0, f64::max) as u32;
-    let mut bin = crate::recbin::MAGIC.to_vec();
-    crate::recbin::uv(&mut bin, list.len() as u64);
-    for x in &list {
-        bin.extend_from_slice(&x.rec);
-    }
+    let recs = records_of(&list);
     drop(list);
-    let recs = crate::recbin::decode(&bin);
     let refs: Vec<&Rec> = recs.iter().collect();
     let tags = if tags { counted(recs.iter().map(|r| (r.t, r.tags.iter().map(|(k, v)| (k.as_str(), Cow::Borrowed(v.as_str()))).collect())), &kind) } else { Vec::new() };
     // (Whole tag sets, #738: key sets were smaller for a quarter of the blocks, by little.)
     let bytes = crate::pack::pack_with(&encode(&refs), crate::dicts::of("kinds"));
     // (Its twin with coarse lines, where that's worth reading in its place: a quarter smaller.)
-    let coarse = coarse_twin(&recs, crate::themed::coarse_tol())
+    let coarse = coarse_twin(&recs, crate::themed::coarse_tol(), ends)
         .map(|c| crate::pack::pack_with(&encode(&c.iter().collect::<Vec<_>>()), crate::dicts::of("kinds")))
         .filter(|c| c.len() * 4 <= bytes.len() * 3)
         .unwrap_or_default();
@@ -1406,18 +1436,13 @@ fn made(list: Vec<Line>, keys: Option<&HashSet<String>>, cap_block: usize, tags:
 
 /// A block's records with coarse lines (#1197), for a map zoomed out to read in its place, as
 /// a huge shape's coarse outline (themed.rs, #905): each line simplified within tol degrees,
-/// keeping its ends, its junctions, and the points it shares with another of the block's
-/// lines, so lines that met still meet (js/map/core/joined.js). One made simpler gets
-/// "@length", its whole length (themed.rs size_tag, #948). None: no line made simpler.
-fn coarse_twin(recs: &[Rec], tol: f64) -> Option<Vec<Rec>> {
-    fn lines(g: &Geom) -> Vec<&Vec<crate::geometry::Pt>> {
-        match g {
-            Geom::LineString(l) => vec![l],
-            Geom::MultiLineString(ls) => ls.iter().collect(),
-            _ => Vec::new(),
-        }
-    }
-    let bits = |p: &crate::geometry::Pt| (p[0].to_bits(), p[1].to_bits());
+/// keeping its ends, its junctions, the points it shares with another of the block's lines,
+/// and where any line of its unit ends (`ends`, Blocker finish), so lines that met still meet
+/// (js/map/core/joined.js). One made simpler gets "@length", its whole length (themed.rs
+/// size_tag, #948). None: no line made simpler.
+fn coarse_twin(recs: &[Rec], tol: f64, ends: &FxHashSet<(u64, u64)>) -> Option<Vec<Rec>> {
+    let lines = twin_lines;
+    let bits = point_key;
     // (Points on two or more records' lines, the block's: its own once.)
     let mut seen: FxHashMap<(u64, u64), usize> = FxHashMap::default();
     let mut shared: FxHashSet<(u64, u64)> = FxHashSet::default();
@@ -1448,7 +1473,7 @@ fn coarse_twin(recs: &[Rec], tol: f64) -> Option<Vec<Rec>> {
         };
         // (A junction's index is its point's in the first line: kept, and counted again.)
         let junction: FxHashSet<u32> = r.j.iter().flatten().map(|&(k, _)| k).collect();
-        let keep_of = |l: &Vec<crate::geometry::Pt>, first: bool| crate::lossy::kept(l, tol, |k| shared.contains(&bits(&l[k])) || (first && junction.contains(&(k as u32))));
+        let keep_of = |l: &Vec<crate::geometry::Pt>, first: bool| crate::lossy::kept(l, tol, |k| shared.contains(&bits(&l[k])) || ends.contains(&bits(&l[k])) || (first && junction.contains(&(k as u32))));
         let pick = |l: &Vec<crate::geometry::Pt>, keep: &[bool]| -> Vec<crate::geometry::Pt> { l.iter().zip(keep).filter(|(_, &k)| k).map(|(p, _)| *p).collect() };
         let (new, first_keep) = match (one, many) {
             (Some(l), _) => {
@@ -2368,7 +2393,7 @@ mod twin_tests {
     fn a_wiggly_line_keeps_its_ends_and_says_its_whole_length() {
         let a = way(1, wiggly(), None);
         let whole = geometry_length(a.g.as_ref().unwrap());
-        let twin = coarse_twin(&[a], 2.6e-3).expect("made simpler");
+        let twin = coarse_twin(&[a], 2.6e-3, &Default::default()).expect("made simpler");
         let l = line(&twin[0]);
         assert!(l.len() < 5, "{} points", l.len());
         assert_eq!((l[0], l[l.len() - 1]), ([0.0, 0.0], [0.1, 0.0]));
@@ -2381,7 +2406,7 @@ mod twin_tests {
         // (A tributary from the river's 51st point; the river's junction at its 31st.)
         let a = way(1, pts.clone(), Some(vec![(0, 7), (30, 8), (100, 9)]));
         let b = way(2, vec![pts[50], [0.05, 0.05]], None);
-        let twin = coarse_twin(&[a, b], 2.6e-3).unwrap();
+        let twin = coarse_twin(&[a, b], 2.6e-3, &Default::default()).unwrap();
         let l = line(&twin[0]);
         assert!(l.contains(&pts[50]) && l.contains(&pts[30]));
         let j = twin[0].j.as_ref().unwrap();
@@ -2392,6 +2417,14 @@ mod twin_tests {
     }
     #[test]
     fn a_block_with_nothing_to_simplify_has_no_twin() {
-        assert!(coarse_twin(&[way(1, vec![[0.0, 0.0], [1.0, 1.0]], None)], 2.6e-3).is_none());
+        assert!(coarse_twin(&[way(1, vec![[0.0, 0.0], [1.0, 1.0]], None)], 2.6e-3, &Default::default()).is_none());
+    }
+    #[test]
+    fn a_point_where_a_line_of_another_block_ends_stays() {
+        let pts = wiggly();
+        let ends = super::line_ends(&[way(2, vec![[0.05, 0.05], pts[70]], None)]);
+        let l = line(&coarse_twin(&[way(1, pts.clone(), None)], 2.6e-3, &ends).unwrap()[0]).clone();
+        assert!(l.contains(&pts[70]));
+        assert!(l.len() < 6, "{} points", l.len());
     }
 }
