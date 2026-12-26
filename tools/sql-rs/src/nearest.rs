@@ -48,7 +48,7 @@ fn read(e: &'static Engine, tag: &Tag, what: &str, b: [f64; 4], found: &mut impl
     if let Some((a, b, c, d)) = need {
         let bbox = [a as f64 * size, b as f64 * size, (c + 1) as f64 * size, (d + 1) as f64 * size];
         let mut into: HashMap<(i64, i64), Vec<Row>> = HashMap::new();
-        for r in e.data()?.query(std::slice::from_ref(tag), Area { bbox, outline: None, ring: false }, bbox)? {
+        for r in e.data()?.query(std::slice::from_ref(tag), Area { bbox: Area::round(bbox), outline: None, ring: false }, bbox)? {
             into.entry((at(r.x as f64 / 1e7), at(r.y as f64 / 1e7))).or_default().push(r);
         }
         for x in a..=c {

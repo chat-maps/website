@@ -14,7 +14,7 @@ use crate::shapes::{list, metres, num, Place, Shape as Any};
 use crate::places::Index as Places;
 use crate::tiledec::{self, Geom, Links};
 use crate::tiles::{plain, Area, Data, Row, Tag, Want};
-use crate::vtab::{binary, bounds, caught, each_in, result_error, result_said, result_text, take_in, text, Bounds, Ctx, Value, EQ, HAS_TAG, INTERSECTS, WITHIN};
+use crate::vtab::{binary, bounds, with_number, caught, each_in, result_error, result_said, result_text, take_in, text, Bounds, Ctx, Value, EQ, HAS_TAG, INTERSECTS, WITHIN};
 use crate::junctions::Junctions;
 use crate::named::Which;
 use crate::nearest::Nearest;
@@ -298,7 +298,7 @@ impl Engine {
             return Ok(None);
         }
         let (b, o) = self.within(bbox, place.as_deref())?;
-        let scan = Scan::new(self.data()?, tags.to_vec(), by.clone(), Area { bbox: b, outline: o, ring: false }, b)?;
+        let scan = Scan::new(self.data()?, tags.to_vec(), by.clone(), Area { bbox: Area::round(b), outline: o, ring: false }, b)?;
         Ok(scan.map(|s| {
             self.scanned.lock().unwrap().push((key.clone(), false));
             (s, key)
@@ -317,7 +317,7 @@ impl Engine {
             return Ok(Some(f));
         }
         let (b, o) = self.within(bbox, place.as_deref())?;
-        let bbox = self.data()?.had_of(b);
+        let bbox = self.data()?.had_of(Area::round(b));
         if bbox[0] > bbox[2] || bbox[1] > bbox[3] {
             return Ok(None);
         }
@@ -378,7 +378,7 @@ impl Engine {
         let to = key.3.as_deref().map(|p| self.outline(p).map_err(|e| e.replacen("within:", "intersects:", 1))).transpose()?;
         let area = match &to {
             Some(t) => Area { bbox: t.bbox, outline: Some(t.clone()), ring: true },
-            None => Area { bbox: b, outline: o.clone(), ring: false },
+            None => Area { bbox: Area::round(b), outline: o.clone(), ring: false },
         };
         let mut rows = self.data()?.query(&key.0, area, b)?;
         if let Some(o) = &o {
@@ -635,7 +635,8 @@ impl crate::vtab::Table for Pois {
     fn takes(self, _: c_int) -> bool {
         true
     }
-    /// t a tag (_tag =), T an in of them, h has_tag, w within, i intersects, and Bounds'.
+    /// t a tag (_tag =), T an in of them, h has_tag, w within, i intersects, and Bounds' (with a
+    /// number as written, all there is to test: a query of no more wants no row's point).
     unsafe fn plan(self, e: &'static Engine, info: *mut ffi::sqlite3_index_info) -> String {
         let ii = &mut *info;
         let mut plan = String::new();
@@ -650,7 +651,18 @@ impl crate::vtab::Table for Pois {
             }
             let op = c.op as c_int;
             let ((up, down), eq) = (bounds(op), op == EQ);
+            let past = op == ffi::SQLITE_INDEX_CONSTRAINT_GT as c_int || op == ffi::SQLITE_INDEX_CONSTRAINT_LT as c_int;
             let (l, ours) = match c.iColumn {
+                LON | LAT if (up || down) && with_number(info, i) => (match (c.iColumn, up, past) {
+                    (LON, true, false) => 'x',
+                    (LON, true, _) => 'a',
+                    (LON, _, false) => 'X',
+                    (LON, ..) => 'A',
+                    (_, true, false) => 'y',
+                    (_, true, _) => 'b',
+                    (_, _, false) => 'Y',
+                    _ => 'B',
+                }, true),
                 _ if op == LIMIT => if limited { ('l', false) } else { continue },
                 _ if op == OFFSET => if limited { ('k', false) } else { continue },
                 LON if up || (eq && !plan.contains('x')) => ('x', false),
@@ -673,7 +685,7 @@ impl crate::vtab::Table for Pois {
             u.omit = ours as u8;
         }
         let tag = plan.contains(['t', 'T', 'h']);
-        let place = plan.contains(['w', 'i', 'x', 'X', 'y', 'Y']);
+        let place = plan.contains(['w', 'i', 'x', 'X', 'y', 'Y', 'a', 'A', 'b', 'B']);
         // (By its id: only with no place, whose rows are read once for a join's every id.)
         if !place && plan.contains(['o', 'O']) {
             ii.estimatedCost = 10.0;

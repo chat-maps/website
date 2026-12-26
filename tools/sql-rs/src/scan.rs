@@ -53,7 +53,7 @@ struct Part {
     made: Made,
 }
 const SHARDS: usize = 64;
-/// Cells in from a tile's edge that are sure to be in it (its box is rounded, and a label's point).
+/// Cells in from a box's edge that are sure to be in it (a tile's is rounded, and a label's point).
 const EDGE: i64 = 8;
 
 impl Part {
@@ -187,13 +187,23 @@ impl Reader {
         p
     }
 
-    /// If all of a tile is wanted: its cells, but for those at its edge.
+    /// If all of a tile is wanted: a box of cells that are, wider than the tile where what's round
+    /// it is wanted too (a shape reaches past its tile), but for those at the edge of what is.
     fn inside(&self, b: &[f64; 4]) -> Option<[i64; 4]> {
-        let within = |a: &[f64; 4]| b[0] >= a[0] && b[1] >= a[1] && b[2] <= a[2] && b[3] <= a[3];
-        if !within(&self.area.bbox) || !within(&self.points) || !self.area.outline.as_ref().is_none_or(|o| o.holds(b)) {
+        let (a, p) = (&self.area.bbox, &self.points);
+        let most = [a[0].max(p[0]), a[1].max(p[1]), a[2].min(p[2]), a[3].min(p[3])];
+        if b[0] < most[0] || b[1] < most[1] || b[2] > most[2] || b[3] > most[3] {
             return None;
         }
-        let ((w, s), (e, n)) = (geometry::cell(&[b[0], b[1]]), geometry::cell(&[b[2], b[3]]));
+        let safe = match &self.area.outline {
+            None => most,
+            Some(o) => {
+                let (w, h) = (b[2] - b[0], b[3] - b[1]);
+                let wide = [(b[0] - w).max(most[0]), (b[1] - h).max(most[1]), (b[2] + w).min(most[2]), (b[3] + h).min(most[3])];
+                [wide, *b].into_iter().find(|b| o.holds(b))?
+            }
+        };
+        let ((w, s), (e, n)) = (geometry::cell(&[safe[0], safe[1]]), geometry::cell(&[safe[2], safe[3]]));
         Some([w + EDGE, s + EDGE, e - EDGE, n - EDGE])
     }
 
