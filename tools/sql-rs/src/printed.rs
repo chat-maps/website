@@ -54,8 +54,18 @@ impl<W: Write> Rows for Printer<W> {
         self.columns = columns.to_vec();
         (self.held, self.cols, self.headed, self.rows) = (Vec::new(), None, false, 0);
     }
-    fn row(&mut self, r: Vec<Value>) -> bool {
+    fn row(&mut self, mut r: Vec<Value>) -> bool {
         self.rows += 1;
+        // (No more of a value than could be shown: a country's shape is megabytes.)
+        if let (Format::Table, Some(wide)) = (self.format, self.wide) {
+            for v in &mut r {
+                if let Value::Text(s) = v {
+                    if let Some((at, _)) = s.char_indices().nth(4 * (wide + LEAST)) {
+                        *s = s[..at].into();
+                    }
+                }
+            }
+        }
         if self.format == Format::Geojson || self.format == Format::Table && self.cols.is_none() {
             self.held.push(r);
             if self.format == Format::Table && self.held.len() >= MEASURED {
@@ -332,6 +342,8 @@ mod tests {
         assert_eq!(printed(Format::Table, None, &cols, rows()), ("osm     name           n\n──────  ──────────  ────\nn1      東京タワー     5\nw12345  a  [31mb\nr7                  12.5\n".into(), false));
         let (s, cut) = printed(Format::Table, Some(40), &["osm", "tags"], vec![vec![t("w1234567890"), t(&"東".repeat(50))]]);
         assert!(cut && s.lines().all(|l| l.width() <= 40) && s.contains("w1234567890  東") && s.contains("東…"), "{s}");
+        let (s, cut) = printed(Format::Table, Some(40), &["x"], vec![vec![t(&"é".repeat(1 << 20))]]);
+        assert!(cut && s.ends_with(&format!("\n{}…\n", "é".repeat(39))));
         // (Past those measured, a wider value is cut to what was.)
         let many: Vec<_> = (0..MEASURED + 5).map(|i| vec![t(if i < MEASURED { "ab" } else { "abcdef" })]).collect();
         let (s, cut) = printed(Format::Table, None, &["x"], many);
