@@ -46,8 +46,8 @@ fn points(g: &Geom) -> (usize, usize) {
     }
 }
 /// A record whose huge shape the reader reads apart (#856): its area as an "@size" tag,
-/// whole m², so pois' size_m2 needs no shape. Only an area's: a
-/// line's size_m2 is its box's, as ever.
+/// whole m², so pois' area(shape) needs no shape. Only an area's: a
+/// line's size is its box's, as ever.
 pub fn size_tag(tags: &mut Vec<(String, String)>, g: Option<&Geom>) {
     if let Some(g @ (Geom::Polygon(_) | Geom::MultiPolygon(_))) = g {
         if !tags.iter().any(|(k, _)| k == "@size") {

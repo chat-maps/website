@@ -4,7 +4,7 @@
 //! twice again, till it has k in the circle: then no other is nearer.
 use crate::geometry::Pt;
 use crate::shapes::{metres, R, RAD};
-use crate::table::{point_of, pois_column, Engine, AREA, SIZE};
+use crate::table::{point_of, pois_column, Engine, AREA};
 use crate::tiles::{Area, Row, Tag, Want};
 use crate::vtab::{result_said, text, Ctx, Value, EQ};
 use crate::Res;
@@ -99,7 +99,7 @@ impl crate::vtab::Table for Nearest {
         c"nearest"
     }
     fn schema(self) -> &'static CStr {
-        c"CREATE TABLE x(name TEXT, osm TEXT, tags TEXT, popularity INTEGER, lon REAL, lat REAL, geom TEXT, shape TEXT, members TEXT, parents TEXT, junctions TEXT, distance REAL, what HIDDEN, near HIDDEN, k HIDDEN, metres HIDDEN, size_m2 REAL HIDDEN, _area HIDDEN)"
+        c"CREATE TABLE x(name TEXT, osm TEXT, tags TEXT, popularity INTEGER, lon REAL, lat REAL, geom TEXT, shape TEXT, members TEXT, parents TEXT, junctions TEXT, distance REAL, what HIDDEN, near HIDDEN, k HIDDEN, metres HIDDEN, _area HIDDEN)"
     }
     fn takes(self, _: c_int) -> bool {
         false
@@ -201,10 +201,9 @@ impl crate::vtab::Table for Nearest {
             a @ (1 | 2) => result_said(ctx, c.args[a as usize - 1].as_deref().unwrap_or("")),
             3 => ffi::sqlite3_result_int64(ctx, c.k),
             4 => ffi::sqlite3_result_double(ctx, c.most),
-            // (As pois has them. After the arguments: SQLite gives those to the hidden ones, in order.)
-            5 => pois_column(e, r, ctx, SIZE)?,
-            6 => pois_column(e, r, ctx, AREA)?,
-            _ => pois_column(e, r, ctx, if col < SIZE { col } else { col + 1 })?,
+            // (After the arguments: SQLite gives those to the hidden ones, in order.)
+            5 => pois_column(e, r, ctx, AREA)?,
+            _ => pois_column(e, r, ctx, col)?,
         }
         Ok(())
     }

@@ -21,7 +21,7 @@ select * from junctions where tags ->> 'highway' = 'residential'
 
 select name, osm, distance from nearest('amenity=cafe', '{"type":"Point","coordinates":[-80.52,43.46]}', 5)
 
--- differs: size_m2 is hidden, so not in * (#1208)
+-- differs: no size_m2 (#1208)
 select * from nearest('amenity=library', '{"type":"Point","coordinates":[-80.52,43.46]}', 1, 5000)
 
 select name, osm, distance from nearest('shop=%', '{"type":"Point","coordinates":[-80.52,43.465]}', 12, 1500) order by distance

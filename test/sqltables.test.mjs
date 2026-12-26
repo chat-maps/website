@@ -57,7 +57,7 @@ before(async () => {
 after(async () => { await sql?.close(); build?.close(); });
 const rows = async (q, params) => (await sql.query(q, { params, budget: 100 })).rows;
 // A query, and the same of the rows copied (each table's name as `x`_copy).
-const COPIES = `create temp table pois_copy as select osm, name, tags, popularity, size_m2, lon, lat, geom, shape from pois where ${BOX}; create temp table junctions_copy as select * from junctions where ${BOX}; `;
+const COPIES = `create temp table pois_copy as select osm, name, tags, popularity, lon, lat, geom, shape from pois where ${BOX}; create temp table junctions_copy as select * from junctions where ${BOX}; `;
 async function same(q, { params, some = true } = {}) {
   const got = await rows(q, params), want = await rows(COPIES + q.replace(/\b(from|join|,) (pois|junctions)\b/g, "$1 $2_copy"), params);
   assert.deepEqual(got, want, q);
@@ -117,7 +117,7 @@ test("a join by distance: SQLite's pairs, read by a circle or in a place (#1211)
     await same(`select a.osm from pois a where ${of("a")} and not exists (select 1 from pois b where ${of("b")} and b.osm <> a.osm and dwithin(a.geom, b.geom, ${m})) order by 1`, { some: m < 900 });
   }
   // (The first of those near each, in an order, with and without a place.)
-  for (const by of ["b.popularity desc", "b.size_m2 desc", "b.size_m2"]) for (const place of ["", ` and ${PLACE.replace("geom", "b.geom")}`]) {
+  for (const by of ["b.popularity desc", "area(b.shape) desc", "area(b.shape)"]) for (const place of ["", ` and ${PLACE.replace("geom", "b.geom")}`]) {
     await same(`select a.osm, (select ${by.split(" ")[0]} from pois b where ${of("b")}${place} and dwithin(a.geom, b.geom, 5000) order by ${by} limit 1) from pois a where ${of("a")} order by 1`);
   }
   await assert.rejects(rows(`select count(*) from pois where ${PLACE.replace("geom", "shape")} and ${BOX}`), /within\(geom, .*intersects\(shape, /);
@@ -177,26 +177,26 @@ test("joins: as SQLite's, whatever the inner table's asked by", async () => {
   ]) await same(q);
 });
 
-test("biggest and most popular first: as every row sorted", async () => {
-  for (const cond of [`tags ->> 'natural' = 'water'`, `tags ->> 'amenity' in ('cafe', 'library')`, `(tags ->> 'amenity' = 'townhall' or tags ->> 'leisure' = 'park')`, `tags ->> 'leisure' is not null`]) for (const by of ["size_m2", "popularity"]) for (const n of [3, 25]) {
-    const q = (from) => `select ${by} from ${from} where ${cond} order by ${by} desc limit ${n}`;
-    assert.deepEqual(await rows(q("pois")), await rows(COPIES + q("pois_copy")), `${cond}, ${by}`);
-    await same(`select ${by} from pois where ${cond} and ${BOX} order by ${by} desc limit ${n}`, { some: by === "size_m2" });
+test("most popular first: as every row sorted", async () => {
+  for (const cond of [`tags ->> 'natural' = 'water'`, `tags ->> 'amenity' in ('cafe', 'library')`, `(tags ->> 'amenity' = 'townhall' or tags ->> 'leisure' = 'park')`, `tags ->> 'leisure' is not null`]) for (const n of [3, 25]) {
+    const q = (from) => `select popularity from ${from} where ${cond} order by popularity desc limit ${n}`;
+    assert.deepEqual(await rows(q("pois")), await rows(COPIES + q("pois_copy")), cond);
+    await same(`select popularity from pois where ${cond} and ${BOX} order by popularity desc limit ${n}`, { some: false });
   }
-  assert.deepEqual(await rows("select osm from pois where tags ->> 'natural' = 'water' order by size_m2 desc limit 1"), [["w9001"]]);
 });
 
-test("size_m2: not among a row's columns, but there for a query that names it (#1208)", async () => {
+test("a row's columns, a nearest's the same and its distance; no size_m2, but names' (#1208)", async () => {
   const near = `nearest('natural=water', (select geom from pois where osm = 'w9001'), 1, 50)`;
   const [p, n] = await Promise.all(["pois where osm = 'w9001'", near].map((t) => sql.query(`select * from ${t}`)));
   assert.deepEqual(p.columns, ["name", "osm", "tags", "popularity", "lon", "lat", "geom", "shape", "members", "parents", "junctions"]);
   assert.deepEqual(n.columns, [...p.columns, "distance"]);
   assert.deepEqual(n.rows, [[...p.rows[0], 0]]);
-  const of = "size_m2, area(shape), osm, lon";
+  const of = "area(shape), osm, lon, popularity, shape, parents";
   const [row] = await rows(`select ${of} from pois where osm = 'w9001'`);
-  assert.ok(row[0] > 1e6 && row[1] > 1e6);
+  assert.ok(row[0] > 1e6);
   assert.deepEqual(await rows(`select ${of} from ${near}`), [row]);
-  assert.deepEqual(await rows(`select n.size_m2 from pois p join ${near.replace(/\(select.*?\)/, "p.geom")} n where p.osm = 'w9001'`), [[row[0]]]);
+  assert.deepEqual(await rows(`select area(n.shape) from pois p join ${near.replace(/\(select.*?\)/, "p.geom")} n where p.osm = 'w9001'`), [[row[0]]]);
+  for (const q of ["select size_m2 from pois where osm = 'w9001'", `select size_m2 from ${near}`, `select tags ->> 'natural', sum(size_m2) from pois where ${BOX} group by 1`]) await assert.rejects(rows(q), /no such column: size_m2/);
 });
 
 // (Of a huge shape the build's own, in whole m², #1208.)
@@ -210,8 +210,8 @@ test("biggest first by area(shape): as each shape measured and sorted; a line's 
     for (const end of [`order by area(shape) desc limit ${n}`, `order by a desc limit ${n}`, `and area(shape) > 500 order by a desc limit ${n}`, "order by a"]) near(await rows(q("pois", end)), await rows(COPIES + q("pois_copy", end)), q("pois", end));
   }
   assert.deepEqual(await rows("select osm from pois where tags ->> 'natural' = 'water' order by area(shape) desc limit 1"), [["w9001"]]);
-  const [[boxed, area]] = await rows(`select max(size_m2), max(area(shape)) from pois where tags ->> 'highway' = 'primary' and json_extract(shape, '$.type') = 'LineString' and ${BOX}`);
-  assert.ok(boxed > 0 && area === 0, `${boxed}, ${area}`);
+  const [[n, area]] = await rows(`select count(*), max(area(shape)) from pois where tags ->> 'highway' = 'primary' and json_extract(shape, '$.type') = 'LineString' and ${BOX}`);
+  assert.ok(n > 0 && area === 0, `${n}, ${area}`);
 });
 
 test("a row's point, size, popularity and shape", async () => {
@@ -227,11 +227,11 @@ test("a row's point, size, popularity and shape", async () => {
   }
   assert.deepEqual(await one("r7", "shape"), [null]);
   // Its area, a huge one's the same before its shape is read as after; a node's, 0.
-  const [size, area] = await one("w9001", "size_m2, area(shape)"), real = geometryArea({ type: "Polygon", coordinates: [lake] });
-  assert.ok(Math.abs(size - real) / real < 1e-3 && Math.abs(area - real) / real < 1e-3, `${size}, ${area}, ${real}`);
-  assert.deepEqual(await one("w9001", "size_m2"), [size]);
+  const [area] = await one("w9001", "area(shape)"), real = geometryArea({ type: "Polygon", coordinates: [lake] });
+  assert.ok(Math.abs(area - real) / real < 1e-3, `${area}, ${real}`);
   assert.equal(JSON.parse((await one("w9001", "shape"))[0]).coordinates[0].length, 4001);
-  assert.deepEqual(await one("n2", "size_m2, shape"), [0, (await one("n2", "geom"))[0]]);
+  assert.deepEqual(await one("w9001", "area(shape)"), [area]);
+  assert.deepEqual(await one("n2", "area(shape), shape"), [0, (await one("n2", "geom"))[0]]);
   // Popularity: its wikidata's rank, 10 · log10 of its views; none, 0. (Not in its tags.)
   const all = await rows(`select tags ->> 'wikidata', popularity, tags from pois where tags ->> 'amenity' is not null and ${BOX}`);
   assert.ok(all.some(([q]) => q) && all.every(([q, p]) => p === (q ? Math.round(10 * Math.log10(10 + q.slice(1) ** 2)) : 0)), JSON.stringify(all.slice(0, 9)));

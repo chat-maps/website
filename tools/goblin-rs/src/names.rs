@@ -941,7 +941,7 @@ fn rows_of(chunks: &[Tile]) -> Rows {
                 r.p.or_else(|| label_of(g)).unwrap_or([(w + e) / 2.0, (s + n) / 2.0])
             }
         };
-        // An area's m², pois' size_m2 (tiledec size_of, #857): its outline's, or the build's
+        // An area's m², pois' size (tiledec size_of, #857): its outline's, or the build's
         // for a huge shape ("@size", read apart) or a lake it keeps no outline of (ca). Not
         // its box's: a long thin lake isn't its box. A line's, a point's: 0.
         let m2 = if g.is_some_and(|g| g.is_polygon()) || r.ca.is_some() || get("@size").is_some() { tiledec::size_of(tile, r) } else { 0.0 };

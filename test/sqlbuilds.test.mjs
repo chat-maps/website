@@ -130,7 +130,7 @@ test("outlines: a huge shape only handed back is its outline, whose it is said; 
     assert.ok(got.files.some((f) => /outlines/.test(f)), q);
   }
   // (Among others, sorted: its own row and column, and theirs as they are.)
-  const all = `select * from pois where ${box} order by size_m2 desc, osm`;
+  const all = `select * from pois where ${box} order by area(shape) desc, osm`;
   const [some, whole] = [await asked(all), await reads(all)], k = whole.columns.indexOf("shape");
   assert.ok(whole.rows.length > 1);
   assert.deepEqual(some.coarse.map((c) => [c.osm, c.col, some.rows[c.row][1]]), [["w9001", k, "w9001"]]);

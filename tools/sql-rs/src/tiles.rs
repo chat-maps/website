@@ -266,9 +266,9 @@ impl Row {
     pub fn fits(&self, bbox: &[f64; 4], points: &[f64; 4]) -> bool {
         box_of(self.rec()).is_some_and(|b| Row::placed(&(self.x, self.y, b), bbox, points))
     }
-    /// Its size_m2, and whether that's it: else at most it, its shape to be read to say.
-    pub fn size_at_most(&self) -> (f64, bool) {
-        (jsmath::round(tiledec::size_of(&self.tile, self.rec())), self.huge.is_none() || self.tile.get(self.rec(), "@size").is_some())
+    /// What its area is at most, its shape not read.
+    pub fn size_at_most(&self) -> f64 {
+        jsmath::round(tiledec::size_of(&self.tile, self.rec()))
     }
     pub fn rec(&self) -> &Rec {
         &self.tile.recs[self.at]
