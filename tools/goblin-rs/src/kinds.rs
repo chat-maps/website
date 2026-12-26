@@ -53,7 +53,6 @@ use serde_json::{Map, Value};
 use std::collections::{HashMap, HashSet};
 use std::fs::File;
 use std::io::{BufReader, BufWriter, Read, Write};
-use std::os::unix::fs::FileExt;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{LazyLock, Mutex};
 
@@ -531,18 +530,20 @@ fn split(c: &Ctx, ext: &str, k: usize, out: &mut HashMap<u64, Vec<u8>>, sizes: &
 
 // ---------- kindtree.mjs ----------
 
-#[derive(Clone, PartialEq)]
-enum V {
-    S(Box<str>),
+/// (Its strings borrowed, from sums.tmp mapped or what it's made of: a summary decoded or
+/// merged copies none.)
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+enum V<'a> {
+    S(&'a str),
     T,
     N,
 }
 /// A summary's entry: [value, types, themes, named types, named themes].
-#[derive(Clone)]
-struct E(V, [u32; 4]);
+#[derive(Clone, Copy)]
+struct E<'a>(V<'a>, [u32; 4]);
 /// [types, themes, { key: entries }], its keys in a JS object's order.
 #[derive(Clone)]
-struct Summary(u32, u32, Vec<(Box<str>, Vec<E>)>);
+struct Summary<'a>(u32, u32, Vec<(&'a str, Vec<E<'a>>)>);
 
 fn entries_json(out: &mut String, es: &[E]) {
     out.push('[');
@@ -558,14 +559,23 @@ fn entries_json(out: &mut String, es: &[E]) {
         }
         let n = if a[2] == a[0] && a[3] == a[1] { 2 } else { 4 };
         for x in &a[..n] {
-            out.push_str(&format!(",{x}"));
+            out.push(',');
+            json::int(out, *x as u64);
         }
         out.push(']');
     }
     out.push(']');
 }
+/// Its types and themes, and the brace its keys follow.
+fn summary_start(out: &mut String, s: &Summary) {
+    out.push('[');
+    json::int(out, s.0 as u64);
+    out.push(',');
+    json::int(out, s.1 as u64);
+    out.push_str(",{");
+}
 fn summary_json(out: &mut String, s: &Summary) {
-    out.push_str(&format!("[{},{},{{", s.0, s.1));
+    summary_start(out, s);
     for (i, (k, es)) in s.2.iter().enumerate() {
         if i > 0 {
             out.push(',');
@@ -583,8 +593,8 @@ fn compact_json(out: &mut String, s: &Summary, rest: bool) {
     let s = if rest {
         with = s.clone();
         for k in COPY_KEYS {
-            if !s.2.iter().any(|(x, _)| **x == *k) {
-                with.2.push((k.into(), vec![E(V::N, [s.0, s.1, s.0, s.1])]));
+            if !s.2.iter().any(|(x, _)| *x == k) {
+                with.2.push((k, vec![E(V::N, [s.0, s.1, s.0, s.1])]));
             }
         }
         &with
@@ -596,9 +606,11 @@ fn compact_json(out: &mut String, s: &Summary, rest: bool) {
     let unlisted = |k: &str, es: &[E]| rest && !COPY_KEYS.contains(&k) && es.iter().all(|e| !matches!(e.0, V::S(_)));
     let mut some = [0u32; 4];
     let mut any = false;
-    let mut same: Vec<(String, Vec<&str>)> = Vec::new();
-    let mut at: HashMap<String, usize> = HashMap::new();
-    let mut js: Vec<Option<String>> = Vec::new();
+    // Each key's entries' JSON, one after another; the keys of one JSON, a group: where its is,
+    // and how many they are. Each key's group (none: unlisted).
+    let mut js = String::new();
+    let mut same: Vec<(std::ops::Range<usize>, usize)> = Vec::new();
+    let mut of: Vec<Option<usize>> = Vec::with_capacity(s.2.len());
     for (k, es) in &s.2 {
         if unlisted(k, es) {
             any = true;
@@ -609,51 +621,55 @@ fn compact_json(out: &mut String, s: &Summary, rest: bool) {
                     }
                 }
             }
-            js.push(None);
+            of.push(None);
             continue;
         }
-        let mut j = String::new();
-        entries_json(&mut j, es);
-        match at.get(&j) {
-            Some(&i) => same[i].1.push(k),
-            None => {
-                at.insert(j.clone(), same.len());
-                same.push((j.clone(), vec![k]));
+        let at = js.len();
+        entries_json(&mut js, es);
+        let g = match same.iter().position(|(r, _)| js[r.clone()] == js[at..]) {
+            Some(g) => {
+                js.truncate(at);
+                g
             }
-        }
-        js.push(Some(j));
+            None => {
+                same.push((at..js.len(), 0));
+                same.len() - 1
+            }
+        };
+        same[g].1 += 1;
+        of.push(Some(g));
     }
-    out.push_str(&format!("[{},{},{{", s.0, s.1));
+    summary_start(out, s);
     let mut first = true;
-    for ((k, _), j) in s.2.iter().zip(&js) {
-        let Some(j) = j else { continue };
-        if same[at[j]].1.len() == 1 {
+    for ((k, _), g) in s.2.iter().zip(&of) {
+        let Some(g) = *g else { continue };
+        if same[g].1 == 1 {
             if !first {
                 out.push(',');
             }
             first = false;
             json::string(out, k);
             out.push(':');
-            out.push_str(j);
+            out.push_str(&js[same[g].0.clone()]);
         }
     }
     out.push_str("},[");
     let mut first = true;
-    for (j, keys) in &same {
-        if keys.len() > 1 {
+    for (g, (j, n)) in same.iter().enumerate() {
+        if *n > 1 {
             if !first {
                 out.push(',');
             }
             first = false;
             out.push_str("[[");
-            for (i, k) in keys.iter().enumerate() {
+            for (i, ((k, _), _)) in s.2.iter().zip(&of).filter(|(_, o)| **o == Some(g)).enumerate() {
                 if i > 0 {
                     out.push(',');
                 }
                 json::string(out, k);
             }
             out.push_str("],");
-            out.push_str(j);
+            out.push_str(&js[j.clone()]);
             out.push(']');
         }
     }
@@ -670,43 +686,38 @@ fn compact_json(out: &mut String, s: &Summary, rest: bool) {
     out.push(']');
 }
 
-/// summaryOf(headOf(records).probes).
-fn summary_of(head: &Value) -> Summary {
+/// A head's columns, each its key and its entries.
+fn head_columns(head: &Value) -> Vec<(String, Value)> {
+    crate::columns::columns_of(head).into_iter().map(|(k, j)| (k, serde_json::from_str(&j).unwrap())).collect()
+}
+/// summaryOf(headOf(records).probes): cols, head_columns'.
+fn summary_of<'a>(head: &Value, cols: &'a [(String, Value)]) -> Summary<'a> {
     let (mut types, mut themes) = (0u32, 0u32);
     for p in head["probes"].as_array().unwrap() {
         types |= p[2].as_u64().unwrap() as u32;
         themes |= p[3].as_u64().unwrap() as u32;
     }
-    let cols = crate::columns::columns_of(head)
-        .into_iter()
-        .map(|(k, j)| {
-            let v: Value = serde_json::from_str(&j).unwrap();
-            let es = v
-                .as_array()
-                .unwrap()
-                .iter()
-                .map(|e| {
-                    let e = e.as_array().unwrap();
-                    let v = match &e[0] {
-                        Value::String(s) => V::S(s.as_str().into()),
-                        Value::Bool(true) => V::T,
-                        _ => V::N,
-                    };
-                    let n = |i: usize| e[i].as_u64().unwrap() as u32;
-                    E(v, if e.len() > 3 { [n(1), n(2), n(3), n(4)] } else { [n(1), n(2), n(1), n(2)] })
-                })
-                .collect();
-            (k.into(), es)
-        })
-        .collect();
-    Summary(types, themes, cols)
+    Summary(types, themes, cols.iter().map(|(k, es)| (k.as_str(), entries_of(es))).collect())
+}
+/// A key's entries, from their JSON (entries_json).
+fn entries_of(es: &Value) -> Vec<E<'_>> {
+    es.as_array().unwrap().iter().map(|e| {
+        let e = e.as_array().unwrap();
+        let v = match &e[0] {
+            Value::String(s) => V::S(s),
+            Value::Bool(true) => V::T,
+            _ => V::N,
+        };
+        let n = |i: usize| e[i].as_u64().unwrap() as u32;
+        E(v, if e.len() > 3 { [n(1), n(2), n(3), n(4)] } else { [n(1), n(2), n(1), n(2)] })
+    }).collect()
 }
 
 /// kindtree.mjs merged.
-fn merged(list: &[&Summary], cap: usize) -> Summary {
+fn merged<'a>(list: &[&Summary<'a>], cap: usize) -> Summary<'a> {
     let (mut types, mut themes) = (0, 0);
-    let mut keys: Vec<&str> = Vec::new();
-    let mut seen: HashSet<&str> = HashSet::new();
+    let mut keys: Vec<&'a str> = Vec::new();
+    let mut seen: FxHashSet<&str> = FxHashSet::default();
     for s in list {
         types |= s.0;
         themes |= s.1;
@@ -717,14 +728,25 @@ fn merged(list: &[&Summary], cap: usize) -> Summary {
         }
     }
     keys.sort_by(|a, b| js_cmp(a, b));
-    let mut cols: Vec<(Box<str>, Vec<E>)> = Vec::new();
+    let mut cols: Vec<(&'a str, Vec<E<'a>>)> = Vec::new();
+    // (Each one's keys are mostly in the order asked for: where its next is, looked at first.)
+    let mut next = vec![0usize; list.len()];
+    let mut at: FxHashMap<V, usize> = FxHashMap::default();
     for k in json::key_order(keys.iter().copied()) {
         let mut m: Vec<E> = Vec::new();
-        let mut add = |v: &V, a: [u32; 4]| {
-            let e = match m.iter_mut().position(|e| &e.0 == v) {
+        at.clear();
+        let mut add = |v: &V<'a>, a: [u32; 4]| {
+            // (Looked for among them, or past a few, in their places.)
+            let found = if m.len() <= 8 { m.iter().position(|e| &e.0 == v) } else { at.get(v).copied() };
+            let e = match found {
                 Some(i) => &mut m[i],
                 None => {
-                    m.push(E(v.clone(), [0; 4]));
+                    m.push(E(*v, [0; 4]));
+                    if m.len() == 9 {
+                        at.extend(m.iter().enumerate().map(|(i, e)| (e.0, i)));
+                    } else if m.len() > 9 {
+                        at.insert(*v, m.len() - 1);
+                    }
                     m.last_mut().unwrap()
                 }
             };
@@ -732,8 +754,9 @@ fn merged(list: &[&Summary], cap: usize) -> Summary {
                 e.1[i] |= a[i];
             }
         };
-        for s in list {
-            match s.2.iter().find(|(c, _)| **c == *k) {
+        for (s, next) in list.iter().zip(&mut next) {
+            let at = if s.2.get(*next).is_some_and(|c| c.0 == k) { Some(*next) } else { s.2.iter().position(|c| c.0 == k) };
+            match at.map(|i| { *next = i + 1; &s.2[i] }) {
                 Some((_, es)) => es.iter().for_each(|e| add(&e.0, e.1)),
                 None => add(&V::N, [s.0, s.1, s.0, s.1]),
             }
@@ -751,7 +774,7 @@ fn merged(list: &[&Summary], cap: usize) -> Summary {
             });
             m.push(some);
         }
-        cols.push((k.into(), m));
+        cols.push((k, m));
     }
     Summary(types, themes, cols)
 }
@@ -786,13 +809,13 @@ fn outline_steps(list: &mut [Value]) {
 
 /// A ref: [bbox, at, length, summary, level, big(, base, dirBase(, names))].
 #[derive(Clone)]
-struct Ref {
+struct Ref<'a> {
     bx: [f64; 4],
     at: u64,
     len: u64,
-    sum: Summary,
+    sum: Summary<'a>,
     level: u32,
-    big: Vec<Value>,
+    big: &'a [Value],
     base: Option<(u64, u64)>,
     /// (kinds.json's tree, version 3: its kinds, [first, last].)
     names: Option<(u32, u32)>,
@@ -809,14 +832,20 @@ fn ref_json(out: &mut String, r: &Ref, written: bool, rest: bool) {
         }
         json::num(out, *v);
     }
-    out.push_str(&format!("],{},{},", r.at, r.len));
+    out.push_str("],");
+    json::int(out, r.at);
+    out.push(',');
+    json::int(out, r.len);
+    out.push(',');
     if written {
         compact_json(out, &r.sum, rest);
     } else {
         summary_json(out, &r.sum);
     }
-    out.push_str(&format!(",{},", r.level));
-    js_json(out, &Value::Array(r.big.clone()));
+    out.push(',');
+    json::int(out, r.level as u64);
+    out.push(',');
+    js_json_list(out, r.big);
     // (Each in its place: as many nulls as it takes. Not in the build's own (unwritten) refs.)
     match r.base {
         Some((a, b)) => out.push_str(&format!(",{a},{b}")),
@@ -847,28 +876,28 @@ struct Stats {
     dir_bytes: u64,
 }
 
-struct Level {
-    refs: Vec<Ref>,
+struct Level<'a> {
+    refs: Vec<Ref<'a>>,
     sizes: Vec<usize>,
     grouped: bool,
 }
 /// kindtree.mjs treeWriter.
-struct Tree<'a, W: FnMut(&[u8]) -> u64> {
-    levels: Vec<Level>,
+struct Tree<'a, 'r, W: FnMut(&[u8]) -> u64> {
+    levels: Vec<Level<'r>>,
     root: usize,
     o: &'a Opts,
     write: W,
 }
 /// A directory piece, as made (Piece::of), before it is written: its bytes, and its ref but
 /// for where it is (at).
-struct Piece {
+struct Piece<'a> {
     bytes: Vec<u8>,
-    r: Ref,
+    r: Ref<'a>,
 }
-impl Piece {
+impl<'a> Piece<'a> {
     /// A piece of these refs: what it is doesn't hang on where it goes, so a tree's lowest
     /// pieces are made on every core (tree_of), then written in order.
-    fn of(list: &[Ref], o: &Opts) -> Piece {
+    fn of(list: &[Ref<'a>], o: &Opts) -> Piece<'a> {
         let mut s = String::from("[");
         for (i, r) in list.iter().enumerate() {
             if i > 0 {
@@ -888,16 +917,16 @@ impl Piece {
         let len = bytes.len() as u64;
         let most = list.iter().map(|r| r.most).max().unwrap();
         let pop = list.iter().map(|r| r.pop).max().unwrap();
-        Piece { bytes, r: Ref { bx: box_of(list.iter().map(|r| &r.bx)), at: 0, len, sum, level, big: Vec::new(), base, names, most, pop } }
+        Piece { bytes, r: Ref { bx: box_of(list.iter().map(|r| &r.bx)), at: 0, len, sum, level, big: &[], base, names, most, pop } }
     }
 }
-impl<W: FnMut(&[u8]) -> u64> Tree<'_, W> {
-    fn piece(&mut self, n: usize, list: Vec<Ref>, stats: &mut Stats) {
+impl<'r, W: FnMut(&[u8]) -> u64> Tree<'_, 'r, W> {
+    fn piece(&mut self, n: usize, list: Vec<Ref<'r>>, stats: &mut Stats) {
         let p = Piece::of(&list, self.o);
         self.place(n, p, stats);
     }
     /// A level-n piece written, and its ref pushed on the level above.
-    fn place(&mut self, n: usize, p: Piece, stats: &mut Stats) {
+    fn place(&mut self, n: usize, p: Piece<'r>, stats: &mut Stats) {
         stats.dir_bytes += p.bytes.len() as u64;
         let at = (self.write)(&p.bytes);
         self.push(n + 1, Ref { at, ..p.r }, stats);
@@ -913,20 +942,19 @@ impl<W: FnMut(&[u8]) -> u64> Tree<'_, W> {
         }
         0
     }
-    fn take(&mut self, n: usize, k: usize) -> Vec<Ref> {
+    fn take(&mut self, n: usize, k: usize) -> Vec<Ref<'r>> {
         let lv = &mut self.levels[n];
         lv.sizes.drain(..k);
         lv.refs.drain(..k).collect()
     }
-    fn push(&mut self, n: usize, r: Ref, stats: &mut Stats) {
+    fn push(&mut self, n: usize, r: Ref<'r>, stats: &mut Stats) {
         if self.levels.len() <= n {
             self.levels.push(Level { refs: Vec::new(), sizes: Vec::new(), grouped: false });
         }
-        let mut s = String::new();
-        ref_json(&mut s, &r, false, false);
+        let size = ref_size(&mut String::new(), &r);
         let lv = &mut self.levels[n];
         lv.refs.push(r);
-        lv.sizes.push(utf16_len(&s));
+        lv.sizes.push(size);
         if lv.refs.len() > self.root {
             lv.grouped = true;
         }
@@ -939,7 +967,7 @@ impl<W: FnMut(&[u8]) -> u64> Tree<'_, W> {
             self.piece(n, list, stats);
         }
     }
-    fn finish(mut self, stats: &mut Stats) -> Vec<Ref> {
+    fn finish(mut self, stats: &mut Stats) -> Vec<Ref<'r>> {
         let mut n = 0;
         loop {
             if n >= self.levels.len() {
@@ -960,64 +988,52 @@ impl<W: FnMut(&[u8]) -> u64> Tree<'_, W> {
         }
     }
 }
-/// A tree over refs: Tree's, its lowest pieces (most of its work: a big kind's, one
-/// core's for minutes on the planet) made on every core. They're cut where
-/// Tree::push and finish would cut them, then written in order and pushed on the level
-/// above as Tree would have, so the same bytes at the same places.
-fn tree_of<W: FnMut(&[u8]) -> u64>(refs: Vec<Ref>, o: &Opts, root: usize, write: W, stats: &mut Stats) -> Vec<Ref> {
-    let mut t = Tree { levels: Vec::new(), root, o, write };
-    if refs.is_empty() {
-        return Vec::new();
+/// A ref's length in its tree, as JSON (kindtree.mjs's), in UTF-16 units. (buf: to write it in.)
+fn ref_size(buf: &mut String, r: &Ref) -> usize {
+    buf.clear();
+    ref_json(buf, r, false, false);
+    utf16_len(buf)
+}
+/// A tree over n refs, each made when asked for: Tree's, its lowest pieces (most of its work: a
+/// big kind's, one core's for minutes on the planet) made on every core, some thousands of refs
+/// at a time (a big kind's all at once were gigabytes). They're cut where Tree::push and
+/// finish would cut them, then written in order and pushed on the level above as Tree would
+/// have, so the same bytes at the same places.
+fn tree_of<'r, W: FnMut(&[u8]) -> u64>(n: usize, get: impl Fn(usize) -> Ref<'r> + Sync, o: &Opts, root: usize, write: W, stats: &mut Stats) -> Vec<Ref<'r>> {
+    if n <= root {
+        return (0..n).map(get).collect();
     }
-    let sizes: Vec<usize> = refs
-        .par_iter()
-        .map(|r| {
-            let mut s = String::new();
-            ref_json(&mut s, r, false, false);
-            utf16_len(&s)
-        })
-        .collect();
-    // (Level 0's pieces, as push and finish cut them: Tree::full's, over what's pending.)
-    let full = |from: usize, to: usize| -> usize {
-        let mut size = 0.0;
-        for (i, &n) in sizes[from..to].iter().enumerate() {
-            size += n as f64;
-            if size >= o.dir && i >= 1 {
-                return i + 1;
+    const AT_ONCE: usize = 4096;
+    let mut t = Tree { levels: vec![Level { refs: Vec::new(), sizes: Vec::new(), grouped: true }], root, o, write };
+    // (The refs not yet in a piece, and their sizes.)
+    let mut held: Vec<(Ref, usize)> = Vec::new();
+    for from in (0..n).step_by(AT_ONCE) {
+        let to = n.min(from + AT_ONCE);
+        held.par_extend((from..to).into_par_iter().map_init(String::new, |buf, i| {
+            let r = get(i);
+            let size = ref_size(buf, &r);
+            (r, size)
+        }));
+        // (Level 0's pieces, as push and finish cut them: Tree::full's; what's left, the last.)
+        let (mut cuts, mut start, mut size) = (Vec::new(), 0usize, 0.0);
+        for (i, (_, n)) in held.iter().enumerate() {
+            size += *n as f64;
+            if size >= o.dir && i > start {
+                cuts.push(start..i + 1);
+                (start, size) = (i + 1, 0.0);
             }
         }
-        0
-    };
-    let (mut cuts, mut from, mut grouped) = (Vec::new(), 0usize, false);
-    for to in 1..=refs.len() {
-        if to - from > root {
-            grouped = true;
+        if to == n && start < held.len() {
+            cuts.push(start..held.len());
+            start = held.len();
         }
-        while grouped {
-            let k = full(from, to);
-            if k == 0 {
-                break;
-            }
-            cuts.push(from..from + k);
-            from += k;
+        let mut rest = held.split_off(start);
+        std::mem::swap(&mut held, &mut rest);
+        let refs: Vec<Ref> = rest.into_iter().map(|(r, _)| r).collect();
+        let pieces: Vec<Piece> = cuts.into_par_iter().map(|c| Piece::of(&refs[c], o)).collect();
+        for p in pieces {
+            t.place(0, p, stats);
         }
-    }
-    if !grouped {
-        return refs;
-    }
-    while from < refs.len() {
-        let k = match full(from, refs.len()) {
-            0 => refs.len() - from,
-            k => k,
-        };
-        cuts.push(from..from + k);
-        from += k;
-    }
-    let pieces: Vec<Piece> = cuts.into_par_iter().map(|c| Piece::of(&refs[c], o)).collect();
-    drop(refs);
-    t.levels.push(Level { refs: Vec::new(), sizes: Vec::new(), grouped: true });
-    for p in pieces {
-        t.place(0, p, stats);
     }
     t.finish(stats)
 }
@@ -1064,21 +1080,21 @@ fn enc_summary(out: &mut Vec<u8>, s: &Summary) {
         }
     }
 }
-fn dec_summary(b: &[u8]) -> Summary {
+fn dec_summary(b: &[u8]) -> Summary<'_> {
     let mut r = crate::bytes::ByteReader::new(b, 0);
-    fn text(r: &mut crate::bytes::ByteReader) -> Box<str> {
+    fn text<'a>(r: &mut crate::bytes::ByteReader, b: &'a [u8]) -> &'a str {
         let n = r.varint() as usize;
         r.p += n;
-        std::str::from_utf8(&r.buf[r.p - n..r.p]).unwrap().into()
+        std::str::from_utf8(&b[r.p - n..r.p]).unwrap()
     }
     let (types, themes) = (r.varint() as u32, r.varint() as u32);
     let cols = (0..r.varint())
         .map(|_| {
-            let k = text(&mut r);
+            let k = text(&mut r, b);
             let es = (0..r.varint())
                 .map(|_| {
                     let v = match r.u8() {
-                        0 => V::S(text(&mut r)),
+                        0 => V::S(text(&mut r, b)),
                         1 => V::T,
                         _ => V::N,
                     };
@@ -1352,7 +1368,8 @@ fn made(list: Vec<Line>, keys: Option<&HashSet<String>>, cap_block: usize, tags:
     let mut head = head_of(&recs, keys, None);
     head.push('}');
     let mut sum = Vec::new();
-    enc_summary(&mut sum, &merged(&[&summary_of(&serde_json::from_str(&head).unwrap())], cap_block));
+    let head: Value = serde_json::from_str(&head).unwrap();
+    enc_summary(&mut sum, &merged(&[&summary_of(&head, &head_columns(&head))], cap_block));
     Made { kind, bx, big, bytes, sum, most, pop, tags }
 }
 
@@ -1771,7 +1788,10 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
     let p = crate::Phase::start("kinds: trees and directories");
     let mut pack = Pack::new(dir, "kinds", part_max);
     let blocks = std::fs::OpenOptions::new().read(true).write(true).open(format!("{tmp}/blocks.tmp")).unwrap(); // (written to: its space given back as it is read)
+    // (Mapped, not read: a summary, wherever it is, with no copy of it.)
     let sums = File::open(format!("{tmp}/sums.tmp")).unwrap();
+    let sums = unsafe { memmap2::Mmap::map(&sums) }.unwrap();
+    let summary = |d: &Done| dec_summary(&sums[d.sum_at as usize..][..d.sum_len as usize]);
     let mut order: Vec<usize> = (0..names.len()).collect();
     order.sort_by(|&a, &b| js_cmp(&names[a], &names[b]));
     let mut all: Vec<Ref> = Vec::new();
@@ -1779,15 +1799,13 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
     let mut tag_blocks: Vec<crate::tagindex::Block> = Vec::new();
     let mut numbers: Vec<Vec<u32>> = vec![Vec::new(); names.len()];
     // (Every block, where it is in the pack, for the cuts' list: write_cut, #1060.)
-    let mut cut_rows: Vec<CutRow> = Vec::new();
+    let mut cut_rows: Vec<CutRow> = Vec::with_capacity(done.iter().map(|d| d.len()).sum());
     // (Each kind's tree on all cores, 256 kinds at a time; their directories held till
     // the pack is written, ~2% of it.)
     let tree = |k: usize| {
         let kind = &kinds[&names[k]];
         let mut stats = Stats::default();
-        // (Each block's place, then its summary read back from sums.tmp: a read apiece,
-        // all over a file the planet's memory doesn't hold, so on every core. One at a
-        // time, a big kind's kept one core waiting on the disk while the rest sat idle.)
+        // (Each block's place; its summary, from sums.tmp, only as its piece is made.)
         let mut ats = Vec::with_capacity(kind.blocks.len());
         let mut at = 0u64;
         for d in &done[k] {
@@ -1796,14 +1814,13 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
             stats.block_bytes += d.len;
             at += d.len;
         }
-        let refs: Vec<Ref> = kind.blocks.par_iter().zip(&done[k]).zip(ats).map(|(((bx, big), d), at)| {
-            let mut b = vec![0u8; d.sum_len as usize];
-            sums.read_exact_at(&mut b, d.sum_at).unwrap();
-            Ref { bx: *bx, at, len: d.len, sum: dec_summary(&b), level: 0, big: big.clone(), base: None, names: None, most: d.most, pop: d.pop }
-        }).collect();
+        let get = |i: usize| {
+            let ((bx, big), d) = (&kind.blocks[i], &done[k][i]);
+            Ref { bx: *bx, at: ats[i], len: d.len, sum: summary(d), level: 0, big, base: None, names: None, most: d.most, pop: d.pop }
+        };
         let mut dirs: Vec<Vec<u8>> = Vec::new();
         let mut dir_at = 0u64;
-        let top = tree_of(refs, &o, o.root, |b: &[u8]| { dirs.push(b.to_vec()); let a = dir_at; dir_at += b.len() as u64; a }, &mut stats);
+        let top = tree_of(ats.len(), get, &o, o.root, |b: &[u8]| { dirs.push(b.to_vec()); let a = dir_at; dir_at += b.len() as u64; a }, &mut stats);
         (top, dirs, stats)
     };
     for (c, chunk) in order.chunks(256).enumerate() {
@@ -1818,8 +1835,8 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
                 let d = &done[k][seq];
                 numbers[k].push(tag_blocks.len() as u32);
                 let big = &kind.blocks[seq].1;
-                tag_blocks.push(crate::tagindex::Block { at: pack.offset, len: d.len, big: if big.is_empty() { String::new() } else { let mut s = String::new(); js_json(&mut s, &Value::Array(big.clone())); s } });
-                cut_rows.push(CutRow { bx: kind.blocks[seq].0, at: pack.offset, len: d.len, kind: i as u32, k: k as u32, seq: seq as u32, most: d.most, pop: d.pop, sum_at: d.sum_at, sum_len: d.sum_len });
+                tag_blocks.push(crate::tagindex::Block { at: pack.offset, len: d.len, big: if big.is_empty() { String::new() } else { let mut s = String::new(); js_json_list(&mut s, big); s } });
+                cut_rows.push(CutRow { at: pack.offset, kind: i as u32, seq: seq as u32 });
                 pack.append_block(d.at, d.len);
             }
             let dir_base = pack.offset;
@@ -1833,14 +1850,22 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
             }
         }
     }
-    let top = tree_of(all, &o, o.top, |b: &[u8]| pack.append(b.to_vec()), &mut stats);
+    let top = tree_of(all.len(), |i| all[i].clone(), &o, o.top, |b: &[u8]| pack.append(b.to_vec()), &mut stats);
     p.done();
     let p = crate::Phase::start("kinds: pack written");
     let parts = pack.write(&blocks, &tmp);
     p.done();
     let cut = {
         let p = crate::Phase::start("kinds: the cuts' list");
-        let m = write_cut(dir, env_or("PART_MAX", 8e6) as usize, cut_rows, &|k, seq| &kinds[&names[k as usize]].blocks[seq as usize].1, &sums);
+        let block = |r: &CutRow| {
+            let k = order[r.kind as usize];
+            (&kinds[&names[k]].blocks[r.seq as usize], &done[k][r.seq as usize])
+        };
+        let full = |r: &CutRow| {
+            let ((bx, big), d) = block(r);
+            Ref { bx: *bx, at: r.at, len: d.len, sum: summary(d), level: 0, big, base: Some((0, 0)), names: Some((r.kind, r.kind)), most: d.most, pop: d.pop }
+        };
+        let m = write_cut(dir, env_or("PART_MAX", 8e6) as usize, cut_rows, |r| block(r).0.0, full);
         p.done();
         m
     };
@@ -1931,16 +1956,10 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
 // first: index.json's kinds.cut.parts, each one's start. (Before, one file, kinds.cut.bin: the
 // planet's, 714 MB, was once sent whole for a range, being over Cloudflare's 512 MB.)
 struct CutRow {
-    bx: [f64; 4],
     at: u64,
-    len: u64,
+    /// (Its kind's place in kinds.json, and its place among the kind's blocks.)
     kind: u32,
-    k: u32,
     seq: u32,
-    most: u32,
-    pop: u32,
-    sum_at: u64,
-    sum_len: u32,
 }
 fn cut_class(b: &[f64; 4]) -> u32 {
     let side = (b[2] - b[0]).max((b[3] - b[1]) * 2.0).max(1e-9);
@@ -1961,46 +1980,40 @@ fn box32(b: &[f64; 4]) -> [f32; 4] {
     };
     [out(b[0], false), out(b[1], false), out(b[2], true), out(b[3], true)]
 }
-fn write_cut<'a>(dir: &str, part_max: usize, mut rows: Vec<CutRow>, big: &(dyn Fn(u32, u32) -> &'a Vec<Value> + Sync), sums: &File) -> Value {
+/// (bx: a row's block's box; full: its ref.)
+fn write_cut<'a>(dir: &str, part_max: usize, mut rows: Vec<CutRow>, bx: impl Fn(&CutRow) -> [f64; 4] + Sync, full: impl Fn(&CutRow) -> Ref<'a> + Sync) -> Value {
     let cut_kb = env_or("CUT_KB", 64.0) * 1024.0;
-    rows.par_sort_by_cached_key(|r| (cut_class(&r.bx), curve((r.bx[0] + r.bx[2]) / 2.0, (r.bx[1] + r.bx[3]) / 2.0), r.at));
-    let json = |r: &CutRow| {
-        let mut b = vec![0u8; r.sum_len as usize];
-        sums.read_exact_at(&mut b, r.sum_at).unwrap();
-        let rf = Ref { bx: r.bx, at: r.at, len: r.len, sum: dec_summary(&b), level: 0, big: big(r.k, r.seq).clone(), base: Some((0, 0)), names: Some((r.kind, r.kind)), most: r.most, pop: r.pop };
-        let mut s = String::new();
-        ref_json(&mut s, &rf, true, false);
-        s
-    };
-    // (Where the pieces are cut: by their JSON's size, then each made on every core.)
-    let sizes: Vec<usize> = rows.par_iter().map(|r| json(r).len() + 1).collect();
-    let mut cuts = Vec::new();
-    let (mut from, mut size) = (0usize, 0.0);
-    for (i, n) in sizes.iter().enumerate() {
-        size += *n as f64;
-        if size >= cut_kb {
-            cuts.push(from..i + 1);
-            (from, size) = (i + 1, 0.0);
-        }
-    }
-    if from < rows.len() {
-        cuts.push(from..rows.len());
-    }
-    let pieces: Vec<([f64; 4], Vec<u8>)> = cuts
-        .into_par_iter()
-        .map(|c| {
-            let list = &rows[c];
-            let mut s = String::from("[");
-            for (i, r) in list.iter().enumerate() {
-                if i > 0 {
-                    s.push(',');
-                }
-                s.push_str(&json(r));
+    rows.par_sort_by_cached_key(|r| { let b = bx(r); (cut_class(&b), curve((b[0] + b[2]) / 2.0, (b[1] + b[3]) / 2.0), r.at) });
+    // (Cut by their JSON's size: some thousands of rows' made on every core, then the pieces
+    // they fill; what's left, before the next.)
+    let mut pieces: Vec<([f64; 4], Vec<u8>)> = Vec::new();
+    let mut held: Vec<String> = Vec::new();
+    let mut from = 0usize; // (the first held's row)
+    for some in rows.chunks(1 << 16) {
+        held.par_extend(some.par_iter().map(|r| {
+            let mut s = String::with_capacity(512);
+            ref_json(&mut s, &full(r), true, false);
+            s
+        }));
+        let (mut cuts, mut start, mut size) = (Vec::new(), 0usize, 0.0);
+        for (i, j) in held.iter().enumerate() {
+            size += (j.len() + 1) as f64;
+            if size >= cut_kb {
+                cuts.push(start..i + 1);
+                (start, size) = (i + 1, 0.0);
             }
-            s.push(']');
-            (box_of(list.iter().map(|r| &r.bx)), pack(s.as_bytes()))
-        })
-        .collect();
+        }
+        if from + held.len() == rows.len() && start < held.len() {
+            cuts.push(start..held.len());
+            start = held.len();
+        }
+        pieces.par_extend(cuts.into_par_iter().map(|c| {
+            let boxes: Vec<[f64; 4]> = rows[from + c.start..from + c.end].iter().map(&bx).collect();
+            (box_of(boxes.iter()), pack(format!("[{}]", held[c].join(",")).as_bytes()))
+        }));
+        held.drain(..start);
+        from += start;
+    }
     let mut list = b"GKC1".to_vec();
     list.extend((pieces.len() as u32).to_le_bytes());
     for (bx, bytes) in &pieces {
@@ -2027,22 +2040,14 @@ fn write_cut<'a>(dir: &str, part_max: usize, mut rows: Vec<CutRow>, big: &(dyn F
 // start: past the build's), and CUT/kinds.json over them. The blocks stay where the build has
 // them, so a query reads the same blocks the live site does.
 static CUT_POP: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-fn summary_from(v: &Value) -> Summary {
+fn summary_from(v: &Value) -> Summary<'_> {
     let a = v.as_array().expect("a summary");
     assert!(a.len() == 4, "kindscut: a block's summary, as compact_json writes it without rest");
-    let entries = |es: &Value| -> Vec<E> {
-        es.as_array().unwrap().iter().map(|e| {
-            let e = e.as_array().unwrap();
-            let val = match &e[0] { Value::String(s) => V::S(s.as_str().into()), Value::Bool(true) => V::T, _ => V::N };
-            let n: Vec<u32> = e[1..].iter().map(|x| x.as_u64().unwrap() as u32).collect();
-            E(val, if n.len() == 2 { [n[0], n[1], n[0], n[1]] } else { [n[0], n[1], n[2], n[3]] })
-        }).collect()
-    };
-    let mut cols: Vec<(Box<str>, Vec<E>)> = a[2].as_object().unwrap().iter().map(|(k, es)| (k.as_str().into(), entries(es))).collect();
+    let mut cols: Vec<(&str, Vec<E>)> = a[2].as_object().unwrap().iter().map(|(k, es)| (k.as_str(), entries_of(es))).collect();
     for g in a[3].as_array().unwrap() {
-        let es = entries(&g[1]);
+        let es = entries_of(&g[1]);
         for k in g[0].as_array().unwrap() {
-            cols.push((k.as_str().unwrap().into(), es.clone()));
+            cols.push((k.as_str().unwrap(), es.clone()));
         }
     }
     Summary(a[0].as_u64().unwrap() as u32, a[1].as_u64().unwrap() as u32, cols)
@@ -2067,7 +2072,7 @@ pub fn cut_run(dir: &str) {
             len: e[2].as_u64().unwrap(),
             sum: summary_from(&e[3]),
             level: 0,
-            big: e[5].as_array().unwrap().clone(),
+            big: e[5].as_array().unwrap(),
             base: None,
             names: None,
             most: e.get(9).and_then(|v| v.as_u64()).unwrap_or(0) as u32,
@@ -2083,14 +2088,14 @@ pub fn cut_run(dir: &str) {
             continue;
         }
         refs.sort_by_key(|r| r.at);
-        let top = tree_of(refs, &o, o.root, |b: &[u8]| { let a = start + part.len() as u64; part.extend_from_slice(b); a }, &mut stats);
+        let top = tree_of(refs.len(), |i| refs[i].clone(), &o, o.root, |b: &[u8]| { let a = start + part.len() as u64; part.extend_from_slice(b); a }, &mut stats);
         for mut r in top {
             r.base = Some((0, 0));
             r.names = Some((k as u32, k as u32));
             all.push(r);
         }
     }
-    let top = tree_of(all, &o, o.top, |b: &[u8]| { let a = start + part.len() as u64; part.extend_from_slice(b); a }, &mut stats);
+    let top = tree_of(all.len(), |i| all[i].clone(), &o, o.top, |b: &[u8]| { let a = start + part.len() as u64; part.extend_from_slice(b); a }, &mut stats);
     let mut parts: Vec<Value> = input["parts"].as_array().unwrap().clone();
     parts.push(start.into());
     std::fs::write(format!("{dir}/kinds.{}.pack", parts.len() - 1), &part).unwrap();
