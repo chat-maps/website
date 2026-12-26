@@ -2,6 +2,7 @@
 
 select osm, name, geom, size_m2, tags from pois where tags ->> 'amenity' = 'cafe' and within(geom, 'Ontario')
 
+-- differs: size_m2 is hidden, so not in * (#1208)
 select * from pois where tags ->> 'amenity' = 'embassy' and within(geom, 'Canada')
 
 select osm, name, shape from pois where tags ->> 'aeroway' = 'aerodrome' and within(geom, 'Ontario')
