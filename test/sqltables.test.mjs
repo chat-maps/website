@@ -1,0 +1,290 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// The SQL engine (tools/sql-rs, as the page's WASM) on a small build. What a condition finds,
+// SQLite says: the same query of the table's rows copied into a table of its own, where
+// nothing is handed to the engine.
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import { openSql } from "../tools/sql/index.mjs";
+import { TABLES as HELP } from "../js/sqlpage/help.js";
+import { labelPoint, geometryArea } from "../js/shared/measure.js";
+import { served } from "./goblin.helper.mjs";
+
+const square = (x, y, d) => ({ type: "Polygon", coordinates: [[[x, y], [x + d, y], [x + d, y + d], [x, y + d], [x, y]]] });
+const line = (...c) => ({ type: "LineString", coordinates: c });
+const node = (id, tags, x, y) => ({ t: "n", id, tags, p: [x, y] });
+const way = (id, tags, g, more = {}) => ({ t: "w", id, tags, g, ...more });
+const records = [];
+// Town halls, cafés and parks, some with two of the kinds; a few named, one name often.
+for (let i = 0; i < 180; i++) {
+  const tags = { amenity: ["townhall", "cafe", "library"][i % 3] };
+  if (i % 4 === 1) tags.leisure = "park";
+  if (i % 5 === 2) { delete tags.amenity; tags.leisure = "pitch"; }
+  if (i % 6 === 5) tags.craft = "brewery";
+  if (i % 9 === 4) tags.microbrewery = "yes";
+  if (i % 7 === 3) tags.name = i % 2 ? "Mud Lake" : `Lake ${i}`;
+  if (i % 8 === 1) tags.wikidata = `Q${i}`;
+  const x = -80.55 + (i % 30) * 0.005, y = 43.35 + Math.floor(i / 30) * 0.02;
+  records.push(i % 2 ? node(i + 1, tags, x, y) : way(i + 1, tags, square(x, y, 0.0002 + (i % 11) * 0.0003)));
+}
+// (Values the engine's tags read as something else.)
+[{ amenity: "*" }, { shop: "~x" }, { amenity: "" }, { "a~b": "1", shop: "a" }, { amenity: "vending_machine", vending: "milk;cheese" }, { amenity: "it's" }].forEach((t, i) => records.push(node(901 + i, t, -80.5, 43.45 + i * 0.001)));
+// Streets that share node 1, one of them with two of the kinds.
+[{ highway: "footway", railway: "platform" }, { highway: "footway" }, { railway: "platform" }, { highway: "primary" }, { railway: "platform", highway: "footway", name: "P2" }].forEach((t, i) =>
+  records.push(way(1001 + i, t, line([-80.5, 43.4], [-80.5 + i * 0.001 + 0.001, 43.41], [-80.5 + i * 0.001 + 0.001, 43.42]), { j: [[0, 1], [2, 100 + i]] })));
+// An L-shaped park, a bent road, a closed one.
+const L = { type: "Polygon", coordinates: [[[-80.45, 43.3], [-80.41, 43.3], [-80.41, 43.301], [-80.449, 43.301], [-80.449, 43.33], [-80.45, 43.33], [-80.45, 43.3]]] };
+records.push(way(2001, { leisure: "garden", name: "L" }, L));
+records.push(way(2002, { highway: "track" }, line([-80.45, 43.34], [-80.45, 43.35], [-80.44, 43.35]), { j: [[0, 201], [1, 202], [2, 203]] }));
+records.push(way(2003, { highway: "raceway" }, line([-80.43, 43.34], [-80.43, 43.35], [-80.42, 43.35], [-80.43, 43.34]), { j: [[0, 204], [3, 204]] }));
+// (A route whose own point isn't its ways' middle.)
+for (let i = 0; i < 10; i++) records.push(way(3001 + i, { highway: "secondary" }, line([-80.58 + i * 0.03, 43.47], [-80.55 + i * 0.03, 43.47])));
+records.push({ t: "r", id: 7, tags: { type: "route", route: "bus", name: "Long Route" }, p: [-80.35, 43.47], b: [-80.58, 43.47, -80.28, 43.47], m: Array.from({ length: 10 }, (_, i) => ["w", 3001 + i, i ? "" : "start"]) });
+// (One the build made a shape of; the one before has none, so it's its point, #1090.)
+const long = line([-80.58, 43.485], [-80.28, 43.485]);
+records.push({ t: "r", id: 8, tags: { type: "route", route: "tram" }, p: [-80.43, 43.485], b: [-80.58, 43.485, -80.28, 43.485], g: long });
+// A lake of 4000 points: its shape is kept apart from it.
+const lake = Array.from({ length: 4001 }, (_, i) => [-80.4 + 0.02 * Math.cos((i % 4000) / 2000 * Math.PI), 43.4 + 0.01 * Math.sin((i % 4000) / 2000 * Math.PI)]);
+records.push(way(9001, { natural: "water", name: "Big Lake" }, { type: "Polygon", coordinates: [lake] }, { p: [-80.4, 43.4], b: [-80.42, 43.39, -80.38, 43.41] }));
+for (let i = 0; i < 40; i++) records.push(way(9100 + i, { natural: "water" }, square(-80.55 + i * 0.004, 43.48, 0.0001 * (1 + (i * 7) % 40))));
+
+const TILE = [-81.5625, 43.06889, -80.15625, 44.08758], BOX = "lon between -80.6 and -80.26 and lat between 43.26 and 43.49";
+const PLACE = `within(geom, '${JSON.stringify(square(-80.6, 43.26, 0.3)).replace(/'/g, "''")}')`;
+let build, sql;
+before(async () => {
+  build = await served([{ tip: 1, zoom: 8, bbox: TILE, records }], { qrank: `Entity,QRank\n${Array.from({ length: 180 }, (_, i) => `Q${i},${10 + i * i}`).join("\n")}\n` });
+  sql = await openSql({ goblin: build.url, names: `${build.url}/names`, cache: 0 });
+});
+after(async () => { await sql?.close(); build?.close(); });
+const rows = async (q, params) => (await sql.query(q, { params, budget: 100 })).rows;
+// A query, and the same of the rows copied (each table's name as `x`_copy).
+const COPIES = `create temp table pois_copy as select osm, name, tags, popularity, size_m2, lon, lat, geom, shape from pois where ${BOX}; create temp table junctions_copy as select * from junctions where ${BOX}; `;
+async function same(q, { params, some = true } = {}) {
+  const got = await rows(q, params), want = await rows(COPIES + q.replace(/\b(from|join|,) (pois|junctions)\b/g, "$1 $2_copy"), params);
+  assert.deepEqual(got, want, q);
+  if (some) assert.ok(got.length > 0 && got.some((r) => r.some((v) => v)), q);
+  return got;
+}
+
+test("the help's tables have the engine's columns, and mark those it reads by", async () => {
+  const by = { names: ["alias", "name"], addresses: ["number", "street"], crossings: ["a", "b"], pois: ["osm"], junctions: [] };
+  for (const [t, read] of Object.entries(by)) {
+    assert.deepEqual(HELP[t].cols.flatMap(([c]) => c.split(/,\s*/)).sort(), (await rows(`select name from pragma_table_info('${t}') order by 1`)).flat(), t);
+    assert.deepEqual(HELP[t].cols.filter((c) => c[2] === "read").map((c) => c[0]).sort(), read, t);
+  }
+});
+
+test("tag tests, however written: SQLite's rows, each feature once", async () => {
+  for (const cond of [
+    `(tags ->> 'amenity') = 'townhall'`, `'townhall' = tags ->> 'amenity'`, `json_extract(tags, '$.amenity') = 'townhall'`, `tags ->> 'amenity' == 'cafe'`, `tags ->> '$.amenity' = 'cafe'`,
+    `tags ->> 'leisure' is not null`, `(tags ->> 'leisure') notnull`, `json_extract(tags, '$.leisure') not null`,
+    `tags ->> 'amenity' in ('townhall', 'library')`, `(tags ->> 'amenity' = 'townhall' or tags ->> 'amenity' = 'cafe')`,
+    `(tags ->> 'craft' = 'brewery' or 'yes' = tags ->> 'microbrewery')`, `(tags ->> 'craft' in ('brewery') or json_extract(tags, '$.leisure') in ('park', 'pitch'))`,
+    `(tags ->> 'amenity' = 'townhall' or tags ->> 'leisure' is not null)`, `(tags ->> 'craft' is not null or (tags ->> 'leisure') notnull or json_extract(tags, '$.microbrewery') not null)`,
+    `(has_tag(tags, 'craft') or has_tag(tags, 'leisure'))`, `has_tag(tags, 'vending~cheese')`, `tag_is(tags, 'amenity=cafe')`, `(has_tag(tags, 'vending~cheese') or has_tag(tags, 'craft'))`,
+    `tags ->> 'amenity' in ('townhall', 'library') and tags ->> 'leisure' in ('park', 'pitch')`,
+    // (Values and keys that mean something else to the engine.)
+    `tags ->> 'amenity' = '*'`, `(tags ->> 'amenity' = '*' or tags ->> 'leisure' = 'park')`, `(tags ->> 'shop' = '~x' or tags ->> 'leisure' = 'park')`, `(tags ->> 'vending' = '~cheese' or tags ->> 'leisure' = 'park')`,
+    `tags ->> 'amenity' = ''`, `(tags ->> 'amenity' = '' or tags ->> 'leisure' = 'park')`, `tags ->> 'a~b' is not null`, `(tags ->> 'a~b' is not null or tags ->> 'leisure' = 'park')`, `tags ->> 'amenity' = 'it''s'`,
+    // (Not a read's to answer.)
+    `not (tags ->> 'leisure') notnull`, `not json_extract(tags, '$.leisure') = 'park'`, `not tags ->> 'amenity' in ('townhall', 'cafe')`, `(tags ->> 'amenity' = 'townhall' or tags ->> 'leisure' is null)`, `(tags ->> 'amenity' = 'cafe') is not true`, `tags ->> 'amenity' like 'c%'`,
+  ]) {
+    await same(`select osm from pois where ${cond} and ${BOX} order by osm`);
+    await same(`select count(*) from pois where ${cond} and ${BOX}`);
+  }
+  await same(`select osm, tags ->> 'leisure' is not null, 'park' = tags ->> 'leisure', tags ->> 'amenity' in ('townhall', 'cafe') from pois where ${BOX} order by osm`);
+  await same(`with t as (select osm, tags from pois where ${BOX}) select osm from t where tags ->> 'amenity' in ('townhall', 'cafe') order by osm`);
+});
+
+test("a parameter as a tag's value; a number or null: none", async () => {
+  const q = `select osm from pois where tags ->> 'amenity' = :v and ${BOX} order by osm`;
+  await same(q, { params: { v: "library" } });
+  for (const v of [5, null]) assert.deepEqual(await same(q, { params: { v }, some: false }), []);
+});
+
+test("tag tests with no box: anywhere, as in a box of it all", async () => {
+  for (const cond of [`tags ->> 'amenity' = 'cafe'`, `(tags ->> 'amenity' = 'townhall' or tags ->> 'amenity' = 'cafe')`, `(tags ->> 'craft' is not null or tags ->> 'microbrewery' is not null)`, `has_tag(tags, 'vending~cheese')`, `tags ->> 'microbrewery' = 'yes'`]) {
+    const got = await rows(`select osm from pois where ${cond} order by osm`);
+    assert.deepEqual(got, await rows(`${COPIES}select osm from pois_copy where ${cond} order by osm`), cond);
+    assert.ok(got.length > 0, cond);
+  }
+  await assert.rejects(rows("select osm from pois"), /pois needs a tag, a box or both/);
+});
+
+test("one place or another: each row once", async () => {
+  const west = "(lon between -80.6 and -80.4995 and lat between 43.26 and 43.49)", east = "(lon between -80.5005 and -80.26 and lat between 43.26 and 43.49)";
+  for (const t of ["pois", "junctions"]) for (const cond of [`tags ->> 'highway' = 'footway'`, `has_tag(tags, 'railway')`, `tags ->> 'highway' in ('footway', 'primary')`, `(tags ->> 'highway' = 'footway' or tags ->> 'railway' = 'platform')`]) {
+    await same(`select count(*) from ${t} where ${cond} and (${west} or ${east})`);
+    await same(`select tags, lon, lat from ${t} where ${cond} and (${west} or ${east}) order by 1, 2, 3`);
+  }
+});
+
+test("names: is not null, <>, = and in, as SQLite's", async () => {
+  const W = `tags ->> 'amenity' is not null and ${BOX}`;
+  for (const q of [
+    `select osm, name from pois where ${W} and name is not null order by osm`, `select osm from pois where ${W} and name <> '' order by osm`, `select osm from pois where ${W} and name <> 'Mud Lake' order by osm`,
+    `select count(*), count(name) from pois where ${W} and name is not null and name <> 'Mud Lake'`, `select count(*) from pois where ${W} and name is null`, `select osm from pois where ${W} and name in ('Mud Lake', 'Lake 10') order by osm`,
+  ]) await same(q);
+  assert.deepEqual(await rows(`select osm from pois where ${W} and name <> null`), []);
+  assert.equal((await rows(`select name from pois where ${W} and name is not null limit 5`)).filter(([n]) => n).length, 5);
+});
+
+test("joins: as SQLite's, whatever the inner table's asked by", async () => {
+  const A = "a.lon between -80.6 and -80.26 and a.lat between 43.26 and 43.49", B = A.replaceAll("a.l", "b.l");
+  for (const q of [
+    `select a.osm, count(*) from pois a join pois b on (b.tags ->> 'craft' = 'brewery' or b.tags ->> 'microbrewery' = 'yes') and ${B} where a.tags ->> 'amenity' in ('townhall', 'library') and ${A} group by a.osm order by a.osm`,
+    `select a.osm, b.osm from pois a join pois b on b.tags ->> 'amenity' = a.tags ->> 'amenity' and b.osm <> a.osm and ${B} where a.tags ->> 'craft' = 'brewery' and ${A} order by 1, 2`,
+    `select a.osm, count(*) from pois a join pois b on b.tags ->> 'amenity' is not null and ${B} and b.name <> a.name where a.tags ->> 'amenity' is not null and ${A} and a.name is not null group by a.osm order by a.osm`,
+    `select a.osm, b.osm from pois a join pois b on b.tags ->> 'leisure' = 'park' and b.lon between a.lon - 0.01 and a.lon + 0.01 and b.lat between a.lat - 0.01 and a.lat + 0.01 where a.tags ->> 'amenity' = 'townhall' and ${A} order by 1, 2`,
+    `select a.osm, b.osm from pois a left join pois b on b.osm = a.osm and b.tags ->> 'leisure' is not null and ${B} where a.tags ->> 'amenity' = 'cafe' and ${A} order by 1, 2`,
+    `select a.way, count(*) from junctions a join junctions b on b.node = a.node and (b.tags ->> 'highway' = 'footway' or b.tags ->> 'railway' = 'platform') and ${B} where a.tags ->> 'highway' = 'primary' and ${A} group by a.way`,
+  ]) await same(q);
+});
+
+test("biggest and most popular first: as every row sorted", async () => {
+  for (const cond of [`tags ->> 'natural' = 'water'`, `tags ->> 'amenity' in ('cafe', 'library')`, `(tags ->> 'amenity' = 'townhall' or tags ->> 'leisure' = 'park')`, `tags ->> 'leisure' is not null`]) for (const by of ["size_m2", "popularity"]) for (const n of [3, 25]) {
+    const q = (from) => `select ${by} from ${from} where ${cond} order by ${by} desc limit ${n}`;
+    assert.deepEqual(await rows(q("pois")), await rows(COPIES + q("pois_copy")), `${cond}, ${by}`);
+    await same(`select ${by} from pois where ${cond} and ${BOX} order by ${by} desc limit ${n}`, { some: by === "size_m2" });
+  }
+  assert.deepEqual(await rows("select osm from pois where tags ->> 'natural' = 'water' order by size_m2 desc limit 1"), [["w9001"]]);
+});
+
+test("a row's point, size, popularity and shape", async () => {
+  const one = async (osm, what) => (await rows(`select ${what} from pois where osm = '${osm}'`))[0];
+  const near = (a, b, e) => assert.ok(Math.abs(a - b) <= e, `${a}, not ${b}`);
+  // In its shape, not its box's middle (#582).
+  const [x, y] = await one("w2001", "lon, lat"), [lx, ly] = labelPoint(L);
+  near(x, lx, 1e-4); near(y, ly, 1e-4);
+  // A relation's own, whatever box it's read in, its shape with it or not.
+  for (const what of ["lon, lat", "lon, lat, shape"]) for (const at of [`osm = 'r7'`, `tags ->> 'route' = 'bus' and ${BOX}`]) {
+    const [rx, ry] = (await rows(`select ${what} from pois where ${at}`))[0];
+    near(rx, -80.35, 1e-5); near(ry, 43.47, 1e-5);
+  }
+  assert.deepEqual(await one("r7", "shape"), [null]);
+  // Its area, a huge one's the same before its shape is read as after; a node's, 0.
+  const [size, area] = await one("w9001", "size_m2, area(shape)"), real = geometryArea({ type: "Polygon", coordinates: [lake] });
+  assert.ok(Math.abs(size - real) / real < 1e-3 && Math.abs(area - real) / real < 1e-3, `${size}, ${area}, ${real}`);
+  assert.deepEqual(await one("w9001", "size_m2"), [size]);
+  assert.equal(JSON.parse((await one("w9001", "shape"))[0]).coordinates[0].length, 4001);
+  assert.deepEqual(await one("n2", "size_m2, shape"), [0, (await one("n2", "geom"))[0]]);
+  // Popularity: its wikidata's rank, 10 · log10 of its views; none, 0. (Not in its tags.)
+  const all = await rows(`select tags ->> 'wikidata', popularity, tags from pois where tags ->> 'amenity' is not null and ${BOX}`);
+  assert.ok(all.some(([q]) => q) && all.every(([q, p]) => p === (q ? Math.round(10 * Math.log10(10 + q.slice(1) ** 2)) : 0)), JSON.stringify(all.slice(0, 9)));
+  assert.ok(all.every(([, , t]) => !t.includes('"@')));
+});
+
+test("members and parents, both ways", async () => {
+  const members = JSON.parse((await rows("select members from pois where osm = 'r7'"))[0][0]);
+  assert.deepEqual([members.length, members[0]], [10, { osm: "w3001", role: "start" }]);
+  assert.deepEqual(await rows("select m.osm from pois r, json_each(r.members) j, pois m where r.osm = 'r7' and m.osm = j.value ->> 'osm' order by 1"), Array.from({ length: 10 }, (_, i) => [`w${3001 + i}`]).sort());
+});
+
+test("junctions: an arm a row, one at an end, two along a way; a closed way has no ends", async () => {
+  const arms = (kind) => rows(`select node, is_end, forward, bearing from junctions where tags ->> 'highway' = '${kind}' and ${BOX} order by node, forward`);
+  const [[, , , ne], ...rest] = await arms("track");
+  assert.equal(ne, 0);
+  assert.deepEqual(rest.map((r) => r.slice(0, 3)), [["n202", 0, 0], ["n202", 0, 1], ["n203", 1, 0]]);
+  assert.deepEqual(rest.map((r) => Math.round(r[3])), [180, 90, 270]);
+  assert.deepEqual((await arms("raceway")).map((r) => r.slice(0, 3)), [["n204", 0, 0], ["n204", 0, 1]]);
+});
+
+test("nearest: the nearest of them all, none past its metres", async () => {
+  const at = `'{"type":"Point","coordinates":[-80.48,43.41]}'`;
+  for (const [k, max] of [[1, 2000], [5, 2000], [40, 6000], [3, 100]]) {
+    const got = await rows(`select osm, distance from nearest('amenity=cafe', ${at}, ${k}, ${max}) order by distance, osm`);
+    assert.deepEqual(got.map((r) => r[1]), (await rows(`${COPIES}select distance(geom, ${at}) d from pois_copy where tags ->> 'amenity' = 'cafe' and d <= ${max} order by d limit ${k}`)).map((r) => r[0]), `${k} in ${max} m`);
+  }
+  // (One sparse, a long way off.)
+  assert.deepEqual(await rows(`select osm from nearest('leisure=garden', ${at}, 1, 100000)`), [["w2001"]]);
+});
+
+test("intersects: what crosses a place, wherever its point is", async () => {
+  const small = JSON.stringify(square(-80.52, 43.465, 0.022));
+  assert.deepEqual(await rows(`select osm from pois where tags ->> 'route' = 'tram' and intersects(shape, '${small}')`), [["r8"]]);
+  assert.deepEqual(await rows(`select osm from pois where tags ->> 'route' = 'tram' and within(geom, '${small}')`), []);
+  const q = (from, how) => `select osm from ${from} where tags ->> 'highway' is not null and ${how} order by osm`;
+  assert.deepEqual(await rows(q("pois", `intersects(shape, '${small}')`)), await rows(COPIES + q("pois_copy", `intersects(shape, '${small}')`)));
+  assert.ok((await same(`select osm from pois where ${PLACE} and tags ->> 'highway' is not null order by osm`)).length);
+});
+
+test("a query's errors, and more than one that gives rows", async () => {
+  await assert.rejects(rows("select nope from pois where tags ->> 'amenity' = 'cafe'"), /no such column: nope/);
+  await assert.rejects(rows("select 1; values (2)"), /one query at a time: this has 2/);
+  // (Not a ; in a string, a quoted name or a comment.)
+  for (const [q, want] of [["select 1;", 1], ["select 'a; select b' as x", "a; select b"], [`select 1 as "x; select"`, 1], ["select 1 -- ; select 2\n", 1], ["select 1 /* ; select 2 */", 1], ["create temp table x as select 3 as a; select * from x", 3]]) assert.deepEqual(await rows(q), [[want]], q);
+});
+
+test("what's been read is kept: asked again, nothing's downloaded", async () => {
+  const q = `select osm, shape from pois where tags ->> 'natural' = 'water' and ${BOX} order by osm`, first = await rows(q), n = build.asked.length;
+  assert.deepEqual(await rows(q), first);
+  assert.equal(build.asked.length, n);
+});
+
+test("geometry: lengths, areas, distances, and what's made of shapes", async () => {
+  const j = (g) => `'${JSON.stringify(g)}'`, pt = (x, y) => ({ type: "Point", coordinates: [x, y] });
+  const sq = square(0, 0, 0.01), holed = { type: "Polygon", coordinates: [sq.coordinates[0], square(0.004, 0.004, 0.002).coordinates[0]] };
+  const beside = line([0.02, 0], [0.02, 0.01]), through = line([-0.01, 0.005], [0.03, 0.005]);
+  const one = async (e) => (await rows(`select ${e}`))[0][0];
+  const near = async (e, want, off) => { const got = await one(e); assert.ok(Math.abs(got - want) <= off, `${e}: ${got}, not ${want}`); };
+  const M = 111195; // (metres a degree, at the equator)
+  await near(`line_length(${j(beside)})`, 0.01 * M, 1);
+  await near(`line_length(${j(sq)})`, 0.04 * M, 4);
+  // (A divided road's two sides, 11 m apart: their stretch once.)
+  await near(`road_length(${`(select collect(column1) from (values (${j(line([0, 0], [0.01, 0]))}), (${j(line([0.01, 0.0001], [0, 0.0001]))})))`})`, 0.01 * M, 60);
+  await near(`area(${j(sq)})`, (0.01 * M) ** 2, 2000);
+  await near(`area(${j(holed)})`, 0.96 * (0.01 * M) ** 2, 2000);
+  await near(`distance(${j(pt(0.025, 0.005))}, ${j(beside)})`, 556, 1);
+  await near(`distance(${j(pt(0.02, 0.012))}, ${j(beside)})`, 222, 1.5);
+  await near(`distance(${j(sq)}, ${j(beside)})`, 1112, 2);
+  await near(`distance(${j(holed)}, ${j(pt(0.005, 0.005))})`, 111, 1);
+  for (const [e, want] of [
+    [`distance(${j(sq)}, ${j(pt(0.005, 0.005))})`, 0], [`distance(${j(sq)}, ${j(through)})`, 0],
+    [`dwithin(${j(pt(0.025, 0.005))}, ${j(beside)}, 600)`, 1], [`dwithin(${j(pt(0.025, 0.005))}, ${j(beside)}, 500)`, 0], [`dwithin(${j(sq)}, ${j(through)}, 0)`, 1],
+    [`intersects(${j(sq)}, ${j(through)})`, 1], [`intersects(${j(sq)}, ${j(beside)})`, 0], [`intersects(${j(sq)}, ${j(line([0.01, 0], [0.02, 0]))})`, 1],
+    [`intersects(${j(holed)}, ${j(square(0.0045, 0.0045, 0.001))})`, 0], [`intersects(${j(holed)}, ${j(square(0.001, 0.001, 0.001))})`, 1],
+    [`hull(null)`, null], [`line_length(${j(pt(0, 0))})`, 0],
+    [`osm_summary('{"building":"public","amenity":"townhall","name":"x"}')`, "amenity=townhall"], [`osm_summary('{"name":"x"}')`, null],
+    [`has_tag('{"vending":"milk; cheese"}', 'vending~cheese')`, 1], [`has_tag('{"vending":"cheesecake"}', 'vending~cheese')`, 0], [`tag_is('{"a":"b"}', 'a=b')`, 1],
+  ]) assert.equal(await one(e), want, e);
+  const shape = async (e) => JSON.parse(await one(e));
+  assert.deepEqual(await shape(`centroid(${j(sq)})`), pt(0.005, 0.005));
+  assert.deepEqual(await shape(`hull(${j(sq)})`), sq);
+  const values = (...gs) => `(select collect(column1) from (values ${gs.map((g) => `(${j(g)})`).join(", ")}))`;
+  assert.deepEqual(await shape(`hull(${values(pt(0, 0), pt(2, 0), pt(1, 1), pt(2, 2), pt(0, 2))})`), square(0, 0, 2));
+  assert.deepEqual(await shape(values(beside, through)), { type: "MultiLineString", coordinates: [beside.coordinates, through.coordinates] });
+  assert.deepEqual(await shape(values(beside, pt(1, 1))), { type: "GeometryCollection", geometries: [beside, pt(1, 1)] });
+  // A circle's outline: 64 sides, just inside within().
+  const c = await shape(`outline(around(${j(pt(-80.5, 43.45))}, 500))`);
+  assert.deepEqual([c.type, c.coordinates[0].length], ["Polygon", 65]);
+});
+
+// The name index: names by each of their words and aliases, addresses by number and street
+// (a range's as tagged, once, #1019), crossings either way round.
+test("names, addresses and crossings", async () => {
+  const addr = (id, number, street, x, y) => node(id, { "addr:housenumber": number, "addr:street": street }, x, y);
+  const road = (id, name, a, b, j) => way(id, { highway: "residential", name }, line(a, b), { j });
+  const town = [
+    node(1, { amenity: "cafe", name: "Mud Lake Café", alt_name: "Old Mill" }, -80.5, 43.45), node(2, { amenity: "cafe", name: "Lake Lake" }, -80.49, 43.45), node(3, { amenity: "bar", name: "The Mill" }, -80.48, 43.45),
+    addr(10, "54-56", "Queen Street North", -80.49, 43.44), addr(11, "404;406", "King Street", -80.5, 43.45), addr(12, "35", "Dekay Street", -80.51, 43.46), addr(13, "35", "Dekay Street", -80.52, 43.47),
+    road(20, "King Street", [-80.5, 43.4], [-80.5, 43.41], [[0, 1], [1, 2]]), road(21, "Weber Street", [-80.51, 43.41], [-80.5, 43.41], [[0, 3], [1, 2]]),
+  ];
+  const b = await served([{ tip: 1, zoom: 8, bbox: TILE, records: town }], { names: { bbox: [-80.6, 43.3, -80.3, 43.6], crossings: [[-80.5, 43.41, "King Street", "Weber Street"]] } });
+  const named = await openSql({ goblin: b.url, names: `${b.url}/names`, cache: 0 });
+  try {
+    for (const [q, want] of [
+      ["select name from names where name like 'MUD lake%'", [["Mud Lake Café"]]],
+      ["select name, osm from names where name like '%lake%' order by 1", [["Lake Lake", "n2"], ["Mud Lake Café", "n1"]]],
+      ["select name, alias from names where alias like '%mill%' order by 1", [["Mud Lake Café", "Old Mill"], ["The Mill", "The Mill"]]],
+      [`select number, street from addresses where ${BOX} order by street, number`, [["35", "Dekay Street"], ["35", "Dekay Street"], ["404;406", "King Street"], ["54-56", "Queen Street North"]]],
+      [`select count(*) from addresses where ${BOX}`, [[4]]],
+      [`select number from addresses where number = '56' and ${BOX}`, []],
+      [`select number from addresses where number = '54-56' and ${BOX}`, [["54-56"]]],
+      [`select number from addresses where number in ('54-56', '35') and ${BOX} order by 1`, [["35"], ["35"], ["54-56"]]],
+      [`select number from addresses where number like '%-%' and ${BOX}`, [["54-56"]]],
+      ["select osm from addresses where number = '35' and street = 'Dekay Street' order by 1", [["n12"], ["n13"]]],
+      ["select osm from addresses where number = '54-56' and street = 'Queen Street North'", [["n10"]]],
+      ["select round(lon, 4), round(lat, 4) from crossings where a = 'King Street' and b = 'Weber Street'", [[-80.5, 43.41]]],
+      ["select count(*) from crossings where b = 'King Street' and a = 'Weber Street'", [[1]]],
+    ]) assert.deepEqual((await named.query(q)).rows, want, q);
+  } finally { await named.close(); b.close(); }
+});

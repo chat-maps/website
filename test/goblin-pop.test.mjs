@@ -1,18 +1,15 @@
 // A record's popularity as the build's "@pop" tag (#869: tools/goblin-rs/src/qrank.rs
 // pop_tag), in the packs and in the by-kind copy, with QRANK: its wikidata item's rank, so
-// pois' popularity (js/sql/reader.js POI_FIELDS.flags) needs no QRank read by area.
+// pois' popularity needs no QRank read by area.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
+import { openGoblin } from "../js/goblin/index.js";
+import { filterFor } from "../js/shared/filters.js";
 import { goblin } from "./goblin.helper.mjs";
-globalThis.onmessage = null; // (reader.js is a worker: it sets its own)
-globalThis.postMessage = () => {};
-const { openGoblin } = await import("../js/goblin/index.js");
-const { poiChunk } = await import("../js/sql/reader.js");
-const { filterFor } = await import("../js/shared/filters.js");
 
 const records = [
   { t: "n", id: 1, tags: { tourism: "museum", name: "Famous", wikidata: "Q42" }, p: [-80.5, 43.5] },
@@ -52,11 +49,6 @@ test("goblin pop: with QRANK, each record's rank as @pop, in the packs and the c
       assert.equal(r.stats.reads.some(([label]) => /\|kb/.test(label)), copy, copy ? "read from the copy" : "from the packs alone");
       const by = Object.fromEntries(r.features.map((f) => [f.tags.name, f]));
       assert.deepEqual(Object.fromEntries(Object.entries(by).map(([n, f]) => [n, f.tags["@pop"]])), { Famous: "30", Known: "7", Unranked: undefined, "No item": undefined }, copy ? "the copy" : "the packs");
-      // (pois: popularity from it, << 2 as names' flags; none, 0. Not in its tags.)
-      const chunk = poiChunk(Object.values(by), { fields: ["flags", "tags"], ranks: new Map() });
-      const text = (c) => new TextDecoder().decode(c.bytes).split("\u0001");
-      assert.deepEqual(text(chunk.cols.flags), ["120", "28", "0", "0"]);
-      assert.ok(!text(chunk.cols.tags).some((t) => t.includes("@pop")));
     }
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });

@@ -14,8 +14,6 @@ import { encodeTiles, decodeTiles } from "../js/goblin/tilesbin.js";
 import { matchRules } from "../js/shared/rules.js";
 import { labelPoint } from "../js/shared/measure.js";
 import { goblin } from "./goblin.helper.mjs";
-globalThis.onmessage = null; // (reader.js is a worker: it sets its own)
-const { poiRows } = await import("../js/sql/reader.js");
 
 // Bus routes over a zoom-8 tile's box, each a long zigzag across much of it, its point
 // the build's (its line's label point: halfway along it, #582, #933).
@@ -52,8 +50,9 @@ test("goblin routes: a points' box on each block, and a query by points reads fe
       return m ? new Response(all.subarray(+m[1], +m[2] + 1), { status: 206 }) : new Response(all);
     } });
     const rules = [{ route: "bus" }];
-    const inBox = (q) => (r) => r.x / 1e7 >= q[0] && r.x / 1e7 <= q[2] && r.y / 1e7 >= q[1] && r.y / 1e7 <= q[3];
-    const rows = (fc, q) => poiRows(fc.features, { rules, fields: ["x", "y", "osm"] }).filter(inBox(q)).map((r) => `${r.osm} ${r.x} ${r.y}`).sort();
+    const inBox = (q) => ([, x, y]) => x >= q[0] && x <= q[2] && y >= q[1] && y <= q[3];
+    const point = (f) => f.properties["@point"] || (f.geometry?.type === "Point" ? f.geometry.coordinates : labelPoint(f.geometry));
+    const rows = (fc, q) => fc.features.map((f) => [f.id, ...point(f)]).filter(inBox(q)).map(([id, x, y]) => `${id} ${x.toFixed(6)} ${y.toFixed(6)}`).sort();
     let [all, some, found] = [0, 0, 0];
     for (let k = 0; k < 20; k++) {
       const x = box[0] + rnd() * 1.3, y = box[1] + rnd() * 0.9, q = [x, y, x + 0.05, y + 0.03];

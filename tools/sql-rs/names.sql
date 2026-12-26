@@ -1,4 +1,4 @@
--- names, addresses and crossings, through both engines: node tools/sql-rs/compare.mjs CUT names.sql
+-- names, addresses and crossings, through both engines: node tools/sql-rs/compare.mjs OTHER CUT names.sql
 
 select * from names where name = 'King Street North'
 

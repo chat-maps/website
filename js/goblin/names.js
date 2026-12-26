@@ -175,7 +175,7 @@ export function cellsOf(box, near, max = 9) {
 
 /** A block's text as rows (keys whole, the area's start and all): with `want` (some of
  *  `fields`), only those and the key; a row's other fields aren't split out or worked
- *  out. (As openNames' search reads them, and a decoding worker: js/goblin/namesdecode.js.) */
+ *  out. */
 export function blockRows(text, fields, table, pre, want, kinds, cells = false) {
   const [ex, ey] = E7_OF[+cells];
   const has = (k) => !want || want.includes(k), osm = has("osm");
@@ -259,7 +259,7 @@ export const areaSteps = (index) => (index.format === "names-8" || index.format 
 // says its own (names-9's index.json `block`: 32000), and a search reads as many characters'
 // worth of its blocks: so the limits the callers give (LOCAL_BLOCKS, TIER_BLOCKS, NAMED_BLOCKS)
 // reach as far in either. (But two at least, if asked for two: a key that starts a block may
-// end the one before, as the towns' ids do, js/sql/reader.js.)
+// end the one before, as the towns' ids do.)
 export const BLOCK_UNIT = 8000;
 export const blocksFor = (index, maxBlocks) => (maxBlocks === Infinity ? Infinity : Math.max(Math.min(maxBlocks, 2), Math.ceil((maxBlocks * BLOCK_UNIT) / (index.block || BLOCK_UNIT))));
 
@@ -282,7 +282,7 @@ export function namesTables(index) {
  * `maxBlocks` blocks of them (`more`: there were more). `traffic` adds up what was read:
  * { bytes, requests }. `decode`: where searchColumns decodes a block, if not here: a
  * function of a job ({ bytes, dict, fields, table, pre, want, kinds, edge, whole }) to
- * its { n, cols }, as js/goblin/namesdecode.js's pool. (names-4, as built before areas: one area, the world.)
+ * its { n, cols }, as a pool of workers might. (names-4, as built before areas: one area, the world.)
  */
 export async function openNames(base, { fetch: fetchFn = globalThis.fetch, decode = null } = {}) {
   const res = await fetchFn(`${base}/index.json`);

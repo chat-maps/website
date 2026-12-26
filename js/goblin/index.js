@@ -1352,8 +1352,8 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     }
   };
   return {
-    // A query's features biggest first (#856), by size(f): pois' size_m2 (js/sql/reader.js
-    // sizeOf), exact for each it gives. q: query's (a kind's: the by-kind copy's, whose refs
+    // A query's features biggest first (#856), by size(f): pois' size_m2 (its
+    // area), exact for each it gives. q: query's (a kind's: the by-kind copy's, whose refs
     // say the most their rows' can be). { next(n, signal) -> { features, done } }: the next n
     // at least (done: none left), or null if the copy can't say (none, a build before #856,
     // every kind's). The themes the copy hasn't for the filter, from the tiles, at first, as

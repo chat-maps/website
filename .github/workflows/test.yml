@@ -7,7 +7,8 @@
 # the first time. It's cached by that pointer, so it's downloaded again only
 # when a new index is published.
 #
-# The goblin tests build their fixtures with goblin-rs: built first (and cached).
+# The goblin tests build their fixtures with goblin-rs: built first (and cached). The SQL
+# tests need the SQL engine's WASM: sql-wasm-release.yml's, waited for if it's a new one.
 
 name: Tests
 
@@ -29,7 +30,7 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -57,6 +58,9 @@ jobs:
           restore-keys: goblin-rs-
       - run: cargo build --release --locked
         working-directory: tools/goblin-rs
+      # (Not published: a pull request's merge with a main whose engine has changed too.)
+      - name: The SQL engine
+        run: node tools/sql-rs/engine.mjs wait || tools/sql-rs/wasm.sh
       - name: npm test
         run: |
           set -o pipefail

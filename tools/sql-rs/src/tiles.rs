@@ -951,7 +951,7 @@ pub fn plain(g: &Geom) -> Option<geometry::Geom> {
     })
 }
 
-/// A row's point (js/goblin/index.js "@point", js/sql/reader.js pointFor): its shape's label
+/// A row's point (js/goblin/index.js "@point"): its shape's label
 /// point; one whose shape is read apart, the build's, the same with its shape asked for or not.
 fn point_of(r: &Rec, huge: Option<&Vec<Big>>) -> Pt {
     let middle = || r.b.map(|b| [(b[0] + b[2]) / 2.0, (b[1] + b[3]) / 2.0]);

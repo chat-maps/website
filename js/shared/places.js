@@ -108,7 +108,7 @@ export function warmPlaces() {
 /**
  * Whether a found place was found by a query that stops partway through a word of its
  * name: "Europe" for European Business School, "NYC" for Nyckelviken. (As you type, what's
- * wanted; for within(), not what was asked for: no place called Europe, js/sql/reader.js.)
+ * wanted; for within(), not what was asked for: no place called Europe.)
  * Whole words are fine (Yosemite: Yosemite National Park), and so are abbreviations and a
  * name with its region (USA, "waterloo ontario").
  */

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //! A place's outline (data-places' boundaries.js and fgb.js: the boundary file, by id), and
-//! whether a point is in it (js/sql/tables.js prepare, inside).
+//! whether a point is in it.
 use crate::{geometry::Pt, host::Host, shapes::Shape, Res};
 
 pub struct Outline {

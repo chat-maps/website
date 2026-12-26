@@ -1,5 +1,5 @@
 // The code's layers (#922): the readers (js/gob, js/goblin), what they and the SQL engine
-// share (js/shared) and the SQL engine (js/sql) import nothing from the pages (js/map, the
+// share (js/shared) and the SQL engine (js/sqlwasm) import nothing from the pages (js/map, the
 // map; js/sqlpage, the SQL page) and use no page, so they run without one: in a worker, in
 // Node, in a CLI.
 import test from "node:test";
@@ -9,7 +9,7 @@ import { join, dirname, normalize, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const LAYERS = ["js/gob", "js/goblin", "js/shared", "js/sql"];
+const LAYERS = ["js/gob", "js/goblin", "js/shared", "js/sqlwasm"];
 const files = (dir) => readdirSync(join(ROOT, dir), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(`${dir}/${e.name}`) : e.name.endsWith(".js") ? [`${dir}/${e.name}`] : []));
 
 test("the readers, js/shared and the SQL engine import nothing from the pages", () => {

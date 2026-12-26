@@ -1,4 +1,4 @@
--- junctions and nearest, through both engines: node tools/sql-rs/compare.mjs CUT|live junctions.sql
+-- junctions and nearest, through both engines: node tools/sql-rs/compare.mjs OTHER CUT|live junctions.sql
 
 select * from junctions where tags ->> 'highway' = 'residential' and within(geom, 'Waterloo, Ontario')
 

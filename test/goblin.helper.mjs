@@ -3,6 +3,7 @@
 // when it's built), or GOBLIN_RS: a goblin-rs built already.
 import { execFileSync } from "node:child_process";
 import { deflateRawSync } from "node:zlib";
+import { xFromLon, yFromLat } from "../js/gob/mercator.js";
 
 const root = new URL("..", import.meta.url).pathname;
 let bin = process.env.GOBLIN_RS;
@@ -65,4 +66,52 @@ export function cellFile(lines) {
   head.writeUInt32LE(meta.length, 8);
   head.writeUInt32LE(dir.length, 12);
   return Buffer.concat([head, meta, dir, blob]);
+}
+/** A build (in dir: goblin-rs themed's, and kinds' if it ran) as one's published: its pack in
+ *  parts, its by-kind copy's directory and its tiles' list in pieces (pipeline.sh). The SQL
+ *  engine reads only those. */
+export async function published(dir) {
+  const { readFileSync, writeFileSync, renameSync } = await import("node:fs");
+  const index = JSON.parse(readFileSync(`${dir}/index.json`, "utf8"));
+  if (!index.parts) {
+    renameSync(`${dir}/tiles.pack`, `${dir}/tiles.0.pack`);
+    writeFileSync(`${dir}/index.json`, JSON.stringify({ ...index, pack: undefined, parts: [0] }));
+  }
+  const run = (f) => execFileSync("node", [`${root}tools/goblin/${f}.mjs`, dir], { stdio: ["ignore", "ignore", "inherit"] });
+  run("tilesbin");
+  if (index.kinds) run("kindspieces");
+}
+/** These records (one tile, or several: [{ tip, zoom, bbox, records }]) built, published and
+ *  served, for the SQL engine to read as it does the live build: { url, dir, asked (paths),
+ *  close }. kinds: with the by-kind copy; names: with a name index,
+ *  { bbox, crossings: [[lon, lat, street, …]] }; qrank: that file's text. */
+export async function served(tiles, { kinds = true, names = false, qrank = null, env = {} } = {}) {
+  const { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const { gzipSync } = await import("node:zlib");
+  const { createServer } = await import("node:http");
+  const dir = mkdtempSync(join(tmpdir(), "served-")), out = join(dir, "out");
+  mkdirSync(join(dir, "src/tiles"), { recursive: true });
+  for (const t of tiles) writeFileSync(join(dir, `src/tiles/${t.tip}.json.gz`), gzipSync(JSON.stringify(t.records)));
+  writeFileSync(join(dir, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles: tiles.map(({ records, ...t }) => ({ ...t, features: records.length })) }));
+  if (qrank) writeFileSync(join(dir, "qrank.csv"), qrank);
+  const opts = { env: { ...process.env, JOBS: "1", QRANK: qrank ? join(dir, "qrank.csv") : "", ...env }, stdio: "ignore" };
+  goblin(["themed", join(dir, "src"), out], opts);
+  if (kinds) goblin(["kinds", join(dir, "src"), out], opts);
+  await published(out);
+  if (names) writeFileSync(join(dir, "crossings.tsv"), names.crossings.map(([x, y, ...streets]) => [xFromLon(x), yFromLat(y), ...streets].join("\t") + "\n").join(""));
+  if (names) goblin(["names", out, join(out, "names")], { ...opts, env: { ...opts.env, QRANK: qrank ? join(dir, "qrank.csv") : "none", AREAS: "", CROSSINGS: join(dir, "crossings.tsv"), BBOX: names.bbox.join(",") } });
+  else { mkdirSync(join(out, "names")); writeFileSync(join(out, "names/index.json"), "{}"); }
+  const asked = [];
+  const server = createServer((req, res) => {
+    const path = new URL(req.url, "http://x").pathname, file = join(out, path);
+    asked.push(path);
+    if (!existsSync(file)) return res.writeHead(404).end();
+    const all = readFileSync(file), m = /^bytes=(\d+)-(\d+)$/.exec(req.headers.range || "");
+    const part = m ? all.subarray(+m[1], +m[2] + 1) : all;
+    res.writeHead(m ? 206 : 200, { "content-length": part.length, ...(m && { "content-range": `bytes ${m[1]}-${+m[1] + part.length - 1}/${all.length}` }) }).end(part);
+  });
+  await new Promise((ok) => server.listen(0, "127.0.0.1", ok));
+  return { url: `http://127.0.0.1:${server.address().port}`, dir: out, asked, close() { server.closeAllConnections(); server.close(); rmSync(dir, { recursive: true, force: true }); } };
 }

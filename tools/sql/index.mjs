@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// The SQL page's queries from code (#726): the same engine (js/sql), in worker threads, on
+// The SQL page's queries from code (#726): the same engine (tools/sql-rs as WASM: js/sqlwasm), in worker threads, on
 // the live planet or on a region's cut on disk (tools/goblin/region.mjs).
 //
 //   import { openSql } from "./tools/sql/index.mjs";
@@ -13,7 +13,7 @@ import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { LIVE_GOBLIN, LIVE_NAMES } from "../../js/shared/live.js";
 import { CACHE_FILE, isRecent } from "./cache.mjs";
-import { paramsOf, strayParamsOf } from "../../js/sql/params.js";
+import { paramsOf, strayParamsOf } from "../../js/sqlpage/params.js";
 
 const SITE = "https://files.furfle.com/site"; // (the bucket: its builds in goblin/)
 const LIVE = "https://www.furfle.com/js/shared/live.js";
@@ -45,7 +45,7 @@ async function liveSaid(url) {
   } catch { return null; }
 }
 
-export { toCSV, toGeoJSON } from "../../js/sql/export.js";
+export { toCSV, toGeoJSON } from "../../js/sqlpage/export.js";
 
 /** The engine, open: { source, box, build, query, close }. goblin and names: a build's name
  *  or URL (else the live ones, as the site says); cut: a cut's folder, in their place (one
@@ -53,21 +53,21 @@ export { toCSV, toGeoJSON } from "../../js/sql/export.js";
  *  source: the data's; box: a cut's [w, s, e, n], else null; build: the build read.
  *  cache: the most MB of the live data to keep on disk between runs (0: none), in
  *  cacheFile (tools/sql/cache.mjs). (site, live: where the builds and the live ones' names
- *  are, for tests.) */
-export async function openSql({ cut = null, goblin = null, names = null, cache = CACHE, cacheFile = CACHE_FILE, site = SITE, live = LIVE } = {}) {
+ *  are; engine: another checkout's js/sqlwasm/. For tests.) */
+export async function openSql({ cut = null, goblin = null, names = null, cache = CACHE, cacheFile = CACHE_FILE, site = SITE, live = LIVE, engine = new URL("../../js/sqlwasm/", import.meta.url) } = {}) {
   const { live: now, sure } = !cut && (!goblin || !names) ? await liveNow(live, cache > 0 ? join(dirname(cacheFile), "live.json") : null) : {};
   const follows = !cut && !goblin;
   goblin ||= now?.[0] || LIVE_GOBLIN;
   names ||= now?.[1] || LIVE_NAMES;
   const urlOf = (b) => (/^https?:/.test(b) ? b.replace(/\/+$/, "") : `${site}/goblin/${b}`);
   // (A build's format this checkout's too old for.)
-  const plainer = (message) => (follows && /this reader opens|unknown format/.test(message) ? `the live data (${goblin}, ${names}) is in a newer format than this checkout reads: update it (${message})` : message);
+  const plainer = (message) => (follows && /newer data than furfle-sql|unknown format/.test(message) ? `the live data (${goblin}, ${names}) is in a newer format than this checkout reads: update it (${message})` : message);
   const dir = cut && resolve(cut);
   const box = dir ? JSON.parse(await readFile(`${dir}/region.json`, "utf8").catch(() => { throw new Error(`not a region's cut (no region.json): ${cut}`); })).bbox : null;
   const ctrl = new SharedArrayBuffer(16), data = new SharedArrayBuffer(4 << 20);
   const { port1, port2 } = new MessageChannel();
-  const start = (file) => new Worker(new URL("worker.mjs", import.meta.url), { workerData: { module: new URL(`../../js/sql/${file}`, import.meta.url).href, cut: dir, cache: dir || !(cache > 0) ? null : { file: cacheFile, site, limit: cache * 1048576, live: sure ? [...now, goblin, names] : null } } });
-  const reader = start("reader.js"), db = start("db.js");
+  const start = (file) => new Worker(new URL("worker.mjs", import.meta.url), { workerData: { module: new URL(file, engine).href, cut: dir, cache: dir || !(cache > 0) ? null : { file: cacheFile, site, limit: cache * 1048576, live: sure ? [...now, goblin, names] : null } } });
+  const reader = start("reads.js"), db = start("db.js");
   const close = () => Promise.all([reader.terminate(), db.terminate()]).then(() => {});
   let fail;
   const failed = new Promise((_, no) => { fail = no; });
@@ -77,7 +77,7 @@ export async function openSql({ cut = null, goblin = null, names = null, cache =
   reader.on("message", (m) => { if (m.request?.kept) read.kept += m.request.bytes; else if (m.request) { read.bytes += m.request.bytes; read.requests++; } });
   const ready = (w) => new Promise((yes, no) => { const on = (m) => { if (m.ready) { w.off("message", on); yes(m); } else if (m.error) no(new Error(m.error)); }; w.on("message", on); });
   const started = Promise.all([ready(reader), ready(db)]);
-  reader.postMessage({ port: port1, ctrl, data, base: !dir ? urlOf(names) : existsSync(join(dir, "names/index.json")) ? "http://localhost/cut/names" : null, goblin: dir ? "http://localhost/cut" : urlOf(goblin) }, [port1]);
+  reader.postMessage({ port: port1, ctrl, data, base: !dir ? urlOf(names) : existsSync(join(dir, "names/index.json")) ? "http://localhost/cut/names" : null, goblin: dir ? "http://localhost/cut" : urlOf(goblin), lazy: true }, [port1]);
   db.postMessage({ port: port2, ctrl, data }, [port2]);
   let source;
   try {

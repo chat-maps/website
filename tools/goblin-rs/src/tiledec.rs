@@ -47,7 +47,7 @@ impl Geom {
     }
 }
 
-/// js/sql/reader.js sizeOf: pois' size_m2 of a record as the reader has it before its shape
+/// pois' size_m2 of a record as the reader has it before its shape
 /// is read apart (#856), to the bit: the build's "@size"; else its shape's area (g, else o),
 /// a polygon's; else its lake's area code's; else its box's; else 0. (A relation the reader
 /// makes from its members has its box's: its shape's is no more.)

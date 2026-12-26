@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { toCSV, toGeoJSON } from "../js/sql/export.js";
+import { toCSV, toGeoJSON } from "../js/sqlpage/export.js";
 
 test("toCSV: quotes what needs it, nulls empty", () => {
   assert.equal(toCSV(["a", "b"], [[1, 'say "hi", ok'], [null, "x\ny"]]), 'a,b\r\n1,"say ""hi"", ok"\r\n,"x\ny"\r\n');

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-//! pois as a table of SQLite's (js/sql/tables.js): its conditions on tags, within() and lon and
-//! lat say what to read. What the JS engine has and this doesn't yet is an error that says so,
-//! never a different answer.
+//! pois as a table of SQLite's: its conditions on tags, within() and lon and
+//! lat say what to read.
 use crate::geometry::{geometry_area, Pt};
 use crate::few::{self, By, Few, Way};
 use crate::lately::Lately;
@@ -162,7 +161,7 @@ impl Engine {
         self.log.lock().unwrap().asked(table, key, places, crossing);
     }
 
-    /// within()'s place (js/sql/reader.js outline): an OSM id's outline, or a name's.
+    /// within()'s place: an OSM id's outline, or a name's.
     pub fn outline(&self, place: &str) -> Res<Arc<Place>> {
         if place.starts_with('{') {
             let mut given = self.given.lock().unwrap();
@@ -204,8 +203,8 @@ impl Engine {
         Ok(o)
     }
 
-    /// A relation's or way's own shape as a place, if it's an area (js/sql/reader.js
-    /// relationOutline, wayOutline). None: there's no such feature, or a cut has it without its shape.
+    /// A relation's or way's own shape as a place, if it's an area.
+    /// None: there's no such feature, or a cut has it without its shape.
     fn own_outline(&self, id: &str) -> Res<Option<Any>> {
         let Some(row) = self.by_id(id)? else { return Ok(None) };
         let r = row.rec();
@@ -367,7 +366,7 @@ impl Engine {
     pub fn shape(&self, r: &Row) -> Res<Option<Shape<'_>>> {
         let rec = r.rec();
         if let Some(h) = &r.huge {
-            // (One a region's cut hasn't: null, as the JS engine has it.)
+            // (One a region's cut hasn't: null.)
             if h.is_empty() {
                 return Ok(None);
             }
@@ -440,7 +439,7 @@ fn coord(out: &mut String, p: &Pt) {
     num(out, e7(p[1]));
     out.push(']');
 }
-/// A shape as GeoJSON, its numbers to 7 decimals (js/sql/shapebin.js neat).
+/// A shape as GeoJSON, its numbers to 7 decimals.
 fn geojson(out: &mut String, g: &Geom) {
     let line = |o: &mut String, l: &Vec<Pt>| list(o, l, coord);
     let lines = |o: &mut String, l: &Vec<Vec<Pt>>| list(o, l, line);
@@ -1011,7 +1010,7 @@ pub unsafe extern "C" fn intersects_fn(ctx: *mut ffi::sqlite3_context, _: c_int,
         Err(e) => result_error(ctx, &e),
     }
 }
-/// What a feature is, in a word (js/sql/tables.js osmSummary): the first of its tags that's a kind's.
+/// What a feature is, in a word: the first of its tags that's a kind's.
 unsafe extern "C" fn summary_fn(ctx: *mut ffi::sqlite3_context, _: c_int, argv: *mut *mut ffi::sqlite3_value) {
     static KEYS: OnceLock<Vec<&str>> = OnceLock::new();
     // (js/goblin/kinds.js's own list.)

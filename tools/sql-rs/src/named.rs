@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-//! names, addresses and crossings as tables of SQLite's (js/sql/tables.js): the name index's
+//! names, addresses and crossings as tables of SQLite's: the name index's
 //! rows, found by the start of a name, a house number and a street, or a box.
 use crate::names::{self, cell_box, cell_of, norm, osm_of, Chunk, Entry, Names, Row, Table};
 use crate::shapes::Place;

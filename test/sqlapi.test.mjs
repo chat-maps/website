@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// The JS engine from code (#726): tools/sql/index.mjs, on a region's cut in a folder and on a
+// The SQL engine from code (#726): tools/sql/index.mjs, on a region's cut in a folder and on a
 // build read over HTTP: the same answers. (From a terminal: tools/sql-rs, its own tests.)
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
@@ -10,7 +10,8 @@ import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { cutRegion, cutNames, folderFetch } from "../tools/goblin/region.mjs";
 import { openSql } from "../tools/sql/index.mjs";
-import { goblin, goblinRs, cellFile } from "./goblin.helper.mjs";
+import { boxOf as gridBox } from "../js/goblin/tilesbin.js";
+import { goblin, goblinRs, cellFile, published } from "./goblin.helper.mjs";
 
 const REGION = [-80.6, 43.3, -80.4, 43.5];
 const boxOf = ([w, s, e, n]) => JSON.stringify({ type: "Polygon", coordinates: [[[w, s], [e, s], [e, n], [w, n], [w, s]]] });
@@ -22,10 +23,11 @@ before(async () => {
   dir = mkdtempSync(join(tmpdir(), "sqlapi-"));
   cut = join(dir, "cut");
   mkdirSync(join(dir, "src/tiles"), { recursive: true });
-  const tiles = [{ tip: 1, zoom: 12, bbox: REGION, rs: cafes(1, -80.55, 43.35, 40) }, { tip: 2, zoom: 12, bbox: [10, 50, 10.2, 50.2], rs: cafes(1001, 10.05, 50.05, 30) }];
+  const tiles = [{ tip: 1, zoom: 8, bbox: gridBox(8, 70, 93), rs: cafes(1, -80.55, 43.35, 40) }, { tip: 2, zoom: 8, bbox: gridBox(8, 135, 86), rs: cafes(1001, 10.05, 50.05, 30) }];
   for (const t of tiles) writeFileSync(join(dir, `src/tiles/${t.tip}.json.gz`), gzipSync(JSON.stringify(t.rs)));
   writeFileSync(join(dir, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles: tiles.map(({ rs, ...t }) => ({ ...t, features: rs.length })) }));
   goblin(["themed", join(dir, "src"), join(dir, "out")], { env: { ...process.env, JOBS: "1" }, stdio: "ignore" });
+  await published(join(dir, "out"));
   const build = await folderFetch(join(dir, "out"), "base");
   const places = { "https://h/latest.json": Buffer.from(JSON.stringify({ url: "https://h/places-1.bin", cells: "cells-1.bin", source: "osm", timestamp: "t" })), "https://h/cells-1.bin": cellFile(["r1\tKitchener\t8\tOntario, Canada\t-80.56,43.37,0.16,0.11\t40\t50"]) };
   const fetch = async (u, init) => {
@@ -181,6 +183,6 @@ test("sql api: a live build in a format this checkout can't read: update it; one
   };
   try {
     assert.match(await fails({}), /^the live data \(planet-3, planet-names-3\) is in a newer format than this checkout reads: update it/);
-    assert.match(await fails({ goblin: "planet-3" }), /^goblin: .* is goblin-99/);
+    assert.match(await fails({ goblin: "planet-3" }), /format goblin-99/);
   } finally { writeFileSync(index, was); }
 });

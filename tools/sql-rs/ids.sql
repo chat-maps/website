@@ -5,7 +5,7 @@ select osm, name, tags, size_m2, lon, lat, shape, parents, junctions from pois w
 
 select osm, name, tags, size_m2, lon, lat, geom, shape, parents from pois where osm in ('n1363947712', 'w16999129', 'r1205151', 'w1') order by osm
 
--- differs: one that's no id is an error to the JS engine, and no row here
+-- One that's no id: no row
 select osm from pois where osm in ('r9940', 'r15772243x')
 
 -- A country: its shape kept apart.
@@ -49,8 +49,8 @@ select count(*) from pois where within(geom, 'r99999999999') and has_tag(tags, '
 
 select count(*) from pois where within(geom, 'n1') and has_tag(tags, 'amenity')
 
--- differs: a boundary that doesn't close has what lines the JS engine happens to read, and here no shape (#1090)
+-- A boundary that doesn't close: no shape (#1090)
 select osm, shape is null from pois where osm = 'r2234509'
 
--- differs: a node's popularity by its id alone is null in the JS engine, though 0 in a box
+-- A node's popularity by its id alone: 0, as in a box
 select osm, popularity from pois where osm = 'n1310958252'
