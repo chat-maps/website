@@ -182,16 +182,33 @@ pub fn decode(bytes: &[u8], keep: &dyn Fn(&[String], &[(u32, Val)]) -> bool) -> 
 }
 /// The same; shapes: whether to make them (else a record is its id, tags and links).
 pub fn decode_as(bytes: &[u8], keep: &dyn Fn(&[String], &[(u32, Val)]) -> bool, shapes: bool) -> Tile {
+    read(bytes, keep, shapes, None)
+}
+/// A tile of one record, by its type and id: the others read past, their tags and shapes not
+/// made. (Its strings: "" but the record's own.) No records: it isn't there.
+/// (Read for tools/sql-rs alone.)
+#[cfg(feature = "one-query")]
+pub fn one(bytes: &[u8], t: u8, id: i64) -> Tile {
+    read(bytes, &|_, _| true, true, Some((t, id)))
+}
+fn read(bytes: &[u8], keep: &dyn Fn(&[String], &[(u32, Val)]) -> bool, shapes: bool, only: Option<(u8, i64)>) -> Tile {
     let mut h = Rd { b: bytes, p: 0 };
     let head = h.u8();
     assert!(head & KEYSETS == 0, "goblin: a tile in key sets: no build since #786 writes them (#785)");
     let water = head & WATER != 0;
     let n = h.uv() as usize;
     let mut strings = Vec::with_capacity(n);
+    let mut unread = Vec::new(); // (where each is, for one record's)
+    // (TextDecoder: bad bytes as U+FFFD.)
+    let text = |r: std::ops::Range<usize>| String::from_utf8_lossy(&bytes[r]).into_owned();
     for _ in 0..n {
         let k = h.uv() as usize;
-        // (TextDecoder: bad bytes as U+FFFD.)
-        strings.push(String::from_utf8_lossy(&bytes[h.p..h.p + k]).into_owned());
+        if only.is_some() {
+            strings.push(String::new());
+            unread.push(h.p..h.p + k);
+        } else {
+            strings.push(text(h.p..h.p + k));
+        }
         h.p += k;
     }
     // A set: its keys and each's value: Some(string), or None, a number of vals.
@@ -234,10 +251,14 @@ pub fn decode_as(bytes: &[u8], keep: &dyn Fn(&[String], &[(u32, Val)]) -> bool, 
         let t = (f & 3) as usize;
         last_id[t] += ids.sv();
         let si = sets_s.uv() as usize;
+        let past = only.is_some_and(|o| o != (t as u8, last_id[t]));
         // The record's tags, as JS's object has them (a key twice: its last value; a
         // number of vals over a string).
         tags.clear();
-        let set = &sets[si];
+        let set: &[_] = if past { &[] } else { &sets[si] };
+        if past {
+            sets[si].iter().filter(|s| s.1.is_none()).for_each(|_| { vals.uv(); });
+        }
         let put = |tags: &mut Vec<(u32, Val)>, k: u32, v: Val| {
             if let Some(e) = tags.iter_mut().find(|(kk, _)| *kk == k) { e.1 = v } else { tags.push((k, v)) }
         };
@@ -259,7 +280,7 @@ pub fn decode_as(bytes: &[u8], keep: &dyn Fn(&[String], &[(u32, Val)]) -> bool, 
                 }
             }
         }
-        let skipping = !keep(&strings, &tags);
+        let skipping = past || !keep(&strings, &tags);
         let mut c = Coords { coords: &mut coords, shape: &mut shape, cx: &mut cx, cy: &mut cy, px: &mut px, py: &mut py, first: false, skipping: skipping || !shapes };
         let mut rec = Rec { t: t as u8, id: last_id[t], tags: Vec::new(), p: None, g: None, o: None, b: None, ca: None, #[cfg(feature = "one-query")] links: Links::default() };
         if f & 32 != 0 {
@@ -337,6 +358,16 @@ pub fn decode_as(bytes: &[u8], keep: &dyn Fn(&[String], &[(u32, Val)]) -> bool, 
         if !skipping {
             rec.tags = tags.clone();
             recs.push(rec);
+            if only.is_some() {
+                break;
+            }
+        }
+    }
+    #[cfg(feature = "one-query")]
+    if let (Some(_), Some(r)) = (only, recs.first()) {
+        let of = r.tags.iter().flat_map(|(k, v)| [Some(*k), if let Val::S(s) = v { Some(*s) } else { None }]).flatten().chain(r.links.members.iter().map(|m| m.2));
+        for i in of {
+            strings[i as usize] = text(unread[i as usize].clone());
         }
     }
     Tile { strings, recs }
@@ -621,6 +652,21 @@ mod tests {
         let t = decode(&houses, &|_, _| true);
         assert_eq!(ring(&t.recs[0]), square_corners(first, 30, &[60, -100], STEP));
         assert_eq!(ring(&t.recs[1]), mostly_corners(first, 30, 5, &[2, 2], &[60, 40, -100, 30, 20]).unwrap());
+        // (One by its id, the rest read past: as among them all.)
+        #[cfg(feature = "one-query")]
+        for raw in [&links, &houses] {
+            let every = decode(raw, &|_, _| true);
+            for r in &every.recs {
+                let t = one(raw, r.t, r.id);
+                let [o] = &t.recs[..] else { panic!("one record") };
+                let tags = |t: &Tile, r: &Rec| r.tags.iter().map(|(k, _)| { let k = &t.strings[*k as usize]; (k.clone(), t.get(r, k).unwrap().into_owned()) }).collect::<Vec<_>>();
+                let members = |t: &Tile, r: &Rec| r.links.members.iter().map(|m| (m.0, m.1, t.strings[m.2 as usize].clone())).collect::<Vec<_>>();
+                let points = |g: &Option<Geom>| { let mut ps = Vec::new(); if let Some(g) = g { g.walk(&mut |p| ps.push(*p)); } ps };
+                assert_eq!((o.t, o.id, tags(&t, o), members(&t, o), &o.links.parents, &o.links.junctions), (r.t, r.id, tags(&every, r), members(&every, r), &r.links.parents, &r.links.junctions));
+                assert_eq!((o.p, points(&o.g), points(&o.o), o.b, o.ca), (r.p, points(&r.g), points(&r.o), r.b, r.ca));
+            }
+            assert!(one(raw, 0, 12345).recs.is_empty());
+        }
         // (The first read past: the second still right.)
         let seen = std::cell::Cell::new(0);
         let t = decode(&houses, &|_, _| { seen.set(seen.get() + 1); seen.get() > 1 });
