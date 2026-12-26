@@ -18,7 +18,7 @@
 // and their exported relations' members, #317's last decodes, for relations' shapes and @route without decoding their tiles again, in MB; default 1024:
 // France's all fit, 811 MB, its build 10% faster than at 512).
 // PRE=0: the low-zoom tiles without their relations' members found first (build::Pre, #809);
-// PRE_REFS: their batches' size, in their own foreign refs (default 10M).
+// PRE_REFS: their batches' size, in their own foreign refs (default: no end, one batch).
 // The tiles are built in the order of where they are (hilbert_order), so the threads
 // work on neighbours and share the tiles they read; the files are the same in any order.
 //
@@ -344,13 +344,12 @@ fn main() {
     let n_tips = tips.len();
     // In the order of where they are; with EXTRA, the walk's: which tiles beyond the build's are read is first come.
     let mut order: Vec<usize> = if extra_set { (0..n_tips).collect() } else { hilbert_order(&gob, &tips) };
-    // The low-zoom tiles (first in `order`) in batches, each with its relations' members found
-    // first, every tile they're in decoded once (build::Pre, #809), and let go once the batch
-    // is built; then the rest. A batch: tiles in order, up to PRE_REFS of their own foreign
-    // refs, each tile's counted (default 10M: the planet in 4 batches, 2026-12-23, their Pre
-    // 0.6-2.4 GB, 4.3 min of finding in all; a tile a batch reaches decoded once a batch;
-    // in one, some 5 GB, the build at batch 3's 12 GB would near the CPX42's 15). The first
-    // batch's found as the junctions pass decodes the tiles (build::Feed). Not with
+    // The low-zoom tiles (first in `order`) with their relations' members found first, nearly every
+    // tile they're in decoded once (build::Pre, #809), and let go once they're built; then the
+    // rest. They're found as the junctions pass decodes the tiles (build::Feed): the planet's
+    // want something of nearly all of them. (PRE_REFS: in batches instead, tiles in order, up to
+    // so many of their own foreign refs, for less memory: only the first's found in that pass, the
+    // rest's tiles decoded again, 60,000 of the planet's with 10M a batch.) Not with
     // EXTRA (which tiles beyond the build's are read is first come), nor PRE=0.
     let n_low = order.iter().take_while(|&&i| gob.info[&tips[i]].zoom <= LOW_ZOOM).count();
     let load = |tip: u32| -> Option<tile::Tile> {
@@ -359,7 +358,7 @@ fn main() {
     };
     let mut phases: Vec<(std::ops::Range<usize>, bool)> = Vec::new();
     if !extra_set && n_low > 0 && std::env::var("PRE").map_or(true, |v| v != "0") {
-        let budget = env_num("PRE_REFS", 1e7).max(1.0) as usize;
+        let budget = env_num("PRE_REFS", f64::INFINITY).max(1.0) as usize;
         let refs: Vec<usize> = order[..n_low].par_iter().map(|&i| load(tips[i]).map_or(0, |t| build::Pre::first_refs(&t, &ctx.strings).len())).collect();
         let (mut start, mut sum) = (0, 0);
         for (k, r) in refs.iter().enumerate() {
