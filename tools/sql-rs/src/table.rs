@@ -226,6 +226,12 @@ impl Engine {
         Ok(self.places.get(|| Places::open(h))?.called(h, place)?.map(|p| (p.osm.clone(), p.describe())))
     }
 
+    /// What's to be said of a place that isn't: the one it's likely to be.
+    fn near_place(&self, place: &str) -> String {
+        let near = self.places.had().and_then(|p| p.near(&*self.host, place).ok().flatten());
+        near.map_or(String::new(), |p| format!(". Did you mean {}?", p.describe()))
+    }
+
     /// A read begins: what a table is asked, for the query's log.
     pub fn asks(&self, table: &'static str, key: String, bbox: bool, place: Option<&str>, reach: Option<&str>) {
         let called = |p: &str| {
@@ -284,7 +290,7 @@ impl Engine {
         let (id, label, named) = if is_id {
             (k.clone(), String::new(), String::new())
         } else {
-            let (id, label) = self.place_id(place).map_err(|e| format!("within: {e}"))?.ok_or_else(|| format!("within: no place called \"{place}\""))?;
+            let (id, label) = self.place_id(place).map_err(|e| format!("within: {e}"))?.ok_or_else(|| format!("within: no place called \"{place}\"{}", self.near_place(place)))?;
             (id, format!(" ({label})"), label)
         };
         let own = || if is_id && !id.starts_with('n') { self.own_outline(&id) } else { Ok(None) };
@@ -1416,14 +1422,17 @@ pub unsafe extern "C" fn intersects_fn(ctx: *mut ffi::sqlite3_context, _: c_int,
         Err(e) => result_error(ctx, &e),
     }
 }
-/// What a feature is, in a word: the first of its tags that's a kind's.
-unsafe extern "C" fn summary_fn(ctx: *mut ffi::sqlite3_context, _: c_int, argv: *mut *mut ffi::sqlite3_value) {
+/// The keys that say what a feature is (js/goblin/kinds.js's own list).
+pub fn kinds() -> &'static [&'static str] {
     static KEYS: OnceLock<Vec<&str>> = OnceLock::new();
-    // (js/goblin/kinds.js's own list.)
-    let keys = KEYS.get_or_init(|| {
+    KEYS.get_or_init(|| {
         let list = include_str!("../../../js/goblin/kinds.js").split("export const KEYS = [").nth(1).and_then(|l| l.split(']').next()).unwrap_or("");
         list.split('"').skip(1).step_by(2).chain(["route_master"]).collect()
-    });
+    })
+}
+/// What a feature is, in a word: the first of its tags that's a kind's.
+unsafe extern "C" fn summary_fn(ctx: *mut ffi::sqlite3_context, _: c_int, argv: *mut *mut ffi::sqlite3_value) {
+    let keys = kinds();
     let tags: Option<serde_json::Value> = text(*argv).and_then(|t| serde_json::from_str(&t).ok());
     let found = tags.as_ref().and_then(|t| keys.iter().find_map(|k| Some((k, t.get(k).filter(|v| !v.is_null())?))));
     result(ctx, Ok(found.map(|(k, v)| format!("{k}={}", v.as_str().map_or_else(|| v.to_string(), String::from)))));

@@ -22,6 +22,10 @@ pub trait Host: Send + Sync {
     fn read(&self, file: &str, at: u64, n: Option<usize>) -> Res<Vec<u8>> {
         Ok(self.read_all(&[Want { file: file.into(), at, n }])?.remove(0))
     }
+    /// Whether its files are on a disk here: a read costs little.
+    fn local(&self) -> bool {
+        false
+    }
     /// What it has read: bytes from the network, and from its cache.
     fn spent(&self) -> Option<(u64, u64)> {
         None
@@ -81,6 +85,9 @@ impl Cut {
     }
 }
 impl Host for Cut {
+    fn local(&self) -> bool {
+        true
+    }
     fn read_all(&self, want: &[Want]) -> Res<Vec<Vec<u8>>> {
         let one = |w: &Want| self.one(&w.file, w.at, w.n);
         // (Little to read: sooner done than a thread's begun.)

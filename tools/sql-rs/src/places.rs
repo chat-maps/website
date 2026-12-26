@@ -220,6 +220,27 @@ impl Index {
         Ok(best.map(|i| hits.swap_remove(i).0))
     }
 
+    /// The place whose name is a letter or two from one that's none's: of those that begin as it
+    /// does, by the index's lists. (A short one has only the best known: so first, of the shortest
+    /// beginning that has none, all there are. Each is a small read.)
+    pub fn near(&self, h: &dyn Host, text: &str) -> Res<Option<Place>> {
+        // (Its name alone: Tornto, of Tornto, Ontario.)
+        let name = normalize(text.split(',').next().unwrap_or(""));
+        let c: Vec<char> = compact(&name).chars().collect();
+        let starts = |n: usize| c[..n].iter().collect::<String>();
+        let (short, whole): (Vec<usize>, Vec<usize>) = (2..c.len()).partition(|&n| self.summary.contains_key(&starts(n)));
+        for n in whole.into_iter().take(1).chain(short.into_iter().rev()) {
+            let starts = starts(n);
+            let mut all: Vec<Place> = self.lookup(h, &starts)?.iter().filter_map(|l| Place::parse(l)).collect();
+            all.sort_by(|a, b| b.q.total_cmp(&a.q));
+            let names: Vec<String> = all.iter().map(|p| normalize(&p.name)).collect();
+            if let Some(i) = crate::hints::nearest(&name, names.iter().map(String::as_str)).and_then(|n| names.iter().position(|x| x == n)) {
+                return Ok(Some(all.swap_remove(i)));
+            }
+        }
+        Ok(None)
+    }
+
     /// The place a name finds first; an error, one it finds only by a word cut short.
     pub fn called(&self, h: &dyn Host, text: &str) -> Res<Option<Place>> {
         let w = normalize(text);

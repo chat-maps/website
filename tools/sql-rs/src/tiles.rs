@@ -675,6 +675,13 @@ impl Data {
         let file = self.kinds.as_ref().ok_or("this map's data has no by-kind copy")?;
         self.root.get(|| kinds::Root::read(&unpack(&*self.host, &self.dicts, &self.host.read(file, 0, None)?)?))
     }
+    /// The tag index's keys, and how many records and values each has. None: there's no index,
+    /// or it's not been read (nor is to be: `read`).
+    pub fn keys(&self, read: bool) -> Option<Vec<(&str, u64, u64)>> {
+        let ix = self.tags.as_ref()?;
+        let root = if read { self.index_root(ix).ok() } else { self.tags_root.had() };
+        root.map(tagindex::Root::keys)
+    }
     fn index_root(&self, ix: &TagParts) -> Res<&tagindex::Root> {
         self.tags_root.get(|| tagindex::Root::read(&self.unpacked_of("tags", &ix.parts, &[(0, ix.root)])?[0], ix.root))
     }
