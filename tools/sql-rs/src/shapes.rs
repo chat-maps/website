@@ -233,6 +233,8 @@ pub struct Prepared {
     vertices: Vec<Pt>,
     segs: Vec<Seg>,
     bands: Vec<Vec<u32>>,
+    /// Every edge of it, a line's and a point too, to tell what's near none.
+    edges: Outline,
 }
 impl Prepared {
     pub fn new(g: &Shape) -> Prepared {
@@ -240,7 +242,9 @@ impl Prepared {
         let bbox = p.bbox();
         let mut segs = p.segs();
         segs.extend(p.points.iter().map(|q| [q[0], q[1], q[0], q[1]]));
-        let mut out = Prepared { bbox, polys: p.polys.iter().map(|r| Outline::new(r)).collect(), vertices: p.vertices().copied().collect(), bands: vec![Vec::new(); (segs.len() / 4).clamp(1, 1024)], segs };
+        // (A line's each a ring there and back; a point, one of itself.)
+        let rings: Vec<Vec<Pt>> = p.polys.iter().flat_map(|r| r.iter().cloned()).chain(p.lines.iter().flat_map(|l| l.windows(2).map(|w| w.to_vec()))).chain(p.points.iter().map(|q| vec![*q])).collect();
+        let mut out = Prepared { edges: Outline::new(&rings), bbox, polys: p.polys.iter().map(|r| Outline::new(r)).collect(), vertices: p.vertices().copied().collect(), bands: vec![Vec::new(); (segs.len() / 4).clamp(1, 1024)], segs };
         for k in 0..out.segs.len() {
             let b = seg_box(&out.segs[k]);
             for i in out.at(b[1])..=out.at(b[3]) {
@@ -257,6 +261,13 @@ impl Prepared {
         let b = seg_box(s);
         let bands = if b[1] > self.bbox[3] || b[3] < self.bbox[1] { &[][..] } else { &self.bands[self.at(b[1])..=self.at(b[3])] };
         bands.iter().flatten().map(|&k| &self.segs[k as usize]).filter(move |t| !apart(&b, &seg_box(t)))
+    }
+    fn has(&self, p: Pt) -> bool {
+        self.polys.iter().any(|q| q.has(p))
+    }
+    /// Whether any shape in a box meets it (All), or none does (None): no edge of it is near.
+    fn told(&self, b: &[f64; 4]) -> Square {
+        if self.edges.edged(b) { Square::Some } else if self.has([b[0], b[1]]) { Square::All } else { Square::None }
     }
     /// Whether a shape meets it: shares a point, crosses, or one is (partly) in the other.
     pub fn meets(&self, g: &Shape) -> bool {
@@ -848,13 +859,23 @@ impl Place {
         }
         self.inside.iter().map(|o| o.squares(xs, ys)).reduce(|mut a, b| {
             // (In any of them is in it.)
-            a.iter_mut().zip(b).for_each(|(a, b)| *a = match (*a, b) {
-                (Square::All, _) | (_, Square::All) => Square::All,
-                (Square::None, Square::None) => Square::None,
-                _ => Square::Some,
-            });
+            a.iter_mut().zip(b).for_each(|(a, b)| *a = either(*a, b));
             a
         })
+    }
+    /// Whether any shape in a box meets it, or none does: Some, not known by the box.
+    pub fn told(&self, b: &[f64; 4]) -> Square {
+        let of = self.prepared().told(b);
+        self.circle.as_ref().map_or(of, |(c, m)| either(of, in_circle(c, *m, b)))
+    }
+    /// And of each square of a grid.
+    pub fn squares_told(&self, xs: &[f64], ys: &[f64]) -> Vec<Square> {
+        let p = self.prepared();
+        let mut out = p.edges.squares_as(xs, ys, |q| p.has(q));
+        if let Some(circle) = self.circle.and_then(|_| self.squares(xs, ys)) {
+            out.iter_mut().zip(circle).for_each(|(a, b)| *a = either(*a, b));
+        }
+        out
     }
     /// Its outline, as a shape: a circle's of 64 sides; None: nothing is in it, a point's or line's.
     pub fn outline(&self) -> Option<Shape> {
@@ -873,10 +894,21 @@ impl Place {
         if !matches!(g, Shape::Many(_)) && g.any_point(|p| self.has(*p)) {
             return true;
         }
+        self.prepared().meets(g)
+    }
+    fn prepared(&self) -> &Prepared {
         self.prepared.get_or_init(|| match self.circle {
             Some(_) => Prepared::new(&self.outline().unwrap_or(Shape::Other)),
             None => Prepared::new(&self.shape),
-        }).meets(g)
+        })
+    }
+}
+/// How much of a box is in one place or another.
+fn either(a: Square, b: Square) -> Square {
+    match (a, b) {
+        (Square::All, _) | (_, Square::All) => Square::All,
+        (Square::None, Square::None) => Square::None,
+        _ => Square::Some,
     }
 }
 /// How much of a box is within metres of a point, as metres() says: sure of it, or Some.
@@ -947,6 +979,36 @@ mod tests {
         assert!(matches!(Shape::Many(vec![Shape::Point([1.0, 2.0]), Shape::Line(lake)]).simplify(1000.0), Shape::Many(l) if matches!(&l[..], [Shape::Point(_), Shape::Line(l)] if l.len() < 200)));
     }
 
+    #[test]
+    fn a_box_told_to_meet_a_place_or_not_is_as_every_shape_in_it() {
+        let sq = |x: f64, y: f64, d: f64| vec![[x, y], [x + d, y], [x + d, y + d], [x, y + d], [x, y]];
+        let holed = Shape::Polygon(vec![sq(0.0, 0.0, 1.0), sq(0.3, 0.3, 0.4)]);
+        let places = [
+            holed.clone(),
+            // (Two that overlap: a point in both is in it; within() has it as in neither.)
+            Shape::Polygons(vec![vec![sq(0.0, 0.0, 0.6)], vec![sq(0.3, 0.3, 0.6)]]),
+            Shape::Line(vec![[0.0, 0.0], [0.5, 0.9], [1.0, 0.2]]),
+            Shape::Points(vec![[0.2, 0.2], [0.7, 0.6]]),
+            Shape::Many(vec![Shape::Polygon(vec![sq(0.0, 0.0, 0.4)]), Shape::Line(vec![[0.4, 0.4], [1.0, 1.0]]), Shape::Point([0.9, 0.1])]),
+            Shape::Around([0.5, 0.5], 40_000.0),
+        ];
+        for g in places {
+            let place = Place::new(g).unwrap();
+            let line: Vec<f64> = (0..=30).map(|i| -0.25 + i as f64 * 0.05 + 0.003).collect();
+            let grid = place.squares_told(&line, &line);
+            let mut told = [0; 3];
+            for (k, of) in grid.into_iter().enumerate() {
+                let [x0, y0, x1, y1] = [line[k % 30], line[k / 30], line[k % 30 + 1], line[k / 30 + 1]];
+                let (mx, my) = ((x0 + x1) / 2.0, (y0 + y1) / 2.0);
+                let shapes = [Shape::Point([mx, my]), Shape::Line(vec![[x0, y0], [x1, y1]]), Shape::Line(vec![[x0, my], [mx, y1]]), Shape::Polygon(vec![vec![[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]])];
+                for of in [of, place.told(&[x0, y0, x1, y1])] {
+                    told[of as usize] += 1;
+                    assert!(of == Square::Some || shapes.iter().all(|g| place.meets(g) == (of == Square::All)), "{} {:?} {of:?}", place.label, [x0, y0, x1, y1]);
+                }
+            }
+            assert!(told[Square::None as usize] > 100, "{told:?}");
+        }
+    }
     #[test]
     fn a_shape_as_bytes_is_the_shape_its_json_is() {
         for s in [

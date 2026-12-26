@@ -480,7 +480,7 @@ pub struct Id {
 /// nothing made of their tags or shapes. Those that `fits` says: by the box of cells it's in (None:
 /// it has no coordinates), or if that doesn't tell, by the record made (its tags not).
 #[cfg(feature = "one-query")]
-pub fn ids(bytes: &[u8], all: bool, keep: &dyn Fn(&[String], &[(u32, Val)]) -> bool, fits: impl Fn(Option<[i64; 4]>, &dyn Fn() -> Rec) -> bool) -> Vec<Id> {
+pub fn ids(bytes: &[u8], all: bool, keep: &dyn Fn(&[String], &[(u32, Val)]) -> bool, fits: impl Fn(&Id, Option<[i64; 4]>, &dyn Fn() -> Rec) -> bool) -> Vec<Id> {
     let mut h = Rd { b: bytes, p: 0 };
     let head = h.u8();
     assert!(head & KEYSETS == 0, "goblin: a tile in key sets");
@@ -496,6 +496,7 @@ pub fn ids(bytes: &[u8], all: bool, keep: &dyn Fn(&[String], &[(u32, Val)]) -> b
     // Each set: how many of its values are numbers, and whether its records are wanted (None: by those).
     let ns = h.uv() as usize;
     let mut sets: Vec<(Vec<(u32, u32)>, u32, Option<bool>)> = Vec::with_capacity(ns);
+    let mut tags = Vec::new();
     for _ in 0..ns {
         let (k, mut nums, mut set) = (h.uv(), 0, Vec::new());
         for _ in 0..k {
@@ -505,7 +506,7 @@ pub fn ids(bytes: &[u8], all: bool, keep: &dyn Fn(&[String], &[(u32, Val)]) -> b
                 set.push((key, v));
             }
         }
-        let wanted = if all { Some(true) } else if nums == 0 { Some(keep(&strings, &tags_of(&set, &[]))) } else { None };
+        let wanted = if all { Some(true) } else if nums == 0 { Some(keep(&strings, tags_of(&mut tags, &set, &[]))) } else { None };
         sets.push((set, nums, wanted));
     }
     let count = h.uv() as usize;
@@ -532,7 +533,7 @@ pub fn ids(bytes: &[u8], all: bool, keep: &dyn Fn(&[String], &[(u32, Val)]) -> b
         let (set, n, wanted) = &sets[sets_s.uv() as usize];
         nums.clear();
         nums.extend((0..*n).map(|_| vals.uv()));
-        let wanted = wanted.unwrap_or_else(|| keep(&strings, &tags_of(set, &nums)));
+        let wanted = wanted.unwrap_or_else(|| keep(&strings, tags_of(&mut tags, set, &nums)));
         // (Its coordinates, summed: the next ones are from them. The box of all it says of where it is.)
         let from = (shape.p, coords.p, cx, cy, px, py);
         let mut bx = None;
@@ -582,16 +583,17 @@ pub fn ids(bytes: &[u8], all: bool, keep: &dyn Fn(&[String], &[(u32, Val)]) -> b
             }
             rec
         };
-        if wanted && fits((r.b[0] <= r.b[2]).then_some(r.b), &made) {
-            out.push(Id { t: t as u8, id: last_id[t], at: at as u32 });
+        let id = Id { t: t as u8, id: last_id[t], at: at as u32 };
+        if wanted && fits(&id, (r.b[0] <= r.b[2]).then_some(r.b), &made) {
+            out.push(id);
         }
     }
     out
 }
 /// A record's tags, of its set and its numbers, as decode has them.
 #[cfg(feature = "one-query")]
-fn tags_of(set: &[(u32, u32)], nums: &[u64]) -> Vec<(u32, Val)> {
-    let mut tags: Vec<(u32, Val)> = Vec::with_capacity(set.len());
+fn tags_of<'a>(tags: &'a mut Vec<(u32, Val)>, set: &[(u32, u32)], nums: &[u64]) -> &'a [(u32, Val)] {
+    tags.clear();
     let mut put = |k: u32, v: Val| if let Some(e) = tags.iter_mut().find(|(kk, _)| *kk == k) { e.1 = v } else { tags.push((k, v)) };
     set.iter().for_each(|&(k, v)| put(k, Val::S(v.wrapping_sub(1))));
     set.iter().filter(|s| s.1 == 0).zip(nums).for_each(|(&(k, _), &n)| put(k, Val::N(n)));
@@ -712,7 +714,7 @@ mod tests {
             assert!(one(raw, 0, 12345).recs.is_empty());
             // (And as ids makes them, each in the box it says.)
             let at = std::cell::Cell::new(0);
-            let got = ids(raw, true, &|_, _| true, |b, made| {
+            let got = ids(raw, true, &|_, _| true, |_, b, made| {
                 let (r, o, b) = (&every.recs[at.replace(at.get() + 1)], made(), b.unwrap());
                 let points = |r: &Rec| { let mut ps: Vec<Pt> = r.p.into_iter().collect(); for g in r.g.iter().chain(&r.o) { g.walk(&mut |p| ps.push(*p)); } ps };
                 assert_eq!((o.t, o.id, points(&o), o.b), (r.t, r.id, points(r), r.b));

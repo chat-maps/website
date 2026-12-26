@@ -924,7 +924,7 @@ impl Data {
     /// on disk, and more than a few. (Not by a tag the by-kind copy has all of,
     /// by its kinds or the tag index: that's less to read.)
     pub fn scanned(&self, tags: &[Tag], area: Area) -> Res<Option<(Area, Vec<TileAt>)>> {
-        if self.region.is_none() || area.ring {
+        if self.region.is_none() {
             return Ok(None);
         }
         let area = Area { bbox: self.had_of(area.bbox), ..area };
@@ -1022,7 +1022,7 @@ fn may_be_huge(tile: &Tile) -> bool {
     tile.recs.iter().any(|r| r.t > 0 && (measured(r) || !shaped(r)))
 }
 /// A record's box: its shape's, the build's, or its point.
-fn box_of(r: &Rec) -> Option<[f64; 4]> {
+pub fn box_of(r: &Rec) -> Option<[f64; 4]> {
     if let Some(g) = &r.g {
         let mut b = [f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY];
         g.walk(&mut |p| b = [b[0].min(p[0]), b[1].min(p[1]), b[2].max(p[0]), b[3].max(p[1])]);

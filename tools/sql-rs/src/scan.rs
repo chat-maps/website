@@ -90,7 +90,8 @@ impl Judge {
         let (nx, ny) = (lines(w), lines(h));
         let xs: Vec<f64> = (0..=nx).map(|i| geometry::from_cell(from[0] + (i << shift), 0)[0]).collect();
         let ys: Vec<f64> = (0..=ny).map(|i| geometry::from_cell(0, from[1] + (i << shift))[1]).collect();
-        let grid = o.squares(&xs, &ys).map(|s| (from, shift, nx, s));
+        let squares = if area.ring { Some(o.squares_told(&xs, &ys)) } else { o.squares(&xs, &ys) };
+        let grid = squares.map(|s| (from, shift, nx, s));
         Judge { most, unknown: grid.is_none(), grid }
     }
     fn fits(&self, b: Option<[i64; 4]>) -> Fits {
@@ -194,12 +195,11 @@ impl Scan {
 
     /// The next batch, if there is one; and the one after it begun, while SQLite has this one's rows.
     fn more(&mut self, e: &'static Engine) -> Res<bool> {
-        let d = e.data()?;
         let old = std::mem::take(&mut self.parts);
         (self.part, self.i) = (0, 0);
         let (mut reader, got) = match (self.ahead.take(), self.reader.take()) {
             (Some(a), _) => a.join().map_err(|_| "the engine failed: a bug, or data it can't read".to_string())?,
-            (_, Some(mut r)) => { let got = r.batch(d); (r, got) }
+            (_, Some(mut r)) => { let got = r.batch(e); (r, got) }
             _ => return Ok(false),
         };
         // (Each its own to free: on every core.)
@@ -216,20 +216,21 @@ impl Scan {
         if cfg!(target_arch = "wasm32") || e.limited() {
             self.reader = Some(reader);
         } else {
-            self.ahead = Some(std::thread::spawn(move || { let got = reader.batch(d); (reader, got) }));
+            self.ahead = Some(std::thread::spawn(move || { let got = reader.batch(e); (reader, got) }));
         }
         Ok(true)
     }
 }
 
 impl Reader {
-    fn batch(&mut self, d: &Data) -> Res<Vec<Part>> {
+    fn batch(&mut self, e: &Engine) -> Res<Vec<Part>> {
+        let d = e.data()?;
         // (Few to begin with: a limit may end it, and ids alone may not do.)
         let tiles = &self.tiles[self.next..self.tiles.len().min(self.next + self.most)];
         let s = &*self;
         let raws = d.parts_of(tiles, &s.tags, &s.area)?;
         let judges: Vec<Judge> = tiles.par_iter().map(|t| Judge::new(&s.area, &s.points, &t.bbox)).collect();
-        let mut parts: Vec<Part> = raws.into_par_iter().map(|(i, bigs, raw)| s.read(&judges[i], bigs, raw)).collect();
+        let mut parts: Vec<Part> = raws.into_par_iter().map(|(i, bigs, raw)| s.read(e, &judges[i], bigs, raw)).collect::<Res<_>>()?;
         s.once(&mut parts);
         self.next += tiles.len();
         self.most = (self.most * 2).min(4 * rayon::current_num_threads()).max(8);
@@ -239,24 +240,39 @@ impl Reader {
     }
 
     /// A part's ids, of those wanted; its rows too, if they'll be asked for.
-    fn read(&self, judge: &Judge, bigs: Arc<Bigs>, raw: Vec<u8>) -> Part {
+    fn read(&self, e: &Engine, judge: &Judge, bigs: Arc<Bigs>, raw: Vec<u8>) -> Res<Part> {
         let mut p = Part { raw, bigs, ids: Vec::new(), rows: Vec::new(), made: Made::Ids };
         let fits = |r: &Row| r.fits(&self.area.bbox, &self.points) && self.area.outline.as_ref().is_none_or(|o| o.has([r.x as f64 / 1e7, r.y as f64 / 1e7]));
+        // (Those that reach it: by their shapes.)
+        let reach = self.area.outline.as_ref().filter(|_| self.area.ring);
         if self.made == Made::All {
-            p.rows = rows_of(&p.raw, &self.tags, &p.bigs, &self.area.bbox, &self.points).into_iter().filter(fits).collect();
+            p.rows = rows_of(&p.raw, &self.tags, &p.bigs, &self.area.bbox, &self.points);
+            p.rows = match reach {
+                Some(o) => e.reaching(std::mem::take(&mut p.rows), o)?,
+                None => p.rows.into_iter().filter(fits).collect(),
+            };
             p.ids = p.rows.iter().map(|r| Id { t: r.rec().t, id: r.rec().id, at: u32::MAX }).collect();
             p.made = Made::All;
-            return p;
+            return Ok(p);
         }
-        p.ids = tiledec::ids(&p.raw, self.tags.is_empty(), &has(&self.tags), |b, made| match judge.fits(b) {
+        let failed = std::cell::RefCell::new(None);
+        p.ids = tiledec::ids(&p.raw, self.tags.is_empty(), &has(&self.tags), |id, b, made| match judge.fits(b.filter(|_| reach.is_none() || !p.bigs.contains_key(&(id.t, id.id)))) {
             Fits::Yes => true,
             Fits::No => false,
+            Fits::Maybe if reach.is_some() => {
+                let rec = made();
+                let huge = p.bigs.get(&(rec.t, rec.id));
+                Row::place(&rec, &p.bigs).is_some_and(|at| Row::placed(&at, &self.area.bbox, &self.points) && match e.reaches(&rec, huge, [at.0 as f64 / 1e7, at.1 as f64 / 1e7], reach.unwrap()) {
+                    Ok(is) => is,
+                    Err(e) => { failed.replace(Some(e)); false }
+                })
+            }
             // (By where it is.)
             Fits::Maybe => Row::place(&made(), &p.bigs).is_some_and(|at| {
                 Row::placed(&at, &self.area.bbox, &self.points) && self.area.outline.as_ref().is_none_or(|o| o.has([at.0 as f64 / 1e7, at.1 as f64 / 1e7]))
             }),
         });
-        p
+        failed.into_inner().map_or(Ok(p), Err)
     }
 
     /// Without those there've been: the first of each stays.

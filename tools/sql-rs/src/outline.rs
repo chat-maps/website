@@ -193,6 +193,10 @@ impl Outline {
     /// which have nothing inside, by `meets`: a row of them at a time, from the south.
     /// (Split in four till no edge reaches a part: few looks at each edge.)
     pub fn squares(&self, xs: &[f64], ys: &[f64]) -> Vec<Square> {
+        self.squares_as(xs, ys, |p| self.has(p))
+    }
+    /// The same, `has` saying whether a point no edge is near is inside.
+    pub fn squares_as(&self, xs: &[f64], ys: &[f64], has: impl Fn(Pt) -> bool) -> Vec<Square> {
         let (nx, ny) = (xs.len() - 1, ys.len() - 1);
         let mut out = vec![Square::Some; nx * ny];
         let (n, b) = (self.bands.len() - 1, [xs[0], ys[0], xs[nx], ys[ny]]);
@@ -206,7 +210,7 @@ impl Outline {
             let b = [xs[x0], ys[y0], xs[x1], ys[y1]];
             let edges: Vec<[f64; 4]> = edges.into_iter().filter(|e| crosses(e, &b)).collect();
             if edges.is_empty() {
-                let of = if self.has([b[0], b[1]]) { Square::All } else { Square::None };
+                let of = if has([b[0], b[1]]) { Square::All } else { Square::None };
                 (y0..y1).for_each(|y| out[y * nx + x0..y * nx + x1].fill(of));
             } else if x1 - x0 > 1 || y1 - y0 > 1 {
                 let (x, y) = ((x0 + x1).div_ceil(2), (y0 + y1).div_ceil(2));
@@ -215,6 +219,12 @@ impl Outline {
             }
         }
         out
+    }
+    /// Whether an edge reaches a box.
+    pub fn edged(&self, b: &[f64; 4]) -> bool {
+        let n = self.bands.len() - 1;
+        let at = |y: f64| (((y - self.s) / self.h).floor().max(0.0) as usize).min(n);
+        self.bands[at(b[1])..=at(b[3])].iter().flatten().any(|&e| crosses(&self.edges[e as usize], b)) || self.flat.iter().any(|e| crosses(e, b))
     }
     /// Even-odd, as GeoJSON's rings and holes.
     pub fn has(&self, [x, y]: Pt) -> bool {
