@@ -1,6 +1,5 @@
-# Prebuilt goblin-rs binaries for tools/goblin/fetch-goblin-rs.sh (vm-setup.sh, pipeline.sh)
-# and region cuts (tools/goblin/region.mjs, on a machine of anyone's: Linux or macOS), so
-# neither needs Rust. Each is named for the git tree of tools/goblin-rs it was built from
+# Prebuilt goblin-rs binaries for tools/goblin/fetch-goblin-rs.sh (vm-setup.sh, pipeline.sh,
+# the tests), so they need no Rust. Each is named for the git tree of tools/goblin-rs it was built from
 # (git rev-parse HEAD:tools/goblin-rs): a checkout whose goblin-rs is the same finds it,
 # whatever else changed. On the release goblin-rs-bin, as goblin-rs-TREE-ARCH.zst (Linux)
 # or goblin-rs-TREE-darwin-ARCH.zst (macOS), stripped, and its .sha256; the last 20 trees'

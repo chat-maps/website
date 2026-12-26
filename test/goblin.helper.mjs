@@ -122,3 +122,28 @@ export async function served(tiles, { kinds = true, names = false, qrank = null,
   const server = await serving(out), { close } = server;
   return Object.assign(server, { dir: out, close() { close(); rmSync(dir, { recursive: true, force: true }); } });
 }
+/** A fetch that reads a cut (or any build) from its folder, as the reader asks:
+ *  `${base}/file`, whole or by its Range header. A range a cut doesn't have (of a file it
+ *  has in part, as region.json says) is an error, not the zeros of its file's holes. */
+export async function folderFetch(dir, base = "region") {
+  const { readFile, open } = await import("node:fs/promises");
+  const { join } = await import("node:path");
+  let have = null;
+  try { have = JSON.parse(await readFile(join(dir, "region.json"), "utf8")).files; } catch {}
+  return async (url, init) => {
+    const file = String(url).slice(base.length + 1).split("?")[0];
+    const m = /^bytes=(\d+)-(\d+)$/.exec(init?.headers?.Range ?? "");
+    if (!m) {
+      try { return new Response(await readFile(join(dir, file))); } catch { return new Response("not found", { status: 404 }); }
+    }
+    const start = Number(m[1]), length = Number(m[2]) - start + 1;
+    if (have?.[file] && !have[file].some(([s, l]) => s <= start && start + length <= s + l)) return new Response(`not in the region: ${file} ${start}+${length}`, { status: 416 });
+    const h = await open(join(dir, file)).catch(() => null);
+    if (!h) return new Response("not found", { status: 404 });
+    try {
+      const bytes = new Uint8Array(length);
+      await h.read(bytes, 0, length, start);
+      return new Response(bytes, { status: 206 });
+    } finally { await h.close(); }
+  };
+}

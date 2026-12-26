@@ -17,7 +17,6 @@ import { KINDS_BITS, kindsFor, kindKeysFor, coveredBy, spansKeys } from "./kinds
 import { decodeTiles, decodePiece, pieceBox, blockBox } from "./tilesbin.js";
 import { headOf } from "./heads.js";
 import { partsOf, partAt, partIndex } from "./parts.js";
-import { GROUPS } from "../shared/filters.js";
 import { reaches, widened } from "./reach.js";
 
 const TYPES = { n: "node", w: "way", r: "relation" };
@@ -977,9 +976,9 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   // The tiles `within` takes, in the list's order: with pieces, those of the pieces it
   // meets (read now if they aren't: neighbours, at most GAP apart, in one request,
   // added to `reads`).
-  // A region's cut of a build (#592, tools/goblin/region.mjs): only what its box needs
+  // A region's cut of a build (#592, tools/furfle): only what its box needs
   // was kept, so only tiles that meet it are read, and a query's box is cut to it.
-  // A place's cut (--place): its outline's parts' boxes (region.boxes), and of the tiles
+  // A place's cut: its outline's parts' boxes (region.boxes), and of the tiles
   // they meet only those the outline meets (region.tiles: where each starts in the pack).
   const region = index.region?.bbox || null;
   const toRegion = (b) => [Math.max(b[0], region[0]), Math.max(b[1], region[1]), Math.min(b[2], region[2]), Math.min(b[3], region[3])];
@@ -1041,103 +1040,6 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     return ts.reduce((n, t) => n + (t.chunks ? t.head + (t.wayNames || 0) + t.chunks.reduce((m, c) => m + c, 0) : t.bytes), 0);
   };
 
-  // What any query in `bbox` reads of the tiles (a region's cut, #592, tools/goblin/region.mjs),
-  // read and not kept: every tile's head and themes, and the huge shapes of what
-  // may be in the box (their first part's box meets it, or has none). Not decoded but the
-  // heads. Ranges at most GAP apart are read as one, and what's between them with them:
-  // a query reads neighbours so (loadThemes, loadBigs).
-  // (boxes: a place's, its outline's parts' (bbox all of them): their tiles that `meets`,
-  // its outline's test, says. Those tiles' starts are kept, the cut's region.tiles.)
-  const cut = async (bbox, onProgress, { boxes = null, meets = null } = {}) => {
-    const inBoxes = boxes ? meetsAny(boxes) : (b) => intersects(b, bbox);
-    const ts = (await tileList((b) => intersects(b, bbox) && inBoxes(b))).filter((t) => !meets || meets(t.bbox));
-    const ranges = [], left = [], seen = new Set();
-    const nears = (boxes || [bbox]).map((b) => (COARSE ? widened(b, COARSE.metres) : b));
-    const reachesAny = (g) => nears.some((b) => reaches(g, b));
-    let next = 0, done = 0;
-    await Promise.all(Array.from({ length: Math.min(TILES_AT_ONCE, ts.length) }, async () => {
-      while (next < ts.length) {
-        const t = ts[next++];
-        const { head } = await loadHead(t, []);
-        cache.delete(`${t.tip}h`);
-        const body = t.offset + t.head + (t.wayNames || 0);
-        ranges.push([body, t.chunks.reduce((n, c) => n + c, 0)]);
-        for (const [key, parts] of bigsOf(t, head)) {
-          const b = parts[0].bbox;
-          if (b && !inBoxes(b)) continue;
-          seen.add(key);
-          // (Its coarse outline, where it has one, says whether it reaches the box: if not,
-          // that alone, and the cut says so (left). A country's, its box over the region's.
-          // A group's, #901, outline alone too, whether it reaches or not: a treaty's, a time
-          // zone's, a route_master's, most of what a cut's huge shapes were. The map draws
-          // its members, not it, js/shared/filters.js GROUPS.)
-          const group = parts[0].type === "r" && GROUPS.has(parts[0].tags?.type);
-          if (parts.c && COARSE && (group || !reachesAny(await loadBig(parts.c, [])))) {
-            ranges.push([parts.c.start, parts.c.length]);
-            left.push(key);
-            continue;
-          }
-          for (const p of parts.c ? [...parts, parts.c] : parts) ranges.push([p.start, p.length]);
-        }
-        onProgress?.({ phase: "heads", done: ++done, total: ts.length });
-      }
-    }));
-    const runs = [];
-    for (const [s, l] of ranges.filter(([, l]) => l > 0).sort((a, b) => a[0] - b[0])) {
-      const last = runs.at(-1);
-      if (last && s - (last[0] + last[1]) <= GAP) last[1] = Math.max(last[1], s + l - last[0]);
-      else runs.push([s, l]);
-    }
-    let k = 0, read = 0;
-    await Promise.all(Array.from({ length: Math.min(TILES_AT_ONCE, runs.length) }, async () => {
-      while (k < runs.length) {
-        const [s, l] = runs[k++];
-        await range("a cut", s, l);
-        read += l;
-        onProgress?.({ phase: "tiles", done: k, total: runs.length, bytes: read });
-      }
-    }));
-    return { tiles: ts.length, bytes: read, left: left.sort(), starts: ts.map((t) => t.offset).sort((a, b) => a - b), heads: ts.map((t) => [t.at, t.offset, t.head]).sort((a, b) => a[0] - b[0]), tileParts: ts.map((t) => [t.zoom, t.bbox, t.offset + t.head + (t.wayNames || 0), t.chunks.map((n, i) => (i === 0 && t.pieces) || (t.blocks?.[i]?.length ? t.blocks[i].map((b) => b[0]) : [n]))]), bigs: seen };
-  };
-
-  // What a region's cut keeps of the huge shapes its by-kind copy's blocks list (#1059: their
-  // big lists, `lists`), as cut keeps its tiles': each one's shape, or, where its coarse outline
-  // doesn't reach the region, that alone (left: the cut's index.json says so). Read through
-  // the fetch, not kept here. { left, bytes }. (done: those cut kept for the tiles already.)
-  const cutBigs = async (lists, { bbox, boxes = null, done = new Set() } = {}) => {
-    const all = new Map();
-    for (const list of lists) for (const [key, parts] of blockBigs(list)) if (!all.has(key) && !done.has(key)) all.set(key, parts);
-    const nears = (boxes || [bbox]).map((b) => (COARSE ? widened(b, COARSE.metres) : b));
-    const reachesAny = (g) => nears.some((b) => reaches(g, b));
-    const ranges = [], left = [];
-    const keys = [...all.keys()];
-    // (Their coarse outlines, neighbours in one request, TILES_AT_ONCE at a time.)
-    const outline = COARSE ? await loadBigs(keys.map((key) => all.get(key).c).filter(Boolean), [], TILES_AT_ONCE) : null;
-    let k = 0;
-    await Promise.all(Array.from({ length: Math.min(TILES_AT_ONCE, keys.length) }, async () => {
-      while (k < keys.length) {
-        const key = keys[k++], parts = all.get(key);
-        if (parts.c && COARSE && !reachesAny(await outline(parts.c, []))) {
-          ranges.push([parts.c.start, parts.c.length]);
-          left.push(key);
-          continue;
-        }
-        for (const p of parts.c ? [...parts, parts.c] : parts) ranges.push([p.start, p.length]);
-      }
-    }));
-    const runs = [];
-    for (const [s, l] of ranges.filter(([, l]) => l > 0).sort((a, b) => a[0] - b[0])) {
-      const last = runs.at(-1);
-      if (last && s - (last[0] + last[1]) <= GAP) last[1] = Math.max(last[1], s + l - last[0]);
-      else runs.push([s, l]);
-    }
-    let r = 0, bytes = 0;
-    await Promise.all(Array.from({ length: Math.min(TILES_AT_ONCE, runs.length) }, async () => {
-      while (r < runs.length) { const [s, l] = runs[r++]; await range("a cut's huge shapes", s, l); bytes += l; }
-    }));
-    return { left: left.sort(), bytes, shapes: all.size };
-  };
-
   // The columns' directory, read now: a query over a big box needs it first.
   if (index.columns) colIndex().catch(() => {});
   if (hasKinds && kindTiles < Infinity) copyIndex().catch(() => {});
@@ -1164,8 +1066,6 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     extent,
     tilesFor,
     tileBytes,
-    cutBigs,
-    cut,
     // Reads the heads of the tiles `bbox` needs, for a query that's about to come
     // (while the place's outline is read, say).
     prefetch,

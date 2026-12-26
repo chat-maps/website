@@ -11,7 +11,7 @@ import { cachedFetch } from "./cache.mjs";
 
 const { module, cut, cache } = workerData;
 
-// A cut (tools/goblin/region.mjs) as js/shared/cut.js finds one, on a local server: but no
+// A cut (tools/furfle) as js/shared/cut.js finds one, on a local server: but no
 // server, its requests answered from its folder.
 const HOST = "http://localhost/", SITE = "https://files.furfle.com/site/"; // (its places and boundaries)
 globalThis.self = globalThis;

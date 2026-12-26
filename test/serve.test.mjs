@@ -1,5 +1,5 @@
 // tools/serve.mjs: a build in --goblins by range, as files.furfle.com serves it, and a
-// region's cut (tools/goblin/region.mjs) only by the ranges it has.
+// region's cut (tools/furfle) only by the ranges it has.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";

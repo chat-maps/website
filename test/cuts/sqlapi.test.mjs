@@ -3,16 +3,15 @@
 // build read over HTTP: the same answers. (From a terminal: tools/sql-rs, its own tests.)
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, existsSync, readdirSync, cpSync } from "node:fs";
+import { mkdtempSync, writeFileSync, readFileSync, rmSync, existsSync, readdirSync, cpSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { gzipSync } from "node:zlib";
-import { cutRegion, cutNames, folderFetch } from "../tools/goblin/region.mjs";
-import { openSql } from "../tools/sql/index.mjs";
-import { openEngine } from "../js/sqlwasm/engine.js";
-import { boxOf as gridBox } from "../js/goblin/tilesbin.js";
-import { goblin, goblinRs, cellFile, published, served } from "./goblin.helper.mjs";
+import { openSql } from "../../tools/sql/index.mjs";
+import { openEngine } from "../../js/sqlwasm/engine.js";
+import { boxOf as gridBox } from "../../js/goblin/tilesbin.js";
+import { goblin, served } from "../goblin.helper.mjs";
+import { built, cutter } from "./cut.helper.mjs";
 
 const REGION = [-80.6, 43.3, -80.4, 43.5];
 const boxOf = ([w, s, e, n]) => JSON.stringify({ type: "Polygon", coordinates: [[[w, s], [e, s], [e, n], [w, n], [w, s]]] });
@@ -23,21 +22,9 @@ let dir, cut, server, url, asked = 0, live = "";
 before(async () => {
   dir = mkdtempSync(join(tmpdir(), "sqlapi-"));
   cut = join(dir, "cut");
-  mkdirSync(join(dir, "src/tiles"), { recursive: true });
-  const tiles = [{ tip: 1, zoom: 8, bbox: gridBox(8, 70, 93), rs: cafes(1, -80.55, 43.35, 40) }, { tip: 2, zoom: 8, bbox: gridBox(8, 135, 86), rs: cafes(1001, 10.05, 50.05, 30) }];
-  for (const t of tiles) writeFileSync(join(dir, `src/tiles/${t.tip}.json.gz`), gzipSync(JSON.stringify(t.rs)));
-  writeFileSync(join(dir, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles: tiles.map(({ rs, ...t }) => ({ ...t, features: rs.length })) }));
-  goblin(["themed", join(dir, "src"), join(dir, "out")], { env: { ...process.env, JOBS: "1" }, stdio: "ignore" });
-  await published(join(dir, "out"));
-  const build = await folderFetch(join(dir, "out"), "base");
-  const places = { "https://h/latest.json": Buffer.from(JSON.stringify({ url: "https://h/places-1.bin", cells: "cells-1.bin", source: "osm", timestamp: "t" })), "https://h/cells-1.bin": cellFile(["r1\tKitchener\t8\tOntario, Canada\t-80.56,43.37,0.16,0.11\t40\t50"]) };
-  const fetch = async (u, init) => {
-    if (!places[u]) return build(u, init);
-    const m = /^bytes=(\d+)-(\d+)$/.exec(init?.headers?.Range ?? "");
-    return m ? new Response(places[u].subarray(+m[1], +m[2] + 1), { status: 206 }) : new Response(places[u]);
-  };
-  await cutRegion("base", REGION, cut, { fetch, places: "https://h/latest.json", boundaries: null });
-  cutNames(cut, REGION, { bin: goblinRs() });
+  const out = await built(dir, [{ tip: 1, zoom: 8, bbox: gridBox(8, 70, 93), records: cafes(1, -80.55, 43.35, 40) }, { tip: 2, zoom: 8, bbox: gridBox(8, 135, 86), records: cafes(1001, 10.05, 50.05, 30) }]);
+  const c = await cutter(out, { places: ["r1\tKitchener\t8\tOntario, Canada\t-80.56,43.37,0.16,0.11\t40\t50"] });
+  try { await c.cut(REGION, cut); } finally { c.close(); }
   // (The whole build, by range, as the bucket serves it; its name index the cut's.)
   server = createServer((req, res) => {
     asked++;
@@ -113,7 +100,7 @@ test("sql api: a cut with no name index: its map's data and places, and what nee
     assert.equal((await sql.query(CAFES, { params })).rows.length, 40);
   } finally { await Promise.all([sql.close(), whole.close()]); }
   // Added after: there.
-  cutNames(bare, REGION, { bin: goblinRs() });
+  goblin(["names", bare, join(bare, "names")], { env: { ...process.env, BBOX: REGION.join(","), AREAS: "", CROSSINGS: "tiles" }, stdio: "ignore" });
   const again = await openSql({ cut: bare });
   try { assert.deepEqual((await again.query("select count(*) from names where name like 'café%'")).rows, [[40]]); } finally { await again.close(); }
 });
@@ -166,7 +153,7 @@ test("sql api: the live build as the site says; its reads kept for the next run,
   askedAgo(9999);
   assert.deepEqual([(await run()).build, JSON.parse(readFileSync(LIVE_FILE)).live], ["planet-2", ["planet-2", "planet-names-2"]], "its last answer, however old");
   writeFileSync(LIVE_FILE, "{ half");
-  const { LIVE_GOBLIN } = await import("../js/shared/live.js");
+  const { LIVE_GOBLIN } = await import("../../js/shared/live.js");
   await assert.rejects(run(), /HTTP 404/);
   assert.match(LIVE_GOBLIN, /^planet-/);
   before = asked;
@@ -197,9 +184,10 @@ test("sql api: a cut gone through some tiles at a time, asked again: the same ro
   const build = await served(tiles), whole = join(dir, "twelve");
   try {
     const all = [Math.min(...tiles.map((t) => t.bbox[0])), Math.min(...tiles.map((t) => t.bbox[1])), Math.max(...tiles.map((t) => t.bbox[2])), Math.max(...tiles.map((t) => t.bbox[3]))];
-    await cutRegion("base", all, whole, { fetch: await folderFetch(build.dir, "base"), places: null, boundaries: null });
+    const c = await cutter(build.dir);
+    try { await c.cut(all, whole, "--no-names"); } finally { c.close(); }
     // (The engine itself: what it asks for, before what reads.js has of it.)
-    const reads = [], wasm = new WebAssembly.Module(readFileSync(new URL("../js/sqlwasm/furfle_sql.wasm", import.meta.url)));
+    const reads = [], wasm = new WebAssembly.Module(readFileSync(new URL("../../js/sqlwasm/furfle_sql.wasm", import.meta.url)));
     const sql = openEngine(wasm, (wants) => wants.map(([f, at, n]) => (reads.push(f), readFileSync(join(whole, f)).subarray(at ?? 0, n == null ? undefined : at + n))));
     const q = "select osm, name, lon, lat from pois where tags ->> 'amenity' = 'cafe'", first = sql.query(q).rows;
     assert.equal(first.length, 240);

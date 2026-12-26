@@ -162,7 +162,7 @@ export const usingGoblin = () => GOBLIN;
 // or ?names=<name> (files.furfle.com/site/goblin/<name>), or none with ?names=none; on a
 // local server, ?namesurl=<url> too. (Where there's no page, in tests, none.)
 const NAMES = params.get("names") === "none" ? null : /^[a-z0-9-]+$/.test(params.get("names") || "") ? params.get("names") : typeof location !== "undefined" ? LIVE_NAMES : null;
-// (A region's cut, js/shared/cut.js: its own, tools/goblin/region.mjs.)
+// (A region's cut, js/shared/cut.js: its own, tools/furfle.)
 export const NAMES_URL = CUT && !params.has("names") && !params.has("namesurl") ? `${CUT}/names` : local && params.get("namesurl") && !params.has("names") ? params.get("namesurl") : NAMES && `https://files.furfle.com/site/goblin/${NAMES}`;
 
 async function openWithGoblin() {
@@ -173,7 +173,7 @@ async function openWithGoblin() {
   let gobPromise = null;
   const gob = () => (gobPromise ||= (typeof Worker === "undefined" ? openHere() : openWorker()).catch((err) => { gobPromise = null; throw err; }));
   const e = goblin.extent;
-  // (A region's cut, tools/goblin/region.mjs: every query, cut to its region, not the GOB's:
+  // (A region's cut, tools/furfle: every query, cut to its region, not the GOB's:
   // it's what's been taken to use here.)
   const inside = goblin.info?.region ? () => true : (b) => b[0] >= e[0] && b[1] >= e[1] && b[2] <= e[2] && b[3] <= e[3];
   return {

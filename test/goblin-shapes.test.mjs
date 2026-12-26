@@ -8,8 +8,7 @@ import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { boxOf } from "../js/goblin/tilesbin.js";
 import { openGoblin, keepOnly } from "../js/goblin/index.js";
-import { goblin } from "./goblin.helper.mjs";
-import { folderFetch } from "../tools/goblin/region.mjs";
+import { goblin, folderFetch } from "./goblin.helper.mjs";
 
 test("goblin: a tile's huge shapes are read together, not one request each", async () => {
   const dir = mkdtempSync(join(tmpdir(), "shapes-"));

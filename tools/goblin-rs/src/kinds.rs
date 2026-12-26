@@ -1952,7 +1952,7 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
 }
 
 // ---------- the cuts' list (#1060) ----------
-// kinds.cut.N.bin: every block of the by-kind copy, for a region's cut (tools/goblin/region.mjs)
+// kinds.cut.N.bin: every block of the by-kind copy, for a region's cut (tools/furfle)
 // to find the ones that meet it without walking each kind's tree (whose pieces' boxes are
 // big: a city met 3,863 of its bottom pieces, 92 MB, and kept 0.2% of what they said). Its
 // blocks' refs, as a bottom piece has them but each whole: at from 0, base [0, 0], names
@@ -2042,7 +2042,7 @@ fn write_cut<'a>(dir: &str, part_max: usize, mut rows: Vec<CutRow>, bx: impl Fn(
 }
 
 // ---------- a region's cut's trees (#1060) ----------
-// `goblin-rs kindscut CUT`: the by-kind copy's trees for a region's cut (tools/goblin/region.mjs),
+// `goblin-rs kindscut CUT`: the by-kind copy's trees for a region's cut (tools/furfle),
 // from the blocks of the build's it kept (kinds.cut.N.bin's entries: CUT/kinds.cut.in.json, { start, dictionaries,
 // parts, kinds, keys, covers, entries }, their names [k, k] in its own kinds), made as the
 // build's are (tree_of), their directories in one more part of the pack (CUT/kinds.N.pack, from

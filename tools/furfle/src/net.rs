@@ -13,7 +13,11 @@ use std::path::{Path, PathBuf};
 use std::sync::{atomic::{AtomicUsize, Ordering::Relaxed}, Arc, Mutex};
 use std::time::Duration;
 
-pub const SITE: &str = "https://files.furfle.com/site";
+const SITE: &str = "https://files.furfle.com/site";
+/// Where the data is. (FURFLE_SITE: another server of the same files, for test/cuts.)
+pub fn site() -> String {
+    std::env::var("FURFLE_SITE").unwrap_or_else(|_| SITE.into())
+}
 pub const AT_ONCE: usize = 32;
 /// Bytes between two ranges that are cheaper read than asked for apart; and the most read as one.
 pub const GAP: u64 = 32768;
@@ -102,7 +106,7 @@ impl Net {
     }
     fn url(&self, file: &str) -> String {
         if file.starts_with("places/") || file.starts_with("boundaries/") {
-            return format!("{SITE}/{file}");
+            return format!("{}/{file}", site());
         }
         file.strip_prefix("names/").map_or_else(|| format!("{}/{file}", self.base), |f| format!("{}/{f}", self.names))
     }
@@ -181,7 +185,7 @@ impl Folder {
         let mine = |of: &Value, id: &Value| of.as_str() == Some(&net.base) && id == guid;
         let named = |url: &str| url.rsplit('/').next().unwrap_or(url).to_string();
         let other = |of: &Value| match of.as_str() {
-            Some(of) if of != net.base => format!("{} has a cut of {}, and this is {}: remove it, cut to another folder, or go on with that one (--build {})", out.display(), named(of), named(&net.base), if of.starts_with(SITE) { named(of) } else { of.into() }),
+            Some(of) if of != net.base => format!("{} has a cut of {}, and this is {}: remove it, cut to another folder, or go on with that one (--build {})", out.display(), named(of), named(&net.base), if of.starts_with(&site()) { named(of) } else { of.into() }),
             _ => format!("{} has a cut of another build: remove it, or cut to another folder", out.display()),
         };
         if said.is_empty() {

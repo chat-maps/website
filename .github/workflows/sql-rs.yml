@@ -11,7 +11,7 @@ on:
     paths:
       - "tools/sql-rs/**"
       - "tools/sql/**"
-      - "tools/goblin/region.mjs"
+      - "tools/furfle/src/**"
       - "tools/goblin-rs/src/blockcols.rs"
       - "tools/goblin-rs/src/codec.rs"
       - "tools/goblin-rs/src/geometry.rs"
@@ -27,7 +27,7 @@ on:
     paths:
       - "tools/sql-rs/**"
       - "tools/sql/**"
-      - "tools/goblin/region.mjs"
+      - "tools/furfle/src/**"
       - "tools/goblin-rs/src/blockcols.rs"
       - "tools/goblin-rs/src/codec.rs"
       - "tools/goblin-rs/src/geometry.rs"
@@ -91,10 +91,12 @@ jobs:
         id: cut
         with:
           path: out/cut
-          key: sql-rs-cut-${{ hashFiles('js/shared/live.js', 'tools/goblin/region.mjs', 'js/goblin/**') }}
+          key: sql-rs-cut-${{ hashFiles('js/shared/live.js', 'tools/furfle/src/**', 'tools/goblin-rs/src/**') }}
+      - uses: ./.github/actions/furfle
+        if: ${{ !steps.cut.outputs.cache-hit }}
       - name: The cut
         if: ${{ !steps.cut.outputs.cache-hit }}
-        run: node tools/goblin/region.mjs -80.62,43.35,-80.37,43.53 out/cut 2> cut.err || { tr '\r' '\n' < cut.err | tail -20; exit 1; }
+        run: $FURFLE cut -80.62,43.35,-80.37,43.53 out/cut
       - name: The engine before this, and this one as WASM
         run: |
           git worktree add out/before HEAD^1
@@ -107,12 +109,9 @@ jobs:
           ln -s "$PWD"/out/cut/* out/cut-before/
           rm out/cut-before/names
           out/before/tools/goblin/fetch-goblin-rs.sh
-          node --input-type=module -e '
-            import { readFileSync } from "node:fs";
-            import { cutNames } from "./tools/goblin/region.mjs";
-            const { region } = JSON.parse(readFileSync("out/cut/index.json", "utf8"));
-            cutNames("out/cut-before", region.boxes || region.bbox, { qrank: "out/cut/qrank.csv", bin: "out/before/tools/goblin-rs/target/release/goblin-rs" });
-            for (const c of ["cut-before", "cut"]) console.log(c, JSON.parse(readFileSync(`out/${c}/names/index.json`, "utf8")).format);'
+          box=$(jq -r '.region.bbox | map(tostring) | join(",")' out/cut/index.json)
+          BBOX=$box QRANK=out/cut/qrank.csv AREAS= CROSSINGS=tiles out/before/tools/goblin-rs/target/release/goblin-rs names out/cut-before out/cut-before/names > /dev/null
+          jq -r .format out/cut-before/names/index.json out/cut/names/index.json
       - name: The same answers as the one before, on the cut and live (by id); and as WASM (the SQL page's), on the cut
         run: |
           mkdir -p logs
