@@ -25,7 +25,7 @@ use std::ffi::{c_int, c_void, CStr};
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 use std::sync::{Arc, Mutex, OnceLock};
 
-const SCHEMA: &CStr = c"CREATE TABLE x(name TEXT, osm TEXT, tags TEXT, popularity INTEGER, size_m2 REAL, lon REAL, lat REAL, geom TEXT, shape TEXT, members TEXT, parents TEXT, junctions TEXT, _tag TEXT HIDDEN, _place TEXT HIDDEN, _reach TEXT HIDDEN)";
+const SCHEMA: &CStr = c"CREATE TABLE x(name TEXT, osm TEXT, tags TEXT, popularity INTEGER, size_m2 REAL, lon REAL, lat REAL, geom TEXT, shape TEXT, members TEXT, parents TEXT, junctions TEXT, _tag TEXT HIDDEN, _place TEXT HIDDEN, _reach TEXT HIDDEN, _count INTEGER HIDDEN)";
 const OSM: c_int = 1;
 const TAGS: c_int = 2;
 const LON: c_int = 5;
@@ -35,6 +35,10 @@ const SHAPE: c_int = 8;
 const TAG: c_int = 12;
 const PLACE: c_int = 13;
 const REACH: c_int = 14;
+/// How many rows it stands for: 1, but in a count (Engine's counts).
+const COUNT: c_int = 15;
+/// (An error for lib.rs alone: a count to be asked again as it was written.)
+pub const EACH: &str = "each row of a count is wanted";
 const NEEDS: &str = "pois needs a tag, a box or both: tags ->> 'amenity' = 'cafe', within(geom, 'Kitchener'), lon and lat ranges. Or an id: osm = 'r9940'";
 /// (Tags, a box of points, within()'s place, intersects()'.)
 type Key = (Vec<Tag>, Option<[u64; 4]>, Option<String>, Option<String>);
@@ -132,6 +136,9 @@ pub struct Engine {
     few: Lately<FewKey, Arc<Mutex<Few>>>,
     sorted: Lately<FewKey, Sorted>,
     names: Once<Names>,
+    /// Whether the query is a count that tagsql.rs made a sum: a Scan's rows are given a part of
+    /// them at a time, till a column of one is asked for.
+    pub counts: AtomicBool,
     limited: AtomicBool,
     stops: AtomicBool,
     pub log: Mutex<Log>,
@@ -143,7 +150,7 @@ pub struct Engine {
 
 impl Engine {
     pub fn new(host: Arc<dyn Host>) -> Engine {
-        Engine { host, data: Once::default(), places: Once::default(), outlines: Default::default(), given: Default::default(), kept: Default::default(), scanned: Default::default(), few: Default::default(), sorted: Default::default(), names: Once::default(), limited: AtomicBool::new(false), stops: AtomicBool::new(false), log: Default::default(), called: Default::default(), arms: Default::default(), near: Default::default() }
+        Engine { host, data: Once::default(), places: Once::default(), outlines: Default::default(), given: Default::default(), kept: Default::default(), scanned: Default::default(), few: Default::default(), sorted: Default::default(), names: Once::default(), counts: AtomicBool::new(false), limited: AtomicBool::new(false), stops: AtomicBool::new(false), log: Default::default(), called: Default::default(), arms: Default::default(), near: Default::default() }
     }
 
     /// The name index, read at the first asking.
@@ -597,6 +604,8 @@ pub struct Cursor {
     i: usize,
     /// Or one gone through, not held.
     scan: Option<Box<(Scan, Key)>>,
+    /// Whether each of that's stands for a part's.
+    counts: bool,
     /// Or one that may stop early, and whether it has a row at i.
     few: Option<Arc<Mutex<Few>>>,
     more: bool,
@@ -767,7 +776,7 @@ impl crate::vtab::Table for Pois {
     }
     fn next(self, e: &'static Engine, c: &mut Cursor) -> Res<()> {
         if let Some(s) = &mut c.scan {
-            s.0.step();
+            if c.counts { s.0.pass() } else { s.0.step() }
             return s.0.settle(e).map(|_| e.gone_through(s)).map_err(|err| c.advise(e, err));
         }
         c.i += 1;
@@ -792,10 +801,20 @@ impl crate::vtab::Table for Pois {
         let of = |r: &Row| r.rec().id * 4 + r.rec().t as i64;
         c.few.as_ref().map_or_else(|| of(&c.reads[c.read].0[c.i]), |f| of(&f.lock().unwrap().rows[c.i].0))
     }
+    fn stands_for(self, c: &Cursor) -> u64 {
+        c.scan.as_ref().filter(|_| c.counts).map_or(1, |s| s.0.left() as u64)
+    }
     unsafe fn column(self, e: &'static Engine, c: &mut Cursor, ctx: Ctx, col: c_int) -> Res<()> {
         if col == PLACE || col == REACH {
             result_said(ctx, if col == PLACE { &c.place } else { &c.reach }.as_deref().unwrap_or(""));
             return Ok(());
+        }
+        if col == COUNT {
+            ffi::sqlite3_result_int64(ctx, self.stands_for(c) as i64);
+            return Ok(());
+        }
+        if c.counts {
+            return Err(EACH.into());
         }
         if let Some((s, _)) = c.scan.as_deref_mut() {
             match col {
@@ -847,6 +866,7 @@ fn read(e: &'static Engine, c: &mut Cursor, each: Vec<(Vec<Tag>, Option<String>)
             s.0.settle(e)?;
             e.gone_through(&s);
             c.scan = Some(Box::new(s));
+            c.counts = e.counts.load(Relaxed);
             return Ok(());
         }
     }

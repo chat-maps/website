@@ -13,6 +13,14 @@ pub struct Outline {
     h: f64,
 }
 
+/// How much of a grid's square is inside.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Square {
+    None,
+    Some,
+    All,
+}
+
 pub struct Table<'a>(&'a [u8], usize);
 impl<'a> Table<'a> {
     /// A boundary file's feature, from its bytes: its shape, its OSM id, its name, and the region
@@ -181,6 +189,33 @@ impl Outline {
         let at = |y: f64| (((y - self.s) / self.h).floor().max(0.0) as usize).min(n);
         self.has([b[0], b[1]]) && !self.bands[at(b[1])..=at(b[3])].iter().flatten().any(|&e| crosses(&self.edges[e as usize], b)) && !self.flat.iter().any(|e| crosses(e, b))
     }
+    /// Which squares of a grid (its lines, lons and lats rising) are all inside, by `holds`, and
+    /// which have nothing inside, by `meets`: a row of them at a time, from the south.
+    /// (Split in four till no edge reaches a part: few looks at each edge.)
+    pub fn squares(&self, xs: &[f64], ys: &[f64]) -> Vec<Square> {
+        let (nx, ny) = (xs.len() - 1, ys.len() - 1);
+        let mut out = vec![Square::Some; nx * ny];
+        let (n, b) = (self.bands.len() - 1, [xs[0], ys[0], xs[nx], ys[ny]]);
+        let at = |y: f64| (((y - self.s) / self.h).floor().max(0.0) as usize).min(n);
+        let mut edges: Vec<u32> = self.bands[at(b[1])..=at(b[3])].iter().flatten().copied().collect();
+        edges.sort_unstable();
+        edges.dedup();
+        let edges: Vec<[f64; 4]> = edges.into_iter().map(|e| self.edges[e as usize]).chain(self.flat.iter().copied()).collect();
+        let mut left = vec![([0, 0, nx, ny], edges)];
+        while let Some(([x0, y0, x1, y1], edges)) = left.pop() {
+            let b = [xs[x0], ys[y0], xs[x1], ys[y1]];
+            let edges: Vec<[f64; 4]> = edges.into_iter().filter(|e| crosses(e, &b)).collect();
+            if edges.is_empty() {
+                let of = if self.has([b[0], b[1]]) { Square::All } else { Square::None };
+                (y0..y1).for_each(|y| out[y * nx + x0..y * nx + x1].fill(of));
+            } else if x1 - x0 > 1 || y1 - y0 > 1 {
+                let (x, y) = ((x0 + x1).div_ceil(2), (y0 + y1).div_ceil(2));
+                let parts = [[x0, y0, x, y], [x, y0, x1, y], [x0, y, x, y1], [x, y, x1, y1]];
+                left.extend(parts.into_iter().filter(|p| p[0] < p[2] && p[1] < p[3]).map(|p| (p, edges.clone())));
+            }
+        }
+        out
+    }
     /// Even-odd, as GeoJSON's rings and holes.
     pub fn has(&self, [x, y]: Pt) -> bool {
         let b = (y - self.s) / self.h;
@@ -246,5 +281,24 @@ mod tests {
         let o = Outline::new(&[vec![[0.0, 0.0], [10.0, 0.0], [10.0, 1.0], [0.0, 1.0], [0.0, 0.0]]]);
         assert!(o.meets(&[4.0, -1.0, 5.0, 2.0]));
         assert!(o.meets(&[-50.0, -50.0, 50.0, 50.0])); // all of it inside the box
+    }
+
+    #[test]
+    fn a_grids_squares_are_as_each_ones_box_says() {
+        let diamond = vec![[0.0, -10.0], [10.0, 0.0], [0.0, 10.0], [-10.0, 0.0], [0.0, -10.0]];
+        let hole = vec![[-2.0, -2.0], [2.0, -2.0], [2.0, 2.0], [-2.0, 2.0], [-2.0, -2.0]];
+        for rings in [vec![diamond.clone(), hole.clone()], vec![hole], vec![vec![[50.0, 50.0], [51.0, 50.0], [50.0, 51.0]]]] {
+            let o = Outline::new(&rings);
+            for (nx, ny, by) in [(1, 1, 1.0), (7, 3, 5.0), (40, 40, 0.61), (33, 50, 0.7)] {
+                let line = |n: usize| (0..=n).map(|i| (i as f64 - n as f64 / 2.0) * by + 0.03).collect::<Vec<_>>();
+                let (xs, ys) = (line(nx), line(ny));
+                let got = o.squares(&xs, &ys);
+                for (i, s) in got.iter().enumerate() {
+                    let (x, y) = (i % nx, i / nx);
+                    let b = [xs[x], ys[y], xs[x + 1], ys[y + 1]];
+                    assert_eq!((*s == Square::All, *s != Square::None), (o.holds(&b), o.meets(&b)), "{b:?}");
+                }
+            }
+        }
     }
 }
