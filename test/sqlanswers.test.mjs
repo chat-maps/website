@@ -272,6 +272,12 @@ test("an or beside a place: each side keeps the place and the tag; as SQLite's",
   }
   await same(`select a.osm, b.osm from pois a join pois b on within(b.geom, ${P}) and b.${road} and (b.name = a.name or b.name = 'St 4') where a.tags ->> 'amenity' = 'fast_food' and within(a.geom, ${P}) order by 1, 2`);
   assert.deepEqual(await rows(one, "select osm from pois where within(geom, :p) and (name = 'St 4' and has_tag(tags, 'amenity') or name = 'King Street' and has_tag(tags, 'highway')) order by 1", { p: JSON.stringify(square(-80.51, 43.39, 0.06)) }), [["n1002"], ["w7"]]);
+  // (A copy's own tags and place, asked in a select of pois: not the outer row's.)
+  for (const w of ["tags ->> 'highway' in ('residential', 'path')", `within(geom, ${Q}) and (name = 'St 4' or name = 'St 5' and has_tag(tags, 'highway'))`]) {
+    const got = await rows(one, `with p as materialized (select osm, name, tags, geom from pois where has_tag(tags, 'highway') and ${HERE}) select tags ->> 'highway', (select count(*) from p where ${w}), (select count(*) from p where +(${w})) from pois where tags ->> 'highway' in ('residential', 'tertiary') and ${HERE} group by 1`);
+    assert.equal(got.length, 2);
+    for (const [k, n, want] of got) assert.ok(n === want && n > 0, `${k}: ${n}, not ${want}: ${w}`);
+  }
   // (The place kept: no more is read for two kinds in it than it all.)
   const read = (q) => fresh(async (s) => { const from = a.asked.length; await rows(s, q); return a.asked.length - from; });
   const spot = j(square(west + 0.1, south + 0.1, 0.05));
