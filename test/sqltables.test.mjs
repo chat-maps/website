@@ -172,6 +172,19 @@ test("biggest and most popular first: as every row sorted", async () => {
   assert.deepEqual(await rows("select osm from pois where tags ->> 'natural' = 'water' order by size_m2 desc limit 1"), [["w9001"]]);
 });
 
+test("size_m2: not among a row's columns, but there for a query that names it (#1208)", async () => {
+  const near = `nearest('natural=water', (select geom from pois where osm = 'w9001'), 1, 50)`;
+  const [p, n] = await Promise.all(["pois where osm = 'w9001'", near].map((t) => sql.query(`select * from ${t}`)));
+  assert.deepEqual(p.columns, ["name", "osm", "tags", "popularity", "lon", "lat", "geom", "shape", "members", "parents", "junctions"]);
+  assert.deepEqual(n.columns, [...p.columns, "distance"]);
+  assert.deepEqual(n.rows, [[...p.rows[0], 0]]);
+  const of = "size_m2, area(shape), osm, lon";
+  const [row] = await rows(`select ${of} from pois where osm = 'w9001'`);
+  assert.ok(row[0] > 1e6 && row[1] > 1e6);
+  assert.deepEqual(await rows(`select ${of} from ${near}`), [row]);
+  assert.deepEqual(await rows(`select n.size_m2 from pois p join ${near.replace(/\(select.*?\)/, "p.geom")} n where p.osm = 'w9001'`), [[row[0]]]);
+});
+
 // (Of a huge shape the build's own, in whole m², #1208.)
 test("biggest first by area(shape): as each shape measured and sorted; a line's is 0, not its box's", async () => {
   const near = (a, b, q) => {

@@ -26,7 +26,9 @@ use std::ffi::{c_int, c_void, CStr};
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 use std::sync::{Arc, Mutex, OnceLock};
 
-const SCHEMA: &CStr = c"CREATE TABLE x(name TEXT, osm TEXT, tags TEXT, popularity INTEGER, size_m2 REAL, lon REAL, lat REAL, geom TEXT, shape TEXT, members TEXT, parents TEXT, junctions TEXT, _tag TEXT HIDDEN, _place TEXT HIDDEN, _reach TEXT HIDDEN, _count INTEGER HIDDEN, _shape TEXT HIDDEN, _shape_bin HIDDEN, _area HIDDEN, _t0 HIDDEN, _t1 HIDDEN, _t2 HIDDEN, _t3 HIDDEN, _t4 HIDDEN, _t5 HIDDEN, _t6 HIDDEN, _t7 HIDDEN)";
+const SCHEMA: &CStr = c"CREATE TABLE x(name TEXT, osm TEXT, tags TEXT, popularity INTEGER, size_m2 REAL HIDDEN, lon REAL, lat REAL, geom TEXT, shape TEXT, members TEXT, parents TEXT, junctions TEXT, _tag TEXT HIDDEN, _place TEXT HIDDEN, _reach TEXT HIDDEN, _count INTEGER HIDDEN, _shape TEXT HIDDEN, _shape_bin HIDDEN, _area HIDDEN, _t0 HIDDEN, _t1 HIDDEN, _t2 HIDDEN, _t3 HIDDEN, _t4 HIDDEN, _t5 HIDDEN, _t6 HIDDEN, _t7 HIDDEN)";
+/// (Hidden: area(shape) is it, and right for lines too, #1208. Still there for those that name it.)
+pub const SIZE: c_int = 4;
 const OSM: c_int = 1;
 const TAGS: c_int = 2;
 const LON: c_int = 5;
@@ -45,7 +47,7 @@ const HELD: &str = "\u{1}held:";
 /// Its shape, for the other shape functions: Any::bytes.
 const SHAPE_AS_BYTES: c_int = 17;
 /// area(shape) (hidden.rs).
-const AREA: c_int = 18;
+pub const AREA: c_int = 18;
 /// The first of the _t columns, a tag's value each: of Engine::keys' keys (hidden.rs).
 const VALUES: c_int = 19;
 /// (A plan's, that SQLite tests rows by a column that isn't one of those.)
@@ -1170,7 +1172,7 @@ impl Pois {
         }
         match (*ii.aOrderBy).iColumn {
             3 => Some(By::Popularity),
-            4 => Some(By::Size),
+            SIZE => Some(By::Size),
             AREA => Some(By::Area),
             _ => None,
         }
@@ -1194,7 +1196,7 @@ pub unsafe fn pois_column(e: &Engine, r: &Row, ctx: Ctx, col: c_int) -> Res<()> 
         1 => result_text(ctx, &format!("{}{}", LETTER[rec.t as usize], rec.id)),
         2 => result_text(ctx, &tags_json(r)),
         3 => ffi::sqlite3_result_int64(ctx, few::popularity(r)),
-        4 => ffi::sqlite3_result_double(ctx, e.size(r)?),
+        SIZE => ffi::sqlite3_result_double(ctx, e.size(r)?),
         5 => ffi::sqlite3_result_double(ctx, r.x as f64 / 1e7),
         6 => ffi::sqlite3_result_double(ctx, r.y as f64 / 1e7),
         7 => result_text(ctx, &point_json(r.x, r.y)),

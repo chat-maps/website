@@ -23,6 +23,8 @@ const BEFORE: &[&str] = &["select", "distinct", "all", "where", "on", "and", "or
 
 struct Source {
     pois: bool,
+    /// nearest(), whose rows are pois' too: of the hidden columns, it has _area alone.
+    near: bool,
     name: String,
 }
 struct Query<'a> {
@@ -69,7 +71,7 @@ impl Query<'_> {
             }
             // (A bracket: its ( and ) are straight in this, what's in it isn't.)
             let mut next = n + 1;
-            let mut source = Source { pois: false, name: String::new() };
+            let mut source = Source { pois: false, near: false, name: String::new() };
             if op(ks.get(list[n]), "(") {
                 if !is_word(ks.get(list[n] + 1), &["select", "with", "values"]) {
                     return None;
@@ -80,12 +82,13 @@ impl Query<'_> {
                 if !is_name(Some(k)) {
                     return None;
                 }
-                source = Source { pois: bare(k) == "pois", name: bare(k) };
+                source = Source { pois: bare(k) == "pois", near: false, name: bare(k) };
                 if op(list.get(n + 1).map(|&i| &ks[i]), ".") {
-                    source = Source { pois: false, name: bare(ks.get(*list.get(n + 2)?)?) };
+                    source = Source { pois: false, near: false, name: bare(ks.get(*list.get(n + 2)?)?) };
                     next = n + 3;
                 } else if op(list.get(n + 1).map(|&i| &ks[i]), "(") {
                     source.pois = false;
+                    source.near = source.name == "nearest";
                     next = n + 3;
                 }
             }
@@ -100,17 +103,20 @@ impl Query<'_> {
     }
     /// Whether a column (its tokens: tags, or p.tags) is surely pois' own.
     fn is_ours(&self, from: usize, to: usize) -> bool {
+        self.is_of(from, to, |s| s.pois)
+    }
+    fn is_of(&self, from: usize, to: usize, ours: impl Fn(&Source) -> bool) -> bool {
         let (mut bracket, mut at) = self.select_of(from);
         if from == to {
             // (In its own select's. One that isn't may be another's, or a select's round it.)
-            return self.sources(bracket, at).is_some_and(|s| s.iter().any(|s| s.pois));
+            return self.sources(bracket, at).is_some_and(|s| s.iter().any(ours));
         }
         let name = bare(&self.ks[from]);
         loop {
             let Some(sources) = self.sources(bracket, at) else { return false };
             let named: Vec<&Source> = sources.iter().filter(|s| s.name == name).collect();
             if !named.is_empty() {
-                return named.len() == 1 && named[0].pois;
+                return named.len() == 1 && ours(named[0]);
             }
             let Some(b) = bracket else { return false };
             (bracket, at) = self.select_of(b);
@@ -193,7 +199,7 @@ pub fn hidden(sql: &str) -> Option<(String, Vec<String>)> {
             if whole && f == "json_extract" && ks.get(i + 2).is_some_and(|k| k.s == "'$.type'") && op(ks.get(i + 3), ")") && q.is_ours(start, i) {
                 return Some((ks[open - 1].at, ks[i + 3].end, format!("shape_type({of}_shape_bin)")));
             }
-            if whole && f == "area" && op(next, ")") && q.is_ours(start, i) {
+            if whole && f == "area" && op(next, ")") && q.is_of(start, i, |s| s.pois || s.near) {
                 return Some((ks[open - 1].at, ks[i + 1].end, format!("{of}_area")));
             }
             // (An argument that's all there is before the next: of the two a distance is between.)
@@ -227,6 +233,7 @@ mod tests {
             ("select 1 from (select 1) x join pois 'q' on q.tags ->> 'a' = x.a", "select 1 from (select 1) x join pois 'q' on (+q._t0) = x.a", "a"),
             ("select sum(area(shape)), hull(collect(p.shape)) from pois p", "select sum(_area), hull(collect(p._shape_bin)) from pois p", ""),
             ("select *, AREA( p.shape ) a from pois p where area(shape) > 5 order by area(\"shape\") desc", "select *, p._area a from pois p where _area > 5 order by _area desc", ""),
+            ("select area(n.shape) from pois p join nearest('a=b', p.geom) n on area(p.shape) > 1", "select n._area from pois p join nearest('a=b', p.geom) n on p._area > 1", ""),
             ("select JSON_EXTRACT(shape, '$.type'), intersects(shape, 'K') from pois", "select shape_type(_shape_bin), intersects(_shape_bin, 'K') from pois", ""),
             ("select distance(a.shape, b.shape), dwithin(a.geom, b.shape, 5) from pois a, pois b", "select distance(a._shape_bin, b._shape_bin), dwithin(a.geom, b._shape_bin, 5) from pois a, pois b", ""),
         ] {
@@ -265,6 +272,8 @@ mod tests {
             "select area(shape || ''), length(shape), max(shape), area((select shape from pois)) from pois",
             "select distance(1, 2, shape), area(geom, shape) from pois",
             "select area(shape) from (select shape from pois)",
+            "select area(shape) from nearest",
+            "select hull(shape), tags ->> 'a' from nearest('a', 'b')",
         ] {
             assert_eq!(hidden(q), None, "{q}");
         }
