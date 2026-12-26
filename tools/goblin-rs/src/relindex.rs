@@ -179,21 +179,25 @@ pub fn write(rels: Vec<(i64, u64, u32)>, block: usize, dir: &str, part_max: usiz
 // and its block * 8 + its theme: a few bytes an id, not the tile's code each.
 pub const IDS_BLOCK: usize = 8192;
 pub const PAGE_BLOCKS: usize = 1024;
-const BUCKET_BITS: u32 = 26;
+/// An id's bits below its file's number: the planet's nodes in some 200 files, its ways,
+/// nearly every id of them, in some 350 (of up to 4 million each).
+pub const NODE_BITS: u32 = 26;
+pub const WAY_BITS: u32 = 22;
 
-/// (id, code * 8 + theme, block)s, spilled to files by id (BUCKET_BITS of it a file), a
+/// (id, code * 8 + theme, block)s, spilled to files by id (`bits` of it a file), a
 /// tile's as a run in each.
 pub struct Spill {
     dir: String,
+    bits: u32,
     files: std::collections::BTreeMap<u64, std::io::BufWriter<std::fs::File>>,
     /// Bytes written, for the build's log.
     pub bytes: u64,
 }
 impl Spill {
-    pub fn new(dir: &str) -> Spill {
+    pub fn new(dir: &str, bits: u32) -> Spill {
         let _ = std::fs::remove_dir_all(dir);
         std::fs::create_dir_all(dir).unwrap();
-        Spill { dir: dir.into(), files: Default::default(), bytes: 0 }
+        Spill { dir: dir.into(), bits, files: Default::default(), bytes: 0 }
     }
     /// A tile's (id, theme, block)s, its code `code`: a run in each file its ids are in.
     pub fn tile(&mut self, code: u64, ids: &[(i64, u8, u32)]) {
@@ -201,7 +205,7 @@ impl Spill {
         let mut ids: Vec<(i64, u8, u32)> = ids.to_vec();
         ids.sort_unstable_by_key(|r| r.0);
         let dir = self.dir.clone();
-        for run in ids.chunk_by(|a, b| a.0 >> BUCKET_BITS == b.0 >> BUCKET_BITS) {
+        for run in ids.chunk_by(|a, b| a.0 >> self.bits == b.0 >> self.bits) {
             assert!(run[0].0 >= 0, "ids index: id {}", run[0].0);
             let mut out = Vec::with_capacity(run.len() * 4 + 16);
             put(&mut out, code);
@@ -212,7 +216,7 @@ impl Spill {
                 put(&mut out, block as u64 * 8 + theme as u64);
                 prev = id;
             }
-            let b = run[0].0 as u64 >> BUCKET_BITS;
+            let b = run[0].0 as u64 >> self.bits;
             let f = self.files.entry(b).or_insert_with(|| std::io::BufWriter::new(std::fs::File::create(format!("{dir}/{b}")).unwrap()));
             f.write_all(&out).unwrap();
             self.bytes += out.len() as u64;
@@ -264,37 +268,43 @@ impl Spill {
                 pack(&mut pending, bw, heads);
             }
         };
-        for (b, mut f) in files {
-            f.flush().unwrap();
-            drop(f);
+        // A file's (id, code * 8 + theme, block)s, by id, each id once.
+        let sorted = |b: u64| -> Vec<(i64, u64, u32)> {
             let at = format!("{dir}/{b}");
             let bytes = std::fs::read(&at).unwrap();
             std::fs::remove_file(&at).unwrap();
             // (Its runs: each a tile's code, its count, then each id's gap and block * 8 + theme.)
-            let n = varints(&bytes);
-            drop(bytes);
-            let mut v: Vec<(i64, u64, u32)> = Vec::new();
-            let mut i = 0;
-            while i < n.len() {
-                let (code, count) = (n[i], n[i + 1] as usize);
-                i += 2;
+            let mut v: Vec<(i64, u64, u32)> = Vec::with_capacity(bytes.iter().filter(|b| **b < 0x80).count() / 2);
+            let mut r = crate::bytes::ByteReader::new(&bytes, 0);
+            while r.p < bytes.len() {
+                let (code, count) = (r.varint(), r.varint());
                 let mut id = 0i64;
                 for _ in 0..count {
-                    id += n[i] as i64;
-                    let (block, theme) = (n[i + 1] / 8, n[i + 1] % 8);
-                    v.push((id, code * 8 + theme, block as u32));
-                    i += 2;
+                    id += r.varint() as i64;
+                    let n = r.varint();
+                    v.push((id, code * 8 + n % 8, (n / 8) as u32));
                 }
             }
-            drop(n);
+            drop(bytes);
             // (By id, its deepest tile first, else its first: raw's, for relations.)
-            v.par_sort_by(|a, b| a.0.cmp(&b.0).then((b.1 / 8 % 16).cmp(&(a.1 / 8 % 16))).then(a.1.cmp(&b.1)));
+            v.sort_by(|a, b| a.0.cmp(&b.0).then((b.1 / 8 % 16).cmp(&(a.1 / 8 % 16))).then(a.1.cmp(&b.1)));
             v.dedup_by_key(|r| r.0);
-            count += v.len();
-            for x in v {
-                cur.push(x);
-                if cur.len() == block {
-                    flush(&mut cur, &mut bw, &mut heads, false);
+            v
+        };
+        let mut of = Vec::new();
+        for (b, mut f) in files {
+            f.flush().unwrap();
+            of.push(b);
+        }
+        // (As many files at once as cores, in their order.)
+        for some in of.chunks(rayon::current_num_threads()) {
+            for v in some.par_iter().map(|&b| sorted(b)).collect::<Vec<_>>() {
+                count += v.len();
+                for x in v {
+                    cur.push(x);
+                    if cur.len() == block {
+                        flush(&mut cur, &mut bw, &mut heads, false);
+                    }
                 }
             }
         }
@@ -385,7 +395,7 @@ mod tests {
     fn ids_paged() {
         let dir = std::env::temp_dir().join(format!("ids-test-{}", std::process::id()));
         let d = dir.to_str().unwrap().to_string();
-        let mut s = Spill::new(&format!("{d}/spill"));
+        let mut s = Spill::new(&format!("{d}/spill"), WAY_BITS);
         let want: Vec<(i64, u64, u32)> = vec![(1, code(12, 1, 2) * 8, 1), (3, code(12, 3, 3) * 8 + 4, 0), (5, code(12, 9, 9) * 8 + 5, 7), (8, code(10, 2, 2) * 8 + 6, 2), (13, code(12, 1, 1) * 8 + 1, 0), (1 << 30, code(14, 9000, 9000) * 8 + 4, 3), (900_000_000_001, code(0, 0, 0) * 8, 0)];
         // (By tile, as themed writes them, a tile's ids in no order.)
         let mut tiles: std::collections::BTreeMap<u64, Vec<(i64, u8, u32)>> = Default::default();
