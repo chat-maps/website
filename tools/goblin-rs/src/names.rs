@@ -107,7 +107,9 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use std::borrow::Cow;
 use std::cmp::Ordering;
 use std::fmt::Write as _;
-use std::io::{BufRead, BufReader, Read, Write};
+use std::io::{BufRead, Read, Write};
+#[cfg(not(feature = "icu"))]
+use std::io::BufReader;
 use std::sync::{Arc, LazyLock, Mutex, OnceLock};
 use std::time::Instant;
 
@@ -254,20 +256,24 @@ fn name_keys(v: &str) -> Vec<String> {
 }
 
 // Intl.Segmenter("ja"), as names.js uses it: a node process per thread, a line each way.
+#[cfg(not(feature = "icu"))]
 const SEGMENTER: &str = r#"const seg = new Intl.Segmenter("ja", { granularity: "word" });
 require("readline").createInterface({ input: process.stdin }).on("line", (t) => {
   const out = new Set();
   for (const g of seg.segment(t)) if (g.isWordLike) out.add(t.slice(g.index).trim());
   process.stdout.write([...out].join("\t") + "\n");
 });"#;
+#[cfg(not(feature = "icu"))]
 struct Segmenter {
     _child: std::process::Child,
     to: std::process::ChildStdin,
     from: BufReader<std::process::ChildStdout>,
 }
+#[cfg(not(feature = "icu"))]
 thread_local! {
     static SEG: std::cell::RefCell<Option<Segmenter>> = const { std::cell::RefCell::new(None) };
 }
+#[cfg(not(feature = "icu"))]
 fn segmenter() -> Segmenter {
     let node = std::env::var("NODE").unwrap_or_else(|_| "node".into());
     let mut child = std::process::Command::new(&node)
@@ -280,6 +286,7 @@ fn segmenter() -> Segmenter {
     let from = BufReader::new(child.stdout.take().unwrap());
     Segmenter { _child: child, to, from }
 }
+#[cfg(not(feature = "icu"))]
 fn seg_line(from: &mut BufReader<std::process::ChildStdout>) -> Vec<String> {
     let mut line = String::new();
     if from.read_line(&mut line).unwrap_or(0) == 0 {
@@ -288,6 +295,7 @@ fn seg_line(from: &mut BufReader<std::process::ChildStdout>) -> Vec<String> {
     let line = line.strip_suffix('\n').unwrap_or(&line);
     if line.is_empty() { Vec::new() } else { line.split('\t').map(String::from).collect() }
 }
+#[cfg(not(feature = "icu"))]
 /// segment's words of each of ts, in one go: all of them written while the answers are read
 /// (a line each way, as segment's; each a round trip to node was most of its time, #809).
 fn segment_all(ts: &[String]) -> Vec<Vec<String>> {
@@ -307,6 +315,33 @@ fn segment_all(ts: &[String]) -> Vec<Vec<String>> {
         })
     })
 }
+/// (A name a line in, its words out: to hold ICU's to node's.)
+pub fn words() {
+    for l in std::io::stdin().lines() {
+        println!("{}", segment(&l.unwrap()).join("\t"));
+    }
+}
+
+/// The same words by ICU's dictionary, in Rust: from each word on, as Intl.Segmenter's.
+#[cfg(feature = "icu")]
+fn segment(t: &str) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    let mut from = 0;
+    let mut words = icu_segmenter::WordSegmenter::new_dictionary(Default::default()).segment_str(t).iter_with_word_type();
+    words.next(); // (0: where the first begins.)
+    for (to, kind) in words {
+        let k = js_trim(&t[from..]);
+        if kind.is_word_like() && !out.iter().any(|o| o == k) {
+            out.push(k.to_string());
+        }
+        from = to;
+    }
+    out
+}
+#[cfg(feature = "icu")]
+fn segment_all(ts: &[String]) -> Vec<Vec<String>> {
+    ts.iter().map(|t| segment(t)).collect()
+}
 /// nameKeys(v)'s first, of each v of vals with CJK in it (their words Intl.Segmenter's, each
 /// distinct one asked for once; the rest's, v itself as norm has it).
 fn first_keys<'a>(vals: impl ParallelIterator<Item = &'a str>) -> FxHashMap<&'a str, Option<String>> {
@@ -325,6 +360,7 @@ fn first_keys<'a>(vals: impl ParallelIterator<Item = &'a str>) -> FxHashMap<&'a 
     let got: Vec<Vec<String>> = ts.par_chunks(4096).flat_map_iter(segment_all).collect();
     cjk.into_iter().zip(got).map(|(v, ks)| (v, ks.into_iter().next())).collect()
 }
+#[cfg(not(feature = "icu"))]
 fn segment(t: &str) -> Vec<String> {
     SEG.with(|s| {
         let mut s = s.borrow_mut();

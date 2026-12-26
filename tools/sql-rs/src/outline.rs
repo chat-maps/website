@@ -13,8 +13,16 @@ pub struct Outline {
     h: f64,
 }
 
-struct Table<'a>(&'a [u8], usize);
+pub struct Table<'a>(&'a [u8], usize);
 impl<'a> Table<'a> {
+    /// A boundary file's feature, from its bytes: its shape, its OSM id, its name, and the region
+    /// and country it's in, nearest first.
+    pub fn feature(f: &'a [u8]) -> Option<(Shape, String, String, Vec<String>)> {
+        let root = Table(f, 0).at(0)?;
+        let (n, p) = root.vec(1)?;
+        let (osm, name, within) = said(f.get(p..p + n)?);
+        Some((root.at(root.field(0)?)?.shape()?, osm, name, within))
+    }
     fn u32(&self, p: usize) -> Option<usize> {
         Some(u32::from_le_bytes(self.0.get(p..p + 4)?.try_into().ok()?) as usize)
     }
@@ -61,12 +69,50 @@ impl<'a> Table<'a> {
     }
 }
 
+/// A feature's osm, name and parents, of its properties. (Each one: its column, two bytes, and its
+/// value: a number's 4 or 8 bytes, or text with its length before it.)
+fn said(mut left: &[u8]) -> (String, String, Vec<String>) {
+    const OSM: u16 = 0;
+    const NAME: u16 = 1;
+    const ADMIN_LEVEL: u16 = 4;
+    const POPULATION: u16 = 6;
+    const QRANK: u16 = 7;
+    const PARENTS: u16 = 9;
+    let (mut osm, mut name, mut within) = (String::new(), String::new(), Vec::new());
+    while let Some((col, rest)) = left.split_first_chunk::<2>() {
+        let col = u16::from_le_bytes(*col);
+        let (from, n) = match (col, rest.first_chunk::<4>()) {
+            (ADMIN_LEVEL, _) => (0, 4),
+            (POPULATION | QRANK, _) => (0, 8),
+            (_, Some(n)) => (4, u32::from_le_bytes(*n) as usize),
+            _ => break,
+        };
+        let Some(v) = rest.get(from..from + n) else { break };
+        match col {
+            OSM => osm = String::from_utf8_lossy(v).into_owned(),
+            NAME => name = String::from_utf8_lossy(v).into_owned(),
+            // (Each [osm, name, kind, its box, its middle].)
+            PARENTS => within = serde_json::from_slice::<Vec<Vec<serde_json::Value>>>(v).unwrap_or_default().iter().filter(|p| matches!(p.get(2).and_then(|k| k.as_str()), Some("region" | "country"))).filter_map(|p| Some(p[1].as_str()?.to_string())).collect(),
+            _ => {}
+        }
+        if col >= PARENTS {
+            break;
+        }
+        left = &rest[from + n..];
+    }
+    (osm, name, within)
+}
+
 fn absent(e: String, osm: &str) -> String {
     if e.contains(crate::host::NOT_IN_CUT) { format!("no outline for {osm} here") } else { e }
 }
 
 /// An OSM id's outline, or None: the boundary file hasn't it.
 pub fn by_id(h: &dyn Host, osm: &str) -> Res<Option<Shape>> {
+    Ok(whole(h, osm)?.map(|f| f.0))
+}
+/// And its OSM id, its name and what it's in. (By a Wikidata id too: the first of those with it.)
+pub fn whole(h: &dyn Host, osm: &str) -> Res<Option<(Shape, String, String, Vec<String>)>> {
     #[derive(serde::Deserialize)]
     #[serde(rename_all = "camelCase")]
     struct Pointer {
@@ -84,8 +130,7 @@ pub fn by_id(h: &dyn Host, osm: &str) -> Res<Option<Shape>> {
     let Some(line) = page.lines().map(|l| l.split('\t').collect::<Vec<_>>()).find(|l| l[0] == osm && l.len() > 2) else { return Ok(None) };
     let (at, n) = (line[1].parse().map_err(|_| "boundary index")?, line[2].parse().map_err(|_| "boundary index")?);
     let f = h.read(&format!("boundaries/{}", b.fgb), at, Some(n)).map_err(|e| absent(e, osm))?;
-    let read = (|| { let root = Table(&f, 0).at(0)?; root.at(root.field(0)?)?.shape() })();
-    read.map(Some).ok_or_else(|| format!("the boundary file: {osm} doesn't read"))
+    Table::feature(&f).map(Some).ok_or_else(|| format!("the boundary file: {osm} doesn't read"))
 }
 
 impl Outline {
@@ -168,6 +213,24 @@ fn crosses(e: &[f64; 4], b: &[f64; 4]) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_features_name_and_the_region_and_country_its_in() {
+        let mut b = Vec::new();
+        let mut put = |col: u16, v: &[u8], text: bool| {
+            b.extend(col.to_le_bytes());
+            if text { b.extend((v.len() as u32).to_le_bytes()) }
+            b.extend(v);
+        };
+        put(0, b"r1", true);
+        put(1, b"Waterloo", true);
+        put(4, &8i32.to_le_bytes(), false);
+        put(6, &100_000i64.to_le_bytes(), false);
+        put(8, b"{}", true);
+        put(9, br#"[["r2","Region of Waterloo","county",-80.8,43.2],["r3","Ontario","region",-95.1,41.6],["r4","Canada","country",-141,41.6]]"#, true);
+        put(10, b"[]", true);
+        assert_eq!(said(&b), ("r1".into(), "Waterloo".into(), vec!["Ontario".into(), "Canada".into()]));
+    }
 
     #[test]
     fn a_box_an_edge_clips_meets_and_one_beside_it_does_not() {

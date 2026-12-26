@@ -16,7 +16,7 @@ pub struct Place {
     name: String,
     kind: &'static str,
     context: String,
-    bbox: [f64; 4],
+    pub bbox: [f64; 4],
     q: f64,
     p: f64,
     display: String,
@@ -94,7 +94,7 @@ fn letter(c: char) -> bool {
 pub fn normalize(s: &str) -> String {
     fold(s).split(|c| !letter(c)).filter(|w| !w.is_empty()).collect::<Vec<_>>().join(" ")
 }
-fn compact(s: &str) -> String {
+pub fn compact(s: &str) -> String {
     s.replace(' ', "")
 }
 
