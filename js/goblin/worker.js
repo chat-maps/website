@@ -18,6 +18,7 @@
 //   prefetch {bbox}   -> reads ahead what a query in the box will need first; no reply
 //   cancel            -> stop query `id`
 
+import "../shared/provenance.js";
 import { openGoblin, shapesAnswer } from "./index.js";
 import { hintsOf } from "./themes.js";
 import { filterFor } from "../shared/filters.js";

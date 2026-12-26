@@ -21,6 +21,7 @@
 //   node tools/build.mjs [out]      (default dist/)
 
 import { build as esbuild } from "esbuild";
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
@@ -59,6 +60,16 @@ export function ignored(root) {
   const lines = readFileSync(join(root, ".assetsignore"), "utf8").split("\n").map((l) => l.trim()).filter((l) => l && !l.startsWith("#"));
   return (path) => lines.some((p) => (p.endsWith("/") ? path === p.slice(0, -1) || path.startsWith(p) : path === p));
 }
+
+/** The commit in `root`: its day (UTC) and hash, 20261226-69180b7; null outside git. The pages'
+ *  scripts have it as data-version (js/pages/provenance.js), not the bundles: their names, and so
+ *  browsers' copies, last while their code does. */
+export function versionOf(root) {
+  try {
+    return execFileSync("git", ["show", "-s", "--abbrev=7", "--date=format-local:%Y%m%d", "--format=%cd-%h"], { cwd: root, env: { ...process.env, TZ: "UTC" }, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+  } catch { return null; }
+}
+const scriptTag = (src, version) => `<script type="module"${version ? ` data-version="${version}"` : ""} src="${src}"></script>`;
 
 /** Builds the site into `out`; returns the bundle's served path and the files it wrote. */
 export async function buildSite({ root = ROOT, out = join(root, "dist") } = {}) {
@@ -126,7 +137,7 @@ export async function buildSite({ root = ROOT, out = join(root, "dist") } = {}) 
   const html = readFileSync(page, "utf8");
   const tag = `<script type="module" src="${ENTRY}"></script>`;
   if (html.split(tag).length !== 2) throw new Error(`build: ${PAGE} should load ${ENTRY} exactly once, as ${tag}`);
-  writeFileSync(page, html.replace(tag, `<script type="module" src="${main}"></script>`));
+  writeFileSync(page, html.replace(tag, scriptTag(main, versionOf(root))));
 
   // Each by its own path, so no source file matches by accident. (Cloudflare
   // takes at most 100 rules.)
@@ -191,7 +202,7 @@ async function buildSql(common, out, outputs) {
   // code. (Not the engine's wasm: Safari downloads one still on its way again, 1.7 MB, to
   // save others about 60 ms.)
   const early = ["js/sqlwasm/reads.js", "js/sqlwasm/db.js"].map((f) => `<link rel="modulepreload" href="/${made[f]}">`);
-  writeFileSync(page, html.replace(tag, `<script type="module" src="/${made["js/sqlpage/sql.js"]}"></script>`)
+  writeFileSync(page, html.replace(tag, scriptTag(`/${made["js/sqlpage/sql.js"]}`, versionOf(root)))
     .replace(sheet, [...early, `<link rel="stylesheet" href="/${css}">`].join("\n")));
   return files;
 }

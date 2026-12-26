@@ -22,6 +22,12 @@ const GAP: u64 = 32768;
 const AT_ONCE: usize = 24;
 const POINTERS: [&str; 2] = ["places/latest.json", "boundaries/boundaries.json"];
 
+/// What its requests say they're from: furfle-cli 20261226-69180b7, say (tools/furfle).
+pub static AGENT: OnceLock<String> = OnceLock::new();
+pub fn agent() -> &'static str {
+    AGENT.get().map_or("furfle-sql", |a| a)
+}
+
 fn now() -> i64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64)
 }
@@ -93,7 +99,7 @@ impl Live {
 
     fn http(&self) -> Res<&reqwest::blocking::Client> {
         // (Made at the first request: a run answered from the cache does without.)
-        self.http.get_or_init(|| reqwest::blocking::Client::builder().timeout(Duration::from_secs(60)).connect_timeout(Duration::from_secs(15)).build().map_err(|e| e.to_string())).as_ref().map_err(Clone::clone)
+        self.http.get_or_init(|| reqwest::blocking::Client::builder().user_agent(agent()).timeout(Duration::from_secs(60)).connect_timeout(Duration::from_secs(15)).build().map_err(|e| e.to_string())).as_ref().map_err(Clone::clone)
     }
 
     /// A file's path in the bucket: the build's, or the places' and boundaries', which are their own.

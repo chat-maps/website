@@ -8,6 +8,7 @@
 //                     (js/shared/filters.js makeFilter); with q.area, only what's in it
 //   cancel         -> stop query `id`
 
+import "../../shared/provenance.js";
 import { openGob, DEFAULT_GOB_URL, GobChangedError } from "../../gob/index.js";
 import { cacheStore } from "./tilestore.js";
 import { makeFilter } from "../../shared/filters.js";

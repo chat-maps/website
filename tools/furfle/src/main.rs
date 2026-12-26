@@ -13,7 +13,11 @@ const USAGE: &str = "usage: furfle cut PLACE [FOLDER]     a region of the planet
        furfle sql \"select …\"           what's in it (--cut FOLDER), or anywhere, live
 furfle cut --help and furfle sql --help say more.";
 
+/// The commit it's built from (build.rs).
+const VERSION: &str = env!("FURFLE_VERSION");
+
 fn main() {
+    let _ = furfle_sql::live::AGENT.set(format!("furfle-cli {VERSION}"));
     let mut args = std::env::args().skip(1);
     let done = match args.next().as_deref() {
         Some("cut") => cut::command(args),
@@ -28,7 +32,7 @@ fn main() {
             Ok(())
         }
         Some("--version" | "-V") => {
-            println!("furfle {}", env!("CARGO_PKG_VERSION"));
+            println!("furfle {VERSION}");
             Ok(())
         }
         _ => Err(USAGE.into()),
