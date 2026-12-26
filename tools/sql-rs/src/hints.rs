@@ -1,0 +1,256 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+//! What to write instead, of an error or of a query that found nothing: the nearest name to one
+//! that's no table's, column's, function's, key's or value's (#1213, #1214).
+use crate::tagsql::{self, is_name, is_word, tokens, unquote, Token, K};
+use crate::Sql;
+
+/// The functions here beside SQLite's own, and how each is called.
+pub const FUNCTIONS: &[(&str, &str)] = &[
+    ("within", "within(geom, place)"),
+    ("around", "around(geom, metres)"),
+    ("outline", "outline(place)"),
+    ("osm_id", "osm_id(place)"),
+    ("has_tag", "has_tag(tags, 'key=value')"),
+    ("intersects", "intersects(shape, place or shape)"),
+    ("distance", "distance(a, b)"),
+    ("dwithin", "dwithin(a, b, metres)"),
+    ("line_length", "line_length(shape)"),
+    ("road_length", "road_length(collect(shape))"),
+    ("area", "area(shape)"),
+    ("centroid", "centroid(shape)"),
+    ("hull", "hull(shape)"),
+    ("simplify", "simplify(shape, metres)"),
+    ("collect", "collect(shape)"),
+    ("shape_type", "shape_type(shape)"),
+    ("osm_summary", "osm_summary(tags)"),
+];
+pub const TABLES: &[&str] = &["pois", "junctions", "names", "addresses", "crossings", "nearest"];
+/// Columns, and functions, by what they're called elsewhere.
+const ELSEWHERE: &[(&str, &str)] = &[
+    ("id", "osm"), ("osm_id", "osm"), ("latitude", "lat"), ("longitude", "lon"), ("lng", "lon"), ("long", "lon"),
+    ("geometry", "geom"), ("the_geom", "geom"), ("way", "shape"),
+];
+const ELSEWHERE_FN: &[(&str, &str)] = &[("st_buffer", "around"), ("st_convexhull", "hull"), ("st_length", "line_length"), ("st_union", "collect"), ("st_collect", "collect"), ("st_geometrytype", "shape_type"), ("st_contains", "within")];
+/// Keys often asked for that aren't kinds of thing (kinds.js's KEYS are).
+const ALSO: &[&str] = &["cuisine", "opening_hours", "brand", "operator", "website", "phone", "surface", "maxspeed", "ref", "wheelchair", "wikidata", "addr:street", "addr:housenumber", "addr:city", "addr:postcode", "bicycle", "foot", "lanes", "oneway", "access", "religion", "height"];
+/// Of a key with more records or values than this, its values aren't all looked through.
+const LOOKED: (u64, u64) = (3_000_000, 20_000);
+
+/// How many letters are to be put in, left out, changed, or swapped with the next, to make one
+/// of the other; None: more than `most`.
+fn apart(a: &str, b: &str, most: usize) -> Option<usize> {
+    let (a, b): (Vec<char>, Vec<char>) = (a.chars().collect(), b.chars().collect());
+    if a.len().abs_diff(b.len()) > most {
+        return None;
+    }
+    let mut rows = vec![(0..=b.len()).collect::<Vec<_>>()];
+    for i in 1..=a.len() {
+        let mut row = vec![i];
+        for j in 1..=b.len() {
+            let mut n = (rows[i - 1][j] + 1).min(row[j - 1] + 1).min(rows[i - 1][j - 1] + (a[i - 1] != b[j - 1]) as usize);
+            if i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1] {
+                n = n.min(rows[i - 2][j - 2] + 1);
+            }
+            row.push(n);
+        }
+        rows.push(row);
+    }
+    Some(rows[a.len()][b.len()]).filter(|n| *n <= most)
+}
+/// The nearest of some names to one mistyped, the first of those as near; None: none's near.
+pub fn nearest<'a>(name: &str, of: impl IntoIterator<Item = &'a str>) -> Option<&'a str> {
+    let plain = |s: &str| s.trim().to_lowercase().replace([' ', '-'], "_");
+    let name = plain(name);
+    let most = match name.chars().count() { 0..=3 => 0, 4..=5 => 1, _ => 2 };
+    of.into_iter().filter_map(|o| Some((apart(&name, &plain(o), most)?, o))).min_by_key(|n| n.0).map(|n| n.1)
+}
+
+/// An OSM id as pois' osm says it, of one written another way.
+fn as_osm(s: &str) -> Option<String> {
+    let l = s.trim().to_lowercase();
+    let digits = l.trim_start_matches(|c: char| !c.is_ascii_digit());
+    if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    let what = l[..l.len() - digits.len()].trim_end_matches(['/', ' ', ':', '=']);
+    match what {
+        "" => Some(format!("'n{digits}', 'w{digits}' or 'r{digits}'")),
+        "n" | "node" | "w" | "way" | "r" | "rel" | "relation" => Some(format!("'{}{digits}'", &what[..1])).filter(|o| o[1..o.len() - 1] != *s),
+        _ => None,
+    }
+}
+/// The ids a query asks osm to be that can be none's.
+fn ids_not_ids(ks: &[Token]) -> Vec<(String, String)> {
+    let mut out = Vec::new();
+    for i in 0..ks.len() {
+        let is = |j: usize, s: &str| ks.get(j).is_some_and(|k| k.s == s);
+        if !is_word(ks.get(i), &["osm"]) || !(is(i + 1, "=") || is(i + 1, "==") || is_word(ks.get(i + 1), &["in"]) && is(i + 2, "(")) {
+            continue;
+        }
+        let mut j = if is_word(ks.get(i + 1), &["in"]) { i + 3 } else { i + 2 };
+        while let Some(k) = ks.get(j).filter(|k| matches!(k.t, K::Str | K::Num)) {
+            let said = if k.t == K::Str { unquote(k.s) } else { k.s.to_string() };
+            // (osm = 9940 || '': not all of it.)
+            if ks.get(j + 1).is_none_or(|n| n.t != K::Op || n.s == "," || n.s == ")" || n.s == ";") {
+                out.extend(as_osm(&said).map(|o| (k.s.to_string(), o)));
+            }
+            if !is(j + 1, ",") {
+                break;
+            }
+            j += 2;
+        }
+    }
+    out
+}
+
+impl Sql {
+    fn names_of(&self, sql: &str) -> Vec<String> {
+        let all = || self.0.prepare(sql)?.query_map([], |r| r.get(0))?.collect::<rusqlite::Result<_>>();
+        all().unwrap_or_default()
+    }
+    /// The columns of the tables a query names.
+    fn columns(&self, ks: &[Token]) -> Vec<String> {
+        TABLES.iter().filter(|t| is_named(ks, t)).flat_map(|t| self.names_of(&format!("select name from pragma_table_info('{t}')"))).collect()
+    }
+
+    /// An error, and what to write instead, if that's likely plain.
+    pub(crate) fn explained(&self, sql: &str, e: String) -> String {
+        match self.instead(sql, &e) {
+            Some(more) => format!("{e}. {more}"),
+            None => e,
+        }
+    }
+    fn instead(&self, sql: &str, e: &str) -> Option<String> {
+        let mean = |s: &str| format!("Did you mean {s}?");
+        let ks = tokens(sql);
+        if let Some(col) = e.strip_prefix("no such column: ") {
+            // (What it's of, p. or "p".: kept, before what's to be written.)
+            let (of, name) = col.rsplit_once('.').map_or(("", col), |(t, _)| col.split_at(t.len() + 1));
+            // (Of a "quoted" one SQLite says more itself.)
+            if name.contains(" - ") {
+                return None;
+            }
+            let tag = |k: &str| format!("{of}tags->>'{}'", k.replace('\'', "''"));
+            let cols = self.columns(&ks);
+            let has_tags = cols.iter().any(|c| c == "tags");
+            let keys = if has_tags { self.keys() } else { Vec::new() };
+            let l = name.to_lowercase();
+            if keys.contains(&l) {
+                return Some(format!("A tag is written {}", tag(&l)));
+            }
+            if let Some((_, c)) = ELSEWHERE.iter().find(|(o, c)| *o == l && cols.iter().any(|x| x == c)) {
+                return Some(mean(&format!("{of}{c}")));
+            }
+            if let Some(c) = nearest(name, cols.iter().map(String::as_str)) {
+                return Some(mean(&format!("{of}{c}")));
+            }
+            // (Of the best known: of all, there's one near any word.)
+            return nearest(name, known().filter(|_| has_tags)).map(|k| mean(&tag(k)));
+        }
+        if let Some(t) = e.strip_prefix("no such table: ") {
+            let plural = format!("{t}s");
+            return Some(match TABLES.iter().find(|x| **x == plural).copied().or_else(|| nearest(t, TABLES.iter().copied())) {
+                Some(t) => mean(t),
+                None => format!("The tables are {} and {}", TABLES[..TABLES.len() - 1].join(", "), TABLES[TABLES.len() - 1]),
+            });
+        }
+        let usage = |f: &str| FUNCTIONS.iter().find(|x| x.0 == f).map(|x| x.1);
+        if let Some(f) = e.strip_prefix("no such function: ") {
+            let l = f.to_lowercase();
+            let bare = l.strip_prefix("st_").unwrap_or(&l);
+            let ours = ELSEWHERE_FN.iter().find(|x| x.0 == l).map(|x| x.1).or_else(|| nearest(bare, FUNCTIONS.iter().map(|f| f.0)));
+            if let Some(u) = ours.and_then(usage) {
+                return Some(mean(u));
+            }
+            let all = self.names_of("select distinct name from pragma_function_list where name glob '[a-z]*'");
+            return nearest(&l, all.iter().map(String::as_str)).map(|n| mean(&format!("{n}()")));
+        }
+        let f = e.strip_prefix("wrong number of arguments to function ")?.strip_suffix("()")?;
+        usage(&f.to_lowercase()).map(|u| format!("It's {u}"))
+    }
+
+    /// The tags' keys, those with the most records first: all of a cut's; else those best known,
+    /// unless they've been read.
+    fn keys(&self) -> Vec<String> {
+        if let Some(keys) = self.2.data().ok().and_then(|d| d.keys(self.1.local())) {
+            let mut l: Vec<_> = keys.into_iter().map(|(k, records, _)| (std::cmp::Reverse(records), k.to_string())).collect();
+            l.sort_unstable();
+            return l.into_iter().map(|k| k.1).collect();
+        }
+        known().map(String::from).collect()
+    }
+
+    /// Of a query that found nothing: what it asks for that nothing has, and what's near it.
+    /// (Nothing more is read for it, but from a disk.)
+    pub fn nothing(&self, sql: &str) -> Vec<String> {
+        let mut out: Vec<String> = ids_not_ids(&tokens(sql)).into_iter().map(|(was, is)| format!("osm = {was} is no id: {is}")).collect();
+        let local = self.1.local();
+        let Some(keys) = self.2.data().ok().and_then(|d| d.keys(local)) else { return out };
+        for tag in tagsql::tags_asked(sql) {
+            let (k, v) = tag.split_once('=').unwrap_or((&tag, "*"));
+            let quoted = |s: &str| s.replace('\'', "''");
+            let some = |k: &str, v: Option<&str>| {
+                let q = v.map_or(format!("tags ->> '{}' is not null", quoted(k)), |v| format!("tags ->> '{}' = '{}'", quoted(k), quoted(v)));
+                self.query(&format!("select 1 from pois where {q} limit 1"), &[]).map_or(true, |a| !a.rows.is_empty())
+            };
+            let said = match keys.iter().find(|x| x.0 == k) {
+                None => {
+                    // (Not in the index, but it may leave some out.)
+                    if !local || some(k, None) {
+                        continue;
+                    }
+                    let near = nearest(k, self.keys().iter().map(String::as_str)).map(String::from);
+                    format!("nothing here has the key {k}{}", near.map_or(String::new(), |n| format!(": did you mean {n}?")))
+                }
+                Some(&(_, records, values)) => {
+                    if !local || v == "*" || some(k, Some(v)) {
+                        continue;
+                    }
+                    let near = if records <= LOOKED.0 && values <= LOOKED.1 {
+                        let k = quoted(k);
+                        let all = self.query(&format!("select tags ->> '{k}', count(*) from pois where tags ->> '{k}' is not null group by 1 order by 2 desc"), &[]);
+                        let all: Vec<String> = all.map_or(Vec::new(), |a| a.rows.into_iter().filter_map(|mut r| match r.swap_remove(0) { rusqlite::types::Value::Text(s) => Some(s), _ => None }).collect());
+                        nearest(v, all.iter().map(String::as_str)).map(String::from)
+                    } else {
+                        let l = v.to_lowercase();
+                        [l.replace(' ', "_"), l].into_iter().find(|l| l != v && some(k, Some(l)))
+                    };
+                    format!("nothing here has {k}={v}{}", near.map_or(String::new(), |n| format!(": did you mean {n}?")))
+                }
+            };
+            if !out.contains(&said) {
+                out.push(said);
+            }
+        }
+        out
+    }
+}
+/// The keys best known.
+fn known() -> impl Iterator<Item = &'static str> {
+    crate::table::kinds().iter().chain(ALSO).copied()
+}
+fn is_named(ks: &[Token], t: &str) -> bool {
+    ks.iter().any(|k| is_name(Some(k)) && (if k.t == K::Ident { unquote(k.s) } else { k.s.into() }).eq_ignore_ascii_case(t))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_nearest_is_a_letter_or_two_away() {
+        let near = |s| nearest(s, ["amenity", "shop", "name", "ship", "fast_food"]);
+        for (s, to) in [("amneity", "amenity"), ("Amenity", "amenity"), ("amenitys", "amenity"), ("shp", ""), ("shope", "shop"), ("nmae", "name"), ("Fast Food", "fast_food"), ("tourism", "")] {
+            assert_eq!(near(s).unwrap_or(""), to, "{s}");
+        }
+    }
+    #[test]
+    fn an_id_written_another_way() {
+        for (s, to) in [("9940", "'n9940', 'w9940' or 'r9940'"), ("R324211", "'r324211'"), ("way/12", "'w12'"), ("Relation 5", "'r5'"), ("r5", ""), ("x5", ""), ("way", ""), ("", ""), ("r5x", "")] {
+            assert_eq!(as_osm(s).unwrap_or_default(), to, "{s}");
+        }
+        let ids = |s| ids_not_ids(&tokens(s)).into_iter().map(|i| i.0).collect::<Vec<_>>();
+        assert_eq!(ids("select 1 from pois p where p.osm in ('n1', 'W2', 3) and osm = '4'"), ["'W2'", "3", "'4'"]);
+        assert!(ids("select 1 from pois where osm = 'n1' or osm = :id or osm = 4 || ''").is_empty());
+    }
+}

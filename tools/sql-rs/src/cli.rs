@@ -206,8 +206,16 @@ pub fn run(name: &str, args: impl Iterator<Item = String>) -> Res<()> {
         Some((n, kept)) => format!(" · {} read, {} from the cache", mb(n), mb(kept)),
     };
     eprintln!("{} row{} · {:.2} s{read}", a.rows.len(), if a.rows.len() == 1 { "" } else { "s" }, t.elapsed().as_secs_f64());
-    // (A cut has no budget to say it.)
-    if engine.spent().is_none() && t.elapsed().as_secs() >= SLOW && engine.asked().iter().any(|l| l.table == "pois" && l.key == "every kind") {
+    // (A cut has no budget to say it. Before the hints' own queries.)
+    let slow = engine.spent().is_none() && t.elapsed().as_secs() >= SLOW && engine.asked().iter().any(|l| l.table == "pois" && l.key == "every kind");
+    // (No rows, or a count of none.)
+    let none = |v: &Value| matches!(v, Value::Null | Value::Integer(0));
+    if a.rows.is_empty() || a.rows.len() == 1 && a.rows[0].iter().all(none) {
+        for hint in engine.nothing(&sql) {
+            eprintln!("{hint}");
+        }
+    }
+    if slow {
         eprintln!("faster with a tag, if you want only some features: tags ->> 'amenity' is not null");
     }
     Ok(())
