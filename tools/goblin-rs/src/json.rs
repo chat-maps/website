@@ -18,10 +18,27 @@ pub fn num(out: &mut String, v: f64) {
     out.push_str(b.format(v));
 }
 
-pub fn int(out: &mut String, v: u64) {
-    out.push_str(&v.to_string());
+/// A whole number.
+pub fn int(out: &mut String, mut v: u64) {
+    let mut b = [0u8; 20];
+    let mut i = b.len();
+    loop {
+        i -= 1;
+        b[i] = b'0' + (v % 10) as u8;
+        v /= 10;
+        if v == 0 {
+            break;
+        }
+    }
+    out.push_str(std::str::from_utf8(&b[i..]).unwrap());
 }
-
+/// The same, maybe negative.
+pub fn signed(out: &mut String, v: i64) {
+    if v < 0 {
+        out.push('-');
+    }
+    int(out, v.unsigned_abs());
+}
 pub fn string(out: &mut String, s: &str) {
     out.push('"');
     for c in s.chars() {
