@@ -51,7 +51,7 @@ function outlineFiles({ osm, name, geometry }) {
 
 /** The build in `out`, served, and furfle to cut it: { cut(where, folder, …options), asked, close }.
  *  cut: { said, notes }, what it printed, once it's done; an error with its stderr if it fails.
- *  asked: [path, range] of each request. names: its name index's folder (else one with nothing
+ *  asked: [path, range, user agent] of each request. names: its name index's folder (else one with nothing
  *  in it); places: the place index's lines; outline: { osm, name, geometry }, the one place with
  *  an outline; answer(path, range, res): answers a request itself if it returns true. */
 export async function cutter(out, { names = null, places = [], outline = null, answer = () => false } = {}) {
@@ -65,7 +65,7 @@ export async function cutter(out, { names = null, places = [], outline = null, a
   };
   const server = createServer((req, res) => {
     const path = req.url, range = /^bytes=(\d+)-(\d+)$/.exec(req.headers.range || "");
-    asked.push([path, req.headers.range]);
+    asked.push([path, req.headers.range, req.headers["user-agent"]]);
     if (answer(path, range, res)) return;
     const [, build, file] = /^\/goblin\/(planet-1|planet-names-1)(\/.*)$/.exec(path) || [];
     const on = build && join(build === "planet-1" ? out : names || "", file), all = made[path] ?? (on && existsSync(on) ? readFileSync(on) : null);

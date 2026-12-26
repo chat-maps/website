@@ -4,7 +4,7 @@
 //! Resumable: each range written is noted in OUT/.cut-progress, a line apiece once it's in its file,
 //! so a cut stopped part way, run again, reads what it has from the disk. Done, it goes:
 //! region.json says the same.
-use furfle_sql::{host::{Host, Want}, Res};
+use furfle_sql::{host::{Host, Want}, live, Res};
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs::File;
@@ -101,7 +101,7 @@ pub struct Net {
 impl Net {
     pub fn new(base: String, names: String) -> Res<Net> {
         // (Of each wait for more, as get reads a body piece by piece: a whole one may be slow.)
-        let http = reqwest::blocking::Client::builder().timeout(Duration::from_secs(30)).connect_timeout(Duration::from_secs(15)).build().map_err(|e| e.to_string())?;
+        let http = reqwest::blocking::Client::builder().user_agent(live::agent()).timeout(Duration::from_secs(30)).connect_timeout(Duration::from_secs(15)).build().map_err(|e| e.to_string())?;
         Ok(Net { http, base, names })
     }
     fn url(&self, file: &str) -> String {

@@ -8,7 +8,7 @@ runs:
       id: built
       with:
         path: tools/furfle/furfle-test
-        key: furfle-test-${{ hashFiles('tools/furfle/Cargo.lock', 'tools/furfle/Cargo.toml', 'tools/furfle/.cargo/**', 'tools/furfle/src/**', 'tools/sql-rs/Cargo.toml', 'tools/sql-rs/src/**', 'tools/goblin-rs/Cargo.toml', 'tools/goblin-rs/src/**', 'js/shared/live.js', 'js/goblin/kinds.js') }}
+        key: furfle-test-${{ hashFiles('tools/furfle/Cargo.lock', 'tools/furfle/Cargo.toml', 'tools/furfle/build.rs', 'tools/furfle/.cargo/**', 'tools/furfle/src/**', 'tools/sql-rs/Cargo.toml', 'tools/sql-rs/src/**', 'tools/goblin-rs/Cargo.toml', 'tools/goblin-rs/src/**', 'js/shared/live.js', 'js/goblin/kinds.js') }}
     - uses: actions/cache@v4
       if: steps.built.outputs.cache-hit != 'true'
       with:

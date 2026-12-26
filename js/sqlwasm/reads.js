@@ -4,6 +4,7 @@
 // request told to the page: { started }, then { request } once its size is known, then
 // { settled }. (tools/sql's too, whose fetch may answer from a disk: fetch.kept(url, init)
 // says it would, and its answer has x-kept. That's free.)
+import "../shared/provenance.js";
 import { rangeFetch } from "../shared/rangefetch.js";
 
 // Bytes between two ranges that are cheaper read than asked for apart (as live.rs).

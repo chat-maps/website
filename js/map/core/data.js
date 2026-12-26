@@ -6,6 +6,7 @@
 // (js/shared/filters.js) rather than pass a function, and get back only what
 // matches. Where there are no workers (tests), it runs here.
 
+import { FROM } from "../../pages/provenance.js";
 import { openGob, DEFAULT_GOB_URL, GobChangedError } from "../../gob/index.js";
 import { openGoblin, shapesAnswer } from "../../goblin/index.js";
 import { hintsOf } from "../../goblin/themes.js";
@@ -236,7 +237,7 @@ async function goblinHere() {
 }
 
 async function goblinWorker() {
-  const w = new Worker(new URL("../../goblin/worker.js", import.meta.url), { type: "module" });
+  const w = new Worker(new URL("../../goblin/worker.js", import.meta.url), { type: "module", name: FROM });
   const waiting = new Map(); // id -> { resolve, reject, onProgress }
   let next = 0;
   w.onmessage = ({ data: m }) => {
@@ -292,7 +293,7 @@ const pending = new Map(); // id -> { resolve, reject, onProgress }
 
 async function openWorker() {
   if (!worker) {
-    worker = new Worker(new URL("./gobworker.js", import.meta.url), { type: "module" });
+    worker = new Worker(new URL("./gobworker.js", import.meta.url), { type: "module", name: FROM });
     worker.onmessage = ({ data: m }) => {
       const p = pending.get(m.id);
       if (!p) return;

@@ -1,3 +1,4 @@
+import "./pages/provenance.js";
 import { loadCatalog, resolveFeature } from "./map/core/catalog.js";
 import { neighbourCandidates } from "./shared/boundaries.js";
 import { placement } from "./map/core/adjoin.js";

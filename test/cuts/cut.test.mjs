@@ -41,6 +41,8 @@ test("cut: a box's answers as the build in it, reads nothing outside it, and cut
   const c = await serve(out, { places: ["r1\tKitchener\t8\tOntario, Canada\t-80.56,43.37,0.16,0.11\t40\t50", "r2\tBerlin\t8\tGermany\t13.09,52.34,0.67,0.34\t60\t65"] });
   const at = join(dir, "cut");
   assert.match((await c.cut(region, at)).said, /: 1 tiles, /);
+  // (Each request says what's asking: the program, and the commit it's built from.)
+  for (const [path, , agent] of c.asked) assert.match(agent, /^furfle-cli 20\d{6}-[0-9a-f]{7,}$/, path);
   // Its places: those in its box alone.
   const pointer = json(at, "places/latest.json");
   assert.match(pointer.url, /^places-[0-9a-f]{12}\.bin$/);
