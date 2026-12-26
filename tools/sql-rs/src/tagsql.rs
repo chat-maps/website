@@ -305,6 +305,34 @@ fn clauses(ks: &[Token]) -> Vec<bool> {
     out
 }
 
+/// Each not … is null of a tag's value in a where or an on, as (… is not null), which the read can
+/// be by. (In brackets: not binds looser than what may be before it.)
+pub fn not_null_as_said(sql: &str) -> String {
+    let ks = tokens(sql);
+    let within = clauses(&ks);
+    let (mut out, mut from) = (String::new(), 0);
+    for i in 0..ks.len() {
+        if !within[i] || !is_word(ks.get(i), &["not"]) || !op_in(i.checked_sub(1).map(|p| &ks[p]), &["(", ","], BEFORE) {
+            continue;
+        }
+        // (Its value, how it's said and where its null ends.)
+        let null = |a: usize| {
+            let e = tag_value(&ks, a)?.end;
+            if is_word(ks.get(e), &["isnull"]) {
+                return Some((a, e, e + 1));
+            }
+            (is_word(ks.get(e), &["is"]) && is_word(ks.get(e + 1), &["null"])).then_some((a, e, e + 2))
+        };
+        let shut = |a: usize| null(a).filter(|n| is(ks.get(n.2), ")")).map(|(a, e, end)| (a, e, end + 1));
+        let Some((a, e, end)) = null(i + 1).or_else(|| shut(i + 2).filter(|_| is(ks.get(i + 1), "("))) else { continue };
+        if op_in(ks.get(end), &[")", ",", ";"], AFTER) {
+            out += &format!("{}({} is not null)", &sql[from..ks[i].at], &sql[ks[a].at..ks[e - 1].end]);
+            from = ks[end - 1].end;
+        }
+    }
+    out + &sql[from..]
+}
+
 /// Each test of a tag's value in a where or an on, as tag_is(tags, 'key=value'), or 'key' for is not null.
 pub fn tag_eq_as_tag_is(sql: &str) -> String {
     let ks = tokens(sql);
@@ -870,6 +898,23 @@ mod tests {
             assert!(!shapes_only_given(q), "{q}");
         }
     }
+    #[test]
+    fn not_is_null_is_is_not_null() {
+        for (cond, to) in [
+            ("not tags ->> 'a' is null", "(tags ->> 'a' is not null)"),
+            ("NOT p.tags->>'a' IS NULL and lat > 1", "(p.tags->>'a' is not null) and lat > 1"),
+            ("lat > 1 and not (tags ->> 'a' is null)", "lat > 1 and (tags ->> 'a' is not null)"),
+            ("(not (tags ->> 'a') isnull or not json_extract(tags, '$.b') is null)", "(((tags ->> 'a') is not null) or (json_extract(tags, '$.b') is not null))"),
+            ("lat between 0 and not tags ->> 'a' is null", "lat between 0 and (tags ->> 'a' is not null)"),
+        ] {
+            assert_eq!(not_null_as_said(&format!("select 1 from pois p where {cond}")), format!("select 1 from pois p where {to}"));
+        }
+        // (Something else asked of it, or of something else; or a column, whose name it is.)
+        for q in ["select not tags ->> 'a' is null from pois", "select 1 from pois where not tags ->> 'a' is null = 0", "select 1 from pois where not (tags ->> 'a' is null or lat > 1)", "select 1 from pois where not tags ->> 'a' is not null", "select 1 from pois where not name is null", "select 1 from pois where 1 = not tags ->> 'a' is null"] {
+            assert_eq!(not_null_as_said(q), q);
+        }
+    }
+
     #[test]
     fn a_hidden_column_is_of_its_own_select() {
         let to = |q: &str| tag_tests_as_tag_col(q, true);
