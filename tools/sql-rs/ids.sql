@@ -49,7 +49,7 @@ select count(*) from pois where within(geom, 'r99999999999') and has_tag(tags, '
 
 select count(*) from pois where within(geom, 'n1') and has_tag(tags, 'amenity')
 
--- differs: a boundary that doesn't close has what lines the JS engine happens to read, and here no shape (#1090)
+-- A boundary that doesn't close: no shape in either engine, its point its geom (#1090)
 select osm, shape is null from pois where osm = 'r2234509'
 
 -- differs: a node's popularity by its id alone is null in the JS engine, though 0 in a box
