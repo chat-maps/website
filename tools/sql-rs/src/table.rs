@@ -38,6 +38,38 @@ const NEEDS: &str = "pois needs a tag, a box or both: tags ->> 'amenity' = 'cafe
 type Key = (Vec<Tag>, Option<[u64; 4]>, Option<String>, Option<String>);
 const CALLED_KEPT: usize = 4;
 const IDS_AT_ONCE: usize = 16;
+
+/// What a read of many rows was asked by, to say what would make it smaller.
+#[derive(Default)]
+pub struct Asked {
+    tags: Vec<Tag>,
+    boxed: bool,
+    /// A tag to try, as an example.
+    eg: &'static str,
+}
+impl Asked {
+    pub fn new(each: &[(Vec<Tag>, Option<String>)], boxed: bool, eg: &'static str) -> Asked {
+        Asked { tags: each.first().map_or_else(Vec::new, |e| e.0.clone()), boxed, eg }
+    }
+    /// An error as it is; one that's over the budget, with what to add to the query.
+    pub fn advise(&self, e: &Engine, err: String) -> String {
+        if !err.starts_with("over budget") {
+            return err;
+        }
+        let (eg, tags) = (self.eg, &self.tags);
+        let place = if self.boxed { "a smaller box" } else { "a box: within(geom, 'Kitchener')" };
+        let whole = e.data.had().is_none_or(|d| tags.iter().any(|t| d.copy_has(t)));
+        if tags.is_empty() {
+            format!("{err}. Add a tag ({eg}), or {place}")
+        } else if !whole {
+            format!("{err}. The tag index doesn't have every feature with {}: some roads, buildings or points have it, and only their tiles do. Add another tag ({eg}), or {place}", tags[0].key)
+        } else if !self.boxed {
+            format!("{err}. Add {place}")
+        } else {
+            err
+        }
+    }
+}
 const GIVEN_KEPT: usize = 8_000_000;
 
 /// What a read that may stop early, or a sorted one, was asked: each tag-list, a box, a place, an order.
@@ -548,8 +580,18 @@ pub struct Cursor {
     more: bool,
     /// Rows by size or popularity, of an in's values: the tag each was read by.
     said: Option<Vec<Option<String>>>,
+    asked: Asked,
+    limit: Option<usize>,
 }
 impl Cursor {
+    /// An error of a read's, with advice (Asked), and how far a limit's got.
+    fn advise(&self, e: &Engine, err: String) -> String {
+        let said = self.asked.advise(e, err);
+        match (&self.few, self.limit) {
+            (Some(f), Some(n)) if said.starts_with("over budget") => format!("{said}. (With the limit: {} found, of the {n} asked for)", f.lock().unwrap().rows.len()),
+            _ => said,
+        }
+    }
     /// On to a row that's there, and new.
     fn settle(&mut self) {
         while let Some((rows, _)) = self.reads.get(self.read) {
@@ -680,45 +722,20 @@ impl crate::vtab::Table for Pois {
         }
         let each = asked.each();
         e.asks("pois", key_of(&each), b.0.is_some(), place.as_deref(), reach.as_deref());
+        c.asked = Asked::new(&each, b.0.is_some() || place.is_some() || reach.is_some(), "tags ->> 'amenity' = 'cafe'");
+        c.limit = limit;
         let by = [None, Some(By::Size), Some(By::Popularity)][order as usize];
-        if (limit.is_some() || by.is_some() && e.limited()) && reach.is_none() && id.is_none() && name.is_none() {
-            if let Some(f) = e.few(&each, b.0, &place, by, limit)? {
-                c.more = f.lock().unwrap().at(e, 0)?;
-                c.few = Some(f);
-                return Ok(());
-            }
-        }
-        if by.is_some() {
-            c.reads.push((e.sorted(each, b.0, &place, by.unwrap(), &mut c.said)?, None));
-            c.settle();
-            return Ok(());
-        }
-        if let ([(tags, by)], None) = (&each[..], &reach) {
-            if let Some(mut s) = e.scan(tags, by, b.0, &place)? {
-                s.settle(e)?;
-                c.scan = Some(Box::new(s));
-                return Ok(());
-            }
-        }
-        for (tags, by) in each {
-            let found = e.rows(tags, b.0, place.clone(), reach.clone())?;
-            c.reads.push((match (&id, &name) {
-                (Some(ids), _) => Arc::new(found.of(ids)),
-                (_, Some(n)) => Arc::new(found.named(n)),
-                _ => found.rows.clone(),
-            }, by));
-        }
-        c.settle();
-        Ok(())
+        read(e, c, each, by, limit, b.0, (place, reach), (id, name)).map_err(|err| c.advise(e, err))
     }
     fn next(self, e: &'static Engine, c: &mut Cursor) -> Res<()> {
         if let Some(s) = &mut c.scan {
             s.step();
-            return s.settle(e);
+            return s.settle(e).map_err(|err| c.advise(e, err));
         }
         c.i += 1;
         if let Some(f) = &c.few {
-            c.more = f.lock().unwrap().at(e, c.i)?;
+            let more = f.lock().unwrap().at(e, c.i);
+            c.more = more.map_err(|err| c.advise(e, err))?;
             return Ok(());
         }
         c.settle();
@@ -765,6 +782,40 @@ impl crate::vtab::Table for Pois {
         }
         pois_column(e, &rows[c.i], ctx, col)
     }
+}
+
+/// The rows of pois asked for, in the cursor: held, gone through, or a few at a time.
+#[allow(clippy::too_many_arguments)]
+fn read(e: &'static Engine, c: &mut Cursor, each: Vec<(Vec<Tag>, Option<String>)>, by: Option<By>, limit: Option<usize>, bbox: Option<[f64; 4]>, (place, reach): (Option<String>, Option<String>), (id, name): (Option<Vec<String>>, Option<String>)) -> Res<()> {
+    if (limit.is_some() || by.is_some() && e.limited()) && reach.is_none() && id.is_none() && name.is_none() {
+        if let Some(f) = e.few(&each, bbox, &place, by, limit)? {
+            c.few = Some(f.clone());
+            c.more = f.lock().unwrap().at(e, 0)?;
+            return Ok(());
+        }
+    }
+    if by.is_some() {
+        c.reads.push((e.sorted(each, bbox, &place, by.unwrap(), &mut c.said)?, None));
+        c.settle();
+        return Ok(());
+    }
+    if let ([(tags, by)], None) = (&each[..], &reach) {
+        if let Some(mut s) = e.scan(tags, by, bbox, &place)? {
+            s.settle(e)?;
+            c.scan = Some(Box::new(s));
+            return Ok(());
+        }
+    }
+    for (tags, by) in each {
+        let found = e.rows(tags, bbox, place.clone(), reach.clone())?;
+        c.reads.push((match (&id, &name) {
+            (Some(ids), _) => Arc::new(found.of(ids)),
+            (_, Some(n)) => Arc::new(found.named(n)),
+            _ => found.rows.clone(),
+        }, by));
+    }
+    c.settle();
+    Ok(())
 }
 
 /// The tags a plan's letters say: t a tag (_tag =), T an in of them, h has_tag.

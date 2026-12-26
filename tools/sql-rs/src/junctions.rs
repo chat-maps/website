@@ -5,7 +5,7 @@ use crate::lately::Lately;
 use crate::geometry::Pt;
 use crate::jsmath::{cos, hypot, round};
 use crate::shapes::{R, RAD};
-use crate::table::{pois_column, Engine, Shape, Tagged};
+use crate::table::{pois_column, Asked, Engine, Shape, Tagged};
 use crate::tiledec::{self, Geom};
 use crate::tiles::{Area, Row, Tag};
 use crate::vtab::{hash, binary, bounds, result_text, take_in, text, Bounds, Ctx, Value, EQ, HAS_TAG, WITHIN};
@@ -234,8 +234,9 @@ impl crate::vtab::Table for Junctions {
         }
         let each = asked.each();
         e.asks("junctions", crate::log::key_of(&each), b.0.is_some(), place.as_deref(), None);
+        let said = Asked::new(&each, true, "tags ->> 'highway' = 'residential'");
         for (tags, by) in each {
-            let a = read(e, tags, b.0, place.clone())?;
+            let a = read(e, tags, b.0, place.clone()).map_err(|err| said.advise(e, err))?;
             let sel = node.as_ref().map(|n| {
                 let by = a.by_node.get_or_init(|| {
                     let mut m: HashMap<i64, Vec<u32>> = HashMap::new();
