@@ -130,6 +130,7 @@ const FUNCTIONS = [
     ["area(shape)", "Square metres."],
     ["centroid(shape)", "Its middle, as a point."],
     ["hull(shapes)", "returns the smallest convex polygon that contains every point of the input"],
+    ["simplify(shape, metres)", "Drops detail finer than <code>metres</code>. Useful for big lakes, parks, borders. At 300 or more, the biggest shapes download less, too."],
     ["collect(shape)", "Joins a group's shapes into one (an aggregate)."],
   ]],
   ["Helpers", [
