@@ -119,3 +119,11 @@ test("what's here: not a country's land, a treaty or a country's defaults, whose
   assert.ok(!rest({ type: "defaults", name: "France, jours fériés" }, "relation"));
   assert.ok(rest({ type: "route", route: "hiking", name: "North Country National Scenic Trail" }, "relation"));
 });
+
+import { headingOf } from "../js/map/core/featureinfo.js";
+test("an unnamed feature's heading says it's unnamed, not its kind as if a name", () => {
+  assert.equal(headingOf({ title: "Hall's Pond", kind: "Pond" }), "Hall's Pond");
+  assert.equal(headingOf({ title: null, kind: "Lake" }), "Unnamed lake");
+  assert.equal(headingOf({ title: null, kind: "ATM" }), "Unnamed ATM");
+  assert.equal(headingOf({ title: null, kind: "" }), "Unnamed feature");
+});

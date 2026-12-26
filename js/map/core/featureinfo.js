@@ -211,9 +211,19 @@ export function summarize(props, { catalog, fields = [], colorBy = "" } = {}) {
   return { title, kind, rows: rows.filter((r) => !(fixed.has(r) && own.has(r[0]))), tags, osm: isOsm && id ? { type, id } : null };
 }
 
+/**
+ * A feature's title: its name, else what it is, said to be unnamed ("Unnamed lake", not
+ * "Lake", which reads as its name). ("ATM" stays as it is: "Unnamed ATM".)
+ */
+export function headingOf(s) {
+  if (s.title) return s.title;
+  if (!s.kind) return "Unnamed feature";
+  return `Unnamed ${/^\p{Lu}\p{Ll}/u.test(s.kind) ? s.kind[0].toLowerCase() + s.kind.slice(1) : s.kind}`;
+}
+
 /** The popup's HTML. `head`: an optional line above it (e.g. the layer). */
 export function summaryHTML(s, { head = "", openTags = false } = {}) {
-  const title = s.title || s.kind || "Unnamed feature";
+  const title = headingOf(s);
   const kind = s.title && s.kind && s.kind !== s.title ? `<div class="fi-kind">${esc(s.kind)}</div>` : "";
   const rows = s.rows.map(([k, v, from]) => `<tr><th${from ? ` class="derived" title="${esc(from)}"` : ""}>${esc(k)}</th><td>${v}</td></tr>`).join("");
   const osm = s.osm ? link(`https://www.openstreetmap.org/${s.osm.type}/${s.osm.id}`, `${s.osm.type} ${s.osm.id}`) : "";
