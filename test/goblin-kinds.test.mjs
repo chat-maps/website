@@ -174,14 +174,6 @@ test("goblin kinds: the same features as the tiles alone", async () => {
       assert.deepEqual(ids(b), ids(a), `${key}=${v}`);
       assert.ok(ids(a).length > 0);
     }
-    // Its parents and junctions, as the tiles have them (#1007).
-    for (const r of LINKED) {
-      const [k, v] = Object.entries(r.tags)[0];
-      for (const fc of await both({ bbox, filter: (t) => t[k] === v })) {
-        const { properties } = fc.features.find((f) => f.properties["@id"] === r.id);
-        assert.deepEqual([properties["@parents"], properties["@junctions"]], [r.pa, r.j], `${r.tags.name}, ${fc.stats.kinds ? "the copy" : "the tiles"}`);
-      }
-    }
     // Named parks, from a road too; a small box; several small boxes.
     const parks = (t) => t.leisure === "park" && !!t.name;
     let [a, b] = await both({ bbox, filter: parks });

@@ -1,6 +1,6 @@
 //! tags.bin (#730): every key and value of the by-kind copy's records, and the blocks of
 //! the copy that have them, so `has_tag(tags, 'k=v')` reads only those blocks, anywhere,
-//! with neither a kind nor a box: js/goblin/tags.js reads it. kinds writes it.
+//! with neither a kind nor a box: tools/sql-rs/src/tagindex.rs reads it. kinds writes it.
 //!
 //! A record is counted in one block a tag only, so no record is in two of a lookup's blocks
 //! for the index's sake: a kind's key's tag (leisure=park) in its own kind's block, so a
@@ -302,7 +302,7 @@ mod tests {
 
     #[test]
     fn murmur3_is_murmur3() {
-        // (Its reference's, and js/goblin/tags.js's: test/goblin-tags.test.mjs has them too.)
+        // (Its reference's.)
         assert_eq!(murmur3(b"", 0), 0);
         assert_eq!(murmur3(b"", 1), 0x514e28b7);
         assert_eq!(murmur3(b"hello", 0), 0x248bfa47);

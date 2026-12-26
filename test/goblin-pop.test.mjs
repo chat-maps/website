@@ -45,10 +45,10 @@ test("goblin pop: with QRANK, each record's rank as @pop, in the packs and the c
     for (const copy of [false, true]) {
       const g = await openGoblin("base", { fetch, kinds: copy ? 0 : Infinity, choose: !copy });
       assert.equal(g.info.popularity, "@pop", "the index says so");
-      const r = await g.query({ bbox: [-81, 43, -80, 44], filter, points: true, tagsApart: true, copy });
+      const r = await g.query({ bbox: [-81, 43, -80, 44], filter });
       assert.equal(r.stats.reads.some(([label]) => /\|kb/.test(label)), copy, copy ? "read from the copy" : "from the packs alone");
-      const by = Object.fromEntries(r.features.map((f) => [f.tags.name, f]));
-      assert.deepEqual(Object.fromEntries(Object.entries(by).map(([n, f]) => [n, f.tags["@pop"]])), { Famous: "30", Known: "7", Unranked: undefined, "No item": undefined }, copy ? "the copy" : "the packs");
+      const by = Object.fromEntries(r.features.map((f) => [f.properties.name, f]));
+      assert.deepEqual(Object.fromEntries(Object.entries(by).map(([n, f]) => [n, f.properties["@pop"]])), { Famous: "30", Known: "7", Unranked: undefined, "No item": undefined }, copy ? "the copy" : "the packs");
     }
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
@@ -58,7 +58,7 @@ test("goblin pop: without QRANK, no @pop, and the index doesn't say it has them"
   try {
     const g = await openGoblin("base", { fetch });
     assert.equal(g.info.popularity, undefined);
-    const r = await g.query({ bbox: [-81, 43, -80, 44], filter, points: true, tagsApart: true });
-    assert.ok(r.features.length === 4 && r.features.every((f) => f.tags["@pop"] === undefined));
+    const r = await g.query({ bbox: [-81, 43, -80, 44], filter });
+    assert.ok(r.features.length === 4 && r.features.every((f) => f.properties["@pop"] === undefined));
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
