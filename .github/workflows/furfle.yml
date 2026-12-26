@@ -54,7 +54,7 @@ jobs:
     needs: unit
     permissions:
       contents: write
-    # (One at a time, the oldest first: an older one is never uploaded over a newer.)
+    # (One at a time: publish.sh looks at what's there, then uploads.)
     concurrency:
       group: furfle-${{ github.event_name == 'pull_request' && github.run_id || github.ref }}-${{ matrix.for }}
       cancel-in-progress: false
@@ -81,12 +81,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: |
-          file=furfle-${{ matrix.for }}
-          gh release view furfle > /dev/null 2>&1 ||
-            gh release create furfle --prerelease --target "$GITHUB_SHA" --title "furfle" --notes "Built by .github/workflows/furfle.yml."
-          if command -v sha256sum > /dev/null; then sha256sum "$file"; else shasum -a 256 "$file"; fi > "$file.sha256"
-          gh release upload furfle "$file" "$file.sha256" --clobber
-          # (All four's in one file, before each was uploaded by itself: no longer right.)
-          gh release delete-asset furfle SHA256SUMS --yes 2> /dev/null || true
+        # (Never an older commit's over a newer's.)
+        run: ./publish.sh "furfle-${{ matrix.for }}"
         working-directory: tools/furfle
