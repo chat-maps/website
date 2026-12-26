@@ -16,6 +16,7 @@ select count(*) from junctions where (tags ->> 'highway' = 'footway' or tags ->>
 
 select count(*) from junctions where tags ->> 'highway' = 'residential' and (within(geom, 'Kitchener') or within(geom, 'Waterloo, Ontario'))
 
+-- differs: a tag's enough, with no box (#1172)
 select * from junctions where tags ->> 'highway' = 'residential'
 
 select name, osm, distance from nearest('amenity=cafe', '{"type":"Point","coordinates":[-80.52,43.46]}', 5)

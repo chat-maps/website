@@ -55,7 +55,6 @@ export function meetsAny(boxes) {
   };
 }
 
-const gunzip = (res) => new Response(res.body.pipeThrough(new DecompressionStream("gzip")));
 // The one format read (#785): goblin-rs themed's, goblin-14: themed packs, codec.js version
 // 11, themes in blocks each with its box (t.blocks, #724). Older builds don't open.
 const FORMAT = "goblin-14";
@@ -131,7 +130,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   if (index.tiles && !Array.isArray(index.tiles) && !pieced) {
     const r = await fetchFn(`${base}/${index.tiles.file}`);
     if (!r.ok) throw new Error(`goblin: ${base}/${index.tiles.file}: HTTP ${r.status}`);
-    index.tiles = decodeTiles(new Uint8Array(await gunzip(r).arrayBuffer()));
+    index.tiles = decodeTiles(await unpack(new Uint8Array(await r.arrayBuffer())));
   }
   if (index.format !== FORMAT) throw new Error(`goblin: ${base} is ${index.format || "goblin-0"}: this reader opens ${FORMAT} only (a build since 2026-12-21d, #785)`);
   // The tiles known (all of them, but for the pieces not read yet), and each one's place
@@ -259,7 +258,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     if (!r.ok) throw new Error(`goblin: dictionary ${id}: HTTP ${r.status}`);
     return new Uint8Array(await r.arrayBuffer());
   };
-  const gunzipBytes = (bytes) => unpack(bytes, readDict);
+  const unpackBytes = (bytes) => unpack(bytes, readDict);
   // What a read's pieces' dictionary is (#931: index.json's `dictionaries`, by theme, "heads"
   // and "kinds"), loaded beside it, not after. (If it fails, unpack's own try says.)
   const readyDict = (name) => { const id = index.dictionaries?.[name]; if (id) loadDictionary(id, readDict).catch(() => {}); };
@@ -278,7 +277,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     return cached(key, async () => {
       const { bytes, fromCache } = await range(`tile ${t.tip} head`, t.offset, t.head);
       if (fromCache) read[2] = false;
-      return { head: headOf(new TextDecoder().decode(await gunzipBytes(bytes))) };
+      return { head: headOf(new TextDecoder().decode(await unpackBytes(bytes))) };
     });
   };
   // Heads read ahead of a query: key -> the reads they made, not yet counted.
@@ -364,7 +363,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
         const k = key(i), at = unitAt(us, i), n = unitBytes(us, i);
         if (cache.has(k)) { run.push([`${base}|${k}+`, n, true, 0]); continue; } // (in the span, read before: again)
         const from = at - start;
-        const p = cached(k, async () => gunzipBytes((await read).bytes.subarray(from, from + n)));
+        const p = cached(k, async () => unpackBytes((await read).bytes.subarray(from, from + n)));
         if (want[i]) parts[i] = p;
         run.push([`${base}|${k}`, n, true, run.length ? 0 : 1]); // (one request for the run)
       }
@@ -399,7 +398,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     return cached(`b${b.start}`, async () => {
       const { bytes, fromCache } = await range(`shape at ${b.start}`, b.start, b.length);
       if (fromCache) read[2] = false;
-      return decodeTile(await gunzipBytes(bytes))[0].g;
+      return decodeTile(await unpackBytes(bytes))[0].g;
     });
   };
   // Huge shapes, several at once: those not read yet, neighbours (at most GAP apart)
@@ -435,7 +434,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       const from = s.start - start, r = [`${base}|b${s.start}`, s.length, true, run.length ? 0 : 1]; // (one request for the run)
       run.push(r);
       if (!reads.some((x) => x[0] === r[0])) reads.push(r);
-      hold(s, cached(`b${s.start}`, async () => decodeTile(await gunzipBytes((await read).bytes.subarray(from, from + s.length)))[0].g));
+      hold(s, cached(`b${s.start}`, async () => decodeTile(await unpackBytes((await read).bytes.subarray(from, from + s.length)))[0].g));
     }
     return read;
   };
@@ -531,7 +530,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       for (let k = a; k <= b; k++) {
         const piece = p(k);
         piece.got = got.then(async (bytes) => {
-          const raw = await gunzipBytes(bytes.subarray(piece.at - start, piece.at - start + piece.length));
+          const raw = await unpackBytes(bytes.subarray(piece.at - start, piece.at - start + piece.length));
           let q = 0, i = piece.first, offset = piece.offset;
           const uv = () => { let v = 0, m = 1, c; do { c = raw[q++]; v += (c & 127) * m; m *= 128; } while (c >= 128); return v; };
           const rows = [];
@@ -579,7 +578,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
         run.push(read);
         reads.push(read);
         out.set(list[i], cached(`c${list[i]}`, async () => {
-          const bytes = await gunzipBytes((await r).subarray(at - start, at - start + length));
+          const bytes = await unpackBytes((await r).subarray(at - start, at - start + length));
           const m = new Map();
           for (const [k, tile, entries] of decodeBlock(bytes)) {
             if (!m.has(k)) m.set(k, new Map());
@@ -691,7 +690,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     // before 2026-12-23's, #785. Without a root, its index, JSON.)
     // (covers: the themes it holds some of, by the keys it holds them for, #752: coverBits.)
     if (root && !root.endsWith(".bin")) throw new Error(`goblin: ${root}: a root in JSON, from a build before 2026-12-23; this reads kinds.root.bin only (#785)`);
-    const { parts, refs, kinds = null, keys = null, covers = {}, file: piecesFile, ends, lengths } = root ? decodeRoot(new Uint8Array(await gunzip(r).arrayBuffer())) : await r.json();
+    const { parts, refs, kinds = null, keys = null, covers = {}, file: piecesFile, ends, lengths } = root ? decodeRoot(await unpack(new Uint8Array(await r.arrayBuffer()))) : await r.json();
     if (!root) return { files: partsOf(parts, "kinds"), refs, kinds, keys, covers };
     let at = 0;
     const pieces = lengths.map((length) => { const p = { at, length, got: null }; at += length; return p; });
@@ -746,7 +745,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       const got = rangeOf("kinds pieces", dir.piecesFile, start, length).then((x) => { if (x.fromCache) read[2] = false; return x.bytes; });
       for (let k = a; k <= b; k++) {
         const piece = p(k);
-        piece.got = got.then(async (bytes) => JSON.parse(new TextDecoder().decode(await gunzipBytes(bytes.subarray(piece.at - start, piece.at - start + piece.length)))));
+        piece.got = got.then(async (bytes) => JSON.parse(new TextDecoder().decode(await unpackBytes(bytes.subarray(piece.at - start, piece.at - start + piece.length)))));
         piece.got.catch(() => { piece.got = null; });
       }
       a = b;
@@ -789,7 +788,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
         const read = [`${base}|${key}`, at - (i > a ? list[i - 1].at + list[i - 1].length : at) + n, true, i === a ? 1 : 0];
         run.push(read);
         reads.push(read);
-        out.set(key, cached(key, async () => decode(await gunzipBytes((await got).bytes.subarray(at - start, at - start + n)))));
+        out.set(key, cached(key, async () => decode(await unpackBytes((await got).bytes.subarray(at - start, at - start + n)))));
       }
       a = b;
     }
@@ -1011,7 +1010,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       for (let i = a; i <= b; i++) {
         const p = unread[i];
         p.tiles = got.then(async (bytes) => {
-          const got = decodePiece(await gunzipBytes(bytes.subarray(p.at - start, p.at - start + p.length)), !!pieced.parts);
+          const got = decodePiece(await unpackBytes(bytes.subarray(p.at - start, p.at - start + p.length)), !!pieced.parts);
           const list = pieced.parts ? got.tiles : got;
           if (pieced.parts && fromPieces) learnParts(got.parts);
           know(list);

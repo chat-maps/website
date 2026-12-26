@@ -12,6 +12,7 @@
 //   goblin-rs hashes PACKS_DIR NAMES_DIR OUT
 // On all cores: files hashed side by side, and pieces part by part (a part's file read once).
 
+use crate::pack::unpack;
 use rayon::prelude::*;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
@@ -38,10 +39,6 @@ fn hex(b: &[u8]) -> String {
 
 fn read_json(p: &Path) -> Value {
     serde_json::from_slice(&std::fs::read(p).unwrap_or_else(|e| panic!("hashes: {}: {e}", p.display()))).unwrap()
-}
-
-fn gunzip(b: &[u8]) -> Vec<u8> {
-    crate::gzip::unpack(b)
 }
 
 /// A file's sha256, read in pieces (files can be GBs).
@@ -153,7 +150,7 @@ struct Tile {
     sizes: Vec<u64>, // head, way names, themes (poi's pieces in its place), huge shapes
 }
 
-/// tiles.bin's bytes (gunzipped) -> the tiles (js/goblin/tilesbin.js decodeTiles).
+/// tiles.bin's bytes (unpacked) -> the tiles (js/goblin/tilesbin.js decodeTiles).
 fn decode_tiles(b: &[u8]) -> Vec<Tile> {
     let mut at = 0usize;
     let mut get = || {
@@ -290,7 +287,7 @@ pub fn run(packs: &str, names: &str, out: &str) {
     let index = read_json(&packs.join("index.json"));
     let tiles = match &index["tiles"] {
         Value::Array(list) => listed_tiles(list),
-        t => decode_tiles(&gunzip(&std::fs::read(packs.join(t["file"].as_str().unwrap())).unwrap())),
+        t => decode_tiles(&unpack(&std::fs::read(packs.join(t["file"].as_str().unwrap())).unwrap())),
     };
     let tile_parts = match crate::packparts::parts_value(&packs.to_string_lossy(), &index) {
         p if !p.is_null() => parts_of(&p, "tiles"),
@@ -321,7 +318,7 @@ pub fn run(packs: &str, names: &str, out: &str) {
         }
         rows.push('\n');
     }
-    std::fs::write(out.join("tiles.tsv.zst"), crate::gzip::pack(rows.as_bytes())).unwrap();
+    std::fs::write(out.join("tiles.tsv.zst"), crate::pack::pack(rows.as_bytes())).unwrap();
     p.done();
 
     // The name index's blocks: each table's lists, down its levels.
@@ -353,7 +350,7 @@ pub fn run(packs: &str, names: &str, out: &str) {
             for _ in 0..t.get("levels").and_then(|l| l.as_u64()).unwrap_or(0) {
                 list = list
                     .par_iter()
-                    .map(|&(at, n)| entries_of(&serde_json::from_slice(&gunzip(&read_range(names, &parts, at, n))).unwrap()))
+                    .map(|&(at, n)| entries_of(&serde_json::from_slice(&unpack(&read_range(names, &parts, at, n))).unwrap()))
                     .collect::<Vec<_>>()
                     .concat();
             }
@@ -382,7 +379,7 @@ pub fn run(packs: &str, names: &str, out: &str) {
                 } else {
                     let bytes = read_range(packs, parts, d + at, length);
                     dirs.push(h8(&bytes));
-                    visit(&serde_json::from_slice(&gunzip(&bytes)).unwrap(), (b, d), packs, parts, blocks, dirs);
+                    visit(&serde_json::from_slice(&unpack(&bytes)).unwrap(), (b, d), packs, parts, blocks, dirs);
                 }
             }
         }

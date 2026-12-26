@@ -35,6 +35,15 @@ pub fn pack(input: &[u8]) -> Vec<u8> {
     })
 }
 
+/// A small file read whole on a visit (an index's tiles, the by-kind copy's root and pieces,
+/// #1190): level 19, the most it's worth. On the planet's tiles.bin (11.4 MB) 7.9 MB, against
+/// 8.3 at 6 and gzip's 8.4, in 7 s.
+pub fn pack_small(input: &[u8]) -> Vec<u8> {
+    let mut c = zstd::bulk::Compressor::new(19).unwrap();
+    c.include_contentsize(true).unwrap();
+    c.compress(input).unwrap()
+}
+
 /// The same with a dictionary (dicts.rs of), or as pack without.
 pub fn pack_with(input: &[u8], dict: Option<usize>) -> Vec<u8> {
     let Some(d) = dict else { return pack(input) };
@@ -51,7 +60,7 @@ pub fn pack_with(input: &[u8], dict: Option<usize>) -> Vec<u8> {
 }
 
 /// A piece's bytes, decompressed: zstd frames (pack's, each with the dictionary it says, if
-/// any) or gzip members (an older build's).
+/// any) or gzip members (an older build's, until #1190 drops them).
 pub fn unpack(bytes: &[u8]) -> Vec<u8> {
     if bytes.starts_with(&[0x28, 0xb5, 0x2f, 0xfd]) {
         let (mut out, mut at) = (Vec::new(), 0);

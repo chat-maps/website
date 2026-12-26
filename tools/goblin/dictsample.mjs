@@ -13,7 +13,7 @@ import { THEMES } from "../../js/goblin/themes.js";
 import { zstdCompressSync } from "node:zlib";
 import { zstdFrames, dictionaryOf } from "../../js/goblin/frames.js";
 import { partsOf } from "../../js/goblin/parts.js";
-import { unpackSync } from "./unpack.mjs";
+import { unpackSync } from "./pack.mjs";
 
 const [base, out] = process.argv.slice(2);
 if (!out) throw new Error("usage: dictsample.mjs BUILD_URL OUT");

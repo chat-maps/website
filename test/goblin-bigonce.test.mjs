@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { goblin } from "./goblin.helper.mjs";
-import { unpackSync } from "../tools/goblin/unpack.mjs";
+import { unpackSync } from "../tools/goblin/pack.mjs";
 const { openGoblin } = await import("../js/goblin/index.js");
 const { filterFor } = await import("../js/shared/filters.js");
 

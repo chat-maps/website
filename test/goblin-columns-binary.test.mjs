@@ -9,7 +9,7 @@ import { gzipSync } from "node:zlib";
 import { openGoblin } from "../js/goblin/index.js";
 import { BIG, decodeBlock } from "../js/goblin/columns.js";
 import { goblin } from "./goblin.helper.mjs";
-import { unpackSync } from "../tools/goblin/unpack.mjs";
+import { unpackSync } from "../tools/goblin/pack.mjs";
 
 test("goblin columns: in binary, the huge shapes' with their tags and boxes", async () => {
   const dir = mkdtempSync(join(tmpdir(), "colbin-"));

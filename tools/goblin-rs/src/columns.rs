@@ -5,7 +5,7 @@
 // PACKS, the path from OUT to them, as the index's base sees it).
 //   goblin-rs columns SIDECAR_DIR OUT [PACKS]   [BLOCK_KB, PART_MAX, DIR_PIECE, COLUMNS_TILES]
 // The pack: lines [key, tile (its place in index.tiles), entries], sorted by key and then
-// tile, in gzip members of about BLOCK_KB (of the lines as JSON, default 64), each in binary
+// tile, in zstd frames of about BLOCK_KB (of the lines as JSON, default 64), each in binary
 // (#551, encode_block; js/goblin/columns.js decodeBlock; index.json's columns.binary: 1). Its directory: per member, its
 // first key and tile and its length, and the parts, in pieces (below). The tiles' huge shapes (their heads'
 // "big") are a column too, BIG, read only for the tiles a query reads.
@@ -257,12 +257,12 @@ struct KeyLines {
     lines: Vec<(u32, u32)>,
 }
 
-/// A set of columns' lines in gzip blocks of about BLOCK_KB, in parts of at most PART_MAX
+/// A set of columns' lines in packed blocks of about BLOCK_KB, in parts of at most PART_MAX
 /// (NAME.N.pack), and their directory (in pieces, write_pieces): its blocks'
-/// gzip and the bytes written.
+/// packed, and the bytes written.
 #[allow(clippy::too_many_arguments)]
 fn write_blocks(by_key: &mut FxHashMap<String, KeyLines>, keys: &[String], out: &str, name: &str, block: usize, part_max: usize) -> (Vec<Vec<u8>>, usize, Value) {
-    // The blocks' text ([first key, its tile, lines]), then their gzip, on all cores.
+    // The blocks' text ([first key, its tile, lines]), then each packed, on all cores.
     let mut texts: Vec<(String, usize, String)> = Vec::new();
     let (mut raw, mut raw_len, mut first): (String, usize, Option<(String, usize)>) = (String::new(), 0, None);
     for k in keys {
@@ -288,7 +288,7 @@ fn write_blocks(by_key: &mut FxHashMap<String, KeyLines>, keys: &[String], out: 
     if let Some((fk, ft)) = first.take() {
         texts.push((fk, ft, raw));
     }
-    let members: Vec<Vec<u8>> = texts.par_iter().map(|(_, _, t)| crate::gzip::pack(&encode_block(t))).collect();
+    let members: Vec<Vec<u8>> = texts.par_iter().map(|(_, _, t)| crate::pack::pack(&encode_block(t))).collect();
 
     // In parts of at most PART_MAX bytes: NAME.N.pack.
     let mut starts: Vec<usize> = Vec::new();
@@ -316,10 +316,10 @@ fn write_blocks(by_key: &mut FxHashMap<String, KeyLines>, keys: &[String], out: 
 }
 
 /// The directory's rows ([key, tile, length], a block each, in order) in pieces of about
-/// 2 kB (DIR_PIECE), gzipped, side by side in NAME.pieces.bin, and what says where they are
+/// 2 kB (DIR_PIECE), packed, side by side in NAME.pieces.bin, and what says where they are
 /// (index.json's columns.pieces.NAME): { file, parts (the pack's, its parts' starts), root:
 /// per piece [its first row's key, tile, index (of the rows), offset (of its block, in the
-/// pack), its gzip's length] }. A piece, in binary: runs of a key's rows, each str(key),
+/// pack), its packed length] }. A piece, in binary: runs of a key's rows, each str(key),
 /// uv(rows), and per row uv(tile delta, the first's from 0), uv(length). (As encode_block's
 /// str and uv.)
 fn write_pieces(rows: &[(&str, usize, usize)], starts: &[usize], out: &str, name: &str) -> Value {
@@ -355,9 +355,9 @@ fn write_pieces(rows: &[(&str, usize, usize)], starts: &[usize], out: &str, name
             }
             i = j;
         }
-        let gz = crate::gzip::pack(&raw);
-        root.push(serde_json::json!([rows[first].0, rows[first].1, first, first_offset, gz.len()]));
-        file.extend_from_slice(&gz);
+        let piece = crate::pack::pack(&raw);
+        root.push(serde_json::json!([rows[first].0, rows[first].1, first, first_offset, piece.len()]));
+        file.extend_from_slice(&piece);
     }
     let f = format!("{name}.pieces.bin");
     std::fs::write(format!("{out}/{f}"), &file).unwrap();
@@ -416,8 +416,8 @@ pub fn run(args: &[String]) {
     // and its key's each: the planet's columns took 6.6 GB for 1.5 GB of text). Tiles a
     // chunk at a time, so only a chunk's lines are apart at once.
     let line_of = |&(num, offset, head_len): &(u32, u64, u64)| -> Vec<(String, String)> {
-        let gz = read_at(offset, head_len as usize);
-        let head = crate::themed::read_head(&gz);
+        let head_bytes = read_at(offset, head_len as usize);
+        let head = crate::themed::read_head(&head_bytes);
         let mut cols = columns_of(&head);
         if head["big"].as_array().is_some_and(|a| !a.is_empty()) {
             let mut s = String::new();

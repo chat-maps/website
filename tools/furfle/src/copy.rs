@@ -10,7 +10,6 @@ use furfle_sql::{mercator, unpack::unpack, Res};
 use rayon::prelude::*;
 use serde_json::{json, Map, Value};
 use std::collections::{BTreeMap, BTreeSet};
-use std::io::{Read, Write};
 use std::sync::Mutex;
 
 /// What of a cut's index.json it makes, and its huge shapes kept as their outline alone.
@@ -32,14 +31,10 @@ pub fn varint(b: &mut &[u8]) -> Res<u64> {
         }
     }
 }
-fn gunzip(b: &[u8]) -> Res<Vec<u8>> {
-    let mut out = Vec::new();
-    flate2::read::MultiGzDecoder::new(b).read_to_end(&mut out).map_err(|e| format!("the by-kind copy: {e}"))?;
-    Ok(out)
-}
-fn gzip(b: &[u8]) -> Vec<u8> {
-    let mut e = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::best());
-    e.write_all(b).and_then(|_| e.finish()).expect("to memory")
+// (The copy's root and pieces: packed as the build's, zstd, tools/goblin/kindspieces.mjs, #1190.
+// Read with unpack, which still takes an older build's gzip.)
+fn pack(b: &[u8]) -> Vec<u8> {
+    goblin_rs::pack::pack_small(b)
 }
 fn parsed(what: &str, b: &[u8]) -> Res<Value> {
     serde_json::from_slice(b).map_err(|e| format!("{what}: {e}"))
@@ -92,7 +87,7 @@ pub fn keep(trimmer: &Trimmer, index: &Value, bigs: &Bigs, say: &(dyn Fn(&str, u
     entries.sort_by_key(|r| r[1].as_u64());
     // The root: the pack's parts, the copy's keys, and the kinds' names (in its pieces, a top
     // ref's apiece: those of the kinds kept).
-    let root = Root::read(&gunzip(&net.get(root_file, None)?)?)?;
+    let root = Root::read(&unpack(net, dicts, &net.get(root_file, None)?)?)?;
     let ids: BTreeSet<u64> = entries.iter().filter_map(|r| r[8][0].as_u64()).collect();
     let tops: Vec<_> = root.tops.iter().filter(|t| ids.range(t.lo..=t.hi).next().is_some()).collect();
     let names = Mutex::new(BTreeMap::new());
@@ -100,7 +95,7 @@ pub fn keep(trimmer: &Trimmer, index: &Value, bigs: &Bigs, say: &(dyn Fn(&str, u
     each(&runs(tops.iter().map(|t| (t.at, t.len)).collect(), RUN_MAX, |_| 0), |&(s, len)| {
         let raw = net.get(file, Some((s, len)))?;
         for t in tops.iter().filter(|t| t.at >= s && t.at + t.len <= s + len) {
-            let p = parsed("the by-kind copy's kinds", &gunzip(&raw[(t.at - s) as usize..(t.at + t.len - s) as usize])?)?;
+            let p = parsed("the by-kind copy's kinds", &unpack(net, dicts, &raw[(t.at - s) as usize..(t.at + t.len - s) as usize])?)?;
             for (k, name) in (t.lo..).zip(p[1].as_array().into_iter().flatten()).filter(|(k, _)| ids.contains(k)) {
                 names.lock().unwrap().insert(k, name.clone());
             }
@@ -166,7 +161,7 @@ fn pieces_of(whole: &Value) -> Res<(Vec<u8>, Vec<u8>)> {
     let list = |k: &str| whole[k].as_array().unwrap_or(&none);
     let (refs, kinds) = (list("refs"), list("kinds"));
     let of = |r: &Value| (r[8][0].as_u64().unwrap_or(0) as usize, r[8][1].as_u64().unwrap_or(0) as usize);
-    let bufs: Vec<Vec<u8>> = refs.par_iter().map(|r| { let (lo, hi) = of(r); gzip(json!([r[3], kinds[lo..=hi]]).to_string().as_bytes()) }).collect();
+    let bufs: Vec<Vec<u8>> = refs.par_iter().map(|r| { let (lo, hi) = of(r); pack(json!([r[3], kinds[lo..=hi]]).to_string().as_bytes()) }).collect();
     let mut said = Map::new();
     said.insert("version".into(), whole["version"].clone());
     for k in ["keys", "covers"] {
@@ -237,7 +232,7 @@ fn pieces_of(whole: &Value) -> Res<(Vec<u8>, Vec<u8>)> {
     }
     put(bufs.len() as u64);
     bufs.iter().for_each(|b| put(b.len() as u64));
-    Ok((bufs.concat(), gzip(&out)))
+    Ok((bufs.concat(), pack(&out)))
 }
 
 const CELL: f64 = 64.0;
@@ -324,13 +319,13 @@ mod tests {
         let whole = json!({ "version": 3, "parts": [0, 4_000_000, 1u64 << 35], "keys": ["a"], "covers": { "x": 1 }, "kinds": ["a=1", "a=2", "b=1"],
             "refs": [[[-80.5, 43.1, -80.1, 43.5], 100, 50, { "k": 1 }, 1, [], 0, 0, [0, 1], 7, 3], [[-81.0, 43.0, -80.0, 44.0], 5, 9, null, 0, [["r", 1, "g", 5, 6]], 2, 1, [2, 2], 9, 200]] });
         let (pieces, root) = pieces_of(&whole).unwrap();
-        let r = Root::read(&gunzip(&root).unwrap()).unwrap();
+        let r = Root::read(&goblin_rs::pack::unpack(&root)).unwrap();
         assert_eq!(r.parts, [0, 4_000_000, 1 << 35]);
         assert_eq!(r.said["ends"], json!([["a=1", "a=2"], ["b=1", "b=1"]]));
         assert_eq!(r.said["big"], json!({ "1": [["r", 1, "g", 5, 6]] }));
         assert_eq!(r.tops.iter().map(|t| (t.lo, t.hi)).collect::<Vec<_>>(), [(0, 1), (2, 2)]);
         let t = &r.tops[0];
-        assert_eq!(parsed("", &gunzip(&pieces[t.at as usize..(t.at + t.len) as usize]).unwrap()).unwrap(), json!([{ "k": 1 }, ["a=1", "a=2"]]));
+        assert_eq!(parsed("", &goblin_rs::pack::unpack(&pieces[t.at as usize..(t.at + t.len) as usize])).unwrap(), json!([{ "k": 1 }, ["a=1", "a=2"]]));
         assert_eq!(r.tops[1].at + r.tops[1].len, pieces.len() as u64);
     }
     #[test]

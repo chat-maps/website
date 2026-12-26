@@ -2,12 +2,12 @@
 // A goblin sidecar (goblin-rs's tiles: binary records, recbin.rs, or JSON) as "goblin-14": a
 // pack of tiles read by byte range, in parts of at most PART_MAX bytes, each tile a head
 // (js/goblin/themes.js), its records theme by theme (poi in pieces,
-// poi_pieces: t.pieces their sizes), then its huge shapes one by one, each part gzipped on
+// poi_pieces: t.pieces their sizes), then its huge shapes one by one, each part packed on
 // its own (js/goblin/codec.js, version 11). Its square and mostly-square rings (a building's,
 // r.sq) are kept as such; the rest are written as they are, on the tile grid (the build put
 // them there). Tiles in quadtree order (#432, js/goblin/tilesbin.js inTileOrder). goblin-14:
 // with BLOCK (bytes, 32 kB unless set; 0, none; #724), a theme of more than two blocks' bytes in blocks along a Hilbert curve, each
-// gzipped on its own, t.blocks their sizes and boxes: a small box reads the blocks it meets.
+// packed on its own, t.blocks their sizes and boxes: a small box reads the blocks it meets.
 //   goblin-rs themed SIDECAR_DIR OUTDIR   [JOBS, PART_MAX, ROOT, BLOCK, QRANK]
 // TOL_C, a huge shape's coarse outline's error, in degrees (0.0026): each is written apart
 // beside it, kind "c" (#905), for a map zoomed out and a region's cut.
@@ -177,7 +177,7 @@ fn outlines_frames(at: impl Iterator<Item = u64>) -> Vec<u8> {
 /// A head's bytes after its first frame: its "big", and its outlines' places, not known yet.
 fn head_rest(list: &[(&BigEntry, i64)]) -> Vec<u8> {
     let n = list.iter().filter(|(b, _)| b.kind == "c").count();
-    let mut out = crate::gzip::pack_with(format!(",\"big\":{}{}", big_json(list), if n > 0 { "" } else { "}" }).as_bytes(), crate::dicts::of("heads"));
+    let mut out = crate::pack::pack_with(format!(",\"big\":{}{}", big_json(list), if n > 0 { "" } else { "}" }).as_bytes(), crate::dicts::of("heads"));
     if n > 0 {
         out.extend(outlines_frames(std::iter::repeat_n(0, n)));
     }
@@ -186,7 +186,7 @@ fn head_rest(list: &[(&BigEntry, i64)]) -> Vec<u8> {
 
 /// A tile's head, unpacked: js/goblin/heads.js headOf.
 pub fn read_head(bytes: &[u8]) -> Value {
-    let mut head: Value = serde_json::from_slice(&crate::gzip::unpack(bytes)).unwrap();
+    let mut head: Value = serde_json::from_slice(&crate::pack::unpack(bytes)).unwrap();
     if let Some(Value::String(s)) = head.as_object_mut().unwrap().remove("outlines") {
         let mut at = s.as_bytes().chunks(6).map(|d| d.iter().fold(0u64, |n, c| n * 64 + DIGITS.iter().position(|x| x == c).unwrap() as u64));
         for b in head["big"].as_array_mut().unwrap() {
@@ -422,7 +422,7 @@ fn key_counts_json(c: &FxHashMap<String, [u64; 2]>) -> Vec<u8> {
     }
     let mut s = String::new();
     js_json(&mut s, &Value::Object(o));
-    crate::gzip::pack(s.as_bytes())
+    crate::pack::pack(s.as_bytes())
 }
 /// index.json's kindKeys: { theme: { total, keys: { key: weight } } }, the themes and
 /// keys with any.
@@ -542,7 +542,7 @@ pub fn row_point(r: &Rec, big: bool) -> Option<[f64; 2]> {
 }
 
 fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4], block: usize) -> Converted {
-    let gz = crate::gzip::pack;
+    let pack = crate::pack::pack;
     records.retain(|r| !shape_only(r));
     // (A huge shape the reader reads apart, #856: its area as a tag, of the shape it has once
     // read: g, else o. Before the tiles' keys are counted.)
@@ -587,7 +587,7 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4]
         }
         for (kind, g, sq) in parts {
             let one = Rec { t: r.t, id: r.id, tags: Vec::new(), p: r.p, b: None, tl: 0, pt: None, wz: None, ca: None, cl: None, g: Some(g), o: None, m: None, sq, pa: None, j: None };
-            let b = gz(&encode(&[&one]));
+            let b = pack(&encode(&[&one]));
             had_big[i] = true;
             let mut rest = String::from(",");
             let kv: Vec<(&str, &str)> = r.tags.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
@@ -638,7 +638,7 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4]
     let head_json = head_of_themes(&records, &themes, keys, Some(&bits));
     let own: Vec<(&BigEntry, i64)> = entries.iter().map(|b| (b, if b.kind == "c" { 0 } else { b.at as i64 })).collect();
     let in_heads = crate::dicts::of("heads");
-    let mut head = crate::gzip::pack_with(head_json.as_bytes(), in_heads);
+    let mut head = crate::pack::pack_with(head_json.as_bytes(), in_heads);
     let head_pre = head.len();
     head.extend(head_rest(&own));
     let encode_rs = |i: usize, rs: &[usize]| {
@@ -647,7 +647,7 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4]
         }
         let rs: Vec<&Rec> = rs.iter().map(|&i| &records[i]).collect();
         // (Whole tag sets: not key sets, nor the smaller of the two, #738.)
-        crate::gzip::pack_with(&encode(&rs), crate::dicts::of(THEMES[i]))
+        crate::pack::pack_with(&encode(&rs), crate::dicts::of(THEMES[i]))
     };
     let piece_bytes: Vec<Vec<u8>> = pieces.iter().map(|p| encode_rs(0, p)).collect();
     // A theme's records along a Hilbert curve over the tile, by their boxes' middles.
@@ -714,7 +714,7 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4]
     }
     // A theme of more than two blocks' bytes in blocks (#724, BLOCK): its records along a
     // Hilbert curve over the tile, by their boxes' middles, cut by weight into as many as its
-    // bytes (or its guess, above) are blocks; each gzipped on its own, with the box of its records' boxes. A small box reads those it meets.
+    // bytes (or its guess, above) are blocks; each packed on its own, with the box of its records' boxes. A small box reads those it meets.
     // Each block's points' box too (#724): of its rows' points (row_point), for a query of
     // rows by their points (the SQL page's pois), which reads a block only if both meet
     // its box. Routes along the curve by their points, not their boxes' middles: a long
@@ -752,7 +752,7 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4]
             let mut bytes = Vec::new();
             for (j, rs) in out.iter().enumerate() {
                 rs.iter().for_each(|r| block_of[r.1] = j as u32 + 1);
-                let gz_of = crate::gzip::pack_with(&encode(&rs.iter().map(|r| &records[r.1]).collect::<Vec<_>>()), crate::dicts::of(THEMES[i]));
+                let packed = crate::pack::pack_with(&encode(&rs.iter().map(|r| &records[r.1]).collect::<Vec<_>>()), crate::dicts::of(THEMES[i]));
                 let mut bb = [f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY];
                 let mut pb = bb;
                 for &(_, at, b) in rs {
@@ -780,8 +780,8 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4]
                         pb = [pb[0].min(x - E), pb[1].min(y - E), pb[2].max(x + E), pb[3].max(y + E)];
                     }
                 }
-                blocks[i].push((gz_of.len(), blocks_box(tile, bb), blocks_box(tile, pb)));
-                bytes.extend_from_slice(&gz_of);
+                blocks[i].push((packed.len(), blocks_box(tile, bb), blocks_box(tile, pb)));
+                bytes.extend_from_slice(&packed);
             }
             chunks[i] = bytes;
         }

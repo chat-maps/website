@@ -65,7 +65,7 @@ fn read(work: &str) -> Build {
         files.insert(path.to_string(), (sha.to_string(), std::fs::metadata(work.join(path)).map_or(0, |m| m.len())));
     }
     let mut tiles = HashMap::new();
-    for l in String::from_utf8(crate::gzip::unpack(&text("tiles.tsv.zst"))).unwrap().lines() {
+    for l in String::from_utf8(crate::pack::unpack(&text("tiles.tsv.zst"))).unwrap().lines() {
         // quadkey, zoom, tip, bytes, head, way names, poi's pieces, the other themes, huge shapes
         let f: Vec<&str> = l.split('\t').collect();
         let themes = &crate::themes::THEMES;

@@ -502,7 +502,8 @@ function start() {
         const more = Math.max(+(Number($("budget").value) * 10).toPrecision(3), needMB);
         const b = el("button", "", `Run with ${more} MB`);
         b.addEventListener("click", () => { $("budget").value = more; run(); });
-        p.append(b);
+        // (Not of the whole planet's, but one with a limit: that much more isn't enough.)
+        if (!/reads the whole planet/.test(m.error) || /With the limit/.test(m.error)) p.append(b);
       }
       // (And where the help says more.)
       const page = helpFor(m.error, $("sql").value);

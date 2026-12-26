@@ -1,15 +1,15 @@
 // The by-kind copy's directory (kinds.json, tools/goblin-rs kinds) in pieces (#506): read
 // whole, it's 1.5 MB on the planet, for a query of one city's cafés. Each of its top
-// refs' summary and kind names is a piece, gzipped, side by side in kinds.pieces.bin; the
+// refs' summary and kind names is a piece, packed (zstd, #1190), side by side in kinds.pieces.bin; the
 // rest is the root, with each top ref's first and last kind names (which keys a query
-// reads, js/goblin/kinds.js kindKeysFor, says which pieces): kinds.root.bin, gzipped
-// (js/goblin/kindsroot.js, #584).
+// reads, js/goblin/kinds.js kindKeysFor, says which pieces): kinds.root.bin, packed
+// too (js/goblin/kindsroot.js, #584).
 // kinds.json stays, for older readers. In place, its index.json's `kinds` given `root`.
 // A copy without kind names (before version 3) is left as it is.
 //   node tools/goblin/kindspieces.mjs GOBLIN_DIR
 import { readFileSync, writeFileSync } from "node:fs";
-import { gzipSync } from "node:zlib";
 import { readIndex, writeIndex } from "./indexfile.mjs";
+import { packSync } from "./pack.mjs";
 import { encodeRoot } from "../../js/goblin/kindsroot.js";
 
 /** A by-kind copy's kinds.json (in `dir`, version 3) in pieces: kinds.pieces.bin and
@@ -20,7 +20,7 @@ export function writePieces(dir, indexFile = "kinds.json") {
   // (A top ref: [box, at, length, summary, level, big, base, dirBase, [first, last] of the names].)
   const bufs = refs.map((r) => {
     const [lo, hi] = r[8];
-    return gzipSync(JSON.stringify([r[3], kinds.slice(lo, hi + 1)]), { level: 9 });
+    return packSync(JSON.stringify([r[3], kinds.slice(lo, hi + 1)]));
   });
   const file = "kinds.pieces.bin";
   writeFileSync(`${dir}/${file}`, Buffer.concat(bufs));
@@ -36,7 +36,7 @@ export function writePieces(dir, indexFile = "kinds.json") {
     lengths: bufs.map((b) => b.length),
   };
   const root = "kinds.root.bin";
-  const rootBytes = gzipSync(encodeRoot(rootJson), { level: 9 });
+  const rootBytes = packSync(encodeRoot(rootJson));
   writeFileSync(`${dir}/${root}`, rootBytes);
   return { root, pieces: refs.length, bytes: bufs.reduce((n, b) => n + b.length, 0), rootBytes: rootBytes.length, whole };
 }
@@ -53,5 +53,5 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const { root, pieces, bytes, rootBytes, whole } = writePieces(dir, c.index);
   writeIndex(dir, { ...index, kinds: { ...c, root } });
   const kb = (n) => `${(n / 1e3).toFixed(0)} kB`;
-  console.log(`kindspieces: ${pieces} pieces, ${kb(bytes)} in all; ${root} ${kb(rootBytes)}; ${c.index} ${kb(gzipSync(JSON.stringify(whole)).length)} gzipped`);
+  console.log(`kindspieces: ${pieces} pieces, ${kb(bytes)} in all; ${root} ${kb(rootBytes)}; ${c.index} ${kb(packSync(JSON.stringify(whole)).length)} packed`);
 }

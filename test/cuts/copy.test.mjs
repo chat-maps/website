@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { gunzipSync } from "node:zlib";
+import { unpackSync } from "../../tools/goblin/pack.mjs";
 import { openGoblin } from "../../js/goblin/index.js";
 import { decodeRoot } from "../../js/goblin/kindsroot.js";
 import { boxOf } from "../../js/goblin/tilesbin.js";
@@ -68,7 +68,7 @@ test("region: a cut's by-kind copy, the region's blocks only, read as the build'
       assert.deepEqual(rows, (await sql.query(all + top("a"))).rows);
       assert.deepEqual((await sql.query(top("pois where tags ->> 'leisure' = 'park' and lon between 0 and 1 and lat between 0 and 1"))).rows, [], "outside the region");
       // A block in the copy's root itself, as a small cut's are: its huge shapes too.
-      assert.ok(decodeRoot(gunzipSync(readFileSync(join(cut, "kinds.root.bin")))).refs.some((r) => r[4] === 0 && r[5].some((b) => b[1] === 7001)), "the garden's, in the root");
+      assert.ok(decodeRoot(unpackSync(readFileSync(join(cut, "kinds.root.bin")))).refs.some((r) => r[4] === 0 && r[5].some((b) => b[1] === 7001)), "the garden's, in the root");
       assert.deepEqual(Object.keys(index.kindKeys).sort(), ["buildings", "points", "roads"]);
       const garden = await sql.query("select osm, json_array_length(shape, '$.coordinates[0]') from pois where tags ->> 'leisure' = 'garden' order by size_m2 desc limit 5");
       assert.deepEqual(garden.rows.map((r) => r.map(String)), [["w7001", "3001"]]);

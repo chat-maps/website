@@ -107,7 +107,16 @@ test("tag tests with no box: anywhere, as in a box of it all", async () => {
     assert.deepEqual(got, await rows(`${COPIES}select osm from pois_copy where ${cond} order by osm`), cond);
     assert.ok(got.length > 0, cond);
   }
-  await assert.rejects(rows("select osm from pois"), /pois needs a tag, a box or both/);
+  // (And with no tag either: all there is.)
+  const world = "lon between -180 and 180";
+  assert.deepEqual(await rows("select osm from pois order by osm"), await rows(`select osm from pois where ${world} order by osm`));
+  assert.deepEqual(await rows("select count(*) from pois"), await rows(`select count(*) from pois where ${world}`));
+  // (junctions: by a tag alone, but not by nothing.)
+  const roads = "select node, way, bearing from junctions where tags ->> 'highway' is not null";
+  const got = await rows(`${roads} order by 1, 2, 3`);
+  assert.ok(got.length > 0);
+  assert.deepEqual(got, await rows(`${roads} and ${world} order by 1, 2, 3`));
+  await assert.rejects(rows("select * from junctions"), /junctions needs a tag, a box or both/);
 });
 
 test("one place or another: each row once", async () => {

@@ -1,11 +1,11 @@
 // zstd frames back to back (#930: a tile's head is two): each found, and unpack reads them all,
-// as one, in the browser's decoder (js/goblin/unpack.js) and Node's (tools/goblin/unpack.mjs).
+// as one, in the browser's decoder (js/goblin/unpack.js) and Node's (tools/goblin/pack.mjs).
 import test from "node:test";
 import assert from "node:assert/strict";
 import { zstdCompressSync, constants } from "node:zlib";
 import { zstdFrames } from "../js/goblin/frames.js";
 import { unpack } from "../js/goblin/unpack.js";
-import { unpackSync } from "../tools/goblin/unpack.mjs";
+import { unpackSync } from "../tools/goblin/pack.mjs";
 
 const z = (s, opts = {}) => zstdCompressSync(Buffer.from(s), { params: { [constants.ZSTD_c_compressionLevel]: 6, ...opts } });
 // (Text, a run of one byte (an RLE block), one past a block's 128 kB, empty; with checksums or not.)
