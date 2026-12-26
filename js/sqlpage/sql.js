@@ -246,14 +246,14 @@ function start() {
     try { const o = JSON.parse(v); return o && typeof o === "object" && !Array.isArray(o) ? o : null; } catch { return null; }
   };
   const td = (column, v, cls) => {
-    // (A GeoJSON value: cut short, all of it on hover; the downloads have it whole.)
-    const geo = typeof v === "string" && v.startsWith('{"type":"');
+    // (A GeoJSON value, or any long text, a relation's members say: cut short, more of it on
+    // hover; the downloads have it whole. The browser lays out a cell's whole text, hidden or
+    // not, on one line, and a huge shape's is many MB.)
+    const geo = typeof v === "string" && v.startsWith('{"type":"'), long = geo || (typeof v === "string" && v.length > 200);
     // (NULL: said, dimmed, so a row of them isn't a row of nothing; "" stays empty.)
     if (v == null) return el("td", cls ? `${cls} null` : "null", "NULL");
-    // (Its text cut short too: the browser lays out a cell's whole text, hidden or not, and a
-    // huge shape's is many MB.)
-    const d = el("td", geo ? "geo" : cls, geo && v.length > 200 ? `${v.slice(0, 200)}…` : cell(v)), url = osmUrl(v);
-    if (geo) d.title = v.length > 2000 ? `${v.slice(0, 2000)}…` : v;
+    const d = el("td", long ? "geo" : cls, long && v.length > 200 ? `${v.slice(0, 200)}…` : cell(v)), url = osmUrl(v);
+    if (long) d.title = v.length > 2000 ? `${v.slice(0, 2000)}…` : v;
     if (url) d.replaceChildren(Object.assign(el("a", "", v), { href: url, target: "_blank", rel: "noopener" }));
     return d;
   };
