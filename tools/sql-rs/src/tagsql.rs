@@ -153,6 +153,83 @@ pub fn count_as_sum(sql: &str) -> Option<String> {
     (!odd).then(|| format!("{}coalesce(sum(_count), 0){}", &sql[..ks[1].at], &sql[ks[4].end..]))
 }
 
+/// The same of a count for each value of some tags: select tags ->> 'a', count(*) from pois where …
+/// group by 1, its rows counted by the tags it reads. Only where a row that stands for many, all
+/// with the same of those, gives the same: counts, plain functions, and tags that it's grouped by.
+/// (What it reads of a row besides, the table says: table.rs EACH.) None: it's not so.
+pub fn counts_by_tags(sql: &str) -> Option<String> {
+    const FUNCTIONS: &[&str] = &["within", "intersects", "has_tag", "tag_is", "json_extract", "coalesce", "ifnull", "nullif", "iif", "lower", "upper", "length", "substr", "substring", "trim", "ltrim", "rtrim", "replace", "instr", "abs", "round", "cast"];
+    const WORDS: &[&str] = &["and", "or", "in", "not", "where", "by", "having", "when", "then", "else", "case", "between", "like", "glob", "is", "limit", "offset", "select"];
+    const NOT: &[&str] = &["over", "window", "union", "except", "intersect", "values", "exists", "random", "distinct", "filter", "join", "collate", "rowid", "oid", "_rowid_", "name", "osm", "popularity", "size_m2", "members", "parents", "junctions"];
+    let ks = tokens(sql);
+    let ks = &ks[..ks.iter().rposition(|k| k.s != ";")? + 1];
+    let count = |i: usize| is_word(ks.get(i), &["count"]) && is(ks.get(i + 1), "(") && ks.get(i + 2).is_some_and(|k| k.s == "1" || k.s == "*") && is(ks.get(i + 3), ")");
+    let named = |k: &Token, l: &[&str]| is_name(Some(k)) && l.iter().any(|w| k.s.trim_matches(['"', '`', '[', ']']).eq_ignore_ascii_case(w));
+    if !is_word(ks.first(), &["select"]) || ks.iter().filter(|k| is_word(Some(k), &["select"])).count() != 1 {
+        return None;
+    }
+    let odd = (0..ks.len()).any(|i| {
+        let k = &ks[i];
+        k.s == ";" && k.t == K::Op || named(k, NOT) || is(ks.get(i + 1), "(") && is_name(Some(k)) && !count(i) && !is_word(Some(k), FUNCTIONS) && !is_word(Some(k), WORDS)
+    });
+    // Its clauses, each from its word to the next: select, from, where, group, having, order, limit.
+    let mut depth = 0;
+    let mut at = Vec::new();
+    for (i, k) in ks.iter().enumerate() {
+        depth += is(Some(k), "(") as i32 - is(Some(k), ")") as i32;
+        if depth == 0 && is_word(Some(k), &["select", "from", "where", "group", "having", "order", "limit"]) {
+            at.push(i);
+        }
+    }
+    let clause = |w: &str| at.iter().position(|&i| is_word(ks.get(i), &[w])).map(|n| (at[n] + 1, at.get(n + 1).copied().unwrap_or(ks.len())));
+    let (from, group) = (clause("from")?, clause("group")?);
+    let table = &ks[from.0..from.1];
+    let alias = match table.len() { 1 => true, 2 => is_name(table.last()), 3 => is_word(table.get(1), &["as"]) && is_name(table.last()), _ => false };
+    // (An or's rows SQLite may tell apart by their ids.)
+    let or = clause("where").is_some_and(|(a, b)| ks[a..b].iter().any(|k| is_word(Some(k), &["or"])));
+    if odd || or || !alias || !is_word(table.first(), &["pois"]) || !is_word(ks.get(group.0), &["by"]) {
+        return None;
+    }
+    let list = |(a, b): (usize, usize)| {
+        let (mut out, mut depth, mut start) = (Vec::new(), 0, a);
+        for (i, k) in ks.iter().enumerate().take(b).skip(a) {
+            depth += opens(k) as i32 - shuts(k) as i32;
+            if depth == 0 && is(Some(k), ",") {
+                out.push((start, i));
+                start = i + 1;
+            }
+        }
+        out.push((start, b));
+        out
+    };
+    // What it's grouped by: columns by their place or name, or as they are.
+    let columns = list(clause("select")?);
+    let mut by = Vec::new();
+    for (a, b) in list((group.0 + 1, group.1)) {
+        let k = &ks[a];
+        by.push(if b != a + 1 {
+            (a, b)
+        } else if k.t == K::Num {
+            *columns.get(k.s.parse::<usize>().ok()?.checked_sub(1)?)?
+        } else {
+            *columns.iter().find(|c| c.1 > c.0 + 1 && !is(ks.get(c.1 - 2), ".") && !is(ks.get(c.1 - 2), "->>") && named(&ks[c.1 - 1], &[k.s.trim_matches(['"', '`', '[', ']'])]))?
+        });
+    }
+    // (Its tags: those that are all of one it's by. Any other's value is one of many.)
+    let keys = |(a, b): (usize, usize)| (a..b).filter_map(|i| tag_value(ks, i)).map(|v| v.key).collect::<Vec<_>>();
+    let sure: Vec<_> = by.iter().filter_map(|&(a, b)| tag_value(ks, a).filter(|v| v.end == b || is_word(ks.get(v.end), &["as"]) || v.end + 1 == b && is_name(ks.get(v.end)))).map(|v| v.key).collect();
+    let rest = columns.iter().copied().filter(|c| !by.contains(c)).chain(clause("having")).chain(clause("order"));
+    if rest.flat_map(keys).any(|k| k.is_none() || !sure.contains(&k)) {
+        return None;
+    }
+    let (mut out, mut done) = (String::new(), 0);
+    for i in (0..ks.len()).filter(|&i| count(i)) {
+        out += &format!("{}sum(_count)", &sql[done..ks[i].at]);
+        done = ks[i + 3].end;
+    }
+    Some(out + &sql[done..])
+}
+
 /// Whether it's one select of one table that a limit may end at any row: none sorted, grouped or
 /// counted, which take them all. (SQLite says a limit only where it hands over every condition too.)
 pub fn stops_early(sql: &str) -> bool {
@@ -810,6 +887,42 @@ mod tests {
             "select count(1) from pois where lat > 1; select 2",
         ] {
             assert_eq!(sum(s), None, "{s}");
+        }
+    }
+    #[test]
+    fn a_count_by_tags_only_where_a_row_may_stand_for_many() {
+        for (q, to) in [
+            ("select tags ->> 'a', count(1) from pois where lat > 1 group by 1;", "select tags ->> 'a', sum(_count) from pois where lat > 1 group by 1;"),
+            ("select p.tags ->> 'a' k, COUNT(*) AS n from pois p group by K having count(*) > 5 order by count(*) desc, k limit 5", "select p.tags ->> 'a' k, sum(_count) AS n from pois p group by K having sum(_count) > 5 order by sum(_count) desc, k limit 5"),
+            ("select lower(tags ->> 'a') as l, count(*) * 2 from pois where within(geom, 'a or b') group by l", "select lower(tags ->> 'a') as l, sum(_count) * 2 from pois where within(geom, 'a or b') group by l"),
+            ("select count(*) from pois group by tags ->> 'a', tags ->> 'b' order by tags ->> 'b'", "select sum(_count) from pois group by tags ->> 'a', tags ->> 'b' order by tags ->> 'b'"),
+        ] {
+            assert_eq!(counts_by_tags(q).as_deref(), Some(to), "{q}");
+        }
+        for q in [
+            // (Another's value, one of many: which, SQLite says.)
+            "select tags ->> 'a', tags ->> 'b', count(*) from pois group by 1",
+            "select lower(tags ->> 'a') l, tags ->> 'a', count(*) from pois group by l",
+            "select tags ->> 'a', count(*) from pois group by 1 order by tags ->> 'b'",
+            "select tags ->> 'a', count(*) from pois",
+            "select tags ->> 'a', count(*), avg(lat) from pois group by 1",
+            "select tags ->> 'a', count(tags ->> 'b') from pois group by 1",
+            "select tags ->> 'a', count(distinct lat) from pois group by 1",
+            "select tags ->> 'a', count(*), group_concat('x') from pois group by 1",
+            "select tags ->> 'a', count(*), sum(1) from pois group by 1",
+            "select tags ->> 'a', count(*) from pois where random() > 0 group by 1",
+            "select tags ->> 'a', count(*) from pois where lat > 1 or lon > 1 group by 1",
+            "select tags ->> 'a', count(*) from pois where name = 'x' group by 1",
+            "select tags ->> 'a', count(*) from pois, names group by 1",
+            "select tags ->> 'a', count(*) from pois a join pois b on a.osm = b.osm group by 1",
+            "select tags ->> 'a', count(*) from pois where rowid > 5 group by 1",
+            "select tags ->> 'a', count(*) from (select * from pois) group by 1",
+            "select tags ->> 'a', count(*), sum(count(*)) over () from pois group by 1",
+            "select tags ->> 'a', count(*) filter (where lat > 1) from pois group by 1",
+            "select tags ->> 'a', count(*) from junctions group by 1",
+            "select tags ->> 'a', count(*) from pois group by 3",
+        ] {
+            assert_eq!(counts_by_tags(q), None, "{q}");
         }
     }
     #[test]

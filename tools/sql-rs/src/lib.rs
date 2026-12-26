@@ -162,7 +162,8 @@ impl Sql {
         let places = tagsql::places_as_one(sql);
         let sql = if places != sql && self.0.prepare(&places).is_ok() { &places } else { sql };
         // (A count of many rows, not a row at a time: but where SQLite wants to see them.)
-        if let Some(sum) = tagsql::count_as_sum(sql) {
+        let sum = tagsql::count_as_sum(sql).or_else(|| tagsql::counts_by_tags(sql)).filter(|s| self.0.prepare(s).is_ok());
+        if let Some(sum) = sum {
             self.2.counts.store(true, Relaxed);
             let a = self.asked_as(&sum, params);
             self.2.counts.store(false, Relaxed);
@@ -195,6 +196,7 @@ impl Sql {
             None => (self.0.prepare(sql).map_err(said)?, None, sql.to_string()),
         };
         let columns: Vec<String> = named_by.as_ref().unwrap_or(&st).column_names().into_iter().map(String::from).collect();
+        self.2.keys(Vec::new());
         // (What it asks of tags and shapes, with no JSON between: hidden.rs. Its columns called as they were.)
         if let Some((sql, keys)) = hidden::hidden(&asked) {
             if let Some(quick) = self.0.prepare(&sql).ok().filter(|q| q.column_count() == columns.len()) {

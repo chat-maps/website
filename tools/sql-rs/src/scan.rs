@@ -8,7 +8,7 @@ use crate::tiledec::{self, Id};
 use crate::tiles::{has, rows_of, Area, Bigs, Data, Row, Tag, TileAt};
 use crate::{geometry, Res};
 use rayon::prelude::*;
-use rustc_hash::FxHashSet;
+use rustc_hash::{FxHashMap, FxHashSet};
 use std::cell::Cell;
 use std::sync::{Arc, Mutex};
 
@@ -32,6 +32,19 @@ pub struct Scan {
     i: usize,
     /// How many rows it's had so far.
     pub had: usize,
+    /// Or the rows counted by their values of these tags: a batch's counts, in place of its parts.
+    keys: Option<Arc<Vec<String>>>,
+    pub groups: Vec<Group>,
+}
+/// Values of some tags (None: not the tag), and how many rows have them.
+pub type Group = (Vec<Option<String>>, u64);
+/// Counts of parts of the rows, as one's of them all.
+pub fn grouped(each: impl ParallelIterator<Item = Vec<Group>>) -> Vec<Group> {
+    let and = |mut m: FxHashMap<Vec<Option<String>>, u64>, l: Vec<Group>| { l.into_iter().for_each(|(k, n)| *m.entry(k).or_default() += n); m };
+    each.fold(FxHashMap::default, and).reduce(FxHashMap::default, |a, b| {
+        let (a, b) = if a.len() < b.len() { (b, a) } else { (a, b) };
+        b.into_iter().fold(a, |mut m, (k, n)| { *m.entry(k).or_default() += n; m })
+    }).into_iter().collect()
 }
 struct Reader {
     tags: Vec<Tag>,
@@ -148,10 +161,14 @@ impl Scan {
     pub fn new(d: &Data, tags: Vec<Tag>, by: Option<String>, area: Area, points: [f64; 4]) -> Res<Option<Scan>> {
         let Some((area, tiles)) = d.scanned(&tags, area)? else { return Ok(None) };
         let reader = Reader { tags, area, points, tiles, next: 0, most: rayon::current_num_threads(), made: Made::Ids, seen: (0..SHARDS).map(|_| Mutex::default()).collect() };
-        Ok(Some(Scan { by, reader: Some(reader), ahead: None, made: Made::Ids, parts: Vec::new(), part: 0, i: 0, had: 0 }))
+        Ok(Some(Scan { by, reader: Some(reader), ahead: None, made: Made::Ids, parts: Vec::new(), part: 0, i: 0, had: 0, keys: None, groups: Vec::new() }))
+    }
+    /// From its start, counts by these tags' values, not rows.
+    pub fn count_by(&mut self, keys: Arc<Vec<String>>) {
+        self.keys = Some(keys);
     }
     pub fn done(&self) -> bool {
-        self.part >= self.parts.len()
+        self.part >= self.parts.len() && self.groups.is_empty()
     }
     pub fn id(&self) -> Id {
         self.parts[self.part].ids[self.i]
@@ -169,6 +186,9 @@ impl Scan {
     /// On to a row that's there, reading more if need be.
     pub fn settle(&mut self, e: &'static Engine) -> Res<()> {
         loop {
+            if !self.groups.is_empty() {
+                return Ok(());
+            }
             match self.parts.get(self.part) {
                 Some(p) if self.i < p.ids.len() => return Ok(()),
                 Some(_) => {
@@ -206,6 +226,10 @@ impl Scan {
         old.into_par_iter().for_each(drop);
         self.parts = got?;
         self.had += self.parts.iter().map(|p| p.ids.len()).sum::<usize>();
+        if let Some(keys) = &self.keys {
+            self.groups = grouped(self.parts.par_iter().map(|p| tiledec::tally(&p.raw, &p.ids, keys)));
+            std::mem::take(&mut self.parts).into_par_iter().for_each(drop);
+        }
         let made = self.made;
         self.parts.par_iter_mut().for_each(|p| p.make(made));
         reader.made = made;

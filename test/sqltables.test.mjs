@@ -96,6 +96,19 @@ test("tag tests, however written: SQLite's rows, each feature once", async () =>
   await same(`with t as (select osm, tags from pois where ${BOX}) select osm from t where tags ->> 'amenity' in ('townhall', 'cafe') order by osm`);
 });
 
+test("a count for each value of a tag: SQLite's, its rows counted here or there (#1198)", async () => {
+  for (const [what, by] of [
+    ["tags ->> 'amenity', count(*)", "1 order by 1"], ["tags ->> 'leisure' l, count(1) n", "l having count(*) > 1 order by n desc, l limit 3"],
+    ["coalesce(tags ->> 'craft', 'none') c, count(*) * 2", "c order by c"], ["count(*)", "tags ->> 'amenity', tags ->> 'leisure' order by 1"],
+    // (A row's own, too.)
+    ["tags ->> 'amenity', count(*), max(lat)", "1 order by 1"], ["tags ->> 'amenity', count(*), count(name)", "1 order by 1"],
+  ]) {
+    for (const cond of [BOX, `${BOX} and tags ->> 'amenity' is not null`, `${BOX} and tags ->> 'leisure' is null`, `${BOX} and length(name) > 4`, `${BOX} and lat <> 0`, `${BOX} and tags ->> 'amenity' in ('townhall', 'cafe')`]) {
+      await same(`select ${what} from pois where ${cond} group by ${by}`);
+    }
+  }
+});
+
 test("a parameter as a tag's value; a number or null: none", async () => {
   const q = `select osm from pois where tags ->> 'amenity' = :v and ${BOX} order by osm`;
   await same(q, { params: { v: "library" } });

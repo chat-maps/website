@@ -590,6 +590,64 @@ pub fn ids(bytes: &[u8], all: bool, keep: &dyn Fn(&[String], &[(u32, Val)]) -> b
     }
     out
 }
+/// How many of these records have each value of these tags (None: not the tag). By the sets of
+/// tags they share: none is made.
+#[cfg(feature = "one-query")]
+pub fn tally(bytes: &[u8], ids: &[Id], keys: &[String]) -> Vec<(Vec<Option<String>>, u64)> {
+    let mut h = Rd { b: bytes, p: 0 };
+    h.u8();
+    let n = h.uv() as usize;
+    let mut strings = Vec::with_capacity(n);
+    for _ in 0..n {
+        let k = h.uv() as usize;
+        strings.push(h.p..h.p + k);
+        h.p += k;
+    }
+    let text = |i: u32| String::from_utf8_lossy(&bytes[strings[i as usize].clone()]).into_owned();
+    // (Where each key is among the strings: in none, the tile hasn't it.)
+    let at: Vec<Option<u32>> = keys.iter().map(|k| strings.iter().position(|r| bytes[r.clone()] == *k.as_bytes()).map(|i| i as u32)).collect();
+    // Each set: how many of its values are numbers, whether one of those is a key's; and how many have it.
+    let ns = h.uv() as usize;
+    let mut sets: Vec<(Vec<(u32, u32)>, usize, bool, u64)> = Vec::with_capacity(ns);
+    for _ in 0..ns {
+        let set: Vec<(u32, u32)> = (0..h.uv()).map(|_| (h.uv() as u32, h.uv() as u32)).collect();
+        let nums = set.iter().filter(|s| s.1 == 0).count();
+        let ours = set.iter().any(|s| s.1 == 0 && at.contains(&Some(s.0)));
+        sets.push((set, nums, ours, 0));
+    }
+    let count = h.uv() as usize;
+    let lengths: [usize; STREAMS] = std::array::from_fn(|_| h.uv() as usize);
+    if bytes[0] & LINKS != 0 {
+        h.uv();
+    }
+    let stream = |n: usize| Rd { b: bytes, p: h.p + lengths[..n].iter().sum::<usize>() };
+    let (mut of, mut vals) = (stream(2), stream(3));
+    let mut tags = Vec::new();
+    let mut values = |set: &[(u32, u32)], nums: &[u64]| -> Vec<Option<String>> {
+        let tags = tags_of(&mut tags, set, nums);
+        at.iter().map(|k| tags.iter().find(|t| Some(t.0) == *k).map(|t| match t.1 {
+            Val::S(i) => text(i),
+            Val::N(n) => n.to_string(),
+        })).collect()
+    };
+    let (mut out, mut nums, mut next) = (Vec::new(), Vec::new(), ids.iter().peekable());
+    for i in 0..count as u32 {
+        let Some(id) = next.peek() else { break };
+        let (set, n, ours, had) = &mut sets[of.uv() as usize];
+        nums.clear();
+        nums.extend((0..*n).map(|_| vals.uv()));
+        if id.at == i {
+            next.next();
+            if *ours {
+                out.push((values(set, &nums), 1));
+            } else {
+                *had += 1;
+            }
+        }
+    }
+    out.extend(sets.iter().filter(|s| s.3 > 0).map(|(set, n, _, had)| (values(set, &vec![0; *n]), *had)));
+    out
+}
 /// A record's tags, of its set and its numbers, as decode has them.
 #[cfg(feature = "one-query")]
 fn tags_of<'a>(tags: &'a mut Vec<(u32, Val)>, set: &[(u32, u32)], nums: &[u64]) -> &'a [(u32, Val)] {
@@ -722,6 +780,13 @@ mod tests {
                 r.t != 0
             });
             assert_eq!(got.iter().map(|i| i.id).collect::<Vec<_>>(), every.recs.iter().filter(|r| r.t != 0).map(|r| r.id).collect::<Vec<_>>());
+            // (And tally counts them, by each tag there is, and one there isn't, as their tags are.)
+            for key in every.strings.iter().cloned().chain(["no such".to_string()]) {
+                let keys = [key, every.strings[0].clone()];
+                let sum = |l: Vec<(Vec<Option<String>>, u64)>| { let mut m = std::collections::BTreeMap::new(); l.into_iter().for_each(|(k, n)| *m.entry(k).or_insert(0) += n); m };
+                let want = every.recs.iter().filter(|r| r.t != 0).map(|r| (keys.iter().map(|k| every.get(r, k).map(|v| v.into_owned())).collect(), 1)).collect();
+                assert_eq!(sum(tally(raw, &got, &keys)), sum(want), "{keys:?}");
+            }
         }
         // (The first read past: the second still right.)
         let seen = std::cell::Cell::new(0);
