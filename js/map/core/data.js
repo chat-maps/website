@@ -807,8 +807,8 @@ async function layerFeatures(layer, bbox, { onProgress, onStep, signal, heightAt
     // (cut: the goblin worker keeps them to it, #1145: fetchLayer.)
     const fc = await query({ bbox, filter: layerQuery(layer), ...(coarseFor(layer) && { coarseShapes: true }), onProgress, signal, ...(cut && { cut }) });
     // Building relations as their outlines, not their members' lines (js/map/core/buildingrels.js).
-    if (!fc.outlined) fc.features = buildingOutlines(fc.features);
-    delete fc.outlined;
+    // (Kept to the area by the worker: there were none, it says, or it would have left them.)
+    if (!fc.inArea) fc.features = buildingOutlines(fc.features);
     return fc;
   }
   const p = sourcePlugin(layer);

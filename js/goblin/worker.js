@@ -12,10 +12,10 @@
 //   query {q}         -> a FeatureCollection with stats; q.filter names the test
 //                        (js/shared/filters.js makeFilter); with q.area, only what's in it;
 //                        with q.brief (tags), { brief, stats }: js/shared/brief.js;
-//                        with q.waitArea, a layer's: its building relations as outlines
-//                        (js/map/core/buildingrels.js), then, once `area` comes, only those
-//                        in it, each line with its parts in and out (_split, #1145):
-//                        { ..., outlined, inArea, read (how many before) }
+//                        with q.waitArea, a layer's: once `area` comes, only those in it,
+//                        each line with its parts in and out (_split, #1145): { ..., inArea,
+//                        read (how many before) }. (Not with building relations: the page
+//                        makes them outlines first, js/map/core/buildingrels.js, and keeps.)
 //   area {area}       -> the area query `id` waits for (null: none); no reply
 //   shapes {refs}     -> the whole shapes of features a query gave as coarse outlines
 //                        (coarseShapes, #905): { shapes: { "relation/123": geometry }, of
@@ -27,7 +27,6 @@ import { openGoblin, shapesAnswer } from "./index.js";
 import { hintsOf } from "./themes.js";
 import { filterFor } from "../shared/filters.js";
 import { keepInArea, featureInArea, markSplits } from "../shared/area.js";
-import { buildingOutlines } from "../map/core/buildingrels.js";
 import { planned, plannedBy, sized } from "./plan.js";
 import { postInParts } from "../shared/pause.js";
 import { toBrief, briefBuffers } from "../shared/brief.js";
@@ -77,10 +76,9 @@ self.onmessage = async ({ data: m }) => {
       console.debug(`goblin query ${JSON.stringify(filter).slice(0, 80)}: ${fc.stats.tiles} tiles, themes ${(fc.stats.themes >>> 0).toString(2).padStart(7, "0").split("").reverse().join("")}, ${(fc.stats.downloaded / 1e6).toFixed(2)} MB downloaded`);
       for (const f of fc.features) if (f.properties["@coarse"] !== undefined && !f.properties["@cut"]) coarse.set(`${f.properties["@type"]}/${f.properties["@id"]}`, f);
       if (waitArea) {
-        const outlined = buildingOutlines(fc.features);
         const within = await areaFor(m.id, abort.signal);
-        result = { ...fc, features: outlined, outlined: true };
-        if (within) result = { ...result, features: markSplits(outlined.filter((f) => featureInArea(f, within)), within), inArea: true, read: outlined.length };
+        const buildingRels = fc.features.some((f) => f.properties["@type"] === "relation" && f.properties.type === "building");
+        result = within && !buildingRels ? { ...fc, features: markSplits(fc.features.filter((f) => featureInArea(f, within)), within), inArea: true, read: fc.features.length } : fc;
       } else result = keepInArea(fc, area);
       if (brief) {
         result = { brief: toBrief(result.features, brief), stats: result.stats };
