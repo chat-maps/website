@@ -40,12 +40,12 @@
 // GOBLIN_DIR's tiles must be listed in its index.json (goblin-rs themed's), not tiles.bin.
 
 use crate::codec::{encode, Rec};
-use crate::geometry::{all_points, Geom};
+use crate::geometry::Geom;
 use crate::gzip::pack;
 use crate::json;
 use crate::jsmath;
 use crate::keys::query_keys;
-use crate::themed::{is_big, js_json, size_tag, tile_records};
+use crate::themed::{is_big, js_json, js_json_list, size_tag, tile_records_some};
 use crate::themes::{head_of, js_cmp, theme_of};
 use rayon::prelude::*;
 use rustc_hash::{FxHashMap, FxHashSet};
@@ -55,7 +55,7 @@ use std::fs::File;
 use std::io::{BufReader, BufWriter, Read, Write};
 use std::os::unix::fs::FileExt;
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::Mutex;
+use std::sync::{LazyLock, Mutex};
 
 fn env_num(k: &str) -> Option<f64> {
     std::env::var(k).ok().map(|v| if v.trim().is_empty() { 0.0 } else { v.trim().parse().unwrap_or(f64::NAN) })
@@ -113,11 +113,6 @@ pub(crate) const COPY_KEYS: [&str; KIND_KEYS.len() + 4] = {
     [out[i], out[i + 1], out[i + 2], out[i + 3]] = ["cycleway:both", "cycleway:left", "cycleway:right", "footway"];
     out
 };
-/// A record's kinds: each of COPY_KEYS it has (#442), "~" if none.
-fn kinds_of(r: &Rec) -> Vec<String> {
-    let out: Vec<String> = COPY_KEYS.iter().filter_map(|k| r.tag(k).map(|v| format!("{k}={v}"))).collect();
-    if out.is_empty() { vec!["~".into()] } else { out }
-}
 /// The themes it holds whole: poi, land and routes.
 fn whole_theme(th: usize) -> bool {
     matches!(th, 0 | 4 | 6)
@@ -127,12 +122,11 @@ fn whole_theme(th: usize) -> bool {
 /// those at most COVER_MAX (0.02) of the theme's weight (themed's index.json kindKeys).
 /// A query whose kinds are all of these reads none of that theme's tiles: the seamarks
 /// on bridges, buildings and beacons, not every road, building and small point in the
-/// box. Set once, in run; none from a themed before it.
+/// box.
 /// And whatever their weight, COVER_ALWAYS's keys; and of COVER_BUT's, too common to hold, every
 /// value but the common ones ("highway!residential" in the list, #993): a query for the
 /// others, highway=cycleway, reads none of the theme's tiles either (js/goblin/kinds.js
 /// coveredBy).
-static COVERS: std::sync::OnceLock<[Vec<String>; 7]> = std::sync::OnceLock::new();
 const COVER_ALWAYS: [&str; 7] = ["railway", "public_transport", "barrier", "power", "crossing", "cycleway", "footway"];
 /// (Each value left out is at least 0.5% of the planet's buildings by weight, or 2% of its
 /// roads or small points, in a sample of 2026-12-24's: but the sides' "separate", which says
@@ -179,47 +173,58 @@ fn widen_of(dir: &str, widen_max: f64) -> FxHashSet<String> {
     let f = |v: &Value| v.as_f64().unwrap_or(0.0);
     counts.as_object().unwrap().iter().filter(|(_, n)| f(&n[1]) <= widen_max * f(&n[0])).map(|(k, _)| k.clone()).collect()
 }
-fn widened(r: &Rec) -> bool {
-    WIDEN.get().is_some_and(|w| !w.is_empty() && r.tags.iter().any(|(k, _)| w.contains(k.as_str())))
+/// Which values of a key a theme's covers hold.
+enum Held {
+    None,
+    All,
+    /// All but these.
+    But(Vec<String>),
 }
-fn covered(th: usize) -> &'static [String] {
-    COVERS.get().map_or(&[], |c| c[th].as_slice())
+/// The covers (covers_of), by theme, then by a key's place in COPY_KEYS. Set once, in run; none
+/// before, or from a themed before #752.
+static HELD: std::sync::OnceLock<[Vec<Held>; 7]> = std::sync::OnceLock::new();
+fn held_of(covers: &[Vec<String>; 7]) -> [Vec<Held>; 7] {
+    std::array::from_fn(|th| {
+        COPY_KEYS.iter().map(|k| {
+            let but: Vec<String> = covers[th].iter().filter_map(|c| c.strip_prefix(k)?.strip_prefix('!')).map(String::from).collect();
+            if covers[th].iter().any(|c| c == k) { Held::All } else if but.is_empty() { Held::None } else { Held::But(but) }
+        }).collect()
+    })
 }
-/// Whether a theme's covers hold a tag: its key's in them, or some of its "key!value"s are,
-/// and not this one.
-fn covers_tag(cov: &[String], k: &str, v: &str) -> bool {
-    let mut but = false;
-    for c in cov {
-        match c.strip_prefix(k) {
-            Some("") => return true,
-            Some(rest) if rest.starts_with('!') => {
-                if &rest[1..] == v {
-                    return false;
-                }
-                but = true;
-            }
-            _ => {}
-        }
-    }
-    but
+/// Whether a theme's covers hold a tag, its key COPY_KEYS' i-th: the key's in them, or some
+/// of its "key!value"s are, and not this one.
+fn holds(th: usize, i: usize, v: &str) -> bool {
+    HELD.get().is_some_and(|h| match &h[th][i] {
+        Held::None => false,
+        Held::All => true,
+        Held::But(but) => !but.iter().any(|b| b == v),
+    })
 }
-fn in_kinds(r: &Rec) -> bool {
+/// A key's place in COPY_KEYS.
+fn copy_key(k: &str) -> Option<usize> {
+    static AT: LazyLock<FxHashMap<&str, usize>> = LazyLock::new(|| COPY_KEYS.iter().enumerate().map(|(i, k)| (*k, i)).collect());
+    AT.get(k).copied()
+}
+/// Whether the copy has a record, by its type and tags.
+fn in_kinds(t: u8, tags: &[(&str, &str)]) -> bool {
+    let th = crate::themes::theme_of_tags(t, tags.iter().copied());
+    whole_theme(th)
+        || WIDEN.get().is_some_and(|w| !w.is_empty() && tags.iter().any(|(k, _)| w.contains(*k)))
+        || tags.iter().any(|(k, v)| copy_key(k).is_some_and(|i| holds(th, i, v)))
+}
+/// The kinds it's filed under: each of its kinds (each of COPY_KEYS it has, #442, in their
+/// order); one of a theme held in part (covers), those of the theme's covered keys alone (a
+/// road that's a bridge too, under seamark:type=bridge, not highway=primary: highway's are
+/// the tiles'). Each as its key's place in COPY_KEYS, and its tag's in the record's. None: "~".
+fn filed(r: &Rec) -> Vec<(usize, usize)> {
     let th = theme_of(r);
-    whole_theme(th) || widened(r) || {
-        let cov = covered(th);
-        COPY_KEYS.iter().any(|k| r.tag(k).is_some_and(|v| covers_tag(cov, k, v)))
-    }
+    let mut out: Vec<(usize, usize)> = r.tags.iter().enumerate().filter_map(|(at, (k, v))| copy_key(k).filter(|&i| whole_theme(th) || holds(th, i, v)).map(|i| (i, at))).collect();
+    out.sort_unstable();
+    out
 }
-/// The kinds it's filed under: each of its kinds (kinds_of); one of a theme held in
-/// part (covers), those of the theme's covered keys alone (a road that's a bridge too,
-/// under seamark:type=bridge, not highway=primary: highway's are the tiles').
+/// Their names.
 pub fn filed_kinds(r: &Rec) -> Vec<String> {
-    let th = theme_of(r);
-    if whole_theme(th) {
-        return kinds_of(r);
-    }
-    let cov = covered(th);
-    let out: Vec<String> = COPY_KEYS.iter().filter_map(|k| r.tag(k).filter(|v| covers_tag(cov, k, v)).map(|v| format!("{k}={v}"))).collect();
+    let out: Vec<String> = filed(r).into_iter().map(|(i, at)| format!("{}={}", COPY_KEYS[i], r.tags[at].1)).collect();
     if out.is_empty() { vec!["~".into()] } else { out }
 }
 
@@ -326,17 +331,8 @@ fn most_size(r: &Rec) -> f64 {
     most * 1.001 + 1.0
 }
 fn codec_box(g: &Geom) -> Option<[f64; 4]> {
-    let mut pts = Vec::new();
-    all_points(g, &mut pts);
-    let (mut w, mut s, mut e, mut n) = (f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY);
-    for [lon, lat] in pts {
-        let (x, y) = (jsmath::round(lon * 1e5), jsmath::round(lat * 1e5));
-        if x < w { w = x; }
-        if x > e { e = x; }
-        if y < s { s = y; }
-        if y > n { n = y; }
-    }
-    (w <= e).then(|| [w / 1e5, s / 1e5, e / 1e5, n / 1e5])
+    let b = crate::geometry::raw_box(g);
+    (b[0] <= b[2]).then(|| b.map(|v| jsmath::round(v * 1e5) / 1e5))
 }
 
 fn read_u32(r: &mut impl Read) -> Option<u32> {
@@ -366,13 +362,10 @@ struct Line {
     rec: Vec<u8>,
 }
 impl Line {
-    fn write(&self, out: &mut Vec<u8>) {
-        let mut big = String::new();
-        if !self.big.is_empty() {
-            js_json(&mut big, &Value::Array(self.big.clone()));
-        }
-        for s in [self.kind.as_bytes(), big.as_bytes(), &self.rec] {
-            out.extend_from_slice(&(s.len() as u32).to_le_bytes());
+    /// (Its kind and its big given: a record's lines, one a kind, are the same but for that.)
+    fn write(&self, out: &mut Vec<u8>, kind: [&str; 3], big: &str) {
+        for n in [kind.iter().map(|k| k.len()).sum(), big.len(), self.rec.len()] {
+            out.extend_from_slice(&(n as u32).to_le_bytes());
         }
         out.extend_from_slice(&self.m.to_le_bytes());
         out.extend_from_slice(&self.tile.to_le_bytes());
@@ -381,9 +374,18 @@ impl Line {
         for v in self.bx.iter().chain([&self.most, &self.pop]) {
             out.extend_from_slice(&v.to_le_bytes());
         }
-        for s in [self.kind.as_bytes(), big.as_bytes(), &self.rec] {
-            out.extend_from_slice(s);
+        for s in kind.iter().chain([&big]) {
+            out.extend_from_slice(s.as_bytes());
         }
+        out.extend_from_slice(&self.rec);
+    }
+    /// Its big as JSON ("", none).
+    fn big_json(&self) -> String {
+        let mut big = String::new();
+        if !self.big.is_empty() {
+            js_json_list(&mut big, &self.big);
+        }
+        big
     }
     fn read(r: &mut impl Read) -> Option<(Line, usize)> {
         let k = read_u32(r)? as usize;
@@ -448,7 +450,24 @@ struct Ctx {
 
 /// Pass 1: a tile's records, by cell.
 fn split(c: &Ctx, ext: &str, k: usize, out: &mut HashMap<u64, Vec<u8>>, sizes: &mut HashMap<u64, usize>, outside: &mut FxHashMap<String, u64>) {
-    let all = tile_records(&c.src, ext, &c.tips[k]);
+    // (Those it has, by their tags: the rest, most of a tile, read past, not decoded nor simplified.)
+    let all = tile_records_some(&c.src, ext, &c.tips[k], |t, tags| {
+        if in_kinds(t, tags) {
+            return true;
+        }
+        // (Its keys' records it doesn't hold, #789: tags.bin's, so has_tag() of a key
+        // with any, anywhere, isn't answered by it alone. A record in two tiles counted
+        // twice: a count, not 0, all the same.)
+        for (k, _) in tags {
+            match outside.get_mut(*k) {
+                Some(n) => *n += 1,
+                None => {
+                    outside.insert(k.to_string(), 1);
+                }
+            }
+        }
+        false
+    });
     let t = &c.tiles[k];
     let num = |v: &Value| v.as_f64().unwrap_or(0.0) as u64;
     let offset = num(&t["offset"]);
@@ -457,30 +476,13 @@ fn split(c: &Ctx, ext: &str, k: usize, out: &mut HashMap<u64, Vec<u8>>, sizes: &
     let buf = c.parts.read(offset, head_len as u64);
     let head = crate::themed::read_head(&buf);
     let end = offset + head_len as u64 + num(&t["wayNames"]) + t["chunks"].as_array().unwrap().iter().map(num).sum::<u64>();
-    let mut bigs: FxHashMap<String, Vec<Vec<Value>>> = FxHashMap::default();
+    let mut bigs: FxHashMap<(u8, i64), Vec<Vec<Value>>> = FxHashMap::default();
     for b in head["big"].as_array().map(|a| a.as_slice()).unwrap_or(&[]) {
         let b = b.as_array().unwrap();
-        let mut key = String::new();
-        js_json(&mut key, &b[0]);
-        js_json(&mut key, &b[1]);
+        let key = (match b[0].as_str() { Some("n") => 0, Some("w") => 1, _ => 2 }, b[1].as_i64().unwrap());
         bigs.entry(key).or_default().push(vec![b[0].clone(), b[1].clone(), b[2].clone(), if b[2].as_str() == Some("c") { b[3].clone() } else { Value::from(crate::themed::big_start(offset, end, &b[3])) }, b[4].clone()]);
     }
-    for (n, mut r) in all.into_iter().enumerate() {
-        if !in_kinds(&r) {
-            // (Its keys' records it doesn't hold, #789: tags.bin's, so has_tag() of a key
-            // with any, anywhere, isn't answered by it alone. A record in two tiles counted
-            // twice: a count, not 0, all the same.)
-            for (k, _) in &r.tags {
-                match outside.get_mut(k.as_str()) {
-                    Some(n) => *n += 1,
-                    None => {
-                        outside.insert(k.clone(), 1);
-                    }
-                }
-            }
-            continue;
-        }
-        let key = format!("\"{}\"{}", ["n", "w", "r"][r.t as usize], r.id);
+    for (n, mut r) in all {
         // (Before its huge shapes are taken off: what they say of it.)
         let most = most_size(&r);
         // (Its huge shapes taken off. Its area first, as the packs' records have it (themed.rs size_tag): the reader reads the shape apart.)
@@ -510,15 +512,20 @@ fn split(c: &Ctx, ext: &str, k: usize, out: &mut HashMap<u64, Vec<u8>>, sizes: &
         let mut rec = Vec::new();
         crate::recbin::write(&mut rec, &r);
         let weight = rec.len() as u32;
-        let big: Vec<Value> = bigs.get(&key).map_or(Vec::new(), |h| fold_coarse(h.clone()).into_iter().map(Value::Array).collect());
+        let big: Vec<Value> = bigs.get(&(r.t, r.id)).map_or(Vec::new(), |h| fold_coarse(h.clone()).into_iter().map(Value::Array).collect());
         // (Filed under each of its kinds, #442.)
-        for kind in filed_kinds(&r) {
-            let line = Line { kind, m, tile: k as u32, n: n as u32, bx, big: big.clone(), weight, most, pop, rec: rec.clone() };
-            let o = out.entry(cell).or_default();
-            let before = o.len();
-            line.write(o);
-            *sizes.entry(cell).or_default() += o.len() - before;
+        let line = Line { kind: String::new(), m, tile: k as u32, n: n as u32, bx, big, weight, most, pop, rec };
+        let big = line.big_json();
+        let o = out.entry(cell).or_default();
+        let before = o.len();
+        let kinds = filed(&r);
+        for &(i, at) in &kinds {
+            line.write(o, [COPY_KEYS[i], "=", &r.tags[at].1], &big);
         }
+        if kinds.is_empty() {
+            line.write(o, ["~", "", ""], &big);
+        }
+        *sizes.entry(cell).or_default() += o.len() - before;
     }
 }
 
@@ -526,16 +533,16 @@ fn split(c: &Ctx, ext: &str, k: usize, out: &mut HashMap<u64, Vec<u8>>, sizes: &
 
 #[derive(Clone, PartialEq)]
 enum V {
-    S(String),
+    S(Box<str>),
     T,
     N,
 }
 /// A summary's entry: [value, types, themes, named types, named themes].
 #[derive(Clone)]
-struct E(V, [i64; 4]);
+struct E(V, [u32; 4]);
 /// [types, themes, { key: entries }], its keys in a JS object's order.
 #[derive(Clone)]
-struct Summary(i64, i64, Vec<(String, Vec<E>)>);
+struct Summary(u32, u32, Vec<(Box<str>, Vec<E>)>);
 
 fn entries_json(out: &mut String, es: &[E]) {
     out.push('[');
@@ -576,8 +583,8 @@ fn compact_json(out: &mut String, s: &Summary, rest: bool) {
     let s = if rest {
         with = s.clone();
         for k in COPY_KEYS {
-            if !s.2.iter().any(|(x, _)| x == k) {
-                with.2.push((k.to_string(), vec![E(V::N, [s.0, s.1, s.0, s.1])]));
+            if !s.2.iter().any(|(x, _)| **x == *k) {
+                with.2.push((k.into(), vec![E(V::N, [s.0, s.1, s.0, s.1])]));
             }
         }
         &with
@@ -587,7 +594,7 @@ fn compact_json(out: &mut String, s: &Summary, rest: bool) {
     // (rest: the keys of no value but "some value", not written: their bits, after.)
     // (But the kinds' keys, COPY_KEYS: a ref without one is passed over.)
     let unlisted = |k: &str, es: &[E]| rest && !COPY_KEYS.contains(&k) && es.iter().all(|e| !matches!(e.0, V::S(_)));
-    let mut some = [0i64; 4];
+    let mut some = [0u32; 4];
     let mut any = false;
     let mut same: Vec<(String, Vec<&str>)> = Vec::new();
     let mut at: HashMap<String, usize> = HashMap::new();
@@ -665,10 +672,10 @@ fn compact_json(out: &mut String, s: &Summary, rest: bool) {
 
 /// summaryOf(headOf(records).probes).
 fn summary_of(head: &Value) -> Summary {
-    let (mut types, mut themes) = (0i64, 0i64);
+    let (mut types, mut themes) = (0u32, 0u32);
     for p in head["probes"].as_array().unwrap() {
-        types |= p[2].as_i64().unwrap();
-        themes |= p[3].as_i64().unwrap();
+        types |= p[2].as_u64().unwrap() as u32;
+        themes |= p[3].as_u64().unwrap() as u32;
     }
     let cols = crate::columns::columns_of(head)
         .into_iter()
@@ -681,15 +688,15 @@ fn summary_of(head: &Value) -> Summary {
                 .map(|e| {
                     let e = e.as_array().unwrap();
                     let v = match &e[0] {
-                        Value::String(s) => V::S(s.clone()),
+                        Value::String(s) => V::S(s.as_str().into()),
                         Value::Bool(true) => V::T,
                         _ => V::N,
                     };
-                    let n = |i: usize| e[i].as_i64().unwrap();
+                    let n = |i: usize| e[i].as_u64().unwrap() as u32;
                     E(v, if e.len() > 3 { [n(1), n(2), n(3), n(4)] } else { [n(1), n(2), n(1), n(2)] })
                 })
                 .collect();
-            (k, es)
+            (k.into(), es)
         })
         .collect();
     Summary(types, themes, cols)
@@ -710,10 +717,10 @@ fn merged(list: &[&Summary], cap: usize) -> Summary {
         }
     }
     keys.sort_by(|a, b| js_cmp(a, b));
-    let mut cols: Vec<(String, Vec<E>)> = Vec::new();
+    let mut cols: Vec<(Box<str>, Vec<E>)> = Vec::new();
     for k in json::key_order(keys.iter().copied()) {
         let mut m: Vec<E> = Vec::new();
-        let mut add = |v: &V, a: [i64; 4]| {
+        let mut add = |v: &V, a: [u32; 4]| {
             let e = match m.iter_mut().position(|e| &e.0 == v) {
                 Some(i) => &mut m[i],
                 None => {
@@ -726,7 +733,7 @@ fn merged(list: &[&Summary], cap: usize) -> Summary {
             }
         };
         for s in list {
-            match s.2.iter().find(|(c, _)| c == k) {
+            match s.2.iter().find(|(c, _)| **c == *k) {
                 Some((_, es)) => es.iter().for_each(|e| add(&e.0, e.1)),
                 None => add(&V::N, [s.0, s.1, s.0, s.1]),
             }
@@ -744,7 +751,7 @@ fn merged(list: &[&Summary], cap: usize) -> Summary {
             });
             m.push(some);
         }
-        cols.push((k.to_string(), m));
+        cols.push((k.into(), m));
     }
     Summary(types, themes, cols)
 }
@@ -1034,17 +1041,14 @@ struct Done {
 }
 /// A summary's bytes in sums.tmp, and back.
 fn enc_summary(out: &mut Vec<u8>, s: &Summary) {
-    let int = |out: &mut Vec<u8>, x: i64| out.extend_from_slice(&x.to_le_bytes());
-    let text = |out: &mut Vec<u8>, t: &str| {
-        out.extend_from_slice(&(t.len() as u32).to_le_bytes());
-        out.extend_from_slice(t.as_bytes());
-    };
+    use crate::recbin::{str as text, uv};
+    let int = |out: &mut Vec<u8>, x: u32| uv(out, x as u64);
     int(out, s.0);
     int(out, s.1);
-    out.extend_from_slice(&(s.2.len() as u32).to_le_bytes());
+    uv(out, s.2.len() as u64);
     for (k, es) in &s.2 {
         text(out, k);
-        out.extend_from_slice(&(es.len() as u32).to_le_bytes());
+        uv(out, es.len() as u64);
         for E(v, a) in es {
             match v {
                 V::S(t) => {
@@ -1061,38 +1065,29 @@ fn enc_summary(out: &mut Vec<u8>, s: &Summary) {
     }
 }
 fn dec_summary(b: &[u8]) -> Summary {
-    let mut at = 0;
-    let mut take = |n: usize| {
-        at += n;
-        &b[at - n..at]
-    };
-    let int = |t: &[u8]| i64::from_le_bytes(t.try_into().unwrap());
-    let len = |t: &[u8]| u32::from_le_bytes(t.try_into().unwrap()) as usize;
-    let (types, themes) = (int(take(8)), int(take(8)));
-    let n = len(take(4));
-    let mut cols = Vec::with_capacity(n);
-    for _ in 0..n {
-        let kl = len(take(4));
-        let k = String::from_utf8(take(kl).to_vec()).unwrap();
-        let m = len(take(4));
-        let mut es = Vec::with_capacity(m);
-        for _ in 0..m {
-            let v = match take(1)[0] {
-                0 => {
-                    let tl = len(take(4));
-                    V::S(String::from_utf8(take(tl).to_vec()).unwrap())
-                }
-                1 => V::T,
-                _ => V::N,
-            };
-            let mut a = [0i64; 4];
-            for x in &mut a {
-                *x = int(take(8));
-            }
-            es.push(E(v, a));
-        }
-        cols.push((k, es));
+    let mut r = crate::bytes::ByteReader::new(b, 0);
+    fn text(r: &mut crate::bytes::ByteReader) -> Box<str> {
+        let n = r.varint() as usize;
+        r.p += n;
+        std::str::from_utf8(&r.buf[r.p - n..r.p]).unwrap().into()
     }
+    let (types, themes) = (r.varint() as u32, r.varint() as u32);
+    let cols = (0..r.varint())
+        .map(|_| {
+            let k = text(&mut r);
+            let es = (0..r.varint())
+                .map(|_| {
+                    let v = match r.u8() {
+                        0 => V::S(text(&mut r)),
+                        1 => V::T,
+                        _ => V::N,
+                    };
+                    E(v, std::array::from_fn(|_| r.varint() as u32))
+                })
+                .collect();
+            (k, es)
+        })
+        .collect();
     Summary(types, themes, cols)
 }
 
@@ -1316,25 +1311,27 @@ fn made(list: Vec<Line>, keys: Option<&HashSet<String>>, cap_block: usize, tags:
     // (A value as its hash, tagindex.rs's: values with one are one there.)
     let mut counted: FxHashMap<(&str, u32), u32> = FxHashMap::default();
     if tags {
-        let mut own = String::new();
+        // (Its kind's key, by its place in COPY_KEYS, and its value; "~", none.)
+        let own = kind.split_once('=').map(|(k, v)| (copy_key(k).unwrap(), v));
+        // (Each key's place in the kinds' order, JS's of "key=value"s.)
+        static PLACE: LazyLock<Vec<usize>> = LazyLock::new(|| {
+            let mut at: Vec<usize> = (0..COPY_KEYS.len()).collect();
+            at.sort_by(|&a, &b| js_cmp(&format!("{}=", COPY_KEYS[a]), &format!("{}=", COPY_KEYS[b])));
+            let mut place = vec![0; at.len()];
+            at.iter().enumerate().for_each(|(p, &i)| place[i] = p);
+            place
+        });
         for r in &recs {
-            let filed = filed_kinds(r);
-            let first = filed.iter().min_by(|a, b| js_cmp(a, b)) == Some(&kind);
-            for (k, v) in &r.tags {
+            let filed = filed(r);
+            let first = filed.iter().min_by_key(|f| PLACE[f.0]).map(|&(i, at)| (i, r.tags[at].1.as_str())) == own;
+            for (at, (k, v)) in r.tags.iter().enumerate() {
                 // (Not the build's own, "@route", "@size": not in pois' tags, so not has_tag()'s.)
                 if k.starts_with('@') {
                     continue;
                 }
-                let here = if COPY_KEYS.contains(&k.as_str()) && {
-                    own.clear();
-                    own.push_str(k);
-                    own.push('=');
-                    own.push_str(v);
-                    filed.contains(&own)
-                } {
-                    own == kind
-                } else {
-                    first
+                let here = match filed.iter().find(|f| f.1 == at) {
+                    Some(&(i, _)) => Some((i, v.as_str())) == own,
+                    None => first,
                 };
                 if here {
                     *counted.entry((k.as_str(), crate::tagindex::murmur3(v.as_bytes(), 0))).or_default() += 1;
@@ -1382,7 +1379,7 @@ fn cell(list: Vec<String>, size: usize, bits: u32, cell_max: usize, q: &str, sub
             lines_of(f, |l, n| {
                 let q = &mut quarters[((l.m / 4u64.pow(16 - bits - 1)) % 4) as usize];
                 let mut b = Vec::new();
-                l.write(&mut b);
+                l.write(&mut b, [&l.kind, "", ""], &l.big_json());
                 q.1.write_all(&b).unwrap();
                 q.2 += n;
             });
@@ -1553,7 +1550,7 @@ pub fn run(src: &str, dir: &str) {
             eprintln!("covers: {}: {} keys, at most {:.1}% of its weight ({}), {:.1}% in all", crate::themes::THEMES[th], covers[th].len(), 100.0 * cover_max, covers[th].join(" "), 100.0 * held / total);
         }
     }
-    let _ = COVERS.set(covers.clone());
+    let _ = HELD.set(held_of(&covers));
     let widen_max = env_num("WIDEN_MAX").filter(|v| !v.is_nan()).unwrap_or(0.05);
     let widen = if widen_max <= 0.0 { FxHashSet::default() } else { widen_of(dir, widen_max) };
     eprintln!("widen: {} keys, at most {:.0}% of their records outside the whole themes", widen.len(), 100.0 * widen_max);
@@ -1627,6 +1624,7 @@ pub fn run(src: &str, dir: &str) {
             });
         }
     });
+    crate::shared::let_go();
     let outside = outside_all.into_inner().unwrap();
     let cell_sizes = cell_sizes.into_inner().unwrap();
     let mut files: Vec<String> = std::fs::read_dir(&tmp).unwrap().map(|e| e.unwrap().file_name().into_string().unwrap()).collect();
@@ -2035,19 +2033,19 @@ fn summary_from(v: &Value) -> Summary {
     let entries = |es: &Value| -> Vec<E> {
         es.as_array().unwrap().iter().map(|e| {
             let e = e.as_array().unwrap();
-            let val = match &e[0] { Value::String(s) => V::S(s.clone()), Value::Bool(true) => V::T, _ => V::N };
-            let n: Vec<i64> = e[1..].iter().map(|x| x.as_i64().unwrap()).collect();
+            let val = match &e[0] { Value::String(s) => V::S(s.as_str().into()), Value::Bool(true) => V::T, _ => V::N };
+            let n: Vec<u32> = e[1..].iter().map(|x| x.as_u64().unwrap() as u32).collect();
             E(val, if n.len() == 2 { [n[0], n[1], n[0], n[1]] } else { [n[0], n[1], n[2], n[3]] })
         }).collect()
     };
-    let mut cols: Vec<(String, Vec<E>)> = a[2].as_object().unwrap().iter().map(|(k, es)| (k.clone(), entries(es))).collect();
+    let mut cols: Vec<(Box<str>, Vec<E>)> = a[2].as_object().unwrap().iter().map(|(k, es)| (k.as_str().into(), entries(es))).collect();
     for g in a[3].as_array().unwrap() {
         let es = entries(&g[1]);
         for k in g[0].as_array().unwrap() {
-            cols.push((k.as_str().unwrap().to_string(), es.clone()));
+            cols.push((k.as_str().unwrap().into(), es.clone()));
         }
     }
-    Summary(a[0].as_i64().unwrap(), a[1].as_i64().unwrap(), cols)
+    Summary(a[0].as_u64().unwrap() as u32, a[1].as_u64().unwrap() as u32, cols)
 }
 pub fn cut_run(dir: &str) {
     let o = options();
