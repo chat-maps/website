@@ -7,6 +7,67 @@ What a planet build with `tools/goblin/pipeline.sh planet` costs, step by step, 
 
 Each build's record (`tools/goblin/baseline.sh`: its logs, index files, output sizes, machine and commit) is uploaded to `goblin-baselines/NAME`: https://files.furfle.com/site/goblin-baselines/planet-YYYYMMDD/.
 
+## 2026-12-25b: a fifth faster again, on a slower machine
+
+A full build, name index included, on a planet a day newer than 2026-12-25a's (OSM revision 125226, from 125202), so its sizes compare code with code only roughly. The changes to the build since 2026-12-25a, all meant to leave its bytes as they were:
+- Faster or smaller in memory: build (PRs 1114, 1115), themed (PRs 1117, 1123), kinds (PRs 1126, 1136) and names (PRs 1129, 1136).
+- The by-kind copy's list for region cuts is in parts of up to 8 MB, `kinds.cut.N.bin`, not one 714 MB file (PR 1119).
+- The per-tag counts (`counts.N.pack`, 91 MB) are no longer built (PR 1121).
+
+Times and sizes are compared with 2026-12-25a. Its machine was faster: see the machine line.
+
+- **Machine:** a server with 8 AMD EPYC Genoa vCPUs, as before, 15 GB of memory, no swap. Its disk: 243 GB of 301 GB used at the end. Slower than 2026-12-25a's: one core took 0.364 s for the trig check, from 0.321 s (13% slower), and the memory check on every core 0.472 s, from 0.338 s (40% slower).
+- **Code:** commit `785d2da`, with uncommitted changes (`dirty`).
+- **Input:** the planet GOB of 2026-12-26 (72.9 GB).
+- **Total:** 1 h 26 min 46 s of steps, from 1 h 45 min 4 s, then 1 min 25 s of upload after them (the packs' 3 min 10 s ran beside names).
+- **Its files:** https://files.furfle.com/site/goblin-baselines/planet-20261225b/
+
+| Step | Time | Peak memory | 2026-12-25a | What it made |
+|---|---:|---:|---:|---|
+| gob | 22 s | 0.0 GB | 29 s, 0.0 GB | the planet GOB, already there |
+| qrank | 6 s | 0.0 GB | 7 s, 0.0 GB | QRank's SQLite copy, downloaded |
+| build | 24 min 39 s | 12.3 GB | 25 min 53 s, 14.0 GB | the sidecar |
+| crossings | 3 min 48 s | 3.0 GB | 3 min 27 s, 2.8 GB | crossings.tsv, beside themed |
+| themed | 28 min 30 s | 8.9 GB | 34 min 34 s, 10.8 GB | packs: 59,255 tiles, 42.9 GB; ways.bin and nodes.bin: 1.4 GB in 361 parts |
+| cellparts | 25 s | 1.8 GB | 25 s, 1.8 GB | the packs' parts, cut at cells |
+| kinds | 14 min 33 s | **13.0 GB** | 20 min 22 s, 12.8 GB | the by-kind copy: 20.9 GB, and its list for cuts: 0.71 GB in 90 parts; tags.bin: 0.89 GB in 226 parts |
+| columns | 28 s | 5.6 GB | 32 s, 7.6 GB | head columns |
+| tilesbin | 6 s | 1.0 GB | 5 s, 1.0 GB | tiles.bin, in pieces |
+| kindspieces | 4 s | 0.8 GB | 4 s, 0.8 GB | the by-kind directory, in pieces |
+| areas | 3 s | 0.3 GB | 3 s, 0.3 GB | areas for the name index |
+| names | 17 min 30 s | 11.4 GB | 22 min 30 s, 12.5 GB | the name index: 24.7 GB |
+| upload | 3 min 10 s | | 2 min 58 s | the packs, with rclone, beside names |
+| upload-names | 1 min 25 s | | 1 min 17 s | the name index, with rclone |
+
+Every step logged 0.0 cores of steal time.
+
+themed's parts: simplification logged 10 min 45 s in all (645 s, from 822 s); ways and nodes 46 s (from 65 s).
+
+kinds' parts:
+
+| Part of kinds | Time | 2026-12-25a |
+|---|---:|---:|
+| split (its log's clock at the last tile) | 6 min 55 s | 10 min 26 s |
+| the by-kind copy: trees and directories | 37.3 s | 113.4 s |
+| the by-kind copy: pack written | 36.9 s | 33.0 s |
+| the by-kind copy: the list for cuts | 12.3 s | 41.8 s |
+| tag index | 31.1 s | 30.0 s |
+
+names' parts that its log times:
+
+| Part of names | Time | 2026-12-25a |
+|---|---:|---:|
+| towns | 75 s | 127 s |
+| namesall, merged | 30 s | 38 s |
+| addrall, merged | 82 s | 98 s |
+| tiers, merged | 74 s | 108 s |
+
+The three merges run side by side.
+
+- **The steps took 17% less time than 2026-12-25a's** (1 h 27 min, from 1 h 45 min), on a machine 13% slower on one core. kinds took 29% less, names 22% less, themed 18% less and build 5% less.
+- **Memory:** build's peak fell to 12.3 GB, from 14.0 GB; kinds' 13.0 GB is now the build's highest, on a machine with 15 GB and no swap.
+- **Its outputs are the same size,** 92.2 GB in all: the per-tag counts gone (91 MB), the rest within 0.1% of 2026-12-25a's on a planet a day newer.
+
 ## 2026-12-25a: a faster build, tile files of up to 8 MB, and no named-areas copy
 
 A full build, name index included, on the same planet as 2026-12-24c (OSM revision 125202), so its sizes compare code with code there. The changes to the build since 2026-12-24c:
