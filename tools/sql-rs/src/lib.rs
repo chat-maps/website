@@ -131,6 +131,9 @@ impl Sql {
     }
 
     fn one(&self, sql: &str, params: &[(String, Value)]) -> Res<Answer> {
+        // (In one place or another: a read of both, not one of each.)
+        let places = tagsql::places_as_one(sql);
+        let sql = if places != sql && self.0.prepare(&places).is_ok() { &places } else { sql };
         // (A count of many rows, not a row at a time: but where SQLite wants to see them.)
         if let Some(sum) = tagsql::count_as_sum(sql) {
             self.2.counts.store(true, Relaxed);

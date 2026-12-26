@@ -245,6 +245,16 @@ impl Engine {
                 return Ok(p);
             }
         }
+        // (Any of a few, as tagsql.rs says it.)
+        if let Some(each) = place.starts_with('[').then(|| serde_json::from_str::<Vec<String>>(place).ok()).flatten() {
+            if let Some(o) = self.outlines.lock().unwrap().get(place) {
+                return Ok(o.clone());
+            }
+            let each = each.iter().map(|p| self.outline(p)).collect::<Res<Vec<_>>>()?;
+            let o = Arc::new(Place::any(&each).ok_or("within: no place")?);
+            self.outlines.lock().unwrap().insert(place.into(), o.clone());
+            return Ok(o);
+        }
         let k = place.trim().to_lowercase();
         if let Some(o) = self.outlines.lock().unwrap().get(&k) {
             return Ok(o.clone());
