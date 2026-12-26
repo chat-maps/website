@@ -250,7 +250,9 @@ function start() {
     const geo = typeof v === "string" && v.startsWith('{"type":"');
     // (NULL: said, dimmed, so a row of them isn't a row of nothing; "" stays empty.)
     if (v == null) return el("td", cls ? `${cls} null` : "null", "NULL");
-    const d = el("td", geo ? "geo" : cls, cell(v)), url = osmUrl(v);
+    // (Its text cut short too: the browser lays out a cell's whole text, hidden or not, and a
+    // huge shape's is many MB.)
+    const d = el("td", geo ? "geo" : cls, geo && v.length > 200 ? `${v.slice(0, 200)}…` : cell(v)), url = osmUrl(v);
     if (geo) d.title = v.length > 2000 ? `${v.slice(0, 2000)}…` : v;
     if (url) d.replaceChildren(Object.assign(el("a", "", v), { href: url, target: "_blank", rel: "noopener" }));
     return d;
