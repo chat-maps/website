@@ -90,6 +90,9 @@ function describePattern(p) {
 export function formatTags(tags, maxValues = 3, not = null, also = null) {
   // Other patterns it takes in too: "shop=supermarket|… or amenity=marketplace".
   if (also?.length) return [formatTags(tags, maxValues, not), ...also.map((p) => formatTags(p, maxValues))].join(" or ");
+  // A tag that's that value or none ({water: "!lake"} left out): "natural=water water=lake|none".
+  const only = (not || []).filter((p) => { const e = Object.entries(p); return e.length === 1 && typeof e[0][1] === "string" && /^![^~]/.test(e[0][1]) && !(e[0][0] in tags); });
+  if (only.length) return formatTags({ ...tags, ...Object.fromEntries(only.map((p) => Object.entries(p)[0]).map(([k, v]) => [k, [v.slice(1), "none"]])) }, maxValues, not.filter((p) => !only.includes(p)));
   // "unnamed" first, then plain values ("sidewalk|crossing"), then patterns in words.
   const described = (not || []).map(describePattern);
   const words = described.filter((d) => !Array.isArray(d));
