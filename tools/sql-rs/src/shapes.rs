@@ -796,7 +796,8 @@ impl Place {
         let bbox = match circle {
             Some(([x, y], m)) => {
                 let (dx, dy) = spread(y, m);
-                [x - dx, y - dy, x + dx, y + dy]
+                // (Over the 180th meridian: on both sides of it.)
+                if x - dx < -180.0 || x + dx > 180.0 { [-180.0, y - dy, 180.0, y + dy] } else { [x - dx, y - dy, x + dx, y + dy] }
             }
             None => parts.bbox(),
         };
@@ -834,7 +835,13 @@ impl Place {
     }
     /// Whether anything in a box may be in it, or touch it.
     pub fn near(&self, b: &[f64; 4]) -> bool {
-        !apart(b, &self.bbox) && (self.circle.is_some() || self.more || self.inside.iter().any(|o| o.meets(b)))
+        if let Some((c, m)) = &self.circle {
+            // (Its lons as near the circle's as they are, over the 180th meridian too.)
+            let by = |s: f64| [b[0] + s, b[1], b[2] + s, b[3]];
+            let mut round = [0.0, 360.0, -360.0].map(by).into_iter().filter(|b| (b[0] - c[0]).abs().max((b[2] - c[0]).abs()) <= 180.0).peekable();
+            return !apart(b, &self.bbox) && (round.peek().is_none() || round.any(|b| in_circle(c, *m, &b) != Square::None));
+        }
+        !apart(b, &self.bbox) && (self.more || self.inside.iter().any(|o| o.meets(b)))
     }
     /// Whether every point of a box is in it (as has() says): sure of it, or false.
     pub fn holds(&self, b: &[f64; 4]) -> bool {
@@ -1007,6 +1014,14 @@ mod tests {
                 }
             }
             assert!(told[Square::None as usize] > 100, "{told:?}");
+        }
+    }
+    #[test]
+    fn a_circle_over_the_180th_meridian_is_near_both_its_sides() {
+        let c = Place::new(Shape::Around([179.999, -16.8], 500.0)).unwrap();
+        assert!(c.has([-179.998, -16.8]) && !c.has([-179.99, -16.8]));
+        for (b, near) in [([-180.0, -17.0, -179.9, -16.7], true), ([179.9, -17.0, 180.0, -16.7], true), ([-179.0, -17.0, -178.0, -16.7], false), ([10.0, -17.0, 11.0, -16.7], false), ([178.0, -17.0, 179.0, -16.7], false), ([-180.0, -90.0, 180.0, 90.0], true)] {
+            assert_eq!(c.near(&b), near, "{b:?}");
         }
     }
     #[test]
