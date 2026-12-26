@@ -11,6 +11,7 @@ const TABLES: &[(&str, &str, &str)] = &[
     ("addresses", "house numbers", "needs a number, or a place"),
     ("crossings", "where two streets meet", "needs a street: a or b"),
     ("nearest", "the features with a tag nearest a point", "nearest('amenity=cafe', geom, how many, metres)"),
+    ("meta", "the data itself: how old it is, and its build", "one row"),
 ];
 /// What a column has, where its name doesn't say.
 const COLUMNS: &[(&str, &str)] = &[
@@ -34,6 +35,8 @@ const COLUMNS: &[(&str, &str)] = &[
     ("kind", "what it is: amenity=cafe"),
     ("a", "a street"),
     ("b", "the other"),
+    ("osm_timestamp", "when OpenStreetMap was as it is here"),
+    ("cut_made", "when the cut was made"),
 ];
 pub const COMMANDS: &str = ".tables, .schema [table], .functions or .help";
 
