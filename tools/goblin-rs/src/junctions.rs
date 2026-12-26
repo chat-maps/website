@@ -57,6 +57,60 @@ impl Bits {
     }
 }
 
+/// A subset of a Bits, in a bit for each of the Bits' values, not one for each number there
+/// could be: the k-th is the k-th value's, k from a count at every RANK numbers. (The shared
+/// nodes, of the network's: some 0.3 GB on the planet, by the sample's share of them, not 1.8.)
+struct Subset {
+    blocks: Vec<Option<(Box<[u32]>, Box<[u64]>)>>,
+}
+
+/// Numbers to a count: 8 words, a cache line.
+const RANK: u64 = 512;
+
+impl Subset {
+    /// Those of `all` that are in `some`, whose blocks are dropped as they're read.
+    fn new(all: &Bits, some: Bits) -> Subset {
+        let blocks = some.blocks.into_par_iter().enumerate().map(|(k, some)| {
+            let (some, all) = (some.into_inner()?, all.blocks.get(k)?.get()?);
+            let (mut ranks, mut bits, mut n) = (Vec::with_capacity((BLOCK / RANK) as usize), Vec::new(), 0u32);
+            for (w, (a, s)) in all.iter().zip(some.iter()).enumerate() {
+                if w as u64 % (RANK / 64) == 0 {
+                    ranks.push(n);
+                }
+                let a = a.load(Ordering::Relaxed);
+                let mut s = s.load(Ordering::Relaxed) & a;
+                bits.resize((n + a.count_ones()).div_ceil(64) as usize, 0u64);
+                while s != 0 {
+                    let at = n + (a & ((s & s.wrapping_neg()) - 1)).count_ones();
+                    bits[at as usize / 64] |= 1 << (at % 64);
+                    s &= s - 1;
+                }
+                n += a.count_ones();
+            }
+            Some((ranks.into_boxed_slice(), bits.into_boxed_slice()))
+        }).collect();
+        Subset { blocks }
+    }
+    /// (`all`: the Bits it was made of.)
+    fn has(&self, all: &Bits, v: u64) -> bool {
+        let k = (v / BLOCK) as usize;
+        let Some(a) = all.blocks.get(k).and_then(|b| b.get()) else { return false };
+        let Some(Some((ranks, bits))) = self.blocks.get(k) else { return false };
+        let (w, bit) = (((v % BLOCK) / 64) as usize, 1u64 << (v % 64));
+        let word = a[w].load(Ordering::Relaxed);
+        if word & bit == 0 {
+            return false;
+        }
+        let line = w - w % (RANK / 64) as usize;
+        let before: u32 = a[line..w].iter().map(|x| x.load(Ordering::Relaxed).count_ones()).sum();
+        let at = ranks[line / (RANK / 64) as usize] + before + (word & (bit - 1)).count_ones();
+        bits[at as usize / 64] >> (at % 64) & 1 != 0
+    }
+    fn bytes(&self) -> usize {
+        self.blocks.iter().flatten().map(|(r, b)| 4 * r.len() + 8 * b.len()).sum()
+    }
+}
+
 /// Whether a node's tags make it a junction (#768): any but GeoDesk's own (geodesk:*).
 pub fn is_tag(k: &str) -> bool {
     !k.starts_with("geodesk:")
@@ -82,7 +136,7 @@ pub fn is_network(tags: &[(Str, Str)]) -> bool {
 
 pub struct Junctions {
     /// Nodes on two or more network ways, or tagged ones on a network way (#768).
-    shared: Bits,
+    shared: Subset,
     /// Every network way's nodes (option A: another way's points on the network).
     seen: Bits,
 }
@@ -141,7 +195,11 @@ impl Junctions {
         let tagged_mb = tagged.bytes() as f64 / 1e6;
         let added = shared.absorb(&tagged, &seen);
         drop(tagged);
-        println!("junctions: {} network ways, {added} tagged nodes on them that aren't otherwise junctions; {:.0} MB of bits ({tagged_mb:.0} MB more while found)", ways.load(Ordering::Relaxed), (seen.bytes() + shared.bytes() + ways_seen.bytes()) as f64 / 1e6);
+        let ways_mb = ways_seen.bytes() as f64 / 1e6;
+        drop(ways_seen);
+        let found_mb = shared.bytes() as f64 / 1e6;
+        let shared = Subset::new(&seen, shared);
+        println!("junctions: {} network ways, {added} tagged nodes on them that aren't otherwise junctions; {:.0} MB of bits ({:.0} MB more while found)", ways.load(Ordering::Relaxed), (seen.bytes() + shared.bytes()) as f64 / 1e6, tagged_mb + ways_mb + found_mb);
         Some(Junctions { shared, seen })
     }
 
@@ -152,7 +210,7 @@ impl Junctions {
         let n = ids.len();
         let closed = n > 1 && ids[0] == ids[n - 1];
         let last = if closed { n - 1 } else { n };
-        (0..last).filter(|&k| (!closed && (k == 0 || k == n - 1)) || self.shared.has(ids[k])).map(|k| (k, ids[k])).collect()
+        (0..last).filter(|&k| (!closed && (k == 0 || k == n - 1)) || self.shared.has(&self.seen, ids[k])).map(|k| (k, ids[k])).collect()
     }
 
     /// Another way's junctions: the points it shares with a network way (a garage's
@@ -170,11 +228,19 @@ impl Junctions {
 
     #[cfg(test)]
     pub fn of_shared(ids: &[u64]) -> Junctions {
-        let j = Junctions { shared: Bits::new(1 << 20), seen: Bits::new(1 << 20) };
-        for &id in ids {
-            j.shared.set(id);
+        Junctions::of_sets(ids, &[])
+    }
+
+    /// (Nodes on two network ways, and on one.)
+    #[cfg(test)]
+    fn of_sets(shared: &[u64], others: &[u64]) -> Junctions {
+        let (two, seen) = (Bits::new(1 << 30), Bits::new(1 << 30));
+        for &id in shared {
+            two.set(id);
+            seen.set(id);
         }
-        j
+        others.iter().for_each(|&id| { seen.set(id); });
+        Junctions { shared: Subset::new(&seen, two), seen }
     }
 }
 
@@ -194,9 +260,34 @@ mod tests {
     }
 
     #[test]
+    fn a_subset_as_its_bits() {
+        // Dense and sparse stretches over three blocks (the middle one empty), and values of
+        // the subset's that aren't in the set: not in it.
+        let mut seed = 12345u64;
+        let mut rnd = |n: u64| {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            (seed >> 33) % n
+        };
+        let (all, some) = (Bits::new(3 * BLOCK), Bits::new(3 * BLOCK));
+        let mut tried = vec![0, 63, 64, 511, 512, BLOCK - 1, BLOCK, 2 * BLOCK, 3 * BLOCK - 1];
+        tried.extend((0..5000).map(|_| rnd(5000)));
+        tried.extend((0..5000).map(|_| 2 * BLOCK + rnd(BLOCK)));
+        for &v in tried.iter().filter(|&&v| v / BLOCK != 1) {
+            if rnd(4) != 0 { all.set(v); }
+            if rnd(3) == 0 { some.set(v); }
+        }
+        let want: Vec<bool> = tried.iter().map(|&v| all.has(v) && some.has(v)).collect();
+        assert!(want.iter().filter(|&&w| w).count() > 1000);
+        let sub = Subset::new(&all, some);
+        for (&v, w) in tried.iter().zip(want) {
+            assert_eq!(sub.has(&all, v), w, "{v}");
+        }
+        assert!(!sub.has(&all, 1 << 40));
+    }
+
+    #[test]
     fn ends_and_shared() {
-        let j = Junctions { shared: Bits::new(1 << 20), seen: Bits::new(1 << 20) };
-        j.shared.set(30);
+        let j = Junctions::of_sets(&[30], &[10, 20, 40]);
         assert_eq!(j.of(&[10, 20, 30, 40]), vec![(0, 10), (2, 30), (3, 40)]);
         // A closed way (a loop, a roundabout): no ends; its first point only if shared, once.
         assert_eq!(j.of(&[10, 20, 30, 10]), vec![(2, 30)]);
@@ -207,18 +298,19 @@ mod tests {
     fn tagged_nodes_on_the_network() {
         // (#768: a stop sign partway along a road is a junction; one off the network, or
         // only GeoDesk's own tags, isn't.)
-        let j = Junctions { shared: Bits::new(1 << 30), seen: Bits::new(1 << 30) };
-        let tagged = Bits::new(1 << 30);
+        let (shared, seen, tagged) = (Bits::new(1 << 30), Bits::new(1 << 30), Bits::new(1 << 30));
         for id in [10, 20, 30, 40, (1 << 29) + 7] {
-            j.seen.set(id);
+            seen.set(id);
         }
-        j.shared.set(30);
+        shared.set(30);
         for id in [20, 30, 99, (1 << 29) + 7] {
             tagged.set(id);
         }
         // (20 and the far one new; 30 already shared; 99 on no network way.)
-        assert_eq!(j.shared.absorb(&tagged, &j.seen), 2);
-        assert!(!j.shared.has(99));
+        assert_eq!(shared.absorb(&tagged, &seen), 2);
+        assert!(!shared.has(99));
+        let j = Junctions { shared: Subset::new(&seen, shared), seen };
+        assert!(!j.shared.has(&j.seen, 99) && !j.shared.has(&j.seen, 10));
         assert_eq!(j.of(&[10, 20, 30, 40]), vec![(0, 10), (1, 20), (2, 30), (3, 40)]);
         assert_eq!(j.of(&[50, (1 << 29) + 7, 60]), vec![(0, 50), (1, (1 << 29) + 7), (2, 60)]);
         let t = |kv: &[(&str, &str)]| kv.iter().map(|(k, v)| (Str::global(k), Str::global(v))).collect::<Vec<_>>();
@@ -231,9 +323,7 @@ mod tests {
     fn another_ways_points_on_the_network() {
         // (Option A: a garage's ring with a corner a driveway ends at; a fence across a
         // path. Their own ends are no junctions, only the network's points.)
-        let j = Junctions { shared: Bits::new(1 << 20), seen: Bits::new(1 << 20) };
-        j.seen.set(30);
-        j.seen.set(10);
+        let j = Junctions::of_sets(&[], &[10, 30]);
         assert_eq!(j.of_other(&[10, 20, 30, 40, 10]), vec![(0, 10), (2, 30)]);
         assert_eq!(j.of_other(&[50, 30, 60]), vec![(1, 30)]);
         assert!(j.touches(&[50, 30, 60]) && !j.touches(&[50, 60]));
