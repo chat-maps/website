@@ -106,11 +106,12 @@ jobs:
           mkdir out/cut-before
           ln -s "$PWD"/out/cut/* out/cut-before/
           rm out/cut-before/names
+          out/before/tools/goblin/fetch-goblin-rs.sh
           node --input-type=module -e '
             import { readFileSync } from "node:fs";
-            import { cutNames, findGoblinRs } from "./out/before/tools/goblin/region.mjs";
+            import { cutNames } from "./tools/goblin/region.mjs";
             const { region } = JSON.parse(readFileSync("out/cut/index.json", "utf8"));
-            cutNames("out/cut-before", region.boxes || region.bbox, { qrank: "out/cut/qrank.csv", bin: await findGoblinRs() });
+            cutNames("out/cut-before", region.boxes || region.bbox, { qrank: "out/cut/qrank.csv", bin: "out/before/tools/goblin-rs/target/release/goblin-rs" });
             for (const c of ["cut-before", "cut"]) console.log(c, JSON.parse(readFileSync(`out/${c}/names/index.json`, "utf8")).format);'
       - name: The same answers as the one before, on the cut and live (by id); and as WASM (the SQL page's), on the cut
         run: |
