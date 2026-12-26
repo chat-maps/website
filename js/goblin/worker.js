@@ -17,7 +17,8 @@
 //                        read (how many before) }. (Not with building relations: the page
 //                        makes them outlines first, js/map/core/buildingrels.js, and keeps.)
 //                        Then, after it, { id, joins }: the layer's pieces joined, as the page
-//                        will clip them (js/shared/joined.js joinsOf), or null.
+//                        will clip them (js/shared/joined.js joinsOf), and measured
+//                        (js/shared/measure.js measuresOf, as joins.measures), or null.
 //   area {area}       -> the area query `id` waits for (null: none); no reply
 //   shapes {refs}     -> the whole shapes of features a query gave as coarse outlines
 //                        (coarseShapes, #905): { shapes: { "relation/123": geometry }, of
@@ -30,6 +31,7 @@ import { hintsOf } from "./themes.js";
 import { filterFor } from "../shared/filters.js";
 import { keepInArea, featureInArea, markSplits, clipped } from "../shared/area.js";
 import { joinsOf } from "../shared/joined.js";
+import { measuresOf } from "../shared/measure.js";
 import { planned, plannedBy, sized } from "./plan.js";
 import { postInParts } from "../shared/pause.js";
 import { toBrief, briefBuffers } from "../shared/brief.js";
@@ -85,7 +87,12 @@ self.onmessage = async ({ data: m }) => {
         // (Joined once they're sent, while the page runs the layer's plugins: on copies, as
         // joinPieces sets properties, cut as clipSteps will, js/shared/area.js clipped.)
         const kept = result.inArea ? result.features : null;
-        after = () => self.postMessage({ id: m.id, joins: kept && joinsOf(kept.flatMap((f) => clipped({ ...f, properties: { ...f.properties } }, f._split))) });
+        after = () => {
+          const pieces = kept && kept.flatMap((f) => clipped({ ...f, properties: { ...f.properties } }, f._split));
+          const joins = pieces && joinsOf(pieces);
+          if (joins) joins.measures = measuresOf(pieces); // (by their joins: after them)
+          self.postMessage({ id: m.id, joins });
+        };
       } else result = keepInArea(fc, area);
       if (brief) {
         result = { brief: toBrief(result.features, brief), stats: result.stats };

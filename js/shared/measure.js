@@ -3,6 +3,7 @@
 // area's size.
 
 import { toCell, fromCell } from "../goblin/codec.js";
+import { fromReader } from "./area.js";
 
 const R = 6371008.8; // mean Earth radius, m
 const rad = (d) => (d * Math.PI) / 180;
@@ -50,6 +51,8 @@ export function geometryArea(g) {
  * Parts of a way cut at the area's outline count once, whole.
  */
 export function measure(fc) {
+  const pre = presets.get(fc?.features);
+  if (pre && fits(pre, fc.features)) return applyMeasures(fc, pre);
   const byRef = new Map(); // way -> its parts
   for (const f of fc?.features || []) {
     const p = f.properties;
@@ -90,6 +93,41 @@ export function measure(fc) {
     // (A stretch two runs share: its own length only.)
     if (gs.length === 1 && whole.get(gs[0])) for (const f of parts) f.properties._wholeLength = whole.get(gs[0]);
   }
+  return fc;
+}
+
+// Measures worked out where the layer was read (js/goblin/worker.js, #1145), by the features
+// they're for: used while those are what measure reads (keyOf, and _joined), the same shapes
+// (js/shared/area.js fromReader) in the same order; else measure works them out.
+const presets = new WeakMap();
+const keyOf = (p = {}) => `${p["@type"]}/${p["@id"]}|${p._joined ?? ""}|${p["@coarse"] ?? ""}|${p["@length"] ?? ""}|${p["@size"] ?? ""}`;
+const fits = (pre, features) => pre.keys.length === features.length && features.every((f, i) => keyOf(f.properties) === pre.keys[i] && (!f.geometry || fromReader(f.geometry)));
+function applyMeasures(fc, { length, area, whole }) {
+  fc.features.forEach((f, i) => {
+    const p = f.properties;
+    if (!p) return;
+    delete p._length; delete p._area; delete p._wholeLength;
+    if (length[i] != null) p._length = length[i];
+    if (area[i] != null) p._area = area[i];
+    if (whole[i] != null) p._wholeLength = whole[i];
+  });
+  return fc;
+}
+
+/** In the worker: a layer's measures (measure, on these features, which it changes), to send. */
+export function measuresOf(features) {
+  measure({ features });
+  return {
+    keys: features.map((f) => keyOf(f.properties)),
+    length: features.map((f) => f.properties?._length ?? null),
+    area: features.map((f) => f.properties?._area ?? null),
+    whole: features.map((f) => f.properties?._wholeLength ?? null),
+  };
+}
+
+/** On the page: the worker's measures (measuresOf) for these features, for measure. */
+export function presetMeasures(fc, measures) {
+  if (measures && fc?.features) presets.set(fc.features, measures);
   return fc;
 }
 

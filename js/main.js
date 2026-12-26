@@ -17,7 +17,7 @@ import { labelGeoJSON, labelColor, backdropAreas, labelText, mergeLines, ownColo
 import { corridors, sideBySide } from "./map/core/bundle.js";
 import { joinPieces, presetJoins } from "./shared/joined.js";
 import { markDirections } from "./map/core/direction.js";
-import { measure } from "./shared/measure.js";
+import { measure, presetMeasures } from "./shared/measure.js";
 import { createSampler, browserTileLoader, profile, profileSVG, TERRAIN_CREDIT, TERRAIN_URL } from "./map/core/elevation.js";
 import { steepShare, shading, STEEP_SHARE } from "./map/core/relief.js";
 import { byZoom, zoomFactor, ARROWS_FROM, ROUTES_FROM } from "./map/core/zoom.js";
@@ -2735,7 +2735,8 @@ async function fetchLayers(ids, { suggest = false, offerParts = false } = {}) {
         // (In slices, #972: asked again after, as it may be drawn whole, or gone, by then.)
         const kept = area ? await inSlices(clipSteps(fc, area)) : fc;
         // (Its pieces joined where they were read, #1145: js/shared/joined.js.)
-        presetJoins(kept, await fc.joins);
+        const joins = await fc.joins;
+        presetMeasures(presetJoins(kept, joins), joins?.measures);
         delete kept.joins;
         if (!wanted()) return;
         state.data.set(id, kept);
@@ -2751,7 +2752,8 @@ async function fetchLayers(ids, { suggest = false, offerParts = false } = {}) {
       read = true;
       const area = await areaReady;
       const clippedAll = area ? await inSlices(clipSteps(all, area)) : all;
-      presetJoins(clippedAll, await all.joins); // (as onFirst's)
+      const joins = await all.joins; // (as onFirst's)
+      presetMeasures(presetJoins(clippedAll, joins), joins?.measures);
       delete clippedAll.joins;
       state.data.set(id, clippedAll);
       state.fields.set(id, fields);
