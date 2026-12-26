@@ -205,6 +205,8 @@ export function setupSheet(map) {
   // The sheet's height, for the map's own controls (scale, attribution) to sit above it.
   new ResizeObserver(() => document.documentElement.style.setProperty("--sheet-h", `${NARROW.matches ? $("#panel").offsetHeight : 0}px`)).observe($("#panel"));
   // The on-screen keyboard (iOS keeps the page's height and overlays it): lift the sheet over it.
+  // (Android's shrinks the page instead, map.html's interactive-widget=resizes-content, so the
+  // sheet sits on it with --kb 0: lifted by these, it was left short of it on a phone, #1077.)
   const vv = globalThis.visualViewport;
   // (scroll too: the browser may slide the view down to the box typed in after it shrinks.)
   const aboveKeyboard = () => document.documentElement.style.setProperty("--kb", `${Math.max(0, innerHeight - vv.height - vv.offsetTop)}px`);
