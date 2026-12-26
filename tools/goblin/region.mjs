@@ -224,8 +224,9 @@ export async function cutRegion(base, bbox, out, { fetch: plainFetch = globalThi
   // (Its pieces' dictionaries, #931: all, 32 kB each.)
   for (const id of new Set(Object.values(index.dictionaries || {}))) await wholeFile(`dicts/${id}.zdict`);
   if (places) {
-    // (Not the whole index, 37 MB: the region's places alone, a few kB for a city.)
-    const { bytes, name, pointer } = await regionIndex(bbox, { index: places, fetch: fetchFn });
+    // (Not the whole index, 37 MB: the region's places alone, a few kB for a city. A place's: those
+    // that meet its parts' boxes, not what's between them, #1146: the US's 3 MB, not 33.)
+    const { bytes, name, pointer } = await regionIndex(boxes || bbox, { index: places, fetch: fetchFn });
     await keep(`places/${name}`, 0, bytes);
     // (Its file named from where the pointer is: js/shared/places.js.)
     await writeFile(join(out, "places/latest.json"), JSON.stringify(pointer, null, 1) + "\n");

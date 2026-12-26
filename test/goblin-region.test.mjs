@@ -250,7 +250,16 @@ test("region: a place's cut, the tiles its outline meets, each part's box its ow
     const L = [[[-80.59, 43.31], [-80.41, 43.31], [-80.41, 43.52], [-80.21, 43.52], [-80.21, 43.69], [-80.59, 43.69], [-80.59, 43.31]]];
     const island = [[[10.05, 50.05], [10.15, 50.05], [10.15, 50.15], [10.05, 50.05]]];
     const outline = { type: "MultiPolygon", coordinates: [L, island] };
-    const r = await cutRegion("base", null, join(dir, "cut"), { fetch: build, places: null, boundaries: null, outline, place: { osm: "r1", name: "Ell" } });
+    // (A place index with a town in each part, and one between them.)
+    const places = host({
+      "https://h/places/latest.json": Buffer.from(JSON.stringify({ url: "https://h/places/places-1.bin", cells: "cells-1.bin", source: "osm", timestamp: "t" })),
+      "https://h/places/cells-1.bin": cellFile(["r1\tKitchener\t8\tOntario, Canada\t-80.56,43.37,0.16,0.11\t40\t50", "r2\tIsleton\t8\tGermany\t10.06,50.06,0.02,0.02\t60\t65", "r3\tMidway\t8\tFrance\t-1,47,0.1,0.1\t60\t65"]),
+    }, build);
+    const r = await cutRegion("base", null, join(dir, "cut"), { fetch: places, places: "https://h/places/latest.json", boundaries: null, outline, place: { osm: "r1", name: "Ell" } });
+    const pointer = JSON.parse(readFileSync(join(dir, "cut/places/latest.json")));
+    const inCut = host({ "cut/latest.json": Buffer.from(JSON.stringify({ url: "cut/index.bin" })), "cut/index.bin": readFileSync(join(dir, "cut/places", pointer.url)) }, () => new Response("", { status: 404 }));
+    const town = async (q) => (await searchPlaces(q, { fetch: inCut, index: "cut/latest.json" })).map((p) => p.osm);
+    assert.deepEqual([await town("kitchener"), await town("isleton"), await town("midway")], [["r1"], ["r2"], []]);
     assert.equal(r.tiles, 4, "not B's");
     const index = JSON.parse(readFileSync(join(dir, "cut/index.json")));
     assert.deepEqual(index.region.boxes, [[-80.59, 43.31, -80.21, 43.69], [10.05, 50.05, 10.15, 50.15]]);
