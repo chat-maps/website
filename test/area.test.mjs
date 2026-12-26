@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { boxPolygon, unionBox, inArea, featureInArea, clipToArea, outsideArea, areaOutline, splitLine, insideOnly } from "../js/shared/area.js";
+import { boxPolygon, unionBox, inArea, featureInArea, clipToArea, outsideArea, areaOutline, splitLine, insideOnly, markSplits, takeSplits } from "../js/shared/area.js";
 
 const f = (geometry) => ({ type: "Feature", properties: {}, geometry });
 // The area: a 10×10 square with a 2×2 hole in the middle.
@@ -142,4 +142,24 @@ test("outsideArea without cutting: parts apart, a lake in one, and an island in 
     for (const p of inside) assert.equal(inArea(p, out), false, `${name}: ${p} is in the area`);
     for (const p of outside) assert.equal(inArea(p, out), true, `${name}: ${p} is outside it`);
   }
+});
+
+test("lines split where they're read (#1145): the same clip, or worked out again", () => {
+  const line = (id, coords) => ({ type: "Feature", properties: { "@type": "way", "@id": id }, geometry: { type: "LineString", coordinates: coords } });
+  const layer = () => [line(1, [[1, 1], [3, 1]]), line(2, [[1, 2], [12, 2]]), line(3, [[-5, 5], [5, 5], [15, 5]]), f({ type: "Point", coordinates: [2, 2] })];
+  const fc = (features) => ({ type: "FeatureCollection", features, inArea: true });
+  const want = clipToArea(fc(layer()), area);
+  // As the worker sends them: split there, cloned across, the splits taken off.
+  const sent = structuredClone(markSplits(layer(), area));
+  assert.ok(sent.some((x) => x._split));
+  takeSplits(sent, area);
+  assert.ok(!sent.some((x) => "_split" in x));
+  assert.deepEqual(clipToArea(fc(sent), area), want);
+  // A plugin's shape for one, and another area: theirs, not the splits.
+  const reshaped = structuredClone(markSplits(layer(), area));
+  takeSplits(reshaped, area);
+  reshaped[1] = { ...reshaped[1], geometry: { type: "LineString", coordinates: [[1, 2], [3, 2]] } };
+  assert.equal(clipToArea(fc(reshaped), area).features.filter((x) => x.properties["@id"] === 2).length, 1);
+  const other = [{ type: "Polygon", coordinates: boxPolygon([0, 0, 2, 10]).coordinates }];
+  assert.deepEqual(clipToArea(fc(sent), other), clipToArea(fc(layer()), other));
 });

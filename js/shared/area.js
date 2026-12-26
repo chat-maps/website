@@ -437,24 +437,55 @@ export function* clipSteps(fc, area) {
   for (const f of fc.features) {
     if (++i % 100 === 0) yield;
     if (!fc.inArea && !featureInArea(f, area)) continue;
-    const lines = f.geometry && lineParts(f.geometry);
-    if (!lines) {
+    if (!(f.geometry && lineParts(f.geometry))) {
       features.push(f);
       continue;
     }
-    const parts = { inside: [], outside: [] };
-    for (const l of lines) {
-      const s = splitLine(l, area);
-      parts.inside.push(...s.inside);
-      parts.outside.push(...s.outside);
-    }
-    if (!parts.outside.length) features.push(f);
+    const known = splits.get(f.geometry);
+    const parts = known?.area === area ? known.parts : splitParts(f.geometry, area);
+    if (!parts) features.push(f);
     else {
       if (parts.inside.length) features.push({ ...f, geometry: { type: "MultiLineString", coordinates: parts.inside } });
       features.push({ ...f, properties: { ...f.properties, _outside: true }, geometry: { type: "MultiLineString", coordinates: parts.outside } });
     }
   }
   return { ...fc, features };
+}
+
+/** A line's (or lines') parts inside and outside the area, as clipSteps cuts them; null when
+ *  none is outside (it's kept whole). Not a line: undefined. */
+export function splitParts(g, area) {
+  const lines = g && lineParts(g);
+  if (!lines) return undefined;
+  const parts = { inside: [], outside: [] };
+  for (const l of lines) {
+    const s = splitLine(l, area);
+    parts.inside.push(...s.inside);
+    parts.outside.push(...s.outside);
+  }
+  return parts.outside.length ? parts : null;
+}
+
+// Lines' parts worked out ahead, by geometry: { area, parts } (js/goblin/worker.js keeps
+// and splits a layer's features where it reads them, #1145). A plugin that gives a feature
+// another shape, or another area, and clipSteps works them out again.
+const splits = new WeakMap();
+/** In the worker: each line's parts (splitParts) on it, as _split, to go with it to the page. */
+export function markSplits(features, area) {
+  for (const f of features) {
+    const parts = splitParts(f.geometry, area);
+    if (parts !== undefined) f._split = parts;
+  }
+  return features;
+}
+/** On the page: the parts markSplits put on features, for clipSteps, taken off them. */
+export function takeSplits(features, area) {
+  for (const f of features) {
+    if (!("_split" in f)) continue;
+    if (f.geometry) splits.set(f.geometry, { area, parts: f._split });
+    delete f._split;
+  }
+  return features;
 }
 
 /** The features of a layer that are in the area (not the _outside parts). */
