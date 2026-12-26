@@ -142,6 +142,9 @@ fn value_of(s: &str) -> Value {
     t.parse().map(Value::Integer).or_else(|_| t.parse().map(Value::Real)).unwrap_or_else(|_| Value::Text(s.into()))
 }
 
+/// A query this long, in seconds, is told what would make it faster.
+const SLOW: u64 = 5;
+
 /// The command: its arguments, not the program's name (`name`, for its usage).
 pub fn run(name: &str, args: impl Iterator<Item = String>) -> Res<()> {
     let usage = || format!("usage: {name} {USAGE}");
@@ -203,5 +206,9 @@ pub fn run(name: &str, args: impl Iterator<Item = String>) -> Res<()> {
         Some((n, kept)) => format!(" · {} read, {} from the cache", mb(n), mb(kept)),
     };
     eprintln!("{} row{} · {:.2} s{read}", a.rows.len(), if a.rows.len() == 1 { "" } else { "s" }, t.elapsed().as_secs_f64());
+    // (A cut has no budget to say it.)
+    if engine.spent().is_none() && t.elapsed().as_secs() >= SLOW && engine.asked().iter().any(|l| l.table == "pois" && l.key == "every kind") {
+        eprintln!("faster with a tag, if you want only some features: tags ->> 'amenity' is not null");
+    }
     Ok(())
 }

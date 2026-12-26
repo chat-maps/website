@@ -47,7 +47,6 @@ const SHAPE_AS_BYTES: c_int = 17;
 const VALUES: c_int = 18;
 /// (An error for lib.rs alone: a count to be asked again as it was written.)
 pub const EACH: &str = "each row of a count is wanted";
-const NEEDS: &str = "pois needs a tag, a box or both: tags ->> 'amenity' = 'cafe', within(geom, 'Kitchener'), lon and lat ranges. Or an id: osm = 'r9940'";
 /// (Tags, a box of points, within()'s place, intersects()'.)
 type Key = (Vec<Tag>, Option<[u64; 4]>, Option<String>, Option<String>);
 const CALLED_KEPT: usize = 4;
@@ -76,7 +75,11 @@ impl Asked {
         let (eg, tags) = (self.eg, &self.tags);
         let place = if self.boxed { "a smaller box" } else { "a box: within(geom, 'Kitchener')" };
         let whole = e.data.had().is_none_or(|d| tags.iter().any(|t| d.copy_has(t)));
-        if tags.is_empty() {
+        if tags.is_empty() && !self.boxed {
+            // (Not what it needs at least: what it found it would read first, of all there is.)
+            let over = err.rsplit_once(", over ").map_or("the budget", |o| o.1);
+            format!("over budget: with no tag and no box, this query reads the whole planet, over {over}. Add a tag ({eg}), or {place}")
+        } else if tags.is_empty() {
             format!("{err}. Add a tag ({eg}), or {place}")
         } else if !whole {
             format!("{err}. The tag index doesn't have every feature with {}: some roads, buildings or points have it, and only their tiles do. Add another tag ({eg}), or {place}", tags[0].key)
@@ -797,7 +800,7 @@ impl crate::vtab::Table for Pois {
     unsafe fn filter(self, e: &'static Engine, c: &mut Cursor, order: c_int, plan: &[u8], args: &[Value]) -> Res<()> {
         *c = Cursor { keys: e.keys.lock().unwrap().clone(), ..Cursor::default() };
         let (mut asked, mut place, mut reach, mut id, mut name) = (Tagged::default(), None, None, None, None);
-        let (mut b, mut limit, mut has_name) = (Bounds::default(), None, false);
+        let (mut b, mut limit, mut has_name, mut all) = (Bounds::default(), None, false, false);
         for (l, &v) in plan.iter().zip(args) {
             // (= NULL: no rows.)
             if ffi::sqlite3_value_type(v) == ffi::SQLITE_NULL && !b"TOlkN".contains(l) {
@@ -827,11 +830,12 @@ impl crate::vtab::Table for Pois {
             return Ok(());
         }
         if asked.none() && place.is_none() && reach.is_none() && b.0.is_none() {
-            return Err(NEEDS.into());
+            // (All there is: the read budget says if that's too much.)
+            (b.0, all) = (Some([-180.0, -90.0, 180.0, 90.0]), true);
         }
         let each = asked.each();
-        e.asks("pois", key_of(&each), b.0.is_some(), place.as_deref(), reach.as_deref());
-        c.asked = Asked::new(&each, b.0.is_some() || place.is_some() || reach.is_some(), "tags ->> 'amenity' = 'cafe'");
+        e.asks("pois", key_of(&each), !all && b.0.is_some(), place.as_deref(), reach.as_deref());
+        c.asked = Asked::new(&each, !all && (b.0.is_some() || place.is_some() || reach.is_some()), "tags ->> 'amenity' = 'cafe'");
         c.limit = limit;
         let by = [None, Some(By::Size), Some(By::Popularity)][order as usize];
         read(e, c, each, by, limit, b.0, (place, reach), (id, name, has_name)).map_err(|err| c.advise(e, err))

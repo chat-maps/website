@@ -115,6 +115,11 @@ test("over budget: what it needs, and what to add to the query", async () => {
   await over(`select way from junctions where ${ALL}`, /budget\. Add a tag \(tags ->> 'highway' = 'residential'\), or a smaller box$/);
   await over(`select osm, note from (select osm, tags ->> 'note' note from pois where tags ->> 'natural' = 'water')`, /budget\. Add a box: within\(geom, 'Kitchener'\)$/);
   await over("select osm from pois where has_tag(tags, 'surface')", new RegExp(`budget\\. The tag index doesn't have every feature with surface: .* Add another tag ${cafe}, or a box: within`));
+  // (With neither, not a number that wouldn't be enough.)
+  for (const [q, end] of [["select count(*) from pois", "$"], ["select osm from pois order by popularity desc", "$"], ["select osm from pois limit 5000", "\\. \\(With the limit: \\d+ found, of the 5000 asked for\\)$"]]) {
+    await fresh((s) => assert.rejects(s.query(q, { budget: 0.05 }), (e) => e.overBudget && new RegExp(`^over budget: with no tag and no box, this query reads the whole planet, over its 51 kB budget\\. Add a tag ${cafe}, or a box: within\\(geom, 'Kitchener'\\)${end}`).test(e.message) || assert.fail(`${q}: ${e.message}`)));
+  }
+  await over("select way from junctions where tags ->> 'natural' = 'water'", /budget\. Add a box: within\(geom, 'Kitchener'\)$/);
   await over(`select osm from pois where ${ALL} limit 5000`, /or a smaller box\. \(With the limit: \d+ found, of the 5000 asked for\)$/);
   // (Its bytes held against it as they're asked for, not once they come, #806: never more sent than it says.)
   a.sent = 0;
