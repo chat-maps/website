@@ -109,6 +109,16 @@ test("a count for each value of a tag: SQLite's, its rows counted here or there 
   }
 });
 
+test("counts of names and of a tag's values, and distinct ones: as SQLite's of each row (#1218)", async () => {
+  for (const q of [
+    `select name, count(*) from pois where ${BOX} group by name order by 1`,
+    `select tags ->> 'amenity', count(*), count(name), count(distinct tags ->> 'name') from pois where ${BOX} group by 1 order by 1`,
+    `select count(*), count(name), count(distinct tags ->> 'amenity'), min(name), max(tags ->> 'highway') from pois where ${BOX}`,
+    `select distinct tags ->> 'amenity', name from pois where ${BOX} order by 1, 2`,
+    `select count(name), count(distinct name) from pois where ${BOX} and lat < 0`,
+  ]) await same(q, { some: !q.includes("lat < 0") });
+});
+
 test("a parameter as a tag's value; a number or null: none", async () => {
   const q = `select osm from pois where tags ->> 'amenity' = :v and ${BOX} order by osm`;
   await same(q, { params: { v: "library" } });
