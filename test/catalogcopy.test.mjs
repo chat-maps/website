@@ -38,7 +38,7 @@ bridge/support/pier embankment highway/path/crossing internet_access/wlan
 leisure/marina_no_facilities network/type/node_network-DE-NL-BE-LU noexit/yes piste/take_off
 type/associatedStreet type/boundary type/connectivity type/destination_sign type/enforcement
 type/enforcement/maxspeed type/multipolygon type/restriction type/route type/route_master type/site
-type/waterway`;
+type/waterway x/bridges x/covered-bridges`;
 
 test("the map's layers are read from the by-kind copy, but for those known not to be", () => {
   assert.equal(Object.keys(BUT).length, 6);

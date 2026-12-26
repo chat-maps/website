@@ -91,7 +91,7 @@ test("goblin kinds: the kinds a filter reads", () => {
   const all = catalog.filter((c) => c.tags && Object.entries(c.tags).some(([k, v]) => typeof v === "string" && !/^[<>*@]/.test(v) && !k.startsWith("@") && k !== "type") && kindKeysFor(layerFilter({ tags: c.tags, types: c.types, also: c.also, not: c.not })) === null);
   // (But these: ways and points of the road network, which the copy hasn't (the tiles'),
   // and a few keys too rare to file by.)
-  const ROADS = ["x/cycleways", "x/sharrows", "embankment", "highway/footway/sidewalk", "highway/path/crossing", "noexit/yes", "type/enforcement/maxspeed"];
+  const ROADS = ["x/cycleways", "x/sharrows", "x/covered-bridges", "embankment", "highway/footway/sidewalk", "highway/path/crossing", "noexit/yes", "type/enforcement/maxspeed"];
   const RARE = ["bridge/support/pier", "internet_access/wlan", "leisure/marina_no_facilities", "network/type/node_network-DE-NL-BE-LU", "piste/take_off"];
   assert.deepEqual(all.map((c) => c.id).filter((id) => !ROADS.includes(id) && !RARE.includes(id)), []);
   // (#506) Their keys, for a copy's pieces: where it says kinds, of those keys alone.
