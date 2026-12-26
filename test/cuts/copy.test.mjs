@@ -119,7 +119,7 @@ test("region: a cut's copy keeps the huge shapes its blocks list, or their outli
     const tiles = Object.entries(at).map(([k, cell], i) => {
       const bbox = boxOf(11, ...cell), [x, y] = bbox;
       const records = [0, 1, 2].map((j) => ({ t: "w", id: 100 * (i + 1) + j, tags: { leisure: "park", name: `${k} park ${j}` }, g: square(x + 0.05 + 0.03 * j, y + 0.03, 0.01) }));
-      if (k === "B") records.push({ t: "r", id: 7001, tags: { type: "multipolygon", leisure: "park", name: "Big B Park" }, p: [x + 0.09, y + 0.07], b: [x + 0.04, y + 0.035, x + 0.14, y + 0.105], g: { type: "Polygon", coordinates: [circle(x + 0.09, y + 0.07, 0.05)] } });
+      if (k === "B") records.push({ t: "r", id: 7001, tags: { type: "multipolygon", leisure: "park", name: "Big B Park" }, p: [x + 0.09, y + 0.12], b: [x + 0.04, y + 0.085, x + 0.14, y + 0.155], g: { type: "Polygon", coordinates: [circle(x + 0.09, y + 0.12, 0.05)] } });
       return { tip: i + 1, zoom: 11, bbox, records };
     });
     const out = await built(dir, tiles, { kinds: { CUT_KB: "0.5" } });
@@ -143,6 +143,54 @@ test("region: a cut's copy keeps the huge shapes its blocks list, or their outli
     const inL = (fc) => fc.features.filter((f) => meets(around(f.geometry))).map((f) => `${f.id} ${JSON.stringify(f.geometry).length}`).sort();
     assert.deepEqual(inL(got), inL(want), "in the outline, the same, shapes and all");
   } finally {
+    c?.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// What's in a tile or a block at the region's edge and misses the region isn't kept (tools/furfle
+// src/trim.rs): a count is the same by the copy, the tag index or the tiles, and what's left is as it was.
+test("region: a cut has no neighbours, however it's read", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "region-trim-"));
+  let c, sql, whole;
+  try {
+    // (Links and members, to be told anew where a record between them is gone.)
+    const linked = records.map((r, i) => (r.t === "w" && i % 5 === 0 ? { ...r, pa: [9000 + i, 9500 + i] } : r));
+    linked.push({ t: "r", id: 9900, tags: { type: "site", name: "Pair" }, p: [-79.7, 43.3], b: [-79.8, 43.2, -79.6, 43.4], m: [["w", 1, "inner"], ["n", 2, ""]] });
+    const out = await built(dir, [{ tip: 1, zoom: 5, bbox: boxOf(5, 8, 11), records: linked }], { kinds: { BLOCK_KB: "1", CUT_KB: "0.5" } });
+    // (A triangle: half its box is outside it. Its sides are at no record's own.)
+    const ring = [[-80.53, 43.02], [-79.05, 43.02], [-79.05, 44.01], [-80.53, 43.02]], cut = join(dir, "cut");
+    c = await cutter(out, { outline: { osm: "r1", name: "Tri", geometry: { type: "Polygon", coordinates: [ring] } } });
+    await c.cut("r1", cut);
+    // In it: the records whose box meets it, its south-east corner under the long side.
+    const box = (r) => r.b ?? (r.g ? [0, 1].map((k) => Math.min(...r.g.coordinates.flat(r.g.type === "Polygon" ? 1 : 0).map((p) => p[k]))).concat([0, 1].map((k) => Math.max(...r.g.coordinates.flat(r.g.type === "Polygon" ? 1 : 0).map((p) => p[k])))) : [...r.p, ...r.p]);
+    const meets = (r) => { const [w, s, e, n] = box(r); return e >= -80.53 && w <= -79.05 && n >= 43.02 && s <= 44.01 && Math.max(s, 43.02) <= 43.02 + ((Math.min(e, -79.05) + 80.53) * 0.99) / 1.48; };
+    const want = linked.filter(meets), of = (k, v) => want.filter((r) => (v ? r.tags[k] === v : k in r.tags)).length;
+    assert.ok(want.length > 20 && want.length < linked.length / 4, `${want.length} of ${linked.length}`);
+    sql = await openSql({ cut });
+    // (All of it: a cut with nothing outside it.)
+    await c.cut([-90, 41, -70, 48], join(dir, "all"));
+    whole = await openSql({ cut: join(dir, "all") });
+    assert.equal((await whole.query("select count(*) from pois where lon between -180 and 180")).rows[0][0], linked.length);
+    const count = async (where) => (await sql.query(`select count(*) from pois where ${where}`)).rows[0][0], any = "lon between -180 and 180";
+    assert.equal(await count(any), want.length);
+    for (const [k, v] of [["leisure", "park"], ["amenity", "cafe"], ["amenity", "library"], ["access", "private"]]) {
+      assert.equal(await count(`tags ->> '${k}' = '${v}'`), of(k, v), `${k}=${v}, by the copy or the index`);
+      assert.equal(await count(`${any} and tags ->> '${k}' || '' = '${v}'`), of(k, v), `${k}=${v}, by the tiles`);
+    }
+    // (By its id: one kept, one gone.)
+    const by = async (s, ids) => (await s.query(`select osm, name, tags, size_m2, lon, lat, shape, members, parents from pois where osm in (${ids.map((i) => `'${i}'`)}) order by osm`)).rows;
+    const mine = want.map((r) => `${r.t}${r.id}`);
+    assert.deepEqual(await by(sql, mine), await by(whole, mine));
+    assert.deepEqual(await by(sql, linked.filter((r) => !meets(r)).slice(0, 5).map((r) => `${r.t}${r.id}`)), []);
+    // And the map's reader, by the copy and by the tiles.
+    const map = await openGoblin("cut", { fetch: await folderFetch(cut, "cut") }), bbox = [-90, 40, -70, 50];
+    for (const f of [layerFilter({ tags: { leisure: "park" } }), (t) => t.leisure === "park"]) {
+      assert.equal((await map.query({ bbox, filter: f })).features.length, of("leisure", "park"));
+    }
+  } finally {
+    await sql?.close();
+    await whole?.close();
     c?.close();
     rmSync(dir, { recursive: true, force: true });
   }

@@ -87,8 +87,8 @@ test("cut: its own name index, its towns in the provinces the box meets (not tho
   await c.cut([-80.7, 43.4, -80.4, 43.6], at);
   const ix = await namesIn(join(at, "names"));
   const towns = (await ix.search("towns", "", { area: "", maxBlocks: 1e9 })).rows;
-  // (Distantville, outside the box in a tile it meets, is kept, but not in a province the box misses.)
-  assert.deepEqual(towns.map((t) => [t.name, t.region]), [["Midton", "Near Province"], ["Distantville", ""]]);
+  // (Not Distantville: outside the box, though in a tile it meets.)
+  assert.deepEqual(towns.map((t) => [t.name, t.region]), [["Midton", "Near Province"]]);
   const parksFound = (await ix.search("names", "park 10", { maxBlocks: 1e9 })).rows.map((r) => r.name);
   assert.ok(parksFound.includes("Park 100"), parksFound.join(", "));
 }));
@@ -173,7 +173,11 @@ test("cut: a place's, the tiles its outline meets, each part's box its own", () 
   // (folderFetch: a range the cut hasn't is an error, so B's tile is never read.)
   const cut = await openGoblin("base", { fetch: await folderFetch(cutDir, "base") }), whole = await openGoblin("base", { fetch: await folderFetch(out, "base") });
   const park = { filter: (t) => t.leisure === "park" }, world = [-180, -85, 180, 85];
-  const want = ids(await whole.query({ boxes: region.boxes, bbox: world, ...park })).filter((id) => !all.B.includes(id));
+  // (The island's a triangle: of its box, the parks whose own box is over its long side are not in it.)
+  const onIsland = ({ geometry: { coordinates: [[, [e, s]]] } }) => e < 9 || s <= 50.41 + ((e - 9.85) * 0.1) / 0.16;
+  const inBoxes = await whole.query({ boxes: region.boxes, bbox: world, ...park });
+  const want = ids({ features: inBoxes.features.filter(onIsland) }).filter((id) => !all.B.includes(id));
+  assert.ok(want.length < inBoxes.features.length - 50);
   assert.ok(want.length > 400);
   assert.deepEqual(ids(await cut.query({ bbox: world, ...park })), want);
   assert.deepEqual(ids(await cut.query({ bbox: [-80.5, 43.2, -80.34, 43.32], ...park })), [], "B's tile, in the boxes, not the cut");
