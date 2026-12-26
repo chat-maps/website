@@ -29,6 +29,8 @@ pub struct Scan {
     parts: Vec<Part>,
     part: usize,
     i: usize,
+    /// How many rows it's had so far.
+    pub had: usize,
 }
 struct Reader {
     tags: Vec<Tag>,
@@ -80,7 +82,7 @@ impl Scan {
     pub fn new(d: &Data, tags: Vec<Tag>, by: Option<String>, area: Area, points: [f64; 4]) -> Res<Option<Scan>> {
         let Some((area, tiles)) = d.scanned(area)? else { return Ok(None) };
         let reader = Reader { tags, area, points, tiles, next: 0, most: rayon::current_num_threads(), made: Made::Ids, seen: (0..SHARDS).map(|_| Mutex::default()).collect() };
-        Ok(Some(Scan { by, reader: Some(reader), ahead: None, made: Made::Ids, parts: Vec::new(), part: 0, i: 0 }))
+        Ok(Some(Scan { by, reader: Some(reader), ahead: None, made: Made::Ids, parts: Vec::new(), part: 0, i: 0, had: 0 }))
     }
     pub fn done(&self) -> bool {
         self.part >= self.parts.len()
@@ -131,6 +133,7 @@ impl Scan {
         // (Each its own to free: on every core.)
         old.into_par_iter().for_each(drop);
         self.parts = got?;
+        self.had += self.parts.iter().map(|p| p.ids.len()).sum::<usize>();
         let made = self.made;
         self.parts.par_iter_mut().for_each(|p| p.make(made));
         reader.made = made;
