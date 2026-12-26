@@ -8,18 +8,20 @@
 #[path = "../../goblin-rs/src/codec.rs"]
 mod codec;
 #[path = "../../goblin-rs/src/geometry.rs"]
-mod geometry;
+pub mod geometry;
 #[path = "../../goblin-rs/src/jsmath.rs"]
-mod jsmath;
+pub mod jsmath;
 #[path = "../../goblin-rs/src/mercator.rs"]
-mod mercator;
+pub mod mercator;
 #[path = "../../goblin-rs/src/square.rs"]
 mod square;
 #[path = "../../goblin-rs/src/tiledec.rs"]
-mod tiledec;
+pub mod tiledec;
 
 pub mod host;
 pub mod ids;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod cli;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod live;
 #[cfg(target_arch = "wasm32")]
@@ -33,15 +35,15 @@ pub mod log;
 mod named;
 mod names;
 mod nearest;
-mod outline;
-mod places;
+pub mod outline;
+pub mod places;
 mod scan;
-mod shapes;
+pub mod shapes;
 mod table;
 mod tagindex;
 pub mod tagsql;
-mod tiles;
-mod unpack;
+pub mod tiles;
+pub mod unpack;
 mod vtab;
 
 use rusqlite::types::Value;

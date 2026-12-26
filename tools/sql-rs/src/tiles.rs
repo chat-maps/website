@@ -135,8 +135,8 @@ pub struct Big {
 
 /// A part of a tile: its size, the box of a block's records, and that of a routes block's points.
 #[derive(Clone, Copy, Default)]
-struct Part {
-    n: u64,
+pub struct Part {
+    pub n: u64,
     records: Option<[f64; 4]>,
     points: Option<[f64; 4]>,
 }
@@ -144,18 +144,20 @@ struct Part {
 #[derive(Clone)]
 pub struct TileAt {
     /// Its place among the pack's tiles.
-    i: u64,
-    offset: u64,
-    head: u64,
-    way_names: u64,
+    pub i: u64,
+    pub offset: u64,
+    pub head: u64,
+    pub way_names: u64,
     /// Each theme's parts read apart (poi's pieces, another's blocks).
-    parts: Vec<Vec<Part>>,
-    pieces: bool,
-    big: u64,
+    pub parts: Vec<Vec<Part>>,
+    pub pieces: bool,
+    pub big: u64,
     pub bbox: [f64; 4],
+    /// Its zoom, column and row.
+    pub cell: [i64; 3],
 }
 impl TileAt {
-    fn end(&self) -> u64 {
+    pub fn end(&self) -> u64 {
         self.offset + self.head + self.way_names + self.parts.iter().flatten().map(|p| p.n).sum::<u64>()
     }
 }
@@ -952,7 +954,7 @@ impl Data {
     }
 }
 /// A huge shape's own tile, of one record: its shape.
-fn first(raw: &[u8]) -> Res<Option<Geom>> {
+pub fn first(raw: &[u8]) -> Res<Option<Geom>> {
     Ok(tiledec::decode(raw, &|_, _| true).recs.into_iter().next().and_then(|r| r.g))
 }
 /// A block's box from its four bytes (js/goblin/tilesbin.js blockBox), on its tile's scale: from a
@@ -1026,7 +1028,7 @@ fn tile_box(zoom: u32, col: i64, row: i64) -> [f64; 4] {
     mercator::bbox_from_box(&mercator::tile_bounds(zoom, col, row)).map(|v| jsmath::round(v * 1e5) / 1e5)
 }
 /// A piece of the tile list (js/goblin/tilesbin.js decodePiece, with its packs' parts).
-fn tiles_of(b: &[u8]) -> Option<Vec<TileAt>> {
+pub fn tiles_of(b: &[u8]) -> Option<Vec<TileAt>> {
     let mut p = 0;
     let mut short = false;
     let mut get = || {
@@ -1092,7 +1094,7 @@ fn tiles_of(b: &[u8]) -> Option<Vec<TileAt>> {
     for [gap, k, mut offset] in runs {
         place += gap;
         for _ in 0..k {
-            let t = TileAt { i: place, offset, head: head[i], way_names: way_names[i], parts: std::mem::take(&mut parts[i]), pieces: pieces[i] > 0, big: big[i], bbox: boxes[i] };
+            let t = TileAt { i: place, offset, head: head[i], way_names: way_names[i], parts: std::mem::take(&mut parts[i]), pieces: pieces[i] > 0, big: big[i], bbox: boxes[i], cell: [zooms[i] as i64, cols[i], rows[i]] };
             offset = t.end() + t.big;
             out.push(t);
             i += 1;

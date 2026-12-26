@@ -1,0 +1,4 @@
+# (SQLite as tools/sql-rs/.cargo/config.toml has it: Cargo reads this from the folder it's run
+# in, so build from here. No target-cpu, as goblin-rs's has: it's for anyone's machine.)
+[env]
+LIBSQLITE3_FLAGS = "-DSQLITE_ENABLE_MATH_FUNCTIONS -DSQLITE_ENABLE_PERCENTILE -DSQLITE_DQS=0"
