@@ -64,6 +64,7 @@ mod themes;
 mod tile;
 mod junctions;
 mod tiledec;
+pub mod trim;
 
 use archive::Archive;
 use build::{Ctx, Stats};

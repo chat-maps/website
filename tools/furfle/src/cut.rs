@@ -2,11 +2,11 @@
 //! A region's cut of a build (#592): what the map and SQL need to answer anything in it, copied to
 //! a folder of the files' own layout, read as they are.
 //!
-//! How: every tile the region meets, whole; the huge shapes of what may be in it: those whose box
-//! meets it, less those whose coarse outline (#905) doesn't reach it, which the cut has only the
-//! outline of (index.json's region.left). A place's cut: of its outline's parts' boxes
-//! (region.boxes), the tiles its outline meets (region.tiles: where each starts in the pack), not
-//! every tile of its box: Canada's is 973 MB, not 1,655. Each range is where it is in the build's
+//! How: every tile the region meets, less what in it misses the region (trim.rs); the huge shapes
+//! of what may be in it: those whose box meets it, less those whose coarse outline (#905) doesn't
+//! reach it, which the cut has only the outline of (index.json's region.left). A place's cut: of
+//! its outline's parts' boxes (region.boxes), the tiles its outline meets (region.tiles: where each
+//! starts in the pack), not every tile of its box. Each range is where it is in the build's
 //! file (net.rs); region.json says which ranges each file has.
 //!
 //! The cut's index.json is the build's, with `region`. Its by-kind copy (copy.rs), head columns
@@ -14,6 +14,7 @@
 //! as the build makes its own. And its places' index (placeindex.rs), outlines (outlines.rs), and
 //! names (names/: goblin-rs names, of its tiles; its ranks the build's, from its qrank.bin, #596).
 use crate::net::{each, in_parts, part_at, runs, site, Folder, Net, RUN_MAX};
+use crate::trim::Trimmer;
 use crate::reach::{meet, part_boxes, polygons, reaches, union, widened, Box4, NONE};
 use crate::{copy, outlines, placeindex};
 use furfle_sql::{live::Live, mercator, outline, places, shapes::{Place, Shape}, tiles::{first, tiles_of, TileAt}, unpack::{unpack, Dicts}, Res};
@@ -45,6 +46,10 @@ pub struct Region {
 impl Region {
     pub fn meets(&self, b: &Box4) -> bool {
         self.outline.as_ref().map_or_else(|| self.in_boxes(b), |o| o.near(b))
+    }
+    /// Whether all of a box is in it: what's in the box needn't be looked at (trim.rs).
+    pub fn holds(&self, b: &Box4) -> bool {
+        self.outline.as_ref().map_or_else(|| self.boxes.iter().any(|x| b[0] >= x[0] && b[1] >= x[1] && b[2] <= x[2] && b[3] <= x[3]), |o| o.holds(b))
     }
     fn in_boxes(&self, b: &Box4) -> bool {
         self.boxes.iter().any(|x| meet(x, b))
@@ -356,22 +361,18 @@ fn cut(o: Options) -> Res<()> {
         Ok(())
     })?;
     let found = found.into_inner().unwrap();
-    let body = |t: &TileAt| t.offset + t.head + t.way_names;
+    let trimmer = Trimmer::new(&to, &region, &dicts);
     let mut list = Vec::new();
     for t in &tiles {
-        // (A tile of tens of MB, some at a time.)
-        let mut at = body(t);
-        while at < t.end() {
-            let n = RUN_MAX.min(t.end() - at);
-            list.push((at, n));
-            at += n;
+        let edge = !region.holds(&t.bbox);
+        let mut at = t.offset + t.head + t.way_names;
+        for p in t.parts.iter().flatten().filter(|p| p.n > 0) {
+            list.push((at, p.n, edge));
+            at += p.n;
         }
     }
     let (total, done) = (list.iter().map(|r| r.1).sum::<u64>(), AtomicUsize::new(0));
-    bigs.read(&to, list, |_, b| {
-        progress("tiles, MB", (done.fetch_add(b.len(), Relaxed) + b.len()) / 1_000_000, total as usize / 1_000_000);
-        Ok(())
-    })?;
+    trimmer.keep("tiles", &bigs.parts, list, |x| part_at(&bigs.parts, x), |n, _| progress("tiles, MB", (done.fetch_add(n as usize, Relaxed) + n as usize) / 1_000_000, total as usize / 1_000_000))?;
     progress("huge shapes", 0, found.len());
     let mut left: BTreeSet<String> = bigs.keep(&to, &region, &dicts, &found)?.into_iter().collect();
     bigs.seen = found.into_iter().map(|f| f.0).collect();
@@ -384,7 +385,7 @@ fn cut(o: Options) -> Res<()> {
     let outlines = outlines::keep(&to, &|b| region.meets(b), &|done, total| progress("outlines", done, total))?;
 
     // What's made here of its own tiles: the by-kind copy, then index.json, which the rest read.
-    let copy = copy::keep(&to, &index, &region, &dicts, &bigs, &progress)?;
+    let copy = copy::keep(&trimmer, &index, &bigs, &progress)?;
     left.extend(copy.iter().flat_map(|c| c.left.clone()));
     let made = index.as_object_mut().ok_or("index.json: not one this reads")?;
     let columns = made.shift_remove("columns");
@@ -427,7 +428,7 @@ fn cut(o: Options) -> Res<()> {
 
     // Which ranges of which files it has: a reader knows a hole from zeros. Then it's a cut.
     let kept = to.kept();
-    let bytes: u64 = kept.values().map(|r| r.bytes()).sum();
+    let bytes: u64 = kept.values().map(|r| r.bytes()).sum::<u64>() - trimmer.skipped.load(Relaxed);
     let mut said = shared;
     said.insert("of".into(), json!(to.net.base));
     said.insert("source".into(), made["source"].clone());

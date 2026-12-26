@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //! A cut's by-kind copy (#1060): its blocks that meet the region, from the build's list for cuts
-//! (kinds.cut.N.bin), kept where the build has them, and trees over them made here (goblin-rs
-//! kindscut), as the build makes its own.
-use crate::cut::{step, Bigs, Region};
-use crate::net::{each, in_parts, part_at, runs, Folder, RUN_MAX};
+//! (kinds.cut.N.bin), kept where the build has them, less what in them misses the region (trim.rs),
+//! and trees over them made here (goblin-rs kindscut), as the build makes its own.
+use crate::cut::{step, Bigs};
+use crate::net::{each, in_parts, part_at, runs, RUN_MAX};
 use crate::reach::Box4;
-use furfle_sql::{mercator, unpack::{unpack, Dicts}, Res};
+use crate::trim::Trimmer;
+use furfle_sql::{mercator, unpack::unpack, Res};
 use rayon::prelude::*;
 use serde_json::{json, Map, Value};
 use std::collections::{BTreeMap, BTreeSet};
@@ -50,7 +51,8 @@ fn four(v: &Value) -> Box4 {
     [0, 1, 2, 3].map(|i| v[i].as_f64().unwrap_or(f64::NAN))
 }
 
-pub fn keep(to: &Folder, index: &Value, region: &Region, dicts: &Dicts, bigs: &Bigs, say: &(dyn Fn(&str, usize, usize) + Sync)) -> Res<Option<Copy>> {
+pub fn keep(trimmer: &Trimmer, index: &Value, bigs: &Bigs, say: &(dyn Fn(&str, usize, usize) + Sync)) -> Res<Option<Copy>> {
+    let (to, region, dicts) = (trimmer.to, trimmer.region, trimmer.dicts);
     let (kinds, net) = (&index["kinds"], &to.net);
     let (Some(root_file), false) = (kinds["root"].as_str(), kinds["cut"].is_null()) else { return Ok(None) };
     // The list's directory, then its pieces that meet the region, then their entries that do.
@@ -106,16 +108,10 @@ pub fn keep(to: &Folder, index: &Value, region: &Region, dicts: &Dicts, bigs: &B
         Ok(())
     })?;
     // The blocks, kept where the build has them.
-    let blocks: Vec<(u64, u64)> = entries.iter().filter_map(|r| Some((r[1].as_u64()?, r[2].as_u64()?))).collect();
-    let list = runs(blocks, RUN_MAX, |x| part_at(&root.parts, x));
+    let blocks = entries.iter().filter_map(|r| Some((r[1].as_u64()?, r[2].as_u64()?, !region.holds(&four(&r[0]))))).collect();
     let done = std::sync::atomic::AtomicUsize::new(0);
-    each(&list, |&r| {
-        for (i, at, n) in in_parts(&root.parts, r) {
-            to.range(&format!("kinds.{i}.pack"), at, n)?;
-        }
-        say("copy", done.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1, list.len());
-        Ok(())
-    })?;
+    let empty = trimmer.keep("kinds", &root.parts, blocks, |x| part_at(&root.parts, x), |_, of| say("copy", done.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1, of))?;
+    entries.retain(|r| r[1].as_u64().is_none_or(|at| !empty.contains(&at)));
     // Their huge shapes (#1059): a block meets the region, but some of its rows may not, and their
     // shapes may be in no tile the cut has. Kept as the tiles' are, or their outline alone.
     let left = bigs.of_blocks(to, region, dicts, entries.iter().map(|r| &r[5]))?;
