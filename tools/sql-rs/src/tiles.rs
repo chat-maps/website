@@ -225,7 +225,7 @@ pub struct Row {
 }
 impl Row {
     pub fn of(tile: &Arc<Tile>, at: usize, bigs: &Bigs) -> Option<Row> {
-        let r = &tile.recs[at];
+        let r = tile.recs.get(at)?;
         box_of(r)?;
         let huge = bigs.get(&(r.t, r.id)).cloned();
         let [x, y] = point_of(r, huge.as_deref()).map(|v| jsmath::round(v * 1e7) as i32);
@@ -556,7 +556,8 @@ impl Data {
         self.looked.fetch_add(parts.iter().map(|p| p.1).sum(), Relaxed);
         let bigs = self.huge_of(std::slice::from_ref(&tile))?.remove(0);
         let got = self.unpacked(&parts)?;
-        Ok(got.iter().flat_map(|raw| rows_of(raw, &[], &bigs, &self.had_of(ANYWHERE), &ANYWHERE)).find(|r| r.rec().t == t && r.rec().id == id))
+        // (It alone: the rest of its block, thousands, read past.)
+        Ok(got.iter().find_map(|raw| Row::of(&Arc::new(tiledec::one(raw, t, id)), 0, &bigs)).filter(|r| r.fits(&self.had_of(ANYWHERE), &ANYWHERE)))
     }
 
     /// The rows by the by-kind copy, if it has them all and the area's big enough; else None.
