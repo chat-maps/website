@@ -98,13 +98,13 @@ fn noise() -> &'static regex::Regex {
 
 /// build.mjs clean: the tags without noise, or None when none are left.
 fn clean(tags: &tile::Tags) -> Option<build::Tags> {
-    let out: build::Tags = tags.iter().filter(|(k, _)| !k.is_empty() && !is_noise(k)).cloned().collect();
+    let out: build::Tags = tags.iter().filter(|(k, _)| is_tag(k)).cloned().collect();
     if out.is_empty() { None } else { Some(out) }
 }
 
-/// Any tags left once cleaned?
-fn tagged(tags: &tile::Tags) -> bool {
-    tags.iter().any(|(k, _)| !k.is_empty() && !is_noise(k))
+/// A key kept once cleaned?
+fn is_tag(k: &str) -> bool {
+    !k.is_empty() && !is_noise(k)
 }
 
 fn env_num(k: &str, default: f64) -> f64 {
@@ -335,10 +335,10 @@ fn main() {
     let tiles = build::TileCache::new((tile_mb.max(0.0) * 1e6) as u64);
     let rel_mb = env_num("REL_CACHE_MB", 512.0);
     let rels = build::RelCache::new((rel_mb.max(0.0) * 1e6) as u64);
-    let mut ctx = Ctx::new(&gob, points, tagged, &tips, extra_max, tiles, rels);
+    let mut ctx = Ctx::new(&gob, points, is_tag, &tips, extra_max, tiles, rels);
     let n_tips = tips.len();
     // In the order of where they are; with EXTRA, the walk's: which tiles beyond the build's are read is first come.
-    let order: Vec<usize> = if extra_set { (0..n_tips).collect() } else { hilbert_order(&gob, &tips) };
+    let mut order: Vec<usize> = if extra_set { (0..n_tips).collect() } else { hilbert_order(&gob, &tips) };
     // The low-zoom tiles (first in `order`) in batches, each with its relations' members found
     // first, every tile they're in decoded once (build::Pre, #809), and let go once the batch
     // is built; then the rest. A batch: tiles in order, up to PRE_REFS of their own foreign
@@ -365,6 +365,13 @@ fn main() {
             sum += r;
         }
         phases.push((start..n_low, true));
+        // (Each batch's tiles by most refs first: the next batch waits for all of this one's,
+        // so its slowest, minutes on the planet, isn't left to start last.)
+        for (range, _) in &phases {
+            let mut by: Vec<(usize, usize)> = range.clone().map(|k| (refs[k], order[k])).collect();
+            by.sort_by_key(|&(r, _)| std::cmp::Reverse(r));
+            by.into_iter().zip(range.clone()).for_each(|((_, i), k)| order[k] = i);
+        }
         phases.push((n_low..n_tips, false));
     } else {
         phases.push((0..n_tips, false));
@@ -450,6 +457,7 @@ fn main() {
             };
             println!("low-zoom tiles {}-{} of {n_low}: their members, {} of them, from {} tiles ({:.0} MB), in {:.1} s{also}", range.start + 1, range.end, p.refs, p.tile_count(), p.heap_bytes() as f64 / 1e6, tp.elapsed().as_secs_f64());
             *ctx.pre.write().unwrap() = Some(std::sync::Arc::new(p));
+            ctx.pre_on.store(true, Ordering::Release);
         }
         next.store(range.start, Ordering::Relaxed);
         let end = range.end;
@@ -474,6 +482,7 @@ fn main() {
         });
         parts.extend(got);
         if pre {
+            ctx.pre_on.store(false, Ordering::Release);
             ctx.pre.write().unwrap().take();
             malloc::trim();
         }
@@ -613,7 +622,7 @@ fn check_points(path: &str) {
         let info = gob.info[&tip];
         let tile = decode_tile(gob.tile_bytes(tip).unwrap(), &info.bounds).unwrap();
         let [w, s, e, n] = mercator::bbox_from_box(&info.bounds);
-        let pts = points::points_of(&tile, &strings, &tagged);
+        let pts = points::points_of(&tile, &strings, is_tag);
         pts.chunks_exact(3).map(|c| (c[2], (w - c[0]).max(c[0] - e).max(s - c[1]).max(c[1] - n).max(0.0), c[0], c[1])).collect()
     };
     let parts: Vec<(usize, Vec<(f64, f64, f64, f64)>)> = tips
@@ -711,7 +720,7 @@ fn incomplete_json(worst: &[build::Incomplete]) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{clean, hilbert, tagged};
+    use super::{clean, hilbert, is_tag};
     use crate::tile::Str;
 
     // GeoDesk's marks on untagged nodes are no feature's tags, nor something inside an area.
@@ -737,7 +746,7 @@ mod tests {
         let t = |kv: &[(&str, &str)]| std::sync::Arc::new(v(kv));
         for kv in [&[("geodesk:duplicate", "yes")][..], &[("geodesk:orphan", "yes")]] {
             assert!(clean(&t(kv)).is_none(), "{kv:?}");
-            assert!(!tagged(&t(kv)), "{kv:?}");
+            assert!(!kv.iter().any(|(k, _)| is_tag(k)), "{kv:?}");
         }
         let pier = t(&[("man_made", "pier"), ("geodesk:duplicate", "yes")]);
         assert_eq!(clean(&pier).unwrap(), v(&[("man_made", "pier")]));

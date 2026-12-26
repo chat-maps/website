@@ -187,11 +187,25 @@ fn nearest_edge(b: &[Pt], x: f64, y: f64) -> usize {
 /// is so all along (the distance to a segment is convex along a line): not looked at again.
 fn covered(a: &[Pt], b: &[Pt], limit: f64) -> bool {
     let lim2 = limit * limit;
+    // (Most walls lie along the edge after the one the wall before did: that one tried first,
+    // then its neighbours, before every edge is looked at for the nearest. Only if clear of
+    // the limit by more than rounding, so the answer is always the one the rest would give.)
+    let sure = lim2 * (1.0 - 1e-6);
+    let nb = b.len().saturating_sub(1);
+    let mut next = 0;
     let mut spans: Vec<(f64, f64)> = Vec::new();
     for i in 0..a.len().saturating_sub(1) {
         let ([x0, y0], [x1, y1]) = (a[i], a[i + 1]);
-        let both = |j: usize| edge_d2(b, j, x0, y0) <= lim2 && edge_d2(b, j, x1, y1) <= lim2;
-        if both(nearest_edge(b, x0, y0)) || both(nearest_edge(b, x1, y1)) {
+        let along = |j: usize, lim2: f64| edge_d2(b, j, x0, y0) <= lim2 && edge_d2(b, j, x1, y1) <= lim2;
+        if nb > 0 {
+            if let Some(j) = [next, next + nb - 1, next + 1].into_iter().map(|j| j % nb).find(|&j| along(j, sure)) {
+                next = j + 1;
+                continue;
+            }
+        }
+        let near = nearest_edge(b, x0, y0);
+        next = near + 1;
+        if along(near, lim2) || along(nearest_edge(b, x1, y1), lim2) {
             continue;
         }
         spans.clear();
@@ -433,21 +447,22 @@ pub fn fit_mostly(ring: &[Pt], limit: f64) -> Option<Fit> {
         return None;
     }
     // (how far a wall strays across the grid at angle t, in metres: a free wall's over `limit`)
-    let drift = |i: usize, t: f64| {
+    // (t as its cosine and sine)
+    let drift = |i: usize, (c, s): (f64, f64)| {
         let (dx, dy) = (m[i + 1][0] - m[i][0], m[i + 1][1] - m[i][1]);
-        let (u, v) = (dx * jsmath::cos(t) + dy * jsmath::sin(t), dy * jsmath::cos(t) - dx * jsmath::sin(t));
+        let (u, v) = (dx * c + dy * s, dy * c - dx * s);
         u.abs().min(v.abs())
     };
     let mut t = turn(m, &|_| true);
     for _ in 0..3 {
-        let t0 = t;
+        let t0 = (jsmath::cos(t), jsmath::sin(t));
         t = turn(m, &|i| drift(i, t0) <= limit);
     }
     let angle = whole(t);
     let t = (angle as f64 * PI) / 180.0;
     let (c, s) = (jsmath::cos(t), jsmath::sin(t));
     let r: Vec<Pt> = m.iter().map(|&[x, y]| [x * c + y * s, y * c - x * s]).collect();
-    let free: Vec<bool> = edges.iter().map(|&i| drift(i, t) > limit).collect();
+    let free: Vec<bool> = edges.iter().map(|&i| drift(i, (c, s)) > limit).collect();
     let nf = free.iter().filter(|&&f| f).count();
     if nf == 0 || nf > MOST_FREE {
         return None;
