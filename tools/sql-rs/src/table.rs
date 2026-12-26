@@ -298,7 +298,7 @@ impl Engine {
             return Ok(None);
         }
         let (b, o) = self.within(bbox, place.as_deref())?;
-        let scan = Scan::new(self.data()?, tags.to_vec(), by.clone(), Area { bbox: b, outline: o, ring: false }, b)?;
+        let scan = Scan::new(self.data()?, tags.to_vec(), by.clone(), Area { bbox: Area::round(b), outline: o, ring: false }, b)?;
         Ok(scan.map(|s| {
             self.scanned.lock().unwrap().push((key.clone(), false));
             (s, key)
@@ -320,7 +320,7 @@ impl Engine {
         if b[0] > b[2] || b[1] > b[3] {
             return Ok(None);
         }
-        let area = Area { bbox: b, outline: o, ring: false };
+        let area = Area { bbox: Area::round(b), outline: o, ring: false };
         let mut ways = Vec::new();
         for (tags, said) in each {
             let Some((left, kinds)) = self.data()?.few(tags, &area, by)? else { return Ok(None) };
@@ -377,7 +377,7 @@ impl Engine {
         let to = key.3.as_deref().map(|p| self.outline(p).map_err(|e| e.replacen("within:", "intersects:", 1))).transpose()?;
         let area = match &to {
             Some(t) => Area { bbox: t.bbox, outline: Some(t.clone()), ring: true },
-            None => Area { bbox: b, outline: o.clone(), ring: false },
+            None => Area { bbox: Area::round(b), outline: o.clone(), ring: false },
         };
         let mut rows = self.data()?.query(&key.0, area, b)?;
         if let Some(o) = &o {

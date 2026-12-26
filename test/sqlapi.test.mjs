@@ -211,10 +211,12 @@ test("sql api: a cut gone through some tiles at a time, asked again: the same ro
     // (Bounds at a row's own point, the engine's to test alone: as SQLite does, each way, with a + that hides them.)
     const [, , lon, lat] = first[130], held = (v) => (v === lat || v === lon);
     assert.ok(first.some((r) => held(r[2])) && first.some((r) => held(r[3])));
-    for (const w of [`lat > ${lat}`, `lat >= ${lat}`, `lat < ${lat}`, `lat <= ${lat}`, `lon > ${lon}`, `lon >= ${lon}`, `lon < ${lon}`, `${lon} >= lon`, `lat = ${lat}`, `lat > ${lat} and lat < ${lat}`, `lon >= ${lon} and lon <= ${lon}`, "lat > '1'", "lat < '1'", "lat > null", "lat > -200 and lon < 200"]) {
+    for (const w of [`lat > ${lat}`, `lat >= ${lat}`, `lat < ${lat}`, `lat <= ${lat}`, `lon > ${lon}`, `lon >= ${lon}`, `lon < ${lon}`, `${lon} >= lon`, `lat = ${lat}`, `lat > ${lat} and lat < ${lat}`, `lon >= ${lon} and lon <= ${lon}`, "lat > null", "lat > -200 and lon < 200"]) {
       const n = (w) => sql.query(`select count(*) from pois where tags ->> 'amenity' = 'cafe' and ${w}`).rows[0][0], hid = w.replace(/\b(lat|lon)\b/g, "+$1");
       assert.equal(n(w), n(hid), w);
       assert.equal(sql.query(`select count(*) from pois where lat > -200 and ${w}`).rows[0][0], n(hid), `no tag: ${w}`);
     }
+    // (Text: a number, as it is to a real column. A + would have it text.)
+    assert.deepEqual(["lat > '1'", "lat < '1'"].map((w) => sql.query(`select count(*) from pois where tags ->> 'amenity' = 'cafe' and ${w}`).rows[0][0]), [240, 0]);
   } finally { build.close(); }
 });

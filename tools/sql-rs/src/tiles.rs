@@ -257,6 +257,12 @@ pub struct Area {
     pub ring: bool,
 }
 impl Area {
+    /// Where features may be whose points are in a box: a little more than it (1 cm), as a point is
+    /// rounded to 7 places and its feature's box isn't.
+    pub fn round(b: [f64; 4]) -> [f64; 4] {
+        const E: f64 = 1e-7;
+        if b == ANYWHERE { b } else { [b[0] - E, b[1] - E, b[2] + E, b[3] + E] }
+    }
     /// Whether what's in a box may be in it.
     pub fn meets(&self, b: &[f64; 4]) -> bool {
         meets(&self.bbox, b) && self.outline.as_ref().is_none_or(|o| o.near(b))
