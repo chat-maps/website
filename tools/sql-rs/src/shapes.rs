@@ -807,6 +807,14 @@ impl Place {
         };
         Some(Place { label, bbox, inside, circle, more, shape, prepared: Default::default() })
     }
+    /// Any of these, as one place: areas (a circle isn't). None: there are none, or one's a circle.
+    pub fn any(each: &[std::sync::Arc<Place>]) -> Option<Place> {
+        if each.iter().any(|p| p.circle.is_some()) {
+            return None;
+        }
+        let shape = Shape::Many(each.iter().flat_map(|p| match &p.shape { Shape::Many(gs) => gs.clone(), g => vec![g.clone()] }).collect());
+        Some(Place { label: each.iter().map(|p| &*p.label).collect::<Vec<_>>().join(" or "), ..Place::new(shape)? }).filter(|_| !each.is_empty())
+    }
     pub fn has(&self, p: Pt) -> bool {
         match self.circle {
             Some((c, m)) => metres(&p, &c) <= m,
