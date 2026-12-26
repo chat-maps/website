@@ -547,7 +547,7 @@ fn closes(ks: &[Token], i: usize) -> Option<usize> {
 
 /// A where's or an on's own conditions, and'd at its top: token spans, and the bracket each is in.
 /// (With an or beside its ands, it's one: a or b and c is a or (b and c).)
-fn conditions(ks: &[Token]) -> Vec<(usize, usize, Option<usize>)> {
+pub fn conditions(ks: &[Token]) -> Vec<(usize, usize, Option<usize>)> {
     let (mut open, mut scope_at) = (Vec::new(), Vec::new());
     for (i, k) in ks.iter().enumerate() {
         scope_at.push(open.last().copied());
