@@ -28,6 +28,9 @@ serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
 unicode-normalization = "0.1"
 rustc-hash = "2"
 memmap2 = "0.9"
+# (edits.rs: the planet PBF, and OSM's hourly diffs.)
+osmpbf = { version = "0.3", default-features = false }
+quick-xml = "0.37"
 libdeflater = "1.27.1"
 mimalloc = { version = "0.1", default-features = false }
 xxhash-rust = { version = "0.8.21", features = ["xxh32", "xxh3"] }
