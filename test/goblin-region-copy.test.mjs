@@ -13,6 +13,7 @@ import { decodeRoot } from "../js/goblin/kindsroot.js";
 import { boxOf } from "../js/goblin/tilesbin.js";
 import { layerFilter } from "../js/shared/filters.js";
 import { cutRegion, folderFetch, outlineMeets } from "../tools/goblin/region.mjs";
+import { openEngine } from "../js/sqlwasm/engine.js";
 import { openSql } from "../tools/sql/index.mjs";
 import { goblin, goblinRs, published } from "./goblin.helper.mjs";
 
@@ -46,7 +47,8 @@ test("region: a cut's by-kind copy, the region's blocks only, read as the build'
     const r = await cutRegion("base", region, cut, { fetch: await folderFetch(out, "base"), places: null, boundaries: null, goblinRs: goblinRs() });
     assert.ok(r.copy && r.copy.blocks > 0, "a copy");
     const index = JSON.parse(readFileSync(join(cut, "index.json")));
-    assert.deepEqual(index.kinds, { version: 3, root: "kinds.root.bin" });
+    const { tags, ...kinds } = index.kinds;
+    assert.deepEqual(kinds, { version: 3, root: "kinds.root.bin" });
     assert.ok(!existsSync(join(cut, "kinds.cut.in.json")), "its input gone");
     const all = await openGoblin("base", { fetch: await folderFetch(out, "base") });
     const part = await openGoblin("cut", { fetch: await folderFetch(cut, "cut") });
@@ -75,6 +77,15 @@ test("region: a cut's by-kind copy, the region's blocks only, read as the build'
       assert.deepEqual(Object.keys(index.kindKeys).sort(), ["buildings", "points", "roads"]);
       const garden = await sql.query("select osm, json_array_length(shape, '$.coordinates[0]') from pois where tags ->> 'leisure' = 'garden' order by size_m2 desc limit 5");
       assert.deepEqual(garden.rows.map((r) => r.map(String)), [["w7001", "3001"]]);
+      // Its tag index (#1053), of its own blocks: a tag of no kind, anywhere, as the records have it.
+      const { files } = JSON.parse(readFileSync(join(cut, "region.json")));
+      assert.ok(tags.parts.every((_, i) => files[`tags.${i}.bin`]) && !existsSync(join(cut, "tags.root.in")));
+      const reads = [], engine = openEngine(new WebAssembly.Module(readFileSync(new URL("../js/sqlwasm/furfle_sql.wasm", import.meta.url))), (wants) => wants.map(([f, at, n]) => (reads.push(f), readFileSync(join(cut, f)).subarray(at ?? 0, n == null ? undefined : at + n))));
+      const inside = ({ tags, g }) => { if (tags.access !== "private") return false; const [x, y] = g.coordinates[0][0]; return x > region[0] && x < region[2] && y > region[1] && y < region[3]; };
+      const { rows: hers } = engine.query("select osm, name, lon, lat from pois where has_tag(tags, 'access=private')");
+      const want = records.filter(inside).map((r) => `${r.t}${r.id}`);
+      assert.ok(want.length > 0 && want.every((id) => hers.some(([osm]) => osm === id)), `${want} of ${hers}`);
+      assert.ok(reads.includes("tags.0.bin") && reads.some((f) => /^kinds\.\d+\.pack$/.test(f)), reads.join(" "));
     } finally { await sql.close(); }
     // (Its blocks are the build's: the cut's copy reads the region's alone.)
     const fullBlocks = JSON.parse(readFileSync(join(out, "kinds.json"))).refs.length;
