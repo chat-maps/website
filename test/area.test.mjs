@@ -129,3 +129,17 @@ test("places that overlap (a ski area over its town) make one outline, and one h
   for (const p of [[0.5, 0.5], [1.5, 1.5], [3.5, 2.5]]) assert.ok(!inArea(p, [out]), `${p} isn't dimmed`);
   assert.ok(inArea([3.5, 0.5], [out]));
 });
+
+test("outsideArea without cutting: parts apart, a lake in one, and an island in the lake", () => {
+  const lake = { type: "Polygon", coordinates: [boxPolygon([0, 0, 10, 10]).coordinates[0], boxPolygon([2, 2, 8, 8]).coordinates[0]] };
+  const apart = { type: "Polygon", coordinates: boxPolygon([20, 0, 22, 2]).coordinates };
+  const island = { type: "Polygon", coordinates: boxPolygon([4, 4, 6, 6]).coordinates };
+  for (const [name, area, inside, outside] of [
+    ["apart", [lake, apart], [[1, 1], [21, 1]], [[5, 5], [15, 5], [-1, -1]]],
+    ["an island in its lake", [lake, apart, island], [[1, 1], [21, 1], [5, 5]], [[3, 3], [15, 5]]],
+  ]) {
+    const out = [outsideArea(area)];
+    for (const p of inside) assert.equal(inArea(p, out), false, `${name}: ${p} is in the area`);
+    for (const p of outside) assert.equal(inArea(p, out), true, `${name}: ${p} is outside it`);
+  }
+});
