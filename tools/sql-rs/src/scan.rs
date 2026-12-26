@@ -334,4 +334,28 @@ mod tests {
         // (Most of them, by their boxes alone.)
         assert!(told[0] > 30_000 && told[1] > 30_000 && told[2] < 30_000, "{told:?}");
     }
+
+    #[test]
+    fn a_grids_squares_in_a_circle_are_as_its_points_are() {
+        let mut told = [0; 3];
+        for (c, m) in [([-79.38, 43.65], 20_000.0), ([-79.38, 43.65], 300.0), ([10.0, 84.0], 90_000.0), ([0.0, -0.01], 5_000.0), ([30.0, -70.0], 3_000_000.0), ([179.99, 5.0], 40_000.0)] {
+            let place = Place::new(Shape::Around(c, m)).unwrap();
+            let (dx, dy) = (place.bbox[2] - c[0], place.bbox[3] - c[1]);
+            // (Grids over all of it, and over an edge.)
+            for (w, s, size) in [(-1.3, -1.3, 2.6), (0.3, 0.2, 1.1), (-0.2, -1.05, 0.3)] {
+                let line = |from: f64, by: f64| (0..=40).map(|i| from + by * i as f64 / 40.0).collect::<Vec<_>>();
+                let (xs, ys) = (line(c[0] + w * dx, size * dx), line((c[1] + s * dy).max(-89.0), size * dy).into_iter().map(|y| y.min(89.0)).collect::<Vec<_>>());
+                let squares = place.squares(&xs, &ys).unwrap();
+                for (k, q) in squares.into_iter().enumerate() {
+                    let (x, y) = (k % 40, k / 40);
+                    told[q as usize] += 1;
+                    for (i, j) in (0..=8).flat_map(|i| (0..=8).map(move |j| (i as f64 / 8.0, j as f64 / 8.0))) {
+                        let p = [xs[x] + (xs[x + 1] - xs[x]) * i, ys[y] + (ys[y + 1] - ys[y]) * j];
+                        assert!(q == Square::Some || (q == Square::All) == place.has(p), "{c:?} {m} {p:?} {q:?}");
+                    }
+                }
+            }
+        }
+        assert!(told.iter().all(|n| *n > 500), "{told:?}");
+    }
 }

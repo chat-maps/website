@@ -822,9 +822,21 @@ impl Place {
         self.circle.is_none() && self.inside.iter().any(|o| o.holds(b))
     }
     /// How much of each square of a grid is in it (Outline's squares), or None: not known.
+    /// (Split in four till a part is all in or all out, as Outline's are.)
     pub fn squares(&self, xs: &[f64], ys: &[f64]) -> Option<Vec<Square>> {
-        if self.circle.is_some() {
-            return None;
+        if let Some((c, m)) = &self.circle {
+            let (nx, ny) = (xs.len() - 1, ys.len() - 1);
+            let (mut out, mut left) = (vec![Square::Some; nx * ny], vec![[0, 0, nx, ny]]);
+            while let Some([x0, y0, x1, y1]) = left.pop() {
+                let of = in_circle(c, *m, &[xs[x0], ys[y0], xs[x1], ys[y1]]);
+                if of != Square::Some {
+                    (y0..y1).for_each(|y| out[y * nx + x0..y * nx + x1].fill(of));
+                } else if x1 - x0 > 1 || y1 - y0 > 1 {
+                    let (x, y) = ((x0 + x1).div_ceil(2), (y0 + y1).div_ceil(2));
+                    left.extend([[x0, y0, x, y], [x, y0, x1, y], [x0, y, x, y1], [x, y, x1, y1]].into_iter().filter(|p| p[0] < p[2] && p[1] < p[3]));
+                }
+            }
+            return Some(out);
         }
         self.inside.iter().map(|o| o.squares(xs, ys)).reduce(|mut a, b| {
             // (In any of them is in it.)
@@ -858,6 +870,26 @@ impl Place {
             None => Prepared::new(&self.shape),
         }).meets(g)
     }
+}
+/// How much of a box is within metres of a point, as metres() says: sure of it, or Some.
+fn in_circle(c: &Pt, m: f64, b: &[f64; 4]) -> Square {
+    // (For the sums' rounding.)
+    const NEAR: f64 = 0.01;
+    let far = (b[0] - c[0]).abs().max((b[2] - c[0]).abs());
+    // (Past half way round, further is nearer.)
+    if far > 180.0 {
+        return Square::Some;
+    }
+    // Along a parallel, a point's distance rises with its lon's from c's; along a meridian it
+    // falls to one latitude and rises past it: the furthest of a box is a corner...
+    let to = |dx: f64, y: f64| metres(c, &[c[0] + dx, y]);
+    if to(far, b[1]).max(to(far, b[3])) + NEAR <= m {
+        return Square::All;
+    }
+    // ...and the nearest is on the side (or the meridian of c, if that crosses it) nearest c.
+    let near = (b[0] - c[0]).max(c[0] - b[2]).max(0.0);
+    let lat = libm::atan2(libm::sin(c[1] * RAD), libm::cos(c[1] * RAD) * libm::cos(near * RAD)) / RAD;
+    if to(near, lat.clamp(b[1], b[3])) - NEAR > m { Square::None } else { Square::Some }
 }
 /// Degrees of lon and lat that metres are, at a latitude.
 fn spread(y: f64, m: f64) -> (f64, f64) {
