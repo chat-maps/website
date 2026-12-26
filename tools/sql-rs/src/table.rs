@@ -14,7 +14,7 @@ use crate::shapes::{list, metres, num, Place, Shape as Any};
 use crate::places::Index as Places;
 use crate::tiledec::{self, Geom, Links};
 use crate::tiles::{Big, plain, Area, Data, Row, Tag, Want};
-use crate::vtab::{binary, bounds, placed, with_number, caught, each_in, result_error, result_said, result_text, take_in, text, Bounds, Ctx, Value, EQ, HAS_TAG, INTERSECTS, WITHIN};
+use crate::vtab::{binary, bounds, placed, with_number, caught, each_in, result_error, result_said, result_text, take_in, text, Bounds, Ctx, Value, EQ, HAS_TAG, INTERSECTS, LIKE, WITHIN};
 use crate::junctions::Junctions;
 use crate::named::Which;
 use crate::nearest::Nearest;
@@ -320,6 +320,14 @@ impl Engine {
             self.scanned.lock().unwrap().push((key.clone(), false));
             (s, key)
         }))
+    }
+    /// The same place's scan, of only the rows a test of the name may let through: None, all of
+    /// one the tag index or the copy has, or few tiles' (as the scan they'd be of was).
+    fn scan_named(&self, tags: &[Tag], by: &Option<String>, bbox: Option<[f64; 4]>, place: &Option<String>, want: Want) -> Res<Option<Scan>> {
+        let mut tags = tags.to_vec();
+        tags.push(Tag { key: "name".into(), want });
+        let (b, o) = self.within(bbox, place.as_deref())?;
+        Scan::new(self.data()?, tags, by.clone(), Area { bbox: Area::round(b), outline: o, ring: false }, b)
     }
     /// A Scan at its end: of few enough rows, the next query to ask the same keeps them.
     fn gone_through(&self, (scan, key): &(Scan, Key)) {
@@ -723,6 +731,8 @@ impl crate::vtab::Table for Pois {
                 OSM if eq && binary(info, i) && !plan.contains(['o', 'O']) => (if take_in(info, i) { 'O' } else { 'o' }, false),
                 // (SQLite tests it too: an exists' or a join's, found among the rows kept.)
                 0 if eq && binary(info, i) && !plan.contains('n') && ffi::sqlite3_vtab_in(info, i as c_int, -1) == 0 => ('n', false),
+                // (SQLite tests it: here, that there's one.)
+                0 if [LIKE, ffi::SQLITE_INDEX_CONSTRAINT_GLOB as c_int, ffi::SQLITE_INDEX_CONSTRAINT_ISNOTNULL as c_int].contains(&op) && !plan.contains('N') => ('N', false),
                 TAG if eq && binary(info, i) => (if take_in(info, i) { 'T' } else { 't' }, true),
                 _ if limited => ('k', false),
                 _ => continue,
@@ -745,7 +755,7 @@ impl crate::vtab::Table for Pois {
             ii.idxNum = if by == By::Size { 1 } else { 2 };
         }
         let named = plan.contains('n');
-        let k = 1.0 + plan.chars().filter(|c| !"nlk".contains(*c)).count() as f64;
+        let k = 1.0 + plan.chars().filter(|c| !"nNlk".contains(*c)).count() as f64;
         ii.estimatedCost = match (tag, place) {
             (true, true) => 100.0 / k,
             (false, true) => 1e6 / k,
@@ -765,15 +775,16 @@ impl crate::vtab::Table for Pois {
     unsafe fn filter(self, e: &'static Engine, c: &mut Cursor, order: c_int, plan: &[u8], args: &[Value]) -> Res<()> {
         *c = Cursor::default();
         let (mut asked, mut place, mut reach, mut id, mut name) = (Tagged::default(), None, None, None, None);
-        let (mut b, mut limit) = (Bounds::default(), None);
+        let (mut b, mut limit, mut has_name) = (Bounds::default(), None, false);
         for (l, &v) in plan.iter().zip(args) {
             // (= NULL: no rows.)
-            if ffi::sqlite3_value_type(v) == ffi::SQLITE_NULL && !b"TOlk".contains(l) {
+            if ffi::sqlite3_value_type(v) == ffi::SQLITE_NULL && !b"TOlkN".contains(l) {
                 return Ok(());
             }
             match l {
                 b'l' => limit = usize::try_from(ffi::sqlite3_value_int64(v)).ok(),
                 b'k' => {}
+                b'N' => has_name = true,
                 b'w' => { place = text(v); c.place = place.clone() }
                 b'i' => { reach = text(v); c.reach = reach.clone() }
                 b'o' => id = text(v).map(|v| vec![v]),
@@ -801,7 +812,7 @@ impl crate::vtab::Table for Pois {
         c.asked = Asked::new(&each, b.0.is_some() || place.is_some() || reach.is_some(), "tags ->> 'amenity' = 'cafe'");
         c.limit = limit;
         let by = [None, Some(By::Size), Some(By::Popularity)][order as usize];
-        read(e, c, each, by, limit, b.0, (place, reach), (id, name)).map_err(|err| c.advise(e, err))
+        read(e, c, each, by, limit, b.0, (place, reach), (id, name, has_name)).map_err(|err| c.advise(e, err))
     }
     fn next(self, e: &'static Engine, c: &mut Cursor) -> Res<()> {
         if let Some(s) = &mut c.scan {
@@ -876,7 +887,7 @@ impl crate::vtab::Table for Pois {
 
 /// The rows of pois asked for, in the cursor: held, gone through, or a few at a time.
 #[allow(clippy::too_many_arguments)]
-fn read(e: &'static Engine, c: &mut Cursor, each: Vec<(Vec<Tag>, Option<String>)>, by: Option<By>, limit: Option<usize>, bbox: Option<[f64; 4]>, (place, reach): (Option<String>, Option<String>), (id, name): (Option<Vec<String>>, Option<String>)) -> Res<()> {
+fn read(e: &'static Engine, c: &mut Cursor, each: Vec<(Vec<Tag>, Option<String>)>, by: Option<By>, limit: Option<usize>, bbox: Option<[f64; 4]>, (place, reach): (Option<String>, Option<String>), (id, name, has_name): (Option<Vec<String>>, Option<String>, bool)) -> Res<()> {
     // (A limit SQLite didn't say, as not all its conditions are ones it hands over: length(name) > 3.)
     if (limit.is_some() || e.stops.load(Relaxed) || by.is_some() && e.limited()) && reach.is_none() && id.is_none() && name.is_none() {
         if let Some(f) = e.few(&each, bbox, &place, by, limit)? {
@@ -892,6 +903,14 @@ fn read(e: &'static Engine, c: &mut Cursor, each: Vec<(Vec<Tag>, Option<String>)
     }
     if let ([(tags, by)], None) = (&each[..], &reach) {
         if let Some(mut s) = e.scan(tags, by, bbox, &place)? {
+            // (Those with another name, or none, not made for SQLite to pass over. This once: the
+            // next name of a join's is found among the rows, kept. So its key says nothing of them.)
+            if let Some(want) = name.clone().map(Want::Is).or(has_name.then_some(Want::Any)) {
+                if let Some(named) = e.scan_named(tags, by, bbox, &place, want)? {
+                    s.0 = named;
+                    s.1 .0.push(Tag { key: "name".into(), want: Want::Part(String::new()) });
+                }
+            }
             s.0.settle(e)?;
             e.gone_through(&s);
             c.scan = Some(Box::new(s));
