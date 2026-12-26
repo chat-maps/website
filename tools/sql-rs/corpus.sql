@@ -121,6 +121,7 @@ select osm, geom, size_m2 from pois where tags ->> 'boundary' = 'administrative'
 
 select osm, shape from pois where tags ->> 'boundary' = 'administrative' and lon between -81 and -80 and lat between 43 and 44
 
+-- differs: a cut's routes and boundaries whose points are all outside it, no longer missed (#1204)
 select osm, geom, size_m2, tags from pois where tags ->> 'type' is not null and lon between -81 and -80 and lat between 43 and 44
 
 select a.osm, b.osm from pois a join pois b on b.tags ->> 'amenity' = 'bench' and within(b.geom, a.osm) where a.tags ->> 'leisure' = 'park' and within(a.geom, 'Kitchener')
@@ -129,6 +130,7 @@ select p.osm, c.osm from pois p left join pois c on c.tags ->> 'amenity' = p.tag
 
 select osm, shape, size_m2 from pois where tags ->> 'boundary' is not null and within(geom, 'Waterloo')
 
+-- differs: a cut's routes and boundaries whose points are all outside it, no longer missed (#1204)
 select osm, geom, size_m2 from pois where tags ->> 'type' = 'route' and lon < -80.4
 
 select osm, geom, size_m2, shape from pois where tags ->> 'natural' is not null and lat > 43
@@ -136,6 +138,7 @@ select osm, geom, size_m2, shape from pois where tags ->> 'natural' is not null 
 -- (A join by id, in a place.)
 select a.osm, b.osm from pois a, pois b where a.tags ->> 'highway' = 'bus_stop' and within(a.geom, 'Canada') and b.tags ->> 'highway' = 'bus_stop' and within(b.geom, 'Canada') and b.osm = a.osm
 
+-- differs: a cut's routes and boundaries whose points are all outside it, no longer missed (#1204)
 select r.osm, m.value ->> 'osm', s.name from pois r, json_each(r.members) m, pois s where r.tags ->> 'type' is not null and within(r.geom, 'Canada') and s.tags ->> 'highway' is not null and within(s.geom, 'Canada') and s.osm = m.value ->> 'osm'
 
 select osm, name from pois where osm in ('n1', 'x', 'w0', 'n01', 'r5', '') and tags ->> 'highway' is not null and within(geom, 'Canada')
@@ -149,5 +152,5 @@ select osm, name from pois where name in ('King Street East', 'Tim Hortons', '')
 
 select a.osm, b.osm from pois a, pois b where a.tags ->> 'amenity' is not null and within(a.geom, 'Canada') and b.tags ->> 'amenity' is not null and within(b.geom, 'Canada') and b.name = a.tags ->> 'capacity'
 
--- differs: with no tag or box, all there is (#1172)
-select osm from pois
+-- differs: a cut's routes and boundaries whose points are all outside it, no longer missed (#1204)
+select osm, name from pois
