@@ -32,21 +32,24 @@ export function joinPieces(fc) {
   const ref = (f) => `${f.properties["@type"]}/${f.properties["@id"]}`;
   const pt = (p) => `${p[0]},${p[1]}`;
   const isRelation = (f) => f.properties["@type"] === "relation";
+  // (What follows by points only where it can join something: a layer of route relations
+  // alone, France's 1,500 train routes, had every point keyed thrice for nothing.)
+  const hasWays = feats.some((f) => !isRelation(f));
   // A relation's every point, by name: for the pieces on its line.
   const onRelation = new Map();
   feats.forEach((f, i) => {
-    if (!isRelation(f)) return;
+    if (!hasWays || !isRelation(f)) return;
     for (const l of lineParts(f.geometry)) for (const p of l) onRelation.set(`${labelText(f.properties)}\u0000${pt(p)}`, i);
   });
   const seen = new Map(); // name, _join, and a point or the way -> first feature
   feats.forEach((f, i) => {
     const name = labelText(f.properties);
-    const ends = [...new Set(lineParts(f.geometry).flat().map(pt))]; // every point: pieces may meet mid-way
     if (isRelation(f)) {
       const j = seen.get(`r\u0000${ref(f)}`); // parts of the relation cut at the outline
       if (j === undefined) seen.set(`r\u0000${ref(f)}`, i); else union(i, j);
       return;
     }
+    const ends = [...new Set(lineParts(f.geometry).flat().map(pt))]; // every point: pieces may meet mid-way
     const key = `${name}\u0000${f.properties._join ?? ""}`;
     for (const k of [ref(f), ...ends]) {
       const j = seen.get(`${key}\u0000${k}`);
@@ -72,13 +75,6 @@ export function joinPieces(fc) {
   // A stretch two runs share is often a way of its own, unnamed: one whose
   // ends both touch pieces of a run joins them and is part of it (of each
   // run, if it's shared).
-  const at = new Map(); // point -> named lines through it
-  feats.forEach((f, i) => {
-    for (const l of lineParts(f.geometry)) for (const p of l) {
-      if (!at.has(pt(p))) at.set(pt(p), []);
-      at.get(pt(p)).push(i);
-    }
-  });
   const bridges = new Map(); // way -> { parts (a way cut at the outline), ends }
   for (const f of fc?.features || []) {
     const parts = lineParts(f.geometry);
@@ -88,6 +84,13 @@ export function joinPieces(fc) {
     for (const l of parts) b.ends.push(pt(l[0]), pt(l.at(-1)));
     bridges.set(ref(f), b);
   }
+  const at = new Map(); // point -> named lines through it (none to look up: no bridges)
+  if (bridges.size) feats.forEach((f, i) => {
+    for (const l of lineParts(f.geometry)) for (const p of l) {
+      if (!at.has(pt(p))) at.set(pt(p), []);
+      at.get(pt(p)).push(i);
+    }
+  });
   const bridging = []; // [a named line it's part of, its parts]
   for (const b of bridges.values()) {
     // The way's own ends: the first and last over its parts (the others are

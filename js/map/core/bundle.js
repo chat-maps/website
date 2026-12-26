@@ -53,6 +53,14 @@ export function sideBySide(fc) {
   const out = [];
   for (const f of features) {
     const line = segs.get(f);
+    // (One properties object for its pieces of a slot: 80,000 pieces of France's train
+    // routes each copied every tag.)
+    const props = new Map();
+    const piece = (f, run) => {
+      let p = props.get(run.slot);
+      if (!p) props.set(run.slot, (p = { ...f.properties, _slot: run.slot }));
+      return { type: "Feature", properties: p, geometry: { type: "LineString", coordinates: run.coords } };
+    };
     if (!line) {
       out.push(f);
       continue;
@@ -184,8 +192,3 @@ function segmentsOf(features) {
   return had;
 }
 
-const piece = (f, run) => ({
-  type: "Feature",
-  properties: { ...f.properties, _slot: run.slot },
-  geometry: { type: "LineString", coordinates: run.coords },
-});

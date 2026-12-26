@@ -11,6 +11,38 @@ export function boxPolygon([w, s, e, n]) {
 
 const polys = (g) => (g.type === "Polygon" ? [g.coordinates] : g.type === "MultiPolygon" ? g.coordinates : []);
 
+// The polygons in groups whose boxes meet, one way or another: only those can overlap or
+// touch. (A country's islands: France's 91 parts, merged all together, took 0.3 s; its
+// Polynesia's boxes meet, the rest are apart.)
+function meeting(polygons) {
+  const boxes = polygons.map((p, i) => [...ringBox(p[0] || []), i]).sort((a, b) => a[0] - b[0]);
+  const parent = polygons.map((_, i) => i);
+  const find = (i) => (parent[i] === i ? i : (parent[i] = find(parent[i])));
+  for (let i = 0; i < boxes.length; i++) {
+    for (let j = i + 1; j < boxes.length && boxes[j][0] <= boxes[i][2]; j++) {
+      if (boxes[j][1] <= boxes[i][3] && boxes[j][3] >= boxes[i][1]) parent[find(boxes[j][4])] = find(boxes[i][4]);
+    }
+  }
+  const groups = new Map();
+  polygons.forEach((p, i) => { const g = find(i); if (!groups.has(g)) groups.set(g, []); groups.get(g).push(p); });
+  return [...groups.values()];
+}
+// Is any polygon's box inside one of another's holes' boxes?
+function nested(polygons) {
+  const holes = polygons.flatMap((p, i) => p.slice(1).map((h) => [...ringBox(h), i]));
+  if (!holes.length) return false;
+  return polygons.some((p, i) => {
+    const [w, s, e, n] = ringBox(p[0] || []);
+    return holes.some(([hw, hs, he, hn, j]) => j !== i && w >= hw && e <= he && s >= hs && n <= hn);
+  });
+}
+// Outlines whose polygons don't overlap (areaOutline's merged ones): outsideArea needn't cut.
+const disjoint = new WeakSet();
+
+// A ring wound one way: counterclockwise (an outer ring's, RFC 7946) or clockwise (a hole's).
+const signedArea = (ring) => ring.reduce((a, [x, y], i) => { const [x2, y2] = ring[(i + 1) % ring.length]; return a + x * y2 - x2 * y; }, 0);
+const wound = (ring, ccw) => ((signedArea(ring) > 0) === ccw ? ring : [...ring].reverse());
+
 // The last area merged, and its outline (areas are redrawn often, merged rarely).
 let merged = { area: [], outline: null };
 
@@ -25,7 +57,8 @@ export function areaOutline(area) {
   let outline;
   try {
     const parts = area.flatMap(polys);
-    outline = { type: "MultiPolygon", coordinates: parts.length > 1 ? polygonClipping.union(...parts.map((p) => [p])) : parts };
+    outline = { type: "MultiPolygon", coordinates: meeting(parts).flatMap((g) => (g.length > 1 ? polygonClipping.union(...g.map((p) => [p])) : g)) };
+    disjoint.add(outline);
   } catch (err) {
     console.warn("Couldn't merge the area's outlines:", err);
     outline = { type: "MultiPolygon", coordinates: area.flatMap(polys) };
@@ -46,7 +79,13 @@ export function outsideArea(area) {
   const outline = areaOutline(area);
   if (outsideCache.has(outline)) return outsideCache.get(outline);
   let outside;
-  try {
+  const [w, s, e, n] = outline.coordinates.length ? ringBox(outline.coordinates.flatMap((p) => p[0] || [])) : [0, 0, 0, 0];
+  // Its polygons apart, inside the world's box, none in another's hole (an island in a
+  // lake): the world with them as holes, and their holes (a lake, an enclave) as islands
+  // of outside, without cutting (France's: 0.2 s).
+  if (w > -180 && e < 180 && s > -85 && n < 85 && disjoint.has(outline) && !nested(outline.coordinates)) {
+    outside = { type: "MultiPolygon", coordinates: [[wound(world[0], true), ...outline.coordinates.map((p) => wound(p[0], false))], ...outline.coordinates.flatMap((p) => p.slice(1).map((h) => [wound(h, true)]))] };
+  } else try {
     outside = { type: "MultiPolygon", coordinates: polygonClipping.difference(world, ...outline.coordinates.map((p) => [p])) };
   } catch (err) {
     console.warn("Couldn't cut the area out of the world:", err);

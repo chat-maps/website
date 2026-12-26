@@ -21,13 +21,19 @@ const hasRef = (p) => p?.["@type"] !== undefined && p["@id"] !== undefined;
 /** A FeatureCollection for the map: each feature with only MAP_KEYS. One
  *  without an OSM ID keeps everything (nothing could find it again). */
 export function forMap(fc) {
+  // (Once per properties object: side-by-side pieces share theirs, js/map/core/bundle.js.)
+  const trimmed = new Map();
   return {
     type: "FeatureCollection",
     features: fc.features.map((f) => {
       const p = f.properties;
       if (!hasRef(p)) return f;
-      const kept = {};
-      for (const k in p) if (MAP_KEYS.has(k)) kept[k] = p[k];
+      let kept = trimmed.get(p);
+      if (!kept) {
+        kept = {};
+        for (const k in p) if (MAP_KEYS.has(k)) kept[k] = p[k];
+        trimmed.set(p, kept);
+      }
       return { ...f, properties: kept };
     }),
   };
