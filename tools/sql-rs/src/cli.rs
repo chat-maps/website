@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //! The SQL page's queries from a terminal (#726, #1056): on the live planet, or on a region's cut.
 //! furfle-sql (src/main.rs), and furfle sql (tools/furfle).
-use crate::{about, host::{Cut, Host}, live::Live, printed::{Format, Printer}, prompt, Res, Rows, Sql};
+use crate::{about, host::{Cut, Host}, live::Live, printed::{shows, Format, Printer}, prompt, Res, Rows, Sql};
 use std::sync::Arc;
 use std::time::Instant;
 use rusqlite::types::Value;
@@ -131,6 +131,7 @@ impl Session {
         // (On a terminal, to be read; else for whatever reads it.)
         let wide = std::io::stdout().is_terminal().then(|| terminal_size::terminal_size().map_or(80, |s| s.0.0 as usize));
         let format = self.format.unwrap_or(if wide.is_some() { Format::Table } else { Format::Csv });
+        engine.brief(wide.filter(|_| format == Format::Table).map_or(0, |w| shows(w) + 1));
         let mut out = Printer::new(std::io::BufWriter::with_capacity(1 << 16, std::io::stdout().lock()), format, wide);
         // (Whether there were only nulls and 0s: a count of none.)
         let mut none = true;
