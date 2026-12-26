@@ -554,10 +554,11 @@ impl Data {
             }
         }
         self.looked.fetch_add(parts.iter().map(|p| p.1).sum(), Relaxed);
-        let bigs = self.huge_of(std::slice::from_ref(&tile))?.remove(0);
-        let got = self.unpacked(&parts)?;
         // (It alone: the rest of its block, thousands, read past.)
-        Ok(got.iter().find_map(|raw| Row::of(&Arc::new(tiledec::one(raw, t, id)), 0, &bigs)).filter(|r| r.fits(&self.had_of(ANYWHERE), &ANYWHERE)))
+        let Some(one) = self.unpacked(&parts)?.iter().map(|raw| tiledec::one(raw, t, id)).find(|o| !o.recs.is_empty()) else { return Ok(None) };
+        // (Its tile's list of huge shapes: only if it may be in it.)
+        let bigs = if may_be_huge(&one) { self.huge_of(std::slice::from_ref(&tile))?.remove(0) } else { Arc::default() };
+        Ok(Row::of(&Arc::new(one), 0, &bigs).filter(|r| r.fits(&self.had_of(ANYWHERE), &ANYWHERE)))
     }
 
     /// The rows by the by-kind copy, if it has them all and the area's big enough; else None.
@@ -965,6 +966,14 @@ fn block_box(t: &[f64; 4], [w, s, e, n]: [u64; 4]) -> [f64; 4] {
         if e == 255 { f64::INFINITY } else { at(e, 0) },
         if n == 255 { f64::INFINITY } else { at(n, 1) },
     ]
+}
+/// Whether a tile's one record may have a huge shape, kept apart: not a node, nor one with a
+/// line's or an area's shape that the build didn't measure (goblin-rs themed.rs size_tag: it
+/// does every one of those with a huge shape).
+fn may_be_huge(tile: &Tile) -> bool {
+    let measured = |r: &Rec| ["@size", "@length"].iter().any(|k| tile.get(r, k).is_some());
+    let shaped = |r: &Rec| matches!(r.g, Some(Geom::Line(tiledec::LINESTRING, _) | Geom::Lines(..) | Geom::Polygons(_)));
+    tile.recs.iter().any(|r| r.t > 0 && (measured(r) || !shaped(r)))
 }
 /// A record's box: its shape's, the build's, or its point.
 fn box_of(r: &Rec) -> Option<[f64; 4]> {
