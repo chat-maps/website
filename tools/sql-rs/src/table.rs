@@ -15,7 +15,7 @@ use crate::places::Index as Places;
 use crate::outline::Square;
 use crate::tiledec::{self, Geom, Links, Rec};
 use crate::tiles::{box_of, Big, plain, Area, Data, Row, Tag, Want};
-use crate::vtab::{binary, bounds, placed, with_number, caught, each_in, result_error, result_said, result_text, take_in, text, Bounds, Ctx, Value, EQ, HAS_TAG, INTERSECTS, LIKE, WITHIN};
+use crate::vtab::{binary, bounds, placed, with_number, unsaid, caught, each_in, result_error, result_said, result_text, take_in, text, Bounds, Ctx, Value, EQ, HAS_TAG, INTERSECTS, LIKE, WITHIN};
 use crate::junctions::Junctions;
 use crate::named::Which;
 use crate::nearest::Nearest;
@@ -111,6 +111,8 @@ pub struct Found {
     rows: Arc<Vec<Row>>,
     by_id: OnceLock<FxHashMap<(u8, i64), u32>>,
     by_name: OnceLock<FxHashMap<String, Vec<u32>>>,
+    /// From the south.
+    by_lat: OnceLock<Vec<u32>>,
 }
 impl Found {
     fn named(&self, name: &str) -> Vec<Row> {
@@ -127,6 +129,13 @@ impl Found {
             m
         });
         by.get(name).into_iter().flatten().map(|&i| self.rows[i as usize].clone()).collect()
+    }
+    /// Those in a place.
+    fn near(&self, place: &Place) -> Vec<Row> {
+        let y = |i: &u32| self.rows[*i as usize].y as f64 / 1e7;
+        let by = self.by_lat.get_or_init(|| { let mut l: Vec<u32> = (0..self.rows.len() as u32).collect(); l.sort_unstable_by_key(|&i| self.rows[i as usize].y); l });
+        let (s, n) = (place.bbox[1] - 1e-7, place.bbox[3] + 1e-7);
+        by[by.partition_point(|i| y(i) < s)..].iter().take_while(|i| y(i) <= n).map(|&i| &self.rows[i as usize]).filter(|r| place.has([r.x as f64 / 1e7, r.y as f64 / 1e7])).cloned().collect()
     }
     fn of(&self, ids: &[String]) -> Vec<Row> {
         let by = self.by_id.get_or_init(|| self.rows.iter().enumerate().map(|(i, r)| ((r.rec().t, r.rec().id), i as u32)).collect());
@@ -471,7 +480,7 @@ impl Engine {
             rows = self.reaching(rows, t)?;
         }
         let n = rows.len();
-        let found = Arc::new(Found { rows: Arc::new(rows), by_id: OnceLock::new(), by_name: OnceLock::new() });
+        let found = Arc::new(Found { rows: Arc::new(rows), by_id: OnceLock::new(), by_name: OnceLock::new(), by_lat: OnceLock::new() });
         self.kept.put(key, found.clone(), n);
         Ok(found)
     }
@@ -830,7 +839,7 @@ impl crate::vtab::Table for Pois {
     fn takes(self, _: c_int) -> bool {
         true
     }
-    /// t a tag (_tag =), T an in of them, h has_tag, w within (or _place =), i intersects (or _reach =), and Bounds' (with a
+    /// t a tag (_tag =), T an in of them, h has_tag, w within (or _place =), c another within, of w's, i intersects (or _reach =), and Bounds' (with a
     /// number as written, all there is to test: a query of no more wants no row's point).
     unsafe fn plan(self, e: &'static Engine, info: *mut ffi::sqlite3_index_info) -> String {
         let ii = &mut *info;
@@ -838,9 +847,12 @@ impl crate::vtab::Table for Pois {
         // (A limit is said only if every condition is taken: those that aren't ours, for SQLite
         // to test as it would. Not with an order that isn't kept: all the rows, then.)
         let by = self.by(e, ii);
-        let (placed, reached) = (placed(ii, PLACE), placed(ii, REACH));
+        let (by_col, reached) = (placed(ii, PLACE), placed(ii, REACH));
+        let placed = by_col;
         let mut each = false;
         let limited = (ii.nOrderBy == 0 || by.is_some()) && (0..ii.nConstraint as usize).any(|i| (*ii.aConstraint.add(i)).op as c_int == LIMIT && (*ii.aConstraint.add(i)).usable != 0);
+        // (In a place, and in one round each row of a join's other table: that's looked for in the first's.)
+        let placed = placed || (0..ii.nConstraint as usize).any(|i| { let c = &*ii.aConstraint.add(i); c.usable != 0 && c.iColumn == GEOM && c.op as c_int == WITHIN && !unsaid(info, i) });
         for i in 0..ii.nConstraint as usize {
             let c = &*ii.aConstraint.add(i);
             if c.usable == 0 {
@@ -866,7 +878,8 @@ impl crate::vtab::Table for Pois {
                 LON if down => ('X', false),
                 LAT if up || (eq && !plan.contains('y')) => ('y', false),
                 LAT if down => ('Y', false),
-                GEOM if op == WITHIN && !plan.contains('w') && !placed => ('w', true),
+                GEOM if op == WITHIN && !plan.contains('w') && (!placed || !by_col && !unsaid(info, i)) => ('w', true),
+                GEOM if op == WITHIN && !plan.contains('c') && unsaid(info, i) => ('c', true),
                 PLACE if eq && binary(info, i) && !plan.contains('w') => ('w', true),
                 SHAPE | SHAPE_AS_BYTES if op == INTERSECTS && !plan.contains('i') && !reached => ('i', true),
                 REACH if eq && binary(info, i) && !plan.contains('i') => ('i', true),
@@ -891,14 +904,15 @@ impl crate::vtab::Table for Pois {
         }
         ii.idxNum = if each { TESTED } else { 0 };
         let tag = plan.contains(['t', 'T', 'h']);
-        let place = plan.contains(['w', 'i', 'x', 'X', 'y', 'Y', 'a', 'A', 'b', 'B']);
+        let place = plan.contains(['w', 'c', 'i', 'x', 'X', 'y', 'Y', 'a', 'A', 'b', 'B']);
         // (By its id: only with no place, whose rows are read once for a join's every id.)
         if !place && plan.contains(['o', 'O']) {
             ii.estimatedCost = 10.0;
             ii.estimatedRows = 1;
             return plan;
         }
-        if let Some(by) = by {
+        // (Those near another's row are found among a place's, in no order: SQLite's to sort.)
+        if let Some(by) = by.filter(|_| !plan.contains('c')) {
             ii.orderByConsumed = 1;
             ii.idxNum |= match by { By::Size => 1, By::Popularity => 2, By::Area => 3 };
         }
@@ -913,7 +927,8 @@ impl crate::vtab::Table for Pois {
         ii.estimatedRows = 10000;
         // (Cheaper with a name, so that a join looks its rows up by it; but not by half, or an or of two
         // names is read as two queries, neither with the place: tagsql.rs.)
-        if named && place {
+        // (And so near another table's row.)
+        if (named || plan.contains('c')) && place {
             ii.estimatedCost /= 1.25;
             ii.estimatedRows = 100;
         }
@@ -923,6 +938,7 @@ impl crate::vtab::Table for Pois {
     unsafe fn filter(self, e: &'static Engine, c: &mut Cursor, order: c_int, plan: &[u8], args: &[Value]) -> Res<()> {
         *c = Cursor { keys: e.keys.lock().unwrap().clone(), tested: order & TESTED != 0, ..Cursor::default() };
         let (mut asked, mut place, mut reach, mut id, mut name) = (Tagged::default(), None, None, None, None);
+        let mut near = None;
         let (mut b, mut limit, mut has_name, mut all) = (Bounds::default(), None, false, false);
         for (l, &v) in plan.iter().zip(args) {
             // (= NULL: no rows.)
@@ -934,6 +950,7 @@ impl crate::vtab::Table for Pois {
                 b'k' => {}
                 b'N' => has_name = true,
                 b'w' => { place = text(v); c.place = place.clone() }
+                b'c' => near = Some(text(v).unwrap_or_default()),
                 b'i' => { reach = text(v); c.reach = reach.clone() }
                 b'o' => id = text(v).map(|v| vec![v]),
                 b'O' => id = Some(each_in(v)),
@@ -961,7 +978,7 @@ impl crate::vtab::Table for Pois {
         c.asked = Asked::new(&each, !all && (b.0.is_some() || place.is_some() || reach.is_some()), "tags ->> 'amenity' = 'cafe'");
         c.limit = limit;
         let by = [None, Some(By::Size), Some(By::Popularity), Some(By::Area)][(order & !TESTED) as usize];
-        read(e, c, each, by, limit, b.0, (place, reach), (id, name, has_name)).map_err(|err| c.advise(e, err))
+        read(e, c, each, by, limit, b.0, (place, reach), (id, name, has_name), near).map_err(|err| c.advise(e, err))
     }
     fn next(self, e: &'static Engine, c: &mut Cursor) -> Res<()> {
         if let Some(g) = &mut c.groups {
@@ -1056,21 +1073,22 @@ impl crate::vtab::Table for Pois {
 
 /// The rows of pois asked for, in the cursor: held, gone through, or a few at a time.
 #[allow(clippy::too_many_arguments)]
-fn read(e: &'static Engine, c: &mut Cursor, each: Vec<(Vec<Tag>, Option<String>)>, by: Option<By>, limit: Option<usize>, bbox: Option<[f64; 4]>, (place, reach): (Option<String>, Option<String>), (id, name, has_name): (Option<Vec<String>>, Option<String>, bool)) -> Res<()> {
+fn read(e: &'static Engine, c: &mut Cursor, each: Vec<(Vec<Tag>, Option<String>)>, by: Option<By>, limit: Option<usize>, bbox: Option<[f64; 4]>, (place, reach): (Option<String>, Option<String>), (id, name, has_name): (Option<Vec<String>>, Option<String>, bool), near: Option<String>) -> Res<()> {
+    let near = near.map(|p| e.outline(&p)).transpose()?;
     // (A limit SQLite didn't say, as not all its conditions are ones it hands over: length(name) > 3.)
-    if (limit.is_some() || e.stops.load(Relaxed) || by.is_some() && e.limited()) && reach.is_none() && id.is_none() && name.is_none() {
+    if (limit.is_some() || e.stops.load(Relaxed) || by.is_some() && e.limited()) && reach.is_none() && id.is_none() && name.is_none() && near.is_none() {
         if let Some(f) = e.few(&each, bbox, &place, by, limit)? {
             c.few = Some(f.clone());
             c.more = f.lock().unwrap().at(e, 0)?;
             return Ok(());
         }
     }
-    if by.is_some() {
+    if by.is_some() && near.is_none() {
         c.reads.push((e.sorted(each, bbox, &place, by.unwrap(), &mut c.said)?, None));
         c.settle();
         return Ok(());
     }
-    if let [(tags, by)] = &each[..] {
+    if let ([(tags, by)], None) = (&each[..], &near) {
         if let Some(mut s) = e.scan(tags, by, bbox, &place, &reach)? {
             // (Those with another name, or none, not made for SQLite to pass over. This once: the
             // next name of a join's is found among the rows, kept. So its key says nothing of them.)
@@ -1091,7 +1109,7 @@ fn read(e: &'static Engine, c: &mut Cursor, each: Vec<(Vec<Tag>, Option<String>)
         }
     }
     // (Held rows, counted by what's asked of their tags.)
-    if each.len() == 1 && !c.keys.is_empty() && !c.tested && id.is_none() && name.is_none() && e.counts.load(Relaxed) {
+    if each.len() == 1 && near.is_none() && !c.keys.is_empty() && !c.tested && id.is_none() && name.is_none() && e.counts.load(Relaxed) {
         use rayon::prelude::*;
         let found = e.rows(each.into_iter().next().unwrap().0, bbox, place, reach)?;
         let values = |r: &Row| c.keys.iter().map(|k| r.tile.get(r.rec(), k).map(|v| v.into_owned())).collect();
@@ -1102,6 +1120,7 @@ fn read(e: &'static Engine, c: &mut Cursor, each: Vec<(Vec<Tag>, Option<String>)
     for (tags, by) in each {
         let found = e.rows(tags, bbox, place.clone(), reach.clone())?;
         c.reads.push((match (&id, &name) {
+            _ if near.is_some() => Arc::new(found.near(near.as_ref().unwrap())),
             (Some(ids), _) => Arc::new(found.of(ids)),
             (_, Some(n)) => Arc::new(found.named(n)),
             _ => found.rows.clone(),
@@ -1255,6 +1274,8 @@ pub unsafe extern "C" fn within_fn(ctx: *mut ffi::sqlite3_context, _: c_int, arg
     let (geom, place) = (text(*argv), text(*argv.add(1)));
     let r = caught(|| match (geom.as_deref().and_then(point_of), place) {
         (Some(p), Some(place)) => Ok(e.outline(&place)?.has(p)),
+        // (Never so of a line or an area: said, not left out.)
+        (None, Some(_)) if geom.as_deref().and_then(Any::parse).is_some_and(|g| !matches!(g, Any::Point(_)) && g.real()) => Err("within: its first argument is a point, as geom is, not a line or an area. For what's in a place, within(geom, …); for what reaches it, intersects(shape, …)".into()),
         _ => Ok(false),
     });
     match r {

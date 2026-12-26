@@ -166,6 +166,8 @@ impl Sql {
         // (In one place or another: a read of both, not one of each.)
         let places = tagsql::places_as_one(sql);
         let sql = if places != sql && self.0.prepare(&places).is_ok() { &places } else { sql };
+        let near = hidden::near_as_circle(sql).filter(|s| self.0.prepare(s).is_ok());
+        let sql = near.as_deref().unwrap_or(sql);
         // (A count of many rows, not a row at a time: but where SQLite wants to see them.)
         let sum = tagsql::count_as_sum(sql).or_else(|| tagsql::counts_by_tags(sql)).filter(|s| self.0.prepare(s).is_ok());
         if let Some(sum) = sum {

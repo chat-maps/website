@@ -109,6 +109,20 @@ test("a count for each value of a tag: SQLite's, its rows counted here or there 
   }
 });
 
+test("a join by distance: SQLite's pairs, read by a circle or in a place (#1211); within() of a shape is an error (#1212)", async () => {
+  const of = (t) => `${t}.lon between -180 and 180 and ${t}.lat between -90 and 90 and ${t}.tags ->> 'amenity' is not null`;
+  for (const m of [0, 60, 900, 50000]) {
+    await same(`select a.osm, b.osm from pois a join pois b on dwithin(a.geom, b.geom, ${m}) where ${of("a")} and ${of("b")} order by 1, 2`);
+    await same(`select a.osm, b.osm from pois a, pois b where ${of("a")} and ${of("b")} and ${PLACE.replace("geom", "a.geom")} and ${PLACE.replace("geom", "b.geom")} and dwithin(b.geom, a.geom, ${m}) order by 1, 2`);
+    await same(`select a.osm from pois a where ${of("a")} and not exists (select 1 from pois b where ${of("b")} and b.osm <> a.osm and dwithin(a.geom, b.geom, ${m})) order by 1`, { some: m < 900 });
+  }
+  // (The first of those near each, in an order, with and without a place.)
+  for (const by of ["b.popularity desc", "b.size_m2 desc", "b.size_m2"]) for (const place of ["", ` and ${PLACE.replace("geom", "b.geom")}`]) {
+    await same(`select a.osm, (select ${by.split(" ")[0]} from pois b where ${of("b")}${place} and dwithin(a.geom, b.geom, 5000) order by ${by} limit 1) from pois a where ${of("a")} order by 1`);
+  }
+  await assert.rejects(rows(`select count(*) from pois where ${PLACE.replace("geom", "shape")} and ${BOX}`), /within\(geom, .*intersects\(shape, /);
+});
+
 test("a parameter as a tag's value; a number or null: none", async () => {
   const q = `select osm from pois where tags ->> 'amenity' = :v and ${BOX} order by osm`;
   await same(q, { params: { v: "library" } });
