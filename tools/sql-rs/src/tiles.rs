@@ -350,8 +350,8 @@ pub struct Data {
     kinds: Option<String>,
     root: Once<kinds::Root>,
     columns: Option<columns::Columns>,
-    /// Huge shapes read before they're asked for, by where they are.
-    ahead: Mutex<HashMap<u64, Vec<u8>>>,
+    /// Huge shapes read before they're asked for, by where they are: as they're packed.
+    ahead: Mutex<HashMap<u64, Arc<Vec<u8>>>>,
     /// What the columns say of the tags asked for before: each tile's parts that may have them.
     needs: Mutex<Vec<(Vec<Tag>, HashMap<u64, u64>)>>,
     /// Each tile's huge shapes, once read.
@@ -444,6 +444,10 @@ impl Data {
         self.unpacked_of("tiles", &self.starts, ranges)
     }
     fn unpacked_of(&self, stem: &str, starts: &[u64], ranges: &[(u64, u64)]) -> Res<Vec<Vec<u8>>> {
+        self.packed_of(stem, starts, ranges)?.par_iter().map(|b| unpack(&*self.host, &self.dicts, b)).collect()
+    }
+    /// Their bytes as they're packed, and their dictionaries read. (With none of it on rayon's threads.)
+    fn packed_of(&self, stem: &str, starts: &[u64], ranges: &[(u64, u64)]) -> Res<Vec<Vec<u8>>> {
         let (mut want, mut of) = (Vec::new(), Vec::new());
         for &(at, n) in ranges {
             let (mut pos, first) = (at, want.len());
@@ -455,12 +459,9 @@ impl Data {
             }
             of.push(first..want.len());
         }
-        let got = self.host.read_all(&want)?;
+        let mut got = self.host.read_all(&want)?;
         self.dicts.ready(&*self.host, of.iter().map(|r| &got[r.start][..]))?;
-        of.into_par_iter().map(|r| match &got[r] {
-            [one] => unpack(&*self.host, &self.dicts, one),
-            many => unpack(&*self.host, &self.dicts, &many.concat()),
-        }).collect()
+        Ok(of.into_iter().map(|r| if r.len() == 1 { std::mem::take(&mut got[r.start]) } else { got[r].concat() }).collect())
     }
 
     fn tiles(&self, area: &Area) -> Res<Vec<TileAt>> {
@@ -972,8 +973,9 @@ impl Data {
     /// Of a row's huge shapes, its shape ('g') or outline ('o'), read now. None: it has none.
     pub fn big(&self, huge: &[Big], kind: u8) -> Res<Option<Geom>> {
         let Some(b) = huge.iter().find(|b| b.kind == kind) else { return Ok(None) };
-        if let Some(raw) = self.ahead.lock().unwrap().get(&b.at) {
-            return first(raw);
+        let ahead = self.ahead.lock().unwrap().get(&b.at).cloned();
+        if let Some(packed) = ahead {
+            return first(&unpack(&*self.host, &self.dicts, &packed)?);
         }
         first(&self.unpacked(&[(b.at, b.len as u64)])?[0])
     }
@@ -996,14 +998,16 @@ impl Data {
     pub fn coarse_metres(&self) -> Option<f64> {
         self.coarse
     }
-    /// The rows' huge shapes, all read now, together.
+    /// The rows' huge shapes, all read now, together. (Each is unpacked as it's used. The lock's held
+    /// as they're read, so that none is read twice; what's on rayon's threads waits for it, so
+    /// nothing here may wait for them: #1194.)
     pub fn bigs_ahead(&self, rows: &[Row]) -> Res<()> {
         let mut had = self.ahead.lock().unwrap();
         let mut want: Vec<(u64, u64)> = rows.iter().filter_map(|r| r.huge.as_ref()).filter_map(|h| h.iter().find(|b| b.kind == b'g').or(h.iter().find(|b| b.kind == b'o'))).filter(|b| !had.contains_key(&b.at)).map(|b| (b.at, b.len as u64)).collect();
         want.sort_unstable();
         want.dedup();
-        let got = self.unpacked(&want)?;
-        had.extend(want.iter().map(|w| w.0).zip(got));
+        let got = self.packed_of("tiles", &self.starts, &want)?;
+        had.extend(want.iter().map(|w| w.0).zip(got.into_iter().map(Arc::new)));
         Ok(())
     }
 }

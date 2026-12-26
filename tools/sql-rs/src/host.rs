@@ -3,6 +3,7 @@
 //! page's worker, with reads of its own. Here: a region's cut (tools/furfle) on disk.
 use crate::Res;
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
 use std::sync::{Mutex, OnceLock};
 
 /// A file, and which of its bytes: `n` from `at`, or (None) all of it.
@@ -15,6 +16,7 @@ pub struct Want {
 
 pub trait Host: Send + Sync {
     /// Each one's bytes, in order: asked for together, so that a host far from them can be too.
+    /// (Never on rayon's threads: locks that they wait for are held over this, #1194.)
     fn read_all(&self, want: &[Want]) -> Res<Vec<Vec<u8>>>;
 
     fn read(&self, file: &str, at: u64, n: Option<usize>) -> Res<Vec<u8>> {
@@ -58,6 +60,9 @@ impl<T> Once<T> {
 /// (What a cut says of bytes it hasn't.)
 pub const NOT_IN_CUT: &str = "aren't in the region's cut";
 
+/// How much of a cut one thread reads before another's worth beginning: bytes.
+const ALONE: usize = 1 << 18;
+
 pub struct Cut {
     dir: String,
     /// The ranges the cut has of each file: the rest of it is a hole, which reads as zeros.
@@ -77,8 +82,25 @@ impl Cut {
 }
 impl Host for Cut {
     fn read_all(&self, want: &[Want]) -> Res<Vec<Vec<u8>>> {
-        use rayon::prelude::*;
-        want.par_iter().map(|w| self.one(&w.file, w.at, w.n)).collect()
+        let one = |w: &Want| self.one(&w.file, w.at, w.n);
+        // (Little to read: sooner done than a thread's begun.)
+        let bytes: usize = want.iter().map(|w| w.n.unwrap_or(ALONE / 8)).sum();
+        let threads = (bytes / ALONE + 1).min(want.len()).min(std::thread::available_parallelism().map_or(1, |n| n.get()));
+        if threads < 2 {
+            return want.iter().map(one).collect();
+        }
+        let next = AtomicUsize::new(0);
+        let some = || std::iter::from_fn(|| { let i = next.fetch_add(1, Relaxed); want.get(i).map(|w| (i, one(w))) }).collect::<Vec<_>>();
+        let mut got = std::thread::scope(|s| {
+            let others: Vec<_> = (1..threads).map(|_| s.spawn(some)).collect();
+            let mut got = some();
+            for o in others {
+                got.extend(o.join().map_err(|_| "a read of the cut failed".to_string())?);
+            }
+            Res::Ok(got)
+        })?;
+        got.sort_unstable_by_key(|g| g.0);
+        got.into_iter().map(|g| g.1).collect()
     }
 }
 impl Cut {
@@ -115,5 +137,30 @@ mod tests {
         assert_eq!(once.get(|| Err("stopped".into())), Err("stopped".into()));
         assert_eq!(once.get(|| Ok(1)), Ok(&1));
         assert_eq!(once.get(|| Err("not asked again".into())), Ok(&1));
+    }
+
+    /// Whoever reads may hold a lock that all of rayon's threads wait for (#1194).
+    #[test]
+    fn a_cut_is_read_with_all_of_rayons_threads_waiting() {
+        let dir = std::env::temp_dir().join(format!("furfle-cut-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let bytes: Vec<u8> = (0..1 << 21).map(|i| (i % 251) as u8).collect();
+        std::fs::write(dir.join("a"), &bytes).unwrap();
+        std::fs::write(dir.join("region.json"), r#"{"files":{"a":[[0,2097152]]}}"#).unwrap();
+        let cut = Cut::open(dir.to_str().unwrap()).unwrap();
+        let lock = std::sync::Arc::new(Mutex::new(()));
+        let held = lock.lock().unwrap();
+        for _ in 0..rayon::current_num_threads() {
+            let lock = lock.clone();
+            rayon::spawn(move || drop(lock.lock()));
+        }
+        let (tell, told) = std::sync::mpsc::channel();
+        let want: Vec<Want> = (0..32).map(|i| Want { file: "a".into(), at: i << 16, n: Some(1 << 16) }).collect();
+        let reader = std::thread::spawn(move || tell.send(cut.read_all(&want)));
+        let got = told.recv_timeout(std::time::Duration::from_secs(10));
+        drop(held);
+        let _ = reader.join();
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert_eq!(got.expect("it waited for them").unwrap().concat(), bytes);
     }
 }
