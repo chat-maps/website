@@ -205,7 +205,7 @@ fn short(s: &str, wide: usize) -> (String, usize) {
     let n = out.width();
     (out, n)
 }
-fn shown(v: &Value) -> String {
+pub fn shown(v: &Value) -> String {
     match v {
         Value::Null => String::new(),
         Value::Integer(n) => n.to_string(),

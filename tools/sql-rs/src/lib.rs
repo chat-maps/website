@@ -30,6 +30,8 @@ pub mod cli;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod printed;
 #[cfg(not(target_arch = "wasm32"))]
+pub mod prompt;
+#[cfg(not(target_arch = "wasm32"))]
 pub mod live;
 #[cfg(target_arch = "wasm32")]
 pub mod web;
@@ -91,6 +93,10 @@ impl Sql {
         let engine: &'static table::Engine = Box::leak(Box::new(table::Engine::new(host.clone())));
         table::add(&db, engine)?;
         Ok(Sql(db, host, engine))
+    }
+    /// What stops a query partway, from another thread.
+    pub fn stopper(&self) -> rusqlite::InterruptHandle {
+        self.0.get_interrupt_handle()
     }
     /// Bytes read from the network, and from the cache; None: from a disk.
     pub fn spent(&self) -> Option<(u64, u64)> {

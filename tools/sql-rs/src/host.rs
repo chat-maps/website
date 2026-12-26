@@ -26,6 +26,8 @@ pub trait Host: Send + Sync {
     fn local(&self) -> bool {
         false
     }
+    /// A query begins: what's read, and its budget, are from here on.
+    fn begins(&self) {}
     /// What it has read: bytes from the network, and from its cache.
     fn spent(&self) -> Option<(u64, u64)> {
         None

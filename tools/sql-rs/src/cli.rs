@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //! The SQL page's queries from a terminal (#726, #1056): on the live planet, or on a region's cut.
 //! furfle-sql (src/main.rs), and furfle sql (tools/furfle).
-use crate::{about, host::{Cut, Host}, live::Live, printed::{Format, Printer}, Res, Rows, Sql};
+use crate::{about, host::{Cut, Host}, live::Live, printed::{Format, Printer}, prompt, Res, Rows, Sql};
 use std::sync::Arc;
+use std::time::Instant;
 use rusqlite::types::Value;
 use std::io::{IsTerminal, Read, Write};
 
-const USAGE: &str = "[options] \"select …\"     (or - : the query from stdin)
+const USAGE: &str = "[options] \"select …\"     (or - : the query from stdin; or none: a prompt)
   --cut DIR             a region's cut on disk, not the live planet
   --format table|csv|tsv|json|geojson   (table on a terminal, else csv; json: an object a line)
   --param name=value    a value for :name (again for each)
@@ -26,6 +27,10 @@ fn value_of(s: &str) -> Value {
     t.parse().map(Value::Integer).or_else(|_| t.parse().map(Value::Real)).unwrap_or_else(|_| Value::Text(s.into()))
 }
 
+fn param(p: &str) -> Res<(String, Value)> {
+    let (k, v) = p.split_once('=').filter(|(k, _)| !k.trim().is_empty()).ok_or(format!("name=value, not {p}"))?;
+    Ok((k.trim().trim_start_matches(':').to_string(), value_of(v)))
+}
 /// Text to stdout. (Its reader may stop: | head.)
 fn print(s: &str) -> Res<()> {
     match std::io::stdout().write_all(s.as_bytes()) {
@@ -69,16 +74,16 @@ pub fn run(name: &str, args: impl Iterator<Item = String>) -> Res<()> {
             "--budget" => budget = value()?.parse().ok().filter(|n: &f64| *n > 0.0).ok_or("--budget: a number of MB")?,
             "--cache" => keep = value()?.parse().ok().filter(|n: &f64| *n >= 0.0).ok_or("--cache: a number of MB")?,
             "--param" => {
-                let p = value()?;
-                let (k, v) = p.split_once('=').filter(|(k, _)| !k.is_empty()).ok_or(format!("--param: name=value, not {p}"))?;
-                params.push((k.trim_start_matches(':').to_string(), value_of(v)));
+                params.push(param(&value()?).map_err(|e| format!("--param: {e}"))?);
             }
             f if f.starts_with("--") => return Err(format!("{f}?\n{}", usage())),
             _ if sql.is_none() => sql = Some(a),
             _ => return Err(usage()),
         }
     }
-    let mut sql = sql.ok_or_else(usage)?;
+    // (None, on a terminal: a prompt, for one after another.)
+    let prompt = sql.is_none() && std::io::stdin().is_terminal() && std::io::stdout().is_terminal();
+    let mut sql = if prompt { String::new() } else { sql.ok_or_else(usage)? };
     if sql == "-" {
         sql.clear();
         std::io::stdin().read_to_string(&mut sql).map_err(|e| e.to_string())?;
@@ -86,44 +91,76 @@ pub fn run(name: &str, args: impl Iterator<Item = String>) -> Res<()> {
     if let Some(said) = about::command(&sql) {
         return print(&said?);
     }
-    // (On a terminal, to be read; else for whatever reads it.)
-    let wide = std::io::stdout().is_terminal().then(|| terminal_size::terminal_size().map_or(80, |s| s.0.0 as usize));
-    let format = format.map_or(Ok(if wide.is_some() { Format::Table } else { Format::Csv }), |f| Format::of(&f))?;
-    let t = std::time::Instant::now();
+    let format = format.map(|f| Format::of(&f)).transpose()?;
+    let t = Instant::now();
     let host: Arc<dyn Host> = match cut {
         Some(dir) => Arc::new(Cut::open(&dir)?),
         None => Arc::new(Live::open((budget * 1048576.0) as u64, (keep * 1048576.0) as u64)?),
     };
-    let engine = Sql::open(host)?;
-    let mut out = Printer::new(std::io::BufWriter::with_capacity(1 << 16, std::io::stdout().lock()), format, wide);
-    // (Whether there were only nulls and 0s: a count of none.)
-    let mut none = true;
-    engine.each(&sql, &params, &mut Seen(&mut out, &mut none))?;
-    if !out.done()? {
-        return Ok(());
+    let mut s = Session { engine: Sql::open(host.clone())?, host, params, format };
+    if prompt {
+        return prompt::run(s, crate::live::cache_dir().filter(|_| keep > 0.0).map(|d| d.join("history")));
     }
-    let (rows, cut) = (out.rows, out.cut);
-    drop(out);
-    let mb = |n: u64| format!("{:.1} MB", n as f64 / 1e6);
-    let read = match engine.spent() {
-        None => String::new(),
-        Some((n, 0)) => format!(" · {} read", mb(n)),
-        Some((n, kept)) => format!(" · {} read, {} from the cache", mb(n), mb(kept)),
-    };
-    eprintln!("{} row{} · {:.2} s{read}", rows, if rows == 1 { "" } else { "s" }, t.elapsed().as_secs_f64());
-    if cut {
-        eprintln!("… is a value cut short: --format csv has all of each");
+    s.ask(&sql, t)
+}
+
+/// What's asked of, and how it's answered: for one query, or a prompt's.
+pub struct Session {
+    pub engine: Sql,
+    host: Arc<dyn Host>,
+    pub params: Vec<(String, Value)>,
+    /// None: a table on a terminal, else CSV.
+    format: Option<Format>,
+}
+impl Session {
+    pub fn format(&mut self, f: &str) -> Res<()> {
+        self.format = Some(Format::of(f)?);
+        Ok(())
     }
-    // (A cut has no budget to say it. Before the hints' own queries.)
-    let slow = engine.spent().is_none() && t.elapsed().as_secs() >= SLOW && engine.asked().iter().any(|l| l.table == "pois" && l.key == "every kind");
-    // (No rows, or a count of none.)
-    if rows == 0 || rows == 1 && none {
-        for hint in engine.nothing(&sql) {
-            eprintln!("{hint}");
+    /// A parameter, as name=value.
+    pub fn param(&mut self, p: &str) -> Res<()> {
+        let (k, v) = param(p)?;
+        self.params.retain(|(had, _)| *had != k);
+        self.params.push((k, v));
+        Ok(())
+    }
+    /// One query's rows, on stdout; how many, how long it took (since `t`) and any hints, on stderr.
+    pub fn ask(&mut self, sql: &str, t: Instant) -> Res<()> {
+        self.host.begins();
+        let engine = &self.engine;
+        // (On a terminal, to be read; else for whatever reads it.)
+        let wide = std::io::stdout().is_terminal().then(|| terminal_size::terminal_size().map_or(80, |s| s.0.0 as usize));
+        let format = self.format.unwrap_or(if wide.is_some() { Format::Table } else { Format::Csv });
+        let mut out = Printer::new(std::io::BufWriter::with_capacity(1 << 16, std::io::stdout().lock()), format, wide);
+        // (Whether there were only nulls and 0s: a count of none.)
+        let mut none = true;
+        engine.each(sql, &self.params, &mut Seen(&mut out, &mut none))?;
+        if !out.done()? {
+            return Ok(());
         }
+        let (rows, cut) = (out.rows, out.cut);
+        drop(out);
+        let mb = |n: u64| format!("{:.1} MB", n as f64 / 1e6);
+        let read = match engine.spent() {
+            None => String::new(),
+            Some((n, 0)) => format!(" · {} read", mb(n)),
+            Some((n, kept)) => format!(" · {} read, {} from the cache", mb(n), mb(kept)),
+        };
+        eprintln!("{} row{} · {:.2} s{read}", rows, if rows == 1 { "" } else { "s" }, t.elapsed().as_secs_f64());
+        if cut {
+            eprintln!("… is a value cut short: --format csv has all of each");
+        }
+        // (A cut has no budget to say it. Before the hints' own queries.)
+        let slow = engine.spent().is_none() && t.elapsed().as_secs() >= SLOW && engine.asked().iter().any(|l| l.table == "pois" && l.key == "every kind");
+        // (No rows, or a count of none.)
+        if rows == 0 || rows == 1 && none {
+            for hint in engine.nothing(sql) {
+                eprintln!("{hint}");
+            }
+        }
+        if slow {
+            eprintln!("faster with a tag, if you want only some features: tags ->> 'amenity' is not null");
+        }
+        Ok(())
     }
-    if slow {
-        eprintln!("faster with a tag, if you want only some features: tags ->> 'amenity' is not null");
-    }
-    Ok(())
 }

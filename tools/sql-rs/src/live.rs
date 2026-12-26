@@ -282,12 +282,16 @@ impl Host for Live {
         }
         out.into_iter().map(|b| b.ok_or_else(|| "a read that didn't come back".to_string())).collect()
     }
+    fn begins(&self) {
+        self.spent.store(0, Relaxed);
+        self.kept.store(0, Relaxed);
+    }
     fn spent(&self) -> Option<(u64, u64)> {
         Some((self.spent.load(Relaxed), self.kept.load(Relaxed)))
     }
 }
 
-fn cache_dir() -> Option<PathBuf> {
+pub fn cache_dir() -> Option<PathBuf> {
     let set = |k: &str| std::env::var_os(k).filter(|v| !v.is_empty()).map(PathBuf::from);
     let base = set("XDG_CACHE_HOME").or_else(|| set("HOME").or_else(|| set("USERPROFILE")).map(|h| h.join(".cache")))?;
     Some(base.join("furfle"))
