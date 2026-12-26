@@ -133,6 +133,7 @@ pub struct Engine {
     sorted: Lately<FewKey, Sorted>,
     names: Once<Names>,
     limited: AtomicBool,
+    stops: AtomicBool,
     pub log: Mutex<Log>,
     /// The last few places asked for in it, and their names.
     called: Mutex<VecDeque<(String, String)>>,
@@ -142,7 +143,7 @@ pub struct Engine {
 
 impl Engine {
     pub fn new(host: Arc<dyn Host>) -> Engine {
-        Engine { host, data: Once::default(), places: Once::default(), outlines: Default::default(), given: Default::default(), kept: Default::default(), scanned: Default::default(), few: Default::default(), sorted: Default::default(), names: Once::default(), limited: AtomicBool::new(false), log: Default::default(), called: Default::default(), arms: Default::default(), near: Default::default() }
+        Engine { host, data: Once::default(), places: Once::default(), outlines: Default::default(), given: Default::default(), kept: Default::default(), scanned: Default::default(), few: Default::default(), sorted: Default::default(), names: Once::default(), limited: AtomicBool::new(false), stops: AtomicBool::new(false), log: Default::default(), called: Default::default(), arms: Default::default(), near: Default::default() }
     }
 
     /// The name index, read at the first asking.
@@ -162,6 +163,7 @@ impl Engine {
         drop(scanned);
         *self.log.lock().unwrap() = Log::default();
         self.limited.store(["limit", "exists"].iter().any(|w| s.contains(w)), Relaxed);
+        self.stops.store(crate::tagsql::stops_early(sql), Relaxed);
         // (The map's index read while SQLite takes the SQL, and beside a place's outline.)
         if ["pois", "junctions", "nearest"].iter().any(|t| s.contains(t)) {
             #[cfg(not(target_arch = "wasm32"))]
@@ -827,7 +829,8 @@ impl crate::vtab::Table for Pois {
 /// The rows of pois asked for, in the cursor: held, gone through, or a few at a time.
 #[allow(clippy::too_many_arguments)]
 fn read(e: &'static Engine, c: &mut Cursor, each: Vec<(Vec<Tag>, Option<String>)>, by: Option<By>, limit: Option<usize>, bbox: Option<[f64; 4]>, (place, reach): (Option<String>, Option<String>), (id, name): (Option<Vec<String>>, Option<String>)) -> Res<()> {
-    if (limit.is_some() || by.is_some() && e.limited()) && reach.is_none() && id.is_none() && name.is_none() {
+    // (A limit SQLite didn't say, as not all its conditions are ones it hands over: length(name) > 3.)
+    if (limit.is_some() || e.stops.load(Relaxed) || by.is_some() && e.limited()) && reach.is_none() && id.is_none() && name.is_none() {
         if let Some(f) = e.few(&each, bbox, &place, by, limit)? {
             c.few = Some(f.clone());
             c.more = f.lock().unwrap().at(e, 0)?;
