@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //! The build's head columns (js/goblin/columns.js): each tile's values of a key, all the tiles'
 //! side by side. Which parts of which tiles may have a tag, without reading each one's head.
+use std::borrow::Cow;
 use crate::tiles::Tag;
 use crate::{host::Want, Res};
 use serde::Deserialize;
@@ -203,8 +204,32 @@ fn lines(raw: &[u8], mut each: impl FnMut(Item)) -> Res<()> {
     }
     Ok(())
 }
-/// A head's list of its huge shapes.
+/// A head's list of its huge shapes: [type, id, kind, where, length, its tags, its box] each,
+/// the last two (most of its bytes) read past.
 pub fn shapes(raw: &[u8]) -> Res<Vec<Huge>> {
-    Ok(serde_json::from_slice::<Vec<Vec<Value>>>(raw).map_err(|e| format!("a tile's huge shapes: {e}"))?.into_iter()
-        .filter_map(|b| Some((["n", "w", "r"].iter().position(|t| Some(*t) == b[0].as_str()).unwrap_or(0) as u8, b[1].as_i64()?, b[2].as_str()?.into(), b[3].as_i64().unwrap_or(0), b[4].as_u64()? as usize))).collect())
+    let list: Vec<One> = serde_json::from_slice(raw).map_err(|e| format!("a tile's huge shapes: {e}"))?;
+    Ok(list.into_iter().map(|b| b.0).collect())
+}
+struct One(Huge);
+impl<'de> Deserialize<'de> for One {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<One, D::Error> {
+        struct V;
+        impl<'de> serde::de::Visitor<'de> for V {
+            type Value = One;
+            fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+                f.write_str("a huge shape")
+            }
+            fn visit_seq<A: serde::de::SeqAccess<'de>>(self, mut a: A) -> Result<One, A::Error> {
+                let short = || serde::de::Error::custom("a huge shape cut short");
+                let t: Cow<str> = a.next_element()?.ok_or_else(short)?;
+                let id = a.next_element()?.ok_or_else(short)?;
+                let kind = a.next_element()?.ok_or_else(short)?;
+                let at: Option<i64> = a.next_element()?.ok_or_else(short)?;
+                let len = a.next_element()?.ok_or_else(short)?;
+                while a.next_element::<serde::de::IgnoredAny>()?.is_some() {}
+                Ok(One((["n", "w", "r"].iter().position(|x| *x == t).unwrap_or(0) as u8, id, kind, at.unwrap_or(0), len)))
+            }
+        }
+        d.deserialize_seq(V)
+    }
 }
