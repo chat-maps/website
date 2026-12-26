@@ -127,6 +127,11 @@ pub unsafe fn with_number(info: *mut ffi::sqlite3_index_info, i: usize) -> bool 
     let mut v = std::ptr::null_mut();
     ffi::sqlite3_vtab_rhs_value(info, i as c_int, &mut v) == ffi::SQLITE_OK && matches!(ffi::sqlite3_value_type(v), ffi::SQLITE_INTEGER | ffi::SQLITE_FLOAT)
 }
+/// Whether condition `i` is with something of another table's, or a parameter: not known yet.
+pub unsafe fn unsaid(info: *mut ffi::sqlite3_index_info, i: usize) -> bool {
+    let mut v = std::ptr::null_mut();
+    ffi::sqlite3_vtab_rhs_value(info, i as c_int, &mut v) != ffi::SQLITE_OK
+}
 /// Which way a condition bounds a number: (at least, at most).
 pub fn bounds(op: c_int) -> (bool, bool) {
     let is = |a: u32, b: u32| op == a as c_int || op == b as c_int;

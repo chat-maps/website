@@ -7,7 +7,7 @@
 //!   json_extract(shape, '$.type')                  as  shape_type(_shape_bin)
 //! SQLite says which columns a query reads, not what for: hence by its text, and only where that
 //! tags or shape can be nothing but pois' own. Any other is left as it is.
-use crate::tagsql::{is_name, is_word, tag_value, tokens, unquote, Token, K};
+use crate::tagsql::{conditions, is_name, is_word, tag_value, tokens, unquote, Token, K};
 
 /// How many _t columns there are.
 pub const KEYS: usize = 8;
@@ -23,6 +23,8 @@ const BEFORE: &[&str] = &["select", "distinct", "all", "where", "on", "and", "or
 
 struct Source {
     pois: bool,
+    /// What it's of, in lower case (none: a select's).
+    table: String,
     name: String,
 }
 struct Query<'a> {
@@ -36,7 +38,41 @@ fn bare(k: &Token) -> String {
 fn op(k: Option<&Token>, s: &str) -> bool {
     k.is_some_and(|k| k.t == K::Op && k.s == s)
 }
-impl Query<'_> {
+impl<'a> Query<'a> {
+    /// None: a bracket shut that wasn't open.
+    fn of(sql: &'a str) -> Option<Query<'a>> {
+        let ks = tokens(sql);
+        let (mut up, mut open) = (Vec::with_capacity(ks.len()), Vec::new());
+        for (i, k) in ks.iter().enumerate() {
+            // (A bracket's ( and ) are in the one round it.)
+            if op(Some(k), ")") {
+                open.pop()?;
+            }
+            up.push(open.last().copied());
+            if op(Some(k), "(") {
+                open.push(i);
+            }
+        }
+        Some(Query { ks, up })
+    }
+    /// The table a geom is of (its tokens: geom, or p.geom), and whether it's its own select's, not
+    /// one round that. None: not sure.
+    fn table_of(&self, from: usize, to: usize) -> Option<(String, bool)> {
+        let (mut bracket, mut at) = self.select_of(from);
+        if from == to {
+            let mut s = self.sources(bracket, at)?;
+            return (s.len() == 1).then(|| (s.remove(0).table, true));
+        }
+        let (name, mut own) = (bare(&self.ks[from]), true);
+        loop {
+            let mut named: Vec<Source> = self.sources(bracket, at)?.into_iter().filter(|s| s.name == name).collect();
+            if !named.is_empty() {
+                return (named.len() == 1).then(|| (named.remove(0).table, own));
+            }
+            (bracket, at) = self.select_of(bracket?);
+            own = false;
+        }
+    }
     /// The bracket of the select a token is in (None: it's in none), and the token, or the bracket
     /// that it's in, straight in that.
     fn select_of(&self, mut i: usize) -> (Option<usize>, usize) {
@@ -69,7 +105,7 @@ impl Query<'_> {
             }
             // (A bracket: its ( and ) are straight in this, what's in it isn't.)
             let mut next = n + 1;
-            let mut source = Source { pois: false, name: String::new() };
+            let mut source = Source { pois: false, table: String::new(), name: String::new() };
             if op(ks.get(list[n]), "(") {
                 if !is_word(ks.get(list[n] + 1), &["select", "with", "values"]) {
                     return None;
@@ -80,12 +116,13 @@ impl Query<'_> {
                 if !is_name(Some(k)) {
                     return None;
                 }
-                source = Source { pois: bare(k) == "pois", name: bare(k) };
+                source = Source { pois: bare(k) == "pois", table: bare(k), name: bare(k) };
                 if op(list.get(n + 1).map(|&i| &ks[i]), ".") {
-                    source = Source { pois: false, name: bare(ks.get(*list.get(n + 2)?)?) };
+                    source = Source { pois: false, table: String::new(), name: bare(ks.get(*list.get(n + 2)?)?) };
                     next = n + 3;
                 } else if op(list.get(n + 1).map(|&i| &ks[i]), "(") {
                     source.pois = false;
+                    source.table.clear();
                     next = n + 3;
                 }
             }
@@ -118,26 +155,56 @@ impl Query<'_> {
     }
 }
 
+/// The tables whose geom is a point, or none; and those of them that within() is handed to.
+const POINTS: &[&str] = &["pois", "junctions", "names", "addresses", "crossings"];
+const TAKES: &[&str] = &["pois", "junctions"];
+/// Each dwithin(a.geom, b.geom, 100) that a where or an on asks, with a circle round the one that
+/// the other is in, a little wider: a join reads what's near, and dwithin still says (#1211).
+pub fn near_as_circle(sql: &str) -> Option<String> {
+    let q = Query::of(sql)?;
+    let ks = &q.ks;
+    // (Something else called one of those.)
+    if ks.iter().enumerate().any(|(i, k)| is_name(Some(k)) && POINTS.contains(&&*bare(k)) && is_word(ks.get(i + 1), &["as"]) && (op(ks.get(i + 2), "(") || is_word(ks.get(i + 2), &["not", "materialized"]))) {
+        return None;
+    }
+    let (mut out, mut done) = (String::new(), 0);
+    for (a, b, _) in conditions(ks) {
+        let geom = |i: usize| {
+            let to = if op(ks.get(i + 1), ".") { i + 2 } else { i };
+            let k = ks.get(to).filter(|k| is_name(Some(k)) && bare(k) == "geom")?;
+            Some((&sql[ks[i].at..k.end], q.table_of(i, to)?, to + 1))
+        };
+        let near = (|| {
+            if !is_word(ks.get(a), &["dwithin"]) || !op(ks.get(a + 1), "(") {
+                return None;
+            }
+            let (x, (of_x, own_x), i) = geom(a + 2)?;
+            let (y, (of_y, own_y), j) = geom(i + 1).filter(|_| op(ks.get(i), ","))?;
+            let m = ks.get(j + 1).filter(|m| op(ks.get(j), ",") && matches!(m.t, K::Num | K::Param) && op(ks.get(j + 2), ")") && j + 3 == b)?;
+            if x == y || !POINTS.contains(&&*of_x) || !POINTS.contains(&&*of_y) {
+                return None;
+            }
+            let round = |x: &str, y: &str| format!("within({y}, around({x}, {} * 1.001 + 1)) and ", m.s);
+            let each = [(of_y, own_y, round(x, y)), (of_x, own_x, round(y, x))];
+            Some(each.into_iter().filter(|(of, own, _)| *own && TAKES.contains(&&**of)).map(|e| e.2).collect::<String>())
+        })();
+        if let Some(near) = near.filter(|n| !n.is_empty()) {
+            out += &sql[done..ks[a].at];
+            out += &near;
+            done = ks[a].at;
+        }
+    }
+    (!out.is_empty()).then(|| out + &sql[done..])
+}
+
 /// The SQL with those of pois' (as above) of its hidden columns, and the keys its _t columns are
 /// of. None: there are none, or it's a query this can't be sure of.
 pub fn hidden(sql: &str) -> Option<(String, Vec<String>)> {
-    let ks = tokens(sql);
     // (What it makes, a view say, is read again by another query, whose keys are others.)
-    if !is_word(ks.first(), &["select", "with", "values"]) {
+    if !is_word(tokens(sql).first(), &["select", "with", "values"]) {
         return None;
     }
-    let (mut up, mut open) = (Vec::with_capacity(ks.len()), Vec::new());
-    for (i, k) in ks.iter().enumerate() {
-        // (A bracket's ( and ) are in the one round it.)
-        if op(Some(k), ")") {
-            open.pop()?;
-        }
-        up.push(open.last().copied());
-        if op(Some(k), "(") {
-            open.push(i);
-        }
-    }
-    let q = Query { ks, up };
+    let q = Query::of(sql)?;
     let ks = &q.ks;
     let col = |k: Option<&Token>, name: &str| k.is_some_and(|k| matches!(k.t, K::Word | K::Ident) && bare(k) == name);
     let odd = ks.iter().enumerate().any(|(i, k)| {
@@ -214,6 +281,33 @@ pub fn hidden(sql: &str) -> Option<(String, Vec<String>)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_join_by_distance_is_of_what_a_circle_has_too() {
+        let (ab, ba) = ("within(b.geom, around(a.geom, 100 * 1.001 + 1)) and ", "within(a.geom, around(b.geom, 100 * 1.001 + 1)) and ");
+        for (q, to) in [
+            ("select 1 from pois a join pois b on ~dwithin(a.geom, b.geom, 100) where a.lat > 1", format!("{ab}{ba}")),
+            ("select 1 from names a, pois b where a.name = 'x' and (~dwithin(a.geom, b.geom, 100))", ab.to_string()),
+            // (Of the inner select's alone.)
+            ("select 1 from pois a where not exists (select 1 from pois b where ~dwithin(a.geom, b.geom, 100))", ab.to_string()),
+            ("select 1 from pois a where exists (select 1 from pois where ~dwithin(a.geom, geom, :m))", "within(geom, around(a.geom, :m * 1.001 + 1)) and ".into()),
+        ] {
+            assert_eq!(near_as_circle(&q.replace('~', "")).unwrap(), q.replace('~', &to), "{q}");
+        }
+        for q in [
+            "select 1 from pois a, pois b where not dwithin(a.geom, b.geom, 100)",
+            "select 1 from pois a, pois b where dwithin(a.geom, b.geom, 100) or a.lat > 1",
+            "select 1 from pois a, pois b where dwithin(a.geom, b.geom, 100) = 0",
+            "select 1 from pois a, pois b where dwithin(a.geom, b.shape, 100)",
+            "select dwithin(a.geom, b.geom, 100) from pois a, pois b",
+            "select 1 from pois a, (select shape as geom from pois) b where dwithin(a.geom, b.geom, 100)",
+            "with names as (select shape as geom from pois) select 1 from names a, pois b where dwithin(a.geom, b.geom, 100)",
+            "select 1 from pois a, pois b where dwithin(a.geom, b.geom, a.lat)",
+            "select 1 from names a, names b where dwithin(a.geom, b.geom, 100)",
+        ] {
+            assert_eq!(near_as_circle(q), None, "{q}");
+        }
+    }
 
     #[test]
     fn a_tags_value_and_a_shapes_numbers_are_asked_of_hidden_columns() {
