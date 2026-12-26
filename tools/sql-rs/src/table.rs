@@ -512,7 +512,7 @@ impl Engine {
     /// Whether a record's shape meets a place; with none, whether its point is in it.
     pub fn reaches(&self, rec: &Rec, huge: Option<&Arc<Vec<Big>>>, at: Pt, place: &Place) -> Res<bool> {
         let left = huge.is_some_and(|h| h.is_empty());
-        let read = self.apart(rec, huge)?;
+        let read = self.apart(rec, huge, usize::MAX)?;
         Ok(match read.as_ref().or(rec.g.as_ref()).or(rec.o.as_ref()).filter(|_| !left) {
             Some(g) => any_of(g).is_some_and(|g| place.meets(&g)),
             None if rec.t == 0 => place.meets(&Any::Point(at)),
@@ -521,21 +521,25 @@ impl Engine {
     }
 
     /// A record's shape kept apart, read now: a huge one, or its outline. None: there's none.
-    fn apart(&self, rec: &Rec, huge: Option<&Arc<Vec<Big>>>) -> Res<Option<Geom>> {
+    fn apart(&self, rec: &Rec, huge: Option<&Arc<Vec<Big>>>, most: usize) -> Res<Option<Geom>> {
         let Some(h) = huge.filter(|h| !h.is_empty()) else { return Ok(None) };
-        match self.data()?.big(h, b'g')? {
-            None if rec.g.is_none() => self.data()?.big(h, b'o'),
+        match self.data()?.big(h, b'g', most)? {
+            None if rec.g.is_none() => self.data()?.big(h, b'o', most),
             g => Ok(g),
         }
     }
     /// A row's shape, read now if it's kept apart. None: it has only a point.
     pub fn shape(&self, r: &Row) -> Res<Option<Shape<'_>>> {
+        self.shape_start(r, usize::MAX)
+    }
+    /// The same, or if it's kept apart no more than its first so many points.
+    fn shape_start(&self, r: &Row, most: usize) -> Res<Option<Shape<'_>>> {
         let rec = r.rec();
         // (One a region's cut hasn't: null.)
         if r.huge.as_ref().is_some_and(|h| h.is_empty()) {
             return Ok(None);
         }
-        if let Some(g) = self.apart(rec, r.huge.as_ref())? {
+        if let Some(g) = self.apart(rec, r.huge.as_ref(), most)? {
             return Ok(Some(Shape::Read(Box::new(g))));
         }
         // (A relation the build could make no shape of, as its members don't close: none, its
@@ -591,13 +595,14 @@ impl Engine {
                 return Ok(any_of(&g).map(|g| g.simplify(m - c)));
             }
         }
-        Ok(d.big(&h, b'g')?.and_then(|g| any_of(&g)).map(|g| g.simplify(m)))
+        Ok(d.big(&h, b'g', usize::MAX)?.and_then(|g| any_of(&g)).map(|g| g.simplify(m)))
     }
 
     pub fn size(&self, r: &Row) -> Res<f64> {
         let rec = r.rec();
         let own = r.tile.get(rec, "@size").is_some();
-        if !own && r.huge.is_some() {
+        // (A huge line, by its length: no area, so not read to see.)
+        if !own && r.huge.is_some() && r.tile.get(rec, "@length").is_none() {
             if let Some(s) = self.shape(r)? {
                 if s.geom().is_polygon() {
                     return Ok(crate::jsmath::round(plain(s.geom()).map_or(0.0, |g| geometry_area(&g))));
@@ -1238,12 +1243,12 @@ pub unsafe fn pois_column(e: &Engine, r: &Row, ctx: Ctx, col: c_int) -> Res<()> 
         5 => ffi::sqlite3_result_double(ctx, r.x as f64 / 1e7),
         6 => ffi::sqlite3_result_double(ctx, r.y as f64 / 1e7),
         7 => result_text(ctx, &point_json(r.x, r.y)),
-        8 | HANDED => match e.shape(r)? {
+        // (A point is 6 letters or more: [0,0],)
+        8 | HANDED => match e.shape_start(r, match e.brief.load(Relaxed) { 0 => usize::MAX, most => most / 6 + 1 })? {
             Some(g) => {
                 let mut s = String::new();
                 match e.brief.load(Relaxed) {
                     0 => geojson(&mut s, g.geom()),
-                    // (A point is 6 letters or more: [0,0],)
                     most => geojson(&mut s, starts(g.geom(), most / 6 + 1).as_ref().unwrap_or(g.geom())),
                 }
                 result_text(ctx, &s);

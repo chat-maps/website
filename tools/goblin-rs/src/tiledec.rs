@@ -187,16 +187,22 @@ pub fn decode(bytes: &[u8], keep: &dyn Fn(&[String], &[(u32, Val)]) -> bool) -> 
 }
 /// The same; shapes: whether to make them (else a record is its id, tags and links).
 pub fn decode_as(bytes: &[u8], keep: &dyn Fn(&[String], &[(u32, Val)]) -> bool, shapes: bool) -> Tile {
-    read(bytes, keep, shapes, None)
+    read(bytes, keep, shapes, None, usize::MAX)
 }
 /// A tile of one record, by its type and id: the others read past, their tags and shapes not
 /// made. (Its strings: "" but the record's own.) No records: it isn't there.
 /// (Read for tools/sql-rs alone.)
 #[cfg(feature = "one-query")]
 pub fn one(bytes: &[u8], t: u8, id: i64) -> Tile {
-    read(bytes, &|_, _| true, true, Some((t, id)))
+    read(bytes, &|_, _| true, true, Some((t, id)), usize::MAX)
 }
-fn read(bytes: &[u8], keep: &dyn Fn(&[String], &[(u32, Val)]) -> bool, shapes: bool, only: Option<(u8, i64)>) -> Tile {
+/// A tile's first record's shape, or only its first so many points, and no more read than that.
+/// (Read for tools/sql-rs alone.)
+#[cfg(any(test, feature = "one-query"))]
+pub fn first_shape(bytes: &[u8], most: usize) -> Option<Geom> {
+    read(bytes, &|_, _| true, true, None, most).recs.into_iter().next().and_then(|r| r.g)
+}
+fn read(bytes: &[u8], keep: &dyn Fn(&[String], &[(u32, Val)]) -> bool, shapes: bool, only: Option<(u8, i64)>, most: usize) -> Tile {
     let mut h = Rd { b: bytes, p: 0 };
     let head = h.u8();
     assert!(head & KEYSETS == 0, "goblin: a tile in key sets: no build since #786 writes them (#785)");
@@ -286,11 +292,17 @@ fn read(bytes: &[u8], keep: &dyn Fn(&[String], &[(u32, Val)]) -> bool, shapes: b
             }
         }
         let skipping = past || !keep(&strings, &tags);
-        let mut c = Coords { coords: &mut coords, shape: &mut shape, cx: &mut cx, cy: &mut cy, px: &mut px, py: &mut py, first: false, skipping: skipping || !shapes };
+        let mut c = Coords { coords: &mut coords, shape: &mut shape, cx: &mut cx, cy: &mut cy, px: &mut px, py: &mut py, first: false, skipping: skipping || !shapes, left: usize::MAX };
         let mut rec = Rec { t: t as u8, id: last_id[t], tags: Vec::new(), p: None, g: None, o: None, b: None, ca: None, #[cfg(feature = "one-query")] links: Links::default() };
         if f & 32 != 0 {
             c.first = true;
+            c.left = most;
             rec.g = c.geom();
+            // (All that's wanted: the rest isn't read, nor anything after it.)
+            if c.left == 0 {
+                recs.push(rec);
+                return Tile { strings, recs };
+            }
         } else {
             px += pts.sv();
             py += pts.sv();
@@ -319,7 +331,7 @@ fn read(bytes: &[u8], keep: &dyn Fn(&[String], &[(u32, Val)]) -> bool, shapes: b
             }
         }
         if f & 64 != 0 {
-            let mut c = Coords { coords: &mut coords, shape: &mut shape, cx: &mut cx, cy: &mut cy, px: &mut px, py: &mut py, first: false, skipping: skipping || !shapes };
+            let mut c = Coords { coords: &mut coords, shape: &mut shape, cx: &mut cx, cy: &mut cy, px: &mut px, py: &mut py, first: false, skipping: skipping || !shapes, left: usize::MAX };
             rec.o = c.geom();
         }
         if f & 128 != 0 {
@@ -387,6 +399,8 @@ struct Coords<'a, 'b> {
     py: &'a mut i64,
     first: bool,
     skipping: bool,
+    /// How many more points are wanted (first_shape): once there are none, what's made is all there'll be.
+    left: usize,
 }
 
 impl Coords<'_, '_> {
@@ -431,6 +445,8 @@ impl Coords<'_, '_> {
                 square_corners(f, angle, &d, STEP)
             };
         }
+        let k = k.min(self.left);
+        self.left -= k;
         let mut c = Vec::with_capacity(if self.skipping { 0 } else if closed { k + 1 } else { k });
         for _ in 0..k {
             let p = self.coord();
@@ -438,7 +454,7 @@ impl Coords<'_, '_> {
                 c.push(p);
             }
         }
-        if closed && !self.skipping {
+        if closed && !self.skipping && k > 0 {
             c.push(c[0]);
         }
         c
@@ -450,15 +466,15 @@ impl Coords<'_, '_> {
             1 | 3 => Geom::Line(ty, self.line()),
             2 | 4 => {
                 let k = self.shape.uv();
-                Geom::Lines(ty, (0..k).map(|_| self.line()).collect())
+                Geom::Lines(ty, (0..k).map_while(|_| (self.left > 0).then(|| self.line())).collect())
             }
             5 => {
                 let k = self.shape.uv();
-                Geom::Polygons((0..k).map(|_| { let j = self.shape.uv(); (0..j).map(|_| self.line()).collect() }).collect())
+                Geom::Polygons((0..k).map_while(|_| (self.left > 0).then(|| { let j = self.shape.uv(); (0..j).map_while(|_| (self.left > 0).then(|| self.line())).collect() })).collect())
             }
             6 => {
                 let k = self.shape.uv();
-                Geom::Collection((0..k).filter_map(|_| self.geom()).collect())
+                Geom::Collection((0..k).map_while(|_| (self.left > 0).then(|| self.geom())).flatten().collect())
             }
             _ => panic!("goblin: geometry type {ty}"),
         };
@@ -574,7 +590,7 @@ pub fn ids(bytes: &[u8], all: bool, keep: &dyn Fn(&[String], &[(u32, Val)]) -> b
                 rec.p = Some(from_cell(px, py));
                 rec.b = bx.map(|b| { let ([w, s], [e, n]) = (from_cell(b[0], b[1]), from_cell(b[2], b[3])); [w, s, e, n] });
             }
-            let mut c = Coords { coords: &mut coords, shape: &mut shape, cx: &mut cx, cy: &mut cy, px: &mut x, py: &mut y, first: f & 32 != 0, skipping: false };
+            let mut c = Coords { coords: &mut coords, shape: &mut shape, cx: &mut cx, cy: &mut cy, px: &mut x, py: &mut y, first: f & 32 != 0, skipping: false, left: usize::MAX };
             if f & 32 != 0 {
                 rec.g = c.geom();
             }
@@ -737,6 +753,32 @@ mod tests {
 
     fn bytes(h: &str) -> Vec<u8> {
         (0..h.len()).step_by(2).map(|i| u8::from_str_radix(&h[i..i + 2], 16).unwrap()).collect()
+    }
+
+    #[test]
+    fn a_shape_begun_has_its_first_points() {
+        use crate::geometry::Geom as G;
+        let line = |n: usize, x: f64| (0..n).map(|i| grid([x + i as f64 / 1e3, 43.0 + (i * i % 7) as f64 / 1e3])).collect::<Vec<Pt>>();
+        let ring = |n: usize, x: f64| { let mut l = line(n, x); l.push(l[0]); l };
+        let points = |g: &Geom| -> Vec<Pt> {
+            match g {
+                Geom::Line(_, l) => l.clone(),
+                Geom::Lines(_, l) => l.concat(),
+                Geom::Polygons(l) => l.concat().concat(),
+                _ => panic!("another type"),
+            }
+        };
+        for g in [G::LineString(line(90, 1.0)), G::MultiLineString(vec![line(3, 1.0), line(50, 2.0), line(9, 3.0)]), G::Polygon(vec![ring(40, 1.0), ring(5, 2.0)]), G::MultiPolygon(vec![vec![ring(4, 1.0), ring(6, 2.0)], vec![ring(30, 3.0)]])] {
+            let rec = crate::codec::Rec { t: 1, id: 5, tags: Vec::new(), p: None, b: None, tl: 0, pt: None, wz: None, ca: None, cl: None, g: Some(g), o: None, m: None, sq: None, pa: None, j: None };
+            let b = crate::codec::encode(&[&rec]);
+            let whole = points(&first_shape(&b, usize::MAX).unwrap());
+            assert_eq!(whole, points(decode(&b, &|_, _| true).recs[0].g.as_ref().unwrap()));
+            for most in 1..whole.len() + 3 {
+                let some = points(&first_shape(&b, most).unwrap());
+                let n = most.min(whole.len());
+                assert!(some.len() >= n && some.len() <= (n + 1).min(whole.len()) && some[..n] == whole[..n], "{most}: {} of {}", some.len(), whole.len());
+            }
+        }
     }
 
     // Version 11 (goblin-13), test/goblin-grid.test.mjs's bytes: points from cells, a square
