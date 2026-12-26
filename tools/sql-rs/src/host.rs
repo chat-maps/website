@@ -38,6 +38,10 @@ impl<T> Once<T> {
     pub fn has(&self) -> bool {
         self.0.get().is_some()
     }
+    /// It, if it's been read.
+    pub fn had(&self) -> Option<&T> {
+        self.0.get()
+    }
     pub fn get(&self, make: impl FnOnce() -> Res<T>) -> Res<&T> {
         if let Some(v) = self.0.get() {
             return Ok(v);

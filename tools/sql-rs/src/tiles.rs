@@ -618,6 +618,11 @@ impl Data {
         let got = self.unpacked_of("kinds", &self.kinds_root()?.starts, &list)?;
         dirs.par_iter().zip(got).map(|(r, raw)| r.under(&raw, tags, kinds, area)).collect()
     }
+    /// Whether the by-kind copy (and so the tag index) has every feature with a tag. (By what's
+    /// been read of it: if none has, true.)
+    pub fn copy_has(&self, t: &Tag) -> bool {
+        self.root.had().is_none_or(|r| r.has_all(t, &self.themes, &self.kind_keys))
+    }
     /// The rows of the copy's blocks (where each is, and its huge shapes).
     pub fn blocks_rows(&self, blocks: &[((u64, u64), &Value)], tags: &[Tag], area: &Area, points: &[f64; 4]) -> Res<Vec<Vec<Row>>> {
         let list: Vec<_> = blocks.iter().map(|b| b.0).collect();
@@ -671,7 +676,7 @@ impl Data {
         }
         let list = |l: Vec<Left>| Ok(Some((VecDeque::from(l), Vec::new())));
         if !tags.is_empty() {
-            if self.kinds.is_none() || self.tiles_in(area)? <= TILES_MOST {
+            if self.kinds.is_none() || by.is_none() && self.tiles_in(area)? <= TILES_MOST {
                 return Ok(None);
             }
             let root = self.kinds_root()?;
