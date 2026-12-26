@@ -2,11 +2,12 @@
 //! The edits table (#1188): each OSM object's last edit (seconds) and version, by type and id,
 //! for the build's metadata (#1171), which its GOB hasn't got.
 //!
-//!   goblin-rs edits base OUT INDEX < planet.osm.pbf     the weekly base, from OSM's planet PBF
+//!   goblin-rs edits base OUT INDEX [URL] < planet.osm.pbf   the weekly base, from OSM's planet PBF
+//!                                                       (URL: fetched, AT_ONCE range requests at a time)
 //!   goblin-rs edits overlay OUT DIFF.osc.gz...          what OSM's hourly diffs change, in order
 //!   goblin-rs edits get FILE[,OVERLAY] n1 w2 r3         an object's entry: the overlay's first
 //!
-//! base reads the PBF as a stream (nothing stored: a GitHub runner can), keeping every way and
+//! base reads the PBF as a stream (nothing stored: a GitHub runner can), from stdin or URL, keeping every way and
 //! relation and the nodes with tags (no record is an untagged node: Ontario's 4.0 million node
 //! records all have tags). INDEX: its index.json: the PBF's replication timestamp and sequence,
 //! the counts.
@@ -299,11 +300,131 @@ pub fn read_osc<R: BufRead>(r: R, mut each: impl FnMut(Entry)) -> Result<(), Str
     }
 }
 
+/// A file over HTTPS, read in order from several range requests at once (AT_ONCE, default 6;
+/// CHUNK bytes each, tried 8 times). One connection to the planet's mirror fell from 27 MB/s to
+/// 3 MB/s part way; six gave ~150 MB/s. Its redirect is followed once, first (planet.openstreetmap.org
+/// sends it to a mirror). At most 2 * AT_ONCE pieces held in memory.
+pub struct Ranges {
+    held: std::sync::Arc<(std::sync::Mutex<RangeState>, std::sync::Condvar)>,
+    cur: Vec<u8>,
+    at: usize,
+    next: usize,
+    count: usize,
+    pub size: u64,
+    pub url: String,
+}
+#[derive(Default)]
+struct RangeState {
+    done: BTreeMap<usize, Result<Vec<u8>, String>>,
+    taken: usize,
+    read: usize,
+}
+const CHUNK: u64 = 64 << 20;
+
+fn agent() -> ureq::Agent {
+    ureq::AgentBuilder::new().try_proxy_from_env(true).timeout_read(std::time::Duration::from_secs(120)).user_agent("furfle-edits").build()
+}
+
+impl Ranges {
+    pub fn open(url: &str, at_once: usize) -> Result<Ranges, String> {
+        let head = agent().head(url).call().map_err(|e| format!("{url}: {e}"))?;
+        let url = head.get_url().to_string();
+        let size: u64 = head.header("content-length").and_then(|v| v.parse().ok()).ok_or(format!("{url}: no length"))?;
+        let count = size.div_ceil(CHUNK) as usize;
+        let held = std::sync::Arc::new((std::sync::Mutex::new(RangeState::default()), std::sync::Condvar::new()));
+        for _ in 0..at_once.max(1) {
+            let (held, url, agent) = (held.clone(), url.clone(), agent());
+            std::thread::spawn(move || loop {
+                let i = {
+                    let (m, cv) = &*held;
+                    let mut s = m.lock().unwrap();
+                    while s.taken < count && s.taken >= s.read + 2 * at_once.max(1) {
+                        s = cv.wait(s).unwrap();
+                    }
+                    if s.taken >= count {
+                        return;
+                    }
+                    s.taken += 1;
+                    s.taken - 1
+                };
+                let (start, end) = (i as u64 * CHUNK, ((i as u64 + 1) * CHUNK).min(size) - 1);
+                let mut got = Err(String::new());
+                for attempt in 1..=8u64 {
+                    got = (|| {
+                        let r = agent.get(&url).set("Range", &format!("bytes={start}-{end}")).call().map_err(|e| e.to_string())?;
+                        if r.status() != 206 {
+                            return Err(format!("HTTP {}", r.status()));
+                        }
+                        let mut b = Vec::with_capacity((end - start + 1) as usize);
+                        r.into_reader().read_to_end(&mut b).map_err(|e| e.to_string())?;
+                        if b.len() as u64 != end - start + 1 {
+                            return Err(format!("{} bytes, not {}", b.len(), end - start + 1));
+                        }
+                        Ok(b)
+                    })();
+                    match &got {
+                        Ok(_) => break,
+                        Err(e) => {
+                            eprintln!("edits: bytes {start}-{end}: {e}{}", if attempt < 8 { "; again" } else { "" });
+                            std::thread::sleep(std::time::Duration::from_secs(2 * attempt));
+                        }
+                    }
+                }
+                let got = got.map_err(|e| format!("{url}: bytes {start}-{end}: {e}"));
+                let (m, cv) = &*held;
+                m.lock().unwrap().done.insert(i, got);
+                cv.notify_all();
+            });
+        }
+        Ok(Ranges { held, cur: Vec::new(), at: 0, next: 0, count, size, url })
+    }
+}
+impl Read for Ranges {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        if self.at == self.cur.len() {
+            if self.next == self.count {
+                return Ok(0);
+            }
+            let (m, cv) = &*self.held;
+            let mut s = m.lock().unwrap();
+            let got = loop {
+                if let Some(g) = s.done.remove(&self.next) {
+                    break g;
+                }
+                s = cv.wait(s).unwrap();
+            };
+            s.read = self.next + 1;
+            cv.notify_all();
+            drop(s);
+            self.cur = got.map_err(std::io::Error::other)?;
+            self.at = 0;
+            self.next += 1;
+            if self.next % 100 == 1 {
+                eprintln!("edits: {:.1} of {:.1} GB", (self.next - 1) as f64 * CHUNK as f64 / 1e9, self.size as f64 / 1e9);
+            }
+        }
+        let n = buf.len().min(self.cur.len() - self.at);
+        buf[..n].copy_from_slice(&self.cur[self.at..self.at + n]);
+        self.at += n;
+        Ok(n)
+    }
+}
+
 /// The base, from a PBF on stdin: its blocks decoded on every core, their objects written in
 /// the file's order (it's sorted by type, then id: Sort.Type_then_ID).
-fn base(out: &str, index: &str) -> Result<(), String> {
+fn base(out: &str, index: &str, url: Option<&str>) -> Result<(), String> {
     use osmpbf::{BlobDecode, BlobReader, Element};
-    let mut blobs = BlobReader::new(BufReader::with_capacity(1 << 24, std::io::stdin()));
+    let (input, source): (Box<dyn Read + Send>, Option<String>) = match url {
+        Some(u) => {
+            let at_once = std::env::var("AT_ONCE").ok().and_then(|v| v.parse().ok()).unwrap_or(6);
+            let r = Ranges::open(u, at_once)?;
+            eprintln!("edits: {} ({:.1} GB), {at_once} requests at a time", r.url, r.size as f64 / 1e9);
+            let name = u.rsplit('/').next().map(String::from);
+            (Box::new(r), name)
+        }
+        None => (Box::new(std::io::stdin()), None),
+    };
+    let mut blobs = BlobReader::new(BufReader::with_capacity(1 << 24, input));
     let header = blobs.next().ok_or("edits: an empty PBF")?.map_err(|e| e.to_string())?;
     let header = match header.decode().map_err(|e| e.to_string())? {
         BlobDecode::OsmHeader(h) => h,
@@ -397,6 +518,7 @@ fn base(out: &str, index: &str) -> Result<(), String> {
     let counts = writer.join().map_err(|_| "edits: the writer panicked")??;
     let ix = serde_json::json!({
         "format": "edits-1",
+        "source": source,
         "replication": { "timestamp": rep_time.map(|t| format_time(t)), "sequence": rep_seq },
         "nodes": counts[0], "ways": counts[1], "relations": counts[2],
     });
@@ -432,7 +554,7 @@ fn overlay(out: &str, diffs: &[String]) -> Result<(), String> {
 
 pub fn run(args: &[String]) {
     let r = match args.first().map(|s| s.as_str()) {
-        Some("base") if args.len() == 3 => base(&args[1], &args[2]),
+        Some("base") if (3..=4).contains(&args.len()) => base(&args[1], &args[2], args.get(3).map(|s| s.as_str())),
         Some("overlay") if args.len() >= 3 => overlay(&args[1], &args[2..]),
         Some("get") if args.len() >= 3 => (|| {
             let files: Vec<&str> = args[1].split(',').collect();
@@ -453,7 +575,7 @@ pub fn run(args: &[String]) {
             }
             Ok(())
         })(),
-        _ => Err("usage: goblin-rs edits base OUT INDEX < planet.osm.pbf | overlay OUT DIFF.osc.gz... | get FILE[,OVERLAY] n1 w2 r3".into()),
+        _ => Err("usage: goblin-rs edits base OUT INDEX [URL] (or < planet.osm.pbf) | overlay OUT DIFF.osc.gz... | get FILE[,OVERLAY] n1 w2 r3".into()),
     };
     if let Err(e) = r {
         eprintln!("{e}");

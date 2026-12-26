@@ -31,6 +31,8 @@ memmap2 = "0.9"
 # (edits.rs: the planet PBF, and OSM's hourly diffs.)
 osmpbf = { version = "0.3", default-features = false }
 quick-xml = "0.37"
+# (edits base URL: the system's certificates, and HTTPS_PROXY, where there's one.)
+ureq = { version = "2", default-features = false, features = ["tls", "native-certs"] }
 libdeflater = "1.27.1"
 mimalloc = { version = "0.1", default-features = false }
 xxhash-rust = { version = "0.8.21", features = ["xxh32", "xxh3"] }
