@@ -50,3 +50,9 @@ select json_extract(shape, '$.type') t, count(*) from pois where tags ->> 'leisu
 select hull('{"type":"LineString","coordinates":[[0,0],[1,1],[2,2]]}'), hull('{"type":"MultiPoint","coordinates":[[3,4],[3,4]]}'), centroid('{"type":"LineString","coordinates":[[1,2],[1,2]]}'), centroid('{"type":"GeometryCollection","geometries":[{"type":"Point","coordinates":[1.23456789,2]},{"type":"Point","coordinates":[3,4]}]}')
 
 select osm, name from pois where tags ->> 'highway' = 'primary' and within(geom, 'Waterloo, Ontario') and intersects(shape, 'Kitchener')
+
+-- differs: simplify() is new (#1156)
+select osm, simplify(shape, 5), simplify(shape, 50), simplify(p.shape, 400), area(simplify(shape, 20)) from pois p where tags ->> 'leisure' = 'park' and within(geom, 'Kitchener')
+
+-- differs: simplify() is new (#1156)
+select osm, simplify(shape, 300) from pois where tags ->> 'waterway' = 'river' and intersects(shape, 'Kitchener')

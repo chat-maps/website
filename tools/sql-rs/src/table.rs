@@ -13,7 +13,7 @@ use crate::outline;
 use crate::shapes::{list, metres, num, Place, Shape as Any};
 use crate::places::Index as Places;
 use crate::tiledec::{self, Geom, Links};
-use crate::tiles::{plain, Area, Data, Row, Tag, Want};
+use crate::tiles::{Big, plain, Area, Data, Row, Tag, Want};
 use crate::vtab::{binary, bounds, placed, with_number, caught, each_in, result_error, result_said, result_text, take_in, text, Bounds, Ctx, Value, EQ, HAS_TAG, INTERSECTS, WITHIN};
 use crate::junctions::Junctions;
 use crate::named::Which;
@@ -25,7 +25,7 @@ use std::ffi::{c_int, c_void, CStr};
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 use std::sync::{Arc, Mutex, OnceLock};
 
-const SCHEMA: &CStr = c"CREATE TABLE x(name TEXT, osm TEXT, tags TEXT, popularity INTEGER, size_m2 REAL, lon REAL, lat REAL, geom TEXT, shape TEXT, members TEXT, parents TEXT, junctions TEXT, _tag TEXT HIDDEN, _place TEXT HIDDEN, _reach TEXT HIDDEN, _count INTEGER HIDDEN)";
+const SCHEMA: &CStr = c"CREATE TABLE x(name TEXT, osm TEXT, tags TEXT, popularity INTEGER, size_m2 REAL, lon REAL, lat REAL, geom TEXT, shape TEXT, members TEXT, parents TEXT, junctions TEXT, _tag TEXT HIDDEN, _place TEXT HIDDEN, _reach TEXT HIDDEN, _count INTEGER HIDDEN, _shape TEXT HIDDEN)";
 const OSM: c_int = 1;
 const TAGS: c_int = 2;
 const LON: c_int = 5;
@@ -37,6 +37,10 @@ const PLACE: c_int = 13;
 const REACH: c_int = 14;
 /// How many rows it stands for: 1, but in a count (Engine's counts).
 const COUNT: c_int = 15;
+/// Its shape, for simplify() alone: a huge one with a coarse outline not read, but where simplify
+/// finds it (HELD, and its place in Engine's held).
+const HANDED: c_int = 16;
+const HELD: &str = "\u{1}held:";
 /// (An error for lib.rs alone: a count to be asked again as it was written.)
 pub const EACH: &str = "each row of a count is wanted";
 const NEEDS: &str = "pois needs a tag, a box or both: tags ->> 'amenity' = 'cafe', within(geom, 'Kitchener'), lon and lat ranges. Or an id: osm = 'r9940'";
@@ -141,6 +145,7 @@ pub struct Engine {
     pub counts: AtomicBool,
     limited: AtomicBool,
     stops: AtomicBool,
+    held: Mutex<Vec<Arc<Vec<Big>>>>,
     pub log: Mutex<Log>,
     /// The last few places asked for in it, and their names.
     called: Mutex<VecDeque<(String, String)>>,
@@ -150,7 +155,7 @@ pub struct Engine {
 
 impl Engine {
     pub fn new(host: Arc<dyn Host>) -> Engine {
-        Engine { host, data: Once::default(), places: Once::default(), outlines: Default::default(), given: Default::default(), kept: Default::default(), scanned: Default::default(), few: Default::default(), sorted: Default::default(), names: Once::default(), counts: AtomicBool::new(false), limited: AtomicBool::new(false), stops: AtomicBool::new(false), log: Default::default(), called: Default::default(), arms: Default::default(), near: Default::default() }
+        Engine { host, data: Once::default(), places: Once::default(), outlines: Default::default(), given: Default::default(), kept: Default::default(), held: Default::default(), scanned: Default::default(), few: Default::default(), sorted: Default::default(), names: Once::default(), counts: AtomicBool::new(false), limited: AtomicBool::new(false), stops: AtomicBool::new(false), log: Default::default(), called: Default::default(), arms: Default::default(), near: Default::default() }
     }
 
     /// The name index, read at the first asking.
@@ -169,6 +174,7 @@ impl Engine {
         scanned.drain(..old);
         drop(scanned);
         *self.log.lock().unwrap() = Log::default();
+        self.held.lock().unwrap().clear();
         self.limited.store(["limit", "exists"].iter().any(|w| s.contains(w)), Relaxed);
         self.stops.store(crate::tagsql::stops_early(sql), Relaxed);
         // (The map's index read while SQLite takes the SQL, and beside a place's outline.)
@@ -428,11 +434,11 @@ impl Engine {
             if h.is_empty() {
                 return Ok(None);
             }
-            if let Some(g) = self.data()?.big(r, b'g')? {
+            if let Some(g) = self.data()?.big(h, b'g')? {
                 return Ok(Some(Shape::Read(Box::new(g))));
             }
             if rec.g.is_none() {
-                if let Some(g) = self.data()?.big(r, b'o')? {
+                if let Some(g) = self.data()?.big(h, b'o')? {
                     return Ok(Some(Shape::Read(Box::new(g))));
                 }
             }
@@ -441,6 +447,29 @@ impl Engine {
         // point its geom, #1090.)
         let which = if rec.g.is_some() { Some(false) } else { rec.o.as_ref().map(|_| true) };
         Ok(which.map(|o| Shape::Row(r.clone(), o, std::marker::PhantomData)))
+    }
+
+    /// Its shape handed to simplify(), if it's a huge one with a coarse outline: what to call it.
+    fn hold(&self, r: &Row) -> Option<String> {
+        let h = r.huge.as_ref().filter(|h| [b'g', b'c'].iter().all(|k| h.iter().any(|b| b.kind == *k)))?;
+        let mut held = self.held.lock().unwrap();
+        if held.last().is_none_or(|l| !Arc::ptr_eq(l, h)) {
+            held.push(h.clone());
+        }
+        Some(format!("{HELD}{}", held.len() - 1))
+    }
+    /// simplify(): a shape to within so many metres. Of a huge one held: from its coarse outline,
+    /// if that's near enough, its own error off what's left.
+    fn simplify(&self, shape: &str, m: f64) -> Res<Option<Any>> {
+        let Some(i) = shape.strip_prefix(HELD) else { return Ok(Any::parse(shape).map(|g| g.simplify(m))) };
+        let Some(h) = i.parse().ok().and_then(|i: usize| self.held.lock().unwrap().get(i).cloned()) else { return Ok(None) };
+        let d = self.data()?;
+        if d.coarse_metres().is_some_and(|c| m >= c) {
+            if let Some((g, c)) = d.coarse(&h)? {
+                return Ok(any_of(&g).map(|g| g.simplify(m - c)));
+            }
+        }
+        Ok(d.big(&h, b'g')?.and_then(|g| any_of(&g)).map(|g| g.simplify(m)))
     }
 
     pub fn size(&self, r: &Row) -> Res<f64> {
@@ -952,6 +981,12 @@ impl Pois {
 /// A feature's column, by pois' schema.
 pub unsafe fn pois_column(e: &Engine, r: &Row, ctx: Ctx, col: c_int) -> Res<()> {
     let rec = r.rec();
+    if col == HANDED {
+        if let Some(h) = e.hold(r) {
+            result_text(ctx, &h);
+            return Ok(());
+        }
+    }
     match col {
         0 => match r.tile.get(rec, "name").filter(|n| !n.is_empty()) {
             Some(n) => result_text(ctx, &n),
@@ -964,7 +999,7 @@ pub unsafe fn pois_column(e: &Engine, r: &Row, ctx: Ctx, col: c_int) -> Res<()> 
         5 => ffi::sqlite3_result_double(ctx, r.x as f64 / 1e7),
         6 => ffi::sqlite3_result_double(ctx, r.y as f64 / 1e7),
         7 => result_text(ctx, &point_json(r.x, r.y)),
-        8 => match e.shape(r)? {
+        8 | HANDED => match e.shape(r)? {
             Some(g) => {
                 let mut s = String::new();
                 geojson(&mut s, g.geom());
@@ -1083,6 +1118,13 @@ unsafe extern "C" fn hull_fn(ctx: *mut ffi::sqlite3_context, _: c_int, argv: *mu
     let g = shape_at(*argv);
     result(ctx, caught(|| Ok(g.and_then(|g| g.hull()).map(|g| g.json()))));
 }
+unsafe extern "C" fn simplify_fn(ctx: *mut ffi::sqlite3_context, _: c_int, argv: *mut *mut ffi::sqlite3_value) {
+    let e = &*(ffi::sqlite3_user_data(ctx) as *const Engine);
+    let (shape, by) = (text(*argv), *argv.add(1));
+    let Some(shape) = shape.filter(|_| ffi::sqlite3_value_type(by) != ffi::SQLITE_NULL) else { return ffi::sqlite3_result_null(ctx) };
+    let m = ffi::sqlite3_value_double(by);
+    result(ctx, caught(|| Ok(e.simplify(&shape, m)?.map(|g| g.json()))));
+}
 /// A point given to distance() or dwithin(), quickly; else its shape.
 unsafe fn point_at(v: *mut ffi::sqlite3_value) -> Option<Pt> {
     text(v).as_deref().and_then(point_of)
@@ -1180,6 +1222,7 @@ pub fn add(db: &rusqlite::Connection, e: &'static Engine) -> Res<()> {
         let none = std::ptr::null_mut();
         rc |= func(c"centroid", 1, none, centroid_fn);
         rc |= func(c"hull", 1, none, hull_fn);
+        rc |= func(c"simplify", 2, e, simplify_fn);
         rc |= func(c"distance", 2, none, distance_fn);
         rc |= func(c"dwithin", 3, none, distance_fn);
         rc |= func(c"around", 2, none, around_fn);

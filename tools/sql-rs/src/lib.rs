@@ -156,9 +156,14 @@ impl Sql {
         // (_place, pois' and junctions'; _reach, pois'.)
         let [both, col] = [true, false].map(|places| tagsql::tag_eq_as_tag_is(&tagsql::tag_tests_as_tag_col(sql, places)));
         let tries = [both, col, tagsql::tag_eq_as_tag_is(sql), sql.to_string()];
-        let mut st = match tries.iter().find_map(|s| self.0.prepare(s).ok()) {
-            Some(st) => st,
-            None => self.0.prepare(sql).map_err(said)?,
+        // (And simplify(shape, …) as of the hidden _shape: its columns' names as it was written.)
+        let handed = tries.iter().filter_map(|s| Some((tagsql::simplify_as_handed(s)?, s))).find_map(|(to, s)| self.0.prepare(&to).ok().zip(self.0.prepare(s).ok()));
+        let (mut st, named_by) = match handed {
+            Some((st, was)) => (st, Some(was)),
+            None => (match tries.iter().find_map(|s| self.0.prepare(s).ok()) {
+                Some(st) => st,
+                None => self.0.prepare(sql).map_err(said)?,
+            }, None),
         };
         // (Each given a value, by name: one that has none would be null, and find nothing.)
         let named: Vec<String> = (1..=st.parameter_count()).map(|i| st.parameter_name(i).unwrap_or("?").to_string()).collect();
@@ -175,7 +180,7 @@ impl Sql {
         if !missing.is_empty() {
             return Err(format!("no value for {}", missing.join(", ")));
         }
-        let columns: Vec<String> = st.column_names().into_iter().map(String::from).collect();
+        let columns: Vec<String> = named_by.as_ref().unwrap_or(&st).column_names().into_iter().map(String::from).collect();
         let n = columns.len();
         let mut out = Vec::new();
         let mut rows = st.raw_query();

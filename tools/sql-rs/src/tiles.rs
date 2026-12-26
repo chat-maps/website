@@ -67,12 +67,22 @@ struct Index {
     parts: Parts,
     #[serde(default)]
     region: Option<Region>,
+    /// Where the files of huge shapes' coarse outlines start (none: with the tiles), and how far
+    /// an outline may be from its shape.
+    #[serde(default)]
+    outlines: Vec<u64>,
+    #[serde(default)]
+    coarse: Option<Coarse>,
     #[serde(default)]
     nodes: Option<Ids>,
     #[serde(default)]
     ways: Option<Ids>,
     #[serde(default)]
     relations: Option<Ids>,
+}
+#[derive(Deserialize)]
+struct Coarse {
+    metres: f64,
 }
 #[derive(Deserialize)]
 struct Tiles {
@@ -125,9 +135,10 @@ struct Head<'a> {
 struct Probe<'a>(#[serde(borrow)] HashMap<S<'a>, S<'a>>, #[serde(borrow)] Vec<S<'a>>, u32, u64, u64);
 
 pub type Bigs = HashMap<(u8, i64), Arc<Vec<Big>>>;
-/// A huge shape, kept apart from its tile's records: 'g' its shape, 'o' its outline.
+/// A huge shape, kept apart from its tile's records: 'g' its shape, 'o' its outline, 'c' its
+/// coarse one (in the outlines' files, if the build has them).
 pub struct Big {
-    kind: u8,
+    pub kind: u8,
     at: u64,
     len: usize,
 }
@@ -185,13 +196,22 @@ fn once(rows: impl Iterator<Item = Row>) -> Vec<Row> {
     rows.filter(|r| { let r = r.rec(); seen.insert((r.t, r.id)) }).collect()
 }
 /// A by-kind block's huge shapes: [[type, id, kind, where in the tiles' pack, bytes, …], …].
+/// (And of a "g", its coarse outline's: bytes, and from the end of the one before's; or, with
+/// no such step, right after it.)
 fn bigs_of(list: &Value, left: impl Fn(u8, i64) -> bool) -> Bigs {
     let mut out: HashMap<(u8, i64), Vec<Big>> = HashMap::new();
+    let mut next = 0u64;
     for b in list.as_array().into_iter().flatten() {
         let (Some(t), Some(id), Some(kind), Some(at), Some(len)) = (b[0].as_str().and_then(type_of), b[1].as_i64(), b[2].as_str(), b[3].as_u64(), b[4].as_u64()) else { continue };
         let to = out.entry((t, id)).or_default();
-        if kind != "c" && !left(t, id) {
+        let coarse = b[6].as_u64().map(|n| {
+            let from = b[7].as_i64().map_or(at + len, |step| next.wrapping_add_signed(step));
+            next = from + n;
+            Big { kind: b'c', at: from, len: n as usize }
+        });
+        if !left(t, id) {
             to.push(Big { kind: kind.as_bytes()[0], at, len: len as usize });
+            to.extend(coarse);
         }
     }
     out.into_iter().map(|(k, v)| (k, Arc::new(v))).collect()
@@ -352,6 +372,8 @@ pub struct Data {
     /// What the lookups by id have read of a cut's tiles, and what all there is of them takes.
     looked: AtomicU64,
     whole: Once<u64>,
+    outlines: Vec<u64>,
+    coarse: Option<f64>,
 }
 struct Asked {
     tags: Vec<Tag>,
@@ -397,7 +419,7 @@ impl Data {
             (cell, at - len, len)
         }).collect();
         let (kinds, tag_parts) = i.kinds.map_or((None, None), |k| (k.root, k.tags));
-        Ok(Data { host, dicts: Dicts::default(), zoom, file: i.tiles.pieces.file, pieces, starts, kinds, columns: i.columns.and_then(|c| c.columns()), ahead: Default::default(), needs: Default::default(), huge: Default::default(), seen: Default::default(), taken: AtomicU64::new(0), tags: tag_parts, tags_root: Once::default(), region: i.region, themes: i.themes, kind_keys: i.kind_keys, root: Once::default(), lists: Default::default(), asked: Default::default(), ids: [i.nodes, i.ways, i.relations], all: Once::default(), looked: AtomicU64::new(0), whole: Once::default() })
+        Ok(Data { host, dicts: Dicts::default(), zoom, file: i.tiles.pieces.file, pieces, starts, kinds, columns: i.columns.and_then(|c| c.columns()), ahead: Default::default(), needs: Default::default(), huge: Default::default(), seen: Default::default(), taken: AtomicU64::new(0), tags: tag_parts, tags_root: Once::default(), region: i.region, themes: i.themes, kind_keys: i.kind_keys, root: Once::default(), lists: Default::default(), asked: Default::default(), ids: [i.nodes, i.ways, i.relations], all: Once::default(), looked: AtomicU64::new(0), whole: Once::default(), outlines: i.outlines, coarse: i.coarse.map(|c| c.metres) })
     }
 
     /// Whether it's a region's cut without the by-kind copy (one from a build before it).
@@ -932,8 +954,12 @@ impl Data {
         let mut out: HashMap<(u8, i64), Vec<Big>> = HashMap::new();
         for (ty, id, kind, at, len) in list {
             let to = out.entry((ty, id)).or_default();
-            // (Its coarse outline: the map's. And one a region's cut hasn't.)
-            if kind == "c" || self.left(ty, id) {
+            // (One a region's cut hasn't, but for its coarse outline: none.)
+            if self.left(ty, id) {
+                continue;
+            }
+            if kind == "c" && !self.outlines.is_empty() {
+                to.push(Big { kind: b'c', at: at as u64, len });
                 continue;
             }
             // (A negative at: another tile wrote it, from this tile's start.)
@@ -943,18 +969,27 @@ impl Data {
         out.into_iter().map(|(k, v)| (k, Arc::new(v))).collect()
     }
 
-    /// A row's huge shape ('g') or outline ('o'), kept apart: read now. None: it has none.
-    pub fn big(&self, r: &Row, kind: u8) -> Res<Option<Geom>> {
-        let Some(b) = r.huge.iter().flat_map(|h| h.iter()).find(|b| b.kind == kind) else { return Ok(None) };
+    /// Of a row's huge shapes, its shape ('g') or outline ('o'), read now. None: it has none.
+    pub fn big(&self, huge: &[Big], kind: u8) -> Res<Option<Geom>> {
+        let Some(b) = huge.iter().find(|b| b.kind == kind) else { return Ok(None) };
         if let Some(raw) = self.ahead.lock().unwrap().get(&b.at) {
             return first(raw);
         }
         first(&self.unpacked(&[(b.at, b.len as u64)])?[0])
     }
+    /// A huge shape's coarse outline, and how far it may be from it, in metres. None: it has none.
+    pub fn coarse(&self, huge: &[Big]) -> Res<Option<(Geom, f64)>> {
+        let (Some(b), Some(m)) = (huge.iter().find(|b| b.kind == b'c'), self.coarse) else { return Ok(None) };
+        let (stem, starts) = if self.outlines.is_empty() { ("tiles", &self.starts) } else { ("outlines", &self.outlines) };
+        Ok(first(&self.unpacked_of(stem, starts, &[(b.at, b.len as u64)])?[0])?.map(|g| (g, m)))
+    }
+    pub fn coarse_metres(&self) -> Option<f64> {
+        self.coarse
+    }
     /// The rows' huge shapes, all read now, together.
     pub fn bigs_ahead(&self, rows: &[Row]) -> Res<()> {
         let mut had = self.ahead.lock().unwrap();
-        let mut want: Vec<(u64, u64)> = rows.iter().filter_map(|r| r.huge.as_ref()).filter_map(|h| h.iter().find(|b| b.kind == b'g').or(h.first())).filter(|b| !had.contains_key(&b.at)).map(|b| (b.at, b.len as u64)).collect();
+        let mut want: Vec<(u64, u64)> = rows.iter().filter_map(|r| r.huge.as_ref()).filter_map(|h| h.iter().find(|b| b.kind == b'g').or(h.iter().find(|b| b.kind == b'o'))).filter(|b| !had.contains_key(&b.at)).map(|b| (b.at, b.len as u64)).collect();
         want.sort_unstable();
         want.dedup();
         let got = self.unpacked(&want)?;

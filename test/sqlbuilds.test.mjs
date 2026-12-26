@@ -70,6 +70,40 @@ const reads = async (q) => {
   try { return await fresh.query(q, { budget: 100 }); } finally { await fresh.close(); }
 };
 
+// (By its id, by its tag from the by-kind copy, and in a box from its tile.)
+test("simplify: a huge shape from its coarse outline, if that's near enough, its shape not read (#1156)", async () => {
+  const lake = records.find((r) => r.id === 9001), [w, s, e, n] = lake.b, ring = lake.g.coordinates[0];
+  const wheres = ["osm = 'w9001'", "tags ->> 'natural' = 'water'", `name = 'Lake' and lon between ${w} and ${e} and lat between ${s} and ${n}`];
+  const M = 111195, k = Math.cos((s + n) / 2 * Math.PI / 180);
+  // How far the lake's corners are from a ring's sides, at most, in metres.
+  const off = (on) => Math.max(...ring.filter((_, i) => i % 10 === 0).map(([x, y]) => Math.min(...on.slice(1).map(([bx, by], i) => {
+    const [ax, ay] = on[i], [px, py, qx, qy] = [(ax - x) * k * M, (ay - y) * M, (bx - x) * k * M, (by - y) * M], [dx, dy] = [qx - px, qy - py];
+    const t = Math.max(0, Math.min(1, -(px * dx + py * dy) / (dx * dx + dy * dy || 1)));
+    return Math.hypot(px + t * dx, py + t * dy);
+  }))));
+  for (const where of wheres) {
+    const whole = await reads(`select shape from pois where ${where}`), files = [];
+    assert.equal(JSON.parse(whole.rows[0][0]).coordinates[0].length, 4001, where);
+    let was = 4001;
+    for (const m of [20, 298, 299, 600, 5000]) {
+      build.asked.length = 0;
+      const q = await reads(`select simplify(shape, ${m}) as s, simplify(p.shape, ${m}) from pois p where ${where}`);
+      files.push(build.asked.some((f) => /outlines/.test(f)));
+      const got = JSON.parse(q.rows[0][0]).coordinates[0];
+      assert.equal(q.rows[0][0], q.rows[0][1]);
+      assert.deepEqual(q.columns, ["s", `simplify(p.shape, ${m})`]);
+      assert.ok(got.length >= 4 && got.length < 1000 && off(got) <= m + 1, `${where}, ${m}: ${got.length} points, ${off(got)} m off`);
+      assert.deepEqual(got[0], got.at(-1));
+      if (m >= 299) assert.ok(q.bytes < whole.bytes, `${where}, ${m}: ${q.bytes} bytes, the shape's ${whole.bytes}`);
+      was = got.length;
+    }
+    assert.ok(was < 40, `${was} points`);
+    assert.deepEqual(files, [false, false, true, true, true], where);
+    // (0, or less: whole. Null: null.)
+    assert.deepEqual((await reads(`select simplify(shape, 0) = shape, simplify(shape, -1) = shape, simplify(shape, null) from pois where ${where}`)).rows, [[1, 1, null]]);
+  }
+});
+
 test("a rare tag reads less than a common one, and neither a request a block (#757)", async () => {
   const of = (tag) => reads(`select count(*) from pois where has_tag(tags, '${tag}')`);
   const few = await of("toilets:menstrual_products=yes"), many = await of("amenity=toilets");

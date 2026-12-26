@@ -10,6 +10,8 @@ use std::f64::consts::PI;
 
 pub const R: f64 = 6371008.8;
 pub const RAD: f64 = PI / 180.0;
+/// Metres in a degree of latitude.
+const METRES: f64 = R * RAD;
 
 // (jsmath's are for a lon's and lat's angles alone; past those, a circle's.)
 fn sin(x: f64) -> f64 {
@@ -495,6 +497,39 @@ impl Shape {
         })
     }
     /// As GeoJSON.
+    /// It with fewer corners, none of those left out more than `m` metres from the line without
+    /// them (Douglas and Peucker's). Of an area, parts and holes less than that across are left
+    /// out, but never all of it: its biggest part stays, at least a triangle.
+    pub fn simplify(self, m: f64) -> Shape {
+        // (Not above 0, or no number: as it is.)
+        if m.is_nan() || m <= 0.0 {
+            return self;
+        }
+        let small = |r: &[Pt]| {
+            let mut b = [f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY];
+            r.iter().for_each(|p| widen(&mut b, p));
+            let lat = if b[1] <= 0.0 && b[3] >= 0.0 { 0.0 } else { b[1].abs().min(b[3].abs()) };
+            (b[3] - b[1]) * METRES < m && (b[2] - b[0]) * METRES * cos(lat * RAD) < m
+        };
+        let area = |p: Vec<Vec<Pt>>| -> Vec<Vec<Pt>> { p.into_iter().enumerate().filter(|(i, r)| *i == 0 || !small(r)).map(|(_, r)| simpler_ring(&r, m)).collect() };
+        match self {
+            Shape::Line(l) => Shape::Line(simpler(&l, m)),
+            Shape::Lines(l) => Shape::Lines(l.iter().map(|l| simpler(l, m)).collect()),
+            Shape::Polygon(p) => Shape::Polygon(area(p)),
+            Shape::Polygons(ps) => {
+                let mut left: Vec<_> = ps.iter().map(|p| p.first().is_some_and(|r| !small(r))).collect();
+                if !left.contains(&true) {
+                    let size = |p: &Vec<Vec<Pt>>| Shape::Polygon(p[..p.len().min(1)].to_vec()).area();
+                    if let Some(i) = (0..ps.len()).max_by(|&a, &b| size(&ps[a]).total_cmp(&size(&ps[b])).then(b.cmp(&a))) {
+                        left[i] = true;
+                    }
+                }
+                Shape::Polygons(ps.into_iter().zip(left).filter(|p| p.1).map(|p| area(p.0)).collect())
+            }
+            Shape::Many(l) => Shape::Many(l.into_iter().map(|g| g.simplify(m)).collect()),
+            g => g,
+        }
+    }
     pub fn json(&self) -> String {
         let mut out = String::new();
         self.write(&mut out);
@@ -544,6 +579,70 @@ impl Shape {
         each(&mut self);
         self
     }
+}
+
+/// The furthest of the points between two of a line from the straight one between them: how far, in
+/// metres, and which. (Metres at each point's own latitude.)
+fn furthest(l: &[Pt], (a, z): (usize, usize)) -> (f64, usize) {
+    let (mut far, mut at) = (0.0, a);
+    for i in a + 1..z {
+        let [x, y] = l[i];
+        let k = cos(y * RAD);
+        let (ax, ay, bx, by) = ((l[a][0] - x) * k, l[a][1] - y, (l[z][0] - x) * k, l[z][1] - y);
+        let (dx, dy) = (bx - ax, by - ay);
+        let len = dx * dx + dy * dy;
+        let t = if len > 0.0 { (-(ax * dx + ay * dy) / len).clamp(0.0, 1.0) } else { 0.0 };
+        let (px, py) = (ax + t * dx, ay + t * dy);
+        let d = px * px + py * py;
+        if d > far {
+            (far, at) = (d, i);
+        }
+    }
+    (far.sqrt() * METRES, at)
+}
+/// A line's points that stay, its ends among them, and `also`.
+fn stay(l: &[Pt], m: f64, also: Option<usize>) -> Vec<usize> {
+    let end = l.len() - 1;
+    let mut keep = vec![0, end];
+    let mut left = match also {
+        Some(i) => { keep.push(i); vec![(0, i), (i, end)] }
+        None => vec![(0, end)],
+    };
+    while let Some((a, z)) = left.pop() {
+        let (far, i) = furthest(l, (a, z));
+        if far > m {
+            keep.push(i);
+            left.extend([(a, i), (i, z)]);
+        }
+    }
+    keep.sort_unstable();
+    keep
+}
+fn simpler(l: &[Pt], m: f64) -> Vec<Pt> {
+    if l.len() < 3 {
+        return l.to_vec();
+    }
+    stay(l, m, None).into_iter().map(|i| l[i]).collect()
+}
+/// An area's ring: from its first point and the furthest from that, and at least one more.
+fn simpler_ring(l: &[Pt], m: f64) -> Vec<Pt> {
+    if l.len() < 5 {
+        return l.to_vec();
+    }
+    let end = l.len() - 1;
+    let i = furthest(l, (0, end)).1;
+    let mut keep = stay(l, m, Some(i));
+    if keep.len() < 4 {
+        let more = [(0, i), (i, end)].map(|s| furthest(l, s));
+        let (far, j) = if more[1].0 > more[0].0 { more[1] } else { more[0] };
+        // (All on one line: as it is.)
+        if far == 0.0 {
+            return l.to_vec();
+        }
+        keep.push(j);
+        keep.sort_unstable();
+    }
+    keep.into_iter().map(|i| l[i]).collect()
 }
 
 /// A number as JS writes it (JSON.stringify: one that isn't a number, null).
@@ -671,4 +770,47 @@ impl Place {
 fn spread(y: f64, m: f64) -> (f64, f64) {
     let dy = m / (R * RAD);
     (dy / cos(y * RAD).max(0.01), dy)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Metres from a point to the nearest of a shape's lines.
+    fn off(p: &Pt, g: &Shape) -> f64 {
+        Shape::Point(*p).distance(&Shape::Lines(Parts::of(g).all().cloned().collect())).unwrap()
+    }
+    #[test]
+    fn simplified_no_further_than_asked_and_never_gone() {
+        // (A wobbly ring round Lake Superior's middle, a hole in it, and an islet beside it.)
+        let ring = |x: f64, y: f64, r: f64, n: usize| {
+            let mut l: Vec<Pt> = (0..n).map(|i| { let a = i as f64 / n as f64 * 2.0 * PI; let r = r * (1.0 + 0.1 * (a * 7.0).sin() + 0.01 * (a * 97.0).sin()); [x + r * a.cos(), y + r * a.sin()] }).collect();
+            l.push(l[0]);
+            l
+        };
+        let (lake, hole, islet) = (ring(-88.0, 47.7, 1.0, 5000), ring(-88.0, 47.7, 0.1, 500), ring(-86.0, 47.7, 0.001, 50));
+        let all = Shape::Polygons(vec![vec![lake.clone(), hole.clone()], vec![islet.clone()]]);
+        let mut was = usize::MAX;
+        for m in [1.0, 30.0, 300.0, 3000.0, 30000.0, 3e6] {
+            let Shape::Polygons(ps) = all.clone().simplify(m) else { panic!() };
+            let n: usize = ps.iter().flatten().map(Vec::len).sum();
+            assert!(n <= was && ps.iter().flatten().all(|r| r.len() >= 4 && r[0] == r[r.len() - 1]), "{m}: {n} points");
+            was = n;
+            assert_eq!((ps.len(), ps[0].len()), (if m < 200.0 { 2 } else { 1 }, if m < 20000.0 { 2 } else { 1 }), "{m}");
+            let got = Shape::Polygons(ps);
+            for p in &lake {
+                let d = off(p, &got);
+                assert!(d <= m * 1.01, "{m}: a corner {d} off");
+            }
+            assert!(got.area() > 0.0);
+        }
+        // Smaller than asked, all of it: its biggest part's triangle; a line's ends.
+        let Shape::Polygons(ps) = Shape::Polygons(vec![vec![islet.clone()], vec![lake.clone()]]).simplify(1e7) else { panic!() };
+        assert_eq!(ps.iter().map(|p| p[0].len()).collect::<Vec<_>>(), [4]);
+        assert!(matches!(Shape::Line(lake.clone()).simplify(1e7), Shape::Line(l) if l.len() == 2));
+        for m in [0.0, -5.0, f64::NAN] {
+            assert!(matches!(Shape::Line(lake.clone()).simplify(m), Shape::Line(l) if l.len() == 5001));
+        }
+        assert!(matches!(Shape::Many(vec![Shape::Point([1.0, 2.0]), Shape::Line(lake)]).simplify(1000.0), Shape::Many(l) if matches!(&l[..], [Shape::Point(_), Shape::Line(l)] if l.len() < 200)));
+    }
 }
