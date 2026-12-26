@@ -18,12 +18,15 @@ const PLACE_KEYS: [&str; 15] = ["amenity", "shop", "tourism", "leisure", "office
 const LAND: [&str; 8] = ["landuse", "natural", "waterway", "water", "landcover", "barrier", "power", "man_made"];
 
 pub fn theme_of(r: &Rec) -> usize {
+    theme_of_tags(r.t, r.tags.iter().map(|(k, v)| (k.as_str(), v.as_str())))
+}
+pub fn theme_of_tags<'a>(t: u8, tags: impl Iterator<Item = (&'a str, &'a str)>) -> usize {
     // (One look at each tag, for all that's asked of them: themeOf's questions, in its order.)
     let (mut kin, mut building, mut place, mut name, mut pointy, mut road, mut land, mut address) = (false, false, false, false, false, false, false, true);
-    for (k, v) in &r.tags {
-        let (k, some) = (k.as_str(), !v.is_empty());
+    for (k, v) in tags {
+        let some = !v.is_empty();
         match k {
-            "type" => kin |= matches!(v.as_str(), "route" | "route_master" | "boundary" | "network"),
+            "type" => kin |= matches!(v, "route" | "route_master" | "boundary" | "network"),
             "boundary" => kin |= some,
             "building" | "building:part" => building |= some,
             "name" => name |= some,
@@ -34,10 +37,10 @@ pub fn theme_of(r: &Rec) -> usize {
                 land = land || LAND.contains(&k);
             }
         }
-        pointy = pointy || r.t == 0 && POINTY.contains(&v.as_str());
+        pointy = pointy || t == 0 && POINTY.contains(&v);
         address = address && (k.starts_with("addr:") || k == "source");
     }
-    if r.t == 2 && kin {
+    if t == 2 && kin {
         6
     } else if building {
         if place { 0 } else { 1 }

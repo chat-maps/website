@@ -332,6 +332,10 @@ fn on_grid([w, s, e, n]: Box4) -> Box4 {
 }
 
 pub fn bbox_of(g: &Geom) -> [f64; 4] {
+    on_grid(raw_box(g))
+}
+/// The same, its points as they are, not on the grid.
+pub fn raw_box(g: &Geom) -> [f64; 4] {
     fn all(g: &Geom, b: &mut Box4) {
         match g {
             Geom::Point(p) => widen(b, std::slice::from_ref(p)),
@@ -343,7 +347,7 @@ pub fn bbox_of(g: &Geom) -> [f64; 4] {
     }
     let mut b = NO_BOX;
     all(g, &mut b);
-    on_grid(b)
+    b
 }
 
 /// A label point: inside an area (the middle of the widest span of the

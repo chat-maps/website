@@ -449,6 +449,17 @@ pub fn tile_records(src: &str, ext: &str, tip: &str) -> Vec<Rec> {
     raw_records(src, ext, tip).into_iter().map(crate::shared::simplified).collect()
 }
 
+/// tile_records, but only those `want` takes, by their type and tags (recbin.rs decode_some),
+/// each with its place among them all.
+pub fn tile_records_some(src: &str, ext: &str, tip: &str, mut want: impl FnMut(u8, &[(&str, &str)]) -> bool) -> Vec<(usize, Rec)> {
+    let some = if ext.starts_with("rec.") {
+        crate::recbin::decode_some(&read_tile(src, ext, tip), want)
+    } else {
+        raw_records(src, ext, tip).into_iter().enumerate().filter(|(_, r)| want(r.t, &r.tags.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect::<Vec<_>>())).collect()
+    };
+    some.into_iter().map(|(n, r)| (n, crate::shared::simplified(r))).collect()
+}
+
 /// A sidecar tile's records: binary (tileExt rec.zst, the build's: recbin.rs), or JSON.
 pub fn raw_records(src: &str, ext: &str, tip: &str) -> Vec<Rec> {
     let raw = read_tile(src, ext, tip);
@@ -791,6 +802,17 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4]
     Converted { bytes, head: head.len(), chunks: sizes, pieces: piece_bytes.iter().map(|p| p.len()).collect(), blocks, big: at, bounds: Vec::new(), rels: ids_of(2), ids: [ids_of(0), ids_of(1)], kind_weights, key_counts, bigs: entries, head_pre, outlines }
 }
 
+/// js_json, of a list.
+pub fn js_json_list(out: &mut String, a: &[Value]) {
+    out.push('[');
+    for (i, x) in a.iter().enumerate() {
+        if i > 0 {
+            out.push(',');
+        }
+        js_json(out, x);
+    }
+    out.push(']');
+}
 /// A JSON value as JSON.stringify writes what JSON.parse made of it.
 pub fn js_json(out: &mut String, v: &Value) {
     match v {
@@ -802,16 +824,7 @@ pub fn js_json(out: &mut String, v: &Value) {
             _ => json::num(out, n.as_f64().unwrap()),
         },
         Value::String(s) => json::string(out, s),
-        Value::Array(a) => {
-            out.push('[');
-            for (i, x) in a.iter().enumerate() {
-                if i > 0 {
-                    out.push(',');
-                }
-                js_json(out, x);
-            }
-            out.push(']');
-        }
+        Value::Array(a) => js_json_list(out, a),
         Value::Object(o) => {
             out.push('{');
             for (i, k) in json::key_order(o.keys().map(String::as_str)).into_iter().enumerate() {

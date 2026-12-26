@@ -33,9 +33,20 @@ fn f64(out: &mut Vec<u8>, v: f64) {
 
 /// Which scale gives back every value exactly: 0 (1e5), 1 (1e7), 3 (lon, lat pairs on the
 /// tile grid, as whole cells: geometry.rs CELL), or 2 (none: doubles).
-fn scale_of<'a>(values: impl Iterator<Item = &'a f64> + Clone) -> u8 {
-    let v: Vec<f64> = values.clone().copied().collect();
-    if !v.is_empty() && v.len() % 2 == 0 && v.chunks(2).all(|p| { let (x, y) = cell(&[p[0], p[1]]); from_cell(x, y) == [p[0], p[1]] }) {
+fn scale_of<'a>(values: impl Iterator<Item = &'a f64> + Clone, cells: &mut Vec<(i64, i64)>) -> u8 {
+    // (Its cells kept, `cells`, for what writes them.)
+    cells.clear();
+    let mut v = values.clone();
+    let on_grid = loop {
+        let Some(&x) = v.next() else { break !cells.is_empty() };
+        let Some(&y) = v.next() else { break false };
+        let c = cell(&[x, y]);
+        if from_cell(c.0, c.1) != [x, y] {
+            break false;
+        }
+        cells.push(c);
+    };
+    if on_grid {
         return 3;
     }
     for (s, k) in SCALES.iter().enumerate() {
@@ -50,11 +61,11 @@ fn q(v: f64, s: u8) -> i64 {
 }
 
 pub fn nums(out: &mut Vec<u8>, values: &[f64]) {
-    let s = scale_of(values.iter());
+    let mut cells = Vec::new();
+    let s = scale_of(values.iter(), &mut cells);
     out.push(s);
     if s == 3 {
-        for p in values.chunks(2) {
-            let (x, y) = cell(&[p[0], p[1]]);
+        for (x, y) in cells {
             sv(out, x);
             sv(out, y);
         }
@@ -141,7 +152,9 @@ pub fn geom_sq(out: &mut Vec<u8>, g: &Geom, sq: Option<&[Ring]>) {
             (square_points(crate::square::from_eighth(ex, ey), v, k).as_deref() == Some(l)).then_some((ex, ey, k))
         })
         .collect();
-    let s = scale_of(ls.iter().zip(&squares).filter(|(_, q)| q.is_none()).flat_map(|(l, _)| l.iter().flat_map(|p| p.iter())));
+    let mut cells = Vec::new();
+    let s = scale_of(ls.iter().zip(&squares).filter(|(_, q)| q.is_none()).flat_map(|(l, _)| l.iter().flat_map(|p| p.iter())), &mut cells);
+    let mut cells = cells.into_iter();
     out.push(s);
     let (mut px, mut py) = (0i64, 0i64);
     let mut li = 0usize;
@@ -170,7 +183,7 @@ pub fn geom_sq(out: &mut Vec<u8>, g: &Geom, sq: Option<&[Ring]>) {
                 f64(out, p[1]);
                 continue;
             }
-            let (x, y) = if s == 3 { cell(p) } else { (q(p[0], s), q(p[1], s)) };
+            let (x, y) = if s == 3 { cells.next().unwrap() } else { (q(p[0], s), q(p[1], s)) };
             sv(out, x - px);
             sv(out, y - py);
             (px, py) = (x, y);
@@ -489,7 +502,7 @@ fn is_stiff(k: &str, v: &str) -> bool {
     matches!(k, "building" | "building:part") && !v.is_empty()
 }
 
-impl Reader<'_> {
+impl<'a> Reader<'a> {
     /// Past n numbers (uv, sv).
     fn skip(&mut self, n: usize) {
         for _ in 0..n {
@@ -499,7 +512,43 @@ impl Reader<'_> {
             self.i += 1;
         }
     }
-    fn raw(&mut self) -> &[u8] {
+    /// Past a record's fields, those its flags say, from its box on.
+    fn past(&mut self, flags: u64) {
+        let has = |i: usize| flags >> i & 1 == 1; // (FIELDS' order)
+        for (i, n) in [(0, 4), (1, 2)] {
+            if has(i) {
+                if self.byte() == 2 { self.i += 8 * n } else { self.skip(n) }
+            }
+        }
+        self.skip((2..6).filter(|&i| has(i)).count());
+        for i in [6, 7] {
+            if has(i) {
+                self.shape(false, &mut 0, None);
+            }
+        }
+        if has(8) {
+            for _ in 0..self.uv() {
+                self.i += 1;
+                self.skip(1);
+                self.raw();
+            }
+        }
+        if has(9) {
+            for _ in 0..self.uv() {
+                if self.byte() > 1 {
+                    let k = self.uv() as usize;
+                    self.skip(k);
+                }
+            }
+        }
+        for (i, each) in [(10, 1), (11, 2)] {
+            if has(i) {
+                let n = self.uv() as usize;
+                self.skip(each * n);
+            }
+        }
+    }
+    fn raw(&mut self) -> &'a [u8] {
         let n = self.uv() as usize;
         self.i += n;
         &self.b[self.i - n..self.i]
@@ -677,18 +726,31 @@ pub fn shapes(b: &[u8], within: &dyn Fn([(i64, i64); 2]) -> bool, skip: bool, f:
 
 /// Bytes (recbin.mjs encodeRecords's, or Rec::write_bin's) -> the records.
 pub fn decode(b: &[u8]) -> Vec<Rec> {
+    decode_some(b, |_, _| true).into_iter().map(|(_, r)| r).collect()
+}
+/// Those of them `want` takes, by their type and tags, each with its place among them all: the
+/// rest read past.
+pub fn decode_some(b: &[u8], mut want: impl FnMut(u8, &[(&str, &str)]) -> bool) -> Vec<(usize, Rec)> {
     assert!(b.starts_with(MAGIC) || b.starts_with(MAGIC_1), "recbin: not a records file");
     let mut r = Reader { b, i: MAGIC.len(), v2: b.starts_with(MAGIC), squares: Vec::new() };
     let n = r.uv() as usize;
-    let mut out = Vec::with_capacity(n);
-    for _ in 0..n {
+    let mut out = Vec::new();
+    let mut kvs: Vec<(&str, &str)> = Vec::new();
+    for at in 0..n {
         let t = r.byte();
         let id = r.uv() as i64;
         let flags = r.uv();
         let has = |k: &str| flags >> FIELDS.iter().position(|f| *f == k).unwrap() & 1 == 1;
         let tl = r.byte();
         let k = r.uv();
-        let tags = (0..k).map(|_| (r.str(), r.str())).collect();
+        kvs.clear();
+        let text = |b| std::str::from_utf8(b).expect("recbin: a string not UTF-8");
+        kvs.extend((0..k).map(|_| (text(r.raw()), text(r.raw()))));
+        if !want(t, &kvs) {
+            r.past(flags);
+            continue;
+        }
+        let tags = kvs.iter().map(|&(k, v)| (k.to_string(), v.to_string())).collect();
         let mut rec = Rec { t, id, tags, p: None, b: None, tl, pt: None, wz: None, ca: None, cl: None, g: None, o: None, m: None, sq: None, pa: None, j: None };
         if has("b") {
             rec.b = Some(r.nums::<4>());
@@ -754,7 +816,7 @@ pub fn decode(b: &[u8]) -> Vec<Rec> {
             let (mut li, mut lid) = (0u32, 0i64);
             rec.j = Some((0..r.uv()).map(|_| { li += r.uv() as u32; lid += r.sv(); (li, lid as u64) }).collect());
         }
-        out.push(rec);
+        out.push((at, rec));
     }
     assert_eq!(r.i, b.len(), "recbin: more after the records");
     out
@@ -803,6 +865,27 @@ mod tests {
         uv(&mut b, 1);
         write(&mut b, x);
         assert_eq!(a, b);
+    }
+
+    /// Records read past are read past whole: those after them as they are.
+    #[test]
+    fn some_as_all() {
+        let (g, sq) = sample();
+        let line = vec![[-80.123456789, 43.1], [1.0 / 3.0, 43.2]];
+        let on = |c: &[Pt]| c.iter().map(|p| { let (x, y) = cell(p); from_cell(x, y) }).collect::<Vec<_>>();
+        let full = Rec { t: 2, id: 7, tags: vec![("a".into(), "é".into()), ("b".into(), "".into())], p: Some([-80.5, 43.25]), b: Some([-80.12345, 43.1, 0.1 + 0.2, 43.2]), tl: 1, pt: Some(700), wz: Some(14), ca: Some(300), cl: Some(90), g: Some(g), o: Some(Geom::GeometryCollection(vec![Geom::Point(line[0]), Geom::MultiLineString(vec![line.clone(), on(&line)])])), m: Some(vec![(0, 5, "outer".into()), (1, -1, String::new())]), sq: Some(sq), pa: Some(vec![3, 1000]), j: Some(vec![(0, 99), (200, 7)]) };
+        let bare = Rec { t: 0, id: 8, tags: Vec::new(), p: Some(on(&line)[0]), b: Some([1.0, 2.0, 3.0, 4.0]), tl: 0, pt: None, wz: None, ca: None, cl: None, g: None, o: None, m: None, sq: None, pa: None, j: None };
+        let all = [full.clone(), bare.clone(), full, bare];
+        let mut b = MAGIC.to_vec();
+        uv(&mut b, 4);
+        all.iter().for_each(|r| write(&mut b, r));
+        let bytes = |r: &Rec| { let mut o = Vec::new(); write(&mut o, r); o };
+        let every: Vec<Vec<u8>> = decode(&b).iter().map(bytes).collect();
+        for bits in 0..16usize {
+            let mut n = 0;
+            let got = decode_some(&b, |t, tags| { assert_eq!((t, tags.len()), (all[n].t, all[n].tags.len())); n += 1; bits >> (n - 1) & 1 == 1 });
+            assert_eq!(got.iter().map(|(i, r)| (*i, bytes(r))).collect::<Vec<_>>(), (0..4).filter(|i| bits >> i & 1 == 1).map(|i| (i, every[i].clone())).collect::<Vec<_>>());
+        }
     }
 
     /// A building with a square ring, a mostly-square one and a plain one on the grid (and,
