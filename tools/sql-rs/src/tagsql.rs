@@ -98,13 +98,13 @@ pub fn unquote(s: &str) -> String {
     let q = &s[..1];
     s.get(1..s.len() - 1).unwrap_or("").replace(&q.repeat(2), q)
 }
-fn is_word(k: Option<&Token>, ws: &[&str]) -> bool {
+pub fn is_word(k: Option<&Token>, ws: &[&str]) -> bool {
     k.is_some_and(|k| k.t == K::Word && ws.iter().any(|w| w.eq_ignore_ascii_case(k.s)))
 }
 fn is(k: Option<&Token>, s: &str) -> bool {
     k.is_some_and(|k| k.s == s)
 }
-fn is_name(k: Option<&Token>) -> bool {
+pub fn is_name(k: Option<&Token>) -> bool {
     k.is_some_and(|k| matches!(k.t, K::Word | K::Ident))
 }
 fn is_tags(k: Option<&Token>) -> bool {
@@ -179,13 +179,13 @@ fn key_of(s: &str) -> Option<String> {
 }
 
 /// A tag's value as the SQL says it: the token after it, its key, the tags column's tokens.
-struct Value {
-    end: usize,
-    key: Option<String>,
-    from: usize,
-    to: usize,
+pub struct Value {
+    pub end: usize,
+    pub key: Option<String>,
+    pub from: usize,
+    pub to: usize,
 }
-fn tag_value(ks: &[Token], i: usize) -> Option<Value> {
+pub fn tag_value(ks: &[Token], i: usize) -> Option<Value> {
     if is(ks.get(i), "(") {
         let e = tag_value(ks, i + 1)?;
         return is(ks.get(e.end), ")").then(|| Value { end: e.end + 1, ..e });
