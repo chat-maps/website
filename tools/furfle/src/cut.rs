@@ -274,20 +274,23 @@ fn cut(o: Options) -> Res<()> {
     let net = Net::new(url(goblin), url(names))?;
 
     // Where: a box, or a place's outline.
+    let mut called = String::new();
     let (region, place) = match box_said(&o.place) {
         Some(b) => { let b = b?; (Region { bbox: b, boxes: vec![b], outline: None }, None) }
         None => {
             let id = if osm_or_wikidata(&o.place) { o.place.clone() } else { places::Index::open(&net)?.called(&net, &o.place)?.ok_or_else(|| format!("no place called \"{}\"", o.place))?.osm };
-            let (shape, osm, name) = outline::whole(&net, &id)?.ok_or_else(|| format!("{} ({id}) has no outline to cut by: cut a box, west,south,east,north", o.place))?;
+            let (shape, osm, name, within) = outline::whole(&net, &id)?.ok_or_else(|| format!("{} ({id}) has no outline to cut by: cut a box, west,south,east,north", o.place))?;
             let boxes = part_boxes(&shape);
             // (Its polygons each their own, as even-odd two that overlap would be a hole.)
             let each = Shape::Many(polygons(&shape).into_iter().map(|p| Shape::Polygon(p.clone())).collect());
+            // (Which Waterloo: Ontario's, not Belgium's.)
+            called = std::iter::once(name.clone()).chain(within).filter(|n| !n.is_empty()).collect::<Vec<_>>().join(", ");
             (Region { bbox: boxes.iter().fold(NONE, union), boxes, outline: Place::new(each) }, Some((osm, name)))
         }
     };
     let out = o.folder.or_else(|| place.as_ref().map(|p| folder_of(if p.1.is_empty() { &p.0 } else { &p.1 }).into())).ok_or("a box's cut needs a folder: furfle cut west,south,east,north FOLDER")?;
-    if let Some((osm, name)) = &place {
-        eprintln!("{name} ({osm}), to {}", out.display());
+    if let Some((osm, _)) = &place {
+        eprintln!("{called} ({osm}), to {}", out.display());
     }
 
     let mut index = net.json("index.json")?;

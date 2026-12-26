@@ -84,7 +84,7 @@ pub fn keep(to: &Folder, meets: &(dyn Fn(&Box4) -> bool + Sync), say: &(dyn Fn(u
         let mine = &list[list.partition_point(|f| f.0 < s)..list.partition_point(|f| f.0 < s + len)];
         for &(at, n) in mine {
             let f = &raw[(at - s) as usize + 4..(at + n - s) as usize];
-            let (_, osm, _) = Table::feature(f).ok_or_else(|| format!("the boundary file: the outline at {at} doesn't read"))?;
+            let (_, osm, ..) = Table::feature(f).ok_or_else(|| format!("the boundary file: the outline at {at} doesn't read"))?;
             ids.lock().unwrap().insert(osm);
         }
         let k = done.fetch_add(mine.len(), std::sync::atomic::Ordering::Relaxed) + mine.len();
