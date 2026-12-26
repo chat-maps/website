@@ -16,16 +16,15 @@ use std::sync::atomic::{AtomicI32, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
 /// A tile's tagged points and ways: [x, y, key] after each other, the key
-/// type * 1e15 + id (build.mjs pointsOf). `tagged`: has tags left once cleaned.
-pub fn points_of(tile: &Tile, strings: &[Str], tagged: &dyn Fn(&crate::tile::Tags) -> bool) -> Vec<f64> {
+/// type * 1e15 + id (build.mjs pointsOf). `tag`: a key kept once cleaned.
+pub fn points_of(tile: &Tile, strings: &[Str], tag: fn(&str) -> bool) -> Vec<f64> {
     let mut out = Vec::new();
     for i in 0..tile.count() {
         let t = tile.type_of(i);
         if t == RELATION {
             continue;
         }
-        let Some(tags) = tile.tags(i, strings) else { continue };
-        if !tagged(&tags) {
+        if !tile.any_key(i, strings, tag) {
             continue;
         }
         let p = if t == NODE {
@@ -233,7 +232,7 @@ impl Grid {
 
     /// A tile's: points_of's, its ways' points left for when they're looked for (Ways).
     /// LAZY_CHECK=1: each worked out now, and in its cells, or it stops.
-    pub fn of(tile: &Tile, strings: &[Str], tagged: &dyn Fn(&crate::tile::Tags) -> bool) -> Grid {
+    pub fn of(tile: &Tile, strings: &[Str], tag: fn(&str) -> bool) -> Grid {
         static CHECK: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
         let check = *CHECK.get_or_init(|| std::env::var("LAZY_CHECK").is_ok_and(|v| v == "1"));
         let (mut nodes, mut ways) = (Vec::new(), Vec::new());
@@ -242,8 +241,7 @@ impl Grid {
             if t == RELATION {
                 continue;
             }
-            let Some(tags) = tile.tags(i, strings) else { continue };
-            if !tagged(&tags) {
+            if !tile.any_key(i, strings, tag) {
                 continue;
             }
             let key = t as f64 * 1e15 + tile.ids[i] as f64;

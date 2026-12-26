@@ -341,47 +341,9 @@ function objectOf(kv, nums) {
   return t;
 }
 const DEC = new TextDecoder();
-// (A lazy tile's strings, and its sets' tags once made, for those with no numbers: the
-// same object for all their records, as a whole decode has it.)
-class Strings {
-  constructor(bytes, at) { this.bytes = bytes; this.at = at; this.got = new Array(at.length / 2); this.objs = []; }
-  get(i) { return (this.got[i] ??= DEC.decode(this.bytes.subarray(this.at[2 * i], this.at[2 * i + 1]))); }
-  tags(kv, nums) {
-    const t = {};
-    for (let j = 0, k = 0; j < kv.length; j += 2) t[this.get(kv[j])] = kv[j + 1] ? this.get(kv[j + 1] - 1) : nums[k++];
-    return t;
-  }
-}
-/** A record with its tags made only when asked for (decodeTile's lazy). */
-export class Lazy {
-  constructor(t, id, kv, nums, st, si) { this.t = t; this.id = id; this.kv = kv; this.nums = nums; this.st = st; this.si = si; this.own = null; }
-  get tags() { return (this.own ??= this.nums ? this.st.tags(this.kv, this.nums) : (this.st.objs[this.si] ??= this.st.tags(this.kv, null))); }
-  set tags(v) { this.own = v; }
-}
-/** A record's tag (undefined: none), its tags made or not. */
-export function tagOf(r, key) {
-  if (!(r instanceof Lazy) || r.own) return r.tags[key];
-  const { kv, st } = r;
-  for (let j = 0, k = 0; j < kv.length; j += 2) {
-    const v = kv[j + 1];
-    if (st.get(kv[j]) === key) return v ? st.get(v - 1) : r.nums[k];
-    if (!v) k++;
-  }
-  return undefined;
-}
-/** Its tags, or (keys given, its tags not yet made) an object of only those it has. */
-export function tagsFor(r, keys) {
-  if (!keys || !(r instanceof Lazy) || r.own) return r.tags;
-  const t = {};
-  for (const k of keys) { const v = tagOf(r, k); if (v !== undefined) t[k] = v; }
-  return t;
-}
-
 /** A tile's (or chunk's) records. keep(tags, type, id): if given, only the records it
- *  keeps, the others' shapes read past without being made (most of a query's, #344);
- *  with keep.keys, the keys it reads, it's shown only those.
- *  lazy: records as Lazy, their tags made only when asked for (#842). */
-export function decodeTile(bytes, keep = null, { lazy = false } = {}) {
+ *  keeps, the others' shapes read past without being made (most of a query's, #344). */
+export function decodeTile(bytes, keep = null) {
   const reader = (start) => {
     const r = { p: start };
     // (Most are one or two bytes: those read with integer math, the rest as before.)
@@ -401,32 +363,22 @@ export function decodeTile(bytes, keep = null, { lazy = false } = {}) {
   const h = reader(0);
   const head = h.u8(), water = head & WATER, links = head & LINKS;
   if (head & KEYSETS) throw new Error("goblin: a tile in key sets: no build since #786 writes them (#785)");
-  // (Lazy: where each string is, decoded when read.)
-  const nStrings = h.uv();
-  const strings = lazy ? null : new Array(nStrings);
-  const at = lazy ? new Uint32Array(2 * nStrings) : null;
-  for (let i = 0; i < nStrings; i++) {
-    const k = h.uv();
-    if (lazy) { at[2 * i] = h.p; at[2 * i + 1] = h.p + k; } else strings[i] = DEC.decode(bytes.subarray(h.p, h.p + k));
-    h.p += k;
-  }
-  const st = lazy ? new Strings(bytes, at) : null;
-  const str = lazy ? (i) => st.get(i) : (i) => strings[i];
+  const strings = new Array(h.uv());
+  for (let i = 0; i < strings.length; i++) { const k = h.uv(); strings[i] = DEC.decode(bytes.subarray(h.p, h.p + k)); h.p += k; }
   const sets = new Array(h.uv());
   const numbers = new Array(sets.length).fill(0); // (how many values each set leaves to its records)
-  const objs = lazy ? null : new Array(sets.length).fill(null); // (not lazy: a set's tags, made once)
+  const objs = new Array(sets.length).fill(null); // (a set's tags, made once)
   for (let i = 0; i < sets.length; i++) {
     const k = h.uv();
     const kv = new Array(2 * k);
     for (let j = 0; j < k; j++) {
       const key = h.uv(), v = h.uv();
-      kv[2 * j] = lazy ? key : strings[key];
-      kv[2 * j + 1] = lazy ? v : v ? strings[v - 1] : null;
+      kv[2 * j] = strings[key];
+      kv[2 * j + 1] = v ? strings[v - 1] : null;
       if (!v) numbers[i]++;
     }
     sets[i] = kv;
   }
-  const shown = keep?.keys || null;
   const count = h.uv();
   const lengths = STREAMS.map(() => h.uv());
   if (links) h.uv(); // (the links stream's length: it comes last)
@@ -489,17 +441,10 @@ export function decodeTile(bytes, keep = null, { lazy = false } = {}) {
     const si = S.sets.uv(), set = sets[si];
     let nums = null;
     if (numbers[si]) { nums = new Array(numbers[si]); for (let j = 0; j < nums.length; j++) nums[j] = String(vals.uv()); }
-    let r;
-    if (lazy) {
-      r = new Lazy(TYPES[t], id, set, nums, st, si);
-      skipping = !!keep && !keep(tagsFor(r, shown), TYPES[t], id);
-    } else {
-      // (A set with no numbers: one object for all its records.)
-      const tags = nums ? objectOf(set, nums) : (objs[si] ??= objectOf(set, null));
-      skipping = !!keep && !keep(tags, TYPES[t], id);
-      r = { t: TYPES[t], id, tags };
-    }
-    if (skipping) r = SKIPPED;
+    // (A set with no numbers: one object for all its records.)
+    const tags = nums ? objectOf(set, nums) : (objs[si] ??= objectOf(set, null));
+    skipping = !!keep && !keep(tags, TYPES[t], id);
+    const r = skipping ? SKIPPED : { t: TYPES[t], id, tags };
     if (f & 32) {
       w = s = Infinity; e = n = -Infinity; first = true;
       r.g = geom();
@@ -529,7 +474,7 @@ export function decodeTile(bytes, keep = null, { lazy = false } = {}) {
       else {
         const m = new Array(k);
         let last = 0;
-        for (let j = 0; j < k; j++) { const tr = members.uv(); last += members.sv(); m[j] = [TYPES[tr % 3], last, str(Math.floor(tr / 3))]; }
+        for (let j = 0; j < k; j++) { const tr = members.uv(); last += members.sv(); m[j] = [TYPES[tr % 3], last, strings[Math.floor(tr / 3)]]; }
         r.m = m;
       }
     }
@@ -543,7 +488,5 @@ export function decodeTile(bytes, keep = null, { lazy = false } = {}) {
     }
     if (keep) { if (!skipping) out.push(r); } else out[i] = r;
   }
-  // (Kept, how many there were: what share of the chunk they are, for a cache's estimate.)
-  if (keep) Object.defineProperty(out, "of", { value: count });
   return out;
 }

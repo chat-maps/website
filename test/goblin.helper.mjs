@@ -81,16 +81,32 @@ export async function published(dir) {
   run("tilesbin");
   if (index.kinds) run("kindspieces");
 }
+/** A folder's files over HTTP, by ranges: { url, asked (paths), sent (bytes), close }. */
+export async function serving(dir) {
+  const { readFileSync, existsSync } = await import("node:fs");
+  const { createServer } = await import("node:http");
+  const asked = [], serves = { asked, sent: 0 };
+  const server = createServer((req, res) => {
+    const path = new URL(req.url, "http://x").pathname, file = `${dir}${path}`;
+    asked.push(path);
+    if (!existsSync(file)) return res.writeHead(404).end();
+    const all = readFileSync(file), m = /^bytes=(\d+)-(\d+)$/.exec(req.headers.range || "");
+    const part = m ? all.subarray(+m[1], +m[2] + 1) : all;
+    serves.sent += part.length;
+    res.writeHead(m ? 206 : 200, { "content-length": part.length, ...(m && { "content-range": `bytes ${m[1]}-${+m[1] + part.length - 1}/${all.length}` }) }).end(part);
+  });
+  await new Promise((ok) => server.listen(0, "127.0.0.1", ok));
+  return Object.assign(serves, { url: `http://127.0.0.1:${server.address().port}`, close() { server.closeAllConnections(); server.close(); } });
+}
 /** These records (one tile, or several: [{ tip, zoom, bbox, records }]) built, published and
  *  served, for the SQL engine to read as it does the live build: { url, dir, asked (paths),
  *  sent (bytes), close }. kinds: with the by-kind copy; names: with a name index,
  *  { bbox, crossings: [[lon, lat, street, …]] }; qrank: that file's text. */
 export async function served(tiles, { kinds = true, names = false, qrank = null, env = {} } = {}) {
-  const { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync } = await import("node:fs");
+  const { mkdtempSync, mkdirSync, writeFileSync, rmSync } = await import("node:fs");
   const { tmpdir } = await import("node:os");
   const { join } = await import("node:path");
   const { gzipSync } = await import("node:zlib");
-  const { createServer } = await import("node:http");
   const dir = mkdtempSync(join(tmpdir(), "served-")), out = join(dir, "out");
   mkdirSync(join(dir, "src/tiles"), { recursive: true });
   for (const t of tiles) writeFileSync(join(dir, `src/tiles/${t.tip}.json.gz`), gzipSync(JSON.stringify(t.records)));
@@ -103,16 +119,6 @@ export async function served(tiles, { kinds = true, names = false, qrank = null,
   if (names) writeFileSync(join(dir, "crossings.tsv"), names.crossings.map(([x, y, ...streets]) => [xFromLon(x), yFromLat(y), ...streets].join("\t") + "\n").join(""));
   if (names) goblin(["names", out, join(out, "names")], { ...opts, env: { ...opts.env, QRANK: qrank ? join(dir, "qrank.csv") : "none", AREAS: "", CROSSINGS: join(dir, "crossings.tsv"), BBOX: names.bbox.join(",") } });
   else { mkdirSync(join(out, "names")); writeFileSync(join(out, "names/index.json"), "{}"); }
-  const asked = [], build = { asked, sent: 0 };
-  const server = createServer((req, res) => {
-    const path = new URL(req.url, "http://x").pathname, file = join(out, path);
-    asked.push(path);
-    if (!existsSync(file)) return res.writeHead(404).end();
-    const all = readFileSync(file), m = /^bytes=(\d+)-(\d+)$/.exec(req.headers.range || "");
-    const part = m ? all.subarray(+m[1], +m[2] + 1) : all;
-    build.sent += part.length;
-    res.writeHead(m ? 206 : 200, { "content-length": part.length, ...(m && { "content-range": `bytes ${m[1]}-${+m[1] + part.length - 1}/${all.length}` }) }).end(part);
-  });
-  await new Promise((ok) => server.listen(0, "127.0.0.1", ok));
-  return Object.assign(build, { url: `http://127.0.0.1:${server.address().port}`, dir: out, close() { server.closeAllConnections(); server.close(); rmSync(dir, { recursive: true, force: true }); } });
+  const server = await serving(out), { close } = server;
+  return Object.assign(server, { dir: out, close() { close(); rmSync(dir, { recursive: true, force: true }); } });
 }

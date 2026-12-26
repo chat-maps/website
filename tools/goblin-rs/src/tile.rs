@@ -490,6 +490,39 @@ impl Tile {
         let at = self.tags[i];
         (at != NO_TAGS).then(|| read_tag_table(&mut ByteReader::new(&self.bytes, at as usize), g, &self.local))
     }
+    /// Whether any of feature i's keys is one `f` wants: its keys alone read, nothing made.
+    pub fn any_key(&self, i: usize, g: &[Str], f: impl Fn(&str) -> bool) -> bool {
+        let at = self.tags[i];
+        if at == NO_TAGS {
+            return false;
+        }
+        let mut r = ByteReader::new(&self.bytes, at as usize);
+        let tagged = r.varint();
+        let size = tagged - (tagged & 1);
+        let mut used = 0;
+        if tagged & 1 != 0 {
+            let local_size = r.varint() * 2;
+            while used < local_size {
+                let key_bits = r.varint();
+                r.varint();
+                if f(&self.local[(key_bits >> 2) as usize]) {
+                    return true;
+                }
+                used += 6 + (key_bits & 2);
+            }
+        }
+        let mut prev_key = 0u64;
+        while used < size {
+            let key_bits = r.varint() + prev_key;
+            prev_key = key_bits & 0xfffc;
+            r.varint();
+            if f(&g[((key_bits & 0xffff_ffff) >> 2) as usize]) {
+                return true;
+            }
+            used += 4 + (key_bits & 2);
+        }
+        false
+    }
     /// Feature i's values of some keys, each a global string (its place in `g`), as
     /// `tags` would give them, reading no other tag's value: out[j] for keys[j] (None: not set).
     pub fn global_tags(&self, i: usize, g: &[Str], keys: &[u64], out: &mut [Option<Str>]) {

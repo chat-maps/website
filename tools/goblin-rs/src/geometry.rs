@@ -316,22 +316,34 @@ pub fn all_points(g: &Geom, out: &mut Vec<Pt>) {
     }
 }
 
-fn bbox_of_points(pts: &[Pt]) -> [f64; 4] {
-    let (mut w, mut s, mut e, mut n) = (f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY);
+type Box4 = [f64; 4];
+const NO_BOX: Box4 = [f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY];
+fn widen([w, s, e, n]: &mut Box4, pts: &[Pt]) {
     for &[x, y] in pts {
-        if x < w { w = x; }
-        if x > e { e = x; }
-        if y < s { s = y; }
-        if y > n { n = y; }
+        if x < *w { *w = x; }
+        if x > *e { *e = x; }
+        if y < *s { *s = y; }
+        if y > *n { *n = y; }
     }
+}
+fn on_grid([w, s, e, n]: Box4) -> Box4 {
     let ([w, s], [e, n]) = (grid([w, s]), grid([e, n]));
     [w, s, e, n]
 }
 
 pub fn bbox_of(g: &Geom) -> [f64; 4] {
-    let mut pts = Vec::new();
-    all_points(g, &mut pts);
-    bbox_of_points(&pts)
+    fn all(g: &Geom, b: &mut Box4) {
+        match g {
+            Geom::Point(p) => widen(b, std::slice::from_ref(p)),
+            Geom::MultiPoint(l) | Geom::LineString(l) => widen(b, l),
+            Geom::MultiLineString(ls) | Geom::Polygon(ls) => ls.iter().for_each(|l| widen(b, l)),
+            Geom::MultiPolygon(ps) => ps.iter().flatten().for_each(|l| widen(b, l)),
+            Geom::GeometryCollection(gs) => gs.iter().for_each(|g| all(g, b)),
+        }
+    }
+    let mut b = NO_BOX;
+    all(g, &mut b);
+    on_grid(b)
 }
 
 /// A label point: inside an area (the middle of the widest span of the
@@ -353,7 +365,9 @@ pub fn label_point(g: &Geom) -> Pt {
                 outer = p;
             }
         }
-        let [_, s, _, n] = bbox_of_points(&outer.iter().flatten().copied().collect::<Vec<_>>());
+        let mut b = NO_BOX;
+        outer.iter().for_each(|l| widen(&mut b, l));
+        let [_, s, _, n] = on_grid(b);
         let y = (s + n) / 2.0;
         let mut xs = Vec::new();
         for ring in outer {

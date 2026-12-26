@@ -26,7 +26,8 @@
 
 use crate::bytes::{unzigzag, ByteReader};
 use crate::codec::{Rec, Ring};
-use crate::geometry::{cell, Geom, Pt, CELL};
+use crate::geometry::{cell, from_cell, Geom, Pt, CELL};
+use crate::recbin::{Shapes, What};
 use crate::relindex::put;
 use rustc_hash::{FxHashMap, FxHashSet};
 use std::hash::{Hash, Hasher};
@@ -95,11 +96,10 @@ impl Areas {
     fn of(&self, c: Cell) -> u32 {
         self.0[z12(key(c))]
     }
-    /// Whether all of a box ([w, s, e, n], a cell wider each side: near's) is in area `a`:
+    /// Whether all of a box (its corners' cells, a cell wider each side: near's) is in area `a`:
     /// then so are all a record's points in it. (No for a box over more than 8 × 8 zoom-12
     /// tiles: not worth looking.)
-    fn holds(&self, b: &[f64; 4], a: u32) -> bool {
-        let ((w, s), (e, n)) = (cell(&[b[0], b[1]]), cell(&[b[2], b[3]]));
+    fn holds(&self, [(w, s), (e, n)]: [Cell; 2], a: u32) -> bool {
         let (lo, hi) = (key((w - 1, s.min(n) - 1)), key((e + 1, s.max(n) + 1)));
         let ((x0, y0), (x1, y1)) = ((z12(lo) & 4095, z12(lo) >> 12), (z12(hi) & 4095, z12(hi) >> 12));
         x1 >= x0 && y1 >= y0 && x1 - x0 < 8 && y1 - y0 < 8 && (y0..=y1).all(|y| self.0[y << 12 | x0..=y << 12 | x1].iter().all(|&t| t == a))
@@ -117,55 +117,72 @@ enum Run {
     Closed = 2,
 }
 
-/// A record's lines as runs, each in one area.
-fn runs(r: &Rec, m: f64, areas: &Areas, f: &mut dyn FnMut(u32, Run, &[Cell])) {
-    if let Some(p) = r.p.filter(|_| r.g.is_none() && r.t == 0) {
-        let c = cell(&p);
-        f(areas.of(c), Run::Pins, &[c]);
+/// A record's lines as runs, each in one area. (`whole`: the area all of it is in, if known.)
+fn runs(r: &Shapes, m: f64, areas: &Areas, whole: Option<u32>, f: &mut dyn FnMut(u32, Run, &[Cell])) {
+    let of = |c: Cell| whole.unwrap_or_else(|| areas.of(c));
+    if let Some(c) = r.p.filter(|_| r.t == 0) {
+        f(of(c), Run::Pins, &[c]);
     }
-    for (is_g, g) in [(true, &r.g), (false, &r.o)] {
-        let Some(g) = g else { continue };
-        each_line(g, &mut |li, pts, what| {
-            let square = is_g && is_square(r, li);
-            if square {
-                // (Decoded, its corners aren't quite where they were.)
-                pts.iter().for_each(|p| near(p, 0.3, &mut |c| f(areas.of(c), Run::Pins, &[c])));
+    for l in &r.lines {
+        let c = &r.cells[l.from..l.to];
+        if l.square {
+            // (Decoded, its corners aren't quite where they were.)
+            for (i, &(x, y)) in c.iter().enumerate() {
+                let p = l.pts.as_ref().map_or_else(|| from_cell(x, y), |p| p[i]);
+                near(&p, 0.3, &mut |c| f(of(c), Run::Pins, &[c]));
             }
-            let (mut c, closed) = cells(pts);
-            let n = c.len();
-            if n == 0 {
-                return;
-            }
-            let kept = square || stays(r, &c, closed, what, m);
-            let at: Vec<u32> = c.iter().map(|&c| areas.of(c)).collect();
-            if at.iter().all(|a| *a == at[0]) {
-                return f(at[0], if kept { Run::Pins } else if closed { Run::Closed } else { Run::Open }, &c);
-            }
-            let mut at = at;
-            if closed {
-                // (From where it comes into an area.)
-                let s = (0..n).find(|&i| at[i] != at[(i + n - 1) % n]).unwrap();
-                c.rotate_left(s);
-                at.rotate_left(s);
-            }
-            let mut i = 0;
-            while i < n {
-                let j = (i..n).find(|&j| at[j] != at[i]).unwrap_or(n);
-                f(at[i], if kept { Run::Pins } else { Run::Open }, &c[i..j]);
-                i = j;
-            }
-        });
+        }
+        let (c, closed) = unclosed(c);
+        let n = c.len();
+        if n == 0 {
+            continue;
+        }
+        let kept = l.square || stays(r.stiff, c, closed, l.what, m);
+        let a = of(c[0]);
+        if whole.is_some() || c.iter().all(|&c| areas.of(c) == a) {
+            f(a, if kept { Run::Pins } else if closed { Run::Closed } else { Run::Open }, c);
+            continue;
+        }
+        let mut c = c.to_vec();
+        let mut at: Vec<u32> = c.iter().map(|&c| areas.of(c)).collect();
+        if closed {
+            // (From where it comes into an area.)
+            let s = (0..n).find(|&i| at[i] != at[(i + n - 1) % n]).unwrap();
+            c.rotate_left(s);
+            at.rotate_left(s);
+        }
+        let mut i = 0;
+        while i < n {
+            let j = (i..n).find(|&j| at[j] != at[i]).unwrap_or(n);
+            f(at[i], if kept { Run::Pins } else { Run::Open }, &c[i..j]);
+            i = j;
+        }
     }
-    if let (Some(j), Some(l)) = (&r.j, r.g.as_ref().and_then(first_line)) {
-        for p in j.iter().filter_map(|(k, _)| l.get(*k as usize)) {
-            f(areas.of(cell(p)), Run::Pins, &[cell(p)]);
+    if let Some(l) = r.lines.iter().find(|l| l.g && l.li == 0) {
+        for &c in r.j.iter().filter_map(|&k| r.cells[l.from..l.to].get(k as usize)) {
+            f(of(c), Run::Pins, &[c]);
+        }
+    }
+}
+
+/// A sidecar tile's records' shapes, but those kept for their shape alone, each with whether
+/// it's wholly in area `k` (the tile's own); skip: those that are, left out.
+fn shapes(src: &str, ext: &str, tip: &str, areas: &Areas, k: u32, skip: bool, f: &mut dyn FnMut(&Shapes, bool)) {
+    let mut one = |s: &Shapes, mine: bool| if s.t != 1 || s.tagged { f(s, mine) };
+    if ext.starts_with("rec.") {
+        return crate::recbin::shapes(&crate::themed::read_tile(src, ext, tip), &|b| areas.holds(b, k), skip, &mut one);
+    }
+    for r in crate::themed::raw_records(src, ext, tip) {
+        let mine = r.b.is_some_and(|b| areas.holds([cell(&[b[0], b[1]]), cell(&[b[2], b[3]])], k));
+        if !(skip && mine) {
+            one(&Shapes::of(&r), mine);
         }
     }
 }
 
 /// Whether a line (its cells) keeps every point, whatever else is on them.
-fn stays(r: &Rec, c: &[Cell], closed: bool, what: What, m: f64) -> bool {
-    is_stiff(r) || what == What::Points || (closed || what == What::Ring) && {
+fn stays(stiff: bool, c: &[Cell], closed: bool, what: What, m: f64) -> bool {
+    stiff || what == What::Points || (closed || what == What::Ring) && {
         let metre = cell_metres(c[0].1);
         let n = c.len();
         let (mut twice, mut round) = (0i128, 0.0);
@@ -251,7 +268,7 @@ impl Area {
 
 /// A run's points that go, given those that stay whatever (keep), into out: Douglas-Peucker
 /// between those that stay, the same whichever line it's read from.
-fn run_dropped(kind: Run, c: &[Cell], mut keep: Vec<bool>, m: f64, out: &mut Vec<u64>) {
+fn run_dropped(kind: Run, c: &[Cell], keep: &mut [bool], m: f64, out: &mut Vec<u64>) {
     let n = c.len();
     if keep.iter().all(|k| *k) {
         return;
@@ -264,7 +281,7 @@ fn run_dropped(kind: Run, c: &[Cell], mut keep: Vec<bool>, m: f64, out: &mut Vec
     for i in 1..=end {
         if keep[at(i)] || i == end {
             if i > from + 1 {
-                stretch(&(from..=i).map(at).collect::<Vec<_>>(), c, m, &mut keep);
+                stretch((from..=i).map(at).collect(), c, m, keep);
             }
             from = i;
         }
@@ -320,7 +337,7 @@ impl Sorted {
     }
     /// How many points (cells), and the cells whose points go, in order.
     fn dropped(mut self, m: f64) -> (usize, Vec<u64>) {
-        self.pts.sort_unstable_by_key(|p| p.0);
+        by_key(&mut self.pts, &mut Vec::new());
         let mut keep = vec![false; self.cells.len()];
         let mut points = 0;
         for g in self.pts.chunk_by(|a, b| a.0 == b.0) {
@@ -334,7 +351,7 @@ impl Sorted {
         let mut out = Vec::new();
         for &(at, n, kind) in &self.runs {
             let (at, n) = (at as usize, n as usize);
-            run_dropped(kind, &self.cells[at..at + n], keep[at..at + n].to_vec(), m, &mut out);
+            run_dropped(kind, &self.cells[at..at + n], &mut keep[at..at + n], m, &mut out);
         }
         out.sort_unstable();
         out.dedup();
@@ -342,19 +359,58 @@ impl Sorted {
     }
 }
 
+/// Points put in order of their cells (those of one cell, in any): shared out by the
+/// highest bits in which they differ, until few enough to sort. (Twice sort_unstable's speed
+/// on a city's millions, which don't fit in a core's cache.)
+fn by_key(pts: &mut [(u64, u64, u32)], tmp: &mut Vec<(u64, u64, u32)>) {
+    const BITS: u32 = 10;
+    if pts.len() <= 1024 {
+        return pts.sort_unstable_by_key(|p| p.0);
+    }
+    let first = pts[0].0;
+    let differ = 64 - pts.iter().fold(0, |d, p| d | (p.0 ^ first)).leading_zeros();
+    if differ == 0 {
+        return;
+    }
+    let shift = differ.saturating_sub(BITS);
+    let of = |p: &(u64, u64, u32)| (p.0 >> shift) as usize & ((1 << BITS) - 1);
+    let mut ends = [0usize; 1 << BITS];
+    pts.iter().for_each(|p| ends[of(p)] += 1);
+    let mut at = 0;
+    for e in &mut ends {
+        at += std::mem::replace(e, at);
+    }
+    tmp.clear();
+    tmp.extend_from_slice(pts);
+    for p in tmp.iter() {
+        let e = &mut ends[of(p)];
+        pts[*e] = *p;
+        *e += 1;
+    }
+    let mut from = 0;
+    for to in ends {
+        if shift > 0 && to - from > 1 {
+            by_key(&mut pts[from..to], tmp);
+        }
+        from = to;
+    }
+}
+
 /// A stretch between two pinned points (`at`: where its points are in c), Douglas-Peucker:
 /// those it keeps, in `keep`. The same whichever way round it's read.
-fn stretch(at: &[usize], c: &[Cell], m: f64, keep: &mut [bool]) {
+fn stretch(mut at: Vec<usize>, c: &[Cell], m: f64, keep: &mut [bool]) {
     let n = at.len();
     keep[at[0]] = true;
     keep[at[n - 1]] = true;
     let k = |i: usize| key(c[at[i]]);
     let back = if k(0) != k(n - 1) { k(0) > k(n - 1) } else { k(1) > k(n - 2) };
-    let at: Vec<usize> = if back { at.iter().rev().copied().collect() } else { at.to_vec() };
+    if back {
+        at.reverse();
+    }
     let p = |i: usize| (c[at[i]].0 as f64, c[at[i]].1 as f64);
-    // (Each cell's metres at the stretch's end nearest the pole, where they're fewest: no
-    // point moves more than m.)
-    let most = m / at.iter().map(|&i| cell_metres(c[i].1)).fold(0.0, f64::max);
+    // (Each cell's metres at its point nearest the equator, where they're most: no point
+    // moves more than m.)
+    let most = m / cell_metres(at.iter().map(|&i| c[i].1.abs()).min().unwrap());
     let away = |x: usize, i: usize, j: usize| {
         let ((ax, ay), (bx, by), (x, y)) = (p(i), p(j), p(x));
         let (dx, dy) = (bx - ax, by - ay);
@@ -396,27 +452,21 @@ fn cell_metres(y: i64) -> f64 {
 /// A line's cells, and whether it's closed (then without its last, its first again).
 fn cells(pts: &[Pt]) -> (Vec<Cell>, bool) {
     let mut c: Vec<Cell> = pts.iter().map(cell).collect();
-    let closed = c.len() > 2 && c[0] == c[c.len() - 1];
-    if closed {
-        c.pop();
-    }
+    let (open, closed) = unclosed(&c);
+    let n = open.len();
+    c.truncate(n);
     (c, closed)
+}
+fn unclosed(c: &[Cell]) -> (&[Cell], bool) {
+    let closed = c.len() > 2 && c[0] == c[c.len() - 1];
+    (&c[..c.len() - closed as usize], closed)
 }
 
 /// A building's points all stay.
 fn is_stiff(r: &Rec) -> bool {
     ["building", "building:part"].iter().any(|k| r.tag(k).is_some_and(|v| !v.is_empty()))
 }
-fn is_square(r: &Rec, li: usize) -> bool {
-    matches!(r.sq.as_ref().and_then(|s| s.get(li)), Some(Ring::Square(_)))
-}
-#[derive(Clone, Copy, PartialEq)]
-enum What {
-    Points,
-    Line,
-    Ring,
-}
-/// A shape's lines, numbered as codec.rs does (a record's sq).
+#[cfg(test)]
 fn each_line(g: &Geom, f: &mut dyn FnMut(usize, &Vec<Pt>, What)) {
     fn go(g: &Geom, li: &mut usize, f: &mut dyn FnMut(usize, &Vec<Pt>, What)) {
         let mut one = |l: &Vec<Pt>, w| {
@@ -435,6 +485,7 @@ fn each_line(g: &Geom, f: &mut dyn FnMut(usize, &Vec<Pt>, What)) {
     }
     go(g, &mut 0, f)
 }
+/// A shape's lines, numbered as codec.rs does (a record's sq).
 fn each_line_mut(g: &mut Geom, f: &mut dyn FnMut(usize, &mut Vec<Pt>, What)) {
     fn go(g: &mut Geom, li: &mut usize, f: &mut dyn FnMut(usize, &mut Vec<Pt>, What)) {
         let mut one = |l: &mut Vec<Pt>, w| {
@@ -453,6 +504,7 @@ fn each_line_mut(g: &mut Geom, f: &mut dyn FnMut(usize, &mut Vec<Pt>, What)) {
     }
     go(g, &mut 0, f)
 }
+#[cfg(test)]
 fn first_line(g: &Geom) -> Option<Vec<Pt>> {
     let mut out = None;
     each_line(g, &mut |li, l, _| if li == 0 { out = Some(l.clone()) });
@@ -538,7 +590,7 @@ impl Dropped {
                     return;
                 }
                 // (What only this record says stays, did: else its area hadn't this line.)
-                let wrong = whole || is_g && square(li) || !closed && (gone[0] || gone[n - 1]) || is_g && li == 0 && j.iter().flatten().any(|(k, _)| gone[*k as usize % n]) || stays(r, &c, closed, what, m);
+                let wrong = whole || is_g && square(li) || !closed && (gone[0] || gone[n - 1]) || is_g && li == 0 && j.iter().flatten().any(|(k, _)| gone[*k as usize % n]) || stays(whole, &c, closed, what, m);
                 if wrong || closed && left < 3 {
                     STRAY.fetch_add(1, Ordering::Relaxed);
                     return;
@@ -645,7 +697,7 @@ pub fn prepare(src: &str, ext: &str, guid: &str, tiles: &[(String, u32, i64, i64
     let areas = Areas::new(&tiles.iter().map(|t| (t.1, t.2, t.3)).collect::<Vec<_>>());
     let spill = Spill::new(&format!("{src}/simplified.tmp"), tiles.len());
     let n = tiles.len();
-    let records = |k: usize, f: &mut dyn FnMut(u32, Run, &[Cell])| crate::themed::raw_records(src, ext, &tiles[k].0).iter().filter(|r| !crate::themed::shape_only(r)).for_each(|r| runs(r, m, &areas, f));
+    let records = |k: usize, f: &mut dyn FnMut(u32, Run, &[Cell])| shapes(src, ext, &tiles[k].0, &areas, k as u32, false, &mut |r, mine| runs(r, m, &areas, mine.then_some(k as u32), f));
 
     // 1. From each tile, what it has in others' areas; and the GOB's nodes.
     let nodes = AtomicU64::new(0);
@@ -654,16 +706,15 @@ pub fn prepare(src: &str, ext: &str, guid: &str, tiles: &[(String, u32, i64, i64
         // (A run once, however many of the tile's lines have it: a road's routes.)
         let mut seen: FxHashSet<(u32, u128)> = FxHashSet::default();
         // (A record wholly in this tile's area has nothing for others': not made into runs.)
-        let mine = |r: &Rec| r.b.is_some_and(|b| areas.holds(&b, k as u32));
-        let records = |k: usize, f: &mut dyn FnMut(u32, Run, &[Cell])| crate::themed::raw_records(src, ext, &tiles[k].0).iter().filter(|r| !crate::themed::shape_only(r) && !mine(r)).for_each(|r| runs(r, m, &areas, f));
-        records(k, &mut |a, kind, c| if a != k as u32 && a != NONE {
+        let mut put = |a, kind, c: &[Cell]| if a != k as u32 && a != NONE {
             let b = out.entry(a).or_default();
             let from = b.len();
             write_run(b, kind, c);
             if !seen.insert((a, xxhash_rust::xxh3::xxh3_128(&b[from..]))) {
                 b.truncate(from);
             }
-        });
+        };
+        shapes(src, ext, &tiles[k].0, &areas, k as u32, true, &mut |r, _| runs(r, m, &areas, None, &mut put));
         spill.put(out);
     });
     let lines = (spill.end.load(Ordering::Relaxed), started.elapsed().as_secs_f64());
@@ -800,6 +851,14 @@ pub fn simplified(mut r: Rec) -> Rec {
     }
     r
 }
+/// simplified.bin's pages let go, once every tile's lines are simplified: they count as this
+/// process's (4 GB of the planet's) until something else wants the memory.
+pub fn let_go() {
+    if let Some(d) = DROPPED.get() {
+        // (A mapped file's, unchanged: read again from it, if they were ever wanted.)
+        let _ = unsafe { d.bytes.unchecked_advise(memmap2::UncheckedAdvice::DontNeed) };
+    }
+}
 /// What was done, for the log.
 pub fn report() {
     if DROPPED.get().is_some() {
@@ -832,7 +891,7 @@ mod tests {
     fn dropped(recs: &[Rec], pins: &[Cell], tiles: &[(u32, i64, i64)]) -> Dropped {
         let areas = Areas::new(tiles);
         let mut all: Vec<Sorted> = tiles.iter().map(|_| Sorted::default()).collect();
-        recs.iter().for_each(|r| runs(r, 0.6, &areas, &mut |a, k, c| all[a as usize].add(k, c)));
+        recs.iter().for_each(|r| runs(&Shapes::of(r), 0.6, &areas, None, &mut |a, k, c| all[a as usize].add(k, c)));
         pins.iter().map(|c| (c.0 + AT, c.1 + AT)).for_each(|c| all[areas.of(c) as usize].add(Run::Pins, &[c]));
         let mut b = MAGIC.to_vec();
         b.extend(0.6f64.to_bits().to_le_bytes());
@@ -936,6 +995,68 @@ mod tests {
         let ring = |w: i64, h: i64| vec![(0, 0), (w / 2, 0), (w, 0), (w, h), (0, h), (0, 0)];
         let n = |c: Vec<Cell>| done(&[way(1, Geom::Polygon(vec![pts(&c)]), &[("landuse", "grass")])], &[])[0].len();
         assert_eq!((n(ring(40, 40)), n(ring(4000, 8)), n(ring(100, 100))), (6, 6, 5));
+    }
+
+    #[test]
+    fn by_key_sorts() {
+        let mut x = 1u64;
+        for (n, mask) in [(0, !0), (5000, 0), (5000, 0xff), (60_000, 0xf000_00f0_0fff), (60_000, !0), (3000, 1 << 63)] {
+            let mut v: Vec<(u64, u64, u32)> = (0..n).map(|i| { x = x.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407); ((x ^ x >> 32) & mask, x, i) }).collect();
+            let mut want = v.clone();
+            by_key(&mut v, &mut Vec::new());
+            assert!(v.is_sorted_by_key(|p| p.0));
+            want.sort_unstable();
+            v.sort_unstable();
+            assert!(v == want);
+        }
+    }
+
+    /// A sidecar's shapes read alone (recbin.rs shapes) as from its records.
+    #[test]
+    fn shapes_as_the_records() {
+        let sq = Ring::Square(vec![30, 60, -100]);
+        let house = crate::recbin::square_points(crate::square::from_eighth(4001, 9003), match &sq { Ring::Square(v) => v, _ => unreachable!() }, 0).unwrap();
+        let line = pts(&[(0, 0), (90, 5), (200, 0), (0, 0)]);
+        let off = vec![[-80.123456789, 43.1], [1.0 / 3.0, 43.2], [-80.0, 2.0 / 3.0]];
+        let mut a = way(1, Geom::Polygon(vec![house, line.clone(), Vec::new()]), &[("building", "yes")]);
+        a.sq = Some(vec![sq.clone(), Ring::Fine, Ring::Plain]);
+        a.b = Some([-1.0, -1.0, 1.0, 1.0]);
+        let mut b = way(2, Geom::MultiPolygon(vec![vec![line.clone()], vec![line.clone(), line.clone()]]), &[("building", ""), ("name", "x")]);
+        (b.t, b.o, b.p, b.m, b.pa) = (2, Some(Geom::MultiLineString(vec![off.clone(), line.clone()])), Some([0.5, 0.5]), Some(vec![(0, 5, "outer".into()), (1, -1, String::new())]), Some(vec![3, 10]));
+        (b.b, b.sq) = (Some([-1.0, -1.0, 40.0, 1.0]), Some(vec![Ring::Plain, Ring::Square(vec![1, 2, 3]), Ring::Plain]));
+        let mut c = way(3, Geom::LineString(line.clone()), &[]);
+        (c.j, c.pt, c.wz, c.ca, c.cl) = (Some(vec![(0, 99), (2, 7)]), Some(700), Some(14), Some(3), Some(900));
+        let d = way(4, Geom::GeometryCollection(vec![Geom::Point(off[0]), Geom::MultiPoint(off.clone()), Geom::GeometryCollection(vec![Geom::LineString(line.clone())])]), &[("a", "b")]);
+        let mut e = way(5, Geom::Point(line[1]), &[("a", "b")]);
+        let mut n = e.clone();
+        e.t = 0;
+        (n.t, n.g, n.p) = (0, None, Some(off[0]));
+        let all = [a, b, c, d, e, n];
+        let mut bytes = crate::recbin::MAGIC.to_vec();
+        crate::recbin::uv(&mut bytes, all.len() as u64);
+        // (As the build writes a shape: a squared ring by its first corner.)
+        for r in &all {
+            let mut one = Vec::new();
+            crate::recbin::write(&mut one, r);
+            if let Some(Geom::Polygon(_)) = &r.g {
+                let (mut long, mut short) = (Vec::new(), Vec::new());
+                crate::recbin::geom(&mut long, r.g.as_ref().unwrap());
+                crate::recbin::geom_sq(&mut short, r.g.as_ref().unwrap(), r.sq.as_deref());
+                assert!(short.len() < long.len());
+                let at = one.windows(long.len()).position(|w| w == long).unwrap();
+                one.splice(at..at + long.len(), short);
+            }
+            bytes.extend(one);
+        }
+        let say = |s: &Shapes| format!("{} {} {} {:?} {:?} {:?}", s.t, s.tagged, s.stiff, s.p, s.j, s.lines.iter().map(|l| (l.g, l.li, l.what as u8, l.square, s.cells[l.from..l.to].to_vec(), if l.square { l.pts.clone().unwrap_or_else(|| s.cells[l.from..l.to].iter().map(|c| from_cell(c.0, c.1)).collect()) } else { Vec::new() })).collect::<Vec<_>>());
+        let small = |b: [Cell; 2]| b[1].0 < cell(&[2.0, 0.0]).0;
+        let want: Vec<(String, bool)> = crate::recbin::decode(&bytes).iter().map(|r| (say(&Shapes::of(r)), r.b.is_some_and(|b| b[2] < 2.0))).collect();
+        let mut got = Vec::new();
+        crate::recbin::shapes(&bytes, &small, false, &mut |s, w| got.push((say(s), w)));
+        assert_eq!(got, want);
+        got.clear();
+        crate::recbin::shapes(&bytes, &small, true, &mut |s, w| got.push((say(s), w)));
+        assert_eq!(got, want[1..]);
     }
 
     #[test]

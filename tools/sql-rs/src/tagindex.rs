@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-//! The build's tag index (its format: js/goblin/tags.js): every key and value of the by-kind
+//! The build's tag index (its format: tools/goblin-rs/src/tagindex.rs): every key and value of the by-kind
 //! copy's records, and the copy's blocks that have them.
 use crate::tiles::{Tag, Want};
 use crate::Res;

@@ -408,6 +408,273 @@ pub fn type_and_id(b: &[u8]) -> (u8, u64) {
     (b[0], r.uv())
 }
 
+/// A record's shapes as simplify reads them (shared.rs runs): its lines as cells, and what
+/// of its tags and rings says which points stay. Made again in place, record after record.
+#[derive(Default)]
+pub struct Shapes {
+    pub t: u8,
+    pub tagged: bool,
+    /// A building, or a part of one.
+    pub stiff: bool,
+    /// Its own point, if it has no g.
+    pub p: Option<(i64, i64)>,
+    pub lines: Vec<Line>,
+    pub cells: Vec<(i64, i64)>,
+    /// Its junctions' indexes in g's first line.
+    pub j: Vec<u32>,
+}
+/// A line of a shape's: cells[from..to].
+pub struct Line {
+    /// Of g, not o.
+    pub g: bool,
+    /// Its number in its shape (codec.rs's: a record's sq).
+    pub li: usize,
+    pub what: What,
+    pub from: usize,
+    pub to: usize,
+    pub square: bool,
+    /// Its points, where they aren't their cells'.
+    pub pts: Option<Vec<Pt>>,
+}
+#[derive(Clone, Copy, PartialEq)]
+pub enum What {
+    Points,
+    Line,
+    Ring,
+}
+impl Shapes {
+    fn clear(&mut self) {
+        self.lines.clear();
+        self.cells.clear();
+        self.j.clear();
+        self.p = None;
+        self.stiff = false;
+    }
+    fn line(&mut self, g: bool, li: usize, what: What, pts: Vec<Pt>) {
+        let from = self.cells.len();
+        self.cells.extend(pts.iter().map(cell));
+        self.lines.push(Line { g, li, what, from, to: self.cells.len(), square: false, pts: Some(pts) });
+    }
+    /// A record's (a JSON sidecar's; a test's).
+    pub fn of(r: &Rec) -> Shapes {
+        fn go(g: &Geom, is_g: bool, li: &mut usize, out: &mut Shapes) {
+            let what = match g {
+                Geom::GeometryCollection(gs) => return gs.iter().for_each(|g| go(g, is_g, li, out)),
+                Geom::Point(_) => return,
+                Geom::MultiPoint(_) => What::Points,
+                Geom::LineString(_) | Geom::MultiLineString(_) => What::Line,
+                Geom::Polygon(_) | Geom::MultiPolygon(_) => What::Ring,
+            };
+            for l in lists(g) {
+                out.line(is_g, *li, what, l.to_vec());
+                *li += 1;
+            }
+        }
+        let mut out = Shapes { t: r.t, tagged: !r.tags.is_empty(), ..Default::default() };
+        out.stiff = r.tags.iter().any(|(k, v)| is_stiff(k, v));
+        out.p = r.p.filter(|_| r.g.is_none()).map(|p| cell(&p));
+        for (is_g, g) in [(true, &r.g), (false, &r.o)] {
+            if let Some(g) = g {
+                go(g, is_g, &mut 0, &mut out);
+            }
+        }
+        for l in out.lines.iter_mut().filter(|l| l.g) {
+            l.square = matches!(r.sq.as_ref().and_then(|s| s.get(l.li)), Some(Ring::Square(_)));
+        }
+        out.j.extend(r.j.iter().flatten().map(|j| j.0));
+        out
+    }
+}
+fn is_stiff(k: &str, v: &str) -> bool {
+    matches!(k, "building" | "building:part") && !v.is_empty()
+}
+
+impl Reader<'_> {
+    /// Past n numbers (uv, sv).
+    fn skip(&mut self, n: usize) {
+        for _ in 0..n {
+            while self.b[self.i] >= 128 {
+                self.i += 1;
+            }
+            self.i += 1;
+        }
+    }
+    fn raw(&mut self) -> &[u8] {
+        let n = self.uv() as usize;
+        self.i += n;
+        &self.b[self.i - n..self.i]
+    }
+    /// A box or a point (nums), as cells.
+    fn corners<const N: usize>(&mut self) -> [(i64, i64); N] {
+        let s = self.byte();
+        std::array::from_fn(|_| if s == 3 { (self.sv(), self.sv()) } else { cell(&[self.num(s), self.num(s)]) })
+    }
+    /// geom, into `out`, or (None) past it.
+    fn shape(&mut self, is_g: bool, li: &mut usize, mut out: Option<&mut Shapes>) {
+        let ty = self.byte();
+        if ty == 6 {
+            for _ in 0..self.uv() {
+                self.shape(is_g, li, out.as_deref_mut());
+            }
+            return;
+        }
+        let s = self.byte();
+        let what = match ty {
+            0 | 1 => What::Points,
+            2 | 3 => What::Line,
+            4 | 5 => What::Ring,
+            t => panic!("recbin: shape type {t}"),
+        };
+        let polys = if ty == 5 { self.uv() } else { 1 };
+        let (mut px, mut py) = (0i64, 0i64);
+        for _ in 0..polys {
+            for _ in 0..if ty >= 3 { self.uv() } else { 1 } {
+                let n = self.uv() as usize;
+                let at = *li;
+                if ty > 0 {
+                    *li += 1;
+                }
+                if n == 0 && self.v2 && ty >= 2 {
+                    let kind = self.byte();
+                    if kind > 0 {
+                        let (bx, by) = if s == 3 { (8 * px, 8 * py) } else { (0, 0) };
+                        let (ex, ey) = (bx + self.sv(), by + self.sv());
+                        let k = if kind == 2 { self.uv() as usize } else { 0 };
+                        if let Some(o) = out.as_deref_mut() {
+                            self.squares.push((o.lines.len(), ex, ey, k));
+                        }
+                    }
+                    if let Some(o) = out.as_deref_mut() {
+                        o.line(is_g, at, what, Vec::new());
+                    }
+                    continue;
+                }
+                let Some(o) = out.as_deref_mut() else {
+                    if s == 2 { self.i += 16 * n } else { self.skip(2 * n) }
+                    continue;
+                };
+                if s == 3 {
+                    let from = o.cells.len();
+                    o.cells.reserve(n);
+                    for _ in 0..n {
+                        px += self.sv();
+                        py += self.sv();
+                        o.cells.push((px, py));
+                    }
+                    if ty == 0 {
+                        o.cells.truncate(from);
+                    } else {
+                        o.lines.push(Line { g: is_g, li: at, what, from, to: o.cells.len(), square: false, pts: None });
+                    }
+                    continue;
+                }
+                let mut pts = Vec::with_capacity(n);
+                for _ in 0..n {
+                    if s == 2 {
+                        pts.push([self.f64(), self.f64()]);
+                        continue;
+                    }
+                    px += self.sv();
+                    py += self.sv();
+                    let k = SCALES[s as usize];
+                    pts.push([px as f64 / k, py as f64 / k]);
+                }
+                if ty > 0 {
+                    o.line(is_g, at, what, pts);
+                }
+            }
+        }
+    }
+}
+
+/// decode, each record's Shapes alone, given to f with whether its box is `within` (its
+/// corners' cells: west and south, east and north); where `skip` says so, those within are
+/// read past, and not given.
+pub fn shapes(b: &[u8], within: &dyn Fn([(i64, i64); 2]) -> bool, skip: bool, f: &mut dyn FnMut(&Shapes, bool)) {
+    assert!(b.starts_with(MAGIC) || b.starts_with(MAGIC_1), "recbin: not a records file");
+    let mut r = Reader { b, i: MAGIC.len(), v2: b.starts_with(MAGIC), squares: Vec::new() };
+    let mut s = Shapes::default();
+    // (g's rings' numbers: each list's kind, and where a squared one's are in `nums`.)
+    let (mut rings, mut nums): (Vec<(bool, usize, usize)>, Vec<i64>) = Default::default();
+    for _ in 0..r.uv() {
+        s.clear();
+        s.t = r.byte();
+        r.skip(1);
+        let flags = r.uv();
+        let has = |i: usize| flags >> i & 1 == 1; // (FIELDS' order)
+        r.byte();
+        let tags = r.uv();
+        s.tagged = tags > 0;
+        for _ in 0..tags {
+            let k = r.raw();
+            let stiff = k == b"building" || k == b"building:part";
+            let v = r.raw();
+            s.stiff |= stiff && !v.is_empty();
+        }
+        let inside = has(0) && within(r.corners::<2>());
+        if has(1) {
+            let [p] = r.corners::<1>();
+            s.p = (!has(6)).then_some(p);
+        }
+        r.skip((2..6).filter(|&i| has(i)).count());
+        let keep = !(skip && inside);
+        r.squares.clear();
+        for i in [6, 7] {
+            if has(i) {
+                r.shape(i == 6, &mut 0, keep.then_some(&mut s));
+            }
+        }
+        if has(8) {
+            for _ in 0..r.uv() {
+                r.byte();
+                r.skip(1);
+                r.raw();
+            }
+        }
+        if has(9) {
+            rings.clear();
+            nums.clear();
+            for _ in 0..r.uv() {
+                let (square, from) = (r.byte() > 1, nums.len());
+                if square {
+                    let k = r.uv() as usize;
+                    if keep { nums.extend((0..k).map(|_| r.sv())) } else { r.skip(k) }
+                }
+                rings.push((square, from, nums.len()));
+            }
+            for l in s.lines.iter_mut().filter(|l| l.g) {
+                l.square = rings.get(l.li).is_some_and(|r| r.0);
+            }
+        }
+        for (at, ex, ey, k) in std::mem::take(&mut r.squares) {
+            let l = &mut s.lines[at];
+            assert!(l.g && l.square, "recbin: a squared ring, its sq not");
+            let (_, from, to) = rings[l.li];
+            let pts = square_points(crate::square::from_eighth(ex, ey), &nums[from..to], k).expect("recbin: a squared ring's numbers don't add up");
+            l.from = s.cells.len();
+            s.cells.extend(pts.iter().map(cell));
+            l.to = s.cells.len();
+            l.pts = Some(pts);
+        }
+        if has(10) {
+            let n = r.uv() as usize;
+            r.skip(n);
+        }
+        if has(11) {
+            let mut li = 0u32;
+            for _ in 0..r.uv() {
+                li += r.uv() as u32;
+                r.skip(1);
+                s.j.push(li);
+            }
+        }
+        if keep {
+            f(&s, inside);
+        }
+    }
+    assert_eq!(r.i, b.len(), "recbin: more after the records");
+}
+
 /// Bytes (recbin.mjs encodeRecords's, or Rec::write_bin's) -> the records.
 pub fn decode(b: &[u8]) -> Vec<Rec> {
     assert!(b.starts_with(MAGIC) || b.starts_with(MAGIC_1), "recbin: not a records file");
