@@ -639,10 +639,71 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4]
         crate::gzip::pack_with(&encode(&rs), crate::dicts::of(THEMES[i]))
     };
     let piece_bytes: Vec<Vec<u8>> = pieces.iter().map(|p| encode_rs(0, p)).collect();
-    let mut chunks: Vec<Vec<u8>> = parts.iter().enumerate().map(|(i, rs)| if i == 0 { piece_bytes.concat() } else { encode_rs(i, rs) }).collect();
+    // A theme's records along a Hilbert curve over the tile, by their boxes' middles.
+    let in_order = |i: usize| {
+        let by_point = i == 6;
+        let key = |r: usize, b: Option<[f64; 4]>| {
+            let b = b.unwrap_or([tile[0], tile[1], tile[0], tile[1]]);
+            let c = match by_point.then(|| row_point(&records[r], had_big[r])).flatten() {
+                Some(p) => p,
+                None => [(b[0] + b[2]) / 2.0, (b[1] + b[3]) / 2.0],
+            };
+            let f = |v: f64, lo: f64, hi: f64| (((v - lo) / (hi - lo)).clamp(0.0, 1.0) * 65535.0) as u32;
+            crate::hilbert(f(c[0], tile[0], tile[2]), f(c[1], tile[1], tile[3]))
+        };
+        // (Each with its box, and its place on the curve.)
+        let mut rs: Vec<(u64, usize, Option<[f64; 4]>)> = parts[i].iter().map(|&r| { let b = box_of(&records[r]); (key(r, b), r, b) }).collect();
+        rs.sort_by_key(|r| r.0);
+        rs
+    };
+    // How many bytes a big theme is, whole: guessed, for how many blocks to cut it into (below),
+    // from SAMPLES stretches of it along the curve, by weight, each of SAMPLE blocks' weight
+    // (about a block's bytes, or less). Compressing it all to find out, and then its blocks,
+    // was a tenth of themed's CPU. A stretch by itself compresses less well than in its
+    // theme: SAMPLE_LESS makes up for it (about as many blocks as there were, on 17 places). Not of
+    // its weight alone: bytes to a weight are several times as many in one place as another.
+    // (0: not guessed, small or near it: compressed whole.)
+    const SAMPLES: usize = 2;
+    const SAMPLE: usize = 4;
+    const SAMPLE_LESS: f64 = 0.9;
+    let guess = |i: usize, rs: &[(u64, usize, Option<[f64; 4]>)], total: usize| -> usize {
+        let (mut at, mut w, mut bytes, mut of) = (0, 0, 0, 0);
+        for k in 0..SAMPLES {
+            // (About the middle of each of SAMPLES equal parts.)
+            let from = total * (2 * k + 1) / (2 * SAMPLES) - SAMPLE * block / 2;
+            let mut upto = |w: &mut usize, to: usize| {
+                while *w < to && at < rs.len() {
+                    *w += weights[rs[at].1];
+                    at += 1;
+                }
+                at
+            };
+            let first = upto(&mut w, from);
+            let was = w;
+            let last = upto(&mut w, was + SAMPLE * block);
+            bytes += encode_rs(i, &rs[first..last].iter().map(|r| r.1).collect::<Vec<_>>()).len();
+            of += w - was;
+        }
+        let g = (SAMPLE_LESS * total as f64 * bytes as f64 / of.max(1) as f64) as usize;
+        if g > 3 * block { g } else { 0 }
+    };
+    // Each theme's size whole, and its bytes, or if that's a guess, none yet, but its records in
+    // order.
+    let mut whole = [0usize; 7];
+    let mut ordered: [Vec<(u64, usize, Option<[f64; 4]>)>; 7] = Default::default();
+    let mut chunks: Vec<Vec<u8>> = Vec::with_capacity(parts.len());
+    for (i, rs) in parts.iter().enumerate() {
+        let total: usize = rs.iter().map(|&r| weights[r]).sum();
+        if i > 0 && block > 0 && total > 24 * block {
+            ordered[i] = in_order(i);
+            whole[i] = guess(i, &ordered[i], total);
+        }
+        chunks.push(if whole[i] > 0 { Vec::new() } else if i == 0 { piece_bytes.concat() } else { encode_rs(i, rs) });
+        whole[i] = whole[i].max(chunks[i].len());
+    }
     // A theme of more than two blocks' bytes in blocks (#724, BLOCK): its records along a
     // Hilbert curve over the tile, by their boxes' middles, cut by weight into as many as its
-    // bytes are blocks; each gzipped on its own, with the box of its records' boxes. A small box reads those it meets.
+    // bytes (or its guess, above) are blocks; each gzipped on its own, with the box of its records' boxes. A small box reads those it meets.
     // Each block's points' box too (#724): of its rows' points (row_point), for a query of
     // rows by their points (the SQL page's pois), which reads a block only if both meet
     // its box. Routes along the curve by their points, not their boxes' middles: a long
@@ -658,23 +719,12 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4]
     }
     if block > 0 {
         for i in 1..parts.len() {
-            if chunks[i].len() <= 2 * block {
+            if whole[i] <= 2 * block {
                 continue;
             }
-            let by_point = i == 6;
-            let key = |r: usize, b: Option<[f64; 4]>| {
-                let b = b.unwrap_or([tile[0], tile[1], tile[0], tile[1]]);
-                let c = match by_point.then(|| row_point(&records[r], had_big[r])).flatten() {
-                    Some(p) => p,
-                    None => [(b[0] + b[2]) / 2.0, (b[1] + b[3]) / 2.0],
-                };
-                let f = |v: f64, lo: f64, hi: f64| (((v - lo) / (hi - lo)).clamp(0.0, 1.0) * 65535.0) as u32;
-                crate::hilbert(f(c[0], tile[0], tile[2]), f(c[1], tile[1], tile[3]))
-            };
-            // (Each with its box, and its place on the curve.)
-            let mut rs: Vec<(u64, usize, Option<[f64; 4]>)> = parts[i].iter().map(|&r| { let b = box_of(&records[r]); (key(r, b), r, b) }).collect();
-            rs.sort_by_key(|r| r.0);
-            let n = chunks[i].len().div_ceil(block);
+            let rs = std::mem::take(&mut ordered[i]);
+            let rs = if rs.is_empty() { in_order(i) } else { rs };
+            let n = whole[i].div_ceil(block);
             let total: usize = rs.iter().map(|r| weights[r.1]).sum();
             let (mut out, mut cur, mut w, mut done) = (Vec::new(), Vec::new(), 0usize, 0usize);
             for r in rs {
