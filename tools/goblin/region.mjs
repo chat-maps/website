@@ -25,8 +25,8 @@
 // the boundary file (boundaries/) the outlines the box meets (its own
 // spatial index says, read as the browser reads it) and the id index's pages for them.
 // And a name index of its own (names/: goblin-rs names on the cut, with BBOX; js/shared/cut.js
-// reads it for pins): the planet's is 24 GB, sorted by name. Without the build's street
-// crossings (no "king and university"). Its ranks the build's, from its name index's
+// reads it for pins): the planet's is 24 GB, sorted by name. Its street crossings ("king and
+// university") are found in its tiles, as the build finds them in the GOB. Its ranks the build's, from its name index's
 // qrank.bin (#596: cutQrank), where it has one; else QRANK's file, or none.
 import { mkdir, open, writeFile, readFile, readdir, stat, appendFile, rm, rename, chmod } from "node:fs/promises";
 import { createHash } from "node:crypto";
@@ -576,7 +576,7 @@ export async function findGoblinRs({ fetch: fetchFn = globalThis.fetch, base = p
 export function cutNames(out, bbox, { qrank = "none", bin = process.env.GOBLIN_RS || GOBLIN_RS, stdio = ["ignore", "ignore", "inherit"] } = {}) {
   // (A place's cut: its boxes, each "w,s,e,n", by ";".)
   const boxes = typeof bbox[0] === "number" ? [bbox] : bbox;
-  execFileSync(bin, ["names", out, join(out, "names")], { stdio, env: { ...process.env, BBOX: boxes.map((b) => b.join(",")).join(";"), QRANK: qrank, AREAS: "", CROSSINGS: "" } });
+  execFileSync(bin, ["names", out, join(out, "names")], { stdio, env: { ...process.env, BBOX: boxes.map((b) => b.join(",")).join(";"), QRANK: qrank, AREAS: "", CROSSINGS: "tiles" } });
 }
 
 /** The ranks a build's name index (at `namesBase`) gave the wikidata in `bbox`, from its

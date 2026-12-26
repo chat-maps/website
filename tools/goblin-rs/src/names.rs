@@ -27,7 +27,8 @@
 // Its environment: AREAS=areas.json (tools/goblin/areas.mjs), AREAS_ONLY=3,10 (of them,
 // only these, by their place in the list), BBOX=west,south,east,north (only the tiles that
 // touch it; a place's cut, tools/goblin/region.mjs --place, several, by ";": those that touch
-// one, of the cut's own, its index's region.tiles), CROSSINGS=crossings.tsv, JOBS, PART_MAX=bytes (a table's file in parts of at
+// one, of the cut's own, its index's region.tiles), CROSSINGS=crossings.tsv (or tiles: found in the tiles,
+// a cut's), JOBS, PART_MAX=bytes (a table's file in parts of at
 // most this, default 4e6: Cloudflare's cache, missing a range, reads its file from the start
 // up to it, #339), PAGE=n (entries a list holds; fewer, to test lists of lists), QRANK.
 // The browser's functions it uses (norm, nameKeys, placeScore, ...) are copied here as
@@ -2987,6 +2988,51 @@ fn split_crossings(path: &str, bbox: Option<[f64; 4]>, areas: &[Area], dir: &str
     files
 }
 
+/// The streets of a cut's tiles meeting, as goblin-rs crossings has a GOB's: each point of
+/// two or more names, and them, in the order the streets came. (streets: each one's name and
+/// line, maybe twice. Their points are the cells its crossings are put in, below.)
+fn crossings_of(streets: &[(String, Vec<Pt>)]) -> Vec<(i64, i64, Vec<&str>)> {
+    let mut points: Vec<(i64, i64, u32)> = streets.par_iter().enumerate().flat_map_iter(|(i, (_, l))| l.iter().map(move |p| {
+        let (x, y) = to_u(p[0], p[1]);
+        (x, y, i as u32)
+    })).collect();
+    points.par_sort_unstable();
+    points.chunk_by(|a, b| (a.0, a.1) == (b.0, b.1)).filter(|c| c.len() > 1).filter_map(|c| {
+        let mut names: Vec<&str> = Vec::new();
+        for p in c {
+            let n = streets[p.2 as usize].0.as_str();
+            if !names.contains(&n) {
+                names.push(n);
+            }
+        }
+        (names.len() > 1).then_some((c[0].0, c[0].1, names))
+    }).collect()
+}
+
+/// A crossing's rows, at its cell, of its names. (seen: each name's key and the name, cleaned.)
+fn cross_pairs<'a>(x: i64, y: i64, names: impl Iterator<Item = &'a str>, seen: &mut FxHashMap<&'a str, (String, String)>, rows: &mut Vec<String>) {
+    let names: Vec<&str> = names.collect();
+    for v in &names {
+        seen.entry(v).or_insert_with(|| (norm(v), clean(v)));
+    }
+    let mut at: Vec<&(String, String)> = Vec::new();
+    for v in names {
+        let e = &seen[v];
+        if !e.0.is_empty() && !e.0.contains('|') && !at.iter().any(|o| o.0 == e.0) {
+            at.push(e);
+        }
+    }
+    at.sort_by(|a, b| cmp16(&a.0, &b.0));
+    // (Both ways round, #575: a pair under each street's first word, so one street
+    // finds every crossing it has; index.json's cross says so, both.)
+    for (i, &(ka, da)) in at.iter().enumerate() {
+        for &(kb, db) in &at[i + 1..] {
+            rows.push(format!("{ka}|{kb}\t{da}\t{db}\t{x}\t{y}"));
+            rows.push(format!("{kb}|{ka}\t{db}\t{da}\t{x}\t{y}"));
+        }
+    }
+}
+
 /// The cross table's rows of a crossings file (an area's box's, if one is given), not sorted.
 fn cross_rows(path: &str, bbox: Option<[f64; 4]>, area: Option<&[f64; 4]>) -> Vec<String> {
     let mut out = Vec::new();
@@ -2994,32 +3040,13 @@ fn cross_rows(path: &str, bbox: Option<[f64; 4]>, area: Option<&[f64; 4]>) -> Ve
         let lines: Vec<&str> = text.lines().filter(|l| !l.is_empty()).collect();
         out.par_extend(lines.par_chunks(4096).flat_map_iter(|lines| {
             let mut rows = Vec::new();
-            // (Each name's key and the name, cleaned.)
             let mut names: FxHashMap<&str, (String, String)> = FxHashMap::default();
             for line in lines {
                 let Some((x, y, f)) = crossing_at(path, line, bbox) else { continue };
                 if area.is_some_and(|a| !in_box(a, lon_u(x), lat_u(y))) {
                     continue;
                 }
-                for v in f.clone() {
-                    names.entry(v).or_insert_with(|| (norm(v), clean(v)));
-                }
-                let mut at: Vec<&(String, String)> = Vec::new();
-                for v in f {
-                    let e = &names[v];
-                    if !e.0.is_empty() && !e.0.contains('|') && !at.iter().any(|o| o.0 == e.0) {
-                        at.push(e);
-                    }
-                }
-                at.sort_by(|a, b| cmp16(&a.0, &b.0));
-                // (Both ways round, #575: a pair under each street's first word, so one street
-                // finds every crossing it has; index.json's cross says so, both.)
-                for (i, &(ka, da)) in at.iter().enumerate() {
-                    for &(kb, db) in &at[i + 1..] {
-                        rows.push(format!("{ka}|{kb}\t{da}\t{db}\t{x}\t{y}"));
-                        rows.push(format!("{kb}|{ka}\t{db}\t{da}\t{x}\t{y}"));
-                    }
-                }
+                cross_pairs(x, y, f, &mut names, &mut rows);
             }
             rows
         }));
@@ -3108,13 +3135,49 @@ pub fn run(src: &str, out: &str) {
     // (A place's cut has only the tiles its outline meets: where each starts in the pack.)
     let kept: Option<FxHashSet<u64>> = index["region"]["tiles"].as_array().map(|a| a.iter().filter_map(|v| v.as_u64()).collect());
     let wanted_tile = |k: usize| meets_boxes(&tiles[k].bbox) && kept.as_ref().is_none_or(|s| s.contains(&tiles[k].offset));
+    // (A region's cut's huge shapes it has only the coarse outline of, missing its box (#905,
+    // tools/goblin/region.mjs): "w123", none of its towns in them.)
+    let left: FxHashSet<String> = index["region"]["left"].as_array().map(|a| a.iter().filter_map(|v| v.as_str().map(str::to_string)).collect()).unwrap_or_default();
+    // The named streets of the tiles (CROSSINGS=tiles, a cut's), as goblin-rs crossings has a
+    // GOB's: each one's name and line. (One whose shape is apart, huge, by its tile's head.)
+    let streets = || -> Vec<(String, Vec<Pt>)> {
+        // (A name of digits alone is a number there: 11.)
+        let of_key = |s: &[String], tags: &[(u32, tiledec::Val)], key: &str| tags.iter().find(|(k, _)| s[*k as usize] == key).map(|(_, v)| match v { tiledec::Val::S(i) => s[*i as usize].clone(), tiledec::Val::N(n) => n.to_string() });
+        let street = |s: &[String], tags: &[(u32, tiledec::Val)]| of_key(s, tags, "highway").is_some_and(|h| crate::crossings::ROADS.contains(&h.as_str())) && of_key(s, tags, "name").is_some_and(|n| !n.is_empty());
+        let has = |raw: &[u8]| raw.windows(7).any(|w| w == b"highway");
+        let line = |g: Option<Geom>| match g { Some(Geom::Line(tiledec::LINESTRING, l)) => Some(l), _ => None };
+        (0..tiles.len()).filter(|&k| wanted_tile(k)).collect::<Vec<_>>().into_par_iter().flat_map_iter(|k| {
+            let (mut out, mut apart) = (Vec::new(), FxHashMap::default());
+            for Tile { strings, recs } in decode_tile(k, &has, &street) {
+                for r in recs.into_iter().filter(|r| r.t == 1) {
+                    let name = of_key(&strings, &r.tags, "name").unwrap();
+                    if r.g.is_none() {
+                        apart.insert(r.id as u64, name);
+                    } else if let Some(l) = line(r.g) {
+                        out.push((name, l));
+                    }
+                }
+            }
+            let t = &tiles[k];
+            if !apart.is_empty() && t.big > 0 && t.head > 0 {
+                let head: serde_json::Value = serde_json::from_slice(&crate::gzip::unpack(&read(t.offset, t.head))).unwrap_or_else(|e| fail(&format!("names: tile {k}'s head: {e}")));
+                let end = t.offset + t.head + t.way_names + t.chunks.iter().sum::<u64>();
+                for b in head["big"].as_array().map_or(&[][..], |v| v) {
+                    let (Some("w"), Some(id), Some("g"), Some(len)) = (b[0].as_str(), b[1].as_u64(), b[2].as_str(), b[4].as_u64()) else { continue };
+                    let Some(name) = apart.get(&id).filter(|_| !left.contains(&format!("w{id}"))) else { continue };
+                    let shape = tiledec::decode(&crate::gzip::unpack(&read(crate::themed::big_start(t.offset, end, &b[3]), len)), &|_, _| true);
+                    if let Some(l) = line(shape.recs.into_iter().next().and_then(|r| r.g)) {
+                        out.push((name.clone(), l));
+                    }
+                }
+            }
+            out
+        }).collect()
+    };
     // A tile's regions and countries among its huge shapes (#561; read apart from its records,
     // so decode_tile has none): those its head lists as admin_level 4 or 2, each read once
     // (its overview if it has one), simplified.
     let huge_seen: std::sync::Mutex<FxHashSet<(String, u64)>> = std::sync::Mutex::new(FxHashSet::default());
-    // (A region's cut's huge shapes it has only the coarse outline of, missing its box (#905,
-    // tools/goblin/region.mjs): "w123", none of its towns in them.)
-    let left: FxHashSet<String> = index["region"]["left"].as_array().map(|a| a.iter().filter_map(|v| v.as_str().map(str::to_string)).collect()).unwrap_or_default();
     let huge_admins = |k: usize| -> Vec<Admin> {
         let t = &tiles[k];
         if t.big == 0 || t.head == 0 {
@@ -3322,7 +3385,9 @@ pub fn run(src: &str, out: &str) {
     std::fs::create_dir_all(out).unwrap_or_else(|e| fail(&format!("names: {out}: {e}")));
     // (With areas, each one's crossings in a file of its own: #461.)
     let cross_dir = format!("{out}/cross.tmp");
-    let cross_files = cross_path.as_ref().filter(|_| multi).map(|p| split_crossings(p, bbox, &areas, &cross_dir));
+    let of_tiles = cross_path.as_deref() == Some("tiles");
+    let streets = if of_tiles { streets() } else { Vec::new() };
+    let cross_files = cross_path.as_ref().filter(|_| multi && !of_tiles).map(|p| split_crossings(p, bbox, &areas, &cross_dir));
     let mut cross_t = cross_path.as_ref().map(|_| Table::new("cross", out));
     // (An area's addresses: under their cells (addrcell) and in the planet's addrall; not
     // in an area's table of their own, as before (addr): a big box's are read from addrall,
@@ -3390,6 +3455,16 @@ pub fn run(src: &str, out: &str) {
         let mut ts = Instant::now();
         if let (Some(p), Some(t)) = (&cross_path, cross_t.as_mut()) {
             let mut rows = match &cross_files {
+                None if of_tiles => {
+                    let (mut seen, mut rows) = (FxHashMap::default(), Vec::new());
+                    for (x, y, names) in crossings_of(&streets).iter().filter(|c| {
+                        let (lng, lat) = (lon_u(c.0), lat_u(c.1));
+                        bbox.is_none_or(|b| lng >= b[0] && lng <= b[2] && lat >= b[1] && lat <= b[3]) && (!multi || in_box(&area.bx, lng, lat))
+                    }) {
+                        cross_pairs(*x, *y, names.iter().copied(), &mut seen, &mut rows);
+                    }
+                    rows
+                }
                 Some(files) => cross_rows(&files[ai], None, Some(&area.bx)),
                 None => cross_rows(p, bbox, multi.then_some(&area.bx)),
             };
