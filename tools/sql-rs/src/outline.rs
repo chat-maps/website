@@ -13,8 +13,24 @@ pub struct Outline {
     h: f64,
 }
 
-struct Table<'a>(&'a [u8], usize);
+pub struct Table<'a>(&'a [u8], usize);
 impl<'a> Table<'a> {
+    /// A boundary file's feature, from its bytes: its shape, its OSM id and its name.
+    pub fn feature(f: &'a [u8]) -> Option<(Shape, String, String)> {
+        let root = Table(f, 0).at(0)?;
+        let (n, p) = root.vec(1)?;
+        let mut left = f.get(p..p + n)?;
+        let mut said = [String::new(), String::new()];
+        // (Each one: its column, two bytes, and its value; the first two, osm and name, text.)
+        while left.len() > 6 {
+            let (col, len) = (u16::from_le_bytes([left[0], left[1]]) as usize, u32::from_le_bytes(left[2..6].try_into().ok()?) as usize);
+            let Some(to) = said.get_mut(col) else { break };
+            *to = String::from_utf8_lossy(left.get(6..6 + len)?).into_owned();
+            left = &left[6 + len..];
+        }
+        let [osm, name] = said;
+        Some((root.at(root.field(0)?)?.shape()?, osm, name))
+    }
     fn u32(&self, p: usize) -> Option<usize> {
         Some(u32::from_le_bytes(self.0.get(p..p + 4)?.try_into().ok()?) as usize)
     }
@@ -67,6 +83,10 @@ fn absent(e: String, osm: &str) -> String {
 
 /// An OSM id's outline, or None: the boundary file hasn't it.
 pub fn by_id(h: &dyn Host, osm: &str) -> Res<Option<Shape>> {
+    Ok(whole(h, osm)?.map(|f| f.0))
+}
+/// And its OSM id and name. (By a Wikidata id too: the first of those with it.)
+pub fn whole(h: &dyn Host, osm: &str) -> Res<Option<(Shape, String, String)>> {
     #[derive(serde::Deserialize)]
     #[serde(rename_all = "camelCase")]
     struct Pointer {
@@ -84,8 +104,7 @@ pub fn by_id(h: &dyn Host, osm: &str) -> Res<Option<Shape>> {
     let Some(line) = page.lines().map(|l| l.split('\t').collect::<Vec<_>>()).find(|l| l[0] == osm && l.len() > 2) else { return Ok(None) };
     let (at, n) = (line[1].parse().map_err(|_| "boundary index")?, line[2].parse().map_err(|_| "boundary index")?);
     let f = h.read(&format!("boundaries/{}", b.fgb), at, Some(n)).map_err(|e| absent(e, osm))?;
-    let read = (|| { let root = Table(&f, 0).at(0)?; root.at(root.field(0)?)?.shape() })();
-    read.map(Some).ok_or_else(|| format!("the boundary file: {osm} doesn't read"))
+    Table::feature(&f).map(Some).ok_or_else(|| format!("the boundary file: {osm} doesn't read"))
 }
 
 impl Outline {

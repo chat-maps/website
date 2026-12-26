@@ -1,0 +1,557 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+//! A region's cut of a build (#592): what the map and SQL need to answer anything in it, copied to
+//! a folder of the files' own layout, read as they are.
+//!
+//! How: every tile the region meets, whole; the huge shapes of what may be in it: those whose box
+//! meets it, less those whose coarse outline (#905) doesn't reach it, which the cut has only the
+//! outline of (index.json's region.left). A place's cut: of its outline's parts' boxes
+//! (region.boxes), the tiles its outline meets (region.tiles: where each starts in the pack), not
+//! every tile of its box: Canada's is 973 MB, not 1,655. Each range is where it is in the build's
+//! file (net.rs); region.json says which ranges each file has.
+//!
+//! The cut's index.json is the build's, with `region`. Its by-kind copy (copy.rs), head columns
+//! (#1057) and files of where each OSM id is (#1053) are made here, of its own tiles, by goblin-rs,
+//! as the build makes its own. And its places' index (placeindex.rs), outlines (outlines.rs), and
+//! names (names/: goblin-rs names, of its tiles; its ranks the build's, from its qrank.bin, #596).
+use crate::net::{each, in_parts, part_at, runs, Folder, Net, RUN_MAX, SITE};
+use crate::reach::{meet, part_boxes, polygons, reaches, union, widened, Box4, NONE};
+use crate::{copy, outlines, placeindex};
+use furfle_sql::{live::Live, mercator, outline, places, shapes::{Place, Shape}, tiles::{first, tiles_of, TileAt}, unpack::{unpack, Dicts}, Res};
+use serde_json::{json, Map, Value};
+use std::collections::{BTreeSet, HashMap, HashSet};
+use std::io::{IsTerminal, Write};
+use std::path::{Path, PathBuf};
+use std::sync::{atomic::{AtomicUsize, Ordering::Relaxed}, Mutex};
+use std::time::{Instant, SystemTime, UNIX_EPOCH};
+
+/// (This program's own name for a step of goblin-rs's: main.rs.)
+pub const STEP: &str = "__step";
+const USAGE: &str = "usage: furfle cut PLACE [FOLDER]
+  PLACE       its name (\"Ontario\"), its OSM relation (r68841), its Wikidata item (Q1904),
+              or a box: west,south,east,north
+  FOLDER      where to put it (the place's name, if left out; a box needs one)
+  --no-names  without its name index: smaller and sooner, with no search by name
+  --build B   a build other than the live one: its name, or its URL (and --names, its name index's)
+Stopped part way, run it again: it goes on from where it was.";
+/// Relations that only group others: a treaty, a route_master (js/shared/filters.js GROUPS).
+const GROUPS: [&str; 11] = ["network", "route_master", "superroute", "site", "group", "timezone_master", "collection", "watershed", "land_area", "defaults", "treaty"];
+
+/// Where a cut is of: a box, or a place's outline and its parts' boxes.
+pub struct Region {
+    pub bbox: Box4,
+    boxes: Vec<Box4>,
+    outline: Option<Place>,
+}
+impl Region {
+    pub fn meets(&self, b: &Box4) -> bool {
+        self.outline.as_ref().map_or_else(|| self.in_boxes(b), |o| o.near(b))
+    }
+    fn in_boxes(&self, b: &Box4) -> bool {
+        self.boxes.iter().any(|x| meet(x, b))
+    }
+}
+
+/// One of goblin-rs's steps, in a process of its own: it reads its settings from its environment.
+pub fn step(args: &[&str], env: &[(&str, &str)]) -> Res<()> {
+    let me = std::env::current_exe().map_err(|e| format!("this program's own file: {e}"))?;
+    let done = std::process::Command::new(me).arg(STEP).args(args).envs(env.iter().copied()).stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).status();
+    match done {
+        Ok(s) if s.success() => Ok(()),
+        Ok(s) => Err(format!("{}: {s}", args[0])),
+        Err(e) => Err(format!("{}: {e}", args[0])),
+    }
+}
+
+/// Huge shapes kept apart from their tiles' records: which features' the cut has.
+pub struct Bigs {
+    seen: HashSet<String>,
+    /// The tiles' pack's parts' starts, and the coarse outlines'.
+    parts: Vec<u64>,
+    outlines: Vec<u64>,
+    /// How far a coarse outline may be from its shape, in metres; None: a build without them.
+    metres: Option<f64>,
+}
+/// (A shape in the outlines' files is this and where it is in them; else it's in the tiles' pack.)
+const OUTLINES: u64 = 1 << 50;
+#[derive(Default)]
+struct Big {
+    group: bool,
+    shapes: Vec<(u64, u64)>,
+    coarse: Option<(u64, u64)>,
+}
+impl Bigs {
+    fn reads(&self, r: (u64, u64)) -> Vec<(String, u64, u64)> {
+        let (stem, starts, at) = if r.0 >= OUTLINES { ("outlines", &self.outlines, r.0 - OUTLINES) } else { ("tiles", &self.parts, r.0) };
+        in_parts(starts, (at, r.1)).into_iter().map(|(i, at, n)| (format!("{stem}.{i}.pack"), at, n)).collect()
+    }
+    /// Ranges (as Big has them), kept: neighbours read as one.
+    fn read(&self, to: &Folder, list: Vec<(u64, u64)>, each_run: impl Fn(u64, &[u8]) -> Res<()> + Sync) -> Res<()> {
+        let part = |x: u64| if x >= OUTLINES { self.parts.len() + part_at(&self.outlines, x - OUTLINES) } else { part_at(&self.parts, x) };
+        each(&runs(list, RUN_MAX, part), |&r| {
+            let b = self.reads(r).iter().map(|(f, at, n)| to.range(f, *at, *n)).collect::<Res<Vec<_>>>()?.concat();
+            each_run(r.0, &b)
+        })
+    }
+    /// Each one's shape kept, or, where its coarse outline doesn't reach the region (or it only
+    /// groups others: the map draws its members, not it), that alone: those, sorted.
+    fn keep(&self, to: &Folder, region: &Region, dicts: &Dicts, all: &[(String, Big)]) -> Res<Vec<String>> {
+        let near: Vec<Box4> = region.boxes.iter().map(|b| widened(*b, self.metres.unwrap_or(0.0))).collect();
+        // (By where each is: some tiles' are the same.)
+        let mut at: Vec<(u64, u64)> = all.iter().filter_map(|b| b.1.coarse).collect();
+        at.sort_unstable();
+        at.dedup();
+        let hits = Mutex::new(HashSet::new());
+        self.read(to, at.clone(), |start, b| {
+            for &(a, n) in &at[at.partition_point(|r| r.0 < start)..at.partition_point(|r| r.0 < start + b.len() as u64)] {
+                if self.metres.is_none() || first(&unpack(to, dicts, &b[(a - start) as usize..(a + n - start) as usize]).map_err(|e| format!("a huge shape's outline, at {a}: {e}"))?)?.is_none_or(|g| near.iter().any(|b| reaches(&g, b))) {
+                    hits.lock().unwrap().insert(a);
+                }
+            }
+            Ok(())
+        })?;
+        let hits = hits.into_inner().unwrap();
+        let (mut left, mut want) = (BTreeSet::new(), Vec::new());
+        for (key, b) in all {
+            if self.metres.is_some() && b.coarse.is_some_and(|c| b.group || !hits.contains(&c.0)) {
+                left.insert(key.clone());
+            } else {
+                want.extend(&b.shapes);
+            }
+        }
+        self.read(to, want, |_, _| Ok(()))?;
+        Ok(left.into_iter().collect())
+    }
+    /// The same, of the by-kind copy's blocks' (js/goblin/index.js blockBigs), less those the tiles had.
+    pub fn of_blocks<'a>(&self, to: &Folder, region: &Region, dicts: &Dicts, lists: impl Iterator<Item = &'a Value>) -> Res<Vec<String>> {
+        let mut all: HashMap<String, Big> = HashMap::new();
+        for list in lists {
+            let (mut next, mut mine) = (OUTLINES, HashMap::<String, Big>::new());
+            for b in list.as_array().into_iter().flatten() {
+                let (Some(t), Some(id), Some(at), Some(n)) = (b[0].as_str(), b[1].as_u64(), b[3].as_u64(), b[4].as_u64()) else { continue };
+                let big = mine.entry(format!("{t}{id}")).or_default();
+                match b[2].as_str() {
+                    Some("c") => big.coarse = Some((at, n)),
+                    _ => big.shapes.push((at, n)),
+                }
+                if let Some(coarse) = b[6].as_u64() {
+                    // (In the outlines' files, from the last one's end; else beside its shape.)
+                    big.coarse = Some(match b[7].as_i64() {
+                        Some(step) => {
+                            let at = next.wrapping_add_signed(step);
+                            next = at + coarse;
+                            (at, coarse)
+                        }
+                        None => (at + n, coarse),
+                    });
+                }
+            }
+            for (key, b) in mine {
+                if !self.seen.contains(&key) {
+                    all.entry(key).or_insert(b);
+                }
+            }
+        }
+        self.keep(to, region, dicts, &all.into_iter().collect::<Vec<_>>())
+    }
+}
+/// A tile's huge shapes, by its head (js/goblin/index.js bigsOf), of what may be in the region.
+fn bigs_of(t: &TileAt, head: &[u8], region: &Region, outlined: bool) -> Res<Vec<(String, Big)>> {
+    #[derive(serde::Deserialize)]
+    struct Head {
+        #[serde(default)]
+        big: Vec<Value>,
+        /// Where each "c" of big is in the outlines' files, in order, six base64 digits each
+        /// (js/goblin/heads.js).
+        #[serde(default)]
+        outlines: String,
+    }
+    let mut head: Head = serde_json::from_slice(head).map_err(|e| format!("a tile's head: {e}"))?;
+    let digit = |c: &u8| b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/".iter().position(|d| d == c).unwrap_or(0) as u64;
+    for (b, six) in head.big.iter_mut().filter(|b| b[2] == "c").zip(head.outlines.as_bytes().chunks_exact(6)) {
+        b[3] = json!(six.iter().fold(0, |n, c| n * 64 + digit(c)));
+    }
+    let mut out: Vec<(String, Big)> = Vec::new();
+    // (Its first part's box says whether it's in.)
+    let mut skipped = HashSet::new();
+    let mut place = HashMap::new();
+    for b in &head.big {
+        let (Some(ty), Some(id), Some(at), Some(n)) = (b[0].as_str(), b[1].as_u64(), b[3].as_i64(), b[4].as_u64()) else { return Err("a tile's head: a huge shape this doesn't read".into()) };
+        let key = format!("{ty}{id}");
+        if skipped.contains(&key) {
+            continue;
+        }
+        let i = match place.get(&key) {
+            Some(&i) => i,
+            None => {
+                if b[6].is_array() && !region.in_boxes(&[0, 1, 2, 3].map(|i| b[6][i].as_f64().unwrap_or(f64::NAN))) {
+                    skipped.insert(key);
+                    continue;
+                }
+                place.insert(key.clone(), out.len());
+                out.push((key, Big { group: ty == "r" && b[5]["type"].as_str().is_some_and(|t| GROUPS.contains(&t)), ..Big::default() }));
+                out.len() - 1
+            }
+        };
+        // (A negative one, #930: another tile wrote it, from this tile's start.)
+        let tile = |at: i64| if at < 0 { t.offset.wrapping_add_signed(at) } else { t.end() + at as u64 };
+        if b[2] == "c" {
+            out[i].1.coarse = Some((if outlined { OUTLINES + at as u64 } else { tile(at) }, n));
+        } else {
+            out[i].1.shapes.push((tile(at), n));
+        }
+    }
+    Ok(out)
+}
+
+struct Options {
+    place: String,
+    folder: Option<PathBuf>,
+    names: bool,
+    build: Option<String>,
+    names_at: Option<String>,
+}
+
+pub fn command(mut args: impl Iterator<Item = String>) -> Res<()> {
+    let (mut o, mut plain) = (Options { place: String::new(), folder: None, names: true, build: None, names_at: None }, Vec::new());
+    while let Some(a) = args.next() {
+        let mut value = || args.next().ok_or_else(|| format!("{a}: of what?"));
+        match a.as_str() {
+            "--help" | "-h" => {
+                println!("{USAGE}");
+                return Ok(());
+            }
+            "--no-names" => o.names = false,
+            "--build" => o.build = Some(value()?),
+            "--names" => o.names_at = Some(value()?),
+            _ if a.starts_with("--") => return Err(format!("{a}?\n{USAGE}")),
+            _ => plain.push(a),
+        }
+    }
+    let mut plain = plain.into_iter();
+    o.place = plain.next().filter(|p| !p.is_empty()).ok_or(USAGE)?;
+    o.folder = plain.next().map(PathBuf::from);
+    if plain.next().is_some() {
+        return Err(format!("One place and one folder: a name of several words goes in quotes.\n{USAGE}"));
+    }
+    cut(o)
+}
+
+fn box_said(s: &str) -> Option<Res<Box4>> {
+    let v: Vec<f64> = s.split(',').map(|n| n.trim().parse().ok()).collect::<Option<_>>()?;
+    let b: Box4 = v.try_into().ok()?;
+    let good = b[0] < b[2] && b[1] < b[3] && b[0] >= -180.0 && b[2] <= 180.0 && b[1] >= -90.0 && b[3] <= 90.0;
+    Some(if good { Ok(b) } else { Err(format!("{s}: not a box: west,south,east,north, in degrees")) })
+}
+fn osm_or_wikidata(s: &str) -> bool {
+    s.len() > 1 && s.starts_with(['r', 'w', 'Q']) && s[1..].bytes().all(|b| b.is_ascii_digit())
+}
+/// A folder of a place's name: "Baden-Württemberg" -> baden-württemberg.
+fn folder_of(name: &str) -> String {
+    let words: String = name.to_lowercase().chars().map(|c| if c.is_alphanumeric() { c } else { ' ' }).collect();
+    words.split_whitespace().collect::<Vec<_>>().join("-")
+}
+/// How a cut goes, a line that's written over; where that's no terminal, nothing.
+fn progress(what: &str, done: usize, total: usize) {
+    if std::io::stderr().is_terminal() {
+        eprint!("\r\x1b[K{what}: {done}/{total}");
+        let _ = std::io::stderr().flush();
+    }
+}
+fn made_at() -> String {
+    goblin_rs::iso(SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64))
+}
+
+fn cut(o: Options) -> Res<()> {
+    let began = Instant::now();
+    let (goblin, names) = match (o.build, o.names_at) {
+        (Some(b), Some(n)) => (b, n),
+        (Some(b), None) if !o.names => (b.clone(), b),
+        // (planet-20261219's is planet-names-20261219.)
+        (Some(b), None) => { let (a, z) = b.rsplit_once('-').ok_or("--build: and its --names?")?; (b.clone(), format!("{a}-names-{z}")) }
+        (None, n) => { let live = Live::open(0, 0)?; let [g, live_names] = live.builds().clone(); (g, n.unwrap_or(live_names)) }
+    };
+    let url = |b: String| if b.starts_with("http://") || b.starts_with("https://") { b.trim_end_matches('/').to_string() } else { format!("{SITE}/goblin/{b}") };
+    let net = Net::new(url(goblin), url(names))?;
+
+    // Where: a box, or a place's outline.
+    let (region, place) = match box_said(&o.place) {
+        Some(b) => { let b = b?; (Region { bbox: b, boxes: vec![b], outline: None }, None) }
+        None => {
+            let id = if osm_or_wikidata(&o.place) { o.place.clone() } else { places::Index::open(&net)?.called(&net, &o.place)?.ok_or_else(|| format!("no place called \"{}\"", o.place))?.osm };
+            let (shape, osm, name) = outline::whole(&net, &id)?.ok_or_else(|| format!("{} ({id}) has no outline to cut by: cut a box, west,south,east,north", o.place))?;
+            let boxes = part_boxes(&shape);
+            // (Its polygons each their own, as even-odd two that overlap would be a hole.)
+            let each = Shape::Many(polygons(&shape).into_iter().map(|p| Shape::Polygon(p.clone())).collect());
+            (Region { bbox: boxes.iter().fold(NONE, union), boxes, outline: Place::new(each) }, Some((osm, name)))
+        }
+    };
+    let out = o.folder.or_else(|| place.as_ref().map(|p| folder_of(if p.1.is_empty() { &p.0 } else { &p.1 }).into())).ok_or("a box's cut needs a folder: furfle cut west,south,east,north FOLDER")?;
+    if let Some((osm, name)) = &place {
+        eprintln!("{name} ({osm}), to {}", out.display());
+    }
+
+    let mut index = net.json("index.json")?;
+    if index["format"] != "goblin-14" {
+        return Err(format!("the data's format is {}, and this program cuts goblin-14: get the newer one, https://github.com/chat-maps/website/releases/tag/furfle", index["format"]));
+    }
+    if !index["region"].is_null() {
+        return Err(format!("{} is a region's cut already", net.base));
+    }
+    let to = Folder::open(net, &out, &index["source"]["guid"])?;
+    let fail = |e: std::io::Error| format!("{}: {e}", out.display());
+    let dicts = Dicts::default();
+    let whole = |v: &Value| v.as_str().map_or(Err("index.json: not one this reads".to_string()), |f| to.whole(f));
+
+    // The tiles: those the region meets, by the list's pieces that may have them.
+    let pieces = &index["tiles"]["pieces"];
+    let file = pieces["file"].as_str().ok_or("index.json: its tiles aren't listed as this reads them")?;
+    let zoom = pieces["zoom"].as_u64().unwrap_or(0) as u32;
+    let (mut at, mut list) = (0, Vec::new());
+    for p in pieces["list"].as_array().into_iter().flatten().filter_map(|p| p.as_array()) {
+        let n = p.last().and_then(|n| n.as_u64()).unwrap_or(0);
+        let cell = (p.len() == 3).then(|| mercator::bbox_from_box(&mercator::tile_bounds(zoom, p[0].as_i64().unwrap_or(0), p[1].as_i64().unwrap_or(0))));
+        if cell.is_none_or(|c| region.meets(&c)) {
+            list.push((at, n));
+        }
+        at += n;
+    }
+    let tiles = Mutex::new(Vec::new());
+    each(&runs(list.clone(), RUN_MAX, |_| 0), |&(s, len)| {
+        let raw = to.range(file, s, len)?;
+        for &(a, n) in list.iter().filter(|p| p.0 >= s && p.0 < s + len) {
+            let l = tiles_of(&unpack(&to, &dicts, &raw[(a - s) as usize..(a + n - s) as usize])?).ok_or("the tiles' list: a piece this doesn't read")?;
+            tiles.lock().unwrap().extend(l.into_iter().filter(|t| region.meets(&t.bbox)));
+        }
+        Ok(())
+    })?;
+    let mut tiles = tiles.into_inner().unwrap();
+    tiles.sort_by_key(|t| t.i);
+    // (The list whole, and the pack's parts' starts: goblin-rs reads those. And the dictionaries, #931.)
+    whole(&index["tiles"]["file"])?;
+    let parts: Vec<u64> = serde_json::from_slice(&whole(&index["parts"]["file"])?).map_err(|e| format!("the tiles' parts: {e}"))?;
+    let ids: BTreeSet<String> = index["dictionaries"].as_object().into_iter().flatten().map(|(_, id)| id.as_str().map_or_else(|| id.to_string(), String::from)).collect();
+    for id in &ids {
+        to.whole(&format!("dicts/{id}.zdict"))?;
+    }
+    let mut bigs = Bigs {
+        seen: HashSet::new(),
+        parts,
+        outlines: index["outlines"].as_array().into_iter().flatten().filter_map(|v| v.as_u64()).collect(),
+        metres: index["coarse"]["metres"].as_f64().filter(|_| index["coarse"]["kind"] == "c"),
+    };
+    // Their heads, then all of them, and their huge shapes.
+    let (found, done) = (Mutex::new(Vec::new()), AtomicUsize::new(0));
+    each(&tiles, |t| {
+        let mut head = Vec::new();
+        for (f, at, n) in bigs.reads((t.offset, t.head)) {
+            head.extend(to.range(&f, at, n)?);
+        }
+        let mine = bigs_of(t, &unpack(&to, &dicts, &head)?, &region, !bigs.outlines.is_empty())?;
+        found.lock().unwrap().extend(mine);
+        progress("tiles' heads", done.fetch_add(1, Relaxed) + 1, tiles.len());
+        Ok(())
+    })?;
+    let found = found.into_inner().unwrap();
+    let body = |t: &TileAt| t.offset + t.head + t.way_names;
+    let mut list = Vec::new();
+    for t in &tiles {
+        // (A tile of tens of MB, some at a time.)
+        let mut at = body(t);
+        while at < t.end() {
+            let n = RUN_MAX.min(t.end() - at);
+            list.push((at, n));
+            at += n;
+        }
+    }
+    let (total, done) = (list.iter().map(|r| r.1).sum::<u64>(), AtomicUsize::new(0));
+    bigs.read(&to, list, |_, b| {
+        progress("tiles, MB", (done.fetch_add(b.len(), Relaxed) + b.len()) / 1_000_000, total as usize / 1_000_000);
+        Ok(())
+    })?;
+    progress("huge shapes", 0, found.len());
+    let mut left: BTreeSet<String> = bigs.keep(&to, &region, &dicts, &found)?.into_iter().collect();
+    bigs.seen = found.into_iter().map(|f| f.0).collect();
+
+    // The places in it, and their outlines.
+    progress("places", 0, 1);
+    let (bytes, name, pointer) = placeindex::of(&to.net, &region.boxes)?;
+    to.keep(&format!("places/{name}"), 0, &bytes, true)?;
+    std::fs::write(out.join("places/latest.json"), pointer.to_string()).map_err(fail)?;
+    let outlines = outlines::keep(&to, &|b| region.meets(b), &|done, total| progress("outlines", done, total))?;
+
+    // What's made here of its own tiles: the by-kind copy, then index.json, which the rest read.
+    let copy = copy::keep(&to, &index, &region, &dicts, &bigs, &progress)?;
+    left.extend(copy.iter().flat_map(|c| c.left.clone()));
+    let made = index.as_object_mut().ok_or("index.json: not one this reads")?;
+    let columns = made.shift_remove("columns");
+    for k in ["kinds", "relations", "ways", "nodes"] {
+        made.shift_remove(k);
+    }
+    if let Some(c) = &copy {
+        made.insert("kinds".into(), c.said.clone());
+    }
+    let mut said = Map::from_iter([("bbox".to_string(), json!(region.bbox))]);
+    if region.outline.is_some() {
+        said.insert("boxes".into(), json!(region.boxes));
+    }
+    if let Some((osm, name)) = &place {
+        said.insert("place".into(), json!({ "osm": osm, "name": name }));
+    }
+    let shared = said.clone();
+    if region.outline.is_some() {
+        said.insert("tiles".into(), { let mut l: Vec<u64> = tiles.iter().map(|t| t.offset).collect(); l.sort_unstable(); json!(l) });
+    }
+    said.insert("of".into(), json!(to.net.base));
+    said.insert("made".into(), json!(made_at()));
+    if !left.is_empty() {
+        said.insert("left".into(), json!(left));
+    }
+    made.insert("region".into(), said.into());
+    let write = |made: &Map<String, Value>| std::fs::write(out.join("index.json"), serde_json::to_vec(made).expect("JSON")).map_err(fail);
+    write(made)?;
+    let folder = out.to_string_lossy().into_owned();
+    if columns.is_some() && !tiles.is_empty() {
+        progress("head columns", 0, 1);
+        made.insert("columns".into(), head_columns(&to, &tiles)?);
+        write(made)?;
+    }
+    if !tiles.is_empty() {
+        progress("ids", 0, 1);
+        made.extend(osm_ids(&to, &tiles)?);
+        write(made)?;
+    }
+
+    // Which ranges of which files it has: a reader knows a hole from zeros. Then it's a cut.
+    let kept = to.kept();
+    let bytes: u64 = kept.values().map(|r| r.bytes()).sum();
+    let mut said = shared;
+    said.insert("of".into(), json!(to.net.base));
+    said.insert("source".into(), made["source"].clone());
+    said.insert("places".into(), json!(format!("{SITE}/places/latest.json")));
+    said.insert("boundaries".into(), json!(format!("{SITE}/boundaries/")));
+    said.insert("bytes".into(), json!(bytes));
+    said.insert("files".into(), kept.iter().map(|(f, r)| (f.clone(), json!(r.list()))).collect::<Map<_, _>>().into());
+    std::fs::write(out.join("region.json"), Value::Object(said).to_string() + "\n").map_err(fail)?;
+    to.done();
+    if o.names {
+        progress("names", 0, 1);
+        let ranks = ranks(&to.net, &region.boxes, &out)?;
+        let boxes: Vec<String> = region.boxes.iter().map(|b| b.map(|v| v.to_string()).join(",")).collect();
+        step(&["names", &folder, &out.join("names").to_string_lossy()], &[("BBOX", &boxes.join(";")), ("QRANK", &ranks), ("AREAS", ""), ("CROSSINGS", "tiles")])?;
+    }
+    if std::io::stderr().is_terminal() {
+        eprint!("\r\x1b[K");
+    }
+    println!("{folder}: {} tiles, {outlines} outlines, {:.1} MB{}, in {:.0} s", tiles.len(), bytes as f64 / 1e6, if o.names { " and its names" } else { "" }, began.elapsed().as_secs_f64());
+    if let Some(c) = &copy {
+        eprintln!("({} blocks of its copy by kind.)", c.blocks);
+    }
+    println!("Ask it: furfle sql --cut {folder} \"select tags ->> 'name' from pois where has_tag(tags, 'amenity', 'cafe') limit 5\"");
+    Ok(())
+}
+
+/// The cut's head columns (#1057), as the build's, of its tiles alone, by the build's numbers
+/// for them: what index.json says of them.
+fn head_columns(to: &Folder, tiles: &[TileAt]) -> Res<Value> {
+    let fail = |e: std::io::Error| format!("{}: {e}", to.out.display());
+    let tmp = to.out.join("columns.tmp");
+    let _ = std::fs::remove_dir_all(&tmp);
+    std::fs::create_dir_all(&tmp).map_err(fail)?;
+    let list = tmp.join("tiles.json");
+    std::fs::write(&list, json!(tiles.iter().map(|t| [t.i, t.offset, t.head]).collect::<Vec<_>>()).to_string()).map_err(fail)?;
+    step(&["columns", &to.out.to_string_lossy(), &tmp.to_string_lossy()], &[("COLUMNS_TILES", &list.to_string_lossy())])?;
+    let said: Value = serde_json::from_slice(&std::fs::read(tmp.join("index.json")).map_err(fail)?).map_err(|e| format!("the head columns: {e}"))?;
+    for f in std::fs::read_dir(&tmp).map_err(fail)? {
+        let name = f.map_err(fail)?.file_name().to_string_lossy().into_owned();
+        if name.starts_with("columns.") {
+            std::fs::rename(tmp.join(&name), to.out.join(&name)).map_err(fail)?;
+            to.made(&name)?;
+        }
+    }
+    std::fs::remove_dir_all(&tmp).map_err(fail)?;
+    Ok(said["columns"].clone())
+}
+
+/// Where each of its features is, by its OSM id (#1053), as the build's files say: index.json's
+/// nodes, ways and relations.
+fn osm_ids(to: &Folder, tiles: &[TileAt]) -> Res<Map<String, Value>> {
+    let fail = |e: std::io::Error| format!("{}: {e}", to.out.display());
+    let (input, said) = (to.out.join("ids.in.json"), to.out.join("ids.json"));
+    let list: Vec<Value> = tiles.iter().map(|t| json!([t.cell[0], t.cell[1], t.cell[2], t.offset + t.head + t.way_names, t.parts.iter().map(|p| p.iter().map(|p| p.n).collect()).collect::<Vec<Vec<u64>>>()])).collect();
+    std::fs::write(&input, Value::Array(list).to_string()).map_err(fail)?;
+    step(&["cutids", &to.out.to_string_lossy()], &[])?;
+    let ids: Map<String, Value> = serde_json::from_slice(&std::fs::read(&said).map_err(fail)?).map_err(|e| format!("the ids: {e}"))?;
+    for f in [&input, &said] {
+        std::fs::remove_file(f).map_err(fail)?;
+    }
+    for (name, v) in &ids {
+        for i in 0..v["parts"].as_array().map_or(0, |p| p.len()) {
+            to.made(&format!("{name}.{i}.bin"))?;
+        }
+    }
+    Ok(ids)
+}
+
+/// The ranks the build's name index gave the Wikidata items in the region (js/goblin/qrank.js:
+/// only its blocks of the region's cells read), as goblin-rs names reads QRank's file: that file,
+/// or "none".
+fn ranks(net: &Net, boxes: &[Box4], out: &Path) -> Res<String> {
+    let said = net.json("names/index.json")?;
+    let q = &said["qrank"];
+    let (Some(file), Some(zoom)) = (q["file"].as_str(), q["zoom"].as_u64()) else { return Ok("none".into()) };
+    let n = 1u64 << zoom;
+    let cell = |lon: f64, lat: f64| {
+        let r = lat.clamp(-85.0, 85.0).to_radians();
+        [(lon + 180.0) / 360.0, (1.0 - (r.tan() + 1.0 / r.cos()).ln() / std::f64::consts::PI) / 2.0].map(|v| ((v * n as f64).floor().max(0.0) as u64).min(n - 1))
+    };
+    // (Each box's columns and rows; a cell is its column * n + its row.)
+    let cells: Vec<[u64; 4]> = boxes.iter().map(|b| { let ([x0, y1], [x1, y0]) = (cell(b[0], b[1]), cell(b[2], b[3])); [x0, y0, x1, y1] }).collect();
+    let blocks: Vec<(u64, u64)> = q["blocks"].as_array().into_iter().flatten().filter_map(|b| {
+        let (first, last) = (b[0].as_u64()?, b[1].as_u64()?);
+        let near = cells.iter().any(|c| (c[0].max(first / n)..=c[2].min(last / n)).any(|x| x * n + c[1] <= last && x * n + c[3] >= first));
+        near.then_some((b[2].as_u64()?, b[3].as_u64()?))
+    }).collect();
+    let (ranks, dicts) = (Mutex::new(std::collections::BTreeMap::<u64, u8>::new()), Dicts::default());
+    each(&blocks, |&(at, len)| {
+        let b = unpack(net, &dicts, &net.get(&format!("names/{file}"), Some((at, len)))?)?;
+        let mut b = &b[..];
+        let short = || "the names' ranks: cut short".to_string();
+        let (mut cell, mut id) = (0, 0);
+        while !b.is_empty() {
+            let step = copy::varint(&mut b)?;
+            if step > 0 {
+                id = 0;
+            }
+            cell += step;
+            id += copy::varint(&mut b)?;
+            let (&rank, rest) = b.split_first().ok_or_else(short)?;
+            b = rest;
+            let (x, y) = (cell / n, cell % n);
+            if cells.iter().any(|c| x >= c[0] && x <= c[2] && y >= c[1] && y <= c[3]) {
+                let mut ranks = ranks.lock().unwrap();
+                let had = ranks.entry(id).or_default();
+                *had = rank.max(*had);
+            }
+        }
+        Ok(())
+    })?;
+    // (Each rank as the least QRank it is, which reads back as that rank.)
+    let rows: String = ranks.into_inner().unwrap().iter().map(|(id, rank)| format!("Q{id},{}\n", 10f64.powf(*rank as f64 / 10.0))).collect();
+    let path = out.join("qrank.csv");
+    std::fs::write(&path, format!("Entity,QRank\n{rows}")).map_err(|e| format!("{}: {e}", path.display()))?;
+    Ok(path.to_string_lossy().into_owned())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_box_is_told_from_a_name() {
+        assert_eq!(box_said("-80.6,43.4,-80.4,43.5").unwrap().unwrap(), [-80.6, 43.4, -80.4, 43.5]);
+        assert!(box_said("-80.4,43.4,-80.6,43.5").unwrap().is_err());
+        assert!(box_said("Waterloo, Ontario").is_none());
+        assert!(osm_or_wikidata("Q30") && osm_or_wikidata("r68841") && !osm_or_wikidata("Quebec") && !osm_or_wikidata("r"));
+        assert_eq!(folder_of("Baden-Württemberg (BW)"), "baden-württemberg-bw");
+    }
+}

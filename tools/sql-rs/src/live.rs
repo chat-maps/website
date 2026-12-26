@@ -54,6 +54,11 @@ impl Live {
         Ok(l)
     }
 
+    /// The builds it reads: the map's data, and the name index.
+    pub fn builds(&self) -> &[String; 2] {
+        &self.builds
+    }
+
     /// The builds the site reads now, asked for once an hour; whether that's sure.
     fn live_now(&self, file: Option<PathBuf>) -> ([String; 2], bool) {
         #[derive(serde::Deserialize, serde::Serialize)]
