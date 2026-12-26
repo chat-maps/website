@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //! junctions: a row for each arm of a way at each of its
-//! junctions, of the ways with a tag, or every way, in a box.
+//! junctions, of the ways with a tag, or every way in a box.
 use crate::lately::Lately;
 use crate::geometry::Pt;
 use crate::jsmath::{cos, hypot, round};
@@ -15,7 +15,7 @@ use std::collections::{HashMap, HashSet};
 use std::ffi::{c_int, CStr};
 use std::sync::{Arc, OnceLock};
 
-const NEEDS: &str = "junctions needs a box: within(geom, 'Kitchener') or lon and lat ranges, best with a tag: tags ->> 'highway' = 'residential' (or has_tag(tags, 'highway') for any value). Without a tag, every way in the box, if that fits the read budget";
+const NEEDS: &str = "junctions needs a tag, a box or both: tags ->> 'highway' = 'residential' (or has_tag(tags, 'highway') for any value), within(geom, 'Kitchener'), lon and lat ranges";
 /// How far along its way an arm's bearing is taken, at least, where the way goes that far.
 const AIM: f64 = 25.0;
 
@@ -212,7 +212,7 @@ impl crate::vtab::Table for Junctions {
         }
         let (one, tagged) = (plan.contains('n'), plan.contains(['t', 'T', 'h']));
         let enough = plan.contains(['w', 'x', 'X', 'y', 'Y']);
-        ii.estimatedCost = if !enough { 1e12 } else { (if one { 1.0 } else if tagged { 100.0 } else { 1e6 }) / (1.0 + plan.len() as f64) };
+        ii.estimatedCost = if !enough { if tagged { 1e9 } else { 1e12 } } else { (if one { 1.0 } else if tagged { 100.0 } else { 1e6 }) / (1.0 + plan.len() as f64) };
         if enough {
             ii.estimatedRows = if one { 4 } else { 10000 };
         }
@@ -233,12 +233,17 @@ impl crate::vtab::Table for Junctions {
                 _ => b.and(*l, v),
             }
         }
-        if place.is_none() && b.0.is_none() {
-            return Err(NEEDS.into());
+        let boxed = place.is_some() || b.0.is_some();
+        if !boxed {
+            // (Not every way there is: their arms, all in memory, are 11 GB in Ontario's cut.)
+            if asked.none() {
+                return Err(NEEDS.into());
+            }
+            b.0 = Some([-180.0, -90.0, 180.0, 90.0]);
         }
         let each = asked.each();
-        e.asks("junctions", crate::log::key_of(&each), b.0.is_some(), place.as_deref(), None);
-        let said = Asked::new(&each, true, "tags ->> 'highway' = 'residential'");
+        e.asks("junctions", crate::log::key_of(&each), boxed && b.0.is_some(), place.as_deref(), None);
+        let said = Asked::new(&each, boxed, "tags ->> 'highway' = 'residential'");
         for (tags, by) in each {
             let a = read(e, tags, b.0, place.clone()).map_err(|err| said.advise(e, err))?;
             let sel = node.as_ref().map(|n| {

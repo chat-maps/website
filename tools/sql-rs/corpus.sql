@@ -103,8 +103,6 @@ select osm, name from pois where tags ->> 'amenity' = 'cafe' and within(geom, 'N
 
 select osm, name from pois where tags ->> 'amenity' = 'cafe' and within(geom, 'Kitch')
 
-select osm from pois
-
 select nope from pois where tags ->> 'amenity' = 'cafe'
 
 select osm, tag_is(tags, 'amenity=cafe') a, has_tag(tags, 'amenity=cafe') b, tag_is(tags, 'amenity') c, has_tag(tags, 'cuisine~pizza') d from pois where tags ->> 'cuisine' is not null and within(geom, 'Kitchener')
@@ -152,3 +150,7 @@ select a.osm from pois a where a.tags ->> 'addr:street' is not null and within(a
 select osm, name from pois where name in ('King Street East', 'Tim Hortons', '') and tags ->> 'highway' is not null and within(geom, 'Canada')
 
 select a.osm, b.osm from pois a, pois b where a.tags ->> 'amenity' is not null and within(a.geom, 'Canada') and b.tags ->> 'amenity' is not null and within(b.geom, 'Canada') and b.name = a.tags ->> 'capacity'
+
+-- differs: with no tag or box, all there is (#1172)
+-- (Last: with every tile read, the boundaries above are read from them, not from the by-kind copy.)
+select osm from pois
