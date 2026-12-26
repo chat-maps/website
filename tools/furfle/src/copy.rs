@@ -103,7 +103,12 @@ pub fn keep(trimmer: &Trimmer, index: &Value, bigs: &Bigs, say: &(dyn Fn(&str, u
         Ok(())
     })?;
     // The blocks, kept where the build has them.
-    let blocks = entries.iter().filter_map(|r| Some((r[1].as_u64()?, r[2].as_u64()?, !region.holds(&four(&r[0]))))).collect();
+    // (And each one's coarse twin, #1197, right after it: trimmed as it is.)
+    let blocks = entries
+        .iter()
+        .filter_map(|r| Some((r[1].as_u64()?, r[2].as_u64()?, r.get(11).and_then(|c| c.as_u64()).unwrap_or(0), !region.holds(&four(&r[0])))))
+        .flat_map(|(at, len, coarse, edge)| std::iter::once((at, len, edge)).chain((coarse > 0).then_some((at + len, coarse, edge))))
+        .collect();
     let done = std::sync::atomic::AtomicUsize::new(0);
     let empty = trimmer.keep("kinds", &root.parts, blocks, |x| part_at(&root.parts, x), |_, of| say("copy", done.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1, of))?;
     entries.retain(|r| r[1].as_u64().is_none_or(|at| !empty.contains(&at)));

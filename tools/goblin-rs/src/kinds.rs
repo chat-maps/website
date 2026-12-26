@@ -828,6 +828,8 @@ struct Ref<'a> {
     most: u32,
     /// The most its pois' popularity is (#869), written at [10] with QRANK: its "@pop"s'.
     pop: u32,
+    /// A block's coarse twin's bytes (#1197), right after its own, written at [11]; 0, none.
+    coarse: u64,
 }
 fn ref_json(out: &mut String, r: &Ref, written: bool, rest: bool) {
     out.push_str("[[");
@@ -866,6 +868,11 @@ fn ref_json(out: &mut String, r: &Ref, written: bool, rest: bool) {
         out.push_str(&format!(",{}", r.most));
         if crate::qrank::table().is_some() || CUT_POP.load(Ordering::Relaxed) {
             out.push_str(&format!(",{}", r.pop));
+        } else if r.coarse > 0 {
+            out.push_str(",null");
+        }
+        if r.coarse > 0 {
+            out.push_str(&format!(",{}", r.coarse));
         }
     }
     out.push(']');
@@ -877,7 +884,10 @@ fn box_of<'a>(boxes: impl Iterator<Item = &'a [f64; 4]>) -> [f64; 4] {
 #[derive(Default)]
 struct Stats {
     blocks: u64,
+    /// (Their bytes, with their coarse twins' (#1197): twins, of them.)
     block_bytes: u64,
+    twins: u64,
+    twin_bytes: u64,
     dir_bytes: u64,
 }
 
@@ -922,7 +932,7 @@ impl<'a> Piece<'a> {
         let len = bytes.len() as u64;
         let most = list.iter().map(|r| r.most).max().unwrap();
         let pop = list.iter().map(|r| r.pop).max().unwrap();
-        Piece { bytes, r: Ref { bx: box_of(list.iter().map(|r| &r.bx)), at: 0, len, sum, level, big: &[], base, names, most, pop } }
+        Piece { bytes, r: Ref { bx: box_of(list.iter().map(|r| &r.bx)), at: 0, len, sum, level, big: &[], base, names, most, pop, coarse: 0 } }
     }
 }
 impl<'r, W: FnMut(&[u8]) -> u64> Tree<'_, 'r, W> {
@@ -1055,6 +1065,8 @@ struct Kind {
 struct Done {
     at: u64,
     len: u64,
+    /// Its coarse twin's bytes (#1197), right after it; 0, none.
+    coarse: u64,
     most: u32,
     pop: u32,
     sum_at: u64,
@@ -1246,6 +1258,8 @@ struct Made {
     bx: [f64; 4],
     big: Vec<Value>,
     bytes: Vec<u8>,
+    /// Its coarse twin (#1197, coarse_twin), packed, or empty: written right after it.
+    coarse: Vec<u8>,
     sum: Vec<u8>,
     /// The most its pois' size can be, as an area code.
     most: u32,
@@ -1374,12 +1388,101 @@ fn made(list: Vec<Line>, keys: Option<&HashSet<String>>, cap_block: usize, tags:
     let tags = if tags { counted(recs.iter().map(|r| (r.t, r.tags.iter().map(|(k, v)| (k.as_str(), Cow::Borrowed(v.as_str()))).collect())), &kind) } else { Vec::new() };
     // (Whole tag sets, #738: key sets were smaller for a quarter of the blocks, by little.)
     let bytes = crate::pack::pack_with(&encode(&refs), crate::dicts::of("kinds"));
+    // (Its twin with coarse lines, where that's worth reading in its place: a quarter smaller.)
+    let coarse = coarse_twin(&recs, crate::themed::coarse_tol())
+        .map(|c| crate::pack::pack_with(&encode(&c.iter().collect::<Vec<_>>()), crate::dicts::of("kinds")))
+        .filter(|c| c.len() * 4 <= bytes.len() * 3)
+        .unwrap_or_default();
     let mut head = head_of(&recs, keys, None);
     head.push('}');
     let mut sum = Vec::new();
     let head: Value = serde_json::from_str(&head).unwrap();
     enc_summary(&mut sum, &merged(&[&summary_of(&head, &head_columns(&head))], cap_block));
-    Made { kind, bx, big, bytes, sum, most, pop, tags }
+    Made { kind, bx, big, bytes, coarse, sum, most, pop, tags }
+}
+
+/// A block's records with coarse lines (#1197), for a map zoomed out to read in its place, as
+/// a huge shape's coarse outline (themed.rs, #905): each line simplified within tol degrees,
+/// keeping its ends, its junctions, and the points it shares with another of the block's
+/// lines, so lines that met still meet (js/map/core/joined.js). One made simpler gets
+/// "@length", its whole length (themed.rs size_tag, #948). None: no line made simpler.
+fn coarse_twin(recs: &[Rec], tol: f64) -> Option<Vec<Rec>> {
+    fn lines(g: &Geom) -> Vec<&Vec<crate::geometry::Pt>> {
+        match g {
+            Geom::LineString(l) => vec![l],
+            Geom::MultiLineString(ls) => ls.iter().collect(),
+            _ => Vec::new(),
+        }
+    }
+    let bits = |p: &crate::geometry::Pt| (p[0].to_bits(), p[1].to_bits());
+    // (Points on two or more records' lines, the block's: its own once.)
+    let mut seen: FxHashMap<(u64, u64), usize> = FxHashMap::default();
+    let mut shared: FxHashSet<(u64, u64)> = FxHashSet::default();
+    for (i, r) in recs.iter().enumerate() {
+        for l in r.g.as_ref().map(|g| lines(g)).unwrap_or_default() {
+            for p in l {
+                let k = bits(p);
+                match seen.get(&k) {
+                    Some(&j) if j != i => {
+                        shared.insert(k);
+                    }
+                    Some(_) => {}
+                    None => {
+                        seen.insert(k, i);
+                    }
+                }
+            }
+        }
+    }
+    let mut out = recs.to_vec();
+    let mut simpler = false;
+    for r in &mut out {
+        let Some(g) = r.g.as_ref() else { continue };
+        let (one, many) = match g {
+            Geom::LineString(l) => (Some(l), None),
+            Geom::MultiLineString(ls) => (None, Some(ls)),
+            _ => continue,
+        };
+        // (A junction's index is its point's in the first line: kept, and counted again.)
+        let junction: FxHashSet<u32> = r.j.iter().flatten().map(|&(k, _)| k).collect();
+        let keep_of = |l: &Vec<crate::geometry::Pt>, first: bool| crate::lossy::kept(l, tol, |k| shared.contains(&bits(&l[k])) || (first && junction.contains(&(k as u32))));
+        let pick = |l: &Vec<crate::geometry::Pt>, keep: &[bool]| -> Vec<crate::geometry::Pt> { l.iter().zip(keep).filter(|(_, &k)| k).map(|(p, _)| *p).collect() };
+        let (new, first_keep) = match (one, many) {
+            (Some(l), _) => {
+                let keep = keep_of(l, true);
+                (Geom::LineString(pick(l, &keep)), keep)
+            }
+            (_, Some(ls)) => {
+                let keeps: Vec<Vec<bool>> = ls.iter().enumerate().map(|(i, l)| keep_of(l, i == 0)).collect();
+                let first = keeps.first().cloned().unwrap_or_default();
+                (Geom::MultiLineString(ls.iter().zip(&keeps).map(|(l, k)| pick(l, k)).collect()), first)
+            }
+            _ => unreachable!(),
+        };
+        let before: usize = lines(g).iter().map(|l| l.len()).sum();
+        let after: usize = lines(&new).iter().map(|l| l.len()).sum();
+        if after == before {
+            continue;
+        }
+        simpler = true;
+        let mut tags = std::mem::take(&mut r.tags);
+        size_tag(&mut tags, Some(g));
+        r.tags = tags;
+        // (Its junctions' indexes, in the line as kept.)
+        if let Some(j) = r.j.as_mut() {
+            let mut at = Vec::with_capacity(first_keep.len());
+            let mut n = 0u32;
+            for &k in &first_keep {
+                at.push(n);
+                n += k as u32;
+            }
+            for (k, _) in j.iter_mut() {
+                *k = at[*k as usize];
+            }
+        }
+        r.g = Some(new);
+    }
+    simpler.then_some(out)
 }
 
 /// A file's records, as pass 1 wrote them.
@@ -1759,9 +1862,10 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
                         .map(|(j, m)| {
                             tags.add(u as u32, j as u32, m.tags);
                             f.write_all(&m.bytes).unwrap();
+                            f.write_all(&m.coarse).unwrap();
                             sf.write_all(&m.sum).unwrap();
-                            let d = Done { at, len: m.bytes.len() as u64, most: m.most, pop: m.pop, sum_at, sum_len: m.sum.len() as u32 };
-                            at += m.bytes.len() as u64;
+                            let d = Done { at, len: m.bytes.len() as u64, coarse: m.coarse.len() as u64, most: m.most, pop: m.pop, sum_at, sum_len: m.sum.len() as u32 };
+                            at += (m.bytes.len() + m.coarse.len()) as u64;
                             sum_at += m.sum.len() as u64;
                             (m.kind, m.bx, m.big, d)
                         })
@@ -1820,12 +1924,14 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
         for d in &done[k] {
             ats.push(at);
             stats.blocks += 1;
-            stats.block_bytes += d.len;
-            at += d.len;
+            stats.block_bytes += d.len + d.coarse;
+            stats.twins += (d.coarse > 0) as u64;
+            stats.twin_bytes += d.coarse;
+            at += d.len + d.coarse;
         }
         let get = |i: usize| {
             let ((bx, big), d) = (&kind.blocks[i], &done[k][i]);
-            Ref { bx: *bx, at: ats[i], len: d.len, sum: summary(d), level: 0, big, base: None, names: None, most: d.most, pop: d.pop }
+            Ref { bx: *bx, at: ats[i], len: d.len, sum: summary(d), level: 0, big, base: None, names: None, most: d.most, pop: d.pop, coarse: d.coarse }
         };
         let mut dirs: Vec<Vec<u8>> = Vec::new();
         let mut dir_at = 0u64;
@@ -1838,6 +1944,8 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
             let (i, kind) = (c * 256 + j, &kinds[&names[k]]);
             stats.blocks += st.blocks;
             stats.block_bytes += st.block_bytes;
+            stats.twins += st.twins;
+            stats.twin_bytes += st.twin_bytes;
             stats.dir_bytes += st.dir_bytes;
             let base = pack.offset;
             for seq in 0..kind.blocks.len() {
@@ -1846,7 +1954,7 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
                 let big = &kind.blocks[seq].1;
                 tag_blocks.push(crate::tagindex::Block { at: pack.offset, len: d.len, big: if big.is_empty() { String::new() } else { let mut s = String::new(); js_json_list(&mut s, big); s } });
                 cut_rows.push(CutRow { at: pack.offset, kind: i as u32, seq: seq as u32 });
-                pack.append_block(d.at, d.len);
+                pack.append_block(d.at, d.len + d.coarse);
             }
             let dir_base = pack.offset;
             for b in dirs {
@@ -1872,7 +1980,7 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
         };
         let full = |r: &CutRow| {
             let ((bx, big), d) = block(r);
-            Ref { bx: *bx, at: r.at, len: d.len, sum: summary(d), level: 0, big, base: Some((0, 0)), names: Some((r.kind, r.kind)), most: d.most, pop: d.pop }
+            Ref { bx: *bx, at: r.at, len: d.len, sum: summary(d), level: 0, big, base: Some((0, 0)), names: Some((r.kind, r.kind)), most: d.most, pop: d.pop, coarse: d.coarse }
         };
         let m = write_cut(dir, env_or("PART_MAX", 8e6) as usize, cut_rows, |r| block(r).0.0, full);
         p.done();
@@ -1908,7 +2016,9 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
         if i > 0 {
             kj.push(',');
         }
-        ref_json(&mut kj, r, true, true);
+        // (A top ref that's a block (a kind of one block, a small cut's) without its coarse twin,
+        // #1197: the root's refs say no more than they did, kindsroot.js; it's read whole.)
+        ref_json(&mut kj, &Ref { coarse: 0, ..r.clone() }, true, true);
     }
     kj.push_str("]}");
     std::fs::write(format!("{dir}/kinds.json"), &kj).unwrap();
@@ -1948,7 +2058,7 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
     js_json(&mut s, &index);
     std::fs::write(format!("{dir}/index.json"), s).unwrap();
     let mb = |n: f64| format!("{:.2} MB", n / 1e6);
-    println!("{} kinds, {} blocks, {}; directories {}; kinds.json {} ({} compressed)", names.len(), stats.blocks, mb(stats.block_bytes as f64), mb(stats.dir_bytes as f64), mb(utf16_len(&kj) as f64), mb(crate::pack::pack(kj.as_bytes()).len() as f64));
+    println!("{} kinds, {} blocks, {} ({} coarse twins, {}); directories {}; kinds.json {} ({} compressed)", names.len(), stats.blocks, mb(stats.block_bytes as f64), stats.twins, mb(stats.twin_bytes as f64), mb(stats.dir_bytes as f64), mb(utf16_len(&kj) as f64), mb(crate::pack::pack(kj.as_bytes()).len() as f64));
 }
 
 // ---------- the cuts' list (#1060) ----------
@@ -2074,7 +2184,7 @@ pub fn cut_run(dir: &str) {
     let num = |v: &Value| v.as_f64().unwrap();
     for e in input["entries"].as_array().unwrap() {
         let e = e.as_array().unwrap();
-        if e.len() > 10 {
+        if e.get(10).is_some_and(|v| v.is_number()) {
             CUT_POP.store(true, Ordering::Relaxed);
         }
         let b = e[0].as_array().unwrap();
@@ -2090,6 +2200,8 @@ pub fn cut_run(dir: &str) {
             names: None,
             most: e.get(9).and_then(|v| v.as_u64()).unwrap_or(0) as u32,
             pop: e.get(10).and_then(|v| v.as_u64()).unwrap_or(0) as u32,
+            // (Its coarse twin, #1197: the cut copied it, right after the block.)
+            coarse: e.get(11).and_then(|v| v.as_u64()).unwrap_or(0),
         });
     }
     let build_root = std::fs::read(format!("{dir}/tags.root.in")).ok();
@@ -2131,7 +2243,9 @@ pub fn cut_run(dir: &str) {
         if i > 0 {
             kj.push(',');
         }
-        ref_json(&mut kj, r, true, true);
+        // (A top ref that's a block (a kind of one block, a small cut's) without its coarse twin,
+        // #1197: the root's refs say no more than they did, kindsroot.js; it's read whole.)
+        ref_json(&mut kj, &Ref { coarse: 0, ..r.clone() }, true, true);
     }
     kj.push_str("]}");
     std::fs::write(format!("{dir}/kinds.json"), &kj).unwrap();
@@ -2216,5 +2330,52 @@ mod fold_tests {
         let mut list = vec![json!(["w", 5, "g", 100, 40, null, 7, 700]), json!(["w", 6, "g", 0, 40]), json!(["w", 7, "g", 9, 40, null, 5, 707]), json!(["w", 8, "g", 9, 40, null, 5, 20])];
         super::outline_steps(&mut list);
         assert_eq!(list, vec![json!(["w", 5, "g", 100, 40, null, 7, 700]), json!(["w", 6, "g", 0, 40]), json!(["w", 7, "g", 9, 40, null, 5, 0]), json!(["w", 8, "g", 9, 40, null, 5, -692])]);
+    }
+}
+
+#[cfg(test)]
+mod twin_tests {
+    use super::coarse_twin;
+    use crate::codec::Rec;
+    use crate::geometry::{geometry_length, Geom, Pt};
+    fn way(id: i64, pts: Vec<Pt>, j: Option<Vec<(u32, u64)>>) -> Rec {
+        Rec { t: 1, id, tags: vec![("waterway".into(), "river".into())], p: None, b: None, tl: 0, pt: None, wz: None, ca: None, cl: None, g: Some(Geom::LineString(pts)), o: None, m: None, sq: None, pa: None, j }
+    }
+    fn line(r: &Rec) -> &Vec<Pt> {
+        match r.g.as_ref() { Some(Geom::LineString(l)) => l, _ => panic!("a line") }
+    }
+    // (A river that wiggles within ~10 m of a straight line, 101 points, ~11 km.)
+    fn wiggly() -> Vec<Pt> {
+        (0..=100).map(|i| [i as f64 * 1e-3, if i % 2 == 0 { 0.0 } else { 1e-4 }]).collect()
+    }
+    #[test]
+    fn a_wiggly_line_keeps_its_ends_and_says_its_whole_length() {
+        let a = way(1, wiggly(), None);
+        let whole = geometry_length(a.g.as_ref().unwrap());
+        let twin = coarse_twin(&[a], 2.6e-3).expect("made simpler");
+        let l = line(&twin[0]);
+        assert!(l.len() < 5, "{} points", l.len());
+        assert_eq!((l[0], l[l.len() - 1]), ([0.0, 0.0], [0.1, 0.0]));
+        let length: f64 = twin[0].tags.iter().find(|(k, _)| k == "@length").unwrap().1.parse().unwrap();
+        assert_eq!(length, whole.round());
+    }
+    #[test]
+    fn a_point_another_line_shares_and_a_junction_stay() {
+        let pts = wiggly();
+        // (A tributary from the river's 51st point; the river's junction at its 31st.)
+        let a = way(1, pts.clone(), Some(vec![(0, 7), (30, 8), (100, 9)]));
+        let b = way(2, vec![pts[50], [0.05, 0.05]], None);
+        let twin = coarse_twin(&[a, b], 2.6e-3).unwrap();
+        let l = line(&twin[0]);
+        assert!(l.contains(&pts[50]) && l.contains(&pts[30]));
+        let j = twin[0].j.as_ref().unwrap();
+        assert_eq!(j.iter().map(|&(k, n)| (l[k as usize], n)).collect::<Vec<_>>(), vec![(pts[0], 7), (pts[30], 8), (pts[100], 9)]);
+        // (The tributary, two points: as it was, no "@length".)
+        assert_eq!(line(&twin[1]), &vec![pts[50], [0.05, 0.05]]);
+        assert!(!twin[1].tags.iter().any(|(k, _)| k == "@length"));
+    }
+    #[test]
+    fn a_block_with_nothing_to_simplify_has_no_twin() {
+        assert!(coarse_twin(&[way(1, vec![[0.0, 0.0], [1.0, 1.0]], None)], 2.6e-3).is_none());
     }
 }
