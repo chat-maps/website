@@ -8,6 +8,8 @@ import { toCSV, toGeoJSON, shapeColumn } from "./export.js";
 import { paramsOf, strayParamsOf, valueOf, isViewport, viewportBox, viewportText, viewportOf, viewportShape, linkHashOf } from "./params.js";
 import { chartable, lineChart } from "./chart.js";
 import { layerColors, rowKnobs, DEFAULT, MAP_MAX, mapCut } from "./layers.js";
+import { coarseIn, metresPerPixel } from "../map/core/coarse.js";
+import { outlinesOf } from "./outlines.js";
 import { manyCorners, firstZoom, inDetail, sentDetail, moreDetail } from "../pages/detail.js";
 import { EXAMPLES, thumbOf } from "./examples.js";
 import { openHelp, elsewhere, HELP_URL } from "./help.js";
@@ -124,13 +126,38 @@ function start() {
     detail = { ...sentDetail(fc, zoom), fc };
     return sent;
   };
-  map.on("moveend", () => {
+  const moreInView = () => {
     const src = map.getSource("rows");
     if (!detail || !src) return;
     const b = map.getBounds();
     const update = moreDetail(detail.fc, detail, [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()], map.getZoom());
     if (update.length) src.updateData({ update });
-  });
+  };
+  map.on("moveend", moreInView);
+  // The huge shapes that came as outlines (outlines.js), of the result shown: those too coarse
+  // for the view (more than a pixel off, as the main map's), read whole and drawn in their
+  // place. Asked once the rows are drawn and the map has moved to them, never of the view the
+  // query was run from; and again each time the map has moved.
+  let outlined = null, reading = false, running = false;
+  async function wholeInView() {
+    const mine = outlined;
+    if (!mine?.left || reading || running) return;
+    const b = map.getBounds(), pixel = metresPerPixel(map.getZoom(), map.getCenter().lat);
+    const ids = coarseIn(onMap.features, [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()], pixel).map((r) => r.replace("/", ""));
+    if (!ids.length) return;
+    reading = true;
+    note("reading whole shapes…");
+    let failed = null;
+    try { await mine.whole(ids); } catch (e) { failed = e; }
+    reading = false;
+    // (Another query's rows are shown, or it's running: its own turn comes.)
+    if (outlined !== mine || running) return wholeInView();
+    note(null);
+    problem(failed && `rough shapes shown: the whole ones couldn't be read (${failed.message})`);
+    // (The map may have moved meanwhile. After a failure, not till it does.)
+    if (!failed) wholeInView();
+  }
+  map.on("moveend", wholeInView);
   map.on("load", () => {
     map.addSource("rows", { type: "geojson", data: forMap(onMap) });
     // (Areas, then lines and areas' edges, then points: each shape as what it is.)
@@ -246,7 +273,7 @@ function start() {
     if (typeof v !== "string" || v[0] !== "{" || v.startsWith('{"type":"')) return null;
     try { const o = JSON.parse(v); return o && typeof o === "object" && !Array.isArray(o) ? o : null; } catch { return null; }
   };
-  const td = (column, v, cls) => {
+  const td = (column, v, cls, outline = null) => {
     // (A GeoJSON value, or any long text, a relation's members say: cut short, more of it on
     // hover; the downloads have it whole. The browser lays out a cell's whole text, hidden or
     // not, on one line, and a huge shape's is many MB.)
@@ -255,6 +282,7 @@ function start() {
     if (v == null) return el("td", cls ? `${cls} null` : "null", "NULL");
     const d = el("td", long ? "geo" : cls, long && v.length > 200 ? `${v.slice(0, 200)}…` : cell(v)), url = osmUrl(v);
     if (long) d.title = v.length > 2000 ? `${v.slice(0, 2000)}…` : v;
+    if (outline) d.title = `An outline, to within ${outline.metres} m: the whole shape is read when the map is zoomed in, and for the downloads.\n${d.title}`;
     if (url) d.replaceChildren(Object.assign(el("a", "", v), { href: url, target: "_blank", rel: "noopener" }));
     return d;
   };
@@ -313,18 +341,38 @@ function start() {
   let ready = 0, asked = 0;
   const go = () => { if (++ready === 2) { busy(false); $("run-label").textContent = "Run"; location.hash === "#bench" ? bench() : run(); } };
   reader.addEventListener("message", ({ data: m }) => { if (m.ready) { showProvenance(m); go(); } });
-  // Each query's answer, by id; one at a time (the page waits for each).
+  // Each query's answer, by id; one at a time (each waits for the one before).
   const waiting = new Map();
   db.onmessage = ({ data: m }) => {
     if (m.ready) return go();
     waiting.get(m.id)?.({ ...m, reads });
     waiting.delete(m.id);
   };
-  function query(sql, budget, bind) {
-    reads = newReads();
-    const id = ++asked;
-    db.postMessage({ id, sql, budget, bind });
-    return new Promise((resolve) => waiting.set(id, resolve));
+  // (outlines: a huge shape only handed back may be its outline, the answer's `coarse` says which.)
+  let before = Promise.resolve();
+  const query = (sql, budget, bind, outlines = false) => ask({ sql, budget, bind, outlines });
+  function ask(what) {
+    const r = before.then(() => {
+      reads = newReads();
+      const id = ++asked;
+      db.postMessage({ id, ...what });
+      return new Promise((resolve) => waiting.set(id, resolve));
+    });
+    before = r;
+    return r;
+  }
+  // Whole shapes, by id, for outlines.js: asked for by the map or a download, not by the query,
+  // so not held to its budget; but in the status's bytes.
+  let wholeReads = 0;
+  async function readWhole(ids) {
+    const to = told;
+    wholeReads++;
+    try {
+      const m = await ask({ wholes: ids });
+      if (to) { to.reads.push(m.reads); m.reads.done = () => to.say(); to.say(); }
+      if (m.error) throw new Error(m.error);
+      return new Map(m.rows);
+    } finally { wholeReads--; }
   }
   const ms = (t) => `${Math.round(t)} ms`;
   const split = ({ indexMs, handoverMs, sqliteMs }) => `index ${ms(indexMs)}${handoverMs === undefined ? "" : `, handing over ${ms(handoverMs)}`}, SQLite ${ms(sqliteMs)}`;
@@ -356,6 +404,14 @@ function start() {
     const ps = paramsOf($("sql").value).filter((n) => isViewport(n) || values.get(n)).map((n) => [n, isViewport(n) ? viewportText(viewNow()) : values.get(n)]);
     return linkHashOf([["sql", $("sql").value], ...ps, ...(mb > 0 && mb !== BUDGET ? [["budget", String(mb)]] : [])]);
   }
+  // The result's status line, said again as more is known: { reads, say, cut, note }.
+  let told = null;
+  function note(text) { if (told) { told.note = text; told.say(); } }
+  // Beside it, what went wrong with whole shapes (null: nothing now).
+  function problem(text) {
+    $("downloads").querySelector(".err")?.remove();
+    if (text) $("downloads").append(el("span", "err", ` · ${text}`));
+  }
   // The status line, and its details, a line each (shown or not as the reader chose: Details).
   let detailLines = [];
   // A run's bytes for its status: "1.9 MB read", and once its reads have settled, if the
@@ -382,7 +438,7 @@ function start() {
   function busy(on) { $("run").disabled = on; $("run").classList.toggle("busy", on); }
   // While a query runs, Run is Stop: its reads, and those it would make, fail (reader.js
   // stopped), and the query ends as stopped. (SQLite's own work between reads isn't cut.)
-  let running = false, stopping = false;
+  let stopping = false;
   function stop() {
     if (!running || stopping) return;
     stopping = true;
@@ -400,6 +456,9 @@ function start() {
       return;
     }
     running = true; stopping = false;
+    // (Whole shapes still being read for the last result: not waited for.)
+    if (wholeReads) reader.postMessage({ stop: true });
+    told = null;
     $("run").classList.add("busy");
     $("run-label").textContent = "Stop";
     status("Running…", detailLines);
@@ -409,7 +468,7 @@ function start() {
     // (The query in the address: a link to it.)
     history.replaceState(null, "", linkHash());
     const sql = $("sql").value;
-    const m = await query(sql, mb > 0 ? mb * 1048576 : undefined, bindings());
+    const m = await query(sql, mb > 0 ? mb * 1048576 : undefined, bindings(), true);
     // (The run's own numbers, unrounded, for a benchmark to read: tools/bench/ours.mjs.)
     window.lastRun = { rows: m.rows?.length ?? 0, ms: m.ms, bytes: m.reads.bytes, requests: m.reads.requests, error: m.error || null };
     const wasStopped = stopping;
@@ -427,10 +486,12 @@ function start() {
     const read = (m.scans || []).map((x) => `${x.table} ${x.key}${x.via === "addrall" || x.via === "addrcell" || x.via === "addrst" ? ` (${x.via})` : ""}: ${much(x)}${x.places?.length ? `, in ${x.places.join(" and ")}` : ""}${x.crossing?.length ? `, crossing ${x.crossing.join(" and ")}` : ""}${x.times > 1 ? `, ${x.times.toLocaleString()} times` : ""}${x.held ? " (from memory)" : ""}`);
     const lines = [...new Set(read), `${ms(m.ms)}: ${split(m.timing)}`];
     // The status: one line (rows, time, bytes); the rest under Details.
-    const head = () => `${m.error ? (/^over budget/.test(m.error) ? "Over budget" : "Error") : `${m.rows.length} row${m.rows.length === 1 ? "" : "s"}`} · ${(m.ms / 1000).toFixed(1)} s · ${readText(m.reads)}`;
+    const all = [m.reads], sum = (of) => all.reduce((n, r) => n + of(r), 0);
+    const head = () => `${m.error ? (/^over budget/.test(m.error) ? "Over budget" : "Error") : `${m.rows.length} row${m.rows.length === 1 ? "" : "s"}`} · ${(m.ms / 1000).toFixed(1)} s · ${readText({ bytes: sum((r) => r.bytes), cached: sum((r) => r.cached), open: { size: sum((r) => r.open.size) } })}`;
     status(head(), lines);
+    const mine = told = { reads: all, cut: null, note: null, say() { if (told === mine) $("status").textContent = $("status").title = [head(), mine.cut, mine.note].filter(Boolean).join(" · "); } };
     // (A read that settles after the answer: the line again, with what was fresh, if it's still this run's.)
-    if (m.reads.open.size) m.reads.done = () => { if (!running && detailLines === lines) { $("status").textContent = $("status").title = head(); } };
+    if (m.reads.open.size) m.reads.done = () => mine.say();
     if (m.error) {
       const p = el("p", "err", m.error.replace(/^over budget: /, ""));
       // Over budget: a button to run it again with ten times as much, or, where the reader
@@ -452,10 +513,13 @@ function start() {
         p.append(" ", b);
       }
       $("out").replaceChildren(p);
+      // (The rows before are still on the map, and may have been moved about meanwhile.)
+      wholeInView();
       return;
     }
     // (A query of the map's view leaves the map where it is: the next run, the same view.)
-    show(m.columns, m.rows, { keepView: paramsOf(sql).some(isViewport) });
+    show(m.columns, m.rows, { keepView: paramsOf(sql).some(isViewport), coarse: m.coarse, metres: m.metres });
+    wholeInView();
   }
 
   // The benchmark (#bench): queries of different shapes, each run twice (first: what
@@ -490,11 +554,29 @@ function start() {
     $("out").replaceChildren(t);
   }
 
-  function show(columns, rows, { keepView = false } = {}) {
+  function show(columns, rows, { keepView = false, coarse = [], metres = 0 } = {}) {
+    const mine = outlined = coarse.length ? outlinesOf(rows, coarse, metres, { read: readWhole, filled: (cells) => { if (outlined === mine) filled(cells); } }) : null;
+    const cellOf = (i, k) => td(columns[k], rows[i][k], typeof rows[i][k] === "number" ? "n" : "", mine?.of(i, k) && mine);
+    // Whole shapes come: in the table and on the map.
+    function filled(cells) {
+      for (const { row, col } of cells) shownTable.row(row)?.children[col]?.replaceWith(cellOf(row, col));
+      const now = new Set(cells.filter((c) => c.col === drawn).map((c) => c.row));
+      let n = 0;
+      for (const f of onMap.features) {
+        if (f.properties["@coarse"] === undefined || !now.has(f.properties.row)) continue;
+        f.geometry = JSON.parse(rows[f.properties.row][drawn]);
+        delete f.properties["@coarse"];
+        n++;
+      }
+      // (A big result's: moreInView sends those in view, now or when they are. Else all again.)
+      if (n && !detail) map.getSource("rows")?.setData(forMap(onMap));
+      if (n) moreInView();
+      problem(null);
+    }
     // Every row (rows.js: of many, those in view drawn), scrolled with the side, or on a
     // phone in a box of its own (sql.css): whichever scrolls, else the page.
     const scrolls = (e) => e.scrollHeight > e.clientHeight && getComputedStyle(e).overflowY !== "visible";
-    shownTable = rowsTable(columns, rows, { cell: (c, v) => td(c, v, typeof v === "number" ? "n" : ""), scroller: () => [$("out"), $("side")].find(scrolls) || null });
+    shownTable = rowsTable(columns, rows, { cell: (c, v, k, i) => cellOf(i, k), scroller: () => [$("out"), $("side")].find(scrolls) || null });
     const t = shownTable.table;
     // (Hovering a row picks out its shape on the map.)
     t.addEventListener("mouseover", (e) => { const tr = e.target.closest("tr[data-i]"); light(tr ? Number(tr.dataset.i) : -1); });
@@ -505,8 +587,23 @@ function start() {
     const save = (label, name, type, text) => {
       const a = el("a", "", label);
       a.href = "#";
-      a.addEventListener("click", (e) => {
+      let busy = false;
+      a.addEventListener("click", async (e) => {
         e.preventDefault();
+        if (busy) return;
+        // (Whole shapes, always: those that came as outlines read first. None, not a file of outlines, if they can't be.)
+        if (mine?.left) {
+          busy = true;
+          a.textContent = `${label} (reading whole shapes…)`;
+          problem(null);
+          let failed = null;
+          try { await mine.whole(); } catch (e) { failed = e; }
+          busy = false;
+          a.textContent = label;
+          // (Another query was run meanwhile.)
+          if (!a.isConnected) return;
+          if (failed) return problem(`no ${label}: the whole shapes couldn't be read (${failed.message})`);
+        }
         const u = URL.createObjectURL(new Blob([text()], { type }));
         Object.assign(document.createElement("a"), { href: u, download: name }).click();
         setTimeout(() => URL.revokeObjectURL(u), 1000);
@@ -543,7 +640,8 @@ function start() {
     key.hidden = !key.children.length;
     shown = { columns, rows, drawn };
     // (Rows the map left out: said, on the status line.)
-    if (features.length && mapCut(rows.length)) $("status").textContent += ` · ${mapCut(rows.length)}`;
+    if (features.length && mapCut(rows.length)) { told.cut = mapCut(rows.length); told.say(); }
+    for (const f of features) { const id = mine?.of(f.properties.row, drawn); if (id) Object.assign(f.properties, { "@coarse": metres, "@type": id[0], "@id": id.slice(1) }); }
     onMap = { type: "FeatureCollection", features };
     map.getSource("rows")?.setData(forMap(onMap));
     // (Its points: as density when zoomed out, if there are many close together.)

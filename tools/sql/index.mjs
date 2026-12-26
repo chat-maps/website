@@ -89,23 +89,30 @@ export async function openSql({ cut = null, goblin = null, names = null, cache =
   } catch (e) { await close(); e.message = plainer(e.message); throw e; }
 
   let id = 0, last = Promise.resolve();
-  const run = async (sql, { params = {}, budget = dir ? Infinity : BUDGET } = {}) => {
+  // (An answer to what db.js is asked, one at a time.)
+  const tell = async (what) => {
+    read = { bytes: 0, requests: 0, kept: 0 };
+    const mine = ++id;
+    const answer = new Promise((yes) => { const on = (m) => { if (m.id === mine) { db.off("message", on); yes(m); } }; db.on("message", on); });
+    db.postMessage({ id: mine, ...what });
+    const m = await Promise.race([answer, failed]);
+    if (m.error) throw Object.assign(new Error(plainer(m.error)), { overBudget: /^over budget/.test(m.error) });
+    return { columns: m.columns, rows: m.rows, ms: m.ms, ...read, ...(m.coarse && { coarse: m.coarse, metres: m.metres }) };
+  };
+  const run = async (sql, { params = {}, budget = dir ? Infinity : BUDGET, outlines = false } = {}) => {
     const stray = strayParamsOf(sql);
     if (stray.length) throw new Error(`parameters are written :name, not ${stray[0]}`);
     const names = paramsOf(sql), missing = names.filter((n) => params[n.slice(1)] === undefined);
     if (missing.length) throw new Error(`no value for ${missing.join(", ")}`);
-    read = { bytes: 0, requests: 0, kept: 0 };
-    const mine = ++id;
-    const answer = new Promise((yes) => { const on = (m) => { if (m.id === mine) { db.off("message", on); yes(m); } }; db.on("message", on); });
-    db.postMessage({ id: mine, sql, budget: budget * 1048576, ...(names.length && { bind: Object.fromEntries(names.map((n) => [n, params[n.slice(1)]])) }) });
-    const m = await Promise.race([answer, failed]);
-    if (m.error) throw Object.assign(new Error(plainer(m.error)), { overBudget: /^over budget/.test(m.error) });
-    return { columns: m.columns, rows: m.rows, ms: m.ms, ...read };
+    return tell({ sql, budget: budget * 1048576, outlines, ...(names.length && { bind: Object.fromEntries(names.map((n) => [n, params[n.slice(1)]])) }) });
   };
   return {
     source, box, build: dir ? null : goblin, close,
     /** A query's rows: { columns, rows (arrays), ms, bytes, requests, kept }. budget: MB
-     *  it may read from the network (5; a cut's, no limit); kept: bytes read from the cache, free. One at a time: others wait their turn. */
+     *  it may read from the network (5; a cut's, no limit); kept: bytes read from the cache, free. One at a time: others wait their turn.
+     *  (outlines: huge shapes as their outlines, as the page asks; coarse says which.) */
     query(sql, opts) { const r = last.then(() => run(sql, opts)); last = r.catch(() => {}); return r; },
+    // (The whole shapes of the last answer's outlines, by id.)
+    wholes(ids) { const r = last.then(() => tell({ wholes: ids })); last = r.catch(() => {}); return r; },
   };
 }

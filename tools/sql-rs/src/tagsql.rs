@@ -164,6 +164,37 @@ pub fn stops_early(sql: &str) -> bool {
     n(&["select"]) == 1 && n(&["limit"]) == 1 && n(ALL) == 0 && !total
 }
 
+/// Whether the rows' shapes are only handed back, as they are: one select, of columns named (or *),
+/// with shape nowhere but in its list by itself. Then what's handed back may be an outline.
+pub fn shapes_only_given(sql: &str) -> bool {
+    let ks = tokens(sql);
+    let ks = &ks[..ks.len() - ks.last().is_some_and(|k| k.s == ";") as usize];
+    const NOT: &[&str] = &["distinct", "group", "having", "union", "except", "intersect", "natural", "values", "with", "window"];
+    // (order by 9: by a column's place, which may be shape's.)
+    let by = ks.iter().position(|k| is_word(Some(k), &["order"])).unwrap_or(ks.len());
+    let order = ks[by..].windows(2).any(|w| (is(w.first(), ",") || is_word(w.first(), &["by"])) && w[1].t == K::Num);
+    if !is_word(ks.first(), &["select"]) || ks.iter().filter(|k| is_word(Some(k), &["select"])).count() != 1 || ks.iter().any(|k| k.s == ";" || is_word(Some(k), NOT)) || order {
+        return false;
+    }
+    let named = |k: &Token, n: &str| is_name(Some(k)) && k.s.trim_matches(['"', '`', '[', ']']).eq_ignore_ascii_case(n);
+    let from = ks.iter().position(|k| is_word(Some(k), &["from"])).unwrap_or(ks.len());
+    ks.iter().enumerate().filter(|(_, k)| named(k, "shape")).all(|(i, _)| {
+        let first = if is(ks.get(i.wrapping_sub(1)), ".") { i.wrapping_sub(2) } else { i };
+        let before = ks.get(first.wrapping_sub(1));
+        let depth = ks[..i].iter().map(|k| (k.s == "(") as i32 - (k.s == ")") as i32).sum::<i32>();
+        if i > from || depth != 0 || !(is(before, ",") || is_word(before, &["select"])) {
+            return false;
+        }
+        let name = i + 1 + is_word(ks.get(i + 1), &["as"]) as usize;
+        if name >= from || is(ks.get(name), ",") {
+            return name <= from;
+        }
+        // (Its own name, used nowhere else.)
+        let own = ks[name].s.trim_matches(['"', '`', '[', ']']);
+        is_name(ks.get(name)) && (name + 1 == from || is(ks.get(name + 1), ",")) && ks.iter().filter(|k| named(k, own)).count() == 1
+    })
+}
+
 /// The key ->> names, if a label: 'name', '$.name', '$."addr:street"'.
 fn key_of(s: &str) -> Option<String> {
     let s = unquote(s);
@@ -830,6 +861,15 @@ mod tests {
         }
     }
 
+    #[test]
+    fn shapes_only_handed_back() {
+        for q in ["select * from pois where osm = 'r1'", "select name, shape from pois order by size_m2 desc limit 10;", "select p.name, p.shape as s, n.name from pois p join names n on n.osm = p.osm", "select name, \"shape\" x, area_m2 from pois", "select name from pois"] {
+            assert!(shapes_only_given(q), "{q}");
+        }
+        for q in ["select area(shape) from pois", "select shape from pois where length(shape) > 5", "select shape s from pois order by s", "select shape || '' from pois", "select distinct shape from pois", "select * from pois order by 9", "select * from pois order by name, 9 desc", "select * from (select * from pois)", "select shape from pois union select 1", "create table t as select * from pois", "select (shape) from pois", "select * from pois p join names n on intersects(p.shape, n.geom)", "with x as (select 1) select * from pois", "select count(*) from pois group by shape", "select 1; select * from pois"] {
+            assert!(!shapes_only_given(q), "{q}");
+        }
+    }
     #[test]
     fn a_hidden_column_is_of_its_own_select() {
         let to = |q: &str| tag_tests_as_tag_col(q, true);

@@ -55,7 +55,7 @@ onmessage = async ({ data: m }) => {
   try {
     ask({ begin: true, budget: m.budget });
     // (Its parameters by name, without the page's colon.)
-    out = engine.query(m.sql, Object.fromEntries(Object.entries(m.bind || {}).map(([k, v]) => [k.replace(/^:/, ""), v])));
+    out = m.wholes ? engine.wholes(m.wholes) : engine.query(m.sql, Object.fromEntries(Object.entries(m.bind || {}).map(([k, v]) => [k.replace(/^:/, ""), v])), m.outlines);
   } catch (e) {
     out = { error: String(e?.message || e) };
   }
