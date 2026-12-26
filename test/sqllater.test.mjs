@@ -70,7 +70,7 @@ test("sql later: the reader's rows the same, their shapes read only when asked f
     assert.deepEqual(cells(back, "shape"), rows.map((i) => cells(now, "shape")[i]));
     assert.deepEqual(cells(back, "area"), rows.map((i) => cells(now, "area")[i]));
     assert.ok(JSON.parse(cells(back, "shape")[0]).coordinates[0].length > 3000, "the lake's whole shape");
-    assert.equal(JSON.parse(cells(back, "shape")[1]).type, "MultiLineString", "the route's, from its ways");
+    assert.equal(cells(back, "shape")[1], "", "the route's: none, the build having made no shape of it (#1090): null, its point its x and y");
     // Not for intersects(): its rows are kept by their shapes.
     forTests.use(await fresh());
     assert.ok(!(await forTests.pois({ ...q, ring: true, later: true })).chunks[0].later);

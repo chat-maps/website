@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // A query by points (js/goblin/index.js query's points, the SQL page's pois without
 // intersects, #779): a feature whose point is outside the box has no huge shape read for
-// it, nor its shape made from its members; one whose point is in it, both, as before.
+// it; one whose point is in it, as before. (A relation the build made no shape of, this
+// route: its point either way, #1090.)
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from "node:fs";
@@ -44,19 +45,20 @@ test("goblin points: no huge shape nor members read for a feature whose point is
     // A box by the café, on the lake's shore and the route: neither's point in it.
     const shore = [-80.36, 43.38, -80.28, 43.52];
     const [all, some] = [await query(shore, false), await query(shore, true)];
-    assert.ok(huge(all) > 0 && all.stats.assembled === 1, "without points: the lake's shape read, the route's made");
+    assert.ok(huge(all) > 0, "without points: the lake's shape read");
     assert.equal(huge(some), 0, "by points: the lake's shape not read");
-    assert.ok(!some.stats.assembled, "nor the route's made");
-    assert.equal(some.stats.away, 2);
+    assert.equal(some.stats.away, 1, "the lake's (the route has no shape to read)");
     assert.deepEqual(byId(some), { "way/9": "Point", "relation/7": "Point", "node/1": "Point" });
     assert.deepEqual(some.features.map((f) => f.id).sort(), all.features.map((f) => f.id).sort());
     // A box round their points: both, as before.
     const middle = [-80.52, 43.38, -80.08, 43.52];
     const [a, b] = [await query(middle, false), await query(middle, true)];
-    assert.ok(huge(b) > 0 && b.stats.assembled === 1 && !b.stats.away);
+    assert.ok(huge(b) > 0 && !b.stats.away);
     assert.deepEqual(byId(b), byId(a));
     assert.equal(byId(b)["way/9"], "Polygon");
-    assert.equal(byId(b)["relation/7"], "MultiLineString");
+    assert.equal(byId(b)["relation/7"], "Point", "no lines put together from its members (#1090)");
+    const [x, y] = b.features.find((f) => f.id === "relation/7").geometry.coordinates;
+    assert.ok(Math.abs(x + 80.1) < 1e-5 && Math.abs(y - 43.4) < 1e-5, "the build's point, on its grid");
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

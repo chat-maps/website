@@ -1,6 +1,6 @@
 // A big box's query the by-kind copy holds every theme for: read from the copy, the box's
-// tiles not listed to choose it (#869, js/goblin/index.js copySure), nor their columns; but
-// listed for a relation whose shape is its members', which are in them.
+// tiles not listed to choose it (#869, js/goblin/index.js copySure), nor their columns. (A
+// relation the build made no shape of: its point, not its members' lines, #1090.)
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -65,19 +65,13 @@ test("goblin copy: a query it holds all of, the box's tiles not listed, but for 
     assert.deepEqual(now.tiles, [], "not listed");
     assert.equal(now.features.length, 3);
     assert.deepEqual(now.features, was.features);
-    // The site: its shape its two paths', from the tiles, at once or when asked for.
-    for (const q of [{}, { later: true }]) {
-      const a = await run(site, Infinity, q), b = await run(site, 0, q);
-      assert.match(b.features[0], /"geometry":\{"type":"(Multi|Geometry)/);
+    // The sites, which the build made no shape of: their points, from the copy, no tiles
+    // listed or read for their members.
+    for (const tags of [site, { amenity: "theatre" }]) for (const q of [{}, { later: true }]) {
+      const a = await run(tags, Infinity, q), b = await run(tags, 0, q);
+      assert.equal(b.fc.features[0].geometry.type, "Point");
       assert.deepEqual(b.features, a.features);
-      if (q.later) assert.deepEqual(b.tiles, [], "listed only for its shape");
-    }
-    // Its members looked for in the tiles its box meets, not all 900 of the query's.
-    for (const tags of [site, { amenity: "theatre" }]) {
-      const { fc } = await run(tags, 0);
-      const read = new Set(fc.stats.reads.map(([k]) => /\|(\d+)\D/.exec(k)?.[1]).filter(Boolean));
-      assert.equal(fc.features[0].geometry.type, "MultiLineString");
-      assert.ok(read.size >= 1 && read.size <= 4, `${read.size} tiles read`);
+      assert.deepEqual(b.tiles, []);
     }
     // Buildings, not the copy's: from the tiles.
     assert.deepEqual((await run({ building: "yes" }, 0)).features.length, 900);
