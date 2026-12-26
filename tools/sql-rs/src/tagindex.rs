@@ -85,6 +85,10 @@ impl Root {
         Ok(Root { page, pages, keys })
     }
 
+    /// Whether the copy has every record with a tag's key, and some have it here.
+    pub fn has_all(&self, t: &Tag) -> bool {
+        self.keys.get(&t.key).is_some_and(|k| k.outside == 0)
+    }
     /// The blocks that may have a tag, by their numbers; None: it can't say, not all the key's
     /// records being in the copy. (read: a piece of the index, unpacked.)
     /// (some: those it has, then, if not all.)
