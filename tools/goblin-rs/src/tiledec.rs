@@ -477,10 +477,10 @@ pub struct Id {
 }
 
 /// A tile's records with the tags, as ids alone, where all that's asked is which are in an area:
-/// nothing made of their tags or shapes. Each with what `of` says of the box of cells it's in
-/// (None: it has no coordinates).
+/// nothing made of their tags or shapes. Those that `fits` says: by the box of cells it's in (None:
+/// it has no coordinates), or if that doesn't tell, by the record made (its tags not).
 #[cfg(feature = "one-query")]
-pub fn ids<T>(bytes: &[u8], all: bool, keep: &dyn Fn(&[String], &[(u32, Val)]) -> bool, of: impl Fn(Option<[i64; 4]>) -> T) -> Vec<(Id, T)> {
+pub fn ids(bytes: &[u8], all: bool, keep: &dyn Fn(&[String], &[(u32, Val)]) -> bool, fits: impl Fn(Option<[i64; 4]>, &dyn Fn() -> Rec) -> bool) -> Vec<Id> {
     let mut h = Rd { b: bytes, p: 0 };
     let head = h.u8();
     assert!(head & KEYSETS == 0, "goblin: a tile in key sets");
@@ -534,6 +534,8 @@ pub fn ids<T>(bytes: &[u8], all: bool, keep: &dyn Fn(&[String], &[(u32, Val)]) -
         nums.extend((0..*n).map(|_| vals.uv()));
         let wanted = wanted.unwrap_or_else(|| keep(&strings, &tags_of(set, &nums)));
         // (Its coordinates, summed: the next ones are from them. The box of all it says of where it is.)
+        let from = (shape.p, coords.p, cx, cy, px, py);
+        let mut bx = None;
         let mut r = Reach { b: [i64::MAX, i64::MAX, i64::MIN, i64::MIN], x: cx, y: cy, first: None };
         if f & 32 != 0 {
             r.geom(&mut shape, &mut coords);
@@ -547,8 +549,10 @@ pub fn ids<T>(bytes: &[u8], all: bool, keep: &dyn Fn(&[String], &[(u32, Val)]) -
             r.to(px, py, 0);
             if f & 4 != 0 {
                 let (w, s, e, n) = (boxes.sv(), boxes.sv(), boxes.sv(), boxes.sv());
-                r.to(px - w, py - s, 0);
-                r.to(px + e, py + n, 0);
+                let b = [px - w, py - s, px + e, py + n];
+                r.to(b[0], b[1], 0);
+                r.to(b[2], b[3], 0);
+                bx = Some(b);
             }
         }
         let tl = (f >> 3) & 3;
@@ -559,8 +563,27 @@ pub fn ids<T>(bytes: &[u8], all: bool, keep: &dyn Fn(&[String], &[(u32, Val)]) -
             r.geom(&mut shape, &mut coords);
         }
         (cx, cy) = (r.x, r.y);
-        if wanted {
-            out.push((Id { t: t as u8, id: last_id[t], at: at as u32 }, of((r.b[0] <= r.b[2]).then_some(r.b))));
+        // (Its shape read again, from where it starts: few are.)
+        let made = || {
+            let (mut shape, mut coords) = (Rd { b: bytes, p: from.0 }, Rd { b: bytes, p: from.1 });
+            let (_, _, mut cx, mut cy, mut x, mut y) = from;
+            let mut rec = Rec { t: t as u8, id: last_id[t], tags: Vec::new(), p: None, g: None, o: None, b: None, ca: None, links: Links::default() };
+            if f & 32 == 0 {
+                (cx, cy) = (px, py);
+                rec.p = Some(from_cell(px, py));
+                rec.b = bx.map(|b| { let ([w, s], [e, n]) = (from_cell(b[0], b[1]), from_cell(b[2], b[3])); [w, s, e, n] });
+            }
+            let mut c = Coords { coords: &mut coords, shape: &mut shape, cx: &mut cx, cy: &mut cy, px: &mut x, py: &mut y, first: f & 32 != 0, skipping: false };
+            if f & 32 != 0 {
+                rec.g = c.geom();
+            }
+            if f & 64 != 0 {
+                rec.o = c.geom();
+            }
+            rec
+        };
+        if wanted && fits((r.b[0] <= r.b[2]).then_some(r.b), &made) {
+            out.push(Id { t: t as u8, id: last_id[t], at: at as u32 });
         }
     }
     out
@@ -573,6 +596,15 @@ fn tags_of(set: &[(u32, u32)], nums: &[u64]) -> Vec<(u32, Val)> {
     set.iter().for_each(|&(k, v)| put(k, Val::S(v.wrapping_sub(1))));
     set.iter().filter(|s| s.1 == 0).zip(nums).for_each(|(&(k, _), &n)| put(k, Val::N(n)));
     tags
+}
+/// How many cells of its first corner, at row y, a square ring is in: no corner is further from it
+/// than its walls are long together, `far` of STEP. (A cell is 0.597 m at the equator, less by its
+/// latitude's cosine; and a tenth more, for the rounding and the earth's shape.)
+#[cfg(feature = "one-query")]
+fn square_reach(far: u64, y: i64) -> i64 {
+    const ROWS: usize = 1 << 10;
+    static CELLS: std::sync::LazyLock<Vec<f64>> = std::sync::LazyLock::new(|| (1..=ROWS + 1).map(|i| 1.1 * STEP / 0.597 * (i as f64 / ROWS as f64 * std::f64::consts::PI).cosh()).collect());
+    (far as f64 * CELLS[(y.unsigned_abs() >> 15).min(ROWS as u64) as usize]) as i64 + 3
 }
 /// Coordinates read past, and the box they're in.
 #[cfg(feature = "one-query")]
@@ -612,9 +644,7 @@ impl Reach {
             (self.x, self.y, self.b) = (x, y, [w, s, e, n]);
             return;
         }
-        // (Square, as Coords::line reads it: no corner is further from the first than its walls
-        // are long together. A tenth of a metre each, STEP; a cell is 0.6 m, and 12 times less
-        // where a metre is most stretched, at 85 degrees: so 2 cells each.)
+        // (Square, as Coords::line reads it: its corners not worked out.)
         shape.uv();
         let mut m = k.saturating_sub(2);
         if u & 2 != 0 {
@@ -626,7 +656,7 @@ impl Reach {
         coords.sv();
         coords.sv();
         let far: u64 = (0..m).map(|_| coords.sv().unsigned_abs()).sum();
-        self.to(self.x, self.y, 2 * far as i64 + 2);
+        self.to(self.x, self.y, square_reach(far, self.y));
     }
     fn geom(&mut self, shape: &mut Rd, coords: &mut Rd) {
         match shape.u8() {
@@ -680,11 +710,40 @@ mod tests {
                 assert_eq!((o.p, points(&o.g), points(&o.o), o.b, o.ca), (r.p, points(&r.g), points(&r.o), r.b, r.ca));
             }
             assert!(one(raw, 0, 12345).recs.is_empty());
+            // (And as ids makes them, each in the box it says.)
+            let at = std::cell::Cell::new(0);
+            let got = ids(raw, true, &|_, _| true, |b, made| {
+                let (r, o, b) = (&every.recs[at.replace(at.get() + 1)], made(), b.unwrap());
+                let points = |r: &Rec| { let mut ps: Vec<Pt> = r.p.into_iter().collect(); for g in r.g.iter().chain(&r.o) { g.walk(&mut |p| ps.push(*p)); } ps };
+                assert_eq!((o.t, o.id, points(&o), o.b), (r.t, r.id, points(r), r.b));
+                assert!(points(r).iter().map(crate::geometry::cell).all(|(x, y)| x >= b[0] && y >= b[1] && x <= b[2] && y <= b[3]));
+                r.t != 0
+            });
+            assert_eq!(got.iter().map(|i| i.id).collect::<Vec<_>>(), every.recs.iter().filter(|r| r.t != 0).map(|r| r.id).collect::<Vec<_>>());
         }
         // (The first read past: the second still right.)
         let seen = std::cell::Cell::new(0);
         let t = decode(&houses, &|_, _| { seen.set(seen.get() + 1); seen.get() > 1 });
         assert_eq!(t.recs.len(), 1);
         assert_eq!(ring(&t.recs[0]), mostly_corners(first, 30, 5, &[2, 2], &[60, 40, -100, 30, 20]).unwrap());
+    }
+
+    #[test]
+    #[cfg(feature = "one-query")]
+    fn a_square_rings_corners_are_as_near_as_said() {
+        // (Every latitude there is, a wall alone and round a block, at many angles.)
+        for lat in -85..=85 {
+            let first = [-80.0, lat as f64];
+            let (x, y) = crate::geometry::cell(&first);
+            for d in [&[1i64, 1][..], &[60, -100], &[20_000, 1], &[3, 20_000], &[300, 200, 500, -900]] {
+                let by = square_reach(d.iter().map(|v| v.unsigned_abs()).sum(), y);
+                for angle in 0..=90 {
+                    for p in square_corners(first, angle, d, STEP) {
+                        let (cx, cy) = crate::geometry::cell(&p);
+                        assert!((cx - x).abs() <= by && (cy - y).abs() <= by, "{lat} {d:?} {angle}: {} {} of {by}", cx - x, cy - y);
+                    }
+                }
+            }
+        }
     }
 }

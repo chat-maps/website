@@ -244,16 +244,14 @@ impl Reader {
             p.made = Made::All;
             return p;
         }
-        let got = tiledec::ids(&p.raw, self.tags.is_empty(), &has(&self.tags), |b| judge.fits(b));
-        // (Those their boxes don't tell of: by where they are.)
-        let unsure: Vec<Id> = got.iter().filter(|g| g.1 == Fits::Maybe).map(|g| g.0).collect();
-        let mut fit = Vec::new();
-        if !unsure.is_empty() {
-            let tile = Arc::new(p.at(&unsure, true));
-            fit = (0..tile.recs.len()).map(|at| Row::of(&tile, at, &p.bigs).is_some_and(|r| fits(&r))).collect();
-        }
-        let mut fit = fit.into_iter();
-        p.ids = got.into_iter().filter(|g| g.1 == Fits::Yes || g.1 == Fits::Maybe && fit.next().unwrap_or(false)).map(|g| g.0).collect();
+        p.ids = tiledec::ids(&p.raw, self.tags.is_empty(), &has(&self.tags), |b, made| match judge.fits(b) {
+            Fits::Yes => true,
+            Fits::No => false,
+            // (By where it is.)
+            Fits::Maybe => Row::place(&made(), &p.bigs).is_some_and(|at| {
+                Row::placed(&at, &self.area.bbox, &self.points) && self.area.outline.as_ref().is_none_or(|o| o.has([at.0 as f64 / 1e7, at.1 as f64 / 1e7]))
+            }),
+        });
         p
     }
 
