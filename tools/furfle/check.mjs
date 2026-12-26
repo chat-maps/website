@@ -44,6 +44,11 @@ await Promise.all(PLACES.map(async ({ name, where, ask, names }) => {
   if (name === "box") assert.ok(Number((await run("sql", "--cut", join(dir, name), "select count(*) from pois where has_tag(tags, 'amenity=cafe') and within(geom, 'Waterloo')")).split(/\s+/)[1]) > 0);
 }));
 
+// It says which Waterloo, by the region and country its outline is stored with.
+const { stderr } = await promisify(execFile)(furfle, ["cut", "Q639408", join(dir, "waterloo"), "--no-names"]);
+assert.match(stderr, /^Waterloo, Ontario, Canada \(r2062154\)/);
+console.log("Waterloo, Ontario, Canada: said so");
+
 // Stopped once it's kept something, and run again.
 const child = spawn(furfle, ["cut", "Fiji", join(dir, "again")], { stdio: "ignore" });
 const ended = new Promise((r) => child.on("exit", (code, signal) => r(signal)));
