@@ -5,7 +5,7 @@ use crate::geometry::{geometry_area, Pt};
 use crate::few::{self, By, Few, Way};
 use crate::lately::Lately;
 use crate::log::{key_of, Log};
-use crate::scan::{Made, Scan};
+use crate::scan::{grouped, Group, Made, Scan};
 use rustc_hash::FxHashMap;
 use crate::host::{Host, Once};
 use crate::names::Names;
@@ -46,6 +46,8 @@ const HELD: &str = "\u{1}held:";
 const SHAPE_AS_BYTES: c_int = 17;
 /// The first of the _t columns, a tag's value each: of Engine::keys' keys (hidden.rs).
 const VALUES: c_int = 18;
+/// (A plan's, that SQLite tests rows by a column that isn't one of those.)
+const TESTED: c_int = 4;
 /// (An error for lib.rs alone: a count to be asked again as it was written.)
 pub const EACH: &str = "each row of a count is wanted";
 /// (Tags, a box of points, within()'s place, intersects()'.)
@@ -747,8 +749,16 @@ pub struct Cursor {
     limit: Option<usize>,
     /// Its _t columns' keys.
     keys: Arc<Vec<String>>,
+    /// Or its rows counted by those: held ones' counts (a scan has its own).
+    groups: Option<Vec<Group>>,
+    /// Whether SQLite tests something of each row's.
+    tested: bool,
 }
 impl Cursor {
+    /// The count it's at, if its rows are counted.
+    fn group(&self) -> Option<&Group> {
+        self.groups.as_ref().or(self.scan.as_ref().map(|s| &s.0.groups))?.last()
+    }
     /// An error of a read's, with advice (Asked), and how far a limit's got.
     fn advise(&self, e: &Engine, err: String) -> String {
         let said = self.asked.advise(e, err);
@@ -794,6 +804,7 @@ impl crate::vtab::Table for Pois {
         // to test as it would. Not with an order that isn't kept: all the rows, then.)
         let by = self.by(e, ii);
         let (placed, reached) = (placed(ii, PLACE), placed(ii, REACH));
+        let mut each = false;
         let limited = (ii.nOrderBy == 0 || by.is_some()) && (0..ii.nConstraint as usize).any(|i| (*ii.aConstraint.add(i)).op as c_int == LIMIT && (*ii.aConstraint.add(i)).usable != 0);
         for i in 0..ii.nConstraint as usize {
             let c = &*ii.aConstraint.add(i);
@@ -832,13 +843,18 @@ impl crate::vtab::Table for Pois {
                 0 if [LIKE, ffi::SQLITE_INDEX_CONSTRAINT_GLOB as c_int, ffi::SQLITE_INDEX_CONSTRAINT_ISNOTNULL as c_int].contains(&op) && !plan.contains('N') => ('N', false),
                 TAG if eq && binary(info, i) => (if take_in(info, i) { 'T' } else { 't' }, true),
                 _ if limited => ('k', false),
-                _ => continue,
+                _ => {
+                    each |= c.iColumn < VALUES;
+                    continue;
+                }
             };
             plan.push(l);
             let u = &mut *ii.aConstraintUsage.add(i);
             u.argvIndex = plan.len() as c_int;
             u.omit = ours as u8;
+            each |= !ours && c.iColumn < VALUES && !"lk".contains(l);
         }
+        ii.idxNum = if each { TESTED } else { 0 };
         let tag = plan.contains(['t', 'T', 'h']);
         let place = plan.contains(['w', 'i', 'x', 'X', 'y', 'Y', 'a', 'A', 'b', 'B']);
         // (By its id: only with no place, whose rows are read once for a join's every id.)
@@ -849,7 +865,7 @@ impl crate::vtab::Table for Pois {
         }
         if let Some(by) = by {
             ii.orderByConsumed = 1;
-            ii.idxNum = if by == By::Size { 1 } else { 2 };
+            ii.idxNum |= if by == By::Size { 1 } else { 2 };
         }
         let named = plan.contains('n');
         let k = 1.0 + plan.chars().filter(|c| !"nNlk".contains(*c)).count() as f64;
@@ -870,7 +886,7 @@ impl crate::vtab::Table for Pois {
     }
 
     unsafe fn filter(self, e: &'static Engine, c: &mut Cursor, order: c_int, plan: &[u8], args: &[Value]) -> Res<()> {
-        *c = Cursor { keys: e.keys.lock().unwrap().clone(), ..Cursor::default() };
+        *c = Cursor { keys: e.keys.lock().unwrap().clone(), tested: order & TESTED != 0, ..Cursor::default() };
         let (mut asked, mut place, mut reach, mut id, mut name) = (Tagged::default(), None, None, None, None);
         let (mut b, mut limit, mut has_name, mut all) = (Bounds::default(), None, false, false);
         for (l, &v) in plan.iter().zip(args) {
@@ -909,12 +925,16 @@ impl crate::vtab::Table for Pois {
         e.asks("pois", key_of(&each), !all && b.0.is_some(), place.as_deref(), reach.as_deref());
         c.asked = Asked::new(&each, !all && (b.0.is_some() || place.is_some() || reach.is_some()), "tags ->> 'amenity' = 'cafe'");
         c.limit = limit;
-        let by = [None, Some(By::Size), Some(By::Popularity)][order as usize];
+        let by = [None, Some(By::Size), Some(By::Popularity)][(order & !TESTED) as usize];
         read(e, c, each, by, limit, b.0, (place, reach), (id, name, has_name)).map_err(|err| c.advise(e, err))
     }
     fn next(self, e: &'static Engine, c: &mut Cursor) -> Res<()> {
+        if let Some(g) = &mut c.groups {
+            g.pop();
+            return Ok(());
+        }
         if let Some(s) = &mut c.scan {
-            if c.counts { s.0.pass() } else { s.0.step() }
+            if s.0.groups.pop().is_some() {} else if c.counts { s.0.pass() } else { s.0.step() }
             return s.0.settle(e).map(|_| e.gone_through(s)).map_err(|err| c.advise(e, err));
         }
         c.i += 1;
@@ -930,6 +950,9 @@ impl crate::vtab::Table for Pois {
         if c.few.is_some() {
             return !c.more;
         }
+        if let Some(g) = &c.groups {
+            return g.is_empty();
+        }
         c.scan.as_ref().map_or(c.read >= c.reads.len(), |s| s.0.done())
     }
     fn rowid(self, c: &Cursor) -> i64 {
@@ -940,6 +963,9 @@ impl crate::vtab::Table for Pois {
         c.few.as_ref().map_or_else(|| of(&c.reads[c.read].0[c.i]), |f| of(&f.lock().unwrap().rows[c.i].0))
     }
     fn stands_for(self, c: &Cursor) -> u64 {
+        if let Some(g) = c.group() {
+            return g.1;
+        }
         c.scan.as_ref().filter(|_| c.counts).map_or(1, |s| s.0.left() as u64)
     }
     unsafe fn column(self, e: &'static Engine, c: &mut Cursor, ctx: Ctx, col: c_int) -> Res<()> {
@@ -949,6 +975,10 @@ impl crate::vtab::Table for Pois {
         }
         if col == COUNT {
             ffi::sqlite3_result_int64(ctx, self.stands_for(c) as i64);
+            return Ok(());
+        }
+        if let Some(v) = c.group().and_then(|g| g.0.get(usize::try_from(col - VALUES).ok()?)) {
+            v.as_ref().map_or_else(|| ffi::sqlite3_result_null(ctx), |v| result_text(ctx, v));
             return Ok(());
         }
         if c.counts {
@@ -1015,12 +1045,24 @@ fn read(e: &'static Engine, c: &mut Cursor, each: Vec<(Vec<Tag>, Option<String>)
                     s.1 .0.push(Tag { key: "name".into(), want: Want::Part(String::new()) });
                 }
             }
+            c.counts = e.counts.load(Relaxed) && !c.tested;
+            if c.counts && !c.keys.is_empty() {
+                s.0.count_by(c.keys.clone());
+            }
             s.0.settle(e)?;
             e.gone_through(&s);
             c.scan = Some(Box::new(s));
-            c.counts = e.counts.load(Relaxed);
             return Ok(());
         }
+    }
+    // (Held rows, counted by what's asked of their tags.)
+    if each.len() == 1 && !c.keys.is_empty() && !c.tested && id.is_none() && name.is_none() && e.counts.load(Relaxed) {
+        use rayon::prelude::*;
+        let found = e.rows(each.into_iter().next().unwrap().0, bbox, place, reach)?;
+        let values = |r: &Row| c.keys.iter().map(|k| r.tile.get(r.rec(), k).map(|v| v.into_owned())).collect();
+        c.groups = Some(grouped(found.rows.par_iter().map(|r| vec![(values(r), 1)])));
+        c.counts = true;
+        return Ok(());
     }
     for (tags, by) in each {
         let found = e.rows(tags, bbox, place.clone(), reach.clone())?;
