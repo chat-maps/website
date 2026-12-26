@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // The SQL page's queries from code (#726): the same engine (tools/sql-rs as WASM: js/sqlwasm), in worker threads, on
-// the live planet or on a region's cut on disk (tools/goblin/region.mjs).
+// the live planet or on a region's cut on disk (tools/furfle).
 //
 //   import { openSql } from "./tools/sql/index.mjs";
 //   const sql = await openSql();                       // the live build

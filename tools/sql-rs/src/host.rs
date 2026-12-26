@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //! What the engine asks of whatever it runs in: a file's bytes. So the same engine can run in a
-//! page's worker, with reads of its own. Here: a region's cut (tools/goblin/region.mjs) on disk.
+//! page's worker, with reads of its own. Here: a region's cut (tools/furfle) on disk.
 use crate::Res;
 use std::collections::HashMap;
 use std::sync::{Mutex, OnceLock};

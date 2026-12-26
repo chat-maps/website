@@ -7,7 +7,8 @@
 # the first time. It's cached by that pointer, so it's downloaded again only
 # when a new index is published.
 #
-# The tests' files are run in four parts, side by side; "test" says whether all passed.
+# The tests' files are run in four parts, side by side, and those of region cuts (test/cuts,
+# which need furfle, tools/furfle) in a fifth; "test" says whether all passed.
 #
 # The goblin tests build their fixtures with goblin-rs: goblin-rs-release.yml's, if main's
 # tools/goblin-rs is this one, else built here first. The SQL
@@ -35,7 +36,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4]
+        part: [1, 2, 3, 4, cuts]
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -73,12 +74,14 @@ jobs:
       # (Not published: a pull request's merge with a main whose engine has changed too.)
       - name: The SQL engine
         run: node tools/sql-rs/engine.mjs wait || tools/sql-rs/wasm.sh
+      - uses: ./.github/actions/furfle
+        if: matrix.part == 'cuts'
       - name: npm test
         # (GOBLIN_RS: test/goblin.helper.mjs builds it with cargo otherwise.)
         run: |
           set -o pipefail
           export GOBLIN_RS=$PWD/tools/goblin-rs/target/release/goblin-rs
-          node --test --test-shard=${{ matrix.part }}/4 test/*.test.mjs 2>&1 | tee test.log
+          node --test ${{ matrix.part == 'cuts' && 'test/cuts/*.test.mjs' || format('--test-shard={0}/4 test/*.test.mjs', matrix.part) }} 2>&1 | tee test.log
       # Each failing test as an annotation, with the start of its error, so
       # it shows on the PR's checks without opening the log.
       - name: Failures

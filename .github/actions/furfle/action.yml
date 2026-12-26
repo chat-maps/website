@@ -1,0 +1,28 @@
+# furfle (tools/furfle) of this checkout, for tests: its path in $FURFLE. Built once for each
+# version of its code, then from the cache. (Without the release's slow last step, LTO.)
+name: furfle, for tests
+runs:
+  using: composite
+  steps:
+    - uses: actions/cache@v4
+      id: built
+      with:
+        path: tools/furfle/furfle-test
+        key: furfle-test-${{ hashFiles('tools/furfle/Cargo.lock', 'tools/furfle/Cargo.toml', 'tools/furfle/.cargo/**', 'tools/furfle/src/**', 'tools/sql-rs/Cargo.toml', 'tools/sql-rs/src/**', 'tools/goblin-rs/Cargo.toml', 'tools/goblin-rs/src/**', 'js/shared/live.js', 'js/goblin/kinds.js') }}
+    - uses: actions/cache@v4
+      if: steps.built.outputs.cache-hit != 'true'
+      with:
+        path: |
+          ~/.cargo/registry
+          ~/.cargo/git
+          tools/furfle/target
+        key: furfle-fast-${{ hashFiles('tools/furfle/Cargo.lock') }}
+    - if: steps.built.outputs.cache-hit != 'true'
+      shell: bash
+      working-directory: tools/furfle
+      env:
+        CARGO_PROFILE_RELEASE_LTO: "off"
+        CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
+      run: cargo build --release --locked && cp target/release/furfle furfle-test
+    - shell: bash
+      run: echo "FURFLE=$PWD/tools/furfle/furfle-test" >> "$GITHUB_ENV"

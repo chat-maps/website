@@ -13,7 +13,7 @@
 //! (#1057) and files of where each OSM id is (#1053) are made here, of its own tiles, by goblin-rs,
 //! as the build makes its own. And its places' index (placeindex.rs), outlines (outlines.rs), and
 //! names (names/: goblin-rs names, of its tiles; its ranks the build's, from its qrank.bin, #596).
-use crate::net::{each, in_parts, part_at, runs, Folder, Net, RUN_MAX, SITE};
+use crate::net::{each, in_parts, part_at, runs, site, Folder, Net, RUN_MAX};
 use crate::reach::{meet, part_boxes, polygons, reaches, union, widened, Box4, NONE};
 use crate::{copy, outlines, placeindex};
 use furfle_sql::{live::Live, mercator, outline, places, shapes::{Place, Shape}, tiles::{first, tiles_of, TileAt}, unpack::{unpack, Dicts}, Res};
@@ -270,7 +270,7 @@ fn cut(o: Options) -> Res<()> {
         (Some(b), None) => { let (a, z) = b.rsplit_once('-').ok_or("--build: and its --names?")?; (b.clone(), format!("{a}-names-{z}")) }
         (None, n) => { let live = Live::open(0, 0)?; let [g, live_names] = live.builds().clone(); (g, n.unwrap_or(live_names)) }
     };
-    let url = |b: String| if b.starts_with("http://") || b.starts_with("https://") { b.trim_end_matches('/').to_string() } else { format!("{SITE}/goblin/{b}") };
+    let url = |b: String| if b.starts_with("http://") || b.starts_with("https://") { b.trim_end_matches('/').to_string() } else { format!("{}/goblin/{b}", site()) };
     let net = Net::new(url(goblin), url(names))?;
 
     // Where: a box, or a place's outline.
@@ -431,8 +431,8 @@ fn cut(o: Options) -> Res<()> {
     let mut said = shared;
     said.insert("of".into(), json!(to.net.base));
     said.insert("source".into(), made["source"].clone());
-    said.insert("places".into(), json!(format!("{SITE}/places/latest.json")));
-    said.insert("boundaries".into(), json!(format!("{SITE}/boundaries/")));
+    said.insert("places".into(), json!(format!("{}/places/latest.json", site())));
+    said.insert("boundaries".into(), json!(format!("{}/boundaries/", site())));
     said.insert("bytes".into(), json!(bytes));
     said.insert("files".into(), kept.iter().map(|(f, r)| (f.clone(), json!(r.list()))).collect::<Map<_, _>>().into());
     std::fs::write(out.join("region.json"), Value::Object(said).to_string() + "\n").map_err(fail)?;
@@ -496,8 +496,8 @@ fn osm_ids(to: &Folder, tiles: &[TileAt]) -> Res<Map<String, Value>> {
     Ok(ids)
 }
 
-/// The ranks the build's name index gave the Wikidata items in a box (js/goblin/qrank.js:
-/// only its blocks of the box's cells read), as goblin-rs names reads QRank's file: that file,
+/// The ranks the build's name index gave the Wikidata items in a box (only
+/// its blocks of the box's cells read), as goblin-rs names reads QRank's file: that file,
 /// or "none". (All the region's box, not its parts' alone: what reaches into one may have its own
 /// point outside it.)
 fn ranks(net: &Net, b: &Box4, out: &Path) -> Res<String> {

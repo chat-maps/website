@@ -4,16 +4,14 @@
 // and find what the build does.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, existsSync, readdirSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, existsSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { gzipSync } from "node:zlib";
-import { execFileSync } from "node:child_process";
-import { openGoblin } from "../js/goblin/index.js";
-import { boxOf } from "../js/goblin/tilesbin.js";
-import { layerFilter } from "../js/shared/filters.js";
-import { cutRegion, folderFetch } from "../tools/goblin/region.mjs";
-import { goblin, goblinRs } from "./goblin.helper.mjs";
+import { openGoblin } from "../../js/goblin/index.js";
+import { boxOf } from "../../js/goblin/tilesbin.js";
+import { layerFilter } from "../../js/shared/filters.js";
+import { folderFetch } from "../goblin.helper.mjs";
+import { built, cutter } from "./cut.helper.mjs";
 
 const ids = (fc) => fc.features.map((f) => f.id).sort();
 const filterOf = (tags) => layerFilter({ tags });
@@ -26,8 +24,7 @@ const region = span(18, 45);
 
 // Cafés in all tiles, a surface in every third, a brand in one. And a lake
 // of 4000 points, a huge shape, over two of them.
-function build(dir) {
-  mkdirSync(join(dir, "src/tiles"), { recursive: true });
+function build(dir, columns = true) {
   const tiles = [];
   for (let i = 0; i < 64; i++) {
     const bbox = tileBox(i), [x, y] = bbox, tip = i + 1;
@@ -39,27 +36,19 @@ function build(dir) {
       const ring = Array.from({ length: 4001 }, (_, k) => { const a = ((k % 4000) / 4000) * 2 * Math.PI; return [bbox[2] + 0.05 * Math.cos(a), y + 0.03 + 0.02 * Math.sin(a)]; });
       rs.push({ t: "w", id: 9, tags: { natural: "water", name: "Lake" }, p: [x + 0.08, y + 0.03], g: { type: "Polygon", coordinates: [ring] } });
     }
-    writeFileSync(join(dir, `src/tiles/${tip}.json.gz`), gzipSync(JSON.stringify(rs)));
-    tiles.push({ tip, zoom: 12, bbox, features: rs.length });
+    tiles.push({ tip, zoom: 12, bbox, records: rs });
   }
-  writeFileSync(join(dir, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles }));
-  const out = join(dir, "out");
-  goblin(["themed", join(dir, "src"), out], { env: { ...process.env, JOBS: "1" }, stdio: "ignore" });
-  goblin(["columns", out, out], { stdio: "ignore" });
-  return out;
+  return built(dir, tiles, { columns });
 }
 
 test("region: a cut's head columns, of its tiles by the build's numbers, read as the build's are", async () => {
   const dir = mkdtempSync(join(tmpdir(), "region-columns-"));
+  let c;
   try {
-    const out = build(dir);
-    // (As pipeline.sh leaves a build: its tiles' list and its pack's parts in files of their own.)
-    execFileSync("node", [new URL("../tools/goblin/tilesbin.mjs", import.meta.url).pathname, out], { stdio: ["ignore", "ignore", "pipe"] });
-    assert.ok(!Array.isArray(JSON.parse(readFileSync(join(out, "index.json"))).tiles), "the tiles in tiles.bin");
-    const cut = join(dir, "cut");
-    const go = () => folderFetch(out, "base").then((fetch) => cutRegion("base", region, cut, { fetch, places: null, boundaries: null, goblinRs: goblinRs() }));
-    const r = await go();
-    assert.ok(r.tiles < 64 && r.columnBytes > 0);
+    const out = await build(dir), cut = join(dir, "cut");
+    c = await cutter(out);
+    const go = () => c.cut(region, cut, "--no-names");
+    assert.ok(+/: (\d+) tiles/.exec((await go()).said)[1] < 64);
     const index = JSON.parse(readFileSync(join(cut, "index.json"))), { files } = JSON.parse(readFileSync(join(cut, "region.json")));
     for (const { file, parts } of Object.values(index.columns.pieces)) {
       for (const f of [file, ...parts.map((_, i) => file.replace("pieces.bin", `${i}.pack`))]) assert.ok(existsSync(join(cut, f)) && files[f], f);
@@ -87,24 +76,20 @@ test("region: a cut's head columns, of its tiles by the build's numbers, read as
     assert.deepEqual(readFileSync(join(cut, "columns.0.pack")), before);
     assert.deepEqual(JSON.parse(readFileSync(join(cut, "index.json"))).columns, index.columns);
   } finally {
+    c?.close();
     rmSync(dir, { recursive: true, force: true });
   }
 });
 
-test("region: no head columns without goblin-rs, or of a build with none", async () => {
+test("region: no head columns, of a build with none", async () => {
   const dir = mkdtempSync(join(tmpdir(), "region-columns-none-"));
+  let c;
   try {
-    const out = build(dir);
-    const columnsOf = async (name, opts) => {
-      await cutRegion("base", region, join(dir, name), { fetch: await folderFetch(out, "base"), places: null, boundaries: null, ...opts });
-      return JSON.parse(readFileSync(join(dir, name, "index.json"))).columns;
-    };
-    assert.equal(await columnsOf("a", {}), undefined);
-    const index = JSON.parse(readFileSync(join(out, "index.json")));
-    delete index.columns;
-    writeFileSync(join(out, "index.json"), JSON.stringify(index));
-    assert.equal(await columnsOf("b", { goblinRs: goblinRs() }), undefined);
+    c = await cutter(await build(dir, false));
+    await c.cut(region, join(dir, "cut"), "--no-names");
+    assert.equal(JSON.parse(readFileSync(join(dir, "cut/index.json"))).columns, undefined);
   } finally {
+    c?.close();
     rmSync(dir, { recursive: true, force: true });
   }
 });

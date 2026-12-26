@@ -5,7 +5,7 @@
 // --isolated: every response cross-origin isolated (COOP and COEP), as Cloudflare serves the
 // SQL page and its workers (tools/build.mjs): its workers' own requests too.
 //
-// --goblins DIR: the builds in DIR (a region's cut, tools/goblin/region.mjs, or a whole
+// --goblins DIR: the builds in DIR (a region's cut, tools/furfle, or a whole
 // build) at /goblins/<name>/, by range as files.furfle.com serves them: open one with
 // /map?goblinurl=/goblins/<name>. A range a cut hasn't (of a file it has in part: its
 // region.json's ranges) is refused, not its file's holes; a file it has whole, as any.

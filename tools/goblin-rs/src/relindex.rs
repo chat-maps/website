@@ -180,7 +180,7 @@ pub fn write(rels: Vec<(i64, u64, u32)>, block: usize, dir: &str, part_max: usiz
 pub const IDS_BLOCK: usize = 8192;
 pub const PAGE_BLOCKS: usize = 1024;
 /// `goblin-rs cutids CUT`: a region's cut's relations.N.bin, ways.N.bin and nodes.N.bin
-/// (tools/goblin/region.mjs), as a build's, of its own tiles' records: CUT/ids.in.json lists the
+/// (tools/furfle), as a build's, of its own tiles' records: CUT/ids.in.json lists the
 /// tiles, [zoom, column, row, where its first theme starts in the pack, [each theme's parts'
 /// lengths]]. CUT/ids.json: what index.json says of them.
 pub fn cut_run(dir: &str) {

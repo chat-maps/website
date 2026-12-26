@@ -27,7 +27,7 @@
 // written by columns (names-10, #1152: blockcols.rs).
 // Its environment: AREAS=areas.json (tools/goblin/areas.mjs), AREAS_ONLY=3,10 (of them,
 // only these, by their place in the list), BBOX=west,south,east,north (only the tiles that
-// touch it; a place's cut, tools/goblin/region.mjs --place, several, by ";": those that touch
+// touch it; a place's cut, tools/furfle, several, by ";": those that touch
 // one, of the cut's own, its index's region.tiles), CROSSINGS=crossings.tsv (or tiles: found in the tiles,
 // a cut's), JOBS, PART_MAX=bytes (a table's file in parts of at
 // most this, default 4e6: Cloudflare's cache, missing a range, reads its file from the start
@@ -2274,7 +2274,7 @@ fn towns_of(chunks: &[Tile], seen: &std::sync::Mutex<FxHashSet<(String, [u64; 4]
 // ---------- qrank.bin (#596) ----------
 
 // The ranks this build gave its named things' wikidata (flags >> 2: QRank as tenths of a
-// power of ten), by where they are, so that a region's cut (tools/goblin/region.mjs) reads
+// power of ten), by where they are, so that a region's cut (tools/furfle) reads
 // its own few kB instead of QRank's 350 MB, and ranks as the build did. Entries (cell, Q,
 // rank), the cell a z10 one (its x << 10 | y), sorted by cell then Q, one per cell and Q,
 // in blocks of QRANK_BLOCK, each gzipped on its own: in each, unsigned LEB128 varints, per
@@ -3169,7 +3169,7 @@ pub fn run(src: &str, out: &str) {
     let kept: Option<FxHashSet<u64>> = index["region"]["tiles"].as_array().map(|a| a.iter().filter_map(|v| v.as_u64()).collect());
     let wanted_tile = |k: usize| meets_boxes(&tiles[k].bbox) && kept.as_ref().is_none_or(|s| s.contains(&tiles[k].offset));
     // (A region's cut's huge shapes it has only the coarse outline of, missing its box (#905,
-    // tools/goblin/region.mjs): "w123", none of its towns in them.)
+    // tools/furfle): "w123", none of its towns in them.)
     let left: FxHashSet<String> = index["region"]["left"].as_array().map(|a| a.iter().filter_map(|v| v.as_str().map(str::to_string)).collect()).unwrap_or_default();
     // The named streets of the tiles (CROSSINGS=tiles, a cut's), as goblin-rs crossings has a
     // GOB's: each one's name and line. (One whose shape is apart, huge, by its tile's head.)
@@ -3227,7 +3227,7 @@ pub fn run(src: &str, out: &str) {
             let shown = tags["name:en"].as_str().or(tags["name"].as_str()).map(|v| v.trim().to_string()).unwrap_or_default();
             let (Some(level), false, Some("administrative"), true) = (level, shown.is_empty(), tags["boundary"].as_str(), an_area(tags["type"].as_str())) else { continue };
             // (With BBOX, not one that misses it: no town in the box is in it, and a region's
-            // cut, tools/goblin/region.mjs, hasn't its shape.)
+            // cut, tools/furfle, hasn't its shape.)
             let meets = |o: &[f64; 4]| b[6].as_array().map(|v| v.iter().filter_map(|x| x.as_f64()).collect::<Vec<_>>()).filter(|v| v.len() == 4).is_none_or(|v| v[0] <= o[2] && v[2] >= o[0] && v[1] <= o[3] && v[3] >= o[1]);
             if boxes.as_ref().is_some_and(|bs| !bs.iter().any(|o| meets(o))) {
                 continue;

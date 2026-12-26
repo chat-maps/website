@@ -1,4 +1,4 @@
-// A region's cut (tools/goblin/region.mjs), served on a local server (tools/serve.mjs
+// A region's cut (tools/furfle), served on a local server (tools/serve.mjs
 // --goblins): ?cut=/goblins/<name>. Its map data and name index (js/map/core/data.js), place
 // index (js/shared/places.js) and boundaries (js/shared/boundaries.js) are read from it, not
 // files.furfle.com's. Null for none. (As a whole URL: the goblin worker's own is another.)
