@@ -4,8 +4,8 @@
 //   node tools/goblin/region.mjs [BUILD] --place "United States" OUT   (or Q30, or r148838)
 // A place's cut: of its outline's parts' boxes (those that overlap made one: index.json's
 // region.boxes), the tiles its outline meets (region.tiles, where each starts in the pack),
-// not every tile of its box: Canada's is 973 MB, not 1,655. Its place index is of all the
-// boxes' one box.
+// not every tile of its box: Canada's is 973 MB, not 1,655. Its place index is of
+// those boxes.
 // BUILD: a build's URL (https://files.furfle.com/site/goblin/planet-20261219) or its name; left
 // out, the live one (js/shared/live.js).
 // Then: node tools/serve.mjs 8000 --goblins DIR (OUT's folder), and /map?cut=/goblins/<name>.
@@ -224,8 +224,9 @@ export async function cutRegion(base, bbox, out, { fetch: plainFetch = globalThi
   // (Its pieces' dictionaries, #931: all, 32 kB each.)
   for (const id of new Set(Object.values(index.dictionaries || {}))) await wholeFile(`dicts/${id}.zdict`);
   if (places) {
-    // (Not the whole index, 37 MB: the region's places alone, a few kB for a city.)
-    const { bytes, name, pointer } = await regionIndex(bbox, { index: places, fetch: fetchFn });
+    // (Not the whole index, 37 MB: the region's places alone, a few kB for a city. A place's: those
+    // that meet its parts' boxes, not what's between them, #1146: the US's 3 MB, not 33.)
+    const { bytes, name, pointer } = await regionIndex(boxes || bbox, { index: places, fetch: fetchFn });
     await keep(`places/${name}`, 0, bytes);
     // (Its file named from where the pointer is: js/shared/places.js.)
     await writeFile(join(out, "places/latest.json"), JSON.stringify(pointer, null, 1) + "\n");
