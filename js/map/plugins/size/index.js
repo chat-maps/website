@@ -5,7 +5,7 @@
 //
 // The sizes are the ones the panel shows (js/shared/measure.js): a thing cut
 // at the area's outline counts whole, and a line OSM has in pieces (a trail
-// in several ways, js/map/core/joined.js) by the whole's length, so its pieces
+// in several ways, js/shared/joined.js) by the whole's length, so its pieces
 // pass or fail together. They're measured before the filters run (js/main.js
 // refilter). In goblin mode a shape may be its coarse outline, so the size
 // is near, not exact.

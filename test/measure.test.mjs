@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { throughPlugins, popupRows, SKI_RUNS, LIFTS } from "./plugins.helper.mjs";
 import { lineLength, geometryArea, measure, formatLength, formatArea } from "../js/shared/measure.js";
-import { joinPieces } from "../js/map/core/joined.js";
+import { joinPieces } from "../js/shared/joined.js";
 import { summarize } from "../js/map/core/featureinfo.js";
 
 const near = (a, b, tol = 0.005) => assert.ok(Math.abs(a - b) / b < tol, `${a} ≉ ${b}`);

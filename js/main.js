@@ -15,7 +15,7 @@ import { boxPolygon, unionBox, clipSteps, outsideArea, areaOutline, insideOnly, 
 import { pause, inSlices } from "./shared/pause.js";
 import { labelGeoJSON, labelColor, backdropAreas, labelText, mergeLines, ownColor } from "./map/core/labels.js";
 import { corridors, sideBySide } from "./map/core/bundle.js";
-import { joinPieces } from "./map/core/joined.js";
+import { joinPieces, presetJoins } from "./shared/joined.js";
 import { markDirections } from "./map/core/direction.js";
 import { measure } from "./shared/measure.js";
 import { createSampler, browserTileLoader, profile, profileSVG, TERRAIN_CREDIT, TERRAIN_URL } from "./map/core/elevation.js";
@@ -768,7 +768,7 @@ function tagsHTML(f, pinned) {
 const FADED = 0.25;
 function highlight(f) {
   const target = f && /:(line|fill|pt)$/.test(f.layer.id) && f.properties["@id"] !== undefined ? f : null;
-  // A piece of a line split in OSM: every piece (js/map/core/joined.js).
+  // A piece of a line split in OSM: every piece (js/shared/joined.js).
   const joined = target?.properties._joined;
   // Nothing hovered: the things the layer's list is filtered to, if it is.
   const set = !target && (hoverSet || listMatches);
@@ -2734,6 +2734,9 @@ async function fetchLayers(ids, { suggest = false, offerParts = false } = {}) {
         if (!wanted()) return;
         // (In slices, #972: asked again after, as it may be drawn whole, or gone, by then.)
         const kept = area ? await inSlices(clipSteps(fc, area)) : fc;
+        // (Its pieces joined where they were read, #1145: js/shared/joined.js.)
+        presetJoins(kept, await fc.joins);
+        delete kept.joins;
         if (!wanted()) return;
         state.data.set(id, kept);
         refilter(l);
@@ -2747,7 +2750,10 @@ async function fetchLayers(ids, { suggest = false, offerParts = false } = {}) {
       const { geojson: all, stats, fields, later } = await fetchLayer(asked, spec.bbox, { onProgress, heightAt, area: early, cut: areaReady, onFirst });
       read = true;
       const area = await areaReady;
-      state.data.set(id, area ? await inSlices(clipSteps(all, area)) : all);
+      const clippedAll = area ? await inSlices(clipSteps(all, area)) : all;
+      presetJoins(clippedAll, await all.joins); // (as onFirst's)
+      delete clippedAll.joins;
+      state.data.set(id, clippedAll);
       state.fields.set(id, fields);
       // More facts once drawn (base lifts from heights: js/map/plugins/lifts/index.js).
       for (const more of later) more.then((changes) => laterFactsSoon(l, changes)).catch((err) => logEvent("error", `${l.id} facts: ${err.message}`));
