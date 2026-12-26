@@ -265,7 +265,7 @@ export async function cutRegion(base, bbox, out, { fetch: plainFetch = globalThi
     }));
   }
   // The by-kind copy (#1060): its blocks that meet the region, from the build's list for cuts
-  // (kinds.cut.bin), kept where the build has them, and trees over them made here (goblin-rs
+  // (kinds.cut.N.bin), kept where the build has them, and trees over them made here (goblin-rs
   // kindscut, as the build makes its own). A build before it, or without goblin-rs: none.
   const copy = goblinRs && byKind && index.kinds?.cut && index.kinds.root ? await cutCopy(base, index, out, { fetchFn, recording, inCut: meets || ((b) => overlap(b, bbox)), bin: goblinRs, onProgress, reader: g, bbox, boxes, done: bigs }) : null;
   for (const h of handles.values()) await (await h).close();
@@ -341,10 +341,13 @@ async function cutCopy(base, index, out, { fetchFn, recording, inCut, bin, onPro
     return new Uint8Array(await r.arrayBuffer());
   };
   // The list's directory, then its pieces that meet the region, then their entries that do.
-  const list = index.kinds.cut.file;
-  const head = await range(list, 0, 8);
+  // (In parts, kinds.cut.N.bin, its directory in the first; before, one file.)
+  const c = index.kinds.cut;
+  const lists = c.parts ? c.parts.map((start, i) => ({ file: `kinds.cut.${i}.bin`, start })) : [{ file: c.file, start: 0 }];
+  const listed = (at, length) => { const f = partAt(lists, at); return range(f.file, at - f.start, length); };
+  const head = await listed(0, 8);
   const n = new DataView(head.buffer, head.byteOffset).getUint32(4, true);
-  const dir = new DataView((await range(list, 8, 20 * n)).buffer);
+  const dir = new DataView((await listed(8, 20 * n)).buffer);
   let at = 8 + 20 * n;
   const pieces = [];
   for (let i = 0; i < n; i++) {
@@ -353,8 +356,8 @@ async function cutCopy(base, index, out, { fetchFn, recording, inCut, bin, onPro
     at += length;
   }
   const entries = [];
-  await each32(runsOf(pieces), async ([a, e]) => {
-    const bytes = await range(list, a, e - a);
+  await each32(runsOf(pieces, (x) => partAt(lists, x)), async ([a, e]) => {
+    const bytes = await listed(a, e - a);
     for (const [p, length] of pieces) if (p >= a && p + length <= e) for (const r of JSON.parse(new TextDecoder().decode(await unpack(bytes.subarray(p - a, p - a + length))))) if (inCut(r[0])) entries.push(r);
   });
   // The root: the pack's parts, the copy's keys, and its kinds' names (in its pieces, a top ref's
