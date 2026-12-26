@@ -1,0 +1,553 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+//! The edits table (#1188): each OSM object's last edit (seconds) and version, by type and id,
+//! for the build's metadata (#1171), which its GOB hasn't got.
+//!
+//!   goblin-rs edits base OUT INDEX < planet.osm.pbf     the weekly base, from OSM's planet PBF
+//!   goblin-rs edits overlay OUT DIFF.osc.gz...          what OSM's hourly diffs change, in order
+//!   goblin-rs edits get FILE[,OVERLAY] n1 w2 r3         an object's entry: the overlay's first
+//!
+//! base reads the PBF as a stream (nothing stored: a GitHub runner can), keeping every way and
+//! relation and the nodes with tags (no record is an untagged node: Ontario's 4.0 million node
+//! records all have tags). INDEX: its index.json: the PBF's replication timestamp and sequence,
+//! the counts.
+//!
+//! The file ("edits-1"): MAGIC, then blocks, each a u32 (its bytes) and a zstd frame of: a type
+//! (0 node, 1 way, 2 relation), varint n, the first id and n - 1 gaps (varints), n varints of
+//! seconds since EPOCH, n varints of version * 2 + deleted (an overlay's deletions; a base has
+//! none). Ascending by type, then id, across blocks. Then a u32 0, a zstd frame of each block's
+//! type, first id, last id, offset and count (varints), its offset (u64) and MAGIC.
+//! An overlay's entry, where it has one, is the object's; else the base's.
+use std::collections::BTreeMap;
+use std::fs::File;
+use std::io::{BufRead, BufReader, BufWriter, Read, Seek, SeekFrom, Write};
+use std::sync::mpsc;
+
+pub const MAGIC: &[u8; 8] = b"GOEDITS1";
+/// 2004-01-01: before OSM's first edit.
+pub const EPOCH: i64 = 1_072_915_200;
+const BLOCK: usize = 8192;
+const LEVEL: i32 = 6;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Entry {
+    pub t: u8,
+    pub id: u64,
+    /// Seconds since 1970.
+    pub time: i64,
+    pub version: u32,
+    pub deleted: bool,
+}
+
+fn put(out: &mut Vec<u8>, mut v: u64) {
+    while v >= 0x80 {
+        out.push(v as u8 | 0x80);
+        v >>= 7;
+    }
+    out.push(v as u8);
+}
+fn get(b: &[u8], at: &mut usize) -> Result<u64, String> {
+    let (mut v, mut s) = (0u64, 0);
+    loop {
+        let c = *b.get(*at).ok_or("edits: a block cut short")?;
+        *at += 1;
+        v |= ((c & 0x7f) as u64) << s;
+        if c < 0x80 {
+            return Ok(v);
+        }
+        s += 7;
+        if s > 63 {
+            return Err("edits: a varint too long".into());
+        }
+    }
+}
+
+/// One block's bytes (before zstd): its entries, of one type, ascending.
+pub fn encode_block(es: &[Entry]) -> Vec<u8> {
+    let mut out = vec![es[0].t];
+    put(&mut out, es.len() as u64);
+    put(&mut out, es[0].id);
+    for w in es.windows(2) {
+        put(&mut out, w[1].id - w[0].id);
+    }
+    for e in es {
+        put(&mut out, (e.time - EPOCH).max(0) as u64);
+    }
+    for e in es {
+        put(&mut out, (e.version as u64) << 1 | e.deleted as u64);
+    }
+    out
+}
+pub fn decode_block(b: &[u8]) -> Result<Vec<Entry>, String> {
+    let t = *b.first().ok_or("edits: an empty block")?;
+    let mut at = 1;
+    let n = get(b, &mut at)? as usize;
+    let mut es = Vec::with_capacity(n);
+    let mut id = 0;
+    for i in 0..n {
+        id = if i == 0 { get(b, &mut at)? } else { id + get(b, &mut at)? };
+        es.push(Entry { t, id, time: 0, version: 0, deleted: false });
+    }
+    for e in es.iter_mut() {
+        e.time = EPOCH + get(b, &mut at)? as i64;
+    }
+    for e in es.iter_mut() {
+        let v = get(b, &mut at)?;
+        e.version = (v >> 1) as u32;
+        e.deleted = v & 1 == 1;
+    }
+    Ok(es)
+}
+
+/// Writes a table: entries pushed in order (type, then id), blocks compressed on `threads`
+/// threads and written in order.
+pub struct Writer<W: Write> {
+    out: W,
+    at: u64,
+    block: Vec<Entry>,
+    last: Option<(u8, u64)>,
+    index: Vec<(u8, u64, u64, u64, u64)>,
+    pub counts: [u64; 3],
+}
+impl<W: Write> Writer<W> {
+    pub fn new(mut out: W) -> std::io::Result<Self> {
+        out.write_all(MAGIC)?;
+        Ok(Writer { out, at: MAGIC.len() as u64, block: Vec::with_capacity(BLOCK), last: None, index: Vec::new(), counts: [0; 3] })
+    }
+    pub fn push(&mut self, e: Entry) -> Result<(), String> {
+        if let Some(l) = self.last {
+            if (e.t, e.id) <= l {
+                return Err(format!("edits: {}{} after {}{}: not in order", "nwr".as_bytes()[e.t as usize] as char, e.id, "nwr".as_bytes()[l.0 as usize] as char, l.1));
+            }
+        }
+        if self.block.first().is_some_and(|f| f.t != e.t) {
+            self.flush().map_err(|x| x.to_string())?;
+        }
+        self.last = Some((e.t, e.id));
+        self.counts[e.t as usize] += 1;
+        self.block.push(e);
+        if self.block.len() == BLOCK {
+            self.flush().map_err(|x| x.to_string())?;
+        }
+        Ok(())
+    }
+    fn flush(&mut self) -> std::io::Result<()> {
+        if self.block.is_empty() {
+            return Ok(());
+        }
+        let z = zstd::bulk::compress(&encode_block(&self.block), LEVEL)?;
+        let (f, l) = (self.block[0], self.block[self.block.len() - 1]);
+        self.index.push((f.t, f.id, l.id, self.at, self.block.len() as u64));
+        self.out.write_all(&(z.len() as u32).to_le_bytes())?;
+        self.out.write_all(&z)?;
+        self.at += 4 + z.len() as u64;
+        self.block.clear();
+        Ok(())
+    }
+    pub fn finish(mut self) -> std::io::Result<W> {
+        self.flush()?;
+        let mut ix = Vec::new();
+        put(&mut ix, self.index.len() as u64);
+        for &(t, f, l, at, n) in &self.index {
+            ix.push(t);
+            put(&mut ix, f);
+            put(&mut ix, l - f);
+            put(&mut ix, at);
+            put(&mut ix, n);
+        }
+        let z = zstd::bulk::compress(&ix, LEVEL)?;
+        self.out.write_all(&0u32.to_le_bytes())?;
+        let index_at = self.at + 4;
+        self.out.write_all(&(z.len() as u32).to_le_bytes())?;
+        self.out.write_all(&z)?;
+        self.out.write_all(&index_at.to_le_bytes())?;
+        self.out.write_all(MAGIC)?;
+        self.out.flush()?;
+        Ok(self.out)
+    }
+}
+
+/// A table's blocks, read in order: the whole file, as the build reads it.
+pub fn read_all<R: Read>(r: R, mut each: impl FnMut(Entry) -> Result<(), String>) -> Result<(), String> {
+    let mut r = BufReader::with_capacity(1 << 20, r);
+    let mut m = [0u8; 8];
+    r.read_exact(&mut m).map_err(|e| e.to_string())?;
+    if &m != MAGIC {
+        return Err("edits: not an edits-1 file".into());
+    }
+    let mut len = [0u8; 4];
+    loop {
+        r.read_exact(&mut len).map_err(|e| e.to_string())?;
+        let n = u32::from_le_bytes(len) as usize;
+        if n == 0 {
+            return Ok(());
+        }
+        let mut z = vec![0; n];
+        r.read_exact(&mut z).map_err(|e| e.to_string())?;
+        let b = zstd::stream::decode_all(&z[..]).map_err(|e| e.to_string())?;
+        for e in decode_block(&b)? {
+            each(e)?;
+        }
+    }
+}
+
+/// One object's entry, by the file's index: its block alone read.
+pub fn lookup(path: &str, t: u8, id: u64) -> Result<Option<Entry>, String> {
+    let mut f = File::open(path).map_err(|e| format!("{path}: {e}"))?;
+    let len = f.metadata().map_err(|e| e.to_string())?.len();
+    let mut tail = [0u8; 16];
+    f.seek(SeekFrom::Start(len - 16)).map_err(|e| e.to_string())?;
+    f.read_exact(&mut tail).map_err(|e| e.to_string())?;
+    if &tail[8..] != MAGIC {
+        return Err(format!("{path}: not an edits-1 file"));
+    }
+    let index_at = u64::from_le_bytes(tail[..8].try_into().unwrap());
+    let read = |f: &mut File, at: u64| -> Result<Vec<u8>, String> {
+        let mut n = [0u8; 4];
+        f.seek(SeekFrom::Start(at)).map_err(|e| e.to_string())?;
+        f.read_exact(&mut n).map_err(|e| e.to_string())?;
+        let mut z = vec![0; u32::from_le_bytes(n) as usize];
+        f.read_exact(&mut z).map_err(|e| e.to_string())?;
+        zstd::stream::decode_all(&z[..]).map_err(|e| e.to_string())
+    };
+    let ix = read(&mut f, index_at)?;
+    let mut at = 0;
+    for _ in 0..get(&ix, &mut at)? {
+        let bt = ix[at];
+        at += 1;
+        let first = get(&ix, &mut at)?;
+        let last = first + get(&ix, &mut at)?;
+        let off = get(&ix, &mut at)?;
+        let _n = get(&ix, &mut at)?;
+        if bt == t && (first..=last).contains(&id) {
+            return Ok(decode_block(&read(&mut f, off)?)?.into_iter().find(|e| e.id == id));
+        }
+    }
+    Ok(None)
+}
+
+/// "2026-12-14T01:00:04Z", as seconds since 1970.
+pub fn parse_time(s: &str) -> Option<i64> {
+    let b = s.as_bytes();
+    if b.len() < 20 || b[4] != b'-' || b[10] != b'T' {
+        return None;
+    }
+    let n = |r: std::ops::Range<usize>| s.get(r)?.parse::<i64>().ok();
+    let (y, m, d) = (n(0..4)?, n(5..7)?, n(8..10)?);
+    let (hh, mm, ss) = (n(11..13)?, n(14..16)?, n(17..19)?);
+    // (Days from 1970-01-01: Howard Hinnant's days_from_civil.)
+    let y2 = if m <= 2 { y - 1 } else { y };
+    let era = y2.div_euclid(400);
+    let yoe = y2 - era * 400;
+    let doy = (153 * (m + if m > 2 { -3 } else { 9 }) + 2) / 5 + d - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    Some((era * 146097 + doe - 719468) * 86400 + hh * 3600 + mm * 60 + ss)
+}
+pub fn format_time(t: i64) -> String {
+    let (days, secs) = (t.div_euclid(86400), t.rem_euclid(86400));
+    let z = days + 719468;
+    let era = z.div_euclid(146097);
+    let doe = z - era * 146097;
+    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let y = yoe + era * 400 + (m <= 2) as i64;
+    format!("{y:04}-{m:02}-{d:02}T{:02}:{:02}:{:02}Z", secs / 3600, secs / 60 % 60, secs % 60)
+}
+
+/// An osmChange's objects, in its order: each create, modify and delete.
+pub fn read_osc<R: BufRead>(r: R, mut each: impl FnMut(Entry)) -> Result<(), String> {
+    use quick_xml::events::Event;
+    let mut x = quick_xml::Reader::from_reader(r);
+    let mut buf = Vec::new();
+    let mut deleting = false;
+    loop {
+        match x.read_event_into(&mut buf).map_err(|e| format!("osmChange: {e}"))? {
+            Event::Start(e) | Event::Empty(e) => {
+                let name = e.name();
+                let t = match name.as_ref() {
+                    b"delete" => { deleting = true; None }
+                    b"create" | b"modify" => { deleting = false; None }
+                    b"node" => Some(0),
+                    b"way" => Some(1),
+                    b"relation" => Some(2),
+                    _ => None,
+                };
+                if let Some(t) = t {
+                    let (mut id, mut version, mut time) = (None, None, None);
+                    for a in e.attributes() {
+                        let a = a.map_err(|e| format!("osmChange: {e}"))?;
+                        let v = std::str::from_utf8(&a.value).map_err(|e| e.to_string())?;
+                        match a.key.as_ref() {
+                            b"id" => id = v.parse::<i64>().ok(),
+                            b"version" => version = v.parse::<u32>().ok(),
+                            b"timestamp" => time = parse_time(v),
+                            _ => {}
+                        }
+                    }
+                    match (id, version, time) {
+                        (Some(id), Some(version), Some(time)) if id > 0 => each(Entry { t, id: id as u64, time, version, deleted: deleting }),
+                        _ => return Err(format!("osmChange: an object without its id, version or timestamp (at byte {})", x.buffer_position())),
+                    }
+                }
+            }
+            Event::Eof => return Ok(()),
+            _ => {}
+        }
+        buf.clear();
+    }
+}
+
+/// The base, from a PBF on stdin: its blocks decoded on every core, their objects written in
+/// the file's order (it's sorted by type, then id: Sort.Type_then_ID).
+fn base(out: &str, index: &str) -> Result<(), String> {
+    use osmpbf::{BlobDecode, BlobReader, Element};
+    let mut blobs = BlobReader::new(BufReader::with_capacity(1 << 24, std::io::stdin()));
+    let header = blobs.next().ok_or("edits: an empty PBF")?.map_err(|e| e.to_string())?;
+    let header = match header.decode().map_err(|e| e.to_string())? {
+        BlobDecode::OsmHeader(h) => h,
+        _ => return Err("edits: the PBF's first block isn't its header".into()),
+    };
+    if !header.optional_features().iter().any(|f| f == "Has_Metadata") {
+        return Err("edits: the PBF has no metadata (Has_Metadata): OSM's planet has".into());
+    }
+    if !header.optional_features().iter().any(|f| f == "Sort.Type_then_ID") {
+        return Err("edits: the PBF isn't sorted by type and id (Sort.Type_then_ID)".into());
+    }
+    let (rep_time, rep_seq) = (header.osmosis_replication_timestamp(), header.osmosis_replication_sequence_number());
+    let threads = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4);
+    let (tx, rx) = mpsc::sync_channel::<(u64, osmpbf::Blob)>(threads * 4);
+    let rx = std::sync::Arc::new(std::sync::Mutex::new(rx));
+    let (otx, orx) = mpsc::sync_channel::<(u64, Result<Vec<Entry>, String>)>(threads * 4);
+    let workers: Vec<_> = (0..threads)
+        .map(|_| {
+            let (rx, otx) = (rx.clone(), otx.clone());
+            std::thread::spawn(move || loop {
+                let Ok((i, blob)) = rx.lock().unwrap().recv() else { break };
+                let got = (|| {
+                    let mut es = Vec::new();
+                    let BlobDecode::OsmData(block) = blob.decode().map_err(|e| e.to_string())? else { return Ok(es) };
+                    let mut add = |t: u8, id: i64, ms: Option<i64>, v: Option<i32>| -> Result<(), String> {
+                        let (Some(ms), Some(v)) = (ms, v) else { return Err(format!("edits: {}{id} has no timestamp or version", "nwr".as_bytes()[t as usize] as char)) };
+                        if id > 0 {
+                            es.push(Entry { t, id: id as u64, time: ms.div_euclid(1000), version: v as u32, deleted: false });
+                        }
+                        Ok(())
+                    };
+                    for e in block.elements() {
+                        match e {
+                            Element::DenseNode(n) => {
+                                if n.tags().next().is_some() {
+                                    let i = n.info().ok_or("edits: a node without metadata")?;
+                                    add(0, n.id(), Some(i.milli_timestamp()), Some(i.version()))?;
+                                }
+                            }
+                            Element::Node(n) => {
+                                if n.tags().next().is_some() {
+                                    let i = n.info();
+                                    add(0, n.id(), i.milli_timestamp(), i.version())?;
+                                }
+                            }
+                            Element::Way(w) => { let i = w.info(); add(1, w.id(), i.milli_timestamp(), i.version())?; }
+                            Element::Relation(r) => { let i = r.info(); add(2, r.id(), i.milli_timestamp(), i.version())?; }
+                        }
+                    }
+                    Ok(es)
+                })();
+                if otx.send((i, got)).is_err() {
+                    break;
+                }
+            })
+        })
+        .collect();
+    drop(otx);
+    let out_path = out.to_string();
+    let writer = std::thread::spawn(move || -> Result<[u64; 3], String> {
+        let f: Box<dyn Write> = if out_path == "-" { Box::new(std::io::stdout()) } else { Box::new(File::create(&out_path).map_err(|e| format!("{out_path}: {e}"))?) };
+        let mut w = Writer::new(BufWriter::with_capacity(1 << 22, f)).map_err(|e| e.to_string())?;
+        let (mut next, mut held) = (0u64, BTreeMap::new());
+        for (i, got) in orx {
+            held.insert(i, got?);
+            while let Some(es) = held.remove(&next) {
+                for e in es {
+                    w.push(e)?;
+                }
+                next += 1;
+            }
+        }
+        let counts = w.counts;
+        w.finish().map_err(|e| e.to_string())?;
+        Ok(counts)
+    });
+    let mut i = 0u64;
+    for b in blobs {
+        if tx.send((i, b.map_err(|e| e.to_string())?)).is_err() {
+            break; // (The writer stopped: its error says why.)
+        }
+        i += 1;
+        if i % 50_000 == 0 {
+            eprintln!("edits: {i} blocks");
+        }
+    }
+    drop(tx);
+    for w in workers {
+        w.join().map_err(|_| "edits: a worker panicked")?;
+    }
+    let counts = writer.join().map_err(|_| "edits: the writer panicked")??;
+    let ix = serde_json::json!({
+        "format": "edits-1",
+        "replication": { "timestamp": rep_time.map(|t| format_time(t)), "sequence": rep_seq },
+        "nodes": counts[0], "ways": counts[1], "relations": counts[2],
+    });
+    std::fs::write(index, serde_json::to_string_pretty(&ix).unwrap() + "\n").map_err(|e| format!("{index}: {e}"))?;
+    eprintln!("edits: {} nodes with tags, {} ways, {} relations; replication {:?} (sequence {:?})", counts[0], counts[1], counts[2], rep_time.map(format_time), rep_seq);
+    Ok(())
+}
+
+/// The overlay: the diffs' objects, the last of each (the higher version, where they disagree).
+fn overlay(out: &str, diffs: &[String]) -> Result<(), String> {
+    let mut all: BTreeMap<(u8, u64), Entry> = BTreeMap::new();
+    for d in diffs {
+        let f = File::open(d).map_err(|e| format!("{d}: {e}"))?;
+        let r: Box<dyn BufRead> = if d.ends_with(".gz") { Box::new(BufReader::new(flate2::read::MultiGzDecoder::new(f))) } else { Box::new(BufReader::new(f)) };
+        read_osc(r, |e| {
+            let k = (e.t, e.id);
+            if all.get(&k).is_none_or(|o| e.version >= o.version) {
+                all.insert(k, e);
+            }
+        })
+        .map_err(|e| format!("{d}: {e}"))?;
+    }
+    let f = File::create(out).map_err(|e| format!("{out}: {e}"))?;
+    let mut w = Writer::new(BufWriter::new(f)).map_err(|e| e.to_string())?;
+    for e in all.into_values() {
+        w.push(e)?;
+    }
+    let c = w.counts;
+    w.finish().map_err(|e| e.to_string())?;
+    eprintln!("edits: overlay of {} diffs: {} nodes, {} ways, {} relations", diffs.len(), c[0], c[1], c[2]);
+    Ok(())
+}
+
+pub fn run(args: &[String]) {
+    let r = match args.first().map(|s| s.as_str()) {
+        Some("base") if args.len() == 3 => base(&args[1], &args[2]),
+        Some("overlay") if args.len() >= 3 => overlay(&args[1], &args[2..]),
+        Some("get") if args.len() >= 3 => (|| {
+            let files: Vec<&str> = args[1].split(',').collect();
+            for want in &args[2..] {
+                let t = "nwr".find(want.get(..1).unwrap_or("")).ok_or(format!("{want}: n, w or r and a number"))? as u8;
+                let id: u64 = want[1..].parse().map_err(|_| format!("{want}: n, w or r and a number"))?;
+                let mut found = None;
+                for f in files.iter().rev() {
+                    if let Some(e) = lookup(f, t, id)? {
+                        found = Some((e, *f));
+                        break;
+                    }
+                }
+                match found {
+                    Some((e, f)) => println!("{want}\tversion {}\t{}{}\t({f})", e.version, format_time(e.time), if e.deleted { "\tdeleted" } else { "" }),
+                    None => println!("{want}\tnone"),
+                }
+            }
+            Ok(())
+        })(),
+        _ => Err("usage: goblin-rs edits base OUT INDEX < planet.osm.pbf | overlay OUT DIFF.osc.gz... | get FILE[,OVERLAY] n1 w2 r3".into()),
+    };
+    if let Err(e) = r {
+        eprintln!("{e}");
+        std::process::exit(1);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn e(t: u8, id: u64, time: i64, version: u32) -> Entry {
+        Entry { t, id, time, version, deleted: false }
+    }
+
+    #[test]
+    fn a_block_back() {
+        let es = vec![e(1, 5, 1_700_000_000, 3), e(1, 6, EPOCH, 1), e(1, 900_000_000_000, 1_800_000_000, 70_000)];
+        assert_eq!(decode_block(&encode_block(&es)).unwrap(), es);
+    }
+
+    #[test]
+    fn a_file_back_whole_and_by_id() {
+        let path = std::env::temp_dir().join(format!("edits-test-{}.bin", std::process::id()));
+        let mut want = Vec::new();
+        let mut w = Writer::new(File::create(&path).unwrap()).unwrap();
+        // (Blocks of BLOCK, and a type's change, mid-block, starts another.)
+        for i in 1..=(BLOCK as u64 + 10) {
+            let x = e(0, i * 3, 1_600_000_000 + i as i64, (i % 7) as u32 + 1);
+            w.push(x).unwrap();
+            want.push(x);
+        }
+        for (t, id) in [(1, 2), (1, 9), (2, 1)] {
+            let x = e(t, id, 1_650_000_000, 2);
+            w.push(x).unwrap();
+            want.push(x);
+        }
+        assert!(w.push(e(2, 1, 0, 1)).is_err(), "out of order");
+        assert_eq!(w.counts, [BLOCK as u64 + 10, 2, 1]);
+        w.finish().unwrap();
+        let mut got = Vec::new();
+        read_all(File::open(&path).unwrap(), |x| Ok(got.push(x))).unwrap();
+        assert_eq!(got, want);
+        let p = path.to_str().unwrap();
+        assert_eq!(lookup(p, 0, 3 * (BLOCK as u64 + 5)).unwrap(), Some(want[BLOCK + 4]));
+        assert_eq!(lookup(p, 1, 9).unwrap().unwrap().version, 2);
+        assert_eq!(lookup(p, 0, 4).unwrap(), None);
+        assert_eq!(lookup(p, 2, 2).unwrap(), None);
+        std::fs::remove_file(path).ok();
+    }
+
+    #[test]
+    fn times() {
+        assert_eq!(parse_time("1970-01-01T00:00:00Z"), Some(0));
+        assert_eq!(parse_time("2026-12-26T01:00:00Z"), Some(1_798_246_800));
+        assert_eq!(parse_time("2000-02-29T12:34:56Z").map(format_time).unwrap(), "2000-02-29T12:34:56Z");
+        assert_eq!(format_time(EPOCH), "2004-01-01T00:00:00Z");
+        assert_eq!(parse_time("2026-12-26"), None);
+    }
+
+    #[test]
+    fn an_osmchange() {
+        let osc = r#"<?xml version="1.0" encoding="UTF-8"?>
+<osmChange version="0.6" generator="osmdbt">
+<create><node id="10" version="1" timestamp="2026-12-14T01:05:00Z" lat="1" lon="2"><tag k="amenity" v="cafe"/></node></create>
+<modify><way id="20" version="4" timestamp="2026-12-14T01:06:00Z"><nd ref="10"/></way>
+<relation id="30" version="9" timestamp="2026-12-14T01:07:00Z"><member type="way" ref="20" role=""/></relation></modify>
+<delete><node id="11" version="3" timestamp="2026-12-14T01:08:00Z"/></delete>
+</osmChange>"#;
+        let mut got = Vec::new();
+        read_osc(osc.as_bytes(), |x| got.push(x)).unwrap();
+        let t = |s| parse_time(s).unwrap();
+        assert_eq!(got, vec![
+            e(0, 10, t("2026-12-14T01:05:00Z"), 1),
+            e(1, 20, t("2026-12-14T01:06:00Z"), 4),
+            e(2, 30, t("2026-12-14T01:07:00Z"), 9),
+            Entry { deleted: true, ..e(0, 11, t("2026-12-14T01:08:00Z"), 3) },
+        ]);
+    }
+
+    #[test]
+    fn an_overlay_keeps_the_last_and_the_higher_version() {
+        let dir = std::env::temp_dir().join(format!("edits-ov-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let a = dir.join("1.osc");
+        let b = dir.join("2.osc");
+        std::fs::write(&a, r#"<osmChange><modify><way id="5" version="3" timestamp="2026-12-14T02:00:00Z"/><way id="6" version="8" timestamp="2026-12-14T02:00:00Z"/></modify></osmChange>"#).unwrap();
+        // (The second: way 5 newer; way 6 an older version, as an overlap of diffs can give.)
+        std::fs::write(&b, r#"<osmChange><modify><way id="5" version="4" timestamp="2026-12-14T03:00:00Z"/><way id="6" version="7" timestamp="2026-12-14T01:00:00Z"/></modify><delete><way id="7" version="2" timestamp="2026-12-14T03:00:00Z"/></delete></osmChange>"#).unwrap();
+        let out = dir.join("o.bin");
+        overlay(out.to_str().unwrap(), &[a.to_str().unwrap().into(), b.to_str().unwrap().into()]).unwrap();
+        let mut got = Vec::new();
+        read_all(File::open(&out).unwrap(), |x| Ok(got.push((x.id, x.version, x.deleted)))).unwrap();
+        assert_eq!(got, vec![(5, 4, false), (6, 8, false), (7, 2, true)]);
+        std::fs::remove_dir_all(dir).ok();
+    }
+}

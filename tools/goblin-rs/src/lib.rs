@@ -39,6 +39,7 @@ mod columns;
 mod crossings;
 mod dicts;
 mod edit;
+pub mod edits;
 mod geometry;
 mod gzip;
 mod hashes;
@@ -267,6 +268,10 @@ pub fn main(args: Vec<String>) {
     }
     if args.len() == 3 && args[1] == "kindscut" {
         kinds::cut_run(&args[2]);
+        return;
+    }
+    if args.len() >= 2 && args[1] == "edits" {
+        edits::run(&args[2..]);
         return;
     }
     if args.len() == 2 && args[1] == "bench" {
