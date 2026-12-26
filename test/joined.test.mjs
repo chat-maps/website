@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { throughPlugins, SKI_RUNS } from "./plugins.helper.mjs";
-import { joinPieces } from "../js/map/core/joined.js";
+import { joinPieces } from "../js/shared/joined.js";
 import { summarize } from "../js/map/core/featureinfo.js";
 
 const way = (id, props, ...coords) => ({ type: "Feature", properties: { "@type": "way", "@id": id, ...props }, geometry: { type: "LineString", coordinates: coords } });
@@ -102,4 +102,26 @@ test("a route on the layer joins its pieces by @route too", () => {
   const a = way(1, { name: "Iron Horse Trail", "@route": "9483390" }, [0, 0], [1, 0]);
   joinPieces({ features: [r, a] });
   assert.ok(a.properties._joined && a.properties._joined === r.properties._joined);
+});
+
+test("joins worked out where a layer was read (#1145): the same, or worked out again", async () => {
+  const { presetJoins, joinsOf } = await import("../js/shared/joined.js");
+  const { markSplits, takeSplits, clipToArea, boxPolygon } = await import("../js/shared/area.js");
+  const way = (id, name, coords) => ({ type: "Feature", properties: { "@type": "way", "@id": id, name }, geometry: { type: "LineString", coordinates: coords } });
+  const layer = () => [way(1, "Grand", [[1, 1], [3, 1]]), way(2, "Grand", [[3, 1], [12, 1]]), way(3, "Speed", [[1, 2], [3, 2]]), way(4, null, [[3, 2], [5, 2]]), way(5, "Speed", [[5, 2], [7, 2]])];
+  const area = [boxPolygon([0, 0, 10, 10])];
+  const clean = (fc) => fc.features.map((f) => [f.properties["@id"], f.properties._outside ?? null, f.properties._joined ?? null, f.properties._pieces ?? null, f.properties._partOf ?? null]);
+  const want = clean(joinPieces(clipToArea({ type: "FeatureCollection", features: layer() }, area)));
+  // As the worker: split, sent, joined on copies cut as the page will.
+  const sent = markSplits(layer(), area);
+  const joins = joinsOf(sent.flatMap((f) => (f._split ? clipToArea({ features: [{ ...f, properties: { ...f.properties } }] }, area).features : [{ ...f, properties: { ...f.properties } }])));
+  const page = structuredClone(sent);
+  takeSplits(page, area);
+  const fc = clipToArea({ type: "FeatureCollection", features: page, inArea: true }, area);
+  presetJoins(fc, joins);
+  assert.deepEqual(clean(joinPieces(fc)), want);
+  // A plugin's name for one: joined again here.
+  fc.features[2].properties._name = "x"; fc.features[2].properties.name = undefined;
+  presetJoins(fc, joins);
+  assert.notDeepEqual(clean(joinPieces(fc)), want);
 });

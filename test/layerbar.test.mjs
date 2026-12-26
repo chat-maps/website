@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fieldsFor } from "../js/map/plugins/index.js";
 import { layerSummary, sortItems, sizeSorts, bboxOf, pointOn, thingCount } from "../js/map/core/layerbar.js";
-import { joinPieces } from "../js/map/core/joined.js";
+import { joinPieces } from "../js/shared/joined.js";
 import { measure } from "../js/shared/measure.js";
 import { titleOf } from "../js/map/core/featureinfo.js";
 import { throughPlugins, SKI_RUNS, LIFTS } from "./plugins.helper.mjs";

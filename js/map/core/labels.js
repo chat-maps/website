@@ -4,17 +4,13 @@
 // map, and at their middle in an SVG.
 
 import { ringBox } from "../../shared/area.js";
+import { labelText } from "../../shared/labeltext.js";
 
 // Routes go by their number ("7", "201"): short enough to fit along the line.
 /** A stand-in for a thing's name, where it has none (a playground: the park it's in; js/map/plugins/within), or "". */
 export const standInText = (props) => (props && !labelText(props) && typeof props._standin === "string" ? props._standin.trim() : "");
 
-export const labelText = (props) => {
-  if (!props) return "";
-  if (props.type === "route" && typeof props.ref === "string" && props.ref.trim()) return props.ref.trim();
-  const name = typeof props.name === "string" ? props.name : props._name; // (or a plugin's name for it: a run's piste:name)
-  return typeof name === "string" ? name.trim() : "";
-};
+export { labelText }; // (js/shared/labeltext.js)
 
 /**
  * Joins line parts that meet end to end into longer lines. Route relations

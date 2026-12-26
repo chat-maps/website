@@ -16,6 +16,8 @@
 //                        each line with its parts in and out (_split, #1145): { ..., inArea,
 //                        read (how many before) }. (Not with building relations: the page
 //                        makes them outlines first, js/map/core/buildingrels.js, and keeps.)
+//                        Then, after it, { id, joins }: the layer's pieces joined, as the page
+//                        will clip them (js/shared/joined.js joinsOf), or null.
 //   area {area}       -> the area query `id` waits for (null: none); no reply
 //   shapes {refs}     -> the whole shapes of features a query gave as coarse outlines
 //                        (coarseShapes, #905): { shapes: { "relation/123": geometry }, of
@@ -26,7 +28,8 @@
 import { openGoblin, shapesAnswer } from "./index.js";
 import { hintsOf } from "./themes.js";
 import { filterFor } from "../shared/filters.js";
-import { keepInArea, featureInArea, markSplits } from "../shared/area.js";
+import { keepInArea, featureInArea, markSplits, clipped } from "../shared/area.js";
+import { joinsOf } from "../shared/joined.js";
 import { planned, plannedBy, sized } from "./plan.js";
 import { postInParts } from "../shared/pause.js";
 import { toBrief, briefBuffers } from "../shared/brief.js";
@@ -59,7 +62,7 @@ self.onmessage = async ({ data: m }) => {
   try {
     if (m.op === "open") goblinPromise ||= openGoblin(m.url, { bust: m.bust, ...(m.columns !== undefined && { columns: m.columns }), ...(m.kinds !== undefined && { kinds: m.kinds }), ...(m.choose !== undefined && { choose: m.choose }) }).catch((err) => { goblinPromise = null; throw err; });
     const goblin = await goblinPromise;
-    let result, buffers = [];
+    let result, buffers = [], after = null;
     if (m.op === "open") result = { info: goblin.info, extent: goblin.extent };
     else if (m.op === "tileCount") result = (await goblin.tilesFor(m.bbox)).length;
     else if (m.op === "tileBytes") result = await goblin.tileBytes(m.bbox);
@@ -79,6 +82,10 @@ self.onmessage = async ({ data: m }) => {
         const within = await areaFor(m.id, abort.signal);
         const buildingRels = fc.features.some((f) => f.properties["@type"] === "relation" && f.properties.type === "building");
         result = within && !buildingRels ? { ...fc, features: markSplits(fc.features.filter((f) => featureInArea(f, within)), within), inArea: true, read: fc.features.length } : fc;
+        // (Joined once they're sent, while the page runs the layer's plugins: on copies, as
+        // joinPieces sets properties, cut as clipSteps will, js/shared/area.js clipped.)
+        const kept = result.inArea ? result.features : null;
+        after = () => self.postMessage({ id: m.id, joins: kept && joinsOf(kept.flatMap((f) => clipped({ ...f, properties: { ...f.properties } }, f._split))) });
       } else result = keepInArea(fc, area);
       if (brief) {
         result = { brief: toBrief(result.features, brief), stats: result.stats };
@@ -94,8 +101,10 @@ self.onmessage = async ({ data: m }) => {
       result = { stats: { reads: fc.stats.reads } };
     } else throw new Error(`unknown op ${m.op}`);
     postInParts((msg, b) => self.postMessage(msg, b), m.id, result, buffers);
+    after?.();
   } catch (err) {
     self.postMessage({ id: m.id, error: { name: err.name, message: err.message } });
+    if (m.q?.waitArea) self.postMessage({ id: m.id, joins: null });
   } finally {
     running.delete(m.id);
     areas.delete(m.id);

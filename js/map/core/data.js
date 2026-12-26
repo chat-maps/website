@@ -238,8 +238,13 @@ async function goblinHere() {
 async function goblinWorker() {
   const w = new Worker(new URL("../../goblin/worker.js", import.meta.url), { type: "module" });
   const waiting = new Map(); // id -> { resolve, reject, onProgress }
+  const joining = new Map(); // id -> resolve: a layer query's joins, after it (#1145)
   let next = 0;
   w.onmessage = ({ data: m }) => {
+    if ("joins" in m) {
+      joining.get(m.id)?.(m.joins);
+      return void joining.delete(m.id);
+    }
     const p = waiting.get(m.id);
     if (!p) return;
     if (m.progress) return p.onProgress?.(m.progress);
@@ -251,6 +256,8 @@ async function goblinWorker() {
   w.onerror = (e) => {
     for (const p of waiting.values()) p.reject(new Error(`goblin worker: ${e.message || "failed"}`));
     waiting.clear();
+    for (const done of joining.values()) done(null);
+    joining.clear();
   };
   const call = (msg, { onProgress, signal, onId } = {}) => new Promise((resolve, reject) => {
     signal?.throwIfAborted();
@@ -274,13 +281,19 @@ async function goblinWorker() {
     queryPlan: (bbox, filter) => call({ op: "queryPlan", bbox, filter }),
     size: (bbox, filters, over) => call({ op: "size", bbox, filters, over }),
     // (cut: the area, when it comes, for the worker to keep the layer to and split its lines
-    // at, #1145: { ..., inArea } then, the splits for clipSteps.)
+    // at, #1145: { ..., inArea } then, the splits for clipSteps; and `joins`, a promise of
+    // its pieces joined, js/shared/joined.js presetJoins: null if none.)
     query: ({ onProgress, signal, cut, ...q }) => {
       if (!cut) return reading(call({ op: "query", q }, { onProgress, signal }));
-      const onId = (id) => cut.then((area) => w.postMessage({ op: "area", id, area: area ?? null }), () => w.postMessage({ op: "area", id, area: null }));
+      let joins;
+      const onId = (id) => {
+        joins = new Promise((resolve) => joining.set(id, resolve));
+        signal?.addEventListener("abort", () => { joining.get(id)?.(null); joining.delete(id); }, { once: true });
+        cut.then((area) => w.postMessage({ op: "area", id, area: area ?? null }), () => w.postMessage({ op: "area", id, area: null }));
+      };
       return reading(call({ op: "query", q: { ...q, waitArea: true } }, { onProgress, signal, onId }).then(async (fc) => {
         if (fc.inArea) takeSplits(fc.features, await cut);
-        return fc;
+        return Object.assign(fc, { joins });
       }));
     },
     shapes: (refs) => reading(call({ op: "shapes", refs })),

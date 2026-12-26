@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { enrichLayer, fitFields } from "../js/map/plugins/index.js";
 import { filterTest } from "../js/map/core/where.js";
 import { measure } from "../js/shared/measure.js";
-import { joinPieces } from "../js/map/core/joined.js";
+import { joinPieces } from "../js/shared/joined.js";
 
 let id = 0;
 const f = (geometry, tags = {}, type = "way", fid = ++id) => ({ type: "Feature", geometry, properties: { "@type": type, "@id": fid, ...tags } });

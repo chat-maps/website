@@ -534,7 +534,7 @@ export async function enrichLayer(features, layer, ctx) {
       else delete x.properties[f.prop];
     }
   }
-  // Names, stand-ins and joins: kept as _name, _standin and _join (js/map/core/labels.js, js/map/core/joined.js).
+  // Names, stand-ins and joins: kept as _name, _standin and _join (js/map/core/labels.js, js/shared/joined.js).
   for (const p of ps) for (const f of features) {
     const n = p.nameOf?.(f.properties);
     if (typeof n === "string" && n.trim()) f.properties._name = n.trim();
