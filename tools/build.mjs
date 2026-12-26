@@ -56,7 +56,7 @@ const SQL = [
 ];
 // Files it loads as they are, each copied to a name with its hash: the page or bundles name that.
 const SQL_CSS = "css/sql.css", ZSTD = "js/goblin/zstddec.wasm";
-// The Rust engine (?engine=rust), where tools/sql-rs/wasm.sh has made it.
+// The Rust engine, where tools/sql-rs/engine.mjs or wasm.sh has put it.
 const ENGINE = "js/sqlwasm/furfle_sql.wasm";
 
 // .assetsignore's patterns, the few forms it uses: "dir/", "path", "# comment".
@@ -193,12 +193,9 @@ async function buildSql(common, out, outputs) {
   const sheet = `<link rel="stylesheet" href="/${SQL_CSS}">`;
   if (html.split(sheet).length !== 2) throw new Error(`build: ${SQL_PAGE} should load ${SQL_CSS} exactly once, as ${sheet}`);
   // What its workers will load, asked for with the page, not once its code has run: their
-  // code, and the wasm of the zstd decoder and of SQLite (beside the module db.js imports).
-  const sqlite = /from "(https:[^"]*\/)index\.mjs"/.exec(readFileSync(join(root, "js/sql/db.js"), "utf8"));
-  const early = [
-    ...["js/sql/reader.js", "js/sql/db.js", "js/goblin/namesdecoder.js"].map((f) => `<link rel="modulepreload" href="/${made[f]}">`),
-    ...[`/${zstd}`, ...(sqlite ? [`${sqlite[1]}sqlite3.wasm`] : [])].map((u) => `<link rel="preload" as="fetch" crossorigin href="${u}">`),
-  ];
+  // code. (Not the engine's wasm: Safari downloads one still on its way again, 1.7 MB, to
+  // save others about 60 ms. Nor ?engine=js's: few ask for it.)
+  const early = ["js/sqlwasm/reads.js", "js/sqlwasm/db.js"].map((f) => `<link rel="modulepreload" href="/${made[f]}">`);
   writeFileSync(page, html.replace(tag, `<script type="module" src="/${made["js/sqlpage/sql.js"]}"></script>`)
     .replace(sheet, [...early, `<link rel="stylesheet" href="/${css}">`].join("\n")));
   return files;

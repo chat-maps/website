@@ -117,7 +117,7 @@ test("the SQL page loads its hashed bundle, which starts its workers' bundles (#
   assert.ok(code(sql).includes(`new URL("../sql/${reader.split("/").pop()}",import.meta.url)`));
   assert.ok(code(sql).includes(`new URL("../sql/${db.split("/").pop()}",import.meta.url)`));
   assert.ok(code(reader).includes(`new URL("../goblin/${dec.split("/").pop()}",import.meta.url)`));
-  // The Rust engine's (?engine=rust), and its wasm.
+  // The Rust engine's, and its wasm.
   const reads = file(/^js\/sqlwasm\/reads\.[A-Z0-9]+\.js$/), rust = file(/^js\/sqlwasm\/db\.[A-Z0-9]+\.js$/), engine = file(/^js\/sqlwasm\/furfle_sql\.[A-Z0-9]{8}\.wasm$/);
   for (const f of [reads, rust]) assert.ok(code(sql).includes(`new URL("../sqlwasm/${f.split("/").pop()}",import.meta.url)`), f);
   assert.ok(code(rust).includes(`new URL("${engine.split("/").pop()}",import.meta.url)`));
@@ -129,11 +129,11 @@ test("the SQL page loads its hashed bundle, which starts its workers' bundles (#
   // (Its stylesheet by its hashed name; what its workers load asked for with the page, #1002.)
   const html = code("sql.html");
   assert.ok(html.includes(`<link rel="stylesheet" href="/${css}">`) && !html.includes("/css/sql.css"));
-  for (const f of [reader, db, dec]) assert.ok(html.includes(`<link rel="modulepreload" href="/${f}">`), f);
-  for (const u of [`/${zstd}`, "https://cdn.example/dist/sqlite3.wasm"]) assert.ok(html.includes(`<link rel="preload" as="fetch" crossorigin href="${u}">`), u);
+  assert.deepEqual([...html.matchAll(/<link rel="modulepreload" href="([^"]+)">/g)].map((m) => m[1]), [`/${reads}`, `/${rust}`]);
+  assert.ok(!html.includes('rel="preload"'));
   assert.ok(code(db).includes("https://cdn.example/dist/index.mjs"));
   // Kept for good, and the decoder's bundle cross-origin isolated as the rest of js/sql/.
   const headers = code("_headers");
-  for (const f of [sql, reader, db, dec, css, zstd]) assert.ok(headers.includes(`/${f}\n  Cache-Control: public, max-age=31536000, immutable`), f);
+  for (const f of [sql, reader, db, dec, css, zstd, reads, rust, engine]) assert.ok(headers.includes(`/${f}\n  Cache-Control: public, max-age=31536000, immutable`), f);
   assert.ok(headers.includes(`/${dec}\n  Cross-Origin-Opener-Policy: same-origin\n  Cross-Origin-Embedder-Policy: require-corp`));
 });

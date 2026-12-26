@@ -3,8 +3,9 @@
 // checkout's sources by .github/workflows/sql-wasm-release.yml and named by their hash.
 //   node tools/sql-rs/engine.mjs        puts it in js/sqlwasm/, if there's one (npm ci runs it)
 //   node tools/sql-rs/engine.mjs key    prints the hash; stamp: says what's there is of it
-// None published: the page's own engine still works, only ?engine=rust doesn't, so it's no
-// error. Cloudflare's build of a commit may start before the workflow is done: it waits.
+// None published: the SQL page won't work, but the rest of the site does, so npm ci only warns.
+// Not Cloudflare's build of a commit: it waits, as it may start before the workflow is done,
+// then fails, and the site stays as it was.
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -49,7 +50,10 @@ async function put() {
       }
       why = `HTTP ${res.status}`;
     } catch (e) { why = e.cause?.message || e.message; }
-    if (Date.now() >= until) return console.warn(`SQL engine: no prebuilt one for ${key} (${why}): ?engine=rust won't work here, unless tools/sql-rs/wasm.sh makes it`);
+    if (Date.now() >= until) {
+      if (process.env.WORKERS_CI) process.exitCode = 1;
+      return console.warn(`SQL engine: no prebuilt one for ${key} (${why}): the SQL page won't work here, unless tools/sql-rs/wasm.sh makes it`);
+    }
     console.log(`SQL engine: waiting for ${key} (${why})`);
     await new Promise((r) => setTimeout(r, EVERY_MS));
   }
