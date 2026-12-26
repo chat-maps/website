@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // A goblin sidecar's tile entries, in binary (#329): what index.json's `tiles` list says,
-// in under half the bytes (gzipped, the planet's 3.2 MB -> 1.35 MB at goblin-9). A tile's
+// in under half the bytes (packed, the planet's 3.2 MB -> 1.35 MB at goblin-9). A tile's
 // box is its place on the grid's (zoom, column, row), its offset the sum of the sizes
 // before it, its bytes the sum of its own.
 // Columns of unsigned LEB128 varints (signed ones zigzagged), one after another: the
@@ -9,7 +9,7 @@
 // poi pieces (how many, then each's size; poi's chunk is their sum), then each other theme's
 // blocks (#724: how many, by theme then tile; 0, none), then each block's size and box
 // (blockBox's four bytes; a theme's chunk is its blocks'), a routes block's then its points'
-// box too (four more). Then gzipped. (Version 3: the one written.)
+// box too (four more). Then packed. (Version 3: the one written.)
 import { bboxFromBox, tileBounds, columnFromX, rowFromY, xFromLon, yFromLat } from "../gob/mercator.js";
 
 export const TILES_BIN = 3; // (its version)
@@ -35,7 +35,7 @@ const zig = (n) => (n < 0 ? -2 * n - 1 : 2 * n);
 const unzig = (n) => (n % 2 ? -(n + 1) / 2 : n / 2);
 
 /** index.json's tiles (each with tip, zoom, bbox, features, head, wayNames, big, chunks,
- *  maybe pieces; offset and bytes as they'd be summed) -> the bytes before gzip. */
+ *  maybe pieces; offset and bytes as they'd be summed) -> the bytes before packing. */
 export function encodeTiles(tiles, themes) {
   const out = [];
   const put = (n) => {
@@ -77,7 +77,7 @@ export function encodeTiles(tiles, themes) {
   return Uint8Array.from(out);
 }
 
-/** The bytes (gunzipped) -> index.json's tiles, as encodeTiles took them. */
+/** The bytes (unpacked) -> index.json's tiles, as encodeTiles took them. */
 export function decodeTiles(bytes) {
   let at = 0;
   const get = () => {
@@ -126,7 +126,7 @@ export function decodeTiles(bytes) {
 // ---------- pieces (#506) ----------
 // tiles.bin is read whole (the planet's, 1.9 MB), even for one city's tiles. Its pieces:
 // each zoom-PIECE_ZOOM cell's tiles (side by side in the list: the build's order), and a
-// first piece of the tiles above that zoom (every box's), each gzipped on its own, side by
+// first piece of the tiles above that zoom (every box's), each packed on its own, side by
 // side in tiles.pieces.bin; index.json's `tiles.pieces` says where (piecesRoot). A piece:
 // its tiles' places in the list (runs of neighbours: how many before, how many), each
 // run's offset in the pack, then the tiles as encodeTiles has them.
@@ -169,7 +169,7 @@ const partOf = (starts, at) => {
   return lo;
 };
 
-/** A piece's tiles (index.json's, at their places `at` in the list) -> its bytes, before gzip.
+/** A piece's tiles (index.json's, at their places `at` in the list) -> its bytes, before packing.
  *  starts: the pack's parts' (#584), to put theirs in it; null, none. */
 export function encodePiece(tiles, at, themes, starts = null) {
   const { out, put } = varints();
@@ -191,7 +191,7 @@ export function encodePiece(tiles, at, themes, starts = null) {
   return Uint8Array.from([...out, ...encodeTiles(own, themes)]);
 }
 
-/** A piece's bytes (gunzipped) -> its tiles, each with `at`, its place in the list. With
+/** A piece's bytes (unpacked) -> its tiles, each with `at`, its place in the list. With
  *  parts (#584): { tiles, parts: [[its number, its start], …] }. */
 export function decodePiece(bytes, parts = false) {
   let p = 0;

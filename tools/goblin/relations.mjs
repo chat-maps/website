@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { zstdDecompressSync } from "node:zlib";
 import { decodeRecords } from "./recbin.mjs";
-import { unpackSync } from "./unpack.mjs";
+import { unpackSync } from "./pack.mjs";
 import { openSql } from "../sql/index.mjs";
 import { published, serving } from "../../test/goblin.helper.mjs";
 

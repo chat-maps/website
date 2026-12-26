@@ -13,7 +13,7 @@
 //! same hash share one list: a value that isn't in the data matches one of a key's in
 //! about 2^-F, which reads blocks for nothing (the rows are tested after, as ever).
 //!
-//! The file: its root, then the blocks' pages, then each key's section, each piece gzipped.
+//! The file: its root, then the blocks' pages, then each key's section, each piece packed.
 //!   root: version, hash (1: murmur3, seed 0), F, the count of blocks, PAGE, then each
 //!   page's length; the count of keys, then each key's: its name (its UTF-8's length, then
 //!   it), its records, (version 2, #789) its records the copy doesn't hold (0: it has them
@@ -43,7 +43,7 @@ pub const VERSION: u64 = 2;
 /// index.json's: in parts (#743).
 pub const FILE_VERSION: u64 = 2;
 pub const PAGE: usize = 1024;
-/// A value chunk's numbers, before gzip, at about this many bytes: a lookup reads one.
+/// A value chunk's numbers, before packing, at about this many bytes: a lookup reads one.
 pub const CHUNK: usize = 16 * 1024;
 pub const F: u32 = 8;
 
@@ -118,7 +118,7 @@ pub struct Key {
     pub values: Vec<(u32, Vec<(u32, u32)>)>,
 }
 
-/// A key's pieces, gzipped (blocks, table, chunks), and what the root says of it.
+/// A key's pieces, packed (blocks, table, chunks), and what the root says of it.
 pub struct Section {
     name: String,
     blocks: Vec<u8>,
@@ -172,7 +172,7 @@ pub fn section(k: Key) -> Section {
     let records: u64 = all.iter().map(|x| x.1 as u64).sum();
     let mut raw = Vec::new();
     list(&mut raw, &all);
-    let blocks = crate::gzip::pack(&raw);
+    let blocks = crate::pack::pack(&raw);
     let bits = bits_for(k.values.len());
     // (Its values by their hash cut to its bits, in order: a list each, merged.)
     let values = k.values.len();
@@ -207,7 +207,7 @@ pub fn section(k: Key) -> Section {
     if !cur.is_empty() {
         chunks.push((first, cur));
     }
-    let chunks: Vec<(u32, Vec<u8>)> = chunks.into_par_iter().map(|(f, c)| (f, crate::gzip::pack(&c))).collect();
+    let chunks: Vec<(u32, Vec<u8>)> = chunks.into_par_iter().map(|(f, c)| (f, crate::pack::pack(&c))).collect();
     let table = if chunks.len() > 1 {
         let mut t = Vec::new();
         put(&mut t, chunks.len() as u64);
@@ -217,7 +217,7 @@ pub fn section(k: Key) -> Section {
             put(&mut t, c.len() as u64);
             last = *f;
         }
-        crate::gzip::pack(&t)
+        crate::pack::pack(&t)
     } else {
         Vec::new()
     };
@@ -241,7 +241,7 @@ pub fn encode(blocks: &[Block], mut sections: Vec<Section>, part_max: usize) -> 
                 raw.extend_from_slice(b.big.as_bytes());
                 end = b.at + b.len;
             }
-            crate::gzip::pack(&raw)
+            crate::pack::pack(&raw)
         })
         .collect();
     let mut root = Vec::new();
@@ -263,7 +263,7 @@ pub fn encode(blocks: &[Block], mut sections: Vec<Section>, part_max: usize) -> 
         put(&mut root, k.table.len() as u64);
         put(&mut root, (k.table.len() + k.chunks.iter().map(|x| x.len()).sum::<usize>()) as u64);
     }
-    let root = crate::gzip::pack(&root);
+    let root = crate::pack::pack(&root);
     let root_len = root.len();
     // (Each piece in one part: a new one where it wouldn't fit.)
     let mut parts: Vec<Vec<u8>> = vec![Vec::new()];

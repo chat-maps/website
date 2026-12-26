@@ -14,7 +14,7 @@ import { headOf } from "../../js/goblin/heads.js";
 import { decodeRecords } from "./recbin.mjs";
 import { geometryArea, geometryLength } from "../../js/shared/measure.js";
 import { readIndex } from "./indexfile.mjs";
-import { unpackSync, dictsIn } from "./unpack.mjs";
+import { unpackSync, dictsIn } from "./pack.mjs";
 
 const [src, packs, mode] = process.argv.slice(2);
 if (!packs) throw new Error("usage: roundtrip.mjs SIDECAR PACKS [exact]");
@@ -65,7 +65,7 @@ for (const t of index.tiles) {
   const take = (m) => bytes.subarray(at, (at += m));
   const head = headOf(unz(take(t.head)).toString() || "{}");
   take(t.wayNames);
-  // (poi in pieces, another theme in blocks, #724: each gzipped on its own.)
+  // (poi in pieces, another theme in blocks, #724: each packed on its own.)
   const sizes = (m, i) => (i === 0 && t.pieces ? t.pieces : i && t.blocks?.[i]?.length ? t.blocks[i].map((b) => b[0]) : [m]);
   const got = t.chunks.flatMap((m, i) => (!m ? [] : sizes(m, i).flatMap((p) => decodeTile(unz(take(p))))));
   const end = at, byKey = new Map(got.map((r) => [key(r), r]));

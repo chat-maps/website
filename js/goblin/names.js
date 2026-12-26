@@ -260,8 +260,8 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch } = {}
   const fieldsOf = (table) => fieldsOfTable(table, !!index.tables.towns, !!index.tables.names?.ids, !!index.addrids, !!index.addrkinds);
   const traffic = { bytes: 0, requests: 0 };
   const cache = new Map();
-  // (zstd, or an older build's gzip: unpack.js, #845.)
-  const gunzip = async (bytes) => new TextDecoder().decode(await unpack(bytes));
+  // (zstd, or an older build's gzip until #1190: unpack.js, #845.)
+  const unpackText = async (bytes) => new TextDecoder().decode(await unpack(bytes));
   // `length` bytes at `offset` of a table, from the part that holds them. Reads asked for
   // together (in one turn of the event loop: each cell's, each area's) are made together:
   // those of a file less than GAP bytes apart in one request.
@@ -324,7 +324,7 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch } = {}
   const pageOf = (t, [, offset, length]) => {
     const key = `${t.parts[0].file}|${offset}`;
     if (!pages.has(key)) {
-      const p = read(t, offset, length).then(async (b) => { const list = JSON.parse(await gunzip(b)); return six ? entriesOf(list) : list; });
+      const p = read(t, offset, length).then(async (b) => { const list = JSON.parse(await unpackText(b)); return six ? entriesOf(list) : list; });
       p.catch(() => pages.delete(key)); // (read again when next asked: a failed read isn't kept)
       pages.set(key, p);
     }
@@ -352,7 +352,7 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch } = {}
       }
     }
   };
-  // zstd, once; each table's dictionary (at the start of its file, gzipped), once.
+  // zstd, once; each table's dictionary (at the start of its file, packed), once.
   let zstd = null;
   const decoder = () => (zstd ||= fetchFn(ZSTD_WASM).then((r) => {
     if (!r.ok) throw new Error(`names: ${ZSTD_WASM}: HTTP ${r.status}`);

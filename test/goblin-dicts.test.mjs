@@ -11,7 +11,7 @@ import { openGoblin } from "../js/goblin/index.js";
 import { zstdFrames, dictionaryOf } from "../js/goblin/frames.js";
 import { unpack } from "../js/goblin/unpack.js";
 import { matchRules } from "../js/shared/rules.js";
-import { unpackSync, dictsIn } from "../tools/goblin/unpack.mjs";
+import { unpackSync, dictsIn } from "../tools/goblin/pack.mjs";
 import { goblin } from "./goblin.helper.mjs";
 
 let seed = 9;
