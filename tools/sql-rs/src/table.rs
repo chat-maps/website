@@ -145,7 +145,9 @@ pub struct Engine {
     pub counts: AtomicBool,
     limited: AtomicBool,
     stops: AtomicBool,
-    held: Mutex<Vec<Arc<Vec<Big>>>>,
+    held: Mutex<Vec<(Arc<Vec<Big>>, String)>>,
+    /// Whether shapes only handed back may be outlines (lib.rs given).
+    pub givens: AtomicBool,
     pub log: Mutex<Log>,
     /// The last few places asked for in it, and their names.
     called: Mutex<VecDeque<(String, String)>>,
@@ -155,7 +157,7 @@ pub struct Engine {
 
 impl Engine {
     pub fn new(host: Arc<dyn Host>) -> Engine {
-        Engine { host, data: Once::default(), places: Once::default(), outlines: Default::default(), given: Default::default(), kept: Default::default(), held: Default::default(), scanned: Default::default(), few: Default::default(), sorted: Default::default(), names: Once::default(), counts: AtomicBool::new(false), limited: AtomicBool::new(false), stops: AtomicBool::new(false), log: Default::default(), called: Default::default(), arms: Default::default(), near: Default::default() }
+        Engine { host, data: Once::default(), places: Once::default(), outlines: Default::default(), given: Default::default(), kept: Default::default(), held: Default::default(), givens: AtomicBool::new(false), scanned: Default::default(), few: Default::default(), sorted: Default::default(), names: Once::default(), counts: AtomicBool::new(false), limited: AtomicBool::new(false), stops: AtomicBool::new(false), log: Default::default(), called: Default::default(), arms: Default::default(), near: Default::default() }
     }
 
     /// The name index, read at the first asking.
@@ -449,20 +451,41 @@ impl Engine {
         Ok(which.map(|o| Shape::Row(r.clone(), o, std::marker::PhantomData)))
     }
 
+    pub fn metres(&self) -> f64 {
+        self.data().ok().and_then(|d| d.coarse_metres()).unwrap_or(0.0)
+    }
+    fn coarse(&self) -> bool {
+        self.data().is_ok_and(|d| d.coarse_metres().is_some())
+    }
     /// Its shape handed to simplify(), if it's a huge one with a coarse outline: what to call it.
     fn hold(&self, r: &Row) -> Option<String> {
         let h = r.huge.as_ref().filter(|h| [b'g', b'c'].iter().all(|k| h.iter().any(|b| b.kind == *k)))?;
         let mut held = self.held.lock().unwrap();
-        if held.last().is_none_or(|l| !Arc::ptr_eq(l, h)) {
-            held.push(h.clone());
+        if held.last().is_none_or(|l| !Arc::ptr_eq(&l.0, h)) {
+            let rec = r.rec();
+            held.push((h.clone(), format!("{}{}", LETTER[rec.t as usize], rec.id)));
         }
         Some(format!("{HELD}{}", held.len() - 1))
+    }
+    /// The coarse outlines of the shapes held that these values are, all read together: which
+    /// value, whose it is, and its outline.
+    pub fn outlines_of(&self, values: &[&rusqlite::types::Value]) -> Res<Vec<(usize, String, String)>> {
+        let held = self.held.lock().unwrap();
+        let which: Vec<_> = values.iter().enumerate().filter_map(|(i, v)| match v {
+            rusqlite::types::Value::Text(s) => s.strip_prefix(HELD).and_then(|n| held.get(n.parse::<usize>().ok()?)).map(|h| (i, h)),
+            _ => None,
+        }).collect();
+        if which.is_empty() {
+            return Ok(Vec::new());
+        }
+        let got = self.data()?.coarses(&which.iter().map(|w| &w.1.0[..]).collect::<Vec<_>>())?;
+        Ok(which.into_iter().zip(got).filter_map(|((i, h), g)| Some((i, h.1.clone(), any_of(&g?)?.json()))).collect())
     }
     /// simplify(): a shape to within so many metres. Of a huge one held: from its coarse outline,
     /// if that's near enough, its own error off what's left.
     fn simplify(&self, shape: &str, m: f64) -> Res<Option<Any>> {
         let Some(i) = shape.strip_prefix(HELD) else { return Ok(Any::parse(shape).map(|g| g.simplify(m))) };
-        let Some(h) = i.parse().ok().and_then(|i: usize| self.held.lock().unwrap().get(i).cloned()) else { return Ok(None) };
+        let Some(h) = i.parse().ok().and_then(|i: usize| self.held.lock().unwrap().get(i).map(|h| h.0.clone())) else { return Ok(None) };
         let d = self.data()?;
         if d.coarse_metres().is_some_and(|c| m >= c) {
             if let Some((g, c)) = d.coarse(&h)? {
@@ -981,7 +1004,7 @@ impl Pois {
 /// A feature's column, by pois' schema.
 pub unsafe fn pois_column(e: &Engine, r: &Row, ctx: Ctx, col: c_int) -> Res<()> {
     let rec = r.rec();
-    if col == HANDED {
+    if col == HANDED || col == SHAPE && e.givens.load(Relaxed) && e.coarse() {
         if let Some(h) = e.hold(r) {
             result_text(ctx, &h);
             return Ok(());

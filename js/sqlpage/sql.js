@@ -8,6 +8,7 @@ import { toCSV, toGeoJSON, shapeColumn } from "./export.js";
 import { paramsOf, strayParamsOf, valueOf, isViewport, viewportBox, viewportText, viewportOf, viewportShape, linkHashOf } from "./params.js";
 import { chartable, lineChart } from "./chart.js";
 import { layerColors, rowKnobs, DEFAULT, MAP_MAX, mapCut } from "./layers.js";
+import { coarseIn, metresPerPixel } from "../map/core/coarse.js";
 import { manyCorners, firstZoom, inDetail, sentDetail, moreDetail } from "../pages/detail.js";
 import { EXAMPLES, thumbOf } from "./examples.js";
 import { openHelp, elsewhere, HELP_URL } from "./help.js";
@@ -320,10 +321,10 @@ function start() {
     waiting.get(m.id)?.({ ...m, reads });
     waiting.delete(m.id);
   };
-  function query(sql, budget, bind) {
+  function query(sql, budget, bind, outlines = false) {
     reads = newReads();
     const id = ++asked;
-    db.postMessage({ id, sql, budget, bind });
+    db.postMessage({ id, sql, budget, bind, outlines });
     return new Promise((resolve) => waiting.set(id, resolve));
   }
   const ms = (t) => `${Math.round(t)} ms`;
@@ -409,7 +410,9 @@ function start() {
     // (The query in the address: a link to it.)
     history.replaceState(null, "", linkHash());
     const sql = $("sql").value;
-    const m = await query(sql, mb > 0 ? mb * 1048576 : undefined, bindings());
+    const T = window.T = { start: performance.now() };
+    const m = await query(sql, mb > 0 ? mb * 1048576 : undefined, bindings(), !window.NO_OUTLINES);
+    T.answered = performance.now(); T.engine = m.ms; T.bytes = m.reads.bytes; T.coarse = m.coarse?.length ?? 0;
     // (The run's own numbers, unrounded, for a benchmark to read: tools/bench/ours.mjs.)
     window.lastRun = { rows: m.rows?.length ?? 0, ms: m.ms, bytes: m.reads.bytes, requests: m.reads.requests, error: m.error || null };
     const wasStopped = stopping;
@@ -455,8 +458,42 @@ function start() {
       return;
     }
     // (A query of the map's view leaves the map where it is: the next run, the same view.)
-    show(m.columns, m.rows, { keepView: paramsOf(sql).some(isViewport) });
+    show(m.columns, m.rows, { keepView: paramsOf(sql).some(isViewport), coarse: m.coarse, metres: m.metres });
+    T.shown = performance.now();
+    map.once("idle", () => { T.drawn = performance.now(); });
+    wholes();
   }
+  // ROUGH (#1156): the outlines drawn too coarse for the view the map now has, their whole
+  // shapes read and drawn in their place. After the rows are drawn and the map fitted to them,
+  // and whenever it has moved.
+  let outlined = null, asking = false;
+  async function wholes() {
+    if (!outlined && window.T) window.T.whole ??= 0;
+    if (!outlined || asking) return;
+    const mine = outlined, b = map.getBounds(), z = map.getZoom();
+    const want = coarseIn(onMap.features, [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()], metresPerPixel(z, map.getCenter().lat));
+    const T = window.T;
+    if (!want.length) { if (T && !T.wholeBytes) T.whole ??= 0; return; }
+    asking = true;
+    const m = await query(`select osm, shape from pois where osm in (${want.map((r) => `'${r.slice(1)}'`).join(",")})`, 1e9);
+    asking = false;
+    if (outlined !== mine) return wholes();
+    if (m.error) return;
+    const shapes = new Map(m.rows);
+    for (const f of onMap.features) {
+      const osm = f.properties["@coarse"] !== undefined && f.properties["@id"], g = osm && shapes.get(osm);
+      if (!g) continue;
+      f.geometry = JSON.parse(g);
+      delete f.properties["@coarse"];
+      mine.rows[f.properties.row][mine.col] = g;
+    }
+    map.getSource("rows")?.setData(forMap(onMap));
+    T.wholeBytes = (T.wholeBytes || 0) + m.reads.bytes;
+    map.once("idle", () => { T.whole = performance.now(); });
+    wholes();
+  }
+  map.on("moveend", wholes);
+  window.MAP = map; window.FEATURES = () => onMap.features;
 
   // The benchmark (#bench): queries of different shapes, each run twice (first: what
   // this page hasn't read yet is read; again: all from what's read), with where the
@@ -490,7 +527,7 @@ function start() {
     $("out").replaceChildren(t);
   }
 
-  function show(columns, rows, { keepView = false } = {}) {
+  function show(columns, rows, { keepView = false, coarse = [], metres = 0 } = {}) {
     // Every row (rows.js: of many, those in view drawn), scrolled with the side, or on a
     // phone in a box of its own (sql.css): whichever scrolls, else the page.
     const scrolls = (e) => e.scrollHeight > e.clientHeight && getComputedStyle(e).overflowY !== "visible";
@@ -545,6 +582,9 @@ function start() {
     // (Rows the map left out: said, on the status line.)
     if (features.length && mapCut(rows.length)) $("status").textContent += ` · ${mapCut(rows.length)}`;
     onMap = { type: "FeatureCollection", features };
+    outlined = coarse.length ? { rows, col: drawn } : null;
+    const of = new Map(coarse.filter((c) => c.col === drawn).map((c) => [c.row, c.osm]));
+    for (const f of features) if (of.has(f.properties.row)) Object.assign(f.properties, { "@coarse": metres, "@type": "", "@id": of.get(f.properties.row) });
     map.getSource("rows")?.setData(forMap(onMap));
     // (Its points: as density when zoomed out, if there are many close together.)
     const pts = [];

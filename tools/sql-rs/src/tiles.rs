@@ -983,6 +983,16 @@ impl Data {
         let (stem, starts) = if self.outlines.is_empty() { ("tiles", &self.starts) } else { ("outlines", &self.outlines) };
         Ok(first(&self.unpacked_of(stem, starts, &[(b.at, b.len as u64)])?[0])?.map(|g| (g, m)))
     }
+    /// Several's, read together.
+    pub fn coarses(&self, huge: &[&[Big]]) -> Res<Vec<Option<Geom>>> {
+        let (stem, starts) = if self.outlines.is_empty() { ("tiles", &self.starts) } else { ("outlines", &self.outlines) };
+        let at: Vec<(u64, u64)> = huge.iter().filter_map(|h| h.iter().find(|b| b.kind == b'c')).map(|b| (b.at, b.len as u64)).collect();
+        let mut want = at.clone();
+        want.sort_unstable();
+        want.dedup();
+        let raw = self.unpacked_of(stem, starts, &want)?;
+        at.iter().map(|a| first(&raw[want.binary_search(a).unwrap()])).collect()
+    }
     pub fn coarse_metres(&self) -> Option<f64> {
         self.coarse
     }

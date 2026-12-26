@@ -36,8 +36,8 @@ export function openEngine(module, read) {
   return {
     /** A query's { columns, rows (arrays: a number, a BigInt past 2^53, a string, null, a
      *  Uint8Array) }. params: by name, without the colon. */
-    query(sql, params = {}) {
-      const ask = enc.encode(JSON.stringify({ sql, params }));
+    query(sql, params = {}, outlines = false) {
+      const ask = enc.encode(JSON.stringify({ sql, params, outlines }));
       const p = x.query(give(ask.length, (b) => b.set(ask))) >>> 0;
       try {
         const v = new DataView(x.memory.buffer), n = v.getUint32(p, true), bytes = heap();
@@ -60,7 +60,10 @@ export function openEngine(module, read) {
         const row = () => { const r = new Array(wide); for (let i = 0; i < wide; i++) r[i] = value(); return r; };
         const columns = row(), rows = new Array(long);
         for (let i = 0; i < long; i++) rows[i] = row();
-        return { columns, rows };
+        const some = v.getUint32(at, true), metres = v.getFloat64(at + 4, true), coarse = [];
+        at += 12;
+        for (let i = 0; i < some; i++) { at += 8; coarse.push({ row: v.getUint32(at - 8, true), col: v.getUint32(at - 4, true), osm: value() }); }
+        return { columns, rows, ...(some && { coarse, metres }) };
       } finally { x.free(p); }
     },
     /** What the last query, answered or not, asked of each table: [{ table, key, places, crossing, rows, times }]. */

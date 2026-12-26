@@ -56,6 +56,8 @@ pub type Res<T> = Result<T, String>;
 pub struct Answer {
     pub columns: Vec<String>,
     pub rows: Vec<Vec<Value>>,
+    /// The shapes that are outlines: row, column, and whose ("r4039486").
+    pub outlines: Vec<(usize, usize, String)>,
 }
 pub struct Sql(rusqlite::Connection, std::sync::Arc<dyn host::Host>, &'static table::Engine);
 
@@ -129,6 +131,23 @@ impl Sql {
         last.ok_or_else(|| "SQL is empty or comment only".into())
     }
 
+    /// query(), but a huge shape that's only handed back is its coarse outline, and said to be;
+    /// and how far one may be from its shape, in metres.
+    pub fn given(&self, sql: &str, params: &[(String, Value)]) -> Res<(Answer, f64)> {
+        self.2.givens.store(tagsql::shapes_only_given(sql), Relaxed);
+        let a = self.query(sql, params);
+        self.2.givens.store(false, Relaxed);
+        let mut a = a?;
+        let wide = a.columns.len().max(1);
+        let got = self.2.outlines_of(&a.rows.iter().flatten().collect::<Vec<_>>())?;
+        for (i, osm, g) in got {
+            a.rows[i / wide][i % wide] = Value::Text(g);
+            a.outlines.push((i / wide, i % wide, osm));
+        }
+        let m = if a.outlines.is_empty() { 0.0 } else { self.2.metres() };
+        Ok((a, m))
+    }
+
     fn one(&self, sql: &str, params: &[(String, Value)]) -> Res<Answer> {
         // (A count of many rows, not a row at a time: but where SQLite wants to see them.)
         if let Some(sum) = tagsql::count_as_sum(sql) {
@@ -187,6 +206,6 @@ impl Sql {
         while let Some(r) = rows.next().map_err(said)? {
             out.push((0..n).map(|i| r.get(i)).collect::<Result<_, _>>().map_err(said)?);
         }
-        Ok(Answer { columns, rows: out })
+        Ok(Answer { columns, rows: out, outlines: Vec::new() })
     }
 }

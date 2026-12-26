@@ -115,6 +115,8 @@ fn answer(ask: &[u8]) -> Res<Vec<u8>> {
         sql: String,
         #[serde(default)]
         params: serde_json::Map<String, serde_json::Value>,
+        #[serde(default)]
+        outlines: bool,
     }
     let ask: Ask = serde_json::from_slice(ask).map_err(|e| e.to_string())?;
     let params: Vec<(String, Value)> = ask.params.into_iter().map(|(k, v)| {
@@ -132,7 +134,7 @@ fn answer(ask: &[u8]) -> Res<Vec<u8>> {
             None => sql.insert(Sql::open(Arc::new(Page))?),
         };
         sql.fresh()?;
-        let a = sql.query(&ask.sql, &params)?;
+        let (a, metres) = if ask.outlines { sql.given(&ask.sql, &params)? } else { (sql.query(&ask.sql, &params)?, 0.0) };
         let mut out = vec![1];
         let long = |out: &mut Vec<u8>, t: u8, b: &[u8]| {
             out.push(t);
@@ -150,6 +152,14 @@ fn answer(ask: &[u8]) -> Res<Vec<u8>> {
                 Value::Text(s) => long(&mut out, 3, s.as_bytes()),
                 Value::Blob(b) => long(&mut out, 4, b),
             }
+        }
+        // (Then the shapes that are outlines: how many, how far off, and each one's row, column and whose.)
+        out.extend_from_slice(&(a.outlines.len() as u32).to_le_bytes());
+        out.extend_from_slice(&metres.to_le_bytes());
+        for (row, col, osm) in &a.outlines {
+            out.extend_from_slice(&(*row as u32).to_le_bytes());
+            out.extend_from_slice(&(*col as u32).to_le_bytes());
+            long(&mut out, 3, osm.as_bytes());
         }
         Ok(out)
     })
