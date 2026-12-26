@@ -56,3 +56,9 @@ select osm, simplify(shape, 5), simplify(shape, 50), simplify(p.shape, 400), are
 
 -- differs: simplify() is new (#1156)
 select osm, simplify(shape, 300) from pois where tags ->> 'waterway' = 'river' and intersects(shape, 'Kitchener')
+
+select osm, name, round(area(shape) / 1e4) from pois where tags ->> 'natural' = 'water' and within(geom, 'Kitchener') order by area(shape) desc limit 12
+
+select p.osm, area(p.shape) a from pois p where p.tags ->> 'leisure' = 'park' and within(p.geom, 'Kitchener') and area(p.shape) > 50000 order by a desc limit 8
+
+select tags ->> 'landuse' l, count(area(shape)), round(sum(area(shape)) / 1e4) from pois where tags ->> 'landuse' is not null and within(geom, 'Kitchener') group by l order by l
