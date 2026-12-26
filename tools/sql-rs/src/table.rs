@@ -14,7 +14,7 @@ use crate::shapes::{list, metres, num, Place, Shape as Any};
 use crate::places::Index as Places;
 use crate::tiledec::{self, Geom, Links};
 use crate::tiles::{plain, Area, Data, Row, Tag, Want};
-use crate::vtab::{binary, bounds, with_number, caught, each_in, result_error, result_said, result_text, take_in, text, Bounds, Ctx, Value, EQ, HAS_TAG, INTERSECTS, WITHIN};
+use crate::vtab::{binary, bounds, placed, with_number, caught, each_in, result_error, result_said, result_text, take_in, text, Bounds, Ctx, Value, EQ, HAS_TAG, INTERSECTS, WITHIN};
 use crate::junctions::Junctions;
 use crate::named::Which;
 use crate::nearest::Nearest;
@@ -25,7 +25,7 @@ use std::ffi::{c_int, c_void, CStr};
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 use std::sync::{Arc, Mutex, OnceLock};
 
-const SCHEMA: &CStr = c"CREATE TABLE x(name TEXT, osm TEXT, tags TEXT, popularity INTEGER, size_m2 REAL, lon REAL, lat REAL, geom TEXT, shape TEXT, members TEXT, parents TEXT, junctions TEXT, _tag TEXT HIDDEN)";
+const SCHEMA: &CStr = c"CREATE TABLE x(name TEXT, osm TEXT, tags TEXT, popularity INTEGER, size_m2 REAL, lon REAL, lat REAL, geom TEXT, shape TEXT, members TEXT, parents TEXT, junctions TEXT, _tag TEXT HIDDEN, _place TEXT HIDDEN, _reach TEXT HIDDEN)";
 const OSM: c_int = 1;
 const TAGS: c_int = 2;
 const LON: c_int = 5;
@@ -33,6 +33,8 @@ const LAT: c_int = 6;
 const GEOM: c_int = 7;
 const SHAPE: c_int = 8;
 const TAG: c_int = 12;
+const PLACE: c_int = 13;
+const REACH: c_int = 14;
 const NEEDS: &str = "pois needs a tag, a box or both: tags ->> 'amenity' = 'cafe', within(geom, 'Kitchener'), lon and lat ranges. Or an id: osm = 'r9940'";
 /// (Tags, a box of points, within()'s place, intersects()'.)
 type Key = (Vec<Tag>, Option<[u64; 4]>, Option<String>, Option<String>);
@@ -582,6 +584,9 @@ fn links_json(r: &Row, col: c_int, shape: Option<Shape>) -> String {
 
 #[derive(Default)]
 pub struct Cursor {
+    /// Its places, as asked: _place's and _reach's values, which SQLite may test again.
+    place: Option<String>,
+    reach: Option<String>,
     /// Each read's rows (an in's: one a value), and the tag they were read by.
     reads: Vec<(Arc<Vec<Row>>, Option<String>)>,
     /// Rows of a read that an earlier one had.
@@ -635,7 +640,7 @@ impl crate::vtab::Table for Pois {
     fn takes(self, _: c_int) -> bool {
         true
     }
-    /// t a tag (_tag =), T an in of them, h has_tag, w within, i intersects, and Bounds' (with a
+    /// t a tag (_tag =), T an in of them, h has_tag, w within (or _place =), i intersects (or _reach =), and Bounds' (with a
     /// number as written, all there is to test: a query of no more wants no row's point).
     unsafe fn plan(self, e: &'static Engine, info: *mut ffi::sqlite3_index_info) -> String {
         let ii = &mut *info;
@@ -643,6 +648,7 @@ impl crate::vtab::Table for Pois {
         // (A limit is said only if every condition is taken: those that aren't ours, for SQLite
         // to test as it would. Not with an order that isn't kept: all the rows, then.)
         let by = self.by(e, ii);
+        let (placed, reached) = (placed(ii, PLACE), placed(ii, REACH));
         let limited = (ii.nOrderBy == 0 || by.is_some()) && (0..ii.nConstraint as usize).any(|i| (*ii.aConstraint.add(i)).op as c_int == LIMIT && (*ii.aConstraint.add(i)).usable != 0);
         for i in 0..ii.nConstraint as usize {
             let c = &*ii.aConstraint.add(i);
@@ -669,8 +675,10 @@ impl crate::vtab::Table for Pois {
                 LON if down => ('X', false),
                 LAT if up || (eq && !plan.contains('y')) => ('y', false),
                 LAT if down => ('Y', false),
-                GEOM if op == WITHIN && !plan.contains('w') => ('w', true),
-                SHAPE if op == INTERSECTS && !plan.contains('i') => ('i', true),
+                GEOM if op == WITHIN && !plan.contains('w') && !placed => ('w', true),
+                PLACE if eq && binary(info, i) && !plan.contains('w') => ('w', true),
+                SHAPE if op == INTERSECTS && !plan.contains('i') && !reached => ('i', true),
+                REACH if eq && binary(info, i) && !plan.contains('i') => ('i', true),
                 TAGS if op == HAS_TAG => ('h', true),
                 OSM if eq && binary(info, i) && !plan.contains(['o', 'O']) => (if take_in(info, i) { 'O' } else { 'o' }, false),
                 // (SQLite tests it too: an exists' or a join's, found among the rows kept.)
@@ -705,9 +713,10 @@ impl crate::vtab::Table for Pois {
             _ => 1e12,
         };
         ii.estimatedRows = 10000;
-        // (Cheaper with a name, so that a join looks its rows up by it.)
+        // (Cheaper with a name, so that a join looks its rows up by it; but not by half, or an or of two
+        // names is read as two queries, neither with the place: tagsql.rs.)
         if named && place {
-            ii.estimatedCost /= 4.0;
+            ii.estimatedCost /= 1.25;
             ii.estimatedRows = 100;
         }
         plan
@@ -725,8 +734,8 @@ impl crate::vtab::Table for Pois {
             match l {
                 b'l' => limit = usize::try_from(ffi::sqlite3_value_int64(v)).ok(),
                 b'k' => {}
-                b'w' => place = text(v),
-                b'i' => reach = text(v),
+                b'w' => { place = text(v); c.place = place.clone() }
+                b'i' => { reach = text(v); c.reach = reach.clone() }
                 b'o' => id = text(v).map(|v| vec![v]),
                 b'O' => id = Some(each_in(v)),
                 b'n' => name = Some(v).filter(|&v| ffi::sqlite3_value_type(v) == ffi::SQLITE_TEXT).and_then(|v| text(v)).filter(|n| !n.is_empty()),
@@ -782,6 +791,10 @@ impl crate::vtab::Table for Pois {
         c.few.as_ref().map_or_else(|| of(&c.reads[c.read].0[c.i]), |f| of(&f.lock().unwrap().rows[c.i].0))
     }
     unsafe fn column(self, e: &'static Engine, c: &mut Cursor, ctx: Ctx, col: c_int) -> Res<()> {
+        if col == PLACE || col == REACH {
+            result_said(ctx, if col == PLACE { &c.place } else { &c.reach }.as_deref().unwrap_or(""));
+            return Ok(());
+        }
         if let Some((s, _)) = c.scan.as_deref_mut() {
             match col {
                 TAG => result_said(ctx, s.by.as_deref().unwrap_or("")),
@@ -899,7 +912,7 @@ impl Pois {
             let op = c.op as c_int;
             if c.usable != 0 {
                 tag |= c.iColumn == TAG && op == EQ || c.iColumn == TAGS && op == HAS_TAG;
-                other |= (c.iColumn == OSM || c.iColumn == 0) && op == EQ || op == INTERSECTS;
+                other |= (c.iColumn == OSM || c.iColumn == 0 || c.iColumn == REACH) && op == EQ || op == INTERSECTS;
             }
         }
         if !tag || other {

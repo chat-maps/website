@@ -466,20 +466,100 @@ fn place_ors(ks: &[Token], conds: &[(usize, usize, Option<usize>)]) -> HashSet<O
         or && place
     }).map(|c| c.2).collect()
 }
+/// The subqueries with an or among their conditions, but one that's only of a table's tags.
+fn with_ors(sql: &str, ks: &[Token], conds: &[(usize, usize, Option<usize>)]) -> HashSet<Option<usize>> {
+    conds.iter().filter(|&&(a, b, _)| {
+        let mut d = 0;
+        let or = ks[a.min(b)..b].iter().any(|k| {
+            d += opens(k) as i32 - shuts(k) as i32;
+            d == 0 && is_word(Some(k), &["or"])
+        });
+        or && tag_tests(sql, ks, a, b).is_none()
+    }).map(|c| c.2).collect()
+}
+/// A condition that's within([alias.]geom, 'a place' or a parameter), or intersects([alias.]shape, …):
+/// its column to be, and the place.
+fn place_test<'a>(sql: &str, ks: &[Token<'a>], a: usize, b: usize) -> Option<(String, &'a str)> {
+    let n = b.checked_sub(a)?;
+    let of = ks.get(b.checked_sub(4)?)?;
+    let (arg, col) = if is_word(ks.get(a), &["within"]) { ("geom", "_place") } else { ("shape", "_reach") };
+    let whole = is_word(ks.get(a), &["within", "intersects"]) && is(ks.get(a + 1), "(") && is(ks.get(b - 1), ")") && is(ks.get(b - 3), ",") && matches!(ks[b - 2].t, K::Str | K::Param);
+    let named = n == 6 || n == 8 && is_name(ks.get(a + 2)) && is(ks.get(a + 3), ".");
+    (whole && named && is_word(Some(of), &[arg])).then(|| (format!("{}{col}", &sql[ks[a + 2].at..of.at]), ks[b - 2].s))
+}
+/// Whether a column of a condition's ("tags", "p.tags") is of pois or junctions, which have _tag and
+/// _place. (Else SQLite takes them for those of a select it's in: other rows' altogether.)
+/// a: where the condition is, and scope: the bracket its select is in.
+fn is_ours(ks: &[Token], a: usize, scope: Option<usize>, col: &str) -> bool {
+    let bare = |s: &str| if s.starts_with(['"', '`', '[']) { unquote(s) } else { s.to_string() };
+    let of = col.rsplit_once('.').map(|(q, _)| bare(q.trim()));
+    // (The brackets of its select's from, as one each, and it in brackets of its own.)
+    let (mut d, mut from, mut top) = (0, None, Vec::new());
+    for i in (scope.map_or(0, |s| s + 1)..a).rev() {
+        d += (ks[i].s == ")") as i32;
+        if d == 0 {
+            if is_word(ks.get(i), &["from"]) {
+                from = Some(i);
+                break;
+            }
+            top.push(i);
+        }
+        d = (d - (ks[i].s == "(") as i32).max(0);
+    }
+    if from.is_none() {
+        return false;
+    }
+    top.push(from.unwrap());
+    top.reverse();
+    for w in 0..top.len() {
+        let k = &ks[top[w]];
+        if !(k.s == "," || is_word(Some(k), &["from", "join"])) {
+            continue;
+        }
+        let at = |n: usize| top.get(w + n).map(|&i| &ks[i]);
+        let ours = top.get(w + 1) == Some(&(top[w] + 1)) && is_word(at(1), &["pois", "junctions"]) && !is(at(2), ".");
+        let Some(q) = &of else {
+            if ours {
+                return true;
+            }
+            continue;
+        };
+        // (Its alias, or its own name. A bracket's alias comes right after the , or join.)
+        let next = if top.get(w + 1) == Some(&(top[w] + 1)) { 2 } else { 1 };
+        let alias = at(next + is_word(at(next), &["as"]) as usize).filter(|k| is_name(Some(k)) && !is_word(Some(k), ENDS));
+        if alias.or(at(1).filter(|_| next == 2)).is_some_and(|k| bare(k.s).eq_ignore_ascii_case(q)) {
+            return ours;
+        }
+    }
+    // (An alias not of its own select: of one it's in, as it says.)
+    of.is_some()
+}
 fn lit(s: &str) -> String {
     format!("'{}'", s.replace('\'', "''"))
 }
 
 /// Each condition that tests only a table's tags' values, in (…), or'd, or = a parameter, as
 /// that table's _tag in (…): SQLite hands a table each of an in's values.
-pub fn tag_tests_as_tag_col(sql: &str) -> String {
+/// places: and where there's an or besides, within(geom, 'A') as _place = 'A' and intersects(shape, 'A') as _reach = 'A', and has_tag's too:
+/// SQLite reads such an or a side at a time, each handed what's asked of columns, but not of functions
+/// (though it had counted on them: the place was lost, and the planet read, or nothing).
+pub fn tag_tests_as_tag_col(sql: &str, places: bool) -> String {
     let ks = tokens(sql);
     let (mut out, mut from) = (String::new(), 0);
     let conds = conditions(&ks);
-    let split = place_ors(&ks, &conds);
+    let ors = if places { with_ors(sql, &ks, &conds) } else { HashSet::new() };
+    let mut split = place_ors(&ks, &conds);
+    split.extend(&ors);
     let mut done = HashSet::new();
     for (a, b, scope) in conds {
         if a >= b {
+            continue;
+        }
+        if let Some((col, place)) = place_test(sql, &ks, a, b).filter(|(col, _)| ors.contains(&scope) && is_ours(&ks, a, scope, col)) {
+            if done.insert((scope, col.split_whitespace().collect::<String>().to_lowercase())) {
+                out += &format!("{}{col} = {place}", &sql[from..ks[a].at]);
+                from = ks[b - 1].end;
+            }
             continue;
         }
         let Some(t) = tag_tests(sql, &ks, a, b) else { continue };
@@ -487,6 +567,9 @@ pub fn tag_tests_as_tag_col(sql: &str) -> String {
             continue;
         }
         let (Tests::Tags { col, .. } | Tests::Param { col, .. }) = &t;
+        if !is_ours(&ks, a, scope, col) {
+            continue;
+        }
         // ([alias.]tags: its last word, as _tag.)
         let end = col.trim_end().trim_end_matches('"').len() - 4;
         let start = if col[..end].ends_with('"') { end - 1 } else { end };
@@ -506,4 +589,38 @@ pub fn tag_tests_as_tag_col(sql: &str) -> String {
         from = ks[b - 1].end;
     }
     out + &sql[from..]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_hidden_column_is_of_its_own_select() {
+        let to = |q: &str| tag_tests_as_tag_col(q, true);
+        const T: &str = "tags ->> 'a' in ('b', 'c')";
+        for (q, ours) in [
+            (format!("select 1 from pois where {T}"), true),
+            (format!("select 1 from pois where ({T}) and name = 'x'"), true),
+            (format!("select 1 from (select 1) x, pois where {T}"), true),
+            (format!("select 1 from x join junctions on {T}"), true),
+            (format!("select 1 from p where {T}"), false),
+            (format!("select (select 1 from p where ({T})) from pois"), false),
+            (format!("select 1 from (select * from pois) where {T}"), false),
+            (format!("select 1 from pois union all select 1 from p where {T}"), false),
+            (format!("select 1 from pois x where x.{T}"), true),
+            (format!("select 1 from q, pois as \"X\" where x.{T}"), true),
+            (format!("select 1 from pois where pois.{T}"), true),
+            (format!("select 1 from pois x where (select 1 from p where x.{T})"), true),
+            (format!("select 1 from pois x where (select 1 from p x where x.{T})"), false),
+            (format!("select 1 from pois x where (select 1 from (select 2) as x where x.{T})"), false),
+            (format!("select 1 from pois p where (select 1 from p where p.{T})"), false),
+        ] {
+            assert_eq!(to(&q).contains("_tag in"), ours, "{q}\n{}", to(&q));
+        }
+        assert_eq!(to("select 1 from pois where within(geom, 'K') and (name = 'a' or name = 'b')"), "select 1 from pois where _place = 'K' and (name = 'a' or name = 'b')");
+        for q in ["select 1 from pois where within(geom, 'K') and name = 'a'", "select 1 from p where within(geom, 'K') and (name = 'a' or name = 'b')", "select 1 from pois where within(geom, x) and (name = 'a' or name = 'b')"] {
+            assert_eq!(to(q), q);
+        }
+    }
 }
