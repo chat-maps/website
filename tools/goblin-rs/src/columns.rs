@@ -3,15 +3,13 @@
 // rebuild. Writes columns.N.pack and columns.pieces.bin into OUT and, there, an index.json that
 // lists them (the sidecar's own, with "columns" added; its packs stay where they are:
 // PACKS, the path from OUT to them, as the index's base sees it).
-//   goblin-rs columns SIDECAR_DIR OUT [PACKS]   [BLOCK_KB, PART_MAX, DIR_PIECE, TALLIES, COLUMNS_TILES]
+//   goblin-rs columns SIDECAR_DIR OUT [PACKS]   [BLOCK_KB, PART_MAX, DIR_PIECE, COLUMNS_TILES]
 // The pack: lines [key, tile (its place in index.tiles), entries], sorted by key and then
 // tile, in gzip members of about BLOCK_KB (of the lines as JSON, default 64), each in binary
 // (#551, encode_block; js/goblin/columns.js decodeBlock; index.json's columns.binary: 1). Its directory: per member, its
 // first key and tile and its length, and the parts, in pieces (below). The tiles' huge shapes (their heads'
-// "big") are a column too, BIG, read only for the tiles a query reads. The entries' counts
-// (#523, js/goblin/columns.js), apart, the same way: counts.N.pack and counts.pieces.bin (index.json's
-// columns.pieces.counts), where the heads have them.
-// The directories, also in pieces (#552, write_pieces): NAME.pieces.bin, said in index.json's
+// "big") are a column too, BIG, read only for the tiles a query reads.
+// The directory, also in pieces (#552, write_pieces): NAME.pieces.bin, said in index.json's
 // columns.pieces. (No NAME.json: older readers can't read binary blocks anyway.)
 // (Its index's tiles listed, as themed writes them.)
 
@@ -24,28 +22,21 @@ use serde_json::{Map, Value};
 
 /// js/goblin/columns.js's BIG: the tiles' huge shapes, as a column.
 const BIG: &str = "\u{0}big";
-/// After a key, here, its entries' counts' lines (#523): written apart, to counts.N.pack.
-const COUNTS: &str = "\u{0}n";
-
-/// A head's columns (js/goblin/columns.js columnsAndCounts), each [key, its entries' JSON,
-/// their counts' JSON (None: the head's probes haven't counts, #523)], in the order
-/// columnsOf's Map has them.
-///
-/// tallies (#585): its probes', as themes::head_and_tallies made them, then true's and null's
-/// counts are exact; without, each counts all the records of a probe that strips the key.
-pub fn columns_of(head: &Value, tallies: Option<&[Option<Vec<u32>>]>) -> Vec<(String, String, Option<String>)> {
+/// A head's columns (js/goblin/columns.js columnsOf), each [key, its entries' JSON], in the
+/// order columnsOf's Map has them.
+pub fn columns_of(head: &Value) -> Vec<(String, String)> {
     // (A value's JSON names it: "a", true and null are three.)
     struct Col {
-        values: Vec<(String, [i64; 4], u64)>,
+        values: Vec<(String, [i64; 4])>,
         at: FxHashMap<String, usize>,
-        groups_in: FxHashMap<usize, (usize, u64)>,
+        groups_in: FxHashMap<usize, usize>,
     }
-    fn add(c: &mut Col, v: String, types: i64, themes: i64, named: bool, count: u64) {
+    fn add(c: &mut Col, v: String, types: i64, themes: i64, named: bool) {
         let n = match c.at.get(&v) {
             Some(&n) => n,
             None => {
                 c.at.insert(v.clone(), c.values.len());
-                c.values.push((v, [0; 4], 0));
+                c.values.push((v, [0; 4]));
                 c.values.len() - 1
             }
         };
@@ -56,15 +47,13 @@ pub fn columns_of(head: &Value, tallies: Option<&[Option<Vec<u32>>]>) -> Vec<(St
             e[2] |= types;
             e[3] |= themes;
         }
-        c.values[n].2 += count;
     }
     let probes = head["probes"].as_array().map(|a| a.as_slice()).unwrap_or(&[]);
-    let counted = probes.iter().all(|p| p.get(4).is_some_and(Value::is_number));
-    let mut groups: Vec<(i64, i64, bool, usize, u64)> = Vec::new();
+    let mut groups: Vec<(i64, i64, bool, usize)> = Vec::new();
     let mut group_at: FxHashMap<(i64, i64, bool), usize> = FxHashMap::default();
     let mut cols: Vec<(String, Col)> = Vec::new();
     let mut col_at: FxHashMap<String, usize> = FxHashMap::default();
-    let mut col = |cols: &mut Vec<(String, Col)>, k: &str, g: usize, count: u64| -> usize {
+    let mut col = |cols: &mut Vec<(String, Col)>, k: &str, g: usize| -> usize {
         let n = match col_at.get(k) {
             Some(&n) => n,
             None => {
@@ -73,33 +62,28 @@ pub fn columns_of(head: &Value, tallies: Option<&[Option<Vec<u32>>]>) -> Vec<(St
                 cols.len() - 1
             }
         };
-        let e = cols[n].1.groups_in.entry(g).or_insert((0, 0));
-        e.0 += 1;
-        e.1 += count;
+        *cols[n].1.groups_in.entry(g).or_insert(0) += 1;
         n
     };
     let bits = |v: &Value| v.as_f64().map_or(0, |f| f as i64);
-    for (i, probe) in probes.iter().enumerate() {
+    for probe in probes {
         let (kept, stripped) = (probe[0].as_object(), probe[1].as_array());
-        let has = tallies.and_then(|t| t[i].as_deref());
         let (types, themes) = (bits(&probe[2]), bits(&probe[3]));
-        let count = probe.get(4).and_then(Value::as_u64).unwrap_or(0);
         let named = kept.is_some_and(|o| o.contains_key("name")) || stripped.is_some_and(|a| a.iter().any(|s| s.as_str() == Some("name")));
         let g = *group_at.entry((types, themes, named)).or_insert_with(|| {
-            groups.push((types, themes, named, 0, 0));
+            groups.push((types, themes, named, 0));
             groups.len() - 1
         });
         groups[g].3 += 1;
-        groups[g].4 += count;
         if let Some(o) = kept {
             for k in json::key_order(o.keys().map(String::as_str)) {
-                let n = col(&mut cols, k, g, count);
+                let n = col(&mut cols, k, g);
                 let mut v = String::new();
                 js_json(&mut v, &o[k]);
-                add(&mut cols[n].1, v, types, themes, named, count);
+                add(&mut cols[n].1, v, types, themes, named);
             }
         }
-        for (j, k) in stripped.map(|a| a.as_slice()).unwrap_or(&[]).iter().enumerate() {
+        for k in stripped.map(|a| a.as_slice()).unwrap_or(&[]) {
             let mut ks = String::new();
             let k = match k.as_str() {
                 Some(s) => s,
@@ -108,22 +92,20 @@ pub fn columns_of(head: &Value, tallies: Option<&[Option<Vec<u32>>]>) -> Vec<(St
                     ks.as_str()
                 }
             };
-            let n = col(&mut cols, k, g, count);
-            let t = has.map_or(count, |h| h[j] as u64);
-            add(&mut cols[n].1, "true".into(), types, themes, named, t);
-            add(&mut cols[n].1, "null".into(), types, themes, named, if tallies.is_some() { count - t } else { count });
+            let n = col(&mut cols, k, g);
+            add(&mut cols[n].1, "true".into(), types, themes, named);
+            add(&mut cols[n].1, "null".into(), types, themes, named);
         }
     }
     cols.into_iter()
         .map(|(k, mut c)| {
-            for (g, &(types, themes, named, probes, records)) in groups.iter().enumerate() {
-                let (p, r) = c.groups_in.get(&g).copied().unwrap_or((0, 0));
-                if p < probes {
-                    add(&mut c, "null".into(), types, themes, named, records - r);
+            for (g, &(types, themes, named, probes)) in groups.iter().enumerate() {
+                if c.groups_in.get(&g).copied().unwrap_or(0) < probes {
+                    add(&mut c, "null".into(), types, themes, named);
                 }
             }
             let mut s = String::from("[");
-            for (i, (v, e, _)) in c.values.iter().enumerate() {
+            for (i, (v, e)) in c.values.iter().enumerate() {
                 if i > 0 {
                     s.push(',');
                 }
@@ -137,8 +119,7 @@ pub fn columns_of(head: &Value, tallies: Option<&[Option<Vec<u32>>]>) -> Vec<(St
                 s.push(']');
             }
             s.push(']');
-            let counts = counted.then(|| format!("[{}]", c.values.iter().map(|v| v.2.to_string()).collect::<Vec<_>>().join(",")));
-            (k, s, counts)
+            (k, s)
         })
         .collect()
 }
@@ -148,7 +129,7 @@ pub fn columns_of(head: &Value, tallies: Option<&[Option<Vec<u32>>]>) -> Vec<(St
 /// lines, each run str(key), its values' strings (uv count, str each), uv lines, and its
 /// lines. A line: uv(tile delta * 4 + how), then by how: 0, entries: uv count, each uv(value:
 /// 0 null, 1 true, 2 + its string), uv(types * 2 + named), uv(themes), and if named
-/// uv(named types), uv(named themes); 1, counts: uv count, uv each; 2, as JSON: str; 3, huge
+/// uv(named types), uv(named themes); 2, as JSON: str; 3, huge
 /// shapes (BIG's: [type, id, kind, at, length, tags, bbox]): uv count, each uv("nwr" index),
 /// uv(id), uv(kind's string * 2 + has a bbox), uv(at), uv(length), uv(tags), each uv(key's
 /// string), uv(value's), and its bbox's four sv(x * 1e5), if it has one (else null). str: uv bytes, UTF-8. uv: unsigned LEB128; sv: zigzag.
@@ -237,12 +218,6 @@ pub fn encode_block(text: &str) -> Vec<u8> {
                         uv(&mut out, int(&e[4]).unwrap());
                     }
                 }
-            } else if let Some(ns) = p.as_array().filter(|a| a.iter().all(|x| int(x).is_some())) {
-                uv(&mut out, d * 4 + 1);
-                uv(&mut out, ns.len() as u64);
-                for n in ns {
-                    uv(&mut out, int(n).unwrap());
-                }
             } else if bigs(p) {
                 uv(&mut out, d * 4 + 3);
                 let es = p.as_array().unwrap();
@@ -283,10 +258,10 @@ struct KeyLines {
 }
 
 /// A set of columns' lines in gzip blocks of about BLOCK_KB, in parts of at most PART_MAX
-/// (NAME.N.pack), and their directory (in pieces, write_pieces; its keys without SUFFIX): its blocks'
+/// (NAME.N.pack), and their directory (in pieces, write_pieces): its blocks'
 /// gzip and the bytes written.
 #[allow(clippy::too_many_arguments)]
-fn write_blocks(by_key: &mut FxHashMap<String, KeyLines>, keys: &[String], out: &str, name: &str, block: usize, part_max: usize, suffix: &str) -> (Vec<Vec<u8>>, usize, Value) {
+fn write_blocks(by_key: &mut FxHashMap<String, KeyLines>, keys: &[String], out: &str, name: &str, block: usize, part_max: usize) -> (Vec<Vec<u8>>, usize, Value) {
     // The blocks' text ([first key, its tile, lines]), then their gzip, on all cores.
     let mut texts: Vec<(String, usize, String)> = Vec::new();
     let (mut raw, mut raw_len, mut first): (String, usize, Option<(String, usize)>) = (String::new(), 0, None);
@@ -335,7 +310,7 @@ fn write_blocks(by_key: &mut FxHashMap<String, KeyLines>, keys: &[String], out: 
         starts.push(part_start);
     }
     // Its directory in pieces (#552): a query reads its keys' alone.
-    let rows: Vec<(&str, usize, usize)> = texts.iter().zip(&members).map(|((k, tile, _), m)| (k.strip_suffix(suffix).unwrap_or(k), *tile, m.len())).collect();
+    let rows: Vec<(&str, usize, usize)> = texts.iter().zip(&members).map(|((k, tile, _), m)| (k.as_str(), *tile, m.len())).collect();
     let pieces = write_pieces(&rows, &starts, out, name);
     (members, offset, pieces)
 }
@@ -389,112 +364,6 @@ fn write_pieces(rows: &[(&str, usize, usize)], starts: &[usize], out: &str, name
     serde_json::json!({ "file": f, "parts": starts, "root": root })
 }
 
-/// A tile's tallies (themes::head_and_tallies, #585) as tallies.bin keeps them, gzipped: per
-/// probe that strips a key, uv 0 (each of its records has each), or a uv each (all ≥ 1).
-pub fn encode_tallies(tallies: &[Option<Vec<u32>>], stripped: impl Fn(usize) -> usize) -> Vec<u8> {
-    let mut o = Vec::new();
-    for (i, t) in tallies.iter().enumerate() {
-        match t {
-            Some(t) => t.iter().for_each(|&n| crate::recbin::uv(&mut o, n as u64)),
-            None if stripped(i) > 0 => o.push(0),
-            None => {}
-        }
-    }
-    crate::gzip::pack(&o)
-}
-
-/// encode_tallies' undone, by its head's probes (how many keys each strips). None: they
-/// don't fit (not this head's).
-pub fn decode_tallies(gz: &[u8], head: &Value) -> Option<Vec<Option<Vec<u32>>>> {
-    let raw = crate::gzip::unpack(gz);
-    let mut p = 0;
-    let mut uv = || -> Option<u64> {
-        let (mut v, mut shift) = (0u64, 0);
-        loop {
-            let b = *raw.get(p)?;
-            p += 1;
-            v |= ((b & 0x7f) as u64) << shift;
-            if b < 0x80 {
-                return Some(v);
-            }
-            shift += 7;
-        }
-    };
-    let mut out = Vec::new();
-    for probe in head["probes"].as_array()? {
-        let n = probe[1].as_array().map_or(0, Vec::len);
-        if n == 0 {
-            out.push(None);
-            continue;
-        }
-        let first = uv()?;
-        if first == 0 {
-            out.push(None);
-            continue;
-        }
-        let mut t = vec![first as u32];
-        for _ in 1..n {
-            t.push(uv()? as u32);
-        }
-        out.push(Some(t));
-    }
-    (uv().is_none()).then_some(out)
-}
-
-/// tallies.bin (themed's TALLIES, #585): each tile's encode_tallies, in the index's order, then
-/// their starts (u64 LE each, and the end's), then how many tiles (u64 LE).
-pub struct TalliesFile {
-    file: std::fs::File,
-    starts: Vec<u64>,
-}
-impl TalliesFile {
-    pub fn open(path: &str) -> Option<Self> {
-        use std::os::unix::fs::FileExt;
-        let file = std::fs::File::open(path).ok()?;
-        let len = file.metadata().ok()?.len();
-        let mut b = [0u8; 8];
-        file.read_exact_at(&mut b, len.checked_sub(8)?).ok()?;
-        let n = u64::from_le_bytes(b);
-        let table = len.checked_sub(8 + 8 * (n + 1))?;
-        let mut raw = vec![0u8; 8 * (n as usize + 1)];
-        file.read_exact_at(&mut raw, table).ok()?;
-        let starts = raw.chunks(8).map(|c| u64::from_le_bytes(c.try_into().unwrap())).collect();
-        Some(TalliesFile { file, starts })
-    }
-    pub fn tiles(&self) -> usize {
-        self.starts.len() - 1
-    }
-    pub fn tile(&self, i: usize) -> Vec<u8> {
-        use std::os::unix::fs::FileExt;
-        let mut b = vec![0u8; (self.starts[i + 1] - self.starts[i]) as usize];
-        self.file.read_exact_at(&mut b, self.starts[i]).unwrap();
-        b
-    }
-    /// Its writer: each tile's, in order, then finish.
-    pub fn write(path: &str) -> TalliesWriter {
-        TalliesWriter { out: std::io::BufWriter::new(std::fs::File::create(path).unwrap()), starts: vec![0] }
-    }
-}
-pub struct TalliesWriter {
-    out: std::io::BufWriter<std::fs::File>,
-    starts: Vec<u64>,
-}
-impl TalliesWriter {
-    pub fn tile(&mut self, gz: &[u8]) {
-        use std::io::Write;
-        self.out.write_all(gz).unwrap();
-        self.starts.push(self.starts.last().unwrap() + gz.len() as u64);
-    }
-    pub fn finish(mut self) {
-        use std::io::Write;
-        for s in &self.starts {
-            self.out.write_all(&s.to_le_bytes()).unwrap();
-        }
-        self.out.write_all(&(self.starts.len() as u64 - 1).to_le_bytes()).unwrap();
-        self.out.flush().unwrap();
-    }
-}
-
 /// JS's string order (UTF-16 code units), as columns.mjs's sort.
 fn js_cmp(a: &str, b: &str) -> std::cmp::Ordering {
     a.encode_utf16().cmp(b.encode_utf16())
@@ -546,65 +415,37 @@ pub fn run(args: &[String]) {
     // key's in one text, with each line's tile and length (8 bytes a line, not a String
     // and its key's each: the planet's columns took 6.6 GB for 1.5 GB of text). Tiles a
     // chunk at a time, so only a chunk's lines are apart at once.
-    // Its heads' tallies (#585: TALLIES, themed's), for exact counts: index.json's
-    // columns.exact, if every tile's fit its head.
-    let tallies = std::env::var("TALLIES").ok().filter(|p| !p.is_empty()).and_then(|p| {
-        let t = TalliesFile::open(&p);
-        match &t {
-            Some(t) if t.tiles() == tiles.len() => {}
-            Some(t) => {
-                eprintln!("goblin-rs columns: {p} has {} tiles, not {}: no exact counts", t.tiles(), tiles.len());
-                return None;
-            }
-            None => eprintln!("goblin-rs columns: no {p}: no exact counts"),
-        }
-        t
-    });
-    let loose = std::sync::atomic::AtomicBool::new(tallies.is_none());
-    let line_of = |i: usize, &(num, offset, head_len): &(u32, u64, u64)| -> Vec<(String, String)> {
+    let line_of = |&(num, offset, head_len): &(u32, u64, u64)| -> Vec<(String, String)> {
         let gz = read_at(offset, head_len as usize);
         let head = crate::themed::read_head(&gz);
-        let tally = tallies.as_ref().and_then(|t| {
-            let d = decode_tallies(&t.tile(i), &head);
-            if d.is_none() {
-                loose.store(true, std::sync::atomic::Ordering::Relaxed);
-            }
-            d
-        });
-        let mut cols = columns_of(&head, tally.as_deref());
+        let mut cols = columns_of(&head);
         if head["big"].as_array().is_some_and(|a| !a.is_empty()) {
             let mut s = String::new();
             js_json(&mut s, &head["big"]);
             match cols.iter_mut().find(|c| c.0 == BIG) {
-                Some(c) => (c.1, c.2) = (s, None),
-                None => cols.push((BIG.to_string(), s, None)),
+                Some(c) => c.1 = s,
+                None => cols.push((BIG.to_string(), s)),
             }
         }
-        // ([key, tile, entries], and its counts' [key, tile, counts], kept here as key +
-        // COUNTS's, to be written apart.)
-        let line = |k: String, v: &str| {
+        // ([key, tile, entries].)
+        let line = |(k, v): (String, String)| {
             let mut line = String::from("[");
-            json::string(&mut line, k.strip_suffix(COUNTS).unwrap_or(&k));
+            json::string(&mut line, &k);
             line.push(',');
             line.push_str(&num.to_string());
             line.push(',');
-            line.push_str(v);
+            line.push_str(&v);
             line.push(']');
             (k, line)
         };
-        cols.into_iter()
-            .flat_map(|(k, entries, counts)| {
-                let c = counts.map(|c| line(format!("{k}{COUNTS}"), &c));
-                std::iter::once(line(k, &entries)).chain(c)
-            })
-            .collect()
+        cols.into_iter().map(line).collect()
     };
     let head_bytes: u64 = tiles.iter().map(|t| t.2).sum();
     let mut by_key: FxHashMap<String, KeyLines> = FxHashMap::default();
     const CHUNK: usize = 1024;
     let p = crate::Phase::start("heads read");
     for (c, chunk) in tiles.chunks(CHUNK).enumerate() {
-        let per_tile: Vec<Vec<(String, String)>> = chunk.par_iter().enumerate().map(|(j, t)| line_of(c * CHUNK + j, t)).collect();
+        let per_tile: Vec<Vec<(String, String)>> = chunk.par_iter().map(line_of).collect();
         for (j, lines) in per_tile.into_iter().enumerate() {
             for (k, line) in lines {
                 let e = match by_key.get_mut(&k) {
@@ -620,16 +461,9 @@ pub fn run(args: &[String]) {
     let mut keys: Vec<String> = by_key.keys().cloned().collect();
     keys.sort_by(|a, b| js_cmp(a, b));
     std::fs::create_dir_all(out).unwrap();
-    // The columns, and apart, their counts (#523: in the columns' blocks, they'd make a
-    // query's reads and the directory it reads whole a third again as big).
-    let (counted, keys): (Vec<String>, Vec<String>) = keys.into_iter().partition(|k| k.ends_with(COUNTS));
     let p = crate::Phase::start("columns written");
-    let (members, offset, pieces) = write_blocks(&mut by_key, &keys, out, "columns", block, part_max, "");
+    let (members, offset, pieces) = write_blocks(&mut by_key, &keys, out, "columns", block, part_max);
     p.done();
-    let p = crate::Phase::start("counts written");
-    let counts = (!counted.is_empty()).then(|| write_blocks(&mut by_key, &counted, out, "counts", block, part_max, COUNTS));
-    p.done();
-
 
     // The index, as indexfile.mjs's writeIndex: its parts' starts alone where they're
     // tiles.N.pack, and the packs' path from OUT (PACKS).
@@ -654,25 +488,13 @@ pub fn run(args: &[String]) {
     let mut c = Map::new();
     // (Its blocks in binary, #551: encode_block.)
     c.insert("binary".into(), 1.into());
-    // (Their directories in pieces, #552: write_pieces.)
+    // (Their directory in pieces, #552: write_pieces.)
     let mut p = Map::new();
     p.insert("columns".into(), pieces);
-    if let Some((_, _, cp)) = &counts {
-        p.insert("counts".into(), cp.clone());
-    }
     c.insert("pieces".into(), Value::Object(p));
-    let exact = counts.is_some() && !loose.load(std::sync::atomic::Ordering::Relaxed);
-    if exact {
-        c.insert("exact".into(), 1.into());
-    } else if tallies.is_some() {
-        eprintln!("goblin-rs columns: a tile's tallies don't fit its head: no exact counts");
-    }
     o.insert("columns".into(), Value::Object(c));
     let mut s = String::new();
     js_json(&mut s, &index);
     std::fs::write(format!("{out}/index.json"), s).unwrap();
     println!("{} keys, {} blocks, {:.1} MB (heads {:.1} MB)", keys.len(), members.len(), offset as f64 / 1e6, head_bytes as f64 / 1e6);
-    if let Some((m, o, _)) = counts {
-        println!("counts: {} keys, {} blocks, {:.1} MB", counted.len(), m.len(), o as f64 / 1e6);
-    }
 }

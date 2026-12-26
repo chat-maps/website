@@ -191,7 +191,7 @@ jobs:
       - name: Its head columns (also in small blocks and parts, and with PACKS)
         run: |
           tools/goblin-rs/target/release/goblin-rs columns out/themed out/columns
-          ls out/columns/columns.pieces.bin out/columns/counts.pieces.bin && ! ls out/columns/columns.json
+          ls out/columns/columns.pieces.bin && ! ls out/columns/columns.json out/columns/counts.*
           BLOCK_KB=4 PART_MAX=20000 tools/goblin-rs/target/release/goblin-rs columns out/themed out/columns2 ../themed
           ls out/columns2/columns.1.pack
       - name: Its by-kind copy (also with cells split, in small blocks, directories and parts)

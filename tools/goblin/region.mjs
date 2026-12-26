@@ -305,10 +305,10 @@ async function cutColumns(out, heads, bin, onProgress) {
   await rm(tmp, { recursive: true, force: true });
   await mkdir(tmp, { recursive: true });
   await writeFile(list, JSON.stringify(heads));
-  execFileSync(bin, ["columns", out, tmp], { stdio: ["ignore", "ignore", "inherit"], env: { ...process.env, COLUMNS_TILES: list, TALLIES: "" } });
+  execFileSync(bin, ["columns", out, tmp], { stdio: ["ignore", "ignore", "inherit"], env: { ...process.env, COLUMNS_TILES: list } });
   const { columns } = JSON.parse(await readFile(join(tmp, "index.json"), "utf8"));
   const made = [];
-  for (const file of (await readdir(tmp)).filter((f) => /^(columns|counts)\.(\d+\.pack|pieces\.bin)$/.test(f)).sort()) {
+  for (const file of (await readdir(tmp)).filter((f) => /^columns\.(\d+\.pack|pieces\.bin)$/.test(f)).sort()) {
     await rename(join(tmp, file), join(out, file));
     made.push([file, (await stat(join(out, file))).size]);
   }
