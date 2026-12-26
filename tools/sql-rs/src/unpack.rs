@@ -31,6 +31,10 @@ impl Dicts {
     }
 }
 
+thread_local!(static CONTEXT: std::cell::RefCell<zstd::zstd_safe::DCtx<'static>> = std::cell::RefCell::new(zstd::zstd_safe::DCtx::create()));
+/// What a frame may say it is and be made room for: more is read as it comes.
+const MOST: u64 = 1 << 28;
+
 pub fn unpack(h: &dyn Host, dicts: &Dicts, b: &[u8]) -> Res<Vec<u8>> {
     use std::io::Read;
     let mut out = Vec::new();
@@ -43,13 +47,21 @@ pub fn unpack(h: &dyn Host, dicts: &Dicts, b: &[u8]) -> Res<Vec<u8>> {
         let n = zstd::zstd_safe::find_frame_compressed_size(&b[at..]).map_err(|_| "not a zstd frame".to_string())?;
         let f = &b[at..at + n];
         at += n;
-        match zstd::zstd_safe::get_dict_id_from_frame(f) {
+        let dict = zstd::zstd_safe::get_dict_id_from_frame(f).map(|id| dicts.get(h, id.get())).transpose()?;
+        // (Its size said, as the builds' are: all at once, by this thread's own context: one made
+        // each time was a tenth of a count.)
+        if let Some(n) = zstd::zstd_safe::get_frame_content_size(f).ok().flatten().filter(|&n| n <= MOST) {
+            let mut all = Vec::with_capacity(n as usize);
+            CONTEXT.with_borrow_mut(|c| match &dict {
+                None => c.decompress(&mut all, f),
+                Some(d) => c.decompress_using_ddict(&mut all, f, d.as_ddict()),
+            }).map_err(|e| format!("zstd: {}", zstd::zstd_safe::get_error_name(e)))?;
+            if out.is_empty() { out = all } else { out.extend(all) }
+            continue;
+        }
+        match &dict {
             None => zstd::stream::read::Decoder::with_buffer(f).and_then(|mut d| d.read_to_end(&mut out)),
-            Some(id) => {
-                let d = dicts.get(h, id.get())?;
-                let r = zstd::stream::read::Decoder::with_prepared_dictionary(f, &d).and_then(|mut r| r.read_to_end(&mut out));
-                r
-            }
+            Some(d) => zstd::stream::read::Decoder::with_prepared_dictionary(f, d).and_then(|mut r| r.read_to_end(&mut out)),
         }
         .map_err(|e| format!("zstd: {e}"))?;
     }

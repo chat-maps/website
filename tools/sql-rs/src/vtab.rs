@@ -109,9 +109,19 @@ impl Bounds {
             b'x' => b[0] = b[0].max(n),
             b'y' => b[1] = b[1].max(n),
             b'X' => b[2] = b[2].min(n),
-            _ => b[3] = b[3].min(n),
+            b'Y' => b[3] = b[3].min(n),
+            // (Past it, not at it: from the next number there is.)
+            b'a' => b[0] = b[0].max(n.next_up()),
+            b'b' => b[1] = b[1].max(n.next_up()),
+            b'A' => b[2] = b[2].min(n.next_down()),
+            _ => b[3] = b[3].min(n.next_down()),
         }
     }
+}
+/// Whether condition `i` is with a number written in the query: Bounds tests that as SQLite would.
+pub unsafe fn with_number(info: *mut ffi::sqlite3_index_info, i: usize) -> bool {
+    let mut v = std::ptr::null_mut();
+    ffi::sqlite3_vtab_rhs_value(info, i as c_int, &mut v) == ffi::SQLITE_OK && matches!(ffi::sqlite3_value_type(v), ffi::SQLITE_INTEGER | ffi::SQLITE_FLOAT)
 }
 /// Which way a condition bounds a number: (at least, at most).
 pub fn bounds(op: c_int) -> (bool, bool) {
