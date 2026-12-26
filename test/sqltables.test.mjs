@@ -77,6 +77,7 @@ test("tag tests, however written: SQLite's rows, each feature once", async () =>
   for (const cond of [
     `(tags ->> 'amenity') = 'townhall'`, `'townhall' = tags ->> 'amenity'`, `json_extract(tags, '$.amenity') = 'townhall'`, `tags ->> 'amenity' == 'cafe'`, `tags ->> '$.amenity' = 'cafe'`,
     `tags ->> 'leisure' is not null`, `(tags ->> 'leisure') notnull`, `json_extract(tags, '$.leisure') not null`,
+    `not tags ->> 'leisure' is null`, `not (tags ->> 'leisure' is null)`, `(not (tags ->> 'craft') isnull or not tags ->> 'leisure' is null)`, `not tags ->> 'leisure' is null = 0`, `not not tags ->> 'leisure' is null`,
     `tags ->> 'amenity' in ('townhall', 'library')`, `(tags ->> 'amenity' = 'townhall' or tags ->> 'amenity' = 'cafe')`,
     `(tags ->> 'craft' = 'brewery' or 'yes' = tags ->> 'microbrewery')`, `(tags ->> 'craft' in ('brewery') or json_extract(tags, '$.leisure') in ('park', 'pitch'))`,
     `(tags ->> 'amenity' = 'townhall' or tags ->> 'leisure' is not null)`, `(tags ->> 'craft' is not null or (tags ->> 'leisure') notnull or json_extract(tags, '$.microbrewery') not null)`,

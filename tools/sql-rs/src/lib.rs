@@ -156,6 +156,8 @@ impl Sql {
     }
 
     fn one(&self, sql: &str, params: &[(String, Value)]) -> Res<Answer> {
+        let said = tagsql::not_null_as_said(sql);
+        let sql = if said != sql && self.0.prepare(&said).is_ok() { &said } else { sql };
         // (In one place or another: a read of both, not one of each.)
         let places = tagsql::places_as_one(sql);
         let sql = if places != sql && self.0.prepare(&places).is_ok() { &places } else { sql };
