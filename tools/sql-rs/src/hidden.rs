@@ -2,7 +2,8 @@
 //! What a query asks of pois' tags and shape, asked of hidden columns instead (#1173, #1174): a
 //! tag's value and a shape's numbers as they are, with no JSON written and parsed for each row.
 //!   tags ->> 'key', json_extract(tags, '$.key')   as  (+_t0), of the keys returned
-//!   area(shape), hull(shape), …                    as  area(_shape_bin), …
+//!   area(shape)                                    as  _area: a column, so one to sort by
+//!   line_length(shape), hull(shape), …             as  line_length(_shape_bin), …
 //!   json_extract(shape, '$.type')                  as  shape_type(_shape_bin)
 //! SQLite says which columns a query reads, not what for: hence by its text, and only where that
 //! tags or shape can be nothing but pois' own. Any other is left as it is.
@@ -259,6 +260,9 @@ pub fn hidden(sql: &str) -> Option<(String, Vec<String>)> {
             if whole && f == "json_extract" && ks.get(i + 2).is_some_and(|k| k.s == "'$.type'") && op(ks.get(i + 3), ")") && q.is_ours(start, i) {
                 return Some((ks[open - 1].at, ks[i + 3].end, format!("shape_type({of}_shape_bin)")));
             }
+            if whole && f == "area" && op(next, ")") && q.is_ours(start, i) {
+                return Some((ks[open - 1].at, ks[i + 1].end, format!("{of}_area")));
+            }
             // (An argument that's all there is before the next: of the two a distance is between.)
             let takes = whole && (FIRST.contains(&&*f) || EITHER.contains(&&*f)) || second && EITHER.contains(&&*f);
             (takes && q.is_ours(start, i)).then(|| (ks[start].at, ks[i].end, format!("{of}_shape_bin")))
@@ -315,7 +319,8 @@ mod tests {
             ("select 1 from pois where tags ->> 'a' is distinct from 'b'", "select 1 from pois where (+_t0) is distinct from 'b'", "a"),
             ("select 1 from x union select tags ->> 'a' from pois", "select 1 from x union select (+_t0) from pois", "a"),
             ("select 1 from (select 1) x join pois 'q' on q.tags ->> 'a' = x.a", "select 1 from (select 1) x join pois 'q' on (+q._t0) = x.a", "a"),
-            ("select sum(area(shape)), hull(collect(p.shape)) from pois p", "select sum(area(_shape_bin)), hull(collect(p._shape_bin)) from pois p", ""),
+            ("select sum(area(shape)), hull(collect(p.shape)) from pois p", "select sum(_area), hull(collect(p._shape_bin)) from pois p", ""),
+            ("select *, AREA( p.shape ) a from pois p where area(shape) > 5 order by area(\"shape\") desc", "select *, p._area a from pois p where _area > 5 order by _area desc", ""),
             ("select JSON_EXTRACT(shape, '$.type'), intersects(shape, 'K') from pois", "select shape_type(_shape_bin), intersects(_shape_bin, 'K') from pois", ""),
             ("select distance(a.shape, b.shape), dwithin(a.geom, b.shape, 5) from pois a, pois b", "select distance(a._shape_bin, b._shape_bin), dwithin(a.geom, b._shape_bin, 5) from pois a, pois b", ""),
         ] {
@@ -353,6 +358,7 @@ mod tests {
             "select tags -> 'a' from pois",
             "select area(shape || ''), length(shape), max(shape), area((select shape from pois)) from pois",
             "select distance(1, 2, shape), area(geom, shape) from pois",
+            "select area(shape) from (select shape from pois)",
         ] {
             assert_eq!(hidden(q), None, "{q}");
         }
