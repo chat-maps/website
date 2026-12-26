@@ -200,6 +200,11 @@ function start() {
       map.on("mouseleave", id, () => (map.getCanvas().style.cursor = ""));
     }
     {
+      // (Its ×, or Escape, closes it; not an Escape that shut the help.)
+      let popup = null;
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && !e.defaultPrevented && !document.querySelector(".help-back")) popup?.remove();
+      });
       map.on("click", (e) => {
         if (!map.getLayer("rows")) return;
         const { x, y } = e.point;
@@ -229,7 +234,14 @@ function start() {
           row(el("th", "", c), el("td", "pop-n", keys.length ? `${keys.length} key${keys.length === 1 ? "" : "s"}` : "none"));
           for (const key of keys) row(el("th", "pop-key", key), linked(key, typeof o[key] === "string" ? o[key] : JSON.stringify(o[key])), "pop-sub");
         });
-        new maplibregl.Popup({ maxWidth: "360px", focusAfterOpen: false }).setLngLat(e.lngLat).setDOMContent(box).addTo(map);
+        const scroll = el("div", "pop-scroll");
+        scroll.append(box);
+        popup = new maplibregl.Popup({ maxWidth: "360px", focusAfterOpen: false }).setLngLat(e.lngLat).setDOMContent(scroll).addTo(map);
+        // (Past the map's edge, as on a phone's: the map moved just enough to show its ×.)
+        const p = popup.getElement().getBoundingClientRect(), m = map.getContainer().getBoundingClientRect();
+        const dx = Math.max(0, p.right - m.right) || Math.min(0, p.left - m.left);
+        const dy = Math.min(0, p.top - m.top) || Math.max(0, p.top + 40 - m.bottom);
+        if (dx || dy) map.panBy([dx, dy], { duration: 200 });
         shownTable?.pick(i);
         e.preventDefault();
       });
