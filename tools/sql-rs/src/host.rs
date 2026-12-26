@@ -26,6 +26,10 @@ pub trait Host: Send + Sync {
     fn local(&self) -> bool {
         false
     }
+    /// The name of the build it reads, if it knows (a region's cut says its own).
+    fn build(&self) -> Option<String> {
+        None
+    }
     /// What it has read: bytes from the network, and from its cache.
     fn spent(&self) -> Option<(u64, u64)> {
         None

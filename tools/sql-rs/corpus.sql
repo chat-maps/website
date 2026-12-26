@@ -154,3 +154,6 @@ select a.osm, b.osm from pois a, pois b where a.tags ->> 'amenity' is not null a
 
 -- differs: a cut's routes and boundaries whose points are all outside it, no longer missed (#1204)
 select osm, name from pois
+
+-- differs: a new table, of the data itself (#1233)
+select * from meta

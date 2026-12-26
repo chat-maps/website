@@ -222,6 +222,9 @@ fn runs(want: Vec<(usize, String, Option<(u64, u64)>)>) -> Vec<Run> {
 }
 
 impl Host for Live {
+    fn build(&self) -> Option<String> {
+        Some(self.builds[0].clone())
+    }
     fn read_all(&self, want: &[Want]) -> Res<Vec<Vec<u8>>> {
         let mut out: Vec<Option<Vec<u8>>> = vec![None; want.len()];
         let mut left = Vec::new();

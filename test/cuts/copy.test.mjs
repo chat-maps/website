@@ -173,6 +173,7 @@ test("region: a cut has no neighbours, however it's read", async () => {
     const want = linked.filter(meets), of = (k, v) => want.filter((r) => (v ? r.tags[k] === v : k in r.tags)).length;
     assert.ok(want.length > 20 && want.length < linked.length / 2, `${want.length} of ${linked.length}`);
     sql = await openSql({ cut });
+    assert.deepEqual((await sql.query("select region, region_osm from meta")).rows, [["Tri", "r1"]]);
     // (All of it: a cut with nothing outside it.)
     await c.cut([-90, 41, -70, 48], join(dir, "all"));
     whole = await openSql({ cut: join(dir, "all") });
