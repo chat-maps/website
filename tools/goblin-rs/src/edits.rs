@@ -26,7 +26,11 @@ use std::sync::mpsc;
 pub const MAGIC: &[u8; 8] = b"GOEDITS1";
 /// 2004-01-01: before OSM's first edit.
 pub const EPOCH: i64 = 1_072_915_200;
-const BLOCK: usize = 8192;
+/// Entries a block: small, as the build looks up its records in pack order, all over the table.
+/// For Ontario's 12.8 million records against the planet's table: 1.75 million decodes of these,
+/// 9 s on a core (8192: 974 thousand, but 158 s); the table 3.09 GB (8192: 2.14 GB). Readers take
+/// any count (a block has its own), so older tables still read.
+const BLOCK: usize = 128;
 const LEVEL: i32 = 6;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
