@@ -121,6 +121,46 @@ test("region: a cut's own name index, its towns in the provinces the box meets (
   }
 });
 
+test("region: a cut's street crossings, found in its tiles (#1053)", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "region-cross-"));
+  try {
+    mkdirSync(join(dir, "src/tiles"), { recursive: true });
+    const way = (id, tags, coordinates) => {
+      const [x, y] = [0, 1].map((k) => coordinates.map((c) => c[k])), b = [Math.min(...x), Math.min(...y), Math.max(...x), Math.max(...y)];
+      return { t: "w", id, tags, p: [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2], b, g: { type: "LineString", coordinates } };
+    };
+    const street = (id, name, line, highway = "residential") => way(id, { highway, name }, line);
+    // (A huge one, its shape kept apart from its tile's records.)
+    const long = Array.from({ length: 4000 }, (_, i) => [-80.6 + i * 5e-5, 43.45 + 1e-3 * Math.sin(i)]);
+    const rs = [
+      street(1, "King Street", [[-80.52, 43.5], [-80.51, 43.5], [-80.5, 43.5]]),
+      street(2, "Queen Street", [[-80.51, 43.49], [-80.51, 43.5], [-80.51, 43.51]]),
+      street(3, "11", [[-80.5, 43.5], [-80.5, 43.51]]),
+      street(4, "Long Road", long, "primary"),
+      street(5, "Short Lane", [long[2000], [long[2000][0], 43.46]]),
+      // Not: a path, a street through another's line at no point of its own, one unnamed.
+      street(6, "Mill Path", [[-80.52, 43.5], [-80.52, 43.51]], "footway"),
+      street(7, "Bridge Street", [[-80.515, 43.49], [-80.515, 43.51]]),
+      way(8, { highway: "residential" }, [[-80.52, 43.5], [-80.52, 43.49]]),
+      // Outside the region.
+      street(9, "Far Street", [[-72.5, 43.5], [-72.51, 43.5]]),
+      street(10, "Further Street", [[-72.5, 43.5], [-72.5, 43.51]]),
+    ];
+    writeFileSync(join(dir, "src/tiles/1.json.gz"), gzipSync(JSON.stringify(rs)));
+    writeFileSync(join(dir, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles: [{ tip: 1, zoom: 6, bbox: [-82, 42, -71, 45], features: rs.length }] }));
+    goblin(["themed", join(dir, "src"), join(dir, "out")], { env: { ...process.env, JOBS: "1" }, stdio: "ignore" });
+    const region = [-80.7, 43.4, -80.3, 43.6], cut = join(dir, "cut");
+    await cutRegion("base", region, cut, { fetch: await folderFetch(join(dir, "out"), "base"), places: null, boundaries: null });
+    cutNames(cut, region, { bin: goblinRs() });
+    const names = await folderFetch(join(cut, "names"), "names://x");
+    const ix = await openNames("names://x", { fetch: async (u, init) => (String(u).startsWith("file:") ? new Response(readFileSync(new URL(u))) : names(u, init)) });
+    const { rows } = await ix.search("cross", "", { maxBlocks: 1e9 });
+    assert.deepEqual(rows.map((r) => `${r.a} / ${r.b}`).sort(), ["11 / King Street", "King Street / 11", "King Street / Queen Street", "Long Road / Short Lane", "Queen Street / King Street", "Short Lane / Long Road"]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("region: a cut ranks as the build did, from its name index's qrank.bin (#596), reading only the box's blocks", async () => {
   const dir = mkdtempSync(join(tmpdir(), "region-qrank-"));
   try {
