@@ -104,6 +104,47 @@ test("simplify: a huge shape from its coarse outline, if that's near enough, its
   }
 });
 
+// (What the page asks for: the outline in the shape's place, said to be one.)
+test("outlines: a huge shape only handed back is its outline, whose it is said; else whole (#1156)", async () => {
+  const lake = records.find((r) => r.id === 9001), [w, s, e, n] = lake.b, box = `lon between ${w} and ${e} and lat between ${s} and ${n}`;
+  const outline = (await reads("select simplify(shape, 299) from pois where osm = 'w9001'")).rows[0][0];
+  const shape = (await reads("select shape from pois where osm = 'w9001'")).rows[0][0];
+  const asked = async (q) => {
+    const fresh = await openSql({ goblin: build.url, names: `${build.url}/names`, cache: 0 });
+    try {
+      build.asked.length = 0;
+      const got = await fresh.query(q, { budget: 100, outlines: true }), files = [...build.asked];
+      // (Then whole, by whose they are: as the shape is, in a read of its own; none of one that wasn't.)
+      if (got.coarse) {
+        build.asked.length = 0;
+        const whole = await fresh.wholes(["w9001", "w1"]);
+        assert.deepEqual(whole.rows, [["w9001", shape]], q);
+        assert.equal(whole.requests, 1, q);
+      }
+      return { ...got, files };
+    } finally { await fresh.close(); }
+  };
+  for (const q of ["select osm, shape from pois where osm = 'w9001'", "select osm, shape from pois where tags ->> 'natural' = 'water'", `select p.osm, p.shape as s from pois p where p.name = 'Lake' and ${box}`]) {
+    const got = await asked(q);
+    assert.deepEqual([got.rows, got.coarse, got.metres], [[["w9001", outline]], [{ row: 0, col: 1, osm: "w9001" }], 299], q);
+    assert.ok(got.files.some((f) => /outlines/.test(f)), q);
+  }
+  // (Among others, sorted: its own row and column, and theirs as they are.)
+  const all = `select * from pois where ${box} order by size_m2 desc, osm`;
+  const [some, whole] = [await asked(all), await reads(all)], k = whole.columns.indexOf("shape");
+  assert.ok(whole.rows.length > 1);
+  assert.deepEqual(some.coarse.map((c) => [c.osm, c.col, some.rows[c.row][1]]), [["w9001", k, "w9001"]]);
+  some.rows.forEach((r, i) => assert.deepEqual(i === some.coarse[0].row ? r.with(k, whole.rows[i][k]) : r, whole.rows[i]));
+  // (Two of them a row.)
+  assert.deepEqual((await asked("select a.shape, 1, b.shape from pois a join pois b on b.osm = a.osm where a.osm = 'w9001'")).coarse, [{ row: 0, col: 0, osm: "w9001" }, { row: 0, col: 2, osm: "w9001" }]);
+  for (const q of ["select area(shape), length(shape) from pois where osm = 'w9001'", "select collect(shape) from pois where osm = 'w9001'", "select shape from (select * from pois) where osm = 'w9001'", "select distinct shape from pois where osm = 'w9001'", "select shape s from pois where osm = 'w9001' order by length(s)"]) {
+    const got = await asked(q);
+    assert.equal(got.coarse, undefined, q);
+    assert.deepEqual(got.rows, (await reads(q)).rows, q);
+  }
+  assert.equal((await reads("select shape from pois where osm = 'w9001'")).coarse, undefined, "not asked for: none");
+});
+
 test("a rare tag reads less than a common one, and neither a request a block (#757)", async () => {
   const of = (tag) => reads(`select count(*) from pois where has_tag(tags, '${tag}')`);
   const few = await of("toilets:menstrual_products=yes"), many = await of("amenity=toilets");

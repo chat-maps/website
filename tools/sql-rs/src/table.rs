@@ -148,6 +148,8 @@ pub struct Engine {
     held: Mutex<Vec<(Arc<Vec<Big>>, String)>>,
     /// Whether shapes only handed back may be outlines (lib.rs given).
     pub givens: AtomicBool,
+    /// Of the last answer with outlines: whose each was, and its huge shapes, its whole one among them.
+    handed: Mutex<HashMap<String, Arc<Vec<Big>>>>,
     pub log: Mutex<Log>,
     /// The last few places asked for in it, and their names.
     called: Mutex<VecDeque<(String, String)>>,
@@ -157,7 +159,7 @@ pub struct Engine {
 
 impl Engine {
     pub fn new(host: Arc<dyn Host>) -> Engine {
-        Engine { host, data: Once::default(), places: Once::default(), outlines: Default::default(), given: Default::default(), kept: Default::default(), held: Default::default(), givens: AtomicBool::new(false), scanned: Default::default(), few: Default::default(), sorted: Default::default(), names: Once::default(), counts: AtomicBool::new(false), limited: AtomicBool::new(false), stops: AtomicBool::new(false), log: Default::default(), called: Default::default(), arms: Default::default(), near: Default::default() }
+        Engine { host, data: Once::default(), places: Once::default(), outlines: Default::default(), given: Default::default(), kept: Default::default(), held: Default::default(), givens: AtomicBool::new(false), handed: Default::default(), scanned: Default::default(), few: Default::default(), sorted: Default::default(), names: Once::default(), counts: AtomicBool::new(false), limited: AtomicBool::new(false), stops: AtomicBool::new(false), log: Default::default(), called: Default::default(), arms: Default::default(), near: Default::default() }
     }
 
     /// The name index, read at the first asking.
@@ -475,11 +477,17 @@ impl Engine {
             rusqlite::types::Value::Text(s) => s.strip_prefix(HELD).and_then(|n| held.get(n.parse::<usize>().ok()?)).map(|h| (i, h)),
             _ => None,
         }).collect();
-        if which.is_empty() {
-            return Ok(Vec::new());
-        }
-        let got = self.data()?.coarses(&which.iter().map(|w| &w.1.0[..]).collect::<Vec<_>>())?;
+        let got = if which.is_empty() { Vec::new() } else { self.data()?.each_big(&which.iter().map(|w| &w.1.0[..]).collect::<Vec<_>>(), b'c')? };
+        *self.handed.lock().unwrap() = which.iter().map(|(_, h)| (h.1.clone(), h.0.clone())).collect();
         Ok(which.into_iter().zip(got).filter_map(|((i, h), g)| Some((i, h.1.clone(), any_of(&g?)?.json()))).collect())
+    }
+    /// The whole shapes of some of the last answer's outlines, read together: whose, and it. (None of
+    /// one that wasn't among them.)
+    pub fn wholes(&self, ids: &[String]) -> Res<Vec<(String, String)>> {
+        let handed = self.handed.lock().unwrap();
+        let which: Vec<_> = ids.iter().filter_map(|id| Some((id, handed.get(id)?))).collect();
+        let got = self.data()?.each_big(&which.iter().map(|w| &w.1[..]).collect::<Vec<_>>(), b'g')?;
+        Ok(which.into_iter().zip(got).filter_map(|((id, _), g)| Some((id.clone(), any_of(&g?)?.json()))).collect())
     }
     /// simplify(): a shape to within so many metres. Of a huge one held: from its coarse outline,
     /// if that's near enough, its own error off what's left.

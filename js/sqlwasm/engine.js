@@ -33,39 +33,46 @@ export function openEngine(module, read) {
     random: (ptr, len) => { for (let i = 0; i < len; i += 65536) crypto.getRandomValues(heap().subarray((ptr >>> 0) + i, (ptr >>> 0) + Math.min(len, i + 65536))); },
   } }).exports;
 
+  // An ask's { columns, rows, coarse, metres } (src/web.rs query).
+  const run = (what) => {
+    const ask = enc.encode(JSON.stringify(what));
+    const p = x.query(give(ask.length, (b) => b.set(ask))) >>> 0;
+    try {
+      const v = new DataView(x.memory.buffer), n = v.getUint32(p, true), bytes = heap();
+      if (!bytes[p + 4]) throw new Error(dec.decode(bytes.subarray(p + 5, p + 4 + n)));
+      const wide = v.getUint32(p + 5, true), long = v.getUint32(p + 9, true);
+      let at = p + 13;
+      const value = () => {
+        const t = bytes[at++];
+        if (t === 0) return null;
+        if (t < 3) {
+          at += 8;
+          if (t === 2) return v.getFloat64(at - 8, true);
+          const hi = v.getInt32(at - 4, true), n = hi * 4294967296 + v.getUint32(at - 8, true);
+          return Number.isSafeInteger(n) ? n : v.getBigInt64(at - 8, true);
+        }
+        const len = v.getUint32(at, true);
+        at += 4 + len;
+        return t === 3 ? textOf(bytes, at - len, len) : bytes.slice(at - len, at);
+      };
+      const row = () => { const r = new Array(wide); for (let i = 0; i < wide; i++) r[i] = value(); return r; };
+      const columns = row(), rows = new Array(long);
+      for (let i = 0; i < long; i++) rows[i] = row();
+      const some = v.getUint32(at, true), metres = v.getFloat64(at + 4, true), coarse = [];
+      at += 12;
+      for (let i = 0; i < some; i++) { at += 8; coarse.push({ row: v.getUint32(at - 8, true), col: v.getUint32(at - 4, true), osm: value() }); }
+      return { columns, rows, ...(some && { coarse, metres }) };
+    } finally { x.free(p); }
+  };
+
   return {
     /** A query's { columns, rows (arrays: a number, a BigInt past 2^53, a string, null, a
-     *  Uint8Array) }. params: by name, without the colon. */
-    query(sql, params = {}, outlines = false) {
-      const ask = enc.encode(JSON.stringify({ sql, params, outlines }));
-      const p = x.query(give(ask.length, (b) => b.set(ask))) >>> 0;
-      try {
-        const v = new DataView(x.memory.buffer), n = v.getUint32(p, true), bytes = heap();
-        if (!bytes[p + 4]) throw new Error(dec.decode(bytes.subarray(p + 5, p + 4 + n)));
-        const wide = v.getUint32(p + 5, true), long = v.getUint32(p + 9, true);
-        let at = p + 13;
-        const value = () => {
-          const t = bytes[at++];
-          if (t === 0) return null;
-          if (t < 3) {
-            at += 8;
-            if (t === 2) return v.getFloat64(at - 8, true);
-            const hi = v.getInt32(at - 4, true), n = hi * 4294967296 + v.getUint32(at - 8, true);
-            return Number.isSafeInteger(n) ? n : v.getBigInt64(at - 8, true);
-          }
-          const len = v.getUint32(at, true);
-          at += 4 + len;
-          return t === 3 ? textOf(bytes, at - len, len) : bytes.slice(at - len, at);
-        };
-        const row = () => { const r = new Array(wide); for (let i = 0; i < wide; i++) r[i] = value(); return r; };
-        const columns = row(), rows = new Array(long);
-        for (let i = 0; i < long; i++) rows[i] = row();
-        const some = v.getUint32(at, true), metres = v.getFloat64(at + 4, true), coarse = [];
-        at += 12;
-        for (let i = 0; i < some; i++) { at += 8; coarse.push({ row: v.getUint32(at - 8, true), col: v.getUint32(at - 4, true), osm: value() }); }
-        return { columns, rows, ...(some && { coarse, metres }) };
-      } finally { x.free(p); }
-    },
+     *  Uint8Array) }. params: by name, without the colon. outlines: a huge shape that's only
+     *  handed back is its coarse outline, within `metres` of it; `coarse` says which are:
+     *  [{ row, col, osm }]. */
+    query: (sql, params = {}, outlines = false) => run({ sql, params, outlines }),
+    /** The whole shapes of these ids, outlines in the last answer: rows of [id, GeoJSON]. */
+    wholes: (ids) => run({ wholes: ids }),
     /** What the last query, answered or not, asked of each table: [{ table, key, places, crossing, rows, times }]. */
     asked() {
       const p = x.asked() >>> 0;

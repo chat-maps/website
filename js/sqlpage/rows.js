@@ -21,7 +21,7 @@ export function rowsInView(top, bottom, height, count, over = OVER) {
   return [first, end];
 }
 
-/** A table of `rows` (each an array, as `columns`), each cell made by cell(column, value, k);
+/** A table of `rows` (each an array, as `columns`), each cell made by cell(column, value, k, row);
  *  in `box`, which it's put in by the caller and scrolls by `scroller` (an element, or the
  *  page itself: null). -> { table, pick(i), row(i) }: pick(i) shows row i picked (scrolled
  *  to, if it's not in view; -1, none); row(i) its <tr> where it's drawn. A row's <tr> says its
@@ -38,7 +38,7 @@ export function rowsTable(columns, rows, { cell, scroller = () => null }) {
     const tr = document.createElement("tr");
     tr.dataset.i = i;
     if (i === picked) tr.className = "picked";
-    rows[i].forEach((v, k) => tr.append(cell(columns[k], v, k)));
+    rows[i].forEach((v, k) => tr.append(cell(columns[k], v, k, i)));
     return tr;
   };
   const drawn = new Map(); // index -> its <tr>, those drawn

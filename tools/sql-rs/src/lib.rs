@@ -148,6 +148,12 @@ impl Sql {
         Ok((a, m))
     }
 
+    /// The whole shapes of these features, outlines in given()'s last answer: rows of id and shape.
+    pub fn wholes(&self, ids: &[String]) -> Res<Answer> {
+        let rows = self.2.wholes(ids)?.into_iter().map(|(id, g)| vec![Value::Text(id), Value::Text(g)]).collect();
+        Ok(Answer { columns: vec!["osm".into(), "shape".into()], rows, outlines: Vec::new() })
+    }
+
     fn one(&self, sql: &str, params: &[(String, Value)]) -> Res<Answer> {
         // (A count of many rows, not a row at a time: but where SQLite wants to see them.)
         if let Some(sum) = tagsql::count_as_sum(sql) {

@@ -87,10 +87,11 @@ pub unsafe extern "C" fn free(p: *mut u8) {
 
 thread_local!(static SQL: RefCell<Option<Sql>> = const { RefCell::new(None) });
 
-/// Runs a query: `p` (from alloc, given up) a JSON { sql, params: { name: value } }. Its answer,
+/// Runs a query: `p` (from alloc, given up) a JSON { sql, params: { name: value }, outlines:
+/// whether shapes may be outlines (Sql::given) }, or { wholes: ids } (Sql::wholes). Its answer,
 /// to be freed: a byte, 1, then the columns' and rows' numbers (4 bytes each), and each name and
 /// value: a byte (0 null, 1 a whole number, 2 a number: 8 bytes; 3 text, 4 a blob: 4 bytes of
-/// length and it). Or a byte, 0, and the error.
+/// length and it); then which are outlines. Or a byte, 0, and the error.
 /// # Safety
 /// `p` is from `alloc`.
 #[no_mangle]
@@ -112,11 +113,14 @@ pub extern "C" fn asked() -> *mut u8 {
 fn answer(ask: &[u8]) -> Res<Vec<u8>> {
     #[derive(serde::Deserialize)]
     struct Ask {
+        #[serde(default)]
         sql: String,
         #[serde(default)]
         params: serde_json::Map<String, serde_json::Value>,
         #[serde(default)]
         outlines: bool,
+        #[serde(default)]
+        wholes: Option<Vec<String>>,
     }
     let ask: Ask = serde_json::from_slice(ask).map_err(|e| e.to_string())?;
     let params: Vec<(String, Value)> = ask.params.into_iter().map(|(k, v)| {
@@ -133,8 +137,12 @@ fn answer(ask: &[u8]) -> Res<Vec<u8>> {
             Some(s) => s,
             None => sql.insert(Sql::open(Arc::new(Page))?),
         };
-        sql.fresh()?;
-        let (a, metres) = if ask.outlines { sql.given(&ask.sql, &params)? } else { (sql.query(&ask.sql, &params)?, 0.0) };
+        let (a, metres) = if let Some(ids) = &ask.wholes {
+            (sql.wholes(ids)?, 0.0)
+        } else {
+            sql.fresh()?;
+            if ask.outlines { sql.given(&ask.sql, &params)? } else { (sql.query(&ask.sql, &params)?, 0.0) }
+        };
         let mut out = vec![1];
         let long = |out: &mut Vec<u8>, t: u8, b: &[u8]| {
             out.push(t);
