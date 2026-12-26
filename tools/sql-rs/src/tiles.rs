@@ -174,13 +174,13 @@ impl TileAt {
 }
 
 impl TileAt {
-    /// Where the parts in `need` are, of those that may have something in the box.
-    fn wanted(&self, need: u64, area: &Area) -> Vec<(u64, u64)> {
+    /// Where the parts in `need` are, of those that may have something in the box, with its point in `points`.
+    fn wanted(&self, need: u64, area: &Area, points: &[f64; 4]) -> Vec<(u64, u64)> {
         let (mut at, mut out) = (self.offset + self.head + self.way_names, Vec::new());
         for (th, parts) in self.parts.iter().enumerate() {
             for (j, p) in parts.iter().enumerate() {
                 let bit = if th == 0 && self.pieces { THEMES + j } else { th };
-                if p.n > 0 && need >> bit & 1 != 0 && [p.records, p.points.filter(|_| !area.ring)].iter().flatten().all(|b| area.meets(b)) {
+                if p.n > 0 && need >> bit & 1 != 0 && p.records.is_none_or(|b| area.meets(&b)) && (area.ring || p.points.is_none_or(|b| area.meets_in(points, &b))) {
                     out.push((at, p.n));
                 }
                 at += p.n;
@@ -296,7 +296,10 @@ impl Area {
     }
     /// Whether what's in a box may be in it.
     pub fn meets(&self, b: &[f64; 4]) -> bool {
-        meets(&self.bbox, b) && self.outline.as_ref().is_none_or(|o| o.near(b))
+        self.meets_in(&self.bbox, b)
+    }
+    fn meets_in(&self, bbox: &[f64; 4], b: &[f64; 4]) -> bool {
+        meets(bbox, b) && self.outline.as_ref().is_none_or(|o| o.near(b))
     }
     /// Whether a tile (or a cell of them) may have it: a ring's, with what's in it reaching a tile's
     /// width out (js/goblin/index.js query's ring).
@@ -429,6 +432,11 @@ impl Data {
     /// What of a box a region's cut has: what meets its box, no more. (A feature's own point may be outside it.)
     pub fn had_of(&self, b: [f64; 4]) -> [f64; 4] {
         self.region.as_ref().map_or(b, |r| [b[0].max(r.bbox[0]), b[1].max(r.bbox[1]), b[2].min(r.bbox[2]), b[3].min(r.bbox[3])])
+    }
+    /// An area's box for its rows' points: had_of's, but past the cut's own sides, as they may be.
+    fn points_of(&self, b: &[f64; 4]) -> [f64; 4] {
+        let past = |i: usize| self.region.as_ref().is_some_and(|r| b[i] == r.bbox[i]);
+        [0, 1, 2, 3].map(|i| if past(i) { ANYWHERE[i] } else { b[i] })
     }
     /// Whether an area is all there is.
     fn anywhere(&self, area: &Area) -> bool {
@@ -874,7 +882,8 @@ impl Data {
                 heads.par_iter().map(|raw| Ok(parse::<Head>("a tile's head", raw)?.probes.iter().filter(|p| may(p)).fold(0, |m, p| m | p.3))).collect::<Res<_>>()?
             }
         };
-        Ok(tiles.iter().zip(needs).map(|(t, need)| if need == 0 { Vec::new() } else { t.wanted(need, area) }).collect())
+        let points = self.points_of(&area.bbox);
+        Ok(tiles.iter().zip(needs).map(|(t, need)| if need == 0 { Vec::new() } else { t.wanted(need, area, &points) }).collect())
     }
     /// Each tile's huge shapes: by the columns, else its head.
     fn huge_of(&self, tiles: &[TileAt]) -> Res<Vec<Arc<Bigs>>> {

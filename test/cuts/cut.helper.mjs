@@ -25,13 +25,13 @@ function furfle() {
 
 /** A build of these tiles ([{ tip, zoom, bbox, records }], each box a tile's own: tilesbin.js's
  *  boxOf) in dir/out, as one's published. kinds: with the by-kind copy (its settings, if any);
- *  columns: with head columns. */
-export async function built(dir, tiles, { kinds = null, columns = false } = {}) {
+ *  columns: with head columns; block: how many bytes a tile's blocks are. */
+export async function built(dir, tiles, { kinds = null, columns = false, block = null } = {}) {
   const out = join(dir, "out"), src = join(dir, "src");
   mkdirSync(join(src, "tiles"), { recursive: true });
   for (const t of tiles) writeFileSync(join(src, `tiles/${t.tip}.json.gz`), gzipSync(JSON.stringify(t.records)));
   writeFileSync(join(src, "index.json"), JSON.stringify({ source: { guid: "g" }, tiles: tiles.map(({ records, ...t }) => ({ ...t, features: records.length })) }));
-  goblin(["themed", src, out], { env: { ...process.env, JOBS: "1" }, stdio: "ignore" });
+  goblin(["themed", src, out], { env: { ...process.env, JOBS: "1", ...(block && { BLOCK: String(block) }) }, stdio: "ignore" });
   if (kinds) goblin(["kinds", src, out], { env: { ...process.env, ...kinds }, stdio: "ignore" });
   if (columns) goblin(["columns", out, out], { stdio: "ignore" });
   await published(out);

@@ -157,7 +157,12 @@ test("region: a cut has no neighbours, however it's read", async () => {
     // (Links and members, to be told anew where a record between them is gone.)
     const linked = records.map((r, i) => (r.t === "w" && i % 5 === 0 ? { ...r, pa: [9000 + i, 9500 + i] } : r));
     linked.push({ t: "r", id: 9900, tags: { type: "site", name: "Pair" }, p: [-79.7, 43.3], b: [-79.8, 43.2, -79.6, 43.4], m: [["w", 1, "inner"], ["n", 2, ""]] });
-    const out = await built(dir, [{ tip: 1, zoom: 5, bbox: boxOf(5, 8, 11), records: linked }], { kinds: { BLOCK_KB: "1", CUT_KB: "0.5" } });
+    // (Long routes over its edge, each one's own point well past it: some of the tile's blocks have no others.)
+    for (let i = 0; i < 200; i++) {
+      const x = -83.9 + (i % 20) * 0.01, y = 41.6 + Math.floor(i / 20) * 0.01;
+      linked.push({ t: "r", id: 20000 + 37 * i, tags: { type: "route", route: "bus", name: `Over ${(i * 7919) % 1000}` }, p: [x + 1.75, y + 1.75], b: [x, y, x + 3.5, y + 3.5], m: [["w", 1 + i, ""]] });
+    }
+    const out = await built(dir, [{ tip: 1, zoom: 5, bbox: boxOf(5, 8, 11), records: linked }], { kinds: { BLOCK_KB: "1", CUT_KB: "0.5" }, block: 500 });
     // (A triangle: half its box is outside it. Its sides are at no record's own.)
     const ring = [[-80.53, 43.02], [-79.05, 43.02], [-79.05, 44.01], [-80.53, 43.02]], cut = join(dir, "cut");
     c = await cutter(out, { outline: { osm: "r1", name: "Tri", geometry: { type: "Polygon", coordinates: [ring] } } });
@@ -166,7 +171,7 @@ test("region: a cut has no neighbours, however it's read", async () => {
     const box = (r) => r.b ?? (r.g ? [0, 1].map((k) => Math.min(...r.g.coordinates.flat(r.g.type === "Polygon" ? 1 : 0).map((p) => p[k]))).concat([0, 1].map((k) => Math.max(...r.g.coordinates.flat(r.g.type === "Polygon" ? 1 : 0).map((p) => p[k])))) : [...r.p, ...r.p]);
     const meets = (r) => { const [w, s, e, n] = box(r); return e >= -80.53 && w <= -79.05 && n >= 43.02 && s <= 44.01 && Math.max(s, 43.02) <= 43.02 + ((Math.min(e, -79.05) + 80.53) * 0.99) / 1.48; };
     const want = linked.filter(meets), of = (k, v) => want.filter((r) => (v ? r.tags[k] === v : k in r.tags)).length;
-    assert.ok(want.length > 20 && want.length < linked.length / 4, `${want.length} of ${linked.length}`);
+    assert.ok(want.length > 20 && want.length < linked.length / 2, `${want.length} of ${linked.length}`);
     sql = await openSql({ cut });
     // (All of it: a cut with nothing outside it.)
     await c.cut([-90, 41, -70, 48], join(dir, "all"));
@@ -174,7 +179,7 @@ test("region: a cut has no neighbours, however it's read", async () => {
     assert.equal((await whole.query("select count(*) from pois where lon between -180 and 180")).rows[0][0], linked.length);
     const count = async (where) => (await sql.query(`select count(*) from pois where ${where}`)).rows[0][0], any = "lon between -180 and 180";
     assert.equal(await count(any), want.length);
-    for (const [k, v] of [["leisure", "park"], ["amenity", "cafe"], ["amenity", "library"], ["access", "private"]]) {
+    for (const [k, v] of [["leisure", "park"], ["amenity", "cafe"], ["amenity", "library"], ["access", "private"], ["route", "bus"]]) {
       assert.equal(await count(`tags ->> '${k}' = '${v}'`), of(k, v), `${k}=${v}, by the copy or the index`);
       assert.equal(await count(`${any} and tags ->> '${k}' || '' = '${v}'`), of(k, v), `${k}=${v}, by the tiles`);
     }
