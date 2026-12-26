@@ -172,6 +172,21 @@ test("biggest and most popular first: as every row sorted", async () => {
   assert.deepEqual(await rows("select osm from pois where tags ->> 'natural' = 'water' order by size_m2 desc limit 1"), [["w9001"]]);
 });
 
+// (Of a huge shape the build's own, in whole m², #1208.)
+test("biggest first by area(shape): as each shape measured and sorted; a line's is 0, not its box's", async () => {
+  const near = (a, b, q) => {
+    assert.equal(a.length, b.length, q);
+    a.forEach((r, i) => assert.ok(r[0] === b[i][0] || Math.abs(r[0] - b[i][0]) <= 1 + b[i][0] * 1e-6, `${q}: ${r[0]}, not ${b[i][0]}`));
+  };
+  for (const cond of [`tags ->> 'natural' = 'water'`, `tags ->> 'amenity' in ('cafe', 'library')`, `tags ->> 'leisure' is not null`, `tags ->> 'highway' is not null`]) for (const n of [3, 25]) {
+    const q = (from, end) => `select area(shape) a from ${from} where ${cond} and ${BOX} ${end}`;
+    for (const end of [`order by area(shape) desc limit ${n}`, `order by a desc limit ${n}`, `and area(shape) > 500 order by a desc limit ${n}`, "order by a"]) near(await rows(q("pois", end)), await rows(COPIES + q("pois_copy", end)), q("pois", end));
+  }
+  assert.deepEqual(await rows("select osm from pois where tags ->> 'natural' = 'water' order by area(shape) desc limit 1"), [["w9001"]]);
+  const [[boxed, area]] = await rows(`select max(size_m2), max(area(shape)) from pois where tags ->> 'highway' = 'primary' and json_extract(shape, '$.type') = 'LineString' and ${BOX}`);
+  assert.ok(boxed > 0 && area === 0, `${boxed}, ${area}`);
+});
+
 test("a row's point, size, popularity and shape", async () => {
   const one = async (osm, what) => (await rows(`select ${what} from pois where osm = '${osm}'`))[0];
   const near = (a, b, e) => assert.ok(Math.abs(a - b) <= e, `${a}, not ${b}`);

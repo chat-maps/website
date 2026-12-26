@@ -26,7 +26,7 @@ use std::ffi::{c_int, c_void, CStr};
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 use std::sync::{Arc, Mutex, OnceLock};
 
-const SCHEMA: &CStr = c"CREATE TABLE x(name TEXT, osm TEXT, tags TEXT, popularity INTEGER, size_m2 REAL, lon REAL, lat REAL, geom TEXT, shape TEXT, members TEXT, parents TEXT, junctions TEXT, _tag TEXT HIDDEN, _place TEXT HIDDEN, _reach TEXT HIDDEN, _count INTEGER HIDDEN, _shape TEXT HIDDEN, _shape_bin HIDDEN, _t0 HIDDEN, _t1 HIDDEN, _t2 HIDDEN, _t3 HIDDEN, _t4 HIDDEN, _t5 HIDDEN, _t6 HIDDEN, _t7 HIDDEN)";
+const SCHEMA: &CStr = c"CREATE TABLE x(name TEXT, osm TEXT, tags TEXT, popularity INTEGER, size_m2 REAL, lon REAL, lat REAL, geom TEXT, shape TEXT, members TEXT, parents TEXT, junctions TEXT, _tag TEXT HIDDEN, _place TEXT HIDDEN, _reach TEXT HIDDEN, _count INTEGER HIDDEN, _shape TEXT HIDDEN, _shape_bin HIDDEN, _area HIDDEN, _t0 HIDDEN, _t1 HIDDEN, _t2 HIDDEN, _t3 HIDDEN, _t4 HIDDEN, _t5 HIDDEN, _t6 HIDDEN, _t7 HIDDEN)";
 const OSM: c_int = 1;
 const TAGS: c_int = 2;
 const LON: c_int = 5;
@@ -44,8 +44,10 @@ const HANDED: c_int = 16;
 const HELD: &str = "\u{1}held:";
 /// Its shape, for the other shape functions: Any::bytes.
 const SHAPE_AS_BYTES: c_int = 17;
+/// area(shape) (hidden.rs).
+const AREA: c_int = 18;
 /// The first of the _t columns, a tag's value each: of Engine::keys' keys (hidden.rs).
-const VALUES: c_int = 18;
+const VALUES: c_int = 19;
 /// (A plan's, that SQLite tests rows by a column that isn't one of those.)
 const TESTED: c_int = 4;
 /// (An error for lib.rs alone: a count to be asked again as it was written.)
@@ -417,7 +419,15 @@ impl Engine {
                     let unsure: Vec<Row> = all.iter().filter(|r| !r.0.size_at_most().1).map(|r| r.0.clone()).collect();
                     self.data()?.bigs_ahead(&unsure)?;
                 }
-                let most = |r: &Row| if by == By::Size { self.size(r) } else { Ok(few::popularity(r) as f64) };
+                if by == By::Area {
+                    let unsure: Vec<Row> = all.iter().filter(|r| self.area_told(&r.0).is_none()).map(|r| r.0.clone()).collect();
+                    self.data()?.bigs_ahead(&unsure)?;
+                }
+                let most = |r: &Row| match by {
+                    By::Size => self.size(r),
+                    By::Area => self.area_of(r).map(few::or_least),
+                    By::Popularity => Ok(few::popularity(r) as f64),
+                };
                 let mut all = all.into_par_iter().map(|(r, i)| Ok((most(&r)?, r, i))).collect::<Res<Vec<_>>>()?;
                 all.par_sort_by(|a, b| b.0.total_cmp(&a.0));
                 let of = all.iter().map(|a| each[a.2].1.clone()).collect();
@@ -578,6 +588,29 @@ impl Engine {
             }
         }
         Ok(crate::jsmath::round(tiledec::size_of(&r.tile, rec)))
+    }
+    /// area(shape), if it takes no reading (None: it does): of a huge shape, the area the build
+    /// measured, in whole m², or a line's 0. (Some(None): null, as there's no shape.)
+    pub fn area_told(&self, r: &Row) -> Option<Option<f64>> {
+        let rec = r.rec();
+        let Some(h) = &r.huge else {
+            let own = rec.g.as_ref().or(rec.o.as_ref()).and_then(any_of).map(|g| g.area());
+            return Some(own.or((rec.t == 0).then_some(0.0)));
+        };
+        if let Some(v) = r.tile.get(rec, "@size").and_then(|v| v.parse().ok()) {
+            return Some(Some(v));
+        }
+        if r.tile.get(rec, "@length").is_some() {
+            return Some(Some(0.0));
+        }
+        // (One a region's cut hasn't.)
+        h.is_empty().then_some(None)
+    }
+    pub fn area_of(&self, r: &Row) -> Res<Option<f64>> {
+        match self.area_told(r) {
+            Some(a) => Ok(a),
+            None => Ok(self.shape(r)?.and_then(|s| any_of(s.geom())).map(|g| g.area())),
+        }
     }
 }
 
@@ -865,7 +898,7 @@ impl crate::vtab::Table for Pois {
         }
         if let Some(by) = by {
             ii.orderByConsumed = 1;
-            ii.idxNum |= if by == By::Size { 1 } else { 2 };
+            ii.idxNum |= match by { By::Size => 1, By::Popularity => 2, By::Area => 3 };
         }
         let named = plan.contains('n');
         let k = 1.0 + plan.chars().filter(|c| !"nNlk".contains(*c)).count() as f64;
@@ -925,7 +958,7 @@ impl crate::vtab::Table for Pois {
         e.asks("pois", key_of(&each), !all && b.0.is_some(), place.as_deref(), reach.as_deref());
         c.asked = Asked::new(&each, !all && (b.0.is_some() || place.is_some() || reach.is_some()), "tags ->> 'amenity' = 'cafe'");
         c.limit = limit;
-        let by = [None, Some(By::Size), Some(By::Popularity)][(order & !TESTED) as usize];
+        let by = [None, Some(By::Size), Some(By::Popularity), Some(By::Area)][(order & !TESTED) as usize];
         read(e, c, each, by, limit, b.0, (place, reach), (id, name, has_name)).map_err(|err| c.advise(e, err))
     }
     fn next(self, e: &'static Engine, c: &mut Cursor) -> Res<()> {
@@ -1138,6 +1171,7 @@ impl Pois {
         match (*ii.aOrderBy).iColumn {
             3 => Some(By::Popularity),
             4 => Some(By::Size),
+            AREA => Some(By::Area),
             _ => None,
         }
     }
@@ -1187,6 +1221,7 @@ pub unsafe fn pois_column(e: &Engine, r: &Row, ctx: Ctx, col: c_int) -> Res<()> 
                 None => ffi::sqlite3_result_null(ctx),
             }
         }
+        AREA => number(ctx, e.area_of(r)?),
         9 | 10 => result_text(ctx, &links_json(r, col, None)),
         11 => result_text(ctx, &links_json(r, col, if rec.links.junctions.is_empty() { None } else { e.shape(r)? })),
         _ => ffi::sqlite3_result_null(ctx),

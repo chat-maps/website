@@ -62,6 +62,11 @@ pub struct Answer {
 }
 pub struct Sql(rusqlite::Connection, std::sync::Arc<dyn host::Host>, &'static table::Engine);
 
+/// Whether shapes are only handed back, but for what's asked of a hidden column instead (hidden.rs).
+fn only_given(sql: &str) -> bool {
+    tagsql::shapes_only_given(sql) || hidden::hidden(sql).is_some_and(|(s, _)| tagsql::shapes_only_given(&s))
+}
+
 impl Sql {
     pub fn open(host: std::sync::Arc<dyn host::Host>) -> Res<Sql> {
         let db = rusqlite::Connection::open_in_memory().map_err(|e| e.to_string())?;
@@ -135,7 +140,7 @@ impl Sql {
     /// query(), but a huge shape that's only handed back is its coarse outline, and said to be;
     /// and how far one may be from its shape, in metres.
     pub fn given(&self, sql: &str, params: &[(String, Value)]) -> Res<(Answer, f64)> {
-        self.2.givens.store(tagsql::shapes_only_given(sql), Relaxed);
+        self.2.givens.store(only_given(sql), Relaxed);
         let a = self.query(sql, params);
         self.2.givens.store(false, Relaxed);
         let mut a = a?;
@@ -197,12 +202,18 @@ impl Sql {
         };
         let columns: Vec<String> = named_by.as_ref().unwrap_or(&st).column_names().into_iter().map(String::from).collect();
         self.2.keys(Vec::new());
+        let mut ran = asked.clone();
         // (What it asks of tags and shapes, with no JSON between: hidden.rs. Its columns called as they were.)
         if let Some((sql, keys)) = hidden::hidden(&asked) {
             if let Some(quick) = self.0.prepare(&sql).ok().filter(|q| q.column_count() == columns.len()) {
                 self.2.keys(keys);
                 st = quick;
+                ran = sql;
             }
+        }
+        // (An area(shape) still to be told of a shape: a whole one, then.)
+        if self.2.givens.load(Relaxed) && ![&asked, &ran].into_iter().any(|s| tagsql::shapes_only_given(s)) {
+            self.2.givens.store(false, Relaxed);
         }
         // (Each given a value, by name: one that has none would be null, and find nothing.)
         let named: Vec<String> = (1..=st.parameter_count()).map(|i| st.parameter_name(i).unwrap_or("?").to_string()).collect();

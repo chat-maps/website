@@ -128,7 +128,7 @@ test("over budget: what it needs, and what to add to the query", async () => {
 });
 
 test("biggest and most popular first: for a limit, fewer bytes than them all, and the same rows", async () => {
-  for (const by of ["size_m2", "popularity"]) {
+  for (const by of ["size_m2", "popularity", "area(shape)"]) {
     const q = `select osm, ${by} from pois where tags ->> 'natural' = 'water' and ${ALL}`;
     const all = await fresh((s) => s.query(q, { budget: 100 })), top = await fresh((s) => s.query(`${q} order by ${by} desc limit 5`, { budget: 100 }));
     assert.equal(all.rows.length, 600);
@@ -148,6 +148,8 @@ test("no by-kind copy, and no ranks: the same order from the tiles, popularity 0
     assert.equal(all.length, 150);
     assert.deepEqual((await rows(s, `${q} order by size_m2 desc limit 9`)).map((r) => r[0]), all.map((r) => r[0]).sort((x, y) => y - x).slice(0, 9));
     assert.ok(all.every(([, p]) => !p));
+    const area = q.replace("size_m2, popularity", "area(shape)"), areas = (await rows(s, area)).map((r) => r[0]);
+    assert.deepEqual((await rows(s, `${area} order by area(shape) desc limit 9`)).map((r) => r[0]), areas.sort((x, y) => y - x).slice(0, 9));
     assert.equal((await rows(s, `${q} order by popularity desc limit 9`)).length, 9);
   } finally { await s.close(); plain.close(); }
 });
