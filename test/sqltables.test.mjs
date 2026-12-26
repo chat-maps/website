@@ -109,6 +109,20 @@ test("a count for each value of a tag: SQLite's, its rows counted here or there 
   }
 });
 
+test("a join by distance: SQLite's pairs, read by a circle or in a place (#1211); within() of a shape is an error (#1212)", async () => {
+  const of = (t) => `${t}.lon between -180 and 180 and ${t}.lat between -90 and 90 and ${t}.tags ->> 'amenity' is not null`;
+  for (const m of [0, 60, 900, 50000]) {
+    await same(`select a.osm, b.osm from pois a join pois b on dwithin(a.geom, b.geom, ${m}) where ${of("a")} and ${of("b")} order by 1, 2`);
+    await same(`select a.osm, b.osm from pois a, pois b where ${of("a")} and ${of("b")} and ${PLACE.replace("geom", "a.geom")} and ${PLACE.replace("geom", "b.geom")} and dwithin(b.geom, a.geom, ${m}) order by 1, 2`);
+    await same(`select a.osm from pois a where ${of("a")} and not exists (select 1 from pois b where ${of("b")} and b.osm <> a.osm and dwithin(a.geom, b.geom, ${m})) order by 1`, { some: m < 900 });
+  }
+  // (The first of those near each, in an order, with and without a place.)
+  for (const by of ["b.popularity desc", "b.size_m2 desc", "b.size_m2"]) for (const place of ["", ` and ${PLACE.replace("geom", "b.geom")}`]) {
+    await same(`select a.osm, (select ${by.split(" ")[0]} from pois b where ${of("b")}${place} and dwithin(a.geom, b.geom, 5000) order by ${by} limit 1) from pois a where ${of("a")} order by 1`);
+  }
+  await assert.rejects(rows(`select count(*) from pois where ${PLACE.replace("geom", "shape")} and ${BOX}`), /within\(geom, .*intersects\(shape, /);
+});
+
 test("errors say what to write (#1214)", async () => {
   for (const [q, said] of [
     ["select 1 from pois where amenity = 'cafe'", "no such column: amenity. A tag is written tags->>'amenity'"],
@@ -182,6 +196,21 @@ test("biggest and most popular first: as every row sorted", async () => {
     await same(`select ${by} from pois where ${cond} and ${BOX} order by ${by} desc limit ${n}`, { some: by === "size_m2" });
   }
   assert.deepEqual(await rows("select osm from pois where tags ->> 'natural' = 'water' order by size_m2 desc limit 1"), [["w9001"]]);
+});
+
+// (Of a huge shape the build's own, in whole m², #1208.)
+test("biggest first by area(shape): as each shape measured and sorted; a line's is 0, not its box's", async () => {
+  const near = (a, b, q) => {
+    assert.equal(a.length, b.length, q);
+    a.forEach((r, i) => assert.ok(r[0] === b[i][0] || Math.abs(r[0] - b[i][0]) <= 1 + b[i][0] * 1e-6, `${q}: ${r[0]}, not ${b[i][0]}`));
+  };
+  for (const cond of [`tags ->> 'natural' = 'water'`, `tags ->> 'amenity' in ('cafe', 'library')`, `tags ->> 'leisure' is not null`, `tags ->> 'highway' is not null`]) for (const n of [3, 25]) {
+    const q = (from, end) => `select area(shape) a from ${from} where ${cond} and ${BOX} ${end}`;
+    for (const end of [`order by area(shape) desc limit ${n}`, `order by a desc limit ${n}`, `and area(shape) > 500 order by a desc limit ${n}`, "order by a"]) near(await rows(q("pois", end)), await rows(COPIES + q("pois_copy", end)), q("pois", end));
+  }
+  assert.deepEqual(await rows("select osm from pois where tags ->> 'natural' = 'water' order by area(shape) desc limit 1"), [["w9001"]]);
+  const [[boxed, area]] = await rows(`select max(size_m2), max(area(shape)) from pois where tags ->> 'highway' = 'primary' and json_extract(shape, '$.type') = 'LineString' and ${BOX}`);
+  assert.ok(boxed > 0 && area === 0, `${boxed}, ${area}`);
 });
 
 test("a row's point, size, popularity and shape", async () => {

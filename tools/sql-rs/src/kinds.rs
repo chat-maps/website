@@ -77,7 +77,7 @@ impl Rd<'_> {
 impl Root {
     /// Whether every ref says the most its rows have.
     pub fn says(&self, by: By) -> bool {
-        match by { By::Size => self.said.most, By::Popularity => self.said.pop }
+        match by { By::Size | By::Area => self.said.most, By::Popularity => self.said.pop }
     }
     pub fn read(raw: &[u8]) -> Res<Root> {
         let mut r = Rd(raw);

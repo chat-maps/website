@@ -19,3 +19,12 @@ test("the downloads sit on the status line; Details, a line for each table read"
   assert.match(html, /<ul id="details" class="details" hidden>/);
   assert.match(js, /\$\("details"\)\.replaceChildren\(\.\.\.lines\.map\(\(l\) => el\("li", "", l\)\)\)/);
 });
+
+test("the map's popup: its × in sight, whatever's scrolled, and Escape closes it (#1222)", () => {
+  const css = readFileSync(new URL("../css/sql.css", import.meta.url), "utf8");
+  assert.match(css, /\.maplibregl-popup-close-button \{[^}]*[ ;]color: #6b7280/, "not the page's buttons' white");
+  assert.match(css, /\.pop-scroll \{[^}]*overflow: auto/);
+  assert.doesNotMatch(css, /\.maplibregl-popup-content[^{]*\{[^}]*overflow/, "the × doesn't scroll away");
+  assert.match(js, /setDOMContent\(scroll\)/);
+  assert.match(js, /e\.key === "Escape" && [^\n]*popup\?\.remove\(\)/);
+});

@@ -135,6 +135,12 @@ test("outlines: a huge shape only handed back is its outline, whose it is said; 
   assert.ok(whole.rows.length > 1);
   assert.deepEqual(some.coarse.map((c) => [c.osm, c.col, some.rows[c.row][1]]), [["w9001", k, "w9001"]]);
   some.rows.forEach((r, i) => assert.deepEqual(i === some.coarse[0].row ? r.with(k, whole.rows[i][k]) : r, whole.rows[i]));
+  // (Sorted by its area, or its area beside it: neither needs its shape, #1208.)
+  const biggest = await asked("select shape, osm from pois where tags ->> 'natural' = 'water' order by area(shape) desc limit 1");
+  assert.deepEqual([biggest.rows, biggest.coarse], [[[outline, "w9001"]], [{ row: 0, col: 0, osm: "w9001" }]]);
+  const beside = await asked("select shape, area(shape) from pois where osm = 'w9001'"), sure = (await reads("select area(shape || '') from pois where osm = 'w9001'")).rows[0][0];
+  assert.deepEqual([beside.rows[0][0], beside.coarse?.length], [outline, 1]);
+  assert.ok(sure > 1e6 && Math.abs(beside.rows[0][1] - sure) < 1 + sure * 1e-6, `${beside.rows[0][1]}, not ${sure}`);
   // (Two of them a row.)
   assert.deepEqual((await asked("select a.shape, 1, b.shape from pois a join pois b on b.osm = a.osm where a.osm = 'w9001'")).coarse, [{ row: 0, col: 0, osm: "w9001" }, { row: 0, col: 2, osm: "w9001" }]);
   for (const q of ["select area(shape), length(shape) from pois where osm = 'w9001'", "select collect(shape) from pois where osm = 'w9001'", "select shape from (select * from pois) where osm = 'w9001'", "select distinct shape from pois where osm = 'w9001'", "select shape s from pois where osm = 'w9001' order by length(s)"]) {
