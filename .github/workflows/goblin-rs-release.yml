@@ -4,7 +4,8 @@
 # (git rev-parse HEAD:tools/goblin-rs): a checkout whose goblin-rs is the same finds it,
 # whatever else changed. On the release goblin-rs-bin, as goblin-rs-TREE-ARCH.zst (Linux)
 # or goblin-rs-TREE-darwin-ARCH.zst (macOS), stripped, and its .sha256; the last 20 trees'
-# kept. On a pull request, built only: nothing uploaded.
+# kept. On a pull request, built only, and for Linux only (macOS runners are few and slow):
+# nothing uploaded.
 
 name: goblin-rs binaries
 
@@ -46,16 +47,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - runner: ubuntu-22.04
-            arch: x86_64
-          - runner: ubuntu-22.04-arm
-            arch: aarch64
-          - runner: macos-15
-            arch: darwin-aarch64
-          - runner: macos-15-intel
-            arch: darwin-x86_64
-    runs-on: ${{ matrix.runner }}
+        arch: ${{ fromJSON(github.event_name == 'pull_request' && '["x86_64", "aarch64"]' || '["x86_64", "aarch64", "darwin-aarch64", "darwin-x86_64"]') }}
+    runs-on: ${{ fromJSON('{"x86_64":"ubuntu-22.04", "aarch64":"ubuntu-22.04-arm", "darwin-aarch64":"macos-15", "darwin-x86_64":"macos-15-intel"}')[matrix.arch] }}
     steps:
       - uses: actions/checkout@v4
       - name: Rust

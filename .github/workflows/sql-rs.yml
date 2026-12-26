@@ -45,6 +45,23 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            tools/sql-rs/target
+          key: sql-rs-unit-${{ hashFiles('tools/sql-rs/Cargo.lock') }}
+          restore-keys: sql-rs-
+      - name: Its unit tests
+        run: cargo test --release --locked
+        working-directory: tools/sql-rs
+
   same:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -67,28 +84,37 @@ jobs:
           restore-keys: sql-rs-
       - run: cargo build --release --locked
         working-directory: tools/sql-rs
-      - name: Its unit tests
-        run: cargo test --release --locked
-        working-directory: tools/sql-rs
+      # (The same cut while the live build and what cuts it are the same.)
+      - uses: actions/cache@v4
+        id: cut
+        with:
+          path: out/cut
+          key: sql-rs-cut-${{ hashFiles('js/shared/live.js', 'tools/goblin/region.mjs', 'js/goblin/**') }}
       - name: The cut
+        if: ${{ !steps.cut.outputs.cache-hit }}
         run: node tools/goblin/region.mjs -80.62,43.35,-80.37,43.53 out/cut 2> cut.err || { tr '\r' '\n' < cut.err | tail -20; exit 1; }
-      - name: The engine before this
+      - name: The engine before this, and this one as WASM
         run: |
           git worktree add out/before HEAD^1
           node out/before/tools/sql-rs/engine.mjs wait
-      - name: The same answers as it, on the cut
+          node tools/sql-rs/engine.mjs wait || tools/sql-rs/wasm.sh
+      - name: The same answers as the one before, on the cut and live (by id); and as WASM (the SQL page's), on the cut
         run: |
-          bad=0
+          mkdir -p logs
+          compare() { node tools/sql-rs/compare.mjs out/before "$2" tools/sql-rs/$1.sql; }
+          wasm() { (cd tools/sql-rs; node wasm.mjs ../../out/cut ../../js/sqlwasm/furfle_sql.wasm $1.sql); }
+          # (Side by side; a job's name, its log's, is there once it passes.)
+          run() { "${@:2}" > "logs/$1" 2>&1 && touch "logs/$1.passed"; }
           for f in corpus geometry names junctions; do
-            node tools/sql-rs/compare.mjs out/before out/cut tools/sql-rs/$f.sql > $f.log 2>&1 || { bad=1; grep -A4 '✗' $f.log | cut -c1-600; }
-            echo "$f: $(tail -1 $f.log)"
+            run "before: $f" compare $f out/cut &
+            run "WASM: $f" wasm $f &
+          done
+          run "before, live: ids" compare ids live &
+          wait
+          bad=0
+          for l in logs/*; do
+            case $l in *.passed) continue;; esac
+            [ -e "$l.passed" ] || { bad=1; grep -A4 '✗' "$l" | cut -c1-600; }
+            echo "${l#logs/}: $(tail -1 "$l")"
           done
           exit $bad
-      - name: The same as WASM (the SQL page's), on the cut
-        run: |
-          tools/sql-rs/wasm.sh
-          cd tools/sql-rs
-          node wasm.mjs ../../out/cut ../../js/sqlwasm/furfle_sql.wasm corpus.sql geometry.sql names.sql junctions.sql
-      - name: And live, by id
-        run: node tools/sql-rs/compare.mjs out/before live tools/sql-rs/ids.sql | cut -c1-600
-        shell: bash

@@ -7,7 +7,10 @@
 # the first time. It's cached by that pointer, so it's downloaded again only
 # when a new index is published.
 #
-# The goblin tests build their fixtures with goblin-rs: built first (and cached). The SQL
+# The tests' files are run in four parts, side by side; "test" says whether all passed.
+#
+# The goblin tests build their fixtures with goblin-rs: goblin-rs-release.yml's, if main's
+# tools/goblin-rs is this one, else built here first. The SQL
 # tests need the SQL engine's WASM: sql-wasm-release.yml's, waited for if it's a new one.
 
 name: Tests
@@ -28,7 +31,11 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  test:
+  part:
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -48,7 +55,11 @@ jobs:
           path: out/places
           key: ${{ steps.places.outputs.file }}
       # The goblin tests build their fixtures with goblin-rs (test/goblin.helper.mjs, #491).
+      - name: goblin-rs, prebuilt if main has the same
+        id: prebuilt
+        run: if NO_BUILD=1 tools/goblin/fetch-goblin-rs.sh; then echo "yes=1" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/cache@v4
+        if: ${{ !steps.prebuilt.outputs.yes }}
         with:
           path: |
             ~/.cargo/registry
@@ -57,14 +68,17 @@ jobs:
           key: goblin-rs-test-${{ hashFiles('tools/goblin-rs/Cargo.lock') }}
           restore-keys: goblin-rs-
       - run: cargo build --release --locked
+        if: ${{ !steps.prebuilt.outputs.yes }}
         working-directory: tools/goblin-rs
       # (Not published: a pull request's merge with a main whose engine has changed too.)
       - name: The SQL engine
         run: node tools/sql-rs/engine.mjs wait || tools/sql-rs/wasm.sh
       - name: npm test
+        # (GOBLIN_RS: test/goblin.helper.mjs builds it with cargo otherwise.)
         run: |
           set -o pipefail
-          npm test 2>&1 | tee test.log
+          export GOBLIN_RS=$PWD/tools/goblin-rs/target/release/goblin-rs
+          node --test --test-shard=${{ matrix.part }}/4 test/*.test.mjs 2>&1 | tee test.log
       # Each failing test as an annotation, with the start of its error, so
       # it shows on the PR's checks without opening the log.
       - name: Failures
@@ -77,3 +91,12 @@ jobs:
               t=$(echo "$m" | sed 's/\\n.*//' | cut -c1-200)
               echo "::error title=${t}::$(echo "$m" | sed 's/%/%25/g; s/\\n/%0A/g')"
             done
+
+  test:
+    needs: part
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every part passed
+        run: test "${{ needs.part.result }}" = success
