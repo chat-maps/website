@@ -274,6 +274,8 @@ impl Area {
         self.meets(&[b[0] - w, b[1] - h, b[2] + w, b[3] + h])
     }
 }
+/// Lookups by id that have read this little of a cut's tiles: never worth its whole tile list.
+const LOOKED_FEW: u64 = 4 << 20;
 /// An area of more tiles than this is read from the by-kind copy; of more of the list's pieces
 /// than this, without listing them. (Of fewer: whichever's less to read.)
 const TILES_MOST: usize = 24;
@@ -524,7 +526,7 @@ impl Data {
     pub fn by_id(&self, t: u8, id: i64) -> Res<Option<Row>> {
         // (A region's cut without them, from before #1053: read whole, once. And one asked for so
         // many, a join's, that they've read as much as that would.)
-        if self.region.is_some() && (self.ids.iter().any(|i| i.is_none()) || self.looked.load(Relaxed) > *self.whole.get(|| {
+        if self.region.is_some() && (self.ids.iter().any(|i| i.is_none()) || self.looked.load(Relaxed) > LOOKED_FEW && self.looked.load(Relaxed) > *self.whole.get(|| {
             let anywhere = Area { bbox: self.had_of(ANYWHERE), outline: None, ring: false };
             Ok(self.tiles(&anywhere)?.iter().flat_map(|t| t.parts.iter().flatten()).map(|p| p.n).sum())
         })?) {

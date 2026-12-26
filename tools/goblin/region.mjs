@@ -16,10 +16,10 @@
 // only the outline of (index.json's region.left). Each range
 // it reads is written where it is in the build's file. The files are sparse: what isn't
 // read is a hole, no disk. region.json says which ranges each file has.
-// The cut's index.json is the build's, without the relation index (a query reads the tiles,
-// which say the same), and with `region`: the reader then cuts a query's box to it. Its by-kind
-// copy and head columns (#1057) are made here, by goblin-rs, of the cut's own (cutCopy,
-// cutColumns); without goblin-rs (--no-names --no-copy), it has neither.
+// The cut's index.json is the build's, with `region`: the reader then cuts a query's box to it. Its by-kind
+// copy, head columns (#1057) and files of where each OSM id is (#1053) are made here, by
+// goblin-rs, of the cut's own (cutCopy, cutColumns, cutIds); without goblin-rs (--no-names
+// --no-copy), it has none.
 // With them (js/shared/cut.js): a place index of the places whose box meets the box (places/:
 // data-places' regionIndex builds it from the published cell file, read by range), and of
 // the boundary file (boundaries/) the outlines the box meets (its own
