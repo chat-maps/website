@@ -1,0 +1,270 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+//! What a query asks of pois' tags and shape, asked of hidden columns instead (#1173, #1174): a
+//! tag's value and a shape's numbers as they are, with no JSON written and parsed for each row.
+//!   tags ->> 'key', json_extract(tags, '$.key')   as  (+_t0), of the keys returned
+//!   area(shape), hull(shape), …                    as  area(_shape_bin), …
+//!   json_extract(shape, '$.type')                  as  shape_type(_shape_bin)
+//! SQLite says which columns a query reads, not what for: hence by its text, and only where that
+//! tags or shape can be nothing but pois' own. Any other is left as it is.
+use crate::tagsql::{is_name, is_word, tag_value, tokens, unquote, Token, K};
+
+/// How many _t columns there are.
+pub const KEYS: usize = 8;
+/// (simplify() has its own, tagsql.rs.)
+/// The functions that take a shape in their first argument (FIRST), or in their first two.
+const FIRST: &[&str] = &["line_length", "road_length", "area", "centroid", "hull", "collect", "intersects"];
+const EITHER: &[&str] = &["distance", "dwithin"];
+/// What starts a clause after a from, and what may come after a table that's no alias of it.
+const CLAUSES: &[&str] = &["where", "group", "order", "limit", "having", "window", "returning"];
+const NO_ALIAS: &[&str] = &["where", "group", "order", "limit", "having", "window", "returning", "join", "inner", "left", "right", "full", "cross", "outer", "natural", "on", "using", "indexed", "not", "union", "except", "intersect"];
+/// What may come before a column that's read: anything else may be naming one.
+const BEFORE: &[&str] = &["select", "distinct", "all", "where", "on", "and", "or", "not", "when", "then", "else", "case", "having", "by", "in", "like", "glob", "between", "is", "limit", "offset", "escape", "from"];
+
+struct Source {
+    pois: bool,
+    name: String,
+}
+struct Query<'a> {
+    ks: Vec<Token<'a>>,
+    /// The bracket each token is in.
+    up: Vec<Option<usize>>,
+}
+fn bare(k: &Token) -> String {
+    if k.t == K::Ident { unquote(k.s) } else { k.s.to_string() }.to_lowercase()
+}
+fn op(k: Option<&Token>, s: &str) -> bool {
+    k.is_some_and(|k| k.t == K::Op && k.s == s)
+}
+impl Query<'_> {
+    /// The bracket of the select a token is in (None: it's in none), and the token, or the bracket
+    /// that it's in, straight in that.
+    fn select_of(&self, mut i: usize) -> (Option<usize>, usize) {
+        while let Some(p) = self.up[i] {
+            if is_word(self.ks.get(p + 1), &["select", "with", "values"]) {
+                return (Some(p), i);
+            }
+            i = p;
+        }
+        (None, i)
+    }
+    /// The tables of the from of a select, by the bracket it's in and a token straight in that
+    /// (of a union's, the one with it). None: not sure what they are.
+    fn sources(&self, bracket: Option<usize>, at: usize) -> Option<Vec<Source>> {
+        let ks = &self.ks;
+        let all: Vec<usize> = (bracket.map_or(0, |b| b + 1)..ks.len()).filter(|&i| self.up[i] == bracket).collect();
+        let me = all.iter().position(|&i| i == at)?;
+        let joins = |i: &usize| is_word(ks.get(*i), &["union", "except", "intersect"]);
+        let from = all[..me].iter().rposition(|i| joins(i)).map_or(0, |n| n + 1);
+        let to = all[me..].iter().position(|i| joins(i)).map_or(all.len(), |n| me + n);
+        let arm = &all[from..to];
+        // (is distinct from: not one.)
+        let Some(f) = (0..arm.len()).find(|&n| is_word(ks.get(arm[n]), &["from"]) && !(arm[n] > 0 && is_word(ks.get(arm[n] - 1), &["distinct"]))) else { return Some(Vec::new()) };
+        let end = (f + 1..arm.len()).find(|&n| is_word(ks.get(arm[n]), CLAUSES)).unwrap_or(arm.len());
+        let list = &arm[f + 1..end];
+        let mut out = Vec::new();
+        for n in 0..list.len() {
+            if n > 0 && !op(ks.get(list[n - 1]), ",") && !is_word(ks.get(list[n - 1]), &["join"]) {
+                continue;
+            }
+            // (A bracket: its ( and ) are straight in this, what's in it isn't.)
+            let mut next = n + 1;
+            let mut source = Source { pois: false, name: String::new() };
+            if op(ks.get(list[n]), "(") {
+                if !is_word(ks.get(list[n] + 1), &["select", "with", "values"]) {
+                    return None;
+                }
+                next = n + 2;
+            } else {
+                let k = &ks[list[n]];
+                if !is_name(Some(k)) {
+                    return None;
+                }
+                source = Source { pois: bare(k) == "pois", name: bare(k) };
+                if op(list.get(n + 1).map(|&i| &ks[i]), ".") {
+                    source = Source { pois: false, name: bare(ks.get(*list.get(n + 2)?)?) };
+                    next = n + 3;
+                } else if op(list.get(n + 1).map(|&i| &ks[i]), "(") {
+                    source.pois = false;
+                    next = n + 3;
+                }
+            }
+            let token = |n: usize| list.get(n).map(|&i| &ks[i]);
+            next += is_word(token(next), &["as"]) as usize;
+            if let Some(k) = token(next).filter(|k| (is_name(Some(k)) || k.t == K::Str) && !is_word(Some(k), NO_ALIAS)) {
+                source.name = if k.t == K::Str { unquote(k.s).to_lowercase() } else { bare(k) };
+            }
+            out.push(source);
+        }
+        Some(out)
+    }
+    /// Whether a column (its tokens: tags, or p.tags) is surely pois' own.
+    fn is_ours(&self, from: usize, to: usize) -> bool {
+        let (mut bracket, mut at) = self.select_of(from);
+        if from == to {
+            // (In its own select's. One that isn't may be another's, or a select's round it.)
+            return self.sources(bracket, at).is_some_and(|s| s.iter().any(|s| s.pois));
+        }
+        let name = bare(&self.ks[from]);
+        loop {
+            let Some(sources) = self.sources(bracket, at) else { return false };
+            let named: Vec<&Source> = sources.iter().filter(|s| s.name == name).collect();
+            if !named.is_empty() {
+                return named.len() == 1 && named[0].pois;
+            }
+            let Some(b) = bracket else { return false };
+            (bracket, at) = self.select_of(b);
+        }
+    }
+}
+
+/// The SQL with those of pois' (as above) of its hidden columns, and the keys its _t columns are
+/// of. None: there are none, or it's a query this can't be sure of.
+pub fn hidden(sql: &str) -> Option<(String, Vec<String>)> {
+    let ks = tokens(sql);
+    // (What it makes, a view say, is read again by another query, whose keys are others.)
+    if !is_word(ks.first(), &["select", "with", "values"]) {
+        return None;
+    }
+    let (mut up, mut open) = (Vec::with_capacity(ks.len()), Vec::new());
+    for (i, k) in ks.iter().enumerate() {
+        // (A bracket's ( and ) are in the one round it.)
+        if op(Some(k), ")") {
+            open.pop()?;
+        }
+        up.push(open.last().copied());
+        if op(Some(k), "(") {
+            open.push(i);
+        }
+    }
+    let q = Query { ks, up };
+    let ks = &q.ks;
+    let col = |k: Option<&Token>, name: &str| k.is_some_and(|k| matches!(k.t, K::Word | K::Ident) && bare(k) == name);
+    let odd = ks.iter().enumerate().any(|(i, k)| {
+        let (prev, next) = (i.checked_sub(1).map(|p| &ks[p]), ks.get(i + 1));
+        let reads = col(Some(k), "tags") || col(Some(k), "shape");
+        // (Columns joined by their names; one called by its expression's text.)
+        is_word(Some(k), &["natural"])
+            || k.t == K::Ident && (k.s.contains("->>") || k.s.contains('('))
+            // (Something else called pois.)
+            || col(Some(k), "pois") && (op(next, "(") || is_word(next, &["as"]) && (op(ks.get(i + 2), "(") || is_word(ks.get(i + 2), &["not", "materialized"])))
+            // (Something else called tags or shape: … as tags, … tags. Or using (tags).)
+            || reads && !prev.is_some_and(|p| p.t == K::Op && p.s != ")" || is_word(Some(p), BEFORE))
+            || reads && q.up[i].is_some_and(|b| b > 0 && is_word(ks.get(b - 1), &["using"]))
+    });
+    if odd {
+        return None;
+    }
+    let (mut out, mut from, mut i, mut keys) = (String::new(), 0, 0, Vec::<String>::new());
+    while i < ks.len() {
+        let prev = i.checked_sub(1).map(|p| &ks[p]);
+        let said = (|| {
+            // (By a tag's value. What binds as ->> does, or tighter, before it: another expression's. And
+            // a collation after it is its operands', which a column isn't.)
+            let tight = prev.is_some_and(|p| p.t == K::Op && ["||", "->", "->>", "-", "+", "~", "."].contains(&p.s));
+            if !tight && !op(ks.get(i), "(") {
+                if let Some(v) = tag_value(ks, i) {
+                    let key = v.key.filter(|k| !k.is_empty() && !k.starts_with(['@', '[']) && !k.contains(['"', '\\']))?;
+                    if is_word(ks.get(v.end), &["collate"]) || !q.is_ours(v.from, v.to) {
+                        return None;
+                    }
+                    let n = keys.iter().position(|k| *k == key).unwrap_or(keys.len());
+                    if n == KEYS {
+                        return None;
+                    }
+                    if n == keys.len() {
+                        keys.push(key);
+                    }
+                    // (+: a value, as ->>'s is, and no column that SQLite would hand pois a condition on.)
+                    return Some((ks[i].at, ks[v.end - 1].end, format!("(+{}_t{n})", &sql[ks[v.from].at..ks[v.to].at])));
+                }
+            }
+            if !col(ks.get(i), "shape") {
+                return None;
+            }
+            let start = if op(prev, ".") && i >= 2 && is_name(ks.get(i - 2)) { i - 2 } else { i };
+            let open = q.up[i].filter(|&b| b > 0 && ks[b - 1].t == K::Word)?;
+            let f = ks[open - 1].s.to_lowercase();
+            let (first, next) = (start == open + 1, ks.get(i + 1));
+            let whole = first && (op(next, ")") || op(next, ","));
+            let commas = (open + 1..start).filter(|&j| q.up[j] == Some(open) && op(ks.get(j), ",")).count();
+            let second = commas == 1 && op(ks.get(start - 1), ",") && (op(next, ")") || op(next, ","));
+            let of = &sql[ks[start].at..ks[i].at];
+            if whole && f == "json_extract" && ks.get(i + 2).is_some_and(|k| k.s == "'$.type'") && op(ks.get(i + 3), ")") && q.is_ours(start, i) {
+                return Some((ks[open - 1].at, ks[i + 3].end, format!("shape_type({of}_shape_bin)")));
+            }
+            // (An argument that's all there is before the next: of the two a distance is between.)
+            let takes = whole && (FIRST.contains(&&*f) || EITHER.contains(&&*f)) || second && EITHER.contains(&&*f);
+            (takes && q.is_ours(start, i)).then(|| (ks[start].at, ks[i].end, format!("{of}_shape_bin")))
+        })();
+        let Some((at, end, text)) = said else { i += 1; continue };
+        out += &sql[from..at];
+        out += &text;
+        from = end;
+        while i < ks.len() && ks[i].at < end {
+            i += 1;
+        }
+    }
+    (from > 0).then(|| (out + &sql[from..], keys))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_tags_value_and_a_shapes_numbers_are_asked_of_hidden_columns() {
+        for (q, to, keys) in [
+            ("select tags ->> 'a', count(*) from pois where lat > 1 group by tags ->> 'a'", "select (+_t0), count(*) from pois where lat > 1 group by (+_t0)", "a"),
+            ("select p.tags->>'$.\"addr:street\"' s, json_extract(tags, '$.b') from pois as P where p.tags ->> 'b' is null", "select (+p._t0) s, (+_t1) from pois as P where (+p._t1) is null", "addr:street b"),
+            ("select 1 from pois p where exists (select 1 from names n where n.name = p.tags ->> 'a')", "select 1 from pois p where exists (select 1 from names n where n.name = (+p._t0))", "a"),
+            ("with c as (select tags ->> 'a' k from pois where lat > 1) select k from c", "with c as (select (+_t0) k from pois where lat > 1) select k from c", "a"),
+            ("select 1 from pois where tags ->> 'a' is distinct from 'b'", "select 1 from pois where (+_t0) is distinct from 'b'", "a"),
+            ("select 1 from x union select tags ->> 'a' from pois", "select 1 from x union select (+_t0) from pois", "a"),
+            ("select 1 from (select 1) x join pois 'q' on q.tags ->> 'a' = x.a", "select 1 from (select 1) x join pois 'q' on (+q._t0) = x.a", "a"),
+            ("select sum(area(shape)), hull(collect(p.shape)) from pois p", "select sum(area(_shape_bin)), hull(collect(p._shape_bin)) from pois p", ""),
+            ("select JSON_EXTRACT(shape, '$.type'), intersects(shape, 'K') from pois", "select shape_type(_shape_bin), intersects(_shape_bin, 'K') from pois", ""),
+            ("select distance(a.shape, b.shape), dwithin(a.geom, b.shape, 5) from pois a, pois b", "select distance(a._shape_bin, b._shape_bin), dwithin(a.geom, b._shape_bin, 5) from pois a, pois b", ""),
+        ] {
+            assert_eq!(hidden(q), Some((to.into(), keys.split_whitespace().map(String::from).collect())), "{q}");
+        }
+    }
+    #[test]
+    fn any_other_is_left_as_it_is() {
+        for q in [
+            "select tags from pois",
+            "select shape from pois",
+            "create view v as select tags ->> 'a' from pois",
+            "explain select tags ->> 'a' from pois",
+            "select tags ->> 'a' from (select * from pois)",
+            "select c.tags ->> 'a' from (select * from pois) c, pois",
+            "with pois as (select 1 tags) select tags ->> 'a' from pois",
+            "with pois as materialized (select 1 tags) select tags ->> 'a' from pois",
+            "select tags ->> 'a' from junctions",
+            "select tags ->> 'a' from temp.pois",
+            "select tags ->> 'a' from (pois a join pois b)",
+            "select (select tags ->> 'a' from names) from pois",
+            "select (select p.tags ->> 'a' from names p) from pois p",
+            "select name tags from pois order by tags ->> 'a'",
+            "select upper(name) as tags from pois order by tags ->> 'a'",
+            "select tags ->> 'a' from pois natural join names",
+            "select tags ->> 'a' from pois a join pois b using (tags)",
+            "select \"tags ->> 'a'\" from (select tags ->> 'a' from pois)",
+            "select 'x' || tags ->> 'a' from pois",
+            "select -tags ->> 'a' from pois",
+            "select tags ->> 'a' collate nocase from pois",
+            "select tags ->> '@size' from pois",
+            "select tags ->> '$.a.b' from pois",
+            "select tags ->> '[0]' from pois",
+            "select tags ->> 5, tags ->> :k from pois",
+            "select tags -> 'a' from pois",
+            "select area(shape || ''), length(shape), max(shape), area((select shape from pois)) from pois",
+            "select distance(1, 2, shape), area(geom, shape) from pois",
+        ] {
+            assert_eq!(hidden(q), None, "{q}");
+        }
+        // (As many keys as there are columns; the rest as they were.)
+        let each = |n: usize| (0..n).map(|i| format!("tags ->> 'k{i}'")).collect::<Vec<_>>().join(", ");
+        let (sql, keys) = hidden(&format!("select {} from pois", each(KEYS + 2))).unwrap();
+        assert_eq!((keys.len(), sql.matches("->>").count()), (KEYS, 2));
+    }
+}
