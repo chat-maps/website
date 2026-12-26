@@ -49,7 +49,7 @@ select count(*) from pois where within(geom, 'r99999999999') and has_tag(tags, '
 
 select count(*) from pois where within(geom, 'n1') and has_tag(tags, 'amenity')
 
--- A boundary that doesn't close: no shape (#1090)
+-- A boundary that doesn't close: no shape, its point its geom (#1090)
 select osm, shape is null from pois where osm = 'r2234509'
 
 -- A node's popularity by its id alone: 0, as in a box

@@ -379,8 +379,8 @@ impl Engine {
                 }
             }
         }
-        // (A relation the build could make no shape of, as its members don't close: none. The JS
-        // engine gives what lines it finds in the tiles it read, which may be a few of them.)
+        // (A relation the build could make no shape of, as its members don't close: none, its
+        // point its geom, #1090.)
         let which = if rec.g.is_some() { Some(false) } else { rec.o.as_ref().map(|_| true) };
         Ok(which.map(|o| Shape::Row(r.clone(), o, std::marker::PhantomData)))
     }

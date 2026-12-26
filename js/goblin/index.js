@@ -17,7 +17,6 @@ import { KINDS_IN, KINDS_BITS, kindsFor, kindKeysFor, coveredBy, spansKeys } fro
 import { decodeTiles, decodePiece, pieceBox, blockBox } from "./tilesbin.js";
 import { headOf } from "./heads.js";
 import { partsOf, partAt, partIndex } from "./parts.js";
-import { relationShape, memberThemes } from "./assemble.js";
 import { decodeRelationsRoot, decodeTop, relationBlock, entryIn, tileOf } from "./relations.js";
 import { decodeTagsRoot, decodeTagsPage, decodeTagsList, decodeTagsTable, tagsChunk, tagsIn, hashOf } from "./tags.js";
 import { tileBounds, bboxFromBox } from "../gob/mercator.js";
@@ -1302,55 +1301,6 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   if (index.columns) colIndex().catch(() => {});
   if (hasKinds && kindTiles < Infinity) copyIndex().catch(() => {});
 
-  // Relations' shapes (#646), from their members in the tiles read: their ways' shapes,
-  // nodes' points, and member relations' members (a route_master's routes'), three levels.
-  // rels: [feature, record] each; their shapes set on the features.
-  const assemble = async (rels, tiles, reads, signal) => {
-    if (!rels.length || !tiles.length) return;
-    const got = new Map(); // "w123": a shape, "n1": a point, "r5": a relation's record
-    let ask = new Set(), themes = 0;
-    // (Only the tiles that meet a relation's box, which its members are in (a few metres
-    // more, for rounding), not all the query's: peaks in Canada, one of them a relation of
-    // two nodes, read its 6,673 tiles for them. One without a box: all.)
-    const boxes = [];
-    const near = (t) => { const b = byTip.get(t.tip).bbox; return boxes.some((x) => !x || intersects(b, x)); };
-    const want = (r) => { boxes.push(r.b ? widened(r.b, 5) : null); themes |= memberThemes(r.tags); for (const [t, id] of r.m || []) if (!got.has(t + id)) ask.add(t + id); };
-    for (const [, r] of rels) want(r);
-    for (let level = 0; level < 3 && ask.size; level++) {
-      const keys = ask;
-      ask = new Set();
-      const filter = (tags, type, id) => keys.has(type[0] + id);
-      const huge = [], around = tiles.filter(near);
-      let k = 0;
-      await Promise.all(Array.from({ length: Math.min(TILES_AT_ONCE, around.length) }, async () => {
-        while (k < around.length) {
-          const t = around[k++];
-          signal?.throwIfAborted();
-          // (Only the themes its members are likely in: #646.)
-          const tt = byTip.get(t.tip);
-          const { records } = await loadThemes(tt, themes, reads, filter);
-          const big = tt.big ? bigsOf(tt, (await loadHead(tt, reads)).head) : null;
-          for (const m of records) {
-            const key = m.t + m.id;
-            if (got.has(key)) continue;
-            if (m.t === "r") { got.set(key, m); want(m); }
-            else if (m.t === "n") got.set(key, m.p || m.g?.coordinates || null);
-            else {
-              // (Or its coarse outline, where a region's cut has that alone: #905.)
-              const b = !m.g && (big?.get(key)?.find((x) => x.kind === "g") || (LEFT.has(key) && big?.get(key)?.c));
-              if (b) huge.push([key, b]); else got.set(key, m.g || null);
-            }
-          }
-        }
-      }));
-      for (const [key, b] of huge) if (!got.get(key)) got.set(key, await loadBig(b, reads));
-    }
-    for (const [f, r] of rels) {
-      const { geometry, missing } = relationShape(r, (t, id) => got.get(t + id) || null);
-      if (geometry) f.geometry = geometry;
-      if (missing) f.properties["@missing"] = missing;
-    }
-  };
   return {
     // A query's features biggest first (#856), by size(f): pois' size_m2 (its
     // area), exact for each it gives. q: query's (a kind's: the by-kind copy's, whose refs
@@ -1443,11 +1393,6 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
         delete f.properties["@coarse"];
         setShape(f, got.g, got.o, r.p);
       }
-      // (Relations by the tiles of the query that kept them: their members read from those.)
-      const byTiles = new Map();
-      // (tiles null: not listed yet, that query's listed() says; #869.)
-      for (const [f, d] of todo) { const k = d.tiles || d.listed; if (k) { if (!byTiles.has(k)) byTiles.set(k, []); byTiles.get(k).push([f, d.r]); } }
-      for (const [k, rels] of byTiles) await assemble(rels, typeof k === "function" ? await k(reads) : k, reads, signal);
       for (const [f] of todo) { deferred.delete(f); delete f.properties["@later"]; }
       return { stats: { reads } };
     },
@@ -1750,7 +1695,6 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       const loaded = [...(fromCopy ? await fromCopy : []), ...fromTiles];
       tally();
       const seen = new Set();
-      const rels = []; // (#646: [feature, record] of relations whose shapes their members make)
       const out = [];
       const shapes = []; // [feature, the record, its huge shapes] to read
       const coarseOnes = []; // [feature, the record, its coarse outline] (byCoarse)
@@ -1798,16 +1742,16 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
           const f = tagsApart ? new Row(`${type}/${r.id}`, properties, r) : { type: "Feature", id: `${type}/${r.id}`, properties, geometry: null };
           const huge = big?.size ? big.get(r.t + r.id) : undefined;
           // Its own point ("@point"), where its shape may be one read for it after: its huge
-          // shapes', or its members' (#646, those in the tiles read, so near the box). Its
-          // point is then the same with its shape or without (the SQL page's lon and lat):
-          // its outline's label point, else the build's.
-          let assembled = r.t === "r" && r.m && !r.g && !r.o && !huge && wantShapes && !quick;
-          if ((huge || assembled) && (r.o || r.p || r.b)) properties["@point"] = !r.g && r.o && !huge?.some((b) => b.kind === "o") ? labelPoint(r.o) : r.p || [(r.b[0] + r.b[2]) / 2, (r.b[1] + r.b[3]) / 2];
+          // shapes'. Its point is then the same with its shape or without (the SQL page's lon
+          // and lat): its outline's label point, else the build's.
+          // (A relation the build made no shape of, its members not closing, #1090: its point, as
+          // the Rust engine has it, not lines put together from those in the tiles read.)
+          if (huge && (r.o || r.p || r.b)) properties["@point"] = !r.g && r.o && !huge?.some((b) => b.kind === "o") ? labelPoint(r.o) : r.p || [(r.b[0] + r.b[2]) / 2, (r.b[1] + r.b[3]) / 2];
           // (points: a feature whose point is outside the box isn't wanted, #779: not its huge
           // shapes, nor its members' read for its shape. Its outline or point, as without. The box
           // asked for, not cut to a region's: a river that reaches in, its point outside, has one.)
           const away = byPoints && properties["@point"] && !asked([properties["@point"][0], properties["@point"][1], properties["@point"][0], properties["@point"][1]]);
-          if (away) { assembled = false; stats.away = (stats.away || 0) + 1; }
+          if (away) stats.away = (stats.away || 0) + 1;
           if (huge && quick) { seen.delete(key); continue; } // (for the full answer)
           // (A huge shape a region's cut left out, its coarse outline missing the cut's box:
           // that outline, which is all there is.)
@@ -1826,9 +1770,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
             f.properties["@coarse"] = COARSE.metres;
           } else if (huge && later) { setShape(f, null, r.o, r.p); deferred.set(f, { r, huge }); f.properties["@later"] = 1; }
           else if (huge) shapes.push([f, r, huge]);
-          else setShape(f, r.g, r.o, r.p);
-          if (assembled && later) { deferred.set(f, { r, tiles: sure ? null : tiles, listed }); f.properties["@later"] = 1; }
-          else if (assembled) rels.push([f, r]);
+          else setShape(f, r.g, r.o, r.p || (r.b && [(r.b[0] + r.b[2]) / 2, (r.b[1] + r.b[3]) / 2]));
           out.push(f);
         }
       }
@@ -1865,13 +1807,6 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
           setShape(f, got.g, got.o, r.p);
         }
       }));
-      // (Their members are in the box's tiles: listed now, if they weren't.)
-      const inTiles = rels.length && sure ? await listed(stats.reads) : tiles;
-      if (rels.length && inTiles.length) {
-        await assemble(rels, inTiles, stats.reads, signal);
-        stats.assembled = rels.length;
-        tally();
-      }
       return { type: "FeatureCollection", features: out, stats };
     },
   };

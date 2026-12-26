@@ -68,7 +68,9 @@ export async function openSql({ cut = null, goblin = null, names = null, cache =
   const { port1, port2 } = new MessageChannel();
   const start = (file) => new Worker(new URL("worker.mjs", import.meta.url), { workerData: { module: new URL(file, engine).href, cut: dir, cache: dir || !(cache > 0) ? null : { file: cacheFile, site, limit: cache * 1048576, live: sure ? [...now, goblin, names] : null } } });
   const reader = start("reads.js"), db = start("db.js");
-  const close = () => Promise.all([reader.terminate(), db.terminate()]).then(() => {});
+  // (The engine compiled first, or failed: Node can crash if its worker's ended meanwhile.)
+  const compiled = new Promise((yes) => { db.once("message", yes); db.once("exit", yes); });
+  const close = async () => { await compiled; await Promise.all([reader.terminate(), db.terminate()]); };
   let fail;
   const failed = new Promise((_, no) => { fail = no; });
   failed.catch(() => {});
