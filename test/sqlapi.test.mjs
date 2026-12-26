@@ -10,8 +10,9 @@ import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { cutRegion, cutNames, folderFetch } from "../tools/goblin/region.mjs";
 import { openSql } from "../tools/sql/index.mjs";
+import { openEngine } from "../js/sqlwasm/engine.js";
 import { boxOf as gridBox } from "../js/goblin/tilesbin.js";
-import { goblin, goblinRs, cellFile, published } from "./goblin.helper.mjs";
+import { goblin, goblinRs, cellFile, published, served } from "./goblin.helper.mjs";
 
 const REGION = [-80.6, 43.3, -80.4, 43.5];
 const boxOf = ([w, s, e, n]) => JSON.stringify({ type: "Polygon", coordinates: [[[w, s], [e, s], [e, n], [w, n], [w, s]]] });
@@ -185,4 +186,27 @@ test("sql api: a live build in a format this checkout can't read: update it; one
     assert.match(await fails({}), /^the live data \(planet-3, planet-names-3\) is in a newer format than this checkout reads: update it/);
     assert.match(await fails({ goblin: "planet-3" }), /format goblin-99/);
   } finally { writeFileSync(index, was); }
+});
+
+test("sql api: a cut gone through some tiles at a time, asked again: the same rows, and then from memory", async () => {
+  // (Twelve tiles, more than are held at once.)
+  const tiles = Array.from({ length: 12 }, (_, i) => {
+    const bbox = gridBox(8, 68 + (i % 4), 92 + Math.floor(i / 4)), at = (n) => [bbox[0] + 0.1 + n * 0.01, bbox[1] + 0.1];
+    return { tip: i + 1, zoom: 8, bbox, records: [...Array(20).keys()].map((n) => ({ t: "n", id: i * 100 + n + 1, tags: { amenity: "cafe", name: `Café ${n}` }, p: at(n) })) };
+  });
+  const build = await served(tiles), whole = join(dir, "twelve");
+  try {
+    const all = [Math.min(...tiles.map((t) => t.bbox[0])), Math.min(...tiles.map((t) => t.bbox[1])), Math.max(...tiles.map((t) => t.bbox[2])), Math.max(...tiles.map((t) => t.bbox[3]))];
+    await cutRegion("base", all, whole, { fetch: await folderFetch(build.dir, "base"), places: null, boundaries: null });
+    // (The engine itself: what it asks for, before what reads.js has of it.)
+    const reads = [], wasm = new WebAssembly.Module(readFileSync(new URL("../js/sqlwasm/furfle_sql.wasm", import.meta.url)));
+    const sql = openEngine(wasm, (wants) => wants.map(([f, at, n]) => (reads.push(f), readFileSync(join(whole, f)).subarray(at ?? 0, n == null ? undefined : at + n))));
+    const q = "select osm, name, lon, lat from pois where tags ->> 'amenity' = 'cafe'", first = sql.query(q).rows;
+    assert.equal(first.length, 240);
+    assert.deepEqual(sql.query(q).rows, first);
+    reads.length = 0;
+    assert.deepEqual(sql.query(q).rows, first);
+    assert.deepEqual(sql.query("select count(*) from pois where tags ->> 'amenity' = 'cafe'").rows, [[240]]);
+    assert.deepEqual(reads, []);
+  } finally { build.close(); }
 });

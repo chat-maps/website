@@ -37,6 +37,9 @@ const NEEDS: &str = "pois needs a tag, a box or both: tags ->> 'amenity' = 'cafe
 /// (Tags, a box of points, within()'s place, intersects()'.)
 type Key = (Vec<Tag>, Option<[u64; 4]>, Option<String>, Option<String>);
 const CALLED_KEPT: usize = 4;
+/// The most rows of a Scan that the next query to ask the same keeps, and how many such are known.
+const SCAN_KEPT: usize = 200_000;
+const SCANNED_KEPT: usize = 64;
 const IDS_AT_ONCE: usize = 16;
 
 /// What a read of many rows was asked by, to say what would make it smaller.
@@ -121,8 +124,9 @@ pub struct Engine {
     given: Mutex<(HashMap<String, Arc<Place>>, usize)>,
     /// The last reads' rows: a join's inner table is asked the same again, a row at a time.
     kept: Lately<Key, Arc<Found>>,
-    /// What this query has gone through by a Scan, which keeps nothing: asked again, its rows are kept.
-    scanned: Mutex<Vec<Key>>,
+    /// What this query has gone through by a Scan, which keeps nothing: asked again, its rows are
+    /// kept. And what those before went through to the end, of few enough rows to keep (true).
+    scanned: Mutex<Vec<(Key, bool)>>,
     few: Lately<FewKey, Arc<Mutex<Few>>>,
     sorted: Lately<FewKey, Sorted>,
     names: Once<Names>,
@@ -149,7 +153,11 @@ impl Engine {
     }
     pub fn starts(&'static self, sql: &str) {
         let s = sql.to_lowercase();
-        self.scanned.lock().unwrap().clear();
+        let mut scanned = self.scanned.lock().unwrap();
+        scanned.retain(|k| k.1);
+        let old = scanned.len().saturating_sub(SCANNED_KEPT);
+        scanned.drain(..old);
+        drop(scanned);
         *self.log.lock().unwrap() = Log::default();
         self.limited.store(["limit", "exists"].iter().any(|w| s.contains(w)), Relaxed);
         // (The map's index read while SQLite takes the SQL, and beside a place's outline.)
@@ -284,17 +292,23 @@ impl Engine {
     }
 
     /// The first asking of what's too much to hold, or None.
-    fn scan(&self, tags: &[Tag], by: &Option<String>, bbox: Option<[f64; 4]>, place: &Option<String>) -> Res<Option<Scan>> {
+    fn scan(&self, tags: &[Tag], by: &Option<String>, bbox: Option<[f64; 4]>, place: &Option<String>) -> Res<Option<(Scan, Key)>> {
         let key: Key = (tags.to_vec(), bbox.map(|b| b.map(f64::to_bits)), place.clone(), None);
-        if self.kept.has(&key) || self.scanned.lock().unwrap().contains(&key) {
+        if self.kept.has(&key) || self.scanned.lock().unwrap().iter().any(|k| k.0 == key) {
             return Ok(None);
         }
         let (b, o) = self.within(bbox, place.as_deref())?;
         let scan = Scan::new(self.data()?, tags.to_vec(), by.clone(), Area { bbox: b, outline: o, ring: false }, b)?;
-        if scan.is_some() {
-            self.scanned.lock().unwrap().push(key);
+        Ok(scan.map(|s| {
+            self.scanned.lock().unwrap().push((key.clone(), false));
+            (s, key)
+        }))
+    }
+    /// A Scan at its end: of few enough rows, the next query to ask the same keeps them.
+    fn gone_through(&self, (scan, key): &(Scan, Key)) {
+        if scan.done() && scan.had <= SCAN_KEPT {
+            self.scanned.lock().unwrap().iter_mut().filter(|k| k.0 == *key).for_each(|k| k.1 = true);
         }
-        Ok(scan)
     }
     /// A read that may stop early (few.rs), or None. (The same asked again: as far as it had read.)
     fn few(&self, each: &[(Vec<Tag>, Option<String>)], bbox: Option<[f64; 4]>, place: &Option<String>, by: Option<By>, limit: Option<usize>) -> Res<Option<Arc<Mutex<Few>>>> {
@@ -574,7 +588,7 @@ pub struct Cursor {
     read: usize,
     i: usize,
     /// Or one gone through, not held.
-    scan: Option<Box<Scan>>,
+    scan: Option<Box<(Scan, Key)>>,
     /// Or one that may stop early, and whether it has a row at i.
     few: Option<Arc<Mutex<Few>>>,
     more: bool,
@@ -729,8 +743,8 @@ impl crate::vtab::Table for Pois {
     }
     fn next(self, e: &'static Engine, c: &mut Cursor) -> Res<()> {
         if let Some(s) = &mut c.scan {
-            s.step();
-            return s.settle(e).map_err(|err| c.advise(e, err));
+            s.0.step();
+            return s.0.settle(e).map(|_| e.gone_through(s)).map_err(|err| c.advise(e, err));
         }
         c.i += 1;
         if let Some(f) = &c.few {
@@ -745,17 +759,17 @@ impl crate::vtab::Table for Pois {
         if c.few.is_some() {
             return !c.more;
         }
-        c.scan.as_ref().map_or(c.read >= c.reads.len(), |s| s.done())
+        c.scan.as_ref().map_or(c.read >= c.reads.len(), |s| s.0.done())
     }
     fn rowid(self, c: &Cursor) -> i64 {
-        if let Some(s) = &c.scan {
+        if let Some((s, _)) = c.scan.as_deref() {
             return s.id().id * 4 + s.id().t as i64;
         }
         let of = |r: &Row| r.rec().id * 4 + r.rec().t as i64;
         c.few.as_ref().map_or_else(|| of(&c.reads[c.read].0[c.i]), |f| of(&f.lock().unwrap().rows[c.i].0))
     }
     unsafe fn column(self, e: &'static Engine, c: &mut Cursor, ctx: Ctx, col: c_int) -> Res<()> {
-        if let Some(s) = &mut c.scan {
+        if let Some((s, _)) = c.scan.as_deref_mut() {
             match col {
                 TAG => result_said(ctx, s.by.as_deref().unwrap_or("")),
                 OSM => result_text(ctx, &format!("{}{}", LETTER[s.id().t as usize], s.id().id)),
@@ -801,7 +815,8 @@ fn read(e: &'static Engine, c: &mut Cursor, each: Vec<(Vec<Tag>, Option<String>)
     }
     if let ([(tags, by)], None) = (&each[..], &reach) {
         if let Some(mut s) = e.scan(tags, by, bbox, &place)? {
-            s.settle(e)?;
+            s.0.settle(e)?;
+            e.gone_through(&s);
             c.scan = Some(Box::new(s));
             return Ok(());
         }
