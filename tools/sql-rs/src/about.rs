@@ -36,7 +36,6 @@ const COLUMNS: &[(&str, &str)] = &[
     ("a", "a street"),
     ("b", "the other"),
     ("osm_timestamp", "when OpenStreetMap was as it is here"),
-    ("region", "a cut's place; or a town's region"),
     ("cut_made", "when the cut was made"),
 ];
 pub const COMMANDS: &str = ".tables, .schema [table], .functions or .help";
