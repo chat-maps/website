@@ -82,3 +82,25 @@ test("a relation holding only part of a run doesn't shorten it (Les Combes, Châ
   assert.equal((await popupRows({ aerialway: "gondola", "aerialway:duration": "5:30", "aerialway:occupancy": "8" }, LIFTS)).duration, "5.5 min");
   assert.equal((await popupRows({ aerialway: "gondola", "aerialway:occupancy": "8" }, LIFTS)).seats, "8 per cabin");
 });
+
+test("measures worked out where a layer was read (#1145): the same, or worked out again", async () => {
+  const { measuresOf, presetMeasures } = await import("../js/shared/measure.js");
+  const { markSplits, takeSplits, clipToArea, boxPolygon } = await import("../js/shared/area.js");
+  const way = (id, name, coords) => ({ type: "Feature", properties: { "@type": "way", "@id": id, name }, geometry: { type: "LineString", coordinates: coords } });
+  const layer = () => [way(1, "Grand", [[1, 1], [3, 1]]), way(2, "Grand", [[3, 1], [12, 1]]), way(3, "Speed", [[1, 2], [3, 2]]), { type: "Feature", properties: { "@type": "way", "@id": 9 }, geometry: boxPolygon([4, 4, 5, 5]) }];
+  const area = [boxPolygon([0, 0, 10, 10])];
+  const clean = (fc) => fc.features.map((f) => [f.properties["@id"], f.properties._length ?? null, f.properties._area ?? null, f.properties._wholeLength ?? null]);
+  const want = clean(measure(joinPieces(clipToArea({ type: "FeatureCollection", features: layer() }, area))));
+  const sent = markSplits(layer(), area);
+  const pieces = sent.flatMap((f) => (f._split ? clipToArea({ features: [{ ...f, properties: { ...f.properties } }] }, area).features : [{ ...f, properties: { ...f.properties } }]));
+  joinPieces({ features: pieces });
+  const measures = measuresOf(pieces);
+  const page = structuredClone(sent);
+  takeSplits(page, area);
+  const fc = joinPieces(clipToArea({ type: "FeatureCollection", features: page, inArea: true }, area));
+  presetMeasures(fc, measures);
+  assert.deepEqual(clean(measure(fc)), want);
+  // Another shape for one (a coarse outline's whole one, in place): measured again.
+  fc.features[0].geometry = { type: "LineString", coordinates: [[1, 1], [2, 1]] };
+  assert.notDeepEqual(clean(measure(fc)), want);
+});
