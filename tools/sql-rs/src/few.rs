@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //! A read that may stop before its last row: a limit's, any rows it wants a few blocks or tiles
-//! at a time; or order by size_m2 (or popularity) desc's, the most first, by what the by-kind
+//! at a time; or order by size_m2 (area(shape), popularity) desc's, the most first, by what the by-kind
 //! copy's refs say is the most of any under each.
 //! It keeps the rows it has given: asked the same again, it gives those first.
 use crate::kinds::Ref;
@@ -15,6 +15,8 @@ use std::collections::VecDeque;
 pub enum By {
     Size,
     Popularity,
+    /// area(shape)'s: a size_m2 is never much less, so what's said of the most of those holds.
+    Area,
 }
 /// What's still to read: a ref of the copy's (its kinds: Few's), blocks by their numbers in the
 /// tag index, a tile, or all of it, as a read with no limit is.
@@ -165,7 +167,8 @@ impl Few {
                 let ask: Vec<usize> = (0..self.rated.len()).rev().take_while(|&i| self.rated[i].most >= least).filter(|&i| !self.rated[i].sure).collect();
                 d.bigs_ahead(&ask.iter().map(|&i| self.rated[i].row.clone()).collect::<Vec<_>>())?;
                 for i in ask {
-                    self.rated[i].most = e.size(&self.rated[i].row)?;
+                    let row = &self.rated[i].row;
+                    self.rated[i].most = if by == Some(By::Area) { or_least(e.area_of(row)?) } else { e.size(row)? };
                     self.rated[i].sure = true;
                 }
             }
@@ -193,6 +196,7 @@ impl Few {
                     if self.fits(&row) && self.seen.insert((row.rec().t, row.rec().id)) {
                         let (most, sure) = match by {
                             Some(By::Popularity) => (popularity(&row) as f64, true),
+                            Some(By::Area) => e.area_told(&row).map_or_else(|| (row.size_at_most().0, false), |a| (or_least(a), true)),
                             _ => row.size_at_most(),
                         };
                         self.rated.push(Rated { most, sure, row, way });
@@ -201,6 +205,10 @@ impl Few {
             }
         }
     }
+}
+/// (Null: after any number, as SQLite has it of the most first.)
+pub fn or_least(v: Option<f64>) -> f64 {
+    v.unwrap_or(f64::NEG_INFINITY)
 }
 pub fn popularity(r: &Row) -> i64 {
     r.tile.get(r.rec(), "@pop").and_then(|v| v.parse().ok()).unwrap_or(0)

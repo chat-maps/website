@@ -221,16 +221,16 @@ impl Index {
     }
 
     /// The place whose name is a letter or two from one that's none's: of those that begin as it
-    /// does, by the index's short lists (each a small read), or a cut's whole ones.
+    /// does, by the index's lists. (A short one has only the best known: so first, of the shortest
+    /// beginning that has none, all there are. Each is a small read.)
     pub fn near(&self, h: &dyn Host, text: &str) -> Res<Option<Place>> {
         // (Its name alone: Tornto, of Tornto, Ontario.)
         let name = normalize(text.split(',').next().unwrap_or(""));
         let c: Vec<char> = compact(&name).chars().collect();
-        for n in (2..c.len()).rev() {
-            let starts: String = c[..n].iter().collect();
-            if !h.local() && !self.summary.contains_key(&starts) {
-                continue;
-            }
+        let starts = |n: usize| c[..n].iter().collect::<String>();
+        let (short, whole): (Vec<usize>, Vec<usize>) = (2..c.len()).partition(|&n| self.summary.contains_key(&starts(n)));
+        for n in whole.into_iter().take(1).chain(short.into_iter().rev()) {
+            let starts = starts(n);
             let mut all: Vec<Place> = self.lookup(h, &starts)?.iter().filter_map(|l| Place::parse(l)).collect();
             all.sort_by(|a, b| b.q.total_cmp(&a.q));
             let names: Vec<String> = all.iter().map(|p| normalize(&p.name)).collect();
