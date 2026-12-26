@@ -1,5 +1,5 @@
 //! relations.bin (#685): the tile each relation is in, by its id, so the reader finds one
-//! anywhere on the planet with neither a tag nor a box: js/goblin/relations.js reads it.
+//! anywhere on the planet with neither a tag nor a box: tools/sql-rs/src/ids.rs reads it.
 //! themed writes it, from the relations its tiles hold.
 //!
 //! A relation is in a tile, its zoom, column and row, as one number, its code:
@@ -41,7 +41,7 @@ pub fn code(zoom: u32, col: i64, row: i64) -> u64 {
     zoom as u64 + 16 * (col as u64 + (row as u64) * (1u64 << zoom))
 }
 
-/// (zoom, column, row) of a code (js/goblin/relations.js tileOf).
+/// (zoom, column, row) of a code.
 #[cfg(test)]
 pub fn uncode(c: u64) -> (u32, i64, i64) {
     let zoom = (c % 16) as u32;

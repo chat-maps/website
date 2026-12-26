@@ -24,7 +24,7 @@ const records = [
   { t: "w", id: 12, tags: { natural: "water", water: "lake", name: "Line Lake" }, p: [-80.3, 43.4], b: [-80.31, 43.39, -80.29, 43.41], g: { type: "LineString", coordinates: [[-80.31, 43.39], [-80.29, 43.41]] } },
 ];
 
-test("goblin size: a huge shape's area in the packs and the copy, the same before its shape is read", async () => {
+test("goblin size: a huge shape's area in the packs and the copy, near its shape's", async () => {
   const dir = mkdtempSync(join(tmpdir(), "size-"));
   try {
     mkdirSync(join(dir, "src/tiles"), { recursive: true });
@@ -41,21 +41,17 @@ test("goblin size: a huge shape's area in the packs and the copy, the same befor
     const filter = filterFor(["rules", [{ natural: "water" }, { waterway: "river" }]]);
     for (const copy of [false, true]) {
       const g = await openGoblin("base", { fetch, kinds: copy ? 0 : Infinity, choose: !copy });
-      const r = await g.query({ bbox: [-81.5, 43, -80, 44], filter, points: true, shapes: true, later: true, tagsApart: true, copy });
+      const r = await g.query({ bbox: [-81.5, 43, -80, 44], filter });
       assert.equal(r.stats.reads.some(([label]) => /\|kb/.test(label)), copy, copy ? "read from the copy" : "from the packs alone");
-      const by = Object.fromEntries(r.features.map((f) => [f.tags.name, f]));
+      const by = Object.fromEntries(r.features.map((f) => [f.properties.name, f]));
       assert.deepEqual(Object.keys(by).sort(), ["Big Lake", "Line Lake", "Long River", "Pond"]);
-      const big = by["Big Lake"];
-      assert.ok(big.properties["@later"], "the lake's shape is read apart");
-      assert.ok(big.tags["@size"], `its area as a tag (${copy ? "the copy" : "the packs"})`);
-      assert.equal(by["Long River"].tags["@size"], undefined, "a line's: none");
-      assert.equal(by.Pond.tags["@size"], undefined, "a shape not huge: none, its own shape there");
-      const before = +big.tags["@size"];
-      await g.shapesFor([big, by["Long River"]]);
-      assert.equal(big.geometry.coordinates[0].length, 4001, "the whole shape, read");
-      assert.equal(+big.tags["@size"], before, "its area the same after");
+      const big = by["Big Lake"], size = +big.properties["@size"];
+      assert.ok(size, `its area as a tag (${copy ? "the copy" : "the packs"})`);
+      assert.equal(by["Long River"].properties["@size"], undefined, "a line's: none");
+      assert.equal(by.Pond.properties["@size"], undefined, "a shape not huge: none, its own shape there");
+      assert.equal(big.geometry.coordinates[0].length, 4001, "the whole shape");
       const real = geometryArea(big.geometry);
-      assert.ok(Math.abs(real - before) / real < 1e-4, `the shape's area, near enough (${before} vs ${real})`);
+      assert.ok(Math.abs(real - size) / real < 1e-4, `the shape's area, near enough (${size} vs ${real})`);
     }
   } finally {
     rmSync(dir, { recursive: true, force: true });

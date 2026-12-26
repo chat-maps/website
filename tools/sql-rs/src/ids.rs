@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-//! Which tile a relation, way or node is in, by its id (js/goblin/relations.js: relations.bin,
+//! Which tile a relation, way or node is in, by its id (tools/goblin-rs/src/relindex.rs: relations.bin,
 //! ways.bin, nodes.bin).
 use crate::Res;
 use serde::Deserialize;
