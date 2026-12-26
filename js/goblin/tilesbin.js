@@ -18,6 +18,11 @@ const r5 = (v) => Math.round(v * 1e5) / 1e5 + 0; // (+ 0: not -0)
 /** A tile's box, as index.json has it (goblin-rs). */
 export const boxOf = (zoom, col, row) => bboxFromBox(tileBounds(zoom, col, row)).map(r5);
 
+/** A tile's column and row, by its zoom and box. */
+export function cellOf(zoom, [w, s, e, n]) {
+  return zoom ? [columnFromX(xFromLon((w + e) / 2), zoom), rowFromY(yFromLat((s + n) / 2), zoom)] : [0, 0];
+}
+
 /** A block's box (#724, goblin-rs themed.rs blocks_box) in degrees, from its four bytes
  *  on its tile's scale: from a tile's width before it (1 each, 85 a tile) to two after; 0
  *  west or south and 255 east or north, unbounded. It holds its records' boxes. */
@@ -44,8 +49,7 @@ export function encodeTiles(tiles, themes) {
   for (const t of tiles) put(t.zoom);
   const at = [];
   const place = tiles.map((t) => {
-    const x = xFromLon((t.bbox[0] + t.bbox[2]) / 2), y = yFromLat((t.bbox[1] + t.bbox[3]) / 2);
-    const col = t.zoom ? columnFromX(x, t.zoom) : 0, row = t.zoom ? rowFromY(y, t.zoom) : 0;
+    const [col, row] = cellOf(t.zoom, t.bbox);
     const box = boxOf(t.zoom, col, row);
     if (box.some((v, i) => v !== t.bbox[i])) throw new Error(`tiles.bin: tile ${t.tip}'s box isn't its grid's: ${t.bbox} against ${box}`);
     return [col, row];
