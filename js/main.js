@@ -498,7 +498,7 @@ function renderMap() {
     else addLayer.call(map, layer, before);
   }
   for (const id of Object.keys(style.sources)) {
-    if (id.startsWith("u:") && !state.spec.layers.some((l) => id === "u:" + l.id || id === `u:${l.id}:labels` || id === `u:${l.id}:markers` || id === `u:${l.id}:corridors`)) {
+    if (id.startsWith("u:") && !state.spec.layers.some((l) => id === "u:" + l.id || id === `u:${l.id}:labels` || id === `u:${l.id}:markers` || id === `u:${l.id}:corridors` || id === `u:${l.id}:hover` || id === `u:${l.id}:hovermk`)) {
       map.removeSource(id);
       sentData.delete(id);
       thinned.delete(id.slice(2));
@@ -521,8 +521,9 @@ function drawLayers() {
     const bundled = l.style.routeColors && !l.style.colorBy && l.tags.type === "route";
     // (Only what the styles read: js/map/core/mapdata.js. featureAt finds the rest.)
     if (!bundled) thinLayer(l.id, raw);
-    if (bundled) sendData(src, forMap(bundledSource(raw)), { add: true });
-    else sendLayer(l.id, raw, { add: true });
+    if (bundled) sendData(src, drawnBundled.set(l.id, forMap(bundledSource(raw))).get(l.id), { add: true });
+    else { drawnBundled.delete(l.id); sendLayer(l.id, raw, { add: true }); }
+    hoverSources(l.id);
     const { color, width, dash, fill, visible, colorBy } = l.style;
     // Each route in its own OSM colour, where it has a valid one, or in its
     // class's colour, wider or on top as the class says (applyStyleFields).
@@ -594,7 +595,7 @@ function drawLayers() {
     }, labelsBefore);
     // The line under the mouse, drawn over the others (see highlight()).
     map.addLayer({
-      id: `u:${l.id}:hl`, type: "line", source: src, filter: ["==", ["get", "@id"], -1],
+      id: `u:${l.id}:hl`, type: "line", source: `u:${l.id}:hover`, filter: ["all", ["!=", ["get", "_outside"], true], ["!", ["match", ["geometry-type"], ["Point", "MultiPoint"], true, false]]],
       layout: { visibility: vis, "line-join": "round", "line-cap": "round" },
       paint: { "line-color": lineColor, "line-width": byZoom((f) => (widened ? ["+", lineWidthAt(f), 2.5] : width * f + 2.5)), ...offset },
     });
@@ -630,8 +631,9 @@ function drawLayers() {
     // The point (or small area's dot) under the mouse: bigger, with a white
     // halo, over the others (see highlight()).
     const hlDot = { "circle-color": pointColor, "circle-radius": byZoom((f) => width * f + 5), "circle-stroke-color": "#fff", "circle-stroke-width": 3 };
-    map.addLayer({ id: `u:${l.id}:hlpt`, type: "circle", source: src, filter: ["==", ["get", "@id"], -1], layout: { visibility: vis }, paint: hlDot });
-    map.addLayer({ id: `u:${l.id}:hlmk`, type: "circle", source: mk, filter: ["==", ["get", "_ref"], ""], layout: { visibility: vis }, paint: hlDot });
+    map.addLayer({ id: `u:${l.id}:hlpt`, type: "circle", source: `u:${l.id}:hover`, filter: ["match", ["geometry-type"], ["Point", "MultiPoint"], true, false], layout: { visibility: vis }, paint: hlDot });
+    map.addLayer({ id: `u:${l.id}:hlmk`, type: "circle", source: `u:${l.id}:hovermk`, filter: DOTTED, layout: { visibility: vis }, paint: hlDot });
+    drawnMarkers.set(l.id, mdata);
   }
   // The scrim and the area's outline go over the layers just drawn.
   for (const id of ["scrim", "area"]) if (map.getLayer(id)) map.moveLayer(id, labelsBefore);
@@ -777,47 +779,83 @@ function highlight(f) {
   if (key === highlighted) return;
   highlighted = key;
   if (set) {
-    const ref = ["concat", ["get", "@type"], "/", ["to-string", ["get", "@id"]]];
-    const among = ["in", ref, ["literal", set.refs]];
-    const isPt = ["match", ["geometry-type"], ["Point", "MultiPoint"], true, false];
-    return drawHighlight(set.base, { line: ["all", among, ["!", isPt], ["!=", ["get", "_outside"], true]], point: ["all", among, isPt], marker: ["in", ["get", "_ref"], ["literal", set.refs]] });
+    const refs = new Set(set.refs);
+    return drawHighlight(set.base, { pick: (p) => refs.has(`${p["@type"]}/${p["@id"]}`), marker: refs });
   }
   if (!target) return drawHighlight(null, {});
   const isPoint = target.layer.id.endsWith(":pt");
-  const same = joined
-    ? ["any", ...joined.trim().split(" ").map((k) => ["in", ` ${k} `, ["get", "_joined"]])]
-    : ["all", ["==", ["get", "@id"], target.properties["@id"]], ["==", ["get", "@type"], target.properties["@type"]]];
+  const groups = joined ? joined.trim().split(" ").map((k) => ` ${k} `) : null;
+  const id = target.properties["@id"], type = target.properties["@type"];
+  const same = groups ? (p) => typeof p._joined === "string" && groups.some((k) => p._joined.includes(k)) : (p) => p["@id"] === id && p["@type"] === type;
   drawHighlight(target.layer.id.replace(/:[a-z]+$/, ""), {
-    // Lines and areas: the line layer's highlight draws an area's outline too.
-    line: isPoint ? null : ["all", same, ["!=", ["get", "_outside"], true]],
-    point: isPoint ? same : null,
-    marker: !isPoint && !joined ? ["==", ["get", "_ref"], `${target.properties["@type"]}/${target.properties["@id"]}`] : null,
+    // Lines and areas (the line layer's highlight draws an area's outline too), or points.
+    pick: same, only: isPoint ? "point" : "line",
+    marker: !isPoint && !joined ? new Set([`${type}/${id}`]) : null,
   });
 }
 
-// Fades every layer but draws these of one (base: "u:L3") on top: lines
-// and areas' outlines, points, and small areas' dots (markers); each a
-// filter, or null for none. No base: nothing faded.
-function drawHighlight(base, { line = null, point = null, marker = null }) {
-  const none = ["==", ["get", "@id"], -1];
+// Fades every layer but draws these of one (base: "u:L3") on top: its features `pick`
+// takes (only its lines and areas' outlines, or only its points, if `only` says), and its
+// small areas' dots (marker: their refs). No base: nothing faded. Drawn from sources of
+// their own (hoverSources), not by filters on the layer's: a filter changed has MapLibre
+// make its tiles again, every feature of them (a France of rivers' on every hover, #1145),
+// and they queued up behind the mouse. And once a frame, however often it's asked.
+const drawnBundled = new Map(); // layer id -> its routes side by side, as drawn (bundle.js)
+const drawnMarkers = new Map(); // layer id -> its small areas' dots, as drawn
+const NO_FEATURES = { type: "FeatureCollection", features: [] };
+function hoverSources(lid) {
+  for (const id of [`u:${lid}:hover`, `u:${lid}:hovermk`]) {
+    if (map.getSource(id)) map.getSource(id).setData(NO_FEATURES); // (the layers made afresh: unhighlighted)
+    else map.addSource(id, { type: "geojson", data: NO_FEATURES });
+  }
+  hoverShown.delete(lid);
+  hoverDots.delete(lid);
+}
+const hoverShown = new Set(); // layer ids whose hover sources hold something
+const hoverDots = new Set(); // layer ids whose hover dots hold some
+let pendingHighlight = null;
+function drawHighlight(base, opts) {
+  const first = !pendingHighlight;
+  pendingHighlight = { base, opts };
+  if (first) requestAnimationFrame(() => { const { base, opts } = pendingHighlight; pendingHighlight = null; applyHighlight(base, opts); });
+}
+function applyHighlight(base, { pick = null, only = null, marker = null }) {
+  const lid = base?.slice(2);
+  for (const shown of [...hoverShown]) {
+    if (shown === lid) continue;
+    map.getSource(`u:${shown}:hover`)?.setData(NO_FEATURES);
+    if (hoverDots.delete(shown)) map.getSource(`u:${shown}:hovermk`)?.setData(NO_FEATURES);
+    hoverShown.delete(shown);
+  }
+  if (lid && map.getSource(`u:${lid}:hover`)) {
+    const isPt = (f) => /Point$/.test(f.geometry?.type || "");
+    const keep = (f) => f.properties && pick(f.properties) && (!only || (only === "point") === isPt(f));
+    const bundled = drawnBundled.get(lid);
+    const features = (bundled || state.data.get(lid) || NO_FEATURES).features.filter(keep);
+    map.getSource(`u:${lid}:hover`).setData(bundled ? { type: "FeatureCollection", features } : forMap({ features }));
+    const dots = marker ? (drawnMarkers.get(lid) || NO_FEATURES).features.filter((f) => marker.has(f.properties?._ref)) : [];
+    // (None, as before, not sent again: a layer of lines has no dots.)
+    if (dots.length || hoverDots.has(lid)) map.getSource(`u:${lid}:hovermk`)?.setData({ type: "FeatureCollection", features: dots });
+    if (dots.length) hoverDots.add(lid); else hoverDots.delete(lid);
+    hoverShown.add(lid);
+  }
   const fade = base ? FADED : 1;
+  // (At once, not over MapLibre's 300 ms: a fade is every frame of the map drawn again.)
+  const now = { duration: 0, delay: 0 };
+  const setOpacity = (id, prop, v) => { map.setPaintProperty(id, `${prop}-transition`, now); map.setPaintProperty(id, prop, v); };
   for (const id of map.getStyle().layers.map((l) => l.id)) {
     const m = /^(u:L\d+):([a-z]+)$/.exec(id);
     if (!m) continue;
     const [, owner, part] = m;
-    const mine = base && owner === base;
-    if (part === "line") map.setPaintProperty(id, "line-opacity", map.getLayer(`${owner}:corr`) ? routesOpacity(fade) : fade);
-    else if (part === "corr") map.setPaintProperty(id, "line-opacity", fade);
+    if (part === "line") setOpacity(id, "line-opacity", map.getLayer(`${owner}:corr`) ? routesOpacity(fade) : fade);
+    else if (part === "corr") setOpacity(id, "line-opacity", fade);
     // Faded from, and put back to, the opacity it was drawn with: read before
     // it's first faded, never after (else the faded one sticks).
-    else if (part === "fill") map.setPaintProperty(id, "fill-opacity", drawnOpacityOf(id, "fill-opacity") * fade);
+    else if (part === "fill") setOpacity(id, "fill-opacity", drawnOpacityOf(id, "fill-opacity") * fade);
     else if ((part === "pt" || part === "mk") && map.getLayer(id).type === "circle") {
-      map.setPaintProperty(id, "circle-opacity", drawnOpacityOf(id, "circle-opacity") * fade);
-      map.setPaintProperty(id, "circle-stroke-opacity", fade);
+      setOpacity(id, "circle-opacity", drawnOpacityOf(id, "circle-opacity") * fade);
+      setOpacity(id, "circle-stroke-opacity", fade);
     }
-    else if (part === "hl") map.setFilter(id, mine && line ? line : none);
-    else if (part === "hlpt") map.setFilter(id, mine && point ? point : none);
-    else if (part === "hlmk") map.setFilter(id, mine && marker ? ["all", marker, DOTTED] : ["==", ["get", "_ref"], ""]);
   }
 }
 
@@ -1434,7 +1472,10 @@ function endListHover() {
   showWalk(null);
 }
 // The walk from a pin, as a dashed line on the map ([lng, lat] points), or none.
+let walkShown = true; // (unknown at first: cleared the first time)
 function showWalk(line) {
+  if (!line && !walkShown) return; // (none, already: not sent again on every hover)
+  walkShown = !!line;
   map.getSource("walk")?.setData(line ? { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: line } } : NO_WALK);
 }
 
