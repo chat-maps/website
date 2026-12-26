@@ -228,14 +228,23 @@ pub struct Row {
 impl Row {
     pub fn of(tile: &Arc<Tile>, at: usize, bigs: &Bigs) -> Option<Row> {
         let r = tile.recs.get(at)?;
-        box_of(r)?;
-        let huge = bigs.get(&(r.t, r.id)).cloned();
-        let [x, y] = point_of(r, huge.as_deref()).map(|v| jsmath::round(v * 1e7) as i32);
-        Some(Row { tile: tile.clone(), at, x, y, huge })
+        let (x, y, _) = Row::place(r, bigs)?;
+        Some(Row { tile: tile.clone(), at, x, y, huge: bigs.get(&(r.t, r.id)).cloned() })
+    }
+    /// A record's point, as a row has it, and its box.
+    pub fn place(r: &Rec, bigs: &Bigs) -> Option<(i32, i32, [f64; 4])> {
+        let b = box_of(r)?;
+        let [x, y] = point_of(r, bigs.get(&(r.t, r.id)).map(|h| &**h)).map(|v| jsmath::round(v * 1e7) as i32);
+        Some((x, y, b))
+    }
+    /// Whether a place's box meets `bbox` and its point is in `points`.
+    pub fn placed(&(x, y, b): &(i32, i32, [f64; 4]), bbox: &[f64; 4], p: &[f64; 4]) -> bool {
+        let (x, y) = (x as f64 / 1e7, y as f64 / 1e7);
+        x >= p[0] && x <= p[2] && y >= p[1] && y <= p[3] && meets(&b, bbox)
     }
     /// Whether its own box meets `bbox` and its point is in `points`.
     pub fn fits(&self, bbox: &[f64; 4], points: &[f64; 4]) -> bool {
-        self.in_box(&ANYWHERE, points) && box_of(self.rec()).is_some_and(|b| meets(&b, bbox))
+        box_of(self.rec()).is_some_and(|b| Row::placed(&(self.x, self.y, b), bbox, points))
     }
     /// Its size_m2, and whether that's it: else at most it, its shape to be read to say.
     pub fn size_at_most(&self) -> (f64, bool) {
