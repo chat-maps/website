@@ -100,15 +100,27 @@ jobs:
           git worktree add out/before HEAD^1
           node out/before/tools/sql-rs/engine.mjs wait
           node tools/sql-rs/engine.mjs wait || tools/sql-rs/wasm.sh
+      # (So a change to the name index's format can be compared: names-10, #1152.)
+      - name: The cut with the name index of the builder before this
+        run: |
+          mkdir out/cut-before
+          ln -s "$PWD"/out/cut/* out/cut-before/
+          rm out/cut-before/names
+          node --input-type=module -e '
+            import { readFileSync } from "node:fs";
+            import { cutNames, findGoblinRs } from "./out/before/tools/goblin/region.mjs";
+            const { region } = JSON.parse(readFileSync("out/cut/index.json", "utf8"));
+            cutNames("out/cut-before", region.boxes || region.bbox, { qrank: "out/cut/qrank.csv", bin: await findGoblinRs() });
+            for (const c of ["cut-before", "cut"]) console.log(c, JSON.parse(readFileSync(`out/${c}/names/index.json`, "utf8")).format);'
       - name: The same answers as the one before, on the cut and live (by id); and as WASM (the SQL page's), on the cut
         run: |
           mkdir -p logs
-          compare() { node tools/sql-rs/compare.mjs out/before "$2" tools/sql-rs/$1.sql; }
+          compare() { node tools/sql-rs/compare.mjs out/before "$2" tools/sql-rs/$1.sql --its-cut="$3"; }
           wasm() { (cd tools/sql-rs; node wasm.mjs ../../out/cut ../../js/sqlwasm/furfle_sql.wasm $1.sql); }
           # (Side by side; a job's name, its log's, is there once it passes.)
           run() { "${@:2}" > "logs/$1" 2>&1 && touch "logs/$1.passed"; }
           for f in corpus geometry names junctions; do
-            run "before: $f" compare $f out/cut &
+            run "before: $f" compare $f out/cut out/cut-before &
             run "WASM: $f" wasm $f &
           done
           run "before, live: ids" compare ids live &

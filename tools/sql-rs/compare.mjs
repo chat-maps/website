@@ -2,7 +2,9 @@
 // Each query of corpus.sql through this checkout's engine (its furfle-sql) and another's, main's
 // say (its js/sqlwasm/, built or fetched by its tools/sql-rs/engine.mjs): the same rows, or
 // (both) an error.
-//   node tools/sql-rs/compare.mjs OTHER CUT|live [corpus.sql] [--time]
+//   node tools/sql-rs/compare.mjs OTHER CUT|live [corpus.sql] [--time] [--its-cut=CUT]
+// (--its-cut: the same cut for OTHER's engine, with a name index OTHER's builder made: one that
+// changes the index's format makes one it can't read.)
 // A change that means to answer a query differently says so in a comment over it, "-- differs:
 // why": then it may, till OTHER's own file has the comment too.
 import { existsSync, readFileSync } from "node:fs";
@@ -13,12 +15,13 @@ import { openSql } from "../sql/index.mjs";
 
 const here = (f) => fileURLToPath(new URL(f, import.meta.url));
 const args = process.argv.slice(2), time = args.includes("--time");
-const [other, cut, file = here("corpus.sql")] = args.filter((a) => a !== "--time");
+const [other, cut, file = here("corpus.sql")] = args.filter((a) => !a.startsWith("--"));
+const itsCut = args.find((a) => a.startsWith("--its-cut="))?.slice(10) || cut;
 const queriesOf = (file) => readFileSync(file, "utf8").split(/\n\s*\n/).map((q) => ({ q: q.replace(/^--.*\n?/gm, "").trim(), differs: /^-- differs: (.*)/m.exec(q)?.[1] })).filter((x) => x.q);
 const theirs = `${other}/tools/sql-rs/${basename(file)}`, known = new Set((existsSync(theirs) ? queriesOf(theirs) : []).filter((x) => x.differs).map((x) => x.q));
 const queries = queriesOf(file).map((x) => ({ ...x, differs: known.has(x.q) ? null : x.differs }));
 const live = cut === "live", BUDGET = 60; // (MB a query: more than a cut's few places need)
-const was = await openSql({ ...(!live && { cut }), cache: 0, engine: pathToFileURL(`${resolve(other)}/js/sqlwasm/`) });
+const was = await openSql({ ...(!live && { cut: itsCut }), cache: 0, engine: pathToFileURL(`${resolve(other)}/js/sqlwasm/`) });
 const line = ({ columns, rows }) => rows.map((r) => JSON.stringify(Object.fromEntries(columns.map((c, i) => [c, r[i]])), (_, v) => (typeof v === "bigint" ? String(v) : v)));
 let bad = 0;
 for (const { q, differs } of queries) {
