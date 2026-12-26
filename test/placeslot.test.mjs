@@ -125,3 +125,11 @@ test("reservoirs are one layer, whichever way they're tagged", async () => {
   await interpret({ catalog, spec, text: "add reservoirs", fetch: places });
   assert.deepEqual(spec.layers.map((l) => [l.tags, l.also]), [[{ natural: "water", water: "reservoir" }, [{ landuse: "reservoir" }]]]);
 });
+
+test("no place being typed: a colour after 'in' ('lakes in blue'), as the chat reads it", () => {
+  for (const t of ["lakes in blue", "parks in light green", "buses in Purple", "schools in #f00"]) assert.equal(placeSlot(t), null, t);
+  // Not a colour whole: a place still.
+  assert.equal(placeSlot("parks in red deer")?.typed, "red deer");
+  assert.equal(placeSlot("lakes in blu")?.typed, "blu");
+  assert.equal(placeSlot("zoom to orange")?.typed, "orange", "moving the map: a place");
+});
