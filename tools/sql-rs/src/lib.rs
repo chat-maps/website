@@ -24,8 +24,11 @@ pub mod hidden;
 pub mod hints;
 pub mod host;
 pub mod ids;
+pub mod about;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod cli;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod printed;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod live;
 #[cfg(target_arch = "wasm32")]
@@ -56,11 +59,29 @@ use rusqlite::types::Value;
 
 pub type Res<T> = Result<T, String>;
 
+#[derive(Default)]
 pub struct Answer {
     pub columns: Vec<String>,
     pub rows: Vec<Vec<Value>>,
     /// The shapes that are outlines: row, column, and whose ("r4039486").
     pub outlines: Vec<(usize, usize, String)>,
+}
+/// What takes a query's rows, as they come: its columns first, once SQLite has taken it (again,
+/// if a statement after it has any too: instead).
+pub trait Rows {
+    fn columns(&mut self, columns: &[String]);
+    /// False: no more are wanted.
+    fn row(&mut self, r: Vec<Value>) -> bool;
+}
+impl Rows for Answer {
+    fn columns(&mut self, columns: &[String]) {
+        self.columns = columns.to_vec();
+        self.rows.clear();
+    }
+    fn row(&mut self, r: Vec<Value>) -> bool {
+        self.rows.push(r);
+        true
+    }
 }
 pub struct Sql(rusqlite::Connection, std::sync::Arc<dyn host::Host>, &'static table::Engine);
 
@@ -112,34 +133,35 @@ impl Sql {
 
     /// The rows of the SQL's one statement that has any; the others, run in their order.
     pub fn query(&self, sql: &str, params: &[(String, Value)]) -> Res<Answer> {
-        self.answer(sql, params).map_err(|e| self.explained(sql, e))
+        let mut a = Answer::default();
+        self.each(sql, params, &mut a)?;
+        Ok(a)
     }
-    fn answer(&self, sql: &str, params: &[(String, Value)]) -> Res<Answer> {
+    /// query(), its rows handed over one at a time, none kept.
+    pub fn each(&self, sql: &str, params: &[(String, Value)], to: &mut dyn Rows) -> Res<()> {
+        self.answer(sql, params, to).map_err(|e| self.explained(sql, e))
+    }
+    fn answer(&self, sql: &str, params: &[(String, Value)], to: &mut dyn Rows) -> Res<()> {
         let n = tagsql::result_count(sql);
         if n > 1 {
             return Err(format!("one query at a time: this has {n} that give rows. To show them together, join them with union all (and a layer column, to tell them apart on the map)"));
         }
         self.2.starts(sql);
         // (A statement ends at a semicolon, but those inside a trigger's begin … end: not whole yet.)
-        let (mut from, mut last) = (0, None);
+        let (mut from, mut any) = (0, false);
         let ends: Vec<usize> = tagsql::tokens(sql).iter().filter(|t| t.t == tagsql::K::Op && t.s == ";").map(|t| t.end).chain([sql.len()]).collect();
         for (i, &end) in ends.iter().enumerate() {
             let one = &sql[from..end];
-            if tagsql::tokens(one).iter().all(|t| t.s == ";") && (last.is_some() || i + 1 < ends.len()) {
+            if tagsql::tokens(one).iter().all(|t| t.s == ";") && (any || i + 1 < ends.len()) {
                 continue;
             }
-            match self.one(one, params) {
+            match self.one(one, params, to, any) {
                 Err(e) if e == "incomplete input" && i + 1 < ends.len() => continue,
-                a => {
-                    let a = a?;
-                    if last.is_none() || !a.columns.is_empty() {
-                        last = Some(a);
-                    }
-                }
+                a => a?,
             }
-            from = end;
+            (from, any) = (end, true);
         }
-        last.ok_or_else(|| "SQL is empty or comment only".into())
+        if any { Ok(()) } else { Err("SQL is empty or comment only".into()) }
     }
 
     /// query(), but a huge shape that's only handed back is its coarse outline, and said to be;
@@ -165,7 +187,8 @@ impl Sql {
         Ok(Answer { columns: vec!["osm".into(), "shape".into()], rows, outlines: Vec::new() })
     }
 
-    fn one(&self, sql: &str, params: &[(String, Value)]) -> Res<Answer> {
+    /// One statement. (more: there's been another, so one that gives no rows says nothing.)
+    fn one(&self, sql: &str, params: &[(String, Value)], to: &mut dyn Rows, more: bool) -> Res<()> {
         let said = tagsql::not_null_as_said(sql);
         let sql = if said != sql && self.0.prepare(&said).is_ok() { &said } else { sql };
         // (In one place or another: a read of both, not one of each.)
@@ -177,17 +200,23 @@ impl Sql {
         let sum = tagsql::count_as_sum(sql).or_else(|| tagsql::counts_by_tags(sql)).filter(|s| self.0.prepare(s).is_ok());
         if let Some(sum) = sum {
             self.2.counts.store(true, Relaxed);
-            let a = self.asked_as(&sum, params);
+            // (All of it before any's handed over: it may be asked again as it was written.)
+            let mut a = Answer::default();
+            let r = self.asked_as(&sum, params, &mut a, false);
             self.2.counts.store(false, Relaxed);
-            match a {
-                Ok(a) => return Ok(Answer { columns: self.0.prepare(sql).map_err(|e| e.to_string())?.column_names().into_iter().map(String::from).collect(), ..a }),
+            match r {
+                Ok(()) => {
+                    to.columns(&self.0.prepare(sql).map_err(|e| e.to_string())?.column_names().into_iter().map(String::from).collect::<Vec<_>>());
+                    a.rows.into_iter().all(|r| to.row(r));
+                    return Ok(());
+                }
                 Err(e) if e != table::EACH => return Err(e),
                 Err(_) => self.2.starts(sql),
             }
         }
-        self.asked_as(sql, params)
+        self.asked_as(sql, params, to, more)
     }
-    fn asked_as(&self, sql: &str, params: &[(String, Value)]) -> Res<Answer> {
+    fn asked_as(&self, sql: &str, params: &[(String, Value)], to: &mut dyn Rows, more: bool) -> Res<()> {
         let said = |e: rusqlite::Error| {
             match e {
                 rusqlite::Error::SqliteFailure(_, Some(m)) => m,
@@ -238,11 +267,15 @@ impl Sql {
             return Err(format!("no value for {}", missing.join(", ")));
         }
         let n = columns.len();
-        let mut out = Vec::new();
+        if n > 0 || !more {
+            to.columns(&columns);
+        }
         let mut rows = st.raw_query();
         while let Some(r) = rows.next().map_err(said)? {
-            out.push((0..n).map(|i| r.get(i)).collect::<Result<_, _>>().map_err(said)?);
+            if !to.row((0..n).map(|i| r.get(i)).collect::<Result<_, _>>().map_err(said)?) {
+                break;
+            }
         }
-        Ok(Answer { columns, rows: out, outlines: Vec::new() })
+        Ok(())
     }
 }

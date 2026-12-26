@@ -66,6 +66,20 @@ fn geojson_by_a_shape_or_by_lon_and_lat() {
     assert!(err(&["--format=geojson", "select 1 a"]).starts_with("no shapes: "));
 }
 #[test]
+fn a_table_and_what_there_is() {
+    assert_eq!(out(&["--format", "table", "select 'n1' osm, 5 n union all select 'n234', 10"]), "osm    n\n────  ──\nn1     5\nn234  10\n");
+    assert!(out(&[".tables"]).contains("pois") && out(&[".schema", ]).contains("popularity") && out(&["--help"]).contains(".schema"));
+    assert_eq!(out(&[".schema", "pois"]), out(&[".schema pois"]));
+    assert_eq!(err(&[".schema", "poi"]), "no such table: poi. Did you mean pois?\n");
+    assert_eq!(err(&[".schema poi"]), "no such table: poi. Did you mean pois?\n");
+}
+/// (Rows are printed as they come: those before an error too.)
+#[test]
+fn an_error_partway() {
+    let (code, out, err) = run(&["select abs(column1) a from (values (1), (-9223372036854775807 - 1))"], "");
+    assert_eq!((code, out.as_str(), err.as_str()), (1, "a\r\n1\r\n", "integer overflow\n"));
+}
+#[test]
 fn a_query_from_stdin_and_a_line_of_its_own_on_stderr() {
     let (code, out, err) = run(&["-"], "select 1 a\nunion all select 2");
     assert_eq!((code, out.as_str()), (0, "a\r\n1\r\n2\r\n"));
@@ -90,7 +104,7 @@ fn errors_on_stderr_and_exit_1() {
     assert!(err(&[]).starts_with("usage: furfle-sql"));
     assert!(err(&["select 1", "select 2"]).starts_with("usage: furfle-sql"));
     assert!(err(&["--nope", "select 1"]).starts_with("--nope?"));
-    assert_eq!(err(&["--format", "xml", "select 1"]), "--format: csv, tsv, json or geojson, not xml\n");
+    assert_eq!(err(&["--format", "xml", "select 1"]), "--format: table, csv, tsv, json or geojson, not xml\n");
     assert_eq!(err(&["--budget", "x", "select 1"]), "--budget: a number of MB\n");
     assert!(err(&["--cut", "/no/such", "select 1"]).contains("not a region's cut"));
 }

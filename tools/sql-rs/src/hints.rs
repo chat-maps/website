@@ -4,25 +4,25 @@
 use crate::tagsql::{self, is_name, is_word, tokens, unquote, Token, K};
 use crate::Sql;
 
-/// The functions here beside SQLite's own, and how each is called.
-pub const FUNCTIONS: &[(&str, &str)] = &[
-    ("within", "within(geom, place)"),
-    ("around", "around(geom, metres)"),
-    ("outline", "outline(place)"),
-    ("osm_id", "osm_id(place)"),
-    ("has_tag", "has_tag(tags, 'key=value')"),
-    ("intersects", "intersects(shape, place or shape)"),
-    ("distance", "distance(a, b)"),
-    ("dwithin", "dwithin(a, b, metres)"),
-    ("line_length", "line_length(shape)"),
-    ("road_length", "road_length(collect(shape))"),
-    ("area", "area(shape)"),
-    ("centroid", "centroid(shape)"),
-    ("hull", "hull(shape)"),
-    ("simplify", "simplify(shape, metres)"),
-    ("collect", "collect(shape)"),
-    ("shape_type", "shape_type(shape)"),
-    ("osm_summary", "osm_summary(tags)"),
+/// The functions here beside SQLite's own, how each is called, and what it gives.
+pub const FUNCTIONS: &[(&str, &str, &str)] = &[
+    ("within", "within(geom, place)", "whether a point is in a place: 'Kitchener', 'r2062153', a circle or a shape"),
+    ("around", "around(geom, metres)", "a circle, for within()"),
+    ("outline", "outline(place)", "a place's outline"),
+    ("osm_id", "osm_id(place)", "a place's OSM id"),
+    ("has_tag", "has_tag(tags, 'key=value')", "whether it has a tag; 'key' for any value"),
+    ("intersects", "intersects(shape, place or shape)", "whether they touch"),
+    ("distance", "distance(a, b)", "metres between two points or shapes"),
+    ("dwithin", "dwithin(a, b, metres)", "whether they're that near"),
+    ("line_length", "line_length(shape)", "a line's metres"),
+    ("road_length", "road_length(collect(shape))", "the same, a divided road's two sides counted once"),
+    ("area", "area(shape)", "square metres"),
+    ("centroid", "centroid(shape)", "its middle, a point"),
+    ("hull", "hull(shape)", "the smallest convex shape round it"),
+    ("simplify", "simplify(shape, metres)", "without detail finer than that"),
+    ("collect", "collect(shape)", "a group's shapes as one"),
+    ("shape_type", "shape_type(shape)", "Point, LineString, Polygon, …"),
+    ("osm_summary", "osm_summary(tags)", "what it is, in a word: amenity=cafe"),
 ];
 pub const TABLES: &[&str] = &["pois", "junctions", "names", "addresses", "crossings", "nearest", "meta"];
 /// Columns, and functions, by what they're called elsewhere.
@@ -65,6 +65,14 @@ pub fn nearest<'a>(name: &str, of: impl IntoIterator<Item = &'a str>) -> Option<
     of.into_iter().filter_map(|o| Some((apart(&name, &plain(o), most)?, o))).min_by_key(|n| n.0).map(|n| n.1)
 }
 
+/// What's to be said of a name that's no table's.
+pub fn no_table(t: &str) -> String {
+    let plural = format!("{}s", t.to_lowercase());
+    match TABLES.iter().find(|x| **x == plural).copied().or_else(|| nearest(t, TABLES.iter().copied())) {
+        Some(t) => format!("Did you mean {t}?"),
+        None => format!("The tables are {} and {}", TABLES[..TABLES.len() - 1].join(", "), TABLES[TABLES.len() - 1]),
+    }
+}
 /// An OSM id as pois' osm says it, of one written another way.
 fn as_osm(s: &str) -> Option<String> {
     let l = s.trim().to_lowercase();
@@ -148,11 +156,7 @@ impl Sql {
             return nearest(name, known().filter(|_| has_tags)).map(|k| mean(&tag(k)));
         }
         if let Some(t) = e.strip_prefix("no such table: ") {
-            let plural = format!("{t}s");
-            return Some(match TABLES.iter().find(|x| **x == plural).copied().or_else(|| nearest(t, TABLES.iter().copied())) {
-                Some(t) => mean(t),
-                None => format!("The tables are {} and {}", TABLES[..TABLES.len() - 1].join(", "), TABLES[TABLES.len() - 1]),
-            });
+            return Some(no_table(t));
         }
         let usage = |f: &str| FUNCTIONS.iter().find(|x| x.0 == f).map(|x| x.1);
         if let Some(f) = e.strip_prefix("no such function: ") {
