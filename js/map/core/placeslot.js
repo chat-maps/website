@@ -11,6 +11,7 @@ import { parseRequest } from "./parse.js";
 import { tokenize } from "./catalog.js";
 import { normalize } from "../../shared/places.js";
 import { emptySpec } from "./spec.js";
+import { resolveColor } from "./colors.js";
 
 // Words that move the map, as js/map/core/interpret.js MOVE_TO reads them.
 const MOVE = String.raw`(?:(?:move|go|switch|change|jump|pan|fly|zoom|recent(?:er|re)|cent(?:er|re)|take\s+me|take\s+us|bring\s+me)(?:\s+(?:the\s+)?(?:map|area|view|it))?\s+(?:over\s+|back\s+)?(?:to|on)|goto|(?:a\s+|the\s+)?map\s+of|(?:set\s+|change\s+)?(?:the\s+)?area\s*(?:to|:|=))`;
@@ -43,6 +44,9 @@ export function placeSlot(text) {
   const typed = s.slice(at);
   // A name, not yet a sentence: two letters or more, a few words at most.
   if (typed.replace(/[^\p{L}\p{N}]/gu, "").length < 2 || typed.trim().split(/\s+/).length > 5 || /^\s/.test(typed)) return null;
+  // A colour, as the chat reads it ("lakes in blue", "parks in light green"): no place, or
+  // Enter would send Blue Springs. ("in red deer" is a place still: only a colour whole.)
+  if (kind === "in" && resolveColor(typed)) return null;
   return { start: at, typed, after: kind };
 }
 
