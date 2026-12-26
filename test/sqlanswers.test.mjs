@@ -89,6 +89,21 @@ test("a limit with no tag: a few tiles read, not all; each feature once; without
   assert.equal(new Set(await ids(wide, `${ALL} limit 7000`)).size, 7000);
 });
 
+// (SQLite says a limit only if it hands over every condition: #1128.)
+test("a limit beside a condition that's SQLite's own: a few read, not all; the same rows", async () => {
+  const q = `select osm from pois where ${ALL}`, size = async (q) => (await fresh((s) => s.query(q, { budget: 100 }))).bytes;
+  const all = new Set((await rows(wide, q)).flat()), whole = await size(q);
+  for (const cond of ["not tags is null", "length(tags) > 3", "(osm = 'w1' or length(osm) > 1)"]) {
+    const bytes = await size(`${q} and ${cond} limit 5`);
+    assert.ok(bytes < 0.6 * whole, `${cond}: ${bytes} bytes, of ${whole}`);
+    for (const [limit, n] of [["5", 5], ["5 offset 3", 5], ["100000", all.size], ["100000 offset 7", all.size - 7]]) {
+      const got = await ids(wide, `${ALL} and ${cond} limit ${limit}`);
+      assert.ok(got.length === n && new Set(got).size === n && got.every((o) => all.has(o)), `${cond} limit ${limit}: ${got.length}`);
+    }
+  }
+  assert.deepEqual(await ids(wide, `${ALL} and length(osm) > 99 limit 5`), []);
+});
+
 test("over budget: what it needs, and what to add to the query", async () => {
   const over = (q, want) => fresh((s) => assert.rejects(s.query(q, { budget: 0.05 }), (e) => {
     assert.match(e.message, /^over budget: this query needs at least [\d.]+ (kB|MB), over its 51 kB budget/);

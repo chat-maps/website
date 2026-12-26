@@ -129,6 +129,17 @@ pub fn result_count(sql: &str) -> usize {
     n
 }
 
+/// Whether it's one select of one table that a limit may end at any row: none sorted, grouped or
+/// counted, which take them all. (SQLite says a limit only where it hands over every condition too.)
+pub fn stops_early(sql: &str) -> bool {
+    let ks = tokens(sql);
+    let n = |ws: &[&str]| ks.iter().filter(|k| is_word(Some(k), ws)).count();
+    const ALL: &[&str] = &["join", "order", "group", "distinct", "over", "having", "union", "except", "intersect", "values"];
+    const TOTALS: &[&str] = &["avg", "count", "group_concat", "string_agg", "sum", "total", "median", "percentile", "percentile_cont", "percentile_disc", "json_group_array", "json_group_object", "jsonb_group_array", "jsonb_group_object", "min", "max", "collect"];
+    let total = ks.windows(2).any(|w| w[1].s == "(" && is_word(w.first(), TOTALS));
+    n(&["select"]) == 1 && n(&["limit"]) == 1 && n(ALL) == 0 && !total
+}
+
 /// The key ->> names, if a label: 'name', '$.name', '$."addr:street"'.
 fn key_of(s: &str) -> Option<String> {
     let s = unquote(s);
@@ -594,6 +605,23 @@ pub fn tag_tests_as_tag_col(sql: &str, places: bool) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_limit_ends_one_plain_select() {
+        for (q, stops) in [
+            ("select * from pois where not name is null limit 10", true),
+            ("SELECT osm, area(shape) FROM pois WHERE length(name) > 3 LIMIT 1 offset 2;", true),
+            ("select \"order\", count from pois where name = 'group by' limit 3 -- distinct", true),
+            ("select * from pois where not name is null", false),
+            ("select * from pois order by length(name) limit 10", false),
+            ("select count(*) from pois limit 10", false),
+            ("select distinct name from pois limit 10", false),
+            ("select a.osm from pois a join pois b on a.name = b.name limit 10", false),
+            ("select * from (select * from pois limit 10)", false),
+        ] {
+            assert_eq!(stops_early(q), stops, "{q}");
+        }
+    }
 
     #[test]
     fn a_hidden_column_is_of_its_own_select() {
