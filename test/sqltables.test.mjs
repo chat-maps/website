@@ -123,6 +123,18 @@ test("a join by distance: SQLite's pairs, read by a circle or in a place (#1211)
   await assert.rejects(rows(`select count(*) from pois where ${PLACE.replace("geom", "shape")} and ${BOX}`), /within\(geom, .*intersects\(shape, /);
 });
 
+test("errors say what to write (#1214)", async () => {
+  for (const [q, said] of [
+    ["select 1 from pois where amenity = 'cafe'", "no such column: amenity. A tag is written tags->>'amenity'"],
+    ["select 1 from pois p where p.amenty = 'cafe'", "no such column: p.amenty. Did you mean p.tags->>'amenity'?"],
+    ["select popularty from pois", "no such column: popularty. Did you mean popularity?"],
+    ["select amenity from names", "no such column: amenity"],
+    ["select 1 from poi", "no such table: poi. Did you mean pois?"],
+    ["select st_area(shape) from pois", "no such function: st_area. Did you mean area(shape)?"],
+    ["select within(geom) from pois", "wrong number of arguments to function within(). It's within(geom, place)"],
+  ]) await assert.rejects(rows(q), (e) => { assert.equal(e.message, said); return true; });
+});
+
 test("counts of names and of a tag's values, and distinct ones: as SQLite's of each row (#1218)", async () => {
   for (const q of [
     `select name, count(*) from pois where ${BOX} group by name order by 1`,

@@ -714,6 +714,15 @@ fn tag_tests(sql: &str, ks: &[Token], a: usize, b: usize) -> Option<Tests> {
     Some(Tests::Tags { col: col?, tags, many })
 }
 
+/// The tags that a where or an on asks pois or junctions for ("amenity=cafe", or "amenity=*").
+pub fn tags_asked(sql: &str) -> Vec<String> {
+    let ks = tokens(sql);
+    conditions(&ks).into_iter().filter(|(a, b, _)| a < b).filter_map(|(a, b, scope)| match tag_tests(sql, &ks, a, b)? {
+        Tests::Tags { col, tags, .. } if is_ours(&ks, a, scope, &col) => Some(tags),
+        _ => None,
+    }).flatten().collect()
+}
+
 /// The subqueries with an or of places among their conditions (within(geom, 'A') or within(geom, 'B')).
 fn place_ors(ks: &[Token], conds: &[(usize, usize, Option<usize>)]) -> HashSet<Option<usize>> {
     conds.iter().filter(|&&(a, b, _)| {

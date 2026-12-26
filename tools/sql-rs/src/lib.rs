@@ -21,6 +21,7 @@ mod square;
 pub mod tiledec;
 
 pub mod hidden;
+pub mod hints;
 pub mod host;
 pub mod ids;
 #[cfg(not(target_arch = "wasm32"))]
@@ -110,6 +111,9 @@ impl Sql {
 
     /// The rows of the SQL's one statement that has any; the others, run in their order.
     pub fn query(&self, sql: &str, params: &[(String, Value)]) -> Res<Answer> {
+        self.answer(sql, params).map_err(|e| self.explained(sql, e))
+    }
+    fn answer(&self, sql: &str, params: &[(String, Value)]) -> Res<Answer> {
         let n = tagsql::result_count(sql);
         if n > 1 {
             return Err(format!("one query at a time: this has {n} that give rows. To show them together, join them with union all (and a layer column, to tell them apart on the map)"));
