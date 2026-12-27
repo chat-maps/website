@@ -5,6 +5,7 @@
 // junctions) is told anew, and its strings and tag sets are numbered without those gone.
 
 use crate::codec::Writer;
+use crate::meta::put;
 
 const KEYSETS: u8 = 1;
 const WATER: u8 = 4;
@@ -91,6 +92,70 @@ fn geom(shape: &mut Rd, coords: &mut Rd, at: &mut [i64; 2], first: &mut Option<[
 fn renumber(used: &[bool]) -> Vec<u64> {
     let mut n = 0;
     used.iter().map(|&u| { n += u as u64; n.wrapping_sub(1) }).collect()
+}
+
+/// What a cut leaves after a trimmed piece's frame, in the skippable one that keeps it as long:
+/// which of the build's records it kept, as those are what its metadata (meta.rs) is of. SAID,
+/// how many there were, then how many kept, how many not, and so on. (Varints.)
+const SAID: u8 = 1;
+/// A skippable frame's first bytes, and its header's length.
+pub const SKIPPED: [u8; 4] = 0x184D_2A50u32.to_le_bytes();
+pub const HEADER: usize = 8;
+/// Which of a piece's records a cut kept.
+#[derive(Debug, PartialEq)]
+pub enum Kept {
+    /// Not trimmed: all.
+    All,
+    /// Whether it did, for each the build has there.
+    Some(Vec<bool>),
+    /// Trimmed, by a furfle that didn't say.
+    Unsaid,
+}
+pub fn said(kept: &[bool]) -> Vec<u8> {
+    let mut out = vec![SAID];
+    put(&mut out, kept.len() as u64);
+    let (mut now, mut n) = (true, 0);
+    for &k in kept {
+        if k != now {
+            put(&mut out, n);
+            (now, n) = (k, 0);
+        }
+        n += 1;
+    }
+    put(&mut out, n);
+    out
+}
+/// Of a piece, as it's packed.
+pub fn kept(piece: &[u8]) -> Kept {
+    let own = zstd::zstd_safe::find_frame_compressed_size(piece).unwrap_or(piece.len());
+    if piece.get(own..own + 4) != Some(&SKIPPED[..]) {
+        return Kept::All;
+    }
+    let read = || {
+        let b = piece.get(own + HEADER..)?;
+        let (first, mut b) = b.split_first()?;
+        let mut next = || {
+            let (mut v, mut s) = (0u64, 0);
+            loop {
+                let (&c, rest) = b.split_first()?;
+                b = rest;
+                v |= ((c & 127) as u64) << s;
+                s += 7;
+                if c < 128 { return Some(v) }
+                if s > 56 { return None }
+            }
+        };
+        let n = (*first == SAID).then(&mut next)?? as usize;
+        let (mut out, mut now) = (Vec::new(), true);
+        while out.len() < n {
+            let run = next()? as usize;
+            if out.len() + run > n { return None }
+            out.resize(out.len() + run, now);
+            now = !now;
+        }
+        Some(out)
+    };
+    read().map_or(Kept::Unsaid, Kept::Some)
 }
 
 /// The piece (unpacked) with only the records whose place in it `keep` says.
@@ -327,5 +392,33 @@ mod tests {
             assert_eq!(said(&got), said(&want));
         }
         assert_eq!(crate::tiledec::decode(&super::trim(&whole, |_| false), &|_, _| true).recs.len(), 0);
+    }
+
+    #[test]
+    fn what_was_kept_is_said_after_it() {
+        use super::{kept, said, Kept, HEADER, SKIPPED};
+        let own = zstd::bulk::compress(b"a piece", 6).unwrap();
+        assert_eq!(kept(&own), Kept::All);
+        let with = |say: &[u8], room: usize| {
+            let mut b = own.clone();
+            b.extend_from_slice(&SKIPPED);
+            b.extend_from_slice(&(room as u32).to_le_bytes());
+            b.extend_from_slice(say);
+            b.resize(own.len() + HEADER + room, 0);
+            b
+        };
+        for bits in [0u32, 1, 0b1011, 0xffff, 0xfffe, 0x5555_5555] {
+            let k: Vec<bool> = (0..300).map(|i| bits >> (i / 7 % 32) & 1 == 1).collect();
+            for room in [0, 5, 4000] {
+                let say = said(&k);
+                let b = with(&say, say.len() + room);
+                assert_eq!(kept(&b), Kept::Some(k.clone()));
+                assert_eq!(zstd::decode_all(&b[..]).unwrap(), b"a piece");
+            }
+        }
+        // (An older furfle's: a hole. And one cut short.)
+        assert_eq!(kept(&with(&[], 0)), Kept::Unsaid);
+        assert_eq!(kept(&with(&[], 50)), Kept::Unsaid);
+        assert_eq!(kept(&with(&said(&[true, false])[..3], 3)), Kept::Unsaid);
     }
 }

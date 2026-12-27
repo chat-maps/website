@@ -25,14 +25,23 @@ function furfle() {
 
 /** A build of these tiles ([{ tip, zoom, bbox, records }], each box a tile's own: tilesbin.js's
  *  boxOf) in dir/out, as one's published. kinds: with the by-kind copy (its settings, if any);
- *  columns: with head columns; block: how many bytes a tile's blocks are. */
-export async function built(dir, tiles, { kinds = null, columns = false, block = null } = {}) {
+ *  columns: with head columns; block: how many bytes a tile's blocks are; edits: its records' last
+ *  edits, { at: the data's time, of: [["n1", version, time], …] }. */
+export async function built(dir, tiles, { kinds = null, columns = false, block = null, edits = null } = {}) {
   const out = join(dir, "out"), src = join(dir, "src");
   mkdirSync(join(src, "tiles"), { recursive: true });
   for (const t of tiles) writeFileSync(join(src, `tiles/${t.tip}.json.gz`), gzipSync(JSON.stringify(t.records)));
-  writeFileSync(join(src, "index.json"), JSON.stringify({ source: { guid: "g" }, tiles: tiles.map(({ records, ...t }) => ({ ...t, features: records.length })) }));
-  goblin(["themed", src, out], { env: { ...process.env, JOBS: "1", ...(block && { BLOCK: String(block) }) }, stdio: "ignore" });
-  if (kinds) goblin(["kinds", src, out], { env: { ...process.env, ...kinds }, stdio: "ignore" });
+  // (The table of them, as an overlay's made of OSM's diffs.)
+  const table = join(dir, "edits.bin");
+  if (edits) {
+    const type = { n: "node", w: "way", r: "relation" };
+    writeFileSync(join(dir, "edits.osc"), `<osmChange><modify>${edits.of.map(([osm, version, time]) => `<${type[osm[0]]} id="${osm.slice(1)}" version="${version}" timestamp="${time}"/>`).join("")}</modify></osmChange>`);
+    goblin(["edits", "overlay", table, join(dir, "edits.osc")], { stdio: "ignore" });
+  }
+  const env = { ...process.env, ...(edits && { EDITS: table }) };
+  writeFileSync(join(src, "index.json"), JSON.stringify({ source: { guid: "g", ...(edits && { timestamp: edits.at }) }, tiles: tiles.map(({ records, ...t }) => ({ ...t, features: records.length })) }));
+  goblin(["themed", src, out], { env: { ...env, JOBS: "1", ...(block && { BLOCK: String(block) }) }, stdio: "ignore" });
+  if (kinds) goblin(["kinds", src, out], { env: { ...env, ...kinds }, stdio: "ignore" });
   if (columns) goblin(["columns", out, out], { stdio: "ignore" });
   await published(out);
   return out;
@@ -82,6 +91,12 @@ export async function cutter(out, { names = null, places = [], outline = null, a
     },
     close() { server.closeAllConnections(); server.close(); },
   };
+}
+
+/** What a cut's asked, in SQL (furfle sql --cut): its rows. */
+export async function ask(folder, sql) {
+  const { stdout } = await promisify(execFile)(furfle(), ["sql", "--cut", folder, "--format", "json", sql], { maxBuffer: 1 << 28 });
+  return stdout.split("\n").filter(Boolean).map((l) => JSON.parse(l));
 }
 
 /** A name index in a folder, open. */

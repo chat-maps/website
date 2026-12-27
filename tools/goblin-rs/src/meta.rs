@@ -84,6 +84,11 @@ pub struct Block {
 }
 #[cfg(not(feature = "one-query"))]
 pub fn block(found: &[Option<Entry>], from: i64, c: &mut Counts) -> Block {
+    block_at(LEVEL, found, from, c)
+}
+#[cfg(not(feature = "one-query"))]
+/// The same, packed at this level.
+pub fn block_at(level: i32, found: &[Option<Entry>], from: i64, c: &mut Counts) -> Block {
     let (mut raw, mut newest, mut oldest, mut any) = (Vec::new(), 0u64, u64::MAX, false);
     for x in found {
         c.records += 1;
@@ -105,8 +110,14 @@ pub fn block(found: &[Option<Entry>], from: i64, c: &mut Counts) -> Block {
         }
     }
     // (A context per thread, kept: a new one at level 19 each time costs more than the block.)
-    thread_local!(static Z: std::cell::RefCell<Option<zstd::bulk::Compressor<'static>>> = const { std::cell::RefCell::new(None) });
-    let frame = if any { Z.with(|z| z.borrow_mut().get_or_insert_with(|| zstd::bulk::Compressor::new(LEVEL).unwrap()).compress(&raw).unwrap()) } else { Vec::new() };
+    thread_local!(static Z: std::cell::RefCell<Option<(i32, zstd::bulk::Compressor<'static>)>> = const { std::cell::RefCell::new(None) });
+    let frame = if any { Z.with(|z| {
+        let mut z = z.borrow_mut();
+        if z.as_ref().is_none_or(|z| z.0 != level) {
+            *z = Some((level, zstd::bulk::Compressor::new(level).unwrap()));
+        }
+        z.as_mut().unwrap().1.compress(&raw).unwrap()
+    }) } else { Vec::new() };
     Block { frame, newest, oldest: if any { oldest } else { 0 } }
 }
 #[cfg(not(feature = "one-query"))]

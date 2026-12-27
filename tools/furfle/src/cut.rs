@@ -381,12 +381,26 @@ fn cut(o: Options) -> Res<()> {
     std::fs::write(out.join("places/latest.json"), pointer.to_string()).map_err(fail)?;
     let outlines = outlines::keep(&to, &|b| region.meets(b), &|done, total| progress("outlines", done, total))?;
 
-    // What's made here of its own tiles: the by-kind copy, then index.json, which the rest read.
+    // What's made here of its own tiles: where its features are by their ids, and their metadata,
+    // which the by-kind copy's is made from; then that; then index.json, which the rest read.
+    let ids = if tiles.is_empty() { Map::new() } else {
+        progress("ids", 0, 1);
+        let edits = tile_edits(&to, &index, &tiles)?;
+        // (That step reads index.json: the build's, until there's this one's.)
+        std::fs::write(out.join("index.json"), index.to_string()).map_err(fail)?;
+        let ids = osm_ids(&to, &tiles);
+        std::fs::remove_file(out.join("index.json")).map_err(fail)?;
+        if edits {
+            ["meta.in.json", "meta.in.bin"].iter().try_for_each(|f| std::fs::remove_file(out.join(f))).map_err(fail)?;
+        }
+        ids?
+    };
     let copy = copy::keep(&trimmer, &index, &bigs, &progress)?;
+    let _ = std::fs::remove_file(out.join("edits.tmp"));
     left.extend(copy.iter().flat_map(|c| c.left.clone()));
     let made = index.as_object_mut().ok_or("index.json: not one this reads")?;
     let columns = made.shift_remove("columns");
-    for k in ["kinds", "relations", "ways", "nodes"] {
+    for k in ["kinds", "relations", "ways", "nodes", "meta"] {
         made.shift_remove(k);
     }
     if let Some(c) = &copy {
@@ -408,6 +422,10 @@ fn cut(o: Options) -> Res<()> {
     if !left.is_empty() {
         said.insert("left".into(), json!(left));
     }
+    // (That it has its own metadata: a cut from before #1263 has the build's meta here, and none of its files.)
+    if ids.contains_key("meta") {
+        said.insert("edits".into(), json!(true));
+    }
     made.insert("region".into(), said.into());
     let write = |made: &Map<String, Value>| std::fs::write(out.join("index.json"), serde_json::to_vec(made).expect("JSON")).map_err(fail);
     write(made)?;
@@ -417,11 +435,8 @@ fn cut(o: Options) -> Res<()> {
         made.insert("columns".into(), head_columns(&to, &tiles)?);
         write(made)?;
     }
-    if !tiles.is_empty() {
-        progress("ids", 0, 1);
-        made.extend(osm_ids(&to, &tiles)?);
-        write(made)?;
-    }
+    made.extend(ids);
+    write(made)?;
 
     // Which ranges of which files it has: a reader knows a hole from zeros. Then it's a cut.
     let kept = to.kept();
@@ -474,8 +489,52 @@ fn head_columns(to: &Folder, tiles: &[TileAt]) -> Res<Value> {
     Ok(said["columns"].clone())
 }
 
+/// Its tiles' metadata, as the build has it, if it has any (index.json's meta, goblin-rs
+/// meta.rs), for osm_ids to make its own of.
+fn tile_edits(to: &Folder, index: &Value, tiles: &[TileAt]) -> Res<bool> {
+    let meta = &index["meta"];
+    // (Of a run stopped before: not this one's.)
+    for f in ["meta.in.json", "meta.in.bin", "edits.tmp"] {
+        let _ = std::fs::remove_file(to.out.join(f));
+    }
+    let (Some(from), Some(lens)) = (meta["from"].as_str(), meta["tiles"].as_str()) else { return Ok(false) };
+    let files: Vec<(&str, u64)> = meta["files"].as_array().into_iter().flatten().filter_map(|f| Some((f["file"].as_str()?, f["tile"].as_u64()?))).collect();
+    let raw = zstd::decode_all(&to.net.get(lens, None)?[..]).map_err(|e| format!("{lens}: {e}"))?;
+    let lens = goblin_rs::meta::varints(&raw).ok_or_else(|| format!("{lens}: not varints"))?;
+    // Each file's start, as one after another; and each tile's place in them.
+    let (mut ats, mut starts, mut at) = (Vec::with_capacity(lens.len()), Vec::new(), 0);
+    for (i, n) in lens.iter().enumerate() {
+        while files.get(starts.len()).is_some_and(|f| f.1 <= i as u64) {
+            starts.push(at);
+        }
+        ats.push((at, *n));
+        at += n;
+    }
+    let mine: Vec<(u64, u64)> = tiles.iter().map(|t| ats.get(t.i as usize).copied().unwrap_or_default()).collect();
+    let (got, some) = (Mutex::new(HashMap::new()), mine.iter().copied().filter(|m| m.1 > 0).collect::<Vec<_>>());
+    each(&runs(some.clone(), RUN_MAX, |x| part_at(&starts, x)), |&(s, n)| {
+        let i = part_at(&starts, s);
+        let b = to.net.get(files.get(i).ok_or("index.json: its metadata's files")?.0, Some((s - starts[i], n)))?;
+        let mut got = got.lock().unwrap();
+        for &(a, n) in &some[some.partition_point(|m| m.0 < s)..some.partition_point(|m| m.0 < s + b.len() as u64)] {
+            got.insert(a, b[(a - s) as usize..(a + n - s) as usize].to_vec());
+        }
+        Ok(())
+    })?;
+    let (got, mut bytes, mut list) = (got.into_inner().unwrap(), Vec::new(), Vec::new());
+    for (t, (a, n)) in tiles.iter().zip(mine) {
+        list.push(json!([t.i, bytes.len(), n, t.pieces]));
+        if n > 0 {
+            bytes.extend_from_slice(got.get(&a).ok_or("a tile's metadata: not read")?);
+        }
+    }
+    let said = json!({ "from": from, "tiles": list });
+    std::fs::write(to.out.join("meta.in.bin"), bytes).and_then(|_| std::fs::write(to.out.join("meta.in.json"), said.to_string())).map_err(|e| format!("{}: {e}", to.out.display()))?;
+    Ok(true)
+}
+
 /// Where each of its features is, by its OSM id (#1053), as the build's files say: index.json's
-/// nodes, ways and relations.
+/// nodes, ways and relations. And its tiles' metadata, meta.
 fn osm_ids(to: &Folder, tiles: &[TileAt]) -> Res<Map<String, Value>> {
     let fail = |e: std::io::Error| format!("{}: {e}", to.out.display());
     let (input, said) = (to.out.join("ids.in.json"), to.out.join("ids.json"));
@@ -485,6 +544,10 @@ fn osm_ids(to: &Folder, tiles: &[TileAt]) -> Res<Map<String, Value>> {
     let ids: Map<String, Value> = serde_json::from_slice(&std::fs::read(&said).map_err(fail)?).map_err(|e| format!("the ids: {e}"))?;
     for f in [&input, &said] {
         std::fs::remove_file(f).map_err(fail)?;
+    }
+    if ids.contains_key("meta") {
+        to.made("meta.bin")?;
+        to.made("meta.tiles.bin")?;
     }
     for (name, v) in &ids {
         for i in 0..v["parts"].as_array().map_or(0, |p| p.len()) {

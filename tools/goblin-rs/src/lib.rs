@@ -39,6 +39,7 @@ mod columns;
 mod crossings;
 mod dicts;
 mod edit;
+pub mod cutmeta;
 pub mod edits;
 mod geometry;
 mod handed;

@@ -182,7 +182,8 @@ pub const PAGE_BLOCKS: usize = 1024;
 /// `goblin-rs cutids CUT`: a region's cut's relations.N.bin, ways.N.bin and nodes.N.bin
 /// (tools/furfle), as a build's, of its own tiles' records: CUT/ids.in.json lists the
 /// tiles, [zoom, column, row, where its first theme starts in the pack, [each theme's parts'
-/// lengths]]. CUT/ids.json: what index.json says of them.
+/// lengths]]. CUT/ids.json: what index.json says of them. And its tiles' metadata, if the build
+/// has it (cutmeta.rs).
 pub fn cut_run(dir: &str) {
     use rayon::prelude::*;
     type Tile = (u32, i64, i64, u64, Vec<Vec<u64>>);
@@ -193,8 +194,9 @@ pub fn cut_run(dir: &str) {
     let part_max = std::env::var("PART_MAX").ok().and_then(|v| v.parse().ok()).unwrap_or(4_000_000);
     let mut rels: Vec<(i64, u64, u32)> = Vec::new();
     let mut spills = [Spill::new(&format!("{dir}/nodes.tmp"), NODE_BITS), Spill::new(&format!("{dir}/ways.tmp"), WAY_BITS)];
+    let mut edits = crate::cutmeta::Tiles::open(dir);
     // (Some tiles at a time, their parts on every core: ids alone are kept of them.)
-    for some in tiles.chunks(64) {
+    for (c, some) in tiles.chunks(64).enumerate() {
         let parts: Vec<(usize, u8, u32, u64, u64)> = some.iter().enumerate().flat_map(|(i, t)| {
             let mut at = t.3;
             let mut out = Vec::new();
@@ -208,9 +210,20 @@ pub fn cut_run(dir: &str) {
             }
             out
         }).collect();
-        let got: Vec<Vec<(u8, i64)>> = parts.par_iter().map(|&(_, _, _, at, n)| {
-            crate::tiledec::decode_as(&crate::pack::unpack(&pack.read(at, n)), &|_, _| true, false).recs.iter().map(|r| (r.t, r.id)).collect()
-        }).collect();
+        let (got, kept): (Vec<Vec<(u8, i64)>>, Vec<crate::trim::Kept>) = parts.par_iter().map(|&(_, _, _, at, n)| {
+            let b = pack.read(at, n);
+            (crate::tiledec::decode_as(&crate::pack::unpack(&b), &|_, _| true, false).recs.iter().map(|r| (r.t, r.id)).collect(), crate::trim::kept(&b))
+        }).unzip();
+        // (Their metadata, #1263: a tile's parts are next to each other here, in its order.)
+        if let Some(e) = &mut edits {
+            let mut at = 0;
+            let of: Vec<_> = some.iter().enumerate().map(|(i, t)| {
+                let from = at;
+                at += parts[from..].iter().take_while(|p| p.0 == i).count();
+                (c * 64 + i, &t.4, &got[from..at], &kept[from..at])
+            }).collect();
+            e.add(&of);
+        }
         let mut ids: Vec<[Vec<(i64, u8, u32)>; 2]> = vec![Default::default(); some.len()];
         for (&(i, th, part, ..), recs) in parts.iter().zip(&got) {
             for &(t, id) in recs {
@@ -233,6 +246,9 @@ pub fn cut_run(dir: &str) {
         let (m, n) = s.encode(IDS_BLOCK, PAGE_BLOCKS, dir, name, part_max);
         size += n;
         out.insert(name.into(), Value::Object(m));
+    }
+    if let Some(e) = edits {
+        out.insert("meta".into(), e.finish());
     }
     println!("cutids: {} tiles, {:.2} MB", tiles.len(), size as f64 / 1e6);
     std::fs::write(format!("{dir}/ids.json"), Value::Object(out).to_string()).unwrap();

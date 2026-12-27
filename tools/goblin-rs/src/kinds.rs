@@ -2215,9 +2215,7 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
 /// oldest edit's day + 1 (0: none). kmeta.top.bin: zstd of varints, the pages' count, then each
 /// one's first block's start and its bytes. Returns index.json's kinds.meta.
 fn write_kmeta(dir: &str, blocks: &[(u64, u32, u32)], done: &[Vec<Done>], metas: &File, from: i64) -> Value {
-    const LIST_PAGE: usize = 4096;
     let part = env_or("META_PART", 128e6) as u64;
-    let put = crate::meta::put;
     // Each block's frame, once, in the pack's order (twins after their kind's blocks: had already).
     let (mut files, mut out, mut pos, mut in_file) = (vec![("kmeta.0.bin".to_string(), 0u64)], BufWriter::new(File::create(format!("{dir}/kmeta.0.bin")).unwrap()), 0u64, 0u64);
     let mut frame_at: FxHashMap<(u32, u32), u64> = FxHashMap::default();
@@ -2247,36 +2245,40 @@ fn write_kmeta(dir: &str, blocks: &[(u64, u32, u32)], done: &[Vec<Done>], metas:
         std::fs::rename(format!("{dir}/kmeta.0.bin"), format!("{dir}/kmeta.bin")).unwrap();
         files[0].0 = "kmeta.bin".into();
     }
-    // The list, by start.
-    let mut list: Vec<&(u64, u32, u32)> = blocks.iter().collect();
-    list.sort_unstable_by_key(|b| b.0);
+    let list = blocks.iter().map(|&(start, k, seq)| {
+        let d = &done[k as usize][seq as usize];
+        crate::meta::Listed { start, at: frame_at[&(k, seq)], len: d.meta_len as u64, count: d.count as usize, newest: d.newest as u64, oldest: d.oldest as u64 }
+    }).collect();
+    kmeta_list(dir, list, files, pos, &crate::edits::format_time(from))
+}
+/// Its list and top, of these blocks and twins (its frames in `files`, `bytes` in all): index.json's kinds.meta.
+fn kmeta_list(dir: &str, mut list: Vec<crate::meta::Listed>, files: Vec<(String, u64)>, bytes: u64, from: &str) -> Value {
+    const LIST_PAGE: usize = 4096;
+    let put = crate::meta::put;
+    list.sort_unstable_by_key(|b| b.start);
     let (mut pages, mut top) = (Vec::new(), Vec::new());
-    let chunks: Vec<&[&(u64, u32, u32)]> = list.chunks(LIST_PAGE).collect();
+    let chunks: Vec<&[crate::meta::Listed]> = list.chunks(LIST_PAGE).collect();
     put(&mut top, chunks.len() as u64);
     for c in chunks {
         let mut raw = Vec::new();
         let mut last = 0;
-        for (i, &&(at, k, seq)) in c.iter().enumerate() {
-            let d = &done[k as usize][seq as usize];
-            put(&mut raw, if i == 0 { at } else { at - last });
-            last = at;
-            put(&mut raw, frame_at[&(k, seq)]);
-            put(&mut raw, d.meta_len as u64);
-            put(&mut raw, d.count as u64);
-            put(&mut raw, d.newest as u64);
-            put(&mut raw, d.oldest as u64);
+        for (i, d) in c.iter().enumerate() {
+            for v in [if i == 0 { d.start } else { d.start - last }, d.at, d.len, d.count as u64, d.newest, d.oldest] {
+                put(&mut raw, v);
+            }
+            last = d.start;
         }
         let z = zstd::bulk::compress(&raw, 19).unwrap();
-        put(&mut top, c[0].0);
+        put(&mut top, c[0].start);
         put(&mut top, z.len() as u64);
         pages.extend(z);
     }
     std::fs::write(format!("{dir}/kmeta.list.bin"), &pages).unwrap();
     std::fs::write(format!("{dir}/kmeta.top.bin"), zstd::bulk::compress(&top, 19).unwrap()).unwrap();
-    println!("kinds meta: {:.2} MB of frames in {} files, a list of {} blocks {:.2} MB", pos as f64 / 1e6, files.len(), list.len(), pages.len() as f64 / 1e6);
+    println!("kinds meta: {:.2} MB of frames in {} files, a list of {} blocks {:.2} MB", bytes as f64 / 1e6, files.len(), list.len(), pages.len() as f64 / 1e6);
     serde_json::json!({
         "format": "kmeta-1",
-        "from": crate::edits::format_time(from),
+        "from": from,
         "files": files.into_iter().map(|(file, start)| serde_json::json!({ "file": file, "start": start })).collect::<Vec<_>>(),
         "list": "kmeta.list.bin",
         "top": "kmeta.top.bin",
@@ -2430,7 +2432,7 @@ pub fn cut_run(dir: &str) {
         });
     }
     let build_root = std::fs::read(format!("{dir}/tags.root.in")).ok();
-    let tags = build_root.map(|b| cut_tags(dir, &input, &by_kind, &crate::tagindex::outside(&crate::pack::unpack(&b))));
+    let (tags, meta) = build_root.map(|b| cut_tags(dir, &input, &by_kind, &crate::tagindex::outside(&crate::pack::unpack(&b)))).unzip();
     // (Each kind's blocks in the build's order: where they are in its pack.)
     let mut part: Vec<u8> = Vec::new();
     let mut stats = Stats::default();
@@ -2463,14 +2465,19 @@ pub fn cut_run(dir: &str) {
         kj.push_str(",\"tags\":");
         js_json(&mut kj, &Value::Object(m));
     }
+    if let Some(m) = meta.flatten() {
+        kj.push_str(",\"meta\":");
+        js_json(&mut kj, &m);
+    }
     kj.push(',');
     tops_json(&mut kj, &top);
     std::fs::write(format!("{dir}/kinds.json"), &kj).unwrap();
     println!("kindscut: {} kinds, their directories {:.2} MB, kinds.json {:.2} MB", names.len(), part.len() as f64 / 1e6, kj.len() as f64 / 1e6);
 }
 
-/// A cut's tag index: its files written, and what index.json says of them.
-fn cut_tags(dir: &str, input: &Value, by_kind: &[Vec<Ref>], outside: &FxHashMap<String, u64>) -> Map<String, Value> {
+/// A cut's tag index, and its copy's metadata if its tiles have any (cutmeta.rs), as both are of
+/// every record: their files written, and what index.json says of each.
+fn cut_tags(dir: &str, input: &Value, by_kind: &[Vec<Ref>], outside: &FxHashMap<String, u64>) -> (Map<String, Value>, Option<Value>) {
     // (What the build's copy holds of each theme, as run says it: a record's kinds are by it.)
     let mut covers: [Vec<String>; 7] = Default::default();
     for (th, c) in covers.iter_mut().enumerate() {
@@ -2482,20 +2489,50 @@ fn cut_tags(dir: &str, input: &Value, by_kind: &[Vec<Ref>], outside: &FxHashMap<
     blocks.sort_unstable_by_key(|b| b.0.at);
     let starts: Vec<u64> = input["parts"].as_array().unwrap().iter().map(|p| p.as_u64().unwrap()).collect();
     let mut tags = Tags::new(format!("{dir}/tags.tmp"));
+    let known = crate::cutmeta::Known::open(dir);
+    let mut frames = known.as_ref().map(|_| (BufWriter::new(File::create(format!("{dir}/kmeta.bin")).unwrap()), 0u64, Vec::new()));
+    let read = |at: u64, len: u64| {
+        let i = starts.partition_point(|&s| s <= at) - 1;
+        let (f, mut b) = (format!("{dir}/kinds.{i}.pack"), vec![0u8; len as usize]);
+        File::open(&f).and_then(|h| h.read_exact_at(&mut b, at - starts[i])).unwrap_or_else(|e| panic!("{f}: {e}"));
+        b
+    };
+    let ids = |t: &crate::tiledec::Tile| t.recs.iter().map(|r| (r.t, r.id)).collect::<Vec<_>>();
     // (Some at a time, each on every core: a block's bytes, unpacked, its records' tags.)
     for (c, some) in blocks.chunks(CUT_TAGS_AT_ONCE).enumerate() {
         let made: Vec<_> = some.par_iter().map(|(r, kind)| {
-            let i = starts.partition_point(|&s| s <= r.at) - 1;
-            let (f, mut b) = (format!("{dir}/kinds.{i}.pack"), vec![0u8; r.len as usize]);
-            File::open(&f).and_then(|h| h.read_exact_at(&mut b, r.at - starts[i])).unwrap_or_else(|e| panic!("{f}: {e}"));
+            let b = read(r.at, r.len);
             let tile = crate::tiledec::decode_as(&crate::pack::unpack(&b), &|_, _| true, false);
+            let metas = known.as_ref().map(|known| {
+                let (mine, (at, n)) = (ids(&tile), r.coarse);
+                // (Its coarse twin has the same records in the same order, but trimmed each by its own shapes.)
+                let twins = || {
+                    let t = read(at, n);
+                    let whole = [&b, &t].iter().all(|b| crate::trim::kept(b) == crate::trim::Kept::All);
+                    (!whole).then(|| ids(&crate::tiledec::decode_as(&crate::pack::unpack(&t), &|_, _| true, false))).filter(|t| *t != mine)
+                };
+                let twin = if n > 0 { twins() } else { None };
+                (known.block(&mine), mine.len(), twin.map(|t| (known.block(&t), t.len())))
+            });
             let said = |v: &crate::tiledec::Val| match v {
                 crate::tiledec::Val::S(i) => Cow::Borrowed(tile.strings[*i as usize].as_str()),
                 crate::tiledec::Val::N(n) => Cow::Owned(n.to_string()),
             };
-            counted(tile.recs.iter().map(|r| (r.t, r.tags.iter().map(|(k, v)| (tile.strings[*k as usize].as_str(), said(v))).collect())), kind)
+            (counted(tile.recs.iter().map(|r| (r.t, r.tags.iter().map(|(k, v)| (tile.strings[*k as usize].as_str(), said(v))).collect())), kind), metas)
         }).collect();
-        for (i, t) in made.into_iter().enumerate() {
+        for (i, (t, metas)) in made.into_iter().enumerate() {
+            if let (Some((out, pos, list)), Some((m, count, twin))) = (&mut frames, metas) {
+                let mut put = |m: crate::meta::Block, count: usize| {
+                    out.write_all(&m.frame).unwrap();
+                    *pos += m.frame.len() as u64;
+                    crate::meta::Listed { start: 0, at: *pos - m.frame.len() as u64, len: m.frame.len() as u64, count, newest: m.newest, oldest: m.oldest }
+                };
+                let (r, mine) = (some[i].0, put(m, count));
+                list.push(crate::meta::Listed { start: r.at, ..mine });
+                if r.coarse.1 > 0 {
+                    list.push(crate::meta::Listed { start: r.coarse.0, ..twin.map_or(mine, |(m, count)| put(m, count)) });
+                }
+            }
             tags.add(0, (c * CUT_TAGS_AT_ONCE + i) as u32, t);
         }
     }
@@ -2508,7 +2545,11 @@ fn cut_tags(dir: &str, input: &Value, by_kind: &[Vec<Ref>], outside: &FxHashMap<
         std::fs::write(format!("{dir}/tags.{i}.bin"), p).unwrap();
     }
     println!("kindscut: tag index: {keys} keys, {n} blocks, {:.2} MB", parts.iter().map(|p| p.len()).sum::<usize>() as f64 / 1e6);
-    m
+    let meta = frames.map(|(mut out, bytes, list)| {
+        out.flush().unwrap();
+        kmeta_list(dir, list, vec![("kmeta.bin".into(), 0)], bytes, &crate::edits::format_time(known.unwrap().from))
+    });
+    (m, meta)
 }
 const CUT_TAGS_AT_ONCE: usize = 4096;
 
