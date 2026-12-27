@@ -15,7 +15,7 @@ import { mainBox, areaBox } from "./map/core/mainbox.js";
 import { boxPolygon, unionBox, clipSteps, outsideArea, areaOutline, insideOnly, featureInArea, inArea } from "./shared/area.js";
 import { pause, inSlices } from "./shared/pause.js";
 import { labelGeoJSON, labelColor, backdropAreas, labelText, mergeLines, ownColor } from "./map/core/labels.js";
-import { corridors, sideBySide } from "./map/core/bundle.js";
+import { corridors, sideBySide, gathered, steady } from "./map/core/bundle.js";
 import { joinPieces } from "./map/core/joined.js";
 import { markDirections } from "./map/core/direction.js";
 import { measure } from "./shared/measure.js";
@@ -52,7 +52,7 @@ import { offerKind, selfKind, cutThings, cutAreas, areaCandidates, offers, compl
 import { formatLength, formatArea } from "./shared/measure.js";
 import { offerFor, loadChoice, restOutline, isBig, BIG_BYTES, readParts, countOf, kmBetween, heldWith, cardOn } from "./map/core/parts.js";
 import { downtownOf, circlePart, circleOutline, resized, MIN_KM, MAX_KM } from "./map/core/downtown.js";
-import { manyCorners, firstZoom, inDetail, sentDetail, moreDetail } from "./pages/detail.js";
+import { manyCorners, firstZoom, inDetail, sentDetail, moreDetail, addDetail } from "./pages/detail.js";
 import { forMap, fullProperties } from "./map/core/mapdata.js";
 import { coarseIn, withShapes, metresPerPixel } from "./map/core/coarse.js";
 import { nameSearch } from "./map/core/namesearch.js";
@@ -427,11 +427,12 @@ const drawnOpacity = new Map();
 // A source's data, sent to the map only if it isn't what was sent last: each
 // sending has MapLibre tile it again (a layer's 10,000 bus route pieces, each time
 // another layer is read). Added if it isn't there, with `add`.
-function sendData(id, data, { add = false } = {}) {
+function sendData(id, data, { add = false, drawn = null } = {}) {
   const src = map.getSource(id);
   if (!src && !add) return;
   const json = JSON.stringify(data);
   if (src && sentData.get(id) === json) return false;
+  if (drawn) data = drawn(data); // (what's sent, if it isn't all that's compared)
   if (src) src.setData(data);
   else map.addSource(id, { type: "geojson", data });
   sentData.set(id, json);
@@ -444,8 +445,52 @@ function sendLayer(id, fc, opts) {
   const src = "u:" + id;
   if (!manyCorners(fc)) { details.delete(id); return sendData(src, forMap(fc), opts); }
   const zoom = firstZoom(fc);
-  if (sendData(src, forMap(inDetail(fc, zoom)), opts) || !details.has(id)) details.set(id, sentDetail(fc, zoom));
+  // (With the view's detail at once: sent after, it's drawn without for a moment.)
+  const drawn = (data) => {
+    const sent = sentDetail(fc, zoom);
+    details.set(id, sent);
+    const features = [...data.features];
+    for (const { id: i, newGeometry } of moreDetail(fc, sent, mapView(), map.getZoom())) features[i] = { ...features[i], geometry: newGeometry };
+    return { ...data, features };
+  };
+  sendData(src, forMap(inDetail(fc, zoom)), { ...opts, drawn });
+  if (!details.has(id)) details.set(id, sentDetail(fc, zoom));
   details.get(id).fc = fc; // (the same as was sent, if it's another: a filter put on and off)
+}
+// Routes in their own colours: side by side, and the streets they run on (js/map/core/bundle.js).
+function sendRoutes(id, fc, opts) {
+  const drawn = bundledSource(fc);
+  drawnBundled.set(id, drawn);
+  if (!map.getSource("u:" + id) || details.get(id)?.fc !== drawn) sendLayer(id, drawn, opts); // (else: it's there, detail and all)
+  streetsDue.add(id);
+  sendStreets(opts);
+}
+// Some of its routes' whole shapes came: a big layer's sent only what changed, as the view needs.
+function resendRoutes(id, fc) {
+  const was = drawnBundled.get(id), sent = details.get(id), src = map.getSource("u:" + id);
+  bundleCache.delete(fc);
+  corridorCache.delete(fc);
+  if (!src || sent?.fc !== was) return sendRoutes(id, fc);
+  const { fc: drawn, gone } = steady(bundledSource(fc), was);
+  bundleCache.set(fc, drawn);
+  drawnBundled.set(id, drawn);
+  sent.fc = drawn;
+  for (const i of gone) sent.shapes[i] = drawn.features[i].geometry;
+  const add = addDetail(drawn, sent);
+  sentData.delete("u:" + id); // (no longer what's there)
+  src.updateData({ remove: gone, add, update: moreDetail(drawn, sent, mapView(), map.getZoom()) });
+  streetsDue.add(id);
+  setTimeout(sendStreets); // (after a frame's chance: both at once hold the page up for longer)
+}
+// The streets, once they're to be seen.
+const streetsDue = new Set(); // layer ids
+function sendStreets(opts) {
+  for (const id of streetsDue) {
+    const src = `u:${id}:corridors`, fc = state.data.get(id);
+    if (map.getSource(src) && map.getZoom() >= ROUTES_FROM) continue;
+    streetsDue.delete(id);
+    if (fc) sendData(src, corridorSource(fc), opts);
+  }
 }
 // Which of a crowded layer's dots show at which zoom (js/map/core/thin.js), worked out when
 // what's on the layer changes (its filters too: things are shared between those).
@@ -459,7 +504,7 @@ function thinLayer(id, fc) {
 function detailView() {
   const b = map.getBounds();
   for (const [id, sent] of details) {
-    const fc = state.data.get(id), src = map.getSource("u:" + id);
+    const fc = drawnBundled.get(id) || state.data.get(id), src = map.getSource("u:" + id);
     if (!fc || !src) { details.delete(id); continue; }
     if (fc !== sent.fc) continue; // (changed, and not drawn yet: renderMap's to send)
     const update = moreDetail(fc, sent, [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()], map.getZoom());
@@ -521,7 +566,7 @@ function drawLayers() {
     const bundled = l.style.routeColors && !l.style.colorBy && l.tags.type === "route";
     // (Only what the styles read: js/map/core/mapdata.js. featureAt finds the rest.)
     if (!bundled) thinLayer(l.id, raw);
-    if (bundled) sendData(src, drawnBundled.set(l.id, forMap(bundledSource(raw))).get(l.id), { add: true });
+    if (bundled) sendRoutes(l.id, raw, { add: true });
     else { drawnBundled.delete(l.id); sendLayer(l.id, raw, { add: true }); }
     hoverSources(l.id);
     const { color, width, dash, fill, visible, colorBy } = l.style;
@@ -575,11 +620,8 @@ function drawLayers() {
     // instead, wider the more routes run on it (js/map/core/bundle.js). The
     // routes are still there, unseen, for the mouse to find.
     if (bundled) {
-      const cs = `u:${l.id}:corridors`;
-      const cdata = corridorSource(raw);
-      sendData(cs, cdata, { add: true });
       map.addLayer({
-        id: `u:${l.id}:corr`, type: "line", source: cs, maxzoom: ROUTES_FROM,
+        id: `u:${l.id}:corr`, type: "line", source: `u:${l.id}:corridors`, maxzoom: ROUTES_FROM,
         layout: { visibility: vis, "line-join": "round", "line-cap": "round", "line-sort-key": ["get", "_n"] },
         paint: { "line-color": ["to-color", ["coalesce", ["get", "_colour"], color], color], "line-width": byZoom((f) => ["*", ["sqrt", ["get", "_n"]], width * f]) },
       }, labelsBefore);
@@ -813,8 +855,9 @@ function hoverSources(lid) {
 }
 const hoverShown = new Set(); // layer ids whose hover sources hold something
 const hoverDots = new Set(); // layer ids whose hover dots hold some
-let pendingHighlight = null;
+let pendingHighlight = null, lastHighlight = [null, {}]; // (the last: drawn again with whole shapes)
 function drawHighlight(base, opts) {
+  lastHighlight = [base, opts];
   const first = !pendingHighlight;
   pendingHighlight = { base, opts };
   if (first) requestAnimationFrame(() => { const { base, opts } = pendingHighlight; pendingHighlight = null; applyHighlight(base, opts); });
@@ -1393,7 +1436,11 @@ async function wholeShapes(refs) {
     // whole one's already, "@length", so its pieces' sums don't change.)
     const now = new Set(coarse.filter((f) => f.properties["@coarse"] === undefined && !/Line/.test(f.geometry?.type)).map((f) => featureRef(f.properties)));
     if (now.size) measure({ features: fc.features.filter((f) => now.has(featureRef(f.properties))) });
-    if (!details.has(l.id)) sendLayer(l.id, fc); // (a big one's: detailView's, those in view)
+    // (Routes side by side: their pieces are of the shapes there were, #1220.)
+    if (drawnBundled.has(l.id)) resendRoutes(l.id, fc);
+    else if (!details.has(l.id)) sendLayer(l.id, fc); // (a big one's: detailView's, those in view)
+    // (What's highlighted: a copy, of the shapes there were too.)
+    if (hoverShown.has(l.id)) drawHighlight(...lastHighlight);
   }
 }
 // Those in view, once their outlines are coarser than a pixel there.
@@ -1416,6 +1463,7 @@ async function shapesView() {
   }
 }
 map.on("moveend", shapesView);
+map.on("moveend", () => sendStreets());
 
 // "In view": the list follows the map.
 map.on("moveend", () => {
@@ -2091,7 +2139,7 @@ map.on("touchcancel", endPress);
 // Side-by-side pieces and the streets they run on, worked out once per loaded layer.
 const bundleCache = new WeakMap();
 function bundledSource(fc) {
-  if (!bundleCache.has(fc)) bundleCache.set(fc, sideBySide(fc));
+  if (!bundleCache.has(fc)) bundleCache.set(fc, forMap(gathered(sideBySide(fc))));
   return bundleCache.get(fc);
 }
 const corridorCache = new WeakMap();

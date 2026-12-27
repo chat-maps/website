@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { corridors, sideBySide } from "../js/map/core/bundle.js";
+import { corridors, sideBySide, gathered, steady } from "../js/map/core/bundle.js";
 
 const route = (ref, coords, extra = {}) => ({ type: "Feature", properties: { type: "route", ref, "@id": ref, ...extra }, geometry: { type: "LineString", coordinates: coords } });
 const slots = (fc, ref) => fc.features.filter((f) => f.properties.ref === ref).map((f) => [f.properties._slot, f.geometry.coordinates.length]);
@@ -67,4 +67,27 @@ test("corridors: a street is drawn in the colour most of its routes have", () =>
     route("E", [[2, 0], [3, 0]]),
   ] });
   assert.deepEqual(out.features.map((f) => [f.properties._n, f.properties._colour]), [[1, "#333399"], [3, "#333399"], [3, undefined]]);
+});
+
+test("steady: worked out again as a shape changed, each piece keeps its place, the same if it is (#1220)", () => {
+  const route = (id, ref, coordinates) => ({ type: "Feature", properties: { "@type": "relation", "@id": id, ref }, geometry: { type: "LineString", coordinates } });
+  const [a, b, c, d, e] = [[0, 0], [1, 0], [2, 0], [2, 1], [3, 3]];
+  const fc = { type: "FeatureCollection", features: [route(1, "1", [a, c]), route(2, "2", [a, c]), route(3, "3", [d, e])] };
+  const was = gathered(sideBySide(fc));
+  // Its pieces of a slot are one feature: every line of sideBySide's, once.
+  assert.deepEqual(was.features.flatMap((f) => f.geometry.coordinates), sideBySide(fc).features.map((f) => f.geometry.coordinates));
+  // Route 1's whole shape comes: it shares no street now, so route 2's alone on its own.
+  fc.features[0].geometry = { type: "LineString", coordinates: [a, b, d] };
+  const fresh = gathered(sideBySide(fc)), { fc: now, gone } = steady(fresh, was);
+  const real = (fc) => fc.features.filter((f) => f.properties["@id"]).map((f) => JSON.stringify([f.properties, f.geometry])).sort();
+  assert.deepEqual(real(now), real(fresh));
+  was.features.forEach((f, i) => assert.ok(gone.includes(i) ? !now.features[i].geometry.coordinates.length : now.features[i].properties["@id"] === f.properties["@id"] && now.features[i].properties._slot === f.properties._slot));
+  assert.ok(gone.length && now.features.length > was.features.length);
+  const third = was.features.findIndex((f) => f.properties["@id"] === 3);
+  assert.equal(now.features[third], was.features[third], "not touched: the same object");
+  // Back again: those gone stay so, their places not taken.
+  fc.features[0].geometry = { type: "LineString", coordinates: [a, c] };
+  const back = steady(gathered(sideBySide(fc)), now);
+  assert.deepEqual(real(back.fc), real(was));
+  assert.ok(gone.every((i) => !back.fc.features[i].geometry.coordinates.length) && !back.gone.some((i) => gone.includes(i)));
 });

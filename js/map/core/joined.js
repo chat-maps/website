@@ -11,7 +11,7 @@ import { labelText } from "./labels.js";
 
 // Numbers for [x, y] points, by open addressing over their coordinates' bits: a Map of Maps
 // with float keys took 3 s for France's rivers' 3 million points.
-class PointNumbers {
+export class PointNumbers {
   constructor(expected = 0) { this.grow(2 ** Math.max(16, Math.ceil(Math.log2(expected * 2 + 1)))); this.size = 0; }
   grow(cap) {
     const [xs, ys, ids] = [this.xs, this.ys, this.ids];
