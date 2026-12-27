@@ -119,7 +119,7 @@ jobs:
           wasm() { (cd tools/sql-rs; node wasm.mjs ../../out/cut ../../js/sqlwasm/furfle_sql.wasm $1.sql); }
           # (Side by side; a job's name, its log's, is there once it passes.)
           run() { "${@:2}" > "logs/$1" 2>&1 && touch "logs/$1.passed"; }
-          for f in corpus geometry names junctions; do
+          for f in corpus geometry names nearest; do
             run "before: $f" compare $f out/cut out/cut-before &
             run "WASM: $f" wasm $f &
           done

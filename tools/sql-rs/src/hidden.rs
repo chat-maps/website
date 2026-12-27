@@ -163,8 +163,8 @@ impl<'a> Query<'a> {
 }
 
 /// The tables whose geom is a point, or none; and those of them that within() is handed to.
-const POINTS: &[&str] = &["pois", "junctions", "names", "addresses", "crossings"];
-const TAKES: &[&str] = &["pois", "junctions"];
+const POINTS: &[&str] = &["pois", "names", "addresses", "crossings"];
+const TAKES: &[&str] = &["pois"];
 /// Each dwithin(a.geom, b.geom, 100) that a where or an on asks, with a circle round the one that
 /// the other is in, a little wider: a join reads what's near, and dwithin still says (#1211).
 pub fn near_as_circle(sql: &str) -> Option<String> {
@@ -349,7 +349,6 @@ mod tests {
             "select c.tags ->> 'a' from (select * from pois) c, pois",
             "with pois as (select 1 tags) select tags ->> 'a' from pois",
             "with pois as materialized (select 1 tags) select tags ->> 'a' from pois",
-            "select tags ->> 'a' from junctions",
             "select tags ->> 'a' from temp.pois",
             "select tags ->> 'a' from (pois a join pois b)",
             "select (select tags ->> 'a' from names) from pois",

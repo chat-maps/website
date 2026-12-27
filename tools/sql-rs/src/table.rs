@@ -16,7 +16,6 @@ use crate::outline::Square;
 use crate::tiledec::{self, Geom, Links, Rec};
 use crate::tiles::{box_of, Big, Area, Data, Row, Tag, Want};
 use crate::vtab::{binary, bounds, placed, with_number, unsaid, caught, each_in, result_error, result_said, result_text, take_in, text, Bounds, Ctx, Value, EQ, HAS_TAG, INTERSECTS, LIKE, WITHIN};
-use crate::junctions::Junctions;
 use crate::named::Which;
 use crate::nearest::Nearest;
 use crate::Res;
@@ -72,19 +71,17 @@ const IDS_AT_ONCE: usize = 16;
 pub struct Asked {
     tags: Vec<Tag>,
     boxed: bool,
-    /// A tag to try, as an example.
-    eg: &'static str,
 }
 impl Asked {
-    pub fn new(each: &[(Vec<Tag>, Option<String>)], boxed: bool, eg: &'static str) -> Asked {
-        Asked { tags: each.first().map_or_else(Vec::new, |e| e.0.clone()), boxed, eg }
+    pub fn new(each: &[(Vec<Tag>, Option<String>)], boxed: bool) -> Asked {
+        Asked { tags: each.first().map_or_else(Vec::new, |e| e.0.clone()), boxed }
     }
     /// An error as it is; one that's over the budget, with what to add to the query.
     pub fn advise(&self, e: &Engine, err: String) -> String {
         if !err.starts_with("over budget") {
             return err;
         }
-        let (eg, tags) = (self.eg, &self.tags);
+        let (eg, tags) = ("tags ->> 'amenity' = 'cafe'", &self.tags);
         let place = if self.boxed { "a smaller box" } else { "a box: within(geom, 'Kitchener')" };
         let whole = e.data.had().is_none_or(|d| tags.iter().any(|t| d.copy_has(t)));
         if tags.is_empty() && !self.boxed {
@@ -184,13 +181,12 @@ pub struct Engine {
     keys: Mutex<Arc<Vec<String>>>,
     /// The last few places asked for in it, and their names.
     called: Mutex<VecDeque<(String, String)>>,
-    pub arms: crate::junctions::Kept,
     pub near: crate::nearest::Kept,
 }
 
 impl Engine {
     pub fn new(host: Arc<dyn Host>) -> Engine {
-        Engine { host, data: Once::default(), places: Once::default(), outlines: Default::default(), given: Default::default(), kept: Default::default(), held: Default::default(), givens: AtomicBool::new(false), brief: AtomicUsize::new(0), handed: Default::default(), scanned: Default::default(), few: Default::default(), sorted: Default::default(), names: Once::default(), counts: AtomicBool::new(false), limited: AtomicBool::new(false), stops: AtomicBool::new(false), log: Default::default(), keys: Default::default(), called: Default::default(), arms: Default::default(), near: Default::default() }
+        Engine { host, data: Once::default(), places: Once::default(), outlines: Default::default(), given: Default::default(), kept: Default::default(), held: Default::default(), givens: AtomicBool::new(false), brief: AtomicUsize::new(0), handed: Default::default(), scanned: Default::default(), few: Default::default(), sorted: Default::default(), names: Once::default(), counts: AtomicBool::new(false), limited: AtomicBool::new(false), stops: AtomicBool::new(false), log: Default::default(), keys: Default::default(), called: Default::default(), near: Default::default() }
     }
 
     /// The name index, read at the first asking.
@@ -213,7 +209,7 @@ impl Engine {
         self.limited.store(["limit", "exists"].iter().any(|w| s.contains(w)), Relaxed);
         self.stops.store(crate::tagsql::stops_early(sql), Relaxed);
         // (The map's index read while SQLite takes the SQL, and beside a place's outline.)
-        if ["pois", "junctions", "nearest"].iter().any(|t| s.contains(t)) {
+        if ["pois", "nearest"].iter().any(|t| s.contains(t)) {
             #[cfg(not(target_arch = "wasm32"))]
             std::thread::spawn(|| self.data().is_ok());
         }
@@ -1006,7 +1002,7 @@ impl crate::vtab::Table for Pois {
         }
         let each = asked.each();
         e.asks("pois", key_of(&each), !all && b.0.is_some(), place.as_deref(), reach.as_deref());
-        c.asked = Asked::new(&each, !all && (b.0.is_some() || place.is_some() || reach.is_some()), "tags ->> 'amenity' = 'cafe'");
+        c.asked = Asked::new(&each, !all && (b.0.is_some() || place.is_some() || reach.is_some()));
         c.limit = limit;
         let by = [None, Some(By::Popularity), Some(By::Area), Some(By::Length)][(order & !TESTED) as usize];
         read(e, c, each, by, limit, b.0, (place, reach), (id, name, has_name), near).map_err(|err| c.advise(e, err))
@@ -1565,7 +1561,6 @@ pub fn add(db: &rusqlite::Connection, e: &'static Engine) -> Res<()> {
         for w in [Which::Names, Which::Addresses, Which::Crossings] {
             rc |= crate::vtab::add(db, e_, w);
         }
-        rc |= crate::vtab::add(db, e_, Junctions);
         rc |= crate::vtab::add(db, e_, Nearest);
         rc |= crate::vtab::add(db, e_, crate::meta::Meta);
         rc |= func(c"within", 2, e, within_fn);
