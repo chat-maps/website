@@ -64,6 +64,12 @@ fn key(c: Cell) -> u64 {
     let (bx, by) = (x >> 8 & 63, y >> 8 & 63);
     (y >> Z12) << 40 | (x >> Z12) << 28 | by << 22 | bx << 16 | (y & 255) << 8 | x & 255
 }
+/// Its cell. (One off the map: the nearest on it, as its key said.)
+fn cell_of(k: u64) -> Cell {
+    let x = (k >> 28 & 4095) << Z12 | (k >> 16 & 63) << 8 | k & 255;
+    let y = (k >> 40) << Z12 | (k >> 22 & 63) << 8 | k >> 8 & 255;
+    (x as i64 - HALF, y as i64 - HALF)
+}
 fn z12(k: u64) -> usize {
     (k >> 28) as usize
 }
@@ -719,9 +725,24 @@ pub fn prepare(src: &str, ext: &str, guid: &str, tiles: &[(String, u32, i64, i64
     });
     let lines = (spill.end.load(Ordering::Relaxed), started.elapsed().as_secs_f64());
     let tips = gob.all_tips();
+    let held = crate::handed::Held::open("PINS", guid);
     each(tips.len(), &|k| {
         let mut out: FxHashMap<u32, Vec<u8>> = FxHashMap::default();
-        let got = feature_nodes(&gob, tips[k], &mut |p| near(p, 0.05, &mut |c| { let a = areas.of(c); if a != NONE { write_run(out.entry(a).or_default(), Run::Pins, &[c]) } }));
+        let raw = match &held {
+            Some(h) => h.tile(tips[k]),
+            None => gob_tile(&gob, tips[k]).map_or(Vec::new(), |t| pins_of(&t)),
+        };
+        let mut run = Vec::new();
+        let (got, pins) = read_pins(&raw);
+        // (In order by zoom-12 tile, so an area's are mostly together: a run of them.)
+        for some in pins.chunk_by(|a, b| areas.0[z12(*a)] == areas.0[z12(*b)]) {
+            let a = areas.0[z12(some[0])];
+            if a != NONE {
+                run.clear();
+                run.extend(some.iter().map(|&k| cell_of(k)));
+                write_run(out.entry(a).or_default(), Run::Pins, &run);
+            }
+        }
         nodes.fetch_add(got, Ordering::Relaxed);
         spill.put(out);
     });
@@ -826,15 +847,65 @@ fn check(n: usize, areas: &Areas, spill: &Spill, records: &(dyn Fn(usize, &mut d
     assert_eq!(bad, 0, "simplify: points gone that should stay");
 }
 
+/// The cells near(its point, 0.05) gives, of a GOB's own whole numbers: 64 to a cell, so
+/// within 3 of a cell's edge either side, and no sine or logarithm.
+fn near_xy(x: i32, y: i32, f: &mut dyn FnMut(Cell)) {
+    let of = |v: i32| ((v as i64 + 32 - 4) >> 6, (v as i64 + 32 + 3) >> 6);
+    let ((x0, x1), (y0, y1)) = (of(x), of(y));
+    for x in x0..=x1 {
+        for y in y0..=y1 {
+            f((x, y));
+        }
+    }
+}
+/// The cells of a GOB's tile's nodes (feature_nodes) that stay, as build hands them on: how many
+/// nodes, then each cell's key, in order, from the one before.
+pub fn pins_of(t: &crate::tile::Tile) -> Vec<u8> {
+    let (mut n, mut keys) = (0u64, Vec::new());
+    for (x, y) in (0..t.node_count as usize).filter_map(|i| t.node_xy(i)) {
+        near_xy(x, y, &mut |c| keys.push(key(c)));
+        n += 1;
+    }
+    pins_bytes(n, keys)
+}
+fn pins_bytes(n: u64, mut keys: Vec<u64>) -> Vec<u8> {
+    keys.sort_unstable();
+    keys.dedup();
+    let (mut out, mut last) = (Vec::with_capacity(3 * keys.len() + 8), 0);
+    put(&mut out, n);
+    for k in keys {
+        put(&mut out, k - last);
+        last = k;
+    }
+    out
+}
+/// Back: how many nodes, and the keys.
+fn read_pins(b: &[u8]) -> (u64, Vec<u64>) {
+    if b.is_empty() {
+        return (0, Vec::new());
+    }
+    let mut r = ByteReader::new(b, 0);
+    let (n, mut last, mut out) = (r.varint(), 0, Vec::new());
+    while r.p < b.len() {
+        last += r.varint();
+        out.push(last);
+    }
+    (n, out)
+}
+/// A tile of the GOB. None: nothing's in it.
+fn gob_tile(gob: &crate::archive::Archive, tip: u32) -> Option<crate::tile::Tile> {
+    let info = gob.info.get(&tip)?;
+    if gob.tiles.get(&tip).is_none_or(|t| t.size == 0) {
+        return None;
+    }
+    let bytes = gob.tile_bytes(tip).unwrap_or_else(|e| panic!("{e}"));
+    Some(crate::tile::decode_tile(bytes, &info.bounds).unwrap_or_else(|e| panic!("tile {tip}: {e}")))
+}
+
 /// Each node of a GOB's tile that's a feature (tagged, a relation's member, or at another's
 /// place, as GeoDesk marks: geodesk:duplicate), where it is; how many.
 pub fn feature_nodes(gob: &crate::archive::Archive, tip: u32, f: &mut dyn FnMut(&Pt)) -> u64 {
-    let Some(info) = gob.info.get(&tip) else { return 0 };
-    if gob.tiles.get(&tip).is_none_or(|t| t.size == 0) {
-        return 0;
-    }
-    let bytes = gob.tile_bytes(tip).unwrap_or_else(|e| panic!("{e}"));
-    let t = crate::tile::decode_tile(bytes, &info.bounds).unwrap_or_else(|e| panic!("tile {tip}: {e}"));
+    let Some(t) = gob_tile(gob, tip) else { return 0 };
     let mut n = 0;
     for i in 0..t.node_count as usize {
         if let Some(p) = t.node_point(i) {
@@ -1057,6 +1128,44 @@ mod tests {
         got.clear();
         crate::recbin::shapes(&bytes, &small, true, &mut |s, w| got.push((say(s), w)));
         assert_eq!(got, want[1..]);
+    }
+
+    #[test]
+    fn a_nodes_cells_as_its_points() {
+        let same = |x: i32, y: i32| {
+            let p = [crate::mercator::lon_from_x(x as f64), crate::mercator::lat_from_y(y as f64)];
+            let (mut a, mut b) = (Vec::new(), Vec::new());
+            near(&p, 0.05, &mut |c| a.push(key(c)));
+            near_xy(x, y, &mut |c| b.push(key(c)));
+            (a.sort_unstable(), a.dedup(), b.sort_unstable(), b.dedup());
+            assert_eq!(a, b, "{x} {y}");
+        };
+        // (Every place in a cell, both ways, here and there on the map and at its edges.)
+        for (x, y) in [(0, 0), (-1_000_000_007, 700_000_001), (2_000_000_000, -1_900_000_000), (i32::MAX - 63, i32::MAX - 63), (i32::MIN, i32::MIN + 1)] {
+            (0..64).for_each(|dx| (0..64).for_each(|dy| same(x + dx, y + dy)));
+        }
+        let mut r = 1u64;
+        for _ in 0..200_000 {
+            r = r.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            same((r >> 32) as i32, ((r >> 8) as i32).max(i32::MIN + 1));
+        }
+    }
+
+    #[test]
+    fn pins_as_bytes() {
+        let cells = [(-HALF, -HALF), (HALF - 1, HALF - 1), (0, 0), (-1, 1), (255, 256), (16383, 16384), (-12345678, 23456789)];
+        for c in cells {
+            assert_eq!(cell_of(key(c)), c);
+        }
+        // (One off the map: the nearest on it, which has its key.)
+        assert_eq!((cell_of(key((HALF, 3))), key((HALF, 3))), ((HALF - 1, 3), key((HALF - 1, 3))));
+        let mut keys: Vec<u64> = cells.iter().map(|&c| key(c)).collect();
+        keys.sort_unstable();
+        assert_eq!(read_pins(&pins_bytes(4, keys.clone())), (4, keys.clone()));
+        // (Once each, in order, however they came.)
+        assert_eq!(read_pins(&pins_bytes(9, keys.iter().rev().chain(&keys).copied().collect())), (9, keys));
+        assert_eq!(read_pins(&pins_bytes(0, Vec::new())), (0, Vec::new()));
+        assert_eq!(read_pins(&[]), (0, Vec::new()));
     }
 
     #[test]

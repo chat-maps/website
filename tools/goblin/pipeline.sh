@@ -235,14 +235,18 @@ for f in "$WORK/sidecar/index.json" "$WORK/themed/index.json"; do
   fi
 done
 
+# (What the build hands on, so the GOB isn't read again, #1248: the nodes themed keeps, and
+# the crossings' streets. Each deleted once used; without it, its step reads the GOB.)
+streets=
+[ "${PACKS_ONLY:-}" = 1 ] || streets=$WORK/streets.bin
+
 # Where streets meet, from the GOB (#350): for the name index's cross table. Started once
-# the sidecar is built, beside themed and the copies (it reads only the GOB, and uses ~3 of
-# the 8 cores; 3 GB beside kinds' 8.4), and waited for before tilesbin. Not beside the build
-# (13 GB of 15). Stopped if the run stops first.
+# the sidecar is built, beside themed and the copies (3 GB beside kinds' 8.4), and waited for
+# before tilesbin. Not beside the build (13 GB of 15). Stopped if the run stops first.
 CROSS=
 start_crossings() {
   [ "${PACKS_ONLY:-}" != 1 ] && [ ! -s "$WORK/crossings.tsv" ] && [ -z "$CROSS" ] || return 0
-  { to "$WORK/crossings.log" step crossings "$B" crossings "$GOB" "$WORK/crossings.tsv.part" && mv "$WORK/crossings.tsv.part" "$WORK/crossings.tsv"; } &
+  { to "$WORK/crossings.log" step crossings env STREETS="$streets" "$B" crossings "$GOB" "$WORK/crossings.tsv.part" && mv "$WORK/crossings.tsv.part" "$WORK/crossings.tsv" && rm -f "$WORK/streets.bin"; } &
   CROSS=$!
   trap '[ -z "$CROSS" ] || tree_kill "$CROSS"' EXIT
 }
@@ -270,7 +274,7 @@ if ! has kinds 3; then
   # (The sidecar again if it's gone: the same GOB and IDs give the same one.)
   if [ ! -s "$WORK/sidecar/index.json" ]; then
     find "$WORK/sidecar" -depth -delete 2>/dev/null || true
-    to "$WORK/build.log" step build "$B" "$GOB" "$WORK/sidecar"
+    to "$WORK/build.log" step build env PINS="$WORK/pins.bin" STREETS="$streets" "$B" "$GOB" "$WORK/sidecar"
   fi
   start_crossings
   if [ ! -s "$WORK/themed/index.json" ]; then
@@ -285,7 +289,8 @@ if ! has kinds 3; then
         curl -sSfL --retry 3 -o "$dicts/$id.zdict" "$from/$id.zdict"
       done
     fi
-    to "$WORK/themed.log" step themed env QRANK="$qrank" DICTS="$dicts" SIMPLIFY_GOB="$GOB" BOUNDARIES="$WORK/boundaries.bin" "$B" themed "$WORK/sidecar" "$WORK/themed"
+    to "$WORK/themed.log" step themed env QRANK="$qrank" DICTS="$dicts" SIMPLIFY_GOB="$GOB" PINS="$WORK/pins.bin" BOUNDARIES="$WORK/boundaries.bin" "$B" themed "$WORK/sidecar" "$WORK/themed"
+    rm -f "$WORK/pins.bin"
   fi
   # Its parts cut where its tiles' places say, not by size (#432): before what reads them.
   if ! node -e 'process.exit(require(process.argv[1]).cut === "hash" ? 0 : 1)' "$(realpath "$WORK/themed/index.json")"; then
