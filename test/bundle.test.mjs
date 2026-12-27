@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { corridors, sideBySide, gathered, steady } from "../js/map/core/bundle.js";
+import { corridors, sideBySide, gathered, nearLines, steady } from "../js/map/core/bundle.js";
 
 const route = (ref, coords, extra = {}) => ({ type: "Feature", properties: { type: "route", ref, "@id": ref, ...extra }, geometry: { type: "LineString", coordinates: coords } });
 const slots = (fc, ref) => fc.features.filter((f) => f.properties.ref === ref).map((f) => [f.properties._slot, f.geometry.coordinates.length]);
@@ -99,4 +99,30 @@ test("gathered: the streets of a number of routes and a colour one feature, each
   const got = gathered(streets);
   assert.deepEqual(lines(got), lines(streets));
   assert.deepEqual(got.features.map((f) => [f.properties._n, f.properties._colour]), [[1, "red"], [2, "red"], [1, "blue"]]);
+});
+
+test("the routes near a box are side by side as they are when all of them are laid out", () => {
+  const at = (ref, coordinates) => ({ type: "Feature", properties: { "@type": "relation", "@id": ref, type: "route", ref }, geometry: { type: "MultiLineString", coordinates } });
+  const street = [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [5, 0]];
+  const fc = { type: "FeatureCollection", features: [at("1", [street]), at("2", [street.slice(2), [[9, 9], [8, 8]]]), at("3", [[...street].reverse()]), at("4", [[[9, 9], [9, 8]]])] };
+  const box = [2.2, -0.5, 3.5, 0.5], near = nearLines(fc, box);
+  assert.deepEqual(near.features.map((f) => f.properties.ref), ["1", "2", "3"]);
+  // Each segment there, with its slot: the same ones, and none far off.
+  const segments = (c) => c.features.flatMap((f) => f.geometry.coordinates.slice(1).map((b, i) => [f.properties.ref, f.geometry.coordinates[i], b, f.properties._slot])).filter(([, a, b]) => Math.max(a[0], b[0]) >= 2.2 && Math.min(a[0], b[0]) <= 3.5).map(String).sort();
+  assert.deepEqual(segments(sideBySide(near)), segments(sideBySide(fc)));
+  assert.equal(segments(sideBySide(near)).length, 6);
+  // A line across the box with no corner in it, and one that isn't a line.
+  const dot = { type: "Feature", properties: {}, geometry: { type: "Point", coordinates: [50, 50] } };
+  assert.equal(nearLines({ features: [at("5", [[[-10, 0], [10, 0]]]), dot] }, box).features.length, 2);
+});
+
+test("streets are gathered a square at a time, each keeping its place as shapes change", () => {
+  const run = (coordinates, n = 1) => ({ type: "Feature", properties: { _n: n }, geometry: { type: "LineString", coordinates } });
+  const a = run([[0.1, 0.1], [0.2, 0.1]]), b = run([[0.5, 0.5], [0.6, 0.5]]), c = run([[7, 7], [7.1, 7]]);
+  const was = gathered({ features: [a, b, c] }, 2);
+  assert.deepEqual(was.features.map((f) => [f.properties._cell, f.geometry.coordinates.length]), [["0,0", 2], ["3,3", 1]]);
+  const { fc, gone } = steady(gathered({ features: [run([[7, 7], [7.05, 7.01], [7.1, 7]]), a, b] }, 2), was);
+  assert.equal(fc.features[0], was.features[0]);
+  assert.equal(fc.features[1].geometry.coordinates[0].length, 3);
+  assert.deepEqual(gone, []);
 });

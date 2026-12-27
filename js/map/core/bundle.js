@@ -83,18 +83,48 @@ export function* sideBySideSteps(fc) {
   return { type: "FeatureCollection", features: out };
 }
 
+// Each line's parts' boxes, worked out once.
+const partBoxes = new WeakMap();
+const boxesOf = (g) => partBoxes.get(g) || partBoxes.set(g, partsOf(g).map((part) => part.reduce(([w, s, e, n], [x, y]) => [Math.min(w, x), Math.min(s, y), Math.max(e, x), Math.max(n, y)], [Infinity, Infinity, -Infinity, -Infinity]))).get(g);
+/** A layer's lines, only their stretches near a box [w, s, e, n]: every segment that may reach
+ *  into it. Side by side they're as all of them are there: a street's routes are the same. */
+export function nearLines(fc, [w, s, e, n]) {
+  const features = [];
+  for (const f of fc.features) {
+    const parts = partsOf(f.geometry);
+    if (!parts.length) { features.push(f); continue; }
+    const boxes = boxesOf(f.geometry), near = [];
+    parts.forEach((part, p) => {
+      const b = boxes[p];
+      if (b[0] > e || b[2] < w || b[1] > n || b[3] < s) return;
+      if (b[0] >= w && b[2] <= e && b[1] >= s && b[3] <= n) return void near.push(part);
+      let run = null;
+      for (let i = 1; i < part.length; i++) {
+        const [ax, ay] = part[i - 1], [bx, by] = part[i];
+        if ((ax > e && bx > e) || (ax < w && bx < w) || (ay > n && by > n) || (ay < s && by < s)) { run = null; continue; }
+        if (run) run.push(part[i]);
+        else near.push((run = [part[i - 1], part[i]]));
+      }
+    });
+    if (near.length) features.push({ ...f, geometry: { type: "MultiLineString", coordinates: near } });
+  }
+  return { ...fc, features };
+}
+
 /** sideBySide's, a route's pieces of a slot (they share their properties) one feature: a
- *  20th as many to send the map. And corridors': the streets of a number of routes and a colour. */
-export function gathered(fc) {
+ *  20th as many to send the map. And corridors': the streets of a number of routes and a colour,
+ *  those of a square of `cell` degrees together if it's given (`_cell`), to send some alone. */
+export function gathered(fc, cell = 0) {
   const by = new Map(), out = [];
   for (const f of fc.features) {
     const { _slot, _n, _colour } = f.properties || {};
     if (f.geometry?.type !== "LineString" || (_slot === undefined && _n === undefined)) { out.push(f); continue; }
-    const of = _slot === undefined ? `${_n} ${_colour}` : f.properties, had = by.get(of);
+    const [x, y] = f.geometry.coordinates[0], _cell = cell && _slot === undefined ? `${Math.floor(x / cell)},${Math.floor(y / cell)}` : undefined;
+    const of = _slot === undefined ? `${_n} ${_colour} ${_cell}` : f.properties, had = by.get(of);
     if (had) { had.push(f.geometry.coordinates); continue; }
     const coordinates = [f.geometry.coordinates];
     by.set(of, coordinates);
-    out.push({ ...f, geometry: { type: "MultiLineString", coordinates } });
+    out.push({ ...f, ...(_cell ? { properties: { ...f.properties, _cell } } : {}), geometry: { type: "MultiLineString", coordinates } });
   }
   return { ...fc, features: out };
 }
@@ -108,7 +138,7 @@ export function steady(fc, was) {
     const times = new Map();
     return features.map((f) => {
       if (f === NONE) return null;
-      const { "@type": t, "@id": id, _outside, _slot } = f.properties, k = `${t}/${id} ${!!_outside} ${_slot} ${f.geometry?.type}`, n = times.get(k) || 0;
+      const { "@type": t, "@id": id, _outside, _slot, _n, _colour, _cell } = f.properties, k = `${t}/${id} ${!!_outside} ${_slot} ${f.geometry?.type} ${_n} ${_colour} ${_cell}`, n = times.get(k) || 0;
       times.set(k, n + 1);
       return `${k} ${n}`;
     });
