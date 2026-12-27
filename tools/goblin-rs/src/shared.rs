@@ -137,7 +137,7 @@ fn runs(r: &Shapes, m: f64, areas: &Areas, whole: Option<u32>, f: &mut dyn FnMut
                 let p = l.pts.as_ref().map_or_else(|| from_cell(x, y), |p| p[i]);
                 near(&p, 0.3, &mut |c| f(of(c), Run::Pins, &[c]));
             }
-            if let Some(p) = &l.pts { for c in crate::nodes::wanted(p) { f(of(c), Run::Pins, &[c]); } }
+            if let Some(p) = &l.pts { for c in crate::nodes::pinned(p) { f(of(c), Run::Pins, &[c]); } }
         }
         let (c, closed) = unclosed(c);
         let n = c.len();
@@ -865,6 +865,7 @@ pub fn pins_of(t: &crate::tile::Tile) -> Vec<u8> {
     let (mut n, mut keys) = (0u64, Vec::new());
     for (x, y) in (0..t.node_count as usize).filter_map(|i| t.node_xy(i)) {
         near_xy(x, y, &mut |c| keys.push(key(c)));
+        if let Some(c) = crate::nodes::moved_xy(x, y) { keys.push(key(c)); }
         n += 1;
     }
     pins_bytes(n, keys)

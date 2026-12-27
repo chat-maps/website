@@ -1127,7 +1127,7 @@ fn square_geometry(g: &Geom, whole: Option<&[bool]>, fine: bool, fit: bool) -> K
         n[if one { 1 } else { 2 }] += 1;
         if !one {
             sq.push(Ring::Plain);
-            return lossy(r, true);
+            return lossy(&crate::nodes::places(r), true);
         }
         match if fit { fit_ring(r, LIMIT) } else { None } {
             Some(f) => {
@@ -1138,18 +1138,18 @@ fn square_geometry(g: &Geom, whole: Option<&[bool]>, fine: bool, fit: bool) -> K
             }
             None if fine => {
                 sq.push(Ring::Fine);
-                round(r)
+                round(&crate::nodes::places(r))
             }
             None => {
                 sq.push(Ring::Plain);
-                lossy(r, true)
+                lossy(&crate::nodes::places(r), true)
             }
         }
     };
     let out = match g {
         Geom::Polygon(rs) => Geom::Polygon(rs.iter().map(&mut ring).collect()),
         Geom::MultiPolygon(ps) => Geom::MultiPolygon(ps.iter().map(|p| p.iter().map(&mut ring).collect()).collect()),
-        _ => return Kept { g: Arc::new(lossy_geometry(g)), sq: None, n: [0, 0, 0], own_box: None },
+        _ => return Kept { g: Arc::new(lossy_geometry(&crate::nodes::place_all(g))), sq: None, n: [0, 0, 0], own_box: None },
     };
     let any = sq.iter().any(|x| !matches!(x, Ring::Plain));
     Kept { g: Arc::new(out), sq: if any { Some(sq) } else { None }, n, own_box: None }
@@ -1607,10 +1607,11 @@ pub fn tile_records(ctx: &Ctx, stats: &Stats, tip: u32, clean: &dyn Fn(&crate::t
         let ty = tile.type_of(i);
         let id = tile.ids[i];
         let mut rec = Rec::new(TYPES[ty as usize], id, tags);
+        crate::nodes::at(ty as u8, id as i64);
         if ty == NODE {
             let Some((x, y)) = tile.node_xy(i) else { continue };
             let Geom::Point(p) = point_geometry(x as f64, y as f64) else { unreachable!() };
-            rec.p = Some(grid(p));
+            rec.p = Some(grid(crate::nodes::place(&p)));
             rec.set("p");
         } else if ty == WAY {
             let Some(c) = tile.way_coords(i) else { continue };
@@ -1701,6 +1702,7 @@ pub fn tile_records(ctx: &Ctx, stats: &Stats, tip: u32, clean: &dyn Fn(&crate::t
                     let res = relation_geometry(ctx, &tile, i);
                     ctx.note_incomplete(id, &rec.tags, &bb, &res);
                     let k = res.geometry.as_ref().map(|g| {
+                        crate::nodes::relation(g, id as i64);
                         let mut k = if is_building(&rec.tags) { building_geometry(g, Some(&res.whole)) } else { square_area(g, Some(&res.whole)) };
                         k.own_box = res.less.then(|| bbox_of(g));
                         Arc::new(k)

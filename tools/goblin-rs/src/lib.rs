@@ -260,6 +260,10 @@ pub fn main(args: Vec<String>) {
     if args.len() == 4 && args[1] == "dicts" {
         return dicts::train(&args[2], &args[3]);
     }
+    if args.len() == 5 && args[1] == "nodescheck" {
+        nodes::check(&args[2], &args[3], &args[4]);
+        return;
+    }
     if args.len() == 4 && args[1] == "themed" {
         dicts::given();
         themed::run(&args[2], &args[3]);

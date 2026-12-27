@@ -352,6 +352,8 @@ pub fn encode(records: &[&Rec]) -> Vec<u8> {
     let mut last_id = [0i64; 3];
     for (i, r) in records.iter().enumerate() {
         let t = r.t as usize;
+        crate::nodes::at(r.t, r.id);
+        if let (0, Some(p)) = (r.t, r.p) { crate::nodes::row(r.id * 4, &[q(&p)], q(&p)); }
         let has_b = r.b.is_some() && r.g.is_none();
         st.s[FLAGS].u8(r.t | if has_b { 4 } else { 0 } | (if r.pt.is_some() { 3 } else { r.tl } << 3) | if r.g.is_some() { 32 } else { 0 } | if r.o.is_some() { 64 } else { 0 } | if r.m.is_some() { 128 } else { 0 });
         st.s[IDS].sv(r.id - last_id[t]);
@@ -391,7 +393,7 @@ pub fn encode(records: &[&Rec]) -> Vec<u8> {
                 st.li = 0;
                 crate::nodes::flush(0, false);
                 st.geom(g);
-                crate::nodes::flush(r.id, r.t == 1);
+                crate::nodes::flush(r.id * 4 + r.t as i64, r.t == 1 || matches!(g, Geom::Polygon(_) | Geom::MultiPolygon(_)));
                 st.first = false;
                 st.sq = None;
             }
