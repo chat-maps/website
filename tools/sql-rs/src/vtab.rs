@@ -140,6 +140,11 @@ pub unsafe fn unsaid(info: *mut ffi::sqlite3_index_info, i: usize) -> bool {
     let mut v = std::ptr::null_mut();
     ffi::sqlite3_vtab_rhs_value(info, i as c_int, &mut v) != ffi::SQLITE_OK
 }
+/// The text condition `i` is with, if the query says it.
+pub unsafe fn said(info: *mut ffi::sqlite3_index_info, i: usize) -> Option<String> {
+    let mut v = std::ptr::null_mut();
+    (ffi::sqlite3_vtab_rhs_value(info, i as c_int, &mut v) == ffi::SQLITE_OK).then(|| text(v)).flatten()
+}
 /// Which way a condition bounds a number: (at least, at most).
 pub fn bounds(op: c_int) -> (bool, bool) {
     let is = |a: u32, b: u32| op == a as c_int || op == b as c_int;

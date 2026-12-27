@@ -73,7 +73,7 @@ export async function cutter(out, { names = null, places = [], outline = null, a
     ...(!names && { "/goblin/planet-names-1/index.json": Buffer.from("{}") }),
   };
   const server = createServer((req, res) => {
-    const path = req.url, range = /^bytes=(\d+)-(\d+)$/.exec(req.headers.range || "");
+    const path = req.url.split("?")[0], range = /^bytes=(\d+)-(\d+)$/.exec(req.headers.range || "");
     asked.push([path, req.headers.range, req.headers["user-agent"]]);
     if (answer(path, range, res)) return;
     const [, build, file] = /^\/goblin\/(planet-1|planet-names-1)(\/.*)$/.exec(path) || [];
