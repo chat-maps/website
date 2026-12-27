@@ -725,6 +725,11 @@ select s.name, t.routes, s.shape, 1 + t.routes / 2.0 as size,
 from top t join streets s using (osm)
 order by t.routes`,
   },
+  {
+    label: "how recent the data is",
+    sql: `select date(osm_timestamp) as day, osm_revision, build
+from meta`,
+  },
 ];
 
 // An example's picture (tools/sqlthumbs.mjs makes them): one that shows a map or a chart
