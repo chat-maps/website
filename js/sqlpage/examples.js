@@ -142,6 +142,15 @@ where c.tags ->> 'leisure' = 'playground' and within(c.geom, 'Kitchener')
   and dwithin(c.geom, t.shape, 200)`,
   },
   {
+    label: "dams and weirs on the Grand River",
+    caption: "The river is drawn too, as its CTE's name starts with `layer_`. It isn't a row of the results.",
+    shows: "map",
+    sql: `with layer_river as (select shape from pois where osm = 'r6885946')
+select d.osm, d.name, d.geom
+from pois d, layer_river r
+where d.tags ->> 'waterway' in ('dam', 'weir') and dwithin(d.geom, r.shape, 100)`,
+  },
+  {
     label: "ski runs in The Blue Mountains, on the map",
     caption: "Each run in its difficulty's colour, as the hill's signs have them.",
     shows: "map",
