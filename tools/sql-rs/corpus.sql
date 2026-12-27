@@ -1,28 +1,28 @@
 -- Queries that both engines must answer alike (compare.mjs), over a cut of Kitchener.
 -- One each paragraph. Without an order by, rows are compared as a set.
 
--- differs: no size_m2 (#1208)
+-- differs: pois' new edited and version columns (#1171)
 select * from pois where tags ->> 'amenity' = 'cafe' and within(geom, 'Kitchener')
 
--- differs: no size_m2 (#1208)
+-- differs: pois' new edited and version columns (#1171)
 select * from pois where tags ->> 'leisure' = 'park' and within(geom, 'Kitchener')
 
--- differs: no size_m2 (#1208)
+-- differs: pois' new edited and version columns (#1171)
 select * from pois where tags ->> 'natural' = 'water' and within(geom, 'Kitchener')
 
--- differs: no size_m2 (#1208)
+-- differs: pois' new edited and version columns (#1171)
 select * from pois where tags ->> 'highway' = 'primary' and within(geom, 'Kitchener')
 
--- differs: no size_m2 (#1208)
+-- differs: pois' new edited and version columns (#1171)
 select * from pois where tags ->> 'route' = 'bus' and within(geom, 'Kitchener')
 
--- differs: no size_m2 (#1208)
+-- differs: pois' new edited and version columns (#1171)
 select * from pois where tags ->> 'boundary' is not null and within(geom, 'Kitchener')
 
--- differs: no size_m2 (#1208)
+-- differs: pois' new edited and version columns (#1171)
 select * from pois where tags ->> 'type' = 'multipolygon' and within(geom, 'Kitchener')
 
--- differs: no size_m2 (#1208)
+-- differs: pois' new edited and version columns (#1171)
 select * from pois where tags ->> 'type' = 'restriction' and within(geom, 'Kitchener')
 
 select osm, name, area(shape), popularity, lon, lat, geom from pois where tags ->> 'building' = 'yes' and within(geom, 'Kitchener')
