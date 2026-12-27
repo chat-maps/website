@@ -28,3 +28,14 @@ test("the map's popup: its × in sight, whatever's scrolled, and Escape closes i
   assert.match(js, /setDOMContent\(scroll\)/);
   assert.match(js, /e\.key === "Escape" && [^\n]*popup\?\.remove\(\)/);
 });
+
+test("on a phone, the map is above the table, and a tap on it doesn't scroll the page away", () => {
+  const css = readFileSync(new URL("../css/sql.css", import.meta.url), "utf8");
+  const phone = css.match(/@media \(max-width: 800px\) \{\n  html, body[^]*?\n\}/)[0];
+  assert.match(phone, /#side \{ display: contents; \}/);
+  const order = (id) => +phone.match(new RegExp(`#${id} \\{ order: (\\d)`))[1];
+  assert.ok(order("map") < order("out") && order("out") < order("log"));
+  const rows = readFileSync(new URL("../js/sqlpage/rows.js", import.meta.url), "utf8");
+  assert.doesNotMatch(rows, /scrollBy\(/);
+  assert.match(rows, /if \(scroller\(\)\) tr\.scrollIntoView/);
+});
