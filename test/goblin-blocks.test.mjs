@@ -7,7 +7,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { gzipSync } from "node:zlib";
+import { zstdCompressSync } from "node:zlib";
 import { openGoblin } from "../js/goblin/index.js";
 import { encodeTiles, decodeTiles, blockBox } from "../js/goblin/tilesbin.js";
 import { goblin } from "./goblin.helper.mjs";
@@ -36,7 +36,7 @@ test("goblin blocks: a small box reads the blocks it meets, and finds the same",
   const dir = mkdtempSync(join(tmpdir(), "blocks-"));
   try {
     mkdirSync(join(dir, "src/tiles"), { recursive: true });
-    writeFileSync(join(dir, "src/tiles/1.json.gz"), gzipSync(JSON.stringify(records)));
+    writeFileSync(join(dir, "src/tiles/1.json.zst"), zstdCompressSync(JSON.stringify(records)));
     writeFileSync(join(dir, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles: [{ tip: 1, zoom: 8, bbox: box, features: records.length }] }));
     const [off, on] = [join(dir, "off"), join(dir, "on")];
     goblin(["themed", join(dir, "src"), off], { env: { ...process.env, JOBS: "1", BLOCK: "0" }, stdio: "ignore" });

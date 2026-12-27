@@ -6,7 +6,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { gzipSync } from "node:zlib";
+import { zstdCompressSync } from "node:zlib";
 import { openGoblin } from "../js/goblin/index.js";
 import { binaryRoot, encodeRoot, decodeRoot } from "../js/goblin/kindsroot.js";
 import { kindsOf, kindsFor, kindKeysFor, coveredBy, spansKeys, inKinds, KEYS, COPY_KEYS } from "../js/goblin/kinds.js";
@@ -134,7 +134,7 @@ test("goblin kinds: the same features as the tiles alone", async () => {
   const dir = mkdtempSync(join(tmpdir(), "kinds-"));
   try {
     mkdirSync(join(dir, "src/tiles"), { recursive: true });
-    writeFileSync(join(dir, "src/tiles/1.json.gz"), gzipSync(JSON.stringify(records)));
+    writeFileSync(join(dir, "src/tiles/1.json.zst"), zstdCompressSync(JSON.stringify(records)));
     writeFileSync(join(dir, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles: [{ tip: 1, zoom: 6, bbox: [-82, 42, -76, 46], features: records.length }] }));
     const root = new URL("..", import.meta.url).pathname;
     const out = join(dir, "out");
@@ -297,7 +297,7 @@ test("goblin kinds: its directory in pieces, read as a query needs them (#506)",
   const dir = mkdtempSync(join(tmpdir(), "kindpieces-"));
   try {
     mkdirSync(join(dir, "src/tiles"), { recursive: true });
-    writeFileSync(join(dir, "src/tiles/1.json.gz"), gzipSync(JSON.stringify(records)));
+    writeFileSync(join(dir, "src/tiles/1.json.zst"), zstdCompressSync(JSON.stringify(records)));
     writeFileSync(join(dir, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles: [{ tip: 1, zoom: 6, bbox: [-82, 42, -76, 46], features: records.length }] }));
     const root = new URL("..", import.meta.url).pathname;
     const out = join(dir, "out");

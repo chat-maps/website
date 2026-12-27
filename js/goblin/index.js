@@ -252,7 +252,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     const e = globalThis.performance?.getEntriesByName?.(name)?.at(-1);
     return { bytes, fromCache: !!e && e.transferSize === 0 && e.encodedBodySize > 0 };
   };
-  // (A piece, decompressed: zstd, or an older build's gzip, unpack.js, #845.)
+  // (A piece, decompressed: zstd, unpack.js, #845.)
   const readDict = async (id) => {
     const r = await fetchFn(`${base}/dicts/${id}.zdict`);
     if (!r.ok) throw new Error(`goblin: dictionary ${id}: HTTP ${r.status}`);

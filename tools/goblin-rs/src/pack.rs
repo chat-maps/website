@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// The packs' compression: zstd (pack, unpack; unpack reads an older build's gzip too).
+// The packs' compression: zstd (pack, unpack).
 
-/// For tests (an older build's pieces, QRank's CSV): gzip as builds wrote it before #845,
+/// For tests (QRank's CSV, which is gzip): gzip as builds wrote it before #845,
 /// libdeflate's level 6 (#809: on Belgium's packs 0.17% bigger than 8, for a fifth less
 /// of gzip's time, 3.5% of themed's. 9 is 0.04% smaller than 8 on France's packs but took
 /// themed about 8% longer. Its most, 12, is 1.7% smaller than 9 on BC's pack, but took
@@ -59,26 +59,21 @@ pub fn pack_with(input: &[u8], dict: Option<usize>) -> Vec<u8> {
     })
 }
 
-/// A piece's bytes, decompressed: zstd frames (pack's, each with the dictionary it says, if
-/// any) or gzip members (an older build's, until #1190 drops them).
+/// A piece's bytes, decompressed: zstd frames (pack's, each with the dictionary it says, if any).
 pub fn unpack(bytes: &[u8]) -> Vec<u8> {
-    if bytes.starts_with(&[0x28, 0xb5, 0x2f, 0xfd]) {
-        let (mut out, mut at) = (Vec::new(), 0);
-        while at < bytes.len() {
-            let f = &bytes[at..at + zstd::zstd_safe::find_frame_compressed_size(&bytes[at..]).expect("a zstd frame")];
-            at += f.len();
-            match zstd::zstd_safe::get_dict_id_from_frame(f) {
-                None => out.append(&mut zstd::decode_all(f).unwrap()),
-                Some(id) => {
-                    let d = crate::dicts::by_id(id.get()).unwrap_or_else(|| panic!("no dictionary {id}: not in the packs' dicts/"));
-                    std::io::Read::read_to_end(&mut zstd::stream::read::Decoder::with_dictionary(f, d).unwrap(), &mut out).unwrap();
-                }
+    assert!(bytes.starts_with(&[0x28, 0xb5, 0x2f, 0xfd]), "a piece that isn't zstd (a build from before #845?)");
+    let (mut out, mut at) = (Vec::new(), 0);
+    while at < bytes.len() {
+        let f = &bytes[at..at + zstd::zstd_safe::find_frame_compressed_size(&bytes[at..]).expect("a zstd frame")];
+        at += f.len();
+        match zstd::zstd_safe::get_dict_id_from_frame(f) {
+            None => out.append(&mut zstd::decode_all(f).unwrap()),
+            Some(id) => {
+                let d = crate::dicts::by_id(id.get()).unwrap_or_else(|| panic!("no dictionary {id}: not in the packs' dicts/"));
+                std::io::Read::read_to_end(&mut zstd::stream::read::Decoder::with_dictionary(f, d).unwrap(), &mut out).unwrap();
             }
         }
-        return out;
     }
-    let mut out = Vec::new();
-    std::io::Read::read_to_end(&mut flate2::read::MultiGzDecoder::new(bytes), &mut out).unwrap();
     out
 }
 
@@ -90,6 +85,5 @@ mod tests {
         let z = super::pack(&raw);
         assert_eq!(&z[..4], &[0x28, 0xb5, 0x2f, 0xfd]);
         assert_eq!(super::unpack(&z), raw);
-        assert_eq!(super::unpack(&super::gzip(&raw)), raw);
     }
 }

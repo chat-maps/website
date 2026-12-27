@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { gzipSync } from "node:zlib";
+import { zstdCompressSync } from "node:zlib";
 import { openGoblin } from "../js/goblin/index.js";
 import { filterFor } from "../js/shared/filters.js";
 import { goblin } from "./goblin.helper.mjs";
@@ -23,7 +23,7 @@ const QRANK = "Entity,QRank\nQ42,1000\nQ7,5\n";
 async function built(withQrank) {
   const dir = mkdtempSync(join(tmpdir(), "pop-"));
   mkdirSync(join(dir, "src/tiles"), { recursive: true });
-  writeFileSync(join(dir, "src/tiles/1.json.gz"), gzipSync(JSON.stringify(records)));
+  writeFileSync(join(dir, "src/tiles/1.json.zst"), zstdCompressSync(JSON.stringify(records)));
   writeFileSync(join(dir, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles: [{ tip: 1, zoom: 6, bbox: [-82, 42, -79, 45], features: records.length }] }));
   writeFileSync(join(dir, "qrank.csv"), QRANK);
   const out = join(dir, "out"), env = { ...process.env, JOBS: "1", ...(withQrank ? { QRANK: join(dir, "qrank.csv") } : {}) };

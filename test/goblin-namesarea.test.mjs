@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { gzipSync } from "node:zlib";
+import { zstdCompressSync } from "node:zlib";
 import { openNames } from "../js/goblin/names.js";
 import { geometryArea } from "../js/shared/measure.js";
 import { goblin } from "./goblin.helper.mjs";
@@ -24,7 +24,7 @@ test("goblin names: a row's area its shape's, a huge one's too, in eighths (#857
       { t: "w", id: 3, tags: { waterway: "river", name: "Long River" }, b: [-81, 43.3, -80.6, 43.3], g: { type: "LineString", coordinates: [[-81, 43.3], [-80.6, 43.3]] } },
       { t: "n", id: 4, tags: { amenity: "cafe", name: "Lake Cafe" }, p: [-80.45, 43.45] },
     ];
-    writeFileSync(join(dir, "src/tiles/1.json.gz"), gzipSync(JSON.stringify(rs)));
+    writeFileSync(join(dir, "src/tiles/1.json.zst"), zstdCompressSync(JSON.stringify(rs)));
     writeFileSync(join(dir, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles: [{ tip: 1, zoom: 6, bbox: [-82, 42, -79, 45], features: rs.length }] }));
     const out = join(dir, "out"), names = join(dir, "names");
     goblin(["themed", join(dir, "src"), out], { env: { ...process.env, JOBS: "1" }, stdio: "ignore" });

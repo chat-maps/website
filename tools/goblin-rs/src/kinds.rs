@@ -167,13 +167,13 @@ fn covers_of(index: &Value, cover_max: f64) -> [Vec<String>; 7] {
     out
 }
 /// The keys whose records it holds wherever they are (#789): those with few outside the
-/// themes it holds whole (themed's keycounts.json.zst, or an older build's .gz: at most WIDEN_MAX, 0.05, of those
+/// themes it holds whole (themed's keycounts.json.zst: at most WIDEN_MAX, 0.05, of those
 /// in them), so has_tag() of one, anywhere, finds them all. (A road, building or point of
 /// one is filed under "~", its covered kinds' if any: so no kind's query reads it twice,
 /// from here and its tiles.) Set once, in run.
 static WIDEN: std::sync::OnceLock<FxHashSet<String>> = std::sync::OnceLock::new();
 fn widen_of(dir: &str, widen_max: f64) -> FxHashSet<String> {
-    let Ok(z) = std::fs::read(format!("{dir}/keycounts.json.zst")).or_else(|_| std::fs::read(format!("{dir}/keycounts.json.gz"))) else { return FxHashSet::default() };
+    let Ok(z) = std::fs::read(format!("{dir}/keycounts.json.zst")) else { return FxHashSet::default() };
     let text = crate::pack::unpack(&z);
     let counts: Value = serde_json::from_slice(&text).unwrap();
     let f = |v: &Value| v.as_f64().unwrap_or(0.0);
@@ -1800,7 +1800,7 @@ pub fn run(src: &str, dir: &str) {
     let _ = WIDEN.set(widen);
     p.done();
     let src_index = read_index(src);
-    let ext = src_index["tileExt"].as_str().unwrap_or("json.gz").to_string();
+    let ext = src_index["tileExt"].as_str().unwrap_or("json.zst").to_string();
     let _ = WATER_ENDS.set(crate::themed::waterway_ends_of(src));
     // (Its parts, as written or listed: js/goblin/parts.js.)
     let parts: Vec<(String, u64)> = match (index["parts"].as_array(), index["pack"].as_str()) {

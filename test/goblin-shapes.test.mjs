@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { gzipSync } from "node:zlib";
+import { zstdCompressSync } from "node:zlib";
 import { boxOf } from "../js/goblin/tilesbin.js";
 import { openGoblin, keepOnly } from "../js/goblin/index.js";
 import { goblin, folderFetch } from "./goblin.helper.mjs";
@@ -22,7 +22,7 @@ test("goblin: a tile's huge shapes are read together, not one request each", asy
       rs.push({ t: "w", id: k + 1, tags: { railway: "rail", name: `Line ${k + 1}` }, p: line[1500], g: { type: "LineString", coordinates: line } });
     }
     mkdirSync(join(dir, "src/tiles"), { recursive: true });
-    writeFileSync(join(dir, "src/tiles/1.json.gz"), gzipSync(JSON.stringify(rs)));
+    writeFileSync(join(dir, "src/tiles/1.json.zst"), zstdCompressSync(JSON.stringify(rs)));
     writeFileSync(join(dir, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles: [{ tip: 1, zoom: 6, bbox: [w, s, e, n], features: rs.length }] }));
     const out = join(dir, "out");
     goblin(["themed", join(dir, "src"), out], { env: { ...process.env, JOBS: "1" }, stdio: "ignore" });
@@ -75,7 +75,7 @@ test("goblin: a huge shape whose box meets the query's but whose outline doesn't
     const thin = [...side, ...side.map(([x, y]) => [x + 0.01, y]).reverse(), side[0]];
     const lakes = [{ t: "w", id: 20, tags: { natural: "water", name: "Thin" }, p: thin[n / 4], b: [-82, 42, -78.99, 45], g: { type: "Polygon", coordinates: [thin] } }];
     mkdirSync(join(dir, "src/tiles"), { recursive: true });
-    writeFileSync(join(dir, "src/tiles/1.json.gz"), gzipSync(JSON.stringify(lakes)));
+    writeFileSync(join(dir, "src/tiles/1.json.zst"), zstdCompressSync(JSON.stringify(lakes)));
     writeFileSync(join(dir, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles: [{ tip: 1, zoom: 6, bbox: [-82, 42, -79, 45], features: lakes.length }] }));
     const out = join(dir, "out");
     goblin(["themed", join(dir, "src"), out], { env: { ...process.env, JOBS: "1" }, stdio: "ignore" });

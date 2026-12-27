@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { gzipSync } from "node:zlib";
+import { zstdCompressSync } from "node:zlib";
 import { goblin } from "./goblin.helper.mjs";
 import { unpackSync } from "../tools/goblin/pack.mjs";
 const { openGoblin } = await import("../js/goblin/index.js");
@@ -27,7 +27,7 @@ test("goblin: a huge shape in two tiles, written once; read from either, both, a
   const dir = mkdtempSync(join(tmpdir(), "bigonce-"));
   try {
     mkdirSync(join(dir, "src/tiles"), { recursive: true });
-    for (const t of tiles) writeFileSync(join(dir, `src/tiles/${t.tip}.json.gz`), gzipSync(JSON.stringify(t.recs)));
+    for (const t of tiles) writeFileSync(join(dir, `src/tiles/${t.tip}.json.zst`), zstdCompressSync(JSON.stringify(t.recs)));
     writeFileSync(join(dir, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles: tiles.map((t) => ({ tip: t.tip, zoom: 6, bbox: t.bbox, features: t.recs.length })) }));
     const out = join(dir, "out");
     goblin(["themed", join(dir, "src"), out], { env: { ...process.env, JOBS: "1" }, stdio: "ignore" });

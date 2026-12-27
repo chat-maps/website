@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { blockText } from "../js/goblin/blockcols.js";
-import { gzipSync, zstdDecompressSync, zstdCompressSync } from "node:zlib";
+import { zstdDecompressSync, zstdCompressSync } from "node:zlib";
 import { execFileSync } from "node:child_process";
 import { encodeTile, toCell, fromCell } from "../js/goblin/codec.js";
 
@@ -22,13 +22,13 @@ import { nameSuggestions, pinsForName, addressMatches, suggestionLines } from ".
 import { goblin } from "./goblin.helper.mjs";
 import { unpackSync } from "../tools/goblin/pack.mjs";
 
-// A sidecar of one tile round Waterloo, its records in one theme. (opts.pieces: the poi in that many pieces, each gzipped apart; opts.tiles: more tiles' records, in order.)
+// A sidecar of one tile round Waterloo, its records in one theme. (opts.pieces: the poi in that many pieces, each zstd'd apart; opts.tiles: more tiles' records, in order.)
 function sidecar(records, env = {}, { pieces = 0, tiles = [] } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "names-src-"));
   const bufs = [], ts = [];
   for (const recs of [records, ...tiles]) {
     const offset = bufs.reduce((n, b) => n + b.length, 0);
-    const parts = pieces ? Array.from({ length: pieces }, (_, i) => gzipSync(encodeTile(recs.filter((_, j) => j % pieces === i)))) : [gzipSync(encodeTile(recs))];
+    const parts = pieces ? Array.from({ length: pieces }, (_, i) => zstdCompressSync(encodeTile(recs.filter((_, j) => j % pieces === i)))) : [zstdCompressSync(encodeTile(recs))];
     const n = parts.reduce((m, b) => m + b.length, 0);
     bufs.push(...parts);
     ts.push({ tip: 1, zoom: 12, bbox: [-80.6, 43.4, -80.4, 43.5], offset, head: 0, wayNames: 0, chunks: [n, 0, 0, 0, 0, 0, 0], ...(pieces ? { pieces: parts.map((b) => b.length) } : {}), bytes: n });
@@ -412,13 +412,13 @@ const asOlder = (dir) => {
   const index = indexOf(dir);
   for (const [name, t] of Object.entries(index.tables)) {
     const blocks = blocksWritten(dir, name), dictionary = name === "names" ? Buffer.from(blocks.slice(0, 20).map((b) => b[1]).join("\n")) : null;
-    const bufs = dictionary ? [gzipSync(dictionary)] : [];
+    const bufs = dictionary ? [zstdCompressSync(dictionary)] : [];
     let at = dictionary ? bufs[0].length : 0;
     const put = (buf) => { bufs.push(buf); at += buf.length; return [at - buf.length, buf.length]; };
     let list = blocks.map(([first, text]) => [first, ...put(zstdCompressSync(Buffer.from(text), dictionary ? { dictionary } : {}))]), levels = 0;
     do {
       const up = [];
-      for (let i = 0; i < list.length; i += 128) up.push([list[i][0], ...put(gzipSync(JSON.stringify(list.slice(i, i + 128))))]);
+      for (let i = 0; i < list.length; i += 128) up.push([list[i][0], ...put(zstdCompressSync(JSON.stringify(list.slice(i, i + 128))))]);
       list = up, levels++;
     } while (list.length > 128);
     writeFileSync(join(copy, `${name}.bin`), Buffer.concat(bufs));

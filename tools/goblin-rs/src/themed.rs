@@ -26,7 +26,7 @@ use serde_json::{Map, Value};
 use std::collections::{BTreeMap, HashSet};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Condvar, LazyLock, Mutex};
-use std::io::{Read, Write};
+use std::io::Write;
 
 const BIG: usize = 20000;
 
@@ -496,7 +496,7 @@ pub fn waterway_ends(src: &str, ext: &str, tips: &[String], guid: &str) -> crate
 /// waterway_ends of a sidecar, by its index.json (kinds.rs's twins').
 pub fn waterway_ends_of(src: &str) -> crate::lossy::Ends {
     let index: Value = serde_json::from_str(&std::fs::read_to_string(format!("{src}/index.json")).unwrap_or_else(|e| panic!("{src}/index.json: {e}"))).unwrap();
-    let ext = index.get("tileExt").and_then(|e| e.as_str()).unwrap_or("json.gz").to_string();
+    let ext = index.get("tileExt").and_then(|e| e.as_str()).unwrap_or("json.zst").to_string();
     let tips: Vec<String> = index["tiles"].as_array().map(|ts| ts.iter().map(|t| { let mut s = String::new(); js_json(&mut s, &t["tip"]); s }).collect()).unwrap_or_default();
     waterway_ends(src, &ext, &tips, index["source"]["guid"].as_str().unwrap_or(""))
 }
@@ -529,16 +529,11 @@ pub fn raw_records(src: &str, ext: &str, tip: &str) -> Vec<Rec> {
 pub fn read_tile(src: &str, ext: &str, tip: &str) -> Vec<u8> {
     let path = format!("{src}/tiles/{tip}.{ext}");
     let file = std::fs::read(&path).unwrap_or_else(|e| panic!("{path}: {e}"));
-    if ext.ends_with(".zst") {
-        // (Into one buffer of its size, which its frame says; else as it grows.)
-        match zstd::zstd_safe::get_frame_content_size(&file) {
-            Ok(Some(n)) if zstd::zstd_safe::find_frame_compressed_size(&file) == Ok(file.len()) => zstd::bulk::decompress(&file, n as usize).unwrap_or_else(|e| panic!("{path}: {e}")),
-            _ => zstd::decode_all(&file[..]).unwrap(),
-        }
-    } else {
-        let mut out = Vec::new();
-        flate2::read::GzDecoder::new(&file[..]).read_to_end(&mut out).unwrap();
-        out
+    assert!(ext.ends_with(".zst"), "{path}: a sidecar's tiles are zstd (.json.gz: from before #845)");
+    // (Into one buffer of its size, which its frame says; else as it grows.)
+    match zstd::zstd_safe::get_frame_content_size(&file) {
+        Ok(Some(n)) if zstd::zstd_safe::find_frame_compressed_size(&file) == Ok(file.len()) => zstd::bulk::decompress(&file, n as usize).unwrap_or_else(|e| panic!("{path}: {e}")),
+        _ => zstd::decode_all(&file[..]).unwrap(),
     }
 }
 
@@ -1007,7 +1002,7 @@ fn start_order(bytes: &[u64]) -> Vec<usize> {
 
 pub fn run(src: &str, out: &str) {
     let mut index: Value = serde_json::from_str(&std::fs::read_to_string(format!("{src}/index.json")).unwrap()).unwrap();
-    let ext = index.get("tileExt").and_then(|e| e.as_str()).unwrap_or("json.gz").to_string();
+    let ext = index.get("tileExt").and_then(|e| e.as_str()).unwrap_or("json.zst").to_string();
     let root = std::env::var("ROOT").map(std::path::PathBuf::from).unwrap_or_else(|_| crate::keys::checkout());
     let keys = Some(query_keys(&root));
     // (4 MB: a cold read anywhere in a part is quick, #339; js/goblin/parts.js PART_MAX.)

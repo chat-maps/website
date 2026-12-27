@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { gzipSync } from "node:zlib";
+import { zstdCompressSync } from "node:zlib";
 import { quadkey, inTileOrder, boxOf } from "../js/goblin/tilesbin.js";
 import { openGoblin } from "../js/goblin/index.js";
 import { goblin } from "./goblin.helper.mjs";
@@ -35,7 +35,7 @@ test("pack parts: themed's in the quadtree's order, cut between them, read the s
       const bbox = boxOf(6, col, row);
       const rs = [];
       for (let j = 0; j < 300; j++) rs.push({ t: "n", id: i * 1000 + j + 1, tags: { amenity: j % 2 ? "cafe" : "hospital", name: `Place ${i} ${j}`, note: "x".repeat(200 + ((i * 7919 + j * 104729) % 300)) }, p: [bbox[0] + ((j % 17) + 0.5) * (bbox[2] - bbox[0]) / 17, bbox[1] + ((Math.floor(j / 17) % 17) + 0.5) * (bbox[3] - bbox[1]) / 17] });
-      writeFileSync(join(dir, `src/tiles/${i + 1}.json.gz`), gzipSync(JSON.stringify(rs)));
+      writeFileSync(join(dir, `src/tiles/${i + 1}.json.zst`), zstdCompressSync(JSON.stringify(rs)));
       return { tip: i + 1, zoom: 6, bbox, features: rs.length };
     });
     writeFileSync(join(dir, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles }));

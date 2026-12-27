@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { join } from "node:path";
 import { promisify } from "node:util";
-import { gzipSync } from "node:zlib";
+import { zstdCompressSync } from "node:zlib";
 import { serialize } from "flatgeobuf/lib/mjs/geojson.js";
 import { openNames } from "../../js/goblin/names.js";
 import { boundaryFiles } from "../boundaryfiles.mjs";
@@ -30,7 +30,7 @@ function furfle() {
 export async function built(dir, tiles, { kinds = null, columns = false, block = null, edits = null } = {}) {
   const out = join(dir, "out"), src = join(dir, "src");
   mkdirSync(join(src, "tiles"), { recursive: true });
-  for (const t of tiles) writeFileSync(join(src, `tiles/${t.tip}.json.gz`), gzipSync(JSON.stringify(t.records)));
+  for (const t of tiles) writeFileSync(join(src, `tiles/${t.tip}.json.zst`), zstdCompressSync(JSON.stringify(t.records)));
   // (The table of them, as an overlay's made of OSM's diffs.)
   const table = join(dir, "edits.bin");
   if (edits) {

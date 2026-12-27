@@ -31,8 +31,7 @@ pub fn varint(b: &mut &[u8]) -> Res<u64> {
         }
     }
 }
-// (The copy's root and pieces: packed as the build's, zstd, tools/goblin/kindspieces.mjs, #1190.
-// Read with unpack, which still takes an older build's gzip.)
+// (The copy's root and pieces: packed as the build's, zstd, tools/goblin/kindspieces.mjs, #1190.)
 fn pack(b: &[u8]) -> Vec<u8> {
     goblin_rs::pack::pack_small(b)
 }
