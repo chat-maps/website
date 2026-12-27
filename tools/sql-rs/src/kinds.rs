@@ -81,7 +81,7 @@ impl Rd<'_> {
 impl Root {
     /// Whether every ref says the most its rows have.
     pub fn says(&self, by: By) -> bool {
-        match by { By::Area => self.said.most, By::Popularity => self.said.pop, By::Length => self.said.long }
+        match by { By::Area => self.said.most, By::Popularity => self.said.pop, By::Length => self.said.long, By::Edited => false }
     }
     pub fn read(raw: &[u8]) -> Res<Root> {
         let mut r = Rd(raw);
@@ -159,6 +159,10 @@ pub struct Keys {
 }
 
 impl Ref {
+    /// A block that the tag index finds: with nothing said of its rows.
+    pub fn block(((at, len), big): ((u64, u64), Value)) -> Ref {
+        Ref { bbox: [-180.0, -90.0, 180.0, 90.0], at, len, level: 0, big, summary: Value::Null, base: 0, dirs: 0, names: None, most: None, long: None, pop: None }
+    }
     /// Whether it may have a record of these kinds with all the tags, in the area.
     fn may(&self, tags: &[Tag], kinds: &[u64], area: &Area) -> bool {
         let named = self.names.is_none_or(|(lo, hi)| kinds.get(kinds.partition_point(|&k| k < lo)).is_some_and(|&k| k <= hi));

@@ -3,6 +3,7 @@
 //! lat say what to read.
 use crate::geometry::Pt;
 use crate::few::{self, By, Few, Way};
+use crate::lastedit::{rank, Dates};
 use crate::lately::Lately;
 use crate::log::{key_of, Log};
 use crate::scan::{grouped, Group, Made, Scan};
@@ -15,7 +16,7 @@ use crate::places::Index as Places;
 use crate::outline::Square;
 use crate::tiledec::{self, Geom, Links, Rec};
 use crate::tiles::{box_of, Big, Area, Data, Row, Tag, Want};
-use crate::vtab::{binary, bounds, placed, with_number, unsaid, caught, each_in, result_error, result_said, result_text, take_in, text, Bounds, Ctx, Value, EQ, HAS_TAG, INTERSECTS, LIKE, WITHIN};
+use crate::vtab::{binary, bounds, placed, with_number, said, unsaid, caught, each_in, result_error, result_said, result_text, take_in, text, Bounds, Ctx, Value, EQ, HAS_TAG, INTERSECTS, LIKE, WITHIN};
 use crate::named::Which;
 use crate::nearest::Nearest;
 use crate::Res;
@@ -56,10 +57,12 @@ pub const LENGTH: c_int = 20;
 const VALUES: c_int = 21;
 /// (A plan's, that SQLite tests rows by a column that isn't one of those.)
 const TESTED: c_int = 4;
+/// (And that its rows are asked for in the order of their edits.)
+const NEWEST: c_int = 8;
 /// (An error for lib.rs alone: a count to be asked again as it was written.)
 pub const EACH: &str = "each row of a count is wanted";
-/// (Tags, a box of points, within()'s place, intersects()'.)
-type Key = (Vec<Tag>, Option<[u64; 4]>, Option<String>, Option<String>);
+/// (Tags, a box of points, within()'s place, intersects()', and edited's dates.)
+type Key = (Vec<Tag>, Option<[u64; 4]>, Option<String>, Option<String>, Option<Dates>);
 const CALLED_KEPT: usize = 4;
 /// The most rows of a Scan that the next query to ask the same keeps, and how many such are known.
 const SCAN_KEPT: usize = 200_000;
@@ -102,7 +105,7 @@ impl Asked {
 const GIVEN_KEPT: usize = 8_000_000;
 
 /// What a read that may stop early, or a sorted one, was asked: each tag-list, a box, a place, an order.
-type FewKey = (Vec<(Vec<Tag>, Option<String>)>, Option<[u64; 4]>, Option<String>, Option<By>);
+type FewKey = (Vec<(Vec<Tag>, Option<String>)>, Option<[u64; 4]>, Option<String>, Option<By>, Option<Dates>);
 type Sorted = Arc<(Arc<Vec<Row>>, Vec<Option<String>>)>;
 /// (About what one holds, for how many are kept.)
 const FEW_ROWS: usize = 10_000;
@@ -164,6 +167,9 @@ pub struct Engine {
     scanned: Mutex<Vec<(Key, bool)>>,
     few: Lately<FewKey, Arc<Mutex<Few>>>,
     sorted: Lately<FewKey, Sorted>,
+    /// What this query asked for by dates: asked the same by others (a join's, a row at a time),
+    /// it's read whole, once, and kept.
+    dated: Mutex<Vec<FewKey>>,
     names: Once<Names>,
     /// Whether the query is a count that tagsql.rs made a sum: a Scan's rows are given a part of
     /// them at a time, till a column of one is asked for.
@@ -191,7 +197,7 @@ pub struct Engine {
 
 impl Engine {
     pub fn new(host: Arc<dyn Host>) -> Engine {
-        Engine { host, data: Once::default(), places: Once::default(), outlines: Default::default(), given: Default::default(), kept: Default::default(), held: Default::default(), shaped: Default::default(), by_ids: Default::default(), givens: AtomicBool::new(false), brief: AtomicUsize::new(0), handed: Default::default(), scanned: Default::default(), few: Default::default(), sorted: Default::default(), names: Once::default(), counts: AtomicBool::new(false), limited: AtomicBool::new(false), stops: AtomicBool::new(false), log: Default::default(), keys: Default::default(), called: Default::default(), near: Default::default() }
+        Engine { host, data: Once::default(), places: Once::default(), outlines: Default::default(), given: Default::default(), kept: Default::default(), held: Default::default(), shaped: Default::default(), by_ids: Default::default(), givens: AtomicBool::new(false), brief: AtomicUsize::new(0), handed: Default::default(), scanned: Default::default(), few: Default::default(), sorted: Default::default(), names: Once::default(), counts: AtomicBool::new(false), limited: AtomicBool::new(false), stops: AtomicBool::new(false), log: Default::default(), keys: Default::default(), called: Default::default(), dated: Default::default(), near: Default::default() }
     }
 
     /// The name index, read at the first asking.
@@ -211,6 +217,7 @@ impl Engine {
         drop(scanned);
         *self.log.lock().unwrap() = Log::default();
         self.held.lock().unwrap().clear();
+        self.dated.lock().unwrap().clear();
         self.limited.store(["limit", "exists"].iter().any(|w| s.contains(w)), Relaxed);
         self.stops.store(crate::tagsql::stops_early(sql), Relaxed);
         // (The map's index read while SQLite takes the SQL, and beside a place's outline.)
@@ -377,7 +384,7 @@ impl Engine {
 
     /// The first asking of what's too much to hold, or None.
     fn scan(&self, tags: &[Tag], by: &Option<String>, bbox: Option<[f64; 4]>, place: &Option<String>, reach: &Option<String>) -> Res<Option<(Scan, Key)>> {
-        let key: Key = (tags.to_vec(), bbox.map(|b| b.map(f64::to_bits)), place.clone(), reach.clone());
+        let key: Key = (tags.to_vec(), bbox.map(|b| b.map(f64::to_bits)), place.clone(), reach.clone(), None);
         if self.kept.has(&key) || self.scanned.lock().unwrap().iter().any(|k| k.0 == key) {
             return Ok(None);
         }
@@ -418,8 +425,8 @@ impl Engine {
         }
     }
     /// A read that may stop early (few.rs), or None. (The same asked again: as far as it had read.)
-    fn few(&self, each: &[(Vec<Tag>, Option<String>)], bbox: Option<[f64; 4]>, place: &Option<String>, by: Option<By>, limit: Option<usize>) -> Res<Option<Arc<Mutex<Few>>>> {
-        let key: FewKey = (each.to_vec(), bbox.map(|b| b.map(f64::to_bits)), place.clone(), by);
+    fn few(&self, each: &[(Vec<Tag>, Option<String>)], bbox: Option<[f64; 4]>, place: &Option<String>, by: Option<By>, dates: &Option<Dates>, limit: Option<usize>) -> Res<Option<Arc<Mutex<Few>>>> {
+        let key: FewKey = (each.to_vec(), bbox.map(|b| b.map(f64::to_bits)), place.clone(), by, dates.clone());
         if let Some(f) = self.few.get(&key).filter(|f| !f.lock().unwrap().broken) {
             return Ok(Some(f));
         }
@@ -431,26 +438,31 @@ impl Engine {
         let area = Area { bbox, outline: o, ring: false };
         let mut ways = Vec::new();
         for (tags, said) in each {
-            let Some((left, kinds)) = self.data()?.few(tags, &area, by)? else { return Ok(None) };
+            let Some((left, kinds)) = self.data()?.few(tags, &area, by, dates)? else { return Ok(None) };
             ways.push(Way { tags: tags.clone(), said: said.clone(), kinds, left });
         }
-        let f = Arc::new(Mutex::new(Few::new(ways, area, b, by, limit)));
+        let f = Arc::new(Mutex::new(Few::new(self.data()?, ways, area, b, by, dates.clone(), limit)?));
         self.few.put(key, f.clone(), FEW_ROWS);
         Ok(Some(f))
     }
     /// All the rows, the most first, and the tag each was read by.
-    fn sorted(&self, each: Vec<(Vec<Tag>, Option<String>)>, bbox: Option<[f64; 4]>, place: &Option<String>, by: By, said: &mut Option<Vec<Option<String>>>) -> Res<Arc<Vec<Row>>> {
+    fn sorted(&self, each: Vec<(Vec<Tag>, Option<String>)>, bbox: Option<[f64; 4]>, place: &Option<String>, by: By, dates: &Option<Dates>, said: &mut Option<Vec<Option<String>>>) -> Res<Arc<Vec<Row>>> {
         use rayon::prelude::*;
-        let key: FewKey = (each.clone(), bbox.map(|b| b.map(f64::to_bits)), place.clone(), Some(by));
+        let key: FewKey = (each.clone(), bbox.map(|b| b.map(f64::to_bits)), place.clone(), Some(by), dates.clone());
         let had = match self.sorted.get(&key) {
             Some(had) => had,
             None => {
                 let (mut seen, mut all) = (rustc_hash::FxHashSet::default(), Vec::new());
                 for (i, (tags, _)) in each.iter().enumerate() {
-                    let found = self.rows(tags.clone(), bbox, place.clone(), None)?;
+                    let found = self.rows(tags.clone(), bbox, place.clone(), None, dates)?;
                     all.extend(found.rows.iter().filter(|r| each.len() == 1 || seen.insert((r.rec().t, r.rec().id))).map(|r| (r.clone(), i)));
                 }
-                if by != By::Popularity {
+                if by == By::Edited {
+                    let d = self.data()?;
+                    let mut srcs: Vec<u64> = all.iter().map(|r| r.0.tile.src).collect();
+                    srcs.dedup();
+                    d.edits.ready(&*d.host, &srcs)?;
+                } else if by != By::Popularity {
                     let unsure: Vec<Row> = all.iter().filter(|r| self.told(by, &r.0).is_none()).map(|r| r.0.clone()).collect();
                     self.data()?.bigs_ahead(&unsure)?;
                 }
@@ -466,6 +478,25 @@ impl Engine {
         *said = Some(had.1.clone());
         Ok(had.0.clone())
     }
+    /// What a read says of edited, if it's by that: not one the same as another but for its dates,
+    /// nor one whose rows are held, all of them.
+    fn dates_of(&self, dates: Dates, each: &[(Vec<Tag>, Option<String>)], bbox: Option<[f64; 4]>, place: &Option<String>, reach: &Option<String>) -> Option<Dates> {
+        let b = bbox.map(|b| b.map(f64::to_bits));
+        if !dates.any() || each.iter().all(|t| self.kept.has(&(t.0.clone(), b, place.clone(), reach.clone(), None))) {
+            return None;
+        }
+        // (A place's and a reach's apart: neither has a line's end.)
+        let of = format!("{}\n{}", place.as_deref().unwrap_or(""), reach.as_deref().unwrap_or(""));
+        let key: FewKey = (each.to_vec(), b, Some(of), None, Some(dates));
+        let mut had = self.dated.lock().unwrap();
+        if had.iter().any(|k| (&k.0, &k.1, &k.2) == (&key.0, &key.1, &key.2) && k.4 != key.4) {
+            return None;
+        }
+        if !had.contains(&key) {
+            had.push(key.clone());
+        }
+        key.4
+    }
     /// The box that a box and a place leave, and the place.
     fn within(&self, bbox: Option<[f64; 4]>, place: Option<&str>) -> Res<([f64; 4], Option<Arc<Place>>)> {
         let mut b = bbox.unwrap_or([-180.0, -90.0, 180.0, 90.0]);
@@ -476,8 +507,8 @@ impl Engine {
         Ok((b, o))
     }
 
-    fn rows(&self, tags: Vec<Tag>, bbox: Option<[f64; 4]>, place: Option<String>, reach: Option<String>) -> Res<Arc<Found>> {
-        let key: Key = (tags, bbox.map(|b| b.map(f64::to_bits)), place, reach);
+    fn rows(&self, tags: Vec<Tag>, bbox: Option<[f64; 4]>, place: Option<String>, reach: Option<String>, dates: &Option<Dates>) -> Res<Arc<Found>> {
+        let key: Key = (tags, bbox.map(|b| b.map(f64::to_bits)), place, reach, dates.clone());
         if let Some(found) = self.kept.get(&key) {
             return Ok(found);
         }
@@ -487,7 +518,7 @@ impl Engine {
             Some(t) => Area { bbox: t.bbox, outline: Some(t.clone()), ring: true },
             None => Area { bbox: Area::round(b), outline: o.clone(), ring: false },
         };
-        let mut rows = self.data()?.query(&key.0, area, b)?;
+        let mut rows = self.data()?.query(&key.0, area, b, dates)?;
         if let Some(o) = &o {
             use rayon::prelude::*;
             rows = rows.into_par_iter().filter(|r| o.has([r.x as f64 / 1e7, r.y as f64 / 1e7])).collect();
@@ -656,6 +687,7 @@ impl Engine {
             By::Popularity => Some(Some(few::popularity(r) as f64)),
             By::Area => self.area_told(r),
             By::Length => self.length_told(r),
+            By::Edited => self.data.had()?.edits.of(r.tile.src, r.rec().n).map(|m| m.as_ref().map(rank)),
         }
     }
     pub fn most_of(&self, by: By, r: &Row) -> Res<Option<f64>> {
@@ -663,6 +695,7 @@ impl Engine {
             By::Popularity => Ok(Some(few::popularity(r) as f64)),
             By::Area => self.area_of(r),
             By::Length => self.length_of(r),
+            By::Edited => Ok(edit_of(self.data()?, std::iter::empty(), r)?.as_ref().map(rank)),
         }
     }
 }
@@ -888,7 +921,7 @@ impl crate::vtab::Table for Pois {
         let mut plan = String::new();
         // (A limit is said only if every condition is taken: those that aren't ours, for SQLite
         // to test as it would. Not with an order that isn't kept: all the rows, then.)
-        let by = self.by(e, ii);
+        let by = self.by(e, info);
         let (by_col, reached) = (placed(ii, PLACE), placed(ii, REACH));
         let placed = by_col;
         let mut each = false;
@@ -932,6 +965,8 @@ impl crate::vtab::Table for Pois {
                 // (SQLite tests it: here, that there's one.)
                 0 if [LIKE, ffi::SQLITE_INDEX_CONSTRAINT_GLOB as c_int, ffi::SQLITE_INDEX_CONSTRAINT_ISNOTNULL as c_int].contains(&op) && !plan.contains('N') => ('N', false),
                 TAG if eq && binary(info, i) => (if take_in(info, i) { 'T' } else { 't' }, true),
+                // (SQLite tests it: here, which blocks may have any then, #1264.)
+                EDITED if (up || down || eq) && binary(info, i) && ffi::sqlite3_vtab_in(info, i as c_int, -1) == 0 && e.data().is_ok_and(|d| d.edits.says_days()) => (if eq { 'q' } else if up { 'e' } else { 'E' }, false),
                 _ if limited => ('k', false),
                 _ => {
                     each |= c.iColumn < VALUES;
@@ -956,10 +991,10 @@ impl crate::vtab::Table for Pois {
         // (Those near another's row are found among a place's, in no order: SQLite's to sort.)
         if let Some(by) = by.filter(|_| !plan.contains('c')) {
             ii.orderByConsumed = 1;
-            ii.idxNum |= match by { By::Popularity => 1, By::Area => 2, By::Length => 3 };
+            ii.idxNum |= match by { By::Popularity => 1, By::Area => 2, By::Length => 3, By::Edited => NEWEST };
         }
         let named = plan.contains('n');
-        let k = 1.0 + plan.chars().filter(|c| !"nNlk".contains(*c)).count() as f64;
+        let k = 1.0 + plan.chars().filter(|c| !"nNlkeEq".contains(*c)).count() as f64;
         ii.estimatedCost = match (tag, place) {
             (true, true) => 100.0 / k,
             (false, true) => 1e6 / k,
@@ -981,6 +1016,7 @@ impl crate::vtab::Table for Pois {
         *c = Cursor { keys: e.keys.lock().unwrap().clone(), tested: order & TESTED != 0, ..Cursor::default() };
         let (mut asked, mut place, mut reach, mut id, mut name) = (Tagged::default(), None, None, None, None);
         let mut near = None;
+        let mut dates = Dates::default();
         let (mut b, mut limit, mut has_name, mut all) = (Bounds::default(), None, false, false);
         for (l, &v) in plan.iter().zip(args) {
             // (= NULL: no rows.)
@@ -991,6 +1027,11 @@ impl crate::vtab::Table for Pois {
                 b'l' => limit = usize::try_from(ffi::sqlite3_value_int64(v)).ok(),
                 b'k' => {}
                 b'N' => has_name = true,
+                // (Not text: SQLite's to compare.)
+                b'e' | b'E' | b'q' => if let Some(s) = Some(v).filter(|&v| ffi::sqlite3_value_type(v) == ffi::SQLITE_TEXT).and_then(|v| text(v)) {
+                    if *l != b'E' { dates.from(s.clone()) }
+                    if *l != b'e' { dates.to(s) }
+                },
                 b'w' => { place = text(v); c.place = place.clone() }
                 b'c' => near = Some(text(v).unwrap_or_default()),
                 b'i' => { reach = text(v); c.reach = reach.clone() }
@@ -1019,8 +1060,8 @@ impl crate::vtab::Table for Pois {
         e.asks("pois", key_of(&each), !all && b.0.is_some(), place.as_deref(), reach.as_deref());
         c.asked = Asked::new(&each, !all && (b.0.is_some() || place.is_some() || reach.is_some()));
         c.limit = limit;
-        let by = [None, Some(By::Popularity), Some(By::Area), Some(By::Length)][(order & !TESTED) as usize];
-        read(e, c, each, by, limit, b.0, (place, reach), (id, name, has_name), near).map_err(|err| c.advise(e, err))
+        let by = [None, Some(By::Popularity), Some(By::Area), Some(By::Length)][(order & !TESTED & !NEWEST) as usize].or((order & NEWEST != 0).then_some(By::Edited));
+        read(e, c, each, by, limit, b.0, (place, reach), (id, name, has_name), near, dates).map_err(|err| c.advise(e, err))
     }
     fn next(self, e: &'static Engine, c: &mut Cursor) -> Res<()> {
         if let Some(g) = &mut c.groups {
@@ -1132,18 +1173,19 @@ impl crate::vtab::Table for Pois {
 
 /// The rows of pois asked for, in the cursor: held, gone through, or a few at a time.
 #[allow(clippy::too_many_arguments)]
-fn read(e: &'static Engine, c: &mut Cursor, each: Vec<(Vec<Tag>, Option<String>)>, by: Option<By>, limit: Option<usize>, bbox: Option<[f64; 4]>, (place, reach): (Option<String>, Option<String>), (id, name, has_name): (Option<Vec<String>>, Option<String>, bool), near: Option<String>) -> Res<()> {
+fn read(e: &'static Engine, c: &mut Cursor, each: Vec<(Vec<Tag>, Option<String>)>, by: Option<By>, limit: Option<usize>, bbox: Option<[f64; 4]>, (place, reach): (Option<String>, Option<String>), (id, name, has_name): (Option<Vec<String>>, Option<String>, bool), near: Option<String>, dates: Dates) -> Res<()> {
     let near = near.map(|p| e.outline(&p)).transpose()?;
+    let dates = e.dates_of(dates, &each, bbox, &place, &reach);
     // (A limit SQLite didn't say, as not all its conditions are ones it hands over: length(name) > 3.)
     if (limit.is_some() || e.stops.load(Relaxed) || by.is_some() && e.limited()) && reach.is_none() && id.is_none() && name.is_none() && near.is_none() {
-        if let Some(f) = e.few(&each, bbox, &place, by, limit)? {
+        if let Some(f) = e.few(&each, bbox, &place, by, &dates, limit)? {
             c.few = Some(f.clone());
             c.more = f.lock().unwrap().at(e, 0)?;
             return Ok(());
         }
     }
     if by.is_some() && near.is_none() {
-        c.reads.push((e.sorted(each, bbox, &place, by.unwrap(), &mut c.said)?, None));
+        c.reads.push((e.sorted(each, bbox, &place, by.unwrap(), &dates, &mut c.said)?, None));
         c.settle();
         return Ok(());
     }
@@ -1170,14 +1212,14 @@ fn read(e: &'static Engine, c: &mut Cursor, each: Vec<(Vec<Tag>, Option<String>)
     // (Held rows, counted by what's asked of their tags.)
     if each.len() == 1 && near.is_none() && !c.keys.is_empty() && !c.tested && id.is_none() && name.is_none() && e.counts.load(Relaxed) {
         use rayon::prelude::*;
-        let found = e.rows(each.into_iter().next().unwrap().0, bbox, place, reach)?;
+        let found = e.rows(each.into_iter().next().unwrap().0, bbox, place, reach, &dates)?;
         let values = |r: &Row| c.keys.iter().map(|k| r.tile.get(r.rec(), k).map(|v| v.into_owned())).collect();
         c.groups = Some(grouped(found.rows.par_iter().map(|r| vec![(values(r), 1)])));
         c.counts = true;
         return Ok(());
     }
     for (tags, by) in each {
-        let found = e.rows(tags, bbox, place.clone(), reach.clone())?;
+        let found = e.rows(tags, bbox, place.clone(), reach.clone(), &dates)?;
         c.reads.push((match (&id, &name) {
             _ if near.is_some() => Arc::new(found.near(near.as_ref().unwrap())),
             (Some(ids), _) => Arc::new(found.of(ids)),
@@ -1231,17 +1273,22 @@ impl Tagged {
 impl Pois {
     /// The order asked for, if it's one to read in: a query's with a limit (SQLite sorts others,
     /// and a region's cut's of tiles alone, whose rows are gone through and not held).
-    unsafe fn by(self, e: &Engine, ii: &ffi::sqlite3_index_info) -> Option<By> {
+    unsafe fn by(self, e: &Engine, info: *mut ffi::sqlite3_index_info) -> Option<By> {
+        let ii = &*info;
         if ii.nOrderBy != 1 || !e.limited() || (*ii.aOrderBy).desc == 0 || e.data().is_ok_and(|d| d.tiles_alone()) {
             return None;
         }
         // (By a tag's kinds: with none, or by an id, a name or what it meets, SQLite sorts.)
-        let (mut tag, mut other) = (false, false);
+        let (mut tag, mut other, mut tags) = (false, false, Vec::new());
         for i in 0..ii.nConstraint as usize {
             let c = &*ii.aConstraint.add(i);
             let op = c.op as c_int;
             if c.usable != 0 {
-                tag |= c.iColumn == TAG && op == EQ || c.iColumn == TAGS && op == HAS_TAG;
+                let is_tag = c.iColumn == TAG && op == EQ || c.iColumn == TAGS && op == HAS_TAG;
+                tag |= is_tag;
+                if is_tag {
+                    tags.extend(said(info, i).map(|t| Tag::parse(&t)));
+                }
                 other |= (c.iColumn == OSM || c.iColumn == 0 || c.iColumn == REACH) && op == EQ || op == INTERSECTS;
             }
         }
@@ -1252,6 +1299,7 @@ impl Pois {
             3 => Some(By::Popularity),
             AREA => Some(By::Area),
             LENGTH => Some(By::Length),
+            EDITED if e.data().is_ok_and(|d| d.by_edits(&tags)) => Some(By::Edited),
             _ => None,
         }
     }
@@ -1273,7 +1321,7 @@ fn starts(g: &Geom, most: usize) -> Option<Geom> {
 /// A feature's column, by pois' schema.
 /// A row's last edit and version, its block's read if it's not been, with those of the next rows'
 /// (at most so many of them): a query's are many blocks, each a read.
-fn edit_of<'a>(d: &Data, next: impl Iterator<Item = &'a Row>, r: &Row) -> Res<Option<crate::edited::Meta>> {
+pub fn edit_of<'a>(d: &Data, next: impl Iterator<Item = &'a Row>, r: &Row) -> Res<Option<crate::edited::Meta>> {
     const BLOCKS: usize = 512;
     const ROWS: usize = 200_000;
     let (src, n) = (r.tile.src, r.rec().n);

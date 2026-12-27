@@ -13,6 +13,7 @@ use serde::Deserialize;
 use serde_json::{value::RawValue, Value};
 use std::borrow::Cow;
 use crate::few::{By, Left};
+use crate::lastedit::Dates;
 use std::collections::{VecDeque, HashMap, HashSet};
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 use std::sync::{Arc, Mutex};
@@ -534,7 +535,8 @@ impl Data {
     }
 
     /// Every feature with all of these tags whose point is in `points`, of those in the area, once each.
-    pub fn query(&self, tags: &[Tag], area: Area, points: [f64; 4]) -> Res<Vec<Row>> {
+    /// (With dates: of those edited then, and maybe others.)
+    pub fn query(&self, tags: &[Tag], area: Area, points: [f64; 4], dates: &Option<Dates>) -> Res<Vec<Row>> {
         let bbox = self.had_of(area.bbox);
         if bbox[0] > bbox[2] || bbox[1] > bbox[3] {
             return Ok(Vec::new());
@@ -560,7 +562,7 @@ impl Data {
             }
             kept => kept.map(|k| k.0),
         };
-        if let Some(rows) = self.by_kind(tags, &area, &points)? {
+        if let Some(rows) = self.by_kind(tags, &area, &points, dates)? {
             return Ok(rows);
         }
         let tiles = self.tiles(&area)?;
@@ -594,7 +596,7 @@ impl Data {
         let before = self.taken.load(Relaxed);
         let round = [(b[0] / size).floor() * size, (b[1] / size).floor() * size, (b[2] / size).ceil() * size, (b[3] / size).ceil() * size];
         let near = Area { bbox: round, outline: None, ring: area.ring };
-        let rows = match self.by_kind(tags, &near, &ANYWHERE)? {
+        let rows = match self.by_kind(tags, &near, &ANYWHERE, &None)? {
             Some(rows) => rows,
             None => once(self.in_tiles(&self.tiles(&near)?, tags, &near, &ANYWHERE)?.into_iter().flatten()),
         };
@@ -619,7 +621,7 @@ impl Data {
             Ok(self.tiles(&anywhere)?.iter().flat_map(|t| t.parts.iter().flatten()).map(|p| p.n).sum())
         })?) {
             let all = self.all.get(|| {
-                let rows = self.query(&[], Area { bbox: ANYWHERE, outline: None, ring: false }, ANYWHERE)?;
+                let rows = self.query(&[], Area { bbox: ANYWHERE, outline: None, ring: false }, ANYWHERE, &None)?;
                 Ok(rows.into_iter().map(|r| ((r.rec().t, r.rec().id), r)).collect())
             });
             return Ok(all?.get(&(t, id)).cloned());
@@ -650,7 +652,7 @@ impl Data {
     }
 
     /// The rows by the by-kind copy, if it has them all and the area's big enough; else None.
-    fn by_kind(&self, tags: &[Tag], area: &Area, points: &[f64; 4]) -> Res<Option<Vec<Row>>> {
+    fn by_kind(&self, tags: &[Tag], area: &Area, points: &[f64; 4], dates: &Option<Dates>) -> Res<Option<Vec<Row>>> {
         if self.kinds.is_none() {
             return Ok(None);
         }
@@ -672,7 +674,7 @@ impl Data {
         // (Everywhere: what's rare is found by the index sooner than by going down the copy.)
         let anywhere = self.anywhere(area);
         if anywhere {
-            if let Some(rows) = self.by_index(tags, area, points, RARE)? {
+            if let Some(rows) = self.by_index(tags, area, points, RARE, dates)? {
                 return Ok(Some(rows));
             }
         }
@@ -681,7 +683,7 @@ impl Data {
         let has = |t: &&Tag| root.has_all(t, &self.themes, &self.kind_keys);
         let Some(by) = tags.iter().filter(has).find(|t| matches!(t.want, Want::Is(_))).or_else(|| tags.iter().find(has)) else {
             if anywhere {
-                return self.by_index(tags, area, points, u64::MAX);
+                return self.by_index(tags, area, points, u64::MAX, dates);
             }
             if small {
                 return Ok(None);
@@ -692,7 +694,7 @@ impl Data {
             if !self.tags_root.has() && self.tags.as_ref().is_some_and(|ix| most < ix.root * 4) {
                 return Ok(None);
             }
-            return self.by_index(tags, area, points, most);
+            return self.by_index(tags, area, points, most, dates);
         };
         if small && self.cost(PIECES, &root.picked(by, area)) >= most {
             return Ok(None);
@@ -708,14 +710,40 @@ impl Data {
             // (Another of the tags may be in far fewer: a town's buses, of all a country's.)
             if ask && dirs.iter().chain(&blocks).map(|r| r.len).sum::<u64>() > ASK {
                 ask = false;
-                if let Some(rows) = self.by_rarer(by, tags, area, points)? {
+                if let Some(rows) = self.by_rarer(by, tags, area, points, dates)? {
                     return Ok(Some(rows));
                 }
             }
             refs = self.refs_under(&dirs.iter().collect::<Vec<_>>(), tags, &kinds, area)?.concat();
         }
+        let blocks = self.dated(blocks, dates)?;
         let found = self.blocks_rows(&blocks.iter().map(|r| ((r.at, r.len), &r.big)).collect::<Vec<_>>(), tags, area, points)?;
         Ok(Some(once(found.into_iter().flatten())))
+    }
+    /// Of the copy's refs, all but the blocks that have none edited then (#1264).
+    pub fn dated(&self, refs: Vec<kinds::Ref>, dates: &Option<Dates>) -> Res<Vec<kinds::Ref>> {
+        let Some(dates) = dates else { return Ok(refs) };
+        let starts: Vec<u64> = refs.iter().filter(|r| r.level == 0).map(|r| r.at).collect();
+        let mut may = self.edits.may(&*self.host, &starts, dates)?.into_iter();
+        Ok(refs.into_iter().filter(|r| r.level > 0 || may.next().unwrap()).collect())
+    }
+    /// The same of the tag index's.
+    pub fn dated_at(&self, at: Vec<((u64, u64), Value)>, dates: &Option<Dates>) -> Res<Vec<((u64, u64), Value)>> {
+        let Some(dates) = dates else { return Ok(at) };
+        let may = self.edits.may(&*self.host, &at.iter().map(|b| b.0.0).collect::<Vec<_>>(), dates)?;
+        Ok(at.into_iter().zip(may).filter(|b| b.1).map(|b| b.0).collect())
+    }
+    /// And each with the latest (lastedit::rank) any of its rows can be: a list of more, not known.
+    pub fn newest(&self, refs: Vec<kinds::Ref>, dates: &Option<Dates>) -> Res<Vec<(f64, kinds::Ref)>> {
+        let refs = self.dated(refs, dates)?;
+        let days = self.edits.days(&*self.host, &refs.iter().filter(|r| r.level == 0).map(|r| r.at).collect::<Vec<_>>())?;
+        let mut days = days.into_iter();
+        Ok(refs.into_iter().map(|r| (if r.level > 0 { f64::INFINITY } else { days.next().unwrap().map_or(f64::INFINITY, |d| d.most()) }, r)).collect())
+    }
+    /// Whether rows with these tags are read by the copy in the order of their edits. (Of the live
+    /// planet, whatever they are: what they're in is held either way. A region's cut's tiles are gone through.)
+    pub fn by_edits(&self, tags: &[Tag]) -> bool {
+        self.edits.says_days() && self.kinds.is_some() && (self.region.is_none() || self.kinds_root().is_ok_and(|root| tags.iter().any(|t| root.has_all(t, &self.themes, &self.kind_keys))))
     }
     fn kinds_root(&self) -> Res<&kinds::Root> {
         let file = self.kinds.as_ref().ok_or("this map's data has no by-kind copy")?;
@@ -794,7 +822,7 @@ impl Data {
     }
     /// What few.rs is to read for these tags in an area, a little at a time; None: all at once,
     /// as query does (a small area, a region's cut with no tag or no copy, or an order the build doesn't say).
-    pub fn few(&self, tags: &[Tag], area: &Area, by: Option<By>) -> Res<Option<(VecDeque<Left>, Vec<u64>)>> {
+    pub fn few(&self, tags: &[Tag], area: &Area, by: Option<By>, dates: &Option<Dates>) -> Res<Option<(VecDeque<Left>, Vec<u64>)>> {
         if self.region.is_some() && (tags.is_empty() || self.kinds.is_none()) || area.ring || by.is_some() && tags.is_empty() {
             return Ok(None);
         }
@@ -825,9 +853,19 @@ impl Data {
                     return list(vec![Left::Blocks(some.into()), Left::Whole]);
                 }
             }
+            // (Everywhere's, by a tag of few kinds or none: the index's blocks, by their dates.)
+            if let (Some(ix), true, None, Some(By::Edited)) = (&self.tags, anywhere && self.edits.says_days(), one, by) {
+                let index = self.index_root(ix)?;
+                let read = |s| Ok(self.unpacked_of("tags", &ix.parts, &[s])?.remove(0));
+                let all = tags.iter().map(|t| index.blocks(t, false, read)).collect::<Res<Vec<_>>>()?;
+                let Some(best) = all.into_iter().flatten().min_by_key(|b| b.len()) else { return Ok(None) };
+                let at = self.dated_at(self.indexed(&best)?, dates)?;
+                return list(at.into_iter().map(|b| Left::Ref(kinds::Ref::block(b))).collect());
+            }
             match one {
-                Some(t) if by.is_none_or(|by| root.says(by)) => {
+                Some(t) if by.is_none_or(|by| root.says(by) || by == By::Edited && self.edits.says_days()) => {
                     let (refs, kinds) = self.refs(root, t, tags, area)?;
+                    let refs = self.dated(refs, dates)?;
                     return Ok(Some((refs.into_iter().map(Left::Ref).collect(), kinds)));
                 }
                 _ if by.is_some() || anywhere => return Ok(None),
@@ -854,7 +892,7 @@ impl Data {
 
     /// The rows by the tag index: the by-kind copy's blocks with the tag that's in fewest, if it
     /// has all of one's and they're at most this many bytes; else None.
-    fn by_index(&self, tags: &[Tag], area: &Area, points: &[f64; 4], most: u64) -> Res<Option<Vec<Row>>> {
+    fn by_index(&self, tags: &[Tag], area: &Area, points: &[f64; 4], most: u64, dates: &Option<Dates>) -> Res<Option<Vec<Row>>> {
         let Some(ix) = self.tags.as_ref().filter(|_| self.kinds.is_some()) else { return Ok(None) };
         if most < ix.root * 3 / 2 && !self.tags_root.has() {
             return Ok(None); // (Its root alone is most of it.)
@@ -871,11 +909,11 @@ impl Data {
         }
         // (Before their pages are read: about what a block is.)
         let Some(blocks) = best.filter(|b| (b.len() as u64).saturating_mul(BLOCK_BYTES) <= most) else { return Ok(None) };
-        self.by_blocks(&blocks, tags, area, points, most)
+        self.by_blocks(&blocks, tags, area, points, most, dates)
     }
     /// By another tag than the one whose every record the copy has, if it's in under a quarter of
     /// that one's blocks: the index then has all there are of both, whatever else has the tag.
-    fn by_rarer(&self, by: &Tag, tags: &[Tag], area: &Area, points: &[f64; 4]) -> Res<Option<Vec<Row>>> {
+    fn by_rarer(&self, by: &Tag, tags: &[Tag], area: &Area, points: &[f64; 4], dates: &Option<Dates>) -> Res<Option<Vec<Row>>> {
         let Some(ix) = &self.tags else { return Ok(None) };
         let root = self.index_root(ix)?;
         let read = |s| Ok(self.unpacked_of("tags", &ix.parts, &[s])?.remove(0));
@@ -886,13 +924,14 @@ impl Data {
                 best = Some(b);
             }
         }
-        best.map_or(Ok(None), |b| self.by_blocks(&b, tags, area, points, u64::MAX))
+        best.map_or(Ok(None), |b| self.by_blocks(&b, tags, area, points, u64::MAX, dates))
     }
-    fn by_blocks(&self, blocks: &[u64], tags: &[Tag], area: &Area, points: &[f64; 4], most: u64) -> Res<Option<Vec<Row>>> {
+    fn by_blocks(&self, blocks: &[u64], tags: &[Tag], area: &Area, points: &[f64; 4], most: u64, dates: &Option<Dates>) -> Res<Option<Vec<Row>>> {
         let at = self.indexed(blocks)?;
         if at.iter().map(|b| b.0.1).sum::<u64>() > most {
             return Ok(None);
         }
+        let at = self.dated_at(at, dates)?;
         let found = self.blocks_rows(&at.iter().map(|b| (b.0, &b.1)).collect::<Vec<_>>(), tags, area, points)?;
         Ok(Some(once(found.into_iter().flatten())))
     }
