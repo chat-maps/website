@@ -625,7 +625,7 @@ from n order by per_km2 desc`,
     caption: "`outline(around(geom, 1000))` draws the circle that `within()` reads.",
     shows: "map",
     sql: `with layer_libraries as (
-  select name, geom from pois where tags ->> 'amenity' = 'library' and within(geom, 'Kitchener')
+  select name, geom, 10 as size from pois where tags ->> 'amenity' = 'library' and within(geom, 'Kitchener')
 ), layer_1_km_around as (
   select name, outline(around(geom, 1000)) as shape from layer_libraries
 )
