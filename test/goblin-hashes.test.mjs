@@ -5,7 +5,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from "nod
 import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { gzipSync } from "node:zlib";
+import { zstdCompressSync } from "node:zlib";
 import { boxOf } from "../js/goblin/tilesbin.js";
 import { goblin } from "./goblin.helper.mjs";
 import { execFileSync } from "node:child_process";
@@ -24,7 +24,7 @@ function build(dir, edit) {
       const x = bbox[0] + ((j % 12) + 0.3) * (bbox[2] - bbox[0]) / 12, y = bbox[1] + (Math.floor(j / 12) + 0.3) * (bbox[3] - bbox[1]) / 13, d = (bbox[2] - bbox[0]) / 40;
       rs.push({ t: "w", id: 900000 + i * 1000 + j, tags: { building: "yes" }, g: { type: "Polygon", coordinates: [[[x, y], [x + d, y], [x + d, y + d], [x, y + d], [x, y]]] } });
     }
-    writeFileSync(join(dir, `src/tiles/${i + 1}.json.gz`), gzipSync(JSON.stringify(rs)));
+    writeFileSync(join(dir, `src/tiles/${i + 1}.json.zst`), zstdCompressSync(JSON.stringify(rs)));
     return { tip: i + 1, zoom: 6, bbox, features: rs.length };
   });
   writeFileSync(join(dir, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles }));
@@ -79,7 +79,7 @@ test("names, kinds: a place renamed changes its block and the next or so, not ev
       mkdirSync(join(d, "src/tiles"), { recursive: true });
       const bbox = boxOf(6, 16, 22), rs = [];
       for (let j = 0; j < 6000; j++) rs.push({ t: "n", id: j + 1, tags: { amenity: "cafe", name: `${edit && j === 3000 ? "Zebra Crossing" : "Place"} ${String(j).padStart(5, "0")} ${"abcdefghij"[j % 10].repeat(1 + (j % 23))}` }, p: [bbox[0] + ((j % 80) + 0.5) * (bbox[2] - bbox[0]) / 80, bbox[1] + (Math.floor(j / 80) + 0.5) * (bbox[3] - bbox[1]) / 80] });
-      writeFileSync(join(d, "src/tiles/1.json.gz"), gzipSync(JSON.stringify(rs)));
+      writeFileSync(join(d, "src/tiles/1.json.zst"), zstdCompressSync(JSON.stringify(rs)));
       writeFileSync(join(d, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles: [{ tip: 1, zoom: 6, bbox, features: rs.length }] }));
       goblin(["themed", join(d, "src"), join(d, "themed")], { env: { ...process.env, JOBS: "1" } });
       goblin(["kinds", join(d, "src"), join(d, "themed")], { env: { ...process.env, BLOCK_KB: "2", CELL_BITS: "6" }, stdio: "ignore" }); // (the tile one cell)

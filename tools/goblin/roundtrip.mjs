@@ -51,9 +51,9 @@ const outline = (at, length) => {
   return readFileSync(`${packs}/outlines.${i}.pack`).subarray(from, from + length);
 };
 const sourceOf = (tip) => {
-  const ext = sidecar.tileExt || "json.gz";
+  const ext = sidecar.tileExt || "json.zst";
   const data = readFileSync(`${src}/tiles/${tip}.${ext}`);
-  const raw = ext.endsWith(".zst") ? zstdDecompressSync(data) : unpackSync(data);
+  const raw = zstdDecompressSync(data);
   return (ext.startsWith("rec.") ? decodeRecords(raw) : JSON.parse(raw.toString())).filter((r) => !(r.t === "w" && !Object.keys(r.tags || {}).length)).map(asPacked); // (not ways kept for their shape alone: themed.rs shape_only)
 };
 const key = (r) => `${r.t}/${r.id}`;

@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { existsSync, mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { gzipSync } from "node:zlib";
+import { zstdCompressSync } from "node:zlib";
 import { unpack } from "../js/goblin/unpack.js";
 import { partsOf, partAt } from "../js/goblin/parts.js";
 import { goblin } from "./goblin.helper.mjs";
@@ -25,7 +25,7 @@ test("goblin kinds: the cuts' list, every block once, as its kind's tree has it"
   const dir = mkdtempSync(join(tmpdir(), "kindscut-"));
   try {
     mkdirSync(join(dir, "src/tiles"), { recursive: true });
-    writeFileSync(join(dir, "src/tiles/1.json.gz"), gzipSync(JSON.stringify(records)));
+    writeFileSync(join(dir, "src/tiles/1.json.zst"), zstdCompressSync(JSON.stringify(records)));
     writeFileSync(join(dir, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles: [{ tip: 1, zoom: 6, bbox: [-82, 42, -76, 47], features: records.length }] }));
     const out = join(dir, "out");
     goblin(["themed", join(dir, "src"), out], { env: { ...process.env, JOBS: "1" }, stdio: "ignore" });

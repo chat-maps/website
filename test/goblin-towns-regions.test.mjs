@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { gzipSync } from "node:zlib";
+import { zstdCompressSync } from "node:zlib";
 import { openNames, nameFeature } from "../js/goblin/names.js";
 import { pinLabelFor } from "../js/map/core/pins.js";
 import { summarize } from "../js/map/core/featureinfo.js";
@@ -31,7 +31,7 @@ test("goblin names: a town's region and country", async () => {
       { t: "n", id: 11, tags: { place: "hamlet", name: "Edgeham" }, p: [-79.75, 43.5] },
       { t: "n", id: 12, tags: { place: "village", name: "Farville" }, p: [-79.05, 43.5] },
     ];
-    writeFileSync(join(dir, "src/tiles/1.json.gz"), gzipSync(JSON.stringify(rs)));
+    writeFileSync(join(dir, "src/tiles/1.json.zst"), zstdCompressSync(JSON.stringify(rs)));
     writeFileSync(join(dir, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles: [{ tip: 1, zoom: 6, bbox: [-82, 42, -79, 45], features: rs.length }] }));
     const out = join(dir, "out"), names = join(dir, "names");
     goblin(["themed", join(dir, "src"), out], { env: { ...process.env, JOBS: "1" } });
@@ -72,7 +72,7 @@ test("goblin names: an address in the order its country writes it (#713)", async
       { t: "n", id: 21, tags: { shop: "bakery", name: "Wren", "addr:housenumber": "189", "addr:street": "King Street" }, p: [-80.2, 43.5] },
       { t: "n", id: 22, tags: { shop: "farm", name: "Hof Lerche", "addr:housenumber": "3", "addr:place": "Kleindorf" }, p: [-80.81, 43.5] },
     ];
-    writeFileSync(join(dir, "src/tiles/1.json.gz"), gzipSync(JSON.stringify(rs)));
+    writeFileSync(join(dir, "src/tiles/1.json.zst"), zstdCompressSync(JSON.stringify(rs)));
     writeFileSync(join(dir, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles: [{ tip: 1, zoom: 6, bbox: [-82, 42, -79, 45], features: rs.length }] }));
     const out = join(dir, "out"), names = join(dir, "names");
     goblin(["themed", join(dir, "src"), out], { env: { ...process.env, JOBS: "1" } });

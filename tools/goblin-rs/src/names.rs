@@ -3389,7 +3389,7 @@ pub fn run(src: &str, out: &str) {
             (None, None) => Vec::new(),
             (None, Some(dir)) => {
                 let si: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(format!("{dir}/index.json")).unwrap_or_else(|e| fail(&format!("SIDECAR={dir}: {e}")))).unwrap_or_else(|e| fail(&format!("SIDECAR={dir}: {e}")));
-                let ext = si["tileExt"].as_str().unwrap_or("json.gz").to_string();
+                let ext = si["tileExt"].as_str().unwrap_or("json.zst").to_string();
                 let list: Vec<(String, [f64; 4])> = si["tiles"].as_array().map(|ts| ts.iter().map(|t| (t["tip"].to_string(), std::array::from_fn(|i| num_of(&t["bbox"][i], "a sidecar tile's bbox")))).collect()).unwrap_or_default();
                 list.into_par_iter().filter(|(_, b)| bbox.is_none_or(|o| touches(b, &o))).map(|(tip, _)| boundaries_of(&boundaries_bin(&crate::themed::tile_records(&dir, &ext, &tip)), &seen)).collect()
             }

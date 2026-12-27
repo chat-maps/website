@@ -8,18 +8,17 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { zstdDecompressSync } from "node:zlib";
 import { decodeRecords } from "./recbin.mjs";
-import { unpackSync } from "./pack.mjs";
 import { openSql } from "../sql/index.mjs";
 import { published, serving } from "../../test/goblin.helper.mjs";
 
 const [src, packs] = process.argv.slice(2);
 if (!packs) throw new Error("usage: relations.mjs SIDECAR PACKS");
 const sidecar = JSON.parse(readFileSync(`${src}/index.json`, "utf8"));
-const ext = sidecar.tileExt || "json.gz";
+const ext = sidecar.tileExt || "json.zst";
 const ids = { r: new Set(), w: new Set(), n: new Set() };
 for (const t of sidecar.tiles) {
   const data = readFileSync(`${src}/tiles/${t.tip}.${ext}`);
-  const raw = ext.endsWith(".zst") ? zstdDecompressSync(data) : unpackSync(data);
+  const raw = zstdDecompressSync(data);
   for (const r of ext.startsWith("rec.") ? decodeRecords(raw) : JSON.parse(raw.toString())) ids[r.t].add(r.id);
 }
 // (A copy of the packs, as published: the engine reads only those.)

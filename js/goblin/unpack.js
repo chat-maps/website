@@ -1,9 +1,8 @@
-// A goblin build's compressed pieces, unpacked (#845): zstd frames (goblin-rs's now), or gzip
-// (older builds', and files other tools read), told apart by their first bytes. zstd with our
-// own decoder (zstd.js, zstddec.wasm, as the name index's), loaded the first time a frame needs
-// it: a build that's all gzip never fetches it. gzip with the browser's DecompressionStream.
-// zstd's is synchronous and about 6x faster on a pack's blocks: thousands of streams in flight
-// at once had cost a planet-wide query seconds, and most of its garbage (#842).
+// A goblin build's compressed pieces, unpacked (#845): zstd frames, with our own decoder
+// (zstd.js, zstddec.wasm, as the name index's), loaded the first time a frame needs it. (Builds
+// before #845 were gzip: not read since #1190.) It's synchronous and about 6x faster on a pack's
+// blocks than the browser's gzip stream was: thousands of those in flight at once had cost a
+// planet-wide query seconds, and most of its garbage (#842).
 import { zstdDecoder } from "./zstd.js";
 import { zstdFrames, dictionaryOf } from "./frames.js";
 
@@ -38,16 +37,14 @@ export function loadDictionary(id, read) {
   return dictionaries.get(id);
 }
 
-/** A piece's bytes, decompressed: zstd frames' (one after another, #930) or gzip's.
+/** A piece's bytes, decompressed: zstd frames' (one after another, #930).
  *  read: loadDictionary's, for a build's that may have been made with one. */
 export async function unpack(bytes, read = noDictionary) {
-  if (isZstd(bytes)) {
-    const z = await zstd(), frames = zstdFrames(bytes);
-    const dicts = await Promise.all(frames.map((f) => { const id = dictionaryOf(f); return id ? loadDictionary(id, read) : 0; }));
-    if (frames.length === 1) return z.decode(bytes, dicts[0]);
-    const parts = frames.map((f, i) => z.decode(f, dicts[i])), out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
-    parts.reduce((at, p) => (out.set(p, at), at + p.length), 0);
-    return out;
-  }
-  return new Uint8Array(await new Response(new Response(bytes).body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
+  if (!isZstd(bytes)) throw new Error("goblin: a piece that isn't zstd (a build from before #845?)");
+  const z = await zstd(), frames = zstdFrames(bytes);
+  const dicts = await Promise.all(frames.map((f) => { const id = dictionaryOf(f); return id ? loadDictionary(id, read) : 0; }));
+  if (frames.length === 1) return z.decode(bytes, dicts[0]);
+  const parts = frames.map((f, i) => z.decode(f, dicts[i])), out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+  parts.reduce((at, p) => (out.set(p, at), at + p.length), 0);
+  return out;
 }

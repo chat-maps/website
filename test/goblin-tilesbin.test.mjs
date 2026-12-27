@@ -6,7 +6,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, cpSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { gzipSync } from "node:zlib";
+import { zstdCompressSync } from "node:zlib";
 import { encodeTiles, decodeTiles, boxOf, piecesOf, encodePiece, decodePiece } from "../js/goblin/tilesbin.js";
 import { columnFromX, rowFromY, xFromLon, yFromLat } from "../js/gob/mercator.js";
 import { openGoblin } from "../js/goblin/index.js";
@@ -42,7 +42,7 @@ test("tiles.bin: a sidecar reads the same with it", async () => {
     }
     mkdirSync(join(dir, "src/tiles"), { recursive: true });
     const tiles = records.map((rs, i) => {
-      writeFileSync(join(dir, `src/tiles/${i + 1}.json.gz`), gzipSync(JSON.stringify(rs)));
+      writeFileSync(join(dir, `src/tiles/${i + 1}.json.zst`), zstdCompressSync(JSON.stringify(rs)));
       return { tip: i + 1, zoom: 6, bbox: at(6, -79 + i, 44), features: rs.length };
     });
     writeFileSync(join(dir, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles }));

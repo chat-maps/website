@@ -231,7 +231,7 @@ pub fn run(src: &str, out: &str, what: &str) {
         }
     });
     let index: serde_json::Value = serde_json::from_slice(&std::fs::read(format!("{src}/index.json")).unwrap_or_else(|e| fail(&format!("{src}/index.json: {e}")))).unwrap();
-    let ext = index["tileExt"].as_str().unwrap_or("json.gz");
+    let ext = index["tileExt"].as_str().unwrap_or("json.zst");
     if !ext.starts_with("rec.zst") {
         fail(&format!("{src}: a sidecar of {ext} tiles, not rec.zst"));
     }

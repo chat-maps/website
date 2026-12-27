@@ -6,7 +6,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { gzipSync } from "node:zlib";
+import { zstdCompressSync } from "node:zlib";
 import { openGoblin } from "../js/goblin/index.js";
 import { poiPieces, MAX_PIECES } from "../js/goblin/themes.js";
 import { goblin } from "./goblin.helper.mjs";
@@ -33,7 +33,7 @@ test("goblin pieces: a query reads the pieces its kind is in, and finds what the
   const dir = mkdtempSync(join(tmpdir(), "pieces-"));
   try {
     mkdirSync(join(dir, "src/tiles"), { recursive: true });
-    writeFileSync(join(dir, "src/tiles/1.json.gz"), gzipSync(JSON.stringify(records)));
+    writeFileSync(join(dir, "src/tiles/1.json.zst"), zstdCompressSync(JSON.stringify(records)));
     writeFileSync(join(dir, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles: [{ tip: 1, zoom: 12, bbox: [-80.6, 43.3, -80.4, 43.5], features: records.length }] }));
     const root = new URL("..", import.meta.url).pathname;
     goblin(["themed", join(dir, "src"), join(dir, "out")], { env: { ...process.env, JOBS: "1" } });

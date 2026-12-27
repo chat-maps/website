@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-//! A build's packed bytes (js/goblin/unpack.js): gzip, or zstd frames, each of its own
+//! A build's packed bytes (js/goblin/unpack.js): zstd frames, each of its own
 //! dictionary (dicts/<id>.zdict) or none.
 use crate::{host::{Host, Want}, Res};
 use std::collections::HashMap;
@@ -22,7 +22,7 @@ impl Dicts {
     /// Those these need, read together. (By each one's first frame: any other's, as it's unpacked.)
     pub fn ready<'a>(&self, h: &dyn Host, each: impl Iterator<Item = &'a [u8]>) -> Res<()> {
         let mut had = self.0.lock().unwrap();
-        let mut ids: Vec<u32> = each.filter(|b| !b.starts_with(&[0x1f, 0x8b])).filter_map(|b| Some(zstd::zstd_safe::get_dict_id_from_frame(b)?.get())).filter(|id| !had.contains_key(id)).collect();
+        let mut ids: Vec<u32> = each.filter_map(|b| Some(zstd::zstd_safe::get_dict_id_from_frame(b)?.get())).filter(|id| !had.contains_key(id)).collect();
         ids.sort_unstable();
         ids.dedup();
         let got = h.read_all(&ids.iter().map(|id| Want { file: format!("dicts/{id}.zdict"), at: 0, n: None }).collect::<Vec<_>>())?;
@@ -38,9 +38,8 @@ const MOST: u64 = 1 << 28;
 pub fn unpack(h: &dyn Host, dicts: &Dicts, b: &[u8]) -> Res<Vec<u8>> {
     use std::io::Read;
     let mut out = Vec::new();
-    if b.starts_with(&[0x1f, 0x8b]) {
-        flate2::read::MultiGzDecoder::new(b).read_to_end(&mut out).map_err(|e| format!("gzip: {e}"))?;
-        return Ok(out);
+    if !b.starts_with(&[0x28, 0xb5, 0x2f, 0xfd]) {
+        return Err("a piece that isn't zstd (a build from before #845?)".into());
     }
     let mut at = 0;
     while at < b.len() {

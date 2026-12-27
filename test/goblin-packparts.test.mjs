@@ -6,7 +6,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { gzipSync } from "node:zlib";
+import { zstdCompressSync } from "node:zlib";
 import { partsOf, writtenParts, partAt } from "../js/goblin/parts.js";
 import { boxOf } from "../js/goblin/tilesbin.js";
 import { openGoblin } from "../js/goblin/index.js";
@@ -35,7 +35,7 @@ function fixture(dir) {
         ? { t: "w", id, tags: { building: "yes", name: `B ${id}` }, g: { type: "Polygon", coordinates: [[[x, y], [x + 0.001, y], [x + 0.001, y + 0.001], [x, y]]] } }
         : { t: "n", id, tags: { amenity: i % 3 ? "cafe" : "hospital", name: `Place ${id}` }, p: [x, y] });
     }
-    writeFileSync(join(dir, `src/tiles/${k + 1}.json.gz`), gzipSync(JSON.stringify(rs)));
+    writeFileSync(join(dir, `src/tiles/${k + 1}.json.zst`), zstdCompressSync(JSON.stringify(rs)));
     tiles.push({ tip: k + 1, zoom: 6, bbox: [w, s, e, n], features: rs.length });
   }
   writeFileSync(join(dir, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles }));
@@ -75,7 +75,7 @@ test("pack parts: a sidecar in small parts reads as one in a single pack", async
     assert.ok(kinds.parts.length > 1 && kinds.parts.every((p) => typeof p === "number"));
     assert.ok(index.columns.pieces.columns.parts.every((p) => typeof p === "number"));
     assert.equal(JSON.parse(readFileSync(join(one, "index.json"))).pack, "tiles.pack");
-    // (In binary, #551; a block a gzip member, so a pack's whole is one block after another.)
+    // (In binary, #551; a block a zstd frame, so a pack's whole is one block after another.)
     assert.equal(JSON.parse(readFileSync(join(one, "index.json"))).columns.binary, 1);
     const lines = decodeBlock(unpackSync(readFileSync(join(one, "columns.0.pack"))));
     assert.deepEqual(lines.find((l) => l[0] === "amenity")[2].map((e) => e[0]).sort(), ["cafe", "hospital", null].sort());

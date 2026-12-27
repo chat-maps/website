@@ -28,10 +28,10 @@ export async function themedFetch(tiles, env = {}) {
   const { mkdtempSync, mkdirSync, writeFileSync, readFileSync } = await import("node:fs");
   const { tmpdir } = await import("node:os");
   const { join } = await import("node:path");
-  const { gzipSync } = await import("node:zlib");
+  const { zstdCompressSync } = await import("node:zlib");
   const dir = mkdtempSync(join(tmpdir(), "themed-"));
   mkdirSync(join(dir, "src/tiles"), { recursive: true });
-  for (const t of tiles) writeFileSync(join(dir, `src/tiles/${t.tip}.json.gz`), gzipSync(JSON.stringify(t.records)));
+  for (const t of tiles) writeFileSync(join(dir, `src/tiles/${t.tip}.json.zst`), zstdCompressSync(JSON.stringify(t.records)));
   writeFileSync(join(dir, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles: tiles.map(({ tip, zoom, bbox, records }) => ({ tip, zoom, bbox, features: records.length })) }));
   goblin(["themed", join(dir, "src"), join(dir, "out")], { env: { ...process.env, JOBS: "1", ...env }, stdio: "ignore" });
   const asked = [];
@@ -106,10 +106,10 @@ export async function served(tiles, { kinds = true, names = false, qrank = null,
   const { mkdtempSync, mkdirSync, writeFileSync, rmSync } = await import("node:fs");
   const { tmpdir } = await import("node:os");
   const { join } = await import("node:path");
-  const { gzipSync } = await import("node:zlib");
+  const { zstdCompressSync } = await import("node:zlib");
   const dir = mkdtempSync(join(tmpdir(), "served-")), out = join(dir, "out");
   mkdirSync(join(dir, "src/tiles"), { recursive: true });
-  for (const t of tiles) writeFileSync(join(dir, `src/tiles/${t.tip}.json.gz`), gzipSync(JSON.stringify(t.records)));
+  for (const t of tiles) writeFileSync(join(dir, `src/tiles/${t.tip}.json.zst`), zstdCompressSync(JSON.stringify(t.records)));
   writeFileSync(join(dir, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles: tiles.map(({ records, ...t }) => ({ ...t, features: records.length })) }));
   if (qrank) writeFileSync(join(dir, "qrank.csv"), qrank);
   const opts = { env: { ...process.env, JOBS: "1", QRANK: qrank ? join(dir, "qrank.csv") : "", ...env }, stdio: "ignore" };
