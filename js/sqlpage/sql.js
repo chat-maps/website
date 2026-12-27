@@ -107,6 +107,14 @@ function start() {
   showCredits();
   desktop.addEventListener("change", showCredits);
   map.addControl(new maplibregl.NavigationControl(), "top-right");
+  // The map's zoom, under its buttons. (Down to a tenth, not to the nearest: 12.96 isn't 13 yet.)
+  const zoomed = document.createElement("div");
+  zoomed.className = "maplibregl-ctrl zoom-now";
+  zoomed.title = "The map's zoom level";
+  const showZoom = () => { zoomed.textContent = `z${(Math.floor(map.getZoom() * 10 + 1e-6) / 10).toFixed(1)}`; };
+  map.addControl({ onAdd: () => zoomed, onRemove: () => zoomed.remove() }, "top-right");
+  map.on("zoom", showZoom);
+  showZoom();
   // :viewport (#717): the map's view when a query runs; a link's own box, exactly, until
   // the map is moved by hand (fitting the map to it shows a little more).
   let linkView = null;
