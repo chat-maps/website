@@ -118,12 +118,12 @@ impl Sql {
     }
     /// The columns of the tables a query names.
     fn columns(&self, ks: &[Token]) -> Vec<String> {
-        TABLES.iter().filter(|t| is_named(ks, t)).flat_map(|t| self.names_of(&format!("select name from pragma_table_info('{t}')"))).collect()
+        TABLES.iter().filter(|t| is_named(ks, t)).flat_map(|t| self.names_of(&format!("select name from pragma_table_xinfo('{t}') where hidden = 0 or name = 'shared_nodes'"))).collect()
     }
 
     /// Every table's.
     pub fn column_names(&self) -> Vec<String> {
-        TABLES.iter().flat_map(|t| self.names_of(&format!("select name from pragma_table_info('{t}')"))).collect()
+        TABLES.iter().flat_map(|t| self.names_of(&format!("select name from pragma_table_xinfo('{t}') where hidden = 0 or name = 'shared_nodes'"))).collect()
     }
 
     /// An error, and what to write instead, if that's likely plain.

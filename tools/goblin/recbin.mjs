@@ -15,7 +15,8 @@
 // (0: 1e5, 1: 1e7, 2: doubles, 3: cells). A shape: its type, then for a collection
 // its shapes, else its scale and its points, each list a count first.
 // m: a count, then each member's type, id + 1 (0: none), role. sq: a count, then each
-// ring's 0, 1, or 2 then its numbers (a count, then zigzag). pa (#646: its parent
+// ring's 0, 1, or 2 then its numbers (a count, then zigzag); 3, those then its nodes' cells (#1283:
+// a count, then x, y each from the one before; read past here). pa (#646: its parent
 // relations' IDs, sorted): a count, then each one's from the one before. j (#646: a network
 // way's junctions, [index of its point, node ID] each): a count, then each one's index from
 // the one before, and its ID from the one before (zigzag).
@@ -219,7 +220,7 @@ export function decodeRecords(bytes) {
     const sqs = squares;
     if (has("o")) { squares = []; r.o = geom(); if (squares.length) throw new Error("recbin: a squared ring in o"); }
     if (has("m")) { const m = []; for (let k = uv(); k > 0; k--) { const mt = TYPES[b[i++]], mid = uv(); m.push([mt, mid ? mid - 1 : null, str()]); } r.m = m; }
-    if (has("sq")) { const sq = []; for (let k = uv(); k > 0; k--) { const x = b[i++]; if (x === 2) { const v = []; for (let j = uv(); j > 0; j--) v.push(sv()); sq.push(v); } else sq.push(x); } r.sq = sq; }
+    if (has("sq")) { const sq = []; for (let k = uv(); k > 0; k--) { const x = b[i++]; if (x >= 2) { const v = []; for (let j = uv(); j > 0; j--) v.push(sv()); if (x === 3) for (let j = 2 * uv(); j > 0; j--) sv(); sq.push(v); } else sq.push(x); } r.sq = sq; }
     // (g's squared rings, by sq's numbers: #689.)
     for (const [out, li, ex, ey, k] of sqs) {
       const v = r.sq?.[li];

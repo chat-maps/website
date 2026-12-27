@@ -143,7 +143,7 @@ pub fn geom_sq(out: &mut Vec<u8>, g: &Geom, sq: Option<&[Ring]>) {
         .iter()
         .enumerate()
         .map(|(i, l)| {
-            let Some(Ring::Square(v)) = sq.and_then(|s| s.get(i)) else { return None };
+            let Some(Ring::Square(v, _)) = sq.and_then(|s| s.get(i)) else { return None };
             if ty < 2 || l.len() < 2 {
                 return None;
             }
@@ -162,7 +162,7 @@ pub fn geom_sq(out: &mut Vec<u8>, g: &Geom, sq: Option<&[Ring]>) {
         let square = squares[li];
         li += 1;
         if let Some((ex, ey, k)) = square {
-            let mostly = matches!(sq.and_then(|q| q.get(li - 1)), Some(Ring::Square(v)) if v[0] < 0);
+            let mostly = matches!(sq.and_then(|q| q.get(li - 1)), Some(Ring::Square(v, _)) if v[0] < 0);
             uv(out, 0);
             out.push(if mostly { 2 } else { 1 });
             let (bx, by) = if s == 3 { (8 * px, 8 * py) } else { (0, 0) };
@@ -238,11 +238,21 @@ pub fn rings(out: &mut Vec<u8>, sq: &[Ring]) {
         match x {
             Ring::Plain => out.push(0),
             Ring::Fine => out.push(1),
-            Ring::Square(v) => {
-                out.push(2);
+            // (3: its nodes after, each from the one before.)
+            Ring::Square(v, nodes) => {
+                out.push(if nodes.is_empty() { 2 } else { 3 });
                 uv(out, v.len() as u64);
                 for &n in v {
                     sv(out, n);
+                }
+                if !nodes.is_empty() {
+                    uv(out, nodes.len() as u64);
+                    let mut l = (0, 0);
+                    for &(x, y) in nodes {
+                        sv(out, (x - l.0) as i64);
+                        sv(out, (y - l.1) as i64);
+                        l = (x, y);
+                    }
                 }
             }
         }
@@ -426,6 +436,7 @@ pub fn type_and_id(b: &[u8]) -> (u8, u64) {
 #[derive(Default)]
 pub struct Shapes {
     pub t: u8,
+    pub id: u64,
     pub tagged: bool,
     /// A building, or a part of one.
     pub stiff: bool,
@@ -446,6 +457,8 @@ pub struct Line {
     pub from: usize,
     pub to: usize,
     pub square: bool,
+    /// A squared ring's nodes.
+    pub nodes: Vec<(i64, i64)>,
     /// Its points, where they aren't their cells'.
     pub pts: Option<Vec<Pt>>,
 }
@@ -466,7 +479,7 @@ impl Shapes {
     fn line(&mut self, g: bool, li: usize, what: What, pts: Vec<Pt>) {
         let from = self.cells.len();
         self.cells.extend(pts.iter().map(cell));
-        self.lines.push(Line { g, li, what, from, to: self.cells.len(), square: false, pts: Some(pts) });
+        self.lines.push(Line { g, li, what, from, to: self.cells.len(), square: false, nodes: Vec::new(), pts: Some(pts) });
     }
     /// A record's (a JSON sidecar's; a test's).
     pub fn of(r: &Rec) -> Shapes {
@@ -483,7 +496,7 @@ impl Shapes {
                 *li += 1;
             }
         }
-        let mut out = Shapes { t: r.t, tagged: !r.tags.is_empty(), ..Default::default() };
+        let mut out = Shapes { t: r.t, id: r.id as u64, tagged: !r.tags.is_empty(), ..Default::default() };
         out.stiff = r.tags.iter().any(|(k, v)| is_stiff(k, v));
         out.p = r.p.filter(|_| r.g.is_none()).map(|p| cell(&p));
         for (is_g, g) in [(true, &r.g), (false, &r.o)] {
@@ -492,7 +505,10 @@ impl Shapes {
             }
         }
         for l in out.lines.iter_mut().filter(|l| l.g) {
-            l.square = matches!(r.sq.as_ref().and_then(|s| s.get(l.li)), Some(Ring::Square(_)));
+            if let Some(Ring::Square(_, n)) = r.sq.as_ref().and_then(|s| s.get(l.li)) {
+                l.square = true;
+                l.nodes = crate::nodes::cells_of(&l.pts.as_ref().unwrap()[0], n).collect();
+            }
         }
         out.j.extend(r.j.iter().flatten().map(|j| j.0));
         out
@@ -535,9 +551,10 @@ impl<'a> Reader<'a> {
         }
         if has(9) {
             for _ in 0..self.uv() {
-                if self.byte() > 1 {
+                let kind = self.byte();
+                for each in [1, 2].into_iter().take((kind as usize).saturating_sub(1)) {
                     let k = self.uv() as usize;
-                    self.skip(k);
+                    self.skip(each * k);
                 }
             }
         }
@@ -547,6 +564,11 @@ impl<'a> Reader<'a> {
                 self.skip(each * n);
             }
         }
+    }
+    /// A squared ring's nodes.
+    fn ring_nodes(&mut self) -> Vec<(i32, i32)> {
+        let mut l = (0, 0);
+        (0..self.uv()).map(|_| { l = (l.0 + self.sv() as i32, l.1 + self.sv() as i32); l }).collect()
     }
     fn raw(&mut self) -> &'a [u8] {
         let n = self.uv() as usize;
@@ -613,7 +635,7 @@ impl<'a> Reader<'a> {
                     if ty == 0 {
                         o.cells.truncate(from);
                     } else {
-                        o.lines.push(Line { g: is_g, li: at, what, from, to: o.cells.len(), square: false, pts: None });
+                        o.lines.push(Line { g: is_g, li: at, what, from, to: o.cells.len(), square: false, nodes: Vec::new(), pts: None });
                     }
                     continue;
                 }
@@ -645,10 +667,11 @@ pub fn shapes(b: &[u8], within: &dyn Fn([(i64, i64); 2]) -> bool, skip: bool, f:
     let mut s = Shapes::default();
     // (g's rings' numbers: each list's kind, and where a squared one's are in `nums`.)
     let (mut rings, mut nums): (Vec<(bool, usize, usize)>, Vec<i64>) = Default::default();
+    let mut nodes: Vec<Vec<(i32, i32)>> = Vec::new();
     for _ in 0..r.uv() {
         s.clear();
         s.t = r.byte();
-        r.skip(1);
+        s.id = r.uv();
         let flags = r.uv();
         let has = |i: usize| flags >> i & 1 == 1; // (FIELDS' order)
         r.byte();
@@ -683,13 +706,15 @@ pub fn shapes(b: &[u8], within: &dyn Fn([(i64, i64); 2]) -> bool, skip: bool, f:
         if has(9) {
             rings.clear();
             nums.clear();
+            nodes.clear();
             for _ in 0..r.uv() {
-                let (square, from) = (r.byte() > 1, nums.len());
-                if square {
+                let (kind, from) = (r.byte(), nums.len());
+                if kind > 1 {
                     let k = r.uv() as usize;
                     if keep { nums.extend((0..k).map(|_| r.sv())) } else { r.skip(k) }
                 }
-                rings.push((square, from, nums.len()));
+                rings.push((kind > 1, from, nums.len()));
+                nodes.push(if kind == 3 { r.ring_nodes() } else { Vec::new() });
             }
             for l in s.lines.iter_mut().filter(|l| l.g) {
                 l.square = rings.get(l.li).is_some_and(|r| r.0);
@@ -704,6 +729,11 @@ pub fn shapes(b: &[u8], within: &dyn Fn([(i64, i64); 2]) -> bool, skip: bool, f:
             s.cells.extend(pts.iter().map(cell));
             l.to = s.cells.len();
             l.pts = Some(pts);
+        }
+        // (From its first corner, once it has one.)
+        for l in s.lines.iter_mut().filter(|l| l.g && l.square) {
+            let first = l.pts.as_ref().map_or_else(|| { let (x, y) = s.cells[l.from]; from_cell(x, y) }, |p| p[0]);
+            l.nodes = crate::nodes::cells_of(&first, &nodes[l.li]).collect();
         }
         if has(10) {
             let n = r.uv() as usize;
@@ -791,9 +821,10 @@ pub fn decode_some(b: &[u8], mut want: impl FnMut(u8, &[(&str, &str)]) -> bool) 
                     .map(|_| match r.byte() {
                         0 => Ring::Plain,
                         1 => Ring::Fine,
-                        _ => {
+                        kind => {
                             let k = r.uv();
-                            Ring::Square((0..k).map(|_| r.sv()).collect())
+                            let v = (0..k).map(|_| r.sv()).collect();
+                            Ring::Square(v, if kind == 3 { r.ring_nodes() } else { Vec::new() })
                         }
                     })
                     .collect(),
@@ -804,7 +835,7 @@ pub fn decode_some(b: &[u8], mut want: impl FnMut(u8, &[(&str, &str)]) -> bool) 
             let sq = rec.sq.as_ref().expect("recbin: a squared ring without sq");
             let mut ls = lists_mut(rec.g.as_mut().unwrap());
             for (li, ex, ey, k) in squares {
-                let Some(Ring::Square(v)) = sq.get(li) else { panic!("recbin: ring {li} squared, its sq not") };
+                let Some(Ring::Square(v, _)) = sq.get(li) else { panic!("recbin: ring {li} squared, its sq not") };
                 *ls[li] = square_points(crate::square::from_eighth(ex, ey), v, if k > 0 { k } else { 0 }).expect("recbin: a squared ring's numbers don't add up");
             }
         }
@@ -846,7 +877,7 @@ mod tests {
             g: Some(Geom::MultiPolygon(vec![vec![ring.clone(), Vec::new()]])),
             o: Some(Geom::LineString(ring.clone())),
             m: Some(vec![(0, 5, "outer".into()), (1, -1, String::new())]),
-            sq: Some(vec![Ring::Plain, Ring::Square(vec![30, -60])]),
+            sq: Some(vec![Ring::Plain, Ring::Square(vec![30, -60], vec![(1, -1), (3, 200)])]),
             pa: Some(vec![3, 10]),
             j: Some(vec![(0, 99), (2, 7)]),
         };
@@ -859,7 +890,7 @@ mod tests {
         assert_eq!((x.t, x.id, &x.tags, x.p, x.b, x.tl), (r.t, r.id, &r.tags, r.p, r.b, r.tl));
         assert_eq!((x.pt, x.wz, x.ca, x.cl, &x.m, &x.pa, &x.j), (r.pt, r.wz, r.ca, r.cl, &r.m, &r.pa, &r.j));
         assert_eq!(format!("{:?} {:?}", x.g, x.o), format!("{:?} {:?}", r.g, r.o));
-        let sq = |s: &Option<Vec<Ring>>| s.as_ref().unwrap().iter().map(|q| match q { Ring::Plain => "0".to_string(), Ring::Fine => "1".to_string(), Ring::Square(v) => format!("{v:?}") }).collect::<Vec<_>>();
+        let sq = |s: &Option<Vec<Ring>>| s.as_ref().unwrap().iter().map(|q| match q { Ring::Plain => "0".to_string(), Ring::Fine => "1".to_string(), Ring::Square(v, n) => format!("{v:?} {n:?}") }).collect::<Vec<_>>();
         assert_eq!(sq(&x.sq), sq(&r.sq));
         let mut b = MAGIC.to_vec();
         uv(&mut b, 1);
@@ -898,7 +929,7 @@ mod tests {
         let a = square_points(from_eighth(ex, ey), &sq, 0).unwrap();
         let b = square_points(from_eighth(fx, fy), &mo, 5).unwrap();
         let c: Vec<Pt> = [[-80.519, 43.4705], [-80.5189, 43.4705], [-80.5189, 43.4706], [-80.519, 43.4705]].iter().map(|p| { let (x, y) = cell(p); from_cell(x, y) }).collect();
-        (Geom::Polygon(vec![a, b, c]), vec![Ring::Square(sq), Ring::Square(mo), Ring::Plain])
+        (Geom::Polygon(vec![a, b, c]), vec![Ring::Square(sq, Vec::new()), Ring::Square(mo, Vec::new()), Ring::Plain])
     }
     // (The same points, exactly: a shape's bytes, written out, say each one's exactly.)
     fn same(a: &Geom, b: &Geom) -> bool {

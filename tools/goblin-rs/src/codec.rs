@@ -41,8 +41,8 @@ pub enum Ring {
     Plain,
     /// Not square (the build tried): written as any other line.
     Fine,
-    /// Square: [angle, numbers…].
-    Square(Vec<i64>),
+    /// Square: [angle, numbers…], and its nodes' cells (nodes.rs of_ring).
+    Square(Vec<i64>, Vec<(i32, i32)>),
 }
 
 impl Rec {
@@ -54,6 +54,8 @@ impl Rec {
 const WATER: u8 = 4;
 /// Version 10: parents and junctions (#646), in a tenth stream.
 const LINKS: u8 = 8;
+/// Three streams of which nodes are shared (#1283: Marks), the last.
+const NODES: u8 = 16;
 
 /// A value kept as a number (codec.js NUMBER: 0, or 1 to 15 digits without a leading 0).
 fn number(v: &str) -> Option<u64> {
@@ -242,9 +244,44 @@ struct State {
     /// The record's square rings, and its next line's.
     sq: Option<Vec<Ring>>,
     li: usize,
+    /// Which nodes are shared (#1283). None: the build doesn't say.
+    nodes: Option<Marks>,
+}
+
+/// Which of each shape's nodes are shared, by its parts (a line, a ring, a point): three streams.
+#[derive(Default)]
+struct Marks {
+    /// Each part's: 0 none, 1 all, 2 some.
+    heads: Writer,
+    /// A squared ring's that has any: how many numbers (square.rs ring_nodes), and they.
+    nums: Writer,
+    /// Each part's that has some: a bit a node, the first lowest, on from the last part's.
+    bits: Vec<bool>,
+}
+impl Marks {
+    fn part(&mut self, marks: &[bool], nums: Option<Vec<u64>>) {
+        let n = marks.iter().filter(|m| **m).count();
+        self.heads.u8(if n == 0 { 0 } else if n == marks.len() { 1 } else { 2 });
+        if n == 0 {
+            return;
+        }
+        if n < marks.len() {
+            self.bits.extend(marks);
+        }
+        if let Some(v) = nums {
+            self.nums.uv(v.len() as u64);
+            v.into_iter().for_each(|x| self.nums.uv(x));
+        }
+    }
+}
+pub fn packed(bits: &[bool]) -> Vec<u8> {
+    bits.chunks(8).map(|c| c.iter().rev().fold(0, |b, m| b << 1 | *m as u8)).collect()
 }
 
 impl State {
+    fn marks(&mut self, cells: &[(i64, i64)]) {
+        if let Some(m) = &mut self.nodes { m.part(&crate::shared::marks(cells), None); }
+    }
     fn coord(&mut self, c: &Pt) {
         let (x, y) = q(c);
         self.s[COORDS].sv(x - self.cx);
@@ -259,11 +296,16 @@ impl State {
     }
     fn line(&mut self, pts: &[Pt]) {
         let square = match self.sq.as_ref().and_then(|sq| sq.get(self.li)) {
-            Some(Ring::Square(v)) => Some(v.clone()),
+            Some(Ring::Square(v, n)) => Some((v.clone(), n.clone())),
             _ => None,
         };
         self.li += 1;
-        if let Some(sq) = square {
+        if let Some((sq, of)) = square {
+            if let Some(m) = &mut self.nodes {
+                let cells: Vec<_> = crate::nodes::cells_of(&pts[0], &of).collect();
+                let (marks, v) = crate::nodes::fit(pts, crate::shared::marks(&cells).into_iter().zip(cells).filter(|n| n.0).map(|n| n.1).collect());
+                m.part(&marks, Some(v));
+            }
             // A mostly-square ring's [-(angle + 1), head…, numbers…], a square one's [angle, numbers…].
             let (mostly, nh) = if sq[0] < 0 { (true, 1 + (sq[1] >> 1) as usize) } else { (false, 0) };
             if mostly {
@@ -293,12 +335,14 @@ impl State {
         for p in &pts[..k] {
             self.coord(p);
         }
+        self.marks(&pts[..k].iter().map(q).collect::<Vec<_>>());
     }
     fn geom(&mut self, g: &Geom) {
         match g {
             Geom::Point(c) => {
                 self.s[SHAPE].u8(0);
                 self.coord(c);
+                self.marks(&[q(c)]);
             }
             Geom::LineString(l) => {
                 self.s[SHAPE].u8(1);
@@ -343,11 +387,12 @@ pub fn encode(records: &[&Rec]) -> Vec<u8> {
     let mut lw = Writer::default();
     let (mut last_pa, mut last_node) = (0i64, 0i64);
     let dict = Dict::new(records);
-    let mut st = State { s: Default::default(), px: 0, py: 0, cx: 0, cy: 0, first: false, sq: None, li: 0 };
+    let mut st = State { s: Default::default(), px: 0, py: 0, cx: 0, cy: 0, first: false, sq: None, li: 0, nodes: crate::shared::marking().then(Marks::default) };
     let mut nums = Writer::default(); // (whole tag sets) the values stream: the numbers
     let mut last_id = [0i64; 3];
     for (i, r) in records.iter().enumerate() {
         let t = r.t as usize;
+        if let (0, None, Some(p)) = (r.t, &r.g, r.p) { st.marks(&[q(&p)]); }
         let has_b = r.b.is_some() && r.g.is_none();
         st.s[FLAGS].u8(r.t | if has_b { 4 } else { 0 } | (if r.pt.is_some() { 3 } else { r.tl } << 3) | if r.g.is_some() { 32 } else { 0 } | if r.o.is_some() { 64 } else { 0 } | if r.m.is_some() { 128 } else { 0 });
         st.s[IDS].sv(r.id - last_id[t]);
@@ -395,7 +440,10 @@ pub fn encode(records: &[&Rec]) -> Vec<u8> {
             st.s[BOXES].uv(r.wz.map_or(0, |wz| 1 + (wz as u64 - 6) + 9 * size(r)));
         }
         if let Some(o) = &r.o {
+            // (An outline: its nodes aren't said.)
+            let nodes = st.nodes.take();
             st.geom(o);
+            st.nodes = nodes;
         }
         if links {
             let pa = r.pa.as_deref().unwrap_or(&[]);
@@ -427,13 +475,17 @@ pub fn encode(records: &[&Rec]) -> Vec<u8> {
         }
     }
     let mut w = Writer::default();
-    w.u8(if water { WATER } else { 0 } | if links { LINKS } else { 0 });
+    w.u8(if water { WATER } else { 0 } | if links { LINKS } else { 0 } | if st.nodes.is_some() { NODES } else { 0 });
     dict.write(&mut w);
     w.uv(records.len() as u64);
     // (The vals stream: the numbers the tag sets leave out.)
     let mut ps: Vec<&[u8]> = (0..9).map(|i| if i == VALS { &nums.0[..] } else { &st.s[i].0[..] }).collect();
     if links {
         ps.push(&lw.0);
+    }
+    let bits = st.nodes.as_ref().map_or(Vec::new(), |m| packed(&m.bits));
+    if let Some(m) = &st.nodes {
+        ps.extend([&m.heads.0[..], &m.nums.0[..], &bits[..]]);
     }
     for p in &ps {
         w.uv(p.len() as u64);

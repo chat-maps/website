@@ -7,6 +7,16 @@
 // (The builder's own decoder: one reader of the format in Rust.)
 #[path = "../../goblin-rs/src/blockcols.rs"]
 mod blockcols;
+/// (What codec.rs's writing asks goblin-rs's nodes.rs and shared.rs, #1283: here, none's shared.)
+mod nodes {
+    type Cell = (i64, i64);
+    pub fn cells_of(_: &[f64; 2], _: &[(i32, i32)]) -> std::iter::Empty<Cell> { std::iter::empty() }
+    pub fn fit(_: &[[f64; 2]], _: Vec<Cell>) -> (Vec<bool>, Vec<u64>) { Default::default() }
+}
+mod shared {
+    pub fn marking() -> bool { false }
+    pub fn marks(c: &[(i64, i64)]) -> Vec<bool> { vec![false; c.len()] }
+}
 #[path = "../../goblin-rs/src/codec.rs"]
 mod codec;
 #[path = "../../goblin-rs/src/geometry.rs"]

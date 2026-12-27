@@ -60,6 +60,7 @@ mod relindex;
 mod tagindex;
 mod records;
 mod shared;
+mod nodes;
 mod simplify;
 mod square;
 mod qrank;
@@ -412,8 +413,11 @@ pub fn main(args: Vec<String>) {
     let tj = Instant::now();
     // (And what the steps after want of every tile, #1248.)
     let handing = handed::Handing::new(&gob);
-    ctx.junctions = junctions::Junctions::find(&gob, &tips, &ctx.strings, feed.as_ref(), Some(&handing));
+    // (And its nodes that would clash on the grid, moved, #1283.)
+    let finder = nodes::Finder::new(&gob, &tips, out_dir);
+    ctx.junctions = junctions::Junctions::find(&gob, &tips, &ctx.strings, feed.as_ref(), Some(&handing), Some(&finder));
     handing.finish(&gob);
+    finder.finish(&gob, out_dir);
     if ctx.junctions.is_some() {
         println!("junctions found in {:.1} s", tj.elapsed().as_secs_f64());
     }

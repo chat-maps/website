@@ -255,40 +255,36 @@ group by name order by metres desc limit 10`,
   },
   {
     label: "dead ends in Waterloo",
-    caption: "`junctions` has each point a way shares with another, and its ends. An end that's on only one way is a dead end.",
+    caption: "Roads that meet have the same point in their shapes. An end that's on only one road is a dead end.",
     shows: "map",
     budget: 20,
     sql: `with points as (
-  select name, tags ->> 'highway' as kind, j.value ->> 'osm' as node, j.value ->> 'lon' as lon, j.value ->> 'lat' as lat,
-    -- its way's first point or its last, unless they're the same (a loop)
-    j.value ->> 'index' in (0, json_array_length(shape, '$.coordinates') - 1)
-      and json_extract(shape, '$.coordinates[0]') <> json_extract(shape, '$.coordinates[#-1]') as is_end
-  from pois, json_each(junctions) j
-  where tags ->> 'highway' is not null and intersects(shape, 'Waterloo, Ontario')
+  select name, tags ->> 'highway' as kind, p.value as node,
+    p.key in (0, json_array_length(shape, '$.coordinates') - 1) as is_end
+  from pois, json_each(shape, '$.coordinates') p
+  where tags ->> 'highway' is not null and osm like 'w%' and intersects(shape, 'Waterloo, Ontario')
 )
-select name, lon, lat from points
+select name, node ->> 0 as lon, node ->> 1 as lat from points
 group by node
 having count(*) = 1 and is_end and kind in ('residential', 'tertiary', 'unclassified')
   -- (A road that's partly in Waterloo may end outside it.)
-  and within(json_object('type', 'Point', 'coordinates', json_array(lon, lat)), 'Waterloo, Ontario')`,
+  and within(json_object('type', 'Point', 'coordinates', json(node)), 'Waterloo, Ontario')`,
   },
   {
     label: "where roads cross railways in Kitchener",
     caption: "A road and a railway that share a point. Many are tagged [`railway=level_crossing`](https://wiki.openstreetmap.org/wiki/Tag:railway%3Dlevel_crossing) in OSM, but not all of them.",
     shows: "map",
     sql: `with roads as materialized (
-  select name, j.value ->> 'osm' as node, j.value ->> 'lon' as lon, j.value ->> 'lat' as lat
-  from pois, json_each(junctions) j
+  select name, p.value as node from pois, json_each(shared_nodes) p
   where tags ->> 'highway' in ('trunk', 'primary', 'secondary', 'tertiary', 'unclassified', 'residential', 'service')
     and intersects(shape, 'Kitchener')
 ), rails as materialized (
-  select name, j.value ->> 'osm' as node
-  from pois, json_each(junctions) j
+  select name, p.value as node from pois, json_each(shared_nodes) p
   where tags ->> 'railway' in ('rail', 'light_rail') and intersects(shape, 'Kitchener')
 )
-select r.node, r.lon, r.lat, group_concat(distinct r.name) as road, group_concat(distinct t.name) as railway
+select node ->> 0 as lon, node ->> 1 as lat, group_concat(distinct r.name) as road, group_concat(distinct t.name) as railway
 from roads r join rails t using (node)
-group by r.node`,
+group by node`,
   },
 
 
@@ -456,7 +452,7 @@ order by street, number`,
   },
   {
     label: "how far you can bike from home without crossing a busy road",
-    caption: "Fill in your own `:home` and `:place`. `with recursive` spreads from the junction nearest your home to every junction reachable by quiet streets.",
+    caption: "Fill in your own `:home` and `:place`. `with recursive` spreads from the point of a street nearest your home to every point reachable by quiet streets.",
     shows: "map",
     params: {":home":"327 Northlake",":place":"Waterloo, Ontario",":busy":"secondary",":metres":"1500"},
     sql: `with recursive
@@ -470,7 +466,7 @@ order by street, number`,
   -- Roads, biggest first: busy is :busy and every one bigger.
   roads(kind, rank) as (values ('highway=trunk', 1), ('highway=primary', 2), ('highway=secondary', 3), ('highway=tertiary', 4)),
   ways as materialized (
-    select osm, 'highway=' || (tags ->> 'highway') as kind, name, shape, junctions from home, pois
+    select osm, 'highway=' || (tags ->> 'highway') as kind, name, shape from home, pois
     where tags ->> 'highway' in ('residential', 'living_street', 'service', 'footway',
         'path', 'cycleway', 'unclassified',
         'tertiary', 'secondary', 'primary', 'trunk')
@@ -481,35 +477,30 @@ order by street, number`,
     select ways.* from ways join roads using (kind)
     where rank <= (select rank from roads where kind = 'highway=' || :busy)
   ),
-  -- Junctions on a busy road: you'd have to cross it there.
-  stop as materialized (select distinct j.value ->> 'osm' as node from busy, json_each(busy.junctions) j),
-  -- Each stretch of a quiet way between two junctions, both ways round.
-  j as materialized (
-    select w.osm, x.value ->> 'osm' as node, x.value ->> 'index' as i
-    from ways w, json_each(w.junctions) x where w.osm not in (select osm from busy)
-  ),
+  -- Every point on a busy road: you'd have to cross it there.
+  stop as materialized (select distinct p.value as node from busy, json_each(busy.shape, '$.coordinates') p),
+  -- Each step from a quiet way's point to its next, both ways round.
   step as materialized (
-    select osm, node as a, lead(node) over w as b, i as ia, lead(i) over w as ib
-    from j window w as (partition by osm order by i)
+    select w.osm, p.value as a, lead(p.value) over (partition by w.osm order by p.key) as b
+    from ways w, json_each(w.shape, '$.coordinates') p where w.osm not in (select osm from busy)
   ),
   links as materialized (
-    select a, b, osm, ia, ib from step where b is not null
+    select a, b, osm from step where b is not null
     union all
-    select b, a, osm, ib, ia from step where b is not null
+    select b, a, osm from step where b is not null
   ),
-  -- From home's nearest junction, every junction one stretch on, up to a busy road.
+  -- From home's nearest point, every point one step on, up to a busy road.
   reach(node) as (
-    select * from (select j.node from j join ways using (osm), home
-      where j.node not in (select node from stop) order by distance(home.geom, shape) limit 1)
+    select * from (select a from links join ways using (osm), home
+      where a not in (select node from stop) order by distance(home.geom, shape) limit 1)
     union
     select l.b from reach r join links l on l.a = r.node where l.b not in (select node from stop)
   )
--- Each stretch out of a junction reached, drawn along its way.
+-- Each step out of a point reached, a way's together.
 select 'reachable' as layer, '#16a34a' as color, w.name,
-  json_object('type', 'LineString', 'coordinates', json((select json_group_array(json(c.value))
-    from json_each(w.shape, '$.coordinates') c where c.key between min(l.ia, l.ib) and max(l.ia, l.ib)))) as shape
+  collect(json_object('type', 'LineString', 'coordinates', json_array(json(l.a), json(l.b)))) as shape
 from reach r join links l on l.a = r.node join ways w on w.osm = l.osm
-where l.ia < l.ib or l.b in (select node from stop)
+group by w.osm
 union all
 select 'busy roads', '#dc2626', name, shape from busy
 union all

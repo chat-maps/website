@@ -23,6 +23,10 @@
 // written, by zoom-12 tile, to the sidecar's simplified.bin, which themed and kinds read
 // (mapped, not loaded) to drop them from every line: a point goes from all its lines or none,
 // whatever the areas said.
+//
+// And as each area sees every line that has a point: which cells two features or more have a
+// node in, of those left (#1283: shared_nodes). To the sidecar's shared.bin, the same way; the
+// tiles say which of each shape's nodes are (codec.rs Marks).
 
 use crate::bytes::{unzigzag, ByteReader};
 use crate::codec::{Rec, Ring};
@@ -52,13 +56,15 @@ pub fn metres() -> Option<f64> {
 }
 
 type Cell = (i64, i64);
+/// Who has a line's points: a record's ID and type as one, and 1; 0: no one to count (an outline's).
+type Who = u64;
 /// The cells' west and south, from the middle: each of a point's is within 0..2^26.
 const HALF: i64 = 1 << 25;
 /// A zoom-12 tile's side in cells, as bits.
 const Z12: u32 = 14;
 /// A cell as one number, by its zoom-12 tile (24 bits), its block of 256 × 256 cells there
 /// (12), then its place in that (16): in order, as Dropped has them.
-fn key(c: Cell) -> u64 {
+pub(crate) fn key(c: Cell) -> u64 {
     let x = (c.0 + HALF).clamp(0, 2 * HALF - 1) as u64;
     let y = (c.1 + HALF).clamp(0, 2 * HALF - 1) as u64;
     let (bx, by) = (x >> 8 & 63, y >> 8 & 63);
@@ -82,7 +88,7 @@ fn at_edge(c: Cell) -> bool {
 
 /// Each zoom-12 tile's deepest tile, by its place in the index's list (NONE: no tile).
 pub struct Areas(Vec<u32>);
-const NONE: u32 = u32::MAX;
+pub(crate) const NONE: u32 = u32::MAX;
 impl Areas {
     pub fn new(tiles: &[(u32, i64, i64)]) -> Areas {
         let mut a = vec![NONE; 1 << 24];
@@ -99,7 +105,7 @@ impl Areas {
         }
         Areas(a)
     }
-    fn of(&self, c: Cell) -> u32 {
+    pub(crate) fn of(&self, c: Cell) -> u32 {
         self.0[z12(key(c))]
     }
     /// Whether all of a box (its corners' cells, a cell wider each side: near's) is in area `a`:
@@ -124,18 +130,23 @@ enum Run {
 }
 
 /// A record's lines as runs, each in one area. (`whole`: the area all of it is in, if known.)
-fn runs(r: &Shapes, m: f64, areas: &Areas, whole: Option<u32>, f: &mut dyn FnMut(u32, Run, &[Cell])) {
+fn runs(r: &Shapes, m: f64, areas: &Areas, whole: Option<u32>, f: &mut dyn FnMut(u32, Run, &[Cell], Who)) {
+    let id = (r.id * 4 + r.t as u64) << 1 | 1;
     let of = |c: Cell| whole.unwrap_or_else(|| areas.of(c));
     if let Some(c) = r.p.filter(|_| r.t == 0) {
-        f(of(c), Run::Pins, &[c]);
+        f(of(c), Run::Pins, &[c], id);
     }
     for l in &r.lines {
+        let who = if l.g { id } else { 0 };
         let c = &r.cells[l.from..l.to];
         if l.square {
             // (Decoded, its corners aren't quite where they were.)
             for (i, &(x, y)) in c.iter().enumerate() {
                 let p = l.pts.as_ref().map_or_else(|| from_cell(x, y), |p| p[i]);
-                near(&p, 0.3, &mut |c| f(of(c), Run::Pins, &[c]));
+                near(&p, 0.3, &mut |c| f(of(c), Run::Pins, &[c], 0));
+            }
+            for &c in &l.nodes {
+                f(of(c), Run::Pins, &[c], who);
             }
         }
         let (c, closed) = unclosed(c);
@@ -143,10 +154,11 @@ fn runs(r: &Shapes, m: f64, areas: &Areas, whole: Option<u32>, f: &mut dyn FnMut
         if n == 0 {
             continue;
         }
+        let who = if l.square { 0 } else { who };
         let kept = l.square || stays(r.stiff, c, closed, l.what, m);
         let a = of(c[0]);
         if whole.is_some() || c.iter().all(|&c| areas.of(c) == a) {
-            f(a, if kept { Run::Pins } else if closed { Run::Closed } else { Run::Open }, c);
+            f(a, if kept { Run::Pins } else if closed { Run::Closed } else { Run::Open }, c, who);
             continue;
         }
         let mut c = c.to_vec();
@@ -160,13 +172,13 @@ fn runs(r: &Shapes, m: f64, areas: &Areas, whole: Option<u32>, f: &mut dyn FnMut
         let mut i = 0;
         while i < n {
             let j = (i..n).find(|&j| at[j] != at[i]).unwrap_or(n);
-            f(at[i], if kept { Run::Pins } else { Run::Open }, &c[i..j]);
+            f(at[i], if kept { Run::Pins } else { Run::Open }, &c[i..j], who);
             i = j;
         }
     }
     if let Some(l) = r.lines.iter().find(|l| l.g && l.li == 0) {
         for &c in r.j.iter().filter_map(|&k| r.cells[l.from..l.to].get(k as usize)) {
-            f(of(c), Run::Pins, &[c]);
+            f(of(c), Run::Pins, &[c], 0);
         }
     }
 }
@@ -222,7 +234,7 @@ fn near(p: &Pt, by: f64, f: &mut dyn FnMut(Cell)) {
     }
 }
 
-/// A run as bytes: its count and kind, then each cell from the one before.
+/// A run as bytes: its count and kind, then each cell from the one before. (After it, who has it.)
 fn write_run(out: &mut Vec<u8>, kind: Run, c: &[Cell]) {
     put(out, (c.len() as u64) << 2 | kind as u64);
     let zig = |v: i64| ((v << 1) ^ (v >> 63)) as u64;
@@ -233,7 +245,7 @@ fn write_run(out: &mut Vec<u8>, kind: Run, c: &[Cell]) {
         l = (x, y);
     }
 }
-fn read_runs(b: &[u8], f: &mut dyn FnMut(Run, &[Cell])) {
+fn read_runs(b: &[u8], f: &mut dyn FnMut(Run, &[Cell], Who)) {
     let mut r = ByteReader::new(b, 0);
     let mut c = Vec::new();
     while r.p < b.len() {
@@ -244,7 +256,7 @@ fn read_runs(b: &[u8], f: &mut dyn FnMut(Run, &[Cell])) {
             l = (l.0 + unzigzag(r.varint()), l.1 + unzigzag(r.varint()));
             c.push(l);
         }
-        f([Run::Pins, Run::Open, Run::Closed][(h & 3) as usize], &c);
+        f([Run::Pins, Run::Open, Run::Closed][(h & 3) as usize], &c, r.varint());
     }
 }
 
@@ -297,19 +309,26 @@ fn run_dropped(kind: Run, c: &[Cell], keep: &mut [bool], m: f64, out: &mut Vec<u
 
 /// Area's, sorted, not hashed (the second pass's: the same points go). Its runs' cells one
 /// after another; each point seen as (its cell, its points either side hashed or 0 pinned,
-/// where it is in those cells or NOWHERE), all sorted by cell once, so each cell's say is
-/// worked out in one sweep and written back to where its points are.
+/// where it is in those cells or NOWHERE, who has it), all sorted by cell once, so each cell's
+/// say is worked out in one sweep and written back to where its points are.
 #[derive(Default)]
 struct Sorted {
     cells: Vec<Cell>,
     runs: Vec<(u32, u32, Run)>,
-    pts: Vec<(u64, u64, u32)>,
-    seen: FxHashSet<u128>,
+    pts: Vec<Pointed>,
+    /// A run's second time: only who, and only the second.
+    seen: FxHashMap<u128, (u32, u32)>,
+    /// Who, by the numbers `pts` has (from 1; 0: no one).
+    who: FxHashMap<Who, u32>,
 }
+type Pointed = (u64, u64, u32, u32);
 const NOWHERE: u32 = u32::MAX;
 impl Sorted {
-    fn add(&mut self, kind: Run, c: &[Cell]) {
+    fn add(&mut self, kind: Run, c: &[Cell], who: Who) {
         let n = c.len();
+        let next = self.who.len() as u32 + 1;
+        let who = if who == 0 { 0 } else { *self.who.entry(who).or_insert(next) };
+        let mut again = false;
         if n > 1 {
             // (A run as Area has it once: its kind and cells, which its bytes are.)
             let mut h = xxhash_rust::xxh3::Xxh3::new();
@@ -318,11 +337,12 @@ impl Sorted {
                 h.update(&x.to_le_bytes());
                 h.update(&y.to_le_bytes());
             }
-            if !self.seen.insert(h.digest128()) {
-                return;
+            match second(&mut self.seen, h.digest128(), who) {
+                None => return,
+                Some(a) => again = a,
             }
         }
-        let kept = kind != Run::Pins && n >= 3;
+        let kept = !again && kind != Run::Pins && n >= 3;
         let base = self.cells.len() as u32;
         if kept {
             self.cells.extend_from_slice(c);
@@ -332,22 +352,27 @@ impl Sorted {
             let at = if kept { base + i as u32 } else { NOWHERE };
             let ends = kind == Run::Open && (i == 0 || i == n - 1);
             if kind == Run::Pins || ends || at_edge(c[i]) {
-                self.pts.push((key(c[i]), 0, at));
+                self.pts.push((key(c[i]), 0, at, who));
                 continue;
             }
             let (a, b) = (key(c[(i + n - 1) % n]), key(c[(i + 1) % n]));
             let mut h = rustc_hash::FxHasher::default();
             (a.min(b), a.max(b)).hash(&mut h);
-            self.pts.push((key(c[i]), h.finish() | 1, at));
+            self.pts.push((key(c[i]), h.finish() | 1, at, who));
         }
     }
-    /// How many points (cells), and the cells whose points go, in order.
-    fn dropped(mut self, m: f64) -> (usize, Vec<u64>) {
+    /// How many points (cells); the cells whose points go, and those left that two or more
+    /// have, both in order.
+    fn dropped(mut self, m: f64) -> (usize, Vec<u64>, Vec<u64>) {
         by_key(&mut self.pts, &mut Vec::new());
         let mut keep = vec![false; self.cells.len()];
-        let mut points = 0;
+        let (mut points, mut both) = (0, Vec::new());
         for g in self.pts.chunk_by(|a, b| a.0 == b.0) {
             points += 1;
+            let one = g.iter().map(|p| p.3).find(|w| *w > 0);
+            if g.iter().any(|p| p.3 > 0 && Some(p.3) != one) {
+                both.push(g[0].0);
+            }
             let stays = g[0].1 == 0 || g.iter().any(|p| p.1 != g[0].1);
             if stays {
                 g.iter().filter(|p| p.2 != NOWHERE).for_each(|p| keep[p.2 as usize] = true);
@@ -355,20 +380,42 @@ impl Sorted {
         }
         drop(std::mem::take(&mut self.pts));
         let mut out = Vec::new();
-        for &(at, n, kind) in &self.runs {
+        for &(at, n, kind) in self.runs.iter().filter(|_| m > 0.0) {
             let (at, n) = (at as usize, n as usize);
             run_dropped(kind, &self.cells[at..at + n], &mut keep[at..at + n], m, &mut out);
         }
         out.sort_unstable();
         out.dedup();
-        (points, out)
+        both.retain(|k| out.binary_search(k).is_err());
+        (points, out, both)
+    }
+}
+
+/// Whether to take a run again (None: no), given who had it: the first time (false), and once
+/// more, for who, if it's another's.
+fn second<K: Hash + Eq, W: Copy + Default + PartialEq>(seen: &mut FxHashMap<K, (W, W)>, run: K, who: W) -> Option<bool> {
+    use std::collections::hash_map::Entry;
+    let no = W::default();
+    match seen.entry(run) {
+        Entry::Vacant(e) => {
+            e.insert((who, no));
+            Some(false)
+        }
+        Entry::Occupied(mut e) => {
+            let (a, b) = e.get_mut();
+            if who == no || who == *a || *b != no {
+                return None;
+            }
+            *(if *a == no { a } else { b }) = who;
+            Some(true)
+        }
     }
 }
 
 /// Points put in order of their cells (those of one cell, in any): shared out by the
 /// highest bits in which they differ, until few enough to sort. (Twice sort_unstable's speed
 /// on a city's millions, which don't fit in a core's cache.)
-fn by_key(pts: &mut [(u64, u64, u32)], tmp: &mut Vec<(u64, u64, u32)>) {
+fn by_key(pts: &mut [Pointed], tmp: &mut Vec<Pointed>) {
     const BITS: u32 = 10;
     if pts.len() <= 1024 {
         return pts.sort_unstable_by_key(|p| p.0);
@@ -379,7 +426,7 @@ fn by_key(pts: &mut [(u64, u64, u32)], tmp: &mut Vec<(u64, u64, u32)>) {
         return;
     }
     let shift = differ.saturating_sub(BITS);
-    let of = |p: &(u64, u64, u32)| (p.0 >> shift) as usize & ((1 << BITS) - 1);
+    let of = |p: &Pointed| (p.0 >> shift) as usize & ((1 << BITS) - 1);
     let mut ends = [0usize; 1 << BITS];
     pts.iter().for_each(|p| ends[of(p)] += 1);
     let mut at = 0;
@@ -517,8 +564,8 @@ fn first_line(g: &Geom) -> Option<Vec<Pt>> {
     out
 }
 
-/// simplified.bin: MAGIC, SIMPLIFY (f64), then each zoom-12 tile's cells whose points go
-/// (chunk), then its directory ((tile, where) u32, u64), its count and where it starts
+/// simplified.bin, the cells whose points go, and shared.bin, those two features or more have
+/// a node in: MAGIC, SIMPLIFY (f64), then each zoom-12 tile's (chunk), then its directory ((tile, where) u32, u64), its count and where it starts
 /// (u64s).
 const MAGIC: &[u8; 8] = b"GSIMPL1\n";
 /// A zoom-12 tile's: how many blocks (u16), each one's number (u16) and where its cells end
@@ -537,13 +584,68 @@ fn chunk(keys: &[u64], out: &mut Vec<u8>) {
     blocks.iter().for_each(|b| out.extend(b.1.to_le_bytes()));
     keys.iter().for_each(|k| out.extend((*k as u16).to_le_bytes()));
 }
+/// One being written: each area's cells, in the areas' order, whichever core finishes first: the
+/// same file every run. (An area done early waits, in `ready`, for those before it.)
+struct CellsOut {
+    path: String,
+    o: Mutex<CellsAt>,
+}
+struct CellsAt {
+    w: std::io::BufWriter<std::fs::File>,
+    at: u64,
+    dir: Vec<(u32, u64)>,
+    next: usize,
+    ready: std::collections::BTreeMap<usize, (Vec<u8>, Vec<(u32, u64)>)>,
+}
+impl CellsOut {
+    fn new(path: &str, m: f64) -> CellsOut {
+        let mut file = std::fs::File::create(format!("{path}.part")).unwrap_or_else(|e| panic!("{path}.part: {e}"));
+        file.write_all(MAGIC).unwrap();
+        file.write_all(&m.to_bits().to_le_bytes()).unwrap();
+        CellsOut { path: path.into(), o: Mutex::new(CellsAt { w: std::io::BufWriter::new(file), at: 16, dir: Vec::new(), next: 0, ready: Default::default() }) }
+    }
+    fn put(&self, k: usize, keys: &[u64]) {
+        let (mut bytes, mut dir) = (Vec::new(), Vec::new());
+        for t in keys.chunk_by(|a, b| z12(*a) == z12(*b)) {
+            dir.push((z12(t[0]) as u32, bytes.len() as u64));
+            chunk(t, &mut bytes);
+        }
+        let mut o = self.o.lock().unwrap();
+        o.ready.insert(k, (bytes, dir));
+        loop {
+            let next = o.next;
+            let Some((bytes, dir)) = o.ready.remove(&next) else { break };
+            o.w.write_all(&bytes).unwrap();
+            let at = o.at;
+            o.at += bytes.len() as u64;
+            o.dir.extend(dir.into_iter().map(|(t, i)| (t, at + i)));
+            o.next += 1;
+        }
+    }
+    /// Its bytes.
+    fn finish(self) -> u64 {
+        let CellsAt { mut w, at: end, mut dir, ready, .. } = self.o.into_inner().unwrap();
+        assert!(ready.is_empty());
+        dir.sort_unstable();
+        for (t, at) in &dir {
+            w.write_all(&t.to_le_bytes()).unwrap();
+            w.write_all(&at.to_le_bytes()).unwrap();
+        }
+        w.write_all(&(dir.len() as u64).to_le_bytes()).unwrap();
+        w.write_all(&end.to_le_bytes()).unwrap();
+        w.flush().unwrap();
+        drop(w);
+        std::fs::rename(format!("{}.part", self.path), &self.path).unwrap();
+        std::fs::metadata(&self.path).unwrap().len()
+    }
+}
 pub struct Dropped {
     bytes: memmap2::Mmap,
     at: FxHashMap<u32, u64>,
 }
 impl Dropped {
     fn open(path: &str, m: f64) -> Dropped {
-        let f = std::fs::File::open(path).unwrap_or_else(|e| panic!("{path}: {e} (goblin-rs themed, with SIMPLIFY, writes it)"));
+        let f = std::fs::File::open(path).unwrap_or_else(|e| panic!("{path}: {e} (goblin-rs themed writes it)"));
         // (Written whole, then renamed into place: nothing changes it while it's mapped.)
         let bytes = unsafe { memmap2::Mmap::map(&f) }.unwrap_or_else(|e| panic!("{path}: {e}"));
         let u = |at: usize| u64::from_le_bytes(bytes[at..at + 8].try_into().unwrap());
@@ -580,7 +682,7 @@ impl Dropped {
     /// A record simplified: its shapes, and its junctions' indexes.
     fn apply(&self, r: &mut Rec, m: f64) {
         let sq = r.sq.take();
-        let square = |li: usize| matches!(sq.as_ref().and_then(|s| s.get(li)), Some(Ring::Square(_)));
+        let square = |li: usize| matches!(sq.as_ref().and_then(|s| s.get(li)), Some(Ring::Square(..)));
         let mut j = r.j.take();
         let whole = is_stiff(r);
         for is_g in [true, false] {
@@ -637,6 +739,16 @@ static BEFORE: AtomicUsize = AtomicUsize::new(0);
 static AFTER: AtomicUsize = AtomicUsize::new(0);
 static STRAY: AtomicUsize = AtomicUsize::new(0);
 static DROPPED: OnceLock<Dropped> = OnceLock::new();
+static SHARED: OnceLock<Dropped> = OnceLock::new();
+
+/// Whether tiles are to say which nodes are shared: themed's and kinds'.
+pub fn marking() -> bool {
+    SHARED.get().is_some()
+}
+/// Which of these cells two features or more have a node in.
+pub fn marks(c: &[Cell]) -> Vec<bool> {
+    SHARED.get().map_or_else(|| vec![false; c.len()], |s| s.of(c))
+}
 
 /// f of 0..n, on every core, each taking the next as it's free.
 fn each(n: usize, f: &(dyn Fn(usize) + Sync)) {
@@ -655,21 +767,21 @@ fn each(n: usize, f: &(dyn Fn(usize) + Sync)) {
     });
 }
 
-/// What each area is told by other tiles: runs (zstd), appended to a scratch file as they come.
-struct Spill {
+/// What each area is told by other tiles (zstd), appended to a scratch file as it comes.
+pub(crate) struct Spill {
     file: std::fs::File,
     end: AtomicU64,
     of: Vec<Mutex<Vec<(u64, u32)>>>,
 }
 impl Spill {
-    fn new(path: &str, n: usize) -> Spill {
+    pub(crate) fn new(path: &str, n: usize) -> Spill {
         let file = std::fs::OpenOptions::new().read(true).write(true).create(true).truncate(true).open(path).unwrap_or_else(|e| panic!("{path}: {e}"));
         // (Gone with the process, however it ends.)
         std::fs::remove_file(path).unwrap();
         Spill { file, end: AtomicU64::new(0), of: (0..n).map(|_| Mutex::new(Vec::new())).collect() }
     }
     /// A tile's, all in one write.
-    fn put(&self, runs: FxHashMap<u32, Vec<u8>>) {
+    pub(crate) fn put(&self, runs: FxHashMap<u32, Vec<u8>>) {
         let mut all = Vec::new();
         let mut parts = Vec::new();
         for (a, b) in runs {
@@ -683,54 +795,65 @@ impl Spill {
             self.of[a as usize].lock().unwrap().push((at + o, n));
         }
     }
-    fn each(&self, a: usize, f: &mut dyn FnMut(Run, &[Cell])) {
+    pub(crate) fn bytes(&self) -> u64 {
+        self.end.load(Ordering::Relaxed)
+    }
+    fn each(&self, a: usize, f: &mut dyn FnMut(Run, &[Cell], Who)) {
+        self.read(a, &mut |b| read_runs(b, f));
+    }
+    pub(crate) fn read(&self, a: usize, f: &mut dyn FnMut(&[u8])) {
         for &(at, n) in self.of[a].lock().unwrap().iter() {
             let mut b = vec![0; n as usize];
             self.file.read_exact_at(&mut b, at).unwrap();
-            read_runs(&zstd::decode_all(&b[..]).unwrap(), f);
+            f(&zstd::decode_all(&b[..]).unwrap());
         }
     }
 }
 
-/// With SIMPLIFY, the sidecar's simplified.bin written, for simplified() after. tiles: its
+/// The sidecar's shared.bin and, with SIMPLIFY, simplified.bin written, for marks() and simplified() after. tiles: its
 /// index's (tip, zoom, column, row).
 pub fn prepare(src: &str, ext: &str, guid: &str, tiles: &[(String, u32, i64, i64)]) {
-    let Some(m) = metres() else { return };
-    let gob = std::env::var("SIMPLIFY_GOB").ok().filter(|v| !v.is_empty()).expect("SIMPLIFY needs SIMPLIFY_GOB, the GOB the sidecar was built from: the nodes to keep are in it alone");
-    let gob = crate::archive::Archive::open(&gob).unwrap_or_else(|e| panic!("{e}"));
-    assert_eq!(gob.header.guid, guid, "SIMPLIFY_GOB isn't the GOB the sidecar was built from");
+    // (0: nothing goes, so there's nothing to keep.)
+    let m = metres().unwrap_or(0.0);
+    let gob = metres().map(|_| {
+        let gob = std::env::var("SIMPLIFY_GOB").ok().filter(|v| !v.is_empty()).expect("SIMPLIFY needs SIMPLIFY_GOB, the GOB the sidecar was built from: the nodes to keep are in it alone");
+        let gob = crate::archive::Archive::open(&gob).unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(gob.header.guid, guid, "SIMPLIFY_GOB isn't the GOB the sidecar was built from");
+        gob
+    });
     let started = std::time::Instant::now();
     let areas = Areas::new(&tiles.iter().map(|t| (t.1, t.2, t.3)).collect::<Vec<_>>());
     let spill = Spill::new(&format!("{src}/simplified.tmp"), tiles.len());
     let n = tiles.len();
-    let records = |k: usize, f: &mut dyn FnMut(u32, Run, &[Cell])| shapes(src, ext, &tiles[k].0, &areas, k as u32, false, &mut |r, mine| runs(r, m, &areas, mine.then_some(k as u32), f));
+    let records = |k: usize, f: &mut dyn FnMut(u32, Run, &[Cell], Who)| shapes(src, ext, &tiles[k].0, &areas, k as u32, false, &mut |r, mine| runs(r, m, &areas, mine.then_some(k as u32), f));
 
     // 1. From each tile, what it has in others' areas; and the GOB's nodes.
     let nodes = AtomicU64::new(0);
     each(n, &|k| {
         let mut out: FxHashMap<u32, Vec<u8>> = FxHashMap::default();
-        // (A run once, however many of the tile's lines have it: a road's routes.)
-        let mut seen: FxHashSet<(u32, u128)> = FxHashSet::default();
+        // (A run once, or twice for who, however many of the tile's lines have it: a road's routes.)
+        let mut seen: FxHashMap<(u32, u128), (Who, Who)> = FxHashMap::default();
         // (A record wholly in this tile's area has nothing for others': not made into runs.)
-        let mut put = |a, kind, c: &[Cell]| if a != k as u32 && a != NONE {
+        let mut put = |a, kind, c: &[Cell], who| if a != k as u32 && a != NONE {
             let b = out.entry(a).or_default();
             let from = b.len();
             write_run(b, kind, c);
-            if !seen.insert((a, xxhash_rust::xxh3::xxh3_128(&b[from..]))) {
-                b.truncate(from);
+            match second(&mut seen, (a, xxhash_rust::xxh3::xxh3_128(&b[from..])), who) {
+                Some(_) => put(b, who),
+                None => b.truncate(from),
             }
         };
         shapes(src, ext, &tiles[k].0, &areas, k as u32, true, &mut |r, _| runs(r, m, &areas, None, &mut put));
         spill.put(out);
     });
     let lines = (spill.end.load(Ordering::Relaxed), started.elapsed().as_secs_f64());
-    let tips = gob.all_tips();
-    let held = crate::handed::Held::open("PINS", guid);
+    let tips = gob.as_ref().map_or(Vec::new(), |g| g.all_tips());
+    let held = gob.as_ref().and_then(|_| crate::handed::Held::open("PINS", guid));
     each(tips.len(), &|k| {
         let mut out: FxHashMap<u32, Vec<u8>> = FxHashMap::default();
         let raw = match &held {
             Some(h) => h.tile(tips[k]),
-            None => gob_tile(&gob, tips[k]).map_or(Vec::new(), |t| pins_of(&t)),
+            None => gob_tile(gob.as_ref().unwrap(), tips[k]).map_or(Vec::new(), |t| pins_of(&t)),
         };
         let mut run = Vec::new();
         let (got, pins) = read_pins(&raw);
@@ -740,7 +863,9 @@ pub fn prepare(src: &str, ext: &str, guid: &str, tiles: &[(String, u32, i64, i64
             if a != NONE {
                 run.clear();
                 run.extend(some.iter().map(|&k| cell_of(k)));
-                write_run(out.entry(a).or_default(), Run::Pins, &run);
+                let b = out.entry(a).or_default();
+                write_run(b, Run::Pins, &run);
+                put(b, 0);
             }
         }
         nodes.fetch_add(got, Ordering::Relaxed);
@@ -749,86 +874,65 @@ pub fn prepare(src: &str, ext: &str, guid: &str, tiles: &[(String, u32, i64, i64
     let mb = |v: u64| v as f64 / 1e6;
     eprintln!("simplify: {m} m; lines out of their tiles {:.0} MB, {:.1} s; {} of the GOB's nodes to keep, {:.0} MB, {:.1} s", mb(lines.0), lines.1, nodes.load(Ordering::Relaxed), mb(spill.end.load(Ordering::Relaxed) - lines.0), started.elapsed().as_secs_f64() - lines.1);
 
-    // 2. Each area's points that go.
-    let (path, tmp) = (format!("{src}/simplified.bin"), format!("{src}/simplified.bin.part"));
-    let mut file = std::fs::File::create(&tmp).unwrap_or_else(|e| panic!("{tmp}: {e}"));
-    file.write_all(MAGIC).unwrap();
-    file.write_all(&m.to_bits().to_le_bytes()).unwrap();
-    // (Written in the areas' order, whichever core finishes first: the same file every run.
-    // An area done early waits, in `ready`, for those before it.)
-    struct Out { w: std::io::BufWriter<std::fs::File>, at: u64, dir: Vec<(u32, u64)>, next: usize, ready: std::collections::BTreeMap<usize, (Vec<u8>, Vec<(u32, u64)>)> }
-    let out = Mutex::new(Out { w: std::io::BufWriter::new(file), at: 16, dir: Vec::new(), next: 0, ready: Default::default() });
-    let (points, gone, most) = (AtomicUsize::new(0), AtomicUsize::new(0), AtomicUsize::new(0));
+    // (And the features' own that were moved, nodes.rs: where they are now.)
+    let mut moved: FxHashMap<u32, Vec<Cell>> = FxHashMap::default();
+    let keys = if m > 0.0 { std::fs::read(format!("{src}/moved.bin")).unwrap_or_else(|e| panic!("{src}/moved.bin: {e} (goblin-rs's build writes it)")) } else { Vec::new() };
+    for k in keys.chunks_exact(8) {
+        let c = cell_of(u64::from_le_bytes(k.try_into().unwrap()));
+        moved.entry(areas.of(c)).or_default().push(c);
+    }
+
+    // 2. Each area's points that go, and those shared.
+    let outs = ["simplified.bin", "shared.bin"].map(|name| CellsOut::new(&format!("{src}/{name}"), m));
+    let (points, gone, both, most) = (AtomicUsize::new(0), AtomicUsize::new(0), AtomicUsize::new(0), AtomicUsize::new(0));
     each(n, &|k| {
         let mut a = Sorted::default();
-        records(k, &mut |to, kind, c| if to == k as u32 { a.add(kind, c) });
-        spill.each(k, &mut |kind, c| a.add(kind, c));
-        let (seen, d) = a.dropped(m);
+        records(k, &mut |to, kind, c, who| if to == k as u32 { a.add(kind, c, who) });
+        spill.each(k, &mut |kind, c, who| a.add(kind, c, who));
+        moved.get(&(k as u32)).into_iter().for_each(|c| a.add(Run::Pins, c, 0));
+        let (seen, d, s) = a.dropped(m);
         points.fetch_add(seen, Ordering::Relaxed);
         most.fetch_max(seen, Ordering::Relaxed);
         gone.fetch_add(d.len(), Ordering::Relaxed);
-        let (mut bytes, mut dir) = (Vec::new(), Vec::new());
-        for t in d.chunk_by(|a, b| z12(*a) == z12(*b)) {
-            dir.push((z12(t[0]) as u32, bytes.len() as u64));
-            chunk(t, &mut bytes);
-        }
-        let mut o = out.lock().unwrap();
-        o.ready.insert(k, (bytes, dir));
-        loop {
-            let next = o.next;
-            let Some((bytes, dir)) = o.ready.remove(&next) else { break };
-            o.w.write_all(&bytes).unwrap();
-            let at = o.at;
-            o.at += bytes.len() as u64;
-            o.dir.extend(dir.into_iter().map(|(t, i)| (t, at + i)));
-            o.next += 1;
-        }
+        both.fetch_add(s.len(), Ordering::Relaxed);
+        outs[0].put(k, &d);
+        outs[1].put(k, &s);
     });
-    let Out { mut w, at: end, mut dir, ready, .. } = out.into_inner().unwrap();
-    assert!(ready.is_empty());
-    dir.sort_unstable();
-    for (t, at) in &dir {
-        w.write_all(&t.to_le_bytes()).unwrap();
-        w.write_all(&at.to_le_bytes()).unwrap();
-    }
-    w.write_all(&(dir.len() as u64).to_le_bytes()).unwrap();
-    w.write_all(&end.to_le_bytes()).unwrap();
-    w.flush().unwrap();
-    drop(w);
-    std::fs::rename(&tmp, &path).unwrap();
+    let [gone_mb, both_mb] = outs.map(|o| mb(o.finish()));
     let (points, gone) = (points.into_inner(), gone.into_inner());
-    eprintln!("simplify: {points} points in {n} areas (the most in one {}), {gone} of them go ({:.1}%), in {:.1} MB; {:.1} s in all", most.into_inner(), 100.0 * gone as f64 / points.max(1) as f64, mb(std::fs::metadata(&path).unwrap().len()), started.elapsed().as_secs_f64());
+    eprintln!("simplify: {points} points in {n} areas (the most in one {}), {gone} of them go ({:.1}%), in {gone_mb:.1} MB; {} are two features' or more, in {both_mb:.1} MB; {:.1} s in all", most.into_inner(), 100.0 * gone as f64 / points.max(1) as f64, both.into_inner(), started.elapsed().as_secs_f64());
     open(src);
-    if std::env::var("SIMPLIFY_CHECK").is_ok_and(|v| v == "1") {
+    if m > 0.0 && std::env::var("SIMPLIFY_CHECK").is_ok_and(|v| v == "1") {
         check(n, &areas, &spill, &records, points);
     }
 }
 
-/// Reads simplified.bin, as themed wrote it: for kinds.
+/// Reads simplified.bin and shared.bin, as themed wrote them: for kinds.
 pub fn open(src: &str) {
     if let Some(m) = metres() {
         let _ = DROPPED.set(Dropped::open(&format!("{src}/simplified.bin"), m));
     }
+    let _ = SHARED.set(Dropped::open(&format!("{src}/shared.bin"), metres().unwrap_or(0.0)));
 }
 
 /// SIMPLIFY_CHECK=1 (a region's: every point in memory): all lines and nodes seen as one
 /// area, that no point that goes is one that should stay.
-fn check(n: usize, areas: &Areas, spill: &Spill, records: &(dyn Fn(usize, &mut dyn FnMut(u32, Run, &[Cell])) + Sync), points: usize) {
+fn check(n: usize, areas: &Areas, spill: &Spill, records: &(dyn Fn(usize, &mut dyn FnMut(u32, Run, &[Cell], Who)) + Sync), points: usize) {
     let d = DROPPED.get().unwrap();
     let shards: Vec<Mutex<Area>> = (0..256).map(|_| Mutex::new(Area::default())).collect();
     let bad: Mutex<FxHashSet<u64>> = Mutex::new(FxHashSet::default());
     each(n, &|k| {
         // (Every tile's every run, whichever area it's in, kept by its cells' shards.)
         let mut one = Area::default();
-        let mut merge = |kind, c: &[Cell]| {
+        let mut merge = |kind, c: &[Cell], _| {
             one.at.clear();
             one.see(kind, c);
             for (k, v) in one.at.drain() {
                 shards[(k >> 28 & 255) as usize].lock().unwrap().at.entry(k).and_modify(|x| if *x != v { *x = 0 }).or_insert(v);
             }
         };
-        records(k, &mut |_, kind, c| merge(kind, c));
-        spill.each(k, &mut |kind, c| merge(kind, c));
+        records(k, &mut |_, kind, c, who| merge(kind, c, who));
+        spill.each(k, &mut merge);
     });
     let (mut all, mut stay) = (0, 0);
     for s in shards {
@@ -922,10 +1026,10 @@ pub fn simplified(mut r: Rec) -> Rec {
     }
     r
 }
-/// simplified.bin's pages let go, once every tile's lines are simplified: they count as this
-/// process's (4 GB of the planet's) until something else wants the memory.
+/// simplified.bin's and shared.bin's pages let go, once every tile's lines are simplified: they count as this
+/// process's until something else wants the memory.
 pub fn let_go() {
-    if let Some(d) = DROPPED.get() {
+    for d in [&DROPPED, &SHARED].into_iter().filter_map(|d| d.get()) {
         // (A mapped file's, unchanged: read again from it, if they were ever wanted.)
         let _ = unsafe { d.bytes.unchecked_advise(memmap2::UncheckedAdvice::DontNeed) };
     }
@@ -960,26 +1064,55 @@ mod tests {
     }
     /// What prepare writes, each area told every tile's runs in it.
     fn dropped(recs: &[Rec], pins: &[Cell], tiles: &[(u32, i64, i64)]) -> Dropped {
+        both(recs, pins, tiles).0
+    }
+    /// simplified.bin and shared.bin.
+    fn both(recs: &[Rec], pins: &[Cell], tiles: &[(u32, i64, i64)]) -> (Dropped, Dropped) {
         let areas = Areas::new(tiles);
         let mut all: Vec<Sorted> = tiles.iter().map(|_| Sorted::default()).collect();
-        recs.iter().for_each(|r| runs(&Shapes::of(r), 0.6, &areas, None, &mut |a, k, c| all[a as usize].add(k, c)));
-        pins.iter().map(|c| (c.0 + AT, c.1 + AT)).for_each(|c| all[areas.of(c) as usize].add(Run::Pins, &[c]));
-        let mut b = MAGIC.to_vec();
-        b.extend(0.6f64.to_bits().to_le_bytes());
-        let mut dir = Vec::new();
-        for t in all.into_iter().map(|a| a.dropped(0.6).1).collect::<Vec<_>>().iter().flat_map(|d| d.chunk_by(|a, b| z12(*a) == z12(*b))) {
-            dir.push((z12(t[0]) as u32, b.len() as u64));
-            chunk(t, &mut b);
-        }
-        let end = b.len() as u64;
-        dir.iter().for_each(|(t, at)| { b.extend(t.to_le_bytes()); b.extend(at.to_le_bytes()) });
-        b.extend((dir.len() as u64).to_le_bytes());
-        b.extend(end.to_le_bytes());
+        recs.iter().for_each(|r| runs(&Shapes::of(r), 0.6, &areas, None, &mut |a, k, c, who| all[a as usize].add(k, c, who)));
+        pins.iter().map(|c| (c.0 + AT, c.1 + AT)).for_each(|c| all[areas.of(c) as usize].add(Run::Pins, &[c], 0));
         let path = std::env::temp_dir().join(format!("gsimpl-{}-{:?}", std::process::id(), std::thread::current().id()));
-        std::fs::write(&path, &b).unwrap();
-        let d = Dropped::open(path.to_str().unwrap(), 0.6);
-        std::fs::remove_file(&path).unwrap();
-        d
+        let paths = ["d", "s"].map(|x| format!("{}{x}", path.to_str().unwrap()));
+        let outs = [0, 1].map(|i| CellsOut::new(&paths[i], 0.6));
+        for (k, a) in all.into_iter().enumerate() {
+            let (_, d, s) = a.dropped(0.6);
+            outs[0].put(k, &d);
+            outs[1].put(k, &s);
+        }
+        outs.map(|o| o.finish());
+        let [d, s] = [0, 1].map(|i| {
+            let d = Dropped::open(&paths[i], 0.6);
+            std::fs::remove_file(&paths[i]).unwrap();
+            d
+        });
+        (d, s)
+    }
+    #[test]
+    fn the_points_two_features_have_and_only_those() {
+        let at = |c: &[Cell]| c.iter().map(|&(x, y)| (x + AT, y + AT)).collect::<Vec<_>>();
+        let line = |id, c: &[Cell]| way(id, Geom::LineString(pts(c)), &[("highway", "residential")]);
+        let of = |recs: &[Rec], c: &[Cell]| both(recs, &[], &[(0, 0, 0)]).1.of(&at(c));
+        let (a, b) = ([(0, 0), (100, 300), (200, 0)], [(100, 300), (100, 900)]);
+        // Two that meet at a bend; the same one twice (in two tiles); two all the way, a third too.
+        assert_eq!(of(&[line(1, &a), line(2, &b)], &a), [false, true, false]);
+        assert_eq!(of(&[line(1, &a), line(1, &a)], &a), [false; 3]);
+        assert_eq!(of(&[line(1, &a), line(2, &a), line(3, &a)], &a), [true; 3]);
+        // The same number, but a relation's.
+        let mut r = line(1, &a);
+        r.t = 2;
+        assert_eq!(of(&[line(1, &a), r], &a), [true; 3]);
+        // A point that goes from both isn't said of either; an outline's aren't its feature's nodes.
+        assert_eq!(of(&[line(1, &EDGE[..2]), line(2, &[(0, 1000), (150, 1000), (300, 1000)])], &[(150, 1000)]), [false]);
+        let mut o = line(4, &b);
+        o.o = Some(Geom::LineString(pts(&a)));
+        assert_eq!(of(&[line(1, &a), o], &a), [false, true, false]);
+        // A squared ring's nodes, not its corners.
+        let ring = [(0, 0), (100, 0), (100, 100), (0, 100), (0, 0)];
+        let mut sq = way(5, Geom::Polygon(vec![pts(&ring)]), &[("building", "yes")]);
+        sq.sq = Some(vec![Ring::Square(vec![0, 60, 60], vec![(1, 0), (100, 0), (100, 50)])]);
+        let path = line(6, &[(1, 0), (100, 50), (0, 100)]);
+        assert_eq!(of(&[sq, path], &[(1, 0), (0, 0), (100, 0), (100, 50), (0, 100)]), [true, false, false, true, false]);
     }
     // (Cells are 0.6 m at the equator. An edge along y = 1000 with a point at x = 300 that
     // the test moves onto the line to the real bend at x = 600.)
@@ -1072,7 +1205,7 @@ mod tests {
     fn by_key_sorts() {
         let mut x = 1u64;
         for (n, mask) in [(0, !0), (5000, 0), (5000, 0xff), (60_000, 0xf000_00f0_0fff), (60_000, !0), (3000, 1 << 63)] {
-            let mut v: Vec<(u64, u64, u32)> = (0..n).map(|i| { x = x.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407); ((x ^ x >> 32) & mask, x, i) }).collect();
+            let mut v: Vec<Pointed> = (0..n).map(|i| { x = x.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407); ((x ^ x >> 32) & mask, x, i, 0) }).collect();
             let mut want = v.clone();
             by_key(&mut v, &mut Vec::new());
             assert!(v.is_sorted_by_key(|p| p.0));
@@ -1085,8 +1218,8 @@ mod tests {
     /// A sidecar's shapes read alone (recbin.rs shapes) as from its records.
     #[test]
     fn shapes_as_the_records() {
-        let sq = Ring::Square(vec![30, 60, -100]);
-        let house = crate::recbin::square_points(crate::square::from_eighth(4001, 9003), match &sq { Ring::Square(v) => v, _ => unreachable!() }, 0).unwrap();
+        let sq = Ring::Square(vec![30, 60, -100], vec![(0, 0), (-3, 70)]);
+        let house = crate::recbin::square_points(crate::square::from_eighth(4001, 9003), match &sq { Ring::Square(v, _) => v, _ => unreachable!() }, 0).unwrap();
         let line = pts(&[(0, 0), (90, 5), (200, 0), (0, 0)]);
         let off = vec![[-80.123456789, 43.1], [1.0 / 3.0, 43.2], [-80.0, 2.0 / 3.0]];
         let mut a = way(1, Geom::Polygon(vec![house, line.clone(), Vec::new()]), &[("building", "yes")]);
@@ -1094,7 +1227,7 @@ mod tests {
         a.b = Some([-1.0, -1.0, 1.0, 1.0]);
         let mut b = way(2, Geom::MultiPolygon(vec![vec![line.clone()], vec![line.clone(), line.clone()]]), &[("building", ""), ("name", "x")]);
         (b.t, b.o, b.p, b.m, b.pa) = (2, Some(Geom::MultiLineString(vec![off.clone(), line.clone()])), Some([0.5, 0.5]), Some(vec![(0, 5, "outer".into()), (1, -1, String::new())]), Some(vec![3, 10]));
-        (b.b, b.sq) = (Some([-1.0, -1.0, 40.0, 1.0]), Some(vec![Ring::Plain, Ring::Square(vec![1, 2, 3]), Ring::Plain]));
+        (b.b, b.sq) = (Some([-1.0, -1.0, 40.0, 1.0]), Some(vec![Ring::Plain, Ring::Square(vec![1, 2, 3], Vec::new()), Ring::Plain]));
         let mut c = way(3, Geom::LineString(line.clone()), &[]);
         (c.j, c.pt, c.wz, c.ca, c.cl) = (Some(vec![(0, 99), (2, 7)]), Some(700), Some(14), Some(3), Some(900));
         let d = way(4, Geom::GeometryCollection(vec![Geom::Point(off[0]), Geom::MultiPoint(off.clone()), Geom::GeometryCollection(vec![Geom::LineString(line.clone())])]), &[("a", "b")]);
@@ -1119,7 +1252,7 @@ mod tests {
             }
             bytes.extend(one);
         }
-        let say = |s: &Shapes| format!("{} {} {} {:?} {:?} {:?}", s.t, s.tagged, s.stiff, s.p, s.j, s.lines.iter().map(|l| (l.g, l.li, l.what as u8, l.square, s.cells[l.from..l.to].to_vec(), if l.square { l.pts.clone().unwrap_or_else(|| s.cells[l.from..l.to].iter().map(|c| from_cell(c.0, c.1)).collect()) } else { Vec::new() })).collect::<Vec<_>>());
+        let say = |s: &Shapes| format!("{} {} {} {} {:?} {:?} {:?}", s.t, s.id, s.tagged, s.stiff, s.p, s.j, s.lines.iter().map(|l| (l.g, l.li, l.what as u8, l.square, l.nodes.clone(), s.cells[l.from..l.to].to_vec(), if l.square { l.pts.clone().unwrap_or_else(|| s.cells[l.from..l.to].iter().map(|c| from_cell(c.0, c.1)).collect()) } else { Vec::new() })).collect::<Vec<_>>());
         let small = |b: [Cell; 2]| b[1].0 < cell(&[2.0, 0.0]).0;
         let want: Vec<(String, bool)> = crate::recbin::decode(&bytes).iter().map(|r| (say(&Shapes::of(r)), r.b.is_some_and(|b| b[2] < 2.0))).collect();
         let mut got = Vec::new();
@@ -1172,9 +1305,11 @@ mod tests {
     fn runs_as_bytes() {
         let mut b = Vec::new();
         write_run(&mut b, Run::Open, &[(-HALF, HALF - 1), (5, -7), (5, -7)]);
+        put(&mut b, 9);
         write_run(&mut b, Run::Pins, &[(1, 2)]);
+        put(&mut b, 0);
         let mut got = Vec::new();
-        read_runs(&b, &mut |k, c| got.push((k as u8, c.to_vec())));
-        assert_eq!(got, vec![(1, vec![(-HALF, HALF - 1), (5, -7), (5, -7)]), (0, vec![(1, 2)])]);
+        read_runs(&b, &mut |k, c, who| got.push((k as u8, c.to_vec(), who)));
+        assert_eq!(got, vec![(1, vec![(-HALF, HALF - 1), (5, -7), (5, -7)], 9), (0, vec![(1, 2)], 0)]);
     }
 }

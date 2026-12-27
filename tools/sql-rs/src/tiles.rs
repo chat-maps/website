@@ -1200,6 +1200,15 @@ impl Data {
         }
         Ok(tiledec::first_shape(&self.unpacked(&[(b.at, b.len as u64)])?[0], most))
     }
+    /// A huge shape's own record, all of it: its shape, and its squared rings' nodes.
+    pub fn big_rec(&self, huge: &[Big]) -> Res<Option<tiledec::Rec>> {
+        let Some(b) = huge.iter().find(|b| b.kind == b'g').or(huge.iter().find(|b| b.kind == b'o')) else { return Ok(None) };
+        let ahead = self.ahead.lock().unwrap().get(&b.at).cloned();
+        Ok(tiledec::first(&match ahead {
+            Some(packed) => unpack(&*self.host, &self.dicts, &packed)?,
+            None => self.unpacked(&[(b.at, b.len as u64)])?.swap_remove(0),
+        }))
+    }
     /// A huge shape's coarse outline, and how far it may be from it, in metres. None: it has none.
     pub fn coarse(&self, huge: &[Big]) -> Res<Option<(Geom, f64)>> {
         let (Some(b), Some(m)) = (huge.iter().find(|b| b.kind == b'c'), self.coarse) else { return Ok(None) };

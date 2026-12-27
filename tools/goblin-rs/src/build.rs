@@ -433,7 +433,7 @@ fn kept_bytes(k: &Kept) -> u64 {
             Geom::GeometryCollection(gs) => 24 + gs.iter().map(|g| std::mem::size_of::<Geom>() as u64 + geom(g)).sum::<u64>(),
         }
     }
-    let sq = k.sq.as_ref().map_or(0, |rs| 24 + rs.iter().map(|r| std::mem::size_of::<Ring>() as u64 + if let Ring::Square(v) = r { 8 * v.len() as u64 } else { 0 }).sum::<u64>());
+    let sq = k.sq.as_ref().map_or(0, |rs| 24 + rs.iter().map(|r| std::mem::size_of::<Ring>() as u64 + if let Ring::Square(v, n) = r { 8 * (v.len() + n.len()) as u64 } else { 0 }).sum::<u64>());
     // (The Arcs, the Geom and the map's entry: 64.)
     64 + std::mem::size_of::<Geom>() as u64 + geom(&k.g) + sq
 }
@@ -1127,28 +1127,28 @@ fn square_geometry(g: &Geom, whole: Option<&[bool]>, fine: bool, fit: bool) -> K
         n[if one { 1 } else { 2 }] += 1;
         if !one {
             sq.push(Ring::Plain);
-            return lossy(r, true);
+            return lossy(&crate::nodes::places(r), true);
         }
         match if fit { fit_ring(r, LIMIT) } else { None } {
             Some(f) => {
-                sq.push(Ring::Square(f.sq));
+                sq.push(Ring::Square(f.sq, crate::nodes::of_ring(r, &f.ring)));
                 n[0] += 1;
                 f.ring
             }
             None if fine => {
                 sq.push(Ring::Fine);
-                round(r)
+                round(&crate::nodes::places(r))
             }
             None => {
                 sq.push(Ring::Plain);
-                lossy(r, true)
+                lossy(&crate::nodes::places(r), true)
             }
         }
     };
     let out = match g {
         Geom::Polygon(rs) => Geom::Polygon(rs.iter().map(&mut ring).collect()),
         Geom::MultiPolygon(ps) => Geom::MultiPolygon(ps.iter().map(|p| p.iter().map(&mut ring).collect()).collect()),
-        _ => return Kept { g: Arc::new(lossy_geometry(g)), sq: None, n: [0, 0, 0], own_box: None },
+        _ => return Kept { g: Arc::new(lossy_geometry(&crate::nodes::place_all(g))), sq: None, n: [0, 0, 0], own_box: None },
     };
     let any = sq.iter().any(|x| !matches!(x, Ring::Plain));
     Kept { g: Arc::new(out), sq: if any { Some(sq) } else { None }, n, own_box: None }
@@ -1504,7 +1504,7 @@ fn junctions_of(js: Vec<(usize, u64)>, ids: &[u64], c: &[f64], g: &Geom, loose: 
     let (mut at, mut pts): (Vec<usize>, Vec<Pt>) = (Vec::with_capacity(n), Vec::with_capacity(n));
     for k in 0..n {
         let p = crate::geometry::to_lon_lat(c[2 * k], c[2 * k + 1]);
-        let p = grid(p);
+        let p = grid(crate::nodes::place(&p));
         if pts.last().is_none_or(|l: &Pt| l[0] != p[0] || l[1] != p[1]) {
             pts.push(p);
         }
@@ -1611,7 +1611,7 @@ pub fn tile_records(ctx: &Ctx, stats: &Stats, tip: u32, clean: &dyn Fn(&crate::t
         if ty == NODE {
             let Some((x, y)) = tile.node_xy(i) else { continue };
             let Geom::Point(p) = point_geometry(x as f64, y as f64) else { unreachable!() };
-            rec.p = Some(grid(p));
+            rec.p = Some(grid(crate::nodes::place(&p)));
             rec.set("p");
         } else if ty == WAY {
             let Some(c) = tile.way_coords(i) else { continue };
@@ -1882,7 +1882,7 @@ mod tests {
     #[test]
     fn an_area_square_where_it_fits_else_as_before() {
         let k = square_area(&Geom::Polygon(vec![egg()]), None);
-        assert!(matches!(k.sq.as_deref(), Some([Ring::Square(_)])), "the fountain is square");
+        assert!(matches!(k.sq.as_deref(), Some([Ring::Square(..)])), "the fountain is square");
         assert_eq!(k.n[0], 1);
         // A ring that isn't square: as lossy_geometry has it, with no sq.
         let blob = vec![[-80.5, 43.4], [-80.4993, 43.4004], [-80.4985, 43.4001], [-80.4989, 43.3994], [-80.4997, 43.3993], [-80.5, 43.4]];

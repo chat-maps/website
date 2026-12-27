@@ -145,7 +145,7 @@ impl Junctions {
     /// None: the GOB has no way node IDs.
     /// (And each tile, decoded, offered to `feed`: build::Feed, #809, so the low-zoom tiles'
     /// members are found without decoding their tiles again.)
-    pub fn find(gob: &Archive, tips: &[u32], strings: &[Str], feed: Option<&crate::build::Feed>, hand: Option<&crate::handed::Handing>) -> Option<Junctions> {
+    pub fn find(gob: &Archive, tips: &[u32], strings: &[Str], feed: Option<&crate::build::Feed>, hand: Option<&crate::handed::Handing>, nodes: Option<&crate::nodes::Finder>) -> Option<Junctions> {
         let (seen, shared, ways_seen, tagged) = (Bits::new(MAX_NODE), Bits::new(MAX_NODE), Bits::new(MAX_WAY), Bits::new(MAX_NODE));
         let ways = AtomicUsize::new(0);
         let with_ids = AtomicUsize::new(0);
@@ -155,6 +155,9 @@ impl Junctions {
             let Ok(t) = decode_tile(bytes, &info.bounds) else { return };
             if let Some(f) = feed {
                 f.offer(tip, &t, strings);
+            }
+            if let Some(n) = nodes {
+                n.offer(tip, &t);
             }
             for i in 0..t.node_count as usize {
                 if t.any_key(i, strings, is_tag) {

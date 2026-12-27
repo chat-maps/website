@@ -28,7 +28,7 @@ use std::hash::{Hash, Hasher};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::Relaxed};
 use std::sync::{Arc, Mutex, OnceLock};
 
-const SCHEMA: &CStr = c"CREATE TABLE x(name TEXT, osm TEXT, tags TEXT, popularity INTEGER, lon REAL, lat REAL, geom TEXT, shape TEXT, members TEXT, parents TEXT, junctions TEXT, edited TEXT, version INTEGER, _tag TEXT HIDDEN, _place TEXT HIDDEN, _reach TEXT HIDDEN, _count INTEGER HIDDEN, _shape TEXT HIDDEN, _shape_bin HIDDEN, _area HIDDEN, _length HIDDEN, _t0 HIDDEN, _t1 HIDDEN, _t2 HIDDEN, _t3 HIDDEN, _t4 HIDDEN, _t5 HIDDEN, _t6 HIDDEN, _t7 HIDDEN)";
+const SCHEMA: &CStr = c"CREATE TABLE x(name TEXT, osm TEXT, tags TEXT, popularity INTEGER, lon REAL, lat REAL, geom TEXT, shape TEXT, members TEXT, parents TEXT, junctions TEXT, edited TEXT, version INTEGER, _tag TEXT HIDDEN, _place TEXT HIDDEN, _reach TEXT HIDDEN, _count INTEGER HIDDEN, _shape TEXT HIDDEN, _shape_bin HIDDEN, _area HIDDEN, _length HIDDEN, shared_nodes TEXT HIDDEN, _t0 HIDDEN, _t1 HIDDEN, _t2 HIDDEN, _t3 HIDDEN, _t4 HIDDEN, _t5 HIDDEN, _t6 HIDDEN, _t7 HIDDEN)";
 const OSM: c_int = 1;
 const TAGS: c_int = 2;
 const LON: c_int = 4;
@@ -55,8 +55,11 @@ const SHAPE_AS_BYTES: c_int = 18;
 /// area(shape) and line_length(shape) (hidden.rs).
 pub const AREA: c_int = 19;
 pub const LENGTH: c_int = 20;
+/// Where its OSM nodes that another feature has too are (#1283): as in its shape, but a squared ring's its own.
+/// Hidden, so that a select * is no longer for it, and a huge shape's still its outline.
+pub const NODES: c_int = 21;
 /// The first of the _t columns, a tag's value each: of Engine::keys' keys (hidden.rs).
-const VALUES: c_int = 21;
+const VALUES: c_int = 22;
 /// (A plan's, that SQLite tests rows by a column that isn't one of those.)
 const TESTED: c_int = 4;
 /// (And that its rows are asked for in the order of their edits.)
@@ -588,6 +591,50 @@ impl Engine {
             g => Ok(g),
         }
     }
+    /// Where a row's OSM nodes are that another feature has too, each once, as JSON: [[lon,lat],…].
+    /// Two features with one in common have the same point here, to the letter. (A squared ring's
+    /// corners aren't quite its nodes: square.rs ring_nodes.) None: it has no shape, or the build
+    /// doesn't say.
+    fn nodes_json(&self, r: &Row) -> Res<Option<String>> {
+        let rec = r.rec();
+        // (One a region's cut hasn't: null.)
+        if r.huge.as_ref().is_some_and(|h| h.is_empty()) {
+            return Ok(None);
+        }
+        let whole = r.huge.as_ref().map(|h| self.data()?.big_rec(h)).transpose()?.flatten();
+        let rec = whole.as_ref().filter(|w| w.g.is_some()).unwrap_or(rec);
+        let mut lines: Vec<&[Pt]> = Vec::new();
+        fn go<'a>(g: &'a Geom, lines: &mut Vec<&'a [Pt]>) {
+            match g {
+                Geom::Point(p) => lines.push(std::slice::from_ref(p)),
+                Geom::Line(_, l) => lines.push(l),
+                Geom::Lines(_, ls) => lines.extend(ls.iter().map(|l| &l[..])),
+                Geom::Polygons(ps) => lines.extend(ps.iter().flatten().map(|l| &l[..])),
+                Geom::Collection(gs) => gs.iter().for_each(|g| go(g, lines)),
+            }
+        }
+        match (&rec.g, &rec.p) {
+            (Some(g), _) => go(g, &mut lines),
+            (None, Some(p)) if rec.t == 0 => lines.push(std::slice::from_ref(p)),
+            _ => return Ok(None),
+        }
+        let Some(marks) = &rec.links.nodes else { return Ok(None) };
+        let (mut out, mut seen) = (String::from("["), rustc_hash::FxHashSet::default());
+        for (part, mask, nums) in marks {
+            let l = lines[*part as usize];
+            let l = if l.len() > 1 && l[0] == l[l.len() - 1] { &l[..l.len() - 1] } else { l };
+            for (i, c) in crate::square::ring_nodes(l, nums).into_iter().enumerate() {
+                if mask[i] && seen.insert(c) {
+                    if out.len() > 1 {
+                        out.push(',');
+                    }
+                    coord(&mut out, &crate::geometry::from_cell(c.0, c.1));
+                }
+            }
+        }
+        out.push(']');
+        Ok(Some(out))
+    }
     /// A row's shape, read now if it's kept apart. None: it has only a point.
     pub fn shape(&self, r: &Row) -> Res<Option<Shape<'_>>> {
         self.shape_start(r, usize::MAX)
@@ -832,7 +879,7 @@ pub fn tags_json(r: &Row) -> String {
 
 fn links_json(r: &Row, col: c_int, shape: Option<Shape>) -> String {
     let (rec, mut out) = (r.rec(), String::new());
-    let Links { members, parents, junctions } = &rec.links;
+    let Links { members, parents, junctions, .. } = &rec.links;
     match col {
         MEMBERS => list(&mut out, members, |o, (t, id, role)| {
             o.push_str(&format!("{{\"osm\":\"{}{id}\",\"role\":", LETTER[*t as usize % 3]));
@@ -1437,6 +1484,10 @@ pub unsafe fn pois_column(e: &Engine, r: &Row, ctx: Ctx, col: c_int) -> Res<()> 
             result_text(ctx, &links_json(r, col, None))
         }
         JUNCTIONS => result_text(ctx, &links_json(r, col, if rec.links.junctions.is_empty() { None } else { e.shape(r)? })),
+        NODES => match e.nodes_json(r)? {
+            Some(s) => result_text(ctx, &s),
+            None => ffi::sqlite3_result_null(ctx),
+        },
         _ => ffi::sqlite3_result_null(ctx),
     }
     Ok(())

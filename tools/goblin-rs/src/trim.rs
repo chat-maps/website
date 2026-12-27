@@ -10,6 +10,7 @@ use crate::meta::put;
 const KEYSETS: u8 = 1;
 const WATER: u8 = 4;
 const LINKS: u8 = 8;
+const NODES: u8 = 16;
 // (codec.rs's streams.)
 const FLAGS: usize = 0;
 const IDS: usize = 1;
@@ -52,8 +53,9 @@ impl<'a> Rd<'a> {
     }
 }
 
-/// A shape read past. `at`: the last point; `first`: the shape's first, once there's one.
-fn geom(shape: &mut Rd, coords: &mut Rd, at: &mut [i64; 2], first: &mut Option<[i64; 2]>) {
+/// A shape read past. `at`: the last point; `first`: the shape's first, once there's one;
+/// `parts`: whether each of its lines and points is squared, and how many points it has.
+fn geom(shape: &mut Rd, coords: &mut Rd, at: &mut [i64; 2], first: &mut Option<[i64; 2]>, parts: &mut Vec<(bool, usize)>) {
     let mut point = |coords: &mut Rd| {
         *at = [at[0] + coords.sv(), at[1] + coords.sv()];
         first.get_or_insert(*at);
@@ -61,6 +63,7 @@ fn geom(shape: &mut Rd, coords: &mut Rd, at: &mut [i64; 2], first: &mut Option<[
     let mut line = |shape: &mut Rd, coords: &mut Rd| {
         let u = shape.uv();
         let (mostly, k) = (u & 2 != 0, (u / 8) as usize);
+        parts.push((u & 4 != 0, k));
         if u & 4 == 0 {
             (0..k).for_each(|_| point(coords));
             return;
@@ -79,11 +82,12 @@ fn geom(shape: &mut Rd, coords: &mut Rd, at: &mut [i64; 2], first: &mut Option<[
         0 => {
             *at = [at[0] + coords.sv(), at[1] + coords.sv()];
             first.get_or_insert(*at);
+            parts.push((false, 1));
         }
         1 | 3 => line(shape, coords),
         2 | 4 => (0..shape.uv()).for_each(|_| line(shape, coords)),
         5 => (0..shape.uv()).for_each(|_| (0..shape.uv()).for_each(|_| line(shape, coords))),
-        6 => (0..shape.uv()).for_each(|_| geom(shape, coords, at, first)),
+        6 => (0..shape.uv()).for_each(|_| geom(shape, coords, at, first, parts)),
         t => panic!("goblin: geometry type {t}"),
     }
 }
@@ -166,7 +170,7 @@ pub fn trim(bytes: &[u8], keep: impl Fn(usize) -> bool) -> Vec<u8> {
     let strings: Vec<&[u8]> = (0..h.uv()).map(|_| { let n = h.uv() as usize; h.take(n) }).collect();
     let sets: Vec<Vec<(u64, u64)>> = (0..h.uv()).map(|_| (0..h.uv()).map(|_| (h.uv(), h.uv())).collect()).collect();
     let count = h.uv() as usize;
-    let lengths: Vec<usize> = (0..if head & LINKS != 0 { 10 } else { 9 }).map(|_| h.uv() as usize).collect();
+    let lengths: Vec<usize> = (0..9 + (head & LINKS != 0) as usize + 3 * (head & NODES != 0) as usize).map(|_| h.uv() as usize).collect();
     let mut s: Vec<Rd> = lengths.iter().map(|&n| Rd { b: h.take(n), p: 0 }).collect();
     let mut out: Vec<Writer> = lengths.iter().map(|_| Writer::default()).collect();
     let (mut string_used, mut set_used) = (vec![false; strings.len()], vec![false; sets.len()]);
@@ -183,6 +187,8 @@ pub fn trim(bytes: &[u8], keep: impl Fn(usize) -> bool) -> Vec<u8> {
         node: i64,
     }
     let (mut was, mut now) = (Last::default(), Last::default());
+    // (Which nodes are shared, a bit each: how far that's read, and those kept.)
+    let (mut bit, mut bits) = (0, Vec::new());
     let mut n = 0u64;
     for i in 0..count {
         let kept = keep(i);
@@ -197,9 +203,12 @@ pub fn trim(bytes: &[u8], keep: impl Fn(usize) -> bool) -> Vec<u8> {
         let mut first = None;
         let mut shape_of = |s: &mut Vec<Rd>, at: &mut [i64; 2], first: &mut Option<[i64; 2]>| {
             let (a, b) = s.split_at_mut(COORDS);
-            geom(&mut a[SHAPE], &mut b[0], at, first);
+            let mut parts = Vec::new();
+            geom(&mut a[SHAPE], &mut b[0], at, first, &mut parts);
+            parts
         };
         let own = f & 32 == 0;
+        let mut parts = if t == 0 { vec![(false, 1)] } else { Vec::new() };
         if own {
             was.p = [was.p[0] + s[PTS].sv(), was.p[1] + s[PTS].sv()];
             was.c = was.p;
@@ -207,7 +216,7 @@ pub fn trim(bytes: &[u8], keep: impl Fn(usize) -> bool) -> Vec<u8> {
                 (0..4).for_each(|_| { s[BOXES].sv(); });
             }
         } else {
-            shape_of(&mut s, &mut was.c, &mut first);
+            parts = shape_of(&mut s, &mut was.c, &mut first);
             was.p = first.unwrap_or(was.p);
         }
         // (A shape of no points moves nothing on.)
@@ -231,6 +240,18 @@ pub fn trim(bytes: &[u8], keep: impl Fn(usize) -> bool) -> Vec<u8> {
                 junctions = (0..l.uv()).map(|_| (l.uv(), { was.node += l.sv(); was.node })).collect();
             }
         }
+        // (Which of its nodes are shared, codec.rs Marks: the last three streams.)
+        let last = lengths.len() - 3;
+        let from_bit = bit;
+        if head & NODES != 0 {
+            for (squared, n) in parts {
+                let some = s[last].u8();
+                let nums: Vec<u64> = if squared && some > 0 { (0..s[last + 1].uv()).map(|_| s[last + 1].uv()).collect() } else { Vec::new() };
+                if some == 2 {
+                    bit += n + crate::square::walls(&nums);
+                }
+            }
+        }
         if !kept {
             continue;
         }
@@ -240,6 +261,11 @@ pub fn trim(bytes: &[u8], keep: impl Fn(usize) -> bool) -> Vec<u8> {
         now.id[t] = was.id[t];
         for k in [VALS, BOXES, SHAPE] {
             out[k].bytes(mine(k));
+        }
+        if head & NODES != 0 {
+            out[last].bytes(mine(last));
+            out[last + 1].bytes(mine(last + 1));
+            bits.extend((from_bit..bit).map(|b| s[last + 2].b[b / 8] >> (b % 8) & 1 == 1));
         }
         if own {
             out[PTS].sv(was.p[0] - now.p[0]);
@@ -298,6 +324,9 @@ pub fn trim(bytes: &[u8], keep: impl Fn(usize) -> bool) -> Vec<u8> {
             out[MEMBERS].sv(id);
         }
     }
+    if head & NODES != 0 {
+        out.last_mut().unwrap().bytes(&crate::codec::packed(&bits));
+    }
     let many = |used: &[bool]| used.iter().filter(|u| **u).count() as u64;
     let mut w = Writer::default();
     w.u8(head);
@@ -341,8 +370,8 @@ mod tests {
             Rec { tl: 1, wz: Some(9), ca: Some(290), b: Some([-80.6, 43.4, -80.4, 43.6]), ..rec(1, 39, &[("natural", "water")]) },
             Rec { pt: Some(77), ..rec(1, 38, &[("building", "yes")]) },
             // (A square ring's numbers; of no shape codec.rs could make, but of as many as it says.)
-            Rec { sq: Some(vec![Ring::Square(vec![12, 40, -30])]), ..shaped(rec(1, 37, &[("building", "house"), ("name", "A")]), Geom::Polygon(vec![at(0.5)])) },
-            Rec { sq: Some(vec![Ring::Square(vec![-13, 5, 3, 1, 9, -9, 8, 7])]), ..shaped(rec(1, 36, &[("building", "shed")]), Geom::Polygon(vec![at(0.6)])) },
+            Rec { sq: Some(vec![Ring::Square(vec![12, 40, -30], Vec::new())]), ..shaped(rec(1, 37, &[("building", "house"), ("name", "A")]), Geom::Polygon(vec![at(0.5)])) },
+            Rec { sq: Some(vec![Ring::Square(vec![-13, 5, 3, 1, 9, -9, 8, 7], Vec::new())]), ..shaped(rec(1, 36, &[("building", "shed")]), Geom::Polygon(vec![at(0.6)])) },
             shaped(rec(2, 80, &[("type", "site")]), Geom::GeometryCollection(vec![Geom::Point([-80.1, 43.1]), Geom::MultiPoint(at(0.7)), Geom::MultiLineString(vec![at(0.8), at(0.9)])])),
             // (A shape of no points: the next is told from the one before it.)
             Rec { pa: Some(vec![60]), ..shaped(rec(2, 81, &[]), Geom::GeometryCollection(vec![])) },
