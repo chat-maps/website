@@ -10,11 +10,91 @@ use rustc_hash::FxHashMap;
 
 /// A coarse outline's simplifying: within tol (degrees), and a line under min both ways
 /// its ends alone. (themed.rs's huge shapes', #905.) joints: its parts' ends kept (#1232),
-/// for a waterway's: its member ways, rivers too, still meet it there.
-pub struct Overview {
+/// for a waterway's: its member ways, rivers too, still meet it there; and its points where
+/// another line ends (ends: a tributary, a side channel), for them.
+pub struct Overview<'a> {
     pub tol: f64,
     pub min: f64,
     pub joints: bool,
+    pub ends: &'a Ends,
+}
+
+/// The cells' west and south, from the middle (shared.rs's): each of a point's within 0..2^26.
+const HALF: i64 = 1 << 25;
+/// A zoom-12 tile's side in cells, as bits.
+const Z12: u32 = 14;
+const PLACE: u64 = (1 << (2 * Z12)) - 1;
+
+/// A point's cell as one number, for Ends: its zoom-12 tile (24 bits), then its place in that
+/// (28). The same for any point the grid puts there.
+pub fn end_key(p: &Pt) -> u64 {
+    let (x, y) = cell(p);
+    let x = (x + HALF).clamp(0, 2 * HALF - 1) as u64;
+    let y = (y + HALF).clamp(0, 2 * HALF - 1) as u64;
+    ((y >> Z12) << 12 | x >> Z12) << (2 * Z12) | (y & ((1 << Z12) - 1)) << Z12 | x & ((1 << Z12) - 1)
+}
+
+/// Points, by their cells (end_key), in 4 bytes each: by zoom-12 tile (dir: each tile with any,
+/// and where its first is), then each one's place in its tile, two to a u64.
+#[derive(Default)]
+pub struct Ends {
+    places: Vec<u64>,
+    dir: Vec<(u32, u32)>,
+    n: usize,
+}
+
+impl Ends {
+    /// From end_keys, in any order, repeated or not: sorted and packed where they are (never a
+    /// second copy of them all).
+    pub fn new(mut keys: Vec<u64>) -> Ends {
+        use rayon::slice::ParallelSliceMut;
+        keys.par_sort_unstable();
+        keys.dedup();
+        let n = keys.len();
+        let mut dir: Vec<(u32, u32)> = Vec::new();
+        for i in 0..n {
+            let tile = (keys[i] >> (2 * Z12)) as u32;
+            if dir.last().map_or(true, |d| d.0 != tile) {
+                dir.push((tile, i as u32));
+            }
+        }
+        // (Slot j takes places 2j and 2j + 1: both read before it's written, as j <= 2j.)
+        for j in 0..n.div_ceil(2) {
+            let a = keys[2 * j] & PLACE;
+            let b = keys.get(2 * j + 1).map_or(0, |k| k & PLACE);
+            keys[j] = a | b << 32;
+        }
+        keys.truncate(n.div_ceil(2));
+        keys.shrink_to_fit();
+        dir.shrink_to_fit();
+        Ends { places: keys, dir, n }
+    }
+    pub fn len(&self) -> usize {
+        self.n
+    }
+    /// Its memory, in bytes.
+    pub fn bytes(&self) -> usize {
+        self.places.capacity() * 8 + self.dir.capacity() * 8
+    }
+    fn place(&self, i: usize) -> u64 {
+        self.places[i / 2] >> (32 * (i % 2)) & 0xffff_ffff
+    }
+    pub fn contains(&self, p: &Pt) -> bool {
+        let k = end_key(p);
+        let tile = (k >> (2 * Z12)) as u32;
+        let Ok(d) = self.dir.binary_search_by_key(&tile, |d| d.0) else { return false };
+        let (mut lo, mut hi) = (self.dir[d].1 as usize, self.dir.get(d + 1).map_or(self.n, |e| e.1 as usize));
+        let want = k & PLACE;
+        while lo < hi {
+            let mid = (lo + hi) / 2;
+            match self.place(mid).cmp(&want) {
+                std::cmp::Ordering::Less => lo = mid + 1,
+                std::cmp::Ordering::Greater => hi = mid,
+                std::cmp::Ordering::Equal => return true,
+            }
+        }
+        false
+    }
 }
 
 /// A point on the grid 16 cells a side (~10 m), for an overview's points but its ends.
@@ -114,15 +194,16 @@ pub fn overview(g: &Geom, o: &Overview) -> Option<Geom> {
     let key = |p: &Pt| (p[0].to_bits(), p[1].to_bits());
     let no_joints = rustc_hash::FxHashSet::default();
     let line = |pts: &[Pt], ring: bool, small: bool, joints: &rustc_hash::FxHashSet<(u64, u64)>| -> Option<Vec<Pt>> {
+        let fixed = |p: &Pt| joints.contains(&key(p)) || (!ring && o.joints && o.ends.contains(p));
         let sp: Vec<Pt> = if pts.len() < 3 {
             pts.to_vec()
         } else {
-            let keep = kept(pts, o.tol, |k| joints.contains(&key(&pts[k])));
+            let keep = kept(pts, o.tol, |k| fixed(&pts[k]));
             (0..pts.len()).filter(|&k| keep[k]).map(|k| pts[k]).collect()
         };
         let mut out: Vec<Pt> = Vec::new();
         for (i, &[x, y]) in sp.iter().enumerate() {
-            let end = i == 0 || i == sp.len() - 1 || joints.contains(&key(&[x, y]));
+            let end = i == 0 || i == sp.len() - 1 || fixed(&[x, y]);
             let p = if end { grid([x, y]) } else { coarse([x, y]) };
             if out.last().map_or(true, |l| l[0] != p[0] || l[1] != p[1]) {
                 out.push(p);
@@ -242,8 +323,32 @@ mod chain_tests {
 }
 
 #[cfg(test)]
+mod ends_tests {
+    use super::{end_key, Ends};
+    #[test]
+    fn has_every_point_given_and_none_other() {
+        // Points over the world, some in one tile, some repeated, an odd number in all.
+        let mut s = 7u64;
+        let mut next = || { s = s.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407); (s >> 11) as f64 / (1u64 << 53) as f64 };
+        let mut pts: Vec<[f64; 2]> = (0..20001).map(|i| if i % 3 == 0 { [-80.5 + next() * 0.01, 43.4 + next() * 0.01] } else { [next() * 360.0 - 180.0, next() * 170.0 - 85.0] }).collect();
+        pts.extend(pts[..50].to_vec());
+        let ends = Ends::new(pts.iter().map(end_key).collect());
+        let mut keys: Vec<u64> = pts.iter().map(end_key).collect();
+        keys.sort_unstable();
+        keys.dedup();
+        assert_eq!(ends.len(), keys.len());
+        assert!(pts.iter().all(|p| ends.contains(p)));
+        let others: Vec<[f64; 2]> = (0..20000).map(|i| if i % 2 == 0 { [-80.5 + next() * 0.01, 43.4 + next() * 0.01] } else { [next() * 360.0 - 180.0, next() * 170.0 - 85.0] }).collect();
+        for p in &others {
+            assert_eq!(ends.contains(p), keys.binary_search(&end_key(p)).is_ok(), "{p:?}");
+        }
+        assert!(!Ends::default().contains(&[0.0, 0.0]));
+    }
+}
+
+#[cfg(test)]
 mod overview_tests {
-    use super::{overview, Overview};
+    use super::{overview, Ends, Overview};
     use crate::geometry::Geom;
     // A ring round (x, y), r degrees across, of n points.
     fn ring(x: f64, y: f64, r: f64, n: usize) -> Vec<[f64; 2]> {
@@ -258,7 +363,7 @@ mod overview_tests {
     }
     #[test]
     fn rings_smaller_than_its_error_dropped_but_a_shape_keeps_one() {
-        let o = Overview { tol: 0.0026, min: 0.0, joints: false };
+        let o = Overview { tol: 0.0026, min: 0.0, joints: false, ends: &Ends::default() };
         // A lake, 0.2° across, with a 10 m hole and a 1 km one; and a 10 m islet beside it.
         let lake = vec![ring(0.0, 0.0, 0.1, 400), ring(0.02, 0.0, 0.00005, 12), ring(-0.02, 0.0, 0.005, 40)];
         let g = Geom::MultiPolygon(vec![lake.clone(), vec![ring(0.3, 0.0, 0.00005, 12)]]);
@@ -271,7 +376,7 @@ mod overview_tests {
     fn a_routes_member_ways_still_meet_it_where_they_end() {
         // A river of two member ways, each a gentle wiggle of 200 points, meeting off the coarse
         // grid: the point where they meet kept, exactly, so its ways still meet the outline (#1232).
-        let o = Overview { tol: 0.0026, min: 0.0, joints: true };
+        let o = Overview { tol: 0.0026, min: 0.0, joints: true, ends: &Ends::default() };
         let wiggle = |x0: f64| -> Vec<[f64; 2]> { (0..200).map(|i| { let x = x0 + i as f64 * 0.001; [x, 45.0 + 0.0001 * (x * 900.0).sin()] }).collect() };
         let (a, mut b) = (wiggle(1.0), wiggle(1.199));
         b[0] = a[199];
@@ -284,5 +389,18 @@ mod overview_tests {
         let o = Overview { joints: false, ..o };
         let Some(Geom::MultiLineString(ls)) = overview(&Geom::MultiLineString(vec![wiggle(1.0), { let mut b = wiggle(1.199); b[0] = wiggle(1.0)[199]; b }]), &o) else { panic!() };
         assert!(!ls[0].contains(&joint), "not kept");
+    }
+    #[test]
+    fn a_waterways_points_where_another_line_ends_kept() {
+        // A river of one wiggly way, and a tributary's end on its 100th point (#1232): kept,
+        // exactly; and not without the tributary, nor for a route.
+        let line: Vec<[f64; 2]> = (0..200).map(|i| { let x = 1.0 + i as f64 * 0.001; [x, 45.0 + 0.0001 * (x * 900.0).sin()] }).collect();
+        let at = crate::geometry::grid(line[100]);
+        let g = Geom::MultiLineString(vec![line.clone()]);
+        let ends = super::Ends::new(vec![super::end_key(&line[100])]);
+        let points = |o: &Overview| match overview(&g, o) { Some(Geom::MultiLineString(ls)) => ls[0].clone(), _ => panic!() };
+        assert!(points(&Overview { tol: 0.0026, min: 0.0, joints: true, ends: &ends }).contains(&at), "kept");
+        assert!(!points(&Overview { tol: 0.0026, min: 0.0, joints: true, ends: &super::Ends::default() }).contains(&at), "simplified away without it");
+        assert!(!points(&Overview { tol: 0.0026, min: 0.0, joints: false, ends: &ends }).contains(&at), "a route's: not kept");
     }
 }
