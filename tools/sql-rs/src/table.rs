@@ -389,11 +389,11 @@ impl Engine {
     fn area(&self, bbox: Option<[f64; 4]>, place: &Option<String>, reach: &Option<String>) -> Res<Option<(Area, [f64; 4])>> {
         let (b, o) = self.within(bbox, place.as_deref())?;
         Ok(match reach {
-            None => Some((Area { bbox: Area::round(b), outline: o, ring: false }, b)),
+            None => Some((Area { bbox: Area::round(b), outline: o, ring: false, ways: false }, b)),
             Some(_) if o.is_some() => None,
             Some(p) => {
                 let to = self.reached(p)?;
-                Some((Area { bbox: to.bbox, outline: Some(to), ring: true }, b))
+                Some((Area { bbox: to.bbox, outline: Some(to), ring: true, ways: false }, b))
             }
         })
     }
@@ -417,7 +417,7 @@ impl Engine {
         if bbox[0] > bbox[2] || bbox[1] > bbox[3] {
             return Ok(None);
         }
-        let area = Area { bbox, outline: o, ring: false };
+        let area = Area { bbox, outline: o, ring: false, ways: false };
         let mut ways = Vec::new();
         for (tags, said) in each {
             let Some((left, kinds)) = self.data()?.few(tags, &area, by)? else { return Ok(None) };
@@ -473,8 +473,8 @@ impl Engine {
         let (b, o) = self.within(bbox, key.2.as_deref())?;
         let to = key.3.as_deref().map(|p| self.reached(p)).transpose()?;
         let area = match &to {
-            Some(t) => Area { bbox: t.bbox, outline: Some(t.clone()), ring: true },
-            None => Area { bbox: Area::round(b), outline: o.clone(), ring: false },
+            Some(t) => Area { bbox: t.bbox, outline: Some(t.clone()), ring: true, ways: false },
+            None => Area { bbox: Area::round(b), outline: o.clone(), ring: false, ways: false },
         };
         let mut rows = self.data()?.query(&key.0, area, b)?;
         if let Some(o) = &o {

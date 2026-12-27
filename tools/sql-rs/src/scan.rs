@@ -349,7 +349,7 @@ mod tests {
         let points = [-80.6, 43.2, -70.0, 50.0];
         let mut told = [0; 3];
         for outline in [None, Some(place)] {
-            let area = Area { bbox: Area::round(points), outline, ring: false };
+            let area = Area { bbox: Area::round(points), outline, ring: false, ways: false };
             for (x, y) in (0..12).flat_map(|x| (0..12).map(move |y| (x, y))) {
                 let (x, y) = (-81.2 + x as f64 * 0.2, 42.9 + y as f64 * 0.2);
                 let tile = [x, y, x + 0.2, y + 0.2];

@@ -20,6 +20,8 @@ use std::sync::{Arc, Mutex};
 /// The data's format this reads.
 pub const FORMAT: &str = "goblin-14";
 const THEMES: usize = 7;
+/// The themes with no ways in them (goblin-rs themes.rs theme_of): points, all nodes; and routes, all relations.
+const NO_WAYS: u64 = 1 << 3 | 1 << 6;
 const ROUTES: usize = 6;
 
 /// A tag asked for: a key, and any value, one, or a part of a ;-list (has_tag's *, value, ~part).
@@ -314,11 +316,13 @@ impl Row {
 }
 
 /// Where rows are wanted: a box, and maybe a place in it. ring: those that reach it, wherever
-/// their points are, not those whose points are in it.
+/// their points are, not those whose points are in it. ways: only ways are, so the parts of
+/// tiles that have none needn't be read (others' rows may still be among those found).
 pub struct Area {
     pub bbox: [f64; 4],
     pub outline: Option<Arc<Place>>,
     pub ring: bool,
+    pub ways: bool,
 }
 impl Area {
     /// Where features may be whose points are in a box: a little more than it (1 cm), as a point is
@@ -417,6 +421,7 @@ pub struct Data {
 struct Asked {
     tags: Vec<Tag>,
     ring: bool,
+    ways: bool,
     tiles: Arc<Mutex<HashMap<u64, Arc<Vec<Row>>>>>,
     /// (Not of a region's cut of tiles alone: rows of a box round one asked for.)
     boxes: Arc<Mutex<Held>>,
@@ -538,12 +543,12 @@ impl Data {
         let area = Area { bbox, ..area };
         let kept = {
             let mut asked = self.asked.lock().unwrap();
-            let had = asked.iter().find(|a| a.tags == tags && a.ring == area.ring).map(|a| (a.tiles.clone(), a.boxes.clone()));
+            let had = asked.iter().find(|a| a.tags == tags && a.ring == area.ring && a.ways == area.ways).map(|a| (a.tiles.clone(), a.boxes.clone()));
             if had.is_none() {
                 if asked.len() >= ASKED_KEPT {
                     asked.remove(0);
                 }
-                asked.push(Asked { tags: tags.to_vec(), ring: area.ring, tiles: Default::default(), boxes: Default::default() });
+                asked.push(Asked { tags: tags.to_vec(), ring: area.ring, ways: area.ways, tiles: Default::default(), boxes: Default::default() });
             }
             had
         };
@@ -565,7 +570,7 @@ impl Data {
             Some(kept) => {
                 let mut kept = kept.lock().unwrap();
                 let new: Vec<TileAt> = tiles.iter().filter(|t| !kept.contains_key(&t.offset)).cloned().collect();
-                let rows = self.in_tiles(&new, tags, &Area { bbox: self.region.as_ref().map_or(ANYWHERE, |r| r.bbox), outline: None, ring: area.ring }, &ANYWHERE)?;
+                let rows = self.in_tiles(&new, tags, &Area { bbox: self.region.as_ref().map_or(ANYWHERE, |r| r.bbox), outline: None, ring: area.ring, ways: area.ways }, &ANYWHERE)?;
                 kept.extend(new.iter().map(|t| t.offset).zip(rows.into_iter().map(Arc::new)));
                 tiles.iter().map(|t| kept[&t.offset].iter().filter(|r| r.in_box(&bbox, &points)).cloned().collect()).collect()
             }
@@ -589,7 +594,7 @@ impl Data {
         let size = held.wide * 2f64.powi((wide / held.wide).log2().ceil().max(0.0) as i32);
         let before = self.taken.load(Relaxed);
         let round = [(b[0] / size).floor() * size, (b[1] / size).floor() * size, (b[2] / size).ceil() * size, (b[3] / size).ceil() * size];
-        let near = Area { bbox: round, outline: None, ring: area.ring };
+        let near = Area { bbox: round, outline: None, ring: area.ring, ways: area.ways };
         let rows = match self.by_kind(tags, &near, &ANYWHERE)? {
             Some(rows) => rows,
             None => once(self.in_tiles(&self.tiles(&near)?, tags, &near, &ANYWHERE)?.into_iter().flatten()),
@@ -611,11 +616,11 @@ impl Data {
         // (A region's cut without them, from before #1053: read whole, once. And one asked for so
         // many, a join's, that they've read as much as that would.)
         if self.region.is_some() && (self.ids.iter().any(|i| i.is_none()) || self.looked.load(Relaxed) > LOOKED_FEW && self.looked.load(Relaxed) > *self.whole.get(|| {
-            let anywhere = Area { bbox: self.had_of(ANYWHERE), outline: None, ring: false };
+            let anywhere = Area { bbox: self.had_of(ANYWHERE), outline: None, ring: false, ways: false };
             Ok(self.tiles(&anywhere)?.iter().flat_map(|t| t.parts.iter().flatten()).map(|p| p.n).sum())
         })?) {
             let all = self.all.get(|| {
-                let rows = self.query(&[], Area { bbox: ANYWHERE, outline: None, ring: false }, ANYWHERE)?;
+                let rows = self.query(&[], Area { bbox: ANYWHERE, outline: None, ring: false, ways: false }, ANYWHERE)?;
                 Ok(rows.into_iter().map(|r| ((r.rec().t, r.rec().id), r)).collect())
             });
             return Ok(all?.get(&(t, id)).cloned());
@@ -625,7 +630,7 @@ impl Data {
         let Some(f) = ids.find(id as u64, |r| Ok(self.unpacked_of(stem, &ids.parts, &[r])?.remove(0)))? else { return Ok(None) };
         let b = tile_box(f.zoom, f.col, f.row);
         let [x, y] = [(b[0] + b[2]) / 2.0, (b[1] + b[3]) / 2.0];
-        let area = Area { bbox: [x, y, x, y], outline: None, ring: false };
+        let area = Area { bbox: [x, y, x, y], outline: None, ring: false, ways: false };
         let Some(tile) = self.tiles(&area)?.into_iter().find(|t| t.bbox == b) else { return Ok(None) };
         let mut at = tile.offset + tile.head + tile.way_names;
         let mut parts = Vec::new();
@@ -932,7 +937,8 @@ impl Data {
             }
         };
         let points = self.points_of(&area.bbox);
-        Ok(tiles.iter().zip(needs).map(|(t, need)| if need == 0 { Vec::new() } else { t.wanted(need, area, &points) }).collect())
+        let of = if area.ways { !NO_WAYS } else { u64::MAX };
+        Ok(tiles.iter().zip(needs.into_iter().map(|n| n & of)).map(|(t, need)| if need == 0 { Vec::new() } else { t.wanted(need, area, &points) }).collect())
     }
     /// Each tile's huge shapes: by the columns, else its head.
     fn huge_of(&self, tiles: &[TileAt]) -> Res<Vec<Arc<Bigs>>> {
