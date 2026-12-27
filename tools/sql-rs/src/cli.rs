@@ -165,12 +165,20 @@ impl Session {
     }
 }
 
-/// What a query read, for its last line: " · 0.6 MB (0.4 MB live), 23 req (17 live)": its
-/// bytes and requests in all, then the network's of them (the cache's reads count as requests:
-/// each piece it answered).
+/// What a query fetched, for its last line: " · 39.2 MB downloaded in 1926 requests, 0.9 MB from
+/// the disk cache in 12 reads". Each piece once, for where it first came from.
 fn said(s: &crate::host::Spent) -> String {
-    let mb = |n: u64| if n == 0 { "0 MB".to_string() } else { format!("{:.1} MB", n as f64 / 1e6) };
-    format!(" · {} ({} live), {} req ({} live)", mb(s.bytes + s.kept), mb(s.bytes), s.requests + s.kept_reads, s.requests)
+    // (An MB as --budget's and the site's are: 1,048,576 bytes.)
+    let mb = |b: u64| if b >= 1 << 20 { format!("{:.1} MB", b as f64 / 1048576.0) } else if b == 0 || b >= 10240 { format!("{} kB", (b as f64 / 1024.0).round()) } else { format!("{:.1} kB", b as f64 / 1024.0) };
+    let of = |n: u64, one: &str| format!("{n} {one}{}", if n == 1 { "" } else { "s" });
+    let mut out = Vec::new();
+    if s.requests > 0 {
+        out.push(format!("{} downloaded in {}", mb(s.bytes), of(s.requests, "request")));
+    }
+    if s.kept_reads > 0 {
+        out.push(format!("{} from the disk cache in {}", mb(s.kept), of(s.kept_reads, "read")));
+    }
+    if out.is_empty() { String::new() } else { format!(" · {}", out.join(", ")) }
 }
 
 #[cfg(test)]
@@ -179,8 +187,9 @@ mod said_tests {
     use crate::host::Spent;
     #[test]
     fn says_the_network_and_the_cache_apart() {
-        assert_eq!(said(&Spent { bytes: 400_000, requests: 17, kept: 200_000, kept_reads: 6 }), " · 0.6 MB (0.4 MB live), 23 req (17 live)");
-        assert_eq!(said(&Spent { bytes: 0, requests: 0, kept: 700_000, kept_reads: 26 }), " · 0.7 MB (0 MB live), 26 req (0 live)");
-        assert_eq!(said(&Spent { bytes: 1_200_000, requests: 1, kept: 0, kept_reads: 0 }), " · 1.2 MB (1.2 MB live), 1 req (1 live)");
+        assert_eq!(said(&Spent { bytes: 40 << 20, requests: 1926, kept: 700_000, kept_reads: 12 }), " · 40.0 MB downloaded in 1926 requests, 684 kB from the disk cache in 12 reads");
+        assert_eq!(said(&Spent { bytes: 0, requests: 0, kept: 5 << 20, kept_reads: 1 }), " · 5.0 MB from the disk cache in 1 read");
+        assert_eq!(said(&Spent { bytes: 1_229, requests: 1, kept: 0, kept_reads: 0 }), " · 1.2 kB downloaded in 1 request");
+        assert_eq!(said(&Spent::default()), "");
     }
 }
