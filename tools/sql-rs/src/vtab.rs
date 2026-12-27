@@ -19,6 +19,10 @@ pub trait Table: Copy + 'static {
     fn schema(self) -> &'static CStr;
     /// Of within, has_tag (and tag_is) and intersects, those it takes as conditions.
     fn takes(self, op: c_int) -> bool;
+    /// Whether its like ignores accents, as its names' index does (named.rs like_fn, #1297).
+    fn folds(self) -> bool {
+        false
+    }
     /// The arguments wanted of the conditions, a letter each.
     /// # Safety
     /// SQLite's xBestIndex's.
@@ -268,7 +272,14 @@ type Func = unsafe extern "C" fn(Ctx, c_int, *mut Value);
 unsafe extern "C" fn find<T: Table>(vt: *mut ffi::sqlite3_vtab, n: c_int, name: *const c_char, f: *mut Option<Func>, arg: *mut *mut c_void) -> c_int {
     let of = (*(vt as *mut Vt<T>)).of;
     let e = of.e as *const Engine as *mut c_void;
-    let (op, func, data): (_, Func, _) = match &CStr::from_ptr(name).to_bytes().to_ascii_lowercase()[..] {
+    let name = CStr::from_ptr(name).to_bytes().to_ascii_lowercase();
+    // (A column's like, x like 'rhone': SQLite checks each row with this, not its own. Not with
+    // an escape: like's third argument.)
+    if name == b"like" && n == 2 && of.t.folds() {
+        *f = Some(crate::named::like_fn);
+        return 1;
+    }
+    let (op, func, data): (_, Func, _) = match &name[..] {
         b"within" => (WITHIN, within_fn, e),
         b"intersects" => (INTERSECTS, intersects_fn, e),
         b"has_tag" => (HAS_TAG, has_tag_fn, std::ptr::null_mut()),
