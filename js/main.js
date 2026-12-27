@@ -43,7 +43,7 @@ import { streetsNear } from "./map/core/streets.js";
 import { shareLink, isShareHash, specFromHash } from "./map/core/sharelink.js";
 import { askOf } from "./map/core/ask.js";
 import { setupSheet, showPane, refresh as refreshSheet, isNarrow, sheetCover } from "./map/core/sheet.js";
-import { layerSummary, sortItems, sizeSorts, bboxOf, pointOn, inBox, thingCount } from "./map/core/layerbar.js";
+import { layerSummary, sortItems, sizeSorts, popSorts, bboxOf, pointOn, inBox, thingCount } from "./map/core/layerbar.js";
 import { nearestWalk, walkLine } from "./map/core/distance.js";
 import { startCenter } from "./map/core/start.js";
 import { buildGraph, distancesFrom, walkTo } from "./map/core/routing.js";
@@ -1344,7 +1344,7 @@ function renderLayerInfo(l) {
         el("span", { class: "n" }, sized ? formatLength(c.length) : ""),
       ])));
   }
-  const sorts = [...sizeSorts(s.items), ["name", "name"]];
+  const sorts = [...sizeSorts(s.items), ["name", "name"], ...popSorts(s.items)];
   if (hasHeights(l)) sorts.push(["height", goesUp(l) ? "biggest rise" : "biggest drop"]);
   const fields = state.fields.get(l.id) || [];
   for (const f of fields) if (f.sort && f.classes) sorts.push([`field:${f.key}`, f.sort]);

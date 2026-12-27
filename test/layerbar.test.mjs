@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fieldsFor } from "../js/map/plugins/index.js";
-import { layerSummary, sortItems, sizeSorts, bboxOf, pointOn, thingCount } from "../js/map/core/layerbar.js";
+import { layerSummary, sortItems, sizeSorts, popSorts, popOf, bboxOf, pointOn, thingCount } from "../js/map/core/layerbar.js";
 import { joinPieces } from "../js/map/core/joined.js";
 import { measure } from "../js/shared/measure.js";
 import { titleOf } from "../js/map/core/featureinfo.js";
@@ -145,4 +145,16 @@ test("a chain's branch, an artwork's artist and a defibrillator's spot come firs
   assert.deepEqual(facts({ amenity: "fast_food", brand: "Tim Hortons", branch: "King & Weber", "addr:housenumber": "1", "addr:street": "King St" }), ["King & Weber", "1 King St"]);
   assert.deepEqual(facts({ tourism: "artwork", artist_name: "Jane Doe", inscription: "To the river" }), ["Jane Doe"], "the inscription in the popup only");
   assert.deepEqual(facts({ emergency: "defibrillator", "defibrillator:location": "in the lobby" }), ["in the lobby"]);
+});
+
+test("best known (#1313): by popularity, the ones with none after by name; offered where enough have one", () => {
+  const it = (name, ...pops) => ({ name, features: pops.map((p) => ({ properties: p === undefined ? {} : { "@pop": String(p) } })) });
+  const items = [it("Zed", 10), it("Alpha"), it("Pearson", 57, 20), it("Beta", 0), it("Trudeau", 55)];
+  assert.equal(popOf(items[2]), 57, "the most of its features'");
+  assert.equal(popOf(items[3]), null, "0 is none");
+  assert.deepEqual(sortItems(items, "pop").map((i) => i.name), ["Pearson", "Trudeau", "Zed", "Alpha", "Beta"]);
+  const known = (k, n) => [...Array(k)].map((_, i) => it(`k${i}`, i + 1)).concat([...Array(n - k)].map((_, i) => it(`u${i}`)));
+  assert.deepEqual(popSorts(known(5, 25)), [["pop", "best known"]], "a fifth");
+  assert.deepEqual(popSorts(known(5, 26)), [], "less than a fifth");
+  assert.deepEqual(popSorts(known(4, 4)), [], "fewer than 5");
 });
