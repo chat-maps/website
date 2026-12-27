@@ -41,6 +41,7 @@ pub mod web;
 mod classes;
 mod columns;
 mod few;
+mod inhand;
 mod kinds;
 mod lately;
 pub mod log;

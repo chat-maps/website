@@ -13,6 +13,7 @@ use serde::Deserialize;
 use serde_json::{value::RawValue, Value};
 use std::borrow::Cow;
 use crate::few::{By, Left};
+use crate::inhand::{Block, Huge, InHand};
 use crate::lastedit::Dates;
 use std::collections::{VecDeque, HashMap, HashSet};
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
@@ -409,6 +410,8 @@ pub struct Data {
     asked: Mutex<Vec<Asked>>,
     /// Where each node, way and relation is, by its id; of a region's cut without such files, them all.
     ids: [Option<Ids>; 3],
+    /// Blocks read already, looked in before them.
+    in_hand: Mutex<InHand>,
     all: Once<HashMap<(u8, i64), Row>>,
     /// What the lookups by id have read of a cut's tiles, and what all there is of them takes.
     looked: AtomicU64,
@@ -465,7 +468,7 @@ impl Data {
         let (kinds, tag_parts, kmeta) = i.kinds.map_or((None, None, None), |k| (k.root, k.tags, k.meta));
         // (A region's cut from before #1263 has none, though its index.json may have the build's meta.)
         let edits = if i.region.as_ref().is_some_and(|r| !r.edits) { lastedit::Edits::new(None, None) } else { lastedit::Edits::new(i.meta, kmeta) };
-        Ok(Data { host, dicts: Dicts::default(), zoom, file: i.tiles.pieces.file, pieces, starts, kinds, columns: i.columns.and_then(|c| c.columns()), ahead: Default::default(), needs: Default::default(), huge: Default::default(), seen: Default::default(), taken: AtomicU64::new(0), tags: tag_parts, tags_root: Once::default(), region: i.region, themes: i.themes, kind_keys: i.kind_keys, root: Once::default(), lists: Default::default(), asked: Default::default(), ids: [i.nodes, i.ways, i.relations], all: Once::default(), looked: AtomicU64::new(0), whole: Once::default(), outlines: i.outlines, coarse: i.coarse.map(|c| c.metres), source: i.source, built: i.built.unwrap_or_default(), edits })
+        Ok(Data { host, dicts: Dicts::default(), zoom, file: i.tiles.pieces.file, pieces, starts, kinds, columns: i.columns.and_then(|c| c.columns()), in_hand: Default::default(), ahead: Default::default(), needs: Default::default(), huge: Default::default(), seen: Default::default(), taken: AtomicU64::new(0), tags: tag_parts, tags_root: Once::default(), region: i.region, themes: i.themes, kind_keys: i.kind_keys, root: Once::default(), lists: Default::default(), asked: Default::default(), ids: [i.nodes, i.ways, i.relations], all: Once::default(), looked: AtomicU64::new(0), whole: Once::default(), outlines: i.outlines, coarse: i.coarse.map(|c| c.metres), source: i.source, built: i.built.unwrap_or_default(), edits })
     }
     /// What its index says of the data: its source, its build, and a region's cut's own, with its box.
     pub fn about(&self) -> (&meta::Source, &meta::Built, Option<&meta::Cut>, Option<[f64; 4]>) {
@@ -614,6 +617,10 @@ impl Data {
 
     /// A node (0), way (1) or relation (2) by its id, wherever it is. None: there's none.
     pub fn by_id(&self, t: u8, id: i64) -> Res<Option<Row>> {
+        let had = self.in_hand.lock().unwrap().find(t, id);
+        if let Some(b) = had {
+            return self.one_of(&b, t, id);
+        }
         // (A region's cut without them, from before #1053: read whole, once. And one asked for so
         // many, a join's, that they've read as much as that would.)
         if self.region.is_some() && (self.ids.iter().any(|i| i.is_none()) || self.looked.load(Relaxed) > LOOKED_FEW && self.looked.load(Relaxed) > *self.whole.get(|| {
@@ -645,9 +652,30 @@ impl Data {
         }
         self.looked.fetch_add(parts.iter().map(|p| p.1).sum(), Relaxed);
         // (It alone: the rest of its block, thousands, read past.)
-        let Some(one) = self.unpacked(&parts)?.iter().zip(&parts).map(|(raw, p)| { let mut o = tiledec::one(raw, t, id); o.src = tile.src_of(p.0); o }).find(|o| !o.recs.is_empty()) else { return Ok(None) };
-        // (Its tile's list of huge shapes: only if it may be in it.)
-        let bigs = if may_be_huge(&one) { self.huge_of(std::slice::from_ref(&tile))?.remove(0) } else { Arc::default() };
+        let blocks: Vec<Block> = self.unpacked(&parts)?.into_iter().zip(&parts).map(|(raw, p)| Block { raw: Arc::new(raw), src: tile.src_of(p.0), huge: Huge::Tile(tile.clone()) }).collect();
+        {
+            let mut had = self.in_hand.lock().unwrap();
+            blocks.iter().for_each(|b| had.keep(b.clone(), true));
+        }
+        for b in &blocks {
+            if let Some(r) = self.one_of(b, t, id)? {
+                return Ok(Some(r));
+            }
+        }
+        Ok(None)
+    }
+    /// A block's record, by its type and id. None: it isn't there (or, in a region's cut, not of it).
+    fn one_of(&self, b: &Block, t: u8, id: i64) -> Res<Option<Row>> {
+        let mut one = tiledec::one(&b.raw, t, id);
+        one.src = b.src;
+        if one.recs.is_empty() {
+            return Ok(None);
+        }
+        // (Its list of huge shapes: only if it may be in it.)
+        let bigs = if !may_be_huge(&one) { Arc::default() } else { match &b.huge {
+            Huge::Tile(tile) => self.huge_of(std::slice::from_ref(tile))?.remove(0),
+            Huge::Listed(l) => Arc::new(bigs_of(l, |t, id| self.left(t, id))),
+        } };
         Ok(Row::of(&Arc::new(one), 0, &bigs).filter(|r| r.fits(&self.had_of(ANYWHERE), &ANYWHERE)))
     }
 
@@ -780,7 +808,12 @@ impl Data {
         let list: Vec<_> = blocks.iter().map(|b| b.0).collect();
         self.saw(COPY, &list);
         let got = self.unpacked_of("kinds", &self.kinds_root()?.starts, &list)?;
-        Ok(blocks.par_iter().zip(got).map(|(b, raw)| rows_of(&raw, lastedit::of_copy(b.0.0), tags, &bigs_of(b.1, |t, id| self.left(t, id)), &area.bbox, points)).collect())
+        let (rows, raws): (Vec<_>, Vec<_>) = blocks.par_iter().zip(got).map(|(b, raw)| (rows_of(&raw, lastedit::of_copy(b.0.0), tags, &bigs_of(b.1, |t, id| self.left(t, id)), &area.bbox, points), raw)).unzip();
+        let mut had = self.in_hand.lock().unwrap();
+        for (b, raw) in blocks.iter().zip(raws) {
+            had.keep(Block { raw: Arc::new(raw), src: lastedit::of_copy(b.0.0), huge: Huge::Listed(b.1.clone()) }, false);
+        }
+        Ok(rows)
     }
     /// Where blocks are, and their huge shapes, by their numbers in the tag index.
     pub fn indexed(&self, blocks: &[u64]) -> Res<Vec<((u64, u64), Value)>> {

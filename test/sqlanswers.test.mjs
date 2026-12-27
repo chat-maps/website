@@ -278,6 +278,21 @@ test("joins by a name or an id, each row's: as SQLite's, the inner table downloa
   assert.ok(b.asked.length - asked < 10, `${b.asked.length - asked} requests`);
 });
 
+test("features by their ids: found in the blocks read for other rows, not by the index of ids (#1256)", async () => {
+  const COLS = "w.osm, w.name, w.tags, w.lon, w.lat, w.shape, w.members, w.parents, w.junctions, w.edited, w.version, area(w.shape)";
+  const by = (sql, ids) => rows(sql, `select ${COLS} from json_each(:ids) m join pois w on w.osm = m.value`, { ids: JSON.stringify(ids) });
+  const some = records.filter((r) => r.tags.natural === "water").map(osm).filter((_, i) => i % 6 === 0), more = [...some, "w999999999", "n999999999"];
+  const index = (from) => a.asked.slice(from).filter((f) => /\/ways\.\d+\.bin/.test(f)).length;
+  const want = await fresh(async (sql) => { const from = a.asked.length, got = await by(sql, more); assert.ok(index(from) > 0); return got; });
+  assert.deepEqual(want.map((r) => r[0]).sort(), [...some].sort());
+  await fresh(async (sql) => {
+    await rows(sql, `select count(*), sum(area(shape)) from pois where tags ->> 'natural' = 'water'`);
+    const from = a.asked.length;
+    assert.deepEqual(await by(sql, some), want);
+    assert.equal(index(from), 0);
+  });
+});
+
 // (SQLite may read an or a side at a time, each without what within, intersects or has_tag ask: #1133.)
 test("an or beside a place: each side keeps the place and the tag; as SQLite's", async () => {
   const P = j(square(-80.51, 43.39, 0.02)), Q = j(square(-80.495, 43.39, 0.03)), IN = `within(geom, ${P})`, MEETS = `intersects(shape, ${P})`, road = "tags ->> 'highway' = 'residential'";
