@@ -91,3 +91,12 @@ test("steady: worked out again as a shape changed, each piece keeps its place, t
   assert.deepEqual(real(back.fc), real(was));
   assert.ok(gone.every((i) => !back.fc.features[i].geometry.coordinates.length) && !back.gone.some((i) => gone.includes(i)));
 });
+
+test("gathered: the streets of a number of routes and a colour one feature, each line once (#1220)", () => {
+  const route = (id, ref, colour, coordinates) => ({ type: "Feature", properties: { "@type": "relation", "@id": id, ref, colour }, geometry: { type: "LineString", coordinates } });
+  const streets = corridors({ type: "FeatureCollection", features: [route(1, "1", "red", [[0, 0], [1, 0], [2, 0]]), route(2, "2", "red", [[1, 0], [2, 0], [2, 1]]), route(3, "3", "blue", [[5, 5], [6, 6]])] });
+  const lines = (fc) => fc.features.flatMap((f) => (f.geometry.type === "LineString" ? [f.geometry.coordinates] : f.geometry.coordinates).map((l) => JSON.stringify([f.properties, l]))).sort();
+  const got = gathered(streets);
+  assert.deepEqual(lines(got), lines(streets));
+  assert.deepEqual(got.features.map((f) => [f.properties._n, f.properties._colour]), [[1, "red"], [2, "red"], [1, "blue"]]);
+});
