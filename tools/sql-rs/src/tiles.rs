@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //! The map's data (js/goblin/index.js): the tiles in a box, what each one's head says may have
 //! the tags asked for, and those records, decoded.
+use crate::lastedit;
 use crate::geometry::{self, Pt};
 use crate::host::{Host, Once, Want as Read};
 use crate::tiledec::{self, Geom, Rec, Tile, Val};
@@ -85,6 +86,9 @@ struct Index {
     source: meta::Source,
     #[serde(default)]
     built: Option<meta::Built>,
+    /// Each record's last edit and version, of the tile pack's (lastedit.rs).
+    #[serde(default)]
+    meta: Option<lastedit::TileIx>,
 }
 #[derive(Deserialize)]
 struct Coarse {
@@ -106,6 +110,8 @@ struct Kinds {
     root: Option<String>,
     #[serde(default)]
     tags: Option<TagParts>,
+    #[serde(default)]
+    meta: Option<lastedit::KindsIx>,
 }
 /// The tag index: where its files start, and its root's length.
 #[derive(Deserialize)]
@@ -176,6 +182,22 @@ pub struct TileAt {
     pub cell: [i64; 3],
 }
 impl TileAt {
+    /// Its part's at `at`, for its records' metadata: its block's place among the tile's (meta.rs:
+    /// poi's pieces, then each theme's blocks, or it whole if it has any). 0: none.
+    pub fn src_of(&self, at: u64) -> u64 {
+        let (mut pos, mut k) = (self.offset + self.head + self.way_names, 0);
+        for (th, parts) in self.parts.iter().enumerate() {
+            for p in parts {
+                let counted = if th == 0 { self.pieces } else { p.n > 0 };
+                if pos == at {
+                    return if counted { lastedit::of_tile(self.i, k) } else { 0 };
+                }
+                k += counted as u32;
+                pos += p.n;
+            }
+        }
+        0
+    }
     pub fn end(&self) -> u64 {
         self.offset + self.head + self.way_names + self.parts.iter().flatten().map(|p| p.n).sum::<u64>()
     }
@@ -236,8 +258,11 @@ pub fn has(tags: &[Tag]) -> impl Fn(&[String], &[(u32, Val)]) -> bool + '_ {
     }))
 }
 /// The records of a tile's part with the tags, whose own box meets `bbox` and point is in `points`.
-pub fn rows_of(raw: &[u8], tags: &[Tag], bigs: &Bigs, bbox: &[f64; 4], points: &[f64; 4]) -> Vec<Row> {
-    let tile = Arc::new(tiledec::decode(raw, &has(tags)));
+/// `src`: its block's, for its records' metadata (lastedit.rs).
+pub fn rows_of(raw: &[u8], src: u64, tags: &[Tag], bigs: &Bigs, bbox: &[f64; 4], points: &[f64; 4]) -> Vec<Row> {
+    let mut tile = tiledec::decode(raw, &has(tags));
+    tile.src = src;
+    let tile = Arc::new(tile);
     // (A box none: an empty shape.)
     (0..tile.recs.len()).filter_map(|at| Row::of(&tile, at, bigs).filter(|r| r.fits(bbox, points))).collect()
 }
@@ -387,6 +412,7 @@ pub struct Data {
     coarse: Option<f64>,
     source: meta::Source,
     built: meta::Built,
+    pub edits: lastedit::Edits,
 }
 struct Asked {
     tags: Vec<Tag>,
@@ -431,8 +457,10 @@ impl Data {
             at += len;
             (cell, at - len, len)
         }).collect();
-        let (kinds, tag_parts) = i.kinds.map_or((None, None), |k| (k.root, k.tags));
-        Ok(Data { host, dicts: Dicts::default(), zoom, file: i.tiles.pieces.file, pieces, starts, kinds, columns: i.columns.and_then(|c| c.columns()), ahead: Default::default(), needs: Default::default(), huge: Default::default(), seen: Default::default(), taken: AtomicU64::new(0), tags: tag_parts, tags_root: Once::default(), region: i.region, themes: i.themes, kind_keys: i.kind_keys, root: Once::default(), lists: Default::default(), asked: Default::default(), ids: [i.nodes, i.ways, i.relations], all: Once::default(), looked: AtomicU64::new(0), whole: Once::default(), outlines: i.outlines, coarse: i.coarse.map(|c| c.metres), source: i.source, built: i.built.unwrap_or_default() })
+        let (kinds, tag_parts, kmeta) = i.kinds.map_or((None, None, None), |k| (k.root, k.tags, k.meta));
+        // (A region's cut's are none: it's not the build's tiles, nor its copy, #1171.)
+        let edits = if i.region.is_some() { lastedit::Edits::new(None, None) } else { lastedit::Edits::new(i.meta, kmeta) };
+        Ok(Data { host, dicts: Dicts::default(), zoom, file: i.tiles.pieces.file, pieces, starts, kinds, columns: i.columns.and_then(|c| c.columns()), ahead: Default::default(), needs: Default::default(), huge: Default::default(), seen: Default::default(), taken: AtomicU64::new(0), tags: tag_parts, tags_root: Once::default(), region: i.region, themes: i.themes, kind_keys: i.kind_keys, root: Once::default(), lists: Default::default(), asked: Default::default(), ids: [i.nodes, i.ways, i.relations], all: Once::default(), looked: AtomicU64::new(0), whole: Once::default(), outlines: i.outlines, coarse: i.coarse.map(|c| c.metres), source: i.source, built: i.built.unwrap_or_default(), edits })
     }
     /// What its index says of the data: its source, its build, and a region's cut's own, with its box.
     pub fn about(&self) -> (&meta::Source, &meta::Built, Option<&meta::Cut>, Option<[f64; 4]>) {
@@ -611,7 +639,7 @@ impl Data {
         }
         self.looked.fetch_add(parts.iter().map(|p| p.1).sum(), Relaxed);
         // (It alone: the rest of its block, thousands, read past.)
-        let Some(one) = self.unpacked(&parts)?.iter().map(|raw| tiledec::one(raw, t, id)).find(|o| !o.recs.is_empty()) else { return Ok(None) };
+        let Some(one) = self.unpacked(&parts)?.iter().zip(&parts).map(|(raw, p)| { let mut o = tiledec::one(raw, t, id); o.src = tile.src_of(p.0); o }).find(|o| !o.recs.is_empty()) else { return Ok(None) };
         // (Its tile's list of huge shapes: only if it may be in it.)
         let bigs = if may_be_huge(&one) { self.huge_of(std::slice::from_ref(&tile))?.remove(0) } else { Arc::default() };
         Ok(Row::of(&Arc::new(one), 0, &bigs).filter(|r| r.fits(&self.had_of(ANYWHERE), &ANYWHERE)))
@@ -720,7 +748,7 @@ impl Data {
         let list: Vec<_> = blocks.iter().map(|b| b.0).collect();
         self.saw(COPY, &list);
         let got = self.unpacked_of("kinds", &self.kinds_root()?.starts, &list)?;
-        Ok(blocks.par_iter().zip(got).map(|(b, raw)| rows_of(&raw, tags, &bigs_of(b.1, |t, id| self.left(t, id)), &area.bbox, points)).collect())
+        Ok(blocks.par_iter().zip(got).map(|(b, raw)| rows_of(&raw, lastedit::of_copy(b.0.0), tags, &bigs_of(b.1, |t, id| self.left(t, id)), &area.bbox, points)).collect())
     }
     /// Where blocks are, and their huge shapes, by their numbers in the tag index.
     pub fn indexed(&self, blocks: &[u64]) -> Res<Vec<((u64, u64), Value)>> {
@@ -933,15 +961,16 @@ impl Data {
     }
     /// Each tile's rows.
     fn in_tiles(&self, tiles: &[TileAt], tags: &[Tag], area: &Area, points: &[f64; 4]) -> Res<Vec<Vec<Row>>> {
-        let rows: Vec<(usize, Vec<Row>)> = self.parts_of(tiles, tags, area)?.into_par_iter().map(|(i, bigs, raw)| (i, rows_of(&raw, tags, &bigs, &area.bbox, points))).collect();
+        let rows: Vec<(usize, Vec<Row>)> = self.parts_of(tiles, tags, area)?.into_par_iter().map(|(i, bigs, raw, src)| (i, rows_of(&raw, src, tags, &bigs, &area.bbox, points))).collect();
         let mut out = vec![Vec::new(); tiles.len()];
         for (i, r) in rows {
             out[i].extend(r);
         }
         Ok(out)
     }
-    /// Of these tiles, the parts that may have what's wanted: which tile's, its huge shapes, its bytes.
-    pub fn parts_of(&self, tiles: &[TileAt], tags: &[Tag], area: &Area) -> Res<Vec<(usize, Arc<Bigs>, Vec<u8>)>> {
+    /// Of these tiles, the parts that may have what's wanted: which tile's, its huge shapes, its
+    /// bytes, and its metadata's block (lastedit.rs).
+    pub fn parts_of(&self, tiles: &[TileAt], tags: &[Tag], area: &Area) -> Res<Vec<(usize, Arc<Bigs>, Vec<u8>, u64)>> {
         let parts = self.parts_wanted(tiles, tags, area)?;
         let each: Vec<(usize, (u64, u64))> = parts.iter().enumerate().flat_map(|(i, w)| w.iter().map(move |&p| (i, p))).collect();
         let of: Vec<usize> = (0..tiles.len()).filter(|&i| !parts[i].is_empty()).collect();
@@ -949,7 +978,7 @@ impl Data {
         let list: Vec<(u64, u64)> = each.iter().map(|e| e.1).collect();
         self.saw(TILES, &list);
         let got = self.unpacked(&list)?;
-        Ok(each.iter().zip(got).map(|(&(i, _), raw)| (i, bigs[&i].clone(), raw)).collect())
+        Ok(each.iter().zip(got).map(|(&(i, (at, _)), raw)| (i, bigs[&i].clone(), raw, tiles[i].src_of(at))).collect())
     }
     /// The tiles of an area, if it's one to go through some at a time (scan.rs): a region's cut's,
     /// on disk, and more than a few. (Not by a tag the by-kind copy has all of,

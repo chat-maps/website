@@ -24,6 +24,8 @@ const COLUMNS: &[(&str, &str)] = &[
     ("members", "a relation's, as JSON: [{\"osm\": …, \"role\": …}, …]"),
     ("parents", "the relations it's in, as JSON: [\"r123\", …]"),
     ("junctions", "its points that others share, as JSON"),
+    ("edited", "when it was last edited: to the second if within 30 days of the data, else the day; null if not known"),
+    ("version", "its OSM version, as of that edit"),
     ("distance", "metres"),
     ("node", "the junction's OSM id"),
     ("way", "the OSM id of a way that leaves it"),

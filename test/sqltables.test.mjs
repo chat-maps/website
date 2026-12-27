@@ -211,7 +211,7 @@ test("most popular first: as every row sorted", async () => {
 test("a row's columns, a nearest's the same and its distance; no size_m2, but names' (#1208)", async () => {
   const near = `nearest('natural=water', (select geom from pois where osm = 'w9001'), 1, 50)`;
   const [p, n] = await Promise.all(["pois where osm = 'w9001'", near].map((t) => sql.query(`select * from ${t}`)));
-  assert.deepEqual(p.columns, ["name", "osm", "tags", "popularity", "lon", "lat", "geom", "shape", "members", "parents", "junctions"]);
+  assert.deepEqual(p.columns, ["name", "osm", "tags", "popularity", "lon", "lat", "geom", "shape", "members", "parents", "junctions", "edited", "version"]);
   assert.deepEqual(n.columns, [...p.columns, "distance"]);
   assert.deepEqual(n.rows, [[...p.rows[0], 0]]);
   const of = "area(shape), osm, lon, popularity, shape, parents";
