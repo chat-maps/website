@@ -333,7 +333,14 @@ class Gob {
 // "subarea" members (a city's neighbourhoods), "label" and "admin_centre"
 // aren't its edge.
 const AREA_ROLES = new Set(["outer", "inner", ""]);
-export async function relationGeometry(tip, rel, getTile) {
+// Is a member of this role no part of the line a relation of this type is (#1234)? As
+// tools/goblin-rs/src/build.rs left_out, which says why.
+const HOUSES = new Set(["house", "building", "address", "garage", "garages"]);
+const leftOut = (kind, role) =>
+  kind === "waterway" ? role === "tributary" || role === "distributary"
+  : ["route", "route_master", "superroute", "network"].includes(kind) ? role.startsWith("platform")
+  : (kind === "associatedStreet" || kind === "street") && HOUSES.has(role);
+export async function relationGeometry(tip, rel, getTile, all = false) {
   const outer = [];
   const inner = [];
   const lines = [];
@@ -342,7 +349,8 @@ export async function relationGeometry(tip, rel, getTile) {
   let incomplete = 0;
   let clipped = false;
   const visited = new Set([rel.id]);
-  const asArea = rel.area;
+  const asArea = rel.area, kind = (!asArea && rel.tags?.type) || "";
+  let less = false;
 
   const walk = async (tip, rel, depth) => {
     if (!rel.members) return;
@@ -372,8 +380,10 @@ export async function relationGeometry(tip, rel, getTile) {
         incomplete++;
         continue;
       }
+      const out = !all && member.type !== NODE && leftOut(kind, m.role || "");
       if (!asArea && /^(platform|stop)/.test(m.role || "") && member.type !== RELATION) stops.push(`${TYPE_NAMES[member.type]}/${member.id}`);
-      if (member.type === WAY && member.coords) {
+      if (out) less = true;
+      else if (member.type === WAY && member.coords) {
         const coords = wayCoords(member);
         if (asArea) (m.role === "inner" ? inner : outer).push(coords);
         else lines.push(coords);
@@ -391,7 +401,12 @@ export async function relationGeometry(tip, rel, getTile) {
     const res = areaGeometry(outer, inner);
     return { geometry: res.geometry, incomplete: incomplete + res.incomplete, clipped, stops, whole: res.whole };
   }
-  return { geometry: collectionGeometry(lines, points), incomplete, clipped, stops };
+  // (All it has are those left out: them, rather than nothing.)
+  if (less && !lines.length) return relationGeometry(tip, rel, getTile, true);
+  // (A way in several of its routes, or of its sub-relations, once. A route may take one twice.)
+  const had = new Set();
+  const own = kind === "route" ? lines : lines.filter((l) => { const k = l.join(); return !had.has(k) && had.add(k); });
+  return { geometry: collectionGeometry(own, points), incomplete, clipped, stops };
 }
 
 // Is an area relation surely outside the box? Its record is kept in every

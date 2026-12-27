@@ -395,6 +395,25 @@ test("relationGeometry: an area's rings are its outer and inner members, not its
   assert.equal(geometry.coordinates.length, 1);
 });
 
+test("relationGeometry: a line's own members: no tributaries, platforms or houses; a way once, but in a route (#1234)", async () => {
+  const { relationGeometry } = await import("../js/gob/index.js");
+  const { WAY, NODE } = await import("../js/gob/tile.js");
+  const way = (x) => ({ type: WAY, coords: new Float64Array([x, 0, x + 1000, 1000]) });
+  const features = [way(0), way(2000), way(4000), { type: 2, id: 9, members: [{ local: 1, role: "main_stream" }] }, { type: NODE, x: 5, y: 5 }];
+  const lines = async (type, ...members) => {
+    const { geometry } = await relationGeometry(0, { id: 1, tags: { type }, members: members.map(([local, role]) => ({ local, role })) }, async () => mockTile(features));
+    return geometry && [geometry.type, geometry.coordinates.map((l) => Math.round((l[0][0] ?? l[0]) * 1e6))];
+  };
+  const [a, b, c] = (await lines("route", [0, ""], [1, ""], [2, ""]))[1], own = (...l) => ["MultiLineString", l];
+  assert.deepEqual(await lines("waterway", [0, "main_stream"], [3, "tributary"], [2, "side_stream"]), own(a, c));
+  assert.deepEqual(await lines("waterway", [0, ""], [3, ""]), own(a, b), "a section that's a relation of its own");
+  assert.deepEqual(await lines("waterway", [4, "spring"], [3, "tributary"]), own(b), "all it has");
+  assert.deepEqual(await lines("route", [2, "platform"], [0, ""], [1, "forward"], [0, ""]), own(a, b, a), "there and back");
+  assert.deepEqual(await lines("route_master", [0, ""], [0, ""], [2, "platform_exit_only"]), own(a));
+  assert.deepEqual(await lines("associatedStreet", [0, "street"], [1, "house"]), own(a));
+  assert.deepEqual(await lines("public_transport", [0, "platform"]), own(a));
+});
+
 // A U-shaped lake, 0..100 square with a notch 40..60 wide cut down from the
 // top to y=40, its shore in eight ways, each in a tile of its own (tips 10..17)
 // that reaches just its way's box. The relation is in tile 1.
