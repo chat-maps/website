@@ -161,6 +161,13 @@ fn kind_of(tile: &Tile, r: &Rec) -> String {
     r.tags.iter().filter_map(|(k, _)| { let k = tile.strings[*k as usize].as_str(); AT.get(k).map(|&i| (i, k)) }).min().and_then(|(_, k)| tile.get(r, k).map(|v| format!("{k}={}", clean(&v)))).unwrap_or_default()
 }
 const NAMES: [&str; 7] = ["name", "alt_name", "loc_name", "short_name", "official_name", "old_name", "brand"];
+/// An airport's codes (#1325): each a name of it too, its tag after NAMES' (names.js
+/// NAME_TAGS). Only an aerodrome's, and only as a code is written ("YYZ", "CYYZ", "2OH9"):
+/// pins.js nameSuggestions finds it only as all that's typed, after names.
+const CODES: [&str; 3] = ["iata", "icao", "faa"];
+fn is_code(v: &str) -> bool {
+    (3..=4).contains(&v.len()) && v.bytes().all(|b| b.is_ascii_uppercase() || b.is_ascii_digit())
+}
 const KEYS: char = '\u{1}';
 // A row's point, x and y: its cell of the map's data's grid (geometry.rs cell, ~0.6 m at
 // the equator; js/goblin/codec.js toCell), as the tiles have it, not rounded again (#805).
@@ -827,7 +834,7 @@ struct Rows {
 fn keep_rec(strings: &[String], tags: &[(u32, tiledec::Val)]) -> bool {
     tags.iter().any(|(k, _)| {
         let k = strings[*k as usize].as_str();
-        NAMES.contains(&k) || k == "addr:housenumber"
+        NAMES.contains(&k) || CODES.contains(&k) || k == "addr:housenumber"
     })
 }
 
@@ -859,6 +866,19 @@ fn values_of<'a>(get: &dyn Fn(&str) -> Option<Cow<'a, str>>) -> (Vec<String>, Ve
                 if !s.is_empty() && !values.contains(&s) {
                     values.push(s);
                     tags_of.push(ti);
+                }
+            }
+        }
+    }
+    if get("aeroway").as_deref() == Some("aerodrome") {
+        for (ti, k) in CODES.iter().enumerate() {
+            if let Some(v) = get(k) {
+                for s in v.split(';') {
+                    let s = clean(s);
+                    if is_code(&s) && !values.contains(&s) {
+                        values.push(s);
+                        tags_of.push(NAMES.len() + ti);
+                    }
                 }
             }
         }
@@ -3686,6 +3706,22 @@ pub fn run(src: &str, out: &str) {
 
 #[cfg(test)]
 mod tests {
+    // An airport's codes as its names, after NAMES' (#1325): an aerodrome's, written as codes.
+    #[test]
+    fn an_airports_codes_are_its_names() {
+        let of = |tags: &[(&str, &str)]| {
+            let tags: Vec<(String, String)> = tags.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
+            values_of(&|k: &str| tags.iter().find(|(t, _)| t == k).map(|(_, v)| Cow::Owned(v.clone())))
+        };
+        let (v, t) = of(&[("aeroway", "aerodrome"), ("name", "Toronto Pearson"), ("iata", "YYZ"), ("icao", "CYYZ"), ("faa", "YYZ")]);
+        assert_eq!((v, t), (vec!["Toronto Pearson".to_string(), "YYZ".into(), "CYYZ".into()], vec![0, 7, 8]));
+        assert_eq!(of(&[("aeroway", "aerodrome"), ("name", "Small Field"), ("faa", "2OH9")]).0, ["Small Field", "2OH9"]);
+        // (Not written as one: not a name.)
+        assert_eq!(of(&[("aeroway", "aerodrome"), ("name", "X"), ("iata", "none"), ("icao", "TC LID: CNR4")]).0, ["X"]);
+        // (Not an aerodrome's.)
+        assert_eq!(of(&[("place", "city"), ("name", "Toronto"), ("iata", "YTO")]).0, ["Toronto"]);
+    }
+
     #[test]
     fn a_rivers_relation_keeps_its_square_from_its_ways() {
         // (Rows as names writes lines: keys, the row (its last field its point, then its id),

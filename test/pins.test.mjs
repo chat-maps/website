@@ -631,3 +631,19 @@ test("chat: pin where two streets meet, if they do; else the name, as said (#350
   assert.deepEqual(spec.pins, [{ lng: -80.52253, lat: 43.47617, label: "King Street North & University Avenue East", note: "" }]);
   assert.deepEqual(asked, ["king and university"]);
 });
+
+test("pin suggestions by an airport's code (#1325): only as all that's typed, and after names", () => {
+  const pt = (lng, lat, props) => ({ type: "Feature", geometry: { type: "Point", coordinates: [lng, lat] }, properties: props });
+  // (As the name index gives them: the code that found it as its alt_name, nameFeature.)
+  const pearson = pt(-79.63, 43.68, { aeroway: "aerodrome", name: "Toronto Pearson International Airport", alt_name: "YYZ" });
+  const pearsonIcao = pt(-79.63, 43.68, { aeroway: "aerodrome", name: "Toronto Pearson International Airport", alt_name: "CYYZ" });
+  const yes = pt(-79.40, 43.65, { aeroway: "aerodrome", name: "Somewhere Field", alt_name: "YES" });
+  const shop = pt(-79.39, 43.65, { shop: "clothes", name: "Yes Boutique" });
+  assert.deepEqual(nameSuggestions([pearson], "yyz").map((c) => c.label), ["Toronto Pearson International Airport"]);
+  assert.deepEqual(nameSuggestions([pearsonIcao], "cyyz").map((c) => c.label), ["Toronto Pearson International Airport"]);
+  assert.deepEqual(nameSuggestions([pearson], "yy"), []); // not a code's start
+  // A name found first, however well known the airport.
+  assert.deepEqual(nameSuggestions([yes, shop], "yes").map((c) => c.label), ["Yes Boutique", "Somewhere Field"]);
+  // A short alt_name that isn't one (lower case), as before: found by its start.
+  assert.deepEqual(nameSuggestions([pt(-79.6, 43.6, { aeroway: "aerodrome", name: "Big Field", alt_name: "Bfld" })], "bf").map((c) => c.label), ["Big Field"]);
+});

@@ -413,12 +413,18 @@ const EXACT_PLACE = 6, EXACT = 4;
 // area), not a thing of it: a lone house or a field's name ("locality") isn't.
 const MINOR_PLACES = new Set(["locality", "isolated_dwelling", "farm", "plot", "allotments"]);
 const namesAPlace = (p) => (p.place && !MINOR_PLACES.has(p.place)) || !!p.natural || !!p.boundary;
+const CODE = 2; // (nameSuggestions' rank of a place found by its code)
 export function nameSuggestions(features, typed, limit = 8, { near = null } = {}) {
   // ("the" matched or not, "pin the library"; but a name that starts with it, as typed, first.)
   const full = looseName(typed), q = full.replace(/^the /, "");
   if (q.length < 2) return []; // (two letters: with the name index, js/main.js; three without)
   const ranked = new Map(); // brand or name -> [rank, features]
   const rankOf = (v) => { const n = looseName(v); return n.startsWith(q) ? 0 : n.includes(` ${q}`) ? 1 : Infinity; };
+  // An airport's code ("YYZ", "CYYZ", "2OH9": the name index's, goblin-rs names CODES, #1325):
+  // found only as all that's typed ("yes" no shop's word's start), and after every name found.
+  const isCode = (p, v) => p.aeroway === "aerodrome" && /^[A-Z0-9]{3,4}$/.test(v);
+  const byCode = new Set(), byName = new Set(); // brand or name: found by a code, by a name
+  const codeOnly = (label) => byCode.has(label) && !byName.has(label);
   // Found by another of its names ("egg fou": Break, alt_name Egg Fountain, #331): that name, by its own.
   const also = new Map();
   for (const f of features) {
@@ -426,12 +432,13 @@ export function nameSuggestions(features, typed, limit = 8, { near = null } = {}
     if (!p.name && !p.brand) continue;
     let best = Math.min(rankOf(p.name), rankOf(p.brand));
     if (best === Infinity) {
-      const other = NAME_KEYS.filter((k) => k !== "name" && typeof p[k] === "string").flatMap((k) => p[k].split(";")).map((v) => [rankOf(v), v.trim()]).sort((a, b) => a[0] - b[0])[0];
+      const other = NAME_KEYS.filter((k) => k !== "name" && typeof p[k] === "string").flatMap((k) => p[k].split(";")).map((v) => v.trim()).map((v) => [isCode(p, v) ? (looseName(v) === q ? CODE : Infinity) : rankOf(v), v]).sort((a, b) => a[0] - b[0])[0];
       if (!other || other[0] === Infinity) continue;
       best = other[0];
       for (const k of [p.name, p.brand]) if (k && !also.has(k)) also.set(k, other[1]);
     }
     const key = p.brand || p.name;
+    for (const k of [p.name, p.brand]) if (k) (best === CODE ? byCode : byName).add(k);
     const had = ranked.get(key);
     if (had) (had[0] = Math.min(had[0], best)), had[1].push(f);
     else ranked.set(key, [best, [f]]);
@@ -451,7 +458,7 @@ export function nameSuggestions(features, typed, limit = 8, { near = null } = {}
     .map((pin) => (rankOf(pin.label) === Infinity && also.has(pin.label) ? { ...pin, also: also.get(pin.label) } : pin))
     // Nearer the map's middle, likelier (#351): a point less at 1 km, 2 at 3, 3.3 at 9, about 4.4 at 20.
     .map((pin) => (near ? { ...pin, score: pin.score - Math.log2(1 + kmFrom(near, pin)) } : pin))
-    .sort((a, b) => (full !== q && starts(b) - starts(a)) || b.score + starts(b) - (a.score + starts(a)) || a.label.length - b.label.length || a.offer.localeCompare(b.offer))
+    .sort((a, b) => codeOnly(a.label) - codeOnly(b.label) || (full !== q && starts(b) - starts(a)) || b.score + starts(b) - (a.score + starts(a)) || a.label.length - b.label.length || a.offer.localeCompare(b.offer))
     .slice(0, limit)
     .map(({ score, ...pin }) => pin);
 }
