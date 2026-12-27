@@ -9,10 +9,12 @@ use crate::jsmath::hypot;
 use rustc_hash::FxHashMap;
 
 /// A coarse outline's simplifying: within tol (degrees), and a line under min both ways
-/// its ends alone. (themed.rs's huge shapes', #905.)
+/// its ends alone. (themed.rs's huge shapes', #905.) joints: its parts' ends kept (#1232),
+/// for a waterway's: its member ways, rivers too, still meet it there.
 pub struct Overview {
     pub tol: f64,
     pub min: f64,
+    pub joints: bool,
 }
 
 /// A point on the grid 16 cells a side (~10 m), for an overview's points but its ends.
@@ -20,14 +22,6 @@ fn coarse(p: Pt) -> Pt {
     let (x, y) = cell(&p);
     let k = |v: i64| 16 * crate::jsmath::round(v as f64 / 16.0) as i64;
     from_cell(k(x), k(y))
-}
-
-pub fn simplify(pts: &[Pt], tol: f64) -> Vec<Pt> {
-    if pts.len() < 3 {
-        return pts.to_vec();
-    }
-    let keep = kept(pts, tol, |_| false);
-    (0..pts.len()).filter(|&k| keep[k]).map(|k| pts[k]).collect()
 }
 
 /// Which of a line's points simplify (Douglas-Peucker, within tol degrees) keeps: its ends,
@@ -115,11 +109,20 @@ pub fn overview(g: &Geom, o: &Overview) -> Option<Geom> {
     // (small: a ring smaller than tol, a dot, kept whole: only when every ring of the shape is
     // one, so that it has an outline still. Else dropped, #950: a forest's thousand holes, a
     // country's islets, under a pixel wherever the outline is drawn.)
-    let line = |pts: &[Pt], ring: bool, small: bool| -> Option<Vec<Pt>> {
-        let sp = simplify(pts, o.tol);
+    // (joints: its member ways' ends, #1232: kept, and on the fine grid, as its ends are, so
+    // that a way of its name, which ends there too, still meets it there.)
+    let key = |p: &Pt| (p[0].to_bits(), p[1].to_bits());
+    let no_joints = rustc_hash::FxHashSet::default();
+    let line = |pts: &[Pt], ring: bool, small: bool, joints: &rustc_hash::FxHashSet<(u64, u64)>| -> Option<Vec<Pt>> {
+        let sp: Vec<Pt> = if pts.len() < 3 {
+            pts.to_vec()
+        } else {
+            let keep = kept(pts, o.tol, |k| joints.contains(&key(&pts[k])));
+            (0..pts.len()).filter(|&k| keep[k]).map(|k| pts[k]).collect()
+        };
         let mut out: Vec<Pt> = Vec::new();
         for (i, &[x, y]) in sp.iter().enumerate() {
-            let end = i == 0 || i == sp.len() - 1;
+            let end = i == 0 || i == sp.len() - 1 || joints.contains(&key(&[x, y]));
             let p = if end { grid([x, y]) } else { coarse([x, y]) };
             if out.last().map_or(true, |l| l[0] != p[0] || l[1] != p[1]) {
                 out.push(p);
@@ -135,12 +138,15 @@ pub fn overview(g: &Geom, o: &Overview) -> Option<Geom> {
         if full.len() >= 4 { Some(full) } else { None }
     };
     let rings = |rs: &Vec<Vec<Pt>>, small: bool| -> Option<Vec<Vec<Pt>>> {
-        let out: Vec<Option<Vec<Pt>>> = rs.iter().map(|r| line(r, true, small)).collect();
+        let out: Vec<Option<Vec<Pt>>> = rs.iter().map(|r| line(r, true, small, &no_joints)).collect();
         if out[0].is_some() { Some(out.into_iter().flatten().collect()) } else { None }
     };
     match g {
-        Geom::LineString(c) => Some(Geom::LineString(line(c, false, false).unwrap())),
-        Geom::MultiLineString(ls) => Some(Geom::MultiLineString(chains(ls).iter().map(|l| line(l, false, false).unwrap()).collect())),
+        Geom::LineString(c) => Some(Geom::LineString(line(c, false, false, &no_joints).unwrap())),
+        Geom::MultiLineString(ls) => {
+            let joints: rustc_hash::FxHashSet<(u64, u64)> = if o.joints { ls.iter().filter(|l| !l.is_empty()).flat_map(|l| [key(&l[0]), key(&l[l.len() - 1])]).collect() } else { Default::default() };
+            Some(Geom::MultiLineString(chains(ls).iter().map(|l| line(l, false, false, &joints).unwrap()).collect()))
+        }
         Geom::Polygon(rs) => rings(rs, false).or_else(|| rings(rs, true)).map(Geom::Polygon),
         Geom::MultiPolygon(ps) => {
             let mut kept: Vec<Vec<Vec<Pt>>> = ps.iter().filter_map(|p| rings(p, false)).collect();
@@ -252,7 +258,7 @@ mod overview_tests {
     }
     #[test]
     fn rings_smaller_than_its_error_dropped_but_a_shape_keeps_one() {
-        let o = Overview { tol: 0.0026, min: 0.0 };
+        let o = Overview { tol: 0.0026, min: 0.0, joints: false };
         // A lake, 0.2° across, with a 10 m hole and a 1 km one; and a 10 m islet beside it.
         let lake = vec![ring(0.0, 0.0, 0.1, 400), ring(0.02, 0.0, 0.00005, 12), ring(-0.02, 0.0, 0.005, 40)];
         let g = Geom::MultiPolygon(vec![lake.clone(), vec![ring(0.3, 0.0, 0.00005, 12)]]);
@@ -260,5 +266,23 @@ mod overview_tests {
         // A shape every ring of which is small: its ring kept whole, as before, so it has an outline.
         let tiny = Geom::Polygon(vec![ring(0.0, 0.0, 0.00005, 12)]);
         assert_eq!(rings(&overview(&tiny, &o).unwrap()), vec![1]);
+    }
+    #[test]
+    fn a_routes_member_ways_still_meet_it_where_they_end() {
+        // A river of two member ways, each a gentle wiggle of 200 points, meeting off the coarse
+        // grid: the point where they meet kept, exactly, so its ways still meet the outline (#1232).
+        let o = Overview { tol: 0.0026, min: 0.0, joints: true };
+        let wiggle = |x0: f64| -> Vec<[f64; 2]> { (0..200).map(|i| { let x = x0 + i as f64 * 0.001; [x, 45.0 + 0.0001 * (x * 900.0).sin()] }).collect() };
+        let (a, mut b) = (wiggle(1.0), wiggle(1.199));
+        b[0] = a[199];
+        let joint = crate::geometry::grid(a[199]);
+        let Some(Geom::MultiLineString(ls)) = overview(&Geom::MultiLineString(vec![a, b]), &o) else { panic!() };
+        assert_eq!(ls.len(), 1, "one run");
+        assert!(ls[0].len() < 10, "simplified: {} points", ls[0].len());
+        assert!(ls[0].contains(&joint), "the joint kept");
+        // A route's (no joints): its member ways aren't of its layer.
+        let o = Overview { joints: false, ..o };
+        let Some(Geom::MultiLineString(ls)) = overview(&Geom::MultiLineString(vec![wiggle(1.0), { let mut b = wiggle(1.199); b[0] = wiggle(1.0)[199]; b }]), &o) else { panic!() };
+        assert!(!ls[0].contains(&joint), "not kept");
     }
 }
