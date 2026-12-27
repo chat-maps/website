@@ -32,6 +32,11 @@
 #             shared staying shared (#933, goblin-rs shared.rs; default 0.6; 0: as mapped).
 #             Its list of points, sidecar/simplified.bin, is a guessed 5 GB for the planet,
 #             and its scratch file 10-30 GB.
+#   SPLIT_M2  the by-kind copy's areas of up to this many square metres in blocks of their own,
+#             so a map of a country's lakes can leave them out (#1242; default 10000, 1 ha;
+#             0: with the others).
+#   AREA_TWINS  1 (the default): the copy's blocks of areas have coarse twins too, as its
+#             lines' do; 0: not.
 #   DICTS     the packs' dictionaries (#931, goblin-rs dicts.rs): a set's name on
 #             files.furfle.com/site/goblin (default dicts-20261224a), a folder's path, or
 #             none. A new set is made with tools/goblin/dictsample.mjs, seldom: every
@@ -310,7 +315,7 @@ if ! has kinds 3; then
   fi
   # The by-kind copy (#333), from the sidecar, beside the packs (and listed in their
   # index): before tiles.bin, as it reads the index's tiles.
-  to "$WORK/kinds.log" step kinds env QRANK="$qrank" "$B" kinds "$WORK/sidecar" "$WORK/themed"
+  to "$WORK/kinds.log" step kinds env QRANK="$qrank" SPLIT_M2="${SPLIT_M2:-10000}" AREA_TWINS="${AREA_TWINS:-1}" "$B" kinds "$WORK/sidecar" "$WORK/themed"
 fi
 # (DROP_SIDECAR=1: the copy was its last reader, the name index reading the boundaries
 # from themed's file, #666. Without that file, it's dropped after the name index, below.)
