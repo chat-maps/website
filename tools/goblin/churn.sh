@@ -17,6 +17,9 @@
 # crosses those lines sooner, the planet seldomer but at a far higher price.
 # Nothing is uploaded.
 set -euo pipefail
+# (No edits table, unless asked for: each build would download its 2.8 GB, and its region's GOB
+# may be older than any, #1171.)
+export EDITS=${EDITS:-none}
 
 REPO=$(cd "$(dirname "$0")/../.." && pwd)
 REGION=${REGION:-waterloo}
