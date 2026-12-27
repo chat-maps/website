@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-//! A result's rows, printed as they come (#1219): CSV, TSV, JSON, or a table lined up (#1215).
+//! A result's rows, printed as they come (#1219): CSV, TSV, JSON, a table lined up (#1215), or
+//! extended, a line a column (#1334).
 //! GeoJSON's all at once, once it's known which column has the shapes.
 use crate::{Answer, Res, Rows};
 use rusqlite::types::Value;
 use std::io::Write;
 use std::time::{Duration, Instant};
-use unicode_width::UnicodeWidthStr;
+use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Format { Csv, Tsv, Json, Geojson, Table }
+pub enum Format { Csv, Tsv, Json, Geojson, Table, Extended }
 impl Format {
     pub fn of(s: &str) -> Res<Format> {
         Ok(match s {
@@ -17,7 +18,8 @@ impl Format {
             "json" => Format::Json,
             "geojson" => Format::Geojson,
             "table" => Format::Table,
-            f => return Err(format!("--format: table, csv, tsv, json or geojson, not {f}")),
+            "extended" => Format::Extended,
+            f => return Err(format!("--format: table, extended, csv, tsv, json or geojson, not {f}")),
         })
     }
 }
@@ -30,9 +32,16 @@ const GAP: usize = 2;
 /// What's printed waits no longer than this for more.
 const WAIT: Duration = Duration::from_millis(100);
 
-/// How much of a value a table this wide could show, in letters (some take no width).
-pub fn shows(wide: usize) -> usize {
-    4 * (wide + LEAST)
+/// The most lines of a value that extended output shows on a terminal.
+const LINES: usize = 4;
+
+/// How much of a value a terminal this wide could show, in letters (some take no width). None: all of it.
+pub fn shows(format: Format, wide: Option<usize>) -> Option<usize> {
+    match format {
+        Format::Table => wide.map(|w| 4 * (w + LEAST)),
+        Format::Extended => wide.map(|w| 4 * LINES * (w + LEAST)),
+        _ => None,
+    }
 }
 
 pub struct Printer<W: Write> {
@@ -62,10 +71,11 @@ impl<W: Write> Rows for Printer<W> {
     fn row(&mut self, mut r: Vec<Value>) -> bool {
         self.rows += 1;
         // (No more of a value than could be shown: a country's shape is megabytes.)
-        if let (Format::Table, Some(wide)) = (self.format, self.wide) {
+        // (Extended: once it's known whether it's tags.)
+        if let (Format::Table, Some(most)) = (self.format, shows(self.format, self.wide)) {
             for v in &mut r {
                 if let Value::Text(s) = v {
-                    if let Some((at, _)) = s.char_indices().nth(shows(wide)) {
+                    if let Some((at, _)) = s.char_indices().nth(most) {
                         *s = s[..at].into();
                     }
                 }
@@ -142,6 +152,7 @@ impl<W: Write> Printer<W> {
             Format::Tsv => tsv(r),
             Format::Json => json(&self.columns, r),
             Format::Geojson => String::new(),
+            Format::Extended => self.extended(r),
             Format::Table => {
                 let mut out = String::new();
                 for (v, &(wide, number)) in r.iter().zip(self.cols.iter().flatten()) {
@@ -165,6 +176,33 @@ impl<W: Write> Printer<W> {
                 out + "\n"
             }
         }
+    }
+    /// A row, a line a column: its name, and its value over a few lines if it's long; tags one a line.
+    fn extended(&mut self, r: &[Value]) -> String {
+        // (Names, of expressions, may be long: no more than half the terminal.)
+        let names: Vec<String> = self.columns.iter().map(|c| plain(&Value::Text(c.clone()))).collect();
+        let most = self.wide.map_or(usize::MAX, |w| (w / 2).max(LEAST));
+        let left = names.iter().map(|n| n.width()).max().unwrap_or(0).min(most);
+        let wide = self.wide.map(|w| w.saturating_sub(left + 3).max(LEAST));
+        let letters = shows(self.format, self.wide);
+        let title = format!("─[ {} ]", self.rows);
+        let mut out = title.clone() + &"─".repeat(self.wide.unwrap_or(left + 3 + LEAST).saturating_sub(title.width())) + "\n";
+        for (name, v) in names.iter().zip(r) {
+            let mut lines = Vec::new();
+            match tags(v) {
+                Some(l) => for (k, v) in l {
+                    self.cut |= folded(&mut lines, &format!("{k}={v}"), wide, letters, "  ");
+                },
+                None => self.cut |= folded(&mut lines, &shown(v), wide, letters, ""),
+            }
+            let (name, n) = if name.width() > left { short(name, left) } else { (name.clone(), name.width()) };
+            for (i, l) in lines.iter().enumerate() {
+                let name = if i == 0 { name.clone() + &" ".repeat(left - n) } else { " ".repeat(left) };
+                out += format!("{name} │ {l}").trim_end_matches(' ');
+                out.push('\n');
+            }
+        }
+        out
     }
     /// A table's columns' widths, by the rows it has so far, and those rows.
     fn measured(&mut self) {
@@ -191,6 +229,67 @@ impl<W: Write> Printer<W> {
     }
 }
 
+/// A feature's tags, in their order, if that's what a value is: a JSON object of only texts.
+fn tags(v: &Value) -> Option<Vec<(String, String)>> {
+    struct Texts(Vec<(String, String)>);
+    impl<'de> serde::Deserialize<'de> for Texts {
+        fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+            struct Each;
+            impl<'de> serde::de::Visitor<'de> for Each {
+                type Value = Texts;
+                fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+                    f.write_str("texts by name")
+                }
+                fn visit_map<A: serde::de::MapAccess<'de>>(self, mut m: A) -> Result<Texts, A::Error> {
+                    let mut l = Vec::new();
+                    while let Some(e) = m.next_entry()? {
+                        l.push(e);
+                    }
+                    Ok(Texts(l))
+                }
+            }
+            // (A shape's no further than its coordinates.)
+            d.deserialize_map(Each)
+        }
+    }
+    match v {
+        Value::Text(s) if s.starts_with('{') => serde_json::from_str::<Texts>(s).ok().map(|t| t.0).filter(|l| !l.is_empty()),
+        _ => None,
+    }
+}
+/// A value over as many lines this wide as it needs, or the most there may be, with a … after:
+/// whether it was cut so. `after`: before each line but its first.
+fn folded(to: &mut Vec<String>, s: &str, wide: Option<usize>, letters: Option<usize>, after: &str) -> bool {
+    let end = letters.and_then(|n| s.char_indices().nth(n)).map(|(at, _)| at);
+    let s = plain(&Value::Text(s[..end.unwrap_or(s.len())].into()));
+    let Some(wide) = wide else {
+        to.push(s);
+        return false;
+    };
+    let (first, mut line, mut n) = (to.len(), String::new(), 0);
+    let mut cut = end.is_some();
+    for c in s.chars() {
+        let w = c.width().unwrap_or(0);
+        if n + w > wide {
+            if to.len() - first + 1 == LINES {
+                cut = true;
+                break;
+            }
+            to.push(std::mem::replace(&mut line, after.into()));
+            n = after.width();
+        }
+        line.push(c);
+        n += w;
+    }
+    if cut {
+        while line.width() + 1 > wide {
+            line.pop();
+        }
+        line.push('…');
+    }
+    to.push(line);
+    cut
+}
 /// A value in a table: on one line, and with nothing a terminal would act on.
 fn plain(v: &Value) -> String {
     let s = shown(v);
@@ -355,6 +454,40 @@ mod tests {
         assert!(cut && s.lines().count() == MEASURED + 7 && s.ends_with("a…\n"));
         assert_eq!(printed(Format::Table, Some(40), &["x"], vec![]).0, "x\n─\n");
         assert_eq!(printed(Format::Table, None, &[], vec![]).0, "");
+    }
+    #[test]
+    fn extended_is_a_line_a_column() {
+        let point = "{\"type\":\"Point\",\"coordinates\":[1,2]}";
+        let rows = || vec![
+            vec![t("東京\n\u{1b}[31m"), t("{\"type\":\"route\",\"b\":\"x \\\"y\\\"\",\"a\":\"1\\n2\"}"), t(point), Value::Null],
+            vec![Value::Real(0.5), t("{}"), t("{\"a\":1}"), t("{no")],
+        ];
+        let cols = ["name", "tags", "geom", "x"];
+        let (s, cut) = printed(Format::Extended, None, &cols, rows());
+        assert_eq!(s, format!("─[ 1 ]─────────────\nname │ 東京  [31m\ntags │ type=route\n     │ b=x \"y\"\n     │ a=1 2\ngeom │ {point}\nx    │\n─[ 2 ]─────────────\nname │ 0.5\ntags │ {{}}\ngeom │ {{\"a\":1}}\nx    │ {{no\n"));
+        assert!(!cut);
+        assert_eq!(printed(Format::Extended, None, &cols, vec![]).0, "");
+        assert_eq!(printed(Format::Extended, None, &[], vec![]).0, "");
+    }
+    #[test]
+    fn extended_folds_what_is_long() {
+        // (A terminal of 21: 16 for a value, after "x  │ ".)
+        let of = |v: &str| printed(Format::Extended, Some(21), &["x", "yy"], vec![vec![t(v), t("z")]]);
+        let title = format!("─[ 1 ]{}\n", "─".repeat(15));
+        assert_eq!(of(&"a".repeat(16)), (format!("{title}x  │ {}\nyy │ z\n", "a".repeat(16)), false));
+        assert_eq!(of(&"a".repeat(18)), (format!("{title}x  │ {}\n   │ aa\nyy │ z\n", "a".repeat(16)), false));
+        // (All four lines full, and one letter more.)
+        assert!(!of(&"a".repeat(64)).1);
+        for v in ["a".repeat(65), "é".repeat(1 << 20), "東".repeat(500), "e\u{301}".repeat(5000)] {
+            let (s, cut) = of(&v);
+            assert!(cut && s.lines().count() == 6 && s.lines().all(|l| l.width() <= 21) && s.contains("…\nyy"), "{s}");
+        }
+        // Tags are all there, each folded by itself.
+        let (s, cut) = of(&format!("{{\"k\":\"{}\",{}}}", "v".repeat(20), (0..50).map(|i| format!("\"n{i}\":\"1\"")).collect::<Vec<_>>().join(",")));
+        assert!(!cut && s.starts_with(&format!("{title}x  │ k={}\n   │   {}\n   │ n0=1\n", "v".repeat(14), "v".repeat(6))) && s.contains("n49=1"), "{s}");
+        // A name's no more than half of it.
+        let (s, cut) = printed(Format::Extended, Some(40), &[&"n".repeat(99)], vec![vec![t("z")]]);
+        assert!(!cut && s.ends_with(&format!("\n{}… │ z\n", "n".repeat(19))), "{s}");
     }
     #[test]
     fn a_line_a_row() {
