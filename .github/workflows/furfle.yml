@@ -71,8 +71,15 @@ jobs:
           node-version: 22
       - name: Rust
         run: command -v cargo || { curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal; echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"; }
+      # (On Linux, static, with musl: runs on any Linux, not only those with GitHub's glibc or newer.)
+      - name: musl
+        if: startsWith(matrix.for, 'linux-')
+        run: sudo apt-get install -y -q musl-tools && rustup target add "$(uname -m)-unknown-linux-musl"
       - name: Build
-        run: cargo build --release --locked && cp target/release/furfle "furfle-${{ matrix.for }}" && ls -l "furfle-${{ matrix.for }}"
+        run: |
+          if [[ "${{ matrix.for }}" == linux-* ]]; then t="$(uname -m)-unknown-linux-musl"; cargo build --release --locked --target "$t"; out="target/$t/release/furfle"; else cargo build --release --locked; out=target/release/furfle; fi
+          cp "$out" "furfle-${{ matrix.for }}" && ls -l "furfle-${{ matrix.for }}" && file "furfle-${{ matrix.for }}"
+          if [[ "${{ matrix.for }}" == linux-* ]]; then file "furfle-${{ matrix.for }}" | grep -q "static"; fi
         working-directory: tools/furfle
       - name: Cuts, and the same answers from them as from the live planet
         run: node tools/furfle/check.mjs "tools/furfle/furfle-${{ matrix.for }}"
