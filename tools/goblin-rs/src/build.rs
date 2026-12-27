@@ -1594,12 +1594,14 @@ const TYPES: [char; 3] = ['n', 'w', 'r'];
 
 
 /// One tile's records (recbin's), where in the bytes they start, and how many.
-pub fn tile_records(ctx: &Ctx, stats: &Stats, tip: u32, clean: &dyn Fn(&crate::tile::Tags) -> Option<Tags>) -> (Vec<u8>, usize, usize) {
+/// (And where its waterway ways end, as lossy::end_key: the sidecar's waterway-ends.bin, #1232.)
+pub fn tile_records(ctx: &Ctx, stats: &Stats, tip: u32, clean: &dyn Fn(&crate::tile::Tags) -> Option<Tags>) -> (Vec<u8>, usize, usize, Vec<u64>) {
     let tile = ctx.load(tip).expect("a build tile");
     // (Room first for the magic and the count, written once it's known: no second copy.)
     const HEAD: usize = 4 + 10;
     let mut body: Vec<u8> = vec![0; HEAD];
     let mut count = 0;
+    let mut ends: Vec<u64> = Vec::new();
     for i in 0..tile.count() {
         let Some(raw) = tile.tags(i, &ctx.strings) else { continue };
         let Some(tags) = clean(&raw) else { continue };
@@ -1728,6 +1730,17 @@ pub fn tile_records(ctx: &Ctx, stats: &Stats, tip: u32, clean: &dyn Fn(&crate::t
             rec.set("pa");
         }
         stats.features.fetch_add(1, Ordering::Relaxed);
+        if rec.t == 'w' && get(&rec.tags, "waterway").is_some() {
+            let lines: Vec<&Vec<[f64; 2]>> = match rec.g.as_deref() {
+                Some(Geom::LineString(c)) => vec![c],
+                Some(Geom::MultiLineString(ls)) => ls.iter().collect(),
+                _ => Vec::new(),
+            };
+            for l in lines.into_iter().filter(|l| !l.is_empty()) {
+                ends.push(crate::lossy::end_key(&l[0]));
+                ends.push(crate::lossy::end_key(&l[l.len() - 1]));
+            }
+        }
         rec.write_bin(&mut body);
         count += 1;
     }
@@ -1735,7 +1748,7 @@ pub fn tile_records(ctx: &Ctx, stats: &Stats, tip: u32, clean: &dyn Fn(&crate::t
     recbin::uv(&mut head, count as u64);
     let from = HEAD - head.len();
     body[from..HEAD].copy_from_slice(&head);
-    (body, from, count)
+    (body, from, count, ends)
 }
 
 #[cfg(test)]

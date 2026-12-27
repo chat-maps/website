@@ -189,6 +189,10 @@ enum Held {
 /// The covers (covers_of), by theme, then by a key's place in COPY_KEYS. Set once, in run; none
 /// before, or from a themed before #752.
 static HELD: std::sync::OnceLock<[Vec<Held>; 7]> = std::sync::OnceLock::new();
+/// Where every waterway way ends (themed.rs waterway_ends, #1232): a waterway's twin keeps its
+/// points there, so that a tributary, or a side channel, that ends on it still meets it.
+static WATER_ENDS: std::sync::OnceLock<crate::lossy::Ends> = std::sync::OnceLock::new();
+static NO_ENDS: LazyLock<crate::lossy::Ends> = LazyLock::new(Default::default);
 fn held_of(covers: &[Vec<String>; 7]) -> [Vec<Held>; 7] {
     std::array::from_fn(|th| {
         COPY_KEYS.iter().map(|k| {
@@ -1390,7 +1394,8 @@ impl Blocker<'_> {
         for (c, e) in self.lists.par_iter().map(|list| (cell_of(list), line_ends(&records_of(list)))).collect::<Vec<_>>() {
             ends.entry(c).or_default().extend(e);
         }
-        self.lists.into_par_iter().map(|list| { let e = &ends[&cell_of(&list)]; made(list, keys, cap, tags, e) }).collect()
+        let water = WATER_ENDS.get().unwrap_or(&NO_ENDS);
+        self.lists.into_par_iter().map(|list| { let e = &ends[&cell_of(&list)]; made(list, keys, cap, tags, e, water) }).collect()
     }
 }
 /// A block's tags for the tag index: (key, value's hash, records) each. Of its records'
@@ -1471,7 +1476,7 @@ fn twin_lines(g: &Geom) -> Vec<&Vec<crate::geometry::Pt>> {
         _ => Vec::new(),
     }
 }
-fn made(list: Vec<Line>, keys: Option<&HashSet<String>>, cap_block: usize, tags: bool, ends: &FxHashSet<(u64, u64)>) -> Made {
+fn made(list: Vec<Line>, keys: Option<&HashSet<String>>, cap_block: usize, tags: bool, ends: &FxHashSet<(u64, u64)>, water: &crate::lossy::Ends) -> Made {
     let bx = box_of(list.iter().map(|x| &x.bx));
     let mut big: Vec<Value> = list.iter().flat_map(|x| x.big.iter().cloned()).collect();
     outline_steps(&mut big);
@@ -1486,7 +1491,7 @@ fn made(list: Vec<Line>, keys: Option<&HashSet<String>>, cap_block: usize, tags:
     // (Whole tag sets, #738: key sets were smaller for a quarter of the blocks, by little.)
     let bytes = crate::pack::pack_with(&encode(&refs), crate::dicts::of("kinds"));
     // (Its twin with coarse lines, where that's worth reading in its place: a quarter smaller.)
-    let coarse = coarse_twin(&recs, crate::themed::coarse_tol(), ends)
+    let coarse = coarse_twin(&recs, crate::themed::coarse_tol(), ends, water)
         .map(|c| crate::pack::pack_with(&encode(&c.iter().collect::<Vec<_>>()), crate::dicts::of("kinds")))
         .filter(|c| c.len() * 4 <= bytes.len() * 3)
         .unwrap_or_default();
@@ -1513,7 +1518,8 @@ fn made(list: Vec<Line>, keys: Option<&HashSet<String>>, cap_block: usize, tags:
 /// and where any line of its cell ends (`ends`, Blocker finish), so lines that met still meet
 /// (js/map/core/joined.js). One made simpler gets "@length", its whole length (themed.rs
 /// size_tag, #948). None: no line made simpler.
-fn coarse_twin(recs: &[Rec], tol: f64, ends: &FxHashSet<(u64, u64)>) -> Option<Vec<Rec>> {
+/// (water: where waterway ways end, kept on a waterway's lines, a way's or a relation's.)
+fn coarse_twin(recs: &[Rec], tol: f64, ends: &FxHashSet<(u64, u64)>, water: &crate::lossy::Ends) -> Option<Vec<Rec>> {
     let lines = twin_lines;
     let bits = point_key;
     // (Points on two or more records' lines, the block's: its own once.)
@@ -1546,7 +1552,8 @@ fn coarse_twin(recs: &[Rec], tol: f64, ends: &FxHashSet<(u64, u64)>) -> Option<V
         };
         // (A junction's index is its point's in the first line: kept, and counted again.)
         let junction: FxHashSet<u32> = r.j.iter().flatten().map(|&(k, _)| k).collect();
-        let keep_of = |l: &Vec<crate::geometry::Pt>, first: bool| crate::lossy::kept(l, tol, |k| shared.contains(&bits(&l[k])) || ends.contains(&bits(&l[k])) || (first && junction.contains(&(k as u32))));
+        let waterway = r.tags.iter().any(|(k, v)| k == "waterway" || (k == "type" && v == "waterway"));
+        let keep_of = |l: &Vec<crate::geometry::Pt>, first: bool| crate::lossy::kept(l, tol, |k| shared.contains(&bits(&l[k])) || ends.contains(&bits(&l[k])) || (first && junction.contains(&(k as u32))) || (waterway && water.contains(&l[k])));
         let pick = |l: &Vec<crate::geometry::Pt>, keep: &[bool]| -> Vec<crate::geometry::Pt> { l.iter().zip(keep).filter(|(_, &k)| k).map(|(p, _)| *p).collect() };
         let (new, first_keep) = match (one, many) {
             (Some(l), _) => {
@@ -1794,6 +1801,7 @@ pub fn run(src: &str, dir: &str) {
     p.done();
     let src_index = read_index(src);
     let ext = src_index["tileExt"].as_str().unwrap_or("json.gz").to_string();
+    let _ = WATER_ENDS.set(crate::themed::waterway_ends_of(src));
     // (Its parts, as written or listed: js/goblin/parts.js.)
     let parts: Vec<(String, u64)> = match (index["parts"].as_array(), index["pack"].as_str()) {
         (Some(ps), _) => ps.iter().enumerate().map(|(i, p)| match p.as_u64() {
@@ -2626,7 +2634,7 @@ mod twin_tests {
     fn a_wiggly_line_keeps_its_ends_and_says_its_whole_length() {
         let a = way(1, wiggly(), None);
         let whole = geometry_length(a.g.as_ref().unwrap());
-        let twin = coarse_twin(&[a], 2.6e-3, &Default::default()).expect("made simpler");
+        let twin = coarse_twin(&[a], 2.6e-3, &Default::default(), &Default::default()).expect("made simpler");
         let l = line(&twin[0]);
         assert!(l.len() < 5, "{} points", l.len());
         assert_eq!((l[0], l[l.len() - 1]), ([0.0, 0.0], [0.1, 0.0]));
@@ -2639,7 +2647,7 @@ mod twin_tests {
         // (A tributary from the river's 51st point; the river's junction at its 31st.)
         let a = way(1, pts.clone(), Some(vec![(0, 7), (30, 8), (100, 9)]));
         let b = way(2, vec![pts[50], [0.05, 0.05]], None);
-        let twin = coarse_twin(&[a, b], 2.6e-3, &Default::default()).unwrap();
+        let twin = coarse_twin(&[a, b], 2.6e-3, &Default::default(), &Default::default()).unwrap();
         let l = line(&twin[0]);
         assert!(l.contains(&pts[50]) && l.contains(&pts[30]));
         let j = twin[0].j.as_ref().unwrap();
@@ -2650,15 +2658,27 @@ mod twin_tests {
     }
     #[test]
     fn a_block_with_nothing_to_simplify_has_no_twin() {
-        assert!(coarse_twin(&[way(1, vec![[0.0, 0.0], [1.0, 1.0]], None)], 2.6e-3, &Default::default()).is_none());
+        assert!(coarse_twin(&[way(1, vec![[0.0, 0.0], [1.0, 1.0]], None)], 2.6e-3, &Default::default(), &Default::default()).is_none());
     }
     #[test]
     fn a_point_where_a_line_of_another_block_ends_stays() {
         let pts = wiggly();
         let ends = super::line_ends(&[way(2, vec![[0.05, 0.05], pts[70]], None)]);
-        let l = line(&coarse_twin(&[way(1, pts.clone(), None)], 2.6e-3, &ends).unwrap()[0]).clone();
+        let l = line(&coarse_twin(&[way(1, pts.clone(), None)], 2.6e-3, &ends, &Default::default()).unwrap()[0]).clone();
         assert!(l.contains(&pts[70]));
         assert!(l.len() < 6, "{} points", l.len());
+    }
+    #[test]
+    fn a_waterways_point_where_any_waterway_ends_stays() {
+        // (#1232: a tributary in another cell, its end on the river's 40th point.)
+        let pts = wiggly();
+        let water = crate::lossy::Ends::new(vec![crate::lossy::end_key(&pts[40])]);
+        let l = line(&coarse_twin(&[way(1, pts.clone(), None)], 2.6e-3, &Default::default(), &water).unwrap()[0]).clone();
+        assert!(l.contains(&pts[40]) && l.len() < 6, "{} points", l.len());
+        // (A road's line: not.)
+        let mut road = way(1, pts.clone(), None);
+        road.tags = vec![("highway".into(), "residential".into())];
+        assert!(!line(&coarse_twin(&[road], 2.6e-3, &Default::default(), &water).unwrap()[0]).contains(&pts[40]));
     }
 }
 
