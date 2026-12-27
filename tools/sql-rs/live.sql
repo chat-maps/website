@@ -145,3 +145,13 @@ select osm from pois where tags ->> 'route' = 'bus' and has_tag(tags, 'network=T
 select a.name, (select max(area(p.shape)) from pois p where p.tags ->> 'leisure' = 'park' and within(p.geom, a.shape)) as biggest from pois a where a.tags ->> 'boundary' = 'administrative' and has_tag(a.tags, 'admin_level=10') and within(a.geom, 'Kitchener')
 
 select osm from pois where tags ->> 'amenity' = 'cafe' and exists (select 1 from pois s where s.tags ->> 'highway' = 'bus_stop' and within(s.geom, around(pois.geom, 100))) and within(geom, 'Kitchener')
+
+with river as (select shape from pois where osm = 'r6885946') select d.osm, d.name, d.geom from pois d, river r where d.tags ->> 'waterway' in ('dam', 'weir') and dwithin(d.geom, r.shape, 100)
+
+select osm, name from pois where tags ->> 'man_made' in ('lighthouse', 'windmill', 'watermill') and within(geom, 'Denmark')
+
+select osm from pois where tags ->> 'natural' in ('geyser', 'fumarole', 'hot_spring')
+
+select osm, name, popularity from pois where tags ->> 'tourism' in ('museum', 'zoo', 'aquarium') and within(geom, 'Ontario') order by popularity desc limit 40
+
+select osm from pois where (tags ->> 'amenity' = 'cafe' or tags ->> 'shop' = 'bakery') and within(geom, 'Toronto')

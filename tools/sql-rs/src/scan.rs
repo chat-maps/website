@@ -258,7 +258,7 @@ impl Reader {
         let s = &*self;
         let raws = d.parts_of(tiles, &s.tags, &s.area)?;
         let judges: Vec<Judge> = tiles.par_iter().map(|t| Judge::new(&s.area, &s.points, &t.bbox)).collect();
-        let mut parts: Vec<Part> = raws.into_par_iter().map(|(i, bigs, raw, src)| s.read(e, &judges[i], bigs, raw, src)).collect::<Res<_>>()?;
+        let mut parts: Vec<Part> = raws.into_par_iter().map(|(i, bigs, raw, src, _)| s.read(e, &judges[i], bigs, raw, src)).collect::<Res<_>>()?;
         s.once(&mut parts);
         self.next += tiles.len();
         self.most = (self.most * 2).min(4 * rayon::current_num_threads()).max(8);

@@ -112,22 +112,22 @@ impl Few {
                     refs.push(r);
                 }
                 if refs[0].level > 0 {
-                    let under = d.refs_under(&refs.iter().collect::<Vec<_>>(), &w.tags, &w.kinds, &self.area)?;
+                    let under = d.refs_under(&[(refs.iter().collect(), &w.tags, &w.kinds)], &self.area)?.remove(0);
                     // (Those all in the place first: what's at its edge may be none of its.)
-                    let mut under: Vec<Ref> = d.dated(under.into_iter().flatten().collect(), &self.dates)?;
+                    let mut under: Vec<Ref> = d.dated(vec![under], &self.dates)?.remove(0);
                     under.sort_by_key(|r| !d.all_in(&self.area, &r.bbox));
                     under.into_iter().rev().for_each(|r| w.left.push_front(Left::Ref(r)));
                     return Ok(());
                 }
-                d.blocks_rows(&refs.iter().map(|r| ((r.at, r.len), &r.big)).collect::<Vec<_>>(), &w.tags, &self.area, &self.points)?
+                d.blocks_rows(&[(refs.iter().map(|r| ((r.at, r.len), &r.big)).collect(), &w.tags)], &self.area, &self.points)?.remove(0)
             }
             Left::Blocks(mut list) => {
                 let some: Vec<u64> = list.drain(..list.len().min(4 * n)).collect();
                 if !list.is_empty() {
                     w.left.push_front(Left::Blocks(list));
                 }
-                let at = d.dated_at(d.indexed(&some)?, &self.dates)?;
-                d.blocks_rows(&at.iter().map(|(s, b)| (*s, b)).collect::<Vec<_>>(), &w.tags, &self.area, &self.points)?
+                let at = d.dated_at(d.indexed(&[&some])?.remove(0), &self.dates)?;
+                d.blocks_rows(&[(at.iter().map(|(s, b)| (*s, b)).collect(), &w.tags)], &self.area, &self.points)?.remove(0)
             }
             Left::Tile(first) => {
                 let mut tiles = vec![*first];
@@ -135,7 +135,7 @@ impl Few {
                     let Some(Left::Tile(t)) = w.left.pop_front() else { unreachable!() };
                     tiles.push(*t);
                 }
-                d.parts_of(&tiles, &w.tags, &self.area)?.into_par_iter().map(|(_, bigs, raw, src)| rows_of(&raw, src, &w.tags, &bigs, &self.area.bbox, &self.points)).collect()
+                d.parts_of(&tiles, &w.tags, &self.area)?.into_par_iter().map(|(_, bigs, raw, src, _)| rows_of(&raw, src, &w.tags, &bigs, &self.area.bbox, &self.points)).collect()
             }
             Left::Whole => vec![d.query(&w.tags, Area { bbox: self.area.bbox, outline: self.area.outline.clone(), ring: false }, self.points, &self.dates)?],
         };
@@ -192,20 +192,23 @@ impl Few {
             if !blocks.is_empty() {
                 self.step *= 2;
             }
-            for (way, w) in self.ways.iter().enumerate() {
-                let of: Vec<&Ref> = dirs.iter().filter(|r| r.1 == way).map(|r| &r.2).collect();
-                if !of.is_empty() {
-                    let under: Vec<Ref> = d.refs_under(&of, &w.tags, &w.kinds, &self.area)?.into_iter().flatten().collect();
+            // (Those of all the ways, together.)
+            let of = |refs: &[(f64, usize, Ref)], way| (0..refs.len()).filter(|&i| refs[i].1 == way).collect::<Vec<_>>();
+            if !dirs.is_empty() {
+                let each: Vec<(Vec<&Ref>, &[Tag], &[u64])> = self.ways.iter().enumerate().map(|(way, w)| (of(&dirs, way).into_iter().map(|i| &dirs[i].2).collect(), &w.tags[..], &w.kinds[..])).collect();
+                for (way, under) in d.refs_under(&each, &self.area)?.into_iter().enumerate() {
                     self.refs.extend(rated(d, under, by, &self.dates)?.into_iter().map(|(most, r)| (most, way, r)));
                 }
+            }
+            if blocks.is_empty() {
+                continue;
+            }
+            let found = d.blocks_rows(&self.ways.iter().enumerate().map(|(way, w)| (of(&blocks, way).into_iter().map(|i| ((blocks[i].2.at, blocks[i].2.len), &blocks[i].2.big)).collect(), &w.tags[..])).collect::<Vec<_>>(), &self.area, &self.points)?;
+            if by == Some(By::Edited) || self.dates.is_some() {
+                d.edits.ready(&*d.host, &blocks.iter().map(|r| crate::lastedit::of_copy(r.2.at)).collect::<Vec<_>>())?;
+            }
+            for (way, got) in found.into_iter().enumerate() {
                 let of: Vec<_> = blocks.iter().filter(|r| r.1 == way).collect();
-                if of.is_empty() {
-                    continue;
-                }
-                let got = d.blocks_rows(&of.iter().map(|r| ((r.2.at, r.2.len), &r.2.big)).collect::<Vec<_>>(), &w.tags, &self.area, &self.points)?;
-                if by == Some(By::Edited) || self.dates.is_some() {
-                    d.edits.ready(&*d.host, &of.iter().map(|r| crate::lastedit::of_copy(r.2.at)).collect::<Vec<_>>())?;
-                }
                 // (A length not known yet: no more than its block's longest.)
                 for (at_most, row) in of.iter().zip(got).flat_map(|(r, rows)| rows.into_iter().map(|row| (r.0, row))) {
                     if self.fits(&row) && self.dated(d, &row)? && self.seen.insert((row.rec().t, row.rec().id)) {
@@ -230,7 +233,7 @@ fn rated(d: &Data, refs: Vec<Ref>, by: Option<By>, dates: &Option<Dates>) -> Res
     if by == Some(By::Edited) {
         return d.newest(refs, dates);
     }
-    Ok(d.dated(refs, dates)?.into_iter().map(|r| (most(&r, by), r)).collect())
+    Ok(d.dated(vec![refs], dates)?.remove(0).into_iter().map(|r| (most(&r, by), r)).collect())
 }
 fn most(r: &Ref, by: Option<By>) -> f64 {
     match by {

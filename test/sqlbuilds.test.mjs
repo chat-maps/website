@@ -4,6 +4,8 @@
 // with a tag, anywhere (tags.bin, #730).
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { once } from "node:events";
 import { openSql } from "../tools/sql/index.mjs";
 import { boxOf } from "../js/goblin/tilesbin.js";
 import { served } from "./goblin.helper.mjs";
@@ -157,6 +159,45 @@ test("a rare tag reads less than a common one, and neither a request a block (#7
   assert.ok(few.bytes < many.bytes / 2, `${few.bytes} of ${many.bytes} bytes`);
   // (400 of them, in blocks of 2 kB and parts of 300 bytes.)
   assert.ok(many.requests < 400, `${many.requests} requests`);
+});
+
+// (Each answer held back a little: what's asked for before the last one's sent is of its round.)
+test("an in's values are read together: no more rounds of requests than one value's (#1336)", async () => {
+  const log = [];
+  const slow = createServer(async (req, res) => {
+    const one = { from: performance.now() };
+    log.push(one);
+    const got = await fetch(build.url + req.url, { headers: req.headers.range ? { range: req.headers.range } : {} });
+    const body = Buffer.from(await got.arrayBuffer()), range = got.headers.get("content-range");
+    await new Promise((yes) => setTimeout(yes, 25));
+    one.to = performance.now();
+    res.writeHead(got.status, { "content-length": body.length, ...(range && { "content-range": range }) }).end(body);
+  }).listen(0);
+  await once(slow, "listening");
+  const url = `http://127.0.0.1:${slow.address().port}`;
+  const rounds = async (q) => {
+    const s = await openSql({ goblin: url, names: `${url}/names`, cache: 0 });
+    try {
+      log.length = 0;
+      const { rows } = await s.query(q, { budget: 100 });
+      let n = 0, end = 0;
+      for (const r of log) {
+        if (r.from >= end) n++;
+        end = Math.max(end, r.to);
+      }
+      return { n, ids: rows.flat().sort() };
+    } finally { await s.close(); }
+  };
+  const [w, so, e, n] = tiles[0].bbox, box = `lon between ${w} and ${e} and lat between ${so} and ${n}`;
+  const near = (tag) => `with a as (select geom from pois where osm in ('n1', 'n150', 'n299')) select b.osm from a join pois b on dwithin(a.geom, b.geom, 30000) where b.${tag}`;
+  try {
+    for (const q of [(tag) => `select osm from pois where ${tag}`, (tag) => `select osm from pois where ${tag} and ${box}`, (tag) => `select osm from pois where ${tag} order by popularity desc limit 1000`, near]) {
+      const one = await rounds(q("tags ->> 'amenity' = 'cafe'")), other = await rounds(q("tags ->> 'amenity' = 'toilets'"));
+      const both = await rounds(q("tags ->> 'amenity' in ('cafe', 'toilets')"));
+      assert.deepEqual(both.ids, [...one.ids, ...other.ids].sort());
+      assert.ok(one.ids.length && other.ids.length && both.n <= Math.max(one.n, other.n), `${both.n} rounds, ${one.n} and ${other.n} for each: ${q("…")}`);
+    }
+  } finally { slow.closeAllConnections(); slow.close(); }
 });
 
 test("one relation, way or node by its id reads its own block, not its tile", async () => {

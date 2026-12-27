@@ -165,3 +165,15 @@ select osm, name from pois
 
 -- differs: a new table, of the data itself (#1233)
 select * from meta
+
+select osm, name, shape from pois where tags ->> 'waterway' in ('dam', 'weir', 'river') and within(geom, 'Kitchener')
+
+select osm, name from pois where tags ->> 'amenity' in ('cafe', 'school', 'nothing_at_all', 'parking', 'bench', 'library') and within(geom, 'Waterloo')
+
+select osm, name from pois where (tags ->> 'amenity' = 'cafe' or tags ->> 'building' = 'school' or tags ->> 'brand' = 'Tim Hortons') and within(geom, 'Kitchener')
+
+select osm from pois where tags ->> 'boundary' in ('administrative', 'protected_area') and intersects(shape, 'Kitchener')
+
+select osm, name, popularity from pois where tags ->> 'amenity' in ('school', 'library', 'cafe') and within(geom, 'Kitchener') order by popularity desc, osm limit 30
+
+select a.osm, b.osm from pois a join pois b on dwithin(a.geom, b.geom, 200) where a.tags ->> 'amenity' = 'library' and within(a.geom, 'Kitchener') and b.tags ->> 'amenity' in ('cafe', 'bench', 'parking')
