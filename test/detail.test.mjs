@@ -2,7 +2,7 @@
 // A big layer's shapes, sent to the map with the detail the zoom can show (js/pages/detail.js).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { BIG, manyCorners, shapeAt, firstZoom, inDetail, sentDetail, moreDetail } from "../js/pages/detail.js";
+import { BIG, manyCorners, shapeAt, firstZoom, inDetail, sentDetail, moreDetail, addDetail } from "../js/pages/detail.js";
 
 const wobbly = (x, y, r, n = 2000) => Array.from({ length: n + 1 }, (_, i) => { const a = (2 * Math.PI * (i % n)) / n, k = r * (1 + 0.1 * Math.sin(a * 9) + 0.01 * Math.sin(a * 200)); return [x + k * Math.cos(a), y + k * Math.sin(a) * 0.64]; });
 const px = (zoom) => (512 * 2 ** zoom) / 360;
@@ -99,4 +99,16 @@ test("detail: a whole shape come in place of a coarse outline is sent when it's 
   assert.deepEqual(moreDetail(fc, sent, [9.9, 49.9, 10.1, 50.1], 7).map((u) => u.id), [35]);
   assert.deepEqual(inDetail(fc, zoom).features[35], first.features[35]);
   assert.deepEqual(moreDetail(fc, sent, [4.9, 46.9, 5.1, 47.1], 7).map((u) => u.id), [0]);
+});
+
+test("detail: a shape come that isn't where it was drawn is sent for a view of either (#1220); one added is as the first were", () => {
+  const fc = layer(), zoom = firstZoom(fc), sent = sentDetail((inDetail(fc, zoom), fc), zoom);
+  fc.features[35].geometry = { type: "Polygon", coordinates: [wobbly(5.5, 47, 0.1, 3000)] }; // (from 10, 50)
+  assert.deepEqual(moreDetail(fc, sent, [60, 60, 61, 61], 7), []);
+  assert.deepEqual(moreDetail(fc, sent, [9.9, 49.9, 10.1, 50.1], 7).map((u) => u.id), [35]);
+  assert.deepEqual(moreDetail(fc, sent, [9.9, 49.9, 10.1, 50.1], 7), []);
+  const n = fc.features.length;
+  fc.features.push({ ...fc.features[0], geometry: { type: "Polygon", coordinates: [wobbly(60, 60, 0.3, 3000)] } });
+  assert.deepEqual(addDetail(fc, sent), [inDetail(fc, zoom).features[n]]);
+  assert.deepEqual(moreDetail(fc, sent, [59.9, 59.9, 60.1, 60.1], 14).map((u) => [u.id, u.newGeometry]), [[n, fc.features[n].geometry]]);
 });

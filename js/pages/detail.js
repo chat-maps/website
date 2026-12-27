@@ -128,6 +128,14 @@ export function inDetail(fc, zoom) {
  *  detail it has, and how many corners. */
 export const sentDetail = (fc, zoom) => ({ zoom, shapes: fc.features.map((f) => f.geometry), at: fc.features.map(() => zoom), corners: fc.features.map((f) => (shaped(f.geometry) ? factsOf(factsOf(f.geometry).first.shape).corners : 0)) });
 
+/** A layer's features past those sent of it, now sent too: them, as inDetail has them. */
+export function addDetail(fc, sent) {
+  const from = sent.shapes.length, { features } = inDetail({ features: fc.features.slice(from) }, sent.zoom);
+  const more = sentDetail({ features: fc.features.slice(from) }, sent.zoom);
+  for (const k of ["shapes", "at", "corners"]) sent[k].push(...more[k]);
+  return features.map((f, i) => ({ ...f, id: from + i }));
+}
+
 /** The shapes to send again for a view [w, s, e, n] at a zoom: those in it, or half a view
  *  round it, whose detail isn't enough there (`sent`, brought up to date), as MapLibre's
  *  updateData takes them. */
@@ -141,13 +149,17 @@ export function moreDetail(fc, sent, [w, s, e, n], zoom) {
     if (!shaped(g)) return;
     // Its whole shape's come (js/map/core/coarse.js), in place of the outline sent.
     if (sent.shapes[id] !== g) {
-      factsOf(g).first = factsOf(sent.shapes[id]).first;
+      // (Where the old one's drawn counts as well as where this is: it's to go from there.)
+      const old = factsOf(sent.shapes[id]);
+      ((sent.drawn ??= [])[id] ??= []).push(old.box);
+      factsOf(g).first = old.first;
       sent.shapes[id] = g;
       sent.at[id] = -1;
     }
     if (sent.at[id] >= zoom) return;
-    const b = factsOf(g).box;
-    if (!boxes.some((v) => b[0] <= v[2] && b[2] >= v[0] && b[1] <= v[3] && b[3] >= v[1])) return;
+    const at = [factsOf(g).box, ...(sent.drawn?.[id] || [])];
+    if (!boxes.some((v) => at.some((b) => b[0] <= v[2] && b[2] >= v[0] && b[1] <= v[3] && b[3] >= v[1]))) return;
+    delete sent.drawn?.[id];
     const fresh = sent.at[id] === -1, shape = shapeAt(g, wanted), { corners } = factsOf(shape);
     sent.at[id] = wanted;
     // (No more corners than it has: it's all there.)
