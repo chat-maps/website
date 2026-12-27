@@ -160,3 +160,9 @@ test("best known (#1313): by popularity, the ones with none after by name; offer
   assert.deepEqual(popSorts(known(8, 20)), { sorts: [["pop", "best known"]], leads: true }, "40%: first");
   assert.equal(popSorts(known(7, 20)).leads, false, "35%");
 });
+
+test("an airport's code before its name (#1314), sorted by its name", () => {
+  const ap = (id, name, iata) => ({ type: "Feature", id, properties: { "@id": id, "@type": "node", aeroway: "aerodrome", name, ...(iata ? { iata } : {}) }, geometry: { type: "Point", coordinates: [-79 - id / 10, 43] } });
+  const s = layerSummary({ type: "FeatureCollection", features: [ap(1, "Toronto Pearson International Airport", "YYZ"), ap(2, "Brampton Airport"), ap(3, "Billy Bishop Toronto City Airport", "YTZ")] });
+  assert.deepEqual(sortItems(s.items, "name").map((i) => i.name), ["Billy Bishop Toronto City Airport", "Brampton Airport", "Toronto Pearson International Airport"].map((n) => ({ "Billy Bishop Toronto City Airport": "YTZ · ", "Toronto Pearson International Airport": "YYZ · " }[n] || "") + n));
+});
