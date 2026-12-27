@@ -41,10 +41,11 @@ pub fn norm(s: &str) -> String {
     // (Accents: the marks right after a Latin, Greek or Cyrillic letter.)
     let mut accents = false;
     for c in d.chars() {
-        if accents && is_in(c, &MARK) {
+        // (No mark is before U+0300: most characters need no search.)
+        if accents && c >= '\u{300}' && is_in(c, &MARK) {
             continue;
         }
-        accents = is_in(c, &ACCENTED);
+        accents = c.is_ascii_alphabetic() || !c.is_ascii() && is_in(c, &ACCENTED);
         match c as u32 {
             n @ 0x11A8..=0x11C2 => t.push_str(FINALS[(n - 0x11A8) as usize]),
             _ => t.push(c),
@@ -53,7 +54,7 @@ pub fn norm(s: &str) -> String {
     let t = t.to_lowercase().replace(['\'', '’', '`'], "");
     let mut out = String::with_capacity(t.len());
     for c in t.chars() {
-        if is_in(c, &WORD) {
+        if c.is_ascii_alphanumeric() || !c.is_ascii() && is_in(c, &WORD) {
             out.push(c);
         } else if !out.is_empty() && !out.ends_with(' ') {
             out.push(' ');
