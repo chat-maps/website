@@ -490,6 +490,38 @@ impl Coords<'_, '_> {
     }
 }
 
+/// All of a tile's records' types and ids, and nothing else of it read.
+#[cfg(feature = "one-query")]
+pub fn all_ids(bytes: &[u8]) -> Vec<(u8, i64)> {
+    let mut h = Rd { b: bytes, p: 0 };
+    let head = h.u8();
+    assert!(head & KEYSETS == 0, "goblin: a tile in key sets");
+    for _ in 0..h.uv() {
+        let k = h.uv() as usize;
+        h.p += k;
+    }
+    for _ in 0..h.uv() {
+        for _ in 0..2 * h.uv() {
+            h.uv();
+        }
+    }
+    let count = h.uv() as usize;
+    let mut lengths = [0usize; STREAMS];
+    for l in lengths.iter_mut() {
+        *l = h.uv() as usize;
+    }
+    if head & LINKS != 0 {
+        h.uv();
+    }
+    let (mut flags, mut ids) = (Rd { b: bytes, p: h.p }, Rd { b: bytes, p: h.p + lengths[0] });
+    let mut last = [0i64; 3];
+    (0..count).map(|_| {
+        let t = (flags.u8() & 3) as usize;
+        last[t] += ids.sv();
+        (t as u8, last[t])
+    }).collect()
+}
+
 /// A record that's in `safe`, whatever its shape: its type, id, and place among the tile's.
 /// (Read for tools/sql-rs alone, as all below.)
 #[cfg(feature = "one-query")]
