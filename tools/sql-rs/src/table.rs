@@ -5,6 +5,7 @@ use crate::geometry::Pt;
 use crate::few::{self, By, Few, Way};
 use crate::lastedit::{rank, Dates};
 use crate::lately::Lately;
+use crate::members::Lists;
 use crate::log::{key_of, Log};
 use crate::scan::{grouped, Group, Made, Scan};
 use rustc_hash::FxHashMap;
@@ -23,6 +24,7 @@ use crate::Res;
 use rusqlite::ffi;
 use std::collections::{HashMap, VecDeque};
 use std::ffi::{c_int, c_void, CStr};
+use std::hash::{Hash, Hasher};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::Relaxed};
 use std::sync::{Arc, Mutex, OnceLock};
 
@@ -70,7 +72,7 @@ const CALLED_KEPT: usize = 4;
 /// The most rows of a Scan that the next query to ask the same keeps, and how many such are known.
 const SCAN_KEPT: usize = 200_000;
 const SCANNED_KEPT: usize = 64;
-const IDS_AT_ONCE: usize = 16;
+const IDS_AT_ONCE: usize = 1024;
 
 /// What a read of many rows was asked by, to say what would make it smaller.
 #[derive(Default)]
@@ -178,6 +180,9 @@ pub struct Engine {
     /// them at a time, till a column of one is asked for.
     pub counts: AtomicBool,
     limited: AtomicBool,
+    /// Whether it may, whatever it joins: lookups by id ahead of those asked for are few.
+    careful: AtomicBool,
+    lists: Mutex<Lists>,
     stops: AtomicBool,
     held: Mutex<Vec<(Arc<Vec<Big>>, String)>>,
     /// The last huge shape's GeoJSON, by its parts (held: none other's the same) and how brief:
@@ -200,7 +205,7 @@ pub struct Engine {
 
 impl Engine {
     pub fn new(host: Arc<dyn Host>) -> Engine {
-        Engine { host, data: Once::default(), places: Once::default(), outlines: Default::default(), given: Default::default(), kept: Default::default(), held: Default::default(), shaped: Default::default(), by_ids: Default::default(), givens: AtomicBool::new(false), brief: AtomicUsize::new(0), handed: Default::default(), scanned: Default::default(), few: Default::default(), sorted: Default::default(), names: Once::default(), counts: AtomicBool::new(false), limited: AtomicBool::new(false), stops: AtomicBool::new(false), log: Default::default(), keys: Default::default(), called: Default::default(), dated: Default::default(), near: Default::default() }
+        Engine { host, careful: AtomicBool::new(false), lists: Default::default(), data: Once::default(), places: Once::default(), outlines: Default::default(), given: Default::default(), kept: Default::default(), held: Default::default(), shaped: Default::default(), by_ids: Default::default(), givens: AtomicBool::new(false), brief: AtomicUsize::new(0), handed: Default::default(), scanned: Default::default(), few: Default::default(), sorted: Default::default(), names: Once::default(), counts: AtomicBool::new(false), limited: AtomicBool::new(false), stops: AtomicBool::new(false), log: Default::default(), keys: Default::default(), called: Default::default(), dated: Default::default(), near: Default::default() }
     }
 
     /// The name index, read at the first asking.
@@ -223,6 +228,8 @@ impl Engine {
         self.dated.lock().unwrap().clear();
         self.limited.store(["limit", "exists"].iter().any(|w| s.contains(w)), Relaxed);
         self.stops.store(crate::tagsql::stops_early(sql), Relaxed);
+        self.careful.store(crate::tagsql::may_stop(sql), Relaxed);
+        self.lists.lock().unwrap().begins();
         // (The map's index read while SQLite takes the SQL, and beside a place's outline.)
         if ["pois", "nearest"].iter().any(|t| s.contains(t)) {
             #[cfg(not(target_arch = "wasm32"))]
@@ -347,13 +354,33 @@ impl Engine {
         Err(format!("within: {id} is {what}, not an area: for what meets it, intersects(shape, (select shape from pois where osm = '{id}'))"))
     }
 
+    /// A row's members or parents, handed to the query: which it may look up next.
+    fn gives(&self, r: &Row, col: c_int) {
+        let (rec, mut lists) = (r.rec(), self.lists.lock().unwrap());
+        let role = |i: u32| { let mut h = rustc_hash::FxHasher::default(); r.tile.strings[i as usize].hash(&mut h); h.finish() };
+        let whose = (rec.t, rec.id, col == MEMBERS);
+        match col {
+            MEMBERS => lists.gives(whose, rec.links.members.iter().map(|&(t, id, i)| (id, (t, role(i))))),
+            _ => lists.gives(whose, rec.links.parents.iter().map(|&id| (id, (2, 0)))),
+        }
+    }
     /// A feature by its OSM id. None: there's none, or it's no id.
     fn by_id(&self, osm: &str) -> Res<Option<Row>> {
         const KEPT: usize = 64;
         if let Some(r) = self.by_ids.lock().unwrap().iter().find(|k| k.0 == osm) {
             return Ok(r.1.clone());
         }
-        let r = id_of(osm).map_or(Ok(None), |(t, id)| self.data()?.by_id(t, id))?;
+        let r = id_of(osm).map_or(Ok(None), |(t, id)| {
+            let d = self.data()?;
+            if !self.host.local() && !d.at_hand(t, id) {
+                let next = self.lists.lock().unwrap().next(t, id, self.careful.load(Relaxed));
+                if next.len() > 1 {
+                    // (Failed, it may be of those it needn't have read, or over the budget: it alone will say.)
+                    let _ = d.ids_ahead(&next);
+                }
+            }
+            d.by_id(t, id)
+        })?;
         let mut k = self.by_ids.lock().unwrap();
         if k.len() == KEPT {
             k.pop_front();
@@ -362,24 +389,16 @@ impl Engine {
         Ok(r)
     }
 
-    /// The features with these ids: a few looked up at a time, each being a read after a read.
+    /// The features with these ids, their reads together.
     fn by_ids(&self, ids: &[String]) -> Res<Vec<Row>> {
         let mut out = Vec::new();
-        if cfg!(target_arch = "wasm32") {
-            // (No threads there: one by one.)
-            for id in ids {
-                out.extend(self.by_id(id)?);
-            }
-            return Ok(out);
-        }
         for some in ids.chunks(IDS_AT_ONCE) {
-            let got: Vec<_> = std::thread::scope(|s| {
-                let at: Vec<_> = some[1..].iter().map(|id| s.spawn(move || self.by_id(id))).collect();
-                let first = some.first().map(|id| self.by_id(id));
-                first.into_iter().chain(at.into_iter().map(|t| t.join().unwrap_or_else(|_| Err("a lookup by id failed".into())))).collect()
-            });
-            for r in got {
-                out.extend(r?);
+            let want: Vec<_> = some.iter().filter_map(|id| id_of(id)).collect();
+            if want.len() > 1 && !self.host.local() {
+                self.data()?.ids_ahead(&want)?;
+            }
+            for id in some {
+                out.extend(self.by_id(id)?);
             }
         }
         Ok(out)
@@ -1458,7 +1477,12 @@ pub unsafe fn pois_column(e: &Engine, r: &Row, ctx: Ctx, col: c_int) -> Res<()> 
         }
         AREA => number(ctx, e.area_of(r)?),
         LENGTH => number(ctx, e.length_of(r)?),
-        MEMBERS | PARENTS => result_text(ctx, &links_json(r, col, None)),
+        MEMBERS | PARENTS => {
+            if !e.host.local() {
+                e.gives(r, col);
+            }
+            result_text(ctx, &links_json(r, col, None))
+        }
         JUNCTIONS => result_text(ctx, &links_json(r, col, if rec.links.junctions.is_empty() { None } else { e.shape(r)? })),
         NODES => match e.nodes_json(r)? {
             Some(s) => result_text(ctx, &s),
@@ -1558,7 +1582,6 @@ unsafe fn shape_at(v: *mut ffi::sqlite3_value) -> Option<Any> {
     if s.len() < 4096 {
         return Any::parse(&s);
     }
-    use std::hash::{Hash, Hasher};
     let mut h = rustc_hash::FxHasher::default();
     s.hash(&mut h);
     let key = (h.finish(), s.len());

@@ -7,14 +7,15 @@ use crate::host::{Host, Once, Want as Read};
 use crate::tiledec::{self, Geom, Rec, Tile, Val};
 use crate::unpack::{unpack, Dicts};
 use crate::shapes::Place;
-use crate::{columns, ids::Ids, jsmath, kinds, mercator, meta, tagindex, Res};
+use crate::{columns, ids::{self, Ids}, jsmath, kinds, mercator, meta, tagindex, Res};
 use rayon::prelude::*;
 use serde::Deserialize;
 use serde_json::{value::RawValue, Value};
 use std::borrow::Cow;
 use crate::few::{By, Left};
+use crate::inhand::{Block, Huge, InHand};
 use crate::lastedit::Dates;
-use std::collections::{VecDeque, HashMap, HashSet};
+use std::collections::{BTreeMap, VecDeque, HashMap, HashSet};
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 use std::sync::{Arc, Mutex};
 
@@ -409,6 +410,10 @@ pub struct Data {
     asked: Mutex<Vec<Asked>>,
     /// Where each node, way and relation is, by its id; of a region's cut without such files, them all.
     ids: [Option<Ids>; 3],
+    /// Blocks read already, looked in before them.
+    in_hand: Mutex<InHand>,
+    /// Where those looked for ahead are, or that there's none.
+    said: Mutex<HashMap<(u8, i64), Option<ids::Found>>>,
     all: Once<HashMap<(u8, i64), Row>>,
     /// What the lookups by id have read of a cut's tiles, and what all there is of them takes.
     looked: AtomicU64,
@@ -438,8 +443,16 @@ impl Default for Held {
 }
 const ASKED_KEPT: usize = 4;
 const HELD_ROWS: usize = 400_000;
+/// A list's lookups ahead: every 16th first, then the rest a quarter at a time.
+const STEPS: [usize; 3] = [16, 4, 1];
+const SAID_MOST: usize = 100_000;
 const ANYWHERE: [f64; 4] = [-180.0, -90.0, 180.0, 90.0];
 
+/// Of a tile's box: its middle, which is in no other of its zoom.
+fn middle(b: &[f64; 4]) -> Area {
+    let [x, y] = [(b[0] + b[2]) / 2.0, (b[1] + b[3]) / 2.0];
+    Area { bbox: [x, y, x, y], outline: None, ring: false }
+}
 pub fn meets(a: &[f64; 4], b: &[f64; 4]) -> bool {
     a[0] <= b[2] && a[2] >= b[0] && a[1] <= b[3] && a[3] >= b[1]
 }
@@ -465,7 +478,7 @@ impl Data {
         let (kinds, tag_parts, kmeta) = i.kinds.map_or((None, None, None), |k| (k.root, k.tags, k.meta));
         // (A region's cut from before #1263 has none, though its index.json may have the build's meta.)
         let edits = if i.region.as_ref().is_some_and(|r| !r.edits) { lastedit::Edits::new(None, None) } else { lastedit::Edits::new(i.meta, kmeta) };
-        Ok(Data { host, dicts: Dicts::default(), zoom, file: i.tiles.pieces.file, pieces, starts, kinds, columns: i.columns.and_then(|c| c.columns()), ahead: Default::default(), needs: Default::default(), huge: Default::default(), seen: Default::default(), taken: AtomicU64::new(0), tags: tag_parts, tags_root: Once::default(), region: i.region, themes: i.themes, kind_keys: i.kind_keys, root: Once::default(), lists: Default::default(), asked: Default::default(), ids: [i.nodes, i.ways, i.relations], all: Once::default(), looked: AtomicU64::new(0), whole: Once::default(), outlines: i.outlines, coarse: i.coarse.map(|c| c.metres), source: i.source, built: i.built.unwrap_or_default(), edits })
+        Ok(Data { host, dicts: Dicts::default(), zoom, file: i.tiles.pieces.file, pieces, starts, kinds, columns: i.columns.and_then(|c| c.columns()), in_hand: Default::default(), said: Default::default(), ahead: Default::default(), needs: Default::default(), huge: Default::default(), seen: Default::default(), taken: AtomicU64::new(0), tags: tag_parts, tags_root: Once::default(), region: i.region, themes: i.themes, kind_keys: i.kind_keys, root: Once::default(), lists: Default::default(), asked: Default::default(), ids: [i.nodes, i.ways, i.relations], all: Once::default(), looked: AtomicU64::new(0), whole: Once::default(), outlines: i.outlines, coarse: i.coarse.map(|c| c.metres), source: i.source, built: i.built.unwrap_or_default(), edits })
     }
     /// What its index says of the data: its source, its build, and a region's cut's own, with its box.
     pub fn about(&self) -> (&meta::Source, &meta::Built, Option<&meta::Cut>, Option<[f64; 4]>) {
@@ -521,8 +534,24 @@ impl Data {
 
     fn tiles(&self, area: &Area) -> Res<Vec<TileAt>> {
         let region = self.region.as_ref().map(|r| &r.bbox);
-        let pieces: Vec<_> = self.pieces.iter().filter(|(cell, ..)| cell.is_none_or(|c| area.tile(&c) && region.is_none_or(|r| meets(&c, r)))).collect();
+        let pieces = self.pieces_of(area);
         let mut lists = self.lists.lock().unwrap();
+        self.read_lists(&mut lists, &pieces)?;
+        let had = self.region.as_ref().and_then(|r| r.tiles.as_ref());
+        Ok(pieces.iter().flat_map(|p| lists[&p.1].iter()).filter(|t| area.tile(&t.bbox) && had.is_none_or(|h| h.contains(&t.offset)) && region.is_none_or(|r| meets(&t.bbox, r))).cloned().collect())
+    }
+
+    /// The pieces of the tiles' list that may have an area's.
+    fn pieces_of(&self, area: &Area) -> Vec<&(Option<[f64; 4]>, u64, u64)> {
+        let region = self.region.as_ref().map(|r| &r.bbox);
+        self.pieces.iter().filter(|(cell, ..)| cell.is_none_or(|c| area.tile(&c) && region.is_none_or(|r| meets(&c, r)))).collect()
+    }
+    /// Those of the areas, read together, so that tiles() has them.
+    fn lists_ready(&self, areas: &[Area]) -> Res<()> {
+        let pieces: BTreeMap<u64, _> = areas.iter().flat_map(|a| self.pieces_of(a)).map(|p| (p.1, p)).collect();
+        self.read_lists(&mut self.lists.lock().unwrap(), &pieces.into_values().collect::<Vec<_>>())
+    }
+    fn read_lists(&self, lists: &mut HashMap<u64, Arc<Vec<TileAt>>>, pieces: &[&(Option<[f64; 4]>, u64, u64)]) -> Res<()> {
         let want: Vec<Read> = pieces.iter().filter(|p| !lists.contains_key(&p.1)).map(|&&(_, at, n)| Read { file: self.file.clone(), at, n: Some(n as usize) }).collect();
         let got = self.host.read_all(&want)?;
         let made = want.par_iter().zip(got).map(|(w, b)| {
@@ -530,8 +559,7 @@ impl Data {
             Ok((w.at, Arc::new(l)))
         }).collect::<Res<Vec<_>>>()?;
         lists.extend(made);
-        let had = self.region.as_ref().and_then(|r| r.tiles.as_ref());
-        Ok(pieces.iter().flat_map(|p| lists[&p.1].iter()).filter(|t| area.tile(&t.bbox) && had.is_none_or(|h| h.contains(&t.offset)) && region.is_none_or(|r| meets(&t.bbox, r))).cloned().collect())
+        Ok(())
     }
 
     /// Every feature with all of these tags whose point is in `points`, of those in the area, once each.
@@ -614,6 +642,10 @@ impl Data {
 
     /// A node (0), way (1) or relation (2) by its id, wherever it is. None: there's none.
     pub fn by_id(&self, t: u8, id: i64) -> Res<Option<Row>> {
+        let had = self.in_hand.lock().unwrap().find(t, id);
+        if let Some(b) = had {
+            return self.one_of(&b, t, id);
+        }
         // (A region's cut without them, from before #1053: read whole, once. And one asked for so
         // many, a join's, that they've read as much as that would.)
         if self.region.is_some() && (self.ids.iter().any(|i| i.is_none()) || self.looked.load(Relaxed) > LOOKED_FEW && self.looked.load(Relaxed) > *self.whole.get(|| {
@@ -626,13 +658,32 @@ impl Data {
             });
             return Ok(all?.get(&(t, id)).cloned());
         }
+        // (Said already, if it was looked for ahead: its block may have gone since, or there's none.)
+        let said = self.said.lock().unwrap().get(&(t, id)).cloned();
+        let f = match said {
+            Some(f) => f,
+            None => self.places_of(t, &[id])?.remove(0),
+        };
+        let Some((tile, parts)) = f.map(|f| self.parts_at(&f)).transpose()?.flatten() else { return Ok(None) };
+        // (It alone: the rest of its block, thousands, read past.)
+        let blocks = self.looked_up(parts.into_iter().map(|p| (tile.clone(), p)).collect())?;
+        for b in &blocks {
+            if let Some(r) = self.one_of(b, t, id)? {
+                return Ok(Some(r));
+            }
+        }
+        Ok(None)
+    }
+    /// Where each of these is, by its type's index of ids. None: there's none.
+    fn places_of(&self, t: u8, ids: &[i64]) -> Res<Vec<Option<ids::Found>>> {
         let stem = ["nodes", "ways", "relations"][t as usize];
-        let ids = self.ids[t as usize].as_ref().ok_or_else(|| format!("this map's data can't find {stem} by their ids alone"))?;
-        let Some(f) = ids.find(id as u64, |r| Ok(self.unpacked_of(stem, &ids.parts, &[r])?.remove(0)))? else { return Ok(None) };
+        let by = self.ids[t as usize].as_ref().ok_or_else(|| format!("this map's data can't find {stem} by their ids alone"))?;
+        by.find(&ids.iter().map(|&id| id as u64).collect::<Vec<_>>(), |r| self.unpacked_of(stem, &by.parts, r))
+    }
+    /// A feature's tile, and which of its parts may have it.
+    fn parts_at(&self, f: &ids::Found) -> Res<Option<(TileAt, Vec<(u64, u64)>)>> {
         let b = tile_box(f.zoom, f.col, f.row);
-        let [x, y] = [(b[0] + b[2]) / 2.0, (b[1] + b[3]) / 2.0];
-        let area = Area { bbox: [x, y, x, y], outline: None, ring: false };
-        let Some(tile) = self.tiles(&area)?.into_iter().find(|t| t.bbox == b) else { return Ok(None) };
+        let Some(tile) = self.tiles(&middle(&b))?.into_iter().find(|t| t.bbox == b) else { return Ok(None) };
         let mut at = tile.offset + tile.head + tile.way_names;
         let mut parts = Vec::new();
         for (th, ps) in tile.parts.iter().enumerate() {
@@ -643,11 +694,73 @@ impl Data {
                 at += p.n;
             }
         }
-        self.looked.fetch_add(parts.iter().map(|p| p.1).sum(), Relaxed);
-        // (It alone: the rest of its block, thousands, read past.)
-        let Some(one) = self.unpacked(&parts)?.iter().zip(&parts).map(|(raw, p)| { let mut o = tiledec::one(raw, t, id); o.src = tile.src_of(p.0); o }).find(|o| !o.recs.is_empty()) else { return Ok(None) };
-        // (Its tile's list of huge shapes: only if it may be in it.)
-        let bigs = if may_be_huge(&one) { self.huge_of(std::slice::from_ref(&tile))?.remove(0) } else { Arc::default() };
+        Ok(Some((tile, parts)))
+    }
+    /// These parts of tiles, read for lookups by id, and kept in hand.
+    fn looked_up(&self, parts: Vec<(TileAt, (u64, u64))>) -> Res<Vec<Block>> {
+        self.looked.fetch_add(parts.iter().map(|p| p.1.1).sum(), Relaxed);
+        let raws = self.unpacked(&parts.iter().map(|p| p.1).collect::<Vec<_>>())?;
+        let blocks: Vec<Block> = raws.into_iter().zip(parts).map(|(raw, (tile, p))| Block { raw: Arc::new(raw), src: tile.src_of(p.0), huge: Huge::Tile(tile) }).collect();
+        let mut had = self.in_hand.lock().unwrap();
+        blocks.iter().for_each(|b| had.keep(b.clone(), true));
+        Ok(blocks)
+    }
+    /// Whether by_id has only to look in what's in hand.
+    pub fn at_hand(&self, t: u8, id: i64) -> bool {
+        self.in_hand.lock().unwrap().has(t, id) || self.said.lock().unwrap().contains_key(&(t, id))
+    }
+    /// Reads what by_id will want of these, near ones together in their order (a relation's
+    /// members): some spread out first, then those between, as they're often in the same blocks.
+    pub fn ids_ahead(&self, want: &[(u8, i64)]) -> Res<()> {
+        // (A region's cut is on a disk, or as good as.)
+        if self.region.is_some() {
+            return Ok(());
+        }
+        for step in STEPS {
+            for t in 0..3 {
+                let some: Vec<i64> = want.iter().enumerate().filter(|(i, w)| w.0 == t && (i % step == 0 || i + 1 == want.len()) && !self.at_hand(t, w.1)).map(|w| w.1.1).collect();
+                if some.is_empty() {
+                    continue;
+                }
+                let found = self.places_of(t, &some)?;
+                {
+                    let mut said = self.said.lock().unwrap();
+                    if said.len() > SAID_MOST {
+                        said.clear();
+                    }
+                    said.extend(some.iter().map(|&id| (t, id)).zip(found.iter().cloned()));
+                }
+                // (Each block once; the lists of their tiles read together first.)
+                let of: BTreeMap<_, _> = found.iter().flatten().map(|f| ((f.zoom, f.col, f.row, f.theme, f.part), f)).collect();
+                self.lists_ready(&of.values().map(|f| middle(&tile_box(f.zoom, f.col, f.row))).collect::<Vec<_>>())?;
+                let mut parts = BTreeMap::new();
+                for f in of.values() {
+                    let Some((tile, ps)) = self.parts_at(f)? else { continue };
+                    parts.extend(ps.into_iter().map(|p| (p.0, (tile.clone(), p))));
+                }
+                self.looked_up(parts.into_values().collect())?;
+            }
+        }
+        // (And the lists of huge shapes of the tiles of those that may be in one.)
+        let tiles: BTreeMap<u64, TileAt> = want.iter().filter_map(|&(t, id)| {
+            let b = self.in_hand.lock().unwrap().find(t, id)?;
+            let Huge::Tile(tile) = &b.huge else { return None };
+            (tile.big > 0 && t > 0 && may_be_huge(&tiledec::one(&b.raw, t, id))).then(|| (tile.offset, tile.clone()))
+        }).collect();
+        self.huge_of(&tiles.into_values().collect::<Vec<_>>()).map(drop)
+    }
+    /// A block's record, by its type and id. None: it isn't there (or, in a region's cut, not of it).
+    fn one_of(&self, b: &Block, t: u8, id: i64) -> Res<Option<Row>> {
+        let mut one = tiledec::one(&b.raw, t, id);
+        one.src = b.src;
+        if one.recs.is_empty() {
+            return Ok(None);
+        }
+        // (Its list of huge shapes: only if it may be in it.)
+        let bigs = if !may_be_huge(&one) { Arc::default() } else { match &b.huge {
+            Huge::Tile(tile) => self.huge_of(std::slice::from_ref(tile))?.remove(0),
+            Huge::Listed(l) => Arc::new(bigs_of(l, |t, id| self.left(t, id))),
+        } };
         Ok(Row::of(&Arc::new(one), 0, &bigs).filter(|r| r.fits(&self.had_of(ANYWHERE), &ANYWHERE)))
     }
 
@@ -780,7 +893,12 @@ impl Data {
         let list: Vec<_> = blocks.iter().map(|b| b.0).collect();
         self.saw(COPY, &list);
         let got = self.unpacked_of("kinds", &self.kinds_root()?.starts, &list)?;
-        Ok(blocks.par_iter().zip(got).map(|(b, raw)| rows_of(&raw, lastedit::of_copy(b.0.0), tags, &bigs_of(b.1, |t, id| self.left(t, id)), &area.bbox, points)).collect())
+        let (rows, raws): (Vec<_>, Vec<_>) = blocks.par_iter().zip(got).map(|(b, raw)| (rows_of(&raw, lastedit::of_copy(b.0.0), tags, &bigs_of(b.1, |t, id| self.left(t, id)), &area.bbox, points), raw)).unzip();
+        let mut had = self.in_hand.lock().unwrap();
+        for (b, raw) in blocks.iter().zip(raws) {
+            had.keep(Block { raw: Arc::new(raw), src: lastedit::of_copy(b.0.0), huge: Huge::Listed(b.1.clone()) }, false);
+        }
+        Ok(rows)
     }
     /// Where blocks are, and their huge shapes, by their numbers in the tag index.
     pub fn indexed(&self, blocks: &[u64]) -> Res<Vec<((u64, u64), Value)>> {

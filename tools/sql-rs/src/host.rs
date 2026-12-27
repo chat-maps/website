@@ -39,7 +39,8 @@ pub trait Host: Send + Sync {
 }
 
 /// What a query has read: bytes from the network and the requests that took (each try, and
-/// each pointer's check that it's the same), and bytes from the cache and the reads that took.
+/// each pointer's check that it's the same), and bytes from the cache and the reads
+/// that took. Each piece once, for where it first came from.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Spent {
     pub bytes: u64,

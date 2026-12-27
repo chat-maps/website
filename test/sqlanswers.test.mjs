@@ -2,9 +2,12 @@
 // More of the SQL engine's answers (tools/sql-rs, as the page's WASM; test/sqltables.test.mjs
 // has most): what the first engine's tests had and those there didn't. Checked by SQLite's own
 // of the rows copied, or by the records themselves.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { openSql } from "../tools/sql/index.mjs";
+import { openEngine } from "../js/sqlwasm/engine.js";
 import { boxOf } from "../js/goblin/tilesbin.js";
 import { served } from "./goblin.helper.mjs";
 
@@ -35,6 +38,10 @@ tiles.forEach(({ bbox: [w, s, e, n], records }, k) => {
 const [mid, up] = [tiles[0].bbox[2], tiles[0].bbox[1] + 0.3];
 tiles[1].records.push({ t: "w", id: 19001, tags: { highway: "motorway", name: "Long Road" }, g: line([mid + 0.9, up], [mid + 0.4, up + 0.01], [mid - 0.4, up]) });
 const sea = { tip: 5, zoom: 2, bbox: [-90, 0, 0, 66.51326], records: Array.from({ length: 40 }, (_, i) => ({ t: "n", id: 90001 + i, tags: { route: "ferry" }, p: [west + rnd() * (east - west), south + rnd() * (north - south)] })) };
+// (One of members in every tile, of two roles; and one that isn't there.)
+const [lakes, stops] = ["water", "bench"].map((v) => tiles.flatMap((t) => t.records.filter((r) => (r.tags.natural ?? r.tags.amenity) === v).slice(0, 90)));
+const MEMBERS = [...lakes.flatMap((r, i) => [[r.t, r.id, ""], [stops[i].t, stops[i].id, "stop"]]), ["w", 999999, ""]];
+tiles[0].records.push({ t: "r", id: 50, tags: { type: "route", ref: "50" }, p: [west + 0.5, south + 0.5], b: [west, south, east, north], m: MEMBERS });
 const many = [...tiles, sea], records = many.flatMap((t) => t.records);
 
 // One tile of odd ones, for what a row says.
@@ -276,6 +283,42 @@ test("joins by a name or an id, each row's: as SQLite's, the inner table downloa
   const asked = b.asked.length;
   await rows(one, `select count(*) from pois k join pois w on ${HW} and w.name = k.name where ${F}`);
   assert.ok(b.asked.length - asked < 10, `${b.asked.length - asked} requests`);
+});
+
+test("features by their ids: found in the blocks read for other rows, not by the index of ids (#1256)", async () => {
+  const COLS = "w.osm, w.name, w.tags, w.lon, w.lat, w.shape, w.members, w.parents, w.junctions, w.edited, w.version, area(w.shape)";
+  const by = (sql, ids) => rows(sql, `select ${COLS} from json_each(:ids) m join pois w on w.osm = m.value`, { ids: JSON.stringify(ids) });
+  const some = records.filter((r) => r.tags.natural === "water").map(osm).filter((_, i) => i % 6 === 0), more = [...some, "w999999999", "n999999999"];
+  const index = (from) => a.asked.slice(from).filter((f) => /\/ways\.\d+\.bin/.test(f)).length;
+  const want = await fresh(async (sql) => { const from = a.asked.length, got = await by(sql, more); assert.ok(index(from) > 0); return got; });
+  assert.deepEqual(want.map((r) => r[0]).sort(), [...some].sort());
+  await fresh(async (sql) => {
+    await rows(sql, `select count(*), sum(area(shape)) from pois where tags ->> 'natural' = 'water'`);
+    const from = a.asked.length;
+    assert.deepEqual(await by(sql, some), want);
+    assert.equal(index(from), 0);
+  });
+});
+
+test("a relation's members: looked up together, only those of the role asked for; for a limit, a few (#1256)", () => {
+  const module = new WebAssembly.Module(readFileSync(new URL("../js/sqlwasm/furfle_sql.wasm", import.meta.url)));
+  const open = () => {
+    const reads = { trips: 0, files: new Set(), bytes: 0 };
+    const engine = openEngine(module, (wants) => { reads.trips++; return wants.map(([f, at, n]) => { const all = readFileSync(join(a.dir, f)), got = n == null ? all : all.subarray(at, at + n); reads.files.add(f.split(".")[0]); reads.bytes += got.length; return got; }); });
+    return { reads, ask: (sql) => engine.query(sql).rows };
+  };
+  const of = (role, end = "") => `with r as materialized (select members from pois where osm = 'r50') select w.osm, w.tags, w.shape from r, json_each(r.members) m join pois w on w.osm = m.value ->> 'osm' where m.value ->> 'role' = '${role}' ${end}`;
+  const all = open(), got = all.ask(of(""));
+  assert.deepEqual(got.map((r) => r[0]), lakes.map(osm));
+  assert.ok(all.reads.trips < 60, `${all.reads.trips} trips for ${lakes.length} members`);
+  assert.ok(!all.reads.files.has("nodes"), "no stop looked up");
+  const some = open();
+  assert.deepEqual(some.ask(of("", "limit 5")), got.slice(0, 5));
+  assert.ok(some.reads.bytes < all.reads.bytes / 2, `${some.reads.bytes} of ${all.reads.bytes} bytes`);
+  // (By a list of them, the same.)
+  const ids = lakes.map((r) => `'${osm(r)}'`).join(), listed = open();
+  assert.deepEqual(listed.ask(`select osm, tags, shape from pois where osm in (${ids}, 'w999999')`).sort(), [...got].sort());
+  assert.ok(listed.reads.trips < 60, `${listed.reads.trips} trips`);
 });
 
 // (SQLite may read an or a side at a time, each without what within, intersects or has_tag ask: #1133.)

@@ -5,9 +5,9 @@
 use crate::host::{Host, Spent, Want};
 use crate::Res;
 use rusqlite::{params, Connection, OptionalExtension};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering::Relaxed};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering::Relaxed};
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -49,12 +49,15 @@ pub struct Live {
     kept: AtomicU64,
     requests: AtomicU64,
     kept_reads: AtomicU64,
+    had: Mutex<Had>,
+    /// Whether a query has begun: what opening it read is the first's.
+    begun: AtomicBool,
 }
 
 impl Live {
     /// budget: the most bytes a run may read from the network; keep: the most to keep on disk.
     pub fn open(budget: u64, keep: u64) -> Res<Live> {
-        let mut l = Live { builds: Default::default(), cache: None, http: OnceLock::new(), budget, spent: AtomicU64::new(0), kept: AtomicU64::new(0), requests: AtomicU64::new(0), kept_reads: AtomicU64::new(0) };
+        let mut l = Live { builds: Default::default(), cache: None, http: OnceLock::new(), budget, spent: AtomicU64::new(0), kept: AtomicU64::new(0), requests: AtomicU64::new(0), kept_reads: AtomicU64::new(0), had: Default::default(), begun: AtomicBool::new(false) };
         let dir = cache_dir().filter(|_| keep > 0);
         let (live, sure) = l.live_now(dir.as_deref().map(|d| d.join("live.json")));
         l.builds = live.clone();
@@ -84,7 +87,11 @@ impl Live {
         if let Some(l) = last.as_ref().filter(|l| recent(Some(l.at))) {
             return (l.live.clone(), true);
         }
-        let said = self.http().ok().and_then(|h| h.get(LIVE).timeout(Duration::from_secs(5)).send().ok()?.error_for_status().ok()?.text().ok()).and_then(|js| both(&js));
+        self.requests.fetch_add(1, Relaxed);
+        let said = self.http().ok().and_then(|h| h.get(LIVE).timeout(Duration::from_secs(5)).send().ok()?.error_for_status().ok()?.text().ok()).and_then(|js| {
+            self.spent.fetch_add(js.len() as u64, Relaxed);
+            both(&js)
+        });
         match said {
             Some(live) => {
                 if let Some(f) = file {
@@ -163,13 +170,21 @@ impl Live {
         Ok(())
     }
 
+    /// A range read from the cache: counted, if the query hasn't had it.
+    fn from_disk(&self, path: &str, a: u64, b: u64) {
+        let new = self.had.lock().unwrap().add(path, a, b);
+        if new > 0 {
+            self.kept.fetch_add(new, Relaxed);
+            self.kept_reads.fetch_add(1, Relaxed);
+        }
+    }
+
     /// A pointer: the one kept, if it was asked for in the last hour; else by its ETag.
     fn pointer(&self, path: &str) -> Res<Vec<u8>> {
         let had = self.cache.as_ref().and_then(|c| c.whole(path));
         if let Some((b, _, at)) = &had {
             if recent(*at) {
-                self.kept.fetch_add(b.len() as u64, Relaxed);
-                self.kept_reads.fetch_add(1, Relaxed);
+                self.from_disk(path, 0, b.len() as u64);
                 return Ok(b.clone());
             }
         }
@@ -178,6 +193,7 @@ impl Live {
         match (got.bytes, had) {
             (Some(b), _) => {
                 self.spent.fetch_add(b.len() as u64, Relaxed);
+                self.had.lock().unwrap().add(path, 0, b.len() as u64);
                 if let (Some(c), Some(e)) = (c, &got.etag) {
                     c.point(path, &b, e);
                 }
@@ -198,6 +214,29 @@ struct Got {
     bytes: Option<Vec<u8>>,
     size: Option<u64>,
     etag: Option<String>,
+}
+
+/// What a query has had so far, of each file: ranges apart, by where they start. Each is counted
+/// once, for where it first came from: read again, it's the system's page cache's, if not ours.
+#[derive(Default)]
+struct Had(HashMap<String, BTreeMap<u64, u64>>);
+impl Had {
+    /// Adds a range (all of a file: from 0, as long as it is): how many of its bytes are new.
+    fn add(&mut self, path: &str, a: u64, b: u64) -> u64 {
+        if !self.0.contains_key(path) {
+            self.0.insert(path.into(), BTreeMap::new());
+        }
+        let of = self.0.get_mut(path).unwrap();
+        let (mut from, mut to, mut new) = (a, b, b.saturating_sub(a));
+        // (Those it meets, last to first: one with it.)
+        while let Some((&s, &e)) = of.range(..=to).next_back().filter(|(_, e)| **e >= from) {
+            new -= e.min(b).saturating_sub(s.max(a));
+            (from, to) = (from.min(s), to.max(e));
+            of.remove(&s);
+        }
+        of.insert(from, to);
+        new
+    }
 }
 
 /// Ranges to ask for: near ones, one. (Each [start, end), and which wants it has.)
@@ -242,15 +281,27 @@ impl Host for Live {
         }
         if let Some(c) = &self.cache {
             let got = c.read(&left);
+            let mut disk = Vec::new();
             left = left.into_iter().zip(got).filter_map(|(l, b)| match b {
                 Some(b) => {
-                    self.kept.fetch_add(b.len() as u64, Relaxed);
-                    self.kept_reads.fetch_add(1, Relaxed);
+                    // (Near ones read together count as one, as they would from the network.)
+                    disk.push((l.0, l.1, l.2.or(Some((0, b.len() as u64)))));
                     out[l.0] = Some(b);
                     None
                 }
                 None => Some(l),
             }).collect();
+            let mut had = self.had.lock().unwrap();
+            let mut new = Vec::new();
+            for (i, path, span) in disk {
+                let (a, b) = span.unwrap_or_default();
+                let n = had.add(&path, a, b);
+                self.kept.fetch_add(n, Relaxed);
+                if n > 0 {
+                    new.push((i, path, span));
+                }
+            }
+            self.kept_reads.fetch_add(runs(new).len() as u64, Relaxed);
         }
         if !left.is_empty() {
             let runs = runs(left);
@@ -282,6 +333,7 @@ impl Host for Live {
                     let at = (want[w].at - start) as usize;
                     out[w] = Some(want[w].n.map_or_else(|| bytes.clone(), |n| bytes[at..at + n].to_vec()));
                 }
+                self.had.lock().unwrap().add(path, start, start + bytes.len() as u64);
                 keep.push((path.clone(), start, bytes, r.size));
             }
             if let Some(c) = &self.cache {
@@ -291,9 +343,13 @@ impl Host for Live {
         out.into_iter().map(|b| b.ok_or_else(|| "a read that didn't come back".to_string())).collect()
     }
     fn begins(&self) {
+        if !self.begun.swap(true, Relaxed) {
+            return;
+        }
         for n in [&self.spent, &self.kept, &self.requests, &self.kept_reads] {
             n.store(0, Relaxed);
         }
+        *self.had.lock().unwrap() = Had::default();
     }
     fn spent(&self) -> Option<Spent> {
         Some(Spent { bytes: self.spent.load(Relaxed), requests: self.requests.load(Relaxed), kept: self.kept.load(Relaxed), kept_reads: self.kept_reads.load(Relaxed) })
@@ -531,6 +587,19 @@ mod tests {
     use super::*;
 
     /// What the cache gives, of ranges kept: a piece of one, over several, or none if any's missing.
+    #[test]
+    fn a_range_had_before_isnt_new() {
+        let mut had = Had::default();
+        assert_eq!(had.add("a", 10, 20), 10);
+        assert_eq!(had.add("a", 10, 20), 0);
+        assert_eq!(had.add("b", 10, 20), 10, "another file's");
+        assert_eq!(had.add("a", 15, 25), 5);
+        assert_eq!(had.add("a", 30, 40), 10);
+        assert_eq!(had.add("a", 0, 50), 25, "round both");
+        assert_eq!(had.add("a", 12, 48), 0);
+        assert_eq!(had.add("a", 50, 60), 10, "right after");
+        assert_eq!(had.0["a"], BTreeMap::from([(0, 60)]));
+    }
     #[test]
     fn the_cache_gives_what_was_kept() {
         let dir = std::env::temp_dir().join(format!("furfle-cache-test-{}", std::process::id()));
