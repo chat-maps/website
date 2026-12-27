@@ -83,7 +83,7 @@ export const TABLES = {
       ["parents", "The relations it's a member of, as JSON: <code>[\"r123\", …]</code>."],
       ["junctions", "A road's, rail's or transit way's ends, the points it shares with another, and its tagged nodes (a stop sign, a gate), as JSON: <code>[{\"osm\": \"n123\", \"index\": 3}, …]</code>. <code>index</code> is the point in its shape."],
       // TODO(Colin, review): a draft, not his words yet (#1283).
-      ["nodes", "<b>TODO (draft):</b> Where its OSM nodes are, as JSON: <code>[[lon, lat], …]</code>. Features that share a node have the same point here, so join on it to find what touches: <code>json_each(a.nodes) p, json_each(b.nodes) q … where p.value = q.value</code>. <code>select *</code> leaves it out: ask for it by name."],
+      ["shared_nodes", "<b>TODO (draft):</b> Where its OSM nodes that other features have too are, as JSON: <code>[[lon, lat], …]</code>. Join on it to find what touches: <code>json_each(a.shared_nodes) p, json_each(b.shared_nodes) q … where p.value = q.value</code>. <code>select *</code> leaves it out: ask for it by name."],
       ["edited", "When it was last edited: <code>2026-12-26T04:22:18Z</code> if within 30 days of the data, else the day, <code>2022-04-17</code>. Null if not known."],
       ["version", "Its OSM version as of that edit."],
     ],

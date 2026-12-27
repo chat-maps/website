@@ -267,7 +267,6 @@ pub fn main(args: Vec<String>) {
     if args.len() == 4 && args[1] == "themed" {
         dicts::given();
         themed::run(&args[2], &args[3]);
-        nodes::dumped(&format!("{}/got.bin", args[3]));
         nodes::said();
         return;
     }

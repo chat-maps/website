@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// PROTOTYPE (#1283): a squared ring's nodes, those it shares with another way, on the grid.
+// PROTOTYPE (#1283): the nodes a feature shares with another, on the grid.
 use crate::{archive::Archive, geometry::{Pt, CELL}, junctions::is_network, mercator::{x_from_lon, y_from_lat}, tile::{decode_tile, Str}};
 use rayon::prelude::*;
 use rustc_hash::FxHashMap;
@@ -7,18 +7,13 @@ use std::hash::{Hash, Hasher};
 use std::sync::{atomic::{AtomicU64, Ordering::Relaxed}, Mutex, OnceLock};
 
 type Cell = (i64, i64);
-/// NODES' bits, of a squared ring's node: another way has it; it's a feature itself (tagged, or a
-/// relation's member); its corner would else round to a cell something else is in; any.
+/// A squared ring's node: another way has it (or a relation its own ring's of); it's a feature itself.
 const WAY: u8 = 1;
 const NODE: u8 = 2;
-const CLASH: u8 = 4;
-const ANY: u8 = 8;
-/// Not a node: a cell of something else's, where a corner may not be.
-const NOT: u8 = 16;
-struct Seen { shared: Vec<u64>, net: Vec<u64>, nodes: Vec<u64>, cells: Vec<u64> }
+struct Seen { shared: Vec<u64>, net: Vec<u64>, nodes: Vec<u64> }
 static SEEN: OnceLock<Seen> = OnceLock::new();
-/// A squared ring's row: its record, its key, its nodes' cells and kinds, its corners' cells.
-struct Row { id: i64, key: u64, v: Vec<(i32, i32, u8)>, corners: Vec<Cell> }
+/// A squared ring's row: its record, its key, its nodes' cells and kinds.
+struct Row { id: i64, key: u64, v: Vec<(i32, i32, u8)> }
 static ROWS: Mutex<Vec<Row>> = Mutex::new(Vec::new());
 thread_local! { static ID: std::cell::Cell<i64> = const { std::cell::Cell::new(0) }; }
 /// The record this thread is at: its number and type as one.
@@ -124,13 +119,12 @@ pub fn find(gob: &Archive, tips: &[u32], strings: &[Str]) {
         }
         clashes += any as usize;
     }
-    cells.extend(&taken); cells.par_sort_unstable();
     println!("nodes: {n} nodes, {} on two ways or more, {} on the network, {} features; {} cells with two or more, {clashes} that clash, {} moved (by cells: {far:?}); {:.0} s", shared.len(), net.len(), nodes.len(), twice.len(), moved.len(), started.elapsed().as_secs_f64());
     let _ = MOVED.set(moved);
     if std::env::var("NODES_BOX").is_ok() {
         ways(gob, tips, strings, |_: &mut (), id, c, _| { let p: Vec<Cell> = c.chunks_exact(2).map(|p| xy(same(p[0], p[1]))).collect(); row(id, &p, cell_of(same(c[0], c[1]))); }, |_, id, r| row(id, &[xy(r)], cell_of(r)), |_, _| ());
     }
-    let _ = SEEN.set(Seen { shared, net, nodes, cells });
+    let _ = SEEN.set(Seen { shared, net, nodes });
 }
 /// Whether a way is on the network, so kept unsquared (a region's GOB has no node IDs to say).
 pub fn plain(c: &[f64]) -> bool {
@@ -158,13 +152,12 @@ pub fn squared(was: &[Pt], ring: &[Pt]) {
     let all = rs.iter().any(|&r| has(&s.net, r));
     let v: Vec<(i32, i32, u8)> = rs.iter().map(|&r| {
         let c = moves().get(&r).copied().unwrap_or(cell_of(r));
-        (c.0 as i32, c.1 as i32, ANY | if all || has(&s.shared, r) { WAY } else { 0 } | if has(&s.nodes, r) { NODE } else { 0 })
+        (c.0 as i32, c.1 as i32, if all || has(&s.shared, r) { WAY } else { 0 } | if has(&s.nodes, r) { NODE } else { 0 })
     }).collect();
-    let corners = ring[..ring.len() - 1].iter().map(crate::square::corner_cell).collect();
-    ROWS.lock().unwrap().push(Row { id: ID.get(), key: key(ring), v, corners });
+    ROWS.lock().unwrap().push(Row { id: ID.get(), key: key(ring), v });
 }
 pub fn save(dir: &str) {
-    let Some(s) = SEEN.get() else { return };
+    if SEEN.get().is_none() { return }
     let mut rows = std::mem::take(&mut *ROWS.lock().unwrap());
     rows.par_sort_unstable_by_key(|r| (r.id, r.key)); rows.dedup_by_key(|r| (r.id, r.key));
     // (A relation's ring and its way's, each squared by itself: every node of both.)
@@ -174,74 +167,80 @@ pub fn save(dir: &str) {
     let mut twins = 0;
     for r in &mut rows { if r.id & 3 == 2 || r.v.iter().all(|n| has(&rel, place(n))) { twins += 1; r.v.iter_mut().for_each(|n| n.2 |= WAY); } }
     println!("nodes: {twins} rings of a relation, or a way in one");
-    // Corners in a cell something else is in: a node's, or another squared ring's corner's.
-    let own = |r: &Row, c: Cell| r.v.iter().any(|n| (n.0 as i64, n.1 as i64) == c);
-    let mut stray: Vec<(u64, u32)> = rows.par_iter().enumerate().flat_map_iter(|(i, r)| r.corners.iter().filter(|&&c| !own(r, c)).map(|&c| (ck(c), i as u32)).collect::<Vec<_>>()).collect();
-    stray.par_sort_unstable(); stray.dedup();
-    let bad: Vec<(u64, u32)> = stray.par_iter().enumerate().filter(|&(i, x)| has(&s.cells, x.0) || i > 0 && stray[i - 1].0 == x.0 || stray.get(i + 1).is_some_and(|y| y.0 == x.0)).map(|x| *x.1).collect();
-    let on_node = bad.iter().filter(|x| has(&s.cells, x.0)).count();
-    let (mut fixed, mut lost) = (0, 0);
-    for &(c, i) in &bad {
-        let (r, c) = (&mut rows[i as usize], xy(c));
-        r.v.push((c.0 as i32, c.1 as i32, NOT));
-        // (Its own node's cell, if a nudge away: nothing else is in that.)
-        match r.v.iter_mut().filter(|n| n.2 != NOT && (n.0 as i64 - c.0).abs() < 2 && (n.1 as i64 - c.1).abs() < 2).min_by_key(|n| (n.0 as i64 - c.0).pow(2) + (n.1 as i64 - c.1).pow(2)) { Some(n) => { n.2 |= CLASH; fixed += 1; } None => lost += 1 }
-    }
     let mut b: Vec<u8> = Vec::new();
     for r in &rows {
         b.extend(r.id.to_le_bytes()); b.extend(r.key.to_le_bytes()); b.extend((r.v.len() as u32).to_le_bytes());
         for (x, y, t) in &r.v { b.extend(x.to_le_bytes()); b.extend(y.to_le_bytes()); b.push(*t); }
     }
-    println!("nodes: {} squared rings; corners in others' cells {} ({on_node} a node's), {fixed} to their own node's, {lost} not", rows.len(), bad.len());
+    println!("nodes: {} squared rings", rows.len());
     std::fs::write(format!("{dir}/nodes.bin"), b).unwrap();
     let mut b: Vec<u8> = Vec::new();
     for (r, c) in moves() { b.extend(r.to_le_bytes()); b.extend(ck(*c).to_le_bytes()); }
     std::fs::write(format!("{dir}/moves.bin"), b).unwrap();
 }
 type Rows = FxHashMap<u64, Vec<(i32, i32, u8)>>;
-/// NODES: which kinds (WAY, NODE, CLASH, ANY). NODES_FILE: the build's nodes.bin. By ring and
-/// record; and by ring alone, for shared.rs.
-fn rows() -> Option<&'static (u8, Rows, Rows)> {
-    static R: OnceLock<Option<(u8, Rows, Rows)>> = OnceLock::new();
+/// NODES_FILE: the build's nodes.bin. By ring and record; and by ring alone, for shared.rs.
+fn rows() -> Option<&'static (Rows, Rows)> {
+    static R: OnceLock<Option<(Rows, Rows)>> = OnceLock::new();
     R.get_or_init(|| {
-        let want: u8 = std::env::var("NODES").ok()?.parse().unwrap();
-        let b = std::fs::read(std::env::var("NODES_FILE").unwrap()).unwrap();
+        let b = std::fs::read(std::env::var("NODES_FILE").ok()?).unwrap();
         let (mut m, mut a, mut i) = (Rows::default(), Rows::default(), 0);
         while i < b.len() {
             let u = |i: usize| u64::from_le_bytes(b[i..i + 8].try_into().unwrap());
             let (id, k) = (u(i), u(i + 8));
             let n = u32::from_le_bytes(b[i + 16..i + 20].try_into().unwrap()) as usize;
             i += 20;
-            let v: Vec<_> = b[i..i + 9 * n].chunks_exact(9).map(|c| (i32::from_le_bytes(c[..4].try_into().unwrap()), i32::from_le_bytes(c[4..8].try_into().unwrap()), c[8])).filter(|c| c.2 & (want | NOT) > 0).collect();
+            let v: Vec<_> = b[i..i + 9 * n].chunks_exact(9).map(|c| (i32::from_le_bytes(c[..4].try_into().unwrap()), i32::from_le_bytes(c[4..8].try_into().unwrap()), c[8])).filter(|c| c.2 > 0).collect();
             i += 9 * n;
             if v.is_empty() { continue }
             a.entry(k).or_default().extend(&v);
             m.insert(k ^ id.wrapping_mul(0x9e37_79b9_7f4a_7c15), v);
         }
-        Some((want, m, a))
+        Some((m, a))
     }).as_ref()
 }
 fn cells_in(v: Option<&Vec<(i32, i32, u8)>>) -> Vec<Cell> {
-    let mut v: Vec<Cell> = v.into_iter().flatten().filter(|n| n.2 != NOT).map(|n| (n.0 as i64, n.1 as i64)).collect();
+    let mut v: Vec<Cell> = v.into_iter().flatten().map(|n| (n.0 as i64, n.1 as i64)).collect();
     v.sort_unstable(); v.dedup(); v
 }
 /// The cells of any squared ring's nodes that's as this one.
-pub fn pinned(ring: &[Pt]) -> Vec<Cell> { rows().map_or(Vec::new(), |r| cells_in(r.2.get(&key(ring)))) }
+pub fn pinned(ring: &[Pt]) -> Vec<Cell> { rows().map_or(Vec::new(), |r| cells_in(r.1.get(&key(ring)))) }
 /// The cells this thread's record's squared ring's nodes are really in.
-pub fn wanted(ring: &[Pt]) -> Vec<Cell> { rows().map_or(Vec::new(), |r| cells_in(r.1.get(&(key(ring) ^ (ID.get() as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15))))) }
-fn barred(ring: &[Pt]) -> Vec<Cell> { rows().and_then(|r| r.1.get(&(key(ring) ^ (ID.get() as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15)))).into_iter().flatten().filter(|n| n.2 == NOT).map(|n| (n.0 as i64, n.1 as i64)).collect() }
+fn wanted(ring: &[Pt]) -> Vec<Cell> { rows().map_or(Vec::new(), |r| cells_in(r.0.get(&(key(ring) ^ (ID.get() as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15))))) }
+
+/// The cells two features or more have a node in, of all as they're written: each says which of its
+/// nodes those are. NODES_COLLECT: a first run, whose tiles are only to find them (shared.bin).
+static HAD: [Mutex<Vec<(u64, i64)>>; 256] = [const { Mutex::new(Vec::new()) }; 256];
+fn collecting() -> bool { static C: OnceLock<bool> = OnceLock::new(); *C.get_or_init(|| std::env::var("NODES_COLLECT").is_ok()) }
+fn beside() -> String { std::env::var("NODES_FILE").unwrap().replace("nodes.bin", "shared.bin") }
+fn is_shared(c: Cell) -> bool {
+    static S: OnceLock<Vec<u64>> = OnceLock::new();
+    has(S.get_or_init(|| std::fs::read(beside()).unwrap().chunks_exact(8).map(|c| u64::from_le_bytes(c.try_into().unwrap())).collect()), ck(c))
+}
+fn had(cells: &[Cell]) {
+    let id = ID.get();
+    for &c in cells { let k = ck(c); HAD[(k.wrapping_mul(0x9e37_79b9_7f4a_7c15) >> 56) as usize].lock().unwrap().push((k, id)); }
+}
+/// Whether tiles are to say which nodes are shared.
+pub fn on() -> bool { rows().is_some() }
+/// Which of a line's points are.
+pub fn marks(cells: &[Cell]) -> Vec<bool> {
+    if collecting() { had(cells); return vec![false; cells.len()] }
+    cells.iter().map(|&c| is_shared(c)).collect()
+}
 fn zig(v: i64) -> u64 { ((v << 1) ^ (v >> 63)) as u64 }
-/// Counts: rings, corners right, nudged, along a wall, bytes, rings that don't come back.
-pub static N: [AtomicU64; 7] = [const { AtomicU64::new(0) }; 7];
-const GONE: usize = crate::square::GONE as usize;
+/// Counts: rings, corners right, nudged, along a wall, numbers, rings that don't come back.
+pub static N: [AtomicU64; 6] = [const { AtomicU64::new(0) }; 6];
 use crate::square::{along, ring_nodes, NUDGES};
-/// A squared ring's numbers in the nodes stream (square.rs ring_nodes).
-pub fn put(ring: &[Pt]) -> Vec<u64> {
-    if rows().is_none() { return Vec::new() }
+/// Which of a squared ring's nodes are shared, and its numbers, if any is (square.rs ring_nodes).
+pub fn put(ring: &[Pt]) -> (Vec<bool>, Vec<u64>) {
+    let mut want = wanted(ring);
+    if collecting() { had(&want); return Default::default() }
+    want.retain(|&c| is_shared(c));
+    if want.is_empty() { return Default::default() }
     let n = ring.len() - 1;
     let mut c: Vec<Cell> = ring[..n].iter().map(crate::square::corner_cell).collect();
     let was = c.clone();
-    let want = wanted(ring);
     let (mut claimed, mut left) = (vec![false; n], Vec::new());
     for &w in &want { if let Some(i) = c.iter().position(|&q| q == w) { claimed[i] = true; N[1].fetch_add(1, Relaxed); } else { left.push(w); } }
     let (mut nudge, mut wall): (Vec<(usize, usize)>, Vec<(usize, i64, i64)>) = Default::default();
@@ -264,14 +263,11 @@ pub fn put(ring: &[Pt]) -> Vec<u64> {
         }).min_by_key(|x| (x.0, x.1)).unwrap();
         wall.push((i, t, e));
     }
-    // (Left in a cell it may not be in: no node.)
-    let bar = barred(ring);
-    if !bar.is_empty() { for i in 0..n { if bar.contains(&c[i]) { nudge.retain(|x| x.0 != i); nudge.push((i, GONE)); c[i] = was[i]; N[5].fetch_add(1, Relaxed); } } }
     nudge.sort_unstable(); wall.sort_unstable();
     N[0].fetch_add(1, Relaxed); N[2].fetch_add(nudge.len() as u64, Relaxed); N[3].fetch_add(wall.len() as u64, Relaxed);
     let mut o = Vec::new();
     let mut last = 0;
-    for &(i, d) in &nudge { o.push((9 * (i - last) + d) as u64 * 2); last = i + 1; }
+    for &(i, d) in &nudge { o.push((8 * (i - last) + d) as u64 * 2); last = i + 1; }
     last = 0;
     for &(i, t, e) in &wall {
         let code = match e { 0 => 0, 1 => 1, -1 => 2, _ => 3 };
@@ -284,15 +280,24 @@ pub fn put(ring: &[Pt]) -> Vec<u64> {
     N[4].fetch_add(o.len() as u64 + 1, Relaxed);
     // (Back again, from the corners and those numbers alone.)
     let got = ring_nodes(&ring[..n], &o);
-    CUR.with_borrow_mut(|c| c.extend(&got));
-    if !want.iter().all(|w| got.contains(w)) { N[6].fetch_add(1, Relaxed); }
-    o
+    let marks: Vec<bool> = got.iter().map(|c| want.contains(c)).collect();
+    if !want.iter().all(|w| got.contains(w)) { N[5].fetch_add(1, Relaxed); }
+    (marks, o)
 }
 pub fn said() {
-    if rows().is_some() { eprintln!("nodes: rings, right, nudged, along walls, numbers, corners no nodes, wrong: {:?}", N.each_ref().map(|n| n.load(Relaxed))); }
+    if !on() { return }
+    if !collecting() { eprintln!("nodes: rings with any, right, nudged, along walls, numbers, wrong: {:?}", N.each_ref().map(|n| n.load(Relaxed))); return }
+    let v: Vec<Vec<u64>> = HAD.par_iter().map(|h| {
+        let mut h = std::mem::take(&mut *h.lock().unwrap());
+        h.sort_unstable(); h.dedup();
+        h.chunk_by(|a, b| a.0 == b.0).filter(|c| c.len() > 1).map(|c| c[0].0).collect::<Vec<_>>()
+    }).collect();
+    let mut s = v.concat();
+    s.par_sort_unstable();
+    eprintln!("nodes: {} places that two features or more have", s.len());
+    std::fs::write(beside(), s.iter().flat_map(|c| c.to_le_bytes()).collect::<Vec<u8>>()).unwrap();
 }
-// (The check: every way in a box, its cells as a join would have them, and as mapped.)
-thread_local! { pub static CUR: std::cell::RefCell<Vec<Cell>> = const { std::cell::RefCell::new(Vec::new()) }; }
+// (The check: every way in a box, its nodes as mapped.)
 static OUT: Mutex<Vec<u8>> = Mutex::new(Vec::new());
 fn inside(c: Cell) -> bool {
     static B: OnceLock<Option<[f64; 4]>> = OnceLock::new();
@@ -306,9 +311,6 @@ pub fn row(id: i64, cells: &[(i64, i64)], at: Cell) {
     b.extend(id.to_le_bytes()); b.extend((cells.len() as u32).to_le_bytes());
     for c in cells { b.extend((c.0 as i32).to_le_bytes()); b.extend((c.1 as i32).to_le_bytes()); }
     OUT.lock().unwrap().extend(b);
-}
-pub fn flush(id: i64, keep: bool) {
-    CUR.with_borrow_mut(|c| { if keep && !c.is_empty() { row(id, c, c[0]); } c.clear(); });
 }
 pub fn dumped(p: &str) { let b = std::mem::take(&mut *OUT.lock().unwrap()); if !b.is_empty() { std::fs::write(p, b).unwrap(); } }
 

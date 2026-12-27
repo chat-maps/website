@@ -115,9 +115,8 @@ pub fn mostly_corners(first: Pt, angle: i64, k: usize, head: &[i64], nums: &[i64
 }
 
 type Cell = (i64, i64);
-/// Which way a corner's node is, from the cell the corner rounds to; GONE: it's no node.
+/// Which way a corner's node is, from the cell the corner rounds to.
 pub const NUDGES: [Cell; 8] = [(-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (1, 1), (-1, 1), (1, -1)];
-pub const GONE: u64 = 8;
 /// The cell a squared ring's corner rounds to. (Its first is to an eighth of a cell, so often
 /// halfway between two: TIE says which, not the last bit of a sine, so all who read it agree.)
 pub fn corner_cell(p: &Pt) -> Cell {
@@ -131,8 +130,18 @@ pub fn along(a: Cell, b: Cell, t: i64) -> (Cell, bool) {
     let at = |n: i64, d: i64| if d == 0 { 0 } else { let (n, d) = if d < 0 { (-n, -d) } else { (n, d) }; (2 * n + d).div_euclid(2 * d) };
     if dx.abs() >= dy.abs() { ((a.0 + t, a.1 + at(dy * t, dx)), true) } else { ((a.0 + at(dx * t, dy), a.1 + t), false) }
 }
-/// The cells a squared ring's nodes are in (#1283), in order: from its corners (not closed) and
-/// its numbers in the nodes stream. Each: even, a corner's, (corners since the last × 9 + which
+/// How many of a ring's numbers are nodes along walls.
+pub fn walls(nums: &[u64]) -> usize {
+    let mut k = nums.iter().take_while(|v| **v % 2 == 0).count();
+    let mut n = 0;
+    while k < nums.len() {
+        k += if nums[k] / 2 % 4 == 3 { 3 } else { 2 };
+        n += 1;
+    }
+    n
+}
+/// The cells a squared ring's shared nodes are in, among others (#1283), in order: from its corners (not closed) and
+/// its numbers in the nodes stream. Each: even, a corner's, (corners since the last × 8 + which
 /// way) × 2; or odd, a node along a wall, (walls since the last × 4 + across: 0, 1, -1, or 3, said
 /// after) × 2 + 1, then how far along (zigzag), the way the wall goes. Corners first. A corner
 /// that isn't named is where it rounds to.
@@ -142,14 +151,11 @@ pub fn ring_nodes(corners: &[Pt], nums: &[u64]) -> Vec<Cell> {
         return c;
     }
     let zag = |v: u64| (v >> 1) as i64 ^ -((v & 1) as i64);
-    let mut gone = vec![false; c.len()];
     let (mut i, mut k) = (0, 0);
     while let Some(v) = nums.get(k).filter(|v| **v % 2 == 0) {
-        i += (v / 18) as usize;
-        match v / 2 % 9 {
-            GONE => gone[i] = true,
-            d => { let d = NUDGES[d as usize]; c[i] = (c[i].0 + d.0, c[i].1 + d.1); }
-        }
+        i += (v / 16) as usize;
+        let d = NUDGES[(v / 2 % 8) as usize];
+        c[i] = (c[i].0 + d.0, c[i].1 + d.1);
         i += 1;
         k += 1;
     }
@@ -170,7 +176,7 @@ pub fn ring_nodes(corners: &[Pt], nums: &[u64]) -> Vec<Cell> {
     let mut out = Vec::with_capacity(c.len() + walls.len());
     let mut w = walls.iter().peekable();
     for i in 0..c.len() {
-        if !gone[i] { out.push(c[i]); }
+        out.push(c[i]);
         while let Some(x) = w.next_if(|x| x.0 == i) { out.push(x.2); }
     }
     out
@@ -660,17 +666,18 @@ mod tests {
         pts.iter().map(|&[x, y]| [lon0 + (x * t.cos() - y * t.sin()) / kx, lat0 + (x * t.sin() + y * t.cos()) / METRES]).collect()
     }
 
-    // A squared ring's nodes (#1283): a corner nudged, one that's no node, and nodes along walls.
+    // A squared ring's nodes (#1283): corners nudged, and nodes along walls.
     #[test]
     fn nodes_from_corners_and_numbers() {
         let at = |x, y| crate::geometry::from_cell(x, y);
         let ring = [at(100, 200), at(120, 200), at(120, 180), at(100, 180)];
         assert_eq!(ring_nodes(&ring, &[]), [(100, 200), (120, 200), (120, 180), (100, 180)]);
-        // Corner 1 one east (way 1); corner 3, one after the next: gone.
-        let nudge = [(9 + 1) * 2, (9 + GONE) * 2];
-        assert_eq!(ring_nodes(&ring, &nudge), [(100, 200), (121, 200), (120, 180)]);
+        // Corner 1 one east (way 1); corner 3, one after the next, one south (way 2).
+        let nudge = [(8 + 1) * 2, (8 + 2) * 2];
+        assert_eq!(ring_nodes(&ring, &nudge), [(100, 200), (121, 200), (120, 180), (100, 179)]);
         // On wall 0, 5 along; on wall 2 (which goes west), 4 along and 1 down.
         let walls = [1, 5 << 1, (2 * 4 + 2) * 2 + 1, 4 << 1];
+        assert_eq!(super::walls(&walls), 2);
         assert_eq!(ring_nodes(&ring, &walls), [(100, 200), (105, 200), (120, 200), (120, 180), (116, 179), (100, 180)]);
         // (Halfway between two cells: the one after, whichever way its sine rounds.)
         let half = from_eighth(8 * 100 + 4, 8 * 200 + 4);

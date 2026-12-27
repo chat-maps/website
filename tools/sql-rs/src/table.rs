@@ -25,7 +25,7 @@ use std::ffi::{c_int, c_void, CStr};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::Relaxed};
 use std::sync::{Arc, Mutex, OnceLock};
 
-const SCHEMA: &CStr = c"CREATE TABLE x(name TEXT, osm TEXT, tags TEXT, popularity INTEGER, lon REAL, lat REAL, geom TEXT, shape TEXT, members TEXT, parents TEXT, junctions TEXT, edited TEXT, version INTEGER, _tag TEXT HIDDEN, _place TEXT HIDDEN, _reach TEXT HIDDEN, _count INTEGER HIDDEN, _shape TEXT HIDDEN, _shape_bin HIDDEN, _area HIDDEN, _length HIDDEN, nodes TEXT HIDDEN, _t0 HIDDEN, _t1 HIDDEN, _t2 HIDDEN, _t3 HIDDEN, _t4 HIDDEN, _t5 HIDDEN, _t6 HIDDEN, _t7 HIDDEN)";
+const SCHEMA: &CStr = c"CREATE TABLE x(name TEXT, osm TEXT, tags TEXT, popularity INTEGER, lon REAL, lat REAL, geom TEXT, shape TEXT, members TEXT, parents TEXT, junctions TEXT, edited TEXT, version INTEGER, _tag TEXT HIDDEN, _place TEXT HIDDEN, _reach TEXT HIDDEN, _count INTEGER HIDDEN, _shape TEXT HIDDEN, _shape_bin HIDDEN, _area HIDDEN, _length HIDDEN, shared_nodes TEXT HIDDEN, _t0 HIDDEN, _t1 HIDDEN, _t2 HIDDEN, _t3 HIDDEN, _t4 HIDDEN, _t5 HIDDEN, _t6 HIDDEN, _t7 HIDDEN)";
 const OSM: c_int = 1;
 const TAGS: c_int = 2;
 const LON: c_int = 4;
@@ -52,7 +52,7 @@ const SHAPE_AS_BYTES: c_int = 18;
 /// area(shape) and line_length(shape) (hidden.rs).
 pub const AREA: c_int = 19;
 pub const LENGTH: c_int = 20;
-/// Where its OSM nodes are, on the grid (#1283): as in its shape, but a squared ring's its own.
+/// Where its OSM nodes that another feature has too are (#1283): as in its shape, but a squared ring's its own.
 /// Hidden, so that a select * is no longer for it, and a huge shape's still its outline.
 pub const NODES: c_int = 21;
 /// The first of the _t columns, a tag's value each: of Engine::keys' keys (hidden.rs).
@@ -541,9 +541,10 @@ impl Engine {
             g => Ok(g),
         }
     }
-    /// Where a row's OSM nodes are, each once, as JSON: [[lon,lat],…]. Two features with one in
-    /// common have the same point here, to the letter; a point's is its shape's. (A squared ring's
-    /// corners aren't quite its nodes: square.rs ring_nodes.) None: it has no shape.
+    /// Where a row's OSM nodes are that another feature has too, each once, as JSON: [[lon,lat],…].
+    /// Two features with one in common have the same point here, to the letter. (A squared ring's
+    /// corners aren't quite its nodes: square.rs ring_nodes.) None: it has no shape, or the build
+    /// doesn't say.
     fn nodes_json(&self, r: &Row) -> Res<Option<String>> {
         let rec = r.rec();
         // (One a region's cut hasn't: null.)
@@ -567,13 +568,13 @@ impl Engine {
             (None, Some(p)) if rec.t == 0 => lines.push(std::slice::from_ref(p)),
             _ => return Ok(None),
         }
-        let (mut out, mut seen, mut fixed) = (String::from("["), rustc_hash::FxHashSet::default(), rec.links.nodes.iter().peekable());
-        // (By their bits: every point here is its cell's, but a squared ring's corner.)
-        for (li, l) in lines.iter().enumerate() {
+        let Some(marks) = &rec.links.nodes else { return Ok(None) };
+        let (mut out, mut seen) = (String::from("["), rustc_hash::FxHashSet::default());
+        for (part, mask, nums) in marks {
+            let l = lines[*part as usize];
             let l = if l.len() > 1 && l[0] == l[l.len() - 1] { &l[..l.len() - 1] } else { l };
-            let nums = fixed.next_if(|f| f.0 == li as u32).map_or(&[][..], |f| &f.1);
-            for c in crate::square::ring_nodes(l, nums) {
-                if seen.insert(c) {
+            for (i, c) in crate::square::ring_nodes(l, nums).into_iter().enumerate() {
+                if mask[i] && seen.insert(c) {
                     if out.len() > 1 {
                         out.push(',');
                     }

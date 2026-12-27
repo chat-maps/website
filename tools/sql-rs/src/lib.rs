@@ -9,11 +9,10 @@
 mod blockcols;
 /// (goblin-rs's nodes.rs, the prototype of #1283, as codec.rs here needs it: nothing.)
 mod nodes {
-    thread_local! { pub static CUR: std::cell::RefCell<Vec<(i64, i64)>> = const { std::cell::RefCell::new(Vec::new()) }; }
-    pub fn put(_: &[crate::geometry::Pt]) -> Vec<u64> { Vec::new() }
+    pub fn on() -> bool { false }
+    pub fn marks(_: &[(i64, i64)]) -> Vec<bool> { Vec::new() }
+    pub fn put(_: &[crate::geometry::Pt]) -> (Vec<bool>, Vec<u64>) { Default::default() }
     pub fn at(_: u8, _: i64) {}
-    pub fn row(_: i64, _: &[(i64, i64)], _: (i64, i64)) {}
-    pub fn flush(_: i64, _: bool) { CUR.with_borrow_mut(|c| c.clear()) }
 }
 #[path = "../../goblin-rs/src/codec.rs"]
 mod codec;

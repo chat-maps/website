@@ -382,7 +382,7 @@ export function decodeTile(bytes, keep = null) {
   const count = h.uv();
   const lengths = STREAMS.map(() => h.uv());
   if (links) h.uv(); // (the links stream's length: it comes last)
-  if (head & NODES) h.uv(); // (and the nodes', after it, not read here: #1283)
+  if (head & NODES) for (let i = 0; i < 3; i++) h.uv(); // (and which nodes are shared, after it, not read here: #1283)
   const S = {};
   let start = h.p;
   STREAMS.forEach((k, i) => { S[k] = reader(start); start += lengths[i]; });

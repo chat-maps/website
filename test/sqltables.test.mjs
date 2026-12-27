@@ -4,6 +4,9 @@
 // nothing is handed to the engine.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { openSql } from "../tools/sql/index.mjs";
 import { TABLES as HELP, META } from "../js/sqlpage/help.js";
 import { labelPoint, geometryArea, lineLength } from "../js/shared/measure.js";
@@ -71,7 +74,7 @@ async function same(q, { params, some = true } = {}) {
 test("the help's tables have the engine's columns, and mark those it reads by", async () => {
   const by = { names: ["alias", "name"], addresses: ["number", "street"], crossings: ["a", "b"], pois: ["osm"] };
   for (const [t, read] of Object.entries(by)) {
-    assert.deepEqual(HELP[t].cols.flatMap(([c]) => c.split(/,\s*/)).sort(), (await rows(`select name from pragma_table_xinfo('${t}') where hidden = 0 or name = 'nodes' order by 1`)).flat(), t);
+    assert.deepEqual(HELP[t].cols.flatMap(([c]) => c.split(/,\s*/)).sort(), (await rows(`select name from pragma_table_xinfo('${t}') where hidden = 0 or name = 'shared_nodes' order by 1`)).flat(), t);
     assert.deepEqual(HELP[t].cols.filter((c) => c[2] === "read").map((c) => c[0]).sort(), read, t);
   }
   assert.deepEqual(META.map(([c]) => c), (await rows("select name from pragma_table_info('meta')")).flat());
@@ -288,16 +291,40 @@ test("members and parents, both ways", async () => {
   assert.deepEqual(await rows("select m.osm from pois r, json_each(r.members) j, pois m where r.osm = 'r7' and m.osm = j.value ->> 'osm' order by 1"), Array.from({ length: 10 }, (_, i) => [`w${3001 + i}`]).sort());
 });
 
-test("nodes: a point's place, a line's points, each once; not in a select * (#1283)", async () => {
-  const every = await sql.query("select osm, shape, nodes from pois where osm like 'w%' and nodes is not null and shape like '{\"type\":\"LineString%'");
-  assert.ok(every.rows.length > 3);
-  for (const [osm, shape, nodes] of every.rows) assert.deepEqual(JSON.parse(nodes), [...new Map(JSON.parse(shape).coordinates.map((p) => [String(p), p])).values()], osm);
-  const points = await rows("select geom, nodes from pois where osm like 'n%' limit 20");
-  points.forEach(([g, n]) => assert.deepEqual(JSON.parse(n), [JSON.parse(g).coordinates]));
-  // (A nearest's, the same.)
-  const near = `nearest('natural=water', (select geom from pois where osm = 'w9001'), 1, 50)`;
-  assert.deepEqual(await rows(`select nodes from ${near}`), await rows("select nodes from pois where osm = 'w9001'"));
-  assert.ok(!(await sql.query("select * from pois where osm = 'w9001'")).columns.includes("nodes"));
+test("shared_nodes: those another feature has too, the same point in each; not in a select * (#1283)", async () => {
+  // (The first build finds which are; the second says so.)
+  const dir = mkdtempSync(join(tmpdir(), "nodes-")), NODES_FILE = join(dir, "nodes.bin");
+  writeFileSync(NODES_FILE, "");
+  const all = [
+    way(1, { highway: "residential" }, line([-80.5, 43.4], [-80.5, 43.401], [-80.5, 43.402], [-80.501, 43.403])),
+    way(2, { highway: "service" }, line([-80.5, 43.401], [-80.499, 43.4012])),
+    way(3, { landuse: "grass" }, { type: "Polygon", coordinates: [[[-80.5, 43.402], [-80.501, 43.403], [-80.5012, 43.4025], [-80.5, 43.402]]] }),
+    // (A closed way's first is its last: not another feature's.)
+    way(4, { leisure: "park" }, { type: "Polygon", coordinates: [[[-80.49, 43.4], [-80.491, 43.403], [-80.4912, 43.4025], [-80.49, 43.4]]] }),
+    node(5, { highway: "stop" }, -80.499, 43.4012), node(6, { amenity: "cafe" }, -80.495, 43.4),
+    // (More than a byte of them, every third a node of its own too; and all of them.)
+    way(7, { highway: "track" }, line(...Array.from({ length: 30 }, (_, i) => [-80.48 + i * 0.001, 43.41]))),
+    ...Array.from({ length: 10 }, (_, i) => node(100 + i, { barrier: "gate" }, -80.48 + i * 0.003, 43.41)),
+    way(8, { barrier: "fence" }, line([-80.48, 43.41], [-80.477, 43.41])),
+  ];
+  const tiles = [{ tip: 1, zoom: 8, bbox: TILE, records: all }];
+  (await served(tiles, { kinds: false, env: { NODES_FILE, NODES_COLLECT: "1" } })).close();
+  const b = await served(tiles, { env: { NODES_FILE } }), q = await openSql({ goblin: b.url, names: `${b.url}/names`, cache: 0 });
+  try {
+    const got = Object.fromEntries((await q.query("select osm, shared_nodes from pois where lat > 0")).rows.map(([o, n]) => [o, JSON.parse(n).map((p) => p.map((v) => +v.toFixed(4)).join())]));
+    const third = Array.from({ length: 10 }, (_, i) => `${+(-80.48 + i * 0.003).toFixed(4)},43.41`);
+    assert.deepEqual(got.w1.toSorted(), ["-80.5,43.401", "-80.5,43.402", "-80.501,43.403"].toSorted());
+    assert.deepEqual(got.w2, ["-80.5,43.401", "-80.499,43.4012"]);
+    assert.deepEqual(got.w3.toSorted(), ["-80.5,43.402", "-80.501,43.403"].toSorted());
+    assert.deepEqual([got.w4, got.n5, got.n6, got.w7, got.w8, got.n103], [[], ["-80.499,43.4012"], [], third, third.slice(0, 2), [third[3]]]);
+    // (Joined as they're written, and a nearest's.)
+    const pairs = await q.query("with s as materialized (select osm, p.value as node from pois, json_each(shared_nodes) p where lat > 43.4 and lat < 43.405) select a.osm, b.osm from s a join s b on a.node = b.node and a.osm < b.osm order by 1, 2");
+    assert.deepEqual([...new Set(pairs.rows.map(String))], ["n5,w2", "w1,w2", "w1,w3"]);
+    assert.deepEqual((await q.query("select shared_nodes from nearest('highway=stop', (select geom from pois where osm = 'n5'), 1, 50)")).rows, (await q.query("select shared_nodes from pois where osm = 'n5'")).rows);
+    assert.ok(!(await q.query("select * from pois where osm = 'w1'")).columns.includes("shared_nodes"));
+  } finally { await q.close(); b.close(); rmSync(dir, { recursive: true, force: true }); }
+  // (A build that doesn't say: null, not none.)
+  assert.deepEqual(await rows("select shared_nodes from pois where osm = 'w1001'"), [[null]]);
 });
 
 test("junctions: a way's shared points, each with its node; a closed way's first and last are one node", async () => {

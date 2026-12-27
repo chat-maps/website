@@ -99,7 +99,7 @@ impl crate::vtab::Table for Nearest {
         c"nearest"
     }
     fn schema(self) -> &'static CStr {
-        c"CREATE TABLE x(name TEXT, osm TEXT, tags TEXT, popularity INTEGER, lon REAL, lat REAL, geom TEXT, shape TEXT, members TEXT, parents TEXT, junctions TEXT, edited TEXT, version INTEGER, distance REAL, what HIDDEN, near HIDDEN, k HIDDEN, metres HIDDEN, _area HIDDEN, _length HIDDEN, nodes TEXT HIDDEN)"
+        c"CREATE TABLE x(name TEXT, osm TEXT, tags TEXT, popularity INTEGER, lon REAL, lat REAL, geom TEXT, shape TEXT, members TEXT, parents TEXT, junctions TEXT, edited TEXT, version INTEGER, distance REAL, what HIDDEN, near HIDDEN, k HIDDEN, metres HIDDEN, _area HIDDEN, _length HIDDEN, shared_nodes TEXT HIDDEN)"
     }
     fn takes(self, _: c_int) -> bool {
         false

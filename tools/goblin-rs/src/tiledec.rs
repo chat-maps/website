@@ -113,6 +113,8 @@ pub struct Rec {
     pub n: u32,
 }
 
+#[cfg(feature = "one-query")]
+pub type Marks = (u32, Vec<bool>, Vec<u64>);
 /// What a record is joined to: a relation's members (type, id, role's string), the relations
 /// it's in, a network way's junctions (index, node id): the JS's r.m, r.pa, r.j.
 #[cfg(feature = "one-query")]
@@ -121,8 +123,10 @@ pub struct Links {
     pub members: Vec<(u8, i64, u32)>,
     pub parents: Vec<i64>,
     pub junctions: Vec<(u64, i64)>,
-    /// Its squared rings' nodes, where any isn't where its corner rounds to (square.rs ring_nodes): each ring's place among its lines, and its numbers.
-    pub nodes: Vec<(u32, Vec<u64>)>,
+    /// Which of its nodes others share (#1283): each part of its shape (a line, a ring, a point) with
+    /// any: its place among them, whether each node is, and a squared ring's numbers (square.rs
+    /// ring_nodes). None: the build doesn't say.
+    pub nodes: Option<Vec<Marks>>,
 }
 
 pub struct Tile {
@@ -257,9 +261,7 @@ fn read(bytes: &[u8], keep: &dyn Fn(&[String], &[(u32, Val)]) -> bool, shapes: b
     }
     // (The links' and the nodes' streams come last, and aren't read but for tools/sql-rs.)
     let linked = if head & LINKS != 0 { h.uv() as usize } else { 0 };
-    if head & NODES != 0 {
-        h.uv();
-    }
+    let said = if head & NODES != 0 { [h.uv() as usize, h.uv() as usize, h.uv() as usize] } else { [0; 3] };
     let mut st: Vec<Rd> = Vec::with_capacity(STREAMS);
     let mut start = h.p;
     for l in lengths {
@@ -267,9 +269,9 @@ fn read(bytes: &[u8], keep: &dyn Fn(&[String], &[(u32, Val)]) -> bool, shapes: b
         start += l;
     }
     #[cfg(not(feature = "one-query"))]
-    let _ = linked;
+    let _ = (linked, said);
     #[cfg(feature = "one-query")]
-    let mut nodes = Rd { b: bytes, p: start + linked };
+    let mut nodes = Said { heads: Rd { b: bytes, p: start + linked }, nums: Rd { b: bytes, p: start + linked + said[0] }, bits: &bytes[start + linked + said[0] + said[1]..], at: 0 };
     #[cfg(feature = "one-query")]
     let (mut links, mut last_parent, mut last_node) = (Rd { b: bytes, p: start }, 0i64, 0i64);
     let [mut flags, mut ids, mut sets_s, mut vals, mut pts, mut boxes, mut shape, mut coords, mut members]: [Rd; STREAMS] = st.try_into().ok().unwrap();
@@ -277,7 +279,7 @@ fn read(bytes: &[u8], keep: &dyn Fn(&[String], &[(u32, Val)]) -> bool, shapes: b
     let mut last_id = [0i64; 3];
     let (mut px, mut py, mut cx, mut cy) = (0i64, 0i64, 0i64, 0i64);
     let mut tags: Vec<(u32, Val)> = Vec::new();
-    let mut squared = Vec::new();
+    let mut parts = Vec::new();
     for place in 0..count {
         #[cfg(not(feature = "one-query"))]
         let _ = place;
@@ -315,33 +317,31 @@ fn read(bytes: &[u8], keep: &dyn Fn(&[String], &[(u32, Val)]) -> bool, shapes: b
             }
         }
         let skipping = past || !keep(&strings, &tags);
-        let mut c = Coords { lines: 0, squared: None, coords: &mut coords, shape: &mut shape, cx: &mut cx, cy: &mut cy, px: &mut px, py: &mut py, first: false, skipping: skipping || !shapes, left: usize::MAX };
+        let mut c = Coords { parts: None, coords: &mut coords, shape: &mut shape, cx: &mut cx, cy: &mut cy, px: &mut px, py: &mut py, first: false, skipping: skipping || !shapes, left: usize::MAX };
         let mut rec = Rec { t: t as u8, id: last_id[t], tags: Vec::new(), p: None, g: None, o: None, b: None, ca: None, #[cfg(feature = "one-query")] links: Links::default(), #[cfg(feature = "one-query")] n: place as u32 };
         if f & 32 != 0 {
             c.first = true;
             c.left = most;
             if head & NODES != 0 {
-                squared.clear();
-                c.squared = Some(&mut squared);
+                parts.clear();
+                c.parts = Some(&mut parts);
             }
             rec.g = c.geom();
             // (All that's wanted: the rest isn't read, nor anything after it.)
             let full = c.left == 0;
             #[cfg(feature = "one-query")]
-            if head & NODES != 0 {
-                for &li in &squared {
-                    let n = nodes.uv();
-                    let v: Vec<u64> = (0..n).map(|_| nodes.uv()).collect();
-                    if n > 0 && !skipping {
-                        rec.links.nodes.push((li, v));
-                    }
-                }
+            if head & NODES != 0 && !full {
+                rec.links.nodes = nodes.marks(&parts, skipping);
             }
             if full {
                 recs.push(rec);
                 return Tile { strings, recs, #[cfg(feature = "one-query")] src: 0 };
             }
         } else {
+            #[cfg(feature = "one-query")]
+            if head & NODES != 0 && t == 0 {
+                rec.links.nodes = nodes.marks(&[(false, 1)], skipping);
+            }
             px += pts.sv();
             py += pts.sv();
             cx = px;
@@ -369,7 +369,7 @@ fn read(bytes: &[u8], keep: &dyn Fn(&[String], &[(u32, Val)]) -> bool, shapes: b
             }
         }
         if f & 64 != 0 {
-            let mut c = Coords { lines: 0, squared: None, coords: &mut coords, shape: &mut shape, cx: &mut cx, cy: &mut cy, px: &mut px, py: &mut py, first: false, skipping: skipping || !shapes, left: usize::MAX };
+            let mut c = Coords { parts: None, coords: &mut coords, shape: &mut shape, cx: &mut cx, cy: &mut cy, px: &mut px, py: &mut py, first: false, skipping: skipping || !shapes, left: usize::MAX };
             rec.o = c.geom();
         }
         if f & 128 != 0 {
@@ -428,10 +428,40 @@ fn read(bytes: &[u8], keep: &dyn Fn(&[String], &[(u32, Val)]) -> bool, shapes: b
     Tile { strings, recs, #[cfg(feature = "one-query")] src: 0 }
 }
 
+/// Which nodes are shared: codec.rs's Marks.
+#[cfg(feature = "one-query")]
+struct Said<'a> {
+    heads: Rd<'a>,
+    nums: Rd<'a>,
+    bits: &'a [u8],
+    at: usize,
+}
+#[cfg(feature = "one-query")]
+impl Said<'_> {
+    /// A record's, by its parts (whether each is squared, and how many points it has).
+    fn marks(&mut self, parts: &[(bool, usize)], skipping: bool) -> Option<Vec<Marks>> {
+        let mut out = Vec::new();
+        for (i, &(squared, n)) in parts.iter().enumerate() {
+            let head = self.heads.u8();
+            if head == 0 {
+                continue;
+            }
+            let nums: Vec<u64> = if squared { (0..self.nums.uv()).map(|_| self.nums.uv()).collect() } else { Vec::new() };
+            let (n, at) = (n + crate::square::walls(&nums), self.at);
+            if head == 2 {
+                self.at += n;
+            }
+            if !skipping {
+                out.push((i as u32, (at..at + n).map(|b| head == 1 || self.bits[b / 8] >> (b % 8) & 1 == 1).collect(), nums));
+            }
+        }
+        Some(out)
+    }
+}
+
 struct Coords<'a, 'b> {
-    /// Its lines read, and which are squared (kept: where a tile has their nodes).
-    lines: u32,
-    squared: Option<&'a mut Vec<u32>>,
+    /// Whether each part read (a line, a point) is squared, and its points: kept, where a tile says which nodes are shared.
+    parts: Option<&'a mut Vec<(bool, usize)>>,
     coords: &'a mut Rd<'b>,
     shape: &'a mut Rd<'b>,
     cx: &'a mut i64,
@@ -462,11 +492,10 @@ impl Coords<'_, '_> {
     fn line(&mut self) -> Vec<Pt> {
         let u = self.shape.uv();
         let (closed, mostly, k) = (u & 1 != 0, u & 2 != 0, (u / 8) as usize);
-        self.lines += 1;
+        if let Some(p) = &mut self.parts {
+            p.push((u & 4 != 0, k));
+        }
         if u & 4 != 0 {
-            if let Some(s) = &mut self.squared {
-                s.push(self.lines - 1);
-            }
             // (Square; mostly square with bit 2 too: its head, then its numbers.)
             let angle = self.shape.uv() as i64;
             let mut head = Vec::new();
@@ -507,7 +536,12 @@ impl Coords<'_, '_> {
     fn geom(&mut self) -> Option<Geom> {
         let ty = self.shape.u8();
         let g = match ty {
-            0 => Geom::Point(self.coord()),
+            0 => {
+                if let Some(p) = &mut self.parts {
+                    p.push((false, 1));
+                }
+                Geom::Point(self.coord())
+            }
             1 | 3 => Geom::Line(ty, self.line()),
             2 | 4 => {
                 let k = self.shape.uv();
@@ -579,7 +613,7 @@ pub fn ids(bytes: &[u8], all: bool, keep: &dyn Fn(&[String], &[(u32, Val)]) -> b
         h.uv();
     }
     if head & NODES != 0 {
-        h.uv();
+        (0..3).for_each(|_| { h.uv(); });
     }
     let mut start = h.p;
     let [mut flags, mut ids, mut sets_s, mut vals, mut pts, mut boxes, mut shape, mut coords, _]: [Rd; STREAMS] = lengths.map(|l| {
@@ -638,7 +672,7 @@ pub fn ids(bytes: &[u8], all: bool, keep: &dyn Fn(&[String], &[(u32, Val)]) -> b
                 rec.p = Some(from_cell(px, py));
                 rec.b = bx.map(|b| { let ([w, s], [e, n]) = (from_cell(b[0], b[1]), from_cell(b[2], b[3])); [w, s, e, n] });
             }
-            let mut c = Coords { lines: 0, squared: None, coords: &mut coords, shape: &mut shape, cx: &mut cx, cy: &mut cy, px: &mut x, py: &mut y, first: f & 32 != 0, skipping: false, left: usize::MAX };
+            let mut c = Coords { parts: None, coords: &mut coords, shape: &mut shape, cx: &mut cx, cy: &mut cy, px: &mut x, py: &mut y, first: f & 32 != 0, skipping: false, left: usize::MAX };
             if f & 32 != 0 {
                 rec.g = c.geom();
             }
@@ -685,7 +719,7 @@ pub fn tally(bytes: &[u8], ids: &[Id], keys: &[String]) -> Vec<(Vec<Option<Strin
         h.uv();
     }
     if bytes[0] & NODES != 0 {
-        h.uv();
+        (0..3).for_each(|_| { h.uv(); });
     }
     let stream = |n: usize| Rd { b: bytes, p: h.p + lengths[..n].iter().sum::<usize>() };
     let (mut of, mut vals) = (stream(2), stream(3));
