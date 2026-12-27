@@ -78,7 +78,7 @@ test("coarse lines: a block of lines has a coarse twin after it, and a cut keeps
     const out = await built(dir, [{ tip: 1, zoom: 5, bbox: boxOf(5, 8, 11), records }], { kinds: { BLOCK_KB: "1", DIR_KB: "0.3", ROOT: "2", TOP: "2", CUT_KB: "0.5", PART_MAX: "8000" } });
     const index = JSON.parse(readFileSync(join(out, "index.json")));
     const whole = JSON.parse(readFileSync(join(out, index.kinds.index)));
-    assert.ok(whole.refs.every((r) => r.length <= 11), "no top ref says its twin");
+    assert.ok(whole.refs.every((r) => r[11] == null), "no top ref says its twin");
     const blocks = blocksOf(out, starting(whole.parts), whole.refs);
     twinsHold(blocks);
     // (A kind's twins after its blocks: none between two of its blocks.)

@@ -16,7 +16,7 @@ pub enum By {
     Popularity,
     /// area(shape)'s: at most what the copy says is its rows' most, of their sizes (tiledec size_of).
     Area,
-    /// line_length(shape)'s: no build says a ref's most yet (#1221), so every row is read.
+    /// line_length(shape)'s: at most what the copy says is its longest (#1267).
     Length,
 }
 /// What's still to read: a ref of the copy's (its kinds: Few's), blocks by their numbers in the
@@ -189,14 +189,16 @@ impl Few {
                 if !of.is_empty() {
                     self.refs.extend(d.refs_under(&of, &w.tags, &w.kinds, &self.area)?.into_iter().flatten().map(|r| (most(&r, by), way, r)));
                 }
-                let of: Vec<_> = blocks.iter().filter(|r| r.1 == way).map(|r| ((r.2.at, r.2.len), &r.2.big)).collect();
+                let of: Vec<_> = blocks.iter().filter(|r| r.1 == way).collect();
                 if of.is_empty() {
                     continue;
                 }
-                for row in d.blocks_rows(&of, &w.tags, &self.area, &self.points)?.into_iter().flatten() {
+                let got = d.blocks_rows(&of.iter().map(|r| ((r.2.at, r.2.len), &r.2.big)).collect::<Vec<_>>(), &w.tags, &self.area, &self.points)?;
+                // (A length not known yet: no more than its block's longest.)
+                for (at_most, row) in of.iter().zip(got).flat_map(|(r, rows)| rows.into_iter().map(|row| (r.0, row))) {
                     if self.fits(&row) && self.seen.insert((row.rec().t, row.rec().id)) {
                         let by = by.unwrap();
-                        let (most, sure) = e.told(by, &row).map_or_else(|| (if by == By::Area { row.size_at_most() } else { f64::INFINITY }, false), |a| (or_least(a), true));
+                        let (most, sure) = e.told(by, &row).map_or_else(|| (if by == By::Area { row.size_at_most() } else { at_most }, false), |a| (or_least(a), true));
                         self.rated.push(Rated { most, sure, row, way });
                     }
                 }
@@ -214,7 +216,7 @@ pub fn popularity(r: &Row) -> i64 {
 fn most(r: &Ref, by: Option<By>) -> f64 {
     match by {
         Some(By::Popularity) => r.pop.map_or(f64::INFINITY, |p| p as f64),
-        Some(By::Length) => f64::INFINITY,
+        Some(By::Length) => r.long.map_or(f64::INFINITY, crate::codec::sixteenth),
         _ => r.most.map_or(f64::INFINITY, |k| crate::jsmath::round(crate::codec::sixteenth(k))),
     }
 }

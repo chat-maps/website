@@ -314,6 +314,8 @@ test("goblin kinds: its directory in pieces, read as a query needs them (#506)",
     assert.deepEqual(r.refs.map((x) => x.slice(1)), whole.refs.map((x) => [...x.slice(1, 3), null, ...x.slice(4)]));
     r.refs.forEach((x, i) => { const b = whole.refs[i][0]; assert.ok(x[0][0] <= b[0] && x[0][1] <= b[1] && x[0][2] >= b[2] && x[0][3] >= b[3], `${x[0]} holds ${b}`); });
     assert.deepEqual(r.keys, COPY_KEYS);
+    // (No ranks, so null at [10]; each one's longest line at [12], #1267.)
+    assert.ok(r.refs.every((x) => x.length === 13 && x[10] === null && Number.isInteger(x[12])) && r.refs.some((x) => x[12] > 0), JSON.stringify(r.refs));
     const asked = [];
     const fetch = async (url, opts) => {
       const file = url.slice("base/".length).split("?")[0];
@@ -385,8 +387,9 @@ test("goblin kinds: its root in binary, as kinds.root.json says it (#584)", () =
   const big = { ...back, refs: back.refs.map((r, i) => (i === 1 ? [...r.slice(0, 5), [["r", 313289, "g", 6267165, 2270]], ...r.slice(6)] : r)) };
   assert.deepEqual(decodeRoot(encodeRoot(big)), big);
   // (Its sizes' bound, #856, and its popularity's, #869: kept.)
-  for (const extra of [[900], [900, 47]]) {
-    const more = { ...back, refs: back.refs.map((r, i) => [...r, ...extra.map((v) => v + i)]) };
+  // (And the longest line's, #1267.)
+  for (const extra of [[900], [900, 47], [900, 47, null, 200], [900, null, null, 200]]) {
+    const more = { ...back, refs: back.refs.map((r, i) => [...r, ...extra.map((v) => v && v + i)]) };
     assert.deepEqual(decodeRoot(encodeRoot(more)), more);
   }
   // (One it can't say: a top ref with a summary.)
