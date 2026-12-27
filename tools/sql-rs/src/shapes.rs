@@ -228,6 +228,98 @@ fn seg_box(s: &Seg) -> [f64; 4] {
     [s[0].min(s[2]), s[1].min(s[3]), s[0].max(s[2]), s[1].max(s[3])]
 }
 
+/// A shape's segments, a point (or a line of one) one of no length.
+fn ends_of(p: &Parts) -> Vec<Seg> {
+    let mut out: Vec<Seg> = p.points.iter().map(|p| [p[0], p[1], p[0], p[1]]).collect();
+    for l in p.all() {
+        match l[..] {
+            [p] => out.push([p[0], p[1], p[0], p[1]]),
+            _ => out.extend(l.windows(2).map(|w| [w[0][0], w[0][1], w[1][0], w[1][1]])),
+        }
+    }
+    out
+}
+/// Metres between two lots of segments at their nearest, about a latitude.
+fn nearest(sa: Vec<Seg>, sb: Vec<Seg>, lat0: f64) -> f64 {
+    let (kx, ky) = (111320.0 * cos((lat0 * PI) / 180.0), 110540.0);
+    let xy = |l: Vec<Seg>| -> Vec<Seg> { l.into_iter().map(|s| [s[0] * kx, s[1] * ky, s[2] * kx, s[3] * ky]).collect() };
+    let to = |x: f64, y: f64, s: &Seg| {
+        let (dx, dy) = (s[2] - s[0], s[3] - s[1]);
+        let l = dx * dx + dy * dy;
+        let t = if l != 0.0 { (((x - s[0]) * dx + (y - s[1]) * dy) / l).clamp(0.0, 1.0) } else { 0.0 };
+        hypot(x - s[0] - t * dx, y - s[1] - t * dy)
+    };
+    let (pa, pb) = (xy(sa), xy(sb));
+    let boxes: Vec<_> = pb.iter().map(seg_box).collect();
+    let mut best = f64::INFINITY;
+    for s in &pa {
+        let b = seg_box(s);
+        for (t, c) in pb.iter().zip(&boxes) {
+            // (Further off than the best already, by a metre in case of rounding: not it.)
+            let (dx, dy) = ((c[0] - b[2]).max(b[0] - c[2]), (c[1] - b[3]).max(b[1] - c[3]));
+            if dx.max(dy) > best + 1.0 {
+                continue;
+            }
+            best = best.min(to(s[0], s[1], t)).min(to(s[2], s[3], t)).min(to(t[0], t[1], s)).min(to(t[2], t[3], s));
+        }
+    }
+    best
+}
+
+/// What's within so many metres of a shape: its segments by where they are up and down, so that
+/// each thing's tested against only those near it (a river's few, of thousands).
+struct Reach {
+    of: Prepared,
+    m: f64,
+    /// Its own box, and degrees a segment may be off and as near as that.
+    bbox: [f64; 4],
+    by: Pt,
+    segs: Vec<Seg>,
+    bands: Vec<Vec<u32>>,
+}
+impl Reach {
+    fn new(g: &Shape, m: f64) -> Reach {
+        let (segs, bbox) = (ends_of(&Parts::of(g)), g.bbox());
+        // (A little more than it can be, for rounding; at the latitude furthest from the equator
+        // the sums may be about.)
+        let dy = m / 110540.0 * 1.001 + 1e-9;
+        let lat = (bbox[1].abs().max(bbox[3].abs()) + dy).min(89.9);
+        let dx = m / (111320.0 * cos(lat * PI / 180.0)) * 1.001 + 1e-9;
+        let mut out = Reach { of: Prepared::new(g), m, bbox, by: [dx, dy], bands: vec![Vec::new(); segs.len().clamp(1, 512)], segs };
+        for k in 0..out.segs.len() {
+            let b = seg_box(&out.segs[k]);
+            for i in out.at(b[1])..=out.at(b[3]) {
+                out.bands[i].push(k as u32);
+            }
+        }
+        out
+    }
+    fn at(&self, y: f64) -> usize {
+        let h = (self.bbox[3] - self.bbox[1]) / self.bands.len() as f64;
+        if h > 0.0 { (((y - self.bbox[1]) / h).max(0.0) as usize).min(self.bands.len() - 1) } else { 0 }
+    }
+    /// Those of its segments that may be near enough to something in a box (one may be said twice).
+    fn close(&self, b: &[f64; 4]) -> impl Iterator<Item = &Seg> {
+        let b = [b[0] - self.by[0], b[1] - self.by[1], b[2] + self.by[0], b[3] + self.by[1]];
+        self.bands[self.at(b[1])..=self.at(b[3])].iter().flatten().map(|&k| &self.segs[k as usize]).filter(move |s| !apart(&b, &seg_box(s)))
+    }
+    /// Whether anything in a box may be that near, or in it.
+    fn may(&self, b: &[f64; 4]) -> bool {
+        self.close(b).next().is_some() || self.of.has([b[0], b[1]])
+    }
+    /// As g.distance(shape) <= m says.
+    fn meets(&self, g: &Shape) -> bool {
+        let a = g.bbox();
+        let sa = ends_of(&Parts::of(g));
+        if sa.is_empty() {
+            return false;
+        }
+        let sb: Vec<Seg> = self.close(&a).copied().collect();
+        let lat0 = (a[1].min(self.bbox[1]) + a[3].max(self.bbox[3])) / 2.0;
+        !sb.is_empty() && nearest(sa, sb, lat0) <= self.m || self.of.meets(g)
+    }
+}
+
 /// A shape ready to test others against: its areas in bands, its edges (and points, edges of
 /// one spot) by where they are up and down.
 pub struct Prepared {
@@ -236,18 +328,30 @@ pub struct Prepared {
     vertices: Vec<Pt>,
     segs: Vec<Seg>,
     bands: Vec<Vec<u32>>,
-    /// Every edge of it, a line's and a point too, to tell what's near none.
-    edges: Outline,
+}
+/// Every edge of a shape, a line's and a point too, to tell what's near none.
+fn edges_of(g: &Shape) -> Outline {
+    let p = Parts::of(g);
+    // (A line's each a ring there and back; a point, one of itself.)
+    let rings: Vec<Vec<Pt>> = p.polys.iter().flat_map(|r| r.iter().cloned()).chain(p.lines.iter().flat_map(|l| l.windows(2).map(|w| w.to_vec()))).chain(p.points.iter().map(|q| vec![*q])).collect();
+    Outline::new(&rings)
 }
 impl Prepared {
     pub fn new(g: &Shape) -> Prepared {
+        Prepared::of(g, None)
+    }
+    /// To test one shape, in a box, against: only what could meet it kept.
+    fn of(g: &Shape, only: Option<&[f64; 4]>) -> Prepared {
         let p = Parts::of(g);
         let bbox = p.bbox();
         let mut segs = p.segs();
         segs.extend(p.points.iter().map(|q| [q[0], q[1], q[0], q[1]]));
-        // (A line's each a ring there and back; a point, one of itself.)
-        let rings: Vec<Vec<Pt>> = p.polys.iter().flat_map(|r| r.iter().cloned()).chain(p.lines.iter().flat_map(|l| l.windows(2).map(|w| w.to_vec()))).chain(p.points.iter().map(|q| vec![*q])).collect();
-        let mut out = Prepared { edges: Outline::new(&rings), bbox, polys: p.polys.iter().map(|r| Outline::new(r)).collect(), vertices: p.vertices().copied().collect(), bands: vec![Vec::new(); (segs.len() / 4).clamp(1, 1024)], segs };
+        let mut vertices: Vec<Pt> = p.vertices().copied().collect();
+        if let Some(b) = only {
+            segs.retain(|s| !apart(b, &seg_box(s)));
+            vertices.retain(|v| !apart(b, &[v[0], v[1], v[0], v[1]]));
+        }
+        let mut out = Prepared { bbox, polys: p.polys.iter().map(|r| Outline::new(r)).collect(), vertices, bands: vec![Vec::new(); (segs.len() / 4).clamp(1, 1024)], segs };
         for k in 0..out.segs.len() {
             let b = seg_box(&out.segs[k]);
             for i in out.at(b[1])..=out.at(b[3]) {
@@ -267,10 +371,6 @@ impl Prepared {
     }
     fn has(&self, p: Pt) -> bool {
         self.polys.iter().any(|q| q.has(p))
-    }
-    /// Whether any shape in a box meets it (All), or none does (None): no edge of it is near.
-    fn told(&self, b: &[f64; 4]) -> Square {
-        if self.edges.edged(b) { Square::Some } else if self.has([b[0], b[1]]) { Square::All } else { Square::None }
     }
     /// Whether a shape meets it: shares a point, crosses, or one is (partly) in the other.
     pub fn meets(&self, g: &Shape) -> bool {
@@ -360,18 +460,12 @@ impl Shape {
         (w != 0.0 && !w.is_nan()).then(|| [six(x / w), six(y / w)])
     }
     pub fn meets(&self, b: &Shape) -> bool {
-        !apart(&self.bbox(), &b.bbox()) && Prepared::new(b).meets(self)
+        !apart(&self.bbox(), &b.bbox()) && Prepared::of(b, Some(&self.bbox())).meets(self)
     }
     /// Metres between two shapes at their nearest, in local metres about their middle.
     pub fn distance(&self, b: &Shape) -> Option<f64> {
         let (p, q) = (Parts::of(self), Parts::of(b));
-        let segs = |p: &Parts| -> Vec<Seg> {
-            p.points.iter().map(|p| [p[0], p[1], p[0], p[1]]).chain(p.all().flat_map(|l| match l[..] {
-                [p] => vec![[p[0], p[1], p[0], p[1]]],
-                _ => l.windows(2).map(|w| [w[0][0], w[0][1], w[1][0], w[1][1]]).collect(),
-            })).collect()
-        };
-        let (sa, sb) = (segs(&p), segs(&q));
+        let (sa, sb) = (ends_of(&p), ends_of(&q));
         if sa.is_empty() || sb.is_empty() {
             return None;
         }
@@ -380,29 +474,7 @@ impl Shape {
         }
         let (ba, bb) = (p.bbox(), q.bbox());
         let lat0 = (ba[1].min(bb[1]) + ba[3].max(bb[3])) / 2.0;
-        let (kx, ky) = (111320.0 * cos((lat0 * PI) / 180.0), 110540.0);
-        let xy = |l: Vec<Seg>| -> Vec<Seg> { l.into_iter().map(|s| [s[0] * kx, s[1] * ky, s[2] * kx, s[3] * ky]).collect() };
-        let to = |x: f64, y: f64, s: &Seg| {
-            let (dx, dy) = (s[2] - s[0], s[3] - s[1]);
-            let l = dx * dx + dy * dy;
-            let t = if l != 0.0 { (((x - s[0]) * dx + (y - s[1]) * dy) / l).clamp(0.0, 1.0) } else { 0.0 };
-            hypot(x - s[0] - t * dx, y - s[1] - t * dy)
-        };
-        let (pa, pb) = (xy(sa), xy(sb));
-        let boxes: Vec<_> = pb.iter().map(seg_box).collect();
-        let mut best = f64::INFINITY;
-        for s in &pa {
-            let b = seg_box(s);
-            for (t, c) in pb.iter().zip(&boxes) {
-                // (Further off than the best already, by a metre in case of rounding: not it.)
-                let (dx, dy) = ((c[0] - b[2]).max(b[0] - c[2]), (c[1] - b[3]).max(b[1] - c[3]));
-                if dx.max(dy) > best + 1.0 {
-                    continue;
-                }
-                best = best.min(to(s[0], s[1], t)).min(to(s[2], s[3], t)).min(to(t[0], t[1], s)).min(to(t[2], t[3], s));
-            }
-        }
-        Some(best)
+        Some(nearest(sa, sb, lat0))
     }
     pub fn dwithin(&self, b: &Shape, m: f64) -> Option<bool> {
         let (ba, bb) = (self.bbox(), b.bbox());
@@ -785,11 +857,12 @@ pub struct Place {
     inside: Vec<Outline>,
     circle: Option<(Pt, f64)>,
     /// Or within so many metres of a shape (Shape::Near).
-    near: Option<(Shape, f64)>,
+    near: Option<Reach>,
     shape: Shape,
     /// (Lines or points too, for intersects(): its areas aren't all there is of it.)
     more: bool,
     prepared: std::sync::OnceLock<Prepared>,
+    edges: std::sync::OnceLock<Outline>,
 }
 impl Place {
     /// None: not one (Around with no metres, or something else).
@@ -810,7 +883,7 @@ impl Place {
             let bbox = [(b[0] - dx).max(-180.0), (b[1] - dy).max(-90.0), (b[2] + dx).min(180.0), (b[3] + dy).min(90.0)];
             let mut label = String::new();
             num(&mut label, m);
-            return Some(Place { label: label + " m of a shape", bbox, inside: Vec::new(), circle: None, near: Some((*g, m)), more: true, shape: Shape::Other, prepared: Default::default() });
+            return Some(Place { label: label + " m of a shape", bbox, inside: Vec::new(), circle: None, near: Some(Reach::new(&g, m)), more: true, shape: Shape::Other, prepared: Default::default(), edges: Default::default() });
         }
         let circle = match shape {
             Shape::Around(p, m) => Some((p, m)),
@@ -842,7 +915,7 @@ impl Place {
             }
             None => "a shape".into(),
         };
-        Some(Place { label, bbox, inside, circle, near: None, more, shape, prepared: Default::default() })
+        Some(Place { label, bbox, inside, circle, near: None, more, shape, prepared: Default::default(), edges: Default::default() })
     }
     /// Any of these, as one place: areas (a circle isn't). None: there are none, or one's a circle.
     pub fn any(each: &[std::sync::Arc<Place>]) -> Option<Place> {
@@ -853,8 +926,8 @@ impl Place {
         Some(Place { label: each.iter().map(|p| &*p.label).collect::<Vec<_>>().join(" or "), ..Place::new(shape)? }).filter(|_| !each.is_empty())
     }
     pub fn has(&self, p: Pt) -> bool {
-        if let Some((g, m)) = &self.near {
-            return !apart(&[p[0], p[1], p[0], p[1]], &self.bbox) && Shape::Point(p).distance(g).is_some_and(|d| d <= *m);
+        if let Some(r) = &self.near {
+            return !apart(&[p[0], p[1], p[0], p[1]], &self.bbox) && r.meets(&Shape::Point(p));
         }
         match self.circle {
             Some((c, m)) => metres(&p, &c) <= m,
@@ -863,8 +936,8 @@ impl Place {
     }
     /// Whether anything in a box may be in it, or touch it.
     pub fn near(&self, b: &[f64; 4]) -> bool {
-        if self.near.is_some() {
-            return !apart(b, &self.bbox);
+        if let Some(r) = &self.near {
+            return !apart(b, &self.bbox) && r.may(b);
         }
         if let Some((c, m)) = &self.circle {
             // (Its lons as near the circle's as they are, over the 180th meridian too.)
@@ -907,9 +980,10 @@ impl Place {
     /// Whether any shape in a box meets it, or none does: Some, not known by the box.
     pub fn told(&self, b: &[f64; 4]) -> Square {
         if self.near.is_some() {
-            return if apart(b, &self.bbox) { Square::None } else { Square::Some };
+            return if self.near(b) { Square::Some } else { Square::None };
         }
-        let of = self.prepared().told(b);
+        // (All, or None: no edge of it is near.)
+        let of = if self.edges().edged(b) { Square::Some } else if self.prepared().has([b[0], b[1]]) { Square::All } else { Square::None };
         self.circle.as_ref().map_or(of, |(c, m)| either(of, in_circle(c, *m, b)))
     }
     /// And of each square of a grid.
@@ -919,7 +993,7 @@ impl Place {
             return (0..nx * ny).map(|i| self.told(&[xs[i % nx], ys[i / nx], xs[i % nx + 1], ys[i / nx + 1]])).collect();
         }
         let p = self.prepared();
-        let mut out = p.edges.squares_as(xs, ys, |q| p.has(q));
+        let mut out = self.edges().squares_as(xs, ys, |q| p.has(q));
         if let Some(circle) = self.circle.and_then(|_| self.squares(xs, ys)) {
             out.iter_mut().zip(circle).for_each(|(a, b)| *a = either(*a, b));
         }
@@ -942,8 +1016,8 @@ impl Place {
         if apart(&g.bbox(), &self.bbox) {
             return false;
         }
-        if let Some((n, m)) = &self.near {
-            return g.distance(n).is_some_and(|d| d <= *m);
+        if let Some(r) = &self.near {
+            return r.meets(g);
         }
         if !matches!(g, Shape::Many(_)) && g.any_point(|p| self.has(*p)) {
             return true;
@@ -954,6 +1028,12 @@ impl Place {
         self.prepared.get_or_init(|| match self.circle {
             Some(_) => Prepared::new(&self.outline().unwrap_or(Shape::Other)),
             None => Prepared::new(&self.shape),
+        })
+    }
+    fn edges(&self) -> &Outline {
+        self.edges.get_or_init(|| match self.circle {
+            Some(_) => edges_of(&self.outline().unwrap_or(Shape::Other)),
+            None => edges_of(&self.shape),
         })
     }
 }
@@ -998,6 +1078,47 @@ mod tests {
     /// Metres from a point to the nearest of a shape's lines.
     fn off(p: &Pt, g: &Shape) -> f64 {
         Shape::Point(*p).distance(&Shape::Lines(Parts::of(g).all().cloned().collect())).unwrap()
+    }
+    /// What's near a shape, by its few segments near each thing: as distance() says of all of it,
+    /// and no box left out that has something near.
+    #[test]
+    fn near_a_shape_as_its_distance_says() {
+        let mut seed = 7u64;
+        let mut r = || { seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407); (seed >> 33) as f64 / (1u64 << 31) as f64 };
+        let mut wander = |x: f64, y: f64, n: usize, by: f64| { let mut p = [x, y]; (0..n).map(|_| { p = [p[0] + (r() - 0.45) * by, p[1] + (r() - 0.5) * by]; p }).collect::<Vec<Pt>>() };
+        let close = |mut l: Vec<Pt>| { l.push(l[0]); l };
+        let mut seen = [0; 2];
+        for lat in [0.0, 43.5, -71.0] {
+            let square = |d: f64| vec![[d, lat + d], [1.0 - d, lat + d], [1.0 - d, lat + 1.0 - d], [d, lat + 1.0 - d], [d, lat + d]];
+            let shapes = [
+                Shape::Lines(vec![wander(0.0, lat, 400, 0.01), wander(0.5, lat + 0.3, 90, 0.01), vec![[0.2, lat + 0.1]]]),
+                Shape::Polygon(vec![square(0.1), square(0.3)]),
+                Shape::Polygon(vec![close(wander(0.3, lat, 60, 0.1))]),
+                Shape::Many(vec![Shape::Points(vec![[0.1, lat], [0.9, lat + 0.5]]), Shape::Line(wander(0.4, lat + 0.5, 50, 0.02))]),
+            ];
+            let things: Vec<Shape> = (0..600).map(|i| { let l = wander(((i * 7) % 60) as f64 / 40.0 - 0.2, lat - 0.2 + ((i * 11) % 60) as f64 / 40.0, 1 + i % 4, 0.03); if l.len() == 1 { Shape::Point(l[0]) } else if i % 8 == 3 { Shape::Polygon(vec![close(l)]) } else { Shape::Line(l) } }).collect();
+            for g in &shapes {
+                for m in [0.0, 100.0, 3000.0, 60_000.0] {
+                    let place = Place::new(Shape::Near(Box::new(g.clone()), m)).unwrap();
+                    for t in &things {
+                        let want = t.distance(g).unwrap() <= m && !apart(&t.bbox(), &place.bbox);
+                        seen[want as usize] += 1;
+                        assert_eq!(place.meets(t), want, "{m} {t:?}");
+                        if let Shape::Point(p) = t {
+                            assert_eq!(place.has(*p), want, "{m} {p:?}");
+                        }
+                        if want {
+                            let b = t.bbox();
+                            for w in [0.0, 0.01, 0.5] {
+                                let b = [b[0] - w, b[1] - w / 3.0, b[2] + w / 2.0, b[3] + w];
+                                assert!(place.near(&b) && place.told(&b) == Square::Some, "{m} {b:?}");
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        assert!(seen[0] > 3000 && seen[1] > 3000, "{seen:?}");
     }
     #[test]
     fn simplified_no_further_than_asked_and_never_gone() {
