@@ -7,7 +7,7 @@ description = "OpenStreetMap on your own disk: cut a region out of furfle.com's 
 
 [dependencies]
 furfle-sql = { path = "../sql-rs" }
-goblin-rs = { path = "../goblin-rs", features = ["icu"] }
+goblin-rs = { path = "../goblin-rs" }
 flate2 = "1"
 serde = { version = "1", features = ["derive"] }
 rayon = "1"
@@ -20,3 +20,111 @@ zstd = "0.13"
 lto = "fat"
 codegen-units = 1
 strip = true
+
+[profile.release.package.base64]
+opt-level = "s"
+
+[profile.release.package.bytes]
+opt-level = "s"
+
+[profile.release.package.ctrlc]
+opt-level = "s"
+
+[profile.release.package.futures-channel]
+opt-level = "s"
+
+[profile.release.package.futures-core]
+opt-level = "s"
+
+[profile.release.package.futures-util]
+opt-level = "s"
+
+[profile.release.package.h2]
+opt-level = "s"
+
+[profile.release.package.http]
+opt-level = "s"
+
+[profile.release.package.http-body]
+opt-level = "s"
+
+[profile.release.package.http-body-util]
+opt-level = "s"
+
+[profile.release.package.httparse]
+opt-level = "s"
+
+[profile.release.package.hyper]
+opt-level = "s"
+
+[profile.release.package.hyper-rustls]
+opt-level = "s"
+
+[profile.release.package.hyper-util]
+opt-level = "s"
+
+[profile.release.package.idna]
+opt-level = "s"
+
+[profile.release.package.ipnet]
+opt-level = "s"
+
+[profile.release.package.mio]
+opt-level = "s"
+
+[profile.release.package.nix]
+opt-level = "s"
+
+[profile.release.package.reqwest]
+opt-level = "s"
+
+[profile.release.package.ring]
+opt-level = "s"
+
+[profile.release.package.rustls]
+opt-level = "s"
+
+[profile.release.package.rustls-native-certs]
+opt-level = "s"
+
+[profile.release.package.rustls-pki-types]
+opt-level = "s"
+
+[profile.release.package.rustls-webpki]
+opt-level = "s"
+
+[profile.release.package.rustyline]
+opt-level = "s"
+
+[profile.release.package.socket2]
+opt-level = "s"
+
+[profile.release.package.terminal_size]
+opt-level = "s"
+
+[profile.release.package.tokio]
+opt-level = "s"
+
+[profile.release.package.tokio-rustls]
+opt-level = "s"
+
+[profile.release.package.tower]
+opt-level = "s"
+
+[profile.release.package.tower-http]
+opt-level = "s"
+
+[profile.release.package.tower-service]
+opt-level = "s"
+
+[profile.release.package.unicode-width]
+opt-level = "s"
+
+[profile.release.package.untrusted]
+opt-level = "s"
+
+[profile.release.package.url]
+opt-level = "s"
+
+[profile.release.package.want]
+opt-level = "s"

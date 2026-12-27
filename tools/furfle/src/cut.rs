@@ -454,7 +454,7 @@ fn cut(o: Options) -> Res<()> {
         progress("names", 0, 1);
         let ranks = ranks(&to.net, &region.bbox, &out)?;
         let boxes: Vec<String> = region.boxes.iter().map(|b| b.map(|v| v.to_string()).join(",")).collect();
-        step(&["names", &folder, &out.join("names").to_string_lossy()], &[("BBOX", &boxes.join(";")), ("QRANK", &ranks), ("AREAS", ""), ("CROSSINGS", "tiles")])?;
+        step(&["names", &folder, &out.join("names").to_string_lossy()], &[("BBOX", &boxes.join(";")), ("QRANK", &ranks), ("AREAS", ""), ("CROSSINGS", "tiles"), ("NAMES_WITHOUT_NODE", "1")])?;
     }
     if std::io::stderr().is_terminal() {
         eprint!("\r\x1b[K");

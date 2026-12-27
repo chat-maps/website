@@ -8,9 +8,6 @@ description = "The goblin sidecar build and its conversion"
 [features]
 # (tools/sql-rs's, which shares some of these files: no tables a single query wouldn't repay.)
 one-query = []
-# Japanese's and Chinese's words by ICU's own dictionary, in Rust, not a node process's: tools/furfle's,
-# which must run without Node. (The planet build's are node's, as the browser's are.)
-icu = ["dep:icu_segmenter"]
 
 [dependencies]
 flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
@@ -32,14 +29,13 @@ memmap2 = "0.9"
 osmpbf = { version = "0.3", default-features = false }
 quick-xml = "0.37"
 # (edits base URL: the system's certificates, and HTTPS_PROXY, where there's one.)
-ureq = { version = "2", default-features = false, features = ["tls", "native-certs"] }
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "http2", "rustls-tls-native-roots"] } # (furfle's too: one HTTP client, #1307)
 libdeflater = "1.27.1"
 mimalloc = { version = "0.1", default-features = false }
 xxhash-rust = { version = "0.8.21", features = ["xxh32", "xxh3"] }
 sha2 = "0.10"
 # (The names step reads QRank as hikeratlas/qrank publishes it: SQLite, built in.)
 rusqlite = { version = "0.44", features = ["bundled"] } # (tools/sql-rs's: tools/furfle has both)
-icu_segmenter = { version = "2", optional = true }
 
 
 [profile.release]

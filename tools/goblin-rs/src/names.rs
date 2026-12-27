@@ -108,7 +108,6 @@ use std::borrow::Cow;
 use std::cmp::Ordering;
 use std::fmt::Write as _;
 use std::io::{BufRead, Read, Write};
-#[cfg(not(feature = "icu"))]
 use std::io::BufReader;
 use std::sync::{Arc, LazyLock, Mutex, OnceLock};
 use std::time::Instant;
@@ -252,42 +251,63 @@ fn name_keys(v: &str) -> Vec<String> {
     if !t.is_ascii() && CJK.is_match(&t) {
         return segment(&t);
     }
-    // (Each shorter than the one before: none twice.)
+    by_spaces(&t)
+}
+/// From each word on, by its spaces. (Each shorter than the one before: none twice.)
+fn by_spaces(t: &str) -> Vec<String> {
     std::iter::once(0).chain(t.match_indices(' ').map(|(i, _)| i + 1)).map(|i| t[i..].to_string()).collect()
 }
 
-// Intl.Segmenter("ja"), as names.js uses it: a node process per thread, a line each way.
-#[cfg(not(feature = "icu"))]
+// Intl.Segmenter("ja"), as names.js uses it: a node process per thread, a line each way. With
+// no node (furfle cut's, #1307), CJK names' words are by their spaces alone, as other names':
+// the name index has fewer of their keys than the live one (said once, and counted).
 const SEGMENTER: &str = r#"const seg = new Intl.Segmenter("ja", { granularity: "word" });
 require("readline").createInterface({ input: process.stdin }).on("line", (t) => {
   const out = new Set();
   for (const g of seg.segment(t)) if (g.isWordLike) out.add(t.slice(g.index).trim());
   process.stdout.write([...out].join("\t") + "\n");
 });"#;
-#[cfg(not(feature = "icu"))]
 struct Segmenter {
     _child: std::process::Child,
     to: std::process::ChildStdin,
     from: BufReader<std::process::ChildStdout>,
 }
-#[cfg(not(feature = "icu"))]
 thread_local! {
-    static SEG: std::cell::RefCell<Option<Segmenter>> = const { std::cell::RefCell::new(None) };
+    // (None inside: no node.)
+    static SEG: std::cell::RefCell<Option<Option<Segmenter>>> = const { std::cell::RefCell::new(None) };
 }
-#[cfg(not(feature = "icu"))]
-fn segmenter() -> Segmenter {
+/// Why there's no node, once one couldn't be run.
+static NO_NODE: OnceLock<String> = OnceLock::new();
+/// The CJK names whose words were by their spaces, for want of node.
+static BY_SPACES: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+fn segmenter() -> Option<Segmenter> {
+    if NO_NODE.get().is_some() {
+        return None;
+    }
     let node = std::env::var("NODE").unwrap_or_else(|_| "node".into());
-    let mut child = std::process::Command::new(&node)
-        .args(["-e", SEGMENTER])
-        .stdin(std::process::Stdio::piped())
-        .stdout(std::process::Stdio::piped())
-        .spawn()
-        .unwrap_or_else(|e| fail(&format!("names: needs node ({node}), for Intl.Segmenter's words of Japanese and Chinese names: {e}")));
-    let to = child.stdin.take().unwrap();
-    let from = BufReader::new(child.stdout.take().unwrap());
-    Segmenter { _child: child, to, from }
+    match std::process::Command::new(&node).args(["-e", SEGMENTER]).stdin(std::process::Stdio::piped()).stdout(std::process::Stdio::piped()).spawn() {
+        Ok(mut child) => {
+            let to = child.stdin.take().unwrap();
+            let from = BufReader::new(child.stdout.take().unwrap());
+            Some(Segmenter { _child: child, to, from })
+        }
+        // (NAMES_WITHOUT_NODE=1, furfle cut's: on, by spaces; else, as the planet build's, a
+        // failure: its index must be the browser's.)
+        Err(e) if std::env::var("NAMES_WITHOUT_NODE").as_deref() != Ok("1") => fail(&format!("names: needs node ({node}), for Intl.Segmenter's words of Japanese and Chinese names: {e}")),
+        Err(e) => {
+            let _ = NO_NODE.set(format!("{node}: {e}"));
+            None
+        }
+    }
 }
-#[cfg(not(feature = "icu"))]
+fn thousands(n: usize) -> String {
+    let d = n.to_string();
+    d.as_bytes().rchunks(3).rev().map(|c| std::str::from_utf8(c).unwrap()).collect::<Vec<_>>().join(",")
+}
+/// How many CJK names had their words by spaces alone, for want of node; and why.
+pub fn by_spaces_alone() -> Option<(usize, String)> {
+    NO_NODE.get().map(|why| (BY_SPACES.load(std::sync::atomic::Ordering::Relaxed), why.clone()))
+}
 fn seg_line(from: &mut BufReader<std::process::ChildStdout>) -> Vec<String> {
     let mut line = String::new();
     if from.read_line(&mut line).unwrap_or(0) == 0 {
@@ -296,13 +316,15 @@ fn seg_line(from: &mut BufReader<std::process::ChildStdout>) -> Vec<String> {
     let line = line.strip_suffix('\n').unwrap_or(&line);
     if line.is_empty() { Vec::new() } else { line.split('\t').map(String::from).collect() }
 }
-#[cfg(not(feature = "icu"))]
 /// segment's words of each of ts, in one go: all of them written while the answers are read
 /// (a line each way, as segment's; each a round trip to node was most of its time, #809).
 fn segment_all(ts: &[String]) -> Vec<Vec<String>> {
     SEG.with(|s| {
         let mut s = s.borrow_mut();
-        let seg = s.get_or_insert_with(segmenter);
+        let Some(seg) = s.get_or_insert_with(segmenter) else {
+            BY_SPACES.fetch_add(ts.len(), std::sync::atomic::Ordering::Relaxed);
+            return ts.iter().map(|t| by_spaces(t)).collect();
+        };
         let (to, from) = (&mut seg.to, &mut seg.from);
         std::thread::scope(|sc| {
             sc.spawn(move || {
@@ -316,32 +338,22 @@ fn segment_all(ts: &[String]) -> Vec<Vec<String>> {
         })
     })
 }
+fn segment(t: &str) -> Vec<String> {
+    SEG.with(|s| {
+        let mut s = s.borrow_mut();
+        let Some(seg) = s.get_or_insert_with(segmenter) else {
+            BY_SPACES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            return by_spaces(t);
+        };
+        writeln!(seg.to, "{t}").and_then(|_| seg.to.flush()).unwrap_or_else(|e| fail(&format!("names: node's segmenter: {e}")));
+        seg_line(&mut seg.from)
+    })
+}
 /// (A name a line in, its words out: to hold ICU's to node's.)
 pub fn words() {
     for l in std::io::stdin().lines() {
         println!("{}", segment(&l.unwrap()).join("\t"));
     }
-}
-
-/// The same words by ICU's dictionary, in Rust: from each word on, as Intl.Segmenter's.
-#[cfg(feature = "icu")]
-fn segment(t: &str) -> Vec<String> {
-    let mut out: Vec<String> = Vec::new();
-    let mut from = 0;
-    let mut words = icu_segmenter::WordSegmenter::new_dictionary(Default::default()).segment_str(t).iter_with_word_type();
-    words.next(); // (0: where the first begins.)
-    for (to, kind) in words {
-        let k = js_trim(&t[from..]);
-        if kind.is_word_like() && !out.iter().any(|o| o == k) {
-            out.push(k.to_string());
-        }
-        from = to;
-    }
-    out
-}
-#[cfg(feature = "icu")]
-fn segment_all(ts: &[String]) -> Vec<Vec<String>> {
-    ts.iter().map(|t| segment(t)).collect()
 }
 /// nameKeys(v)'s first, of each v of vals with CJK in it (their words Intl.Segmenter's, each
 /// distinct one asked for once; the rest's, v itself as norm has it).
@@ -360,31 +372,6 @@ fn first_keys<'a>(vals: impl ParallelIterator<Item = &'a str>) -> FxHashMap<&'a 
     }).unzip();
     let got: Vec<Vec<String>> = ts.par_chunks(4096).flat_map_iter(segment_all).collect();
     cjk.into_iter().zip(got).map(|(v, ks)| (v, ks.into_iter().next())).collect()
-}
-#[cfg(not(feature = "icu"))]
-fn segment(t: &str) -> Vec<String> {
-    SEG.with(|s| {
-        let mut s = s.borrow_mut();
-        let seg = s.get_or_insert_with(|| {
-            let node = std::env::var("NODE").unwrap_or_else(|_| "node".into());
-            let mut child = std::process::Command::new(&node)
-                .args(["-e", SEGMENTER])
-                .stdin(std::process::Stdio::piped())
-                .stdout(std::process::Stdio::piped())
-                .spawn()
-                .unwrap_or_else(|e| fail(&format!("names: needs node ({node}), for Intl.Segmenter's words of Japanese and Chinese names: {e}")));
-            let to = child.stdin.take().unwrap();
-            let from = BufReader::new(child.stdout.take().unwrap());
-            Segmenter { _child: child, to, from }
-        });
-        writeln!(seg.to, "{t}").and_then(|_| seg.to.flush()).unwrap_or_else(|e| fail(&format!("names: node's segmenter: {e}")));
-        let mut line = String::new();
-        if seg.from.read_line(&mut line).unwrap_or(0) == 0 {
-            fail("names: node's segmenter stopped");
-        }
-        let line = line.strip_suffix('\n').unwrap_or(&line);
-        if line.is_empty() { Vec::new() } else { line.split('\t').map(String::from).collect() }
-    })
 }
 
 /// keyStreet: each word's first letter in capitals.
@@ -3690,6 +3677,10 @@ pub fn run(src: &str, out: &str) {
     }
     j.push_str("}}");
     std::fs::write(format!("{out}/index.json"), j).unwrap_or_else(|e| fail(&format!("names: {out}/index.json: {e}")));
+    if let Some((n, why)) = by_spaces_alone() {
+        // (stderr: furfle cut shows only that of its steps.)
+        eprintln!("names: {} CJK names found, and no node to find their words ({why}): the name index will be inaccurate for these entries", thousands(n));
+    }
     println!("done in {:.0} s", t0.elapsed().as_secs_f64());
 }
 
