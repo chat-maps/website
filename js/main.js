@@ -12,7 +12,7 @@ import { placeSlot, placesFirst, layerSuggestions } from "./map/core/placeslot.j
 import { interpret } from "./map/core/interpret.js";
 import { isUndo, isStartOver, isAllOfThem } from "./map/core/parse.js";
 import { mainBox, areaBox } from "./map/core/mainbox.js";
-import { boxPolygon, unionBox, clipSteps, outsideArea, areaOutline, insideOnly, featureInArea, inArea } from "./shared/area.js";
+import { boxPolygon, unionBox, clipSteps, outsideArea, areaOutline, insideOnly, featureInArea, inArea, crosses, plainBox, boxWidth } from "./shared/area.js";
 import { pause, inSlices } from "./shared/pause.js";
 import { labelGeoJSON, labelColor, backdropAreas, labelText, mergeLines, ownColor } from "./map/core/labels.js";
 import { corridors, corridorsSteps, sideBySide, nearLines, gathered, steady } from "./map/core/bundle.js";
@@ -139,7 +139,7 @@ function takeThumb() {
   if (thumb.id === state.mapId && thumb.sig === sig) return null;
   // Framed on its places (their main parts: js/map/core/mainbox.js), else what's on it, else the view.
   const places = state.spec.places.filter((p) => typeof p !== "string" && mainBox(p));
-  const bounds = (places.length && unionBox(places.map(mainBox))) || dataBox() || viewBox();
+  const bounds = plainBox((places.length && unionBox(places.map(mainBox))) || dataBox() || viewBox());
   if (!bounds) return null;
   const c = document.createElement("canvas");
   c.width = THUMB_W * 2;
@@ -2434,7 +2434,8 @@ const viewBbox = () => {
 };
 
 // Show the area's box.
-const fitArea = (b) => map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: fitPadding(), duration: 600 });
+// (A box across 180°, #1315: east of w, past 180°, to e.)
+const fitArea = (b) => map.fitBounds([[b[0], b[1]], [b[2] + (crosses(b) ? 360 : 0), b[3]]], { padding: fitPadding(), duration: 600 });
 
 // Look up the places named, load their outlines, and set spec.bbox.
 // Outlines on their way (readAhead): osm -> promise of the outline (null: none), or
@@ -2552,8 +2553,10 @@ async function checkRelief() {
   const key = areaKey();
   const bbox = state.spec.bbox;
   if (!bbox || steepShares.has(key)) return;
+  // (Across 180°: big places, the Pacific's, #1315.)
+  if (crosses(bbox)) { steepShares.set(key, null); return; }
   // Tiles about the area's size: finer for a town, coarser for a region.
-  const fit = Math.floor(Math.log2(720 / Math.max(bbox[2] - bbox[0], bbox[3] - bbox[1])));
+  const fit = Math.floor(Math.log2(720 / Math.max(boxWidth(bbox), bbox[3] - bbox[1])));
   // Wider than two zoom-8 tiles (a state: dozens of tiles, megabytes, and
   // slopes too coarse to trust): not worked out.
   if (fit < 8) {
@@ -3191,7 +3194,7 @@ async function onSend() {
       // area. Else the tiles, for a name that surely is one: an index built before routes
       // were (#406) hasn't the ixpress. Not for a maybe the index has none of (fromNameIndex).
       if (names) {
-        const got = await fromNameIndex(name, () => names.named(name, { bbox: state.spec.bbox, area }), { maybe, kind, like, onError: (err) => logEvent("error", `name index: ${err.message}`) });
+        const got = await fromNameIndex(name, () => names.named(name, { bbox: plainBox(state.spec.bbox), area }), { maybe, kind, like, onError: (err) => logEvent("error", `name index: ${err.message}`) });
         namesRead(`“${name}”: ${got.found} features of that name`);
         if (got.layer) return got.layer;
         if (!got.scanTiles) {
@@ -3214,11 +3217,11 @@ async function onSend() {
       // Two streets ("pin king and university", #350): where they meet, if they do; else a name.
       const cross = crossingIn(name);
       if (cross?.b) {
-        const at = await names.crossings(cross.a, cross.b, { bbox: state.spec.bbox, area: areaGeometry(), best: true });
+        const at = await names.crossings(cross.a, cross.b, { bbox: plainBox(state.spec.bbox), area: areaGeometry(), best: true });
         namesRead(`“${cross.a}” and “${cross.b}”: ${at.length} crossings`);
         if (at.length) return { features: at };
       }
-      const fs = await names.named(name, { bbox: state.spec.bbox, area: areaGeometry() });
+      const fs = await names.named(name, { bbox: plainBox(state.spec.bbox), area: areaGeometry() });
       namesRead(`“${name}”: ${fs.length} places of that name`);
       return fs.length ? { features: fs } : null;
     } : null;
@@ -3228,7 +3231,7 @@ async function onSend() {
       setBusy(true, `Looking for number ${number} in the area`);
       const area = bbox ? null : areaGeometry();
       if (names) {
-        const fs = await names.addresses(number, street, { bbox: bbox || state.spec.bbox, area });
+        const fs = await names.addresses(number, street, { bbox: plainBox(bbox || state.spec.bbox), area });
         namesRead(`number ${number} on streets starting “${String(street || "").trim()[0] || ""}”: ${fs.length} places`);
         return fs;
       }
@@ -4552,7 +4555,7 @@ async function openShareHash() {
   history.replaceState(null, "", location.pathname + location.search);
   if (spec.places.length) spec.bbox = null; // look the places up again, and fit the map to them
   showMap(newId(), null, spec);
-  if (!spec.places.length && spec.bbox) map.fitBounds([[spec.bbox[0], spec.bbox[1]], [spec.bbox[2], spec.bbox[3]]], { padding: fitPadding(), duration: 0 });
+  if (!spec.places.length && spec.bbox) map.fitBounds([[spec.bbox[0], spec.bbox[1]], [spec.bbox[2] + (crosses(spec.bbox) ? 360 : 0), spec.bbox[3]]], { padding: fitPadding(), duration: 0 });
   say("sys", `Opened a shared map: ${spec.title}. It's kept as a new map; your others are under ☰ → Your maps.`);
   saveNow(); // a shared map is worth keeping as it is
   return true;

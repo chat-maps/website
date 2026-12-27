@@ -17,7 +17,7 @@ import { mallPhrase } from "../plugins/within/index.js";
 import { fromBrief } from "../../shared/brief.js";
 import { inSlices, joinParts } from "../../shared/pause.js";
 import { makeFilter, filterFor, norm } from "../../shared/filters.js";
-import { keepInArea, keepSteps, inArea } from "../../shared/area.js";
+import { keepInArea, keepSteps, inArea, crosses, boxParts, plainBox } from "../../shared/area.js";
 import { buildingOutlines } from "./buildingrels.js";
 import { WALK_RULES } from "./routing.js";
 import { boundaryOf, parentsOf } from "../../shared/boundaries.js";
@@ -40,11 +40,19 @@ let reopen = false; // a newer nightly build went live: open it
 // signal, maxExtraTiles }) }; with `area` (js/shared/area.js), only the features
 // in it come back.
 export function getGob() {
-  gobPromise ||= (GOBLIN ? openWithGoblin() : typeof Worker === "undefined" ? openHere() : openWorker()).catch((err) => {
+  gobPromise ||= (GOBLIN ? openWithGoblin() : typeof Worker === "undefined" ? openHere() : openWorker()).then(acrossing).catch((err) => {
     gobPromise = null;
     throw err;
   });
   return gobPromise;
+}
+
+// The map data, for a box across 180° too (js/shared/area.js crosses, #1315): a query reads its
+// two halves' tiles (the globe's width, kept to them); its size, as the globe's width's, as it was.
+function acrossing(g) {
+  const q = (fn) => fn && ((o, ...rest) => fn(o?.bbox && crosses(o.bbox) ? { ...o, bbox: plainBox(o.bbox), boxes: o.boxes || boxParts(o.bbox) } : o, ...rest));
+  const b = (fn) => fn && ((bbox, ...rest) => fn(plainBox(bbox), ...rest));
+  return { ...g, query: q(g.query), warm: q(g.warm), tileCount: b(g.tileCount), tileBytes: b(g.tileBytes), queryBytes: b(g.queryBytes), queryPlan: b(g.queryPlan), size: b(g.size), prefetch: b(g.prefetch) };
 }
 
 /**
@@ -826,7 +834,7 @@ async function layerFeatures(layer, bbox, { onProgress, onStep, signal, heightAt
   }
   const p = sourcePlugin(layer);
   if (!p) throw new Error(`no plugin "${layer.source.plugin}" supplies features`);
-  const features = await p.features({ bbox, layer, signal, osm, addresses, heightAt, area });
+  const features = await p.features({ bbox: plainBox(bbox), layer, signal, osm, addresses, heightAt, area });
   signal?.throwIfAborted();
   return { type: "FeatureCollection", features: Array.isArray(features) ? features : [], stats: {} };
 }
