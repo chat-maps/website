@@ -998,10 +998,7 @@ pub fn run(src: &str, out: &str) {
     let block = env_or("BLOCK", 32768.0) as usize;
     // (With EDITS, each record's last edit and version, in blocks parallel to the pack's
     // (meta.rs, #1171): to the second for edits within meta::RECENT of the GOB's timestamp.)
-    let meta_from = crate::edits::edits().map(|_| {
-        let ts = index["source"]["timestamp"].as_str().unwrap_or_else(|| panic!("EDITS: the sidecar has no source.timestamp"));
-        crate::edits::parse_time(ts).unwrap_or_else(|| panic!("EDITS: the sidecar's timestamp {ts}")) - crate::meta::RECENT
-    });
+    let meta_from = crate::meta::from_index(&index);
     let meta_part = env_or("META_PART", 128e6) as usize;
     let mut meta_out = meta_from.map(|_| (vec![("meta.0.bin".to_string(), 0usize)], std::io::BufWriter::new(std::fs::File::create(format!("{out}/meta.0.bin")).unwrap()), 0usize));
     let mut meta_all = crate::meta::Counts::default();

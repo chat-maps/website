@@ -279,6 +279,7 @@ pub struct Table {
     /// Each type's blocks' first ids, and where each is.
     firsts: [Vec<u64>; 3],
     offs: [Vec<u64>; 3],
+    ends: [Vec<u64>; 3],
 }
 impl Table {
     pub fn open(path: &str) -> Result<Table, String> {
@@ -315,7 +316,15 @@ impl Table {
             firsts[t].push(first);
             offs[t].push(off);
         }
-        Ok(Table { file, path: path.to_string(), dict, firsts, offs })
+        // (Each block's end, the next one's start: a block read in one call, not its length first.
+        // The by-kind copy's records, each in a block of its own, are millions of reads.)
+        let mut ends: [Vec<u64>; 3] = Default::default();
+        let mut starts: Vec<u64> = offs.iter().flatten().copied().collect();
+        starts.sort_unstable();
+        for t in 0..3 {
+            ends[t] = offs[t].iter().map(|o| starts.get(starts.partition_point(|s| s <= o)).copied().unwrap_or(index_at - 4)).collect();
+        }
+        Ok(Table { file, path: path.to_string(), dict, firsts, offs, ends })
     }
     /// Blocks in all.
     pub fn blocks(&self) -> usize {
@@ -330,13 +339,13 @@ impl Table {
     }
     fn block(&self, d: &mut zstd::bulk::Decompressor<'_>, t: u8, b: usize) -> Result<Vec<Entry>, String> {
         use std::os::unix::fs::FileExt;
-        let off = self.offs[t as usize][b];
-        let mut n = [0u8; 4];
-        self.file.read_exact_at(&mut n, off).map_err(|e| format!("{}: {e}", self.path))?;
-        let mut z = vec![0; u32::from_le_bytes(n) as usize];
-        self.file.read_exact_at(&mut z, off + 4).map_err(|e| format!("{}: {e}", self.path))?;
-        let size = zstd::zstd_safe::get_frame_content_size(&z).ok().flatten().ok_or("edits: a block without its size")?;
-        decode_block(&d.decompress(&z, size as usize).map_err(|e| e.to_string())?)
+        let (off, end) = (self.offs[t as usize][b], self.ends[t as usize][b]);
+        let mut buf = vec![0; (end - off) as usize];
+        self.file.read_exact_at(&mut buf, off).map_err(|e| format!("{}: {e}", self.path))?;
+        let n = u32::from_le_bytes(buf[..4].try_into().unwrap()) as usize;
+        let z = buf.get(4..4 + n).ok_or_else(|| format!("{}: a block's length past its end", self.path))?;
+        let size = zstd::zstd_safe::get_frame_content_size(z).ok().flatten().ok_or("edits: a block without its size")?;
+        decode_block(&d.decompress(z, size as usize).map_err(|e| e.to_string())?)
     }
     /// Many objects' entries: `keys` sorted by type, then id; `each` gets each one found, by its
     /// place in `keys`. A block is read once however many of them it has. Returns blocks read.
