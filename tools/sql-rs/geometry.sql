@@ -62,3 +62,8 @@ select osm, name, round(area(shape) / 1e4) from pois where tags ->> 'natural' = 
 select p.osm, area(p.shape) a from pois p where p.tags ->> 'leisure' = 'park' and within(p.geom, 'Kitchener') and area(p.shape) > 50000 order by a desc limit 8
 
 select tags ->> 'landuse' l, count(area(shape)), round(sum(area(shape)) / 1e4) from pois where tags ->> 'landuse' is not null and within(geom, 'Kitchener') group by l order by l
+
+-- what's near a shape, not only in its box (Reach): a join's points, and shapes
+select b.osm from pois a, pois b where a.tags ->> 'highway' = 'secondary' and within(a.geom, 'Kitchener') and b.tags ->> 'amenity' = 'cafe' and within(b.geom, 'Kitchener') and dwithin(b.geom, a.shape, 60)
+
+select b.osm from pois a, pois b where a.tags ->> 'leisure' = 'park' and within(a.geom, 'Kitchener') and b.tags ->> 'highway' = 'footway' and intersects(b.shape, around(a.shape, 15)) and within(b.geom, 'Kitchener') limit 5000
