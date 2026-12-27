@@ -130,6 +130,9 @@ struct Region {
     tiles: Option<HashSet<u64>>,
     #[serde(default)]
     left: HashSet<String>,
+    /// Whether it has its own metadata (#1263).
+    #[serde(default)]
+    edits: bool,
     #[serde(flatten)]
     cut: meta::Cut,
 }
@@ -189,7 +192,8 @@ impl TileAt {
         for (th, parts) in self.parts.iter().enumerate() {
             for p in parts {
                 let counted = if th == 0 { self.pieces } else { p.n > 0 };
-                if pos == at {
+                // (Not one of no bytes, which starts where the next does.)
+                if pos == at && p.n > 0 {
                     return if counted { lastedit::of_tile(self.i, k) } else { 0 };
                 }
                 k += counted as u32;
@@ -458,8 +462,8 @@ impl Data {
             (cell, at - len, len)
         }).collect();
         let (kinds, tag_parts, kmeta) = i.kinds.map_or((None, None, None), |k| (k.root, k.tags, k.meta));
-        // (A region's cut's are none: it's not the build's tiles, nor its copy, #1171.)
-        let edits = if i.region.is_some() { lastedit::Edits::new(None, None) } else { lastedit::Edits::new(i.meta, kmeta) };
+        // (A region's cut from before #1263 has none, though its index.json may have the build's meta.)
+        let edits = if i.region.as_ref().is_some_and(|r| !r.edits) { lastedit::Edits::new(None, None) } else { lastedit::Edits::new(i.meta, kmeta) };
         Ok(Data { host, dicts: Dicts::default(), zoom, file: i.tiles.pieces.file, pieces, starts, kinds, columns: i.columns.and_then(|c| c.columns()), ahead: Default::default(), needs: Default::default(), huge: Default::default(), seen: Default::default(), taken: AtomicU64::new(0), tags: tag_parts, tags_root: Once::default(), region: i.region, themes: i.themes, kind_keys: i.kind_keys, root: Once::default(), lists: Default::default(), asked: Default::default(), ids: [i.nodes, i.ways, i.relations], all: Once::default(), looked: AtomicU64::new(0), whole: Once::default(), outlines: i.outlines, coarse: i.coarse.map(|c| c.metres), source: i.source, built: i.built.unwrap_or_default(), edits })
     }
     /// What its index says of the data: its source, its build, and a region's cut's own, with its box.

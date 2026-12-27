@@ -157,6 +157,13 @@ pub fn keep(trimmer: &Trimmer, index: &Value, bigs: &Bigs, say: &(dyn Fn(&str, u
     if !tags.is_null() {
         said["tags"] = tags.clone();
     }
+    // (Its records' last edits, found among its tiles', #1263.)
+    if !whole["meta"].is_null() {
+        for f in ["kmeta.bin", "kmeta.list.bin", "kmeta.top.bin"] {
+            to.made(f)?;
+        }
+        said["meta"] = whole["meta"].clone();
+    }
     Ok(Some(Copy { said, left, blocks: count }))
 }
 
