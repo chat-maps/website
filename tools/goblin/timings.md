@@ -7,6 +7,78 @@ What a planet build with `tools/goblin/pipeline.sh planet` costs, step by step, 
 
 Each build's record (`tools/goblin/baseline.sh`: its logs, index files, output sizes, machine and commit) is uploaded to `goblin-baselines/NAME`: https://files.furfle.com/site/goblin-baselines/planet-YYYYMMDD/.
 
+## 2026-12-27a: last edits, rivers without their tributaries, a smaller name index
+
+A full build, name index included, on a planet a day newer than 2026-12-25b's (OSM revision 125250, from 125226), so its sizes compare code with code only roughly. The changes to the build since 2026-12-25b:
+- New in its output: each record's last edit and version, for the packs and the by-kind copy (PRs 1245, 1255), from the edits table, which the pipeline now fetches and catches up to the GOB (PR 1261).
+- New in its output: coarse twins of the by-kind copy's line blocks (PRs 1203, 1227), and each of its blocks' longest line (PR 1272).
+- A river's shape leaves out its tributaries, and a route's its platforms (PR 1259). A waterway's outline keeps its member ways' ends (PR 1265).
+- The name index's blocks are by columns (PR 1158), at zstd level 6 (PR 1246).
+- The last gzip files are zstd (PR 1196).
+- Meant to leave its bytes as they were: low-zoom tiles' members found in one pass (PR 1148), the GOB read once (PR 1257), themed's heavy tiles started early (PR 1260), and kinds' pack written in one copy (PR 1254) and its last phase in less memory (PR 1243).
+
+Not in it: PR 1274, which keeps a waterway's points where another ends.
+
+Times and sizes are compared with 2026-12-25b, whose machine was about as fast: see the machine line.
+
+- **Machine:** a server with 8 AMD EPYC Genoa vCPUs, as before, 15 GB of memory, no swap. Its disk: 245 GB of 301 GB used at the end. At the end one core took 0.339 s for the trig check, against 0.327 s for 2026-12-25b; on every core its memory check took 0.298 s, against 0.240 s. At the start they were 0.325 s and 0.260 s.
+- **Code:** commit `4fb670f`, with uncommitted changes (`dirty`).
+- **Input:** the planet GOB of 2026-12-27 (72.9 GB), and planet-20261221's edits table with 144 hourly diffs.
+- **Total:** 1 h 31 min 18 s of steps, from 1 h 26 min 24 s (without gob, which this build didn't log), then 1 min 5 s of upload after them (the packs' 3 min 14 s ran beside names).
+- **Its files:** https://files.furfle.com/site/goblin-baselines/planet-20261227a/
+
+| Step | Time | Peak memory | 2026-12-25b | What it made |
+|---|---:|---:|---:|---|
+| qrank | 6 s | 0.0 GB | 6 s, 0.0 GB | QRank's SQLite copy, downloaded |
+| build | 19 min 35 s | 12.0 GB | 24 min 39 s, 12.3 GB | the sidecar, and what themed and crossings need of the GOB (3.8 GB, for a while) |
+| edits | 1 min 3 s | 2.0 GB | | the edits table, downloaded, and its overlay |
+| crossings | 1 min 4 s | 2.7 GB | 3 min 48 s, 3.0 GB | crossings.tsv, beside edits |
+| themed | 29 min 18 s | 9.6 GB | 28 min 30 s, 8.9 GB | packs: 59,268 tiles, 42.7 GB; their last edits: 1.1 GB; ways.bin and nodes.bin: 1.4 GB in 361 parts |
+| cellparts | 27 s | 1.8 GB | 25 s, 1.8 GB | the packs' parts, cut at cells |
+| kinds | 22 min 1 s | **12.2 GB** | 14 min 33 s, 13.0 GB | the by-kind copy: 22.3 GB, its last edits: 0.83 GB, and its list for cuts: 0.74 GB in 93 parts; tags.bin: 0.89 GB in 226 parts |
+| columns | 28 s | 5.6 GB | 28 s, 5.6 GB | head columns |
+| tilesbin | 12 s | 1.1 GB | 6 s, 1.0 GB | tiles.bin, in pieces |
+| kindspieces | 20 s | 1.1 GB | 4 s, 0.8 GB | the by-kind directory, in pieces |
+| areas | 3 s | 0.3 GB | 3 s, 0.3 GB | areas for the name index |
+| names | 17 min 45 s | 11.4 GB | 17 min 30 s, 11.4 GB | the name index: 20.2 GB |
+| upload | 3 min 14 s | | 3 min 10 s | the packs, with rclone, beside names |
+| upload-names | 1 min 5 s | | 1 min 25 s | the name index, with rclone |
+
+Every step logged 0.0 cores of steal time.
+
+build's low-zoom tiles' members took 17 s, from 198 s in four passes.
+
+themed's parts: simplification logged 8 min 10 s in all (490 s, from 645 s), 2 s of it finding the GOB's nodes to keep (from 100 s); ways and nodes 45 s (from 46 s). The last edits took 1,206 s of its threads' time, about 2.5 min on 8 threads.
+
+kinds' parts:
+
+| Part of kinds | Time | 2026-12-25b |
+|---|---:|---:|
+| split (its log's clock at the first block) | 7 min 21 s | 6 min 56 s |
+| the by-kind copy: blocks made (from then to the last cells) | 12 min 42 s | 5 min 34 s |
+| the by-kind copy: trees and directories | 33.6 s | 37.3 s |
+| the by-kind copy: pack written | 19.2 s | 36.9 s |
+| the by-kind copy: the list for cuts | 11.2 s | 12.3 s |
+| the by-kind copy: last edits written | 27.6 s | |
+| tag index | 19.0 s | 31.1 s |
+
+names' parts that its log times:
+
+| Part of names | Time | 2026-12-25b |
+|---|---:|---:|
+| towns | 59 s | 75 s |
+| namesall, merged | 39 s | 30 s |
+| addrall, merged | 97 s | 82 s |
+| tiers, merged | 89 s | 74 s |
+
+The three merges run side by side.
+
+- **The steps took 6% more time than 2026-12-25b's** (1 h 31 min, from 1 h 26 min). build took 21% less, but kinds took 51% more and edits is new.
+- **kinds' extra time is in making its blocks:** 7 minutes more. That's where the coarse twins, the last edits and the longest lines are made; its log doesn't say how much each took.
+- **themed took 48 s more,** though its simplification took 155 s less: the last edits cost more than that saved.
+- **Memory:** kinds' peak fell to 12.2 GB, from 13.0 GB, and is still the build's highest.
+- **Its outputs are 1.5% smaller,** 90.8 GB from 92.2 GB: the name index 18% smaller (20.2 GB, from 24.7 GB), against 1.9 GB of last edits and 1.4 GB of coarse twins.
+
 ## 2026-12-25b: a fifth faster again
 
 A full build, name index included, on a planet a day newer than 2026-12-25a's (OSM revision 125226, from 125202), so its sizes compare code with code only roughly. The changes to the build since 2026-12-25a, all meant to leave its bytes as they were:
