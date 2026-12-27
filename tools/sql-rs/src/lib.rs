@@ -45,6 +45,7 @@ mod inhand;
 mod kinds;
 mod lately;
 pub mod log;
+mod members;
 mod meta;
 mod named;
 mod names;
