@@ -428,10 +428,13 @@ pub fn main(args: Vec<String>) {
     let started = Instant::now();
     let gob_done = AtomicU64::new(0);
     let slowest = std::sync::Mutex::new((0f64, 0u8, [0f64; 2]));
+    // (Where its waterway ways end, for themed's outlines and kinds's twins, #1232.)
+    let water: std::sync::Mutex<Vec<u64>> = Default::default();
     let build_one = |tip: u32| -> String {
         let t_tile = Instant::now();
         {
-            let (bytes, from, count) = build::tile_records(&ctx, &stats, tip, &clean);
+            let (bytes, from, count, ends) = build::tile_records(&ctx, &stats, tip, &clean);
+            water.lock().unwrap().extend(ends);
             let packed = zstd_as_node(&bytes[from..], zstd_level);
             drop(bytes);
             std::fs::write(format!("{out_dir}/tiles/{tip}.rec.zst"), &packed).unwrap();
@@ -538,6 +541,9 @@ pub fn main(args: Vec<String>) {
     idx.push_str(&index.join(","));
     idx.push_str("]}");
     std::fs::write(format!("{out_dir}/index.json"), idx).unwrap();
+    let ends = crate::lossy::Ends::new(std::mem::take(&mut *water.lock().unwrap()));
+    ends.write(&format!("{out_dir}/waterway-ends.bin"), &h.guid).unwrap();
+    println!("waterway ends: {}, {:.1} MB", ends.len(), ends.bytes() as f64 / 1e6);
 
     let mut worst: Vec<build::Incomplete> = ctx.incomplete.lock().unwrap().values().cloned().collect();
     worst.sort_by(|a, b| b.km.partial_cmp(&a.km).unwrap().then(a.id.cmp(&b.id)));

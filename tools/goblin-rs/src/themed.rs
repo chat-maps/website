@@ -451,9 +451,16 @@ fn kind_keys_json(w: &KindWeights) -> Value {
 /// Where every waterway way ends (#1232), 4 bytes each: a huge waterway's
 /// outline keeps its points there, so that the tributaries and side channels that end on
 /// it, in its layer, still meet it. (One pass over the sidecar, its waterways alone decoded.)
-fn waterway_ends(src: &str, ext: &str, tips: &[String]) -> crate::lossy::Ends {
+pub fn waterway_ends(src: &str, ext: &str, tips: &[String], guid: &str) -> crate::lossy::Ends {
     use rayon::prelude::*;
     let started = std::time::Instant::now();
+    // (The sidecar's, as its build wrote it; else found here, once, and kept beside it for
+    // the next step: a sidecar of before, or another GOB's file.)
+    let path = format!("{src}/waterway-ends.bin");
+    if let Some(e) = crate::lossy::Ends::read(&path, guid) {
+        eprintln!("waterway ends: {}, the sidecar's, {:.1} MB", e.len(), e.bytes() as f64 / 1e6);
+        return e;
+    }
     let want = |t: u8, tags: &[(&str, &str)]| t == 1 && tags.iter().any(|(k, _)| *k == "waterway");
     let ends: Vec<u64> = tips
         .par_iter()
@@ -480,7 +487,18 @@ fn waterway_ends(src: &str, ext: &str, tips: &[String]) -> crate::lossy::Ends {
         .collect();
     let ends = crate::lossy::Ends::new(ends);
     eprintln!("waterway ends: {} in {:.1} s, {:.1} MB", ends.len(), started.elapsed().as_secs_f64(), ends.bytes() as f64 / 1e6);
+    if let Err(e) = ends.write(&path, guid) {
+        eprintln!("waterway ends: not kept ({path}: {e})");
+    }
     ends
+}
+
+/// waterway_ends of a sidecar, by its index.json (kinds.rs's twins').
+pub fn waterway_ends_of(src: &str) -> crate::lossy::Ends {
+    let index: Value = serde_json::from_str(&std::fs::read_to_string(format!("{src}/index.json")).unwrap_or_else(|e| panic!("{src}/index.json: {e}"))).unwrap();
+    let ext = index.get("tileExt").and_then(|e| e.as_str()).unwrap_or("json.gz").to_string();
+    let tips: Vec<String> = index["tiles"].as_array().map(|ts| ts.iter().map(|t| { let mut s = String::new(); js_json(&mut s, &t["tip"]); s }).collect()).unwrap_or_default();
+    waterway_ends(src, &ext, &tips, index["source"]["guid"].as_str().unwrap_or(""))
 }
 
 /// A sidecar tile's records as the packs have them: simplified, with SIMPLIFY (shared.rs).
@@ -1012,7 +1030,7 @@ pub fn run(src: &str, out: &str) {
     if std::env::var("SIMPLIFY_ONLY").is_ok_and(|v| v == "1") {
         return;
     }
-    let ends = waterway_ends(src, &ext, &tips);
+    let ends = waterway_ends(src, &ext, &tips, index["source"]["guid"].as_str().unwrap_or(""));
     let mut parts: Vec<(String, usize)> = vec![("tiles.0.pack".into(), 0)];
     let mut fh = std::io::BufWriter::new(std::fs::File::create(format!("{out}/tiles.0.pack")).unwrap());
     let (mut offset, mut heads, mut big_bytes) = (0usize, 0usize, 0usize);
