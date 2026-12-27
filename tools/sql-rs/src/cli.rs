@@ -165,16 +165,12 @@ impl Session {
     }
 }
 
-/// What a query read, for its last line: " · 0.4 MB read in 3 requests, 8.3 MB from the cache
-/// in 31 reads" (the cache's part when it had any).
+/// What a query read, for its last line: " · 0.6 MB (0.4 MB live), 23 req (17 live)": its
+/// bytes and requests in all, then the network's of them (the cache's reads count as requests:
+/// each piece it answered).
 fn said(s: &crate::host::Spent) -> String {
-    let mb = |n: u64| format!("{:.1} MB", n as f64 / 1e6);
-    let of = |n: u64, what: &str| format!("{n} {what}{}", if n == 1 { "" } else { "s" });
-    let mut out = format!(" · {} read in {}", mb(s.bytes), of(s.requests, "request"));
-    if s.kept_reads > 0 {
-        out += &format!(", {} from the cache in {}", mb(s.kept), of(s.kept_reads, "read"));
-    }
-    out
+    let mb = |n: u64| if n == 0 { "0 MB".to_string() } else { format!("{:.1} MB", n as f64 / 1e6) };
+    format!(" · {} ({} live), {} req ({} live)", mb(s.bytes + s.kept), mb(s.bytes), s.requests + s.kept_reads, s.requests)
 }
 
 #[cfg(test)]
@@ -183,8 +179,8 @@ mod said_tests {
     use crate::host::Spent;
     #[test]
     fn says_the_network_and_the_cache_apart() {
-        assert_eq!(said(&Spent { bytes: 400_000, requests: 3, kept: 8_300_000, kept_reads: 31 }), " · 0.4 MB read in 3 requests, 8.3 MB from the cache in 31 reads");
-        assert_eq!(said(&Spent { bytes: 0, requests: 0, kept: 8_300_000, kept_reads: 1 }), " · 0.0 MB read in 0 requests, 8.3 MB from the cache in 1 read");
-        assert_eq!(said(&Spent { bytes: 1_200_000, requests: 1, kept: 0, kept_reads: 0 }), " · 1.2 MB read in 1 request");
+        assert_eq!(said(&Spent { bytes: 400_000, requests: 17, kept: 200_000, kept_reads: 6 }), " · 0.6 MB (0.4 MB live), 23 req (17 live)");
+        assert_eq!(said(&Spent { bytes: 0, requests: 0, kept: 700_000, kept_reads: 26 }), " · 0.7 MB (0 MB live), 26 req (0 live)");
+        assert_eq!(said(&Spent { bytes: 1_200_000, requests: 1, kept: 0, kept_reads: 0 }), " · 1.2 MB (1.2 MB live), 1 req (1 live)");
     }
 }
