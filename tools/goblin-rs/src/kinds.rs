@@ -853,8 +853,7 @@ struct Ref<'a> {
     most: u32,
     /// The most its pois' popularity is (#869), written at [10] with QRANK: its "@pop"s'.
     pop: u32,
-    /// The longest line_length() of its pois can be (#1267), as area_code has it, written at [12];
-    /// in kinds.json beside its refs, for the root's have only what older readers know (tops_json).
+    /// The longest line_length() of its pois can be (#1267), as area_code has it, written at [12].
     /// None: a cut of a build that doesn't say.
     long: Option<u32>,
     /// A block's coarse twin (#1197): where (from the same base as at) and its bytes, written
@@ -917,17 +916,14 @@ fn ref_json(out: &mut String, r: &Ref, written: bool, rest: bool) {
     out.push(']');
 }
 /// kinds.json's refs, the last it says: each as the root has it (js/goblin/kindsroot.js), with
-/// no coarse twin (#1197), and the longest line under each beside them (#1267), if known.
+/// no coarse twin (#1197).
 fn tops_json(kj: &mut String, top: &[Ref]) {
-    if let Some(long) = top.iter().map(|r| r.long.map(|l| l.to_string())).collect::<Option<Vec<_>>>() {
-        kj.push_str(&format!("\"longest\":[{}],", long.join(",")));
-    }
     kj.push_str("\"refs\":[");
     for (i, r) in top.iter().enumerate() {
         if i > 0 {
             kj.push(',');
         }
-        ref_json(kj, &Ref { coarse: (0, 0), long: None, ..r.clone() }, true, true);
+        ref_json(kj, &Ref { coarse: (0, 0), ..r.clone() }, true, true);
     }
     kj.push_str("]}");
 }

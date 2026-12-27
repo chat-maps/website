@@ -29,7 +29,6 @@ export function writePieces(dir, indexFile = "kinds.json") {
     parts: whole.parts,
     ...(whole.keys && { keys: whole.keys }),
     ...(whole.covers && { covers: whole.covers }),
-    ...(whole.longest && { longest: whole.longest }),
     file,
     count: kinds.length,
     refs: refs.map((r) => [...r.slice(0, 3), null, ...r.slice(4)]),
