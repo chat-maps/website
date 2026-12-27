@@ -1170,76 +1170,70 @@ impl Pack {
     /// Its parts, from blocks.tmp and what's held. blocks.tmp is in the cells' order, the pack
     /// in the kinds': read where the pack has them, its small blocks are reads all over a file
     /// bigger than memory (the planet's, all threads waiting on the disk). So it's read through
-    /// once, in order, each block to the bucket (BUCKET, 512 MB, of parts, in order) its part is in,
-    /// and what's read is let go (the disk's space too); then a bucket at a time, held, its
-    /// parts written on all cores.
-    fn write(self, blocks: &File, tmp: &str) -> Vec<(String, u64)> {
-        let bucket_max = BUCKET;
-        let mut part_bucket = vec![0usize; self.parts.len()];
-        let (mut b, mut start) = (0, 0u64);
-        for (p, (_, at)) in self.parts.iter().enumerate() {
-            if *at - start >= bucket_max {
-                b += 1;
-                start = *at;
-            }
-            part_bucket[p] = b;
-        }
-        let nb = b + 1;
-        let mut moves: Vec<(u64, u64, usize, usize)> = self
-            .writes
-            .iter()
-            .enumerate()
-            .filter_map(|(i, (p, src))| match src {
-                Src::Blocks(at, len) => Some((*at, *len, part_bucket[*p], i)),
-                Src::Mem(_) => None,
-            })
-            .collect();
-        moves.sort_unstable_by_key(|m| m.0);
-        let mut outs: Vec<BufWriter<File>> = (0..nb).map(|b| BufWriter::with_capacity(1 << 20, File::create(format!("{tmp}/bucket.{b}")).unwrap())).collect();
-        let mut filled = vec![0u64; nb];
-        let mut in_bucket = vec![0u64; self.writes.len()];
-        let mut r = std::io::BufReader::with_capacity(8 << 20, blocks);
-        let (mut pos, mut freed) = (0u64, 0u64);
-        let mut buf = Vec::new();
-        for (at, len, b, i) in moves {
-            assert!(at >= pos, "kinds: a block twice in blocks.tmp's pieces");
-            std::io::copy(&mut (&mut r).take(at - pos), &mut std::io::sink()).unwrap();
-            buf.resize(len as usize, 0);
-            r.read_exact(&mut buf).unwrap();
-            outs[b].write_all(&buf).unwrap();
-            in_bucket[i] = filled[b];
-            filled[b] += len;
-            pos = at + len;
-            if pos - freed >= 1 << 30 {
-                punch(blocks, freed, pos - freed);
-                freed = pos;
-            }
-        }
-        for o in outs {
-            o.into_inner().unwrap().sync_data().ok();
-        }
-        let mut by_part: Vec<Vec<usize>> = (0..self.parts.len()).map(|_| Vec::new()).collect();
-        for (i, (p, _)) in self.writes.iter().enumerate() {
-            by_part[*p].push(i);
-        }
-        for b in 0..nb {
-            let path = format!("{tmp}/bucket.{b}");
-            let data = std::fs::read(&path).unwrap();
-            std::fs::remove_file(&path).unwrap();
-            let ps: Vec<usize> = (0..self.parts.len()).filter(|&p| part_bucket[p] == b).collect();
-            ps.par_iter().for_each(|&p| {
-                let mut fh = BufWriter::new(File::create(format!("{}/{}", self.dir, self.parts[p].0)).unwrap());
-                for &i in &by_part[p] {
-                    match &self.writes[i].1 {
-                        Src::Blocks(_, len) => fh.write_all(&data[in_bucket[i] as usize..(in_bucket[i] + len) as usize]).unwrap(),
-                        Src::Mem(m) => fh.write_all(&self.mem[*m]).unwrap(),
-                    }
+    /// once, in order, WINDOW of it at a time, and each block of that written straight to its
+    /// place in its part, a part a thread; then that stretch is let go (the disk's space too). A
+    /// kind's blocks are in the same order in both, so those of a window mostly go side by side,
+    /// as one write.
+    fn write(self, blocks: &File) -> Vec<(String, u64)> {
+        use std::os::unix::fs::FileExt;
+        let path = |p: usize| format!("{}/{}", self.dir, self.parts[p].0);
+        // (Each piece's part, and its place there.)
+        let mut at = 0u64;
+        let (mut moves, mut held): (Vec<Move>, Vec<(u32, u64, usize)>) = (Vec::new(), Vec::new());
+        for (p, src) in &self.writes {
+            let to = at - self.parts[*p].1;
+            match src {
+                Src::Blocks(from, len) => {
+                    moves.push(Move { from: *from, len: *len as u32, part: *p as u32, to: to as u32 });
+                    at += len;
                 }
-                fh.flush().unwrap();
+                Src::Mem(m) => {
+                    held.push((*p as u32, to, *m));
+                    at += self.mem[*m].len() as u64;
+                }
+            }
+        }
+        (0..self.parts.len()).into_par_iter().for_each(|p| {
+            let end = self.parts.get(p + 1).map_or(at, |n| n.1);
+            File::create(path(p)).and_then(|f| f.set_len(end - self.parts[p].1)).unwrap_or_else(|e| panic!("{}: {e}", path(p)));
+        });
+        let open = |p: u32| std::fs::OpenOptions::new().write(true).open(path(p as usize)).unwrap();
+        held.par_chunk_by(|a, b| a.0 == b.0).for_each(|some| {
+            let f = open(some[0].0);
+            some.iter().for_each(|&(_, to, m)| f.write_all_at(&self.mem[m], to).unwrap());
+        });
+        moves.par_sort_unstable_by_key(|m| m.from);
+        let (mut buf, mut freed) = (Vec::new(), 0u64);
+        let mut left = &mut moves[..];
+        while let Some(first) = left.first() {
+            let start = first.from;
+            let n = left.partition_point(|m| m.from + m.len as u64 <= start + WINDOW).max(1);
+            let (some, rest) = left.split_at_mut(n);
+            left = rest;
+            let end = some[n - 1].from + some[n - 1].len as u64;
+            buf.resize((end - start) as usize, 0);
+            buf.par_chunks_mut(8 << 20).enumerate().for_each(|(i, b)| blocks.read_exact_at(b, start + (i as u64 * (8 << 20))).unwrap());
+            some.par_sort_unstable_by_key(|m| (m.part, m.to));
+            some.par_chunk_by(|a, b| a.part == b.part).for_each_init(Vec::new, |run, some| {
+                let f = open(some[0].part);
+                for side_by_side in some.chunk_by(|a, b| a.to + a.len == b.to) {
+                    run.clear();
+                    side_by_side.iter().for_each(|m| run.extend_from_slice(&buf[(m.from - start) as usize..][..m.len as usize]));
+                    f.write_all_at(run, side_by_side[0].to as u64).unwrap();
+                }
             });
+            punch(blocks, freed, end - freed);
+            freed = end;
         }
         self.parts
     }
+}
+/// A block on its way from blocks.tmp to its part. (A part is at most part_max, or one block: u32.)
+struct Move {
+    from: u64,
+    len: u32,
+    part: u32,
+    to: u32,
 }
 /// The disk's space under a file's bytes given back (they read as zeros after), if it can.
 /// (Linux's alone: elsewhere, a macOS build for region cuts, kept.)
@@ -1583,9 +1577,10 @@ struct Tags {
     held: Vec<Vec<u8>>,
 }
 // (Each the build's measured choice: France's by-kind copy, peak 3.9 GB in 212 s at AHEAD,
-// 2.2 GB but 236 s at 512 MB; a bucket of parts; the rare keys' share of a theme, #752.)
+// 2.2 GB but 236 s at 512 MB; how much of blocks.tmp is held as
+// the pack's written, as its buckets were; the rare keys' share of a theme, #752.)
 const AHEAD: usize = 1536 << 20;
-const BUCKET: u64 = 512 << 20;
+const WINDOW: u64 = 512 << 20;
 const COVER_MAX: f64 = 0.02;
 const BUCKETS: u32 = 64;
 const BUCKET_BYTES: usize = 4 << 20;
@@ -2023,7 +2018,7 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
     drop(all);
     p.done();
     let p = crate::Phase::start("kinds: pack written");
-    let parts = pack.write(&blocks, &tmp);
+    let parts = pack.write(&blocks);
     p.done();
     let cut = {
         let p = crate::Phase::start("kinds: the cuts' list");
@@ -2443,5 +2438,62 @@ mod twin_tests {
         let l = line(&coarse_twin(&[way(1, pts.clone(), None)], 2.6e-3, &ends).unwrap()[0]).clone();
         assert!(l.contains(&pts[70]));
         assert!(l.len() < 6, "{} points", l.len());
+    }
+}
+
+#[cfg(test)]
+mod pack_tests {
+    use super::*;
+    use std::os::unix::fs::FileExt;
+    /// Blocks of some kinds, as blocks.tmp has them (cells in turn, each with some of the kinds) and
+    /// as the pack does (kinds in turn, each then a held piece): every byte is where offset said.
+    pub fn lay(dir: &str, kinds: usize, cells: usize, len: impl Fn(usize) -> usize, part_max: u64) -> (Pack, File, Vec<(u64, Vec<u8>)>) {
+        let _ = std::fs::remove_dir_all(dir);
+        std::fs::create_dir_all(dir).unwrap();
+        let mut f = BufWriter::new(File::create(format!("{dir}/blocks.tmp")).unwrap());
+        let mut at = 0u64;
+        let mut by_kind: Vec<Vec<(u64, usize)>> = vec![Vec::new(); kinds];
+        for i in 0..kinds * cells {
+            if i % 3 != 1 {
+                let n = len(i);
+                f.write_all(&vec![i as u8; n]).unwrap();
+                by_kind[i % kinds].push((at, n));
+                at += n as u64;
+            }
+        }
+        f.flush().unwrap();
+        let (mut pack, mut want) = (Pack::new(dir, "k", part_max), Vec::new());
+        let read = File::open(format!("{dir}/blocks.tmp")).unwrap();
+        for (k, l) in by_kind.iter().enumerate() {
+            for &(from, n) in l {
+                let to = pack.append_block(from, n as u64);
+                if kinds * cells < 10_000 {
+                    let mut b = vec![0; n];
+                    read.read_exact_at(&mut b, from).unwrap();
+                    want.push((to, b));
+                }
+            }
+            let dir = vec![k as u8 ^ 0x55; k % 90];
+            want.push((pack.append(dir.clone()), dir));
+        }
+        let f = std::fs::OpenOptions::new().read(true).write(true).open(format!("{dir}/blocks.tmp")).unwrap();
+        (pack, f, want)
+    }
+    #[test]
+    fn each_block_goes_to_its_place() {
+        let dir = std::env::temp_dir().join(format!("pack-{}", std::process::id()));
+        let dir = dir.to_str().unwrap();
+        // (Parts of a few blocks, some of one bigger than a part.)
+        let (pack, f, want) = lay(dir, 40, 60, |i| if i % 97 == 0 { 5000 } else { i * 31 % 700 }, 3000);
+        let end = pack.offset;
+        let parts = pack.write(&f);
+        let read: Vec<(u64, Vec<u8>)> = parts.iter().map(|(n, at)| (*at, std::fs::read(format!("{dir}/{n}")).unwrap())).collect();
+        assert!(parts.len() > 100);
+        assert_eq!(read.iter().map(|r| r.1.len() as u64).sum::<u64>(), end);
+        for (at, b) in want.into_iter().filter(|w| !w.1.is_empty()) {
+            let (start, part) = &read[read.partition_point(|r| r.0 <= at) - 1];
+            assert_eq!(part[(at - start) as usize..][..b.len()], b);
+        }
+        std::fs::remove_dir_all(dir).unwrap();
     }
 }
