@@ -1,35 +1,35 @@
 -- Queries that both engines must answer alike (compare.mjs), over a cut of Kitchener.
 -- One each paragraph. Without an order by, rows are compared as a set.
 
--- differs: pois' new edited and version columns (#1171)
+-- differs: no junctions column (#1282)
 select * from pois where tags ->> 'amenity' = 'cafe' and within(geom, 'Kitchener')
 
--- differs: pois' new edited and version columns (#1171)
+-- differs: no junctions column (#1282)
 select * from pois where tags ->> 'leisure' = 'park' and within(geom, 'Kitchener')
 
--- differs: pois' new edited and version columns (#1171)
+-- differs: no junctions column (#1282)
 select * from pois where tags ->> 'natural' = 'water' and within(geom, 'Kitchener')
 
--- differs: pois' new edited and version columns (#1171)
+-- differs: no junctions column (#1282)
 select * from pois where tags ->> 'highway' = 'primary' and within(geom, 'Kitchener')
 
--- differs: pois' new edited and version columns (#1171)
+-- differs: no junctions column (#1282)
 select * from pois where tags ->> 'route' = 'bus' and within(geom, 'Kitchener')
 
--- differs: pois' new edited and version columns (#1171)
+-- differs: no junctions column (#1282)
 select * from pois where tags ->> 'boundary' is not null and within(geom, 'Kitchener')
 
--- differs: pois' new edited and version columns (#1171)
+-- differs: no junctions column (#1282)
 select * from pois where tags ->> 'type' = 'multipolygon' and within(geom, 'Kitchener')
 
--- differs: pois' new edited and version columns (#1171)
+-- differs: no junctions column (#1282)
 select * from pois where tags ->> 'type' = 'restriction' and within(geom, 'Kitchener')
 
 select osm, name, area(shape), popularity, lon, lat, geom from pois where tags ->> 'building' = 'yes' and within(geom, 'Kitchener')
 
 select osm, tags, area(shape), geom from pois where tags ->> 'building' is not null and within(geom, 'Waterloo')
 
-select osm, shape, junctions, parents from pois where tags ->> 'highway' is not null and within(geom, 'Kitchener')
+select osm, shape, parents from pois where tags ->> 'highway' is not null and within(geom, 'Kitchener')
 
 select osm, tags, geom, area(shape) from pois where tags ->> 'highway' in ('footway', 'cycleway', 'path') and within(geom, 'Kitchener')
 
