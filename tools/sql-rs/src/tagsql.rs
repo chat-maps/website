@@ -714,7 +714,7 @@ fn tag_tests(sql: &str, ks: &[Token], a: usize, b: usize) -> Option<Tests> {
     Some(Tests::Tags { col: col?, tags, many })
 }
 
-/// The tags that a where or an on asks pois or junctions for ("amenity=cafe", or "amenity=*").
+/// The tags that a where or an on asks pois for ("amenity=cafe", or "amenity=*").
 pub fn tags_asked(sql: &str) -> Vec<String> {
     let ks = tokens(sql);
     conditions(&ks).into_iter().filter(|(a, b, _)| a < b).filter_map(|(a, b, scope)| match tag_tests(sql, &ks, a, b)? {
@@ -799,7 +799,7 @@ pub fn places_as_one(sql: &str) -> String {
     }
     out + &sql[from..]
 }
-/// Whether a column of a condition's ("tags", "p.tags") is of pois or junctions, which have _tag and
+/// Whether a column of a condition's ("tags", "p.tags") is of pois, which has _tag and
 /// _place. (Else SQLite takes them for those of a select it's in: other rows' altogether.)
 /// a: where the condition is, and scope: the bracket its select is in.
 fn is_ours(ks: &[Token], a: usize, scope: Option<usize>, col: &str) -> bool {
@@ -829,7 +829,7 @@ fn is_ours(ks: &[Token], a: usize, scope: Option<usize>, col: &str) -> bool {
             continue;
         }
         let at = |n: usize| top.get(w + n).map(|&i| &ks[i]);
-        let ours = top.get(w + 1) == Some(&(top[w] + 1)) && is_word(at(1), &["pois", "junctions"]) && !is(at(2), ".");
+        let ours = top.get(w + 1) == Some(&(top[w] + 1)) && is_word(at(1), &["pois"]) && !is(at(2), ".");
         let Some(q) = &of else {
             if ours {
                 return true;
@@ -1034,7 +1034,6 @@ mod tests {
             "select tags ->> 'a', count(*) from (select * from pois) group by 1",
             "select tags ->> 'a', count(*), sum(count(*)) over () from pois group by 1",
             "select tags ->> 'a', count(*) filter (where lat > 1) from pois group by 1",
-            "select tags ->> 'a', count(*) from junctions group by 1",
             "select tags ->> 'a', count(*) from pois group by 3",
         ] {
             assert_eq!(counts_by_tags(q), None, "{q}");
@@ -1151,7 +1150,7 @@ mod tests {
             (format!("select 1 from pois where {T}"), true),
             (format!("select 1 from pois where ({T}) and name = 'x'"), true),
             (format!("select 1 from (select 1) x, pois where {T}"), true),
-            (format!("select 1 from x join junctions on {T}"), true),
+            (format!("select 1 from x join pois on {T}"), true),
             (format!("select 1 from p where {T}"), false),
             (format!("select (select 1 from p where ({T})) from pois"), false),
             (format!("select 1 from (select * from pois) where {T}"), false),

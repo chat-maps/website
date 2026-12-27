@@ -6,7 +6,7 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { openSql } from "../tools/sql/index.mjs";
 import { TABLES as HELP, META } from "../js/sqlpage/help.js";
-import { labelPoint, geometryArea } from "../js/shared/measure.js";
+import { labelPoint, geometryArea, lineLength } from "../js/shared/measure.js";
 import { served } from "./goblin.helper.mjs";
 
 const square = (x, y, d) => ({ type: "Polygon", coordinates: [[[x, y], [x + d, y], [x + d, y + d], [x, y + d], [x, y]]] });
@@ -45,6 +45,9 @@ records.push({ t: "r", id: 8, tags: { type: "route", route: "tram" }, p: [-80.43
 // A lake of 4000 points: its shape is kept apart from it.
 const lake = Array.from({ length: 4001 }, (_, i) => [-80.4 + 0.02 * Math.cos((i % 4000) / 2000 * Math.PI), 43.4 + 0.01 * Math.sin((i % 4000) / 2000 * Math.PI)]);
 records.push(way(9001, { natural: "water", name: "Big Lake" }, { type: "Polygon", coordinates: [lake] }, { p: [-80.4, 43.4], b: [-80.42, 43.39, -80.38, 43.41] }));
+// (A river whose shape is kept apart too, its length the build's "@length".)
+const river = Array.from({ length: 4001 }, (_, i) => [-80.6 + i * 0.00005, 43.44 + 0.002 * Math.sin(i / 3)]);
+records.push(way(9002, { waterway: "river", name: "Long River" }, line(...river), { p: [-80.5, 43.44], b: [-80.6, 43.438, -80.4, 43.442] }));
 for (let i = 0; i < 40; i++) records.push(way(9100 + i, { natural: "water" }, square(-80.55 + i * 0.004, 43.48, 0.0001 * (1 + (i * 7) % 40))));
 
 const TILE = [-81.5625, 43.06889, -80.15625, 44.08758], BOX = "lon between -80.6 and -80.26 and lat between 43.26 and 43.49";
@@ -57,16 +60,16 @@ before(async () => {
 after(async () => { await sql?.close(); build?.close(); });
 const rows = async (q, params) => (await sql.query(q, { params, budget: 100 })).rows;
 // A query, and the same of the rows copied (each table's name as `x`_copy).
-const COPIES = `create temp table pois_copy as select osm, name, tags, popularity, lon, lat, geom, shape from pois where ${BOX}; create temp table junctions_copy as select * from junctions where ${BOX}; `;
+const COPIES = `create temp table pois_copy as select osm, name, tags, popularity, lon, lat, geom, shape from pois where ${BOX}; `;
 async function same(q, { params, some = true } = {}) {
-  const got = await rows(q, params), want = await rows(COPIES + q.replace(/\b(from|join|,) (pois|junctions)\b/g, "$1 $2_copy"), params);
+  const got = await rows(q, params), want = await rows(COPIES + q.replace(/\b(from|join|,) pois\b/g, "$1 pois_copy"), params);
   assert.deepEqual(got, want, q);
   if (some) assert.ok(got.length > 0 && got.some((r) => r.some((v) => v)), q);
   return got;
 }
 
 test("the help's tables have the engine's columns, and mark those it reads by", async () => {
-  const by = { names: ["alias", "name"], addresses: ["number", "street"], crossings: ["a", "b"], pois: ["osm"], junctions: [] };
+  const by = { names: ["alias", "name"], addresses: ["number", "street"], crossings: ["a", "b"], pois: ["osm"] };
   for (const [t, read] of Object.entries(by)) {
     assert.deepEqual(HELP[t].cols.flatMap(([c]) => c.split(/,\s*/)).sort(), (await rows(`select name from pragma_table_info('${t}') order by 1`)).flat(), t);
     assert.deepEqual(HELP[t].cols.filter((c) => c[2] === "read").map((c) => c[0]).sort(), read, t);
@@ -162,19 +165,13 @@ test("tag tests with no box: anywhere, as in a box of it all", async () => {
   const world = "lon between -180 and 180";
   assert.deepEqual(await rows("select osm from pois order by osm"), await rows(`select osm from pois where ${world} order by osm`));
   assert.deepEqual(await rows("select count(*) from pois"), await rows(`select count(*) from pois where ${world}`));
-  // (junctions: by a tag alone, but not by nothing.)
-  const roads = "select node, way, bearing from junctions where tags ->> 'highway' is not null";
-  const got = await rows(`${roads} order by 1, 2, 3`);
-  assert.ok(got.length > 0);
-  assert.deepEqual(got, await rows(`${roads} and ${world} order by 1, 2, 3`));
-  await assert.rejects(rows("select * from junctions"), /junctions needs a tag, a box or both/);
 });
 
 test("one place or another: each row once", async () => {
   const west = "(lon between -80.6 and -80.4995 and lat between 43.26 and 43.49)", east = "(lon between -80.5005 and -80.26 and lat between 43.26 and 43.49)";
-  for (const t of ["pois", "junctions"]) for (const cond of [`tags ->> 'highway' = 'footway'`, `has_tag(tags, 'railway')`, `tags ->> 'highway' in ('footway', 'primary')`, `(tags ->> 'highway' = 'footway' or tags ->> 'railway' = 'platform')`]) {
-    await same(`select count(*) from ${t} where ${cond} and (${west} or ${east})`);
-    await same(`select tags, lon, lat from ${t} where ${cond} and (${west} or ${east}) order by 1, 2, 3`);
+  for (const cond of [`tags ->> 'highway' = 'footway'`, `has_tag(tags, 'railway')`, `tags ->> 'highway' in ('footway', 'primary')`, `(tags ->> 'highway' = 'footway' or tags ->> 'railway' = 'platform')`]) {
+    await same(`select count(*) from pois where ${cond} and (${west} or ${east})`);
+    await same(`select tags, lon, lat from pois where ${cond} and (${west} or ${east}) order by 1, 2, 3`);
   }
 });
 
@@ -196,7 +193,7 @@ test("joins: as SQLite's, whatever the inner table's asked by", async () => {
     `select a.osm, count(*) from pois a join pois b on b.tags ->> 'amenity' is not null and ${B} and b.name <> a.name where a.tags ->> 'amenity' is not null and ${A} and a.name is not null group by a.osm order by a.osm`,
     `select a.osm, b.osm from pois a join pois b on b.tags ->> 'leisure' = 'park' and b.lon between a.lon - 0.01 and a.lon + 0.01 and b.lat between a.lat - 0.01 and a.lat + 0.01 where a.tags ->> 'amenity' = 'townhall' and ${A} order by 1, 2`,
     `select a.osm, b.osm from pois a left join pois b on b.osm = a.osm and b.tags ->> 'leisure' is not null and ${B} where a.tags ->> 'amenity' = 'cafe' and ${A} order by 1, 2`,
-    `select a.way, count(*) from junctions a join junctions b on b.node = a.node and (b.tags ->> 'highway' = 'footway' or b.tags ->> 'railway' = 'platform') and ${B} where a.tags ->> 'highway' = 'primary' and ${A} group by a.way`,
+    `select a.osm, count(*) from pois a join pois b on b.osm <> a.osm and (b.tags ->> 'highway' = 'footway' or b.tags ->> 'railway' = 'platform') and ${B} where a.tags ->> 'highway' = 'primary' and ${A} group by a.osm`,
   ]) await same(q);
 });
 
@@ -237,6 +234,30 @@ test("biggest first by area(shape): as each shape measured and sorted; a line's 
   assert.ok(n > 0 && area === 0, `${n}, ${area}`);
 });
 
+// (Of a huge line the build's own, #1221: in whole metres, of its points before the tiles' grid
+// moves each a little, so not quite its shape's. Any other's is its shape's; an area's, round its edge.)
+test("line_length(shape): filtered and sorted by, as each shape measured; a huge line's not read", async () => {
+  const real = Math.round(lineLength(river));
+  const near = (a, b, q) => {
+    assert.equal(a.length, b.length, q);
+    a.forEach((r, i) => assert.ok(r[0] === b[i][0] || r[0] === real && Math.abs(b[i][0] / real - 1) < 1e-4, `${q}: ${r[0]}, not ${b[i][0]}`));
+  };
+  for (const cond of [`tags ->> 'waterway' is not null`, `tags ->> 'highway' is not null`, `tags ->> 'natural' = 'water'`, `tags ->> 'leisure' = 'park'`]) {
+    const q = (from, end) => `select line_length(shape) m from ${from} where ${cond} and ${BOX} ${end}`;
+    for (const end of ["order by line_length(shape) desc limit 3", "order by m desc limit 25", "and line_length(shape) > 200 order by m desc", "order by m"]) near(await rows(q("pois", end)), await rows(COPIES + q("pois_copy", end)), q("pois", end));
+  }
+  assert.deepEqual(await rows("select line_length(shape) from pois where osm = 'w9002'"), [[real]]);
+  assert.deepEqual(await rows("select line_length(n.shape) from nearest('waterway=river', (select geom from pois where osm = 'w9002'), 1, 50) n"), [[real]]);
+  assert.deepEqual(await rows("select line_length(shape) from pois where osm = 'n2'"), [[0]]);
+  // Its shape is still to be read after its length is told; and once read, is kept.
+  const own = await openSql({ goblin: build.url, names: `${build.url}/names`, cache: 0 });
+  try {
+    const bytes = async (what) => (await own.query(`select ${what} from pois where osm = 'w9002'`)).bytes;
+    const read = [await bytes("line_length(shape)"), await bytes("length(shape)"), await bytes("length(shape)")];
+    assert.ok(read[1] > 1000 && read[2] === 0, `${read}`);
+  } finally { await own.close(); }
+});
+
 test("a row's point, size, popularity and shape", async () => {
   const one = async (osm, what) => (await rows(`select ${what} from pois where osm = '${osm}'`))[0];
   const near = (a, b, e) => assert.ok(Math.abs(a - b) <= e, `${a}, not ${b}`);
@@ -267,13 +288,10 @@ test("members and parents, both ways", async () => {
   assert.deepEqual(await rows("select m.osm from pois r, json_each(r.members) j, pois m where r.osm = 'r7' and m.osm = j.value ->> 'osm' order by 1"), Array.from({ length: 10 }, (_, i) => [`w${3001 + i}`]).sort());
 });
 
-test("junctions: an arm a row, one at an end, two along a way; a closed way has no ends", async () => {
-  const arms = (kind) => rows(`select node, is_end, forward, bearing from junctions where tags ->> 'highway' = '${kind}' and ${BOX} order by node, forward`);
-  const [[, , , ne], ...rest] = await arms("track");
-  assert.equal(ne, 0);
-  assert.deepEqual(rest.map((r) => r.slice(0, 3)), [["n202", 0, 0], ["n202", 0, 1], ["n203", 1, 0]]);
-  assert.deepEqual(rest.map((r) => Math.round(r[3])), [180, 90, 270]);
-  assert.deepEqual((await arms("raceway")).map((r) => r.slice(0, 3)), [["n204", 0, 0], ["n204", 0, 1]]);
+test("junctions: a way's shared points, each with its node; a closed way's first and last are one node", async () => {
+  const at = (kind) => rows(`select j.value ->> 'osm', j.value ->> 'index', round(j.value ->> 'lon', 5), round(j.value ->> 'lat', 5) from pois, json_each(junctions) j where tags ->> 'highway' = '${kind}' and ${BOX} order by 2`);
+  assert.deepEqual(await at("track"), [["n201", 0, -80.45, 43.34], ["n202", 1, -80.45, 43.35], ["n203", 2, -80.44, 43.35]]);
+  assert.deepEqual(await at("raceway"), [["n204", 0, -80.43, 43.34], ["n204", 3, -80.43, 43.34]]);
 });
 
 test("nearest: the nearest of them all, none past its metres", async () => {

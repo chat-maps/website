@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //! A cut without its neighbours: of a tile or a block at the region's edge, only the records
 //! whose box meets it. Each piece stays where the build has it, and as long: what's left of it,
-//! then a skippable frame (zstd's, which every reader passes over), a hole in the file. So nothing that
+//! then a skippable frame (zstd's, which every reader passes over), a hole in the file but for
+//! which records were kept (goblin_rs::trim::said: its metadata is of all the build's, #1263). So nothing that
 //! says where pieces are is made again; what says what they have (heads, a block's summary) says
 //! what they may have, as ever.
 use crate::cut::Region;
 use crate::net::{each, in_parts, runs, Folder, RUN_MAX};
+use goblin_rs::trim::{kept, said, Kept, HEADER, SKIPPED};
 use furfle_sql::{tiledec, tiles::{Bigs, Row}, unpack::{unpack, Dicts}, Res};
 use rayon::prelude::*;
 use std::collections::{HashMap, HashSet};
@@ -15,9 +17,8 @@ use zstd::dict::EncoderDictionary;
 
 /// A piece of a pack (where it starts, its bytes), and whether it's at the region's edge.
 pub type Piece = (u64, u64, bool);
-const SKIPPED: [u8; 4] = 0x184D_2A50u32.to_le_bytes();
-/// A frame's least bytes: a skippable one's header.
-const LEAST: usize = 8;
+/// A trimmed piece's own frame, and what the skippable one after it says.
+type Trimmed = (Vec<u8>, Vec<u8>);
 
 pub struct Trimmer<'a> {
     pub to: &'a Folder,
@@ -52,16 +53,16 @@ impl<'a> Trimmer<'a> {
                     if !any {
                         empty.lock().unwrap().insert(at);
                     }
-                    if let Some(new) = new {
-                        self.skipped.fetch_add(n - new.len() as u64, Relaxed);
+                    if let Some((new, said)) = new {
+                        self.skipped.fetch_add(n - (new.len() + said.len()) as u64, Relaxed);
                         let to = &mut b[(at - s) as usize..(at + n - s) as usize];
                         to.fill(0);
                         to[..new.len()].copy_from_slice(&new);
-                        if to.len() > new.len() {
-                            let left = (to.len() - new.len() - LEAST) as u32;
-                            to[new.len()..new.len() + 4].copy_from_slice(&SKIPPED);
-                            to[new.len() + 4..new.len() + LEAST].copy_from_slice(&left.to_le_bytes());
-                        }
+                        let after = &mut to[new.len()..];
+                        let left = (after.len() - HEADER) as u32;
+                        after[..4].copy_from_slice(&SKIPPED);
+                        after[4..HEADER].copy_from_slice(&left.to_le_bytes());
+                        after[HEADER..HEADER + said.len()].copy_from_slice(&said);
                     }
                 }
                 let mut from = 0;
@@ -78,23 +79,32 @@ impl<'a> Trimmer<'a> {
 
     /// A piece's own frames, without the records that miss the region (None: as it is), and whether
     /// it has any that don't.
-    fn piece(&self, b: &[u8]) -> Res<(Option<Vec<u8>>, bool)> {
+    fn piece(&self, b: &[u8]) -> Res<(Option<Trimmed>, bool)> {
         let raw = unpack(self.to, self.dicts, b)?;
         let tile = tiledec::decode(&raw, &|_, _| true);
         // (Of no box, or a huge shape's: by the box its record says.)
         let none = Bigs::default();
         let keep: Vec<bool> = tile.recs.iter().map(|r| Row::place(r, &none).is_none_or(|(_, _, b)| self.region.meets(&b))).collect();
         let any = keep.iter().any(|k| *k);
+        // (Of the build's records, if a run before trimmed it: those it kept, less those not kept now.)
+        let before = kept(b);
+        let said = match &before {
+            Kept::All => said(&keep),
+            Kept::Some(were) if were.iter().filter(|k| **k).count() == keep.len() => {
+                let mut now = keep.iter();
+                said(&were.iter().map(|k| *k && *now.next().unwrap()).collect::<Vec<_>>())
+            }
+            _ => Vec::new(),
+        };
         if keep.iter().all(|k| *k) {
-            // (One trimmed by a run before, its frame alone.)
+            // (One trimmed by a run before, as it was.)
             let own = zstd::zstd_safe::find_frame_compressed_size(b).unwrap_or(b.len());
-            let before = b.get(own..own + 4) == Some(&SKIPPED[..]);
-            return Ok((before.then(|| b[..own].to_vec()), any));
+            return Ok(((before != Kept::All).then(|| (b[..own].to_vec(), said)), any));
         }
         let raw = goblin_rs::trim::trim(&raw, |i| keep[i]);
         let dict = zstd::zstd_safe::get_dict_id_from_frame(b).map(|id| self.dictionary(id.get())).transpose()?;
-        // (Too near its old length for a frame after it: at another level it's another length.)
-        let fits = |z: &Vec<u8>| z.len() == b.len() || z.len() + LEAST <= b.len();
+        // (Too near its old length for what's after it: at another level it's another length.)
+        let fits = |z: &Vec<u8>| z.len() + HEADER + said.len() <= b.len();
         let pack = |level: Option<i32>| match (&dict, level) {
             (Some(d), None) => zstd::bulk::Compressor::with_prepared_dictionary(d)?.compress(&raw),
             (_, level) => zstd::bulk::compress(&raw, level.unwrap_or(LEVEL)),
@@ -102,7 +112,7 @@ impl<'a> Trimmer<'a> {
         for level in std::iter::once(None).chain([19, 12, 9, 3, 1].map(Some)) {
             let z = pack(level).map_err(|e: std::io::Error| format!("zstd: {e}"))?;
             if fits(&z) {
-                return Ok((Some(z), any));
+                return Ok((Some((z, said)), any));
             }
         }
         Ok((None, true))

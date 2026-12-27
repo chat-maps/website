@@ -248,48 +248,36 @@ group by name order by metres desc limit 10`,
   },
   {
     label: "dead ends in Waterloo",
-    caption: "`junctions` has a row for each way out of a junction. If there's only way out, it's a dead end with only one row.",
+    caption: "`junctions` has each point a way shares with another, and its ends. An end that's on only one way is a dead end.",
     shows: "map",
     budget: 20,
-    sql: `select name, lon, lat from junctions
-where tags ->> 'highway' is not null and within(geom, 'Waterloo, Ontario')
-group by node
-having count(*) = 1 and tags ->> 'highway' in ('residential', 'tertiary', 'unclassified')`,
-  },
-  {
-    label: "five-way intersections in the Region of Waterloo",
-    caption: "Counts the directions out of each junction. The two one-way sides of a divided road (one in and one out) count as only one direction.",
-    shows: "map",
-    budget: 10,
-    sql: `with arms as materialized (
-  select node, lon, lat, name, bearing,
-    json_extract(tags, '$.oneway') = 'yes' and forward = 1 as leaving,
-    json_extract(tags, '$.oneway') = 'yes' and forward = 0 as arriving
-  from junctions
-  where tags ->> 'highway' in ('trunk', 'primary', 'secondary', 'tertiary', 'unclassified', 'residential')
-    and within(geom, 'Region of Waterloo')
-), pairs as (
-  select a.node, count(*) as n
-  from arms a join arms b on b.node = a.node and b.name = a.name and a.leaving and b.arriving
-  where min(abs(a.bearing - b.bearing), 360 - abs(a.bearing - b.bearing)) < 60
-  group by a.node
+    sql: `with points as (
+  select name, tags ->> 'highway' as kind, j.value ->> 'osm' as node, j.value ->> 'lon' as lon, j.value ->> 'lat' as lat,
+    -- its way's first point or its last, unless they're the same (a loop)
+    j.value ->> 'index' in (0, json_array_length(shape, '$.coordinates') - 1)
+      and json_extract(shape, '$.coordinates[0]') <> json_extract(shape, '$.coordinates[#-1]') as is_end
+  from pois, json_each(junctions) j
+  where tags ->> 'highway' is not null and intersects(shape, 'Waterloo, Ontario')
 )
-select node, lon, lat, count(*) - coalesce(max(p.n), 0) as directions, group_concat(distinct name) as streets
-from arms left join pairs p using (node)
+select name, lon, lat from points
 group by node
-having directions >= 5`,
+having count(*) = 1 and is_end and kind in ('residential', 'tertiary', 'unclassified')
+  -- (A road that's partly in Waterloo may end outside it.)
+  and within(json_object('type', 'Point', 'coordinates', json_array(lon, lat)), 'Waterloo, Ontario')`,
   },
   {
     label: "where roads cross railways in Kitchener",
     caption: "A road and a railway that share a point. Many are tagged [`railway=level_crossing`](https://wiki.openstreetmap.org/wiki/Tag:railway%3Dlevel_crossing) in OSM, but not all of them.",
     shows: "map",
     sql: `with roads as materialized (
-  select node, lon, lat, name from junctions
+  select name, j.value ->> 'osm' as node, j.value ->> 'lon' as lon, j.value ->> 'lat' as lat
+  from pois, json_each(junctions) j
   where tags ->> 'highway' in ('trunk', 'primary', 'secondary', 'tertiary', 'unclassified', 'residential', 'service')
-    and within(geom, 'Kitchener')
+    and intersects(shape, 'Kitchener')
 ), rails as materialized (
-  select node, name from junctions
-  where tags ->> 'railway' in ('rail', 'light_rail') and within(geom, 'Kitchener')
+  select name, j.value ->> 'osm' as node
+  from pois, json_each(junctions) j
+  where tags ->> 'railway' in ('rail', 'light_rail') and intersects(shape, 'Kitchener')
 )
 select r.node, r.lon, r.lat, group_concat(distinct r.name) as road, group_concat(distinct t.name) as railway
 from roads r join rails t using (node)

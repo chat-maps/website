@@ -112,14 +112,13 @@ test("over budget: what it needs, and what to add to the query", async () => {
   }));
   const cafe = "\\(tags ->> 'amenity' = 'cafe'\\)";
   await over(`select osm from pois where ${ALL}`, new RegExp(`budget\\. Add a tag ${cafe}, or a smaller box$`));
-  await over(`select way from junctions where ${ALL}`, /budget\. Add a tag \(tags ->> 'highway' = 'residential'\), or a smaller box$/);
   await over(`select osm, note from (select osm, tags ->> 'note' note from pois where tags ->> 'natural' = 'water')`, /budget\. Add a box: within\(geom, 'Kitchener'\)$/);
   await over("select osm from pois where has_tag(tags, 'surface')", new RegExp(`budget\\. The tag index doesn't have every feature with surface: .* Add another tag ${cafe}, or a box: within`));
   // (With neither, not a number that wouldn't be enough.)
   for (const [q, end] of [["select count(*) from pois", "$"], ["select osm from pois order by popularity desc", "$"], ["select osm from pois limit 5000", "\\. \\(With the limit: \\d+ found, of the 5000 asked for\\)$"]]) {
     await fresh((s) => assert.rejects(s.query(q, { budget: 0.05 }), (e) => e.overBudget && new RegExp(`^over budget: with no tag and no box, this query reads the whole planet, over its 51 kB budget\\. Add a tag ${cafe}, or a box: within\\(geom, 'Kitchener'\\)${end}`).test(e.message) || assert.fail(`${q}: ${e.message}`)));
   }
-  await over("select way from junctions where tags ->> 'natural' = 'water'", /budget\. Add a box: within\(geom, 'Kitchener'\)$/);
+  await over("select osm from pois where tags ->> 'natural' = 'water'", /budget\. Add a box: within\(geom, 'Kitchener'\)$/);
   await over(`select osm from pois where ${ALL} limit 5000`, /or a smaller box\. \(With the limit: \d+ found, of the 5000 asked for\)$/);
   // (Its bytes held against it as they're asked for, not once they come, #806: never more sent than it says.)
   a.sent = 0;
@@ -127,8 +126,8 @@ test("over budget: what it needs, and what to add to the query", async () => {
   assert.ok(a.sent <= 0.05 * 1048576, `${a.sent} bytes sent`);
 });
 
-test("biggest and most popular first: for a limit, fewer bytes than them all, and the same rows", async () => {
-  for (const by of ["popularity", "area(shape)"]) {
+test("biggest, longest (#1267) and most popular first: for a limit, fewer bytes than them all, and the same rows", async () => {
+  for (const by of ["popularity", "area(shape)", "line_length(shape)"]) {
     const q = `select osm, ${by} from pois where tags ->> 'natural' = 'water' and ${ALL}`;
     const all = await fresh((s) => s.query(q, { budget: 100 })), top = await fresh((s) => s.query(`${q} order by ${by} desc limit 5`, { budget: 100 }));
     assert.equal(all.rows.length, 600);
@@ -222,12 +221,10 @@ test("one with no shape of its own: none, nor an area; intersects goes by its po
   assert.deepEqual([await ids(one, at(0)), await ids(one, at(0.1))], [["w9"], []]);
 });
 
-test("junctions: where each is, and its bearing by a point 25 m on, not the next; a point twice, once", async () => {
-  const arms = (kind) => rows(one, `select node, round(lon, 5), round(lat, 5), is_end, forward, bearing from junctions where tags ->> 'highway' = '${kind}' and ${HERE} order by node, forward`);
-  const [[n, x, y, ...rest]] = await arms("steps");
-  assert.deepEqual([n, x, y, rest[0], rest[1]], ["n301", -80.7, 43.5, 1, 1]);
-  assert.ok(rest[2] > 0 && rest[2] < 10, `${rest[2]}`);
-  assert.deepEqual((await arms("corridor")).map(([n, , , e, f, b]) => [n, e, f, Math.round(b)]), [["n311", 1, 1, 0], ["n312", 0, 0, 180], ["n312", 0, 1, 90], ["n313", 1, 0, 270]]);
+test("junctions: where each is, the ends and the points shared", async () => {
+  const at = (kind) => rows(one, `select j.value ->> 'osm', j.value ->> 'index', round(j.value ->> 'lon', 5), round(j.value ->> 'lat', 5) from pois, json_each(junctions) j where tags ->> 'highway' = '${kind}' and ${HERE} order by 2`);
+  assert.deepEqual(await at("steps"), [["n301", 0, -80.7, 43.5]]);
+  assert.deepEqual(await at("corridor"), [["n311", 0, -80.72, 43.5], ["n312", 1, -80.72, 43.51], ["n313", 3, -80.71, 43.51]]);
 });
 
 test("a part of a ;-list: whole parts, spaces round them or not; = is exact", async () => {

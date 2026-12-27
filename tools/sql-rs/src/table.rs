@@ -16,7 +16,6 @@ use crate::outline::Square;
 use crate::tiledec::{self, Geom, Links, Rec};
 use crate::tiles::{box_of, Big, Area, Data, Row, Tag, Want};
 use crate::vtab::{binary, bounds, placed, with_number, unsaid, caught, each_in, result_error, result_said, result_text, take_in, text, Bounds, Ctx, Value, EQ, HAS_TAG, INTERSECTS, LIKE, WITHIN};
-use crate::junctions::Junctions;
 use crate::named::Which;
 use crate::nearest::Nearest;
 use crate::Res;
@@ -26,7 +25,7 @@ use std::ffi::{c_int, c_void, CStr};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::Relaxed};
 use std::sync::{Arc, Mutex, OnceLock};
 
-const SCHEMA: &CStr = c"CREATE TABLE x(name TEXT, osm TEXT, tags TEXT, popularity INTEGER, lon REAL, lat REAL, geom TEXT, shape TEXT, members TEXT, parents TEXT, junctions TEXT, edited TEXT, version INTEGER, _tag TEXT HIDDEN, _place TEXT HIDDEN, _reach TEXT HIDDEN, _count INTEGER HIDDEN, _shape TEXT HIDDEN, _shape_bin HIDDEN, _area HIDDEN, _t0 HIDDEN, _t1 HIDDEN, _t2 HIDDEN, _t3 HIDDEN, _t4 HIDDEN, _t5 HIDDEN, _t6 HIDDEN, _t7 HIDDEN)";
+const SCHEMA: &CStr = c"CREATE TABLE x(name TEXT, osm TEXT, tags TEXT, popularity INTEGER, lon REAL, lat REAL, geom TEXT, shape TEXT, members TEXT, parents TEXT, junctions TEXT, edited TEXT, version INTEGER, _tag TEXT HIDDEN, _place TEXT HIDDEN, _reach TEXT HIDDEN, _count INTEGER HIDDEN, _shape TEXT HIDDEN, _shape_bin HIDDEN, _area HIDDEN, _length HIDDEN, _t0 HIDDEN, _t1 HIDDEN, _t2 HIDDEN, _t3 HIDDEN, _t4 HIDDEN, _t5 HIDDEN, _t6 HIDDEN, _t7 HIDDEN)";
 const OSM: c_int = 1;
 const TAGS: c_int = 2;
 const LON: c_int = 4;
@@ -50,10 +49,11 @@ const HANDED: c_int = 17;
 const HELD: &str = "\u{1}held:";
 /// Its shape, for the other shape functions: Any::bytes.
 const SHAPE_AS_BYTES: c_int = 18;
-/// area(shape) (hidden.rs).
+/// area(shape) and line_length(shape) (hidden.rs).
 pub const AREA: c_int = 19;
+pub const LENGTH: c_int = 20;
 /// The first of the _t columns, a tag's value each: of Engine::keys' keys (hidden.rs).
-const VALUES: c_int = 20;
+const VALUES: c_int = 21;
 /// (A plan's, that SQLite tests rows by a column that isn't one of those.)
 const TESTED: c_int = 4;
 /// (An error for lib.rs alone: a count to be asked again as it was written.)
@@ -71,19 +71,17 @@ const IDS_AT_ONCE: usize = 16;
 pub struct Asked {
     tags: Vec<Tag>,
     boxed: bool,
-    /// A tag to try, as an example.
-    eg: &'static str,
 }
 impl Asked {
-    pub fn new(each: &[(Vec<Tag>, Option<String>)], boxed: bool, eg: &'static str) -> Asked {
-        Asked { tags: each.first().map_or_else(Vec::new, |e| e.0.clone()), boxed, eg }
+    pub fn new(each: &[(Vec<Tag>, Option<String>)], boxed: bool) -> Asked {
+        Asked { tags: each.first().map_or_else(Vec::new, |e| e.0.clone()), boxed }
     }
     /// An error as it is; one that's over the budget, with what to add to the query.
     pub fn advise(&self, e: &Engine, err: String) -> String {
         if !err.starts_with("over budget") {
             return err;
         }
-        let (eg, tags) = (self.eg, &self.tags);
+        let (eg, tags) = ("tags ->> 'amenity' = 'cafe'", &self.tags);
         let place = if self.boxed { "a smaller box" } else { "a box: within(geom, 'Kitchener')" };
         let whole = e.data.had().is_none_or(|d| tags.iter().any(|t| d.copy_has(t)));
         if tags.is_empty() && !self.boxed {
@@ -188,13 +186,12 @@ pub struct Engine {
     keys: Mutex<Arc<Vec<String>>>,
     /// The last few places asked for in it, and their names.
     called: Mutex<VecDeque<(String, String)>>,
-    pub arms: crate::junctions::Kept,
     pub near: crate::nearest::Kept,
 }
 
 impl Engine {
     pub fn new(host: Arc<dyn Host>) -> Engine {
-        Engine { host, data: Once::default(), places: Once::default(), outlines: Default::default(), given: Default::default(), kept: Default::default(), held: Default::default(), shaped: Default::default(), by_ids: Default::default(), givens: AtomicBool::new(false), brief: AtomicUsize::new(0), handed: Default::default(), scanned: Default::default(), few: Default::default(), sorted: Default::default(), names: Once::default(), counts: AtomicBool::new(false), limited: AtomicBool::new(false), stops: AtomicBool::new(false), log: Default::default(), keys: Default::default(), called: Default::default(), arms: Default::default(), near: Default::default() }
+        Engine { host, data: Once::default(), places: Once::default(), outlines: Default::default(), given: Default::default(), kept: Default::default(), held: Default::default(), shaped: Default::default(), by_ids: Default::default(), givens: AtomicBool::new(false), brief: AtomicUsize::new(0), handed: Default::default(), scanned: Default::default(), few: Default::default(), sorted: Default::default(), names: Once::default(), counts: AtomicBool::new(false), limited: AtomicBool::new(false), stops: AtomicBool::new(false), log: Default::default(), keys: Default::default(), called: Default::default(), near: Default::default() }
     }
 
     /// The name index, read at the first asking.
@@ -217,7 +214,7 @@ impl Engine {
         self.limited.store(["limit", "exists"].iter().any(|w| s.contains(w)), Relaxed);
         self.stops.store(crate::tagsql::stops_early(sql), Relaxed);
         // (The map's index read while SQLite takes the SQL, and beside a place's outline.)
-        if ["pois", "junctions", "nearest"].iter().any(|t| s.contains(t)) {
+        if ["pois", "nearest"].iter().any(|t| s.contains(t)) {
             #[cfg(not(target_arch = "wasm32"))]
             std::thread::spawn(|| self.data().is_ok());
         }
@@ -453,14 +450,11 @@ impl Engine {
                     let found = self.rows(tags.clone(), bbox, place.clone(), None)?;
                     all.extend(found.rows.iter().filter(|r| each.len() == 1 || seen.insert((r.rec().t, r.rec().id))).map(|r| (r.clone(), i)));
                 }
-                if by == By::Area {
-                    let unsure: Vec<Row> = all.iter().filter(|r| self.area_told(&r.0).is_none()).map(|r| r.0.clone()).collect();
+                if by != By::Popularity {
+                    let unsure: Vec<Row> = all.iter().filter(|r| self.told(by, &r.0).is_none()).map(|r| r.0.clone()).collect();
                     self.data()?.bigs_ahead(&unsure)?;
                 }
-                let most = |r: &Row| match by {
-                    By::Area => self.area_of(r).map(few::or_least),
-                    By::Popularity => Ok(few::popularity(r) as f64),
-                };
+                let most = |r: &Row| self.most_of(by, r).map(few::or_least);
                 let mut all = all.into_par_iter().map(|(r, i)| Ok((most(&r)?, r, i))).collect::<Res<Vec<_>>>()?;
                 all.par_sort_by(|a, b| b.0.total_cmp(&a.0));
                 let of = all.iter().map(|a| each[a.2].1.clone()).collect();
@@ -635,6 +629,40 @@ impl Engine {
         match self.area_told(r) {
             Some(a) => Ok(a),
             None => Ok(self.shape(r)?.and_then(|s| any_of(s.geom())).map(|g| g.area())),
+        }
+    }
+    /// line_length(shape), if it takes no reading: of a huge line, the length the build measured,
+    /// in whole metres. (A huge area's, round its edge, does.)
+    pub fn length_told(&self, r: &Row) -> Option<Option<f64>> {
+        let rec = r.rec();
+        let Some(h) = &r.huge else {
+            let own = rec.g.as_ref().or(rec.o.as_ref()).and_then(any_of).map(|g| g.length());
+            return Some(own.or((rec.t == 0).then_some(0.0)));
+        };
+        if let Some(v) = r.tile.get(rec, "@length").and_then(|v| v.parse().ok()) {
+            return Some(Some(v));
+        }
+        h.is_empty().then_some(None)
+    }
+    pub fn length_of(&self, r: &Row) -> Res<Option<f64>> {
+        match self.length_told(r) {
+            Some(m) => Ok(m),
+            None => Ok(self.shape(r)?.and_then(|s| any_of(s.geom())).map(|g| g.length())),
+        }
+    }
+    /// What rows are sorted by: a row's, if it takes no reading; and read if it must be.
+    pub fn told(&self, by: By, r: &Row) -> Option<Option<f64>> {
+        match by {
+            By::Popularity => Some(Some(few::popularity(r) as f64)),
+            By::Area => self.area_told(r),
+            By::Length => self.length_told(r),
+        }
+    }
+    pub fn most_of(&self, by: By, r: &Row) -> Res<Option<f64>> {
+        match by {
+            By::Popularity => Ok(Some(few::popularity(r) as f64)),
+            By::Area => self.area_of(r),
+            By::Length => self.length_of(r),
         }
     }
 }
@@ -928,7 +956,7 @@ impl crate::vtab::Table for Pois {
         // (Those near another's row are found among a place's, in no order: SQLite's to sort.)
         if let Some(by) = by.filter(|_| !plan.contains('c')) {
             ii.orderByConsumed = 1;
-            ii.idxNum |= match by { By::Popularity => 1, By::Area => 2 };
+            ii.idxNum |= match by { By::Popularity => 1, By::Area => 2, By::Length => 3 };
         }
         let named = plan.contains('n');
         let k = 1.0 + plan.chars().filter(|c| !"nNlk".contains(*c)).count() as f64;
@@ -989,9 +1017,9 @@ impl crate::vtab::Table for Pois {
         }
         let each = asked.each();
         e.asks("pois", key_of(&each), !all && b.0.is_some(), place.as_deref(), reach.as_deref());
-        c.asked = Asked::new(&each, !all && (b.0.is_some() || place.is_some() || reach.is_some()), "tags ->> 'amenity' = 'cafe'");
+        c.asked = Asked::new(&each, !all && (b.0.is_some() || place.is_some() || reach.is_some()));
         c.limit = limit;
-        let by = [None, Some(By::Popularity), Some(By::Area)][(order & !TESTED) as usize];
+        let by = [None, Some(By::Popularity), Some(By::Area), Some(By::Length)][(order & !TESTED) as usize];
         read(e, c, each, by, limit, b.0, (place, reach), (id, name, has_name), near).map_err(|err| c.advise(e, err))
     }
     fn next(self, e: &'static Engine, c: &mut Cursor) -> Res<()> {
@@ -1223,6 +1251,7 @@ impl Pois {
         match (*ii.aOrderBy).iColumn {
             3 => Some(By::Popularity),
             AREA => Some(By::Area),
+            LENGTH => Some(By::Length),
             _ => None,
         }
     }
@@ -1333,6 +1362,7 @@ pub unsafe fn pois_column(e: &Engine, r: &Row, ctx: Ctx, col: c_int) -> Res<()> 
             }
         }
         AREA => number(ctx, e.area_of(r)?),
+        LENGTH => number(ctx, e.length_of(r)?),
         MEMBERS | PARENTS => result_text(ctx, &links_json(r, col, None)),
         JUNCTIONS => result_text(ctx, &links_json(r, col, if rec.links.junctions.is_empty() { None } else { e.shape(r)? })),
         _ => ffi::sqlite3_result_null(ctx),
@@ -1582,7 +1612,6 @@ pub fn add(db: &rusqlite::Connection, e: &'static Engine) -> Res<()> {
         for w in [Which::Names, Which::Addresses, Which::Crossings] {
             rc |= crate::vtab::add(db, e_, w);
         }
-        rc |= crate::vtab::add(db, e_, Junctions);
         rc |= crate::vtab::add(db, e_, Nearest);
         rc |= crate::vtab::add(db, e_, crate::meta::Meta);
         rc |= func(c"within", 2, e, within_fn);

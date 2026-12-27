@@ -448,6 +448,41 @@ fn kind_keys_json(w: &KindWeights) -> Value {
     Value::Object(o)
 }
 
+/// Where every waterway way ends (#1232), 4 bytes each: a huge waterway's
+/// outline keeps its points there, so that the tributaries and side channels that end on
+/// it, in its layer, still meet it. (One pass over the sidecar, its waterways alone decoded.)
+fn waterway_ends(src: &str, ext: &str, tips: &[String]) -> crate::lossy::Ends {
+    use rayon::prelude::*;
+    let started = std::time::Instant::now();
+    let want = |t: u8, tags: &[(&str, &str)]| t == 1 && tags.iter().any(|(k, _)| *k == "waterway");
+    let ends: Vec<u64> = tips
+        .par_iter()
+        .flat_map_iter(|tip| {
+            let recs: Vec<Rec> = if ext.starts_with("rec.") {
+                crate::recbin::decode_some(&read_tile(src, ext, tip), want).into_iter().map(|(_, r)| r).collect()
+            } else {
+                raw_records(src, ext, tip).into_iter().filter(|r| want(r.t, &r.tags.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect::<Vec<_>>())).collect()
+            };
+            let mut out = Vec::new();
+            for r in &recs {
+                let lines: Vec<&Vec<[f64; 2]>> = match &r.g {
+                    Some(Geom::LineString(c)) => vec![c],
+                    Some(Geom::MultiLineString(ls)) => ls.iter().collect(),
+                    _ => Vec::new(),
+                };
+                for l in lines.into_iter().filter(|l| !l.is_empty()) {
+                    out.push(crate::lossy::end_key(&l[0]));
+                    out.push(crate::lossy::end_key(&l[l.len() - 1]));
+                }
+            }
+            out
+        })
+        .collect();
+    let ends = crate::lossy::Ends::new(ends);
+    eprintln!("waterway ends: {} in {:.1} s, {:.1} MB", ends.len(), started.elapsed().as_secs_f64(), ends.bytes() as f64 / 1e6);
+    ends
+}
+
 /// A sidecar tile's records as the packs have them: simplified, with SIMPLIFY (shared.rs).
 pub fn tile_records(src: &str, ext: &str, tip: &str) -> Vec<Rec> {
     raw_records(src, ext, tip).into_iter().map(crate::shared::simplified).collect()
@@ -545,7 +580,7 @@ pub fn row_point(r: &Rec, big: bool) -> Option<[f64; 2]> {
     }
 }
 
-fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4], block: usize, meta_from: Option<i64>) -> Converted {
+fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4], block: usize, meta_from: Option<i64>, ends: &crate::lossy::Ends) -> Converted {
     let pack = crate::pack::pack;
     records.retain(|r| !shape_only(r));
     // (A huge shape the reader reads apart, #856: its area as a tag, of the shape it has once
@@ -574,8 +609,11 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4]
     // coarse_tol of it, for a map zoomed out, and a region's cut, to read it first. Not in
     // the tile: with every other tile's, #989.)
     let mut outlines = Outlines::default();
-    let ov = crate::lossy::Overview { tol: coarse_tol(), min: 0.0 };
+    // (A waterway's member ways' ends kept, #1232: they're in its layer too, rivers of its
+    // name, joined to it where they meet. A route's ways, paths and roads, aren't.)
+    let ov = |r: &Rec| crate::lossy::Overview { tol: coarse_tol(), min: 0.0, joints: r.t == 2 && r.tags.iter().any(|(k, v)| k == "type" && v == "waterway"), ends };
     for (i, r) in records.iter_mut().enumerate() {
+        let ov = ov(r);
         let coarse = r.g.as_ref().filter(|g| is_big(g)).or(r.o.as_ref().filter(|g| is_big(g))).and_then(|g| crate::lossy::overview(g, &ov));
         let mut parts: Vec<(&str, Geom, Option<_>)> = Vec::new();
         if r.g.as_ref().is_some_and(is_big) {
@@ -936,6 +974,19 @@ fn env_or(k: &str, d: f64) -> f64 {
     std::env::var(k).ok().filter(|v| !v.is_empty()).map(|v| v.parse().unwrap_or_else(|_| panic!("{k}={v}"))).unwrap_or(d)
 }
 
+/// A sidecar tile's bytes to start it early: planet-20261225b's two pauses were for tiles of 123
+/// and 150 MB; a sample's biggest ordinary one is 17.
+const HEAVY: u64 = 48 << 20;
+/// How many tiles early: some 30 s of the planet's.
+const AHEAD: usize = 2000;
+/// The tiles in the order they're started: their own, but a heavy one AHEAD tiles sooner.
+/// (So whichever is to be written next is started before any that must wait for it.)
+fn start_order(bytes: &[u64]) -> Vec<usize> {
+    let mut order: Vec<usize> = (0..bytes.len()).collect();
+    order.sort_by_key(|&k| if bytes[k] >= HEAVY { (k.saturating_sub(AHEAD), 0) } else { (k, 1) });
+    order
+}
+
 pub fn run(src: &str, out: &str) {
     let mut index: Value = serde_json::from_str(&std::fs::read_to_string(format!("{src}/index.json")).unwrap()).unwrap();
     let ext = index.get("tileExt").and_then(|e| e.as_str()).unwrap_or("json.gz").to_string();
@@ -966,6 +1017,7 @@ pub fn run(src: &str, out: &str) {
     if std::env::var("SIMPLIFY_ONLY").is_ok_and(|v| v == "1") {
         return;
     }
+    let ends = waterway_ends(src, &ext, &tips);
     let mut parts: Vec<(String, usize)> = vec![("tiles.0.pack".into(), 0)];
     let mut fh = std::io::BufWriter::new(std::fs::File::create(format!("{out}/tiles.0.pack")).unwrap());
     let (mut offset, mut heads, mut big_bytes) = (0usize, 0usize, 0usize);
@@ -1011,7 +1063,10 @@ pub fn run(src: &str, out: &str) {
     // and written in the index's order. (In batches, each waited for its biggest tile:
     // a fifth of the planet's CPU idle.) At most `window` tiles ahead of the one
     // written next are converted, so those waiting their turn stay few.
+    // (But a tile of HEAVY bytes or more well before its turn: a low-zoom tile's thousands of huge
+    // shapes, central Europe's 20 s of work, had every other thread waiting for it, #1249.)
     let window = jobs * 16;
+    let order = start_order(&src_bytes);
     let mut shared: Shared = FxHashMap::default();
     let mut outlines = OutlinesFile::new(out);
     let next = AtomicUsize::new(0);
@@ -1019,12 +1074,10 @@ pub fn run(src: &str, out: &str) {
     let (tx, rx) = std::sync::mpsc::channel::<(usize, Converted)>();
     std::thread::scope(|scope| {
         for _ in 0..jobs {
-            let (tx, next, written, tips, ext, keys, want_bounds, tile_boxes) = (tx.clone(), &next, &written, &tips, &ext, &keys, bounds_path.is_some(), &tile_boxes);
+            let (tx, next, written, tips, ext, keys, want_bounds, tile_boxes, order, src_bytes, ends) = (tx.clone(), &next, &written, &tips, &ext, &keys, bounds_path.is_some(), &tile_boxes, &order, &src_bytes, &ends);
             scope.spawn(move || loop {
-                let k = next.fetch_add(1, Ordering::Relaxed);
-                if k >= tips.len() {
-                    break;
-                }
+                let Some(&k) = order.get(next.fetch_add(1, Ordering::Relaxed)) else { break };
+                let window = if src_bytes[k] >= HEAVY { window + AHEAD } else { window };
                 {
                     let mut w = written.0.lock().unwrap();
                     while k >= *w + window {
@@ -1033,7 +1086,7 @@ pub fn run(src: &str, out: &str) {
                 }
                 let recs = tile_records(src, ext, &tips[k]);
                 let b = if want_bounds { crate::names::boundaries_bin(&recs) } else { Vec::new() };
-                let mut c = convert(recs, keys.as_ref(), tile_boxes[k], block, meta_from);
+                let mut c = convert(recs, keys.as_ref(), tile_boxes[k], block, meta_from, ends);
                 c.bounds = b;
                 if tx.send((k, c)).is_err() {
                     break;
@@ -1304,10 +1357,35 @@ mod relation_shape_tests {
         // built since #654 has).
         let line = || Geom::LineString((0..50).map(|i| [-80.5 + i as f64 * 1e-3, 43.4 + (i % 3) as f64 * 1e-3]).collect());
         let route = |g| rec(2, 1, &[("type", "route"), ("route", "bus")], g);
-        let with = convert(vec![route(Some(line())), rec(1, 10, &[], Some(line()))], None, [0.0, 0.0, 1.0, 1.0], 0, None);
-        let without = convert(vec![route(None)], None, [0.0, 0.0, 1.0, 1.0], 0, None);
+        let with = convert(vec![route(Some(line())), rec(1, 10, &[], Some(line()))], None, [0.0, 0.0, 1.0, 1.0], 0, None, &Default::default());
+        let without = convert(vec![route(None)], None, [0.0, 0.0, 1.0, 1.0], 0, None, &Default::default());
         assert!(with.chunks[6] > without.chunks[6], "the route keeps its shape: {} vs {}", with.chunks[6], without.chunks[6]);
         // (An untagged way's theme would be addresses', none of which are here.)
         assert_eq!(with.chunks.iter().enumerate().filter(|&(t, &n)| t != 6 && n > 0).count(), 0, "nothing but the route: {:?}", with.chunks);
+    }
+}
+
+#[cfg(test)]
+mod order_tests {
+    use super::*;
+    #[test]
+    fn heavy_tiles_start_early_and_none_waits_for_ever() {
+        let mut bytes = vec![1u64; 3 * AHEAD];
+        for k in [5, AHEAD + 7, AHEAD + 8, 2 * AHEAD, 3 * AHEAD - 1] {
+            bytes[k] = HEAVY;
+        }
+        let order = start_order(&bytes);
+        let at = |k: usize| order.iter().position(|&x| x == k).unwrap();
+        assert_eq!(order[..2], [5, 0]);
+        assert!(at(AHEAD + 7) < at(7) && at(AHEAD + 7) > at(6));
+        let mut all = order.clone();
+        all.sort_unstable();
+        assert!(all.into_iter().eq(0..bytes.len()));
+        // (One started before tile k is within its window of k: it never waits for k.)
+        for (p, &k) in order.iter().enumerate() {
+            for &early in &order[..p] {
+                assert!(early < k || (bytes[early] >= HEAVY && early <= k + AHEAD), "{early} {k}");
+            }
+        }
     }
 }

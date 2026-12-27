@@ -2,7 +2,8 @@
 //! Each row's last edit and version (#1171), pois' `edited` and `version`: the build's metadata
 //! (goblin-rs meta.rs), of the tile pack's blocks (index.json's meta) and the by-kind copy's
 //! (kinds.meta). A row's block is its decoded tile's `src` (of_tile, of_copy; 0: none known),
-//! its record's place in it `n`. None for a region's cut, or a build without EDITS.
+//! its record's place in it `n`. None for a build without EDITS,
+//! or a region's cut of one or from before #1263.
 use crate::edited::{self, Listed, Meta};
 use crate::host::{Host, Once, Want};
 use crate::Res;

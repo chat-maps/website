@@ -157,6 +157,13 @@ pub fn keep(trimmer: &Trimmer, index: &Value, bigs: &Bigs, say: &(dyn Fn(&str, u
     if !tags.is_null() {
         said["tags"] = tags.clone();
     }
+    // (Its records' last edits, found among its tiles', #1263.)
+    if !whole["meta"].is_null() {
+        for f in ["kmeta.bin", "kmeta.list.bin", "kmeta.top.bin"] {
+            to.made(f)?;
+        }
+        said["meta"] = whole["meta"].clone();
+    }
     Ok(Some(Copy { said, left, blocks: count }))
 }
 
@@ -182,13 +189,8 @@ fn pieces_of(whole: &Value) -> Res<(Vec<u8>, Vec<u8>)> {
     if !big.is_empty() {
         said.insert("big".into(), big.into());
     }
-    let wide = refs.first().and_then(|r| r.as_array()).map_or(0, |r| r.len());
-    if wide >= 10 {
-        said.insert("most".into(), true.into());
-    }
-    if wide >= 11 {
-        said.insert("pop".into(), true.into());
-    }
+    let more: Vec<(&str, usize)> = MORE.into_iter().filter(|m| refs.first().is_some_and(|r| r[m.1].is_u64())).collect();
+    said.extend(more.iter().map(|m| (m.0.into(), true.into())));
     // (kindsroot.js's encodeRoot.)
     let json = Value::Object(said).to_string();
     let mut out = Vec::new();
@@ -231,8 +233,8 @@ fn pieces_of(whole: &Value) -> Res<(Vec<u8>, Vec<u8>)> {
         let (lo, hi) = of(r);
         put(zig(lo as i64 - last));
         put((hi - lo) as u64);
-        for i in 9..wide {
-            put(num(i)?);
+        for m in &more {
+            put(num(m.1)?);
         }
         last = hi as i64;
     }
@@ -262,6 +264,9 @@ fn box_cells(b: &Box4) -> [i64; 4] {
     [down(b[0], &lon, mercator::x_from_lon(b[0])), down(s, &lat, mercator::y_from_lat(s)), up(b[2], &lon, mercator::x_from_lon(b[2])), up(n, &lat, mercator::y_from_lat(n))]
 }
 
+/// What a ref has past its names, if the root says so, and its place in it (kindsroot.js).
+const MORE: [(&str, usize); 3] = [("most", 9), ("pop", 10), ("long", 12)];
+
 struct Top {
     at: u64,
     len: u64,
@@ -290,7 +295,7 @@ impl Root {
             parts.push(start);
         }
         // (Of a top ref: its kinds' names alone, which say where its piece is wanted.)
-        let more = said["most"].is_boolean() as usize + said["pop"].is_boolean() as usize;
+        let more = MORE.iter().filter(|m| said[m.0].is_boolean()).count();
         let (mut tops, mut last) = (Vec::new(), 0);
         for _ in 0..get()? {
             for _ in 0..9 {
@@ -323,7 +328,7 @@ mod tests {
     #[test]
     fn a_root_reads_back_as_written() {
         let whole = json!({ "version": 3, "parts": [0, 4_000_000, 1u64 << 35], "keys": ["a"], "covers": { "x": 1 }, "kinds": ["a=1", "a=2", "b=1"],
-            "refs": [[[-80.5, 43.1, -80.1, 43.5], 100, 50, { "k": 1 }, 1, [], 0, 0, [0, 1], 7, 3], [[-81.0, 43.0, -80.0, 44.0], 5, 9, null, 0, [["r", 1, "g", 5, 6]], 2, 1, [2, 2], 9, 200]] });
+            "refs": [[[-80.5, 43.1, -80.1, 43.5], 100, 50, { "k": 1 }, 1, [], 0, 0, [0, 1], 7, 3, null, 5], [[-81.0, 43.0, -80.0, 44.0], 5, 9, null, 0, [["r", 1, "g", 5, 6]], 2, 1, [2, 2], 9, 200, null, 300]] });
         let (pieces, root) = pieces_of(&whole).unwrap();
         let r = Root::read(&goblin_rs::pack::unpack(&root)).unwrap();
         assert_eq!(r.parts, [0, 4_000_000, 1 << 35]);

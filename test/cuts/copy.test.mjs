@@ -66,6 +66,11 @@ test("region: a cut's by-kind copy, the region's blocks only, read as the build'
       const { rows } = await sql.query(top("pois where tags ->> 'leisure' = 'park'"));
       assert.equal(rows.length, 5);
       assert.deepEqual(rows, (await sql.query(`${all}select a from a order by a desc limit 5`)).rows);
+      // (And longest, #1267: the cut's root says each ref's, as the build's does.)
+      const r = decodeRoot(unpackSync(readFileSync(join(cut, "kinds.root.bin"))));
+      assert.ok(r.refs.every((x) => Number.isInteger(x[12])) && r.refs.some((x) => x[12] > 0));
+      const long = "select line_length(shape) m from pois where tags ->> 'leisure' = 'park'";
+      assert.deepEqual((await sql.query(`${long} order by m desc limit 5`)).rows, (await sql.query(long)).rows.sort((x, y) => y[0] - x[0]).slice(0, 5));
       assert.deepEqual((await sql.query(top("pois where tags ->> 'leisure' = 'park' and lon between 0 and 1 and lat between 0 and 1"))).rows, [], "outside the region");
       // A block in the copy's root itself, as a small cut's are: its huge shapes too.
       assert.ok(decodeRoot(unpackSync(readFileSync(join(cut, "kinds.root.bin")))).refs.some((r) => r[4] === 0 && r[5].some((b) => b[1] === 7001)), "the garden's, in the root");
