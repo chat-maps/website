@@ -23,18 +23,23 @@ use std::sync::OnceLock;
 
 type Cell = (i64, i64);
 
-/// A node's place, GeoDesk's whole numbers as one.
-fn raw(x: i64, y: i64) -> u64 { (x as i32 as u32 as u64) << 32 | y as i32 as u32 as u64 }
-fn xy(r: u64) -> (i64, i64) { ((r >> 32) as u32 as i32 as i64, r as u32 as i32 as i64) }
-fn raw_of(p: &Pt) -> u64 { raw(x_from_lon(p[0]).round() as i64, y_from_lat(p[1]).round() as i64) }
-fn degrees(r: u64) -> Pt { let (x, y) = xy(r); to_lon_lat(x as f64, y as f64) }
-/// Its place as the build has it (degrees, to 1e-7: nodes under 1 cm apart may be one).
-fn same(r: u64) -> u64 { raw_of(&degrees(r)) }
-/// Its cell, as cell has it of its degrees. (Those are within 3 of it: only by a cell's edge
-/// can it matter.)
+/// A node's place as the build has it (degrees, to 1e-7: nodes under 1 cm apart may be one), as
+/// one number.
+fn id_of(p: &Pt) -> u64 {
+    let n = |v: f64| ((v + 180.0) * 1e7 + 0.5) as u32 as u64;
+    n(p[0]) << 32 | n(p[1])
+}
+/// Back, to the bit.
+fn point(id: u64) -> Pt {
+    let v = |n: u64| (n as u32 as i64 - 1_800_000_000) as f64 / 1e7;
+    [v(id >> 32), v(id)]
+}
+/// Its cell, as cell has it of its degrees, from GeoDesk's own whole numbers: 64 a cell. (To
+/// 1e-7 degrees is within 0.6 of it, across, and up by 1 / cos of the latitude: under 2 to
+/// y = 1.2e9, 72 degrees. So only by a cell's edge, or beyond that, can it matter.)
 fn cell_xy(x: i64, y: i64) -> Cell {
-    let clear = |v: i64| (4..60).contains(&(v + 32 & 63));
-    if clear(x) && clear(y) { (x + 32 >> 6, y + 32 >> 6) } else { cell(&degrees(raw(x, y))) }
+    let clear = |v: i64| (3..61).contains(&(v + 32 & 63));
+    if clear(x) && clear(y) && y.abs() < 1_200_000_000 { (x + 32 >> 6, y + 32 >> 6) } else { cell(&to_lon_lat(x as f64, y as f64)) }
 }
 
 /// Nodes moved: each one's place, in order, and how many cells it went, across and up.
@@ -71,7 +76,7 @@ static MOVED: OnceLock<Moved> = OnceLock::new();
 
 /// A node's place: where it was moved, or as it is.
 pub fn place(p: &Pt) -> Pt {
-    let Some((dx, dy)) = MOVED.get().and_then(|m| m.of(raw_of(p))) else { return *p };
+    let Some((dx, dy)) = MOVED.get().and_then(|m| m.of(id_of(p))) else { return *p };
     let (x, y) = cell(p);
     from_cell(x + dx as i64, y + dy as i64)
 }
@@ -155,7 +160,7 @@ impl Finder {
         let (nodes, twice) = got.iter().fold((0, 0), |a, g| (a.0 + g.1, a.1 + g.2));
         let moves: Vec<Move> = got.into_iter().flat_map(|g| g.0).collect();
         let left = moves.iter().filter(|m| m.by.is_none()).count();
-        let mut b: Vec<u64> = moves.iter().filter(|m| m.feature).filter_map(|m| { let (c, d) = (cell(&degrees(m.from)), m.by?); Some(key((c.0 + d.0 as i64, c.1 + d.1 as i64))) }).collect();
+        let mut b: Vec<u64> = moves.iter().filter(|m| m.feature).filter_map(|m| { let (c, d) = (cell(&point(m.from)), m.by?); Some(key((c.0 + d.0 as i64, c.1 + d.1 as i64))) }).collect();
         b.sort_unstable();
         std::fs::write(format!("{dir}/moved.bin"), b.iter().flat_map(|k| k.to_le_bytes()).collect::<Vec<u8>>()).unwrap();
         let moved = Moved::new(moves.iter().filter_map(|m| Some((m.from, m.by?))).collect());
@@ -170,7 +175,7 @@ impl Finder {
                 for &(x, y) in pts {
                     let c = cell_xy(x, y);
                     if self.areas.of(c) == k as u32 {
-                        f(who, c, raw(x, y));
+                        f(who, c, (x as i32 as u32 as u64) << 32 | y as i32 as u32 as u64);
                     }
                 }
             };
@@ -196,6 +201,7 @@ impl Finder {
         each(&mut |_, c, r| all.push((key(c), r)));
         all.sort_unstable();
         all.dedup();
+        let same = |r: u64| id_of(&to_lon_lat((r >> 32) as u32 as i32 as f64, r as u32 as i32 as f64));
         let nodes = all.len();
         let twice: FxHashSet<u64> = all.chunk_by(|a, b| a.0 == b.0).filter(|g| g.len() > 1 && g[1..].iter().any(|n| same(n.1) != same(g[0].1))).map(|g| g[0].0).collect();
         if twice.is_empty() {
@@ -211,7 +217,8 @@ impl Finder {
         for g in who.chunk_by(|a, b| a.0 == b.0) {
             let at: Vec<(u64, Vec<u64>)> = g.chunk_by(|a, b| a.1 == b.1).map(|c| (c[0].1, c.iter().map(|x| x.2).collect())).collect();
             for (r, things) in clash(at) {
-                let ((x, y), c) = (xy(r), cell(&degrees(r)));
+                let p = point(r);
+                let ((x, y), c) = ((x_from_lon(p[0]).round() as i64, y_from_lat(p[1]).round() as i64), cell(&p));
                 let mut to: Vec<(i64, i8, i8)> = (-4..=4i8).flat_map(|a| (-4..=4i8).map(move |b| (a, b))).map(|(a, b)| (((c.0 + a as i64) * 64 - x).pow(2) + ((c.1 + b as i64) * 64 - y).pow(2), a, b)).collect();
                 to.sort_unstable();
                 let by = to.into_iter().find(|&(_, a, b)| {
@@ -350,19 +357,22 @@ mod tests {
 
     #[test]
     fn a_node_moved_is_found_and_no_other() {
-        let v: Vec<(u64, (i8, i8))> = (0..5000).map(|i| (raw(i * 977, -i * 31), (1, -2))).collect();
+        let v: Vec<(u64, (i8, i8))> = (0..5000).map(|i| (i * 977 << 32 | i * 31, (1, -2))).collect();
         let m = Moved::new(v.clone());
         assert!(v.iter().all(|n| m.of(n.0) == Some((1, -2))));
-        assert!((0..5000).all(|i| m.of(raw(i * 977 + 1, -i * 31)).is_none()));
+        assert!((0..5000).all(|i| m.of(i * 977 + 1 << 32 | i * 31).is_none()));
         assert!(Moved::new(Vec::new()).of(7).is_none());
     }
 
     /// cell_xy, near the edges of cells and away from them: cell's.
     #[test]
     fn a_nodes_cell_without_its_degrees() {
-        for i in 0..200_000i64 {
-            let (x, y) = (i * 7919 % 4_000_000_000 - 2_000_000_000, i * 104_729 % 3_600_000_000 - 1_800_000_000);
-            assert_eq!(cell_xy(x, y), cell(&degrees(raw(x, y))), "{x} {y}");
+        for i in 0..2_000_000i64 {
+            // (Every y GeoDesk's map has, to 85.05 degrees.)
+            let (x, y) = (i * 7919 * 271 % 4_294_967_296 - 2_147_483_648, i * 104_729 * 31 % 4_294_967_296 - 2_147_483_648);
+            let p = to_lon_lat(x as f64, y as f64);
+            assert_eq!(cell_xy(x, y), cell(&p), "{x} {y}");
+            assert_eq!(point(id_of(&p)), p);
         }
     }
 }
