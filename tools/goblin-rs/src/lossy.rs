@@ -456,5 +456,9 @@ mod overview_tests {
         assert!(points(&Overview { tol: 0.0026, min: 0.0, joints: true, ends: &ends }).contains(&at), "kept");
         assert!(!points(&Overview { tol: 0.0026, min: 0.0, joints: true, ends: &super::Ends::default() }).contains(&at), "simplified away without it");
         assert!(!points(&Overview { tol: 0.0026, min: 0.0, joints: false, ends: &ends }).contains(&at), "a route's: not kept");
+        // (A huge way's outline, one line: the same.)
+        let one = Geom::LineString(line.clone());
+        let Some(Geom::LineString(l)) = overview(&one, &Overview { tol: 0.0026, min: 0.0, joints: true, ends: &ends }) else { panic!() };
+        assert!(l.contains(&at) && l.len() < 10, "{} points", l.len());
     }
 }

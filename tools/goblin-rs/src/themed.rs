@@ -623,8 +623,10 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4]
     // the tile: with every other tile's, #989.)
     let mut outlines = Outlines::default();
     // (A waterway's member ways' ends kept, #1232: they're in its layer too, rivers of its
-    // name, joined to it where they meet. A route's ways, paths and roads, aren't.)
-    let ov = |r: &Rec| crate::lossy::Overview { tol: coarse_tol(), min: 0.0, joints: r.t == 2 && r.tags.iter().any(|(k, v)| k == "type" && v == "waterway"), ends };
+    // name, joined to it where they meet; and its points where a waterway ends: a way's, or a
+    // relation's of type=waterway or tagged waterway, as a type=site one. A route's ways, paths
+    // and roads, aren't.)
+    let ov = |r: &Rec| crate::lossy::Overview { tol: coarse_tol(), min: 0.0, joints: r.tags.iter().any(|(k, v)| k == "waterway" || (k == "type" && v == "waterway")), ends };
     for (i, r) in records.iter_mut().enumerate() {
         let ov = ov(r);
         let coarse = r.g.as_ref().filter(|g| is_big(g)).or(r.o.as_ref().filter(|g| is_big(g))).and_then(|g| crate::lossy::overview(g, &ov));
