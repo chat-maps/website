@@ -10,6 +10,7 @@ import { chartable, lineChart } from "./chart.js";
 import { layerColors, rowKnobs, DEFAULT, MAP_MAX, mapCut } from "./layers.js";
 import { coarseIn, metresPerPixel } from "../map/core/coarse.js";
 import { outlinesOf } from "./outlines.js";
+import { tinyDots } from "./tiny.js";
 import { manyCorners, firstZoom, inDetail, sentDetail, moreDetail, shapeAt } from "../pages/detail.js";
 import { EXAMPLES, thumbOf } from "./examples.js";
 import { openHelp, elsewhere, HELP_URL } from "./help.js";
@@ -160,6 +161,7 @@ function start() {
   map.on("moveend", wholeInView);
   map.on("load", () => {
     map.addSource("rows", { type: "geojson", data: forMap(onMap) });
+    map.addSource("dots", { type: "geojson", data: tinyDots(onMap) });
     // (Areas, then lines and areas' edges, then points: each shape as what it is.)
     // (Multi- too: collect()'s.)
     const is = (...t) => ["in", ["geometry-type"], ["literal", t]];
@@ -172,6 +174,8 @@ function start() {
     map.addLayer({ id: "rows-line", type: "line", source: "rows", filter: ["any", area, line], paint: { "line-color": color, "line-width": size(2), "line-opacity": ["case", area, 1, op(1)] } });
     // (A big result's points as their density when zoomed out: density() says from where.)
     map.addLayer({ id: "rows-heat", type: "heatmap", source: "rows", filter: point, layout: { visibility: "none" }, paint: { "heatmap-color": ["interpolate", ["linear"], ["heatmap-density"], 0, "rgba(37,99,235,0)", 0.08, "rgba(147,197,253,0.55)", 0.3, "rgba(96,165,250,0.8)", 0.6, "#2563eb", 1, "#1e3a8a"] } });
+    // (A line or area too small to see at this zoom: a dot too, tiny.js.)
+    map.addLayer({ id: "rows-dot", type: "circle", source: "dots", filter: ["<", ["zoom"], ["get", "_z"]], paint: { "circle-radius": 4, "circle-color": color, "circle-opacity": op(1), "circle-stroke-color": "#fff", "circle-stroke-width": 1.5, "circle-stroke-opacity": op(1) } });
     map.addLayer({ id: "rows", type: "circle", source: "rows", filter: point, paint: { "circle-radius": size(6), "circle-color": color, "circle-opacity": op(1), "circle-stroke-color": "#fff", "circle-stroke-width": 2, "circle-stroke-opacity": op(1) } });
     map.addLayer({ id: "rows-label", type: "symbol", source: "rows", filter: ["has", "_text"], layout: { "text-field": ["get", "_text"], "text-font": ["Noto Sans Regular"], "text-size": 12, "text-offset": ["case", point, ["literal", [0, 1.2]], ["literal", [0, 0]]], "text-anchor": ["case", point, "top", "center"], "text-max-width": 10 }, paint: { "text-color": "#111827", "text-halo-color": "#fff", "text-halo-width": 1.5 } });
     // The row under the pointer in the table: its shape, picked out over the rest. (A source of
@@ -184,7 +188,7 @@ function start() {
     // A shape clicked: its row, in a popup and in the table. One for the click, of what's
     // under it (#802): a point, else a line or an area's edge, else the smallest area, so a
     // park drawn over what's in it doesn't take every click.
-    const SHAPES = ["rows", "rows-line", "rows-fill"];
+    const SHAPES = ["rows", "rows-dot", "rows-line", "rows-fill"];
     const span = (g) => {
       let w = Infinity, s = Infinity, e = -Infinity, n = -Infinity;
       const add = (c) => { if (typeof c[0] === "number") { w = Math.min(w, c[0]); e = Math.max(e, c[0]); s = Math.min(s, c[1]); n = Math.max(n, c[1]); } else c.forEach(add); };
@@ -192,7 +196,7 @@ function start() {
       return (e - w) * (n - s);
     };
     const pick = (hits) => {
-      for (const id of ["rows", "rows-line"]) { const f = hits.find((h) => h.layer.id === id); if (f) return f; }
+      for (const id of ["rows", "rows-dot", "rows-line"]) { const f = hits.find((h) => h.layer.id === id); if (f) return f; }
       const fills = hits.filter((h) => h.layer.id === "rows-fill");
       return fills.length ? fills.reduce((a, b) => (span(b.geometry) < span(a.geometry) ? b : a)) : null;
     };
@@ -214,7 +218,7 @@ function start() {
           map.easeTo({ center: e.lngLat, zoom: Math.min(dense, map.getZoom() + 3) });
           return;
         }
-        const near = map.queryRenderedFeatures([[x - 3, y - 3], [x + 3, y + 3]], { layers: ["rows", "rows-line"] });
+        const near = map.queryRenderedFeatures([[x - 3, y - 3], [x + 3, y + 3]], { layers: ["rows", "rows-dot", "rows-line"] });
         const i = pick(near.length ? near : map.queryRenderedFeatures(e.point, { layers: ["rows-fill"] }))?.properties.row;
         if (i == null || !shown) return;
         const { columns, rows, drawn } = shown;
@@ -669,6 +673,7 @@ function start() {
     onMap = { type: "FeatureCollection", features };
     light(-1, true); // (the last result's)
     map.getSource("rows")?.setData(forMap(onMap));
+    map.getSource("dots")?.setData(tinyDots(onMap));
     // (Its points: as density when zoomed out, if there are many close together.)
     const pts = [];
     for (const f of features) { const g = f.geometry; if (g.type === "Point") pts.push(g.coordinates); else if (g.type === "MultiPoint" && g.coordinates.length) pts.push(g.coordinates[0]); }
