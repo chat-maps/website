@@ -73,6 +73,11 @@ fn a_table_and_what_there_is() {
     assert_eq!(err(&[".schema", "poi"]), "no such table: poi. Did you mean pois?\n");
     assert_eq!(err(&[".schema poi"]), "no such table: poi. Did you mean pois?\n");
 }
+#[test]
+fn extended_a_line_a_column() {
+    let q = "select 'n1' osm, '{\"amenity\":\"cafe\",\"cuisine\":\"coffee_shop\"}' t union all select 'n2', null";
+    assert_eq!(out(&["--format", "extended", q]), "─[ 1 ]────────────\nosm │ n1\nt   │ amenity=cafe\n    │ cuisine=coffee_shop\n─[ 2 ]────────────\nosm │ n2\nt   │\n");
+}
 /// (Rows are printed as they come: those before an error too.)
 #[test]
 fn an_error_partway() {
@@ -104,7 +109,7 @@ fn errors_on_stderr_and_exit_1() {
     assert!(err(&[]).starts_with("usage: furfle-sql"));
     assert!(err(&["select 1", "select 2"]).starts_with("usage: furfle-sql"));
     assert!(err(&["--nope", "select 1"]).starts_with("--nope?"));
-    assert_eq!(err(&["--format", "xml", "select 1"]), "--format: table, csv, tsv, json or geojson, not xml\n");
+    assert_eq!(err(&["--format", "xml", "select 1"]), "--format: table, extended, csv, tsv, json or geojson, not xml\n");
     assert_eq!(err(&["--budget", "x", "select 1"]), "--budget: a number of MB\n");
     assert!(err(&["--cut", "/no/such", "select 1"]).contains("not a region's cut"));
 }

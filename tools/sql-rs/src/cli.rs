@@ -9,7 +9,8 @@ use std::io::{IsTerminal, Read, Write};
 
 const USAGE: &str = "[options] \"select …\"     (or - : the query from stdin; or none: a prompt)
   --cut DIR             a region's cut on disk, not the live planet
-  --format table|csv|tsv|json|geojson   (table on a terminal, else csv; json: an object a line)
+  --format table|extended|csv|tsv|json|geojson
+                        (table on a terminal, else csv; extended: a line a column; json: an object a line)
   --param name=value    a value for :name (again for each)
   --budget MB           the most to read from the network (5)
   --cache MB            the most to keep on disk between runs (1024; 0: nothing kept)";
@@ -101,7 +102,7 @@ pub fn run(name: &str, args: impl Iterator<Item = String>) -> Res<()> {
         Some(dir) => Arc::new(Cut::open(&dir)?),
         None => Arc::new(Live::open((budget * 1048576.0) as u64, (keep * 1048576.0) as u64)?),
     };
-    let mut s = Session { engine: Sql::open(host.clone())?, host, params, format };
+    let mut s = Session { engine: Sql::open(host.clone())?, host, params, format, was: None };
     if prompt {
         return prompt::run(s, crate::live::cache_dir().filter(|_| keep > 0.0).map(|d| d.join("history")));
     }
@@ -115,11 +116,23 @@ pub struct Session {
     pub params: Vec<(String, Value)>,
     /// None: a table on a terminal, else CSV.
     format: Option<Format>,
+    /// What it was before \x.
+    was: Option<Format>,
 }
 impl Session {
     pub fn format(&mut self, f: &str) -> Res<()> {
         self.format = Some(Format::of(f)?);
         Ok(())
+    }
+    /// Extended output, on or off (psql's \x): whether it's on now.
+    pub fn extended(&mut self) -> bool {
+        let on = self.format != Some(Format::Extended);
+        if on {
+            self.was = self.format.replace(Format::Extended);
+        } else {
+            self.format = self.was.take();
+        }
+        on
     }
     /// A parameter, as name=value.
     pub fn param(&mut self, p: &str) -> Res<()> {
@@ -135,7 +148,7 @@ impl Session {
         // (On a terminal, to be read; else for whatever reads it.)
         let wide = std::io::stdout().is_terminal().then(|| terminal_size::terminal_size().map_or(80, |s| s.0.0 as usize));
         let format = self.format.unwrap_or(if wide.is_some() { Format::Table } else { Format::Csv });
-        engine.brief(wide.filter(|_| format == Format::Table).map_or(0, |w| shows(w) + 1));
+        engine.brief(shows(format, wide).map_or(0, |n| n + 1));
         let mut out = Printer::new(std::io::BufWriter::with_capacity(1 << 16, std::io::stdout().lock()), format, wide);
         // (Whether there were only nulls and 0s: a count of none.)
         let mut none = true;

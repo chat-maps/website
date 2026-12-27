@@ -106,3 +106,55 @@ test("copies of a key aren't fields of their own: brand:en, brand:wikipedia, sou
   const fs = [1, 2, 3, 4].map((i) => ({ properties: { brand: `B${i % 2}`, "brand:en": `E${i % 2}`, "brand:wikipedia": `en:B${i % 2}`, source_ref: `s${i % 2}`, "language:en": i % 2 ? "yes" : "no" } }));
   assert.deepEqual(keysOf(fs, { tags: { amenity: "school" } }).sort(), ["brand", "language:en"]);
 });
+
+// Restaurants as Toronto's: some tags on a few of them only (#1320).
+const many = (n, base, rare) => Array.from({ length: n }, (_, i) => ({ type: "Feature", geometry: { type: "Point", coordinates: [-79.4 + i / 1e4, 43.6] },
+  properties: { "@type": "node", "@id": i + 1, name: `R${i}`, ...base, ...Object.fromEntries(Object.entries(rare).filter(([, [every]]) => i % every === 0).map(([k, [every, ...vs]]) => [k, vs[(i / every) % vs.length]])) } }));
+const eats = many(2000, { amenity: "restaurant" }, { takeaway: [8, "yes", "no", "only"], delivery: [40, "yes", "no", "only"], "diet:vegan": [50, "yes", "only", "no", "limited"], "diet:halal": [900, "yes"], internet_access: [60, "wlan", "no"], toilets: [90, "yes", "no"], "payment:visa": [40, "yes", "no"] });
+const camps = many(600, { tourism: "camp_site" }, { shower: [40, "yes", "no", "hot"], dog: [60, "yes", "leashed", "no"] });
+const here = (l) => (l.tags.amenity === "restaurant" ? eats : l.tags.tourism === "camp_site" ? camps : []);
+// The layers after these messages: [label, { tag: values }] each.
+const after = async (...texts) => {
+  const spec = emptySpec();
+  for (const text of texts) await interpret({ catalog, spec, text, fetch: async () => new Response("", { status: 404 }), lookup: async () => null, fields: (l) => fitFields(fieldsFor(l, null, here(l)), here(l)) });
+  return spec.layers.map((l) => [l.label, Object.fromEntries((l.where || []).map((w) => [w.field.replace("tags.", ""), `${w.op} ${[w.value].flat().sort().join()}`]))]);
+};
+
+test("tags: useful ones on few things are filters, not colours; the others on few aren't offered (#1320)", () => {
+  const layer = { id: "l1", label: "restaurants", tags: { amenity: "restaurant" }, style: {} };
+  const fields = fitFields(fieldsFor(layer, null, eats), eats);
+  const offered = fields.filter((f) => f.tag && !f.unlisted).map((f) => f.name);
+  for (const k of ["takeaway", "delivery", "diet:vegan", "internet_access", "toilets"]) assert.ok(offered.includes(k), k);
+  assert.ok(!offered.includes("payment:visa"));
+  assert.ok(!offered.includes("diet:halal"), "on 3 of 2,000: by name only");
+  const colours = colorables(layer, fields).map((f) => f.key);
+  assert.ok(colours.includes("tags.takeaway"));
+  assert.ok(!colours.includes("tags.delivery") && !colours.includes("tags.diet:vegan"), colours.join());
+  // (Nor once filtered on.)
+  const on = { ...layer, where: [{ field: "tags.delivery", op: "in", value: ["yes"] }] };
+  assert.ok(!colorables(on, fitFields(fieldsFor(on, null, eats), eats)).some((f) => f.key === "tags.delivery"));
+});
+
+test("tags: 'only delivery' is delivery, not takeaway=only (#1320)", async () => {
+  assert.deepEqual(await after("restaurants", "only delivery"), [["restaurants", { delivery: "in only,yes" }]]);
+  assert.deepEqual(await after("restaurants", "only diet:vegan"), [["restaurants", { "diet:vegan": "in only,yes" }]]);
+  assert.deepEqual(await after("restaurants", "only with halal"), [["restaurants", { "diet:halal": "in yes" }]]);
+  assert.deepEqual(await after("restaurants", "only takeaway"), [["restaurants", { takeaway: "in only,yes" }]]);
+  assert.deepEqual(await after("restaurants", "without wifi"), [["restaurants", { internet_access: "in no,none" }]]);
+  assert.deepEqual(await after("restaurants", "with toilets and wifi"), [["restaurants", { toilets: "in yes", internet_access: "in wlan" }]]);
+  assert.deepEqual(await after("campgrounds", "only with showers"), [["campgrounds", { shower: "in hot,yes" }]]);
+  assert.deepEqual(await after("campgrounds", "dogs allowed"), [["campgrounds", { dog: "in leashed,yes" }]]);
+});
+
+test("tags: 'vegan restaurants', 'pubs with a patio and wifi' are one layer, filtered (#1320)", async () => {
+  assert.deepEqual(await after("vegan restaurants"), [["restaurants", { "diet:vegan": "in only,yes" }]]);
+  assert.deepEqual((await after("pubs with a patio and wifi")).map(([l, w]) => [l, Object.keys(w)]), [["pubs", ["outdoor_seating", "internet_access"]]]);
+});
+
+test("tags: a tag's word that asks for a thing still adds it (#1320)", async () => {
+  assert.deepEqual(await after("campgrounds", "showers"), [["campgrounds", {}], ["showers", {}]]);
+  assert.deepEqual(await after("parks and toilets"), [["parks", {}], ["toilets", {}]]);
+  assert.deepEqual(await after("parks with a dog park"), [["parks", {}], ["dog park", {}]]);
+  assert.deepEqual(await after("parks with drinking water"), [["parks", {}], ["drinking water", {}]]);
+  assert.deepEqual(await after("wheelchair parking"), [["wheelchair parking", {}]]);
+});
