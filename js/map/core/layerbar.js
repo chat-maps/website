@@ -278,18 +278,38 @@ export function sizeSorts(items) {
   return nMinor && nMinor * 5 >= lines + areas ? [major, minor] : [major];
 }
 
+// Its popularity: the most of its features' "@pop", the build's (QRank's, of its wikidata: #869), null none.
+export const popOf = (item) => {
+  let most = null;
+  for (const f of item.features || []) { const v = Number(f.properties?.["@pop"]); if (v > 0 && !(v <= most)) most = v; }
+  return most;
+};
+
+// "best known" (#1313): where enough have a popularity for the order to mean something; things with
+// no wikidata have none, as most cafés and shops: not for them. { sorts, leads }: leads, where 40%
+// have one (towns, castles, airports), it's the one to sort by first.
+export function popSorts(items) {
+  const known = items.reduce((n, i) => n + (popOf(i) !== null ? 1 : 0), 0);
+  const offered = known >= 5 && known * 5 >= items.length;
+  return { sorts: offered ? [["pop", "best known"]] : [], leads: offered && known * 5 >= items.length * 2 };
+}
+
 export function sortItems(items, by, { heightOf = () => null, lowOf = () => null, nearOf = () => null, categories = [], fields = [] } = {}) {
   // (As localeCompare, by collators made once and each name's sort name worked out once: issue #174.)
   const sortNames = new Map();
   const sn = (x) => { let v = sortNames.get(x); if (v === undefined) sortNames.set(x, (v = sortName(x))); return v; };
   const name = (a, b) => BY_NAME.compare(sn(a.name), sn(b.name)) || PLAIN.compare(a.name, b.name);
   const size = (i) => i.length || i.area || 0;
+  const pops = new Map();
+  const pop = (i) => { let v = pops.get(i); if (v === undefined) pops.set(i, (v = popOf(i) ?? -1)); return v; };
   const cmp = {
     name,
     size: (a, b) => size(b) - size(a) || name(a, b),
     // Longest or largest first, then the others by their own size.
     length: (a, b) => Boolean(b.length) - Boolean(a.length) || size(b) - size(a) || name(a, b),
     area: (a, b) => Boolean(!b.length && b.area) - Boolean(!a.length && a.area) || size(b) - size(a) || name(a, b),
+    // Best known first, then the ones with none by name.
+    pop: (a, b) => pop(b) - pop(a) || name(a, b),
     height: (a, b) => (heightOf(b) ?? -1) - (heightOf(a) ?? -1) || name(a, b),
     pin: (a, b) => (nearOf(a) ?? Infinity) - (nearOf(b) ?? Infinity) || name(a, b),
     category: (a, b) => rank(categories.map((c) => c.id), a.category?.id) - rank(categories.map((c) => c.id), b.category?.id) || name(a, b),

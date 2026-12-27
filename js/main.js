@@ -43,7 +43,7 @@ import { streetsNear } from "./map/core/streets.js";
 import { shareLink, isShareHash, specFromHash } from "./map/core/sharelink.js";
 import { askOf } from "./map/core/ask.js";
 import { setupSheet, showPane, refresh as refreshSheet, isNarrow, sheetCover } from "./map/core/sheet.js";
-import { layerSummary, sortItems, sizeSorts, bboxOf, pointOn, inBox, thingCount } from "./map/core/layerbar.js";
+import { layerSummary, sortItems, sizeSorts, popSorts, bboxOf, pointOn, inBox, thingCount } from "./map/core/layerbar.js";
 import { nearestWalk, walkLine } from "./map/core/distance.js";
 import { startCenter } from "./map/core/start.js";
 import { buildGraph, distancesFrom, walkTo } from "./map/core/routing.js";
@@ -1251,7 +1251,7 @@ function filteredLine(l) {
 // What's on the layer, in sum, and a row per thing: hover one to light it
 // up on the map, click it to go there and open its popup.
 // Narrowing it is filtering it (its filters, below): the map, the list and exports. The search box only finds in the list.
-const listView = { sort: null, filter: "", inView: false, layer: null };
+const listView = { sort: null, picked: false, filter: "", inView: false, layer: null };
 const summaries = new WeakMap(); // the layer's data -> its summary
 const heights = new Map(); // a thing (its layer and key) -> { rise (+) or drop (-), min, max } in m, once measured; null: none
 let heightsFor = null; // the layer whose heights are being measured
@@ -1288,7 +1288,7 @@ function renderLayerInfo(l) {
   const box = $("#layerinfo");
   if (!l) { box.replaceChildren(); listView.layer = null; setListMatches(null, null); return; }
   const s = summaryOf(l);
-  if (listView.layer !== l.id) { Object.assign(listView, { layer: l.id, filter: "", sort: null }); setListMatches(null, null); }
+  if (listView.layer !== l.id) { Object.assign(listView, { layer: l.id, filter: "", sort: null, picked: false }); setListMatches(null, null); }
   // The colours' rows pick by the field it's coloured by, as its filter (when it can be filtered by).
   const colorField = filterFields(l).find((f) => f.key === l.style.colorBy && filterCard(f).kind === "classes");
   const colorPicks = (l.where || []).find((w) => w.field === colorField?.key && (w.op === "in" || w.op === "all"))?.value || [];
@@ -1344,7 +1344,9 @@ function renderLayerInfo(l) {
         el("span", { class: "n" }, sized ? formatLength(c.length) : ""),
       ])));
   }
-  const sorts = [...sizeSorts(s.items), ["name", "name"]];
+  const pop = popSorts(s.items);
+  const sorts = [...sizeSorts(s.items), ["name", "name"], ...pop.sorts];
+  if (pop.leads) sorts.unshift(...sorts.splice(sorts.findIndex(([v]) => v === "pop"), 1));
   if (hasHeights(l)) sorts.push(["height", goesUp(l) ? "biggest rise" : "biggest drop"]);
   const fields = state.fields.get(l.id) || [];
   for (const f of fields) if (f.sort && f.classes) sorts.push([`field:${f.key}`, f.sort]);
@@ -1352,11 +1354,12 @@ function renderLayerInfo(l) {
   // With pins: nearest first, by default (js/map/core/distance.js).
   const pins = state.spec.pins || [];
   if (pins.length) sorts.unshift(["pin", pins.length === 1 ? `closest to ${pinName(pins[0], 0)}` : "closest to a pin"]);
-  if (!sorts.some(([v]) => v === listView.sort)) listView.sort = sorts[0][0];
+  // (The first, till one's picked: what's first can change as a layer loads, or with a pin.)
+  if (!listView.picked || !sorts.some(([v]) => v === listView.sort)) listView.sort = sorts[0][0];
   const tools = el("div", { class: "lb-tools" },
     el("input", { type: "search", placeholder: "Search the list", title: "find in the list by name or what it says; the map keeps them all", value: listView.filter, "aria-label": `Search ${noun}`, oninput: (e) => { listView.filter = e.target.value; renderLayerRows(l, s); } }),
     el("label", { title: "only those you can see on the map now" }, el("input", { type: "checkbox", checked: listView.inView, onchange: (e) => { listView.inView = e.target.checked; renderLayerRows(l, s); } }), " in view"),
-    el("label", {}, "sort ", el("select", { onchange: (e) => { listView.sort = e.target.value; renderLayerRows(l, s); } },
+    el("label", {}, "sort ", el("select", { onchange: (e) => { Object.assign(listView, { sort: e.target.value, picked: true }); renderLayerRows(l, s); } },
       sorts.map(([v, t]) => el("option", { value: v, selected: listView.sort === v }, t)))));
   endListHover();
   box.replaceChildren(head, sum, filterSection(l), tools, el("ol", { class: "lb-list", onmouseleave: endListHover }));
