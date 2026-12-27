@@ -284,7 +284,7 @@ mod blocker_tests {
     // kind's copy of it, another record, and one in the next cell (a new list), kept.
     #[test]
     fn a_record_from_two_tiles_once() {
-        let o = Opts { block: 20.0 * 1024.0, cell_bits: 8, dir: 0.0, root: 0, top: 0, cap: 0, cap_block: 0 };
+        let o = Opts { block: 20.0 * 1024.0, cell_bits: 8, split_m2: 0.0, dir: 0.0, root: 0, top: 0, cap: 0, cap_block: 0 };
         let mut b = Blocker { o: &o, keys: None, tags: false, cur: FxHashMap::default(), lists: Vec::new(), seen: FxHashMap::default() };
         let line = |kind: &str, id: u64, tile: u32| {
             let mut rec = vec![1];
@@ -297,10 +297,36 @@ mod blocker_tests {
         for l in [line("park", 5, 0), line("park", 5, 1), line("park", 6, 1), line("garden", 5, 1), far] {
             b.add(l);
         }
-        let lists = b.cur.values().map(|(l, _)| l).chain(b.lists.iter());
+        let lists = b.cur.values().chain(b.lists.iter());
         let mut got: Vec<(String, u32)> = lists.flat_map(|l| l.iter().map(|x| (x.kind.clone(), x.tile * 100 + crate::recbin::type_and_id(&x.rec).1 as u32))).collect();
         got.sort();
         assert_eq!(got, vec![("garden".to_string(), 105), ("park".to_string(), 5), ("park".to_string(), 106), ("park".to_string(), 207)]);
+    }
+    // A kind that's mostly small areas in a cell (#1242): those in blocks of their own, every
+    // record once; not one that's mostly points.
+    #[test]
+    fn small_areas_apart() {
+        let o = Opts { block: 100.0, cell_bits: 8, split_m2: 10000.0, dir: 0.0, root: 0, top: 0, cap: 0, cap_block: 0 };
+        let lists = |small: f64| {
+            let mut b = Blocker { o: &o, keys: None, tags: false, cur: FxHashMap::default(), lists: Vec::new(), seen: FxHashMap::default() };
+            for id in 0..500u64 {
+                let mut rec = vec![1];
+                crate::recbin::uv(&mut rec, id);
+                rec.extend_from_slice(&[0, 0, 0]);
+                let most = if id % 5 == 0 { 50001.0 } else { small };
+                b.add(Line { kind: "water".into(), m: 77 + id, tile: 0, n: 0, bx: [0.0; 4], big: Vec::new(), weight: rec.len() as u32, most, pop: 0.0, long: 0.0, rec });
+            }
+            for l in std::mem::take(&mut b.cur).into_values() {
+                b.cut(l);
+            }
+            b.lists
+        };
+        let mixed = |ls: &[Vec<Line>]| ls.iter().filter(|l| l.iter().any(|x| x.most > 2e4) && l.iter().any(|x| x.most < 2e4)).count();
+        let (ponds, points) = (lists(500.0), lists(1.0));
+        assert_eq!(ponds.iter().map(Vec::len).sum::<usize>(), 500);
+        assert_eq!(mixed(&ponds), 0);
+        assert_eq!(points.iter().map(Vec::len).sum::<usize>(), 500);
+        assert!(mixed(&points) > 0);
     }
 }
 
@@ -1556,6 +1582,32 @@ fn made(list: Vec<Line>, keys: Option<&HashSet<String>>, cap_block: usize, tags:
 /// (js/map/core/joined.js). One made simpler gets "@length", its whole length (themed.rs
 /// size_tag, #948). None: no line made simpler.
 /// (water: where waterway ways end, kept on a waterway's lines, a way's or a relation's.)
+/// An area's coarse outline: its rings within tol, those that come to nothing dropped; where
+/// all of them do (a lake a few hundred metres across), its longest ring as coarse as it can
+/// be and still be a ring, so not whole, as lossy::overview keeps a huge shape's.
+fn area_outline(g: &Geom, tol: f64) -> Option<Geom> {
+    type Ring = Vec<crate::geometry::Pt>;
+    let ring = |l: &Ring, tol: f64| -> Option<Ring> {
+        let keep = crate::lossy::kept(l, tol, |_| false);
+        let out: Ring = l.iter().zip(&keep).filter(|(_, &k)| k).map(|(p, _)| *p).collect();
+        (out.len() >= 4).then_some(out)
+    };
+    let one = |rs: &Vec<Ring>| -> Option<Vec<Ring>> {
+        let outer = ring(rs.first()?, tol)?;
+        Some(std::iter::once(outer).chain(rs[1..].iter().filter_map(|l| ring(l, tol))).collect())
+    };
+    let ps: Vec<&Vec<Ring>> = match g {
+        Geom::Polygon(rs) => vec![rs],
+        Geom::MultiPolygon(ps) => ps.iter().collect(),
+        _ => return None,
+    };
+    let mut kept: Vec<Vec<Ring>> = ps.iter().filter_map(|p| one(p)).collect();
+    if kept.is_empty() {
+        let l = ps.iter().filter_map(|p| p.first()).max_by_key(|l| l.len())?;
+        kept.push(vec![(1..12).find_map(|k| ring(l, tol / f64::from(1 << k)))?]);
+    }
+    Some(if matches!(g, Geom::Polygon(_)) { Geom::Polygon(kept.swap_remove(0)) } else { Geom::MultiPolygon(kept) })
+}
 static AREA_TWINS: LazyLock<bool> = LazyLock::new(|| std::env::var("AREA_TWINS").is_ok_and(|v| v == "1"));
 fn coarse_twin(recs: &[Rec], tol: f64, ends: &FxHashSet<(u64, u64)>, water: &crate::lossy::Ends) -> Option<Vec<Rec>> {
     let lines = twin_lines;
@@ -1585,13 +1637,12 @@ fn coarse_twin(recs: &[Rec], tol: f64, ends: &FxHashSet<(u64, u64)>, water: &cra
         let Some(g) = r.g.as_ref() else { continue };
         if *AREA_TWINS && matches!(g, Geom::Polygon(_) | Geom::MultiPolygon(_)) {
             // (An area's coarse outline, as a huge one's, #905, and its "@size".)
-            let o = crate::lossy::Overview { tol, min: 0.0, joints: false, ends: water };
             let n = |g: &Geom| match g {
                 Geom::Polygon(ls) => ls.iter().map(Vec::len).sum::<usize>(),
                 Geom::MultiPolygon(ps) => ps.iter().flatten().map(Vec::len).sum(),
                 _ => 0,
             };
-            if let Some(new) = crate::lossy::overview(g, &o).filter(|x| n(x) > 0 && n(x) < n(g)) {
+            if let Some(new) = area_outline(g, tol).filter(|x| n(x) < n(g)) {
                 let mut tags = std::mem::take(&mut r.tags);
                 size_tag(&mut tags, Some(g));
                 r.tags = tags;
@@ -2791,5 +2842,24 @@ mod pack_tests {
             assert_eq!(part[(at - start) as usize..][..b.len()], b);
         }
         std::fs::remove_dir_all(dir).unwrap();
+    }
+}
+
+#[cfg(test)]
+mod area_outlines {
+    use super::{area_outline, Geom};
+    fn ring(x: f64, r: f64, n: usize) -> Vec<[f64; 2]> {
+        (0..=n).map(|i| { let a = (i % n) as f64 / n as f64 * std::f64::consts::TAU; [x + r * a.cos(), r * a.sin()] }).collect()
+    }
+    #[test]
+    fn small_areas_keep_a_few_points() {
+        let n = |g: &Geom| match g { Geom::Polygon(rs) => rs.iter().map(Vec::len).collect::<Vec<_>>(), Geom::MultiPolygon(ps) => ps.iter().flatten().map(Vec::len).collect(), _ => panic!() };
+        // (200 m across, the error 290 m: a few points, not its 200.)
+        let pond = area_outline(&Geom::Polygon(vec![ring(0.0, 0.001, 200)]), 0.0026).unwrap();
+        assert!((4..12).contains(&n(&pond)[0]), "{:?}", n(&pond));
+        // A lake 20 km across, a pond's island in it and an islet beside: the lake's ring alone.
+        let lake = area_outline(&Geom::MultiPolygon(vec![vec![ring(0.0, 0.1, 400), ring(0.0, 0.0005, 20)], vec![ring(0.3, 0.0005, 20)]]), 0.0026).unwrap();
+        assert_eq!(n(&lake).len(), 1);
+        assert!(n(&lake)[0] < 60);
     }
 }
