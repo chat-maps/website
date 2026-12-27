@@ -28,6 +28,27 @@ pub fn agent() -> &'static str {
     AGENT.get().map_or("furfle-sql", |a| a)
 }
 
+/// The HTTP client's settings, as furfle's too: the user agent, a proxy from the environment
+/// (HTTPS_PROXY), and connections kept for the threads that read at once.
+pub fn http_agent() -> ureq::AgentBuilder {
+    ureq::AgentBuilder::new().user_agent(agent()).try_proxy_from_env(true).timeout_connect(Duration::from_secs(15)).max_idle_connections_per_host(64)
+}
+
+/// A response, whatever its status: ureq's errors for 4xx and 5xx, as answers.
+pub fn answer(r: Result<ureq::Response, ureq::Error>) -> Res<ureq::Response> {
+    match r {
+        Ok(r) | Err(ureq::Error::Status(_, r)) => Ok(r),
+        Err(ureq::Error::Transport(t)) => Err(match t.message() { Some(m) => format!("{}: {m}", t.kind()), None => t.kind().to_string() }),
+    }
+}
+
+/// Its body, all of it.
+pub fn body(r: ureq::Response) -> Res<Vec<u8>> {
+    let mut b = Vec::with_capacity(r.header("content-length").and_then(|n| n.parse().ok()).unwrap_or(0usize).min(1 << 26));
+    std::io::Read::read_to_end(&mut r.into_reader(), &mut b).map_err(|e| e.to_string())?;
+    Ok(b)
+}
+
 fn now() -> i64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64)
 }
@@ -43,7 +64,7 @@ pub struct Live {
     /// The map's data, and the name index.
     builds: [String; 2],
     cache: Option<Cache>,
-    http: OnceLock<Res<reqwest::blocking::Client>>,
+    http: OnceLock<ureq::Agent>,
     budget: u64,
     spent: AtomicU64,
     kept: AtomicU64,
@@ -84,7 +105,7 @@ impl Live {
         if let Some(l) = last.as_ref().filter(|l| recent(Some(l.at))) {
             return (l.live.clone(), true);
         }
-        let said = self.http().ok().and_then(|h| h.get(LIVE).timeout(Duration::from_secs(5)).send().ok()?.error_for_status().ok()?.text().ok()).and_then(|js| both(&js));
+        let said = self.http().get(LIVE).timeout(Duration::from_secs(5)).call().ok().and_then(|r| r.into_string().ok()).and_then(|js| both(&js));
         match said {
             Some(live) => {
                 if let Some(f) = file {
@@ -99,9 +120,9 @@ impl Live {
         }
     }
 
-    fn http(&self) -> Res<&reqwest::blocking::Client> {
+    fn http(&self) -> &ureq::Agent {
         // (Made at the first request: a run answered from the cache does without.)
-        self.http.get_or_init(|| reqwest::blocking::Client::builder().user_agent(agent()).timeout(Duration::from_secs(60)).connect_timeout(Duration::from_secs(15)).build().map_err(|e| e.to_string())).as_ref().map_err(Clone::clone)
+        self.http.get_or_init(|| http_agent().timeout(Duration::from_secs(60)).build())
     }
 
     /// A file's path in the bucket: the build's, or the places' and boundaries', which are their own.
@@ -114,24 +135,24 @@ impl Live {
 
     /// One request, tried again if the network or the server fails it.
     fn get(&self, path: &str, span: Option<(u64, u64)>, etag: Option<&str>) -> Res<Got> {
-        let http = self.http()?;
+        let http = self.http();
         let mut wait = Duration::from_millis(250);
         for tries in 0.. {
             self.requests.fetch_add(1, Relaxed);
-            let mut r = http.get(format!("{SITE}/{path}"));
+            let mut r = http.get(&format!("{SITE}/{path}"));
             if let Some((a, b)) = span {
-                r = r.header("range", format!("bytes={a}-{}", b - 1));
+                r = r.set("range", &format!("bytes={a}-{}", b - 1));
             }
             if let Some(e) = etag {
-                r = r.header("if-none-match", e);
+                r = r.set("if-none-match", e);
             }
-            let said = r.send().and_then(|r| {
-                let (status, head) = (r.status().as_u16(), r.headers().clone());
-                Ok((status, head, r.bytes()?.to_vec()))
+            let said = answer(r.call()).and_then(|r| {
+                let (status, head) = (r.status(), ["etag", "content-range"].map(|k| r.header(k).map(String::from)));
+                Ok((status, head, body(r)?))
             });
             let e = match said {
                 Ok((status, head, bytes)) => {
-                    let of = |k: &str| head.get(k).and_then(|v| v.to_str().ok()).map(String::from);
+                    let of = |k: &str| if k == "etag" { head[0].clone() } else { head[1].clone() };
                     match (status, span) {
                         (304, _) if etag.is_some() => return Ok(Got { bytes: None, size: None, etag: None }),
                         (200, None) => return Ok(Got { size: Some(bytes.len() as u64), bytes: Some(bytes), etag: of("etag") }),
@@ -142,7 +163,7 @@ impl Live {
                         _ => return Err(format!("{path}: HTTP {status}{}", if status == 206 { ", not the bytes asked for" } else { "" })),
                     }
                 }
-                Err(e) => e.without_url().to_string(),
+                Err(e) => e,
             };
             if tries >= 3 {
                 return Err(format!("{path}: {e}"));

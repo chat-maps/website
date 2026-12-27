@@ -112,14 +112,14 @@ pub fn each<T: Sync>(list: &[T], f: impl Fn(&T) -> Res<()> + Sync) -> Res<()> {
 
 /// Where files are read from: the build's, its names', and the places' and outlines', which are their own.
 pub struct Net {
-    http: reqwest::blocking::Client,
+    http: ureq::Agent,
     pub base: String,
     pub names: String,
 }
 impl Net {
     pub fn new(base: String, names: String) -> Res<Net> {
         // (Of each wait for more, as get reads a body piece by piece: a whole one may be slow.)
-        let http = reqwest::blocking::Client::builder().user_agent(live::agent()).timeout(Duration::from_secs(30)).connect_timeout(Duration::from_secs(15)).build().map_err(|e| e.to_string())?;
+        let http = live::http_agent().timeout_read(Duration::from_secs(30)).build();
         Ok(Net { http, base, names })
     }
     fn url(&self, file: &str) -> String {
@@ -136,13 +136,9 @@ impl Net {
         loop {
             let mut r = self.http.get(&url);
             if let Some((at, n)) = span {
-                r = r.header("range", format!("bytes={at}-{}", at + n - 1));
+                r = r.set("range", &format!("bytes={at}-{}", at + n - 1));
             }
-            let said = r.send().map_err(|e| e.without_url().to_string()).and_then(|mut r| {
-                let mut b = Vec::with_capacity(r.content_length().unwrap_or(0).min(1 << 26) as usize);
-                r.read_to_end(&mut b).map_err(|e| e.to_string())?;
-                Ok((r.status().as_u16(), b))
-            });
+            let said = live::answer(r.call()).and_then(|r| Ok((r.status(), live::body(r)?)));
             let why = match said {
                 Ok((200, b)) if span.is_none() => return Ok(b),
                 Ok((206, b)) if span.is_some_and(|s| b.len() as u64 == s.1) => return Ok(b),

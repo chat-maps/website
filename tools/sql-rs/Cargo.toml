@@ -22,7 +22,7 @@ unicode-normalization = "0.1"
 zstd = "0.13"
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-reqwest = { version = "0.12", default-features = false, features = ["blocking", "http2", "rustls-tls-native-roots"] }
+ureq = { version = "2", default-features = false, features = ["tls", "native-certs"] } # (goblin-rs's too: one HTTP client in furfle, #1307)
 ctrlc = "3"
 rustyline = { version = "19", features = ["derive"] }
 terminal_size = "0.4"

@@ -11,10 +11,10 @@ goblin-rs = { path = "../goblin-rs", features = ["icu"] }
 flate2 = "1"
 serde = { version = "1", features = ["derive"] }
 rayon = "1"
-reqwest = { version = "0.12", default-features = false, features = ["blocking", "http2", "rustls-tls-native-roots"] }
 serde_json = { version = "1", features = ["float_roundtrip", "preserve_order"] }
 sha2 = "0.10"
 zstd = "0.13"
+ureq = { version = "2", default-features = false, features = ["tls", "native-certs"] }
 
 [profile.release]
 lto = "fat"
