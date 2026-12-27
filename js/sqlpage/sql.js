@@ -10,7 +10,7 @@ import { chartable, lineChart } from "./chart.js";
 import { layerColors, rowKnobs, DEFAULT, MAP_MAX, mapCut } from "./layers.js";
 import { coarseIn, metresPerPixel } from "../map/core/coarse.js";
 import { outlinesOf } from "./outlines.js";
-import { manyCorners, firstZoom, inDetail, sentDetail, moreDetail } from "../pages/detail.js";
+import { manyCorners, firstZoom, inDetail, sentDetail, moreDetail, shapeAt } from "../pages/detail.js";
 import { EXAMPLES, thumbOf } from "./examples.js";
 import { openHelp, elsewhere, HELP_URL } from "./help.js";
 import { osmUrl } from "./cells.js";
@@ -174,11 +174,12 @@ function start() {
     map.addLayer({ id: "rows-heat", type: "heatmap", source: "rows", filter: point, layout: { visibility: "none" }, paint: { "heatmap-color": ["interpolate", ["linear"], ["heatmap-density"], 0, "rgba(37,99,235,0)", 0.08, "rgba(147,197,253,0.55)", 0.3, "rgba(96,165,250,0.8)", 0.6, "#2563eb", 1, "#1e3a8a"] } });
     map.addLayer({ id: "rows", type: "circle", source: "rows", filter: point, paint: { "circle-radius": size(6), "circle-color": color, "circle-opacity": op(1), "circle-stroke-color": "#fff", "circle-stroke-width": 2, "circle-stroke-opacity": op(1) } });
     map.addLayer({ id: "rows-label", type: "symbol", source: "rows", filter: ["has", "_text"], layout: { "text-field": ["get", "_text"], "text-font": ["Noto Sans Regular"], "text-size": 12, "text-offset": ["case", point, ["literal", [0, 1.2]], ["literal", [0, 0]]], "text-anchor": ["case", point, "top", "center"], "text-max-width": 10 }, paint: { "text-color": "#111827", "text-halo-color": "#fff", "text-halo-width": 1.5 } });
-    // The row under the pointer in the table: its shape, picked out over the rest (none: -1).
-    const lit = ["==", ["get", "row"], -1];
-    map.addLayer({ id: "rows-lit-fill", type: "fill", source: "rows", filter: ["all", area, lit], paint: { "fill-color": color, "fill-opacity": 0.4 } });
-    map.addLayer({ id: "rows-lit-line", type: "line", source: "rows", filter: ["all", ["any", area, line], lit], paint: { "line-color": LIT, "line-width": ["+", size(2), 3] } });
-    map.addLayer({ id: "rows-lit", type: "circle", source: "rows", filter: ["all", point, lit], paint: { "circle-radius": ["+", size(6), 3], "circle-color": color, "circle-stroke-color": LIT, "circle-stroke-width": 3 } });
+    // The row under the pointer in the table: its shape, picked out over the rest. (A source of
+    // its own: a filter changed on "rows" has MapLibre make all its tiles again, #1210.)
+    map.addSource("lit", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+    map.addLayer({ id: "rows-lit-fill", type: "fill", source: "lit", filter: area, paint: { "fill-color": color, "fill-opacity": 0.4 } });
+    map.addLayer({ id: "rows-lit-line", type: "line", source: "lit", filter: ["any", area, line], paint: { "line-color": LIT, "line-width": ["+", size(2), 3] } });
+    map.addLayer({ id: "rows-lit", type: "circle", source: "lit", filter: point, paint: { "circle-radius": ["+", size(6), 3], "circle-color": color, "circle-stroke-color": LIT, "circle-stroke-width": 3 } });
     density(...shownDensity);
     // A shape clicked: its row, in a popup and in the table. One for the click, of what's
     // under it (#802): a point, else a line or an area's edge, else the smallest area, so a
@@ -269,14 +270,23 @@ function start() {
   };
   let shown = null;
   let shownTable = null; // (rows.js: the result's table, its rows picked from the map)
-  // (A row's shape, picked out on the map: its index, or -1 for none.)
-  const light = (i) => {
-    if (!map.getLayer("rows-lit")) return;
-    for (const id of ["rows-lit-fill", "rows-lit-line", "rows-lit"]) {
-      const f = map.getFilter(id);
-      map.setFilter(id, [...f.slice(0, -1), ["==", ["get", "row"], i]]);
-    }
+  // (A row's shape, picked out on the map: its index, or -1 for none. Once a frame, however
+  // many rows the pointer's gone over; `again`: the same row, its shape or the zoom another.)
+  let lit = -1, lighting = false;
+  const light = (i, again = false) => {
+    if (i === lit && !again) return;
+    lit = i;
+    if (lighting) return;
+    lighting = true;
+    requestAnimationFrame(() => {
+      lighting = false;
+      const f = lit < 0 ? null : onMap.features.find((f) => f.properties.row === lit);
+      // (Of a big result, with the detail what's drawn has: moreDetail.)
+      const zoom = detail && map.getZoom() <= 13 ? Math.floor(map.getZoom()) + 2 : Infinity;
+      map.getSource("lit")?.setData({ type: "FeatureCollection", features: f ? [{ ...f, geometry: shapeAt(f.geometry, zoom) }] : [] });
+    });
   };
+  map.on("moveend", () => { if (lit >= 0) light(lit, true); });
   const cell = (v) => (typeof v === "number" && !Number.isInteger(v) ? +v.toFixed(5) : v ?? "");
   // A cell, as a td: an OSM id (w45, in any column) a link to it
   // on openstreetmap.org.
@@ -584,6 +594,7 @@ function start() {
       // (A big result's: moreInView sends those in view, now or when they are. Else all again.)
       if (n && !detail) map.getSource("rows")?.setData(forMap(onMap));
       if (n) moreInView();
+      if (n && lit >= 0) light(lit, true);
       problem(null);
     }
     // Every row (rows.js: of many, those in view drawn), scrolled with the side, or on a
@@ -656,6 +667,7 @@ function start() {
     if (features.length && mapCut(rows.length)) { told.cut = mapCut(rows.length); told.say(); }
     for (const f of features) { const id = mine?.of(f.properties.row, drawn); if (id) Object.assign(f.properties, { "@coarse": metres, "@type": id[0], "@id": id.slice(1) }); }
     onMap = { type: "FeatureCollection", features };
+    light(-1, true); // (the last result's)
     map.getSource("rows")?.setData(forMap(onMap));
     // (Its points: as density when zoomed out, if there are many close together.)
     const pts = [];
