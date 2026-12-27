@@ -10,11 +10,19 @@ use rustc_hash::FxHashMap;
 
 /// A coarse outline's simplifying: within tol (degrees), and a line under min both ways
 /// its ends alone. (themed.rs's huge shapes', #905.) joints: its parts' ends kept (#1232),
-/// for a waterway's: its member ways, rivers too, still meet it there.
-pub struct Overview {
+/// for a waterway's: its member ways, rivers too, still meet it there; and its points where
+/// another line ends (ends, sorted end_keys: a tributary, a side channel), for them.
+pub struct Overview<'a> {
     pub tol: f64,
     pub min: f64,
     pub joints: bool,
+    pub ends: &'a [u64],
+}
+
+/// A point's cell as one number, for Overview's ends: the same for any point the grid puts there.
+pub fn end_key(p: &Pt) -> u64 {
+    let (x, y) = cell(p);
+    (x as u64) << 32 ^ (y as u32 as u64)
 }
 
 /// A point on the grid 16 cells a side (~10 m), for an overview's points but its ends.
@@ -114,15 +122,16 @@ pub fn overview(g: &Geom, o: &Overview) -> Option<Geom> {
     let key = |p: &Pt| (p[0].to_bits(), p[1].to_bits());
     let no_joints = rustc_hash::FxHashSet::default();
     let line = |pts: &[Pt], ring: bool, small: bool, joints: &rustc_hash::FxHashSet<(u64, u64)>| -> Option<Vec<Pt>> {
+        let fixed = |p: &Pt| joints.contains(&key(p)) || (!ring && o.joints && o.ends.binary_search(&end_key(p)).is_ok());
         let sp: Vec<Pt> = if pts.len() < 3 {
             pts.to_vec()
         } else {
-            let keep = kept(pts, o.tol, |k| joints.contains(&key(&pts[k])));
+            let keep = kept(pts, o.tol, |k| fixed(&pts[k]));
             (0..pts.len()).filter(|&k| keep[k]).map(|k| pts[k]).collect()
         };
         let mut out: Vec<Pt> = Vec::new();
         for (i, &[x, y]) in sp.iter().enumerate() {
-            let end = i == 0 || i == sp.len() - 1 || joints.contains(&key(&[x, y]));
+            let end = i == 0 || i == sp.len() - 1 || fixed(&[x, y]);
             let p = if end { grid([x, y]) } else { coarse([x, y]) };
             if out.last().map_or(true, |l| l[0] != p[0] || l[1] != p[1]) {
                 out.push(p);
@@ -258,7 +267,7 @@ mod overview_tests {
     }
     #[test]
     fn rings_smaller_than_its_error_dropped_but_a_shape_keeps_one() {
-        let o = Overview { tol: 0.0026, min: 0.0, joints: false };
+        let o = Overview { tol: 0.0026, min: 0.0, joints: false, ends: &[] };
         // A lake, 0.2° across, with a 10 m hole and a 1 km one; and a 10 m islet beside it.
         let lake = vec![ring(0.0, 0.0, 0.1, 400), ring(0.02, 0.0, 0.00005, 12), ring(-0.02, 0.0, 0.005, 40)];
         let g = Geom::MultiPolygon(vec![lake.clone(), vec![ring(0.3, 0.0, 0.00005, 12)]]);
@@ -271,7 +280,7 @@ mod overview_tests {
     fn a_routes_member_ways_still_meet_it_where_they_end() {
         // A river of two member ways, each a gentle wiggle of 200 points, meeting off the coarse
         // grid: the point where they meet kept, exactly, so its ways still meet the outline (#1232).
-        let o = Overview { tol: 0.0026, min: 0.0, joints: true };
+        let o = Overview { tol: 0.0026, min: 0.0, joints: true, ends: &[] };
         let wiggle = |x0: f64| -> Vec<[f64; 2]> { (0..200).map(|i| { let x = x0 + i as f64 * 0.001; [x, 45.0 + 0.0001 * (x * 900.0).sin()] }).collect() };
         let (a, mut b) = (wiggle(1.0), wiggle(1.199));
         b[0] = a[199];
@@ -284,5 +293,18 @@ mod overview_tests {
         let o = Overview { joints: false, ..o };
         let Some(Geom::MultiLineString(ls)) = overview(&Geom::MultiLineString(vec![wiggle(1.0), { let mut b = wiggle(1.199); b[0] = wiggle(1.0)[199]; b }]), &o) else { panic!() };
         assert!(!ls[0].contains(&joint), "not kept");
+    }
+    #[test]
+    fn a_waterways_points_where_another_line_ends_kept() {
+        // A river of one wiggly way, and a tributary's end on its 100th point (#1232): kept,
+        // exactly; and not without the tributary, nor for a route.
+        let line: Vec<[f64; 2]> = (0..200).map(|i| { let x = 1.0 + i as f64 * 0.001; [x, 45.0 + 0.0001 * (x * 900.0).sin()] }).collect();
+        let at = crate::geometry::grid(line[100]);
+        let g = Geom::MultiLineString(vec![line.clone()]);
+        let ends = [super::end_key(&line[100])];
+        let points = |o: &Overview| match overview(&g, o) { Some(Geom::MultiLineString(ls)) => ls[0].clone(), _ => panic!() };
+        assert!(points(&Overview { tol: 0.0026, min: 0.0, joints: true, ends: &ends }).contains(&at), "kept");
+        assert!(!points(&Overview { tol: 0.0026, min: 0.0, joints: true, ends: &[] }).contains(&at), "simplified away without it");
+        assert!(!points(&Overview { tol: 0.0026, min: 0.0, joints: false, ends: &ends }).contains(&at), "a route's: not kept");
     }
 }
