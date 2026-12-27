@@ -38,10 +38,10 @@
 #             piece's bytes change.
 #   EDITS     each record's last edit and version beside the packs (#1171, goblin-rs meta.rs:
 #             meta*.bin): the edits table and, after a comma, its overlay up to the GOB
-#             (goblin-rs edits; tools/goblin/edits-catchup.sh), as paths. Unset: none.
-#             latest: the newest table published from before the GOB, caught up to it
-#             (tools/goblin/edits-fetch.sh), in WORK/edits: 2.8 GB, and an hour's diff a
-#             minute or so.
+#             (goblin-rs edits; tools/goblin/edits-catchup.sh), as paths; none: none.
+#             Default latest: the newest table published from before the GOB, caught up to
+#             it (tools/goblin/edits-fetch.sh), in WORK/edits: 2.8 GB to download, and the
+#             hourly diffs since. None found, the build stops.
 #   PROFILE=1  each step's where-the-time-goes too, for the record: WORK/NAME.waits.txt, its
 #             threads' states every 2 s (running, or what they wait on: the disk, a lock),
 #             and with perf (linux-tools), WORK/NAME.prof.txt, its CPU's hottest functions
@@ -281,7 +281,8 @@ if ! has kinds 3; then
   fi
   start_crossings
   # (The edits table, for themed and kinds: by the sidecar's GOB timestamp and revision.)
-  if [ "${EDITS:-}" = latest ]; then
+  EDITS=${EDITS:-latest}
+  if [ "$EDITS" = latest ]; then
     rm -f "$WORK/edits/EDITS"
     to "$WORK/edits.log" step edits env GOBLIN_RS="$B" "$REPO/tools/goblin/edits-fetch.sh" "$WORK/sidecar/index.json" "$WORK/edits" > /dev/null
     EDITS=$(cat "$WORK/edits/EDITS")
