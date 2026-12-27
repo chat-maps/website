@@ -48,6 +48,7 @@ mod kinds;
 mod keys;
 mod lossy;
 mod mercator;
+pub mod meta;
 mod names;
 pub mod pack;
 mod packparts;

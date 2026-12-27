@@ -36,6 +36,9 @@
 #             files.furfle.com/site/goblin (default dicts-20261224a), a folder's path, or
 #             none. A new set is made with tools/goblin/dictsample.mjs, seldom: every
 #             piece's bytes change.
+#   EDITS     each record's last edit and version beside the packs (#1171, goblin-rs meta.rs:
+#             meta*.bin): the edits table and, after a comma, its overlay up to the GOB
+#             (goblin-rs edits; tools/goblin/edits-catchup.sh), as paths. Unset: none.
 #   PROFILE=1  each step's where-the-time-goes too, for the record: WORK/NAME.waits.txt, its
 #             threads' states every 2 s (running, or what they wait on: the disk, a lock),
 #             and with perf (linux-tools), WORK/NAME.prof.txt, its CPU's hottest functions
