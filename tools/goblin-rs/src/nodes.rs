@@ -159,7 +159,11 @@ pub fn squared(was: &[Pt], ring: &[Pt]) {
 pub fn save(dir: &str) {
     if SEEN.get().is_none() { return }
     let mut rows = std::mem::take(&mut *ROWS.lock().unwrap());
-    rows.par_sort_unstable_by_key(|r| (r.id, r.key)); rows.dedup_by_key(|r| (r.id, r.key));
+    rows.par_sort_unstable_by_key(|r| (r.id, r.key));
+    // (A relation's rings of two ways, one over the other, may be the same once squared, but not
+    // their nodes: r6698900's. Either's.)
+    rows.dedup_by(|r, kept| { let same = (r.id, r.key) == (kept.id, kept.key); if same { kept.v.append(&mut r.v); } same });
+    rows.par_iter_mut().for_each(|r| { r.v.sort_unstable(); r.v.dedup(); });
     // (A relation's ring and its way's, each squared by itself: every node of both.)
     let place = |n: &(i32, i32, u8)| ck((n.0 as i64, n.1 as i64));
     let mut rel: Vec<u64> = rows.iter().filter(|r| r.id & 3 == 2).flat_map(|r| r.v.iter().map(place)).collect();
