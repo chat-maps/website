@@ -137,6 +137,7 @@ fn runs(r: &Shapes, m: f64, areas: &Areas, whole: Option<u32>, f: &mut dyn FnMut
                 let p = l.pts.as_ref().map_or_else(|| from_cell(x, y), |p| p[i]);
                 near(&p, 0.3, &mut |c| f(of(c), Run::Pins, &[c]));
             }
+            if let Some(p) = &l.pts { for c in crate::nodes::wanted(p) { f(of(c), Run::Pins, &[c]); } }
         }
         let (c, closed) = unclosed(c);
         let n = c.len();

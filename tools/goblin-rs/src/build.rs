@@ -1131,6 +1131,7 @@ fn square_geometry(g: &Geom, whole: Option<&[bool]>, fine: bool, fit: bool) -> K
         }
         match if fit { fit_ring(r, LIMIT) } else { None } {
             Some(f) => {
+                crate::nodes::squared(r, &f.ring);
                 sq.push(Ring::Square(f.sq));
                 n[0] += 1;
                 f.ring
@@ -1622,7 +1623,7 @@ pub fn tile_records(ctx: &Ctx, stats: &Stats, tip: u32, clean: &dyn Fn(&crate::t
             let other = !network && ctx.junctions.as_ref().is_some_and(|jn| ids.as_ref().is_some_and(|ids| jn.touches(ids)));
             let c0 = if network || other { Some(c.clone()) } else { None };
             // (Neither it nor a network area with a junction, a pedestrian square or a station, is squared.)
-            let plain = other || (network && ctx.junctions.as_ref().is_some_and(|jn| ids.as_ref().is_some_and(|ids| keeps_points(jn, ids, true))));
+            let plain = crate::nodes::plain(&c) || other || (network && ctx.junctions.as_ref().is_some_and(|jn| ids.as_ref().is_some_and(|ids| keeps_points(jn, ids, true))));
             let g = way_geometry(c, tile.is_area(i));
             rec.b = Some(bbox_of(&g));
             rec.set("b");

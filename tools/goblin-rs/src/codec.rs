@@ -242,6 +242,7 @@ struct State {
     /// The record's square rings, and its next line's.
     sq: Option<Vec<Ring>>,
     li: usize,
+    nodes: [Vec<u8>; 2],
 }
 
 impl State {
@@ -264,6 +265,8 @@ impl State {
         };
         self.li += 1;
         if let Some(sq) = square {
+            let [a, b] = &mut self.nodes;
+            crate::nodes::put(pts, &mut [a, b]);
             // A mostly-square ring's [-(angle + 1), head…, numbers…], a square one's [angle, numbers…].
             let (mostly, nh) = if sq[0] < 0 { (true, 1 + (sq[1] >> 1) as usize) } else { (false, 0) };
             if mostly {
@@ -293,6 +296,7 @@ impl State {
         for p in &pts[..k] {
             self.coord(p);
         }
+        crate::nodes::CUR.with_borrow_mut(|c| c.extend(pts[..k].iter().map(q)));
     }
     fn geom(&mut self, g: &Geom) {
         match g {
@@ -343,7 +347,7 @@ pub fn encode(records: &[&Rec]) -> Vec<u8> {
     let mut lw = Writer::default();
     let (mut last_pa, mut last_node) = (0i64, 0i64);
     let dict = Dict::new(records);
-    let mut st = State { s: Default::default(), px: 0, py: 0, cx: 0, cy: 0, first: false, sq: None, li: 0 };
+    let mut st = State { s: Default::default(), px: 0, py: 0, cx: 0, cy: 0, first: false, sq: None, li: 0, nodes: Default::default() };
     let mut nums = Writer::default(); // (whole tag sets) the values stream: the numbers
     let mut last_id = [0i64; 3];
     for (i, r) in records.iter().enumerate() {
@@ -385,7 +389,9 @@ pub fn encode(records: &[&Rec]) -> Vec<u8> {
                 st.first = true;
                 st.sq = r.sq.clone();
                 st.li = 0;
+                crate::nodes::flush(0, false);
                 st.geom(g);
+                crate::nodes::flush(r.id, r.t == 1);
                 st.first = false;
                 st.sq = None;
             }
@@ -441,6 +447,8 @@ pub fn encode(records: &[&Rec]) -> Vec<u8> {
     for p in &ps {
         w.bytes(p);
     }
+    // (PROTOTYPE, #1283: after the rest, so what reads it now reads the same.)
+    st.nodes.iter().filter(|n| !n.is_empty()).for_each(|n| w.bytes(n));
     w.0
 }
 
