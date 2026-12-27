@@ -269,6 +269,140 @@ pub fn lookup(path: &str, t: u8, id: u64) -> Result<Option<Entry>, String> {
     Ok(None)
 }
 
+/// A table opened for many lookups at once (the build's, #1171): its index in memory, each
+/// block read when it's wanted (by offset, from any thread) and decoded with the file's own
+/// dictionary. The planet's: 12 million blocks, ~200 MB of index.
+pub struct Table {
+    file: File,
+    pub path: String,
+    dict: Option<zstd::dict::DecoderDictionary<'static>>,
+    /// Each type's blocks' first ids, and where each is.
+    firsts: [Vec<u64>; 3],
+    offs: [Vec<u64>; 3],
+}
+impl Table {
+    pub fn open(path: &str) -> Result<Table, String> {
+        use std::os::unix::fs::FileExt;
+        let file = File::open(path).map_err(|e| format!("{path}: {e}"))?;
+        let at = |n: usize, off: u64| -> Result<Vec<u8>, String> {
+            let mut b = vec![0; n];
+            file.read_exact_at(&mut b, off).map_err(|e| format!("{path}: {e}"))?;
+            Ok(b)
+        };
+        let m = at(8, 0)?;
+        let dict = if m == MAGIC1 {
+            None
+        } else if m == MAGIC {
+            let n = u32::from_le_bytes(at(4, 8)?.try_into().unwrap()) as usize;
+            Some(zstd::dict::DecoderDictionary::copy(&at(n, 12)?))
+        } else {
+            return Err(format!("{path}: not an edits table"));
+        };
+        let len = file.metadata().map_err(|e| e.to_string())?.len();
+        let tail = at(16, len - 16)?;
+        let index_at = u64::from_le_bytes(tail[..8].try_into().unwrap());
+        let n = u32::from_le_bytes(at(4, index_at)?.try_into().unwrap()) as usize;
+        let ix = zstd::stream::decode_all(&at(n, index_at + 4)?[..]).map_err(|e| e.to_string())?;
+        let (mut firsts, mut offs): ([Vec<u64>; 3], [Vec<u64>; 3]) = Default::default();
+        let mut i = 0;
+        for _ in 0..get(&ix, &mut i)? {
+            let t = ix[i] as usize;
+            i += 1;
+            let first = get(&ix, &mut i)?;
+            get(&ix, &mut i)?;
+            let off = get(&ix, &mut i)?;
+            get(&ix, &mut i)?;
+            firsts[t].push(first);
+            offs[t].push(off);
+        }
+        Ok(Table { file, path: path.to_string(), dict, firsts, offs })
+    }
+    /// Blocks in all.
+    pub fn blocks(&self) -> usize {
+        self.firsts.iter().map(|f| f.len()).sum()
+    }
+    fn decompressor(&self) -> Result<zstd::bulk::Decompressor<'_>, String> {
+        match &self.dict {
+            Some(d) => zstd::bulk::Decompressor::with_prepared_dictionary(d),
+            None => zstd::bulk::Decompressor::new(),
+        }
+        .map_err(|e| e.to_string())
+    }
+    fn block(&self, d: &mut zstd::bulk::Decompressor<'_>, t: u8, b: usize) -> Result<Vec<Entry>, String> {
+        use std::os::unix::fs::FileExt;
+        let off = self.offs[t as usize][b];
+        let mut n = [0u8; 4];
+        self.file.read_exact_at(&mut n, off).map_err(|e| format!("{}: {e}", self.path))?;
+        let mut z = vec![0; u32::from_le_bytes(n) as usize];
+        self.file.read_exact_at(&mut z, off + 4).map_err(|e| format!("{}: {e}", self.path))?;
+        let size = zstd::zstd_safe::get_frame_content_size(&z).ok().flatten().ok_or("edits: a block without its size")?;
+        decode_block(&d.decompress(&z, size as usize).map_err(|e| e.to_string())?)
+    }
+    /// Many objects' entries: `keys` sorted by type, then id; `each` gets each one found, by its
+    /// place in `keys`. A block is read once however many of them it has. Returns blocks read.
+    pub fn get_sorted(&self, keys: &[(u8, u64)], mut each: impl FnMut(usize, Entry)) -> Result<usize, String> {
+        let (mut cur, mut have, mut read): (Option<(u8, usize)>, Vec<Entry>, usize) = (None, Vec::new(), 0);
+        // (One context for them all: making one is most of a small block's decoding.)
+        let mut d = None;
+        for (i, &(t, id)) in keys.iter().enumerate() {
+            let f = &self.firsts[t as usize];
+            let b = f.partition_point(|&x| x <= id);
+            if b == 0 {
+                continue;
+            }
+            if cur != Some((t, b - 1)) {
+                if d.is_none() {
+                    d = Some(self.decompressor()?);
+                }
+                have = self.block(d.as_mut().unwrap(), t, b - 1)?;
+                cur = Some((t, b - 1));
+                read += 1;
+            }
+            if let Ok(j) = have.binary_search_by_key(&id, |e| e.id) {
+                each(i, have[j]);
+            }
+        }
+        Ok(read)
+    }
+}
+
+/// The build's edits (#1171): EDITS, a base table and, after a comma, the overlay that brings it up
+/// to the GOB's date (edits-catchup.sh's); None without it, the build as before.
+pub struct Edits {
+    pub base: Table,
+    pub overlay: Option<Table>,
+}
+impl Edits {
+    /// Each key's entry, the overlay's where it has one (one it deleted: none), as `get_sorted`.
+    pub fn get_sorted(&self, keys: &[(u8, u64)]) -> Result<Vec<Option<Entry>>, String> {
+        let mut got: Vec<Option<Entry>> = vec![None; keys.len()];
+        let mut seen = vec![false; keys.len()];
+        if let Some(o) = &self.overlay {
+            o.get_sorted(keys, |i, e| {
+                seen[i] = true;
+                got[i] = (!e.deleted).then_some(e);
+            })?;
+        }
+        let rest: Vec<usize> = (0..keys.len()).filter(|&i| !seen[i]).collect();
+        let want: Vec<(u8, u64)> = rest.iter().map(|&i| keys[i]).collect();
+        self.base.get_sorted(&want, |j, e| got[rest[j]] = Some(e))?;
+        Ok(got)
+    }
+}
+pub fn edits() -> Option<&'static Edits> {
+    static E: std::sync::OnceLock<Option<Edits>> = std::sync::OnceLock::new();
+    E.get_or_init(|| {
+        let v = std::env::var("EDITS").ok().filter(|v| !v.is_empty() && v != "none")?;
+        let mut paths = v.split(',');
+        let t = std::time::Instant::now();
+        let base = Table::open(paths.next().unwrap()).unwrap_or_else(|e| panic!("EDITS: {e}"));
+        let overlay = paths.next().map(|p| Table::open(p).unwrap_or_else(|e| panic!("EDITS: {e}")));
+        println!("edits: {} blocks{} in {:.1} s", base.blocks(), overlay.as_ref().map_or(String::new(), |o| format!(", and an overlay's {}", o.blocks())), t.elapsed().as_secs_f64());
+        Some(Edits { base, overlay })
+    })
+    .as_ref()
+}
+
 /// "2026-12-14T01:00:04Z", as seconds since 1970.
 pub fn parse_time(s: &str) -> Option<i64> {
     let b = s.as_bytes();
@@ -627,13 +761,16 @@ pub fn run(args: &[String]) {
         Some("overlay") if args.len() >= 3 => overlay(&args[1], &args[2..]),
         Some("train") if args.len() == 3 => train(&args[1], &args[2]),
         Some("get") if args.len() >= 3 => (|| {
-            let files: Vec<&str> = args[1].split(',').collect();
+            // (Each file opened once, however many are asked for.)
+            let files: Vec<(&str, Table)> = args[1].split(',').map(|f| Table::open(f).map(|t| (f, t))).collect::<Result<_, _>>()?;
             for want in &args[2..] {
                 let t = "nwr".find(want.get(..1).unwrap_or("")).ok_or(format!("{want}: n, w or r and a number"))? as u8;
                 let id: u64 = want[1..].parse().map_err(|_| format!("{want}: n, w or r and a number"))?;
                 let mut found = None;
-                for f in files.iter().rev() {
-                    if let Some(e) = lookup(f, t, id)? {
+                for (f, table) in files.iter().rev() {
+                    let mut got = None;
+                    table.get_sorted(&[(t, id)], |_, e| got = Some(e))?;
+                    if let Some(e) = got {
                         found = Some((e, *f));
                         break;
                     }

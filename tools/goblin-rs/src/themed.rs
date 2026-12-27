@@ -115,6 +115,10 @@ pub struct Converted {
     pub head_pre: usize,
     /// Its huge shapes' coarse outlines, for the writer to put with every tile's (#989).
     pub outlines: Outlines,
+    /// Its records' last edits and versions, a block for each of its blocks (meta.rs, #1171):
+    /// with EDITS, else empty.
+    pub meta: Vec<u8>,
+    pub meta_counts: crate::meta::Counts,
 }
 
 /// A huge shape of a tile's, as its head lists it: [type, id, kind, at, length, tags, bbox],
@@ -541,7 +545,7 @@ pub fn row_point(r: &Rec, big: bool) -> Option<[f64; 2]> {
     }
 }
 
-fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4], block: usize) -> Converted {
+fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4], block: usize, meta_from: Option<i64>) -> Converted {
     let pack = crate::pack::pack;
     records.retain(|r| !shape_only(r));
     // (A huge shape the reader reads apart, #856: its area as a tag, of the shape it has once
@@ -725,6 +729,8 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4]
     // lookup by id reads that block, not its theme's every one. And each node's and way's, for
     // nodes.bin and ways.bin, #798; poi's, its piece's.)
     let mut block_of = vec![0u32; records.len()];
+    // (Each theme's blocks' records, for their metadata, meta.rs: none, a theme not in blocks.)
+    let mut block_recs: [Vec<Vec<usize>>; 7] = Default::default();
     for (j, p) in pieces.iter().enumerate() {
         p.iter().filter(|&&i| records[i].t < 2).for_each(|&i| block_of[i] = j as u32 + 1);
     }
@@ -752,6 +758,7 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4]
             let mut bytes = Vec::new();
             for (j, rs) in out.iter().enumerate() {
                 rs.iter().for_each(|r| block_of[r.1] = j as u32 + 1);
+                block_recs[i].push(rs.iter().map(|r| r.1).collect());
                 let packed = crate::pack::pack_with(&encode(&rs.iter().map(|r| &records[r.1]).collect::<Vec<_>>()), crate::dicts::of(THEMES[i]));
                 let mut bb = [f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY];
                 let mut pb = bb;
@@ -798,8 +805,24 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4]
     for (i, c) in chunks.iter().enumerate() {
         sizes[i] = c.len();
     }
+    // Its metadata (#1171): a block for each of its pack's, in the pack's order (meta.rs).
+    let (meta, meta_counts) = match (crate::edits::edits(), meta_from) {
+        (Some(e), Some(from)) => {
+            let key = |&i: &usize| (records[i].t, records[i].id as u64);
+            let mut units: Vec<Vec<(u8, u64)>> = pieces.iter().map(|p| p.iter().map(key).collect()).collect();
+            for i in 1..7 {
+                if !block_recs[i].is_empty() {
+                    units.extend(block_recs[i].iter().map(|b| b.iter().map(key).collect()));
+                } else if sizes[i] > 0 {
+                    units.push(parts[i].iter().map(key).collect());
+                }
+            }
+            crate::meta::tile(e, &units, from)
+        }
+        _ => (Vec::new(), Default::default()),
+    };
     let ids_of = |t: u8| records.iter().zip(themes.iter().zip(&block_of)).filter(|(r, _)| r.t == t).map(|(r, (&th, &b))| (r.id, th, b)).collect();
-    Converted { bytes, head: head.len(), chunks: sizes, pieces: piece_bytes.iter().map(|p| p.len()).collect(), blocks, big: at, bounds: Vec::new(), rels: ids_of(2), ids: [ids_of(0), ids_of(1)], kind_weights, key_counts, bigs: entries, head_pre, outlines }
+    Converted { bytes, head: head.len(), chunks: sizes, pieces: piece_bytes.iter().map(|p| p.len()).collect(), blocks, big: at, bounds: Vec::new(), rels: ids_of(2), ids: [ids_of(0), ids_of(1)], kind_weights, key_counts, bigs: entries, head_pre, outlines, meta, meta_counts }
 }
 
 /// js_json, of a list.
@@ -973,6 +996,19 @@ pub fn run(src: &str, out: &str) {
     // about 40% less on Waterloo, for a build 8% bigger; 0, none.)
     let tile_boxes: Vec<[f64; 4]> = index["tiles"].as_array().unwrap().iter().map(|t| std::array::from_fn(|i| t["bbox"][i].as_f64().unwrap())).collect();
     let block = env_or("BLOCK", 32768.0) as usize;
+    // (With EDITS, each record's last edit and version, in blocks parallel to the pack's
+    // (meta.rs, #1171): to the second for edits within meta::RECENT of the GOB's timestamp.)
+    let meta_from = crate::edits::edits().map(|_| {
+        let ts = index["source"]["timestamp"].as_str().unwrap_or_else(|| panic!("EDITS: the sidecar has no source.timestamp"));
+        crate::edits::parse_time(ts).unwrap_or_else(|| panic!("EDITS: the sidecar's timestamp {ts}")) - crate::meta::RECENT
+    });
+    let meta_part = env_or("META_PART", 128e6) as usize;
+    let mut meta_out = meta_from.map(|_| (vec![("meta.0.bin".to_string(), 0usize)], std::io::BufWriter::new(std::fs::File::create(format!("{out}/meta.0.bin")).unwrap()), 0usize));
+    let mut meta_all = crate::meta::Counts::default();
+    // (Each tile's metadata's bytes, in the tiles' order: meta.tiles.bin, not the tile's own
+    // fields, which tiles.bin keeps only those it knows.)
+    let mut meta_lens: Vec<usize> = Vec::new();
+    let (mut meta_bytes, meta_started) = (0usize, std::time::Instant::now());
     let tiles = index["tiles"].as_array_mut().unwrap();
     // Tiles converted by `jobs` threads, each taking the next as soon as it's free,
     // and written in the index's order. (In batches, each waited for its biggest tile:
@@ -1000,7 +1036,7 @@ pub fn run(src: &str, out: &str) {
                 }
                 let recs = tile_records(src, ext, &tips[k]);
                 let b = if want_bounds { crate::names::boundaries_bin(&recs) } else { Vec::new() };
-                let mut c = convert(recs, keys.as_ref(), tile_boxes[k], block);
+                let mut c = convert(recs, keys.as_ref(), tile_boxes[k], block, meta_from);
                 c.bounds = b;
                 if tx.send((k, c)).is_err() {
                     break;
@@ -1034,6 +1070,23 @@ pub fn run(src: &str, out: &str) {
                     sp.tile(codes[k], ids);
                 }
                 let t: &mut Map<String, Value> = tiles[k].as_object_mut().unwrap();
+                if let Some((files, w, at)) = meta_out.as_mut() {
+                    // (In files of META_PART bytes or so, each starting at a tile: not the pack's
+                    // parts, which a later step makes again.)
+                    if *at > 0 && *at + c.meta.len() > meta_part {
+                        w.flush().unwrap();
+                        let name = format!("meta.{}.bin", files.len());
+                        *w = std::io::BufWriter::new(std::fs::File::create(format!("{out}/{name}")).unwrap());
+                        files.push((name, k));
+                        *at = 0;
+                    }
+                    w.write_all(&c.meta).unwrap();
+                    meta_lens.push(c.meta.len());
+                    *at += c.meta.len();
+                    meta_bytes += c.meta.len();
+                    let m = c.meta_counts;
+                    (meta_all.records, meta_all.known, meta_all.exact) = (meta_all.records + m.records, meta_all.known + m.known, meta_all.exact + m.exact);
+                }
                 t.insert("offset".into(), offset.into());
                 t.insert("head".into(), c.head.into());
                 // (None since #983: the field stays, for the tools that skip them.)
@@ -1073,6 +1126,16 @@ pub fn run(src: &str, out: &str) {
     });
     fh.flush().unwrap();
     drop(fh);
+    let meta_files = meta_out.take().map(|(files, mut w, _)| {
+        w.flush().unwrap();
+        files
+    });
+    if meta_files.is_some() {
+        println!(
+            "meta: {} records, {} known ({:.2}%), {} to the second; {:.2} MB ({:.2} bytes a record); {:.0} s in the tiles' threads' time",
+            meta_all.records, meta_all.known, 100.0 * meta_all.known as f64 / meta_all.records.max(1) as f64, meta_all.exact, meta_bytes as f64 / 1e6, meta_bytes as f64 / meta_all.records.max(1) as f64, meta_started.elapsed().as_secs_f64()
+        );
+    }
     // (The steps after the tiles, timed: #461's "towards the end".)
     let mut t_end = std::time::Instant::now();
     let mut lap = |what: &str| {
@@ -1154,6 +1217,22 @@ pub fn run(src: &str, out: &str) {
     }
     o.insert("format".into(), "goblin-14".into());
     o.insert("relations".into(), Value::Object(rel_index));
+    if let (Some(files), Some(from)) = (meta_files, meta_from) {
+        // (One part: meta.bin, as tiles.pack.)
+        let mut files = files;
+        if files.len() == 1 {
+            std::fs::rename(format!("{out}/meta.0.bin"), format!("{out}/meta.bin")).unwrap();
+            files[0].0 = "meta.bin".into();
+        }
+        let files: Vec<Value> = files.into_iter().map(|(file, first)| serde_json::json!({ "file": file, "tile": first })).collect();
+        let src = crate::edits::edits().unwrap();
+        let mut lens = Vec::new();
+        for &n in &meta_lens {
+            crate::meta::put(&mut lens, n as u64);
+        }
+        std::fs::write(format!("{out}/meta.tiles.bin"), zstd::bulk::compress(&lens, 19).unwrap()).unwrap();
+        o.insert("meta".into(), serde_json::json!({ "format": "meta-1", "from": crate::edits::format_time(from), "files": files, "tiles": "meta.tiles.bin", "edits": src.base.path.rsplit('/').nth(1).unwrap_or(""), "overlay": src.overlay.is_some() }));
+    }
     if parts.len() == 1 {
         std::fs::rename(format!("{out}/tiles.0.pack"), format!("{out}/tiles.pack")).unwrap();
         o.insert("pack".into(), "tiles.pack".into());
@@ -1228,8 +1307,8 @@ mod relation_shape_tests {
         // built since #654 has).
         let line = || Geom::LineString((0..50).map(|i| [-80.5 + i as f64 * 1e-3, 43.4 + (i % 3) as f64 * 1e-3]).collect());
         let route = |g| rec(2, 1, &[("type", "route"), ("route", "bus")], g);
-        let with = convert(vec![route(Some(line())), rec(1, 10, &[], Some(line()))], None, [0.0, 0.0, 1.0, 1.0], 0);
-        let without = convert(vec![route(None)], None, [0.0, 0.0, 1.0, 1.0], 0);
+        let with = convert(vec![route(Some(line())), rec(1, 10, &[], Some(line()))], None, [0.0, 0.0, 1.0, 1.0], 0, None);
+        let without = convert(vec![route(None)], None, [0.0, 0.0, 1.0, 1.0], 0, None);
         assert!(with.chunks[6] > without.chunks[6], "the route keeps its shape: {} vs {}", with.chunks[6], without.chunks[6]);
         // (An untagged way's theme would be addresses', none of which are here.)
         assert_eq!(with.chunks.iter().enumerate().filter(|&(t, &n)| t != 6 && n > 0).count(), 0, "nothing but the route: {:?}", with.chunks);
