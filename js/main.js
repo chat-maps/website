@@ -38,6 +38,7 @@ import { heatRadius, heatIntensity, heatColor, HEAT_OPACITY, pointOf } from "./m
 import { levelAt } from "./map/core/dots.js";
 import { buildSVG, legendSize, creditLines, creditsHeight, swatchSVG, layerKind, swatchColors, legendSubRows, fillOpacity, drawOrder, subRowKind } from "./map/core/svg.js";
 import { NUMBER_COLORS, applyStyleFields, applyLater, standIns, ownColoured, colorables, fieldByKey, pluginCredits, slopeOf, placesOfKind, fitFields, filterChoices, summaryLines, sourceChoices, emptyNote, restyleForSource, takeStepTimes } from "./map/plugins/index.js";
+import { createLoading } from "./map/core/loading.js";
 import { createProgress } from "./map/core/progress.js";
 import { streetsNear } from "./map/core/streets.js";
 import { shareLink, isShareHash, specFromHash } from "./map/core/sharelink.js";
@@ -1468,10 +1469,11 @@ async function wholeShapes(refs) {
     if (hoverShown.has(l.id)) drawHighlight(...lastHighlight);
   }
 }
+const finer = createLoading($("#finer"));
 // Those in view, once their outlines are coarser than a pixel there.
 let shaping = false, shapeAgain = false;
-async function shapesView() {
-  if (shaping) return void (shapeAgain = true);
+const shapesView = () => { if (shaping) shapeAgain = true; else finer.during(readShapes()); };
+async function readShapes() {
   const b = map.getBounds();
   shaping = true;
   try {
@@ -1493,9 +1495,8 @@ map.on("moveend", shapesView);
 // once the view is small enough to read them all. Those of the last view alone, so that
 // moving about doesn't pile them up; none again zoomed out, where some would look like all.
 let smalling = false, smallAgain = false;
-async function smallView() {
-  if (!state.least.size) return;
-  if (smalling) return void (smallAgain = true);
+const smallView = () => { if (smalling) smallAgain = true; else if (state.least.size) finer.during(readSmall()); };
+async function readSmall() {
   smalling = true;
   try {
     const b = map.getBounds(), view = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()];

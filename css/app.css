@@ -207,6 +207,11 @@ details > .row, details > details { margin-top: 6px; }
 .layer-popover.docked { left: 8px; right: 8px; bottom: 8px; top: auto; width: auto; max-height: 55%; }
 #progress { position: absolute; z-index: 5; top: 14px; left: 50%; transform: translateX(-50%); width: min(460px, calc(100% - 28px)); padding: 10px 14px; background: rgba(255, 255, 255, 0.96); border: 1px solid #d6d6d6; border-radius: 8px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15); display: flex; flex-direction: column; gap: 7px; }
 #progress[hidden] { display: none; }
+/* Finer detail on its way, the map zoomed in: a note, not the card (js/map/core/loading.js), and not with it. */
+#finer { position: absolute; z-index: 4; bottom: 40px; left: 50%; transform: translateX(-50%); padding: 5px 12px 5px 10px; background: rgba(255, 255, 255, 0.94); border: 1px solid #d6d6d6; border-radius: 999px; box-shadow: 0 1px 6px rgba(0, 0, 0, 0.12); color: #444; font-size: 12px; white-space: nowrap; pointer-events: none; display: flex; align-items: center; gap: 7px; }
+#finer::before { content: ""; width: 11px; height: 11px; box-sizing: border-box; border: 2px solid #cbd5e1; border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; }
+#finer[hidden], #progress:not([hidden]) ~ #finer { display: none; }
+@media (prefers-reduced-motion: reduce) { #finer::before { animation-duration: 2.4s; } }
 .p-head { display: flex; justify-content: space-between; gap: 10px; font-weight: 600; }
 .p-time { color: #777; font-weight: normal; font-variant-numeric: tabular-nums; }
 .p-bar { height: 8px; border-radius: 4px; background: #e6ecf2; overflow: hidden; position: relative; }
@@ -318,6 +323,7 @@ body.narrow .maplibregl-ctrl-bottom-left, body.narrow .maplibregl-ctrl-bottom-ri
 body.narrow #legendchip { display: block; position: absolute; z-index: 4; top: 10px; left: 10px; max-width: calc(100% - 70px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: rgba(255, 255, 255, 0.95); border: 1px solid #ddd; border-radius: 16px; padding: 6px 12px; font-weight: 600; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1); }
 body.narrow #layeredit.docked { position: fixed; z-index: 30; left: 8px; right: 8px; bottom: calc(var(--sheet-h, 0px) + 8px); max-height: 45dvh; }
 body.narrow #progress { top: 52px; }
+body.narrow #finer { bottom: calc(var(--sheet-h, 0px) + 40px); }
 .fi-elev { margin: 4px 0 2px; font-size: 12px; color: #444; }
 .fi-elev-facts { cursor: help; margin-bottom: 2px; }
 .fi-profile { display: block; }
