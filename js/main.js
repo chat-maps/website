@@ -1048,8 +1048,9 @@ const profiles = new Map(); // a line (its group, or its way) -> Promise<profile
 
 // The line to measure: the whole of a run in pieces (its relation, or its
 // pieces joined end to end, the longer), or the way, all of it; the longest
-// stretch if the pieces don't make one line.
-function lineToMeasure(f, lid) {
+// stretch if the pieces don't make one line. With `shapes` ({ ref: geometry }), the coarse
+// ones' whole shapes in theirs (the layer's own left as they are).
+function lineToMeasure(f, lid, shapes = null) {
   const fc = state.data.get(lid);
   const p = f.properties;
   const ref = (x) => `${x.properties["@type"]}/${x.properties["@id"]}`;
@@ -1057,12 +1058,14 @@ function lineToMeasure(f, lid) {
   const mine = groups.length === 1
     ? fc.features.filter((x) => (x.properties._joined || "").includes(` ${groups[0]} `))
     : fc.features.filter((x) => ref(x) === ref(f));
-  const partsOf = (fs) => fs.flatMap((x) => (x.geometry?.type === "LineString" ? [x.geometry.coordinates] : x.geometry?.type === "MultiLineString" ? x.geometry.coordinates : []));
+  const geometryOf = (x) => (shapes && x.properties["@coarse"] !== undefined && shapes[ref(x)]) || x.geometry;
+  const partsOf = (fs) => fs.flatMap((x) => { const g = geometryOf(x); return g?.type === "LineString" ? [g.coordinates] : g?.type === "MultiLineString" ? g.coordinates : []; });
   const len = (l) => l.reduce((m, q, i) => (i ? m + Math.hypot(q[0] - l[i - 1][0], (q[1] - l[i - 1][1]) / Math.cos((q[1] * Math.PI) / 180)) : m), 0);
-  const longest = (fs) => mergeLines(partsOf(fs)).reduce((a, b) => (len(b) > len(a) ? b : a), []);
+  // (Each length once: a big river's pieces, each against the longest so far, took seconds a hover.)
+  const longest = (fs) => mergeLines(partsOf(fs)).reduce((best, l) => { const n = len(l); return n > best.n ? { l, n } : best; }, { l: [], n: 0 });
   const rel = longest(mine.filter((x) => x.properties["@type"] === "relation"));
   const ways = longest(mine.filter((x) => x.properties["@type"] !== "relation"));
-  return { key: groups.length === 1 ? `${lid} ${groups[0]}` : `${lid} ${ref(f)}`, line: len(rel) >= len(ways) ? rel : ways, coarse: coarseIn(mine) };
+  return { key: groups.length === 1 ? `${lid} ${groups[0]}` : `${lid} ${ref(f)}`, line: rel.n >= ways.n ? rel.l : ways.l, coarse: coarseIn(mine) };
 }
 
 // A layer whose plugin gives it a slope (js/map/plugins/: lifts up, runs down):
@@ -1076,14 +1079,15 @@ function orient(pr, layer) {
 }
 // A line's profile, measured once (its tiles fetched then), along its whole shape: a coarse
 // outline (#905) can be a few hundred metres off it, up the side of its valley (#949).
-function profileOf(f, lid) {
-  const { key, line, coarse } = lineToMeasure(f, lid);
+// The whole shapes are read for it alone: put in the layer, it would be measured and drawn
+// again, all of it, on every hover of a coarse line (#1197: most of a country's rivers).
+function profileOf(f, lid, measured = lineToMeasure(f, lid)) {
+  const { key, line, coarse } = measured;
   if (line.length < 2) return Promise.resolve(null);
   sampler ||= createSampler(browserTileLoader());
   const whole = async () => {
     if (!coarse.length) return line;
-    await wholeShapes(coarse);
-    return lineToMeasure(f, lid).line;
+    return lineToMeasure(f, lid, await fullShapes(coarse)).line;
   };
   if (!profiles.has(key)) profiles.set(key, whole().then((l) => profile(l, sampler)).catch((err) => { logEvent("error", `heights: ${err.message}`); return null; }));
   return profiles.get(key);
@@ -1097,9 +1101,10 @@ async function showProfile(f, layer) {
   box.className = "fi-elev";
   box.textContent = "measuring heights…";
   el.before(box);
-  if (lineToMeasure(f, layer.id).line.length < 2) return box.remove();
+  const measured = lineToMeasure(f, layer.id);
+  if (measured.line.length < 2) return box.remove();
   const p = f.properties;
-  const pr = orient(await profileOf(f, layer.id), layer);
+  const pr = orient(await profileOf(f, layer.id, measured), layer);
   if (!box.isConnected) return;
   if (!pr) { box.textContent = "no heights for this one"; return; }
   const up = goesUp(layer);
@@ -1427,9 +1432,10 @@ async function wholeShapes(refs) {
     const fc = state.data.get(l.id);
     const coarse = (fc?.features || []).filter((f) => f.properties?.["@coarse"] !== undefined);
     if (!coarse.length || !withShapes(fc, shapes)) continue;
-    // (Areas: only those measured again. A line may be a piece of one: all of them.)
-    const now = new Set(coarse.filter((f) => f.properties["@coarse"] === undefined).map((f) => featureRef(f.properties)));
-    measure(coarse.some((f) => /Line/.test(f.geometry?.type)) ? fc : { features: fc.features.filter((f) => now.has(featureRef(f.properties))) });
+    // (Areas: only those measured again. Lines not at all: a coarse line's length is its
+    // whole one's already, "@length", so its pieces' sums don't change.)
+    const now = new Set(coarse.filter((f) => f.properties["@coarse"] === undefined && !/Line/.test(f.geometry?.type)).map((f) => featureRef(f.properties)));
+    if (now.size) measure({ features: fc.features.filter((f) => now.has(featureRef(f.properties))) });
     // (Routes side by side: their pieces are of the shapes there were, #1220.)
     if (drawnBundled.has(l.id)) resendRoutes(l.id, fc);
     else if (!details.has(l.id)) sendLayer(l.id, fc); // (a big one's: detailView's, those in view)
