@@ -496,7 +496,7 @@ pub fn waterway_ends(src: &str, ext: &str, tips: &[String], guid: &str) -> crate
 /// waterway_ends of a sidecar, by its index.json (kinds.rs's twins').
 pub fn waterway_ends_of(src: &str) -> crate::lossy::Ends {
     let index: Value = serde_json::from_str(&std::fs::read_to_string(format!("{src}/index.json")).unwrap_or_else(|e| panic!("{src}/index.json: {e}"))).unwrap();
-    let ext = index.get("tileExt").and_then(|e| e.as_str()).unwrap_or("json.gz").to_string();
+    let ext = index.get("tileExt").and_then(|e| e.as_str()).unwrap_or("json.zst").to_string();
     let tips: Vec<String> = index["tiles"].as_array().map(|ts| ts.iter().map(|t| { let mut s = String::new(); js_json(&mut s, &t["tip"]); s }).collect()).unwrap_or_default();
     waterway_ends(src, &ext, &tips, index["source"]["guid"].as_str().unwrap_or(""))
 }
