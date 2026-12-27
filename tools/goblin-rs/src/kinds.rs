@@ -1605,6 +1605,13 @@ impl Tags {
         f.write_all(&zstd::encode_all(&self.held[b][..], 1).unwrap()).unwrap();
         self.held[b].clear();
     }
+    /// What's held on disk too, and the memory it was in let go: once there's no more to add.
+    fn flush_all(&mut self) {
+        for b in 0..BUCKETS as usize {
+            self.flush(b);
+            self.held[b] = Vec::new();
+        }
+    }
     fn add(&mut self, u: u32, j: u32, tags: Vec<(String, u32, u32)>) {
         for (k, h, n) in tags {
             let key = match self.key_ids.get(&k) {
@@ -1632,9 +1639,7 @@ impl Tags {
     /// SECTIONS_BYTES of their files, all their keys' sections at once, the biggest first:
     /// one at a time, a bucket waited on its biggest key (the planet's name), on one core.
     fn sections(mut self, place: &[Vec<(u32, u32)>], numbers: &[Vec<u32>], outside: &FxHashMap<String, u64>) -> Vec<crate::tagindex::Section> {
-        for b in 0..BUCKETS as usize {
-            self.flush(b);
-        }
+        self.flush_all();
         // (None: no key of the bucket's.)
         let files: Vec<(String, u64)> = (0..BUCKETS).filter_map(|b| {
             let f = format!("{}/{b}", self.dir);
@@ -1667,11 +1672,10 @@ impl Tags {
             rows.par_sort_unstable();
             let mut keys: Vec<crate::tagindex::Key> = Vec::new();
             for g in rows.chunk_by(|a, b| a.0 == b.0) {
-                let values = g.chunk_by(|a, b| a.1 == b.1).map(|v| (v[0].1, v.iter().map(|x| (x.2, x.3)).collect())).collect();
                 let name = key_names[g[0].0 as usize].clone();
                 // (A list key's parts, "key~": its key's records outside, #874.)
                 let own = name.strip_suffix('~').unwrap_or(&name);
-                keys.push(crate::tagindex::Key { outside: outside.get(own).copied().unwrap_or(0), name, values });
+                keys.push(crate::tagindex::Key { outside: outside.get(own).copied().unwrap_or(0), name, rows: g.iter().map(|r| (r.1, r.2, r.3)).collect() });
             }
             keys
         };
@@ -1932,6 +1936,8 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
     }
     // The pack: each kind's blocks, then its directory, in parts of at most part_max
     // (split between pieces); then the tree over them all.
+    tags.flush_all();
+    crate::give_back();
     let p = crate::Phase::start("kinds: trees and directories");
     let mut pack = Pack::new(dir, "kinds", part_max);
     let blocks = std::fs::OpenOptions::new().read(true).write(true).open(format!("{tmp}/blocks.tmp")).unwrap(); // (written to: its space given back as it is read)
@@ -2013,6 +2019,8 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
         }
     }
     let top = tree_of(all.len(), |i| all[i].clone(), &o, o.top, |b: &[u8]| pack.append(b.to_vec()), &mut stats);
+    // (Its refs' summaries: 13 KB a kind on a sample, and nothing after wants them.)
+    drop(all);
     p.done();
     let p = crate::Phase::start("kinds: pack written");
     let parts = pack.write(&blocks, &tmp);
@@ -2080,6 +2088,9 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
     entry.insert("version".into(), version.into());
     entry.insert("cut".into(), cut);
     p.done();
+    // (The blocks' lists and summaries: the tag index has its own of what it needs.)
+    drop((kinds, done, sums));
+    crate::give_back();
     let p = crate::Phase::start("tag index");
     let sections = tags.sections(&place, &numbers, &outside);
     let n = sections.len();
