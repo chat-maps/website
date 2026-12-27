@@ -9,7 +9,7 @@
 // openGoblin(base) answers like js/gob's archive: info, tilesFor(bbox), query({bbox, filter}).
 
 import { unpack, loadDictionary } from "./unpack.js";
-import { decodeTile } from "./codec.js";
+import { decodeTile, areaCode } from "./codec.js";
 import { THEMES, PIECE, pieceBits, themesFor } from "./themes.js";
 import { needFromColumns, BIG, decodeBlock } from "./columns.js";
 import { decodeRoot } from "./kindsroot.js";
@@ -71,6 +71,14 @@ const LONG_LIST = 262144;
 const LONG_DIRECTORY = 500e3;
 
 // bust: a fresh query string on every tile read, so none comes from a cache (for measuring).
+// An area's size in square metres, near enough to leave out the small ones (query's minArea, #1242).
+const RAD = Math.PI / 180;
+function areaOf(g) {
+  const ring = (l) => { let a = 0; for (let i = 1; i < l.length; i++) a += l[i - 1][0] * l[i][1] - l[i][0] * l[i - 1][1]; return Math.abs(a / 2); };
+  const one = (rings) => rings.reduce((n, l, i) => (i ? n - ring(l) : ring(l)), 0) * (6371008.8 * RAD) ** 2 * Math.cos((rings[0]?.[0]?.[1] ?? 0) * RAD);
+  return g.type === "Polygon" ? one(g.coordinates) : g.coordinates.reduce((n, p) => n + one(p), 0);
+}
+
 // A feature's geometry: its kept shape, else its coarse outline, else its label point.
 // A tile's part's numbers (unitsOf): start, bytes, theme bit, theme, block (-1 none), its box
 // (NaN, none). And a box of them, into an array used again (the tests keep none).
@@ -821,7 +829,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   // (After them, the most its rows' size (area(shape)'s most) and popularity can be, #856, #869: the SQL page's.)
   // (And a block's coarse twin, #1197, [at, bytes] from the block's base: [8] here, [at, bytes]
   // from 0, or none. A kind's twins are after its blocks.)
-  const from = (list, [base, dirBase]) => list.map(([box, at, length, summary, level, big, b, d, names, , , twin]) => { b ??= base; d ??= dirBase; return [box, (level ? d : b) + at, length, summary, level, big, [b, d], names ?? undefined, twin ? [b + twin[0], twin[1]] : null]; });
+  const from = (list, [base, dirBase]) => list.map(([box, at, length, summary, level, big, b, d, names, most, , twin]) => { b ??= base; d ??= dirBase; return [box, (level ? d : b) + at, length, summary, level, big, [b, d], names ?? undefined, twin ? [b + twin[0], twin[1]] : null, most ?? undefined]; });
   // A block's range to read: its coarse twin's (#1197), where it has one and coarse lines will do.
   const blockRange = (r, coarse) => (coarse && r[8] ? { key: `kc${r[1]}`, at: r[8][0], length: r[8][1] } : { key: `kb${r[1]}`, at: r[1], length: r[2] });
   // Whether a ref may have the kinds a query reads (js/goblin/kinds.js kindsFor: in
@@ -857,13 +865,14 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   };
   // (coarse: a block's coarse twin where it has one, #1197: its lines coarse, their records with
   // "@length"; each block's { records, big, full }, full: the block itself, for shapesFor.)
-  const fromKinds = async (within, filter, reads, progress, plan = false, coarse = false) => {
+  const fromKinds = async (within, filter, reads, progress, plan = false, coarse = false, minArea = 0) => {
+    const least = minArea ? areaCode(minArea * 1.001 + 1) : 0;
     const { files, refs, want } = await copyRefs(within, filter, reads);
     let done = 0, total = 0, planned = 0;
     // refs -> [promise of [{ records, big }]], in their order, however their reads finish
     // (the same query, the same answer).
     const visit = (refs) => {
-      refs = refs.filter((r) => named(r, want) && within(r[0]) && mightHave(r[3], filter));
+      refs = refs.filter((r) => named(r, want) && within(r[0]) && !(r[9] > 0 && r[9] <= least) && mightHave(r[3], filter));
       const out = [];
       const blocks = refs.filter((r) => r[4] === 0);
       if (plan) for (const r of blocks) planned += blockRange(r, coarse).length;
@@ -1105,7 +1114,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     // What's here's full answer, where the others are long routes passing through the box's
     // tiles, not near it; their huge shapes and members not read).
     // copy: false, not the by-kind copy (What's here's: thingsIn, js/map/core/data.js).
-    async query({ bbox, boxes = null, filter, everything = false, names = null, quick = false, plan = false, shapes: wantShapes = true, coarseShapes = false, copy: mayCopy = true, linked = false, onProgress, signal } = {}) {
+    async query({ bbox, boxes = null, filter, everything = false, names = null, quick = false, plan = false, shapes: wantShapes = true, coarseShapes = false, minArea = 0, copy: mayCopy = true, linked = false, onProgress, signal } = {}) {
       if (region) {
         const c = clipped(bbox, boxes);
         if (c) ({ bbox, boxes } = c);
@@ -1174,7 +1183,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       let kindDone = 0, kindTotal = 0, tileDone = 0;
       const report = () => { tally(); done = kindDone + tileDone; progressTotal = kindTotal + tiles.length; progress(); };
       const copyProgress = (d, n) => { kindDone = d; kindTotal = n; report(); };
-      const fromCopy = byKind ? fromKinds(within, copyF, stats.reads, copyProgress, plan, byCoarse) : null;
+      const fromCopy = byKind ? fromKinds(within, copyF, stats.reads, copyProgress, plan, byCoarse, minArea) : null;
       fromCopy?.catch(() => {});
       if (chose) stats.chose = chose;
       if (byKind) stats.kinds = true;
@@ -1250,6 +1259,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
           const key = r.id * 4 + (r.t === "n" ? 0 : r.t === "w" ? 1 : 2);
           if (seen.has(key)) continue;
           if (!filter(r.tags, type, r.id)) continue;
+          if (minArea && r.g && /Polygon$/.test(r.g.type) && (Number(r.tags["@size"]) || areaOf(r.g)) < minArea) continue;
           if (named && lineal(r) && !named.has(r.id)) { stats.unlinked++; continue; }
           seen.add(key);
           const properties = { ...r.tags, "@type": type, "@id": r.id };
@@ -1279,7 +1289,8 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
             setShape(f, r.g, r.o, r.p || (r.b && [(r.b[0] + r.b[2]) / 2, (r.b[1] + r.b[3]) / 2]));
             // (A line from a block's coarse twin, #1197: coarse, as a huge line's outline is, its
             // "@length" the build's; its shape, when shapesFor asks, its block's.)
-            if (full && r.tags["@length"] !== undefined && /LineString$/.test(r.g?.type || "")) {
+            // (An area's the same, with its "@size", #1242.)
+            if (full && ((r.tags["@length"] !== undefined && /LineString$/.test(r.g?.type || "")) || (r.tags["@size"] !== undefined && /Polygon$/.test(r.g?.type || "")))) {
               f.properties["@coarse"] = COARSE.metres;
               deferred.set(f, { r, full });
             }
