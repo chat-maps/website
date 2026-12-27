@@ -1506,8 +1506,17 @@ unsafe extern "C" fn distance_fn(ctx: *mut ffi::sqlite3_context, n: c_int, argv:
     }
 }
 unsafe extern "C" fn around_fn(ctx: *mut ffi::sqlite3_context, _: c_int, argv: *mut *mut ffi::sqlite3_value) {
-    match point_at(*argv).filter(|_| ffi::sqlite3_value_type(*argv.add(1)) != ffi::SQLITE_NULL) {
-        Some(p) => result_text(ctx, &Any::Around(p, ffi::sqlite3_value_double(*argv.add(1))).json()),
+    if ffi::sqlite3_value_type(*argv.add(1)) == ffi::SQLITE_NULL {
+        return ffi::sqlite3_result_null(ctx);
+    }
+    let m = ffi::sqlite3_value_double(*argv.add(1));
+    // (A point's, a circle; another shape's, what's within so many metres of it, #1269.)
+    if let Some(p) = point_at(*argv) {
+        return result_text(ctx, &Any::Around(p, m).json());
+    }
+    match shape_at(*argv).filter(Any::real) {
+        Some(Any::Point(p)) => result_text(ctx, &Any::Around(p, m).json()),
+        Some(g) => result_text(ctx, &Any::Near(Box::new(g), m).json()),
         None => ffi::sqlite3_result_null(ctx),
     }
 }

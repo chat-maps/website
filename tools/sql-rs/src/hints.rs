@@ -7,7 +7,7 @@ use crate::Sql;
 /// The functions here beside SQLite's own, how each is called, and what it gives.
 pub const FUNCTIONS: &[(&str, &str, &str)] = &[
     ("within", "within(geom, place)", "whether a point is in a place: 'Kitchener', 'r2062153', a circle or a shape"),
-    ("around", "around(geom, metres)", "a circle, for within()"),
+    ("around", "around(geom, metres)", "a circle, or what's near a shape, for within()"),
     ("outline", "outline(place)", "a place's outline"),
     ("osm_id", "osm_id(place)", "a place's OSM id"),
     ("has_tag", "has_tag(tags, 'key=value')", "whether it has a tag; 'key' for any value"),

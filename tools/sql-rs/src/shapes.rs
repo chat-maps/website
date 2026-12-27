@@ -32,6 +32,8 @@ pub enum Shape {
     Many(Vec<Shape>),
     /// around()'s: its middle, and metres.
     Around(Pt, f64),
+    /// around()'s of a shape that isn't a point: what's within so many metres of it (#1269).
+    Near(Box<Shape>, f64),
     /// Something else with a type: none of it a shape.
     Other,
 }
@@ -126,6 +128,7 @@ impl Said {
             "MultiPolygon" => Shape::Polygons(c?.each(|p| p.each(Nest::line))?),
             "GeometryCollection" => Shape::Many(self.geometries.unwrap_or_default().into_iter().filter_map(Said::shape).collect()),
             "Around" => Shape::Around(c?.point()?, self.metres?),
+            "Near" => Shape::Near(Box::new(self.geometries?.into_iter().next()?.shape()?), self.metres?),
             _ => Shape::Other,
         })
     }
@@ -152,7 +155,7 @@ impl<'a> Parts<'a> {
             Shape::Polygon(p) => self.polys.push(p),
             Shape::Polygons(p) => self.polys.extend(p),
             Shape::Many(gs) => gs.iter().for_each(|g| self.add(g)),
-            Shape::Around(..) | Shape::Other => {}
+            Shape::Around(..) | Shape::Near(..) | Shape::Other => {}
         }
     }
     fn of(g: &'a Shape) -> Parts<'a> {
@@ -291,7 +294,7 @@ impl Shape {
     }
     /// Whether it's one within() has a place of, or intersects() a shape.
     pub fn real(&self) -> bool {
-        !matches!(self, Shape::Around(..) | Shape::Other)
+        !matches!(self, Shape::Around(..) | Shape::Near(..) | Shape::Other)
     }
     pub fn bbox(&self) -> [f64; 4] {
         Parts::of(self).bbox()
@@ -520,7 +523,7 @@ impl Shape {
             Shape::Polygon(_) => "Polygon",
             Shape::Polygons(_) => "MultiPolygon",
             Shape::Many(_) => "GeometryCollection",
-            Shape::Around(..) | Shape::Other => "",
+            Shape::Around(..) | Shape::Near(..) | Shape::Other => "",
         }
     }
     /// A table's shape as bytes, for the shape functions: pois' _shape_bin. i32s: its type, how many it
@@ -551,7 +554,7 @@ impl Shape {
                 Shape::Polygon(l) => { n(o, 5); lines(o, l) }
                 Shape::Polygons(l) => { n(o, 6); each(o, l, lines) }
                 Shape::Many(l) => { n(o, 7); each(o, l, put) }
-                Shape::Around(..) | Shape::Other => n(o, 8),
+                Shape::Around(..) | Shape::Near(..) | Shape::Other => n(o, 8),
             }
         }
         let mut out = BYTES.to_vec();
@@ -651,6 +654,7 @@ impl Shape {
             Shape::Polygons(_) => ("MultiPolygon", "coordinates"),
             Shape::Many(_) => ("GeometryCollection", "geometries"),
             Shape::Around(..) => ("Around", "coordinates"),
+            Shape::Near(..) => ("Near", "geometries"),
             Shape::Other => ("Other", "coordinates"),
         };
         o.push_str(&format!("{{\"type\":\"{ty}\",\"{of}\":"));
@@ -663,6 +667,7 @@ impl Shape {
             Shape::Polygons(l) => { list(o, l, lines) }
             Shape::Many(l) => { list(o, l, |o, g| g.write(o)) }
             Shape::Around(p, m) => { coord(o, p); o.push_str(",\"metres\":"); num(o, *m) }
+            Shape::Near(g, m) => { o.push('['); g.write(o); o.push_str("],\"metres\":"); num(o, *m) }
             Shape::Other => { o.push_str("[]") }
         }
         o.push('}');
@@ -779,6 +784,8 @@ pub struct Place {
     /// What a point has to be in, any of them.
     inside: Vec<Outline>,
     circle: Option<(Pt, f64)>,
+    /// Or within so many metres of a shape (Shape::Near).
+    near: Option<(Shape, f64)>,
     shape: Shape,
     /// (Lines or points too, for intersects(): its areas aren't all there is of it.)
     more: bool,
@@ -787,6 +794,24 @@ pub struct Place {
 impl Place {
     /// None: not one (Around with no metres, or something else).
     pub fn new(shape: Shape) -> Option<Place> {
+        if let Shape::Near(g, m) = shape {
+            if !g.real() || !m.is_finite() || m < 0.0 {
+                return None;
+            }
+            let b = g.bbox();
+            if !b[0].is_finite() {
+                return None;
+            }
+            // (Widened as dwithin's is, by the metres its distances are in: else a point a little
+            // in may be out of it.)
+            let lat = b[1].abs().max(b[3].abs()).min(89.9);
+            let dy = m / 110540.0 * 1.001;
+            let dx = m / (111320.0 * cos(lat * PI / 180.0).max(0.01)) * 1.001;
+            let bbox = [(b[0] - dx).max(-180.0), (b[1] - dy).max(-90.0), (b[2] + dx).min(180.0), (b[3] + dy).min(90.0)];
+            let mut label = String::new();
+            num(&mut label, m);
+            return Some(Place { label: label + " m of a shape", bbox, inside: Vec::new(), circle: None, near: Some((*g, m)), more: true, shape: Shape::Other, prepared: Default::default() });
+        }
         let circle = match shape {
             Shape::Around(p, m) => Some((p, m)),
             Shape::Other => return None,
@@ -817,17 +842,20 @@ impl Place {
             }
             None => "a shape".into(),
         };
-        Some(Place { label, bbox, inside, circle, more, shape, prepared: Default::default() })
+        Some(Place { label, bbox, inside, circle, near: None, more, shape, prepared: Default::default() })
     }
     /// Any of these, as one place: areas (a circle isn't). None: there are none, or one's a circle.
     pub fn any(each: &[std::sync::Arc<Place>]) -> Option<Place> {
-        if each.iter().any(|p| p.circle.is_some()) {
+        if each.iter().any(|p| p.circle.is_some() || p.near.is_some()) {
             return None;
         }
         let shape = Shape::Many(each.iter().flat_map(|p| match &p.shape { Shape::Many(gs) => gs.clone(), g => vec![g.clone()] }).collect());
         Some(Place { label: each.iter().map(|p| &*p.label).collect::<Vec<_>>().join(" or "), ..Place::new(shape)? }).filter(|_| !each.is_empty())
     }
     pub fn has(&self, p: Pt) -> bool {
+        if let Some((g, m)) = &self.near {
+            return !apart(&[p[0], p[1], p[0], p[1]], &self.bbox) && Shape::Point(p).distance(g).is_some_and(|d| d <= *m);
+        }
         match self.circle {
             Some((c, m)) => metres(&p, &c) <= m,
             None => self.inside.iter().any(|o| o.has(p)),
@@ -835,6 +863,9 @@ impl Place {
     }
     /// Whether anything in a box may be in it, or touch it.
     pub fn near(&self, b: &[f64; 4]) -> bool {
+        if self.near.is_some() {
+            return !apart(b, &self.bbox);
+        }
         if let Some((c, m)) = &self.circle {
             // (Its lons as near the circle's as they are, over the 180th meridian too.)
             let by = |s: f64| [b[0] + s, b[1], b[2] + s, b[3]];
@@ -845,11 +876,14 @@ impl Place {
     }
     /// Whether every point of a box is in it (as has() says): sure of it, or false.
     pub fn holds(&self, b: &[f64; 4]) -> bool {
-        self.circle.is_none() && self.inside.iter().any(|o| o.holds(b))
+        self.circle.is_none() && self.near.is_none() && self.inside.iter().any(|o| o.holds(b))
     }
     /// How much of each square of a grid is in it (Outline's squares), or None: not known.
     /// (Split in four till a part is all in or all out, as Outline's are.)
     pub fn squares(&self, xs: &[f64], ys: &[f64]) -> Option<Vec<Square>> {
+        if self.near.is_some() {
+            return None;
+        }
         if let Some((c, m)) = &self.circle {
             let (nx, ny) = (xs.len() - 1, ys.len() - 1);
             let (mut out, mut left) = (vec![Square::Some; nx * ny], vec![[0, 0, nx, ny]]);
@@ -872,11 +906,18 @@ impl Place {
     }
     /// Whether any shape in a box meets it, or none does: Some, not known by the box.
     pub fn told(&self, b: &[f64; 4]) -> Square {
+        if self.near.is_some() {
+            return if apart(b, &self.bbox) { Square::None } else { Square::Some };
+        }
         let of = self.prepared().told(b);
         self.circle.as_ref().map_or(of, |(c, m)| either(of, in_circle(c, *m, b)))
     }
     /// And of each square of a grid.
     pub fn squares_told(&self, xs: &[f64], ys: &[f64]) -> Vec<Square> {
+        if self.near.is_some() {
+            let (nx, ny) = (xs.len() - 1, ys.len() - 1);
+            return (0..nx * ny).map(|i| self.told(&[xs[i % nx], ys[i / nx], xs[i % nx + 1], ys[i / nx + 1]])).collect();
+        }
         let p = self.prepared();
         let mut out = p.edges.squares_as(xs, ys, |q| p.has(q));
         if let Some(circle) = self.circle.and_then(|_| self.squares(xs, ys)) {
@@ -886,6 +927,9 @@ impl Place {
     }
     /// Its outline, as a shape: a circle's of 64 sides; None: nothing is in it, a point's or line's.
     pub fn outline(&self) -> Option<Shape> {
+        if self.near.is_some() {
+            return None;
+        }
         if let Some(([x, y], m)) = self.circle {
             let (dx, dy) = spread(y, m);
             let six = |v: f64| round(v * 1e6) / 1e6;
@@ -897,6 +941,9 @@ impl Place {
     pub fn meets(&self, g: &Shape) -> bool {
         if apart(&g.bbox(), &self.bbox) {
             return false;
+        }
+        if let Some((n, m)) = &self.near {
+            return g.distance(n).is_some_and(|d| d <= *m);
         }
         if !matches!(g, Shape::Many(_)) && g.any_point(|p| self.has(*p)) {
             return true;
