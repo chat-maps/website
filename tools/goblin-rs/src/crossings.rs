@@ -3,6 +3,7 @@
 // every point where streets of two or more names meet, the node they share. A way's
 // points are its nodes' own, so a shared node is the same point, to the unit, in both.
 //   goblin-rs crossings GOB OUT.tsv
+// STREETS=file: the streets as build handed them on (handed.rs), so the GOB isn't read again.
 // OUT.tsv: a line a point, sorted by x then y (GOB units: js/gob/mercator.js), its names
 // after, in the order the GOB first has them there:
 //   x <tab> y <tab> name <tab> name [<tab> name …]
@@ -35,8 +36,21 @@ fn field(s: &str) -> String {
     s.chars().map(|c| if c == '\t' || c == '\n' || c == '\r' { ' ' } else { c }).collect()
 }
 
-// A tile's named streets: each one's name and points.
-fn streets(gob: &Archive, strings: &[Str], keys: &[u64; 2], tip: u32) -> Vec<(String, Vec<(i32, i32)>)> {
+/// Whether a way with these is a street with a name (if it's not an area).
+pub fn is_street(highway: &str, name: &str) -> bool {
+    ROADS.contains(&highway) && !name.is_empty()
+}
+fn points(x: i32, y: i32, geom: &[u8]) -> Vec<(i32, i32)> {
+    coords_of(x, y, geom).chunks(2).map(|p| (p[0] as i32, p[1] as i32)).collect()
+}
+
+// A tile's named streets: each one's name and points. (From what build handed on, if it did.)
+fn streets(gob: &Archive, held: Option<&crate::handed::Held>, strings: &[Str], keys: &[u64; 2], tip: u32) -> Vec<(String, Vec<(i32, i32)>)> {
+    if let Some(h) = held {
+        let mut out = Vec::new();
+        crate::handed::each_street(&h.tile(tip), |name, x, y, geom| out.push((field(name), points(x, y, geom))));
+        return out;
+    }
     let info = &gob.info[&tip];
     // (A compact GOB's tiles outside its boxes have size 0: tools/goblin/slice.mjs.)
     if gob.tiles[&tip].size == 0 {
@@ -49,12 +63,11 @@ fn streets(gob: &Archive, strings: &[Str], keys: &[u64; 2], tip: u32) -> Vec<(St
         let mut got = [None, None];
         t.global_tags(i, strings, keys, &mut got);
         let [Some(h), Some(name)] = got else { continue };
-        if !ROADS.contains(&&*h) || name.is_empty() || t.is_area(i) {
+        if !is_street(&h, &name) || t.is_area(i) {
             continue;
         }
         let Some((x0, y0, geom)) = t.way_geom(i) else { continue };
-        let c = coords_of(x0, y0, &geom);
-        out.push((field(&name), c.chunks(2).map(|p| (p[0] as i32, p[1] as i32)).collect()));
+        out.push((field(&name), points(x0, y0, &geom)));
     }
     out
 }
@@ -69,6 +82,8 @@ pub fn run(gob_path: &str, out_path: &str) {
     let key = |k: &str| gob.meta.strings.iter().position(|s| s == k).map_or(u64::MAX, |i| i as u64);
     let keys = [key("highway"), key("name")];
 
+    let held = crate::handed::Held::open("STREETS", &gob.header.guid);
+
     let dir = std::path::Path::new(out_path).parent().map(|p| if p.as_os_str().is_empty() { std::path::Path::new(".") } else { p }).unwrap().to_path_buf();
     let tmp = dir.join(format!(".crossings-{}", std::process::id()));
     std::fs::create_dir_all(&tmp).unwrap();
@@ -80,7 +95,7 @@ pub fn run(gob_path: &str, out_path: &str) {
     // A batch of tiles at a time, decoded side by side, then taken in the GOB's order.
     let p = crate::Phase::start("streets read");
     for batch in gob.order.chunks(256) {
-        let got: Vec<_> = batch.par_iter().map(|&tip| streets(&gob, &strings, &keys, tip)).collect();
+        let got: Vec<_> = batch.par_iter().map(|&tip| streets(&gob, held.as_ref(), &strings, &keys, tip)).collect();
         for (name, pts) in got.into_iter().flatten() {
             let id = *name_id.entry(name.clone()).or_insert_with(|| {
                 names.push(name);
@@ -98,7 +113,8 @@ pub fn run(gob_path: &str, out_path: &str) {
         }
     }
     for f in files {
-        f.into_inner().unwrap().sync_all().ok();
+        // (Not synced: they're read back below, then gone.)
+        f.into_inner().unwrap();
     }
     p.done();
     let p = crate::Phase::start("crossings found and written");

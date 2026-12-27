@@ -145,7 +145,7 @@ impl Junctions {
     /// None: the GOB has no way node IDs.
     /// (And each tile, decoded, offered to `feed`: build::Feed, #809, so the low-zoom tiles'
     /// members are found without decoding their tiles again.)
-    pub fn find(gob: &Archive, tips: &[u32], strings: &[Str], feed: Option<&crate::build::Feed>) -> Option<Junctions> {
+    pub fn find(gob: &Archive, tips: &[u32], strings: &[Str], feed: Option<&crate::build::Feed>, hand: Option<&crate::handed::Handing>) -> Option<Junctions> {
         let (seen, shared, ways_seen, tagged) = (Bits::new(MAX_NODE), Bits::new(MAX_NODE), Bits::new(MAX_WAY), Bits::new(MAX_NODE));
         let ways = AtomicUsize::new(0);
         let with_ids = AtomicUsize::new(0);
@@ -161,12 +161,16 @@ impl Junctions {
                     tagged.set(t.ids[i]);
                 }
             }
+            let mut streets = Vec::new();
             for i in t.node_count as usize..(t.node_count + t.way_count) as usize {
                 debug_assert_eq!(t.type_of(i), WAY);
                 if !t.any_key(i, strings, network_key) {
                     continue;
                 }
                 let Some(tags): Option<Tags> = t.tags(i, strings) else { continue };
+                if let Some(h) = hand {
+                    h.street(&mut streets, &t, i, &tags);
+                }
                 if !is_network(&tags) {
                     continue;
                 }
@@ -186,6 +190,9 @@ impl Junctions {
                         shared.set(id);
                     }
                 }
+            }
+            if let Some(h) = hand {
+                h.tile(tip, &t, &streets);
             }
         };
         // (With a feed, a zoom at a time, the lowest first: a relation's tile before most of its

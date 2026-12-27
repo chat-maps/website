@@ -41,6 +41,7 @@ mod dicts;
 mod edit;
 pub mod edits;
 mod geometry;
+mod handed;
 mod hashes;
 mod jsmath;
 mod json;
@@ -408,7 +409,10 @@ pub fn main(args: Vec<String>) {
     let mut feed = phases.first().filter(|p| p.1).map(|(range, _)| build::Feed::new(&order[range.clone()].iter().map(|&i| tips[i]).collect::<Vec<_>>(), &ctx.strings, &load));
     let feed_s = tf.elapsed().as_secs_f64();
     let tj = Instant::now();
-    ctx.junctions = junctions::Junctions::find(&gob, &tips, &ctx.strings, feed.as_ref());
+    // (And what the steps after want of every tile, #1248.)
+    let handing = handed::Handing::new(&gob);
+    ctx.junctions = junctions::Junctions::find(&gob, &tips, &ctx.strings, feed.as_ref(), Some(&handing));
+    handing.finish(&gob);
     if ctx.junctions.is_some() {
         println!("junctions found in {:.1} s", tj.elapsed().as_secs_f64());
     }
