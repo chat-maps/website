@@ -29,9 +29,18 @@ test("the area's box joins the places' main boxes", () => {
   assert.deepEqual(areaBox([tokyo, south]), [...MAIN.r1543125.slice(0, 1), 35.2, ...MAIN.r1543125.slice(2)]);
 });
 
-test("every main box is a box within ±180", () => {
+test("every main box is a box within ±180, west > east only across 180°", () => {
   for (const [osm, [w, s, e, n]] of Object.entries(MAIN)) {
-    assert.match(osm, /^[rw]\d+$/);
-    assert.ok(w >= -180 && e <= 180 && w < e && s < n && s >= -90 && n <= 90, `${osm}: ${[w, s, e, n]}`);
+    // (A continent's: its OSM point's, n…, #1315.)
+    assert.match(osm, /^[rwn]\d+$/);
+    assert.ok(w >= -180 && e <= 180 && w !== e && s < n && s >= -90 && n <= 90, `${osm}: ${[w, s, e, n]}`);
   }
+});
+
+test("places across 180° (#1315): their own box from the Aleutians to Greenland, not the globe's width", () => {
+  const na = { osm: "n36966063", name: "North America", bbox: [-180, 5.526, 180, 83.875] };
+  const [w, s, e, n] = mainBox(na);
+  assert.ok(w > 172 && w < 172.5 && e > -10.5 && e < -10 && s < 5.6 && n > 83.8, `${[w, s, e, n]}`);
+  assert.ok(mainBox({ osm: "r60189", bbox: [-180, 41.2, 180, 82.1] })[0] > 19, "Russia from the Baltic");
+  assert.deepEqual(mainBox({ osm: "n36966060", bbox: [-180, -90, 179.99, -37.6] }), [-180, -90, 179.99, -37.6], "Antarctica, round the pole: as it is");
 });

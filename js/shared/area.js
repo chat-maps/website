@@ -97,7 +97,29 @@ export function outsideArea(area) {
 
 /** Union of [w, s, e, n] boxes. */
 export function unionBox(boxes) {
+  if (boxes.some(crosses)) return circleUnion(boxes);
   return boxes.reduce((a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]);
+}
+
+// Boxes across 180° (#1315): [w, s, e, n] with w > e, from w east to e (North America's
+// [172.11, 5.52, -10.03, 83.88], from the Aleutians to Greenland).
+/** Whether a box crosses 180°. */
+export const crosses = (b) => typeof b?.[0] === "number" && b[0] > b[2];
+/** A box as boxes that don't cross 180°: its two halves, or itself. */
+export const boxParts = (b) => (crosses(b) ? [[b[0], b[1], 180, b[3]], [-180, b[1], b[2], b[3]]] : [b]);
+/** A box that doesn't cross 180°: one across it as the globe's width, as it was. */
+export const plainBox = (b) => (b && crosses(b) ? [-180, b[1], 180, b[3]] : b);
+/** Its width in degrees. */
+export const boxWidth = (b) => b[2] - b[0] + (crosses(b) ? 360 : 0);
+// The smallest box round these, on the circle: the widest gap between them is left out.
+function circleUnion(boxes) {
+  const iv = boxes.flatMap(boxParts).map((b) => [b[0], b[2]]).sort((a, b) => a[0] - b[0]);
+  const m = [];
+  for (const v of iv) if (m.length && v[0] <= m.at(-1)[1]) m.at(-1)[1] = Math.max(m.at(-1)[1], v[1]); else m.push([...v]);
+  const s = Math.min(...boxes.map((b) => b[1])), n = Math.max(...boxes.map((b) => b[3]));
+  let best = { gap: m[0][0] + 360 - m.at(-1)[1], w: m[0][0], e: m.at(-1)[1] };
+  for (let i = 1; i < m.length; i++) if (m[i][0] - m[i - 1][1] > best.gap) best = { gap: m[i][0] - m[i - 1][1], w: m[i][0], e: m[i - 1][1] };
+  return best.gap <= 0 ? [-180, s, 180, n] : [best.w, s, best.e, n];
 }
 
 /** Is a [lon, lat] point inside any of the area's (Multi)Polygons? */

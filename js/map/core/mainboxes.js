@@ -5,9 +5,40 @@
 // the most land, then any island with 5% of the land or near a kept one
 // (within 20 km, or a quarter of the biggest island's size). Listed only where
 // that box is under 80% of the place's whole box; boxes are rounded outward.
-// Places across the antimeridian are left out. Until data-places makes these
-// for every place.
+// Until data-places makes these for every place.
+//
+// And the places across 180° (#1315): their boxes are the globe's width in the place index,
+// so these, from their outlines in the boundary file (Dec 2026): the smallest box round
+// them, west > east where it crosses (js/shared/area.js crosses). All 28 places whose box
+// is wider than 180°, but Antarctica (round the pole: the globe's width is right), and France
+// and Tuvalu (their main land's, below).
 export default {
+  r556706: [165.55, -52.83, -175.54, -29.03], // New Zealand / Aotearoa
+  r571178: [169.32, -11.65, -149.99, 4.91], // Kiribati
+  r8907468: [172.43, 51.21, -133.5, 68.89], // Alaska Maritime National Wildlife Refuge
+  r7939736: [172.34, 51.17, -130, 68.51], // Unorganized Borough
+  r16685152: [172.43, 51.21, -162.35, 55.06], // Aleutian Islands Wilderness
+  r20613357: [163.06, -3.74, -157.41, 22.67], // Pacific Islands Heritage Marine National Monument
+  r8890494: [177.84, 19.23, -161.01, 31.8], // Papahānaumokuākea Marine National Monument
+  r20615924: [177.84, 19.23, -161.01, 31.8], // Papahānaumokuākea National Marine Sanctuary
+  r148838: [144.41, -14.77, -64.35, 71.59], // United States
+  n36966065: [25.58, -11.21, -168.97, 81.48], // Asia
+  n36966063: [172.11, 5.52, -10.03, 83.88], // North America
+  r1221185: [98.62, 42.12, -168.97, 77.32], // Дальневосточный федеральный округ
+  r1116270: [172.09, 51, -129.97, 71.59], // Alaska
+  r60189: [19.4, 41.18, -168.97, 82.06], // Россия
+  r151231: [157.73, 61.6, -168.97, 71.81], // Чукотский автономный округ
+  r1949881: [173.81, 65, -174.58, 71.61], // муниципальный округ Эгвекинот
+  r5576598: [178.02, 70.57, -174.93, 71.82], // Заповедник «Остров Врангеля»
+  r3766670: [179.26, -9.64, -179.92, -8.77], // Nukulaelae
+  n249399679: [96.61, -55.32, -74.79, 28.66], // Oceania
+  r13881049: [178.67, -16.76, -179.5, -15.5], // Macuata
+  r4632581: [178.09, -17.33, -178.72, -15.5], // Northern
+  r13881050: [178.95, -17.33, -178.72, -15.68], // Cakaudrove
+  r571747: [174.42, -21.95, -178, -12.26], // Viti
+  r13879133: [179.26, -21.23, -178, -16.67], // Lau
+  r4632580: [177.79, -21.23, -178, -16.67], // Eastern
+
   r27332: [51.39, 25.15, 51.65, 25.4],
   r34914: [24.82, 60.03, 25.26, 60.3],
   r36097: [24.49, 60.05, 24.86, 60.37],
