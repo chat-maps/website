@@ -1071,6 +1071,8 @@ pub struct RelGeom {
     pub clipped: bool,
     /// Per ring (an area's): one closed way?
     pub whole: Vec<bool>,
+    /// Some of its ways or relations aren't in it (left_out).
+    pub less: bool,
 }
 
 /// A kept shape: its rings marked (one per ring, if any is square or fine) and, a building's, its
@@ -1079,6 +1081,8 @@ pub struct Kept {
     pub g: Arc<Geom>,
     pub sq: Option<Vec<Ring>>,
     pub n: [u64; 3],
+    /// A relation's: its box, where that isn't the GOB's, of all its members (RelGeom less).
+    pub own_box: Option<[f64; 4]>,
 }
 
 /// A building's shape (build.mjs buildingGeometry): each ring square where it fits, else
@@ -1144,24 +1148,54 @@ fn square_geometry(g: &Geom, whole: Option<&[bool]>, fine: bool, fit: bool) -> K
     let out = match g {
         Geom::Polygon(rs) => Geom::Polygon(rs.iter().map(&mut ring).collect()),
         Geom::MultiPolygon(ps) => Geom::MultiPolygon(ps.iter().map(|p| p.iter().map(&mut ring).collect()).collect()),
-        _ => return Kept { g: Arc::new(lossy_geometry(g)), sq: None, n: [0, 0, 0] },
+        _ => return Kept { g: Arc::new(lossy_geometry(g)), sq: None, n: [0, 0, 0], own_box: None },
     };
     let any = sq.iter().any(|x| !matches!(x, Ring::Plain));
-    Kept { g: Arc::new(out), sq: if any { Some(sq) } else { None }, n }
+    Kept { g: Arc::new(out), sq: if any { Some(sq) } else { None }, n, own_box: None }
 }
 
 const AREA_ROLES: [&str; 3] = ["outer", "inner", ""];
+
+/// Is a member of this role no part of the line a relation of this type is (#1234)? Another
+/// river than the waterway's own, whole with its own tributaries; a route's platforms, listed
+/// beside the ways it takes; the houses along a street. (By the type of the relation drawn,
+/// for its sub-relations' members too: a route master's are its routes'.) js/gob/index.js leftOut.
+fn left_out(kind: &str, role: &str) -> bool {
+    match kind {
+        "waterway" => matches!(role, "tributary" | "distributary"),
+        "route" | "route_master" | "superroute" | "network" => role.starts_with("platform"),
+        "associatedStreet" | "street" => matches!(role, "house" | "building" | "address" | "garage" | "garages"),
+        _ => false,
+    }
+}
 
 /// js/gob/index.js relationGeometry, with the build's getTile (which reads
 /// any tile, up to EXTRA).
 fn relation_geometry(ctx: &Ctx, tile: &Arc<Tile>, i: usize) -> RelGeom {
     let as_area = tile.relation(i).is_some_and(|r| r.area);
-    let st = walk_with(&|tip, tex| ctx.foreign(tip, tex), &ctx.strings, tile, i, as_area, 2);
+    let tags = if as_area { None } else { tile.tags(i, &ctx.strings) };
+    let kind = tags.as_ref().and_then(|t| get(t, "type")).unwrap_or("");
+    let walk = |kind| walk_with(&|tip, tex| ctx.foreign(tip, tex), &ctx.strings, tile, i, as_area, kind, 2);
+    let mut st = walk(kind);
+    // (All it has are those left out: them, rather than nothing.)
+    if st.less && st.lines.is_empty() {
+        st = walk("");
+    }
+    // (A way in several of its routes, or of its sub-relations, once. A route may take one twice.)
+    if !as_area && kind != "route" {
+        once(&mut st.lines);
+    }
     if as_area {
         let (geometry, open, whole) = area_geometry(&st.outer, &st.inner);
-        return RelGeom { geometry, incomplete: st.incomplete + open, clipped: st.clipped, whole };
+        return RelGeom { geometry, incomplete: st.incomplete + open, clipped: st.clipped, whole, less: false };
     }
-    RelGeom { geometry: collection_geometry(&st.lines, &st.points), incomplete: st.incomplete, clipped: st.clipped, whole: Vec::new() }
+    RelGeom { geometry: collection_geometry(&st.lines, &st.points), incomplete: st.incomplete, clipped: st.clipped, whole: Vec::new(), less: st.less }
+}
+
+/// Each line once, in their order.
+fn once(lines: &mut Vec<Vec<f64>>) {
+    let mut had: HashSet<Vec<u64>> = HashSet::with_capacity(lines.len());
+    lines.retain(|l| had.insert(l.iter().map(|v| v.to_bits()).collect()));
 }
 
 /// A relation's member ways and nodes (GeoDesk units), down `levels` levels
@@ -1173,6 +1207,10 @@ pub struct Walk {
     pub points: Vec<[f64; 2]>,
     pub incomplete: usize,
     pub clipped: bool,
+    /// Were any ways or relations left out (left_out)?
+    pub less: bool,
+    /// The type of the relation walked from ("": none of its members are left out).
+    kind: String,
     visited: HashSet<u64>,
 }
 
@@ -1210,8 +1248,8 @@ fn found(t: &Arc<Tile>, idx: i64) -> Found {
 
 
 /// The same, foreign members from `foreign` (tip, tex; None: no such tile).
-pub fn walk_with(foreign: &dyn Fn(i64, i64) -> Option<Found>, strings: &[Str], tile: &Arc<Tile>, i: usize, as_area: bool, levels: u32) -> Walk {
-    let mut st = Walk { outer: Vec::new(), inner: Vec::new(), lines: Vec::new(), points: Vec::new(), incomplete: 0, clipped: false, visited: HashSet::from([tile.ids[i]]) };
+pub fn walk_with(foreign: &dyn Fn(i64, i64) -> Option<Found>, strings: &[Str], tile: &Arc<Tile>, i: usize, as_area: bool, kind: &str, levels: u32) -> Walk {
+    let mut st = Walk { outer: Vec::new(), inner: Vec::new(), lines: Vec::new(), points: Vec::new(), incomplete: 0, clipped: false, less: false, kind: kind.to_string(), visited: HashSet::from([tile.ids[i]]) };
     walk(foreign, strings, &mut st, tile, i, 0, as_area, levels);
     st
 }
@@ -1288,6 +1326,8 @@ fn walk_pre(foreign: &dyn Fn(i64, i64) -> Option<Found>, strings: &[Str], st: &m
 fn take(foreign: &dyn Fn(i64, i64) -> Option<Found>, strings: &[Str], st: &mut Walk, f: Found, role: &str, depth: u32, as_area: bool, levels: u32) {
     match f {
         Found::Bad => st.incomplete += 1,
+        // (Its points, a house's or a platform's, are only drawn where it has no lines.)
+        Found::Way(Some(_), _) | Found::Rel(_) if !as_area && left_out(&st.kind, role) => st.less = true,
         Found::Way(c, area) => {
             if let Some(c) = c {
                 let c = way_coords(c, area);
@@ -1653,9 +1693,6 @@ pub fn tile_records(ctx: &Ctx, stats: &Stats, tip: u32, clean: &dyn Fn(&crate::t
                     bb = bbox_of(&g);
                 }
             }
-            let ([w, s], [e, n]) = (grid([bb[0], bb[1]]), grid([bb[2], bb[3]]));
-            rec.b = Some([w, s, e, n]);
-            rec.set("b");
             let cached = ctx.rels.get(id);
             let g = match cached {
                 Some(g) => g,
@@ -1663,11 +1700,19 @@ pub fn tile_records(ctx: &Ctx, stats: &Stats, tip: u32, clean: &dyn Fn(&crate::t
                     let res = relation_geometry(ctx, &tile, i);
                     ctx.note_incomplete(id, &rec.tags, &bb, &res);
                     let k = res.geometry.as_ref().map(|g| {
-                        Arc::new(if is_building(&rec.tags) { building_geometry(g, Some(&res.whole)) } else { square_area(g, Some(&res.whole)) })
+                        let mut k = if is_building(&rec.tags) { building_geometry(g, Some(&res.whole)) } else { square_area(g, Some(&res.whole)) };
+                        k.own_box = res.less.then(|| bbox_of(g));
+                        Arc::new(k)
                     });
                     ctx.rels.put(id, k)
                 }
             };
+            if let Some(b) = g.as_ref().and_then(|k| k.own_box) {
+                bb = b;
+            }
+            let ([w, s], [e, n]) = (grid([bb[0], bb[1]]), grid([bb[2], bb[3]]));
+            rec.b = Some([w, s, e, n]);
+            rec.set("b");
             if let Some(k) = g {
                 rec.p = Some(label_point(&k.g));
                 rec.keep(&k);
@@ -1697,6 +1742,24 @@ pub fn tile_records(ctx: &Ctx, stats: &Stats, tip: u32, clean: &dyn Fn(&crate::t
 mod tests {
     use super::*;
     use crate::mercator::Box;
+
+    // What's no part of a relation's line, by its type and the member's role (#1234).
+    #[test]
+    fn members_no_part_of_the_line() {
+        for (kind, role) in [("waterway", "tributary"), ("waterway", "distributary"), ("route", "platform"), ("route_master", "platform_exit_only"), ("associatedStreet", "house"), ("street", "garages")] {
+            assert!(left_out(kind, role), "{kind} {role}");
+        }
+        for (kind, role) in [("waterway", ""), ("waterway", "side_stream"), ("waterway", "main_stream"), ("route", "forward"), ("route", "alternative"), ("route", "tributary"), ("public_transport", "platform"), ("associatedStreet", "street"), ("associatedStreet", ""), ("site", "house"), ("", "platform")] {
+            assert!(!left_out(kind, role), "{kind} {role}");
+        }
+    }
+    #[test]
+    fn a_line_once() {
+        let (a, b, back) = (vec![0.0, 0.0, 1.0, 1.0], vec![1.0, 1.0, 2.0, 0.0], vec![1.0, 1.0, 0.0, 0.0]);
+        let mut lines = vec![a.clone(), b.clone(), a.clone(), back.clone(), b.clone()];
+        once(&mut lines);
+        assert_eq!(lines, vec![a, b, back]);
+    }
 
     /// A Pre's tile, packed, says what was put in it: each kind of export and member.
     #[test]
