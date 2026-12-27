@@ -110,6 +110,20 @@ const CARD = { names: "places by name", addresses: "house numbers", crossings: "
 const NEEDS = { names: "needs a name", addresses: "needs a number or a box", crossings: "needs at least one street", pois: "best with a tag and a box", junctions: "best with a tag and a box" };
 const TAG = { read: ["k", "limits network data"], box: ["k", "limits network data"], has_tag: ["k", "limits network data"] };
 
+// The table meta's page: not one of TABLES, as there's nothing to look for in it. [column,
+// what it is]. (test/sqltables.test.mjs: the engine's columns.)
+export const META = [
+  ["osm_timestamp", "How recent the OpenStreetMap data is, in UTC."],
+  ["osm_revision", "The OpenStreetMap revision the data is from."],
+  ["build", "The name of the build being read."],
+  ["build_commit", "The commit of the code that made the build."],
+  ["format", "The format of the build's files."],
+  ["region", "The place the data was cut to, like <code>Ontario</code>. Null if it was cut to a box."],
+  ["region_osm", "That place's OpenStreetMap id, like <code>r68841</code>."],
+  ["region_bbox", "The box around the cut: west, south, east, north."],
+  ["cut_made", "When the cut was made, in UTC."],
+];
+
 // The functions, in groups: [heading, [call, what it does, whether it limits network data
 // (true, or "sometimes": intersects(), with pois' shape first, #719)]].
 const FUNCTIONS = [
@@ -242,13 +256,13 @@ const PAGES = [
   ["start", "Start here"],
   ...Object.keys(TABLES).map((t) => [t, t, GROUP[t]]),
   ["relations", "Relations", "Going further"], ["functions", "Places & geometry", "Going further"], ["styling", "Map styling", "Going further"], ["advanced", "Advanced examples", "Going further"],
-  ["osm", "Finding things in OSM", "Reference"], ["params", "Parameters", "Reference"], ["budget", "The read budget", "Reference"],
+  ["osm", "Finding things in OSM", "Reference"], ["params", "Parameters", "Reference"], ["budget", "The read budget", "Reference"], ["meta", "About the data", "Reference"],
 ];
 // Start here's roadmap: its steps after the tables, each its pages, with a line each.
 // (Claude's rough draft of the headings and lines, for Colin to rewrite.)
 const ROADMAP = [
   ["Go further", [["relations", "Routes, boundaries and what they're made of."], ["functions", "Lengths, areas, distances, and what's inside what."], ["styling", "Colours, labels and widths on the map."], ["advanced", "Bigger queries, built up a step at a time."]]],
-  ["When you're stuck", [["osm", "What OSM calls the thing you're after."], ["params", "Inputs for a query: :place."], ["budget", "Why a query stopped, and how to let it read more."]]],
+  ["When you're stuck", [["osm", "What OSM calls the thing you're after."], ["params", "Inputs for a query: :place."], ["budget", "Why a query stopped, and how to let it read more."], ["meta", "How recent the data is, and where it's from."]]],
 ];
 // Each page's examples, by label (examples.js's: test/sqlhelp.test.mjs).
 export const PAGE_EXAMPLES = {
@@ -260,6 +274,7 @@ export const PAGE_EXAMPLES = {
   relations: ["a TGV line by its OSM id, with no box", "…then its members: the TGV line's two routes", "ION's stops, in order", "the bus routes that stop at Kitchener's Central Station", "the routes that serve Kitchener's Central Station, by its parents", "Switzerland, from its boundary"],
   params: ["fast food in the map's view", "homes in a place more than a walk from a bus stop"],
   budget: ["every address numbered 1"],
+  meta: ["how recent the data is"],
 };
 
 const el = (tag, cls, html) => Object.assign(document.createElement(tag), { className: cls || "" }, html != null ? { innerHTML: html } : {});
@@ -401,6 +416,14 @@ const legend = () => el("p", "help-legend", `<span class="read">Green</span>: li
     parts.push(el("h3", "", "The read budget"));
     parts.push(el("p", "help-lede", "A query stops once it exceeds its read budget. You can adjust the budget to be higher. Re-running the same query may succeed even without adjusting the budget -- the previously fetched data will be re-used and not count against the budget on the re-run."));
     parts.push(el("h5", "", "Example"), legend(), ...examplesOf(id));
+  } else if (id === "meta") {
+    parts.push(el("h3", "", "About the data"));
+    parts.push(el("p", "help-lede", "The <code>meta</code> table's single row contains data about the data itself."));
+    const t = el("table", "help-cols", "<thead><tr><th>Column</th><th>What it is</th></tr></thead>"), tb = el("tbody");
+    for (const [c, what] of META) tb.append(el("tr", "", `<td>${esc(c)}</td><td>${what}</td>`));
+    t.append(tb);
+    parts.push(t, el("p", "help-lede", "The last four are for a region's cut, a copy of one place's data on your own computer. On this page, which reads the whole planet, they're null."));
+    parts.push(el("h5", "", "Example"), ...examplesOf(id));
   }
   return parts;
 }

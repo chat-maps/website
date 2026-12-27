@@ -5,7 +5,7 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { openSql } from "../tools/sql/index.mjs";
-import { TABLES as HELP } from "../js/sqlpage/help.js";
+import { TABLES as HELP, META } from "../js/sqlpage/help.js";
 import { labelPoint, geometryArea } from "../js/shared/measure.js";
 import { served } from "./goblin.helper.mjs";
 
@@ -71,6 +71,7 @@ test("the help's tables have the engine's columns, and mark those it reads by", 
     assert.deepEqual(HELP[t].cols.flatMap(([c]) => c.split(/,\s*/)).sort(), (await rows(`select name from pragma_table_info('${t}') order by 1`)).flat(), t);
     assert.deepEqual(HELP[t].cols.filter((c) => c[2] === "read").map((c) => c[0]).sort(), read, t);
   }
+  assert.deepEqual(META.map(([c]) => c), (await rows("select name from pragma_table_info('meta')")).flat());
 });
 
 test("tag tests, however written: SQLite's rows, each feature once", async () => {
