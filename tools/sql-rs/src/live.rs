@@ -388,7 +388,10 @@ impl Cache {
     }
 
     /// Each of these, if all of it is kept: across several ranges, where they meet.
+    /// (A range's bytes, maybe megabytes, are loaded once, for all that want some: thousands may, #1293.)
     fn read(&self, want: &[(usize, String, Option<(u64, u64)>)]) -> Vec<Option<Vec<u8>>> {
+        /// A want's bytes from `to` on: n of a range's, from `at` in it.
+        struct Piece { want: usize, to: usize, at: usize, n: usize }
         self.with(|db| {
             let t = now();
             let (mut out, mut used) = (Vec::with_capacity(want.len()), Vec::new());
@@ -398,32 +401,53 @@ impl Cache {
                 let mut near = db.prepare_cached("select id, start, len, used from ranges where file = ?1 and start <= ?2 and start + len > ?2 order by start + len desc limit 1")?;
                 let mut data = db.prepare_cached("select data from bytes where id = ?")?;
                 let mut files = std::collections::HashMap::new();
-                for (_, path, span) in want {
+                // (Each range: its length, and what's wanted of it.)
+                let mut ranges: BTreeMap<i64, (i64, Vec<Piece>)> = BTreeMap::new();
+                for (i, (_, path, span)) in want.iter().enumerate() {
                     if !files.contains_key(path) {
                         files.insert(path.clone(), file.query_row([path], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, Option<i64>>(1)?))).optional()?);
                     }
                     let Some((id, size)) = files[path] else { out.push(None); continue };
                     let Some((from, to)) = span.map(|(a, b)| (a as i64, b as i64)).or(size.map(|n| (0, n))) else { out.push(None); continue };
-                    let mut b = Vec::with_capacity((to - from) as usize);
-                    while from + (b.len() as i64) < to {
-                        let at = from + b.len() as i64;
+                    let (mut at, mut of) = (from, Vec::new());
+                    while at < to {
                         let Some((r, start, len, last)) = near.query_row(params![id, at], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?, r.get::<_, i64>(2)?, r.get::<_, i64>(3)?))).optional()? else { break };
-                        let full = data.query_row([r], |d| {
-                            let d = d.get_ref(0)?.as_blob()?;
-                            if d.len() as i64 != len {
-                                return Ok(false);
-                            }
-                            b.extend_from_slice(&d[(at - start) as usize..(to.min(start + len) - start) as usize]);
-                            Ok(true)
-                        }).optional()?;
-                        if full != Some(true) {
-                            break;
-                        }
-                        if t - last > HOUR {
-                            used.push(r);
-                        }
+                        let end = to.min(start + len);
+                        of.push((r, len, last, Piece { want: i, to: (at - from) as usize, at: (at - start) as usize, n: (end - at) as usize }));
+                        at = end;
                     }
-                    out.push((b.len() as i64 == to - from).then_some(b));
+                    // (Not all of it kept: none of it's loaded.)
+                    if at < to {
+                        out.push(None);
+                        continue;
+                    }
+                    out.push(Some(vec![0; (to - from) as usize]));
+                    for (r, len, last, p) in of {
+                        let had = ranges.entry(r).or_insert_with(|| {
+                            if t - last > HOUR {
+                                used.push(r);
+                            }
+                            (len, Vec::new())
+                        });
+                        had.1.push(p);
+                    }
+                }
+                for (r, (len, pieces)) in ranges {
+                    let whole = data.query_row([r], |d| {
+                        let d = d.get_ref(0)?.as_blob()?;
+                        if d.len() as i64 != len {
+                            return Ok(false);
+                        }
+                        for p in &pieces {
+                            if let Some(b) = &mut out[p.want] {
+                                b[p.to..p.to + p.n].copy_from_slice(&d[p.at..p.at + p.n]);
+                            }
+                        }
+                        Ok(true)
+                    }).optional()?;
+                    if whole != Some(true) {
+                        pieces.iter().for_each(|p| out[p.want] = None);
+                    }
                 }
             }
             if !used.is_empty() {
@@ -500,4 +524,37 @@ fn drop_files(db: &mut Connection, which: &str, p: &[&dyn rusqlite::ToSql]) -> S
     }
     tx.commit()?;
     db.execute_batch("pragma incremental_vacuum")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// What the cache gives, of ranges kept: a piece of one, over several, or none if any's missing.
+    #[test]
+    fn the_cache_gives_what_was_kept() {
+        let dir = std::env::temp_dir().join(format!("furfle-cache-test-{}", std::process::id()));
+        let c = Cache { file: dir.join("sql.db"), limit: 1 << 20, live: None, db: Mutex::new(None) };
+        let bytes: Vec<u8> = (0..60_000u32).map(|i| (i * 7 % 251) as u8).collect();
+        // (Two that meet, one over their end, one apart from them; and a file whole.)
+        let part = |a: usize, b: usize| ("f".to_string(), a as u64, bytes[a..b].to_vec(), Some(bytes.len() as u64));
+        c.keep(&[part(0, 20_000), part(20_000, 30_000), part(25_000, 40_000), part(50_000, 60_000), ("g".into(), 0, bytes[..9].to_vec(), Some(9))]);
+        let check = |spans: &[(u64, u64)], kept: &dyn Fn(u64, u64) -> bool| {
+            let want: Vec<_> = spans.iter().enumerate().map(|(i, s)| (i, "f".to_string(), Some(*s))).collect();
+            for (s, got) in spans.iter().zip(c.read(&want)) {
+                assert!(got.as_deref() == kept(s.0, s.1).then(|| &bytes[s.0 as usize..s.1 as usize]), "{s:?}");
+            }
+        };
+        // (Many of one range, out of order and more than once; over two and three; past what's kept.)
+        let mut spans: Vec<(u64, u64)> = (0..500).map(|i| (i * 7919 % 60_000, (i * 7919 % 60_000 + i * 31 % 900).min(60_000))).collect();
+        spans.extend([(0, 40_000), (19_999, 20_001), (15_000, 35_000), (39_000, 40_001), (45_000, 51_000), (50_000, 60_000), (5, 5), (5, 9), (5, 9)]);
+        let within = |a: u64, b: u64| a == b || b <= 40_000 || a >= 50_000;
+        check(&spans, &within);
+        assert_eq!(c.read(&[(0, "g".into(), None), (1, "h".into(), None), (2, "h".into(), Some((0, 1)))]), [Some(bytes[..9].to_vec()), None, None]);
+        // (A range whose bytes aren't as many as it says: not given, nor what needs some of it.)
+        c.with(|db| db.execute("update bytes set data = x'00' where id = (select id from ranges where start = 20000)", [])).unwrap();
+        check(&[(0, 20_000), (19_000, 21_000), (20_000, 20_010), (50_000, 50_010)], &|a, b| b <= 20_000 || a >= 50_000);
+        drop(c);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
 }
