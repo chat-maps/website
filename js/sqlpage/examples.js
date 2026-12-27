@@ -133,11 +133,9 @@ group by s.osm order by homes desc`,
     label: "playgrounds within 200 m of the Iron Horse Trail",
     caption: "`dwithin()` measures to a line's nearest point, so a playground counts wherever it is along the trail, not only near its middle.",
     shows: "map",
-    sql: `with trail as (select shape from pois where osm = 'r9483390')
-select 'Iron Horse Trail' as layer, null as name, shape from trail
-union all
-select 'playgrounds', c.name, c.shape
-from pois c, trail t
+    sql: `with layer_trail as (select shape from pois where osm = 'r9483390')
+select 'playgrounds' as layer, c.name, c.shape
+from pois c, layer_trail t
 where c.tags ->> 'leisure' = 'playground' and within(c.geom, 'Kitchener')
   and dwithin(c.geom, t.shape, 200)`,
   },
@@ -564,27 +562,22 @@ from n order by name`,
   },
   {
     label: "Waterloo's parks, their nearest bus stops, and the routes that stop there",
-    caption: "Each step a `with`: the parks, each one's nearest stop, then the routes those stops are on. A line from each park to its stop is made with `json_object`: any GeoJSON a query makes can be drawn.",
+    caption: "Each step a `with`: the parks, each one's nearest stop, then the routes those stops are on. Each is drawn, as its name starts with `layer_`. A line from each park to its stop is made with `json_object`: any GeoJSON a query makes can be drawn.",
     shows: "map",
-    sql: `with park as (
+    sql: `with layer_parks as (
   select osm, name, lon, lat, geom, shape from pois
   where tags ->> 'leisure' = 'park' and name is not null and within(geom, 'Waterloo, Ontario')
-), stop as (
+), layer_nearest_stops as (
   select p.name as park, p.lon as plon, p.lat as plat, s.osm, s.name, s.lon, s.lat, s.geom
-  from park p, nearest('highway=bus_stop', p.geom) s
-), route as (
+  from layer_parks p, nearest('highway=bus_stop', p.geom) s
+), layer_bus_routes as (
   select distinct r.osm, json_extract(r.tags, '$.ref') as ref, r.shape
-  from (select distinct osm from stop) s, pois r, json_each(r.members) m
+  from (select distinct osm from layer_nearest_stops) s, pois r, json_each(r.members) m
   where r.tags ->> 'route' = 'bus' and within(r.geom, 'Region of Waterloo') and m.value ->> 'osm' = s.osm
 )
-select name, 'parks' as layer, shape from park
-union all
-select distinct name, 'nearest stops', geom from stop
-union all
-select park || ' to ' || name, 'park to stop',
-  json_object('type', 'LineString', 'coordinates', json_array(json_array(plon, plat), json_array(lon, lat))) from stop
-union all
-select 'Route ' || ref, 'bus routes', shape from route`,
+select park, name as stop, 'park to stop' as layer,
+  json_object('type', 'LineString', 'coordinates', json_array(json_array(plon, plat), json_array(lon, lat))) as shape
+from layer_nearest_stops`,
   },
   {
     label: "cafés in each of Kitchener's neighbourhoods, as bubbles",
@@ -631,16 +624,14 @@ from n order by per_km2 desc`,
     label: "Kitchener's libraries, 1 km around each, and the schools inside",
     caption: "`outline(around(geom, 1000))` draws the circle that `within()` reads.",
     shows: "map",
-    sql: `with lib as (
+    sql: `with layer_libraries as (
   select name, geom from pois where tags ->> 'amenity' = 'library' and within(geom, 'Kitchener')
+), layer_1_km_around as (
+  select name, outline(around(geom, 1000)) as shape from layer_libraries
 )
-select name, '1 km around' as layer, outline(around(geom, 1000)) as shape from lib
-union all
-select distinct s.name, 'schools within 1 km', s.geom
-from lib l, pois s
-where s.tags ->> 'amenity' = 'school' and within(s.geom, around(l.geom, 1000))
-union all
-select name, 'libraries', geom from lib`,
+select distinct 'schools' as layer, s.name, s.geom
+from layer_libraries l, pois s
+where s.tags ->> 'amenity' = 'school' and within(s.geom, around(l.geom, 1000))`,
   },
   {
     label: "Waterloo homes, coloured by how far they are from a bus stop",
