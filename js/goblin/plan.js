@@ -12,9 +12,10 @@ export async function planned(goblin, bbox, filter) {
 }
 
 /** The same, and where its bytes go: { bytes, themes: { theme: bytes of its chunks } }
- *  (poi's pieces as poi; besides them, the heads or columns, and the copy's blocks). */
-export async function plannedBy(goblin, bbox, filter) {
-  const { bytes, themes = {}, stats } = await goblin.query({ bbox, filter: makeFilter(filter), ...hintsOf(filter), plan: true });
+ *  (poi's pieces as poi; besides them, the heads or columns, and the copy's blocks).
+ *  opts: the query's own (coarseShapes, minArea). */
+export async function plannedBy(goblin, bbox, filter, opts = {}) {
+  const { bytes, themes = {}, stats } = await goblin.query({ bbox, filter: makeFilter(filter), ...hintsOf(filter), ...opts, plan: true });
   return { bytes: bytes + stats.bytes, themes };
 }
 

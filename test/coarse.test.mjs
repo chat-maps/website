@@ -23,6 +23,12 @@ test("coarse: the coarse ones in a box, coarser than a pixel", () => {
   assert.deepEqual(coarseIn(fs, null, 400), [], "not finer than a pixel");
 });
 
+test("coarse: not one small enough to be a dot", () => {
+  const small = { ...lake(), properties: { ...lake().properties, "@size": "10000" } }; // (100 m across)
+  assert.deepEqual(coarseIn([small], null, 200), []);
+  assert.deepEqual(coarseIn([small], null, 10), ["way/9"]);
+});
+
 test("coarse: measured from @size, then its shape's", () => {
   const fc = { features: [lake(), pond()] };
   measure(fc);

@@ -297,7 +297,7 @@ mod blocker_tests {
         for l in [line("park", 5, 0), line("park", 5, 1), line("park", 6, 1), line("garden", 5, 1), far] {
             b.add(l);
         }
-        let lists = b.cur.values().chain(b.lists.iter());
+        let lists = b.cur.values().chain(b.lists.iter().map(|(l, _)| l));
         let mut got: Vec<(String, u32)> = lists.flat_map(|l| l.iter().map(|x| (x.kind.clone(), x.tile * 100 + crate::recbin::type_and_id(&x.rec).1 as u32))).collect();
         got.sort();
         assert_eq!(got, vec![("garden".to_string(), 105), ("park".to_string(), 5), ("park".to_string(), 106), ("park".to_string(), 207)]);
@@ -307,19 +307,20 @@ mod blocker_tests {
     #[test]
     fn small_areas_apart() {
         let o = Opts { block: 100.0, cell_bits: 8, split_m2: 10000.0, dir: 0.0, root: 0, top: 0, cap: 0, cap_block: 0 };
-        let lists = |small: f64| {
+        let lists = |small_most: f64| {
             let mut b = Blocker { o: &o, keys: None, tags: false, cur: FxHashMap::default(), lists: Vec::new(), seen: FxHashMap::default() };
             for id in 0..500u64 {
                 let mut rec = vec![1];
                 crate::recbin::uv(&mut rec, id);
                 rec.extend_from_slice(&[0, 0, 0]);
-                let most = if id % 5 == 0 { 50001.0 } else { small };
+                let most = if id % 5 == 0 { 50001.0 } else { small_most };
                 b.add(Line { kind: "water".into(), m: 77 + id, tile: 0, n: 0, bx: [0.0; 4], big: Vec::new(), weight: rec.len() as u32, most, pop: 0.0, long: 0.0, rec });
             }
             for l in std::mem::take(&mut b.cur).into_values() {
                 b.cut(l);
             }
-            b.lists
+            assert!(b.lists.iter().all(|(l, small)| !small || l.iter().all(|x| x.most == small_most)));
+            b.lists.into_iter().map(|(l, _)| l).collect::<Vec<_>>()
         };
         let mixed = |ls: &[Vec<Line>]| ls.iter().filter(|l| l.iter().any(|x| x.most > 2e4) && l.iter().any(|x| x.most < 2e4)).count();
         let (ponds, points) = (lists(500.0), lists(1.0));
@@ -889,6 +890,8 @@ struct Ref<'a> {
     /// The longest line_length() of its pois can be (#1267), as area_code has it, written at [12].
     /// None: a cut of a build that doesn't say.
     long: Option<u32>,
+    /// Whether all it has are small areas (SPLIT_M2, #1242), written as 1 at [13].
+    small: bool,
     /// A block's coarse twin (#1197): where (from the same base as at) and its bytes, written
     /// at [11] as [at, bytes]; bytes 0, none. (A kind's twins are after all its blocks, so a
     /// query reading them reads no block between, as a run of reads at most GAP apart would.)
@@ -944,6 +947,9 @@ fn ref_json(out: &mut String, r: &Ref, written: bool, rest: bool) {
                 out.push_str(if pop { ",null" } else { ",null,null" });
             }
             out.push_str(&format!(",{l}"));
+            if r.small {
+                out.push_str(",1");
+            }
         }
     }
     out.push(']');
@@ -956,7 +962,7 @@ fn tops_json(kj: &mut String, top: &[Ref]) {
         if i > 0 {
             kj.push(',');
         }
-        ref_json(kj, &Ref { coarse: (0, 0), ..r.clone() }, true, true);
+        ref_json(kj, &Ref { coarse: (0, 0), small: false, ..r.clone() }, true, true);
     }
     kj.push_str("]}");
 }
@@ -1016,7 +1022,7 @@ impl<'a> Piece<'a> {
         let most = list.iter().map(|r| r.most).max().unwrap();
         let pop = list.iter().map(|r| r.pop).max().unwrap();
         let long = list.iter().map(|r| r.long).collect::<Option<Vec<_>>>().and_then(|l| l.into_iter().max());
-        Piece { bytes, r: Ref { bx: box_of(list.iter().map(|r| &r.bx)), at: 0, len, sum, level, big: &[], base, names, most, pop, long, coarse: (0, 0) } }
+        Piece { bytes, r: Ref { bx: box_of(list.iter().map(|r| &r.bx)), at: 0, len, sum, level, big: &[], base, names, most, pop, long, small: list.iter().all(|r| r.small), coarse: (0, 0) } }
     }
 }
 impl<'r, W: FnMut(&[u8]) -> u64> Tree<'_, 'r, W> {
@@ -1155,6 +1161,7 @@ struct Done {
     most: u32,
     pop: u32,
     long: u32,
+    small: bool,
     sum_at: u64,
     sum_len: u32,
     /// Its metadata's frame in metas.tmp (with EDITS), its records, and their newest and oldest
@@ -1354,6 +1361,8 @@ struct Made {
     pop: u32,
     /// The longest any's line_length() can be, as an area code (#1267).
     long: u32,
+    /// Small areas alone (Blocker cut).
+    small: bool,
     /// Its records' tags, (key, value, records), of those whose first kind is its own (the
     /// tag index's, #730: tagindex.rs).
     tags: Vec<(String, u32, u32)>,
@@ -1368,7 +1377,8 @@ struct Blocker<'a> {
     keys: Option<&'a HashSet<String>>,
     tags: bool,
     cur: FxHashMap<String, Vec<Line>>,
-    lists: Vec<Vec<Line>>,
+    /// Its blocks' records, and whether they're small areas alone.
+    lists: Vec<(Vec<Line>, bool)>,
     /// Each kind's records so far in its cell (CELL_BITS), by type and ID: a record in
     /// several tiles comes from each (its copies whole, the same box: the same cell), and is
     /// kept once. (Before: 1.2% of Ontario's records twice or more, 3.4% of their bytes,
@@ -1418,13 +1428,13 @@ impl Blocker<'_> {
         }
         if few >= 2.0 * block && few >= all / 2.0 {
             let (a, b): (Vec<Line>, Vec<Line>) = list.into_iter().partition(|x| !small(x));
-            self.blocks_of(a);
-            self.blocks_of(b);
+            self.blocks_of(a, false);
+            self.blocks_of(b, true);
         } else {
-            self.blocks_of(list);
+            self.blocks_of(list, false);
         }
     }
-    fn blocks_of(&mut self, all: Vec<Line>) {
+    fn blocks_of(&mut self, all: Vec<Line>, small: bool) {
         let block = self.o.block;
         let (mut list, mut w) = (Vec::new(), 0.0);
         for x in all {
@@ -1434,12 +1444,12 @@ impl Blocker<'_> {
             let ends = w >= 0.75 * block && (xxhash_rust::xxh32::xxh32(&x.rec, 0) as u64) * ((block / 4.0) as u64) < (x.rec.len() as u64) << 32;
             list.push(x);
             if w >= 2.0 * block || ends {
-                self.lists.push(std::mem::take(&mut list));
+                self.lists.push((std::mem::take(&mut list), small));
                 w = 0.0;
             }
         }
         if !list.is_empty() {
-            self.lists.push(list);
+            self.lists.push((list, small));
         }
     }
     /// Its blocks, encoded on all cores (a big cell's too).
@@ -1454,11 +1464,11 @@ impl Blocker<'_> {
         let bits = self.o.cell_bits;
         let cell_of = |list: &Vec<Line>| list[0].m / 4u64.pow(16 - bits);
         let mut ends: FxHashMap<u64, FxHashSet<(u64, u64)>> = FxHashMap::default();
-        for (c, e) in self.lists.par_iter().map(|list| (cell_of(list), line_ends(&records_of(list)))).collect::<Vec<_>>() {
+        for (c, e) in self.lists.par_iter().map(|(list, _)| (cell_of(list), line_ends(&records_of(list)))).collect::<Vec<_>>() {
             ends.entry(c).or_default().extend(e);
         }
         let water = WATER_ENDS.get().unwrap_or(&NO_ENDS);
-        self.lists.into_par_iter().map(|list| { let e = &ends[&cell_of(&list)]; made(list, keys, cap, tags, e, water) }).collect()
+        self.lists.into_par_iter().map(|(list, small)| { let e = &ends[&cell_of(&list)]; made(list, small, keys, cap, tags, e, water) }).collect()
     }
 }
 /// A block's tags for the tag index: (key, value's hash, records) each. Of its records'
@@ -1539,7 +1549,7 @@ fn twin_lines(g: &Geom) -> Vec<&Vec<crate::geometry::Pt>> {
         _ => Vec::new(),
     }
 }
-fn made(list: Vec<Line>, keys: Option<&HashSet<String>>, cap_block: usize, tags: bool, ends: &FxHashSet<(u64, u64)>, water: &crate::lossy::Ends) -> Made {
+fn made(list: Vec<Line>, small: bool, keys: Option<&HashSet<String>>, cap_block: usize, tags: bool, ends: &FxHashSet<(u64, u64)>, water: &crate::lossy::Ends) -> Made {
     let bx = box_of(list.iter().map(|x| &x.bx));
     let mut big: Vec<Value> = list.iter().flat_map(|x| x.big.iter().cloned()).collect();
     outline_steps(&mut big);
@@ -1554,7 +1564,8 @@ fn made(list: Vec<Line>, keys: Option<&HashSet<String>>, cap_block: usize, tags:
     // (Whole tag sets, #738: key sets were smaller for a quarter of the blocks, by little.)
     let bytes = crate::pack::pack_with(&encode(&refs), crate::dicts::of("kinds"));
     // (Its twin with coarse lines, where that's worth reading in its place: a quarter smaller.)
-    let coarse = coarse_twin(&recs, crate::themed::coarse_tol(), ends, water)
+    // (Not one of small areas alone: a map reads those zoomed in, whole.)
+    let coarse = (!small).then(|| coarse_twin(&recs, crate::themed::coarse_tol(), ends, water)).flatten()
         .map(|c| crate::pack::pack_with(&encode(&c.iter().collect::<Vec<_>>()), crate::dicts::of("kinds")))
         .filter(|c| c.len() * 4 <= bytes.len() * 3)
         .unwrap_or_default();
@@ -1572,7 +1583,7 @@ fn made(list: Vec<Line>, keys: Option<&HashSet<String>>, cap_block: usize, tags:
         }
         _ => None,
     };
-    Made { kind, bx, big, bytes, coarse, sum, most, pop, long, tags, meta, count: recs.len() as u32, meta_counts }
+    Made { kind, bx, big, bytes, coarse, sum, most, pop, long, small, tags, meta, count: recs.len() as u32, meta_counts }
 }
 
 /// A block's records with coarse lines (#1197), for a map zoomed out to read in its place, as
@@ -2092,7 +2103,7 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
                             mf.write_all(frame).unwrap();
                             let mc = &mut *meta_counts;
                             (mc.records, mc.known, mc.exact) = (mc.records + m.meta_counts.records, mc.known + m.meta_counts.known, mc.exact + m.meta_counts.exact);
-                            let d = Done { at, len: m.bytes.len() as u64, coarse: m.coarse.len() as u64, most: m.most, pop: m.pop, long: m.long, sum_at, sum_len: m.sum.len() as u32, meta_at, meta_len: frame.len() as u32, count: m.count, newest, oldest };
+                            let d = Done { at, len: m.bytes.len() as u64, coarse: m.coarse.len() as u64, most: m.most, pop: m.pop, long: m.long, small: m.small, sum_at, sum_len: m.sum.len() as u32, meta_at, meta_len: frame.len() as u32, count: m.count, newest, oldest };
                             meta_at += frame.len() as u64;
                             at += (m.bytes.len() + m.coarse.len()) as u64;
                             sum_at += m.sum.len() as u64;
@@ -2168,7 +2179,7 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
         let twin_ats: Vec<u64> = done[k].iter().map(|d| { let a = at; at += d.coarse; a }).collect();
         let get = |i: usize| {
             let ((bx, big), d) = (&kind.blocks[i], &done[k][i]);
-            Ref { bx: *bx, at: ats[i], len: d.len, sum: summary(d), level: 0, big, base: None, names: None, most: d.most, pop: d.pop, long: Some(d.long), coarse: (twin_ats[i], d.coarse) }
+            Ref { bx: *bx, at: ats[i], len: d.len, sum: summary(d), level: 0, big, base: None, names: None, most: d.most, pop: d.pop, long: Some(d.long), small: d.small, coarse: (twin_ats[i], d.coarse) }
         };
         let mut dirs: Vec<Vec<u8>> = Vec::new();
         let mut dir_at = 0u64;
@@ -2230,7 +2241,7 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
         };
         let full = |r: &CutRow| {
             let ((bx, big), d) = block(r);
-            Ref { bx: *bx, at: r.at, len: d.len, sum: summary(d), level: 0, big, base: Some((0, 0)), names: Some((r.kind, r.kind)), most: d.most, pop: d.pop, long: Some(d.long), coarse: (r.twin, d.coarse) }
+            Ref { bx: *bx, at: r.at, len: d.len, sum: summary(d), level: 0, big, base: Some((0, 0)), names: Some((r.kind, r.kind)), most: d.most, pop: d.pop, long: Some(d.long), small: d.small, coarse: (r.twin, d.coarse) }
         };
         let m = write_cut(dir, env_or("PART_MAX", 8e6) as usize, cut_rows, |r| block(r).0.0, full);
         p.done();
@@ -2312,6 +2323,9 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
     p.done();
     println!("tags: {n} keys, {} blocks, {size:.2} MB in {} parts", tag_blocks.len(), parts.len());
     entry.insert("tags".into(), Value::Object(m));
+    if o.split_m2 > 0.0 {
+        entry.insert("split".into(), serde_json::json!(o.split_m2));
+    }
     ix.insert("kinds".into(), Value::Object(entry));
     let mut s = String::new();
     js_json(&mut s, &index);
@@ -2541,6 +2555,7 @@ pub fn cut_run(dir: &str) {
             most: e.get(9).and_then(|v| v.as_u64()).unwrap_or(0) as u32,
             pop: e.get(10).and_then(|v| v.as_u64()).unwrap_or(0) as u32,
             long: e.get(12).and_then(|v| v.as_u64()).map(|l| l as u32),
+            small: e.get(13).and_then(|v| v.as_u64()) == Some(1),
             // (Its coarse twin, #1197: [at, bytes], where the cut copied it, as the build had it.)
             coarse: e.get(11).and_then(|v| Some((v[0].as_u64()?, v[1].as_u64()?))).unwrap_or((0, 0)),
         });
