@@ -33,7 +33,8 @@ export const TOWN_FIELDS = ["name", "place", "x", "y", "region", "country"];
 // NAME_TAGS its name is from (its place in the list), and its thing ("w" and its OSM id in
 // base 36: osmOf). Only the names table's: pins' tables haven't them.
 export const ID_FIELDS = ["tag", "osm"];
-export const NAME_TAGS = ["name", "alt_name", "loc_name", "short_name", "official_name", "old_name", "brand"];
+// (And an airport's codes, #1325: goblin-rs names CODES.)
+export const NAME_TAGS = ["name", "alt_name", "loc_name", "short_name", "official_name", "old_name", "brand", "iata", "icao", "faa"];
 /** A names row's osm field as pois writes an id ("w1a2b" to "w2034991"); null for none. */
 export const osmOf = (v) => (v ? `${v[0]}${parseInt(v.slice(1), 36)}` : null);
 export const STREET_FIELDS = ["street", "town", "numbers"];

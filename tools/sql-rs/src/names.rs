@@ -15,7 +15,7 @@ use std::sync::{Arc, Mutex};
 use unicode_normalization::UnicodeNormalization;
 
 /// (names.js NAME_TAGS.)
-pub const NAME_TAGS: [&str; 7] = ["name", "alt_name", "loc_name", "short_name", "official_name", "old_name", "brand"];
+pub const NAME_TAGS: [&str; 10] = ["name", "alt_name", "loc_name", "short_name", "official_name", "old_name", "brand", "iata", "icao", "faa"];
 /// The zoom of the address tables' cells (names.js LOCAL_ZOOM).
 pub const ZOOM: u32 = 10;
 /// The most characters of blocks kept decoded: a join's inner reads are of the same few.
