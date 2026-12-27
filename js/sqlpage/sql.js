@@ -183,8 +183,8 @@ function start() {
     map.addLayer({ id: "rows-line", type: "line", source: "rows", filter: ["any", area, line], paint: { "line-color": color, "line-width": size(2), "line-opacity": ["case", area, 1, op(1)] } });
     // (A big result's points as their density when zoomed out: density() says from where.)
     map.addLayer({ id: "rows-heat", type: "heatmap", source: "rows", filter: point, layout: { visibility: "none" }, paint: { "heatmap-color": ["interpolate", ["linear"], ["heatmap-density"], 0, "rgba(37,99,235,0)", 0.08, "rgba(147,197,253,0.55)", 0.3, "rgba(96,165,250,0.8)", 0.6, "#2563eb", 1, "#1e3a8a"] } });
-    // (A line or area too small to see at this zoom: a dot too, tiny.js.)
-    map.addLayer({ id: "rows-dot", type: "circle", source: "dots", filter: ["<", ["zoom"], ["get", "_z"]], paint: { "circle-radius": 4, "circle-color": color, "circle-opacity": op(1), "circle-stroke-color": "#fff", "circle-stroke-width": 1.5, "circle-stroke-opacity": op(1) } });
+    // (A line or area too small to see at this zoom: a dot too, tiny.js, as a point is drawn.)
+    map.addLayer({ id: "rows-dot", type: "circle", source: "dots", filter: ["<", ["zoom"], ["get", "_z"]], paint: { "circle-radius": size(6), "circle-color": color, "circle-opacity": op(1), "circle-stroke-color": "#fff", "circle-stroke-width": 2, "circle-stroke-opacity": op(1) } });
     map.addLayer({ id: "rows", type: "circle", source: "rows", filter: point, paint: { "circle-radius": size(6), "circle-color": color, "circle-opacity": op(1), "circle-stroke-color": "#fff", "circle-stroke-width": 2, "circle-stroke-opacity": op(1) } });
     map.addLayer({ id: "rows-label", type: "symbol", source: "rows", filter: ["has", "_text"], layout: { "text-field": ["get", "_text"], "text-font": ["Noto Sans Regular"], "text-size": 12, "text-offset": ["case", point, ["literal", [0, 1.2]], ["literal", [0, 0]]], "text-anchor": ["case", point, "top", "center"], "text-max-width": 10 }, paint: { "text-color": "#111827", "text-halo-color": "#fff", "text-halo-width": 1.5 } });
     // The row under the pointer in the table: its shape, picked out over the rest. (A source of
