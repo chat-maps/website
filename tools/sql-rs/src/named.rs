@@ -286,6 +286,9 @@ impl crate::vtab::Table for Which {
     fn takes(self, op: c_int) -> bool {
         op == WITHIN
     }
+    fn folds(self) -> bool {
+        true
+    }
 
     /// a the first column's =, A its like, b and B the second's, w within, and Bounds'.
     unsafe fn plan(self, _: &'static Engine, info: *mut ffi::sqlite3_index_info) -> String {
@@ -303,8 +306,10 @@ impl crate::vtab::Table for Which {
                 let (l, ours) = match (c.iColumn, usize::try_from(c.iColumn).ok().and_then(|k| self.cols().get(k))) {
                     (0, _) if op == EQ && !likes && !plan.contains('a') => ('a', false),
                     (1, _) if op == EQ && !likes && !plan.contains('b') => ('b', false),
-                    (0, _) if op == LIKE && likes && self != Addresses && !plan.contains(['a', 'A']) => ('A', true),
-                    (1, _) if op == LIKE && likes && !plan.contains(['b', 'B']) => ('B', true),
+                    // (A like's start is the index's to find; the whole of it, like_fn's to check, its
+                    // pattern a column's too: SQLite leaves an omitted one to us, #1297.)
+                    (0, _) if op == LIKE && likes && self != Addresses && !plan.contains(['a', 'A']) => ('A', false),
+                    (1, _) if op == LIKE && likes && !plan.contains(['b', 'B']) => ('B', false),
                     (_, Some(Geom)) if op == WITHIN && !likes => ('w', true),
                     (_, Some(Lon)) if up && !likes => ('x', false),
                     (_, Some(Lon)) if down && !likes => ('X', false),
@@ -409,5 +414,60 @@ impl crate::vtab::Table for Which {
             Geom => result_text(ctx, &crate::table::point_json(r.x, r.y)),
         }
         Ok(())
+    }
+}
+
+/// Text as like compares it on these tables: lowercase, accents gone (NFKD's marks), so 'rhone'
+/// is 'Rhône' (#1297). (Punctuation kept: the index's own key also drops it, norm.)
+fn folded(s: &str) -> Vec<char> {
+    use unicode_normalization::UnicodeNormalization;
+    if s.is_ascii() {
+        return s.chars().map(|c| c.to_ascii_lowercase()).collect();
+    }
+    s.nfkd().filter(|&c| !(c >= '\u{300}' && crate::classes::is_in(c, &crate::classes::MARK))).flat_map(char::to_lowercase).collect()
+}
+/// Whether a name matches a like's pattern: % any run, _ any one character, as SQLite's,
+/// but folded.
+fn like_folded(pattern: &str, s: &str) -> bool {
+    let (p, s) = (folded(pattern), folded(s));
+    // (The last % seen, and where in s it was: on a mismatch, it takes one more.)
+    let (mut i, mut j, mut star): (usize, usize, Option<(usize, usize)>) = (0, 0, None);
+    while j < s.len() {
+        if i < p.len() && (p[i] == '_' || p[i] == s[j]) {
+            i += 1;
+            j += 1;
+        } else if i < p.len() && p[i] == '%' {
+            star = Some((i, j));
+            i += 1;
+        } else if let Some((si, sj)) = star {
+            i = si + 1;
+            j = sj + 1;
+            star = Some((si, sj + 1));
+        } else {
+            return false;
+        }
+    }
+    p[i..].iter().all(|&c| c == '%')
+}
+/// like(pattern, name), on the names tables' columns: like_folded.
+pub unsafe extern "C" fn like_fn(ctx: Ctx, _: c_int, argv: *mut Value) {
+    match (text(*argv), text(*argv.add(1))) {
+        (Some(p), Some(s)) => ffi::sqlite3_result_int(ctx, like_folded(&p, &s) as c_int),
+        _ => ffi::sqlite3_result_null(ctx),
+    }
+}
+
+#[cfg(test)]
+mod like_tests {
+    #[test]
+    fn like_ignores_case_and_accents() {
+        for (p, s, is) in [
+            ("rhone", "Rhône", true), ("Rhône", "rhone", true), ("RHONE", "Rhône", true), ("montreal", "Montréal", true),
+            ("rh%", "Rhône Avenue", true), ("%avenue", "Rhône Avenue", true), ("rh_ne", "Rhône", true), ("%ô%", "Rhone", true),
+            ("rhone", "Rhône Avenue", false), ("rhône%", "Rhin", false), ("straße", "Strasse", false), ("a%b%c", "aXbYc", true), ("a%b%c", "aXcYb", false),
+            ("", "", true), ("%", "", true), ("_", "", false), ("zürich", "Zurich", true), ("кофе", "Кофе", true),
+        ] {
+            assert_eq!(super::like_folded(p, s), is, "{p:?} like {s:?}");
+        }
     }
 }

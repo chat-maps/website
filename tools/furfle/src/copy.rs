@@ -31,8 +31,7 @@ pub fn varint(b: &mut &[u8]) -> Res<u64> {
         }
     }
 }
-// (The copy's root and pieces: packed as the build's, zstd, tools/goblin/kindspieces.mjs, #1190.
-// Read with unpack, which still takes an older build's gzip.)
+// (The copy's root and pieces: packed as the build's, zstd, tools/goblin/kindspieces.mjs, #1190.)
 fn pack(b: &[u8]) -> Vec<u8> {
     goblin_rs::pack::pack_small(b)
 }
@@ -156,6 +155,10 @@ pub fn keep(trimmer: &Trimmer, index: &Value, bigs: &Bigs, say: &(dyn Fn(&str, u
     let mut said = json!({ "version": 3, "root": "kinds.root.bin" });
     if !tags.is_null() {
         said["tags"] = tags.clone();
+    }
+    // (Its small areas are in blocks of their own, as the build's are, #1242.)
+    if !kinds["split"].is_null() {
+        said["split"] = kinds["split"].clone();
     }
     // (Its records' last edits, found among its tiles', #1263.)
     if !whole["meta"].is_null() {

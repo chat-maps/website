@@ -7,7 +7,8 @@ use crate::geometry::from_cell;
 use crate::tiles::{Area, Tag, Want};
 use crate::{host, Res};
 use serde::Deserialize;
-use serde_json::Value;
+use serde::de::{IgnoredAny, SeqAccess, Visitor};
+use serde_json::{value::RawValue, Value};
 use std::collections::HashMap;
 
 /// (All of these themes' records are in it, whatever their kinds. js/goblin/kinds.js KINDS_IN.
@@ -47,7 +48,6 @@ pub struct Ref {
     pub len: u64,
     pub level: u64,
     pub big: Value,
-    summary: Value,
     base: u64,
     dirs: u64,
     names: Option<(u64, u64)>,
@@ -81,7 +81,7 @@ impl Rd<'_> {
 impl Root {
     /// Whether every ref says the most its rows have.
     pub fn says(&self, by: By) -> bool {
-        match by { By::Area => self.said.most, By::Popularity => self.said.pop, By::Length => self.said.long }
+        match by { By::Area => self.said.most, By::Popularity => self.said.pop, By::Length => self.said.long, By::Edited => false }
     }
     pub fn read(raw: &[u8]) -> Res<Root> {
         let mut r = Rd(raw);
@@ -106,7 +106,7 @@ impl Root {
             let pop = said.pop.then(|| r.u()).transpose()?;
             let long = said.long.then(|| r.u()).transpose()?.map(|k| k as u32);
             let at = at as u64 + if level > 0 { dirs } else { base };
-            Ok(Ref { bbox: [w, s, e, n], at, len, level, big: said.big.remove(&(i as usize)).unwrap_or(Value::Null), summary: Value::Null, base, dirs, names: Some((lo as u64, last as u64)), most, pop, long })
+            Ok(Ref { bbox: [w, s, e, n], at, len, level, big: said.big.remove(&(i as usize)).unwrap_or(Value::Null), base, dirs, names: Some((lo as u64, last as u64)), most, pop, long })
         }).collect::<Res<Vec<_>>>()?;
         let mut at = 0;
         let pieces = (0..r.u()?).map(|_| { let n = r.u()?; at += n; Ok((at - n, n)) }).collect::<Res<_>>()?;
@@ -141,54 +141,133 @@ impl Root {
         let (mut refs, mut kinds) = (Vec::new(), Vec::new());
         for (i, raw) in pick.into_iter().zip(read(&want)?) {
             let (summary, names): (Value, Vec<String>) = serde_json::from_slice(&raw).map_err(|e| format!("{}: {e}", self.said.file))?;
-            let r = Ref { summary, ..self.refs[i].clone() };
+            let r = &self.refs[i];
             let lo = r.names.map_or(0, |n| n.0);
             kinds.extend((lo..).zip(&names).filter(|(_, n)| n.strip_prefix(&from).is_some_and(|v| t.fits(v))).map(|(i, _)| i));
-            refs.push(r);
+            refs.push((r, summary));
         }
         kinds.sort_unstable();
         kinds.dedup();
-        refs.retain(|r| r.may(tags, &kinds, area));
-        Ok((refs, kinds))
+        Ok((refs.into_iter().filter(|(r, s)| r.here(&kinds, area) && summed(s, tags)).map(|(r, _)| r.clone()).collect(), kinds))
     }
 }
 #[derive(Deserialize)]
 pub struct Keys {
     #[serde(default)]
-    keys: HashMap<String, serde::de::IgnoredAny>,
+    keys: HashMap<String, IgnoredAny>,
 }
 
 impl Ref {
-    /// Whether it may have a record of these kinds with all the tags, in the area.
-    fn may(&self, tags: &[Tag], kinds: &[u64], area: &Area) -> bool {
-        let named = self.names.is_none_or(|(lo, hi)| kinds.get(kinds.partition_point(|&k| k < lo)).is_some_and(|&k| k <= hi));
-        named && area.meets(&self.bbox) && tags.iter().all(|t| self.summed(t))
+    /// A block that the tag index finds: with nothing said of its rows.
+    pub fn block(((at, len), big): ((u64, u64), Value)) -> Ref {
+        Ref { bbox: [-180.0, -90.0, 180.0, 90.0], at, len, level: 0, big, base: 0, dirs: 0, names: None, most: None, long: None, pop: None }
     }
-    /// ([types, themes, { key: entries }, [[keys, entries]], the rest's entries]; an entry: [a
-    /// value, or true: others, or null: none, …].)
-    fn summed(&self, t: &Tag) -> bool {
-        let Value::Array(s) = &self.summary else { return true };
-        let (Some(own), Some(groups)) = (s.get(2), s.get(3).and_then(Value::as_array)) else { return true };
+    /// Whether it may have a record of these kinds in the area.
+    fn here(&self, kinds: &[u64], area: &Area) -> bool {
+        let named = self.names.is_none_or(|(lo, hi)| kinds.get(kinds.partition_point(|&k| k < lo)).is_some_and(|&k| k <= hi));
+        named && area.meets(&self.bbox)
+    }
+    /// The refs in its list that may have a record of these kinds with all the tags, in the area.
+    pub fn under(&self, raw: &[u8], tags: &[Tag], kinds: &[u64], area: &Area) -> Res<Vec<Ref>> {
+        let bad = |e| format!("the by-kind copy: {e}");
+        let list: Vec<Listed> = serde_json::from_slice(raw).map_err(bad)?;
+        let mut out = Vec::new();
+        for l in list {
+            let (base, dirs) = (l.base.unwrap_or(self.base), l.dirs.unwrap_or(self.dirs));
+            let at = l.at + if l.level > 0 { dirs } else { base } as i64;
+            let code = |k: Option<u64>| k.map(|k| k as u32);
+            let r = Ref { bbox: l.bbox, at: at as u64, len: l.len, level: l.level, base, dirs, names: l.names, most: code(l.most), pop: l.pop, long: code(l.long), big: Value::Null };
+            // (Its summary, most of a list, read only if it's here.)
+            if r.here(kinds, area) && (tags.is_empty() || summed(&serde_json::from_str(l.summary.get()).map_err(bad)?, tags)) {
+                out.push(Ref { big: serde_json::from_str(l.big.get()).map_err(bad)?, ..r });
+            }
+        }
+        Ok(out)
+    }
+}
+
+/// A ref as a list has it (goblin-rs kinds.rs): [bbox, at, length, summary, level, big(, base,
+/// dirBase(, names(, most(, pop(, its coarse twin(, long))))))], its summary and big not read yet.
+struct Listed<'a> {
+    bbox: [f64; 4],
+    at: i64,
+    len: u64,
+    summary: &'a RawValue,
+    level: u64,
+    big: &'a RawValue,
+    base: Option<u64>,
+    dirs: Option<u64>,
+    names: Option<(u64, u64)>,
+    most: Option<u64>,
+    pop: Option<u64>,
+    long: Option<u64>,
+}
+impl<'de: 'a, 'a> Deserialize<'de> for Listed<'a> {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        struct Seen;
+        impl<'de> Visitor<'de> for Seen {
+            type Value = Listed<'de>;
+            fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+                f.write_str("a ref")
+            }
+            fn visit_seq<A: SeqAccess<'de>>(self, mut a: A) -> Result<Listed<'de>, A::Error> {
+                fn must<'de, T: Deserialize<'de>, A: SeqAccess<'de>>(a: &mut A) -> Result<T, A::Error> {
+                    a.next_element()?.ok_or_else(|| serde::de::Error::custom("a ref cut short"))
+                }
+                // (null, or not there.)
+                fn may<'de, T: Deserialize<'de>, A: SeqAccess<'de>>(a: &mut A) -> Result<Option<T>, A::Error> {
+                    Ok(a.next_element::<Option<T>>()?.flatten())
+                }
+                let a = &mut a;
+                let mut l = Listed { bbox: must(a)?, at: must(a)?, len: must(a)?, summary: must(a)?, level: must(a)?, big: must(a)?, base: may(a)?, dirs: may(a)?, names: may(a)?, most: may(a)?, pop: may(a)?, long: None };
+                may::<IgnoredAny, _>(a)?;
+                l.long = may(a)?;
+                while a.next_element::<IgnoredAny>()?.is_some() {}
+                Ok(l)
+            }
+        }
+        d.deserialize_seq(Seen)
+    }
+}
+
+/// Whether a summary says there may be a record with all of these tags.
+/// ([types, themes, { key: entries }, [[keys, entries]], the rest's entries]; an entry: [a
+/// value, or true: others, or null: none, …].)
+fn summed(summary: &Value, tags: &[Tag]) -> bool {
+    let Value::Array(s) = summary else { return true };
+    let (Some(own), Some(groups)) = (s.get(2), s.get(3).and_then(Value::as_array)) else { return true };
+    tags.iter().all(|t| {
         let entries = own.get(&t.key).or_else(|| groups.iter().find(|g| g[0].as_array().is_some_and(|ks| ks.iter().any(|k| k == t.key.as_str()))).map(|g| &g[1])).or(s.get(4));
         entries.and_then(Value::as_array).is_some_and(|es| es.iter().any(|e| match &e[0] {
             Value::Null => false,
             Value::String(v) => t.fits(v),
             _ => true,
         }))
-    }
-    /// The refs in its list that may.
-    pub fn under(&self, raw: &[u8], tags: &[Tag], kinds: &[u64], area: &Area) -> Res<Vec<Ref>> {
-        let list: Vec<Vec<Value>> = serde_json::from_slice(raw).map_err(|e| format!("the by-kind copy: {e}"))?;
-        let read = |mut r: Vec<Value>| {
-            let n = |v: Option<&Value>| v.and_then(Value::as_u64);
-            let bbox: Vec<f64> = r.first()?.as_array()?.iter().filter_map(Value::as_f64).collect();
-            let (base, dirs) = (n(r.get(6)).unwrap_or(self.base), n(r.get(7)).unwrap_or(self.dirs));
-            let level = n(r.get(4))?;
-            let names = r.get(8).and_then(|v| Some((v.get(0)?.as_u64()?, v.get(1)?.as_u64()?)));
-            let at = r.get(1)?.as_i64()? + if level > 0 { dirs } else { base } as i64;
-            Some(Ref { bbox: bbox.try_into().ok()?, at: at as u64, len: n(r.get(2))?, level, base, dirs, names, most: n(r.get(9)).map(|k| k as u32), pop: n(r.get(10)), long: n(r.get(12)).map(|k| k as u32), summary: r[3].take(), big: r[5].take() })
-        };
-        let refs = list.into_iter().map(read).collect::<Option<Vec<_>>>().ok_or("the by-kind copy: a list this can't read")?;
-        Ok(refs.into_iter().filter(|r| r.may(tags, kinds, area)).collect())
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A list's refs, by their place, kinds and tags; what a ref needn't say, said or not.
+    #[test]
+    fn a_lists_refs_that_may() {
+        let sum = r#"[null,null,{"cuisine":[["ramen"],[null]]},[[["name","brand"],[[true]]]],[[null]]]"#;
+        let list = format!(
+            r#"[[[0,0,1,1],-5,7,{sum},0,null],[[0,0,1,1],5,8,{sum},1,{{"w1":[[1,2]]}},100,200,[3,4],9,null,[1,2],11,"more"],[[5,5,6,6],0,1,{sum},0,null],[[0,0,1,1],0,2,null,0,null,null,null,[7,8]]]"#
+        );
+        let dir = Ref { base: 1000, dirs: 2000, level: 1, ..Ref::block(((0, 0), Value::Null)) };
+        let area = Area { bbox: [0.5, 0.5, 2.0, 2.0], outline: None, ring: false };
+        let got = |tags: &[&str], kinds: &[u64]| dir.under(list.as_bytes(), &tags.iter().map(|t| Tag::parse(t)).collect::<Vec<_>>(), kinds, &area).unwrap();
+        let ats = |tags: &[&str], kinds: &[u64]| got(tags, kinds).iter().map(|r| (r.at, r.len)).collect::<Vec<_>>();
+        assert_eq!(ats(&[], &[4, 7]), [(995, 7), (205, 8), (1000, 2)]);
+        assert_eq!(ats(&[], &[5]), [(995, 7)]);
+        assert_eq!(ats(&["cuisine=ramen", "brand=x"], &[4]), [(995, 7), (205, 8)]);
+        assert!(ats(&["cuisine=pizza"], &[4]).is_empty() && ats(&["surface"], &[4]).is_empty());
+        let r = &got(&[], &[4])[1];
+        assert_eq!((r.level, r.base, r.dirs, r.names, r.most, r.pop, r.long), (1, 100, 200, Some((3, 4)), Some(9), None, Some(11)));
+        assert_eq!(r.big, serde_json::json!({"w1": [[1, 2]]}));
+        assert!(dir.under(b"[[[0,0,1,1],1]]", &[], &[], &area).is_err());
     }
 }

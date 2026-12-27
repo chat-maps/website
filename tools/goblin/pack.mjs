@@ -1,7 +1,7 @@
 // A goblin build's packed pieces in Node (#845): zstd, as goblin-rs's pack.rs. packSync for the
-// small files the tools write (#1190); unpackSync reads zstd frames, or gzip (older builds',
-// and the .gz files beside them, until #1190 drops them). The page's is js/goblin/unpack.js.
-import { gunzipSync, zstdCompressSync, zstdDecompressSync, constants } from "node:zlib";
+// small files the tools write (#1190); unpackSync reads zstd frames. The page's is
+// js/goblin/unpack.js.
+import { zstdCompressSync, zstdDecompressSync, constants } from "node:zlib";
 import { readFileSync } from "node:fs";
 import { zstdFrames, dictionaryOf } from "../../js/goblin/frames.js";
 
@@ -20,8 +20,8 @@ const noDictionary = (id) => { throw new Error(`a piece made with dictionary ${i
 export function unpackSync(bytes, dict = noDictionary) {
   const one = (f) => { const id = dictionaryOf(f); return zstdDecompressSync(f, id ? { dictionary: dict(id) } : {}); };
   const zstd = bytes.length >= 4 && bytes[0] === 0x28 && bytes[1] === 0xb5 && bytes[2] === 0x2f && bytes[3] === 0xfd;
+  if (!zstd) throw new Error("not zstd (a build from before #845?)");
   // (Node's reads one frame: each, #930.)
-  if (!zstd) return gunzipSync(bytes);
   const frames = zstdFrames(bytes);
   return frames.length === 1 ? one(bytes) : Buffer.concat(frames.map(one));
 }

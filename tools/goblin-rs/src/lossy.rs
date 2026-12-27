@@ -34,6 +34,8 @@ pub fn end_key(p: &Pt) -> u64 {
     ((y >> Z12) << 12 | x >> Z12) << (2 * Z12) | (y & ((1 << Z12) - 1)) << Z12 | x & ((1 << Z12) - 1)
 }
 
+const ENDS_MAGIC: &[u8] = b"goblin-ends-1\n";
+
 /// Points, by their cells (end_key), in 4 bytes each: by zoom-12 tile (dir: each tile with any,
 /// and where its first is), then each one's place in its tile, two to a u64.
 #[derive(Default)]
@@ -71,6 +73,50 @@ impl Ends {
     }
     pub fn len(&self) -> usize {
         self.n
+    }
+    /// As a file, for the sidecar's GOB (guid): its magic, guid, count, directory and places.
+    pub fn write(&self, path: &str, guid: &str) -> std::io::Result<()> {
+        let mut b: Vec<u8> = ENDS_MAGIC.to_vec();
+        b.extend((guid.len() as u32).to_le_bytes());
+        b.extend(guid.as_bytes());
+        b.extend((self.n as u64).to_le_bytes());
+        b.extend((self.dir.len() as u64).to_le_bytes());
+        for &(t, at) in &self.dir {
+            b.extend(t.to_le_bytes());
+            b.extend(at.to_le_bytes());
+        }
+        for p in &self.places {
+            b.extend(p.to_le_bytes());
+        }
+        // (Whole or not at all.)
+        let part = format!("{path}.{}", std::process::id());
+        std::fs::write(&part, b)?;
+        std::fs::rename(part, path)
+    }
+    /// One write wrote, if it's there and of this guid's GOB.
+    pub fn read(path: &str, guid: &str) -> Option<Ends> {
+        let b = std::fs::read(path).ok()?;
+        let mut at = 0usize;
+        let mut take = |n: usize| -> Option<&[u8]> { let s = b.get(at..at + n)?; at += n; Some(s) };
+        if take(ENDS_MAGIC.len())? != ENDS_MAGIC {
+            return None;
+        }
+        let g = u32::from_le_bytes(take(4)?.try_into().ok()?) as usize;
+        if take(g)? != guid.as_bytes() {
+            return None;
+        }
+        let n = u64::from_le_bytes(take(8)?.try_into().ok()?) as usize;
+        let d = u64::from_le_bytes(take(8)?.try_into().ok()?) as usize;
+        let mut dir = Vec::with_capacity(d);
+        for _ in 0..d {
+            let e = take(8)?;
+            dir.push((u32::from_le_bytes(e[..4].try_into().ok()?), u32::from_le_bytes(e[4..].try_into().ok()?)));
+        }
+        let mut places: Vec<u64> = Vec::with_capacity(n.div_ceil(2));
+        for _ in 0..n.div_ceil(2) {
+            places.push(u64::from_le_bytes(take(8)?.try_into().ok()?));
+        }
+        Some(Ends { places, dir, n })
     }
     /// Its memory, in bytes.
     pub fn bytes(&self) -> usize {
@@ -343,6 +389,14 @@ mod ends_tests {
             assert_eq!(ends.contains(p), keys.binary_search(&end_key(p)).is_ok(), "{p:?}");
         }
         assert!(!Ends::default().contains(&[0.0, 0.0]));
+        // (As a file, and back: for its GOB alone.)
+        let path = format!("{}/ends-test-{}.bin", std::env::temp_dir().display(), std::process::id());
+        ends.write(&path, "abc").unwrap();
+        let back = Ends::read(&path, "abc").expect("read back");
+        assert_eq!((back.len(), back.places.clone(), back.dir.clone()), (ends.len(), ends.places.clone(), ends.dir.clone()));
+        assert!(back.bytes() <= ends.bytes(), "{} bytes, not {}", back.bytes(), ends.bytes());
+        assert!(Ends::read(&path, "abd").is_none(), "another GOB's");
+        std::fs::remove_file(&path).unwrap();
     }
 }
 
@@ -402,5 +456,9 @@ mod overview_tests {
         assert!(points(&Overview { tol: 0.0026, min: 0.0, joints: true, ends: &ends }).contains(&at), "kept");
         assert!(!points(&Overview { tol: 0.0026, min: 0.0, joints: true, ends: &super::Ends::default() }).contains(&at), "simplified away without it");
         assert!(!points(&Overview { tol: 0.0026, min: 0.0, joints: false, ends: &ends }).contains(&at), "a route's: not kept");
+        // (A huge way's outline, one line: the same.)
+        let one = Geom::LineString(line.clone());
+        let Some(Geom::LineString(l)) = overview(&one, &Overview { tol: 0.0026, min: 0.0, joints: true, ends: &ends }) else { panic!() };
+        assert!(l.contains(&at) && l.len() < 10, "{} points", l.len());
     }
 }

@@ -7,7 +7,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { gzipSync } from "node:zlib";
+import { zstdCompressSync } from "node:zlib";
 import { openGoblin } from "../js/goblin/index.js";
 import { filterFor } from "../js/shared/filters.js";
 import { tileBounds, bboxFromBox } from "../js/gob/mercator.js";
@@ -36,7 +36,7 @@ test("goblin copy: a query it holds all of, the box's tiles not listed, but for 
   const dir = mkdtempSync(join(tmpdir(), "copysure-"));
   try {
     mkdirSync(join(dir, "src/tiles"), { recursive: true });
-    for (const t of tiles) writeFileSync(join(dir, `src/tiles/${t.tip}.json.gz`), gzipSync(JSON.stringify(t.recs)));
+    for (const t of tiles) writeFileSync(join(dir, `src/tiles/${t.tip}.json.zst`), zstdCompressSync(JSON.stringify(t.recs)));
     writeFileSync(join(dir, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles: tiles.map(({ tip, zoom, bbox, recs }) => ({ tip, zoom, bbox, features: recs.length })) }));
     const out = join(dir, "out"), env = { ...process.env, JOBS: "1" };
     goblin(["themed", join(dir, "src"), out], { env, stdio: "ignore" });

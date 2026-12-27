@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { gzipSync, zstdCompressSync } from "node:zlib";
+import { zstdCompressSync } from "node:zlib";
 import { openGoblin } from "../js/goblin/index.js";
 import { zstdFrames, dictionaryOf } from "../js/goblin/frames.js";
 import { unpack } from "../js/goblin/unpack.js";
@@ -25,7 +25,7 @@ const road = (id) => { const [x, y] = at(); return { t: "w", id, tags: { highway
 function build(root, name, records, DICTS) {
   const src = join(root, "src"), out = join(root, name);
   mkdirSync(join(src, "tiles"), { recursive: true });
-  writeFileSync(join(src, "tiles/1.json.gz"), gzipSync(JSON.stringify(records)));
+  writeFileSync(join(src, "tiles/1.json.zst"), zstdCompressSync(JSON.stringify(records)));
   writeFileSync(join(src, "index.json"), JSON.stringify({ source: { guid: "g" }, tiles: [{ tip: 1, zoom: 8, bbox: box, features: records.length }] }));
   for (const args of [["themed", src, out], ["kinds", src, out], ["columns", out, out]]) goblin(args, { env: { ...process.env, JOBS: "1", DICTS }, stdio: "ignore" });
   const asked = [];

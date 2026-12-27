@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { gzipSync } from "node:zlib";
+import { zstdCompressSync } from "node:zlib";
 import { encodeTiles, decodeTiles } from "../js/goblin/tilesbin.js";
 import { labelPoint } from "../js/shared/measure.js";
 import { goblin } from "./goblin.helper.mjs";
@@ -29,7 +29,7 @@ test("goblin routes: a points' box on each block", async () => {
   const dir = mkdtempSync(join(tmpdir(), "routepoints-"));
   try {
     mkdirSync(join(dir, "src/tiles"), { recursive: true });
-    writeFileSync(join(dir, "src/tiles/1.json.gz"), gzipSync(JSON.stringify(records)));
+    writeFileSync(join(dir, "src/tiles/1.json.zst"), zstdCompressSync(JSON.stringify(records)));
     writeFileSync(join(dir, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles: [{ tip: 1, zoom: 8, bbox: box, features: records.length }] }));
     const out = join(dir, "out");
     goblin(["themed", join(dir, "src"), out], { env: { ...process.env, JOBS: "1", BLOCK: "8192" }, stdio: "ignore" });

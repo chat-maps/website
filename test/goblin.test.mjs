@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { gzipSync } from "node:zlib";
+import { zstdCompressSync } from "node:zlib";
 import { openGoblin } from "../js/goblin/index.js";
 import { encodeTile, decodeTile, stored } from "../js/goblin/codec.js";
 import { themedFetch } from "./goblin.helper.mjs";

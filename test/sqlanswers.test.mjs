@@ -382,6 +382,9 @@ test("addresses, names and crossings: kinds, two things at one address, what's m
     { t: "n", id: 9, tags: { amenity: "library", name: "Library Hotel Library Bar" }, p: [-80.5, 43.44] }, { t: "n", id: 10, tags: { amenity: "library", name: "Library Hotel Library Bar" }, p: [-80.49, 43.45] },
     { t: "n", id: 11, tags: { amenity: "cafe", name: "Tim's", old_name: "Tim Classic", alt_name: "Timothy" }, p: [-80.5, 43.445] },
     road(20, "King Street East", [-80.5, 43.4], [-80.5, 43.41]), road(21, "Weber Street East", [-80.51, 43.41], [-80.5, 43.41]), road(22, "Albert Street", [-80.51, 43.4], [-80.5, 43.4]),
+    // A river: its ways, with its relation's wikidata as a river's ways often have, and its relation (#1296).
+    ...[[-80.45, -80.44], [-80.44, -80.43]].map(([a, b], i) => ({ t: "w", id: 30 + i, tags: { waterway: "river", name: "Moon River", wikidata: "Q935811" }, g: line([a, 43.5], [b, 43.5]) })),
+    { t: "r", id: 30, tags: { type: "waterway", waterway: "river", name: "Moon River", wikidata: "Q935811" }, p: [-80.4401, 43.5], g: line([-80.45, 43.5], [-80.43, 43.5]) },
   ];
   const build = await served([{ tip: 1, zoom: 8, bbox: box, records: town }], { names: { bbox: [-80.6, 43.3, -80.3, 43.6], crossings: [[-80.5, 43.41, "King Street East", "Weber Street East"], [-80.5, 43.4, "King Street East", "Albert Street"]] } });
   const s = await openSql({ goblin: build.url, names: `${build.url}/names`, cache: 0 }), IN = "lon between -80.6 and -80.3 and lat between 43.3 and 43.6";
@@ -395,6 +398,8 @@ test("addresses, names and crossings: kinds, two things at one address, what's m
       [`select number from addresses where number like '4%' and ${IN}`, [["404;406"]]],
       [`select number from addresses where (number like '%;%' or number like '%-%') and ${IN} order by 1`, [["404;406"], ["54-56"]]],
       ["select osm from names where alias like '%library%' order by 1", [["n10"], ["n9"]]],
+      // (A river's relation, not lost to its ways: #1296.)
+      ["select osm from names where name = 'Moon River' and osm like 'r%'", [["r30"]]],
       ["select alias, alias_key from names where alias like 'tim%' order by 1", [["Tim Classic", "old_name"], ["Tim's", "name"], ["Timothy", "alt_name"]]],
       ["select a, b from crossings where a like 'king%' order by b", [["King Street East", "Albert Street"], ["King Street East", "Weber Street East"]]],
       ["select a, b from crossings where b like 'king%' order by a", [["Albert Street", "King Street East"], ["Weber Street East", "King Street East"]]],

@@ -48,6 +48,53 @@ pub fn of_copy(start: u64) -> u64 {
 const HELD: usize = 4_000_000;
 
 type Block = Arc<Vec<Option<Meta>>>;
+
+/// What a query's where says of edited (#1264): at least and at most, as text, which SQLite
+/// compares. It tests each row itself: this says which blocks may have one that passes.
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Default)]
+pub struct Dates {
+    from: Option<String>,
+    to: Option<String>,
+}
+impl Dates {
+    pub fn from(&mut self, s: String) {
+        self.from = Some(match self.from.take() { Some(was) => was.max(s), None => s });
+    }
+    pub fn to(&mut self, s: String) {
+        self.to = Some(match self.to.take() { Some(was) => was.min(s), None => s });
+    }
+    pub fn any(&self) -> bool {
+        self.from.is_some() || self.to.is_some()
+    }
+    /// (Up to its day's last second.)
+    fn may(&self, days: &Days) -> bool {
+        let last = |d: u64| format!("{}T23:59:59Z", day_text(d));
+        days.newest > 0 && self.from.as_ref().is_none_or(|f| last(days.newest) >= *f) && self.to.as_ref().is_none_or(|t| day_text(days.oldest) <= *t)
+    }
+    pub fn has(&self, m: &Meta) -> bool {
+        let t = edited::time_text(m);
+        self.from.as_ref().is_none_or(|f| t >= *f) && self.to.as_ref().is_none_or(|l| t <= *l)
+    }
+}
+/// The newest and oldest day of a block's edits, each + 1 (0: none known).
+#[derive(Clone, Copy, Debug)]
+pub struct Days {
+    newest: u64,
+    oldest: u64,
+}
+fn day_text(day: u64) -> String {
+    edited::format_time(edited::EPOCH + (day as i64 - 1) * 86400)[..10].to_string()
+}
+/// An edit as a number, in the order of its text: a day alone comes before its first second.
+pub fn rank(m: &Meta) -> f64 {
+    m.time as f64 + if m.exact { 0.5 } else { 0.0 }
+}
+impl Days {
+    /// No less than any of its edits' rank.
+    pub fn most(&self) -> f64 {
+        if self.newest == 0 { f64::NEG_INFINITY } else { (edited::EPOCH + self.newest as i64 * 86400) as f64 }
+    }
+}
 pub struct Edits {
     tiles: Option<(TileIx, i64)>,
     kinds: Option<(KindsIx, i64)>,
@@ -74,6 +121,18 @@ impl Edits {
     /// Whether the build has any.
     pub fn any(&self) -> bool {
         self.tiles.is_some() || self.kinds.is_some()
+    }
+    /// Whether it says each block of the by-kind copy's newest and oldest day.
+    pub fn says_days(&self) -> bool {
+        self.kinds.is_some()
+    }
+    /// Those of the copy's blocks that start here. (None: not listed.)
+    pub fn days(&self, host: &dyn Host, starts: &[u64]) -> Res<Vec<Option<Days>>> {
+        Ok(self.listed(host, starts)?.into_iter().map(|l| l.map(|l| Days { newest: l.newest, oldest: l.oldest })).collect())
+    }
+    /// Which of them may have a row with such a date.
+    pub fn may(&self, host: &dyn Host, starts: &[u64], dates: &Dates) -> Res<Vec<bool>> {
+        Ok(self.days(host, starts)?.iter().map(|d| d.as_ref().is_none_or(|d| dates.may(d))).collect())
     }
     /// A record's, if its block's been read (ready).
     pub fn of(&self, src: u64, n: u32) -> Option<Option<Meta>> {
@@ -140,15 +199,17 @@ impl Edits {
         Ok(out)
     }
 
-    fn copy_ready(&self, host: &dyn Host, srcs: &[u64]) -> Res<Vec<(u64, Block)>> {
-        let Some((ix, from)) = &self.kinds else { return Ok(Vec::new()) };
+    /// The copy's list's entries of the blocks that start here, their pages read.
+    fn listed(&self, host: &dyn Host, starts: &[u64]) -> Res<Vec<Option<Listed>>> {
+        let Some((ix, _)) = &self.kinds else { return Ok(vec![None; starts.len()]) };
         let top = self.top.get(|| {
             let t = edited::read_top(&zstd::decode_all(&host.read(&ix.top, 0, None)?[..]).map_err(|e| format!("{}: {e}", ix.top))?).ok_or_else(|| format!("{}: not as it should be", ix.top))?;
             let mut at = 0;
             Ok(t.into_iter().map(|(first, len)| { at += len; (first, at - len, len) }).collect())
         })?;
         let page_of = |start: u64| top.partition_point(|p| p.0 <= start).checked_sub(1);
-        let mut pages: Vec<usize> = srcs.iter().filter_map(|&s| page_of(s & !COPY)).collect();
+        let mut pages: Vec<usize> = starts.iter().filter_map(|&s| page_of(s)).collect();
+        pages.sort_unstable();
         pages.dedup();
         let missing: Vec<usize> = { let p = self.pages.lock().unwrap(); pages.iter().copied().filter(|i| !p.contains_key(i)).collect() };
         let got = host.read_all(&missing.iter().map(|&i| Want { file: ix.list.clone(), at: top[i].1, n: Some(top[i].2 as usize) }).collect::<Vec<_>>())?;
@@ -159,18 +220,17 @@ impl Edits {
                 p.insert(*i, Arc::new(page));
             }
         }
+        let p = self.pages.lock().unwrap();
+        Ok(starts.iter().map(|start| {
+            let page = p.get(&page_of(*start)?)?;
+            page.binary_search_by_key(start, |l| l.start).ok().map(|j| page[j])
+        }).collect())
+    }
+    fn copy_ready(&self, host: &dyn Host, srcs: &[u64]) -> Res<Vec<(u64, Block)>> {
+        let Some((ix, from)) = &self.kinds else { return Ok(Vec::new()) };
         // (Each block's entry; a twin's frame is its block's, read once.)
-        let mut listed: Vec<(u64, Listed)> = Vec::new();
-        {
-            let p = self.pages.lock().unwrap();
-            for &s in srcs {
-                let start = s & !COPY;
-                let Some(page) = page_of(start).and_then(|i| p.get(&i)) else { continue };
-                if let Ok(j) = page.binary_search_by_key(&start, |l| l.start) {
-                    listed.push((s, page[j]));
-                }
-            }
-        }
+        let starts: Vec<u64> = srcs.iter().map(|s| s & !COPY).collect();
+        let listed: Vec<(u64, Listed)> = srcs.iter().copied().zip(self.listed(host, &starts)?).filter_map(|(s, l)| Some((s, l?))).collect();
         let mut frames: Vec<(u64, u64)> = listed.iter().filter(|l| l.1.len > 0).map(|l| (l.1.at, l.1.len)).collect();
         frames.sort_unstable();
         frames.dedup();
@@ -182,5 +242,42 @@ impl Edits {
             let m = edited::read_frame(z, l.count, *from).ok_or_else(|| format!("{}: a block's metadata not as it should be", ix.list))?;
             Ok((s, Arc::new(m)))
         }).collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    /// Every date a where may say, against every block of a few edits: none skipped that has one.
+    #[test]
+    fn a_block_skipped_has_no_row_that_passes() {
+        let day = |t: i64| (t - edited::EPOCH) as u64 / 86400 + 1;
+        let at = edited::parse_time("2026-11-26T01:00:00Z").unwrap();
+        // (Days alone to the second they're known from, that day's too.)
+        let edit = |t: i64| if t < at { Meta { time: t - (t - edited::EPOCH) % 86400, exact: false, version: 1 } } else { Meta { time: t, exact: true, version: 1 } };
+        let times: Vec<i64> = [-900 * 86400, -40 * 86400, -86400, -3700, -1, 0, 1, 82799, 82800, 86400 * 3].map(|d| at + d).to_vec();
+        let mut said: Vec<String> = times.iter().flat_map(|&t| { let f = edited::format_time(t); [f[..4].into(), f[..7].into(), f[..10].into(), f[..13].into(), f] }).collect();
+        said.extend(["", "2026-11-26T", "2026-11-26 01:00:00", "2026-11-26T23:59:59Z", "2026-11-26T24", "3", "x"].map(String::from));
+        let (mut skipped, mut read) = (0, 0);
+        for a in &times {
+            for b in &times {
+                let (lo, hi) = (*a.min(b), *a.max(b));
+                let (days, rows) = (Days { newest: day(hi), oldest: day(lo) }, [edit(lo), edit(hi)]);
+                assert!(rows.iter().all(|m| rank(m) <= days.most()));
+                assert_eq!(rank(&rows[0]).total_cmp(&rank(&rows[1])), edited::time_text(&rows[0]).cmp(&edited::time_text(&rows[1])));
+                for s in &said {
+                    for (from, to) in [(true, false), (false, true), (true, true)] {
+                        let mut d = Dates::default();
+                        if from { d.from(s.clone()) }
+                        if to { d.to(s.clone()) }
+                        let may = d.may(&days);
+                        assert!(may || !rows.iter().any(|m| d.has(m)), "{d:?} {rows:?}");
+                        if may { read += 1 } else { skipped += 1 }
+                    }
+                }
+            }
+        }
+        assert!(skipped > 1000 && read > 1000, "{skipped} {read}");
+        assert!(!Dates { from: Some("2".into()), to: None }.may(&Days { newest: 0, oldest: 0 }), "none known: none passes");
     }
 }

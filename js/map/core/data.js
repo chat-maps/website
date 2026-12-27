@@ -182,7 +182,7 @@ async function openWithGoblin() {
     tileCount: async (bbox) => (inside(bbox) ? goblin.tileCount(bbox) : (await gob()).tileCount(bbox)),
     tileBytes: async (bbox) => (inside(bbox) ? goblin.tileBytes(bbox) : (await gob()).tileBytes(bbox)),
     queryBytes: async (bbox, filter) => (inside(bbox) ? goblin.queryBytes(bbox, filter) : (await gob()).tileBytes(bbox)),
-    queryPlan: async (bbox, filter) => (inside(bbox) ? goblin.queryPlan(bbox, filter) : { bytes: await (await gob()).tileBytes(bbox), themes: {} }),
+    queryPlan: async (bbox, filter, opts) => (inside(bbox) ? goblin.queryPlan(bbox, filter, opts) : { bytes: await (await gob()).tileBytes(bbox), themes: {} }),
     size: async (bbox, filters, over) => {
       if (inside(bbox)) return goblin.size(bbox, filters, over);
       const g = await gob(), [tiles, bytes] = await Promise.all([g.tileCount(bbox), g.tileBytes(bbox)]);
@@ -219,7 +219,7 @@ async function goblinHere() {
     tileCount: async (bbox) => (await g.tilesFor(bbox)).length,
     tileBytes: async (bbox) => g.tileBytes(bbox),
     queryBytes: async (bbox, filter) => planned(g, bbox, filter),
-    queryPlan: async (bbox, filter) => plannedBy(g, bbox, filter),
+    queryPlan: async (bbox, filter, opts) => plannedBy(g, bbox, filter, opts),
     size: async (bbox, filters, over) => sized(g, bbox, filters, over),
     query: async ({ filter, area, ...q }) => {
       const fc = await g.query({ ...q, filter: filterFor(filter), ...hintsOf(filter) });
@@ -271,7 +271,7 @@ async function goblinWorker() {
     tileCount: (bbox) => call({ op: "tileCount", bbox }),
     tileBytes: (bbox) => call({ op: "tileBytes", bbox }),
     queryBytes: (bbox, filter) => call({ op: "queryBytes", bbox, filter }),
-    queryPlan: (bbox, filter) => call({ op: "queryPlan", bbox, filter }),
+    queryPlan: (bbox, filter, opts) => call({ op: "queryPlan", bbox, filter, opts }),
     size: (bbox, filters, over) => call({ op: "size", bbox, filters, over }),
     query: ({ onProgress, signal, ...q }) => reading(call({ op: "query", q }, { onProgress, signal })),
     shapes: (refs) => reading(call({ op: "shapes", refs })),
@@ -464,17 +464,40 @@ export async function primeSize(bbox, layers, bigBytes) {
 const COARSE_OK = new Set(["within", "size", "tags", "open", "transit", "poi", "numbers", "chain"]);
 export const coarseFor = (layer) => !layer.source && !virtualKeys(layer).length && !placesLike(layer)?.shapes && pluginsFor(layer).every((p) => COARSE_OK.has(p.id));
 
+// A layer too big to load whole, of areas (France's lakes: 90% of them ponds, #1242): only
+// those of the build's `split` or more (js/goblin/index.js minArea), if that's light. The
+// others as the map is zoomed in: js/main.js smallView. (Areas by their kind: a layer of playgrounds,
+// points and small areas alike, isn't one of its biggest.)
+const AREA_KEYS = ["natural", "landuse", "water", "wetland"];
+const ofAreas = (layer) => [layer.tags || {}, ...(layer.also || [])].every((t) => AREA_KEYS.some((k) => k in t));
+async function leastFor(g, bbox, layer) {
+  const split = g.info?.goblin?.split;
+  if (!split || !g.queryPlan || !coarseFor(layer) || !ofAreas(layer)) return 0;
+  const opts = { coarseShapes: true, minArea: split };
+  return (await asked(g, `${planKey(bbox, layer)} ${split}`, () => g.queryPlan(bbox, layerQuery(layer), opts))).bytes < LIGHT_BYTES ? split : 0;
+}
+
+// What a view's small areas may read.
+const SMALL_BYTES = 5e6;
+/** Whether a box is small enough to read all of a layer's areas in, small ones too. */
+export async function smallFit(bbox, layer) {
+  const g = await getGob();
+  return !!g.queryPlan && (await planOf(g, bbox, layer)).bytes < SMALL_BYTES;
+}
+
 export async function warmLayer(layer, bbox) {
   if (layer.source) return;
   try {
-    if ((await sizeOf(bbox, layer)).tooBig) return;
-    count(await (await getGob()).warm?.({ bbox, filter: layerQuery(layer), ...(coarseFor(layer) && { coarseShapes: true }) }));
+    const { tooBig, least } = await sizeOf(bbox, layer);
+    if (tooBig) return;
+    count(await (await getGob()).warm?.({ bbox, filter: layerQuery(layer), ...(coarseFor(layer) && { coarseShapes: true }), ...(least && { minArea: least }) }));
   } catch {}
 }
 
 /** Whether a box is too large to load: { tooBig, tiles, bytes, reads }; bytes only on the
  *  goblin sidecar, every theme of the box's tiles; with a layer, not too large if its query
- *  is light (LIGHT_BYTES): reads, what its plan reads (where asked). */
+ *  is light (LIGHT_BYTES): reads, what its plan reads (where asked). least: not too large
+ *  only without its areas smaller than that, in square metres (not said: all of it, #1242). */
 export async function sizeOf(bbox, layer = null) {
   const g = await getGob();
   if (!sizes.has(g)) sizes.set(g, new Map());
@@ -487,7 +510,9 @@ export async function sizeOf(bbox, layer = null) {
       // (Its bytes and the layer's plan side by side: two round trips at once.)
       const big = tiles > MAX_TILES && GOBLIN;
       const [bytes, plan] = await Promise.all([big ? tileBytesOf(g, bbox) : undefined, big && layer && !layer.source && (g.queryPlan || g.queryBytes) ? planOf(g, bbox, layer) : undefined]);
-      return { tooBig: !(plan?.bytes < LIGHT_BYTES) && tooLarge(tiles, bytes), tiles, bytes, reads: plan?.bytes, themes: plan?.themes };
+      const tooBig = !(plan?.bytes < LIGHT_BYTES) && tooLarge(tiles, bytes);
+      const least = tooBig && plan ? await leastFor(g, bbox, layer) : 0;
+      return { tooBig: tooBig && !least, ...(least && { least }), tiles, bytes, reads: plan?.bytes, themes: plan?.themes };
     })();
     p.catch(() => known.delete(key));
     known.set(key, p);
@@ -517,7 +542,7 @@ export function readsWhy(reads, themes = {}) {
 }
 
 async function checkSize(bbox, what, layer = null) {
-  const { tooBig, tiles, bytes, reads, themes } = await sizeOf(bbox, layer);
+  const { tooBig, tiles, bytes, reads, themes, least } = await sizeOf(bbox, layer);
   // (What its query would read, where that's known: the limit that would have let it
   // through, and why it's so much, where one theme's chunks are most of it.)
   if (tooBig && reads !== undefined) throw new Error(`${what} is too large to load: ${readsWhy(reads, themes)} Zoom in, or pick a smaller place.`);
@@ -525,6 +550,7 @@ async function checkSize(bbox, what, layer = null) {
     const limit = bytes === undefined ? `the limit is ${MAX_TILES}` : `${Math.round(bytes / 1e6)} MB, the limit is ${MAX_GOBLIN_BYTES / 1e6} MB`;
     throw new Error(`${what} is too large to load (${tiles} map tiles, ${limit}). Zoom in, or pick a smaller place.`);
   }
+  return least;
 }
 
 /**
@@ -763,7 +789,7 @@ export async function fetchLayer(layer, bbox, { onProgress, signal, heightAt, ar
     // Drawn now, if more is to come: the plugins' lookups.
     if (onFirst && looksUp(layer) && !shapes && !virtualKeys(layer).length) onFirst({ ...geojson, features: geojson.features.map((f) => ({ ...f, properties: { ...f.properties } })) });
   }
-  const r = await enrichLayer(geojson.features, layer, { bbox, signal, osm, heightAt, onStep, outlineOf });
+  const r = await enrichLayer(geojson.features, layer, { bbox, signal, osm, heightAt, onStep, outlineOf, least: geojson.least });
   geojson.features = r.features;
   return { geojson, fields: r.fields, later: r.later, stats: { ...stats, ...read, ...r.stats } };
 }
@@ -791,8 +817,9 @@ export async function walkways(bbox, { signal } = {}) {
 // The layer's own features: from its plugin (js/map/plugins/: features), or the GOB.
 async function layerFeatures(layer, bbox, { onProgress, onStep, signal, heightAt, osm, addresses, area }) {
   if (!layer.source) {
-    await checkSize(bbox, "This area", layer);
-    const fc = await query({ bbox, filter: layerQuery(layer), ...(coarseFor(layer) && { coarseShapes: true }), onProgress, signal });
+    const least = await checkSize(bbox, "This area", layer);
+    const fc = await query({ bbox, filter: layerQuery(layer), ...(coarseFor(layer) && { coarseShapes: true }), ...(least && { minArea: least }), onProgress, signal });
+    if (least) fc.least = least;
     // Building relations as their outlines, not their members' lines (js/map/core/buildingrels.js).
     fc.features = buildingOutlines(fc.features);
     return fc;
@@ -848,7 +875,7 @@ export const bytesFor = async (bbox) => tileBytesOf(await getGob(), bbox);
 export async function isLight(bbox, layer) {
   if (layer.source) return true;
   const g = await getGob();
-  return !!(g.queryPlan || g.queryBytes) && (await planOf(g, bbox, layer)).bytes < LIGHT_BYTES;
+  return !!(g.queryPlan || g.queryBytes) && ((await planOf(g, bbox, layer)).bytes < LIGHT_BYTES || !!(await leastFor(g, bbox, layer)));
 }
 
 /** How many bytes reading these layers in a box takes (their queries' plans), or null where

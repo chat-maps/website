@@ -8,7 +8,8 @@
 //   name          what it is, for people
 //   appliesTo(layer)          whether it adds facts to this layer
 //   fields        what it adds, described once (below), or (ctx) => that
-//   enrich(features, ctx)     adds the facts; may return { stats, later }:
+//   enrich(features, ctx)     adds the facts (ctx.least: only the layer's areas of that many m² or
+//                 more are here, #1242); may return { stats, later }:
 //                 later, a promise of more facts once the layer is drawn
 //                 (Map of feature ref -> { field: value }), or an array of
 //                 them, each added as it comes

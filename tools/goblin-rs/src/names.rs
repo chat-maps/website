@@ -1526,9 +1526,13 @@ fn merge_lines(lines: &[String]) -> Vec<String> {
                 let n = c.iter().map(|&i| ps[i].b[3]).max().unwrap();
                 let (mx, my) = ((w + e) as f64 / 2.0, (s + n) as f64 / 2.0);
                 let d = |i: usize| jsmath::hypot(ps[i].x as f64 - mx, ps[i].y as f64 - my);
+                // (A relation's piece first, the nearest of them, then any way's: a river's
+                // relation is the whole river, and its ways, alike to the last flag (its
+                // wikidata's too), had taken its one square from it, #1296.)
+                let rel = |i: usize| ps[i].row.rsplit(ID_MARK).next().is_some_and(|o| o.as_bytes().get(1) == Some(&b'r'));
                 let mut best = c[0];
                 for &i in &c[1..] {
-                    if d(i) < d(best) {
+                    if (rel(i), -d(i)) > (rel(best), -d(best)) {
                         best = i;
                     }
                 }
@@ -3389,7 +3393,7 @@ pub fn run(src: &str, out: &str) {
             (None, None) => Vec::new(),
             (None, Some(dir)) => {
                 let si: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(format!("{dir}/index.json")).unwrap_or_else(|e| fail(&format!("SIDECAR={dir}: {e}")))).unwrap_or_else(|e| fail(&format!("SIDECAR={dir}: {e}")));
-                let ext = si["tileExt"].as_str().unwrap_or("json.gz").to_string();
+                let ext = si["tileExt"].as_str().unwrap_or("json.zst").to_string();
                 let list: Vec<(String, [f64; 4])> = si["tiles"].as_array().map(|ts| ts.iter().map(|t| (t["tip"].to_string(), std::array::from_fn(|i| num_of(&t["bbox"][i], "a sidecar tile's bbox")))).collect()).unwrap_or_default();
                 list.into_par_iter().filter(|(_, b)| bbox.is_none_or(|o| touches(b, &o))).map(|(tip, _)| boundaries_of(&boundaries_bin(&crate::themed::tile_records(&dir, &ext, &tip)), &seen)).collect()
             }
@@ -3691,6 +3695,23 @@ pub fn run(src: &str, out: &str) {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_rivers_relation_keeps_its_square_from_its_ways() {
+        // (Rows as names writes lines: keys, the row (its last field its point, then its id),
+        // its box in 1e-5°. One square's three pieces of one river, alike to the last flag.)
+        let row = |x: f64, osm: &str| {
+            let (px, py) = to_u(x, 43.0);
+            format!("moon river\tMoon River\t\twaterway=river\t5\t0\t\t\t{px}\t{py}{ID_MARK}0{osm}\t{}\t4300000\t{}\t4300100", (x * 1e5) as i64 - 50, (x * 1e5) as i64 + 50)
+        };
+        let ways = [row(-79.931, "w1"), row(-79.930, "w2")];
+        let got = |rows: &[String]| { let mut r = rows.to_vec(); r.sort(); merge_lines(&r) };
+        // (The way nearest the square's middle, of ways alone; the relation, with it, though further.)
+        assert!(got(&ways).iter().all(|r| !r.ends_with("0r1")), "{:?}", got(&ways));
+        let all = [ways[0].clone(), ways[1].clone(), row(-79.9315, "r1")];
+        let out = got(&all);
+        assert_eq!(out.len(), 1, "{out:?}");
+        assert!(out[0].contains(&format!("{ID_MARK}0r1")), "{out:?}");
+    }
     use super::*;
     use crate::qrank::{qrank_of, read_qrank};
 

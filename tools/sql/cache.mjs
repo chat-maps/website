@@ -141,10 +141,11 @@ export function cachedFetch(fetchFn, { file = CACHE_FILE, site, limit, live = nu
     return tried((db) => {
       const f = about(path), [start, end] = spanOf(f, m), parts = end == null ? null : cover(f, start, end);
       if (!parts?.length) return null;
-      const out = new Uint8Array(end - start), t = now(), get = db.prepare("select data from bytes where id = ?");
+      // (Its range's row as well: one deleted by another run gives its id to the next kept.)
+      const out = new Uint8Array(end - start), t = now(), get = db.prepare("select data from bytes join ranges using (id) where id = ? and file = ? and start = ? and len = ?");
       let at = start;
       for (const [from, to, id] of parts) {
-        const data = get.get(id)?.data;
+        const data = get.get(id, f.id, from, to - from)?.data;
         if (data?.length !== to - from) { known.delete(path); return null; } // (deleted since, by another run)
         const b = data.subarray(at - from, Math.min(to, end) - from);
         out.set(b, at - start);

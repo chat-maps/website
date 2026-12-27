@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { gzipSync } from "node:zlib";
+import { zstdCompressSync } from "node:zlib";
 import { openNames } from "../js/goblin/names.js";
 import { goblin } from "./goblin.helper.mjs";
 
@@ -19,7 +19,7 @@ test("goblin names: an L-shaped park's place is in it, not its box's middle (#58
     const rs = [
       { t: "w", id: 1, tags: { leisure: "park", name: "Ell Park", "addr:housenumber": "5", "addr:street": "Notch Road" }, b: [-80.6, 43.4, -80.4, 43.6], g: { type: "Polygon", coordinates: [L] } },
     ];
-    writeFileSync(join(dir, "src/tiles/1.json.gz"), gzipSync(JSON.stringify(rs)));
+    writeFileSync(join(dir, "src/tiles/1.json.zst"), zstdCompressSync(JSON.stringify(rs)));
     writeFileSync(join(dir, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles: [{ tip: 1, zoom: 6, bbox: [-82, 42, -79, 45], features: rs.length }] }));
     const out = join(dir, "out"), names = join(dir, "names");
     goblin(["themed", join(dir, "src"), out], { env: { ...process.env, JOBS: "1" } });

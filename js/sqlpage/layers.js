@@ -12,16 +12,18 @@ export const PALETTE = [DEFAULT, "#16a34a", "#dc2626", "#9333ea", "#ea580c", "#0
 export const REST = "#6b7280";
 
 /** Each row's colour, and the legend: { colors: [css], legend: [{ name, color }] }. A
- *  layer's colour: the first `color` one of its rows gives, else its palette's. */
-export function layerColors(columns, rows) {
+ *  layer's colour: the first `color` one of its rows gives, else its palette's. (name: the
+ *  layer of a row that names none, a layer_… CTE's, ctes.js; taken: colours drawn already.) */
+export function layerColors(columns, rows, { name: all = null, taken = [] } = {}) {
+  const free = PALETTE.filter((p) => !taken.includes(p));
   const l = columns.indexOf("layer"), c = columns.includes("color") ? columns.indexOf("color") : columns.indexOf("colour");
   const own = (r) => (c >= 0 && r[c] != null && String(r[c]).trim() ? String(r[c]).trim() : null);
-  const nameOf = (r) => (l >= 0 && r[l] != null ? String(r[l]) : null);
+  const nameOf = (r) => (l >= 0 && r[l] != null ? String(r[l]) : all);
   const layers = new Map();
   for (const r of rows) {
     const name = nameOf(r);
     if (name == null) continue;
-    if (!layers.has(name)) layers.set(name, layers.size < PALETTE.length ? PALETTE[layers.size] : REST);
+    if (!layers.has(name)) layers.set(name, layers.size < free.length ? free[layers.size] : REST);
   }
   const given = new Map();
   for (const r of rows) { const name = nameOf(r); if (name != null && !given.has(name) && own(r)) given.set(name, own(r)); }

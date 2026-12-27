@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // A goblin build's tile format (codec 11: goblin-rs themed writes it, codec.rs, byte for
-// byte; goblin-13 and -14's packs), zstd'd or gzipped on top. A tile (or a theme's chunk
+// byte; goblin-13 and -14's packs), zstd'd on top. A tile (or a theme's chunk
 // of one, or a piece of that) is a list of records, as js/goblin/index.js reads them:
 //   { t: "n"|"w"|"r", id, tags, p?: [lon, lat], b?: [w, s, e, n], tl?: true|"blob",
 //     pt?, wz?, ca?, cl?, g?: geometry, o?: coarse geometry, m?: [[t, id, role], …],

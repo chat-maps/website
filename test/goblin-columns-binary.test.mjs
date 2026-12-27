@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { gzipSync } from "node:zlib";
+import { zstdCompressSync } from "node:zlib";
 import { openGoblin } from "../js/goblin/index.js";
 import { BIG, decodeBlock } from "../js/goblin/columns.js";
 import { goblin } from "./goblin.helper.mjs";
@@ -24,7 +24,7 @@ test("goblin columns: in binary, the huge shapes' with their tags and boxes", as
     // (And one with a box, as a relation's has.)
     rs.push({ t: "r", id: 11, tags: { natural: "water" }, p: [-79.5, 44.5], b: [-79.70001, 44.4, -79.3, 44.60002], g: { type: "Polygon", coordinates: [ring.map(([x, y]) => [x + 1, y + 1])] } });
     for (let i = 0; i < 60; i++) rs.push({ t: "n", id: 100 + i, tags: i % 2 ? { amenity: "cafe" } : { leisure: "park", name: `Park ${i}` }, p: [-81 + i * 0.02, 43 + (i % 7) * 0.1] });
-    writeFileSync(join(dir, "src/tiles/1.json.gz"), gzipSync(JSON.stringify(rs)));
+    writeFileSync(join(dir, "src/tiles/1.json.zst"), zstdCompressSync(JSON.stringify(rs)));
     writeFileSync(join(dir, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles: [{ tip: 1, zoom: 6, bbox: [-82, 42, -79, 45], features: rs.length }] }));
     const out = join(dir, "out");
     goblin(["themed", join(dir, "src"), out], { env: { ...process.env, JOBS: "1" } });
@@ -103,7 +103,7 @@ test("goblin columns: a descriptive key's column, where it's found, not everywhe
     for (let i = 0; i < 40; i++) rs.push({ t: "n", id: 100 + i, tags: { amenity: "cafe", brand: `Brand ${i % 3}` }, p: [-81 + i * 0.02, 43.1] });
     for (let i = 0; i < 40; i++) rs.push({ t: "w", id: 200 + i, tags: { highway: "residential", name: `Street ${i}` }, p: [-81 + i * 0.02, 43.5], g: { type: "LineString", coordinates: [[-81 + i * 0.02, 43.5], [-80.99 + i * 0.02, 43.51]] } });
     for (let i = 0; i < 40; i++) rs.push({ t: "w", id: 300 + i, tags: { building: "house" }, p: [-81 + i * 0.02, 43.8], g: { type: "Polygon", coordinates: [[[-81 + i * 0.02, 43.8], [-80.999 + i * 0.02, 43.8], [-80.999 + i * 0.02, 43.801], [-81 + i * 0.02, 43.8]]] } });
-    writeFileSync(join(dir, "src/tiles/1.json.gz"), gzipSync(JSON.stringify(rs)));
+    writeFileSync(join(dir, "src/tiles/1.json.zst"), zstdCompressSync(JSON.stringify(rs)));
     writeFileSync(join(dir, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles: [{ tip: 1, zoom: 6, bbox: [-82, 42, -79, 45], features: rs.length }] }));
     const out = join(dir, "out");
     goblin(["themed", join(dir, "src"), out], { env: { ...process.env, JOBS: "1" }, stdio: "ignore" });

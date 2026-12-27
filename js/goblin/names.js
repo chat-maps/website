@@ -260,7 +260,7 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch } = {}
   const fieldsOf = (table) => fieldsOfTable(table, !!index.tables.towns, !!index.tables.names?.ids, !!index.addrids, !!index.addrkinds);
   const traffic = { bytes: 0, requests: 0 };
   const cache = new Map();
-  // (zstd, or an older build's gzip until #1190: unpack.js, #845.)
+  // (zstd: unpack.js, #845.)
   const unpackText = async (bytes) => new TextDecoder().decode(await unpack(bytes));
   // `length` bytes at `offset` of a table, from the part that holds them. Reads asked for
   // together (in one turn of the event loop: each cell's, each area's) are made together:
