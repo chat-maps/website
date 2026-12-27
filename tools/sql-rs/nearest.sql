@@ -2,7 +2,7 @@
 
 select name, osm, distance from nearest('amenity=cafe', '{"type":"Point","coordinates":[-80.52,43.46]}', 5)
 
--- differs: pois' new edited and version columns (#1171)
+-- differs: no junctions column (#1282)
 select * from nearest('amenity=library', '{"type":"Point","coordinates":[-80.52,43.46]}', 1, 5000)
 
 select name, osm, distance from nearest('shop=%', '{"type":"Point","coordinates":[-80.52,43.465]}', 12, 1500) order by distance

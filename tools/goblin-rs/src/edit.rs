@@ -60,7 +60,7 @@ fn a_building(r: &Rec) -> bool {
 /// A street's middle point that's no junction (nor beside its ends).
 fn a_bend(r: &Rec) -> Option<Pt> {
     let Some(Geom::LineString(l)) = &r.g else { return None };
-    let at = |i: usize| r.j.as_ref().is_some_and(|j| j.iter().any(|x| x.0 as usize == i));
+    let at = |i: usize| r.j.as_ref().is_some_and(|j| j.iter().any(|&x| x as usize == i));
     (2..l.len().saturating_sub(2)).find(|&i| !at(i)).map(|i| l[i])
 }
 /// A boundary's first ring's middle point.
@@ -304,7 +304,7 @@ mod tests {
         let l: Vec<Pt> = pts.iter().map(|&(x, y)| from_cell(x, y)).collect();
         let g = Geom::LineString(l);
         let tags = vec![("highway".to_string(), "residential".to_string()), ("name".to_string(), "A".to_string())];
-        Rec { t: 1, id: 5, tags, p: Some(label_point(&g)), b: Some(bbox_of(&g)), tl: 0, pt: None, wz: None, ca: None, cl: None, g: Some(g), o: None, m: None, sq: None, pa: None, j: Some(vec![(2, 9)]) }
+        Rec { t: 1, id: 5, tags, p: Some(label_point(&g)), b: Some(bbox_of(&g)), tl: 0, pt: None, wz: None, ca: None, cl: None, g: Some(g), o: None, m: None, sq: None, pa: None, j: Some(vec![2]) }
     }
 
     #[test]

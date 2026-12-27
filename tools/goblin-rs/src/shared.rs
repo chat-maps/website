@@ -698,13 +698,13 @@ impl Dropped {
                     return;
                 }
                 // (What only this record says stays, did: else its area hadn't this line.)
-                let wrong = whole || is_g && square(li) || !closed && (gone[0] || gone[n - 1]) || is_g && li == 0 && j.iter().flatten().any(|(k, _)| gone[*k as usize % n]) || stays(whole, &c, closed, what, m);
+                let wrong = whole || is_g && square(li) || !closed && (gone[0] || gone[n - 1]) || is_g && li == 0 && j.iter().flatten().any(|k| gone[*k as usize % n]) || stays(whole, &c, closed, what, m);
                 if wrong || closed && left < 3 {
                     STRAY.fetch_add(1, Ordering::Relaxed);
                     return;
                 }
                 if is_g && li == 0 {
-                    for (k, _) in j.iter_mut().flatten() {
+                    for k in j.iter_mut().flatten() {
                         *k = gone[..*k as usize].iter().filter(|x| !**x).count() as u32;
                     }
                 }
@@ -1162,9 +1162,9 @@ mod tests {
     #[test]
     fn junctions_are_renumbered() {
         let mut r = way(1, Geom::LineString(pts(&[(0, 0), (100, 0), (200, 0), (300, 0), (400, 0)])), &[("highway", "service")]);
-        r.j = Some(vec![(0, 7), (2, 8), (4, 9)]);
+        r.j = Some(vec![0, 2, 4]);
         dropped(&[r.clone()], &[], &[(0, 0, 0)]).apply(&mut r, 0.6);
-        assert_eq!(r.j, Some(vec![(0, 7), (1, 8), (2, 9)]));
+        assert_eq!(r.j, Some(vec![0, 1, 2]));
         assert_eq!(first_line(r.g.as_ref().unwrap()).unwrap().iter().map(|p| { let c = cell(p); (c.0 - AT, c.1 - AT) }).collect::<Vec<_>>(), [(0, 0), (200, 0), (400, 0)]);
     }
 
@@ -1229,7 +1229,7 @@ mod tests {
         (b.t, b.o, b.p, b.m, b.pa) = (2, Some(Geom::MultiLineString(vec![off.clone(), line.clone()])), Some([0.5, 0.5]), Some(vec![(0, 5, "outer".into()), (1, -1, String::new())]), Some(vec![3, 10]));
         (b.b, b.sq) = (Some([-1.0, -1.0, 40.0, 1.0]), Some(vec![Ring::Plain, Ring::Square(vec![1, 2, 3], Vec::new()), Ring::Plain]));
         let mut c = way(3, Geom::LineString(line.clone()), &[]);
-        (c.j, c.pt, c.wz, c.ca, c.cl) = (Some(vec![(0, 99), (2, 7)]), Some(700), Some(14), Some(3), Some(900));
+        (c.j, c.pt, c.wz, c.ca, c.cl) = (Some(vec![0, 2]), Some(700), Some(14), Some(3), Some(900));
         let d = way(4, Geom::GeometryCollection(vec![Geom::Point(off[0]), Geom::MultiPoint(off.clone()), Geom::GeometryCollection(vec![Geom::LineString(line.clone())])]), &[("a", "b")]);
         let mut e = way(5, Geom::Point(line[1]), &[("a", "b")]);
         let mut n = e.clone();

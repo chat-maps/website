@@ -1390,8 +1390,8 @@ struct Rec {
     sq: Option<Vec<Ring>>,
     /// Its parent relations' IDs, in order (#646).
     pa: Option<Vec<u64>>,
-    /// A network way's junctions (#646): (its point's index in g's line or outer ring, node ID).
-    j: Option<Vec<(u32, u64)>>,
+    /// Where a network way's junctions are (#646): its points' indexes in g's line or outer ring.
+    j: Option<Vec<u32>>,
 }
 
 impl Rec {
@@ -1490,13 +1490,12 @@ pub static JUNCTIONS_OTHER_LOST: AtomicU64 = AtomicU64::new(0);
 /// polygon's outer ring): its points as the GOB has them (x, y pairs, one per node ID),
 /// rounded and without repeats as kept, perhaps turned round (an area's ring). None: the
 /// kept shape isn't those points (counted: JUNCTIONS_LOST).
-fn junctions_of(js: Vec<(usize, u64)>, ids: &[u64], c: &[f64], g: &Geom, loose: bool) -> Option<Vec<(u32, u64)>> {
+fn junctions_of(js: Vec<usize>, n: usize, c: &[f64], g: &Geom, loose: bool) -> Option<Vec<u32>> {
     let line: &[Pt] = match g {
         Geom::LineString(l) => l,
         Geom::Polygon(rs) if !rs.is_empty() => &rs[0],
         _ => return None,
     };
-    let n = ids.len();
     if n * 2 > c.len() || n == 0 {
         return None;
     }
@@ -1523,11 +1522,11 @@ fn junctions_of(js: Vec<(usize, u64)>, ids: &[u64], c: &[f64], g: &Geom, loose: 
     } else if loose {
         // (Another way's kept shape, not its points: each junction at the kept point it's
         // on, if any.)
-        let mut out: Vec<(u32, u64)> = Vec::new();
-        for (k, id) in js {
+        let mut out: Vec<u32> = Vec::new();
+        for k in js {
             let p = pts[at[k]];
             match line.iter().position(|q| *q == p) {
-                Some(x) => out.push((if closed && x == m - 1 { 0 } else { x } as u32, id)),
+                Some(x) => out.push(if closed && x == m - 1 { 0 } else { x } as u32),
                 None => {
                     JUNCTIONS_OTHER_LOST.fetch_add(1, Ordering::Relaxed);
                 }
@@ -1541,17 +1540,17 @@ fn junctions_of(js: Vec<(usize, u64)>, ids: &[u64], c: &[f64], g: &Geom, loose: 
         JUNCTIONS_LOST.fetch_add(1, Ordering::Relaxed);
         return None;
     };
-    let mut out: Vec<(u32, u64)> = js
+    let mut out: Vec<u32> = js
         .into_iter()
-        .map(|(k, id)| {
+        .map(|k| {
             let mut x = if reversed { m - 1 - at[k] } else { at[k] };
             if closed && x == m - 1 {
                 x = 0;
             }
-            (x as u32, id)
+            x as u32
         })
         .collect();
-    // (Two nodes on one point, under a metre apart: both, at its index.)
+    // (Two nodes on one point: once.)
     out.sort_unstable();
     out.dedup();
     if loose { JUNCTIONS_OTHER.fetch_add(out.len() as u64, Ordering::Relaxed) } else { JUNCTIONS.fetch_add(out.len() as u64, Ordering::Relaxed) };
@@ -1659,7 +1658,7 @@ pub fn tile_records(ctx: &Ctx, stats: &Stats, tip: u32, clean: &dyn Fn(&crate::t
             if let (Some(jn), Some(c0), Some(g)) = (&ctx.junctions, &c0, &rec.g) {
                 if let Some(ids) = &ids {
                     let js = if network { jn.of(ids) } else { jn.of_other(ids) };
-                    if let Some(j) = junctions_of(js, ids, c0, g, !network) {
+                    if let Some(j) = junctions_of(js, ids.len(), c0, g, !network) {
                         if !j.is_empty() {
                             rec.j = Some(j);
                             rec.set("j");
@@ -1864,14 +1863,14 @@ mod tests {
     }
 
     #[test]
-    fn two_junctions_on_one_point_are_both_kept() {
-        // Nodes 1 and 2 under a metre apart (here, on one spot): one point of the kept shape,
-        // and both its junctions (a roundabout's node a street ends at, beside another).
+    fn two_junctions_on_one_point_are_one() {
+        // Nodes 1 and 2 under a metre apart (here, on one spot): one point of the kept shape
+        // (a roundabout's node a street ends at, beside another).
         let c = [1.0e8, 5.0e8, 1.0e8, 5.0e8, 1.001e8, 5.001e8];
         let pt = |k: usize| { grid(crate::geometry::to_lon_lat(c[2 * k], c[2 * k + 1])) };
         let g = Geom::LineString(vec![pt(0), pt(2)]);
         let jn = crate::junctions::Junctions::of_shared(&[2]);
-        assert_eq!(junctions_of(jn.of(&[1, 2, 3]), &[1, 2, 3], &c, &g, false), Some(vec![(0, 1), (0, 2), (1, 3)]));
+        assert_eq!(junctions_of(jn.of(&[1, 2, 3]), 3, &c, &g, false), Some(vec![0, 1]));
     }
 
     /// The Egg Fountain (way 182450369, issue #271): a 3.1 by 3.5 m rectangle, turned.

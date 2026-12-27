@@ -28,7 +28,7 @@ use std::hash::{Hash, Hasher};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::Relaxed};
 use std::sync::{Arc, Mutex, OnceLock};
 
-const SCHEMA: &CStr = c"CREATE TABLE x(name TEXT, osm TEXT, tags TEXT, popularity INTEGER, lon REAL, lat REAL, geom TEXT, shape TEXT, members TEXT, parents TEXT, junctions TEXT, edited TEXT, version INTEGER, _tag TEXT HIDDEN, _place TEXT HIDDEN, _reach TEXT HIDDEN, _count INTEGER HIDDEN, _shape TEXT HIDDEN, _shape_bin HIDDEN, _area HIDDEN, _length HIDDEN, shared_nodes TEXT HIDDEN, _t0 HIDDEN, _t1 HIDDEN, _t2 HIDDEN, _t3 HIDDEN, _t4 HIDDEN, _t5 HIDDEN, _t6 HIDDEN, _t7 HIDDEN)";
+const SCHEMA: &CStr = c"CREATE TABLE x(name TEXT, osm TEXT, tags TEXT, popularity INTEGER, lon REAL, lat REAL, geom TEXT, shape TEXT, members TEXT, parents TEXT, edited TEXT, version INTEGER, _tag TEXT HIDDEN, _place TEXT HIDDEN, _reach TEXT HIDDEN, _count INTEGER HIDDEN, _shape TEXT HIDDEN, _shape_bin HIDDEN, _area HIDDEN, _length HIDDEN, shared_nodes TEXT HIDDEN, _t0 HIDDEN, _t1 HIDDEN, _t2 HIDDEN, _t3 HIDDEN, _t4 HIDDEN, _t5 HIDDEN, _t6 HIDDEN, _t7 HIDDEN)";
 const OSM: c_int = 1;
 const TAGS: c_int = 2;
 const LON: c_int = 4;
@@ -37,29 +37,28 @@ const GEOM: c_int = 6;
 const SHAPE: c_int = 7;
 const MEMBERS: c_int = 8;
 const PARENTS: c_int = 9;
-const JUNCTIONS: c_int = 10;
 /// Its last edit and version, of the build's metadata (lastedit.rs, #1171).
-const EDITED: c_int = 11;
-const VERSION: c_int = 12;
-const TAG: c_int = 13;
-const PLACE: c_int = 14;
-const REACH: c_int = 15;
+const EDITED: c_int = 10;
+const VERSION: c_int = 11;
+const TAG: c_int = 12;
+const PLACE: c_int = 13;
+const REACH: c_int = 14;
 /// How many rows it stands for: 1, but in a count (Engine's counts).
-const COUNT: c_int = 16;
+const COUNT: c_int = 15;
 /// Its shape, for simplify() alone: a huge one with a coarse outline not read, but where simplify
 /// finds it (HELD, and its place in Engine's held).
-const HANDED: c_int = 17;
+const HANDED: c_int = 16;
 const HELD: &str = "\u{1}held:";
 /// Its shape, for the other shape functions: Any::bytes.
-const SHAPE_AS_BYTES: c_int = 18;
+const SHAPE_AS_BYTES: c_int = 17;
 /// area(shape) and line_length(shape) (hidden.rs).
-pub const AREA: c_int = 19;
-pub const LENGTH: c_int = 20;
+pub const AREA: c_int = 18;
+pub const LENGTH: c_int = 19;
 /// Where its OSM nodes that another feature has too are (#1283): as in its shape, but a squared ring's its own.
 /// Hidden, so that a select * is no longer for it, and a huge shape's still its outline.
-pub const NODES: c_int = 21;
+pub const NODES: c_int = 20;
 /// The first of the _t columns, a tag's value each: of Engine::keys' keys (hidden.rs).
-const VALUES: c_int = 22;
+const VALUES: c_int = 21;
 /// (A plan's, that SQLite tests rows by a column that isn't one of those.)
 const TESTED: c_int = 4;
 /// (And that its rows are asked for in the order of their edits.)
@@ -877,33 +876,16 @@ pub fn tags_json(r: &Row) -> String {
     out
 }
 
-fn links_json(r: &Row, col: c_int, shape: Option<Shape>) -> String {
+fn links_json(r: &Row, col: c_int) -> String {
     let (rec, mut out) = (r.rec(), String::new());
-    let Links { members, parents, junctions, .. } = &rec.links;
+    let Links { members, parents, .. } = &rec.links;
     match col {
         MEMBERS => list(&mut out, members, |o, (t, id, role)| {
             o.push_str(&format!("{{\"osm\":\"{}{id}\",\"role\":", LETTER[*t as usize % 3]));
             string(o, &r.tile.strings[*role as usize]);
             o.push('}');
         }),
-        PARENTS => list(&mut out, parents, |o, id| o.push_str(&format!("\"r{id}\""))),
-        _ => {
-            let pts = match shape.as_ref().map(Shape::geom) {
-                Some(Geom::Line(tiledec::LINESTRING, l)) => Some(l),
-                Some(Geom::Lines(tiledec::POLYGON, l)) => l.first(),
-                _ => None,
-            };
-            list(&mut out, junctions, |o, (index, id)| {
-                o.push_str(&format!("{{\"osm\":\"n{id}\",\"index\":{index}"));
-                if let Some(p) = pts.and_then(|l| l.get(*index as usize)) {
-                    let mut c = String::new();
-                    coord(&mut c, p);
-                    let (x, y) = c[1..c.len() - 1].split_once(',').unwrap();
-                    o.push_str(&format!(",\"lon\":{x},\"lat\":{y}"));
-                }
-                o.push('}');
-            });
-        }
+        _ => list(&mut out, parents, |o, id| o.push_str(&format!("\"r{id}\""))),
     }
     out
 }
@@ -1481,9 +1463,8 @@ pub unsafe fn pois_column(e: &Engine, r: &Row, ctx: Ctx, col: c_int) -> Res<()> 
             if !e.host.local() {
                 e.gives(r, col);
             }
-            result_text(ctx, &links_json(r, col, None))
+            result_text(ctx, &links_json(r, col))
         }
-        JUNCTIONS => result_text(ctx, &links_json(r, col, if rec.links.junctions.is_empty() { None } else { e.shape(r)? })),
         NODES => match e.nodes_json(r)? {
             Some(s) => result_text(ctx, &s),
             None => ffi::sqlite3_result_null(ctx),

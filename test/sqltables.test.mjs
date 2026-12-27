@@ -30,12 +30,12 @@ for (let i = 0; i < 180; i++) {
 [{ amenity: "*" }, { shop: "~x" }, { amenity: "" }, { "a~b": "1", shop: "a" }, { amenity: "vending_machine", vending: "milk;cheese" }, { amenity: "it's" }].forEach((t, i) => records.push(node(901 + i, t, -80.5, 43.45 + i * 0.001)));
 // Streets that share node 1, one of them with two of the kinds.
 [{ highway: "footway", railway: "platform" }, { highway: "footway" }, { railway: "platform" }, { highway: "primary" }, { railway: "platform", highway: "footway", name: "P2" }].forEach((t, i) =>
-  records.push(way(1001 + i, t, line([-80.5, 43.4], [-80.5 + i * 0.001 + 0.001, 43.41], [-80.5 + i * 0.001 + 0.001, 43.42]), { j: [[0, 1], [2, 100 + i]] })));
+  records.push(way(1001 + i, t, line([-80.5, 43.4], [-80.5 + i * 0.001 + 0.001, 43.41], [-80.5 + i * 0.001 + 0.001, 43.42]), { j: [0, 2] })));
 // An L-shaped park, a bent road, a closed one.
 const L = { type: "Polygon", coordinates: [[[-80.45, 43.3], [-80.41, 43.3], [-80.41, 43.301], [-80.449, 43.301], [-80.449, 43.33], [-80.45, 43.33], [-80.45, 43.3]]] };
 records.push(way(2001, { leisure: "garden", name: "L" }, L));
-records.push(way(2002, { highway: "track" }, line([-80.45, 43.34], [-80.45, 43.35], [-80.44, 43.35]), { j: [[0, 201], [1, 202], [2, 203]] }));
-records.push(way(2003, { highway: "raceway" }, line([-80.43, 43.34], [-80.43, 43.35], [-80.42, 43.35], [-80.43, 43.34]), { j: [[0, 204], [3, 204]] }));
+records.push(way(2002, { highway: "track" }, line([-80.45, 43.34], [-80.45, 43.35], [-80.44, 43.35]), { j: [0, 1, 2] }));
+records.push(way(2003, { highway: "raceway" }, line([-80.43, 43.34], [-80.43, 43.35], [-80.42, 43.35], [-80.43, 43.34]), { j: [0, 3] }));
 // (A route whose own point isn't its ways' middle.)
 for (let i = 0; i < 10; i++) records.push(way(3001 + i, { highway: "secondary" }, line([-80.58 + i * 0.03, 43.47], [-80.55 + i * 0.03, 43.47])));
 records.push({ t: "r", id: 7, tags: { type: "route", route: "bus", name: "Long Route" }, p: [-80.35, 43.47], b: [-80.58, 43.47, -80.28, 43.47], m: Array.from({ length: 10 }, (_, i) => ["w", 3001 + i, i ? "" : "start"]) });
@@ -208,7 +208,7 @@ test("most popular first: as every row sorted", async () => {
 test("a row's columns, a nearest's the same and its distance; no size_m2, but names' (#1208)", async () => {
   const near = `nearest('natural=water', (select geom from pois where osm = 'w9001'), 1, 50)`;
   const [p, n] = await Promise.all(["pois where osm = 'w9001'", near].map((t) => sql.query(`select * from ${t}`)));
-  assert.deepEqual(p.columns, ["name", "osm", "tags", "popularity", "lon", "lat", "geom", "shape", "members", "parents", "junctions", "edited", "version"]);
+  assert.deepEqual(p.columns, ["name", "osm", "tags", "popularity", "lon", "lat", "geom", "shape", "members", "parents", "edited", "version"]);
   assert.deepEqual(n.columns, [...p.columns, "distance"]);
   assert.deepEqual(n.rows, [[...p.rows[0], 0]]);
   const of = "area(shape), osm, lon, popularity, shape, parents";
@@ -318,12 +318,6 @@ test("shared_nodes: those another feature has too, the same point in each; not i
   } finally { await q.close(); b.close(); }
 });
 
-test("junctions: a way's shared points, each with its node; a closed way's first and last are one node", async () => {
-  const at = (kind) => rows(`select j.value ->> 'osm', j.value ->> 'index', round(j.value ->> 'lon', 5), round(j.value ->> 'lat', 5) from pois, json_each(junctions) j where tags ->> 'highway' = '${kind}' and ${BOX} order by 2`);
-  assert.deepEqual(await at("track"), [["n201", 0, -80.45, 43.34], ["n202", 1, -80.45, 43.35], ["n203", 2, -80.44, 43.35]]);
-  assert.deepEqual(await at("raceway"), [["n204", 0, -80.43, 43.34], ["n204", 3, -80.43, 43.34]]);
-});
-
 test("nearest: the nearest of them all, none past its metres", async () => {
   const at = `'{"type":"Point","coordinates":[-80.48,43.41]}'`;
   for (const [k, max] of [[1, 2000], [5, 2000], [40, 6000], [3, 100]]) {
@@ -417,7 +411,7 @@ test("names, addresses and crossings", async () => {
   const town = [
     node(1, { amenity: "cafe", name: "Mud Lake Café", alt_name: "Old Mill" }, -80.5, 43.45), node(2, { amenity: "cafe", name: "Lake Lake" }, -80.49, 43.45), node(3, { amenity: "bar", name: "The Mill" }, -80.48, 43.45),
     addr(10, "54-56", "Queen Street North", -80.49, 43.44), addr(11, "404;406", "King Street", -80.5, 43.45), addr(12, "35", "Dekay Street", -80.51, 43.46), addr(13, "35", "Dekay Street", -80.52, 43.47),
-    road(20, "King Street", [-80.5, 43.4], [-80.5, 43.41], [[0, 1], [1, 2]]), road(21, "Weber Street", [-80.51, 43.41], [-80.5, 43.41], [[0, 3], [1, 2]]),
+    road(20, "King Street", [-80.5, 43.4], [-80.5, 43.41], [0, 1]), road(21, "Weber Street", [-80.51, 43.41], [-80.5, 43.41], [0, 1]),
   ];
   const b = await served([{ tip: 1, zoom: 8, bbox: TILE, records: town }], { names: { bbox: [-80.6, 43.3, -80.3, 43.6], crossings: [[-80.5, 43.41, "King Street", "Weber Street"]] } });
   const named = await openSql({ goblin: b.url, names: `${b.url}/names`, cache: 0 });

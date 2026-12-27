@@ -9,6 +9,8 @@ use crate::meta::put;
 
 const KEYSETS: u8 = 1;
 const WATER: u8 = 4;
+/// (tiledec.rs: LINKS, with junctions, the builds' before #1282. A piece trimmed is without.)
+const PARENTS: u8 = 32;
 const LINKS: u8 = 8;
 const NODES: u8 = 16;
 // (codec.rs's streams.)
@@ -170,7 +172,8 @@ pub fn trim(bytes: &[u8], keep: impl Fn(usize) -> bool) -> Vec<u8> {
     let strings: Vec<&[u8]> = (0..h.uv()).map(|_| { let n = h.uv() as usize; h.take(n) }).collect();
     let sets: Vec<Vec<(u64, u64)>> = (0..h.uv()).map(|_| (0..h.uv()).map(|_| (h.uv(), h.uv())).collect()).collect();
     let count = h.uv() as usize;
-    let lengths: Vec<usize> = (0..9 + (head & LINKS != 0) as usize + 3 * (head & NODES != 0) as usize).map(|_| h.uv() as usize).collect();
+    let links = head & (PARENTS | LINKS) != 0;
+    let lengths: Vec<usize> = (0..9 + links as usize + 3 * (head & NODES != 0) as usize).map(|_| h.uv() as usize).collect();
     let mut s: Vec<Rd> = lengths.iter().map(|&n| Rd { b: h.take(n), p: 0 }).collect();
     let mut out: Vec<Writer> = lengths.iter().map(|_| Writer::default()).collect();
     let (mut string_used, mut set_used) = (vec![false; strings.len()], vec![false; sets.len()]);
@@ -184,7 +187,6 @@ pub fn trim(bytes: &[u8], keep: impl Fn(usize) -> bool) -> Vec<u8> {
         p: [i64; 2],
         c: [i64; 2],
         parent: i64,
-        node: i64,
     }
     let (mut was, mut now) = (Last::default(), Last::default());
     // (Which nodes are shared, a bit each: how far that's read, and those kept.)
@@ -201,7 +203,7 @@ pub fn trim(bytes: &[u8], keep: impl Fn(usize) -> bool) -> Vec<u8> {
         sets[set].iter().filter(|x| x.1 == 0).for_each(|_| { s[VALS].uv(); });
         // (Its first point is told from the last one of all, if it has a shape; else its own from the last record's.)
         let mut first = None;
-        let mut shape_of = |s: &mut Vec<Rd>, at: &mut [i64; 2], first: &mut Option<[i64; 2]>| {
+        let shape_of = |s: &mut Vec<Rd>, at: &mut [i64; 2], first: &mut Option<[i64; 2]>| {
             let (a, b) = s.split_at_mut(COORDS);
             let mut parts = Vec::new();
             geom(&mut a[SHAPE], &mut b[0], at, first, &mut parts);
@@ -232,12 +234,12 @@ pub fn trim(bytes: &[u8], keep: impl Fn(usize) -> bool) -> Vec<u8> {
         if f & 128 != 0 {
             members = (0..s[MEMBERS].uv()).map(|_| (s[MEMBERS].uv(), s[MEMBERS].sv())).collect();
         }
-        let (mut parents, mut junctions) = (Vec::new(), Vec::new());
-        if head & LINKS != 0 {
+        let mut parents = Vec::new();
+        if links {
             let l = &mut s[LINKED];
             parents = (0..l.uv()).map(|_| { was.parent += l.sv(); was.parent }).collect();
-            if t == 1 {
-                junctions = (0..l.uv()).map(|_| (l.uv(), { was.node += l.sv(); was.node })).collect();
+            if head & LINKS != 0 && t == 1 {
+                (0..2 * l.uv()).for_each(|_| { l.uv(); });
             }
         }
         // (Which of its nodes are shared, codec.rs Marks: the last three streams.)
@@ -284,20 +286,12 @@ pub fn trim(bytes: &[u8], keep: impl Fn(usize) -> bool) -> Vec<u8> {
         if moved {
             now.p = was.p;
         }
-        if head & LINKS != 0 {
+        if links {
             let l = &mut out[LINKED];
             l.uv(parents.len() as u64);
             for p in parents {
                 l.sv(p - now.parent);
                 now.parent = p;
-            }
-            if t == 1 {
-                l.uv(junctions.len() as u64);
-                for (index, id) in junctions {
-                    l.uv(index);
-                    l.sv(id - now.node);
-                    now.node = id;
-                }
             }
         }
         set_used[set] = true;
@@ -329,7 +323,7 @@ pub fn trim(bytes: &[u8], keep: impl Fn(usize) -> bool) -> Vec<u8> {
     }
     let many = |used: &[bool]| used.iter().filter(|u| **u).count() as u64;
     let mut w = Writer::default();
-    w.u8(head);
+    w.u8(head & !LINKS | if links { PARENTS } else { 0 });
     w.uv(many(&string_used));
     for (x, _) in strings.iter().zip(&string_used).filter(|x| *x.1) {
         w.uv(x.len() as u64);
@@ -364,7 +358,7 @@ mod tests {
         vec![
             rec(0, 5, &[("amenity", "cafe"), ("name", "A")]),
             shaped(rec(1, 40, &[("building", "yes"), ("building:levels", "3")]), Geom::Polygon(vec![at(0.0)])),
-            Rec { pa: Some(vec![70, 90]), j: Some(vec![(0, 11), (2, 15)]), ..shaped(rec(1, 41, &[("highway", "residential")]), Geom::LineString(at(0.1))) },
+            Rec { pa: Some(vec![70, 90]), ..shaped(rec(1, 41, &[("highway", "residential")]), Geom::LineString(at(0.1))) },
             Rec { b: Some([-80.6, 43.4, -80.4, 43.6]), m: Some(vec![(1, 41, "outer".into()), (0, 5, "".into())]), ..rec(2, 70, &[("type", "route"), ("ref", "7")]) },
             Rec { b: Some([-80.6, 43.4, -80.4, 43.6]), o: Some(Geom::MultiPolygon(vec![vec![at(0.2), at(0.3)], vec![at(0.4)]])), ..rec(2, 60, &[("type", "boundary"), ("name", "B")]) },
             Rec { tl: 1, wz: Some(9), ca: Some(290), b: Some([-80.6, 43.4, -80.4, 43.6]), ..rec(1, 39, &[("natural", "water")]) },
@@ -411,11 +405,21 @@ mod tests {
     }
 
     #[test]
+    fn a_piece_from_before_1282_loses_its_junctions() {
+        // (codec.rs links_as_the_js's records, as they were written then, and since.)
+        let bytes = |h: &str| (0..h.len()).step_by(2).map(|i| u8::from_str_radix(&h[i..i + 2], 16).unwrap()).collect::<Vec<u8>>();
+        let old = bytes("080407686967687761790874657274696172790773657276696365086275735f73746f700301000201000301000403030a03000200041a002521210084a9de0702f6ee918c46000102000001180118bfa3a80ec6c4cc08901d00901d92289f3a9128901d00901d922802a6c8cb06a8d2b7060200c28eb4e91b02a6e7beed3f0002000001e3b8f0a15301a7d2b706");
+        let new = bytes("200407686967687761790874657274696172790773657276696365086275735f73746f700301000201000301000403030a03000200041a000f21210084a9de0702f6ee918c46000102000001180118bfa3a80ec6c4cc08901d00901d92289f3a9128901d00901d922802a6c8cb06a8d2b7060001a7d2b706");
+        assert_eq!(super::trim(&old, |_| true), new);
+        assert_eq!(super::trim(&old, |i| i > 0), super::trim(&new, |i| i > 0));
+    }
+
+    #[test]
     fn as_the_encoder_writes_those_alone() {
         // (Of records with links, in order of how often each string is used: the same bytes.)
         let all: Vec<Rec> = records().into_iter().filter(|r| r.wz.is_none()).collect();
         let whole = encode(&all.iter().collect::<Vec<_>>());
-        for (i, r) in all.iter().enumerate().filter(|x| x.1.pa.is_some() || x.1.j.is_some()) {
+        for (i, r) in all.iter().enumerate().filter(|x| x.1.pa.is_some()) {
             let (got, want) = (crate::tiledec::decode(&super::trim(&whole, |x| x == i), &|_, _| true), crate::tiledec::decode(&encode(&[r]), &|_, _| true));
             let said = |t: &crate::tiledec::Tile| t.recs.iter().map(|r| (r.t, r.id, r.p, r.b, r.tags.iter().map(|(k, _)| (t.strings[*k as usize].clone(), t.get(r, &t.strings[*k as usize]).unwrap().into_owned())).collect::<Vec<_>>())).collect::<Vec<_>>();
             assert_eq!(said(&got), said(&want));

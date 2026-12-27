@@ -40,7 +40,7 @@ for (let i = 0; i < 5; i++) records.push({ t: "n", id: 6001 + i, tags: { amenity
 // Things in relations, and a park that shares points with a path (#1007).
 const LINKED = [
   { t: "n", id: 8001, tags: { amenity: "cafe", name: "Mall Café" }, p: [-80.2, 44.1], pa: [31, 77] },
-  { t: "w", id: 8002, tags: { leisure: "park", name: "Path Park" }, g: { type: "Polygon", coordinates: [[[-80.2, 44.2], [-80.19, 44.2], [-80.19, 44.21], [-80.2, 44.21], [-80.2, 44.2]]] }, pa: [77], j: [[0, 9001], [2, 9003]] },
+  { t: "w", id: 8002, tags: { leisure: "park", name: "Path Park" }, g: { type: "Polygon", coordinates: [[[-80.2, 44.2], [-80.19, 44.2], [-80.19, 44.21], [-80.2, 44.21], [-80.2, 44.2]]] }, pa: [77], j: [0, 2] },
 ];
 records.push(...LINKED);
 
