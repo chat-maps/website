@@ -113,8 +113,8 @@ impl Sql {
     pub fn stopper(&self) -> rusqlite::InterruptHandle {
         self.0.get_interrupt_handle()
     }
-    /// Bytes read from the network, and from the cache; None: from a disk.
-    pub fn spent(&self) -> Option<(u64, u64)> {
+    /// What's read from the network, and from the cache; None: from a disk.
+    pub fn spent(&self) -> Option<crate::host::Spent> {
         self.1.spent()
     }
 

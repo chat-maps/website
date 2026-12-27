@@ -2,7 +2,7 @@
 //! The live planet's files (files.furfle.com), as tools/sql/index.mjs and cache.mjs read them:
 //! what's asked for together in as few requests as is worth it, within a budget, and kept on
 //! disk: in the same file as the Node CLI's, each using what the other has read.
-use crate::host::{Host, Want};
+use crate::host::{Host, Spent, Want};
 use crate::Res;
 use rusqlite::{params, Connection, OptionalExtension};
 use std::collections::BTreeMap;
@@ -47,12 +47,14 @@ pub struct Live {
     budget: u64,
     spent: AtomicU64,
     kept: AtomicU64,
+    requests: AtomicU64,
+    kept_reads: AtomicU64,
 }
 
 impl Live {
     /// budget: the most bytes a run may read from the network; keep: the most to keep on disk.
     pub fn open(budget: u64, keep: u64) -> Res<Live> {
-        let mut l = Live { builds: Default::default(), cache: None, http: OnceLock::new(), budget, spent: AtomicU64::new(0), kept: AtomicU64::new(0) };
+        let mut l = Live { builds: Default::default(), cache: None, http: OnceLock::new(), budget, spent: AtomicU64::new(0), kept: AtomicU64::new(0), requests: AtomicU64::new(0), kept_reads: AtomicU64::new(0) };
         let dir = cache_dir().filter(|_| keep > 0);
         let (live, sure) = l.live_now(dir.as_deref().map(|d| d.join("live.json")));
         l.builds = live.clone();
@@ -115,6 +117,7 @@ impl Live {
         let http = self.http()?;
         let mut wait = Duration::from_millis(250);
         for tries in 0.. {
+            self.requests.fetch_add(1, Relaxed);
             let mut r = http.get(format!("{SITE}/{path}"));
             if let Some((a, b)) = span {
                 r = r.header("range", format!("bytes={a}-{}", b - 1));
@@ -166,6 +169,7 @@ impl Live {
         if let Some((b, _, at)) = &had {
             if recent(*at) {
                 self.kept.fetch_add(b.len() as u64, Relaxed);
+                self.kept_reads.fetch_add(1, Relaxed);
                 return Ok(b.clone());
             }
         }
@@ -241,6 +245,7 @@ impl Host for Live {
             left = left.into_iter().zip(got).filter_map(|(l, b)| match b {
                 Some(b) => {
                     self.kept.fetch_add(b.len() as u64, Relaxed);
+                    self.kept_reads.fetch_add(1, Relaxed);
                     out[l.0] = Some(b);
                     None
                 }
@@ -286,11 +291,12 @@ impl Host for Live {
         out.into_iter().map(|b| b.ok_or_else(|| "a read that didn't come back".to_string())).collect()
     }
     fn begins(&self) {
-        self.spent.store(0, Relaxed);
-        self.kept.store(0, Relaxed);
+        for n in [&self.spent, &self.kept, &self.requests, &self.kept_reads] {
+            n.store(0, Relaxed);
+        }
     }
-    fn spent(&self) -> Option<(u64, u64)> {
-        Some((self.spent.load(Relaxed), self.kept.load(Relaxed)))
+    fn spent(&self) -> Option<Spent> {
+        Some(Spent { bytes: self.spent.load(Relaxed), requests: self.requests.load(Relaxed), kept: self.kept.load(Relaxed), kept_reads: self.kept_reads.load(Relaxed) })
     }
 }
 

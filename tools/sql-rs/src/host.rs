@@ -32,10 +32,20 @@ pub trait Host: Send + Sync {
     fn build(&self) -> Option<String> {
         None
     }
-    /// What it has read: bytes from the network, and from its cache.
-    fn spent(&self) -> Option<(u64, u64)> {
+    /// What it has read: from the network, and from its cache.
+    fn spent(&self) -> Option<Spent> {
         None
     }
+}
+
+/// What a query has read: bytes from the network and the requests that took (each try, and
+/// each pointer's check that it's the same), and bytes from the cache and the reads that took.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Spent {
+    pub bytes: u64,
+    pub requests: u64,
+    pub kept: u64,
+    pub kept_reads: u64,
 }
 
 /// What's read once, at the first asking, by whoever asks first: the others wait. A failure

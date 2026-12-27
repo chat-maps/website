@@ -145,12 +145,7 @@ impl Session {
         }
         let (rows, cut) = (out.rows, out.cut);
         drop(out);
-        let mb = |n: u64| format!("{:.1} MB", n as f64 / 1e6);
-        let read = match engine.spent() {
-            None => String::new(),
-            Some((n, 0)) => format!(" · {} read", mb(n)),
-            Some((n, kept)) => format!(" · {} read, {} from the cache", mb(n), mb(kept)),
-        };
+        let read = engine.spent().map_or(String::new(), |s| said(&s));
         eprintln!("{} row{} · {:.2} s{read}", rows, if rows == 1 { "" } else { "s" }, t.elapsed().as_secs_f64());
         if cut {
             eprintln!("… is a value cut short: --format csv has all of each");
@@ -167,5 +162,29 @@ impl Session {
             eprintln!("faster with a tag, if you want only some features: tags ->> 'amenity' is not null");
         }
         Ok(())
+    }
+}
+
+/// What a query read, for its last line: " · 0.4 MB read in 3 requests, 8.3 MB from the cache
+/// in 31 reads" (the cache's part when it had any).
+fn said(s: &crate::host::Spent) -> String {
+    let mb = |n: u64| format!("{:.1} MB", n as f64 / 1e6);
+    let of = |n: u64, what: &str| format!("{n} {what}{}", if n == 1 { "" } else { "s" });
+    let mut out = format!(" · {} read in {}", mb(s.bytes), of(s.requests, "request"));
+    if s.kept_reads > 0 {
+        out += &format!(", {} from the cache in {}", mb(s.kept), of(s.kept_reads, "read"));
+    }
+    out
+}
+
+#[cfg(test)]
+mod said_tests {
+    use super::said;
+    use crate::host::Spent;
+    #[test]
+    fn says_the_network_and_the_cache_apart() {
+        assert_eq!(said(&Spent { bytes: 400_000, requests: 3, kept: 8_300_000, kept_reads: 31 }), " · 0.4 MB read in 3 requests, 8.3 MB from the cache in 31 reads");
+        assert_eq!(said(&Spent { bytes: 0, requests: 0, kept: 8_300_000, kept_reads: 1 }), " · 0.0 MB read in 0 requests, 8.3 MB from the cache in 1 read");
+        assert_eq!(said(&Spent { bytes: 1_200_000, requests: 1, kept: 0, kept_reads: 0 }), " · 1.2 MB read in 1 request");
     }
 }
