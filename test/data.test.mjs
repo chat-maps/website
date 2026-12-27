@@ -55,6 +55,13 @@ test("an outline comes from the boundary file when it has the place, in a few sm
   assert.ok(asked.length - n <= 3, `${asked.length - n} reads`);
 });
 
+test("a point (a continent's, #1315): its outline from the boundary file if it has one, never the tiles", async () => {
+  const { fetchOutline } = await import("../js/map/core/data.js");
+  const before = seen.length;
+  assert.equal(await fetchOutline({ osm: "n999", bbox: [0, 0, 1, 1] }, { fetch: served }), null);
+  assert.equal(seen.length, before, "no tiles read");
+});
+
 test("a place the boundary file hasn't got, or a server without byte ranges: the tiles", async () => {
   const { fetchOutline } = await import("../js/map/core/data.js");
   const before = seen.length;

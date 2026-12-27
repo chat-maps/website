@@ -567,7 +567,18 @@ export async function fetchOutline(place, { onProgress, signal, fetch: fetchFn =
   if (place.bbox) getGob().then((g) => g.prefetch?.(mainBox(place)), () => {});
   // A boundary relation, or a way drawn round a park or a ski area.
   const m = /^([rw])(\d+)$/.exec(place.osm || "");
-  if (!m) return null;
+  // A point: only a continent's (data-places makes theirs from their countries: North America's
+  // n36966063), in the boundary file, never the tiles (#1315).
+  if (!m) {
+    if (!/^n\d+$/.test(place.osm || "")) return null;
+    try {
+      const g = (await boundaryOf(place.osm, { fetch: fetchFn }))?.geometry;
+      return g && (g.type === "Polygon" || g.type === "MultiPolygon") ? g : null;
+    } catch (err) {
+      console.warn(`boundary file: ${err.message}`);
+      return null;
+    }
+  }
   try {
     const g = (await boundaryOf(place.osm, { fetch: fetchFn }))?.geometry;
     if (g && (g.type === "Polygon" || g.type === "MultiPolygon")) return g;
