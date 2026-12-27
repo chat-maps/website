@@ -323,12 +323,48 @@ pub fn words() {
     }
 }
 
+/// ICU's data, its Chinese and Japanese dictionary alone: name_keys segments only text with CJK
+/// in it (and Korean needs none). Without the Thai, Lao, Khmer and Burmese ones (3 MB of
+/// furfle's 20, #1307), those scripts' words go by the rules, not a dictionary: as
+/// Intl.Segmenter's but for a name of those scripts and CJK both.
+#[cfg(feature = "icu")]
+struct CjOnly;
+#[cfg(feature = "icu")]
+mod cj_only {
+    use icu_provider::prelude::*;
+    use icu_segmenter::provider::*;
+    macro_rules! baked {
+        ($($m:ty),*) => {$(
+            impl DataProvider<$m> for super::CjOnly {
+                fn load(&self, req: DataRequest) -> Result<DataResponse<$m>, DataError> {
+                    Baked.load(req)
+                }
+            }
+        )*};
+    }
+    baked!(SegmenterBreakWordV1, SegmenterBreakWordOverrideV1, SegmenterBreakGraphemeClusterV1, SegmenterDictionaryAutoV2);
+    impl DataProvider<SegmenterDictionaryExtendedV2> for super::CjOnly {
+        fn load(&self, req: DataRequest) -> Result<DataResponse<SegmenterDictionaryExtendedV2>, DataError> {
+            Err(DataErrorKind::IdentifierNotFound.with_req(<SegmenterDictionaryExtendedV2 as DataMarker>::INFO, req))
+        }
+    }
+}
+#[cfg(feature = "icu")]
+thread_local! {
+    // (Each thread's: its data's not Sync.)
+    static SEGMENTER: icu_segmenter::WordSegmenter = icu_segmenter::WordSegmenter::try_new_dictionary_unstable(&CjOnly, Default::default()).expect("ICU's word data");
+}
+
 /// The same words by ICU's dictionary, in Rust: from each word on, as Intl.Segmenter's.
 #[cfg(feature = "icu")]
 fn segment(t: &str) -> Vec<String> {
+    SEGMENTER.with(|seg| words_of(seg, t))
+}
+#[cfg(feature = "icu")]
+fn words_of(seg: &icu_segmenter::WordSegmenter, t: &str) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     let mut from = 0;
-    let mut words = icu_segmenter::WordSegmenter::new_dictionary(Default::default()).segment_str(t).iter_with_word_type();
+    let mut words = seg.as_borrowed().segment_str(t).iter_with_word_type();
     words.next(); // (0: where the first begins.)
     for (to, kind) in words {
         let k = js_trim(&t[from..]);

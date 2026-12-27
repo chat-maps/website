@@ -10,7 +10,7 @@ description = "The goblin sidecar build and its conversion"
 one-query = []
 # Japanese's and Chinese's words by ICU's own dictionary, in Rust, not a node process's: tools/furfle's,
 # which must run without Node. (The planet build's are node's, as the browser's are.)
-icu = ["dep:icu_segmenter"]
+icu = ["dep:icu_segmenter", "dep:icu_provider"]
 
 [dependencies]
 flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
@@ -40,6 +40,8 @@ sha2 = "0.10"
 # (The names step reads QRank as hikeratlas/qrank publishes it: SQLite, built in.)
 rusqlite = { version = "0.44", features = ["bundled"] } # (tools/sql-rs's: tools/furfle has both)
 icu_segmenter = { version = "2", optional = true }
+# (Its DataProvider, for names.rs's CJ-only data.)
+icu_provider = { version = "2", optional = true }
 
 
 [profile.release]
