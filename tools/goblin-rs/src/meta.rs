@@ -62,52 +62,92 @@ pub struct Counts {
 }
 
 /// A tile's metadata: `blocks`, each its records' (type, id), in the pack's order. `from`: FROM.
-pub fn tile(e: &Edits, blocks: &[Vec<(u8, u64)>], from: i64) -> (Vec<u8>, Counts) {
-    let mut c = Counts::default();
-    // (All the tile's ids at once, sorted, each table block read once.)
-    let mut keys: Vec<((u8, u64), usize)> = blocks.iter().flatten().copied().zip(0..).collect();
-    keys.sort_unstable();
-    let sorted: Vec<(u8, u64)> = keys.iter().map(|k| k.0).collect();
+/// FROM, of a build's index.json (its GOB's timestamp less RECENT), with EDITS; else None.
+pub fn from_index(index: &serde_json::Value) -> Option<i64> {
+    crate::edits::edits()?;
+    let ts = index["source"]["timestamp"].as_str().unwrap_or_else(|| panic!("EDITS: the index has no source.timestamp"));
+    Some(crate::edits::parse_time(ts).unwrap_or_else(|| panic!("EDITS: its timestamp {ts}")) - RECENT)
+}
+
+/// One block's metadata: its frame (empty: none of its records known), and its newest and
+/// oldest edit's day + 1 (0: none known). `found`: its records', in order.
+pub struct Block {
+    pub frame: Vec<u8>,
+    pub newest: u64,
+    pub oldest: u64,
+}
+pub fn block(found: &[Option<Entry>], from: i64, c: &mut Counts) -> Block {
+    let (mut raw, mut newest, mut oldest, mut any) = (Vec::new(), 0u64, u64::MAX, false);
+    for x in found {
+        c.records += 1;
+        match x {
+            Some(x) if x.version > 0 => {
+                any = true;
+                c.known += 1;
+                let day = (x.time - EPOCH).max(0) as u64 / 86400;
+                (newest, oldest) = (newest.max(day + 1), oldest.min(day + 1));
+                if x.time >= from {
+                    c.exact += 1;
+                    put(&mut raw, (x.time - from) as u64 * 2 + 1);
+                } else {
+                    put(&mut raw, day * 2);
+                }
+                put(&mut raw, x.version as u64);
+            }
+            _ => raw.extend_from_slice(&[0, 0]),
+        }
+    }
+    // (A context per thread, kept: a new one at level 19 each time costs more than the block.)
+    thread_local!(static Z: std::cell::RefCell<Option<zstd::bulk::Compressor<'static>>> = const { std::cell::RefCell::new(None) });
+    let frame = if any { Z.with(|z| z.borrow_mut().get_or_insert_with(|| zstd::bulk::Compressor::new(LEVEL).unwrap()).compress(&raw).unwrap()) } else { Vec::new() };
+    Block { frame, newest, oldest: if any { oldest } else { 0 } }
+}
+/// Each key's entry, in its order (the table read in id order, each block of it once).
+pub fn found(e: &Edits, keys: &[(u8, u64)]) -> Vec<Option<Entry>> {
+    let mut order: Vec<((u8, u64), usize)> = keys.iter().copied().zip(0..).collect();
+    order.sort_unstable();
+    let sorted: Vec<(u8, u64)> = order.iter().map(|k| k.0).collect();
     let got = e.get_sorted(&sorted).unwrap_or_else(|x| panic!("edits: {x}"));
     let mut found: Vec<Option<Entry>> = vec![None; keys.len()];
-    for (k, g) in keys.iter().zip(got) {
+    for (k, g) in order.iter().zip(got) {
         found[k.1] = g;
     }
+    found
+}
+
+/// A tile's metadata: `blocks`, each its records' (type, id), in the pack's order. `from`: FROM.
+pub fn tile(e: &Edits, blocks: &[Vec<(u8, u64)>], from: i64) -> (Vec<u8>, Counts) {
+    let mut c = Counts::default();
+    // (All the tile's ids at once.)
+    let all: Vec<(u8, u64)> = blocks.iter().flatten().copied().collect();
+    let found = found(e, &all);
     let (mut head, mut frames, mut at) = (Vec::new(), Vec::new(), 0usize);
     put(&mut head, blocks.len() as u64);
     for b in blocks {
-        let (mut raw, mut newest, mut oldest, mut any) = (Vec::new(), 0u64, u64::MAX, false);
-        for x in &found[at..at + b.len()] {
-            c.records += 1;
-            match x {
-                Some(x) if x.version > 0 => {
-                    any = true;
-                    c.known += 1;
-                    let day = (x.time - EPOCH).max(0) as u64 / 86400;
-                    (newest, oldest) = (newest.max(day + 1), oldest.min(day + 1));
-                    if x.time >= from {
-                        c.exact += 1;
-                        put(&mut raw, (x.time - from) as u64 * 2 + 1);
-                    } else {
-                        put(&mut raw, day * 2);
-                    }
-                    put(&mut raw, x.version as u64);
-                }
-                _ => raw.extend_from_slice(&[0, 0]),
-            }
-        }
+        let m = block(&found[at..at + b.len()], from, &mut c);
         at += b.len();
-        // (A context per thread, kept: a new one at level 19 each time costs more than the block.)
-        thread_local!(static Z: std::cell::RefCell<Option<zstd::bulk::Compressor<'static>>> = const { std::cell::RefCell::new(None) });
-        let z = if any { Z.with(|z| z.borrow_mut().get_or_insert_with(|| zstd::bulk::Compressor::new(LEVEL).unwrap()).compress(&raw).unwrap()) } else { Vec::new() };
-        put(&mut head, z.len() as u64);
+        put(&mut head, m.frame.len() as u64);
         put(&mut head, b.len() as u64);
-        put(&mut head, newest);
-        put(&mut head, if any { oldest } else { 0 });
-        frames.extend(z);
+        put(&mut head, m.newest);
+        put(&mut head, m.oldest);
+        frames.extend(m.frame);
     }
     head.extend(frames);
     (head, c)
+}
+/// A frame's records back (read_tile's), `count` of them.
+pub fn read_frame(z: &[u8], count: usize, from: i64) -> Option<Vec<Option<Meta>>> {
+    if z.is_empty() {
+        return Some(vec![None; count]);
+    }
+    let raw = zstd::bulk::decompress(z, count * 20).ok()?;
+    let mut i = 0;
+    let mut rs = Vec::with_capacity(count);
+    for _ in 0..count {
+        let (w, v) = (get(&raw, &mut i)?, get(&raw, &mut i)? as u32);
+        rs.push((v > 0).then(|| if w & 1 == 1 { Meta { time: from + (w >> 1) as i64, exact: true, version: v } } else { Meta { time: EPOCH + (w >> 1) as i64 * 86400, exact: false, version: v } }));
+    }
+    Some(rs)
 }
 
 /// A tile's metadata back: each block's records', None for one not known.
@@ -123,19 +163,8 @@ pub fn read_tile(b: &[u8], from: i64) -> Option<Vec<Vec<Option<Meta>>>> {
     }
     let mut out = Vec::with_capacity(n);
     for (len, count) in heads {
-        if len == 0 {
-            out.push(vec![None; count]);
-            continue;
-        }
-        let raw = zstd::bulk::decompress(b.get(at..at + len)?, count * 20).ok()?;
+        out.push(read_frame(b.get(at..at + len)?, count, from)?);
         at += len;
-        let mut i = 0;
-        let mut rs = Vec::with_capacity(count);
-        for _ in 0..count {
-            let (w, v) = (get(&raw, &mut i)?, get(&raw, &mut i)? as u32);
-            rs.push((v > 0).then(|| if w & 1 == 1 { Meta { time: from + (w >> 1) as i64, exact: true, version: v } } else { Meta { time: EPOCH + (w >> 1) as i64 * 86400, exact: false, version: v } }));
-        }
-        out.push(rs);
     }
     Some(out)
 }

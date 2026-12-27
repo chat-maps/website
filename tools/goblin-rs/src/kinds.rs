@@ -58,6 +58,10 @@ use std::os::unix::fs::FileExt;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{LazyLock, Mutex};
 
+/// With EDITS, the GOB's timestamp less meta::RECENT (meta.rs, #1171): each block's records'
+/// last edits and versions, in files parallel to the blocks (kmeta, write_kmeta). Set by run.
+static META_FROM: std::sync::OnceLock<Option<i64>> = std::sync::OnceLock::new();
+
 fn env_num(k: &str) -> Option<f64> {
     std::env::var(k).ok().map(|v| if v.trim().is_empty() { 0.0 } else { v.trim().parse().unwrap_or(f64::NAN) })
 }
@@ -1074,6 +1078,13 @@ struct Done {
     pop: u32,
     sum_at: u64,
     sum_len: u32,
+    /// Its metadata's frame in metas.tmp (with EDITS), its records, and their newest and oldest
+    /// edit's day + 1 (meta.rs).
+    meta_at: u64,
+    meta_len: u32,
+    count: u32,
+    newest: u32,
+    oldest: u32,
 }
 /// A summary's bytes in sums.tmp, and back.
 fn enc_summary(out: &mut Vec<u8>, s: &Summary) {
@@ -1265,6 +1276,10 @@ struct Made {
     /// Its records' tags, (key, value, records), of those whose first kind is its own (the
     /// tag index's, #730: tagindex.rs).
     tags: Vec<(String, u32, u32)>,
+    /// Its records' metadata (meta.rs, with EDITS), and how many records.
+    meta: Option<crate::meta::Block>,
+    count: u32,
+    meta_counts: crate::meta::Counts,
 }
 /// One unit's records (pass 2), in order, into each kind's blocks, encoded as they're made.
 struct Blocker<'a> {
@@ -1431,7 +1446,16 @@ fn made(list: Vec<Line>, keys: Option<&HashSet<String>>, cap_block: usize, tags:
     let mut sum = Vec::new();
     let head: Value = serde_json::from_str(&head).unwrap();
     enc_summary(&mut sum, &merged(&[&summary_of(&head, &head_columns(&head))], cap_block));
-    Made { kind, bx, big, bytes, coarse, sum, most, pop, tags }
+    // (Its records' last edits and versions, in their order: a coarse twin's are the same.)
+    let mut meta_counts = crate::meta::Counts::default();
+    let meta = match (crate::edits::edits(), META_FROM.get().copied().flatten()) {
+        (Some(e), Some(from)) => {
+            let keys: Vec<(u8, u64)> = recs.iter().map(|r| (r.t, r.id as u64)).collect();
+            Some(crate::meta::block(&crate::meta::found(e, &keys), from, &mut meta_counts))
+        }
+        _ => None,
+    };
+    Made { kind, bx, big, bytes, coarse, sum, most, pop, tags, meta, count: recs.len() as u32, meta_counts }
 }
 
 /// A block's records with coarse lines (#1197), for a map zoomed out to read in its place, as
@@ -1701,6 +1725,7 @@ pub fn run(src: &str, dir: &str) {
         panic!("kinds: {dir}: format {}: goblin-14 only (#785)", index["format"]);
     }
     let Some(tiles) = index["tiles"].as_array().cloned() else { panic!("kinds: {dir}: its tiles in tiles.bin: list them in index.json") };
+    META_FROM.get_or_init(|| crate::meta::from_index(&index));
     // (Which of the roads', buildings' and small points' kinds it holds too, #752.)
     let p = crate::Phase::start("covers and widen");
     let covers = covers_of(&index, cover_max);
@@ -1827,6 +1852,7 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
     let mut names: Vec<String> = Vec::new(); // (kind ids -> names)
     let mut done: Vec<Vec<Done>> = Vec::new();
     let mut stats = Stats::default();
+    let mut meta_counts = crate::meta::Counts::default();
     // The tag index's (#730): its tags, and each block's place, (unit, its block there) ->
     // (kind, its block there): numbered once the pack is written.
     let mut tags = Tags::new(format!("{tmp}-tags"));
@@ -1851,6 +1877,7 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
         let subs = AtomicUsize::new(0);
         let reading = (Mutex::new(0usize), std::sync::Condvar::new());
         let (tx, rx) = std::sync::mpsc::channel::<(usize, Vec<Made>)>();
+        let meta_counts = &mut meta_counts;
         let mut made: Vec<Option<Vec<(String, [f64; 4], Vec<Value>, Done)>>> = (0..units.len()).map(|_| None).collect();
         std::thread::scope(|scope| {
             for _ in 0..jobs {
@@ -1882,7 +1909,8 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
             // as their refs have them, in sums.tmp.
             let mut f = BufWriter::new(File::create(format!("{tmp}/blocks.tmp")).unwrap());
             let mut sf = BufWriter::new(File::create(format!("{tmp}/sums.tmp")).unwrap());
-            let (mut at, mut sum_at) = (0u64, 0u64);
+            let mut mf = BufWriter::new(File::create(format!("{tmp}/metas.tmp")).unwrap());
+            let (mut at, mut sum_at, mut meta_at) = (0u64, 0u64, 0u64);
             let (mut got, every) = (0usize, (units.len() / 50).max(1));
             for (u, list) in rx {
                 got += 1;
@@ -1897,7 +1925,12 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
                             f.write_all(&m.bytes).unwrap();
                             f.write_all(&m.coarse).unwrap();
                             sf.write_all(&m.sum).unwrap();
-                            let d = Done { at, len: m.bytes.len() as u64, coarse: m.coarse.len() as u64, most: m.most, pop: m.pop, sum_at, sum_len: m.sum.len() as u32 };
+                            let (frame, newest, oldest) = m.meta.as_ref().map_or((&[][..], 0, 0), |b| (&b.frame[..], b.newest as u32, b.oldest as u32));
+                            mf.write_all(frame).unwrap();
+                            let mc = &mut *meta_counts;
+                            (mc.records, mc.known, mc.exact) = (mc.records + m.meta_counts.records, mc.known + m.meta_counts.known, mc.exact + m.meta_counts.exact);
+                            let d = Done { at, len: m.bytes.len() as u64, coarse: m.coarse.len() as u64, most: m.most, pop: m.pop, sum_at, sum_len: m.sum.len() as u32, meta_at, meta_len: frame.len() as u32, count: m.count, newest, oldest };
+                            meta_at += frame.len() as u64;
                             at += (m.bytes.len() + m.coarse.len()) as u64;
                             sum_at += m.sum.len() as u64;
                             (m.kind, m.bx, m.big, d)
@@ -1907,6 +1940,7 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
             }
             f.flush().unwrap();
             sf.flush().unwrap();
+            mf.flush().unwrap();
         });
         let subs = subs.into_inner();
         if subs > 0 {
@@ -1948,6 +1982,9 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
     let mut numbers: Vec<Vec<u32>> = vec![Vec::new(); names.len()];
     // (Every block, where it is in the pack, for the cuts' list: write_cut, #1060.)
     let mut cut_rows: Vec<CutRow> = Vec::with_capacity(done.iter().map(|d| d.len()).sum());
+    // (Every block and coarse twin, where it is in the pack: its kind and its place there, for its
+    // metadata's list, write_kmeta.)
+    let mut kmeta: Vec<(u64, u32, u32)> = Vec::new();
     // (Each kind's tree on all cores, 256 kinds at a time; their directories held till
     // the pack is written, ~2% of it.)
     let tree = |k: usize| {
@@ -1991,6 +2028,7 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
                 let big = &kind.blocks[seq].1;
                 tag_blocks.push(crate::tagindex::Block { at: pack.offset, len: d.len, big: if big.is_empty() { String::new() } else { let mut s = String::new(); js_json_list(&mut s, big); s } });
                 cut_rows.push(CutRow { at: pack.offset, twin: 0, kind: i as u32, seq: seq as u32 });
+                kmeta.push((pack.offset, k as u32, seq as u32));
                 pack.append_block(d.at, d.len);
             }
             // (Their coarse twins, after them, as tree placed them; each where its block's row says.)
@@ -1999,6 +2037,7 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
                 let d = &done[k][seq];
                 if d.coarse > 0 {
                     cut_rows[rows + seq].twin = pack.offset;
+                    kmeta.push((pack.offset, k as u32, seq as u32));
                     pack.append_block(d.at + d.len, d.coarse);
                 }
             }
@@ -2034,6 +2073,18 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
         p.done();
         m
     };
+    // (Before its temporary files go: metas.tmp.)
+    let mut kmeta_entry = None;
+    if let Some(from) = META_FROM.get().copied().flatten() {
+        let p = crate::Phase::start("kinds: metadata");
+        let metas = File::open(format!("{tmp}/metas.tmp")).unwrap();
+        kmeta_entry = Some(write_kmeta(dir, &kmeta, &done, &metas, from));
+        drop(metas);
+        let _ = std::fs::remove_file(format!("{tmp}/metas.tmp"));
+        let mc = meta_counts;
+        println!("kinds meta: {} records, {} known ({:.2}%), {} to the second", mc.records, mc.known, 100.0 * mc.known as f64 / mc.records.max(1) as f64, mc.exact);
+        p.done();
+    }
     std::fs::remove_dir_all(&tmp).unwrap();
     let p = crate::Phase::start("kinds: kinds.json");
     // (Version 3: its kinds' names, #442.)
@@ -2079,6 +2130,9 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
         }
     }
     let mut entry = Map::new();
+    if let Some(m) = kmeta_entry {
+        entry.insert("meta".into(), m);
+    }
     entry.insert("index".into(), "kinds.json".into());
     entry.insert("version".into(), version.into());
     entry.insert("cut".into(), cut);
@@ -2110,6 +2164,83 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
     std::fs::write(format!("{dir}/index.json"), s).unwrap();
     let mb = |n: f64| format!("{:.2} MB", n / 1e6);
     println!("{} kinds, {} blocks, {} ({} coarse twins, {}); directories {}; kinds.json {} ({} compressed)", names.len(), stats.blocks, mb(stats.block_bytes as f64), stats.twins, mb(stats.twin_bytes as f64), mb(stats.dir_bytes as f64), mb(utf16_len(&kj) as f64), mb(crate::pack::pack(kj.as_bytes()).len() as f64));
+}
+
+/// The by-kind copy's metadata (meta.rs, #1171): each block's frame, in the pack's order, in
+/// kmeta.N.bin (files of META_PART bytes or so, 128 MB; one: kmeta.bin; a coarse twin's the same
+/// as its block's, not again); and a list of every block and twin, by where it is in the pack, in
+/// kmeta.list.bin: pages of LIST_PAGE, each zstd of, for each, varints: its start in the pack (the
+/// page's first: whole; after, from the one before), its frame's start in the files, as one
+/// (whole), its frame's bytes (0: none of its records known), its records, and their newest and
+/// oldest edit's day + 1 (0: none). kmeta.top.bin: zstd of varints, the pages' count, then each
+/// one's first block's start and its bytes. Returns index.json's kinds.meta.
+fn write_kmeta(dir: &str, blocks: &[(u64, u32, u32)], done: &[Vec<Done>], metas: &File, from: i64) -> Value {
+    const LIST_PAGE: usize = 4096;
+    let part = env_or("META_PART", 128e6) as u64;
+    let put = crate::meta::put;
+    // Each block's frame, once, in the pack's order (twins after their kind's blocks: had already).
+    let (mut files, mut out, mut pos, mut in_file) = (vec![("kmeta.0.bin".to_string(), 0u64)], BufWriter::new(File::create(format!("{dir}/kmeta.0.bin")).unwrap()), 0u64, 0u64);
+    let mut frame_at: FxHashMap<(u32, u32), u64> = FxHashMap::default();
+    let mut buf = Vec::new();
+    for &(_, k, seq) in blocks {
+        if frame_at.contains_key(&(k, seq)) {
+            continue;
+        }
+        let d = &done[k as usize][seq as usize];
+        if in_file > 0 && in_file + d.meta_len as u64 > part {
+            out.flush().unwrap();
+            let name = format!("kmeta.{}.bin", files.len());
+            out = BufWriter::new(File::create(format!("{dir}/{name}")).unwrap());
+            files.push((name, pos));
+            in_file = 0;
+        }
+        buf.resize(d.meta_len as usize, 0);
+        metas.read_exact_at(&mut buf, d.meta_at).unwrap();
+        out.write_all(&buf).unwrap();
+        frame_at.insert((k, seq), pos);
+        pos += d.meta_len as u64;
+        in_file += d.meta_len as u64;
+    }
+    out.flush().unwrap();
+    drop(out);
+    if files.len() == 1 {
+        std::fs::rename(format!("{dir}/kmeta.0.bin"), format!("{dir}/kmeta.bin")).unwrap();
+        files[0].0 = "kmeta.bin".into();
+    }
+    // The list, by start.
+    let mut list: Vec<&(u64, u32, u32)> = blocks.iter().collect();
+    list.sort_unstable_by_key(|b| b.0);
+    let (mut pages, mut top) = (Vec::new(), Vec::new());
+    let chunks: Vec<&[&(u64, u32, u32)]> = list.chunks(LIST_PAGE).collect();
+    put(&mut top, chunks.len() as u64);
+    for c in chunks {
+        let mut raw = Vec::new();
+        let mut last = 0;
+        for (i, &&(at, k, seq)) in c.iter().enumerate() {
+            let d = &done[k as usize][seq as usize];
+            put(&mut raw, if i == 0 { at } else { at - last });
+            last = at;
+            put(&mut raw, frame_at[&(k, seq)]);
+            put(&mut raw, d.meta_len as u64);
+            put(&mut raw, d.count as u64);
+            put(&mut raw, d.newest as u64);
+            put(&mut raw, d.oldest as u64);
+        }
+        let z = zstd::bulk::compress(&raw, 19).unwrap();
+        put(&mut top, c[0].0);
+        put(&mut top, z.len() as u64);
+        pages.extend(z);
+    }
+    std::fs::write(format!("{dir}/kmeta.list.bin"), &pages).unwrap();
+    std::fs::write(format!("{dir}/kmeta.top.bin"), zstd::bulk::compress(&top, 19).unwrap()).unwrap();
+    println!("kinds meta: {:.2} MB of frames in {} files, a list of {} blocks {:.2} MB", pos as f64 / 1e6, files.len(), list.len(), pages.len() as f64 / 1e6);
+    serde_json::json!({
+        "format": "kmeta-1",
+        "from": crate::edits::format_time(from),
+        "files": files.into_iter().map(|(file, start)| serde_json::json!({ "file": file, "start": start })).collect::<Vec<_>>(),
+        "list": "kmeta.list.bin",
+        "top": "kmeta.top.bin",
+    })
 }
 
 // ---------- the cuts' list (#1060) ----------
