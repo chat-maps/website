@@ -16,6 +16,8 @@ pub enum By {
     Popularity,
     /// area(shape)'s: at most what the copy says is its rows' most, of their sizes (tiledec size_of).
     Area,
+    /// line_length(shape)'s: no build says a ref's most yet (#1221), so every row is read.
+    Length,
 }
 /// What's still to read: a ref of the copy's (its kinds: Few's), blocks by their numbers in the
 /// tag index, a tile, or all of it, as a read with no limit is.
@@ -167,7 +169,7 @@ impl Few {
                 d.bigs_ahead(&ask.iter().map(|&i| self.rated[i].row.clone()).collect::<Vec<_>>())?;
                 for i in ask {
                     let row = &self.rated[i].row;
-                    self.rated[i].most = or_least(e.area_of(row)?);
+                    self.rated[i].most = or_least(e.most_of(by.unwrap(), row)?);
                     self.rated[i].sure = true;
                 }
             }
@@ -193,10 +195,8 @@ impl Few {
                 }
                 for row in d.blocks_rows(&of, &w.tags, &self.area, &self.points)?.into_iter().flatten() {
                     if self.fits(&row) && self.seen.insert((row.rec().t, row.rec().id)) {
-                        let (most, sure) = match by {
-                            Some(By::Popularity) => (popularity(&row) as f64, true),
-                            _ => e.area_told(&row).map_or_else(|| (row.size_at_most(), false), |a| (or_least(a), true)),
-                        };
+                        let by = by.unwrap();
+                        let (most, sure) = e.told(by, &row).map_or_else(|| (if by == By::Area { row.size_at_most() } else { f64::INFINITY }, false), |a| (or_least(a), true));
                         self.rated.push(Rated { most, sure, row, way });
                     }
                 }
@@ -214,6 +214,7 @@ pub fn popularity(r: &Row) -> i64 {
 fn most(r: &Ref, by: Option<By>) -> f64 {
     match by {
         Some(By::Popularity) => r.pop.map_or(f64::INFINITY, |p| p as f64),
+        Some(By::Length) => f64::INFINITY,
         _ => r.most.map_or(f64::INFINITY, |k| crate::jsmath::round(crate::codec::sixteenth(k))),
     }
 }
