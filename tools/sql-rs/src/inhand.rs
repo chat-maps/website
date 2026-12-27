@@ -76,11 +76,11 @@ impl InHand {
     }
     /// The block with a record, if one here has it.
     pub fn find(&mut self, t: u8, id: i64) -> Option<Block> {
-        if let Some(n) = self.ids.get(&(t, id)) {
-            return Some(self.blocks[n - self.first].0.clone());
-        }
-        if self.unlisted == 0 {
-            return None;
+        self.has(t, id).then(|| self.blocks[self.ids[&(t, id)] - self.first].0.clone())
+    }
+    pub fn has(&mut self, t: u8, id: i64) -> bool {
+        if self.ids.contains_key(&(t, id)) || self.unlisted == 0 {
+            return self.ids.contains_key(&(t, id));
         }
         // (Listed only once one's looked up, as most queries look up none: 10 MB's in 5 ms. Not on
         // rayon's threads, whose other work may wait for this lock.)
@@ -91,7 +91,7 @@ impl InHand {
             self.blocks[n - first].1 = true;
         }
         self.unlisted = 0;
-        self.ids.get(&(t, id)).map(|n| self.blocks[n - first].0.clone())
+        self.ids.contains_key(&(t, id))
     }
 }
 

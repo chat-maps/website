@@ -3,6 +3,7 @@
 //! ways.bin, nodes.bin).
 use crate::Res;
 use serde::Deserialize;
+use std::collections::{BTreeSet, HashMap};
 
 /// A file's part of index.json. relations.bin: its root, then its blocks. ways.bin and
 /// nodes.bin: a top, then pages (a root each), then their blocks.
@@ -18,7 +19,7 @@ pub struct Ids {
     block: bool,
 }
 /// Where a feature is: its tile (zoom, column, row), its theme there, and that one's part (from 1; 0: any).
-#[derive(Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Found {
     pub zoom: u32,
     pub col: i64,
@@ -58,27 +59,43 @@ fn holds(list: &[u64], step: usize, at: u64, id: u64, sum: usize) -> Option<(u64
 }
 
 impl Ids {
-    /// Where a feature is, or None: none has the id. read: a range of the file's, unpacked.
-    pub fn find(&self, id: u64, read: impl Fn((u64, u64)) -> Res<Vec<u8>>) -> Res<Option<Found>> {
-        let (root, blocks) = if self.top > 0 {
-            let top = varints(&read((0, self.top))?);
-            let Some((_, page, before)) = holds(&top, 3, self.top, id, 2) else { return Ok(None) };
-            let pages: u64 = top[1..].chunks_exact(3).map(|c| c[1]).sum();
-            (varints(&read(page)?), self.top + pages + before)
-        } else {
-            (varints(&read((0, self.root))?), self.root)
+    /// Where each feature is, or None: none has the id. read: ranges of the file's, unpacked: those
+    /// wanted of its pages, then of its blocks, each once and all together.
+    pub fn find(&self, ids: &[u64], read: impl Fn(&[(u64, u64)]) -> Res<Vec<Vec<u8>>>) -> Res<Vec<Option<Found>>> {
+        let all = |of: Vec<(u64, u64)>| -> Res<HashMap<(u64, u64), Vec<u64>>> {
+            let of: Vec<_> = of.into_iter().collect::<BTreeSet<_>>().into_iter().collect();
+            let got = if of.is_empty() { Vec::new() } else { read(&of)? };
+            Ok(of.into_iter().zip(got.iter().map(|b| varints(b))).collect())
         };
-        let Some((first, block, _)) = holds(&root, 2, blocks, id, 0) else { return Ok(None) };
+        // (Each one's page, and where its blocks start.)
+        let pages: Vec<Option<((u64, u64), u64)>> = if self.top > 0 {
+            let at = (0, self.top);
+            let top = all(vec![at])?.remove(&at).unwrap_or_default();
+            let bytes: u64 = top.get(1..).unwrap_or_default().chunks_exact(3).map(|c| c[1]).sum();
+            ids.iter().map(|&id| holds(&top, 3, self.top, id, 2).map(|(_, page, before)| (page, self.top + bytes + before))).collect()
+        } else {
+            vec![Some(((0, self.root), self.root)); ids.len()]
+        };
+        let roots = all(pages.iter().flatten().map(|p| p.0).collect())?;
+        let held: Vec<Option<(u64, (u64, u64))>> = ids.iter().zip(&pages).map(|(&id, p)| {
+            let (page, blocks) = p.as_ref()?;
+            holds(&roots[page], 2, *blocks, id, 0).map(|(first, block, _)| (first, block))
+        }).collect();
+        let blocks = all(held.iter().flatten().map(|h| h.1).collect())?;
+        Ok(ids.iter().zip(held).map(|(&id, h)| h.and_then(|(first, block)| self.listed(&blocks[&block], first, id))).collect())
+    }
+    /// Where a feature is, as its block says.
+    fn listed(&self, block: &[u64], first: u64, id: u64) -> Option<Found> {
         let mut at = first;
-        for c in varints(&read(block)?).chunks_exact(if self.block { 3 } else { 2 }) {
+        for c in block.chunks_exact(if self.block { 3 } else { 2 }) {
             at += c[0];
             if at >= id {
                 let (theme, code) = ((c[1] % 8) as usize, c[1] / 8);
                 let (zoom, n) = ((code % 16) as u32, code / 16);
-                return Ok((at == id).then(|| Found { zoom, col: (n % (1 << zoom)) as i64, row: (n >> zoom) as i64, theme, part: c.get(2).map_or(0, |p| *p as usize) }));
+                return (at == id).then(|| Found { zoom, col: (n % (1 << zoom)) as i64, row: (n >> zoom) as i64, theme, part: c.get(2).map_or(0, |p| *p as usize) });
             }
         }
-        Ok(None)
+        None
     }
 }
 
@@ -99,8 +116,8 @@ mod tests {
         out
     }
     /// A file of these pieces, end to end, and a reader of it that takes only whole pieces.
-    fn reader(pieces: Vec<Vec<u8>>) -> impl Fn((u64, u64)) -> Res<Vec<u8>> {
-        move |(at, n)| {
+    fn reader(pieces: Vec<Vec<u8>>) -> impl Fn(&[(u64, u64)]) -> Res<Vec<Vec<u8>>> {
+        move |of| of.iter().map(|&(at, n)| {
             let mut p = 0;
             for b in &pieces {
                 if p == at && b.len() as u64 == n {
@@ -109,7 +126,7 @@ mod tests {
                 p += b.len() as u64;
             }
             Err(format!("no piece at {at} of {n}"))
-        }
+        }).collect()
     }
     // (Zoom 3, column 5, row 2, theme 6.)
     const AT: u64 = (3 + 16 * (5 + 8 * 2)) * 8 + 6;
@@ -121,10 +138,10 @@ mod tests {
         let ids = Ids { parts: vec![0], root: root.len() as u64, top: 0, block: true };
         let read = reader(vec![root, blocks[0].clone(), blocks[1].clone()]);
         let at = |part| Some(Found { zoom: 3, col: 5, row: 2, theme: 6, part });
-        assert_eq!(ids.find(100, &read).unwrap(), at(4));
-        assert_eq!(ids.find(1300, &read).unwrap(), at(9));
+        assert_eq!(ids.find(&[100, 1300, 11, 100], &read).unwrap(), [at(4), at(9), None, at(4)]);
+        assert_eq!(ids.find(&[1300], &read).unwrap(), [at(9)]);
         for none in [9, 11, 999, 1001, 5000] {
-            assert_eq!(ids.find(none, &read).unwrap(), None, "{none}");
+            assert_eq!(ids.find(&[none], &read).unwrap(), [None], "{none}");
         }
     }
     #[test]
@@ -136,8 +153,9 @@ mod tests {
         let top = bytes(&[2, 10, n(&pages[0]), n(&a) + n(&b), 490, n(&pages[1]), n(&c)]);
         let ids = Ids { parts: vec![0], root: 0, top: n(&top), block: true };
         let read = reader(vec![top, pages[0].clone(), pages[1].clone(), a, b, c]);
-        assert_eq!(ids.find(500, &read).unwrap(), Some(Found { zoom: 3, col: 5, row: 2, theme: 6, part: 0 }));
-        assert_eq!(ids.find(20, &read).unwrap().unwrap().theme, 0);
-        assert_eq!(ids.find(3, &read).unwrap(), None);
+        let got = ids.find(&[500, 20, 3], &read).unwrap();
+        assert_eq!(got[0], Some(Found { zoom: 3, col: 5, row: 2, theme: 6, part: 0 }));
+        assert_eq!((got[1].as_ref().unwrap().theme, &got[2]), (0, &None));
+        assert_eq!(ids.find(&[3], &read).unwrap(), [None]);
     }
 }

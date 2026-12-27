@@ -328,6 +328,14 @@ pub fn stops_early(sql: &str) -> bool {
     n(&["select"]) == 1 && n(&["limit"]) == 1 && n(ALL) == 0 && !total
 }
 
+/// Whether SQLite may end it, or a subquery of it, before its last row: a guess, for how far ahead
+/// to read. (A limit of rows sorted, grouped or counted takes them all.)
+pub fn may_stop(sql: &str) -> bool {
+    let ks = tokens(sql);
+    let has = |ws: &[&str]| ks.iter().any(|k| is_word(Some(k), ws));
+    has(&["exists"]) || has(&["limit"]) && !has(&["order", "group", "count", "sum", "avg", "min", "max", "total"])
+}
+
 /// Whether the rows' shapes are only handed back, as they are: one select, of columns named (or *),
 /// with shape nowhere but in its list by itself. Then what's handed back may be an outline.
 pub fn shapes_only_given(sql: &str) -> bool {
@@ -1037,6 +1045,18 @@ mod tests {
             "select tags ->> 'a', count(*) from pois group by 3",
         ] {
             assert_eq!(counts_by_tags(q), None, "{q}");
+        }
+    }
+    #[test]
+    fn a_limit_may_stop_a_join_but_not_what_takes_every_row() {
+        for (q, may) in [
+            ("select w.osm from pois r, json_each(r.members) m join pois w on w.osm = m.value ->> 'osm' limit 10", true),
+            ("select k.osm from pois k where exists (select 1 from pois w where w.name = k.name) order by 1", true),
+            ("select r.osm, sum(line_length(w.shape)) from r join pois w on w.osm = r.m group by 1 limit 10", false),
+            ("select w.osm from r join pois w on w.osm = r.m order by 1 limit 10", false),
+            ("select w.osm from r join pois w on w.osm = r.m where w.name = 'limit'", false),
+        ] {
+            assert_eq!(may_stop(q), may, "{q}");
         }
     }
     #[test]
