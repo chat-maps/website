@@ -581,7 +581,8 @@ pub fn all_ids(bytes: &[u8]) -> Vec<(u8, i64)> {
     for l in lengths.iter_mut() {
         *l = h.uv() as usize;
     }
-    if head & LINKS != 0 {
+    // (Past the links' length, and the nodes' three.)
+    for _ in 0..(head & LINKS != 0) as usize + 3 * (head & NODES != 0) as usize {
         h.uv();
     }
     let (mut flags, mut ids) = (Rd { b: bytes, p: h.p }, Rd { b: bytes, p: h.p + lengths[0] });
