@@ -163,13 +163,14 @@ import open from "./open/index.js";
 import skiarea from "./skiarea/index.js";
 import size from "./size/index.js";
 import chain from "./chain/index.js";
+import airport from "./airport/index.js";
 import golf, { holes as golfHoles } from "./golf/index.js";
 import tags from "./tags/index.js";
 import { pause } from "../../shared/pause.js";
 
 // (sheet before file: a Google Sheet's link is a sheet, not a file.)
 // (tags last: any other plugin's field of a tag's name comes first, and wins: ownFieldsFirst.)
-export const PLUGINS = [transit, pistes, lifts, census, poi, inside, within, numbers, open, chain, golf, golfHoles, skiarea, size, sheet, file, tags];
+export const PLUGINS = [transit, pistes, lifts, census, poi, inside, within, numbers, open, chain, airport, golf, golfHoles, skiarea, size, sheet, file, tags];
 const pluginById = (id) => PLUGINS.find((p) => p.id === id);
 
 /** The property a field's facts are kept in: "_transit.freq". */

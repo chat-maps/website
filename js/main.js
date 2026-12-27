@@ -38,6 +38,7 @@ import { heatRadius, heatIntensity, heatColor, HEAT_OPACITY, pointOf } from "./m
 import { levelAt } from "./map/core/dots.js";
 import { buildSVG, legendSize, creditLines, creditsHeight, swatchSVG, layerKind, swatchColors, legendSubRows, fillOpacity, drawOrder, subRowKind } from "./map/core/svg.js";
 import { NUMBER_COLORS, applyStyleFields, applyLater, standIns, ownColoured, colorables, fieldByKey, pluginCredits, slopeOf, placesOfKind, fitFields, filterChoices, summaryLines, sourceChoices, emptyNote, restyleForSource, takeStepTimes } from "./map/plugins/index.js";
+import { nearestLine, lineDistance } from "./map/core/nearline.js";
 import { createLoading } from "./map/core/loading.js";
 import { createProgress } from "./map/core/progress.js";
 import { streetsNear } from "./map/core/streets.js";
@@ -53,7 +54,7 @@ import { offerKind, selfKind, cutThings, cutAreas, areaCandidates, offers, compl
 import { formatLength, formatArea } from "./shared/measure.js";
 import { offerFor, loadChoice, restOutline, isBig, BIG_BYTES, readParts, countOf, kmBetween, heldWith, cardOn } from "./map/core/parts.js";
 import { downtownOf, circlePart, circleOutline, resized, MIN_KM, MAX_KM } from "./map/core/downtown.js";
-import { manyCorners, firstZoom, inDetail, sentDetail, moreDetail, addDetail, inBatches } from "./pages/detail.js";
+import { manyCorners, firstZoom, inDetail, sentDetail, moreDetail, addDetail, inBatches, shapeAt } from "./pages/detail.js";
 import { forMap, fullProperties } from "./map/core/mapdata.js";
 import { coarseIn, withShapes, metresPerPixel } from "./map/core/coarse.js";
 import { nameSearch } from "./map/core/namesearch.js";
@@ -429,13 +430,13 @@ const drawnOpacity = new Map();
 // A source's data, sent to the map only if it isn't what was sent last: each
 // sending has MapLibre tile it again (a layer's 10,000 bus route pieces, each time
 // another layer is read). Added if it isn't there, with `add`.
-function sendData(id, data, { add = false, drawn = null } = {}) {
+function sendData(id, data, { add = false, drawn = null, landing = null } = {}) {
   const src = map.getSource(id);
   if (!src && !add) return;
   const json = JSON.stringify(data);
   if (src && sentData.get(id) === json) return false;
   if (drawn) data = drawn(data); // (what's sent, if it isn't all that's compared)
-  if (src) src.setData(data);
+  if (src) { const landed = src.setData(data, !!landing); landing?.push(landed); } // (drawn by then, if that's waited for)
   else map.addSource(id, { type: "geojson", data });
   sentData.set(id, json);
   return true;
@@ -452,13 +453,18 @@ function sendLayer(id, fc, opts) {
     const sent = sentDetail(fc, zoom);
     details.set(id, sent);
     const features = [...data.features];
-    for (const { id: i, newGeometry } of moreDetail(fc, sent, mapView(), map.getZoom())) features[i] = { ...features[i], geometry: newGeometry };
+    if (!unseen(id)) for (const { id: i, newGeometry } of moreDetail(fc, sent, mapView(), map.getZoom())) features[i] = { ...features[i], geometry: newGeometry };
     return { ...data, features };
   };
   sendData(src, forMap(inDetail(fc, zoom)), { ...opts, drawn });
   if (!details.has(id)) details.set(id, sentDetail(fc, zoom));
   details.get(id).fc = fc; // (the same as was sent, if it's another: a filter put on and off)
 }
+// Routes side by side aren't seen zoomed out, where their streets are drawn instead (streetsOf), and
+// the mouse finds them by those (routeOn). Each time a source is sent more, MapLibre cuts all of it into
+// tiles again, so they're left as they are till they're seen.
+const unseen = (id) => drawnBundled.has(id) && map.getZoom() < ROUTES_FROM;
+const routesDue = new Set(); // layer ids: whole shapes came while their routes were unseen
 // Routes in their own colours: side by side, and the streets they run on (js/map/core/bundle.js).
 function sendRoutes(id, fc, opts) {
   const drawn = bundledSource(fc, id);
@@ -470,6 +476,7 @@ function sendRoutes(id, fc, opts) {
 // Some of its routes' whole shapes came: what's drawn is worked out again, in turns with the
 // rest of the page (a big layer's takes most of a second), then a big layer is sent only what
 // changed, as the view needs, some at a time. Till then it's all as it was, a hover too.
+// Unseen, only their streets are, and the rest once they're seen (routesDue).
 const resending = new Map(); // layer id -> the last of these for it
 const resendRoutes = (id, fc) => {
   const turn = (resending.get(id) || Promise.resolve()).then(() => resend(id, fc)).catch((err) => { if (err.name !== "AbortError") console.warn("routes:", err); });
@@ -484,12 +491,22 @@ async function resend(id, fc) {
   const signal = { throwIfAborted() { if (!wanted()) throw new DOMException("drawn again", "AbortError"); } };
   // (The shapes as they are now: more may come meanwhile, for the next turn.)
   const now = { ...fc, features: fc.features.map((f) => ({ ...f })) }, shapes = shapesOf(now);
+  if (unseen(id)) {
+    const streets = await inSlices(corridorsSteps(now), signal), landing = [];
+    corridorCache.set(fc, { data: streetsOf(streets, now), shapes });
+    routesDue.add(id);
+    streetsDue.add(id);
+    sendStreets({ landing });
+    await Promise.all(landing);
+    return;
+  }
   const pieces = await inSlices(sideBySideSteps(now), signal);
   const streets = await inSlices(corridorsSteps(now), signal);
   const sent = details.get(id), src = map.getSource("u:" + id), fresh = forMap(gathered(pieces));
   const { fc: drawn, gone } = src && sent?.fc === was ? steady(fresh, was) : { fc: fresh };
   bundleCache.set(fc, { data: drawn, shapes });
-  corridorCache.set(fc, { data: gathered(streets), shapes });
+  routesDue.delete(id);
+  corridorCache.set(fc, { data: streetsOf(streets, now), shapes });
   if (!gone) return sendRoutes(id, fc);
   drawnBundled.set(id, drawn);
   sent.fc = drawn;
@@ -528,6 +545,7 @@ function detailView() {
   for (const [id, sent] of details) {
     const fc = drawnBundled.get(id) || state.data.get(id), src = map.getSource("u:" + id);
     if (!fc || !src) { details.delete(id); continue; }
+    if (unseen(id)) continue;
     if (fc !== sent.fc) continue; // (changed, and not drawn yet: renderMap's to send)
     const update = moreDetail(fc, sent, [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()], map.getZoom());
     if (update.length) src.updateData({ update });
@@ -628,22 +646,24 @@ function drawLayers() {
     // No border (l.style.outline false): areas filled only, if at all; with
     // neither, just their labels (and no dots for the small ones).
     const noBorder = backdrop || l.style.outline === false;
-    map.addLayer({
-      id: `u:${l.id}:outside`, type: "line", source: src, filter: ["all", ["==", ["get", "_outside"], true], ["!=", ["get", "_hidden"], true]],
+    const outside = {
+      type: "line", filter: ["all", ["==", ["get", "_outside"], true], ["!=", ["get", "_hidden"], true]],
       layout: { visibility: vis, "line-join": "round", "line-cap": "round" },
       paint: { "line-color": OUTSIDE_COLOR, "line-width": byZoom((f) => Math.max(1, width * f * 0.6)) },
-    }, labelsBefore);
+    };
+    map.addLayer({ ...outside, id: `u:${l.id}:outside`, source: src, ...(bundled ? { minzoom: ROUTES_FROM } : {}) }, labelsBefore);
+    // (Zoomed out, with the streets: streetsOf.)
+    if (bundled) map.addLayer({ ...outside, id: `u:${l.id}:outfar`, source: `u:${l.id}:corridors`, maxzoom: ROUTES_FROM }, labelsBefore);
     map.addLayer({
       id: `u:${l.id}:${backdrop ? "backdrop" : "fill"}`, type: "fill", source: src, filter: isPoly,
       layout: { visibility: fill ? vis : "none" },
       paint: { "fill-color": lineColor, "fill-opacity": fillOpacity(l.style) },
     }, labelsBefore);
     // Zoomed out, routes side by side are a tangle: one line per street
-    // instead, wider the more routes run on it (js/map/core/bundle.js). The
-    // routes are still there, unseen, for the mouse to find.
+    // instead, wider the more routes run on it (js/map/core/bundle.js).
     if (bundled) {
       map.addLayer({
-        id: `u:${l.id}:corr`, type: "line", source: `u:${l.id}:corridors`, maxzoom: ROUTES_FROM,
+        id: `u:${l.id}:corr`, type: "line", source: `u:${l.id}:corridors`, maxzoom: ROUTES_FROM, filter: ["!=", ["get", "_outside"], true],
         layout: { visibility: vis, "line-join": "round", "line-cap": "round", "line-sort-key": ["get", "_n"] },
         paint: { "line-color": ["to-color", ["coalesce", ["get", "_colour"], color], color], "line-width": byZoom((f) => ["*", ["sqrt", ["get", "_n"]], width * f]) },
       }, labelsBefore);
@@ -755,11 +775,12 @@ const escapeHTML = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "
 
 function featureAt(point) {
   if (!map.isStyleLoaded()) return null;
-  const layers = map.getStyle().layers.filter((l) => /^u:L\d+:(fill|line|pt|mk|label|linelabel)$/.test(l.id)).map((l) => l.id);
+  const layers = map.getStyle().layers.map((l) => l.id).filter((id) => /^u:L\d+:(fill|line|pt|mk|label|linelabel|corr)$/.test(id) && !(/:line$/.test(id) && unseen(id.split(":")[1])));
   if (!layers.length) return null;
   const box = [[point.x - 4, point.y - 4], [point.x + 4, point.y + 4]];
   const f = map.queryRenderedFeatures(box, { layers })[0];
   if (f && /:(label|linelabel|mk)$/.test(f.layer.id)) return refTarget(f);
+  if (f && /:corr$/.test(f.layer.id)) return routeOn(f.layer.id.split(":")[1], point);
   // (The map has only what its styles read, js/map/core/mapdata.js: all its tags from the layer's data.)
   if (f) f.properties = fullProperties(state.data.get(f.layer.id.split(":")[1]), f.properties);
   if (f) return f;
@@ -767,6 +788,16 @@ function featureAt(point) {
   const backdrops = map.getStyle().layers.filter((l) => /^u:L\d+:backdrop$/.test(l.id)).map((l) => l.id);
   const area = backdrops.length ? map.queryRenderedFeatures(point, { layers: backdrops })[0] : null;
   return area ? lineInArea(area, point) : null;
+}
+
+// The route on a street, for routes not drawn themselves: the one nearest the mouse, of the
+// layer's own shapes (those the map has aren't kept up while they're unseen).
+const degreesPerPixel = () => 360 / (512 * 2 ** map.getZoom());
+const lonLat = (point) => { const { lng, lat } = map.unproject(point); return [lng, lat]; };
+const STREET_PX = 40; // more than half the widest street's line
+function routeOn(lid, point) {
+  const f = nearestLine(state.data.get(lid)?.features || [], lonLat(point), STREET_PX * degreesPerPixel());
+  return f ? { ...f, layer: { id: `u:${lid}:line` } } : null;
 }
 
 // The line an area is the backdrop of: the one with its name, else the one
@@ -895,7 +926,7 @@ function applyHighlight(base, { pick = null, only = null, marker = null }) {
   if (lid && map.getSource(`u:${lid}:hover`)) {
     const isPt = (f) => /Point$/.test(f.geometry?.type || "");
     const keep = (f) => f.properties && pick(f.properties) && (!only || (only === "point") === isPt(f));
-    const bundled = drawnBundled.get(lid);
+    const bundled = !routesDue.has(lid) && drawnBundled.get(lid); // (due: by their whole shapes, as the streets are)
     const features = (bundled || state.data.get(lid) || NO_FEATURES).features.filter(keep);
     map.getSource(`u:${lid}:hover`).setData(bundled ? { type: "FeatureCollection", features } : forMap({ features }));
     const dots = marker ? (drawnMarkers.get(lid) || NO_FEATURES).features.filter((f) => marker.has(f.properties?._ref)) : [];
@@ -959,7 +990,9 @@ function hoveredAt(point) {
   let f = featureAt(point);
   if (!f && hoveredF && map.getLayer(hoveredF.layer.id)) {
     const p = HOVER_KEEP_PX, box = [[point.x - p, point.y - p], [point.x + p, point.y + p]];
-    if (map.queryRenderedFeatures(box, { layers: [hoveredF.layer.id] }).some((g) => sameThing(g, hoveredF))) f = hoveredF;
+    const near = unseen(hoveredF.layer.id.split(":")[1]) && hoveredF.geometry ? lineDistance(hoveredF.geometry, lonLat(point), p * degreesPerPixel()) < Infinity
+      : map.queryRenderedFeatures(box, { layers: [hoveredF.layer.id] }).some((g) => sameThing(g, hoveredF));
+    if (near) f = hoveredF;
   }
   if (f) { clearTimeout(letGo); letGo = null; hoveredF = f; return f; }
   if (!hoveredF) return null;
@@ -1469,6 +1502,13 @@ async function wholeShapes(refs) {
     if (hoverShown.has(l.id)) drawHighlight(...lastHighlight);
   }
 }
+// Routes now seen, whose whole shapes came while they weren't.
+async function resendDue(id) {
+  const fc = state.data.get(id);
+  if (!fc || !drawnBundled.has(id)) return void routesDue.delete(id);
+  await resendRoutes(id, fc);
+  if (hoverShown.has(id)) drawHighlight(...lastHighlight);
+}
 const finer = createLoading($("#finer"));
 // Those in view, once their outlines are coarser than a pixel there.
 let shaping = false, shapeAgain = false;
@@ -1478,6 +1518,7 @@ async function readShapes() {
   shaping = true;
   try {
     await shapesIn([b.getWest(), b.getSouth(), b.getEast(), b.getNorth()], metresPerPixel(map.getZoom(), map.getCenter().lat));
+    for (const id of [...routesDue]) if (!unseen(id)) await resendDue(id);
   } catch (err) {
     console.warn("huge shapes:", err);
   } finally {
@@ -2223,12 +2264,22 @@ const shapesOf = (fc) => fc.features.map((f) => f.geometry);
 const upToDate = (had, id, fc) => had && (resending.has(id) || fc.features.every((f, i) => f.geometry === had.shapes[i]));
 const bundleCache = new WeakMap();
 function bundledSource(fc, id) {
-  if (!upToDate(bundleCache.get(fc), id, fc)) bundleCache.set(fc, { data: forMap(gathered(sideBySide(fc))), shapes: shapesOf(fc) });
+  // (Routes unseen are as they were, till they're seen: resend.)
+  const had = bundleCache.get(fc);
+  if (!(had && routesDue.has(id)) && !upToDate(had, id, fc)) { bundleCache.set(fc, { data: forMap(gathered(sideBySide(fc))), shapes: shapesOf(fc) }); routesDue.delete(id); }
   return bundleCache.get(fc).data;
 }
 const corridorCache = new WeakMap();
+// The streets, and the routes' parts outside the area, seen zoomed out too: with the detail to
+// be seen till the routes are drawn instead.
+const farShapes = new WeakMap(); // a shape -> it with that detail
+const farShape = (g) => farShapes.get(g) || farShapes.set(g, shapeAt(g, ROUTES_FROM)).get(g);
+function streetsOf(streets, fc) {
+  const outside = forMap({ features: fc.features.filter((f) => f.properties?._outside && f.geometry) }).features;
+  return { ...streets, features: [...gathered(streets).features, ...outside.map((f) => ({ ...f, geometry: farShape(f.geometry) }))] };
+}
 function corridorSource(fc, id) {
-  if (!upToDate(corridorCache.get(fc), id, fc)) corridorCache.set(fc, { data: gathered(corridors(fc)), shapes: shapesOf(fc) });
+  if (!upToDate(corridorCache.get(fc), id, fc)) corridorCache.set(fc, { data: streetsOf(corridors(fc), fc), shapes: shapesOf(fc) });
   return corridorCache.get(fc).data;
 }
 // Routes drawn side by side: unseen (but there to hover) where their
