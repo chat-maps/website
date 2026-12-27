@@ -5,7 +5,7 @@
 // are one row. Unnamed things are counted, not listed (a layer of benches).
 
 import { labelText, standInText, backdropAreas, ownColor, polygonLabelPoint } from "./labels.js";
-import { titleOf, summarize } from "./featureinfo.js";
+import { titleOf, summarize, airportCode } from "./featureinfo.js";
 import { fieldByKey, classOf, classesOf, splitValues } from "../plugins/index.js";
 import { humanize } from "./featureinfo.js";
 import { formatArea } from "../../shared/measure.js";
@@ -95,7 +95,8 @@ export function layerSummary(fc, style = {}, { catalog, fields = [] } = {}) {
     // One may take in its size too (a ski area's km², after its runs and lifts), in place of the size column.
     const sized = own.find(([f, v]) => v && f.replacesSize);
     if (sized && area) sized[1] = `${sized[1]} · ${formatArea(area)}`;
-    const facts = [...new Set([...own.map(([, v]) => v), ...FACTS.filter((l) => !replaced.has(l)).map((l) => rows.find((r) => r[0] === l)).filter(Boolean).map((r) => stripTags(r[1]))])].filter((x) => x && x !== "no data").slice(0, 2);
+    // (An airport's code first, on the line under its name: #1314.)
+    const facts = [...new Set([airportCode(p), ...own.map(([, v]) => v), ...FACTS.filter((l) => !replaced.has(l)).map((l) => rows.find((r) => r[0] === l)).filter(Boolean).map((r) => stripTags(r[1]))])].filter((x) => x && x !== "no data").slice(0, 2);
     const category = categoryOf(fs, colorField);
     // Each field's value for it: its representative's, else any piece's.
     const values = {};

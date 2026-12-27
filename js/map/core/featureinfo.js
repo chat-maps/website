@@ -96,6 +96,10 @@ function refInName(ref, name) {
  * The feature's title: "7 · King" for routes; else its name, brand or ref.
  * A name a plugin gave it (_name: a ski run's, even down a road) comes first.
  */
+// An airport's code, as people know it (#1314): IATA's (YYZ), else ICAO's (CYYZ), which small
+// airfields often have alone.
+export const airportCode = (p) => (p.aeroway === "aerodrome" && [p.iata, p.icao].find((c) => typeof c === "string" && c.trim())?.trim()) || null;
+
 export function titleOf(p) {
   if (typeof p._name === "string") return p._name;
   const { name, ref } = p;
