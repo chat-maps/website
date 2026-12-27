@@ -12,7 +12,7 @@ import { parseRequest } from "./parse.js";
 import { resolveColor } from "./colors.js";
 import { parseAddress, addressMatches, pinRemoval, pinRename, pinNameIn, pinsForName } from "./pins.js";
 import { sourceIn, labelFor, dotsIn, fieldsFor } from "../plugins/index.js";
-import { filterRequest, colorRequest, colourByAt, withoutNumberWords } from "./where.js";
+import { filterRequest, colorRequest, colourByAt, withoutNumberWords, withoutYesWords } from "./where.js";
 import { binsRequest } from "./bins.js";
 
 /**
@@ -304,7 +304,9 @@ function filterOnNew(catalog, spec, text) {
   const fresh = spotThings(catalog, text).map((h) => h.concept).filter((c) => !spec.layers.some((l) => same(l.tags, c.tags)));
   if (!fresh.length) return null;
   const would = fresh.map((c, i) => { const layer = { id: `new${i}`, label: c.name, tags: c.tags }; return { layer, fields: fieldsFor(layer) }; });
-  const f = filterRequest(text, would);
+  // (What it's to have may be a thing of its own, by a longer name: "bars with outdoor seating".)
+  const asked = would.map((w) => ({ w, f: filterRequest(text, [w]) })).find(({ w, f }) => f && !f.choices && f.where.some((x) => w.fields.find((y) => y.key === x.field)?.yes));
+  const f = asked?.f || filterRequest(text, would);
   if (!f || f.choices) return null;
   // Its words: the field's name, the values kept, and the cues.
   const fs = would.find((w) => w.layer.id === f.layer).fields;
@@ -316,7 +318,7 @@ function filterOnNew(catalog, spec, text) {
   }
   // (A number's comparison, the number and its units: "over 3000 m".)
   let left = String(text);
-  for (const w of f.where) { const field = fs.find((x) => x.key === w.field); if (field?.type === "number" && typeof w.value === "number") left = withoutNumberWords(left, field); }
+  for (const w of f.where) { const field = fs.find((x) => x.key === w.field); if (field?.type === "number" && typeof w.value === "number") left = withoutNumberWords(left, field); else if (field?.yes) left = withoutYesWords(left, field); }
   const rest = (left.match(/[\p{L}\p{N}]+|[^\p{L}\p{N}]+/gu) || []).filter((t) => !drop.has(t.toLowerCase())).join("").replace(/\s+/g, " ").trim();
   return rest && rest !== text.trim() ? { rest } : null;
 }

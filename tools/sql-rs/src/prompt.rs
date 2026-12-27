@@ -14,9 +14,10 @@ use std::sync::Arc;
 
 const KEPT: usize = 1000;
 const HELP: &str = "End a query with ; or an empty line. Ctrl-C stops one, Ctrl-D leaves.
-  .tables, .schema [table], .functions   what there is
-  .format table|csv|tsv|json|geojson     how rows are printed
-  .param name=value                      a value for :name (.param: those there are)
+  .tables, .schema [table], .functions          what there is
+  .format table|extended|csv|tsv|json|geojson   how rows are printed
+  \\x                                            extended, a line a column: on, or off again
+  .param name=value                             a value for :name (.param: those there are)
   .quit
 ";
 
@@ -27,7 +28,7 @@ struct Typed {
 /// Whether what's typed is to be run: a command, or a query that's ended.
 fn ended(s: &str) -> bool {
     let t = s.trim();
-    t.is_empty() || t.starts_with('.') || is_quit(t) || s.trim_end_matches([' ', '\t']).ends_with('\n') || tagsql::tokens(s).last().is_some_and(|k| k.s == ";")
+    t.is_empty() || t.starts_with(['.', '\\']) || is_quit(t) || s.trim_end_matches([' ', '\t']).ends_with('\n') || tagsql::tokens(s).last().is_some_and(|k| k.s == ";")
 }
 fn is_quit(s: &str) -> bool {
     ["quit", "exit", ".quit", ".exit"].contains(&s.trim().trim_end_matches(';').to_lowercase().as_str())
@@ -107,6 +108,11 @@ fn said(s: &mut Session, sql: &str) -> Res<()> {
     let (word, rest) = t.split_once(char::is_whitespace).map_or((t, ""), |(w, r)| (w, r.trim()));
     match word {
         ".format" => s.format(rest),
+        "\\x" if rest.is_empty() => {
+            eprintln!("Extended output is {}", if s.extended() { "on" } else { "off" });
+            Ok(())
+        }
+        w if w.starts_with('\\') => Err(format!("{t}? There's only \\x: .help for the rest")),
         ".param" if rest.is_empty() => {
             s.params.iter().for_each(|(k, v)| println!(":{k} = {}", crate::printed::shown(v)));
             Ok(())
@@ -128,7 +134,7 @@ mod tests {
     use super::*;
     #[test]
     fn a_query_ends_at_its_semicolon_or_an_empty_line() {
-        for s in ["", " ", "select 1;", "select 1; -- done", ".tables", "quit", "Exit;", "select 1\n", "select 1\n  "] {
+        for s in ["", " ", "select 1;", "select 1; -- done", ".tables", "\\x", "quit", "Exit;", "select 1\n", "select 1\n  "] {
             assert!(ended(s), "{s:?}");
         }
         for s in ["select 1", "select ';'", "select 1 -- ;", "select 1\nfrom pois"] {

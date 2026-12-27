@@ -2776,7 +2776,8 @@ let filterDraft = null; // { layer, field, op? }: a card picked from "+ Filter b
 const TOP_CHOICES = 8; // a field with more values: chips for the commonest and those picked, the rest behind "+ N more"
 const moreShown = new Set(); // "layer field": its cards showing all their values
 // The fields a layer can be filtered by. (Not those that are only a popup's words: open now's "now", "until 9 pm".)
-const filterFields = (l) => (state.fields.get(l.id) || []).filter((f) => f.label && f.filter !== false);
+// (Nor, till one's filtered by, a tag so few have that only a message names it: js/map/plugins/tags.)
+const filterFields = (l) => (state.fields.get(l.id) || []).filter((f) => f.label && f.filter !== false && (!f.unlisted || l.where?.some((w) => w.field === f.key)));
 // Shown of all, by the features drawn: { shown, total }, or null while loading.
 function filteredCount(l) {
   const fc = state.data.get(l.id);
