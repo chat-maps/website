@@ -39,6 +39,9 @@
 #   EDITS     each record's last edit and version beside the packs (#1171, goblin-rs meta.rs:
 #             meta*.bin): the edits table and, after a comma, its overlay up to the GOB
 #             (goblin-rs edits; tools/goblin/edits-catchup.sh), as paths. Unset: none.
+#             latest: the newest table published from before the GOB, caught up to it
+#             (tools/goblin/edits-fetch.sh), in WORK/edits: 2.8 GB, and an hour's diff a
+#             minute or so.
 #   PROFILE=1  each step's where-the-time-goes too, for the record: WORK/NAME.waits.txt, its
 #             threads' states every 2 s (running, or what they wait on: the disk, a lock),
 #             and with perf (linux-tools), WORK/NAME.prof.txt, its CPU's hottest functions
@@ -277,6 +280,14 @@ if ! has kinds 3; then
     to "$WORK/build.log" step build env PINS="$WORK/pins.bin" STREETS="$streets" "$B" "$GOB" "$WORK/sidecar"
   fi
   start_crossings
+  # (The edits table, for themed and kinds: by the sidecar's GOB timestamp and revision.)
+  if [ "${EDITS:-}" = latest ]; then
+    rm -f "$WORK/edits/EDITS"
+    to "$WORK/edits.log" step edits env GOBLIN_RS="$B" "$REPO/tools/goblin/edits-fetch.sh" "$WORK/sidecar/index.json" "$WORK/edits" > /dev/null
+    EDITS=$(cat "$WORK/edits/EDITS")
+    export EDITS
+    log "EDITS=$EDITS"
+  fi
   if [ ! -s "$WORK/themed/index.json" ]; then
     find "$WORK/themed" -depth -delete 2>/dev/null || true
     # (Its pieces' dictionaries, #931: published once, the same for each build.)
