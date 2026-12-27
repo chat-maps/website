@@ -112,7 +112,6 @@ const TAG = { read: ["k", "limits network data"], box: ["k", "limits network dat
 
 // The table meta's page: not one of TABLES, as there's nothing to look for in it. [column,
 // what it is]. (test/sqltables.test.mjs: the engine's columns.)
-// TODO(Colin, review): Claude's draft, this and the page's text (id === "meta").
 export const META = [
   ["osm_timestamp", "How recent the OpenStreetMap data is, in UTC."],
   ["osm_revision", "The OpenStreetMap revision the data is from."],
