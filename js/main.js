@@ -2632,7 +2632,9 @@ function renderArea() {
     map.addSource("area", { type: "geojson", data });
     map.addSource("outside", { type: "geojson", data: outside() });
     drawnOutline = outline;
-    map.addLayer({ id: "scrim", type: "fill", source: "outside", paint: { "fill-color": "#fff", "fill-opacity": SCRIM_OPACITY } }, labelsBefore);
+    // (Not antialiased: its edges at ±180°, the world's, met in a thin white line across an area
+    // there (Fiji's, #1315). The area's dashed line is drawn over its other edges.)
+    map.addLayer({ id: "scrim", type: "fill", source: "outside", paint: { "fill-color": "#fff", "fill-opacity": SCRIM_OPACITY, "fill-antialias": false } }, labelsBefore);
     map.addLayer({ id: "area", type: "line", source: "area", paint: { "line-color": "#333", "line-width": 1.5, "line-opacity": 0.6, "line-dasharray": [4, 2] } }, labelsBefore);
   }
   // In the legend, under the title: "Victoria · Esquimalt", × on hover.
