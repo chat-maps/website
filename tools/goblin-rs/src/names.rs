@@ -185,8 +185,9 @@ fn lat_u(y: i64) -> f64 {
     crate::geometry::from_cell(0, y)[1]
 }
 const GRID: f64 = 0.002;
-// (15: 3% smaller than at 9, and 1% bigger than at 19, on names-10's blocks; as quick to read.)
-const LEVEL: i32 = 15;
+// (6: on names-10's blocks, 4% bigger than at 15, for a sixth of its time: at 15 names took half as
+// long again, #1240. Nothing between is worth it: 9 to 13 are within 1.5% of 6, 14 as slow as 15.)
+const LEVEL: i32 = 6;
 
 // ---------- JS's string semantics ----------
 
