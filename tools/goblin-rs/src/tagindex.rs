@@ -109,13 +109,14 @@ pub struct Block {
     pub big: String,
 }
 
-/// A key: its name, and its values by their whole hash (murmur3's 32 bits: values with the
-/// same one are one), each with (block, records) in any order.
+/// A key: its name, and its rows, (value's hash, block, records), by hash: murmur3's 32 bits
+/// (values with the same one are one). Flat: a list a value took most of the memory, as most
+/// values of the planet's names are of one block.
 pub struct Key {
     pub name: String,
     /// Its records the copy doesn't hold (#789): 0, it has them all.
     pub outside: u64,
-    pub values: Vec<(u32, Vec<(u32, u32)>)>,
+    pub rows: Vec<(u32, u32, u32)>,
 }
 
 /// A key's pieces, packed (blocks, table, chunks), and what the root says of it.
@@ -160,46 +161,40 @@ fn merged(mut pairs: Vec<(u32, u32)>) -> Vec<(u32, u32)> {
 /// A key this big (its pairs) has its section's parts worked out on every core.
 const BIG: usize = 1 << 16;
 impl Key {
-    /// Its (block, records) pairs, for working out first the keys that take longest.
+    /// How many rows it has, for working out first the keys that take longest.
     pub fn pairs(&self) -> usize {
-        self.values.iter().map(|v| v.1.len()).sum()
+        self.rows.len()
     }
 }
 
 /// A key's section.
 pub fn section(k: Key) -> Section {
-    let all = merged(k.values.iter().flat_map(|(_, l)| l.iter().copied()).collect());
+    debug_assert!(k.rows.is_sorted_by_key(|r| r.0));
+    let all = merged(k.rows.iter().map(|r| (r.1, r.2)).collect());
     let records: u64 = all.iter().map(|x| x.1 as u64).sum();
     let mut raw = Vec::new();
     list(&mut raw, &all);
+    drop(all);
     let blocks = crate::pack::pack(&raw);
-    let bits = bits_for(k.values.len());
+    drop(raw);
+    let values = k.rows.chunk_by(|a, b| a.0 == b.0).count();
+    let bits = bits_for(values);
     // (Its values by their hash cut to its bits, in order: a list each, merged.)
-    let values = k.values.len();
-    let mut cut: Vec<(u32, Vec<(u32, u32)>)> = k.values.into_iter().map(|(h, l)| (h >> (32 - bits), l)).collect();
-    if cut.len() > BIG {
-        cut.par_sort_unstable_by_key(|v| v.0);
-    } else {
-        cut.sort_unstable_by_key(|v| v.0);
-    }
-    let mut groups: Vec<(u32, Vec<(u32, u32)>)> = Vec::new();
-    for (h, l) in cut {
-        match groups.last_mut() {
-            Some(g) if g.0 == h => g.1.extend(l),
-            _ => groups.push((h, l)),
-        }
-    }
-    let by_hash: Vec<(u32, Vec<(u32, u32)>)> = if groups.len() > BIG { groups.into_par_iter().map(|(h, l)| (h, merged(l))).collect() } else { groups.into_iter().map(|(h, l)| (h, merged(l))).collect() };
     let mut chunks: Vec<(u32, Vec<u8>)> = Vec::new();
     let (mut cur, mut first, mut prev) = (Vec::new(), 0u32, 0u32);
-    for (h, l) in by_hash {
+    for g in k.rows.chunk_by(|a, b| a.0 >> (32 - bits) == b.0 >> (32 - bits)) {
+        let h = g[0].0 >> (32 - bits);
         if cur.is_empty() {
             first = h;
             prev = 0;
         }
         put(&mut cur, (h - prev) as u64);
         prev = h;
-        list(&mut cur, &l);
+        if let [r] = g {
+            list(&mut cur, &[(r.1, r.2)]);
+        } else {
+            list(&mut cur, &merged(g.iter().map(|r| (r.1, r.2)).collect()));
+        }
         if cur.len() >= CHUNK {
             chunks.push((first, std::mem::take(&mut cur)));
         }
@@ -370,8 +365,9 @@ mod tests {
     #[test]
     fn values_with_one_hash_share_a_list() {
         // (A key of many values: some share a hash at its length, and their lists merge.)
-        let values: Vec<(u32, Vec<(u32, u32)>)> = (0..5000).map(|i| (murmur3(format!("v{i}").as_bytes(), 0), vec![(i % 7, 1)])).collect();
-        let s = section(Key { name: "k".into(), outside: 0, values });
+        let mut rows: Vec<(u32, u32, u32)> = (0..5000).map(|i| (murmur3(format!("v{i}").as_bytes(), 0), i % 7, 1)).collect();
+        rows.sort_unstable();
+        let s = section(Key { name: "k".into(), outside: 0, rows });
         assert_eq!((s.records, s.values, s.bits), (5000, 5000, 21));
         assert!(s.chunks.len() > 1 && !s.table.is_empty());
     }

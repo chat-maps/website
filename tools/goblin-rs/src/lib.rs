@@ -240,6 +240,16 @@ mod malloc {
 #[global_allocator]
 static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
 
+/// Memory freed, handed back to the system: after a stretch whose threads are gone, mimalloc
+/// keeps what was theirs (kinds: over 1 GB on a sample).
+pub(crate) fn give_back() {
+    extern "C" {
+        fn mi_collect(force: bool);
+    }
+    rayon::broadcast(|_| unsafe { mi_collect(true) });
+    unsafe { mi_collect(true) };
+}
+
 /// The command: its arguments, the program's name first. (A library's, for tools/furfle too, which
 /// has a cut's steps in itself; src/main.rs is goblin-rs, the build's.)
 pub fn main(args: Vec<String>) {
