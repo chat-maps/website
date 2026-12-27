@@ -85,7 +85,15 @@ pub unsafe fn text(v: Value) -> Option<String> {
     }
     let p = ffi::sqlite3_value_text(v);
     let n = ffi::sqlite3_value_bytes(v) as usize;
-    Some(if p.is_null() { String::new() } else { String::from_utf8_lossy(std::slice::from_raw_parts(p, n)).into_owned() })
+    if p.is_null() {
+        return Some(String::new());
+    }
+    // (Checked, then copied: far faster than lossy's, a big shape's 88 kB, #1271.)
+    let b = std::slice::from_raw_parts(p, n);
+    Some(match std::str::from_utf8(b) {
+        Ok(s) => s.to_owned(),
+        Err(_) => String::from_utf8_lossy(b).into_owned(),
+    })
 }
 pub unsafe fn result_text(ctx: Ctx, s: &str) {
     ffi::sqlite3_result_text(ctx, s.as_ptr() as *const c_char, s.len() as c_int, ffi::SQLITE_TRANSIENT());

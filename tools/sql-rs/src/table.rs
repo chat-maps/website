@@ -173,6 +173,11 @@ pub struct Engine {
     limited: AtomicBool,
     stops: AtomicBool,
     held: Mutex<Vec<(Arc<Vec<Big>>, String)>>,
+    /// The last huge shape's GeoJSON, by its parts (held: none other's the same) and how brief:
+    /// a join's outer row's, asked for again for each inner one's (#1271).
+    shaped: Mutex<Option<(Arc<Vec<Big>>, usize, Arc<str>)>>,
+    /// The features last looked up by id: a join's inner one, looked up again for each outer row (#1271).
+    by_ids: Mutex<std::collections::VecDeque<(String, Option<Row>)>>,
     /// Whether shapes only handed back may be outlines (lib.rs given).
     pub givens: AtomicBool,
     /// Shapes only handed back needn't be more than this many letters: a table shows no more. 0: all.
@@ -189,7 +194,7 @@ pub struct Engine {
 
 impl Engine {
     pub fn new(host: Arc<dyn Host>) -> Engine {
-        Engine { host, data: Once::default(), places: Once::default(), outlines: Default::default(), given: Default::default(), kept: Default::default(), held: Default::default(), givens: AtomicBool::new(false), brief: AtomicUsize::new(0), handed: Default::default(), scanned: Default::default(), few: Default::default(), sorted: Default::default(), names: Once::default(), counts: AtomicBool::new(false), limited: AtomicBool::new(false), stops: AtomicBool::new(false), log: Default::default(), keys: Default::default(), called: Default::default(), arms: Default::default(), near: Default::default() }
+        Engine { host, data: Once::default(), places: Once::default(), outlines: Default::default(), given: Default::default(), kept: Default::default(), held: Default::default(), shaped: Default::default(), by_ids: Default::default(), givens: AtomicBool::new(false), brief: AtomicUsize::new(0), handed: Default::default(), scanned: Default::default(), few: Default::default(), sorted: Default::default(), names: Once::default(), counts: AtomicBool::new(false), limited: AtomicBool::new(false), stops: AtomicBool::new(false), log: Default::default(), keys: Default::default(), called: Default::default(), arms: Default::default(), near: Default::default() }
     }
 
     /// The name index, read at the first asking.
@@ -337,7 +342,17 @@ impl Engine {
 
     /// A feature by its OSM id. None: there's none, or it's no id.
     fn by_id(&self, osm: &str) -> Res<Option<Row>> {
-        id_of(osm).map_or(Ok(None), |(t, id)| self.data()?.by_id(t, id))
+        const KEPT: usize = 64;
+        if let Some(r) = self.by_ids.lock().unwrap().iter().find(|k| k.0 == osm) {
+            return Ok(r.1.clone());
+        }
+        let r = id_of(osm).map_or(Ok(None), |(t, id)| self.data()?.by_id(t, id))?;
+        let mut k = self.by_ids.lock().unwrap();
+        if k.len() == KEPT {
+            k.pop_front();
+        }
+        k.push_back((osm.to_string(), r.clone()));
+        Ok(r)
     }
 
     /// The features with these ids: a few looked up at a time, each being a read after a read.
@@ -1283,14 +1298,22 @@ pub unsafe fn pois_column(e: &Engine, r: &Row, ctx: Ctx, col: c_int) -> Res<()> 
         LAT => ffi::sqlite3_result_double(ctx, r.y as f64 / 1e7),
         GEOM => result_text(ctx, &point_json(r.x, r.y)),
         // (A point is 6 letters or more: [0,0],)
+        SHAPE | HANDED if r.huge.as_ref().is_some_and(|h| { let k = e.shaped.lock().unwrap(); k.as_ref().is_some_and(|k| Arc::ptr_eq(&k.0, h) && k.1 == e.brief.load(Relaxed)) }) => {
+            let s = e.shaped.lock().unwrap().as_ref().unwrap().2.clone();
+            result_text(ctx, &s);
+        }
         SHAPE | HANDED => match e.shape_start(r, match e.brief.load(Relaxed) { 0 => usize::MAX, most => most / 6 + 1 })? {
             Some(g) => {
                 let mut s = String::new();
-                match e.brief.load(Relaxed) {
+                let brief = e.brief.load(Relaxed);
+                match brief {
                     0 => geojson(&mut s, g.geom()),
                     most => geojson(&mut s, starts(g.geom(), most / 6 + 1).as_ref().unwrap_or(g.geom())),
                 }
                 result_text(ctx, &s);
+                if let Some(h) = r.huge.as_ref().filter(|h| !h.is_empty()) {
+                    *e.shaped.lock().unwrap() = Some((h.clone(), brief, s.into()));
+                }
             }
             None if rec.t == 0 => {
                 let mut s = String::new();
@@ -1330,6 +1353,10 @@ pub fn point_of(geom: &str) -> Option<Pt> {
     let xy = |c: &str| { let (x, y) = c.split_once(',')?; Some([x.parse().ok()?, y.parse().ok()?]) };
     if let Some(p) = geom.strip_prefix("{\"type\":\"Point\",\"coordinates\":[").and_then(|g| g.strip_suffix("]}")).and_then(xy) {
         return Some(p);
+    }
+    // (A point's is short: a river's, 88 kB, isn't read through to find it's not one, #1271.)
+    if geom.len() > 512 {
+        return None;
     }
     let v: serde_json::Value = serde_json::from_str(geom).ok()?;
     (v["type"] == "Point").then(|| Some([v["coordinates"][0].as_f64()?, v["coordinates"][1].as_f64()?])).flatten()
@@ -1397,7 +1424,22 @@ unsafe fn shape_at(v: *mut ffi::sqlite3_value) -> Option<Any> {
     if let Some(g) = from_bytes(v) {
         return Some(g);
     }
-    text(v).and_then(|s| Any::parse(&s))
+    let s = text(v)?;
+    // (The same shape as a call or so before, a join's other row's: parsed once, #1271.)
+    if s.len() < 4096 {
+        return Any::parse(&s);
+    }
+    use std::hash::{Hash, Hasher};
+    let mut h = rustc_hash::FxHasher::default();
+    s.hash(&mut h);
+    let key = (h.finish(), s.len());
+    thread_local!(static KEPT: std::cell::RefCell<Vec<((u64, usize), Option<Any>)>> = const { std::cell::RefCell::new(Vec::new()) });
+    if let Some(g) = KEPT.with(|k| k.borrow().iter().find(|e| e.0 == key).map(|e| e.1.clone())) {
+        return g;
+    }
+    let g = Any::parse(&s);
+    KEPT.with(|k| { let mut k = k.borrow_mut(); if k.len() >= 4 { k.remove(0); } k.push((key, g.clone())); });
+    g
 }
 unsafe fn number(ctx: *mut ffi::sqlite3_context, v: Option<f64>) {
     match v {
