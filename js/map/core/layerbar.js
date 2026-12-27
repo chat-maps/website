@@ -5,7 +5,7 @@
 // are one row. Unnamed things are counted, not listed (a layer of benches).
 
 import { labelText, standInText, backdropAreas, ownColor, polygonLabelPoint } from "./labels.js";
-import { titleOf, summarize } from "./featureinfo.js";
+import { titleOf, summarize, airportCode } from "./featureinfo.js";
 import { fieldByKey, classOf, classesOf, splitValues } from "../plugins/index.js";
 import { humanize } from "./featureinfo.js";
 import { formatArea } from "../../shared/measure.js";
@@ -95,7 +95,8 @@ export function layerSummary(fc, style = {}, { catalog, fields = [] } = {}) {
     // One may take in its size too (a ski area's km², after its runs and lifts), in place of the size column.
     const sized = own.find(([f, v]) => v && f.replacesSize);
     if (sized && area) sized[1] = `${sized[1]} · ${formatArea(area)}`;
-    const facts = [...new Set([...own.map(([, v]) => v), ...FACTS.filter((l) => !replaced.has(l)).map((l) => rows.find((r) => r[0] === l)).filter(Boolean).map((r) => stripTags(r[1]))])].filter((x) => x && x !== "no data").slice(0, 2);
+    // (An airport's code first, on the line under its name: #1314.)
+    const facts = [...new Set([airportCode(p), ...own.map(([, v]) => v), ...FACTS.filter((l) => !replaced.has(l)).map((l) => rows.find((r) => r[0] === l)).filter(Boolean).map((r) => stripTags(r[1]))])].filter((x) => x && x !== "no data").slice(0, 2);
     const category = categoryOf(fs, colorField);
     // Each field's value for it: its representative's, else any piece's.
     const values = {};
@@ -120,10 +121,7 @@ export function layerSummary(fc, style = {}, { catalog, fields = [] } = {}) {
     // Points of the same name inside it (a park's entrances, mapped as the park too).
     const points = pointsIn.get(key) || [];
     const withPoints = points.length ? [`area + ${points.length.toLocaleString("en")} point${points.length === 1 ? "" : "s"}`, ...facts].slice(0, 2) : facts;
-    const title = standIn ? standInText(p) : titleOf(p) || labelText(p);
-    // (By its name, not a code before it: an airport's, #1314.)
-    const sortAs = !standIn && labelText(p) && title !== labelText(p) && title.endsWith(labelText(p)) ? labelText(p) : null;
-    items.push({ key, name: title, ...(sortAs ? { sortAs } : {}), ...(standIn ? { standIn: true } : {}), ...(standIn && p._standinNear ? { near: true } : {}), rep, values, badges, bar, noSize: Boolean(sized), color: category?.color || fs.map((f) => ownColor(f.properties)).find(Boolean) || null, category, length, area, facts: withPoints, features: points.length ? [...fs, ...points] : fs, ...(points.length ? { points: points.length } : {}) });
+    items.push({ key, name: standIn ? standInText(p) : titleOf(p) || labelText(p), ...(standIn ? { standIn: true } : {}), ...(standIn && p._standinNear ? { near: true } : {}), rep, values, badges, bar, noSize: Boolean(sized), color: category?.color || fs.map((f) => ownColor(f.properties)).find(Boolean) || null, category, length, area, facts: withPoints, features: points.length ? [...fs, ...points] : fs, ...(points.length ? { points: points.length } : {}) });
   }
   const merged = mergeRoutes(items);
   const categories = [];
@@ -301,7 +299,7 @@ export function sortItems(items, by, { heightOf = () => null, lowOf = () => null
   // (As localeCompare, by collators made once and each name's sort name worked out once: issue #174.)
   const sortNames = new Map();
   const sn = (x) => { let v = sortNames.get(x); if (v === undefined) sortNames.set(x, (v = sortName(x))); return v; };
-  const name = (a, b) => BY_NAME.compare(sn(a.sortAs ?? a.name), sn(b.sortAs ?? b.name)) || PLAIN.compare(a.name, b.name);
+  const name = (a, b) => BY_NAME.compare(sn(a.name), sn(b.name)) || PLAIN.compare(a.name, b.name);
   const size = (i) => i.length || i.area || 0;
   const pops = new Map();
   const pop = (i) => { let v = pops.get(i); if (v === undefined) pops.set(i, (v = popOf(i) ?? -1)); return v; };

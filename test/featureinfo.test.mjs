@@ -11,12 +11,6 @@ const catalog = prepareCatalog(JSON.parse(readFileSync(new URL("../data/catalog.
 test("titles: ref and name for routes and roads, name for places", () => {
   assert.equal(titleOf({ type: "route", ref: "7", name: "King" }), "7 · King");
   assert.equal(titleOf({ type: "route", ref: "7", name: "Bus 7: King" }), "Bus 7: King");
-  // An airport: its code first, IATA's, else ICAO's (#1314).
-  assert.equal(titleOf({ aeroway: "aerodrome", iata: "YYZ", icao: "CYYZ", name: "Toronto Pearson International Airport" }), "YYZ · Toronto Pearson International Airport");
-  assert.equal(titleOf({ aeroway: "aerodrome", icao: "CNC3", name: "Brampton Airport" }), "CNC3 · Brampton Airport");
-  assert.equal(titleOf({ aeroway: "aerodrome", iata: "YKF", name: "Region of Waterloo International Airport (YKF)" }), "Region of Waterloo International Airport (YKF)");
-  assert.equal(titleOf({ aeroway: "aerodrome", name: "Former RCAF Mount Pleasant Airport" }), "Former RCAF Mount Pleasant Airport");
-  assert.equal(titleOf({ aeroway: "helipad", iata: "XXX", name: "Pad" }), "Pad", "airports only");
   assert.equal(titleOf({ type: "route", ref: "70", name: "Bus 7: King" }), "70 · Bus 7: King");
   assert.equal(titleOf({ amenity: "school", ref: "123", name: "Elm School" }), "Elm School");
   assert.equal(titleOf({ shop: "supermarket", brand: "Zehrs" }), "Zehrs");

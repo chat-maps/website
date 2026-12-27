@@ -98,13 +98,11 @@ function refInName(ref, name) {
  */
 // An airport's code, as people know it (#1314): IATA's (YYZ), else ICAO's (CYYZ), which small
 // airfields often have alone.
-const codeOf = (p) => (p.aeroway === "aerodrome" && [p.iata, p.icao].find((c) => typeof c === "string" && c.trim())?.trim()) || null;
+export const airportCode = (p) => (p.aeroway === "aerodrome" && [p.iata, p.icao].find((c) => typeof c === "string" && c.trim())?.trim()) || null;
 
 export function titleOf(p) {
   if (typeof p._name === "string") return p._name;
   const { name, ref } = p;
-  const code = codeOf(p);
-  if (code && name) return refInName(code, name) ? name : `${code} · ${name}`;
   if (ref && name) {
     if (p.type !== "route" && !p.highway) return name;
     return refInName(ref, name) ? name : `${ref} · ${name}`;

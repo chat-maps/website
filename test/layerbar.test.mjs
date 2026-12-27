@@ -161,8 +161,12 @@ test("best known (#1313): by popularity, the ones with none after by name; offer
   assert.equal(popSorts(known(7, 20)).leads, false, "35%");
 });
 
-test("an airport's code before its name (#1314), sorted by its name", () => {
-  const ap = (id, name, iata) => ({ type: "Feature", id, properties: { "@id": id, "@type": "node", aeroway: "aerodrome", name, ...(iata ? { iata } : {}) }, geometry: { type: "Point", coordinates: [-79 - id / 10, 43] } });
-  const s = layerSummary({ type: "FeatureCollection", features: [ap(1, "Toronto Pearson International Airport", "YYZ"), ap(2, "Brampton Airport"), ap(3, "Billy Bishop Toronto City Airport", "YTZ")] });
-  assert.deepEqual(sortItems(s.items, "name").map((i) => i.name), ["Billy Bishop Toronto City Airport", "Brampton Airport", "Toronto Pearson International Airport"].map((n) => ({ "Billy Bishop Toronto City Airport": "YTZ · ", "Toronto Pearson International Airport": "YYZ · " }[n] || "") + n));
+test("an airport's code (#1314): the first fact, under its name", () => {
+  const ap = (id, name, tags) => ({ type: "Feature", id, properties: { "@id": id, "@type": "node", aeroway: "aerodrome", name, ...tags }, geometry: { type: "Point", coordinates: [-79 - id / 10, 43] } });
+  const s = layerSummary({ type: "FeatureCollection", features: [ap(1, "Toronto Pearson International Airport", { iata: "YYZ", icao: "CYYZ", operator: "GTAA" }), ap(2, "Brampton Airport", { icao: "CNC3" }), ap(3, "Mount Pleasant Airport", {})] });
+  const by = Object.fromEntries(s.items.map((i) => [i.name, i.facts]));
+  assert.equal(by["Toronto Pearson International Airport"][0], "YYZ", "IATA's, before the operator");
+  assert.ok(by["Toronto Pearson International Airport"].includes("GTAA"));
+  assert.equal(by["Brampton Airport"][0], "CNC3", "else ICAO's");
+  assert.ok(!by["Mount Pleasant Airport"].some((f) => /^[A-Z0-9]{3,4}$/.test(f)), "none");
 });
