@@ -476,15 +476,17 @@ struct RangeState {
 }
 const CHUNK: u64 = 64 << 20;
 
-fn agent() -> ureq::Agent {
-    ureq::AgentBuilder::new().try_proxy_from_env(true).timeout_read(std::time::Duration::from_secs(120)).user_agent("furfle-edits").build()
+/// (reqwest, as furfle's other reads: one HTTP client in it, #1307. No limit on a whole
+/// request, a chunk's 64 MB; on a connection's, as ureq's read timeout was.)
+fn agent() -> reqwest::blocking::Client {
+    reqwest::blocking::Client::builder().timeout(None).connect_timeout(std::time::Duration::from_secs(120)).user_agent("furfle-edits").build().expect("an HTTP client")
 }
 
 impl Ranges {
     pub fn open(url: &str, at_once: usize) -> Result<Ranges, String> {
-        let head = agent().head(url).call().map_err(|e| format!("{url}: {e}"))?;
-        let url = head.get_url().to_string();
-        let size: u64 = head.header("content-length").and_then(|v| v.parse().ok()).ok_or(format!("{url}: no length"))?;
+        let head = agent().head(url).send().and_then(|r| r.error_for_status()).map_err(|e| format!("{url}: {}", e.without_url()))?;
+        let url = head.url().to_string();
+        let size: u64 = head.headers().get("content-length").and_then(|v| v.to_str().ok()?.parse().ok()).ok_or(format!("{url}: no length"))?;
         let count = size.div_ceil(CHUNK) as usize;
         let held = std::sync::Arc::new((std::sync::Mutex::new(RangeState::default()), std::sync::Condvar::new()));
         for _ in 0..at_once.max(1) {
@@ -506,12 +508,12 @@ impl Ranges {
                 let mut got = Err(String::new());
                 for attempt in 1..=8u64 {
                     got = (|| {
-                        let r = agent.get(&url).set("Range", &format!("bytes={start}-{end}")).call().map_err(|e| e.to_string())?;
+                        let mut r = agent.get(&url).header("Range", format!("bytes={start}-{end}")).send().map_err(|e| e.without_url().to_string())?;
                         if r.status() != 206 {
-                            return Err(format!("HTTP {}", r.status()));
+                            return Err(format!("HTTP {}", r.status().as_u16()));
                         }
                         let mut b = Vec::with_capacity((end - start + 1) as usize);
-                        r.into_reader().read_to_end(&mut b).map_err(|e| e.to_string())?;
+                        r.read_to_end(&mut b).map_err(|e| e.to_string())?;
                         if b.len() as u64 != end - start + 1 {
                             return Err(format!("{} bytes, not {}", b.len(), end - start + 1));
                         }

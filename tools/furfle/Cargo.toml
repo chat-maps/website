@@ -7,7 +7,7 @@ description = "OpenStreetMap on your own disk: cut a region out of furfle.com's 
 
 [dependencies]
 furfle-sql = { path = "../sql-rs" }
-goblin-rs = { path = "../goblin-rs", features = ["icu"] }
+goblin-rs = { path = "../goblin-rs" }
 flate2 = "1"
 serde = { version = "1", features = ["derive"] }
 rayon = "1"
@@ -121,9 +121,6 @@ opt-level = "s"
 opt-level = "s"
 
 [profile.release.package.untrusted]
-opt-level = "s"
-
-[profile.release.package.ureq]
 opt-level = "s"
 
 [profile.release.package.url]
