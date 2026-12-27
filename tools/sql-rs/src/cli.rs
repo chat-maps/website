@@ -166,10 +166,11 @@ impl Session {
 }
 
 /// What a query read, for its last line: " · 0.6 MB (0.4 MB live), 23 req (17 live)": its
-/// bytes and requests in all, then the network's of them (the cache's reads count as requests:
-/// each piece it answered).
+/// bytes and requests in all, then the network's of them (the disk cache's reads count as
+/// requests). Each piece once, for where it first came from.
 fn said(s: &crate::host::Spent) -> String {
-    let mb = |n: u64| if n == 0 { "0 MB".to_string() } else { format!("{:.1} MB", n as f64 / 1e6) };
+    // (An MB as --budget's and the site's are: 1,048,576 bytes.)
+    let mb = |n: u64| if n == 0 { "0 MB".to_string() } else { format!("{:.1} MB", n as f64 / 1048576.0) };
     format!(" · {} ({} live), {} req ({} live)", mb(s.bytes + s.kept), mb(s.bytes), s.requests + s.kept_reads, s.requests)
 }
 
@@ -181,6 +182,6 @@ mod said_tests {
     fn says_the_network_and_the_cache_apart() {
         assert_eq!(said(&Spent { bytes: 400_000, requests: 17, kept: 200_000, kept_reads: 6 }), " · 0.6 MB (0.4 MB live), 23 req (17 live)");
         assert_eq!(said(&Spent { bytes: 0, requests: 0, kept: 700_000, kept_reads: 26 }), " · 0.7 MB (0 MB live), 26 req (0 live)");
-        assert_eq!(said(&Spent { bytes: 1_200_000, requests: 1, kept: 0, kept_reads: 0 }), " · 1.2 MB (1.2 MB live), 1 req (1 live)");
+        assert_eq!(said(&Spent { bytes: 40 << 20, requests: 1, kept: 0, kept_reads: 0 }), " · 40.0 MB (40.0 MB live), 1 req (1 live)");
     }
 }
