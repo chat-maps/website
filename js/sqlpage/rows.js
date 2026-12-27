@@ -24,7 +24,8 @@ export function rowsInView(top, bottom, height, count, over = OVER) {
 /** A table of `rows` (each an array, as `columns`), each cell made by cell(column, value, k, row);
  *  in `box`, which it's put in by the caller and scrolls by `scroller` (an element, or the
  *  page itself: null). -> { table, pick(i), row(i) }: pick(i) shows row i picked (scrolled
- *  to, if it's not in view; -1, none); row(i) its <tr> where it's drawn. A row's <tr> says its
+ *  to in its scroller, if it's not in view; not the page, which would leave the map, above
+ *  the table on a phone; -1, none); row(i) its <tr> where it's drawn. A row's <tr> says its
  *  index: dataset.i. */
 export function rowsTable(columns, rows, { cell, scroller = () => null }) {
   const table = document.createElement("table");
@@ -79,7 +80,7 @@ export function rowsTable(columns, rows, { cell, scroller = () => null }) {
       picked = i;
       const tr = row(i);
       // (Clear of the header: sql.css's scroll-margin.)
-      if (tr) { tr.classList.add("picked"); tr.style.scrollMarginTop = `${head.getBoundingClientRect().height}px`; tr.scrollIntoView({ block: "nearest" }); }
+      if (tr) { tr.classList.add("picked"); tr.style.scrollMarginTop = `${head.getBoundingClientRect().height}px`; if (scroller()) tr.scrollIntoView({ block: "nearest" }); }
     };
     return { table, pick, row, start: listen };
   }
@@ -133,14 +134,13 @@ export function rowsTable(columns, rows, { cell, scroller = () => null }) {
     for (const tr of body.querySelectorAll("tr.picked")) tr.classList.remove("picked");
     picked = i;
     if (i < 0 || !height) return;
-    // (Out of view: scrolled to, it in the middle.)
-    const [t0, b] = view();
+    // (Out of the scroller's view: scrolled to, it in the middle.)
+    const s = scroller();
+    const { top: t0, bottom: b } = s ? s.getBoundingClientRect() : { top: -Infinity, bottom: Infinity };
     const t = t0 + head.getBoundingClientRect().height; // (clear of the header)
     const at = above.getBoundingClientRect().top + i * height;
     if (at < t || at + height > b) {
-      const by = at - (t + b) / 2 + height / 2;
-      const s = scroller();
-      if (s) s.scrollTop += by; else scrollBy(0, by);
+      s.scrollTop += at - (t + b) / 2 + height / 2;
       update();
     }
     row(i)?.classList.add("picked");

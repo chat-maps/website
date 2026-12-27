@@ -29,10 +29,21 @@ td.null { color: #9ca3af; font-style: italic; }
 td.geo { max-width: 16em; overflow: hidden; text-overflow: ellipsis; color: #6b7280; }
 .err { color: #b91c1c; white-space: pre-wrap; }
 #out { overflow: auto; }
-/* (A phone: one column, the side, then the map, then the log, and the page scrolls: not the side and the map in one cell.
-   minmax(0, …): the column as wide as the screen, not its widest content: a row's GeoJSON
-   widened it to thousands of pixels, and the map with it, off the screen; #out scrolls instead.) */
-@media (max-width: 800px) { html, body { height: auto; } body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 300px auto; } #side { grid-row: 1; overflow: visible; border-right: 0; } #map { grid-row: 2; } #log { grid-row: 3; grid-column: 1; } }
+/* (A phone: one column, and the page scrolls: the query, the map, the result's table, then the
+   log. The side's own parts are the column's, so the map goes between them. Each is as wide as
+   the screen, not its widest content, or a row's GeoJSON widened the page, and the map with it;
+   #out scrolls instead.) */
+@media (max-width: 800px) {
+  html, body { height: auto; }
+  body { display: flex; flex-direction: column; }
+  #side { display: contents; }
+  #side > * { margin-left: 16px; margin-right: 16px; }
+  #side > header { margin-top: 12px; }
+  #side > textarea { width: auto; }
+  #map { order: 1; flex: none; height: 300px; }
+  #out { order: 2; margin-top: 12px; margin-bottom: 12px; }
+  #log { order: 3; }
+}
 .budget { color: #4b5563; white-space: nowrap; }
 .budget input { width: 4.5em; padding: 3px 4px; border: 1px solid #d1d5db; border-radius: 6px; font: inherit; }
 .err button { margin-left: 8px; }
@@ -48,7 +59,7 @@ pre.md { font-size: 11px; background: #f9fafb; padding: 8px; overflow: auto; }
 table.fixed { table-layout: fixed; }
 table.fixed td, table.fixed th { overflow: hidden; text-overflow: ellipsis; }
 tr.spacer td { padding: 0; border: 0; }
-/* (A phone: such a table scrolls in a box of its own, not the page, so the map below it isn't
+/* (A phone: such a table scrolls in a box of its own, not the page, so the log below it isn't
    a million pixels down.) */
 @media (max-width: 800px) { #out:has(table.fixed) { max-height: 70vh; } }
 table.pop { border-collapse: collapse; font-size: 12px; }
