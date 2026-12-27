@@ -7,16 +7,16 @@ What a planet build with `tools/goblin/pipeline.sh planet` costs, step by step, 
 
 Each build's record (`tools/goblin/baseline.sh`: its logs, index files, output sizes, machine and commit) is uploaded to `goblin-baselines/NAME`: https://files.furfle.com/site/goblin-baselines/planet-YYYYMMDD/.
 
-## 2026-12-25b: a fifth faster again, on a slower machine
+## 2026-12-25b: a fifth faster again
 
 A full build, name index included, on a planet a day newer than 2026-12-25a's (OSM revision 125226, from 125202), so its sizes compare code with code only roughly. The changes to the build since 2026-12-25a, all meant to leave its bytes as they were:
 - Faster or smaller in memory: build (PRs 1114, 1115), themed (PRs 1117, 1123), kinds (PRs 1126, 1136) and names (PRs 1129, 1136).
 - The by-kind copy's list for region cuts is in parts of up to 8 MB, `kinds.cut.N.bin`, not one 714 MB file (PR 1119).
 - The per-tag counts (`counts.N.pack`, 91 MB) are no longer built (PR 1121).
 
-Times and sizes are compared with 2026-12-25a. Its machine was faster: see the machine line.
+Times and sizes are compared with 2026-12-25a, whose machine was probably about as fast: see the machine line.
 
-- **Machine:** a server with 8 AMD EPYC Genoa vCPUs, as before, 15 GB of memory, no swap. Its disk: 243 GB of 301 GB used at the end. Slower than 2026-12-25a's: one core took 0.364 s for the trig check, from 0.321 s (13% slower), and the memory check on every core 0.472 s, from 0.338 s (40% slower).
+- **Machine:** a server with 8 AMD EPYC Genoa vCPUs, as before, 15 GB of memory, no swap. Its disk: 243 GB of 301 GB used at the end. At the end it was as fast as 2026-12-25a's on one core: 0.327 s for the trig check, against 0.323 s; on every core its memory check took 0.240 s, against 0.189 s. The check at the start was slower (0.364 s, against 0.321 s), probably as the planet GOB was still downloading; that isn't confirmed.
 - **Code:** commit `785d2da`, with uncommitted changes (`dirty`).
 - **Input:** the planet GOB of 2026-12-26 (72.9 GB).
 - **Total:** 1 h 26 min 46 s of steps, from 1 h 45 min 4 s, then 1 min 25 s of upload after them (the packs' 3 min 10 s ran beside names).
@@ -64,7 +64,7 @@ names' parts that its log times:
 
 The three merges run side by side.
 
-- **The steps took 17% less time than 2026-12-25a's** (1 h 27 min, from 1 h 45 min), on a machine 13% slower on one core. kinds took 29% less, names 22% less, themed 18% less and build 5% less.
+- **The steps took 17% less time than 2026-12-25a's** (1 h 27 min, from 1 h 45 min), on a machine that was probably about as fast. kinds took 29% less, names 22% less, themed 18% less and build 5% less.
 - **Memory:** build's peak fell to 12.3 GB, from 14.0 GB; kinds' 13.0 GB is now the build's highest, on a machine with 15 GB and no swap.
 - **Its outputs are the same size,** 92.2 GB in all: the per-tag counts gone (91 MB), the rest within 0.1% of 2026-12-25a's on a planet a day newer.
 
