@@ -55,8 +55,8 @@ const odd = [
   { t: "w", id: 9, tags: { building: "yes" }, p: [-80.45, 43.45], b: [-80.451, 43.449, -80.449, 43.451] },
   { t: "w", id: 21, tags: { building: "yes", shop: "bakery" }, g: square(-80.6, 43.5, 0.0002) },
   // (A road whose next point is 4 m east, then north; one with a point twice.)
-  { t: "w", id: 30, tags: { highway: "steps" }, g: line([-80.7, 43.5], [-80.69995, 43.5], [-80.69995, 43.501]), j: [[0, 301]] },
-  { t: "w", id: 31, tags: { highway: "corridor" }, g: line([-80.72, 43.5], [-80.72, 43.51], [-80.72, 43.51], [-80.71, 43.51]), j: [[0, 311], [1, 312], [3, 313]] },
+  { t: "w", id: 30, tags: { highway: "steps" }, g: line([-80.7, 43.5], [-80.69995, 43.5], [-80.69995, 43.501]), j: [0] },
+  { t: "w", id: 31, tags: { highway: "corridor" }, g: line([-80.72, 43.5], [-80.72, 43.51], [-80.72, 43.51], [-80.71, 43.51]), j: [0, 1, 3] },
   ...["cheese", "milk;cheese", " eggs ; cheese", "cheese;milk;cheese", "cheesecake", "drinks"].map((vending, i) => ({ t: "n", id: 40 + i, tags: { amenity: "vending_machine", vending }, p: [-80.8 + i * 0.01, 43.6] })),
   { t: "n", id: 50, tags: { shop: "deli", brand: "Milk;Cheese" }, p: [-80.8, 43.61] },
   { t: "n", id: 51, tags: { shop: "Deli", "a b": "x", "q\"t": "y", n: "5" }, p: [-80.81, 43.61] },
@@ -228,12 +228,6 @@ test("one with no shape of its own: none, nor an area; intersects goes by its po
   assert.deepEqual([await ids(one, at(0)), await ids(one, at(0.1))], [["w9"], []]);
 });
 
-test("junctions: where each is, the ends and the points shared", async () => {
-  const at = (kind) => rows(one, `select j.value ->> 'osm', j.value ->> 'index', round(j.value ->> 'lon', 5), round(j.value ->> 'lat', 5) from pois, json_each(junctions) j where tags ->> 'highway' = '${kind}' and ${HERE} order by 2`);
-  assert.deepEqual(await at("steps"), [["n301", 0, -80.7, 43.5]]);
-  assert.deepEqual(await at("corridor"), [["n311", 0, -80.72, 43.5], ["n312", 1, -80.72, 43.51], ["n313", 3, -80.71, 43.51]]);
-});
-
 test("a part of a ;-list: whole parts, spaces round them or not; = is exact", async () => {
   const cheesy = ["n40", "n41", "n42", "n43"];
   for (const at of ["1", HERE]) {
@@ -286,7 +280,7 @@ test("joins by a name or an id, each row's: as SQLite's, the inner table downloa
 });
 
 test("features by their ids: found in the blocks read for other rows, not by the index of ids (#1256)", async () => {
-  const COLS = "w.osm, w.name, w.tags, w.lon, w.lat, w.shape, w.members, w.parents, w.junctions, w.edited, w.version, area(w.shape)";
+  const COLS = "w.osm, w.name, w.tags, w.lon, w.lat, w.shape, w.members, w.parents, w.edited, w.version, area(w.shape)";
   const by = (sql, ids) => rows(sql, `select ${COLS} from json_each(:ids) m join pois w on w.osm = m.value`, { ids: JSON.stringify(ids) });
   const some = records.filter((r) => r.tags.natural === "water").map(osm).filter((_, i) => i % 6 === 0), more = [...some, "w999999999", "n999999999"];
   const index = (from) => a.asked.slice(from).filter((f) => /\/ways\.\d+\.bin/.test(f)).length;

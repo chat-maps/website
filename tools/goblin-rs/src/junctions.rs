@@ -223,22 +223,22 @@ impl Junctions {
         Some(Junctions { shared, seen })
     }
 
-    /// A network way's junctions: (its point's index, the node's ID), its ends, the
+    /// A network way's junctions, as its points' indexes: its ends, the
     /// points it shares with another network way and its tagged nodes, in order. (A closed way has no ends: its
     /// first point only if it's shared.)
-    pub fn of(&self, ids: &[u64]) -> Vec<(usize, u64)> {
+    pub fn of(&self, ids: &[u64]) -> Vec<usize> {
         let n = ids.len();
         let closed = n > 1 && ids[0] == ids[n - 1];
         let last = if closed { n - 1 } else { n };
-        (0..last).filter(|&k| (!closed && (k == 0 || k == n - 1)) || self.shared.has(&self.seen, ids[k])).map(|k| (k, ids[k])).collect()
+        (0..last).filter(|&k| (!closed && (k == 0 || k == n - 1)) || self.shared.has(&self.seen, ids[k])).collect()
     }
 
     /// Another way's junctions: the points it shares with a network way (a garage's
     /// corner a driveway ends at, a fence's gate on a path), in order. Not its ends.
-    pub fn of_other(&self, ids: &[u64]) -> Vec<(usize, u64)> {
+    pub fn of_other(&self, ids: &[u64]) -> Vec<usize> {
         let n = ids.len();
         let last = if n > 1 && ids[0] == ids[n - 1] { n - 1 } else { n };
-        (0..last).filter(|&k| self.seen.has(ids[k])).map(|k| (k, ids[k])).collect()
+        (0..last).filter(|&k| self.seen.has(ids[k])).collect()
     }
 
     /// Whether any of a way's nodes is on a network way.
@@ -308,10 +308,10 @@ mod tests {
     #[test]
     fn ends_and_shared() {
         let j = Junctions::of_sets(&[30], &[10, 20, 40]);
-        assert_eq!(j.of(&[10, 20, 30, 40]), vec![(0, 10), (2, 30), (3, 40)]);
+        assert_eq!(j.of(&[10, 20, 30, 40]), vec![0, 2, 3]);
         // A closed way (a loop, a roundabout): no ends; its first point only if shared, once.
-        assert_eq!(j.of(&[10, 20, 30, 10]), vec![(2, 30)]);
-        assert_eq!(j.of(&[30, 20, 40, 30]), vec![(0, 30)]);
+        assert_eq!(j.of(&[10, 20, 30, 10]), vec![2]);
+        assert_eq!(j.of(&[30, 20, 40, 30]), vec![0]);
     }
 
     #[test]
@@ -331,8 +331,8 @@ mod tests {
         assert!(!shared.has(99));
         let j = Junctions { shared: Subset::new(&seen, shared), seen };
         assert!(!j.shared.has(&j.seen, 99) && !j.shared.has(&j.seen, 10));
-        assert_eq!(j.of(&[10, 20, 30, 40]), vec![(0, 10), (1, 20), (2, 30), (3, 40)]);
-        assert_eq!(j.of(&[50, (1 << 29) + 7, 60]), vec![(0, 50), (1, (1 << 29) + 7), (2, 60)]);
+        assert_eq!(j.of(&[10, 20, 30, 40]), vec![0, 1, 2, 3]);
+        assert_eq!(j.of(&[50, (1 << 29) + 7, 60]), vec![0, 1, 2]);
         let t = |kv: &[(&str, &str)]| kv.iter().map(|(k, v)| (Str::global(k), Str::global(v))).collect::<Vec<_>>();
         assert!(is_tagged(&t(&[("highway", "stop")])));
         assert!(is_tagged(&t(&[("geodesk:x", "1"), ("barrier", "gate")])));
@@ -344,8 +344,8 @@ mod tests {
         // (Option A: a garage's ring with a corner a driveway ends at; a fence across a
         // path. Their own ends are no junctions, only the network's points.)
         let j = Junctions::of_sets(&[], &[10, 30]);
-        assert_eq!(j.of_other(&[10, 20, 30, 40, 10]), vec![(0, 10), (2, 30)]);
-        assert_eq!(j.of_other(&[50, 30, 60]), vec![(1, 30)]);
+        assert_eq!(j.of_other(&[10, 20, 30, 40, 10]), vec![0, 2]);
+        assert_eq!(j.of_other(&[50, 30, 60]), vec![1]);
         assert!(j.touches(&[50, 30, 60]) && !j.touches(&[50, 60]));
     }
 }

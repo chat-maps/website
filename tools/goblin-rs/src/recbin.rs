@@ -220,16 +220,13 @@ pub fn parents(out: &mut Vec<u8>, pa: &[u64]) {
         last = id;
     }
 }
-/// Junctions (by index): a count, then each one's index from the one before, and its
-/// node's ID from the one before (zigzag).
-pub fn junctions(out: &mut Vec<u8>, j: &[(u32, u64)]) {
+/// Junctions' indexes: a count, then each one from the one before.
+pub fn junctions(out: &mut Vec<u8>, j: &[u32]) {
     uv(out, j.len() as u64);
-    let (mut li, mut lid) = (0u32, 0i64);
-    for &(i, id) in j {
-        uv(out, (i - li) as u64);
-        sv(out, id as i64 - lid);
-        li = i;
-        lid = id as i64;
+    let mut last = 0;
+    for &i in j {
+        uv(out, (i - last) as u64);
+        last = i;
     }
 }
 pub fn rings(out: &mut Vec<u8>, sq: &[Ring]) {
@@ -510,7 +507,7 @@ impl Shapes {
                 l.nodes = crate::nodes::cells_of(&l.pts.as_ref().unwrap()[0], n).collect();
             }
         }
-        out.j.extend(r.j.iter().flatten().map(|j| j.0));
+        out.j.extend(r.j.iter().flatten());
         out
     }
 }
@@ -558,10 +555,10 @@ impl<'a> Reader<'a> {
                 }
             }
         }
-        for (i, each) in [(10, 1), (11, 2)] {
+        for i in [10, 11] {
             if has(i) {
                 let n = self.uv() as usize;
-                self.skip(each * n);
+                self.skip(n);
             }
         }
     }
@@ -743,7 +740,6 @@ pub fn shapes(b: &[u8], within: &dyn Fn([(i64, i64); 2]) -> bool, skip: bool, f:
             let mut li = 0u32;
             for _ in 0..r.uv() {
                 li += r.uv() as u32;
-                r.skip(1);
                 s.j.push(li);
             }
         }
@@ -844,8 +840,8 @@ pub fn decode_some(b: &[u8], mut want: impl FnMut(u8, &[(&str, &str)]) -> bool) 
             rec.pa = Some((0..r.uv()).map(|_| { last += r.uv(); last }).collect());
         }
         if has("j") {
-            let (mut li, mut lid) = (0u32, 0i64);
-            rec.j = Some((0..r.uv()).map(|_| { li += r.uv() as u32; lid += r.sv(); (li, lid as u64) }).collect());
+            let mut last = 0;
+            rec.j = Some((0..r.uv()).map(|_| { last += r.uv() as u32; last }).collect());
         }
         out.push((at, rec));
     }
@@ -879,7 +875,7 @@ mod tests {
             m: Some(vec![(0, 5, "outer".into()), (1, -1, String::new())]),
             sq: Some(vec![Ring::Plain, Ring::Square(vec![30, -60], vec![(1, -1), (3, 200)])]),
             pa: Some(vec![3, 10]),
-            j: Some(vec![(0, 99), (2, 7)]),
+            j: Some(vec![0, 2]),
         };
         let mut a = MAGIC.to_vec();
         uv(&mut a, 1);
@@ -904,7 +900,7 @@ mod tests {
         let (g, sq) = sample();
         let line = vec![[-80.123456789, 43.1], [1.0 / 3.0, 43.2]];
         let on = |c: &[Pt]| c.iter().map(|p| { let (x, y) = cell(p); from_cell(x, y) }).collect::<Vec<_>>();
-        let full = Rec { t: 2, id: 7, tags: vec![("a".into(), "é".into()), ("b".into(), "".into())], p: Some([-80.5, 43.25]), b: Some([-80.12345, 43.1, 0.1 + 0.2, 43.2]), tl: 1, pt: Some(700), wz: Some(14), ca: Some(300), cl: Some(90), g: Some(g), o: Some(Geom::GeometryCollection(vec![Geom::Point(line[0]), Geom::MultiLineString(vec![line.clone(), on(&line)])])), m: Some(vec![(0, 5, "outer".into()), (1, -1, String::new())]), sq: Some(sq), pa: Some(vec![3, 1000]), j: Some(vec![(0, 99), (200, 7)]) };
+        let full = Rec { t: 2, id: 7, tags: vec![("a".into(), "é".into()), ("b".into(), "".into())], p: Some([-80.5, 43.25]), b: Some([-80.12345, 43.1, 0.1 + 0.2, 43.2]), tl: 1, pt: Some(700), wz: Some(14), ca: Some(300), cl: Some(90), g: Some(g), o: Some(Geom::GeometryCollection(vec![Geom::Point(line[0]), Geom::MultiLineString(vec![line.clone(), on(&line)])])), m: Some(vec![(0, 5, "outer".into()), (1, -1, String::new())]), sq: Some(sq), pa: Some(vec![3, 1000]), j: Some(vec![0, 200]) };
         let bare = Rec { t: 0, id: 8, tags: Vec::new(), p: Some(on(&line)[0]), b: Some([1.0, 2.0, 3.0, 4.0]), tl: 0, pt: None, wz: None, ca: None, cl: None, g: None, o: None, m: None, sq: None, pa: None, j: None };
         let all = [full.clone(), bare.clone(), full, bare];
         let mut b = MAGIC.to_vec();

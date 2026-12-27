@@ -23,7 +23,7 @@
 //               are the same set).
 //   records     their count
 //   streams     each one's length, then each one: flags, ids, sets, vals, pts, boxes,
-//               shape, coords, members, and with LINKS, links.
+//               shape, coords, members, and with PARENTS, links.
 // A record, in the streams:
 //   flags   a byte: its type (0 n, 1 w, 2 r), 4 a box (b) and no shape, tl << 3 (0 none,
 //           1 true, 2 "blob", 3 found by its point: pt), 32 a shape (g), 64 a coarse one
@@ -48,8 +48,7 @@
 //           with a shape takes its box from it
 //   members each's type + 3 × its role (a string), and its ID from the last member's
 //   links   its count of parents (pa) and each's ID from the last parent's in the tile
-//           (zigzag); a way's then its count of junctions (j), each one's index from its
-//           last junction's (or 0), and its node's ID from the last junction's node's
+//           (zigzag)
 //
 // A building's ring can be "square": every corner a right angle (tools/goblin-rs
 // square.rs fits it). In the shapes, its angle, 0 to 89 whole degrees anticlockwise from
@@ -156,7 +155,7 @@ class Writer {
 }
 
 const STREAMS = ["flags", "ids", "sets", "vals", "pts", "boxes", "shape", "coords", "members"];
-const KEYSETS = 1, WATER = 4, LINKS = 8, NODES = 16; // (KEYSETS: refused, above)
+const KEYSETS = 1, WATER = 4, LINKS = 8, NODES = 16, PARENTS = 32; // (KEYSETS: refused, above. LINKS: PARENTS and a way's junctions, the builds' before #1282: out once the live one's after it)
 
 // A value kept as a number.
 const NUMBER = /^(0|[1-9][0-9]{0,14})$/;
@@ -219,9 +218,9 @@ export function stored(r) {
 /** A tile's bytes. */
 export function encodeTile(records) {
   const water = records.some((r) => r.wz !== undefined);
-  const links = records.some((r) => r.pa !== undefined || r.j !== undefined);
+  const links = records.some((r) => r.pa !== undefined);
   const L = new Writer();
-  let lastPa = 0, lastNode = 0;
+  let lastPa = 0;
   const dict = dictionary(records);
   const { sid, setId, setKey } = dict;
   const S = Object.fromEntries(STREAMS.map((k) => [k, new Writer()]));
@@ -305,16 +304,10 @@ export function encodeTile(records) {
       const pa = r.pa || [];
       L.uv(pa.length);
       for (const id of pa) { L.sv(id - lastPa); lastPa = id; }
-      if (t === 1) {
-        const j = r.j || [];
-        L.uv(j.length);
-        let li = 0;
-        for (const [k, id] of j) { L.uv(k - li); L.sv(id - lastNode); li = k; lastNode = id; }
-      }
     }
   }
   const w = new Writer();
-  w.u8((water ? WATER : 0) | (links ? LINKS : 0));
+  w.u8((water ? WATER : 0) | (links ? PARENTS : 0));
   writeDictionary(w, dict);
   w.uv(records.length);
   const ps = STREAMS.map((k) => (k === "vals" ? nums.done() : S[k].done()));
@@ -361,7 +354,7 @@ export function decodeTile(bytes, keep = null) {
     return r;
   };
   const h = reader(0);
-  const head = h.u8(), water = head & WATER, links = head & LINKS;
+  const head = h.u8(), water = head & WATER, links = head & (PARENTS | LINKS);
   if (head & KEYSETS) throw new Error("goblin: a tile in key sets: no build since #786 writes them (#785)");
   const strings = new Array(h.uv());
   for (let i = 0; i < strings.length; i++) { const k = h.uv(); strings[i] = DEC.decode(bytes.subarray(h.p, h.p + k)); h.p += k; }
@@ -387,7 +380,7 @@ export function decodeTile(bytes, keep = null) {
   let start = h.p;
   STREAMS.forEach((k, i) => { S[k] = reader(start); start += lengths[i]; });
   const L = links ? reader(start) : null;
-  let lastPa = 0, lastNode = 0;
+  let lastPa = 0;
   const { flags, ids, vals, pts, boxes, shape, coords, members } = S;
   const out = keep ? [] : new Array(count);
   const SKIPPED = {}; // (a record not kept: what's read for it, thrown away)
@@ -482,10 +475,7 @@ export function decodeTile(bytes, keep = null) {
     if (links) {
       const np = L.uv();
       if (np) { const pa = new Array(np); for (let j = 0; j < np; j++) pa[j] = (lastPa += L.sv()); if (!skipping) r.pa = pa; }
-      if (t === 1) {
-        const nj = L.uv();
-        if (nj) { const jn = new Array(nj); let li = 0; for (let j = 0; j < nj; j++) { li += L.uv(); jn[j] = [li, (lastNode += L.sv())]; } if (!skipping) r.j = jn; }
-      }
+      if (head & LINKS && t === 1) for (let n = 2 * L.uv(); n > 0; n--) L.uv();
     }
     if (keep) { if (!skipping) out.push(r); } else out[i] = r;
   }

@@ -10,6 +10,8 @@ use crate::square::{from_eighth, mostly_corners, square_corners, EIGHTH, STEP};
 
 const KEYSETS: u8 = 1;
 const WATER: u8 = 4;
+/// Parents; and as LINKS, a way's junctions too, read past: the builds' before #1282. (Out once the live one's after it.)
+const PARENTS: u8 = 32;
 const LINKS: u8 = 8;
 const NODES: u8 = 16;
 
@@ -116,13 +118,12 @@ pub struct Rec {
 #[cfg(feature = "one-query")]
 pub type Marks = (u32, Vec<bool>, Vec<u64>);
 /// What a record is joined to: a relation's members (type, id, role's string), the relations
-/// it's in, a network way's junctions (index, node id): the JS's r.m, r.pa, r.j.
+/// it's in: the JS's r.m, r.pa.
 #[cfg(feature = "one-query")]
 #[derive(Default)]
 pub struct Links {
     pub members: Vec<(u8, i64, u32)>,
     pub parents: Vec<i64>,
-    pub junctions: Vec<(u64, i64)>,
     /// Which of its nodes others share (#1283): each part of its shape (a line, a ring, a point) with
     /// any: its place among them, whether each node is, and a squared ring's numbers (square.rs
     /// ring_nodes). None: the build doesn't say.
@@ -260,7 +261,7 @@ fn read(bytes: &[u8], keep: &dyn Fn(&[String], &[(u32, Val)]) -> bool, shapes: b
         *l = h.uv() as usize;
     }
     // (The links' and the nodes' streams come last, and aren't read but for tools/sql-rs.)
-    let linked = if head & LINKS != 0 { h.uv() as usize } else { 0 };
+    let linked = if head & (PARENTS | LINKS) != 0 { h.uv() as usize } else { 0 };
     let said = if head & NODES != 0 { [h.uv() as usize, h.uv() as usize, h.uv() as usize] } else { [0; 3] };
     let mut st: Vec<Rd> = Vec::with_capacity(STREAMS);
     let mut start = h.p;
@@ -273,7 +274,7 @@ fn read(bytes: &[u8], keep: &dyn Fn(&[String], &[(u32, Val)]) -> bool, shapes: b
     #[cfg(feature = "one-query")]
     let mut nodes = Said { heads: Rd { b: bytes, p: start + linked }, nums: Rd { b: bytes, p: start + linked + said[0] }, bits: &bytes[start + linked + said[0] + said[1]..], at: 0 };
     #[cfg(feature = "one-query")]
-    let (mut links, mut last_parent, mut last_node) = (Rd { b: bytes, p: start }, 0i64, 0i64);
+    let (mut links, mut last_parent) = (Rd { b: bytes, p: start }, 0i64);
     let [mut flags, mut ids, mut sets_s, mut vals, mut pts, mut boxes, mut shape, mut coords, mut members]: [Rd; STREAMS] = st.try_into().ok().unwrap();
     let mut recs = Vec::new();
     let mut last_id = [0i64; 3];
@@ -392,21 +393,16 @@ fn read(bytes: &[u8], keep: &dyn Fn(&[String], &[(u32, Val)]) -> bool, shapes: b
             }
         }
         #[cfg(feature = "one-query")]
-        if head & LINKS != 0 {
+        if head & (PARENTS | LINKS) != 0 {
             for _ in 0..links.uv() {
                 last_parent += links.sv();
                 if !skipping {
                     rec.links.parents.push(last_parent);
                 }
             }
-            if t == 1 {
-                let mut index = 0;
-                for _ in 0..links.uv() {
-                    index += links.uv();
-                    last_node += links.sv();
-                    if !skipping {
-                        rec.links.junctions.push((index, last_node));
-                    }
+            if head & LINKS != 0 && t == 1 {
+                for _ in 0..2 * links.uv() {
+                    links.uv();
                 }
             }
         }
@@ -582,7 +578,7 @@ pub fn all_ids(bytes: &[u8]) -> Vec<(u8, i64)> {
         *l = h.uv() as usize;
     }
     // (Past the links' length, and the nodes' three.)
-    for _ in 0..(head & LINKS != 0) as usize + 3 * (head & NODES != 0) as usize {
+    for _ in 0..(head & (PARENTS | LINKS) != 0) as usize + 3 * (head & NODES != 0) as usize {
         h.uv();
     }
     let (mut flags, mut ids) = (Rd { b: bytes, p: h.p }, Rd { b: bytes, p: h.p + lengths[0] });
@@ -642,7 +638,7 @@ pub fn ids(bytes: &[u8], all: bool, keep: &dyn Fn(&[String], &[(u32, Val)]) -> b
     for l in lengths.iter_mut() {
         *l = h.uv() as usize;
     }
-    if head & LINKS != 0 {
+    if head & (PARENTS | LINKS) != 0 {
         h.uv();
     }
     if head & NODES != 0 {
@@ -748,7 +744,7 @@ pub fn tally(bytes: &[u8], ids: &[Id], keys: &[String]) -> Vec<(Vec<Option<Strin
     }
     let count = h.uv() as usize;
     let lengths: [usize; STREAMS] = std::array::from_fn(|_| h.uv() as usize);
-    if bytes[0] & LINKS != 0 {
+    if bytes[0] & (PARENTS | LINKS) != 0 {
         h.uv();
     }
     if bytes[0] & NODES != 0 {
@@ -905,6 +901,13 @@ mod tests {
     #[test]
     fn version_11_as_js_reads_it() {
         let links = bytes("080407686967687761790874657274696172790773657276696365086275735f73746f700301000201000301000403030a03000200041a002521210084a9de0702f6ee918c46000102000001180118bfa3a80ec6c4cc08901d00901d92289f3a9128901d00901d922802a6c8cb06a8d2b7060200c28eb4e91b02a6e7beed3f0002000001e3b8f0a15301a7d2b706");
+        // (Those are as the builds before #1282 wrote them, with junctions; and as since.)
+        #[cfg(feature = "one-query")]
+        let since = bytes("200407686967687761790874657274696172790773657276696365086275735f73746f700301000201000301000403030a03000200041a000f21210084a9de0702f6ee918c46000102000001180118bfa3a80ec6c4cc08901d00901d92289f3a9128901d00901d922802a6c8cb06a8d2b7060001a7d2b706");
+        #[cfg(feature = "one-query")]
+        assert_eq!([&links, &since].map(|b| decode(b, &|_, _| true).recs.iter().map(|r| r.links.parents.clone()).collect::<Vec<_>>()), [(); 2].map(|_| vec![vec![6910483, 13657767], vec![], vec![6910483]]));
+        #[cfg(feature = "one-query")]
+        assert_eq!(all_ids(&links), all_ids(&since));
         let t = decode(&links, &|_, _| true);
         assert_eq!(t.recs[2].p, Some(grid([-80.52, 43.47])));
         match &t.recs[0].g {
@@ -919,7 +922,7 @@ mod tests {
         assert_eq!(ring(&t.recs[1]), mostly_corners(first, 30, 5, &[2, 2], &[60, 40, -100, 30, 20]).unwrap());
         // (One by its id, the rest read past: as among them all.)
         #[cfg(feature = "one-query")]
-        for raw in [&links, &houses] {
+        for raw in [&links, &since, &houses] {
             let every = decode(raw, &|_, _| true);
             for r in &every.recs {
                 let t = one(raw, r.t, r.id);
@@ -927,7 +930,7 @@ mod tests {
                 let tags = |t: &Tile, r: &Rec| r.tags.iter().map(|(k, _)| { let k = &t.strings[*k as usize]; (k.clone(), t.get(r, k).unwrap().into_owned()) }).collect::<Vec<_>>();
                 let members = |t: &Tile, r: &Rec| r.links.members.iter().map(|m| (m.0, m.1, t.strings[m.2 as usize].clone())).collect::<Vec<_>>();
                 let points = |g: &Option<Geom>| { let mut ps = Vec::new(); if let Some(g) = g { g.walk(&mut |p| ps.push(*p)); } ps };
-                assert_eq!((o.t, o.id, tags(&t, o), members(&t, o), &o.links.parents, &o.links.junctions), (r.t, r.id, tags(&every, r), members(&every, r), &r.links.parents, &r.links.junctions));
+                assert_eq!((o.t, o.id, tags(&t, o), members(&t, o), &o.links.parents), (r.t, r.id, tags(&every, r), members(&every, r), &r.links.parents));
                 assert_eq!((o.p, points(&o.g), points(&o.o), o.b, o.ca), (r.p, points(&r.g), points(&r.o), r.b, r.ca));
             }
             assert!(one(raw, 0, 12345).recs.is_empty());

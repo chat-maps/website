@@ -30,8 +30,9 @@ pub struct Rec {
     pub sq: Option<Vec<Ring>>,
     /// Its parent relations' IDs, sorted (#646).
     pub pa: Option<Vec<u64>>,
-    /// A network way's junctions (#646): (its point's index in g's line or first ring, node ID).
-    pub j: Option<Vec<(u32, u64)>>,
+    /// Where a network way's junctions are (#646), its points' indexes in g's line or first ring: for
+    /// simplifying, which keeps them; not in the tiles (#1282).
+    pub j: Option<Vec<u32>>,
 }
 
 /// A building's ring as the build kept it (its record's sq: 0, 1 or [angle, numbers…]).
@@ -52,8 +53,8 @@ impl Rec {
 }
 
 const WATER: u8 = 4;
-/// Version 10: parents and junctions (#646), in a tenth stream.
-const LINKS: u8 = 8;
+/// Parents (#646), in a tenth stream. (8, till #1282: a way's junctions too.)
+const PARENTS: u8 = 32;
 /// Three streams of which nodes are shared (#1283: Marks), the last.
 const NODES: u8 = 16;
 
@@ -383,9 +384,9 @@ impl State {
 /// encodeTile(records).
 pub fn encode(records: &[&Rec]) -> Vec<u8> {
     let water = records.iter().any(|r| r.wz.is_some());
-    let links = records.iter().any(|r| r.pa.is_some() || r.j.is_some());
+    let links = records.iter().any(|r| r.pa.is_some());
     let mut lw = Writer::default();
-    let (mut last_pa, mut last_node) = (0i64, 0i64);
+    let mut last_pa = 0i64;
     let dict = Dict::new(records);
     let mut st = State { s: Default::default(), px: 0, py: 0, cx: 0, cy: 0, first: false, sq: None, li: 0, nodes: crate::shared::marking().then(Marks::default) };
     let mut nums = Writer::default(); // (whole tag sets) the values stream: the numbers
@@ -452,17 +453,6 @@ pub fn encode(records: &[&Rec]) -> Vec<u8> {
                 lw.sv(id as i64 - last_pa);
                 last_pa = id as i64;
             }
-            if r.t == 1 {
-                let j = r.j.as_deref().unwrap_or(&[]);
-                lw.uv(j.len() as u64);
-                let mut li = 0u32;
-                for &(k, id) in j {
-                    lw.uv((k - li) as u64);
-                    lw.sv(id as i64 - last_node);
-                    li = k;
-                    last_node = id as i64;
-                }
-            }
         }
         if let Some(m) = &r.m {
             st.s[MEMBERS].uv(m.len() as u64);
@@ -475,7 +465,7 @@ pub fn encode(records: &[&Rec]) -> Vec<u8> {
         }
     }
     let mut w = Writer::default();
-    w.u8(if water { WATER } else { 0 } | if links { LINKS } else { 0 } | if st.nodes.is_some() { NODES } else { 0 });
+    w.u8(if water { WATER } else { 0 } | if links { PARENTS } else { 0 } | if st.nodes.is_some() { NODES } else { 0 });
     dict.write(&mut w);
     w.uv(records.len() as u64);
     // (The vals stream: the numbers the tag sets leave out.)
@@ -533,19 +523,19 @@ mod tests {
         assert_eq!(hex(&bare), "0004076e61747572616c05776174657207616d656e69747904636166650201000201020403030903001110030d000d4d08d09a8c26fd998c2606000001d5b2a80eba91cd08b649c42b9f3ac9a001f406ca04da03c404f4028204f6028204020121b1509730e40a00009e09e30a00");
     }
 
-    // Parents and junctions (#646), byte for byte as encodeTile(records)
+    // Parents (#646), byte for byte as encodeTile(records)
     // (test/goblin-grid.test.mjs: the same records and bytes).
     #[test]
     fn links_as_the_js() {
         let tags = |k: &str, v: &str| vec![(k.to_string(), v.to_string())];
         let line = Geom::LineString(vec![[-80.52, 43.47], [-80.51, 43.47], [-80.5, 43.48]]);
         let rs = [
-            Rec { t: 1, id: 8112706, tags: tags("highway", "tertiary"), p: None, b: None, tl: 0, pt: None, wz: None, ca: None, cl: None, g: Some(line.clone()), o: None, m: None, sq: None, pa: Some(vec![6910483, 13657767]), j: Some(vec![(0, 3734406049), (2, 12304932212)]) },
-            Rec { t: 1, id: 8112707, tags: tags("highway", "service"), p: None, b: None, tl: 0, pt: None, wz: None, ca: None, cl: None, g: Some(line), o: None, m: None, sq: None, pa: None, j: Some(vec![(0, 12304932212), (1, 1129336642)]) },
+            Rec { t: 1, id: 8112706, tags: tags("highway", "tertiary"), p: None, b: None, tl: 0, pt: None, wz: None, ca: None, cl: None, g: Some(line.clone()), o: None, m: None, sq: None, pa: Some(vec![6910483, 13657767]), j: Some(vec![0, 2]) },
+            Rec { t: 1, id: 8112707, tags: tags("highway", "service"), p: None, b: None, tl: 0, pt: None, wz: None, ca: None, cl: None, g: Some(line), o: None, m: None, sq: None, pa: None, j: None },
             Rec { t: 0, id: 9407970235, tags: tags("highway", "bus_stop"), p: Some([-80.52, 43.47]), b: None, tl: 0, pt: None, wz: None, ca: None, cl: None, g: None, o: None, m: None, sq: None, pa: Some(vec![6910483]), j: None },
         ];
         let hex = encode(&rs.iter().collect::<Vec<_>>()).iter().map(|b| format!("{b:02x}")).collect::<String>();
-        assert_eq!(hex, "080407686967687761790874657274696172790773657276696365086275735f73746f700301000201000301000403030a03000200041a002521210084a9de0702f6ee918c46000102000001180118bfa3a80ec6c4cc08901d00901d92289f3a9128901d00901d922802a6c8cb06a8d2b7060200c28eb4e91b02a6e7beed3f0002000001e3b8f0a15301a7d2b706");
+        assert_eq!(hex, "200407686967687761790874657274696172790773657276696365086275735f73746f700301000201000301000403030a03000200041a000f21210084a9de0702f6ee918c46000102000001180118bfa3a80ec6c4cc08901d00901d92289f3a9128901d00901d922802a6c8cb06a8d2b7060001a7d2b706");
     }
 
     // Whole numbers kept as numbers, byte for byte as encodeTile(records)

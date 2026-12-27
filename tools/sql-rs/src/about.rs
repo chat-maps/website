@@ -22,7 +22,6 @@ const COLUMNS: &[(&str, &str)] = &[
     ("shape", "all of it: a point, a line or an area (GeoJSON)"),
     ("members", "a relation's, as JSON: [{\"osm\": …, \"role\": …}, …]"),
     ("parents", "the relations it's in, as JSON: [\"r123\", …]"),
-    ("junctions", "its points that others share, as JSON"),
     ("shared_nodes", "where its OSM nodes that other features have too are, as JSON: [[lon,lat],…], to join on (select * leaves it out)"),
     ("edited", "when it was last edited: to the second if within 30 days of the data, else the day; null if not known"),
     ("version", "its OSM version, as of that edit"),

@@ -18,8 +18,7 @@
 // ring's 0, 1, or 2 then its numbers (a count, then zigzag); 3, those then its nodes' cells (#1283:
 // a count, then x, y each from the one before; read past here). pa (#646: its parent
 // relations' IDs, sorted): a count, then each one's from the one before. j (#646: a network
-// way's junctions, [index of its point, node ID] each): a count, then each one's index from
-// the one before, and its ID from the one before (zigzag).
+// way's junctions, its points' indexes): a count, then each one's from the one before.
 // "GR2\n" (#689): g's squared rings (sq's numbers) as their first corner alone, where the
 // numbers give its points back exactly (as the tiles' codec makes them): a list's count 0,
 // then 1 (a square ring) or 2 (a mostly-square one; 0: an empty list), its first corner in
@@ -151,7 +150,7 @@ export function encodeRecords(records) {
       }
     }
     if (r.pa !== undefined) { w.uv(r.pa.length); let last = 0; for (const id of r.pa) { w.uv(id - last); last = id; } }
-    if (r.j !== undefined) { w.uv(r.j.length); let li = 0, lid = 0; for (const [k, id] of r.j) { w.uv(k - li); w.sv(id - lid); li = k; lid = id; } }
+    if (r.j !== undefined) { w.uv(r.j.length); let last = 0; for (const k of r.j) { w.uv(k - last); last = k; } }
   }
   return w.buf.subarray(0, w.n);
 }
@@ -228,7 +227,7 @@ export function decodeRecords(bytes) {
       out.push(...squarePoints(fromEighth(ex, ey), v, k));
     }
     if (has("pa")) { const pa = []; let last = 0; for (let k = uv(); k > 0; k--) pa.push((last += uv())); r.pa = pa; }
-    if (has("j")) { const j = []; let li = 0, lid = 0; for (let k = uv(); k > 0; k--) { li += uv(); lid += sv(); j.push([li, lid]); } r.j = j; }
+    if (has("j")) { const j = []; let last = 0; for (let k = uv(); k > 0; k--) j.push((last += uv())); r.j = j; }
     records[n] = r;
   }
   if (i !== b.length) throw new Error("recbin: more after the records");

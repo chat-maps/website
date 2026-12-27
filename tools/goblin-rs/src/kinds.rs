@@ -1657,7 +1657,7 @@ fn coarse_twin(recs: &[Rec], tol: f64, ends: &FxHashSet<(u64, u64)>, water: &cra
                 let mut tags = std::mem::take(&mut r.tags);
                 size_tag(&mut tags, Some(g));
                 r.tags = tags;
-                (r.g, r.sq, r.j) = (Some(new), None, r.j.take().map(|_| Vec::new()));
+                (r.g, r.sq, r.j) = (Some(new), None, None);
                 simpler = true;
             }
             continue;
@@ -1667,21 +1667,14 @@ fn coarse_twin(recs: &[Rec], tol: f64, ends: &FxHashSet<(u64, u64)>, water: &cra
             Geom::MultiLineString(ls) => (None, Some(ls)),
             _ => continue,
         };
-        // (A junction's index is its point's in the first line: kept, and counted again.)
-        let junction: FxHashSet<u32> = r.j.iter().flatten().map(|&(k, _)| k).collect();
+        // (A junction's index is its point's in the first line: kept.)
+        let junction: FxHashSet<u32> = r.j.iter().flatten().copied().collect();
         let waterway = r.tags.iter().any(|(k, v)| k == "waterway" || (k == "type" && v == "waterway"));
         let keep_of = |l: &Vec<crate::geometry::Pt>, first: bool| crate::lossy::kept(l, tol, |k| shared.contains(&bits(&l[k])) || ends.contains(&bits(&l[k])) || (first && junction.contains(&(k as u32))) || (waterway && water.contains(&l[k])));
         let pick = |l: &Vec<crate::geometry::Pt>, keep: &[bool]| -> Vec<crate::geometry::Pt> { l.iter().zip(keep).filter(|(_, &k)| k).map(|(p, _)| *p).collect() };
-        let (new, first_keep) = match (one, many) {
-            (Some(l), _) => {
-                let keep = keep_of(l, true);
-                (Geom::LineString(pick(l, &keep)), keep)
-            }
-            (_, Some(ls)) => {
-                let keeps: Vec<Vec<bool>> = ls.iter().enumerate().map(|(i, l)| keep_of(l, i == 0)).collect();
-                let first = keeps.first().cloned().unwrap_or_default();
-                (Geom::MultiLineString(ls.iter().zip(&keeps).map(|(l, k)| pick(l, k)).collect()), first)
-            }
+        let new = match (one, many) {
+            (Some(l), _) => Geom::LineString(pick(l, &keep_of(l, true))),
+            (_, Some(ls)) => Geom::MultiLineString(ls.iter().enumerate().map(|(i, l)| pick(l, &keep_of(l, i == 0))).collect()),
             _ => unreachable!(),
         };
         let before: usize = lines(g).iter().map(|l| l.len()).sum();
@@ -1693,18 +1686,8 @@ fn coarse_twin(recs: &[Rec], tol: f64, ends: &FxHashSet<(u64, u64)>, water: &cra
         let mut tags = std::mem::take(&mut r.tags);
         size_tag(&mut tags, Some(g));
         r.tags = tags;
-        // (Its junctions' indexes, in the line as kept.)
-        if let Some(j) = r.j.as_mut() {
-            let mut at = Vec::with_capacity(first_keep.len());
-            let mut n = 0u32;
-            for &k in &first_keep {
-                at.push(n);
-                n += k as u32;
-            }
-            for (k, _) in j.iter_mut() {
-                *k = at[*k as usize];
-            }
-        }
+        // (Its junctions' indexes were for that.)
+        r.j = None;
         r.g = Some(new);
     }
     simpler.then_some(out)
@@ -2725,7 +2708,7 @@ mod twin_tests {
     use super::{coarse_twin, most_length};
     use crate::codec::Rec;
     use crate::geometry::{geometry_length, Geom, Pt};
-    fn way(id: i64, pts: Vec<Pt>, j: Option<Vec<(u32, u64)>>) -> Rec {
+    fn way(id: i64, pts: Vec<Pt>, j: Option<Vec<u32>>) -> Rec {
         Rec { t: 1, id, tags: vec![("waterway".into(), "river".into())], p: None, b: None, tl: 0, pt: None, wz: None, ca: None, cl: None, g: Some(Geom::LineString(pts)), o: None, m: None, sq: None, pa: None, j }
     }
     fn line(r: &Rec) -> &Vec<Pt> {
@@ -2766,13 +2749,11 @@ mod twin_tests {
     fn a_point_another_line_shares_and_a_junction_stay() {
         let pts = wiggly();
         // (A tributary from the river's 51st point; the river's junction at its 31st.)
-        let a = way(1, pts.clone(), Some(vec![(0, 7), (30, 8), (100, 9)]));
+        let a = way(1, pts.clone(), Some(vec![0, 30, 100]));
         let b = way(2, vec![pts[50], [0.05, 0.05]], None);
         let twin = coarse_twin(&[a, b], 2.6e-3, &Default::default(), &Default::default()).unwrap();
         let l = line(&twin[0]);
         assert!(l.contains(&pts[50]) && l.contains(&pts[30]));
-        let j = twin[0].j.as_ref().unwrap();
-        assert_eq!(j.iter().map(|&(k, n)| (l[k as usize], n)).collect::<Vec<_>>(), vec![(pts[0], 7), (pts[30], 8), (pts[100], 9)]);
         // (The tributary, two points: as it was, no "@length".)
         assert_eq!(line(&twin[1]), &vec![pts[50], [0.05, 0.05]]);
         assert!(!twin[1].tags.iter().any(|(k, _)| k == "@length"));
