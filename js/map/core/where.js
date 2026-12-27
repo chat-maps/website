@@ -248,6 +248,52 @@ function classCondition(clause, field, among = field.classes || []) {
 // A message's words that ask for a filter, not for a value (classCondition's partial names).
 const CUES = new Set(["only", "just", "keep", "limit", "restrict", "filter", "narrow", "hide", "exclude", "drop", "remove", "skip", "ignore", "leave", "take", "out", "get", "rid", "show", "me", "those", "one", "them", "run", "operated", "owned", "not", "isn't", "except", "but", "than", "please"].map(stem));
 
+// A tag that says yes or no (field.yes: js/map/plugins/tags), asked for by one of its words
+// (field.words): "only with showers", "only delivery", "without wifi"; and right before the
+// layer's thing, for some (field.before): "vegan restaurants". Only with such a cue: "showers"
+// alone asks for showers.
+const NAMED_WITH = String.raw`(?:(?:that|which|who)\s+)?(?:with(?:out)?|has|have|having|offer(?:s|ing)?|allow(?:s|ing)?|lack(?:s|ing)?)\s+(?:(?:no|a|an|any|free)\s+)*`;
+const phraseRe = (words) => `(?:${words.map((w) => w.split(/\s+/).map((x) => esc(x) + "(?:e?s)?").join(String.raw`[\s:_-]+`)).sort((a, b) => b.length - a.length).join("|")})`;
+const INSIDE = new Set(["toilets", "drinking_water", "bbq", "swimming_pool", "shower"]);
+// Things a tag's word may only be the start of: a dog park isn't dogs, covered parking isn't covered.
+const OF_ANOTHER = String.raw`\s+(?:parks?|parking|paths?|trails?|runs?|bays?|stalls?|stools?|shops?|stores?|markets?|courts?|books?|clothes)(?![\p{L}\p{N}])`;
+const ALLOWED = /^(?:allowed|welcome|friendly|permitted|available)$/;
+// Whether a word is the layer's thing ("bakeries": Bakery).
+const isThing = (w, layerWords) => { const t = (w || "").trim().toLowerCase(); return layerWords.includes(stem(t)) || layerWords.includes(t.replace(/ies$/, "y")); };
+const ofAnother = (clause, f, layerWords) => {
+  const m = f.words && new RegExp(String.raw`(?<![\p{L}\p{N}])(${NAMED_WITH})?${phraseRe(f.words)}(${OF_ANOTHER})`, "iu").exec(clause);
+  // ("only lit paths", of paths, is lit.)
+  return !!m && !(!m[1] && isThing(m[2], layerWords));
+};
+/** Where a clause asks for a yes-or-no tag: { field, conds }, or null. */
+function yesCondition(clause, fields, layerWords = [], cued = false) {
+  // (What's inside an area, "parks with toilets", is its own field: js/map/plugins/inside.)
+  const inside = fields.some((f) => f.plugin === "inside");
+  let best = null;
+  for (const f of fields) {
+    if (!f.yes || (inside && INSIDE.has(f.name))) continue;
+    const words = f.words.filter((w) => !wordsOf(w).every((x) => layerWords.includes(x)));
+    if (!words.length) continue;
+    const m = new RegExp(String.raw`(?<![\p{L}\p{N}])(${NAMED_WITH})?(?:diet:)?(${phraseRe(words)})(?![\p{L}\p{N}])(\s+[\p{L}]+)?`, "iu").exec(clause);
+    if (!m) continue;
+    const before = f.before && isThing(m[3], layerWords);
+    // (Said on its own with "only": what else it says is the cue's, or the layer's name.)
+    const rest = wordsOf(clause.replace(m[0].slice(0, m[0].length - (m[3] || "").length), " ")).filter((w) => !CUES.has(w) && !STOP.has(w) && w !== "no" && !layerWords.includes(w));
+    if (!(m[1] || before || ALLOWED.test((m[3] || "").trim().toLowerCase()) || (cued && !rest.length))) continue;
+    if (!best || m[2].length > best.said.length) best = { f, m, said: m[2] };
+  }
+  if (!best) return null;
+  const { f, m } = best, known = (f.classes || []).map((c) => c.value).filter((v) => v !== f.missing && v !== "other");
+  const yes = known.length ? known.filter((v) => !f.notYes.has(v)) : f.yes;
+  const no = /^(?:(?:that|which|who)\s+)?(?:without|lack)|\bno\s+$/i.test(m[1] || "") ? [...(known.length ? known.filter((v) => f.notYes.has(v) && v !== "limited") : ["no"]), f.missing] : null;
+  const value = no || yes;
+  if (!value.length) return null;
+  return { field: f, conds: [{ op: "in", value }] };
+}
+
+/** A message without the words that asked for a yes-or-no tag ("restaurants with delivery": "restaurants"). */
+export const withoutYesWords = (text, field) => String(text).replace(new RegExp(String.raw`(?<![\p{L}\p{N}])(?:${NAMED_WITH})?(?:diet:)?${phraseRe(field.words)}(?:\s+(?:allowed|welcome|friendly|permitted|available|options?|food|access))?(?![\p{L}\p{N}])`, "giu"), " ").replace(/\s+/g, " ").trim();
+
 // Classes too generic to name a field by themselves ("yes"), and too short.
 const VAGUE = new Set(["yes", "no", "y", "n", "true", "false", "none", "other", "blank", "maybe", "unknown"]);
 
@@ -275,7 +321,10 @@ export function fieldsNamed(clause, fields) {
 }
 
 /** One clause's filters, on one of `fields`: { field, conds } for each field it could mean, or null. */
-function clauseFilters(clause, fields, layerWords = []) {
+function clauseFilters(clause, fields, layerWords = [], cued = false) {
+  fields = fields.filter((f) => !ofAnother(clause, f, layerWords));
+  const yes = yesCondition(clause, fields, layerWords, cued);
+  if (yes) return [{ ...yes, sure: true }];
   // (A number field's classes are its colours' ranges, not values to name.)
   const conds = (f) => (f.type === "number" ? numberCondition(clause, f) : f.classes?.length ? classCondition(clause, f) : null) || hasCondition(clause);
   // (The layer's own name isn't a field's: "no fill for ski areas" isn't area (km²). Once
@@ -304,12 +353,13 @@ function clauseFilters(clause, fields, layerWords = []) {
     const conds = other ? null : numberCondition(clause, f);
     if (conds) return [{ field: f, conds }];
   }
-  // No field named: a category's value alone ("only townhouses"), not in
+  // No field named: a category's value alone ("only townhouses"; not a value that's a filter's own
+  // word, takeaway=only), not in
   // the layer's name ("hide the houses" isn't Building Type: House).
   const own = new Set(layerWords);
   clause = (clause.match(/[\p{L}\p{N}]+/gu) || []).filter((w) => !own.has(stem(w))).join(" ");
   const byClass = fields.filter((f) => f.type !== "number" && f.classes?.length).map((f) => {
-    const conds = classCondition(clause, f, f.classes.filter((x) => !VAGUE.has(String(x.label).toLowerCase()) && String(x.label).length >= 3));
+    const conds = classCondition(clause, f, f.classes.filter((x) => !VAGUE.has(String(x.label).toLowerCase()) && String(x.label).length >= 3 && !wordsOf(x.label).every((w) => CUES.has(w))));
     return conds && { field: f, conds };
   }).filter(Boolean);
   // Several fields' values said: the ones whose values take in most of the words ("waterloo
@@ -401,12 +451,14 @@ export function filterRequest(text, layers, recent = []) {
   const clauses = lower.replace(/\bbetween\s+(\S+)\s+and\s+/g, "between $1 to ").split(/\s*(?:,(?!\d)|;|\band\b|\bbut\b|\balso\b)\s*/).filter(Boolean);
   for (const { layer, fields } of order) {
     const usable = fields.filter((f) => f.label);
-    const parts = clauses.map((c) => clauseFilters(c, usable, labelWords(layer.label || ""))).filter(Boolean);
+    // ("with a patio and wifi": the "with" goes for what follows too.)
+    let listed = false;
+    const parts = clauses.map((c) => { const p = clauseFilters(c, usable, labelWords(layer.label || ""), KEEP.test(lower) || hide || listed); listed = !!p?.[0].sure; return p; }).filter(Boolean);
     if (!parts.length) continue;
     // A comparison or blank/set on its own ("price under 1.1M") counts; a
     // category's value only with "only"/"hide" ("only townhouses"), or said with its field ("scenario us").
     const cued = KEEP.test(lower) || hide;
-    const kept = parts.filter((p) => cued || p.some((x) => x.conds[0].op !== "in" || fieldsNamed(lower, [x.field]).length));
+    const kept = parts.filter((p) => cued || p.some((x) => x.sure || x.conds[0].op !== "in" || fieldsNamed(lower, [x.field]).length));
     if (!kept.length) continue;
     const toWhere = (x) => {
       const conds = hide ? flip(x.conds, x.field) : x.conds;
