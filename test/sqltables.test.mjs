@@ -6,7 +6,7 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { openSql } from "../tools/sql/index.mjs";
 import { TABLES as HELP, META } from "../js/sqlpage/help.js";
-import { labelPoint, geometryArea } from "../js/shared/measure.js";
+import { labelPoint, geometryArea, lineLength } from "../js/shared/measure.js";
 import { served } from "./goblin.helper.mjs";
 
 const square = (x, y, d) => ({ type: "Polygon", coordinates: [[[x, y], [x + d, y], [x + d, y + d], [x, y + d], [x, y]]] });
@@ -45,6 +45,9 @@ records.push({ t: "r", id: 8, tags: { type: "route", route: "tram" }, p: [-80.43
 // A lake of 4000 points: its shape is kept apart from it.
 const lake = Array.from({ length: 4001 }, (_, i) => [-80.4 + 0.02 * Math.cos((i % 4000) / 2000 * Math.PI), 43.4 + 0.01 * Math.sin((i % 4000) / 2000 * Math.PI)]);
 records.push(way(9001, { natural: "water", name: "Big Lake" }, { type: "Polygon", coordinates: [lake] }, { p: [-80.4, 43.4], b: [-80.42, 43.39, -80.38, 43.41] }));
+// (A river whose shape is kept apart too, its length the build's "@length".)
+const river = Array.from({ length: 4001 }, (_, i) => [-80.6 + i * 0.00005, 43.44 + 0.002 * Math.sin(i / 3)]);
+records.push(way(9002, { waterway: "river", name: "Long River" }, line(...river), { p: [-80.5, 43.44], b: [-80.6, 43.438, -80.4, 43.442] }));
 for (let i = 0; i < 40; i++) records.push(way(9100 + i, { natural: "water" }, square(-80.55 + i * 0.004, 43.48, 0.0001 * (1 + (i * 7) % 40))));
 
 const TILE = [-81.5625, 43.06889, -80.15625, 44.08758], BOX = "lon between -80.6 and -80.26 and lat between 43.26 and 43.49";
@@ -235,6 +238,30 @@ test("biggest first by area(shape): as each shape measured and sorted; a line's 
   assert.deepEqual(await rows("select osm from pois where tags ->> 'natural' = 'water' order by area(shape) desc limit 1"), [["w9001"]]);
   const [[n, area]] = await rows(`select count(*), max(area(shape)) from pois where tags ->> 'highway' = 'primary' and json_extract(shape, '$.type') = 'LineString' and ${BOX}`);
   assert.ok(n > 0 && area === 0, `${n}, ${area}`);
+});
+
+// (Of a huge line the build's own, #1221: in whole metres, of its points before the tiles' grid
+// moves each a little, so not quite its shape's. Any other's is its shape's; an area's, round its edge.)
+test("line_length(shape): filtered and sorted by, as each shape measured; a huge line's not read", async () => {
+  const real = Math.round(lineLength(river));
+  const near = (a, b, q) => {
+    assert.equal(a.length, b.length, q);
+    a.forEach((r, i) => assert.ok(r[0] === b[i][0] || r[0] === real && Math.abs(b[i][0] / real - 1) < 1e-4, `${q}: ${r[0]}, not ${b[i][0]}`));
+  };
+  for (const cond of [`tags ->> 'waterway' is not null`, `tags ->> 'highway' is not null`, `tags ->> 'natural' = 'water'`, `tags ->> 'leisure' = 'park'`]) {
+    const q = (from, end) => `select line_length(shape) m from ${from} where ${cond} and ${BOX} ${end}`;
+    for (const end of ["order by line_length(shape) desc limit 3", "order by m desc limit 25", "and line_length(shape) > 200 order by m desc", "order by m"]) near(await rows(q("pois", end)), await rows(COPIES + q("pois_copy", end)), q("pois", end));
+  }
+  assert.deepEqual(await rows("select line_length(shape) from pois where osm = 'w9002'"), [[real]]);
+  assert.deepEqual(await rows("select line_length(n.shape) from nearest('waterway=river', (select geom from pois where osm = 'w9002'), 1, 50) n"), [[real]]);
+  assert.deepEqual(await rows("select line_length(shape) from pois where osm = 'n2'"), [[0]]);
+  // Its shape is still to be read after its length is told; and once read, is kept.
+  const own = await openSql({ goblin: build.url, names: `${build.url}/names`, cache: 0 });
+  try {
+    const bytes = async (what) => (await own.query(`select ${what} from pois where osm = 'w9002'`)).bytes;
+    const read = [await bytes("line_length(shape)"), await bytes("length(shape)"), await bytes("length(shape)")];
+    assert.ok(read[1] > 1000 && read[2] === 0, `${read}`);
+  } finally { await own.close(); }
 });
 
 test("a row's point, size, popularity and shape", async () => {

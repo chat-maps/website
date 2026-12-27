@@ -3,7 +3,8 @@
 //! tag's value and a shape's numbers as they are, with no JSON written and parsed for each row.
 //!   tags ->> 'key', json_extract(tags, '$.key')   as  (+_t0), of the keys returned
 //!   area(shape)                                    as  _area: a column, so one to sort by
-//!   line_length(shape), hull(shape), …             as  line_length(_shape_bin), …
+//!   line_length(shape)                             as  _length: the same
+//!   road_length(shape), hull(shape), …             as  road_length(_shape_bin), …
 //!   json_extract(shape, '$.type')                  as  shape_type(_shape_bin)
 //! SQLite says which columns a query reads, not what for: hence by its text, and only where that
 //! tags or shape can be nothing but pois' own. Any other is left as it is.
@@ -23,7 +24,7 @@ const BEFORE: &[&str] = &["select", "distinct", "all", "where", "on", "and", "or
 
 struct Source {
     pois: bool,
-    /// nearest(), whose rows are pois' too: of the hidden columns, it has _area alone.
+    /// nearest(), whose rows are pois' too: of the hidden columns, it has _area and _length alone.
     near: bool,
     /// What it's of, in lower case (none: a select's).
     table: String,
@@ -266,8 +267,9 @@ pub fn hidden(sql: &str) -> Option<(String, Vec<String>)> {
             if whole && f == "json_extract" && ks.get(i + 2).is_some_and(|k| k.s == "'$.type'") && op(ks.get(i + 3), ")") && q.is_ours(start, i) {
                 return Some((ks[open - 1].at, ks[i + 3].end, format!("shape_type({of}_shape_bin)")));
             }
-            if whole && f == "area" && op(next, ")") && q.is_of(start, i, |s| s.pois || s.near) {
-                return Some((ks[open - 1].at, ks[i + 1].end, format!("{of}_area")));
+            let column = match &*f { "area" => "_area", "line_length" => "_length", _ => "" };
+            if whole && !column.is_empty() && op(next, ")") && q.is_of(start, i, |s| s.pois || s.near) {
+                return Some((ks[open - 1].at, ks[i + 1].end, format!("{of}{column}")));
             }
             // (An argument that's all there is before the next: of the two a distance is between.)
             let takes = whole && (FIRST.contains(&&*f) || EITHER.contains(&&*f)) || second && EITHER.contains(&&*f);
@@ -328,6 +330,8 @@ mod tests {
             ("select sum(area(shape)), hull(collect(p.shape)) from pois p", "select sum(_area), hull(collect(p._shape_bin)) from pois p", ""),
             ("select *, AREA( p.shape ) a from pois p where area(shape) > 5 order by area(\"shape\") desc", "select *, p._area a from pois p where _area > 5 order by _area desc", ""),
             ("select area(n.shape) from pois p join nearest('a=b', p.geom) n on area(p.shape) > 1", "select n._area from pois p join nearest('a=b', p.geom) n on p._area > 1", ""),
+            ("select line_length(shape) / 1000 km, road_length(shape) from pois order by line_length(shape) desc", "select _length / 1000 km, road_length(_shape_bin) from pois order by _length desc", ""),
+            ("select line_length(p.shape), line_length(n.shape) from pois p join nearest('a=b', p.geom) n", "select p._length, n._length from pois p join nearest('a=b', p.geom) n", ""),
             ("select JSON_EXTRACT(shape, '$.type'), intersects(shape, 'K') from pois", "select shape_type(_shape_bin), intersects(_shape_bin, 'K') from pois", ""),
             ("select distance(a.shape, b.shape), dwithin(a.geom, b.shape, 5) from pois a, pois b", "select distance(a._shape_bin, b._shape_bin), dwithin(a.geom, b._shape_bin, 5) from pois a, pois b", ""),
         ] {
