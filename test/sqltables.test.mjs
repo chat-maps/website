@@ -288,6 +288,18 @@ test("members and parents, both ways", async () => {
   assert.deepEqual(await rows("select m.osm from pois r, json_each(r.members) j, pois m where r.osm = 'r7' and m.osm = j.value ->> 'osm' order by 1"), Array.from({ length: 10 }, (_, i) => [`w${3001 + i}`]).sort());
 });
 
+test("nodes: a point's place, a line's points, each once; not in a select * (#1283)", async () => {
+  const every = await sql.query("select osm, shape, nodes from pois where osm like 'w%' and nodes is not null and shape like '{\"type\":\"LineString%'");
+  assert.ok(every.rows.length > 3);
+  for (const [osm, shape, nodes] of every.rows) assert.deepEqual(JSON.parse(nodes), [...new Map(JSON.parse(shape).coordinates.map((p) => [String(p), p])).values()], osm);
+  const points = await rows("select geom, nodes from pois where osm like 'n%' limit 20");
+  points.forEach(([g, n]) => assert.deepEqual(JSON.parse(n), [JSON.parse(g).coordinates]));
+  // (A nearest's, the same.)
+  const near = `nearest('natural=water', (select geom from pois where osm = 'w9001'), 1, 50)`;
+  assert.deepEqual(await rows(`select nodes from ${near}`), await rows("select nodes from pois where osm = 'w9001'"));
+  assert.ok(!(await sql.query("select * from pois where osm = 'w9001'")).columns.includes("nodes"));
+});
+
 test("junctions: a way's shared points, each with its node; a closed way's first and last are one node", async () => {
   const at = (kind) => rows(`select j.value ->> 'osm', j.value ->> 'index', round(j.value ->> 'lon', 5), round(j.value ->> 'lat', 5) from pois, json_each(junctions) j where tags ->> 'highway' = '${kind}' and ${BOX} order by 2`);
   assert.deepEqual(await at("track"), [["n201", 0, -80.45, 43.34], ["n202", 1, -80.45, 43.35], ["n203", 2, -80.44, 43.35]]);

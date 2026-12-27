@@ -54,6 +54,8 @@ impl Rec {
 const WATER: u8 = 4;
 /// Version 10: parents and junctions (#646), in a tenth stream.
 const LINKS: u8 = 8;
+/// A stream of its squared rings' nodes (#1283), the last.
+const NODES: u8 = 16;
 
 /// A value kept as a number (codec.js NUMBER: 0, or 1 to 15 digits without a leading 0).
 fn number(v: &str) -> Option<u64> {
@@ -242,7 +244,9 @@ struct State {
     /// The record's square rings, and its next line's.
     sq: Option<Vec<Ring>>,
     li: usize,
-    nodes: [Vec<u8>; 2],
+    /// Each squared ring's numbers (square.rs ring_nodes): how many, then they; and whether any has.
+    nodes: Writer,
+    any_nodes: bool,
 }
 
 impl State {
@@ -265,8 +269,10 @@ impl State {
         };
         self.li += 1;
         if let Some(sq) = square {
-            let [a, b] = &mut self.nodes;
-            crate::nodes::put(pts, &mut [a, b]);
+            let v = crate::nodes::put(pts);
+            self.any_nodes |= !v.is_empty();
+            self.nodes.uv(v.len() as u64);
+            v.into_iter().for_each(|x| self.nodes.uv(x));
             // A mostly-square ring's [-(angle + 1), head…, numbers…], a square one's [angle, numbers…].
             let (mostly, nh) = if sq[0] < 0 { (true, 1 + (sq[1] >> 1) as usize) } else { (false, 0) };
             if mostly {
@@ -347,7 +353,7 @@ pub fn encode(records: &[&Rec]) -> Vec<u8> {
     let mut lw = Writer::default();
     let (mut last_pa, mut last_node) = (0i64, 0i64);
     let dict = Dict::new(records);
-    let mut st = State { s: Default::default(), px: 0, py: 0, cx: 0, cy: 0, first: false, sq: None, li: 0, nodes: Default::default() };
+    let mut st = State { s: Default::default(), px: 0, py: 0, cx: 0, cy: 0, first: false, sq: None, li: 0, nodes: Writer::default(), any_nodes: false };
     let mut nums = Writer::default(); // (whole tag sets) the values stream: the numbers
     let mut last_id = [0i64; 3];
     for (i, r) in records.iter().enumerate() {
@@ -435,7 +441,7 @@ pub fn encode(records: &[&Rec]) -> Vec<u8> {
         }
     }
     let mut w = Writer::default();
-    w.u8(if water { WATER } else { 0 } | if links { LINKS } else { 0 });
+    w.u8(if water { WATER } else { 0 } | if links { LINKS } else { 0 } | if st.any_nodes { NODES } else { 0 });
     dict.write(&mut w);
     w.uv(records.len() as u64);
     // (The vals stream: the numbers the tag sets leave out.)
@@ -443,14 +449,15 @@ pub fn encode(records: &[&Rec]) -> Vec<u8> {
     if links {
         ps.push(&lw.0);
     }
+    if st.any_nodes {
+        ps.push(&st.nodes.0);
+    }
     for p in &ps {
         w.uv(p.len() as u64);
     }
     for p in &ps {
         w.bytes(p);
     }
-    // (PROTOTYPE, #1283: after the rest, so what reads it now reads the same.)
-    st.nodes.iter().filter(|n| !n.is_empty()).for_each(|n| w.bytes(n));
     w.0
 }
 

@@ -4,7 +4,7 @@
 //! twice again, till it has k in the circle: then no other is nearer.
 use crate::geometry::Pt;
 use crate::shapes::{metres, R, RAD};
-use crate::table::{point_of, pois_column, Engine, AREA, LENGTH};
+use crate::table::{point_of, pois_column, Engine, AREA, LENGTH, NODES};
 use crate::tiles::{Area, Row, Tag, Want};
 use crate::vtab::{result_said, text, Ctx, Value, EQ};
 use crate::Res;
@@ -99,7 +99,7 @@ impl crate::vtab::Table for Nearest {
         c"nearest"
     }
     fn schema(self) -> &'static CStr {
-        c"CREATE TABLE x(name TEXT, osm TEXT, tags TEXT, popularity INTEGER, lon REAL, lat REAL, geom TEXT, shape TEXT, members TEXT, parents TEXT, junctions TEXT, edited TEXT, version INTEGER, distance REAL, what HIDDEN, near HIDDEN, k HIDDEN, metres HIDDEN, _area HIDDEN, _length HIDDEN)"
+        c"CREATE TABLE x(name TEXT, osm TEXT, tags TEXT, popularity INTEGER, lon REAL, lat REAL, geom TEXT, shape TEXT, members TEXT, parents TEXT, junctions TEXT, edited TEXT, version INTEGER, distance REAL, what HIDDEN, near HIDDEN, k HIDDEN, metres HIDDEN, _area HIDDEN, _length HIDDEN, nodes TEXT HIDDEN)"
     }
     fn takes(self, _: c_int) -> bool {
         false
@@ -204,6 +204,7 @@ impl crate::vtab::Table for Nearest {
             // (After the arguments: SQLite gives those to the hidden ones, in order.)
             5 => pois_column(e, r, ctx, AREA)?,
             6 => pois_column(e, r, ctx, LENGTH)?,
+            7 => pois_column(e, r, ctx, NODES)?,
             _ => pois_column(e, r, ctx, col)?,
         }
         Ok(())

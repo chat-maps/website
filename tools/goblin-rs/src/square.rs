@@ -114,6 +114,68 @@ pub fn mostly_corners(first: Pt, angle: i64, k: usize, head: &[i64], nums: &[i64
     Some(out)
 }
 
+type Cell = (i64, i64);
+/// Which way a corner's node is, from the cell the corner rounds to; GONE: it's no node.
+pub const NUDGES: [Cell; 8] = [(-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (1, 1), (-1, 1), (1, -1)];
+pub const GONE: u64 = 8;
+/// The cell a squared ring's corner rounds to. (Its first is to an eighth of a cell, so often
+/// halfway between two: TIE says which, not the last bit of a sine, so all who read it agree.)
+pub fn corner_cell(p: &Pt) -> Cell {
+    const TIE: f64 = 0.5 + 1e-4;
+    let at = |v: f64| (v / crate::geometry::CELL + TIE).floor() as i64;
+    (at(crate::mercator::x_from_lon(p[0])), at(crate::mercator::y_from_lat(p[1])))
+}
+/// A wall's cell `t` from its start, along its longer way (and whether that's x).
+pub fn along(a: Cell, b: Cell, t: i64) -> (Cell, bool) {
+    let (dx, dy) = (b.0 - a.0, b.1 - a.1);
+    let at = |n: i64, d: i64| if d == 0 { 0 } else { let (n, d) = if d < 0 { (-n, -d) } else { (n, d) }; (2 * n + d).div_euclid(2 * d) };
+    if dx.abs() >= dy.abs() { ((a.0 + t, a.1 + at(dy * t, dx)), true) } else { ((a.0 + at(dx * t, dy), a.1 + t), false) }
+}
+/// The cells a squared ring's nodes are in (#1283), in order: from its corners (not closed) and
+/// its numbers in the nodes stream. Each: even, a corner's, (corners since the last × 9 + which
+/// way) × 2; or odd, a node along a wall, (walls since the last × 4 + across: 0, 1, -1, or 3, said
+/// after) × 2 + 1, then how far along (zigzag), the way the wall goes. Corners first. A corner
+/// that isn't named is where it rounds to.
+pub fn ring_nodes(corners: &[Pt], nums: &[u64]) -> Vec<Cell> {
+    let mut c: Vec<Cell> = corners.iter().map(corner_cell).collect();
+    if nums.is_empty() {
+        return c;
+    }
+    let zag = |v: u64| (v >> 1) as i64 ^ -((v & 1) as i64);
+    let mut gone = vec![false; c.len()];
+    let (mut i, mut k) = (0, 0);
+    while let Some(v) = nums.get(k).filter(|v| **v % 2 == 0) {
+        i += (v / 18) as usize;
+        match v / 2 % 9 {
+            GONE => gone[i] = true,
+            d => { let d = NUDGES[d as usize]; c[i] = (c[i].0 + d.0, c[i].1 + d.1); }
+        }
+        i += 1;
+        k += 1;
+    }
+    let mut walls: Vec<(usize, i64, Cell)> = Vec::new();
+    i = 0;
+    while k < nums.len() {
+        let v = nums[k] / 2;
+        i += (v / 4) as usize;
+        let t = zag(nums[k + 1]);
+        k += 2;
+        let e = match v % 4 { 2 => -1, 3 => { k += 1; zag(nums[k - 1]) } e => e as i64 };
+        let (a, b) = (c[i], c[(i + 1) % c.len()]);
+        let back = if (b.0 - a.0).abs() >= (b.1 - a.1).abs() { b.0 < a.0 } else { b.1 < a.1 };
+        let (p, wide) = along(a, b, if back { -t } else { t });
+        walls.push((i, t, if wide { (p.0, p.1 + e) } else { (p.0 + e, p.1) }));
+    }
+    walls.sort_unstable();
+    let mut out = Vec::with_capacity(c.len() + walls.len());
+    let mut w = walls.iter().peekable();
+    for i in 0..c.len() {
+        if !gone[i] { out.push(c[i]); }
+        while let Some(x) = w.next_if(|x| x.0 == i) { out.push(x.2); }
+    }
+    out
+}
+
 /// The Hausdorff distance between two closed rings' outlines, in metres; past `limit`, infinity.
 #[cfg(test)]
 pub fn hausdorff(a: &[Pt], b: &[Pt], limit: f64) -> f64 {
@@ -598,6 +660,22 @@ mod tests {
         pts.iter().map(|&[x, y]| [lon0 + (x * t.cos() - y * t.sin()) / kx, lat0 + (x * t.sin() + y * t.cos()) / METRES]).collect()
     }
 
+    // A squared ring's nodes (#1283): a corner nudged, one that's no node, and nodes along walls.
+    #[test]
+    fn nodes_from_corners_and_numbers() {
+        let at = |x, y| crate::geometry::from_cell(x, y);
+        let ring = [at(100, 200), at(120, 200), at(120, 180), at(100, 180)];
+        assert_eq!(ring_nodes(&ring, &[]), [(100, 200), (120, 200), (120, 180), (100, 180)]);
+        // Corner 1 one east (way 1); corner 3, one after the next: gone.
+        let nudge = [(9 + 1) * 2, (9 + GONE) * 2];
+        assert_eq!(ring_nodes(&ring, &nudge), [(100, 200), (121, 200), (120, 180)]);
+        // On wall 0, 5 along; on wall 2 (which goes west), 4 along and 1 down.
+        let walls = [1, 5 << 1, (2 * 4 + 2) * 2 + 1, 4 << 1];
+        assert_eq!(ring_nodes(&ring, &walls), [(100, 200), (105, 200), (120, 200), (120, 180), (116, 179), (100, 180)]);
+        // (Halfway between two cells: the one after, whichever way its sine rounds.)
+        let half = from_eighth(8 * 100 + 4, 8 * 200 + 4);
+        assert_eq!(corner_cell(&half), (101, 201));
+    }
     #[test]
     fn fits_a_turned_house() {
         let f = fit_ring(&house(), LIMIT).expect("square");

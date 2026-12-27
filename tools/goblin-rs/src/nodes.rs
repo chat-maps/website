@@ -160,7 +160,7 @@ pub fn squared(was: &[Pt], ring: &[Pt]) {
         let c = moves().get(&r).copied().unwrap_or(cell_of(r));
         (c.0 as i32, c.1 as i32, ANY | if all || has(&s.shared, r) { WAY } else { 0 } | if has(&s.nodes, r) { NODE } else { 0 })
     }).collect();
-    let corners = ring[..ring.len() - 1].iter().map(crate::geometry::cell).collect();
+    let corners = ring[..ring.len() - 1].iter().map(crate::square::corner_cell).collect();
     ROWS.lock().unwrap().push(Row { id: ID.get(), key: key(ring), v, corners });
 }
 pub fn save(dir: &str) {
@@ -230,25 +230,16 @@ pub fn pinned(ring: &[Pt]) -> Vec<Cell> { rows().map_or(Vec::new(), |r| cells_in
 /// The cells this thread's record's squared ring's nodes are really in.
 pub fn wanted(ring: &[Pt]) -> Vec<Cell> { rows().map_or(Vec::new(), |r| cells_in(r.1.get(&(key(ring) ^ (ID.get() as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15))))) }
 fn barred(ring: &[Pt]) -> Vec<Cell> { rows().and_then(|r| r.1.get(&(key(ring) ^ (ID.get() as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15)))).into_iter().flatten().filter(|n| n.2 == NOT).map(|n| (n.0 as i64, n.1 as i64)).collect() }
-fn uv(o: &mut Vec<u8>, mut v: u64) { while v > 127 { o.push(v as u8 | 128); v >>= 7; } o.push(v as u8); }
-fn sv(o: &mut Vec<u8>, v: i64) { uv(o, ((v << 1) ^ (v >> 63)) as u64) }
-/// A wall's cell `t` from its start, along its longer way.
-fn along(a: Cell, b: Cell, t: i64) -> Cell {
-    let (dx, dy) = (b.0 - a.0, b.1 - a.1);
-    let half = |n: i64, d: i64| if d == 0 { 0 } else { let (n, d) = if d < 0 { (-n, -d) } else { (n, d) }; (2 * n + d).div_euclid(2 * d) };
-    if dx.abs() >= dy.abs() { (a.0 + t, a.1 + half(dy * t, dx)) } else { (a.0 + half(dx * t, dy), a.1 + t) }
-}
-const NUDGES: [Cell; 8] = [(-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (1, 1), (-1, 1), (1, -1)];
+fn zig(v: i64) -> u64 { ((v << 1) ^ (v >> 63)) as u64 }
 /// Counts: rings, corners right, nudged, along a wall, bytes, rings that don't come back.
 pub static N: [AtomicU64; 7] = [const { AtomicU64::new(0) }; 7];
-const GONE: usize = 8;
-/// A squared ring's corrections: a byte, how many corners move (its low 3 bits) and nodes along
-/// walls (the rest; 31: more, after); each corner's: 8 × corners since the last + which way;
-/// each other's: walls since the last × 4 + across (0, 1, -1; 3: after), how far along.
-pub fn put(ring: &[Pt], out: &mut [&mut Vec<u8>; 2]) {
-    if rows().is_none() { return }
+const GONE: usize = crate::square::GONE as usize;
+use crate::square::{along, ring_nodes, NUDGES};
+/// A squared ring's numbers in the nodes stream (square.rs ring_nodes).
+pub fn put(ring: &[Pt]) -> Vec<u64> {
+    if rows().is_none() { return Vec::new() }
     let n = ring.len() - 1;
-    let mut c: Vec<Cell> = ring[..n].iter().map(crate::geometry::cell).collect();
+    let mut c: Vec<Cell> = ring[..n].iter().map(crate::square::corner_cell).collect();
     let was = c.clone();
     let want = wanted(ring);
     let (mut claimed, mut left) = (vec![false; n], Vec::new());
@@ -266,7 +257,7 @@ pub fn put(ring: &[Pt], out: &mut [&mut Vec<u8>; 2]) {
             let (dx, dy) = (b.0 - a.0, b.1 - a.1);
             let wide = dx.abs() >= dy.abs();
             let t = if wide { w.0 - a.0 } else { w.1 - a.1 };
-            let p = along(a, b, t);
+            let p = along(a, b, t).0;
             let e = if wide { w.1 - p.1 } else { w.0 - p.0 };
             let over = if (if wide { dx } else { dy }) >= 0 { (-t).max(t - dx.abs().max(dy.abs())) } else { t.max(-t - dx.abs().max(dy.abs())) }.max(0);
             (e.abs() + over, i, t, e)
@@ -278,39 +269,27 @@ pub fn put(ring: &[Pt], out: &mut [&mut Vec<u8>; 2]) {
     if !bar.is_empty() { for i in 0..n { if bar.contains(&c[i]) { nudge.retain(|x| x.0 != i); nudge.push((i, GONE)); c[i] = was[i]; N[5].fetch_add(1, Relaxed); } } }
     nudge.sort_unstable(); wall.sort_unstable();
     N[0].fetch_add(1, Relaxed); N[2].fetch_add(nudge.len() as u64, Relaxed); N[3].fetch_add(wall.len() as u64, Relaxed);
-    let before = out[0].len() + out[1].len();
-    let (head, body) = out.split_at_mut(1);
-    let (o, m) = (&mut *head[0], &mut *body[0]);
-    uv(o, (nudge.len().min(7) + 8 * wall.len()) as u64);
-    if nudge.len() >= 7 { uv(o, nudge.len() as u64 - 7); }
+    let mut o = Vec::new();
     let mut last = 0;
-    for &(i, d) in &nudge { uv(o, (16 * (i - last) + d) as u64); last = i + 1; }
+    for &(i, d) in &nudge { o.push((9 * (i - last) + d) as u64 * 2); last = i + 1; }
     last = 0;
     for &(i, t, e) in &wall {
         let code = match e { 0 => 0, 1 => 1, -1 => 2, _ => 3 };
-        uv(o, (4 * (i - last) + code) as u64); last = i;
-        // (Along: the way the wall goes, so not signed, but for a node just off its end.)
+        o.push((4 * (i - last) + code) as u64 * 2 + 1); last = i;
         let (a, b) = (c[i], c[(i + 1) % n]);
-        let neg = if (b.0 - a.0).abs() >= (b.1 - a.1).abs() { b.0 < a.0 } else { b.1 < a.1 };
-        sv(m, if neg { -t } else { t });
-        if code == 3 { sv(m, e); }
+        let back = if (b.0 - a.0).abs() >= (b.1 - a.1).abs() { b.0 < a.0 } else { b.1 < a.1 };
+        o.push(zig(if back { -t } else { t }));
+        if code == 3 { o.push(zig(e)); }
     }
-    N[4].fetch_add((o.len() + m.len() - before) as u64, Relaxed);
+    N[4].fetch_add(o.len() as u64 + 1, Relaxed);
     // (Back again, from the corners and those numbers alone.)
-    let mut got: Vec<Cell> = was;
-    for &(i, d) in nudge.iter().filter(|x| x.1 != GONE) { got[i] = (got[i].0 + NUDGES[d].0, got[i].1 + NUDGES[d].1); }
-    let corners = got.clone();
-    for &(i, t, e) in &wall {
-        let (a, b) = (corners[i], corners[(i + 1) % n]);
-        let p = along(a, b, t);
-        got.push(if (b.0 - a.0).abs() >= (b.1 - a.1).abs() { (p.0, p.1 + e) } else { (p.0 + e, p.1) });
-    }
-    for &(i, _) in nudge.iter().rev().filter(|x| x.1 == GONE) { got.remove(i); }
+    let got = ring_nodes(&ring[..n], &o);
     CUR.with_borrow_mut(|c| c.extend(&got));
     if !want.iter().all(|w| got.contains(w)) { N[6].fetch_add(1, Relaxed); }
+    o
 }
 pub fn said() {
-    if rows().is_some() { eprintln!("nodes: rings, right, nudged, along walls, bytes, corners no nodes, wrong: {:?}", N.each_ref().map(|n| n.load(Relaxed))); }
+    if rows().is_some() { eprintln!("nodes: rings, right, nudged, along walls, numbers, corners no nodes, wrong: {:?}", N.each_ref().map(|n| n.load(Relaxed))); }
 }
 // (The check: every way in a box, its cells as a join would have them, and as mapped.)
 thread_local! { pub static CUR: std::cell::RefCell<Vec<Cell>> = const { std::cell::RefCell::new(Vec::new()) }; }

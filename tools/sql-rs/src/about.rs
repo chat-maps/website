@@ -23,6 +23,7 @@ const COLUMNS: &[(&str, &str)] = &[
     ("members", "a relation's, as JSON: [{\"osm\": …, \"role\": …}, …]"),
     ("parents", "the relations it's in, as JSON: [\"r123\", …]"),
     ("junctions", "its points that others share, as JSON"),
+    ("nodes", "where its OSM nodes are, as JSON: [[lon,lat],…], to join on (select * leaves it out)"),
     ("edited", "when it was last edited: to the second if within 30 days of the data, else the day; null if not known"),
     ("version", "its OSM version, as of that edit"),
     ("distance", "metres"),
@@ -61,7 +62,7 @@ fn schema(of: Option<&str>) -> Res<String> {
     let sql = Sql::open(std::sync::Arc::new(Nowhere))?;
     let mut out = String::new();
     for t in TABLES.iter().filter(|t| of.is_none_or(|o| o == t.0)) {
-        let cols = sql.query(&format!("select name, type from pragma_table_info('{}')", t.0), &[])?.rows;
+        let cols = sql.query(&format!("select name, type from pragma_table_xinfo('{}') where hidden = 0 or name = 'nodes'", t.0), &[])?.rows;
         let cols: Vec<[String; 2]> = cols.into_iter().map(|r| [0, 1].map(|i| match &r[i] { rusqlite::types::Value::Text(s) => s.clone(), _ => String::new() })).collect();
         let what = |c: &str| COLUMNS.iter().find(|x| x.0 == c).map_or("", |x| x.1);
         let rows: Vec<[&str; 3]> = cols.iter().map(|c| [&*c[0], &*c[1], what(&c[0])]).collect();

@@ -162,7 +162,7 @@ pub fn count_as_sum(sql: &str) -> Option<String> {
 pub fn counts_by_tags(sql: &str) -> Option<String> {
     const FUNCTIONS: &[&str] = &["within", "intersects", "has_tag", "tag_is", "json_extract", "coalesce", "ifnull", "nullif", "iif", "lower", "upper", "length", "substr", "substring", "trim", "ltrim", "rtrim", "replace", "instr", "abs", "round", "cast"];
     const WORDS: &[&str] = &["and", "or", "in", "not", "where", "by", "having", "when", "then", "else", "case", "between", "like", "glob", "is", "limit", "offset", "select", "distinct"];
-    const NOT: &[&str] = &["over", "window", "union", "except", "intersect", "values", "exists", "random", "filter", "join", "collate", "rowid", "oid", "_rowid_", "osm", "popularity", "members", "parents", "junctions", "edited", "version"];
+    const NOT: &[&str] = &["over", "window", "union", "except", "intersect", "values", "exists", "random", "filter", "join", "collate", "rowid", "oid", "_rowid_", "osm", "popularity", "members", "parents", "junctions", "nodes", "edited", "version"];
     // (Each row's own: asked of a where, at most.)
     const OWN: &[&str] = &["lat", "lon", "geom", "shape"];
     let ks = tokens(sql);
