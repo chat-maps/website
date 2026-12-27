@@ -154,7 +154,9 @@ test("best known (#1313): by popularity, the ones with none after by name; offer
   assert.equal(popOf(items[3]), null, "0 is none");
   assert.deepEqual(sortItems(items, "pop").map((i) => i.name), ["Pearson", "Trudeau", "Zed", "Alpha", "Beta"]);
   const known = (k, n) => [...Array(k)].map((_, i) => it(`k${i}`, i + 1)).concat([...Array(n - k)].map((_, i) => it(`u${i}`)));
-  assert.deepEqual(popSorts(known(5, 25)), [["pop", "best known"]], "a fifth");
-  assert.deepEqual(popSorts(known(5, 26)), [], "less than a fifth");
-  assert.deepEqual(popSorts(known(4, 4)), [], "fewer than 5");
+  assert.deepEqual(popSorts(known(5, 25)), { sorts: [["pop", "best known"]], leads: false }, "a fifth");
+  assert.deepEqual(popSorts(known(5, 26)), { sorts: [], leads: false }, "less than a fifth");
+  assert.deepEqual(popSorts(known(4, 4)), { sorts: [], leads: false }, "fewer than 5");
+  assert.deepEqual(popSorts(known(8, 20)), { sorts: [["pop", "best known"]], leads: true }, "40%: first");
+  assert.equal(popSorts(known(7, 20)).leads, false, "35%");
 });

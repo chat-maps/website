@@ -286,10 +286,12 @@ export const popOf = (item) => {
 };
 
 // "best known" (#1313): where enough have a popularity for the order to mean something; things with
-// no wikidata have none, as most cafés and shops: not for them.
+// no wikidata have none, as most cafés and shops: not for them. { sorts, leads }: leads, where 40%
+// have one (towns, castles, airports), it's the one to sort by first.
 export function popSorts(items) {
   const known = items.reduce((n, i) => n + (popOf(i) !== null ? 1 : 0), 0);
-  return known >= 5 && known * 5 >= items.length ? [["pop", "best known"]] : [];
+  const offered = known >= 5 && known * 5 >= items.length;
+  return { sorts: offered ? [["pop", "best known"]] : [], leads: offered && known * 5 >= items.length * 2 };
 }
 
 export function sortItems(items, by, { heightOf = () => null, lowOf = () => null, nearOf = () => null, categories = [], fields = [] } = {}) {
