@@ -167,6 +167,7 @@ const POINTS: &[&str] = &["pois", "names", "addresses", "crossings"];
 const TAKES: &[&str] = &["pois"];
 /// Each dwithin(a.geom, b.geom, 100) that a where or an on asks, with a circle round the one that
 /// the other is in, a little wider: a join reads what's near, and dwithin still says (#1211).
+/// The other may be a shape (b.shape, a river's): what's within so many metres of it (#1271).
 pub fn near_as_circle(sql: &str) -> Option<String> {
     let q = Query::of(sql)?;
     let ks = &q.ks;
@@ -176,24 +177,30 @@ pub fn near_as_circle(sql: &str) -> Option<String> {
     }
     let (mut out, mut done) = (String::new(), 0);
     for (a, b, _) in conditions(ks) {
-        let geom = |i: usize| {
+        // (A geom or shape column: its text, whether a geom, its table and whether this select's
+        // (None: not known), where it ends, and what it's of (none: unqualified).)
+        let col = |i: usize| {
             let to = if op(ks.get(i + 1), ".") { i + 2 } else { i };
-            let k = ks.get(to).filter(|k| is_name(Some(k)) && bare(k) == "geom")?;
-            Some((&sql[ks[i].at..k.end], q.table_of(i, to)?, to + 1))
+            let k = ks.get(to).filter(|k| is_name(Some(k)) && ["geom", "shape"].contains(&&*bare(k)))?;
+            Some((&sql[ks[i].at..k.end], bare(k) == "geom", q.table_of(i, to), to + 1, (to > i).then(|| bare(&ks[i]))))
         };
         let near = (|| {
             if !is_word(ks.get(a), &["dwithin"]) || !op(ks.get(a + 1), "(") {
                 return None;
             }
-            let (x, (of_x, own_x), i) = geom(a + 2)?;
-            let (y, (of_y, own_y), j) = geom(i + 1).filter(|_| op(ks.get(i), ","))?;
+            let (x, geom_x, of_x, i, by_x) = col(a + 2)?;
+            let (y, geom_y, of_y, j, by_y) = col(i + 1).filter(|_| op(ks.get(i), ","))?;
             let m = ks.get(j + 1).filter(|m| op(ks.get(j), ",") && matches!(m.t, K::Num | K::Param) && op(ks.get(j + 2), ")") && j + 3 == b)?;
-            if x == y || !POINTS.contains(&&*of_x) || !POINTS.contains(&&*of_y) {
+            // (One row's own two: none's the other's.)
+            if x == y || by_x == by_y {
                 return None;
             }
+            // (Of a point's: a table's geom is a point.)
+            let point = |geom: bool, of: &Option<(String, bool)>| geom && of.as_ref().is_some_and(|o| POINTS.contains(&&*o.0));
             let round = |x: &str, y: &str| format!("within({y}, around({x}, {} * 1.001 + 1)) and ", m.s);
-            let each = [(of_y, own_y, round(x, y)), (of_x, own_x, round(y, x))];
-            Some(each.into_iter().filter(|(of, own, _)| *own && TAKES.contains(&&**of)).map(|e| e.2).collect::<String>())
+            // (A circle round the other, or what's near its shape, for a table that takes within().)
+            let each = [(point(geom_y, &of_y), &of_y, round(x, y)), (point(geom_x, &of_x), &of_x, round(y, x))];
+            Some(each.into_iter().filter(|(p, of, _)| *p && of.as_ref().is_some_and(|(t, own)| *own && TAKES.contains(&&**t))).map(|e| e.2).collect::<String>())
         })();
         if let Some(near) = near.filter(|n| !n.is_empty()) {
             out += &sql[done..ks[a].at];
@@ -299,6 +306,10 @@ mod tests {
             // (Of the inner select's alone.)
             ("select 1 from pois a where not exists (select 1 from pois b where ~dwithin(a.geom, b.geom, 100))", ab.to_string()),
             ("select 1 from pois a where exists (select 1 from pois where ~dwithin(a.geom, geom, :m))", "within(geom, around(a.geom, :m * 1.001 + 1)) and ".into()),
+            // (Another's shape: what's near it, #1271.)
+            ("select 1 from pois a, pois b where ~dwithin(a.geom, b.shape, 100)", "within(a.geom, around(b.shape, 100 * 1.001 + 1)) and ".into()),
+            ("select 1 from pois a, (select shape as geom from pois) b where ~dwithin(a.geom, b.geom, 100)", ba.to_string()),
+            ("with river as (select shape from pois where osm = 'r1') select d.osm from pois d, river r where d.tags ->> 'waterway' = 'dam' and ~dwithin(d.geom, r.shape, 100)", "within(d.geom, around(r.shape, 100 * 1.001 + 1)) and ".into()),
         ] {
             assert_eq!(near_as_circle(&q.replace('~', "")).unwrap(), q.replace('~', &to), "{q}");
         }
@@ -306,9 +317,10 @@ mod tests {
             "select 1 from pois a, pois b where not dwithin(a.geom, b.geom, 100)",
             "select 1 from pois a, pois b where dwithin(a.geom, b.geom, 100) or a.lat > 1",
             "select 1 from pois a, pois b where dwithin(a.geom, b.geom, 100) = 0",
-            "select 1 from pois a, pois b where dwithin(a.geom, b.shape, 100)",
             "select dwithin(a.geom, b.geom, 100) from pois a, pois b",
-            "select 1 from pois a, (select shape as geom from pois) b where dwithin(a.geom, b.geom, 100)",
+            // (A row's own two.)
+            "select 1 from pois a where dwithin(a.geom, a.shape, 100)",
+            "select 1 from pois where dwithin(geom, shape, 100)",
             "with names as (select shape as geom from pois) select 1 from names a, pois b where dwithin(a.geom, b.geom, 100)",
             "select 1 from pois a, pois b where dwithin(a.geom, b.geom, a.lat)",
             "select 1 from names a, names b where dwithin(a.geom, b.geom, 100)",
