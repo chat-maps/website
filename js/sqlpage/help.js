@@ -419,7 +419,7 @@ const legend = () => el("p", "help-legend", `<span class="read">Green</span>: li
     parts.push(el("h5", "", "Example"), legend(), ...examplesOf(id));
   } else if (id === "meta") {
     parts.push(el("h3", "", "About the data"));
-    parts.push(el("p", "help-lede", "The <code>meta</code> table has one row, about the data itself: how recent it is, and which build it's from. It doesn't need a filter."));
+    parts.push(el("p", "help-lede", "The <code>meta</code> table's single row contains data about the data itself."));
     const t = el("table", "help-cols", "<thead><tr><th>Column</th><th>What it is</th></tr></thead>"), tb = el("tbody");
     for (const [c, what] of META) tb.append(el("tr", "", `<td>${esc(c)}</td><td>${what}</td>`));
     t.append(tb);
