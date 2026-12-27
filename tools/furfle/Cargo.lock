@@ -390,7 +390,6 @@ dependencies = [
  "flate2",
  "libm",
  "rayon",
- "regex",
  "reqwest",
  "rusqlite",
  "rustc-hash",

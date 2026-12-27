@@ -1,17 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //! The name index (js/goblin/names.js; goblin-rs names writes it): sorted keys in zstd blocks,
 //! found by lists of the blocks' first keys, so a name or an address is a block or two.
+use crate::classes::{is_in, ACCENTED, MARK, WORD};
 use crate::host::{Host, Want};
 use crate::jsmath::round;
 use crate::mercator::{lat_from_y, lon_from_x};
 use crate::unpack::{unpack, Dicts};
 use crate::Res;
-use regex::Regex;
 use rayon::prelude::*;
 use std::borrow::Cow;
 use std::cmp::Ordering;
 use std::collections::HashMap;
-use std::sync::{Arc, LazyLock, Mutex};
+use std::sync::{Arc, Mutex};
 use unicode_normalization::UnicodeNormalization;
 
 /// (names.js NAME_TAGS.)
@@ -36,18 +36,31 @@ pub fn norm(s: &str) -> String {
         out.truncate(out.trim_end().len());
         return out;
     }
-    static ACCENTED: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"([\p{Latin}\p{Greek}\p{Cyrillic}])\p{M}+").unwrap());
-    static NOT_WORD: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[^\p{L}\p{M}\p{N}]+").unwrap());
     let d: String = s.nfkd().collect();
     let mut t = String::with_capacity(d.len());
-    for c in ACCENTED.replace_all(&d, "$1").chars() {
+    // (Accents: the marks right after a Latin, Greek or Cyrillic letter.)
+    let mut accents = false;
+    for c in d.chars() {
+        if accents && is_in(c, &MARK) {
+            continue;
+        }
+        accents = is_in(c, &ACCENTED);
         match c as u32 {
             n @ 0x11A8..=0x11C2 => t.push_str(FINALS[(n - 0x11A8) as usize]),
             _ => t.push(c),
         }
     }
     let t = t.to_lowercase().replace(['\'', '’', '`'], "");
-    NOT_WORD.replace_all(&t, " ").trim().to_string()
+    let mut out = String::with_capacity(t.len());
+    for c in t.chars() {
+        if is_in(c, &WORD) {
+            out.push(c);
+        } else if !out.is_empty() && !out.ends_with(' ') {
+            out.push(' ');
+        }
+    }
+    out.truncate(out.trim_end().len());
+    out
 }
 
 /// As JS sorts text, by UTF-16 units: a character past U+FFFF before U+E000 and on.
