@@ -145,12 +145,7 @@ impl Session {
         }
         let (rows, cut) = (out.rows, out.cut);
         drop(out);
-        let mb = |n: u64| format!("{:.1} MB", n as f64 / 1e6);
-        let read = match engine.spent() {
-            None => String::new(),
-            Some((n, 0)) => format!(" · {} read", mb(n)),
-            Some((n, kept)) => format!(" · {} read, {} from the cache", mb(n), mb(kept)),
-        };
+        let read = engine.spent().map_or(String::new(), |s| said(&s));
         eprintln!("{} row{} · {:.2} s{read}", rows, if rows == 1 { "" } else { "s" }, t.elapsed().as_secs_f64());
         if cut {
             eprintln!("… is a value cut short: --format csv has all of each");
@@ -167,5 +162,25 @@ impl Session {
             eprintln!("faster with a tag, if you want only some features: tags ->> 'amenity' is not null");
         }
         Ok(())
+    }
+}
+
+/// What a query read, for its last line: " · 0.6 MB (0.4 MB live), 23 req (17 live)": its
+/// bytes and requests in all, then the network's of them (the cache's reads count as requests:
+/// each piece it answered).
+fn said(s: &crate::host::Spent) -> String {
+    let mb = |n: u64| if n == 0 { "0 MB".to_string() } else { format!("{:.1} MB", n as f64 / 1e6) };
+    format!(" · {} ({} live), {} req ({} live)", mb(s.bytes + s.kept), mb(s.bytes), s.requests + s.kept_reads, s.requests)
+}
+
+#[cfg(test)]
+mod said_tests {
+    use super::said;
+    use crate::host::Spent;
+    #[test]
+    fn says_the_network_and_the_cache_apart() {
+        assert_eq!(said(&Spent { bytes: 400_000, requests: 17, kept: 200_000, kept_reads: 6 }), " · 0.6 MB (0.4 MB live), 23 req (17 live)");
+        assert_eq!(said(&Spent { bytes: 0, requests: 0, kept: 700_000, kept_reads: 26 }), " · 0.7 MB (0 MB live), 26 req (0 live)");
+        assert_eq!(said(&Spent { bytes: 1_200_000, requests: 1, kept: 0, kept_reads: 0 }), " · 1.2 MB (1.2 MB live), 1 req (1 live)");
     }
 }
