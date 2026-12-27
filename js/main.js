@@ -3,7 +3,7 @@ import { loadCatalog, resolveFeature } from "./map/core/catalog.js";
 import { neighbourCandidates } from "./shared/boundaries.js";
 import { placement } from "./map/core/adjoin.js";
 import { namesBrands, withBrands, loadBrandLists } from "./map/core/brands.js";
-import { warmUp as warmData, warmLayer, fullShapes, NAMES_URL, usingGoblin, takeTraffic, takeReadTime, sessionDownloads, fetchLayer, mapCountries, fetchOutline, describeQuery, progressDetail, layersDetail, findNamed, fromNameIndex, thingsIn, boundariesIn, findAddress, namedFeatures, containersAt, mallAt, adminLevelOf, bytesFor, isLight, readsFor, primeSize, sizeOf } from "./map/core/data.js";
+import { warmUp as warmData, warmLayer, fullShapes, smallFit, NAMES_URL, usingGoblin, takeTraffic, takeReadTime, sessionDownloads, fetchLayer, mapCountries, fetchOutline, describeQuery, progressDetail, layersDetail, findNamed, fromNameIndex, thingsIn, boundariesIn, findAddress, namedFeatures, containersAt, mallAt, adminLevelOf, bytesFor, isLight, readsFor, primeSize, sizeOf } from "./map/core/data.js";
 import { PIN_COLOR, pinsGeoJSON, pinAt, pinName, pinTextIn, addressPrefix, addressMatches, pinNameIn, nameSuggestions, suggestionLines, withAreaPlaces, crossingIn, crossingPins } from "./map/core/pins.js";
 import { summarize, summaryHTML, hitTest, headingOf } from "./map/core/featureinfo.js";
 import { snapLine, tileClass } from "./map/core/snap.js";
@@ -89,6 +89,7 @@ const state = {
   busy: false,
   chat: [], // {who, text}: chat messages kept across reloads
   history: [], // {spec, text}: the map before each chat change, for undo (not kept across reloads)
+  least: new Map(), // layer id -> { least, box }: only its areas of `least` m² or more are loaded (js/map/core/data.js leastFor, #1242), and the smaller ones in `box`, if any
   fields: new Map(), // layer id -> the facts its plugins add (js/map/plugins/), as resolved for its area
   mapId: null, // the open map's id (js/map/core/ids.js); in the address as #m=… once it's saved
   editing: null, // the id of the layer being edited (its ✎ on the legend, or Edit in its panel)
@@ -1329,7 +1330,8 @@ function renderLayerInfo(l) {
     ...(s.totals || []).map((t) => el("div", { title: t.why }, t.text)),
     // (Those that can't be filtered by; the others are their filter's chips.)
     ...s.breakdowns.filter((b) => !filterFields(l).some((f) => f.key === b.key && filterCard(f).kind === "classes")).map((b) => el("div", { class: "lb-picks", title: b.why }, b.counts.map((c) => `${c.n.toLocaleString("en")} ${c.label}`).join(" · "))),
-    s.unnamed ? el("div", { class: "muted" }, `and ${s.unnamed.toLocaleString("en")} without a name, not listed`) : null);
+    s.unnamed ? el("div", { class: "muted" }, `and ${s.unnamed.toLocaleString("en")} without a name, not listed`) : null,
+    leastNote(l) ? el("div", { class: "muted" }, leastNote(l)) : null);
   if (s.categories.length > 1 || (s.categories.length === 1 && s.categories[0].n < s.items.length)) {
     const sized = s.length > 0;
     const of = (c) => (sized ? c.length : c.n);
@@ -1483,6 +1485,61 @@ async function shapesView() {
   }
 }
 map.on("moveend", shapesView);
+
+// A layer too big to load whole has only its bigger areas (#1242): the small ones in view too,
+// once the view is small enough to read them all. Those of the last view alone, so that
+// moving about doesn't pile them up; none again zoomed out, where some would look like all.
+let smalling = false, smallAgain = false;
+async function smallView() {
+  if (!state.least.size) return;
+  if (smalling) return void (smallAgain = true);
+  smalling = true;
+  try {
+    const b = map.getBounds(), view = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()];
+    for (const l of [...state.spec.layers]) {
+      const had = state.least.get(l.id);
+      if (!had || !state.data.has(l.id)) continue;
+      const inside = had.box && had.box[0] <= view[0] && had.box[1] <= view[1] && had.box[2] >= view[2] && had.box[3] >= view[3];
+      // (A bit past the view, so a small move needs no more. Zoomed in within the last: as it is.)
+      const px = (view[2] - view[0]) / 4, py = (view[3] - view[1]) / 4;
+      const box = [view[0] - px, view[1] - py, view[2] + px, view[3] + py];
+      if (inside) continue;
+      const fits = await smallFit(box, l);
+      if (!fits && !had.box) continue;
+      const area = areaGeometry();
+      const { geojson: more, later = [] } = fits ? await fetchLayer(l, box, { heightAt, cut: Promise.resolve(area) }) : {};
+      // (The layer gone, or read again, meanwhile.)
+      if (state.least.get(l.id) !== had || !state.data.has(l.id)) continue;
+      const kept = more ? (area ? await inSlices(clipSteps(more, area)) : more).features : [];
+      if (state.least.get(l.id) !== had || !state.data.has(l.id)) continue;
+      const seen = new Set(had.big.features.map((f) => featureRef(f.properties)));
+      state.data.set(l.id, { ...had.big, features: [...had.big.features, ...kept.filter((f) => !seen.has(featureRef(f.properties)))] });
+      state.least.set(l.id, { ...had, box: fits ? box : null });
+      refilter(l);
+      thinLayer(l.id, state.data.get(l.id));
+      renderMap();
+      renderPanel();
+      // (The names of the unnamed in view, big ones too.)
+      for (const f of later) f.then((changes) => laterFactsSoon(l, changes)).catch((err) => logEvent("error", `${l.id} facts: ${err.message}`));
+    }
+  } catch (err) {
+    logEvent("error", `small areas: ${err.message}`);
+  } finally {
+    smalling = false;
+    if (smallAgain) {
+      smallAgain = false;
+      smallView();
+    }
+  }
+}
+map.on("moveend", smallView);
+// What a layer without its small areas says of them.
+function leastNote(l) {
+  const at = state.data.has(l.id) && state.least.get(l.id);
+  if (!at) return null;
+  const ha = at.least / 1e4;
+  return at.box ? `${ha} ha or more, and the smaller ones in view` : `${ha} ha or more: zoom in for smaller ones`;
+}
 map.on("moveend", () => sendStreets());
 
 // "In view": the list follows the map.
@@ -2867,6 +2924,8 @@ async function fetchLayers(ids, { suggest = false, offerParts = false } = {}) {
       read = true;
       const area = await areaReady;
       state.data.set(id, area ? await inSlices(clipSteps(all, area)) : all);
+      if (all.least) state.least.set(id, { least: all.least, big: state.data.get(id), box: null });
+      else state.least.delete(id);
       state.fields.set(id, fields);
       // More facts once drawn (base lifts from heights: js/map/plugins/lifts/index.js).
       for (const more of later) more.then((changes) => laterFactsSoon(l, changes)).catch((err) => logEvent("error", `${l.id} facts: ${err.message}`));
@@ -2878,6 +2937,7 @@ async function fetchLayers(ids, { suggest = false, offerParts = false } = {}) {
       await pause(); // (before it's drawn, #972; and which of its dots show, worked out first)
       if (state.data.has(id)) thinLayer(id, state.data.get(id));
       await pause();
+      if (all.least) smallView(); // (zoomed in already)
     } catch (err) {
       state.status.set(id, "error");
       logEvent("error", err.stack || err.message);
@@ -4070,6 +4130,7 @@ function renderLegend() {
         el("button", { class: "icon lmenu", title: "edit, filter, move or delete", "aria-label": `${l.label}: more`, "aria-haspopup": "menu", onclick: (e) => { stop(e); if (document.getElementById("layermenu")?.dataset.layer === l.id) return closeLayerMenu(); layerMenu(l, e.currentTarget); document.getElementById("layermenu").dataset.layer = l.id; } }, "⋯")),
     ));
     if (!l.style.visible) continue;
+    if (leastNote(l)) rows.push(el("li", { class: "sub muted" }, leastNote(l)));
     for (const c of legendSubRows(l.style, state.data.get(l.id), state.fields.get(l.id), map.getZoom())) {
       const sw = el("span", { class: "swatch" });
       // (A note, "1 dot = 10 households": no swatch.)

@@ -46,7 +46,7 @@ self.onmessage = async ({ data: m }) => {
     else if (m.op === "tileCount") result = (await goblin.tilesFor(m.bbox)).length;
     else if (m.op === "tileBytes") result = await goblin.tileBytes(m.bbox);
     else if (m.op === "queryBytes") result = await planned(goblin, m.bbox, m.filter);
-    else if (m.op === "queryPlan") result = await plannedBy(goblin, m.bbox, m.filter);
+    else if (m.op === "queryPlan") result = await plannedBy(goblin, m.bbox, m.filter, m.opts);
     else if (m.op === "size") result = await sized(goblin, m.bbox, m.filters, m.over);
     else if (m.op === "query") {
       const abort = new AbortController();

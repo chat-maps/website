@@ -75,6 +75,8 @@ fn env_or(k: &str, d: f64) -> f64 {
 struct Opts {
     block: f64,
     cell_bits: u32,
+    /// Areas smaller than this, in m2, in blocks of their own (#1242; 0: not).
+    split_m2: f64,
     dir: f64,
     root: usize,
     top: usize,
@@ -87,6 +89,7 @@ fn options() -> Opts {
         // at 128 KB of JSON, before.)
         block: env_or("BLOCK_KB", 20.0) * 1024.0,
         cell_bits: env_num("CELL_BITS").map_or(8, |v| v as u32),
+        split_m2: env_num("SPLIT_M2").unwrap_or(0.0),
         dir: env_or("DIR_KB", 256.0) * 1024.0,
         root: env_or("ROOT", 64.0) as usize,
         top: env_or("TOP", 4096.0) as usize,
@@ -281,7 +284,7 @@ mod blocker_tests {
     // kind's copy of it, another record, and one in the next cell (a new list), kept.
     #[test]
     fn a_record_from_two_tiles_once() {
-        let o = Opts { block: 20.0 * 1024.0, cell_bits: 8, dir: 0.0, root: 0, top: 0, cap: 0, cap_block: 0 };
+        let o = Opts { block: 20.0 * 1024.0, cell_bits: 8, split_m2: 0.0, dir: 0.0, root: 0, top: 0, cap: 0, cap_block: 0 };
         let mut b = Blocker { o: &o, keys: None, tags: false, cur: FxHashMap::default(), lists: Vec::new(), seen: FxHashMap::default() };
         let line = |kind: &str, id: u64, tile: u32| {
             let mut rec = vec![1];
@@ -294,10 +297,37 @@ mod blocker_tests {
         for l in [line("park", 5, 0), line("park", 5, 1), line("park", 6, 1), line("garden", 5, 1), far] {
             b.add(l);
         }
-        let lists = b.cur.values().map(|(l, _)| l).chain(b.lists.iter());
+        let lists = b.cur.values().chain(b.lists.iter().map(|(l, _)| l));
         let mut got: Vec<(String, u32)> = lists.flat_map(|l| l.iter().map(|x| (x.kind.clone(), x.tile * 100 + crate::recbin::type_and_id(&x.rec).1 as u32))).collect();
         got.sort();
         assert_eq!(got, vec![("garden".to_string(), 105), ("park".to_string(), 5), ("park".to_string(), 106), ("park".to_string(), 207)]);
+    }
+    // A kind that's mostly small areas in a cell (#1242): those in blocks of their own, every
+    // record once; not one that's mostly points.
+    #[test]
+    fn small_areas_apart() {
+        let o = Opts { block: 100.0, cell_bits: 8, split_m2: 10000.0, dir: 0.0, root: 0, top: 0, cap: 0, cap_block: 0 };
+        let lists = |small_most: f64| {
+            let mut b = Blocker { o: &o, keys: None, tags: false, cur: FxHashMap::default(), lists: Vec::new(), seen: FxHashMap::default() };
+            for id in 0..500u64 {
+                let mut rec = vec![1];
+                crate::recbin::uv(&mut rec, id);
+                rec.extend_from_slice(&[0, 0, 0]);
+                let most = if id % 5 == 0 { 50001.0 } else { small_most };
+                b.add(Line { kind: "water".into(), m: 77 + id, tile: 0, n: 0, bx: [0.0; 4], big: Vec::new(), weight: rec.len() as u32, most, pop: 0.0, long: 0.0, rec });
+            }
+            for l in std::mem::take(&mut b.cur).into_values() {
+                b.cut(l);
+            }
+            assert!(b.lists.iter().all(|(l, small)| !small || l.iter().all(|x| x.most == small_most)));
+            b.lists.into_iter().map(|(l, _)| l).collect::<Vec<_>>()
+        };
+        let mixed = |ls: &[Vec<Line>]| ls.iter().filter(|l| l.iter().any(|x| x.most > 2e4) && l.iter().any(|x| x.most < 2e4)).count();
+        let (ponds, points) = (lists(500.0), lists(1.0));
+        assert_eq!(ponds.iter().map(Vec::len).sum::<usize>(), 500);
+        assert_eq!(mixed(&ponds), 0);
+        assert_eq!(points.iter().map(Vec::len).sum::<usize>(), 500);
+        assert!(mixed(&points) > 0);
     }
 }
 
@@ -860,6 +890,8 @@ struct Ref<'a> {
     /// The longest line_length() of its pois can be (#1267), as area_code has it, written at [12].
     /// None: a cut of a build that doesn't say.
     long: Option<u32>,
+    /// Whether all it has are small areas (SPLIT_M2, #1242), written as 1 at [13].
+    small: bool,
     /// A block's coarse twin (#1197): where (from the same base as at) and its bytes, written
     /// at [11] as [at, bytes]; bytes 0, none. (A kind's twins are after all its blocks, so a
     /// query reading them reads no block between, as a run of reads at most GAP apart would.)
@@ -915,6 +947,9 @@ fn ref_json(out: &mut String, r: &Ref, written: bool, rest: bool) {
                 out.push_str(if pop { ",null" } else { ",null,null" });
             }
             out.push_str(&format!(",{l}"));
+            if r.small {
+                out.push_str(",1");
+            }
         }
     }
     out.push(']');
@@ -927,7 +962,7 @@ fn tops_json(kj: &mut String, top: &[Ref]) {
         if i > 0 {
             kj.push(',');
         }
-        ref_json(kj, &Ref { coarse: (0, 0), ..r.clone() }, true, true);
+        ref_json(kj, &Ref { coarse: (0, 0), small: false, ..r.clone() }, true, true);
     }
     kj.push_str("]}");
 }
@@ -987,7 +1022,7 @@ impl<'a> Piece<'a> {
         let most = list.iter().map(|r| r.most).max().unwrap();
         let pop = list.iter().map(|r| r.pop).max().unwrap();
         let long = list.iter().map(|r| r.long).collect::<Option<Vec<_>>>().and_then(|l| l.into_iter().max());
-        Piece { bytes, r: Ref { bx: box_of(list.iter().map(|r| &r.bx)), at: 0, len, sum, level, big: &[], base, names, most, pop, long, coarse: (0, 0) } }
+        Piece { bytes, r: Ref { bx: box_of(list.iter().map(|r| &r.bx)), at: 0, len, sum, level, big: &[], base, names, most, pop, long, small: list.iter().all(|r| r.small), coarse: (0, 0) } }
     }
 }
 impl<'r, W: FnMut(&[u8]) -> u64> Tree<'_, 'r, W> {
@@ -1126,6 +1161,7 @@ struct Done {
     most: u32,
     pop: u32,
     long: u32,
+    small: bool,
     sum_at: u64,
     sum_len: u32,
     /// Its metadata's frame in metas.tmp (with EDITS), its records, and their newest and oldest
@@ -1325,6 +1361,8 @@ struct Made {
     pop: u32,
     /// The longest any's line_length() can be, as an area code (#1267).
     long: u32,
+    /// Small areas alone (Blocker cut).
+    small: bool,
     /// Its records' tags, (key, value, records), of those whose first kind is its own (the
     /// tag index's, #730: tagindex.rs).
     tags: Vec<(String, u32, u32)>,
@@ -1338,8 +1376,9 @@ struct Blocker<'a> {
     o: &'a Opts,
     keys: Option<&'a HashSet<String>>,
     tags: bool,
-    cur: FxHashMap<String, (Vec<Line>, f64)>,
-    lists: Vec<Vec<Line>>,
+    cur: FxHashMap<String, Vec<Line>>,
+    /// Its blocks' records, and whether they're small areas alone.
+    lists: Vec<(Vec<Line>, bool)>,
     /// Each kind's records so far in its cell (CELL_BITS), by type and ID: a record in
     /// several tiles comes from each (its copies whole, the same box: the same cell), and is
     /// kept once. (Before: 1.2% of Ontario's records twice or more, 3.4% of their bytes,
@@ -1348,7 +1387,7 @@ struct Blocker<'a> {
 }
 impl Blocker<'_> {
     fn add(&mut self, x: Line) {
-        let (block, bits) = (self.o.block, self.o.cell_bits);
+        let bits = self.o.cell_bits;
         let cell_of = |m: u64| m / 4u64.pow(16 - bits);
         let c = cell_of(x.m);
         let seen = match self.seen.get_mut(&x.kind) {
@@ -1365,25 +1404,59 @@ impl Blocker<'_> {
             Some(k) => k,
             None => self.cur.entry(x.kind.clone()).or_default(),
         };
-        if !k.0.is_empty() && cell_of(x.m) != cell_of(k.0[0].m) {
-            let list = std::mem::take(&mut k.0);
-            k.1 = 0.0;
-            self.lists.push(list);
+        if !k.is_empty() && cell_of(x.m) != cell_of(k[0].m) {
+            let list = std::mem::take(k);
+            self.cut(list);
+            self.cur.get_mut(&x.kind).unwrap().push(x);
+            return;
         }
-        k.1 += x.weight as f64;
-        // (Where the records say, past 3/4 of a block, at 2 at most: a record added
-        // changes its block and the next, not every one after it in the cell, #432.)
-        let ends = k.1 >= 0.75 * block && (xxhash_rust::xxh32::xxh32(&x.rec, 0) as u64) * ((block / 4.0) as u64) < (x.rec.len() as u64) << 32;
-        k.0.push(x);
-        if k.1 >= 2.0 * block || ends {
-            let list = std::mem::take(&mut k.0);
-            k.1 = 0.0;
-            self.lists.push(list);
+        k.push(x);
+    }
+    /// A kind's records in one cell, in blocks: where it's mostly small areas (SPLIT_M2, #1242),
+    /// those apart from the rest, so that a map zoomed out, or area(shape) > n, reads past them
+    /// by their blocks' most.
+    fn cut(&mut self, list: Vec<Line>) {
+        let block = self.o.block;
+        // (most: 0.1% and 1 m2 over the area; 0 to 1, a point's.)
+        let small = |x: &Line| x.most > 1.5 && x.most <= self.o.split_m2 * 1.001 + 1.0;
+        let (mut few, mut all) = (0.0, 0.0);
+        if self.o.split_m2 > 0.0 {
+            for x in &list {
+                all += x.weight as f64;
+                few += if small(x) { x.weight as f64 } else { 0.0 };
+            }
+        }
+        if few >= 2.0 * block && few >= all / 2.0 {
+            let (a, b): (Vec<Line>, Vec<Line>) = list.into_iter().partition(|x| !small(x));
+            self.blocks_of(a, false);
+            self.blocks_of(b, true);
+        } else {
+            self.blocks_of(list, false);
+        }
+    }
+    fn blocks_of(&mut self, all: Vec<Line>, small: bool) {
+        let block = self.o.block;
+        let (mut list, mut w) = (Vec::new(), 0.0);
+        for x in all {
+            w += x.weight as f64;
+            // (Where the records say, past 3/4 of a block, at 2 at most: a record added
+            // changes its block and the next, not every one after it in the cell, #432.)
+            let ends = w >= 0.75 * block && (xxhash_rust::xxh32::xxh32(&x.rec, 0) as u64) * ((block / 4.0) as u64) < (x.rec.len() as u64) << 32;
+            list.push(x);
+            if w >= 2.0 * block || ends {
+                self.lists.push((std::mem::take(&mut list), small));
+                w = 0.0;
+            }
+        }
+        if !list.is_empty() {
+            self.lists.push((list, small));
         }
     }
     /// Its blocks, encoded on all cores (a big cell's too).
     fn finish(mut self) -> Vec<Made> {
-        self.lists.extend(self.cur.drain().map(|(_, (list, _))| list).filter(|l| !l.is_empty()));
+        for list in std::mem::take(&mut self.cur).into_values().filter(|l| !l.is_empty()) {
+            self.cut(list);
+        }
         let (keys, cap, tags) = (self.keys, self.o.cap_block, self.tags);
         // (Every line's ends, of its cell's blocks, any kind's: a coarse twin keeps a point that's
         // one, #1197, so a line that ends on another, in another block, still meets it. By cell,
@@ -1391,11 +1464,11 @@ impl Blocker<'_> {
         let bits = self.o.cell_bits;
         let cell_of = |list: &Vec<Line>| list[0].m / 4u64.pow(16 - bits);
         let mut ends: FxHashMap<u64, FxHashSet<(u64, u64)>> = FxHashMap::default();
-        for (c, e) in self.lists.par_iter().map(|list| (cell_of(list), line_ends(&records_of(list)))).collect::<Vec<_>>() {
+        for (c, e) in self.lists.par_iter().map(|(list, _)| (cell_of(list), line_ends(&records_of(list)))).collect::<Vec<_>>() {
             ends.entry(c).or_default().extend(e);
         }
         let water = WATER_ENDS.get().unwrap_or(&NO_ENDS);
-        self.lists.into_par_iter().map(|list| { let e = &ends[&cell_of(&list)]; made(list, keys, cap, tags, e, water) }).collect()
+        self.lists.into_par_iter().map(|(list, small)| { let e = &ends[&cell_of(&list)]; made(list, small, keys, cap, tags, e, water) }).collect()
     }
 }
 /// A block's tags for the tag index: (key, value's hash, records) each. Of its records'
@@ -1476,7 +1549,7 @@ fn twin_lines(g: &Geom) -> Vec<&Vec<crate::geometry::Pt>> {
         _ => Vec::new(),
     }
 }
-fn made(list: Vec<Line>, keys: Option<&HashSet<String>>, cap_block: usize, tags: bool, ends: &FxHashSet<(u64, u64)>, water: &crate::lossy::Ends) -> Made {
+fn made(list: Vec<Line>, small: bool, keys: Option<&HashSet<String>>, cap_block: usize, tags: bool, ends: &FxHashSet<(u64, u64)>, water: &crate::lossy::Ends) -> Made {
     let bx = box_of(list.iter().map(|x| &x.bx));
     let mut big: Vec<Value> = list.iter().flat_map(|x| x.big.iter().cloned()).collect();
     outline_steps(&mut big);
@@ -1491,7 +1564,8 @@ fn made(list: Vec<Line>, keys: Option<&HashSet<String>>, cap_block: usize, tags:
     // (Whole tag sets, #738: key sets were smaller for a quarter of the blocks, by little.)
     let bytes = crate::pack::pack_with(&encode(&refs), crate::dicts::of("kinds"));
     // (Its twin with coarse lines, where that's worth reading in its place: a quarter smaller.)
-    let coarse = coarse_twin(&recs, crate::themed::coarse_tol(), ends, water)
+    // (Not one of small areas alone: a map reads those zoomed in, whole.)
+    let coarse = (!small).then(|| coarse_twin(&recs, crate::themed::coarse_tol(), ends, water)).flatten()
         .map(|c| crate::pack::pack_with(&encode(&c.iter().collect::<Vec<_>>()), crate::dicts::of("kinds")))
         .filter(|c| c.len() * 4 <= bytes.len() * 3)
         .unwrap_or_default();
@@ -1509,7 +1583,7 @@ fn made(list: Vec<Line>, keys: Option<&HashSet<String>>, cap_block: usize, tags:
         }
         _ => None,
     };
-    Made { kind, bx, big, bytes, coarse, sum, most, pop, long, tags, meta, count: recs.len() as u32, meta_counts }
+    Made { kind, bx, big, bytes, coarse, sum, most, pop, long, small, tags, meta, count: recs.len() as u32, meta_counts }
 }
 
 /// A block's records with coarse lines (#1197), for a map zoomed out to read in its place, as
@@ -1519,6 +1593,33 @@ fn made(list: Vec<Line>, keys: Option<&HashSet<String>>, cap_block: usize, tags:
 /// (js/map/core/joined.js). One made simpler gets "@length", its whole length (themed.rs
 /// size_tag, #948). None: no line made simpler.
 /// (water: where waterway ways end, kept on a waterway's lines, a way's or a relation's.)
+/// An area's coarse outline: its rings within tol, those that come to nothing dropped; where
+/// all of them do (a lake a few hundred metres across), its longest ring as coarse as it can
+/// be and still be a ring, so not whole, as lossy::overview keeps a huge shape's.
+fn area_outline(g: &Geom, tol: f64) -> Option<Geom> {
+    type Ring = Vec<crate::geometry::Pt>;
+    let ring = |l: &Ring, tol: f64| -> Option<Ring> {
+        let keep = crate::lossy::kept(l, tol, |_| false);
+        let out: Ring = l.iter().zip(&keep).filter(|(_, &k)| k).map(|(p, _)| *p).collect();
+        (out.len() >= 4).then_some(out)
+    };
+    let one = |rs: &Vec<Ring>| -> Option<Vec<Ring>> {
+        let outer = ring(rs.first()?, tol)?;
+        Some(std::iter::once(outer).chain(rs[1..].iter().filter_map(|l| ring(l, tol))).collect())
+    };
+    let ps: Vec<&Vec<Ring>> = match g {
+        Geom::Polygon(rs) => vec![rs],
+        Geom::MultiPolygon(ps) => ps.iter().collect(),
+        _ => return None,
+    };
+    let mut kept: Vec<Vec<Ring>> = ps.iter().filter_map(|p| one(p)).collect();
+    if kept.is_empty() {
+        let l = ps.iter().filter_map(|p| p.first()).max_by_key(|l| l.len())?;
+        kept.push(vec![(1..12).find_map(|k| ring(l, tol / f64::from(1 << k)))?]);
+    }
+    Some(if matches!(g, Geom::Polygon(_)) { Geom::Polygon(kept.swap_remove(0)) } else { Geom::MultiPolygon(kept) })
+}
+static AREA_TWINS: LazyLock<bool> = LazyLock::new(|| std::env::var("AREA_TWINS").is_ok_and(|v| v == "1"));
 fn coarse_twin(recs: &[Rec], tol: f64, ends: &FxHashSet<(u64, u64)>, water: &crate::lossy::Ends) -> Option<Vec<Rec>> {
     let lines = twin_lines;
     let bits = point_key;
@@ -1545,6 +1646,22 @@ fn coarse_twin(recs: &[Rec], tol: f64, ends: &FxHashSet<(u64, u64)>, water: &cra
     let mut simpler = false;
     for r in &mut out {
         let Some(g) = r.g.as_ref() else { continue };
+        if *AREA_TWINS && matches!(g, Geom::Polygon(_) | Geom::MultiPolygon(_)) {
+            // (An area's coarse outline, as a huge one's, #905, and its "@size".)
+            let n = |g: &Geom| match g {
+                Geom::Polygon(ls) => ls.iter().map(Vec::len).sum::<usize>(),
+                Geom::MultiPolygon(ps) => ps.iter().flatten().map(Vec::len).sum(),
+                _ => 0,
+            };
+            if let Some(new) = area_outline(g, tol).filter(|x| n(x) < n(g)) {
+                let mut tags = std::mem::take(&mut r.tags);
+                size_tag(&mut tags, Some(g));
+                r.tags = tags;
+                (r.g, r.sq, r.j) = (Some(new), None, r.j.take().map(|_| Vec::new()));
+                simpler = true;
+            }
+            continue;
+        }
         let (one, many) = match g {
             Geom::LineString(l) => (Some(l), None),
             Geom::MultiLineString(ls) => (None, Some(ls)),
@@ -1986,7 +2103,7 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
                             mf.write_all(frame).unwrap();
                             let mc = &mut *meta_counts;
                             (mc.records, mc.known, mc.exact) = (mc.records + m.meta_counts.records, mc.known + m.meta_counts.known, mc.exact + m.meta_counts.exact);
-                            let d = Done { at, len: m.bytes.len() as u64, coarse: m.coarse.len() as u64, most: m.most, pop: m.pop, long: m.long, sum_at, sum_len: m.sum.len() as u32, meta_at, meta_len: frame.len() as u32, count: m.count, newest, oldest };
+                            let d = Done { at, len: m.bytes.len() as u64, coarse: m.coarse.len() as u64, most: m.most, pop: m.pop, long: m.long, small: m.small, sum_at, sum_len: m.sum.len() as u32, meta_at, meta_len: frame.len() as u32, count: m.count, newest, oldest };
                             meta_at += frame.len() as u64;
                             at += (m.bytes.len() + m.coarse.len()) as u64;
                             sum_at += m.sum.len() as u64;
@@ -2062,7 +2179,7 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
         let twin_ats: Vec<u64> = done[k].iter().map(|d| { let a = at; at += d.coarse; a }).collect();
         let get = |i: usize| {
             let ((bx, big), d) = (&kind.blocks[i], &done[k][i]);
-            Ref { bx: *bx, at: ats[i], len: d.len, sum: summary(d), level: 0, big, base: None, names: None, most: d.most, pop: d.pop, long: Some(d.long), coarse: (twin_ats[i], d.coarse) }
+            Ref { bx: *bx, at: ats[i], len: d.len, sum: summary(d), level: 0, big, base: None, names: None, most: d.most, pop: d.pop, long: Some(d.long), small: d.small, coarse: (twin_ats[i], d.coarse) }
         };
         let mut dirs: Vec<Vec<u8>> = Vec::new();
         let mut dir_at = 0u64;
@@ -2124,7 +2241,7 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
         };
         let full = |r: &CutRow| {
             let ((bx, big), d) = block(r);
-            Ref { bx: *bx, at: r.at, len: d.len, sum: summary(d), level: 0, big, base: Some((0, 0)), names: Some((r.kind, r.kind)), most: d.most, pop: d.pop, long: Some(d.long), coarse: (r.twin, d.coarse) }
+            Ref { bx: *bx, at: r.at, len: d.len, sum: summary(d), level: 0, big, base: Some((0, 0)), names: Some((r.kind, r.kind)), most: d.most, pop: d.pop, long: Some(d.long), small: d.small, coarse: (r.twin, d.coarse) }
         };
         let m = write_cut(dir, env_or("PART_MAX", 8e6) as usize, cut_rows, |r| block(r).0.0, full);
         p.done();
@@ -2206,6 +2323,9 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
     p.done();
     println!("tags: {n} keys, {} blocks, {size:.2} MB in {} parts", tag_blocks.len(), parts.len());
     entry.insert("tags".into(), Value::Object(m));
+    if o.split_m2 > 0.0 {
+        entry.insert("split".into(), serde_json::json!(o.split_m2));
+    }
     ix.insert("kinds".into(), Value::Object(entry));
     let mut s = String::new();
     js_json(&mut s, &index);
@@ -2435,6 +2555,7 @@ pub fn cut_run(dir: &str) {
             most: e.get(9).and_then(|v| v.as_u64()).unwrap_or(0) as u32,
             pop: e.get(10).and_then(|v| v.as_u64()).unwrap_or(0) as u32,
             long: e.get(12).and_then(|v| v.as_u64()).map(|l| l as u32),
+            small: e.get(13).and_then(|v| v.as_u64()) == Some(1),
             // (Its coarse twin, #1197: [at, bytes], where the cut copied it, as the build had it.)
             coarse: e.get(11).and_then(|v| Some((v[0].as_u64()?, v[1].as_u64()?))).unwrap_or((0, 0)),
         });
@@ -2736,5 +2857,24 @@ mod pack_tests {
             assert_eq!(part[(at - start) as usize..][..b.len()], b);
         }
         std::fs::remove_dir_all(dir).unwrap();
+    }
+}
+
+#[cfg(test)]
+mod area_outlines {
+    use super::{area_outline, Geom};
+    fn ring(x: f64, r: f64, n: usize) -> Vec<[f64; 2]> {
+        (0..=n).map(|i| { let a = (i % n) as f64 / n as f64 * std::f64::consts::TAU; [x + r * a.cos(), r * a.sin()] }).collect()
+    }
+    #[test]
+    fn small_areas_keep_a_few_points() {
+        let n = |g: &Geom| match g { Geom::Polygon(rs) => rs.iter().map(Vec::len).collect::<Vec<_>>(), Geom::MultiPolygon(ps) => ps.iter().flatten().map(Vec::len).collect(), _ => panic!() };
+        // (200 m across, the error 290 m: a few points, not its 200.)
+        let pond = area_outline(&Geom::Polygon(vec![ring(0.0, 0.001, 200)]), 0.0026).unwrap();
+        assert!((4..12).contains(&n(&pond)[0]), "{:?}", n(&pond));
+        // A lake 20 km across, a pond's island in it and an islet beside: the lake's ring alone.
+        let lake = area_outline(&Geom::MultiPolygon(vec![vec![ring(0.0, 0.1, 400), ring(0.0, 0.0005, 20)], vec![ring(0.3, 0.0005, 20)]]), 0.0026).unwrap();
+        assert_eq!(n(&lake).len(), 1);
+        assert!(n(&lake)[0] < 60);
     }
 }

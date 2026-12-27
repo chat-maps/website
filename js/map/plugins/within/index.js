@@ -159,7 +159,10 @@ export default {
   // streets: streetsNearAll's stand-in, for tests.
   // All of it once the layer is drawn: only its names wait for it, and it may take far
   // longer than the layer (peaks in Canada: 17 s, of 24).
-  enrich(features, { osm, signal, streets = streetsNearAll }) {
+  // (Not where the layer has only its bigger areas, `least`, #1242: a country's, 45 MB to name
+  // France's 22,000 unnamed lakes. Those in view are named as its small ones are read.)
+  enrich(features, { osm, signal, streets = streetsNearAll, least = 0 }) {
+    if (least) return {};
     const things = features.filter(wantsContainer);
     // (And those with no address, named or not, for the mall they may be in.)
     const placeless = features.filter((f) => !addressOf(f.properties) && !isLine(f.geometry) && pointFor(f.geometry));
