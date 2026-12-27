@@ -27,6 +27,8 @@ function partsOf(g) {
   return [];
 }
 
+const atOnce = (steps) => { for (;;) { const { done, value } = steps.next(); if (done) return value; } };
+
 /**
  * @param {object} fc  a FeatureCollection of route relations (lines)
  * @returns {object} a FeatureCollection where each line is cut into pieces,
@@ -34,9 +36,11 @@ function partsOf(g) {
  *   (signed, for the direction the piece is drawn in). Other features and
  *   parts outside the area (`_outside`) are kept as they are, slot 0.
  */
-export function sideBySide(fc) {
+export const sideBySide = (fc) => atOnce(sideBySideSteps(fc));
+/** The same in steps (js/shared/pause.js inSlices). `fc` isn't to change meanwhile. */
+export function* sideBySideSteps(fc) {
   const features = fc?.features || [];
-  const { segs, setOf, sets } = segmentsOf(features);
+  const { segs, setOf, sets } = yield* segmentsOf(features);
 
   // One order for all routes everywhere, so they keep their sides from block
   // to block (not the fewest crossings, but simple and steady): their numbers (segmentsOf).
@@ -60,6 +64,7 @@ export function sideBySide(fc) {
       out.push(f);
       continue;
     }
+    yield;
     partsOf(f.geometry).forEach((part, p) => {
       const { keys, forward } = line.parts[p];
       let run = null;
@@ -79,15 +84,16 @@ export function sideBySide(fc) {
 }
 
 /** sideBySide's, a route's pieces of a slot (they share their properties) one feature: a
- *  20th as many to send the map. */
+ *  20th as many to send the map. And corridors': the streets of a number of routes and a colour. */
 export function gathered(fc) {
   const by = new Map(), out = [];
   for (const f of fc.features) {
-    if (f.geometry?.type !== "LineString" || f.properties?._slot === undefined) { out.push(f); continue; }
-    const had = by.get(f.properties);
+    const { _slot, _n, _colour } = f.properties || {};
+    if (f.geometry?.type !== "LineString" || (_slot === undefined && _n === undefined)) { out.push(f); continue; }
+    const of = _slot === undefined ? `${_n} ${_colour}` : f.properties, had = by.get(of);
     if (had) { had.push(f.geometry.coordinates); continue; }
     const coordinates = [f.geometry.coordinates];
-    by.set(f.properties, coordinates);
+    by.set(of, coordinates);
     out.push({ ...f, geometry: { type: "MultiLineString", coordinates } });
   }
   return { ...fc, features: out };
@@ -128,9 +134,10 @@ const samePoints = (a, b) => a === b || (a?.type === "MultiLineString" && b?.typ
  * route by number), cut where either changes.
  * Parts outside the area (`_outside`) are left out.
  */
-export function corridors(fc) {
+export const corridors = (fc) => atOnce(corridorsSteps(fc));
+export function* corridorsSteps(fc) {
   const features = (fc?.features || []).filter(isLine);
-  const { segs, setOf, sets } = segmentsOf(fc?.features || []); // (route numbers: byRef's order)
+  const { segs, setOf, sets } = yield* segmentsOf(fc?.features || []); // (route numbers: byRef's order)
   const colourOf = new Map();
   for (const f of features) colourOf.set(segs.get(f).route, f.properties.colour ?? f.properties._colour ?? "");
   const done = new Uint8Array(setOf.length);
@@ -138,6 +145,7 @@ export function corridors(fc) {
   const out = [];
   const flush = (run) => run && out.push({ type: "Feature", properties: { _n: run.n, ...(run.colour ? { _colour: run.colour } : {}) }, geometry: { type: "LineString", coordinates: run.coords } });
   for (const f of features) {
+    yield;
     const line = segs.get(f);
     partsOf(f.geometry).forEach((part, p) => {
       const { keys } = line.parts[p];
@@ -183,7 +191,7 @@ const isLine = (f) => !f.properties?._outside && partsOf(f.geometry).length > 0;
 // (Numbers in arrays, not a Set a segment: England's train routes, 700,000 segments, are
 // worked out again as their whole shapes come, the page waiting: #1220.)
 const segmentsCache = new WeakMap();
-function segmentsOf(features) {
+function* segmentsOf(features) {
   let had = segmentsCache.get(features);
   // (Unless a shape was swapped in since: js/map/core/coarse.js withShapes, in place.)
   if (had && features.every((f) => !had.segs.has(f) || had.segs.get(f).geometry === f.geometry)) return had;
@@ -223,7 +231,8 @@ function segmentsOf(features) {
     return to;
   };
   const segs = new Map(); // feature -> { route, parts: [{ keys, forward }] }
-  lines.forEach((f, i) => {
+  for (const [i, f] of lines.entries()) {
+    yield;
     const route = routeNo.get(keys[i]);
     const parts = partsOf(f.geometry).map((part) => {
       const ks = new Int32Array(Math.max(0, part.length - 1)), forward = new Uint8Array(ks.length);
@@ -238,12 +247,15 @@ function segmentsOf(features) {
       return { keys: ks, forward };
     });
     segs.set(f, { route, parts, geometry: f.geometry });
-  });
+  }
   // The directions, by the ends' texts, of the streets that are shared (alone, a route's in the middle).
   const at = new Int32Array(points.size);
   for (let i = 0; i < points.cap; i++) if (points.ids[i] >= 0) at[points.ids[i]] = i;
   const flip = new Uint8Array(n);
-  for (let k = 0; k < n; k++) if (sets[setOf[k]].length > 1 && textOf(as[k]) > textOf(bs[k])) flip[k] = 1;
+  for (let k = 0; k < n; k++) {
+    if (k % 5000 === 0) yield;
+    if (sets[setOf[k]].length > 1 && textOf(as[k]) > textOf(bs[k])) flip[k] = 1;
+  }
   for (const { parts } of segs.values()) for (const { keys, forward } of parts) for (let i = 0; i < keys.length; i++) forward[i] ^= flip[keys[i]];
   had = { segs, setOf: setOf.subarray(0, n), sets };
   segmentsCache.set(features, had);

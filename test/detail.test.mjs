@@ -2,7 +2,7 @@
 // A big layer's shapes, sent to the map with the detail the zoom can show (js/pages/detail.js).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { BIG, manyCorners, shapeAt, firstZoom, inDetail, sentDetail, moreDetail, addDetail } from "../js/pages/detail.js";
+import { BIG, manyCorners, shapeAt, firstZoom, inDetail, sentDetail, moreDetail, addDetail, inBatches } from "../js/pages/detail.js";
 
 const wobbly = (x, y, r, n = 2000) => Array.from({ length: n + 1 }, (_, i) => { const a = (2 * Math.PI * (i % n)) / n, k = r * (1 + 0.1 * Math.sin(a * 9) + 0.01 * Math.sin(a * 200)); return [x + k * Math.cos(a), y + k * Math.sin(a) * 0.64]; });
 const px = (zoom) => (512 * 2 ** zoom) / 360;
@@ -111,4 +111,13 @@ test("detail: a shape come that isn't where it was drawn is sent for a view of e
   fc.features.push({ ...fc.features[0], geometry: { type: "Polygon", coordinates: [wobbly(60, 60, 0.3, 3000)] } });
   assert.deepEqual(addDetail(fc, sent), [inDetail(fc, zoom).features[n]]);
   assert.deepEqual(moreDetail(fc, sent, [59.9, 59.9, 60.1, 60.1], 14).map((u) => [u.id, u.newGeometry]), [[n, fc.features[n].geometry]]);
+});
+
+test("detail: in batches: everything to send, once, in order, none far over the size; nothing, none", () => {
+  const f = (id, n) => ({ id, geometry: { type: "LineString", coordinates: Array.from({ length: n }, (_, i) => [i, id]) } });
+  const add = [f(1, 100000), f(2, 100000), f(3, 10)], update = [f(4, 60000), f(5, 400000), f(6, 5)].map((x) => ({ id: x.id, newGeometry: x.geometry }));
+  const got = [...inBatches([9, 8], add, update)];
+  assert.deepEqual(got.map((b) => [b.remove, b.add.map((x) => x.id), b.update.map((x) => x.id)]), [[[9, 8], [1], []], [[], [2, 3], []], [[], [], [4]], [[], [], [5]], [[], [], [6]]]);
+  assert.deepEqual([...inBatches([], [], [])], []);
+  assert.deepEqual([...inBatches([7], [], [])], [{ remove: [7], add: [], update: [] }]);
 });

@@ -136,6 +136,22 @@ export function addDetail(fc, sent) {
   return features.map((f, i) => ({ ...f, id: from + i }));
 }
 
+// About how many corners go to the map in one go: packing them for its worker holds the page
+// up (a tenth of a second for these), but the worker makes the whole layer again for each go.
+const BATCH = 150000;
+/** What to remove (ids), add (features) and send again (moreDetail's), as MapLibre's
+ *  updateData takes them, a batch at a time. */
+export function* inBatches(remove, add, update) {
+  let batch = { remove, add: [], update: [] }, n = 0;
+  for (const [to, list, shape] of [["add", add, (f) => f.geometry], ["update", update, (u) => u.newGeometry]]) for (const one of list) {
+    const g = shape(one), { corners } = shaped(g) ? factsOf(g) : { corners: 1 };
+    if (n && n + corners > BATCH) { yield batch; batch = { remove: [], add: [], update: [] }; n = 0; }
+    batch[to].push(one);
+    n += corners;
+  }
+  if (n || batch.remove.length || batch.add.length || batch.update.length) yield batch;
+}
+
 /** The shapes to send again for a view [w, s, e, n] at a zoom: those in it, or half a view
  *  round it, whose detail isn't enough there (`sent`, brought up to date), as MapLibre's
  *  updateData takes them. */
