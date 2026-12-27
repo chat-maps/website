@@ -936,6 +936,19 @@ fn env_or(k: &str, d: f64) -> f64 {
     std::env::var(k).ok().filter(|v| !v.is_empty()).map(|v| v.parse().unwrap_or_else(|_| panic!("{k}={v}"))).unwrap_or(d)
 }
 
+/// A sidecar tile's bytes to start it early: planet-20261225b's two pauses were for tiles of 123
+/// and 150 MB; a sample's biggest ordinary one is 17.
+const HEAVY: u64 = 48 << 20;
+/// How many tiles early: some 30 s of the planet's.
+const AHEAD: usize = 2000;
+/// The tiles in the order they're started: their own, but a heavy one AHEAD tiles sooner.
+/// (So whichever is to be written next is started before any that must wait for it.)
+fn start_order(bytes: &[u64]) -> Vec<usize> {
+    let mut order: Vec<usize> = (0..bytes.len()).collect();
+    order.sort_by_key(|&k| if bytes[k] >= HEAVY { (k.saturating_sub(AHEAD), 0) } else { (k, 1) });
+    order
+}
+
 pub fn run(src: &str, out: &str) {
     let mut index: Value = serde_json::from_str(&std::fs::read_to_string(format!("{src}/index.json")).unwrap()).unwrap();
     let ext = index.get("tileExt").and_then(|e| e.as_str()).unwrap_or("json.gz").to_string();
@@ -1011,7 +1024,10 @@ pub fn run(src: &str, out: &str) {
     // and written in the index's order. (In batches, each waited for its biggest tile:
     // a fifth of the planet's CPU idle.) At most `window` tiles ahead of the one
     // written next are converted, so those waiting their turn stay few.
+    // (But a tile of HEAVY bytes or more well before its turn: a low-zoom tile's thousands of huge
+    // shapes, central Europe's 20 s of work, had every other thread waiting for it, #1249.)
     let window = jobs * 16;
+    let order = start_order(&src_bytes);
     let mut shared: Shared = FxHashMap::default();
     let mut outlines = OutlinesFile::new(out);
     let next = AtomicUsize::new(0);
@@ -1019,12 +1035,10 @@ pub fn run(src: &str, out: &str) {
     let (tx, rx) = std::sync::mpsc::channel::<(usize, Converted)>();
     std::thread::scope(|scope| {
         for _ in 0..jobs {
-            let (tx, next, written, tips, ext, keys, want_bounds, tile_boxes) = (tx.clone(), &next, &written, &tips, &ext, &keys, bounds_path.is_some(), &tile_boxes);
+            let (tx, next, written, tips, ext, keys, want_bounds, tile_boxes, order, src_bytes) = (tx.clone(), &next, &written, &tips, &ext, &keys, bounds_path.is_some(), &tile_boxes, &order, &src_bytes);
             scope.spawn(move || loop {
-                let k = next.fetch_add(1, Ordering::Relaxed);
-                if k >= tips.len() {
-                    break;
-                }
+                let Some(&k) = order.get(next.fetch_add(1, Ordering::Relaxed)) else { break };
+                let window = if src_bytes[k] >= HEAVY { window + AHEAD } else { window };
                 {
                     let mut w = written.0.lock().unwrap();
                     while k >= *w + window {
@@ -1309,5 +1323,30 @@ mod relation_shape_tests {
         assert!(with.chunks[6] > without.chunks[6], "the route keeps its shape: {} vs {}", with.chunks[6], without.chunks[6]);
         // (An untagged way's theme would be addresses', none of which are here.)
         assert_eq!(with.chunks.iter().enumerate().filter(|&(t, &n)| t != 6 && n > 0).count(), 0, "nothing but the route: {:?}", with.chunks);
+    }
+}
+
+#[cfg(test)]
+mod order_tests {
+    use super::*;
+    #[test]
+    fn heavy_tiles_start_early_and_none_waits_for_ever() {
+        let mut bytes = vec![1u64; 3 * AHEAD];
+        for k in [5, AHEAD + 7, AHEAD + 8, 2 * AHEAD, 3 * AHEAD - 1] {
+            bytes[k] = HEAVY;
+        }
+        let order = start_order(&bytes);
+        let at = |k: usize| order.iter().position(|&x| x == k).unwrap();
+        assert_eq!(order[..2], [5, 0]);
+        assert!(at(AHEAD + 7) < at(7) && at(AHEAD + 7) > at(6));
+        let mut all = order.clone();
+        all.sort_unstable();
+        assert!(all.into_iter().eq(0..bytes.len()));
+        // (One started before tile k is within its window of k: it never waits for k.)
+        for (p, &k) in order.iter().enumerate() {
+            for &early in &order[..p] {
+                assert!(early < k || (bytes[early] >= HEAVY && early <= k + AHEAD), "{early} {k}");
+            }
+        }
     }
 }
