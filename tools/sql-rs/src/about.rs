@@ -6,7 +6,6 @@ use crate::{host, Res, Sql};
 /// Each table, what it's of, and what a query of it needs.
 const TABLES: &[(&str, &str, &str)] = &[
     ("pois", "every feature: cafes, roads, parks, borders", "best with a tag and a place"),
-    ("junctions", "where roads, paths and railways meet or end", "best with a tag and a place"),
     ("names", "features by name", "needs a name or an alias"),
     ("addresses", "house numbers", "needs a number, or a place"),
     ("crossings", "where two streets meet", "needs a street: a or b"),
@@ -27,11 +26,6 @@ const COLUMNS: &[(&str, &str)] = &[
     ("edited", "when it was last edited: to the second if within 30 days of the data, else the day; null if not known"),
     ("version", "its OSM version, as of that edit"),
     ("distance", "metres"),
-    ("node", "the junction's OSM id"),
-    ("way", "the OSM id of a way that leaves it"),
-    ("is_end", "1 where the way ends"),
-    ("forward", "1 if it leaves the way the way is drawn"),
-    ("bearing", "which way it leaves, in degrees from north"),
     ("alias", "any of its names"),
     ("alias_key", "the tag that's from: name, alt_name, …"),
     ("kind", "what it is: amenity=cafe"),

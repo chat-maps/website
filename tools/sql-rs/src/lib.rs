@@ -41,7 +41,6 @@ pub mod web;
 mod classes;
 mod columns;
 mod few;
-mod junctions;
 mod kinds;
 mod lately;
 pub mod log;
@@ -242,7 +241,7 @@ impl Sql {
         };
         // (tags ->> 'amenity' = 'cafe' as a condition pois is handed: tagsql.rs. The first that
         // SQLite takes: _tag is pois' alone, not a subquery's of it.)
-        // (_place, pois' and junctions'; _reach, pois'.)
+        // (_place and _reach, pois' hidden columns.)
         let [both, col] = [true, false].map(|places| tagsql::tag_eq_as_tag_is(&tagsql::tag_tests_as_tag_col(sql, places)));
         let tries = [both, col, tagsql::tag_eq_as_tag_is(sql), sql.to_string()];
         // (And simplify(shape, …) as of the hidden _shape: its columns' names as it was written.)

@@ -85,31 +85,15 @@ export const TABLES = {
       ["edited", "When it was last edited: <code>2026-12-26T04:22:18Z</code> if within 30 days of the data, else the day, <code>2022-04-17</code>. Null if not known."],
       ["version", "Its OSM version as of that edit."],
     ],
-    examples: ["Waterloo's biggest parks", "ski runs in The Blue Mountains, by ski area and difficulty", "Waterloo's longest streets", "Paris cafés with outdoor seating"],
-  },
-  // (junctions: Claude's rough draft, for Colin to rewrite.)
-  junctions: {
-    blurb: "Where roads, paths and railways meet or end, and the tagged nodes along them: stop signs, gates, crossings. A row for each way leaving one: one where a way ends, two where it passes through.",
-    needs: "<b>Best with a tag and a box.</b> Like <code>pois</code>: <code>tags ->> 'highway' = 'residential'</code> (or <code>in ('primary', 'secondary')</code>, or <code>is not null</code> for any value) and <code>within(geom, ...)</code> or <code>lon</code>/<code>lat</code> ranges.<br>Can be used without a tag, will read every feature in the box limited only by the <a href=\"#\" data-go=\"budget\">read limit</a>.",
-    cols: [
-      ["node", "The junction's OSM node, <code>n123</code>. Its rows share it: <code>group by node</code> to count the ways out of it."],
-      ["lon, lat, geom", "The junction's point. <code>geom</code> is the same point as GeoJSON.", "box"],
-      ["way", "The way's OSM id, <code>w45</code>, as in <code>pois.osm</code>."],
-      ["name", "The way's <code>name</code> tag, if any."],
-      ["tags", "All the way's tags, as JSON."],
-      ["is_end", "1 where the way ends here, else 0. A closed way (a loop) has no ends."],
-      ["forward", "1 if this row leaves along the way's own direction (the way it's drawn, and a one-way street's), 0 if against it."],
-      ["bearing", "The direction it leaves in, in degrees clockwise from north."],
-    ],
-    examples: ["dead ends in Waterloo", "five-way intersections in the Region of Waterloo", "where roads cross railways in Kitchener"],
+    examples: ["Waterloo's biggest parks", "ski runs in The Blue Mountains, by ski area and difficulty", "Waterloo's longest streets", "Paris cafés with outdoor seating", "dead ends in Waterloo", "where roads cross railways in Kitchener"],
   },
 };
 
 // The tables in two groups: those looked up by a name (or a number) in the name index, and
 // those read from the map's data by a tag in a place. (The sidebar's sections, and Start here's.)
-const GROUP = { names: "By name…", addresses: "By name…", crossings: "By name…", pois: "By tag/place…", junctions: "By tag/place…" };
-const CARD = { names: "places by name", addresses: "house numbers", crossings: "street intersections", pois: "map features", junctions: "where ways meet or stop" };
-const NEEDS = { names: "needs a name", addresses: "needs a number or a box", crossings: "needs at least one street", pois: "best with a tag and a box", junctions: "best with a tag and a box" };
+const GROUP = { names: "By name…", addresses: "By name…", crossings: "By name…", pois: "By tag/place…" };
+const CARD = { names: "places by name", addresses: "house numbers", crossings: "street intersections", pois: "map features" };
+const NEEDS = { names: "needs a name", addresses: "needs a number or a box", crossings: "needs at least one street", pois: "best with a tag and a box" };
 const TAG = { read: ["k", "limits network data"], box: ["k", "limits network data"], has_tag: ["k", "limits network data"] };
 
 // The table meta's page: not one of TABLES, as there's nothing to look for in it. [column,
@@ -134,7 +118,7 @@ const FUNCTIONS = [
     ["around(geom, metres)", "A circle, for <code>within()</code>: <code>within(a.geom, around(n.geom, 300))</code>, within 300 m of each <code>n</code>. Reads only the circle's box.", true],
     ["outline(place)", "The outline <code>within()</code> uses for a place, as a shape, to draw it: <code>select outline('Kitchener') as shape</code>."],
     ["osm_id(place)", "Returns the OSM id of the given place, e.g. <code>osm_id('Canada') = 'r1428125'</code>"],
-    ["has_tag(tags, 'key=value')", "<code>pois</code> and <code>junctions</code>: whether a feature has the tag (or <code>'key'</code>, any value). Reads only what has it. The same as <code>tags ->> 'key' = 'value'</code> (or <code>tags ->> 'key' is not null</code>).", true],
+    ["has_tag(tags, 'key=value')", "<code>pois</code>: whether a feature has the tag (or <code>'key'</code>, any value). Reads only what has it. The same as <code>tags ->> 'key' = 'value'</code> (or <code>tags ->> 'key' is not null</code>).", true],
     ["intersects(a, b)", "Whether two shapes touch. The second argument can additionally take the same kind of arguments as <code>within</code>, in which case it limits network data.", "sometimes"],
   ]],
   ["Measuring", [
@@ -210,11 +194,11 @@ export function readSpans(sql) {
   const lit = String.raw`(?:'(?:[^']|'')*'|[:@$]\w+)`;
   const cond = new RegExp(String.raw`\b(?:(\w+)\.)?(\w+)\s*(?:=|like|in)\s*(?:${lit}|\((?:\s*${lit}\s*,?)+\))`, "gi");
   for (const m of code.matchAll(cond)) if (PUSHED[tableOf(m[1])]?.includes(m[2].toLowerCase())) spans.push([m.index, m.index + m[0].length]);
-  // (A tag test, pois' and junctions': tags ->> 'k', bracketed or as json_extract, = a
+  // (A tag test, pois': tags ->> 'k', bracketed or as json_extract, = a
   // value or :param, in a list, or is not null: what the read's by, tageq.js.)
   const tag = String.raw`(?:\(\s*(?:(\w+)\.)?tags\s*->>\s*'[^']*'\s*\)|(?:(\w+)\.)?tags\s*->>\s*'[^']*'|json_extract\(\s*(?:(\w+)\.)?tags\s*,\s*'\$\.[^']*'\s*\))`;
   const test = new RegExp(String.raw`${tag}\s*(?:=\s*${lit}|in\s*\((?:\s*${lit}\s*,?)+\)|is\s+not\s+null)`, "gi");
-  for (const m of code.matchAll(test)) if (["pois", "junctions"].includes(tableOf(m[1] || m[2] || m[3]))) spans.push([m.index, m.index + m[0].length]);
+  for (const m of code.matchAll(test)) if (tableOf(m[1] || m[2] || m[3]) === "pois") spans.push([m.index, m.index + m[0].length]);
   for (const m of code.matchAll(/\b(?:(\w+)\.)?(?:lon|lat)\s+between\s+[-\d.]+\s+and\s+[-\d.]+/gi)) if (tableOf(m[1])) spans.push([m.index, m.index + m[0].length]);
   for (const m of code.matchAll(/\b(within|has_tag|nearest|intersects)\(\s*(?:(\w+)\.)?(\w*)/gi)) {
     const f = m[1].toLowerCase();
