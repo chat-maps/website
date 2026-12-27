@@ -7,6 +7,7 @@ import { FROM } from "../pages/provenance.js";
 import { toCSV, toGeoJSON, shapeColumn } from "./export.js";
 import { paramsOf, strayParamsOf, valueOf, isViewport, viewportBox, viewportText, viewportOf, viewportShape, linkHashOf } from "./params.js";
 import { chartable, lineChart } from "./chart.js";
+import { layerQueries } from "./ctes.js";
 import { layerColors, rowKnobs, DEFAULT, MAP_MAX, mapCut } from "./layers.js";
 import { coarseIn, metresPerPixel } from "../map/core/coarse.js";
 import { outlinesOf } from "./outlines.js";
@@ -139,10 +140,10 @@ function start() {
   // for the view (more than a pixel off, as the main map's), read whole and drawn in their
   // place. Asked once the rows are drawn and the map has moved to them, never of the view the
   // query was run from; and again each time the map has moved.
-  let outlined = null, reading = false, running = false;
+  let outlined = null, reading = false, running = false, layering = 0;
   async function wholeInView() {
     const mine = outlined;
-    if (!mine?.left || reading || running) return;
+    if (!mine?.left || reading || running || layering) return;
     const b = map.getBounds(), pixel = metresPerPixel(map.getZoom(), map.getCenter().lat);
     const ids = coarseIn(onMap.features, [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()], pixel).map((r) => r.replace("/", ""));
     if (!ids.length) return;
@@ -221,7 +222,9 @@ function start() {
         const near = map.queryRenderedFeatures([[x - 3, y - 3], [x + 3, y + 3]], { layers: ["rows", "rows-dot", "rows-line"] });
         const i = pick(near.length ? near : map.queryRenderedFeatures(e.point, { layers: ["rows-fill"] }))?.properties.row;
         if (i == null || !shown) return;
-        const { columns, rows, drawn } = shown;
+        // (Or a layer's of its own, drawLayers: not in the table.)
+        const { columns, rows, drawn, from = 0, layer = null } = shown.layers.find((l) => i >= l.from && i < l.from + l.rows.length) || shown;
+        const of = rows[i - from];
         const box = el("table", "pop");
         // (A value's links clickable, as in the map's popups: a website, a Wikidata item.)
         const linked = (key, v) => {
@@ -230,11 +233,12 @@ function start() {
           return d;
         };
         const row = (th, d, cls) => { const tr = el("tr", cls); tr.append(th, d); box.append(tr); };
+        if (layer && !columns.includes("layer")) row(el("th", "", "layer"), el("td", "", layer));
         columns.forEach((c, k) => {
           if (k === drawn) return;
           // (A JSON object, as tags are, not GeoJSON: a row for each of its keys, under the column's name.)
-          const o = jsonObject(rows[i][k]);
-          if (!o) return row(el("th", "", c), linked(c, rows[i][k]));
+          const o = jsonObject(of[k]);
+          if (!o) return row(el("th", "", c), linked(c, of[k]));
           const keys = Object.keys(o).sort();
           row(el("th", "", c), el("td", "pop-n", keys.length ? `${keys.length} key${keys.length === 1 ? "" : "s"}` : "none"));
           for (const key of keys) row(el("th", "pop-key", key), linked(key, typeof o[key] === "string" ? o[key] : JSON.stringify(o[key])), "pop-sub");
@@ -247,7 +251,7 @@ function start() {
         const dx = Math.max(0, p.right - m.right) || Math.min(0, p.left - m.left);
         const dy = Math.min(0, p.top - m.top) || Math.max(0, p.top + 40 - m.bottom);
         if (dx || dy) map.panBy([dx, dy], { duration: 200 });
-        shownTable?.pick(i);
+        shownTable?.pick(layer ? -1 : i);
         e.preventDefault();
       });
     }
@@ -482,8 +486,8 @@ function start() {
       return;
     }
     running = true; stopping = false;
-    // (Whole shapes still being read for the last result: not waited for.)
-    if (wholeReads) reader.postMessage({ stop: true });
+    // (Whole shapes still being read for the last result, or its layers: not waited for.)
+    if (wholeReads || layering) reader.postMessage({ stop: true });
     told = null;
     $("run").classList.add("busy");
     $("run-label").textContent = "Stop";
@@ -494,7 +498,8 @@ function start() {
     // (The query in the address: a link to it.)
     history.replaceState(null, "", linkHash());
     const sql = $("sql").value;
-    const m = await query(sql, mb > 0 ? mb * 1048576 : undefined, bindings(), true);
+    const bind = bindings();
+    const m = await query(sql, mb > 0 ? mb * 1048576 : undefined, bind, true);
     // (The run's own numbers, unrounded, for a benchmark to read: tools/bench/ours.mjs.)
     window.lastRun = { rows: m.rows?.length ?? 0, ms: m.ms, bytes: m.reads.bytes, requests: m.reads.requests, error: m.error || null };
     const wasStopped = stopping;
@@ -515,7 +520,7 @@ function start() {
     const all = [m.reads], sum = (of) => all.reduce((n, r) => n + of(r), 0);
     const head = () => `${m.error ? (/^over budget/.test(m.error) ? "Over budget" : "Error") : `${m.rows.length} row${m.rows.length === 1 ? "" : "s"}`} · ${(m.ms / 1000).toFixed(1)} s · ${readText({ bytes: sum((r) => r.bytes), cached: sum((r) => r.cached), open: { size: sum((r) => r.open.size) } })}`;
     status(head(), lines);
-    const mine = told = { reads: all, cut: null, note: null, say() { if (told === mine) $("status").textContent = $("status").title = [head(), mine.cut, mine.note].filter(Boolean).join(" · "); } };
+    const mine = told = { reads: all, cut: null, layers: null, note: null, say() { if (told === mine) $("status").textContent = $("status").title = [head(), mine.cut, mine.layers, mine.note].filter(Boolean).join(" · "); } };
     // (A read that settles after the answer: the line again, with what was fresh, if it's still this run's.)
     if (m.reads.open.size) m.reads.done = () => mine.say();
     if (m.error) {
@@ -545,8 +550,46 @@ function start() {
       return;
     }
     // (A query of the map's view leaves the map where it is: the next run, the same view.)
-    show(m.columns, m.rows, { keepView: paramsOf(sql).some(isViewport), coarse: m.coarse, metres: m.metres });
+    const keepView = paramsOf(sql).some(isViewport);
+    show(m.columns, m.rows, { keepView, coarse: m.coarse, metres: m.metres });
+    await drawLayers(layerQueries(sql), { bind, keepView, budget: mb > 0 ? mb * 1048576 : Infinity });
     wholeInView();
+  }
+  // The query's layer_… CTEs (ctes.js), drawn under its rows, which are shown already: each
+  // asked by itself, in what's left of the budget (what the query read is had, and free) and of
+  // the rows the map draws. One that can't be: the status says so. Another run: no more of them.
+  async function drawLayers(layers, { bind, keepView, budget }) {
+    const mine = told, to = shown, said = [];
+    const say = (text) => { mine.layers = text; mine.say(); };
+    if (!layers.length) return;
+    layering++;
+    try {
+      for (const { name, sql } of layers) {
+        say([...said, `reading ${name}…`].join(" · "));
+        const left = Math.max(1, budget - mine.reads.reduce((n, r) => n + r.bytes, 0));
+        const m = await query(sql, Number.isFinite(left) ? left : undefined, bind);
+        if (told !== mine) return;
+        mine.reads.push(m.reads);
+        if (m.reads.open.size) m.reads.done = () => mine.say();
+        if (m.error) { said.push(`${name} not drawn: ${m.error.replace(/^over budget: .*/s, "over budget")}`); continue; }
+        const from = to.rows.length + to.layers.reduce((n, l) => n + l.rows.length, 0);
+        const room = Math.max(0, MAP_MAX - from);
+        const l = { layer: name, from, columns: m.columns, rows: m.rows, drawn: shapeColumn(m.columns, m.rows) };
+        const { colors, legend } = coloursOf(m.columns, m.rows, { name, taken: to.taken });
+        l.features = featuresOf(l, colors, room);
+        l.legend = legend;
+        to.taken.push(...legend.map((x) => x.color));
+        to.layers.push(l);
+        if (!l.features.length) said.push(`${name}: nothing to draw`);
+        else if (m.rows.length > room) said.push(`${name}: its first ${room.toLocaleString("en")}`);
+      }
+    } finally { layering--; }
+    say(said.join(" · ") || null);
+    // (The status is cut short where it's long: each under Details as well.)
+    detailLines.push(...said);
+    $("details").append(...said.map((l) => el("li", "", l)));
+    draw(to);
+    if (!keepView && !to.features.length) fit(to.layers.flatMap((l) => l.features));
   }
 
   // The benchmark (#bench): queries of different shapes, each run twice (first: what
@@ -647,45 +690,64 @@ function start() {
     shownTable.start();
     // On the map: the first column of GeoJSON shapes (shape before geom: a feature's own
     // over its point), else lon and lat. Each its row's (row: its index), the first MAP_MAX.
-    const geo = (v) => typeof v === "string" && v.startsWith('{"type":"');
     const drawn = shapeColumn(columns, rows);
-    const [x, y] = [columns.indexOf("lon"), columns.indexOf("lat")];
-    const features = [];
-    // (A colour the browser can't read: the default, on the map and in the legend alike.)
-    const css = (c) => (CSS.supports("color", c) ? c : DEFAULT);
-    const { colors: given, legend: named } = layerColors(columns, rows);
-    const colors = given.map(css), legend = named.map((l) => ({ ...l, color: css(l.color) }));
-    const knobs = rowKnobs(columns, rows);
-    rows.slice(0, MAP_MAX).forEach((r, i) => {
-      let g = null;
-      if (drawn >= 0 && geo(r[drawn])) { try { g = JSON.parse(r[drawn]); } catch {} }
-      else if (drawn < 0 && x >= 0 && y >= 0 && r[x] != null && r[y] != null) g = { type: "Point", coordinates: [r[x], r[y]] };
-      if (g?.coordinates) features.push({ type: "Feature", properties: { row: i, _colour: colors[i], ...(knobs.opacity[i] != null && { _op: knobs.opacity[i] }), ...(knobs.size[i] != null && { _size: knobs.size[i] }), ...(knobs.label[i] != null && { _text: knobs.label[i] }) }, geometry: g });
-    });
-    // The legend: each layer's colour and name, where the rows have a layer column and shapes.
-    const key = $("legend");
-    key.replaceChildren(...(features.length ? legend : []).map(({ name, color: c }) => { const li = el("li", "", name); const dot = el("span", "swatch"); dot.style.background = c; li.prepend(dot); return li; }));
-    key.hidden = !key.children.length;
-    shown = { columns, rows, drawn };
+    const { colors, legend } = coloursOf(columns, rows);
+    const features = featuresOf({ columns, rows, drawn }, colors, MAP_MAX);
+    // (taken: the colours its layers aren't given.)
+    shown = { columns, rows, drawn, features, legend, layers: [], taken: features.length ? [...new Set(colors)] : [] };
     // (Rows the map left out: said, on the status line.)
     if (features.length && mapCut(rows.length)) { told.cut = mapCut(rows.length); told.say(); }
     for (const f of features) { const id = mine?.of(f.properties.row, drawn); if (id) Object.assign(f.properties, { "@coarse": metres, "@type": id[0], "@id": id.slice(1) }); }
-    onMap = { type: "FeatureCollection", features };
     light(-1, true); // (the last result's)
+    draw(shown);
+    if (!keepView) fit(features);
+  }
+  // (A colour the browser can't read: the default, on the map and in the legend alike.)
+  function coloursOf(columns, rows, of) {
+    const css = (c) => (CSS.supports("color", c) ? c : DEFAULT);
+    const { colors, legend } = layerColors(columns, rows, of);
+    return { colors: colors.map(css), legend: legend.map((l) => ({ ...l, color: css(l.color) })) };
+  }
+  // A result's shapes, or a layer's, of its first `most` rows, each its row's (from: its first's index).
+  function featuresOf({ columns, rows, drawn, from = 0 }, colors, most) {
+    const geo = (v) => typeof v === "string" && v.startsWith('{"type":"');
+    const [x, y] = [columns.indexOf("lon"), columns.indexOf("lat")];
+    const features = [];
+    const knobs = rowKnobs(columns, rows);
+    rows.slice(0, most).forEach((r, i) => {
+      let g = null;
+      if (drawn >= 0 && geo(r[drawn])) { try { g = JSON.parse(r[drawn]); } catch {} }
+      else if (drawn < 0 && x >= 0 && y >= 0 && r[x] != null && r[y] != null) g = { type: "Point", coordinates: [r[x], r[y]] };
+      if (g?.coordinates) features.push({ type: "Feature", properties: { row: from + i, _colour: colors[i], ...(knobs.opacity[i] != null && { _op: knobs.opacity[i] }), ...(knobs.size[i] != null && { _size: knobs.size[i] }), ...(knobs.label[i] != null && { _text: knobs.label[i] }) }, geometry: g });
+    });
+    return features;
+  }
+  // The rows' shapes on the map, over their layers'.
+  function draw({ columns, features: own, legend, layers }) {
+    const under = layers.flatMap((l) => l.features), features = [...under, ...own];
+    // The legend: each layer's colour and name, where the rows have a layer column and shapes;
+    // and beside layers of the query's own, the rows', if they have one colour.
+    const plain = under.length && !columns.includes("color") && !columns.includes("colour") ? [{ name: "results", color: DEFAULT }] : [];
+    const entries = [...(!own.length ? [] : legend.length ? legend : plain), ...layers.flatMap((l) => (l.features.length ? l.legend : []))];
+    const key = $("legend");
+    key.replaceChildren(...entries.map(({ name, color: c }) => { const li = el("li", "", name); const dot = el("span", "swatch"); dot.style.background = c; li.prepend(dot); return li; }));
+    key.hidden = !key.children.length;
+    onMap = { type: "FeatureCollection", features };
     map.getSource("rows")?.setData(forMap(onMap));
     map.getSource("dots")?.setData(tinyDots(onMap));
     // (Its points: as density when zoomed out, if there are many close together.)
     const pts = [];
     for (const f of features) { const g = f.geometry; if (g.type === "Point") pts.push(g.coordinates); else if (g.type === "MultiPoint" && g.coordinates.length) pts.push(g.coordinates[0]); }
-    const coloured = colors.some((c, i) => i < MAP_MAX && c !== DEFAULT), sized = knobs.size.some((v) => v != null);
+    const coloured = features.some((f) => f.properties._colour !== DEFAULT), sized = features.some((f) => f.properties._size != null);
     shownDensity = [coloured && sized ? null : denseZoom(pts), coloured];
     density(...shownDensity);
-    if (features.length && !keepView) {
-      const b = new maplibregl.LngLatBounds();
-      const walk = (c) => (typeof c[0] === "number" ? b.extend(c) : c.forEach(walk));
-      for (const f of features) walk(f.geometry.coordinates);
-      map.fitBounds(b, { padding: 60, maxZoom: 15, duration: 0 });
-    }
+  }
+  function fit(features) {
+    if (!features.length) return;
+    const b = new maplibregl.LngLatBounds();
+    const walk = (c) => (typeof c[0] === "number" ? b.extend(c) : c.forEach(walk));
+    for (const f of features) walk(f.geometry.coordinates);
+    map.fitBounds(b, { padding: 60, maxZoom: 15, duration: 0 });
   }
 
   // An example, in the box with its budget and parameters, and run (or, still starting,
