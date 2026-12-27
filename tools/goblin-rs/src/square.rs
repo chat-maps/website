@@ -831,7 +831,7 @@ mod codec_tests {
         assert_eq!(mostly, vec![[-80.46627046551423, 39.839382171806875], [-80.46630560240757, 39.83942890189746], [-80.46620646832899, 39.8393690048334], [-80.46622403677567, 39.839392369878695], [-80.46620375048083, 39.839401363088825], [-80.46627046551423, 39.839382171806875]]);
         // (Numbers that don't add up: none.)
         assert!(mostly_corners(first, 30, 5, &[2, 2], &[60, 40, -100, 30]).is_none());
-        let rec = |id, g: Vec<Pt>, sq| Rec { t: 1, id, tags: vec![("building".into(), "yes".into())], p: None, b: None, tl: 0, pt: None, wz: None, ca: None, cl: None, g: Some(Geom::Polygon(vec![g])), o: None, m: None, sq: Some(vec![Ring::Square(sq)]), pa: None, j: None };
+        let rec = |id, g: Vec<Pt>, sq| Rec { t: 1, id, tags: vec![("building".into(), "yes".into())], p: None, b: None, tl: 0, pt: None, wz: None, ca: None, cl: None, g: Some(Geom::Polygon(vec![g])), o: None, m: None, sq: Some(vec![Ring::Square(sq, Vec::new())]), pa: None, j: None };
         let (a, b) = (rec(1, square, vec![30, 60, -100]), rec(2, mostly, vec![-31, 2, 2, 60, 40, -100, 30, 20]));
         let hex: String = encode(&[&a, &b]).iter().map(|b| format!("{b:02x}")).collect();
         assert_eq!(hex, "0002086275696c64696e670379657301010002020202020000000a17002121020200000201251e02012f1e0202ff86a70efef4dd07000078c701000000007850c7013c28");

@@ -321,7 +321,7 @@ impl<'a> Parser<'a> {
                 "sq" => {
                     r.sq = Some(p.list(|p| {
                         if p.peek() == b'[' {
-                            Ok(Ring::Square(p.list(|p| p.int())?))
+                            Ok(Ring::Square(p.list(|p| p.int())?, Vec::new()))
                         } else {
                             Ok(if p.int()? == 1 { Ring::Fine } else { Ring::Plain })
                         }

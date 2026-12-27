@@ -433,7 +433,7 @@ fn kept_bytes(k: &Kept) -> u64 {
             Geom::GeometryCollection(gs) => 24 + gs.iter().map(|g| std::mem::size_of::<Geom>() as u64 + geom(g)).sum::<u64>(),
         }
     }
-    let sq = k.sq.as_ref().map_or(0, |rs| 24 + rs.iter().map(|r| std::mem::size_of::<Ring>() as u64 + if let Ring::Square(v) = r { 8 * v.len() as u64 } else { 0 }).sum::<u64>());
+    let sq = k.sq.as_ref().map_or(0, |rs| 24 + rs.iter().map(|r| std::mem::size_of::<Ring>() as u64 + if let Ring::Square(v, n) = r { 8 * (v.len() + n.len()) as u64 } else { 0 }).sum::<u64>());
     // (The Arcs, the Geom and the map's entry: 64.)
     64 + std::mem::size_of::<Geom>() as u64 + geom(&k.g) + sq
 }
@@ -1131,8 +1131,7 @@ fn square_geometry(g: &Geom, whole: Option<&[bool]>, fine: bool, fit: bool) -> K
         }
         match if fit { fit_ring(r, LIMIT) } else { None } {
             Some(f) => {
-                crate::nodes::squared(r, &f.ring);
-                sq.push(Ring::Square(f.sq));
+                sq.push(Ring::Square(f.sq, crate::nodes::of_ring(r, &f.ring)));
                 n[0] += 1;
                 f.ring
             }
@@ -1505,7 +1504,7 @@ fn junctions_of(js: Vec<(usize, u64)>, ids: &[u64], c: &[f64], g: &Geom, loose: 
     let (mut at, mut pts): (Vec<usize>, Vec<Pt>) = (Vec::with_capacity(n), Vec::with_capacity(n));
     for k in 0..n {
         let p = crate::geometry::to_lon_lat(c[2 * k], c[2 * k + 1]);
-        let p = grid(p);
+        let p = grid(crate::nodes::place(&p));
         if pts.last().is_none_or(|l: &Pt| l[0] != p[0] || l[1] != p[1]) {
             pts.push(p);
         }
@@ -1609,7 +1608,6 @@ pub fn tile_records(ctx: &Ctx, stats: &Stats, tip: u32, clean: &dyn Fn(&crate::t
         let ty = tile.type_of(i);
         let id = tile.ids[i];
         let mut rec = Rec::new(TYPES[ty as usize], id, tags);
-        crate::nodes::at(ty as u8, id as i64);
         if ty == NODE {
             let Some((x, y)) = tile.node_xy(i) else { continue };
             let Geom::Point(p) = point_geometry(x as f64, y as f64) else { unreachable!() };
@@ -1626,7 +1624,7 @@ pub fn tile_records(ctx: &Ctx, stats: &Stats, tip: u32, clean: &dyn Fn(&crate::t
             let other = !network && ctx.junctions.as_ref().is_some_and(|jn| ids.as_ref().is_some_and(|ids| jn.touches(ids)));
             let c0 = if network || other { Some(c.clone()) } else { None };
             // (Neither it nor a network area with a junction, a pedestrian square or a station, is squared.)
-            let plain = crate::nodes::plain(&c) || other || (network && ctx.junctions.as_ref().is_some_and(|jn| ids.as_ref().is_some_and(|ids| keeps_points(jn, ids, true))));
+            let plain = other || (network && ctx.junctions.as_ref().is_some_and(|jn| ids.as_ref().is_some_and(|ids| keeps_points(jn, ids, true))));
             let g = way_geometry(c, tile.is_area(i));
             rec.b = Some(bbox_of(&g));
             rec.set("b");
@@ -1704,7 +1702,6 @@ pub fn tile_records(ctx: &Ctx, stats: &Stats, tip: u32, clean: &dyn Fn(&crate::t
                     let res = relation_geometry(ctx, &tile, i);
                     ctx.note_incomplete(id, &rec.tags, &bb, &res);
                     let k = res.geometry.as_ref().map(|g| {
-                        crate::nodes::relation(g, id as i64);
                         let mut k = if is_building(&rec.tags) { building_geometry(g, Some(&res.whole)) } else { square_area(g, Some(&res.whole)) };
                         k.own_box = res.less.then(|| bbox_of(g));
                         Arc::new(k)
@@ -1885,7 +1882,7 @@ mod tests {
     #[test]
     fn an_area_square_where_it_fits_else_as_before() {
         let k = square_area(&Geom::Polygon(vec![egg()]), None);
-        assert!(matches!(k.sq.as_deref(), Some([Ring::Square(_)])), "the fountain is square");
+        assert!(matches!(k.sq.as_deref(), Some([Ring::Square(..)])), "the fountain is square");
         assert_eq!(k.n[0], 1);
         // A ring that isn't square: as lossy_geometry has it, with no sq.
         let blob = vec![[-80.5, 43.4], [-80.4993, 43.4004], [-80.4985, 43.4001], [-80.4989, 43.3994], [-80.4997, 43.3993], [-80.5, 43.4]];

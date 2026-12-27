@@ -41,8 +41,8 @@ pub enum Ring {
     Plain,
     /// Not square (the build tried): written as any other line.
     Fine,
-    /// Square: [angle, numbers…].
-    Square(Vec<i64>),
+    /// Square: [angle, numbers…], and its nodes' cells (nodes.rs of_ring).
+    Square(Vec<i64>, Vec<(i32, i32)>),
 }
 
 impl Rec {
@@ -280,7 +280,7 @@ pub fn packed(bits: &[bool]) -> Vec<u8> {
 
 impl State {
     fn marks(&mut self, cells: &[(i64, i64)]) {
-        if let Some(m) = &mut self.nodes { m.part(&crate::nodes::marks(cells), None); }
+        if let Some(m) = &mut self.nodes { m.part(&crate::shared::marks(cells), None); }
     }
     fn coord(&mut self, c: &Pt) {
         let (x, y) = q(c);
@@ -296,13 +296,14 @@ impl State {
     }
     fn line(&mut self, pts: &[Pt]) {
         let square = match self.sq.as_ref().and_then(|sq| sq.get(self.li)) {
-            Some(Ring::Square(v)) => Some(v.clone()),
+            Some(Ring::Square(v, n)) => Some((v.clone(), n.clone())),
             _ => None,
         };
         self.li += 1;
-        if let Some(sq) = square {
+        if let Some((sq, of)) = square {
             if let Some(m) = &mut self.nodes {
-                let (marks, v) = crate::nodes::put(pts);
+                let cells: Vec<_> = crate::nodes::cells_of(&pts[0], &of).collect();
+                let (marks, v) = crate::nodes::fit(pts, crate::shared::marks(&cells).into_iter().zip(cells).filter(|n| n.0).map(|n| n.1).collect());
                 m.part(&marks, Some(v));
             }
             // A mostly-square ring's [-(angle + 1), head…, numbers…], a square one's [angle, numbers…].
@@ -386,12 +387,11 @@ pub fn encode(records: &[&Rec]) -> Vec<u8> {
     let mut lw = Writer::default();
     let (mut last_pa, mut last_node) = (0i64, 0i64);
     let dict = Dict::new(records);
-    let mut st = State { s: Default::default(), px: 0, py: 0, cx: 0, cy: 0, first: false, sq: None, li: 0, nodes: crate::nodes::on().then(Marks::default) };
+    let mut st = State { s: Default::default(), px: 0, py: 0, cx: 0, cy: 0, first: false, sq: None, li: 0, nodes: crate::shared::marking().then(Marks::default) };
     let mut nums = Writer::default(); // (whole tag sets) the values stream: the numbers
     let mut last_id = [0i64; 3];
     for (i, r) in records.iter().enumerate() {
         let t = r.t as usize;
-        crate::nodes::at(r.t, r.id);
         if let (0, None, Some(p)) = (r.t, &r.g, r.p) { st.marks(&[q(&p)]); }
         let has_b = r.b.is_some() && r.g.is_none();
         st.s[FLAGS].u8(r.t | if has_b { 4 } else { 0 } | (if r.pt.is_some() { 3 } else { r.tl } << 3) | if r.g.is_some() { 32 } else { 0 } | if r.o.is_some() { 64 } else { 0 } | if r.m.is_some() { 128 } else { 0 });

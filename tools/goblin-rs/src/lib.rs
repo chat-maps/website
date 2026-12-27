@@ -260,14 +260,9 @@ pub fn main(args: Vec<String>) {
     if args.len() == 4 && args[1] == "dicts" {
         return dicts::train(&args[2], &args[3]);
     }
-    if args.len() == 5 && args[1] == "nodescheck" {
-        nodes::check(&args[2], &args[3], &args[4]);
-        return;
-    }
     if args.len() == 4 && args[1] == "themed" {
         dicts::given();
         themed::run(&args[2], &args[3]);
-        nodes::said();
         return;
     }
     if (4..=5).contains(&args.len()) && args[1] == "columns" {
@@ -278,7 +273,6 @@ pub fn main(args: Vec<String>) {
     if args.len() == 4 && args[1] == "kinds" {
         dicts::of_packs(&args[3]);
         kinds::run(&args[2], &args[3]);
-        nodes::said();
         return;
     }
     if args.len() == 3 && args[1] == "cutids" {
@@ -419,9 +413,11 @@ pub fn main(args: Vec<String>) {
     let tj = Instant::now();
     // (And what the steps after want of every tile, #1248.)
     let handing = handed::Handing::new(&gob);
-    ctx.junctions = junctions::Junctions::find(&gob, &tips, &ctx.strings, feed.as_ref(), Some(&handing));
+    // (And its nodes that would clash on the grid, moved, #1283.)
+    let finder = nodes::Finder::new(&gob, &tips, out_dir);
+    ctx.junctions = junctions::Junctions::find(&gob, &tips, &ctx.strings, feed.as_ref(), Some(&handing), Some(&finder));
     handing.finish(&gob);
-    nodes::find(&gob, &tips, &ctx.strings);
+    finder.finish(&gob, out_dir);
     if ctx.junctions.is_some() {
         println!("junctions found in {:.1} s", tj.elapsed().as_secs_f64());
     }
@@ -557,8 +553,6 @@ pub fn main(args: Vec<String>) {
     worst.sort_by(|a, b| b.km.partial_cmp(&a.km).unwrap().then(a.id.cmp(&b.id)));
     std::fs::write(format!("{out_dir}/incomplete.json"), incomplete_json(&worst)).unwrap();
     let no_shape = worst.iter().filter(|r| !r.shape).count();
-    nodes::save(out_dir);
-    nodes::dumped(&format!("{out_dir}/truth.bin"));
     let rel_square = ctx.rel_square();
     let extra = ctx.extra.lock().unwrap().len();
     println!(

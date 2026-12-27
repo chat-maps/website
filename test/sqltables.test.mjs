@@ -4,9 +4,6 @@
 // nothing is handed to the engine.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { openSql } from "../tools/sql/index.mjs";
 import { TABLES as HELP, META } from "../js/sqlpage/help.js";
 import { labelPoint, geometryArea, lineLength } from "../js/shared/measure.js";
@@ -292,9 +289,6 @@ test("members and parents, both ways", async () => {
 });
 
 test("shared_nodes: those another feature has too, the same point in each; not in a select * (#1283)", async () => {
-  // (The first build finds which are; the second says so.)
-  const dir = mkdtempSync(join(tmpdir(), "nodes-")), NODES_FILE = join(dir, "nodes.bin");
-  writeFileSync(NODES_FILE, "");
   const all = [
     way(1, { highway: "residential" }, line([-80.5, 43.4], [-80.5, 43.401], [-80.5, 43.402], [-80.501, 43.403])),
     way(2, { highway: "service" }, line([-80.5, 43.401], [-80.499, 43.4012])),
@@ -308,8 +302,7 @@ test("shared_nodes: those another feature has too, the same point in each; not i
     way(8, { barrier: "fence" }, line([-80.48, 43.41], [-80.477, 43.41])),
   ];
   const tiles = [{ tip: 1, zoom: 8, bbox: TILE, records: all }];
-  (await served(tiles, { kinds: false, env: { NODES_FILE, NODES_COLLECT: "1" } })).close();
-  const b = await served(tiles, { env: { NODES_FILE } }), q = await openSql({ goblin: b.url, names: `${b.url}/names`, cache: 0 });
+  const b = await served(tiles), q = await openSql({ goblin: b.url, names: `${b.url}/names`, cache: 0 });
   try {
     const got = Object.fromEntries((await q.query("select osm, shared_nodes from pois where lat > 0")).rows.map(([o, n]) => [o, JSON.parse(n).map((p) => p.map((v) => +v.toFixed(4)).join())]));
     const third = Array.from({ length: 10 }, (_, i) => `${+(-80.48 + i * 0.003).toFixed(4)},43.41`);
@@ -322,9 +315,7 @@ test("shared_nodes: those another feature has too, the same point in each; not i
     assert.deepEqual([...new Set(pairs.rows.map(String))], ["n5,w2", "w1,w2", "w1,w3"]);
     assert.deepEqual((await q.query("select shared_nodes from nearest('highway=stop', (select geom from pois where osm = 'n5'), 1, 50)")).rows, (await q.query("select shared_nodes from pois where osm = 'n5'")).rows);
     assert.ok(!(await q.query("select * from pois where osm = 'w1'")).columns.includes("shared_nodes"));
-  } finally { await q.close(); b.close(); rmSync(dir, { recursive: true, force: true }); }
-  // (A build that doesn't say: null, not none.)
-  assert.deepEqual(await rows("select shared_nodes from pois where osm = 'w1001'"), [[null]]);
+  } finally { await q.close(); b.close(); }
 });
 
 test("junctions: a way's shared points, each with its node; a closed way's first and last are one node", async () => {

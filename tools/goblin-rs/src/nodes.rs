@@ -1,259 +1,299 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// PROTOTYPE (#1283): the nodes a feature shares with another, on the grid.
-use crate::{archive::Archive, geometry::{Pt, CELL}, junctions::is_network, mercator::{x_from_lon, y_from_lat}, tile::{decode_tile, Str}};
+// The nodes a feature shares with another (#1283: the SQL's shared_nodes), on the tile grid:
+// where two features have the same cell, they have the same node.
+//   - Two nodes in one cell, of things that don't meet, would say they do. All but one of them
+//     are moved to a free cell beside it (find), before anything's built: place.
+//   - A squared ring's corners aren't its nodes: its record has those too (of_ring, by the
+//     sidecar's sq), and its tile's what they are from its corners (fit).
+//   - Which cells two features or more have: shared.rs finds, as it simplifies.
+//
+// find goes by areas, as shared.rs does, so the planet's nodes are never all in memory: each
+// tile's ways' points in others' areas to a scratch file, then each area's by itself.
+use crate::archive::Archive;
+use crate::bytes::{unzigzag, ByteReader};
+use crate::geometry::{cell, from_cell, to_lon_lat, Geom, Pt};
+use crate::mercator::{x_from_lon, y_from_lat};
+use crate::relindex::put;
+use crate::shared::{key, Areas, Spill, NONE};
+use crate::square::{along, corner_cell, ring_nodes, NUDGES};
+use crate::tile::{decode_tile, Tile};
 use rayon::prelude::*;
-use rustc_hash::FxHashMap;
-use std::hash::{Hash, Hasher};
-use std::sync::{atomic::{AtomicU64, Ordering::Relaxed}, Mutex, OnceLock};
+use rustc_hash::{FxHashMap, FxHashSet};
+use std::sync::OnceLock;
 
 type Cell = (i64, i64);
-/// A squared ring's node: another way has it (or a relation its own ring's of); it's a feature itself.
-const WAY: u8 = 1;
-const NODE: u8 = 2;
-struct Seen { shared: Vec<u64>, net: Vec<u64>, nodes: Vec<u64> }
-static SEEN: OnceLock<Seen> = OnceLock::new();
-/// A squared ring's row: its record, its key, its nodes' cells and kinds.
-struct Row { id: i64, key: u64, v: Vec<(i32, i32, u8)> }
-static ROWS: Mutex<Vec<Row>> = Mutex::new(Vec::new());
-thread_local! { static ID: std::cell::Cell<i64> = const { std::cell::Cell::new(0) }; }
-/// The record this thread is at: its number and type as one.
-pub fn at(t: u8, id: i64) { ID.set(id * 4 + t as i64) }
 
-fn raw(x: f64, y: f64) -> u64 { ((x as i64 as i32 as u32 as u64) << 32) | (y as i64 as i32 as u32 as u64) }
+/// A node's place, GeoDesk's whole numbers as one.
+fn raw(x: i64, y: i64) -> u64 { (x as i32 as u32 as u64) << 32 | y as i32 as u32 as u64 }
 fn xy(r: u64) -> (i64, i64) { ((r >> 32) as u32 as i32 as i64, r as u32 as i32 as i64) }
-fn raw_of(p: &Pt) -> u64 { raw(x_from_lon(p[0]).round(), y_from_lat(p[1]).round()) }
-/// A node's place as the build has it (degrees, to 1e-7: nodes under 1 cm apart are one here).
-fn same(x: f64, y: f64) -> u64 { raw_of(&crate::geometry::to_lon_lat(x, y)) }
-fn cell_of(r: u64) -> Cell { let (x, y) = xy(r); crate::geometry::cell(&crate::geometry::to_lon_lat(x as f64, y as f64)) }
-fn ck(c: Cell) -> u64 { ((c.0 as i32 as u32 as u64) << 32) | c.1 as i32 as u32 as u64 }
-fn has(v: &[u64], k: u64) -> bool { v.binary_search(&k).is_ok() }
-
-/// Nodes moved to a cell of their own: another node, of something else, was in theirs.
-static MOVED: OnceLock<FxHashMap<u64, Cell>> = OnceLock::new();
-fn moves() -> &'static FxHashMap<u64, Cell> {
-    MOVED.get_or_init(|| {
-        let Ok(f) = std::env::var("NODES_FILE") else { return FxHashMap::default() };
-        std::fs::read(f.replace("nodes.bin", "moves.bin")).unwrap().chunks_exact(16).map(|c| { let u = |i: usize| u64::from_le_bytes(c[i..i + 8].try_into().unwrap()); let (x, y) = xy(u(8)); (u(0), (x, y)) }).collect()
-    })
+fn raw_of(p: &Pt) -> u64 { raw(x_from_lon(p[0]).round() as i64, y_from_lat(p[1]).round() as i64) }
+fn degrees(r: u64) -> Pt { let (x, y) = xy(r); to_lon_lat(x as f64, y as f64) }
+/// Its place as the build has it (degrees, to 1e-7: nodes under 1 cm apart may be one).
+fn same(r: u64) -> u64 { raw_of(&degrees(r)) }
+/// Its cell, as cell has it of its degrees. (Those are within 3 of it: only by a cell's edge
+/// can it matter.)
+fn cell_xy(x: i64, y: i64) -> Cell {
+    let clear = |v: i64| (4..60).contains(&(v + 32 & 63));
+    if clear(x) && clear(y) { (x + 32 >> 6, y + 32 >> 6) } else { cell(&degrees(raw(x, y))) }
 }
-pub fn moved_xy(x: i32, y: i32) -> Option<Cell> { if moves().is_empty() { None } else { moves().get(&same(x as f64, y as f64)).copied() } }
+
+/// Nodes moved: each one's place, in order, and how many cells it went, across and up.
+#[derive(Default)]
+struct Moved {
+    from: Vec<u64>,
+    by: Vec<(i8, i8)>,
+    /// (Most aren't: a bit by each's hash, looked at first.)
+    maybe: Vec<u64>,
+}
+fn bit(r: u64, n: usize) -> (usize, u64) {
+    let h = r.wrapping_mul(0x9e37_79b9_7f4a_7c15) >> 20;
+    ((h >> 6) as usize % n, 1 << (h & 63))
+}
+impl Moved {
+    fn new(mut v: Vec<(u64, (i8, i8))>) -> Moved {
+        v.sort_unstable();
+        let mut maybe = vec![0; v.len() / 4 + 1];
+        for (r, _) in &v {
+            let (i, b) = bit(*r, maybe.len());
+            maybe[i] |= b;
+        }
+        Moved { from: v.iter().map(|m| m.0).collect(), by: v.iter().map(|m| m.1).collect(), maybe }
+    }
+    fn of(&self, r: u64) -> Option<(i8, i8)> {
+        let (i, b) = bit(r, self.maybe.len());
+        if self.maybe[i] & b == 0 {
+            return None;
+        }
+        self.from.binary_search(&r).ok().map(|i| self.by[i])
+    }
+}
+static MOVED: OnceLock<Moved> = OnceLock::new();
+
 /// A node's place: where it was moved, or as it is.
 pub fn place(p: &Pt) -> Pt {
-    if SEEN.get().is_none() { return *p }
-    moves().get(&raw_of(p)).map_or(*p, |c| crate::geometry::from_cell(c.0, c.1))
+    let Some((dx, dy)) = MOVED.get().and_then(|m| m.of(raw_of(p))) else { return *p };
+    let (x, y) = cell(p);
+    from_cell(x + dx as i64, y + dy as i64)
 }
-pub fn places(r: &[Pt]) -> Vec<Pt> { r.iter().map(place).collect() }
-pub fn place_all(g: &crate::geometry::Geom) -> crate::geometry::Geom {
-    use crate::geometry::Geom::*;
+pub fn places(r: &[Pt]) -> Vec<Pt> {
+    r.iter().map(place).collect()
+}
+pub fn place_all(g: &Geom) -> Geom {
+    use Geom::*;
+    let all = |ls: &Vec<Vec<Pt>>| ls.iter().map(|l| places(l)).collect::<Vec<_>>();
     match g {
-        Point(p) => Point(place(p)), MultiPoint(l) => MultiPoint(places(l)), LineString(l) => LineString(places(l)),
-        MultiLineString(ls) => MultiLineString(ls.iter().map(|l| places(l)).collect()), Polygon(ls) => Polygon(ls.iter().map(|l| places(l)).collect()),
-        MultiPolygon(ps) => MultiPolygon(ps.iter().map(|p| p.iter().map(|l| places(l)).collect()).collect()),
+        Point(p) => Point(place(p)),
+        MultiPoint(l) => MultiPoint(places(l)),
+        LineString(l) => LineString(places(l)),
+        MultiLineString(ls) => MultiLineString(all(ls)),
+        Polygon(ls) => Polygon(all(ls)),
+        MultiPolygon(ps) => MultiPolygon(ps.iter().map(all).collect()),
         GeometryCollection(gs) => GeometryCollection(gs.iter().map(place_all).collect()),
     }
 }
-/// Every way's points, each way once: f(way's number, its points, is it on the network).
-fn ways<T: Send + Default>(gob: &Archive, tips: &[u32], strings: &[Str], f: impl Fn(&mut T, i64, &[f64], bool) + Sync, node: impl Fn(&mut T, i64, u64) + Sync, join: impl Fn(T, T) -> T + Sync + Send) -> T {
-    let seen = crate::junctions::Bits::new(1 << 33);
-    tips.par_iter().map(|tip| {
-        let mut o = T::default();
-        let Some(info) = gob.info.get(tip) else { return o };
-        let Ok(b) = gob.tile_bytes(*tip) else { return o };
-        let Ok(t) = decode_tile(b, &info.bounds) else { return o };
-        for i in 0..t.node_count as usize { if let Some((x, y)) = t.node_xy(i) { node(&mut o, t.ids[i] as i64 * 4, same(x as f64, y as f64)); } }
-        for i in t.node_count as usize..(t.node_count + t.way_count) as usize {
-            let Some(c) = t.way_coords(i) else { continue };
-            if seen.set(t.ids[i]) { continue }
-            f(&mut o, t.ids[i] as i64 * 4 + 1, &c, t.tags(i, strings).is_some_and(|g| is_network(&g)));
-        }
-        o
-    }).reduce(T::default, &join)
-}
-fn append<T>(mut a: Vec<T>, mut b: Vec<T>) -> Vec<T> { if a.len() < b.len() { std::mem::swap(&mut a, &mut b); } a.append(&mut b); a }
 
-pub fn find(gob: &Archive, tips: &[u32], strings: &[Str]) {
-    if std::env::var("NODES_FIND").is_err() { return }
-    let started = std::time::Instant::now();
-    type A = (Vec<u64>, Vec<u64>, Vec<u64>);
-    let (mut all, mut net, mut nodes): A = ways(gob, tips, strings, |o: &mut A, _, c, on| {
-        let mut k: Vec<u64> = c.chunks_exact(2).map(|p| same(p[0], p[1])).collect();
-        k.sort_unstable(); k.dedup();
-        if on { o.1.extend(&k); }
-        o.0.extend(k);
-    }, |o, _, r| o.2.push(r), |a, b| (append(a.0, b.0), append(a.1, b.1), append(a.2, b.2)));
-    all.par_sort_unstable(); net.par_sort_unstable(); net.dedup(); nodes.par_sort_unstable(); nodes.dedup();
-    let mut shared: Vec<u64> = all.windows(2).filter(|w| w[0] == w[1]).map(|w| w[0]).collect(); shared.dedup();
-    all.extend(&nodes); all.par_sort_unstable(); all.dedup();
-    // (Cells with two nodes or more.)
-    let mut cells: Vec<u64> = all.par_iter().map(|&r| ck(cell_of(r))).collect();
-    let n = all.len(); drop(all);
-    cells.par_sort_unstable();
-    let mut twice: Vec<u64> = cells.windows(2).filter(|w| w[0] == w[1]).map(|w| w[0]).collect(); twice.dedup();
-    cells.dedup();
-    // What has each node there.
-    type B = Vec<(u64, u64, i64)>;
-    let mut who: B = ways(gob, tips, strings, |o: &mut B, id, c, _| c.chunks_exact(2).for_each(|p| { let r = same(p[0], p[1]); let k = ck(cell_of(r)); if has(&twice, k) { o.push((k, r, id)); } }),
-        |o, id, r| { let k = ck(cell_of(r)); if has(&twice, k) { o.push((k, r, id)); } }, append);
-    who.par_sort_unstable(); who.dedup();
-    let mut moved: FxHashMap<u64, Cell> = FxHashMap::default();
-    let mut taken: rustc_hash::FxHashSet<u64> = Default::default();
-    let (mut clashes, mut far) = (0, [0usize; 5]);
-    for g in who.chunk_by(|a, b| a.0 == b.0) {
-        let mut rs: Vec<(u64, Vec<i64>)> = g.chunk_by(|a, b| a.1 == b.1).map(|c| (c[0].1, c.iter().map(|x| x.2).collect())).collect();
-        // (The one most things have stays; each other, if with those staying it'd say two things meet that don't.)
-        rs.sort_by_key(|r| (std::cmp::Reverse(r.1.len()), r.0));
-        let mut stay: Vec<(u64, Vec<i64>)> = Vec::new();
-        let mut any = false;
-        for r in rs {
-            let mut now = stay.clone(); now.push(r.clone());
-            let ok = |x: i64, y: i64| x == y || now.iter().any(|s| s.1.contains(&x) && s.1.contains(&y));
-            if stay.iter().all(|s| s.1.iter().all(|&x| r.1.iter().all(|&y| ok(x, y)))) { stay = now; continue }
-            any = true;
-            let ((x, y), c) = (xy(r.0), cell_of(r.0));
-            let mut to: Vec<(i64, i64, i64)> = (-4..=4i64).flat_map(|a| (-4..=4i64).map(move |b| (c.0 + a, c.1 + b))).map(|q| ((q.0 * 64 - x).pow(2) + (q.1 * 64 - y).pow(2), q.0, q.1)).collect();
-            to.sort_unstable();
-            let Some(q) = to.into_iter().find(|q| !has(&cells, ck((q.1, q.2))) && !taken.contains(&ck((q.1, q.2)))) else { far[4] += 1; continue };
-            far[(q.0 as f64).sqrt().div_euclid(64.0).min(3.0) as usize] += 1;
-            taken.insert(ck((q.1, q.2)));
-            moved.insert(r.0, (q.1, q.2));
+/// find's first pass, offered each tile as Junctions::find decodes it.
+pub struct Finder {
+    tips: Vec<u32>,
+    at: FxHashMap<u32, u32>,
+    areas: Areas,
+    spill: Spill,
+}
+/// A tile's nodes and ways, each: its ID and type as one, and its points.
+fn things(t: &Tile, f: &mut dyn FnMut(u64, &[(i64, i64)])) {
+    for i in 0..t.node_count as usize {
+        if let Some((x, y)) = t.node_xy(i) {
+            f(t.ids[i] * 4, &[(x as i64, y as i64)]);
         }
-        clashes += any as usize;
     }
-    println!("nodes: {n} nodes, {} on two ways or more, {} on the network, {} features; {} cells with two or more, {clashes} that clash, {} moved (by cells: {far:?}); {:.0} s", shared.len(), net.len(), nodes.len(), twice.len(), moved.len(), started.elapsed().as_secs_f64());
-    let _ = MOVED.set(moved);
-    if std::env::var("NODES_BOX").is_ok() {
-        ways(gob, tips, strings, |_: &mut (), id, c, _| { let p: Vec<Cell> = c.chunks_exact(2).map(|p| xy(same(p[0], p[1]))).collect(); row(id, &p, cell_of(same(c[0], c[1]))); }, |_, id, r| row(id, &[xy(r)], cell_of(r)), |_, _| ());
-    }
-    let _ = SEEN.set(Seen { shared, net, nodes });
-}
-/// Whether a way is on the network, so kept unsquared (a region's GOB has no node IDs to say).
-pub fn plain(c: &[f64]) -> bool {
-    SEEN.get().is_some_and(|s| c.chunks_exact(2).any(|p| has(&s.net, same(p[0], p[1]))))
-}
-fn key(ring: &[Pt]) -> u64 {
-    let mut h = rustc_hash::FxHasher::default();
-    ring.iter().for_each(|p| (p[0].to_bits(), p[1].to_bits()).hash(&mut h));
-    h.finish()
-}
-/// A relation's area as mapped, for the check.
-pub fn relation(g: &crate::geometry::Geom, id: i64) {
-    use crate::geometry::Geom::*;
-    if SEEN.get().is_none() || !matches!(g, Polygon(_) | MultiPolygon(_)) { return }
-    let mut a = Vec::new();
-    crate::geometry::all_points(g, &mut a);
-    let p: Vec<Cell> = a.iter().map(|p| xy(raw_of(p))).collect();
-    if let Some(&(x, y)) = p.first() { row(id * 4 + 2, &p, cell_of(raw(x as f64, y as f64))); }
-}
-/// A ring just squared: its nodes and what has them.
-pub fn squared(was: &[Pt], ring: &[Pt]) {
-    let Some(s) = SEEN.get() else { return };
-    let rs: Vec<u64> = was[..was.len() - 1].iter().map(raw_of).collect();
-    // (A relation's ring of a way kept unsquared: every point, as that way's.)
-    let all = rs.iter().any(|&r| has(&s.net, r));
-    let v: Vec<(i32, i32, u8)> = rs.iter().map(|&r| {
-        let c = moves().get(&r).copied().unwrap_or(cell_of(r));
-        (c.0 as i32, c.1 as i32, if all || has(&s.shared, r) { WAY } else { 0 } | if has(&s.nodes, r) { NODE } else { 0 })
-    }).collect();
-    ROWS.lock().unwrap().push(Row { id: ID.get(), key: key(ring), v });
-}
-pub fn save(dir: &str) {
-    if SEEN.get().is_none() { return }
-    let mut rows = std::mem::take(&mut *ROWS.lock().unwrap());
-    rows.par_sort_unstable_by_key(|r| (r.id, r.key));
-    // (A relation's rings of two ways, one over the other, may be the same once squared, but not
-    // their nodes: r6698900's. Either's.)
-    rows.dedup_by(|r, kept| { let same = (r.id, r.key) == (kept.id, kept.key); if same { kept.v.append(&mut r.v); } same });
-    rows.par_iter_mut().for_each(|r| { r.v.sort_unstable(); r.v.dedup(); });
-    // (A relation's ring and its way's, each squared by itself: every node of both.)
-    let place = |n: &(i32, i32, u8)| ck((n.0 as i64, n.1 as i64));
-    let mut rel: Vec<u64> = rows.iter().filter(|r| r.id & 3 == 2).flat_map(|r| r.v.iter().map(place)).collect();
-    rel.par_sort_unstable(); rel.dedup();
-    let mut twins = 0;
-    for r in &mut rows { if r.id & 3 == 2 || r.v.iter().all(|n| has(&rel, place(n))) { twins += 1; r.v.iter_mut().for_each(|n| n.2 |= WAY); } }
-    println!("nodes: {twins} rings of a relation, or a way in one");
-    let mut b: Vec<u8> = Vec::new();
-    for r in &rows {
-        b.extend(r.id.to_le_bytes()); b.extend(r.key.to_le_bytes()); b.extend((r.v.len() as u32).to_le_bytes());
-        for (x, y, t) in &r.v { b.extend(x.to_le_bytes()); b.extend(y.to_le_bytes()); b.push(*t); }
-    }
-    println!("nodes: {} squared rings", rows.len());
-    std::fs::write(format!("{dir}/nodes.bin"), b).unwrap();
-    let mut b: Vec<u8> = Vec::new();
-    for (r, c) in moves() { b.extend(r.to_le_bytes()); b.extend(ck(*c).to_le_bytes()); }
-    std::fs::write(format!("{dir}/moves.bin"), b).unwrap();
-}
-type Rows = FxHashMap<u64, Vec<(i32, i32, u8)>>;
-/// NODES_FILE: the build's nodes.bin. By ring and record; and by ring alone, for shared.rs.
-fn rows() -> Option<&'static (Rows, Rows)> {
-    static R: OnceLock<Option<(Rows, Rows)>> = OnceLock::new();
-    R.get_or_init(|| {
-        let b = std::fs::read(std::env::var("NODES_FILE").ok()?).unwrap();
-        let (mut m, mut a, mut i) = (Rows::default(), Rows::default(), 0);
-        while i < b.len() {
-            let u = |i: usize| u64::from_le_bytes(b[i..i + 8].try_into().unwrap());
-            let (id, k) = (u(i), u(i + 8));
-            let n = u32::from_le_bytes(b[i + 16..i + 20].try_into().unwrap()) as usize;
-            i += 20;
-            let v: Vec<_> = b[i..i + 9 * n].chunks_exact(9).map(|c| (i32::from_le_bytes(c[..4].try_into().unwrap()), i32::from_le_bytes(c[4..8].try_into().unwrap()), c[8])).filter(|c| c.2 > 0).collect();
-            i += 9 * n;
-            if v.is_empty() { continue }
-            a.entry(k).or_default().extend(&v);
-            m.insert(k ^ id.wrapping_mul(0x9e37_79b9_7f4a_7c15), v);
+    let mut pts = Vec::new();
+    for i in t.node_count as usize..(t.node_count + t.way_count) as usize {
+        if let Some(c) = t.way_coords(i) {
+            pts.clear();
+            pts.extend(c.chunks_exact(2).map(|p| (p[0] as i64, p[1] as i64)));
+            f(t.ids[i] * 4 + 1, &pts);
         }
-        Some((m, a))
-    }).as_ref()
+    }
 }
-fn cells_in(v: Option<&Vec<(i32, i32, u8)>>) -> Vec<Cell> {
-    let mut v: Vec<Cell> = v.into_iter().flatten().map(|n| (n.0 as i64, n.1 as i64)).collect();
-    v.sort_unstable(); v.dedup(); v
+impl Finder {
+    pub fn new(gob: &Archive, tips: &[u32], dir: &str) -> Finder {
+        let tiles: Vec<(u32, i64, i64)> = tips.iter().map(|t| gob.info.get(t).map_or((0, 0, 0), |i| (i.zoom, i.col, i.row))).collect();
+        Finder { tips: tips.to_vec(), at: tips.iter().zip(0..).map(|(&t, i)| (t, i)).collect(), areas: Areas::new(&tiles), spill: Spill::new(&format!("{dir}/nodes.tmp"), tips.len()) }
+    }
+    /// What it has in others' areas.
+    pub fn offer(&self, tip: u32, t: &Tile) {
+        let Some(&k) = self.at.get(&tip) else { return };
+        let mut out: FxHashMap<u32, Vec<u8>> = FxHashMap::default();
+        let mut of = Vec::new();
+        things(t, &mut |who, pts| {
+            of.clear();
+            of.extend(pts.iter().map(|&(x, y)| self.areas.of(cell_xy(x, y))));
+            let mut i = 0;
+            while i < pts.len() {
+                let j = (i..pts.len()).find(|&j| of[j] != of[i]).unwrap_or(pts.len());
+                if of[i] != k && of[i] != NONE {
+                    let b = out.entry(of[i]).or_default();
+                    put(b, who);
+                    put(b, (j - i) as u64);
+                    let mut l = (0, 0);
+                    for &(x, y) in &pts[i..j] {
+                        put(b, zig(x - l.0));
+                        put(b, zig(y - l.1));
+                        l = (x, y);
+                    }
+                }
+                i = j;
+            }
+        });
+        self.spill.put(out);
+    }
+    /// The nodes that clash, moved: for place. Those that are features themselves, their new
+    /// cells to the sidecar's moved.bin, for shared.rs to keep.
+    pub fn finish(self, gob: &Archive, dir: &str) {
+        let started = std::time::Instant::now();
+        let got: Vec<(Vec<Move>, usize, usize)> = (0..self.tips.len()).into_par_iter().map(|k| self.area(gob, k)).collect();
+        let (nodes, twice) = got.iter().fold((0, 0), |a, g| (a.0 + g.1, a.1 + g.2));
+        let moves: Vec<Move> = got.into_iter().flat_map(|g| g.0).collect();
+        let left = moves.iter().filter(|m| m.by.is_none()).count();
+        let mut b: Vec<u64> = moves.iter().filter(|m| m.feature).filter_map(|m| { let (c, d) = (cell(&degrees(m.from)), m.by?); Some(key((c.0 + d.0 as i64, c.1 + d.1 as i64))) }).collect();
+        b.sort_unstable();
+        std::fs::write(format!("{dir}/moved.bin"), b.iter().flat_map(|k| k.to_le_bytes()).collect::<Vec<u8>>()).unwrap();
+        let moved = Moved::new(moves.iter().filter_map(|m| Some((m.from, m.by?))).collect());
+        println!("nodes: {nodes}, {twice} cells with two or more; {} moved to one of their own, {left} with none free; {:.0} MB of scratch, {:.1} s after the tiles", moved.from.len(), self.spill.bytes() as f64 / 1e6, started.elapsed().as_secs_f64());
+        let _ = MOVED.set(moved);
+    }
+    /// An area's: its nodes that clash, how many nodes it has, and how many cells with two.
+    fn area(&self, gob: &Archive, k: usize) -> (Vec<Move>, usize, usize) {
+        let tile = gob.info.get(&self.tips[k]).and_then(|info| decode_tile(gob.tile_bytes(self.tips[k]).ok()?, &info.bounds).ok());
+        let each = |f: &mut dyn FnMut(u64, Cell, u64)| {
+            let mut one = |who: u64, pts: &[(i64, i64)]| {
+                for &(x, y) in pts {
+                    let c = cell_xy(x, y);
+                    if self.areas.of(c) == k as u32 {
+                        f(who, c, raw(x, y));
+                    }
+                }
+            };
+            if let Some(t) = &tile {
+                things(t, &mut one);
+            }
+            let mut pts = Vec::new();
+            self.spill.read(k, &mut |b| {
+                let mut r = ByteReader::new(b, 0);
+                while r.p < b.len() {
+                    let (who, n) = (r.varint(), r.varint());
+                    let mut l = (0, 0);
+                    pts.clear();
+                    for _ in 0..n {
+                        l = (l.0 + unzigzag(r.varint()), l.1 + unzigzag(r.varint()));
+                        pts.push(l);
+                    }
+                    one(who, &pts);
+                }
+            });
+        };
+        let mut all: Vec<(u64, u64)> = Vec::new();
+        each(&mut |_, c, r| all.push((key(c), r)));
+        all.sort_unstable();
+        all.dedup();
+        let nodes = all.len();
+        let twice: FxHashSet<u64> = all.chunk_by(|a, b| a.0 == b.0).filter(|g| g.len() > 1 && g[1..].iter().any(|n| same(n.1) != same(g[0].1))).map(|g| g[0].0).collect();
+        if twice.is_empty() {
+            return (Vec::new(), nodes, 0);
+        }
+        // What has each node there.
+        let mut who: Vec<(u64, u64, u64)> = Vec::new();
+        each(&mut |id, c, r| if twice.contains(&key(c)) { who.push((key(c), same(r), id)) });
+        who.sort_unstable();
+        who.dedup();
+        let mut taken: FxHashSet<u64> = FxHashSet::default();
+        let mut out = Vec::new();
+        for g in who.chunk_by(|a, b| a.0 == b.0) {
+            let at: Vec<(u64, Vec<u64>)> = g.chunk_by(|a, b| a.1 == b.1).map(|c| (c[0].1, c.iter().map(|x| x.2).collect())).collect();
+            for (r, things) in clash(at) {
+                let ((x, y), c) = (xy(r), cell(&degrees(r)));
+                let mut to: Vec<(i64, i8, i8)> = (-4..=4i8).flat_map(|a| (-4..=4i8).map(move |b| (a, b))).map(|(a, b)| (((c.0 + a as i64) * 64 - x).pow(2) + ((c.1 + b as i64) * 64 - y).pow(2), a, b)).collect();
+                to.sort_unstable();
+                let by = to.into_iter().find(|&(_, a, b)| {
+                    let c = (c.0 + a as i64, c.1 + b as i64);
+                    // (In this area: which of another's are free, its own knows.)
+                    self.areas.of(c) == k as u32 && all.binary_search_by(|n| n.0.cmp(&key(c))).is_err() && taken.insert(key(c))
+                });
+                out.push(Move { from: r, by: by.map(|b| (b.1, b.2)), feature: things.iter().any(|w| w & 3 == 0) });
+            }
+        }
+        (out, nodes, twice.len())
+    }
 }
-/// The cells of any squared ring's nodes that's as this one.
-pub fn pinned(ring: &[Pt]) -> Vec<Cell> { rows().map_or(Vec::new(), |r| cells_in(r.1.get(&key(ring)))) }
-/// The cells this thread's record's squared ring's nodes are really in.
-fn wanted(ring: &[Pt]) -> Vec<Cell> { rows().map_or(Vec::new(), |r| cells_in(r.0.get(&(key(ring) ^ (ID.get() as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15))))) }
+struct Move {
+    from: u64,
+    by: Option<(i8, i8)>,
+    feature: bool,
+}
+/// Of the nodes in one cell, each with the things that have it, those to move: the one most
+/// have stays, and each other unless, with those staying, it says two things meet that don't.
+fn clash(mut at: Vec<(u64, Vec<u64>)>) -> Vec<(u64, Vec<u64>)> {
+    at.sort_by_key(|n| (std::cmp::Reverse(n.1.len()), n.0));
+    let mut stay: Vec<(u64, Vec<u64>)> = Vec::new();
+    let mut go = Vec::new();
+    for n in at {
+        stay.push(n);
+        let (n, before) = stay.split_last().unwrap();
+        let meet = |x: u64, y: u64| x == y || stay.iter().any(|s| s.1.contains(&x) && s.1.contains(&y));
+        if !before.iter().all(|s| s.1.iter().all(|&x| n.1.iter().all(|&y| meet(x, y)))) {
+            go.extend(stay.pop());
+        }
+    }
+    go
+}
 
-/// The cells two features or more have a node in, of all as they're written: each says which of its
-/// nodes those are. NODES_COLLECT: a first run, whose tiles are only to find them (shared.bin).
-static HAD: [Mutex<Vec<(u64, i64)>>; 256] = [const { Mutex::new(Vec::new()) }; 256];
-fn collecting() -> bool { static C: OnceLock<bool> = OnceLock::new(); *C.get_or_init(|| std::env::var("NODES_COLLECT").is_ok()) }
-fn beside() -> String { std::env::var("NODES_FILE").unwrap().replace("nodes.bin", "shared.bin") }
-fn is_shared(c: Cell) -> bool {
-    static S: OnceLock<Vec<u64>> = OnceLock::new();
-    has(S.get_or_init(|| std::fs::read(beside()).unwrap().chunks_exact(8).map(|c| u64::from_le_bytes(c.try_into().unwrap())).collect()), ck(c))
+/// A ring just squared, its nodes' cells, from its first corner's.
+pub fn of_ring(was: &[Pt], ring: &[Pt]) -> Vec<(i32, i32)> {
+    let (x, y) = cell(&ring[0]);
+    let mut v: Vec<(i32, i32)> = was[..was.len() - 1].iter().map(|p| { let c = cell(&place(p)); ((c.0 - x) as i32, (c.1 - y) as i32) }).collect();
+    v.dedup();
+    v
 }
-fn had(cells: &[Cell]) {
-    let id = ID.get();
-    for &c in cells { let k = ck(c); HAD[(k.wrapping_mul(0x9e37_79b9_7f4a_7c15) >> 56) as usize].lock().unwrap().push((k, id)); }
+/// Back.
+pub fn cells_of<'a>(first: &Pt, v: &'a [(i32, i32)]) -> impl Iterator<Item = Cell> + 'a {
+    let (x, y) = cell(first);
+    v.iter().map(move |n| (x + n.0 as i64, y + n.1 as i64))
 }
-/// Whether tiles are to say which nodes are shared.
-pub fn on() -> bool { rows().is_some() }
-/// Which of a line's points are.
-pub fn marks(cells: &[Cell]) -> Vec<bool> {
-    if collecting() { had(cells); return vec![false; cells.len()] }
-    cells.iter().map(|&c| is_shared(c)).collect()
+
+fn zig(v: i64) -> u64 {
+    ((v << 1) ^ (v >> 63)) as u64
 }
-fn zig(v: i64) -> u64 { ((v << 1) ^ (v >> 63)) as u64 }
-/// Counts: rings, corners right, nudged, along a wall, numbers, rings that don't come back.
-pub static N: [AtomicU64; 6] = [const { AtomicU64::new(0) }; 6];
-use crate::square::{along, ring_nodes, NUDGES};
-/// Which of a squared ring's nodes are shared, and its numbers, if any is (square.rs ring_nodes).
-pub fn put(ring: &[Pt]) -> (Vec<bool>, Vec<u64>) {
-    let mut want = wanted(ring);
-    if collecting() { had(&want); return Default::default() }
-    want.retain(|&c| is_shared(c));
-    if want.is_empty() { return Default::default() }
+/// A squared ring's nodes (`want`: the cells of those shared) by its corners: which of
+/// square.rs's ring_nodes they are, and its numbers. Nothing, for none.
+pub fn fit(ring: &[Pt], mut want: Vec<Cell>) -> (Vec<bool>, Vec<u64>) {
+    want.sort_unstable();
+    want.dedup();
+    if want.is_empty() {
+        return Default::default();
+    }
     let n = ring.len() - 1;
-    let mut c: Vec<Cell> = ring[..n].iter().map(crate::square::corner_cell).collect();
-    let was = c.clone();
+    let was: Vec<Cell> = ring[..n].iter().map(corner_cell).collect();
+    let mut c = was.clone();
     let (mut claimed, mut left) = (vec![false; n], Vec::new());
-    for &w in &want { if let Some(i) = c.iter().position(|&q| q == w) { claimed[i] = true; N[1].fetch_add(1, Relaxed); } else { left.push(w); } }
-    let (mut nudge, mut wall): (Vec<(usize, usize)>, Vec<(usize, i64, i64)>) = Default::default();
-    let mut mid = Vec::new();
+    for &w in &want {
+        match c.iter().position(|&q| q == w) {
+            Some(i) => claimed[i] = true,
+            None => left.push(w),
+        }
+    }
+    // One beside a corner no other is at: that corner, nudged. Any other: along a wall.
+    let (mut nudge, mut mid) = (Vec::new(), Vec::new());
     for w in left {
         let near = (0..n).filter(|&i| !claimed[i]).filter_map(|i| NUDGES.iter().position(|d| (was[i].0 + d.0, was[i].1 + d.1) == w).map(|d| (d, i))).min();
-        if let Some((d, i)) = near { claimed[i] = true; c[i] = w; nudge.push((i, d)); } else { mid.push(w); }
+        if let Some((d, i)) = near {
+            claimed[i] = true;
+            c[i] = w;
+            nudge.push((i, d));
+        } else {
+            mid.push(w);
+        }
     }
-    for w in mid {
+    let mut wall: Vec<(usize, i64, i64)> = mid.into_iter().map(|w| {
         // (The wall whose cell, as far along it, is nearest.)
         let (_, i, t, e) = (0..n).map(|i| {
             let (a, b) = (c[i], c[(i + 1) % n]);
@@ -262,95 +302,67 @@ pub fn put(ring: &[Pt]) -> (Vec<bool>, Vec<u64>) {
             let t = if wide { w.0 - a.0 } else { w.1 - a.1 };
             let p = along(a, b, t).0;
             let e = if wide { w.1 - p.1 } else { w.0 - p.0 };
-            let over = if (if wide { dx } else { dy }) >= 0 { (-t).max(t - dx.abs().max(dy.abs())) } else { t.max(-t - dx.abs().max(dy.abs())) }.max(0);
+            let (d, long) = (if wide { dx } else { dy }, dx.abs().max(dy.abs()));
+            let over = if d >= 0 { (-t).max(t - long) } else { t.max(-t - long) }.max(0);
             (e.abs() + over, i, t, e)
         }).min_by_key(|x| (x.0, x.1)).unwrap();
-        wall.push((i, t, e));
+        (i, t, e)
+    }).collect();
+    nudge.sort_unstable();
+    wall.sort_unstable();
+    let (mut o, mut last) = (Vec::new(), 0);
+    for &(i, d) in &nudge {
+        o.push((8 * (i - last) + d) as u64 * 2);
+        last = i + 1;
     }
-    nudge.sort_unstable(); wall.sort_unstable();
-    N[0].fetch_add(1, Relaxed); N[2].fetch_add(nudge.len() as u64, Relaxed); N[3].fetch_add(wall.len() as u64, Relaxed);
-    let mut o = Vec::new();
-    let mut last = 0;
-    for &(i, d) in &nudge { o.push((8 * (i - last) + d) as u64 * 2); last = i + 1; }
     last = 0;
     for &(i, t, e) in &wall {
         let code = match e { 0 => 0, 1 => 1, -1 => 2, _ => 3 };
-        o.push((4 * (i - last) + code) as u64 * 2 + 1); last = i;
+        o.push((4 * (i - last) + code) as u64 * 2 + 1);
+        last = i;
         let (a, b) = (c[i], c[(i + 1) % n]);
         let back = if (b.0 - a.0).abs() >= (b.1 - a.1).abs() { b.0 < a.0 } else { b.1 < a.1 };
         o.push(zig(if back { -t } else { t }));
-        if code == 3 { o.push(zig(e)); }
+        if code == 3 {
+            o.push(zig(e));
+        }
     }
-    N[4].fetch_add(o.len() as u64 + 1, Relaxed);
-    // (Back again, from the corners and those numbers alone.)
+    // (Back again, from the corners and those numbers alone, as they'll be read.)
     let got = ring_nodes(&ring[..n], &o);
-    let marks: Vec<bool> = got.iter().map(|c| want.contains(c)).collect();
-    if !want.iter().all(|w| got.contains(w)) { N[5].fetch_add(1, Relaxed); }
-    (marks, o)
+    assert!(want.iter().all(|w| got.contains(w)), "nodes: a squared ring's don't come back");
+    (got.iter().map(|c| want.binary_search(c).is_ok()).collect(), o)
 }
-pub fn said() {
-    if !on() { return }
-    if !collecting() { eprintln!("nodes: rings with any, right, nudged, along walls, numbers, wrong: {:?}", N.each_ref().map(|n| n.load(Relaxed))); return }
-    let v: Vec<Vec<u64>> = HAD.par_iter().map(|h| {
-        let mut h = std::mem::take(&mut *h.lock().unwrap());
-        h.sort_unstable(); h.dedup();
-        h.chunk_by(|a, b| a.0 == b.0).filter(|c| c.len() > 1).map(|c| c[0].0).collect::<Vec<_>>()
-    }).collect();
-    let mut s = v.concat();
-    s.par_sort_unstable();
-    eprintln!("nodes: {} places that two features or more have", s.len());
-    std::fs::write(beside(), s.iter().flat_map(|c| c.to_le_bytes()).collect::<Vec<u8>>()).unwrap();
-}
-// (The check: every way in a box, its nodes as mapped.)
-static OUT: Mutex<Vec<u8>> = Mutex::new(Vec::new());
-fn inside(c: Cell) -> bool {
-    static B: OnceLock<Option<[f64; 4]>> = OnceLock::new();
-    let Some(b) = B.get_or_init(|| { let v: Vec<f64> = std::env::var("NODES_BOX").ok()?.split(',').map(|x| x.parse().unwrap()).collect(); Some([x_from_lon(v[0]) / CELL, y_from_lat(v[1]) / CELL, x_from_lon(v[2]) / CELL, y_from_lat(v[3]) / CELL]) }) else { return false };
-    let (x, y) = (c.0 as f64, c.1 as f64);
-    x > b[0] && x < b[2] && y > b[1] && y < b[3]
-}
-pub fn row(id: i64, cells: &[(i64, i64)], at: Cell) {
-    if !inside(at) { return }
-    let mut b = Vec::new();
-    b.extend(id.to_le_bytes()); b.extend((cells.len() as u32).to_le_bytes());
-    for c in cells { b.extend((c.0 as i32).to_le_bytes()); b.extend((c.1 as i32).to_le_bytes()); }
-    OUT.lock().unwrap().extend(b);
-}
-pub fn dumped(p: &str) { let b = std::mem::take(&mut *OUT.lock().unwrap()); if !b.is_empty() { std::fs::write(p, b).unwrap(); } }
 
-/// goblin-rs nodescheck TRUTH GOT MOVES: every two things' points as mapped, and as a join has them.
-pub fn check(truth: &str, got: &str, moves: &str) {
-    let read = |p: &str| { let b = std::fs::read(p).unwrap(); let (mut v, mut i): (Vec<(u64, i64)>, usize) = (Vec::new(), 0); while i < b.len() { let id = i64::from_le_bytes(b[i..i + 8].try_into().unwrap()); let n = u32::from_le_bytes(b[i + 8..i + 12].try_into().unwrap()) as usize; i += 12; for c in b[i..i + 8 * n].chunks_exact(8) { v.push((ck((i32::from_le_bytes(c[..4].try_into().unwrap()) as i64, i32::from_le_bytes(c[4..].try_into().unwrap()) as i64)), id)); } i += 8 * n; } v.par_sort_unstable(); v.dedup(); v };
-    let (mut t, mut g) = (read(truth), read(got));
-    let ids = |v: &[(u64, i64)]| { let mut x: Vec<i64> = v.iter().map(|p| p.1).collect(); x.par_sort_unstable(); x.dedup(); x };
-    let (a, b) = (ids(&t), ids(&g));
-    let both: Vec<i64> = a.into_iter().filter(|x| b.binary_search(x).is_ok()).collect();
-    let ok = |p: &(u64, i64)| both.binary_search(&p.1).is_ok(); t.retain(ok); g.retain(ok);
-    let pairs = |v: &[(u64, i64)]| { let mut o: Vec<(i64, i64)> = v.chunk_by(|a, b| a.0 == b.0).filter(|c| c.len() > 1).flat_map(|c| (0..c.len()).flat_map(move |i| (i + 1..c.len()).map(move |j| (c[i].1, c[j].1)))).collect(); o.par_sort_unstable(); o.dedup(); o };
-    let (tp, gp) = (pairs(&t), pairs(&g));
-    let kinds = |x: &(i64, i64)| format!("{}{}", ["n", "w", "r"][(x.0 & 3) as usize], ["n", "w", "r"][(x.1 & 3) as usize]);
-    let count = |v: &[&(i64, i64)]| { let mut m = std::collections::BTreeMap::new(); for x in v { let mut k: Vec<char> = kinds(x).chars().collect(); k.sort_unstable(); *m.entry(k.into_iter().collect::<String>()).or_insert(0) += 1; } format!("{m:?}") };
-    let (miss, extra): (Vec<_>, Vec<_>) = (tp.par_iter().filter(|x| gp.binary_search(x).is_err()).collect(), gp.par_iter().filter(|x| tp.binary_search(x).is_err()).collect());
-    println!("{} things, {} pairs that share a node {}; missed {} {}; extra {} {}", both.len(), tp.len(), count(&tp.iter().collect::<Vec<_>>()), miss.len(), count(&miss), extra.len(), count(&extra));
-    // Node by node: kept by some of the things that have it, and not by others.
-    let mv: FxHashMap<u64, u64> = std::fs::read(moves).unwrap().chunks_exact(16).map(|c| (u64::from_le_bytes(c[..8].try_into().unwrap()), u64::from_le_bytes(c[8..].try_into().unwrap()))).collect();
-    let (mut n, mut gone, mut part) = (0, 0, 0);
-    let mut show = Vec::new();
-    for c in t.chunk_by(|a, b| a.0 == b.0).filter(|c| c.len() > 1) {
-        let k = mv.get(&c[0].0).copied().unwrap_or_else(|| ck(cell_of(c[0].0)));
-        let h = c.iter().filter(|x| g.binary_search(&(k, x.1)).is_ok()).count();
-        n += 1; gone += (h == 0) as usize;
-        if h > 0 && h < c.len() { part += 1; if show.len() < 5 { show.push((c[0].0, k, c.to_vec())); } }
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn those_that_clash_go_and_no_others() {
+        let ids = |v: Vec<(u64, Vec<u64>)>| v.into_iter().map(|n| n.0).collect::<Vec<_>>();
+        // Two ways that don't meet; two nodes of one way; two that meet at one of them.
+        assert_eq!(ids(clash(vec![(1, vec![5]), (2, vec![9])])), [2]);
+        assert_eq!(ids(clash(vec![(1, vec![5]), (2, vec![5])])), [0; 0]);
+        assert_eq!(ids(clash(vec![(1, vec![5]), (2, vec![5, 9])])), [0; 0]);
+        // A third that only one of them has; one that neither has.
+        assert_eq!(ids(clash(vec![(1, vec![5, 9]), (2, vec![9]), (3, vec![4])])), [3]);
     }
-    println!("{n} shared nodes: {gone} simplified away from all that have them, {part} from some only");
-    let name = |i: i64| format!("{}{}", ["n", "w", "r"][(i & 3) as usize], i >> 2);
-    for (r, k, c) in show { println!("  part: {:?} cell {:?}: {:?}", xy(r), xy(k), c.iter().map(|x| (name(x.1), g.binary_search(&(k, x.1)).is_ok())).collect::<Vec<_>>()); }
-    for x in miss.iter().take(5) { println!("  missed {} {}", name(x.0), name(x.1)); }
-    let of = |v: &[(u64, i64)], id: i64| v.iter().filter(|p| p.1 == id).map(|p| p.0).collect::<Vec<_>>();
-    for x in extra.iter().step_by(extra.len() / 10 + 1) {
-        let (a, b, ta, tb) = (of(&g, x.0), of(&g, x.1), of(&t, x.0), of(&t, x.1));
-        let k = *a.iter().find(|k| b.contains(k)).unwrap();
-        let near = |v: &[u64]| v.iter().filter(|r| { let (q, c) = (cell_of(**r), xy(k)); (q.0 - c.0).abs() < 2 && (q.1 - c.1).abs() < 2 }).map(|r| (*r, mv.contains_key(r), cell_of(*r))).collect::<Vec<_>>();
-        println!("  extra {} {} at {:?}: {:?} | {:?}", name(x.0), name(x.1), xy(k), near(&ta), near(&tb));
+
+    #[test]
+    fn a_node_moved_is_found_and_no_other() {
+        let v: Vec<(u64, (i8, i8))> = (0..5000).map(|i| (raw(i * 977, -i * 31), (1, -2))).collect();
+        let m = Moved::new(v.clone());
+        assert!(v.iter().all(|n| m.of(n.0) == Some((1, -2))));
+        assert!((0..5000).all(|i| m.of(raw(i * 977 + 1, -i * 31)).is_none()));
+        assert!(Moved::new(Vec::new()).of(7).is_none());
+    }
+
+    /// cell_xy, near the edges of cells and away from them: cell's.
+    #[test]
+    fn a_nodes_cell_without_its_degrees() {
+        for i in 0..200_000i64 {
+            let (x, y) = (i * 7919 % 4_000_000_000 - 2_000_000_000, i * 104_729 % 3_600_000_000 - 1_800_000_000);
+            assert_eq!(cell_xy(x, y), cell(&degrees(raw(x, y))), "{x} {y}");
+        }
     }
 }

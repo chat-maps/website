@@ -30,7 +30,8 @@
 #             36 minutes)
 #   SIMPLIFY  the packs' and copies' lines simplified by up to this many metres, what's
 #             shared staying shared (#933, goblin-rs shared.rs; default 0.6; 0: as mapped).
-#             Its list of points, sidecar/simplified.bin, is a guessed 5 GB for the planet,
+#             Its lists of points, in sidecar: simplified.bin, 4 GB for the planet, and
+#             shared.bin (those features share, #1283: whatever SIMPLIFY is), a guessed 8-14 GB,
 #             and its scratch file 10-30 GB.
 #   SPLIT_M2  the by-kind copy's areas of up to this many square metres in blocks of their own,
 #             so a map of a country's lakes can leave them out (#1242; default 10000, 1 ha;

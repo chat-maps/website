@@ -370,8 +370,8 @@ mod tests {
             Rec { tl: 1, wz: Some(9), ca: Some(290), b: Some([-80.6, 43.4, -80.4, 43.6]), ..rec(1, 39, &[("natural", "water")]) },
             Rec { pt: Some(77), ..rec(1, 38, &[("building", "yes")]) },
             // (A square ring's numbers; of no shape codec.rs could make, but of as many as it says.)
-            Rec { sq: Some(vec![Ring::Square(vec![12, 40, -30])]), ..shaped(rec(1, 37, &[("building", "house"), ("name", "A")]), Geom::Polygon(vec![at(0.5)])) },
-            Rec { sq: Some(vec![Ring::Square(vec![-13, 5, 3, 1, 9, -9, 8, 7])]), ..shaped(rec(1, 36, &[("building", "shed")]), Geom::Polygon(vec![at(0.6)])) },
+            Rec { sq: Some(vec![Ring::Square(vec![12, 40, -30], Vec::new())]), ..shaped(rec(1, 37, &[("building", "house"), ("name", "A")]), Geom::Polygon(vec![at(0.5)])) },
+            Rec { sq: Some(vec![Ring::Square(vec![-13, 5, 3, 1, 9, -9, 8, 7], Vec::new())]), ..shaped(rec(1, 36, &[("building", "shed")]), Geom::Polygon(vec![at(0.6)])) },
             shaped(rec(2, 80, &[("type", "site")]), Geom::GeometryCollection(vec![Geom::Point([-80.1, 43.1]), Geom::MultiPoint(at(0.7)), Geom::MultiLineString(vec![at(0.8), at(0.9)])])),
             // (A shape of no points: the next is told from the one before it.)
             Rec { pa: Some(vec![60]), ..shaped(rec(2, 81, &[]), Geom::GeometryCollection(vec![])) },
