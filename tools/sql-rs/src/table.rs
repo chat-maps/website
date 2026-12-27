@@ -26,7 +26,7 @@ use std::ffi::{c_int, c_void, CStr};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::Relaxed};
 use std::sync::{Arc, Mutex, OnceLock};
 
-const SCHEMA: &CStr = c"CREATE TABLE x(name TEXT, osm TEXT, tags TEXT, popularity INTEGER, lon REAL, lat REAL, geom TEXT, shape TEXT, members TEXT, parents TEXT, junctions TEXT, _tag TEXT HIDDEN, _place TEXT HIDDEN, _reach TEXT HIDDEN, _count INTEGER HIDDEN, _shape TEXT HIDDEN, _shape_bin HIDDEN, _area HIDDEN, _t0 HIDDEN, _t1 HIDDEN, _t2 HIDDEN, _t3 HIDDEN, _t4 HIDDEN, _t5 HIDDEN, _t6 HIDDEN, _t7 HIDDEN)";
+const SCHEMA: &CStr = c"CREATE TABLE x(name TEXT, osm TEXT, tags TEXT, popularity INTEGER, lon REAL, lat REAL, geom TEXT, shape TEXT, members TEXT, parents TEXT, junctions TEXT, edited TEXT, version INTEGER, _tag TEXT HIDDEN, _place TEXT HIDDEN, _reach TEXT HIDDEN, _count INTEGER HIDDEN, _shape TEXT HIDDEN, _shape_bin HIDDEN, _area HIDDEN, _t0 HIDDEN, _t1 HIDDEN, _t2 HIDDEN, _t3 HIDDEN, _t4 HIDDEN, _t5 HIDDEN, _t6 HIDDEN, _t7 HIDDEN)";
 const OSM: c_int = 1;
 const TAGS: c_int = 2;
 const LON: c_int = 4;
@@ -36,21 +36,24 @@ const SHAPE: c_int = 7;
 const MEMBERS: c_int = 8;
 const PARENTS: c_int = 9;
 const JUNCTIONS: c_int = 10;
-const TAG: c_int = 11;
-const PLACE: c_int = 12;
-const REACH: c_int = 13;
+/// Its last edit and version, of the build's metadata (lastedit.rs, #1171).
+const EDITED: c_int = 11;
+const VERSION: c_int = 12;
+const TAG: c_int = 13;
+const PLACE: c_int = 14;
+const REACH: c_int = 15;
 /// How many rows it stands for: 1, but in a count (Engine's counts).
-const COUNT: c_int = 14;
+const COUNT: c_int = 16;
 /// Its shape, for simplify() alone: a huge one with a coarse outline not read, but where simplify
 /// finds it (HELD, and its place in Engine's held).
-const HANDED: c_int = 15;
+const HANDED: c_int = 17;
 const HELD: &str = "\u{1}held:";
 /// Its shape, for the other shape functions: Any::bytes.
-const SHAPE_AS_BYTES: c_int = 16;
+const SHAPE_AS_BYTES: c_int = 18;
 /// area(shape) (hidden.rs).
-pub const AREA: c_int = 17;
+pub const AREA: c_int = 19;
 /// The first of the _t columns, a tag's value each: of Engine::keys' keys (hidden.rs).
-const VALUES: c_int = 18;
+const VALUES: c_int = 20;
 /// (A plan's, that SQLite tests rows by a column that isn't one of those.)
 const TESTED: c_int = 4;
 /// (An error for lib.rs alone: a count to be asked again as it was written.)
@@ -1032,6 +1035,23 @@ impl crate::vtab::Table for Pois {
         if c.counts {
             return Err(EACH.into());
         }
+        // (Its last edit: its block's read with those of the rows to come.)
+        if col == EDITED || col == VERSION {
+            let d = e.data()?;
+            let m = if !d.edits.any() {
+                None
+            } else if let Some((s, _)) = c.scan.as_deref_mut() {
+                edit_of(d, std::iter::empty(), s.row(Made::Tags))?
+            } else if let Some(f) = &c.few {
+                let f = f.lock().unwrap();
+                edit_of(d, f.rows[c.i + 1..].iter().map(|r| &r.0), &f.rows[c.i].0)?
+            } else {
+                let rows = &c.reads[c.read].0;
+                edit_of(d, rows[c.i + 1..].iter(), &rows[c.i])?
+            };
+            give_edit(ctx, col, m);
+            return Ok(());
+        }
         // (A row's: a tag's value, or its shape; else a column of pois'.)
         let keys = &c.keys;
         let give = |r: &Row| match keys.get(usize::try_from(col - VALUES).unwrap_or(usize::MAX)) {
@@ -1207,8 +1227,44 @@ fn starts(g: &Geom, most: usize) -> Option<Geom> {
     })
 }
 /// A feature's column, by pois' schema.
+/// A row's last edit and version, its block's read if it's not been, with those of the next rows'
+/// (at most so many of them): a query's are many blocks, each a read.
+fn edit_of<'a>(d: &Data, next: impl Iterator<Item = &'a Row>, r: &Row) -> Res<Option<crate::edited::Meta>> {
+    const BLOCKS: usize = 512;
+    const ROWS: usize = 200_000;
+    let (src, n) = (r.tile.src, r.rec().n);
+    if let Some(m) = d.edits.of(src, n) {
+        return Ok(m);
+    }
+    let mut srcs = vec![src];
+    for r in next.take(ROWS) {
+        let s = r.tile.src;
+        if srcs.last() != Some(&s) && !srcs.contains(&s) && d.edits.of(s, 0).is_none() {
+            srcs.push(s);
+            if srcs.len() == BLOCKS {
+                break;
+            }
+        }
+    }
+    d.edits.ready(&*d.host, &srcs)?;
+    Ok(d.edits.of(src, n).flatten())
+}
+/// edited: to the second, if it's recent (within 30 days of the build's data), else its day alone.
+unsafe fn give_edit(ctx: Ctx, col: c_int, m: Option<crate::edited::Meta>) {
+    match m {
+        None => ffi::sqlite3_result_null(ctx),
+        Some(m) if col == EDITED => result_text(ctx, &crate::edited::time_text(&m)),
+        Some(m) => ffi::sqlite3_result_int64(ctx, m.version as i64),
+    }
+}
+
 pub unsafe fn pois_column(e: &Engine, r: &Row, ctx: Ctx, col: c_int) -> Res<()> {
     let rec = r.rec();
+    if col == EDITED || col == VERSION {
+        let d = e.data()?;
+        give_edit(ctx, col, if d.edits.any() { edit_of(d, std::iter::empty(), r)? } else { None });
+        return Ok(());
+    }
     if col == HANDED || col == SHAPE && e.givens.load(Relaxed) && e.coarse() {
         if let Some(h) = e.hold(r) {
             result_text(ctx, &h);

@@ -17,7 +17,12 @@
 //! meta.tiles.bin: zstd of each tile's metadata's bytes, varints, in the tiles' order; a tile's
 //! start, the sum of its file's earlier tiles'. index.json's "meta": format, from, files, tiles,
 //! and the edits table it's from (its folder's name) and whether with an overlay.
-use crate::edits::{Edits, Entry, EPOCH};
+// (The writer's, goblin-rs's alone; the reader tools/sql-rs's too, #1171's SQL columns.)
+#[cfg(not(feature = "one-query"))]
+use crate::edits::{Edits, Entry};
+
+/// The edits table's times are from (2004-01-01), and so its days.
+pub const EPOCH: i64 = 1_072_915_200;
 
 /// Edits this recent have their second, not just their day: Ontario's 1.1%, for 1% more bytes.
 pub const RECENT: i64 = 30 * 86400;
@@ -61,7 +66,7 @@ pub struct Counts {
     pub read: u64,
 }
 
-/// A tile's metadata: `blocks`, each its records' (type, id), in the pack's order. `from`: FROM.
+#[cfg(not(feature = "one-query"))]
 /// FROM, of a build's index.json (its GOB's timestamp less RECENT), with EDITS; else None.
 pub fn from_index(index: &serde_json::Value) -> Option<i64> {
     crate::edits::edits()?;
@@ -69,6 +74,7 @@ pub fn from_index(index: &serde_json::Value) -> Option<i64> {
     Some(crate::edits::parse_time(ts).unwrap_or_else(|| panic!("EDITS: its timestamp {ts}")) - RECENT)
 }
 
+#[cfg(not(feature = "one-query"))]
 /// One block's metadata: its frame (empty: none of its records known), and its newest and
 /// oldest edit's day + 1 (0: none known). `found`: its records', in order.
 pub struct Block {
@@ -76,6 +82,7 @@ pub struct Block {
     pub newest: u64,
     pub oldest: u64,
 }
+#[cfg(not(feature = "one-query"))]
 pub fn block(found: &[Option<Entry>], from: i64, c: &mut Counts) -> Block {
     let (mut raw, mut newest, mut oldest, mut any) = (Vec::new(), 0u64, u64::MAX, false);
     for x in found {
@@ -102,6 +109,7 @@ pub fn block(found: &[Option<Entry>], from: i64, c: &mut Counts) -> Block {
     let frame = if any { Z.with(|z| z.borrow_mut().get_or_insert_with(|| zstd::bulk::Compressor::new(LEVEL).unwrap()).compress(&raw).unwrap()) } else { Vec::new() };
     Block { frame, newest, oldest: if any { oldest } else { 0 } }
 }
+#[cfg(not(feature = "one-query"))]
 /// Each key's entry, in its order (the table read in id order, each block of it once).
 pub fn found(e: &Edits, keys: &[(u8, u64)]) -> Vec<Option<Entry>> {
     let mut order: Vec<((u8, u64), usize)> = keys.iter().copied().zip(0..).collect();
@@ -115,6 +123,7 @@ pub fn found(e: &Edits, keys: &[(u8, u64)]) -> Vec<Option<Entry>> {
     found
 }
 
+#[cfg(not(feature = "one-query"))]
 /// A tile's metadata: `blocks`, each its records' (type, id), in the pack's order. `from`: FROM.
 pub fn tile(e: &Edits, blocks: &[Vec<(u8, u64)>], from: i64) -> (Vec<u8>, Counts) {
     let mut c = Counts::default();
@@ -135,6 +144,101 @@ pub fn tile(e: &Edits, blocks: &[Vec<(u8, u64)>], from: i64) -> (Vec<u8>, Counts
     head.extend(frames);
     (head, c)
 }
+/// "2026-12-14T01:00:04Z", as seconds since 1970.
+pub fn parse_time(s: &str) -> Option<i64> {
+    let b = s.as_bytes();
+    if b.len() < 20 || b[4] != b'-' || b[10] != b'T' {
+        return None;
+    }
+    let n = |r: std::ops::Range<usize>| s.get(r)?.parse::<i64>().ok();
+    let (y, m, d) = (n(0..4)?, n(5..7)?, n(8..10)?);
+    let (hh, mm, ss) = (n(11..13)?, n(14..16)?, n(17..19)?);
+    // (Days from 1970-01-01: Howard Hinnant's days_from_civil.)
+    let y2 = if m <= 2 { y - 1 } else { y };
+    let era = y2.div_euclid(400);
+    let yoe = y2 - era * 400;
+    let doy = (153 * (m + if m > 2 { -3 } else { 9 }) + 2) / 5 + d - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    Some((era * 146097 + doe - 719468) * 86400 + hh * 3600 + mm * 60 + ss)
+}
+pub fn format_time(t: i64) -> String {
+    let (days, secs) = (t.div_euclid(86400), t.rem_euclid(86400));
+    let z = days + 719468;
+    let era = z.div_euclid(146097);
+    let doe = z - era * 146097;
+    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let y = yoe + era * 400 + (m <= 2) as i64;
+    format!("{y:04}-{m:02}-{d:02}T{:02}:{:02}:{:02}Z", secs / 3600, secs / 60 % 60, secs % 60)
+}
+
+/// A record's edit as the SQL columns say it: to the second, or its day alone.
+pub fn time_text(m: &Meta) -> String {
+    let t = format_time(m.time);
+    if m.exact { t } else { t[..10].to_string() }
+}
+
+/// Varints, all of them.
+pub fn varints(b: &[u8]) -> Option<Vec<u64>> {
+    let (mut at, mut out) = (0, Vec::new());
+    while at < b.len() {
+        out.push(get(b, &mut at)?);
+    }
+    Some(out)
+}
+/// A block's head in a tile's metadata: its frame's bytes, its records, its newest and oldest day + 1.
+#[derive(Clone, Copy, Debug)]
+pub struct Head {
+    pub len: usize,
+    pub count: usize,
+    pub newest: u64,
+    pub oldest: u64,
+}
+/// A tile's metadata's heads, and where its frames start.
+pub fn heads(b: &[u8]) -> Option<(Vec<Head>, usize)> {
+    let mut at = 0;
+    let n = get(b, &mut at)? as usize;
+    let mut out = Vec::with_capacity(n.min(b.len()));
+    for _ in 0..n {
+        let (len, count, newest, oldest) = (get(b, &mut at)? as usize, get(b, &mut at)? as usize, get(b, &mut at)?, get(b, &mut at)?);
+        out.push(Head { len, count, newest, oldest });
+    }
+    Some((out, at))
+}
+
+/// The by-kind copy's (kinds.rs write_kmeta): a block or coarse twin, by where it starts in the
+/// pack, and its frame (where in the kmeta files, its bytes), records, newest and oldest day + 1.
+#[derive(Clone, Copy, Debug)]
+pub struct Listed {
+    pub start: u64,
+    pub at: u64,
+    pub len: u64,
+    pub count: usize,
+    pub newest: u64,
+    pub oldest: u64,
+}
+/// kmeta.top.bin, unpacked: each page's first block's start and its bytes.
+pub fn read_top(raw: &[u8]) -> Option<Vec<(u64, u64)>> {
+    let v = varints(raw)?;
+    let n = *v.first()? as usize;
+    (v.len() == 1 + 2 * n).then(|| (0..n).map(|p| (v[1 + 2 * p], v[2 + 2 * p])).collect())
+}
+/// A page of kmeta.list.bin, unpacked.
+pub fn read_page(raw: &[u8]) -> Option<Vec<Listed>> {
+    let v = varints(raw)?;
+    if v.len() % 6 != 0 {
+        return None;
+    }
+    let mut start = 0;
+    Some(v.chunks(6).enumerate().map(|(i, c)| {
+        start = if i == 0 { c[0] } else { start + c[0] };
+        Listed { start, at: c[1], len: c[2], count: c[3] as usize, newest: c[4], oldest: c[5] }
+    }).collect())
+}
+
 /// A frame's records back (read_tile's), `count` of them.
 pub fn read_frame(z: &[u8], count: usize, from: i64) -> Option<Vec<Option<Meta>>> {
     if z.is_empty() {
@@ -152,24 +256,16 @@ pub fn read_frame(z: &[u8], count: usize, from: i64) -> Option<Vec<Option<Meta>>
 
 /// A tile's metadata back: each block's records', None for one not known.
 pub fn read_tile(b: &[u8], from: i64) -> Option<Vec<Vec<Option<Meta>>>> {
-    let mut at = 0;
-    let n = get(b, &mut at)? as usize;
-    let mut heads = Vec::with_capacity(n);
-    for _ in 0..n {
-        let (len, count) = (get(b, &mut at)? as usize, get(b, &mut at)? as usize);
-        get(b, &mut at)?;
-        get(b, &mut at)?;
-        heads.push((len, count));
-    }
-    let mut out = Vec::with_capacity(n);
-    for (len, count) in heads {
-        out.push(read_frame(b.get(at..at + len)?, count, from)?);
-        at += len;
+    let (heads, mut at) = heads(b)?;
+    let mut out = Vec::with_capacity(heads.len());
+    for h in heads {
+        out.push(read_frame(b.get(at..at + h.len)?, h.count, from)?);
+        at += h.len;
     }
     Some(out)
 }
 
-#[cfg(test)]
+#[cfg(all(test, not(feature = "one-query")))]
 mod tests {
     use super::*;
     use crate::edits::{Table, Writer};

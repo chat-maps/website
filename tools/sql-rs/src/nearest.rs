@@ -13,7 +13,7 @@ use std::collections::HashMap;
 use std::ffi::{c_int, CStr};
 use std::sync::{Arc, Mutex};
 
-const DISTANCE: c_int = 11;
+const DISTANCE: c_int = 13;
 /// A cell, in degrees, for a search's first circles; a wider one's are doubled till its box is
 /// at most SPAN of them across.
 const CELL: f64 = 0.01;
@@ -99,7 +99,7 @@ impl crate::vtab::Table for Nearest {
         c"nearest"
     }
     fn schema(self) -> &'static CStr {
-        c"CREATE TABLE x(name TEXT, osm TEXT, tags TEXT, popularity INTEGER, lon REAL, lat REAL, geom TEXT, shape TEXT, members TEXT, parents TEXT, junctions TEXT, distance REAL, what HIDDEN, near HIDDEN, k HIDDEN, metres HIDDEN, _area HIDDEN)"
+        c"CREATE TABLE x(name TEXT, osm TEXT, tags TEXT, popularity INTEGER, lon REAL, lat REAL, geom TEXT, shape TEXT, members TEXT, parents TEXT, junctions TEXT, edited TEXT, version INTEGER, distance REAL, what HIDDEN, near HIDDEN, k HIDDEN, metres HIDDEN, _area HIDDEN)"
     }
     fn takes(self, _: c_int) -> bool {
         false

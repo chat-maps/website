@@ -36,7 +36,7 @@ pub const MAGIC1: &[u8; 8] = b"GOEDITS1";
 /// (2.740 GB against 2.736), so it needn't be retrained each week, and bigger ones did no better.
 pub const DICT: &[u8] = include_bytes!("edits.dict");
 /// 2004-01-01: before OSM's first edit.
-pub const EPOCH: i64 = 1_072_915_200;
+pub use crate::meta::{format_time, parse_time, EPOCH};
 /// Entries a block: small, as the build looks up its records in pack order, all over the table.
 /// For Ontario's 12.8 million records against the planet's table: 1.75 million decodes of these,
 /// 9 s on a core (8192: 974 thousand, but 158 s); the table 3.17 GB, 2.83 with DICT (8192: 2.14 GB). Readers take
@@ -410,37 +410,6 @@ pub fn edits() -> Option<&'static Edits> {
         Some(Edits { base, overlay })
     })
     .as_ref()
-}
-
-/// "2026-12-14T01:00:04Z", as seconds since 1970.
-pub fn parse_time(s: &str) -> Option<i64> {
-    let b = s.as_bytes();
-    if b.len() < 20 || b[4] != b'-' || b[10] != b'T' {
-        return None;
-    }
-    let n = |r: std::ops::Range<usize>| s.get(r)?.parse::<i64>().ok();
-    let (y, m, d) = (n(0..4)?, n(5..7)?, n(8..10)?);
-    let (hh, mm, ss) = (n(11..13)?, n(14..16)?, n(17..19)?);
-    // (Days from 1970-01-01: Howard Hinnant's days_from_civil.)
-    let y2 = if m <= 2 { y - 1 } else { y };
-    let era = y2.div_euclid(400);
-    let yoe = y2 - era * 400;
-    let doy = (153 * (m + if m > 2 { -3 } else { 9 }) + 2) / 5 + d - 1;
-    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
-    Some((era * 146097 + doe - 719468) * 86400 + hh * 3600 + mm * 60 + ss)
-}
-pub fn format_time(t: i64) -> String {
-    let (days, secs) = (t.div_euclid(86400), t.rem_euclid(86400));
-    let z = days + 719468;
-    let era = z.div_euclid(146097);
-    let doe = z - era * 146097;
-    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
-    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-    let mp = (5 * doy + 2) / 153;
-    let d = doy - (153 * mp + 2) / 5 + 1;
-    let m = if mp < 10 { mp + 3 } else { mp - 9 };
-    let y = yoe + era * 400 + (m <= 2) as i64;
-    format!("{y:04}-{m:02}-{d:02}T{:02}:{:02}:{:02}Z", secs / 3600, secs / 60 % 60, secs % 60)
 }
 
 /// An osmChange's objects, in its order: each create, modify and delete.

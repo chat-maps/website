@@ -254,7 +254,7 @@ impl Reader {
         let s = &*self;
         let raws = d.parts_of(tiles, &s.tags, &s.area)?;
         let judges: Vec<Judge> = tiles.par_iter().map(|t| Judge::new(&s.area, &s.points, &t.bbox)).collect();
-        let mut parts: Vec<Part> = raws.into_par_iter().map(|(i, bigs, raw)| s.read(e, &judges[i], bigs, raw)).collect::<Res<_>>()?;
+        let mut parts: Vec<Part> = raws.into_par_iter().map(|(i, bigs, raw, _)| s.read(e, &judges[i], bigs, raw)).collect::<Res<_>>()?;
         s.once(&mut parts);
         self.next += tiles.len();
         self.most = (self.most * 2).min(4 * rayon::current_num_threads()).max(8);
@@ -270,7 +270,8 @@ impl Reader {
         // (Those that reach it: by their shapes.)
         let reach = self.area.outline.as_ref().filter(|_| self.area.ring);
         if self.made == Made::All {
-            p.rows = rows_of(&p.raw, &self.tags, &p.bigs, &self.area.bbox, &self.points);
+            // (A region's cut's: none of their metadata, lastedit.rs.)
+            p.rows = rows_of(&p.raw, 0, &self.tags, &p.bigs, &self.area.bbox, &self.points);
             p.rows = match reach {
                 Some(o) => e.reaching(std::mem::take(&mut p.rows), o)?,
                 None => p.rows.into_iter().filter(fits).collect(),

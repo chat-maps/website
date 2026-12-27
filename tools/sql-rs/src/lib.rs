@@ -19,11 +19,14 @@ pub mod mercator;
 mod square;
 #[path = "../../goblin-rs/src/tiledec.rs"]
 pub mod tiledec;
+#[path = "../../goblin-rs/src/meta.rs"]
+pub mod edited;
 
 pub mod hidden;
 pub mod hints;
 pub mod host;
 pub mod ids;
+pub mod lastedit;
 pub mod about;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod cli;

@@ -107,6 +107,9 @@ pub struct Rec {
     /// (Read for tools/sql-rs alone.)
     #[cfg(feature = "one-query")]
     pub links: Links,
+    /// Its place among its block's records, all of them, kept or not: its metadata's (#1171).
+    #[cfg(feature = "one-query")]
+    pub n: u32,
 }
 
 /// What a record is joined to: a relation's members (type, id, role's string), the relations
@@ -122,6 +125,9 @@ pub struct Links {
 pub struct Tile {
     pub strings: Vec<String>,
     pub recs: Vec<Rec>,
+    /// Which block it is, for its records' metadata (#1171): tools/sql-rs's to say; 0, unsaid.
+    #[cfg(feature = "one-query")]
+    pub src: u64,
 }
 
 impl Tile {
@@ -257,7 +263,9 @@ fn read(bytes: &[u8], keep: &dyn Fn(&[String], &[(u32, Val)]) -> bool, shapes: b
     let mut last_id = [0i64; 3];
     let (mut px, mut py, mut cx, mut cy) = (0i64, 0i64, 0i64, 0i64);
     let mut tags: Vec<(u32, Val)> = Vec::new();
-    for _ in 0..count {
+    for place in 0..count {
+        #[cfg(not(feature = "one-query"))]
+        let _ = place;
         let f = flags.u8();
         let t = (f & 3) as usize;
         last_id[t] += ids.sv();
@@ -293,7 +301,7 @@ fn read(bytes: &[u8], keep: &dyn Fn(&[String], &[(u32, Val)]) -> bool, shapes: b
         }
         let skipping = past || !keep(&strings, &tags);
         let mut c = Coords { coords: &mut coords, shape: &mut shape, cx: &mut cx, cy: &mut cy, px: &mut px, py: &mut py, first: false, skipping: skipping || !shapes, left: usize::MAX };
-        let mut rec = Rec { t: t as u8, id: last_id[t], tags: Vec::new(), p: None, g: None, o: None, b: None, ca: None, #[cfg(feature = "one-query")] links: Links::default() };
+        let mut rec = Rec { t: t as u8, id: last_id[t], tags: Vec::new(), p: None, g: None, o: None, b: None, ca: None, #[cfg(feature = "one-query")] links: Links::default(), #[cfg(feature = "one-query")] n: place as u32 };
         if f & 32 != 0 {
             c.first = true;
             c.left = most;
@@ -301,7 +309,7 @@ fn read(bytes: &[u8], keep: &dyn Fn(&[String], &[(u32, Val)]) -> bool, shapes: b
             // (All that's wanted: the rest isn't read, nor anything after it.)
             if c.left == 0 {
                 recs.push(rec);
-                return Tile { strings, recs };
+                return Tile { strings, recs, #[cfg(feature = "one-query")] src: 0 };
             }
         } else {
             px += pts.sv();
@@ -387,7 +395,7 @@ fn read(bytes: &[u8], keep: &dyn Fn(&[String], &[(u32, Val)]) -> bool, shapes: b
             strings[i as usize] = text(unread[i as usize].clone());
         }
     }
-    Tile { strings, recs }
+    Tile { strings, recs, #[cfg(feature = "one-query")] src: 0 }
 }
 
 struct Coords<'a, 'b> {
@@ -584,7 +592,7 @@ pub fn ids(bytes: &[u8], all: bool, keep: &dyn Fn(&[String], &[(u32, Val)]) -> b
         let made = || {
             let (mut shape, mut coords) = (Rd { b: bytes, p: from.0 }, Rd { b: bytes, p: from.1 });
             let (_, _, mut cx, mut cy, mut x, mut y) = from;
-            let mut rec = Rec { t: t as u8, id: last_id[t], tags: Vec::new(), p: None, g: None, o: None, b: None, ca: None, links: Links::default() };
+            let mut rec = Rec { t: t as u8, id: last_id[t], tags: Vec::new(), p: None, g: None, o: None, b: None, ca: None, links: Links::default(), n: at as u32 };
             if f & 32 == 0 {
                 (cx, cy) = (px, py);
                 rec.p = Some(from_cell(px, py));
