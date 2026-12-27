@@ -448,14 +448,14 @@ fn kind_keys_json(w: &KindWeights) -> Value {
     Value::Object(o)
 }
 
-/// Where every waterway way ends, as lossy::end_key, sorted (#1232): a huge waterway's
+/// Where every waterway way ends (#1232), 4 bytes each: a huge waterway's
 /// outline keeps its points there, so that the tributaries and side channels that end on
 /// it, in its layer, still meet it. (One pass over the sidecar, its waterways alone decoded.)
-fn waterway_ends(src: &str, ext: &str, tips: &[String]) -> Vec<u64> {
+fn waterway_ends(src: &str, ext: &str, tips: &[String]) -> crate::lossy::Ends {
     use rayon::prelude::*;
     let started = std::time::Instant::now();
     let want = |t: u8, tags: &[(&str, &str)]| t == 1 && tags.iter().any(|(k, _)| *k == "waterway");
-    let mut ends: Vec<u64> = tips
+    let ends: Vec<u64> = tips
         .par_iter()
         .flat_map_iter(|tip| {
             let recs: Vec<Rec> = if ext.starts_with("rec.") {
@@ -478,9 +478,8 @@ fn waterway_ends(src: &str, ext: &str, tips: &[String]) -> Vec<u64> {
             out
         })
         .collect();
-    ends.par_sort_unstable();
-    ends.dedup();
-    eprintln!("waterway ends: {} in {:.1} s", ends.len(), started.elapsed().as_secs_f64());
+    let ends = crate::lossy::Ends::new(ends);
+    eprintln!("waterway ends: {} in {:.1} s, {:.1} MB", ends.len(), started.elapsed().as_secs_f64(), ends.bytes() as f64 / 1e6);
     ends
 }
 
@@ -581,7 +580,7 @@ pub fn row_point(r: &Rec, big: bool) -> Option<[f64; 2]> {
     }
 }
 
-fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4], block: usize, meta_from: Option<i64>, ends: &[u64]) -> Converted {
+fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4], block: usize, meta_from: Option<i64>, ends: &crate::lossy::Ends) -> Converted {
     let pack = crate::pack::pack;
     records.retain(|r| !shape_only(r));
     // (A huge shape the reader reads apart, #856: its area as a tag, of the shape it has once
@@ -1358,8 +1357,8 @@ mod relation_shape_tests {
         // built since #654 has).
         let line = || Geom::LineString((0..50).map(|i| [-80.5 + i as f64 * 1e-3, 43.4 + (i % 3) as f64 * 1e-3]).collect());
         let route = |g| rec(2, 1, &[("type", "route"), ("route", "bus")], g);
-        let with = convert(vec![route(Some(line())), rec(1, 10, &[], Some(line()))], None, [0.0, 0.0, 1.0, 1.0], 0, None, &[]);
-        let without = convert(vec![route(None)], None, [0.0, 0.0, 1.0, 1.0], 0, None, &[]);
+        let with = convert(vec![route(Some(line())), rec(1, 10, &[], Some(line()))], None, [0.0, 0.0, 1.0, 1.0], 0, None, &Default::default());
+        let without = convert(vec![route(None)], None, [0.0, 0.0, 1.0, 1.0], 0, None, &Default::default());
         assert!(with.chunks[6] > without.chunks[6], "the route keeps its shape: {} vs {}", with.chunks[6], without.chunks[6]);
         // (An untagged way's theme would be addresses', none of which are here.)
         assert_eq!(with.chunks.iter().enumerate().filter(|&(t, &n)| t != 6 && n > 0).count(), 0, "nothing but the route: {:?}", with.chunks);
