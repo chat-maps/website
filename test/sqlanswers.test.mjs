@@ -127,8 +127,8 @@ test("over budget: what it needs, and what to add to the query", async () => {
   assert.ok(a.sent <= 0.05 * 1048576, `${a.sent} bytes sent`);
 });
 
-test("biggest and most popular first: for a limit, fewer bytes than them all, and the same rows", async () => {
-  for (const by of ["popularity", "area(shape)"]) {
+test("biggest, longest (#1267) and most popular first: for a limit, fewer bytes than them all, and the same rows", async () => {
+  for (const by of ["popularity", "area(shape)", "line_length(shape)"]) {
     const q = `select osm, ${by} from pois where tags ->> 'natural' = 'water' and ${ALL}`;
     const all = await fresh((s) => s.query(q, { budget: 100 })), top = await fresh((s) => s.query(`${q} order by ${by} desc limit 5`, { budget: 100 }));
     assert.equal(all.rows.length, 600);

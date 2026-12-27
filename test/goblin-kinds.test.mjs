@@ -314,6 +314,9 @@ test("goblin kinds: its directory in pieces, read as a query needs them (#506)",
     assert.deepEqual(r.refs.map((x) => x.slice(1)), whole.refs.map((x) => [...x.slice(1, 3), null, ...x.slice(4)]));
     r.refs.forEach((x, i) => { const b = whole.refs[i][0]; assert.ok(x[0][0] <= b[0] && x[0][1] <= b[1] && x[0][2] >= b[2] && x[0][3] >= b[3], `${x[0]} holds ${b}`); });
     assert.deepEqual(r.keys, COPY_KEYS);
+    // (Each ref's longest line, #1267: beside the refs, which older readers read as they were.)
+    assert.ok(r.longest.length === r.refs.length && r.longest.every(Number.isInteger) && r.longest.some((n) => n > 0), `${r.longest}`);
+    assert.ok(r.refs.every((x) => x.length === 10));
     const asked = [];
     const fetch = async (url, opts) => {
       const file = url.slice("base/".length).split("?")[0];

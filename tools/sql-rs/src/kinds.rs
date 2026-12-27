@@ -26,6 +26,9 @@ struct Said {
     most: bool,
     #[serde(default)]
     pop: bool,
+    /// Each ref's longest line.
+    #[serde(default)]
+    longest: Vec<u32>,
     /// The huge shapes of the refs that are blocks themselves (a small cut's), by the ref's place.
     #[serde(default)]
     big: HashMap<usize, Value>,
@@ -51,6 +54,8 @@ pub struct Ref {
     names: Option<(u64, u64)>,
     /// The most its rows' area can be, as an area code, and their popularity, if the build says.
     pub most: Option<u32>,
+    /// And their line_length() (#1267), as an area code too.
+    pub long: Option<u32>,
     pub pop: Option<u64>,
 }
 
@@ -77,7 +82,7 @@ impl Rd<'_> {
 impl Root {
     /// Whether every ref says the most its rows have.
     pub fn says(&self, by: By) -> bool {
-        match by { By::Area => self.said.most, By::Popularity => self.said.pop, By::Length => false }
+        match by { By::Area => self.said.most, By::Popularity => self.said.pop, By::Length => !self.refs.is_empty() && self.refs.iter().all(|r| r.long.is_some()) }
     }
     pub fn read(raw: &[u8]) -> Res<Root> {
         let mut r = Rd(raw);
@@ -101,7 +106,7 @@ impl Root {
             let most = said.most.then(|| r.u()).transpose()?.map(|k| k as u32);
             let pop = said.pop.then(|| r.u()).transpose()?;
             let at = at as u64 + if level > 0 { dirs } else { base };
-            Ok(Ref { bbox: [w, s, e, n], at, len, level, big: said.big.remove(&(i as usize)).unwrap_or(Value::Null), summary: Value::Null, base, dirs, names: Some((lo as u64, last as u64)), most, pop })
+            Ok(Ref { bbox: [w, s, e, n], at, len, level, big: said.big.remove(&(i as usize)).unwrap_or(Value::Null), summary: Value::Null, base, dirs, names: Some((lo as u64, last as u64)), most, pop, long: said.longest.get(i as usize).copied() })
         }).collect::<Res<Vec<_>>>()?;
         let mut at = 0;
         let pieces = (0..r.u()?).map(|_| { let n = r.u()?; at += n; Ok((at - n, n)) }).collect::<Res<_>>()?;
@@ -181,7 +186,7 @@ impl Ref {
             let level = n(r.get(4))?;
             let names = r.get(8).and_then(|v| Some((v.get(0)?.as_u64()?, v.get(1)?.as_u64()?)));
             let at = r.get(1)?.as_i64()? + if level > 0 { dirs } else { base } as i64;
-            Some(Ref { bbox: bbox.try_into().ok()?, at: at as u64, len: n(r.get(2))?, level, base, dirs, names, most: n(r.get(9)).map(|k| k as u32), pop: n(r.get(10)), summary: r[3].take(), big: r[5].take() })
+            Some(Ref { bbox: bbox.try_into().ok()?, at: at as u64, len: n(r.get(2))?, level, base, dirs, names, most: n(r.get(9)).map(|k| k as u32), pop: n(r.get(10)), long: n(r.get(12)).map(|k| k as u32), summary: r[3].take(), big: r[5].take() })
         };
         let refs = list.into_iter().map(read).collect::<Option<Vec<_>>>().ok_or("the by-kind copy: a list this can't read")?;
         Ok(refs.into_iter().filter(|r| r.may(tags, kinds, area)).collect())

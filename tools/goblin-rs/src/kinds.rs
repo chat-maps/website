@@ -28,7 +28,8 @@
 // level down. summary: of the records under it, as head columns (js/goblin/columns.js),
 // [types, themes, { key: entries }], of at most CAP_BLOCK (a block's) or CAP (a
 // directory's) values a key: past that, "some value"; written with the keys of the same
-// entries together. A kind's tree: up to ROOT refs.
+// entries together. A kind's tree: up to ROOT refs. After names, in every list: the most of its
+// pois' sizes, popularities, its coarse twin and its longest line (Ref's most, pop, coarse, long).
 //   goblin-rs kinds SIDECAR_DIR GOBLIN_DIR   [JOBS, PART_MAX,
 //   SPLIT_BITS, CELL_MAX, TMP_DIR; BLOCK_KB, CELL_BITS, DIR_KB, ROOT, TOP, CAP, CAP_BLOCK]
 // Blocks and directory pieces are compressed as the pack is (zstd, pack.rs pack). A cell is
@@ -282,7 +283,7 @@ mod blocker_tests {
             let mut rec = vec![1];
             crate::recbin::uv(&mut rec, id);
             rec.extend_from_slice(&[0, 0, 0]);
-            Line { kind: kind.into(), m: 77, tile, n: 0, bx: [0.0; 4], big: Vec::new(), weight: rec.len() as u32, most: 0.0, pop: 0.0, rec }
+            Line { kind: kind.into(), m: 77, tile, n: 0, bx: [0.0; 4], big: Vec::new(), weight: rec.len() as u32, most: 0.0, pop: 0.0, long: 0.0, rec }
         };
         let mut far = line("park", 7, 2);
         far.m = 77 + 4u64.pow(16 - 8);
@@ -338,6 +339,23 @@ fn most_size(r: &Rec) -> f64 {
     });
     most * 1.001 + 1.0
 }
+/// The most line_length() of a record can be, as the reader has it (#1267): along its lines, or
+/// round its areas; for each step, a point's move to its cell at both ends (0.42 m each at most),
+/// for the reader's points are its cells'.
+fn most_length(r: &Rec) -> f64 {
+    fn of(g: &Geom) -> f64 {
+        let along = |l: &Vec<crate::geometry::Pt>| crate::geometry::geometry_length(&Geom::LineString(l.clone())) + 0.9 * l.len() as f64;
+        match g {
+            Geom::LineString(l) => along(l),
+            Geom::MultiLineString(ls) | Geom::Polygon(ls) => ls.iter().map(along).sum(),
+            Geom::MultiPolygon(ps) => ps.iter().flatten().map(along).sum(),
+            Geom::GeometryCollection(gs) => gs.iter().map(of).sum(),
+            Geom::Point(_) | Geom::MultiPoint(_) => 0.0,
+        }
+    }
+    let m = r.g.iter().chain(&r.o).map(of).fold(0.0, f64::max);
+    if m > 0.0 { m * 1.001 + 1.0 } else { 0.0 }
+}
 fn codec_box(g: &Geom) -> Option<[f64; 4]> {
     let b = crate::geometry::raw_box(g);
     (b[0] <= b[2]).then(|| b.map(|v| jsmath::round(v * 1e5) / 1e5))
@@ -367,6 +385,8 @@ struct Line {
     most: f64,
     /// Its popularity: its "@pop" (qrank.rs, #869), 0 none.
     pop: f64,
+    /// The most its line_length() can be (most_length), 0 a point's.
+    long: f64,
     rec: Vec<u8>,
 }
 impl Line {
@@ -379,7 +399,7 @@ impl Line {
         out.extend_from_slice(&self.tile.to_le_bytes());
         out.extend_from_slice(&self.n.to_le_bytes());
         out.extend_from_slice(&self.weight.to_le_bytes());
-        for v in self.bx.iter().chain([&self.most, &self.pop]) {
+        for v in self.bx.iter().chain([&self.most, &self.pop, &self.long]) {
             out.extend_from_slice(&v.to_le_bytes());
         }
         for s in kind.iter().chain([&big]) {
@@ -397,7 +417,7 @@ impl Line {
     }
     fn read(r: &mut impl Read) -> Option<(Line, usize)> {
         let k = read_u32(r)? as usize;
-        let mut head = [0u8; 8 + 8 + 4 + 4 + 4 + 32 + 8 + 8];
+        let mut head = [0u8; 8 + 8 + 4 + 4 + 4 + 32 + 8 + 8 + 8];
         r.read_exact(&mut head).unwrap();
         let u32_at = |i: usize| u32::from_le_bytes(head[i..i + 4].try_into().unwrap());
         let (g, j) = (u32_at(0) as usize, u32_at(4) as usize);
@@ -417,6 +437,7 @@ impl Line {
                 bx: [f64_at(28), f64_at(36), f64_at(44), f64_at(52)],
                 most: f64_at(60),
                 pop: f64_at(68),
+                long: f64_at(76),
                 big,
                 rec,
             },
@@ -492,7 +513,7 @@ fn split(c: &Ctx, ext: &str, k: usize, out: &mut HashMap<u64, Vec<u8>>, sizes: &
     }
     for (n, mut r) in all {
         // (Before its huge shapes are taken off: what they say of it.)
-        let most = most_size(&r);
+        let (most, long) = (most_size(&r), most_length(&r));
         // (Its huge shapes taken off. Its area first, as the packs' records have it (themed.rs size_tag): the reader reads the shape apart.)
         if r.g.as_ref().is_some_and(is_big) || r.o.as_ref().is_some_and(is_big) {
             size_tag(&mut r.tags, r.g.as_ref().or(r.o.as_ref()));
@@ -522,7 +543,7 @@ fn split(c: &Ctx, ext: &str, k: usize, out: &mut HashMap<u64, Vec<u8>>, sizes: &
         let weight = rec.len() as u32;
         let big: Vec<Value> = bigs.get(&(r.t, r.id)).map_or(Vec::new(), |h| fold_coarse(h.clone()).into_iter().map(Value::Array).collect());
         // (Filed under each of its kinds, #442.)
-        let line = Line { kind: String::new(), m, tile: k as u32, n: n as u32, bx, big, weight, most, pop, rec };
+        let line = Line { kind: String::new(), m, tile: k as u32, n: n as u32, bx, big, weight, most, pop, long, rec };
         let big = line.big_json();
         let o = out.entry(cell).or_default();
         let before = o.len();
@@ -832,6 +853,10 @@ struct Ref<'a> {
     most: u32,
     /// The most its pois' popularity is (#869), written at [10] with QRANK: its "@pop"s'.
     pop: u32,
+    /// The longest line_length() of its pois can be (#1267), as area_code has it, written at [12];
+    /// in kinds.json beside its refs, for the root's have only what older readers know (tops_json).
+    /// None: a cut of a build that doesn't say.
+    long: Option<u32>,
     /// A block's coarse twin (#1197): where (from the same base as at) and its bytes, written
     /// at [11] as [at, bytes]; bytes 0, none. (A kind's twins are after all its blocks, so a
     /// query reading them reads no block between, as a run of reads at most GAP apart would.)
@@ -872,7 +897,8 @@ fn ref_json(out: &mut String, r: &Ref, written: bool, rest: bool) {
     }
     if written {
         out.push_str(&format!(",{}", r.most));
-        if crate::qrank::table().is_some() || CUT_POP.load(Ordering::Relaxed) {
+        let pop = crate::qrank::table().is_some() || CUT_POP.load(Ordering::Relaxed);
+        if pop {
             out.push_str(&format!(",{}", r.pop));
         } else if r.coarse.1 > 0 {
             out.push_str(",null");
@@ -880,8 +906,30 @@ fn ref_json(out: &mut String, r: &Ref, written: bool, rest: bool) {
         if r.coarse.1 > 0 {
             out.push_str(&format!(",[{},{}]", r.coarse.0, r.coarse.1));
         }
+        // (In its place, after a popularity and a twin, or nulls.)
+        if let Some(l) = r.long {
+            if r.coarse.1 == 0 {
+                out.push_str(if pop { ",null" } else { ",null,null" });
+            }
+            out.push_str(&format!(",{l}"));
+        }
     }
     out.push(']');
+}
+/// kinds.json's refs, the last it says: each as the root has it (js/goblin/kindsroot.js), with
+/// no coarse twin (#1197), and the longest line under each beside them (#1267), if known.
+fn tops_json(kj: &mut String, top: &[Ref]) {
+    if let Some(long) = top.iter().map(|r| r.long.map(|l| l.to_string())).collect::<Option<Vec<_>>>() {
+        kj.push_str(&format!("\"longest\":[{}],", long.join(",")));
+    }
+    kj.push_str("\"refs\":[");
+    for (i, r) in top.iter().enumerate() {
+        if i > 0 {
+            kj.push(',');
+        }
+        ref_json(kj, &Ref { coarse: (0, 0), long: None, ..r.clone() }, true, true);
+    }
+    kj.push_str("]}");
 }
 fn box_of<'a>(boxes: impl Iterator<Item = &'a [f64; 4]>) -> [f64; 4] {
     boxes.fold([180.0, 90.0, -180.0, -90.0], |b, x| [b[0].min(x[0]), b[1].min(x[1]), b[2].max(x[2]), b[3].max(x[3])])
@@ -938,7 +986,8 @@ impl<'a> Piece<'a> {
         let len = bytes.len() as u64;
         let most = list.iter().map(|r| r.most).max().unwrap();
         let pop = list.iter().map(|r| r.pop).max().unwrap();
-        Piece { bytes, r: Ref { bx: box_of(list.iter().map(|r| &r.bx)), at: 0, len, sum, level, big: &[], base, names, most, pop, coarse: (0, 0) } }
+        let long = list.iter().map(|r| r.long).collect::<Option<Vec<_>>>().and_then(|l| l.into_iter().max());
+        Piece { bytes, r: Ref { bx: box_of(list.iter().map(|r| &r.bx)), at: 0, len, sum, level, big: &[], base, names, most, pop, long, coarse: (0, 0) } }
     }
 }
 impl<'r, W: FnMut(&[u8]) -> u64> Tree<'_, 'r, W> {
@@ -1076,6 +1125,7 @@ struct Done {
     coarse: u64,
     most: u32,
     pop: u32,
+    long: u32,
     sum_at: u64,
     sum_len: u32,
     /// Its metadata's frame in metas.tmp (with EDITS), its records, and their newest and oldest
@@ -1273,6 +1323,8 @@ struct Made {
     most: u32,
     /// The most its pois' popularity is ("@pop", #869).
     pop: u32,
+    /// The longest any's line_length() can be, as an area code (#1267).
+    long: u32,
     /// Its records' tags, (key, value, records), of those whose first kind is its own (the
     /// tag index's, #730: tagindex.rs).
     tags: Vec<(String, u32, u32)>,
@@ -1430,6 +1482,7 @@ fn made(list: Vec<Line>, keys: Option<&HashSet<String>>, cap_block: usize, tags:
     let kind = list[0].kind.clone();
     let most = crate::codec::area_code(list.iter().map(|x| x.most).fold(0.0, f64::max));
     let pop = list.iter().map(|x| x.pop).fold(0.0, f64::max) as u32;
+    let long = crate::codec::area_code(list.iter().map(|x| x.long).fold(0.0, f64::max));
     let recs = records_of(&list);
     drop(list);
     let refs: Vec<&Rec> = recs.iter().collect();
@@ -1455,7 +1508,7 @@ fn made(list: Vec<Line>, keys: Option<&HashSet<String>>, cap_block: usize, tags:
         }
         _ => None,
     };
-    Made { kind, bx, big, bytes, coarse, sum, most, pop, tags, meta, count: recs.len() as u32, meta_counts }
+    Made { kind, bx, big, bytes, coarse, sum, most, pop, long, tags, meta, count: recs.len() as u32, meta_counts }
 }
 
 /// A block's records with coarse lines (#1197), for a map zoomed out to read in its place, as
@@ -1929,7 +1982,7 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
                             mf.write_all(frame).unwrap();
                             let mc = &mut *meta_counts;
                             (mc.records, mc.known, mc.exact) = (mc.records + m.meta_counts.records, mc.known + m.meta_counts.known, mc.exact + m.meta_counts.exact);
-                            let d = Done { at, len: m.bytes.len() as u64, coarse: m.coarse.len() as u64, most: m.most, pop: m.pop, sum_at, sum_len: m.sum.len() as u32, meta_at, meta_len: frame.len() as u32, count: m.count, newest, oldest };
+                            let d = Done { at, len: m.bytes.len() as u64, coarse: m.coarse.len() as u64, most: m.most, pop: m.pop, long: m.long, sum_at, sum_len: m.sum.len() as u32, meta_at, meta_len: frame.len() as u32, count: m.count, newest, oldest };
                             meta_at += frame.len() as u64;
                             at += (m.bytes.len() + m.coarse.len()) as u64;
                             sum_at += m.sum.len() as u64;
@@ -2005,7 +2058,7 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
         let twin_ats: Vec<u64> = done[k].iter().map(|d| { let a = at; at += d.coarse; a }).collect();
         let get = |i: usize| {
             let ((bx, big), d) = (&kind.blocks[i], &done[k][i]);
-            Ref { bx: *bx, at: ats[i], len: d.len, sum: summary(d), level: 0, big, base: None, names: None, most: d.most, pop: d.pop, coarse: (twin_ats[i], d.coarse) }
+            Ref { bx: *bx, at: ats[i], len: d.len, sum: summary(d), level: 0, big, base: None, names: None, most: d.most, pop: d.pop, long: Some(d.long), coarse: (twin_ats[i], d.coarse) }
         };
         let mut dirs: Vec<Vec<u8>> = Vec::new();
         let mut dir_at = 0u64;
@@ -2067,7 +2120,7 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
         };
         let full = |r: &CutRow| {
             let ((bx, big), d) = block(r);
-            Ref { bx: *bx, at: r.at, len: d.len, sum: summary(d), level: 0, big, base: Some((0, 0)), names: Some((r.kind, r.kind)), most: d.most, pop: d.pop, coarse: (r.twin, d.coarse) }
+            Ref { bx: *bx, at: r.at, len: d.len, sum: summary(d), level: 0, big, base: Some((0, 0)), names: Some((r.kind, r.kind)), most: d.most, pop: d.pop, long: Some(d.long), coarse: (r.twin, d.coarse) }
         };
         let m = write_cut(dir, env_or("PART_MAX", 8e6) as usize, cut_rows, |r| block(r).0.0, full);
         p.done();
@@ -2110,16 +2163,7 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
         js_json(&mut kj, &Value::Object(cv));
         kj.push(',');
     }
-    kj.push_str("\"refs\":[");
-    for (i, r) in top.iter().enumerate() {
-        if i > 0 {
-            kj.push(',');
-        }
-        // (A top ref that's a block (a kind of one block, a small cut's) without its coarse twin,
-        // #1197: the root's refs say no more than they did, kindsroot.js; it's read whole.)
-        ref_json(&mut kj, &Ref { coarse: (0, 0), ..r.clone() }, true, true);
-    }
-    kj.push_str("]}");
+    tops_json(&mut kj, &top);
     std::fs::write(format!("{dir}/kinds.json"), &kj).unwrap();
     // index.json: as writeIndex writes it (parts named tiles.N.pack: their starts alone).
     let ix = index.as_object_mut().unwrap();
@@ -2384,6 +2428,7 @@ pub fn cut_run(dir: &str) {
             names: None,
             most: e.get(9).and_then(|v| v.as_u64()).unwrap_or(0) as u32,
             pop: e.get(10).and_then(|v| v.as_u64()).unwrap_or(0) as u32,
+            long: e.get(12).and_then(|v| v.as_u64()).map(|l| l as u32),
             // (Its coarse twin, #1197: [at, bytes], where the cut copied it, as the build had it.)
             coarse: e.get(11).and_then(|v| Some((v[0].as_u64()?, v[1].as_u64()?))).unwrap_or((0, 0)),
         });
@@ -2422,16 +2467,8 @@ pub fn cut_run(dir: &str) {
         kj.push_str(",\"tags\":");
         js_json(&mut kj, &Value::Object(m));
     }
-    kj.push_str(",\"refs\":[");
-    for (i, r) in top.iter().enumerate() {
-        if i > 0 {
-            kj.push(',');
-        }
-        // (A top ref that's a block (a kind of one block, a small cut's) without its coarse twin,
-        // #1197: the root's refs say no more than they did, kindsroot.js; it's read whole.)
-        ref_json(&mut kj, &Ref { coarse: (0, 0), ..r.clone() }, true, true);
-    }
-    kj.push_str("]}");
+    kj.push(',');
+    tops_json(&mut kj, &top);
     std::fs::write(format!("{dir}/kinds.json"), &kj).unwrap();
     println!("kindscut: {} kinds, their directories {:.2} MB, kinds.json {:.2} MB", names.len(), part.len() as f64 / 1e6, kj.len() as f64 / 1e6);
 }
@@ -2519,7 +2556,7 @@ mod fold_tests {
 
 #[cfg(test)]
 mod twin_tests {
-    use super::coarse_twin;
+    use super::{coarse_twin, most_length};
     use crate::codec::Rec;
     use crate::geometry::{geometry_length, Geom, Pt};
     fn way(id: i64, pts: Vec<Pt>, j: Option<Vec<(u32, u64)>>) -> Rec {
@@ -2531,6 +2568,22 @@ mod twin_tests {
     // (A river that wiggles within ~10 m of a straight line, 101 points, ~11 km.)
     fn wiggly() -> Vec<Pt> {
         (0..=100).map(|i| [i as f64 * 1e-3, if i % 2 == 0 { 0.0 } else { 1e-4 }]).collect()
+    }
+    #[test]
+    fn a_records_longest_is_no_less_than_the_readers() {
+        // (Steps of 0.1 to 30 m, which its cells make longer or shorter.)
+        for k in 1..60 {
+            let d = k as f64 * 1e-6 + (k % 7) as f64 * 1e-5;
+            let l: Vec<Pt> = (0..200).map(|i| [-80.5 + i as f64 * d, 43.4 + ((i * 7919) % 13) as f64 * d * 0.7]).collect();
+            let cells = |l: &[Pt]| -> Vec<Pt> { l.iter().map(|p| { let c = crate::geometry::cell(p); crate::geometry::from_cell(c.0, c.1) }).collect() };
+            let along = |l: Vec<Pt>| geometry_length(&Geom::LineString(l));
+            let mut r = way(1, l.clone(), None);
+            assert!(most_length(&r) >= along(cells(&l)).max(along(l.clone())), "{k}");
+            r.g = Some(Geom::MultiPolygon(vec![vec![l.clone(), l.clone()], vec![l.clone()]]));
+            assert!(most_length(&r) >= 3.0 * along(cells(&l)), "{k}, round areas");
+            r.g = Some(Geom::Point(l[0]));
+            assert_eq!(most_length(&r), 0.0);
+        }
     }
     #[test]
     fn a_wiggly_line_keeps_its_ends_and_says_its_whole_length() {

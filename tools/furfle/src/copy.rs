@@ -170,7 +170,7 @@ fn pieces_of(whole: &Value) -> Res<(Vec<u8>, Vec<u8>)> {
     let bufs: Vec<Vec<u8>> = refs.par_iter().map(|r| { let (lo, hi) = of(r); pack(json!([r[3], kinds[lo..=hi]]).to_string().as_bytes()) }).collect();
     let mut said = Map::new();
     said.insert("version".into(), whole["version"].clone());
-    for k in ["keys", "covers"] {
+    for k in ["keys", "covers", "longest"] {
         if !whole[k].is_null() {
             said.insert(k.into(), whole[k].clone());
         }

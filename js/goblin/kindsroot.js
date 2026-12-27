@@ -5,7 +5,7 @@
 // them. Packed, kinds.root.bin:
 //   the JSON's length and the JSON (version, keys, file, count, ends: all but parts, refs
 //   and lengths; and big, the few top refs' big refs that have them, by the ref's place
-//   in refs), the parts' starts (how many, the most one is from the one before, then
+//   in refs; and longest, the longest line under each, as an area code: #1267), the parts' starts (how many, the most one is from the one before, then
 //   each's distance from the one before short of that: parts are filled to about
 //   PART_MAX, so these are small), the top
 //   refs (how many, then each: its box's corners in cells of the tile grid (js/goblin/
