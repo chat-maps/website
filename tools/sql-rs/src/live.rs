@@ -361,7 +361,15 @@ pub fn cache_dir() -> Option<PathBuf> {
     let base = set("XDG_CACHE_HOME").or_else(|| set("HOME").or_else(|| set("USERPROFILE")).map(|h| h.join(".cache")))?;
     Some(base.join("furfle"))
 }
-fn make_dir(file: &Path) -> std::io::Result<()> {
+/// Where what's kept for the person is, not a cache's (the prompt's history): XDG's state
+/// folder, ~/.local/state/furfle.
+pub fn state_dir() -> Option<PathBuf> {
+    let set = |k: &str| std::env::var_os(k).filter(|v| !v.is_empty()).map(PathBuf::from);
+    let base = set("XDG_STATE_HOME").or_else(|| set("HOME").or_else(|| set("USERPROFILE")).map(|h| h.join(".local").join("state")))?;
+    Some(base.join("furfle"))
+}
+/// The folder a file goes in, made if it isn't there, only its owner's.
+pub fn make_dir(file: &Path) -> std::io::Result<()> {
     let Some(dir) = file.parent() else { return Ok(()) };
     let mut b = std::fs::DirBuilder::new();
     b.recursive(true);

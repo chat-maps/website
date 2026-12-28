@@ -104,7 +104,8 @@ pub fn run(name: &str, args: impl Iterator<Item = String>) -> Res<()> {
     };
     let mut s = Session { engine: Sql::open(host.clone())?, host, params, format, was: None };
     if prompt {
-        return prompt::run(s, crate::live::cache_dir().filter(|_| keep > 0.0).map(|d| d.join("history")));
+        // (Kept whatever --cache says: it's the person's, not the map data's.)
+        return prompt::run(s, crate::live::state_dir().map(|d| d.join("history")));
     }
     s.ask(&sql, t)
 }
