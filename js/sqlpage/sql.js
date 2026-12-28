@@ -278,7 +278,7 @@ function start() {
   map.on("moveend", () => { if (lit >= 0) light(lit, true); });
   // A row clicked on the map: in a drawer docked to the map (below it on a phone's, beside it
   // on a wide one's), not a popup over what was clicked; its shape kept picked out, and the map
-  // moved if the drawer would cover where it was clicked. Its tags folded, "12 keys", till asked.
+  // moved if the drawer would cover where it was clicked. Its tags shown, foldable: "12 keys ▾".
   // (Made when first wanted: el is defined below.)
   let drawerEl = null;
   function unpick() {
@@ -309,11 +309,10 @@ function start() {
       const keys = Object.keys(o).sort();
       const n = `${keys.length} key${keys.length === 1 ? "" : "s"}`;
       if (!keys.length) return row(el("th", "", c), el("td", "pop-n", "none"));
-      const fold = Object.assign(el("button", "link pop-fold", `${n} ▸`), { type: "button" });
-      fold.setAttribute("aria-expanded", "false");
+      const fold = Object.assign(el("button", "link pop-fold", `${n} ▾`), { type: "button" });
+      fold.setAttribute("aria-expanded", "true");
       row(el("th", "", c), el("td", "pop-n")).lastChild.append(fold);
       const subs = keys.map((key) => row(el("th", "pop-key", key), linked(key, typeof o[key] === "string" ? o[key] : JSON.stringify(o[key])), "pop-sub"));
-      subs.forEach((tr) => (tr.hidden = true));
       fold.addEventListener("click", () => {
         const open = fold.getAttribute("aria-expanded") !== "true";
         fold.setAttribute("aria-expanded", String(open));
