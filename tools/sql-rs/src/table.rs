@@ -559,7 +559,7 @@ impl Engine {
                 found = found.into_iter().map(|rows| rows.into_par_iter().filter(|r| o.has([r.x as f64 / 1e7, r.y as f64 / 1e7])).collect()).collect();
             }
             if to.is_some() && found.len() > 1 {
-                self.bigs_ahead(&found.iter().flatten().filter(|r| r.huge.is_some()).cloned().collect::<Vec<_>>(), Fate::Missed)?;
+                self.huge_ahead(found.iter().flatten(), to.as_ref().unwrap())?;
             }
             for (i, mut rows) in left.into_iter().zip(found) {
                 if let Some(t) = &to {
@@ -577,7 +577,7 @@ impl Engine {
     /// Those of the rows whose shapes meet a place; with no shape, whose points are in it.
     pub fn reaching(&self, rows: Vec<Row>, place: &Place) -> Res<Vec<Row>> {
         use rayon::prelude::*;
-        self.bigs_ahead(&rows, Fate::Missed)?;
+        self.huge_ahead(rows.iter(), place)?;
         let hit = rows.par_iter().map(|r| {
             // (Most by a point of theirs, in it; or by their boxes, no edge of it near.)
             if let (Some(g), None) = (&r.rec().g, &r.huge) {
@@ -593,6 +593,24 @@ impl Engine {
         let rows: Vec<Row> = rows.into_iter().zip(hit).filter(|r| r.1).map(|r| r.0).collect();
         self.used(rows.iter());
         Ok(rows)
+    }
+    /// What tells whether the rows' huge shapes meet a place, read together (tiles.rs), and said in the log.
+    pub fn huge_ahead<'a>(&self, rows: impl Iterator<Item = &'a Row>, place: &Place) -> Res<()> {
+        let rows: Vec<Row> = rows.filter(|r| r.huge.is_some()).cloned().collect();
+        if rows.is_empty() {
+            return Ok(());
+        }
+        let (read, got) = self.data()?.runs_ahead(&rows, place);
+        if !read.is_empty() {
+            let fate = if got.is_ok() { Fate::Missed } else { Fate::Needed };
+            let (mut log, mut said) = (self.log.lock().unwrap(), rustc_hash::FxHashSet::default());
+            for r in &rows {
+                if let Some((at, (n, runs))) = r.huge_at().and_then(|(at, _)| Some((at, *read.get(&at)?))).filter(|b| said.insert(b.0)) {
+                    if runs { log.some_of(at, n, || r.called(), fate) } else { log.shape(at, n, || r.called(), fate) }
+                }
+            }
+        }
+        got
     }
     /// The rows' huge shapes, read together (tiles.rs), and said in the query's log.
     pub fn bigs_ahead(&self, rows: &[Row], fate: Fate) -> Res<()> {
@@ -631,6 +649,17 @@ impl Engine {
     /// Whether a record's shape meets a place; with none, whether its point is in it.
     pub fn reaches(&self, rec: &Rec, huge: Option<&Arc<Vec<Big>>>, at: Pt, place: &Place) -> Res<bool> {
         let left = huge.is_some_and(|h| h.is_empty());
+        if let Some(h) = huge.filter(|_| !left) {
+            // (By its box; or by the runs of it near there.)
+            match rec.b.map_or(Square::Some, |b| place.told(&b)) {
+                Square::All => return Ok(true),
+                Square::None => return Ok(false),
+                Square::Some => {}
+            }
+            if let Some(is) = self.data()?.runs_meet(rec, h, place)? {
+                return Ok(is);
+            }
+        }
         let read = self.apart(rec, huge, usize::MAX)?;
         Ok(match read.as_ref().or(rec.g.as_ref()).or(rec.o.as_ref()).filter(|_| !left) {
             Some(g) => any_of(g).is_some_and(|g| place.meets(&g)),

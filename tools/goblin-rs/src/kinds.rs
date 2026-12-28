@@ -22,7 +22,7 @@
 // block's) or dirBase (a directory piece's), its own if it has them (a kind's top refs:
 // where its blocks and its directory start), else its list's (kinds.json's: 0). Level 0:
 // a block, packed records (big: their huge shapes, [type, id, "g"|"o", start in the tile
-// pack, bytes(, null, its coarse outline's bytes)]: the outline, #905, written right
+// pack, bytes(, its list's end if it's in runs, runs.rs, or null, its coarse outline's bytes)]: the outline, #905, written right
 // after the shape, its bytes on the shape's entry, not an entry of its own (fold_coarse); "c"
 // (start, bytes) where it isn't); else a piece of a directory, a packed JSON list of neighbouring refs a
 // level down. summary: of the records under it, as head columns (js/goblin/columns.js),
@@ -544,6 +544,9 @@ fn split(c: &Ctx, ext: &str, k: usize, out: &mut HashMap<u64, Vec<u8>>, sizes: &
         let b = b.as_array().unwrap();
         let key = (match b[0].as_str() { Some("n") => 0, Some("w") => 1, _ => 2 }, b[1].as_i64().unwrap());
         bigs.entry(key).or_default().push(vec![b[0].clone(), b[1].clone(), b[2].clone(), if b[2].as_str() == Some("c") { b[3].clone() } else { Value::from(crate::themed::big_start(offset, end, &b[3])) }, b[4].clone()]);
+        if let Some(list) = b.get(7) {
+            bigs.get_mut(&key).unwrap().last_mut().unwrap().push(list.clone());
+        }
     }
     for (n, mut r) in all {
         // (Before its huge shapes are taken off: what they say of it.)
@@ -844,7 +847,7 @@ fn merged<'a>(list: &[&Summary<'a>], cap: usize) -> Summary<'a> {
 }
 
 /// A record's huge shapes' entries, each coarse outline's ("c") folded into the entry of the
-/// shape it's listed right after, as its 7th field (its 6th null: kept so readers find the others): a
+/// shape it's listed right after, as its 7th field (its 6th its list's end, if it's in runs, runs.rs, else null): a
 /// by-kind directory lists thousands of them, ~33 bytes of JSON each on their own (#916). And
 /// its 8th where it is, in the outlines' files (#989); in a block's list, from the end of the
 /// outline before (outline_steps): 0, mostly.
@@ -853,7 +856,8 @@ fn fold_coarse(h: Vec<Vec<Value>>) -> Vec<Vec<Value>> {
     for e in h {
         if e[2].as_str() == Some("c") {
             let p = out.last_mut().expect("an outline after its shape");
-            p.extend([Value::Null, e[4].clone(), e[3].clone()]);
+            p.resize(6, Value::Null);
+            p.extend([e[4].clone(), e[3].clone()]);
         } else {
             out.push(e);
         }

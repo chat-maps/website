@@ -130,14 +130,15 @@ pub struct Converted {
     pub meta_counts: crate::meta::Counts,
 }
 
-/// A huge shape of a tile's, as its head lists it: [type, id, kind, at, length, tags, bbox],
-/// `rest` its tags and box (",{…},[…]]"), `at` where its bytes are in the tile's.
+/// A huge shape of a tile's, as its head lists it: [type, id, kind, at, length, tags, bbox], and if
+/// it's in runs (runs.rs), its list's end; `rest` from its tags on (",{…},[…]]"), `at` where its bytes are in the tile's.
 pub struct BigEntry {
     pub t: u8,
     pub id: i64,
     pub kind: &'static str,
     pub at: usize,
     pub len: usize,
+    pub list: usize,
     pub rest: String,
 }
 
@@ -405,7 +406,7 @@ fn fill_places(c: &mut Converted, at: &[usize]) {
     for (from, list) in &c.places {
         let each: Vec<HugeAt> = list.iter().map(|&(i, o)| {
             let b = &c.bigs[i];
-            HugeAt { t: b.t, id: b.id, outline: b.kind == "o", at: at[i] as u64, len: b.len, coarse: o.map(|o| (0, c.bigs[o].len)) }
+            HugeAt { t: b.t, id: b.id, outline: b.kind == "o", at: at[i] as u64, len: b.len, coarse: o.map(|o| (0, c.bigs[o].len)), list: b.list }
         }).collect();
         let b = places_frame(&each);
         c.bytes[c.head + from..][..b.len()].copy_from_slice(&b);
@@ -702,8 +703,11 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4]
             }
         }
         for (kind, g, sq) in parts {
-            let one = Rec { t: r.t, id: r.id, tags: Vec::new(), p: r.p, b: None, tl: 0, pt: None, wz: None, ca: None, cl: None, g: Some(g), o: None, m: None, sq, pa: None, j: None };
-            let b = pack(&encode(&[&one]));
+            let mut one = Rec { t: r.t, id: r.id, tags: Vec::new(), p: r.p, b: None, tl: 0, pt: None, wz: None, ca: None, cl: None, g: Some(g), o: None, m: None, sq, pa: None, j: None };
+            // (In runs if it can be, its rings that are nearly square as any others: runs are of points.)
+            let sq = one.sq.take();
+            let runs = if kind == "c" { None } else { crate::runs::cut(&encode(&[&one])) };
+            let (b, list) = runs.unwrap_or_else(|| { one.sq = sq; (pack(&encode(&[&one])), 0) });
             had_big[i] = true;
             let mut rest = String::from(",");
             let kv: Vec<(&str, &str)> = r.tags.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
@@ -722,6 +726,9 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4]
                 }
                 None => rest.push_str("null"),
             }
+            if list > 0 {
+                rest.push_str(&format!(",{list}"));
+            }
             rest.push(']');
             if kind == "c" {
                 let [x, y] = r.b.map(|b| [(b[0] + b[2]) / 2.0, (b[1] + b[3]) / 2.0]).or(r.p).unwrap_or([0.0, 0.0]);
@@ -730,13 +737,13 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4]
                     group = format!("{group} {}", r.tag("admin_level").unwrap_or(""));
                 }
                 bigs_of.get_mut(&i).unwrap()[0].1 = Some(entries.len());
-                entries.push(BigEntry { t: r.t, id: r.id, kind, at: outlines.bytes.len(), len: b.len(), rest });
+                entries.push(BigEntry { t: r.t, id: r.id, kind, at: outlines.bytes.len(), len: b.len(), list, rest });
                 outlines.order.push((group, crate::kinds::curve(x, y)));
                 outlines.bytes.extend(b);
                 continue;
             }
             bigs_of.entry(i).or_default().push((entries.len(), None));
-            entries.push(BigEntry { t: r.t, id: r.id, kind, at, len: b.len(), rest });
+            entries.push(BigEntry { t: r.t, id: r.id, kind, at, len: b.len(), list, rest });
             at += b.len();
             bigs.push(b);
         }

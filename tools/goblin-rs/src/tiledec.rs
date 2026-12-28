@@ -16,9 +16,9 @@ const PARENTS: u8 = 32;
 /// they're not compressed, so that the build can fill them in once it knows; then how many,
 /// in four. Each: its record's type (+ 4: its outline, not its shape), id (6 bytes), where
 /// it is in the tiles' pack (6), its length (4); where its coarse outline is in the outlines'
-/// (6), and its length (4; 0, none).
+/// (6), and its length (4; 0, none); and its list's end, if it's in runs (runs.rs; 4; 0, it isn't).
 pub const HUGE: u8 = 64;
-pub const PLACE: usize = 27;
+pub const PLACE: usize = 31;
 #[derive(PartialEq)]
 pub struct HugeAt {
     pub t: u8,
@@ -27,6 +27,7 @@ pub struct HugeAt {
     pub at: u64,
     pub len: usize,
     pub coarse: Option<(u64, usize)>,
+    pub list: usize,
 }
 impl HugeAt {
     fn write(&self, out: &mut Vec<u8>) {
@@ -37,6 +38,7 @@ impl HugeAt {
             out.extend_from_slice(&at.to_le_bytes()[..6]);
             out.extend_from_slice(&(len as u32).to_le_bytes());
         }
+        out.extend_from_slice(&(self.list as u32).to_le_bytes());
     }
 }
 /// A block's, after its records.
@@ -54,7 +56,7 @@ pub fn huge_in(raw: &[u8]) -> Option<Vec<HugeAt>> {
     let start = end.checked_sub((num(&raw[end..]) as usize).checked_mul(PLACE)?)?;
     Some(raw[start..end].chunks_exact(PLACE).map(|e| {
         let n = num(&e[23..27]) as usize;
-        HugeAt { t: e[0] & 3, id: num(&e[1..7]) as i64, outline: e[0] & 4 != 0, at: num(&e[7..13]), len: num(&e[13..17]) as usize, coarse: (n > 0).then(|| (num(&e[17..23]), n)) }
+        HugeAt { t: e[0] & 3, id: num(&e[1..7]) as i64, outline: e[0] & 4 != 0, at: num(&e[7..13]), len: num(&e[13..17]) as usize, coarse: (n > 0).then(|| (num(&e[17..23]), n)), list: num(&e[27..31]) as usize }
     }).collect())
 }
 const NODES: u8 = 16;

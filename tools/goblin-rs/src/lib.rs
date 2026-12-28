@@ -69,6 +69,8 @@ mod themes;
 mod tile;
 mod junctions;
 mod tiledec;
+#[allow(dead_code)] // (Its reader: tools/sql-rs's.)
+mod runs;
 pub mod trim;
 
 use archive::Archive;
