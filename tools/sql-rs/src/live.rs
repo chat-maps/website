@@ -61,7 +61,13 @@ impl Live {
         let dir = cache_dir().filter(|_| keep > 0);
         let (live, sure) = l.live_now(dir.as_deref().map(|d| d.join("live.json")));
         l.builds = live.clone();
-        l.cache = dir.map(|d| Cache { file: d.join("sql.db"), limit: keep, live: sure.then_some(live), db: Mutex::new(None) });
+        // (Nothing kept on disk, --cache 0 or no home: what a run reads still kept in memory for
+        // it, and for a prompt's next queries, so a join's lookups don't read the same ranges
+        // again, up to MEMORY.)
+        l.cache = Some(match dir {
+            Some(d) => Cache { file: d.join("sql.db"), limit: keep, live: sure.then_some(live), db: Mutex::new(None) },
+            None => Cache { file: PathBuf::from(IN_MEMORY), limit: MEMORY, live: None, db: Mutex::new(None) },
+        });
         Ok(l)
     }
 
@@ -388,6 +394,10 @@ pub fn make_dir(file: &Path) -> std::io::Result<()> {
 
 /// The cache (tools/sql/cache.mjs, whose file and tables these are). Never why a query fails:
 /// one that can't be read or written is as one with nothing in it.
+/// SQLite's name for a database in memory, not a file: the cache with nothing kept on disk.
+const IN_MEMORY: &str = ":memory:";
+/// The most that cache holds.
+const MEMORY: u64 = 512 << 20;
 struct Cache {
     file: PathBuf,
     limit: u64,
@@ -421,6 +431,9 @@ impl Cache {
         None
     }
     fn remove(&self) {
+        if self.file.as_os_str() == IN_MEMORY {
+            return;
+        }
         for end in ["", "-wal", "-shm"] {
             let mut f = self.file.clone().into_os_string();
             f.push(end);
@@ -428,7 +441,9 @@ impl Cache {
         }
     }
     fn open(&self) -> Sq<Connection> {
-        let _ = make_dir(&self.file);
+        if self.file.as_os_str() != IN_MEMORY {
+            let _ = make_dir(&self.file);
+        }
         match self.opened() {
             Err(rusqlite::Error::SqliteFailure(e, _)) if matches!(e.code, rusqlite::ErrorCode::DatabaseCorrupt | rusqlite::ErrorCode::NotADatabase) => {
                 self.remove();
@@ -661,5 +676,16 @@ mod tests {
         check(&[(0, 20_000), (19_000, 21_000), (20_000, 20_010), (50_000, 50_010)], &|a, b| b <= 20_000 || a >= 50_000);
         drop(c);
         std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn with_nothing_on_disk_what_a_run_reads_is_kept_in_memory() {
+        let c = Cache { file: PathBuf::from(IN_MEMORY), limit: MEMORY, live: None, db: Mutex::new(None) };
+        let bytes: Vec<u8> = (0..5_000u32).map(|i| (i % 251) as u8).collect();
+        c.keep(&[("f".to_string(), 1_000, bytes[1_000..3_000].to_vec(), Some(bytes.len() as u64))]);
+        let got = c.read(&[(0, "f".to_string(), Some((1_500, 2_500))), (1, "f".to_string(), Some((0, 100)))]);
+        assert_eq!(got[0].as_deref(), Some(&bytes[1_500..2_500]));
+        assert!(got[1].is_none(), "what wasn't read isn't there");
+        assert!(!std::path::Path::new(IN_MEMORY).exists(), "no file made");
     }
 }
