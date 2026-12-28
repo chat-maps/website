@@ -21,15 +21,7 @@ Sometimes this results in a brutal amount of data being transferred.
 Things I'm curious to build, to prove out the feasibility of the static file approach:
 
 - city/province/country/continent boundaries API: see [data-places](https://www.github.com/chat-maps/data-places/) and its [demo page](https://chat-maps.github.io/data-places/demo/)
-- place autosuggest/geocoder: see [data-geocoder](https://github.com/chat-maps/data-geocoder/) and its [demo page](https://chat-maps.github.io/data-geocoder/demo/)
-  - cities, provinces, countries
-  - pois like "Matter of Taste"
-  - street addresses like “327 Northlake”
-  - intersections like “king and university”
 - `SELECT * FROM pois WHERE ...`: see https://www.furfle.com/sql
-  - still to do: exposing this as a JS API/CLI tool
-- JavaScript API for querying OSM and doing spatial operations
-  - I explored this a bit, but nailing down the API is quite subjective. A thin wrapper around the SQL lib may be a better approach.
 - router for walking/biking/driving
   - In theory, anything a router can do can be done from the underlying static files. The open question is can you get much faster routing with a precomputed static file without giving up too much flexibility about being able to consult tags to make routing decisions.
 
