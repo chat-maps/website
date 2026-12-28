@@ -28,3 +28,20 @@ test("a collection's parts together; one with no extent a dot at every zoom", ()
   assert.deepEqual(a.geometry.coordinates, [0.0015, 0.0005]);
   assert.equal(b.properties._z, 24);
 });
+
+test("lines that join: no dot for a short one; of short ones alone, one dot till they're seen together", () => {
+  const line = (...xs) => ({ type: "LineString", coordinates: xs.map((x) => [x, 43]) });
+  const long = line(-81, -80.5, -80), bridge = line(-80, -79.9999), siding = line(-80.5, -80.4999), alone = line(-70, -69.9999);
+  const zooms = (...gs) => tinyDots(fc(...gs)).features.filter((d) => d.properties._z > 8).map((d) => d.properties.row);
+  assert.deepEqual(zooms(long, bridge, siding, alone), [3], "at its end, or along it");
+  assert.deepEqual(zooms(bridge, siding, long), [], "whichever's first");
+  // Three in a row, joined by the middle one: the longest's, up to a zoom told by all three.
+  const [a, b, c] = [line(-60, -59.9999), line(-59.9999, -59.9997), line(-59.9997, -59.9996)];
+  const [d, ...more] = tinyDots(fc(a, c, b)).features;
+  assert.deepEqual([d.properties.row, more.length], [2, 0]);
+  assert.ok(Math.abs(d.properties._z - tinyDots(fc(line(-60, -59.9996))).features[0].properties._z) < 1e-6);
+  // Of another colour: a dot, as it's something else.
+  const two = fc(long, bridge);
+  two.features[1].properties._colour = "#0f0";
+  assert.deepEqual(tinyDots(two).features.filter((d) => d.properties._z > 8).map((d) => d.properties.row), [1]);
+});
