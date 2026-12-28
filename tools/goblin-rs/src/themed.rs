@@ -6,7 +6,7 @@
 // its own (js/goblin/codec.js, version 11). Its square and mostly-square rings (a building's,
 // r.sq) are kept as such; the rest are written as they are, on the tile grid (the build put
 // them there). Tiles in quadtree order (#432, js/goblin/tilesbin.js inTileOrder). goblin-15:
-// with BLOCK (bytes, 32 kB unless set; 0, none; #724), a theme of more than two blocks' bytes in blocks along a Hilbert curve, each
+// with BLOCK (bytes, 16 kB unless set; 0, none; #724), a theme of more than two blocks' bytes in blocks along a Hilbert curve, each
 // packed on its own, t.blocks their sizes and boxes: a small box reads the blocks it meets. One of
 // less is one block, and poi's pieces have boxes too, t.pieceBoxes (#1364).
 //   goblin-rs themed SIDECAR_DIR OUTDIR   [JOBS, PART_MAX, ROOT, BLOCK, QRANK]
@@ -1080,10 +1080,10 @@ pub fn run(src: &str, out: &str) {
     let mut rels: Vec<(i64, u64, u32)> = Vec::new();
     // (Every node's and way's, #798: spilled by id beside the packs, relindex.rs.)
     let mut spills = [crate::relindex::Spill::new(&format!("{out}/nodes.tmp"), crate::relindex::NODE_BITS), crate::relindex::Spill::new(&format!("{out}/ways.tmp"), crate::relindex::WAY_BITS)];
-    // (Each tile's box, for its blocks': BLOCK, bytes a block (#724), 32 kB: a small box reads
+    // (Each tile's box, for its blocks': BLOCK, bytes a block (#724), 16 kB: a small box reads
     // about 40% less on Waterloo, for a build 8% bigger; 0, none.)
     let tile_boxes: Vec<[f64; 4]> = index["tiles"].as_array().unwrap().iter().map(|t| std::array::from_fn(|i| t["bbox"][i].as_f64().unwrap())).collect();
-    let block = env_or("BLOCK", 32768.0) as usize;
+    let block = env_or("BLOCK", 16384.0) as usize;
     // (With EDITS, each record's last edit and version, in blocks parallel to the pack's
     // (meta.rs, #1171): to the second for edits within meta::RECENT of the GOB's timestamp.)
     let meta_from = crate::meta::from_index(&index);
