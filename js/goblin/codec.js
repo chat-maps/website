@@ -79,7 +79,7 @@
 
 import { lonFromX, latFromY } from "../gob/mercator.js";
 
-export const CODEC = 11, FORMAT = "goblin-14"; // what goblin-rs themed writes
+export const CODEC = 11, FORMAT = "goblin-15"; // what goblin-rs themed writes
 
 const TYPES = ["n", "w", "r"];
 const GEOMS = ["Point", "LineString", "Polygon", "MultiPoint", "MultiLineString", "MultiPolygon", "GeometryCollection"];

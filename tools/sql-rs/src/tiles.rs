@@ -20,7 +20,8 @@ use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 use std::sync::{Arc, Mutex};
 
 /// The data's format this reads.
-pub const FORMAT: &str = "goblin-14";
+/// The formats read (15: every part of a tile has a box, #1364).
+pub const FORMATS: [&str; 2] = ["goblin-14", "goblin-15"];
 const THEMES: usize = 7;
 const ROUTES: usize = 6;
 
@@ -406,6 +407,7 @@ const RARE: u64 = 2_000_000;
 
 pub struct Data {
     pub host: Arc<dyn Host>,
+    pub format: String,
     dicts: Dicts,
     zoom: u32,
     file: String,
@@ -504,8 +506,8 @@ fn parse<'a, T: Deserialize<'a>>(what: &str, b: &'a [u8]) -> Res<T> {
 impl Data {
     pub fn open(host: Arc<dyn Host>) -> Res<Data> {
         let i: Index = parse("index.json", &host.read("index.json", 0, None)?)?;
-        if i.format != FORMAT {
-            return Err(format!("index.json: format {}: this reads {FORMAT} (newer data than furfle-sql: update it)", i.format));
+        if !FORMATS.contains(&&*i.format) {
+            return Err(format!("index.json: format {}: this reads {} (newer data than furfle-sql: update it)", i.format, FORMATS.join(" and ")));
         }
         let starts = parse(&i.parts.file, &host.read(&i.parts.file, 0, None)?)?;
         let zoom = i.tiles.pieces.zoom;
@@ -519,7 +521,7 @@ impl Data {
         let (kinds, tag_parts, kmeta) = i.kinds.map_or((None, None, None), |k| (k.root, k.tags, k.meta));
         // (A region's cut from before #1263 has none, though its index.json may have the build's meta.)
         let edits = if i.region.as_ref().is_some_and(|r| !r.edits) { lastedit::Edits::new(None, None) } else { lastedit::Edits::new(i.meta, kmeta) };
-        Ok(Data { host, dicts: Dicts::default(), zoom, file: i.tiles.pieces.file, pieces, starts, kinds, columns: i.columns.and_then(|c| c.columns()), in_hand: Default::default(), said: Default::default(), ahead: Default::default(), needs: Default::default(), huge: Default::default(), seen: Default::default(), taken: AtomicU64::new(0), tags: tag_parts, tags_root: Once::default(), region: i.region, themes: i.themes, kind_keys: i.kind_keys, root: Once::default(), lists: Default::default(), asked: Default::default(), ids: [i.nodes, i.ways, i.relations], all: Once::default(), looked: AtomicU64::new(0), whole: Once::default(), outlines: i.outlines, coarse: i.coarse.map(|c| c.metres), source: i.source, built: i.built.unwrap_or_default(), edits })
+        Ok(Data { host, format: i.format, dicts: Dicts::default(), zoom, file: i.tiles.pieces.file, pieces, starts, kinds, columns: i.columns.and_then(|c| c.columns()), in_hand: Default::default(), said: Default::default(), ahead: Default::default(), needs: Default::default(), huge: Default::default(), seen: Default::default(), taken: AtomicU64::new(0), tags: tag_parts, tags_root: Once::default(), region: i.region, themes: i.themes, kind_keys: i.kind_keys, root: Once::default(), lists: Default::default(), asked: Default::default(), ids: [i.nodes, i.ways, i.relations], all: Once::default(), looked: AtomicU64::new(0), whole: Once::default(), outlines: i.outlines, coarse: i.coarse.map(|c| c.metres), source: i.source, built: i.built.unwrap_or_default(), edits })
     }
     /// What its index says of the data: its source, its build, and a region's cut's own, with its box.
     pub fn about(&self) -> (&meta::Source, &meta::Built, Option<&meta::Cut>, Option<[f64; 4]>) {
@@ -1493,7 +1495,9 @@ pub fn tiles_of(b: &[u8]) -> Option<Vec<TileAt>> {
             get();
         }
     }
-    if get() != 3 {
+    // (4: poi's pieces have boxes, #1364.)
+    let version = get();
+    if version != 3 && version != 4 {
         return None;
     }
     let (n, themes) = (get() as usize, get() as usize);
@@ -1528,6 +1532,14 @@ pub fn tiles_of(b: &[u8]) -> Option<Vec<TileAt>> {
         for th in 0..themes {
             if parts[th].is_empty() {
                 parts[th].push(Part { n: chunks[th][i], ..Part::default() });
+            }
+        }
+    }
+    if version > 3 {
+        let mut byte = || { p += 1; b.get(p - 1).map_or_else(|| { short = true; 0 }, |&c| c as u64) };
+        for (i, parts) in parts.iter_mut().enumerate().filter(|(i, _)| pieces[*i] > 0) {
+            for part in &mut parts[0] {
+                part.records = Some(block_box(&boxes[i], [byte(), byte(), byte(), byte()]));
             }
         }
     }
