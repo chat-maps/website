@@ -28,6 +28,7 @@ pub mod mercator;
 #[path = "../../goblin-rs/src/square.rs"]
 mod square;
 mod shares;
+pub mod tempspace;
 #[path = "../../goblin-rs/src/tiledec.rs"]
 pub mod tiledec;
 #[path = "../../goblin-rs/src/meta.rs"]
@@ -111,7 +112,13 @@ fn only_given(sql: &str) -> bool {
 
 impl Sql {
     pub fn open(host: std::sync::Arc<dyn host::Host>) -> Res<Sql> {
-        let db = rusqlite::Connection::open_in_memory().map_err(|e| e.to_string())?;
+        let db = match tempspace::vfs() {
+            Some(v) => rusqlite::Connection::open_in_memory_with_flags_and_vfs(rusqlite::OpenFlags::default(), v),
+            None => rusqlite::Connection::open_in_memory(),
+        }.map_err(|e| e.to_string())?;
+        // (In a page, a file is memory too: but one that's counted.)
+        #[cfg(target_arch = "wasm32")]
+        db.execute_batch("pragma temp_store = file").map_err(|e| e.to_string())?;
         // (For the process's life: SQLite holds it by its address.)
         let engine: &'static table::Engine = Box::leak(Box::new(table::Engine::new(host.clone())));
         table::add(&db, engine)?;
@@ -247,8 +254,10 @@ impl Sql {
         self.asked_as(sql, params, to, more)
     }
     fn asked_as(&self, sql: &str, params: &[(String, Value)], to: &mut dyn Rows, more: bool) -> Res<()> {
+        tempspace::starts(&self.0);
         let said = |e: rusqlite::Error| {
             match e {
+                rusqlite::Error::SqliteFailure(e, _) if e.code == rusqlite::ErrorCode::DiskFull && tempspace::refused().is_some() => format!("too much to hold: this query put aside over {:.1} GB partway. Leave shape and tags out of a with, an order by or a join, and look them up after, by osm", tempspace::refused().unwrap() as f64 / 1e9),
                 rusqlite::Error::SqliteFailure(_, Some(m)) => m,
                 rusqlite::Error::SqlInputError { msg, .. } => msg,
                 e => e.to_string(),
@@ -309,6 +318,8 @@ impl Sql {
                 break;
             }
         }
+        #[cfg(not(target_arch = "wasm32"))]
+        if std::env::var("TEMP_SAY").is_ok() { eprintln!("PEAK {} MB of {}", tempspace::peak() / 1_000_000, 0); }
         Ok(())
     }
 }
