@@ -12,4 +12,4 @@ I've often wondered if other people could use these. A [recent discussion in the
 
 It provides a browser-based API, or an `npx` CLI wrapper.
 
-See the [package page](https://www.npmjs.com/package/@cldellow/places) for more info, or visit [the demo page](https://chat-maps.github.io/data-places/demo/) to get a sense of what's available.
+See the [package page](https://www.npmjs.com/package/@cldellow/places) for more info, or visit [the demo page](https://furflehq.github.io/data-places/demo/) to get a sense of what's available.

@@ -341,7 +341,7 @@
 &lt;p&gt;I&amp;#39;ve often wondered if other people could use these. A &lt;a href=&quot;https://community.openstreetmap.org/t/current-and-future-osm-querying-tools-overpass-and-alternatives-for-public-applications/150989/40&quot;&gt;recent discussion in the OSM forum&lt;/a&gt; gave me the kick in the pants needed to actually package something up.&lt;/p&gt;
 &lt;p&gt;&lt;a href=&quot;https://www.npmjs.com/package/@cldellow/places&quot;&gt;&lt;code&gt;@cldellow/places&lt;/code&gt;&lt;/a&gt; is now available on npm.&lt;/p&gt;
 &lt;p&gt;It provides a browser-based API, or an &lt;code&gt;npx&lt;/code&gt; CLI wrapper.&lt;/p&gt;
-&lt;p&gt;See the &lt;a href=&quot;https://www.npmjs.com/package/@cldellow/places&quot;&gt;package page&lt;/a&gt; for more info, or visit &lt;a href=&quot;https://chat-maps.github.io/data-places/demo/&quot;&gt;the demo page&lt;/a&gt; to get a sense of what&amp;#39;s available.&lt;/p&gt;</content>
+&lt;p&gt;See the &lt;a href=&quot;https://www.npmjs.com/package/@cldellow/places&quot;&gt;package page&lt;/a&gt; for more info, or visit &lt;a href=&quot;https://furflehq.github.io/data-places/demo/&quot;&gt;the demo page&lt;/a&gt; to get a sense of what&amp;#39;s available.&lt;/p&gt;</content>
   </entry>
   <entry>
     <title>Speeding up osmium</title>
@@ -637,7 +637,7 @@ out geom;
 &lt;p&gt;Most importantly: no Circle-Ks, 7-11s or Couche-Tards!&lt;/p&gt;
 &lt;p&gt;A similar issue was present for &lt;a href=&quot;https://wiki.openstreetmap.org/wiki/Tag:amenity%3Dpharmacy&quot;&gt;&lt;code&gt;amenity=pharmacy&lt;/code&gt;&lt;/a&gt; and &lt;a href=&quot;https://wiki.openstreetmap.org/wiki/Tag:shop%3Dchemist&quot;&gt;&lt;code&gt;shop=chemist&lt;/code&gt;&lt;/a&gt;, as well as for &lt;a href=&quot;https://wiki.openstreetmap.org/wiki/Tag:shop%3Dhardware&quot;&gt;&lt;code&gt;shop=hardware&lt;/code&gt;&lt;/a&gt; and &lt;a href=&quot;https://wiki.openstreetmap.org/wiki/Tag:shop%3Ddoityourself&quot;&gt;&lt;code&gt;shop=doityourself&lt;/code&gt;&lt;/a&gt;. The same solution rescued a sea of Walgreens, CVSes, and hardware stores from obscurity.&lt;/p&gt;
 &lt;p&gt;This is the beauty of the OSM model: mappers map what they see, renderers like Chat Maps get to choose how to interpret it.&lt;/p&gt;
-&lt;p&gt;The final results are used in production&amp;#39;s &lt;a href=&quot;https://github.com/chat-maps/website/blob/main/data/brand-lists.json&quot;&gt;brand-lists.json&lt;/a&gt;. You can see them in the interactive table below:&lt;/p&gt;
+&lt;p&gt;The final results are used in production&amp;#39;s &lt;a href=&quot;https://github.com/furflehq/website/blob/main/data/brand-lists.json&quot;&gt;brand-lists.json&lt;/a&gt;. You can see them in the interactive table below:&lt;/p&gt;
 &lt;div id=&quot;brand-lists&quot;&gt;&lt;/div&gt;
 &lt;script type=&quot;module&quot; src=&quot;/blog/brand-lists.js&quot;&gt;&lt;/script&gt;</content>
   </entry>

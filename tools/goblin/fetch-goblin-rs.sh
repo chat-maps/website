@@ -33,7 +33,7 @@ sha256check() { if command -v sha256sum > /dev/null; then sha256sum -c --quiet "
 command -v zstd > /dev/null || build
 
 name=goblin-rs-$tree-$arch.zst
-url=${GOBLIN_RS_BASE:-https://github.com/chat-maps/website/releases/download/goblin-rs-bin}/$name
+url=${GOBLIN_RS_BASE:-https://github.com/furflehq/website/releases/download/goblin-rs-bin}/$name
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 if curl -fsSL --retry 3 -o "$tmp/$name" "$url" && curl -fsSL --retry 3 -o "$tmp/$name.sha256" "$url.sha256" \
