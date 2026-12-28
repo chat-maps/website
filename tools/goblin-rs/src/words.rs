@@ -8,7 +8,11 @@
 // block's features: a block read, its names are checked anyway).
 //   words.json        {"format":"words-4", "docs": N, "chunk": CHUNK, "check": [pages],
 //                     "dict": [[first word, at, bytes, its list's place], …],
-//                     "blocks": [[first feature, at, bytes, first block's start], …]}
+//                     "blocks": [[first feature, at, bytes, first block's start], …],
+//                     "parts": {"post": [each part's bytes], …}}
+// Each .bin below is written in parts of at most PART_MAX (4e6) bytes, words.post.0.bin, …: a
+// server's cache, missing a range, reads its file from the start up to it (#339). An "at" is
+// of the file as if whole.
 //   words.dict.bin    the words in order, in zstd pages of about DICT_PAGE bytes: a line each,
 //                     "word\tfeatures\thead\tbytes" (its list after the one before's)
 //   words.post.bin    each word's features' numbers, ascending, as varints of the gaps: each
@@ -369,11 +373,19 @@ impl Spill {
         }
         let (dict, post, dictn, words) = lists_of(&dir, &tmp)?;
         std::fs::remove_dir_all(&tmp)?;
+        // (Each file in parts, as the name index's tables are: a server's cache, missing a
+        // range, reads its file from the start up to it, #339.)
+        let most = std::env::var("PART_MAX").ok().and_then(|v| v.parse::<f64>().ok()).unwrap_or(4e6) as u64;
+        let mut parts = serde_json::Map::new();
+        for f in ["post", "dict", "check", "blocks"] {
+            parts.insert(f.to_string(), serde_json::json!(in_parts(&format!("{dir}/words.{f}"), most)?));
+        }
         let j = serde_json::json!({
             "format": "words-4", "docs": n, "chunk": CHUNK,
             "check": check_pages.iter().map(|(f, a, n)| serde_json::json!([f, a, n])).collect::<Vec<_>>(),
             "dict": dict.iter().map(|(w, a, n, at)| serde_json::json!([w, a, n, at])).collect::<Vec<_>>(),
             "blocks": pages.iter().map(|(f, a, n, s)| serde_json::json!([f, a, n, s])).collect::<Vec<_>>(),
+            "parts": parts,
         });
         std::fs::write(format!("{dir}/words.json"), j.to_string())?;
         Ok(format!("words: {n} features in {} blocks, {words} words, {:.2} MB of lists, {:.2} MB of words, {:.2} MB of blocks, {checks} to check in {:.2} MB", blocks.len(), post as f64 / 1e6, dictn as f64 / 1e6, bin.len() as f64 / 1e6, check.len() as f64 / 1e6))
@@ -389,6 +401,34 @@ pub fn write(dir: &str, docs: Vec<(Doc, Vec<String>, u8, usize)>) -> std::io::Re
         s.add((*d, ws, *f, *mine))?;
     }
     s.finish()
+}
+
+/// A file (its path, but ".bin") cut into parts of at most `most` bytes (path.0.bin, …: at least
+/// one), and gone: their lengths.
+fn in_parts(path: &str, most: u64) -> std::io::Result<Vec<u64>> {
+    use std::io::Read;
+    let mut f = std::fs::File::open(format!("{path}.bin"))?;
+    let (mut lens, mut buf) = (Vec::new(), vec![0u8; most.max(1) as usize]);
+    loop {
+        let mut n = 0;
+        while n < buf.len() {
+            let got = f.read(&mut buf[n..])?;
+            if got == 0 {
+                break;
+            }
+            n += got;
+        }
+        if n == 0 && !lens.is_empty() {
+            break;
+        }
+        std::fs::write(format!("{path}.{}.bin", lens.len()), &buf[..n])?;
+        lens.push(n as u64);
+        if n < buf.len() {
+            break;
+        }
+    }
+    std::fs::remove_file(format!("{path}.bin"))?;
+    Ok(lens)
 }
 
 /// A list's head (its chunks' first values and lengths: none if it's of one) and body.
@@ -594,7 +634,7 @@ mod tests {
         let said = write(d, docs).unwrap();
         assert!(said.starts_with("words: 4 features in 3 blocks, 3 words"), "{said}");
         let j: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(format!("{d}/words.json")).unwrap()).unwrap();
-        let check = std::fs::read(format!("{d}/words.check.bin")).unwrap();
+        let check = std::fs::read(format!("{d}/words.check.0.bin")).unwrap();
         let c = zstd::bulk::decompress(&check[..j["check"][0][2].as_u64().unwrap() as usize], 1 << 20).unwrap();
         let (mut at, mut got) = (0, Vec::new());
         while at < c.len() {
@@ -603,8 +643,8 @@ mod tests {
         // (Numbers 1 and 3, way 7: from the page's first, 1.)
         assert_eq!(j["check"][0][0], 1);
         assert_eq!(got, [[0, SPLIT as u64 | 1 << 4, 7], [2, SPLIT as u64 | 1 << 4, 7]]);
-        let post = std::fs::read(format!("{d}/words.post.bin")).unwrap();
-        let dict = String::from_utf8(zstd::bulk::decompress(&std::fs::read(format!("{d}/words.dict.bin")).unwrap(), 1 << 20).unwrap()).unwrap();
+        let post = std::fs::read(format!("{d}/words.post.0.bin")).unwrap();
+        let dict = String::from_utf8(zstd::bulk::decompress(&std::fs::read(format!("{d}/words.dict.0.bin")).unwrap(), 1 << 20).unwrap()).unwrap();
         let (mut lists, mut at) = (Vec::new(), 0);
         for l in dict.lines() {
             let f: Vec<&str> = l.split('\t').collect();
