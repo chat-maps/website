@@ -456,13 +456,17 @@ impl Cache {
     fn read(&self, want: &[(usize, String, Option<(u64, u64)>)]) -> Vec<Option<Vec<u8>>> {
         /// A want's bytes from `to` on: n of a range's, from `at` in it.
         struct Piece { want: usize, to: usize, at: usize, n: usize }
+        #[derive(Clone, Copy)]
+        struct Range { id: i64, start: i64, end: i64, used: i64 }
         self.with(|db| {
             let t = now();
             let (mut out, mut used) = (Vec::with_capacity(want.len()), Vec::new());
             {
                 let mut file = db.prepare_cached("select id, size from files where path = ?")?;
-                // (The range before the start that reaches furthest: ranges are as they were asked for, seldom nested.)
-                let mut near = db.prepare_cached("select id, start, len, used from ranges where file = ?1 and start <= ?2 and start + len > ?2 order by start + len desc limit 1")?;
+                let mut kept = db.prepare_cached("select id, start, start + len, used from ranges where file = ? order by start")?;
+                // (A file's ranges, each by its start, and of those up to it the one that reaches furthest: asked for
+                // once, not for each piece. A sort apiece was most of a query's time, with musl.)
+                let mut near: std::collections::HashMap<i64, Vec<(i64, Range)>> = std::collections::HashMap::new();
                 let mut data = db.prepare_cached("select data from bytes where id = ?")?;
                 let mut files = std::collections::HashMap::new();
                 // (Each range: its length, and what's wanted of it.)
@@ -473,11 +477,21 @@ impl Cache {
                     }
                     let Some((id, size)) = files[path] else { out.push(None); continue };
                     let Some((from, to)) = span.map(|(a, b)| (a as i64, b as i64)).or(size.map(|n| (0, n))) else { out.push(None); continue };
+                    if !near.contains_key(&id) {
+                        let mut l: Vec<(i64, Range)> = Vec::new();
+                        let mut rows = kept.query([id])?;
+                        while let Some(r) = rows.next()? {
+                            let r = Range { id: r.get(0)?, start: r.get(1)?, end: r.get(2)?, used: r.get(3)? };
+                            l.push((r.start, l.last().map(|l| l.1).filter(|had| had.end >= r.end).unwrap_or(r)));
+                        }
+                        near.insert(id, l);
+                    }
+                    let near = &near[&id];
                     let (mut at, mut of) = (from, Vec::new());
                     while at < to {
-                        let Some((r, start, len, last)) = near.query_row(params![id, at], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?, r.get::<_, i64>(2)?, r.get::<_, i64>(3)?))).optional()? else { break };
-                        let end = to.min(start + len);
-                        of.push((r, len, last, Piece { want: i, to: (at - from) as usize, at: (at - start) as usize, n: (end - at) as usize }));
+                        let Some(&(_, r)) = near[..near.partition_point(|r| r.0 <= at)].last().filter(|r| r.1.end > at) else { break };
+                        let end = to.min(r.end);
+                        of.push((r, Piece { want: i, to: (at - from) as usize, at: (at - r.start) as usize, n: (end - at) as usize }));
                         at = end;
                     }
                     // (Not all of it kept: none of it's loaded.)
@@ -486,12 +500,12 @@ impl Cache {
                         continue;
                     }
                     out.push(Some(vec![0; (to - from) as usize]));
-                    for (r, len, last, p) in of {
-                        let had = ranges.entry(r).or_insert_with(|| {
-                            if t - last > HOUR {
-                                used.push(r);
+                    for (r, p) in of {
+                        let had = ranges.entry(r.id).or_insert_with(|| {
+                            if t - r.used > HOUR {
+                                used.push(r.id);
                             }
-                            (len, Vec::new())
+                            (r.end - r.start, Vec::new())
                         });
                         had.1.push(p);
                     }
@@ -628,6 +642,12 @@ mod tests {
         let within = |a: u64, b: u64| a == b || b <= 40_000 || a >= 50_000;
         check(&spans, &within);
         assert_eq!(c.read(&[(0, "g".into(), None), (1, "h".into(), None), (2, "h".into(), Some((0, 1)))]), [Some(bytes[..9].to_vec()), None, None]);
+        // (Ranges in ranges, the longest first or in the middle: each place by the one that reaches furthest.)
+        let nested = |a: usize, b: usize| ("n".to_string(), a as u64, bytes[a..b].to_vec(), None);
+        c.keep(&[nested(100, 5_000), nested(200, 300), nested(200, 400), nested(4_000, 6_000), nested(4_500, 4_600), nested(5_999, 7_000), nested(7_001, 8_000)]);
+        for (a, b, kept) in [(100, 7_000, true), (250, 350, true), (350, 4_999, true), (4_550, 6_500, true), (6_999, 7_001, false), (7_001, 8_000, true), (99, 200, false), (7_500, 8_001, false)] {
+            assert!(c.read(&[(0, "n".into(), Some((a, b)))])[0].as_deref() == kept.then(|| &bytes[a as usize..b as usize]), "{a}-{b}");
+        }
         // (A range whose bytes aren't as many as it says: not given, nor what needs some of it.)
         c.with(|db| db.execute("update bytes set data = x'00' where id = (select id from ranges where start = 20000)", [])).unwrap();
         check(&[(0, 20_000), (19_000, 21_000), (20_000, 20_010), (50_000, 50_010)], &|a, b| b <= 20_000 || a >= 50_000);
