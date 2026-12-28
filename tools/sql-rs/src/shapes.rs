@@ -936,6 +936,7 @@ impl Place {
     }
     /// Whether anything in a box may be in it, or touch it.
     pub fn near(&self, b: &[f64; 4]) -> bool {
+        let b = &loose(b);
         if let Some(r) = &self.near {
             return !apart(b, &self.bbox) && r.may(b);
         }
@@ -979,6 +980,7 @@ impl Place {
     }
     /// Whether any shape in a box meets it, or none does: Some, not known by the box.
     pub fn told(&self, b: &[f64; 4]) -> Square {
+        let b = &loose(b);
         if self.near.is_some() {
             return if self.near(b) { Square::Some } else { Square::None };
         }
@@ -1036,6 +1038,12 @@ impl Place {
             None => edges_of(&self.shape),
         })
     }
+}
+/// A box and 1 cm round it: a feature's isn't rounded, and its points, and those of a shape it may
+/// touch, are to 7 places.
+fn loose(b: &[f64; 4]) -> [f64; 4] {
+    const E: f64 = 1e-7;
+    [b[0] - E, b[1] - E, b[2] + E, b[3] + E]
 }
 /// How much of a box is in one place or another.
 fn either(a: Square, b: Square) -> Square {
