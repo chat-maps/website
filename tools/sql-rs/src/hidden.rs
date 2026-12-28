@@ -162,6 +162,20 @@ impl<'a> Query<'a> {
     }
 }
 
+/// What a column written of.name may be of, where it is: each source of its select, then of those round
+/// it, by what it's called there and the table it is (none: a select's), in lower case. None: not sure.
+pub fn in_scope(sql: &str, of: &str, name: &str) -> Option<Vec<(String, String)>> {
+    let q = Query::of(sql)?;
+    let is = |i: usize, s: &str| q.ks.get(i).is_some_and(|k| bare(k) == s.to_lowercase());
+    let i = (0..q.ks.len()).find(|&i| is(i, of) && op(q.ks.get(i + 1), ".") && is(i + 2, name) && !op(i.checked_sub(1).map(|p| &q.ks[p]), "."))?;
+    let (mut out, (mut bracket, mut at)) = (Vec::new(), q.select_of(i));
+    loop {
+        out.extend(q.sources(bracket, at)?.into_iter().filter(|s| !s.name.is_empty()).map(|s| (s.name, s.table)));
+        let Some(b) = bracket else { return Some(out) };
+        (bracket, at) = q.select_of(b);
+    }
+}
+
 /// The tables whose geom is a point, or none; and those of them that within() is handed to.
 const POINTS: &[&str] = &["pois", "names", "addresses", "crossings"];
 const TAKES: &[&str] = &["pois"];
