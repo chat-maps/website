@@ -4,7 +4,7 @@
 // isolated: _headers (tools/build.mjs) says so for the page and its workers.
 // ?names=planet-names-YYYYMMDD: another build's name index (as js/map/core/data.js).
 import { FROM } from "../pages/provenance.js";
-import { toCSV, toGeoJSON, shapeColumn } from "./export.js";
+import { toCSV, toGeoJSON, toSheets, shapeColumn } from "./export.js";
 import { paramsOf, strayParamsOf, valueOf, isViewport, viewportBox, viewportText, viewportOf, viewportShape, linkHashOf } from "./params.js";
 import { chartable, lineChart } from "./chart.js";
 import { layerQueries } from "./ctes.js";
@@ -21,6 +21,7 @@ import { STRIP, SHRUNK, stripIndex } from "./strip.js";
 import { rowsTable } from "./rows.js";
 import { denseZoom } from "./density.js";
 import { LIVE_GOBLIN, LIVE_NAMES } from "../shared/live.js";
+const SHEET = "https://sheets.new"; // (Google's: a new sheet of the reader's own)
 const $ = (id) => document.getElementById(id);
 const BUDGET = 5; // (MB: the budget input's default, sql.html)
 // (The outline of the shape of the row under the pointer, sql.js light.)
@@ -662,6 +663,26 @@ function start() {
     // (Hovering a row picks out its shape on the map.)
     t.addEventListener("mouseover", (e) => { const tr = e.target.closest("tr[data-i]"); light(tr ? Number(tr.dataset.i) : -1); });
     t.addEventListener("mouseleave", () => light(-1));
+    // Copy for Sheets (#1341): all its rows as a table, and a new sheet to paste it into. (The
+    // sheet once it's copied: a page behind another may not. A browser that won't open it then:
+    // the link says where.)
+    const copyForSheets = () => {
+      const a = Object.assign(el("a", "", "Copy for Sheets"), { href: "#", title: "Copies the whole result, links and all, and opens a new Google Sheet to paste it into. It pastes into Excel or LibreOffice, too." });
+      const said = el("span", "copied");
+      a.addEventListener("click", async (e) => {
+        e.preventDefault();
+        said.replaceChildren();
+        try {
+          const { html, text, out } = toSheets(columns, rows, (i, k) => !!mine?.of(i, k));
+          await navigator.clipboard.write([new ClipboardItem({ "text/html": new Blob([html], { type: "text/html" }), "text/plain": new Blob([text], { type: "text/plain" }) })]);
+          said.append(" · Copied: paste it into ", Object.assign(el("a", "", "a new sheet"), { href: SHEET, target: "_blank", rel: "noopener" }), out ? ` (${out.toLocaleString("en")} long value${out > 1 ? "s" : ""} left out: the CSV has them)` : "");
+          window.open(SHEET, "_blank", "noopener");
+        } catch (e) { said.append(` · not copied: ${e.message}`); }
+      });
+      const both = el("span");
+      both.append(a, said);
+      return both;
+    };
     // Downloads: all its rows, as CSV, and as GeoJSON if it has shapes.
     const down = $("downloads");
     down.replaceChildren("· ");
@@ -693,6 +714,7 @@ function start() {
     };
     down.append(save("CSV", "query.csv", "text/csv", () => toCSV(columns, rows)));
     if (shapeColumn(columns, rows) >= 0 || (columns.includes("lon") && columns.includes("lat"))) down.append(" · ", save("GeoJSON", "query.geojson", "application/geo+json", () => JSON.stringify(toGeoJSON(columns, rows))));
+    if (window.ClipboardItem && navigator.clipboard?.write) down.append(" · ", copyForSheets());
     // A chart, where the rows are its shape (chart.js: numbers by numbers, in order).
     const shape = chartable(columns, rows);
     if (!rows.length) down.replaceChildren();
