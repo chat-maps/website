@@ -1464,11 +1464,28 @@ impl Blocker<'_> {
         let bits = self.o.cell_bits;
         let cell_of = |list: &Vec<Line>| list[0].m / 4u64.pow(16 - bits);
         let mut ends: FxHashMap<u64, FxHashSet<(u64, u64)>> = FxHashMap::default();
-        for (c, e) in self.lists.par_iter().map(|(list, _)| (cell_of(list), line_ends(&records_of(list)))).collect::<Vec<_>>() {
+        for (c, e) in self.lists.par_iter().map(|(list, _)| (cell_of(list), line_ends(list.iter().filter_map(|x| crate::recbin::lines(&x.rec))))).collect::<Vec<_>>() {
             ends.entry(c).or_default().extend(e);
         }
         let water = WATER_ENDS.get().unwrap_or(&NO_ENDS);
-        self.lists.into_par_iter().map(|(list, small)| { let e = &ends[&cell_of(&list)]; made(list, small, keys, cap, tags, e, water) }).collect()
+        let edits = Found::of(&self.lists);
+        self.lists.into_par_iter().map(|(list, small)| { let e = &ends[&cell_of(&list)]; made(list, small, keys, cap, tags, e, water, &edits) }).collect()
+    }
+}
+/// A unit's records' last edits (EDITS), by type and id: looked up all at once, so a block of the
+/// edits table is read once a unit, not once for each of the copy's blocks with a record in it
+/// (nearly once a record: a kind's in one place have ids from all over).
+struct Found(Vec<crate::edits::Entry>);
+impl Found {
+    fn of(lists: &[(Vec<Line>, bool)]) -> Found {
+        let (Some(e), Some(_)) = (crate::edits::edits(), META_FROM.get().copied().flatten()) else { return Found(Vec::new()) };
+        let mut keys: Vec<(u8, u64)> = lists.par_iter().flat_map_iter(|(l, _)| l.iter().map(|x| crate::recbin::type_and_id(&x.rec))).collect();
+        keys.par_sort_unstable();
+        keys.dedup();
+        Found(keys.par_chunks(1 << 14).flat_map_iter(|k| e.get_sorted(k).unwrap_or_else(|x| panic!("edits: {x}")).into_iter().flatten()).collect())
+    }
+    fn get(&self, k: &(u8, u64)) -> Option<crate::edits::Entry> {
+        self.0.binary_search_by_key(k, |e| (e.t, e.id)).ok().map(|i| self.0[i])
     }
 }
 /// A block's tags for the tag index: (key, value's hash, records) each. Of its records'
@@ -1527,10 +1544,10 @@ fn records_of(list: &[Line]) -> Vec<Rec> {
     crate::recbin::decode(&bin)
 }
 /// Where its records' lines end (each part's first and last point), as point_key has them.
-fn line_ends(recs: &[Rec]) -> FxHashSet<(u64, u64)> {
+fn line_ends(shapes: impl Iterator<Item = Geom>) -> FxHashSet<(u64, u64)> {
     let mut out = FxHashSet::default();
-    for r in recs {
-        for l in r.g.as_ref().map(twin_lines).unwrap_or_default() {
+    for g in shapes {
+        for l in twin_lines(&g) {
             if let (Some(a), Some(b)) = (l.first(), l.last()) {
                 out.insert(point_key(a));
                 out.insert(point_key(b));
@@ -1549,7 +1566,7 @@ fn twin_lines(g: &Geom) -> Vec<&Vec<crate::geometry::Pt>> {
         _ => Vec::new(),
     }
 }
-fn made(list: Vec<Line>, small: bool, keys: Option<&HashSet<String>>, cap_block: usize, tags: bool, ends: &FxHashSet<(u64, u64)>, water: &crate::lossy::Ends) -> Made {
+fn made(list: Vec<Line>, small: bool, keys: Option<&HashSet<String>>, cap_block: usize, tags: bool, ends: &FxHashSet<(u64, u64)>, water: &crate::lossy::Ends, edits: &Found) -> Made {
     let bx = box_of(list.iter().map(|x| &x.bx));
     let mut big: Vec<Value> = list.iter().flat_map(|x| x.big.iter().cloned()).collect();
     outline_steps(&mut big);
@@ -1577,9 +1594,9 @@ fn made(list: Vec<Line>, small: bool, keys: Option<&HashSet<String>>, cap_block:
     // (Its records' last edits and versions, in their order: a coarse twin's are the same.)
     let mut meta_counts = crate::meta::Counts::default();
     let meta = match (crate::edits::edits(), META_FROM.get().copied().flatten()) {
-        (Some(e), Some(from)) => {
-            let keys: Vec<(u8, u64)> = recs.iter().map(|r| (r.t, r.id as u64)).collect();
-            Some(crate::meta::block(&crate::meta::found(e, &keys), from, &mut meta_counts))
+        (Some(_), Some(from)) => {
+            let found: Vec<Option<crate::edits::Entry>> = recs.iter().map(|r| edits.get(&(r.t, r.id as u64))).collect();
+            Some(crate::meta::block(&found, from, &mut meta_counts))
         }
         _ => None,
     };
@@ -2765,7 +2782,7 @@ mod twin_tests {
     #[test]
     fn a_point_where_a_line_of_another_block_ends_stays() {
         let pts = wiggly();
-        let ends = super::line_ends(&[way(2, vec![[0.05, 0.05], pts[70]], None)]);
+        let ends = super::line_ends(way(2, vec![[0.05, 0.05], pts[70]], None).g.into_iter());
         let l = line(&coarse_twin(&[way(1, pts.clone(), None)], 2.6e-3, &ends, &Default::default()).unwrap()[0]).clone();
         assert!(l.contains(&pts[70]));
         assert!(l.len() < 6, "{} points", l.len());

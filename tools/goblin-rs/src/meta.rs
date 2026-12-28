@@ -6,7 +6,7 @@
 //! A tile's blocks, in its pack's order: poi's pieces, then themes 1 to 6, each one block if it
 //! isn't in blocks (and has records), else its blocks (t.blocks[i]). Its metadata: varint n,
 //! then for each block varints of its frame's bytes, its records, and its newest and oldest
-//! edit's day + 1 (0: none known); then the frames, each zstd (level 19) of each record's:
+//! edit's day + 1 (0: none known); then the frames, each zstd (LEVEL) of each record's:
 //!   varint when: 0 unknown; odd, (seconds after FROM) * 2 + 1, an edit within RECENT of the
 //!   build; even, its day (since 2004-01-01) * 2
 //!   varint version (0: unknown, not in the table)
@@ -26,7 +26,8 @@ pub const EPOCH: i64 = 1_072_915_200;
 
 /// Edits this recent have their second, not just their day: Ontario's 1.1%, for 1% more bytes.
 pub const RECENT: i64 = 30 * 86400;
-const LEVEL: i32 = 19;
+/// (19 was 4% smaller, for a tenth of themed's CPU: a 523 MB sample's 10.00 MB, against 10.37.)
+const LEVEL: i32 = 12;
 
 pub fn put(out: &mut Vec<u8>, mut v: u64) {
     while v >= 0x80 {
@@ -109,7 +110,7 @@ pub fn block_at(level: i32, found: &[Option<Entry>], from: i64, c: &mut Counts) 
             _ => raw.extend_from_slice(&[0, 0]),
         }
     }
-    // (A context per thread, kept: a new one at level 19 each time costs more than the block.)
+    // (A context per thread, kept: a new one each time costs more than the block.)
     thread_local!(static Z: std::cell::RefCell<Option<(i32, zstd::bulk::Compressor<'static>)>> = const { std::cell::RefCell::new(None) });
     let frame = if any { Z.with(|z| {
         let mut z = z.borrow_mut();

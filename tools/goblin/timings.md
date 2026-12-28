@@ -46,7 +46,7 @@ Every step logged 0.0 cores of steal time.
 
 The packs are 2.4 GB smaller without junctions. The by-kind copy is 1.7 GB bigger: its coarse twins went from 569,715 (1.38 GB) to 1,759,351 (3.42 GB), now that areas have them.
 
-themed's parts: simplification logged 16 min 20 s in all (980 s, from 490 s). It now also finds the points two features or more share: 1,984,220,384 of them, in 6.9 GB, which is most of its extra memory. The last edits took 2,620 s of its threads' time, from 1,206 s.
+themed's parts: simplification logged 16 min 20 s in all (980 s, from 490 s). It now also finds the points two features or more share: 1,984,220,384 of them, in 6.9 GB, which is most of its extra memory. Its tiles took 2,620 s to make and write, from 1,206 s (its log's "in the tiles' threads' time", on the line about last edits, is that whole phase's time, not theirs).
 
 kinds' parts:
 
@@ -112,7 +112,7 @@ Every step logged 0.0 cores of steal time.
 
 build's low-zoom tiles' members took 17 s, from 198 s in four passes.
 
-themed's parts: simplification logged 8 min 10 s in all (490 s, from 645 s), 2 s of it finding the GOB's nodes to keep (from 100 s); ways and nodes 45 s (from 46 s). The last edits took 1,206 s of its threads' time, about 2.5 min on 8 threads.
+themed's parts: simplification logged 8 min 10 s in all (490 s, from 645 s), 2 s of it finding the GOB's nodes to keep (from 100 s); ways and nodes 45 s (from 46 s). Its tiles took 1,206 s to make and write (its log's "in the tiles' threads' time", on the line about last edits, is that whole phase's time, not theirs).
 
 kinds' parts:
 
