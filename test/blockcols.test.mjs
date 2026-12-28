@@ -8,7 +8,7 @@ import { blockText } from "../js/goblin/blockcols.js";
 const BLOCKS = JSON.parse(readFileSync(new URL("fixtures/blockcols.json", import.meta.url), "utf8"));
 
 test("a block by columns: the text it was, its odd values too", () => {
-  assert.ok(BLOCKS.filter(([, , b]) => !b.startsWith("00")).length > 8);
+  assert.ok(BLOCKS.filter(([, , b]) => !b.startsWith("00")).length > 7);
   for (const [table, text, block] of BLOCKS) assert.equal(blockText(new Uint8Array(Buffer.from(block, "hex"))), text, table);
 });
 

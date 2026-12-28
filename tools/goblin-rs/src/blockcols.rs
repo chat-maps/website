@@ -43,9 +43,7 @@ fn fields(table: &str) -> &'static [u8] {
         "local" => &[NUMS, TEXT, NAMES, TEXT, TEXT, NUMS, NUMS, TEXT, TEXT, NUMS, NUMS, TOWNS],
         "tiers" => &[NUMS, TEXT, TEXT, TEXT, TEXT, NUMS, NUMS, TEXT, TEXT, NUMS, NUMS, TOWNS],
         "cross" => &[NUMS, TEXT, TEXT, TEXT, FROM_X, FROM_Y, TOWNS],
-        "addrall" => &[NUMS, TEXT, TEXT, TEXT, TEXT, IDS, TEXT, FROM_X, FROM_Y, TOWNS],
-        "addrcell" => &[NUMS, TEXT, TEXT, TEXT, TEXT, IDS, TEXT, NUMS, NUMS, TOWNS],
-        "addrst" => &[NUMS, TEXT, TEXT, TOWNS, NUMBERS],
+        "addresses" => &[NUMS, TEXT, TEXT, TEXT, TEXT, TOWNS, NUMBERS],
         "towns" => &[NUMS, TEXT, TEXT, TEXT, NUMS, NUMS, TEXT, TEXT],
         _ => &[],
     }

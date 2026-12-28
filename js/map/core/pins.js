@@ -92,6 +92,16 @@ const TYPES = new Set(["st", "ave", "rd", "dr", "blvd", "cres", "ct", "pl", "ln"
 // (Not the first word: "St Clair", "Terrace Ave".)
 const withoutType = (key) => ` ${key.trim().split(" ").filter((w, i) => i === 0 || !TYPES.has(w)).join(" ")} `;
 
+const SHORTS = new Set(Object.values(SHORT));
+/** How the names of the streets `street` may be start, plainly: its words up to one that has
+ *  another way to be written ("king st n" → "king", "st clair" → "s"), or that a name may
+ *  lack ("central spur rd" → "central spur"). Its last may be being typed ("king st e"). */
+export function streetStart(street) {
+  const words = plain(street).trim().split(" ");
+  const i = words.findIndex((w, i) => streetKey(w).trim() !== w || SHORTS.has(w) || (i > 0 && TYPES.has(w)));
+  return i < 0 ? words.join(" ") : i ? words.slice(0, i).join(" ") : [...words[0]][0] || "";
+}
+
 const middle = (g) => {
   if (g.type === "Point") return g.coordinates;
   let w = Infinity, s = Infinity, e = -Infinity, n = -Infinity;

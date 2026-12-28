@@ -426,10 +426,11 @@ test("names, addresses and crossings", async () => {
       [`select number from addresses where number = '54-56' and ${BOX}`, [["54-56"]]],
       [`select number from addresses where number in ('54-56', '35') and ${BOX} order by 1`, [["35"], ["35"], ["54-56"]]],
       [`select number from addresses where number like '%-%' and ${BOX}`, [["54-56"]]],
-      ["select osm from addresses where number = '35' and street = 'Dekay Street' order by 1", [["n12"], ["n13"]]],
-      ["select osm from addresses where number = '54-56' and street = 'Queen Street North'", [["n10"]]],
+      [`select osm from addresses where number = '35' and street = 'Dekay Street' and ${BOX} order by 1`, [["n12"], ["n13"]]],
+      [`select osm from addresses where number = '54-56' and street = 'Queen Street North' and ${BOX}`, [["n10"]]],
       ["select round(lon, 4), round(lat, 4) from crossings where a = 'King Street' and b = 'Weber Street'", [[-80.5, 43.41]]],
       ["select count(*) from crossings where b = 'King Street' and a = 'Weber Street'", [[1]]],
     ]) assert.deepEqual((await named.query(q)).rows, want, q);
+    await assert.rejects(named.query("select osm from addresses where number = '35' and street = 'Dekay Street'"), /addresses needs a box/);
   } finally { await named.close(); b.close(); }
 });

@@ -432,6 +432,8 @@ test("addresses, names and crossings: kinds, two things at one address, what's m
       [`select number, street from addresses where street = 'NorthLake Drive' and ${IN}`, [["2", "NorthLake Drive"]]],
       [`select number, street from addresses where street like 'northlake%' and ${IN}`, [["2", "NorthLake Drive"]]],
       [`select count(*) from addresses where street = 'Northlake Drive' and ${IN}`, [[0]]],
+      // (A street's cities and kinds, with it.)
+      [`select number, city, kind from addresses where street = 'Dekay Street' and ${IN} order by osm`, [["35", "Kitchener", "building=house"], ["35", "Kitchener", "entrance=main"]]],
       [`select number from addresses where number like '4%' and ${IN}`, [["404;406"]]],
       [`select number from addresses where (number like '%;%' or number like '%-%') and ${IN} order by 1`, [["404;406"], ["54-56"]]],
       ["select osm from names where alias like '%library%' order by 1", [["n10"], ["n9"]]],
@@ -443,7 +445,7 @@ test("addresses, names and crossings: kinds, two things at one address, what's m
       ["select a, b from crossings where a like 'weber%' and b like 'king%'", [["Weber Street East", "King Street East"]]],
       ["select count(*) from crossings where a like 'weber%' and b like 'albert%'", [[0]]],
     ]) assert.deepEqual((await s.query(q)).rows, want, q);
-    for (const street of ["= 'Northlake Drive'", "like 'northlake%'"]) await assert.rejects(s.query(`select * from addresses where street ${street}`), /a street needs a box/);
+    for (const street of ["= 'Northlake Drive'", "like 'northlake%'"]) await assert.rejects(s.query(`select * from addresses where street ${street}`), /addresses needs a box/);
   } finally { await s.close(); build.close(); }
 });
 

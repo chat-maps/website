@@ -221,8 +221,10 @@ export async function interpret(opts) {
     if (address.place && !where) pinNote = `couldn't find the place “${address.place}”`;
     else {
       if (where && !placesAtStart.length) parsed.area = [address.place];
-      const matches = addressMatches(await findAddress(address.number, where?.bbox || null, address.street), address);
-      if (matches.length === 1) parsed.actions.push({ op: "pin", pin: matches[0] });
+      const found = await findAddress(address.number, where?.bbox || null, address.street);
+      const matches = addressMatches(found || [], address);
+      if (!found) pinNote = `the area is too big to look for ${asked}: zoom in, or add its town after a comma`;
+      else if (matches.length === 1) parsed.actions.push({ op: "pin", pin: matches[0] });
       else if (matches.length) pinChoices = matches;
       else pinNote = `couldn't find ${asked} ${address.place ? `in ${where.name}` : "in the area"}`;
     }

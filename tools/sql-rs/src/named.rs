@@ -32,7 +32,7 @@ impl Which {
     fn needs(self) -> &'static str {
         match self {
             Names => "names needs a name: name = 'Tim Hortons', or name like 'tim hort%' (or the same on alias)",
-            Addresses => "addresses needs a house number (number = '35'), or a box: within(geom, 'Kitchener') or lon and lat ranges",
+            Addresses => "addresses needs a box: within(geom, 'Kitchener') or lon and lat ranges",
             Crossings => "crossings needs a street: a like 'king%' (and b like 'weber%', if you know it)",
         }
     }
@@ -69,8 +69,8 @@ impl Start {
     }
 }
 
-/// A box of more cells reads a number's addresses from the planet's; one with no number, by
-/// cell all the same, if at most CELL_ALL.
+/// The most cells of a box its addresses are read in.
+/// (CELL_MAX: of an index from before its addresses were one table.)
 const CELL_MAX: usize = 64;
 const CELL_ALL: usize = 4096;
 const FIRST: usize = 2; // (blocks: a limit's few rows)
@@ -85,6 +85,8 @@ struct Scan {
     rest: Vec<Entry>,
     first: Option<Start>,
     second: Option<Start>,
+    /// An address's number, lower case: SQLite checks it after, this spares it the rest.
+    number: Option<String>,
     /// A crossing's streets, as read under the other's name.
     swapped: bool,
     places: Vec<Arc<Place>>,
@@ -94,6 +96,9 @@ struct Scan {
 }
 impl Scan {
     fn keeps(&self, w: Which, c: &Chunk, r: &Row) -> bool {
+        if self.number.as_ref().is_some_and(|n| c.get(r, names::NAME).to_lowercase() != *n) {
+            return false;
+        }
         let p = [r.x as f64 / 1e7, r.y as f64 / 1e7];
         if self.bbox.is_some_and(|b| p[0] < b[0] || p[0] > b[2] || p[1] < b[1] || p[1] > b[3]) || !self.places.iter().all(|o| o.has(p)) {
             return false;
@@ -172,17 +177,37 @@ struct Asked {
 fn meet(a: Option<[f64; 4]>, b: [f64; 4]) -> [f64; 4] {
     a.map_or(b, |a| [a[0].max(b[0]), a[1].max(b[1]), a[2].min(b[2]), a[3].min(b[3])])
 }
+/// An area's id as its keys start.
+fn pre(id: &str) -> String {
+    if id.is_empty() { String::new() } else { format!("{id}~") }
+}
+/// The starts of the keys in the cells from one to another that `q`'s places are near.
+fn in_cells(n: &Names, q: &Asked, (x0, y0): (i64, i64), (x1, y1): (i64, i64), key: &str) -> Vec<String> {
+    let few = (x1 - x0 + 1) * (y1 - y0 + 1) <= 4;
+    let mut pieces = Vec::new();
+    for x in x0..=x1 {
+        for y in y0..=y1 {
+            let c = cell_box(x, y);
+            // (A little more than the cell: its rows' points are the map's grid's.)
+            let wide = [c[0] - 1e-5, c[1] - 1e-5, c[2] + 1e-5, c[3] + 1e-5];
+            if !few && !q.places.iter().all(|p| p.near(&wide)) {
+                continue;
+            }
+            pieces.extend(n.areas.iter().filter(|a| c[0] <= a.bbox[2] && c[2] >= a.bbox[0] && c[1] <= a.bbox[3] && c[3] >= a.bbox[1]).map(|a| format!("{}{}/{x}/{y}|{key}", pre(&a.id), names::ZOOM)));
+        }
+    }
+    pieces
+}
 fn plan(n: &Names, w: Which, q: Asked) -> Res<Option<Scan>> {
     let bbox = q.places.iter().fold(q.bbox, |b, p| Some(meet(b, p.bbox)));
     if bbox.is_some_and(|b| !(b[0] <= b[2] && b[1] <= b[3])) {
         return Ok(None);
     }
     let touches = |a: &[f64; 4]| bbox.is_none_or(|b| b[0] <= a[2] && b[2] >= a[0] && b[1] <= a[3] && b[3] >= a[1]);
-    let pre = |id: &str| if id.is_empty() { String::new() } else { format!("{id}~") };
     let areas = |key: &str| n.areas.iter().filter(|a| touches(&a.bbox)).map(|a| format!("{}{key}", pre(&a.id))).collect::<Vec<_>>();
     let start = |c: &Option<(String, bool)>| c.as_ref().map(|(v, like)| Start::new(v, *like, w == Names)).transpose();
     let (first, second) = (start(&q.first), start(&q.second)?);
-    let scan = |table, pieces, first, second, swapped, once: bool| Ok(Some(Scan { table, pieces, at: 0, group: 1, rest: Vec::new(), first, second, swapped, places: q.places.clone(), bbox, once: once.then(HashSet::new) }));
+    let scan = |table, pieces, first, second, swapped, once: bool| Ok(Some(Scan { table, pieces, at: 0, group: 1, rest: Vec::new(), first, second, number: None, swapped, places: q.places.clone(), bbox, once: once.then(HashSet::new) }));
     match w {
         Names => {
             let first = first?;
@@ -203,9 +228,22 @@ fn plan(n: &Names, w: Which, q: Asked) -> Res<Option<Scan>> {
             };
             scan(Table::Cross, pieces, first, second, swapped, false)
         }
+        Addresses if n.has(Table::Addresses) => {
+            // (By street, in each cell of the box; a number, of those.)
+            let b = bbox.ok_or(w.needs())?;
+            let ((x0, y0), (x1, y1)) = (cell_of(b[0], b[3]), cell_of(b[2], b[1]));
+            let of = ((x1 - x0 + 1) * (y1 - y0 + 1)) as usize;
+            if of > CELL_ALL {
+                return Err(format!("addresses: that box is {of} cells, and at most {CELL_ALL} can be read: a smaller one"));
+            }
+            let pieces = in_cells(n, &q, (x0, y0), (x1, y1), second.as_ref().map_or("", |s| &s.key));
+            let number = q.first.as_ref().map(|f| f.0.to_lowercase());
+            Ok(scan(Table::Addresses, pieces, None, second, false, false)?.map(|s| Scan { number, ..s }))
+        }
         Addresses => {
+            // (An older index's, of three tables.)
             // (Its key as the build writes it: lower case, no spaces, not a name's.)
-            let number = q.first.map(|f| f.0.to_lowercase().split_whitespace().collect::<String>()).filter(|n| !n.is_empty());
+            let number = q.first.as_ref().map(|f| f.0.to_lowercase().split_whitespace().collect::<String>()).filter(|n| !n.is_empty());
             let street = second.as_ref().map_or("", |s| &s.key);
             let rest = number.as_ref().map_or(String::new(), |n| format!("{n} {street}"));
             let (mut table, mut key) = (Table::AddrCell, rest.clone());
@@ -217,18 +255,7 @@ fn plan(n: &Names, w: Which, q: Asked) -> Res<Option<Scan>> {
                 let ((x0, y0), (x1, y1)) = (cell_of(b[0], b[3]), cell_of(b[2], b[1]));
                 let of = ((x1 - x0 + 1) * (y1 - y0 + 1)) as usize;
                 if of <= CELL_MAX || (number.is_none() && of <= CELL_ALL) {
-                    let mut pieces = Vec::new();
-                    for x in x0..=x1 {
-                        for y in y0..=y1 {
-                            let c = cell_box(x, y);
-                            // (A little more than the cell: its rows' points are the map's grid's.)
-                            let wide = [c[0] - 1e-5, c[1] - 1e-5, c[2] + 1e-5, c[3] + 1e-5];
-                            if of > 4 && !q.places.iter().all(|p| p.near(&wide)) {
-                                continue;
-                            }
-                            pieces.extend(n.areas.iter().filter(|a| c[0] <= a.bbox[2] && c[2] >= a.bbox[0] && c[1] <= a.bbox[3] && c[3] >= a.bbox[1]).map(|a| format!("{}{}/{x}/{y}|{key}", pre(&a.id), names::ZOOM)));
-                        }
-                    }
+                    let pieces = in_cells(n, &q, (x0, y0), (x1, y1), &key);
                     return scan(table, pieces, None, second, false, true);
                 }
                 if number.is_none() {
@@ -327,7 +354,9 @@ impl crate::vtab::Table for Which {
             Addresses => plan.contains(['a', 'w', 'x', 'X', 'y', 'Y']),
             _ => plan.contains(['a', 'A', 'b', 'B']),
         };
-        ii.estimatedCost = if enough { 100.0 / (1.0 + plan.len() as f64) } else { 1e12 };
+        // (An address's number with no box: only an older index's can be read so.)
+        let far = self == Addresses && !plan.contains(['w', 'x', 'X', 'y', 'Y']);
+        ii.estimatedCost = if enough && far { 1e6 } else if enough { 100.0 / (1.0 + plan.len() as f64) } else { 1e12 };
         ii.idxNum = (self == Addresses && ii.colUsed & 0b10100 != 0) as c_int;
         plan
     }
@@ -371,6 +400,7 @@ impl crate::vtab::Table for Which {
             Names if k.get(r, names::OSM).is_empty() => hash((a, k.get(r, names::KIND), r.x, r.y)),
             Names => hash((k.get(r, names::OSM), r.x, r.y)),
             _ if c.scan.as_ref().is_some_and(|s| s.swapped) => hash((b, a, r.x, r.y)),
+            Addresses => hash((a, b, k.get(r, names::OSM), r.x, r.y)),
             _ => hash((a, b, r.x, r.y)),
         }) as i64
     }

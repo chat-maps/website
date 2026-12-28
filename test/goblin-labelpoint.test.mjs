@@ -7,7 +7,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { zstdCompressSync } from "node:zlib";
-import { openNames } from "../js/goblin/names.js";
+import { openNames, addressesOf } from "../js/goblin/names.js";
 import { goblin } from "./goblin.helper.mjs";
 
 test("goblin names: an L-shaped park's place is in it, not its box's middle (#582)", async () => {
@@ -37,7 +37,7 @@ test("goblin names: an L-shaped park's place is in it, not its box's middle (#58
     const at = (r) => [+r.x / 1e7, +r.y / 1e7];
     assert.ok(park, "the park found");
     assert.ok(inL(at(park)), `the park at ${at(park)}`);
-    const [addr] = (await ix.search("addrall", "5 notch", { area: "" })).rows;
+    const [addr] = (await ix.search("addresses", "")).rows.flatMap((r) => addressesOf(r, ix.cells)).filter((r) => r.number === "5" && r.street.startsWith("Notch"));
     assert.ok(addr, "its address found");
     assert.ok(inL(at(addr)), `its address at ${at(addr)}`);
   } finally {

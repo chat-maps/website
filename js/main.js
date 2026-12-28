@@ -4,7 +4,7 @@ import { neighbourCandidates } from "./shared/boundaries.js";
 import { placement } from "./map/core/adjoin.js";
 import { namesBrands, withBrands, loadBrandLists } from "./map/core/brands.js";
 import { warmUp as warmData, warmLayer, fullShapes, smallFit, NAMES_URL, usingGoblin, takeTraffic, takeReadTime, sessionDownloads, fetchLayer, mapCountries, fetchOutline, describeQuery, progressDetail, layersDetail, findNamed, fromNameIndex, thingsIn, boundariesIn, findAddress, namedFeatures, containersAt, mallAt, adminLevelOf, bytesFor, isLight, readsFor, primeSize, sizeOf } from "./map/core/data.js";
-import { PIN_COLOR, pinsGeoJSON, pinAt, pinName, pinTextIn, addressPrefix, addressMatches, pinNameIn, nameSuggestions, suggestionLines, withAreaPlaces, crossingIn, crossingPins } from "./map/core/pins.js";
+import { PIN_COLOR, pinsGeoJSON, pinAt, pinName, pinTextIn, streetStart, addressPrefix, addressMatches, pinNameIn, nameSuggestions, suggestionLines, withAreaPlaces, crossingIn, crossingPins } from "./map/core/pins.js";
 import { summarize, summaryHTML, hitTest, headingOf } from "./map/core/featureinfo.js";
 import { snapLine, tileClass } from "./map/core/snap.js";
 import { searchPlaces, findPlaces, describePlace, warmPlaces, NEARBY_KM } from "./shared/places.js";
@@ -1939,13 +1939,12 @@ function setupPinSuggest() {
     if (!want?.street) return hide();
     timer = setTimeout(async () => {
       const b = box();
-      // (With the name index, read by the street's first letter, or in a big box its first
-      // few: namesearch.js addressStart.)
-      const key = `${want.number}|${b.join()}${names ? `|${names.addressStart(want.street, b)}` : ""}`;
+      // (With the name index, read by the street's start: what's typed after it reads no more.)
+      const key = `${want.number}|${b.join()}${names ? `|${streetStart(want.street)}` : ""}`;
       if (names && !found.has(key)) {
         const area = areaGeometry();
-        found.set(key, names.addresses(want.number, want.street, { bbox: b, area }).catch((err) => { found.delete(key); logEvent("error", `address suggestions: ${err.message}`); return []; }));
-        found.get(key).then(() => namesRead(`address suggestions for ${want.number} ${names.addressStart(want.street, b) ?? ""}…`));
+        found.set(key, names.addresses(want.number, want.street, { bbox: b, area, typing: true }).then((fs) => fs || []).catch((err) => { found.delete(key); logEvent("error", `address suggestions: ${err.message}`); return []; }));
+        found.get(key).then(() => namesRead(`address suggestions for ${want.number} ${streetStart(want.street)}…`));
       }
       if (!found.has(key)) {
         list.replaceChildren(el("li", { class: "muted" }, `Looking up number ${want.number} in the area…`));
@@ -3235,7 +3234,7 @@ async function onSend() {
       const area = bbox ? null : areaGeometry();
       if (names) {
         const fs = await names.addresses(number, street, { bbox: plainBox(bbox || state.spec.bbox), area });
-        namesRead(`number ${number} on streets starting “${String(street || "").trim()[0] || ""}”: ${fs.length} places`);
+        namesRead(`number ${number} on streets starting “${streetStart(street)}”: ${fs ? `${fs.length} places` : "the area is too big"}`);
         return fs;
       }
       return findAddress(number, bbox || state.spec.bbox, { area });
