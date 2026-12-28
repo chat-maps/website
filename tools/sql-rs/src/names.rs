@@ -76,6 +76,8 @@ fn cmp16(a: &str, b: &str) -> Ordering {
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub enum Table {
     Names,
+    Addresses,
+    // (Before it, till no build has them:)
     AddrAll,
     AddrCell,
     AddrSt,
@@ -85,7 +87,7 @@ pub enum Table {
 use Table::*;
 impl Table {
     pub fn name(self) -> &'static str {
-        match self { Names => "names", AddrAll => "addrall", AddrCell => "addrcell", AddrSt => "addrst", Cross => "cross", Towns => "towns" }
+        match self { Names => "names", Addresses => "addresses", AddrAll => "addrall", AddrCell => "addrcell", AddrSt => "addrst", Cross => "cross", Towns => "towns" }
     }
 }
 
@@ -103,12 +105,14 @@ const X: usize = 9;
 const Y: usize = 10;
 const NUMBERS: usize = 11;
 const NOT: usize = 12;
+const KINDS: usize = 13;
 /// Each field of a row's line after its key, in order (names.js NAME_FIELDS and the rest).
 fn fields(t: Table) -> &'static [usize] {
     match t {
         Names => &[NAME, ALSO, KIND, FLAGS, AREA, ADDR, NOT, X, Y, TOWN, TAGGED, OSM],
         AddrAll | AddrCell => &[NAME, ALSO, ADDR, OSM, KIND, X, Y, TOWN],
         AddrSt => &[ALSO, TOWN, NUMBERS],
+        Addresses => &[ALSO, ADDR, KINDS, TOWN, NUMBERS],
         Cross => &[NAME, ALSO, X, Y, TOWN],
         Towns => &[NAME, NOT, X, Y, ALSO, KIND],
     }
@@ -172,7 +176,7 @@ impl Chunk {
             more.push_str(each.next().unwrap_or(""));
             prev = (k0, more.len());
             pos += more.len() - k0 - keep + 1;
-            let mut all = [(0u32, 0u32); 13];
+            let mut all = [(0u32, 0u32); 14];
             for (&f, v) in fields(t).iter().zip(each) {
                 all[f] = (pos as u32, (pos + v.len()) as u32);
                 pos += v.len() + 1;
@@ -189,14 +193,14 @@ impl Chunk {
             };
             // (An area's start, "0a~": not of the key's own.)
             let own = key.split_once('~').map_or(&key[..], |k| k.1);
-            let (cell, name) = if matches!(t, AddrCell | AddrSt) { own.split_once('|').ok_or_else(bad)? } else { ("", own) };
+            let (cell, name) = if matches!(t, Addresses | AddrCell | AddrSt) { own.split_once('|').ok_or_else(bad)? } else { ("", own) };
             match t {
                 AddrAll | AddrCell => {
                     let (number, street) = name.split_once(' ').unwrap_or((name, ""));
                     said(number, &mut all[NAME]);
                     said(&titled(street), &mut all[ALSO]);
                 }
-                AddrSt => said(&titled(name), &mut all[ALSO]),
+                Addresses | AddrSt => said(&titled(name), &mut all[ALSO]),
                 Cross => {
                     let (a, b) = name.split_once('|').ok_or_else(bad)?;
                     said(&titled(a), &mut all[NAME]);
@@ -207,14 +211,21 @@ impl Chunk {
             let (cx, cy) = if cell.is_empty() { (0, 0) } else { corner(cell).ok_or_else(bad)? };
             let mut row = Row { key: ((base + prev.0) as u32, (base + prev.1) as u32), ..Default::default() };
             row.f.copy_from_slice(&all[..9]);
-            if t == AddrSt {
+            if matches!(t, Addresses | AddrSt) {
                 let mut p = numbers.0;
+                // (Its kinds, \x01 between: one for all its numbers, or each one's.)
+                let (kinds, mut k) = (&text[..all[KINDS].1 as usize], all[KINDS].0);
                 for one in text[numbers.0 as usize..numbers.1 as usize].split(' ').filter(|n| !n.is_empty()) {
                     let end = p + one.len() as u32;
                     let mut parts = one.split(',');
                     let (Some(num), Some(dx), Some(dy)) = (parts.next(), parts.next().and_then(|v| v.parse::<i64>().ok()), parts.next().and_then(|v| v.parse::<i64>().ok())) else { return Err(bad()) };
                     row.f[NAME] = (p, p + num.len() as u32);
                     row.f[OSM] = (end - parts.next().map_or(0, str::len) as u32, end);
+                    if t == Addresses {
+                        let len = kinds.get(k as usize..).ok_or_else(bad)?.find('\x01');
+                        row.f[KIND] = (k, len.map_or(kinds.len() as u32, |n| k + n as u32));
+                        k += len.map_or(0, |n| n as u32 + 1);
+                    }
                     (row.x, row.y) = (e7_x(dx + cx), e7_y(dy + cy));
                     rows.push(row);
                     p = end + 1;
@@ -223,6 +234,10 @@ impl Chunk {
             }
             (row.x, row.y) = (x.map_or(0, |x| e7_x(x + cx)), y.map_or(0, |y| e7_y(y + cy)));
             rows.push(row);
+        }
+        // (A space or a comma in a number, as they're written.)
+        if t == Addresses && text.contains(['\x01', '\x02']) {
+            text = text.replace('\x01', " ").replace('\x02', ",");
         }
         text.push_str(&more);
         Ok(Chunk { text, rows })
@@ -377,7 +392,7 @@ impl Names {
             return Err(format!("the name index: an older build ({}) than this reads", ix.format));
         }
         let mut tables = HashMap::new();
-        for t in [Names, AddrAll, AddrCell, AddrSt, Cross, Towns] {
+        for t in [Names, Addresses, AddrAll, AddrCell, AddrSt, Cross, Towns] {
             if let Some(i) = ix.tables.remove(t.name()) {
                 let mut at = 0;
                 let starts = i.starts.iter().map(|d| { at += d; at }).collect();
@@ -389,6 +404,9 @@ impl Names {
         Ok(Names { host, tables, areas, kinds: ix.kinds, addr_kinds: ix.addrkinds, area_steps: steps, columns: f.format == "names-10", town_width, dicts: Dicts::default(), lists: Default::default(), chunks: Default::default(), towns: Default::default() })
     }
 
+    pub fn has(&self, t: Table) -> bool {
+        self.tables.contains_key(t.name())
+    }
     fn table(&self, t: Table) -> Res<&Listing> {
         self.tables.get(t.name()).ok_or_else(|| format!("this name index has no {} table (an older build?)", t.name()))
     }
@@ -526,6 +544,13 @@ mod tests {
         assert_eq!(osm_of(c.get(a, OSM)), "w59699");
         let c = Chunk::parse("0\t10/279/371|abbey road\t\tz\t35,1,2,w1 37,3,4,".into(), AddrSt).unwrap();
         assert_eq!(c.rows.iter().map(|r| (c.get(r, NAME), c.get(r, ALSO), c.get(r, OSM))).collect::<Vec<_>>(), [("35", "Abbey Road", "w1"), ("37", "Abbey Road", "")]);
+        // (A street's numbers with one kind, and with each its own; a space and a comma in one.)
+        let c = Chunk::parse("0\t10/279/371|abbey road\t\tKitchener\t1a\tz\t7\x01b\x02\x018,1,2,w1 37,3,4,w2\n14\tb\tABB\t\t\x01entrance=main\x011a\t\t1,1,1,n1 2,1,1,n2 3,1,1,w3".into(), Addresses).unwrap();
+        let of = |r: &Row| [NAME, ALSO, ADDR, KIND, OSM, TOWN].map(|f| c.get(r, f).to_string());
+        assert_eq!(c.rows.iter().map(of).collect::<Vec<_>>(), [
+            ["7 b, 8", "Abbey Road", "Kitchener", "1a", "w1", "z"], ["37", "Abbey Road", "Kitchener", "1a", "w2", "z"],
+            ["1", "ABB", "", "", "n1", ""], ["2", "ABB", "", "entrance=main", "n2", ""], ["3", "ABB", "", "1a", "w3", ""],
+        ]);
         assert!(Chunk::parse("9\tx".into(), Names).is_err());
     }
 }

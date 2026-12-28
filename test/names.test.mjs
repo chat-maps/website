@@ -145,7 +145,7 @@ test("names: a place's outline and its point are one place; an address tells pla
   assert.deepEqual(nameSuggestions(await search.like("casa l", { bbox, near }), "casa l").map((c) => c.offer).sort(), ["Casa Loma", "Casa Loma, 1 Austin Terrace"]);
 });
 
-test("names: addresses by number and the street's first letter", async () => {
+test("names: addresses by number and the street's start", async () => {
   const at = async (number, street) => addressMatches(await search.addresses(number, street, { bbox }), { number, street }).map((p) => p.label);
   assert.deepEqual(await at("35", "dekay"), ["35 Dekay Street"]);
   assert.deepEqual(await at("35", "Dekay St"), ["35 Dekay Street"]);
@@ -153,7 +153,21 @@ test("names: addresses by number and the street's first letter", async () => {
   assert.deepEqual(await at("56", "queen street n"), ["56 Queen Street North"]);
   assert.deepEqual(await at("55", "queen street n"), []);
   assert.deepEqual(await at("36", "dekay"), []);
+  // (A box too big to look in.)
+  assert.equal(await search.addresses("35", "dekay", { bbox: [-95.2, 41.7, -74.3, 56.9] }), null);
   assert.equal(cellOf([-80.54, 43.47]), "70/93");
+});
+
+test("names: an address by a later word of its street, once sent; and none typed while there's much to read", async () => {
+  const at = (id, number, street) => ({ t: "n", id, tags: { "addr:housenumber": number, "addr:street": street }, p: [-80.5 + (id % 1000) * 1e-5, 43.45 + Math.floor(id / 1000) * 1e-5] });
+  const names = "ab cd ef gh ij kl mn op qr uv wx yz".split(" ");
+  // (Streets of made-up names: enough of them that all the "rue …" are over TYPED_BYTES.)
+  let seed = 1;
+  const word = () => { let w = ""; for (let i = 0; i < 4; i++) w += names[(seed = (seed * 48271) % 2147483647) % names.length]; return w; };
+  const s = nameSearch("https://x.test/names", { fetch: fileFetch(sidecar([at(1, "35", "Rue de Rivoli"), ...Array.from({ length: 30000 }, (_, i) => at(i + 2, String((seed = (seed * 48271) % 2147483647) % 997), `Rue ${word()} ${word()}`))])) });
+  const found = async (street, typing) => (await s.addresses("35", street, { bbox, typing })).filter((f) => f.properties["addr:street"] === "Rue de Rivoli").length;
+  assert.deepEqual([await found("rivoli"), await found("rue de rivoli")], [1, 1]);
+  assert.deepEqual([await found("rue", true), await found("rue de", true), await found("rivoli", true)], [0, 1, 0]);
 });
 
 test("names: a table in parts, no block split across two", () => {
@@ -262,7 +276,7 @@ const written = (dir, table) => blocksWritten(dir, table).map((b) => b[1]).join(
 test("names: rows written short, read back whole: kinds as numbers, places from their cell, addresses from their key", async () => {
   const index = indexOf(out);
   assert.ok(index.kinds.includes("amenity=cafe") && index.kinds.includes("amenity=library"), "kinds get numbers");
-  const names = written(out, "names"), local = written(out, "local"), addr = written(out, "addrall");
+  const names = written(out, "names"), local = written(out, "local"), addr = written(out, "addresses");
   assert.ok(!names.includes("amenity=cafe") && !names.includes("amenity=library"));
   const [lib] = await search.like("dana p", { bbox, near });
   assert.deepEqual([lib.properties.amenity, lib.geometry.coordinates], ["library", grid(-80.542, 43.4699)]);
@@ -272,11 +286,12 @@ test("names: rows written short, read back whole: kinds as numbers, places from 
   const { likeliest } = await import("../js/goblin/names.js");
   const row = (await likeliest(ix, [`8/${cellOf([-80.542, 43.4699], 8)}`], "dan")).find((r) => r.name === "Dana Porter Library"); // (the tiers table's)
   assert.deepEqual([row.x, row.y, row.kind], [...e7(-80.542, 43.4699).map(String), "amenity=library"]);
-  const dekay = (await ix.search("addrall", "35 dekay", { area: "" })).rows[0], queen = (await ix.search("addrall", "56 queen", { area: "" })).rows[0];
+  const { addressesOf } = await import("../js/goblin/names.js");
+  const on = async (street) => (await ix.search("addresses", "")).rows.filter((r) => r.key.split("|")[1].startsWith(street)).flatMap((r) => addressesOf(r, ix.cells));
+  const [dekay] = await on("dekay"), queen = (await on("queen")).find((r) => r.number.includes("56"));
   assert.deepEqual([dekay.number, dekay.street, dekay.city], ["35", "Dekay Street", "Kitchener"]);
   assert.deepEqual([queen.number, queen.street], ["54-56", "Queen Street North"]); // a range: its number as tagged
-  // (A range's ends and itself, not what's between, #1019.)
-  for (const [q, has] of [["54 queen", true], ["54-56 queen", true], ["55 queen", false]]) assert.equal((await ix.search("addrall", q, { area: "" })).rows.some((r) => r.number === "54-56"), has, q);
+  assert.equal((await on("queen")).filter((r) => r.number === "54-56").length, 1); // (once, not under each of its numbers)
   assert.ok(!addr.includes("Dekay Street") && addr.includes("54-56"));
 });
 
@@ -292,11 +307,13 @@ test("names: kinds' numbers are the same whatever a build has, and a kind with n
     assert.ok(indexOf(a)[list].every((k) => /^[^=\t]+=[^\t]+$/.test(k)), `${list}: key=value (a number has no "=")`);
     assert.ok(!indexOf(a)[list].includes("amenity=quokka_sanctuary"));
   }
-  for (const [table, key] of [["names", "place"], ["addrall", ""]]) {
+  for (const [table, key] of [["names", "place"], ["addresses", ""]]) {
     assert.ok(written(a, table).includes("amenity=quokka_sanctuary") && !written(a, table).includes("amenity=cafe"), table);
     const ix = await openNames("https://x.test/names", { fetch: fileFetch(a) });
-    const rows = key ? (await ix.search(table, key)).rows : (await Promise.all([1, 2, 3, 4].map((n) => ix.search(table, `${n} main`, { area: "" })))).flatMap((r) => r.rows);
-    assert.deepEqual([...new Set(rows.map((r) => r.kind))].sort(), ["amenity=bar", "amenity=cafe", "amenity=quokka_sanctuary"], table);
+    const { rows } = await ix.search(table, key);
+    // (An addresses row's: one for all its numbers, or each one's, a number in addrkinds.)
+    const kinds = rows.flatMap((r) => (key ? [r.kind] : r.kinds.split("\x01").map((k) => (k.includes("=") ? k : ix.index.addrkinds[parseInt(k, 36)]))));
+    assert.deepEqual([...new Set(kinds)].sort(), ["amenity=bar", "amenity=cafe", "amenity=quokka_sanctuary"], table);
   }
 });
 
@@ -449,7 +466,7 @@ const oneArea = sidecar(AREA_RECORDS), twoAreas = sidecar(AREA_RECORDS, { AREAS:
 test("names: built area by area, every key starting with its area's, a part's blocks all of one", async () => {
   const index = indexOf(twoAreas);
   assert.deepEqual(index.areas.map((a) => a.id), ["00", "01"]);
-  for (const t of ["names", "local", "addrcell"]) { // (the tiers' and addrall's for all areas: area "")
+  for (const t of ["names", "local", "addresses"]) { // (the tiers' for all areas: area "")
     const of = new Map();
     for (const [first, text, part] of blocksWritten(twoAreas, t)) {
       assert.match(first, /^0[01]~/);
@@ -459,7 +476,7 @@ test("names: built area by area, every key starting with its area's, a part's bl
     for (const [file, ids] of of) assert.equal(ids.size, 1, `${t} ${file}: ${[...ids]}`);
   }
   const one = indexOf(oneArea);
-  for (const t of ["names", "addrall", "addrcell", "local"]) assert.equal(index.tables[t].rows, one.tables[t].rows, t); // each row in one area
+  for (const t of ["names", "addresses", "local"]) assert.equal(index.tables[t].rows, one.tables[t].rows, t); // each row in one area
 });
 
 test("names: a box across two areas finds what one area does; a box in one reads just it", async () => {

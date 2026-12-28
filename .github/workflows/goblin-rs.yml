@@ -166,23 +166,20 @@ jobs:
           node tools/goblin/roundtrip.mjs out/sc out/themed exact
           node tools/sql-rs/engine.mjs wait || tools/sql-rs/wasm.sh
           node tools/goblin/relations.mjs out/sc out/themed
-      - name: Its name index, and its tables (addrall, addrcell, addrst, towns, tiers), addrcell's addresses addrall's, and no addr table, the towns as said, the tiers' groups as worked out again; in one area and two, small parts and pages; and none without QRANK
+      - name: Its name index, and its tables (addresses, towns, tiers), each address in its cell once, the towns as said, the tiers' groups as worked out again; in one area and two, small parts and pages; and none without QRANK
         run: |
           rs=tools/goblin-rs/target/release/goblin-rs
           export SIDECAR=out/sc # (the boundaries' shapes, #646)
           echo '[{"box":[-180,-90,-80.5,90]},{"box":[-80.5,-90,180,90]}]' > out/areas.json
           $rs names out/themed out/names > out/names.log
           AREAS=out/areas.json $rs names out/themed out/names-all > out/names-all.log
-          (export AREAS=out/areas.json PART_MAX=200000 PAGE=8; ADDR_ALL_CHUNK=1000 $rs names out/themed out/names-all2 > out/names-all2.log)
+          (export AREAS=out/areas.json PART_MAX=200000 PAGE=8; MERGE_CHUNK=1000 $rs names out/themed out/names-all2 > out/names-all2.log)
           tail -12 out/names.log
-          grep -E '^(addrall|addrcell|addrst|towns|tiers):' out/names-all.log
-          for d in names names-all names-all2; do node tools/goblin/sameaddr.mjs out/$d "35 k" "100 u" "1 "; done
+          grep -E '^(addresses|towns|tiers):' out/names-all.log
           for d in names names-all names-all2; do TOWN="35 dekay street=Kitchener" node tools/goblin/sametowns.mjs out/$d; done
           for d in names names-all names-all2; do node tools/goblin/sametiers.mjs out/$d; done
-          test ! -e out/names-all/addrall.tmp
           test ! -e out/names-all/tiers.tmp
-          test -e out/names/addrall.bin
-          for d in names names-all names-all2; do test ! -e out/$d/addr.bin; done
+          test -e out/names/addresses.bin
           (unset QRANK; ! $rs names out/themed out/names-noq 2> out/names-noq.err)
           grep -q QRANK out/names-noq.err
           # (The boundaries' shapes from themed's file, not the sidecar: the same index.)

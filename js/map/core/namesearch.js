@@ -2,8 +2,9 @@
 // features js/map/core/pins.js picks among, as from js/map/core/data.js's queries, but read
 // from a block or two of the index instead of every tile of the area. Each area of the
 // index the map's box touches (js/goblin/names.js areasFor) is searched, side by side.
-import { openNames, nameFeature, addressFeature, cellsOf, likeliest, tierKeys, boxCells, plainStreet, LOCAL_ZOOM, LOCAL_MAX, NAMED_BLOCKS } from "../../goblin/names.js";
-import { norm } from "../../shared/filters.js";
+import { openNames, nameFeature, addressFeature, addressesOf, cellsOf, likeliest, tierKeys, boxCells, plainStreet, LOCAL_ZOOM, LOCAL_MAX, NAMED_BLOCKS } from "../../goblin/names.js";
+import { norm, houseNumbers } from "../../shared/filters.js";
+import { streetStart } from "./pins.js";
 import { inArea } from "../../shared/area.js";
 
 // Whether a feature from the index is in the box and the area, by its point (a square's middle).
@@ -73,7 +74,8 @@ export function nameSearch(base, options) {
     /** Reads ahead the pages for house number `number`, while its street isn't typed yet. */
     async warmAddress(number, { bbox, near } = {}) {
       const n = String(number).toLowerCase(), ix = await open(), cells = addressCells(ix, bbox, near);
-      if (cells) await inAreas(bbox, near, (ix, area) => Promise.all(cells.map((c) => ix.warm("addrcell", `${c}|${n} `, { area, maxPages: 4 }))));
+      if (ix.index.tables.addresses) await inAreas(bbox, near, (ix, area) => Promise.all((cells || []).map((c) => ix.warm("addresses", `${c}|`, { area, maxPages: 4 }))));
+      else if (cells) await inAreas(bbox, near, (ix, area) => Promise.all(cells.map((c) => ix.warm("addrcell", `${c}|${n} `, { area, maxPages: 4 }))));
       else if (ix.index.tables.addrall) await ix.warm("addrall", `${n} `, { area: "", maxPages: 4 });
       else await inAreas(bbox, near, (ix, area) => ix.warm("addr", `${n} `, { area, maxPages: 4 }));
     },
@@ -131,12 +133,30 @@ export function nameSearch(base, options) {
       if (best) { const top = Math.max(...found.map((f) => f.score)); found = found.filter((f) => f.score === top); }
       return found;
     },
-    /** Places numbered `number` on a street starting as `street` does (by its first
-     *  letter: js/map/core/pins.js addressMatches tells the rest), for "pin 35 dekay". */
-    async addresses(number, street, { bbox, area = null }) {
-      const n = String(number).toLowerCase(), start = addressStart(street, bbox);
+    /** Places numbered `number` on a street starting as `street` does (js/map/core/pins.js
+     *  addressMatches tells which), for "pin 35 dekay"; null in a box too big to look in.
+     *  `typing`: none while so little of the street is said that there's much to read ("r",
+     *  "rue" in Paris). */
+    async addresses(number, street, { bbox, area = null, typing = false }) {
+      const n = String(number).toLowerCase(), ix = await open(), cells = addressCells(ix, bbox);
+      if (ix.index.tables.addresses) {
+        if (!cells) return null;
+        const read = async (start) => {
+          if (typing) {
+            const much = await inAreas(bbox, null, (ix, area) => Promise.all(cells.map((c) => ix.plan("addresses", `${c}|${start}`, { area }))));
+            if (much.reduce((sum, p) => sum + p.bytes, 0) > TYPED_BYTES) return [];
+          }
+          const rows = await inAreas(bbox, null, async (ix, id) => (await Promise.all(cells.map((c) => ix.search("addresses", `${c}|${start}`, { area: id, maxBlocks: Infinity })))).flatMap((r) => r.rows));
+          return rows.flatMap((r) => addressesOf(r, ix.cells, (v) => houseNumbers(v).includes(n))).map(addressFeature).filter((f) => within(f, bbox, area));
+        };
+        const start = streetStart(street);
+        if (!start) return [];
+        const found = await read(start);
+        // (None on a street called so: maybe it's a later word of its name, "rivoli".)
+        return found.length || typing || [...start].length === 1 ? found : read([...start][0]);
+      }
+      const start = addressStart(street, bbox);
       if (!start) return [];
-      const ix = await open(), cells = addressCells(ix, bbox);
       // A box's addresses by its cells (addrcell); a bigger one's, the planet's (addrall),
       // with a few letters of the street. (An index without them: each area's, addr.)
       const rows = cells ? await inAreas(bbox, null, async (ix, id) => (await Promise.all(cells.map((c) => ix.search("addrcell", `${c}|${n} ${start}`, { area: id, maxBlocks: NAMED_BLOCKS, partial: true })))).flatMap((r) => r.rows))
@@ -151,7 +171,10 @@ export function nameSearch(base, options) {
 // (a few kB), up to a region's (~250 km across: some hundreds of kB). A bigger box's are the
 // planet's (addrall), once STREET_LETTERS of the street are said: "1 m" is 3.9 MB of them,
 // "1 mai" 92 kB.
-export const ADDR_CELLS = 64, STREET_LETTERS = 3;
+// (Those tables, an older index's. Now one, addresses, by cell and street; a bigger box's aren't
+// looked for.) TYPED_BYTES: the most to read for a suggestion while typing: a big city's streets
+// of a letter (~200 kB), not all its "Rue …" (800 kB of Paris).
+export const ADDR_CELLS = 64, STREET_LETTERS = 3, TYPED_BYTES = 256e3;
 const boxCellsOf = (bbox, near) => boxCells(bbox, near || [(bbox[0] + bbox[2]) / 2, (bbox[1] + bbox[3]) / 2], LOCAL_ZOOM);
 const addressStart = (street, bbox) => {
   const s = [...plainStreet(street || "")];
@@ -160,7 +183,7 @@ const addressStart = (street, bbox) => {
 };
 // A box's cells in the addrcell table, if it has one and the box isn't too big for it.
 const addressCells = (ix, bbox, near) => {
-  if (!ix.index.tables.addrcell || !bbox) return null;
+  if (!(ix.index.tables.addresses || ix.index.tables.addrcell) || !bbox) return null;
   const cells = boxCellsOf(bbox, near);
   return cells.length <= ADDR_CELLS ? cells : null;
 };

@@ -44,9 +44,14 @@ export const ADDR_OSM_FIELDS = ["number", "street", "city", "osm", "x", "y"];
 // And with each a thing's, with its kind (#906: addrkinds, the kinds' list, its numbers base
 // 36 as a name's are; a rarer kind as it is): its id and kind after its city.
 export const ADDR_KIND_FIELDS = ["number", "street", "city", "osm", "kind", "x", "y"];
+/** An addresses row's: a street of a city and town in a map cell, its numbers ("35,120,-40,w1a2b
+ *  37,…", each with its place from the cell's corner: addressesOf) and their kinds. (Its key's
+ *  the cell and the street. The tables with addr… names: an index's before it.) */
+export const STREET_ROW_FIELDS = ["street", "city", "kinds", "town", "numbers"];
 const fieldsOfTable = (table, towns, ids, addrIds, addrKinds) => {
   if (table === "towns") return TOWN_FIELDS;
   if (table === "addrst") return STREET_FIELDS;
+  if (table === "addresses") return STREET_ROW_FIELDS;
   const f = table === "addr" || table === "addrall" || table === "addrcell" ? (addrKinds ? ADDR_KIND_FIELDS : addrIds ? ADDR_OSM_FIELDS : ADDR_FIELDS) : table === "cross" ? CROSS_FIELDS : NAME_FIELDS;
   const withTown = towns ? [...f, "town"] : f;
   return ids && table === "names" ? [...withTown, ...ID_FIELDS] : withTown;
@@ -193,7 +198,7 @@ export function blockRows(text, fields, table, pre, kinds, cells = false) {
       if (r.y) r.y = String(ey(+r.y));
       continue;
     }
-    if (table === "addrst") { r.street ||= keyStreet(key.slice(key.indexOf("|") + 1)); continue; }
+    if (table === "addrst" || table === "addresses") { r.street ||= keyStreet(key.slice(key.indexOf("|") + 1)); continue; }
     if (table === "addrcell" || table === "addr" || table === "addrall") {
       const bar = table === "addrcell" ? key.indexOf("|") : pre.length - 1, sp = key.indexOf(" ", bar);
       r.number ||= key.slice(bar + 1, sp);
@@ -470,6 +475,17 @@ export function nameFeature(r) {
   if (!+r.area) return { type: "Feature", properties, ...where, geometry: { type: "Point", coordinates: [x, y] } };
   const half = Math.sqrt(2 ** +r.area) / 2, dy = half / 110540, dx = half / (111320 * Math.cos((y * Math.PI) / 180));
   return { type: "Feature", properties, ...where, point: [x, y], geometry: { type: "Polygon", coordinates: [[[x - dx, y - dy], [x + dx, y - dy], [x + dx, y + dy], [x - dx, y + dy], [x - dx, y - dy]]] } };
+}
+
+/** An addresses row's addresses, those `fits` takes by their number (all of them, without), each
+ *  as an addrcell row's: its number as tagged, its thing's id, its point. `cells`: the index's. */
+export function addressesOf(r, cells, fits = () => true) {
+  const [cx, cy] = cellCorner(r.key.slice(0, r.key.indexOf("|")), cells), [ex, ey] = E7_OF[+cells], out = [];
+  for (const one of r.numbers.split(" ")) {
+    const [n, dx, dy, osm] = one.split(","), number = n.replace(/\x01/g, " ").replace(/\x02/g, ",");
+    if (fits(number)) out.push({ number, street: r.street, city: r.city, osm, town: r.town, x: String(ex(+dx + cx)), y: String(ey(+dy + cy)) });
+  }
+  return out;
 }
 
 /** An addr row as a feature for js/map/core/pins.js addressMatches. */
