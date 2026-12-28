@@ -11,8 +11,9 @@
 // 4096 of them a side, the basemap's own: ~0.6 m × cos(latitude)): toCell, fromCell.
 //
 // A tile is, in order:
-//   a byte      what's in it: WATER (4), NODES (16), PARENTS (32). (1 was key sets, a
-//               tile's other way to keep its tags, till #786, and 8 parents with a way's
+//   a byte      what's in it: WATER (4), NODES (16), PARENTS (32), HUGE (64: after all
+//               this, where its huge shapes are, for the SQL page: goblin-rs tiledec.rs;
+//               not read here). (1 was key sets, a tile's other way to keep its tags, till #786, and 8 parents with a way's
 //               junctions, till #1282: neither is read.)
 //   strings     every key, value and role, most used first: a count, then each one's
 //               length and UTF-8 bytes. A value that is a whole number written the one

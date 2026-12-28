@@ -12,6 +12,51 @@ use crate::square::{from_eighth, mostly_corners, square_corners, EIGHTH, STEP};
 const OLD: u8 = 1 | 8;
 const WATER: u8 = 4;
 const PARENTS: u8 = 32;
+/// A block with huge shapes (#1361): after its records, where each is. PLACE bytes each, as
+/// they're not compressed, so that the build can fill them in once it knows; then how many,
+/// in four. Each: its record's type (+ 4: its outline, not its shape), id (6 bytes), where
+/// it is in the tiles' pack (6), its length (4); where its coarse outline is in the outlines'
+/// (6), and its length (4; 0, none).
+pub const HUGE: u8 = 64;
+pub const PLACE: usize = 27;
+#[derive(PartialEq)]
+pub struct HugeAt {
+    pub t: u8,
+    pub id: i64,
+    pub outline: bool,
+    pub at: u64,
+    pub len: usize,
+    pub coarse: Option<(u64, usize)>,
+}
+impl HugeAt {
+    fn write(&self, out: &mut Vec<u8>) {
+        let (c, n) = self.coarse.unwrap_or((0, 0));
+        out.push(self.t | (self.outline as u8) << 2);
+        out.extend_from_slice(&self.id.to_le_bytes()[..6]);
+        for (at, len) in [(self.at, self.len), (c, n)] {
+            out.extend_from_slice(&at.to_le_bytes()[..6]);
+            out.extend_from_slice(&(len as u32).to_le_bytes());
+        }
+    }
+}
+/// A block's, after its records.
+pub fn write_huge(list: &[HugeAt], out: &mut Vec<u8>) {
+    list.iter().for_each(|h| h.write(out));
+    out.extend_from_slice(&(list.len() as u32).to_le_bytes());
+}
+/// A block's huge shapes. None: they're not said as they should be.
+pub fn huge_in(raw: &[u8]) -> Option<Vec<HugeAt>> {
+    if raw.first()? & HUGE == 0 {
+        return Some(Vec::new());
+    }
+    let num = |b: &[u8]| b.iter().rev().fold(0u64, |n, &x| n << 8 | x as u64);
+    let end = raw.len().checked_sub(4)?;
+    let start = end.checked_sub((num(&raw[end..]) as usize).checked_mul(PLACE)?)?;
+    Some(raw[start..end].chunks_exact(PLACE).map(|e| {
+        let n = num(&e[23..27]) as usize;
+        HugeAt { t: e[0] & 3, id: num(&e[1..7]) as i64, outline: e[0] & 4 != 0, at: num(&e[7..13]), len: num(&e[13..17]) as usize, coarse: (n > 0).then(|| (num(&e[17..23]), n)) }
+    }).collect())
+}
 const NODES: u8 = 16;
 
 /// A shape, as GeoJSON's types: Point, LineString or MultiPoint (one line), Polygon or

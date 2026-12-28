@@ -408,6 +408,8 @@ const RARE: u64 = 2_000_000;
 pub struct Data {
     pub host: Arc<dyn Host>,
     pub format: String,
+    /// Whether its blocks say where their huge shapes are (goblin-15).
+    placed: bool,
     dicts: Dicts,
     zoom: u32,
     file: String,
@@ -521,7 +523,7 @@ impl Data {
         let (kinds, tag_parts, kmeta) = i.kinds.map_or((None, None, None), |k| (k.root, k.tags, k.meta));
         // (A region's cut from before #1263 has none, though its index.json may have the build's meta.)
         let edits = if i.region.as_ref().is_some_and(|r| !r.edits) { lastedit::Edits::new(None, None) } else { lastedit::Edits::new(i.meta, kmeta) };
-        Ok(Data { host, format: i.format, dicts: Dicts::default(), zoom, file: i.tiles.pieces.file, pieces, starts, kinds, columns: i.columns.and_then(|c| c.columns()), in_hand: Default::default(), said: Default::default(), ahead: Default::default(), needs: Default::default(), huge: Default::default(), seen: Default::default(), taken: AtomicU64::new(0), tags: tag_parts, tags_root: Once::default(), region: i.region, themes: i.themes, kind_keys: i.kind_keys, root: Once::default(), lists: Default::default(), asked: Default::default(), ids: [i.nodes, i.ways, i.relations], all: Once::default(), looked: AtomicU64::new(0), whole: Once::default(), outlines: i.outlines, coarse: i.coarse.map(|c| c.metres), source: i.source, built: i.built.unwrap_or_default(), edits })
+        Ok(Data { host, placed: i.format != "goblin-14", format: i.format, dicts: Dicts::default(), zoom, file: i.tiles.pieces.file, pieces, starts, kinds, columns: i.columns.and_then(|c| c.columns()), in_hand: Default::default(), said: Default::default(), ahead: Default::default(), needs: Default::default(), huge: Default::default(), seen: Default::default(), taken: AtomicU64::new(0), tags: tag_parts, tags_root: Once::default(), region: i.region, themes: i.themes, kind_keys: i.kind_keys, root: Once::default(), lists: Default::default(), asked: Default::default(), ids: [i.nodes, i.ways, i.relations], all: Once::default(), looked: AtomicU64::new(0), whole: Once::default(), outlines: i.outlines, coarse: i.coarse.map(|c| c.metres), source: i.source, built: i.built.unwrap_or_default(), edits })
     }
     /// What its index says of the data: its source, its build, and a region's cut's own, with its box.
     pub fn about(&self) -> (&meta::Source, &meta::Built, Option<&meta::Cut>, Option<[f64; 4]>) {
@@ -813,7 +815,10 @@ impl Data {
                 self.looked_up(parts.into_values().collect())?;
             }
         }
-        // (And the lists of huge shapes of the tiles of those that may be in one.)
+        // (And the lists of huge shapes of the tiles of those that may be in one, if their blocks don't say.)
+        if self.placed {
+            return Ok(());
+        }
         let tiles: BTreeMap<u64, TileAt> = want.iter().filter_map(|&(t, id)| {
             let b = self.in_hand.lock().unwrap().find(t, id)?;
             let Huge::Tile(tile) = &b.huge else { return None };
@@ -830,6 +835,7 @@ impl Data {
         }
         // (Its list of huge shapes: only if it may be in it.)
         let bigs = if !may_be_huge(&one) { Arc::default() } else { match &b.huge {
+            Huge::Tile(_) if self.placed => Arc::new(self.bigs_in(&b.raw)?),
             Huge::Tile(tile) => self.huge_of(std::slice::from_ref(tile))?.remove(0),
             Huge::Listed(l) => Arc::new(bigs_of(l, |t, id| self.left(t, id))),
         } };
@@ -1237,7 +1243,20 @@ impl Data {
             Ok(tiles.iter().zip(needs).map(|(t, need)| if need == 0 { Vec::new() } else { t.wanted(need, area, &points) }).collect())
         }).collect()
     }
-    /// Each tile's huge shapes: by the columns, else its head.
+    /// A block's huge shapes, as it says itself (tiledec.rs HUGE).
+    fn bigs_in(&self, raw: &[u8]) -> Res<Bigs> {
+        let mut out: HashMap<(u8, i64), Vec<Big>> = HashMap::new();
+        for h in tiledec::huge_in(raw).ok_or("a block's huge shapes: not said as they should be")? {
+            let to = out.entry((h.t, h.id)).or_default();
+            // (One a region's cut hasn't: none.)
+            if !self.left(h.t, h.id) {
+                to.push(Big { kind: if h.outline { b'o' } else { b'g' }, at: h.at, len: h.len });
+                to.extend(h.coarse.map(|(at, len)| Big { kind: b'c', at, len }));
+            }
+        }
+        Ok(out.into_iter().map(|(k, v)| (k, Arc::new(v))).collect())
+    }
+    /// Each tile's huge shapes, of a build whose blocks don't say (goblin-14): by the columns, else its head.
     fn huge_of(&self, tiles: &[TileAt]) -> Res<Vec<Arc<Bigs>>> {
         let mut had = self.huge.lock().unwrap();
         let new: Vec<&TileAt> = tiles.iter().filter(|t| t.big > 0 && !had.contains_key(&t.offset)).collect();
@@ -1284,12 +1303,15 @@ impl Data {
     }
     fn parts_read(&self, tiles: &[TileAt], parts: &[Vec<(u64, u64)>]) -> Res<Vec<PartRead>> {
         let each: Vec<(usize, (u64, u64))> = parts.iter().enumerate().flat_map(|(i, w)| w.iter().map(move |&p| (i, p))).collect();
-        let of: Vec<usize> = (0..tiles.len()).filter(|&i| !parts[i].is_empty()).collect();
+        let of: Vec<usize> = (0..tiles.len()).filter(|&i| !parts[i].is_empty() && !self.placed).collect();
         let bigs: HashMap<usize, Arc<Bigs>> = of.iter().copied().zip(self.huge_of(&of.iter().map(|&i| tiles[i].clone()).collect::<Vec<_>>())?).collect();
         let list: Vec<(u64, u64)> = each.iter().map(|e| e.1).collect();
         self.saw(TILES, &list);
         let got = self.unpacked(&list)?;
-        Ok(each.iter().zip(got).map(|(&(i, (at, _)), raw)| (i, bigs[&i].clone(), raw, tiles[i].src_of(at), at)).collect())
+        each.iter().zip(got).map(|(&(i, (at, _)), raw)| {
+            let bigs = if self.placed { Arc::new(self.bigs_in(&raw)?) } else { bigs[&i].clone() };
+            Ok((i, bigs, raw, tiles[i].src_of(at), at))
+        }).collect()
     }
     /// The tiles of an area, if it's one to go through some at a time (scan.rs): a region's cut's,
     /// on disk, and more than a few. (Not by a tag the by-kind copy has all of,
