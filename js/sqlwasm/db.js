@@ -60,7 +60,7 @@ onmessage = async ({ data: m }) => {
     out = { error: String(e?.message || e) };
   }
   const ms = performance.now() - t0;
-  let scans = [];
-  try { scans = engine.asked(); } catch { /* (the engine failed: its error says so) */ }
-  postMessage({ id: m.id, ...out, scans, ms, timing: { indexMs: waited, sqliteMs: ms - waited } });
+  let scans = [], shapes = null;
+  try { scans = engine.asked(); shapes = engine.shapes(); } catch { /* (the engine failed: its error says so) */ }
+  postMessage({ id: m.id, ...out, scans, shapes, ms, timing: { indexMs: waited, sqliteMs: ms - waited } });
 };

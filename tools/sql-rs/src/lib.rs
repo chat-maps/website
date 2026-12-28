@@ -143,6 +143,11 @@ impl Sql {
         self.2.log.lock().unwrap().lines.clone()
     }
 
+    /// The huge shapes the last query read, by what became of them.
+    pub fn shapes(&self) -> log::AllShapes {
+        self.2.log.lock().unwrap().shapes()
+    }
+
     /// The database as it was opened: what a query made (tables, views, triggers) dropped, and
     /// what it attached detached. (The tables of table.rs are eponymous: in no schema.)
     pub fn fresh(&self) -> Res<()> {

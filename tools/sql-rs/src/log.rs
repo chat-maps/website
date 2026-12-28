@@ -17,9 +17,36 @@ pub struct Line {
     pub rows: u64,
     pub times: u64,
 }
+/// What became of a huge shape a query asked for: the later, the more it was good for.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
+pub enum Fate {
+    /// Its read failed: over the budget, say.
+    Needed,
+    /// Read, and didn't match.
+    Missed,
+    Used,
+}
+/// So many of the biggest huge shapes are named.
+const NAMED: usize = 3;
+/// The huge shapes of a fate: how many, their bytes, and the biggest's names and bytes.
+#[derive(serde::Serialize, Default, Debug, PartialEq)]
+pub struct Shapes {
+    pub n: usize,
+    pub bytes: u64,
+    pub top: Vec<(String, u64)>,
+}
+#[derive(serde::Serialize, Debug, PartialEq)]
+pub struct AllShapes {
+    pub needed: Shapes,
+    pub missed: Shapes,
+    pub used: Shapes,
+}
+
 #[derive(Default)]
 pub struct Log {
     pub lines: Vec<Line>,
+    /// The huge shapes asked for, by where they are: bytes, whose, and what became of each.
+    shapes: FxHashMap<u64, (u64, String, Fate)>,
     by: FxHashMap<(&'static str, String, Vec<String>, Vec<String>), usize>,
     /// The line of the read being begun: its cursor's to take.
     now: Option<usize>,
@@ -40,6 +67,27 @@ impl Log {
     }
     pub fn take(&mut self) -> Option<usize> {
         self.now.take()
+    }
+    /// A huge shape asked for. (One two features have is one: whose, the one it was most good for.)
+    pub fn shape(&mut self, at: u64, bytes: u64, name: impl Fn() -> String, fate: Fate) {
+        let had = self.shapes.entry(at).or_insert_with(|| (bytes, name(), fate));
+        if fate > had.2 {
+            *had = (bytes, name(), fate);
+        }
+    }
+    /// One that was good for something, if this query read it.
+    pub fn used(&mut self, at: u64, name: impl Fn() -> String) {
+        if let Some(had) = self.shapes.get_mut(&at).filter(|h| h.2 == Fate::Missed) {
+            (had.1, had.2) = (name(), Fate::Used);
+        }
+    }
+    pub fn shapes(&self) -> AllShapes {
+        let of = |fate| {
+            let mut all: Vec<_> = self.shapes.values().filter(|s| s.2 == fate).collect();
+            all.sort_unstable_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
+            Shapes { n: all.len(), bytes: all.iter().map(|s| s.0).sum(), top: all.iter().take(NAMED).map(|s| (s.1.clone(), s.0)).collect() }
+        };
+        AllShapes { needed: of(Fate::Needed), missed: of(Fate::Missed), used: of(Fate::Used) }
     }
     /// Rows a read of a line's gave.
     pub fn gave(&mut self, line: usize, rows: u64) {
@@ -86,6 +134,20 @@ mod tests {
         assert_eq!(key(&[&["highway", "highway"]]), "highway=*");
         assert_eq!(key(&[&["a=b", "a=b"]]), "a=b");
         assert_eq!(key(&[&["leisure=park"], &["natural=wood"]]), "leisure=park, natural=wood");
+    }
+    #[test]
+    fn huge_shapes_by_what_became_of_them() {
+        let mut l = Log::default();
+        for (at, n, name) in [(1, 10, "a"), (2, 40, "b"), (3, 30, "c"), (4, 20, "d"), (5, 50, "e")] {
+            l.shape(at, n, || name.into(), Fate::Missed);
+        }
+        // (Another feature's too, that matches; one that no read of this query's was of: not said.)
+        l.used(5, || "f".into());
+        l.used(9, || "g".into());
+        l.shape(5, 50, || "e".into(), Fate::Missed);
+        l.shape(7, 70, || "h".into(), Fate::Needed);
+        let said = |n, bytes, top: &[(&str, u64)]| Shapes { n, bytes, top: top.iter().map(|t| (t.0.into(), t.1)).collect() };
+        assert_eq!(l.shapes(), AllShapes { needed: said(1, 70, &[("h", 70)]), missed: said(4, 100, &[("b", 40), ("c", 30), ("d", 20)]), used: said(1, 50, &[("f", 50)]) });
     }
     #[test]
     fn the_same_asked_again_is_one_line_and_too_many_are_one() {

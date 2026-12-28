@@ -107,7 +107,14 @@ pub unsafe extern "C" fn query(p: *mut u8) -> *mut u8 {
 /// What the last query asked of each table, to be freed: JSON, log.rs's lines.
 #[no_mangle]
 pub extern "C" fn asked() -> *mut u8 {
-    let out = SQL.with_borrow(|s| serde_json::to_vec(&s.as_ref().map_or(Vec::new(), Sql::asked)).unwrap_or_default());
+    json(SQL.with_borrow(|s| serde_json::to_vec(&s.as_ref().map_or(Vec::new(), Sql::asked)).unwrap_or_default()))
+}
+/// The huge shapes it read, by what became of them, to be freed: JSON, log.rs's AllShapes, or null.
+#[no_mangle]
+pub extern "C" fn shapes() -> *mut u8 {
+    json(SQL.with_borrow(|s| serde_json::to_vec(&s.as_ref().map(Sql::shapes)).unwrap_or_default()))
+}
+fn json(out: Vec<u8>) -> *mut u8 {
     let to = alloc(out.len());
     // SAFETY: alloc's, of that length.
     unsafe { std::ptr::copy_nonoverlapping(out.as_ptr(), to.add(4), out.len()) };

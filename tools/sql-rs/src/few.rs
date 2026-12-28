@@ -172,7 +172,7 @@ impl Few {
                 // (Their shapes, to say: of those that may have more than the first that's sure.)
                 let least = self.rated.iter().rev().find(|r| r.sure).map_or(unread, |r| r.most.max(unread));
                 let ask: Vec<usize> = (0..self.rated.len()).rev().take_while(|&i| self.rated[i].most >= least).filter(|&i| !self.rated[i].sure).collect();
-                d.bigs_ahead(&ask.iter().map(|&i| self.rated[i].row.clone()).collect::<Vec<_>>())?;
+                e.bigs_ahead(&ask.iter().map(|&i| self.rated[i].row.clone()).collect::<Vec<_>>(), crate::log::Fate::Used)?;
                 for i in ask {
                     let row = &self.rated[i].row;
                     self.rated[i].most = or_least(e.most_of(by.unwrap(), row)?);

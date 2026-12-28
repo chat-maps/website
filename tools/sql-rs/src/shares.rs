@@ -158,9 +158,10 @@ impl Engine {
             let area = Area { bbox: Area::round(place.bbox), outline: Some(Arc::new(place)), ring: true };
             ix.rows = self.data()?.query_each(&each.iter().map(|t| &t[..]).collect::<Vec<_>>(), area, ANYWHERE, &None)?;
             let huge: Vec<Row> = ix.rows.iter().flatten().filter(|r| r.huge.is_some()).cloned().collect();
-            self.data()?.bigs_ahead(&huge)?;
+            self.bigs_ahead(&huge, crate::log::Fate::Missed)?;
             for (e, rows) in ix.rows.iter().enumerate() {
                 let has = rows.par_iter().map(|r| Ok(self.shared_cells(r)?.unwrap_or_default().into_iter().filter(|c| nodes.contains(c)).collect())).collect::<Res<Vec<Vec<Cell>>>>()?;
+                self.used(rows.iter().zip(&has).filter(|r| !r.1.is_empty()).map(|r| r.0));
                 for (i, cells) in has.into_iter().enumerate() {
                     for c in cells {
                         ix.by.entry(c).or_default().push((e as u32, i as u32));
