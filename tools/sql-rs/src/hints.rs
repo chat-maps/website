@@ -2,7 +2,7 @@
 //! What to write instead, of an error or of a query that found nothing: the nearest name to one
 //! that's no table's, column's, function's, key's or value's (#1213, #1214).
 use crate::tagsql::{self, is_name, is_word, tokens, unquote, Token, K};
-use crate::Sql;
+use crate::{hidden, Sql};
 
 /// The functions here beside SQLite's own, how each is called, and what it gives.
 pub const FUNCTIONS: &[(&str, &str, &str)] = &[
@@ -74,6 +74,20 @@ pub fn no_table(t: &str) -> String {
         None => format!("The tables are {} and {}", TABLES[..TABLES.len() - 1].join(", "), TABLES[TABLES.len() - 1]),
     }
 }
+/// What's to be said of a column of something that's not there: others.shape, where there's other.
+fn no_source(table: &str, name: &str, all: &[(String, String)]) -> String {
+    let mut names: Vec<&str> = all.iter().map(|s| &*s.0).collect();
+    names.dedup();
+    let said = format!("No table here is called {table}");
+    // (Its own name, where it has another: pois.osm, from pois p.)
+    let (mut own, table) = (all.iter().filter(|s| s.1 == table.to_lowercase()), table);
+    let near = own.next().filter(|_| own.next().is_none()).map(|s| &*s.0).or_else(|| nearest(table, names.iter().copied()));
+    match (near, &names[..]) {
+        (Some(n), _) | (_, &[n]) => format!("{said}. Did you mean {n}.{name}?"),
+        (_, []) => said,
+        (_, [some @ .., last]) => format!("{said}: there's {} and {last}", some.join(", ")),
+    }
+}
 /// An OSM id as pois' osm says it, of one written another way.
 fn as_osm(s: &str) -> Option<String> {
     let l = s.trim().to_lowercase();
@@ -119,12 +133,15 @@ impl Sql {
     }
     /// The columns of the tables a query names.
     fn columns(&self, ks: &[Token]) -> Vec<String> {
-        TABLES.iter().filter(|t| is_named(ks, t)).flat_map(|t| self.names_of(&format!("select name from pragma_table_xinfo('{t}') where hidden = 0 or name = 'shared_nodes'"))).collect()
+        TABLES.iter().filter(|t| is_named(ks, t)).flat_map(|t| self.columns_of(t)).collect()
+    }
+    fn columns_of(&self, t: &str) -> Vec<String> {
+        self.names_of(&format!("select name from pragma_table_xinfo('{t}') where hidden = 0 or name = 'shared_nodes'"))
     }
 
     /// Every table's.
     pub fn column_names(&self) -> Vec<String> {
-        TABLES.iter().flat_map(|t| self.names_of(&format!("select name from pragma_table_xinfo('{t}') where hidden = 0 or name = 'shared_nodes'"))).collect()
+        TABLES.iter().flat_map(|t| self.columns_of(t)).collect()
     }
 
     /// An error, and what to write instead, if that's likely plain.
@@ -136,6 +153,11 @@ impl Sql {
     }
     fn instead(&self, sql: &str, e: &str) -> Option<String> {
         let mean = |s: &str| format!("Did you mean {s}?");
+        if e.starts_with("over budget") {
+            // (It was a read of anywhere: which that shape's are.)
+            self.asked().last().filter(|l| l.table == "pois" && l.places.is_empty() && l.crossing.is_empty())?;
+            return hidden::shapes_round_a_point(sql).map(|(point, shape)| format!("Or, for the shapes a point is in, write intersects({shape}, {point}), not within({point}, {shape})"));
+        }
         let ks = tokens(sql);
         if let Some(col) = e.strip_prefix("no such column: ") {
             // (What it's of, p. or "p".: kept, before what's to be written.)
@@ -145,7 +167,25 @@ impl Sql {
                 return None;
             }
             let tag = |k: &str| format!("{of}tags->>'{}'", k.replace('\'', "''"));
-            let cols = self.columns(&ks);
+            let mut cols = self.columns(&ks);
+            let table = of.trim_end_matches('.');
+            if let Some(all) = Some(table).filter(|t| !t.is_empty()).and_then(|t| hidden::in_scope(sql, t, name)) {
+                let Some((_, own)) = all.iter().find(|s| s.0 == table.to_lowercase()) else {
+                    return Some(no_source(table, name, &all));
+                };
+                if TABLES.contains(&&**own) {
+                    cols = self.columns_of(own);
+                }
+                // (Another's here, and only its.)
+                let has: Vec<&str> = all.iter().filter(|s| TABLES.contains(&&*s.1) && self.columns_of(&s.1).iter().any(|c| c.eq_ignore_ascii_case(name))).map(|s| &*s.0).collect();
+                if let &[other] = &has[..] {
+                    return Some(mean(&format!("{other}.{name}")));
+                }
+            }
+            // (What was written is no better: it's a column, but not of what's read there.)
+            if cols.iter().any(|c| c.eq_ignore_ascii_case(name)) {
+                return None;
+            }
             let has_tags = cols.iter().any(|c| c == "tags");
             let keys = if has_tags { self.keys() } else { Vec::new() };
             let l = name.to_lowercase();

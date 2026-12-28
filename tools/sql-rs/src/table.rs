@@ -6,7 +6,7 @@ use crate::few::{self, By, Few, Way};
 use crate::lastedit::{rank, Dates};
 use crate::lately::Lately;
 use crate::members::Lists;
-use crate::log::{key_of, Log};
+use crate::log::{key_of, Fate, Log};
 use crate::scan::{grouped, Group, Made, Scan};
 use rustc_hash::FxHashMap;
 use crate::host::{Host, Once};
@@ -495,7 +495,7 @@ impl Engine {
                     d.edits.ready(&*d.host, &srcs)?;
                 } else if by != By::Popularity {
                     let unsure: Vec<Row> = all.iter().filter(|r| self.told(by, &r.0).is_none()).map(|r| r.0.clone()).collect();
-                    self.data()?.bigs_ahead(&unsure)?;
+                    self.bigs_ahead(&unsure, Fate::Used)?;
                 }
                 let most = |r: &Row| self.most_of(by, r).map(few::or_least);
                 let mut all = all.into_par_iter().map(|(r, i)| Ok((most(&r)?, r, i))).collect::<Res<Vec<_>>>()?;
@@ -559,7 +559,7 @@ impl Engine {
                 found = found.into_iter().map(|rows| rows.into_par_iter().filter(|r| o.has([r.x as f64 / 1e7, r.y as f64 / 1e7])).collect()).collect();
             }
             if to.is_some() && found.len() > 1 {
-                self.data()?.bigs_ahead(&found.iter().flatten().filter(|r| r.huge.is_some()).cloned().collect::<Vec<_>>())?;
+                self.bigs_ahead(&found.iter().flatten().filter(|r| r.huge.is_some()).cloned().collect::<Vec<_>>(), Fate::Missed)?;
             }
             for (i, mut rows) in left.into_iter().zip(found) {
                 if let Some(t) = &to {
@@ -577,7 +577,7 @@ impl Engine {
     /// Those of the rows whose shapes meet a place; with no shape, whose points are in it.
     pub fn reaching(&self, rows: Vec<Row>, place: &Place) -> Res<Vec<Row>> {
         use rayon::prelude::*;
-        self.data()?.bigs_ahead(&rows)?;
+        self.bigs_ahead(&rows, Fate::Missed)?;
         let hit = rows.par_iter().map(|r| {
             // (Most by a point of theirs, in it; or by their boxes, no edge of it near.)
             if let (Some(g), None) = (&r.rec().g, &r.huge) {
@@ -590,7 +590,43 @@ impl Engine {
             }
             self.reaches(r.rec(), r.huge.as_ref(), [r.x as f64 / 1e7, r.y as f64 / 1e7], place)
         }).collect::<Res<Vec<bool>>>()?;
-        Ok(rows.into_iter().zip(hit).filter(|r| r.1).map(|r| r.0).collect())
+        let rows: Vec<Row> = rows.into_iter().zip(hit).filter(|r| r.1).map(|r| r.0).collect();
+        self.used(rows.iter());
+        Ok(rows)
+    }
+    /// The rows' huge shapes, read together (tiles.rs), and said in the query's log.
+    pub fn bigs_ahead(&self, rows: &[Row], fate: Fate) -> Res<()> {
+        let (new, got) = self.data()?.bigs_ahead(rows);
+        if !new.is_empty() {
+            let fate = if got.is_ok() { fate } else { Fate::Needed };
+            let mut log = self.log.lock().unwrap();
+            for r in rows {
+                if let Some((at, n)) = r.huge_at().filter(|b| new.binary_search(&b.0).is_ok()) {
+                    log.shape(at, n, || r.called(), fate);
+                }
+            }
+        }
+        got
+    }
+    /// These rows' huge shapes were good for something.
+    pub fn used<'a>(&self, rows: impl Iterator<Item = &'a Row>) {
+        let mut huge = rows.filter_map(|r| Some((r, r.huge_at()?.0))).peekable();
+        if huge.peek().is_some() {
+            let mut log = self.log.lock().unwrap();
+            huge.for_each(|(r, at)| log.used(at, || r.called()));
+        }
+    }
+    /// A row's huge shape is to be read by itself, if it wasn't ahead: said in the log.
+    fn reads_alone<T>(&self, r: &Row, read: impl FnOnce() -> Res<T>) -> Res<T> {
+        let alone = match r.huge_at() {
+            Some(b) if !self.data()?.had_ahead(b.0) => Some(b),
+            _ => None,
+        };
+        let got = read();
+        if let Some((at, n)) = alone {
+            self.log.lock().unwrap().shape(at, n, || r.called(), if got.is_ok() { Fate::Used } else { Fate::Needed });
+        }
+        got
     }
     /// Whether a record's shape meets a place; with none, whether its point is in it.
     pub fn reaches(&self, rec: &Rec, huge: Option<&Arc<Vec<Big>>>, at: Pt, place: &Place) -> Res<bool> {
@@ -629,7 +665,7 @@ impl Engine {
         if r.huge.as_ref().is_some_and(|h| h.is_empty()) {
             return Ok(None);
         }
-        let whole = r.huge.as_ref().map(|h| self.data()?.big_rec(h)).transpose()?.flatten();
+        let whole = r.huge.as_ref().map(|h| self.reads_alone(r, || self.data()?.big_rec(h))).transpose()?.flatten();
         let rec = whole.as_ref().filter(|w| w.g.is_some()).unwrap_or(rec);
         let mut lines: Vec<&[Pt]> = Vec::new();
         fn go<'a>(g: &'a Geom, lines: &mut Vec<&'a [Pt]>) {
@@ -670,7 +706,7 @@ impl Engine {
         if r.huge.as_ref().is_some_and(|h| h.is_empty()) {
             return Ok(None);
         }
-        if let Some(g) = self.apart(rec, r.huge.as_ref(), most)? {
+        if let Some(g) = self.reads_alone(r, || self.apart(rec, r.huge.as_ref(), most))? {
             return Ok(Some(Shape::Read(Box::new(g))));
         }
         // (A relation the build could make no shape of, as its members don't close: none, its

@@ -133,6 +133,14 @@ test("errors say what to write (#1214)", async () => {
     ["select 1 from pois p where p.amenty = 'cafe'", "no such column: p.amenty. Did you mean p.tags->>'amenity'?"],
     ["select popularty from pois", "no such column: popularty. Did you mean popularity?"],
     ["select amenity from names", "no such column: amenity"],
+    // (Of no table there, though its column may be right.)
+    ["select 1 from pois ss, pois other where ss.osm = 'n1' and within(ss.geom, others.shape)", "no such column: others.shape. No table here is called others. Did you mean other.shape?"],
+    ["select pois.osm from pois p", "no such column: pois.osm. No table here is called pois. Did you mean p.osm?"],
+    ["select x.osm from pois a join pois b on a.osm = b.osm", "no such column: x.osm. No table here is called x: there's a and b"],
+    ["select (select max(q.osm) from names n) from pois p", "no such column: q.osm. No table here is called q: there's n and p"],
+    ["select n.shape from pois p, names n", "no such column: n.shape. Did you mean p.shape?"],
+    ["with r as (select osm from pois) select r.shape from r", "no such column: r.shape"],
+    ["with r as (select osm from pois) select shape from r", "no such column: shape"],
     ["select 1 from poi", "no such table: poi. Did you mean pois?"],
     ["select st_area(shape) from pois", "no such function: st_area. Did you mean area(shape)?"],
     ["select within(geom) from pois", "wrong number of arguments to function within(). It's within(geom, place)"],
@@ -445,4 +453,15 @@ test("names, addresses and crossings", async () => {
     ]) assert.deepEqual((await named.query(q)).rows, want, q);
     await assert.rejects(named.query("select osm from addresses where number = '35' and street = 'Dekay Street'"), /addresses needs a box/);
   } finally { await named.close(); b.close(); }
+});
+
+test("a query that keeps too much stops, and says what to do", async () => {
+  const own = await openSql({ goblin: build.url, names: `${build.url}/names`, cache: 0 });
+  const kept = (n) => own.query(`with recursive n(i) as (select 1 union all select i + 1 from n where i < ${n}), k as materialized (select i, zeroblob(1000000) as b from n) select count(*) from k`);
+  try {
+    assert.deepEqual((await own.query("pragma hard_heap_limit")).rows, [[2e9]]);
+    await own.query("pragma hard_heap_limit = 50000000"); // (Less, for the test to be quick.)
+    await assert.rejects(kept(1000), /too much to hold: this query ran out of memory partway\. Leave shape and tags out/);
+    assert.deepEqual((await kept(10)).rows, [[10]]);
+  } finally { await own.close(); }
 });
