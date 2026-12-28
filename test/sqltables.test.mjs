@@ -454,3 +454,14 @@ test("names, addresses and crossings", async () => {
     await assert.rejects(named.query("select osm from addresses where number = '35' and street = 'Dekay Street'"), /addresses needs a box/);
   } finally { await named.close(); b.close(); }
 });
+
+test("a query that keeps too much stops, and says what to do", async () => {
+  const own = await openSql({ goblin: build.url, names: `${build.url}/names`, cache: 0 });
+  const kept = (n) => own.query(`with recursive n(i) as (select 1 union all select i + 1 from n where i < ${n}), k as materialized (select i, zeroblob(1000000) as b from n) select count(*) from k`);
+  try {
+    assert.deepEqual((await own.query("pragma hard_heap_limit")).rows, [[2e9]]);
+    await own.query("pragma hard_heap_limit = 50000000"); // (Less, for the test to be quick.)
+    await assert.rejects(kept(1000), /too much to hold: this query ran out of memory partway\. Leave shape and tags out/);
+    assert.deepEqual((await kept(10)).rows, [[10]]);
+  } finally { await own.close(); }
+});

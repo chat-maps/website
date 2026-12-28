@@ -28,6 +28,7 @@ pub mod mercator;
 #[path = "../../goblin-rs/src/square.rs"]
 mod square;
 mod shares;
+pub mod tempspace;
 #[path = "../../goblin-rs/src/tiledec.rs"]
 pub mod tiledec;
 #[path = "../../goblin-rs/src/meta.rs"]
@@ -111,7 +112,13 @@ fn only_given(sql: &str) -> bool {
 
 impl Sql {
     pub fn open(host: std::sync::Arc<dyn host::Host>) -> Res<Sql> {
-        let db = rusqlite::Connection::open_in_memory().map_err(|e| e.to_string())?;
+        let db = match tempspace::vfs() {
+            Some(v) => rusqlite::Connection::open_in_memory_with_flags_and_vfs(rusqlite::OpenFlags::default(), v),
+            None => rusqlite::Connection::open_in_memory(),
+        }.map_err(|e| e.to_string())?;
+        // (In a page, what's put aside is in memory: SQLite's own most of that.)
+        #[cfg(target_arch = "wasm32")]
+        db.query_row(&format!("pragma hard_heap_limit = {}", tempspace::MOST), [], |_| Ok(())).map_err(|e| e.to_string())?;
         // (For the process's life: SQLite holds it by its address.)
         let engine: &'static table::Engine = Box::leak(Box::new(table::Engine::new(host.clone())));
         table::add(&db, engine)?;
@@ -248,6 +255,9 @@ impl Sql {
     }
     fn asked_as(&self, sql: &str, params: &[(String, Value)], to: &mut dyn Rows, more: bool) -> Res<()> {
         let said = |e: rusqlite::Error| {
+            if let Some(s) = tempspace::said(&e) {
+                return s;
+            }
             match e {
                 rusqlite::Error::SqliteFailure(_, Some(m)) => m,
                 rusqlite::Error::SqlInputError { msg, .. } => msg,
