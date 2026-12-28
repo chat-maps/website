@@ -95,6 +95,25 @@ export function outsideArea(area) {
   return outside;
 }
 
+/**
+ * An outline's edges as lines, but those along 180°: where OSM cuts a place there, the two
+ * sides' edges, not the place's (Fiji's, #1342).
+ */
+export function edgeLines(outline) {
+  const at180 = (a, b) => Math.abs(a[0]) >= 179.9999 && Math.abs(b[0]) >= 179.9999;
+  const lines = [];
+  const rings = outline?.type === "Polygon" ? outline.coordinates : (outline?.coordinates || []).flat();
+  for (const ring of rings) {
+    let line = [ring[0]];
+    for (let i = 1; i < ring.length; i++) {
+      if (at180(ring[i - 1], ring[i])) { if (line.length > 1) lines.push(line); line = [ring[i]]; }
+      else line.push(ring[i]);
+    }
+    if (line.length > 1) lines.push(line);
+  }
+  return { type: "MultiLineString", coordinates: lines };
+}
+
 /** Union of [w, s, e, n] boxes. */
 export function unionBox(boxes) {
   if (boxes.some(crosses)) return circleUnion(boxes);
