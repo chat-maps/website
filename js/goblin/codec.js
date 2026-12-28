@@ -13,8 +13,8 @@
 // A tile is, in order:
 //   a byte      what's in it: WATER (4), NODES (16), PARENTS (32), HUGE (64: after all
 //               this, where its huge shapes are, for the SQL page: goblin-rs tiledec.rs;
-//               not read here). (1 was key sets, a tile's other way to keep its tags, till #786, and 8 parents with a way's
-//               junctions, till #1282: neither is read.)
+//               not read here). (1 was key sets, a tile's other way to keep its tags,
+//               till #786, and 8 parents with a way's junctions, till #1282: neither is read.)
 //   strings     every key, value and role, most used first: a count, then each one's
 //               length and UTF-8 bytes. A value that is a whole number written the one
 //               way (NUMBER: 0, or 1 to 15 digits without a leading 0; "007", "-3" and

@@ -388,7 +388,8 @@ mod tests {
     fn a_piece_trimmed_says_where_its_own_huge_shapes_are() {
         use crate::tiledec::{huge_in, write_huge, HugeAt, HUGE};
         let all = records();
-        let mut whole = encode(&all.iter().collect::<Vec<_>>());
+        let plain = encode(&all.iter().collect::<Vec<_>>());
+        let mut whole = plain.clone();
         whole[0] |= HUGE;
         let places = |list: &[&Rec]| list.iter().map(|r| HugeAt { t: r.t, id: r.id, outline: r.t == 2, at: 1 << 40 | r.id as u64, len: 70_000, coarse: (r.t == 2).then_some((9, 12)) }).collect::<Vec<_>>();
         write_huge(&places(&all.iter().collect::<Vec<_>>()), &mut whole);
@@ -396,7 +397,8 @@ mod tests {
         for i in 0..all.len() {
             let got = super::trim(&whole, |x| x == i);
             assert!(huge_in(&got).unwrap() == places(&[&all[i]]), "{i}");
-            assert_eq!(crate::tiledec::all_ids(&got), [(all[i].t, all[i].id)]);
+            // (Its records as without them.)
+            assert!(got[1..].starts_with(&super::trim(&plain, |x| x == i)[1..]), "{i}");
         }
         assert!(huge_in(&super::trim(&whole, |_| false)).unwrap().is_empty());
     }
