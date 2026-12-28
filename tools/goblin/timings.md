@@ -7,6 +7,65 @@ What a planet build with `tools/goblin/pipeline.sh planet` costs, step by step, 
 
 Each build's record (`tools/goblin/baseline.sh`: its logs, index files, output sizes, machine and commit) is uploaded to `goblin-baselines/NAME`: https://files.furfle.com/site/goblin-baselines/planet-YYYYMMDD/.
 
+## 2026-12-28a: 16 kB blocks, huge shapes in runs, the word index
+
+A full build, name index included, on a newer planet than 2026-12-27b's (OSM revision 125274, from 125250), so its sizes compare code with code only roughly. The changes to the build since 2026-12-27b:
+- Tiles (goblin-15): a box on every block, and 16 kB blocks (PR 1375); each block says where its huge shapes are, in runs (PRs 1378, 1381).
+- Faster: kinds and themed, mostly in last edits (PR 1374); less waiting on one core and on the edits (PR 1379); each tile read once for themed and kinds (PR 1380).
+- The name index (PR 1339): each names row under a whole name says where its feature's block is, and a word index (`words.*`) for `match`; the SQL `names` table gone. The addresses' four tables are one, `addresses`.
+
+**Its machine was about as fast as 2026-12-27a's,** and faster than 2026-12-27b's, so its times compare with 2026-12-27b's only roughly (see the machine line).
+
+- **Machine:** a server with 8 AMD EPYC Genoa vCPUs, as before, 15 GB of memory, no swap. Its disk: 250 GB of 301 GB used at the end. At the start one core took 0.375 s for the trig check, against 0.499 s for 2026-12-27b; on every core its trig check took 0.627 s, against 0.816 s. At the end they were 0.373 s and 0.390 s, against 0.632 s and 0.602 s.
+- **Code:** commit `ab64aa1`.
+- **Input:** the planet GOB of 2026-12-28 (72.9 GB), and the edits table.
+- **Total:** 2 h 14 min 16 s of steps, gob's 43 s included, from 3 h 10 min 25 s, then 57 s of upload after them (the packs' 3 min 13 s ran beside names).
+- **Its files:** https://files.furfle.com/site/goblin-baselines/planet-20261228a/
+
+| Step | Time | Peak memory | 2026-12-27b | What it made |
+|---|---:|---:|---:|---|
+| gob | 43 s | 0.0 GB | 37 s, 0.0 GB | |
+| qrank | 6 s | 0.0 GB | 19 s, 0.0 GB | QRank's SQLite copy, downloaded |
+| edits | 1 min 1 s | 1.1 GB | 1 min 46 s, 2.0 GB | the edits table, downloaded, and its overlay |
+| build | 37 min 22 s | 12.6 GB | 48 min 53 s, 12.3 GB | the sidecar, its list of waterways' ends, and what themed and crossings need of the GOB |
+| crossings | 1 min 55 s | 2.7 GB | 1 min 36 s, 2.7 GB | crossings.tsv, beside edits |
+| themed | 50 min 29 s | 11.7 GB | 1 h 1 min 40 s, 11.2 GB | packs: 59,278 tiles, 41.1 GB (from 40.4 GB), huge shapes 4.5 GB of them |
+| cellparts | 29 s | 3.6 GB | 38 s, 1.7 GB | the packs' parts, cut at cells |
+| kinds | 15 min 38 s | **14.4 GB** | 45 min 3 s, 13.0 GB | the by-kind copy: 23.5 GB (from 24.0 GB); tags.bin: 0.90 GB in 226 parts |
+| columns | 36 s | 6.5 GB | 1 min 1 s, 5.5 GB | head columns |
+| areas | 3 s | 0.4 GB | 6 s, 0.3 GB | areas for the name index |
+| tilesbin | 31 s | 1.5 GB | 21 s, 1.1 GB | tiles.bin, in pieces |
+| kindspieces | 40 s | 1.4 GB | 34 s, 1.1 GB | the by-kind directory, in pieces |
+| names | 24 min 43 s | **13.3 GB** | 29 min 27 s, 11.3 GB | the name index: 14.1 GB (from 20.2 GB) |
+| upload | 3 min 13 s | | 3 min 21 s | the packs, with rclone, beside names |
+| upload-names | 57 s | | 1 min 6 s | the name index, with rclone |
+
+Every step logged 0.0 cores of steal time.
+
+kinds' peak, 14.4 GB, and names', 13.3 GB, are near the machine's 15 GB.
+
+The name index's tables:
+
+| Table | Size | 2026-12-27b |
+|---|---:|---:|
+| names | 7.03 GB | 5.78 GB |
+| local | 2.98 GB | 2.98 GB |
+| addresses | 1.22 GB | addrall 3.86, addrcell 2.83, addrst 1.19 GB |
+| cross | 1.17 GB | 1.17 GB |
+| tiers | 1.00 GB | 1.00 GB |
+| words (new) | 0.67 GB | |
+| namesall | | 1.32 GB |
+| towns, qrank | 0.05 GB | 0.05 GB |
+
+names is 1.25 GB bigger (22%) for its rows' blocks. The word index: 120,445,322 features in 1,879,674 blocks, 10,341,031 words; its lists 572 MB, its words 46 MB, those to check for a count 9,828,016 in 42 MB, its blocks 10 MB. Its files aren't in parts, as the other tables' are (#339): `words.post.bin` is one file of 572 MB.
+
+names' parts that its log times:
+
+| Part of names | Time | 2026-12-27b |
+|---|---:|---:|
+| towns | 75 s | 122 s |
+| tiers, merged | 35 s | 152 s |
+
 ## 2026-12-27b: shared nodes, area twins, waterways' ends
 
 A full build, name index included, on the same planet and edits as 2026-12-27a's (OSM revision 125250), so its sizes compare code with code. The changes to the build since 2026-12-27a:
