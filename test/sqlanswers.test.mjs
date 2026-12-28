@@ -337,6 +337,22 @@ test("an or beside a place: each side keeps the place and the tag; as SQLite's",
   assert.ok(await read(`select osm from pois where within(geom, ${spot}) and (tags ->> 'amenity' = 'cafe' and name = 'x' or tags ->> 'highway' = 'service' and name = 'y')`) <= await read(`select osm from pois where within(geom, ${spot}) and tags ->> 'amenity' in ('cafe', 'x')`) + 4);
 });
 
+// (A shape's points are to 7 places, a feature's own box isn't: that one's edge is a hair off.)
+test("intersects: one that only touches a shape's end is found, as when the two are compared", async () => {
+  await fresh(async (s) => {
+    const roads = await rows(s, `select osm, shape from pois where tags ->> 'highway' = 'service' and ${ALL} order by osm limit 60`);
+    const missed = [];
+    for (const [id, shape] of roads) {
+      const c = JSON.parse(shape).coordinates;
+      for (const [[x, y], dx, dy] of [[c[0], -0.01, -0.01], [c.at(-1), 0.01, 0.01], [c.at(-1), 0.01, 0]]) {
+        const from = j(line([x, y], [x + dx, y + dy]));
+        for (const tag of ["", "tags ->> 'highway' = 'service' and "]) if (!(await rows(s, `select osm from pois where ${tag}intersects(shape, ${from})`)).some(([o]) => o === id)) missed.push(`${id} ${tag}`);
+      }
+    }
+    assert.deepEqual([roads.length, missed], [60, []]);
+  });
+});
+
 // Every kind of shape against every other: by a check of its own, edge by edge.
 test("intersects and distance: every kind of shape against every other, either way round", async () => {
   const p = () => [+(rnd() * 10).toFixed(2), +(rnd() * 10).toFixed(2)], ps = (n) => Array.from({ length: n }, p);

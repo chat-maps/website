@@ -432,7 +432,7 @@ impl Engine {
             Some(_) if o.is_some() => None,
             Some(p) => {
                 let to = self.reached(p)?;
-                Some((Area { bbox: to.bbox, outline: Some(to), ring: true }, b))
+                Some((Area { bbox: Area::round(to.bbox), outline: Some(to), ring: true }, b))
             }
         })
     }
@@ -539,7 +539,7 @@ impl Engine {
             let (b, o) = self.within(bbox, place.as_deref())?;
             let to = reach.as_deref().map(|p| self.reached(p)).transpose()?;
             let area = match &to {
-                Some(t) => Area { bbox: t.bbox, outline: Some(t.clone()), ring: true },
+                Some(t) => Area { bbox: Area::round(t.bbox), outline: Some(t.clone()), ring: true },
                 None => Area { bbox: Area::round(b), outline: o.clone(), ring: false },
             };
             let mut found = self.data()?.query_each(&left.iter().map(|&i| &keys[i].0[..]).collect::<Vec<_>>(), area, b, dates)?;
