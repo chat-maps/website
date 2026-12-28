@@ -59,7 +59,7 @@ test("sql api: a cut and the build it's of, the same rows; the cut with nothing 
       assert.deepEqual(local.box, REGION);
       const before = asked;
       assert.deepEqual((await local.query(CAFES, { params })).rows, a.rows);
-      assert.deepEqual((await local.query("select count(*) from names where name like 'café%'")).rows, [[40]]);
+      assert.deepEqual((await local.query("select count(*) from pois where name match 'café*'")).rows, [[40]]);
       // (Past the cut: what's in it.)
       assert.equal((await local.query(CAFES, { params: { ...params, box: boxOf([-90, 40, 20, 60]) } })).rows.length, 40);
       assert.equal(asked, before);
@@ -112,7 +112,7 @@ test("sql api: a cut with no name index: its map's data and places, and what nee
     assert.equal(sql.source.guid, "g");
     for (const q of [CAFES, "select osm, popularity from pois where tags ->> 'amenity' = :kind and within(geom, :box) order by popularity desc, osm limit 3", "select osm_id('Kitchener'), count(*) from pois where tags ->> 'amenity' = :kind and within(geom, :box)"])
       assert.deepEqual((await sql.query(q, { params })).rows, (await whole.query(q, { params })).rows, q);
-    for (const q of ["select name from names where name like 'café%'", "select * from addresses where number = '5' and street = 'King Street'", "select * from crossings where a like 'king%' and b like 'weber%'"])
+    for (const q of ["select name from pois where name match 'café*'", "select * from addresses where number = '5' and street = 'King Street'", "select * from crossings where a like 'king%' and b like 'weber%'"])
       await assert.rejects(sql.query(q), /need a name index, and this region's cut has none/, q);
     // (And goes on after one.)
     assert.equal((await sql.query(CAFES, { params })).rows.length, 40);
@@ -120,7 +120,7 @@ test("sql api: a cut with no name index: its map's data and places, and what nee
   // Added after: there.
   goblin(["names", bare, join(bare, "names")], { env: { ...process.env, BBOX: REGION.join(","), AREAS: "", CROSSINGS: "tiles" }, stdio: "ignore" });
   const again = await openSql({ cut: bare });
-  try { assert.deepEqual((await again.query("select count(*) from names where name like 'café%'")).rows, [[40]]); } finally { await again.close(); }
+  try { assert.deepEqual((await again.query("select count(*) from pois where name match 'café*'")).rows, [[40]]); } finally { await again.close(); }
 });
 
 test("sql api: the live build as the site says; its reads kept for the next run, free (#1049)", async () => {

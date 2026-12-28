@@ -20,6 +20,7 @@ import { cellOf, nameKeys, namesTables, entriesOf } from "../js/goblin/names.js"
 import { nameSearch } from "../js/map/core/namesearch.js";
 import { nameSuggestions, pinsForName, addressMatches, suggestionLines } from "../js/map/core/pins.js";
 import { goblin } from "./goblin.helper.mjs";
+import { namesRows } from "./namesrows.helper.mjs";
 import { unpackSync } from "../tools/goblin/pack.mjs";
 
 // A sidecar of one tile round Waterloo, its records in one theme. (opts.pieces: the poi in that many pieces, each zstd'd apart; opts.tiles: more tiles' records, in order.)
@@ -44,6 +45,15 @@ const allOf = (o) => readdirSync(o).sort().map((f) => {
   if (f === "index.json") return JSON.stringify({ ...JSON.parse(readFileSync(join(o, f), "utf8")), sidecar: null });
   return `${f}:${readFileSync(join(o, f)).toString("base64")}`;
 }).join("\n");
+// A build's rows, and its other files' bytes, but not where its names rows' blocks are in the
+// packs (names-11, #1331): of two packings of the same features, theirs (nor the tables' offsets).
+const rowsOf = (o) => readdirSync(o).sort().map((f) => {
+  if (f === "index.json") return JSON.stringify({ ...JSON.parse(readFileSync(join(o, f), "utf8")), sidecar: null, tables: null, packs: null });
+  if (/^names(\.\d+)?\.bin$/.test(f)) return "";
+  // (The word index, #1331, experimental: its features numbered in the packs' order.)
+  if (/^words\./.test(f)) return "";
+  return `${f}:${readFileSync(join(o, f)).toString("base64")}`;
+}).join("\n") + "\n" + namesRows(o).join("\n");
 // fetch for files in a folder, with Range (and file: URLs: the zstd decoder's wasm).
 const fileFetch = (dir) => async (url, { headers = {} } = {}) => {
   const path = String(url).startsWith("file:") ? fileURLToPath(url) : join(dir, new URL(url).pathname.split("/").pop());
@@ -97,7 +107,7 @@ test("names: keys from each word on; a name written without spaces, from each wo
 
 test("names: built in blocks and pages, every row found again", async () => {
   const index = indexOf(out);
-  assert.equal(index.format, "names-10");
+  assert.equal(index.format, "names-11");
   assert.equal(index.cells, true);
   assert.ok(index.tables.names.pages.length > 1, "more than one page of blocks");
   // Every street called "Street 1…": 1, 10-19, 100-199, 1000-1999, 10000-19999.
@@ -234,7 +244,7 @@ test("names: BBOX builds from only the tiles that touch it", () => {
 });
 
 test("names: a tile, its poi in pieces, gives what the same poi in one chunk does", () => {
-  assert.equal(allOf(sidecar(RECORDS, {}, { pieces: 3 })), allOf(sidecar(RECORDS)));
+  assert.equal(rowsOf(sidecar(RECORDS, {}, { pieces: 3 })), rowsOf(sidecar(RECORDS)));
 });
 
 test("names: of two alike rows from two tiles, the same one is kept whichever tile is read first", () => {
@@ -248,7 +258,7 @@ test("names: of a line's pieces from two tiles, the same one stands for it which
   // Two pieces of a street, as far from the middle of the two: one is its row, not by which tile came first.
   const a = [{ t: "w", id: 92001, tags: { highway: "residential", name: "Kent Avenue" }, g: { type: "LineString", coordinates: [[-80.52, 43.47], [-80.51, 43.47]] } }];
   const b = [{ t: "w", id: 92002, tags: { highway: "residential", name: "Kent Avenue" }, g: { type: "LineString", coordinates: [[-80.52, 43.471], [-80.51, 43.471]] } }];
-  assert.equal(allOf(sidecar(a, {}, { tiles: [b] })), allOf(sidecar(b, {}, { tiles: [a] })));
+  assert.equal(rowsOf(sidecar(a, {}, { tiles: [b] })), rowsOf(sidecar(b, {}, { tiles: [a] })));
 });
 
 // A build's index.json, its tables as names-5's (each part's file and start; its lists'

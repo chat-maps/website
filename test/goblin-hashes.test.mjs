@@ -8,6 +8,7 @@ import { join } from "node:path";
 import { zstdCompressSync } from "node:zlib";
 import { boxOf } from "../js/goblin/tilesbin.js";
 import { goblin } from "./goblin.helper.mjs";
+import { namesRows } from "./namesrows.helper.mjs";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { unpackSync } from "../tools/goblin/pack.mjs";
@@ -69,7 +70,9 @@ test("hashes: every file's, and each tile's pieces, so builds compare piece by p
   }
 });
 
-test("names, kinds: a place renamed changes its block and the next or so, not every block after it", () => {
+// (names-11, #1331: the name index's blocks say where each feature's block is in the packs,
+// so a change there moves the rows after it: of the names, their rows are what's counted.)
+test("names, kinds: a place renamed changes its rows and the kinds' block and the next or so, not every one after it", () => {
   const dir = mkdtempSync(join(tmpdir(), "nameblocks-"));
   try {
     // One zoom-6 tile of 6000 places; in b, a place in the middle renamed.
@@ -86,15 +89,15 @@ test("names, kinds: a place renamed changes its block and the next or so, not ev
       goblin(["names", join(d, "themed"), join(d, "names")], { stdio: "ignore" });
       goblin(["hashes", join(d, "themed"), join(d, "names"), join(d, "hashes")], { stdio: "ignore" });
       const hashes = (f) => { const x = readFileSync(join(d, "hashes", f)); return Array.from({ length: x.length / 8 }, (_, i) => x.subarray(i * 8, i * 8 + 8).toString("hex")); };
-      sets[edit] = { names: hashes("names/names.bin"), kinds: hashes("kinds.bin") };
+      sets[edit] = { names: namesRows(join(d, "names")), kinds: hashes("kinds.bin") };
     }
-    // (Its old place's block, its new one's, and a neighbour or two of each; the kinds
-    // copy's, its block and the next, and its directory's few pieces, by their offsets.)
-    for (const [t, most] of [["names", 6], ["kinds", 8]]) {
+    // (Its rows under its old name's words and its new one's; the kinds copy's, its block and
+    // the next, and its directory's few pieces, by their offsets.)
+    for (const [t, most, least] of [["names", 6, 30], ["kinds", 8, 30]]) {
       const [a, b] = [sets[false][t], sets[true][t]];
-      assert.ok(a.length > 30, `${t}: ${a.length} blocks`);
+      assert.ok(a.length > least, `${t}: ${a.length}`);
       const gone = a.filter((h) => !b.includes(h)).length;
-      assert.ok(gone >= 1 && gone <= most, `${t}: ${gone} of ${a.length} blocks changed`);
+      assert.ok(gone >= 1 && gone <= most, `${t}: ${gone} of ${a.length} changed`);
     }
   } finally {
     rmSync(dir, { recursive: true, force: true });

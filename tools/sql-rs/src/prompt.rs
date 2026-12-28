@@ -176,7 +176,7 @@ mod tests {
         let w = words(vec!["popularity".into(), "name".into()]);
         let l = |s: &str| { let (at, l) = may_be(&w, s, s.len()); (at, l.into_iter().map(String::as_str).collect::<Vec<_>>()) };
         assert_eq!(l("select popu"), (7, vec!["popularity"]));
-        assert_eq!(l("select p.na"), (9, vec!["name", "names"]));
+        assert_eq!(l("select p.na"), (9, vec!["name"]));
         assert_eq!(l("select dw"), (7, vec!["dwithin("]));
         assert_eq!(l(".ta"), (0, vec![".tables"]));
         assert_eq!(l("select 'é' WHE"), (12, vec!["where"]));

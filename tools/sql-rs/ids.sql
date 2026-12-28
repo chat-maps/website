@@ -23,7 +23,7 @@ select osm, name from pois where osm = 'r7515426' and within(geom, 'Paris') and 
 -- An or, and a join by id.
 select osm, name from pois where osm = 'r7515426' or osm = 'r1205151' order by osm
 
-select n.name, p.osm, p.lon, p.tags ->> 'building' from names n join pois p on p.osm = n.osm where n.name = 'Conestoga Mall' order by p.osm
+select p.name, p.osm, p.lon, p.tags ->> 'building' from pois p where p.name = 'Conestoga Mall' order by p.osm
 
 select p.osm, p.name, m.value ->> 'role' from pois r, json_each(r.members) m join pois p on p.osm = m.value ->> 'osm' where r.osm = 'r11494332' order by p.osm
 

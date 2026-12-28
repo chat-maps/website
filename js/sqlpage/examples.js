@@ -55,52 +55,52 @@ where number = '10' and street like 'king street%'
   {
     label: "a name",
     shows: "map",
-    sql: `select name, alias, kind, lon, lat
-from names
-where alias like 'egg fountain%' and within(geom, 'Waterloo, Ontario')`,
+    sql: `select name, any_name, lon, lat
+from pois
+where any_name match 'egg fountain' and within(geom, 'Waterloo, Ontario')`,
   },
   {
     label: "Canadian Tire in Ontario, by kind",
     caption: "One name, many kinds: the stores, their gas bars, their garages.",
-    sql: `select kind, count(*) as n
-from names
-where name like 'canadian tire%' and within(geom, 'Ontario')
+    sql: `select osm_summary(tags) as kind, count(*) as n
+from pois
+where name match 'canadian tire' and within(geom, 'Ontario')
 group by kind order by n desc`,
   },
   {
     label: "Kitchener's Tim Hortons, the slow way",
-    caption: "`town` is checked after reading, so every Tim Hortons on the planet is read to keep Kitchener's.",
-    sql: `select name, addr, town
-from names
-where name like 'tim hortons%' and town = 'Kitchener'`,
+    caption: "`addr:city` is checked after reading, so every Tim Hortons on the planet is read to keep Kitchener's.",
+    sql: `select name, tags ->> 'addr:street' as street
+from pois
+where name match 'tim hortons' and tags ->> 'addr:city' = 'Kitchener'`,
   },
   {
     label: "Kitchener's Tim Hortons, the quick way",
-    caption: "`within()` decides what's read: only the Tim Hortons near Kitchener. The same rows, for a tenth of the reading.",
-    sql: `select name, addr, town
-from names
-where name like 'tim hortons%' and within(geom, 'Kitchener')`,
+    caption: "`within()` decides what's read: only the Tim Hortons near Kitchener, for a fraction of the reading.",
+    sql: `select name, tags ->> 'addr:street' as street
+from pois
+where name match 'tim hortons' and within(geom, 'Kitchener')`,
   },
   {
     label: "any five Tim Hortons",
     shows: "map",
-    sql: `select name, kind, lon, lat
-from names
-where name like 'tim hortons%'
+    sql: `select name, lon, lat
+from pois
+where name match 'tim hortons'
 limit 5`,
   },
   {
     label: "public libraries in the Region of Waterloo",
     shows: "map",
-    sql: `select name, addr, town, geom
-from names
-where name like '%public library%' and within(geom, 'Region of Waterloo')`,
+    sql: `select name, geom
+from pois
+where name match 'public library' and within(geom, 'Region of Waterloo')`,
   },
   {
     label: "the best-known Waterloos",
     shows: "map",
-    sql: `select name, kind, popularity, size_m2, lon, lat
-from names
+    sql: `select name, osm_summary(tags) as kind, popularity, area(shape) as size_m2, lon, lat
+from pois
 where name = 'Waterloo'
 order by popularity desc limit 10`,
   },
@@ -636,12 +636,9 @@ order by n.distance is null, n.distance`,
   },
   {
     label: "every tag of each thing named Kitchener City Hall",
-    caption: "Each row in `names` has one kind. To get the full list for that object, join to the `pois` table on its OSM id.",
-    sql: `select distinct n.osm, n.kind, t.key || '=' || t.value as tag
-from names n
-join pois p on has_tag(p.tags, n.kind) and within(p.geom, around(n.geom, 10)) and p.osm = n.osm,
-  json_each(p.tags) t
-where n.name = 'Kitchener City Hall' and within(n.geom, 'Kitchener')`,
+    sql: `select p.osm, t.key || '=' || t.value as tag
+from pois p, json_each(p.tags) t
+where p.name = 'Kitchener City Hall' and within(p.geom, 'Kitchener')`,
   },
   {
     label: "Kitchener in a grid: which spots have a supermarket, a pharmacy and a school within 800 m",

@@ -1,34 +1,37 @@
--- names, addresses and crossings, through both engines: node tools/sql-rs/compare.mjs OTHER CUT names.sql
+-- pois by name, addresses and crossings, through both engines: node tools/sql-rs/compare.mjs OTHER CUT names.sql
 
-select * from names where name = 'King Street North'
+select osm, name, lon, lat from pois where name = 'King Street North' order by osm
 
-select * from names where name like 'king st%' and within(geom, 'Waterloo, Ontario')
+select osm, name from pois where name like 'king st%' and within(geom, 'Waterloo, Ontario') order by osm
 
-select name, alias, alias_key, osm from names where alias like 'tim hort%' and within(geom, 'Kitchener')
+-- differs: match and any_name, new (#1331)
+select name, any_name, osm from pois where any_name match 'tim hort*' and within(geom, 'Kitchener') order by osm
 
-select name, osm, kind, size_m2, popularity from names where name like '%public library%' and lon between -81 and -80 and lat between 43 and 44
+-- differs: match, new (#1331)
+select name, osm, popularity from pois where name match 'public library' and lon between -81 and -80 and lat between 43 and 44 order by osm
 
-select name, kind, town from names where name like 'conestoga%' and kind = 'amenity=college' order by name, osm
+select name, osm from pois where name like 'conestoga%' and tags ->> 'amenity' = 'college' order by name, osm
 
-select count(*), count(distinct osm) from names where name like 'w%' and within(geom, 'Kitchener')
+select count(*), count(distinct osm) from pois where name like 'w%' and within(geom, 'Kitchener')
 
-select name, osm from names where alias = 'UW' or name = 'University of Waterloo'
+-- differs: any_name and match, new (#1331)
+select name, osm from pois where any_name match 'uw' or name = 'University of Waterloo' order by osm
 
-select name, osm, lon from names where alias like 'ixpress%' or name = 'iXpress University to Conestoga Station'
+select name, osm, lon from pois where name like 'ixpress%' or name = 'iXpress University to Conestoga Station' order by osm
 
-select name, alias, osm from names where alias like 'tim hort%' or name like 'tim%'
+-- differs: match, new (#1331)
+select name, osm from pois where name match 'tim hort*' or name like 'tim%' order by osm
 
-select name, osm from names where name = 'Café Pyrus' or name like 'cafe p%'
+select name, osm from pois where name = 'Café Pyrus' or name like 'cafe p%' order by osm
 
-select name, osm, kind from names where name in ('Victoria Park', 'Waterloo Park', 'Nowhere At All')
+select name, osm from pois where name in ('Victoria Park', 'Waterloo Park', 'Nowhere At All') order by osm
 
-select name, osm from names where name = null
+select name, osm from pois where name = null
 
-select name from names where name like '%a_b%'
+-- differs: match, new (#1331)
+select count(*) from pois where name match 'tim hortons'
 
-select * from names
-
-select name, osm from names where name like 'waterloo%' and name like '%school' order by osm
+select name, osm from pois where name like 'waterloo%' and name like '%school' order by osm
 
 select * from addresses where number = '35' and within(geom, 'Kitchener')
 
@@ -56,6 +59,23 @@ select count(*) from addresses where lon between -80.5 and -80.45 and lat > 43.4
 
 select p.name, a.number, a.street from pois p join addresses a on a.osm = p.osm and within(a.geom, 'Waterloo, Ontario') where p.tags ->> 'amenity' = 'library' and within(p.geom, 'Waterloo, Ontario')
 
-select n.name, p.tags ->> 'website' w from names n, pois p where n.name like 'waterloo pub%' and p.osm = n.osm and p.tags ->> 'amenity' is not null and within(p.geom, 'Waterloo, Ontario')
+select p.name, p.tags ->> 'website' w from pois p where p.name like 'waterloo pub%' and p.tags ->> 'amenity' is not null and within(p.geom, 'Waterloo, Ontario') order by 1, 2
 
-select number, street from addresses where within(geom, 'Waterloo, Ontario') and exists (select 1 from names n where n.name = street) order by number, street limit 5
+select number, street from addresses where within(geom, 'Waterloo, Ontario') and exists (select 1 from pois n where n.name = street) order by number, street limit 5
+
+-- pois by a name and nowhere: read where the name index finds it (#1331); the same rows as all of the cut's
+select osm, name from pois where name = 'Iron Horse Trail' order by osm
+
+select osm from pois where name = 'Grand River' and has_tag(tags, 'waterway') order by osm
+
+select count(*) from pois where name = 'Tim Hortons'
+
+select distinct p.osm from pois n join pois p on p.name = n.name where n.name like 'victoria park%' order by 1
+
+select osm from pois where name = 'Laurel Creek' and tags ->> 'waterway' in ('stream', 'river') order by osm
+
+select osm from pois where name = '!!!'
+
+-- (Every name of the cut's, each through the name index: what that misses of all its rows. With
+-- the index of the builder before, the same, so a change to its rows can't miss any, #1331.)
+select count(*) from (select name, osm from pois where name is not null except select p.name, p.osm from (select distinct name from pois where name is not null) d join pois p on p.name = d.name)

@@ -62,6 +62,9 @@ pub mod log;
 mod members;
 mod meta;
 mod named;
+#[path = "../../goblin-rs/src/words.rs"]
+mod words;
+mod wordsearch;
 mod names;
 mod nearest;
 pub mod outline;

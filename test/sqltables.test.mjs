@@ -69,9 +69,9 @@ async function same(q, { params, some = true } = {}) {
 }
 
 test("the help's tables have the engine's columns, and mark those it reads by", async () => {
-  const by = { names: ["alias", "name"], addresses: ["number", "street"], crossings: ["a", "b"], pois: ["osm"] };
+  const by = { addresses: ["number", "street"], crossings: ["a", "b"], pois: ["any_name", "name", "osm"] };
   for (const [t, read] of Object.entries(by)) {
-    assert.deepEqual(HELP[t].cols.flatMap(([c]) => c.split(/,\s*/)).sort(), (await rows(`select name from pragma_table_xinfo('${t}') where hidden = 0 or name = 'shared_nodes' order by 1`)).flat(), t);
+    assert.deepEqual(HELP[t].cols.flatMap(([c]) => c.split(/,\s*/)).sort(), (await rows(`select name from pragma_table_xinfo('${t}') where hidden = 0 or name in ('shared_nodes', 'any_name') order by 1`)).flat(), t);
     assert.deepEqual(HELP[t].cols.filter((c) => c[2] === "read").map((c) => c[0]).sort(), read, t);
   }
   assert.deepEqual(META.map(([c]) => c), (await rows("select name from pragma_table_info('meta')")).flat());
@@ -132,13 +132,13 @@ test("errors say what to write (#1214)", async () => {
     ["select 1 from pois where amenity = 'cafe'", "no such column: amenity. A tag is written tags->>'amenity'"],
     ["select 1 from pois p where p.amenty = 'cafe'", "no such column: p.amenty. Did you mean p.tags->>'amenity'?"],
     ["select popularty from pois", "no such column: popularty. Did you mean popularity?"],
-    ["select amenity from names", "no such column: amenity"],
+    ["select amenity from addresses", "no such column: amenity"],
     // (Of no table there, though its column may be right.)
     ["select 1 from pois ss, pois other where ss.osm = 'n1' and within(ss.geom, others.shape)", "no such column: others.shape. No table here is called others. Did you mean other.shape?"],
     ["select pois.osm from pois p", "no such column: pois.osm. No table here is called pois. Did you mean p.osm?"],
     ["select x.osm from pois a join pois b on a.osm = b.osm", "no such column: x.osm. No table here is called x: there's a and b"],
-    ["select (select max(q.osm) from names n) from pois p", "no such column: q.osm. No table here is called q: there's n and p"],
-    ["select n.shape from pois p, names n", "no such column: n.shape. Did you mean p.shape?"],
+    ["select (select max(q.osm) from addresses n) from pois p", "no such column: q.osm. No table here is called q: there's n and p"],
+    ["select n.shape from pois p, addresses n", "no such column: n.shape. Did you mean p.shape?"],
     ["with r as (select osm from pois) select r.shape from r", "no such column: r.shape"],
     ["with r as (select osm from pois) select shape from r", "no such column: shape"],
     ["select 1 from poi", "no such table: poi. Did you mean pois?"],
@@ -423,13 +423,14 @@ test("geometry: lengths, areas, distances, and what's made of shapes", async () 
   assert.deepEqual([c.type, c.coordinates[0].length], ["Polygon", 65]);
 });
 
-// The name index: names by each of their words and aliases, addresses by number and street
-// (a range's as tagged, once, #1019), crossings either way round.
-test("names, addresses and crossings", async () => {
+// The name index: pois by name, and by each of their names' words (match, #1331), addresses by
+// number and street (a range's as tagged, once, #1019), crossings either way round.
+test("pois by name, addresses and crossings", async () => {
   const addr = (id, number, street, x, y) => node(id, { "addr:housenumber": number, "addr:street": street }, x, y);
   const road = (id, name, a, b, j) => way(id, { highway: "residential", name }, line(a, b), { j });
   const town = [
     node(1, { amenity: "cafe", name: "Mud Lake Café", alt_name: "Old Mill" }, -80.5, 43.45), node(2, { amenity: "cafe", name: "Lake Lake" }, -80.49, 43.45), node(3, { amenity: "bar", name: "The Mill" }, -80.48, 43.45),
+    node(4, { amenity: "cafe", name: "渋谷駅カフェ" }, -80.47, 43.45),
     addr(10, "54-56", "Queen Street North", -80.49, 43.44), addr(11, "404;406", "King Street", -80.5, 43.45), addr(12, "35", "Dekay Street", -80.51, 43.46), addr(13, "35", "Dekay Street", -80.52, 43.47),
     road(20, "King Street", [-80.5, 43.4], [-80.5, 43.41], [0, 1]), road(21, "Weber Street", [-80.51, 43.41], [-80.5, 43.41], [0, 1]),
   ];
@@ -437,9 +438,23 @@ test("names, addresses and crossings", async () => {
   const named = await openSql({ goblin: b.url, names: `${b.url}/names`, cache: 0 });
   try {
     for (const [q, want] of [
-      ["select name from names where name like 'MUD lake%'", [["Mud Lake Café"]]],
-      ["select name, osm from names where name like '%lake%' order by 1", [["Lake Lake", "n2"], ["Mud Lake Café", "n1"]]],
-      ["select name, alias from names where alias like '%mill%' order by 1", [["Mud Lake Café", "Old Mill"], ["The Mill", "The Mill"]]],
+      ["select name from pois where name like 'MUD lake%'", [["Mud Lake Café"]]],
+      // (Every word, in any order, as normalized: a word anywhere; the last word's start.)
+      ["select name, osm from pois where name match 'lake' order by 1", [["Lake Lake", "n2"], ["Mud Lake Café", "n1"]]],
+      ["select name from pois where name match 'CAFE mud'", [["Mud Lake Café"]]],
+      ["select name from pois where name match 'mud caf*'", [["Mud Lake Café"]]],
+      ["select name from pois where name match 'mud mill'", []],
+      // (Any of its names: an alt_name's words too.)
+      ["select name, any_name, alt_name from pois where any_name match 'mill' order by 1", [["Mud Lake Café", "Mud Lake Café;Old Mill", "Old Mill"], ["The Mill", "The Mill", null]]],
+      ["select name from pois where name match 'mill'", [["The Mill"]]],
+      ["select count(*) from pois where any_name match 'mill'", [[2]]],
+      ["select count(*) from pois where name match 'lake'", [[2]]],
+      ["select name from pois where name match 'lake' or name = 'The Mill' order by 1", [["Lake Lake"], ["Mud Lake Café"], ["The Mill"]]],
+      ["select name from pois where name in ('Lake Lake', 'The Mill', 'Nowhere') order by 1", [["Lake Lake"], ["The Mill"]]],
+      // (Japanese, Chinese and Korean, written without spaces: by characters and pairs of them.)
+      ["select name from pois where name match '谷駅'", [["渋谷駅カフェ"]]],
+      ["select name from pois where name match 'カフェ 渋谷'", [["渋谷駅カフェ"]]],
+      ["select count(*) from pois where name match '駅谷'", [[0]]],
       [`select number, street from addresses where ${BOX} order by street, number`, [["35", "Dekay Street"], ["35", "Dekay Street"], ["404;406", "King Street"], ["54-56", "Queen Street North"]]],
       [`select count(*) from addresses where ${BOX}`, [[4]]],
       [`select number from addresses where number = '56' and ${BOX}`, []],

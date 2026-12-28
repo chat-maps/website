@@ -77,7 +77,7 @@ where len(list_filter(sources, lambda s: s.record_id like 'w85624828@%')) > 0`,
   {
     id: "5-name-prefix",
     title: "Things called Victoria Park…",
-    ours: `select name, osm, kind, lon, lat from names where name like 'victoria park%'`,
+    ours: `select name, osm, osm_summary(tags) as kind, lon, lat from pois where name like 'victoria park%'`,
     layercake: `select 'pois' as layer, name[1] as name, type, id from '{lc:pois}' where lower(name[1]) like 'victoria park%'
 union all select 'parks', name[1], type, id from '{lc:parks}' where lower(name[1]) like 'victoria park%'
 union all select 'highways', name, type, id from '{lc:highways}' where lower(name) like 'victoria park%'`,

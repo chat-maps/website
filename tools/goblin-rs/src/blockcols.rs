@@ -39,7 +39,8 @@ const BIG: i64 = 1 << 49;
 /// How each field of a table's lines is written (the first: the characters shared).
 fn fields(table: &str) -> &'static [u8] {
     match table {
-        "names" => &[NUMS, TEXT, NAMES, TEXT, TEXT, NUMS, NUMS, TEXT, TEXT, FROM_X, FROM_Y, TOWNS, NUMS, IDS],
+        // (Its last: where its blocks are, names-11, #1331.)
+        "names" => &[NUMS, TEXT, NAMES, TEXT, TEXT, NUMS, NUMS, TEXT, TEXT, FROM_X, FROM_Y, TOWNS, NUMS, IDS, TEXT],
         "local" => &[NUMS, TEXT, NAMES, TEXT, TEXT, NUMS, NUMS, TEXT, TEXT, NUMS, NUMS, TOWNS],
         "tiers" => &[NUMS, TEXT, TEXT, TEXT, TEXT, NUMS, NUMS, TEXT, TEXT, NUMS, NUMS, TOWNS],
         "cross" => &[NUMS, TEXT, TEXT, TEXT, FROM_X, FROM_Y, TOWNS],
@@ -207,7 +208,10 @@ fn by_columns(table: &str, text: &str) -> Option<Vec<u8>> {
             return None;
         }
     }
-    let how = |i: usize| if fields(table).len() == width { fields(table)[i] } else { TEXT };
+    // (Or a names-10 names row's, without the last: names-11's added one, its blocks.)
+    let f = fields(table);
+    let f = if table == "names" && width + 1 == f.len() { &f[..width] } else { f };
+    let how = |i: usize| if f.len() == width { f[i] } else { TEXT };
     let mut out = Vec::with_capacity(text.len() / 2);
     varint(&mut out, n as u64);
     varint(&mut out, width as u64);
