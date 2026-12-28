@@ -44,7 +44,7 @@ export const TABLES = {
       ["country", "Its town's country (OSM <code>admin_level</code> 2), in English where OSM has it."],
       ["lon, lat, geom", "Its point for nodes, or a point in/on the shape for ways/relations. <code>geom</code> is the same point as GeoJSON", "box"],
     ],
-    examples: ["an address", "every address on a street", "every 10 Downing Street in the world"],
+    examples: ["an address", "every address on a street", "every 10 King Street in Toronto"],
   },
   crossings: {
     blurb: "Where two streets meet. Each crossing exists in both orders: <code>a</code> King, <code>b</code> Queen, and <code>a</code> Queen, <code>b</code> King.",
@@ -93,7 +93,7 @@ export const TABLES = {
 // those read from the map's data by a tag in a place. (The sidebar's sections, and Start here's.)
 const GROUP = { names: "By name…", addresses: "By name…", crossings: "By name…", pois: "By tag/place…" };
 const CARD = { names: "places by name", addresses: "house numbers", crossings: "street intersections", pois: "map features" };
-const NEEDS = { names: "needs a name", addresses: "needs a number or a box", crossings: "needs at least one street", pois: "best with a tag and a box" };
+const NEEDS = { names: "needs a name", addresses: "needs a box", crossings: "needs at least one street", pois: "best with a tag and a box" };
 const TAG = { read: ["k", "limits network data"], box: ["k", "limits network data"], has_tag: ["k", "limits network data"] };
 
 // The table meta's page: not one of TABLES, as there's nothing to look for in it. [column,
@@ -259,7 +259,6 @@ export const PAGE_EXAMPLES = {
   advanced: ["Waterloo's parks, their nearest bus stops, and the routes that stop there", "cafés in each of Kitchener's neighbourhoods, as bubbles", "Kitchener's neighbourhoods, by cafés per square kilometre", "how far Waterloo homes are from a bus stop, as a chart", "Kitchener in a grid: how far each spot is from a supermarket", "Kitchener in a grid: which spots have a supermarket, a pharmacy and a school within 800 m", "Kitchener's busiest bus corridors", "a brewery crawl across the Region of Waterloo, the nearest one next", "how far you can bike from home without crossing a busy road", "Waterloo addresses with nonexistent streets"],
   relations: ["a TGV line by its OSM id, with no box", "…then its members: the TGV line's two routes", "ION's stops, in order", "the bus routes that stop at Kitchener's Central Station", "the routes that serve Kitchener's Central Station, by its parents", "Switzerland, from its boundary"],
   params: ["fast food in the map's view", "homes in a place more than a walk from a bus stop"],
-  budget: ["every address numbered 1"],
   meta: ["how recent the data is"],
 };
 
@@ -287,7 +286,7 @@ function card(ex, { tryIt, current } = {}) {
   // (The one in the query's box, picked out: where the reader came from.)
   if (current != null && ex.label === current) c.setAttribute("aria-current", "true");
   const shows = ex.shows ? `<b class="help-shows ${ex.shows}">${ex.shows}</b>` : "";
-  const mb = ex.budget ? `<em>reads up to ${ex.budget} MB</em>` : ex.over ? "<em>stops over its budget</em>" : "";
+  const mb = ex.budget ? `<em>reads up to ${ex.budget} MB</em>` : "";
   const h = el("div", "help-ex-h", `<span>${esc(ex.label)}${shows}${mb}</span>`);
   const b = el("a", "help-try"); b.href = tryUrl(ex); b.textContent = "Try it";
   if (tryIt) b.addEventListener("click", (e) => { if (!elsewhere(e)) { e.preventDefault(); tryIt(ex); } });
