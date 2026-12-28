@@ -428,6 +428,23 @@ pub fn type_and_id(b: &[u8]) -> (u8, u64) {
     (b[0], r.uv())
 }
 
+/// A record's shape, from write's bytes, if it's a line or lines: the rest read past.
+pub fn lines(b: &[u8]) -> Option<Geom> {
+    if b[0] == 0 {
+        return None; // (A node.)
+    }
+    let mut r = Reader { b, i: 1, v2: true, squares: Vec::new() };
+    r.skip(1);
+    let flags = r.uv();
+    r.byte();
+    for _ in 0..2 * r.uv() {
+        r.raw();
+    }
+    let g = 1 << FIELDS.iter().position(|f| *f == "g").unwrap();
+    r.past(flags & (g - 1));
+    (flags & g != 0 && matches!(b[r.i], 2 | 3)).then(|| r.geom())
+}
+
 /// A record's shapes as simplify reads them (shared.rs runs): its lines as cells, and what
 /// of its tags and rings says which points stay. Made again in place, record after record.
 #[derive(Default)]
@@ -895,6 +912,23 @@ mod tests {
     }
 
     /// Records read past are read past whole: those after them as they are.
+    #[test]
+    fn a_line_alone_read_as_decode_has_it() {
+        let l = vec![[0.1, 0.2], [0.3, 0.45], [-7.0, 1.0 / 3.0]];
+        let shapes = [None, Some(Geom::Point(l[0])), Some(Geom::LineString(l.clone())), Some(Geom::MultiLineString(vec![l.clone(), l[1..].to_vec()])), Some(Geom::Polygon(vec![l.clone()]))];
+        for (i, g) in shapes.into_iter().enumerate() {
+            for full in [false, true] {
+                let r = Rec { t: 1, id: 300, tags: vec![("highway".into(), "é".repeat(200))], p: full.then_some([0.5, 0.25]), b: full.then_some([0.1, 0.2, 0.3, 1.0 / 3.0]), tl: 0, pt: full.then_some(400), wz: full.then_some(3), ca: None, cl: full.then_some(900), g: g.clone(), o: full.then(|| Geom::LineString(l.clone())), m: None, sq: None, pa: None, j: None };
+                let mut b = Vec::new();
+                write(&mut b, &r);
+                let mut all = MAGIC.to_vec();
+                uv(&mut all, 1);
+                all.extend(&b);
+                let want = decode(&all).remove(0).g.filter(|_| i == 2 || i == 3);
+                assert_eq!(format!("{:?}", lines(&b)), format!("{want:?}"));
+            }
+        }
+    }
     #[test]
     fn some_as_all() {
         let (g, sq) = sample();
