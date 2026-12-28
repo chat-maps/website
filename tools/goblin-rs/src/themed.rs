@@ -654,6 +654,8 @@ pub fn raw_records(src: &str, ext: &str, tip: &str) -> Vec<Rec> {
     Parser::new(&raw).records().unwrap_or_else(|e| panic!("{src}/tiles/{tip}.{ext}: {e}"))
 }
 
+/// In a sidecar whose tiles are gone, or going (DROP_TILES).
+pub const DROPPED: &str = "tiles.dropped";
 pub fn read_tile(src: &str, ext: &str, tip: &str) -> Vec<u8> {
     let path = format!("{src}/tiles/{tip}.{ext}");
     let file = std::fs::read(&path).unwrap_or_else(|e| panic!("{path}: {e}"));
@@ -1271,6 +1273,13 @@ pub fn run(src: &str, out: &str) {
     // needn't read the sidecar again. By what the sidecar says it'll choose: kinds checks.)
     let counted = Counted::read(src);
     let early = counted.as_ref().filter(|_| std::env::var("KINDS_TOO").is_ok_and(|v| v == "1")).map(|c| crate::kinds::Early::new(out, c, &tips));
+    // (DROP_TILES=1, for a small disk: each of the sidecar's tiles deleted once it's read, its last
+    // time if kinds has its records from here. tiles.dropped says so, for a run after this one.)
+    let drop_tiles = std::env::var("DROP_TILES").is_ok_and(|v| v == "1");
+    if drop_tiles {
+        assert!(early.is_some(), "DROP_TILES needs KINDS_TOO=1, and a sidecar that says what the by-kind copy holds: kinds would want the tiles");
+        std::fs::write(format!("{src}/{DROPPED}"), "").unwrap();
+    }
     let mut shared: Shared = FxHashMap::default();
     let mut outlines = OutlinesFile::new(out);
     let next = AtomicUsize::new(0);
@@ -1293,6 +1302,9 @@ pub fn run(src: &str, out: &str) {
                     }
                 }
                 let mut recs = tile_records(src, ext, &tips[k]);
+                if drop_tiles {
+                    std::fs::remove_file(format!("{src}/tiles/{}.{ext}", tips[k])).unwrap();
+                }
                 let b = if want_bounds { crate::names::boundaries_bin(&recs) } else { Vec::new() };
                 if let Some(f) = filing.as_mut() {
                     f.tile(k, &mut recs);

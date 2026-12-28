@@ -730,6 +730,12 @@ impl Early {
         let all = serde_json::json!({ "made": self.made, "sizes": sizes.into_iter().collect::<Vec<_>>(), "outside": outside.into_iter().collect::<Vec<_>>() });
         std::fs::write(format!("{}/{EARLY}", self.tmp), all.to_string()).unwrap();
     }
+    /// What themed chose, the copy's covers and widen.
+    fn chosen(tmp: &str) -> Option<([Vec<String>; 7], FxHashSet<String>)> {
+        let all: Value = serde_json::from_slice(&std::fs::read(format!("{tmp}/{EARLY}")).ok()?).unwrap();
+        let covers = serde_json::from_value(all["made"]["covers"].clone()).unwrap();
+        Some((covers, serde_json::from_value::<Vec<String>>(all["made"]["widen"].clone()).unwrap().into_iter().collect()))
+    }
     /// Those themed left, if they're by this: their cells' sizes, and the keys' records outside.
     /// (Used once: they go as they're read.)
     fn take(tmp: &str, made: &Value) -> Option<(HashMap<u64, usize>, FxHashMap<String, u64>)> {
@@ -2094,7 +2100,13 @@ pub fn run(src: &str, dir: &str) {
     META_FROM.get_or_init(|| crate::meta::from_index(&index));
     // (Which of the roads', buildings' and small points' kinds it holds too, #752.)
     let p = crate::Phase::start("covers and widen");
-    let covers = covers_of(&index, cover_max);
+    let mut covers = covers_of(&index, cover_max);
+    let mut widen = if widen_max() <= 0.0 { FxHashSet::default() } else { widen_of(dir, widen_max()) };
+    // (The sidecar's tiles gone, DROP_TILES: what themed filed is all there is, so the copy holds what it
+    // chose. It's as good: a key by the line is in or out, and the copy says which.)
+    if std::path::Path::new(&format!("{src}/{}", crate::themed::DROPPED)).exists() {
+        (covers, widen) = Early::chosen(&tmp).unwrap_or_else(|| panic!("kinds: {src}: its tiles are gone (DROP_TILES), and themed's records for the copy with them: build it again"));
+    }
     for th in crate::themed::COVERABLE {
         let t = &index["kindKeys"][crate::themes::THEMES[th]];
         let total = t["total"].as_f64().unwrap_or(0.0);
@@ -2104,9 +2116,7 @@ pub fn run(src: &str, dir: &str) {
         }
     }
     let _ = HELD.set(held_of(&covers));
-    let widen_max = widen_max();
-    let widen = if widen_max <= 0.0 { FxHashSet::default() } else { widen_of(dir, widen_max) };
-    eprintln!("widen: {} keys, at most {:.0}% of their records outside the whole themes", widen.len(), 100.0 * widen_max);
+    eprintln!("widen: {} keys, at most {:.0}% of their records outside the whole themes", widen.len(), 100.0 * widen_max());
     let pick = Pick { held: held_of(&covers), widen };
     p.done();
     let src_index = read_index(src);
