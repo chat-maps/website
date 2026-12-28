@@ -417,9 +417,22 @@ test("names, addresses and crossings", async () => {
   const named = await openSql({ goblin: b.url, names: `${b.url}/names`, cache: 0 });
   try {
     for (const [q, want] of [
-      ["select name from names where name like 'MUD lake%'", [["Mud Lake Café"]]],
-      ["select name, osm from names where name like '%lake%' order by 1", [["Lake Lake", "n2"], ["Mud Lake Café", "n1"]]],
-      ["select name, alias from names where alias like '%mill%' order by 1", [["Mud Lake Café", "Old Mill"], ["The Mill", "The Mill"]]],
+      ["select name from names where name match 'MUD lake' and name like 'mud%'", [["Mud Lake Café"]]],
+      ["select name from names where name match 'lake cafe'", [["Mud Lake Café"]]],
+      [`select name from names where name match '"lake cafe"'`, [["Mud Lake Café"]]],
+      [`select name from names where name match '"cafe lake"'`, []],
+      ["select name from names where name match 'lak'", []],
+      ["select name from names where name match 'lake' and name match 'mud'", [["Mud Lake Café"]]],
+      ["select name from names where name match 'lake' and name not like '%mud%'", [["Lake Lake"]]],
+      ["select name from names where name match 'lake' and not name match 'mud'", [["Lake Lake"]]],
+      ["select name from names where name match 'mud' or name match 'mill' order by 1", [["Mud Lake Café"], ["The Mill"]]],
+      ["select name from names where name in ('Lake Lake', 'The Mill') order by 1", [["Lake Lake"], ["The Mill"]]],
+      ["select name, alias from names where alias match 'mill' and name match 'mud'", [["Mud Lake Café", "Old Mill"]]],
+      [`select name from names where name match 'lake' and ${BOX} order by 1`, [["Lake Lake"], ["Mud Lake Café"]]],
+      ["select w.column1, n.name from (values ('mud'), ('mill')) w join names n on n.name match w.column1 order by 1", [["mill", "The Mill"], ["mud", "Mud Lake Café"]]],
+      ["select name from names where name match null", []],
+      ["select name, osm from names where name match 'lake' order by 1", [["Lake Lake", "n2"], ["Mud Lake Café", "n1"]]],
+      ["select name, alias from names where alias match 'mill' order by 1", [["Mud Lake Café", "Old Mill"], ["The Mill", "The Mill"]]],
       [`select number, street from addresses where ${BOX} order by street, number`, [["35", "Dekay Street"], ["35", "Dekay Street"], ["404;406", "King Street"], ["54-56", "Queen Street North"]]],
       [`select count(*) from addresses where ${BOX}`, [[4]]],
       [`select number from addresses where number = '56' and ${BOX}`, []],
@@ -432,5 +445,10 @@ test("names, addresses and crossings", async () => {
       ["select count(*) from crossings where b = 'King Street' and a = 'Weber Street'", [[1]]],
     ]) assert.deepEqual((await named.query(q)).rows, want, q);
     await assert.rejects(named.query("select osm from addresses where number = '35' and street = 'Dekay Street'"), /addresses needs a box/);
+    for (const [q, why] of [
+      ["select name from names where name like '%lake%'", /names needs a word to look up: name match/], ["select name from names where name match 'lak*'", /only whole words/],
+      ["select name from names where name match 'mud OR mill'", /use SQL's/], ["select name from names where name match ''", /no word in it/],
+      [`select name from pois where name match 'lake' and tags ->> 'amenity' = 'cafe' and ${BOX}`, /match is for the names table/],
+    ]) await assert.rejects(named.query(q), why, q);
   } finally { await named.close(); b.close(); }
 });

@@ -155,6 +155,7 @@ pub fn bounds(op: c_int) -> (bool, bool) {
     (is(ffi::SQLITE_INDEX_CONSTRAINT_GE as u32, ffi::SQLITE_INDEX_CONSTRAINT_GT as u32), is(ffi::SQLITE_INDEX_CONSTRAINT_LE as u32, ffi::SQLITE_INDEX_CONSTRAINT_LT as u32))
 }
 pub const EQ: c_int = ffi::SQLITE_INDEX_CONSTRAINT_EQ as c_int;
+pub const MATCH: c_int = ffi::SQLITE_INDEX_CONSTRAINT_MATCH as c_int;
 pub const LIKE: c_int = ffi::SQLITE_INDEX_CONSTRAINT_LIKE as c_int;
 /// An in's values, where the plan asked for them at once.
 pub unsafe fn each_in(v: Value) -> Vec<String> {
@@ -277,6 +278,11 @@ unsafe extern "C" fn find<T: Table>(vt: *mut ffi::sqlite3_vtab, n: c_int, name: 
     // an escape: like's third argument.)
     if name == b"like" && n == 2 && of.t.folds() {
         *f = Some(crate::named::like_fn);
+        return 1;
+    }
+    // (A column's match, x match 'church': SQLite's own only says it can't.)
+    if name == b"match" && n == 2 {
+        *f = Some(if of.t.folds() { crate::named::match_fn } else { crate::named::no_match_fn });
         return 1;
     }
     let (op, func, data): (_, Func, _) = match &name[..] {

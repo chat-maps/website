@@ -4,7 +4,7 @@
 use crate::names::{self, cell_box, cell_of, norm, osm_of, Chunk, Entry, Names, Row, Table};
 use crate::shapes::Place;
 use crate::table::Engine;
-use crate::vtab::{hash, bounds, result_said, result_text, text, Bounds, Ctx, Value, EQ, LIKE, WITHIN};
+use crate::vtab::{hash, bounds, result_said, result_text, text, Bounds, Ctx, Value, EQ, LIKE, MATCH, WITHIN};
 use crate::Res;
 use rusqlite::ffi;
 use std::collections::HashSet;
@@ -35,6 +35,48 @@ impl Which {
             Addresses => "addresses needs a box: within(geom, 'Kitchener') or lon and lat ranges",
             Crossings => "crossings needs a street: a like 'king%' (and b like 'weber%', if you know it)",
         }
+    }
+}
+
+/// What names needs, of an index with a words table.
+const NEEDS_WORD: &str = "names needs a word to look up: name match 'church', or name = 'Tim Hortons' (or the same on alias). A like only narrows what those find";
+
+/// A match's words, as SQLite's full-text search has them: each in the name, in any order;
+/// those in double quotes side by side in it.
+#[derive(Debug, PartialEq)]
+struct Match(Vec<String>);
+impl Match {
+    fn new(v: &str) -> Res<Match> {
+        let mut parts = Vec::new();
+        for (i, part) in v.split('"').enumerate() {
+            if i % 2 == 1 {
+                parts.push(norm(part));
+                continue;
+            }
+            for w in part.split_whitespace() {
+                if w.contains('*') {
+                    return Err(format!("match '{v}': only whole words can be looked up, not the start of one ({w})"));
+                }
+                if w == "OR" || w == "NOT" {
+                    return Err(format!("match '{v}': no {w} in a match: use SQL's ({}), or write {} for the word", if w == "OR" { "name match 'a' or name match 'b'" } else { "name match 'a' and not name match 'b'" }, w.to_lowercase()));
+                }
+                if w != "AND" {
+                    parts.push(norm(w));
+                }
+            }
+        }
+        if v.matches('"').count() % 2 == 1 {
+            return Err(format!("match '{v}': a \" that isn't closed"));
+        }
+        parts.retain(|p| !p.is_empty());
+        if parts.is_empty() {
+            return Err(format!("match '{v}': no word in it to look up"));
+        }
+        Ok(Match(parts))
+    }
+    fn fits(&self, name: &str) -> bool {
+        let k = format!(" {} ", norm(name));
+        self.0.iter().all(|p| k.contains(&format!(" {p} ")))
     }
 }
 
@@ -87,6 +129,8 @@ struct Scan {
     rest: Vec<Entry>,
     first: Option<Start>,
     second: Option<Start>,
+    /// Names' matches: each, and whether of the alias.
+    matches: Vec<(bool, Match)>,
     /// An address's number, lower case: SQLite checks it after, this spares it the rest.
     number: Option<String>,
     /// A crossing's streets, as read under the other's name.
@@ -107,10 +151,13 @@ impl Scan {
         }
         let (mut a, mut b) = (c.get(r, names::NAME), c.get(r, names::ALSO));
         if w == Names {
-            if self.second.is_none() && !b.is_empty() {
+            if self.second.is_none() && !self.matches.iter().any(|m| m.0) && !b.is_empty() {
                 return false;
             }
             b = if b.is_empty() { a } else { b };
+            if !self.matches.iter().all(|(alias, m)| m.fits(if *alias { b } else { a })) {
+                return false;
+            }
         }
         if self.swapped {
             std::mem::swap(&mut a, &mut b);
@@ -171,6 +218,8 @@ struct Asked {
     /// (Its text, and whether a like.)
     first: Option<(String, bool)>,
     second: Option<(String, bool)>,
+    /// (Whether of the alias.)
+    matches: Vec<(bool, String)>,
     places: Vec<Arc<Place>>,
     bbox: Option<[f64; 4]>,
     /// Whether the query uses an address's city or kind, which the streets' table hasn't.
@@ -209,14 +258,17 @@ fn plan(n: &Names, w: Which, q: Asked) -> Res<Option<Scan>> {
     let areas = |key: &str| n.areas.iter().filter(|a| touches(&a.bbox)).map(|a| format!("{}{key}", pre(&a.id))).collect::<Vec<_>>();
     let start = |c: &Option<(String, bool)>| c.as_ref().map(|(v, like)| Start::new(v, *like, w == Names)).transpose();
     let (first, second) = (start(&q.first), start(&q.second)?);
-    let scan = |table, pieces, first, second, swapped, once: bool| Ok(Some(Scan { table, pieces, at: 0, group: 1, rest: Vec::new(), first, second, number: None, swapped, places: q.places.clone(), bbox, once: once.then(HashSet::new) }));
+    let scan = |table, pieces, first, second, swapped, once: bool| Ok(Some(Scan { table, pieces, at: 0, group: 1, rest: Vec::new(), first, second, matches: Vec::new(), number: None, swapped, places: q.places.clone(), bbox, once: once.then(HashSet::new) }));
     match w {
         Names if n.has(Table::Words) => {
             // (Under the word of its name with the least to read, in a few cells of the box.)
             let first = first?;
-            let Some(by) = second.as_ref().or(first.as_ref()) else { return Err(w.needs().into()) };
+            let matches = q.matches.iter().map(|(alias, v)| Ok((*alias, Match::new(v)?))).collect::<Res<Vec<_>>>()?;
+            // (Its rows are under the alias's words, where there's one: with an alias asked, by those.)
+            let alias = second.is_some() || matches.iter().any(|m| m.0);
+            let by = matches.iter().filter(|m| m.0 == alias).flat_map(|m| m.1 .0.iter()).chain(if alias { &second } else { &first }.iter().map(|s| &s.key));
+            let mut words: Vec<&str> = by.flat_map(|k| k.split(' ')).filter(|w| !w.is_empty()).collect();
             let cells = bbox.map_or(vec![String::new()], |b| names::cover(b, n.word_zoom(), COVER, |c| q.places.iter().all(|p| p.near(c))));
-            let mut words: Vec<&str> = by.key.split(' ').filter(|w| !w.is_empty()).collect();
             words.sort_unstable();
             words.dedup();
             let mut best: Option<(usize, Vec<String>)> = None;
@@ -230,8 +282,8 @@ fn plan(n: &Names, w: Which, q: Asked) -> Res<Option<Scan>> {
                     best = Some((size, pieces));
                 }
             }
-            let Some((_, pieces)) = best else { return Err(w.needs().into()) };
-            scan(Table::Words, pieces, first, second, false, true)
+            let Some((_, pieces)) = best else { return Err(NEEDS_WORD.into()) };
+            Ok(scan(Table::Words, pieces, first, second, false, true)?.map(|s| Scan { matches, ..s }))
         }
         Names => {
             let first = first?;
@@ -341,10 +393,12 @@ impl crate::vtab::Table for Which {
         true
     }
 
-    /// a the first column's =, A its like, b and B the second's, w within, and Bounds'.
-    unsafe fn plan(self, _: &'static Engine, info: *mut ffi::sqlite3_index_info) -> String {
+    /// a the first column's =, A its like, m its matches, b, B and M the second's, w within, and
+    /// Bounds'. (With a words table, names' likes are SQLite's alone: they find nothing to read.)
+    unsafe fn plan(self, e: &'static Engine, info: *mut ffi::sqlite3_index_info) -> String {
         let ii = &mut *info;
         let mut plan = String::new();
+        let words = self == Names && e.names().is_ok_and(|n| n.has(Table::Words));
         // (='s first: with one, a like of the same column is SQLite's to check, as any past the first.)
         for likes in [false, true] {
             for i in 0..ii.nConstraint as usize {
@@ -359,8 +413,10 @@ impl crate::vtab::Table for Which {
                     (1, _) if op == EQ && !likes && !plan.contains('b') => ('b', false),
                     // (A like's start is the index's to find; the whole of it, like_fn's to check, its
                     // pattern a column's too: SQLite leaves an omitted one to us, #1297.)
-                    (0, _) if op == LIKE && likes && self != Addresses && !plan.contains(['a', 'A']) => ('A', false),
-                    (1, _) if op == LIKE && likes && !plan.contains(['b', 'B']) => ('B', false),
+                    (0, _) if op == MATCH && words && !likes => ('m', false),
+                    (1, _) if op == MATCH && words && !likes => ('M', false),
+                    (0, _) if op == LIKE && likes && !words && self != Addresses && !plan.contains(['a', 'A']) => ('A', false),
+                    (1, _) if op == LIKE && likes && !words && !plan.contains(['b', 'B']) => ('B', false),
                     (_, Some(Geom)) if op == WITHIN && !likes => ('w', true),
                     (_, Some(Lon)) if up && !likes => ('x', false),
                     (_, Some(Lon)) if down && !likes => ('X', false),
@@ -376,7 +432,7 @@ impl crate::vtab::Table for Which {
         }
         let enough = match self {
             Addresses => plan.contains(['a', 'w', 'x', 'X', 'y', 'Y']),
-            _ => plan.contains(['a', 'A', 'b', 'B']),
+            _ => plan.contains(['a', 'A', 'b', 'B', 'm', 'M']),
         };
         // (An address's number with no box: only an older index's can be read so.)
         let far = self == Addresses && !plan.contains(['w', 'x', 'X', 'y', 'Y']);
@@ -394,12 +450,13 @@ impl crate::vtab::Table for Which {
             match l {
                 b'a' | b'A' => q.first = Some((s, *l == b'A')),
                 b'b' | b'B' => q.second = Some((s, *l == b'B')),
+                b'm' | b'M' => q.matches.push((*l == b'M', s)),
                 b'w' => q.places.push(e.outline(&s)?),
                 _ => b.and(*l, v),
             }
         }
         q.bbox = b.0;
-        let key = [&q.first, &q.second].into_iter().flatten().map(|a| a.0.as_str()).collect::<Vec<_>>().join(" ");
+        let key = [&q.first, &q.second].into_iter().flatten().map(|a| a.0.as_str()).chain(q.matches.iter().map(|m| m.1.as_str())).collect::<Vec<_>>().join(" ");
         let places = q.places.iter().map(|p| p.label.clone()).chain(b.0.map(|_| "a box".into())).collect();
         e.log.lock().unwrap().asked(self.name().to_str().unwrap_or(""), if key.is_empty() { "all".into() } else { key }, places, Vec::new());
         c.scan = plan(e.names()?, self, q)?;
@@ -511,8 +568,36 @@ pub unsafe extern "C" fn like_fn(ctx: Ctx, _: c_int, argv: *mut Value) {
     }
 }
 
+/// match(words, name), on the names tables' columns: Match.
+pub unsafe extern "C" fn match_fn(ctx: Ctx, _: c_int, argv: *mut Value) {
+    match (text(*argv), text(*argv.add(1))) {
+        (Some(p), Some(s)) => match Match::new(&p) {
+            Ok(m) => ffi::sqlite3_result_int(ctx, m.fits(&s) as c_int),
+            Err(e) => crate::vtab::result_error(ctx, &e),
+        },
+        _ => ffi::sqlite3_result_null(ctx),
+    }
+}
+/// match on another table's column.
+pub unsafe extern "C" fn no_match_fn(ctx: Ctx, _: c_int, _: *mut Value) {
+    crate::vtab::result_error(ctx, "match is for the names table (name match 'church'): here, use = or like");
+}
+
 #[cfg(test)]
 mod like_tests {
+    use super::Match;
+    #[test]
+    fn match_finds_whole_words() {
+        for (p, s, is) in [
+            ("church", "St. Mark's Church", true), ("church", "Churchill Street", false), ("loma casa", "Casa Loma", true), ("\"loma casa\"", "Casa Loma", false),
+            ("\"casa loma\" trail", "Trail to Casa Loma", true), ("marks", "St. Mark's Church", true), ("CAFÉ", "Mud Lake Cafe", true), ("bed AND breakfast", "Bed & Breakfast", true), ("king-street", "King Street", true),
+        ] {
+            assert_eq!(Match::new(p).unwrap().fits(s), is, "{p:?} match {s:?}");
+        }
+        for p in ["", "  ", "libr*", "a OR b", "a NOT b", "\"casa", "\"\""] {
+            assert!(Match::new(p).is_err(), "{p:?}");
+        }
+    }
     #[test]
     fn like_ignores_case_and_accents() {
         for (p, s, is) in [
