@@ -71,21 +71,21 @@ fn last<T>(list: &[T], key: &str, tile: u64, at: impl Fn(&T) -> (&str, u64)) -> 
 }
 
 impl Columns {
-    /// Which parts of these tiles (by their numbers) may have records with all the tags, as theme
-    /// bits: None, it can't say. (blocks: these ranges of the columns' packs, unpacked; read: files' bytes.)
-    pub fn needs(&self, tiles: &[u64], tags: &[Tag], read: impl Fn(&[Want]) -> Res<Vec<Vec<u8>>>, blocks: impl Fn(&[(u64, u64)]) -> Res<Vec<Vec<u8>>>) -> Res<Option<Vec<u64>>> {
+    /// Which parts of these tiles (by their numbers) may have records with all the tags, of each
+    /// list of them, as theme bits: None, it can't say. (blocks: these ranges of the columns' packs, unpacked; read: files' bytes.)
+    pub fn needs(&self, tiles: &[u64], each: &[&[Tag]], read: impl Fn(&[Want]) -> Res<Vec<Vec<u8>>>, blocks: impl Fn(&[(u64, u64)]) -> Res<Vec<Vec<u8>>>) -> Res<Vec<Option<Vec<u64>>>> {
         // (Keys in ASCII: in the same order whatever sorted them.)
-        let tags: Vec<&Tag> = tags.iter().filter(|t| t.key.is_ascii() && !DESCRIPTIVE.iter().any(|d| t.key.starts_with(d))).collect();
+        let (of, tags): (Vec<usize>, Vec<&Tag>) = each.iter().enumerate().flat_map(|(i, tags)| tags.iter().map(move |t| (i, t))).filter(|(_, t)| t.key.is_ascii() && !DESCRIPTIVE.iter().any(|d| t.key.starts_with(d))).unzip();
         if tags.is_empty() {
-            return Ok(None);
+            return Ok(vec![None; each.len()]);
         }
         let mut can: Vec<HashMap<u64, u64>> = vec![HashMap::new(); tags.len()];
         for raw in blocks(&self.blocks(&tags.iter().map(|t| &*t.key).collect::<Vec<_>>(), tiles, read)?)? {
             // (Which tags are of the key, and of its strings, those that fit.)
-            let mut of: Vec<(usize, Vec<bool>)> = Vec::new();
+            let mut fit: Vec<(usize, Vec<bool>)> = Vec::new();
             lines(&raw, |x| match x {
-                Item::Key(key, strings) => of = tags.iter().enumerate().filter(|(_, t)| t.key.as_bytes() == key).map(|(i, t)| (i, strings.iter().map(|s| t.fits(&String::from_utf8_lossy(s))).collect())).collect(),
-                Item::Entry(tile, e) => for (i, ok) in &of {
+                Item::Key(key, strings) => fit = tags.iter().enumerate().filter(|(_, t)| t.key.as_bytes() == key).map(|(i, t)| (i, strings.iter().map(|s| t.fits(&String::from_utf8_lossy(s))).collect())).collect(),
+                Item::Entry(tile, e) => for (i, ok) in &fit {
                     let need = match &e {
                         Entry::Kept(s, themes) if *s == 1 || *s > 1 && ok.get(*s as usize - 2) == Some(&true) => *themes,
                         Entry::Json(v) if v.is_empty() => u64::MAX,
@@ -99,7 +99,10 @@ impl Columns {
             })?;
         }
         // (Parts with some record of each: maybe not one of them all.)
-        Ok(Some(tiles.iter().map(|i| can.iter().fold(u64::MAX, |m, c| m & c.get(i).copied().unwrap_or(0))).collect()))
+        Ok((0..each.len()).map(|e| {
+            let own: Vec<_> = of.iter().zip(&can).filter(|c| *c.0 == e).map(|c| c.1).collect();
+            (!own.is_empty()).then(|| tiles.iter().map(|i| own.iter().fold(u64::MAX, |m, c| m & c.get(i).copied().unwrap_or(0))).collect())
+        }).collect())
     }
     /// The blocks with these keys' lines for these tiles.
     pub fn blocks(&self, keys: &[&str], tiles: &[u64], read: impl Fn(&[Want]) -> Res<Vec<Vec<u8>>>) -> Res<Vec<(u64, u64)>> {

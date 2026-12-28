@@ -133,22 +133,23 @@ impl Root {
     pub fn picked(&self, t: &Tag, area: &Area) -> Vec<(u64, u64)> {
         self.pick(t, area).into_iter().map(|i| self.pieces[i]).collect()
     }
-    /// The root's refs in the area with a tag's kinds, and those kinds' places among its names.
-    pub fn refs(&self, t: &Tag, tags: &[Tag], area: &Area, read: impl Fn(&[host::Want]) -> Res<Vec<Vec<u8>>>) -> Res<(Vec<Ref>, Vec<u64>)> {
-        let from = format!("{}=", t.key);
-        let pick = self.pick(t, area);
-        let want: Vec<_> = pick.iter().map(|&i| host::Want { file: self.said.file.clone(), at: self.pieces[i].0, n: Some(self.pieces[i].1 as usize) }).collect();
-        let (mut refs, mut kinds) = (Vec::new(), Vec::new());
-        for (i, raw) in pick.into_iter().zip(read(&want)?) {
-            let (summary, names): (Value, Vec<String>) = serde_json::from_slice(&raw).map_err(|e| format!("{}: {e}", self.said.file))?;
-            let r = &self.refs[i];
-            let lo = r.names.map_or(0, |n| n.0);
-            kinds.extend((lo..).zip(&names).filter(|(_, n)| n.strip_prefix(&from).is_some_and(|v| t.fits(v))).map(|(i, _)| i));
-            refs.push((r, summary));
-        }
-        kinds.sort_unstable();
-        kinds.dedup();
-        Ok((refs.into_iter().filter(|(r, s)| r.here(&kinds, area) && summed(s, tags)).map(|(r, _)| r.clone()).collect(), kinds))
+    /// Of each (a tag, and it with the others asked for), the root's refs in the area with its
+    /// kinds, and those kinds' places among the root's names.
+    pub fn refs(&self, each: &[(&Tag, &[Tag])], area: &Area, read: impl Fn(&[host::Want]) -> Res<Vec<Vec<u8>>>) -> Res<Vec<(Vec<Ref>, Vec<u64>)>> {
+        let picks: Vec<Vec<usize>> = each.iter().map(|e| self.pick(e.0, area)).collect();
+        let mut all = picks.concat();
+        all.sort_unstable();
+        all.dedup();
+        let want: Vec<_> = all.iter().map(|&i| host::Want { file: self.said.file.clone(), at: self.pieces[i].0, n: Some(self.pieces[i].1 as usize) }).collect();
+        let got = read(&want)?.iter().map(|raw| serde_json::from_slice(raw).map_err(|e| format!("{}: {e}", self.said.file))).collect::<Res<Vec<(Value, Vec<String>)>>>()?;
+        Ok(each.iter().zip(picks).map(|((t, tags), pick)| {
+            let from = format!("{}=", t.key);
+            let of: Vec<_> = pick.into_iter().map(|i| (&self.refs[i], &got[all.binary_search(&i).unwrap()])).collect();
+            let mut kinds: Vec<u64> = of.iter().flat_map(|(r, (_, names))| (r.names.map_or(0, |n| n.0)..).zip(names)).filter(|(_, n)| n.strip_prefix(&from).is_some_and(|v| t.fits(v))).map(|(i, _)| i).collect();
+            kinds.sort_unstable();
+            kinds.dedup();
+            (of.into_iter().filter(|(r, (s, _))| r.here(&kinds, area) && summed(s, tags)).map(|(r, _)| r.clone()).collect(), kinds)
+        }).collect())
     }
 }
 #[derive(Deserialize)]

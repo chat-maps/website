@@ -474,8 +474,7 @@ impl Engine {
             Some(had) => had,
             None => {
                 let (mut seen, mut all) = (rustc_hash::FxHashSet::default(), Vec::new());
-                for (i, (tags, _)) in each.iter().enumerate() {
-                    let found = self.rows(tags.clone(), bbox, place.clone(), None, dates)?;
+                for (i, found) in self.rows_each(each.iter().map(|e| e.0.clone()).collect(), bbox, place, &None, dates)?.into_iter().enumerate() {
                     all.extend(found.rows.iter().filter(|r| each.len() == 1 || seen.insert((r.rec().t, r.rec().id))).map(|r| (r.clone(), i)));
                 }
                 if by == By::Edited {
@@ -529,28 +528,39 @@ impl Engine {
     }
 
     fn rows(&self, tags: Vec<Tag>, bbox: Option<[f64; 4]>, place: Option<String>, reach: Option<String>, dates: &Option<Dates>) -> Res<Arc<Found>> {
-        let key: Key = (tags, bbox.map(|b| b.map(f64::to_bits)), place, reach, dates.clone());
-        if let Some(found) = self.kept.get(&key) {
-            return Ok(found);
+        Ok(self.rows_each(vec![tags], bbox, &place, &reach, dates)?.remove(0))
+    }
+    /// The same of each of these lists of tags (an in's values), read together.
+    fn rows_each(&self, each: Vec<Vec<Tag>>, bbox: Option<[f64; 4]>, place: &Option<String>, reach: &Option<String>, dates: &Option<Dates>) -> Res<Vec<Arc<Found>>> {
+        let keys: Vec<Key> = each.into_iter().map(|tags| (tags, bbox.map(|b| b.map(f64::to_bits)), place.clone(), reach.clone(), dates.clone())).collect();
+        let mut out: Vec<Option<Arc<Found>>> = keys.iter().map(|k| self.kept.get(k)).collect();
+        let left: Vec<usize> = (0..keys.len()).filter(|&i| out[i].is_none()).collect();
+        if !left.is_empty() {
+            let (b, o) = self.within(bbox, place.as_deref())?;
+            let to = reach.as_deref().map(|p| self.reached(p)).transpose()?;
+            let area = match &to {
+                Some(t) => Area { bbox: t.bbox, outline: Some(t.clone()), ring: true },
+                None => Area { bbox: Area::round(b), outline: o.clone(), ring: false },
+            };
+            let mut found = self.data()?.query_each(&left.iter().map(|&i| &keys[i].0[..]).collect::<Vec<_>>(), area, b, dates)?;
+            if let Some(o) = &o {
+                use rayon::prelude::*;
+                found = found.into_iter().map(|rows| rows.into_par_iter().filter(|r| o.has([r.x as f64 / 1e7, r.y as f64 / 1e7])).collect()).collect();
+            }
+            if to.is_some() && found.len() > 1 {
+                self.data()?.bigs_ahead(&found.iter().flatten().filter(|r| r.huge.is_some()).cloned().collect::<Vec<_>>())?;
+            }
+            for (i, mut rows) in left.into_iter().zip(found) {
+                if let Some(t) = &to {
+                    rows = self.reaching(rows, t)?;
+                }
+                let n = rows.len();
+                let f = Arc::new(Found { rows: Arc::new(rows), by_id: OnceLock::new(), by_name: OnceLock::new(), by_lat: OnceLock::new() });
+                self.kept.put(keys[i].clone(), f.clone(), n);
+                out[i] = Some(f);
+            }
         }
-        let (b, o) = self.within(bbox, key.2.as_deref())?;
-        let to = key.3.as_deref().map(|p| self.reached(p)).transpose()?;
-        let area = match &to {
-            Some(t) => Area { bbox: t.bbox, outline: Some(t.clone()), ring: true },
-            None => Area { bbox: Area::round(b), outline: o.clone(), ring: false },
-        };
-        let mut rows = self.data()?.query(&key.0, area, b, dates)?;
-        if let Some(o) = &o {
-            use rayon::prelude::*;
-            rows = rows.into_par_iter().filter(|r| o.has([r.x as f64 / 1e7, r.y as f64 / 1e7])).collect();
-        }
-        if let Some(t) = &to {
-            rows = self.reaching(rows, t)?;
-        }
-        let n = rows.len();
-        let found = Arc::new(Found { rows: Arc::new(rows), by_id: OnceLock::new(), by_name: OnceLock::new(), by_lat: OnceLock::new() });
-        self.kept.put(key, found.clone(), n);
-        Ok(found)
+        Ok(out.into_iter().flatten().collect())
     }
 
     /// Those of the rows whose shapes meet a place; with no shape, whose points are in it.
@@ -1266,8 +1276,8 @@ fn read(e: &'static Engine, c: &mut Cursor, each: Vec<(Vec<Tag>, Option<String>)
         c.counts = true;
         return Ok(());
     }
-    for (tags, by) in each {
-        let found = e.rows(tags, bbox, place.clone(), reach.clone(), &dates)?;
+    let (tags, said): (Vec<_>, Vec<_>) = each.into_iter().unzip();
+    for (found, by) in e.rows_each(tags, bbox, &place, &reach, &dates)?.into_iter().zip(said) {
         c.reads.push((match (&id, &name) {
             _ if near.is_some() => Arc::new(found.near(near.as_ref().unwrap())),
             (Some(ids), _) => Arc::new(found.of(ids)),

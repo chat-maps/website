@@ -95,51 +95,65 @@ impl Root {
     pub fn has_all(&self, t: &Tag) -> bool {
         self.keys.get(&t.key).is_some_and(|k| k.outside == 0)
     }
-    /// The blocks that may have a tag, by their numbers; None: it can't say, not all the key's
-    /// records being in the copy. (read: a piece of the index, unpacked.)
+    /// The blocks that may have each tag, by their numbers; None: it can't say, not all the key's
+    /// records being in the copy. (read: pieces of the index, unpacked: all the tags' together.)
     /// (some: those it has, then, if not all.)
-    pub fn blocks(&self, t: &Tag, some: bool, read: impl Fn(Span) -> Res<Vec<u8>>) -> Res<Option<Vec<u64>>> {
-        // (Of a list's part: its key's own list of parts, if it has one; else any value.)
-        let parts = format!("{}~", t.key);
-        let (key, value) = match &t.want {
-            Want::Is(v) => (&t.key, Some(v)),
-            Want::Part(v) if self.keys.contains_key(&parts) => (&parts, Some(v)),
-            _ => (&t.key, None),
-        };
-        // (A key it hasn't: nothing says that it's nowhere.)
-        let (Some(k), Some(whole)) = (self.keys.get(key), self.keys.get(&t.key)) else { return Ok(None) };
-        if !some && (k.outside > 0 || whole.outside > 0) {
-            return Ok(None);
-        }
-        let Some(value) = value else { return Rd(&read(k.blocks)?).blocks().map(Some) };
-        let hash = murmur3(value.as_bytes()).checked_shr(32 - k.bits).unwrap_or(0) as u64;
-        let mut chunk = k.chunks;
-        if let Some(table) = k.table {
-            let raw = read(table)?;
-            let (mut r, mut first, mut at, mut found) = (Rd(&raw), 0, k.chunks.0, None);
-            for _ in 0..r.u()? {
-                first += r.u()?;
-                let n = r.u()?;
-                if first <= hash {
-                    found = Some((at, n));
-                }
-                at += n;
+    pub fn blocks(&self, tags: &[&Tag], some: bool, read: impl Fn(&[Span]) -> Res<Vec<Vec<u8>>>) -> Res<Vec<Option<Vec<u64>>>> {
+        /// What's to read of a tag's: a key's whole list, or a table that says which chunk has a hash, or that.
+        enum Next { All(Span), Table(Span, u64), Chunk(Span, u64) }
+        let mut out: Vec<Option<Vec<u64>>> = vec![None; tags.len()];
+        let mut left: Vec<(usize, Next)> = tags.iter().enumerate().filter_map(|(i, t)| {
+            // (Of a list's part: its key's own list of parts, if it has one; else any value.)
+            let parts = format!("{}~", t.key);
+            let (key, value) = match &t.want {
+                Want::Is(v) => (&t.key, Some(v)),
+                Want::Part(v) if self.keys.contains_key(&parts) => (&parts, Some(v)),
+                _ => (&t.key, None),
+            };
+            // (A key it hasn't: nothing says that it's nowhere.)
+            let (k, whole) = (self.keys.get(key)?, self.keys.get(&t.key)?);
+            if !some && (k.outside > 0 || whole.outside > 0) {
+                return None;
             }
-            match found {
-                Some(c) => chunk = c,
-                None => return Ok(Some(Vec::new())),
+            let Some(value) = value else { return Some((i, Next::All(k.blocks))) };
+            let hash = murmur3(value.as_bytes()).checked_shr(32 - k.bits).unwrap_or(0) as u64;
+            Some((i, k.table.map_or(Next::Chunk(k.chunks, hash), |t| Next::Table(t, hash))))
+        }).collect();
+        while !left.is_empty() {
+            let got = read(&left.iter().map(|l| match l.1 { Next::All(s) | Next::Table(s, _) | Next::Chunk(s, _) => s }).collect::<Vec<_>>())?;
+            for ((i, next), raw) in std::mem::take(&mut left).into_iter().zip(got) {
+                let mut r = Rd(&raw);
+                out[i] = Some(match next {
+                    Next::All(_) => r.blocks()?,
+                    Next::Table((at, n), hash) => {
+                        let (mut first, mut at, mut found) = (0, at + n, None);
+                        for _ in 0..r.u()? {
+                            first += r.u()?;
+                            let n = r.u()?;
+                            if first <= hash {
+                                found = Some((at, n));
+                            }
+                            at += n;
+                        }
+                        left.extend(found.map(|c| (i, Next::Chunk(c, hash))));
+                        Vec::new()
+                    }
+                    Next::Chunk(_, hash) => {
+                        let (mut h, mut list) = (0, Vec::new());
+                        while !r.0.is_empty() && h <= hash {
+                            h += r.u()?;
+                            let l = r.blocks()?;
+                            if h == hash {
+                                list = l;
+                                break;
+                            }
+                        }
+                        list
+                    }
+                });
             }
         }
-        let raw = read(chunk)?;
-        let (mut r, mut h) = (Rd(&raw), 0);
-        while !r.0.is_empty() && h <= hash {
-            h += r.u()?;
-            let list = r.blocks()?;
-            if h == hash {
-                return Ok(Some(list));
-            }
-        }
-        Ok(Some(Vec::new()))
+        Ok(out)
     }
 
     /// The pages the blocks are on: their numbers, and where each is.

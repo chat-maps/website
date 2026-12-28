@@ -15,7 +15,7 @@ use std::borrow::Cow;
 use crate::few::{By, Left};
 use crate::inhand::{Block, Huge, InHand};
 use crate::lastedit::Dates;
-use std::collections::{BTreeMap, VecDeque, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, VecDeque, HashMap, HashSet};
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 use std::sync::{Arc, Mutex};
 
@@ -226,6 +226,20 @@ impl TileAt {
     }
 }
 
+/// A tile's part, read: which tile's, its huge shapes, its bytes, its metadata's block, where it starts.
+type PartRead = (usize, Arc<Bigs>, Vec<u8>, u64, u64);
+/// These in turn, as many together as take TOGETHER at most (or one that's more by itself).
+fn together<T>(each: Vec<T>, bytes: impl Fn(&T) -> u64) -> Vec<Vec<T>> {
+    let (mut out, mut n): (Vec<Vec<T>>, u64) = (Vec::new(), 0);
+    for x in each {
+        let more = bytes(&x);
+        match out.last_mut() {
+            Some(some) if n + more <= TOGETHER => { some.push(x); n += more }
+            _ => { out.push(vec![x]); n = more }
+        }
+    }
+    out
+}
 /// Each feature once.
 fn once(rows: impl Iterator<Item = Row>) -> Vec<Row> {
     let mut seen = HashSet::new();
@@ -442,6 +456,20 @@ impl Default for Held {
     }
 }
 const ASKED_KEPT: usize = 4;
+/// (Of several values' rows read together, the most at once, as they're packed: each held till they're all gone through.)
+const TOGETHER: u64 = 16 << 20;
+/// A tag's values (each a list of tags to have), read from the by-kind copy together.
+struct Walk<'a> {
+    /// Its place among those asked for.
+    i: usize,
+    tags: &'a [Tag],
+    by: &'a Tag,
+    /// Its tiles' parts, in a small area: read, if the copy's more.
+    parts: Option<Vec<(u64, u64)>>,
+    kinds: Vec<u64>,
+    refs: Vec<kinds::Ref>,
+    blocks: Vec<kinds::Ref>,
+}
 const HELD_ROWS: usize = 400_000;
 /// A list's lookups ahead: every 16th first, then the rest a quarter at a time.
 const STEPS: [usize; 3] = [16, 4, 1];
@@ -565,79 +593,108 @@ impl Data {
     /// Every feature with all of these tags whose point is in `points`, of those in the area, once each.
     /// (With dates: of those edited then, and maybe others.)
     pub fn query(&self, tags: &[Tag], area: Area, points: [f64; 4], dates: &Option<Dates>) -> Res<Vec<Row>> {
+        Ok(self.query_each(&[tags], area, points, dates)?.remove(0))
+    }
+    /// The same of each of these lists of tags (an in's values), what they read being read together (#1336).
+    pub fn query_each(&self, each: &[&[Tag]], area: Area, points: [f64; 4], dates: &Option<Dates>) -> Res<Vec<Vec<Row>>> {
         let bbox = self.had_of(area.bbox);
         if bbox[0] > bbox[2] || bbox[1] > bbox[3] {
-            return Ok(Vec::new());
+            return Ok(vec![Vec::new(); each.len()]);
         }
         let area = Area { bbox, ..area };
-        let kept = {
+        let kept: Vec<_> = {
             let mut asked = self.asked.lock().unwrap();
-            let had = asked.iter().find(|a| a.tags == tags && a.ring == area.ring).map(|a| (a.tiles.clone(), a.boxes.clone()));
-            if had.is_none() {
-                if asked.len() >= ASKED_KEPT {
-                    asked.remove(0);
+            each.iter().map(|&tags| {
+                let had = asked.iter().find(|a| a.tags == tags && a.ring == area.ring).map(|a| (a.tiles.clone(), a.boxes.clone()));
+                if had.is_none() {
+                    if asked.len() >= ASKED_KEPT {
+                        asked.remove(0);
+                    }
+                    asked.push(Asked { tags: tags.to_vec(), ring: area.ring, tiles: Default::default(), boxes: Default::default() });
                 }
-                asked.push(Asked { tags: tags.to_vec(), ring: area.ring, tiles: Default::default(), boxes: Default::default() });
-            }
-            had
+                had
+            }).collect()
         };
-        let kept = match kept {
-            Some((_, boxes)) if !self.tiles_alone() => {
-                if let Some(rows) = self.held(&boxes, tags, &area, &points)? {
-                    return Ok(rows);
-                }
-                None
+        let mut out: Vec<Option<Vec<Row>>> = vec![None; each.len()];
+        if !self.tiles_alone() {
+            let (of, had): (Vec<usize>, Vec<_>) = kept.iter().enumerate().filter_map(|(i, k)| Some((i, (each[i], &*k.as_ref()?.1)))).unzip();
+            for (i, rows) in of.into_iter().zip(self.held(&had, &area, &points)?) {
+                out[i] = rows;
             }
-            kept => kept.map(|k| k.0),
-        };
-        if let Some(rows) = self.by_kind(tags, &area, &points, dates)? {
-            return Ok(rows);
         }
-        let tiles = self.tiles(&area)?;
-        let found = match kept {
-            None => self.in_tiles(&tiles, tags, &area, &points)?,
-            Some(kept) => {
-                let mut kept = kept.lock().unwrap();
+        let left: Vec<usize> = (0..each.len()).filter(|&i| out[i].is_none()).collect();
+        for (&i, rows) in left.iter().zip(self.by_kind(&left.iter().map(|&i| each[i]).collect::<Vec<_>>(), &area, &points, dates)?) {
+            out[i] = rows;
+        }
+        let left: Vec<usize> = left.into_iter().filter(|&i| out[i].is_none()).collect();
+        if !left.is_empty() {
+            let tiles = self.tiles(&area)?;
+            let (again, new): (Vec<usize>, Vec<usize>) = left.into_iter().partition(|&i| self.tiles_alone() && kept[i].is_some());
+            for i in again {
+                let mut kept = kept[i].as_ref().unwrap().0.lock().unwrap();
                 let new: Vec<TileAt> = tiles.iter().filter(|t| !kept.contains_key(&t.offset)).cloned().collect();
-                let rows = self.in_tiles(&new, tags, &Area { bbox: self.region.as_ref().map_or(ANYWHERE, |r| r.bbox), outline: None, ring: area.ring }, &ANYWHERE)?;
+                let rows = self.in_tiles(&new, &[each[i]], &Area { bbox: self.region.as_ref().map_or(ANYWHERE, |r| r.bbox), outline: None, ring: area.ring }, &ANYWHERE)?.remove(0);
                 kept.extend(new.iter().map(|t| t.offset).zip(rows.into_iter().map(Arc::new)));
-                tiles.iter().map(|t| kept[&t.offset].iter().filter(|r| r.in_box(&bbox, &points)).cloned().collect()).collect()
+                out[i] = Some(once(tiles.iter().flat_map(|t| kept[&t.offset].iter().filter(|r| r.in_box(&bbox, &points)).cloned())));
             }
-        };
-        Ok(once(found.into_iter().flatten()))
+            let found = self.in_tiles(&tiles, &new.iter().map(|&i| each[i]).collect::<Vec<_>>(), &area, &points)?;
+            for (i, rows) in new.into_iter().zip(found) {
+                out[i] = Some(once(rows.into_iter().flatten()));
+            }
+        }
+        Ok(out.into_iter().map(Option::unwrap_or_default).collect())
     }
 
     /// The rows in a box, from those held of one round it, read now if none is: a join asks for a
     /// box after a box, each near the last. None: too big to.
-    fn held(&self, held: &Mutex<Held>, tags: &[Tag], area: &Area, points: &[f64; 4]) -> Res<Option<Vec<Row>>> {
+    fn held(&self, each: &[(&[Tag], &Mutex<Held>)], area: &Area, points: &[f64; 4]) -> Res<Vec<Option<Vec<Row>>>> {
         let b = &area.bbox;
+        let mut out = vec![None; each.len()];
         let wide = (b[2] - b[0]).max(b[3] - b[1]);
         if wide > HOLD_MOST / 2.0 {
-            return Ok(None);
+            return Ok(out);
         }
-        let mut held = held.lock().unwrap();
         let of = |rows: &[Row]| Some(rows.iter().filter(|r| r.in_box(b, points)).cloned().collect());
-        if let Some((_, rows)) = held.boxes.iter().find(|h| b[0] >= h.0[0] && b[1] >= h.0[1] && b[2] <= h.0[2] && b[3] <= h.0[3]) {
-            return Ok(of(rows));
+        // (Those to read, by how wide a box: of several values, mostly the same.)
+        let mut left: Vec<(f64, Vec<usize>)> = Vec::new();
+        for (i, (_, held)) in each.iter().enumerate() {
+            let held = held.lock().unwrap();
+            if let Some((_, rows)) = held.boxes.iter().find(|h| b[0] >= h.0[0] && b[1] >= h.0[1] && b[2] <= h.0[2] && b[3] <= h.0[3]) {
+                out[i] = of(rows);
+                continue;
+            }
+            let size = held.wide * 2f64.powi((wide / held.wide).log2().ceil().max(0.0) as i32);
+            match left.iter_mut().find(|l| l.0 == size) {
+                Some(l) => l.1.push(i),
+                None => left.push((size, vec![i])),
+            }
         }
-        let size = held.wide * 2f64.powi((wide / held.wide).log2().ceil().max(0.0) as i32);
-        let before = self.taken.load(Relaxed);
-        let round = [(b[0] / size).floor() * size, (b[1] / size).floor() * size, (b[2] / size).ceil() * size, (b[3] / size).ceil() * size];
-        let near = Area { bbox: round, outline: None, ring: area.ring };
-        let rows = match self.by_kind(tags, &near, &ANYWHERE, &None)? {
-            Some(rows) => rows,
-            None => once(self.in_tiles(&self.tiles(&near)?, tags, &near, &ANYWHERE)?.into_iter().flatten()),
-        };
-        // (Little to read: the next, a bigger one, not a request for each.)
-        if self.taken.load(Relaxed) - before <= CHEAP {
-            held.wide = (size * 2.0).min(HOLD_MOST);
+        for (size, all) in left {
+            let before = self.taken.load(Relaxed);
+            let round = [(b[0] / size).floor() * size, (b[1] / size).floor() * size, (b[2] / size).ceil() * size, (b[3] / size).ceil() * size];
+            let near = Area { bbox: round, outline: None, ring: area.ring };
+            let tags: Vec<&[Tag]> = all.iter().map(|&i| each[i].0).collect();
+            let mut found = self.by_kind(&tags, &near, &ANYWHERE, &None)?;
+            let rest: Vec<usize> = (0..all.len()).filter(|&k| found[k].is_none()).collect();
+            if !rest.is_empty() {
+                let rows = self.in_tiles(&self.tiles(&near)?, &rest.iter().map(|&k| tags[k]).collect::<Vec<_>>(), &near, &ANYWHERE)?;
+                rest.into_iter().zip(rows).for_each(|(k, rows)| found[k] = Some(once(rows.into_iter().flatten())));
+            }
+            let took = (self.taken.load(Relaxed) - before) / all.len() as u64;
+            for (i, rows) in all.into_iter().zip(found.into_iter().flatten()) {
+                let mut held = each[i].1.lock().unwrap();
+                // (Little to read: the next, a bigger one, not a request for each.)
+                if took <= CHEAP {
+                    held.wide = (size * 2.0).min(HOLD_MOST);
+                }
+                if held.boxes.iter().map(|h| h.1.len()).sum::<usize>() > HELD_ROWS {
+                    held.boxes.clear();
+                }
+                out[i] = of(&rows);
+                held.boxes.push((round, Arc::new(rows)));
+            }
         }
-        if held.boxes.iter().map(|h| h.1.len()).sum::<usize>() > HELD_ROWS {
-            held.boxes.clear();
-        }
-        let found = of(&rows);
-        held.boxes.push((round, Arc::new(rows)));
-        Ok(found)
+        Ok(out)
     }
 
     /// A node (0), way (1) or relation (2) by its id, wherever it is. None: there's none.
@@ -764,81 +821,119 @@ impl Data {
         Ok(Row::of(&Arc::new(one), 0, &bigs).filter(|r| r.fits(&self.had_of(ANYWHERE), &ANYWHERE)))
     }
 
-    /// The rows by the by-kind copy, if it has them all and the area's big enough; else None.
-    fn by_kind(&self, tags: &[Tag], area: &Area, points: &[f64; 4], dates: &Option<Dates>) -> Res<Option<Vec<Row>>> {
-        if self.kinds.is_none() {
-            return Ok(None);
+    /// Of each list of tags, the rows by the by-kind copy, if it has them all and the area's big enough; else None.
+    fn by_kind(&self, each: &[&[Tag]], area: &Area, points: &[f64; 4], dates: &Option<Dates>) -> Res<Vec<Option<Vec<Row>>>> {
+        let mut out: Vec<Option<Vec<Row>>> = vec![None; each.len()];
+        if self.kinds.is_none() || each.is_empty() {
+            return Ok(out);
         }
-        // (A small area: its tiles, unless the copy's less to read.)
+        // (A small area: its tiles, unless the copy's less to read. Of what's read already, or is
+        // to be for one before it, nothing.)
         let near = if self.pieces_in(area) > PIECES_MOST { None } else { Some(self.tiles(area)?).filter(|t| t.len() <= TILES_MOST) };
-        let most = match near {
-            None => u64::MAX,
-            Some(_) if tags.is_empty() => return Ok(None),
-            Some(tiles) => {
-                let parts = self.parts_wanted(&tiles, tags, area)?;
-                let cost = self.cost(TILES, &parts.concat());
-                if cost <= if self.root.has() || cfg!(target_arch = "wasm32") { REQUEST } else { ROOT_BYTES + 2 * REQUEST } {
-                    return Ok(None);
-                }
-                cost
-            }
+        let small = near.is_some();
+        let mut left: Vec<(usize, Option<Vec<(u64, u64)>>)> = match near {
+            None => (0..each.len()).map(|i| (i, None)).collect(),
+            Some(tiles) => self.parts_wanted(&tiles, each, area)?.into_iter().map(|p| Some(p.concat())).enumerate().collect(),
         };
-        let small = most < u64::MAX;
+        let less = if self.root.has() || cfg!(target_arch = "wasm32") { REQUEST } else { ROOT_BYTES + 2 * REQUEST };
+        left.retain(|(i, parts)| parts.as_ref().is_none_or(|p| {
+            let go = !each[*i].is_empty() && self.cost(TILES, p) > less;
+            if !go {
+                self.saw(TILES, p);
+            }
+            go
+        }));
         // (Everywhere: what's rare is found by the index sooner than by going down the copy.)
         let anywhere = self.anywhere(area);
         if anywhere {
-            if let Some(rows) = self.by_index(tags, area, points, RARE, dates)? {
-                return Ok(Some(rows));
-            }
+            let found = self.by_index(&left.iter().map(|l| each[l.0]).collect::<Vec<_>>(), area, points, RARE, dates)?;
+            left = left.into_iter().zip(found).filter_map(|(l, rows)| { out[l.0] = rows; out[l.0].is_none().then_some(l) }).collect();
+        }
+        if left.is_empty() {
+            return Ok(out);
         }
         let root = self.kinds_root()?;
-        // (A tag with one value first: fewer kinds.)
-        let has = |t: &&Tag| root.has_all(t, &self.themes, &self.kind_keys);
-        let Some(by) = tags.iter().filter(has).find(|t| matches!(t.want, Want::Is(_))).or_else(|| tags.iter().find(has)) else {
-            if anywhere {
-                return self.by_index(tags, area, points, u64::MAX, dates);
-            }
-            if small {
-                return Ok(None);
-            }
-            let tiles = self.tiles(area)?;
-            let most = self.cost(TILES, &self.parts_wanted(&tiles, tags, area)?.concat());
-            // (The index's root alone may be a good part of that.)
-            if !self.tags_root.has() && self.tags.as_ref().is_some_and(|ix| most < ix.root * 4) {
-                return Ok(None);
-            }
-            return self.by_index(tags, area, points, most, dates);
+        // (Whether it's less by the copy than by its tiles: else those are to be read. What one
+        // before it reads next, `with`, is free.)
+        let by_copy = |parts: &Option<Vec<(u64, u64)>>, of: usize, list: &[(u64, u64)], with: &mut HashSet<u64>| {
+            let own: Vec<_> = list.iter().filter(|r| !with.contains(&r.0)).copied().collect();
+            let go = parts.as_ref().is_none_or(|p| self.cost(of, &own) < self.cost(TILES, p));
+            if go { with.extend(own.iter().map(|r| r.0)) } else { self.saw(TILES, parts.as_ref().unwrap()) }
+            go
         };
-        if small && self.cost(PIECES, &root.picked(by, area)) >= most {
-            return Ok(None);
-        }
-        let (mut refs, kinds) = self.refs(root, by, tags, area)?;
-        let (mut blocks, mut ask) = (Vec::new(), tags.len() > 1 && self.tags.is_some());
-        while !refs.is_empty() {
-            let (dirs, own): (Vec<_>, Vec<_>) = refs.into_iter().partition(|r| r.level > 0);
-            blocks.extend(own);
-            if small && self.cost(COPY, &dirs.iter().chain(&blocks).map(|r| (r.at, r.len)).collect::<Vec<_>>()) >= most {
-                return Ok(None);
-            }
-            // (Another of the tags may be in far fewer: a town's buses, of all a country's.)
-            if ask && dirs.iter().chain(&blocks).map(|r| r.len).sum::<u64>() > ASK {
-                ask = false;
-                if let Some(rows) = self.by_rarer(by, tags, area, points, dates)? {
-                    return Ok(Some(rows));
+        let (mut walks, mut with) = (Vec::new(), HashSet::new());
+        for (i, parts) in left {
+            let tags = each[i];
+            // (A tag with one value first: fewer kinds.)
+            let has = |t: &&Tag| root.has_all(t, &self.themes, &self.kind_keys);
+            match tags.iter().filter(has).find(|t| matches!(t.want, Want::Is(_))).or_else(|| tags.iter().find(has)) {
+                Some(by) => if by_copy(&parts, PIECES, &root.picked(by, area), &mut with) {
+                    walks.push(Walk { i, tags, by, parts, kinds: Vec::new(), refs: Vec::new(), blocks: Vec::new() });
+                },
+                None if anywhere => out[i] = self.by_index(&[tags], area, points, u64::MAX, dates)?.remove(0),
+                None if small => {}
+                None => {
+                    let most = self.cost(TILES, &self.parts_wanted(&self.tiles(area)?, &[tags], area)?.remove(0).concat());
+                    // (The index's root alone may be a good part of that.)
+                    if self.tags_root.has() || self.tags.as_ref().is_none_or(|ix| most >= ix.root * 4) {
+                        out[i] = self.by_index(&[tags], area, points, most, dates)?.remove(0);
+                    }
                 }
             }
-            refs = self.refs_under(&dirs.iter().collect::<Vec<_>>(), tags, &kinds, area)?.concat();
         }
-        let blocks = self.dated(blocks, dates)?;
-        let found = self.blocks_rows(&blocks.iter().map(|r| ((r.at, r.len), &r.big)).collect::<Vec<_>>(), tags, area, points)?;
-        Ok(Some(once(found.into_iter().flatten())))
+        // (Down the copy a level at a time, all of theirs read together.)
+        let found = self.refs(root, &walks.iter().map(|w| (w.by, w.tags)).collect::<Vec<_>>(), area)?;
+        for (w, (refs, kinds)) in walks.iter_mut().zip(found) {
+            (w.refs, w.kinds) = (refs, kinds);
+        }
+        let mut asked = vec![false; each.len()];
+        while walks.iter().any(|w| !w.refs.is_empty()) {
+            let (mut go, mut with) = (Vec::new(), HashSet::new());
+            for mut w in std::mem::take(&mut walks) {
+                if !w.refs.is_empty() {
+                    let (dirs, own): (Vec<_>, Vec<_>) = std::mem::take(&mut w.refs).into_iter().partition(|r| r.level > 0);
+                    w.blocks.extend(own);
+                    let list: Vec<_> = dirs.iter().chain(&w.blocks).map(|r| (r.at, r.len)).collect();
+                    if !by_copy(&w.parts, COPY, &list, &mut with) {
+                        continue;
+                    }
+                    // (Another of the tags may be in far fewer: a town's buses, of all a country's.)
+                    if w.tags.len() > 1 && self.tags.is_some() && !asked[w.i] && list.iter().map(|r| r.1).sum::<u64>() > ASK {
+                        asked[w.i] = true;
+                        out[w.i] = self.by_rarer(w.by, w.tags, area, points, dates)?;
+                        if out[w.i].is_some() {
+                            continue;
+                        }
+                    }
+                    w.refs = dirs;
+                }
+                go.push(w);
+            }
+            walks = go;
+            let dirs: Vec<Vec<kinds::Ref>> = walks.iter_mut().map(|w| std::mem::take(&mut w.refs)).collect();
+            let under = self.refs_under(&walks.iter().zip(&dirs).map(|(w, d)| (d.iter().collect(), w.tags, &w.kinds[..])).collect::<Vec<_>>(), area)?;
+            for (w, refs) in walks.iter_mut().zip(under) {
+                w.refs = refs;
+            }
+        }
+        let mut dated = self.dated(walks.iter_mut().map(|w| std::mem::take(&mut w.blocks)).collect(), dates)?.into_iter();
+        for w in &mut walks {
+            w.blocks = dated.next().unwrap();
+        }
+        for some in together(walks, |w| w.blocks.iter().map(|b| b.len).sum()) {
+            let found = self.blocks_rows(&some.iter().map(|w| (w.blocks.iter().map(|r| ((r.at, r.len), &r.big)).collect(), w.tags)).collect::<Vec<_>>(), area, points)?;
+            for (w, rows) in some.iter().zip(found) {
+                out[w.i] = Some(once(rows.into_iter().flatten()));
+            }
+        }
+        Ok(out)
     }
     /// Of the copy's refs, all but the blocks that have none edited then (#1264).
-    pub fn dated(&self, refs: Vec<kinds::Ref>, dates: &Option<Dates>) -> Res<Vec<kinds::Ref>> {
-        let Some(dates) = dates else { return Ok(refs) };
-        let starts: Vec<u64> = refs.iter().filter(|r| r.level == 0).map(|r| r.at).collect();
+    pub fn dated(&self, each: Vec<Vec<kinds::Ref>>, dates: &Option<Dates>) -> Res<Vec<Vec<kinds::Ref>>> {
+        let Some(dates) = dates else { return Ok(each) };
+        let starts: Vec<u64> = each.iter().flatten().filter(|r| r.level == 0).map(|r| r.at).collect();
         let mut may = self.edits.may(&*self.host, &starts, dates)?.into_iter();
-        Ok(refs.into_iter().filter(|r| r.level > 0 || may.next().unwrap()).collect())
+        Ok(each.into_iter().map(|refs| refs.into_iter().filter(|r| r.level > 0 || may.next().unwrap()).collect()).collect())
     }
     /// The same of the tag index's.
     pub fn dated_at(&self, at: Vec<((u64, u64), Value)>, dates: &Option<Dates>) -> Res<Vec<((u64, u64), Value)>> {
@@ -848,7 +943,7 @@ impl Data {
     }
     /// And each with the latest (lastedit::rank) any of its rows can be: a list of more, not known.
     pub fn newest(&self, refs: Vec<kinds::Ref>, dates: &Option<Dates>) -> Res<Vec<(f64, kinds::Ref)>> {
-        let refs = self.dated(refs, dates)?;
+        let refs = self.dated(vec![refs], dates)?.remove(0);
         let days = self.edits.days(&*self.host, &refs.iter().filter(|r| r.level == 0).map(|r| r.at).collect::<Vec<_>>())?;
         let mut days = days.into_iter();
         Ok(refs.into_iter().map(|r| (if r.level > 0 { f64::INFINITY } else { days.next().unwrap().map_or(f64::INFINITY, |d| d.most()) }, r)).collect())
@@ -872,41 +967,50 @@ impl Data {
     fn index_root(&self, ix: &TagParts) -> Res<&tagindex::Root> {
         self.tags_root.get(|| tagindex::Root::read(&self.unpacked_of("tags", &ix.parts, &[(0, ix.root)])?[0], ix.root))
     }
-    fn refs(&self, root: &kinds::Root, by: &Tag, tags: &[Tag], area: &Area) -> Res<(Vec<kinds::Ref>, Vec<u64>)> {
-        self.saw(PIECES, &root.picked(by, area));
-        root.refs(by, tags, area, |w| self.host.read_all(w)?.iter().map(|b| unpack(&*self.host, &self.dicts, b)).collect())
+    fn refs(&self, root: &kinds::Root, each: &[(&Tag, &[Tag])], area: &Area) -> Res<Vec<(Vec<kinds::Ref>, Vec<u64>)>> {
+        each.iter().for_each(|(by, _)| self.saw(PIECES, &root.picked(by, area)));
+        root.refs(each, area, |w| self.host.read_all(w)?.iter().map(|b| unpack(&*self.host, &self.dicts, b)).collect())
     }
-    /// What's under each of these refs of the copy's lists, of what may be wanted.
-    pub fn refs_under(&self, dirs: &[&kinds::Ref], tags: &[Tag], kinds: &[u64], area: &Area) -> Res<Vec<Vec<kinds::Ref>>> {
-        let list: Vec<_> = dirs.iter().map(|r| (r.at, r.len)).collect();
+    /// The copy's ranges, unpacked, read together and each once: what gives one's bytes by where it starts.
+    fn copied(&self, list: impl Iterator<Item = (u64, u64)>) -> Res<HashMap<u64, Vec<u8>>> {
+        let mut list: Vec<_> = list.collect();
+        list.sort_unstable();
+        list.dedup();
         self.saw(COPY, &list);
         let got = self.unpacked_of("kinds", &self.kinds_root()?.starts, &list)?;
-        dirs.par_iter().zip(got).map(|(r, raw)| r.under(&raw, tags, kinds, area)).collect()
+        Ok(list.into_iter().map(|r| r.0).zip(got).collect())
+    }
+    /// Of each (refs of the copy's lists, tags, and their kinds), what's under those refs that may be wanted.
+    pub fn refs_under(&self, each: &[(Vec<&kinds::Ref>, &[Tag], &[u64])], area: &Area) -> Res<Vec<Vec<kinds::Ref>>> {
+        let raws = self.copied(each.iter().flat_map(|e| &e.0).map(|r| (r.at, r.len)))?;
+        each.iter().map(|(dirs, tags, kinds)| Ok(dirs.par_iter().map(|r| r.under(&raws[&r.at], tags, kinds, area)).collect::<Res<Vec<_>>>()?.concat())).collect()
     }
     /// Whether the by-kind copy (and so the tag index) has every feature with a tag. (By what's
     /// been read of it: if none has, true.)
     pub fn copy_has(&self, t: &Tag) -> bool {
         self.root.had().is_none_or(|r| r.has_all(t, &self.themes, &self.kind_keys))
     }
-    /// The rows of the copy's blocks (where each is, and its huge shapes).
-    pub fn blocks_rows(&self, blocks: &[((u64, u64), &Value)], tags: &[Tag], area: &Area, points: &[f64; 4]) -> Res<Vec<Vec<Row>>> {
-        let list: Vec<_> = blocks.iter().map(|b| b.0).collect();
-        self.saw(COPY, &list);
-        let got = self.unpacked_of("kinds", &self.kinds_root()?.starts, &list)?;
-        let (rows, raws): (Vec<_>, Vec<_>) = blocks.par_iter().zip(got).map(|(b, raw)| (rows_of(&raw, lastedit::of_copy(b.0.0), tags, &bigs_of(b.1, |t, id| self.left(t, id)), &area.bbox, points), raw)).unzip();
+    /// Of each (the copy's blocks: where each is, and its huge shapes; and tags), each block's rows with those.
+    pub fn blocks_rows(&self, each: &[(Vec<((u64, u64), &Value)>, &[Tag])], area: &Area, points: &[f64; 4]) -> Res<Vec<Vec<Vec<Row>>>> {
+        let mut raws = self.copied(each.iter().flat_map(|e| &e.0).map(|b| b.0))?;
+        let rows = each.iter().map(|(blocks, tags)| blocks.par_iter().map(|b| rows_of(&raws[&b.0.0], lastedit::of_copy(b.0.0), tags, &bigs_of(b.1, |t, id| self.left(t, id)), &area.bbox, points)).collect()).collect();
         let mut had = self.in_hand.lock().unwrap();
-        for (b, raw) in blocks.iter().zip(raws) {
-            had.keep(Block { raw: Arc::new(raw), src: lastedit::of_copy(b.0.0), huge: Huge::Listed(b.1.clone()) }, false);
+        for b in each.iter().flat_map(|e| &e.0) {
+            if let Some(raw) = raws.remove(&b.0.0) {
+                had.keep(Block { raw: Arc::new(raw), src: lastedit::of_copy(b.0.0), huge: Huge::Listed(b.1.clone()) }, false);
+            }
         }
         Ok(rows)
     }
-    /// Where blocks are, and their huge shapes, by their numbers in the tag index.
-    pub fn indexed(&self, blocks: &[u64]) -> Res<Vec<((u64, u64), Value)>> {
+    /// Of each list of blocks, by their numbers in the tag index, where they are, and their huge shapes.
+    pub fn indexed(&self, each: &[&[u64]]) -> Res<Vec<Vec<((u64, u64), Value)>>> {
         let ix = self.tags.as_ref().ok_or("this map's data has no tag index")?;
         let root = self.index_root(ix)?;
-        let pages = root.pages(blocks);
-        let got = self.unpacked_of("tags", &ix.parts, &pages.iter().map(|p| p.1).collect::<Vec<_>>())?;
-        Ok(pages.par_iter().zip(got).map(|(p, raw)| root.on(p.0, &raw, blocks)).collect::<Res<Vec<_>>>()?.concat())
+        let of: Vec<_> = each.iter().map(|b| root.pages(b)).collect();
+        let pages: BTreeMap<u64, _> = of.iter().flatten().copied().collect();
+        let got = self.unpacked_of("tags", &ix.parts, &pages.values().copied().collect::<Vec<_>>())?;
+        let raws: HashMap<u64, Vec<u8>> = pages.into_keys().zip(got).collect();
+        each.iter().zip(of).map(|(blocks, pages)| Ok(pages.par_iter().map(|p| root.on(p.0, &raws[&p.0], blocks)).collect::<Res<Vec<_>>>()?.concat())).collect()
     }
     /// What reading these ([start, bytes]) takes, of what hasn't been read: their bytes, and each request's.
     fn cost(&self, of: usize, list: &[(u64, u64)]) -> u64 {
@@ -955,35 +1059,33 @@ impl Data {
             let anywhere = self.anywhere(area);
             if let (Some(ix), true, None) = (&self.tags, anywhere && (tags.len() > 1 || one.is_none()), by) {
                 let index = self.index_root(ix)?;
-                let read = |s| Ok(self.unpacked_of("tags", &ix.parts, &[s])?.remove(0));
+                let read = |s: &[(u64, u64)]| self.unpacked_of("tags", &ix.parts, s);
                 let mut best: Option<Vec<u64>> = None;
-                for t in tags {
-                    if let Some(b) = index.blocks(t, false, read)? {
-                        best = best.filter(|had| had.len() <= b.len()).or(Some(b));
-                    }
+                for b in index.blocks(&tags.iter().collect::<Vec<_>>(), false, read)?.into_iter().flatten() {
+                    best = best.filter(|had| had.len() <= b.len()).or(Some(b));
                 }
                 if let Some(b) = best {
                     return list(vec![Left::Blocks(b.into())]);
                 }
                 // (Not all of any's: those there are, and only if they're too few, the rest.)
                 if one.is_none() {
-                    let some = index.blocks(&tags[0], true, read)?.unwrap_or_default();
+                    let some = index.blocks(&[&tags[0]], true, read)?.remove(0).unwrap_or_default();
                     return list(vec![Left::Blocks(some.into()), Left::Whole]);
                 }
             }
             // (Everywhere's, by a tag of few kinds or none: the index's blocks, by their dates.)
             if let (Some(ix), true, None, Some(By::Edited)) = (&self.tags, anywhere && self.edits.says_days(), one, by) {
                 let index = self.index_root(ix)?;
-                let read = |s| Ok(self.unpacked_of("tags", &ix.parts, &[s])?.remove(0));
-                let all = tags.iter().map(|t| index.blocks(t, false, read)).collect::<Res<Vec<_>>>()?;
+                let read = |s: &[(u64, u64)]| self.unpacked_of("tags", &ix.parts, s);
+                let all = index.blocks(&tags.iter().collect::<Vec<_>>(), false, read)?;
                 let Some(best) = all.into_iter().flatten().min_by_key(|b| b.len()) else { return Ok(None) };
-                let at = self.dated_at(self.indexed(&best)?, dates)?;
+                let at = self.dated_at(self.indexed(&[&best])?.remove(0), dates)?;
                 return list(at.into_iter().map(|b| Left::Ref(kinds::Ref::block(b))).collect());
             }
             match one {
                 Some(t) if by.is_none_or(|by| root.says(by) || by == By::Edited && self.edits.says_days()) => {
-                    let (refs, kinds) = self.refs(root, t, tags, area)?;
-                    let refs = self.dated(refs, dates)?;
+                    let (refs, kinds) = self.refs(root, &[(t, tags)], area)?.remove(0);
+                    let refs = self.dated(vec![refs], dates)?.remove(0);
                     return Ok(Some((refs.into_iter().map(Left::Ref).collect(), kinds)));
                 }
                 _ if by.is_some() || anywhere => return Ok(None),
@@ -992,7 +1094,7 @@ impl Data {
         }
         let mut tiles = self.tiles(area)?;
         if !tags.is_empty() {
-            let Some(needs) = self.needs(&tiles, tags)? else { return Ok(None) };
+            let Some(needs) = self.needs(&tiles, &[tags])?.remove(0) else { return Ok(None) };
             let mut needs = needs.into_iter();
             tiles.retain(|_| needs.next() != Some(0));
         }
@@ -1008,92 +1110,96 @@ impl Data {
         list(tiles.into_iter().map(|t| Left::Tile(Box::new(t))).collect())
     }
 
-    /// The rows by the tag index: the by-kind copy's blocks with the tag that's in fewest, if it
-    /// has all of one's and they're at most this many bytes; else None.
-    fn by_index(&self, tags: &[Tag], area: &Area, points: &[f64; 4], most: u64, dates: &Option<Dates>) -> Res<Option<Vec<Row>>> {
-        let Some(ix) = self.tags.as_ref().filter(|_| self.kinds.is_some()) else { return Ok(None) };
+    /// Of each list of tags, the rows by the tag index: the by-kind copy's blocks with the tag
+    /// that's in fewest, if it has all of one's and they're at most this many bytes; else None.
+    fn by_index(&self, each: &[&[Tag]], area: &Area, points: &[f64; 4], most: u64, dates: &Option<Dates>) -> Res<Vec<Option<Vec<Row>>>> {
+        let mut out = vec![None; each.len()];
+        let Some(ix) = self.tags.as_ref().filter(|_| self.kinds.is_some() && each.iter().any(|t| !t.is_empty())) else { return Ok(out) };
         if most < ix.root * 3 / 2 && !self.tags_root.has() {
-            return Ok(None); // (Its root alone is most of it.)
+            return Ok(out); // (Its root alone is most of it.)
         }
-        let read = |list: &[(u64, u64)]| self.unpacked_of("tags", &ix.parts, list);
-        let root = self.index_root(ix)?;
-        let mut best: Option<Vec<u64>> = None;
-        for t in tags {
-            if let Some(b) = root.blocks(t, false, |s| Ok(read(&[s])?.remove(0)))? {
-                if best.as_ref().is_none_or(|had| b.len() < had.len()) {
-                    best = Some(b);
-                }
-            }
-        }
+        let all: Vec<&Tag> = each.iter().copied().flatten().collect();
+        let mut found = self.index_root(ix)?.blocks(&all, false, |list| self.unpacked_of("tags", &ix.parts, list))?.into_iter();
         // (Before their pages are read: about what a block is.)
-        let Some(blocks) = best.filter(|b| (b.len() as u64).saturating_mul(BLOCK_BYTES) <= most) else { return Ok(None) };
-        self.by_blocks(&blocks, tags, area, points, most, dates)
+        let best: Vec<(usize, Vec<u64>)> = each.iter().enumerate().filter_map(|(i, tags)| Some((i, found.by_ref().take(tags.len()).flatten().min_by_key(Vec::len)?))).filter(|(_, b)| (b.len() as u64).saturating_mul(BLOCK_BYTES) <= most).collect();
+        let rows = self.by_blocks(&best.iter().map(|(i, b)| (&b[..], each[*i])).collect::<Vec<_>>(), area, points, most, dates)?;
+        best.iter().zip(rows).for_each(|((i, _), rows)| out[*i] = rows);
+        Ok(out)
     }
     /// By another tag than the one whose every record the copy has, if it's in under a quarter of
     /// that one's blocks: the index then has all there are of both, whatever else has the tag.
     fn by_rarer(&self, by: &Tag, tags: &[Tag], area: &Area, points: &[f64; 4], dates: &Option<Dates>) -> Res<Option<Vec<Row>>> {
         let Some(ix) = &self.tags else { return Ok(None) };
         let root = self.index_root(ix)?;
-        let read = |s| Ok(self.unpacked_of("tags", &ix.parts, &[s])?.remove(0));
-        let Some(all) = root.blocks(by, true, read)? else { return Ok(None) };
-        let mut best: Option<Vec<u64>> = None;
-        for t in tags.iter().filter(|t| *t != by) {
-            if let Some(b) = root.blocks(t, true, read)?.filter(|b| b.len() * 4 < best.as_ref().map_or(all.len(), |h| h.len() * 4)) {
-                best = Some(b);
+        let others: Vec<&Tag> = tags.iter().filter(|t| *t != by).collect();
+        let mut found = root.blocks(&[&[by], &others[..]].concat(), true, |list| self.unpacked_of("tags", &ix.parts, list))?.into_iter();
+        let Some(all) = found.next().flatten() else { return Ok(None) };
+        let best = found.flatten().min_by_key(Vec::len).filter(|b| b.len() * 4 < all.len());
+        best.map_or(Ok(None), |b| Ok(self.by_blocks(&[(&b, tags)], area, points, u64::MAX, dates)?.remove(0)))
+    }
+    /// Of each (blocks by their numbers in the tag index, and tags), the rows. None: they're more bytes than `most`.
+    fn by_blocks(&self, each: &[(&[u64], &[Tag])], area: &Area, points: &[f64; 4], most: u64, dates: &Option<Dates>) -> Res<Vec<Option<Vec<Row>>>> {
+        let mut out = vec![None; each.len()];
+        let at = self.indexed(&each.iter().map(|e| e.0).collect::<Vec<_>>())?;
+        let mut go = Vec::new();
+        for (i, at) in at.into_iter().enumerate() {
+            if at.iter().map(|b| b.0.1).sum::<u64>() <= most {
+                go.push((i, self.dated_at(at, dates)?));
             }
         }
-        best.map_or(Ok(None), |b| self.by_blocks(&b, tags, area, points, u64::MAX, dates))
-    }
-    fn by_blocks(&self, blocks: &[u64], tags: &[Tag], area: &Area, points: &[f64; 4], most: u64, dates: &Option<Dates>) -> Res<Option<Vec<Row>>> {
-        let at = self.indexed(blocks)?;
-        if at.iter().map(|b| b.0.1).sum::<u64>() > most {
-            return Ok(None);
+        for some in together(go, |g| g.1.iter().map(|b| b.0.1).sum()) {
+            let found = self.blocks_rows(&some.iter().map(|(i, at)| (at.iter().map(|b| (b.0, &b.1)).collect(), each[*i].1)).collect::<Vec<_>>(), area, points)?;
+            some.iter().zip(found).for_each(|((i, _), rows)| out[*i] = Some(once(rows.into_iter().flatten())));
         }
-        let at = self.dated_at(at, dates)?;
-        let found = self.blocks_rows(&at.iter().map(|b| (b.0, &b.1)).collect::<Vec<_>>(), tags, area, points)?;
-        Ok(Some(once(found.into_iter().flatten())))
+        Ok(out)
     }
 
-    /// Each tile's parts that may have the tags, as theme bits, by the head columns, or (they
-    /// can't say) by their heads; None: only the heads can, of too many to read to say.
-    fn needs(&self, tiles: &[TileAt], tags: &[Tag]) -> Res<Option<Vec<u64>>> {
-        let Some(c) = &self.columns else { return Ok(None) };
-        if tags.is_empty() {
-            return Ok(Some(vec![u64::MAX; tiles.len()]));
-        }
+    /// Of each list of tags, each tile's parts that may have them, as theme bits, by the head
+    /// columns; None: they can't say.
+    fn needs(&self, tiles: &[TileAt], each: &[&[Tag]]) -> Res<Vec<Option<Vec<u64>>>> {
+        let Some(c) = &self.columns else { return Ok(vec![None; each.len()]) };
         let mut all = self.needs.lock().unwrap();
-        let at = all.iter().position(|n| n.0 == tags).unwrap_or_else(|| {
-            if all.len() >= ASKED_KEPT {
-                all.remove(0);
-            }
-            all.push((tags.to_vec(), HashMap::new()));
-            all.len() - 1
-        });
-        let had = &mut all[at].1;
-        let new: Vec<u64> = tiles.iter().map(|t| t.i).filter(|i| !had.contains_key(i)).collect();
-        if !new.is_empty() {
+        // (Taken out, and put back as the last asked for.)
+        let mut had: Vec<HashMap<u64, u64>> = each.iter().map(|&tags| all.iter().position(|n| n.0 == tags).map(|at| all.remove(at).1).unwrap_or_default()).collect();
+        let of: Vec<usize> = (0..each.len()).filter(|&i| !each[i].is_empty() && tiles.iter().any(|t| !had[i].contains_key(&t.i))).collect();
+        let new: Vec<u64> = tiles.iter().map(|t| t.i).filter(|t| of.iter().any(|&i| !had[i].contains_key(t))).collect();
+        let mut says = vec![true; each.len()];
+        if !of.is_empty() {
             let read = |w: &[Read]| self.host.read_all(w)?.iter().map(|b| unpack(&*self.host, &self.dicts, b)).collect();
-            let Some(needs) = c.needs(&new, tags, read, |l| self.unpacked_of("columns", &c.parts, l))? else { return Ok(None) };
-            had.extend(new.into_iter().zip(needs));
-        }
-        Ok(Some(tiles.iter().map(|t| had[&t.i]).collect()))
-    }
-    /// Where each tile's parts that may have what's wanted are.
-    fn parts_wanted(&self, tiles: &[TileAt], tags: &[Tag], area: &Area) -> Res<Vec<Vec<(u64, u64)>>> {
-        let needs = match self.needs(tiles, tags)? {
-            Some(needs) => needs,
-            None => {
-                let heads = self.unpacked(&tiles.iter().map(|t| (t.offset, t.head)).collect::<Vec<_>>())?;
-                // (A key whose value a head left out: maybe.)
-                let may = |p: &Probe| tags.iter().all(|t| match p.0.get(&S(Cow::Borrowed(&t.key))) {
-                    Some(v) => t.fits(&v.0),
-                    None => p.1.iter().any(|k| k.0 == t.key),
-                });
-                heads.par_iter().map(|raw| Ok(parse::<Head>("a tile's head", raw)?.probes.iter().filter(|p| may(p)).fold(0, |m, p| m | p.3))).collect::<Res<_>>()?
+            let found = c.needs(&new, &of.iter().map(|&i| each[i]).collect::<Vec<_>>(), read, |l| self.unpacked_of("columns", &c.parts, l))?;
+            for (&i, needs) in of.iter().zip(found) {
+                match needs {
+                    Some(needs) => had[i].extend(new.iter().copied().zip(needs)),
+                    None => says[i] = false,
+                }
             }
-        };
+        }
+        let out = (0..each.len()).map(|i| says[i].then(|| tiles.iter().map(|t| if each[i].is_empty() { u64::MAX } else { had[i][&t.i] }).collect())).collect();
+        all.extend(each.iter().zip(had).filter(|h| !h.1.is_empty()).map(|(tags, had)| (tags.to_vec(), had)));
+        let more = all.len().saturating_sub(ASKED_KEPT.max(each.len()));
+        all.drain(..more);
+        Ok(out)
+    }
+    /// Of each list of tags, where each tile's parts that may have what's wanted are.
+    fn parts_wanted(&self, tiles: &[TileAt], each: &[&[Tag]], area: &Area) -> Res<Vec<Vec<Vec<(u64, u64)>>>> {
+        let needs = self.needs(tiles, each)?;
+        // (Those the columns can't say: by the tiles' heads.)
+        let heads = if needs.iter().all(Option::is_some) { Vec::new() } else { self.unpacked(&tiles.iter().map(|t| (t.offset, t.head)).collect::<Vec<_>>())? };
         let points = self.points_of(&area.bbox);
-        Ok(tiles.iter().zip(needs).map(|(t, need)| if need == 0 { Vec::new() } else { t.wanted(need, area, &points) }).collect())
+        needs.into_iter().zip(each).map(|(needs, tags)| {
+            let needs = match needs {
+                Some(needs) => needs,
+                None => {
+                    // (A key whose value a head left out: maybe.)
+                    let may = |p: &Probe| tags.iter().all(|t| match p.0.get(&S(Cow::Borrowed(&t.key))) {
+                        Some(v) => t.fits(&v.0),
+                        None => p.1.iter().any(|k| k.0 == t.key),
+                    });
+                    heads.par_iter().map(|raw| Ok(parse::<Head>("a tile's head", raw)?.probes.iter().filter(|p| may(p)).fold(0, |m, p| m | p.3))).collect::<Res<_>>()?
+                }
+            };
+            Ok(tiles.iter().zip(needs).map(|(t, need)| if need == 0 { Vec::new() } else { t.wanted(need, area, &points) }).collect())
+        }).collect()
     }
     /// Each tile's huge shapes: by the columns, else its head.
     fn huge_of(&self, tiles: &[TileAt]) -> Res<Vec<Arc<Bigs>>> {
@@ -1120,26 +1226,34 @@ impl Data {
         }
         Ok(tiles.iter().map(|t| if t.big > 0 { had[&t.offset].clone() } else { Arc::default() }).collect())
     }
-    /// Each tile's rows.
-    fn in_tiles(&self, tiles: &[TileAt], tags: &[Tag], area: &Area, points: &[f64; 4]) -> Res<Vec<Vec<Row>>> {
-        let rows: Vec<(usize, Vec<Row>)> = self.parts_of(tiles, tags, area)?.into_par_iter().map(|(i, bigs, raw, src)| (i, rows_of(&raw, src, tags, &bigs, &area.bbox, points))).collect();
-        let mut out = vec![Vec::new(); tiles.len()];
-        for (i, r) in rows {
-            out[i].extend(r);
+    /// Of each list of tags, each tile's rows.
+    fn in_tiles(&self, tiles: &[TileAt], each: &[&[Tag]], area: &Area, points: &[f64; 4]) -> Res<Vec<Vec<Vec<Row>>>> {
+        let mut out = vec![vec![Vec::new(); tiles.len()]; each.len()];
+        let parts: Vec<_> = self.parts_wanted(tiles, each, area)?.into_iter().enumerate().collect();
+        for some in together(parts, |p| p.1.iter().flatten().map(|r| r.1).sum()) {
+            // (A part that more than one may be in: read once.)
+            let all = (0..tiles.len()).map(|i| some.iter().flat_map(|p| &p.1[i]).copied().collect::<BTreeSet<_>>().into_iter().collect()).collect::<Vec<Vec<_>>>();
+            let read = self.parts_read(tiles, &all)?;
+            for (n, parts) in &some {
+                let rows: Vec<(usize, Vec<Row>)> = read.par_iter().filter(|(i, _, _, _, at)| some.len() == 1 || parts[*i].iter().any(|p| p.0 == *at)).map(|(i, bigs, raw, src, _)| (*i, rows_of(raw, *src, each[*n], bigs, &area.bbox, points))).collect();
+                rows.into_iter().for_each(|(i, r)| out[*n][i].extend(r));
+            }
         }
         Ok(out)
     }
     /// Of these tiles, the parts that may have what's wanted: which tile's, its huge shapes, its
-    /// bytes, and its metadata's block (lastedit.rs).
-    pub fn parts_of(&self, tiles: &[TileAt], tags: &[Tag], area: &Area) -> Res<Vec<(usize, Arc<Bigs>, Vec<u8>, u64)>> {
-        let parts = self.parts_wanted(tiles, tags, area)?;
+    /// bytes, its metadata's block (lastedit.rs), and where it starts.
+    pub fn parts_of(&self, tiles: &[TileAt], tags: &[Tag], area: &Area) -> Res<Vec<PartRead>> {
+        self.parts_read(tiles, &self.parts_wanted(tiles, &[tags], area)?.remove(0))
+    }
+    fn parts_read(&self, tiles: &[TileAt], parts: &[Vec<(u64, u64)>]) -> Res<Vec<PartRead>> {
         let each: Vec<(usize, (u64, u64))> = parts.iter().enumerate().flat_map(|(i, w)| w.iter().map(move |&p| (i, p))).collect();
         let of: Vec<usize> = (0..tiles.len()).filter(|&i| !parts[i].is_empty()).collect();
         let bigs: HashMap<usize, Arc<Bigs>> = of.iter().copied().zip(self.huge_of(&of.iter().map(|&i| tiles[i].clone()).collect::<Vec<_>>())?).collect();
         let list: Vec<(u64, u64)> = each.iter().map(|e| e.1).collect();
         self.saw(TILES, &list);
         let got = self.unpacked(&list)?;
-        Ok(each.iter().zip(got).map(|(&(i, (at, _)), raw)| (i, bigs[&i].clone(), raw, tiles[i].src_of(at))).collect())
+        Ok(each.iter().zip(got).map(|(&(i, (at, _)), raw)| (i, bigs[&i].clone(), raw, tiles[i].src_of(at), at)).collect())
     }
     /// The tiles of an area, if it's one to go through some at a time (scan.rs): a region's cut's,
     /// on disk, and more than a few. (Not by a tag the by-kind copy has all of,
