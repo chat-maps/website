@@ -76,14 +76,18 @@ table.pop td { padding: 1px 0; word-break: break-word; }
 .drawer-close:hover { color: #111827; }
 .drawer table.pop { width: calc(100% - 20px); }
 button.pop-fold { font-size: 12px; color: #6b7280; }
-/* (While it's open on a wide screen, the query and its table step aside: the map's the thing.
-   The tab brings them back.) */
+/* (While it's open on a wide screen, the query and its table slide aside, the table's first
+   columns still showing: a query's important ones, put first. The button at its top brings the
+   query back.) */
 @media (min-width: 801px) {
-  body.drawn { grid-template-columns: 0 1fr; }
-  body.drawn #side { visibility: hidden; padding: 0; border: 0; }
+  body { grid-template-columns: auto 1fr; }
+  #side { width: max(360px, 44vw); transition: width .25s ease; }
+  body.drawn #side { width: 200px; overflow-x: hidden; }
+  body.drawn #side > :not(#out, .back-tab) { display: none; }
 }
-.back-tab { position: absolute; z-index: 3; left: 0; top: 50%; transform: translateY(-50%); padding: 10px 8px; border: 1px solid #e5e7eb; border-left: 0; border-radius: 0 8px 8px 0; background: #fff; color: #2563eb; font: inherit; font-size: 13px; cursor: pointer; box-shadow: 2px 0 6px rgba(0, 0, 0, .08); }
+.back-tab { display: block; margin: 0 0 8px; font-size: 13px; }
 .back-tab[hidden] { display: none; }
+#out tr.hovered td { background: #fef3c7; }
 /* (The map's buttons and credits beside it, not under it.) */
 #map:has(.drawer:not([hidden])) :is(.maplibregl-ctrl-top-right, .maplibregl-ctrl-bottom-right) { right: var(--drawer-w, 0px); }
 @media (max-width: 800px) {

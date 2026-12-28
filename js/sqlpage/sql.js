@@ -214,6 +214,28 @@ function start() {
       map.on("mouseenter", id, () => (map.getCanvas().style.cursor = "pointer"));
       map.on("mouseleave", id, () => (map.getCanvas().style.cursor = ""));
     }
+    // (The row under the pointer on the map: marked in the table, and scrolled to there, its
+    // shape picked out; once a frame. A layer's of its own isn't in the table.)
+    let over = -1, overQueued = null;
+    const hoverAt = (p) => {
+      overQueued = p;
+      if (overQueued && over === -2) return;
+      requestAnimationFrame(() => {
+        const q = overQueued;
+        overQueued = null;
+        if (!map.getLayer("rows") || !shown) return;
+        const near = q ? map.queryRenderedFeatures([[q.x - 3, q.y - 3], [q.x + 3, q.y + 3]], { layers: ["rows", "rows-dot", "rows-line"] }) : [];
+        const f = q && pick(near.length ? near : map.queryRenderedFeatures(q, { layers: ["rows-fill"] }));
+        const i = f?.properties.row ?? -1;
+        if (i === over) return;
+        over = i;
+        const inTable = i >= 0 && !shown.layers.some((l) => i >= l.from && i < l.from + l.rows.length);
+        shownTable?.hover?.(inTable ? i : -1);
+        light(i);
+      });
+    };
+    map.on("mousemove", (e) => hoverAt(e.point));
+    map.getCanvas().addEventListener("mouseleave", () => hoverAt(null));
     {
       // (Its ×, or Escape, closes it; not an Escape that shut the help.)
       document.addEventListener("keydown", (e) => {
@@ -281,19 +303,23 @@ function start() {
   // moved if the drawer would cover where it was clicked. Its tags shown, foldable: "12 keys ▾".
   // (Made when first wanted: el is defined below.)
   let drawerEl = null;
-  // (While it's open on a wide screen, the query and its table step aside for the map: css/sql.css,
-  // body.drawn. A tab on the map's left edge brings them back.)
+  // (While it's open on a wide screen, the query and its table slide aside for the map, the
+  // table's first columns still showing (css/sql.css, body.drawn): hovering the map marks its
+  // rows there. A button at the pane's top brings the query back.)
   let backTab = null;
   const wide = () => matchMedia("(min-width: 801px)").matches;
-  function aside(on) {
+  function aside(on, then) {
     document.body.classList.toggle("drawn", on);
     if (!backTab) {
-      backTab = Object.assign(el("button", "back-tab", "‹ Query"), { type: "button", title: "The query and its table, back beside the map" });
+      backTab = Object.assign(el("button", "back-tab link", "Query »"), { type: "button", title: "The query, and the table's width, back" });
       backTab.addEventListener("click", () => { aside(false); if (drawerEl) drawerEl.dataset.kept = "1"; });
-      $("map").append(backTab);
+      $("side").prepend(backTab);
     }
     backTab.hidden = !on;
-    map.resize();
+    // (The map follows the pane as it slides, and once it's still, the rest: then.)
+    const side = $("side"), done = () => { side.removeEventListener("transitionend", done); clearTimeout(t); map.resize(); then?.(); };
+    side.addEventListener("transitionend", done);
+    const t = setTimeout(done, 400);
   }
   function unpick() {
     if (document.body.classList.contains("drawn")) aside(false);
@@ -346,8 +372,8 @@ function start() {
     drawerEl.hidden = false;
     picked = i;
     light(i, true);
-    if (wide() && !document.body.classList.contains("drawn") && !drawerEl.dataset.kept) aside(true);
     // (Where it was clicked under the drawer: the map moved so it's in the middle of what's left.)
+    const clear = () => {
     const d = drawerEl.getBoundingClientRect(), m = map.getContainer().getBoundingClientRect();
     // (The map's buttons and credits moved out from under it: css/sql.css.)
     map.getContainer().style.setProperty("--drawer-w", `${d.width}px`);
@@ -356,6 +382,10 @@ function start() {
     const pt = map.project(at), [px, py] = [pt.x + m.left, pt.y + m.top];
     if (beside && px > d.left - 24) map.panBy([px - (m.left + (d.left - m.left) / 2), 0], { duration: 200 });
     else if (!beside && py > d.top - 24) map.panBy([0, py - (m.top + (d.top - m.top) / 2)], { duration: 200 });
+    else if (px < m.left + 24) map.panBy([px - (m.left + (d.left - m.left) / 2), 0], { duration: 200 });
+    };
+    if (wide() && !document.body.classList.contains("drawn") && !drawerEl.dataset.kept) aside(true, clear);
+    else clear();
     shownTable?.pick(layer ? -1 : i);
   }
   const cell = (v) => (typeof v === "number" && !Number.isInteger(v) ? +v.toFixed(5) : v ?? "");
