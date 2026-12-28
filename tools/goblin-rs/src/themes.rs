@@ -152,25 +152,27 @@ fn kind_of(r: &Rec) -> String {
     "~".into()
 }
 fn points_of(g: &Option<crate::geometry::Geom>) -> usize {
+    g.as_ref().map_or(0, points_in)
+}
+pub(crate) fn points_in(g: &crate::geometry::Geom) -> usize {
     use crate::geometry::Geom;
-    fn n(g: &Geom) -> usize {
-        match g {
-            Geom::Point(_) => 1,
-            Geom::LineString(c) | Geom::MultiPoint(c) => c.len(),
-            Geom::Polygon(ls) | Geom::MultiLineString(ls) => ls.iter().map(|l| l.len()).sum(),
-            Geom::MultiPolygon(ps) => ps.iter().flatten().map(|l| l.len()).sum(),
-            Geom::GeometryCollection(gs) => gs.iter().map(n).sum(),
-        }
+    match g {
+        Geom::Point(_) => 1,
+        Geom::LineString(c) | Geom::MultiPoint(c) => c.len(),
+        Geom::Polygon(ls) | Geom::MultiLineString(ls) => ls.iter().map(|l| l.len()).sum(),
+        Geom::MultiPolygon(ps) => ps.iter().flatten().map(|l| l.len()).sum(),
+        Geom::GeometryCollection(gs) => gs.iter().map(points_in).sum(),
     }
-    g.as_ref().map_or(0, n)
+}
+/// A string's length in UTF-16's units, JS's: a character's first byte is one, a four-byte one's two.
+pub(crate) fn units(s: &str) -> usize {
+    s.bytes().map(|b| (b & 0xc0 != 0x80) as usize + (b >= 0xf0) as usize).sum()
 }
 /// A record's weight: its tags' (tags_weight) and its shapes'.
 pub(crate) fn weight_of(r: &Rec, tags: usize) -> usize {
     16 + 8 * (points_of(&r.g) + points_of(&r.o)) + tags
 }
 pub(crate) fn tags_weight(r: &Rec) -> usize {
-    // (In UTF-16's units, JS's: a character's first byte is one, a four-byte one's two.)
-    let units = |s: &str| s.bytes().map(|b| (b & 0xc0 != 0x80) as usize + (b >= 0xf0) as usize).sum::<usize>();
     r.tags.iter().map(|(k, v)| units(k) + units(v)).sum()
 }
 /// A tile's poi records, those `of` them (by index into `records`), in pieces, as poiPieces.

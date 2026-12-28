@@ -213,7 +213,22 @@ fn head_rest(list: &[(&BigEntry, i64)]) -> Vec<u8> {
 
 /// A tile's head, unpacked: js/goblin/heads.js headOf.
 pub fn read_head(bytes: &[u8]) -> Value {
-    let mut head: Value = serde_json::from_slice(&crate::pack::unpack(bytes)).unwrap();
+    head_of_json(&crate::pack::unpack(bytes))
+}
+/// The same, but its "big" alone: its first frame, all before it (head_rest), not unpacked.
+pub fn read_head_big(bytes: &[u8]) -> Value {
+    match zstd::zstd_safe::find_frame_compressed_size(bytes) {
+        Ok(n) if n < bytes.len() => {
+            let mut json = crate::pack::unpack(&bytes[n..]);
+            assert!(json.starts_with(b",\"big\":"), "a head's second frame isn't its big");
+            json[0] = b'{';
+            head_of_json(&json)
+        }
+        _ => read_head(bytes),
+    }
+}
+fn head_of_json(json: &[u8]) -> Value {
+    let mut head: Value = serde_json::from_slice(json).unwrap();
     if let Some(Value::String(s)) = head.as_object_mut().unwrap().remove("outlines") {
         let mut at = s.as_bytes().chunks(6).map(|d| d.iter().fold(0u64, |n, c| n * 64 + DIGITS.iter().position(|x| x == c).unwrap() as u64));
         for b in head["big"].as_array_mut().unwrap() {
@@ -455,6 +470,58 @@ fn kind_weights(records: &[Rec], themes: &[u8], tags: &[usize]) -> KindWeights {
     }
     w
 }
+/// What the by-kind copy's choice of records is made from (kinds.rs covers_of, widen_of), counted as
+/// the sidecar is built, so that themed can file the copy's records as it reads each tile
+/// (kinds.rs Early): each key's records, as key_counts has them; and kind_weights' weights, but of
+/// its shapes before they're simplified, so what's chosen by them is checked once themed's are known.
+#[derive(Default)]
+pub struct Counted {
+    weights: KindWeights2,
+    keys: FxHashMap<String, [u64; 2]>,
+}
+#[derive(Clone)]
+struct KindWeights2(KindWeights);
+impl Default for KindWeights2 {
+    fn default() -> Self {
+        KindWeights2([[0; crate::kinds::COPY_KEYS.len() + 1]; 7])
+    }
+}
+/// In the sidecar: { kindKeys: as index.json's, keys: as keycounts.json.zst }.
+const COUNTED: &str = "counted.json.zst";
+impl Counted {
+    /// A record: its type, tags and shape's points.
+    pub fn add(&mut self, t: u8, tags: &[(&str, &str)], points: usize) {
+        let th = crate::themes::theme_of_tags(t, tags.iter().copied());
+        let w = &mut self.weights.0[th];
+        if COVERABLE.contains(&th) {
+            let n = (16 + 8 * points + tags.iter().map(|(k, v)| crate::themes::units(k) + crate::themes::units(v)).sum::<usize>()) as u64;
+            w[crate::kinds::COPY_KEYS.len()] += n;
+            tags.iter().filter_map(|(k, _)| crate::kinds::copy_key(k)).for_each(|i| w[i] += n);
+        }
+        let side = usize::from(!matches!(th, 0 | 4 | 6));
+        for (k, _) in tags {
+            match self.keys.get_mut(*k) {
+                Some(c) => c[side] += 1,
+                None => { self.keys.insert(k.to_string(), if side == 0 { [1, 0] } else { [0, 1] }); }
+            }
+        }
+    }
+    pub fn merge(&mut self, o: Counted) {
+        self.weights.0.iter_mut().flatten().zip(o.weights.0.iter().flatten()).for_each(|(a, b)| *a += b);
+        for (k, n) in o.keys {
+            let a = self.keys.entry(k).or_default();
+            *a = [a[0] + n[0], a[1] + n[1]];
+        }
+    }
+    pub fn write(&self, sidecar: &str) {
+        let all = serde_json::json!({ "kindKeys": kind_keys_json(&self.weights.0), "keys": key_counts_value(&self.keys) });
+        std::fs::write(format!("{sidecar}/{COUNTED}"), crate::pack::pack(all.to_string().as_bytes())).unwrap();
+    }
+    /// As written, if the sidecar has it.
+    fn read(sidecar: &str) -> Option<Value> {
+        Some(serde_json::from_slice(&crate::pack::unpack(&std::fs::read(format!("{sidecar}/{COUNTED}")).ok()?)).unwrap())
+    }
+}
 fn key_counts(records: &[Rec], themes: &[u8]) -> FxHashMap<String, [u64; 2]> {
     let mut out: FxHashMap<String, [u64; 2]> = FxHashMap::default();
     for (r, th) in records.iter().zip(themes) {
@@ -474,15 +541,18 @@ fn key_counts(records: &[Rec], themes: &[u8]) -> FxHashMap<String, [u64; 2]> {
 }
 /// keycounts.json.zst (#789; zstd, #845): { key: [in the whole themes, in the rest] }, the keys with
 /// both (the others aren't for kinds to widen by).
-fn key_counts_json(c: &FxHashMap<String, [u64; 2]>) -> Vec<u8> {
+fn key_counts_value(c: &FxHashMap<String, [u64; 2]>) -> Value {
     let mut keys: Vec<(&String, &[u64; 2])> = c.iter().filter(|(_, n)| n[0] > 0 && n[1] > 0).collect();
     keys.sort();
     let mut o = Map::new();
     for (k, n) in keys {
         o.insert(k.clone(), serde_json::json!([n[0], n[1]]));
     }
+    Value::Object(o)
+}
+fn key_counts_json(c: &Value) -> Vec<u8> {
     let mut s = String::new();
-    js_json(&mut s, &Value::Object(o));
+    js_json(&mut s, c);
     crate::pack::pack(s.as_bytes())
 }
 /// index.json's kindKeys: { theme: { total, keys: { key: weight } } }, the themes and
@@ -650,7 +720,7 @@ pub fn row_point(r: &Rec, big: bool) -> Option<[f64; 2]> {
     }
 }
 
-fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4], block: usize, meta_from: Option<i64>, ends: &crate::lossy::Ends) -> Converted {
+fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4], block: usize, meta_from: Option<i64>, ends: &crate::lossy::Ends, count: bool) -> Converted {
     let pack = crate::pack::pack;
     records.retain(|r| !shape_only(r));
     // (A huge shape the reader reads apart, #856: its area as a tag, of the shape it has once
@@ -669,7 +739,8 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4]
     let themes: Vec<u8> = records.iter().map(|r| theme_of(r) as u8).collect();
     let tag_weights: Vec<usize> = records.iter().map(tags_weight).collect();
     let kind_weights = kind_weights(&records, &themes, &tag_weights);
-    let key_counts = key_counts(&records, &themes);
+    // (Not where the sidecar has them, Counted.)
+    let key_counts = if count { key_counts(&records, &themes) } else { Default::default() };
     let mut bigs: Vec<Vec<u8>> = Vec::new();
     let mut entries: Vec<BigEntry> = Vec::new();
     // (Those with a huge shape: their rows' points are their own, row_point.)
@@ -1189,16 +1260,24 @@ pub fn run(src: &str, out: &str) {
     // shapes, central Europe's 20 s of work, had every other thread waiting for it, #1249.)
     let window = jobs * 16;
     let order = start_order(&src_bytes);
+    // (KINDS_TOO=1: the by-kind copy's records filed as each tile is read, for `kinds` after, so it
+    // needn't read the sidecar again. By what the sidecar says it'll choose: kinds checks.)
+    let counted = Counted::read(src);
+    let early = counted.as_ref().filter(|_| std::env::var("KINDS_TOO").is_ok_and(|v| v == "1")).map(|c| crate::kinds::Early::new(out, c, &tips));
     let mut shared: Shared = FxHashMap::default();
     let mut outlines = OutlinesFile::new(out);
     let next = AtomicUsize::new(0);
     let written = (Mutex::new(0usize), Condvar::new());
     let (tx, rx) = std::sync::mpsc::channel::<(usize, Converted)>();
     std::thread::scope(|scope| {
-        for _ in 0..jobs {
-            let (tx, next, written, tips, ext, keys, want_bounds, tile_boxes, order, src_bytes, ends) = (tx.clone(), &next, &written, &tips, &ext, &keys, bounds_path.is_some(), &tile_boxes, &order, &src_bytes, &ends);
+        for me in 0..jobs {
+            let (tx, next, written, tips, ext, keys, want_bounds, tile_boxes, order, src_bytes, ends, count) = (tx.clone(), &next, &written, &tips, &ext, &keys, bounds_path.is_some(), &tile_boxes, &order, &src_bytes, &ends, counted.is_none());
+            let mut filing = early.as_ref().map(|e| e.filing(me));
             scope.spawn(move || loop {
-                let Some(&k) = order.get(next.fetch_add(1, Ordering::Relaxed)) else { break };
+                let Some(&k) = order.get(next.fetch_add(1, Ordering::Relaxed)) else {
+                    filing.take().into_iter().for_each(|f| f.done());
+                    break;
+                };
                 let window = if src_bytes[k] >= HEAVY { window + AHEAD } else { window };
                 {
                     let mut w = written.0.lock().unwrap();
@@ -1206,9 +1285,12 @@ pub fn run(src: &str, out: &str) {
                         w = written.1.wait(w).unwrap();
                     }
                 }
-                let recs = tile_records(src, ext, &tips[k]);
+                let mut recs = tile_records(src, ext, &tips[k]);
                 let b = if want_bounds { crate::names::boundaries_bin(&recs) } else { Vec::new() };
-                let mut c = convert(recs, keys.as_ref(), tile_boxes[k], block, meta_from, ends);
+                if let Some(f) = filing.as_mut() {
+                    f.tile(k, &mut recs);
+                }
+                let mut c = convert(recs, keys.as_ref(), tile_boxes[k], block, meta_from, ends, count);
                 c.bounds = b;
                 if tx.send((k, c)).is_err() {
                     break;
@@ -1445,7 +1527,9 @@ pub fn run(src: &str, out: &str) {
     if crate::qrank::table().is_some() {
         o.insert("popularity".into(), "@pop".into());
     }
-    std::fs::write(format!("{out}/keycounts.json.zst"), key_counts_json(&key_counts_all)).unwrap();
+    std::fs::write(format!("{out}/keycounts.json.zst"), key_counts_json(&counted.map_or_else(|| key_counts_value(&key_counts_all), |mut c| c["keys"].take()))).unwrap();
+    // (Last: with it, the copy's records are all there.)
+    early.into_iter().for_each(|e| e.finish());
     let mut s = String::new();
     js_json(&mut s, &index);
     std::fs::write(format!("{out}/index.json"), s).unwrap();
@@ -1480,8 +1564,8 @@ mod relation_shape_tests {
         // built since #654 has).
         let line = || Geom::LineString((0..50).map(|i| [-80.5 + i as f64 * 1e-3, 43.4 + (i % 3) as f64 * 1e-3]).collect());
         let route = |g| rec(2, 1, &[("type", "route"), ("route", "bus")], g);
-        let with = convert(vec![route(Some(line())), rec(1, 10, &[], Some(line()))], None, [0.0, 0.0, 1.0, 1.0], 0, None, &Default::default());
-        let without = convert(vec![route(None)], None, [0.0, 0.0, 1.0, 1.0], 0, None, &Default::default());
+        let with = convert(vec![route(Some(line())), rec(1, 10, &[], Some(line()))], None, [0.0, 0.0, 1.0, 1.0], 0, None, &Default::default(), true);
+        let without = convert(vec![route(None)], None, [0.0, 0.0, 1.0, 1.0], 0, None, &Default::default(), true);
         assert!(with.chunks[6] > without.chunks[6], "the route keeps its shape: {} vs {}", with.chunks[6], without.chunks[6]);
         // (An untagged way's theme would be addresses', none of which are here.)
         assert_eq!(with.chunks.iter().enumerate().filter(|&(t, &n)| t != 6 && n > 0).count(), 0, "nothing but the route: {:?}", with.chunks);
