@@ -116,14 +116,47 @@ pub struct Spill {
     dir: String,
     /// Past the last block's start: its bucket's.
     end: u64,
-    buckets: Vec<std::sync::Mutex<std::io::BufWriter<std::fs::File>>>,
+    buckets: Vec<std::sync::Mutex<Sink>>,
     /// Each feature's type, id and block, by its type and id's hash: to find those of more
     /// than one block (SPLIT).
-    keys: Vec<std::sync::Mutex<std::io::BufWriter<std::fs::File>>>,
+    keys: Vec<std::sync::Mutex<Sink>>,
 }
 
-fn writer(p: &str) -> std::io::Result<std::sync::Mutex<std::io::BufWriter<std::fs::File>>> {
-    Ok(std::sync::Mutex::new(std::io::BufWriter::with_capacity(1 << 16, std::fs::File::create(p)?)))
+/// A spill file, its records held till there are enough to add at once: it's open only then
+/// (so all of them needn't be, past a limit of open files: CI's 25).
+pub struct Sink {
+    path: String,
+    held: Vec<u8>,
+}
+const HELD: usize = 1 << 18;
+impl Sink {
+    fn flush(&mut self) -> std::io::Result<()> {
+        use std::io::Write;
+        if !self.held.is_empty() {
+            std::fs::OpenOptions::new().append(true).open(&self.path)?.write_all(&self.held)?;
+            self.held.clear();
+        }
+        Ok(())
+    }
+}
+fn writer(p: &str) -> std::io::Result<std::sync::Mutex<Sink>> {
+    std::fs::File::create(p)?;
+    Ok(std::sync::Mutex::new(Sink { path: p.to_string(), held: Vec::new() }))
+}
+/// A file read from where it was left, open only for each read (as Sink is for each write).
+struct Lazy {
+    path: String,
+    at: u64,
+}
+impl std::io::Read for Lazy {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        use std::io::Seek;
+        let mut f = std::fs::File::open(&self.path)?;
+        f.seek(std::io::SeekFrom::Start(self.at))?;
+        let n = f.read(buf)?;
+        self.at += n as u64;
+        Ok(n)
+    }
 }
 fn hash_of<T: std::hash::Hash>(v: &T) -> usize {
     use std::hash::BuildHasher;
@@ -141,13 +174,14 @@ fn records(p: &str) -> std::io::Result<Vec<Vec<u8>>> {
     }
     Ok(out)
 }
-fn record(w: &std::sync::Mutex<std::io::BufWriter<std::fs::File>>, r: &[u8]) -> std::io::Result<()> {
-    use std::io::Write;
-    let mut n = Vec::new();
-    put(&mut n, r.len() as u64);
+fn record(w: &std::sync::Mutex<Sink>, r: &[u8]) -> std::io::Result<()> {
     let mut w = w.lock().unwrap();
-    w.write_all(&n)?;
-    w.write_all(r)
+    put(&mut w.held, r.len() as u64);
+    w.held.extend_from_slice(r);
+    if w.held.len() >= HELD {
+        w.flush()?;
+    }
+    Ok(())
 }
 
 impl Spill {
@@ -391,11 +425,11 @@ fn lists_of(dir: &str, tmp: &str) -> std::io::Result<(Vec<(String, usize, usize,
     use std::io::{BufRead, Read, Write};
     // (A sorted file's next list: its word, count, head and body.)
     type Next = Option<(String, usize, Vec<u8>, Vec<u8>)>;
-    fn next(r: &mut std::io::BufReader<std::fs::File>) -> std::io::Result<Next> {
+    fn next(r: &mut std::io::BufReader<Lazy>) -> std::io::Result<Next> {
         if r.fill_buf()?.is_empty() {
             return Ok(None);
         }
-        let varint = |r: &mut std::io::BufReader<std::fs::File>| -> std::io::Result<u64> {
+        let varint = |r: &mut std::io::BufReader<Lazy>| -> std::io::Result<u64> {
             let (mut n, mut s) = (0u64, 0);
             loop {
                 let mut x = [0u8];
@@ -418,7 +452,7 @@ fn lists_of(dir: &str, tmp: &str) -> std::io::Result<(Vec<(String, usize, usize,
         let body = b[at + wl + hl..].to_vec();
         Ok(Some((w, count, head, body)))
     }
-    let mut ins: Vec<std::io::BufReader<std::fs::File>> = (0..PARTS).map(|i| std::fs::File::open(format!("{tmp}/s{i}")).map(std::io::BufReader::new)).collect::<Result<_, _>>()?;
+    let mut ins: Vec<std::io::BufReader<Lazy>> = (0..PARTS).map(|i| std::io::BufReader::with_capacity(HELD, Lazy { path: format!("{tmp}/s{i}"), at: 0 })).collect();
     let mut heap = std::collections::BinaryHeap::new();
     let mut held: Vec<Next> = Vec::new();
     for (i, r) in ins.iter_mut().enumerate() {
