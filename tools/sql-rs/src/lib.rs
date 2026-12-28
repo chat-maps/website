@@ -27,6 +27,7 @@ pub mod jsmath;
 pub mod mercator;
 #[path = "../../goblin-rs/src/square.rs"]
 mod square;
+mod shares;
 #[path = "../../goblin-rs/src/tiledec.rs"]
 pub mod tiledec;
 #[path = "../../goblin-rs/src/meta.rs"]
@@ -223,6 +224,8 @@ impl Sql {
         let sql = if places != sql && self.0.prepare(&places).is_ok() { &places } else { sql };
         let near = hidden::near_as_circle(sql).filter(|s| self.0.prepare(s).is_ok());
         let sql = near.as_deref().unwrap_or(sql);
+        let both = hidden::shares_either_way(sql).filter(|s| self.0.prepare(s).is_ok());
+        let sql = both.as_deref().unwrap_or(sql);
         // (A count of many rows, not a row at a time: but where SQLite wants to see them.)
         let sum = tagsql::count_as_sum(sql).or_else(|| tagsql::counts_by_tags(sql)).filter(|s| self.0.prepare(s).is_ok());
         if let Some(sum) = sum {

@@ -12,6 +12,7 @@ pub type Ctx = *mut ffi::sqlite3_context;
 pub const WITHIN: c_int = ffi::SQLITE_INDEX_CONSTRAINT_FUNCTION as c_int;
 pub const HAS_TAG: c_int = WITHIN + 1;
 pub const INTERSECTS: c_int = WITHIN + 2;
+pub const SHARES: c_int = WITHIN + 3;
 
 pub trait Table: Copy + 'static {
     type Cursor: Default;
@@ -283,6 +284,7 @@ unsafe extern "C" fn find<T: Table>(vt: *mut ffi::sqlite3_vtab, n: c_int, name: 
         b"within" => (WITHIN, within_fn, e),
         b"intersects" => (INTERSECTS, intersects_fn, e),
         b"has_tag" => (HAS_TAG, has_tag_fn, std::ptr::null_mut()),
+        b"shared_node_count" => (SHARES, crate::shares::shared_node_count_fn, e),
         b"tag_is" => (HAS_TAG, has_tag_fn, 1 as *mut c_void),
         _ => return 0,
     };

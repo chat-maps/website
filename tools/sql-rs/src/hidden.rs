@@ -211,6 +211,45 @@ pub fn near_as_circle(sql: &str) -> Option<String> {
     (!out.is_empty()).then(|| out + &sql[done..])
 }
 
+/// Each shared_node_count(a.osm, b.osm), or … > 0, >= 2, that a where or an on asks, with a bare one
+/// before it of either order: SQLite hands a table a function that's a condition by itself, whose
+/// first argument is its column, so either may be the one looked up (#1351, shares.rs).
+pub fn shares_either_way(sql: &str) -> Option<String> {
+    let q = Query::of(sql)?;
+    let ks = &q.ks;
+    let (mut out, mut done) = (String::new(), 0);
+    for (a, b, _) in conditions(ks) {
+        if !is_word(ks.get(a), &[crate::shares::NAME]) || !op(ks.get(a + 1), "(") {
+            continue;
+        }
+        let Some(end) = (a + 2..b).find(|&i| op(ks.get(i), ")") && q.up[i] == q.up[a]) else { continue };
+        let commas: Vec<usize> = (a + 2..end).filter(|&i| op(ks.get(i), ",") && q.up[i] == Some(a + 1)).collect();
+        let &[comma] = &commas[..] else { continue };
+        if comma == a + 2 || comma + 1 == end {
+            continue;
+        }
+        // (At least one: so it shares any.)
+        let n = ks.get(end + 2).filter(|k| k.t == K::Num && end + 3 == b).and_then(|k| k.s.parse::<f64>().ok());
+        let some = end + 1 == b || n.is_some_and(|n| match ks[end + 1].s { ">" => n >= 0.0, ">=" | "=" | "==" => n > 0.0, "<>" | "!=" => n == 0.0, _ => false });
+        if !some {
+            continue;
+        }
+        let said = |x: usize, y: usize| &sql[ks[x].at..ks[y - 1].end];
+        let (x, y) = (said(a + 2, comma), said(comma + 1, end));
+        let mut before = String::new();
+        if end + 1 != b {
+            before += &format!("{}({x}, {y}) and ", crate::shares::NAME);
+        }
+        if is_name(ks.get(comma + 1)) {
+            before += &format!("{}({y}, {x}) and ", crate::shares::NAME);
+        }
+        out += &sql[done..ks[a].at];
+        out += &before;
+        done = ks[a].at;
+    }
+    (done > 0).then(|| out + &sql[done..])
+}
+
 /// The SQL with those of pois' (as above) of its hidden columns, and the keys its _t columns are
 /// of. None: there are none, or it's a query this can't be sure of.
 pub fn hidden(sql: &str) -> Option<(String, Vec<String>)> {
@@ -297,6 +336,26 @@ pub fn hidden(sql: &str) -> Option<(String, Vec<String>)> {
 mod tests {
     use super::*;
 
+    #[test]
+    fn nodes_shared_are_asked_of_either_table() {
+        let f = "shared_node_count";
+        for (sql, before) in [
+            ("select 1 from pois a join pois b on ~F(a.osm, b.osm)", "F(b.osm, a.osm) and "),
+            ("select 1 from pois a join pois b on ~F(a.osm, b.osm) >= 2 where a.lat > 1", "F(a.osm, b.osm) and F(b.osm, a.osm) and "),
+            ("select 1 from pois where lat > 1 and ~F(osm, 'w1') > 0", "F(osm, 'w1') and "),
+            ("select 1 from pois where (~F('w1', osm))", "F(osm, 'w1') and "),
+        ] {
+            let (sql, before) = (sql.replace('F', f), before.replace('F', f));
+            assert_eq!(shares_either_way(&sql.replace('~', "")), Some(sql.replace('~', &before)), "{sql}");
+        }
+        // (Those of features that share none too, or not a condition by itself.)
+        for sql in [
+            "select 1 from pois where F(osm, 'w1') >= 0", "select 1 from pois where F(osm, 'w1') = 0", "select 1 from pois where F(osm, 'w1') < 2", "select 1 from pois where F(osm, 'w1') > -1",
+            "select 1 from pois where not F('w1', osm)", "select 1 from pois where F('w1', osm) or lat > 1", "select F('w1', osm) from pois", "select 1 from pois where F('w1', osm) + 1 > 0", "select 1 from pois where F(osm)", "select 1 from pois where F(",
+        ] {
+            assert_eq!(shares_either_way(&sql.replace('F', f)), None, "{sql}");
+        }
+    }
     #[test]
     fn a_join_by_distance_is_of_what_a_circle_has_too() {
         let (ab, ba) = ("within(b.geom, around(a.geom, 100 * 1.001 + 1)) and ", "within(a.geom, around(b.geom, 100 * 1.001 + 1)) and ");

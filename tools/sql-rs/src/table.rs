@@ -17,7 +17,7 @@ use crate::places::Index as Places;
 use crate::outline::Square;
 use crate::tiledec::{self, Geom, Links, Rec};
 use crate::tiles::{box_of, Big, Area, Data, Row, Tag, Want};
-use crate::vtab::{binary, bounds, placed, with_number, said, unsaid, caught, each_in, result_error, result_said, result_text, take_in, text, Bounds, Ctx, Value, EQ, HAS_TAG, INTERSECTS, LIKE, WITHIN};
+use crate::vtab::{binary, bounds, placed, with_number, said, unsaid, caught, each_in, result_error, result_said, result_text, take_in, text, Bounds, Ctx, Value, EQ, HAS_TAG, INTERSECTS, LIKE, SHARES, WITHIN};
 use crate::named::Which;
 use crate::nearest::Nearest;
 use crate::Res;
@@ -117,13 +117,22 @@ const LIMIT: c_int = ffi::SQLITE_INDEX_CONSTRAINT_LIMIT;
 const OFFSET: c_int = ffi::SQLITE_INDEX_CONSTRAINT_OFFSET;
 /// A read's rows, and which are whose: a join may ask it for each of many ids.
 pub struct Found {
-    rows: Arc<Vec<Row>>,
+    pub rows: Arc<Vec<Row>>,
     by_id: OnceLock<FxHashMap<(u8, i64), u32>>,
     by_name: OnceLock<FxHashMap<String, Vec<u32>>>,
     /// From the south.
     by_lat: OnceLock<Vec<u32>>,
 }
 impl Found {
+    pub fn new(rows: Vec<Row>) -> Found {
+        Found { rows: Arc::new(rows), by_id: OnceLock::new(), by_name: OnceLock::new(), by_lat: OnceLock::new() }
+    }
+    fn ids(&self) -> &FxHashMap<(u8, i64), u32> {
+        self.by_id.get_or_init(|| self.rows.iter().enumerate().map(|(i, r)| ((r.rec().t, r.rec().id), i as u32)).collect())
+    }
+    pub fn at(&self, id: (u8, i64)) -> Option<Row> {
+        self.ids().get(&id).map(|&i| self.rows[i as usize].clone())
+    }
     fn named(&self, name: &str) -> Vec<Row> {
         let by = self.by_name.get_or_init(|| {
             let mut m: FxHashMap<String, Vec<u32>> = FxHashMap::default();
@@ -147,12 +156,12 @@ impl Found {
         by[by.partition_point(|i| y(i) < s)..].iter().take_while(|i| y(i) <= n).map(|&i| &self.rows[i as usize]).filter(|r| place.has([r.x as f64 / 1e7, r.y as f64 / 1e7])).cloned().collect()
     }
     fn of(&self, ids: &[String]) -> Vec<Row> {
-        let by = self.by_id.get_or_init(|| self.rows.iter().enumerate().map(|(i, r)| ((r.rec().t, r.rec().id), i as u32)).collect());
+        let by = self.ids();
         ids.iter().filter_map(|id| by.get(&id_of(id)?)).map(|&i| self.rows[i as usize].clone()).collect()
     }
 }
 /// An id's type and number, as pois' osm says them.
-fn id_of(osm: &str) -> Option<(u8, i64)> {
+pub fn id_of(osm: &str) -> Option<(u8, i64)> {
     let (t, id) = (LETTER.iter().position(|l| osm.starts_with(l))?, osm.get(1..)?.parse::<i64>().ok()?);
     (is_osm(osm) && osm[1..] == id.to_string()).then_some((t as u8, id))
 }
@@ -200,11 +209,12 @@ pub struct Engine {
     /// The last few places asked for in it, and their names.
     called: Mutex<VecDeque<(String, String)>>,
     pub near: crate::nearest::Kept,
+    pub shares: Mutex<crate::shares::Shares>,
 }
 
 impl Engine {
     pub fn new(host: Arc<dyn Host>) -> Engine {
-        Engine { host, careful: AtomicBool::new(false), lists: Default::default(), data: Once::default(), places: Once::default(), outlines: Default::default(), given: Default::default(), kept: Default::default(), held: Default::default(), shaped: Default::default(), by_ids: Default::default(), givens: AtomicBool::new(false), brief: AtomicUsize::new(0), handed: Default::default(), scanned: Default::default(), few: Default::default(), sorted: Default::default(), names: Once::default(), counts: AtomicBool::new(false), limited: AtomicBool::new(false), stops: AtomicBool::new(false), log: Default::default(), keys: Default::default(), called: Default::default(), dated: Default::default(), near: Default::default() }
+        Engine { host, careful: AtomicBool::new(false), lists: Default::default(), data: Once::default(), places: Once::default(), outlines: Default::default(), given: Default::default(), kept: Default::default(), held: Default::default(), shaped: Default::default(), by_ids: Default::default(), givens: AtomicBool::new(false), brief: AtomicUsize::new(0), handed: Default::default(), scanned: Default::default(), few: Default::default(), sorted: Default::default(), names: Once::default(), counts: AtomicBool::new(false), limited: AtomicBool::new(false), stops: AtomicBool::new(false), log: Default::default(), keys: Default::default(), called: Default::default(), dated: Default::default(), near: Default::default(), shares: Default::default() }
     }
 
     /// The name index, read at the first asking.
@@ -225,6 +235,7 @@ impl Engine {
         *self.log.lock().unwrap() = Log::default();
         self.held.lock().unwrap().clear();
         self.dated.lock().unwrap().clear();
+        self.shares.lock().unwrap().starts(&s);
         self.limited.store(["limit", "exists"].iter().any(|w| s.contains(w)), Relaxed);
         self.stops.store(crate::tagsql::stops_early(sql), Relaxed);
         self.careful.store(crate::tagsql::may_stop(sql), Relaxed);
@@ -389,7 +400,7 @@ impl Engine {
     }
 
     /// The features with these ids, their reads together.
-    fn by_ids(&self, ids: &[String]) -> Res<Vec<Row>> {
+    pub fn by_ids(&self, ids: &[String]) -> Res<Vec<Row>> {
         let mut out = Vec::new();
         for some in ids.chunks(IDS_AT_ONCE) {
             let want: Vec<_> = some.iter().filter_map(|id| id_of(id)).collect();
@@ -406,7 +417,7 @@ impl Engine {
     /// The first asking of what's too much to hold, or None.
     fn scan(&self, tags: &[Tag], by: &Option<String>, bbox: Option<[f64; 4]>, place: &Option<String>, reach: &Option<String>) -> Res<Option<(Scan, Key)>> {
         let key: Key = (tags.to_vec(), bbox.map(|b| b.map(f64::to_bits)), place.clone(), reach.clone(), None);
-        if self.kept.has(&key) || self.scanned.lock().unwrap().iter().any(|k| k.0 == key) {
+        if self.kept.has(&key) || self.sharing() || self.scanned.lock().unwrap().iter().any(|k| k.0 == key) {
             return Ok(None);
         }
         let Some((area, b)) = self.area(bbox, place, reach)? else { return Ok(None) };
@@ -555,7 +566,7 @@ impl Engine {
                     rows = self.reaching(rows, t)?;
                 }
                 let n = rows.len();
-                let f = Arc::new(Found { rows: Arc::new(rows), by_id: OnceLock::new(), by_name: OnceLock::new(), by_lat: OnceLock::new() });
+                let f = Arc::new(Found::new(rows));
                 self.kept.put(keys[i].clone(), f.clone(), n);
                 out[i] = Some(f);
             }
@@ -605,6 +616,14 @@ impl Engine {
     /// corners aren't quite its nodes: square.rs ring_nodes.) None: it has no shape, or the build
     /// doesn't say.
     fn nodes_json(&self, r: &Row) -> Res<Option<String>> {
+        Ok(self.shared_cells(r)?.map(|cells| {
+            let mut out = String::new();
+            list(&mut out, &cells, |o, c| coord(o, &crate::geometry::from_cell(c.0, c.1)));
+            out
+        }))
+    }
+    /// The same, as the grid's cells they're in.
+    pub fn shared_cells(&self, r: &Row) -> Res<Option<Vec<crate::shares::Cell>>> {
         let rec = r.rec();
         // (One a region's cut hasn't: null.)
         if r.huge.as_ref().is_some_and(|h| h.is_empty()) {
@@ -628,20 +647,16 @@ impl Engine {
             _ => return Ok(None),
         }
         let Some(marks) = &rec.links.nodes else { return Ok(None) };
-        let (mut out, mut seen) = (String::from("["), rustc_hash::FxHashSet::default());
+        let (mut out, mut seen) = (Vec::new(), rustc_hash::FxHashSet::default());
         for (part, mask, nums) in marks {
             let l = lines[*part as usize];
             let l = if l.len() > 1 && l[0] == l[l.len() - 1] { &l[..l.len() - 1] } else { l };
             for (i, c) in crate::square::ring_nodes(l, nums).into_iter().enumerate() {
                 if mask[i] && seen.insert(c) {
-                    if out.len() > 1 {
-                        out.push(',');
-                    }
-                    coord(&mut out, &crate::geometry::from_cell(c.0, c.1));
+                    out.push(c);
                 }
             }
         }
-        out.push(']');
         Ok(Some(out))
     }
     /// A row's shape, read now if it's kept apart. None: it has only a point.
@@ -986,6 +1001,7 @@ impl crate::vtab::Table for Pois {
         let limited = (ii.nOrderBy == 0 || by.is_some()) && (0..ii.nConstraint as usize).any(|i| (*ii.aConstraint.add(i)).op as c_int == LIMIT && (*ii.aConstraint.add(i)).usable != 0);
         // (In a place, and in one round each row of a join's other table: that's looked for in the first's.)
         let placed = placed || (0..ii.nConstraint as usize).any(|i| { let c = &*ii.aConstraint.add(i); c.usable != 0 && c.iColumn == GEOM && c.op as c_int == WITHIN && !unsaid(info, i) });
+        let by_id = (0..ii.nConstraint as usize).any(|i| { let c = &*ii.aConstraint.add(i); c.usable != 0 && c.iColumn == OSM && c.op as c_int == EQ && binary(info, i) });
         for i in 0..ii.nConstraint as usize {
             let c = &*ii.aConstraint.add(i);
             if c.usable == 0 {
@@ -1016,6 +1032,8 @@ impl crate::vtab::Table for Pois {
                 PLACE if eq && binary(info, i) && !plan.contains('w') => ('w', true),
                 SHAPE | SHAPE_AS_BYTES if op == INTERSECTS && !plan.contains('i') && !reached => ('i', true),
                 REACH if eq && binary(info, i) && !plan.contains('i') => ('i', true),
+                // (Not one of an id's own: looked up, and SQLite tests it.)
+                OSM if op == SHARES && !by_id && !plan.contains('s') => ('s', true),
                 TAGS if op == HAS_TAG => ('h', true),
                 OSM if eq && binary(info, i) && !plan.contains(['o', 'O']) => (if take_in(info, i) { 'O' } else { 'o' }, false),
                 // (SQLite tests it too: an exists' or a join's, found among the rows kept.)
@@ -1039,7 +1057,7 @@ impl crate::vtab::Table for Pois {
         }
         ii.idxNum = if each { TESTED } else { 0 };
         let tag = plan.contains(['t', 'T', 'h']);
-        let place = plan.contains(['w', 'c', 'i', 'x', 'X', 'y', 'Y', 'a', 'A', 'b', 'B']);
+        let place = plan.contains(['s', 'w', 'c', 'i', 'x', 'X', 'y', 'Y', 'a', 'A', 'b', 'B']);
         // (By its id: only with no place, whose rows are read once for a join's every id.)
         if !place && plan.contains(['o', 'O']) {
             ii.estimatedCost = 10.0;
@@ -1047,7 +1065,7 @@ impl crate::vtab::Table for Pois {
             return plan;
         }
         // (Those near another's row are found among a place's, in no order: SQLite's to sort.)
-        if let Some(by) = by.filter(|_| !plan.contains('c')) {
+        if let Some(by) = by.filter(|_| !plan.contains(['c', 's'])) {
             ii.orderByConsumed = 1;
             ii.idxNum |= match by { By::Popularity => 1, By::Area => 2, By::Length => 3, By::Edited => NEWEST };
         }
@@ -1063,7 +1081,7 @@ impl crate::vtab::Table for Pois {
         // (Cheaper with a name, so that a join looks its rows up by it; but not by half, or an or of two
         // names is read as two queries, neither with the place: tagsql.rs.)
         // (And so near another table's row.)
-        if (named || plan.contains('c')) && place {
+        if (named || plan.contains(['c', 's'])) && place {
             ii.estimatedCost /= 1.25;
             ii.estimatedRows = 100;
         }
@@ -1073,7 +1091,7 @@ impl crate::vtab::Table for Pois {
     unsafe fn filter(self, e: &'static Engine, c: &mut Cursor, order: c_int, plan: &[u8], args: &[Value]) -> Res<()> {
         *c = Cursor { keys: e.keys.lock().unwrap().clone(), tested: order & TESTED != 0, ..Cursor::default() };
         let (mut asked, mut place, mut reach, mut id, mut name) = (Tagged::default(), None, None, None, None);
-        let mut near = None;
+        let (mut near, mut shares) = (None, None);
         let mut dates = Dates::default();
         let (mut b, mut limit, mut has_name, mut all) = (Bounds::default(), None, false, false);
         for (l, &v) in plan.iter().zip(args) {
@@ -1091,6 +1109,7 @@ impl crate::vtab::Table for Pois {
                     if *l != b'e' { dates.to(s) }
                 },
                 b'w' => { place = text(v); c.place = place.clone() }
+                b's' => shares = text(v),
                 b'c' => near = Some(text(v).unwrap_or_default()),
                 b'i' => { reach = text(v); c.reach = reach.clone() }
                 b'o' => id = text(v).map(|v| vec![v]),
@@ -1100,9 +1119,31 @@ impl crate::vtab::Table for Pois {
                 _ => b.and(*l, v),
             }
         }
+        if let Some(with) = shares {
+            let each = asked.each();
+            e.asks("pois", key_of(&each), b.0.is_some(), place.as_deref(), reach.as_deref());
+            let (tags, by): (Vec<_>, Vec<_>) = each.into_iter().unzip();
+            let (area, o) = e.within(b.0, place.as_deref())?;
+            let (near, to) = (near.map(|p| e.outline(&p)).transpose()?, reach.map(|p| e.reached(&p)).transpose()?);
+            for (mut rows, by) in e.sharing_with(&with, &tags)?.into_iter().zip(by) {
+                rows.retain(|r| {
+                    let p = [r.x as f64 / 1e7, r.y as f64 / 1e7];
+                    p[0] >= area[0] && p[0] <= area[2] && p[1] >= area[1] && p[1] <= area[3] && [&o, &near].into_iter().flatten().all(|o| o.has(p))
+                });
+                if let Some(to) = &to {
+                    rows = e.reaching(rows, to)?;
+                }
+                c.reads.push((Arc::new(rows), by));
+            }
+            c.settle();
+            return Ok(());
+        }
         if let Some(ids) = id.as_ref().filter(|_| place.is_none() && reach.is_none() && b.0.is_none()) {
             e.asks("pois", if ids.len() == 1 { "by its id".into() } else { "by their ids".into() }, false, None, None);
             let rows = e.by_ids(ids)?;
+            if e.sharing() {
+                e.gave(&Arc::new(Found::new(rows.clone())));
+            }
             for (tags, by) in asked.each() {
                 let has = |r: &Row| tags.iter().all(|t| r.tile.get(r.rec(), &t.key).is_some_and(|v| t.fits(&v)));
                 c.reads.push((Arc::new(rows.iter().filter(|r| has(r)).cloned().collect()), by));
@@ -1278,12 +1319,17 @@ fn read(e: &'static Engine, c: &mut Cursor, each: Vec<(Vec<Tag>, Option<String>)
     }
     let (tags, said): (Vec<_>, Vec<_>) = each.into_iter().unzip();
     for (found, by) in e.rows_each(tags, bbox, &place, &reach, &dates)?.into_iter().zip(said) {
-        c.reads.push((match (&id, &name) {
-            _ if near.is_some() => Arc::new(found.near(near.as_ref().unwrap())),
-            (Some(ids), _) => Arc::new(found.of(ids)),
-            (_, Some(n)) => Arc::new(found.named(n)),
-            _ => found.rows.clone(),
-        }, by));
+        let some = match (&id, &name) {
+            _ if near.is_some() => Some(found.near(near.as_ref().unwrap())),
+            (Some(ids), _) => Some(found.of(ids)),
+            (_, Some(n)) => Some(found.named(n)),
+            _ => None,
+        };
+        let found = some.map_or(found, |rows| Arc::new(Found::new(rows)));
+        if e.sharing() {
+            e.gave(&found);
+        }
+        c.reads.push((found.rows.clone(), by));
     }
     c.settle();
     Ok(())
@@ -1744,6 +1790,7 @@ pub fn add(db: &rusqlite::Connection, e: &'static Engine) -> Res<()> {
         rc |= func(c"around", 2, none, around_fn);
         rc |= func(c"outline", 1, e, outline_fn);
         rc |= func(c"intersects", 2, e, intersects_fn);
+        rc |= func(c"shared_node_count", 2, e, crate::shares::shared_node_count_fn);
         rc |= func(c"osm_summary", 1, none, summary_fn);
         rc |= ffi::sqlite3_create_function_v2(db, c"collect".as_ptr(), 1, det, none, None, Some(collect_step), Some(collect_final), None);
         if rc != ffi::SQLITE_OK {
