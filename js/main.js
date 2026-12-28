@@ -12,7 +12,7 @@ import { placeSlot, placesFirst, layerSuggestions } from "./map/core/placeslot.j
 import { interpret } from "./map/core/interpret.js";
 import { isUndo, isStartOver, isAllOfThem } from "./map/core/parse.js";
 import { mainBox, areaBox } from "./map/core/mainbox.js";
-import { boxPolygon, unionBox, clipSteps, outsideArea, areaOutline, insideOnly, featureInArea, inArea, crosses, plainBox, boxWidth } from "./shared/area.js";
+import { boxPolygon, unionBox, clipSteps, outsideArea, areaOutline, edgeLines, insideOnly, featureInArea, inArea, crosses, plainBox, boxWidth } from "./shared/area.js";
 import { pause, inSlices } from "./shared/pause.js";
 import { labelGeoJSON, labelColor, backdropAreas, labelText, mergeLines, ownColor } from "./map/core/labels.js";
 import { corridors, corridorsSteps, sideBySide, nearLines, gathered, steady } from "./map/core/bundle.js";
@@ -2618,7 +2618,7 @@ function renderArea() {
   const area = areaGeometry();
   // Its edge: one outline round places that overlap (js/shared/area.js areaOutline).
   const outline = area ? areaOutline(area) : null;
-  const data = { type: "FeatureCollection", features: area ? [{ type: "Feature", properties: {}, geometry: outline }] : [] };
+  const data = { type: "FeatureCollection", features: area ? [{ type: "Feature", properties: {}, geometry: edgeLines(outline) }] : [] };
   // A scrim over everything outside the area: what's there (the rest of a
   // route, the next town) stays visible but recedes.
   const outside = () => ({ type: "FeatureCollection", features: area ? [{ type: "Feature", properties: {}, geometry: outsideArea(area) }] : [] });
@@ -2632,7 +2632,9 @@ function renderArea() {
     map.addSource("area", { type: "geojson", data });
     map.addSource("outside", { type: "geojson", data: outside() });
     drawnOutline = outline;
-    map.addLayer({ id: "scrim", type: "fill", source: "outside", paint: { "fill-color": "#fff", "fill-opacity": SCRIM_OPACITY } }, labelsBefore);
+    // (Not antialiased: its edges at ±180°, the world's, met in a thin white line across an area
+    // there (Fiji's, #1315). The area's dashed line is drawn over its other edges.)
+    map.addLayer({ id: "scrim", type: "fill", source: "outside", paint: { "fill-color": "#fff", "fill-opacity": SCRIM_OPACITY, "fill-antialias": false } }, labelsBefore);
     map.addLayer({ id: "area", type: "line", source: "area", paint: { "line-color": "#333", "line-width": 1.5, "line-opacity": 0.6, "line-dasharray": [4, 2] } }, labelsBefore);
   }
   // In the legend, under the title: "Victoria · Esquimalt", × on hover.
