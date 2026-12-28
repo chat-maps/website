@@ -116,9 +116,9 @@ impl Sql {
             Some(v) => rusqlite::Connection::open_in_memory_with_flags_and_vfs(rusqlite::OpenFlags::default(), v),
             None => rusqlite::Connection::open_in_memory(),
         }.map_err(|e| e.to_string())?;
-        // (In a page, a file is memory too: but one that's counted.)
+        // (In a page, what's put aside is in memory: SQLite's own most of that.)
         #[cfg(target_arch = "wasm32")]
-        db.execute_batch("pragma temp_store = file").map_err(|e| e.to_string())?;
+        db.query_row(&format!("pragma hard_heap_limit = {}", tempspace::MOST), [], |_| Ok(())).map_err(|e| e.to_string())?;
         // (For the process's life: SQLite holds it by its address.)
         let engine: &'static table::Engine = Box::leak(Box::new(table::Engine::new(host.clone())));
         table::add(&db, engine)?;

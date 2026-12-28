@@ -9,7 +9,7 @@ use std::sync::atomic::{AtomicI64, Ordering::Relaxed};
 use std::sync::OnceLock;
 
 /// The most, bytes; or half of what's free, if that's less.
-const MOST: i64 = 2_000_000_000;
+pub const MOST: i64 = 2_000_000_000;
 
 static HELD: AtomicI64 = AtomicI64::new(0);
 static LIMIT: AtomicI64 = AtomicI64::new(MOST);
