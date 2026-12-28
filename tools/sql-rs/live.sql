@@ -155,3 +155,8 @@ select osm from pois where tags ->> 'natural' in ('geyser', 'fumarole', 'hot_spr
 select osm, name, popularity from pois where tags ->> 'tourism' in ('museum', 'zoo', 'aquarium') and within(geom, 'Ontario') order by popularity desc limit 40
 
 select osm from pois where (tags ->> 'amenity' = 'cafe' or tags ->> 'shop' = 'bakery') and within(geom, 'Toronto')
+
+-- A key of any value, by shape: what reaches a small place, by its tiles or by the copy.
+select osm, name from pois where tags ->> 'amenity' is not null and intersects(shape, around('{"type":"Point","coordinates":[-80.4965,43.4445]}', 300)) order by osm
+
+select osm, tags from pois where tags ->> 'shop' is not null and tags ->> 'name' is not null and intersects(shape, around('{"type":"Point","coordinates":[2.35,48.857]}', 300)) order by osm

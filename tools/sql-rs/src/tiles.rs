@@ -370,6 +370,9 @@ const TILES: usize = 0;
 const COPY: usize = 1;
 const PIECES: usize = 2;
 const PIECES_MOST: usize = 4;
+/// A key of more of the by-kind copy's pieces than this has kinds all over it (amenity and shop:
+/// about 90; the next, man_made and office: 33).
+const PICKED_MANY: usize = 60;
 /// Tiles held at once, of a region's cut: more are gone through some at a time.
 const SCAN_MOST: usize = 8;
 /// A request, as bytes read; and what's this near is read as one (js/goblin/index.js REQUEST, GAP).
@@ -832,7 +835,24 @@ impl Data {
         let near = if self.pieces_in(area) > PIECES_MOST { None } else { Some(self.tiles(area)?).filter(|t| t.len() <= TILES_MOST) };
         let small = near.is_some();
         let mut left: Vec<(usize, Option<Vec<(u64, u64)>>)> = match near {
-            None => (0..each.len()).map(|i| (i, None)).collect(),
+            None => {
+                let mut left: Vec<_> = (0..each.len()).map(|i| (i, None)).collect();
+                // (What reaches a small place, by a key so many kinds have that they're in more of
+                // the copy than of the tiles round the place: amenity's or shop's any value.)
+                let mut any = Vec::new();
+                if self.is_small(area) {
+                    let root = self.kinds_root()?;
+                    let wide = |t: &Tag| matches!(t.want, Want::Any) && root.has_all(t, &self.themes, &self.kind_keys) && root.picked(t, area).len() > PICKED_MANY;
+                    any.extend((0..each.len()).filter(|&i| !each[i].is_empty() && each[i].iter().all(wide)));
+                }
+                if !any.is_empty() {
+                    let tiles = self.tiles(area)?;
+                    for (&i, p) in any.iter().zip(self.parts_wanted(&tiles, &any.iter().map(|&i| each[i]).collect::<Vec<_>>(), area)?) {
+                        left[i].1 = Some(p.concat());
+                    }
+                }
+                left
+            }
             Some(tiles) => self.parts_wanted(&tiles, each, area)?.into_iter().map(|p| Some(p.concat())).enumerate().collect(),
         };
         let less = if self.root.has() || cfg!(target_arch = "wasm32") { REQUEST } else { ROOT_BYTES + 2 * REQUEST };
@@ -1028,6 +1048,10 @@ impl Data {
     fn saw(&self, of: usize, list: &[(u64, u64)]) {
         self.taken.fetch_add(self.cost(of, list), Relaxed);
         self.seen[of].lock().unwrap().extend(list.iter().map(|r| r.0));
+    }
+    /// Whether it's what reaches a place that is itself in few of the list's pieces.
+    fn is_small(&self, area: &Area) -> bool {
+        area.ring && self.pieces_in(&Area { bbox: area.bbox, outline: area.outline.clone(), ring: false }) <= PIECES_MOST
     }
     fn pieces_in(&self, area: &Area) -> usize {
         self.pieces.iter().filter(|(cell, ..)| cell.is_none_or(|c| area.tile(&c))).count()
