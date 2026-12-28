@@ -100,9 +100,20 @@ pub fn run(mut s: Session, history: Option<PathBuf>) -> Res<()> {
         }
         stops.store(0, Relaxed);
         if let Err(e) = said(&mut s, &sql) {
-            eprintln!("{e}");
+            eprintln!("{}", with_budget(&e));
         }
     }
+}
+/// An error that's over budget, at a prompt: a budget it might take, to say so (.budget 50). Not
+/// for a query that reads the whole planet, which no budget is for.
+fn with_budget(e: &str) -> String {
+    let Some(at) = e.strip_prefix("over budget: this query needs at least ") else { return e.into() };
+    let (n, unit) = at.split_once(' ').unwrap_or((at, ""));
+    let Ok(n) = n.parse::<f64>() else { return e.into() };
+    // (What it needs "at least": it often reads more, so twice that, at a round number.)
+    let mb = if unit.starts_with("kB") { n / 1024.0 } else { n } * 2.0;
+    let round = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000].into_iter().find(|&r| r as f64 >= mb).unwrap_or(10000);
+    format!("{}. Or a bigger budget: .budget {round}", e.trim_end_matches('.'))
 }
 /// .budget: what it is; .budget MB: what it's to be, for the queries after.
 fn budget(s: &Session, mb: &str) -> Res<()> {
@@ -170,5 +181,19 @@ mod tests {
         assert_eq!(l(".ta"), (0, vec![".tables"]));
         assert_eq!(l("select 'é' WHE"), (12, vec!["where"]));
         assert_eq!(l("select ").1.len(), 0);
+    }
+}
+
+#[cfg(test)]
+mod budget_tests {
+    use super::with_budget;
+    #[test]
+    fn says_a_budget_to_try() {
+        let e = "over budget: this query needs at least 11 MB, over its 5.0 MB budget. Add a tag (tags ->> 'amenity' = 'cafe'), or a smaller box";
+        assert!(with_budget(e).ends_with("or a smaller box. Or a bigger budget: .budget 50"), "{}", with_budget(e));
+        assert!(with_budget("over budget: this query needs at least 600 kB, over its 0.5 MB budget").ends_with(".budget 10"));
+        let planet = "over budget: with no tag and no box, this query reads the whole planet, over 5.0 MB. Add a tag";
+        assert_eq!(with_budget(planet), planet);
+        assert_eq!(with_budget("no such column: x"), "no such column: x");
     }
 }
