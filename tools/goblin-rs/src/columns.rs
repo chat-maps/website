@@ -151,10 +151,10 @@ pub fn encode_block(text: &str) -> Vec<u8> {
         p.as_array().is_some_and(|es| es.iter().all(|e| e.as_array().is_some_and(|e| (e.len() == 3 || e.len() == 5) && (e[0].is_string() || e[0].is_null() || e[0] == Value::Bool(true)) && e[1..].iter().all(|x| int(x).is_some()))))
     };
     // (Huge shapes: [type, id, kind, at, length, tags, bbox], tags' values strings, the
-    // bbox's of at most 5 decimals.)
+    // bbox's of at most 5 decimals. And of one in runs, its list's end: left out, as blocks say it.)
     let five = |x: &Value| x.as_f64().is_some_and(|f| (f * 1e5).round() / 1e5 == f && (f * 1e5).abs() < 9e15);
     let bigs = |p: &Value| -> bool {
-        p.as_array().is_some_and(|es| !es.is_empty() && es.iter().all(|e| e.as_array().is_some_and(|e| e.len() == 7 && e[0].as_str().is_some_and(|t| matches!(t, "n" | "w" | "r")) && int(&e[1]).is_some() && e[2].is_string() && int(&e[3]).is_some() && int(&e[4]).is_some() && e[5].as_object().is_some_and(|o| o.values().all(Value::is_string)) && (e[6].is_null() || e[6].as_array().is_some_and(|b| b.len() == 4 && b.iter().all(five))))))
+        p.as_array().is_some_and(|es| !es.is_empty() && es.iter().all(|e| e.as_array().is_some_and(|e| (7..=8).contains(&e.len()) && e[0].as_str().is_some_and(|t| matches!(t, "n" | "w" | "r")) && int(&e[1]).is_some() && e[2].is_string() && int(&e[3]).is_some() && int(&e[4]).is_some() && e[5].as_object().is_some_and(|o| o.values().all(Value::is_string)) && (e[6].is_null() || e[6].as_array().is_some_and(|b| b.len() == 4 && b.iter().all(five))))))
     };
     let lines: Vec<Value> = text.split('\n').map(|l| serde_json::from_str(l).unwrap()).collect();
     let mut out = Vec::new();

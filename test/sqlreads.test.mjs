@@ -58,3 +58,55 @@ test("the engine's huge shapes: used, read for nothing, and needed", async () =>
     assert.deepEqual([stopped.shapes().needed.n, stopped.shapes().needed.bytes, stopped.shapes().used], [2, used.bytes + missed.bytes, none]);
   } finally { b.close(); }
 });
+
+// Huge shapes in runs (#1361: tools/goblin-rs/src/runs.rs): whether one meets a place told by its runs
+// round there, as by all of it.
+test("a huge shape in runs: whether it's in a place, as by all of it, for less read", async () => {
+  let seed = 7;
+  const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647, r6 = (v) => +v.toFixed(6);
+  // (Wavy, so that simplifying leaves them huge.)
+  const ring = (x, y, r, n) => { const l = Array.from({ length: n }, (_, i) => { const t = i / n * 2 * Math.PI, k = r * (1 + 0.1 * Math.sin(41 * t) + 0.02 * Math.sin(977 * t)); return [r6(x + 1.4 * k * Math.cos(t)), r6(y + k * Math.sin(t))]; }); return [...l, l[0]]; };
+  const boxOf = (g) => { const p = g.coordinates.flat(g.type === "MultiPolygon" ? 2 : g.type === "LineString" ? 0 : 1); return [0, 1].map((k) => Math.min(...p.map((c) => c[k]))).concat([0, 1].map((k) => Math.max(...p.map((c) => c[k])))); };
+  const rec = (t, id, tags, g) => { const b = boxOf(g); return { t, id, tags, p: [r6((b[0] + b[2]) / 2), r6((b[1] + b[3]) / 2)], b, g }; };
+  const lake = { type: "Polygon", coordinates: [ring(-80.9, 43.6, 0.25, 16000), ring(-80.95, 43.6, 0.08, 6000), ring(-80.75, 43.65, 0.01, 12)] };
+  const isles = { type: "MultiPolygon", coordinates: [[ring(-80.95, 43.6, 0.05, 9000)], [ring(-80.45, 43.8, 0.1, 9000)], ...Array.from({ length: 60 }, (_, i) => [ring(-81.2 + 0.015 * i, 43.2 + 0.03 * Math.sin(i), 0.004, 60)])] };
+  const river = { type: "LineString", coordinates: Array.from({ length: 15000 }, (_, i) => [r6(-81.4 + i * 8e-5), r6(43.4 + 0.1 * Math.sin(i / 700) + 0.004 * Math.sin(i / 9))]) };
+  const b = await served([{ tip: 1, zoom: 8, bbox: [-81.5625, 43.06889, -80.15625, 44.08758], records: [
+    rec("r", 1, { natural: "water", name: "Lake" }, lake), rec("r", 2, { natural: "wood", name: "Isles" }, isles), rec("w", 3, { waterway: "river", name: "River" }, river), { t: "n", id: 4, tags: { amenity: "cafe" }, p: [-80.4, 43.4] }] }]);
+  try {
+    const wasm = new WebAssembly.Module(readFileSync(new URL("../js/sqlwasm/furfle_sql.wasm", import.meta.url)));
+    let bytes = 0;
+    const engine = () => openEngine(wasm, (wants) => wants.map(([file, at, n]) => { const all = readFileSync(join(b.dir, file)), got = n === null ? all : all.subarray(at, at + n); bytes += got.length; return got; }));
+    const whole = engine(), runs = engine();
+    const at = () => [r6(-81.5 + 1.3 * rnd()), r6(43.1 + 0.9 * rnd())];
+    const round = () => { const [x, y] = at(); return ring(x, y, 0.002 + 0.15 * rnd() ** 2, 9); };
+    const places = [
+      () => ({ type: "Point", coordinates: at() }),
+      () => ({ type: "Polygon", coordinates: [round()] }),
+      () => { const [x, y] = at(); return { type: "Polygon", coordinates: [ring(x, y, 0.4, 20), ring(x, y, 0.38, 20)] }; },
+      () => ({ type: "MultiPolygon", coordinates: [[round()], [round()]] }),
+      () => ({ type: "LineString", coordinates: [at(), at()] }),
+      () => ({ type: "MultiPoint", coordinates: [at(), at()] }),
+      // (All in the lake's hole, or in the lake with the hole in it.)
+      () => ({ type: "Point", coordinates: [-80.95, 43.6 + 0.12 * rnd()] }),
+      () => ({ type: "Polygon", coordinates: [ring(-80.95, 43.6, 0.06 + 0.06 * rnd(), 30)] }),
+    ];
+    const seen = new Set();
+    for (let i = 0; i < 400; i++) {
+      const g = `'${JSON.stringify(places[i % places.length]())}'`, place = i % 3 ? g : `around(${g}, ${Math.round(5 + 3000 * rnd() ** 2)})`;
+      // (By all of each: the shapes read, and asked.)
+      const want = whole.query(`select osm, intersects(shape, ${place}) from pois where osm in ('r1', 'r2', 'w3')`).rows.filter((r) => r[1]).map((r) => r[0]).sort();
+      const q = `from pois where name is not null and intersects(shape, ${place})`;
+      assert.deepEqual(runs.query(`select osm ${q}`).rows.map((r) => r[0]).sort(), want, place);
+      assert.equal(+runs.query(`select count(*) ${q}`).rows[0][0], want.length, place);
+      seen.add(want.join());
+    }
+    assert.ok(seen.size >= 6, [...seen].join(" | "));
+    // Of a point by one, a small part of it is read; its rows' shapes whole, when asked for.
+    const one = engine();
+    one.query(`select osm from pois where intersects(shape, '{"type":"Point","coordinates":[-80.9,43.6]}')`);
+    const some = one.shapes(), alone = engine();
+    alone.query("select shape from pois where osm = 'r1'");
+    assert.ok(some.used.bytes + some.missed.bytes < alone.shapes().used.bytes / 4, JSON.stringify([some, alone.shapes()]));
+  } finally { b.close(); }
+});

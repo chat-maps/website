@@ -258,6 +258,11 @@ impl Reader {
         let s = &*self;
         let raws = d.parts_of(tiles, &s.tags, &s.area)?;
         let judges: Vec<Judge> = tiles.par_iter().map(|t| Judge::new(&s.area, &s.points, &t.bbox)).collect();
+        // (What tells whether their huge shapes reach it, read together.)
+        if let Some(o) = s.area.outline.as_ref().filter(|_| s.area.ring) {
+            let huge: Vec<Row> = raws.par_iter().filter(|r| !r.1.is_empty()).flat_map_iter(|(_, bigs, raw, src, _)| rows_of(raw, *src, &s.tags, bigs, &s.area.bbox, &s.points).into_iter().filter(|r| r.huge.is_some())).collect();
+            e.huge_ahead(huge.iter(), o)?;
+        }
         let mut parts: Vec<Part> = raws.into_par_iter().map(|(i, bigs, raw, src, _)| s.read(e, &judges[i], bigs, raw, src)).collect::<Res<_>>()?;
         s.once(&mut parts);
         self.next += tiles.len();

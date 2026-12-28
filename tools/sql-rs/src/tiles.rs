@@ -6,6 +6,7 @@ use crate::geometry::{self, Pt};
 use crate::host::{Host, Once, Want as Read};
 use crate::tiledec::{self, Geom, Rec, Tile, Val};
 use crate::unpack::{unpack, Dicts};
+use crate::outline::Square;
 use crate::shapes::Place;
 use crate::{columns, ids::{self, Ids}, jsmath, kinds, mercator, meta, tagindex, Res};
 use rayon::prelude::*;
@@ -13,6 +14,7 @@ use serde::Deserialize;
 use serde_json::{value::RawValue, Value};
 use std::borrow::Cow;
 use crate::few::{By, Left};
+use crate::runs::{Of, Runs};
 use crate::inhand::{Block, Huge, InHand};
 use crate::lastedit::Dates;
 use std::collections::{BTreeMap, BTreeSet, VecDeque, HashMap, HashSet};
@@ -161,8 +163,9 @@ pub struct Big {
     pub kind: u8,
     at: u64,
     len: usize,
+    /// Its list's end, if it's in runs (runs.rs); 0: it isn't.
+    list: usize,
 }
-
 
 /// A part of a tile: its size, the box of a block's records, and that of a routes block's points.
 #[derive(Clone, Copy, Default)]
@@ -258,10 +261,10 @@ fn bigs_of(list: &Value, left: impl Fn(u8, i64) -> bool) -> Bigs {
         let coarse = b[6].as_u64().map(|n| {
             let from = b[7].as_i64().map_or(at + len, |step| next.wrapping_add_signed(step));
             next = from + n;
-            Big { kind: b'c', at: from, len: n as usize }
+            Big { kind: b'c', at: from, len: n as usize, list: 0 }
         });
         if !left(t, id) {
-            to.push(Big { kind: kind.as_bytes()[0], at, len: len as usize });
+            to.push(Big { kind: kind.as_bytes()[0], at, len: len as usize, list: b[5].as_u64().unwrap_or(0) as usize });
             to.extend(coarse);
         }
     }
@@ -423,8 +426,10 @@ pub struct Data {
     kinds: Option<String>,
     root: Once<kinds::Root>,
     columns: Option<columns::Columns>,
-    /// Huge shapes read before they're asked for, by where they are: as they're packed.
+    /// Huge shapes, and runs of them, read before they're asked for, by where they are: as they're packed.
     ahead: Mutex<HashMap<u64, Arc<Vec<u8>>>>,
+    /// Where the runs are of those huge shapes looked into, by where the shapes are.
+    runs: Mutex<HashMap<u64, Arc<Runs>>>,
     /// What the columns say of the tags asked for before: each tile's parts that may have them.
     needs: Mutex<Vec<(Vec<Tag>, HashMap<u64, u64>)>>,
     /// Each tile's huge shapes, once read.
@@ -523,7 +528,7 @@ impl Data {
         let (kinds, tag_parts, kmeta) = i.kinds.map_or((None, None, None), |k| (k.root, k.tags, k.meta));
         // (A region's cut from before #1263 has none, though its index.json may have the build's meta.)
         let edits = if i.region.as_ref().is_some_and(|r| !r.edits) { lastedit::Edits::new(None, None) } else { lastedit::Edits::new(i.meta, kmeta) };
-        Ok(Data { host, placed: i.format != "goblin-14", format: i.format, dicts: Dicts::default(), zoom, file: i.tiles.pieces.file, pieces, starts, kinds, columns: i.columns.and_then(|c| c.columns()), in_hand: Default::default(), said: Default::default(), ahead: Default::default(), needs: Default::default(), huge: Default::default(), seen: Default::default(), taken: AtomicU64::new(0), tags: tag_parts, tags_root: Once::default(), region: i.region, themes: i.themes, kind_keys: i.kind_keys, root: Once::default(), lists: Default::default(), asked: Default::default(), ids: [i.nodes, i.ways, i.relations], all: Once::default(), looked: AtomicU64::new(0), whole: Once::default(), outlines: i.outlines, coarse: i.coarse.map(|c| c.metres), source: i.source, built: i.built.unwrap_or_default(), edits })
+        Ok(Data { host, placed: i.format != "goblin-14", format: i.format, dicts: Dicts::default(), zoom, file: i.tiles.pieces.file, pieces, starts, kinds, columns: i.columns.and_then(|c| c.columns()), in_hand: Default::default(), said: Default::default(), ahead: Default::default(), runs: Default::default(), needs: Default::default(), huge: Default::default(), seen: Default::default(), taken: AtomicU64::new(0), tags: tag_parts, tags_root: Once::default(), region: i.region, themes: i.themes, kind_keys: i.kind_keys, root: Once::default(), lists: Default::default(), asked: Default::default(), ids: [i.nodes, i.ways, i.relations], all: Once::default(), looked: AtomicU64::new(0), whole: Once::default(), outlines: i.outlines, coarse: i.coarse.map(|c| c.metres), source: i.source, built: i.built.unwrap_or_default(), edits })
     }
     /// What its index says of the data: its source, its build, and a region's cut's own, with its box.
     pub fn about(&self) -> (&meta::Source, &meta::Built, Option<&meta::Cut>, Option<[f64; 4]>) {
@@ -1250,8 +1255,8 @@ impl Data {
             let to = out.entry((h.t, h.id)).or_default();
             // (One a region's cut hasn't: none.)
             if !self.left(h.t, h.id) {
-                to.push(Big { kind: if h.outline { b'o' } else { b'g' }, at: h.at, len: h.len });
-                to.extend(h.coarse.map(|(at, len)| Big { kind: b'c', at, len }));
+                to.push(Big { kind: if h.outline { b'o' } else { b'g' }, at: h.at, len: h.len, list: h.list });
+                to.extend(h.coarse.map(|(at, len)| Big { kind: b'c', at, len, list: 0 }));
             }
         }
         Ok(out.into_iter().map(|(k, v)| (k, Arc::new(v))).collect())
@@ -1352,12 +1357,12 @@ impl Data {
                 continue;
             }
             if kind == "c" && !self.outlines.is_empty() {
-                to.push(Big { kind: b'c', at: at as u64, len });
+                to.push(Big { kind: b'c', at: at as u64, len, list: 0 });
                 continue;
             }
             // (A negative at: another tile wrote it, from this tile's start.)
             let from = if at < 0 { t.offset } else { t.end() };
-            to.push(Big { kind: kind.as_bytes()[0], at: from.wrapping_add_signed(at), len });
+            to.push(Big { kind: kind.as_bytes()[0], at: from.wrapping_add_signed(at), len, list: 0 });
         }
         out.into_iter().map(|(k, v)| (k, Arc::new(v))).collect()
     }
@@ -1413,10 +1418,164 @@ impl Data {
         let got = self.packed_of("tiles", &self.starts, &want).map(|got| had.extend(new.iter().copied().zip(got.into_iter().map(Arc::new))));
         (new, got)
     }
+    /// Of the rows' huge shapes in runs (runs.rs), what tells whether they meet a place, read together:
+    /// where each one's runs are, then those near the place; and with the first, all of those that aren't
+    /// in runs. As bigs_ahead: what was read of each, by where it is, its bytes; whether it's in runs.
+    pub fn runs_ahead(&self, rows: &[Row], place: &Place) -> (HashMap<u64, (u64, bool)>, Res<()>) {
+        // (Their lists', else all of their bytes.)
+        let mut each: Vec<(u64, u64, bool)> = Vec::new();
+        for r in rows {
+            let Some(b) = r.huge.as_ref().and_then(|h| shape_in(r.rec(), h)) else { continue };
+            // (Its box may say.)
+            if r.rec().b.is_some_and(|b| place.told(&b) != Square::Some) {
+                continue;
+            }
+            each.push((b.at, if b.list > 0 { b.list } else { b.len } as u64, b.list > 0));
+        }
+        each.sort_unstable();
+        each.dedup();
+        let mut read = HashMap::new();
+        let got = (|| {
+            {
+                let (mut runs, mut had) = (self.runs.lock().unwrap(), self.ahead.lock().unwrap());
+                each.retain(|b| !had.contains_key(&b.0));
+                let new: Vec<_> = each.iter().filter(|b| !runs.contains_key(&b.0)).collect();
+                read.extend(new.iter().map(|b| (b.0, (b.1, b.2))));
+                for (&&(at, _, list), b) in new.iter().zip(self.packed_of("tiles", &self.starts, &new.iter().map(|b| (b.0, b.1)).collect::<Vec<_>>())?) {
+                    if list {
+                        runs.insert(at, Arc::new(self.runs_in(&b)?));
+                    } else {
+                        had.insert(at, Arc::new(b));
+                    }
+                }
+            }
+            let mut want: Vec<(u64, u64)> = Vec::new();
+            for &(at, list, _) in each.iter().filter(|b| b.2) {
+                let runs = self.runs.lock().unwrap()[&at].clone();
+                let Near::Some(near) = near(&runs, place) else { continue };
+                let had = self.ahead.lock().unwrap();
+                let some: Vec<(u64, u64)> = near.iter().map(|&i| (at + list + runs.runs[i].at, runs.runs[i].len)).filter(|r| !had.contains_key(&r.0)).collect();
+                read.entry(at).or_insert((0, true)).0 += some.iter().map(|r| r.1).sum::<u64>();
+                want.extend(some);
+            }
+            let mut had = self.ahead.lock().unwrap();
+            want.retain(|r| !had.contains_key(&r.0));
+            want.sort_unstable();
+            let got = self.packed_of("tiles", &self.starts, &want)?;
+            had.extend(want.iter().map(|w| w.0).zip(got.into_iter().map(Arc::new)));
+            Ok(())
+        })();
+        read.retain(|_, n| n.0 > 0);
+        (read, got)
+    }
+    fn runs_in(&self, b: &[u8]) -> Res<Runs> {
+        let bad = || "a huge shape's runs: not said as they should be".to_string();
+        let own = zstd::zstd_safe::find_frame_compressed_size(b).map_err(|_| bad())?;
+        // (Past a skippable frame's own 8 bytes.)
+        let list = b.get(own + 8..).ok_or_else(bad)?;
+        Runs::read(&unpack(&*self.host, &self.dicts, &b[..own])?, &unpack(&*self.host, &self.dicts, list)?).ok_or_else(bad)
+    }
+    /// Whether a record's huge shape meets a place, by its runs near it. None: they've not been read
+    /// (runs_ahead), or it isn't in runs.
+    pub fn runs_meet(&self, rec: &Rec, huge: &[Big], place: &Place) -> Res<Option<bool>> {
+        let Some(b) = shape_in(rec, huge) else { return Ok(None) };
+        let Some(runs) = self.runs.lock().unwrap().get(&b.at).cloned() else { return Ok(None) };
+        let near = match near(&runs, place) {
+            Near::All => return Ok(Some(true)),
+            Near::None => return Ok(Some(false)),
+            Near::Some(near) => near,
+        };
+        let mut read = HashMap::with_capacity(near.len());
+        for i in near {
+            let Some(raw) = self.ahead.lock().unwrap().get(&(b.at + b.list as u64 + runs.runs[i].at)).cloned() else { return Ok(None) };
+            let lines = runs.points(&runs.runs[i], &unpack(&*self.host, &self.dicts, &raw)?).ok_or("a huge shape's run: not as it should be")?;
+            read.insert(i, lines.into_iter().map(|(of, l)| (of, l.into_iter().map(degrees).collect::<Vec<Pt>>())).collect::<Vec<_>>());
+        }
+        Ok(Some(meets_by(&runs, &read, place)))
+    }
     /// Whether a huge shape was read ahead.
     pub fn had_ahead(&self, at: u64) -> bool {
         self.ahead.lock().unwrap().contains_key(&at)
     }
+}
+/// Of a record's huge shapes, the one it's told by: its shape; else, if its record has none, its outline.
+fn shape_in<'a>(rec: &Rec, huge: &'a [Big]) -> Option<&'a Big> {
+    huge.iter().find(|b| b.kind == b'g').or_else(|| huge.iter().find(|b| b.kind == b'o' && rec.g.is_none()))
+}
+/// A point of a run, as the shape's own are asked about (shapes.rs neat).
+fn degrees(c: [i64; 2]) -> Pt {
+    geometry::from_cell(c[0], c[1]).map(|v| jsmath::round(v * 1e7) / 1e7)
+}
+fn box_in_degrees(b: &[i64; 4]) -> [f64; 4] {
+    let ([w, s], [e, n]) = (degrees([b[0], b[1]]), degrees([b[2], b[3]]));
+    [w, s, e, n]
+}
+fn all_of(runs: &Runs) -> [f64; 4] {
+    box_in_degrees(&runs.runs.iter().fold([i64::MAX, i64::MAX, i64::MIN, i64::MIN], |a, r| [a[0].min(r.bbox[0]), a[1].min(r.bbox[1]), a[2].max(r.bbox[2]), a[3].max(r.bbox[3])]))
+}
+/// What a huge shape's runs' boxes say of whether it meets a place.
+enum Near {
+    /// It does: a run of it is all in it.
+    All,
+    None,
+    /// These would say.
+    Some(Vec<usize>),
+}
+fn near(runs: &Runs, place: &Place) -> Near {
+    let all = all_of(runs);
+    if !place.by(&all) {
+        return Near::None;
+    }
+    let mut some = Vec::new();
+    for (i, r) in runs.runs.iter().enumerate() {
+        match place.told_of(&box_in_degrees(&r.bbox), &all) {
+            Square::All => return Near::All,
+            Square::Some => some.push(i),
+            Square::None => {}
+        }
+    }
+    Near::Some(some)
+}
+/// Whether it does, by the runs near it: a line of theirs meets it, or part of it is in an area of the
+/// shape's, no edge of it met. That's told by the edges east of a point of it: those of the runs not
+/// near, by where they begin and end, as their boxes don't have the point.
+fn meets_by(runs: &Runs, read: &HashMap<usize, Vec<(Of, Vec<Pt>)>>, place: &Place) -> bool {
+    use crate::shapes::Shape;
+    let all = all_of(runs);
+    for lines in read.values() {
+        let (points, lines): (Vec<_>, Vec<_>) = lines.iter().partition(|l| l.0 == Of::Points);
+        let mut each = Vec::new();
+        if !points.is_empty() {
+            each.push(Shape::Points(points.into_iter().flat_map(|l| l.1.iter().copied()).collect()));
+        }
+        if !lines.is_empty() {
+            each.push(Shape::Lines(lines.into_iter().map(|l| l.1.clone()).collect()));
+        }
+        if each.iter().any(|g| place.meets_part(g, &all, runs.many)) {
+            return true;
+        }
+    }
+    if !runs.lines.iter().any(|l| matches!(l.of, Of::Area(_))) {
+        return false;
+    }
+    let ends: Vec<_> = (0..runs.runs.len()).filter(|i| !read.contains_key(i)).filter_map(|i| {
+        let (k, a, b) = runs.ends(i)?;
+        Some((k, runs.runs[i].bbox, degrees(a), degrees(b)))
+    }).map(|(k, b, a, z)| (k, box_in_degrees(&b), a[1], z[1])).collect();
+    place.starts().iter().filter(|p| p[0] >= all[0] && p[0] <= all[2] && p[1] >= all[1] && p[1] <= all[3]).any(|p| {
+        let mut odd = HashSet::new();
+        let mut turn = |k: u32| if !odd.remove(&k) { odd.insert(k); };
+        for (of, l) in read.values().flatten() {
+            if let Of::Area(k) = *of {
+                // (As shapes.rs in_poly, of its ring's points each and the one before.)
+                if l.windows(2).filter(|w| { let ([xj, yj], [xi, yi]) = (w[0], w[1]); (yi > p[1]) != (yj > p[1]) && p[0] < ((xj - xi) * (p[1] - yi)) / (yj - yi) + xi }).count() % 2 == 1 {
+                    turn(k);
+                }
+            }
+        }
+        ends.iter().filter(|e| e.1[0] > p[0] && (e.2 > p[1]) != (e.3 > p[1])).for_each(|e| turn(e.0));
+        !odd.is_empty()
+    })
 }
 /// A huge shape's own tile, of one record: its shape.
 pub fn first(raw: &[u8]) -> Res<Option<Geom>> {

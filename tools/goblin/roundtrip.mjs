@@ -69,7 +69,7 @@ for (const t of index.tiles) {
   const sizes = (m, i) => (i === 0 && t.pieces ? t.pieces : i && t.blocks?.[i]?.length ? t.blocks[i].map((b) => b[0]) : [m]);
   const got = t.chunks.flatMap((m, i) => (!m ? [] : sizes(m, i).flatMap((p) => decodeTile(unz(take(p))))));
   const end = at, byKey = new Map(got.map((r) => [key(r), r]));
-  const huge = new Set((head.big || []).map(([ty, id]) => `${ty}/${id}`));
+  const huge = new Set((head.big || []).map(([ty, id]) => `${ty}/${id}`)), plain = new Set();
   for (const [type, id, kind, off, length] of head.big || []) {
     const r = byKey.get(`${type}/${id}`);
     if (!r) fail(`tile ${t.tip}: a huge shape of ${type}/${id}, not in its chunks`);
@@ -84,6 +84,8 @@ for (const t of index.tiles) {
     }
     r[kind] = b.g;
     if (kind === "g" && b.sq !== undefined) r.sq = b.sq;
+    // (One in runs, goblin-rs runs.rs, has its nearly square rings as any others.)
+    else if (kind === "g") plain.add(`${type}/${id}`);
   }
   ownBox.clear(); // (this tile's relations only: memory, the planet's are many)
   const want = sourceOf(t.tip);
@@ -91,6 +93,7 @@ for (const t of index.tiles) {
   for (const w of want) {
     const g = byKey.get(key(w));
     if (!g) fail(`tile ${t.tip}: ${key(w)} missing`);
+    if (plain.has(key(w))) delete w.sq;
     if (!("p" in w) && huge.has(key(w))) delete g.p; // (a huge shape's point, in its chunk)
     // (A huge shape's area, the build's own tag (themed.rs size_tag, #856): its shape's, to
     // within the packs' rounding; then as the sidecar has it, without.)

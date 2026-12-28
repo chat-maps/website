@@ -391,7 +391,7 @@ mod tests {
         let plain = encode(&all.iter().collect::<Vec<_>>());
         let mut whole = plain.clone();
         whole[0] |= HUGE;
-        let places = |list: &[&Rec]| list.iter().map(|r| HugeAt { t: r.t, id: r.id, outline: r.t == 2, at: 1 << 40 | r.id as u64, len: 70_000, coarse: (r.t == 2).then_some((9, 12)) }).collect::<Vec<_>>();
+        let places = |list: &[&Rec]| list.iter().map(|r| HugeAt { t: r.t, id: r.id, outline: r.t == 2, at: 1 << 40 | r.id as u64, len: 70_000, coarse: (r.t == 2).then_some((9, 12)), list: 300 }).collect::<Vec<_>>();
         write_huge(&places(&all.iter().collect::<Vec<_>>()), &mut whole);
         assert_eq!(super::trim(&whole, |_| true), whole);
         for i in 0..all.len() {

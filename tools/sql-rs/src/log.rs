@@ -46,7 +46,8 @@ pub struct AllShapes {
 pub struct Log {
     pub lines: Vec<Line>,
     /// The huge shapes asked for, by where they are: bytes, whose, and what became of each.
-    shapes: FxHashMap<u64, (u64, String, Fate)>,
+    /// (Bytes: of runs of it, runs.rs, and then of all of it, if it was read whole too.)
+    shapes: FxHashMap<u64, ([u64; 2], String, Fate)>,
     by: FxHashMap<(&'static str, String, Vec<String>, Vec<String>), usize>,
     /// The line of the read being begun: its cursor's to take.
     now: Option<usize>,
@@ -70,10 +71,18 @@ impl Log {
     }
     /// A huge shape asked for. (One two features have is one: whose, the one it was most good for.)
     pub fn shape(&mut self, at: u64, bytes: u64, name: impl Fn() -> String, fate: Fate) {
-        let had = self.shapes.entry(at).or_insert_with(|| (bytes, name(), fate));
+        self.read(at, name, fate)[1] = bytes;
+    }
+    /// So much of one read, and not all of it.
+    pub fn some_of(&mut self, at: u64, bytes: u64, name: impl Fn() -> String, fate: Fate) {
+        self.read(at, name, fate)[0] += bytes;
+    }
+    fn read(&mut self, at: u64, name: impl Fn() -> String, fate: Fate) -> &mut [u64; 2] {
+        let had = self.shapes.entry(at).or_insert_with(|| ([0; 2], name(), fate));
         if fate > had.2 {
-            *had = (bytes, name(), fate);
+            (had.1, had.2) = (name(), fate);
         }
+        &mut had.0
     }
     /// One that was good for something, if this query read it.
     pub fn used(&mut self, at: u64, name: impl Fn() -> String) {
@@ -83,8 +92,8 @@ impl Log {
     }
     pub fn shapes(&self) -> AllShapes {
         let of = |fate| {
-            let mut all: Vec<_> = self.shapes.values().filter(|s| s.2 == fate).collect();
-            all.sort_unstable_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
+            let mut all: Vec<_> = self.shapes.values().filter(|s| s.2 == fate).map(|s| (s.0[0] + s.0[1], &s.1)).collect();
+            all.sort_unstable_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.cmp(b.1)));
             Shapes { n: all.len(), bytes: all.iter().map(|s| s.0).sum(), top: all.iter().take(NAMED).map(|s| (s.1.clone(), s.0)).collect() }
         };
         AllShapes { needed: of(Fate::Needed), missed: of(Fate::Missed), used: of(Fate::Used) }

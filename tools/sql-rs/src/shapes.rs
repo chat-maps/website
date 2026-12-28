@@ -307,15 +307,27 @@ impl Reach {
     fn may(&self, b: &[f64; 4]) -> bool {
         self.close(b).next().is_some() || self.of.has([b[0], b[1]])
     }
+    /// The latitude distances from a shape in a box are told at.
+    fn middle(&self, all: &[f64; 4]) -> f64 {
+        (all[1].min(self.bbox[1]) + all[3].max(self.bbox[3])) / 2.0
+    }
+    /// A part's box, wider by as many degrees as metres are more of them there than here.
+    fn widened(&self, b: &[f64; 4], all: &[f64; 4]) -> [f64; 4] {
+        let more = (self.m / (111320.0 * cos(self.middle(all) * PI / 180.0)) * 1.001 + 1e-9 - self.by[0]).max(0.0);
+        [b[0] - more, b[1], b[2] + more, b[3]]
+    }
     /// As g.distance(shape) <= m says.
     fn meets(&self, g: &Shape) -> bool {
-        let a = g.bbox();
+        self.meets_part(g, &g.bbox())
+    }
+    /// Of a shape in this box, a part: whether that's near enough, by the metres the whole's told by.
+    fn meets_part(&self, g: &Shape, all: &[f64; 4]) -> bool {
         let sa = ends_of(&Parts::of(g));
         if sa.is_empty() {
             return false;
         }
-        let sb: Vec<Seg> = self.close(&a).copied().collect();
-        let lat0 = (a[1].min(self.bbox[1]) + a[3].max(self.bbox[3])) / 2.0;
+        let sb: Vec<Seg> = self.close(&self.widened(&g.bbox(), all)).copied().collect();
+        let lat0 = self.middle(all);
         !sb.is_empty() && nearest(sa, sb, lat0) <= self.m || self.of.meets(g)
     }
 }
@@ -328,6 +340,8 @@ pub struct Prepared {
     vertices: Vec<Pt>,
     segs: Vec<Seg>,
     bands: Vec<Vec<u32>>,
+    /// A point of each of its parts: an area's outer ring, a line, a point.
+    starts: Vec<Pt>,
 }
 /// Every edge of a shape, a line's and a point too, to tell what's near none.
 fn edges_of(g: &Shape) -> Outline {
@@ -351,7 +365,8 @@ impl Prepared {
             segs.retain(|s| !apart(b, &seg_box(s)));
             vertices.retain(|v| !apart(b, &[v[0], v[1], v[0], v[1]]));
         }
-        let mut out = Prepared { bbox, polys: p.polys.iter().map(|r| Outline::new(r)).collect(), vertices, bands: vec![Vec::new(); (segs.len() / 4).clamp(1, 1024)], segs };
+        let starts = p.points.iter().copied().chain(p.lines.iter().filter_map(|l| l.first().copied())).chain(p.polys.iter().filter_map(|r| r.first()?.first().copied())).collect();
+        let mut out = Prepared { bbox, starts, polys: p.polys.iter().map(|r| Outline::new(r)).collect(), vertices, bands: vec![Vec::new(); (segs.len() / 4).clamp(1, 1024)], segs };
         for k in 0..out.segs.len() {
             let b = seg_box(&out.segs[k]);
             for i in out.at(b[1])..=out.at(b[3]) {
@@ -1025,6 +1040,28 @@ impl Place {
             return true;
         }
         self.prepared().meets(g)
+    }
+    /// Whether a shape in a box may meet it: their boxes do.
+    pub fn by(&self, b: &[f64; 4]) -> bool {
+        !apart(b, &self.bbox)
+    }
+    /// As told, of a part of a shape: `all`, the whole's box.
+    pub fn told_of(&self, b: &[f64; 4], all: &[f64; 4]) -> Square {
+        match &self.near {
+            Some(r) => if r.may(&r.widened(&loose(b), all)) { Square::Some } else { Square::None },
+            None => self.told(b),
+        }
+    }
+    /// As meets, by a part of a shape: `all`, the whole's box; many: it's a collection.
+    pub fn meets_part(&self, g: &Shape, all: &[f64; 4], many: bool) -> bool {
+        match &self.near {
+            Some(r) => r.meets_part(g, all),
+            None => !many && g.any_point(|p| self.has(*p)) || self.prepared().meets(g),
+        }
+    }
+    /// A point of each of its parts: with no edge of a shape met, all of a part's in it, or none.
+    pub fn starts(&self) -> &[Pt] {
+        self.near.as_ref().map_or_else(|| &self.prepared().starts, |r| &r.of.starts)
     }
     fn prepared(&self) -> &Prepared {
         self.prepared.get_or_init(|| match self.circle {

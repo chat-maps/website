@@ -31,6 +31,8 @@ mod shares;
 pub mod tempspace;
 #[path = "../../goblin-rs/src/tiledec.rs"]
 pub mod tiledec;
+#[path = "../../goblin-rs/src/runs.rs"]
+mod runs;
 #[path = "../../goblin-rs/src/meta.rs"]
 pub mod edited;
 
