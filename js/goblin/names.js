@@ -54,7 +54,7 @@ const fieldsOfTable = (table, towns, ids, addrIds, addrKinds) => {
   if (table === "addresses") return STREET_ROW_FIELDS;
   const f = table === "addr" || table === "addrall" || table === "addrcell" ? (addrKinds ? ADDR_KIND_FIELDS : addrIds ? ADDR_OSM_FIELDS : ADDR_FIELDS) : table === "cross" ? CROSS_FIELDS : NAME_FIELDS;
   const withTown = towns ? [...f, "town"] : f;
-  return ids && table === "names" ? [...withTown, ...ID_FIELDS] : withTown;
+  return (ids && table === "names") || table === "words" ? [...withTown, ...ID_FIELDS] : withTown;
 };
 export const PAGE = 1024; // blocks a page lists (and pages a list of pages, above PAGE / 8 pages)
 // Blocks a search for a name reads at most: a word on more names than that (a name's
@@ -177,6 +177,27 @@ export function cellsOf(box, near, max = 9) {
   return boxCells(box, near, TOP_ZOOMS[0]).slice(0, max);
 }
 
+/** A quadkey's cell's corner, as cellCorner's. */
+export function quadCorner(q, cells) {
+  let x = 0, y = 0;
+  for (const c of q) { x = x * 2 + (c & 1); y = y * 2 + (c >> 1); }
+  return cellCorner(`${q.length}/${x}/${y}`, cells);
+}
+/** The quadkeys of a few cells that cover a box ([w, s, e, n]; none: everywhere), as fine as
+ *  they can be: at most `most` of them, none finer than `zoom`. (tools/sql-rs's cover.) */
+export function cover(box, zoom, most = 16) {
+  let at = [["", 0, 0]];
+  if (!box) return [""];
+  const [w, s, e, n] = box;
+  for (let z = 1; z <= zoom; z++) {
+    const lon = (x) => (x / 2 ** z) * 360 - 180, lat = (y) => (Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / 2 ** z))) * 180) / Math.PI, d = 1e-5;
+    const next = at.flatMap(([q, x, y]) => [0, 1, 2, 3].map((k) => [q + k, x * 2 + (k & 1), y * 2 + (k >> 1)])).filter(([, x, y]) => lon(x) - d <= e && lon(x + 1) + d >= w && lat(y + 1) - d <= n && lat(y) + d >= s);
+    if (next.length > most) break;
+    at = next;
+  }
+  return at.map((c) => c[0]);
+}
+
 /** A block's text as rows (keys whole, the area's start and all). */
 export function blockRows(text, fields, table, pre, kinds, cells = false) {
   const [ex, ey] = E7_OF[+cells];
@@ -206,7 +227,7 @@ export function blockRows(text, fields, table, pre, kinds, cells = false) {
     }
     // (A number in index.json's kinds, or an address's (#906) in its addrkinds.)
     if (r.kind && !r.kind.includes("=")) r.kind = kinds[parseInt(r.kind, 36)];
-    const [cx, cy] = corner ? cellCorner(table === "tiers" ? key.slice(key.lastIndexOf("|") + 1) : key.slice(pre.length, key.indexOf("|")), cells) : [0, 0];
+    const [cx, cy] = table === "words" ? quadCorner(key.slice(key.lastIndexOf("|") + 1), cells) : corner ? cellCorner(table === "tiers" ? key.slice(key.lastIndexOf("|") + 1) : key.slice(pre.length, key.indexOf("|")), cells) : [0, 0];
     if (r.x != null && r.x !== "") r.x = String(ex(+r.x + cx));
     if (r.y != null && r.y !== "") r.y = String(ey(+r.y + cy));
   }
@@ -457,7 +478,9 @@ export async function openNames(base, { fetch: fetchFn = globalThis.fetch } = {}
     const t = index.tables[table];
     if (t) await blocksOf(t, preOf(areaOf(area)) + prefix, maxPages);
   }
-  return { index, cells, areasFor, search, plan, warm, traffic };
+  /** The blocks that can hold keys starting so, of a table of the whole planet's: [first key, offset, length] each. */
+  const blocksAt = (table, prefix) => blocksOf(index.tables[table], prefix);
+  return { index, cells, areasFor, search, plan, blocksAt, warm, traffic };
 }
 
 /** A names row as a feature for js/map/core/pins.js: its names, kind and address, at its

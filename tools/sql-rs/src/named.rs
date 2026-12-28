@@ -73,6 +73,8 @@ impl Start {
 /// (CELL_MAX: of an index from before its addresses were one table.)
 const CELL_MAX: usize = 64;
 const CELL_ALL: usize = 4096;
+/// The most cells a box's names are read by.
+const COVER: usize = 16;
 const FIRST: usize = 2; // (blocks: a limit's few rows)
 
 struct Scan {
@@ -209,6 +211,28 @@ fn plan(n: &Names, w: Which, q: Asked) -> Res<Option<Scan>> {
     let (first, second) = (start(&q.first), start(&q.second)?);
     let scan = |table, pieces, first, second, swapped, once: bool| Ok(Some(Scan { table, pieces, at: 0, group: 1, rest: Vec::new(), first, second, number: None, swapped, places: q.places.clone(), bbox, once: once.then(HashSet::new) }));
     match w {
+        Names if n.has(Table::Words) => {
+            // (Under the word of its name with the least to read, in a few cells of the box.)
+            let first = first?;
+            let Some(by) = second.as_ref().or(first.as_ref()) else { return Err(w.needs().into()) };
+            let cells = bbox.map_or(vec![String::new()], |b| names::cover(b, n.word_zoom(), COVER, |c| q.places.iter().all(|p| p.near(c))));
+            let mut words: Vec<&str> = by.key.split(' ').filter(|w| !w.is_empty()).collect();
+            words.sort_unstable();
+            words.dedup();
+            let mut best: Option<(usize, Vec<String>)> = None;
+            for word in words {
+                let pieces: Vec<String> = cells.iter().map(|c| format!("{word}|{c}")).collect();
+                let mut blocks: Vec<Entry> = n.blocks(Table::Words, &pieces)?.into_iter().flatten().collect();
+                blocks.sort_by_key(Entry::place);
+                blocks.dedup_by_key(|b| b.place());
+                let size = blocks.iter().map(|b| b.n).sum();
+                if best.as_ref().is_none_or(|b| size < b.0) {
+                    best = Some((size, pieces));
+                }
+            }
+            let Some((_, pieces)) = best else { return Err(w.needs().into()) };
+            scan(Table::Words, pieces, first, second, false, true)
+        }
         Names => {
             let first = first?;
             let Some(by) = second.as_ref().or(first.as_ref()) else { return Err(w.needs().into()) };

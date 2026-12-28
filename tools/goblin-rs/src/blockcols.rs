@@ -44,6 +44,7 @@ fn fields(table: &str) -> &'static [u8] {
         "tiers" => &[NUMS, TEXT, TEXT, TEXT, TEXT, NUMS, NUMS, TEXT, TEXT, NUMS, NUMS, TOWNS],
         "cross" => &[NUMS, TEXT, TEXT, TEXT, FROM_X, FROM_Y, TOWNS],
         "addresses" => &[NUMS, TEXT, TEXT, TEXT, TEXT, TOWNS, NUMBERS],
+        "words" => &[NUMS, TEXT, TEXT, TEXT, TEXT, NUMS, NUMS, TEXT, TEXT, NUMS, NUMS, TOWNS, NUMS, IDS],
         "towns" => &[NUMS, TEXT, TEXT, TEXT, NUMS, NUMS, TEXT, TEXT],
         _ => &[],
     }

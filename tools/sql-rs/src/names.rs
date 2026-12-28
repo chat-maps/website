@@ -76,6 +76,7 @@ fn cmp16(a: &str, b: &str) -> Ordering {
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub enum Table {
     Names,
+    Words,
     Addresses,
     // (Before it, till no build has them:)
     AddrAll,
@@ -87,7 +88,7 @@ pub enum Table {
 use Table::*;
 impl Table {
     pub fn name(self) -> &'static str {
-        match self { Names => "names", Addresses => "addresses", AddrAll => "addrall", AddrCell => "addrcell", AddrSt => "addrst", Cross => "cross", Towns => "towns" }
+        match self { Names => "names", Words => "words", Addresses => "addresses", AddrAll => "addrall", AddrCell => "addrcell", AddrSt => "addrst", Cross => "cross", Towns => "towns" }
     }
 }
 
@@ -109,7 +110,7 @@ const KINDS: usize = 13;
 /// Each field of a row's line after its key, in order (names.js NAME_FIELDS and the rest).
 fn fields(t: Table) -> &'static [usize] {
     match t {
-        Names => &[NAME, ALSO, KIND, FLAGS, AREA, ADDR, NOT, X, Y, TOWN, TAGGED, OSM],
+        Names | Words => &[NAME, ALSO, KIND, FLAGS, AREA, ADDR, NOT, X, Y, TOWN, TAGGED, OSM],
         AddrAll | AddrCell => &[NAME, ALSO, ADDR, OSM, KIND, X, Y, TOWN],
         AddrSt => &[ALSO, TOWN, NUMBERS],
         Addresses => &[ALSO, ADDR, KINDS, TOWN, NUMBERS],
@@ -193,7 +194,7 @@ impl Chunk {
             };
             // (An area's start, "0a~": not of the key's own.)
             let own = key.split_once('~').map_or(&key[..], |k| k.1);
-            let (cell, name) = if matches!(t, Addresses | AddrCell | AddrSt) { own.split_once('|').ok_or_else(bad)? } else { ("", own) };
+            let (cell, name) = if t == Words { ("", own) } else if matches!(t, Addresses | AddrCell | AddrSt) { own.split_once('|').ok_or_else(bad)? } else { ("", own) };
             match t {
                 AddrAll | AddrCell => {
                     let (number, street) = name.split_once(' ').unwrap_or((name, ""));
@@ -208,7 +209,7 @@ impl Chunk {
                 }
                 _ => {}
             }
-            let (cx, cy) = if cell.is_empty() { (0, 0) } else { corner(cell).ok_or_else(bad)? };
+            let (cx, cy) = if t == Words { quad_corner(own.rsplit_once('|').ok_or_else(bad)?.1).ok_or_else(bad)? } else if cell.is_empty() { (0, 0) } else { corner(cell).ok_or_else(bad)? };
             let mut row = Row { key: ((base + prev.0) as u32, (base + prev.1) as u32), ..Default::default() };
             row.f.copy_from_slice(&all[..9]);
             if matches!(t, Addresses | AddrSt) {
@@ -266,6 +267,31 @@ fn corner(cell: &str) -> Option<(i64, i64)> {
     Some((x * side - (1 << 25), (1 << 25) - (y + 1) * side))
 }
 
+/// A quadkey's cell's west and south, in the map's cells.
+fn quad_corner(q: &str) -> Option<(i64, i64)> {
+    let (x, y) = q.bytes().try_fold((0i64, 0i64), |(x, y), b| (b'0'..=b'3').contains(&b).then(|| (x << 1 | (b & 1) as i64, y << 1 | (b >> 1 & 1) as i64)))?;
+    corner(&format!("{}/{x}/{y}", q.len()))
+}
+/// The quadkeys of a few cells that cover a box, as fine as they can be: at most `most` of
+/// them, none finer than `zoom`, those `near` takes.
+pub fn cover(b: [f64; 4], zoom: usize, most: usize, near: impl Fn(&[f64; 4]) -> bool) -> Vec<String> {
+    let mut at = vec![(String::new(), 0i64, 0i64)];
+    for z in 1..=zoom {
+        let lat = |y: i64| (std::f64::consts::PI * (1.0 - 2.0 * y as f64 / (1i64 << z) as f64)).sinh().atan() * 180.0 / std::f64::consts::PI;
+        let lon = |x: i64| x as f64 / (1i64 << z) as f64 * 360.0 - 180.0;
+        let next: Vec<_> = at.iter().flat_map(|(q, x, y)| (0..4i64).map(move |k| (format!("{q}{k}"), x << 1 | k & 1, y << 1 | k >> 1))).filter(|(_, x, y)| {
+            // (A little more than the cell: its rows' points are the map's grid's.)
+            let c = [lon(*x) - 1e-5, lat(y + 1) - 1e-5, lon(x + 1) + 1e-5, lat(*y) + 1e-5];
+            c[0] <= b[2] && c[2] >= b[0] && c[1] <= b[3] && c[3] >= b[1] && near(&c)
+        }).collect();
+        if next.len() > most {
+            break;
+        }
+        at = next;
+    }
+    at.into_iter().map(|c| c.0).collect()
+}
+
 /// The cell at ZOOM a point is in.
 pub fn cell_of(lon: f64, lat: f64) -> (i64, i64) {
     let n = (1i64 << ZOOM) as f64;
@@ -285,6 +311,12 @@ pub struct Entry {
     key: String,
     at: u64,
     pub n: usize,
+}
+impl Entry {
+    /// Where it starts in its table.
+    pub fn place(&self) -> u64 {
+        self.at
+    }
 }
 #[derive(serde::Deserialize)]
 #[serde(untagged)]
@@ -392,7 +424,7 @@ impl Names {
             return Err(format!("the name index: an older build ({}) than this reads", ix.format));
         }
         let mut tables = HashMap::new();
-        for t in [Names, Addresses, AddrAll, AddrCell, AddrSt, Cross, Towns] {
+        for t in [Names, Words, Addresses, AddrAll, AddrCell, AddrSt, Cross, Towns] {
             if let Some(i) = ix.tables.remove(t.name()) {
                 let mut at = 0;
                 let starts = i.starts.iter().map(|d| { at += d; at }).collect();
@@ -404,6 +436,10 @@ impl Names {
         Ok(Names { host, tables, areas, kinds: ix.kinds, addr_kinds: ix.addrkinds, area_steps: steps, columns: f.format == "names-10", town_width, dicts: Dicts::default(), lists: Default::default(), chunks: Default::default(), towns: Default::default() })
     }
 
+    /// How long the words table's keys' quadkeys are.
+    pub fn word_zoom(&self) -> usize {
+        self.tables.get("words").and_then(|l| l.pages.first()).and_then(|p| p.key.rsplit_once('|')).map_or(0, |k| k.1.len())
+    }
     pub fn has(&self, t: Table) -> bool {
         self.tables.contains_key(t.name())
     }
@@ -450,7 +486,9 @@ impl Names {
             let k = self.chunks.lock().unwrap();
             blocks.iter().map(|b| k.0.get(&(t, b.at)).cloned()).collect()
         };
-        let left: Vec<usize> = (0..blocks.len()).filter(|&i| out[i].is_none()).collect();
+        // (Each once: cells side by side are often in one.)
+        let mut asked = HashMap::new();
+        let left: Vec<usize> = (0..blocks.len()).filter(|&i| out[i].is_none() && *asked.entry(blocks[i].at).or_insert(i) == i).collect();
         if !left.is_empty() {
             let each: Vec<&Entry> = left.iter().map(|&i| &blocks[i]).collect();
             let bytes = self.host.read_all(&self.wants(t, l, &each))?;
@@ -470,13 +508,18 @@ impl Names {
                 }
                 out[i] = Some(c);
             }
+            for i in 0..blocks.len() {
+                if out[i].is_none() {
+                    out[i] = out[asked[&blocks[i].at]].clone();
+                }
+            }
         }
         Ok(out.into_iter().flatten().collect())
     }
 
     /// A kind as OSM has it: a common one is written as its number.
     pub fn kind<'a>(&'a self, t: Table, v: &'a str) -> &'a str {
-        let of = if t == Names { &self.kinds } else { &self.addr_kinds };
+        let of = if matches!(t, Names | Words) { &self.kinds } else { &self.addr_kinds };
         if v.contains('=') { v } else { usize::from_str_radix(v, 36).ok().and_then(|i| of.get(i)).map_or("", String::as_str) }
     }
 

@@ -2262,6 +2262,35 @@ fn street_rows(addrs: &[String], kinds: &Kinds) -> Vec<String> {
     rows
 }
 
+/// A map cell at WORD_ZOOM as a quadkey: a cell of a lower zoom's is the start of its own, so
+/// any cell's are side by side.
+fn quadkey(x: i64, y: i64) -> String {
+    (0..word_zoom()).rev().map(|b| (b'0' + ((x >> b & 1) | (y >> b & 1) << 1) as u8) as char).collect()
+}
+fn word_zoom() -> u32 {
+    static Z: OnceLock<u32> = OnceLock::new();
+    *Z.get_or_init(|| env_usize("WORD_ZOOM").map_or(12, |v| v as u32))
+}
+/// The words table's rows of an area's name rows: each name under each of its words, then the
+/// map cell it's in ("loma|030231…"), whole: its name, and all a names row has.
+fn word_rows(all: &[String], kinds: &Kinds) -> Vec<String> {
+    let mut rows: Vec<String> = all.par_iter().map(|r| {
+        let (r, town) = split_town(r);
+        let (r, ids) = split_ids(r);
+        let f = name_fields(r);
+        let (x, y) = (int(f[8]), int(f[9]));
+        let (cx, cy) = cell_xy(lon_u(x), lat_u(y), word_zoom());
+        let (kx, ky) = cell_corner(&format!("{}/{cx}/{cy}", word_zoom()));
+        let ids = ids.unwrap_or("0");
+        let word = f[0].split(' ').next().unwrap();
+        format!("{word}|{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}", quadkey(cx, cy), f[1], f[2], kinds.code.get(f[3]).map_or(f[3], |c| c.as_str()), f[4], f[5], f[6], f[7], x - kx, y - ky, town.unwrap_or(""), &ids[..1], &ids[1..])
+    }).collect();
+    sort16(&mut rows);
+    // (A word twice in a name, once.)
+    rows.dedup();
+    rows
+}
+
 /// The tiers table's rows of an area's name rows (sorted), each with its score after its
 /// key ("key\tscore\trow…"): each group's TIER_KEEP likeliest (tier_pick).
 fn tier_rows(all: &[String]) -> Vec<String> {
@@ -2530,7 +2559,7 @@ fn list_json(list: &[(String, u64, u64)]) -> String {
 fn encode_row(out: &mut String, table: &str, head: &str, r: &str, kinds: &Kinds) -> usize {
     let key = head.len() + key_of(r).len();
     out.push_str(head);
-    if table == "towns" || table == "addresses" {
+    if table == "towns" || table == "addresses" || table == "words" {
         out.push_str(r); // (as made: its kinds and town in it)
         return key;
     }
@@ -3306,6 +3335,9 @@ pub fn run(src: &str, out: &str) {
     let mut qranks: Vec<(u32, u32, u8)> = Vec::new();
     // (Each area's rows spilled for the planet's table.)
     let mut tier_spills: Vec<Spill> = Vec::new();
+    let word_dir = format!("{out}/words.tmp");
+    std::fs::create_dir_all(&word_dir).unwrap_or_else(|e| fail(&format!("names: {word_dir}: {e}")));
+    let mut word_spills: Vec<Spill> = Vec::new();
     // (Every area's starts of local cells with too many rows to read: the tiers' groups kept.)
     let mut local_full: FxHashSet<String> = FxHashSet::default();
     let no_kinds = Kinds::of("");
@@ -3424,6 +3456,8 @@ pub fn run(src: &str, out: &str) {
         {
             tier_spills.push(spill_rows(&format!("{tier_dir}/{}.zst", area.id), &tier_rows(&all)));
             step("tier rows", &mut ts);
+            word_spills.push(spill_rows(&format!("{word_dir}/{}.zst", area.id), &word_rows(&all, kinds)));
+            step("word rows", &mut ts);
         }
         // top: per cell and first 3 letters, the 8 likeliest, at most 3 of a name.
         let later = |r: &str| {
@@ -3455,6 +3489,19 @@ pub fn run(src: &str, out: &str) {
     if cross_files.is_some() {
         std::fs::remove_dir_all(&cross_dir).unwrap_or_else(|e| fail(&format!("names: {cross_dir}: {e}")));
     }
+    let words_t = {
+        let t = Instant::now();
+        let mut table = Table::new("words", out);
+        let chunk = env_usize("MERGE_CHUNK").map(|v| v as usize).unwrap_or(2_000_000).max(1);
+        merge_spilled(&word_spills, |rows, last| {
+            let n = if last { rows.len() } else { rows.len() - rows.len() % chunk };
+            rows[..n].chunks(chunk).for_each(|rows| table.add("", rows, &no_kinds, &cfg));
+            n
+        });
+        std::fs::remove_dir_all(&word_dir).unwrap_or_else(|e| fail(&format!("names: {word_dir}: {e}")));
+        println!("words: merged {} areas in {:.0} s", word_spills.len(), t.elapsed().as_secs_f64());
+        table
+    };
     let tiers_t = {
         let t = Instant::now();
         let mut table = Table::new("tiers", out);
@@ -3473,7 +3520,7 @@ pub fn run(src: &str, out: &str) {
     j.push_str(&serde_json::to_string(&kinds.list).unwrap());
     // (Its address rows with ids, #777: addrids.)
     // (And each a thing's, with its kind, #906: addrkinds.)
-    j.push_str(",\"addrids\":true,\"addrkinds\":");
+    write!(j, ",\"addrids\":true,\"wordzoom\":{},\"addrkinds\":", word_zoom()).unwrap();
     j.push_str(&serde_json::to_string(&addr_kinds.list).unwrap());
     j.push_str(",\"areas\":[");
     for (i, (id, b)) in built.iter().enumerate() {
@@ -3504,7 +3551,7 @@ pub fn run(src: &str, out: &str) {
         t
     });
     let [names_t, local_t] = tables;
-    for (i, t) in [names_t, local_t].into_iter().chain([tiers_t]).chain(cross_t).chain([addresses_t]).chain(towns_t).enumerate() {
+    for (i, t) in [names_t, local_t].into_iter().chain([tiers_t]).chain(cross_t).chain([addresses_t, words_t]).chain(towns_t).enumerate() {
         if i > 0 {
             j.push(',');
         }

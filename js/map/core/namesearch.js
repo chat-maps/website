@@ -2,7 +2,7 @@
 // features js/map/core/pins.js picks among, as from js/map/core/data.js's queries, but read
 // from a block or two of the index instead of every tile of the area. Each area of the
 // index the map's box touches (js/goblin/names.js areasFor) is searched, side by side.
-import { openNames, nameFeature, addressFeature, addressesOf, cellsOf, likeliest, tierKeys, boxCells, plainStreet, LOCAL_ZOOM, LOCAL_MAX, NAMED_BLOCKS } from "../../goblin/names.js";
+import { openNames, nameFeature, addressFeature, addressesOf, cellsOf, likeliest, tierKeys, boxCells, cover, plainStreet, LOCAL_ZOOM, LOCAL_MAX, NAMED_BLOCKS } from "../../goblin/names.js";
 import { norm, houseNumbers } from "../../shared/filters.js";
 import { streetStart } from "./pins.js";
 import { inArea } from "../../shared/area.js";
@@ -21,6 +21,17 @@ export function nameSearch(base, options) {
   const inAreas = async (bbox, near, fn) => {
     const ix = await open();
     return (await Promise.all(ix.areasFor(bbox, near).map((id) => fn(ix, id)))).flat();
+  };
+  // The rows of names with `phrase`'s words whole and in order, in the box: read under its word
+  // with the least to read (the words table). null: more than maxBytes of them.
+  const withWords = async (ix, phrase, bbox, maxBytes = Infinity) => {
+    const cells = cover(bbox, ix.index.wordzoom);
+    const words = [...new Set(phrase.split(" "))];
+    const each = await Promise.all(words.map(async (w) => { const at = new Map((await Promise.all(cells.map((c) => ix.blocksAt("words", `${w}|${c}`)))).flat().map((b) => [b[1], b[2]])); return [w, [...at.values()].reduce((a, b) => a + b, 0)]; }));
+    const [word, bytes] = each.reduce((a, b) => (b[1] < a[1] ? b : a));
+    if (bytes > maxBytes) return null;
+    const rows = (await Promise.all(cells.map((c) => ix.search("words", `${word}|${c}`, { area: "", maxBlocks: Infinity })))).flatMap((r) => r.rows);
+    return rows.filter((r) => ` ${norm(r.also || r.name).trim()} `.includes(` ${phrase} `));
   };
   return {
     /** What's read so far: { bytes, requests }. */
@@ -88,6 +99,8 @@ export function nameSearch(base, options) {
     async named(name, { bbox, area = null }) {
       const q = norm(name).trim();
       if (!q) return [];
+      const ix = await open();
+      if (ix.index.tables.words) return (await withWords(ix, q, bbox)).map(nameFeature).filter((f) => within(f, bbox, area));
       const rows = await inAreas(bbox, null, async (ix, id) => (await ix.search("names", q, { area: id, maxBlocks: NAMED_BLOCKS, partial: true })).rows);
       return rows.filter((r) => r.key === q || r.key.startsWith(`${q} `)).map(nameFeature).filter((f) => within(f, bbox, area));
     },
