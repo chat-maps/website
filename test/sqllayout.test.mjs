@@ -23,8 +23,8 @@ test("the downloads sit on the status line; Details, a line for each table read"
 test("a row clicked on the map: in a drawer docked to it, not a popup over what was clicked; Escape closes it", () => {
   const css = readFileSync(new URL("../css/sql.css", import.meta.url), "utf8");
   assert.match(css, /\.drawer \{[^}]*position: absolute;[^}]*right: 0;[^}]*bottom: 0/, "beside the map");
-  const phone = css.match(/@media \(max-width: 800px\) \{\n  \.drawer \{[^}]*\}/)?.[0] || "";
-  assert.match(phone, /top: auto; left: 0;/, "at its foot on a phone");
+  assert.match(css, /@media \(max-width: 800px\) \{[^@]*\n  \.drawer \{ top: auto; left: 0;/, "at its foot on a phone");
+  assert.match(css, /#map:has\(\.drawer:not\(\[hidden\]\)\) [^{]*maplibregl-ctrl-top-right[^{]*\{ right: var\(--drawer-w/, "its buttons beside it");
   assert.match(css, /\.drawer-scroll \{[^}]*overflow: auto/, "its × doesn't scroll away");
   assert.doesNotMatch(js, /maplibregl\.Popup\(/);
   assert.match(js, /e\.key === "Escape" && [^\n]*unpick\(\)/);
