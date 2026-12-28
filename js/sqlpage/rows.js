@@ -66,14 +66,17 @@ export function rowsTable(columns, rows, { cell, scroller = () => null }) {
   let update = () => {};
   let queued = false;
   // (Any scroll on the page, whichever box: one capturing them all; gone with the table.)
+  let sized = null;
   const later = () => {
-    if (!table.isConnected) { removeEventListener("scroll", later, true); removeEventListener("resize", later); return; }
+    if (!table.isConnected) { removeEventListener("scroll", later, true); removeEventListener("resize", later); sized?.disconnect(); return; }
     if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; update(); stick(); }); }
   };
   const listen = () => {
     stick();
     addEventListener("scroll", later, { passive: true, capture: true });
     addEventListener("resize", later);
+    // (And when it's another size with no scroll: its pane narrowed beside the map's drawer, say.)
+    if (typeof ResizeObserver === "function") (sized = new ResizeObserver(later)).observe(table);
   };
   if (rows.length <= PLAIN) {
     rows.forEach((_, i) => { const tr = make(i); drawn.set(i, tr); body.append(tr); });
