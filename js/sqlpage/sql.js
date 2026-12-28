@@ -685,7 +685,7 @@ function start() {
     };
     // Downloads: all its rows, as CSV, and as GeoJSON if it has shapes.
     const down = $("downloads");
-    down.replaceChildren(el("span", "lead", "· "));
+    down.replaceChildren("· ");
     const save = (label, name, type, text) => {
       const a = el("a", "", label);
       a.href = "#";
