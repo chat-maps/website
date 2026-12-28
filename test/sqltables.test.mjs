@@ -315,6 +315,18 @@ test("shared_nodes: those another feature has too, the same point in each; not i
     assert.deepEqual([...new Set(pairs.rows.map(String))], ["n5,w2", "w1,w2", "w1,w3"]);
     assert.deepEqual((await q.query("select shared_nodes from nearest('highway=stop', (select geom from pois where osm = 'n5'), 1, 50)")).rows, (await q.query("select shared_nodes from pois where osm = 'n5'")).rows);
     assert.ok(!(await q.query("select * from pois where osm = 'w1'")).columns.includes("shared_nodes"));
+    // shared_node_count (#1351): as the nodes themselves say, of every pair, whichever way it's asked.
+    const n = (x, y) => got[x].filter((p) => got[y].includes(p)).length, ids = Object.keys(got).sort();
+    const want = ids.flatMap((x) => ids.filter((y) => x !== y && n(x, y)).map((y) => `${x},${y},${n(x, y)}`));
+    const ask = async (sql) => (await q.query(sql)).rows.map(String).sort(), of = "select a.osm, b.osm, shared_node_count(a.osm, b.osm) from pois a join pois b on";
+    assert.equal(want.length, 32);
+    for (const on of ["shared_node_count(a.osm, b.osm)", "shared_node_count(b.osm, a.osm) > 0"]) assert.deepEqual(await ask(`${of} ${on} where a.lat > 0`), want.toSorted(), on);
+    assert.deepEqual(await ask(`${of} shared_node_count(a.osm, b.osm) >= 2 where a.lat > 0`), want.filter((w) => !w.endsWith(",1")).sort());
+    assert.deepEqual(await ask("select osm from pois where shared_node_count(osm, 'w1')"), ["n5", "w2", "w3"].filter((o) => n(o, "w1")));
+    assert.deepEqual(await ask("select osm from pois where shared_node_count('w7', osm) and tags ->> 'barrier' = 'gate' and lon < -80.47"), ["n100", "n101", "n102", "n103"]);
+    assert.deepEqual(await ask("select a.osm from pois a where a.lat > 0 and a.osm like 'w%' and not exists (select 1 from pois b where shared_node_count(a.osm, b.osm))"), ["w4"]);
+    assert.deepEqual((await q.query("select shared_node_count('w1', 'w1'), shared_node_count('w1', 'w4'), shared_node_count('w1', 'w99'), shared_node_count('w1', null)")).rows, [[0, 0, null, null]]);
+    await assert.rejects(q.query("select osm from pois where shared_node_count(osm, 'King Street')"), /isn't an OSM id/);
   } finally { await q.close(); b.close(); }
 });
 

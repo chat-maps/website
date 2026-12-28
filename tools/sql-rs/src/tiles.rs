@@ -474,7 +474,7 @@ const HELD_ROWS: usize = 400_000;
 /// A list's lookups ahead: every 16th first, then the rest a quarter at a time.
 const STEPS: [usize; 3] = [16, 4, 1];
 const SAID_MOST: usize = 100_000;
-const ANYWHERE: [f64; 4] = [-180.0, -90.0, 180.0, 90.0];
+pub const ANYWHERE: [f64; 4] = [-180.0, -90.0, 180.0, 90.0];
 
 /// Of a tile's box: its middle, which is in no other of its zoom.
 fn middle(b: &[f64; 4]) -> Area {

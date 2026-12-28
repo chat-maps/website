@@ -12,6 +12,7 @@ pub const FUNCTIONS: &[(&str, &str, &str)] = &[
     ("osm_id", "osm_id(place)", "a place's OSM id"),
     ("has_tag", "has_tag(tags, 'key=value')", "whether it has a tag; 'key' for any value"),
     ("intersects", "intersects(shape, place or shape)", "whether they touch"),
+    ("shared_node_count", "shared_node_count(osm, osm)", "how many OSM nodes two features share"),
     ("distance", "distance(a, b)", "metres between two points or shapes"),
     ("dwithin", "dwithin(a, b, metres)", "whether they're that near"),
     ("line_length", "line_length(shape)", "a line's metres"),
