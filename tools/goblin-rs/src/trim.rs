@@ -6,6 +6,7 @@
 
 use crate::codec::Writer;
 use crate::meta::put;
+use crate::tiledec::{huge_in, write_huge, HUGE};
 
 /// (js/goblin/codec.js: refused.)
 const OLD: u8 = 1 | 8;
@@ -191,6 +192,7 @@ pub fn trim(bytes: &[u8], keep: impl Fn(usize) -> bool) -> Vec<u8> {
     // (Which nodes are shared, a bit each: how far that's read, and those kept.)
     let (mut bit, mut bits) = (0, Vec::new());
     let mut n = 0u64;
+    let mut ids = std::collections::HashSet::new();
     for i in 0..count {
         let kept = keep(i);
         n += kept as u64;
@@ -254,6 +256,7 @@ pub fn trim(bytes: &[u8], keep: impl Fn(usize) -> bool) -> Vec<u8> {
             continue;
         }
         let mine = |k: usize| &s[k].b[from[k]..s[k].p];
+        ids.insert((t as u8, was.id[t]));
         out[FLAGS].u8(f);
         out[IDS].sv(was.id[t] - now.id[t]);
         now.id[t] = was.id[t];
@@ -336,6 +339,12 @@ pub fn trim(bytes: &[u8], keep: impl Fn(usize) -> bool) -> Vec<u8> {
     w.uv(n);
     out.iter().for_each(|x| w.uv(x.0.len() as u64));
     out.iter().for_each(|x| w.bytes(&x.0));
+    // (Where their huge shapes are, tiledec.rs HUGE: theirs alone.)
+    if head & HUGE != 0 {
+        let mut some = huge_in(bytes).expect("a block's huge shapes: not said as they should be");
+        some.retain(|h| ids.contains(&(h.t, h.id)));
+        write_huge(&some, &mut w.0);
+    }
     w.0
 }
 
@@ -373,6 +382,25 @@ mod tests {
     /// again, one by one.
     fn one_by_one(b: &[u8], n: usize) -> Vec<Vec<u8>> {
         (0..n).map(|i| super::trim(b, |x| x == i)).collect()
+    }
+
+    #[test]
+    fn a_piece_trimmed_says_where_its_own_huge_shapes_are() {
+        use crate::tiledec::{huge_in, write_huge, HugeAt, HUGE};
+        let all = records();
+        let plain = encode(&all.iter().collect::<Vec<_>>());
+        let mut whole = plain.clone();
+        whole[0] |= HUGE;
+        let places = |list: &[&Rec]| list.iter().map(|r| HugeAt { t: r.t, id: r.id, outline: r.t == 2, at: 1 << 40 | r.id as u64, len: 70_000, coarse: (r.t == 2).then_some((9, 12)) }).collect::<Vec<_>>();
+        write_huge(&places(&all.iter().collect::<Vec<_>>()), &mut whole);
+        assert_eq!(super::trim(&whole, |_| true), whole);
+        for i in 0..all.len() {
+            let got = super::trim(&whole, |x| x == i);
+            assert!(huge_in(&got).unwrap() == places(&[&all[i]]), "{i}");
+            // (Its records as without them.)
+            assert!(got[1..].starts_with(&super::trim(&plain, |x| x == i)[1..]), "{i}");
+        }
+        assert!(huge_in(&super::trim(&whole, |_| false)).unwrap().is_empty());
     }
 
     #[test]

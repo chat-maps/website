@@ -21,6 +21,7 @@ use crate::geometry::Geom;
 use crate::json;
 use crate::keys::query_keys;
 use crate::records::Parser;
+use crate::tiledec::{write_huge, HugeAt, HUGE, PLACE};
 use crate::themes::{head_of_themes, poi_pieces, tags_weight, theme_of, weight_of, PIECE, THEMES};
 use rustc_hash::FxHashMap;
 use serde_json::{Map, Value};
@@ -114,6 +115,9 @@ pub struct Converted {
     /// Its huge shapes, as its head lists them, for the writer to keep each once (#930):
     /// a shape another tile wrote already, its head pointing at that one.
     pub bigs: Vec<BigEntry>,
+    /// Where its blocks say where their huge shapes are (tiledec.rs HUGE): from its head's end,
+    /// and each, its place among bigs and its coarse outline's.
+    pub places: Vec<(usize, Vec<(usize, Option<usize>)>)>,
     /// Its head's first frame's bytes: its head is two zstd frames (#930), its JSON up to its
     /// "big", then its "big" alone, so the writer makes only that again, if a huge shape is
     /// another tile's (the readers read the frames one after another, as one).
@@ -172,6 +176,20 @@ fn stored(text: &[u8]) -> Vec<u8> {
     out
 }
 
+/// What a block says of its huge shapes, stored(): its bytes, and where one of its text's is.
+fn places_frame(list: &[HugeAt]) -> Vec<u8> {
+    let mut s = Vec::with_capacity(list.len() * PLACE + 4);
+    write_huge(list, &mut s);
+    stored(&s)
+}
+fn places_len(n: usize) -> usize {
+    let s = n * PLACE + 4;
+    s + 12 * s.div_ceil(1 << 16)
+}
+fn in_stored(at: usize) -> usize {
+    at + 12 * ((at >> 16) + 1)
+}
+
 /// A head's last frames: where its outlines are (js/goblin/heads.js), and its end.
 fn outlines_frames(at: impl Iterator<Item = u64>) -> Vec<u8> {
     let mut s = b",\"outlines\":\"".to_vec();
@@ -207,6 +225,8 @@ pub fn read_head(bytes: &[u8]) -> Value {
     head
 }
 
+/// A tile's blocks' places: where each block's are, from the tile's head's end, and each's outline.
+type TilePlaces = Vec<(usize, Vec<Option<u32>>)>;
 /// The outlines of every tile, as they come (outlines.tmp), each once; then sorted, written
 /// in parts, and the heads told where each is (finish).
 struct OutlinesFile {
@@ -217,8 +237,9 @@ struct OutlinesFile {
     /// Each: its kind's number, curve place, type, id; where it is in outlines.tmp, and length.
     all: Vec<(u32, u64, u8, i64, u64, u32)>,
     seen: FxHashMap<(u8, i64), (u32, u64)>,
-    /// Each tile's with any: its head's end, in the pack, and theirs in all.
-    tiles: Vec<(u64, Vec<u32>)>,
+    /// Each tile's with any: its head's end, in the pack, and theirs in all; and its blocks'
+    /// with any (Converted's places), theirs by their place in the tile's.
+    tiles: Vec<(u64, Vec<u32>, TilePlaces)>,
 }
 impl OutlinesFile {
     fn new(dir: &str) -> OutlinesFile {
@@ -246,7 +267,10 @@ impl OutlinesFile {
             list.push(i);
         }
         if !list.is_empty() {
-            self.tiles.push((end, list));
+            let mut of = vec![0u32; c.bigs.len()];
+            c.bigs.iter().enumerate().filter(|(_, b)| b.kind == "c").zip(0..).for_each(|((i, _), n)| of[i] = n);
+            let places = c.places.iter().map(|(at, l)| (*at, l.iter().map(|p| p.1.map(|i| of[i])).collect())).collect();
+            self.tiles.push((end, list, places));
         }
     }
     /// outlines.N.pack, of at most part_max each, and the heads in the packs (`parts`) told.
@@ -291,14 +315,26 @@ impl OutlinesFile {
         // (A head is whole in a part: only a tile of its own part is over part_max.)
         self.tiles.par_chunks(256).for_each(|tiles| {
             let mut open: Option<(usize, std::fs::File)> = None;
-            for (head_end, list) in tiles {
+            for (head_end, list, places) in tiles {
                 let frames = outlines_frames(list.iter().map(|&i| at[i as usize]));
                 let from = *head_end - frames.len() as u64;
                 let p = parts.partition_point(|p| p.1 as u64 <= from) - 1;
                 if open.as_ref().is_none_or(|o| o.0 != p) {
-                    open = Some((p, std::fs::OpenOptions::new().write(true).open(format!("{}/{}", self.dir, parts[p].0)).unwrap()));
+                    open = Some((p, std::fs::OpenOptions::new().read(true).write(true).open(format!("{}/{}", self.dir, parts[p].0)).unwrap()));
                 }
-                open.as_ref().unwrap().1.write_all_at(&frames, from - parts[p].1 as u64).unwrap();
+                let f = &open.as_ref().unwrap().1;
+                f.write_all_at(&frames, from - parts[p].1 as u64).unwrap();
+                for (from, each) in places {
+                    let from = head_end + *from as u64 - parts[p].1 as u64;
+                    let mut b = vec![0; places_len(each.len())];
+                    f.read_exact_at(&mut b, from).unwrap();
+                    for (k, o) in each.iter().enumerate().filter_map(|(k, o)| Some((k, (*o)?))) {
+                        for (j, x) in at[list[o as usize] as usize].to_le_bytes()[..6].iter().enumerate() {
+                            b[in_stored(k * PLACE + 17 + j)] = *x;
+                        }
+                    }
+                    f.write_all_at(&b, from).unwrap();
+                }
             }
         });
         println!("outlines: {}, {:.2} MB in {} parts", all.len(), end as f64 / 1e6, files.len());
@@ -330,6 +366,8 @@ pub fn share(c: &mut Converted, offset: usize, shared: &mut Shared) {
         for (b, h) in c.bigs.iter().zip(&hashes).filter(|(b, _)| own(b)) {
             shared.insert((b.t, b.id, b.kind), (offset + body + b.at, b.len, *h));
         }
+        let at: Vec<usize> = c.bigs.iter().map(|b| offset + body + b.at).collect();
+        fill_places(c, &at);
         return;
     }
     let mut at = 0usize;
@@ -348,6 +386,7 @@ pub fn share(c: &mut Converted, offset: usize, shared: &mut Shared) {
     bytes.extend_from_slice(&head);
     bytes.extend_from_slice(&c.bytes[c.head..body]);
     let end = offset + bytes.len();
+    let at_of: Vec<usize> = list.iter().zip(&theirs).map(|((_, a), t)| t.unwrap_or(end + (*a).max(0) as usize)).collect();
     for ((b, h), t) in c.bigs.iter().zip(&hashes).zip(&theirs) {
         if t.is_none() && own(b) {
             shared.insert((b.t, b.id, b.kind), (offset + bytes.len(), b.len, *h));
@@ -358,6 +397,19 @@ pub fn share(c: &mut Converted, offset: usize, shared: &mut Shared) {
     c.head = head.len();
     c.big = at;
     c.bytes = bytes;
+    fill_places(c, &at_of);
+}
+/// Its blocks told where their huge shapes are (at: each of bigs', in the pack). Their coarse
+/// outlines, once every tile's are written: OutlinesFile.
+fn fill_places(c: &mut Converted, at: &[usize]) {
+    for (from, list) in &c.places {
+        let each: Vec<HugeAt> = list.iter().map(|&(i, o)| {
+            let b = &c.bigs[i];
+            HugeAt { t: b.t, id: b.id, outline: b.kind == "o", at: at[i] as u64, len: b.len, coarse: o.map(|o| (0, c.bigs[o].len)) }
+        }).collect();
+        let b = places_frame(&each);
+        c.bytes[c.head + from..][..b.len()].copy_from_slice(&b);
+    }
 }
 
 /// A head's "big": its entries, each its `at` as given (#930: one from the tile's start, negative,
@@ -622,6 +674,8 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4]
     let mut entries: Vec<BigEntry> = Vec::new();
     // (Those with a huge shape: their rows' points are their own, row_point.)
     let mut had_big = vec![false; records.len()];
+    // (And where they are among entries, each with its coarse outline's: the first of them.)
+    let mut bigs_of: FxHashMap<usize, Vec<(usize, Option<usize>)>> = FxHashMap::default();
     let mut at = 0usize;
     // (Each huge shape's coarse outline too, apart, as "c" (#905): its points within
     // coarse_tol of it, for a map zoomed out, and a region's cut, to read it first. Not in
@@ -675,11 +729,13 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4]
                 if group == "boundary=administrative" {
                     group = format!("{group} {}", r.tag("admin_level").unwrap_or(""));
                 }
+                bigs_of.get_mut(&i).unwrap()[0].1 = Some(entries.len());
                 entries.push(BigEntry { t: r.t, id: r.id, kind, at: outlines.bytes.len(), len: b.len(), rest });
                 outlines.order.push((group, crate::kinds::curve(x, y)));
                 outlines.bytes.extend(b);
                 continue;
             }
+            bigs_of.entry(i).or_default().push((entries.len(), None));
             entries.push(BigEntry { t: r.t, id: r.id, kind, at, len: b.len(), rest });
             at += b.len();
             bigs.push(b);
@@ -703,13 +759,23 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4]
     let mut head = crate::pack::pack_with(head_json.as_bytes(), in_heads);
     let head_pre = head.len();
     head.extend(head_rest(&own));
+    let places_of = |rs: &[usize]| -> Vec<(usize, Option<usize>)> { rs.iter().filter_map(|r| bigs_of.get(r)).flatten().copied().collect() };
     let encode_rs = |i: usize, rs: &[usize]| {
         if rs.is_empty() {
             return Vec::new();
         }
+        let n = places_of(rs).len();
         let rs: Vec<&Rec> = rs.iter().map(|&i| &records[i]).collect();
         // (Whole tag sets: not key sets, nor the smaller of the two, #738.)
-        crate::pack::pack_with(&encode(&rs), crate::dicts::of(THEMES[i]))
+        let mut b = encode(&rs);
+        if n == 0 {
+            return crate::pack::pack_with(&b, crate::dicts::of(THEMES[i]));
+        }
+        // (Where its huge shapes are, not known yet: as many bytes, fill_places'.)
+        b[0] |= HUGE;
+        let mut b = crate::pack::pack_with(&b, crate::dicts::of(THEMES[i]));
+        b.resize(b.len() + places_len(n), 0);
+        b
     };
     let piece_bytes: Vec<Vec<u8>> = pieces.iter().map(|p| encode_rs(0, p)).collect();
     // A theme's records along a Hilbert curve over the tile, by their boxes' middles.
@@ -851,7 +917,7 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4]
             for (j, rs) in out.iter().enumerate() {
                 rs.iter().for_each(|r| block_of[r.1] = j as u32 + 1);
                 block_recs[i].push(rs.iter().map(|r| r.1).collect());
-                let packed = crate::pack::pack_with(&encode(&rs.iter().map(|r| &records[r.1]).collect::<Vec<_>>()), crate::dicts::of(THEMES[i]));
+                let packed = encode_rs(i, &rs.iter().map(|r| r.1).collect::<Vec<_>>());
                 let (bb, pb) = boxes(&mut rs.iter().map(|r| (r.1, r.2)), i == ROUTES);
                 blocks[i].push((packed.len(), bb, pb));
                 bytes.extend_from_slice(&packed);
@@ -879,6 +945,26 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4]
     for (i, c) in chunks.iter().enumerate() {
         sizes[i] = c.len();
     }
+    // Where each block says where its huge shapes are: at its end.
+    let mut places = Vec::new();
+    if !entries.is_empty() {
+        let mut end = 0;
+        let mut one = |len: usize, rs: &[usize]| {
+            end += len;
+            let list = places_of(rs);
+            if !list.is_empty() {
+                places.push((end - places_len(list.len()), list));
+            }
+        };
+        pieces.iter().zip(&piece_bytes).for_each(|(p, b)| one(b.len(), p));
+        for i in 1..7 {
+            if block_recs[i].is_empty() {
+                one(sizes[i], &parts[i]);
+            } else {
+                block_recs[i].iter().zip(&blocks[i]).for_each(|(rs, b)| one(b.0, rs));
+            }
+        }
+    }
     // Its metadata (#1171): a block for each of its pack's, in the pack's order (meta.rs).
     let (meta, meta_counts) = match (crate::edits::edits(), meta_from) {
         (Some(e), Some(from)) => {
@@ -896,7 +982,7 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4]
         _ => (Vec::new(), Default::default()),
     };
     let ids_of = |t: u8| records.iter().zip(themes.iter().zip(&block_of)).filter(|(r, _)| r.t == t).map(|(r, (&th, &b))| (r.id, th, b)).collect();
-    Converted { bytes, head: head.len(), chunks: sizes, pieces: piece_bytes.iter().map(|p| p.len()).collect(), piece_boxes, blocks, big: at, bounds: Vec::new(), rels: ids_of(2), ids: [ids_of(0), ids_of(1)], kind_weights, key_counts, bigs: entries, head_pre, outlines, meta, meta_counts }
+    Converted { bytes, head: head.len(), chunks: sizes, pieces: piece_bytes.iter().map(|p| p.len()).collect(), piece_boxes, blocks, big: at, bounds: Vec::new(), rels: ids_of(2), ids: [ids_of(0), ids_of(1)], kind_weights, key_counts, bigs: entries, places, head_pre, outlines, meta, meta_counts }
 }
 
 /// js_json, of a list.
