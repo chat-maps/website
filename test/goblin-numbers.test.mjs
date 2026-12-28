@@ -35,7 +35,7 @@ test("codec: whole numbers kept as numbers, and read back as the same strings", 
   assert.equal(headOf(bytes).sets, 3);
   // A tile in key sets (its first byte's 1): none is written, none read.
   const keyed = Uint8Array.from(bytes); keyed[0] |= 1;
-  assert.throws(() => decodeTile(keyed), /key sets/);
+  assert.throws(() => decodeTile(keyed), /before #1282/);
 });
 
 test("codec: a tag set takes in a key's numbers as one", async () => {

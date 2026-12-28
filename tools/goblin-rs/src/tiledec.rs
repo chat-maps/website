@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// The reading half of js/goblin/codec.js (decodeTile: codec 11, the one there is; parents and
-// junctions are not read), as the name index reads tiles: each record's type, tags and shape, as
+// The reading half of js/goblin/codec.js (decodeTile: codec 11, the one there is; parents are
+// not read), as the name index reads tiles: each record's type, tags and shape, as
 // floats computed in the same steps as the JS. keep(tags): a record not kept has its shape
 // read past (its coordinates still summed: the next ones are from them), nothing made, as
 // decodeTile(bytes, keep) does.
@@ -8,11 +8,10 @@
 use crate::geometry::{from_cell, Pt};
 use crate::square::{from_eighth, mostly_corners, square_corners, EIGHTH, STEP};
 
-const KEYSETS: u8 = 1;
+/// (js/goblin/codec.js: key sets, and parents with junctions. Refused.)
+const OLD: u8 = 1 | 8;
 const WATER: u8 = 4;
-/// Parents; and as LINKS, a way's junctions too, read past: the builds' before #1282. (Out once the live one's after it.)
 const PARENTS: u8 = 32;
-const LINKS: u8 = 8;
 const NODES: u8 = 16;
 
 /// A shape, as GeoJSON's types: Point, LineString or MultiPoint (one line), Polygon or
@@ -224,7 +223,7 @@ pub fn first(bytes: &[u8]) -> Option<Rec> {
 fn read(bytes: &[u8], keep: &dyn Fn(&[String], &[(u32, Val)]) -> bool, shapes: bool, only: Option<(u8, i64)>, most: usize) -> Tile {
     let mut h = Rd { b: bytes, p: 0 };
     let head = h.u8();
-    assert!(head & KEYSETS == 0, "goblin: a tile in key sets: no build since #786 writes them (#785)");
+    assert!(head & OLD == 0, "goblin: a tile of a build before #1282");
     let water = head & WATER != 0;
     let n = h.uv() as usize;
     let mut strings = Vec::with_capacity(n);
@@ -261,7 +260,7 @@ fn read(bytes: &[u8], keep: &dyn Fn(&[String], &[(u32, Val)]) -> bool, shapes: b
         *l = h.uv() as usize;
     }
     // (The links' and the nodes' streams come last, and aren't read but for tools/sql-rs.)
-    let linked = if head & (PARENTS | LINKS) != 0 { h.uv() as usize } else { 0 };
+    let linked = if head & PARENTS != 0 { h.uv() as usize } else { 0 };
     let said = if head & NODES != 0 { [h.uv() as usize, h.uv() as usize, h.uv() as usize] } else { [0; 3] };
     let mut st: Vec<Rd> = Vec::with_capacity(STREAMS);
     let mut start = h.p;
@@ -393,16 +392,11 @@ fn read(bytes: &[u8], keep: &dyn Fn(&[String], &[(u32, Val)]) -> bool, shapes: b
             }
         }
         #[cfg(feature = "one-query")]
-        if head & (PARENTS | LINKS) != 0 {
+        if head & PARENTS != 0 {
             for _ in 0..links.uv() {
                 last_parent += links.sv();
                 if !skipping {
                     rec.links.parents.push(last_parent);
-                }
-            }
-            if head & LINKS != 0 && t == 1 {
-                for _ in 0..2 * links.uv() {
-                    links.uv();
                 }
             }
         }
@@ -562,7 +556,7 @@ impl Coords<'_, '_> {
 pub fn all_ids(bytes: &[u8]) -> Vec<(u8, i64)> {
     let mut h = Rd { b: bytes, p: 0 };
     let head = h.u8();
-    assert!(head & KEYSETS == 0, "goblin: a tile in key sets");
+    assert!(head & OLD == 0, "goblin: a tile of a build before #1282");
     for _ in 0..h.uv() {
         let k = h.uv() as usize;
         h.p += k;
@@ -578,7 +572,7 @@ pub fn all_ids(bytes: &[u8]) -> Vec<(u8, i64)> {
         *l = h.uv() as usize;
     }
     // (Past the links' length, and the nodes' three.)
-    for _ in 0..(head & (PARENTS | LINKS) != 0) as usize + 3 * (head & NODES != 0) as usize {
+    for _ in 0..(head & PARENTS != 0) as usize + 3 * (head & NODES != 0) as usize {
         h.uv();
     }
     let (mut flags, mut ids) = (Rd { b: bytes, p: h.p }, Rd { b: bytes, p: h.p + lengths[0] });
@@ -607,7 +601,7 @@ pub struct Id {
 pub fn ids(bytes: &[u8], all: bool, keep: &dyn Fn(&[String], &[(u32, Val)]) -> bool, fits: impl Fn(&Id, Option<[i64; 4]>, &dyn Fn() -> Rec) -> bool) -> Vec<Id> {
     let mut h = Rd { b: bytes, p: 0 };
     let head = h.u8();
-    assert!(head & KEYSETS == 0, "goblin: a tile in key sets");
+    assert!(head & OLD == 0, "goblin: a tile of a build before #1282");
     let n = h.uv() as usize;
     let mut strings = Vec::with_capacity(if all { 0 } else { n });
     for _ in 0..n {
@@ -638,7 +632,7 @@ pub fn ids(bytes: &[u8], all: bool, keep: &dyn Fn(&[String], &[(u32, Val)]) -> b
     for l in lengths.iter_mut() {
         *l = h.uv() as usize;
     }
-    if head & (PARENTS | LINKS) != 0 {
+    if head & PARENTS != 0 {
         h.uv();
     }
     if head & NODES != 0 {
@@ -744,7 +738,7 @@ pub fn tally(bytes: &[u8], ids: &[Id], keys: &[String]) -> Vec<(Vec<Option<Strin
     }
     let count = h.uv() as usize;
     let lengths: [usize; STREAMS] = std::array::from_fn(|_| h.uv() as usize);
-    if bytes[0] & (PARENTS | LINKS) != 0 {
+    if bytes[0] & PARENTS != 0 {
         h.uv();
     }
     if bytes[0] & NODES != 0 {
@@ -900,14 +894,9 @@ mod tests {
     // ring and a mostly-square one from their first corner's eighths.
     #[test]
     fn version_11_as_js_reads_it() {
-        let links = bytes("080407686967687761790874657274696172790773657276696365086275735f73746f700301000201000301000403030a03000200041a002521210084a9de0702f6ee918c46000102000001180118bfa3a80ec6c4cc08901d00901d92289f3a9128901d00901d922802a6c8cb06a8d2b7060200c28eb4e91b02a6e7beed3f0002000001e3b8f0a15301a7d2b706");
-        // (Those are as the builds before #1282 wrote them, with junctions; and as since.)
+        let links = bytes("200407686967687761790874657274696172790773657276696365086275735f73746f700301000201000301000403030a03000200041a000f21210084a9de0702f6ee918c46000102000001180118bfa3a80ec6c4cc08901d00901d92289f3a9128901d00901d922802a6c8cb06a8d2b7060001a7d2b706");
         #[cfg(feature = "one-query")]
-        let since = bytes("200407686967687761790874657274696172790773657276696365086275735f73746f700301000201000301000403030a03000200041a000f21210084a9de0702f6ee918c46000102000001180118bfa3a80ec6c4cc08901d00901d92289f3a9128901d00901d922802a6c8cb06a8d2b7060001a7d2b706");
-        #[cfg(feature = "one-query")]
-        assert_eq!([&links, &since].map(|b| decode(b, &|_, _| true).recs.iter().map(|r| r.links.parents.clone()).collect::<Vec<_>>()), [(); 2].map(|_| vec![vec![6910483, 13657767], vec![], vec![6910483]]));
-        #[cfg(feature = "one-query")]
-        assert_eq!(all_ids(&links), all_ids(&since));
+        assert_eq!(decode(&links, &|_, _| true).recs.iter().map(|r| r.links.parents.clone()).collect::<Vec<_>>(), [vec![6910483, 13657767], vec![], vec![6910483]]);
         let t = decode(&links, &|_, _| true);
         assert_eq!(t.recs[2].p, Some(grid([-80.52, 43.47])));
         match &t.recs[0].g {
@@ -922,7 +911,7 @@ mod tests {
         assert_eq!(ring(&t.recs[1]), mostly_corners(first, 30, 5, &[2, 2], &[60, 40, -100, 30, 20]).unwrap());
         // (One by its id, the rest read past: as among them all.)
         #[cfg(feature = "one-query")]
-        for raw in [&links, &since, &houses] {
+        for raw in [&links, &houses] {
             let every = decode(raw, &|_, _| true);
             for r in &every.recs {
                 let t = one(raw, r.t, r.id);

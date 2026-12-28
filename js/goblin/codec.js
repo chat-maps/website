@@ -11,8 +11,9 @@
 // 4096 of them a side, the basemap's own: ~0.6 m × cos(latitude)): toCell, fromCell.
 //
 // A tile is, in order:
-//   a byte      what's in it: WATER (4), LINKS (8). (1 was key sets, a tile's other way
-//               to keep its tags; no build writes them since #786, and none is read.)
+//   a byte      what's in it: WATER (4), NODES (16), PARENTS (32). (1 was key sets, a
+//               tile's other way to keep its tags, till #786, and 8 parents with a way's
+//               junctions, till #1282: neither is read.)
 //   strings     every key, value and role, most used first: a count, then each one's
 //               length and UTF-8 bytes. A value that is a whole number written the one
 //               way (NUMBER: 0, or 1 to 15 digits without a leading 0; "007", "-3" and
@@ -155,7 +156,7 @@ class Writer {
 }
 
 const STREAMS = ["flags", "ids", "sets", "vals", "pts", "boxes", "shape", "coords", "members"];
-const KEYSETS = 1, WATER = 4, LINKS = 8, NODES = 16, PARENTS = 32; // (KEYSETS: refused, above. LINKS: PARENTS and a way's junctions, the builds' before #1282: out once the live one's after it)
+const OLD = 1 | 8, WATER = 4, NODES = 16, PARENTS = 32; // (OLD: refused, above)
 
 // A value kept as a number.
 const NUMBER = /^(0|[1-9][0-9]{0,14})$/;
@@ -354,8 +355,8 @@ export function decodeTile(bytes, keep = null) {
     return r;
   };
   const h = reader(0);
-  const head = h.u8(), water = head & WATER, links = head & (PARENTS | LINKS);
-  if (head & KEYSETS) throw new Error("goblin: a tile in key sets: no build since #786 writes them (#785)");
+  const head = h.u8(), water = head & WATER, links = head & PARENTS;
+  if (head & OLD) throw new Error("goblin: a tile of a build before #1282");
   const strings = new Array(h.uv());
   for (let i = 0; i < strings.length; i++) { const k = h.uv(); strings[i] = DEC.decode(bytes.subarray(h.p, h.p + k)); h.p += k; }
   const sets = new Array(h.uv());
@@ -475,7 +476,6 @@ export function decodeTile(bytes, keep = null) {
     if (links) {
       const np = L.uv();
       if (np) { const pa = new Array(np); for (let j = 0; j < np; j++) pa[j] = (lastPa += L.sv()); if (!skipping) r.pa = pa; }
-      if (head & LINKS && t === 1) for (let n = 2 * L.uv(); n > 0; n--) L.uv();
     }
     if (keep) { if (!skipping) out.push(r); } else out[i] = r;
   }

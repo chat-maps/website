@@ -65,8 +65,8 @@ test("codec: as goblin-rs writes it, and read back as stored", () => {
     const back = decodeTile(bytes(want[k]));
     assert.deepEqual(back, rs.map((r) => stored(onGrid(r))), k);
   }
-  // (As the builds before #1282 wrote it, with junctions: read past.)
-  assert.deepEqual(decodeTile(bytes("080407686967687761790874657274696172790773657276696365086275735f73746f700301000201000301000403030a03000200041a002521210084a9de0702f6ee918c46000102000001180118bfa3a80ec6c4cc08901d00901d92289f3a9128901d00901d922802a6c8cb06a8d2b7060200c28eb4e91b02a6e7beed3f0002000001e3b8f0a15301a7d2b706")), decodeTile(bytes(want.links)));
+  // (Of a build before #1282, with junctions: refused, not misread.)
+  assert.throws(() => decodeTile(bytes("0804")), /before #1282/);
   // Every point on the grid: a node's, the line's.
   const [l, , n] = decodeTile(bytes(want.links));
   assert.deepEqual(n.p, on([-80.52, 43.47]));

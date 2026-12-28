@@ -1,17 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // A tile's piece without some of its records (tools/furfle's cuts: those that miss the region).
 // Each record kept is copied as codec.rs wrote it, stream by stream, nothing decoded and made
-// again: only what's told from the record before it (its ID, its first point, its parents and
-// junctions) is told anew, and its strings and tag sets are numbered without those gone.
+// again: only what's told from the record before it (its ID, its first point and its
+// parents) is told anew, and its strings and tag sets are numbered without those gone.
 
 use crate::codec::Writer;
 use crate::meta::put;
 
-const KEYSETS: u8 = 1;
+/// (js/goblin/codec.js: refused.)
+const OLD: u8 = 1 | 8;
 const WATER: u8 = 4;
-/// (tiledec.rs: LINKS, with junctions, the builds' before #1282. A piece trimmed is without.)
 const PARENTS: u8 = 32;
-const LINKS: u8 = 8;
 const NODES: u8 = 16;
 // (codec.rs's streams.)
 const FLAGS: usize = 0;
@@ -168,11 +167,11 @@ pub fn kept(piece: &[u8]) -> Kept {
 pub fn trim(bytes: &[u8], keep: impl Fn(usize) -> bool) -> Vec<u8> {
     let mut h = Rd { b: bytes, p: 0 };
     let head = h.u8();
-    assert!(head & KEYSETS == 0, "goblin: a tile in key sets");
+    assert!(head & OLD == 0, "goblin: a tile of a build before #1282");
     let strings: Vec<&[u8]> = (0..h.uv()).map(|_| { let n = h.uv() as usize; h.take(n) }).collect();
     let sets: Vec<Vec<(u64, u64)>> = (0..h.uv()).map(|_| (0..h.uv()).map(|_| (h.uv(), h.uv())).collect()).collect();
     let count = h.uv() as usize;
-    let links = head & (PARENTS | LINKS) != 0;
+    let links = head & PARENTS != 0;
     let lengths: Vec<usize> = (0..9 + links as usize + 3 * (head & NODES != 0) as usize).map(|_| h.uv() as usize).collect();
     let mut s: Vec<Rd> = lengths.iter().map(|&n| Rd { b: h.take(n), p: 0 }).collect();
     let mut out: Vec<Writer> = lengths.iter().map(|_| Writer::default()).collect();
@@ -238,9 +237,6 @@ pub fn trim(bytes: &[u8], keep: impl Fn(usize) -> bool) -> Vec<u8> {
         if links {
             let l = &mut s[LINKED];
             parents = (0..l.uv()).map(|_| { was.parent += l.sv(); was.parent }).collect();
-            if head & LINKS != 0 && t == 1 {
-                (0..2 * l.uv()).for_each(|_| { l.uv(); });
-            }
         }
         // (Which of its nodes are shared, codec.rs Marks: the last three streams.)
         let last = lengths.len() - 3;
@@ -323,7 +319,7 @@ pub fn trim(bytes: &[u8], keep: impl Fn(usize) -> bool) -> Vec<u8> {
     }
     let many = |used: &[bool]| used.iter().filter(|u| **u).count() as u64;
     let mut w = Writer::default();
-    w.u8(head & !LINKS | if links { PARENTS } else { 0 });
+    w.u8(head);
     w.uv(many(&string_used));
     for (x, _) in strings.iter().zip(&string_used).filter(|x| *x.1) {
         w.uv(x.len() as u64);
@@ -402,16 +398,6 @@ mod tests {
                 }
             }
         }
-    }
-
-    #[test]
-    fn a_piece_from_before_1282_loses_its_junctions() {
-        // (codec.rs links_as_the_js's records, as they were written then, and since.)
-        let bytes = |h: &str| (0..h.len()).step_by(2).map(|i| u8::from_str_radix(&h[i..i + 2], 16).unwrap()).collect::<Vec<u8>>();
-        let old = bytes("080407686967687761790874657274696172790773657276696365086275735f73746f700301000201000301000403030a03000200041a002521210084a9de0702f6ee918c46000102000001180118bfa3a80ec6c4cc08901d00901d92289f3a9128901d00901d922802a6c8cb06a8d2b7060200c28eb4e91b02a6e7beed3f0002000001e3b8f0a15301a7d2b706");
-        let new = bytes("200407686967687761790874657274696172790773657276696365086275735f73746f700301000201000301000403030a03000200041a000f21210084a9de0702f6ee918c46000102000001180118bfa3a80ec6c4cc08901d00901d92289f3a9128901d00901d922802a6c8cb06a8d2b7060001a7d2b706");
-        assert_eq!(super::trim(&old, |_| true), new);
-        assert_eq!(super::trim(&old, |i| i > 0), super::trim(&new, |i| i > 0));
     }
 
     #[test]
