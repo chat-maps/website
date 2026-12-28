@@ -254,10 +254,11 @@ impl Sql {
         self.asked_as(sql, params, to, more)
     }
     fn asked_as(&self, sql: &str, params: &[(String, Value)], to: &mut dyn Rows, more: bool) -> Res<()> {
-        tempspace::starts(&self.0);
         let said = |e: rusqlite::Error| {
+            if let Some(s) = tempspace::said(&e) {
+                return s;
+            }
             match e {
-                rusqlite::Error::SqliteFailure(e, _) if e.code == rusqlite::ErrorCode::DiskFull && tempspace::refused().is_some() => format!("too much to hold: this query put aside over {:.1} GB partway. Leave shape and tags out of a with, an order by or a join, and look them up after, by osm", tempspace::refused().unwrap() as f64 / 1e9),
                 rusqlite::Error::SqliteFailure(_, Some(m)) => m,
                 rusqlite::Error::SqlInputError { msg, .. } => msg,
                 e => e.to_string(),
@@ -318,8 +319,6 @@ impl Sql {
                 break;
             }
         }
-        #[cfg(not(target_arch = "wasm32"))]
-        if std::env::var("TEMP_SAY").is_ok() { eprintln!("PEAK {} MB of {}", tempspace::peak() / 1_000_000, 0); }
         Ok(())
     }
 }
