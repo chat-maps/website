@@ -34,7 +34,7 @@ fn now() -> i64 {
 fn recent(t: Option<i64>) -> bool {
     t.is_some_and(|t| t <= now() && now() - t < HOUR)
 }
-fn mb(b: u64) -> String {
+pub fn mb(b: u64) -> String {
     let m = b as f64 / 1048576.0;
     if m < 1.0 { format!("{} kB", (b as f64 / 1024.0).round()) } else if m < 10.0 { format!("{m:.1} MB") } else { format!("{m:.0} MB") }
 }
@@ -44,7 +44,7 @@ pub struct Live {
     builds: [String; 2],
     cache: Option<Cache>,
     http: OnceLock<Res<reqwest::blocking::Client>>,
-    budget: u64,
+    budget: AtomicU64,
     spent: AtomicU64,
     kept: AtomicU64,
     requests: AtomicU64,
@@ -57,7 +57,7 @@ pub struct Live {
 impl Live {
     /// budget: the most bytes a run may read from the network; keep: the most to keep on disk.
     pub fn open(budget: u64, keep: u64) -> Res<Live> {
-        let mut l = Live { builds: Default::default(), cache: None, http: OnceLock::new(), budget, spent: AtomicU64::new(0), kept: AtomicU64::new(0), requests: AtomicU64::new(0), kept_reads: AtomicU64::new(0), had: Default::default(), begun: AtomicBool::new(false) };
+        let mut l = Live { builds: Default::default(), cache: None, http: OnceLock::new(), budget: AtomicU64::new(budget), spent: AtomicU64::new(0), kept: AtomicU64::new(0), requests: AtomicU64::new(0), kept_reads: AtomicU64::new(0), had: Default::default(), begun: AtomicBool::new(false) };
         let dir = cache_dir().filter(|_| keep > 0);
         let (live, sure) = l.live_now(dir.as_deref().map(|d| d.join("live.json")));
         l.builds = live.clone();
@@ -163,8 +163,9 @@ impl Live {
     /// `n` more bytes from the network: an error if that's over the budget.
     fn spend(&self, n: u64) -> Res<()> {
         let all = self.spent.load(Relaxed) + n;
-        if all > self.budget {
-            return Err(format!("over budget: this query needs at least {}, over its {} budget", mb(all), mb(self.budget)));
+        let budget = self.budget.load(Relaxed);
+        if all > budget {
+            return Err(format!("over budget: this query needs at least {}, over its {} budget", mb(all), mb(budget)));
         }
         self.spent.fetch_add(n, Relaxed);
         Ok(())
@@ -265,6 +266,13 @@ fn runs(want: Vec<(usize, String, Option<(u64, u64)>)>) -> Vec<Run> {
 }
 
 impl Host for Live {
+    fn budget(&self) -> Option<u64> {
+        Some(self.budget.load(Relaxed))
+    }
+    fn set_budget(&self, bytes: u64) -> bool {
+        self.budget.store(bytes, Relaxed);
+        true
+    }
     fn build(&self) -> Option<String> {
         Some(self.builds[0].clone())
     }
