@@ -76,7 +76,11 @@ table.pop td { padding: 1px 0; word-break: break-word; }
 .drawer-close:hover { color: #111827; }
 .drawer table.pop { width: calc(100% - 20px); }
 button.pop-fold { font-size: 12px; color: #6b7280; }
+/* (The map's buttons and credits beside it, not under it.) */
+#map:has(.drawer:not([hidden])) :is(.maplibregl-ctrl-top-right, .maplibregl-ctrl-bottom-right) { right: var(--drawer-w, 0px); }
 @media (max-width: 800px) {
+  #map:has(.drawer:not([hidden])) :is(.maplibregl-ctrl-top-right, .maplibregl-ctrl-bottom-right) { right: 0; }
+  #map:has(.drawer:not([hidden])) :is(.maplibregl-ctrl-bottom-left, .maplibregl-ctrl-bottom-right) { bottom: var(--drawer-h, 0px); }
   .drawer { top: auto; left: 0; width: auto; max-height: 50%; border-left: 0; border-top: 1px solid #e5e7eb; box-shadow: 0 -2px 8px rgba(0, 0, 0, .08); }
 }
 table.pop th.pop-key { padding-left: 10px; font-weight: 400; color: #6b7280; }

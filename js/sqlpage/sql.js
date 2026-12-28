@@ -333,6 +333,9 @@ function start() {
     light(i, true);
     // (Where it was clicked under the drawer: the map moved so it's in the middle of what's left.)
     const d = drawerEl.getBoundingClientRect(), m = map.getContainer().getBoundingClientRect();
+    // (The map's buttons and credits moved out from under it: css/sql.css.)
+    map.getContainer().style.setProperty("--drawer-w", `${d.width}px`);
+    map.getContainer().style.setProperty("--drawer-h", `${d.height}px`);
     const beside = d.height > m.height * 0.8;
     const [px, py] = [at.x + m.left, at.y + m.top];
     if (beside && px > d.left - 24) map.panBy([px - (m.left + (d.left - m.left) / 2), 0], { duration: 200 });
