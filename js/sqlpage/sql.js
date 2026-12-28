@@ -279,11 +279,10 @@ function start() {
   // A row clicked on the map: in a drawer docked to the map (below it on a phone's, beside it
   // on a wide one's), not a popup over what was clicked; its shape kept picked out, and the map
   // moved if the drawer would cover where it was clicked. Its tags folded, "12 keys", till asked.
-  const drawerEl = el("aside", "drawer");
-  drawerEl.hidden = true;
-  $("map").append(drawerEl);
+  // (Made when first wanted: el is defined below.)
+  let drawerEl = null;
   function unpick() {
-    if (picked < 0 && drawerEl.hidden) return;
+    if (picked < 0 && (!drawerEl || drawerEl.hidden)) return;
     picked = -1;
     drawerEl.hidden = true;
     drawerEl.replaceChildren();
@@ -327,6 +326,7 @@ function start() {
     close.addEventListener("click", unpick);
     const scroll = el("div", "drawer-scroll");
     scroll.append(box);
+    if (!drawerEl) $("map").append((drawerEl = el("aside", "drawer")));
     drawerEl.replaceChildren(close, scroll);
     drawerEl.hidden = false;
     picked = i;
