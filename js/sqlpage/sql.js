@@ -316,8 +316,9 @@ function start() {
       $("map").append(backTab);
     }
     backTab.hidden = !on;
-    // (The map follows the pane as it slides, and once it's still, the rest: then.)
-    const side = $("side"), done = () => { side.removeEventListener("transitionend", done); clearTimeout(t); map.resize(); then?.(); };
+    // (The map follows the pane as it slides, and once it's still, the rest: then. And the
+    // table's header put where it's now to be, as after a scroll: rows.js.)
+    const side = $("side"), done = () => { side.removeEventListener("transitionend", done); clearTimeout(t); map.resize(); side.dispatchEvent(new Event("scroll")); then?.(); };
     side.addEventListener("transitionend", done);
     const t = setTimeout(done, 400);
   }
