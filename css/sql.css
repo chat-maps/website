@@ -77,7 +77,7 @@ table.pop td { padding: 1px 0; word-break: break-word; }
 .drawer table.pop { width: calc(100% - 20px); }
 button.pop-fold { font-size: 12px; color: #6b7280; }
 /* (While it's open on a wide screen, the query and its table slide aside, the table's first
-   columns still showing: a query's important ones, put first. The button at its top brings the
+   columns still showing: a query's important ones, put first. The tab on the map's edge brings the
    query back.) */
 @media (min-width: 801px) {
   body { grid-template-columns: auto 1fr; }
@@ -85,7 +85,7 @@ button.pop-fold { font-size: 12px; color: #6b7280; }
   body.drawn #side { width: 200px; overflow-x: hidden; }
   body.drawn #side > :not(#out, .back-tab) { display: none; }
 }
-.back-tab { display: block; position: sticky; top: -12px; z-index: 2; width: calc(100% + 32px); margin: -12px -16px 8px; padding: 8px 16px; background: #fff; border-bottom: 1px solid #e5e7eb; text-align: left; font-size: 13px; }
+button.back-tab { position: absolute; z-index: 3; left: 0; top: 50%; transform: translateY(-50%); padding: 10px 8px; border: 1px solid #e5e7eb; border-left: 0; border-radius: 0 8px 8px 0; background: #fff; color: #2563eb; text-decoration: none; font-size: 13px; box-shadow: 2px 0 6px rgba(0, 0, 0, .08); }
 .back-tab[hidden] { display: none; }
 #out tr.hovered td { background: #fef3c7; }
 /* (The map's buttons and credits beside it, not under it.) */

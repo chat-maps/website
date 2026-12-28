@@ -313,7 +313,7 @@ function start() {
     if (!backTab) {
       backTab = Object.assign(el("button", "back-tab link", "Query »"), { type: "button", title: "The query, and the table's width, back" });
       backTab.addEventListener("click", () => { aside(false); if (drawerEl) drawerEl.dataset.kept = "1"; });
-      $("side").prepend(backTab);
+      $("map").append(backTab);
     }
     backTab.hidden = !on;
     // (The map follows the pane as it slides, and once it's still, the rest: then.)
