@@ -11,8 +11,11 @@ test("a value shaped like an OSM id links to it, in any column; nothing else", (
 });
 
 test("a value that's a web address links to it, shorter; nothing else does (#1345)", () => {
-  assert.deepEqual(webLink("https://www.example.com/"), { href: "https://www.example.com/", text: "example.com" });
-  assert.deepEqual(webLink("http://example.com/menu?x=1"), { href: "http://example.com/menu?x=1", text: "example.com/menu?x=1" });
+  assert.deepEqual(webLink("https://www.example.com/"), { href: "https://www.example.com/", text: "example.com", title: "https://www.example.com/" });
+  assert.equal(webLink("http://example.com/menu?x=1").text, "example.com/menu?x=1");
   assert.equal(webLink(`https://example.com/${"a".repeat(80)}`).text.length, 60, "long ones cut");
+  // [text](url): that text.
+  assert.deepEqual(webLink("[map](https://www.openstreetmap.org/#map=17/43.46/-80.52)"), { href: "https://www.openstreetmap.org/#map=17/43.46/-80.52", text: "map", title: "https://www.openstreetmap.org/#map=17/43.46/-80.52" });
+  for (const v of ["[map](javascript:alert(1))", "[map](example.com)", "see [map](https://example.com)", "[](https://example.com)"]) assert.equal(webLink(v), null, v);
   for (const v of ["javascript:alert(1)", "example.com", "see https://example.com", "https://exa mple.com", "ftp://example.com", "https://", 5, null]) assert.equal(webLink(v), null, String(v));
 });

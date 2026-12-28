@@ -323,7 +323,7 @@ function start() {
     if (outline) d.title = `An outline, to within ${outline.metres} m: the whole shape is read when the map is zoomed in, and for the downloads.\n${d.title}`;
     if (url) d.replaceChildren(Object.assign(el("a", "", v), { href: url, target: "_blank", rel: "noopener" }));
     const web = !url && !long && webLink(v);
-    if (web) d.replaceChildren(Object.assign(el("a", "", web.text), { href: web.href, target: "_blank", rel: "noopener noreferrer", title: v }));
+    if (web) d.replaceChildren(Object.assign(el("a", "", web.text), { href: web.href, target: "_blank", rel: "noopener noreferrer", title: web.title }));
     return d;
   };
 
