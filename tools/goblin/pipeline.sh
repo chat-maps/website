@@ -252,12 +252,29 @@ streets=
 # Where streets meet, from the GOB (#350): for the name index's cross table. Started once
 # the sidecar is built, beside themed and the copies (3 GB beside kinds' 8.4), and waited for
 # before tilesbin. Not beside the build (13 GB of 15). Stopped if the run stops first.
-CROSS=
+CROSS= FETCH= UP=
+# (What's still running beside the steps, stopped if the run stops first.)
+trap 'for p in $CROSS $FETCH $UP; do tree_kill "$p"; done' EXIT
 start_crossings() {
   [ "${PACKS_ONLY:-}" != 1 ] && [ ! -s "$WORK/crossings.tsv" ] && [ -z "$CROSS" ] || return 0
   { to "$WORK/crossings.log" step crossings env STREETS="$streets" "$B" crossings "$GOB" "$WORK/crossings.tsv.part" && mv "$WORK/crossings.tsv.part" "$WORK/crossings.tsv" && rm -f "$WORK/streets.bin"; } &
   CROSS=$!
-  trap '[ -z "$CROSS" ] || tree_kill "$CROSS"' EXIT
+}
+
+# The edits table and its overlay up to the GOB, for themed and kinds: mostly a download, so
+# beside the build, by the GOB's own date and revision. (About 1 GB.) If it fails, the run
+# stops then, not once the sidecar is built.
+start_edits() {
+  [ "${EDITS:-latest}" = latest ] || return 0
+  rm -f "$WORK/edits/EDITS"
+  "$B" source "$GOB" > "$WORK/gob.source.json"
+  (
+    to "$WORK/edits.log" step edits env GOBLIN_RS="$B" "$REPO/tools/goblin/edits-fetch.sh" "$WORK/gob.source.json" "$WORK/edits" > /dev/null && exit 0
+    echo "edits: failed (WORK/edits.log): stopping" >&2
+    kill -TERM $$
+    exit 1
+  ) &
+  FETCH=$!
 }
 
 # Whether the packs' index lists a copy (kinds): built already, and of this version at
@@ -280,17 +297,16 @@ if ! has kinds 3; then
     log "packs without the by-kind copy (or an older one): making them again"
     find "$WORK/themed" -depth -delete
   fi
+  start_edits
   # (The sidecar again if it's gone: the same GOB and IDs give the same one.)
   if [ ! -s "$WORK/sidecar/index.json" ]; then
     find "$WORK/sidecar" -depth -delete 2>/dev/null || true
     to "$WORK/build.log" step build env PINS="$WORK/pins.bin" STREETS="$streets" "$B" "$GOB" "$WORK/sidecar"
   fi
   start_crossings
-  # (The edits table, for themed and kinds: by the sidecar's GOB timestamp and revision.)
-  EDITS=${EDITS:-latest}
-  if [ "$EDITS" = latest ]; then
-    rm -f "$WORK/edits/EDITS"
-    to "$WORK/edits.log" step edits env GOBLIN_RS="$B" "$REPO/tools/goblin/edits-fetch.sh" "$WORK/sidecar/index.json" "$WORK/edits" > /dev/null
+  if [ -n "$FETCH" ]; then
+    wait "$FETCH" || exit 1
+    FETCH=
     EDITS=$(cat "$WORK/edits/EDITS")
     export EDITS
     log "EDITS=$EDITS"
@@ -332,17 +348,19 @@ start_crossings
 if [ -n "$CROSS" ]; then
   wait "$CROSS" || { echo "crossings: failed (WORK/crossings.log)" >&2; exit 1; }
   CROSS=
-  trap - EXIT
 fi
 
-# The index's tiles in tiles.bin, last (#329): small to download; and in pieces (#506).
-if node -e 'const t = require(process.argv[1]).tiles; process.exit(Array.isArray(t) || !t?.pieces ? 0 : 1)' "$(realpath "$WORK/themed/index.json")"; then
-  step tilesbin node "$REPO/tools/goblin/tilesbin.mjs" "$WORK/themed" > "$WORK/tilesbin.log" 2>&1
-fi
-# The by-kind copy's directory in pieces too (#506).
-if node -e 'const k = require(process.argv[1]).kinds; process.exit(k?.version === 3 && !k.root ? 0 : 1)' "$(realpath "$WORK/themed/index.json")"; then
-  step kindspieces node "$REPO/tools/goblin/kindspieces.mjs" "$WORK/themed" > "$WORK/kindspieces.log" 2>&1
-fi
+# The packs' last files, small and one core's work: beside the name index, before the upload.
+finish_packs() {
+  # The index's tiles in tiles.bin, last (#329): small to download; and in pieces (#506).
+  if node -e 'const t = require(process.argv[1]).tiles; process.exit(Array.isArray(t) || !t?.pieces ? 0 : 1)' "$(realpath "$WORK/themed/index.json")"; then
+    step tilesbin node "$REPO/tools/goblin/tilesbin.mjs" "$WORK/themed" > "$WORK/tilesbin.log" 2>&1
+  fi
+  # The by-kind copy's directory in pieces too (#506).
+  if node -e 'const k = require(process.argv[1]).kinds; process.exit(k?.version === 3 && !k.root ? 0 : 1)' "$(realpath "$WORK/themed/index.json")"; then
+    step kindspieces node "$REPO/tools/goblin/kindspieces.mjs" "$WORK/themed" > "$WORK/kindspieces.log" 2>&1
+  fi
+}
 
 # The packs' source (the GOB's date) names them.
 DATE=$(node -e 'console.log(require(process.argv[1]).source.timestamp.slice(0, 10).replaceAll("-", ""))' "$(realpath "$WORK/themed/index.json")")
@@ -390,9 +408,14 @@ up_index() {
 s3_up() { up_files "$@" && up_index "$@"; }
 
 if [ "${PACKS_ONLY:-}" = 1 ]; then NAMES=(); else NAMES=("$NAMES_NAME"); fi
-# The packs' files, up while the name index builds (in WORK/upload.log; index.json once
-# both are built). Stopped, with all it started, if the run stops first.
-UP=
+# The name index's areas, from the packs' index.json: before finish_packs writes it again.
+WANT_NAMES=
+if [ "${PACKS_ONLY:-}" != 1 ] && [ ! -s "$WORK/names/index.json" ]; then
+  WANT_NAMES=1
+  [ -s "$WORK/areas.json" ] || to "$WORK/areas.log" step areas node "$REPO/tools/goblin/areas.mjs" "$WORK/themed" "$WORK/areas.json"
+fi
+# The packs' last files, then all of them up, while the name index builds (in WORK/upload.log;
+# index.json once both are built).
 if [ "${NO_UPLOAD:-}" != 1 ]; then
   # Never over one already there: files.furfle.com caches what it served, and a "not found"
   # for a year (asked with ?probe= so that this ask isn't the one cached).
@@ -401,14 +424,15 @@ if [ "${NO_UPLOAD:-}" != 1 ]; then
     if uploaded "$n" && [ -z "${OVERWRITE:-}" ]; then echo "goblin/$n is already uploaded: use a new NAME" >&2; exit 1; fi
   done
   log "upload: the packs' files, with $UPLOADER, while the rest builds (WORK/upload.log)"
-  step upload up_files "$WORK/themed" "$NAME" > "$WORK/upload.log" 2>&1 &
-  UP=$!
-  trap '[ -z "$UP" ] || tree_kill "$UP"' EXIT
 fi
+(
+  finish_packs
+  [ "${NO_UPLOAD:-}" = 1 ] || step upload up_files "$WORK/themed" "$NAME" > "$WORK/upload.log" 2>&1
+) &
+UP=$!
 
-# The name index: its areas, then the index.
-if [ "${PACKS_ONLY:-}" != 1 ] && [ ! -s "$WORK/names/index.json" ]; then
-  [ -s "$WORK/areas.json" ] || to "$WORK/areas.log" step areas node "$REPO/tools/goblin/areas.mjs" "$WORK/themed" "$WORK/areas.json"
+# The name index.
+if [ -n "$WANT_NAMES" ]; then
   find "$WORK/names" -depth -delete 2>/dev/null || true
   # (The boundaries' shapes, #646: themed's BOUNDARIES file, or
   # the whole sidecar for packs made before it.)
@@ -424,6 +448,9 @@ if [ "${PACKS_ONLY:-}" = 1 ]; then
 else
   log "$(du -sh "$WORK/themed" | cut -f1) of packs, for $NAME; $(du -sh "$WORK/names" | cut -f1) of name index, for $NAMES_NAME"
 fi
+# (The packs' files: done, or waited for, before their index.json is written again.)
+wait "$UP" || { echo "the packs' last files or their upload: failed (WORK/tilesbin.log, kindspieces.log or upload.log)" >&2; exit 1; }
+UP=
 # Each index.json with the commit it was built from (shown on the SQL page): "built":
 # {"commit": "…"} (and "dirty": true, with local changes).
 stamp() {
@@ -446,9 +473,6 @@ if [ "${NO_UPLOAD:-}" = 1 ]; then
 fi
 
 [ "${PACKS_ONLY:-}" = 1 ] || step upload-names up_files "$WORK/names" "$NAMES_NAME"
-# (The packs' files: done, or waited for.)
-wait "$UP" || { echo "upload: failed (WORK/upload.log)" >&2; exit 1; }
-UP=
 grep -E "^upload: [0-9]+ s" "$WORK/upload.log" || true
 # Their index.json last: the packs', then the name index's.
 up_index "$WORK/themed" "$NAME"

@@ -2344,28 +2344,49 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
 /// one's first block's start and its bytes. Returns index.json's kinds.meta.
 fn write_kmeta(dir: &str, blocks: &[(u64, u32, u32)], done: &[Vec<Done>], metas: &File, from: i64) -> Value {
     let part = env_or("META_PART", 128e6) as u64;
-    // Each block's frame, once, in the pack's order (twins after their kind's blocks: had already).
-    let (mut files, mut out, mut pos, mut in_file) = (vec![("kmeta.0.bin".to_string(), 0u64)], BufWriter::new(File::create(format!("{dir}/kmeta.0.bin")).unwrap()), 0u64, 0u64);
-    let mut frame_at: FxHashMap<(u32, u32), u64> = FxHashMap::default();
-    let mut buf = Vec::new();
+    // Each block's frame, once, in the pack's order (twins after their kind's blocks: had already),
+    // and where it goes, by the block's kind and its place there.
+    let mut frame_at: Vec<Vec<u64>> = done.iter().map(|d| vec![u64::MAX; d.len()]).collect();
+    let (mut once, mut pos) = (Vec::with_capacity(blocks.len()), 0u64);
     for &(_, k, seq) in blocks {
-        if frame_at.contains_key(&(k, seq)) {
-            continue;
+        let (at, d) = (&mut frame_at[k as usize][seq as usize], &done[k as usize][seq as usize]);
+        if *at == u64::MAX {
+            *at = pos;
+            pos += d.meta_len as u64;
+            once.push(d);
         }
-        let d = &done[k as usize][seq as usize];
-        if in_file > 0 && in_file + d.meta_len as u64 > part {
-            out.flush().unwrap();
-            let name = format!("kmeta.{}.bin", files.len());
-            out = BufWriter::new(File::create(format!("{dir}/{name}")).unwrap());
-            files.push((name, pos));
-            in_file = 0;
+    }
+    let (mut files, mut out, mut at, mut in_file) = (vec![("kmeta.0.bin".to_string(), 0u64)], BufWriter::new(File::create(format!("{dir}/kmeta.0.bin")).unwrap()), 0u64, 0u64);
+    // (Read on every core, some at a time: the planet's millions are all over metas.tmp.)
+    for some in once.chunks(1 << 18) {
+        let read: Vec<Vec<u8>> = some.par_chunks(1 << 10).map(|ds| {
+            let mut buf = vec![0; ds.iter().map(|d| d.meta_len as usize).sum()];
+            let mut rest = &mut buf[..];
+            for d in ds {
+                let (b, after) = rest.split_at_mut(d.meta_len as usize);
+                metas.read_exact_at(b, d.meta_at).unwrap();
+                rest = after;
+            }
+            buf
+        }).collect();
+        for (ds, buf) in some.chunks(1 << 10).zip(read) {
+            let mut b = &buf[..];
+            for d in ds {
+                let n = d.meta_len as u64;
+                if in_file > 0 && in_file + n > part {
+                    out.flush().unwrap();
+                    let name = format!("kmeta.{}.bin", files.len());
+                    out = BufWriter::new(File::create(format!("{dir}/{name}")).unwrap());
+                    files.push((name, at));
+                    in_file = 0;
+                }
+                let (frame, after) = b.split_at(n as usize);
+                out.write_all(frame).unwrap();
+                b = after;
+                at += n;
+                in_file += n;
+            }
         }
-        buf.resize(d.meta_len as usize, 0);
-        metas.read_exact_at(&mut buf, d.meta_at).unwrap();
-        out.write_all(&buf).unwrap();
-        frame_at.insert((k, seq), pos);
-        pos += d.meta_len as u64;
-        in_file += d.meta_len as u64;
     }
     out.flush().unwrap();
     drop(out);
@@ -2375,7 +2396,7 @@ fn write_kmeta(dir: &str, blocks: &[(u64, u32, u32)], done: &[Vec<Done>], metas:
     }
     let list = blocks.iter().map(|&(start, k, seq)| {
         let d = &done[k as usize][seq as usize];
-        crate::meta::Listed { start, at: frame_at[&(k, seq)], len: d.meta_len as u64, count: d.count as usize, newest: d.newest as u64, oldest: d.oldest as u64 }
+        crate::meta::Listed { start, at: frame_at[k as usize][seq as usize], len: d.meta_len as u64, count: d.count as usize, newest: d.newest as u64, oldest: d.oldest as u64 }
     }).collect();
     kmeta_list(dir, list, files, pos, &crate::edits::format_time(from))
 }
@@ -2387,7 +2408,7 @@ fn kmeta_list(dir: &str, mut list: Vec<crate::meta::Listed>, files: Vec<(String,
     let (mut pages, mut top) = (Vec::new(), Vec::new());
     let chunks: Vec<&[crate::meta::Listed]> = list.chunks(LIST_PAGE).collect();
     put(&mut top, chunks.len() as u64);
-    for c in chunks {
+    let packed: Vec<Vec<u8>> = chunks.par_iter().map(|c| {
         let mut raw = Vec::new();
         let mut last = 0;
         for (i, d) in c.iter().enumerate() {
@@ -2396,7 +2417,9 @@ fn kmeta_list(dir: &str, mut list: Vec<crate::meta::Listed>, files: Vec<(String,
             }
             last = d.start;
         }
-        let z = zstd::bulk::compress(&raw, 19).unwrap();
+        zstd::bulk::compress(&raw, 19).unwrap()
+    }).collect();
+    for (c, z) in chunks.iter().zip(packed) {
         put(&mut top, c[0].start);
         put(&mut top, z.len() as u64);
         pages.extend(z);

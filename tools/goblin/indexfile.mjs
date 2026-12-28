@@ -4,7 +4,7 @@
 // parts, read, are [{ file, start }]; written, maybe just their starts (js/goblin/parts.js).
 // With tiles.bin (#584), where the parts are tiles.N.pack: their starts in tiles.parts.json,
 // for the tools (index.json's parts { file, count }), and in the tiles' pieces, for a visit.
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, renameSync, writeFileSync } from "node:fs";
 import { encodeTiles, decodeTiles, piecesOf, encodePiece, PIECE_ZOOM } from "../../js/goblin/tilesbin.js";
 import { partsOf, writtenParts } from "../../js/goblin/parts.js";
 import { packSync, unpackSync } from "./pack.mjs";
@@ -28,7 +28,9 @@ export function readIndex(dir) {
  *  it was read so, or if `binary`. */
 export function writeIndex(dir, index, { binary = !!index[BINARY] } = {}) {
   if (index.parts) index = { ...index, parts: writtenParts(index.parts, "tiles") };
-  if (!binary) return writeFileSync(`${dir}/index.json`, JSON.stringify(index));
+  // (Last, and all at once: the name index may be reading it, pipeline.sh.)
+  const write = (i) => { writeFileSync(`${dir}/index.json.part`, JSON.stringify(i)); renameSync(`${dir}/index.json.part`, `${dir}/index.json`); };
+  if (!binary) return write(index);
   const themes = index.themes?.length ?? index.tiles[0]?.chunks.length ?? 0;
   const file = "tiles.bin";
   writeFileSync(`${dir}/${file}`, packSync(encodeTiles(index.tiles, themes)));
@@ -39,7 +41,7 @@ export function writeIndex(dir, index, { binary = !!index[BINARY] } = {}) {
     writeFileSync(`${dir}/${PARTS}`, JSON.stringify(starts));
     index = { ...index, parts: { file: PARTS, count: starts.length } };
   }
-  writeFileSync(`${dir}/index.json`, JSON.stringify({ ...index, tiles: { file, count: index.tiles.length, pieces } }));
+  write({ ...index, tiles: { file, count: index.tiles.length, pieces } });
 }
 
 /** The tiles in pieces (#506, js/goblin/tilesbin.js), into tiles.pieces.bin: index.json's
