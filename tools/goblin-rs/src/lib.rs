@@ -31,6 +31,7 @@ mod bench;
 mod area;
 mod blockcols;
 mod build;
+mod words;
 mod cellparts;
 mod bytes;
 mod churn;

@@ -280,6 +280,11 @@ unsafe extern "C" fn find<T: Table>(vt: *mut ffi::sqlite3_vtab, n: c_int, name: 
         *f = Some(crate::named::like_fn);
         return 1;
     }
+    // (name match, #1331: SQLite tests each row with this.)
+    if name == b"match" && n == 2 {
+        *f = Some(crate::wordsearch::match_fn);
+        return 1;
+    }
     let (op, func, data): (_, Func, _) = match &name[..] {
         b"within" => (WITHIN, within_fn, e),
         b"intersects" => (INTERSECTS, intersects_fn, e),

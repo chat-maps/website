@@ -85,18 +85,20 @@ select sum(line_length(shape)), sum(road_length(shape)), count(*) from pois wher
 
 select area(outline('Ontario')), centroid(outline('Ontario')), area(hull(outline('Canada')))
 
--- names, addresses and crossings.
-select * from names where name = 'Tim Hortons' and within(geom, 'Toronto')
+-- pois by name, addresses and crossings.
+select osm, name, lon, lat from pois where name = 'Tim Hortons' and within(geom, 'Toronto') order by osm
 
-select region, count(*) n from names where name = 'Tim Hortons' and country = 'Canada' group by 1 order by n desc, 1
+select count(*) from pois where name = 'Tim Hortons' and within(geom, 'Canada')
 
-select name, alias, alias_key, osm, kind, town, region, country from names where alias = 'MoMA'
+-- differs: any_name and match, new (#1331)
+select name, any_name, osm from pois where any_name match 'moma' order by osm
 
-select name, osm, town, country, popularity from names where name like 'eiffel tower%' order by popularity desc, osm
+select name, osm, popularity from pois where name like 'eiffel tower%' order by popularity desc, osm
 
-select name, osm from names where name like '%public library%' and within(geom, 'Ohio')
+-- differs: match, new (#1331)
+select name, osm from pois where name match 'public library' and within(geom, 'Ohio') order by osm
 
-select name, osm, country from names where name = '東京タワー' or name = 'Σταθμός Λαρίσης' or name like 'münchen haupt%'
+select name, osm from pois where name = '東京タワー' or name = 'Σταθμός Λαρίσης' or name like 'münchen haupt%' order by osm
 
 select * from addresses where number = '10' and street = 'Downing Street' and within(geom, 'London')
 
@@ -122,11 +124,12 @@ select a, b from crossings where (a like 'queen%' or b like 'queen%') and within
 
 select a from crossings
 
-select name, osm from names where name = 'Main Street' and within(geom, 'Vermont') limit 5
+select name, osm from pois where name = 'Main Street' and within(geom, 'Vermont') order by osm limit 5
 
-select name from names where name like 'springfield%' and kind = 'place=city' order by name, osm
+select name from pois where name like 'springfield%' and tags ->> 'place' = 'city' order by name, osm
 
-select x.name, p.osm from names x join pois p on p.osm = x.osm and p.tags ->> 'amenity' = 'library' and within(p.geom, 'Guelph') where x.name like '%library%' and within(x.geom, 'Guelph')
+-- differs: match, new (#1331)
+select p.name, p.osm from pois p where p.name match 'library' and p.tags ->> 'amenity' = 'library' and within(p.geom, 'Guelph') order by p.osm
 
 -- (The most first, and any few: read till there are enough.)
 select area(shape) from pois where tags ->> 'natural' = 'water' and within(geom, 'Canada') order by area(shape) desc limit 10

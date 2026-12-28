@@ -32,7 +32,7 @@ export async function themedFetch(tiles, env = {}) {
   const dir = mkdtempSync(join(tmpdir(), "themed-"));
   mkdirSync(join(dir, "src/tiles"), { recursive: true });
   for (const t of tiles) writeFileSync(join(dir, `src/tiles/${t.tip}.json.zst`), zstdCompressSync(JSON.stringify(t.records)));
-  writeFileSync(join(dir, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles: tiles.map(({ tip, zoom, bbox, records }) => ({ tip, zoom, bbox, features: records.length })) }));
+  writeFileSync(join(dir, "src/index.json"), JSON.stringify({ source: { guid: "g", revision: 1 }, tiles: tiles.map(({ tip, zoom, bbox, records }) => ({ tip, zoom, bbox, features: records.length })) }));
   goblin(["themed", join(dir, "src"), join(dir, "out")], { env: { ...process.env, JOBS: "1", ...env }, stdio: "ignore" });
   const asked = [];
   const fetch = async (url, opts) => {
@@ -110,7 +110,7 @@ export async function served(tiles, { kinds = true, names = false, qrank = null,
   const dir = mkdtempSync(join(tmpdir(), "served-")), out = join(dir, "out");
   mkdirSync(join(dir, "src/tiles"), { recursive: true });
   for (const t of tiles) writeFileSync(join(dir, `src/tiles/${t.tip}.json.zst`), zstdCompressSync(JSON.stringify(t.records)));
-  writeFileSync(join(dir, "src/index.json"), JSON.stringify({ source: { guid: "g" }, tiles: tiles.map(({ records, ...t }) => ({ ...t, features: records.length })) }));
+  writeFileSync(join(dir, "src/index.json"), JSON.stringify({ source: { guid: "g", revision: 1 }, tiles: tiles.map(({ records, ...t }) => ({ ...t, features: records.length })) }));
   if (qrank) writeFileSync(join(dir, "qrank.csv"), qrank);
   const opts = { env: { ...process.env, JOBS: "1", QRANK: qrank ? join(dir, "qrank.csv") : "", ...env }, stdio: "ignore" };
   goblin(["themed", join(dir, "src"), out], opts);

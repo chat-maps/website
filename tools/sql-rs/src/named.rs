@@ -91,6 +91,7 @@ struct Scan {
     swapped: bool,
     places: Vec<Arc<Place>>,
     bbox: Option<[f64; 4]>,
+    aliases: bool,
     /// Rows once each: a name under each of its words that match, an address under each of its numbers.
     once: Option<HashSet<u64>>,
 }
@@ -105,7 +106,7 @@ impl Scan {
         }
         let (mut a, mut b) = (c.get(r, names::NAME), c.get(r, names::ALSO));
         if w == Names {
-            if self.second.is_none() && !b.is_empty() {
+            if self.second.is_none() && !b.is_empty() && !self.aliases {
                 return false;
             }
             b = if b.is_empty() { a } else { b };
@@ -173,6 +174,8 @@ struct Asked {
     bbox: Option<[f64; 4]>,
     /// Whether the query uses an address's city or kind, which the streets' table hasn't.
     more: bool,
+    /// Rows under an alias too, with no alias asked for (refs_named's: a list's first value's).
+    aliases: bool,
 }
 fn meet(a: Option<[f64; 4]>, b: [f64; 4]) -> [f64; 4] {
     a.map_or(b, |a| [a[0].max(b[0]), a[1].max(b[1]), a[2].min(b[2]), a[3].min(b[3])])
@@ -207,7 +210,7 @@ fn plan(n: &Names, w: Which, q: Asked) -> Res<Option<Scan>> {
     let areas = |key: &str| n.areas.iter().filter(|a| touches(&a.bbox)).map(|a| format!("{}{key}", pre(&a.id))).collect::<Vec<_>>();
     let start = |c: &Option<(String, bool)>| c.as_ref().map(|(v, like)| Start::new(v, *like, w == Names)).transpose();
     let (first, second) = (start(&q.first), start(&q.second)?);
-    let scan = |table, pieces, first, second, swapped, once: bool| Ok(Some(Scan { table, pieces, at: 0, group: 1, rest: Vec::new(), first, second, number: None, swapped, places: q.places.clone(), bbox, once: once.then(HashSet::new) }));
+    let scan = |table, pieces, first, second, swapped, once: bool| Ok(Some(Scan { table, pieces, at: 0, group: 1, rest: Vec::new(), first, second, number: None, swapped, places: q.places.clone(), bbox, aliases: q.aliases, once: once.then(HashSet::new) }));
     match w {
         Names => {
             let first = first?;
@@ -270,6 +273,96 @@ fn plan(n: &Names, w: Which, q: Asked) -> Res<Option<Scan>> {
             scan(Table::AddrAll, vec![rest], None, second, false, true)
         }
     }
+}
+
+/// A feature, and where its block is in the map's packs: its type (0 node, 1 way, 2 relation),
+/// its id; the block's start, length and its place as the edits table counts it (tiles.rs src_of).
+pub type Ref = (u8, i64, [u64; 3]);
+/// A feature refs_named found: where its block is, whether its name tag is its row's name as
+/// it's written (goblin-rs names: "=" SAME, "!" OTHER, none NONE: it has no name tag; of an
+/// index from before that was said, UNSAID), and that name.
+pub type Found = (Ref, u8, Arc<str>);
+pub const SAME: u8 = 0;
+pub const OTHER: u8 = 1;
+pub const NONE: u8 = 2;
+pub const UNSAID: u8 = u8::MAX;
+/// How far from its row's point a feature it stands for may be (goblin-rs names): a line's
+/// pieces in its SPAN square (0.02°), then rows within dedupe's 300 1e-5° of it. A little more.
+pub const STANDS_WITHIN: f64 = 0.0235;
+
+/// Every feature of a name (like: of names starting so), and where its block is, by the name
+/// index's rows under their whole names (names-11, #1331): each the feature's own block, and
+/// those of the features it stands for (goblin-rs names REF_MARK). Of rows whose points are in
+/// `bbox` (what it stands for: within STANDS_WITHIN of it, so a box that much bigger). A list,
+/// "A;B", by its first value's rows (goblin-rs names has_refs). None: not a name it can say all
+/// of (no letters, a like it can't look up), or more than `most` blocks.
+pub fn refs_named(n: &Names, name: &str, like: bool, bbox: Option<[f64; 4]>, most: usize) -> Res<Option<Vec<Found>>> {
+    // (A like with no wildcard: an equals but for case, as the index's keys are.)
+    let like = like && name.contains(['%', '_']);
+    let start = if like { name.strip_suffix('%').unwrap_or(name) } else { name };
+    let want = norm(start);
+    if want.is_empty() || (like && (!name.ends_with('%') || start.contains(['%', '_']))) {
+        return Ok(None);
+    }
+    // (Its first value's key: its whole name's, if it isn't a list. A like's: of its start.)
+    let first = start.split(';').map(str::trim).find(|v| !v.is_empty()).unwrap_or(start);
+    let (key, key_like) = if first.len() < start.len() { (format!("{first}%"), true) } else if like { (name.to_string(), true) } else { (name.to_string(), false) };
+    if norm(first).is_empty() {
+        return Ok(None);
+    }
+    let Some(mut scan) = plan(n, Names, Asked { first: Some((key, key_like)), bbox, aliases: true, ..Default::default() })? else { return Ok(Some(Vec::new())) };
+    let (mut out, mut blocks) = (Vec::new(), HashSet::new());
+    while !scan.done() {
+        for (c, i) in scan.next(n, Names, false)? {
+            let r = &c.rows[i as usize];
+            let (got, at) = (norm(c.get(r, names::NAME)), c.get(r, names::REFS));
+            if if like { !got.starts_with(&want) } else { got != want } {
+                continue;
+            }
+            // (Without its blocks: under an alias, or a later word of its name, its feature's row
+            // under its whole name has them, which this finds too. That row without: it can't
+            // say where all are.)
+            if at.is_empty() {
+                let own = c.key(r).split_once('~').map_or(c.key(r), |k| k.1);
+                if !c.get(r, names::ALSO).is_empty() || own != norm(c.get(r, names::NAME)) {
+                    continue;
+                }
+                return Ok(None);
+            }
+            let mut last = None;
+            let said: Arc<str> = c.get(r, names::NAME).into();
+            for (k, one) in at.split(';').enumerate() {
+                let (osm, block) = if k == 0 { (c.get(r, names::OSM), one) } else { one.split_once('@').unwrap_or((one, "")) };
+                // (Its name's mark, before its block: none written, an index from before them.)
+                let (tag, block) = match block.as_bytes().first() {
+                    Some(b'=') => (Some(SAME), &block[1..]),
+                    Some(b'!') => (Some(OTHER), &block[1..]),
+                    _ if !n.marks => (Some(UNSAID), block),
+                    _ => (Some(NONE), block),
+                };
+                let b = if block.is_empty() { last } else { refs_of(block) };
+                let (Some(tag), Some(id), Some(b)) = (tag, id_of(osm), b) else { return Err(format!("the name index: a row's blocks aren't as it writes them: {at}")) };
+                last = Some(b);
+                blocks.insert((b[0], b[1]));
+                out.push(((id.0, id.1, b), tag, said.clone()));
+            }
+            if blocks.len() > most {
+                return Ok(None);
+            }
+        }
+    }
+    Ok(Some(out))
+}
+/// "start.length.src", base 36.
+fn refs_of(s: &str) -> Option<[u64; 3]> {
+    let mut it = s.split('.').map(|v| u64::from_str_radix(v, 36).ok());
+    let b = [it.next()??, it.next()??, it.next()??];
+    it.next().is_none().then_some(b)
+}
+/// "w1a2b" (base 36, as the index writes it): its type and id.
+fn id_of(osm: &str) -> Option<(u8, i64)> {
+    let t = "nwr".find(osm.get(..1)?)? as u8;
+    Some((t, i64::from_str_radix(osm.get(1..)?, 36).ok()?))
 }
 
 // ---- SQLite's side

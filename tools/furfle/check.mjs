@@ -37,7 +37,7 @@ await Promise.all(PLACES.map(async ({ name, where, ask, names }) => {
     console.log(`${name}: ${tag}: ${live.split("\n").length - 1}, the same`);
   }
   for (const n of names) {
-    const found = await run("sql", "--format", "json", "--cut", join(dir, name), `select name from names where name = '${n}'`);
+    const found = await run("sql", "--format", "json", "--cut", join(dir, name), `select name from pois where name = '${n}'`);
     assert.ok(found.length, `${name}: no name ${n}`);
   }
   // (Its places and their outlines: its own Waterloo, not Belgium's.)

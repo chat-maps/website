@@ -156,7 +156,8 @@ const KEYS: char = '\u{1}';
 // A row's point, x and y: its cell of the map's data's grid (geometry.rs cell, ~0.6 m at
 // the equator; js/goblin/codec.js toCell), as the tiles have it, not rounded again (#805).
 // (NEAR, SPAN, and dedupe's squares: in 1e-5°, as the rows' points were, worked out from
-// the cells.)
+// the cells.) SQL's pois by a name and a box read rows within these of it, for those they stand
+// for (sql-rs named.rs STANDS_WITHIN, #1331): a change to SPAN or dedupe's 300 is one there too.
 const NEAR: i64 = 200;
 const SPAN: i64 = 2000;
 /// A row's x and y as whole 1e-5°.
@@ -860,7 +861,8 @@ fn keyed(key: &str, row: &str) -> String {
     s
 }
 
-fn rows_of(chunks: &[Tile]) -> Rows {
+/// (at: each chunk's block's place, decode_at's.)
+fn rows_of(chunks: &[Tile], at: &[String]) -> Rows {
     let wh = Where::new(chunks);
     let mut out = Rows::default();
     // (The CJK names' words first, all of them from node in one go: one at a time, a round
@@ -898,7 +900,7 @@ fn rows_of(chunks: &[Tile]) -> Rows {
             None => name_keys(v),
         }
     };
-    for (tile, r) in chunks.iter().flat_map(|t| t.recs.iter().map(move |r| (t, r))) {
+    for (tile, block, r) in chunks.iter().zip(at).flat_map(|(t, b)| t.recs.iter().map(move |r| (t, b, r))) {
         let get = |k: &str| tile.get(r, k);
         let truthy = |k: &str| get(k).filter(|v| !v.is_empty());
         // placeOf: its own point, else its shape's label point (#582: inside an area, on a
@@ -949,19 +951,35 @@ fn rows_of(chunks: &[Tile]) -> Rows {
                 _ => vec![(x, y)],
             };
             let osm = format!("{}{}", ["n", "w", "r"][r.t as usize], base36(r.id as usize));
+            // (Before its block: whether its name tag is the row's name as it's written, "=", or
+            // not, "!"; none: it has none. SQL's names and ids from the index alone, #1331.)
+            let said = match get("name") {
+                Some(n) if *n == *primary => "=",
+                Some(_) => "!",
+                None => "",
+            };
+            // (Its other names' words, for the word index's: words_of.)
+            // (To check for a count only if one of them has a word its row's name hasn't, or that
+            // name is a list: else the words of each name it has are some of that one's.)
+            let others: Vec<String> = values.iter().filter(|v| **v != primary).flat_map(|v| name_words(v)).collect();
+            if !others.is_empty() {
+                let mine = name_words(&primary);
+                let many = others.iter().any(|w| !mine.contains(w));
+                ALIAS_WORDS.lock().unwrap().insert((r.t, r.id as i64), (others.join("\u{1}").into(), many, primary.contains(';')));
+            }
             for (vi, v) in values.iter().enumerate() {
                 let also = if *v == primary { "" } else { v.as_str() };
                 let keys = name_keys(v);
                 for &(px, py) in &at {
-                    let row = format!("{primary}\t{also}\t{kind}\t{}\t{area}\t{addr}\t{where_}\t{px}\t{py}{ID_MARK}{}{osm}", known | (if ok { 2 } else { 0 }) | (rank << 2), tags_of[vi]);
+                    let row = format!("{primary}\t{also}\t{kind}\t{}\t{area}\t{addr}\t{where_}\t{px}\t{py}{ID_MARK}{}{osm}{REF_MARK}{said}{block}", known | (if ok { 2 } else { 0 }) | (rank << 2), tags_of[vi]);
                     if let Some(b) = lbox {
                         if !keys.is_empty() {
                             let ks: Vec<&str> = keys.iter().map(|k| k.as_str()).collect();
                             out.lines.push(format!("{}\t{row}\t{}\t{}\t{}\t{}", ks.join(&KEYS.to_string()), b[0], b[1], b[2], b[3]));
                         }
                     } else {
-                        for key in &keys {
-                            out.names.push(keyed(key, &row));
+                        for (ki, key) in keys.iter().enumerate() {
+                            out.names.push(keyed(key, if ki == 0 && has_refs(&primary, also) { &row } else { unref(&row) }));
                         }
                     }
                 }
@@ -994,6 +1012,32 @@ const TOWN_MARK: char = '\x1f';
 // writes them (encode_row): its last two fields, tag and osm, index.json's names ids says.
 // (The SQL page's names table reads that table alone; pins' tables are as they were.)
 const ID_MARK: char = '\x1e';
+// After its id, where its block is in the map's packs (#1331): "start.length.src" (base 36,
+// decode_at's), then each feature it stands for too, ";w1a2b@start.length.src" (merge_lines'
+// pieces of a line, dedupe's left out). Only a name's row under its whole name (its first key,
+// and no alias: what an = finds); every other row of it, none (unref).
+const REF_MARK: char = '\x1d';
+/// Whether a name's row has where its blocks are (#1331): under its whole name, not an alias's;
+/// or, of a list ("A;B", which isn't a key), under its first value's (the reader's way to it).
+fn has_refs(primary: &str, also: &str) -> bool {
+    also.is_empty() || primary.split(';').map(clean).find(|v| !v.is_empty()).is_some_and(|v| v == also)
+}
+/// A row without where its block is: (not a name's row under its whole name).
+fn unref(r: &str) -> &str {
+    r.rfind(REF_MARK).map_or(r, |i| &r[..i])
+}
+/// A row's id and where its block is (and those of what it stands for), as one of those it
+/// stands for, for another's: ";w1a2b@start.length.src;…". None: it has none (unref).
+fn stands_for(r: &str) -> Option<String> {
+    let (_, ids) = split_ids(unref_town(r));
+    let ids = ids?;
+    let (osm, at) = ids[1..].split_once(REF_MARK)?;
+    Some(format!(";{osm}@{at}"))
+}
+/// (Before its town is said: a row's ids are its end.)
+fn unref_town(r: &str) -> &str {
+    r.rfind(TOWN_MARK).map_or(r, |i| &r[..i])
+}
 /// A row without its town's id, and the id if it has one.
 fn split_town(r: &str) -> (&str, Option<&str>) {
     match r.rfind(TOWN_MARK) {
@@ -1012,6 +1056,47 @@ fn split_ids(r: &str) -> (&str, Option<&str>) {
     match r.rfind(ID_MARK) {
         Some(i) => (&r[..i], Some(&r[i + 1..])),
         None => (r, None),
+    }
+}
+/// The features each names row with blocks says (#1331): for the word index (words.rs), by
+/// the words of all their names (pois' any_name): its row's, and its others' (ALIAS_WORDS).
+/// (On disk till the end: a planet's are too many to hold.)
+static WORDS: std::sync::OnceLock<crate::words::Spill> = std::sync::OnceLock::new();
+/// Each feature's names' words but its row's (by type and id, joined by U+0001), till
+/// words_of takes them.
+/// (And whether they make it one to check for a count: words.rs MANY.)
+/// (And whether its row's name is a list, words.rs LIST.)
+static ALIAS_WORDS: std::sync::LazyLock<std::sync::Mutex<rustc_hash::FxHashMap<(u8, i64), (Box<str>, bool, bool)>>> = std::sync::LazyLock::new(Default::default);
+fn name_words(v: &str) -> Vec<String> {
+    crate::words::tokens(&norm(v))
+}
+fn words_of(r: &str, osm: &str, each: &[&str]) {
+    let ws = name_words(r.split('\t').nth(1).unwrap_or(""));
+    let id = |o: &str| Some(("nwr".find(o.get(..1)?)? as u8, i64::from_str_radix(o.get(1..)?, 36).ok()?));
+    let block = |b: &str| -> Option<(bool, [u64; 3])> {
+        let (named, b) = match b.as_bytes().first() { Some(b'=' | b'!') => (true, &b[1..]), _ => (false, b) };
+        let mut it = b.split('.').map(|v| u64::from_str_radix(v, 36).ok());
+        Some((named, [it.next()??, it.next()??, it.next()??]))
+    };
+    let Some(spill) = WORDS.get() else { return };
+    for (k, one) in each.iter().enumerate() {
+        let (o, b) = if k == 0 { (osm, *one) } else { one.split_once('@').unwrap_or((one, "")) };
+        if let (Some((t, i)), Some((named, blk))) = (id(o), block(b)) {
+            let (mut w, mut f) = (ws.clone(), if named { 0 } else { crate::words::UNNAMED });
+            let mine = w.len();
+            if let Some((more, many, list)) = ALIAS_WORDS.lock().unwrap().get(&(t, i)) {
+                w.extend(more.split('\u{1}').map(String::from));
+                if *many {
+                    f |= crate::words::MANY;
+                }
+                if *list {
+                    f |= crate::words::LIST;
+                }
+            }
+            if !w.is_empty() {
+                spill.add(((t, i, blk), &w, f, mine)).unwrap_or_else(|e| fail(&format!("names: the word index's spill: {e}")));
+            }
+        }
     }
 }
 /// A row's town's id, as encode_row writes it ("": none), from its point.
@@ -1131,6 +1216,7 @@ fn int(s: &str) -> i64 {
 }
 
 /// names.mjs dedupe: of sorted rows, those alike but for their place within ~300 m, once.
+/// (A row kept says where those it stands for are: their ids and blocks, #1331.)
 fn dedupe(rows: Vec<String>) -> Vec<String> {
     // (In pieces cut where the head changes, on every core: each piece as the whole would.)
     fn head(r: &str) -> &str {
@@ -1149,12 +1235,14 @@ fn dedupe(rows: Vec<String>) -> Vec<String> {
         at += want;
     }
     cuts.push(rows.len());
-    let keep: Vec<bool> = cuts
+    // (Each row kept, with what it stands for of those left out, #1331: rows with blocks, and
+    // only those, are left out for one with them, alike to their key.)
+    let kept: Vec<Vec<String>> = cuts
         .par_windows(2)
-        .flat_map_iter(|w| {
-            let mut seen: FxHashSet<(i64, i64)> = FxHashSet::default();
+        .map(|w| {
+            let (mut seen, mut out): (FxHashMap<(i64, i64), usize>, Vec<String>) = (FxHashMap::default(), Vec::new());
             let mut last: &str = "";
-            rows[w[0]..w[1]].iter().enumerate().map(move |(i, r)| {
+            for (i, r) in rows[w[0]..w[1]].iter().enumerate() {
                 let (x, y) = last_two_tabs(r);
                 let (px, py) = e5(int(&r[x + 1..y]), int(&r[y + 1..]));
                 let k = (jsmath::round(px as f64 / 300.0) as i64, jsmath::round(py as f64 / 300.0) as i64);
@@ -1162,11 +1250,23 @@ fn dedupe(rows: Vec<String>) -> Vec<String> {
                     last = &r[..x];
                     seen.clear();
                 }
-                seen.insert(k)
-            }).collect::<Vec<_>>()
+                match seen.get(&k) {
+                    None => {
+                        seen.insert(k, out.len());
+                        out.push(r.clone());
+                    }
+                    Some(&at) => {
+                        if let Some(o) = stands_for(r).filter(|_| out[at].contains(REF_MARK)) {
+                            out[at].push_str(&o);
+                        }
+                    }
+                }
+            }
+            out
         })
         .collect();
-    rows.into_par_iter().zip(keep).filter(|(_, k)| *k).map(|(r, _)| r).collect()
+    drop_rows(rows);
+    kept.into_iter().flatten().collect()
 }
 
 /// An area's address rows (sorted, deduped), written to the addresses table.
@@ -1434,7 +1534,12 @@ fn merge_lines(lines: &[String]) -> Vec<String> {
                         best = i;
                     }
                 }
-                out.push(ps[best].row.to_string());
+                // (With the rest's ids and blocks: it stands for them, #1331.)
+                let mut row = ps[best].row.to_string();
+                if row.contains(REF_MARK) {
+                    c.iter().filter(|&&i| i != best).filter_map(|&i| stands_for(ps[i].row)).for_each(|o| row.push_str(&o));
+                }
+                out.push(row);
             }
         }
         out
@@ -2546,8 +2651,17 @@ fn encode_row(out: &mut String, table: &str, head: &str, r: &str, kinds: &Kinds)
         }
     }
     if let Some(ids) = ids.filter(|_| table == "names") {
-        for s in ["\t", &ids[..1], "\t", &ids[1..]] {
+        // (Its tag, its id, and where its blocks are: none but under its whole name, #1331.)
+        let (osm, at) = ids[1..].split_once(REF_MARK).unwrap_or((&ids[1..], ""));
+        // (Those it stands for in order, not as its tiles were read.)
+        let mut each: Vec<&str> = at.split(';').collect();
+        each[1..].sort_unstable();
+        let at = each.join(";");
+        for s in ["\t", &ids[..1], "\t", osm, "\t", &at] {
             out.push_str(s);
+        }
+        if !at.is_empty() {
+            words_of(r, osm, &each);
         }
     }
     key
@@ -2999,6 +3113,14 @@ pub fn run(src: &str, out: &str) {
         }
         _ => fail(&format!("{src}: no tiles")),
     };
+    // What packs these are (#1331): their tiles and the tiles' bytes, a reader's to match (sql-rs
+    // tiles.rs packs: index.json's tiles count and pieces bytes). Not their parts: where a block
+    // is counts across them.
+    let packs = format!("{}/{}", tiles.len(), tiles.iter().map(|t| t.head + t.way_names + t.chunks.iter().sum::<u64>() + t.big).sum::<u64>());
+    // (The word index's features, on disk till the end, by where their blocks are.)
+    let end = tiles.iter().map(|t| t.offset + t.head + t.way_names + t.chunks.iter().sum::<u64>() + t.big + 1).max().unwrap_or(1);
+    let _ = std::fs::create_dir_all(out);
+    let _ = WORDS.set(crate::words::Spill::new(out, end).unwrap_or_else(|e| fail(&format!("names: {out}/words.tmp: {e}"))));
     // (A part opened for each read: the planet's pack has thousands, past the open files allowed.)
     // (A read may span parts: a tile too big for one is cut across several, #534.)
     let pack = crate::packparts::PackParts { list: parts.iter().map(|(f, s)| (format!("{src}/{f}"), *s)).collect() };
@@ -3006,26 +3128,34 @@ pub fn run(src: &str, out: &str) {
     // A tile's records, of every chunk (poi's in pieces: each apart), those with a name or a
     // house number (none other is read for anything).
     // (want: whether a chunk's worth decoding, from its bytes.)
-    let decode_tile = |k: usize, want: &dyn Fn(&[u8]) -> bool, keep: &dyn Fn(&[String], &[(u32, tiledec::Val)]) -> bool| -> Vec<Tile> {
+    // (With each, where its block is (#1331): its start in the pack, its length, and its place
+    // among its tile's blocks as the edits table counts them, sql-rs tiles.rs src_of.)
+    let decode_at = |k: usize, want: &dyn Fn(&[u8]) -> bool, keep: &dyn Fn(&[String], &[(u32, tiledec::Val)]) -> bool| -> Vec<(Tile, String)> {
         let t = &tiles[k];
         let mut at = t.offset + t.head + t.way_names;
-        let mut out = Vec::new();
+        let (mut out, mut nth) = (Vec::new(), 0u64);
         for (i, &n) in t.chunks.iter().enumerate() {
             // (poi's pieces, another theme's blocks (#724): each packed on its own.)
             let sizes = if i == 0 { t.pieces.clone().unwrap_or_else(|| vec![n]) } else { t.blocks.get(i).filter(|b| !b.is_empty()).cloned().unwrap_or_else(|| vec![n]) };
             for m in sizes {
                 let start = at;
                 at += m;
+                let counted = if i == 0 { t.pieces.is_some() } else { m > 0 };
+                let src = if counted && m > 0 { 1 + ((k as u64) << 20 | nth) } else { 0 };
+                nth += counted as u64;
                 if m == 0 {
                     continue;
                 }
                 let raw = crate::pack::unpack(&read(start, m));
                 if want(&raw) {
-                    out.push(tiledec::decode(&raw, keep));
+                    out.push((tiledec::decode(&raw, keep), format!("{}.{}.{}", base36(start as usize), base36(m as usize), base36(src as usize))));
                 }
             }
         }
         out
+    };
+    let decode_tile = |k: usize, want: &dyn Fn(&[u8]) -> bool, keep: &dyn Fn(&[String], &[(u32, tiledec::Val)]) -> bool| -> Vec<Tile> {
+        decode_at(k, want, keep).into_iter().map(|t| t.0).collect()
     };
 
     let boxes: Option<Vec<[f64; 4]>> = std::env::var("BBOX").ok().filter(|v| !v.is_empty()).map(|v| {
@@ -3328,7 +3458,8 @@ pub fn run(src: &str, out: &str) {
                 s.spawn(|_| loop {
                     let j = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
                     let Some(&i) = by_size.get(j) else { break };
-                    let mut r = rows_of(&decode_tile(area.tiles[i], &|_| true, &keep_rec));
+                    let (chunks, at): (Vec<Tile>, Vec<String>) = decode_at(area.tiles[i], &|_| true, &keep_rec).into_iter().unzip();
+                    let mut r = rows_of(&chunks, &at);
                     if multi {
                         r.names.retain(|x| row_in(&area.bx, x, 8));
                         r.addrs.retain(|x| row_in(&area.bx, x, 6));
@@ -3382,7 +3513,11 @@ pub fn run(src: &str, out: &str) {
         sort16(&mut lines);
         names.par_extend(merge_lines(&lines).into_par_iter().flat_map_iter(|r| {
             let t = r.find('\t').unwrap();
-            r[..t].split(KEYS).map(|k| keyed(k, &r[t + 1..])).collect::<Vec<_>>()
+            // (Where its blocks are under its whole name alone, and not an alias's: unref.)
+            let mut fs = r[t + 1..].split('\t');
+            let (primary, also) = (fs.next().unwrap_or(""), fs.next().unwrap_or(""));
+            let refs = has_refs(primary, also);
+            r[..t].split(KEYS).enumerate().map(|(i, k)| keyed(k, if i == 0 && refs { &r[t + 1..] } else { unref(&r[t + 1..]) })).collect::<Vec<_>>()
         }));
         drop_rows(lines);
         step("lines merged", &mut ts);
@@ -3466,10 +3601,15 @@ pub fn run(src: &str, out: &str) {
         table
     };
     // (cells: its rows' points are cells of the map data's grid, #805; before, 1e-5°.)
-    let mut j = format!("{{\"format\":\"names-10\",\"block\":{BLOCK},\"cells\":true,\"source\":");
+    let mut j = format!("{{\"format\":\"names-11\",\"block\":{BLOCK},\"cells\":true,\"source\":");
     j.push_str(&serde_json::to_string(if index["source"].is_null() { &serde_json::Value::Null } else { &index["source"] }).unwrap());
     j.push_str(",\"sidecar\":");
     json::string(&mut j, &format);
+    // (The packs its rows' blocks are in, #1331: a reader takes them as where those are only from
+    // these. Their tiles, their bytes, their parts: another packing's, not all the same.)
+    j.push_str(",\"packs\":");
+    json::string(&mut j, &packs);
+    j.push_str(",\"marks\":true");
     j.push_str(",\"kinds\":");
     j.push_str(&serde_json::to_string(&kinds.list).unwrap());
     // (Its address rows with ids, #777: addrids.)
@@ -3514,6 +3654,11 @@ pub fn run(src: &str, out: &str) {
     }
     j.push_str("}}");
     std::fs::write(format!("{out}/index.json"), j).unwrap_or_else(|e| fail(&format!("names: {out}/index.json: {e}")));
+    // (The word index, #1331.)
+    ALIAS_WORDS.lock().unwrap().clear();
+    if let Some(spill) = WORDS.get() {
+        eprintln!("{}", spill.finish().unwrap_or_else(|e| fail(&format!("names: {out}/words: {e}"))));
+    }
     if let Some((n, why)) = by_spaces_alone() {
         // (stderr: furfle cut shows only that of its steps.)
         eprintln!("names: {} CJK names found, and no node to find their words ({why}): the name index will be inaccurate for these entries", thousands(n));

@@ -6,7 +6,6 @@ use crate::{host, Res, Sql};
 /// Each table, what it's of, and what a query of it needs.
 const TABLES: &[(&str, &str, &str)] = &[
     ("pois", "every feature: cafes, roads, parks, borders", "best with a tag and a place"),
-    ("names", "features by name", "needs a name or an alias"),
     ("addresses", "house numbers", "needs a place"),
     ("crossings", "where two streets meet", "needs a street: a or b"),
     ("nearest", "the features with a tag nearest a point", "nearest('amenity=cafe', geom, how many, metres)"),
@@ -17,7 +16,6 @@ const COLUMNS: &[(&str, &str)] = &[
     ("osm", "its OSM id: n, w or r, and a number"),
     ("tags", "JSON: tags->>'amenity'"),
     ("popularity", "how well known it is: more is better known"),
-    ("size_m2", "its area; 0 for a point"),
     ("geom", "a point, in or on it (GeoJSON)"),
     ("shape", "all of it: a point, a line or an area (GeoJSON)"),
     ("members", "a relation's, as JSON: [{\"osm\": …, \"role\": …}, …]"),
@@ -26,8 +24,8 @@ const COLUMNS: &[(&str, &str)] = &[
     ("edited", "when it was last edited: to the second if within 30 days of the data, else the day; null if not known"),
     ("version", "its OSM version, as of that edit"),
     ("distance", "metres"),
-    ("alias", "any of its names"),
-    ("alias_key", "the tag that's from: name, alt_name, …"),
+    ("name", "name match 'tim hort*': every word, in any order, the last one's start"),
+    ("any_name", "all its names (alt_name, old_name, brand, …), by ';': any_name match 'yyz'"),
     ("kind", "what it is: amenity=cafe"),
     ("a", "a street"),
     ("b", "the other"),
@@ -61,7 +59,7 @@ fn schema(of: Option<&str>) -> Res<String> {
     let sql = Sql::open(std::sync::Arc::new(Nowhere))?;
     let mut out = String::new();
     for t in TABLES.iter().filter(|t| of.is_none_or(|o| o == t.0)) {
-        let cols = sql.query(&format!("select name, type from pragma_table_xinfo('{}') where hidden = 0 or name = 'shared_nodes'", t.0), &[])?.rows;
+        let cols = sql.query(&format!("select name, type from pragma_table_xinfo('{}') where hidden = 0 or name in ('shared_nodes', 'any_name')", t.0), &[])?.rows;
         let cols: Vec<[String; 2]> = cols.into_iter().map(|r| [0, 1].map(|i| match &r[i] { rusqlite::types::Value::Text(s) => s.clone(), _ => String::new() })).collect();
         let what = |c: &str| COLUMNS.iter().find(|x| x.0 == c).map_or("", |x| x.1);
         let rows: Vec<[&str; 3]> = cols.iter().map(|c| [&*c[0], &*c[1], what(&c[0])]).collect();
@@ -75,7 +73,7 @@ pub fn help() -> String {
 Examples:
   \"select osm, name from pois where tags->>'amenity' = 'cafe' and within(geom, 'Kitchener')\"
   \"select tags->>'cuisine', count(*) from pois where within(geom, 'Toronto') group by 1 order by 2 desc\"
-  \"select * from names where name = 'Victoria Park'\"
+  \"select osm, name, lon, lat from pois where name match 'victoria park'\"
 ", tables())
 }
 /// What a command says (.tables). None: it's not one.

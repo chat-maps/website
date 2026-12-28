@@ -9,12 +9,21 @@ use serde::Deserialize;
 use std::ffi::{c_int, CStr};
 
 /// Of index.json: where the data's from, and what it was built by.
-#[derive(Deserialize, Default)]
+#[derive(Deserialize, Default, PartialEq, Debug)]
 pub struct Source {
+    /// (The GOB's: a pois build and the name index made of the same one have the same, #1331.)
+    #[serde(default)]
+    guid: Option<String>,
     #[serde(default)]
     timestamp: Option<String>,
     #[serde(default)]
     revision: Option<i64>,
+}
+impl Source {
+    /// Whether two builds are of the same data: both say where they're from, alike.
+    pub fn same(&self, o: &Source) -> bool {
+        self.guid.is_some() && self.revision.is_some() && self == o
+    }
 }
 #[derive(Deserialize, Default)]
 pub struct Built {

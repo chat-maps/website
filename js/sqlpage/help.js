@@ -11,25 +11,6 @@ import { linkHashOf } from "./params.js";
 // Each table: its columns, [name, what it is, whether it decides what's read], and what a
 // query on it needs. (test/sqlhelp.test.mjs: the same columns as tables.js, and pushed ones.)
 export const TABLES = {
-  names: {
-    blurb: "Anything with a name: shops, parks, schools, streets, places.",
-    needs: "<b>Needs a name.</b> Must filter on <code>name</code> or <code>alias</code>. e.g. <code>name = 'Tim Hortons'</code> or <code>alias like 'tim hort%'</code>. <code>like</code> on <code>name</code> and <code>alias</code> ignores case and accents: <code>name like 'rhone'</code> finds Rhône. <code>=</code> matches exactly.",
-    cols: [
-      ["name", "Its <code>name</code>, else its <code>brand</code>, else the first of its other names (see <code>alias</code>).", "read"],
-      ["alias", "Any of its names: its <code>name</code>, <code>alt_name</code>, <code>loc_name</code>, <code>short_name</code>, <code>official_name</code>, <code>old_name</code> or <code>brand</code>, each of a <code>;</code>-separated list. A thing has a row for each of its names; <code>name</code> searches only the main one.", "read"],
-      ["alias_key", "Which key the alias comes from: <code>name</code>, <code>alt_name</code>, <code>loc_name</code>, <code>short_name</code>, <code>official_name</code>, <code>old_name</code> or <code>brand</code>."],
-      ["osm", "Its OpenStreetMap id: n, w or r and a number, like r2062153."],
-      ["kind", "What it is: <code>amenity=cafe</code>, <code>highway=residential</code>… When a thing has multiple kinds, only one is shown. You can join against <code>pois</code> to compute its full set of tags."],
-      ["addr", "Its <code>addr:housenumber</code> and <code>addr:street</code>, as <code>35 King Street</code>, where it has both."],
-      ["town", "The city, town, village or hamlet it's in, or nearest to, computed by finding the administrative boundary that contains its lat/lon."],
-      ["region", "Its town's region (OSM <code>admin_level</code> 4), in English where OSM has it."],
-      ["country", "Its town's country (OSM <code>admin_level</code> 2), in English where OSM has it."],
-      ["popularity", "How well known it is based on <a href=\"https://qrank.wmcloud.org/\" target=\"_blank\" rel=\"noopener\">QRank</a>. Bigger numbers are more popular."],
-      ["size_m2", "Its area in square metres, roughly. 0 for a point or a line."],
-      ["lon, lat, geom", "Its point for nodes, or a point in/on the shape for ways/relations. <code>geom</code> is the same point as GeoJSON", "box"],
-    ],
-    examples: ["a name", "Canadian Tire in Ontario, by kind", "Kitchener's Tim Hortons, the slow way", "Kitchener's Tim Hortons, the quick way", "any five Tim Hortons", "public libraries in the Region of Waterloo", "the best-known Waterloos"],
-  },
   addresses: {
     blurb: "Every house number, with its street and city.",
     needs: "<b>Needs a house number or a box.</b> <code>number = '35'</code>, or <code>within(geom, …)</code> or <code>lon</code>/<code>lat</code> ranges.",
@@ -71,9 +52,10 @@ export const TABLES = {
     //   complete when the box's tiles fit the read limit, #791; else the index's, and
     //   partial.) Fix planned: the build counts, per key, the records outside the copy;
     //   if there are any, the page asks for a box or a kind rather than answering in part.
-    needs: "<b>Best with a tag and a box.</b> <code>tags ->> 'amenity' = 'cafe'</code> (or <code>in ('cafe', 'bar')</code>, or <code>is not null</code> for any value), and <code>within(geom, …)</code> or <code>lon</code>/<code>lat</code> ranges.<br>Can be used without a tag, will read every feature in the box limited only by the <a href=\"#\" data-go=\"budget\">read limit</a>.<br>Can be used without a box when a tag is present.<br><code>has_tag(tags, 'amenity=cafe')</code> and <code>has_tag(tags, 'amenity')</code> work the same way, and are always read by their tag, however the rest of the query is written.",
+    needs: "<b>Best with a tag and a box.</b> <code>tags ->> 'amenity' = 'cafe'</code> (or <code>in ('cafe', 'bar')</code>, or <code>is not null</code> for any value), and <code>within(geom, …)</code> or <code>lon</code>/<code>lat</code> ranges.<br>Can be used without a tag, will read every feature in the box limited only by the <a href=\"#\" data-go=\"budget\">read limit</a>.<br>Can be used without a box when a tag or a name is present.<br><code>has_tag(tags, 'amenity=cafe')</code> and <code>has_tag(tags, 'amenity')</code> work the same way, and are always read by their tag, however the rest of the query is written.",
     cols: [
-      ["name", "Its <code>name</code> tag, if any."],
+      ["name", "Its <code>name</code> tag, if any. <code>name = 'Tim Hortons'</code>, <code>name like 'tim hort%'</code> and <code>name match 'tim hortons'</code> limit network data. <code>match</code> finds every word, in any order, ignoring case and accents. A last word ending in <code>*</code> matches its start: <code>name match 'tim hort*'</code>.", "read"],
+      ["any_name", "All its names, <code>;</code>-separated: its <code>name</code>, <code>alt_name</code>, <code>loc_name</code>, <code>short_name</code>, <code>official_name</code>, <code>old_name</code> and <code>brand</code>, and an airport's <code>iata</code>, <code>icao</code> and <code>faa</code>. <code>any_name match 'yyz'</code> finds Toronto Pearson. Each of those tags is a column too (<code>alt_name</code>, <code>brand</code>, …). Not in <code>select *</code>.", "read"],
       ["osm", "Its OSM id, <code>w45</code>: links to openstreetmap.org, and <code>within()</code> takes it.", "read"],
       ["tags", "All its tags, as JSON. <code>tags ->> 'brand' = 'Tim Hortons'</code> (or <a href=\"#\" data-go=\"functions\"><code>has_tag(tags, 'brand=Tim Hortons')</code></a>) limits network data. For a quick summary of what a feature is, use <a href=\"#\" data-go=\"functions\"><code>osm_summary(tags)</code></a>: <code>amenity=cafe</code>, <code>highway=residential</code>…", "has_tag"],
       ["popularity", "How well known it is based on <a href=\"https://qrank.wmcloud.org/\" target=\"_blank\" rel=\"noopener\">QRank</a>. Bigger numbers are more popular."],
@@ -85,15 +67,15 @@ export const TABLES = {
       ["edited", "When it was last edited: <code>2026-12-26T04:22:18Z</code> if within 30 days of the data, else the day, <code>2022-04-17</code>. Null if not known."],
       ["version", "Its OSM version as of that edit."],
     ],
-    examples: ["Waterloo's biggest parks", "ski runs in The Blue Mountains, by ski area and difficulty", "Waterloo's longest streets", "Paris cafés with outdoor seating", "dead ends in Waterloo", "where roads cross railways in Kitchener"],
+    examples: ["Waterloo's biggest parks", "ski runs in The Blue Mountains, by ski area and difficulty", "Waterloo's longest streets", "Paris cafés with outdoor seating", "dead ends in Waterloo", "where roads cross railways in Kitchener", "a name", "Canadian Tire in Ontario, by kind", "Kitchener's Tim Hortons, the slow way", "Kitchener's Tim Hortons, the quick way", "any five Tim Hortons", "public libraries in the Region of Waterloo", "the best-known Waterloos"],
   },
 };
 
 // The tables in two groups: those looked up by a name (or a number) in the name index, and
 // those read from the map's data by a tag in a place. (The sidebar's sections, and Start here's.)
-const GROUP = { names: "By name…", addresses: "By name…", crossings: "By name…", pois: "By tag/place…" };
-const CARD = { names: "places by name", addresses: "house numbers", crossings: "street intersections", pois: "map features" };
-const NEEDS = { names: "needs a name", addresses: "needs a box", crossings: "needs at least one street", pois: "best with a tag and a box" };
+const GROUP = { addresses: "By name…", crossings: "By name…", pois: "By tag/place…" };
+const CARD = { addresses: "house numbers", crossings: "street intersections", pois: "map features" };
+const NEEDS = { addresses: "needs a box", crossings: "needs at least one street", pois: "best with a tag or a name, and a box" };
 const TAG = { read: ["k", "limits network data"], box: ["k", "limits network data"], has_tag: ["k", "limits network data"] };
 
 // The table meta's page: not one of TABLES, as there's nothing to look for in it. [column,
@@ -192,7 +174,7 @@ export function readSpans(sql) {
   const tableOf = (q) => (q ? tables.get(q) : named.size === 1 ? [...named][0] : undefined);
   const spans = [];
   const lit = String.raw`(?:'(?:[^']|'')*'|[:@$]\w+)`;
-  const cond = new RegExp(String.raw`\b(?:(\w+)\.)?(\w+)\s*(?:=|like|in)\s*(?:${lit}|\((?:\s*${lit}\s*,?)+\))`, "gi");
+  const cond = new RegExp(String.raw`\b(?:(\w+)\.)?(\w+)\s*(?:=|like|in|match)\s*(?:${lit}|\((?:\s*${lit}\s*,?)+\))`, "gi");
   for (const m of code.matchAll(cond)) if (PUSHED[tableOf(m[1])]?.includes(m[2].toLowerCase())) spans.push([m.index, m.index + m[0].length]);
   // (A tag test, pois': tags ->> 'k', bracketed or as json_extract, = a
   // value or :param, in a list, or is not null: what the read's by, tageq.js.)

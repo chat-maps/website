@@ -102,12 +102,16 @@ struct Coarse {
 #[derive(Deserialize)]
 struct Tiles {
     pieces: Pieces,
+    #[serde(default)]
+    count: Option<u64>,
 }
 #[derive(Deserialize)]
 struct Pieces {
     file: String,
     zoom: u32,
     list: Vec<Vec<u64>>,
+    #[serde(default)]
+    bytes: Option<u64>,
 }
 #[derive(Deserialize)]
 struct Kinds {
@@ -341,7 +345,7 @@ impl Row {
         self.tile.get(r, "name").map_or_else(|| format!("{}{}", ["n", "w", "r"][r.t as usize % 3], r.id), |n| n.into_owned())
     }
     /// Whether its own box meets `b`, and its point is in `p`.
-    fn in_box(&self, b: &[f64; 4], p: &[f64; 4]) -> bool {
+    pub fn in_box(&self, b: &[f64; 4], p: &[f64; 4]) -> bool {
         let (x, y) = (self.x as f64 / 1e7, self.y as f64 / 1e7);
         x >= p[0] && x <= p[2] && y >= p[1] && y <= p[3] && (*b == ANYWHERE || box_of(self.rec()).is_none_or(|r| meets(&r, b)))
     }
@@ -457,6 +461,8 @@ pub struct Data {
     outlines: Vec<u64>,
     coarse: Option<f64>,
     source: meta::Source,
+    /// What its packs are (#1331): goblin-rs names packs_of, a name index's of the same packs.
+    pub packs: String,
     built: meta::Built,
     pub edits: lastedit::Edits,
 }
@@ -528,7 +534,9 @@ impl Data {
         let (kinds, tag_parts, kmeta) = i.kinds.map_or((None, None, None), |k| (k.root, k.tags, k.meta));
         // (A region's cut from before #1263 has none, though its index.json may have the build's meta.)
         let edits = if i.region.as_ref().is_some_and(|r| !r.edits) { lastedit::Edits::new(None, None) } else { lastedit::Edits::new(i.meta, kmeta) };
-        Ok(Data { host, placed: i.format != "goblin-14", format: i.format, dicts: Dicts::default(), zoom, file: i.tiles.pieces.file, pieces, starts, kinds, columns: i.columns.and_then(|c| c.columns()), in_hand: Default::default(), said: Default::default(), ahead: Default::default(), runs: Default::default(), needs: Default::default(), huge: Default::default(), seen: Default::default(), taken: AtomicU64::new(0), tags: tag_parts, tags_root: Once::default(), region: i.region, themes: i.themes, kind_keys: i.kind_keys, root: Once::default(), lists: Default::default(), asked: Default::default(), ids: [i.nodes, i.ways, i.relations], all: Once::default(), looked: AtomicU64::new(0), whole: Once::default(), outlines: i.outlines, coarse: i.coarse.map(|c| c.metres), source: i.source, built: i.built.unwrap_or_default(), edits })
+        let n = |v: Option<u64>| v.map_or_else(|| "?".to_string(), |n| n.to_string());
+        let packs = format!("{}/{}", n(i.tiles.count), n(i.tiles.pieces.bytes));
+        Ok(Data { packs, host, placed: i.format != "goblin-14", format: i.format, dicts: Dicts::default(), zoom, file: i.tiles.pieces.file, pieces, starts, kinds, columns: i.columns.and_then(|c| c.columns()), in_hand: Default::default(), said: Default::default(), ahead: Default::default(), runs: Default::default(), needs: Default::default(), huge: Default::default(), seen: Default::default(), taken: AtomicU64::new(0), tags: tag_parts, tags_root: Once::default(), region: i.region, themes: i.themes, kind_keys: i.kind_keys, root: Once::default(), lists: Default::default(), asked: Default::default(), ids: [i.nodes, i.ways, i.relations], all: Once::default(), looked: AtomicU64::new(0), whole: Once::default(), outlines: i.outlines, coarse: i.coarse.map(|c| c.metres), source: i.source, built: i.built.unwrap_or_default(), edits })
     }
     /// What its index says of the data: its source, its build, and a region's cut's own, with its box.
     pub fn about(&self) -> (&meta::Source, &meta::Built, Option<&meta::Cut>, Option<[f64; 4]>) {
@@ -783,6 +791,97 @@ impl Data {
         let mut had = self.in_hand.lock().unwrap();
         blocks.iter().for_each(|b| had.keep(b.clone(), true));
         Ok(blocks)
+    }
+    /// The features of these blocks, read where the name index says they are (#1331): each
+    /// block once, and in it, each feature by its id. (One whose shape may be read apart, by its
+    /// id: what its tile says of that is by_id's to read.)
+    pub fn by_refs(&self, refs: &[crate::named::Ref]) -> Res<Vec<Row>> {
+        let mut blocks: Vec<(u64, u64)> = refs.iter().map(|r| (r.2[0], r.2[1])).collect();
+        blocks.sort_unstable();
+        blocks.dedup();
+        let raws = self.unpacked(&blocks)?;
+        let at: HashMap<(u64, u64), usize> = blocks.iter().enumerate().map(|(i, b)| (*b, i)).collect();
+        let mut out = Vec::with_capacity(refs.len());
+        for &(t, id, b) in refs {
+            let mut one = tiledec::one(&raws[at[&(b[0], b[1])]], t, id);
+            one.src = b[2];
+            if one.recs.is_empty() {
+                continue;
+            }
+            if may_be_huge(&one) {
+                out.extend(self.by_id(t, id)?);
+                continue;
+            }
+            out.extend(Row::of(&Arc::new(one), 0, &Arc::default()).filter(|r| r.fits(&self.had_of(ANYWHERE), &ANYWHERE)));
+        }
+        Ok(out)
+    }
+    /// Where in the packs the tiles a box's read of `area` would read are: each tile's bytes,
+    /// in order (#1331: name match's blocks, of those only). None: too many of the tiles' list
+    /// to read for it.
+    pub fn tiles_bytes(&self, area: &Area, most: usize) -> Res<Option<Vec<(u64, u64)>>> {
+        if self.pieces_in(area) > most {
+            return Ok(None);
+        }
+        let mut out: Vec<(u64, u64)> = self.tiles(area)?.iter().map(|t| (t.offset, t.offset + t.head + t.way_names + t.parts.iter().flatten().map(|p| p.n).sum::<u64>() + t.big)).collect();
+        out.sort_unstable();
+        Ok(Some(out))
+    }
+    /// The rows of these blocks' features whose name `named` says (#1331's name match): a
+    /// block's whole, its others read past.
+    /// (keys: the tags whose values named tests, any of them.)
+    pub fn by_named_blocks(&self, blocks: &[[u64; 3]], keys: &[&str], named: &(dyn Fn(&str) -> bool + Sync)) -> Res<Vec<Row>> {
+        let parts: Vec<(u64, u64)> = blocks.iter().map(|b| (b[0], b[1])).collect();
+        let raws = self.unpacked(&parts)?;
+        let mut out = Vec::new();
+        for (raw, b) in raws.iter().zip(blocks) {
+            let keep = |strs: &[String], tags: &[(u32, tiledec::Val)]| {
+                tags.iter().any(|(k, v)| strs.get(*k as usize).is_some_and(|k| keys.contains(&k.as_str())) && matches!(v, tiledec::Val::S(i) if strs.get(*i as usize).is_some_and(|s| named(s))))
+            };
+            let mut tile = tiledec::decode(raw, &keep);
+            tile.src = b[2];
+            let tile = Arc::new(tile);
+            // (A block's huge shapes, said in it (goblin-15); else, those measured, by id below.)
+            let bigs = if self.placed { Arc::new(self.bigs_in(raw)?) } else { Arc::default() };
+            for (i, r) in tile.recs.iter().enumerate() {
+                // (A piece of a line, or one measured: whole, by its id.)
+                let measured = ["@size", "@length"].iter().any(|k| tile.get(r, k).is_some());
+                let shaped = matches!(r.g, Some(tiledec::Geom::Line(tiledec::LINESTRING, _) | tiledec::Geom::Lines(..) | tiledec::Geom::Polygons(_)));
+                if r.t > 0 && (measured || !shaped) {
+                    out.extend(self.by_id(r.t, r.id)?);
+                    continue;
+                }
+                out.extend(Row::of(&tile, i, &bigs).filter(|r| r.fits(&self.had_of(ANYWHERE), &ANYWHERE)));
+            }
+        }
+        Ok(out)
+    }
+    /// About what reading these parts of the packs would cost, as a box's read is weighed.
+    pub fn read_cost(&self, parts: &[(u64, u64)]) -> u64 {
+        self.cost(TILES, parts)
+    }
+    /// About what a box's read of features with these tags would cost: of its tiles, if it's a
+    /// few (else none's known: the most).
+    /// The same, of up to `most` tiles (#1331: name match's choice, against what reaches a place).
+    pub fn box_cost_of(&self, tags: &[Tag], area: &Area, most: usize) -> Res<u64> {
+        if self.pieces_in(area) > PIECES_MOST * 4 {
+            return Ok(u64::MAX);
+        }
+        let tiles = self.tiles(area)?;
+        if tiles.len() > most {
+            return Ok(u64::MAX);
+        }
+        Ok(self.cost(TILES, &self.parts_wanted(&tiles, &[tags], area)?.remove(0).concat()))
+    }
+    pub fn box_cost(&self, tags: &[Tag], area: &Area) -> Res<u64> {
+        if self.pieces_in(area) > PIECES_MOST {
+            return Ok(u64::MAX);
+        }
+        let tiles = self.tiles(area)?;
+        if tiles.len() > TILES_MOST {
+            return Ok(u64::MAX);
+        }
+        Ok(self.cost(TILES, &self.parts_wanted(&tiles, &[tags], area)?.remove(0).concat()))
     }
     /// Whether by_id has only to look in what's in hand.
     pub fn at_hand(&self, t: u8, id: i64) -> bool {

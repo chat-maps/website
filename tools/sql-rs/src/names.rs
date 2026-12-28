@@ -101,15 +101,17 @@ pub const FLAGS: usize = 5;
 pub const AREA: usize = 6;
 pub const TAGGED: usize = 7;
 pub const OSM: usize = 8;
-const X: usize = 9;
-const Y: usize = 10;
-const NUMBERS: usize = 11;
-const NOT: usize = 12;
-const KINDS: usize = 13;
+/// Where its blocks are in the map's packs (names-11, #1331): under a name's whole name alone.
+pub const REFS: usize = 9;
+const X: usize = 10;
+const Y: usize = 11;
+const NUMBERS: usize = 12;
+const NOT: usize = 13;
+const KINDS: usize = 14;
 /// Each field of a row's line after its key, in order (names.js NAME_FIELDS and the rest).
 fn fields(t: Table) -> &'static [usize] {
     match t {
-        Names => &[NAME, ALSO, KIND, FLAGS, AREA, ADDR, NOT, X, Y, TOWN, TAGGED, OSM],
+        Names => &[NAME, ALSO, KIND, FLAGS, AREA, ADDR, NOT, X, Y, TOWN, TAGGED, OSM, REFS],
         AddrAll | AddrCell => &[NAME, ALSO, ADDR, OSM, KIND, X, Y, TOWN],
         AddrSt => &[ALSO, TOWN, NUMBERS],
         Addresses => &[ALSO, ADDR, KINDS, TOWN, NUMBERS],
@@ -122,7 +124,7 @@ type Span = (u32, u32);
 #[derive(Clone, Copy, Default)]
 pub struct Row {
     key: Span,
-    f: [Span; 9],
+    f: [Span; 10],
     /// 1e-7 degrees.
     pub x: i32,
     pub y: i32,
@@ -176,7 +178,7 @@ impl Chunk {
             more.push_str(each.next().unwrap_or(""));
             prev = (k0, more.len());
             pos += more.len() - k0 - keep + 1;
-            let mut all = [(0u32, 0u32); 14];
+            let mut all = [(0u32, 0u32); 15];
             for (&f, v) in fields(t).iter().zip(each) {
                 all[f] = (pos as u32, (pos + v.len()) as u32);
                 pos += v.len() + 1;
@@ -210,7 +212,7 @@ impl Chunk {
             }
             let (cx, cy) = if cell.is_empty() { (0, 0) } else { corner(cell).ok_or_else(bad)? };
             let mut row = Row { key: ((base + prev.0) as u32, (base + prev.1) as u32), ..Default::default() };
-            row.f.copy_from_slice(&all[..9]);
+            row.f.copy_from_slice(&all[..10]);
             if matches!(t, Addresses | AddrSt) {
                 let mut p = numbers.0;
                 // (Its kinds, \x01 between: one for all its numbers, or each one's.)
@@ -340,6 +342,12 @@ pub struct Names {
     lists: Mutex<HashMap<(Table, u64), Arc<Vec<Entry>>>>,
     chunks: Mutex<Kept>,
     towns: Mutex<HashMap<String, Arc<[String; 3]>>>,
+    /// The GOB it's of: pois' too, if they're a pair (#1331).
+    pub source: crate::meta::Source,
+    /// The packs its rows' blocks are in (names-11, #1331): goblin-rs names packs_of.
+    pub packs: Option<String>,
+    /// Whether its rows' blocks say if each feature's name tag is its row's name (#1331).
+    pub marks: bool,
 }
 impl Names {
     pub fn open(host: Arc<dyn Host>) -> Res<Names> {
@@ -357,6 +365,12 @@ impl Names {
             #[serde(default)]
             areas: Vec<IndexArea>,
             tables: HashMap<String, IndexTable>,
+            #[serde(default)]
+            source: crate::meta::Source,
+            #[serde(default)]
+            packs: Option<String>,
+            #[serde(default)]
+            marks: bool,
         }
         #[derive(serde::Deserialize)]
         struct IndexArea {
@@ -383,8 +397,8 @@ impl Names {
         }
         let f: Format = serde_json::from_slice(&b).map_err(|e| format!("the name index: {e}"))?;
         let steps = match &f.format[..] {
-            "names-8" | "names-9" | "names-10" => 8.0,
-            f => return Err(format!("the name index: unknown format {f}: this reads names-8 to names-10")),
+            "names-8" | "names-9" | "names-10" | "names-11" => 8.0,
+            f => return Err(format!("the name index: unknown format {f}: this reads names-8 to names-11")),
         };
         let mut ix: Index = serde_json::from_slice(&b).map_err(|e| format!("the name index: {e}"))?;
         let old = !ix.cells || !ix.addrids || ix.addrkinds.is_empty() || ix.tables.get("names").is_none_or(|t| !t.ids) || !ix.tables.contains_key("towns") || ix.tables.get("cross").is_some_and(|t| !t.both);
@@ -401,7 +415,7 @@ impl Names {
         }
         let areas = if ix.areas.is_empty() { vec![Area { id: String::new(), bbox: [-180.0, -90.0, 180.0, 90.0] }] } else { ix.areas.into_iter().map(|a| Area { id: a.id, bbox: a.bbox }).collect() };
         let town_width = tables.get("towns").and_then(|t: &Listing| t.pages.first()).map_or(0, |p| p.key.len());
-        Ok(Names { host, tables, areas, kinds: ix.kinds, addr_kinds: ix.addrkinds, area_steps: steps, columns: f.format == "names-10", town_width, dicts: Dicts::default(), lists: Default::default(), chunks: Default::default(), towns: Default::default() })
+        Ok(Names { host, tables, areas, kinds: ix.kinds, addr_kinds: ix.addrkinds, area_steps: steps, columns: f.format == "names-10" || f.format == "names-11", town_width, dicts: Dicts::default(), lists: Default::default(), chunks: Default::default(), towns: Default::default(), source: ix.source, packs: ix.packs, marks: ix.marks })
     }
 
     pub fn has(&self, t: Table) -> bool {

@@ -96,6 +96,10 @@ pub struct Cut {
     dir: String,
     /// The ranges the cut has of each file: the rest of it is a hole, which reads as zeros.
     have: HashMap<String, Vec<(u64, u64)>>,
+    /// What a query has read of it, as the live site's would be asked for (#1331): ranges near
+    /// each other (live.rs GAP) as one request, and its bytes those between too.
+    read: std::sync::atomic::AtomicU64,
+    asked: std::sync::atomic::AtomicU64,
 }
 impl Cut {
     pub fn open(dir: &str) -> Res<Cut> {
@@ -106,14 +110,43 @@ impl Cut {
         let f = format!("{dir}/region.json");
         let b = std::fs::read(&f).map_err(|e| format!("{dir}: not a region's cut (region.json: {e})"))?;
         let r: Region = serde_json::from_slice(&b).map_err(|e| format!("{f}: {e}"))?;
-        Ok(Cut { dir: dir.into(), have: r.files })
+        Ok(Cut { dir: dir.into(), have: r.files, read: Default::default(), asked: Default::default() })
     }
 }
 impl Host for Cut {
     fn local(&self) -> bool {
         true
     }
+    fn begins(&self) {
+        self.read.store(0, Relaxed);
+        self.asked.store(0, Relaxed);
+    }
+    fn spent(&self) -> Option<Spent> {
+        Some(Spent { bytes: self.read.load(Relaxed), requests: self.asked.load(Relaxed), kept: 0, kept_reads: 0 })
+    }
     fn read_all(&self, want: &[Want]) -> Res<Vec<Vec<u8>>> {
+        {
+            const GAP: u64 = 32768;
+            let mut ranges: Vec<(&str, u64, u64)> = want.iter().map(|w| (w.file.as_str(), w.at, w.at + w.n.map_or(0, |n| n as u64))).collect();
+            ranges.sort_unstable();
+            let mut last: Option<(&str, u64, u64)> = None;
+            for r in ranges {
+                match &mut last {
+                    Some(l) if l.0 == r.0 && r.1 <= l.2 + GAP => l.2 = l.2.max(r.2),
+                    _ => {
+                        if let Some(l) = last.take() {
+                            self.read.fetch_add(l.2 - l.1, Relaxed);
+                            self.asked.fetch_add(1, Relaxed);
+                        }
+                        last = Some(r);
+                    }
+                }
+            }
+            if let Some(l) = last {
+                self.read.fetch_add(l.2 - l.1, Relaxed);
+                self.asked.fetch_add(1, Relaxed);
+            }
+        }
         let one = |w: &Want| self.one(&w.file, w.at, w.n);
         // (Little to read: sooner done than a thread's begun.)
         let bytes: usize = want.iter().map(|w| w.n.unwrap_or(ALONE / 8)).sum();

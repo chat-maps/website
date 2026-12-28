@@ -30,10 +30,10 @@ const LIT = "#f59e0b";
 // The benchmark's queries: one of each shape (see bench()).
 const BENCH = [
   ["one address", `select * from addresses where number = '327' and street like 'northlake%' and within(geom, 'Waterloo, Ontario')`],
-  ["Tim Hortons in Ontario, by kind", `select kind, count(*) from names where name like 'tim hortons%' and within(geom, 'Ontario') group by kind`],
+  ["Tim Hortons in Ontario, by kind", `select osm_summary(tags), count(*) from pois where name match 'tim hortons' and within(geom, 'Ontario') group by 1`],
   ["every address in Waterloo", `select count(*), avg(lon), avg(lat) from addresses where within(geom, 'Waterloo, Ontario')`],
-  ["a join: 35s near Kitchener's Tim Hortons", `select count(*) from names n, addresses a where n.name like 'tim hortons%' and within(n.geom, 'Kitchener') and a.number = '35' and within(a.geom, 'Kitchener') and abs(a.lon - n.lon) < 0.01 and abs(a.lat - n.lat) < 0.01`],
-  ["the first 5 Tim Hortons", `select name, lon, lat from names where name like 'tim hortons%' limit 5`],
+  ["a join: 35s near Kitchener's Tim Hortons", `select count(*) from pois n, addresses a where n.name match 'tim hortons' and within(n.geom, 'Kitchener') and a.number = '35' and within(a.geom, 'Kitchener') and abs(a.lon - n.lon) < 0.01 and abs(a.lat - n.lat) < 0.01`],
+  ["the first 5 Tim Hortons", `select name, lon, lat from pois where name match 'tim hortons' limit 5`],
 ];
 
 const named = (k, d) => (/^[a-z0-9-]+$/.test(new URLSearchParams(location.search).get(k) || "") ? new URLSearchParams(location.search).get(k) : d);
@@ -66,7 +66,7 @@ function helpButton(b, page) {
 for (const id of ["help", "guide"]) helpButton($(id));
 // The help's page for a query's error, and what to call it: the table's (its needs, its
 // columns), the budget's, the functions'; else none.
-const TABLE_NAMES = ["names", "addresses", "crossings", "pois"];
+const TABLE_NAMES = ["addresses", "crossings", "pois"];
 function helpFor(error, sql) {
   const table = new RegExp(String.raw`\bfrom\s+(${TABLE_NAMES.join("|")})\b`, "i").exec(sql)?.[1]?.toLowerCase();
   if (/^over budget/.test(error)) return ["budget", "The read budget"];
