@@ -14,6 +14,7 @@ import { outlinesOf } from "./outlines.js";
 import { tinyDots } from "./tiny.js";
 import { manyCorners, firstZoom, inDetail, sentDetail, moreDetail, shapeAt } from "../pages/detail.js";
 import { EXAMPLES, thumbOf } from "./examples.js";
+import { readLines } from "./reads.js";
 import { openHelp, elsewhere, HELP_URL } from "./help.js";
 import { osmUrl, webLink } from "./cells.js";
 import { tagLinks } from "../shared/taglinks.js";
@@ -526,7 +527,8 @@ function start() {
     const much = (x) => (x.rows !== undefined ? `${x.rows.toLocaleString()} row${x.rows === 1 ? "" : "s"}` : `${x.read < x.areas ? `${x.read} of ` : ""}${x.areas} ${x.unit || "area"}${x.areas === 1 ? "" : x.unit === "box" ? "es" : "s"}`);
     // Details: what each table read, a line each (where, and the place within() took), then the time's split.
     const read = (m.scans || []).map((x) => `${x.table} ${x.key}${x.via === "addrall" || x.via === "addrcell" || x.via === "addrst" ? ` (${x.via})` : ""}: ${much(x)}${x.places?.length ? `, in ${x.places.join(" and ")}` : ""}${x.crossing?.length ? `, crossing ${x.crossing.join(" and ")}` : ""}${x.times > 1 ? `, ${x.times.toLocaleString()} times` : ""}${x.held ? " (from memory)" : ""}`);
-    const lines = [...new Set(read), `${ms(m.ms)}: ${split(m.timing)}`];
+    // (And what its bytes went on, where huge shapes were some of them.)
+    const lines = [...new Set(read), ...readLines(m.shapes, m.reads.bytes, mbOf), `${ms(m.ms)}: ${split(m.timing)}`];
     // The status: one line (rows, time, bytes); the rest under Details.
     const all = [m.reads], sum = (of) => all.reduce((n, r) => n + of(r), 0);
     const head = () => `${m.error ? (/^over budget/.test(m.error) ? "Over budget" : "Error") : `${m.rows.length} row${m.rows.length === 1 ? "" : "s"}`} · ${(m.ms / 1000).toFixed(1)} s · ${readText({ bytes: sum((r) => r.bytes), cached: sum((r) => r.cached), open: { size: sum((r) => r.open.size) } })}`;

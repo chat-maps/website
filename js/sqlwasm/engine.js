@@ -66,6 +66,9 @@ export function openEngine(module, read, build = null) {
     } finally { x.free(p); }
   };
 
+  const jsonOf = (p) => {
+    try { return JSON.parse(dec.decode(heap().subarray(p + 4, p + 4 + new DataView(x.memory.buffer).getUint32(p, true)))); } finally { x.free(p); }
+  };
   return {
     /** A query's { columns, rows (arrays: a number, a BigInt past 2^53, a string, null, a
      *  Uint8Array) }. params: by name, without the colon. outlines: a huge shape that's only
@@ -75,10 +78,10 @@ export function openEngine(module, read, build = null) {
     /** The whole shapes of these ids, outlines in the last answer: rows of [id, GeoJSON]. */
     wholes: (ids) => run({ wholes: ids }),
     /** What the last query, answered or not, asked of each table: [{ table, key, places, crossing, rows, times }]. */
-    asked() {
-      const p = x.asked() >>> 0;
-      try { return JSON.parse(dec.decode(heap().subarray(p + 4, p + 4 + new DataView(x.memory.buffer).getUint32(p, true)))); } finally { x.free(p); }
-    },
+    asked: () => jsonOf(x.asked() >>> 0),
+    /** The huge shapes it asked for: { needed (their read failed), missed (read, and didn't match),
+     *  used }, each { n, bytes, top: the biggest's [name, bytes] }. */
+    shapes: () => jsonOf(x.shapes() >>> 0),
     /** Its memory now, bytes. */
     get memory() { return x.memory.buffer.byteLength; },
   };

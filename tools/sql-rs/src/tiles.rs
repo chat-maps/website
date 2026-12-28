@@ -326,6 +326,16 @@ impl Row {
     pub fn rec(&self) -> &Rec {
         &self.tile.recs[self.at]
     }
+    /// Its huge shape, or its outline: where, and its bytes.
+    pub fn huge_at(&self) -> Option<(u64, u64)> {
+        let h = self.huge.as_ref()?;
+        h.iter().find(|b| b.kind == b'g').or(h.iter().find(|b| b.kind == b'o')).map(|b| (b.at, b.len as u64))
+    }
+    /// Its name, else its OSM id.
+    pub fn called(&self) -> String {
+        let r = self.rec();
+        self.tile.get(r, "name").map_or_else(|| format!("{}{}", ["n", "w", "r"][r.t as usize % 3], r.id), |n| n.into_owned())
+    }
     /// Whether its own box meets `b`, and its point is in `p`.
     fn in_box(&self, b: &[f64; 4], p: &[f64; 4]) -> bool {
         let (x, y) = (self.x as f64 / 1e7, self.y as f64 / 1e7);
@@ -1369,14 +1379,19 @@ impl Data {
     /// The rows' huge shapes, all read now, together. (Each is unpacked as it's used. The lock's held
     /// as they're read, so that none is read twice; what's on rayon's threads waits for it, so
     /// nothing here may wait for them: #1194.)
-    pub fn bigs_ahead(&self, rows: &[Row]) -> Res<()> {
+    /// Those not had before: where they are, in order, whether or not the read of them failed.
+    pub fn bigs_ahead(&self, rows: &[Row]) -> (Vec<u64>, Res<()>) {
         let mut had = self.ahead.lock().unwrap();
-        let mut want: Vec<(u64, u64)> = rows.iter().filter_map(|r| r.huge.as_ref()).filter_map(|h| h.iter().find(|b| b.kind == b'g').or(h.iter().find(|b| b.kind == b'o'))).filter(|b| !had.contains_key(&b.at)).map(|b| (b.at, b.len as u64)).collect();
+        let mut want: Vec<(u64, u64)> = rows.iter().filter_map(Row::huge_at).filter(|b| !had.contains_key(&b.0)).collect();
         want.sort_unstable();
         want.dedup();
-        let got = self.packed_of("tiles", &self.starts, &want)?;
-        had.extend(want.iter().map(|w| w.0).zip(got.into_iter().map(Arc::new)));
-        Ok(())
+        let new: Vec<u64> = want.iter().map(|w| w.0).collect();
+        let got = self.packed_of("tiles", &self.starts, &want).map(|got| had.extend(new.iter().copied().zip(got.into_iter().map(Arc::new))));
+        (new, got)
+    }
+    /// Whether a huge shape was read ahead.
+    pub fn had_ahead(&self, at: u64) -> bool {
+        self.ahead.lock().unwrap().contains_key(&at)
     }
 }
 /// A huge shape's own tile, of one record: its shape.
