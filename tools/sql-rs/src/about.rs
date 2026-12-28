@@ -7,7 +7,7 @@ use crate::{host, Res, Sql};
 const TABLES: &[(&str, &str, &str)] = &[
     ("pois", "every feature: cafes, roads, parks, borders", "best with a tag and a place"),
     ("names", "features by name", "needs a name or an alias"),
-    ("addresses", "house numbers", "needs a number, or a place"),
+    ("addresses", "house numbers", "needs a place"),
     ("crossings", "where two streets meet", "needs a street: a or b"),
     ("nearest", "the features with a tag nearest a point", "nearest('amenity=cafe', geom, how many, metres)"),
     ("meta", "the data itself: how old it is, and its build", "one row"),

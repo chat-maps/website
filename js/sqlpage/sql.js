@@ -34,7 +34,6 @@ const BENCH = [
   ["every address in Waterloo", `select count(*), avg(lon), avg(lat) from addresses where within(geom, 'Waterloo, Ontario')`],
   ["a join: 35s near Kitchener's Tim Hortons", `select count(*) from names n, addresses a where n.name like 'tim hortons%' and within(n.geom, 'Kitchener') and a.number = '35' and within(a.geom, 'Kitchener') and abs(a.lon - n.lon) < 0.01 and abs(a.lat - n.lat) < 0.01`],
   ["the first 5 Tim Hortons", `select name, lon, lat from names where name like 'tim hortons%' limit 5`],
-  ["every address numbered 1, the planet over", `select count(*) from addresses where number = '1'`],
 ];
 
 const named = (k, d) => (/^[a-z0-9-]+$/.test(new URLSearchParams(location.search).get(k) || "") ? new URLSearchParams(location.search).get(k) : d);

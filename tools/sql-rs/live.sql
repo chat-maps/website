@@ -98,9 +98,9 @@ select name, osm from names where name like '%public library%' and within(geom, 
 
 select name, osm, country from names where name = '東京タワー' or name = 'Σταθμός Λαρίσης' or name like 'münchen haupt%'
 
-select * from addresses where number = '10' and street = 'Downing Street'
+select * from addresses where number = '10' and street = 'Downing Street' and within(geom, 'London')
 
-select number, street, city, osm, kind from addresses where number = '221B' and street like 'baker%'
+select number, street, city, osm, kind from addresses where number = '221B' and street like 'baker%' and within(geom, 'London')
 
 select number, street, osm from addresses where street = 'Queen Street West' and within(geom, 'Toronto')
 

@@ -1,7 +1,7 @@
 // The SQL page's examples, shown in its help (help.js PAGE_EXAMPLES). Each: its label, a
 // caption (what it shows; prose, not a comment in the SQL), what its result shows besides a
 // table (shows: "map" or "chart", a badge), its budget in MB where it reads more than sql.js's
-// BUDGET, its parameters' values, and over: true where it's meant to stop over its budget.
+// BUDGET, and its parameters' values.
 export const EXAMPLES = [
   {
     label: "Kitchener's parks, on the map",
@@ -45,11 +45,12 @@ where street = 'Northlake Drive' and within(geom, 'Waterloo, Ontario')
 order by cast(number as int)`,
   },
   {
-    label: "every 10 Downing Street in the world",
+    label: "every 10 King Street in Toronto",
     shows: "map",
     sql: `select number, street, city, lon, lat
 from addresses
-where number = '10' and street like 'downing street%'`,
+where number = '10' and street like 'king street%'
+  and within(geom, 'Toronto, Ontario')`,
   },
   {
     label: "a name",
@@ -102,13 +103,6 @@ where name like '%public library%' and within(geom, 'Region of Waterloo')`,
 from names
 where name = 'Waterloo'
 order by popularity desc limit 10`,
-  },
-  {
-    label: "every address numbered 1",
-    over: true,
-    sql: `select count(*) as n
-from addresses
-where number = '1'`,
   },
   {
     label: "Drawing the shape of Canada",
