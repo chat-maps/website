@@ -22,6 +22,10 @@ struct Index {
     /// an index without it).
     #[serde(default)]
     check: Vec<(u64, u64, usize)>,
+    /// Each file's parts' lengths ("post": words.post.0.bin, …), each at most PART_MAX: a server's
+    /// cache, missing a range, reads its file from the start (#339). None: each file whole.
+    #[serde(default)]
+    parts: std::collections::HashMap<String, Vec<u64>>,
 }
 /// A feature to check for a count (goblin-rs words.rs): its number, flags, type and id.
 type Check = (u32, u8, u8, i64);
@@ -152,7 +156,7 @@ impl Words {
             let had = self.dict.lock().unwrap();
             want.retain(|p| !had.contains_key(p));
         }
-        let got = self.host.read_all(&want.iter().map(|&p| Want { file: "names/words.dict.bin".into(), at: self.ix.dict[p].1, n: Some(self.ix.dict[p].2) }).collect::<Vec<_>>())?;
+        let got = self.reads("dict", &want.iter().map(|&p| (self.ix.dict[p].1, self.ix.dict[p].2)).collect::<Vec<_>>())?;
         let mut had = self.dict.lock().unwrap();
         for (p, b) in want.iter().zip(got) {
             had.insert(*p, Arc::new(String::from_utf8(Self::unzstd(&b)?).map_err(|e| e.to_string())?));
@@ -160,7 +164,40 @@ impl Words {
         Ok(())
     }
     fn read(&self, at: u64, n: usize) -> Res<Vec<u8>> {
-        self.host.read("names/words.post.bin", at, Some(n))
+        Ok(self.reads("post", &[(at, n)])?.remove(0))
+    }
+    /// Of a file ("post", "dict", "check", "blocks"), these ranges, as one read of its parts.
+    fn reads(&self, file: &str, ranges: &[(u64, usize)]) -> Res<Vec<Vec<u8>>> {
+        let Some(parts) = self.ix.parts.get(file) else {
+            return self.host.read_all(&ranges.iter().map(|&(at, n)| Want { file: format!("names/words.{file}.bin"), at, n: Some(n) }).collect::<Vec<_>>());
+        };
+        let mut starts = Vec::with_capacity(parts.len());
+        let mut end = 0u64;
+        for n in parts {
+            starts.push(end);
+            end += n;
+        }
+        // (Each range's pieces, a part each: read together, then joined.)
+        let (mut want, mut of) = (Vec::new(), Vec::new());
+        for (k, &(at, n)) in ranges.iter().enumerate() {
+            let (mut at, last) = (at, at + n as u64);
+            if last > end {
+                return Err("the name index's words: a read past its parts".into());
+            }
+            while at < last {
+                let i = starts.partition_point(|&s| s <= at) - 1;
+                let to = last.min(starts[i] + parts[i]);
+                want.push(Want { file: format!("names/words.{file}.{i}.bin"), at: at - starts[i], n: Some((to - at) as usize) });
+                of.push(k);
+                at = to;
+            }
+        }
+        let got = self.host.read_all(&want)?;
+        let mut out = vec![Vec::new(); ranges.len()];
+        for (k, b) in of.into_iter().zip(got) {
+            out[k].extend_from_slice(&b);
+        }
+        Ok(out)
     }
     /// The blocks' pages, read if they're not yet.
     fn block_pages(&self, want: &[usize]) -> Res<()> {
@@ -168,7 +205,7 @@ impl Words {
             let had = self.blocks.lock().unwrap();
             want.iter().copied().filter(|p| !had.contains_key(p)).collect()
         };
-        let got = self.host.read_all(&need.iter().map(|&p| Want { file: "names/words.blocks.bin".into(), at: self.ix.blocks[p].1, n: Some(self.ix.blocks[p].2) }).collect::<Vec<_>>())?;
+        let got = self.reads("blocks", &need.iter().map(|&p| (self.ix.blocks[p].1, self.ix.blocks[p].2)).collect::<Vec<_>>())?;
         let mut had = self.blocks.lock().unwrap();
         for (p, b) in need.iter().zip(got) {
             had.insert(*p, Arc::new(words::block_page(&Self::unzstd(&b)?).ok_or("the name index's words: a page that isn't one")?));
@@ -210,7 +247,7 @@ impl Words {
         let inside = |d: &u32| ranges.is_none_or(|r| { let i = r.partition_point(|x| x.0 <= *d); i > 0 && *d < r[i - 1].1 });
         let bad = || "the name index's words: a list that isn't one".to_string();
         let chunks = |h: &[(u32, usize, usize)], need: &[usize]| -> Res<Vec<u32>> {
-            let got = self.host.read_all(&need.iter().map(|&i| Want { file: "names/words.post.bin".into(), at: at + (head + h[i].1) as u64, n: Some(h[i].2) }).collect::<Vec<_>>())?;
+            let got = self.reads("post", &need.iter().map(|&i| (at + (head + h[i].1) as u64, h[i].2)).collect::<Vec<_>>())?;
             let mut all = Vec::new();
             for (&i, b) in need.iter().zip(got) {
                 all.extend(words::chunk(h[i].0, &b).ok_or_else(bad)?.into_iter().filter(inside));
@@ -310,7 +347,7 @@ impl Words {
             let had = self.checks.lock().unwrap();
             want.iter().copied().filter(|p| !had.contains_key(p)).collect()
         };
-        let got = self.host.read_all(&need.iter().map(|&p| Want { file: "names/words.check.bin".into(), at: pages[p].1, n: Some(pages[p].2) }).collect::<Vec<_>>())?;
+        let got = self.reads("check", &need.iter().map(|&p| (pages[p].1, pages[p].2)).collect::<Vec<_>>())?;
         let bad = || "the name index's words: a check list that isn't one".to_string();
         let mut had = self.checks.lock().unwrap();
         for (&p, z) in need.iter().zip(got) {
