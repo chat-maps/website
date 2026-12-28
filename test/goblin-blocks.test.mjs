@@ -47,6 +47,9 @@ test("goblin blocks: a small box reads the blocks it meets, and finds the same",
     assert.equal(a.blocks, undefined, "none with BLOCK=0");
     assert.ok(b.blocks[1].length > 2 && b.blocks[5].length > 2, "buildings and roads in blocks");
     assert.deepEqual(b.blocks[0], [], "poi in its pieces, not blocks");
+    // (Each part has a box, #1364.)
+    assert.ok(b.chunks.every((n, i) => !i || !n || b.blocks[i].length), "a theme with records, a block at least");
+    assert.equal(b.pieceBoxes.length, b.pieces.length);
     for (let i = 1; i < 7; i++) if (b.blocks[i].length) assert.equal(b.blocks[i].reduce((n, x) => n + x[0], 0), b.chunks[i], `theme ${i}: its blocks' sizes, its chunk's`);
     // (tiles.bin: version 2, with them.)
     assert.deepEqual(decodeTiles(encodeTiles([b], 7))[0].blocks, b.blocks);

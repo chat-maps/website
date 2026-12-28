@@ -37,9 +37,9 @@ test("goblin routes: a points' box on each block", async () => {
     assert.ok(t.blocks[6].length > 4, "routes in blocks");
     assert.ok(t.blocks[6].every((b) => b.length === 9), "each with its points' box");
     assert.ok(t.blocks.every((list, i) => i === 6 || list.every((b) => b.length === 5)), "the other themes' without");
-    // (tiles.bin: version 3, with them.)
+    // (tiles.bin: version 4, with them.)
     const bin = encodeTiles([t], 7);
-    assert.equal(bin[0], 3);
+    assert.equal(bin[0], 4);
     assert.deepEqual(decodeTiles(bin)[0].blocks, t.blocks);
   } finally {
     rmSync(dir, { recursive: true, force: true });

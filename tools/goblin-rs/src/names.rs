@@ -2757,8 +2757,9 @@ fn tiles_bin(bytes: &[u8]) -> Vec<TileAt> {
     };
     let unzig = |n: u64| if n % 2 == 1 { -(((n + 1) / 2) as i64) } else { (n / 2) as i64 };
     let version = get();
-    if version != 3 {
-        fail("names: tiles.bin: not version 3 (#785)");
+    // (4: its poi pieces' boxes after all this, #1364: not read.)
+    if version != 3 && version != 4 {
+        fail("names: tiles.bin: not version 3 or 4 (#785)");
     }
     let (n, themes) = (get() as usize, get() as usize);
     for _ in 0..n {
@@ -2969,8 +2970,8 @@ pub fn run(src: &str, out: &str) {
     let t0 = Instant::now();
     let index: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(format!("{src}/index.json")).unwrap_or_else(|e| fail(&format!("{src}/index.json: {e}")))).unwrap_or_else(|e| fail(&format!("{src}/index.json: {e}")));
     let format = index["format"].as_str().unwrap_or("").to_string();
-    if format != "goblin-14" {
-        fail(&format!("{src}: format {format}: goblin-14 only (#785)"));
+    if format != "goblin-14" && format != "goblin-15" {
+        fail(&format!("{src}: format {format}: goblin-14 and 15 only (#785)"));
     }
     let parts: Vec<(String, u64)> = match (&crate::packparts::parts_value(src, &index), &index["pack"]) {
         (serde_json::Value::Array(ps), _) => ps.iter().enumerate().map(|(i, p)| match p {

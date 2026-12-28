@@ -21,7 +21,7 @@ export function goblin(args, opts = {}) {
   if (args[0] === "names" && !env.QRANK) env.QRANK = "none";
   return execFileSync(goblinRs(), args, { ...opts, env });
 }
-/** A goblin-14 build of these tiles ([{ tip, zoom, bbox, records }]) by goblin-rs themed
+/** A goblin-15 build of these tiles ([{ tip, zoom, bbox, records }]) by goblin-rs themed
  *  (#785: the one format the reader opens), in a fresh folder: { dir, fetch, asked }, its
  *  fetch answering ranges of its files (each path asked for in asked). env: themed's. */
 export async function themedFetch(tiles, env = {}) {

@@ -54,7 +54,7 @@ fn row(d: &Data) -> [Said; 9] {
         Said::Int(source.revision),
         Said::Text(build),
         Said::Text(built.commit.clone()),
-        Said::Text(Some(crate::tiles::FORMAT.into())),
+        Said::Text(Some(d.format.clone())),
         Said::Text(place(|p| &p.name)),
         Said::Text(place(|p| &p.osm)),
         Said::Text(bbox.map(|b| b.map(|v| v.to_string()).join(","))),

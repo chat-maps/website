@@ -9,10 +9,11 @@
 // poi pieces (how many, then each's size; poi's chunk is their sum), then each other theme's
 // blocks (#724: how many, by theme then tile; 0, none), then each block's size and box
 // (blockBox's four bytes; a theme's chunk is its blocks'), a routes block's then its points'
-// box too (four more). Then packed. (Version 3: the one written.)
+// box too (four more), then each poi piece's box (#1364: four bytes). Then packed.
+// (Version 4: the one written. 3, goblin-14's: the pieces without boxes.)
 import { bboxFromBox, tileBounds, columnFromX, rowFromY, xFromLon, yFromLat } from "../gob/mercator.js";
 
-export const TILES_BIN = 3; // (its version)
+export const TILES_BIN = 4; // (its version)
 const ROUTES = 6;
 const r5 = (v) => Math.round(v * 1e5) / 1e5 + 0; // (+ 0: not -0)
 /** A tile's box, as index.json has it (goblin-rs). */
@@ -35,7 +36,7 @@ const zig = (n) => (n < 0 ? -2 * n - 1 : 2 * n);
 const unzig = (n) => (n % 2 ? -(n + 1) / 2 : n / 2);
 
 /** index.json's tiles (each with tip, zoom, bbox, features, head, wayNames, big, chunks,
- *  maybe pieces; offset and bytes as they'd be summed) -> the bytes before packing. */
+ *  maybe pieces and pieceBoxes (none: unbounded); offset and bytes as they'd be summed) -> the bytes before packing. */
 export function encodeTiles(tiles, themes) {
   const out = [];
   const put = (n) => {
@@ -64,6 +65,7 @@ export function encodeTiles(tiles, themes) {
     if (t.offset !== offset || t.bytes !== bytes) throw new Error(`tiles.bin: tile ${t.tip}'s offset or bytes aren't the sums`);
     if (t.chunks.length !== themes) throw new Error(`tiles.bin: tile ${t.tip} has ${t.chunks.length} chunks`);
     if (t.pieces && t.pieces.reduce((a, c) => a + c, 0) !== t.chunks[0]) throw new Error(`tiles.bin: tile ${t.tip}'s pieces aren't its poi`);
+    if (t.pieceBoxes && t.pieceBoxes.length !== t.pieces?.length) throw new Error(`tiles.bin: tile ${t.tip}'s pieces' boxes aren't one each`);
     offset += bytes;
   }
   for (const f of ["features", "head", "wayNames", "big"]) for (const t of tiles) put(t[f] || 0);
@@ -74,6 +76,7 @@ export function encodeTiles(tiles, themes) {
   for (const t of tiles) for (let i = 1; i < themes; i++) if (t.blocks?.[i]?.length && t.blocks[i].reduce((a, b) => a + b[0], 0) !== t.chunks[i]) throw new Error(`tiles.bin: tile ${t.tip}'s blocks aren't its theme ${i}`);
   for (let i = 1; i < themes; i++) for (const t of tiles) put(t.blocks?.[i]?.length || 0);
   for (const t of tiles) for (let i = 1; i < themes; i++) for (const b of t.blocks?.[i] || []) for (const v of b) put(v);
+  for (const t of tiles) for (let j = 0; j < (t.pieces?.length || 0); j++) out.push(...(t.pieceBoxes?.[j] || [0, 0, 255, 255]));
   return Uint8Array.from(out);
 }
 
@@ -87,8 +90,8 @@ export function decodeTiles(bytes) {
   };
   const version = get();
   // (Before #818 each piece had a version by what's in it: 2, no routes blocks with their points'
-  // boxes; 1, no blocks at all. planet-20261224c's are all 3, #785: those, no more.)
-  if (version !== TILES_BIN) throw new Error(`tiles.bin: version ${version}: this reads ${TILES_BIN} only (a build since 2026-12-23, #785)`);
+  // boxes; 1, no blocks at all. planet-20261224c's are all 3, #785: those, and 4, no more.)
+  if (version !== 3 && version !== TILES_BIN) throw new Error(`tiles.bin: version ${version}: this reads 3 and ${TILES_BIN} only (a build since 2026-12-23, #785)`);
   const n = get(), themes = get();
   const tiles = Array.from({ length: n }, () => ({}));
   let tip = 0;
@@ -112,6 +115,9 @@ export function decodeTiles(bytes) {
     if (!nb[k]?.some(Boolean)) return;
     t.blocks = Array.from({ length: themes }, (_, i) => Array.from({ length: (i && nb[k][i]) || 0 }, () => Array.from({ length: i === ROUTES ? 9 : 5 }, get)));
   });
+  if (version > 3) {
+    for (const t of tiles) if (t.pieces) t.pieceBoxes = t.pieces.map(() => { at += 4; return [...bytes.subarray(at - 4, at)]; });
+  }
   let offset = 0;
   tiles.forEach((t, i) => {
     t.bbox = boxOf(t.zoom, cols[i], rows[i]);

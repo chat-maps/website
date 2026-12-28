@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// A goblin sidecar (goblin-rs's tiles: binary records, recbin.rs, or JSON) as "goblin-14": a
+// A goblin sidecar (goblin-rs's tiles: binary records, recbin.rs, or JSON) as "goblin-15": a
 // pack of tiles read by byte range, in parts of at most PART_MAX bytes, each tile a head
 // (js/goblin/themes.js), its records theme by theme (poi in pieces,
 // poi_pieces: t.pieces their sizes), then its huge shapes one by one, each part packed on
 // its own (js/goblin/codec.js, version 11). Its square and mostly-square rings (a building's,
 // r.sq) are kept as such; the rest are written as they are, on the tile grid (the build put
-// them there). Tiles in quadtree order (#432, js/goblin/tilesbin.js inTileOrder). goblin-14:
-// with BLOCK (bytes, 32 kB unless set; 0, none; #724), a theme of more than two blocks' bytes in blocks along a Hilbert curve, each
-// packed on its own, t.blocks their sizes and boxes: a small box reads the blocks it meets.
+// them there). Tiles in quadtree order (#432, js/goblin/tilesbin.js inTileOrder). goblin-15:
+// with BLOCK (bytes, 16 kB unless set; 0, none; #724), a theme of more than two blocks' bytes in blocks along a Hilbert curve, each
+// packed on its own, t.blocks their sizes and boxes: a small box reads the blocks it meets. One of
+// less is one block, and poi's pieces have boxes too, t.pieceBoxes (#1364).
 //   goblin-rs themed SIDECAR_DIR OUTDIR   [JOBS, PART_MAX, ROOT, BLOCK, QRANK]
 // TOL_C, a huge shape's coarse outline's error, in degrees (0.0026): each is written apart
 // beside it, kind "c" (#905), for a map zoomed out and a region's cut.
@@ -29,6 +30,7 @@ use std::sync::{Condvar, LazyLock, Mutex};
 use std::io::Write;
 
 const BIG: usize = 20000;
+const ROUTES: usize = 6;
 
 // ---------- themed.mjs ----------
 
@@ -86,8 +88,11 @@ pub struct Converted {
     pub head: usize,
     pub chunks: [usize; 7],
     pub pieces: Vec<usize>,
-    /// Each theme's blocks (#724, BLOCK): [size, box, points' box] each, on blocks_box's scale;
-    /// empty: the theme in one (poi's: its pieces, never blocks).
+    /// Each piece's box (#1364), on blocks_box's scale.
+    pub piece_boxes: Vec<[u8; 4]>,
+    /// Each theme's blocks (#724, BLOCK): [size, box, points' box (routes')] each, on blocks_box's
+    /// scale, one at least of a theme with records (#1364); empty: none, or BLOCK=0 (poi's: its
+    /// pieces, never blocks).
     pub blocks: [Vec<(usize, [u8; 4], [u8; 4])>; 7],
     pub big: usize,
     /// Its admin boundaries' shapes, for names (BOUNDARIES: names.rs boundaries_bin).
@@ -709,7 +714,7 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4]
     let piece_bytes: Vec<Vec<u8>> = pieces.iter().map(|p| encode_rs(0, p)).collect();
     // A theme's records along a Hilbert curve over the tile, by their boxes' middles.
     let in_order = |i: usize| {
-        let by_point = i == 6;
+        let by_point = i == ROUTES;
         let key = |r: usize, b: Option<[f64; 4]>| {
             let b = b.unwrap_or([tile[0], tile[1], tile[0], tile[1]]);
             let c = match by_point.then(|| row_point(&records[r], had_big[r])).flatten() {
@@ -769,12 +774,46 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4]
         chunks.push(if whole[i] > 0 { Vec::new() } else if i == 0 { piece_bytes.concat() } else { encode_rs(i, rs) });
         whole[i] = whole[i].max(chunks[i].len());
     }
+    // A block's box, of its records' boxes, and (points: a routes block's, #724) its rows' points'
+    // (row_point), for a query of rows by their points (the SQL page's pois), which reads a
+    // block only if both meet its box.
+    let boxes = |rs: &mut dyn Iterator<Item = (usize, Option<[f64; 4]>)>, points: bool| -> ([u8; 4], [u8; 4]) {
+        let mut bb = [f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY];
+        let mut pb = bb;
+        for (at, b) in rs {
+            let r = &records[at];
+            if let Some(b) = b {
+                bb = [bb[0].min(b[0]), bb[1].min(b[1]), bb[2].max(b[2]), bb[3].max(b[3])];
+            }
+            if !points {
+                continue;
+            }
+            // (Every point its row might have, row_point's and the others, so one
+            // a little off isn't lost: its own, its shape's, its outline's. None:
+            // anywhere.)
+            // (row_point's is one of these: but for a point's shape, as it is, a label
+            // point, each worked out once.)
+            let mut pts = [
+                r.p.or(r.b.map(|b| [(b[0] + b[2]) / 2.0, (b[1] + b[3]) / 2.0])),
+                r.g.as_ref().map(crate::geometry::label_point),
+                r.o.as_ref().map(crate::geometry::label_point),
+                match r.g { Some(Geom::Point(p)) if !had_big[at] => Some(p), _ => None },
+            ];
+            if pts.iter().all(Option::is_none) {
+                pts = [Some([f64::NEG_INFINITY; 2]), Some([f64::INFINITY; 2]), None, None];
+            }
+            debug_assert!(row_point(r, had_big[at]).is_none_or(|p| pts.contains(&Some(p))));
+            const E: f64 = 1e-4;
+            for [x, y] in pts.into_iter().flatten() {
+                pb = [pb[0].min(x - E), pb[1].min(y - E), pb[2].max(x + E), pb[3].max(y + E)];
+            }
+        }
+        (blocks_box(tile, bb), blocks_box(tile, pb))
+    };
     // A theme of more than two blocks' bytes in blocks (#724, BLOCK): its records along a
     // Hilbert curve over the tile, by their boxes' middles, cut by weight into as many as its
     // bytes (or its guess, above) are blocks; each packed on its own, with the box of its records' boxes. A small box reads those it meets.
-    // Each block's points' box too (#724): of its rows' points (row_point), for a query of
-    // rows by their points (the SQL page's pois), which reads a block only if both meet
-    // its box. Routes along the curve by their points, not their boxes' middles: a long
+    // Routes along the curve by their points, not their boxes' middles: a long
     // route's box meets most boxes, its point few (a small box with no tag, in France: its
     // routes 34 MB -> 6, the map's by their boxes 34 -> 40).
     let mut blocks: [Vec<(usize, [u8; 4], [u8; 4])>; 7] = Default::default();
@@ -813,39 +852,21 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4]
                 rs.iter().for_each(|r| block_of[r.1] = j as u32 + 1);
                 block_recs[i].push(rs.iter().map(|r| r.1).collect());
                 let packed = crate::pack::pack_with(&encode(&rs.iter().map(|r| &records[r.1]).collect::<Vec<_>>()), crate::dicts::of(THEMES[i]));
-                let mut bb = [f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY];
-                let mut pb = bb;
-                for &(_, at, b) in rs {
-                    let r = &records[at];
-                    if let Some(b) = b {
-                        bb = [bb[0].min(b[0]), bb[1].min(b[1]), bb[2].max(b[2]), bb[3].max(b[3])];
-                    }
-                    // (Every point its row might have, row_point's and the others, so one
-                    // a little off isn't lost: its own, its shape's, its outline's. None:
-                    // anywhere.)
-                    // (row_point's is one of these: but for a point's shape, as it is, a label
-                    // point, each worked out once.)
-                    let mut pts = [
-                        r.p.or(r.b.map(|b| [(b[0] + b[2]) / 2.0, (b[1] + b[3]) / 2.0])),
-                        r.g.as_ref().map(crate::geometry::label_point),
-                        r.o.as_ref().map(crate::geometry::label_point),
-                        match r.g { Some(Geom::Point(p)) if !had_big[at] => Some(p), _ => None },
-                    ];
-                    if pts.iter().all(Option::is_none) {
-                        pts = [Some([f64::NEG_INFINITY; 2]), Some([f64::INFINITY; 2]), None, None];
-                    }
-                    debug_assert!(row_point(r, had_big[at]).is_none_or(|p| pts.contains(&Some(p))));
-                    const E: f64 = 1e-4;
-                    for [x, y] in pts.into_iter().flatten() {
-                        pb = [pb[0].min(x - E), pb[1].min(y - E), pb[2].max(x + E), pb[3].max(y + E)];
-                    }
-                }
-                blocks[i].push((packed.len(), blocks_box(tile, bb), blocks_box(tile, pb)));
+                let (bb, pb) = boxes(&mut rs.iter().map(|r| (r.1, r.2)), i == ROUTES);
+                blocks[i].push((packed.len(), bb, pb));
                 bytes.extend_from_slice(&packed);
             }
             chunks[i] = bytes;
         }
+        // (A theme of less, one block: it has a box all the same, #1364.)
+        for i in 1..parts.len() {
+            if blocks[i].is_empty() && !chunks[i].is_empty() {
+                let (bb, pb) = boxes(&mut parts[i].iter().map(|&r| (r, box_of(&records[r]))), i == ROUTES);
+                blocks[i].push((chunks[i].len(), bb, pb));
+            }
+        }
     }
+    let piece_boxes = pieces.iter().map(|p| boxes(&mut p.iter().map(|&r| (r, box_of(&records[r]))), false).0).collect();
     let mut bytes = Vec::with_capacity(head.len() + chunks.iter().map(|c| c.len()).sum::<usize>() + at);
     bytes.extend_from_slice(&head);
     for c in &chunks {
@@ -875,7 +896,7 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4]
         _ => (Vec::new(), Default::default()),
     };
     let ids_of = |t: u8| records.iter().zip(themes.iter().zip(&block_of)).filter(|(r, _)| r.t == t).map(|(r, (&th, &b))| (r.id, th, b)).collect();
-    Converted { bytes, head: head.len(), chunks: sizes, pieces: piece_bytes.iter().map(|p| p.len()).collect(), blocks, big: at, bounds: Vec::new(), rels: ids_of(2), ids: [ids_of(0), ids_of(1)], kind_weights, key_counts, bigs: entries, head_pre, outlines, meta, meta_counts }
+    Converted { bytes, head: head.len(), chunks: sizes, pieces: piece_bytes.iter().map(|p| p.len()).collect(), piece_boxes, blocks, big: at, bounds: Vec::new(), rels: ids_of(2), ids: [ids_of(0), ids_of(1)], kind_weights, key_counts, bigs: entries, head_pre, outlines, meta, meta_counts }
 }
 
 /// js_json, of a list.
@@ -1059,10 +1080,10 @@ pub fn run(src: &str, out: &str) {
     let mut rels: Vec<(i64, u64, u32)> = Vec::new();
     // (Every node's and way's, #798: spilled by id beside the packs, relindex.rs.)
     let mut spills = [crate::relindex::Spill::new(&format!("{out}/nodes.tmp"), crate::relindex::NODE_BITS), crate::relindex::Spill::new(&format!("{out}/ways.tmp"), crate::relindex::WAY_BITS)];
-    // (Each tile's box, for its blocks': BLOCK, bytes a block (#724), 32 kB: a small box reads
+    // (Each tile's box, for its blocks': BLOCK, bytes a block (#724), 16 kB: a small box reads
     // about 40% less on Waterloo, for a build 8% bigger; 0, none.)
     let tile_boxes: Vec<[f64; 4]> = index["tiles"].as_array().unwrap().iter().map(|t| std::array::from_fn(|i| t["bbox"][i].as_f64().unwrap())).collect();
-    let block = env_or("BLOCK", 32768.0) as usize;
+    let block = env_or("BLOCK", 16384.0) as usize;
     // (With EDITS, each record's last edit and version, in blocks parallel to the pack's
     // (meta.rs, #1171): to the second for edits within meta::RECENT of the GOB's timestamp.)
     let meta_from = crate::meta::from_index(&index);
@@ -1159,9 +1180,10 @@ pub fn run(src: &str, out: &str) {
                 t.insert("chunks".into(), c.chunks.iter().map(|&n| Value::from(n)).collect());
                 if !c.pieces.is_empty() {
                     t.insert("pieces".into(), c.pieces.iter().map(|&n| Value::from(n)).collect());
+                    t.insert("pieceBoxes".into(), c.piece_boxes.iter().map(|b| serde_json::json!(b)).collect());
                 }
                 if c.blocks.iter().any(|b| !b.is_empty()) {
-                    t.insert("blocks".into(), c.blocks.iter().enumerate().map(|(i, b)| Value::Array(b.iter().map(|(n, q, p)| if i == 6 { serde_json::json!([n, q[0], q[1], q[2], q[3], p[0], p[1], p[2], p[3]]) } else { serde_json::json!([n, q[0], q[1], q[2], q[3]]) }).collect())).collect());
+                    t.insert("blocks".into(), c.blocks.iter().enumerate().map(|(i, b)| Value::Array(b.iter().map(|(n, q, p)| if i == ROUTES { serde_json::json!([n, q[0], q[1], q[2], q[3], p[0], p[1], p[2], p[3]]) } else { serde_json::json!([n, q[0], q[1], q[2], q[3]]) }).collect())).collect());
                 }
                 t.insert("big".into(), c.big.into());
                 t.insert("bytes".into(), c.bytes.len().into());
@@ -1280,7 +1302,7 @@ pub fn run(src: &str, out: &str) {
     for (name, ix) in by_id {
         o.insert(name.into(), Value::Object(ix));
     }
-    o.insert("format".into(), "goblin-14".into());
+    o.insert("format".into(), "goblin-15".into());
     o.insert("relations".into(), Value::Object(rel_index));
     if let (Some(files), Some(from)) = (meta_files, meta_from) {
         // (One part: meta.bin, as tiles.pack.)

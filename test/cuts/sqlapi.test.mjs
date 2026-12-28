@@ -85,7 +85,7 @@ test("sql api: queries at once wait their turn, an error is its own query's; par
 
 test("sql api: meta, a row of the data itself: a build's, and a cut's own", async () => {
   const meta = async (sql) => { const { columns, rows } = await sql.query("select * from meta"); assert.equal(rows.length, 1); return Object.fromEntries(columns.map((c, i) => [c, rows[0][i]])); };
-  const same = { osm_timestamp: "2026-12-26T01:00:00.000Z", osm_revision: 125226, build_commit: "abc123", format: "goblin-14" };
+  const same = { osm_timestamp: "2026-12-26T01:00:00.000Z", osm_revision: 125226, build_commit: "abc123", format: "goblin-15" };
   const web = await openSql({ goblin: url, names: `${url}/names`, cache: 0 }), local = await openSql({ cut });
   try {
     assert.deepEqual(await meta(web), { ...same, build: url.split("/").pop(), region: null, region_osm: null, region_bbox: null, cut_made: null });

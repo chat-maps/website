@@ -17,7 +17,7 @@ use crate::net::{each, in_parts, part_at, runs, site, Folder, Net, RUN_MAX};
 use crate::trim::Trimmer;
 use crate::reach::{meet, part_boxes, polygons, reaches, union, widened, Box4, NONE};
 use crate::{copy, outlines, placeindex};
-use furfle_sql::{live::Live, mercator, outline, places, shapes::{Place, Shape}, tiles::{first, tiles_of, TileAt}, unpack::{unpack, Dicts}, Res};
+use furfle_sql::{live::Live, mercator, outline, places, shapes::{Place, Shape}, tiles::{first, tiles_of, TileAt, FORMATS}, unpack::{unpack, Dicts}, Res};
 use serde_json::{json, Map, Value};
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::io::{IsTerminal, Write};
@@ -296,8 +296,8 @@ fn cut(o: Options) -> Res<()> {
     }
 
     let mut index = net.json("index.json")?;
-    if index["format"] != "goblin-14" {
-        return Err(format!("the data's format is {}, and this program cuts goblin-14: get the newer one, https://github.com/furflehq/website/releases/tag/furfle", index["format"]));
+    if !index["format"].as_str().is_some_and(|f| FORMATS.contains(&f)) {
+        return Err(format!("the data's format is {}, and this program cuts {}: get the newer one, https://github.com/furflehq/website/releases/tag/furfle", index["format"], FORMATS.join(" and ")));
     }
     if !index["region"].is_null() {
         return Err(format!("{} is a region's cut already", net.base));

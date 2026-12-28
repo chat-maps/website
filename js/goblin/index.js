@@ -57,7 +57,7 @@ export function meetsAny(boxes) {
 
 // The one format read (#785): goblin-rs themed's, goblin-14: themed packs, codec.js version
 // 11, themes in blocks each with its box (t.blocks, #724). Older builds don't open.
-const FORMAT = "goblin-14";
+const FORMATS = ["goblin-14", "goblin-15"]; // (15: every part of a tile has a box, #1364)
 // Pieces not asked for between two that are, at most this many bytes: read too, in the
 // same request (and kept), rather than two requests.
 const GAP = 32768; // (what a request costs, as REQUEST says)
@@ -140,7 +140,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     if (!r.ok) throw new Error(`goblin: ${base}/${index.tiles.file}: HTTP ${r.status}`);
     index.tiles = decodeTiles(await unpack(new Uint8Array(await r.arrayBuffer())));
   }
-  if (index.format !== FORMAT) throw new Error(`goblin: ${base} is ${index.format || "goblin-0"}: this reader opens ${FORMAT} only (a build since 2026-12-21d, #785)`);
+  if (!FORMATS.includes(index.format)) throw new Error(`goblin: ${base} is ${index.format || "goblin-0"}: this reader opens ${FORMATS.join(" and ")} only (a build since 2026-12-21d, #785)`);
   // The tiles known (all of them, but for the pieces not read yet), and each one's place
   // in the list (the head columns', below).
   const byTip = new Map(), tileAt = new Map();
@@ -315,7 +315,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     let at = t.offset + t.head + (t.wayNames || 0);
     const put = (n, bit, i, j, q = null) => { if (n > 0) out.push(at, n, bit, i, j, ...(q ? blockBox(t.bbox, q) : [NaN, NaN, NaN, NaN])); at += n; };
     t.chunks.forEach((n, i) => {
-      if (i === 0 && t.pieces) t.pieces.forEach((m, j) => put(m, 1 << (PIECE + j), 0, j));
+      if (i === 0 && t.pieces) t.pieces.forEach((m, j) => put(m, 1 << (PIECE + j), 0, j, t.pieceBoxes?.[j]));
       // (A theme in blocks, #724: each its own unit, with its box, read if it meets the query's.)
       // (A routes block has its points' box after it: the SQL page's.)
       else if (i && t.blocks?.[i]?.length) t.blocks[i].forEach(([m, ...q], j) => put(m, 1 << i, i, j, q.slice(0, 4)));

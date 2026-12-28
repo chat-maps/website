@@ -196,9 +196,9 @@ test("goblin kinds: the same features as the tiles alone", async () => {
     for (const filter of [(t) => t.natural === "peak", parks, (t) => !!t.highway, (t) => t.amenity === "none"]) {
       const g = await openGoblin("base", { fetch, kinds: 0, choose: false });
       const p = await g.query({ bbox, filter, plan: true });
-      assert.ok(!p.stats.reads.some(([k]) => /\|kb\d+$|\|\d+:[\d.]+$/.test(k)), "nothing read for it");
+      assert.ok(!p.stats.reads.some(([k]) => /\|kb\d+$|\|\d+:[\d.b]+$/.test(k)), "nothing read for it");
       const q = await g.query({ bbox, filter });
-      const read = q.stats.reads.filter(([k]) => /\|kb\d+$|\|\d+:[\d.]+$/.test(k)).reduce((n, [, m]) => n + m, 0);
+      const read = q.stats.reads.filter(([k]) => /\|kb\d+$|\|\d+:[\d.b]+$/.test(k)).reduce((n, [, m]) => n + m, 0);
       assert.ok(p.bytes <= read && read <= p.bytes + 16384 * 4, `planned ${p.bytes}, read ${read}`);
     }
     // A key rare on roads (#752): the copy holds its roads too, filed under its kind alone
