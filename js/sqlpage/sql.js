@@ -195,7 +195,7 @@ function start() {
     map.addLayer({ id: "rows-lit-line", type: "line", source: "lit", filter: ["any", area, line], paint: { "line-color": LIT, "line-width": ["+", size(2), 3] } });
     map.addLayer({ id: "rows-lit", type: "circle", source: "lit", filter: point, paint: { "circle-radius": ["+", size(6), 3], "circle-color": color, "circle-stroke-color": LIT, "circle-stroke-width": 3 } });
     density(...shownDensity);
-    // A shape clicked: its row, in a popup and in the table. One for the click, of what's
+    // A shape clicked: its row, in the drawer and in the table. One for the click, of what's
     // under it (#802): a point, else a line or an area's edge, else the smallest area, so a
     // park drawn over what's in it doesn't take every click.
     const SHAPES = ["rows", "rows-dot", "rows-line", "rows-fill"];
@@ -216,9 +216,8 @@ function start() {
     }
     {
       // (Its ×, or Escape, closes it; not an Escape that shut the help.)
-      let popup = null;
       document.addEventListener("keydown", (e) => {
-        if (e.key === "Escape" && !e.defaultPrevented && !document.querySelector(".help-back")) popup?.remove();
+        if (e.key === "Escape" && !e.defaultPrevented && !document.querySelector(".help-back")) unpick();
       });
       map.on("click", (e) => {
         if (!map.getLayer("rows")) return;
@@ -230,37 +229,8 @@ function start() {
         }
         const near = map.queryRenderedFeatures([[x - 3, y - 3], [x + 3, y + 3]], { layers: ["rows", "rows-dot", "rows-line"] });
         const i = pick(near.length ? near : map.queryRenderedFeatures(e.point, { layers: ["rows-fill"] }))?.properties.row;
-        if (i == null || !shown) return;
-        // (Or a layer's of its own, drawLayers: not in the table.)
-        const { columns, rows, drawn, from = 0, layer = null } = shown.layers.find((l) => i >= l.from && i < l.from + l.rows.length) || shown;
-        const of = rows[i - from];
-        const box = el("table", "pop");
-        // (A value's links clickable, as in the map's popups: a website, a Wikidata item.)
-        const linked = (key, v) => {
-          const d = td(key, v), parts = typeof v === "string" && !d.querySelector("a") ? tagLinks(key, v) : [];
-          if (parts.some((p) => p.href)) d.replaceChildren(...parts.map(({ text, href }) => (href ? Object.assign(el("a", "", text), { href, target: "_blank", rel: "noopener" }) : text)));
-          return d;
-        };
-        const row = (th, d, cls) => { const tr = el("tr", cls); tr.append(th, d); box.append(tr); };
-        if (layer && !columns.includes("layer")) row(el("th", "", "layer"), el("td", "", layer));
-        columns.forEach((c, k) => {
-          if (k === drawn) return;
-          // (A JSON object, as tags are, not GeoJSON: a row for each of its keys, under the column's name.)
-          const o = jsonObject(of[k]);
-          if (!o) return row(el("th", "", c), linked(c, of[k]));
-          const keys = Object.keys(o).sort();
-          row(el("th", "", c), el("td", "pop-n", keys.length ? `${keys.length} key${keys.length === 1 ? "" : "s"}` : "none"));
-          for (const key of keys) row(el("th", "pop-key", key), linked(key, typeof o[key] === "string" ? o[key] : JSON.stringify(o[key])), "pop-sub");
-        });
-        const scroll = el("div", "pop-scroll");
-        scroll.append(box);
-        popup = new maplibregl.Popup({ maxWidth: "360px", focusAfterOpen: false }).setLngLat(e.lngLat).setDOMContent(scroll).addTo(map);
-        // (Past the map's edge, as on a phone's: the map moved just enough to show its ×.)
-        const p = popup.getElement().getBoundingClientRect(), m = map.getContainer().getBoundingClientRect();
-        const dx = Math.max(0, p.right - m.right) || Math.min(0, p.left - m.left);
-        const dy = Math.min(0, p.top - m.top) || Math.max(0, p.top + 40 - m.bottom);
-        if (dx || dy) map.panBy([dx, dy], { duration: 200 });
-        shownTable?.pick(layer ? -1 : i);
+        if (i == null || !shown) return unpick();
+        drawer(i, e.point);
         e.preventDefault();
       });
     }
@@ -289,8 +259,10 @@ function start() {
   let shownTable = null; // (rows.js: the result's table, its rows picked from the map)
   // (A row's shape, picked out on the map: its index, or -1 for none. Once a frame, however
   // many rows the pointer's gone over; `again`: the same row, its shape or the zoom another.)
-  let lit = -1, lighting = false;
+  let lit = -1, lighting = false, picked = -1; // (picked: the row in the drawer, below)
   const light = (i, again = false) => {
+    // (None: the row in the drawer, if there is one, stays picked out.)
+    if (i < 0 && picked >= 0) i = picked;
     if (i === lit && !again) return;
     lit = i;
     if (lighting) return;
@@ -304,6 +276,69 @@ function start() {
     });
   };
   map.on("moveend", () => { if (lit >= 0) light(lit, true); });
+  // A row clicked on the map: in a drawer docked to the map (below it on a phone's, beside it
+  // on a wide one's), not a popup over what was clicked; its shape kept picked out, and the map
+  // moved if the drawer would cover where it was clicked. Its tags folded, "12 keys", till asked.
+  const drawerEl = el("aside", "drawer");
+  drawerEl.hidden = true;
+  $("map").append(drawerEl);
+  function unpick() {
+    if (picked < 0 && drawerEl.hidden) return;
+    picked = -1;
+    drawerEl.hidden = true;
+    drawerEl.replaceChildren();
+    light(-1, true);
+  }
+  function drawer(i, at) {
+    // (Or a layer's of its own, drawLayers: not in the table.)
+    const { columns, rows, drawn, from = 0, layer = null } = shown.layers.find((l) => i >= l.from && i < l.from + l.rows.length) || shown;
+    const of = rows[i - from];
+    const box = el("table", "pop");
+    // (A value's links clickable, as in the map's popups: a website, a Wikidata item.)
+    const linked = (key, v) => {
+      const d = td(key, v), parts = typeof v === "string" && !d.querySelector("a") ? tagLinks(key, v) : [];
+      if (parts.some((p) => p.href)) d.replaceChildren(...parts.map(({ text, href }) => (href ? Object.assign(el("a", "", text), { href, target: "_blank", rel: "noopener" }) : text)));
+      return d;
+    };
+    const row = (th, d, cls) => { const tr = el("tr", cls); tr.append(th, d); box.append(tr); return tr; };
+    if (layer && !columns.includes("layer")) row(el("th", "", "layer"), el("td", "", layer));
+    columns.forEach((c, k) => {
+      if (k === drawn) return;
+      // (A JSON object, as tags are, not GeoJSON: a row for each of its keys, under the column's name, folded.)
+      const o = jsonObject(of[k]);
+      if (!o) return row(el("th", "", c), linked(c, of[k]));
+      const keys = Object.keys(o).sort();
+      const n = `${keys.length} key${keys.length === 1 ? "" : "s"}`;
+      if (!keys.length) return row(el("th", "", c), el("td", "pop-n", "none"));
+      const fold = Object.assign(el("button", "link pop-fold", `${n} ▸`), { type: "button" });
+      fold.setAttribute("aria-expanded", "false");
+      row(el("th", "", c), el("td", "pop-n")).lastChild.append(fold);
+      const subs = keys.map((key) => row(el("th", "pop-key", key), linked(key, typeof o[key] === "string" ? o[key] : JSON.stringify(o[key])), "pop-sub"));
+      subs.forEach((tr) => (tr.hidden = true));
+      fold.addEventListener("click", () => {
+        const open = fold.getAttribute("aria-expanded") !== "true";
+        fold.setAttribute("aria-expanded", String(open));
+        fold.textContent = `${n} ${open ? "▾" : "▸"}`;
+        subs.forEach((tr) => (tr.hidden = !open));
+      });
+    });
+    const close = Object.assign(el("button", "drawer-close", "×"), { type: "button", title: "Close (Esc)" });
+    close.setAttribute("aria-label", "Close");
+    close.addEventListener("click", unpick);
+    const scroll = el("div", "drawer-scroll");
+    scroll.append(box);
+    drawerEl.replaceChildren(close, scroll);
+    drawerEl.hidden = false;
+    picked = i;
+    light(i, true);
+    // (Where it was clicked under the drawer: the map moved so it's in the middle of what's left.)
+    const d = drawerEl.getBoundingClientRect(), m = map.getContainer().getBoundingClientRect();
+    const beside = d.height > m.height * 0.8;
+    const [px, py] = [at.x + m.left, at.y + m.top];
+    if (beside && px > d.left - 24) map.panBy([px - (m.left + (d.left - m.left) / 2), 0], { duration: 200 });
+    else if (!beside && py > d.top - 24) map.panBy([0, py - (m.top + (d.top - m.top) / 2)], { duration: 200 });
+    shownTable?.pick(layer ? -1 : i);
+  }
   const cell = (v) => (typeof v === "number" && !Number.isInteger(v) ? +v.toFixed(5) : v ?? "");
   // A cell, as a td: an OSM id (w45, in any column) a link to it
   // on openstreetmap.org.
@@ -730,7 +765,8 @@ function start() {
     // (Rows the map left out: said, on the status line.)
     if (features.length && mapCut(rows.length)) { told.cut = mapCut(rows.length); told.say(); }
     for (const f of features) { const id = mine?.of(f.properties.row, drawn); if (id) Object.assign(f.properties, { "@coarse": metres, "@type": id[0], "@id": id.slice(1) }); }
-    light(-1, true); // (the last result's)
+    unpick(); // (the last result's)
+    light(-1, true);
     draw(shown);
     if (!keepView) fit(features);
   }

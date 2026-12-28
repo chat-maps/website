@@ -20,13 +20,15 @@ test("the downloads sit on the status line; Details, a line for each table read"
   assert.match(js, /\$\("details"\)\.replaceChildren\(\.\.\.lines\.map\(\(l\) => el\("li", "", l\)\)\)/);
 });
 
-test("the map's popup: its × in sight, whatever's scrolled, and Escape closes it (#1222)", () => {
+test("a row clicked on the map: in a drawer docked to it, not a popup over what was clicked; Escape closes it", () => {
   const css = readFileSync(new URL("../css/sql.css", import.meta.url), "utf8");
-  assert.match(css, /\.maplibregl-popup-close-button \{[^}]*[ ;]color: #6b7280/, "not the page's buttons' white");
-  assert.match(css, /\.pop-scroll \{[^}]*overflow: auto/);
-  assert.doesNotMatch(css, /\.maplibregl-popup-content[^{]*\{[^}]*overflow/, "the × doesn't scroll away");
-  assert.match(js, /setDOMContent\(scroll\)/);
-  assert.match(js, /e\.key === "Escape" && [^\n]*popup\?\.remove\(\)/);
+  assert.match(css, /\.drawer \{[^}]*position: absolute;[^}]*right: 0;[^}]*bottom: 0/, "beside the map");
+  const phone = css.match(/@media \(max-width: 800px\) \{\n  \.drawer \{[^}]*\}/)?.[0] || "";
+  assert.match(phone, /top: auto; left: 0;/, "at its foot on a phone");
+  assert.match(css, /\.drawer-scroll \{[^}]*overflow: auto/, "its × doesn't scroll away");
+  assert.doesNotMatch(js, /maplibregl\.Popup\(/);
+  assert.match(js, /e\.key === "Escape" && [^\n]*unpick\(\)/);
+  assert.match(js, /if \(i < 0 && picked >= 0\) i = picked;/, "its shape stays picked out");
 });
 
 test("on a phone, the map is above the table, and a tap on it doesn't scroll the page away", () => {
