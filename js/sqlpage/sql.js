@@ -230,7 +230,7 @@ function start() {
         const near = map.queryRenderedFeatures([[x - 3, y - 3], [x + 3, y + 3]], { layers: ["rows", "rows-dot", "rows-line"] });
         const i = pick(near.length ? near : map.queryRenderedFeatures(e.point, { layers: ["rows-fill"] }))?.properties.row;
         if (i == null || !shown) return unpick();
-        drawer(i, e.point);
+        drawer(i, e.lngLat);
         e.preventDefault();
       });
     }
@@ -281,9 +281,25 @@ function start() {
   // moved if the drawer would cover where it was clicked. Its tags shown, foldable: "12 keys ▾".
   // (Made when first wanted: el is defined below.)
   let drawerEl = null;
+  // (While it's open on a wide screen, the query and its table step aside for the map: css/sql.css,
+  // body.drawn. A tab on the map's left edge brings them back.)
+  let backTab = null;
+  const wide = () => matchMedia("(min-width: 801px)").matches;
+  function aside(on) {
+    document.body.classList.toggle("drawn", on);
+    if (!backTab) {
+      backTab = Object.assign(el("button", "back-tab", "‹ Query"), { type: "button", title: "The query and its table, back beside the map" });
+      backTab.addEventListener("click", () => { aside(false); if (drawerEl) drawerEl.dataset.kept = "1"; });
+      $("map").append(backTab);
+    }
+    backTab.hidden = !on;
+    map.resize();
+  }
   function unpick() {
+    if (document.body.classList.contains("drawn")) aside(false);
     if (picked < 0 && (!drawerEl || drawerEl.hidden)) return;
     picked = -1;
+    delete drawerEl.dataset.kept; // (Next time, the query steps aside again.)
     drawerEl.hidden = true;
     drawerEl.replaceChildren();
     light(-1, true);
@@ -303,7 +319,7 @@ function start() {
     if (layer && !columns.includes("layer")) row(el("th", "", "layer"), el("td", "", layer));
     columns.forEach((c, k) => {
       if (k === drawn) return;
-      // (A JSON object, as tags are, not GeoJSON: a row for each of its keys, under the column's name, folded.)
+      // (A JSON object, as tags are, not GeoJSON: a row for each of its keys, under the column's name, which fold.)
       const o = jsonObject(of[k]);
       if (!o) return row(el("th", "", c), linked(c, of[k]));
       const keys = Object.keys(o).sort();
@@ -330,13 +346,14 @@ function start() {
     drawerEl.hidden = false;
     picked = i;
     light(i, true);
+    if (wide() && !document.body.classList.contains("drawn") && !drawerEl.dataset.kept) aside(true);
     // (Where it was clicked under the drawer: the map moved so it's in the middle of what's left.)
     const d = drawerEl.getBoundingClientRect(), m = map.getContainer().getBoundingClientRect();
     // (The map's buttons and credits moved out from under it: css/sql.css.)
     map.getContainer().style.setProperty("--drawer-w", `${d.width}px`);
     map.getContainer().style.setProperty("--drawer-h", `${d.height}px`);
     const beside = d.height > m.height * 0.8;
-    const [px, py] = [at.x + m.left, at.y + m.top];
+    const pt = map.project(at), [px, py] = [pt.x + m.left, pt.y + m.top];
     if (beside && px > d.left - 24) map.panBy([px - (m.left + (d.left - m.left) / 2), 0], { duration: 200 });
     else if (!beside && py > d.top - 24) map.panBy([0, py - (m.top + (d.top - m.top) / 2)], { duration: 200 });
     shownTable?.pick(layer ? -1 : i);
