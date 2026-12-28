@@ -53,7 +53,7 @@ impl Rec {
 }
 
 const WATER: u8 = 4;
-/// Parents (#646), in a tenth stream. (8, till #1282: a way's junctions too.)
+/// Parents (#646), in a tenth stream.
 const PARENTS: u8 = 32;
 /// Three streams of which nodes are shared (#1283: Marks), the last.
 const NODES: u8 = 16;
