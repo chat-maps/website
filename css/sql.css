@@ -67,14 +67,34 @@ tr.spacer td { padding: 0; border: 0; }
 table.pop { border-collapse: collapse; font-size: 12px; }
 table.pop th { position: static; background: none; text-align: left; padding: 1px 8px 1px 0; color: #555; font-weight: 500; vertical-align: top; }
 table.pop td { padding: 1px 0; word-break: break-word; }
-/* (What scrolls is inside the popup, so its × stays in the corner; and the × is dark, not the
-   page's buttons' white.) */
-.pop-scroll { max-height: min(300px, 40vh); overflow: auto; }
-/* (Above the map's buttons and credits, which would cover its × on a phone.) */
-.maplibregl-popup:has(.pop-scroll) { z-index: 3; }
-.maplibregl-popup-content:has(.pop-scroll) { padding: 10px 30px 10px 10px; }
-.maplibregl-popup-close-button { width: 28px; height: 28px; padding: 0; color: #6b7280; font-size: 20px; line-height: 1; }
-.maplibregl-popup-close-button:hover { color: #111827; }
+/* A row clicked on the map, in a drawer docked to it: beside it on a wide map, at its foot on a
+   phone's. (Above the map's buttons and credits. What scrolls is inside it, so its × stays put.) */
+.drawer { position: absolute; z-index: 3; top: 0; right: 0; bottom: 0; width: min(340px, 45%); background: #fff; border-left: 1px solid #e5e7eb; box-shadow: -2px 0 8px rgba(0, 0, 0, .08); display: flex; flex-direction: column; }
+.drawer[hidden] { display: none; }
+.drawer-scroll { overflow: auto; padding: 10px 12px; flex: 1; }
+.drawer-close { position: absolute; top: 4px; right: 4px; width: 28px; height: 28px; padding: 0; border: 0; background: none; color: #6b7280; font-size: 20px; line-height: 1; cursor: pointer; }
+.drawer-close:hover { color: #111827; }
+.drawer table.pop { width: calc(100% - 20px); }
+button.pop-fold { font-size: 12px; color: #6b7280; }
+/* (While it's open on a wide screen, the query and its table slide aside, the table's first
+   columns still showing: a query's important ones, put first. The tab on the map's edge brings the
+   query back.) */
+@media (min-width: 801px) {
+  body { grid-template-columns: auto 1fr; }
+  #side { width: max(360px, 44vw); transition: width .25s ease; }
+  body.drawn #side { width: 200px; overflow-x: hidden; }
+  body.drawn #side > :not(#out, .back-tab) { display: none; }
+}
+button.back-tab { position: absolute; z-index: 3; left: 0; top: 50%; transform: translateY(-50%); padding: 10px 8px; border: 1px solid #e5e7eb; border-left: 0; border-radius: 0 8px 8px 0; background: #fff; color: #2563eb; text-decoration: none; font-size: 13px; box-shadow: 2px 0 6px rgba(0, 0, 0, .08); }
+.back-tab[hidden] { display: none; }
+#out tr.hovered td { background: #fef3c7; }
+/* (The map's buttons and credits beside it, not under it.) */
+#map:has(.drawer:not([hidden])) :is(.maplibregl-ctrl-top-right, .maplibregl-ctrl-bottom-right) { right: var(--drawer-w, 0px); }
+@media (max-width: 800px) {
+  #map:has(.drawer:not([hidden])) :is(.maplibregl-ctrl-top-right, .maplibregl-ctrl-bottom-right) { right: 0; }
+  #map:has(.drawer:not([hidden])) :is(.maplibregl-ctrl-bottom-left, .maplibregl-ctrl-bottom-right) { bottom: var(--drawer-h, 0px); }
+  .drawer { top: auto; left: 0; width: auto; max-height: 50%; border-left: 0; border-top: 1px solid #e5e7eb; box-shadow: 0 -2px 8px rgba(0, 0, 0, .08); }
+}
 table.pop th.pop-key { padding-left: 10px; font-weight: 400; color: #6b7280; }
 table.pop td.pop-n { color: #9ca3af; }
 button.copy { background: white; color: #2563eb; margin-left: 6px; white-space: nowrap; flex-shrink: 0; }

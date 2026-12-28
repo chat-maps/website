@@ -1219,7 +1219,7 @@ pub fn run(src: &str, out: &str) {
     });
     if meta_files.is_some() {
         println!(
-            "meta: {} records, {} known ({:.2}%), {} to the second; {:.2} MB ({:.2} bytes a record); {:.0} s in the tiles' threads' time",
+            "meta: {} records, {} known ({:.2}%), {} to the second; {:.2} MB ({:.2} bytes a record); the tiles made and written in {:.1} s",
             meta_all.records, meta_all.known, 100.0 * meta_all.known as f64 / meta_all.records.max(1) as f64, meta_all.exact, meta_bytes as f64 / 1e6, meta_bytes as f64 / meta_all.records.max(1) as f64, meta_started.elapsed().as_secs_f64()
         );
     }
