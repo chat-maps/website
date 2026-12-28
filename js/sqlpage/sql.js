@@ -848,7 +848,7 @@ function showProvenance({ source, built }) {
   date.title = [`OpenStreetMap revision ${source.revision}`, `${source.timestamp.replace("T", " ").replace(/:\d\d(\.\d+)?Z$/, "")} UTC`, `build ${name(GOBLIN_URL)}, names ${name(NAMES_URL)}`].join("\n");
   box.replaceChildren(date);
   if (built?.commit) {
-    const a = Object.assign(document.createElement("a"), { href: `https://github.com/chat-maps/website/commit/${built.commit}`, textContent: built.commit.slice(0, 7), target: "_blank", rel: "noopener" });
+    const a = Object.assign(document.createElement("a"), { href: `https://github.com/furflehq/website/commit/${built.commit}`, textContent: built.commit.slice(0, 7), target: "_blank", rel: "noopener" });
     a.title = "The commit this data was built from";
     box.append(" · ", a);
   }

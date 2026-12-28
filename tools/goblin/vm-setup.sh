@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Sets up a fresh Ubuntu or Debian VM (x86-64 or ARM) to run tools/goblin/pipeline.sh:
-#   curl -fsSL https://raw.githubusercontent.com/chat-maps/website/main/tools/goblin/vm-setup.sh | sudo bash
+#   curl -fsSL https://raw.githubusercontent.com/furflehq/website/main/tools/goblin/vm-setup.sh | sudo bash
 # or, from a checkout: sudo tools/goblin/vm-setup.sh
 # It installs what the build needs (build tools, zstd, iftop, perf, rclone, Node 22, Rust, the AWS CLI),
 # clones the repo and fetches goblin-rs prebuilt (else installs Rust and builds it). Run again, it skips what's there. It asks for no keys: for uploads, run
@@ -65,7 +65,7 @@ fi
 
 if [ ! -d "$REPO_DIR/.git" ]; then
   log "the repo, to $REPO_DIR"
-  as_user "git clone -q https://github.com/chat-maps/website.git '$REPO_DIR'"
+  as_user "git clone -q https://github.com/furflehq/website.git '$REPO_DIR'"
 else
   log "the repo: $REPO_DIR is there already (not updated)"
 fi

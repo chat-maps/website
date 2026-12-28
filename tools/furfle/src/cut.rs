@@ -297,7 +297,7 @@ fn cut(o: Options) -> Res<()> {
 
     let mut index = net.json("index.json")?;
     if index["format"] != "goblin-14" {
-        return Err(format!("the data's format is {}, and this program cuts goblin-14: get the newer one, https://github.com/chat-maps/website/releases/tag/furfle", index["format"]));
+        return Err(format!("the data's format is {}, and this program cuts goblin-14: get the newer one, https://github.com/furflehq/website/releases/tag/furfle", index["format"]));
     }
     if !index["region"].is_null() {
         return Err(format!("{} is a region's cut already", net.base));

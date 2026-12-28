@@ -20,17 +20,17 @@ Sometimes this results in a brutal amount of data being transferred.
 
 Things I'm curious to build, to prove out the feasibility of the static file approach:
 
-- city/province/country/continent boundaries API: see [data-places](https://www.github.com/chat-maps/data-places/) and its [demo page](https://chat-maps.github.io/data-places/demo/)
+- city/province/country/continent boundaries API: see [data-places](https://www.github.com/furflehq/data-places/) and its [demo page](https://furflehq.github.io/data-places/demo/)
 - `SELECT * FROM pois WHERE ...`: see https://www.furfle.com/sql
 - router for walking/biking/driving
   - In theory, anything a router can do can be done from the underlying static files. The open question is can you get much faster routing with a precomputed static file without giving up too much flexibility about being able to consult tags to make routing decisions.
 
-`website` is sort of the wild west. I'll mess around and prototype stuff. If something seems promising, it'll get extracted to a reusable library, as [data-places](https://github.com/chat-maps/data-places) did. In a perfect pure world, I'd implement Chat Maps in terms of entirely extracted, stable things. We'll see.
+`website` is sort of the wild west. I'll mess around and prototype stuff. If something seems promising, it'll get extracted to a reusable library, as [data-places](https://github.com/furflehq/data-places) did. In a perfect pure world, I'd implement Chat Maps in terms of entirely extracted, stable things. We'll see.
 
 # Building the planet sidecar, name indexes
 
 ```
-curl -fsSL https://raw.githubusercontent.com/chat-maps/website/main/tools/goblin/vm-setup.sh | sudo bash  # fresh Ubuntu VM: tools, repo, goblin-rs
+curl -fsSL https://raw.githubusercontent.com/furflehq/website/main/tools/goblin/vm-setup.sh | sudo bash  # fresh Ubuntu VM: tools, repo, goblin-rs
 aws configure  # R2 keys
 . ~/.profile && cd ~/website && tmux new -s goblin
 tools/goblin/pipeline.sh planet  # download, build, upload; NO_UPLOAD=1 to only build
@@ -51,5 +51,5 @@ Map data © OpenStreetMap contributors (ODbL). Tag catalog derived from
 iD's tagging schema (ISC). The place index (in the R2 bucket, named by `site/places/latest.json`) is ODbL, derived
 from © OpenStreetMap contributors, ranked with Wikidata QRank (CC0). Colours are Tailwind CSS's palette
 (MIT, © Tailwind Labs Inc.). Transit timetables come from each agency's open
-GTFS feed, by way of the Mobility Database (see [chat-maps/data-transit](https://github.com/chat-maps/data-transit)),
+GTFS feed, by way of the Mobility Database (see [furflehq/data-transit](https://github.com/furflehq/data-transit)),
 under that agency's open data licence (each built feed file records it).

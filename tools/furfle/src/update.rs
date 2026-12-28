@@ -7,7 +7,7 @@ use sha2::{Digest, Sha256};
 use std::path::Path;
 use std::time::Duration;
 
-const RELEASE: &str = "https://github.com/chat-maps/website/releases/download/furfle";
+const RELEASE: &str = "https://github.com/furflehq/website/releases/download/furfle";
 const USAGE: &str = "usage: furfle update     this furfle, replaced by the newest one, if it isn't that";
 
 /// The release's name of this platform's build: furfle-linux-x86_64, furfle-macos-arm64, …

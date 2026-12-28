@@ -57,7 +57,7 @@ checked on every visit, so a new deploy reaches everyone on their next visit.
 - `js/map/plugins/`: facts that layers get from elsewhere (GTFS frequencies, piste
   colours, base lifts), or a layer's features when they aren't in
   OpenStreetMap (a layer with `source` instead of tags: census areas, built
-  in [chat-maps/data-census](https://github.com/chat-maps/data-census); a
+  in [furflehq/data-census](https://github.com/furflehq/data-census); a
   Google Sheet's rows placed by address), one folder per
   plugin; `js/map/plugins/index.js` lists them and says what a plugin is.
 - `js/gob/`: the GOB reader.
@@ -78,7 +78,7 @@ The files:
   pointer `site/places/latest.json` in the bucket names. Tests and the bench download it once into `out/`
   (`tools/local-places.mjs`). It and the boundary file (`js/shared/boundaries.js`)
   are built from OSM (#1) in
-  [chat-maps/data-places](https://github.com/chat-maps/data-places), whose
+  [furflehq/data-places](https://github.com/furflehq/data-places), whose
   README describes both formats; their line format and FlatGeobuf reader
   come from that repo too (a dependency, bundled into `js/lib/`), so the app
   and the builder agree.
@@ -99,7 +99,7 @@ The files:
 - `js/map/plugins/transit/gtfs.js`: how
   often transit routes run, from GTFS timetables, for "frequent transit" and
   "bus routes by frequency". The data is built in
-  [chat-maps/data-transit](https://github.com/chat-maps/data-transit) (its
+  [furflehq/data-transit](https://github.com/furflehq/data-transit) (its
   README has the feeds and the file format): the Mobility Database's
   catalogue for Canada and the US, plus any feeds listed by hand. Routes
   match a feed by their OSM `network` (else `operator`) against the feed's

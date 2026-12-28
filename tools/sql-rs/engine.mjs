@@ -12,7 +12,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
-const RELEASE = "https://github.com/chat-maps/website/releases/download/sql-engine";
+const RELEASE = "https://github.com/furflehq/website/releases/download/sql-engine";
 const WASM = join(ROOT, "js/sqlwasm/furfle_sql.wasm"), STAMP = `${WASM}.key`;
 const WAIT_MS = 10 * 60 * 1000, EVERY_MS = 10000;
 

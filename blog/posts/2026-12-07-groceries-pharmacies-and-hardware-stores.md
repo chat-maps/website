@@ -29,7 +29,7 @@ A similar issue was present for [`amenity=pharmacy`](https://wiki.openstreetmap.
 
 This is the beauty of the OSM model: mappers map what they see, renderers like Chat Maps get to choose how to interpret it.
 
-The final results are used in production's [brand-lists.json](https://github.com/chat-maps/website/blob/main/data/brand-lists.json). You can see them in the interactive table below:
+The final results are used in production's [brand-lists.json](https://github.com/furflehq/website/blob/main/data/brand-lists.json). You can see them in the interactive table below:
 
 <div id="brand-lists"></div>
 <script type="module" src="/blog/brand-lists.js"></script>

@@ -3,7 +3,7 @@
 # published, for Linux and macOS, x86-64 and ARM, on the release "furfle": always the newest, at
 # links that don't change, each as soon as it's built and checked (GitHub's Macs may take hours, or
 # not come: the others don't wait, and furfle --version says which commit each is of):
-#   https://github.com/chat-maps/website/releases/download/furfle/furfle-linux-x86_64
+#   https://github.com/furflehq/website/releases/download/furfle/furfle-linux-x86_64
 # On a pull request, built for Linux alone (macOS runners are few and slow): nothing uploaded.
 
 name: furfle
