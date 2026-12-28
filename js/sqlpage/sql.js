@@ -311,7 +311,7 @@ function start() {
   function aside(on, then) {
     document.body.classList.toggle("drawn", on);
     if (!backTab) {
-      backTab = Object.assign(el("button", "back-tab link", "Query »"), { type: "button", title: "The query, and the table's width, back" });
+      backTab = Object.assign(el("button", "back-tab", "Query »"), { type: "button", title: "The query, and the table's width, back" });
       backTab.addEventListener("click", () => { aside(false); if (drawerEl) drawerEl.dataset.kept = "1"; });
       $("map").append(backTab);
     }
