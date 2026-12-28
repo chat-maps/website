@@ -113,7 +113,7 @@ pub fn run(name: &str, args: impl Iterator<Item = String>) -> Res<()> {
 /// What's asked of, and how it's answered: for one query, or a prompt's.
 pub struct Session {
     pub engine: Sql,
-    host: Arc<dyn Host>,
+    pub(crate) host: Arc<dyn Host>,
     pub params: Vec<(String, Value)>,
     /// None: a table on a terminal, else CSV.
     format: Option<Format>,

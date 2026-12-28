@@ -18,6 +18,7 @@ const HELP: &str = "End a query with ; or an empty line. Ctrl-C stops one, Ctrl-
   .format table|extended|csv|tsv|json|geojson   how rows are printed
   \\x                                            extended, a line a column: on, or off again
   .param name=value                             a value for :name (.param: those there are)
+  .budget MB                                    the most a query may read from the network (.budget: what it is)
   .quit
 ";
 
@@ -55,7 +56,7 @@ impl Completer for Typed {
 }
 fn words(columns: Vec<String>) -> Vec<String> {
     let mut l: Vec<String> = TABLES.iter().map(|t| t.to_string()).chain(columns).chain(FUNCTIONS.iter().map(|f| format!("{}(", f.0))).collect();
-    l.extend(["select", "from", "where", "group by", "order by", "limit", "count(*)", "distinct", "join", "and", "not", "is not null", ".tables", ".schema", ".functions", ".format", ".param", ".help", ".quit"].map(String::from));
+    l.extend(["select", "from", "where", "group by", "order by", "limit", "count(*)", "distinct", "join", "and", "not", "is not null", ".tables", ".schema", ".functions", ".format", ".param", ".budget", ".help", ".quit"].map(String::from));
     l.sort_unstable();
     l.dedup();
     l
@@ -103,6 +104,23 @@ pub fn run(mut s: Session, history: Option<PathBuf>) -> Res<()> {
         }
     }
 }
+/// .budget: what it is; .budget MB: what it's to be, for the queries after.
+fn budget(s: &Session, mb: &str) -> Res<()> {
+    let shown = |b: u64| crate::live::mb(b);
+    if mb.is_empty() {
+        return match s.host.budget() {
+            Some(b) => { println!("The budget is {}: the most a query may read from the network", shown(b)); Ok(()) }
+            None => Err("This reads a region's cut, on disk here: it has no budget".into()),
+        };
+    }
+    let n: f64 = mb.trim_end_matches(|c: char| c.eq_ignore_ascii_case(&'b') || c.eq_ignore_ascii_case(&'m')).trim().parse().ok().filter(|n: &f64| *n > 0.0 && n.is_finite()).ok_or(format!("{mb}? .budget takes a number of MB: .budget 100"))?;
+    let bytes = (n * 1048576.0) as u64;
+    if !s.host.set_budget(bytes) {
+        return Err("This reads a region's cut, on disk here: it has no budget".into());
+    }
+    println!("The budget is {}, from the next query on", shown(bytes));
+    Ok(())
+}
 fn said(s: &mut Session, sql: &str) -> Res<()> {
     let t = sql.trim().trim_end_matches(';').trim();
     let (word, rest) = t.split_once(char::is_whitespace).map_or((t, ""), |(w, r)| (w, r.trim()));
@@ -118,6 +136,7 @@ fn said(s: &mut Session, sql: &str) -> Res<()> {
             Ok(())
         }
         ".param" => s.param(rest),
+        ".budget" => budget(s, rest),
         ".help" => {
             print!("{HELP}");
             Ok(())

@@ -26,6 +26,14 @@ pub trait Host: Send + Sync {
     fn local(&self) -> bool {
         false
     }
+    /// The most a query may read from the network, if it has a most (a region's cut doesn't).
+    fn budget(&self) -> Option<u64> {
+        None
+    }
+    /// A new most, for the queries after: false if it has none to change.
+    fn set_budget(&self, _bytes: u64) -> bool {
+        false
+    }
     /// A query begins: what's read, and its budget, are from here on.
     fn begins(&self) {}
     /// The name of the build it reads, if it knows (a region's cut says its own).
