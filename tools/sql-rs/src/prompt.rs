@@ -88,7 +88,7 @@ pub fn run(mut s: Session, history: Option<PathBuf>) -> Res<()> {
             Err(e) => return Err(e.to_string()),
         };
         if let Some(h) = &history {
-            let _ = h.parent().map(std::fs::create_dir_all);
+            let _ = crate::live::make_dir(h);
             let _ = ed.append_history(h);
         }
         if sql.trim().trim_matches(';').trim().is_empty() {
