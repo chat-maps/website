@@ -40,7 +40,6 @@ const BIG: i64 = 1 << 49;
 fn fields(table: &str) -> &'static [u8] {
     match table {
         "names" => &[NUMS, TEXT, NAMES, TEXT, TEXT, NUMS, NUMS, TEXT, TEXT, FROM_X, FROM_Y, TOWNS, NUMS, IDS],
-        "namesall" => &[NUMS, TEXT, NAMES, TEXT, TEXT, NUMS, NUMS, TEXT, TEXT, FROM_X, FROM_Y, TOWNS],
         "local" => &[NUMS, TEXT, NAMES, TEXT, TEXT, NUMS, NUMS, TEXT, TEXT, NUMS, NUMS, TOWNS],
         "tiers" => &[NUMS, TEXT, TEXT, TEXT, TEXT, NUMS, NUMS, TEXT, TEXT, NUMS, NUMS, TOWNS],
         "cross" => &[NUMS, TEXT, TEXT, TEXT, FROM_X, FROM_Y, TOWNS],

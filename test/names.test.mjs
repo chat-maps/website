@@ -310,7 +310,7 @@ test("names: a names row says which tag its name is from, and its thing's id; th
   // (Written in base 36; pins' tables as they were.)
   const id = (90003).toString(36);
   assert.ok(written(out, "names").includes(`\t1\tn${id}`));
-  for (const t of ["local", "tiers", "namesall"]) assert.ok(!written(out, t).includes(`n${id}`), t);
+  for (const t of ["local", "tiers"]) assert.ok(!written(out, t).includes(`n${id}`), t);
   assert.equal(ix.index.tables.local.ids, undefined);
 });
 

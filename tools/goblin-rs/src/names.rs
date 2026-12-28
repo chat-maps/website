@@ -83,12 +83,6 @@
 //   z12 cell, only the groups of a start the local table has too many of in its z10 cell to
 //   read (local_overflow): the reader reads those zooms' only then (js/map/core/namesearch.js
 //   like), so the rest were 70% of the table and never read.
-// - A namesall table: every area's pins as one, keys with no area's (as addrall's), each
-//   under its name from its first word only (not its later words' keys), then its street
-//   if it has an address ("starbucks pike place", "marymoor park"): what's called something
-//   anywhere on the planet, by as much of its name as is typed, and of its street after
-//   (#32 in chat-maps/data-geocoder). Each area's rows kept in a file of OUTDIR/namesall.tmp,
-//   then merged.
 // - QRANK=qrank.db (hikeratlas/qrank's SQLite copy: a table qrank(id, qrank)), or Wikimedia's
 //   "Entity,QRank" CSV, gzipped or not (needed: QRANK=none for none): a name row's flags also say how well known its place is (its own
 //   wikidata's QRank, in tenths of a power of ten: flags >> 2, 0 if none): bits 1 and 2 as
@@ -362,25 +356,6 @@ pub fn words() {
         println!("{}", segment(&l.unwrap()).join("\t"));
     }
 }
-/// nameKeys(v)'s first, of each v of vals with CJK in it (their words Intl.Segmenter's, each
-/// distinct one asked for once; the rest's, v itself as norm has it).
-fn first_keys<'a>(vals: impl ParallelIterator<Item = &'a str>) -> FxHashMap<&'a str, Option<String>> {
-    let seen: FxHashSet<&str> = vals
-        .filter(|v| !v.is_ascii())
-        .fold(FxHashSet::default, |mut m, v| { m.insert(v); m })
-        .reduce(FxHashSet::default, |a, b| {
-            let (mut a, b) = if a.len() < b.len() { (b, a) } else { (a, b) };
-            a.extend(b);
-            a
-        });
-    let (cjk, ts): (Vec<&str>, Vec<String>) = seen.into_par_iter().filter_map(|v| {
-        let t = norm(v);
-        (!t.is_empty() && CJK.is_match(&t)).then_some((v, t))
-    }).unzip();
-    let got: Vec<Vec<String>> = ts.par_chunks(4096).flat_map_iter(segment_all).collect();
-    cjk.into_iter().zip(got).map(|(v, ks)| (v, ks.into_iter().next())).collect()
-}
-
 /// keyStreet: each word's first letter in capitals.
 fn key_street(k: &str) -> String {
     let mut out = String::with_capacity(k.len());
@@ -1240,41 +1215,6 @@ fn write_addrs(addrs: Vec<String>, pre: &str, cfg: &Cfg, kinds: &Kinds, no_kinds
         t.add(pre, &street_rows(&addrs, &cells), no_kinds, cfg);
     }
     drop_rows(addrs);
-}
-
-/// The namesall table's rows of an area's (sorted) names rows: its pins' rows keyed from
-/// the start of a name, that key then its street (an address's, its number left off), sorted.
-fn all_rows(all: &[String]) -> Vec<String> {
-    let pin = |f: &[&str; 10]| f[4].parse::<u32>().unwrap_or(0) & 2 != 0;
-    // (The value a row is keyed from: its also, else its primary.)
-    fn value_of<'a>(f: &[&'a str; 10]) -> &'a str {
-        if f[2].is_empty() { f[1] } else { f[2] }
-    }
-    // (A name's first key once, not once a row: CJK names' from node, a name with k words
-    // in k rows here.)
-    let firsts = first_keys(all.par_iter().map(|r| name_fields(r)).filter(|f| pin(f)).map(|f| value_of(&f)));
-    let mut out: Vec<String> = all
-        .par_iter()
-        .filter_map(|r| {
-            let f = name_fields(r);
-            if !pin(&f) {
-                return None;
-            }
-            let v = value_of(&f);
-            let first = match firsts.get(v) {
-                Some(k) => k.as_deref() == Some(f[0]),
-                None => { let t = norm(v); !t.is_empty() && t == f[0] } // (nameKeys' first: all of it)
-            };
-            if !first {
-                return None;
-            }
-            let street = f[6].split_once(' ').map(|(_, s)| norm(s).trim().to_string()).unwrap_or_default();
-            let tab = f[0].len();
-            Some(if street.is_empty() { r.clone() } else { format!("{} {street}{}", f[0], &r[tab..]) })
-        })
-        .collect();
-    sort16(&mut out);
-    out
 }
 
 /// An area's sorted rows on disk, for a table of them all, later: in frames of SPILL_ROWS, each
@@ -3446,8 +3386,6 @@ pub fn run(src: &str, out: &str) {
     }
     let tier_dir = format!("{out}/tiers.tmp");
     std::fs::create_dir_all(&tier_dir).unwrap_or_else(|e| fail(&format!("names: {tier_dir}: {e}")));
-    let all_dir = format!("{out}/namesall.tmp");
-    std::fs::create_dir_all(&all_dir).unwrap_or_else(|e| fail(&format!("names: {all_dir}: {e}")));
     let mut tables = [Table::new("names", out), Table::new("local", out)];
     let (names_t, local_t) = tables.split_at_mut(1);
     let (names_t, local_t) = (&mut names_t[0], &mut local_t[0]);
@@ -3455,7 +3393,7 @@ pub fn run(src: &str, out: &str) {
     let mut qranks: Vec<(u32, u32, u8)> = Vec::new();
     // (Each area's rows spilled for the planet-wide tables.)
     let addr_spills: Mutex<Vec<Spill>> = Mutex::new(Vec::new());
-    let (mut tier_spills, mut all_spills): (Vec<Spill>, Vec<Spill>) = (Vec::new(), Vec::new());
+    let mut tier_spills: Vec<Spill> = Vec::new();
     // (Every area's starts of local cells with too many rows to read: the tiers' groups kept.)
     let mut local_full: FxHashSet<String> = FxHashSet::default();
     let no_kinds = Kinds::of("");
@@ -3579,8 +3517,6 @@ pub fn run(src: &str, out: &str) {
         {
             tier_spills.push(spill_rows(&format!("{tier_dir}/{}.zst", area.id), &tier_rows(&all)));
             step("tier rows", &mut ts);
-            all_spills.push(spill_rows(&format!("{all_dir}/{}.zst", area.id), &all_rows(&all)));
-            step("namesall rows", &mut ts);
         }
         // top: per cell and first 3 letters, the 8 likeliest, at most 3 of a name.
         let later = |r: &str| {
@@ -3612,10 +3548,10 @@ pub fn run(src: &str, out: &str) {
     if cross_files.is_some() {
         std::fs::remove_dir_all(&cross_dir).unwrap_or_else(|e| fail(&format!("names: {cross_dir}: {e}")));
     }
-    // The three planet-wide tables merged side by side.
-    let (addrall_t, tiers_t, namesall_t) = std::thread::scope(|s| {
+    // The two planet-wide tables merged side by side.
+    let (addrall_t, tiers_t) = std::thread::scope(|s| {
     let (kinds, addr_kinds, cfg, local_full) = (&kinds, &addr_kinds, &cfg, &local_full);
-    let (spill_dir, tier_dir, all_dir) = (&spill_dir, &tier_dir, &all_dir);
+    let (spill_dir, tier_dir) = (&spill_dir, &tier_dir);
     let addrall_t = s.spawn(move || addr_all.then(|| {
         let t = Instant::now();
         let mut table = Table::new("addrall", out);
@@ -3636,17 +3572,7 @@ pub fn run(src: &str, out: &str) {
         println!("tiers: {} rows, from {} areas in {:.0} s", table.rows, files.len(), t.elapsed().as_secs_f64());
         table
     }));
-    let namesall_t = s.spawn(move || Some({
-        let t = Instant::now();
-        let mut table = Table::new("namesall", out);
-        let chunk = env_usize("ADDR_ALL_CHUNK").map(|v| v as usize).unwrap_or(2_000_000).max(1);
-        let files = all_spills;
-        merge_chunks(&files, chunk, |rows| table.add("", rows, kinds, cfg));
-        std::fs::remove_dir_all(all_dir).unwrap_or_else(|e| fail(&format!("names: {all_dir}: {e}")));
-        println!("namesall: {} rows, from {} areas in {:.0} s", table.rows, files.len(), t.elapsed().as_secs_f64());
-        table
-    }));
-    (addrall_t.join().unwrap(), tiers_t.join().unwrap(), namesall_t.join().unwrap())
+    (addrall_t.join().unwrap(), tiers_t.join().unwrap())
     });
     // (cells: its rows' points are cells of the map data's grid, #805; before, 1e-5°.)
     let mut j = format!("{{\"format\":\"names-10\",\"block\":{BLOCK},\"cells\":true,\"source\":");
@@ -3688,7 +3614,7 @@ pub fn run(src: &str, out: &str) {
         t
     });
     let [names_t, local_t] = tables;
-    for (i, t) in [names_t, local_t].into_iter().chain(tiers_t).chain(cross_t).chain(addrall_t).chain(addrcell_t).chain(addrst_t).chain(towns_t).chain(namesall_t).enumerate() {
+    for (i, t) in [names_t, local_t].into_iter().chain(tiers_t).chain(cross_t).chain(addrall_t).chain(addrcell_t).chain(addrst_t).chain(towns_t).enumerate() {
         if i > 0 {
             j.push(',');
         }
@@ -4171,22 +4097,6 @@ mod tests {
         let mut sorted = out.clone();
         sort16(&mut sorted);
         assert_eq!(out, sorted);
-    }
-
-    #[test]
-    fn namesall_keys_a_pin_by_its_name_then_its_street() {
-        // A pin with an address, one without, a later word's row, and a line (not a pin).
-        let mut cafe = name_row("starbucks", "Starbucks", "amenity=cafe", 0, -12234200, 4760970);
-        cafe = cafe.replacen("\t0\t\t\t", "\t0\t1912 Pike Place\t\t", 1);
-        let later = name_row("park", "Marymoor Park", "leisure=park", 30, -12211000, 4766000);
-        let park = name_row("marymoor park", "Marymoor Park", "leisure=park", 30, -12211000, 4766000);
-        let line = name_row("pike place", "Pike Place", "highway=residential", 0, -12234000, 4761000).replacen("\t2\t", "\t0\t", 1);
-        let mut rows = vec![cafe, later, park, line];
-        sort16(&mut rows);
-        let out = all_rows(&rows);
-        let keys: Vec<&str> = out.iter().map(|r| &r[..r.find('\t').unwrap()]).collect();
-        assert_eq!(keys, ["marymoor park", "starbucks pike place"]);
-        assert!(out[1].contains("\tStarbucks\t") && out[1].contains("\t1912 Pike Place\t"));
     }
 
     #[test]
