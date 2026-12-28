@@ -23,6 +23,7 @@
 //! The dictionary is the one built in (DICT, from `edits train`), copied into each file so a file
 //! always decodes on its own, whatever goblin-rs is built with later.
 //! An overlay's entry, where it has one, is the object's; else the base's.
+use rayon::prelude::*;
 use std::collections::BTreeMap;
 use std::fs::File;
 use std::io::{BufRead, BufReader, BufWriter, Read, Seek, SeekFrom, Write};
@@ -710,24 +711,46 @@ fn train(table: &str, out: &str) -> Result<(), String> {
     Ok(())
 }
 
+/// A diff's entry, small: its type and id, its version * 2 + deleted, its seconds since 1970.
+#[derive(Clone, Copy)]
+struct Late {
+    key: u64,
+    version: u32,
+    time: u32,
+}
+/// By type and id, each once: its highest version, and of those the last in the list.
+fn last_of_each(l: &mut Vec<Late>) {
+    l.sort_by_key(|e| (e.key, e.version >> 1));
+    l.dedup_by(|b, a| {
+        let same = a.key == b.key;
+        if same {
+            *a = *b;
+        }
+        same
+    });
+}
 /// The overlay: the diffs' objects, the last of each (the higher version, where they disagree).
 fn overlay(out: &str, diffs: &[String]) -> Result<(), String> {
-    let mut all: BTreeMap<(u8, u64), Entry> = BTreeMap::new();
-    for d in diffs {
+    // (Each diff's on a core, 16 bytes an entry: it runs beside the build, which has most of the
+    // memory. A map of them all, read one by one, was 2 GB for six days'.)
+    let key = |e: &Entry| (e.t as u64) << 62 | e.id;
+    let one = |d: &String| -> Result<Vec<Late>, String> {
         let f = File::open(d).map_err(|e| format!("{d}: {e}"))?;
         let r: Box<dyn BufRead> = if d.ends_with(".gz") { Box::new(BufReader::new(flate2::read::MultiGzDecoder::new(f))) } else { Box::new(BufReader::new(f)) };
-        read_osc(r, |e| {
-            let k = (e.t, e.id);
-            if all.get(&k).is_none_or(|o| e.version >= o.version) {
-                all.insert(k, e);
-            }
-        })
-        .map_err(|e| format!("{d}: {e}"))?;
-    }
+        let mut got = Vec::new();
+        read_osc(r, |e| got.push(Late { key: key(&e), version: e.version << 1 | e.deleted as u32, time: e.time as u32 })).map_err(|e| format!("{d}: {e}"))?;
+        last_of_each(&mut got);
+        got.shrink_to_fit();
+        Ok(got)
+    };
+    let lists: Vec<Vec<Late>> = diffs.par_iter().map(one).collect::<Result<_, _>>()?;
+    let mut all: Vec<Late> = Vec::with_capacity(lists.iter().map(Vec::len).sum());
+    lists.into_iter().for_each(|l| all.extend(l));
+    last_of_each(&mut all);
     let f = File::create(out).map_err(|e| format!("{out}: {e}"))?;
     let mut w = Writer::new(BufWriter::new(f)).map_err(|e| e.to_string())?;
-    for e in all.into_values() {
-        w.push(e)?;
+    for l in all {
+        w.push(Entry { t: (l.key >> 62) as u8, id: l.key & ((1 << 62) - 1), time: l.time as i64, version: l.version >> 1, deleted: l.version & 1 == 1 })?;
     }
     let c = w.counts;
     w.finish().map_err(|e| e.to_string())?;
@@ -857,6 +880,16 @@ mod tests {
         let mut got = Vec::new();
         read_all(File::open(&out).unwrap(), |x| Ok(got.push((x.id, x.version, x.deleted)))).unwrap();
         assert_eq!(got, vec![(5, 4, false), (6, 8, false), (7, 2, true)]);
+        // (One version twice, in one diff and across two: the later.)
+        let one = |deleted, sec| format!(r#"<{0}><node id="9" version="2" timestamp="2026-12-14T05:00:{sec}Z"/></{0}>"#, if deleted { "delete" } else { "modify" });
+        std::fs::write(&a, format!("<osmChange>{}{}</osmChange>", one(false, "01"), one(true, "02"))).unwrap();
+        std::fs::write(&b, format!("<osmChange>{}</osmChange>", one(false, "03"))).unwrap();
+        for (diffs, want) in [(vec![&a], (true, "02")), (vec![&a, &b], (false, "03")), (vec![&b, &a], (true, "02"))] {
+            overlay(out.to_str().unwrap(), &diffs.iter().map(|d| d.to_str().unwrap().into()).collect::<Vec<_>>()).unwrap();
+            let mut got = Vec::new();
+            read_all(File::open(&out).unwrap(), |x| Ok(got.push((x.deleted, format_time(x.time))))).unwrap();
+            assert_eq!(got, vec![(want.0, format!("2026-12-14T05:00:{}Z", want.1))]);
+        }
         std::fs::remove_dir_all(dir).ok();
     }
 }

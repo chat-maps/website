@@ -195,6 +195,18 @@ fn hilbert_order(gob: &Archive, tips: &[u32]) -> Vec<usize> {
     order.into_iter().map(|(_, i)| i).collect()
 }
 
+/// The sidecar's index.json's source: the GOB's id, revision and date.
+fn source_json(h: &archive::Header) -> String {
+    let mut s = String::from("{\"guid\":");
+    json::string(&mut s, &h.guid);
+    s.push_str(",\"revision\":");
+    json::int(&mut s, h.revision as u64);
+    s.push_str(",\"timestamp\":");
+    json::string(&mut s, &iso(h.timestamp));
+    s.push('}');
+    s
+}
+
 /// A JS Date's JSON (ISO 8601, UTC, milliseconds).
 pub fn iso(ms: i64) -> String {
     let days = ms.div_euclid(86_400_000);
@@ -282,6 +294,13 @@ pub fn main(args: Vec<String>) {
     }
     if args.len() == 3 && args[1] == "kindscut" {
         kinds::cut_run(&args[2]);
+        return;
+    }
+    // (A GOB's date and revision, as its sidecar's index.json will have them: for the edits, fetched
+    // while the sidecar is built. tools/goblin/edits-fetch.sh.)
+    if args.len() == 3 && args[1] == "source" {
+        let gob = archive::Archive::open(&args[2]).unwrap_or_else(|e| { eprintln!("{e}"); std::process::exit(1) });
+        println!("{{\"source\":{}}}", source_json(&gob.header));
         return;
     }
     if args.len() >= 2 && args[1] == "edits" {
@@ -533,20 +552,13 @@ pub fn main(args: Vec<String>) {
         index[i] = e;
     }
 
-    let h = &gob.header;
-    let mut idx = String::from("{\"format\":\"goblin-0\",\"tileExt\":\"rec.zst\",\"source\":{\"guid\":");
-    json::string(&mut idx, &h.guid);
-    idx.push_str(",\"revision\":");
-    json::int(&mut idx, h.revision as u64);
-    idx.push_str(",\"timestamp\":");
-    json::string(&mut idx, &iso(h.timestamp));
-    idx.push('}');
+    let mut idx = format!("{{\"format\":\"goblin-0\",\"tileExt\":\"rec.zst\",\"source\":{}", source_json(&gob.header));
     idx.push_str(",\"tiles\":[");
     idx.push_str(&index.join(","));
     idx.push_str("]}");
     std::fs::write(format!("{out_dir}/index.json"), idx).unwrap();
     let ends = crate::lossy::Ends::new(std::mem::take(&mut *water.lock().unwrap()));
-    ends.write(&format!("{out_dir}/waterway-ends.bin"), &h.guid).unwrap();
+    ends.write(&format!("{out_dir}/waterway-ends.bin"), &gob.header.guid).unwrap();
     println!("waterway ends: {}, {:.1} MB", ends.len(), ends.bytes() as f64 / 1e6);
 
     let mut worst: Vec<build::Incomplete> = ctx.incomplete.lock().unwrap().values().cloned().collect();
