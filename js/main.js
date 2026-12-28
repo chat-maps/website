@@ -4,7 +4,7 @@ import { neighbourCandidates } from "./shared/boundaries.js";
 import { placement } from "./map/core/adjoin.js";
 import { namesBrands, withBrands, loadBrandLists } from "./map/core/brands.js";
 import { warmUp as warmData, warmLayer, fullShapes, smallFit, NAMES_URL, usingGoblin, takeTraffic, takeReadTime, sessionDownloads, fetchLayer, mapCountries, fetchOutline, describeQuery, progressDetail, layersDetail, findNamed, fromNameIndex, thingsIn, boundariesIn, findAddress, namedFeatures, containersAt, mallAt, adminLevelOf, bytesFor, isLight, readsFor, primeSize, sizeOf } from "./map/core/data.js";
-import { PIN_COLOR, pinsGeoJSON, pinAt, pinName, pinTextIn, streetStart, addressPrefix, addressMatches, pinNameIn, nameSuggestions, suggestionLines, withAreaPlaces, crossingIn, crossingPins } from "./map/core/pins.js";
+import { PIN_COLOR, pinsGeoJSON, pinAt, pinName, pinTextIn, streetStart, numberLast, addressPrefix, addressMatches, pinNameIn, nameSuggestions, suggestionLines, withAreaPlaces, crossingIn, crossingPins } from "./map/core/pins.js";
 import { summarize, summaryHTML, hitTest, headingOf } from "./map/core/featureinfo.js";
 import { snapLine, tileClass } from "./map/core/snap.js";
 import { searchPlaces, findPlaces, describePlace, warmPlaces, NEARBY_KM } from "./shared/places.js";
@@ -2032,7 +2032,11 @@ function setupPinSuggest() {
       // With the name index, its places are shown when it answers, the neighbourhoods
       // added when they come: suggestions wait on nothing else.
       const areasP = searchPlaces(typed, { near: map.getCenter().toArray(), within: { bbox: box(), km: 0.01 } }).catch(() => []);
+      // An address with its number last ("pin friedrichstraße 43"), after places called so.
+      const last = names && numberLast(input.value);
+      const lastP = last && !last.place ? names.addresses(last.number, last.street, { bbox: box(), area: areaGeometry(), typing: true }).catch((err) => { logEvent("error", `address suggestions: ${err.message}`); return []; }) : [];
       const named = await fs;
+      const at = last ? addressMatches((await lastP) || [], { ...last, prefix: true }) : [];
       const current = () => { const now = addressPrefix(input.value) ? null : pinNameIn(input.value); return now && !/^\d/.test(now) ? now : null; };
       if (names) {
         clearTimeout(searching);
@@ -2040,8 +2044,9 @@ function setupPinSuggest() {
         lastNamed = { typed, named };
         if (!current()) return hide(); // sent or cleared meanwhile
         if (current() !== typed) return; // typed on meanwhile: that has its own lookup
-        const pins = nameSuggestions(named, said(), 8, { near: map.getCenter().toArray() });
-        knowWhere(pins, named);
+        const places = nameSuggestions(named, said(), 8, { near: map.getCenter().toArray() });
+        knowWhere(places, named);
+        const pins = [...places.slice(0, at.length ? 2 : 8), ...at].slice(0, 8);
         show(pins);
         const areas = await areasP;
         if (areas.length && current() === typed && shown === pins) show(withAreaPlaces(pins, areas, typed));

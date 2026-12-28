@@ -25,6 +25,16 @@ export function parseAddress(text) {
 }
 
 
+const LAST = new RegExp(String.raw`^(?:${PIN_VERB})\s+(?:the\s+)?([^\d,][^,]*?)\s+(\d+\s?[a-z]?)\s*(?:,\s*(.+?))?\s*[.!]?$`, "i");
+/** An address with its number last ("pin Friedrichstraße 43", "pin rue de Rivoli 35, Paris"), as
+ *  parseAddress says one (`last`: so), or null. It may be a name too ("pin pier 21"): that
+ *  first. */
+export function numberLast(text) {
+  const m = LAST.exec(String(text).trim());
+  if (!m || !/\p{L}{2}/u.test(m[1])) return null;
+  return { number: m[2].toLowerCase().replace(/\s/g, ""), street: m[1].replace(/\s+/g, " "), place: m[3] || null, explicit: true, last: true };
+}
+
 /**
  * The house numbers an address may go by, most likely first: "B 1143"
  * as 1143b then 1143; "1143B" as 1143b then 1143 (OSM may have only one of
@@ -129,9 +139,9 @@ const plain = (s) => ` ${String(s).normalize("NFKD").replace(/\p{M}+/gu, "").toL
  * mapped as both a point and a building counts once, at the point.
  * `prefix`: the street is the start of the name, being typed ("dekay st", "de").
  * With no match, a street whose name differs only by its type matches
- * ("Central Spur Rd" finds OSM's "Central Spur").
+ * ("Central Spur Rd" finds OSM's "Central Spur"). `last`: said number last, so labelled so.
  */
-export function addressMatches(features, { number, street, prefix = false }) {
+export function addressMatches(features, { number, street, prefix = false, last: numberLast = false }) {
   const want = streetKey(street);
   // (A last word typed in full and shortened, "north" as "n", is a whole word: not the
   // start of one, as "n" is of "Newport".)
@@ -165,7 +175,7 @@ export function addressMatches(features, { number, street, prefix = false }) {
     const [lng, lat] = middle(f.geometry);
     // The number asked for, as OSM writes it (one of a list: "404,406,408").
     const n = String(p["addr:housenumber"]).split(/\s*[,;]\s*/).find((x) => x.toLowerCase().replace(/\s+/g, "") === number) || number.toUpperCase();
-    return { label: `${n} ${p["addr:street"]}${showTown && town ? `, ${town}` : ""}`, lng: round6(lng), lat: round6(lat) };
+    return { label: `${numberLast ? `${p["addr:street"]} ${n}` : `${n} ${p["addr:street"]}`}${showTown && town ? `, ${town}` : ""}`, lng: round6(lng), lat: round6(lat) };
   }).sort((a, b) => a.label.localeCompare(b.label));
 }
 

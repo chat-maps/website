@@ -10,7 +10,7 @@ const NEIGHBOURHOODS = new Set(["district", "neighbourhood", "suburb", "quarter"
 import { search, tokenize, GENERIC, spotThings } from "./catalog.js";
 import { parseRequest } from "./parse.js";
 import { resolveColor } from "./colors.js";
-import { parseAddress, addressMatches, pinRemoval, pinRename, pinNameIn, pinsForName } from "./pins.js";
+import { parseAddress, numberLast, addressMatches, pinRemoval, pinRename, pinNameIn, pinsForName } from "./pins.js";
 import { sourceIn, labelFor, dotsIn, fieldsFor } from "../plugins/index.js";
 import { filterRequest, colorRequest, colourByAt, withoutNumberWords, withoutYesWords } from "./where.js";
 import { binsRequest } from "./bins.js";
@@ -214,9 +214,10 @@ export async function interpret(opts) {
   // is where to look, and the map's area too if it has none yet.
   let pinChoices = [];
   let pinNote = null;
-  if (address && findAddress && (address.explicit || !parsed)) {
-    const asked = `${address.number} ${address.street}`;
+  const pinAddress = async (address) => {
+    const asked = address.last ? `${address.street} ${address.number}` : `${address.number} ${address.street}`;
     parsed = { area: [], actions: [] };
+    pinNote = null;
     const where = address.place ? (await findPlaces([address.place], { near, fetch })).found[0] : null;
     if (address.place && !where) pinNote = `couldn't find the place “${address.place}”`;
     else {
@@ -228,7 +229,8 @@ export async function interpret(opts) {
       else if (matches.length) pinChoices = matches;
       else pinNote = `couldn't find ${asked} ${address.place ? `in ${where.name}` : "in the area"}`;
     }
-  }
+  };
+  if (address && findAddress && (address.explicit || !parsed)) await pinAddress(address);
   // A name to pin ("pin kaufman lofts"): looked up in the area like "show …".
   if (pinWanted && lookup) {
     parsed = { area: [], actions: [] };
@@ -240,6 +242,9 @@ export async function interpret(opts) {
     if (pin) parsed.actions.push({ op: "pin", pin: (({ offer, ...rest }) => rest)(pin) });
     else if (choices.length) pinChoices = choices;
     else pinNote = `couldn't find “${pinWanted}” in the area`;
+    // (Not a name: an address with its number last, "pin Friedrichstraße 43"?)
+    const last = pinNote && findAddress && numberLast(text);
+    if (last) await pinAddress(last);
   }
   // A link to data a plugin reads: a layer of it, named after it (the
   // sheet's title). Read now, so a sheet that can't be opened is said here.

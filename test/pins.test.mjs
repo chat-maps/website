@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { makeFilter } from "../js/shared/filters.js";
-import { parseAddress, addressPrefix, streetKey, addressMatches, pinNameIn, pinTextIn, namedPins, pinsForName, nameSuggestions, pinRemoval, pinRename, pinAt, pinsSVG, pinsGeoJSON, suggestionLines, withAreaPlaces, crossingIn, crossingPins } from "../js/map/core/pins.js";
+import { parseAddress, numberLast, addressPrefix, streetKey, addressMatches, pinNameIn, pinTextIn, namedPins, pinsForName, nameSuggestions, pinRemoval, pinRename, pinAt, pinsSVG, pinsGeoJSON, suggestionLines, withAreaPlaces, crossingIn, crossingPins } from "../js/map/core/pins.js";
 import { houseNumbers } from "../js/shared/filters.js";
 import { prepareCatalog } from "../js/map/core/catalog.js";
 import { emptySpec, featureToLayer } from "../js/map/core/spec.js";
@@ -126,6 +126,28 @@ test("chat: the same place again isn't pinned twice; numbers follow on", async (
   const { changes } = await chat("pin 35 Dekay St", spec);
   assert.deepEqual(changes.notes, ["pin 1 is already there"]);
   assert.equal(spec.pins.length, 1);
+});
+
+test("chat: an address with its number last, unless a place is called that", async () => {
+  assert.deepEqual(numberLast("pin Friedrichstraße 43 a"), { number: "43a", street: "Friedrichstraße", place: null, explicit: true, last: true });
+  assert.deepEqual(numberLast("pin rue du 8 mai 1945 12, Paris"), { number: "12", street: "rue du 8 mai 1945", place: "Paris", explicit: true, last: true });
+  for (const text of ["pin 35 Dekay St", "Dekay St 35", "pin Dekay St", "pin casa loma", "add 5th Ave 3"]) assert.equal(numberLast(text), null, text);
+  const said = async (text, lookup = async () => null) => {
+    const spec = emptySpec();
+    const out = await interpret({ catalog, spec, text, fetch: realPlaces, findAddress: async (n) => STREETS[n] || [], lookup });
+    return { pins: spec.pins.map((p) => p.label), notes: out.changes.notes, choices: (out.pinChoices || []).map((c) => c.label) };
+  };
+  assert.deepEqual((await said("pin dekay st 35")).pins, ["Dekay Street 35"]);
+  assert.deepEqual((await said("pin dekay st 35, kitchener, on")).pins, ["Dekay Street 35"]);
+  assert.deepEqual((await said("pin king st 10")).choices, ["King Street East 10", "King Street West 10"]);
+  assert.deepEqual((await said("pin nowhere road 99")).notes, ["couldn't find nowhere road 99 in the area"]);
+  const pier = place("Point", [-63.57, 44.64], { tourism: "museum", name: "Dekay 35" });
+  assert.deepEqual((await said("pin dekay 35", async () => ({ features: [pier], tags: {} }))).pins, ["Dekay 35"]);
+});
+
+test("chat: an area too big to look for an address in says so", async () => {
+  const { changes } = await interpret({ catalog, spec: emptySpec(), text: "pin 35 dekay st", fetch: realPlaces, findAddress: async () => null, lookup: async () => null });
+  assert.deepEqual(changes.notes, ["the area is too big to look for 35 dekay st: zoom in, or add its town after a comma"]);
 });
 
 test("chat: several matches are offered; none says so", async () => {
