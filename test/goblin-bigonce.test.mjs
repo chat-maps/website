@@ -3,7 +3,7 @@
 // from either tile, both, and the by-kind copy: the same shape.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, existsSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { zstdCompressSync } from "node:zlib";
@@ -65,6 +65,42 @@ test("goblin: a huge shape in two tiles, written once; read from either, both, a
         assert.ok(shapeReads.length <= 2, `${what}: ${shapeReads.length} shape reads`); // (its shape, and its coarse outline if asked)
       }
     }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("goblin: the by-kind copy's records filed by themed (KINDS_TOO=1), or by kinds: the same files", () => {
+  const dir = mkdtempSync(join(tmpdir(), "bigonce-"));
+  try {
+    const src = join(dir, "src");
+    mkdirSync(join(src, "tiles"), { recursive: true });
+    const roads = [
+      { t: "w", id: 20, tags: { highway: "residential", name: "A Road" }, p: [-81.5, 43], b: [-81.6, 43, -81.5, 43], g: { type: "LineString", coordinates: [[-81.6, 43], [-81.5, 43]] } },
+      { t: "w", id: 21, tags: { highway: "cycleway", "cycleway:both": "lane" }, p: [-81.5, 43.1], b: [-81.6, 43.1, -81.5, 43.1], g: { type: "LineString", coordinates: [[-81.6, 43.1], [-81.5, 43.1]] } },
+    ];
+    tiles.forEach((t, i) => writeFileSync(join(src, `tiles/${t.tip}.json.zst`), zstdCompressSync(JSON.stringify([...t.recs, ...(i ? [] : roads)]))));
+    writeFileSync(join(src, "index.json"), JSON.stringify({ source: { guid: "g" }, tiles: tiles.map((t) => ({ tip: t.tip, zoom: 6, bbox: t.bbox, features: 4 })) }));
+    const build = (name, too) => {
+      const out = join(dir, name), env = { ...process.env, JOBS: "2", ...(too ? { KINDS_TOO: "1" } : {}) };
+      goblin(["themed", src, out], { env, stdio: "ignore" });
+      const filed = existsSync(join(out, "kinds.tmp/early.json"));
+      const index = JSON.parse(readFileSync(join(out, "index.json")));
+      goblin(["kinds", src, out], { env, stdio: "ignore" });
+      return { filed, index, files: Object.fromEntries(readdirSync(out).sort().filter((f) => !f.startsWith("keycounts")).map((f) => [f, readFileSync(join(out, f)).toString("base64")])), keys: JSON.parse(unpackSync(readFileSync(join(out, "keycounts.json.zst")))) };
+    };
+    const without = build("without", false);
+    assert.equal(without.filed, false);
+    // (As the build counts them, in the sidecar; then other counts, so kinds makes them again.)
+    const counted = (keys, kindKeys = without.index.kindKeys) => writeFileSync(join(src, "counted.json.zst"), zstdCompressSync(JSON.stringify({ kindKeys, keys })));
+    counted(without.keys);
+    const early = build("early", true);
+    assert.equal(early.filed, true);
+    assert.deepEqual(early.files, without.files);
+    counted(without.keys, { roads: { total: 1, keys: { highway: 1 } } });
+    const again = build("again", true);
+    assert.equal(again.filed, true);
+    assert.deepEqual(again.files, without.files);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

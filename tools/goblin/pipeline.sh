@@ -323,7 +323,8 @@ if ! has kinds 3; then
         curl -sSfL --retry 3 -o "$dicts/$id.zdict" "$from/$id.zdict"
       done
     fi
-    to "$WORK/themed.log" step themed env QRANK="$qrank" DICTS="$dicts" SIMPLIFY_GOB="$GOB" PINS="$WORK/pins.bin" BOUNDARIES="$WORK/boundaries.bin" "$B" themed "$WORK/sidecar" "$WORK/themed"
+    # (KINDS_TOO=1: the by-kind copy's records filed as the tiles are read, for kinds below.)
+    to "$WORK/themed.log" step themed env KINDS_TOO=1 QRANK="$qrank" DICTS="$dicts" SIMPLIFY_GOB="$GOB" PINS="$WORK/pins.bin" BOUNDARIES="$WORK/boundaries.bin" "$B" themed "$WORK/sidecar" "$WORK/themed"
     rm -f "$WORK/pins.bin"
   fi
   # Its parts cut where its tiles' places say, not by size (#432): before what reads them.

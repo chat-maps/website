@@ -1594,13 +1594,14 @@ const TYPES: [char; 3] = ['n', 'w', 'r'];
 
 /// One tile's records (recbin's), where in the bytes they start, and how many.
 /// (And where its waterway ways end, as lossy::end_key: the sidecar's waterway-ends.bin, #1232.)
-pub fn tile_records(ctx: &Ctx, stats: &Stats, tip: u32, clean: &dyn Fn(&crate::tile::Tags) -> Option<Tags>) -> (Vec<u8>, usize, usize, Vec<u64>) {
+pub fn tile_records(ctx: &Ctx, stats: &Stats, tip: u32, clean: &dyn Fn(&crate::tile::Tags) -> Option<Tags>) -> (Vec<u8>, usize, usize, Vec<u64>, crate::themed::Counted) {
     let tile = ctx.load(tip).expect("a build tile");
     // (Room first for the magic and the count, written once it's known: no second copy.)
     const HEAD: usize = 4 + 10;
     let mut body: Vec<u8> = vec![0; HEAD];
     let mut count = 0;
     let mut ends: Vec<u64> = Vec::new();
+    let mut counted = crate::themed::Counted::default();
     for i in 0..tile.count() {
         let Some(raw) = tile.tags(i, &ctx.strings) else { continue };
         let Some(tags) = clean(&raw) else { continue };
@@ -1741,13 +1742,14 @@ pub fn tile_records(ctx: &Ctx, stats: &Stats, tip: u32, clean: &dyn Fn(&crate::t
             }
         }
         rec.write_bin(&mut body);
+        counted.add(match rec.t { 'n' => 0, 'w' => 1, _ => 2 }, &rec.tags.iter().map(|(k, v)| (&**k, &**v)).collect::<Vec<_>>(), rec.g.as_deref().map_or(0, crate::themes::points_in));
         count += 1;
     }
     let mut head = recbin::MAGIC.to_vec();
     recbin::uv(&mut head, count as u64);
     let from = HEAD - head.len();
     body[from..HEAD].copy_from_slice(&head);
-    (body, from, count, ends)
+    (body, from, count, ends, counted)
 }
 
 #[cfg(test)]
