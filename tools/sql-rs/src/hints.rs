@@ -153,6 +153,11 @@ impl Sql {
     }
     fn instead(&self, sql: &str, e: &str) -> Option<String> {
         let mean = |s: &str| format!("Did you mean {s}?");
+        if e.starts_with("over budget") {
+            // (It was a read of anywhere: which that shape's are.)
+            self.asked().last().filter(|l| l.table == "pois" && l.places.is_empty() && l.crossing.is_empty())?;
+            return hidden::shapes_round_a_point(sql).map(|(point, shape)| format!("Or, for the shapes a point is in, write intersects({shape}, {point}), not within({point}, {shape})"));
+        }
         let ks = tokens(sql);
         if let Some(col) = e.strip_prefix("no such column: ") {
             // (What it's of, p. or "p".: kept, before what's to be written.)

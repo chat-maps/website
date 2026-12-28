@@ -176,6 +176,33 @@ pub fn in_scope(sql: &str, of: &str, name: &str) -> Option<Vec<(String, String)>
     }
 }
 
+/// Of a within(ss.geom, other.shape) that asks which of pois' shapes a point is in, there being some
+/// said of ss, but not where other is: "ss.geom" and "other.shape". (within() looks up the points of a
+/// shape alone; intersects(other.shape, ss.geom) the shapes of a point.)
+pub fn shapes_round_a_point(sql: &str) -> Option<(&str, &str)> {
+    let q = Query::of(sql)?;
+    let ks = &q.ks;
+    // (A column as p.geom, from here on: what's called p.)
+    let col = |i: usize, c: &str| (is_name(ks.get(i)) && op(ks.get(i + 1), ".") && ks.get(i + 2).is_some_and(|k| is_name(Some(k)) && bare(k) == c)).then(|| bare(&ks[i]));
+    let conds = conditions(ks);
+    // (A function's of a column, f(p.geom, …: what's called p.)
+    let of = |a: usize, f: &str, c: &str| if is_word(ks.get(a), &[f]) && op(ks.get(a + 1), "(") && op(ks.get(a + 5), ",") { col(a + 2, c) } else { None };
+    conds.iter().find_map(|&(a, b, _)| {
+        let point = of(a, "within", "geom")?;
+        let shape = col(a + 6, "shape").filter(|s| *s != point && op(ks.get(a + 9), ")") && a + 10 == b)?;
+        if !q.table_of(a + 6, a + 8).is_some_and(|t| t.0 == "pois") {
+            return None;
+        }
+        // (A table's all there is, if nothing's said of which: a select's rows are some.)
+        let some = !POINTS.contains(&&*q.table_of(a + 2, a + 4)?.0) || conds.iter().any(|&(x, _, _)| {
+            let id = col(x, "osm").is_some_and(|p| p == point) && (op(ks.get(x + 3), "=") || op(ks.get(x + 3), "==") || is_word(ks.get(x + 3), &["in"]));
+            id || x != a && of(x, "within", "geom").is_some_and(|p| p == point)
+        });
+        let placed = conds.iter().any(|&(x, _, _)| of(x, "within", "geom").or_else(|| of(x, "intersects", "shape")).is_some_and(|p| p == shape));
+        (some && !placed).then(|| (&sql[ks[a + 2].at..ks[a + 4].end], &sql[ks[a + 6].at..ks[a + 8].end]))
+    })
+}
+
 /// The tables whose geom is a point, or none; and those of them that within() is handed to.
 const POINTS: &[&str] = &["pois", "names", "addresses", "crossings"];
 const TAKES: &[&str] = &["pois"];
@@ -350,6 +377,26 @@ pub fn hidden(sql: &str) -> Option<(String, Vec<String>)> {
 mod tests {
     use super::*;
 
+    #[test]
+    fn a_point_whose_shapes_are_asked_for() {
+        let of = |cond: &str| shapes_round_a_point(&format!("select * from pois ss, pois other where {cond}")).is_some();
+        for cond in ["ss.osm = 'n1' and within(ss.geom, other.shape)", "within(ss.geom, other.shape) and other.tags ->> 'a' = 'b' and ss.osm in ('n1', 'n2')", "within(ss.geom, 'Kitchener') and within(ss.geom, other.shape)"] {
+            assert!(of(cond), "{cond}");
+        }
+        assert_eq!(shapes_round_a_point("with s as (select geom from pois limit 5) select 1 from s join pois \"P q\" on within(s.geom, \"P q\".shape)"), Some(("s.geom", "\"P q\".shape")));
+        for cond in [
+            "within(ss.geom, other.shape)", // (All there are, of either.)
+            "ss.osm = 'n1' and within(ss.geom, other.shape) and within(other.geom, 'Kitchener')",
+            "ss.osm = 'n1' and within(ss.geom, other.shape) and intersects(other.shape, ss.geom)",
+            "ss.osm = 'n1' and (within(ss.geom, other.shape) or ss.name is null)",
+            "ss.osm = 'n1' and not within(ss.geom, other.shape)",
+            "ss.osm = 'n1' and within(ss.geom, ss.shape)",
+            "ss.osm = 'n1' and within(ss.geom, 'Kitchener')",
+            "other.osm = 'n1' and within(ss.geom, other.shape)",
+        ] {
+            assert!(!of(cond), "{cond}");
+        }
+    }
     #[test]
     fn nodes_shared_are_asked_of_either_table() {
         let f = "shared_node_count";
