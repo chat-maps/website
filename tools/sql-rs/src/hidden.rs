@@ -228,7 +228,9 @@ const TAKES: &[&str] = &["pois"];
 /// Each dwithin(a.geom, b.geom, 100) that a where or an on asks, with a circle round the one that
 /// the other is in, a little wider: a join reads what's near, and dwithin still says (#1211).
 /// The other may be a shape (b.shape, a river's): what's within so many metres of it (#1271).
-pub fn near_as_circle(sql: &str) -> Option<String> {
+/// And each distance(a.geom, b.geom) < 100, <= 100, or 100 > it, the same (#1394). (is_text: whether a
+/// parameter's value is text, that every distance is under: no circle for that.)
+pub fn near_as_circle(sql: &str, is_text: impl Fn(&str) -> bool) -> Option<String> {
     let q = Query::of(sql)?;
     let ks = &q.ks;
     // (Something else called one of those.)
@@ -245,12 +247,27 @@ pub fn near_as_circle(sql: &str) -> Option<String> {
             Some((&sql[ks[i].at..k.end], bare(k) == "geom", q.table_of(i, to), to + 1, (to > i).then(|| bare(&ks[i]))))
         };
         let near = (|| {
-            if !is_word(ks.get(a), &["dwithin"]) || !op(ks.get(a + 1), "(") {
+            // (100 > distance(…): it's after the >.)
+            let turned = op(ks.get(a + 1), ">") || op(ks.get(a + 1), ">=");
+            let f = if turned { a + 2 } else { a };
+            let by_distance = is_word(ks.get(f), &["distance"]);
+            if !(by_distance || !turned && is_word(ks.get(f), &["dwithin"])) || !op(ks.get(f + 1), "(") {
                 return None;
             }
-            let (x, geom_x, of_x, i, by_x) = col(a + 2)?;
+            let (x, geom_x, of_x, i, by_x) = col(f + 2)?;
             let (y, geom_y, of_y, j, by_y) = col(i + 1).filter(|_| op(ks.get(i), ","))?;
-            let m = ks.get(j + 1).filter(|m| op(ks.get(j), ",") && matches!(m.t, K::Num | K::Param) && op(ks.get(j + 2), ")") && j + 3 == b)?;
+            // (Its metres, and where the condition ends.)
+            let (m, end) = if !by_distance {
+                (j + 1, if op(ks.get(j), ",") && op(ks.get(j + 2), ")") { j + 3 } else { return None })
+            } else if turned {
+                (a, j + 1)
+            } else {
+                (j + 2, if op(ks.get(j + 1), "<") || op(ks.get(j + 1), "<=") { j + 3 } else { return None })
+            };
+            let m = ks.get(m).filter(|m| end == b && op(ks.get(if by_distance { j } else { j + 2 }), ")") && matches!(m.t, K::Num | K::Param))?;
+            if by_distance && m.t == K::Param && is_text(m.s.trim_start_matches(':')) {
+                return None;
+            }
             // (One row's own two: none's the other's.)
             if x == y || by_x == by_y {
                 return None;
@@ -446,11 +463,16 @@ mod tests {
             ("select 1 from pois a where not exists (select 1 from pois b where ~dwithin(a.geom, b.geom, 100))", ab.to_string()),
             ("select 1 from pois a where exists (select 1 from pois where ~dwithin(a.geom, geom, :m))", "within(geom, around(a.geom, :m * 1.001 + 1)) and ".into()),
             // (Another's shape: what's near it, #1271.)
+            ("select 1 from pois a join pois b on ~distance(a.geom, b.geom) < 100 where a.lat > 1", format!("{ab}{ba}")),
+            ("select 1 from pois a, pois b where ~distance(a.geom, b.geom) <= 100 and a.lat > 1", format!("{ab}{ba}")),
+            ("select 1 from pois a, pois b where a.lat > 1 and ~100 >= distance(a.geom, b.geom)", format!("{ab}{ba}")),
+            ("select 1 from names a, pois b where ~100 > distance(a.geom, b.geom)", ab.to_string()),
+            ("select 1 from pois a where exists (select 1 from pois where ~distance(a.geom, geom) < :m)", "within(geom, around(a.geom, :m * 1.001 + 1)) and ".into()),
             ("select 1 from pois a, pois b where ~dwithin(a.geom, b.shape, 100)", "within(a.geom, around(b.shape, 100 * 1.001 + 1)) and ".into()),
             ("select 1 from pois a, (select shape as geom from pois) b where ~dwithin(a.geom, b.geom, 100)", ba.to_string()),
             ("with river as (select shape from pois where osm = 'r1') select d.osm from pois d, river r where d.tags ->> 'waterway' = 'dam' and ~dwithin(d.geom, r.shape, 100)", "within(d.geom, around(r.shape, 100 * 1.001 + 1)) and ".into()),
         ] {
-            assert_eq!(near_as_circle(&q.replace('~', "")).unwrap(), q.replace('~', &to), "{q}");
+            assert_eq!(near_as_circle(&q.replace('~', ""), |_| false).unwrap(), q.replace('~', &to), "{q}");
         }
         for q in [
             "select 1 from pois a, pois b where not dwithin(a.geom, b.geom, 100)",
@@ -463,8 +485,21 @@ mod tests {
             "with names as (select shape as geom from pois) select 1 from names a, pois b where dwithin(a.geom, b.geom, 100)",
             "select 1 from pois a, pois b where dwithin(a.geom, b.geom, a.lat)",
             "select 1 from names a, names b where dwithin(a.geom, b.geom, 100)",
+            "select 1 from pois a, pois b where distance(a.geom, b.geom) > 100",
+            "select 1 from pois a, pois b where 100 < distance(a.geom, b.geom)",
+            "select 1 from pois a, pois b where distance(a.geom, b.geom) = 100",
+            "select 1 from pois a, pois b where not distance(a.geom, b.geom) < 100",
+            "select 1 from pois a, pois b where distance(a.geom, b.geom) < 100 or a.lat > 1",
+            "select 1 from pois a, pois b where distance(a.geom, b.geom) < 100 + a.lat",
+            "select 1 from pois a, pois b where distance(a.geom, b.geom) < a.lat",
+            "select 1 from pois a, pois b where distance(a.geom, b.geom) / 1000 < 5",
+            "select 1 from pois a, pois b where distance(a.geom, b.geom) < '100'",
+            "select 1 from pois a, pois b where distance(a.geom, b.geom) < :text",
+            "select 1 from pois a, pois b where distance(a.geom, b.geom) < 100 = 0",
+            "select 1 from pois a, pois b where 200 > 100 > distance(a.geom, b.geom)",
+            "select 1 from pois a, pois b where distance(a.geom, b.geom)",
         ] {
-            assert_eq!(near_as_circle(q), None, "{q}");
+            assert_eq!(near_as_circle(q, |p| p == "text"), None, "{q}");
         }
     }
 

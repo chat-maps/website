@@ -120,6 +120,11 @@ test("a join by distance: SQLite's pairs, read by a circle or in a place (#1211)
     await same(`select a.osm, b.osm from pois a, pois b where ${of("a")} and ${of("b")} and ${PLACE.replace("geom", "a.geom")} and ${PLACE.replace("geom", "b.geom")} and dwithin(b.geom, a.geom, ${m}) order by 1, 2`);
     await same(`select a.osm from pois a where ${of("a")} and not exists (select 1 from pois b where ${of("b")} and b.osm <> a.osm and dwithin(a.geom, b.geom, ${m})) order by 1`, { some: m < 900 });
   }
+  // (By distance(), either way round, the same; a text is over any number, so every pair, #1394.)
+  for (const m of [0, 60, 900, 50000, 30000000]) for (const on of [`distance(a.geom, b.geom) < ${m}`, `distance(a.geom, b.geom) <= ${m}`, `${m} > distance(b.geom, a.geom)`, `${m} >= distance(a.geom, b.shape)`]) {
+    await same(`select a.osm, b.osm from pois a join pois b on ${on} where ${of("a")} and ${of("b")} order by 1, 2`, { some: m > 0 });
+  }
+  for (const m of [60, -5, null, "60"]) await same(`select a.osm, b.osm from pois a join pois b on distance(a.geom, b.geom) < :m where ${of("a")} and ${of("b")} order by 1, 2`, { params: { m }, some: m > 0 });
   // (The first of those near each, in an order, with and without a place.)
   for (const by of ["b.popularity desc", "area(b.shape) desc", "area(b.shape)"]) for (const place of ["", ` and ${PLACE.replace("geom", "b.geom")}`]) {
     await same(`select a.osm, (select ${by.split(" ")[0]} from pois b where ${of("b")}${place} and dwithin(a.geom, b.geom, 5000) order by ${by} limit 1) from pois a where ${of("a")} order by 1`);
