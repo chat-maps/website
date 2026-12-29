@@ -212,7 +212,7 @@ impl Few {
             if blocks.is_empty() {
                 continue;
             }
-            let found = d.blocks_rows(&self.ways.iter().enumerate().map(|(way, w)| (of(&blocks, way).into_iter().map(|i| ((blocks[i].2.at, blocks[i].2.len), &blocks[i].2.big)).collect(), &w.tags[..])).collect::<Vec<_>>(), &self.area, &self.points)?;
+            let found = d.blocks_rows_with(&self.ways.iter().enumerate().map(|(way, w)| (of(&blocks, way).into_iter().map(|i| ((blocks[i].2.at, blocks[i].2.len), &blocks[i].2.big)).collect(), &w.tags[..])).collect::<Vec<_>>(), &self.area, &self.points, by == Some(By::Edited) || self.dates.is_some())?;
             if by == Some(By::Edited) || self.dates.is_some() {
                 d.edits.ready(&*d.host, &blocks.iter().map(|r| crate::lastedit::of_copy(r.2.at)).collect::<Vec<_>>())?;
             }
