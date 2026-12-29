@@ -284,6 +284,23 @@ fn once(rows: impl Iterator<Item = Row>) -> Vec<Row> {
     let mut seen = HashSet::new();
     rows.filter(|r| { let r = r.rec(); seen.insert((r.t, r.id)) }).collect()
 }
+/// The same, of blocks' rows: of many, sorted first to see if any is there twice. (Few reads have
+/// one, and a set of a million takes longer than the rest of it.)
+fn once_of(blocks: Vec<Vec<Row>>) -> Vec<Row> {
+    let n = blocks.iter().map(Vec::len).sum();
+    if n < 10_000 {
+        return once(blocks.into_iter().flatten());
+    }
+    let mut ids: Vec<(i64, u8)> = Vec::with_capacity(n);
+    blocks.iter().flatten().for_each(|r| { let r = r.rec(); ids.push((r.id, r.t)) });
+    ids.par_sort_unstable();
+    if ids.windows(2).any(|w| w[0] == w[1]) {
+        return once(blocks.into_iter().flatten());
+    }
+    let mut out = Vec::with_capacity(n);
+    blocks.into_iter().for_each(|mut b| out.append(&mut b));
+    out
+}
 /// A by-kind block's huge shapes: [[type, id, kind, where in the tiles' pack, bytes, …], …].
 /// (And of a "g", its coarse outline's: bytes, and from the end of the one before's; or, with
 /// no such step, right after it.)
@@ -310,8 +327,8 @@ fn type_of(t: &str) -> Option<u8> {
 }
 
 /// Whether a record has the tags, by a tile's strings and its own.
-pub fn has(tags: &[Tag]) -> impl Fn(&[String], &[(u32, Val)]) -> bool + '_ {
-    |s, had| tags.iter().all(|t| had.iter().any(|(k, v)| s[*k as usize] == t.key && match v {
+pub fn has(tags: &[Tag]) -> impl Fn(&tiledec::Strings, &[(u32, Val)]) -> bool + '_ {
+    |s, had| tags.iter().all(|t| had.iter().any(|(k, v)| s[*k as usize] == *t.key && match v {
         Val::S(i) => t.fits(&s[*i as usize]),
         Val::N(n) => t.fits(&n.to_string()),
     }))
@@ -348,7 +365,7 @@ impl Row {
         let (x, y, _) = Row::place(r, bigs)?;
         Some(Row { tile: tile.clone(), at, x, y, huge: bigs.get(&(r.t, r.id)).cloned(), parts: None })
     }
-    /// One made without where it is: only its tags, its id and what it's joined to are there to ask for.
+    /// One made without where it is: only its tags and its id are there to ask for.
     pub fn bare(tile: &Arc<Tile>, at: usize) -> Row {
         Row { tile: tile.clone(), at, x: 0, y: 0, huge: None, parts: None }
     }
@@ -740,7 +757,7 @@ impl Data {
             }
             let found = self.in_tiles(&tiles, &new.iter().map(|&i| each[i]).collect::<Vec<_>>(), &area, &points)?;
             for (i, rows) in new.into_iter().zip(found) {
-                out[i] = Some(once(rows.into_iter().flatten()));
+                out[i] = Some(once_of(rows));
             }
         }
         Ok(out.into_iter().map(Option::unwrap_or_default).collect())
@@ -781,7 +798,7 @@ impl Data {
             let rest: Vec<usize> = (0..all.len()).filter(|&k| found[k].is_none()).collect();
             if !rest.is_empty() {
                 let rows = self.in_tiles(&self.tiles(&near)?, &rest.iter().map(|&k| tags[k]).collect::<Vec<_>>(), &near, &ANYWHERE)?;
-                rest.into_iter().zip(rows).for_each(|(k, rows)| found[k] = Some(once(rows.into_iter().flatten())));
+                rest.into_iter().zip(rows).for_each(|(k, rows)| found[k] = Some(once_of(rows)));
             }
             let took = (self.taken.load(Relaxed) - before) / all.len() as u64;
             for (i, rows) in all.into_iter().zip(found.into_iter().flatten()) {
@@ -908,9 +925,9 @@ impl Data {
         let raws = self.unpacked(&parts)?;
         let mut out = Vec::new();
         for (raw, b) in raws.iter().zip(blocks) {
-            let keep = |strs: &[String], tags: &[(u32, tiledec::Val)]| {
+            let keep = |strs: &tiledec::Strings, tags: &[(u32, tiledec::Val)]| {
 // (An address's number may be one, not text: any; its address is tested after.)
-                tags.iter().any(|(k, v)| strs.get(*k as usize).is_some_and(|k| keys.contains(&k.as_str())) && (keys == ["addr:housenumber"] || matches!(v, tiledec::Val::S(i) if strs.get(*i as usize).is_some_and(|s| named(s)))))
+                tags.iter().any(|(k, v)| strs.get(*k as usize).is_some_and(|k| keys.contains(&k)) && (keys == ["addr:housenumber"] || matches!(v, tiledec::Val::S(i) if strs.get(*i as usize).is_some_and(|s| named(s)))))
             };
             let mut tile = tiledec::decode(raw, &keep);
             tile.src = b[2];
@@ -1155,7 +1172,7 @@ impl Data {
         for some in together(walks, |w| w.blocks.iter().map(|b| b.len).sum()) {
             let found = self.blocks_rows(&some.iter().map(|w| (w.blocks.iter().map(|r| ((r.at, r.len), &r.big)).collect(), w.tags)).collect::<Vec<_>>(), area, points)?;
             for (w, rows) in some.iter().zip(found) {
-                out[w.i] = Some(once(rows.into_iter().flatten()));
+                out[w.i] = Some(once_of(rows));
             }
         }
         Ok(out)
@@ -1605,7 +1622,7 @@ impl Data {
         }
         for some in together(go, |g| g.1.iter().map(|b| b.0.1).sum()) {
             let found = self.blocks_rows(&some.iter().map(|(i, at)| (at.iter().map(|b| (b.0, &b.1)).collect(), each[*i].1)).collect::<Vec<_>>(), area, points)?;
-            some.iter().zip(found).for_each(|((i, _), rows)| out[*i] = Some(once(rows.into_iter().flatten())));
+            some.iter().zip(found).for_each(|((i, _), rows)| out[*i] = Some(once_of(rows)));
         }
         Ok(out)
     }
@@ -1860,7 +1877,7 @@ impl Data {
             if r.parts.as_ref().is_some_and(|p| reach::told(p, place) != Square::Some) {
                 continue;
             }
-            if r.rec().b.is_some_and(|b| place.told(&b) != Square::Some) {
+            if r.rec().b().is_some_and(|b| place.told(&b) != Square::Some) {
                 continue;
             }
             each.push((b.at, if b.list > 0 { b.list } else { b.len } as u64, b.list > 0));
@@ -2041,7 +2058,7 @@ pub fn box_of(r: &Rec) -> Option<[f64; 4]> {
         g.walk(&mut |p| b = [b[0].min(p[0]), b[1].min(p[1]), b[2].max(p[0]), b[3].max(p[1])]);
         return Some(b);
     }
-    r.b.or(r.p.map(|p| [p[0], p[1], p[0], p[1]]))
+    r.b().or(r.p.map(|p| [p[0], p[1], p[0], p[1]]))
 }
 
 /// goblin-rs names.rs label_of, a point as it is.
@@ -2072,13 +2089,13 @@ pub fn plain(g: &Geom) -> Option<geometry::Geom> {
 /// A row's point (js/goblin/index.js "@point"): its shape's label
 /// point; one whose shape is read apart, the build's, the same with its shape asked for or not.
 fn point_of(r: &Rec, huge: Option<&Vec<Big>>) -> Pt {
-    let middle = || r.b.map(|b| [(b[0] + b[2]) / 2.0, (b[1] + b[3]) / 2.0]);
+    let middle = || r.b().map(|b| [(b[0] + b[2]) / 2.0, (b[1] + b[3]) / 2.0]);
     if huge.is_some_and(|h| r.g.is_some() || r.o.is_none() || h.iter().any(|b| b.kind == b'o')) {
         if let Some(p) = r.p.or_else(middle) {
             return p;
         }
     }
-    r.g.as_ref().or(r.o.as_ref()).and_then(label_of).or(r.p).or_else(middle).unwrap_or([0.0, 0.0])
+    r.g.as_ref().or(r.o.as_deref()).and_then(label_of).or(r.p).or_else(middle).unwrap_or([0.0, 0.0])
 }
 
 pub fn tile_box(zoom: u32, col: i64, row: i64) -> [f64; 4] {

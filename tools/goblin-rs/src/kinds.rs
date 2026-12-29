@@ -2880,11 +2880,7 @@ fn cut_tags(dir: &str, input: &Value, by_kind: &[Vec<Ref>], outside: &FxHashMap<
                 let twin = if n > 0 { twins() } else { None };
                 (known.block(&mine), mine.len(), twin.map(|t| (known.block(&t), t.len())))
             });
-            let said = |v: &crate::tiledec::Val| match v {
-                crate::tiledec::Val::S(i) => Cow::Borrowed(tile.strings[*i as usize].as_str()),
-                crate::tiledec::Val::N(n) => Cow::Owned(n.to_string()),
-            };
-            (counted(tile.recs.iter().map(|r| (r.t, r.tags.iter().map(|(k, v)| (tile.strings[*k as usize].as_str(), said(v))).collect())), kind), metas)
+            (counted(tile.recs.iter().map(|r| (r.t, tile.tags(r).map(|(k, v)| (&tile.strings[k as usize], tile.text(v))).collect())), kind), metas)
         }).collect();
         for (i, (t, metas)) in made.into_iter().enumerate() {
             if let (Some((out, pos, list)), Some((m, count, twin))) = (&mut frames, metas) {

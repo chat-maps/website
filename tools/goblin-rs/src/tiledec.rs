@@ -105,7 +105,7 @@ pub fn size_of(tile: &Tile, r: &Rec) -> f64 {
     if let Some(v) = tile.get(r, "@size") {
         return v.parse().unwrap_or(0.0);
     }
-    let shape = r.g.as_ref().or(r.o.as_ref());
+    let shape = r.g.as_ref().or(r.o.as_deref());
     match shape {
         Some(Geom::Lines(POLYGON, rings)) => return polygons_area(std::iter::once(rings)),
         Some(Geom::Polygons(ps)) => return polygons_area(ps.iter()),
@@ -127,7 +127,7 @@ pub fn size_of(tile: &Tile, r: &Rec) -> f64 {
             (w <= e).then_some([w, s, e, n])
         }
         Some(_) => None,
-        None => r.b,
+        None => r.b(),
     };
     match b {
         Some([w, s, e, n]) => geometry_area(&G::Polygon(vec![vec![[w, s], [e, s], [e, n], [w, n], [w, s]]])),
@@ -142,23 +142,76 @@ pub enum Val {
     N(u64),
 }
 
+/// A tile's strings, in one piece of memory: its texts end to end, and where each ends. (Each in
+/// its own was most of what a read of a tag's features took, the time to be given that memory too.)
+#[derive(Default)]
+pub struct Strings {
+    text: String,
+    ends: Vec<u32>,
+}
+impl Strings {
+    fn with_capacity(n: usize, bytes: usize) -> Strings {
+        Strings { text: String::with_capacity(bytes), ends: Vec::with_capacity(n) }
+    }
+    /// (TextDecoder: bad bytes as U+FFFD.)
+    fn push(&mut self, b: &[u8]) {
+        match std::str::from_utf8(b) {
+            Ok(s) => self.text.push_str(s),
+            Err(_) => self.text.push_str(&String::from_utf8_lossy(b)),
+        }
+        self.ends.push(self.text.len() as u32);
+    }
+    pub fn len(&self) -> usize {
+        self.ends.len()
+    }
+    pub fn is_empty(&self) -> bool {
+        self.ends.is_empty()
+    }
+    pub fn get(&self, i: usize) -> Option<&str> {
+        (i < self.len()).then(|| &self[i])
+    }
+    pub fn iter(&self) -> impl Iterator<Item = &str> {
+        (0..self.len()).map(|i| &self[i])
+    }
+}
+impl std::ops::Index<usize> for Strings {
+    type Output = str;
+    #[inline]
+    fn index(&self, i: usize) -> &str {
+        &self.text[if i == 0 { 0 } else { self.ends[i - 1] as usize }..self.ends[i] as usize]
+    }
+}
+
+/// A record of a tile. (Small: a tag's features may be millions. What few have is boxed.)
 pub struct Rec {
     pub t: u8, // 0 node, 1 way, 2 relation
-    pub id: i64,
-    pub tags: Vec<(u32, Val)>,
-    pub p: Option<Pt>,
-    pub g: Option<Geom>,
-    pub o: Option<Geom>,
-    /// Its box, a record without a shape's (the JS's r.b; one with a shape: its shape's).
-    pub b: Option<[f64; 4]>,
-    /// A lake's area (codec.js areaCode), the JS's r.ca.
-    pub ca: Option<u32>,
+    /// Its place among its block's records, all of them, kept or not: its metadata's (#1171).
     /// (Read for tools/sql-rs alone.)
     #[cfg(feature = "one-query")]
-    pub links: Links,
-    /// Its place among its block's records, all of them, kept or not: its metadata's (#1171).
-    #[cfg(feature = "one-query")]
     pub n: u32,
+    pub id: i64,
+    /// Which of its tile's tags are its (Tile::tags).
+    tags: (u32, u32),
+    pub p: Option<Pt>,
+    pub g: Option<Geom>,
+    pub o: Option<Box<Geom>>,
+    /// (Rec::b)
+    b: Option<Box<[f64; 4]>>,
+    /// A lake's area (codec.js areaCode), the JS's r.ca.
+    pub ca: Option<u32>,
+    #[cfg(feature = "one-query")]
+    links: Option<Box<Links>>,
+}
+impl Rec {
+    /// Its box, a record without a shape's (the JS's r.b; one with a shape: its shape's).
+    pub fn b(&self) -> Option<[f64; 4]> {
+        self.b.as_deref().copied()
+    }
+    #[cfg(feature = "one-query")]
+    pub fn links(&self) -> &Links {
+        static NONE: Links = Links { members: Vec::new(), parents: Vec::new(), nodes: None };
+        self.links.as_deref().unwrap_or(&NONE)
+    }
 }
 
 #[cfg(feature = "one-query")]
@@ -177,8 +230,11 @@ pub struct Links {
 }
 
 pub struct Tile {
-    pub strings: Vec<String>,
+    pub strings: Strings,
     pub recs: Vec<Rec>,
+    /// All its records' tags, one's after another's: a key, and a string (or, past NUMBER, which of nums).
+    tags: Vec<(u32, u32)>,
+    nums: Vec<u64>,
     /// Which block it is, for its records' metadata (#1171): tools/sql-rs's to say; 0, unsaid.
     #[cfg(feature = "one-query")]
     pub src: u64,
@@ -187,12 +243,32 @@ pub struct Tile {
 impl Tile {
     /// tags[key], as a string (a number as String(n)), or None.
     pub fn get(&self, r: &Rec, key: &str) -> Option<std::borrow::Cow<'_, str>> {
-        r.tags.iter().find(|(k, _)| self.strings[*k as usize] == key).map(|(_, v)| match v {
-            Val::S(i) => std::borrow::Cow::Borrowed(self.strings[*i as usize].as_str()),
+        self.tags(r).find(|(k, _)| self.strings[*k as usize] == *key).map(|(_, v)| self.text(v))
+    }
+    pub fn text(&self, v: Val) -> std::borrow::Cow<'_, str> {
+        match v {
+            Val::S(i) => std::borrow::Cow::Borrowed(&self.strings[i as usize]),
             Val::N(n) => std::borrow::Cow::Owned(n.to_string()),
-        })
+        }
+    }
+    /// A record's tags: a string for each key, and its value.
+    pub fn tags(&self, r: &Rec) -> impl ExactSizeIterator<Item = (u32, Val)> + '_ {
+        self.tags[r.tags.0 as usize..r.tags.1 as usize].iter().map(|&(k, v)| (k, if v < NUMBER { Val::S(v) } else { Val::N(self.nums[(v - NUMBER) as usize]) }))
+    }
+    fn put(&mut self, r: &mut Rec, tags: &[(u32, Val)]) {
+        r.tags.0 = self.tags.len() as u32;
+        for &(k, v) in tags {
+            let v = match v {
+                Val::S(i) => i,
+                Val::N(n) => { self.nums.push(n); NUMBER + self.nums.len() as u32 - 1 }
+            };
+            self.tags.push((k, v));
+        }
+        r.tags.1 = self.tags.len() as u32;
     }
 }
+
+const NUMBER: u32 = 1 << 31;
 
 struct Rd<'a> {
     b: &'a [u8],
@@ -242,20 +318,19 @@ pub fn strings(bytes: &[u8]) -> impl Iterator<Item = &[u8]> {
     })
 }
 /// decodeTile(bytes, keep): keep(tile's strings, a record's tags), or every record.
-pub fn decode(bytes: &[u8], keep: &dyn Fn(&[String], &[(u32, Val)]) -> bool) -> Tile {
+pub fn decode(bytes: &[u8], keep: &dyn Fn(&Strings, &[(u32, Val)]) -> bool) -> Tile {
     decode_as(bytes, keep, true)
 }
 /// The same; shapes: whether to make them (else a record is its id, tags and links).
-pub fn decode_as(bytes: &[u8], keep: &dyn Fn(&[String], &[(u32, Val)]) -> bool, shapes: bool) -> Tile {
+pub fn decode_as(bytes: &[u8], keep: &dyn Fn(&Strings, &[(u32, Val)]) -> bool, shapes: bool) -> Tile {
     read(bytes, keep, shapes, None, usize::MAX)
 }
-#[cfg(feature = "one-query")]
 const NO_BOX: [f64; 4] = [f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY];
 /// Whether a record of decode_as's, its shape not made, has one with no points.
 /// (Read for tools/sql-rs alone.)
 #[cfg(feature = "one-query")]
 pub fn is_empty(r: &Rec) -> bool {
-    r.b == Some(NO_BOX)
+    r.b() == Some(NO_BOX)
 }
 /// A tile of one record, by its type and id: the others read past, their tags and shapes not
 /// made. (Its strings: "" but the record's own.) No records: it isn't there.
@@ -275,39 +350,46 @@ pub fn first_shape(bytes: &[u8], most: usize) -> Option<Geom> {
 pub fn first(bytes: &[u8]) -> Option<Rec> {
     read(bytes, &|_, _| true, true, None, usize::MAX).recs.into_iter().next()
 }
-fn read(bytes: &[u8], keep: &dyn Fn(&[String], &[(u32, Val)]) -> bool, shapes: bool, only: Option<(u8, i64)>, most: usize) -> Tile {
+fn read(bytes: &[u8], keep: &dyn Fn(&Strings, &[(u32, Val)]) -> bool, shapes: bool, only: Option<(u8, i64)>, most: usize) -> Tile {
     let mut h = Rd { b: bytes, p: 0 };
     let head = h.u8();
     assert!(head & OLD == 0, "goblin: a tile of a build before #1282");
     let water = head & WATER != 0;
     let n = h.uv() as usize;
-    let mut strings = Vec::with_capacity(n);
+    let mut strings = Strings::with_capacity(n, 0);
     let mut unread = Vec::new(); // (where each is, for one record's)
-    // (TextDecoder: bad bytes as U+FFFD.)
-    let text = |r: std::ops::Range<usize>| String::from_utf8_lossy(&bytes[r]).into_owned();
-    for _ in 0..n {
-        let k = h.uv() as usize;
-        if only.is_some() {
-            strings.push(String::new());
+    if only.is_some() {
+        unread.reserve(n);
+        for _ in 0..n {
+            let k = h.uv() as usize;
             unread.push(h.p..h.p + k);
-        } else {
-            strings.push(text(h.p..h.p + k));
+            strings.ends.push(0);
+            h.p += k;
         }
-        h.p += k;
+    } else {
+        // (How long they all are: the next is after them.)
+        let from = h.p;
+        for _ in 0..n {
+            let k = h.uv() as usize;
+            h.p += k;
+        }
+        strings.text.reserve_exact(h.p - from);
+        h.p = from;
+        for _ in 0..n {
+            let k = h.uv() as usize;
+            strings.push(&bytes[h.p..h.p + k]);
+            h.p += k;
+        }
     }
-    // A set: its keys and each's value: Some(string), or None, a number of vals.
+    // The sets, one after another: each its keys, and each's value: a string + 1, or 0, a number of vals.
     let ns = h.uv() as usize;
-    let mut sets: Vec<Vec<(u32, Option<u32>)>> = Vec::with_capacity(ns);
+    let mut set_ends = Vec::with_capacity(ns);
+    let mut all_sets: Vec<(u32, u32)> = Vec::with_capacity(4 * ns);
     for _ in 0..ns {
-        let k = h.uv() as usize;
-        let mut s = Vec::with_capacity(k);
-        for _ in 0..k {
-            let key = h.uv() as u32;
-            let v = h.uv() as u32;
-            // ("" until a number fills it in; strings[v - 1] otherwise.)
-            s.push((key, if v == 0 { None } else { Some(v - 1) }));
+        for _ in 0..h.uv() {
+            all_sets.push((h.uv() as u32, h.uv() as u32));
         }
-        sets.push(s);
+        set_ends.push(all_sets.len());
     }
     let count = h.uv() as usize;
     let mut lengths = [0usize; STREAMS];
@@ -330,7 +412,8 @@ fn read(bytes: &[u8], keep: &dyn Fn(&[String], &[(u32, Val)]) -> bool, shapes: b
     #[cfg(feature = "one-query")]
     let (mut links, mut last_parent) = (Rd { b: bytes, p: start }, 0i64);
     let [mut flags, mut ids, mut sets_s, mut vals, mut pts, mut boxes, mut shape, mut coords, mut members]: [Rd; STREAMS] = st.try_into().ok().unwrap();
-    let mut recs = Vec::new();
+    // (A by-kind block's are nearly all wanted; a tile's, of many, maybe few.)
+    let mut tile = Tile { strings, recs: Vec::with_capacity(count.min(256)), tags: Vec::new(), nums: Vec::new(), #[cfg(feature = "one-query")] src: 0 };
     let mut last_id = [0i64; 3];
     let (mut px, mut py, mut cx, mut cy) = (0i64, 0i64, 0i64, 0i64);
     let mut tags: Vec<(u32, Val)> = Vec::new();
@@ -346,34 +429,47 @@ fn read(bytes: &[u8], keep: &dyn Fn(&[String], &[(u32, Val)]) -> bool, shapes: b
         // The record's tags, as JS's object has them (a key twice: its last value; a
         // number of vals over a string).
         tags.clear();
-        let set: &[_] = if past { &[] } else { &sets[si] };
+        let set = &all_sets[if si == 0 { 0 } else { set_ends[si - 1] }..set_ends[si]];
         if past {
-            sets[si].iter().filter(|s| s.1.is_none()).for_each(|_| { vals.uv(); });
+            set.iter().filter(|s| s.1 == 0).for_each(|_| { vals.uv(); });
         }
+        let set = if past { &[] } else { set };
         let put = |tags: &mut Vec<(u32, Val)>, k: u32, v: Val| {
             if let Some(e) = tags.iter_mut().find(|(kk, _)| *kk == k) { e.1 = v } else { tags.push((k, v)) }
         };
         let mut nums = false;
         for &(k, v) in set {
-            match v {
-                Some(s) => put(&mut tags, k, Val::S(s)),
-                None => {
-                    nums = true;
-                    put(&mut tags, k, Val::S(u32::MAX));
-                }
-            }
+            nums |= v == 0;
+            put(&mut tags, k, Val::S(v.wrapping_sub(1)));
         }
         if nums {
             for &(k, v) in set {
-                if v.is_none() {
+                if v == 0 {
                     let n = vals.uv();
                     put(&mut tags, k, Val::N(n));
                 }
             }
         }
-        let skipping = past || !keep(&strings, &tags);
-        let mut c = Coords { parts: None, coords: &mut coords, shape: &mut shape, cx: &mut cx, cy: &mut cy, px: &mut px, py: &mut py, first: false, skipping: skipping || !shapes, left: usize::MAX };
-        let mut rec = Rec { t: t as u8, id: last_id[t], tags: Vec::new(), p: None, g: None, o: None, b: None, ca: None, #[cfg(feature = "one-query")] links: Links::default(), #[cfg(feature = "one-query")] n: place as u32 };
+        let skipping = past || !keep(&tile.strings, &tags);
+        let mut c = Coords { parts: None, coords: &mut coords, shape: &mut shape, cx: &mut cx, cy: &mut cy, px: &mut px, py: &mut py, first: false, skipping, left: usize::MAX };
+        let mut rec = Rec { t: t as u8, id: last_id[t], tags: (0, 0), p: None, g: None, o: None, b: None, ca: None, #[cfg(feature = "one-query")] links: None, #[cfg(feature = "one-query")] n: place as u32 };
+        // (No shapes wanted: nothing of where it is is read, its points, box, members or nodes;
+        // but whether its shape has any points, as it's nowhere if not.)
+        if !shapes {
+            if f & 32 != 0 && !has_points(&mut shape) {
+                rec.b = Some(Box::new(NO_BOX));
+            }
+            if f & 64 != 0 {
+                has_points(&mut shape);
+            }
+            if !skipping {
+                tile.put(&mut rec, &tags);
+                tile.recs.push(rec);
+            }
+            continue;
+        }
+        #[cfg(feature = "one-query")]
+        let mut linked = Links::default();
         if f & 32 != 0 {
             c.first = true;
             c.left = most;
@@ -381,28 +477,21 @@ fn read(bytes: &[u8], keep: &dyn Fn(&[String], &[(u32, Val)]) -> bool, shapes: b
                 parts.clear();
                 c.parts = Some(&mut parts);
             }
-            #[cfg(feature = "one-query")]
-            let before = c.coords.p;
             rec.g = c.geom();
-            // (Not made: said if it has no points, as it's nowhere then.)
-            #[cfg(feature = "one-query")]
-            if !shapes && !skipping && c.coords.p == before {
-                rec.b = Some(NO_BOX);
-            }
             // (All that's wanted: the rest isn't read, nor anything after it.)
             let full = c.left == 0;
             #[cfg(feature = "one-query")]
             if head & NODES != 0 && !full {
-                rec.links.nodes = nodes.marks(&parts, skipping);
+                linked.nodes = nodes.marks(&parts, skipping);
             }
             if full {
-                recs.push(rec);
-                return Tile { strings, recs, #[cfg(feature = "one-query")] src: 0 };
+                tile.recs.push(rec);
+                return tile;
             }
         } else {
             #[cfg(feature = "one-query")]
             if head & NODES != 0 && t == 0 {
-                rec.links.nodes = nodes.marks(&[(false, 1)], skipping);
+                linked.nodes = nodes.marks(&[(false, 1)], skipping);
             }
             px += pts.sv();
             py += pts.sv();
@@ -415,7 +504,7 @@ fn read(bytes: &[u8], keep: &dyn Fn(&[String], &[(u32, Val)]) -> bool, shapes: b
                 let (bw, bs, be, bn) = (boxes.sv(), boxes.sv(), boxes.sv(), boxes.sv());
                 if !skipping {
                     let ([w, s], [e, n]) = (from_cell(px - bw, py - bs), from_cell(px + be, py + bn));
-                    rec.b = Some([w, s, e, n]);
+                    rec.b = Some(Box::new([w, s, e, n]));
                 }
             }
         }
@@ -431,8 +520,8 @@ fn read(bytes: &[u8], keep: &dyn Fn(&[String], &[(u32, Val)]) -> bool, shapes: b
             }
         }
         if f & 64 != 0 {
-            let mut c = Coords { parts: None, coords: &mut coords, shape: &mut shape, cx: &mut cx, cy: &mut cy, px: &mut px, py: &mut py, first: false, skipping: skipping || !shapes, left: usize::MAX };
-            rec.o = c.geom();
+            let mut c = Coords { parts: None, coords: &mut coords, shape: &mut shape, cx: &mut cx, cy: &mut cy, px: &mut px, py: &mut py, first: false, skipping, left: usize::MAX };
+            rec.o = c.geom().map(Box::new);
         }
         if f & 128 != 0 {
             let k = members.uv();
@@ -448,7 +537,7 @@ fn read(bytes: &[u8], keep: &dyn Fn(&[String], &[(u32, Val)]) -> bool, shapes: b
                     let tr = members.uv();
                     last += members.sv();
                     if !skipping {
-                        rec.links.members.push(((tr % 3) as u8, last, (tr / 3) as u32));
+                        linked.members.push(((tr % 3) as u8, last, (tr / 3) as u32));
                     }
                 }
             }
@@ -458,26 +547,62 @@ fn read(bytes: &[u8], keep: &dyn Fn(&[String], &[(u32, Val)]) -> bool, shapes: b
             for _ in 0..links.uv() {
                 last_parent += links.sv();
                 if !skipping {
-                    rec.links.parents.push(last_parent);
+                    linked.parents.push(last_parent);
                 }
             }
         }
         if !skipping {
-            rec.tags = tags.clone();
-            recs.push(rec);
+            #[cfg(feature = "one-query")]
+            if !linked.members.is_empty() || !linked.parents.is_empty() || linked.nodes.is_some() {
+                rec.links = Some(Box::new(linked));
+            }
+            tile.put(&mut rec, &tags);
+            tile.recs.push(rec);
             if only.is_some() {
                 break;
             }
         }
     }
     #[cfg(feature = "one-query")]
-    if let (Some(_), Some(r)) = (only, recs.first()) {
-        let of = r.tags.iter().flat_map(|(k, v)| [Some(*k), if let Val::S(s) = v { Some(*s) } else { None }]).flatten().chain(r.links.members.iter().map(|m| m.2));
-        for i in of {
-            strings[i as usize] = text(unread[i as usize].clone());
+    if let (Some(_), Some(r)) = (only, tile.recs.first()) {
+        let mut of: Vec<u32> = tile.tags(r).flat_map(|(k, v)| [Some(k), if let Val::S(s) = v { Some(s) } else { None }]).flatten().chain(r.links().members.iter().map(|m| m.2)).collect();
+        of.sort_unstable();
+        let mut own = Strings::with_capacity(n, 0);
+        let mut of = of.into_iter().peekable();
+        for (i, at) in unread.into_iter().enumerate() {
+            let mut wanted = false;
+            while of.next_if_eq(&(i as u32)).is_some() {
+                wanted = true;
+            }
+            own.push(if wanted { &bytes[at] } else { &[] });
         }
+        tile.strings = own;
     }
-    Tile { strings, recs, #[cfg(feature = "one-query")] src: 0 }
+    tile
+}
+
+/// Whether a shape has any points: its outline passed over, and none of them read.
+fn has_points(shape: &mut Rd) -> bool {
+    let line = |shape: &mut Rd| {
+        let u = shape.uv();
+        if u & 4 != 0 {
+            shape.uv();
+            if u & 2 != 0 {
+                let n = shape.uv() as i64;
+                (0..n / 2).for_each(|_| { shape.uv(); });
+            }
+        }
+        u & 4 != 0 || u / 8 > 0
+    };
+    let lines = |shape: &mut Rd| (0..shape.uv()).fold(false, |any, _| line(shape) | any);
+    match shape.u8() {
+        0 => true,
+        1 | 3 => line(shape),
+        2 | 4 => lines(shape),
+        5 => (0..shape.uv()).fold(false, |any, _| lines(shape) | any),
+        6 => (0..shape.uv()).fold(false, |any, _| has_points(shape) | any),
+        ty => panic!("goblin: geometry type {ty}"),
+    }
 }
 
 /// Which nodes are shared: codec.rs's Marks.
@@ -507,7 +632,7 @@ impl Said<'_> {
                 out.push((i as u32, (at..at + n).map(|b| head == 1 || self.bits[b / 8] >> (b % 8) & 1 == 1).collect(), nums));
             }
         }
-        Some(out)
+        (!skipping).then_some(out)
     }
 }
 
@@ -660,16 +785,16 @@ pub struct Id {
 /// nothing made of their tags or shapes. Those that `fits` says: by the box of cells it's in (None:
 /// it has no coordinates), or if that doesn't tell, by the record made (its tags not).
 #[cfg(feature = "one-query")]
-pub fn ids(bytes: &[u8], all: bool, keep: &dyn Fn(&[String], &[(u32, Val)]) -> bool, fits: impl Fn(&Id, Option<[i64; 4]>, &dyn Fn() -> Rec) -> bool) -> Vec<Id> {
+pub fn ids(bytes: &[u8], all: bool, keep: &dyn Fn(&Strings, &[(u32, Val)]) -> bool, fits: impl Fn(&Id, Option<[i64; 4]>, &dyn Fn() -> Rec) -> bool) -> Vec<Id> {
     let mut h = Rd { b: bytes, p: 0 };
     let head = h.u8();
     assert!(head & OLD == 0, "goblin: a tile of a build before #1282");
     let n = h.uv() as usize;
-    let mut strings = Vec::with_capacity(if all { 0 } else { n });
+    let mut strings = Strings::with_capacity(if all { 0 } else { n }, 0);
     for _ in 0..n {
         let k = h.uv() as usize;
         if !all {
-            strings.push(String::from_utf8_lossy(&bytes[h.p..h.p + k]).into_owned());
+            strings.push(&bytes[h.p..h.p + k]);
         }
         h.p += k;
     }
@@ -751,18 +876,18 @@ pub fn ids(bytes: &[u8], all: bool, keep: &dyn Fn(&[String], &[(u32, Val)]) -> b
         let made = || {
             let (mut shape, mut coords) = (Rd { b: bytes, p: from.0 }, Rd { b: bytes, p: from.1 });
             let (_, _, mut cx, mut cy, mut x, mut y) = from;
-            let mut rec = Rec { t: t as u8, id: last_id[t], tags: Vec::new(), p: None, g: None, o: None, b: None, ca: None, links: Links::default(), n: at as u32 };
+            let mut rec = Rec { t: t as u8, id: last_id[t], tags: (0, 0), p: None, g: None, o: None, b: None, ca: None, links: None, n: at as u32 };
             if f & 32 == 0 {
                 (cx, cy) = (px, py);
                 rec.p = Some(from_cell(px, py));
-                rec.b = bx.map(|b| { let ([w, s], [e, n]) = (from_cell(b[0], b[1]), from_cell(b[2], b[3])); [w, s, e, n] });
+                rec.b = bx.map(|b| { let ([w, s], [e, n]) = (from_cell(b[0], b[1]), from_cell(b[2], b[3])); Box::new([w, s, e, n]) });
             }
             let mut c = Coords { parts: None, coords: &mut coords, shape: &mut shape, cx: &mut cx, cy: &mut cy, px: &mut x, py: &mut y, first: f & 32 != 0, skipping: false, left: usize::MAX };
             if f & 32 != 0 {
                 rec.g = c.geom();
             }
             if f & 64 != 0 {
-                rec.o = c.geom();
+                rec.o = c.geom().map(Box::new);
             }
             rec
         };
@@ -958,7 +1083,7 @@ mod tests {
     fn version_11_as_js_reads_it() {
         let links = bytes("200407686967687761790874657274696172790773657276696365086275735f73746f700301000201000301000403030a03000200041a000f21210084a9de0702f6ee918c46000102000001180118bfa3a80ec6c4cc08901d00901d92289f3a9128901d00901d922802a6c8cb06a8d2b7060001a7d2b706");
         #[cfg(feature = "one-query")]
-        assert_eq!(decode(&links, &|_, _| true).recs.iter().map(|r| r.links.parents.clone()).collect::<Vec<_>>(), [vec![6910483, 13657767], vec![], vec![6910483]]);
+        assert_eq!(decode(&links, &|_, _| true).recs.iter().map(|r| r.links().parents.clone()).collect::<Vec<_>>(), [vec![6910483, 13657767], vec![], vec![6910483]]);
         let t = decode(&links, &|_, _| true);
         assert_eq!(t.recs[2].p, Some(grid([-80.52, 43.47])));
         match &t.recs[0].g {
@@ -978,26 +1103,26 @@ mod tests {
             for r in &every.recs {
                 let t = one(raw, r.t, r.id);
                 let [o] = &t.recs[..] else { panic!("one record") };
-                let tags = |t: &Tile, r: &Rec| r.tags.iter().map(|(k, _)| { let k = &t.strings[*k as usize]; (k.clone(), t.get(r, k).unwrap().into_owned()) }).collect::<Vec<_>>();
-                let members = |t: &Tile, r: &Rec| r.links.members.iter().map(|m| (m.0, m.1, t.strings[m.2 as usize].clone())).collect::<Vec<_>>();
-                let points = |g: &Option<Geom>| { let mut ps = Vec::new(); if let Some(g) = g { g.walk(&mut |p| ps.push(*p)); } ps };
-                assert_eq!((o.t, o.id, tags(&t, o), members(&t, o), &o.links.parents), (r.t, r.id, tags(&every, r), members(&every, r), &r.links.parents));
-                assert_eq!((o.p, points(&o.g), points(&o.o), o.b, o.ca), (r.p, points(&r.g), points(&r.o), r.b, r.ca));
+                let tags = |t: &Tile, r: &Rec| t.tags(r).map(|(k, _)| { let k = &t.strings[k as usize]; (k.to_string(), t.get(r, k).unwrap().into_owned()) }).collect::<Vec<_>>();
+                let members = |t: &Tile, r: &Rec| r.links().members.iter().map(|m| (m.0, m.1, t.strings[m.2 as usize].to_string())).collect::<Vec<_>>();
+                let points = |g: Option<&Geom>| { let mut ps = Vec::new(); if let Some(g) = g { g.walk(&mut |p| ps.push(*p)); } ps };
+                assert_eq!((o.t, o.id, tags(&t, o), members(&t, o), &o.links().parents), (r.t, r.id, tags(&every, r), members(&every, r), &r.links().parents));
+                assert_eq!((o.p, points(o.g.as_ref()), points(o.o.as_deref()), o.b(), o.ca), (r.p, points(r.g.as_ref()), points(r.o.as_deref()), r.b(), r.ca));
             }
             assert!(one(raw, 0, 12345).recs.is_empty());
             // (And as ids makes them, each in the box it says.)
             let at = std::cell::Cell::new(0);
             let got = ids(raw, true, &|_, _| true, |_, b, made| {
                 let (r, o, b) = (&every.recs[at.replace(at.get() + 1)], made(), b.unwrap());
-                let points = |r: &Rec| { let mut ps: Vec<Pt> = r.p.into_iter().collect(); for g in r.g.iter().chain(&r.o) { g.walk(&mut |p| ps.push(*p)); } ps };
-                assert_eq!((o.t, o.id, points(&o), o.b), (r.t, r.id, points(r), r.b));
+                let points = |r: &Rec| { let mut ps: Vec<Pt> = r.p.into_iter().collect(); for g in r.g.iter().chain(r.o.as_deref()) { g.walk(&mut |p| ps.push(*p)); } ps };
+                assert_eq!((o.t, o.id, points(&o), o.b()), (r.t, r.id, points(r), r.b()));
                 assert!(points(r).iter().map(crate::geometry::cell).all(|(x, y)| x >= b[0] && y >= b[1] && x <= b[2] && y <= b[3]));
                 r.t != 0
             });
             assert_eq!(got.iter().map(|i| i.id).collect::<Vec<_>>(), every.recs.iter().filter(|r| r.t != 0).map(|r| r.id).collect::<Vec<_>>());
             // (And tally counts them, by each tag there is, and one there isn't, as their tags are.)
-            for key in every.strings.iter().cloned().chain(["no such".to_string()]) {
-                let keys = [key, every.strings[0].clone()];
+            for key in every.strings.iter().map(str::to_string).chain(["no such".to_string()]) {
+                let keys = [key, every.strings[0].to_string()];
                 let sum = |l: Vec<(Vec<Option<String>>, u64)>| { let mut m = std::collections::BTreeMap::new(); l.into_iter().for_each(|(k, n)| *m.entry(k).or_insert(0) += n); m };
                 let want = every.recs.iter().filter(|r| r.t != 0).map(|r| (keys.iter().map(|k| every.get(r, k).map(|v| v.into_owned())).collect(), 1)).collect();
                 assert_eq!(sum(tally(raw, &got, &keys)), sum(want), "{keys:?}");
