@@ -23,7 +23,7 @@ const INSIDE: u8 = 2;
 /// The zoom of a page's cell.
 const PAGE: i64 = 6;
 /// Of more squares than this, an area is read as any other.
-const MOST: usize = 16;
+const MOST: usize = 100000;
 
 pub type Cell = [i64; 3];
 /// Where a row is in a square: its box, and its mask.
@@ -203,7 +203,7 @@ fn most() -> usize {
 pub mod make {
     use super::*;
     use crate::tiledec::{self, Geom};
-    use crate::tiles::{Bigs, ANYWHERE};
+    use crate::tiles::Bigs;
     use rayon::prelude::*;
     use std::cell::OnceCell;
     type Pt = [f64; 2];
@@ -314,11 +314,28 @@ pub mod make {
     struct Tree {
         tiles: HashSet<Cell>,
         inner: HashSet<Cell>,
+        /// Of these squares alone (none: all).
+        only: Vec<[f64; 4]>,
     }
     fn children(c: Cell) -> impl Iterator<Item = Cell> {
         (0..16).map(move |i| [c[0] + 2, c[1] * 4 + i % 4, c[2] * 4 + i / 4])
     }
     impl Tree {
+        fn new(cells: impl Iterator<Item = Cell>) -> Tree {
+            let mut tree = Tree { tiles: cells.collect(), inner: HashSet::new(), only: Vec::new() };
+            for &[mut z, mut x, mut y] in &tree.tiles {
+                while z > 0 {
+                    (z, x, y) = (z - 2, x.div_euclid(4), y.div_euclid(4));
+                    if !tree.inner.insert([z, x, y]) {
+                        break;
+                    }
+                }
+            }
+            tree
+        }
+        fn wants(&self, b: &[f64; 4]) -> bool {
+            self.only.is_empty() || self.only.iter().any(|o| b[0] < o[2] - E && b[2] > o[0] + E && b[1] < o[3] - E && b[3] > o[1] + E)
+        }
         fn leaves(&self, c: Cell, out: &mut Vec<Cell>) {
             if self.inner.contains(&c) { children(c).for_each(|k| self.leaves(k, out)) } else { out.push(c) }
         }
@@ -332,7 +349,7 @@ pub mod make {
                         continue;
                     }
                     let kb = tile_box(k[0] as u32, k[1], k[2]);
-                    if !meets(&wide(kb, SLACK), &s.bbox) {
+                    if !meets(&wide(kb, SLACK), &s.bbox) || !self.wants(&kb) {
                         continue;
                     }
                     let slack = wide(kb, SLACK);
@@ -343,7 +360,7 @@ pub mod make {
                         let mut all = Vec::new();
                         self.leaves(k, &mut all);
                         // (Not those that are its own tile's.)
-                        all.into_iter().filter(|l| *l != own && !(!self.tiles.contains(l) && [l[0] - 2, l[1].div_euclid(4), l[2].div_euclid(4)] == own)).for_each(|l| out(l, None));
+                        all.into_iter().filter(|l| *l != own && self.wants(&tile_box(l[0] as u32, l[1], l[2])) && !(!self.tiles.contains(l) && [l[0] - 2, l[1].div_euclid(4), l[2].div_euclid(4)] == own)).for_each(|l| out(l, None));
                     }
                 }
                 return;
@@ -393,15 +410,18 @@ pub mod make {
     type Entry = (Cell, u64, u32, Option<Box<[u8; MASK]>>);
     impl Data {
         /// What each of a tile's records reaches, of other squares.
-        fn reaches_of(&self, tree: &Tree, t: &TileAt) -> Res<Vec<Entry>> {
+        fn reaches_of(&self, tree: &Tree, t: &TileAt, parts: Vec<(u64, Vec<u8>)>) -> Res<Vec<Entry>> {
             let own = t.cell;
             let inner = tree.inner.contains(&own);
             let mut out = Vec::new();
-            for (at, raw) in self.all_parts(t)? {
+            for (at, raw) in parts {
                 let bigs: Bigs = self.bigs_in(&raw)?;
                 let tile = Arc::new(tiledec::decode(&raw, &|_, _| true));
                 for i in 0..tile.recs.len() {
                     let r = &tile.recs[i];
+                    if !tree.only.is_empty() && crate::tiles::box_of(r).is_some_and(|b| !tree.wants(&wide(b, 2.0 * E))) {
+                        continue;
+                    }
                     let huge = bigs.get(&(r.t, r.id));
                     let read = huge.map(|h| self.big(h, b'g', usize::MAX).and_then(|g| match g { None if r.g.is_none() => self.big(h, b'o', usize::MAX), g => Ok(g) })).transpose()?.flatten();
                     let s = match read.as_ref().or(r.g.as_ref()).or(r.o.as_ref()) {
@@ -446,17 +466,9 @@ pub mod make {
         let t0 = std::time::Instant::now();
         let d = Data::open(Arc::new(Folder(dir.into())))?;
         let mut tiles = d.all_tiles()?;
-        let mut tree = Tree { tiles: tiles.iter().map(|t| t.cell).collect(), inner: HashSet::new() };
-        for &[mut z, mut x, mut y] in &tree.tiles {
-            while z > 0 {
-                (z, x, y) = (z - 2, x.div_euclid(4), y.div_euclid(4));
-                if !tree.inner.insert([z, x, y]) {
-                    break;
-                }
-            }
-        }
+        let tree = Tree::new(tiles.iter().map(|t| t.cell));
         tiles.sort_by_key(|t| std::cmp::Reverse(t.end() - t.offset + t.big));
-        let each = tiles.par_iter().with_max_len(1).map(|t| d.reaches_of(&tree, t)).collect::<Res<Vec<_>>>()?;
+        let each = tiles.par_iter().with_max_len(1).map(|t| d.reaches_of(&tree, t, d.all_parts(t)?)).collect::<Res<Vec<_>>>()?;
         let mut by: HashMap<Cell, Vec<Entry>> = HashMap::new();
         let mut total = 0;
         for e in each.into_iter().flatten() {
@@ -465,6 +477,42 @@ pub mod make {
         }
         let mut leaves = Vec::new();
         tree.leaves([0, 0, 0], &mut leaves);
+        eprintln!("{total} things");
+        write(dir, &leaves, &by)?;
+        eprintln!("{:.0} s", t0.elapsed().as_secs_f64());
+        Ok(())
+    }
+    /// Those of the squares round some points alone, of the live build: in a folder, with its index.json.
+    pub fn near(dir: &str, points: &[Pt]) -> Res<()> {
+        let host = Arc::new(crate::live::Live::open(8 << 30, 0)?);
+        let d = Data::open(host.clone())?;
+        std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+        std::fs::write(format!("{dir}/index.json"), crate::host::Host::read(&*host, "index.json", 0, None)?).map_err(|e| e.to_string())?;
+        let (mut leaves, mut by): (Vec<Cell>, HashMap<Cell, Vec<Entry>>) = Default::default();
+        for p in points {
+            let q = [p[0] - 0.008, p[1] - 0.006, p[0] + 0.008, p[1] + 0.006];
+            let mut tree = Tree::new(d.tiles_listed(&Area { bbox: q, outline: None, ring: true })?.iter().map(|t| t.cell));
+            let mut all = Vec::new();
+            tree.leaves([0, 0, 0], &mut all);
+            all.retain(|c| meets(&tile_box(c[0] as u32, c[1], c[2]), &q) && !leaves.contains(c));
+            tree.only = all.iter().map(|c| tile_box(c[0] as u32, c[1], c[2])).collect();
+            if all.is_empty() {
+                continue;
+            }
+            let b = tree.only.iter().fold(q, |a, b| [a[0].min(b[0]), a[1].min(b[1]), a[2].max(b[2]), a[3].max(b[3])]);
+            let area = Area { bbox: b, outline: None, ring: true };
+            let tiles = d.tiles_in_area(&area)?;
+            let mut each: HashMap<usize, Vec<(u64, Vec<u8>)>> = HashMap::new();
+            for (i, _, raw, _, at) in d.parts_of(&tiles, &[], &area)? {
+                each.entry(i).or_default().push((at, raw));
+            }
+            let n: usize = each.into_iter().collect::<Vec<_>>().into_par_iter().map(|(i, parts)| d.reaches_of(&tree, &tiles[i], parts)).collect::<Res<Vec<_>>>()?.into_iter().flatten().map(|e| by.entry(e.0).or_default().push(e)).count();
+            eprintln!("{p:?}: squares {all:?}, {n} things; {:?} MB so far", crate::host::Host::spent(&*host).map(|s| s.bytes >> 20));
+            leaves.extend(all);
+        }
+        write(dir, &leaves, &by)
+    }
+    fn write(dir: &str, leaves: &[Cell], by: &HashMap<Cell, Vec<Entry>>) -> Res<()> {
         let packed = |b: &[u8]| zstd::bulk::compress(b, 12).map_err(|e| e.to_string());
         let lists: Vec<Vec<u8>> = leaves.par_iter().map(|c| {
             let Some(l) = by.get(c) else { return Ok(Vec::new()) };
@@ -520,8 +568,7 @@ pub mod make {
         std::fs::write(&path, index.to_string()).map_err(io)?;
         let mut sizes: Vec<usize> = lists.iter().map(Vec::len).collect();
         sizes.sort();
-        eprintln!("{} squares, {total} things reaching them: {:.2} MB ({} pages, {} kB); a square's: middle {} B, most {} kB; {:.0} s", leaves.len(), file.len() as f64 / 1e6, said.pages.len(), said.pages.iter().map(|p| p.3).sum::<u64>() / 1024, sizes[sizes.len() / 2], sizes[sizes.len() - 1] / 1024, t0.elapsed().as_secs_f64());
-        let _ = ANYWHERE;
+        eprintln!("{} squares: {:.2} MB ({} pages, {} kB); a square's: middle {} B, most {} kB", leaves.len(), file.len() as f64 / 1e6, said.pages.len(), said.pages.iter().map(|p| p.3).sum::<u64>() / 1024, sizes[sizes.len() / 2], sizes[sizes.len() - 1] / 1024);
         Ok(())
     }
 }

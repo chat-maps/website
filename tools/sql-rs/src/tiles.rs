@@ -605,6 +605,15 @@ impl Data {
         Ok(pieces.iter().flat_map(|p| lists[&p.1].iter()).filter(|t| area.tile(&t.bbox) && had.is_none_or(|h| h.contains(&t.offset)) && region.is_none_or(|r| meets(&t.bbox, r))).cloned().collect())
     }
 
+    pub fn tiles_in_area(&self, area: &Area) -> Res<Vec<TileAt>> {
+        self.tiles(area)
+    }
+    /// All the tiles that an area's pieces of the list have.
+    pub fn tiles_listed(&self, area: &Area) -> Res<Vec<TileAt>> {
+        let (pieces, mut lists) = (self.pieces_of(area), self.lists.lock().unwrap());
+        self.read_lists(None, &mut lists, &pieces)?;
+        Ok(pieces.iter().flat_map(|p| lists[&p.1].iter()).cloned().collect())
+    }
     pub fn all_tiles(&self) -> Res<Vec<TileAt>> {
         self.tiles(&Area { bbox: ANYWHERE, outline: None, ring: false })
     }
