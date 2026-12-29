@@ -72,9 +72,25 @@ pub fn names_of(get: &dyn Fn(&str) -> Option<String>) -> Vec<String> {
 pub struct Query {
     pub ws: Vec<String>,
     pub prefix: Option<String>,
+    /// Of an address (pois' `address match`): its words, words::address_words', marked.
+    pub address: bool,
 }
 impl Query {
     pub fn of(q: &str) -> Query {
+        // (An address's: marked so, words::ADDRESS first.)
+        if let Some(a) = q.strip_prefix(words::ADDRESS) {
+            let t = a.trim_end();
+            let (body, star) = match t.strip_suffix('*') {
+                Some(b) => (b, !b.ends_with(char::is_whitespace)),
+                None => (t, false),
+            };
+            let t = norm(body);
+            let (rest, prefix) = match t.rsplit_once(' ').unwrap_or(("", &t)) {
+                (r, last) if star && !last.is_empty() => (r.to_string(), Some(format!("{}{last}", words::ADDRESS))),
+                _ => (t.clone(), None),
+            };
+            return Query { ws: words::address_words(&rest), prefix, address: true };
+        }
         let t = q.trim_end();
         let (body, star) = match t.strip_suffix('*') {
             Some(b) => (b, !b.ends_with(char::is_whitespace)),
@@ -89,7 +105,7 @@ impl Query {
         let mut ws = words::tokens(&rest);
         ws.sort_unstable();
         ws.dedup();
-        Query { ws, prefix }
+        Query { ws, prefix, address: false }
     }
     pub fn is_empty(&self) -> bool {
         self.ws.is_empty() && self.prefix.is_none()
@@ -97,7 +113,7 @@ impl Query {
     /// Whether a value (of ';'-separated names) has a name with each word, and one starting so.
     pub fn fits(&self, v: &str) -> bool {
         !self.is_empty() && v.split(';').any(|n| {
-            let mine = words_of(n);
+            let mine = if self.address { words::address_words(&norm(n)) } else { words_of(n) };
             self.ws.iter().all(|w| mine.binary_search(w).is_ok()) && self.prefix.as_ref().is_none_or(|p| mine.iter().any(|m| m.starts_with(p.as_str())))
         })
     }
@@ -111,7 +127,9 @@ impl Query {
 pub unsafe extern "C" fn match_fn(ctx: crate::vtab::Ctx, _: std::ffi::c_int, argv: *mut crate::vtab::Value) {
     match (crate::vtab::text(*argv), crate::vtab::text(*argv.add(1))) {
         (Some(q), Some(v)) => {
-            rusqlite::ffi::sqlite3_result_int(ctx, Query::of(&q).fits(&v) as std::ffi::c_int)
+            // (An address's column, or a name's: SQLite doesn't say which, so either.)
+            let fits = Query::of(&q).fits(&v) || Query::of(&format!("{}{q}", words::ADDRESS)).fits(&v);
+            rusqlite::ffi::sqlite3_result_int(ctx, fits as std::ffi::c_int)
         }
         _ => rusqlite::ffi::sqlite3_result_null(ctx),
     }

@@ -112,7 +112,7 @@ test("sql api: a cut with no name index: its map's data and places, and what nee
     assert.equal(sql.source.guid, "g");
     for (const q of [CAFES, "select osm, popularity from pois where tags ->> 'amenity' = :kind and within(geom, :box) order by popularity desc, osm limit 3", "select osm_id('Kitchener'), count(*) from pois where tags ->> 'amenity' = :kind and within(geom, :box)"])
       assert.deepEqual((await sql.query(q, { params })).rows, (await whole.query(q, { params })).rows, q);
-    for (const q of ["select name from pois where name match 'café*'", "select * from addresses where number = '5' and street = 'King Street'", "select * from crossings where a like 'king%' and b like 'weber%'"])
+    for (const q of ["select name from pois where name match 'café*'", "select osm from pois where address match '5 king st'", "select * from crossings where a like 'king%' and b like 'weber%'"])
       await assert.rejects(sql.query(q), /need a name index, and this region's cut has none/, q);
     // (And goes on after one.)
     assert.equal((await sql.query(CAFES, { params })).rows.length, 40);

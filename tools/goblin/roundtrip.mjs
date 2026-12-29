@@ -118,6 +118,13 @@ for (const t of index.tiles) {
       const { "@pop": _, ...rest } = g.tags;
       g.tags = rest;
     }
+    // (An address's town and region, the build's own tags (themed.rs address_towns): on an
+    // address only, then as the sidecar has it, without.)
+    if (g.tags && ("@town" in g.tags || "@region" in g.tags) && !(w.tags && ("@town" in w.tags || "@region" in w.tags))) {
+      if (!g.tags["addr:housenumber"] || !(g.tags["addr:street"] || g.tags["addr:place"])) fail(`tile ${t.tip}: ${key(w)}: @town ${g.tags["@town"]} on no address`);
+      const { "@town": _t, "@region": _r, ...rest } = g.tags;
+      g.tags = rest;
+    }
     if (g.b && isDeepStrictEqual(g.b, ownBox.get(key(w)))) g.b = w.b;
     // (A huge shape's box, in its chunk, to 1e-5°.)
     if (g.b && w.b && g.b.length === w.b.length && g.b.every((v, i) => Math.abs(v - w.b[i]) <= 1.01e-5)) g.b = w.b;

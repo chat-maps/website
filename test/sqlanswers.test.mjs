@@ -428,7 +428,7 @@ test("a shape function in a CTE, a group, a join, an order: the shape's own", as
   assert.deepEqual(await rows(one, "select line_length(x'0102'), area('x'), centroid(null), hull('{}')"), [[null, null, null, null]]);
 });
 
-test("addresses, names and crossings: kinds, two things at one address, what's missing said", async () => {
+test("addresses, names and crossings: two things at one address, what's missing said", async () => {
   const addr = (id, number, street, x, y, more = {}) => ({ t: "n", id, tags: { "addr:housenumber": number, "addr:street": street, "addr:city": "Kitchener", ...more }, p: [x, y] });
   const road = (id, name, a, b) => ({ t: "w", id, tags: { highway: "residential", name }, g: line(a, b) });
   const town = [
@@ -445,15 +445,14 @@ test("addresses, names and crossings: kinds, two things at one address, what's m
   const s = await openSql({ goblin: build.url, names: `${build.url}/names`, cache: 0 }), IN = "lon between -80.6 and -80.3 and lat between 43.3 and 43.6";
   try {
     for (const [q, want] of [
-      [`select osm, kind, city from addresses where number = '35' and ${IN} order by osm`, [["n1", "building=house", "Kitchener"], ["n2", "entrance=main", "Kitchener"]]],
-      // (As written: = is exact, like isn't.)
-      [`select number, street from addresses where street = 'NorthLake Drive' and ${IN}`, [["2", "NorthLake Drive"]]],
-      [`select number, street from addresses where street like 'northlake%' and ${IN}`, [["2", "NorthLake Drive"]]],
-      [`select count(*) from addresses where street = 'Northlake Drive' and ${IN}`, [[0]]],
-      // (A street's cities and kinds, with it.)
-      [`select number, city, kind from addresses where street = 'Dekay Street' and ${IN} order by osm`, [["35", "Kitchener", "building=house"], ["35", "Kitchener", "entrance=main"]]],
-      [`select number from addresses where number like '4%' and ${IN}`, [["404;406"]]],
-      [`select number from addresses where (number like '%;%' or number like '%-%') and ${IN} order by 1`, [["404;406"], ["54-56"]]],
+      // (Two things at one address, each with its own tags.)
+      ["select osm, address, tags ->> 'building', tags ->> 'entrance' from pois where address match '35 dekay st' order by osm", [["n1", "35 Dekay Street, Kitchener", "house", null], ["n2", "35 Dekay Street, Kitchener", null, "main"]]],
+      // (Its words, however written: "drive" is "dr", "st" "street".)
+      ["select osm, address from pois where address match 'northlake dr'", [["n5", "2 NorthLake Drive, Kitchener"]]],
+      ["select count(*) from pois where address match '2 northlake drive kitchener'", [[1]]],
+      ["select osm from pois where address match '406 king'", [["n3"]]],
+      ["select osm from pois where address match '54 queen st'", [["n4"]]],
+      ["select count(*) from pois where address match 'kitchener'", [[5]]],
       ["select osm from pois where name match 'library' order by 1", [["n10"], ["n9"]]],
       ["select count(*) from pois where name match 'library bar'", [[2]]],
       // (A river's relation, not lost to its ways: #1296.)
@@ -468,7 +467,6 @@ test("addresses, names and crossings: kinds, two things at one address, what's m
       ["select a, b from crossings where a like 'weber%' and b like 'king%'", [["Weber Street East", "King Street East"]]],
       ["select count(*) from crossings where a like 'weber%' and b like 'albert%'", [[0]]],
     ]) assert.deepEqual((await s.query(q)).rows, want, q);
-    for (const street of ["= 'Northlake Drive'", "like 'northlake%'"]) await assert.rejects(s.query(`select * from addresses where street ${street}`), /addresses needs a box/);
   } finally { await s.close(); build.close(); }
 });
 

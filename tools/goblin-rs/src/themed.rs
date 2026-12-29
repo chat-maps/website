@@ -51,6 +51,26 @@ fn points(g: &Geom) -> (usize, usize) {
 /// A record whose huge shape the reader reads apart (#856): its area as an "@size" tag,
 /// whole m², so pois' area(shape) needs no shape. Only an area's: a
 /// line's size is its box's, as ever.
+/// Each address's town and region, as the name index finds them (names.rs AddressTowns), as
+/// @town and @region tags: pois' address (words.rs address_text), "35 Dekay Street,
+/// Kitchener, Ontario", whatever its addr:city says.
+fn address_towns(t: &crate::names::AddressTowns, recs: &mut [Rec]) {
+    for r in recs.iter_mut() {
+        let has = |k: &str| r.tags.iter().any(|(a, v)| a == k && !v.trim().is_empty());
+        if !has("addr:housenumber") || !(has("addr:street") || has("addr:place")) {
+            continue;
+        }
+        let Some(p) = r.p.or_else(|| r.b.map(|b| [(b[0] + b[2]) / 2.0, (b[1] + b[3]) / 2.0])) else { continue };
+        if let Some((town, region)) = t.at(p[0], p[1]) {
+            if !town.is_empty() {
+                r.tags.push(("@town".to_string(), town.to_string()));
+            }
+            if !region.is_empty() {
+                r.tags.push(("@region".to_string(), region.to_string()));
+            }
+        }
+    }
+}
 pub fn size_tag(tags: &mut Vec<(String, String)>, g: Option<&Geom>) {
     if let Some(g @ (Geom::Polygon(_) | Geom::MultiPolygon(_))) = g {
         if !tags.iter().any(|(k, _)| k == "@size") {
@@ -1228,6 +1248,15 @@ pub fn run(src: &str, out: &str) {
         return;
     }
     let ends = waterway_ends(src, &ext, &tips, index["source"]["guid"].as_str().unwrap_or(""));
+    // (Each address's town and region, @town and @region: the towns first, of the sidecar's
+    // place nodes and admin boundaries. ADDRESS_TOWNS=0: none.)
+    let towns = (std::env::var("ADDRESS_TOWNS").as_deref() != Ok("0")).then(|| {
+        let t = std::time::Instant::now();
+        let a = crate::names::AddressTowns::of_sidecar(src, &ext, &tips);
+        println!("address towns: {} towns in {:.1} s", a.len(), t.elapsed().as_secs_f64());
+        a
+    });
+    let towns = towns.as_ref();
     let mut parts: Vec<(String, usize)> = vec![("tiles.0.pack".into(), 0)];
     let mut fh = std::io::BufWriter::new(std::fs::File::create(format!("{out}/tiles.0.pack")).unwrap());
     let (mut offset, mut heads, mut big_bytes) = (0usize, 0usize, 0usize);
@@ -1310,6 +1339,9 @@ pub fn run(src: &str, out: &str) {
                 let mut recs = tile_records(src, ext, &tips[k]);
                 if drop_tiles {
                     std::fs::remove_file(format!("{src}/tiles/{}.{ext}", tips[k])).unwrap();
+                }
+                if let Some(t) = towns {
+                    address_towns(t, &mut recs);
                 }
                 let b = if want_bounds { crate::names::boundaries_bin(&recs) } else { Vec::new() };
                 if let Some(f) = filing.as_mut() {

@@ -987,6 +987,21 @@ fn rows_of(chunks: &[Tile], at: &[String]) -> Rows {
         }
         let hn = truthy("addr:housenumber");
         let street = truthy("addr:street").or_else(|| truthy("addr:place"));
+        // (Its address's words, pois' `address match`: sure ones, of its own tags. A named
+        // feature's go with its name's, words_of; another's are its own, of its block.)
+        // (Its town's and region's too, themed's @town and @region: "35 dekay st kitchener".)
+        if let (Some(text), Some(spill)) = (crate::words::address_text(&|k| get(k).map(|v| v.into_owned())), WORDS.get()) {
+            let ws = crate::words::address_words(&norm(&text));
+            if !values.is_empty() {
+                ADDR_WORDS.lock().unwrap().insert((r.t, r.id as i64), ws.join("\u{1}").into());
+            } else {
+                let mut it = block.split('.').map(|v| u64::from_str_radix(v, 36).ok());
+                if let (Some(Some(a)), Some(Some(b)), Some(Some(c))) = (it.next(), it.next(), it.next()) {
+                    let n = ws.len();
+                    spill.add(((r.t, r.id as i64, [a, b, c]), &ws, 0, n)).unwrap_or_else(|e| fail(&format!("names: the word index's spill: {e}")));
+                }
+            }
+        }
         if let (Some(hn), Some(street)) = (hn, street) {
             let (number, st, city) = (clean(&hn), clean(&street), clean(&get("addr:city").filter(|v| !v.is_empty()).unwrap_or_default()));
             let plain = norm(&street);
@@ -1067,6 +1082,8 @@ static WORDS: std::sync::OnceLock<crate::words::Spill> = std::sync::OnceLock::ne
 /// (And whether they make it one to check for a count: words.rs MANY.)
 /// (And whether its row's name is a list, words.rs LIST.)
 static ALIAS_WORDS: std::sync::LazyLock<std::sync::Mutex<rustc_hash::FxHashMap<(u8, i64), (Box<str>, bool, bool)>>> = std::sync::LazyLock::new(Default::default);
+/// Each named feature's address's words (by type and id, joined by U+0001), till words_of takes them.
+static ADDR_WORDS: std::sync::LazyLock<std::sync::Mutex<rustc_hash::FxHashMap<(u8, i64), Box<str>>>> = std::sync::LazyLock::new(Default::default);
 fn name_words(v: &str) -> Vec<String> {
     crate::words::tokens(&norm(v))
 }
@@ -1083,6 +1100,10 @@ fn words_of(r: &str, osm: &str, each: &[&str]) {
         let (o, b) = if k == 0 { (osm, *one) } else { one.split_once('@').unwrap_or((one, "")) };
         if let (Some((t, i)), Some((named, blk))) = (id(o), block(b)) {
             let (mut w, mut f) = (ws.clone(), if named { 0 } else { crate::words::UNNAMED });
+            // (Its address's, sure as its name's are.)
+            if let Some(a) = ADDR_WORDS.lock().unwrap().get(&(t, i)) {
+                w.extend(a.split('\u{1}').map(String::from));
+            }
             let mine = w.len();
             if let Some((more, many, list)) = ALIAS_WORDS.lock().unwrap().get(&(t, i)) {
                 w.extend(more.split('\u{1}').map(String::from));
@@ -1865,6 +1886,53 @@ fn numbered(mut list: Vec<Town>) -> (Vec<Town>, Vec<u64>) {
     }).collect();
     with.par_sort_unstable_by_key(|t| t.0);
     with.into_iter().map(|(n, t)| (t, n)).unzip()
+}
+/// The towns, of a sidecar's place nodes and admin boundaries (as the name index finds them
+/// in its packs): for goblin-rs themed's addresses' @town and @region.
+pub struct AddressTowns(Towns);
+impl AddressTowns {
+    pub fn of_sidecar(src: &str, ext: &str, tips: &[String]) -> AddressTowns {
+        let seen = std::sync::Mutex::new(FxHashSet::default());
+        let got: Vec<(Vec<Town>, Vec<Bnd>, Vec<Admin>)> = tips
+            .par_iter()
+            .map(|tip| {
+                let recs: Vec<crate::codec::Rec> = crate::themed::tile_records_some(src, ext, tip, |t, tags| {
+                    tags.iter().any(|&(k, v)| (t == 0 && k == "place" && TOWN_PLACES.contains(&v)) || (k == "boundary" && v == "administrative"))
+                })
+                .into_iter()
+                .map(|r| r.1)
+                .collect();
+                let mut towns = Vec::new();
+                for r in recs.iter().filter(|r| r.t == 0) {
+                    let get = |k: &str| r.tags.iter().find(|(a, _)| a == k).map(|(_, v)| v.as_str());
+                    let (Some(p), Some(place)) = (r.p, get("place").and_then(|v| TOWN_PLACES.iter().find(|&&t| t == v).copied())) else { continue };
+                    let name = clean(get("name").unwrap_or(""));
+                    if !name.is_empty() {
+                        let (x, y) = to_u(p[0], p[1]);
+                        towns.push(Town { id: r.id, name, place, x, y });
+                    }
+                }
+                let (b, a) = boundaries_of(&boundaries_bin(&recs), &seen);
+                (towns, b, a)
+            })
+            .collect();
+        let (mut list, mut bnds, mut admins) = (Vec::new(), Vec::new(), Vec::new());
+        for (a, b, c) in got {
+            list.extend(a);
+            bnds.extend(b);
+            admins.extend(c);
+        }
+        AddressTowns(Towns::new(list, bnds, admins))
+    }
+    /// A point's town and region (their names, "" none), as the name index finds them.
+    pub fn at(&self, lon: f64, lat: f64) -> Option<(&str, &str)> {
+        let (x, y) = to_u(lon, lat);
+        let i = self.0.of(x, y)? as usize;
+        Some((self.0.list[i].name.as_str(), self.0.admins[i][0].as_str()))
+    }
+    pub fn len(&self) -> usize {
+        self.0.list.len()
+    }
 }
 impl Towns {
     fn new(list: Vec<Town>, mut bnds: Vec<Bnd>, admins: Vec<Admin>) -> Self {
@@ -3707,6 +3775,7 @@ pub fn run(src: &str, out: &str) {
     std::fs::write(format!("{out}/index.json"), j).unwrap_or_else(|e| fail(&format!("names: {out}/index.json: {e}")));
     // (The word index, #1331.)
     ALIAS_WORDS.lock().unwrap().clear();
+    ADDR_WORDS.lock().unwrap().clear();
     if let Some(spill) = WORDS.get() {
         eprintln!("{}", spill.finish().unwrap_or_else(|e| fail(&format!("names: {out}/words: {e}"))));
     }

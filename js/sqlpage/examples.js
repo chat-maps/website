@@ -14,10 +14,9 @@ where tags ->> 'leisure' = 'park' and within(geom, 'Kitchener')`,
   {
     label: "an address",
     shows: "map",
-    sql: `select number, street, city, lon, lat
-from addresses
-where number = '327' and street like 'northlake%'
-  and within(geom, 'Waterloo, Ontario')`,
+    sql: `select address, lon, lat
+from pois
+where address match '327 northlake dr waterloo'`,
   },
   {
     label: "where King meets Weber (three times)",
@@ -39,18 +38,17 @@ order by b`,
   {
     label: "every address on a street",
     shows: "map",
-    sql: `select number, street, city, lon, lat
-from addresses
-where street = 'Northlake Drive' and within(geom, 'Waterloo, Ontario')
-order by cast(number as int)`,
+    sql: `select address, lon, lat
+from pois
+where address match 'northlake drive waterloo'
+order by cast(tags ->> 'addr:housenumber' as int)`,
   },
   {
     label: "every 10 King Street in Toronto",
     shows: "map",
-    sql: `select number, street, city, lon, lat
-from addresses
-where number = '10' and street like 'king street%'
-  and within(geom, 'Toronto, Ontario')`,
+    sql: `select address, lon, lat
+from pois
+where address match '10 king st' and within(geom, 'Toronto, Ontario')`,
   },
   {
     label: "a name",
@@ -331,7 +329,7 @@ where tags ->> 'amenity' = 'fast_food' and within(geom, :viewport)`,
   },
   {
     label: "homes in a place more than a walk from a bus stop",
-    caption: "Fill in your own `:place` and `:metres` in the boxes under the query. Homes from `pois` (`addresses` has no `osm` id): each links to it on openstreetmap.org.",
+    caption: "Fill in your own `:place` and `:metres` in the boxes under the query. Homes from `pois`: each links to it on openstreetmap.org.",
     shows: "map",
     budget: 20,
     params: {":place":"Waterloo, Ontario",":metres":"800"},
@@ -431,7 +429,7 @@ from (select * from crawl order by step)
   },
   {
     label: "Waterloo addresses with nonexistent streets",
-    caption: "Inspect addresses from `pois` (as opposed to `addresses`), so that we can link back to OSM for fixing. Surface objects who seem to refer to a non-existent street in the surrounding city.",
+    caption: "Inspect addresses from `pois`, so that we can link back to OSM for fixing. Surface objects who seem to refer to a non-existent street in the surrounding city.",
     shows: "map",
     budget: 20,
     sql: `select json_extract(a.tags, '$."addr:housenumber"') as number,
@@ -448,13 +446,11 @@ order by street, number`,
     label: "how far you can bike from home without crossing a busy road",
     caption: "Fill in your own `:home` and `:place`. `with recursive` spreads from the point of a street nearest your home to every point reachable by quiet streets.",
     shows: "map",
-    params: {":home":"327 Northlake",":place":"Waterloo, Ontario",":busy":"secondary",":metres":"1500"},
+    params: {":home":"327 Northlake Drive",":place":"Waterloo, Ontario",":busy":"secondary",":metres":"1500"},
     sql: `with recursive
   home as materialized (
-    select geom from addresses
-    where number = substr(:home, 1, instr(:home, ' ') - 1)
-      and street like substr(:home, instr(:home, ' ') + 1) || '%'
-      and within(geom, :place)
+    select geom from pois
+    where address match :home and within(geom, :place)
     limit 1
   ),
   -- Roads, biggest first: busy is :busy and every one bigger.

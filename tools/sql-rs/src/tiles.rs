@@ -706,7 +706,9 @@ impl Data {
         let b = &area.bbox;
         let mut out = vec![None; each.len()];
         let wide = (b[2] - b[0]).max(b[3] - b[1]);
-        if wide > HOLD_MOST / 2.0 {
+        // (Nor all there is, a small region's cut: its rows are those of its tiles, wherever
+        // they are, not those of a box round it.)
+        if wide > HOLD_MOST / 2.0 || self.anywhere(area) {
             return Ok(out);
         }
         let of = |rows: &[Row]| Some(rows.iter().filter(|r| r.in_box(b, points)).cloned().collect());
@@ -861,7 +863,8 @@ impl Data {
         let mut out = Vec::new();
         for (raw, b) in raws.iter().zip(blocks) {
             let keep = |strs: &[String], tags: &[(u32, tiledec::Val)]| {
-                tags.iter().any(|(k, v)| strs.get(*k as usize).is_some_and(|k| keys.contains(&k.as_str())) && matches!(v, tiledec::Val::S(i) if strs.get(*i as usize).is_some_and(|s| named(s))))
+// (An address's number may be one, not text: any; its address is tested after.)
+                tags.iter().any(|(k, v)| strs.get(*k as usize).is_some_and(|k| keys.contains(&k.as_str())) && (keys == ["addr:housenumber"] || matches!(v, tiledec::Val::S(i) if strs.get(*i as usize).is_some_and(|s| named(s)))))
             };
             let mut tile = tiledec::decode(raw, &keep);
             tile.src = b[2];

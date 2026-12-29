@@ -20,9 +20,9 @@ test("every example the help names is one (renamed, it would drop out of the hel
 const marked = (sql) => readSpans(sql).map(([a, b]) => sql.slice(a, b));
 test("readSpans: a table's pushed columns, within(), has_tag(), nearest() and lon/lat ranges", () => {
   assert.deepEqual(marked(`select * from pois where tags ->> 'amenity' = 'cafe' and within(geom, around(x, 3)) and json_extract(tags, '$.a') = 'b'`), ["tags ->> 'amenity' = 'cafe'", "within(geom, around(x, 3))", "json_extract(tags, '$.a') = 'b'"]);
-  assert.deepEqual(marked(`select * from addresses where number = :n and street like 'king%' and city = 'X' and lon between -80.6 and -80.4`), ["number = :n", "street like 'king%'", "lon between -80.6 and -80.4"]);
+  assert.deepEqual(marked(`select * from crossings where a = :n and b like 'king%' and town = 'X' and lon between -80.6 and -80.4`), ["a = :n", "b like 'king%'", "lon between -80.6 and -80.4"]);
   assert.deepEqual(marked(`select * from pois where has_tag(tags, 'brand=X') and tags ->> 'a' = 'b' and name = 'Y'`), ["has_tag(tags, 'brand=X')", "tags ->> 'a' = 'b'", "name = 'Y'"]);
-  assert.deepEqual(marked(`select * from pois where name match 'tim hort*' and any_name match 'yyz' and tags ->> 'a' = 'b'`), ["name match 'tim hort*'", "any_name match 'yyz'", "tags ->> 'a' = 'b'"]);
+  assert.deepEqual(marked(`select * from pois where name match 'tim hort*' and any_name match 'yyz' and address match '35 dekay' and tags ->> 'a' = 'b'`), ["name match 'tim hort*'", "any_name match 'yyz'", "address match '35 dekay'", "tags ->> 'a' = 'b'"]);
   // (Not in a comment.)
   assert.deepEqual(marked(`-- within(geom, 'x') from names\nselect * from pois where tags ->> 'a' = 'b'`), ["tags ->> 'a' = 'b'"]);
   // (A comma in the select list, then from: the table still found.)
@@ -35,8 +35,8 @@ test("readSpans: intersects() with pois' shape first (#719); the other way round
   assert.deepEqual(marked(`select * from pois where tags ->> 'a' = 'b' and intersects(geom, 'K')`), ["tags ->> 'a' = 'b'"]);
 });
 test("readSpans: in a join, each column by its table's alias", () => {
-  assert.deepEqual(marked(`select * from pois n, addresses a where n.name = 'X' and within(n.geom, 'K') and a.number = '35' and a.street = 'Y' and n.popularity = 1`),
-    ["n.name = 'X'", "within(n.geom, 'K')", "a.number = '35'", "a.street = 'Y'"]);
+  assert.deepEqual(marked(`select * from pois n, crossings c where n.name = 'X' and within(n.geom, 'K') and c.a = '35' and c.b = 'Y' and n.popularity = 1`),
+    ["n.name = 'X'", "within(n.geom, 'K')", "c.a = '35'", "c.b = 'Y'"]);
   assert.deepEqual(marked(`select * from pois n left join pois p on p.tags ->> 'leisure' = 'playground' and within(p.geom, n.shape) where n.tags ->> 'a' = 'b'`),
     ["p.tags ->> 'leisure' = 'playground'", "within(p.geom, n.shape)", "n.tags ->> 'a' = 'b'"]);
   // (json_each's alias and nearest()'s are no table's: m.value isn't marked; nearest() is.)
@@ -47,14 +47,14 @@ test("readSpans: in a join, each column by its table's alias", () => {
   assert.deepEqual(marked(`select name from pois where tags ->> 'a' is not null group by name having count(*) = 1 and tags ->> 'a' in ('b') order by name`), ["tags ->> 'a' is not null"]);
   assert.deepEqual(marked(`select * from pois p where p.tags ->> 'a' = 'b' and p.osm in (select j.osm from pois j where j.tags ->> 'c' = 'd' group by j.osm having j.tags ->> 'e' = 'f') and p.tags ->> 'g' = 'h'`), ["p.tags ->> 'a' = 'b'", "j.tags ->> 'c' = 'd'", "p.tags ->> 'g' = 'h'"]);
   // (Unqualified, with two tables: whose isn't said.)
-  assert.deepEqual(marked(`select * from pois, addresses where name = 'X' and number = '1'`), []);
+  assert.deepEqual(marked(`select * from pois, crossings where name = 'X' and a = '1'`), []);
 });
 test("readSpans: a tag test's spellings, pois'", () => {
   assert.deepEqual(marked(`select * from pois where tags ->> 'a' in ('b', 'c') and tags ->> 'd' = :v and name = 'x'`), ["tags ->> 'a' in ('b', 'c')", "tags ->> 'd' = :v", "name = 'x'"]);
   assert.deepEqual(marked(`select * from pois p where (p.tags ->> 'a') = 'b' and json_extract(p.tags, '$.c') is not null`), ["(p.tags ->> 'a') = 'b'", "json_extract(p.tags, '$.c') is not null"]);
   assert.deepEqual(marked(`select * from pois where (tags ->> 'highway' = 'footway' or tags ->> 'railway' = 'platform')`), ["tags ->> 'highway' = 'footway'", "tags ->> 'railway' = 'platform'"]);
-  // (Not addresses': no tags; nor a test the read isn't by.)
-  assert.deepEqual(marked(`select * from addresses n, pois p where n.tags ->> 'a' = 'b' and p.tags ->> 'a' like 'b%' and p.tags ->> 'c' <> 'd'`), []);
+  // (Not crossings': no tags; nor a test the read isn't by.)
+  assert.deepEqual(marked(`select * from crossings n, pois p where n.tags ->> 'a' = 'b' and p.tags ->> 'a' like 'b%' and p.tags ->> 'c' <> 'd'`), []);
 });
 test("readSpans: in a subquery or a union, the one table's", () => {
   assert.deepEqual(marked(`select * from (select * from pois where tags ->> 'a' = 'b' union all select * from pois where tags ->> 'c' = 'd')`), ["tags ->> 'a' = 'b'", "tags ->> 'c' = 'd'"]);
