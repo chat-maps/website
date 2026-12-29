@@ -98,6 +98,8 @@ pub struct Converted {
     pub big: usize,
     /// Its admin boundaries' shapes, for names (BOUNDARIES: names.rs boundaries_bin).
     pub bounds: Vec<u8>,
+    /// Their bytes, before they're packed (DROP_TILES).
+    pub bounds_len: u64,
     /// Its relations' ids and themes, for relations.bin (#685: relindex.rs).
     /// Its relations: id, theme, and block (0: the theme isn't in blocks; else its place + 1).
     pub rels: Vec<(i64, u8, u32)>,
@@ -654,6 +656,14 @@ pub fn raw_records(src: &str, ext: &str, tip: &str) -> Vec<Rec> {
     Parser::new(&raw).records().unwrap_or_else(|e| panic!("{src}/tiles/{tip}.{ext}: {e}"))
 }
 
+/// DROP_TILES=1, for a small disk: each of the sidecar's tiles deleted once themed has read it, its
+/// last time if kinds has its records from there; and what's kept for later in the run packed.
+pub fn drop_tiles() -> bool {
+    static D: std::sync::LazyLock<bool> = std::sync::LazyLock::new(|| std::env::var("DROP_TILES").is_ok_and(|v| v == "1"));
+    *D
+}
+/// In a sidecar whose tiles are gone, or going, by DROP_TILES: for a run after that one.
+pub const DROPPED: &str = "tiles.dropped";
 pub fn read_tile(src: &str, ext: &str, tip: &str) -> Vec<u8> {
     let path = format!("{src}/tiles/{tip}.{ext}");
     let file = std::fs::read(&path).unwrap_or_else(|e| panic!("{path}: {e}"));
@@ -1060,7 +1070,7 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4]
         _ => (Vec::new(), Default::default()),
     };
     let ids_of = |t: u8| records.iter().zip(themes.iter().zip(&block_of)).filter(|(r, _)| r.t == t).map(|(r, (&th, &b))| (r.id, th, b)).collect();
-    Converted { bytes, head: head.len(), chunks: sizes, pieces: piece_bytes.iter().map(|p| p.len()).collect(), piece_boxes, blocks, big: at, bounds: Vec::new(), rels: ids_of(2), ids: [ids_of(0), ids_of(1)], kind_weights, key_counts, bigs: entries, places, head_pre, outlines, meta, meta_counts }
+    Converted { bytes, head: head.len(), chunks: sizes, pieces: piece_bytes.iter().map(|p| p.len()).collect(), piece_boxes, blocks, big: at, bounds: Vec::new(), bounds_len: 0, rels: ids_of(2), ids: [ids_of(0), ids_of(1)], kind_weights, key_counts, bigs: entries, places, head_pre, outlines, meta, meta_counts }
 }
 
 /// js_json, of a list.
@@ -1233,7 +1243,7 @@ pub fn run(src: &str, out: &str) {
         let path = format!("{p}.part");
         (std::io::BufWriter::new(std::fs::File::create(&path).unwrap()), path, 0u64)
     });
-    let mut bounds_at: Vec<(u64, u64)> = vec![(0, 0); if bounds_path.is_some() { tips.len() } else { 0 }];
+    let mut bounds_at: Vec<(u64, u64, u64)> = vec![(0, 0, 0); if bounds_path.is_some() { tips.len() } else { 0 }];
     // (Progress, every 50 tiles written, as the build's: of the sidecar's bytes, and the time.)
     let started = std::time::Instant::now();
     let src_bytes: Vec<u64> = index["tiles"].as_array().unwrap().iter().map(|t| t["bytes"].as_u64().unwrap_or(0)).collect();
@@ -1271,6 +1281,11 @@ pub fn run(src: &str, out: &str) {
     // needn't read the sidecar again. By what the sidecar says it'll choose: kinds checks.)
     let counted = Counted::read(src);
     let early = counted.as_ref().filter(|_| std::env::var("KINDS_TOO").is_ok_and(|v| v == "1")).map(|c| crate::kinds::Early::new(out, c, &tips));
+    let drop_tiles = drop_tiles();
+    if drop_tiles {
+        assert!(early.is_some(), "DROP_TILES needs KINDS_TOO=1, and a sidecar that says what the by-kind copy holds: kinds would want the tiles");
+        std::fs::write(format!("{src}/{DROPPED}"), "").unwrap();
+    }
     let mut shared: Shared = FxHashMap::default();
     let mut outlines = OutlinesFile::new(out);
     let next = AtomicUsize::new(0);
@@ -1293,12 +1308,16 @@ pub fn run(src: &str, out: &str) {
                     }
                 }
                 let mut recs = tile_records(src, ext, &tips[k]);
+                if drop_tiles {
+                    std::fs::remove_file(format!("{src}/tiles/{}.{ext}", tips[k])).unwrap();
+                }
                 let b = if want_bounds { crate::names::boundaries_bin(&recs) } else { Vec::new() };
                 if let Some(f) = filing.as_mut() {
                     f.tile(k, &mut recs);
                 }
                 let mut c = convert(recs, keys.as_ref(), tile_boxes[k], block, meta_from, ends, count);
-                c.bounds = b;
+                c.bounds_len = b.len() as u64;
+                c.bounds = if drop_tiles { zstd::bulk::compress(&b, 1).unwrap() } else { b };
                 if tx.send((k, c)).is_err() {
                     break;
                 }
@@ -1323,7 +1342,7 @@ pub fn run(src: &str, out: &str) {
                 outlines.tile(&c, (offset + c.head) as u64);
                 if let Some((w, _, at)) = bounds_tmp.as_mut() {
                     w.write_all(&c.bounds).unwrap();
-                    bounds_at[was[k]] = (*at, c.bounds.len() as u64);
+                    bounds_at[was[k]] = (*at, c.bounds.len() as u64, c.bounds_len);
                     *at += c.bounds.len() as u64;
                 }
                 rels.extend(c.rels.iter().map(|&(id, theme, block)| (id, codes[k] * 8 + theme as u64, block)));
@@ -1421,7 +1440,7 @@ pub fn run(src: &str, out: &str) {
         let mut groups: Vec<Vec<usize>> = vec![Vec::new()];
         let mut in_group = 0u64;
         for k in order {
-            in_group += 40 + bounds_at[was[k]].1;
+            in_group += 40 + bounds_at[was[k]].2;
             groups.last_mut().unwrap().push(k);
             if in_group >= 16 << 20 {
                 groups.push(Vec::new());
@@ -1434,11 +1453,11 @@ pub fn run(src: &str, out: &str) {
                 for i in 0..4 {
                     raw.extend_from_slice(&index["tiles"][k]["bbox"][i].as_f64().unwrap().to_le_bytes());
                 }
-                let (at, len) = bounds_at[was[k]];
+                let (at, stored, len) = bounds_at[was[k]];
                 raw.extend_from_slice(&len.to_le_bytes());
-                let from = raw.len();
-                raw.resize(from + len as usize, 0);
-                std::os::unix::fs::FileExt::read_exact_at(&src, &mut raw[from..], at).unwrap();
+                let mut b = vec![0; stored as usize];
+                std::os::unix::fs::FileExt::read_exact_at(&src, &mut b, at).unwrap();
+                raw.extend(if drop_tiles { zstd::bulk::decompress(&b, len as usize).unwrap() } else { b });
             }
             (raw.len() as u64, zstd::encode_all(&raw[..], 3).unwrap())
         };

@@ -28,6 +28,12 @@
 #   DROP_SIDECAR=1  delete the sidecar's tiles once packed, before the name index (by default kept: ~45 GB for
 #             the planet, and a rebuild of the packs from them skips the build step, its
 #             36 minutes)
+#   SMALL_DISK=1  for a disk of about 130 GB (a GitHub runner's), not 300: the GOB's tiles freed as
+#             the build goes, but the last FREE_GOB GB (default 25), and the sidecar's deleted as
+#             themed reads them; DROP_SIDECAR=1 too. The few of the GOB's wanted again are
+#             read from GOB_AGAIN (default where the GOB came from; a sliced region has none).
+#             Its SHA-256 is checked before the build, not beside it. A run after one that
+#             stopped starts over from what's gone, the GOB's download if need be.
 #   SIMPLIFY  the packs' and copies' lines simplified by up to this many metres, what's
 #             shared staying shared (#933, goblin-rs shared.rs; default 0.6; 0: as mapped).
 #             Its lists of points, in sidecar: simplified.bin, 4 GB for the planet, and
@@ -192,6 +198,15 @@ machine start
 cat "$WORK/bench.start.txt"
 
 GOB=$WORK/$REGION.gob
+# (After a run with SMALL_DISK=1 that stopped: what it had begun to throw away is made again.)
+if [ -e "$WORK/sidecar/tiles.dropped" ] && ! { [ -s "$WORK/themed/index.json" ] && { [ -s "$WORK/themed/kinds.tmp/early.json" ] || node -e 'process.exit(require(process.argv[1]).kinds ? 0 : 1)' "$(realpath "$WORK/themed/index.json")"; }; }; then
+  log "the sidecar's tiles are gone (SMALL_DISK): starting over from the GOB"
+  find "$WORK/sidecar" "$WORK/themed" -depth -delete 2>/dev/null || true
+fi
+if [ -e "$GOB.freed" ] && [ ! -s "$WORK/sidecar/index.json" ] && [ ! -s "$WORK/themed/index.json" ]; then
+  log "the GOB's tiles are freed (SMALL_DISK): downloading it again"
+  rm -f "$GOB" "$GOB.freed" "$GOB.sha256" "$GOB.sha256.ok"
+fi
 if [ ! -s "$GOB" ]; then
   if [ "$BOXES" = planet ]; then
     # (vm-setup.sh starts this as it sets up: then it waits for that download.)
@@ -234,6 +249,18 @@ gob_checked() {
   SUMCHECK=
   log "the GOB's SHA-256: checked"
 }
+
+small=()
+if [ "${SMALL_DISK:-}" = 1 ]; then
+  DROP_SIDECAR=1
+  case "$BOXES" in
+    planet) again=${GOB_URL:-https://download.openplanetdata.com/osm/planet/gob/v1/planet-latest.osm.gob} ;;
+    opd:*) again=${GOB_URL:-https://download.openplanetdata.com/osm/regions/${BOXES#opd:}/gob/v1/${BOXES#opd:}-latest.osm.gob} ;;
+    *) again= ;;
+  esac
+  small=(FREE_GOB="${FREE_GOB:-25}" GOB_AGAIN="${GOB_AGAIN:-${again:?SMALL_DISK=1: a sliced region needs GOB_AGAIN, another copy of its GOB}}")
+  gob_checked # (All of it, while it's all there.)
+fi
 
 # (A sidecar or packs from an earlier run built with the basemap's IDs, before #608, aren't
 # used: their index says tileIds.)
@@ -301,7 +328,7 @@ if ! has kinds 3; then
   # (The sidecar again if it's gone: the same GOB and IDs give the same one.)
   if [ ! -s "$WORK/sidecar/index.json" ]; then
     find "$WORK/sidecar" -depth -delete 2>/dev/null || true
-    to "$WORK/build.log" step build env PINS="$WORK/pins.bin" STREETS="$streets" "$B" "$GOB" "$WORK/sidecar"
+    to "$WORK/build.log" step build env "${small[@]}" PINS="$WORK/pins.bin" STREETS="$streets" "$B" "$GOB" "$WORK/sidecar"
   fi
   start_crossings
   if [ -n "$FETCH" ]; then
@@ -324,7 +351,7 @@ if ! has kinds 3; then
       done
     fi
     # (KINDS_TOO=1: the by-kind copy's records filed as the tiles are read, for kinds below.)
-    to "$WORK/themed.log" step themed env KINDS_TOO=1 QRANK="$qrank" DICTS="$dicts" SIMPLIFY_GOB="$GOB" PINS="$WORK/pins.bin" BOUNDARIES="$WORK/boundaries.bin" "$B" themed "$WORK/sidecar" "$WORK/themed"
+    to "$WORK/themed.log" step themed env KINDS_TOO=1 DROP_TILES="${SMALL_DISK:-}" QRANK="$qrank" DICTS="$dicts" SIMPLIFY_GOB="$GOB" PINS="$WORK/pins.bin" BOUNDARIES="$WORK/boundaries.bin" "$B" themed "$WORK/sidecar" "$WORK/themed"
     rm -f "$WORK/pins.bin"
   fi
   # Its parts cut where its tiles' places say, not by size (#432): before what reads them.

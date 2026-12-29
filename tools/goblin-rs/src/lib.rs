@@ -43,6 +43,7 @@ mod edit;
 pub mod cutmeta;
 pub mod edits;
 mod geometry;
+mod gobfree;
 mod handed;
 mod hashes;
 mod jsmath;
@@ -378,7 +379,7 @@ pub fn main(args: Vec<String>) {
     };
     rayon::ThreadPoolBuilder::new().num_threads(jobs).build_global().unwrap();
     let t0 = Instant::now();
-    let gob = Archive::open(gob_path).unwrap_or_else(|e| panic!("{e}"));
+    let gob = gobfree::open(gob_path).unwrap_or_else(|e| panic!("{e}"));
     let tips = build_tips(&gob);
     let gob_bytes: u64 = tips.iter().map(|t| gob.tiles[t].size as u64).sum();
     println!("{} tiles, {:.1} MB of GOB", tips.len(), gob_bytes as f64 / 1e6);
@@ -543,6 +544,9 @@ pub fn main(args: Vec<String>) {
                             }
                             let i = order[n];
                             mine.push((i, build_one(tips[i])));
+                            if let Some(f) = &gob.freeing {
+                                f.built(tips[i], gob.tiles[&tips[i]]);
+                            }
                         }
                         mine
                     })
@@ -556,6 +560,9 @@ pub fn main(args: Vec<String>) {
             ctx.pre.write().unwrap().take();
             malloc::trim();
         }
+    }
+    if let Some(f) = &gob.freeing {
+        f.finish();
     }
     // index.json's list in the walk's order, as build.mjs's.
     let mut index: Vec<String> = vec![String::new(); n_tips];

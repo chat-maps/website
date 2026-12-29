@@ -67,6 +67,8 @@ pub struct Archive {
     pub meta: Meta,
     /// Every tile in the pyramid, by tip.
     pub info: HashMap<u32, TileInfo>,
+    /// With FREE_GOB, its tiles given back to the disk as they're built (gobfree.rs).
+    pub freeing: Option<crate::gobfree::Freeing>,
 }
 
 fn u16le(b: &[u8], at: usize) -> u16 {
@@ -120,15 +122,23 @@ impl Archive {
         walk_tile_index(&meta.tile_index, meta.zoom_levels, &world, &mut |t| {
             info.insert(t.tip, t);
         });
-        Ok(Archive { file, header, tiles, order, total_size: offset, meta, info })
+        Ok(Archive { file, header, tiles, order, total_size: offset, meta, info, freeing: None })
     }
 
     /// A tile's body, inflated (and checked).
     pub fn tile_bytes(&self, tip: u32) -> Result<Vec<u8>, String> {
         let e = self.tiles.get(&tip).ok_or_else(|| format!("GOB: no tile with tip {tip}"))?;
-        let mut sealed = vec![0u8; e.size as usize];
-        self.file.read_exact_at(&mut sealed, e.offset).map_err(|e| e.to_string())?;
-        unseal_chunk(&sealed, true)
+        let here = || {
+            let mut sealed = vec![0u8; e.size as usize];
+            self.file.read_exact_at(&mut sealed, e.offset).map_err(|e| e.to_string())?;
+            unseal_chunk(&sealed, true)
+        };
+        match &self.freeing {
+            None => here(),
+            Some(f) if f.is_freed(tip) => Ok(f.again(tip, *e)),
+            // (Or freed while it was read, which its checksum shows. Another's error is its own: a slice's empty tiles.)
+            Some(f) => here().or_else(|err| if f.is_freed(tip) { Ok(f.again(tip, *e)) } else { Err(err) }),
+        }
     }
 
     /// Every tile in the pyramid, in the order js/gob/archive.js allTiles gives
