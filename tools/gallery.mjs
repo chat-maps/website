@@ -20,9 +20,9 @@ import { EXAMPLES as PAGE } from "../js/sqlpage/examples.js";
 import { linkHashOf } from "../js/sqlpage/params.js";
 
 export const EXAMPLES = [
-  "median income in Montreal",
   "airports in Europe",
   "ski lifts and runs in Whistler, BC",
+  "high speed rail in Spain",
 ];
 
 const TUBE = `select name, shape, tags, tags ->> 'colour' as color
