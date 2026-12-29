@@ -20,7 +20,7 @@ import { osmUrl, webLink } from "./cells.js";
 import { tagLinks } from "../shared/taglinks.js";
 import { STRIP, SHRUNK, stripIndex } from "./strip.js";
 import { rowsTable } from "./rows.js";
-import { denseZoom } from "./density.js";
+import { denseZoomOf } from "./density.js";
 import { LIVE_GOBLIN, LIVE_NAMES } from "../shared/live.js";
 const SHEET = "https://sheets.new"; // (Google's: a new sheet of the reader's own)
 const $ = (id) => document.getElementById(id);
@@ -171,7 +171,8 @@ function start() {
   map.on("moveend", wholeInView);
   map.on("load", () => {
     map.addSource("rows", { type: "geojson", data: forMap(onMap) });
-    map.addSource("dots", { type: "geojson", data: tinyDots(onMap) });
+    map.addSource("dots", { type: "geojson", data: dots });
+    map.addSource("heat", { type: "geojson", data: heatOf() });
     // (Areas, then lines and areas' edges, then points: each shape as what it is.)
     // (Multi- too: collect()'s.)
     const is = (...t) => ["in", ["geometry-type"], ["literal", t]];
@@ -183,7 +184,7 @@ function start() {
     map.addLayer({ id: "rows-fill", type: "fill", source: "rows", filter: area, paint: { "fill-color": color, "fill-opacity": op(0.15) } });
     map.addLayer({ id: "rows-line", type: "line", source: "rows", filter: ["any", area, line], paint: { "line-color": color, "line-width": size(2), "line-opacity": ["case", area, 1, op(1)] } });
     // (A big result's points as their density when zoomed out: density() says from where.)
-    map.addLayer({ id: "rows-heat", type: "heatmap", source: "rows", filter: point, layout: { visibility: "none" }, paint: { "heatmap-color": ["interpolate", ["linear"], ["heatmap-density"], 0, "rgba(37,99,235,0)", 0.08, "rgba(147,197,253,0.55)", 0.3, "rgba(96,165,250,0.8)", 0.6, "#2563eb", 1, "#1e3a8a"] } });
+    map.addLayer({ id: "rows-heat", type: "heatmap", source: "heat", filter: ["<", ["zoom"], ["coalesce", ["get", "_z"], 99]], layout: { visibility: "none" }, paint: { "heatmap-color": ["interpolate", ["linear"], ["heatmap-density"], 0, "rgba(37,99,235,0)", 0.08, "rgba(147,197,253,0.55)", 0.3, "rgba(96,165,250,0.8)", 0.6, "#2563eb", 1, "#1e3a8a"] } });
     // (A line or area too small to see at this zoom: a dot too, tiny.js, as a point is drawn.)
     map.addLayer({ id: "rows-dot", type: "circle", source: "dots", filter: ["<", ["zoom"], ["get", "_z"]], paint: { "circle-radius": size(6), "circle-color": color, "circle-opacity": op(1), "circle-stroke-color": "#fff", "circle-stroke-width": 2, "circle-stroke-opacity": op(1) } });
     map.addLayer({ id: "rows", type: "circle", source: "rows", filter: point, paint: { "circle-radius": size(6), "circle-color": color, "circle-opacity": op(1), "circle-stroke-color": "#fff", "circle-stroke-width": 2, "circle-stroke-opacity": op(1) } });
@@ -246,7 +247,7 @@ function start() {
         if (!map.getLayer("rows")) return;
         const { x, y } = e.point;
         // (Its density, zoomed out: a click on it zooms in towards its circles.)
-        if (heat && map.getZoom() < dense - 0.5 && map.queryRenderedFeatures([[x - 12, y - 12], [x + 12, y + 12]], { layers: ["rows"] }).length) {
+        if (heat && map.getZoom() < dense - 0.5 && map.queryRenderedFeatures([[x - 12, y - 12], [x + 12, y + 12]], { layers: ["rows", "rows-dot"] }).length) {
           map.easeTo({ center: e.lngLat, zoom: Math.min(dense, map.getZoom() + 3) });
           return;
         }
@@ -261,6 +262,9 @@ function start() {
   // (null: circles at every zoom); a result with its own colours as small dots, else a
   // heatmap, which can't tell them apart. (Its own sizes, kept: circles, as it asked.)
   let dense = null, heat = false, shownDensity = [null, false];
+  // (What's in the density: the points, and the dots of shapes too small to see, tiny.js.)
+  let dots = { type: "FeatureCollection", features: [] };
+  const heatOf = () => ({ type: "FeatureCollection", features: heat ? [...onMap.features.filter((f) => /Point$/.test(f.geometry.type)), ...dots.features] : [] });
   const density = (zoom, coloured) => {
     [dense, heat] = [zoom, zoom != null && !coloured];
     if (!map.getLayer("rows")) return;
@@ -272,10 +276,12 @@ function start() {
       map.setPaintProperty("rows-heat", "heatmap-radius", ["interpolate", ["exponential", 1.5], ["zoom"], 0, 2, zoom, 8]);
       map.setPaintProperty("rows-heat", "heatmap-intensity", ["interpolate", ["exponential", 2], ["zoom"], 0, 0.1, zoom, 1]);
     }
-    map.setPaintProperty("rows", "circle-opacity", fade(heat ? 0 : op, op));
-    map.setPaintProperty("rows", "circle-stroke-opacity", fade(0, op));
-    map.setPaintProperty("rows", "circle-radius", fade(heat ? 0 : 1.5, size));
-    map.setPaintProperty("rows", "circle-stroke-width", fade(0, 2));
+    for (const id of ["rows", "rows-dot"]) {
+      map.setPaintProperty(id, "circle-opacity", fade(heat ? 0 : op, op));
+      map.setPaintProperty(id, "circle-stroke-opacity", fade(0, op));
+      map.setPaintProperty(id, "circle-radius", fade(heat ? 0 : 1.5, size));
+      map.setPaintProperty(id, "circle-stroke-width", fade(0, 2));
+    }
   };
   let shown = null;
   let shownTable = null; // (rows.js: the result's table, its rows picked from the map)
@@ -858,13 +864,16 @@ function start() {
     key.hidden = !key.children.length;
     onMap = { type: "FeatureCollection", features };
     map.getSource("rows")?.setData(forMap(onMap));
-    map.getSource("dots")?.setData(tinyDots(onMap));
-    // (Its points: as density when zoomed out, if there are many close together.)
+    dots = tinyDots(onMap);
+    map.getSource("dots")?.setData(dots);
+    // (Its points: as density when zoomed out, if there are many close together. And its shapes
+    // too small to see, a museum's building: dots, as points are.)
     const pts = [];
     for (const f of features) { const g = f.geometry; if (g.type === "Point") pts.push(g.coordinates); else if (g.type === "MultiPoint" && g.coordinates.length) pts.push(g.coordinates[0]); }
     const coloured = features.some((f) => f.properties._colour !== DEFAULT), sized = features.some((f) => f.properties._size != null);
-    shownDensity = [coloured && sized ? null : denseZoom(pts), coloured];
+    shownDensity = [coloured && sized ? null : denseZoomOf(pts, dots.features), coloured];
     density(...shownDensity);
+    map.getSource("heat")?.setData(heatOf());
   }
   function fit(features) {
     if (!features.length) return;
