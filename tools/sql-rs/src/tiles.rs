@@ -861,7 +861,8 @@ impl Data {
         let mut out = Vec::new();
         for (raw, b) in raws.iter().zip(blocks) {
             let keep = |strs: &[String], tags: &[(u32, tiledec::Val)]| {
-                tags.iter().any(|(k, v)| strs.get(*k as usize).is_some_and(|k| keys.contains(&k.as_str())) && matches!(v, tiledec::Val::S(i) if strs.get(*i as usize).is_some_and(|s| named(s))))
+// (An address's number may be one, not text: any; its address is tested after.)
+                tags.iter().any(|(k, v)| strs.get(*k as usize).is_some_and(|k| keys.contains(&k.as_str())) && (keys == ["addr:housenumber"] || matches!(v, tiledec::Val::S(i) if strs.get(*i as usize).is_some_and(|s| named(s)))))
             };
             let mut tile = tiledec::decode(raw, &keep);
             tile.src = b[2];

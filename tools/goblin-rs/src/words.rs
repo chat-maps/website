@@ -69,6 +69,26 @@ pub fn cjk(c: char) -> bool {
 }
 /// A normalized name's words (#1331): by its spaces; and of a run of CJK, each character and
 /// each two side by side, so that any two of a name's ("渋谷" of "渋谷駅前") are words of it.
+/// An address word's mark, before it: address words have lists of their own, apart from
+/// names' (pois' `address match`), so that a name's never one of them.
+pub const ADDRESS: char = '\u{2}';
+/// An address's words (its text as norm makes it: "35 dekay street kitchener"): each marked,
+/// and a street's kinds and directions as their abbreviations, so that "st" is "street".
+pub fn address_words(t: &str) -> Vec<String> {
+    let short = |w: &str| match w {
+        "street" => "st", "avenue" => "ave", "road" => "rd", "drive" => "dr", "boulevard" => "blvd",
+        "crescent" => "cres", "court" => "ct", "place" => "pl", "lane" => "ln", "highway" => "hwy",
+        "terrace" => "terr", "parkway" => "pkwy", "circle" => "cir", "square" => "sq", "trail" => "trl",
+        "west" => "w", "east" => "e", "north" => "n", "south" => "s", "saint" => "st", "mount" => "mt",
+        _ => w,
+    }
+    .to_string();
+    let mut out: Vec<String> = tokens(t).iter().map(|w| format!("{ADDRESS}{}", short(w))).collect();
+    out.sort_unstable();
+    out.dedup();
+    out
+}
+
 pub fn tokens(t: &str) -> Vec<String> {
     let mut out = Vec::new();
     for piece in t.split(' ').filter(|p| !p.is_empty()) {
@@ -309,7 +329,8 @@ impl Spill {
                         continue;
                     }
                     // (A feature's number, and whether this word of it is one to check it for.)
-                    let v = (n as u32) << 1 | (doubt || !ws[..mine].contains(w)) as u32;
+                    // (An address's words: sure, all of them, being of its tags and its town.)
+                    let v = (n as u32) << 1 | (!w.starts_with(ADDRESS) && (doubt || !ws[..mine].contains(w))) as u32;
                     let mut r = Vec::new();
                     put(&mut r, v as u64);
                     r.extend_from_slice(w.as_bytes());

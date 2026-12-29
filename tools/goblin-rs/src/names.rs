@@ -987,6 +987,26 @@ fn rows_of(chunks: &[Tile], at: &[String]) -> Rows {
         }
         let hn = truthy("addr:housenumber");
         let street = truthy("addr:street").or_else(|| truthy("addr:place"));
+        // (Its address's words, pois' `address match`: sure ones, of its own tags. A named
+        // feature's go with its name's, words_of; another's are its own, of its block.)
+        if let (Some(hn), Some(street), Some(spill)) = (hn.as_ref(), street.as_ref(), WORDS.get()) {
+            // (And its town's and region's, as the addresses table finds them, for an address
+            // whose tags don't say: "35 dekay st kitchener".)
+            let mut text = address_text(hn, street, get("addr:city").as_deref());
+            if let Some(i) = TOWNS.get().and_then(|t| t.of(x, y).map(|i| (t, i as usize))) {
+                text = format!("{text} {} {}", i.0.list[i.1].name, i.0.admins[i.1][0]);
+            }
+            let ws = crate::words::address_words(&norm(&text));
+            if !values.is_empty() {
+                ADDR_WORDS.lock().unwrap().insert((r.t, r.id as i64), ws.join("\u{1}").into());
+            } else {
+                let mut it = block.split('.').map(|v| u64::from_str_radix(v, 36).ok());
+                if let (Some(Some(a)), Some(Some(b)), Some(Some(c))) = (it.next(), it.next(), it.next()) {
+                    let n = ws.len();
+                    spill.add(((r.t, r.id as i64, [a, b, c]), &ws, 0, n)).unwrap_or_else(|e| fail(&format!("names: the word index's spill: {e}")));
+                }
+            }
+        }
         if let (Some(hn), Some(street)) = (hn, street) {
             let (number, st, city) = (clean(&hn), clean(&street), clean(&get("addr:city").filter(|v| !v.is_empty()).unwrap_or_default()));
             let plain = norm(&street);
@@ -1067,6 +1087,15 @@ static WORDS: std::sync::OnceLock<crate::words::Spill> = std::sync::OnceLock::ne
 /// (And whether they make it one to check for a count: words.rs MANY.)
 /// (And whether its row's name is a list, words.rs LIST.)
 static ALIAS_WORDS: std::sync::LazyLock<std::sync::Mutex<rustc_hash::FxHashMap<(u8, i64), (Box<str>, bool, bool)>>> = std::sync::LazyLock::new(Default::default);
+/// Each named feature's address's words (by type and id, joined by U+0001), till words_of takes them.
+static ADDR_WORDS: std::sync::LazyLock<std::sync::Mutex<rustc_hash::FxHashMap<(u8, i64), Box<str>>>> = std::sync::LazyLock::new(Default::default);
+/// An address as pois' address column says it (sql-rs table.rs): "35 Dekay Street Kitchener".
+pub fn address_text(number: &str, street: &str, city: Option<&str>) -> String {
+    match city.filter(|c| !c.is_empty()) {
+        Some(c) => format!("{number} {street} {c}"),
+        None => format!("{number} {street}"),
+    }
+}
 fn name_words(v: &str) -> Vec<String> {
     crate::words::tokens(&norm(v))
 }
@@ -1083,6 +1112,10 @@ fn words_of(r: &str, osm: &str, each: &[&str]) {
         let (o, b) = if k == 0 { (osm, *one) } else { one.split_once('@').unwrap_or((one, "")) };
         if let (Some((t, i)), Some((named, blk))) = (id(o), block(b)) {
             let (mut w, mut f) = (ws.clone(), if named { 0 } else { crate::words::UNNAMED });
+            // (Its address's, sure as its name's are.)
+            if let Some(a) = ADDR_WORDS.lock().unwrap().get(&(t, i)) {
+                w.extend(a.split('\u{1}').map(String::from));
+            }
             let mine = w.len();
             if let Some((more, many, list)) = ALIAS_WORDS.lock().unwrap().get(&(t, i)) {
                 w.extend(more.split('\u{1}').map(String::from));
@@ -3707,6 +3740,7 @@ pub fn run(src: &str, out: &str) {
     std::fs::write(format!("{out}/index.json"), j).unwrap_or_else(|e| fail(&format!("names: {out}/index.json: {e}")));
     // (The word index, #1331.)
     ALIAS_WORDS.lock().unwrap().clear();
+    ADDR_WORDS.lock().unwrap().clear();
     if let Some(spill) = WORDS.get() {
         eprintln!("{}", spill.finish().unwrap_or_else(|e| fail(&format!("names: {out}/words: {e}"))));
     }
