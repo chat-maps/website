@@ -909,8 +909,10 @@ pub fn prepare(src: &str, ext: &str, guid: &str, tiles: &[(String, u32, i64, i64
 
 /// Reads simplified.bin and shared.bin, as themed wrote them: for kinds.
 pub fn open(src: &str) {
-    if let Some(m) = metres() {
-        let _ = DROPPED.set(Dropped::open(&format!("{src}/simplified.bin"), m));
+    let path = format!("{src}/simplified.bin");
+    // (Not after a themed with DROP_TILES: gone with the tiles it was of.)
+    if let Some(m) = metres().filter(|_| !crate::themed::dropped(src) || std::path::Path::new(&path).exists()) {
+        let _ = DROPPED.set(Dropped::open(&path, m));
     }
     let _ = SHARED.set(Dropped::open(&format!("{src}/shared.bin"), metres().unwrap_or(0.0)));
 }
@@ -1032,6 +1034,15 @@ pub fn let_go() {
     for d in [&DROPPED, &SHARED].into_iter().filter_map(|d| d.get()) {
         // (A mapped file's, unchanged: read again from it, if they were ever wanted.)
         let _ = unsafe { d.bytes.unchecked_advise(memmap2::UncheckedAdvice::DontNeed) };
+    }
+}
+/// simplified.bin gone from the disk (4 GB on the planet), after let_go: its tiles are, so no
+/// record is simplified again. (Cut to nothing first: it's still mapped, which would keep it.)
+pub fn drop_simplified(src: &str) {
+    let path = format!("{src}/simplified.bin");
+    if metres().is_some() {
+        std::fs::OpenOptions::new().write(true).open(&path).and_then(|f| f.set_len(0)).unwrap_or_else(|e| panic!("{path}: {e}"));
+        std::fs::remove_file(&path).unwrap();
     }
 }
 /// What was done, for the log.
