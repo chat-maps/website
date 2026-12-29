@@ -144,9 +144,9 @@ impl Few {
                     let Some(Left::Tile(t)) = w.left.pop_front() else { unreachable!() };
                     tiles.push(*t);
                 }
-                d.parts_of(&tiles, &w.tags, &self.area)?.into_par_iter().map(|(_, bigs, raw, src, _)| rows_of(&raw, src, &w.tags, &bigs, &self.area.bbox, &self.points)).collect()
+                d.parts_of(&tiles, &w.tags, &self.area)?.into_par_iter().map(|(_, bigs, raw, src, _)| rows_of(&raw, src, &w.tags, &bigs, &self.area.bbox, &self.points, false)).collect()
             }
-            Left::Whole => vec![d.query(&w.tags, Area { bbox: self.area.bbox, outline: self.area.outline.clone(), ring: false }, self.points, &self.dates)?],
+            Left::Whole => vec![d.query(&w.tags, Area { bbox: self.area.bbox, outline: self.area.outline.clone(), ring: false, bare: false }, self.points, &self.dates)?],
         };
         self.step *= 2;
         for r in got.into_iter().flatten() {

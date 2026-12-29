@@ -219,3 +219,27 @@ test("a huge shape reaching into the box, its point outside: not a row, nor read
   const bare = await reads(box(-0.2, 0.2, "1"));
   assert.ok(Math.abs(shore.bytes - bare.bytes) < 200 && middle.bytes - bare.bytes > 3000, `${shore.bytes}, ${bare.bytes} and ${middle.bytes} bytes`);
 });
+
+test("an or of likes with no start is one read, not one each", async () => {
+  const plan = async (where) => (await sql.query(`explain query plan select name from pois where tags->>'highway' = 'residential' and (${where})`)).rows.map((r) => r.at(-1));
+  assert.equal((await plan("name like '%t 1 1%' or name like '%t 2 2%'")).filter((d) => d.startsWith("SCAN")).length, 1);
+  const wanted = records.filter((r) => r.tags.highway && /t 1 1|t 2 2/.test(r.tags.name)).map(osm).sort();
+  assert.ok(wanted.length > 2);
+  assert.deepEqual(await found("tags->>'highway' = 'residential' and (name like '%t 1 1%' or name like '%t 2 2%')"), wanted);
+});
+
+test("a tag's rows asked for no shape, then for theirs: the same rows, each where it is", async () => {
+  const some = await openSql({ goblin: build.url, names: `${build.url}/names`, cache: 0 });
+  const q = async (s) => (await some.query(s, { budget: 100 })).rows;
+  for (const [k, v] of [["highway", "residential"], ["natural", "water"], ["amenity", "cafe"], ["type", "route"]]) {
+    const where = `from pois where tags->>'${k}' = '${v}'`, of = records.filter((r) => r.tags[k] === v);
+    assert.deepEqual((await q(`select osm, name ${where} order by osm`)), of.map((r) => [osm(r), r.tags.name ?? null]).sort((a, b) => (a[0] < b[0] ? -1 : 1)));
+    assert.deepEqual(await q(`select count(*) ${where}`), [[of.length]]);
+    const full = await q(`select osm, lon, lat, shape is null, area(shape) ${where}`);
+    assert.equal(full.length, of.length);
+    assert.ok(full.every((r) => r[1] < -60 && r[2] > 0 && (v !== "water" || r[4] > 0)), `${k}: where they are`);
+    // (And of two at once, one asked for where it is and one not.)
+    assert.deepEqual(await q(`select count(*), count(b.lon) from pois a join pois b on b.osm = a.osm where a.tags->>'${k}' = '${v}' and b.tags->>'${k}' = '${v}' and b.lon < -60`), [[of.length, of.length]]);
+  }
+  await some.close();
+});

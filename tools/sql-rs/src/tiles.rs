@@ -318,10 +318,13 @@ pub fn has(tags: &[Tag]) -> impl Fn(&[String], &[(u32, Val)]) -> bool + '_ {
 }
 /// The records of a tile's part with the tags, whose own box meets `bbox` and point is in `points`.
 /// `src`: its block's, for its records' metadata (lastedit.rs).
-pub fn rows_of(raw: &[u8], src: u64, tags: &[Tag], bigs: &Bigs, bbox: &[f64; 4], points: &[f64; 4]) -> Vec<Row> {
-    let mut tile = tiledec::decode(raw, &has(tags));
+pub fn rows_of(raw: &[u8], src: u64, tags: &[Tag], bigs: &Bigs, bbox: &[f64; 4], points: &[f64; 4], bare: bool) -> Vec<Row> {
+    let mut tile = tiledec::decode_as(raw, &has(tags), !bare);
     tile.src = src;
     let tile = Arc::new(tile);
+    if bare {
+        return (0..tile.recs.len()).filter(|&at| !tiledec::is_empty(&tile.recs[at])).map(|at| Row::bare(&tile, at)).collect();
+    }
     // (A box none: an empty shape.)
     (0..tile.recs.len()).filter_map(|at| Row::of(&tile, at, bigs).filter(|r| r.fits(bbox, points))).collect()
 }
@@ -344,6 +347,10 @@ impl Row {
         let r = tile.recs.get(at)?;
         let (x, y, _) = Row::place(r, bigs)?;
         Some(Row { tile: tile.clone(), at, x, y, huge: bigs.get(&(r.t, r.id)).cloned(), parts: None })
+    }
+    /// One made without where it is: only its tags, its id and what it's joined to are there to ask for.
+    pub fn bare(tile: &Arc<Tile>, at: usize) -> Row {
+        Row { tile: tile.clone(), at, x: 0, y: 0, huge: None, parts: None }
     }
     /// A record's point, as a row has it, and its box.
     pub fn place(r: &Rec, bigs: &Bigs) -> Option<(i32, i32, [f64; 4])> {
@@ -390,6 +397,8 @@ pub struct Area {
     pub bbox: [f64; 4],
     pub outline: Option<Arc<Place>>,
     pub ring: bool,
+    /// Whether nothing's asked of where its rows are, and it's everywhere: they're made without that (Row::bare).
+    pub bare: bool,
 }
 impl Area {
     /// Where features may be whose points are in a box: a little more than it (1 cm), as a point is
@@ -551,7 +560,7 @@ pub const ANYWHERE: [f64; 4] = [-180.0, -90.0, 180.0, 90.0];
 /// Of a tile's box: its middle, which is in no other of its zoom.
 fn middle(b: &[f64; 4]) -> Area {
     let [x, y] = [(b[0] + b[2]) / 2.0, (b[1] + b[3]) / 2.0];
-    Area { bbox: [x, y, x, y], outline: None, ring: false }
+    Area { bbox: [x, y, x, y], outline: None, ring: false, bare: false }
 }
 pub fn meets(a: &[f64; 4], b: &[f64; 4]) -> bool {
     a[0] <= b[2] && a[2] >= b[0] && a[1] <= b[3] && a[3] >= b[1]
@@ -603,6 +612,10 @@ impl Data {
     /// Whether an area is all there is.
     fn anywhere(&self, area: &Area) -> bool {
         area.outline.is_none() && !area.ring && area.bbox == self.had_of(ANYWHERE)
+    }
+    /// Whether it's a region's cut, whose rows are those in its box.
+    pub fn cut(&self) -> bool {
+        self.region.is_some()
     }
     /// Whether a region's cut has a huge shape's coarse outline alone.
     fn left(&self, t: u8, id: i64) -> bool {
@@ -721,7 +734,7 @@ impl Data {
             for i in again {
                 let mut kept = kept[i].as_ref().unwrap().0.lock().unwrap();
                 let new: Vec<TileAt> = tiles.iter().filter(|t| !kept.contains_key(&t.offset)).cloned().collect();
-                let rows = self.in_tiles(&new, &[each[i]], &Area { bbox: self.region.as_ref().map_or(ANYWHERE, |r| r.bbox), outline: None, ring: area.ring }, &ANYWHERE)?.remove(0);
+                let rows = self.in_tiles(&new, &[each[i]], &Area { bbox: self.region.as_ref().map_or(ANYWHERE, |r| r.bbox), outline: None, ring: area.ring, bare: false }, &ANYWHERE)?.remove(0);
                 kept.extend(new.iter().map(|t| t.offset).zip(rows.into_iter().map(Arc::new)));
                 out[i] = Some(once(tiles.iter().flat_map(|t| kept[&t.offset].iter().filter(|r| r.in_box(&bbox, &points)).cloned())));
             }
@@ -762,7 +775,7 @@ impl Data {
         for (size, all) in left {
             let before = self.taken.load(Relaxed);
             let round = [(b[0] / size).floor() * size, (b[1] / size).floor() * size, (b[2] / size).ceil() * size, (b[3] / size).ceil() * size];
-            let near = Area { bbox: round, outline: None, ring: area.ring };
+            let near = Area { bbox: round, outline: None, ring: area.ring, bare: false };
             let tags: Vec<&[Tag]> = all.iter().map(|&i| each[i].0).collect();
             let mut found = self.by_kind(&tags, &near, &ANYWHERE, &None)?;
             let rest: Vec<usize> = (0..all.len()).filter(|&k| found[k].is_none()).collect();
@@ -796,11 +809,11 @@ impl Data {
         // (A region's cut without them, from before #1053: read whole, once. And one asked for so
         // many, a join's, that they've read as much as that would.)
         if self.region.is_some() && (self.ids.iter().any(|i| i.is_none()) || self.looked.load(Relaxed) > LOOKED_FEW && self.looked.load(Relaxed) > *self.whole.get(|| {
-            let anywhere = Area { bbox: self.had_of(ANYWHERE), outline: None, ring: false };
+            let anywhere = Area { bbox: self.had_of(ANYWHERE), outline: None, ring: false, bare: false };
             Ok(self.tiles(&anywhere)?.iter().flat_map(|t| t.parts.iter().flatten()).map(|p| p.n).sum())
         })?) {
             let all = self.all.get(|| {
-                let rows = self.query(&[], Area { bbox: ANYWHERE, outline: None, ring: false }, ANYWHERE, &None)?;
+                let rows = self.query(&[], Area { bbox: ANYWHERE, outline: None, ring: false, bare: false }, ANYWHERE, &None)?;
                 Ok(rows.into_iter().map(|r| ((r.rec().t, r.rec().id), r)).collect())
             });
             return Ok(all?.get(&(t, id)).cloned());
@@ -1212,7 +1225,7 @@ impl Data {
     /// Of each (the copy's blocks: where each is, and its huge shapes; and tags), each block's rows with those.
     pub fn blocks_rows(&self, each: &[(Vec<((u64, u64), &Value)>, &[Tag])], area: &Area, points: &[f64; 4]) -> Res<Vec<Vec<Vec<Row>>>> {
         let mut raws = self.copied(each.iter().flat_map(|e| &e.0).map(|b| b.0))?;
-        let rows = each.iter().map(|(blocks, tags)| blocks.par_iter().map(|b| rows_of(&raws[&b.0.0], lastedit::of_copy(b.0.0), tags, &bigs_of(b.1, |t, id| self.left(t, id)), &area.bbox, points)).collect()).collect();
+        let rows = each.iter().map(|(blocks, tags)| blocks.par_iter().map(|b| rows_of(&raws[&b.0.0], lastedit::of_copy(b.0.0), tags, &bigs_of(b.1, |t, id| self.left(t, id)), &area.bbox, points, area.bare)).collect()).collect();
         let mut had = self.in_hand.lock().unwrap();
         for b in each.iter().flat_map(|e| &e.0) {
             if let Some(raw) = raws.remove(&b.0.0) {
@@ -1250,7 +1263,7 @@ impl Data {
     }
     /// Whether it's what reaches a place that is itself in few of the list's pieces.
     fn is_small(&self, area: &Area) -> bool {
-        area.ring && self.pieces_in(&Area { bbox: area.bbox, outline: area.outline.clone(), ring: false }) <= PIECES_MOST
+        area.ring && self.pieces_in(&Area { bbox: area.bbox, outline: area.outline.clone(), ring: false, bare: false }) <= PIECES_MOST
     }
     fn pieces_in(&self, area: &Area) -> usize {
         self.pieces.iter().filter(|(cell, ..)| cell.is_none_or(|c| area.tile(&c))).count()
@@ -1552,7 +1565,7 @@ impl Data {
             let got: Vec<Vec<Row>> = some.par_iter().zip(raws).map(|(&i, raw)| {
                 let b = &at[i];
                 let src = if b.part == 0 { 0 } else { lastedit::of_tile(b.tile, (b.part - 1) as u32) };
-                Ok(rows_of(&raw, src, tags, &self.bigs_in(&raw)?, &area.bbox, points))
+                Ok(rows_of(&raw, src, tags, &self.bigs_in(&raw)?, &area.bbox, points, area.bare))
             }).collect::<Res<_>>()?;
             rows.extend(got.into_iter().flatten());
         }
@@ -1698,7 +1711,7 @@ impl Data {
             let read = self.parts_read(tiles, &all)?;
             for (n, parts) in &some {
                 let rows: Vec<(usize, Vec<Row>)> = read.par_iter().filter(|(i, _, _, _, at)| some.len() == 1 || parts[*i].iter().any(|p| p.0 == *at)).map(|(i, bigs, raw, src, at)| {
-                    let mut rows = rows_of(raw, *src, each[*n], bigs, &area.bbox, points);
+                    let mut rows = rows_of(raw, *src, each[*n], bigs, &area.bbox, points, area.bare);
                     if let Some(r) = &reached {
                         r.of(&tiles[*i], *at, &mut rows);
                     }

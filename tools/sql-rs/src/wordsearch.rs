@@ -402,17 +402,38 @@ impl Words {
         let checks = self.checks(&nums)?;
         // (Of one name, but in more than one block: each once, by its id.)
         let flags = if any { words::MANY | words::LIST } else { words::MANY | words::LIST | words::UNNAMED };
+        let one = q.ws.len() + q.prefix.is_some() as usize == 1;
         let (mut test, mut ids, mut split) = (Vec::new(), Vec::new(), rustc_hash::FxHashSet::default());
         for d in nums {
-            match checks.binary_search_by_key(&d, |c| c.0) {
-                Ok(i) if checks[i].1 & flags != 0 => {
+            let Ok(i) = checks.binary_search_by_key(&d, |c| c.0) else {
+                sure += 1;
+                continue;
+            };
+            let (f, id) = (checks[i].1, (checks[i].2, checks[i].3));
+            // (What its flags say, #1405: of one word, any of its names has it; its name tag
+            // hasn't, if it has none, or the word's of its others alone (MANY, and nothing else
+            // to doubt it for); a list's has it, of one word, unless it's of the others'.)
+            let fits = if f & flags == 0 {
+                Some(true)
+            } else if any {
+                one.then_some(true)
+            } else if f & words::UNNAMED != 0 || f & (words::MANY | words::SPLIT | words::LIST) == words::MANY {
+                Some(false)
+            } else if one && f & words::MANY == 0 {
+                Some(true)
+            } else {
+                None
+            };
+            match fits {
+                Some(true) if f & words::SPLIT != 0 => {
+                    split.insert(id);
+                }
+                Some(true) => sure += 1,
+                Some(false) => {}
+                None => {
                     test.push(d);
-                    ids.push((checks[i].2, checks[i].3));
+                    ids.push(id);
                 }
-                Ok(i) if checks[i].1 & words::SPLIT != 0 => {
-                    split.insert((checks[i].2, checks[i].3));
-                }
-                _ => sure += 1,
             }
         }
         Ok(Some((sure + split.len(), ids, self.blocks_of(&test)?)))

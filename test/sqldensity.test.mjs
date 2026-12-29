@@ -2,7 +2,7 @@
 // the zoom they turn to circles at.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { denseZoom, PER_TILE } from "../js/sqlpage/density.js";
+import { denseZoom, denseZoomOf, PER_TILE } from "../js/sqlpage/density.js";
 
 // (n points spread over a box, as a grid: west, south, east, north.)
 const grid = (n, [w, s, e, nn]) => {
@@ -31,4 +31,13 @@ test("denseZoom: a few dense places among many sparse points go by the typical p
   // (10,000 in one town and 2,000 spread over a country: the town's.)
   const pts = [...grid(10000, [-80.6, 43.4, -80.5, 43.45]), ...grid(2000, [-124, 25, -67, 49])];
   assert.ok(denseZoom(pts) >= 11, String(denseZoom(pts)));
+});
+
+test("denseZoomOf: shapes drawn as dots count as points, but not those seen as shapes by then", () => {
+  const box = [-124, 25, -67, 49], pts = grid(54000, box);
+  const dots = (z) => pts.map((coordinates) => ({ type: "Feature", properties: { _z: z }, geometry: { type: "Point", coordinates } }));
+  assert.equal(denseZoomOf(pts, []), denseZoom(pts));
+  assert.equal(denseZoomOf([], dots(15)), denseZoom(pts), "buildings");
+  assert.equal(denseZoomOf([], dots(2)), null, "big areas");
+  assert.equal(denseZoomOf(grid(1000, box), dots(15).slice(0, 500)), null, "few");
 });

@@ -290,6 +290,11 @@ pub const UNSAID: u8 = u8::MAX;
 /// pieces in its SPAN square (0.02°), then rows within dedupe's 300 1e-5° of it. A little more.
 pub const STANDS_WITHIN: f64 = 0.0235;
 
+/// Whether the name index can look up a like's pattern (refs_named): 'king%', or no wildcard; not '%king%'.
+pub fn has_start(like: &str) -> bool {
+    !like.strip_suffix('%').unwrap_or(like).contains(['%', '_']) && like != "%"
+}
+
 /// Every feature of a name (like: of names starting so), and where its block is, by the name
 /// index's rows under their whole names (names-11, #1331): each the feature's own block, and
 /// those of the features it stands for (goblin-rs names REF_MARK). Of rows whose points are in
@@ -582,6 +587,12 @@ pub unsafe extern "C" fn like_fn(ctx: Ctx, _: c_int, argv: *mut Value) {
 
 #[cfg(test)]
 mod like_tests {
+    #[test]
+    fn a_like_with_a_start_is_looked_up() {
+        for (l, is) in [("king%", true), ("king", true), ("%king%", false), ("%king", false), ("ki_g%", false), ("k%g%", false), ("%", false)] {
+            assert_eq!(super::has_start(l), is, "{l:?}");
+        }
+    }
     #[test]
     fn like_ignores_case_and_accents() {
         for (p, s, is) in [

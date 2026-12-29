@@ -259,7 +259,7 @@ mod tests {
             r#"[[[0,0,1,1],-5,7,{sum},0,null],[[0,0,1,1],5,8,{sum},1,{{"w1":[[1,2]]}},100,200,[3,4],9,null,[1,2],11,"more"],[[5,5,6,6],0,1,{sum},0,null],[[0,0,1,1],0,2,null,0,null,null,null,[7,8]]]"#
         );
         let dir = Ref { base: 1000, dirs: 2000, level: 1, ..Ref::block(((0, 0), Value::Null)) };
-        let area = Area { bbox: [0.5, 0.5, 2.0, 2.0], outline: None, ring: false };
+        let area = Area { bbox: [0.5, 0.5, 2.0, 2.0], outline: None, ring: false, bare: false };
         let got = |tags: &[&str], kinds: &[u64]| dir.under(list.as_bytes(), &tags.iter().map(|t| Tag::parse(t)).collect::<Vec<_>>(), kinds, &area).unwrap();
         let ats = |tags: &[&str], kinds: &[u64]| got(tags, kinds).iter().map(|r| (r.at, r.len)).collect::<Vec<_>>();
         assert_eq!(ats(&[], &[4, 7]), [(995, 7), (205, 8), (1000, 2)]);

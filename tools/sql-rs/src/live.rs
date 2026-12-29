@@ -398,6 +398,9 @@ pub fn make_dir(file: &Path) -> std::io::Result<()> {
 const IN_MEMORY: &str = ":memory:";
 /// The most that cache holds.
 const MEMORY: u64 = 512 << 20;
+/// The longest its log is left: the next run reads all of it to open the file, 30 ms for 70 MB.
+const LOG: u64 = 4 << 20;
+const BUSY: Duration = Duration::from_secs(2);
 struct Cache {
     file: PathBuf,
     limit: u64,
@@ -430,6 +433,18 @@ impl Cache {
         }
         None
     }
+    /// A long log emptied, into the file. (Its bytes are there already, but for a few: SQLite copies them
+    /// as it writes, and leaves the log as it is.) Not while another run reads it: the next one's to do.
+    fn empty_log(&self, db: &Connection) -> Sq<()> {
+        let mut log = self.file.clone().into_os_string();
+        log.push("-wal");
+        if self.file.as_os_str() == IN_MEMORY || std::fs::metadata(log).map_or(0, |m| m.len()) <= LOG {
+            return Ok(());
+        }
+        db.busy_timeout(Duration::ZERO)?;
+        let _ = db.query_row("pragma wal_checkpoint(truncate)", [], |_| Ok(()));
+        db.busy_timeout(BUSY)
+    }
     fn remove(&self) {
         if self.file.as_os_str() == IN_MEMORY {
             return;
@@ -454,7 +469,7 @@ impl Cache {
     }
     fn opened(&self) -> Sq<Connection> {
         let mut db = Connection::open(&self.file)?;
-        db.busy_timeout(Duration::from_secs(2))?;
+        db.busy_timeout(BUSY)?;
         if db.query_row("pragma user_version", [], |r| r.get::<_, i64>(0))? != VERSION {
             db.execute_batch(&format!(
                 "pragma auto_vacuum = incremental; pragma journal_mode = wal;
@@ -471,6 +486,7 @@ impl Cache {
             let keep = live.iter().map(|b| format!("goblin/{b}/")).collect::<Vec<_>>();
             drop_files(&mut db, "path like 'goblin/%' and substr(path, 1, length(?1)) <> ?1 and substr(path, 1, length(?2)) <> ?2", params![keep[0], keep[1]])?;
         }
+        self.empty_log(&db)?;
         Ok(db)
     }
 
@@ -569,7 +585,8 @@ impl Cache {
                 }
             }
             tx.commit()?;
-            self.evict(db)
+            self.evict(db)?;
+            self.empty_log(db)
         });
     }
     /// Past the limit, to nine tenths of it: what was used longest ago first.
@@ -644,6 +661,35 @@ mod tests {
         assert_eq!(had.add("a", 12, 48), 0);
         assert_eq!(had.add("a", 50, 60), 10, "right after");
         assert_eq!(had.0["a"], BTreeMap::from([(0, 60)]));
+    }
+    /// A long log is emptied once written, and one a run left is by the next; not a short one, nor
+    /// while another reads it, which isn't waited for.
+    #[test]
+    fn a_long_log_is_emptied() {
+        let dir = std::env::temp_dir().join(format!("furfle-cache-log-test-{}", std::process::id()));
+        let open = || Cache { file: dir.join("sql.db"), limit: 1 << 30, live: None, db: Mutex::new(None) };
+        let log = || std::fs::metadata(dir.join("sql.db-wal")).map_or(0, |m| m.len());
+        let some = |name: &str, n: usize| [(name.to_string(), 0, vec![7u8; n], Some(n as u64))];
+        let has = |c: &Cache, name: &str, n: u64| c.read(&[(0, name.into(), Some((0, n)))])[0].is_some();
+        let c = open();
+        c.keep(&some("a", 100_000));
+        assert!(log() > 0);
+        c.keep(&some("b", 6 << 20));
+        assert_eq!(log(), 0);
+        // (Another's read, begun before the next write: it goes on, and the log stays.)
+        let other = Connection::open(dir.join("sql.db")).unwrap();
+        other.execute_batch("begin; select count(*) from files").unwrap();
+        let _: i64 = other.query_row("select count(*) from files", [], |r| r.get(0)).unwrap();
+        let t = std::time::Instant::now();
+        c.keep(&some("c", 6 << 20));
+        assert!(log() > LOG && t.elapsed() < BUSY);
+        assert!(has(&c, "c", 6 << 20));
+        other.execute_batch("commit").unwrap();
+        let next = open();
+        assert!(has(&next, "a", 100_000) && has(&next, "b", 6 << 20) && has(&next, "c", 6 << 20));
+        assert_eq!(log(), 0);
+        drop((c, next, other));
+        std::fs::remove_dir_all(dir).unwrap();
     }
     #[test]
     fn the_cache_gives_what_was_kept() {
