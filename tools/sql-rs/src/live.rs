@@ -401,6 +401,8 @@ const MEMORY: u64 = 512 << 20;
 /// The longest its log is left: the next run reads all of it to open the file, 30 ms for 70 MB.
 const LOG: u64 = 4 << 20;
 const BUSY: Duration = Duration::from_secs(2);
+/// The most of its file that's mapped. (SQLite's own most: 2 GB, less a little.)
+const MAPPED: i64 = 2 << 30;
 struct Cache {
     file: PathBuf,
     limit: u64,
@@ -482,6 +484,8 @@ impl Cache {
             ))?;
         }
         db.execute_batch("pragma synchronous = normal; create temp table gone (id integer primary key)")?;
+        // (Read as memory, not 4 kB at a time: of 70 MB, a third of the time, with read's blobs.)
+        db.query_row(&format!("pragma mmap_size = {MAPPED}"), [], |_| Ok(())).optional()?;
         if let Some(live) = &self.live {
             let keep = live.iter().map(|b| format!("goblin/{b}/")).collect::<Vec<_>>();
             drop_files(&mut db, "path like 'goblin/%' and substr(path, 1, length(?1)) <> ?1 and substr(path, 1, length(?2)) <> ?2", params![keep[0], keep[1]])?;
@@ -491,7 +495,8 @@ impl Cache {
     }
 
     /// Each of these, if all of it is kept: across several ranges, where they meet.
-    /// (A range's bytes, maybe megabytes, are loaded once, for all that want some: thousands may, #1293.)
+    /// (A range's bytes, maybe megabytes, are found once, for all that want some: thousands may, #1293;
+    /// and each want's are put right where they go, not all of them somewhere first.)
     fn read(&self, want: &[(usize, String, Option<(u64, u64)>)]) -> Vec<Option<Vec<u8>>> {
         /// A want's bytes from `to` on: n of a range's, from `at` in it.
         struct Piece { want: usize, to: usize, at: usize, n: usize }
@@ -501,12 +506,13 @@ impl Cache {
             let t = now();
             let (mut out, mut used) = (Vec::with_capacity(want.len()), Vec::new());
             {
+                // (As the file is at one moment, whatever another run does to it.)
+                let db = db.transaction()?;
                 let mut file = db.prepare_cached("select id, size from files where path = ?")?;
                 let mut kept = db.prepare_cached("select id, start, start + len, used from ranges where file = ? order by start")?;
                 // (A file's ranges, each by its start, and of those up to it the one that reaches furthest: asked for
                 // once, not for each piece. A sort apiece was most of a query's time, with musl.)
                 let mut near: std::collections::HashMap<i64, Vec<(i64, Range)>> = std::collections::HashMap::new();
-                let mut data = db.prepare_cached("select data from bytes where id = ?")?;
                 let mut files = std::collections::HashMap::new();
                 // (Each range: its length, and what's wanted of it.)
                 let mut ranges: BTreeMap<i64, (i64, Vec<Piece>)> = BTreeMap::new();
@@ -550,19 +556,20 @@ impl Cache {
                     }
                 }
                 for (r, (len, pieces)) in ranges {
-                    let whole = data.query_row([r], |d| {
-                        let d = d.get_ref(0)?.as_blob()?;
-                        if d.len() as i64 != len {
-                            return Ok(false);
-                        }
-                        for p in &pieces {
-                            if let Some(b) = &mut out[p.want] {
-                                b[p.to..p.to + p.n].copy_from_slice(&d[p.at..p.at + p.n]);
+                    let whole = match db.blob_open("main", "bytes", "data", r, true) {
+                        Ok(d) if d.len() as i64 == len => {
+                            for p in &pieces {
+                                if let Some(b) = &mut out[p.want] {
+                                    d.read_at_exact(&mut b[p.to..p.to + p.n], p.at)?;
+                                }
                             }
+                            true
                         }
-                        Ok(true)
-                    }).optional()?;
-                    if whole != Some(true) {
+                        Err(e) if e.sqlite_error_code() == Some(rusqlite::ErrorCode::DatabaseCorrupt) => return Err(e),
+                        // (Not as long as it says, or not there.)
+                        _ => false,
+                    };
+                    if !whole {
                         pieces.iter().for_each(|p| out[p.want] = None);
                     }
                 }
@@ -724,6 +731,49 @@ mod tests {
         std::fs::remove_dir_all(dir).unwrap();
     }
 
+    /// Ranges of many pages: each want's bytes, but of one that's gone, or isn't as long as it
+    /// says; and the same in the log, in the file, and once another run has made the file smaller.
+    #[test]
+    fn long_ranges_are_read_from_the_log_and_the_file() {
+        let dir = std::env::temp_dir().join(format!("furfle-cache-long-test-{}", std::process::id()));
+        let open = || Cache { file: dir.join("sql.db"), limit: 1 << 30, live: None, db: Mutex::new(None) };
+        const N: usize = 300_000;
+        let bytes: Vec<u8> = (0..N * 20).map(|i| (i * 7 % 251 + i / N) as u8).collect();
+        let c = open();
+        let keep = |c: &Cache, path: &str| c.keep(&bytes.chunks(N).enumerate().map(|(i, b)| (path.to_string(), (i * N) as u64, b.to_vec(), None)).collect::<Vec<_>>());
+        // (Across ranges, parts of one, and in no order.)
+        let spans: Vec<(usize, usize)> = (0..60).map(|i| (i * 37 % 60 * 90_000, i * 37 % 60 * 90_000 + 1 + i * 9_000)).collect();
+        let want: Vec<_> = spans.iter().enumerate().map(|(i, s)| (i, "f".to_string(), Some((s.0 as u64, s.1 as u64)))).collect();
+        let check = |c: &Cache, kept: &dyn Fn(usize, usize) -> bool| {
+            for (s, got) in spans.iter().zip(c.read(&want)) {
+                assert!(got.as_deref() == kept(s.0, s.1).then(|| &bytes[s.0..s.1]), "{s:?}");
+            }
+        };
+        keep(&c, "a");
+        c.with(|db| db.execute_batch("pragma wal_autocheckpoint = 0")).unwrap();
+        keep(&c, "f");
+        check(&c, &|_, _| true);
+        c.with(|db| db.query_row("pragma wal_checkpoint(truncate)", [], |_| Ok(()))).unwrap();
+        check(&c, &|_, _| true);
+        // (Another run deletes the first file's: its pages are given back, and f's moved into them.)
+        let size = || std::fs::metadata(dir.join("sql.db")).unwrap().len();
+        let (next, had) = (open(), size());
+        next.with(|db| drop_files(db, "path = 'a'", params![])).unwrap();
+        next.with(|db| {
+            let mut st = db.prepare("pragma incremental_vacuum")?;
+            let mut pages = st.query([])?;
+            while pages.next()?.is_some() {}
+            Ok(())
+        }).unwrap();
+        next.with(|db| db.query_row("pragma wal_checkpoint(truncate)", [], |_| Ok(()))).unwrap();
+        assert!(size() < had * 2 / 3);
+        check(&c, &|_, _| true);
+        c.with(|db| db.execute("update bytes set data = x'00' where id = (select id from ranges where start = ?)", [N as i64 * 3])).unwrap();
+        next.with(|db| db.execute("delete from bytes where id = (select id from ranges where start = ?)", [N as i64 * 9])).unwrap();
+        check(&c, &|a, b| (b <= N * 3 || a >= N * 4) && (b <= N * 9 || a >= N * 10));
+        drop((c, next));
+        std::fs::remove_dir_all(dir).unwrap();
+    }
     #[test]
     fn with_nothing_on_disk_what_a_run_reads_is_kept_in_memory() {
         let c = Cache { file: PathBuf::from(IN_MEMORY), limit: MEMORY, live: None, db: Mutex::new(None) };
