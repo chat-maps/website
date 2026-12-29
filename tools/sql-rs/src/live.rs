@@ -403,6 +403,8 @@ const LOG: u64 = 4 << 20;
 const BUSY: Duration = Duration::from_secs(2);
 /// The most of its file that's mapped. (SQLite's own most: 2 GB, less a little.)
 const MAPPED: i64 = 2 << 30;
+/// The most kept, in pages of 4 kB, that's written again to make the file smaller; and the least room there is to.
+const SMALL: i64 = 4096;
 struct Cache {
     file: PathBuf,
     limit: u64,
@@ -490,6 +492,7 @@ impl Cache {
             let keep = live.iter().map(|b| format!("goblin/{b}/")).collect::<Vec<_>>();
             drop_files(&mut db, "path like 'goblin/%' and substr(path, 1, length(?1)) <> ?1 and substr(path, 1, length(?2)) <> ?2", params![keep[0], keep[1]])?;
         }
+        shrink(&db)?;
         self.empty_log(&db)?;
         Ok(db)
     }
@@ -607,8 +610,8 @@ impl Cache {
         tx.execute_batch("delete from gone")?;
         tx.execute("insert into gone select id from (select id, sum(len) over (order by used, id) - len as before from ranges) where before < ?", [over])?;
         tx.execute_batch("delete from bytes where id in (select id from gone); delete from ranges where id in (select id from gone)")?;
-        tx.commit()?;
-        db.execute_batch("pragma incremental_vacuum")
+        // (The file stays as long: what's read next goes in the room this leaves.)
+        tx.commit()
     }
 
     /// All of a file: its bytes, ETag, and when it was last asked for.
@@ -635,7 +638,7 @@ impl Cache {
     }
 }
 
-/// The files `which` says, deleted, and the disk they took given back.
+/// The files `which` says, deleted: their room is for what's read next (shrink).
 fn drop_files(db: &mut Connection, which: &str, p: &[&dyn rusqlite::ToSql]) -> Sq<()> {
     let any: bool = db.query_row(&format!("select exists (select 1 from files where {which})"), p, |r| r.get(0))?;
     if !any {
@@ -647,8 +650,22 @@ fn drop_files(db: &mut Connection, which: &str, p: &[&dyn rusqlite::ToSql]) -> S
     for d in DROP {
         tx.execute_batch(d)?;
     }
-    tx.commit()?;
-    db.execute_batch("pragma incremental_vacuum")
+    tx.commit()
+}
+/// The file made as small as what's in it, where that's little and the rest is room (an old build's
+/// files, deleted): written again, in no time. (Its room given back a page at a time, incremental_vacuum,
+/// was 8 s of 350 MB.) Not while another run writes: the next one's to do.
+fn shrink(db: &Connection) -> Sq<()> {
+    let ask = |what: &str| db.query_row(&format!("pragma {what}"), [], |r| r.get::<_, i64>(0));
+    let (all, room) = (ask("page_count")?, ask("freelist_count")?);
+    if all - room > SMALL || room < SMALL {
+        return Ok(());
+    }
+    db.busy_timeout(Duration::ZERO)?;
+    if db.execute_batch("vacuum").is_ok() {
+        let _ = db.query_row("pragma wal_checkpoint(truncate)", [], |_| Ok(()));
+    }
+    db.busy_timeout(BUSY)
 }
 
 #[cfg(test)]
@@ -772,6 +789,42 @@ mod tests {
         next.with(|db| db.execute("delete from bytes where id = (select id from ranges where start = ?)", [N as i64 * 9])).unwrap();
         check(&c, &|a, b| (b <= N * 3 || a >= N * 4) && (b <= N * 9 || a >= N * 10));
         drop((c, next));
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+    /// An old build's files, once deleted, leave a small file: the next run's to do if another is
+    /// writing, which isn't waited for; and one that has read it still can.
+    #[test]
+    fn a_file_with_little_left_in_it_is_made_small() {
+        let dir = std::env::temp_dir().join(format!("furfle-cache-small-test-{}", std::process::id()));
+        let of = |build: &str| Cache { file: dir.join("sql.db"), limit: 1 << 30, live: Some([build.into(), "names".into()]), db: Mutex::new(None) };
+        let size = || std::fs::metadata(dir.join("sql.db")).unwrap().len();
+        let some = |name: &str, n: usize| [(name.to_string(), 0, vec![7u8; n], Some(n as u64))];
+        let has = |c: &Cache, name: &str, n: usize| c.read(&[(0, name.into(), Some((0, n as u64)))])[0].as_deref() == Some(&vec![7u8; n][..]);
+        const OLD: usize = 24 << 20;
+        let old = of("old");
+        old.keep(&some("goblin/old/a", OLD));
+        old.keep(&some("places/b", 100_000));
+        assert!(has(&old, "goblin/old/a", OLD) && size() > OLD as u64);
+        // (Two runs of the new build: the first has its files deleted, and then another writes.)
+        let new = of("new");
+        assert!(!has(&new, "goblin/old/a", OLD) && has(&new, "places/b", 100_000));
+        assert!(size() < 1 << 20, "{}", size());
+        assert!(!has(&old, "goblin/old/a", OLD) && has(&old, "places/b", 100_000));
+        old.keep(&some("goblin/old/a", OLD));
+        old.with(|db| drop_files(db, "path = 'goblin/old/a'", params![])).unwrap();
+        old.with(|db| db.execute_batch("begin immediate")).unwrap();
+        let (t, busy) = (std::time::Instant::now(), of("new"));
+        assert!(has(&busy, "places/b", 100_000) && t.elapsed() < BUSY && size() > OLD as u64);
+        old.with(|db| db.execute_batch("commit")).unwrap();
+        let next = of("new");
+        assert!(has(&next, "places/b", 100_000) && size() < 1 << 20);
+        // (Much kept: left as long as it is.)
+        next.keep(&some("goblin/new/a", OLD));
+        next.keep(&some("goblin/new/b", OLD));
+        next.with(|db| drop_files(db, "path = 'goblin/new/b'", params![])).unwrap();
+        assert!(has(&of("new"), "goblin/new/a", OLD) && size() > 2 * OLD as u64);
+        assert!(has(&busy, "goblin/new/a", OLD));
+        drop((old, new, busy, next));
         std::fs::remove_dir_all(dir).unwrap();
     }
     #[test]
