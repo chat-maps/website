@@ -648,6 +648,11 @@ impl Data {
     }
     /// Their bytes as they're packed, and their dictionaries read. (With none of it on rayon's threads.)
     fn packed_of(&self, stem: &str, starts: &[u64], ranges: &[(u64, u64)]) -> Res<Vec<Vec<u8>>> {
+        Ok(self.packed_with(stem, starts, ranges, Vec::new())?.0)
+    }
+    /// And these other reads with them, in the same request to the host: their bytes after.
+    #[allow(clippy::type_complexity)]
+    fn packed_with(&self, stem: &str, starts: &[u64], ranges: &[(u64, u64)], extra: Vec<Read>) -> Res<(Vec<Vec<u8>>, Vec<Vec<u8>>)> {
         let (mut want, mut of) = (Vec::new(), Vec::new());
         for &(at, n) in ranges {
             let (mut pos, first) = (at, want.len());
@@ -659,9 +664,12 @@ impl Data {
             }
             of.push(first..want.len());
         }
+        let mine = want.len();
+        want.extend(extra);
         let mut got = self.host.read_all(&want)?;
+        let other = got.split_off(mine);
         self.dicts.ready(&*self.host, of.iter().map(|r| &got[r.start][..]))?;
-        Ok(of.into_iter().map(|r| if r.len() == 1 { std::mem::take(&mut got[r.start]) } else { got[r].concat() }).collect())
+        Ok((of.into_iter().map(|r| if r.len() == 1 { std::mem::take(&mut got[r.start]) } else { got[r].concat() }).collect(), other))
     }
 
     fn tiles(&self, area: &Area) -> Res<Vec<TileAt>> {
@@ -1128,7 +1136,7 @@ impl Data {
             }
         }
         // (Down the copy a level at a time, all of theirs read together.)
-        let found = self.refs(root, &walks.iter().map(|w| (w.by, w.tags)).collect::<Vec<_>>(), area)?;
+        let found = self.refs(root, &walks.iter().map(|w| (w.by, w.tags)).collect::<Vec<_>>(), area, dates.is_some())?;
         for (w, (refs, kinds)) in walks.iter_mut().zip(found) {
             (w.refs, w.kinds) = (refs, kinds);
         }
@@ -1170,7 +1178,7 @@ impl Data {
             return Ok(vec![None; each.len()]);
         }
         for some in together(walks, |w| w.blocks.iter().map(|b| b.len).sum()) {
-            let found = self.blocks_rows(&some.iter().map(|w| (w.blocks.iter().map(|r| ((r.at, r.len), &r.big)).collect(), w.tags)).collect::<Vec<_>>(), area, points)?;
+            let found = self.blocks_rows_with(&some.iter().map(|w| (w.blocks.iter().map(|r| ((r.at, r.len), &r.big)).collect(), w.tags)).collect::<Vec<_>>(), area, points, dates.is_some())?;
             for (w, rows) in some.iter().zip(found) {
                 out[w.i] = Some(once_of(rows));
             }
@@ -1216,18 +1224,32 @@ impl Data {
     fn index_root(&self, ix: &TagParts) -> Res<&tagindex::Root> {
         self.tags_root.get(|| tagindex::Root::read(&self.unpacked_of("tags", &ix.parts, &[(0, ix.root)])?[0], ix.root))
     }
-    fn refs(&self, root: &kinds::Root, each: &[(&Tag, &[Tag])], area: &Area) -> Res<Vec<(Vec<kinds::Ref>, Vec<u64>)>> {
+    /// (top: the edits' top too, if it isn't read yet, with the first reads.)
+    fn refs(&self, root: &kinds::Root, each: &[(&Tag, &[Tag])], area: &Area, top: bool) -> Res<Vec<(Vec<kinds::Ref>, Vec<u64>)>> {
         each.iter().for_each(|(by, _)| self.saw(PIECES, &root.picked(by, area)));
-        root.refs(each, area, |w| self.host.read_all(w)?.iter().map(|b| unpack(&*self.host, &self.dicts, b)).collect())
+        root.refs(each, area, |w| {
+            let (w, had) = if top { self.edits.with_top(w.to_vec()) } else { (w.to_vec(), false) };
+            let mut got = self.host.read_all(&w)?;
+            if had {
+                self.edits.top_got(got.pop().unwrap_or_default())?;
+            }
+            got.iter().map(|b| unpack(&*self.host, &self.dicts, b)).collect()
+        })
     }
     /// The copy's ranges, unpacked, read together and each once: what gives one's bytes by where it starts.
     fn copied(&self, list: impl Iterator<Item = (u64, u64)>) -> Res<HashMap<u64, Vec<u8>>> {
+        Ok(self.copied_with(list, Vec::new())?.0)
+    }
+    /// And these other reads with them, as they are.
+    #[allow(clippy::type_complexity)]
+    fn copied_with(&self, list: impl Iterator<Item = (u64, u64)>, extra: Vec<Read>) -> Res<(HashMap<u64, Vec<u8>>, Vec<Vec<u8>>)> {
         let mut list: Vec<_> = list.collect();
         list.sort_unstable();
         list.dedup();
         self.saw(COPY, &list);
-        let got = self.unpacked_of("kinds", &self.kinds_root()?.starts, &list)?;
-        Ok(list.into_iter().map(|r| r.0).zip(got).collect())
+        let (got, other) = self.packed_with("kinds", &self.kinds_root()?.starts, &list, extra)?;
+        let got = got.par_iter().map(|b| unpack(&*self.host, &self.dicts, b)).collect::<Res<Vec<_>>>()?;
+        Ok((list.into_iter().map(|r| r.0).zip(got).collect(), other))
     }
     /// Of each (refs of the copy's lists, tags, and their kinds), what's under those refs that may be wanted.
     pub fn refs_under(&self, each: &[(Vec<&kinds::Ref>, &[Tag], &[u64])], area: &Area) -> Res<Vec<Vec<kinds::Ref>>> {
@@ -1241,7 +1263,22 @@ impl Data {
     }
     /// Of each (the copy's blocks: where each is, and its huge shapes; and tags), each block's rows with those.
     pub fn blocks_rows(&self, each: &[(Vec<((u64, u64), &Value)>, &[Tag])], area: &Area, points: &[f64; 4]) -> Res<Vec<Vec<Vec<Row>>>> {
-        let mut raws = self.copied(each.iter().flat_map(|e| &e.0).map(|b| b.0))?;
+        self.blocks_rows_with(each, area, points, false)
+    }
+    /// The same; and, with edits, their records' edits read with them (not after them).
+    #[allow(clippy::type_complexity)]
+    pub fn blocks_rows_with(&self, each: &[(Vec<((u64, u64), &Value)>, &[Tag])], area: &Area, points: &[f64; 4], edits: bool) -> Res<Vec<Vec<Vec<Row>>>> {
+        let frames = if edits {
+            let srcs: Vec<u64> = each.iter().flat_map(|e| &e.0).map(|b| lastedit::of_copy(b.0.0)).collect();
+            Some(self.edits.copy_wants(&*self.host, &srcs)?)
+        } else {
+            None
+        };
+        let (frames, extra) = match frames { Some((w, ask)) => (Some(ask), w), None => (None, Vec::new()) };
+        let (mut raws, got) = self.copied_with(each.iter().flat_map(|e| &e.0).map(|b| b.0), extra)?;
+        if let Some(ask) = frames {
+            self.edits.copy_got(ask, got)?;
+        }
         let rows = each.iter().map(|(blocks, tags)| blocks.par_iter().map(|b| rows_of(&raws[&b.0.0], lastedit::of_copy(b.0.0), tags, &bigs_of(b.1, |t, id| self.left(t, id)), &area.bbox, points, area.bare)).collect()).collect();
         let mut had = self.in_hand.lock().unwrap();
         for b in each.iter().flat_map(|e| &e.0) {
@@ -1342,7 +1379,7 @@ impl Data {
             }
             match one {
                 Some(t) if by.is_none_or(|by| root.says(by) || by == By::Edited && self.edits.says_days()) => {
-                    let (refs, kinds) = self.refs(root, &[(t, tags)], area)?.remove(0);
+                    let (refs, kinds) = self.refs(root, &[(t, tags)], area, dates.is_some() || by == Some(By::Edited))?.remove(0);
                     let refs = self.dated(vec![refs], dates)?.remove(0);
                     return Ok(Some((refs.into_iter().map(Left::Ref).collect(), kinds)));
                 }

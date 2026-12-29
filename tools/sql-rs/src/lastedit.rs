@@ -95,6 +95,12 @@ impl Days {
         if self.newest == 0 { f64::NEG_INFINITY } else { (edited::EPOCH + self.newest as i64 * 86400) as f64 }
     }
 }
+/// What copy_wants asked for, for copy_got.
+pub struct CopyAsk {
+    srcs: Vec<u64>,
+    listed: Vec<(u64, Listed)>,
+    frames: Vec<(u64, u64)>,
+}
 pub struct Edits {
     tiles: Option<(TileIx, i64)>,
     kinds: Option<(KindsIx, i64)>,
@@ -158,6 +164,55 @@ impl Edits {
         if !copy.is_empty() {
             got.extend(self.copy_ready(host, &copy)?);
         }
+        self.keep(srcs, got);
+        Ok(())
+    }
+    /// What reading the copy's blocks' metadata takes, of these blocks' not held: its reads, to
+    /// be read with others (with the blocks themselves: so a host far away is asked once
+    /// for both), and what copy_got needs of them then.
+    pub fn copy_wants(&self, host: &dyn Host, srcs: &[u64]) -> Res<(Vec<Want>, CopyAsk)> {
+        let mut want: Vec<u64> = {
+            let b = self.blocks.lock().unwrap();
+            srcs.iter().copied().filter(|&s| s != 0 && s & COPY != 0 && !b.0.contains_key(&s)).collect()
+        };
+        want.sort_unstable();
+        want.dedup();
+        if want.is_empty() || self.kinds.is_none() {
+            return Ok((Vec::new(), CopyAsk { srcs: want, listed: Vec::new(), frames: Vec::new() }));
+        }
+        let (listed, frames, reads) = self.copy_plan(host, &want)?;
+        Ok((reads, CopyAsk { srcs: want, listed, frames }))
+    }
+    /// Those reads' bytes, kept.
+    pub fn copy_got(&self, ask: CopyAsk, got: Vec<Vec<u8>>) -> Res<()> {
+        if ask.srcs.is_empty() {
+            return Ok(());
+        }
+        let blocks = self.copy_made(ask.listed, &ask.frames, got)?;
+        self.keep(&ask.srcs, blocks);
+        Ok(())
+    }
+    /// Read the top (kmeta.top.bin) now, with these, if it isn't yet: so that a query
+    /// with dates asks for it with its first reads, not after them.
+    pub fn with_top(&self, mut want: Vec<Want>) -> (Vec<Want>, bool) {
+        let top = self.kinds.as_ref().filter(|_| !self.top.has()).map(|(ix, _)| ix.top.clone());
+        let had = top.is_some();
+        if let Some(f) = top {
+            want.push(Want { file: f, at: 0, n: None });
+        }
+        (want, had)
+    }
+    /// The top's bytes, as with_top asked for them, kept.
+    pub fn top_got(&self, raw: Vec<u8>) -> Res<()> {
+        let Some((ix, _)) = &self.kinds else { return Ok(()) };
+        self.top.get(|| Self::top_of(ix, &raw)).map(|_| ())
+    }
+    fn top_of(ix: &KindsIx, raw: &[u8]) -> Res<Vec<(u64, u64, u64)>> {
+        let t = edited::read_top(&zstd::decode_all(raw).map_err(|e| format!("{}: {e}", ix.top))?).ok_or_else(|| format!("{}: not as it should be", ix.top))?;
+        let mut at = 0;
+        Ok(t.into_iter().map(|(first, len)| { at += len; (first, at - len, len) }).collect())
+    }
+    fn keep(&self, srcs: &[u64], got: Vec<(u64, Block)>) {
         let mut b = self.blocks.lock().unwrap();
         let n: usize = got.iter().map(|g| g.1.len()).sum();
         if b.1 + n > HELD {
@@ -169,7 +224,6 @@ impl Edits {
             b.0.entry(*s).or_default();
         }
         b.0.extend(got);
-        Ok(())
     }
 
     fn tiles_ready(&self, host: &dyn Host, srcs: &[u64]) -> Res<Vec<(u64, Block)>> {
@@ -202,11 +256,7 @@ impl Edits {
     /// The copy's list's entries of the blocks that start here, their pages read.
     fn listed(&self, host: &dyn Host, starts: &[u64]) -> Res<Vec<Option<Listed>>> {
         let Some((ix, _)) = &self.kinds else { return Ok(vec![None; starts.len()]) };
-        let top = self.top.get(|| {
-            let t = edited::read_top(&zstd::decode_all(&host.read(&ix.top, 0, None)?[..]).map_err(|e| format!("{}: {e}", ix.top))?).ok_or_else(|| format!("{}: not as it should be", ix.top))?;
-            let mut at = 0;
-            Ok(t.into_iter().map(|(first, len)| { at += len; (first, at - len, len) }).collect())
-        })?;
+        let top = self.top.get(|| Self::top_of(ix, &host.read(&ix.top, 0, None)?))?;
         let page_of = |start: u64| top.partition_point(|p| p.0 <= start).checked_sub(1);
         let mut pages: Vec<usize> = starts.iter().filter_map(|&s| page_of(s)).collect();
         pages.sort_unstable();
@@ -227,15 +277,28 @@ impl Edits {
         }).collect())
     }
     fn copy_ready(&self, host: &dyn Host, srcs: &[u64]) -> Res<Vec<(u64, Block)>> {
-        let Some((ix, from)) = &self.kinds else { return Ok(Vec::new()) };
-        // (Each block's entry; a twin's frame is its block's, read once.)
+        if self.kinds.is_none() {
+            return Ok(Vec::new());
+        }
+        let (listed, frames, want) = self.copy_plan(host, srcs)?;
+        let got = host.read_all(&want)?;
+        self.copy_made(listed, &frames, got)
+    }
+    /// Each block's entry (its pages read), and its frame's read; a twin's frame is its block's, read once.
+    #[allow(clippy::type_complexity)]
+    fn copy_plan(&self, host: &dyn Host, srcs: &[u64]) -> Res<(Vec<(u64, Listed)>, Vec<(u64, u64)>, Vec<Want>)> {
+        let Some((ix, _)) = &self.kinds else { return Ok(Default::default()) };
         let starts: Vec<u64> = srcs.iter().map(|s| s & !COPY).collect();
         let listed: Vec<(u64, Listed)> = srcs.iter().copied().zip(self.listed(host, &starts)?).filter_map(|(s, l)| Some((s, l?))).collect();
         let mut frames: Vec<(u64, u64)> = listed.iter().filter(|l| l.1.len > 0).map(|l| (l.1.at, l.1.len)).collect();
         frames.sort_unstable();
         frames.dedup();
         let file_of = |at: u64| ix.files.partition_point(|f| f.start <= at).max(1) - 1;
-        let got = host.read_all(&frames.iter().map(|&(at, n)| { let f = file_of(at); Want { file: ix.files[f].file.clone(), at: at - ix.files[f].start, n: Some(n as usize) } }).collect::<Vec<_>>())?;
+        let want = frames.iter().map(|&(at, n)| { let f = file_of(at); Want { file: ix.files[f].file.clone(), at: at - ix.files[f].start, n: Some(n as usize) } }).collect();
+        Ok((listed, frames, want))
+    }
+    fn copy_made(&self, listed: Vec<(u64, Listed)>, frames: &[(u64, u64)], got: Vec<Vec<u8>>) -> Res<Vec<(u64, Block)>> {
+        let Some((ix, from)) = &self.kinds else { return Ok(Vec::new()) };
         let bytes: HashMap<u64, Vec<u8>> = frames.iter().map(|f| f.0).zip(got).collect();
         listed.into_iter().map(|(s, l)| {
             let z = if l.len > 0 { &bytes[&l.at][..] } else { &[][..] };
