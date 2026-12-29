@@ -399,18 +399,28 @@ impl Edits {
         Ok(got)
     }
 }
-pub fn edits() -> Option<&'static Edits> {
-    static E: std::sync::OnceLock<Option<Edits>> = std::sync::OnceLock::new();
-    E.get_or_init(|| {
-        let v = std::env::var("EDITS").ok().filter(|v| !v.is_empty() && v != "none")?;
-        let mut paths = v.split(',');
-        let t = std::time::Instant::now();
-        let base = Table::open(paths.next().unwrap()).unwrap_or_else(|e| panic!("EDITS: {e}"));
-        let overlay = paths.next().map(|p| Table::open(p).unwrap_or_else(|e| panic!("EDITS: {e}")));
-        println!("edits: {} blocks{} in {:.1} s", base.blocks(), overlay.as_ref().map_or(String::new(), |o| format!(", and an overlay's {}", o.blocks())), t.elapsed().as_secs_f64());
-        Some(Edits { base, overlay })
-    })
-    .as_ref()
+static EDITS: std::sync::OnceLock<std::sync::RwLock<Option<std::sync::Arc<Edits>>>> = std::sync::OnceLock::new();
+static GONE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// EDITS' table and overlay, opened once.
+pub fn edits() -> Option<std::sync::Arc<Edits>> {
+    assert!(!GONE.load(std::sync::atomic::Ordering::Relaxed), "EDITS: wanted after they were let go");
+    EDITS.get_or_init(|| std::sync::RwLock::new(open_edits())).read().unwrap().clone()
+}
+/// Their index freed (the planet's, some 300 MB), once nothing more is looked up.
+pub fn let_go() {
+    GONE.store(true, std::sync::atomic::Ordering::Relaxed);
+    if let Some(e) = EDITS.get() {
+        *e.write().unwrap() = None;
+    }
+}
+fn open_edits() -> Option<std::sync::Arc<Edits>> {
+    let v = std::env::var("EDITS").ok().filter(|v| !v.is_empty() && v != "none")?;
+    let mut paths = v.split(',');
+    let t = std::time::Instant::now();
+    let base = Table::open(paths.next().unwrap()).unwrap_or_else(|e| panic!("EDITS: {e}"));
+    let overlay = paths.next().map(|p| Table::open(p).unwrap_or_else(|e| panic!("EDITS: {e}")));
+    println!("edits: {} blocks{} in {:.1} s", base.blocks(), overlay.as_ref().map_or(String::new(), |o| format!(", and an overlay's {}", o.blocks())), t.elapsed().as_secs_f64());
+    Some(std::sync::Arc::new(Edits { base, overlay }))
 }
 
 /// An osmChange's objects, in its order: each create, modify and delete.
