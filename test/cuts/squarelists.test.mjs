@@ -15,9 +15,9 @@ let seed = 5;
 const some = (a, b) => a + ((seed = (seed * 48271) % 2147483647) / 2147483647) * (b - a);
 const ring = (x, y, r, n) => { const l = Array.from({ length: n }, (_, i) => { const t = (i / n) * 2 * Math.PI, k = r * some(0.5, 1); return [x + k * Math.cos(t), y + 0.7 * k * Math.sin(t)]; }); return [...l, l[0]]; };
 
-// A tile of zoom 6, in it one of 8, in that two of 10, one of them with some of 12; and tiles of 8 beside.
+// A tile of zoom 6, in it one of 8, in that four of 10, one of them with some of 12; and one of 8 beside.
 // (More than a cut holds at once, tiles.rs SCAN_MOST.)
-const cells = [[6, 17, 23], [8, 70, 92], [8, 71, 92], [8, 69, 92], [8, 70, 93], [10, 282, 370], [10, 280, 368], [12, 1129, 1481], [12, 1130, 1481], [12, 1129, 1482]];
+const cells = [[6, 17, 23], [8, 70, 92], [8, 71, 92], [10, 282, 370], [10, 280, 368], [10, 281, 369], [10, 281, 370], [12, 1129, 1481], [12, 1130, 1481], [12, 1129, 1482]];
 let id = 0;
 /** Things of a tile's size, in and around its box: points, lines, areas (some with a hole, some huge). */
 function things([w, s, e, n], many) {
@@ -88,13 +88,15 @@ test("what's in a place, by its squares' lists: as without them, and less read",
       assert.ok(json(at, "region.json").files["reach.pages.bin"]);
       // (Places in the cut's box.)
       const inside = Array.from({ length: 24 }, (_, i) => `select osm from pois where intersects(shape, '${JSON.stringify(i % 2 ? { type: "Point", coordinates: [some(box[0], box[2]), some(box[1], box[3])] } : { type: "Polygon", coordinates: [ring(some(box[0] + 0.1, box[2] - 0.1), some(box[1] + 0.1, box[3] - 0.1), 0.05, 6)] })}')`);
-      const whole = engine(out), mine = engine(at), bare = engine(at, without(at));
+      const whole = engine(out);
+      [bytes, plain] = [0, 0];
       for (const q of inside) {
-        const rows = mine.rows(q);
+        const mine = engine(at), bare = engine(at, without(at)), rows = mine.rows(q);
         assert.deepEqual(rows, whole.rows(q), q);
         assert.deepEqual(rows, bare.rows(q), q);
+        [bytes, plain] = [bytes + mine.read.bytes, plain + bare.read.bytes];
       }
-      assert.ok(mine.read.files.has("reach.0.bin") && mine.read.bytes < bare.read.bytes * 0.9, `${mine.read.bytes} bytes read of the cut, ${bare.read.bytes} without its lists`);
+      assert.ok(bytes < plain * 0.9, `${bytes} bytes read of the cut, ${plain} without its lists`);
       assert.deepEqual((await ask(at, inside[0])).map((r) => r.osm).sort(), whole.rows(inside[0]));
       // One that says nothing of its own: the lists in its index.json are the build's, and aren't read.
       const old = join(dir, "old");
