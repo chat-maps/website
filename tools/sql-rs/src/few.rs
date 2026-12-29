@@ -30,6 +30,8 @@ pub enum Left {
     /// The complete tag index's (#877): blocks of the tiles, by their numbers in it.
     Tix(VecDeque<u32>),
     Tile(Box<TileAt>),
+    /// Pieces of the tiles' list (Data::piece_places'), their tiles not listed yet.
+    Pieces(VecDeque<usize>),
     Whole,
 }
 /// One tag-list's: an in's has one for each value.
@@ -145,6 +147,17 @@ impl Few {
                     tiles.push(*t);
                 }
                 d.parts_of(&tiles, &w.tags, &self.area)?.into_par_iter().map(|(_, bigs, raw, src, _)| rows_of(&raw, src, &w.tags, &bigs, &self.area.bbox, &self.points, false)).collect()
+            }
+            Left::Pieces(mut list) => {
+                // (A few pieces' tiles, ahead of the rest of the pieces.)
+                let some: Vec<usize> = list.drain(..list.len().min(n)).collect();
+                if !list.is_empty() {
+                    w.left.push_front(Left::Pieces(list));
+                }
+                let mut tiles = d.piece_tiles(&some, &self.area)?;
+                d.sort_tiles(&self.area, &mut tiles);
+                tiles.into_iter().rev().for_each(|t| w.left.push_front(Left::Tile(Box::new(t))));
+                return Ok(());
             }
             Left::Whole => vec![d.query(&w.tags, Area { bbox: self.area.bbox, outline: self.area.outline.clone(), ring: false, bare: false }, self.points, &self.dates)?],
         };
