@@ -804,6 +804,12 @@ impl Engine {
         use rayon::prelude::*;
         self.huge_ahead(rows.iter(), place)?;
         let hit = rows.par_iter().map(|r| {
+            // (By what its squares say, if they do.)
+            match r.parts.as_ref().map_or(Square::Some, |p| crate::reach::told(p, place)) {
+                Square::All => return Ok(true),
+                Square::None => return Ok(false),
+                Square::Some => {}
+            }
             // (Most by a point of theirs, in it; or by their boxes, no edge of it near.)
             if let (Some(g), None) = (&r.rec().g, &r.huge) {
                 if first_of(g).is_some_and(|p| place.has(p.map(|v| crate::jsmath::round(v * 1e7) / 1e7))) {

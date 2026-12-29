@@ -5,7 +5,7 @@
 # date) is where it goes: files.furfle.com/site/goblin/NAME/. Steps: the GOB (sliced,
 # the planet's whole, or an OpenPlanetData region's own: ontario-opd), the sidecar (every shape its own, #608), its packs, their
 # by-kind copy (goblin-rs kinds, #333), their head columns
-# (goblin-rs columns, #333), its street crossings
+# (goblin-rs columns, #333), what reaches each smallest square (goblin-rs reach, #1391), its street crossings
 # (goblin-rs crossings, #350), the name index (goblin-rs names, by the areas of
 # tools/goblin/areas.mjs, with the crossings and Wikimedia's QRank, from hikeratlas/qrank's copy, in WORK/qrank.db), upload. The name index goes
 # to NAME with "names-" after the region (planet-20261216: planet-names-20261216).
@@ -342,6 +342,11 @@ fi
 # The head columns, from the packs' heads, beside them (and listed in their index).
 if ! node -e 'process.exit(require(process.argv[1]).columns ? 0 : 1)' "$(realpath "$WORK/themed/index.json")"; then
   step columns "$B" columns "$WORK/themed" "$WORK/themed" > "$WORK/columns.log" 2>&1
+fi
+
+# What reaches each smallest square, from the packs (#1391), beside them (and listed in their index).
+if ! node -e 'process.exit(require(process.argv[1]).reach ? 0 : 1)' "$(realpath "$WORK/themed/index.json")"; then
+  step reach "$B" reach "$WORK/themed" > "$WORK/reach.log" 2>&1
 fi
 
 # (Crossings: started above, or now if the packs and copies were there already.)

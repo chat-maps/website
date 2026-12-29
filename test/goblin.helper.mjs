@@ -68,8 +68,8 @@ export function cellFile(lines) {
   return Buffer.concat([head, meta, dir, blob]);
 }
 /** A build (in dir: goblin-rs themed's, and kinds' if it ran) as one's published: its pack in
- *  parts, its by-kind copy's directory and its tiles' list in pieces (pipeline.sh). The SQL
- *  engine reads only those. */
+ *  parts, what reaches each square, its by-kind copy's directory and its tiles' list in pieces
+ *  (pipeline.sh). The SQL engine reads only those. */
 export async function published(dir) {
   const { readFileSync, writeFileSync, renameSync } = await import("node:fs");
   const index = JSON.parse(readFileSync(`${dir}/index.json`, "utf8"));
@@ -78,6 +78,7 @@ export async function published(dir) {
     writeFileSync(`${dir}/index.json`, JSON.stringify({ ...index, pack: undefined, parts: [0] }));
   }
   const run = (f) => execFileSync("node", [`${root}tools/goblin/${f}.mjs`, dir], { stdio: ["ignore", "ignore", "inherit"] });
+  goblin(["reach", dir], { stdio: ["ignore", "ignore", "inherit"] });
   run("tilesbin");
   if (index.kinds) run("kindspieces");
 }

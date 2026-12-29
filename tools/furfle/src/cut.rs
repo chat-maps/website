@@ -10,8 +10,8 @@
 //! file (net.rs); region.json says which ranges each file has.
 //!
 //! The cut's index.json is the build's, with `region`. Its by-kind copy (copy.rs), head columns
-//! (#1057) and files of where each OSM id is (#1053) are made here, of its own tiles, by goblin-rs,
-//! as the build makes its own. And its places' index (placeindex.rs), outlines (outlines.rs), and
+//! (#1057), files of where each OSM id is (#1053), and lists of what reaches each square (#1391) are
+//! made here, of its own tiles, by goblin-rs, as the build makes its own. And its places' index (placeindex.rs), outlines (outlines.rs), and
 //! names (names/: goblin-rs names, of its tiles; its ranks the build's, from its qrank.bin, #596).
 use crate::net::{each, in_parts, part_at, runs, site, Folder, Net, RUN_MAX};
 use crate::trim::Trimmer;
@@ -400,7 +400,7 @@ fn cut(o: Options) -> Res<()> {
     left.extend(copy.iter().flat_map(|c| c.left.clone()));
     let made = index.as_object_mut().ok_or("index.json: not one this reads")?;
     let columns = made.shift_remove("columns");
-    for k in ["kinds", "relations", "ways", "nodes", "meta"] {
+    for k in ["kinds", "relations", "ways", "nodes", "meta", "reach"] {
         made.shift_remove(k);
     }
     if let Some(c) = &copy {
@@ -426,6 +426,10 @@ fn cut(o: Options) -> Res<()> {
     if ids.contains_key("meta") {
         said.insert("edits".into(), json!(true));
     }
+    // (And its own lists of what reaches each square: one from before #1391 may have the build's here.)
+    if !tiles.is_empty() {
+        said.insert("reach".into(), json!(true));
+    }
     made.insert("region".into(), said.into());
     let write = |made: &Map<String, Value>| std::fs::write(out.join("index.json"), serde_json::to_vec(made).expect("JSON")).map_err(fail);
     write(made)?;
@@ -437,6 +441,11 @@ fn cut(o: Options) -> Res<()> {
     }
     made.extend(ids);
     write(made)?;
+    // (Last: that step writes index.json again, with its own.)
+    if !tiles.is_empty() {
+        progress("what reaches each square", 0, 1);
+        reach_lists(&to)?;
+    }
 
     // Which ranges of which files it has: a reader knows a hole from zeros. Then it's a cut.
     let kept = to.kept();
@@ -487,6 +496,15 @@ fn head_columns(to: &Folder, tiles: &[TileAt]) -> Res<Value> {
     }
     std::fs::remove_dir_all(&tmp).map_err(fail)?;
     Ok(said["columns"].clone())
+}
+
+/// What reaches each smallest square of its own tiles (#1391), as the build's says.
+fn reach_lists(to: &Folder) -> Res<()> {
+    step(&["reach", &to.out.to_string_lossy()], &[])?;
+    let index = to.out.join("index.json");
+    let index: Value = std::fs::read(&index).ok().and_then(|b| serde_json::from_slice(&b).ok()).ok_or_else(|| format!("{}: not as it was written", index.display()))?;
+    to.made("reach.pages.bin")?;
+    (0..index["reach"]["parts"].as_array().map_or(0, |p| p.len())).try_for_each(|i| to.made(&format!("reach.{i}.bin")))
 }
 
 /// Its tiles' metadata, as the build has it, if it has any (index.json's meta, goblin-rs
