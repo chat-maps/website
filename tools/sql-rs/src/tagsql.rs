@@ -173,8 +173,9 @@ pub fn counts_by_tags(sql: &str) -> Option<String> {
     }
     // Its totals: count(*), count(this), count(distinct this), min(this) and max(this).
     #[derive(PartialEq)]
-    enum Total { Rows, Has, AsIs }
+    enum Total { Rows, Has, Distinct, AsIs }
     let mut totals: Vec<(usize, usize, Total)> = Vec::new();
+    let is_name_at = |a: usize, end: usize| (end == a + 1 || end == a + 3 && is_name(ks.get(a)) && is(ks.get(a + 1), ".")) && named(&ks[end - 1], &["name"]) && !is_str(ks.get(end - 1));
     for i in (0..ks.len()).filter(|&i| is_word(ks.get(i), &["count", "min", "max"]) && is(ks.get(i + 1), "(")) {
         let end = closes(ks, i + 1)?;
         let mut depth = 0;
@@ -183,6 +184,8 @@ pub fn counts_by_tags(sql: &str) -> Option<String> {
             return None;
         }
         let what = match ks[i + 2].s {
+            // (Of a tag's value or a name alone: text, or null.)
+            _ if is_word(ks.get(i), &["count"]) && is_word(ks.get(i + 2), &["distinct"]) && (tag_value(ks, i + 3).is_some_and(|v| v.end == end) || is_name_at(i + 3, end)) => Total::Distinct,
             _ if !is_word(ks.get(i), &["count"]) || is_word(ks.get(i + 2), &["distinct"]) => Total::AsIs,
             "1" | "*" if end == i + 3 => Total::Rows,
             _ => Total::Has,
@@ -299,6 +302,7 @@ pub fn counts_by_tags(sql: &str) -> Option<String> {
                 edits.push((ks[*a].at, ks[a + 1].end, l.into()));
                 edits.push((ks[*b].at, ks[*b].end, r.into()));
             }
+            Total::Distinct => edits.push((ks[*a].at, ks[a + 2].end, "_distinct(".into())),
             Total::AsIs => {}
         }
     }
@@ -1058,8 +1062,9 @@ mod tests {
             ("select count(*) from pois group by tags ->> 'a', tags ->> 'b' order by tags ->> 'b'", "select sum(_count) from pois group by tags ->> 'a', tags ->> 'b' order by tags ->> 'b'"),
             ("select name n, count(*) from pois group by name order by p.name", "select nullif(tags ->> 'name', '') n, sum(_count) from pois group by nullif(tags ->> 'name', '') order by nullif(p.tags ->> 'name', '')"),
             ("select tags ->> 'a', count(tags ->> 'b') from pois group by 1", "select tags ->> 'a', sum(case when (tags ->> 'b') is not null then _count else 0 end) from pois group by 1"),
-            ("select count(*), count(p.name), count(distinct tags ->> 'b'), max(tags ->> 'c') from pois p where lat > 1", "select coalesce(sum(_count), 0), coalesce(sum(case when (nullif(p.tags ->> 'name', '')) is not null then _count else 0 end), 0), count(distinct tags ->> 'b'), max(tags ->> 'c') from pois p where lat > 1"),
+            ("select count(*), count(p.name), count(distinct tags ->> 'b'), max(tags ->> 'c') from pois p where lat > 1", "select coalesce(sum(_count), 0), coalesce(sum(case when (nullif(p.tags ->> 'name', '')) is not null then _count else 0 end), 0), _distinct( tags ->> 'b'), max(tags ->> 'c') from pois p where lat > 1"),
             ("select distinct tags ->> 'a', name from pois where lat > 1; ", "select distinct tags ->> 'a', nullif(tags ->> 'name', '') from pois where lat > 1 order by 1, 2; "),
+            ("select count(distinct p.name), count(DISTINCT lower(name)) from pois p", "select _distinct( nullif(p.tags ->> 'name', '')), count(DISTINCT lower(nullif(tags ->> 'name', ''))) from pois p"),
             ("select distinct tags ->> 'a' a from pois order by a limit 5", "select distinct tags ->> 'a' a from pois order by a limit 5"),
         ] {
             assert_eq!(counts_by_tags(q).as_deref(), Some(to), "{q}");

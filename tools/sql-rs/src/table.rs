@@ -2265,6 +2265,34 @@ unsafe extern "C" fn collect_final(ctx: *mut ffi::sqlite3_context) {
     result(ctx, caught(|| Ok(Any::collect(gs).map(|g| g.json()))));
 }
 
+/// _distinct(text): count(distinct text)'s, which tagsql.rs asks for in its place where what's
+/// counted is sure to be text or null. (SQLite's own keeps them sorted: of half a million names,
+/// a second and a half.)
+type Texts = rustc_hash::FxHashSet<Box<[u8]>>;
+unsafe extern "C" fn distinct_step(ctx: *mut ffi::sqlite3_context, _: c_int, argv: *mut *mut ffi::sqlite3_value) {
+    if ffi::sqlite3_value_type(*argv) == ffi::SQLITE_NULL {
+        return;
+    }
+    let at = ffi::sqlite3_aggregate_context(ctx, size_of::<*mut Texts>() as c_int) as *mut *mut Texts;
+    if at.is_null() {
+        return ffi::sqlite3_result_error_nomem(ctx);
+    }
+    if (*at).is_null() {
+        *at = Box::into_raw(Box::default());
+    }
+    let p = ffi::sqlite3_value_text(*argv);
+    let n = ffi::sqlite3_value_bytes(*argv) as usize;
+    let text = if p.is_null() { &[][..] } else { std::slice::from_raw_parts(p, n) };
+    if !(**at).contains(text) {
+        (**at).insert(text.into());
+    }
+}
+unsafe extern "C" fn distinct_final(ctx: *mut ffi::sqlite3_context) {
+    let at = ffi::sqlite3_aggregate_context(ctx, 0) as *mut *mut Texts;
+    let n = if at.is_null() || (*at).is_null() { 0 } else { Box::from_raw(std::mem::replace(&mut *at, std::ptr::null_mut())).len() };
+    ffi::sqlite3_result_int64(ctx, n as i64);
+}
+
 type Func = unsafe extern "C" fn(Ctx, c_int, *mut Value);
 /// pois and its functions, on a connection. The engine lasts as long as the process.
 pub fn add(db: &rusqlite::Connection, e: &'static Engine) -> Res<()> {
@@ -2300,6 +2328,7 @@ pub fn add(db: &rusqlite::Connection, e: &'static Engine) -> Res<()> {
         rc |= func(c"shared_node_count", 2, e, crate::shares::shared_node_count_fn);
         rc |= func(c"osm_summary", 1, none, summary_fn);
         rc |= ffi::sqlite3_create_function_v2(db, c"collect".as_ptr(), 1, det, none, None, Some(collect_step), Some(collect_final), None);
+        rc |= ffi::sqlite3_create_function_v2(db, c"_distinct".as_ptr(), 1, det, none, None, Some(distinct_step), Some(distinct_final), None);
         if rc != ffi::SQLITE_OK {
             return Err(format!("SQLite: {rc}"));
         }

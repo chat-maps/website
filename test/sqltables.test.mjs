@@ -159,6 +159,8 @@ test("counts of names and of a tag's values, and distinct ones: as SQLite's of e
     `select count(*), count(name), count(distinct tags ->> 'amenity'), min(name), max(tags ->> 'highway') from pois where ${BOX}`,
     `select distinct tags ->> 'amenity', name from pois where ${BOX} order by 1, 2`,
     `select count(name), count(distinct name) from pois where ${BOX} and lat < 0`,
+    `select tags ->> 'amenity' a, count(distinct name) n, count(distinct tags ->> 'cuisine') from pois where ${BOX} group by 1 having count(distinct name) > 1 order by n desc, a`,
+    `select count(distinct name), count(distinct lower(name)), count(distinct tags ->> 'no such') from pois where ${BOX}`,
   ]) await same(q, { some: !q.includes("lat < 0") });
 });
 
