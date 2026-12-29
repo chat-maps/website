@@ -109,6 +109,14 @@ pub unsafe extern "C" fn query(p: *mut u8) -> *mut u8 {
 pub extern "C" fn asked() -> *mut u8 {
     json(SQL.with_borrow(|s| serde_json::to_vec(&s.as_ref().map_or(Vec::new(), Sql::asked)).unwrap_or_default()))
 }
+/// What may surprise in the last answer (Sql::notes), to be freed: JSON, a list of what to say.
+/// # Safety
+/// `p` is from `alloc`, given up: a JSON [its SQL, whether it found nothing].
+#[no_mangle]
+pub unsafe extern "C" fn notes(p: *mut u8) -> *mut u8 {
+    let said = serde_json::from_slice(&given(p)).map_or(Vec::new(), |(sql, none): (String, bool)| SQL.with_borrow(|s| s.as_ref().map_or(Vec::new(), |s| s.notes(&sql, none))));
+    json(serde_json::to_vec(&said).unwrap_or_default())
+}
 /// The huge shapes it read, by what became of them, to be freed: JSON, log.rs's AllShapes, or null.
 #[no_mangle]
 pub extern "C" fn shapes() -> *mut u8 {

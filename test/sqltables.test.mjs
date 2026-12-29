@@ -157,10 +157,11 @@ test("counts of names and of a tag's values, and distinct ones: as SQLite's of e
   ]) await same(q, { some: !q.includes("lat < 0") });
 });
 
-test("a parameter as a tag's value; a number or null: none", async () => {
+test("a parameter as a tag's value; null: none; a number: an error (#1392)", async () => {
   const q = `select osm from pois where tags ->> 'amenity' = :v and ${BOX} order by osm`;
   await same(q, { params: { v: "library" } });
-  for (const v of [5, null]) assert.deepEqual(await same(q, { params: { v }, some: false }), []);
+  assert.deepEqual(await same(q, { params: { v: null }, some: false }), []);
+  await assert.rejects(sql.query(q, { params: { v: 5 } }), /is text, so it never equals a number/);
 });
 
 test("tag tests with no box: anywhere, as in a box of it all", async () => {
@@ -479,4 +480,22 @@ test("a query that keeps too much stops, and says what to do", async () => {
     await assert.rejects(kept(1000), /too much to hold: this query ran out of memory partway\. Leave shape and tags out/);
     assert.deepEqual((await kept(10)).rows, [[10]]);
   } finally { await own.close(); }
+});
+
+test("a tag beside a number, a point's area: an error that says what to write", async () => {
+  for (const [q, want] of [
+    ["select osm from pois where tags ->> 'maxspeed' > 50 and lat > 0", /Write cast\(tags ->> 'maxspeed' as real\) > 50$/],
+    ["select osm from pois where area(geom) > 5 and lat > 0", /geom is a point\. Write area\(shape\)$/],
+  ]) await assert.rejects(sql.query(q), want);
+  await assert.rejects(sql.query("select osm from pois where tags ->> 'maxspeed' = :n and lat > 0", { params: { n: 50 } }), /Write tags ->> 'maxspeed' = cast\(:n as text\)$/);
+  // (What's to be written instead runs.)
+  await sql.query("select osm from pois where cast(tags ->> 'maxspeed' as real) > 50 and tags ->> 'a' = cast(:n as text) and lat > 0", { params: { n: 50 } });
+});
+
+test("notes: what a query leaves out, or didn't find, that may surprise", async () => {
+  const notes = async (c) => (await sql.query(`select osm from pois where ${c} and lat > 0`)).notes;
+  assert.match((await notes("tags ->> 'leisure' != 'park'"))[0], /^What has no leisure tag at all is left out/);
+  assert.equal(await notes("tags ->> 'leisure' = 'park'"), undefined);
+  assert.deepEqual(await notes("name = 'mud lake'"), ["name = 'mud lake' minds capitals: name like 'mud lake' doesn't"]);
+  assert.equal(await notes("name = 'Mud Lake'"), undefined);
 });

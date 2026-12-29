@@ -241,10 +241,12 @@ test("a part of a ;-list: whole parts, spaces round them or not; = is exact", as
 
 test("tag tests that mean something else than they look: as SQLite's", async () => {
   for (const cond of [
-    "tags ->> 'shop' = 'deli' collate nocase", "'deli' = tags ->> 'shop' collate nocase", "tags ->> 'shop' = 'de' || 'li'", "'de' || 'li' = tags ->> 'shop'", "tags ->> 'n' = 5", "tags ->> 'n' = '5'", "tags ->> 'n' + 0 = 5",
+    "tags ->> 'shop' = 'deli' collate nocase", "'deli' = tags ->> 'shop' collate nocase", "tags ->> 'shop' = 'de' || 'li'", "'de' || 'li' = tags ->> 'shop'", "tags ->> 'n' = '5'", "tags ->> 'n' + 0 = 5",
     "tags ->> '$.shop.x' = 'deli'", "tags -> 'shop' = '\"deli\"'", "tags -> 'shop' = 'deli'", "tags ->> 'shop' is not null = 0", "tags ->> 'shop' is null", "tags ->> 'shop' is not 'deli'", "1 = (tags ->> 'shop' = 'deli')",
     "tags ->> 'a b' = 'x'", "tags ->> '$.\"a b\"' = 'x'", "json_extract(tags, '$.shop', '$.n') is not null", "case when tags ->> 'shop' = 'deli' then 1 end", "tags ->> 'shop' = 'deli' and name is null",
   ]) await same(`select osm from pois where ${cond} and ${HERE} order by osm`, false);
+  // (But a number, which SQLite takes and no tag is, #1392.)
+  await assert.rejects(ids(one, `tags ->> 'n' = 5 and ${HERE}`), /Write tags ->> 'n' = '5'$/);
   assert.equal((await ids(one, `tags ->> 'shop' = 'deli' collate nocase and ${HERE}`)).length, 2);
   await same(`with a as materialized (select osm from pois where tags ->> 'amenity' in ('fast_food', 'vending_machine') and ${HERE}), b as materialized (select osm from pois where tags ->> 'shop' in ('deli', 'bakery') and ${HERE}) select * from a union all select * from b order by 1`);
 });

@@ -453,7 +453,7 @@ fn clause_ends(k: &Token) -> bool {
 }
 
 /// Which tokens are in a where or an on (any bracket within it too).
-fn clauses(ks: &[Token]) -> Vec<bool> {
+pub fn clauses(ks: &[Token]) -> Vec<bool> {
     let mut out = vec![false; ks.len()];
     for i in 0..ks.len() {
         if !is_word(ks.get(i), &["where", "on"]) {

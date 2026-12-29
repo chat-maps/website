@@ -166,6 +166,9 @@ impl Session {
         }
         // (A cut has no budget to say it. Before the hints' own queries.)
         let slow = engine.spent().is_none() && t.elapsed().as_secs() >= SLOW && engine.asked().iter().any(|l| l.table == "pois" && l.key == "every kind");
+        for note in engine.notes(sql, rows == 0 || rows == 1 && none) {
+            eprintln!("{note}");
+        }
         // (No rows, or a count of none.)
         if rows == 0 || rows == 1 && none {
             for hint in engine.nothing(sql) {

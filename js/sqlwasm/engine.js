@@ -79,6 +79,8 @@ export function openEngine(module, read, build = null) {
     wholes: (ids) => run({ wholes: ids }),
     /** What the last query, answered or not, asked of each table: [{ table, key, places, crossing, rows, times }]. */
     asked: () => jsonOf(x.asked() >>> 0),
+    /** What may surprise in the last answer to this, a line each. none: it found nothing. */
+    notes: (sql, none) => { const ask = enc.encode(JSON.stringify([sql, none])); return jsonOf(x.notes(give(ask.length, (b) => b.set(ask))) >>> 0); },
     /** The huge shapes it asked for: { needed (their read failed), missed (read, and didn't match),
      *  used }, each { n, bytes, top: the biggest's [name, bytes] }. */
     shapes: () => jsonOf(x.shapes() >>> 0),
