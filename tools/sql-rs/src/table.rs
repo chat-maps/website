@@ -220,11 +220,12 @@ pub struct Engine {
     called: Mutex<VecDeque<(String, String)>>,
     pub near: crate::nearest::Kept,
     pub shares: Mutex<crate::shares::Shares>,
+    pub walks: Mutex<crate::walk::Walks>,
 }
 
 impl Engine {
     pub fn new(host: Arc<dyn Host>) -> Engine {
-        Engine { host, careful: AtomicBool::new(false), lists: Default::default(), by_names: Default::default(), no_names: AtomicBool::new(false), data: Once::default(), places: Once::default(), outlines: Default::default(), given: Default::default(), kept: Default::default(), held: Default::default(), shaped: Default::default(), by_ids: Default::default(), givens: AtomicBool::new(false), brief: AtomicUsize::new(0), handed: Default::default(), scanned: Default::default(), few: Default::default(), sorted: Default::default(), names: Once::default(), counts: AtomicBool::new(false), limited: AtomicBool::new(false), stops: AtomicBool::new(false), log: Default::default(), keys: Default::default(), called: Default::default(), dated: Default::default(), near: Default::default(), shares: Default::default(), words: Once::default() }
+        Engine { host, careful: AtomicBool::new(false), lists: Default::default(), by_names: Default::default(), no_names: AtomicBool::new(false), data: Once::default(), places: Once::default(), outlines: Default::default(), given: Default::default(), kept: Default::default(), held: Default::default(), shaped: Default::default(), by_ids: Default::default(), givens: AtomicBool::new(false), brief: AtomicUsize::new(0), handed: Default::default(), scanned: Default::default(), few: Default::default(), sorted: Default::default(), names: Once::default(), counts: AtomicBool::new(false), limited: AtomicBool::new(false), stops: AtomicBool::new(false), log: Default::default(), keys: Default::default(), called: Default::default(), dated: Default::default(), near: Default::default(), shares: Default::default(), walks: Default::default(), words: Once::default() }
     }
 
     /// The name index, read at the first asking.
@@ -2147,7 +2148,7 @@ unsafe extern "C" fn simplify_fn(ctx: *mut ffi::sqlite3_context, _: c_int, argv:
     result(ctx, caught(|| Ok(e.simplify(&shape, m)?.map(|g| g.json()))));
 }
 /// A point given to distance() or dwithin(), quickly; else its shape.
-unsafe fn point_at(v: *mut ffi::sqlite3_value) -> Option<Pt> {
+pub unsafe fn point_at(v: *mut ffi::sqlite3_value) -> Option<Pt> {
     if let Some(g) = from_bytes(v) {
         return if let Any::Point(p) = g { Some(p) } else { None };
     }
@@ -2267,6 +2268,7 @@ pub fn add(db: &rusqlite::Connection, e: &'static Engine) -> Res<()> {
         rc |= func(c"outline", 1, e, outline_fn);
         rc |= func(c"intersects", 2, e, intersects_fn);
         rc |= func(c"shared_node_count", 2, e, crate::shares::shared_node_count_fn);
+        rc |= func(c"walk_distance", 2, e, crate::walk::walk_distance_fn);
         rc |= func(c"osm_summary", 1, none, summary_fn);
         rc |= ffi::sqlite3_create_function_v2(db, c"collect".as_ptr(), 1, det, none, None, Some(collect_step), Some(collect_final), None);
         if rc != ffi::SQLITE_OK {

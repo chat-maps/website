@@ -79,6 +79,7 @@ pub mod tagsql;
 pub mod tiles;
 pub mod unpack;
 mod vtab;
+mod walk;
 
 use std::sync::atomic::Ordering::Relaxed;
 use rusqlite::types::Value;
