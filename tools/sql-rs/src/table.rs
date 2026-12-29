@@ -84,10 +84,12 @@ const IDS_AT_ONCE: usize = 1024;
 pub struct Asked {
     tags: Vec<Tag>,
     boxed: bool,
+    /// By a name match's words.
+    pub matched: bool,
 }
 impl Asked {
     pub fn new(each: &[(Vec<Tag>, Option<String>)], boxed: bool) -> Asked {
-        Asked { tags: each.first().map_or_else(Vec::new, |e| e.0.clone()), boxed }
+        Asked { tags: each.first().map_or_else(Vec::new, |e| e.0.clone()), boxed, matched: false }
     }
     /// An error as it is; one that's over the budget, with what to add to the query.
     pub fn advise(&self, e: &Engine, err: String) -> String {
@@ -97,7 +99,12 @@ impl Asked {
         let (eg, tags) = ("tags ->> 'amenity' = 'cafe'", &self.tags);
         let place = if self.boxed { "a smaller box" } else { "a box: within(geom, 'Kitchener')" };
         let whole = e.data.had().is_none_or(|d| tags.iter().any(|t| d.copy_has(t)));
-        if tags.is_empty() && !self.boxed {
+        if self.matched {
+            // (Read by the name index's words, not the whole planet, #1404.)
+            let over = err.rsplit_once(", over ").map_or("the budget", |o| o.1);
+            let add = match (tags.is_empty(), self.boxed) { (true, _) => format!("a tag ({eg}), or {place}"), (false, false) => place.to_string(), (false, true) => format!("another tag, or {place}") };
+            format!("over budget: the features whose names match it are over {over}. Add {add}")
+        } else if tags.is_empty() && !self.boxed {
             // (Not what it needs at least: what it found it would read first, of all there is.)
             let over = err.rsplit_once(", over ").map_or("the budget", |o| o.1);
             format!("over budget: with no tag and no box, this query reads the whole planet, over {over}. Add a tag ({eg}), or {place}")
@@ -393,7 +400,7 @@ impl Engine {
             return Err("name match: this name index isn't of these packs".into());
         }
         let Some((sure, ids, blocks)) = self.words()?.counted(q, any)? else {
-            return Ok(self.matched_rows(q, any, None, None, None, &|_| true)?.len() as i64);
+            return Ok(self.matched_rows(q, any, None, None, None, &|_| true, &|_| Ok(None))?.len() as i64);
         };
         let ws = crate::wordsearch::Query::of(q);
         let named = |v: &str| ws.address || ws.fits(v);
@@ -406,7 +413,10 @@ impl Engine {
         }).count();
         Ok((sure + tested) as i64)
     }
-    pub fn matched_rows(&self, q: &str, any: bool, bbox: Option<[f64; 4]>, place: Option<&str>, limit: Option<usize>, keep: &dyn Fn(&Row) -> bool) -> Res<Vec<Row>> {
+    /// (by_tags: what's read by the tags instead, if it's less than the words' blocks, their
+    /// cost said; None: it isn't, #1404.)
+    #[allow(clippy::too_many_arguments)]
+    pub fn matched_rows(&self, q: &str, any: bool, bbox: Option<[f64; 4]>, place: Option<&str>, limit: Option<usize>, keep: &dyn Fn(&Row) -> bool, by_tags: &dyn Fn(u64) -> Res<Option<Vec<Row>>>) -> Res<Vec<Row>> {
         let d = self.data()?;
         let n = self.names()?;
         if n.packs.as_deref() != Some(d.packs.as_str()) || !d.about().0.same(&n.source) {
@@ -420,6 +430,12 @@ impl Engine {
         const PIECES: usize = 16;
         let tiles = if whole { None } else { d.tiles_bytes(&Area { bbox: Area::round(b), outline: o.clone(), ring: false }, PIECES)? };
         let Some(blocks) = self.words()?.matched(q, tiles.as_deref())? else { return Err("name match: no words in it".into()) };
+        // (Not with a limit: the words' first blocks may meet it.)
+        if limit.is_none() {
+            if let Some(rows) = by_tags(d.read_cost(&blocks.iter().map(|b| (b[0], b[1])).collect::<Vec<_>>()))? {
+                return Ok(rows);
+            }
+        }
         let named = |v: &str| ws.address || ws.fits(v);
         let keys: Vec<&str> = match_keys(&ws, any);
         let pt = |r: &Row| [r.x as f64 / 1e7, r.y as f64 / 1e7];
@@ -1503,6 +1519,10 @@ impl crate::vtab::Table for Pois {
         }
         // (name match, by the name index's words, #1331: experimental.)
         // (Not with what it doesn't test: intersects, another table's place, an id.)
+        if matching.is_some() {
+            c.asked = Asked::new(&asked.clone().each(), b.0.is_some() || place.is_some() || reach.is_some());
+            c.asked.matched = true;
+        }
         if let (true, Some(q)) = (counting, matching.as_deref()) {
             let n = e.matched_count(q, any_name).map_err(|err| c.advise(e, err))?;
             e.asks("pois", "a count, by the name index's words".to_string(), false, None, None);
@@ -1536,8 +1556,29 @@ impl crate::vtab::Table for Pois {
         if let Some(q) = matching.as_deref().filter(|_| reach.is_none() && near.is_none() && id.is_none()) {
             let each = asked.clone().each();
             let keep = |r: &Row| each.iter().any(|(tags, _)| tags.iter().all(|t| r.tile.get(r.rec(), &t.key).is_some_and(|v| t.fits(&v))));
-            let rows = e.matched_rows(q, any_name, b.0, place.as_deref(), limit, &keep).map_err(|err| c.advise(e, err))?;
-            e.asks("pois", format!("{} by the name index's words", key_of(&each)), b.0.is_some(), place.as_deref(), None);
+            // (By the tags instead, if the copy's blocks of them are less than the words' and a
+            // good deal: SQLite tests the match of each, #1404.)
+            const WORTH: u64 = 1 << 20;
+            let by_tagged = std::cell::Cell::new(false);
+            let by_tags = |most: u64| -> Res<Option<Vec<Row>>> {
+                if most <= WORTH || asked.none() || dates.any() {
+                    return Ok(None);
+                }
+                let (bb, o) = e.within(b.0, place.as_deref())?;
+                let area = Area { bbox: Area::round(bb), outline: o.clone(), ring: false };
+                let lists: Vec<&[Tag]> = each.iter().map(|(t, _)| &t[..]).collect();
+                let found = e.data()?.by_kind_up_to(&lists, &area, &bb, &None, most)?;
+                if found.iter().any(Option::is_none) {
+                    return Ok(None);
+                }
+                let mut seen = rustc_hash::FxHashSet::default();
+                let pt = |r: &Row| [r.x as f64 / 1e7, r.y as f64 / 1e7];
+                by_tagged.set(true);
+                Ok(Some(found.into_iter().flatten().flatten().filter(|r| seen.insert((r.rec().t, r.rec().id)) && o.as_ref().is_none_or(|o| o.has(pt(r))) && keep(r)).collect()))
+            };
+            let rows = e.matched_rows(q, any_name, b.0, place.as_deref(), limit, &keep, &by_tags).map_err(|err| c.advise(e, err))?;
+            let how = if by_tagged.get() { "by the tags, not the name index's words: less" } else { "by the name index's words" };
+            e.asks("pois", format!("{} {how}", key_of(&each)), b.0.is_some(), place.as_deref(), None);
             for (tags, by) in each {
                 let has = |r: &Row| tags.iter().all(|t| r.tile.get(r.rec(), &t.key).is_some_and(|v| t.fits(&v)));
                 c.reads.push((Arc::new(rows.iter().filter(|r| has(r)).cloned().collect()), by));
