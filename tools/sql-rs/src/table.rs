@@ -804,7 +804,7 @@ impl Engine {
         use rayon::prelude::*;
         self.huge_ahead(rows.iter(), place)?;
         let hit = rows.par_iter().map(|r| {
-            // (Or by what its squares say.)
+            // (By what its squares say, if they do.)
             match r.parts.as_ref().map_or(Square::Some, |p| crate::reach::told(p, place)) {
                 Square::All => return Ok(true),
                 Square::None => return Ok(false),
