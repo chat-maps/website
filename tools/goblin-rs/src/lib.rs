@@ -59,6 +59,8 @@ mod points;
 mod recbin;
 mod relindex;
 mod tagindex;
+#[allow(dead_code, unused_imports)] // (Not used yet: the step that writes it is next, #877.)
+mod tagix;
 mod records;
 mod shared;
 mod nodes;
