@@ -20,16 +20,25 @@ pub fn gzip(input: &[u8]) -> Vec<u8> {
     })
 }
 
+// (A thread's compressors, kept: a new one for each piece costs more than the piece.)
+thread_local! {
+    static PLAIN: std::cell::RefCell<Option<zstd::bulk::Compressor<'static>>> = const { std::cell::RefCell::new(None) };
+    static WITH: std::cell::RefCell<Vec<Option<zstd::bulk::Compressor<'static>>>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+/// This thread's compressors freed (tens of MB, once they've met a big piece): the next piece makes its own.
+pub fn let_go() {
+    PLAIN.with(|c| *c.borrow_mut() = None);
+    WITH.with(|c| c.borrow_mut().clear());
+}
+
 /// A pack's piece, compressed (#845): a zstd frame, level 6. On Ontario, themed's packs are
 /// gzip's size (564.9 MB, against 565.3) in a little less time (17.1 s, against 18.3); 3 is
 /// 1.2% bigger for 15.6 s, and 19 (on its blocks) only 0.5% smaller for about 7x the time. The browser decodes zstd about 6x faster than gzip
 /// (js/goblin/unpack.js).
 pub fn pack(input: &[u8]) -> Vec<u8> {
-    thread_local! {
-        static C: std::cell::RefCell<zstd::bulk::Compressor<'static>> = std::cell::RefCell::new(zstd::bulk::Compressor::new(6).unwrap());
-    }
-    C.with(|c| {
+    PLAIN.with(|c| {
         let mut c = c.borrow_mut();
+        let c = c.get_or_insert_with(|| zstd::bulk::Compressor::new(6).unwrap());
         c.include_contentsize(true).unwrap();
         c.compress(input).unwrap()
     })
@@ -47,10 +56,7 @@ pub fn pack_small(input: &[u8]) -> Vec<u8> {
 /// The same with a dictionary (dicts.rs of), or as pack without.
 pub fn pack_with(input: &[u8], dict: Option<usize>) -> Vec<u8> {
     let Some(d) = dict else { return pack(input) };
-    thread_local! {
-        static C: std::cell::RefCell<Vec<Option<zstd::bulk::Compressor<'static>>>> = const { std::cell::RefCell::new(Vec::new()) };
-    }
-    C.with(|c| {
+    WITH.with(|c| {
         let mut c = c.borrow_mut();
         c.resize_with(crate::dicts::all().len(), || None);
         let c = c[d].get_or_insert_with(|| zstd::bulk::Compressor::with_dictionary(6, &crate::dicts::all()[d].2).unwrap());

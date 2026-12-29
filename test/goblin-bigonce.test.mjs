@@ -81,8 +81,8 @@ test("goblin: the by-kind copy's records filed by themed (KINDS_TOO=1), or by ki
     ];
     tiles.forEach((t, i) => writeFileSync(join(src, `tiles/${t.tip}.json.zst`), zstdCompressSync(JSON.stringify([...t.recs, ...(i ? [] : roads)]))));
     writeFileSync(join(src, "index.json"), JSON.stringify({ source: { guid: "g" }, tiles: tiles.map((t) => ({ tip: t.tip, zoom: 6, bbox: t.bbox, features: 4 })) }));
-    const build = (name, too) => {
-      const out = join(dir, name), env = { ...process.env, JOBS: "2", ...(too ? { KINDS_TOO: "1" } : {}) };
+    const build = (name, too, more = {}) => {
+      const out = join(dir, name), env = { ...process.env, JOBS: "2", ...(too ? { KINDS_TOO: "1" } : {}), ...more };
       goblin(["themed", src, out], { env, stdio: "ignore" });
       const filed = existsSync(join(out, "kinds.tmp/early.json"));
       const index = JSON.parse(readFileSync(join(out, "index.json")));
@@ -101,6 +101,13 @@ test("goblin: the by-kind copy's records filed by themed (KINDS_TOO=1), or by ki
     const again = build("again", true);
     assert.equal(again.filed, true);
     assert.deepEqual(again.files, without.files);
+    // (DROP_TILES=1, a small disk's: the sidecar's tiles gone once read. The copy is what themed
+    // chose, whatever the packs would say now; and with neither tiles nor its records, kinds stops.)
+    counted(without.keys);
+    const dropped = build("dropped", true, { DROP_TILES: "1" });
+    assert.deepEqual(readdirSync(join(src, "tiles")), []);
+    assert.deepEqual(dropped.files, without.files);
+    assert.throws(() => goblin(["kinds", src, join(dir, "dropped")], { env: process.env, stdio: "ignore" }));
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

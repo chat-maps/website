@@ -25,7 +25,7 @@ pub const FUNCTIONS: &[(&str, &str, &str)] = &[
     ("shape_type", "shape_type(shape)", "Point, LineString, Polygon, …"),
     ("osm_summary", "osm_summary(tags)", "what it is, in a word: amenity=cafe"),
 ];
-pub const TABLES: &[&str] = &["pois", "addresses", "crossings", "nearest", "meta"];
+pub const TABLES: &[&str] = &["pois", "crossings", "nearest", "meta"];
 /// Columns, and functions, by what they're called elsewhere.
 const ELSEWHERE: &[(&str, &str)] = &[
     ("id", "osm"), ("osm_id", "osm"), ("latitude", "lat"), ("longitude", "lon"), ("lng", "lon"), ("long", "lon"),

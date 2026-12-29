@@ -155,7 +155,7 @@ impl Part {
         let mut tile = self.at(&self.ids, made == Made::All);
         tile.src = self.src;
         let tile = Arc::new(tile);
-        self.rows = (0..tile.recs.len()).filter_map(|at| if made == Made::All { Row::of(&tile, at, &self.bigs) } else { Some(Row { tile: tile.clone(), at, x: 0, y: 0, huge: None }) }).collect();
+        self.rows = (0..tile.recs.len()).filter_map(|at| if made == Made::All { Row::of(&tile, at, &self.bigs) } else { Some(Row { tile: tile.clone(), at, x: 0, y: 0, huge: None, parts: None }) }).collect();
         assert!(self.rows.len() == self.ids.len(), "a tile's records, read again, aren't those they were");
         self.made = made;
     }

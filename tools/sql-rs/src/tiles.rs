@@ -8,7 +8,7 @@ use crate::tiledec::{self, Geom, Rec, Tile, Val};
 use crate::unpack::{unpack, Dicts};
 use crate::outline::Square;
 use crate::shapes::Place;
-use crate::{columns, ids::{self, Ids}, jsmath, kinds, mercator, meta, tagindex, tagix, Res};
+use crate::{columns, ids::{self, Ids}, jsmath, kinds, mercator, meta, reach, tagindex, tagix, Res};
 use rayon::prelude::*;
 use serde::Deserialize;
 use serde_json::{value::RawValue, Value};
@@ -23,7 +23,9 @@ use std::sync::{Arc, Mutex};
 
 /// The data's format this reads.
 /// The formats read (15: every part of a tile has a box, #1364).
-pub const FORMATS: [&str; 2] = ["goblin-14", "goblin-15"];
+/// (goblin-16: its tiles as 15's; its by-kind copy's tag index's values folded, and the complete
+/// tag index, #877.)
+pub const FORMATS: [&str; 3] = ["goblin-14", "goblin-15", "goblin-16"];
 const THEMES: usize = 7;
 const ROUTES: usize = 6;
 
@@ -104,6 +106,9 @@ struct Index {
     /// The complete tag index (#877, goblin-rs tagix.rs).
     #[serde(default)]
     tagix: Option<TagParts>,
+    /// What reaches each smallest square (reach.rs).
+    #[serde(default)]
+    reach: Option<reach::Said>,
 }
 #[derive(Deserialize)]
 struct Coarse {
@@ -155,6 +160,9 @@ struct Region {
     /// Whether it has its own metadata (#1263).
     #[serde(default)]
     edits: bool,
+    /// Whether it has its own lists of what reaches each square (#1391).
+    #[serde(default)]
+    reach: bool,
     #[serde(flatten)]
     cut: meta::Cut,
 }
@@ -328,12 +336,14 @@ pub struct Row {
     pub y: i32,
     /// Its huge shapes, if any: read apart. (None left in a region's cut that hasn't them.)
     pub huge: Option<Arc<Vec<Big>>>,
+    /// What the squares it's asked for in say of where it is (reach.rs).
+    pub parts: Option<Arc<Vec<reach::Part>>>,
 }
 impl Row {
     pub fn of(tile: &Arc<Tile>, at: usize, bigs: &Bigs) -> Option<Row> {
         let r = tile.recs.get(at)?;
         let (x, y, _) = Row::place(r, bigs)?;
-        Some(Row { tile: tile.clone(), at, x, y, huge: bigs.get(&(r.t, r.id)).cloned() })
+        Some(Row { tile: tile.clone(), at, x, y, huge: bigs.get(&(r.t, r.id)).cloned(), parts: None })
     }
     /// A record's point, as a row has it, and its box.
     pub fn place(r: &Rec, bigs: &Bigs) -> Option<(i32, i32, [f64; 4])> {
@@ -443,6 +453,9 @@ const RARE: u64 = 2_000_000;
 
 pub struct Data {
     pub host: Arc<dyn Host>,
+    /// What reaches each smallest square, if it says, and what's read of it.
+    pub reach: Option<reach::Said>,
+    pub reach_had: reach::Lists,
     pub format: String,
     /// Whether its blocks say where their huge shapes are (goblin-15).
     placed: bool,
@@ -567,7 +580,7 @@ impl Data {
         let edits = if i.region.as_ref().is_some_and(|r| !r.edits) { lastedit::Edits::new(None, None) } else { lastedit::Edits::new(i.meta, kmeta) };
         let n = |v: Option<u64>| v.map_or_else(|| "?".to_string(), |n| n.to_string());
         let packs = format!("{}/{}", n(i.tiles.count), n(i.tiles.pieces.bytes));
-        Ok(Data { packs, host, placed: i.format != "goblin-14", format: i.format, dicts: Dicts::default(), zoom, file: i.tiles.pieces.file, pieces, starts, kinds, columns: i.columns.and_then(|c| c.columns()), in_hand: Default::default(), said: Default::default(), ahead: Default::default(), runs: Default::default(), needs: Default::default(), huge: Default::default(), seen: Default::default(), taken: AtomicU64::new(0), tags: tag_parts, tags_root: Once::default(), tagix: i.tagix, tagix_root: Once::default(), region: i.region, themes: i.themes, kind_keys: i.kind_keys, root: Once::default(), lists: Default::default(), asked: Default::default(), ids: [i.nodes, i.ways, i.relations], all: Once::default(), looked: AtomicU64::new(0), whole: Once::default(), outlines: i.outlines, coarse: i.coarse.map(|c| c.metres), source: i.source, built: i.built.unwrap_or_default(), edits })
+        Ok(Data { packs, host, reach: i.reach.filter(|_| i.region.as_ref().is_none_or(|r| r.reach)), reach_had: Default::default(), placed: i.format != "goblin-14", format: i.format, dicts: Dicts::default(), zoom, file: i.tiles.pieces.file, pieces, starts, kinds, columns: i.columns.and_then(|c| c.columns()), in_hand: Default::default(), said: Default::default(), ahead: Default::default(), runs: Default::default(), needs: Default::default(), huge: Default::default(), seen: Default::default(), taken: AtomicU64::new(0), tags: tag_parts, tags_root: Once::default(), tagix: i.tagix, tagix_root: Once::default(), region: i.region, themes: i.themes, kind_keys: i.kind_keys, root: Once::default(), lists: Default::default(), asked: Default::default(), ids: [i.nodes, i.ways, i.relations], all: Once::default(), looked: AtomicU64::new(0), whole: Once::default(), outlines: i.outlines, coarse: i.coarse.map(|c| c.metres), source: i.source, built: i.built.unwrap_or_default(), edits })
     }
     /// What its index says of the data: its source, its build, and a region's cut's own, with its box.
     pub fn about(&self) -> (&meta::Source, &meta::Built, Option<&meta::Cut>, Option<[f64; 4]>) {
@@ -625,24 +638,38 @@ impl Data {
         let region = self.region.as_ref().map(|r| &r.bbox);
         let pieces = self.pieces_of(area);
         let mut lists = self.lists.lock().unwrap();
-        self.read_lists(&mut lists, &pieces)?;
+        self.read_lists(Some(area), &mut lists, &pieces)?;
         let had = self.region.as_ref().and_then(|r| r.tiles.as_ref());
         Ok(pieces.iter().flat_map(|p| lists[&p.1].iter()).filter(|t| area.tile(&t.bbox) && had.is_none_or(|h| h.contains(&t.offset)) && region.is_none_or(|r| meets(&t.bbox, r))).cloned().collect())
     }
 
+    /// A piece's bytes, unpacked.
+    pub fn unpack_one(&self, b: &[u8]) -> Res<Vec<u8>> {
+        unpack(&*self.host, &self.dicts, b)
+    }
+
     /// The pieces of the tiles' list that may have an area's.
     fn pieces_of(&self, area: &Area) -> Vec<&(Option<[f64; 4]>, u64, u64)> {
+        self.piece_places(area).into_iter().map(|i| &self.pieces[i]).collect()
+    }
+    /// Their places among the pieces.
+    pub fn piece_places(&self, area: &Area) -> Vec<usize> {
         let region = self.region.as_ref().map(|r| &r.bbox);
-        self.pieces.iter().filter(|(cell, ..)| cell.is_none_or(|c| area.tile(&c) && region.is_none_or(|r| meets(&c, r)))).collect()
+        (0..self.pieces.len()).filter(|&i| self.pieces[i].0.is_none_or(|c| area.tile(&c) && region.is_none_or(|r| meets(&c, r)))).collect()
     }
     /// Those of the areas, read together, so that tiles() has them.
     fn lists_ready(&self, areas: &[Area]) -> Res<()> {
         let pieces: BTreeMap<u64, _> = areas.iter().flat_map(|a| self.pieces_of(a)).map(|p| (p.1, p)).collect();
-        self.read_lists(&mut self.lists.lock().unwrap(), &pieces.into_values().collect::<Vec<_>>())
+        self.read_lists(None, &mut self.lists.lock().unwrap(), &pieces.into_values().collect::<Vec<_>>())
     }
-    fn read_lists(&self, lists: &mut HashMap<u64, Arc<Vec<TileAt>>>, pieces: &[&(Option<[f64; 4]>, u64, u64)]) -> Res<()> {
-        let want: Vec<Read> = pieces.iter().filter(|p| !lists.contains_key(&p.1)).map(|&&(_, at, n)| Read { file: self.file.clone(), at, n: Some(n as usize) }).collect();
-        let got = self.host.read_all(&want)?;
+    fn read_lists(&self, area: Option<&Area>, lists: &mut HashMap<u64, Arc<Vec<TileAt>>>, pieces: &[&(Option<[f64; 4]>, u64, u64)]) -> Res<()> {
+        let mut want: Vec<Read> = pieces.iter().filter(|p| !lists.contains_key(&p.1)).map(|&&(_, at, n)| Read { file: self.file.clone(), at, n: Some(n as usize) }).collect();
+        // (With them, an area's squares' pages: reach.rs.)
+        let (n, squares) = (want.len(), area.map(|a| self.reach_wants(a)).unwrap_or_default());
+        want.extend(squares.iter().map(|s| s.1.clone()));
+        let mut got = self.host.read_all(&want)?;
+        self.reach_paged(squares.iter().map(|s| s.0).zip(got.split_off(n)))?;
+        want.truncate(n);
         let made = want.par_iter().zip(got).map(|(w, b)| {
             let l = tiles_of(&unpack(&*self.host, &self.dicts, &b)?).ok_or_else(|| format!("{} (zoom {}): a piece this can't read", self.file, self.zoom))?;
             Ok((w.at, Arc::new(l)))
@@ -712,7 +739,9 @@ impl Data {
         let b = &area.bbox;
         let mut out = vec![None; each.len()];
         let wide = (b[2] - b[0]).max(b[3] - b[1]);
-        if wide > HOLD_MOST / 2.0 {
+        // (Nor all there is, a small region's cut: its rows are those of its tiles, wherever
+        // they are, not those of a box round it.)
+        if wide > HOLD_MOST / 2.0 || self.anywhere(area) {
             return Ok(out);
         }
         let of = |rows: &[Row]| Some(rows.iter().filter(|r| r.in_box(b, points)).cloned().collect());
@@ -867,7 +896,8 @@ impl Data {
         let mut out = Vec::new();
         for (raw, b) in raws.iter().zip(blocks) {
             let keep = |strs: &[String], tags: &[(u32, tiledec::Val)]| {
-                tags.iter().any(|(k, v)| strs.get(*k as usize).is_some_and(|k| keys.contains(&k.as_str())) && matches!(v, tiledec::Val::S(i) if strs.get(*i as usize).is_some_and(|s| named(s))))
+// (An address's number may be one, not text: any; its address is tested after.)
+                tags.iter().any(|(k, v)| strs.get(*k as usize).is_some_and(|k| keys.contains(&k.as_str())) && (keys == ["addr:housenumber"] || matches!(v, tiledec::Val::S(i) if strs.get(*i as usize).is_some_and(|s| named(s)))))
             };
             let mut tile = tiledec::decode(raw, &keep);
             tile.src = b[2];
@@ -1647,13 +1677,25 @@ impl Data {
     /// Of each list of tags, each tile's rows.
     fn in_tiles(&self, tiles: &[TileAt], each: &[&[Tag]], area: &Area, points: &[f64; 4]) -> Res<Vec<Vec<Vec<Row>>>> {
         let mut out = vec![vec![Vec::new(); tiles.len()]; each.len()];
-        let parts: Vec<_> = self.parts_wanted(tiles, each, area)?.into_iter().enumerate().collect();
+        let mut parts: Vec<_> = self.parts_wanted(tiles, each, area)?.into_iter().enumerate().collect();
+        // (Of tiles but the squares' own: what reaches them, no more.)
+        let all: Vec<Vec<(u64, u64)>> = (0..tiles.len()).map(|i| parts.iter().flat_map(|p| &p.1[i]).copied().collect::<BTreeSet<_>>().into_iter().collect()).collect();
+        let reached = self.reached(area, tiles, &all)?;
+        if let Some(r) = &reached {
+            parts.iter_mut().for_each(|p| p.1.iter_mut().zip(tiles).for_each(|(w, t)| w.retain(|b| r.wants(t, b.0))));
+        }
         for some in together(parts, |p| p.1.iter().flatten().map(|r| r.1).sum()) {
             // (A part that more than one may be in: read once.)
             let all = (0..tiles.len()).map(|i| some.iter().flat_map(|p| &p.1[i]).copied().collect::<BTreeSet<_>>().into_iter().collect()).collect::<Vec<Vec<_>>>();
             let read = self.parts_read(tiles, &all)?;
             for (n, parts) in &some {
-                let rows: Vec<(usize, Vec<Row>)> = read.par_iter().filter(|(i, _, _, _, at)| some.len() == 1 || parts[*i].iter().any(|p| p.0 == *at)).map(|(i, bigs, raw, src, _)| (*i, rows_of(raw, *src, each[*n], bigs, &area.bbox, points))).collect();
+                let rows: Vec<(usize, Vec<Row>)> = read.par_iter().filter(|(i, _, _, _, at)| some.len() == 1 || parts[*i].iter().any(|p| p.0 == *at)).map(|(i, bigs, raw, src, at)| {
+                    let mut rows = rows_of(raw, *src, each[*n], bigs, &area.bbox, points);
+                    if let Some(r) = &reached {
+                        r.of(&tiles[*i], *at, &mut rows);
+                    }
+                    (*i, rows)
+                }).collect();
                 rows.into_iter().for_each(|(i, r)| out[*n][i].extend(r));
             }
         }
@@ -1688,7 +1730,7 @@ impl Data {
             return Ok(None);
         }
         let tiles = self.tiles(&area)?;
-        if tiles.len() <= SCAN_MOST {
+        if self.looked_in(&area, &tiles)? <= SCAN_MOST {
             return Ok(None);
         }
         if self.kinds.is_some() && !tags.is_empty() {
@@ -1793,7 +1835,10 @@ impl Data {
         let mut each: Vec<(u64, u64, bool)> = Vec::new();
         for r in rows {
             let Some(b) = r.huge.as_ref().and_then(|h| shape_in(r.rec(), h)) else { continue };
-            // (Its box may say.)
+            // (What its squares say, or its box, may do.)
+            if r.parts.as_ref().is_some_and(|p| reach::told(p, place) != Square::Some) {
+                continue;
+            }
             if r.rec().b.is_some_and(|b| place.told(&b) != Square::Some) {
                 continue;
             }
@@ -2015,7 +2060,7 @@ fn point_of(r: &Rec, huge: Option<&Vec<Big>>) -> Pt {
     r.g.as_ref().or(r.o.as_ref()).and_then(label_of).or(r.p).or_else(middle).unwrap_or([0.0, 0.0])
 }
 
-fn tile_box(zoom: u32, col: i64, row: i64) -> [f64; 4] {
+pub fn tile_box(zoom: u32, col: i64, row: i64) -> [f64; 4] {
     mercator::bbox_from_box(&mercator::tile_bounds(zoom, col, row)).map(|v| jsmath::round(v * 1e5) / 1e5)
 }
 /// A piece of the tile list (js/goblin/tilesbin.js decodePiece, with its packs' parts).

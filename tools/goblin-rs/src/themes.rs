@@ -24,6 +24,10 @@ pub fn theme_of_tags<'a>(t: u8, tags: impl Iterator<Item = (&'a str, &'a str)>) 
     // (One look at each tag, for all that's asked of them: themeOf's questions, in its order.)
     let (mut kin, mut building, mut place, mut name, mut pointy, mut road, mut land, mut address) = (false, false, false, false, false, false, false, true);
     for (k, v) in tags {
+        // (An address's town and region, the build's (themed address_towns): not of its kind.)
+        if k == "@town" || k == "@region" {
+            continue;
+        }
         let some = !v.is_empty();
         match k {
             "type" => kin |= matches!(v, "route" | "route_master" | "boundary" | "network"),
@@ -57,7 +61,7 @@ pub fn theme_of_tags<'a>(t: u8, tags: impl Iterator<Item = (&'a str, &'a str)>) 
     }
 }
 
-static DESCRIPTIVE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^(addr:|name|alt_name|old_name|official_name|short_name|loc_name|source|check_date|opening_hours|note|description|website|phone|email|wikidata|wikipedia|ref|operator|brand|survey|fixme|start_date|height|level|gtfs|network:wikidata|operator:wikidata|brand:wikidata|building:levels)").unwrap());
+static DESCRIPTIVE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^(@town$|@region$|addr:|name|alt_name|old_name|official_name|short_name|loc_name|source|check_date|opening_hours|note|description|website|phone|email|wikidata|wikipedia|ref|operator|brand|survey|fixme|start_date|height|level|gtfs|network:wikidata|operator:wikidata|brand:wikidata|building:levels)").unwrap());
 static WORD: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[a-z][a-z_]{0,39}(;[a-z][a-z_]{0,39})*$").unwrap());
 const MIN_USES: u32 = 10;
 

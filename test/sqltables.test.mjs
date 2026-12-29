@@ -69,9 +69,9 @@ async function same(q, { params, some = true } = {}) {
 }
 
 test("the help's tables have the engine's columns, and mark those it reads by", async () => {
-  const by = { addresses: ["number", "street"], crossings: ["a", "b"], pois: ["any_name", "name", "osm"] };
+  const by = { crossings: ["a", "b"], pois: ["address", "any_name", "name", "osm"] };
   for (const [t, read] of Object.entries(by)) {
-    assert.deepEqual(HELP[t].cols.flatMap(([c]) => c.split(/,\s*/)).sort(), (await rows(`select name from pragma_table_xinfo('${t}') where hidden = 0 or name in ('shared_nodes', 'any_name') order by 1`)).flat(), t);
+    assert.deepEqual(HELP[t].cols.flatMap(([c]) => c.split(/,\s*/)).sort(), (await rows(`select name from pragma_table_xinfo('${t}') where hidden = 0 or name in ('shared_nodes', 'any_name', 'address') order by 1`)).flat(), t);
     assert.deepEqual(HELP[t].cols.filter((c) => c[2] === "read").map((c) => c[0]).sort(), read, t);
   }
   assert.deepEqual(META.map(([c]) => c), (await rows("select name from pragma_table_info('meta')")).flat());
@@ -120,6 +120,11 @@ test("a join by distance: SQLite's pairs, read by a circle or in a place (#1211)
     await same(`select a.osm, b.osm from pois a, pois b where ${of("a")} and ${of("b")} and ${PLACE.replace("geom", "a.geom")} and ${PLACE.replace("geom", "b.geom")} and dwithin(b.geom, a.geom, ${m}) order by 1, 2`);
     await same(`select a.osm from pois a where ${of("a")} and not exists (select 1 from pois b where ${of("b")} and b.osm <> a.osm and dwithin(a.geom, b.geom, ${m})) order by 1`, { some: m < 900 });
   }
+  // (By distance(), either way round, the same; a text is over any number, so every pair, #1394.)
+  for (const m of [0, 60, 900, 50000, 30000000]) for (const on of [`distance(a.geom, b.geom) < ${m}`, `distance(a.geom, b.geom) <= ${m}`, `${m} > distance(b.geom, a.geom)`, `${m} >= distance(a.geom, b.shape)`]) {
+    await same(`select a.osm, b.osm from pois a join pois b on ${on} where ${of("a")} and ${of("b")} order by 1, 2`, { some: m > 0 });
+  }
+  for (const m of [60, -5, null, "60"]) await same(`select a.osm, b.osm from pois a join pois b on distance(a.geom, b.geom) < :m where ${of("a")} and ${of("b")} order by 1, 2`, { params: { m }, some: m > 0 });
   // (The first of those near each, in an order, with and without a place.)
   for (const by of ["b.popularity desc", "area(b.shape) desc", "area(b.shape)"]) for (const place of ["", ` and ${PLACE.replace("geom", "b.geom")}`]) {
     await same(`select a.osm, (select ${by.split(" ")[0]} from pois b where ${of("b")}${place} and dwithin(a.geom, b.geom, 5000) order by ${by} limit 1) from pois a where ${of("a")} order by 1`);
@@ -132,13 +137,13 @@ test("errors say what to write (#1214)", async () => {
     ["select 1 from pois where amenity = 'cafe'", "no such column: amenity. A tag is written tags->>'amenity'"],
     ["select 1 from pois p where p.amenty = 'cafe'", "no such column: p.amenty. Did you mean p.tags->>'amenity'?"],
     ["select popularty from pois", "no such column: popularty. Did you mean popularity?"],
-    ["select amenity from addresses", "no such column: amenity"],
+    ["select amenity from crossings", "no such column: amenity"],
     // (Of no table there, though its column may be right.)
     ["select 1 from pois ss, pois other where ss.osm = 'n1' and within(ss.geom, others.shape)", "no such column: others.shape. No table here is called others. Did you mean other.shape?"],
     ["select pois.osm from pois p", "no such column: pois.osm. No table here is called pois. Did you mean p.osm?"],
     ["select x.osm from pois a join pois b on a.osm = b.osm", "no such column: x.osm. No table here is called x: there's a and b"],
-    ["select (select max(q.osm) from addresses n) from pois p", "no such column: q.osm. No table here is called q: there's n and p"],
-    ["select n.shape from pois p, addresses n", "no such column: n.shape. Did you mean p.shape?"],
+    ["select (select max(q.osm) from crossings n) from pois p", "no such column: q.osm. No table here is called q: there's n and p"],
+    ["select n.shape from pois p, crossings n", "no such column: n.shape. Did you mean p.shape?"],
     ["with r as (select osm from pois) select r.shape from r", "no such column: r.shape"],
     ["with r as (select osm from pois) select shape from r", "no such column: shape"],
     ["select 1 from poi", "no such table: poi. Did you mean pois?"],
@@ -157,10 +162,11 @@ test("counts of names and of a tag's values, and distinct ones: as SQLite's of e
   ]) await same(q, { some: !q.includes("lat < 0") });
 });
 
-test("a parameter as a tag's value; a number or null: none", async () => {
+test("a parameter as a tag's value; null: none; a number: an error (#1392)", async () => {
   const q = `select osm from pois where tags ->> 'amenity' = :v and ${BOX} order by osm`;
   await same(q, { params: { v: "library" } });
-  for (const v of [5, null]) assert.deepEqual(await same(q, { params: { v }, some: false }), []);
+  assert.deepEqual(await same(q, { params: { v: null }, some: false }), []);
+  await assert.rejects(sql.query(q, { params: { v: 5 } }), /is text\. To compare against a number, use/);
 });
 
 test("tag tests with no box: anywhere, as in a box of it all", async () => {
@@ -423,9 +429,9 @@ test("geometry: lengths, areas, distances, and what's made of shapes", async () 
   assert.deepEqual([c.type, c.coordinates[0].length], ["Polygon", 65]);
 });
 
-// The name index: pois by name, and by each of their names' words (match, #1331), addresses by
-// number and street (a range's as tagged, once, #1019), crossings either way round.
-test("pois by name, addresses and crossings", async () => {
+// The name index: pois by name, and by each of their names' words (match, #1331), by their
+// addresses' words (the town the build finds them in too), crossings either way round.
+test("pois by name, by address and crossings", async () => {
   const addr = (id, number, street, x, y) => node(id, { "addr:housenumber": number, "addr:street": street }, x, y);
   const road = (id, name, a, b, j) => way(id, { highway: "residential", name }, line(a, b), { j });
   const town = [
@@ -433,6 +439,7 @@ test("pois by name, addresses and crossings", async () => {
     node(4, { amenity: "cafe", name: "渋谷駅カフェ" }, -80.47, 43.45),
     addr(10, "54-56", "Queen Street North", -80.49, 43.44), addr(11, "404;406", "King Street", -80.5, 43.45), addr(12, "35", "Dekay Street", -80.51, 43.46), addr(13, "35", "Dekay Street", -80.52, 43.47),
     road(20, "King Street", [-80.5, 43.4], [-80.5, 43.41], [0, 1]), road(21, "Weber Street", [-80.51, 43.41], [-80.5, 43.41], [0, 1]),
+    node(30, { place: "city", name: "Kitchener" }, -80.49, 43.45), node(31, { amenity: "cafe", name: "Corner Café", "addr:housenumber": "1", "addr:street": "King Street", "addr:city": "Berlin" }, -80.5, 43.451),
   ];
   const b = await served([{ tip: 1, zoom: 8, bbox: TILE, records: town }], { names: { bbox: [-80.6, 43.3, -80.3, 43.6], crossings: [[-80.5, 43.41, "King Street", "Weber Street"]] } });
   const named = await openSql({ goblin: b.url, names: `${b.url}/names`, cache: 0 });
@@ -455,18 +462,23 @@ test("pois by name, addresses and crossings", async () => {
       ["select name from pois where name match '谷駅'", [["渋谷駅カフェ"]]],
       ["select name from pois where name match 'カフェ 渋谷'", [["渋谷駅カフェ"]]],
       ["select count(*) from pois where name match '駅谷'", [[0]]],
-      [`select number, street from addresses where ${BOX} order by street, number`, [["35", "Dekay Street"], ["35", "Dekay Street"], ["404;406", "King Street"], ["54-56", "Queen Street North"]]],
-      [`select count(*) from addresses where ${BOX}`, [[4]]],
-      [`select number from addresses where number = '56' and ${BOX}`, []],
-      [`select number from addresses where number = '54-56' and ${BOX}`, [["54-56"]]],
-      [`select number from addresses where number in ('54-56', '35') and ${BOX} order by 1`, [["35"], ["35"], ["54-56"]]],
-      [`select number from addresses where number like '%-%' and ${BOX}`, [["54-56"]]],
-      [`select osm from addresses where number = '35' and street = 'Dekay Street' and ${BOX} order by 1`, [["n12"], ["n13"]]],
-      [`select osm from addresses where number = '54-56' and street = 'Queen Street North' and ${BOX}`, [["n10"]]],
+      // (Its address: number, street, city, and the town it's in where that isn't its city.)
+      ["select osm, address from pois where address match 'dekay' order by 1", [["n12", "35 Dekay Street, Kitchener"], ["n13", "35 Dekay Street, Kitchener"]]],
+      ["select count(*) from pois where address match '35 dekay st kitchener'", [[2]]],
+      ["select osm from pois where address match '35 deka*' order by 1", [["n12"], ["n13"]]],
+      ["select osm from pois where address match '54-56 queen st n'", [["n10"]]],
+      ["select osm from pois where address match '406 king street'", [["n11"]]],
+      ["select name, address from pois where address match '1 king st berlin'", [["Corner Café", "1 King Street, Berlin, Kitchener"]]],
+      ["select count(*) from pois where address match 'king st kitchener'", [[2]]],
+      ["select count(*) from pois where address match 'dekay waterloo'", [[0]]],
+      // (Not a name's words, nor a name an address's.)
+      ["select count(*) from pois where name match 'dekay'", [[0]]],
+      ["select count(*) from pois where address match 'café'", [[0]]],
+      ["select address from pois where name = 'Lake Lake'", [[null]]],
       ["select round(lon, 4), round(lat, 4) from crossings where a = 'King Street' and b = 'Weber Street'", [[-80.5, 43.41]]],
       ["select count(*) from crossings where b = 'King Street' and a = 'Weber Street'", [[1]]],
     ]) assert.deepEqual((await named.query(q)).rows, want, q);
-    await assert.rejects(named.query("select osm from addresses where number = '35' and street = 'Dekay Street'"), /addresses needs a box/);
+    await assert.rejects(named.query("select * from addresses"), /no such table: addresses/);
   } finally { await named.close(); b.close(); }
 });
 
@@ -479,4 +491,22 @@ test("a query that keeps too much stops, and says what to do", async () => {
     await assert.rejects(kept(1000), /too much to hold: this query ran out of memory partway\. Leave shape and tags out/);
     assert.deepEqual((await kept(10)).rows, [[10]]);
   } finally { await own.close(); }
+});
+
+test("a tag beside a number, a point's area: an error that says what to write", async () => {
+  for (const [q, want] of [
+    ["select osm from pois where tags ->> 'maxspeed' > 50 and lat > 0", /use cast\(tags ->> 'maxspeed' as real\) > 50$/],
+    ["select osm from pois where area(geom) > 5 and lat > 0", /geom is a point\. Write area\(shape\)$/],
+  ]) await assert.rejects(sql.query(q), want);
+  await assert.rejects(sql.query("select osm from pois where tags ->> 'maxspeed' = :n and lat > 0", { params: { n: 50 } }), /use tags ->> 'maxspeed' = cast\(:n as text\)$/);
+  // (What's to be written instead runs.)
+  await sql.query("select osm from pois where cast(tags ->> 'maxspeed' as real) > 50 and tags ->> 'a' = cast(:n as text) and lat > 0", { params: { n: 50 } });
+});
+
+test("notes: what a query leaves out, or didn't find, that may surprise", async () => {
+  const notes = async (c) => (await sql.query(`select osm from pois where ${c} and lat > 0`)).notes;
+  assert.match((await notes("tags ->> 'leisure' != 'park'"))[0], /^NULL values are dropped; prefer `tags ->> 'leisure' is not 'park'` to keep unknown values$/);
+  assert.equal(await notes("tags ->> 'leisure' = 'park'"), undefined);
+  assert.deepEqual(await notes("name = 'mud lake'"), ["`name = 'mud lake'` is case sensitive -- use `name like 'mud lake'` to ignore case"]);
+  assert.equal(await notes("name = 'Mud Lake'"), undefined);
 });

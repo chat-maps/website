@@ -13,6 +13,10 @@
 // sql.html says early what its workers will load (#1002).
 // It also makes the SQL page cross-origin isolated: see below.
 //
+// Cloudflare's build of main has the last deploys' hashed files too (keepOld), copied from the
+// site: for a while after a deploy some visitors are given the page before it, whose files
+// would be gone (#1399).
+//
 // Runs after deps.mjs, from `npm ci` / `npm install` (package.json
 // "postinstall"), so the Cloudflare build has it; `npm run build` reruns it.
 // The sources still run unbundled (`npm run serve`, the tests): no build
@@ -24,7 +28,7 @@ import { build as esbuild } from "esbuild";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { join, relative, sep } from "node:path";
+import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
@@ -207,8 +211,61 @@ async function buildSql(common, out, outputs) {
   return files;
 }
 
+const SITE = "https://www.furfle.com";
+/** Each of the last deploys' hashed files, this one's first: [[path, …], …]. */
+const DEPLOYS = "deploys.json";
+// (How many: a deploy's are 6 MB at most, and most share some.)
+const KEPT = 10;
+const HASHED = /^(?:js|css)(?:\/[a-z0-9_-]+)*\/[a-zA-Z0-9_-]+\.[A-Z0-9]{8}\.(?:js|css|wasm)$/;
+
+/** Puts the files of the deploys before this one, as `from` (the site) has them, in `out` beside its
+ *  own (`written`), and the list of them all for the next. One that can't be had is left out, and
+ *  said: the deploy matters more. Returns the paths it copied. */
+export async function keepOld({ out, written, from = SITE, fetchFn = fetch, wait = 1000, say = console.warn }) {
+  // (null: there's none.)
+  const get = async (path) => {
+    for (let n = 1; ; n++) {
+      try {
+        const res = await fetchFn(`${from}/${path}`, { signal: AbortSignal.timeout(30000) });
+        if (res.status === 404) return null;
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return Buffer.from(await res.arrayBuffer());
+      } catch (e) {
+        if (n === 3) throw e;
+        await new Promise((ok) => setTimeout(ok, wait * n));
+      }
+    }
+  };
+  const mine = written.filter((f) => HASHED.test(f)).sort();
+  let old = [];
+  try {
+    const list = JSON.parse(await get(DEPLOYS) ?? "[]");
+    // (One with the same files as this: this.)
+    old = list.map((files) => files.filter((f) => HASHED.test(f))).filter((files) => files.join() !== mine.join()).slice(0, KEPT - 1);
+  } catch (e) { say(`build: the last deploys' files are left out: ${e.message}`); }
+  const had = new Set(mine), todo = [...new Set(old.flat())].filter((f) => !had.has(f)), copied = [];
+  await Promise.all(Array.from({ length: 8 }, async () => {
+    for (let f; (f = todo.pop());) {
+      let bytes = null, why = "not there";
+      try { bytes = await get(f); } catch (e) { why = e.message; }
+      if (!bytes) { say(`build: ${f}, of an earlier deploy, is left out: ${why}`); continue; }
+      mkdirSync(dirname(join(out, f)), { recursive: true });
+      writeFileSync(join(out, f), bytes);
+      had.add(f);
+      copied.push(f);
+    }
+  }));
+  const all = [mine, ...old.map((files) => files.filter((f) => had.has(f))).filter((files) => files.length)];
+  writeFileSync(join(out, DEPLOYS), JSON.stringify(all));
+  return copied;
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const out = process.argv[2] ? join(process.cwd(), process.argv[2]) : undefined;
   const { main, written } = await buildSite({ out });
   console.log(`dist: ${main} (${written.length} bundle files)`);
+  if (process.env.WORKERS_CI && process.env.WORKERS_CI_BRANCH === "main") {
+    const copied = await keepOld({ out: out ?? join(ROOT, "dist"), written });
+    console.log(`dist: ${copied.length} files of earlier deploys kept`);
+  }
 }

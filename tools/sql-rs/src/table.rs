@@ -28,7 +28,7 @@ use std::hash::{Hash, Hasher};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::Relaxed};
 use std::sync::{Arc, Mutex, OnceLock};
 
-const SCHEMA: &CStr = c"CREATE TABLE x(name TEXT, osm TEXT, tags TEXT, popularity INTEGER, lon REAL, lat REAL, geom TEXT, shape TEXT, members TEXT, parents TEXT, edited TEXT, version INTEGER, _tag TEXT HIDDEN, _place TEXT HIDDEN, _reach TEXT HIDDEN, _count INTEGER HIDDEN, _shape TEXT HIDDEN, _shape_bin HIDDEN, _area HIDDEN, _length HIDDEN, shared_nodes TEXT HIDDEN, alt_name TEXT HIDDEN, loc_name TEXT HIDDEN, short_name TEXT HIDDEN, official_name TEXT HIDDEN, old_name TEXT HIDDEN, brand TEXT HIDDEN, iata TEXT HIDDEN, icao TEXT HIDDEN, faa TEXT HIDDEN, any_name TEXT HIDDEN, _t0 HIDDEN, _t1 HIDDEN, _t2 HIDDEN, _t3 HIDDEN, _t4 HIDDEN, _t5 HIDDEN, _t6 HIDDEN, _t7 HIDDEN)";
+const SCHEMA: &CStr = c"CREATE TABLE x(name TEXT, osm TEXT, tags TEXT, popularity INTEGER, lon REAL, lat REAL, geom TEXT, shape TEXT, members TEXT, parents TEXT, edited TEXT, version INTEGER, _tag TEXT HIDDEN, _place TEXT HIDDEN, _reach TEXT HIDDEN, _count INTEGER HIDDEN, _shape TEXT HIDDEN, _shape_bin HIDDEN, _area HIDDEN, _length HIDDEN, shared_nodes TEXT HIDDEN, alt_name TEXT HIDDEN, loc_name TEXT HIDDEN, short_name TEXT HIDDEN, official_name TEXT HIDDEN, old_name TEXT HIDDEN, brand TEXT HIDDEN, iata TEXT HIDDEN, icao TEXT HIDDEN, faa TEXT HIDDEN, any_name TEXT HIDDEN, address TEXT HIDDEN, _t0 HIDDEN, _t1 HIDDEN, _t2 HIDDEN, _t3 HIDDEN, _t4 HIDDEN, _t5 HIDDEN, _t6 HIDDEN, _t7 HIDDEN)";
 const OSM: c_int = 1;
 const TAGS: c_int = 2;
 const LON: c_int = 4;
@@ -61,8 +61,10 @@ pub const NODES: c_int = 20;
 const ALIASES: c_int = 21;
 /// All its names, ';' between (wordsearch.rs names_of): for `any_name match '…'`.
 pub const ANY_NAME: c_int = 30;
+/// Its address, "35 Dekay Street Kitchener" (goblin-rs names.rs address_text): for `address match '…'`.
+pub const ADDRESS: c_int = 31;
 /// The first of the _t columns, a tag's value each: of Engine::keys' keys (hidden.rs).
-const VALUES: c_int = 31;
+const VALUES: c_int = 32;
 /// (A plan's, that SQLite tests rows by a column that isn't one of those.)
 const TESTED: c_int = 4;
 /// (And that its rows are asked for in the order of their edits.)
@@ -375,8 +377,8 @@ impl Engine {
             return Ok(None);
         }
         let ws = crate::wordsearch::Query::of(q);
-        let named = |v: &str| ws.fits(v);
-        let keys: Vec<&str> = if any { crate::wordsearch::NAMES.iter().chain(crate::wordsearch::CODES.iter()).copied().collect() } else { vec!["name"] };
+        let named = |v: &str| ws.address || ws.fits(v);
+        let keys: Vec<&str> = match_keys(&ws, any);
         let mut seen = rustc_hash::FxHashSet::default();
         let rows: Vec<Row> = d.by_named_blocks(&blocks, &keys, &named)?.into_iter().filter(|r| seen.insert((r.rec().t, r.rec().id)) && keep(r) && name_fits(&ws, any, r)).collect();
         Ok(Some(self.reaching(rows, &place)?))
@@ -394,8 +396,8 @@ impl Engine {
             return Ok(self.matched_rows(q, any, None, None, None, &|_| true)?.len() as i64);
         };
         let ws = crate::wordsearch::Query::of(q);
-        let named = |v: &str| ws.fits(v);
-        let keys: Vec<&str> = if any { crate::wordsearch::NAMES.iter().chain(crate::wordsearch::CODES.iter()).copied().collect() } else { vec!["name"] };
+        let named = |v: &str| ws.address || ws.fits(v);
+        let keys: Vec<&str> = match_keys(&ws, any);
         let ids: rustc_hash::FxHashSet<(u8, i64)> = ids.into_iter().collect();
         let mut seen = rustc_hash::FxHashSet::default();
         let tested = d.by_named_blocks(&blocks, &keys, &named)?.into_iter().filter(|r| {
@@ -418,8 +420,8 @@ impl Engine {
         const PIECES: usize = 16;
         let tiles = if whole { None } else { d.tiles_bytes(&Area { bbox: Area::round(b), outline: o.clone(), ring: false }, PIECES)? };
         let Some(blocks) = self.words()?.matched(q, tiles.as_deref())? else { return Err("name match: no words in it".into()) };
-        let named = |v: &str| ws.fits(v);
-        let keys: Vec<&str> = if any { crate::wordsearch::NAMES.iter().chain(crate::wordsearch::CODES.iter()).copied().collect() } else { vec!["name"] };
+        let named = |v: &str| ws.address || ws.fits(v);
+        let keys: Vec<&str> = match_keys(&ws, any);
         let pt = |r: &Row| [r.x as f64 / 1e7, r.y as f64 / 1e7];
         let had = d.had_of(Area::round(b));
         let fits = |r: &Row| keep(r) && (whole || r.in_box(&had, &b) && o.as_ref().is_none_or(|o| o.has(pt(r))));
@@ -804,6 +806,12 @@ impl Engine {
         use rayon::prelude::*;
         self.huge_ahead(rows.iter(), place)?;
         let hit = rows.par_iter().map(|r| {
+            // (By what its squares say, if they do.)
+            match r.parts.as_ref().map_or(Square::Some, |p| crate::reach::told(p, place)) {
+                Square::All => return Ok(true),
+                Square::None => return Ok(false),
+                Square::Some => {}
+            }
             // (Most by a point of theirs, in it; or by their boxes, no edge of it near.)
             if let (Some(g), None) = (&r.rec().g, &r.huge) {
                 if first_of(g).is_some_and(|p| place.has(p.map(|v| crate::jsmath::round(v * 1e7) / 1e7))) {
@@ -1339,8 +1347,10 @@ impl crate::vtab::Table for Pois {
                 0 if op == LIKE && binary(info, i) && !plan.contains(['N', 'L']) => ('L', false),
                 // (name match, #1331: by the name index's words; SQLite tests it too, so a read
                 // that isn't by them keeps only what it says.)
-                0 if op == ffi::SQLITE_INDEX_CONSTRAINT_MATCH as c_int && !plan.contains(['M', 'W']) => { matched = Some(i); ('M', false) }
-                ANY_NAME if op == ffi::SQLITE_INDEX_CONSTRAINT_MATCH as c_int && !plan.contains(['M', 'W']) => { matched = Some(i); ('W', false) }
+                0 if op == ffi::SQLITE_INDEX_CONSTRAINT_MATCH as c_int && !plan.contains(['M', 'W', 'D']) => { matched = Some(i); ('M', false) }
+                ANY_NAME if op == ffi::SQLITE_INDEX_CONSTRAINT_MATCH as c_int && !plan.contains(['M', 'W', 'D']) => { matched = Some(i); ('W', false) }
+                // (address match: by the lists of its own words, words::address_words; SQLite tests it too.)
+                ADDRESS if op == ffi::SQLITE_INDEX_CONSTRAINT_MATCH as c_int && !plan.contains(['M', 'W', 'D']) => { matched = Some(i); ('D', false) }
                 0 if [LIKE, ffi::SQLITE_INDEX_CONSTRAINT_GLOB as c_int, ffi::SQLITE_INDEX_CONSTRAINT_ISNOTNULL as c_int].contains(&op) && !plan.contains(['N', 'L']) => ('N', false),
                 TAG if eq && binary(info, i) => (if take_in(info, i) { 'T' } else { 't' }, true),
                 // (SQLite tests it: here, which blocks may have any then, #1264.)
@@ -1390,7 +1400,7 @@ impl crate::vtab::Table for Pois {
         }
         // (A count of a match and nothing more: from the word index's lists, %, #1331; SQLite
         // doesn't test it then, there being no row of each.)
-        if let Some(m) = matched.filter(|_| (plan == "M" || plan == "W") && !others && ii.nOrderBy == 0 && ii.colUsed & (1 << COUNT) != 0 && ii.colUsed & !((1 << 0) | (1 << ANY_NAME) | (1 << COUNT)) == 0) {
+        if let Some(m) = matched.filter(|_| (plan == "M" || plan == "W" || plan == "D") && !others && ii.nOrderBy == 0 && ii.colUsed & (1 << COUNT) != 0 && ii.colUsed & !((1 << 0) | (1 << ANY_NAME) | (1 << ADDRESS) | (1 << COUNT)) == 0) {
             (*ii.aConstraintUsage.add(m)).omit = 1;
             ii.estimatedCost = 1.0;
             ii.estimatedRows = 1;
@@ -1440,6 +1450,7 @@ impl crate::vtab::Table for Pois {
                 b'N' => has_name = true,
                 b'M' => matching = text(v),
                 b'W' => { matching = text(v); any_name = true }
+                b'D' => { matching = text(v).map(|t| format!("{}{t}", crate::words::ADDRESS)); any_name = true }
                 b'L' => { has_name = true; like = Some(v).filter(|&v| ffi::sqlite3_value_type(v) == ffi::SQLITE_TEXT).and_then(|v| text(v)) }
                 // (Not text: SQLite's to compare.)
                 b'e' | b'E' | b'q' => if let Some(s) = Some(v).filter(|&v| ffi::sqlite3_value_type(v) == ffi::SQLITE_TEXT).and_then(|v| text(v)) {
@@ -1699,7 +1710,7 @@ impl crate::vtab::Table for Pois {
                 TAG => result_said(ctx, s.by.as_deref().unwrap_or("")),
                 OSM => result_text(ctx, &format!("{}{}", LETTER[s.id().t as usize], s.id().id)),
                 // (name, tags and popularity.)
-                0 | 2 | 3 | ALIASES..=ANY_NAME | VALUES.. => return give(s.row(Made::Tags)),
+                0 | 2 | 3 | ALIASES..=ADDRESS | VALUES.. => return give(s.row(Made::Tags)),
                 _ => return give(s.row(Made::All)),
             }
             return Ok(());
@@ -1908,8 +1919,20 @@ unsafe fn give_edit(ctx: Ctx, col: c_int, m: Option<crate::edited::Meta>) {
 }
 
 /// Whether a row's name (any: its any_name) fits a match, as SQLite's match_fn would say.
+/// Its address, words::address_text's. None: no number and street.
+fn address_of(get: &dyn Fn(&str) -> Option<String>) -> Option<String> {
+    crate::words::address_text(get)
+}
+/// The tags by_named_blocks keeps a record for (a match's: an address's number; else the
+/// names'), and what it asks of one's value.
+fn match_keys(q: &crate::wordsearch::Query, any: bool) -> Vec<&'static str> {
+    if q.address { vec!["addr:housenumber"] } else if any { crate::wordsearch::NAMES.iter().chain(crate::wordsearch::CODES.iter()).copied().collect() } else { vec!["name"] }
+}
 fn name_fits(q: &crate::wordsearch::Query, any: bool, r: &Row) -> bool {
     let get = |k: &str| r.tile.get(r.rec(), k).map(|v| v.to_string());
+    if q.address {
+        return address_of(&get).is_some_and(|a| q.fits(&a));
+    }
     if any { q.fits(&crate::wordsearch::names_of(&get).join(";")) } else { get("name").is_some_and(|n| q.fits(&n)) }
 }
 pub unsafe fn pois_column(e: &Engine, r: &Row, ctx: Ctx, col: c_int) -> Res<()> {
@@ -1938,6 +1961,10 @@ pub unsafe fn pois_column(e: &Engine, r: &Row, ctx: Ctx, col: c_int) -> Res<()> 
                 None => ffi::sqlite3_result_null(ctx),
             }
         }
+        ADDRESS => match address_of(&|k| r.tile.get(rec, k).map(|v| v.to_string())) {
+            Some(a) => result_text(ctx, &a),
+            None => ffi::sqlite3_result_null(ctx),
+        },
         ANY_NAME => {
             let all = crate::wordsearch::names_of(&|k| r.tile.get(rec, k).map(|v| v.to_string()));
             if all.is_empty() { ffi::sqlite3_result_null(ctx) } else { result_text(ctx, &all.join(";")) }
@@ -2237,10 +2264,8 @@ pub fn add(db: &rusqlite::Connection, e: &'static Engine) -> Res<()> {
         let db = db.handle();
         let func = |name: &CStr, n: c_int, data: *mut c_void, f: Func| ffi::sqlite3_create_function_v2(db, name.as_ptr(), n, det, data, Some(f), None, None, None);
         let mut rc = crate::vtab::add(db, e_, Pois);
-        // (Not names': pois has its names, #1331.)
-        for w in [Which::Addresses, Which::Crossings] {
-            rc |= crate::vtab::add(db, e_, w);
-        }
+        // (Not names' or addresses': pois has its names and addresses, #1331.)
+        rc |= crate::vtab::add(db, e_, Which::Crossings);
         rc |= crate::vtab::add(db, e_, Nearest);
         rc |= crate::vtab::add(db, e_, crate::meta::Meta);
         rc |= func(c"within", 2, e, within_fn);

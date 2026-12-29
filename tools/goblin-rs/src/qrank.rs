@@ -55,6 +55,10 @@ pub fn qrank_of(q: &[u8], wikidata: &str) -> u32 {
     wikidata.trim().strip_prefix('Q').and_then(|v| v.parse::<usize>().ok()).and_then(|i| q.get(i)).map_or(0, |&v| v as u32)
 }
 
+/// Whether there's a QRANK: its ranks not read just to know (140 MB of them).
+pub fn given() -> bool {
+    std::env::var("QRANK").is_ok_and(|v| !v.is_empty() && v != "none")
+}
 /// QRANK's ranks, once, for themed and kinds: None without QRANK (or QRANK=none), so a build
 /// without it is as before, its records with no "@pop".
 pub fn table() -> Option<&'static [u8]> {

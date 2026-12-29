@@ -202,8 +202,7 @@ struct Pick {
 }
 /// Where every waterway way ends (themed.rs waterway_ends, #1232): a waterway's twin keeps its
 /// points there, so that a tributary, or a side channel, that ends on it still meets it.
-static WATER_ENDS: std::sync::OnceLock<crate::lossy::Ends> = std::sync::OnceLock::new();
-static NO_ENDS: LazyLock<crate::lossy::Ends> = LazyLock::new(Default::default);
+static WATER_ENDS: std::sync::RwLock<Option<std::sync::Arc<crate::lossy::Ends>>> = std::sync::RwLock::new(None);
 fn held_of(covers: &[Vec<String>; 7]) -> Holds {
     std::array::from_fn(|th| {
         COPY_KEYS.iter().map(|k| {
@@ -564,9 +563,11 @@ impl<'a> Filing<'a> {
         Filing { pick, tmp, me, split_bits, all, out: HashMap::new(), sizes: HashMap::new(), outside: FxHashMap::default() }
     }
     fn flush(&mut self) {
+        // (Smaller by 8% on a small disk, for 7% more of themed's time.)
+        let level = if crate::themed::drop_tiles() { 3 } else { 1 };
         for (c, b) in self.out.drain() {
             let mut f = std::fs::OpenOptions::new().create(true).append(true).open(format!("{}/{c}.{}", self.tmp, self.me)).unwrap();
-            f.write_all(&zstd::encode_all(&b[..], 1).unwrap()).unwrap();
+            f.write_all(&zstd::encode_all(&b[..], level).unwrap()).unwrap();
         }
     }
     fn flush_full(&mut self) {
@@ -691,7 +692,8 @@ pub struct Early {
 const EARLY: &str = "early.json";
 const LATER: Value = Value::Null;
 /// By tile and record: its huge shapes, as JSON.
-static LATER_BIGS: std::sync::OnceLock<FxHashMap<(u32, u8, i64), String>> = std::sync::OnceLock::new();
+/// Let go once the blocks are made.
+static LATER_BIGS: std::sync::RwLock<Option<FxHashMap<(u32, u8, i64), Box<str>>>> = std::sync::RwLock::new(None);
 fn tmp_of(dir: &str) -> String {
     std::env::var("TMP_DIR").unwrap_or_else(|_| format!("{dir}/kinds.tmp"))
 }
@@ -729,6 +731,12 @@ impl Early {
         println!("kinds' records, filed as the tiles were read: {:.0} MB in {} cells", sizes.values().sum::<usize>() as f64 / 1e6, sizes.len());
         let all = serde_json::json!({ "made": self.made, "sizes": sizes.into_iter().collect::<Vec<_>>(), "outside": outside.into_iter().collect::<Vec<_>>() });
         std::fs::write(format!("{}/{EARLY}", self.tmp), all.to_string()).unwrap();
+    }
+    /// What themed chose, the copy's covers and widen.
+    fn chosen(tmp: &str) -> Option<([Vec<String>; 7], FxHashSet<String>)> {
+        let all: Value = serde_json::from_slice(&std::fs::read(format!("{tmp}/{EARLY}")).ok()?).unwrap();
+        let covers = serde_json::from_value(all["made"]["covers"].clone()).unwrap();
+        Some((covers, serde_json::from_value::<Vec<String>>(all["made"]["widen"].clone()).unwrap().into_iter().collect()))
     }
     /// Those themed left, if they're by this: their cells' sizes, and the keys' records outside.
     /// (Used once: they go as they're read.)
@@ -1048,6 +1056,14 @@ fn outline_steps(list: &mut [Value]) {
     }
 }
 
+/// A list of huge shapes as JSON, or "" if there are none.
+fn big_text(big: &[Value]) -> Box<str> {
+    let mut s = String::new();
+    if !big.is_empty() {
+        js_json_list(&mut s, big);
+    }
+    s.into()
+}
 /// A ref: [bbox, at, length, summary, level, big(, base, dirBase(, names))].
 #[derive(Clone)]
 struct Ref<'a> {
@@ -1056,7 +1072,8 @@ struct Ref<'a> {
     len: u64,
     sum: Summary<'a>,
     level: u32,
-    big: &'a [Value],
+    /// As JSON; "", none. (Parsed, the planet's were most of a GB, held till the end.)
+    big: &'a str,
     base: Option<(u64, u64)>,
     /// (kinds.json's tree, version 3: its kinds, [first, last].)
     names: Option<(u32, u32)>,
@@ -1095,7 +1112,7 @@ fn ref_json(out: &mut String, r: &Ref, written: bool, rest: bool) {
     out.push(',');
     json::int(out, r.level as u64);
     out.push(',');
-    js_json_list(out, r.big);
+    out.push_str(if r.big.is_empty() { "[]" } else { r.big });
     // (Each in its place: as many nulls as it takes. Not in the build's own (unwritten) refs.)
     match r.base {
         Some((a, b)) => out.push_str(&format!(",{a},{b}")),
@@ -1109,7 +1126,7 @@ fn ref_json(out: &mut String, r: &Ref, written: bool, rest: bool) {
     }
     if written {
         out.push_str(&format!(",{}", r.most));
-        let pop = crate::qrank::table().is_some() || CUT_POP.load(Ordering::Relaxed);
+        let pop = crate::qrank::given() || CUT_POP.load(Ordering::Relaxed);
         if pop {
             out.push_str(&format!(",{}", r.pop));
         } else if r.coarse.1 > 0 {
@@ -1199,7 +1216,7 @@ impl<'a> Piece<'a> {
         let most = list.iter().map(|r| r.most).max().unwrap();
         let pop = list.iter().map(|r| r.pop).max().unwrap();
         let long = list.iter().map(|r| r.long).collect::<Option<Vec<_>>>().and_then(|l| l.into_iter().max());
-        Piece { bytes, r: Ref { bx: box_of(list.iter().map(|r| &r.bx)), at: 0, len, sum, level, big: &[], base, names, most, pop, long, small: list.iter().all(|r| r.small), coarse: (0, 0) } }
+        Piece { bytes, r: Ref { bx: box_of(list.iter().map(|r| &r.bx)), at: 0, len, sum, level, big: "", base, names, most, pop, long, small: list.iter().all(|r| r.small), coarse: (0, 0) } }
     }
 }
 impl<'r, W: FnMut(&[u8]) -> u64> Tree<'_, 'r, W> {
@@ -1325,7 +1342,7 @@ fn tree_of<'r, W: FnMut(&[u8]) -> u64>(n: usize, get: impl Fn(usize) -> Ref<'r> 
 /// A kind's blocks as they're made: the records of the one being filled.
 struct Kind {
     /// Its blocks: (box, big), in order (done: where each is in blocks.tmp, and its summary).
-    blocks: Vec<([f64; 4], Vec<Value>)>,
+    blocks: Vec<([f64; 4], Box<str>)>,
 }
 /// (Its summary, capped as its ref has it, in sums.tmp: every block's, held till the end,
 /// was most of the planet's 15 GB. enc_summary.)
@@ -1527,7 +1544,7 @@ fn punch(f: &File, at: u64, len: u64) {
 struct Made {
     kind: String,
     bx: [f64; 4],
-    big: Vec<Value>,
+    big: Box<str>,
     bytes: Vec<u8>,
     /// Its coarse twin (#1197, coarse_twin), packed, or empty.
     coarse: Vec<u8>,
@@ -1566,7 +1583,8 @@ impl Blocker<'_> {
     fn add(&mut self, mut x: Line) {
         if x.big.first() == Some(&LATER) {
             let (t, id) = crate::recbin::type_and_id(&x.rec);
-            let big = LATER_BIGS.get().and_then(|b| b.get(&(x.tile, t, id as i64))).unwrap_or_else(|| panic!("kinds: tile {}: no huge shape of {t} {id}", x.tile));
+            let bigs = LATER_BIGS.read().unwrap();
+            let big = bigs.as_ref().and_then(|b| b.get(&(x.tile, t, id as i64))).unwrap_or_else(|| panic!("kinds: tile {}: no huge shape of {t} {id}", x.tile));
             x.big = serde_json::from_str(big).unwrap();
         }
         let bits = self.o.cell_bits;
@@ -1649,7 +1667,7 @@ impl Blocker<'_> {
         for (c, e) in self.lists.par_iter().map(|(list, _)| (cell_of(list), line_ends(list.iter().filter_map(|x| crate::recbin::lines(&x.rec))))).collect::<Vec<_>>() {
             ends.entry(c).or_default().extend(e);
         }
-        let water = WATER_ENDS.get().unwrap_or(&NO_ENDS);
+        let water = &*WATER_ENDS.read().unwrap().clone().unwrap_or_default();
         let edits = Found::of(&self.lists);
         self.lists.into_par_iter().map(|(list, small)| { let e = &ends[&cell_of(&list)]; made(list, small, keys, cap, tags, e, water, &edits) }).collect()
     }
@@ -1754,6 +1772,7 @@ fn made(list: Vec<Line>, small: bool, keys: Option<&HashSet<String>>, cap_block:
     let bx = box_of(list.iter().map(|x| &x.bx));
     let mut big: Vec<Value> = list.iter().flat_map(|x| x.big.iter().cloned()).collect();
     outline_steps(&mut big);
+    let big = big_text(&big);
     let kind = list[0].kind.clone();
     let most = crate::codec::area_code(list.iter().map(|x| x.most).fold(0.0, f64::max));
     let pop = list.iter().map(|x| x.pop).fold(0.0, f64::max) as u32;
@@ -2085,7 +2104,13 @@ pub fn run(src: &str, dir: &str) {
     META_FROM.get_or_init(|| crate::meta::from_index(&index));
     // (Which of the roads', buildings' and small points' kinds it holds too, #752.)
     let p = crate::Phase::start("covers and widen");
-    let covers = covers_of(&index, cover_max);
+    let mut covers = covers_of(&index, cover_max);
+    let mut widen = if widen_max() <= 0.0 { FxHashSet::default() } else { widen_of(dir, widen_max()) };
+    // (The sidecar's tiles gone, DROP_TILES: what themed filed is all there is, so the copy holds what it
+    // chose. It's as good: a key by the line is in or out, and the copy says which.)
+    if std::path::Path::new(&format!("{src}/{}", crate::themed::DROPPED)).exists() {
+        (covers, widen) = Early::chosen(&tmp).unwrap_or_else(|| panic!("kinds: {src}: its tiles are gone (DROP_TILES), and themed's records for the copy with them: build it again"));
+    }
     for th in crate::themed::COVERABLE {
         let t = &index["kindKeys"][crate::themes::THEMES[th]];
         let total = t["total"].as_f64().unwrap_or(0.0);
@@ -2095,14 +2120,12 @@ pub fn run(src: &str, dir: &str) {
         }
     }
     let _ = HELD.set(held_of(&covers));
-    let widen_max = widen_max();
-    let widen = if widen_max <= 0.0 { FxHashSet::default() } else { widen_of(dir, widen_max) };
-    eprintln!("widen: {} keys, at most {:.0}% of their records outside the whole themes", widen.len(), 100.0 * widen_max);
+    eprintln!("widen: {} keys, at most {:.0}% of their records outside the whole themes", widen.len(), 100.0 * widen_max());
     let pick = Pick { held: held_of(&covers), widen };
     p.done();
     let src_index = read_index(src);
     let ext = src_index["tileExt"].as_str().unwrap_or("json.zst").to_string();
-    let _ = WATER_ENDS.set(crate::themed::waterway_ends_of(src));
+    *WATER_ENDS.write().unwrap() = Some(std::sync::Arc::new(crate::themed::waterway_ends_of(src)));
     // (Its parts, as written or listed: js/goblin/parts.js.)
     let parts: Vec<(String, u64)> = match (index["parts"].as_array(), index["pack"].as_str()) {
         (Some(ps), _) => ps.iter().enumerate().map(|(i, p)| match p.as_u64() {
@@ -2163,10 +2186,10 @@ pub fn run(src: &str, dir: &str) {
             bigs_of(&ctx, k).into_iter().map(move |((t, id), h)| {
                 let mut json = String::new();
                 js_json_list(&mut json, &fold_coarse(h).into_iter().map(Value::Array).collect::<Vec<_>>());
-                ((k as u32, t, id), json)
+                ((k as u32, t, id), json.into_boxed_str())
             })
         }).collect();
-        let _ = LATER_BIGS.set(bigs);
+        *LATER_BIGS.write().unwrap() = Some(bigs);
         p.done();
         got
     });
@@ -2234,7 +2257,7 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
         let reading = (Mutex::new(0usize), std::sync::Condvar::new());
         let (tx, rx) = std::sync::mpsc::channel::<(usize, Vec<Made>)>();
         let meta_counts = &mut meta_counts;
-        let mut made: Vec<Option<Vec<(String, [f64; 4], Vec<Value>, Done)>>> = (0..units.len()).map(|_| None).collect();
+        let mut made: Vec<Option<Vec<(String, [f64; 4], Box<str>, Done)>>> = (0..units.len()).map(|_| None).collect();
         std::thread::scope(|scope| {
             for _ in 0..jobs {
                 let (units, next, subs, reading, tx, keys, o, tmp) = (&units, &next, &subs, &reading, tx.clone(), &keys, &o, &tmp);
@@ -2322,6 +2345,11 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
     // The pack: each kind's blocks, then its directory, in parts of at most part_max
     // (split between pieces); then the tree over them all.
     tags.flush_all();
+    // (What only the blocks wanted, let go: the planet's memory is at its most after them.)
+    *LATER_BIGS.write().unwrap() = None;
+    *WATER_ENDS.write().unwrap() = None;
+    crate::edits::let_go();
+    rayon::broadcast(|_| { crate::pack::let_go(); crate::meta::let_go(); });
     crate::give_back();
     let p = crate::Phase::start("kinds: trees and directories");
     let mut pack = Pack::new(dir, "kinds", part_max);
@@ -2382,7 +2410,7 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
                 let d = &done[k][seq];
                 numbers[k].push(tag_blocks.len() as u32);
                 let big = &kind.blocks[seq].1;
-                tag_blocks.push(crate::tagindex::Block { at: pack.offset, len: d.len, big: if big.is_empty() { String::new() } else { let mut s = String::new(); js_json_list(&mut s, big); s } });
+                tag_blocks.push(crate::tagindex::Block { at: pack.offset, len: d.len, big: big.to_string() });
                 cut_rows.push(CutRow { at: pack.offset, twin: 0, kind: i as u32, seq: seq as u32 });
                 kmeta.push((pack.offset, k as u32, seq as u32));
                 pack.append_block(d.at, d.len);
@@ -2662,12 +2690,14 @@ fn box32(b: &[f64; 4]) -> [f32; 4] {
 fn write_cut<'a>(dir: &str, part_max: usize, mut rows: Vec<CutRow>, bx: impl Fn(&CutRow) -> [f64; 4] + Sync, full: impl Fn(&CutRow) -> Ref<'a> + Sync) -> Value {
     let cut_kb = env_or("CUT_KB", 64.0) * 1024.0;
     rows.par_sort_by_cached_key(|r| { let b = bx(r); (cut_class(&b), curve((b[0] + b[2]) / 2.0, (b[1] + b[3]) / 2.0), r.at) });
+    // (At 65,536 rows' JSON at a time, not 8,192, the planet's took 2 to 3 GB more here.)
+    const CUT_ROWS: usize = 1 << 13;
     // (Cut by their JSON's size: some thousands of rows' made on every core, then the pieces
     // they fill; what's left, before the next.)
     let mut pieces: Vec<([f64; 4], Vec<u8>)> = Vec::new();
     let mut held: Vec<String> = Vec::new();
     let mut from = 0usize; // (the first held's row)
-    for some in rows.chunks(1 << 16) {
+    for some in rows.chunks(CUT_ROWS) {
         held.par_extend(some.par_iter().map(|r| {
             let mut s = String::with_capacity(512);
             ref_json(&mut s, &full(r), true, false);
@@ -2741,7 +2771,9 @@ pub fn cut_run(dir: &str) {
     let names = input["kinds"].as_array().unwrap();
     let mut by_kind: Vec<Vec<Ref>> = vec![Vec::new(); names.len()];
     let num = |v: &Value| v.as_f64().unwrap();
-    for e in input["entries"].as_array().unwrap() {
+    let entries = input["entries"].as_array().unwrap();
+    let bigs: Vec<Box<str>> = entries.iter().map(|e| big_text(e[5].as_array().unwrap())).collect();
+    for (e, big) in entries.iter().zip(&bigs) {
         let e = e.as_array().unwrap();
         if e.get(10).is_some_and(|v| v.is_number()) {
             CUT_POP.store(true, Ordering::Relaxed);
@@ -2754,7 +2786,7 @@ pub fn cut_run(dir: &str) {
             len: e[2].as_u64().unwrap(),
             sum: summary_from(&e[3]),
             level: 0,
-            big: e[5].as_array().unwrap(),
+            big,
             base: None,
             names: None,
             most: e.get(9).and_then(|v| v.as_u64()).unwrap_or(0) as u32,
@@ -2872,7 +2904,7 @@ fn cut_tags(dir: &str, input: &Value, by_kind: &[Vec<Ref>], outside: &FxHashMap<
     }
     let n = blocks.len() as u32;
     let sections = tags.sections(&[(0..n).map(|i| (0, i)).collect()], &[(0..n).collect()], outside);
-    let list: Vec<crate::tagindex::Block> = blocks.iter().map(|(r, _)| crate::tagindex::Block { at: r.at, len: r.len, big: if r.big.is_empty() { String::new() } else { let mut s = String::new(); js_json_list(&mut s, r.big); s } }).collect();
+    let list: Vec<crate::tagindex::Block> = blocks.iter().map(|(r, _)| crate::tagindex::Block { at: r.at, len: r.len, big: r.big.to_string() }).collect();
     let keys = sections.len();
     let (parts, m) = crate::tagindex::encode(&list, sections, env_or("PART_MAX", 4e6) as usize);
     for (i, p) in parts.iter().enumerate() {

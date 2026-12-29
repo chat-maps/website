@@ -213,6 +213,14 @@ jobs:
           cp -r out/themed-parts out/kinds-parts
           (ulimit -n 25 && COPY=kinds tools/goblin-rs/target/release/goblin-rs kinds out/sc out/kinds-parts > /dev/null)
           for f in out/kinds-one/kinds.*; do cmp "$f" "out/kinds-parts/${f##*/}"; done
+      - name: What reaches each smallest square (#1391), the same from a pack in many parts
+        run: |
+          for w in themed themed-parts; do
+            cp -r out/$w out/reach-$w
+            tools/goblin-rs/target/release/goblin-rs reach out/reach-$w
+          done
+          cmp out/reach-themed/reach.0.bin out/reach-themed-parts/reach.0.bin
+          cmp out/reach-themed/reach.pages.bin out/reach-themed-parts/reach.pages.bin
       - name: A full disk stops the build at once
         run: |
           mkdir -p out/full && sudo mount -t tmpfs -o size=1m tmpfs out/full

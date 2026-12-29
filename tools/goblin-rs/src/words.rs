@@ -69,6 +69,46 @@ pub fn cjk(c: char) -> bool {
 }
 /// A normalized name's words (#1331): by its spaces; and of a run of CJK, each character and
 /// each two side by side, so that any two of a name's ("渋谷" of "渋谷駅前") are words of it.
+/// An address as pois' address column says it, of its tags: its number and street, its city,
+/// and the town and region the build found it in (goblin-rs themed, @town and @region) where
+/// its city isn't that town: "35 Dekay Street, Kitchener, Ontario". None: no number and street.
+pub fn address_text(get: &dyn Fn(&str) -> Option<String>) -> Option<String> {
+    let some = |k: &str| get(k).map(|v| v.trim().to_string()).filter(|v| !v.is_empty());
+    let (n, st) = (some("addr:housenumber")?, some("addr:street").or_else(|| some("addr:place"))?);
+    let city = some("addr:city");
+    let mut out = format!("{n} {st}");
+    if let Some(c) = &city {
+        out.push_str(&format!(", {c}"));
+    }
+    if let Some(t) = some("@town").filter(|t| city.as_ref().is_none_or(|c| !c.eq_ignore_ascii_case(t))) {
+        out.push_str(&format!(", {t}"));
+    }
+    if let Some(r) = some("@region") {
+        out.push_str(&format!(", {r}"));
+    }
+    Some(out)
+}
+
+/// An address word's mark, before it: address words have lists of their own, apart from
+/// names' (pois' `address match`), so that a name's never one of them.
+pub const ADDRESS: char = '\u{2}';
+/// An address's words (its text as norm makes it: "35 dekay street kitchener"): each marked,
+/// and a street's kinds and directions as their abbreviations, so that "st" is "street".
+pub fn address_words(t: &str) -> Vec<String> {
+    let short = |w: &str| match w {
+        "street" => "st", "avenue" => "ave", "road" => "rd", "drive" => "dr", "boulevard" => "blvd",
+        "crescent" => "cres", "court" => "ct", "place" => "pl", "lane" => "ln", "highway" => "hwy",
+        "terrace" => "terr", "parkway" => "pkwy", "circle" => "cir", "square" => "sq", "trail" => "trl",
+        "west" => "w", "east" => "e", "north" => "n", "south" => "s", "saint" => "st", "mount" => "mt",
+        _ => w,
+    }
+    .to_string();
+    let mut out: Vec<String> = tokens(t).iter().map(|w| format!("{ADDRESS}{}", short(w))).collect();
+    out.sort_unstable();
+    out.dedup();
+    out
+}
+
 pub fn tokens(t: &str) -> Vec<String> {
     let mut out = Vec::new();
     for piece in t.split(' ').filter(|p| !p.is_empty()) {
@@ -309,7 +349,8 @@ impl Spill {
                         continue;
                     }
                     // (A feature's number, and whether this word of it is one to check it for.)
-                    let v = (n as u32) << 1 | (doubt || !ws[..mine].contains(w)) as u32;
+                    // (An address's words: sure, all of them, being of its tags and its town.)
+                    let v = (n as u32) << 1 | (!w.starts_with(ADDRESS) && (doubt || !ws[..mine].contains(w))) as u32;
                     let mut r = Vec::new();
                     put(&mut r, v as u64);
                     r.extend_from_slice(w.as_bytes());
@@ -610,6 +651,24 @@ pub fn block_page(b: &[u8]) -> Option<Vec<([u64; 3], u64)>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn an_address_its_text_and_words() {
+        let tags = |kv: &'static [(&'static str, &'static str)]| move |k: &str| kv.iter().find(|p| p.0 == k).map(|p| p.1.to_string());
+        let t = tags(&[("addr:housenumber", "35"), ("addr:street", "Dekay Street"), ("@town", "Kitchener"), ("@region", "Ontario")]);
+        assert_eq!(address_text(&t).as_deref(), Some("35 Dekay Street, Kitchener, Ontario"));
+        // (Its city, and the town only if it isn't that.)
+        let t = tags(&[("addr:housenumber", "35"), ("addr:street", "Dekay Street"), ("addr:city", "Kitchener"), ("@town", "kitchener"), ("@region", "Ontario")]);
+        assert_eq!(address_text(&t).as_deref(), Some("35 Dekay Street, Kitchener, Ontario"));
+        let t = tags(&[("addr:housenumber", "10"), ("addr:place", "Hope"), ("addr:city", "Bigtown"), ("@town", "Hope")]);
+        assert_eq!(address_text(&t).as_deref(), Some("10 Hope, Bigtown, Hope"));
+        assert_eq!(address_text(&tags(&[("addr:street", "Dekay Street")])), None);
+        // (Marked, apart from names', and "street" is "st".)
+        let ws = |v: &str| address_words(v);
+        assert_eq!(ws("100 queen street west toronto"), ws("100 queen st w toronto"));
+        assert!(ws("35 dekay st").iter().all(|w| w.starts_with(ADDRESS)));
+        assert!(!ws("35 dekay st").contains(&"dekay".to_string()));
+    }
+
     #[test]
     fn cjk_as_characters_and_pairs() {
         assert_eq!(tokens("渋谷駅 east"), ["渋", "渋谷", "谷", "谷駅", "駅", "east"]);

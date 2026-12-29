@@ -987,6 +987,21 @@ fn rows_of(chunks: &[Tile], at: &[String]) -> Rows {
         }
         let hn = truthy("addr:housenumber");
         let street = truthy("addr:street").or_else(|| truthy("addr:place"));
+        // (Its address's words, pois' `address match`: sure ones, of its own tags. A named
+        // feature's go with its name's, words_of; another's are its own, of its block.)
+        // (Its town's and region's too, themed's @town and @region: "35 dekay st kitchener".)
+        if let (Some(text), Some(spill)) = (crate::words::address_text(&|k| get(k).map(|v| v.into_owned())), WORDS.get()) {
+            let ws = crate::words::address_words(&norm(&text));
+            if !values.is_empty() {
+                ADDR_WORDS.lock().unwrap().insert((r.t, r.id as i64), ws.join("\u{1}").into());
+            } else {
+                let mut it = block.split('.').map(|v| u64::from_str_radix(v, 36).ok());
+                if let (Some(Some(a)), Some(Some(b)), Some(Some(c))) = (it.next(), it.next(), it.next()) {
+                    let n = ws.len();
+                    spill.add(((r.t, r.id as i64, [a, b, c]), &ws, 0, n)).unwrap_or_else(|e| fail(&format!("names: the word index's spill: {e}")));
+                }
+            }
+        }
         if let (Some(hn), Some(street)) = (hn, street) {
             let (number, st, city) = (clean(&hn), clean(&street), clean(&get("addr:city").filter(|v| !v.is_empty()).unwrap_or_default()));
             let plain = norm(&street);
@@ -1067,6 +1082,8 @@ static WORDS: std::sync::OnceLock<crate::words::Spill> = std::sync::OnceLock::ne
 /// (And whether they make it one to check for a count: words.rs MANY.)
 /// (And whether its row's name is a list, words.rs LIST.)
 static ALIAS_WORDS: std::sync::LazyLock<std::sync::Mutex<rustc_hash::FxHashMap<(u8, i64), (Box<str>, bool, bool)>>> = std::sync::LazyLock::new(Default::default);
+/// Each named feature's address's words (by type and id, joined by U+0001), till words_of takes them.
+static ADDR_WORDS: std::sync::LazyLock<std::sync::Mutex<rustc_hash::FxHashMap<(u8, i64), Box<str>>>> = std::sync::LazyLock::new(Default::default);
 fn name_words(v: &str) -> Vec<String> {
     crate::words::tokens(&norm(v))
 }
@@ -1083,6 +1100,10 @@ fn words_of(r: &str, osm: &str, each: &[&str]) {
         let (o, b) = if k == 0 { (osm, *one) } else { one.split_once('@').unwrap_or((one, "")) };
         if let (Some((t, i)), Some((named, blk))) = (id(o), block(b)) {
             let (mut w, mut f) = (ws.clone(), if named { 0 } else { crate::words::UNNAMED });
+            // (Its address's, sure as its name's are.)
+            if let Some(a) = ADDR_WORDS.lock().unwrap().get(&(t, i)) {
+                w.extend(a.split('\u{1}').map(String::from));
+            }
             let mine = w.len();
             if let Some((more, many, list)) = ALIAS_WORDS.lock().unwrap().get(&(t, i)) {
                 w.extend(more.split('\u{1}').map(String::from));
@@ -1865,6 +1886,53 @@ fn numbered(mut list: Vec<Town>) -> (Vec<Town>, Vec<u64>) {
     }).collect();
     with.par_sort_unstable_by_key(|t| t.0);
     with.into_iter().map(|(n, t)| (t, n)).unzip()
+}
+/// The towns, of a sidecar's place nodes and admin boundaries (as the name index finds them
+/// in its packs): for goblin-rs themed's addresses' @town and @region.
+pub struct AddressTowns(Towns);
+impl AddressTowns {
+    pub fn of_sidecar(src: &str, ext: &str, tips: &[String]) -> AddressTowns {
+        let seen = std::sync::Mutex::new(FxHashSet::default());
+        let got: Vec<(Vec<Town>, Vec<Bnd>, Vec<Admin>)> = tips
+            .par_iter()
+            .map(|tip| {
+                let recs: Vec<crate::codec::Rec> = crate::themed::tile_records_some(src, ext, tip, |t, tags| {
+                    tags.iter().any(|&(k, v)| (t == 0 && k == "place" && TOWN_PLACES.contains(&v)) || (k == "boundary" && v == "administrative"))
+                })
+                .into_iter()
+                .map(|r| r.1)
+                .collect();
+                let mut towns = Vec::new();
+                for r in recs.iter().filter(|r| r.t == 0) {
+                    let get = |k: &str| r.tags.iter().find(|(a, _)| a == k).map(|(_, v)| v.as_str());
+                    let (Some(p), Some(place)) = (r.p, get("place").and_then(|v| TOWN_PLACES.iter().find(|&&t| t == v).copied())) else { continue };
+                    let name = clean(get("name").unwrap_or(""));
+                    if !name.is_empty() {
+                        let (x, y) = to_u(p[0], p[1]);
+                        towns.push(Town { id: r.id, name, place, x, y });
+                    }
+                }
+                let (b, a) = boundaries_of(&boundaries_bin(&recs), &seen);
+                (towns, b, a)
+            })
+            .collect();
+        let (mut list, mut bnds, mut admins) = (Vec::new(), Vec::new(), Vec::new());
+        for (a, b, c) in got {
+            list.extend(a);
+            bnds.extend(b);
+            admins.extend(c);
+        }
+        AddressTowns(Towns::new(list, bnds, admins))
+    }
+    /// A point's town and region (their names, "" none), as the name index finds them.
+    pub fn at(&self, lon: f64, lat: f64) -> Option<(&str, &str)> {
+        let (x, y) = to_u(lon, lat);
+        let i = self.0.of(x, y)? as usize;
+        Some((self.0.list[i].name.as_str(), self.0.admins[i][0].as_str()))
+    }
+    pub fn len(&self) -> usize {
+        self.0.list.len()
+    }
 }
 impl Towns {
     fn new(list: Vec<Town>, mut bnds: Vec<Bnd>, admins: Vec<Admin>) -> Self {
@@ -2837,17 +2905,35 @@ fn line_of(out: &mut String, key: &str, prev: &str, full: &str) {
 
 // ---------- the sidecar ----------
 
-struct TileAt {
-    offset: u64,
-    head: u64,
-    way_names: u64,
-    chunks: Vec<u64>,
-    pieces: Option<Vec<u64>>,
+pub struct TileAt {
+    pub offset: u64,
+    pub head: u64,
+    pub way_names: u64,
+    pub chunks: Vec<u64>,
+    pub pieces: Option<Vec<u64>>,
     /// Each theme's blocks' sizes (#724; empty: in one), as js/goblin/tilesbin.js says them.
-    blocks: Vec<Vec<u64>>,
-    bbox: [f64; 4],
+    pub blocks: Vec<Vec<u64>>,
+    /// Each piece's box, and each block's, as there (four bytes); none, or shorter: not said.
+    pub boxes: Vec<Vec<[u8; 4]>>,
+    pub zoom: u32,
+    pub bbox: [f64; 4],
     /// Its huge shapes' bytes (after its chunks; listed in its head's "big").
-    big: u64,
+    pub big: u64,
+}
+impl TileAt {
+    /// Its parts, its chunks' pieces and blocks (else the chunk), in order: each one's start, its
+    /// bytes, and its box, if it's said.
+    pub fn parts(&self) -> Vec<(u64, u64, Option<[u8; 4]>)> {
+        let (mut at, mut out) = (self.offset + self.head + self.way_names, Vec::new());
+        for (i, &n) in self.chunks.iter().enumerate() {
+            let sizes = if i == 0 { self.pieces.as_ref() } else { self.blocks.get(i).filter(|b| !b.is_empty()) };
+            for (j, &m) in sizes.map_or(std::slice::from_ref(&n), |s| s).iter().enumerate() {
+                out.push((at, m, self.boxes.get(i).and_then(|b| b.get(j)).copied().filter(|_| sizes.is_some())));
+                at += m;
+            }
+        }
+        out
+    }
 }
 
 fn num_of(v: &serde_json::Value, what: &str) -> f64 {
@@ -2871,7 +2957,6 @@ fn tiles_bin(bytes: &[u8]) -> Vec<TileAt> {
     };
     let unzig = |n: u64| if n % 2 == 1 { -(((n + 1) / 2) as i64) } else { (n / 2) as i64 };
     let version = get();
-    // (4: its poi pieces' boxes after all this, #1364: not read.)
     if version != 3 && version != 4 {
         fail("names: tiles.bin: not version 3 or 4 (#785)");
     }
@@ -2914,6 +2999,7 @@ fn tiles_bin(bytes: &[u8]) -> Vec<TileAt> {
     // (#724: each other theme's blocks, how many by theme then tile, then each's size and
     // box, tile by tile, a routes block's points' box too.)
     let mut blocks: Vec<Vec<Vec<u64>>> = vec![Vec::new(); n];
+    let mut boxes: Vec<Vec<Vec<[u8; 4]>>> = vec![vec![Vec::new(); themes]; n];
     let mut counts = vec![vec![0usize; themes]; n];
     for th in 1..themes {
         for c in counts.iter_mut() {
@@ -2924,7 +3010,23 @@ fn tiles_bin(bytes: &[u8]) -> Vec<TileAt> {
         if counts[i].iter().all(|&c| c == 0) {
             continue;
         }
-        blocks[i] = (0..themes).map(|th| (0..counts[i][th]).map(|_| { let m = get(); for _ in 0..if th == 6 { 8 } else { 4 } { get(); } m }).collect()).collect();
+        blocks[i] = (0..themes).map(|th| (0..counts[i][th]).map(|_| {
+            let m = get();
+            boxes[i][th].push(std::array::from_fn(|_| get() as u8));
+            for _ in 0..if th == 6 { 4 } else { 0 } {
+                get();
+            }
+            m
+        }).collect()).collect();
+    }
+    // (4: then its poi pieces' boxes, a byte each, #1364.)
+    if version == 4 {
+        for (p, b) in pieces.iter().zip(&mut boxes) {
+            for _ in p.iter().flatten() {
+                b[0].push(bytes[at..at + 4].try_into().unwrap());
+                at += 4;
+            }
+        }
     }
     let mut offset = 0;
     let mut out = Vec::with_capacity(n);
@@ -2932,10 +3034,44 @@ fn tiles_bin(bytes: &[u8]) -> Vec<TileAt> {
         let b = crate::mercator::bbox_from_box(&crate::mercator::tile_bounds(zooms[i], cols[i], rows[i]));
         let (head, way_names, big) = (cols4[1][i], cols4[2][i], cols4[3][i]);
         let bytes = head + way_names + chunks[i].iter().sum::<u64>() + big;
-        out.push(TileAt { offset, head, way_names, chunks: std::mem::take(&mut chunks[i]), pieces: pieces[i].take(), blocks: std::mem::take(&mut blocks[i]), bbox: b.map(crate::geometry::r5), big });
+        out.push(TileAt { offset, head, way_names, chunks: std::mem::take(&mut chunks[i]), pieces: pieces[i].take(), blocks: std::mem::take(&mut blocks[i]), boxes: std::mem::take(&mut boxes[i]), zoom: zooms[i], bbox: b.map(crate::geometry::r5), big });
         offset += bytes;
     }
     out
+}
+
+/// A build's tiles, from its index.json: listed in it, or in tiles.bin.
+pub fn tile_list(dir: &str, index: &serde_json::Value) -> Vec<TileAt> {
+    let four = |v: &[serde_json::Value]| std::array::from_fn(|i| v.get(i).and_then(|v| v.as_u64()).unwrap_or(if i < 2 { 0 } else { 255 }) as u8);
+    let list = |v: &serde_json::Value| v.as_array().cloned().unwrap_or_default();
+    match &index["tiles"] {
+        serde_json::Value::Array(ts) => ts.iter().map(|t| {
+            let blocks: Vec<Vec<Vec<serde_json::Value>>> = list(&t["blocks"]).iter().map(|b| list(b).iter().map(list).collect()).collect();
+            let mut boxes: Vec<Vec<[u8; 4]>> = blocks.iter().map(|b| b.iter().map(|b| four(&b[1..])).collect()).collect();
+            if let Some(b) = t["pieceBoxes"].as_array() {
+                boxes.resize(boxes.len().max(1), Vec::new());
+                boxes[0] = b.iter().map(|b| four(&list(b))).collect();
+            }
+            TileAt {
+                offset: t["offset"].as_u64().unwrap(),
+                head: t["head"].as_u64().unwrap_or(0),
+                way_names: t["wayNames"].as_u64().unwrap_or(0),
+                chunks: t["chunks"].as_array().unwrap().iter().map(|c| c.as_u64().unwrap()).collect(),
+                pieces: t["pieces"].as_array().map(|p| p.iter().map(|c| c.as_u64().unwrap()).collect()),
+                blocks: blocks.iter().map(|b| b.iter().map(|b| b[0].as_u64().unwrap()).collect()).collect(),
+                boxes,
+                zoom: t["zoom"].as_u64().unwrap_or(0) as u32,
+                bbox: std::array::from_fn(|i| num_of(&t["bbox"][i], "a tile's bbox")),
+                big: t["big"].as_u64().unwrap_or(0),
+            }
+        }).collect(),
+        serde_json::Value::Object(e) => {
+            let file = e["file"].as_str().unwrap();
+            let packed = std::fs::read(format!("{dir}/{file}")).unwrap_or_else(|e| fail(&format!("{dir}/{file}: {e}")));
+            tiles_bin(&crate::pack::unpack(&packed))
+        }
+        _ => fail(&format!("{dir}: no tiles")),
+    }
 }
 
 struct Area {
@@ -3095,24 +3231,7 @@ pub fn run(src: &str, out: &str) {
         (_, serde_json::Value::String(f)) => vec![(f.clone(), 0)],
         _ => fail(&format!("{src}: no packed tiles")),
     };
-    let tiles: Vec<TileAt> = match &index["tiles"] {
-        serde_json::Value::Array(ts) => ts.iter().map(|t| TileAt {
-            offset: t["offset"].as_u64().unwrap(),
-            head: t["head"].as_u64().unwrap_or(0),
-            way_names: t["wayNames"].as_u64().unwrap_or(0),
-            chunks: t["chunks"].as_array().unwrap().iter().map(|c| c.as_u64().unwrap()).collect(),
-            pieces: t["pieces"].as_array().map(|p| p.iter().map(|c| c.as_u64().unwrap()).collect()),
-            blocks: t["blocks"].as_array().map_or(Vec::new(), |bs| bs.iter().map(|b| b.as_array().unwrap().iter().map(|x| x[0].as_u64().unwrap()).collect()).collect()),
-            bbox: std::array::from_fn(|i| num_of(&t["bbox"][i], "a tile's bbox")),
-            big: t["big"].as_u64().unwrap_or(0),
-        }).collect(),
-        serde_json::Value::Object(e) => {
-            let file = e["file"].as_str().unwrap();
-            let packed = std::fs::read(format!("{src}/{file}")).unwrap_or_else(|e| fail(&format!("{src}/{file}: {e}")));
-            tiles_bin(&crate::pack::unpack(&packed))
-        }
-        _ => fail(&format!("{src}: no tiles")),
-    };
+    let tiles = tile_list(src, &index);
     // What packs these are (#1331): their tiles and the tiles' bytes, a reader's to match (sql-rs
     // tiles.rs packs: index.json's tiles count and pieces bytes). Not their parts: where a block
     // is counts across them.
@@ -3656,6 +3775,7 @@ pub fn run(src: &str, out: &str) {
     std::fs::write(format!("{out}/index.json"), j).unwrap_or_else(|e| fail(&format!("names: {out}/index.json: {e}")));
     // (The word index, #1331.)
     ALIAS_WORDS.lock().unwrap().clear();
+    ADDR_WORDS.lock().unwrap().clear();
     if let Some(spill) = WORDS.get() {
         eprintln!("{}", spill.finish().unwrap_or_else(|e| fail(&format!("names: {out}/words: {e}"))));
     }

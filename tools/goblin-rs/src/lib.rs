@@ -43,6 +43,7 @@ mod edit;
 pub mod cutmeta;
 pub mod edits;
 mod geometry;
+mod gobfree;
 mod handed;
 mod hashes;
 mod jsmath;
@@ -67,6 +68,7 @@ mod nodes;
 mod simplify;
 mod square;
 mod qrank;
+mod reach;
 mod themed;
 mod themes;
 mod tile;
@@ -338,6 +340,11 @@ pub fn main(args: Vec<String>) {
         names::run(&args[2], &args[3]);
         return;
     }
+    if args.len() == 3 && args[1] == "reach" {
+        dicts::of_packs(&args[2]);
+        reach::run(&args[2]);
+        return;
+    }
     if args.len() == 3 && args[1] == "cellparts" {
         dicts::of_packs(&args[2]);
         cellparts::run(&args[2]);
@@ -370,7 +377,7 @@ pub fn main(args: Vec<String>) {
         std::process::exit(2);
     }
     if args.len() != 3 {
-        eprintln!("usage: goblin-rs GOB OUTDIR  (or: goblin-rs themed SIDECAR_DIR OUTDIR, or: goblin-rs columns SIDECAR_DIR OUT [PACKS], or: goblin-rs names SIDECAR_DIR OUTDIR, or: goblin-rs kinds SIDECAR_DIR GOBLIN_DIR, or: goblin-rs crossings GOB OUT.tsv, or: goblin-rs hashes PACKS_DIR NAMES_DIR OUT, or: goblin-rs edit SIDECAR_DIR OUTDIR EDIT, or: goblin-rs churn WORK WORK..., or: goblin-rs cellparts GOBLIN_DIR, or: goblin-rs dicts SAMPLES OUT, or: goblin-rs points GOB, or: goblin-rs bench)");
+        eprintln!("usage: goblin-rs GOB OUTDIR  (or: goblin-rs themed SIDECAR_DIR OUTDIR, or: goblin-rs columns SIDECAR_DIR OUT [PACKS], or: goblin-rs names SIDECAR_DIR OUTDIR, or: goblin-rs kinds SIDECAR_DIR GOBLIN_DIR, or: goblin-rs crossings GOB OUT.tsv, or: goblin-rs hashes PACKS_DIR NAMES_DIR OUT, or: goblin-rs edit SIDECAR_DIR OUTDIR EDIT, or: goblin-rs churn WORK WORK..., or: goblin-rs cellparts GOBLIN_DIR, or: goblin-rs reach GOBLIN_DIR, or: goblin-rs dicts SAMPLES OUT, or: goblin-rs points GOB, or: goblin-rs bench)");
         std::process::exit(2);
     }
     let (gob_path, out_dir) = (&args[1], &args[2]);
@@ -383,7 +390,7 @@ pub fn main(args: Vec<String>) {
     };
     rayon::ThreadPoolBuilder::new().num_threads(jobs).build_global().unwrap();
     let t0 = Instant::now();
-    let gob = Archive::open(gob_path).unwrap_or_else(|e| panic!("{e}"));
+    let gob = gobfree::open(gob_path).unwrap_or_else(|e| panic!("{e}"));
     let tips = build_tips(&gob);
     let gob_bytes: u64 = tips.iter().map(|t| gob.tiles[t].size as u64).sum();
     println!("{} tiles, {:.1} MB of GOB", tips.len(), gob_bytes as f64 / 1e6);
@@ -548,6 +555,9 @@ pub fn main(args: Vec<String>) {
                             }
                             let i = order[n];
                             mine.push((i, build_one(tips[i])));
+                            if let Some(f) = &gob.freeing {
+                                f.built(tips[i], gob.tiles[&tips[i]]);
+                            }
                         }
                         mine
                     })
@@ -561,6 +571,9 @@ pub fn main(args: Vec<String>) {
             ctx.pre.write().unwrap().take();
             malloc::trim();
         }
+    }
+    if let Some(f) = &gob.freeing {
+        f.finish();
     }
     // index.json's list in the walk's order, as build.mjs's.
     let mut index: Vec<String> = vec![String::new(); n_tips];

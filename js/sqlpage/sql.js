@@ -8,7 +8,7 @@ import { toCSV, toGeoJSON, toSheets, shapeColumn } from "./export.js";
 import { paramsOf, strayParamsOf, valueOf, isViewport, viewportBox, viewportText, viewportOf, viewportShape, linkHashOf } from "./params.js";
 import { chartable, lineChart } from "./chart.js";
 import { layerQueries } from "./ctes.js";
-import { layerColors, rowKnobs, DEFAULT, MAP_MAX, mapCut } from "./layers.js";
+import { isBare, layerColors, rowKnobs, DEFAULT, MAP_MAX, mapCut } from "./layers.js";
 import { coarseIn, metresPerPixel } from "../map/core/coarse.js";
 import { outlinesOf } from "./outlines.js";
 import { tinyDots } from "./tiny.js";
@@ -29,10 +29,10 @@ const BUDGET = 5; // (MB: the budget input's default, sql.html)
 const LIT = "#f59e0b";
 // The benchmark's queries: one of each shape (see bench()).
 const BENCH = [
-  ["one address", `select * from addresses where number = '327' and street like 'northlake%' and within(geom, 'Waterloo, Ontario')`],
+  ["one address", `select address, lon, lat from pois where address match '327 northlake dr waterloo'`],
   ["Tim Hortons in Ontario, by kind", `select osm_summary(tags), count(*) from pois where name match 'tim hortons' and within(geom, 'Ontario') group by 1`],
-  ["every address in Waterloo", `select count(*), avg(lon), avg(lat) from addresses where within(geom, 'Waterloo, Ontario')`],
-  ["a join: 35s near Kitchener's Tim Hortons", `select count(*) from pois n, addresses a where n.name match 'tim hortons' and within(n.geom, 'Kitchener') and a.number = '35' and within(a.geom, 'Kitchener') and abs(a.lon - n.lon) < 0.01 and abs(a.lat - n.lat) < 0.01`],
+  ["every address on a street", `select count(*), avg(lon), avg(lat) from pois where address match 'king st waterloo'`],
+  ["a join: 35s near Kitchener's Tim Hortons", `select count(*) from pois n, pois a where n.name match 'tim hortons' and within(n.geom, 'Kitchener') and a.address match '35 kitchener' and abs(a.lon - n.lon) < 0.01 and abs(a.lat - n.lat) < 0.01`],
   ["the first 5 Tim Hortons", `select name, lon, lat from pois where name match 'tim hortons' limit 5`],
 ];
 
@@ -66,7 +66,7 @@ function helpButton(b, page) {
 for (const id of ["help", "guide"]) helpButton($(id));
 // The help's page for a query's error, and what to call it: the table's (its needs, its
 // columns), the budget's, the functions'; else none.
-const TABLE_NAMES = ["addresses", "crossings", "pois"];
+const TABLE_NAMES = ["crossings", "pois"];
 function helpFor(error, sql) {
   const table = new RegExp(String.raw`\bfrom\s+(${TABLE_NAMES.join("|")})\b`, "i").exec(sql)?.[1]?.toLowerCase();
   if (/^over budget/.test(error)) return ["budget", "The read budget"];
@@ -210,10 +210,12 @@ function start() {
       const fills = hits.filter((h) => h.layer.id === "rows-fill");
       return fills.length ? fills.reduce((a, b) => (span(b.geometry) < span(a.geometry) ? b : a)) : null;
     };
-    for (const id of SHAPES) {
-      map.on("mouseenter", id, () => (map.getCanvas().style.cursor = "pointer"));
-      map.on("mouseleave", id, () => (map.getCanvas().style.cursor = ""));
-    }
+    // (Not a layer's with nothing to show but itself, a circle, say: as the map under it.)
+    const under = (p) => {
+      const at = (box, layers) => map.queryRenderedFeatures(box, { layers }).filter((h) => !h.properties._bare);
+      const near = at([[p.x - 3, p.y - 3], [p.x + 3, p.y + 3]], SHAPES.slice(0, 3));
+      return pick(near.length ? near : at(p, SHAPES.slice(3)));
+    };
     // (The row under the pointer on the map: marked in the table, and scrolled to there, its
     // shape picked out; once a frame. A layer's of its own isn't in the table.)
     let over = -1, overQueued = null;
@@ -224,9 +226,8 @@ function start() {
         const q = overQueued;
         overQueued = null;
         if (!map.getLayer("rows") || !shown) return;
-        const near = q ? map.queryRenderedFeatures([[q.x - 3, q.y - 3], [q.x + 3, q.y + 3]], { layers: ["rows", "rows-dot", "rows-line"] }) : [];
-        const f = q && pick(near.length ? near : map.queryRenderedFeatures(q, { layers: ["rows-fill"] }));
-        const i = f?.properties.row ?? -1;
+        const i = (q && under(q))?.properties.row ?? -1;
+        map.getCanvas().style.cursor = i >= 0 ? "pointer" : "";
         if (i === over) return;
         over = i;
         const inTable = i >= 0 && !shown.layers.some((l) => i >= l.from && i < l.from + l.rows.length);
@@ -249,8 +250,7 @@ function start() {
           map.easeTo({ center: e.lngLat, zoom: Math.min(dense, map.getZoom() + 3) });
           return;
         }
-        const near = map.queryRenderedFeatures([[x - 3, y - 3], [x + 3, y + 3]], { layers: ["rows", "rows-dot", "rows-line"] });
-        const i = pick(near.length ? near : map.queryRenderedFeatures(e.point, { layers: ["rows-fill"] }))?.properties.row;
+        const i = under(e.point)?.properties.row;
         if (i == null || !shown) return unpick();
         drawer(i, e.lngLat);
         e.preventDefault();
@@ -572,6 +572,8 @@ function start() {
     $("run-label").textContent = "Stopping…";
     reader.postMessage({ stop: true });
   }
+  // What may surprise in the answer (the engine's notes), a line each over the rows.
+  function noted(lines) { $("notes").textContent = lines.join("\n"); $("notes").hidden = !lines.length; }
   async function run() {
     if (running) return;
     // (@place and $place: not taken, so said rather than run with them NULL.)
@@ -588,6 +590,7 @@ function start() {
     $("run").classList.add("busy");
     $("run-label").textContent = "Stop";
     status("Running…", detailLines);
+    noted([]);
     // (The last run's error, gone: it's running again. Its rows stay till the new ones.)
     $("out").querySelector(":scope > .err")?.remove();
     const mb = Number($("budget").value);
@@ -648,6 +651,7 @@ function start() {
     }
     // (A query of the map's view leaves the map where it is: the next run, the same view.)
     const keepView = paramsOf(sql).some(isViewport);
+    noted(m.notes || []);
     show(m.columns, m.rows, { keepView, coarse: m.coarse, metres: m.metres });
     await drawLayers(layerQueries(sql), { bind, keepView, budget: mb > 0 ? mb * 1048576 : Infinity });
     wholeInView();
@@ -674,6 +678,7 @@ function start() {
         const l = { layer: name, from, columns: m.columns, rows: m.rows, drawn: shapeColumn(m.columns, m.rows) };
         const { colors, legend } = coloursOf(m.columns, m.rows, { name, taken: to.taken });
         l.features = featuresOf(l, colors, room);
+        for (const f of l.features) if (isBare(l.columns, l.rows[f.properties.row - from], l.drawn)) f.properties._bare = true;
         l.legend = legend;
         to.taken.push(...legend.map((x) => x.color));
         to.layers.push(l);

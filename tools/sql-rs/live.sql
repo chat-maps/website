@@ -100,17 +100,23 @@ select name, osm from pois where name match 'public library' and within(geom, 'O
 
 select name, osm from pois where name = '東京タワー' or name = 'Σταθμός Λαρίσης' or name like 'münchen haupt%' order by osm
 
-select * from addresses where number = '10' and street = 'Downing Street' and within(geom, 'London')
+-- differs: address, new (address match)
+select osm, address from pois where address match '10 downing st' and within(geom, 'London') order by osm
 
-select number, street, city, osm, kind from addresses where number = '221B' and street like 'baker%' and within(geom, 'London')
+-- differs: address, new (address match)
+select address, osm, osm_summary(tags) from pois where address match '221b baker' and within(geom, 'London') order by osm
 
-select number, street, osm from addresses where street = 'Queen Street West' and within(geom, 'Toronto')
+-- differs: address, new (address match)
+select address, osm from pois where address match 'queen st w toronto' order by osm
 
-select kind, count(*) from addresses where within(geom, 'Guelph') group by 1
+-- differs: address, new (address match)
+select count(*) from pois where address match 'guelph'
 
-select number, street, town from addresses where number = '1600' and within(geom, 'Washington, District of Columbia')
+-- differs: address, new (address match)
+select address from pois where address match '1600 pennsylvania ave' and within(geom, 'Washington, District of Columbia')
 
-select number from addresses where number = '10' and within(geom, 'Ontario')
+-- differs: address, new (address match)
+select count(*) from pois where address match '10 ontario'
 
 select * from crossings where a like 'king%' and b like 'weber%' and within(geom, 'Waterloo, Ontario')
 

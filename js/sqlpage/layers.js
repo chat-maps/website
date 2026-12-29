@@ -48,6 +48,12 @@ export function rowKnobs(columns, rows) {
   return out;
 }
 
+// (What's drawn of a row, not told of it.)
+const LOOKS = new Set(["layer", "color", "colour", ...Object.keys(KNOBS)]);
+/** Whether a layer_… CTE's row has nothing to show in the drawer: only its shape (its column:
+ *  drawn; or lon and lat) and how it looks. */
+export const isBare = (columns, row, drawn) => columns.every((c, k) => k === drawn || row[k] == null || LOOKS.has(c) || (drawn < 0 && (c === "lon" || c === "lat")));
+
 // The map draws a result's first MAP_MAX rows; past that, the status says so (sql.js).
 // (232,502, the United States' restaurants: drawn within 5 s of the result, the page 0.3-0.4
 // GB, #1014.)

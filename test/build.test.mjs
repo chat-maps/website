@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { buildSite, ignored } from "../tools/build.mjs";
+import { buildSite, ignored, keepOld } from "../tools/build.mjs";
 
 const root = new URL("..", import.meta.url).pathname;
 
@@ -123,4 +123,46 @@ test("the SQL page loads its hashed bundle, which starts its workers' bundles (#
   const headers = code("_headers");
   for (const f of [sql, css, reads, rust, engine]) assert.ok(headers.includes(`/${f}\n  Cache-Control: public, max-age=31536000, immutable`), f);
   for (const p of ["sql", "sql.html", "js/sqlwasm/*", "js/sqlpage/*"]) assert.ok(headers.includes(`/${p}\n  Cross-Origin-Opener-Policy: same-origin\n  Cross-Origin-Embedder-Policy: require-corp`));
+});
+
+test("a deploy keeps the files of those before it, so a page of theirs still loads (#1399)", async () => {
+  const named = (v) => ["js/map/main", "js/map/gobworker"].map((f, i) => `${f}.${i ? "SAME0000" : String(v).padStart(8, "V")}.js`);
+  const has = (out, f) => existsSync(join(out, f));
+  // Each deployed over the last: `live` is the folder that's served.
+  let live = null, down = new Set(), said = [];
+  const fetchFn = async (url) => {
+    const path = new URL(url).pathname.slice(1);
+    if (down.has(path)) throw new Error("down");
+    return live && has(live, path) ? new Response(readFileSync(join(live, path))) : new Response("", { status: 404 });
+  };
+  const deploy = async (v) => {
+    const written = [...named(v), `${named(v)[0]}.map`], out = site(Object.fromEntries(written.map((f) => [f, `${v}`])));
+    await keepOld({ out, written, from: "https://site", fetchFn, wait: 0, say: (s) => said.push(s) });
+    return (live = out);
+  };
+  for (let v = 1; v <= 12; v++) await deploy(v);
+  // The last ten's; no older, nor their source maps; this one's own not written over.
+  for (let v = 3; v <= 12; v++) assert.ok(has(live, named(v)[0]), `${v}`);
+  assert.ok(!has(live, named(2)[0]) && !has(live, `${named(11)[0]}.map`) && has(live, `${named(12)[0]}.map`));
+  assert.equal(readFileSync(join(live, named(11)[0]), "utf8"), "11");
+  assert.equal(readFileSync(join(live, named(12)[1]), "utf8"), "12");
+  // Deployed again with the same files: none's pushed out.
+  await deploy(12);
+  assert.ok(has(live, named(3)[0]));
+  assert.deepEqual(said, []);
+  // One that can't be had is left out, and said; without the list, all are. It's built all the same.
+  down = new Set([named(5)[0]]);
+  await deploy(13);
+  assert.ok(!has(live, named(5)[0]) && has(live, named(6)[0]) && has(live, named(13)[0]));
+  assert.match(said.join(), /VVVVVVV5\.js, of an earlier deploy, is left out: down$/);
+  down = new Set(["deploys.json"]);
+  await deploy(14);
+  assert.ok(has(live, named(14)[0]) && !has(live, named(13)[0]));
+  assert.match(said.at(-1), /the last deploys' files are left out: down/);
+  // A list with a path that isn't a hashed file's: not asked for.
+  live = site({ "deploys.json": JSON.stringify([["../../x.ABCDEFGH.js", "js/../../x.ABCDEFGH.js", "map.html"]]) });
+  down = new Set();
+  said = [];
+  await deploy(15);
+  assert.deepEqual(said, []);
 });
