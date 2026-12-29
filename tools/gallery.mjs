@@ -21,11 +21,11 @@ import { linkHashOf } from "../js/sqlpage/params.js";
 
 export const EXAMPLES = [
   "median income in Montreal",
-  "bus routes in Lexington, KY",
+  "airports in Europe",
   "ski lifts and runs in Whistler, BC",
 ];
 
-const TUBE = `select name, shape, tags ->> 'colour' as color
+const TUBE = `select name, shape, tags, tags ->> 'colour' as color
 from pois
 where tags ->> 'route' = 'subway'
   and within(geom, 'London, England')`;
@@ -46,7 +46,7 @@ from n order by cafes desc`;
 const GRID = PAGE.find((e) => e.label.startsWith("Kitchener in a grid: which spots")).sql.replace("'Kitchener'", "'Vancouver, British Columbia'");
 
 export const SQL_EXAMPLES = [
-  { text: "the London Underground, in its own colours", sql: TUBE },
+  { text: "the London Underground", sql: TUBE },
   { text: "cafés in each Paris arrondissement", sql: PARIS },
   { text: "which spots in Vancouver have a supermarket, pharmacy and school within 800 m", sql: GRID, budget: 20 },
 ];
