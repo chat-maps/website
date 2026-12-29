@@ -526,7 +526,7 @@ from pois where tags ->> 'highway' = 'bus_stop' and within(geom, 'Kitchener')`,
   },
   {
     label: "the London Underground",
-    caption: "Each line in its own `colour`, as OSM has it. Click one for its tags.",
+    caption: "Each line drawn with its `colour`. Click one to see all its tags.",
     shows: "map",
     sql: `select name, shape, tags, tags ->> 'colour' as color
 from pois
@@ -535,7 +535,7 @@ where tags ->> 'route' = 'subway'
   },
   {
     label: "cafés in each Paris arrondissement",
-    caption: "A choropleth: a `case` picks each area's `color`, and `label` writes its count on it.",
+    caption: "A choropleth, using OSM's boundary data.",
     shows: "map",
     sql: `with n as (
   select n.osm, n.name, count(p.osm) as cafes, n.shape
@@ -568,7 +568,7 @@ from n order by name`,
   },
   {
     label: "what drains into the Grand River",
-    caption: "OSM draws a stream the way it flows, so one whose last point is on another drains into it. `with recursive` follows them upstream from the Grand.",
+    caption: "OSM's topology tracks the way a stream flows. `with recursive` finds all the streams upstream from the Grand.",
     shows: "map",
     sql: `with recursive
   -- The rivers and streams around the Grand. OSM draws each the way it flows.

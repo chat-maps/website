@@ -27,13 +27,11 @@ export const EXAMPLES = [
 
 // The SQL page's own examples.
 const sqlOf = (label) => PAGE.find((e) => e.label === label).sql;
-// (Its grid, in another city.)
-const GRID = PAGE.find((e) => e.label.startsWith("Kitchener in a grid: which spots")).sql.replace("'Kitchener'", "'Vancouver, British Columbia'");
 
 export const SQL_EXAMPLES = [
   { text: "the London Underground", sql: sqlOf("the London Underground") },
   { text: "cafés in each Paris arrondissement", sql: sqlOf("cafés in each Paris arrondissement") },
-  { text: "which spots in Vancouver have a supermarket, pharmacy and school within 800 m", sql: GRID, budget: 20 },
+  { text: "what drains into the Grand River", sql: sqlOf("what drains into the Grand River") },
 ];
 
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
