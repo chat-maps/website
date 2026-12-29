@@ -69,6 +69,7 @@ mod names;
 mod nearest;
 pub mod outline;
 pub mod places;
+pub mod reach;
 mod scan;
 pub mod shapes;
 mod table;

@@ -25,6 +25,8 @@ fn main() {
     let done = match args.next().as_deref() {
         Some("cut") => cut::command(args),
         Some("sql") => furfle_sql::cli::run("furfle sql", args),
+        // (A trial, #1391.)
+        Some("reach") => args.next().ok_or("furfle reach FOLDER".to_string()).and_then(|d| furfle_sql::reach::make::run(&d)),
         Some("update") => update::command(args),
         // (A step of a cut: goblin-rs, in a process of its own, as its settings are its environment.)
         Some(cut::STEP) => {
