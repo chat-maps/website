@@ -435,11 +435,24 @@ impl Engine {
         // only their chunks of those.)
         const PIECES: usize = 16;
         let tiles = if whole { None } else { d.tiles_bytes(&Area { bbox: Area::round(b), outline: o.clone(), ring: false, bare: false }, PIECES)? };
-        let Some(blocks) = self.words()?.matched(q, tiles.as_deref())? else { return Err("name match: no words in it".into()) };
-        // (Not with a limit: the words' first blocks may meet it.)
-        if limit.is_none() {
-            if let Some(rows) = by_tags(d.read_cost(&blocks.iter().map(|b| (b[0], b[1])).collect::<Vec<_>>()))? {
+        let words = self.words()?;
+        let Some(nums) = words.matched_numbers(q, tiles.as_deref())? else { return Err("name match: no words in it".into()) };
+        // (By the tags, if that's less: first as the words' read is priced without its pages of
+        // blocks, which may be much of it; then, if that's less than the tags' and it isn't,
+        // as their blocks say. Not with a limit: the words' first blocks may meet it.)
+        let priced = limit.is_none().then(|| words.priced(&nums, crate::tiles::REQUEST)).flatten();
+        if let Some(most) = priced {
+            if let Some(rows) = by_tags(most)? {
                 return Ok(rows);
+            }
+        }
+        let blocks = words.blocks_for(&nums)?;
+        if limit.is_none() {
+            let cost = d.read_cost(&blocks.iter().map(|b| (b[0], b[1])).collect::<Vec<_>>());
+            if priced.is_none_or(|p| cost > p) {
+                if let Some(rows) = by_tags(cost)? {
+                    return Ok(rows);
+                }
             }
         }
         let named = |v: &str| ws.address || ws.fits(v);
