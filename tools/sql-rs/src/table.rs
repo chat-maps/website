@@ -603,8 +603,8 @@ impl Engine {
         let role = |i: u32| { let mut h = rustc_hash::FxHasher::default(); r.tile.strings[i as usize].hash(&mut h); h.finish() };
         let whose = (rec.t, rec.id, col == MEMBERS);
         match col {
-            MEMBERS => lists.gives(whose, rec.links.members.iter().map(|&(t, id, i)| (id, (t, role(i))))),
-            _ => lists.gives(whose, rec.links.parents.iter().map(|&id| (id, (2, 0)))),
+            MEMBERS => lists.gives(whose, rec.links().members.iter().map(|&(t, id, i)| (id, (t, role(i))))),
+            _ => lists.gives(whose, rec.links().parents.iter().map(|&id| (id, (2, 0)))),
         }
     }
     /// A feature by its OSM id. None: there's none, or it's no id.
@@ -892,7 +892,7 @@ impl Engine {
         let left = huge.is_some_and(|h| h.is_empty());
         if let Some(h) = huge.filter(|_| !left) {
             // (By its box; or by the runs of it near there.)
-            match rec.b.map_or(Square::Some, |b| place.told(&b)) {
+            match rec.b().map_or(Square::Some, |b| place.told(&b)) {
                 Square::All => return Ok(true),
                 Square::None => return Ok(false),
                 Square::Some => {}
@@ -902,7 +902,7 @@ impl Engine {
             }
         }
         let read = self.apart(rec, huge, usize::MAX)?;
-        Ok(match read.as_ref().or(rec.g.as_ref()).or(rec.o.as_ref()).filter(|_| !left) {
+        Ok(match read.as_ref().or(rec.g.as_ref()).or(rec.o.as_deref()).filter(|_| !left) {
             Some(g) => any_of(g).is_some_and(|g| place.meets(&g)),
             None if rec.t == 0 => place.meets(&Any::Point(at)),
             None => place.has(at),
@@ -952,7 +952,7 @@ impl Engine {
             (None, Some(p)) if rec.t == 0 => lines.push(std::slice::from_ref(p)),
             _ => return Ok(None),
         }
-        let Some(marks) = &rec.links.nodes else { return Ok(None) };
+        let Some(marks) = &rec.links().nodes else { return Ok(None) };
         let (mut out, mut seen) = (Vec::new(), rustc_hash::FxHashSet::default());
         for (part, mask, nums) in marks {
             let l = lines[*part as usize];
@@ -1040,7 +1040,7 @@ impl Engine {
     pub fn area_told(&self, r: &Row) -> Option<Option<f64>> {
         let rec = r.rec();
         let Some(h) = &r.huge else {
-            let own = rec.g.as_ref().or(rec.o.as_ref()).and_then(any_of).map(|g| g.area());
+            let own = rec.g.as_ref().or(rec.o.as_deref()).and_then(any_of).map(|g| g.area());
             return Some(own.or((rec.t == 0).then_some(0.0)));
         };
         if let Some(v) = r.tile.get(rec, "@size").and_then(|v| v.parse().ok()) {
@@ -1063,7 +1063,7 @@ impl Engine {
     pub fn length_told(&self, r: &Row) -> Option<Option<f64>> {
         let rec = r.rec();
         let Some(h) = &r.huge else {
-            let own = rec.g.as_ref().or(rec.o.as_ref()).and_then(any_of).map(|g| g.length());
+            let own = rec.g.as_ref().or(rec.o.as_deref()).and_then(any_of).map(|g| g.length());
             return Some(own.or((rec.t == 0).then_some(0.0)));
         };
         if let Some(v) = r.tile.get(rec, "@length").and_then(|v| v.parse().ok()) {
@@ -1105,7 +1105,7 @@ impl Shape<'_> {
     pub fn geom(&self) -> &Geom {
         match self {
             Shape::Row(r, false, _) => r.rec().g.as_ref().unwrap(),
-            Shape::Row(r, true, _) => r.rec().o.as_ref().unwrap(),
+            Shape::Row(r, true, _) => r.rec().o.as_deref().unwrap(),
             Shape::Read(g) => g,
         }
     }
@@ -1187,7 +1187,7 @@ fn string(out: &mut String, s: &str) {
 pub fn tags_json(r: &Row) -> String {
     let s = &r.tile.strings;
     let index = |k: &str| (k == "0" || !k.starts_with('0')).then(|| k.parse::<u32>().ok().filter(|n| *n < u32::MAX && k.as_bytes()[0] != b'+')).flatten();
-    let mut tags: Vec<_> = r.rec().tags.iter().map(|(k, v)| (s[*k as usize].as_str(), v)).filter(|(k, _)| !k.starts_with('@')).collect();
+    let mut tags: Vec<_> = r.tile.tags(r.rec()).map(|(k, v)| (&s[k as usize], v)).filter(|(k, _)| !k.starts_with('@')).collect();
     if tags.iter().any(|(k, _)| index(k).is_some()) {
         tags.sort_by_key(|(k, _)| index(k).map_or(u64::MAX, u64::from));
     }
@@ -1199,7 +1199,7 @@ pub fn tags_json(r: &Row) -> String {
         string(&mut out, k);
         out.push(':');
         match v {
-            tiledec::Val::S(v) => string(&mut out, &s[*v as usize]),
+            tiledec::Val::S(v) => string(&mut out, &s[v as usize]),
             tiledec::Val::N(n) => string(&mut out, &n.to_string()),
         }
     }
@@ -1209,7 +1209,7 @@ pub fn tags_json(r: &Row) -> String {
 
 fn links_json(r: &Row, col: c_int) -> String {
     let (rec, mut out) = (r.rec(), String::new());
-    let Links { members, parents, .. } = &rec.links;
+    let Links { members, parents, .. } = rec.links();
     match col {
         MEMBERS => list(&mut out, members, |o, (t, id, role)| {
             o.push_str(&format!("{{\"osm\":\"{}{id}\",\"role\":", LETTER[*t as usize % 3]));

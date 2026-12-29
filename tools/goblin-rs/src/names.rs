@@ -142,7 +142,7 @@ const TIER_SAME_NAME: usize = 3;
 fn kind_of(tile: &Tile, r: &Rec) -> String {
     // (Its first of the keys, by their order: its tags' looked up, not each key looked for.)
     static AT: LazyLock<FxHashMap<&str, usize>> = LazyLock::new(|| crate::kinds::KIND_KEYS.iter().chain(&["route_master"]).enumerate().map(|(i, k)| (*k, i)).collect());
-    r.tags.iter().filter_map(|(k, _)| { let k = tile.strings[*k as usize].as_str(); AT.get(k).map(|&i| (i, k)) }).min().and_then(|(_, k)| tile.get(r, k).map(|v| format!("{k}={}", clean(&v)))).unwrap_or_default()
+    tile.tags(r).filter_map(|(k, _)| { let k = &tile.strings[k as usize]; AT.get(k).map(|&i| (i, k)) }).min().and_then(|(_, k)| tile.get(r, k).map(|v| format!("{k}={}", clean(&v)))).unwrap_or_default()
 }
 const NAMES: [&str; 7] = ["name", "alt_name", "loc_name", "short_name", "official_name", "old_name", "brand"];
 /// An airport's codes (#1325): each a name of it too, its tag after NAMES' (names.js
@@ -797,9 +797,9 @@ struct Rows {
     qranks: Vec<(u32, u32, u8)>,
 }
 
-fn keep_rec(strings: &[String], tags: &[(u32, tiledec::Val)]) -> bool {
+fn keep_rec(strings: &tiledec::Strings, tags: &[(u32, tiledec::Val)]) -> bool {
     tags.iter().any(|(k, _)| {
-        let k = strings[*k as usize].as_str();
+        let k = &strings[*k as usize];
         NAMES.contains(&k) || CODES.contains(&k) || k == "addr:housenumber"
     })
 }
@@ -872,8 +872,8 @@ fn rows_of(chunks: &[Tile], at: &[String]) -> Rows {
         let mut seen: FxHashSet<String> = FxHashSet::default();
         for (tile, r) in chunks.iter().flat_map(|t| t.recs.iter().map(move |r| (t, r))) {
             // (None of ASCII alone has any.)
-            let is_name = |k: u32| NAMES.contains(&tile.strings[k as usize].as_str());
-            if !r.tags.iter().any(|(k, v)| matches!(v, tiledec::Val::S(i) if !tile.strings[*i as usize].is_ascii()) && is_name(*k)) {
+            let is_name = |k: u32| NAMES.contains(&&tile.strings[k as usize]);
+            if !tile.tags(r).any(|(k, v)| matches!(v, tiledec::Val::S(i) if !tile.strings[i as usize].is_ascii()) && is_name(k)) {
                 continue;
             }
             for v in values_of(&|k: &str| tile.get(r, k)).0 {
@@ -905,7 +905,7 @@ fn rows_of(chunks: &[Tile], at: &[String]) -> Rows {
         let truthy = |k: &str| get(k).filter(|v| !v.is_empty());
         // placeOf: its own point, else its shape's label point (#582: inside an area, on a
         // line, as the build's; once its box's middle, outside an L or a ring).
-        let g = r.g.as_ref().or(r.o.as_ref());
+        let g = r.g.as_ref().or(r.o.as_deref());
         let p = match g {
             None => match r.p {
                 Some(p) => p,
@@ -2327,7 +2327,7 @@ fn towns_of(chunks: &[Tile], seen: &std::sync::Mutex<FxHashSet<(String, [u64; 4]
     let mut admins = Vec::new();
     for (tile, r) in chunks.iter().flat_map(|t| t.recs.iter().map(move |r| (t, r))) {
         if tile.get(r, "boundary").as_deref() == Some("administrative") && an_area(tile.get(r, "type").as_deref()) {
-            let geom = r.o.as_ref().filter(|g| g.is_polygon()).or(r.g.as_ref().filter(|g| g.is_polygon()));
+            let geom = r.o.as_deref().filter(|g| g.is_polygon()).or(r.g.as_ref().filter(|g| g.is_polygon()));
             let refs: Vec<&Vec<Pt>> = match geom {
                 Some(Geom::Lines(_, rs)) => rs.iter().collect(),
                 Some(Geom::Polygons(ps)) => ps.iter().flatten().collect(),
@@ -3249,7 +3249,7 @@ pub fn run(src: &str, out: &str) {
     // (want: whether a chunk's worth decoding, from its bytes.)
     // (With each, where its block is (#1331): its start in the pack, its length, and its place
     // among its tile's blocks as the edits table counts them, sql-rs tiles.rs src_of.)
-    let decode_at = |k: usize, want: &dyn Fn(&[u8]) -> bool, keep: &dyn Fn(&[String], &[(u32, tiledec::Val)]) -> bool| -> Vec<(Tile, String)> {
+    let decode_at = |k: usize, want: &dyn Fn(&[u8]) -> bool, keep: &dyn Fn(&tiledec::Strings, &[(u32, tiledec::Val)]) -> bool| -> Vec<(Tile, String)> {
         let t = &tiles[k];
         let mut at = t.offset + t.head + t.way_names;
         let (mut out, mut nth) = (Vec::new(), 0u64);
@@ -3273,7 +3273,7 @@ pub fn run(src: &str, out: &str) {
         }
         out
     };
-    let decode_tile = |k: usize, want: &dyn Fn(&[u8]) -> bool, keep: &dyn Fn(&[String], &[(u32, tiledec::Val)]) -> bool| -> Vec<Tile> {
+    let decode_tile = |k: usize, want: &dyn Fn(&[u8]) -> bool, keep: &dyn Fn(&tiledec::Strings, &[(u32, tiledec::Val)]) -> bool| -> Vec<Tile> {
         decode_at(k, want, keep).into_iter().map(|t| t.0).collect()
     };
 
@@ -3299,15 +3299,15 @@ pub fn run(src: &str, out: &str) {
     // GOB's: each one's name and line. (One whose shape is apart, huge, by its tile's head.)
     let streets = || -> Vec<(String, Vec<Pt>)> {
         // (A name of digits alone is a number there: 11.)
-        let of_key = |s: &[String], tags: &[(u32, tiledec::Val)], key: &str| tags.iter().find(|(k, _)| s[*k as usize] == key).map(|(_, v)| match v { tiledec::Val::S(i) => s[*i as usize].clone(), tiledec::Val::N(n) => n.to_string() });
-        let street = |s: &[String], tags: &[(u32, tiledec::Val)]| of_key(s, tags, "highway").is_some_and(|h| crate::crossings::ROADS.contains(&h.as_str())) && of_key(s, tags, "name").is_some_and(|n| !n.is_empty());
+        let of_key = |s: &tiledec::Strings, tags: &[(u32, tiledec::Val)], key: &str| tags.iter().find(|(k, _)| s[*k as usize] == *key).map(|(_, v)| match v { tiledec::Val::S(i) => s[*i as usize].to_string(), tiledec::Val::N(n) => n.to_string() });
+        let street = |s: &tiledec::Strings, tags: &[(u32, tiledec::Val)]| of_key(s, tags, "highway").is_some_and(|h| crate::crossings::ROADS.contains(&h.as_str())) && of_key(s, tags, "name").is_some_and(|n| !n.is_empty());
         let has = |raw: &[u8]| raw.windows(7).any(|w| w == b"highway");
         let line = |g: Option<Geom>| match g { Some(Geom::Line(tiledec::LINESTRING, l)) => Some(l), _ => None };
         (0..tiles.len()).filter(|&k| wanted_tile(k)).collect::<Vec<_>>().into_par_iter().flat_map_iter(|k| {
             let (mut out, mut apart) = (Vec::new(), FxHashMap::default());
-            for Tile { strings, recs } in decode_tile(k, &has, &street) {
-                for r in recs.into_iter().filter(|r| r.t == 1) {
-                    let name = of_key(&strings, &r.tags, "name").unwrap();
+            for mut tile in decode_tile(k, &has, &street) {
+                for r in std::mem::take(&mut tile.recs).into_iter().filter(|r| r.t == 1) {
+                    let name = tile.get(&r, "name").unwrap().into_owned();
                     if r.g.is_none() {
                         apart.insert(r.id as u64, name);
                     } else if let Some(l) = line(r.g) {
@@ -3460,7 +3460,7 @@ pub fn run(src: &str, out: &str) {
                     has[0] && has[1] || has[2] && has[3]
                 })
             };
-            let keep = |strings: &[String], tags: &[(u32, tiledec::Val)]| tags.iter().any(|(k, _)| matches!(strings[*k as usize].as_str(), "place" | "boundary")) && keep_rec(strings, tags);
+            let keep = |strings: &tiledec::Strings, tags: &[(u32, tiledec::Val)]| tags.iter().any(|(k, _)| matches!(&strings[*k as usize], "place" | "boundary")) && keep_rec(strings, tags);
             let (a, b, mut c) = towns_of(&decode_tile(k, &want, &keep), &seen);
             c.extend(huge_admins(k));
             (a, b, c)
