@@ -2,6 +2,7 @@
 //! A read of more of a region's cut than is held at once: its tiles some at a time, each batch
 //! dropped before the next. A row is its id alone till the query asks for a column that takes
 //! more: then its tags, or its shape too, are made, and the batches after come with them.
+use std::hash::BuildHasher;
 use crate::table::Engine;
 use crate::outline::Square;
 use crate::tiledec::{self, Id};
@@ -38,13 +39,26 @@ pub struct Scan {
 }
 /// Values of some tags (None: not the tag), and how many rows have them.
 pub type Group = (Vec<Option<String>>, u64);
-/// Counts of parts of the rows, as one's of them all.
+/// Counts of parts of the rows, as one's of them all. (In shards, by their values' hashes: of a
+/// million values, joining each thread's into one took longer than the counting.)
 pub fn grouped(each: impl ParallelIterator<Item = Vec<Group>>) -> Vec<Group> {
-    let and = |mut m: FxHashMap<Vec<Option<String>>, u64>, l: Vec<Group>| { l.into_iter().for_each(|(k, n)| *m.entry(k).or_default() += n); m };
-    each.fold(FxHashMap::default, and).reduce(FxHashMap::default, |a, b| {
-        let (a, b) = if a.len() < b.len() { (b, a) } else { (a, b) };
-        b.into_iter().fold(a, |mut m, (k, n)| { *m.entry(k).or_default() += n; m })
-    }).into_iter().collect()
+    const SHARDS: usize = 32;
+    type Counts = FxHashMap<Vec<Option<String>>, u64>;
+    // (Bits of it that a map doesn't place its own by: not the lowest, nor the top seven.)
+    let shard = |k: &Vec<Option<String>>| (rustc_hash::FxBuildHasher.hash_one(k) >> 50) as usize & (SHARDS - 1);
+    let mine: Vec<Vec<Counts>> = each.fold(Vec::new, |mut m: Vec<Counts>, l| {
+        m.resize_with(SHARDS, Counts::default);
+        l.into_iter().for_each(|(k, n)| *m[shard(&k)].entry(k).or_default() += n);
+        m
+    }).filter(|m| !m.is_empty()).collect();
+    let mut shards: Vec<Vec<Counts>> = (0..SHARDS).map(|_| Vec::with_capacity(mine.len())).collect();
+    mine.into_iter().for_each(|m| shards.iter_mut().zip(m).for_each(|(s, c)| s.push(c)));
+    shards.into_par_iter().map(|s| {
+        let most = s.iter().map(Counts::len).max().unwrap_or(0);
+        let mut all = Counts::with_capacity_and_hasher(most, Default::default());
+        s.into_iter().flatten().for_each(|(k, n)| *all.entry(k).or_default() += n);
+        all.into_iter().collect::<Vec<_>>()
+    }).collect::<Vec<_>>().into_iter().flatten().collect()
 }
 struct Reader {
     tags: Vec<Tag>,
