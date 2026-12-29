@@ -1577,7 +1577,7 @@ impl crate::vtab::Table for Pois {
                     return Ok(None);
                 }
                 let (bb, o) = e.within(b.0, place.as_deref())?;
-                let area = Area { bbox: Area::round(bb), outline: o.clone(), ring: false };
+                let area = Area { bbox: Area::round(bb), outline: o.clone(), ring: false, bare: false };
                 let lists: Vec<&[Tag]> = each.iter().map(|(t, _)| &t[..]).collect();
                 let found = e.data()?.by_kind_up_to(&lists, &area, &bb, &None, most)?;
                 if found.iter().any(Option::is_none) {
