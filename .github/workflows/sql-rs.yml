@@ -116,7 +116,7 @@ jobs:
           # reads only that: it answers without this one's, hashed folded.)
           if grep -q 'for n in \[VERSION, 1,' out/before/tools/goblin-rs/src/tagindex.rs; then
             rm out/cut-before/index.json
-            jq 'del(.tags)' out/cut/index.json > out/cut-before/index.json
+            jq 'del(.kinds.tags)' out/cut/index.json > out/cut-before/index.json
           fi
       - name: The same answers as the one before, on the cut and live (by id); and as WASM (the SQL page's), on the cut
         run: |
