@@ -459,7 +459,7 @@ const PICKED_MANY: usize = 60;
 /// Tiles held at once, of a region's cut: more are gone through some at a time.
 const SCAN_MOST: usize = 8;
 /// A request, as bytes read; and what's this near is read as one (js/goblin/index.js REQUEST, GAP).
-const REQUEST: u64 = 32_768;
+pub const REQUEST: u64 = 32_768;
 /// (The copy's root, as it's stored. The page reads it as it opens.)
 const ROOT_BYTES: u64 = 47_000;
 /// A join's boxes: rows held of a box this wide or more round them, in degrees, and not of one wider.

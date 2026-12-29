@@ -18,6 +18,9 @@ struct Index {
     format: String,
     dict: Vec<(String, u64, usize, u64)>,
     blocks: Vec<(u64, u64, usize, u64)>,
+    /// How many features.
+    #[serde(default)]
+    docs: u64,
     /// words.check.bin's pages: each its first feature's number, where it is, its length (none:
     /// an index without it).
     #[serde(default)]
@@ -441,14 +444,54 @@ impl Words {
     /// The blocks of the features with every word of `q`, in the packs' order: of those in
     /// these ranges of the packs' bytes (each a tile's, sorted), if said. None: no word in it.
     pub fn matched(&self, q: &str, tiles: Option<&[(u64, u64)]>) -> Res<Option<Vec<[u64; 3]>>> {
+        self.matched_numbers(q, tiles)?.map(|nums| self.blocks_of(&nums)).transpose()
+    }
+    /// The numbers of the features that may be its, of these tiles' (None: no words in it).
+    pub fn matched_numbers(&self, q: &str, tiles: Option<&[(u64, u64)]>) -> Res<Option<Vec<u32>>> {
         let q = Query::of(q);
         if q.is_empty() {
             return Ok(None);
         }
         // (The lists' values are twice the features' numbers, and maybe 1: so too the ranges.)
         let ranges = tiles.map(|t| self.ranges_of(t)).transpose()?.map(|r| r.into_iter().map(|(a, b)| (a * 2, b * 2)).collect::<Vec<_>>());
-        let nums: Vec<u32> = self.numbers(&q, ranges.as_deref())?.0.into_iter().map(|v| v >> 1).collect();
-        Ok(Some(self.blocks_of(&nums)?))
+        Ok(Some(self.numbers(&q, ranges.as_deref())?.0.into_iter().map(|v| v >> 1).collect()))
+    }
+    /// Their blocks.
+    pub fn blocks_for(&self, nums: &[u32]) -> Res<Vec<[u64; 3]>> {
+        self.blocks_of(nums)
+    }
+    /// About what reading these features' blocks takes, as tiles.rs's cost() says it (their bytes,
+    /// and each request's), from words.json alone, not the pages of blocks that say it (#1404:
+    /// those can be most of a tag's read). The pages it'd read, and of each, a block a run of
+    /// numbers closer than its blocks' features are on average (a block's features are side by
+    /// side), at its blocks' average bytes. None: a page that can't be said (an index of one).
+    pub fn priced(&self, nums: &[u32], request: u64) -> Option<u64> {
+        const PAGE_BLOCKS: u64 = 4096;
+        let p = &self.ix.blocks;
+        // (A page's features and bytes, of its PAGE_BLOCKS blocks: the last, as the one before.)
+        let of = |k: usize| -> Option<(f64, f64)> {
+            let k = if k + 1 < p.len() { k } else { k.checked_sub(1)? };
+            let (n, b) = (p[k + 1].0 - p[k].0, p[k + 1].3.checked_sub(p[k].3)?);
+            Some((n as f64 / PAGE_BLOCKS as f64, b as f64 / PAGE_BLOCKS as f64))
+        };
+        let (mut cost, mut page, mut last) = (0f64, usize::MAX, None::<(u32, f64)>);
+        for &d in nums {
+            let k = p.partition_point(|x| x.0 <= d as u64).checked_sub(1)?;
+            let (each, bytes) = of(k)?;
+            if k != page {
+                (page, last) = (k, None);
+                cost += (p[k].2 as u64 + request) as f64;
+            }
+            // (Where in the page's bytes it is, about.)
+            let at = (d as u64 - p[k].0) as f64 / each.max(1.0) * bytes;
+            match last {
+                Some((prev, _)) if ((d - prev) as f64) < each => continue,
+                Some((_, end)) if at - end <= request as f64 => cost += (at - end).max(0.0) + bytes,
+                _ => cost += bytes + request as f64,
+            }
+            last = Some((d, at + bytes));
+        }
+        Some(cost as u64)
     }
     /// The blocks of these features (their numbers, ascending), each once.
     fn blocks_of(&self, nums: &[u32]) -> Res<Vec<[u64; 3]>> {
