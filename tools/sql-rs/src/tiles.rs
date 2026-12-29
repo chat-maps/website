@@ -706,7 +706,9 @@ impl Data {
         let b = &area.bbox;
         let mut out = vec![None; each.len()];
         let wide = (b[2] - b[0]).max(b[3] - b[1]);
-        if wide > HOLD_MOST / 2.0 {
+        // (Nor all there is, a small region's cut: its rows are those of its tiles, wherever
+        // they are, not those of a box round it.)
+        if wide > HOLD_MOST / 2.0 || self.anywhere(area) {
             return Ok(out);
         }
         let of = |rows: &[Row]| Some(rows.iter().filter(|r| r.in_box(b, points)).cloned().collect());
