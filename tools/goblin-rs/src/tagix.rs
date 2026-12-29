@@ -44,7 +44,10 @@
 //!   its list: n * 4 + 1 and its blocks' gaps, or (more than LONG) its runs' table's place in
 //!   the long lists * 4 + 2 and its length; + 0 (a long one's, always) instead of + 1 if its
 //!   records aren't its blocks' count, then them. (Most of a key like name's values: a record,
-//!   in a block. 3% smaller in Ontario.)
+//!   in a block. 3% smaller in Ontario.) A hashed key's: n * 8, and + 4 if it says its
+//!   values' spellings (Tim Hortons, TIM HORTONS): how many, and those it keeps (a value in at
+//!   least spelt blocks), how many, and each (str); before its records. (A reader that finds each
+//!   spelling of a folded value elsewhere then knows it has them all.)
 //!   long list: its runs' table, then its runs: each RUN blocks, packed apart, so a part of
 //!   the map reads only its runs. Its table: runs, each its first block's gap from the one
 //!   before's first, and its length.
@@ -70,8 +73,11 @@ pub struct Sizes {
     /// A key page, before packing, at about this many bytes.
     pub key_page: usize,
     pub block_page: usize,
+    /// A hashed key's value in at least this many blocks has its spellings kept: those a
+    /// folded lookup's blocks are many of, and would be found together by the by-kind copy.
+    pub spelt: usize,
 }
-pub const SIZES: Sizes = Sizes { stored_max: 1000, chunk: 16 * 1024, long: 4096, run: 1024, key_page: 16 * 1024, block_page: BLOCK_PAGE };
+pub const SIZES: Sizes = Sizes { stored_max: 1000, chunk: 16 * 1024, long: 4096, run: 1024, key_page: 16 * 1024, block_page: BLOCK_PAGE, spelt: 32 };
 
 /// A value as it's looked up: its case folded (lowercase), its spaces trimmed, a run of them one.
 pub fn fold(v: &str) -> String {
@@ -200,7 +206,8 @@ mod write {
     /// for each.
     enum Acc {
         Stored(FxHashMap<String, Vec<(u32, u32)>>),
-        Hashed(Vec<(u32, u64, u32, u32)>),
+        /// (And the spellings kept, by their own hash: empty till they're read again.)
+        Hashed(Vec<(u32, u64, u32, u32)>, FxHashMap<u64, String>),
     }
     impl Acc {
         fn add(&mut self, block: u32, value: &str, records: u32, stored_max: usize) {
@@ -219,10 +226,10 @@ mod write {
                             let (f, o) = (folded(&v), own(&v));
                             l.into_iter().map(move |(b, n)| (f, o, b, n))
                         }).collect();
-                        *self = Acc::Hashed(p);
+                        *self = Acc::Hashed(p, FxHashMap::default());
                     }
                 }
-                Acc::Hashed(p) => {
+                Acc::Hashed(p, _) => {
                     let o = own(value);
                     match p.last_mut() {
                         Some(x) if x.1 == o && x.2 == block => x.3 += records,
@@ -256,6 +263,34 @@ mod write {
                 None => self.keys.entry(key.to_string()).or_insert_with(|| Acc::Stored(FxHashMap::default())),
             };
             acc.add(block, value, records, self.sizes.stored_max);
+        }
+        /// Its hashed keys' values in at least `spelt` blocks, to keep their spellings of, as
+        /// they're added again (spell): whether any.
+        pub fn to_spell(&mut self) -> bool {
+            let most = self.sizes.spelt;
+            let mut any = false;
+            for acc in self.keys.values_mut() {
+                let Acc::Hashed(p, spelt) = acc else { continue };
+                // (Each value's blocks: added in order.)
+                let mut n: FxHashMap<u64, (u32, usize)> = FxHashMap::default();
+                for x in p.iter() {
+                    let e = n.entry(x.1).or_insert((u32::MAX, 0));
+                    if e.0 != x.2 {
+                        *e = (x.2, e.1 + 1);
+                    }
+                }
+                spelt.extend(n.into_iter().filter(|x| x.1 .1 >= most).map(|x| (x.0, String::new())));
+                any |= !spelt.is_empty();
+            }
+            any
+        }
+        /// A value of a key's, again: its spelling kept, if it's to be.
+        pub fn spell(&mut self, key: &str, value: &str) {
+            if let Some(Acc::Hashed(_, spelt)) = self.keys.get_mut(key) {
+                if let Some(t) = spelt.get_mut(&own(value)).filter(|t| t.is_empty()) {
+                    *t = value.to_string();
+                }
+            }
         }
         /// Its keys' sections, each key's on its own core.
         fn sections(&mut self) -> Vec<Section> {
@@ -305,19 +340,20 @@ mod write {
         all
     }
 
-    /// A value's (or a hash's) entry: what orders it, its own text (stored), records, blocks.
-    type Ent = (Vec<u8>, Option<String>, u64, Vec<u32>);
+    /// A value's (or a hash's) entry: what orders it, its own text (stored), records, blocks,
+    /// and (hashed) its values' spellings: how many, and those kept.
+    type Ent = (Vec<u8>, Option<String>, u64, Vec<u32>, u64, Vec<String>);
 
     fn section(name: String, acc: Acc, sizes: Sizes) -> Section {
         let (stored, n, bits, entries, all): (bool, usize, u32, Vec<Ent>, Vec<u32>) = match acc {
             Acc::Stored(values) => {
                 let n = values.len();
                 let all = sorted(values.values().flat_map(|l| l.iter().map(|x| x.0)).collect());
-                let mut e: Vec<Ent> = values.into_iter().map(|(v, l)| (fold(&v).into_bytes(), Some(v), l.iter().map(|x| x.1 as u64).sum(), l.iter().map(|x| x.0).collect())).collect();
+                let mut e: Vec<Ent> = values.into_iter().map(|(v, l)| (fold(&v).into_bytes(), Some(v), l.iter().map(|x| x.1 as u64).sum(), l.iter().map(|x| x.0).collect(), 1, Vec::new())).collect();
                 e.sort_by(|a, b| (&a.0, &a.1).cmp(&(&b.0, &b.1)));
                 (true, n, bits_for(n), e, all)
             }
-            Acc::Hashed(mut p) => {
+            Acc::Hashed(mut p, spelt) => {
                 let n = {
                     let mut o: Vec<u64> = p.iter().map(|x| x.1).collect();
                     o.sort_unstable();
@@ -334,7 +370,12 @@ mod write {
                 for g in p.chunk_by(|a, b| a.0 == b.0) {
                     let mut blocks: Vec<u32> = g.iter().map(|x| x.2).collect();
                     blocks.dedup();
-                    e.push((g[0].0.to_be_bytes().to_vec(), None, g.iter().map(|x| x.3 as u64).sum(), blocks));
+                    let mut owns: Vec<u64> = g.iter().map(|x| x.1).collect();
+                    owns.sort_unstable();
+                    owns.dedup();
+                    let mut kept: Vec<String> = owns.iter().filter_map(|o| spelt.get(o)).filter(|t| !t.is_empty()).cloned().collect();
+                    kept.sort();
+                    e.push((g[0].0.to_be_bytes().to_vec(), None, g.iter().map(|x| x.3 as u64).sum(), blocks, owns.len() as u64, kept));
                 }
                 (false, n, bits, e, all)
             }
@@ -350,7 +391,7 @@ mod write {
         let mut longs: Vec<u8> = Vec::new();
         let (mut cur, mut first, mut prev_text, mut prev_hash): (Vec<u8>, Vec<u8>, Vec<u8>, u32) = (Vec::new(), Vec::new(), Vec::new(), 0);
         let mut last_fold: Option<Vec<u8>> = None;
-        for (order, text, recs, blocks) in entries {
+        for (order, text, recs, blocks, spelt, kept) in entries {
             // (A chunk ends between values that fold apart: a folded lookup reads one.)
             if cur.len() >= sizes.chunk && last_fold.as_ref() != Some(&order) {
                 chunks.push((std::mem::take(&mut first), std::mem::take(&mut cur)));
@@ -375,8 +416,20 @@ mod write {
                 }
             }
             let implied = recs == blocks.len() as u64;
+            // (A hashed value's: n * 8, + 4 if more than one spelling, then how many.)
+            let head = |cur: &mut Vec<u8>, n: u64, low: u64| if stored {
+                put(cur, n * 4 + low);
+            } else {
+                let said = spelt > 1 || !kept.is_empty();
+                put(cur, n * 8 + said as u64 * 4 + low);
+                if said {
+                    put(cur, spelt);
+                    put(cur, kept.len() as u64);
+                    kept.iter().for_each(|t| put_str(cur, t.as_bytes()));
+                }
+            };
             if blocks.len() <= sizes.long {
-                put(&mut cur, blocks.len() as u64 * 4 + implied as u64);
+                head(&mut cur, blocks.len() as u64, implied as u64);
                 if !implied {
                     put(&mut cur, recs);
                 }
@@ -384,7 +437,7 @@ mod write {
             } else {
                 let (table, runs) = long(&blocks, sizes.run);
                 // (Its records always said: its blocks aren't counted till its runs are read.)
-                put(&mut cur, longs.len() as u64 * 4 + 2);
+                head(&mut cur, longs.len() as u64, 2);
                 put(&mut cur, recs);
                 put(&mut cur, table.len() as u64);
                 longs.extend_from_slice(&table);
@@ -770,6 +823,15 @@ mod write {
                 let (k, v) = (get_str(&mut r), get_str(&mut r));
                 b.tag(block as u32, &k, &v, n);
             }
+            // (Read again for the spellings of its values in many blocks.)
+            if b.to_spell() {
+                let mut r = BufReader::new(zstd::stream::read::Decoder::new(std::fs::File::open(&f).unwrap()).unwrap());
+                while get_u(&mut r).is_some() {
+                    get_u(&mut r).unwrap();
+                    let (k, v) = (get_str(&mut r), get_str(&mut r));
+                    b.spell(&k, &v);
+                }
+            }
             std::fs::remove_file(&f).unwrap();
             for s in b.sections() {
                 s.pieces.iter().for_each(|p| out.write_all(p).unwrap());
@@ -970,6 +1032,10 @@ pub struct Entry {
     pub hash: u32,
     pub records: u64,
     pub list: List,
+    /// (Hashed) the spellings of the values it's of; stored, 1.
+    pub spellings: u64,
+    /// (Hashed) those it keeps: of a value in many blocks.
+    pub kept: Vec<String>,
 }
 #[derive(Clone, Debug, PartialEq)]
 pub enum List {
@@ -994,15 +1060,24 @@ pub fn chunk(raw: &[u8], key: &Key, first: &First) -> Result<Vec<Entry>, String>
             h += r.u()?;
             (None, h as u32)
         };
-        let n = r.u()?;
-        let given = if n & 1 == 0 { Some(r.u()?) } else { None };
-        let list = if n & 2 == 0 { List::Blocks(gaps(&mut r, n >> 2, 0)?) } else { List::Long(n >> 2, r.u()?) };
+        let head = r.u()?;
+        let (n, spellings, kept) = if key.stored {
+            (head >> 2, 1, Vec::new())
+        } else if head & 4 != 0 {
+            let k = r.u()?;
+            let kept = (0..r.u()?).map(|_| { let n = r.u()? as usize; Ok(String::from_utf8_lossy(r.bytes(n)?).into_owned()) }).collect::<Result<_, String>>()?;
+            (head >> 3, k, kept)
+        } else {
+            (head >> 3, 1, Vec::new())
+        };
+        let given = if head & 1 == 0 { Some(r.u()?) } else { None };
+        let list = if head & 2 == 0 { List::Blocks(gaps(&mut r, n, 0)?) } else { List::Long(n, r.u()?) };
         let records = match (given, &list) {
             (Some(x), _) => x,
             (None, List::Blocks(b)) => b.len() as u64,
             (None, List::Long(..)) => return Err("tagix: a long list's records unsaid".into()),
         };
-        out.push(Entry { text, hash, records, list });
+        out.push(Entry { text, hash, records, list, spellings, kept });
     }
     Ok(out)
 }
@@ -1110,29 +1185,37 @@ mod tests {
         }
     }
     fn small() -> Sizes {
-        Sizes { stored_max: 4, chunk: 64, long: 8, run: 3, key_page: 48, block_page: 5 }
+        Sizes { stored_max: 4, chunk: 64, long: 8, run: 3, key_page: 48, block_page: 5, spelt: 2 }
     }
     fn built() -> Builder {
         let mut b = Builder::new(small());
+        // (Each tag as it's added, to add again for its spellings, as run's second reading.)
+        let mut said: Vec<(String, String)> = Vec::new();
+        let mut tag = |b: &mut Builder, n: u32, k: &str, v: &str, r: u32| { b.tag(n, k, v, r); said.push((k.into(), v.into())); };
         for i in 0..40u64 {
             let n = b.block(BlockAt { at: i * 100 + 7, len: 90 + i, tile: i / 3, part: i % 3 });
-            b.tag(n, "museum", if i % 2 == 0 { "history" } else { "art" }, 1);
-            b.tag(n, "name", &format!("Place {i}"), 1);
-            b.tag(n, "maxspeed", "50", 2);
+            tag(&mut b, n, "museum", if i % 2 == 0 { "history" } else { "art" }, 1);
+            tag(&mut b, n, "name", &format!("Place {i}"), 1);
+            tag(&mut b, n, "maxspeed", "50", 2);
             // (Hashed from its fifth value on, and one value in every block: a long list.)
-            b.tag(n, "ref", if i < 30 { "A1" } else { "B" }, 1);
+            tag(&mut b, n, "ref", if i < 30 { "A1" } else { "B" }, 1);
             if i % 10 == 0 {
-                b.tag(n, "ref", &format!("R{i}"), 1);
+                tag(&mut b, n, "ref", &format!("R{i}"), 1);
             }
             if i == 17 {
-                b.tag(n, "name", "Otter lake", 1);
-                b.tag(n, "museum", "History", 1);
+                tag(&mut b, n, "name", "Otter lake", 1);
+                tag(&mut b, n, "museum", "History", 1);
             }
             if i == 30 {
-                b.tag(n, "name", "Otter  Lake", 1);
+                tag(&mut b, n, "name", "Otter  Lake", 1);
             }
             for k in 0..30 {
-                b.tag(n, &format!("key{k:02}"), "x", 1);
+                tag(&mut b, n, &format!("key{k:02}"), "x", 1);
+            }
+        }
+        if b.to_spell() {
+            for (k, v) in &said {
+                b.spell(k, v);
             }
         }
         b
@@ -1178,6 +1261,27 @@ mod tests {
         assert_eq!(got.len(), 1);
         assert_eq!((got[0].1, &got[0].2[..]), (2, &[17, 30][..]));
         assert_eq!(g.lookup("name", "Place 23")[0].2, [23]);
+        // (Its spellings: Otter lake, Otter  Lake; Place 23's, one.)
+        let spellings = |v: &str| {
+            let t = table(&g.piece(k.table), &k).unwrap();
+            chunks_for(&t, &k, v).into_iter().flat_map(|c| chunk(&g.piece((t[c].1, t[c].2)), &k, &t[c].0).unwrap()).filter(|e| e.hash == hash(v, k.bits)).map(|e| e.spellings).collect::<Vec<_>>()
+        };
+        assert_eq!(spellings("otter lake"), [2]);
+        assert_eq!(spellings("Place 23"), [1]);
+    }
+
+    #[test]
+    fn a_hashed_value_in_many_blocks_keeps_its_spelling() {
+        let g = Got::of(built(), 1 << 20);
+        let k = g.key("ref").unwrap();
+        let entry = |v: &str| {
+            let t = table(&g.piece(k.table), &k).unwrap();
+            chunks_for(&t, &k, v).into_iter().flat_map(|c| chunk(&g.piece((t[c].1, t[c].2)), &k, &t[c].0).unwrap()).find(|e| e.hash == hash(v, k.bits)).unwrap()
+        };
+        assert_eq!((entry("a1").spellings, entry("a1").kept), (1, vec!["A1".to_string()]));
+        assert_eq!(entry("b").kept, ["B"]);
+        // (In one block: not kept.)
+        assert!(entry("r20").kept.is_empty());
     }
 
     #[test]

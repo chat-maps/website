@@ -262,6 +262,21 @@ fn together<T>(each: Vec<T>, bytes: impl Fn(&T) -> u64) -> Vec<Vec<T>> {
     out
 }
 /// Each feature once.
+/// What the complete tag index has of a tag: its blocks, how many spellings its values are, and,
+/// of a key whose values it keeps, them.
+struct Found {
+    blocks: Vec<u32>,
+    /// (Its entries', so of any value with its hash.)
+    forms: u64,
+    spellings: Option<Vec<String>>,
+}
+/// A folded tag's spellings by the copy's index, at most.
+const SPELLINGS_MOST: usize = 16;
+/// The spellings a folded value likely has: it, Title Case, Its first's, ALL CAPS.
+fn likely_spellings(v: &str) -> Vec<String> {
+    let first = |w: &str| { let mut c = w.chars(); c.next().map_or(String::new(), |f| f.to_uppercase().chain(c).collect()) };
+    vec![v.into(), v.split(' ').map(first).collect::<Vec<_>>().join(" "), first(v), v.to_uppercase()]
+}
 /// Whether a block number is in these ranges (from, to before; in order).
 fn in_ranges(r: &[(u32, u32)], b: u32) -> bool {
     let i = r.partition_point(|x| x.1 <= b);
@@ -1379,6 +1394,11 @@ impl Data {
     /// The same, of blocks in these ranges of their numbers (None: all): a long list's runs
     /// that are all outside them not read.
     fn tagix_lists_in(&self, tags: &[&Tag], within: Option<&[(u32, u32)]>) -> Res<Vec<Vec<u32>>> {
+        Ok(self.tagix_found(tags, within)?.into_iter().map(|f| f.blocks).collect())
+    }
+    /// The same, with how many spellings each's values are, and, of a key whose values it keeps,
+    /// them.
+    fn tagix_found(&self, tags: &[&Tag], within: Option<&[(u32, u32)]>) -> Res<Vec<Found>> {
         let root = self.tagix_root()?;
         let root_len = self.tagix().unwrap().root;
         // (Their keys' pages: a list's part's "~" key's too.)
@@ -1402,6 +1422,8 @@ impl Data {
             Want::Any => keys.get(&t.key).map_or(Step::None, Step::Own),
         }).collect();
         let mut out: Vec<Vec<u32>> = vec![Vec::new(); tags.len()];
+        let mut forms = vec![0u64; tags.len()];
+        let mut spelt: Vec<Option<Vec<String>>> = steps.iter().map(|s| match s { Step::Value(k, _) => k.stored.then(Vec::new), _ => None }).collect();
         let first: Vec<(usize, (u64, u64))> = steps.iter().enumerate().filter_map(|(i, s)| match s {
             Step::Own(k) => Some((i, k.own)),
             Step::Value(k, _) => Some((i, k.table)),
@@ -1428,6 +1450,10 @@ impl Data {
             // (A value kept itself: it, exactly, as `=` asks; folded, those that fold the same.)
             let exact = !matches!(tags[*i].want, Want::Folded(_));
             for e in tagix::matching(&entries, k, v).into_iter().filter(|e| !exact || e.text.as_deref().is_none_or(|t| t == *v)) {
+                forms[*i] += e.spellings;
+                if let (Some(s), Some(t)) = (&mut spelt[*i], &e.text) {
+                    s.push(t.clone());
+                }
                 match &e.list {
                     tagix::List::Blocks(b) => out[*i].extend(b),
                     tagix::List::Long(at, n) => longs.push((*i, (k.longs.0 + at, *n))),
@@ -1455,7 +1481,31 @@ impl Data {
                 l.retain(|&b| in_ranges(w, b));
             }
         }
-        Ok(out)
+        Ok(out.into_iter().zip(forms).zip(spelt).map(|((blocks, forms), spellings)| Found { blocks, forms, spellings }).collect())
+    }
+    /// A folded tag's rows everywhere by the by-kind copy's index, if it has all of each of its
+    /// spellings: those the complete index keeps, or else those it's likely to be. Its index finds
+    /// a tag's rows near each other, where the complete index's blocks are all over (on Ontario,
+    /// brand Tim Hortons: 23 requests, against 313). None: it can't, or (likely ones) it found
+    /// fewer than the complete index says there are.
+    fn folded_by_copy(&self, t: &Tag, found: &Found, area: &Area, most: u64) -> Res<Option<Vec<Row>>> {
+        let Want::Folded(v) = &t.want else { return Ok(None) };
+        let Some(ix) = self.tags.as_ref().filter(|_| self.kinds.is_some() && found.forms > 0) else { return Ok(None) };
+        let mut spellings = found.spellings.clone().unwrap_or_else(|| likely_spellings(v));
+        spellings.sort();
+        spellings.dedup();
+        let lists: Vec<Vec<Tag>> = spellings.into_iter().map(|s| vec![Tag { key: t.key.clone(), want: Want::Is(s) }]).collect();
+        let index = self.index_root(ix)?;
+        if lists.len() > SPELLINGS_MOST || !lists.iter().all(|l| index.has_all(&l[0])) {
+            return Ok(None);
+        }
+        let got = self.by_copy_index(&lists.iter().map(Vec::as_slice).collect::<Vec<_>>(), area, &ANYWHERE, most, &None)?;
+        // (Each by itself: a spelling, found or not. Those kept: all of them, so all found.)
+        let Some(got) = got.into_iter().collect::<Option<Vec<Vec<Row>>>>() else { return Ok(None) };
+        if found.spellings.is_none() && got.iter().filter(|r| !r.is_empty()).count() as u64 != found.forms {
+            return Ok(None);
+        }
+        Ok(Some(once(got.into_iter().flatten())))
     }
     /// The block numbers of the area's tiles, as ranges (from, to before), if it's one whose
     /// tiles are few to list; None: all of them may be. (Read from the block pages its tiles'
@@ -1529,9 +1579,20 @@ impl Data {
             return Ok(out);
         }
         let within = self.area_blocks(area)?;
-        let mut found = self.tagix_lists_in(&all, within.as_deref())?.into_iter();
+        let mut found = self.tagix_found(&all, within.as_deref())?.into_iter();
+        let everywhere = within.is_none() && self.anywhere(area) && *points == ANYWHERE;
         for (i, tags) in each.iter().enumerate() {
-            let Some(best) = found.by_ref().take(tags.len()).min_by_key(Vec::len) else { continue };
+            let these: Vec<Found> = found.by_ref().take(tags.len()).collect();
+            // (A folded value's, everywhere: by the copy, if it can.)
+            if everywhere {
+                if let Some((t, f)) = tags.iter().zip(&these).find(|(t, _)| matches!(t.want, Want::Folded(_))) {
+                    if let Some(rows) = self.folded_by_copy(t, f, area, most)? {
+                        out[i] = Some(rows.into_iter().filter(|r| tags.iter().all(|t| r.tile.get(r.rec(), &t.key).is_some_and(|v| t.fits(&v)))).collect());
+                        continue;
+                    }
+                }
+            }
+            let Some(best) = these.into_iter().map(|f| f.blocks).min_by_key(Vec::len) else { continue };
             // (Before their places are read: about what a block is.)
             if (best.len() as u64).saturating_mul(TILE_BLOCK_BYTES) > most.saturating_mul(2) {
                 continue;
