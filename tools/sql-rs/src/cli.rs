@@ -54,6 +54,17 @@ impl<R: Rows> Rows for Seen<'_, R> {
 /// A query this long, in seconds, is told what would make it faster.
 const SLOW: u64 = 5;
 
+/// Rayon's threads: one for each core, not each of the two a core can run (rayon's own default).
+/// On a laptop of 8 cores and 16, 16 were slower than 8, by 10% on a big query and more on a small
+/// one. RAYON_NUM_THREADS, if it's set, still says.
+fn a_thread_a_core() {
+    if std::env::var_os("RAYON_NUM_THREADS").is_none() {
+        // (No more than it's let use: taskset, a container.)
+        let may = std::thread::available_parallelism().map_or(1, |n| n.get());
+        let _ = rayon::ThreadPoolBuilder::new().num_threads(num_cpus::get_physical().clamp(1, may)).build_global();
+    }
+}
+
 /// The command: its arguments, not the program's name (`name`, for its usage).
 pub fn run(name: &str, args: impl Iterator<Item = String>) -> Res<()> {
     let usage = || format!("usage: {name} {USAGE}");
@@ -97,6 +108,7 @@ pub fn run(name: &str, args: impl Iterator<Item = String>) -> Res<()> {
         return print(&said?);
     }
     let format = format.map(|f| Format::of(&f)).transpose()?;
+    a_thread_a_core();
     let t = Instant::now();
     let host: Arc<dyn Host> = match cut {
         Some(dir) => Arc::new(Cut::open(&dir)?),
