@@ -15,6 +15,13 @@ test("the gallery goes between the home page's markers, and reads back", () => {
   assert.equal(withGallery(out, galleryHtml(items)), out);
 });
 
+test("the SQL gallery has markers of its own, and leaves chat's alone", () => {
+  const home = "<!-- gallery: a -->\n<p>chat</p>\n<!-- /gallery -->\n<!-- sql gallery: b -->\n<p>old</p>\n<!-- /sql gallery -->";
+  const out = withGallery(home, galleryHtml([{ text: "cafés in Paris", image: "https://x/a.webp", link: "/sql#sql=select" }]), "sql gallery");
+  assert.ok(out.includes("<p>chat</p>") && !out.includes("<p>old</p>"));
+  assert.match(out, /<figcaption><a href="\/sql#sql=select">Cafés in Paris<\/a>/);
+});
+
 test("extentOf: the box around every feature's coordinates", () => {
   const fc = { features: [
     { geometry: { type: "Point", coordinates: [-84.5, 38.0] } },

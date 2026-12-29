@@ -128,7 +128,7 @@ export const firstImage = (html) => html.match(/<img [^>]*src="([^"]+)"/)?.[1] |
 const og = ({ title, description, url, image }) =>
   [
     ["og:type", url.includes("/blog/") ? "article" : "website"],
-    ["og:site_name", "Chat Maps"],
+    ["og:site_name", "Furfle"],
     ["og:title", title],
     description && ["og:description", description],
     ["og:url", SITE + url],
@@ -137,8 +137,8 @@ const og = ({ title, description, url, image }) =>
   `  <meta name="twitter:card" content="summary_large_image" />\n`;
 
 const header = (current) =>
-  `<header class="site"><a class="home" href="/"><img src="/img/logo.svg" alt="" width="28" height="28" />Chat Maps</a><nav>` +
-  [["map", "Map"], ["blog", "Blog"], ["help", "Help"], ["about", "About"]]
+  `<header class="site"><a class="home" href="/"><img src="/img/logo.svg" alt="" width="28" height="28" />Furfle</a><nav>` +
+  [["map", "Map"], ["sql", "SQL"], ["blog", "Blog"], ["help", "Help"], ["about", "About"]]
     .map(([k, label]) => `<a href="/${k}"${k === current ? ' aria-current="page"' : ""}>${label}</a>`).join("") +
   `</nav></header>`;
 
@@ -152,7 +152,7 @@ const page = ({ title, ogTitle, description, url, image, source, body }) => `<!d
 ${description ? `  <meta name="description" content="${esc(description)}" />\n` : ""}${og({ title: ogTitle || title, description, url, image })}  <link rel="icon" href="/img/logo.svg" type="image/svg+xml" />
   <link rel="icon" href="/img/favicon-32.png" sizes="32x32" type="image/png" />
   <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
-  <link rel="alternate" type="application/atom+xml" title="Chat Maps blog" href="/blog/feed.xml" />
+  <link rel="alternate" type="application/atom+xml" title="Furfle blog" href="/blog/feed.xml" />
   <link rel="stylesheet" href="/css/site.css" />
 </head>
 <body>
@@ -175,7 +175,7 @@ export function build(posts, intro = "") {
   const files = {};
   for (const p of shown) {
     files[`blog/${p.slug}.html`] = page({
-      title: `${plainTitle(p.title)} · Chat Maps`,
+      title: `${plainTitle(p.title)} · Furfle`,
       ogTitle: p.title,
       description: p.description,
       url: `/blog/${p.slug}`,
@@ -194,8 +194,8 @@ ${p.html}
     ? `<ul class="posts">\n${shown.map((p) => `<li><a href="/blog/${p.slug}">${inline(p.title)}</a> <span class="date"><time datetime="${p.date.slice(0, 10)}">${p.date.slice(0, 10)}</time></span>${p.description ? `<p>${inline(p.description)}</p>` : ""}</li>`).join("\n")}\n</ul>`
     : `<p>No posts yet.</p>`;
   files["blog.html"] = page({
-    title: "Blog · Chat Maps",
-    description: "Notes on building Chat Maps.",
+    title: "Blog · Furfle",
+    description: "Notes on building Furfle.",
     url: "/blog",
     source: "blog/posts/",
     body: `<h1>Blog</h1>\n${intro ? markdown(intro) + "\n" : ""}${list}`,
@@ -205,12 +205,12 @@ ${p.html}
   files["blog/feed.xml"] = `<?xml version="1.0" encoding="utf-8"?>
 <!-- ${GENERATED}. -->
 <feed xmlns="http://www.w3.org/2005/Atom">
-  <title>Chat Maps blog</title>
+  <title>Furfle blog</title>
   <link href="${SITE}/blog" />
   <link rel="self" href="${SITE}/blog/feed.xml" />
   <id>${SITE}/blog</id>
   <updated>${updated}</updated>
-  <author><name>Chat Maps</name></author>
+  <author><name>Furfle</name></author>
 ${shown.map((p) => `  <entry>
     <title>${esc(p.title)}</title>
     <link href="${SITE}/blog/${p.slug}" />
