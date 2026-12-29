@@ -420,7 +420,8 @@ fn is_str(k: Option<&Token>) -> bool {
 }
 /// (pois' tags say * for any value and ~ for a part of a list: a key or a value with those stays ->>'s.)
 fn plain_key(k: &Option<String>) -> Option<&str> {
-    k.as_deref().filter(|k| !k.contains(['=', '~']))
+    // (Nor one ending ^: 'key^=value' is folded.)
+    k.as_deref().filter(|k| !k.contains(['=', '~']) && !k.ends_with('^'))
 }
 fn plain_value(v: &str) -> bool {
     !v.is_empty() && v != "*" && !v.starts_with('~')
@@ -515,6 +516,9 @@ pub fn tag_eq_as_tag_is(sql: &str) -> String {
             if !within[i] || !op_in(i.checked_sub(1).map(|p| &ks[p]), &["(", ","], BEFORE) {
                 return None;
             }
+            if let Some(f) = folded_test(sql, &ks, i) {
+                return Some(f);
+            }
             let (e, val, end) = match tag_value(&ks, i) {
                 Some(e) if is_eq(ks.get(e.end)) && is_str(ks.get(e.end + 1)) => { let at = e.end; (e, Some(at + 1), at + 2) }
                 Some(e) if not_null_at(&ks, e.end).is_some() => { let end = not_null_at(&ks, e.end)?; (e, None, end) }
@@ -536,6 +540,40 @@ pub fn tag_eq_as_tag_is(sql: &str) -> String {
         i = end;
     }
     out + &sql[from..]
+}
+
+/// lower(tags ->> 'key') = 'value' (or upper's, or the other way round), or tags ->> 'key' like
+/// 'value' with no wildcards: as (tag_is(tags, 'key^=value') and it), the value folded
+/// (tagix.rs fold): what it is is folded the same, so the complete tag index finds its blocks.
+/// (SQLite's lower, upper and like: ASCII's case alone; the test, then, it as well.)
+fn folded_test(sql: &str, ks: &[Token], i: usize) -> Option<(String, usize)> {
+    let cased = |j: usize| is_word(ks.get(j), &["lower", "upper"]) && is(ks.get(j + 1), "(");
+    let inside = |j: usize| tag_value(ks, j).filter(|e| is(ks.get(e.end), ")"));
+    let (e, val, end) = if cased(i) {
+        let e = inside(i + 2)?;
+        (is_eq(ks.get(e.end + 1)) && is_str(ks.get(e.end + 2))).then_some(())?;
+        let at = e.end;
+        (e, at + 2, at + 3)
+    } else if is_str(ks.get(i)) && is_eq(ks.get(i + 1)) && cased(i + 2) {
+        let e = inside(i + 4)?;
+        let end = e.end + 1;
+        (e, i, end)
+    } else {
+        let e = tag_value(ks, i)?;
+        (is_word(ks.get(e.end), &["like"]) && is_str(ks.get(e.end + 1))).then_some(())?;
+        if unquote(ks[e.end + 1].s).contains(['%', '_']) {
+            return None;
+        }
+        let at = e.end;
+        (e, at + 1, at + 2)
+    };
+    let key = plain_key(&e.key)?;
+    let v = crate::tagix::fold(&unquote(ks[val].s));
+    if !op_in(ks.get(end), &[")", ",", ";"], AFTER) || !plain_value(&v) {
+        return None;
+    }
+    let col = &sql[ks[e.from].at..ks[e.to].end];
+    Some((format!("(tag_is({col}, {}) and {})", lit(&format!("{key}^={v}")), &sql[ks[i].at..ks[end - 1].end]), end))
 }
 
 fn closes(ks: &[Token], i: usize) -> Option<usize> {
@@ -970,6 +1008,24 @@ pub fn simplify_as_handed(sql: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_folded_test_keeps_itself_beside_a_folded_tag_is() {
+        let is = |s: &str| tag_eq_as_tag_is(s);
+        assert_eq!(is("select 1 from pois where lower(tags ->> 'name') = 'otter  Lake'"), "select 1 from pois where (tag_is(tags, 'name^=otter lake') and lower(tags ->> 'name') = 'otter  Lake')");
+        assert_eq!(is("select 1 from pois p where 'X' = upper(p.tags ->> 'ref') and lat > 1"), "select 1 from pois p where (tag_is(p.tags, 'ref^=x') and 'X' = upper(p.tags ->> 'ref')) and lat > 1");
+        assert_eq!(is("select 1 from pois where tags ->> 'brand' like 'Tim Hortons'"), "select 1 from pois where (tag_is(tags, 'brand^=tim hortons') and tags ->> 'brand' like 'Tim Hortons')");
+        for s in [
+            "select 1 from pois where tags ->> 'brand' like 'Tim%'",
+            "select 1 from pois where tags ->> 'brand' like 'Tim_Hortons'",
+            "select 1 from pois where tags ->> 'brand' like 'x' escape '!'",
+            "select 1 from pois where lower(tags ->> 'name') = '  '",
+            "select 1 from pois where lower(tags ->> 'name') || 'a' = 'x'",
+            "select 1 from pois where lower(tags ->> 'k^') = 'x'",
+        ] {
+            assert_eq!(is(s), s, "{s}");
+        }
+    }
 
     #[test]
     fn a_count_as_a_sum_only_where_each_row_is_just_counted() {

@@ -38,10 +38,16 @@ pub enum Want {
     Any,
     Is(String),
     Part(String),
+    /// A value folded (tagix.rs fold: its case, and its runs of spaces, not counted), as
+    /// lower(), upper() or a like without wildcards may have it: 'key^=value'. (Folded already.)
+    Folded(String),
 }
 impl Tag {
-    /// 'key=value', 'key~part', 'key=*' or 'key'.
+    /// 'key=value', 'key~part', 'key=*', 'key^=value' (folded) or 'key'.
     pub fn parse(s: &str) -> Tag {
+        if let Some((k, v)) = s.split_once("^=").filter(|(k, _)| !k.is_empty() && !k.contains(['=', '~'])) {
+            return Tag { key: k.into(), want: Want::Folded(tagix::fold(v)) };
+        }
         let (key, want) = match s.find(['=', '~']) {
             None => (s, Want::Any),
             Some(at) if s[at..].starts_with('~') => (&s[..at], Want::Part(s[at + 1..].into())),
@@ -57,6 +63,7 @@ impl Tag {
             Want::Any => true,
             Want::Is(w) => w == v,
             Want::Part(w) => v.split(';').any(|p| p.trim() == w),
+            Want::Folded(w) => tagix::fold(v) == *w,
         }
     }
 }
@@ -1302,7 +1309,8 @@ impl Data {
             let held: Vec<bool> = match (&self.tags, self.kinds.is_some()) {
                 (Some(ix), true) => {
                     let root = self.index_root(ix)?;
-                    each.iter().map(|tags| tags.iter().any(|t| root.has_all(t))).collect()
+                    // (Not a folded value: its index has its values' hashes as they are.)
+                    each.iter().map(|tags| tags.iter().any(|t| root.has_all(t) && !matches!(t.want, Want::Folded(_)))).collect()
                 }
                 _ => vec![false; each.len()],
             };
@@ -1386,7 +1394,7 @@ impl Data {
         // (What each reads: its key's own list, or a value's. A key it hasn't: none, anywhere.)
         enum Step<'a> { Own(&'a tagix::Key), Value(&'a tagix::Key, &'a str), None }
         let steps: Vec<Step> = tags.iter().map(|t| match &t.want {
-            Want::Is(v) => keys.get(&t.key).map_or(Step::None, |k| Step::Value(k, v)),
+            Want::Is(v) | Want::Folded(v) => keys.get(&t.key).map_or(Step::None, |k| Step::Value(k, v)),
             Want::Part(v) => match keys.get(&parts_key(t)) {
                 Some(k) => Step::Value(k, v),
                 None => keys.get(&t.key).map_or(Step::None, Step::Own),
@@ -1417,8 +1425,9 @@ impl Data {
         for ((i, first, _), raw) in chunks.iter().zip(got) {
             let Step::Value(k, v) = &steps[*i] else { continue };
             let entries = tagix::chunk(&raw, k, first)?;
-            // (A value kept itself: it, exactly, as `=` asks.)
-            for e in tagix::matching(&entries, k, v).into_iter().filter(|e| e.text.as_deref().is_none_or(|t| t == *v)) {
+            // (A value kept itself: it, exactly, as `=` asks; folded, those that fold the same.)
+            let exact = !matches!(tags[*i].want, Want::Folded(_));
+            for e in tagix::matching(&entries, k, v).into_iter().filter(|e| !exact || e.text.as_deref().is_none_or(|t| t == *v)) {
                 match &e.list {
                     tagix::List::Blocks(b) => out[*i].extend(b),
                     tagix::List::Long(at, n) => longs.push((*i, (k.longs.0 + at, *n))),
