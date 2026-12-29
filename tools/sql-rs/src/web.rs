@@ -88,6 +88,14 @@ pub unsafe extern "C" fn free(p: *mut u8) {
     drop(boxed(p));
 }
 
+thread_local!(static FAILED: RefCell<String> = const { RefCell::new(String::new()) });
+/// Why a call here panicked, to be freed: JSON, a text ("": it didn't, but ran out of memory).
+/// The instance is of no more use: engine.js makes another.
+#[no_mangle]
+pub extern "C" fn failed() -> *mut u8 {
+    json(FAILED.with_borrow(|s| serde_json::to_vec(s).unwrap_or_default()))
+}
+
 thread_local!(static SQL: RefCell<Option<Sql>> = const { RefCell::new(None) });
 
 /// Runs a query: `p` (from alloc, given up) a JSON { sql, params: { name: value }, outlines:
@@ -99,6 +107,8 @@ thread_local!(static SQL: RefCell<Option<Sql>> = const { RefCell::new(None) });
 /// `p` is from `alloc`.
 #[no_mangle]
 pub unsafe extern "C" fn query(p: *mut u8) -> *mut u8 {
+    static HOOK: std::sync::Once = std::sync::Once::new();
+    HOOK.call_once(|| std::panic::set_hook(Box::new(|p| FAILED.with(|f| if let Ok(mut f) = f.try_borrow_mut() { *f = p.to_string() }))));
     let out = answer(&given(p)).unwrap_or_else(|e| [&[0], e.as_bytes()].concat());
     let to = alloc(out.len());
     std::ptr::copy_nonoverlapping(out.as_ptr(), to.add(4), out.len());
