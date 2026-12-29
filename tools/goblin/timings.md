@@ -7,6 +7,64 @@ What a planet build with `tools/goblin/pipeline.sh planet` costs, step by step, 
 
 Each build's record (`tools/goblin/baseline.sh`: its logs, index files, output sizes, machine and commit) is uploaded to `goblin-baselines/NAME`: https://files.furfle.com/site/goblin-baselines/planet-YYYYMMDD/.
 
+## 2026-12-29a: a free GitHub runner, a complete tag index, addresses' towns
+
+A full build, name index included, on a planet a day newer than 2026-12-28a's, so its sizes compare code with code only roughly. The first uploaded from a GitHub runner, with a small disk. The changes to the build since 2026-12-28a:
+- `SMALL_DISK=1` (PR 1384), used here: the GOB and the sidecar freed as they're read, for a disk of about 130 GB.
+- New steps: tagix, a complete tag index (goblin-16, PR 1403), and reach, what reaches each smallest square, for `intersects` (PR 1395).
+- themed finds each address's town and region, and the word index has addresses' words (PR 1398).
+- Less memory at the end of kinds (PR 1388), and the word index's files in parts (PR 1387).
+
+**Its machine has half the cores,** so its times don't compare with 2026-12-28a's. Peak memory and sizes do, but for `SMALL_DISK=1`.
+
+- **Machine:** GitHub's free ARM runner (`ubuntu-24.04-arm`): 4 Neoverse-N2 cores, 15 GB of memory, 3 GB of swap, a disk of 145 GB. At the start one core took 0.314 s for the trig check, and every core 0.315 s; at the end the same.
+- **Code:** commit `775bfb4`, and the workflow that ran it.
+- **Input:** the planet GOB of 2026-12-29 (72.9 GB), and planet-20261221's edits table with 192 hourly diffs.
+- **Total:** 4 h 17 min, uploads included, of the 6 h a runner's job may take.
+- **Its files:** https://files.furfle.com/site/goblin-baselines/planet-20261229a/
+
+| Step | Time | Peak memory | 2026-12-28a | What it made |
+|---|---:|---:|---:|---|
+| gob | 4 min 17 s | 0.1 GB | 43 s, 0.0 GB | |
+| qrank | 12 s | 0.0 GB | 6 s, 0.0 GB | QRank's SQLite copy, downloaded |
+| edits | 1 min 58 s | 1.1 GB | 1 min 1 s, 1.1 GB | the edits table, downloaded, and its overlay |
+| build | 1 h 5 min 0 s | 12.0 GB | 37 min 22 s, 12.6 GB | the sidecar, its list of waterways' ends, and what themed and crossings need of the GOB |
+| crossings | 2 min 41 s | 2.8 GB | 1 min 55 s, 2.7 GB | crossings.tsv |
+| themed | 1 h 25 min 37 s | **13.7 GB** | 50 min 29 s, 11.7 GB | packs: 59,290 tiles, 41.1 GB, huge shapes 4.5 GB of them |
+| cellparts | 3 min 20 s | 3.6 GB | 29 s, 3.6 GB | the packs' parts, cut at cells |
+| tagix (new) | 8 min 17 s | 11.0 GB | | the complete tag index: 1.15 GB in 164 parts |
+| kinds | 27 min 38 s | 12.3 GB | 15 min 38 s, 14.4 GB | the by-kind copy: 23.6 GB (from 23.5 GB); tags.bin: 0.90 GB in 227 parts |
+| columns | 54 s | 6.3 GB | 36 s, 6.5 GB | head columns |
+| reach (new) | 7 min 42 s | 3.2 GB | | 114,154 squares' lists: 124 MB |
+| areas | 3 s | 0.4 GB | 3 s, 0.4 GB | areas for the name index |
+| tilesbin | 26 s | 1.8 GB | 31 s, 1.5 GB | tiles.bin, in pieces |
+| kindspieces | 31 s | 1.4 GB | 40 s, 1.4 GB | the by-kind directory, in pieces |
+| upload | 10 min 4 s | | 3 min 13 s | the packs, with rclone: 72.3 GB |
+| names | 44 min 0 s | **12.3 GB** | 24 min 43 s, 13.3 GB | the name index: 15.6 GB (from 14.1 GB) |
+| upload-names | 2 min 38 s | | 57 s | the name index, with rclone |
+
+Every step logged 0.0 cores of steal time.
+
+It only just fits. The least there was, looking each half minute:
+
+| Step | Free disk | Available memory | Swap used |
+|---|---:|---:|---:|
+| build | 15 GB | 2.8 GB | 0 GB |
+| themed | **7 GB** | 4.8 GB | **3.0 GB**, all of it |
+| tagix | 12 GB | 5.2 GB | 1.6 GB |
+| kinds | 14 GB | 5.0 GB | 1.9 GB |
+| names | 9 GB | 2.6 GB | 2.9 GB |
+
+A build on the same kind of runner earlier that day, of the code before tagix, reach and addresses' towns, took 3 h 41 min with no upload: themed 1 h 17 min 50 s and 10.9 GB, names 31 min 41 s and 13.0 GB; build and kinds as long as here.
+
+The name index's tables that aren't the size they were:
+
+| Table | Size | 2026-12-28a |
+|---|---:|---:|
+| words | 2.11 GB | 0.67 GB |
+
+The word index, with addresses' words: 291,513,642 features in 2,009,925 blocks (from 120,445,322 in 1,879,674), 12,587,069 words; its lists 2.00 GB in 500 parts.
+
 ## 2026-12-28a: 16 kB blocks, huge shapes in runs, the word index
 
 A full build, name index included, on a newer planet than 2026-12-27b's (OSM revision 125274, from 125250), so its sizes compare code with code only roughly. The changes to the build since 2026-12-27b:
