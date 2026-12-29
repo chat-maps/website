@@ -431,6 +431,28 @@ test("geometry: lengths, areas, distances, and what's made of shapes", async () 
 
 // The name index: pois by name, and by each of their names' words (match, #1331), by their
 // addresses' words (the town the build finds them in too), crossings either way round.
+// A name match's count, from the word index's lists and its check list's flags (#1405): those
+// whose word is of another name only, or who have no name tag, aren't; a list name's are; the
+// same as their rows'.
+test("name match counts: a word of another name, no name tag, a list name", async () => {
+  const town = [
+    node(1, { amenity: "cafe", name: "Lake Café", alt_name: "Old Mill" }, -80.5, 43.45), node(2, { amenity: "bar", name: "The Mill" }, -80.49, 43.45),
+    node(3, { amenity: "cafe", brand: "Mill Coffee" }, -80.48, 43.45), node(4, { amenity: "cafe", name: "Hill Café;Mill Café" }, -80.47, 43.45),
+    node(5, { amenity: "cafe", name: "Mill Lake", alt_name: "Lake Mill Pond" }, -80.46, 43.45),
+  ];
+  const b = await served([{ tip: 1, zoom: 8, bbox: TILE, records: town }], { names: { bbox: [-80.6, 43.3, -80.3, 43.6], crossings: [] } });
+  // (Each in an engine of its own: what one read, the next has.)
+  const fresh = async (q) => { const e = await openSql({ goblin: b.url, names: `${b.url}/names`, cache: 0 }); try { return await e.query(q); } finally { await e.close(); } };
+  try {
+    for (const [q, want] of [["name match 'mill'", 3], ["any_name match 'mill'", 5], ["name match 'mill café'", 1], ["name match 'hill mill'", 0], ["any_name match 'mill coffee'", 1], ["name match 'coffee'", 0], ["name match 'pond'", 0], ["any_name match 'lake mill'", 1], ["name match 'mil*'", 3]]) {
+      const count = await fresh(`select count(*) from pois where ${q}`), rows = await fresh(`select count(*) from (select osm from pois where ${q} limit 100)`);
+      assert.deepEqual([count.rows, rows.rows], [[[want]], [[want]]], q);
+      // (Of one word, or a name tag's words: by the lists alone, no block of a row read.)
+      if (!/lake mill|mill café|hill mill/.test(q)) assert.ok(count.bytes < rows.bytes, `${q}: ${count.bytes} bytes, its rows ${rows.bytes}`);
+    }
+  } finally { b.close(); }
+});
+
 test("pois by name, by address and crossings", async () => {
   const addr = (id, number, street, x, y) => node(id, { "addr:housenumber": number, "addr:street": street }, x, y);
   const road = (id, name, a, b, j) => way(id, { highway: "residential", name }, line(a, b), { j });
