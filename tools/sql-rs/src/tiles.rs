@@ -1039,6 +1039,11 @@ impl Data {
 
     /// Of each list of tags, the rows by the by-kind copy, if it has them all and the area's big enough; else None.
     fn by_kind(&self, each: &[&[Tag]], area: &Area, points: &[f64; 4], dates: &Option<Dates>) -> Res<Vec<Option<Vec<Row>>>> {
+        self.by_kind_up_to(each, area, points, dates, u64::MAX)
+    }
+    /// The same, if the copy's blocks it'd read come to no more than `most` (#1404: else none of
+    /// them, the directories alone read, to say so).
+    pub fn by_kind_up_to(&self, each: &[&[Tag]], area: &Area, points: &[f64; 4], dates: &Option<Dates>, most: u64) -> Res<Vec<Option<Vec<Row>>>> {
         let mut out: Vec<Option<Vec<Row>>> = vec![None; each.len()];
         if self.kinds.is_none() || each.is_empty() {
             return Ok(out);
@@ -1160,6 +1165,9 @@ impl Data {
         let mut dated = self.dated(walks.iter_mut().map(|w| std::mem::take(&mut w.blocks)).collect(), dates)?.into_iter();
         for w in &mut walks {
             w.blocks = dated.next().unwrap();
+        }
+        if most < u64::MAX && self.cost(COPY, &walks.iter().flat_map(|w| w.blocks.iter().map(|r| (r.at, r.len))).collect::<Vec<_>>()) > most {
+            return Ok(vec![None; each.len()]);
         }
         for some in together(walks, |w| w.blocks.iter().map(|b| b.len).sum()) {
             let found = self.blocks_rows(&some.iter().map(|w| (w.blocks.iter().map(|r| ((r.at, r.len), &r.big)).collect(), w.tags)).collect::<Vec<_>>(), area, points)?;
