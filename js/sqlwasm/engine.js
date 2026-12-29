@@ -2,6 +2,7 @@
 // The SQL engine in Rust (tools/sql-rs, src/web.rs), as WASM: a query in, its rows out. It asks
 // for the files' bytes it needs as it runs, and waits for them: read is a call that returns.
 
+const OUT = "too much to hold: this query ran out of memory partway. Ask about a smaller area, or add a tag (tags ->> 'amenity' = 'cafe')";
 const enc = new TextEncoder(), dec = new TextDecoder();
 
 /** The engine, of its module: { query }. read(wants): the bytes of each [file, at, n (null: all
@@ -27,17 +28,27 @@ export function openEngine(module, read, build = null) {
       got.forEach((g, i) => { v.setUint32(1 + 4 * i, g.length, true); b.set(g, at); at += g.length; });
     });
   }
-  x = new WebAssembly.Instance(module, { furfle: {
+  const start = () => new WebAssembly.Instance(module, { furfle: {
     read: (ptr, len) => answer(ptr >>> 0, len),
     now: () => Date.now(),
     zone: (ms) => -60 * new Date(ms).getTimezoneOffset(),
     random: (ptr, len) => { for (let i = 0; i < len; i += 65536) crypto.getRandomValues(heap().subarray((ptr >>> 0) + i, (ptr >>> 0) + Math.min(len, i + 65536))); },
   } }).exports;
+  x = start();
+  // One that crashed (out of memory, or a bug: it's thrown "unreachable") is of no more use:
+  // another in its place, for the queries after, and what to say of it.
+  function crashed(e) {
+    let why = "";
+    try { why = jsonOf(x.failed() >>> 0); } catch { /* (no memory left to say it) */ }
+    x = start();
+    return new Error(why ? `the engine failed: a bug (${why})` : /unreachable|out of bounds/.test(e.message) ? OUT : `the engine failed: ${e.message}`);
+  }
 
   // An ask's { columns, rows, coarse, metres } (src/web.rs query).
   const run = (what) => {
     const ask = enc.encode(JSON.stringify({ ...what, build }));
-    const p = x.query(give(ask.length, (b) => b.set(ask))) >>> 0;
+    let p;
+    try { p = x.query(give(ask.length, (b) => b.set(ask))) >>> 0; } catch (e) { throw crashed(e); }
     try {
       const v = new DataView(x.memory.buffer), n = v.getUint32(p, true), bytes = heap();
       if (!bytes[p + 4]) throw new Error(dec.decode(bytes.subarray(p + 5, p + 4 + n)));
