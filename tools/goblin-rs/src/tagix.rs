@@ -27,8 +27,9 @@
 //!   in turn, from the root's end.
 //!   block page: BLOCK_PAGE blocks (the last, the rest), each: where it starts in the pack
 //!   (its gap from the end of the one before; the first's from 0), its length, its tile's
-//!   place among the pack's tiles (its gap from the one before's), and its place among that
-//!   tile's parts.
+//!   place among the pack's tiles (its gap from the one before's), and its records' metadata's
+//!   block among that tile's (tools/sql-rs tiles.rs src_of's: poi's pieces, then each theme's
+//!   blocks, or it whole), + 1; 0, none (poi's chunk, not in pieces).
 //!   key page: its keys, in order, each: its name (shared bytes with the one before, then
 //!   str of the rest), its records, values, how (0: hashed, 1: stored), bits, where its section
 //!   starts, and its pieces' lengths: its own list, its table, its chunks, its long lists.
@@ -83,7 +84,23 @@ pub fn fold(v: &str) -> String {
 }
 /// A folded value's hash, at its key's bits.
 pub fn hash(v: &str, bits: u32) -> u32 {
-    crate::tagindex::murmur3(fold(v).as_bytes(), 0) >> (32 - bits)
+    murmur3(fold(v).as_bytes(), 0) >> (32 - bits)
+}
+/// murmur3's 32 bits (tagindex.rs's: here too for tools/sql-rs, which hasn't that file).
+pub fn murmur3(b: &[u8], seed: u32) -> u32 {
+    let mix = |k: u32| k.wrapping_mul(0xcc9e2d51).rotate_left(15).wrapping_mul(0x1b873593);
+    let (mut h, each) = (seed, b.chunks_exact(4));
+    let rest = each.remainder();
+    for c in each {
+        h = (h ^ mix(u32::from_le_bytes([c[0], c[1], c[2], c[3]]))).rotate_left(13).wrapping_mul(5).wrapping_add(0xe6546b64);
+    }
+    if !rest.is_empty() {
+        h ^= mix(rest.iter().rev().fold(0, |k, &x| k << 8 | x as u32));
+    }
+    h ^= b.len() as u32;
+    h = (h ^ (h >> 16)).wrapping_mul(0x85ebca6b);
+    h = (h ^ (h >> 13)).wrapping_mul(0xc2b2ae35);
+    h ^ (h >> 16)
 }
 /// A key's hashes' length, for this many values (tagindex.rs's).
 pub fn bits_for(values: usize) -> u32 {
@@ -145,7 +162,7 @@ fn shared(a: &[u8], b: &[u8]) -> usize {
 }
 
 /// A block of the tiles: where it starts in the pack, its length, its tile's place among the
-/// pack's tiles, and its place among that tile's parts.
+/// pack's tiles, and its metadata's block among that tile's, + 1 (0: none).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct BlockAt {
     pub at: u64,
@@ -169,11 +186,11 @@ mod write {
 
     /// A folded value's hash, all 32 bits (hash's before it's cut to its key's).
     fn folded(v: &str) -> u32 {
-        crate::tagindex::murmur3(fold(v).as_bytes(), 0)
+        murmur3(fold(v).as_bytes(), 0)
     }
     /// A value's own (not folded) 64 bits: to count a hashed key's values without keeping them.
     fn own(v: &str) -> u64 {
-        (crate::tagindex::murmur3(v.as_bytes(), 0) as u64) << 32 | crate::tagindex::murmur3(v.as_bytes(), 0x9747_b28c) as u64
+        (murmur3(v.as_bytes(), 0) as u64) << 32 | murmur3(v.as_bytes(), 0x9747_b28c) as u64
     }
 
     /// A key's values, as they're added: each value and its (block, records), while it has at
@@ -540,7 +557,7 @@ mod write {
     }
 
     /// The tiles' blocks, as the pack lists them (index.json's tiles: tools/sql-rs tiles.rs's
-    /// parts): each with its tile's place and its own among the tile's counted parts (src_of's).
+    /// parts): each with its tile's place and its metadata's block (src_of's), + 1; 0, none.
     pub fn blocks_of(tiles: &[Value]) -> Vec<BlockAt> {
         let n = |v: &Value| v.as_u64().unwrap_or(0);
         let mut out = Vec::new();
@@ -557,7 +574,7 @@ mod write {
                 };
                 for len in sizes {
                     if len > 0 {
-                        out.push(BlockAt { at, len, tile: i as u64, part: k });
+                        out.push(BlockAt { at, len, tile: i as u64, part: if counted { k + 1 } else { 0 } });
                         k += counted as u64;
                     }
                     at += len;
@@ -652,7 +669,7 @@ mod write {
         let tmp = format!("{dir}/tagix.tmp");
         let _ = std::fs::remove_dir_all(&tmp);
         std::fs::create_dir_all(&tmp).unwrap();
-        let bucket = |k: &str| crate::tagindex::murmur3(k.as_bytes(), 0) % BUCKETS;
+        let bucket = |k: &str| murmur3(k.as_bytes(), 0) % BUCKETS;
         let mut files: Vec<zstd::stream::write::Encoder<'static, BufWriter<std::fs::File>>> =
             (0..BUCKETS).map(|i| zstd::stream::write::Encoder::new(BufWriter::new(std::fs::File::create(format!("{tmp}/{i}.zst")).unwrap()), 1).unwrap()).collect();
         // (What's checked after: each's records and blocks, as read.)
@@ -680,7 +697,7 @@ mod write {
                     put_str(o, v.as_bytes());
                     let first = !keys.contains(&k);
                     let kv = (k, v);
-                    if first || sample.contains_key(&kv) || crate::tagindex::murmur3(format!("{}\0{}", kv.0, kv.1).as_bytes(), 1) % SAMPLE == 0 {
+                    if first || sample.contains_key(&kv) || murmur3(format!("{}\0{}", kv.0, kv.1).as_bytes(), 1) % SAMPLE == 0 {
                         if first {
                             keys.insert(kv.0.clone());
                         }
@@ -1072,6 +1089,15 @@ mod tests {
             }
         }
         b
+    }
+
+    #[test]
+    fn murmur3_is_tagindex_s() {
+        for s in ["", "a", "ab", "abc", "abcd", "Hello, world!", "Otter Lake"] {
+            for seed in [0, 1, 0x9747_b28c] {
+                assert_eq!(murmur3(s.as_bytes(), seed), crate::tagindex::murmur3(s.as_bytes(), seed), "{s}");
+            }
+        }
     }
 
     #[test]
