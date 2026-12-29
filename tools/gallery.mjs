@@ -25,29 +25,14 @@ export const EXAMPLES = [
   "high speed rail in Spain",
 ];
 
-const TUBE = `select name, shape, tags, tags ->> 'colour' as color
-from pois
-where tags ->> 'route' = 'subway'
-  and within(geom, 'London, England')`;
-
-const PARIS = `with n as (
-  select n.osm, n.name, count(p.osm) as cafes, n.shape
-  from pois n
-  left join pois p on p.tags ->> 'amenity' = 'cafe' and within(p.geom, n.shape)
-  where n.tags ->> 'boundary' = 'administrative' and has_tag(n.tags, 'admin_level=9')
-    and within(n.geom, 'Paris, France') and json_extract(n.shape, '$.type') in ('Polygon', 'MultiPolygon')
-  group by n.osm
-)
-select name, cafes, shape, cafes as label, 0.6 as opacity,
-  case when cafes < 100 then '#fde68a' when cafes < 150 then '#f59e0b' else '#92400e' end as color
-from n order by cafes desc`;
-
-// The SQL page's own example of a grid, in another city.
+// The SQL page's own examples.
+const sqlOf = (label) => PAGE.find((e) => e.label === label).sql;
+// (Its grid, in another city.)
 const GRID = PAGE.find((e) => e.label.startsWith("Kitchener in a grid: which spots")).sql.replace("'Kitchener'", "'Vancouver, British Columbia'");
 
 export const SQL_EXAMPLES = [
-  { text: "the London Underground", sql: TUBE },
-  { text: "cafés in each Paris arrondissement", sql: PARIS },
+  { text: "the London Underground", sql: sqlOf("the London Underground") },
+  { text: "cafés in each Paris arrondissement", sql: sqlOf("cafés in each Paris arrondissement") },
   { text: "which spots in Vancouver have a supermarket, pharmacy and school within 800 m", sql: GRID, budget: 20 },
 ];
 

@@ -21,8 +21,8 @@ test("a query is its card's while it is the example's SQL", () => {
   assert.equal(stripIndex(ex.sql + " limit 1", EXAMPLES), -1);
 });
 
-test("a visit with no query runs the strip's first, the choropleth", () => {
-  assert.match(STRIP[0].label, /coloured by their playgrounds/);
+test("a visit with no query runs the strip's first, the Underground", () => {
+  assert.match(STRIP[0].label, /London Underground/);
   const js = readFileSync(new URL("../js/sqlpage/sql.js", import.meta.url), "utf8");
   assert.match(js, /else load\(EXAMPLES\.find\(\(e\) => e\.label === STRIP\[0\]\.label\)\)/);
   const html = readFileSync(new URL("../sql.html", import.meta.url), "utf8");
