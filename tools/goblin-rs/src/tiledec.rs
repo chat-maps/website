@@ -249,6 +249,14 @@ pub fn decode(bytes: &[u8], keep: &dyn Fn(&[String], &[(u32, Val)]) -> bool) -> 
 pub fn decode_as(bytes: &[u8], keep: &dyn Fn(&[String], &[(u32, Val)]) -> bool, shapes: bool) -> Tile {
     read(bytes, keep, shapes, None, usize::MAX)
 }
+#[cfg(feature = "one-query")]
+const NO_BOX: [f64; 4] = [f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY];
+/// Whether a record of decode_as's, its shape not made, has one with no points.
+/// (Read for tools/sql-rs alone.)
+#[cfg(feature = "one-query")]
+pub fn is_empty(r: &Rec) -> bool {
+    r.b == Some(NO_BOX)
+}
 /// A tile of one record, by its type and id: the others read past, their tags and shapes not
 /// made. (Its strings: "" but the record's own.) No records: it isn't there.
 /// (Read for tools/sql-rs alone.)
@@ -373,7 +381,14 @@ fn read(bytes: &[u8], keep: &dyn Fn(&[String], &[(u32, Val)]) -> bool, shapes: b
                 parts.clear();
                 c.parts = Some(&mut parts);
             }
+            #[cfg(feature = "one-query")]
+            let before = c.coords.p;
             rec.g = c.geom();
+            // (Not made: said if it has no points, as it's nowhere then.)
+            #[cfg(feature = "one-query")]
+            if !shapes && !skipping && c.coords.p == before {
+                rec.b = Some(NO_BOX);
+            }
             // (All that's wanted: the rest isn't read, nor anything after it.)
             let full = c.left == 0;
             #[cfg(feature = "one-query")]

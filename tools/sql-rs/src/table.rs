@@ -73,6 +73,10 @@ const NEWEST: c_int = 8;
 pub const EACH: &str = "each row of a count is wanted";
 /// (Tags, a box of points, within()'s place, intersects()', and edited's dates.)
 type Key = (Vec<Tag>, Option<[u64; 4]>, Option<String>, Option<String>, Option<Dates>);
+/// A plan's: no column asked for says where a row is, or its shape (Area's bare).
+const BARE: c_int = 16;
+/// Those columns; and members and parents, few queries'.
+const PLACED: [c_int; 11] = [LON, LAT, GEOM, SHAPE, MEMBERS, PARENTS, HANDED, SHAPE_AS_BYTES, AREA, LENGTH, NODES];
 const CALLED_KEPT: usize = 4;
 /// The most rows of a Scan that the next query to ask the same keeps, and how many such are known.
 const SCAN_KEPT: usize = 200_000;
@@ -181,6 +185,8 @@ pub struct Engine {
     given: Mutex<(HashMap<String, Arc<Place>>, usize)>,
     /// The last reads' rows: a join's inner table is asked the same again, a row at a time.
     kept: Lately<Key, Arc<Found>>,
+    /// The same, of rows made without where they are.
+    bare: Lately<Key, Arc<Found>>,
     /// What this query has gone through by a Scan, which keeps nothing: asked again, its rows are
     /// kept. And what those before went through to the end, of few enough rows to keep (true).
     scanned: Mutex<Vec<(Key, bool)>>,
@@ -226,7 +232,7 @@ pub struct Engine {
 
 impl Engine {
     pub fn new(host: Arc<dyn Host>) -> Engine {
-        Engine { host, careful: AtomicBool::new(false), lists: Default::default(), by_names: Default::default(), no_names: AtomicBool::new(false), data: Once::default(), places: Once::default(), outlines: Default::default(), given: Default::default(), kept: Default::default(), held: Default::default(), shaped: Default::default(), by_ids: Default::default(), givens: AtomicBool::new(false), brief: AtomicUsize::new(0), handed: Default::default(), scanned: Default::default(), few: Default::default(), sorted: Default::default(), names: Once::default(), counts: AtomicBool::new(false), limited: AtomicBool::new(false), stops: AtomicBool::new(false), log: Default::default(), keys: Default::default(), called: Default::default(), dated: Default::default(), near: Default::default(), shares: Default::default(), words: Once::default() }
+        Engine { host, careful: AtomicBool::new(false), lists: Default::default(), by_names: Default::default(), no_names: AtomicBool::new(false), data: Once::default(), places: Once::default(), outlines: Default::default(), given: Default::default(), kept: Default::default(), bare: Default::default(), held: Default::default(), shaped: Default::default(), by_ids: Default::default(), givens: AtomicBool::new(false), brief: AtomicUsize::new(0), handed: Default::default(), scanned: Default::default(), few: Default::default(), sorted: Default::default(), names: Once::default(), counts: AtomicBool::new(false), limited: AtomicBool::new(false), stops: AtomicBool::new(false), log: Default::default(), keys: Default::default(), called: Default::default(), dated: Default::default(), near: Default::default(), shares: Default::default(), words: Once::default() }
     }
 
     /// The name index, read at the first asking.
@@ -305,7 +311,7 @@ impl Engine {
             }
         }
         let (b, o) = self.within(bbox, place)?;
-        let area = Area { bbox: Area::round(b), outline: o.clone(), ring: false };
+        let area = Area { bbox: Area::round(b), outline: o.clone(), ring: false, bare: false };
         let by_box = if whole { u64::MAX } else { d.box_cost(tags, &area)? };
         if by_box <= CHEAP {
             return Ok(None);
@@ -370,7 +376,7 @@ impl Engine {
         // (What intersects' own read would cost: its tiles'; and the words' blocks.)
         // (Of up to 1024 tiles: what the read would read of them. Not the shapes it reads to
         // test each, which aren't known till then: so the words' read when it's surely less.)
-        let area = Area { bbox: place.bbox, outline: Some(place.clone()), ring: true };
+        let area = Area { bbox: place.bbox, outline: Some(place.clone()), ring: true, bare: false };
         let by_reach = d.box_cost_of(tags, &area, 1024)?;
         let parts: Vec<(u64, u64)> = blocks.iter().map(|b| (b[0], b[1])).collect();
         if d.read_cost(&parts) > by_reach {
@@ -418,7 +424,7 @@ impl Engine {
         // (Of a box or a place, only the features of the tiles its read would read: of the lists,
         // only their chunks of those.)
         const PIECES: usize = 16;
-        let tiles = if whole { None } else { d.tiles_bytes(&Area { bbox: Area::round(b), outline: o.clone(), ring: false }, PIECES)? };
+        let tiles = if whole { None } else { d.tiles_bytes(&Area { bbox: Area::round(b), outline: o.clone(), ring: false, bare: false }, PIECES)? };
         let Some(blocks) = self.words()?.matched(q, tiles.as_deref())? else { return Err("name match: no words in it".into()) };
         let named = |v: &str| ws.address || ws.fits(v);
         let keys: Vec<&str> = match_keys(&ws, any);
@@ -666,11 +672,11 @@ impl Engine {
     fn area(&self, bbox: Option<[f64; 4]>, place: &Option<String>, reach: &Option<String>) -> Res<Option<(Area, [f64; 4])>> {
         let (b, o) = self.within(bbox, place.as_deref())?;
         Ok(match reach {
-            None => Some((Area { bbox: Area::round(b), outline: o, ring: false }, b)),
+            None => Some((Area { bbox: Area::round(b), outline: o, ring: false, bare: false }, b)),
             Some(_) if o.is_some() => None,
             Some(p) => {
                 let to = self.reached(p)?;
-                Some((Area { bbox: Area::round(to.bbox), outline: Some(to), ring: true }, b))
+                Some((Area { bbox: Area::round(to.bbox), outline: Some(to), ring: true, bare: false }, b))
             }
         })
     }
@@ -694,7 +700,7 @@ impl Engine {
         if bbox[0] > bbox[2] || bbox[1] > bbox[3] {
             return Ok(None);
         }
-        let area = Area { bbox, outline: o, ring: false };
+        let area = Area { bbox, outline: o, ring: false, bare: false };
         let mut ways = Vec::new();
         for (tags, said) in each {
             let Some((left, kinds)) = self.data()?.few(tags, &area, by, dates)? else { return Ok(None) };
@@ -712,7 +718,7 @@ impl Engine {
             Some(had) => had,
             None => {
                 let (mut seen, mut all) = (rustc_hash::FxHashSet::default(), Vec::new());
-                for (i, found) in self.rows_each(each.iter().map(|e| e.0.clone()).collect(), bbox, place, &None, dates)?.into_iter().enumerate() {
+                for (i, found) in self.rows_each(each.iter().map(|e| e.0.clone()).collect(), bbox, place, &None, dates, false)?.into_iter().enumerate() {
                     all.extend(found.rows.iter().filter(|r| each.len() == 1 || seen.insert((r.rec().t, r.rec().id))).map(|r| (r.clone(), i)));
                 }
                 if by == By::Edited {
@@ -765,20 +771,22 @@ impl Engine {
         Ok((b, o))
     }
 
-    fn rows(&self, tags: Vec<Tag>, bbox: Option<[f64; 4]>, place: Option<String>, reach: Option<String>, dates: &Option<Dates>) -> Res<Arc<Found>> {
-        Ok(self.rows_each(vec![tags], bbox, &place, &reach, dates)?.remove(0))
+    fn rows(&self, tags: Vec<Tag>, bbox: Option<[f64; 4]>, place: Option<String>, reach: Option<String>, dates: &Option<Dates>, bare: bool) -> Res<Arc<Found>> {
+        Ok(self.rows_each(vec![tags], bbox, &place, &reach, dates, bare)?.remove(0))
     }
     /// The same of each of these lists of tags (an in's values), read together.
-    fn rows_each(&self, each: Vec<Vec<Tag>>, bbox: Option<[f64; 4]>, place: &Option<String>, reach: &Option<String>, dates: &Option<Dates>) -> Res<Vec<Arc<Found>>> {
+    fn rows_each(&self, each: Vec<Vec<Tag>>, bbox: Option<[f64; 4]>, place: &Option<String>, reach: &Option<String>, dates: &Option<Dates>, bare: bool) -> Res<Vec<Arc<Found>>> {
+        // (What's shared may be asked for its shape. And a cut's rows are told by where they are.)
+        let bare = bare && bbox.is_none() && place.is_none() && reach.is_none() && !self.sharing() && !self.data()?.cut();
         let keys: Vec<Key> = each.into_iter().map(|tags| (tags, bbox.map(|b| b.map(f64::to_bits)), place.clone(), reach.clone(), dates.clone())).collect();
-        let mut out: Vec<Option<Arc<Found>>> = keys.iter().map(|k| self.kept.get(k)).collect();
+        let mut out: Vec<Option<Arc<Found>>> = keys.iter().map(|k| self.kept.get(k).or_else(|| self.bare.get(k).filter(|_| bare))).collect();
         let left: Vec<usize> = (0..keys.len()).filter(|&i| out[i].is_none()).collect();
         if !left.is_empty() {
             let (b, o) = self.within(bbox, place.as_deref())?;
             let to = reach.as_deref().map(|p| self.reached(p)).transpose()?;
             let area = match &to {
-                Some(t) => Area { bbox: Area::round(t.bbox), outline: Some(t.clone()), ring: true },
-                None => Area { bbox: Area::round(b), outline: o.clone(), ring: false },
+                Some(t) => Area { bbox: Area::round(t.bbox), outline: Some(t.clone()), ring: true, bare: false },
+                None => Area { bbox: Area::round(b), outline: o.clone(), ring: false, bare },
             };
             let mut found = self.data()?.query_each(&left.iter().map(|&i| &keys[i].0[..]).collect::<Vec<_>>(), area, b, dates)?;
             if let Some(o) = &o {
@@ -794,7 +802,7 @@ impl Engine {
                 }
                 let n = rows.len();
                 let f = Arc::new(Found::new(rows));
-                self.kept.put(keys[i].clone(), f.clone(), n);
+                if bare { &self.bare } else { &self.kept }.put(keys[i].clone(), f.clone(), n);
                 out[i] = Some(f);
             }
         }
@@ -1243,6 +1251,8 @@ pub struct Cursor {
     groups: Option<Vec<Group>>,
     /// Whether SQLite tests something of each row's.
     tested: bool,
+    /// Whether it asks nothing of where its rows are (BARE).
+    without: bool,
     /// Or rows of only a name and an id, from the name index (#1331).
     bare: Option<Vec<(Arc<str>, u8, i64)>>,
     /// Of a count by the word index's lists (%): its one row's _count.
@@ -1369,7 +1379,7 @@ impl crate::vtab::Table for Pois {
             u.omit = ours as u8;
             each |= !ours && c.iColumn < VALUES && !"lk".contains(l);
         }
-        ii.idxNum = if each { TESTED } else { 0 };
+        ii.idxNum = if each { TESTED } else { 0 } | if PLACED.iter().all(|c| ii.colUsed & (1 << c) == 0) { BARE } else { 0 };
         let tag = plan.contains(['t', 'T', 'h']);
         let place = plan.contains(['s', 'w', 'c', 'i', 'x', 'X', 'y', 'Y', 'a', 'A', 'b', 'B']);
         // (By its id: only with no place, whose rows are read once for a join's every id.)
@@ -1428,7 +1438,8 @@ impl crate::vtab::Table for Pois {
     }
 
     unsafe fn filter(self, e: &'static Engine, c: &mut Cursor, order: c_int, plan: &[u8], args: &[Value]) -> Res<()> {
-        *c = Cursor { keys: e.keys.lock().unwrap().clone(), tested: order & TESTED != 0, ..Cursor::default() };
+        let (without, order) = (order & BARE != 0, order & !BARE);
+        *c = Cursor { without, keys: e.keys.lock().unwrap().clone(), tested: order & TESTED != 0, ..Cursor::default() };
         let (mut asked, mut place, mut reach, mut id, mut name) = (Tagged::default(), None, None, None, None);
         let (mut near, mut shares) = (None, None);
         let mut dates = Dates::default();
@@ -1776,14 +1787,14 @@ fn read(e: &'static Engine, c: &mut Cursor, each: Vec<(Vec<Tag>, Option<String>)
     // (Held rows, counted by what's asked of their tags.)
     if each.len() == 1 && near.is_none() && !c.keys.is_empty() && !c.tested && id.is_none() && name.is_none() && e.counts.load(Relaxed) {
         use rayon::prelude::*;
-        let found = e.rows(each.into_iter().next().unwrap().0, bbox, place, reach, &dates)?;
+        let found = e.rows(each.into_iter().next().unwrap().0, bbox, place, reach, &dates, c.without)?;
         let values = |r: &Row| c.keys.iter().map(|k| r.tile.get(r.rec(), k).map(|v| v.into_owned())).collect();
         c.groups = Some(grouped(found.rows.par_iter().map(|r| vec![(values(r), 1)])));
         c.counts = true;
         return Ok(());
     }
     let (tags, said): (Vec<_>, Vec<_>) = each.into_iter().unzip();
-    for (found, by) in e.rows_each(tags, bbox, &place, &reach, &dates)?.into_iter().zip(said) {
+    for (found, by) in e.rows_each(tags, bbox, &place, &reach, &dates, c.without && near.is_none())?.into_iter().zip(said) {
         let some = match (&id, &name) {
             _ if near.is_some() => Some(found.near(near.as_ref().unwrap())),
             (Some(ids), _) => Some(found.of(ids)),
