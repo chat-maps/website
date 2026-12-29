@@ -1754,13 +1754,15 @@ impl crate::vtab::Table for Pois {
             let m = if !d.edits.any() {
                 None
             } else if let Some((s, _)) = c.scan.as_deref_mut() {
-                edit_of(d, std::iter::empty(), s.row(Made::Tags))?
+                let src = s.row(Made::Tags).tile.src;
+                let next: Vec<u64> = if d.edits.of(src, 0).is_some() { Vec::new() } else { s.srcs.iter().copied().skip_while(|&x| x != src).skip(1).collect() };
+                edit_of(d, next.into_iter(), s.row(Made::Tags))?
             } else if let Some(f) = &c.few {
                 let f = f.lock().unwrap();
-                edit_of(d, f.rows[c.i + 1..].iter().map(|r| &r.0), &f.rows[c.i].0)?
+                edit_of(d, f.rows[c.i + 1..].iter().map(|r| r.0.tile.src), &f.rows[c.i].0)?
             } else {
                 let rows = &c.reads[c.read].0;
-                edit_of(d, rows[c.i + 1..].iter(), &rows[c.i])?
+                edit_of(d, rows[c.i + 1..].iter().map(|r| r.tile.src), &rows[c.i])?
             };
             give_edit(ctx, col, m);
             return Ok(());
@@ -1954,8 +1956,8 @@ fn starts(g: &Geom, most: usize) -> Option<Geom> {
 }
 /// A feature's column, by pois' schema.
 /// A row's last edit and version, its block's read if it's not been, with those of the next rows'
-/// (at most so many of them): a query's are many blocks, each a read.
-pub fn edit_of<'a>(d: &Data, next: impl Iterator<Item = &'a Row>, r: &Row) -> Res<Option<crate::edited::Meta>> {
+/// (at most so many of them; each one's block, in order): a query's are many blocks, each a read.
+pub fn edit_of(d: &Data, next: impl Iterator<Item = u64>, r: &Row) -> Res<Option<crate::edited::Meta>> {
     const BLOCKS: usize = 512;
     const ROWS: usize = 200_000;
     let (src, n) = (r.tile.src, r.rec().n);
@@ -1963,8 +1965,7 @@ pub fn edit_of<'a>(d: &Data, next: impl Iterator<Item = &'a Row>, r: &Row) -> Re
         return Ok(m);
     }
     let mut srcs = vec![src];
-    for r in next.take(ROWS) {
-        let s = r.tile.src;
+    for s in next.take(ROWS) {
         if srcs.last() != Some(&s) && !srcs.contains(&s) && d.edits.of(s, 0).is_none() {
             srcs.push(s);
             if srcs.len() == BLOCKS {

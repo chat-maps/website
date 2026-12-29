@@ -17,7 +17,7 @@ use crate::few::{By, Left};
 use crate::runs::{Of, Runs};
 use crate::inhand::{Block, Huge, InHand};
 use crate::lastedit::Dates;
-use std::collections::{BTreeMap, BTreeSet, VecDeque, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 use std::sync::{Arc, Mutex};
 
@@ -257,6 +257,13 @@ impl TileAt {
 
 /// A tile's part, read: which tile's, its huge shapes, its bytes, its metadata's block, where it starts.
 type PartRead = (usize, Arc<Bigs>, Vec<u8>, u64, u64);
+/// One still packed: which tile's, its metadata's block, where it starts, and its bytes.
+pub struct Packed {
+    pub tile: usize,
+    pub src: u64,
+    at: u64,
+    bytes: Vec<u8>,
+}
 /// These in turn, as many together as take TOGETHER at most (or one that's more by itself).
 fn together<T>(each: Vec<T>, bytes: impl Fn(&T) -> u64) -> Vec<Vec<T>> {
     let (mut out, mut n): (Vec<Vec<T>>, u64) = (Vec::new(), 0);
@@ -461,6 +468,9 @@ const PIECES_LAZY: usize = 16;
 const PICKED_MANY: usize = 60;
 /// Tiles held at once, of a region's cut: more are gone through some at a time.
 const SCAN_MOST: usize = 8;
+/// And of the planet, of more bytes to read than this: about what's too many rows to keep for the
+/// next query (table.rs SCAN_KEPT). A smaller place's are held, so that one after another is quick.
+const SCAN_BYTES: u64 = 8 << 20;
 /// A request, as bytes read; and what's this near is read as one (js/goblin/index.js REQUEST, GAP).
 pub const REQUEST: u64 = 32_768;
 /// (The copy's root, as it's stored. The page reads it as it opens.)
@@ -1818,19 +1828,39 @@ impl Data {
             Ok((i, bigs, raw, tiles[i].src_of(at), at))
         }).collect()
     }
-    /// The tiles of an area, if it's one to go through some at a time (scan.rs): a region's cut's,
-    /// on disk, and more than a few. (Not by a tag the by-kind copy has all of,
-    /// by its kinds or the tag index: that's less to read.)
+    /// The same parts, read together, but still packed.
+    pub fn parts_packed(&self, tiles: &[TileAt], tags: &[Tag], area: &Area) -> Res<VecDeque<Packed>> {
+        let parts = self.parts_wanted(tiles, &[tags], area)?.remove(0);
+        let list: Vec<(u64, u64)> = parts.iter().flatten().copied().collect();
+        self.saw(TILES, &list);
+        let of = parts.iter().enumerate().flat_map(|(i, w)| w.iter().map(move |p| (i, p.0)));
+        Ok(of.zip(self.packed_of("tiles", &self.starts, &list)?).map(|((tile, at), bytes)| Packed { tile, src: tiles[tile].src_of(at), at, bytes }).collect())
+    }
+    /// Some of them, unpacked: as parts_of, of the tiles from this one on.
+    pub fn parts_unpacked(&self, some: Vec<Packed>, from: usize) -> Res<Vec<PartRead>> {
+        some.into_par_iter().map(|p| {
+            let raw = unpack(&*self.host, &self.dicts, &p.bytes)?;
+            Ok((p.tile - from, Arc::new(self.bigs_in(&raw)?), raw, p.src, p.at))
+        }).collect()
+    }
+    /// The tiles of an area, if it's one to go through some at a time (scan.rs): more than a few.
+    /// (Not by a tag the by-kind copy has all of, by its kinds or the tag index: that's less to
+    /// read. Of the planet, only all there is in a place: with tags, it's seldom by its tiles.)
     pub fn scanned(&self, tags: &[Tag], area: Area) -> Res<Option<(Area, Vec<TileAt>)>> {
-        if self.region.is_none() {
+        let area = Area { bbox: self.had_of(area.bbox), ..area };
+        let b = &area.bbox;
+        if b[0] > b[2] || b[1] > b[3] {
             return Ok(None);
         }
-        let area = Area { bbox: self.had_of(area.bbox), ..area };
-        if area.bbox[0] > area.bbox[2] || area.bbox[1] > area.bbox[3] {
+        if self.region.is_none() && (!tags.is_empty() || area.ring || !self.placed) {
             return Ok(None);
         }
         let tiles = self.tiles(&area)?;
-        if self.looked_in(&area, &tiles)? <= SCAN_MOST {
+        let few = match self.region {
+            Some(_) => self.looked_in(&area, &tiles)? <= SCAN_MOST,
+            None => self.parts_wanted(&tiles, &[tags], &area)?.iter().flatten().flatten().map(|p| p.1).sum::<u64>() < SCAN_BYTES,
+        };
+        if few {
             return Ok(None);
         }
         if self.kinds.is_some() && !tags.is_empty() {

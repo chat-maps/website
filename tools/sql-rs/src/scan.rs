@@ -1,16 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-//! A read of more of a region's cut than is held at once: its tiles some at a time, each batch
-//! dropped before the next. A row is its id alone till the query asks for a column that takes
+//! A read of more than is held at once: its tiles some at a time, each batch dropped before the
+//! next. A region's cut's are read so; the planet's are read together, as each read is a wait and
+//! what it all comes to is to be told a budget first, and unpacked so. A row is its id alone till the query asks for a column that takes
 //! more: then its tags, or its shape too, are made, and the batches after come with them.
 use std::hash::BuildHasher;
 use crate::table::Engine;
 use crate::outline::Square;
 use crate::tiledec::{self, Id};
-use crate::tiles::{has, rows_of, Area, Bigs, Data, Row, Tag, TileAt};
+use crate::tiles::{has, rows_of, Area, Bigs, Data, Packed, Row, Tag, TileAt};
 use crate::{geometry, Res};
 use rayon::prelude::*;
 use rustc_hash::{FxHashMap, FxHashSet};
 use std::cell::Cell;
+use std::collections::VecDeque;
 use std::sync::{Arc, Mutex};
 
 /// How much of a row is made.
@@ -36,6 +38,8 @@ pub struct Scan {
     /// Or the rows counted by their values of these tags: a batch's counts, in place of its parts.
     keys: Option<Arc<Vec<String>>>,
     pub groups: Vec<Group>,
+    /// The planet's: each part's metadata's block, in order.
+    pub srcs: Vec<u64>,
 }
 /// Values of some tags (None: not the tag), and how many rows have them.
 pub type Group = (Vec<Option<String>>, u64);
@@ -65,6 +69,8 @@ struct Reader {
     area: Area,
     points: [f64; 4],
     tiles: Vec<TileAt>,
+    /// The planet's: those parts not unpacked yet.
+    packed: Option<VecDeque<Packed>>,
     next: usize,
     /// How many tiles the next batch is.
     most: usize,
@@ -178,8 +184,10 @@ impl Part {
 impl Scan {
     pub fn new(d: &Data, tags: Vec<Tag>, by: Option<String>, area: Area, points: [f64; 4]) -> Res<Option<Scan>> {
         let Some((area, tiles)) = d.scanned(&tags, area)? else { return Ok(None) };
-        let reader = Reader { tags, area, points, tiles, next: 0, most: rayon::current_num_threads(), made: Made::Ids, seen: (0..SHARDS).map(|_| Mutex::default()).collect() };
-        Ok(Some(Scan { by, reader: Some(reader), ahead: None, made: Made::Ids, parts: Vec::new(), part: 0, i: 0, had: 0, keys: None, groups: Vec::new() }))
+        let packed = if d.cut() { None } else { Some(d.parts_packed(&tiles, &tags, &area)?) };
+        let srcs = packed.iter().flatten().map(|p| p.src).collect();
+        let reader = Reader { tags, area, points, tiles, packed, next: 0, most: rayon::current_num_threads(), made: Made::Ids, seen: (0..SHARDS).map(|_| Mutex::default()).collect() };
+        Ok(Some(Scan { by, reader: Some(reader), ahead: None, made: Made::Ids, parts: Vec::new(), part: 0, i: 0, had: 0, keys: None, groups: Vec::new(), srcs }))
     }
     /// From its start, counts by these tags' values, not rows.
     pub fn count_by(&mut self, keys: Arc<Vec<String>>) {
@@ -268,9 +276,14 @@ impl Reader {
     fn batch(&mut self, e: &Engine) -> Res<Vec<Part>> {
         let d = e.data()?;
         // (Few to begin with: a limit may end it, and ids alone may not do.)
-        let tiles = &self.tiles[self.next..self.tiles.len().min(self.next + self.most)];
+        let end = self.tiles.len().min(self.next + self.most);
+        let mine = self.packed.as_mut().map(|p| { let n = p.partition_point(|p| p.tile < end); p.drain(..n).collect::<Vec<_>>() });
+        let tiles = &self.tiles[self.next..end];
         let s = &*self;
-        let raws = d.parts_of(tiles, &s.tags, &s.area)?;
+        let raws = match mine {
+            Some(some) => d.parts_unpacked(some, s.next)?,
+            None => d.parts_of(tiles, &s.tags, &s.area)?,
+        };
         let judges: Vec<Judge> = tiles.par_iter().map(|t| Judge::new(&s.area, &s.points, &t.bbox)).collect();
         // (What tells whether their huge shapes reach it, read together.)
         if let Some(o) = s.area.outline.as_ref().filter(|_| s.area.ring) {
