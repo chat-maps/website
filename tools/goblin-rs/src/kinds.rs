@@ -1702,12 +1702,14 @@ fn counted<'a>(recs: impl Iterator<Item = (u8, Vec<(&'a str, Cow<'a, str>)>)>, k
                 None => first,
             };
             if here {
-                *counted.entry((*k, crate::tagindex::murmur3(v.as_bytes(), 0))).or_default() += 1;
+                // (Its value folded, as the complete tag index's (tagix.rs fold): lower(), upper()
+                // and like find it too.)
+                *counted.entry((*k, crate::tagindex::murmur3(crate::tagix::fold(v).as_bytes(), 0))).or_default() += 1;
                 // (A list key's each part too, under its "key~" (#874): has_tag(tags,
                 // 'vending~cheese') reads the blocks of vending=cheese and of milk;cheese.)
                 if let Some(&(_, parts_key)) = crate::tagindex::LIST_KEYS.iter().find(|(lk, _)| lk == k) {
                     for part in crate::tagindex::parts(v) {
-                        *counted.entry((parts_key, crate::tagindex::murmur3(part.as_bytes(), 0))).or_default() += 1;
+                        *counted.entry((parts_key, crate::tagindex::murmur3(crate::tagix::fold(part).as_bytes(), 0))).or_default() += 1;
                     }
                 }
             }

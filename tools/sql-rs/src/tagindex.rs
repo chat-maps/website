@@ -12,6 +12,8 @@ pub struct Root {
     page: u64,
     pages: Vec<Span>,
     keys: HashMap<String, Key>,
+    /// Its values' hashes of them folded (hash 2): else as they are.
+    pub folded: bool,
 }
 struct Key {
     records: u64,
@@ -71,7 +73,7 @@ impl Root {
     pub fn read(raw: &[u8], len: u64) -> Res<Root> {
         let mut r = Rd(raw);
         let (version, hash, _, blocks, page) = (r.u()?, r.u()?, r.u()?, r.u()?, r.u()?);
-        if (version, hash) != (2, 1) || page == 0 {
+        if version != 2 || ![1, 2].contains(&hash) || page == 0 {
             return Err(format!("the tag index: version {version}, hash {hash}: not one this can read"));
         }
         let mut at = len;
@@ -84,7 +86,7 @@ impl Root {
             at += b + v;
             Ok((name, k))
         }).collect::<Res<_>>()?;
-        Ok(Root { page, pages, keys })
+        Ok(Root { page, pages, keys, folded: hash == 2 })
     }
 
     /// Every key, and how many records and values it has.
@@ -105,11 +107,14 @@ impl Root {
         let mut left: Vec<(usize, Next)> = tags.iter().enumerate().filter_map(|(i, t)| {
             // (Of a list's part: its key's own list of parts, if it has one; else any value.)
             let parts = format!("{}~", t.key);
+            // (Hash 2's values folded: a folded one's found by it, and one as it is, folded.)
             let (key, value) = match &t.want {
                 Want::Is(v) => (&t.key, Some(v)),
                 Want::Part(v) if self.keys.contains_key(&parts) => (&parts, Some(v)),
+                Want::Folded(v) if self.folded => (&t.key, Some(v)),
                 _ => (&t.key, None),
             };
+            let value = value.map(|v| if self.folded { crate::tagix::fold(v) } else { v.clone() });
             // (A key it hasn't: nothing says that it's nowhere.)
             let (k, whole) = (self.keys.get(key)?, self.keys.get(&t.key)?);
             if !some && (k.outside > 0 || whole.outside > 0) {

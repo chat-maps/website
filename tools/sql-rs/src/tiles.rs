@@ -1309,8 +1309,8 @@ impl Data {
             let held: Vec<bool> = match (&self.tags, self.kinds.is_some()) {
                 (Some(ix), true) => {
                     let root = self.index_root(ix)?;
-                    // (Not a folded value: its index has its values' hashes as they are.)
-                    each.iter().map(|tags| tags.iter().any(|t| root.has_all(t) && !matches!(t.want, Want::Folded(_)))).collect()
+                    // (A folded value: if its index's hashes are of them folded.)
+                    each.iter().map(|tags| tags.iter().any(|t| root.has_all(t) && (root.folded || !matches!(t.want, Want::Folded(_))))).collect()
                 }
                 _ => vec![false; each.len()],
             };
