@@ -59,7 +59,7 @@ mod points;
 mod recbin;
 mod relindex;
 mod tagindex;
-#[allow(dead_code, unused_imports)] // (Not used yet: the step that writes it is next, #877.)
+#[allow(dead_code)] // (Its reader's half: tools/sql-rs's, next, #877.)
 mod tagix;
 mod records;
 mod shared;
@@ -285,6 +285,11 @@ pub fn main(args: Vec<String>) {
     if (4..=5).contains(&args.len()) && args[1] == "columns" {
         dicts::of_packs(&args[2]);
         columns::run(&args[2..]);
+        return;
+    }
+    if args.len() == 3 && args[1] == "tagix" {
+        dicts::of_packs(&args[2]);
+        tagix::run(&args[2]);
         return;
     }
     if args.len() == 4 && args[1] == "kinds" {
