@@ -121,7 +121,10 @@ pub fn notes(sql: &str, none: bool) -> Vec<String> {
             continue;
         }
         let tag = &sql[ks[*i].at..ks[v.end - 1].end];
-        say(format!("What has no {key} tag at all is left out. To keep it, add: or {tag} is null"));
+        // (is not takes a missing one for another. Else in brackets: an or by itself would undo the ands beside it.)
+        let value = ks.get(v.end + 1).filter(|k| not == 0 && k.t == K::Str && !op_of(ks.get(v.end + 2), TIGHTER));
+        let keep = value.map_or(format!("({tag} … or {tag} is null), in brackets"), |k| format!("{tag} is not {}", k.s));
+        say(format!("What has no {key} tag at all is left out. To keep it, write {keep}"));
     }
     // name = 'tim hortons'
     for i in (0..ks.len()).filter(|_| none) {
@@ -212,9 +215,10 @@ mod tests {
     #[test]
     fn what_a_tag_is_not_leaves_out_what_has_none() {
         let left = |c: &str| notes(&format!("select 1 from pois where {c}"), false);
-        let want = ["What has no wheelchair tag at all is left out. To keep it, add: or tags->>'wheelchair' is null"];
-        for c in ["tags->>'wheelchair' != 'yes'", "lat > 1 and tags->>'wheelchair' <> 'yes'", "tags->>'wheelchair' not in ('yes', 'no')", "tags->>'wheelchair' not like 'y%'"] {
-            assert_eq!(left(c), want, "{c}");
+        let is_not = "tags->>'wheelchair' is not 'yes'";
+        let or_none = "(tags->>'wheelchair' … or tags->>'wheelchair' is null), in brackets";
+        for (c, keep) in [("tags->>'wheelchair' != 'yes'", is_not), ("lat > 1 and tags->>'wheelchair' <> 'yes'", is_not), ("tags->>'wheelchair' not in ('yes', 'no')", or_none), ("tags->>'wheelchair' not like 'y%'", or_none), ("tags->>'wheelchair' != name", or_none)] {
+            assert_eq!(left(c), [format!("What has no wheelchair tag at all is left out. To keep it, write {keep}")], "{c}");
         }
         for c in ["tags->>'wheelchair' is not 'yes'", "tags->>'wheelchair' = 'yes'", "tags->>'building' is not null and tags->>'building' != 'no'", "length(tags->>'wheelchair') != 3", "(tags->>'wheelchair' != 'yes' or tags->>'wheelchair' is null)", "tags->>'a' in ('b', 'c') and tags->>'a' != 'c'"] {
             assert_eq!(left(c), [""; 0], "{c}");
