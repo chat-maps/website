@@ -1055,7 +1055,7 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4]
                     units.push(parts[i].iter().map(key).collect());
                 }
             }
-            crate::meta::tile(e, &units, from)
+            crate::meta::tile(&e, &units, from)
         }
         _ => (Vec::new(), Default::default()),
     };
@@ -1531,7 +1531,7 @@ pub fn run(src: &str, out: &str) {
     // middle points, as before.)
     o.insert("midway".into(), true.into());
     // (Its records' popularity is theirs, "@pop" (#869): the reader looks up none by area.)
-    if crate::qrank::table().is_some() {
+    if crate::qrank::given() {
         o.insert("popularity".into(), "@pop".into());
     }
     std::fs::write(format!("{out}/keycounts.json.zst"), key_counts_json(&counted.map_or_else(|| key_counts_value(&key_counts_all), |mut c| c["keys"].take()))).unwrap();

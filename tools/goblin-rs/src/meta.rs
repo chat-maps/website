@@ -75,6 +75,14 @@ pub fn from_index(index: &serde_json::Value) -> Option<i64> {
     Some(crate::edits::parse_time(ts).unwrap_or_else(|| panic!("EDITS: its timestamp {ts}")) - RECENT)
 }
 
+// (A context per thread, kept: a new one each time costs more than the block.)
+#[cfg(not(feature = "one-query"))]
+thread_local!(static Z: std::cell::RefCell<Option<(i32, zstd::bulk::Compressor<'static>)>> = const { std::cell::RefCell::new(None) });
+#[cfg(not(feature = "one-query"))]
+pub fn let_go() {
+    Z.with(|z| *z.borrow_mut() = None);
+}
+
 #[cfg(not(feature = "one-query"))]
 /// One block's metadata: its frame (empty: none of its records known), and its newest and
 /// oldest edit's day + 1 (0: none known). `found`: its records', in order.
@@ -110,8 +118,6 @@ pub fn block_at(level: i32, found: &[Option<Entry>], from: i64, c: &mut Counts) 
             _ => raw.extend_from_slice(&[0, 0]),
         }
     }
-    // (A context per thread, kept: a new one each time costs more than the block.)
-    thread_local!(static Z: std::cell::RefCell<Option<(i32, zstd::bulk::Compressor<'static>)>> = const { std::cell::RefCell::new(None) });
     let frame = if any { Z.with(|z| {
         let mut z = z.borrow_mut();
         if z.as_ref().is_none_or(|z| z.0 != level) {
