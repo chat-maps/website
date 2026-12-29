@@ -39,16 +39,42 @@ fn walkable(r: &Row) -> bool {
         && (!matches!(access.as_str(), "no" | "private") || matches!(foot.as_str(), "yes" | "designated" | "permissive"))
 }
 
-/// Where a point joins the streets: a piece of one, how far along it, and its component.
-#[derive(Clone, Copy, PartialEq, Debug)]
+/// Where a point joins the streets: which street (a junction to the next), how far along it, and where that is.
+#[derive(Clone, Copy, Debug)]
 struct On {
-    seg: u32,
+    street: u32,
     along: f64,
     at: Pt,
+}
+/// A piece of a street, bend to bend: its points and its length; and once joined, its street, how
+/// far along that its first point is, and whether it goes on from there (1) or back (-1).
+struct Seg {
+    a: u32,
+    b: u32,
+    m: f64,
+    street: u32,
+    from: f64,
+    way: f64,
+}
+/// A street from a junction (or an end) to the next, its length, and the joined-up network it's of.
+struct Street {
+    a: u32,
+    b: u32,
+    m: f64,
+    net: u32,
 }
 type Key = [u64; 2];
 fn key(p: Pt) -> Key {
     p.map(f64::to_bits)
+}
+/// A point asked for.
+#[derive(Default)]
+struct Asked {
+    /// The nearest piece of street of each network near it, and how far along that. (All there'll
+    /// be: what's read of a place is all its streets.)
+    near: Option<Vec<(u32, f64, f64, Pt)>>,
+    on: Option<Option<On>>,
+    far: Option<Arc<Vec<f64>>>,
 }
 #[derive(Default)]
 pub struct Walks {
@@ -57,18 +83,18 @@ pub struct Walks {
     /// The streets' points, by where they are (1e-7 degrees): one at the same place is the same.
     ids: FxHashMap<(i64, i64), u32>,
     points: Vec<Pt>,
-    /// From a point to a point, and metres.
-    segs: Vec<(u32, u32, f64)>,
-    /// Each point's pieces of street: where they start in `to`, and [the other end, metres].
+    segs: Vec<Seg>,
+    streets: Vec<Street>,
+    /// Each junction's streets: where they start in `to`, and [the other end, metres].
     starts: Vec<u32>,
     to: Vec<(u32, f64)>,
-    /// Which joined-up network each point is of, and how many points that has.
-    net: Vec<u32>,
+    /// How many pieces of street each network has.
     size: Vec<u32>,
     /// Pieces of street by square.
     grid: FxHashMap<(i64, i64), Vec<u32>>,
-    on: FxHashMap<Key, Option<On>>,
-    far: FxHashMap<Key, Arc<Vec<f64>>>,
+    asked: FxHashMap<Key, Asked>,
+    /// How many distances are kept.
+    kept: usize,
 }
 fn cell(p: Pt) -> (i64, i64) {
     ((p[0] / CELL).floor() as i64, (p[1] / CELL).floor() as i64)
@@ -119,83 +145,129 @@ impl Walks {
                 for c in cells(&b) {
                     self.grid.entry(c).or_default().push(self.segs.len() as u32);
                 }
-                self.segs.push((w[0], w[1], metres(&l[i], &l[i + 1])));
+                self.segs.push(Seg { a: w[0], b: w[1], m: metres(&l[i], &l[i + 1]), street: u32::MAX, from: 0.0, way: 1.0 });
             }
         }
     }
     /// The network of the streets there are now.
     fn join(&mut self) {
+        // (What each point, then each junction, has: where it starts in a list of them.)
+        fn listed(n: usize, of: impl Iterator<Item = [u32; 2]>) -> Vec<u32> {
+            let mut starts = vec![0u32; n + 1];
+            of.flatten().for_each(|p| starts[p as usize + 1] += 1);
+            (0..n).for_each(|i| starts[i + 1] += starts[i]);
+            starts
+        }
+        fn fill<T: Copy + Default>(starts: &[u32], each: impl Iterator<Item = (u32, T)>) -> Vec<T> {
+            let mut next = starts.to_vec();
+            let mut to = vec![T::default(); *starts.last().unwrap() as usize];
+            each.for_each(|(p, t)| { to[next[p as usize] as usize] = t; next[p as usize] += 1; });
+            to
+        }
         let n = self.points.len();
-        let mut starts = vec![0u32; n + 1];
-        for s in &self.segs {
-            starts[s.0 as usize + 1] += 1;
-            starts[s.1 as usize + 1] += 1;
-        }
-        for i in 0..n {
-            starts[i + 1] += starts[i];
-        }
-        let mut next = starts.clone();
-        self.to = vec![(0, 0.0); self.segs.len() * 2];
-        for &(a, b, m) in &self.segs {
-            for (a, b) in [(a, b), (b, a)] {
-                self.to[next[a as usize] as usize] = (b, m);
-                next[a as usize] += 1;
-            }
-        }
-        self.starts = starts;
-        self.net = vec![u32::MAX; n];
-        self.size.clear();
-        let mut left = Vec::new();
-        for i in 0..n {
-            if self.net[i] != u32::MAX {
-                continue;
-            }
-            let (net, mut size) = (self.size.len() as u32, 0);
-            self.net[i] = net;
-            left.push(i);
-            while let Some(p) = left.pop() {
-                size += 1;
-                for &(q, _) in &self.to[self.starts[p] as usize..self.starts[p + 1] as usize] {
-                    if self.net[q as usize] == u32::MAX {
-                        self.net[q as usize] = net;
-                        left.push(q as usize);
+        let starts = listed(n, self.segs.iter().map(|s| [s.a, s.b]));
+        let at = fill(&starts, self.segs.iter().enumerate().flat_map(|(i, s)| [(s.a, i as u32), (s.b, i as u32)]));
+        let of = |p: u32| &at[starts[p as usize] as usize..starts[p as usize + 1] as usize];
+        self.segs.iter_mut().for_each(|s| s.street = u32::MAX);
+        self.streets.clear();
+        let mut junctions = vec![u32::MAX; n];
+        let mut many = 0u32;
+        // From each junction along each piece not gone along yet, to the next; then the rings that have none.
+        for ring in [false, true] {
+            for p in 0..n as u32 {
+                if of(p).len() == 2 && !ring {
+                    continue;
+                }
+                for &first in of(p) {
+                    if self.segs[first as usize].street != u32::MAX {
+                        continue;
                     }
+                    let (mut q, mut seg, mut m) = (p, first, 0.0);
+                    loop {
+                        let s = &mut self.segs[seg as usize];
+                        s.street = self.streets.len() as u32;
+                        (s.from, s.way) = if s.a == q { (m, 1.0) } else { (m + s.m, -1.0) };
+                        m += s.m;
+                        q = if s.a == q { s.b } else { s.a };
+                        if q == p || of(q).len() != 2 {
+                            break;
+                        }
+                        seg = if of(q)[0] == seg { of(q)[1] } else { of(q)[0] };
+                    }
+                    for j in [p, q] {
+                        if junctions[j as usize] == u32::MAX {
+                            junctions[j as usize] = many;
+                            many += 1;
+                        }
+                    }
+                    self.streets.push(Street { a: junctions[p as usize], b: junctions[q as usize], m, net: 0 });
                 }
             }
-            self.size.push(size);
         }
-        self.on.clear();
-        self.far.clear();
+        self.starts = listed(many as usize, self.streets.iter().map(|s| [s.a, s.b]));
+        self.to = fill(&self.starts, self.streets.iter().flat_map(|s| [(s.a, (s.b, s.m)), (s.b, (s.a, s.m))]));
+        let mut net = vec![u32::MAX; many as usize];
+        let (mut nets, mut left) = (0, Vec::new());
+        for i in 0..many as usize {
+            if net[i] == u32::MAX {
+                net[i] = nets;
+                left.push(i);
+                while let Some(p) = left.pop() {
+                    for &(q, _) in &self.to[self.starts[p] as usize..self.starts[p + 1] as usize] {
+                        if net[q as usize] == u32::MAX {
+                            net[q as usize] = nets;
+                            left.push(q as usize);
+                        }
+                    }
+                }
+                nets += 1;
+            }
+        }
+        self.streets.iter_mut().for_each(|s| s.net = net[s.a as usize]);
+        self.size = vec![0; nets as usize];
+        self.segs.iter().for_each(|s| self.size[self.streets[s.street as usize].net as usize] += 1);
+        self.asked.values_mut().for_each(|a| (a.on, a.far) = (None, None));
+        self.kept = 0;
     }
     /// The nearest place on a street to a point: of the biggest network near it, so not of a path
     /// that leads nowhere.
     fn on(&mut self, p: Pt) -> Option<On> {
-        if let Some(on) = self.on.get(&key(p)) {
-            return *on;
+        let asked = self.asked.entry(key(p)).or_default();
+        if let Some(on) = asked.on {
+            return on;
         }
-        let d = degrees(1.0, p[1]);
-        let to = |q: Pt| [(q[0] - p[0]) / d[0], (q[1] - p[1]) / d[1]];
-        let mut best: Option<(u32, f64, On)> = None;
-        for c in cells(&grown(p, p, NEAR)) {
-            for &seg in self.grid.get(&c).into_iter().flatten() {
-                let (a, b, _) = self.segs[seg as usize];
-                let (a2, b2) = (to(self.points[a as usize]), to(self.points[b as usize]));
-                let v = [b2[0] - a2[0], b2[1] - a2[1]];
-                let along = (-(a2[0] * v[0] + a2[1] * v[1]) / (v[0] * v[0] + v[1] * v[1]).max(1e-12)).clamp(0.0, 1.0);
-                let off = (a2[0] + along * v[0]).hypot(a2[1] + along * v[1]);
-                let size = self.size[self.net[a as usize] as usize];
-                if off <= NEAR && best.is_none_or(|w| size > w.0 || size == w.0 && off < w.1) {
-                    best = Some((size, off, On { seg, along, at: [p[0] + (a2[0] + along * v[0]) * d[0], p[1] + (a2[1] + along * v[1]) * d[1]] }));
+        let near = asked.near.get_or_insert_with(|| {
+            let d = degrees(1.0, p[1]);
+            let to = |q: Pt| [(q[0] - p[0]) / d[0], (q[1] - p[1]) / d[1]];
+            let mut near: FxHashMap<u32, (u32, f64, f64, Pt)> = FxHashMap::default();
+            for c in cells(&grown(p, p, NEAR)) {
+                for &seg in self.grid.get(&c).into_iter().flatten() {
+                    let s = &self.segs[seg as usize];
+                    let (a, b) = (to(self.points[s.a as usize]), to(self.points[s.b as usize]));
+                    let v = [b[0] - a[0], b[1] - a[1]];
+                    let along = (-(a[0] * v[0] + a[1] * v[1]) / (v[0] * v[0] + v[1] * v[1]).max(1e-12)).clamp(0.0, 1.0);
+                    let at = [a[0] + along * v[0], a[1] + along * v[1]];
+                    let off = at[0] * at[0] + at[1] * at[1];
+                    if off <= NEAR * NEAR {
+                        let one = near.entry(self.streets[s.street as usize].net).or_insert((seg, f64::INFINITY, 0.0, p));
+                        if off < one.1 {
+                            *one = (seg, off, along * s.m, [p[0] + at[0] * d[0], p[1] + at[1] * d[1]]);
+                        }
+                    }
                 }
             }
-        }
-        let on = best.map(|b| b.2);
-        self.on.insert(key(p), on);
+            near.into_values().collect()
+        });
+        // (Networks may have been joined since: the nearest of the biggest there is now.)
+        let size = |seg: u32| self.size[self.streets[self.segs[seg as usize].street as usize].net as usize];
+        let best = near.iter().min_by(|x, y| size(y.0).cmp(&size(x.0)).then(x.1.total_cmp(&y.1)).then(x.0.cmp(&y.0)));
+        let on = best.map(|&(seg, _, m, at)| { let s = &self.segs[seg as usize]; On { street: s.street, along: s.from + s.way * m, at } });
+        asked.on = Some(on);
         on
     }
-    /// Metres from a place on a street to each point there's a way to.
+    /// Metres from a place on a street to each junction there's a way to.
     fn far(&mut self, p: Pt, on: On) -> Arc<Vec<f64>> {
-        if let Some(f) = self.far.get(&key(p)) {
+        if let Some(f) = self.asked.get(&key(p)).and_then(|a| a.far.as_ref()) {
             return f.clone();
         }
         #[derive(PartialEq)]
@@ -207,12 +279,14 @@ impl Walks {
         impl Ord for M {
             fn cmp(&self, o: &M) -> std::cmp::Ordering { self.0.total_cmp(&o.0) }
         }
-        let mut far = vec![f64::INFINITY; self.points.len()];
+        let mut far = vec![f64::INFINITY; self.starts.len() - 1];
         let mut left = BinaryHeap::new();
-        let (a, b, m) = self.segs[on.seg as usize];
-        for (q, d) in [(a, m * on.along), (b, m * (1.0 - on.along))] {
-            far[q as usize] = d;
-            left.push(Reverse((M(d), q)));
+        let s = &self.streets[on.street as usize];
+        for (q, d) in [(s.a, on.along), (s.b, s.m - on.along)] {
+            if d < far[q as usize] {
+                far[q as usize] = d;
+                left.push(Reverse((M(d), q)));
+            }
         }
         while let Some(Reverse((M(d), p))) = left.pop() {
             if d > far[p as usize] {
@@ -225,30 +299,32 @@ impl Walks {
                 }
             }
         }
-        if (self.far.len() + 1) * far.len() > FAR_KEPT {
-            self.far.clear();
+        if self.kept + far.len() > FAR_KEPT {
+            self.asked.values_mut().for_each(|a| a.far = None);
+            self.kept = 0;
         }
+        self.kept += far.len();
         let far = Arc::new(far);
-        self.far.insert(key(p), far.clone());
+        self.asked.entry(key(p)).or_default().far = Some(far.clone());
         far
     }
     /// Metres between two points by the streets there are, and where on them those are. None: there's no way.
     fn between(&mut self, a: Pt, b: Pt) -> Option<(f64, Pt, Pt)> {
         let (x, y) = (self.on(a)?, self.on(b)?);
-        let m = self.segs[y.seg as usize];
-        let same = if x.seg == y.seg { (x.along - y.along).abs() * m.2 } else { f64::INFINITY };
         // (From either end, the same: whichever's been asked for.)
-        let (x, y, a) = if !self.far.contains_key(&key(a)) && self.far.contains_key(&key(b)) { (y, x, b) } else { (x, y, a) };
-        let far = self.far(a, x);
-        let m = self.segs[y.seg as usize];
-        let d = same.min(far[m.0 as usize] + m.2 * y.along).min(far[m.1 as usize] + m.2 * (1.0 - y.along));
+        let had = |w: &Walks, p: Pt| w.asked.get(&key(p)).is_some_and(|a| a.far.is_some());
+        let (from, on, to) = if !had(self, a) && had(self, b) { (b, y, x) } else { (a, x, y) };
+        let far = self.far(from, on);
+        let s = &self.streets[to.street as usize];
+        let same = if on.street == to.street { (on.along - to.along).abs() } else { f64::INFINITY };
+        let d = same.min(far[s.a as usize] + to.along).min(far[s.b as usize] + s.m - to.along);
         d.is_finite().then_some((d, x.at, y.at))
     }
     fn read(&mut self, e: &Engine, b: &[f64; 4]) -> Res<()> {
-        let need: Vec<(i64, i64)> = cells(b).filter(|c| !self.cells.contains(c)).collect();
-        if need.is_empty() {
+        if self.has(b) {
             return Ok(());
         }
+        let need: Vec<(i64, i64)> = cells(b).filter(|c| !self.cells.contains(c)).collect();
         if self.points.len() > POINTS_KEPT {
             *self = Walks::default();
             return self.read(e, b);
