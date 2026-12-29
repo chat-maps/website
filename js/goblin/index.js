@@ -57,7 +57,7 @@ export function meetsAny(boxes) {
 
 // The one format read (#785): goblin-rs themed's, goblin-14: themed packs, codec.js version
 // 11, themes in blocks each with its box (t.blocks, #724). Older builds don't open.
-const FORMATS = ["goblin-14", "goblin-15"]; // (15: every part of a tile has a box, #1364)
+const FORMATS = ["goblin-14", "goblin-15", "goblin-16"]; // (15: every part of a tile has a box, #1364; 16: the tag indexes, #877)
 // Pieces not asked for between two that are, at most this many bytes: read too, in the
 // same request (and kept), rather than two requests.
 const GAP = 32768; // (what a request costs, as REQUEST says)
