@@ -60,7 +60,10 @@ onmessage = async ({ data: m }) => {
     out = { error: String(e?.message || e) };
   }
   const ms = performance.now() - t0;
+  // (What may surprise in it. No rows, or a count of none: it found nothing.)
+  let notes = [];
+  if (out.rows && !m.wholes) notes = engine.notes(m.sql, !out.rows.length || out.rows.length === 1 && out.rows[0].every((v) => v === null || v === 0));
   let scans = [], shapes = null;
   try { scans = engine.asked(); shapes = engine.shapes(); } catch { /* (the engine failed: its error says so) */ }
-  postMessage({ id: m.id, ...out, scans, shapes, ms, timing: { indexMs: waited, sqliteMs: ms - waited } });
+  postMessage({ id: m.id, ...out, notes, scans, shapes, ms, timing: { indexMs: waited, sqliteMs: ms - waited } });
 };

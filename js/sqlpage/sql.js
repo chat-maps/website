@@ -572,6 +572,8 @@ function start() {
     $("run-label").textContent = "Stopping…";
     reader.postMessage({ stop: true });
   }
+  // What may surprise in the answer (the engine's notes), a line each over the rows.
+  function noted(lines) { $("notes").textContent = lines.join("\n"); $("notes").hidden = !lines.length; }
   async function run() {
     if (running) return;
     // (@place and $place: not taken, so said rather than run with them NULL.)
@@ -588,6 +590,7 @@ function start() {
     $("run").classList.add("busy");
     $("run-label").textContent = "Stop";
     status("Running…", detailLines);
+    noted([]);
     // (The last run's error, gone: it's running again. Its rows stay till the new ones.)
     $("out").querySelector(":scope > .err")?.remove();
     const mb = Number($("budget").value);
@@ -648,6 +651,7 @@ function start() {
     }
     // (A query of the map's view leaves the map where it is: the next run, the same view.)
     const keepView = paramsOf(sql).some(isViewport);
+    noted(m.notes || []);
     show(m.columns, m.rows, { keepView, coarse: m.coarse, metres: m.metres });
     await drawLayers(layerQueries(sql), { bind, keepView, budget: mb > 0 ? mb * 1048576 : Infinity });
     wholeInView();

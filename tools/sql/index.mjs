@@ -97,7 +97,7 @@ export async function openSql({ cut = null, goblin = null, names = null, cache =
     db.postMessage({ id: mine, ...what });
     const m = await Promise.race([answer, failed]);
     if (m.error) throw Object.assign(new Error(plainer(m.error)), { overBudget: /^over budget/.test(m.error) });
-    return { columns: m.columns, rows: m.rows, ms: m.ms, ...read, ...(m.coarse && { coarse: m.coarse, metres: m.metres }) };
+    return { columns: m.columns, rows: m.rows, ms: m.ms, ...read, ...(m.notes?.length && { notes: m.notes }), ...(m.coarse && { coarse: m.coarse, metres: m.metres }) };
   };
   const run = async (sql, { params = {}, budget = dir ? Infinity : BUDGET, outlines = false } = {}) => {
     const stray = strayParamsOf(sql);
@@ -110,7 +110,7 @@ export async function openSql({ cut = null, goblin = null, names = null, cache =
     source, box, build: dir ? null : goblin, close,
     /** A query's rows: { columns, rows (arrays), ms, bytes, requests, kept }. budget: MB
      *  it may read from the network (5; a cut's, no limit); kept: bytes read from the cache, free. One at a time: others wait their turn.
-     *  (outlines: huge shapes as their outlines, as the page asks; coarse says which.) */
+     *  (notes: what may surprise in it, a line each, if anything. outlines: huge shapes as their outlines, as the page asks; coarse says which.) */
     query(sql, opts) { const r = last.then(() => run(sql, opts)); last = r.catch(() => {}); return r; },
     // (The whole shapes of the last answer's outlines, by id.)
     wholes(ids) { const r = last.then(() => tell({ wholes: ids })); last = r.catch(() => {}); return r; },

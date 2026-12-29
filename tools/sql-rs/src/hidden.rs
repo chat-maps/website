@@ -20,7 +20,7 @@ const EITHER: &[&str] = &["distance", "dwithin"];
 const CLAUSES: &[&str] = &["where", "group", "order", "limit", "having", "window", "returning"];
 const NO_ALIAS: &[&str] = &["where", "group", "order", "limit", "having", "window", "returning", "join", "inner", "left", "right", "full", "cross", "outer", "natural", "on", "using", "indexed", "not", "union", "except", "intersect"];
 /// What may come before a column that's read: anything else may be naming one.
-const BEFORE: &[&str] = &["select", "distinct", "all", "where", "on", "and", "or", "not", "when", "then", "else", "case", "having", "by", "in", "like", "glob", "between", "is", "limit", "offset", "escape", "from"];
+pub const BEFORE: &[&str] = &["select", "distinct", "all", "where", "on", "and", "or", "not", "when", "then", "else", "case", "having", "by", "in", "like", "glob", "between", "is", "limit", "offset", "escape", "from"];
 
 struct Source {
     pois: bool,
@@ -30,8 +30,8 @@ struct Source {
     table: String,
     name: String,
 }
-struct Query<'a> {
-    ks: Vec<Token<'a>>,
+pub struct Query<'a> {
+    pub ks: Vec<Token<'a>>,
     /// The bracket each token is in.
     up: Vec<Option<usize>>,
 }
@@ -43,7 +43,7 @@ fn op(k: Option<&Token>, s: &str) -> bool {
 }
 impl<'a> Query<'a> {
     /// None: a bracket shut that wasn't open.
-    fn of(sql: &'a str) -> Option<Query<'a>> {
+    pub fn of(sql: &'a str) -> Option<Query<'a>> {
         let ks = tokens(sql);
         let (mut up, mut open) = (Vec::with_capacity(ks.len()), Vec::new());
         for (i, k) in ks.iter().enumerate() {
@@ -140,8 +140,27 @@ impl<'a> Query<'a> {
         Some(out)
     }
     /// Whether a column (its tokens: tags, or p.tags) is surely pois' own.
-    fn is_ours(&self, from: usize, to: usize) -> bool {
+    pub fn is_ours(&self, from: usize, to: usize) -> bool {
         self.is_of(from, to, |s| s.pois)
+    }
+    /// Whether a tags (its tokens: tags, or p.tags) is surely pois', or a with's that has them as they
+    /// are: JSON whose every value is text.
+    pub fn has_text_tags(&self, from: usize, to: usize) -> bool {
+        self.is_of(from, to, |s| s.pois || s.near || self.is_with(&s.table)) && self.tags_as_read()
+    }
+    /// Whether a table is one of the query's withs. (One with its columns named may call anything tags.)
+    fn is_with(&self, table: &str) -> bool {
+        (1..self.ks.len()).any(|i| {
+            bare(&self.ks[i]) == table && (is_word(self.ks.get(i - 1), &["with", "recursive"]) || op(self.ks.get(i - 1), ","))
+                && is_word(self.ks.get(i + 1), &["as"]) && (op(self.ks.get(i + 2), "(") || is_word(self.ks.get(i + 2), &["materialized", "not"]))
+        })
+    }
+    /// Nothing else is called tags in it: json_object(…) as tags.
+    fn tags_as_read(&self) -> bool {
+        let ks = &self.ks;
+        (0..ks.len()).filter(|&i| bare(&ks[i]) == "tags" && ks[i].t != K::Str).all(|i| {
+            i == 0 || ks[i - 1].t == K::Op && ks[i - 1].s != ")" || is_word(ks.get(i - 1), BEFORE)
+        })
     }
     fn is_of(&self, from: usize, to: usize, ours: impl Fn(&Source) -> bool) -> bool {
         let (mut bracket, mut at) = self.select_of(from);

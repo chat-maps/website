@@ -59,6 +59,7 @@ mod inhand;
 mod kinds;
 mod lately;
 pub mod log;
+mod mistakes;
 mod members;
 mod meta;
 mod named;
@@ -200,6 +201,9 @@ impl Sql {
             let one = &sql[from..end];
             if tagsql::tokens(one).iter().all(|t| t.s == ";") && (any || i + 1 < ends.len()) {
                 continue;
+            }
+            if let Some(e) = mistakes::wrong(one, params) {
+                return Err(e);
             }
             match self.one(one, params, to, any) {
                 Err(e) if e == "incomplete input" && i + 1 < ends.len() => continue,
