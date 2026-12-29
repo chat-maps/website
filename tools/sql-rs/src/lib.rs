@@ -244,7 +244,7 @@ impl Sql {
         // (In one place or another: a read of both, not one of each.)
         let places = tagsql::places_as_one(sql);
         let sql = if places != sql && self.0.prepare(&places).is_ok() { &places } else { sql };
-        let near = hidden::near_as_circle(sql).filter(|s| self.0.prepare(s).is_ok());
+        let near = hidden::near_as_circle(sql, |p| params.iter().rev().find(|x| x.0 == p).is_some_and(|x| matches!(x.1, Value::Text(_) | Value::Blob(_)))).filter(|s| self.0.prepare(s).is_ok());
         let sql = near.as_deref().unwrap_or(sql);
         let both = hidden::shares_either_way(sql).filter(|s| self.0.prepare(s).is_ok());
         let sql = both.as_deref().unwrap_or(sql);
