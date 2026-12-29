@@ -24,6 +24,7 @@ zstd = "0.13"
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 reqwest = { version = "0.12", default-features = false, features = ["blocking", "http2", "rustls-tls-native-roots"] }
 ctrlc = "3"
+num_cpus = "1"
 rustyline = { version = "19", features = ["derive"] }
 terminal_size = "0.4"
 unicode-width = "0.2"
