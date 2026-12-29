@@ -453,6 +453,9 @@ const TAGIX_WORTH: u64 = 6 * REQUEST;
 /// About what one of the tiles' blocks is, packed (#1375's: 16 kB before packing).
 const TILE_BLOCK_BYTES: u64 = 12_000;
 const PIECES_MOST: usize = 4;
+/// More pieces of the tiles' list than this, of a read with no tag that may stop early: read as
+/// they're come to (few.rs Left::Pieces).
+const PIECES_LAZY: usize = 16;
 /// A key of more of the by-kind copy's pieces than this has kinds all over it (amenity and shop:
 /// about 90; the next, man_made and office: 33).
 const PICKED_MANY: usize = 60;
@@ -1387,6 +1390,16 @@ impl Data {
                 _ => {}
             }
         }
+        // (No tag, and many pieces of the tiles' list: those read as they're come to, the smallest
+        // cells first, not all of them first: the planet's are 16 MB, for a limit of a row.)
+        if tags.is_empty() {
+            let mut places = self.piece_places(area);
+            if places.len() > PIECES_LAZY {
+                let width = |i: &usize| self.pieces[*i].0.map_or(f64::INFINITY, |c| c[2] - c[0]);
+                places.sort_by(|a, b| width(a).total_cmp(&width(b)));
+                return list(vec![Left::Pieces(places.into())]);
+            }
+        }
         let mut tiles = self.tiles(area)?;
         if !tags.is_empty() {
             let Some(needs) = self.needs(&tiles, &[tags])?.remove(0) else { return Ok(None) };
@@ -1396,13 +1409,25 @@ impl Data {
         if tiles.len() < 2 {
             return Ok(None);
         }
-        // (The deepest first, whose features are the everyday ones: a shallow tile's are a sea's
-        // ferries and cables. The smallest of those with some rows; the tiniest last.)
+        self.sort_tiles(area, &mut tiles);
+        list(tiles.into_iter().map(|t| Left::Tile(Box::new(t))).collect())
+    }
+    /// (The deepest first, whose features are the everyday ones: a shallow tile's are a sea's
+    /// ferries and cables. The smallest of those with some rows; the tiniest last.)
+    pub fn sort_tiles(&self, area: &Area, tiles: &mut [TileAt]) {
         tiles.sort_by_cached_key(|t| {
             let n = t.end() - t.offset;
             (!self.all_in(area, &t.bbox), ((t.bbox[2] - t.bbox[0]) * 1e5) as i64, n < SOME_ROWS, n)
         });
-        list(tiles.into_iter().map(|t| Left::Tile(Box::new(t))).collect())
+    }
+    /// The tiles of these pieces of the list (piece_places'), of an area, as tiles() has them.
+    pub fn piece_tiles(&self, places: &[usize], area: &Area) -> Res<Vec<TileAt>> {
+        let region = self.region.as_ref().map(|r| &r.bbox);
+        let pieces: Vec<&(Option<[f64; 4]>, u64, u64)> = places.iter().map(|&i| &self.pieces[i]).collect();
+        let mut lists = self.lists.lock().unwrap();
+        self.read_lists(None, &mut lists, &pieces)?;
+        let had = self.region.as_ref().and_then(|r| r.tiles.as_ref());
+        Ok(pieces.iter().flat_map(|p| lists[&p.1].iter()).filter(|t| area.tile(&t.bbox) && had.is_none_or(|h| h.contains(&t.offset)) && region.is_none_or(|r| meets(&t.bbox, r))).cloned().collect())
     }
 
     /// Of each list of tags, the rows by the tag index: the by-kind copy's blocks with the tag
