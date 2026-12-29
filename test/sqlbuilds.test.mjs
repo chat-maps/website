@@ -219,3 +219,11 @@ test("a huge shape reaching into the box, its point outside: not a row, nor read
   const bare = await reads(box(-0.2, 0.2, "1"));
   assert.ok(Math.abs(shore.bytes - bare.bytes) < 200 && middle.bytes - bare.bytes > 3000, `${shore.bytes}, ${bare.bytes} and ${middle.bytes} bytes`);
 });
+
+test("an or of likes with no start is one read, not one each", async () => {
+  const plan = async (where) => (await sql.query(`explain query plan select name from pois where tags->>'highway' = 'residential' and (${where})`)).rows.map((r) => r.at(-1));
+  assert.equal((await plan("name like '%t 1 1%' or name like '%t 2 2%'")).filter((d) => d.startsWith("SCAN")).length, 1);
+  const wanted = records.filter((r) => r.tags.highway && /t 1 1|t 2 2/.test(r.tags.name)).map(osm).sort();
+  assert.ok(wanted.length > 2);
+  assert.deepEqual(await found("tags->>'highway' = 'residential' and (name like '%t 1 1%' or name like '%t 2 2%')"), wanted);
+});
