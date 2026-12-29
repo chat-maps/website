@@ -161,7 +161,7 @@ test("a parameter as a tag's value; null: none; a number: an error (#1392)", asy
   const q = `select osm from pois where tags ->> 'amenity' = :v and ${BOX} order by osm`;
   await same(q, { params: { v: "library" } });
   assert.deepEqual(await same(q, { params: { v: null }, some: false }), []);
-  await assert.rejects(sql.query(q, { params: { v: 5 } }), /is text, so it never equals a number/);
+  await assert.rejects(sql.query(q, { params: { v: 5 } }), /is text\. To compare against a number, use/);
 });
 
 test("tag tests with no box: anywhere, as in a box of it all", async () => {
@@ -484,18 +484,18 @@ test("a query that keeps too much stops, and says what to do", async () => {
 
 test("a tag beside a number, a point's area: an error that says what to write", async () => {
   for (const [q, want] of [
-    ["select osm from pois where tags ->> 'maxspeed' > 50 and lat > 0", /Write cast\(tags ->> 'maxspeed' as real\) > 50$/],
+    ["select osm from pois where tags ->> 'maxspeed' > 50 and lat > 0", /use cast\(tags ->> 'maxspeed' as real\) > 50$/],
     ["select osm from pois where area(geom) > 5 and lat > 0", /geom is a point\. Write area\(shape\)$/],
   ]) await assert.rejects(sql.query(q), want);
-  await assert.rejects(sql.query("select osm from pois where tags ->> 'maxspeed' = :n and lat > 0", { params: { n: 50 } }), /Write tags ->> 'maxspeed' = cast\(:n as text\)$/);
+  await assert.rejects(sql.query("select osm from pois where tags ->> 'maxspeed' = :n and lat > 0", { params: { n: 50 } }), /use tags ->> 'maxspeed' = cast\(:n as text\)$/);
   // (What's to be written instead runs.)
   await sql.query("select osm from pois where cast(tags ->> 'maxspeed' as real) > 50 and tags ->> 'a' = cast(:n as text) and lat > 0", { params: { n: 50 } });
 });
 
 test("notes: what a query leaves out, or didn't find, that may surprise", async () => {
   const notes = async (c) => (await sql.query(`select osm from pois where ${c} and lat > 0`)).notes;
-  assert.match((await notes("tags ->> 'leisure' != 'park'"))[0], /^What has no leisure tag at all is left out/);
+  assert.match((await notes("tags ->> 'leisure' != 'park'"))[0], /^NULL values are dropped; prefer `tags ->> 'leisure' is not 'park'` to keep unknown values$/);
   assert.equal(await notes("tags ->> 'leisure' = 'park'"), undefined);
-  assert.deepEqual(await notes("name = 'mud lake'"), ["name = 'mud lake' minds capitals: name like 'mud lake' doesn't"]);
+  assert.deepEqual(await notes("name = 'mud lake'"), ["`name = 'mud lake'` is case sensitive -- use `name like 'mud lake'` to ignore case"]);
   assert.equal(await notes("name = 'Mud Lake'"), undefined);
 });

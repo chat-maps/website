@@ -60,7 +60,7 @@ pub fn wrong(sql: &str, params: &[(String, Value)]) -> Option<String> {
         let as_number = format!("cast({tag} as real)");
         // (As text, how a number or a parameter is written.)
         let as_text = |a: usize, b: usize| if ks[b - 1].t == K::Param { format!("cast({} as text)", text(a, b)) } else { format!("'{}'", text(a, b)) };
-        let said = |write: String| Some(format!("{tag} is text, so it never equals a number, and counts as more than any. Write {write}"));
+        let said = |write: String| Some(format!("{tag} is text. To compare against a number, use {write}"));
         // 50 < tags ->> 'maxspeed'
         if i >= 2 && !op_of(ks.get(v.end), TIGHTER) && op_of(before, &[ORDER, EQUAL].concat()) {
             if number(ks, i - 2, params) == Some(i - 1) && !(i >= 3 && op_of(ks.get(i - 3), &["||"])) {
@@ -123,8 +123,8 @@ pub fn notes(sql: &str, none: bool) -> Vec<String> {
         let tag = &sql[ks[*i].at..ks[v.end - 1].end];
         // (is not takes a missing one for another. Else in brackets: an or by itself would undo the ands beside it.)
         let value = ks.get(v.end + 1).filter(|k| not == 0 && k.t == K::Str && !op_of(ks.get(v.end + 2), TIGHTER));
-        let keep = value.map_or(format!("({tag} … or {tag} is null), in brackets"), |k| format!("{tag} is not {}", k.s));
-        say(format!("What has no {key} tag at all is left out. To keep it, write {keep}"));
+        let keep = value.map_or(format!("({tag} … or {tag} is null)"), |k| format!("{tag} is not {}", k.s));
+        say(format!("NULL values are dropped; prefer `{keep}` to keep unknown values"));
     }
     // name = 'tim hortons'
     for i in (0..ks.len()).filter(|_| none) {
@@ -134,7 +134,7 @@ pub fn notes(sql: &str, none: bool) -> Vec<String> {
         let said = unquote(ks[i + 2].s);
         // (With a capital, it's likely as it's written. And like's own signs aren't themselves in it.)
         if !said.chars().any(char::is_uppercase) && said.chars().any(char::is_alphabetic) && !said.contains(['%', '_']) {
-            say(format!("name = {0} minds capitals: name like {0} doesn't", ks[i + 2].s));
+            say(format!("`name = {0}` is case sensitive -- use `name like {0}` to ignore case", ks[i + 2].s));
         }
     }
     out
@@ -153,7 +153,7 @@ mod tests {
 
     fn write(sql: &str) -> Option<String> {
         let params = [("n".to_string(), Value::Integer(40)), ("s".to_string(), Value::Text("40".into()))];
-        wrong(sql, &params).map(|w| w.split_once("Write ").unwrap().1.to_string())
+        wrong(sql, &params).map(|w| w.split_once(" use ").or(w.split_once("Write ")).unwrap().1.to_string())
     }
 
     #[test]
@@ -216,9 +216,9 @@ mod tests {
     fn what_a_tag_is_not_leaves_out_what_has_none() {
         let left = |c: &str| notes(&format!("select 1 from pois where {c}"), false);
         let is_not = "tags->>'wheelchair' is not 'yes'";
-        let or_none = "(tags->>'wheelchair' … or tags->>'wheelchair' is null), in brackets";
+        let or_none = "(tags->>'wheelchair' … or tags->>'wheelchair' is null)";
         for (c, keep) in [("tags->>'wheelchair' != 'yes'", is_not), ("lat > 1 and tags->>'wheelchair' <> 'yes'", is_not), ("tags->>'wheelchair' not in ('yes', 'no')", or_none), ("tags->>'wheelchair' not like 'y%'", or_none), ("tags->>'wheelchair' != name", or_none)] {
-            assert_eq!(left(c), [format!("What has no wheelchair tag at all is left out. To keep it, write {keep}")], "{c}");
+            assert_eq!(left(c), [format!("NULL values are dropped; prefer `{keep}` to keep unknown values")], "{c}");
         }
         for c in ["tags->>'wheelchair' is not 'yes'", "tags->>'wheelchair' = 'yes'", "tags->>'building' is not null and tags->>'building' != 'no'", "length(tags->>'wheelchair') != 3", "(tags->>'wheelchair' != 'yes' or tags->>'wheelchair' is null)", "tags->>'a' in ('b', 'c') and tags->>'a' != 'c'"] {
             assert_eq!(left(c), [""; 0], "{c}");
@@ -229,7 +229,7 @@ mod tests {
     #[test]
     fn a_name_with_no_capital_found_nothing() {
         let sql = "select 1 from pois p where p.name = 'tim hortons' and lat > 1";
-        assert_eq!(notes(sql, true), ["name = 'tim hortons' minds capitals: name like 'tim hortons' doesn't"]);
+        assert_eq!(notes(sql, true), ["`name = 'tim hortons'` is case sensitive -- use `name like 'tim hortons'` to ignore case"]);
         assert_eq!(notes(sql, false), [""; 0]);
         for c in ["name = 'Tim Hortons'", "name = '7'", "name = 'a_b'", "tags->>'name' = 'tim hortons'"] {
             assert_eq!(notes(&format!("select 1 from pois where {c}"), true), [""; 0], "{c}");

@@ -246,7 +246,7 @@ test("tag tests that mean something else than they look: as SQLite's", async () 
     "tags ->> 'a b' = 'x'", "tags ->> '$.\"a b\"' = 'x'", "json_extract(tags, '$.shop', '$.n') is not null", "case when tags ->> 'shop' = 'deli' then 1 end", "tags ->> 'shop' = 'deli' and name is null",
   ]) await same(`select osm from pois where ${cond} and ${HERE} order by osm`, false);
   // (But a number, which SQLite takes and no tag is, #1392.)
-  await assert.rejects(ids(one, `tags ->> 'n' = 5 and ${HERE}`), /Write tags ->> 'n' = '5'$/);
+  await assert.rejects(ids(one, `tags ->> 'n' = 5 and ${HERE}`), /use tags ->> 'n' = '5'$/);
   assert.equal((await ids(one, `tags ->> 'shop' = 'deli' collate nocase and ${HERE}`)).length, 2);
   await same(`with a as materialized (select osm from pois where tags ->> 'amenity' in ('fast_food', 'vending_machine') and ${HERE}), b as materialized (select osm from pois where tags ->> 'shop' in ('deli', 'bakery') and ${HERE}) select * from a union all select * from b order by 1`);
 });
